@@ -60,6 +60,7 @@ Esc, und nichts steht über dem, was man gerade ansieht.
   oder SendMessage an ihn. Neues in neue Dateien.
 - Keine Marken, keine Namen von Herstellern oder Modellen im Repo; Preise und Leistungsdaten als Spanne mit Quelle (Seite, Tag) oder ausdrücklich „angenommen“. Zahlen, die ihr
   nicht belegen könnt, nicht erfinden. Was es noch nicht zu kaufen gibt, heißt im Programm „Versuch“ oder „Zukunft“.
+- **Kein WebFetch** (fragt nach einer Erlaubnis, die nachts niemand gibt, und du bliebest stehen); WebSearch ist in Ordnung.
 - Keine weiteren Agenten starten, Falko nicht fragen, `docs/CHANGELOG.md`, `docs/PARALLEL.md`, `src`, `live`, `kern/*`, `gh-pages` nicht anfassen.
 
 ## Wer macht was

@@ -8,7 +8,7 @@
 //   INSREIN.aktiv(id, L)     0–1: how much this kind is about now. L: { doy, el (sun's height, °), T (°C), regen (mm/h), wind (m/s),
 //                            wolken (0–1) }
 //   INSREIN.klima(doy, min)  a usual temperature at Ratscher (450 m) for that day and minute, in fair weather – when no weather is known
-//   INSREIN.lockt(art, id)   0–1: how much a kind of plant in bloom draws this insect
+//   INSREIN.lockt(art, id)   0–1: how much a kind of plant in bloom draws this insect · kennt(art): is it in the table (others draw a little)
 //   INSREIN.neu(id, x, y, z, R)      an insect in the air; R: () => 0…1
 //   INSREIN.schritt(a, dt, W)        one step. W: { R, boden(x, y), wahl(a, weit) → place | null, beob: [x, y, z], v (m/s), blick: [x, y, z] where
 //                                    one looks, wind: [x, y], sonne: [x, y, z] towards the sun, weg: [x, y, z] where it goes home, stoert(a, r),
@@ -507,6 +507,35 @@ export const INSREIN = (() => {
     kartoffel: [0.15, 0, 0.1],
     kapuzinerkresse: [0.6, 0.1, 0.2],
     dill: [0.3, 0, 1],
+    // the kinds of the beds that have a model of their own (gbau/gb_staude_bau.js), as far as they are not above
+    rose: [0.2, 0.02, 0.3],
+    rittersporn: [0.6, 0.15, 0.1],
+    eisenkraut: [0.7, 1, 0.6],
+    oregano: [1, 1, 0.9],
+    kuechensalbei: [1, 0.3, 0.3],
+    zierlauch: [1, 0.4, 0.5],
+    steinkraut: [0.7, 0.4, 0.9],
+    wolfsmilch: [0.4, 0.05, 0.9],
+    tuerkenmohn: [0.8, 0, 0.4],
+    taglilie: [0.15, 0.1, 0.1],
+    purpurgloeckchen: [0.6, 0.05, 0.2],
+    funkie: [0.6, 0, 0.1],
+    elfenblume: [0.6, 0, 0.1],
+    astilbe: [0.4, 0.1, 0.6],
+    baerlauch: [0.6, 0.05, 0.8],
+    waldmeister: [0.3, 0.1, 0.5],
+    bohne: [0.6, 0, 0.05],
+    buschbohne: [0.3, 0, 0.05],
+    erbse: [0.2, 0.05, 0],
+    tomate: [0.3, 0, 0.05],
+    zucchini: [0.9, 0, 0.2],
+    kuerbis: [0.9, 0, 0.2],
+    iris: [0.5, 0.02, 0.1],
+    sumpfdotter: [0.6, 0, 0.8],
+    weiderich: [0.9, 0.9, 0.6],
+    vergiss: [0.4, 0.5, 0.6],
+    hechtkraut: [0.7, 0.5, 0.3],
+    pfennig: [0.3, 0, 0.3],
     // the wildflowers of lawn and meadow
     weissklee: [1, 0.35, 0.1],
     rotklee: [0.8, 0.8, 0.05],
@@ -562,6 +591,11 @@ export const INSREIN = (() => {
   // fruit trees in blossom and other plants an insect works although nobody listed them: by the first part of the planner's id
   const OBST =
     /^(apfel|birne|zwetsche|pflaume|kirsche|suesskirsche|sauerkirsche|mirabelle|reneklode|quitte|pfirsich|nektarine|aprikose|mispel|felsenbirne|vogelkirsche|wildapfel|johannisbeere|stachelbeere|jostabeere|aronia|kulturheidelbeere|eberesche|elsbeere|speierling|faulbaum)/;
+  // (t_… stands in or at the pond, w_… in the meadow, …_weiss is the white one of its kind: gbau/gb_staude_bau.js)
+  const bekannt = art => {
+    const n = String(art);
+    return LOCKT[n] || LOCKT[n.replace(/^[tw]_/, '').replace(/_weiss$/, '')] || LOCKT[n.split('-')[0]] || null;
+  };
   function lockt(art, id) {
     // the holes of an insect hotel, the front of a hive: only for those who live there
     if (art === 'nest') return id === 'mauerbiene' ? 1 : 0;
@@ -572,7 +606,7 @@ export const INSREIN = (() => {
     if (art === 'tisch' || id === 'wespe') return art === 'tisch' && id === 'wespe' ? 1 : 0;
     if (id === 'mauerbiene') return OBST.test(art) ? 0.6 : 0.12 * lockt(art, 'biene');
     const i = istFalter(id) ? 1 : id === 'schwebfliege' ? 2 : 0,
-      L = LOCKT[art] || LOCKT[String(art).split('-')[0]];
+      L = bekannt(art);
     if (L) return L[i];
     if (OBST.test(art)) return [1, 0.25, 0.6][i];
     return [0.3, 0.15, 0.3][i];
@@ -2448,6 +2482,7 @@ export const INSREIN = (() => {
     aktiv,
     klima,
     lockt,
+    kennt: art => !!bekannt(art),
     neu,
     zelle,
     spitzen,
