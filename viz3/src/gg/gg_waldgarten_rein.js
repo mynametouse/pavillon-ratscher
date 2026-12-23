@@ -79,6 +79,27 @@ export const GGWALDREIN = (() => {
     }
     return G;
   }
+  // sentences that say the same of several neighbours – leaves that feed them, bumblebees that visit them – belong together: [[first, …others]]
+  const GLEICH = new Set(['boden', 'bestaeubung', 'stickstoff', 'licht']);
+  function gebuendelt(L) {
+    const Z = new Map();
+    for (const p of L) {
+      const k = GLEICH.has(p.wodurch) ? p.wodurch : p.satz;
+      if (Z.has(k)) Z.get(k).push(p);
+      else Z.set(k, [p]);
+    }
+    return [...Z.values()];
+  }
+  // things of the section: where they stand, half pulled apart in each storey, so that one behind the other is seen beside it
+  function verteilt(L) {
+    const S = {};
+    for (const d of L) if (!d.heute) (S[d.schicht] = S[d.schicht] || []).push(d);
+    for (const k in S) {
+      const T = S[k].sort((a, b) => a.q - b.q);
+      if (T.length > 1) T.forEach((d, i) => (d.q = klemm(d.q, 0, 1) * 0.45 + ((i + 0.5) / T.length) * 0.55));
+    }
+    return L;
+  }
   // how thick: three steps are enough to be told apart
   const dick = kraft => (kraft >= 0.66 ? 3 : kraft >= 0.33 ? 2 : 1);
   function bogen(a, b, { n = 14, hub = 0.16, seite = 0.1 } = {}) {
@@ -203,6 +224,8 @@ export const GGWALDREIN = (() => {
     liste,
     linien,
     gruppen,
+    gebuendelt,
+    verteilt,
     dick,
     bogen,
     weich,

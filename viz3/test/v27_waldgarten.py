@@ -78,6 +78,12 @@ with lib.browser() as b:
         ck('the window opens by a click in „Werkzeuge“, the reckoning is there', lib.until(pg, "GGWALD.U.D", 60), json.dumps(J("GGWALD.zustand()")))
         ruhe(6); m = J(MASS); bild('0_leer_miteinander')
         ck('the garden of today: something is said, nothing sticks out', m and len(m['text']) > 40 and not m['raus'] and m['breit'] <= 1, json.dumps(m, ensure_ascii=False)[:700])
+        # one click: an island of plants that belong together, its tree chosen, its lines there; one step back takes all of it
+        kn = J("[...document.querySelectorAll('#ggwaldgarten [data-setz]')].map(b => b.dataset.setz)"); t0 = time.time(); pg.click('#ggwaldgarten [data-setz] >> nth=0'); lande(); ruhe(8); time.sleep(0.6); ruhe(2)
+        z = J("Object.assign({ da: GPLAN.state.items.length, wirkt: GGWALD.U.wirkt, r: P.r, schritte: document.querySelectorAll('#ggwaldnetz [data-l]').length }, GGWALD.zustand())"); m = J(MASS); bild('0b_insel')
+        ck('the empty garden: the first click sets a whole island, its tree has its lines, the window says what has changed', kn and kn[0].startswith('gilde:') and z['da'] >= 20 and z['wahl'] == 'p:0' and z['schritte'] >= 5 and z['wirkt'] and len(z['wirkt']['satz']) > 30 and not m['raus'],
+           json.dumps([kn, z, m], ensure_ascii=False)[:900])
+        pg.keyboard.press('Control+z'); ruhe(6); ck('one step back takes the whole island away', E("GPLAN.state.items.length") == 0, str(E("GPLAN.state.items.length")))
         m = seite('aufbau'); bild('0_leer_aufbau')
         pg.keyboard.press('Escape'); ruhe(3)
         ck('Esc closes it, the garden has its own year again', not E("GGWALD.an") and E("GPLAN.state.age") == a0, json.dumps([E("GGWALD.an"), E("GPLAN.state.age"), a0]))
@@ -85,7 +91,8 @@ with lib.browser() as b:
         # ---- a small forest garden
         E("%s.forEach(([id, x, y], i) => GPLAN.add(id, x, y, i ? { quiet: true } : {})); GPLAN.changed(); GG.waehle(null); 0" % json.dumps(PFLANZEN)); lande()
         lib.werkzeug(pg, 'miteinander'); lande(); lib.until(pg, "GGWALD.U.D && GGWALD.U.D.paare.length", 60); time.sleep(0.8); ruhe(4)
-        z = J("GGWALD.zustand()"); m = J(MASS); bild('1_miteinander')
+        lande(); z = J("GGWALD.zustand()"); m = J(MASS); bild('1_miteinander')
+        ck('the picture goes to the plants when the window opens', E("P.mode") == 'orbit' and 12 < E("P.r") < 50, str(E("P.r")))
         print('reckoned', json.dumps(z), flush=True)
         ck('„Miteinander“: lines over the garden, sentences with pictures, all inside the window without scrolling', z['linien'] >= 5 and m['bilder'] >= 4 and m['da'] == m['bilder'] and not m['raus'] and m['breit'] <= 1 and m['rollt'] <= 4, json.dumps([z, m], ensure_ascii=False)[:900])
         ck('it takes no longer than a glance', z['n']['ms'] < 400, f"{z['n']['ms']:.0f} ms")
@@ -96,6 +103,9 @@ with lib.browser() as b:
         # a plant chosen by a click on it in the picture
         E("GG.waehle('pflanze', 0)"); lande(); m = J(MASS); z = J("GGWALD.zustand()"); eig = J("(e => { const r = e.getBoundingClientRect(); return e.hidden ? null : [r.left, r.top, r.right, r.bottom].map(Math.round); })(document.getElementById('ggeig'))"); bild('2_apfel')
         ck('a plant chosen: its own lines, who helps it and whom it helps; of the properties only the name', z['wahl'] == 'p:0' and z['linien'] >= 2 and 'Das hilft' in m['text'] and not m['raus'] and eig and eig[3] - eig[1] < 100, json.dumps([z, eig, m], ensure_ascii=False)[:900])
+        # names in the picture: none lies on another
+        namen = J("(() => { const T = [...document.querySelectorAll('#ggwaldnetz text')].map(t => [t.textContent, t.getBoundingClientRect()]), L = []; for (let i = 0; i < T.length; i++) for (let k = 0; k < i; k++) { const a = T[i][1], b = T[k][1], w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); if (w > 6 && h > 5) L.push([T[i][0], T[k][0], Math.round(w), Math.round(h)]); } return { n: T.length, L }; })()")
+        ck('its name and those of its neighbours, none on another', namen['n'] >= 1 and not namen['L'], json.dumps(namen, ensure_ascii=False)[:400])
         n = E("document.querySelectorAll('#ggwaldgarten [data-zu]').length")
         if n: pg.click('#ggwaldgarten [data-zu] >> nth=0'); lande()
         z2 = J("GGWALD.zustand()"); ck('a click on a sentence goes on to that plant', n > 0 and z2['wahl'] and z2['wahl'] != 'p:0', json.dumps([n, z2]))

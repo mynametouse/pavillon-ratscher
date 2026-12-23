@@ -46,7 +46,10 @@ export const GGWALD = (() => {
     mon: 0, // the month kept on „Essen“
     offen: '', // the gap that shows all it could be filled with
     stock: '', // the storey pointed at
+    tier: '', // the animal one wants to know more about
     alter0: null, // the age the planner showed before
+    an0: false, // it was open a moment ago (another tab)
+    hin: false, // the picture still has to go there
     gesetzt: false,
     wirkt: null, // what was set last and what it changes, in words
     neuT: 0,
@@ -221,8 +224,9 @@ export const GGWALD = (() => {
     const G = rahmen(),
       o = U.orte.get(key);
     if (!G) return;
-    if (!o) return void G.waehle(null);
-    G.waehle(o.art === 'pflanze' ? 'pflanze' : o.art === 'baum' ? 'baum' : 'bau', o.nr);
+    if (!o) G.waehle(null);
+    else G.waehle(o.art === 'pflanze' ? 'pflanze' : o.art === 'baum' ? 'baum' : 'bau', o.nr);
+    if (U.an && U.D) nah(key);
   }
   // what kind something is: two Beinwell are one kind, a tree of today and a planned one of the same name as well
   const sorte = k => {
@@ -245,6 +249,12 @@ export const GGWALD = (() => {
         Z = L.filter(o => !da.has(o.id) && da.add(o.id)).slice(0, 2);
       return `<span class="gg-wald-bb${Z.length > 1 ? ' zwei' : ''}">${Z.length ? Z.map(o => kreis(bildVon(o))).join('') : kreis('')}</span>`;
     };
+  const tiere = L => {
+    const Z = L.slice(0, 2);
+    return Z.length
+      ? `<span class="gg-wald-bb${Z.length > 1 ? ' zwei' : ''}">${Z.map(t => `<span class="gg-wald-b tier">${B.tier(t.id, t.name)}</span>`).join('')}</span>`
+      : '';
+  };
   const art = id => {
     const d = db();
     return d ? d.byId.get(id) : null;
@@ -280,6 +290,15 @@ export const GGWALD = (() => {
         tu: TU.find(q => q[0].test(t[1] + ' ' + h))[1],
       };
     }
+    // an island of plants that were put together for each other (gilden.json)
+    if (t[0] === 'gilde') {
+      const g = db() && db().guilds.find(q => q.id === t[1]),
+        L = g ? M.guildPlace(g, db(), 0, 0) : [],
+        N = [...new Set(L.map(q => (art(q.id) || {}).name).filter(Boolean))];
+      return L.length
+        ? { id, o, n: 1, gilde: g.id, name: g.name, bild: B.gilde(g.id), tu: 'Setzen', weit: 1 + 2 * Math.max(...L.map(q => Math.hypot(q.x, q.y))), warum: warum || `${R.liste(N.slice(0, 5))}: ${L.length} Pflanzen, die einander helfen.` } // prettier-ignore
+        : null;
+    }
     const p = art(id);
     // (a tree is one, herbs come as a small group, roots as a small bed)
     return p
@@ -296,6 +315,11 @@ export const GGWALD = (() => {
   function fuellt(L) {
     const F = ((L && L.fuellt) || []).map(sache).filter(Boolean),
       da = new Set([...U.orte.values()].map(o => o.id));
+    // nothing begins a forest garden better than a fruit tree with those that belong to it
+    if (L && L.id === 'anfang') {
+      const G = ((db() && db().guilds) || []).filter(g => (p => p && M.isTree(p) && (p.funktionen || []).includes('ertrag'))(art(g.mitte))); // prettier-ignore
+      return [...G.slice(0, 2).map(g => sache('gilde:' + g.id)), ...F].filter(Boolean);
+    }
     return /^bluete:/.test((L && L.id) || '') ? F.sort((x, y) => da.has(x.id) - da.has(y.id)) : F;
   }
   // a gap: what is missing, the first thing that fills it – „oder anderes“ shows the others and says why
@@ -303,7 +327,7 @@ export const GGWALD = (() => {
     const F = fuellt(L),
       auf = U.offen === L.id,
       mehr = F.length > 1 ? `${F[0].name} oder ${F.length === 2 ? F[1].name : 'anderes'}` : F.length ? F[0].name : '';
-    let h = `<li class="gg-wald-z fehlt${auf ? ' auf' : ''}" data-luecke="${esc(L.id)}"><span class="gg-wald-bb">${kreis(F.length ? F[0].bild : '', ' leer')}</span><p>${L.titel ? `<b>${esc(L.titel)}</b>` : ''}${esc(auf ? L.satz : erster(L.satz))}${mehr ? `<button type="button" class="gg-wald-mehr" data-mehr="${esc(L.id)}" aria-expanded="${auf}">${auf ? 'Weniger' : esc(mehr)}</button>` : ''}</p>${auf || !F.length ? '' : knopfSetzen(F[0])}</li>`;
+    let h = `<li class="gg-wald-z fehlt${auf ? ' auf' : ''}" data-luecke="${esc(L.id)}"><span class="gg-wald-bb">${kreis(F.length ? F[0].bild : '', ' leer')}</span><p>${L.titel ? `<b>${esc(L.titel)}</b>` : ''}${auf ? esc(L.satz) : `<span class="kurz" title="${esc(L.satz)}">${esc(erster(L.satz))}</span>`}${mehr ? `<button type="button" class="gg-wald-mehr" data-mehr="${esc(L.id)}" aria-expanded="${auf}">${auf ? 'Weniger' : esc(mehr)}</button>` : ''}</p>${auf || !F.length ? '' : knopfSetzen(F[0])}</li>`;
     if (auf)
       h += `<li class="gg-wald-w"><ul>${F.slice(0, 3)
         .map(
@@ -322,7 +346,7 @@ export const GGWALD = (() => {
     const gut = ((D.saetze && D.saetze.gut) || []).slice(0, 3),
       fehlt = ((D.saetze && D.saetze.fehlt) || []).slice(0, 3);
     if (gut.length)
-      h += `<h5>Das läuft gut</h5><ul class="gg-wald-l">${gut.map(s => `<li class="gg-wald-z gut" data-keys="${esc((s.keys || []).join(' '))}" tabindex="0">${paarBild(s.keys)}<p>${esc(s.satz)}</p></li>`).join('')}</ul>`;
+      h += `<h5>Das läuft gut</h5><ul class="gg-wald-l">${gut.map(s => `<li class="gg-wald-z gut" data-keys="${esc((s.keys || []).join(' '))}" tabindex="0">${(s.keys || []).length ? paarBild(s.keys) : tiere((D.tiere || []).filter(t => s.satz.includes(t.name))) || paarBild()}<p>${esc(s.satz)}</p></li>`).join('')}</ul>`;
     if (fehlt.length)
       h += `<h5>Das fehlt noch</h5><ul class="gg-wald-l">${fehlt
         .map(s => {
@@ -332,8 +356,9 @@ export const GGWALD = (() => {
             : `<li class="gg-wald-z fehlt" data-keys="${esc((s.keys || []).join(' '))}" tabindex="0">${paarBild(s.keys)}<p>${esc(s.satz)}</p></li>`;
         })
         .join('')}</ul>`;
-    const n = R.linien(D.paare, '', 22, sorte).length;
-    h += `<p class="gg-wald-tipp">${n ? 'Klick im Bild auf eine Pflanze, dann siehst du, wer ihr hilft. <i class="gut"></i> gibt etwas, <i class="schlecht"></i> nimmt etwas weg.' : 'Sobald Pflanzen beieinanderstehen, siehst du hier und im Bild, wer wem hilft.'}</p>`;
+    if (R.linien(D.paare, '', 22, sorte).length)
+      h +=
+        '<p class="gg-wald-tipp"><i class="gut"></i> hilft <i class="schlecht"></i> stört. Klick im Bild auf eine Pflanze zeigt ihre Linien.</p>';
     return h;
   }
   // the chosen one: how it is, who helps it, whom it helps, who takes something away
@@ -352,10 +377,12 @@ export const GGWALD = (() => {
       .join('')}</div></div>`;
     const teil = (titel, L, klasse) =>
       L.length
-        ? `<h5 class="${klasse}">${titel}</h5><ul class="gg-wald-l">${L.slice(0, 6)
-            .map(p => {
-              const z = p.a === k ? p.b : p.a;
-              return `<li class="gg-wald-z ${klasse}" data-paar="${esc(p.a)} ${esc(p.b)} ${p.wirkung}" data-zu="${esc(z)}" tabindex="0">${kreis(bildVon(U.orte.get(z)))}<p>${esc(p.satz)}</p></li>`;
+        ? `<h5 class="${klasse}">${titel}</h5><ul class="gg-wald-l">${R.gebuendelt(L)
+            .slice(0, 6)
+            .map(([p, ...mehr]) => {
+              const z = p.a === k ? p.b : p.a,
+                N = [...new Set(mehr.map(q => (U.orte.get(q.a === k ? q.b : q.a) || {}).name).filter(Boolean))];
+              return `<li class="gg-wald-z ${klasse}" data-paar="${esc(p.a)} ${esc(p.b)} ${p.wirkung}" data-zu="${esc(z)}" tabindex="0">${kreis(bildVon(U.orte.get(z)))}<p>${esc(p.satz)}${N.length ? `<small>Ebenso: ${esc(R.liste(N.slice(0, 4)))}</small>` : ''}</p></li>`;
             })
             .join('')}</ul>`
         : '';
@@ -419,20 +446,23 @@ export const GGWALD = (() => {
   function tiereSeite() {
     const T = U.D.tiere || [],
       da = T.filter(t => t.stand === 'wohnt'),
-      kommt = T.filter(t => t.stand === 'kommt'),
-      W = wuensche(T.filter(t => t.stand !== 'wohnt')).slice(0, 5);
+      // (those that come already are nearer to staying than those that never did)
+      W = wuensche(T.filter(t => t.stand !== 'wohnt').sort((a, b) => (b.stand === 'kommt') - (a.stand === 'kommt'))),
+      satz = t => [t.satz, t.nuetzt].filter(Boolean).map(q => q.replace(/([^.!?])$/, '$1.')).join(' '); // prettier-ignore
     let h = '';
-    const reihe = L =>
-      `<div class="gg-wald-tiere">${L.map(t => `<figure title="${esc([t.satz, t.nuetzt ? t.name + ' ' + t.nuetzt + '.' : ''].filter(Boolean).join(' '))}">${B.tier(t.id, t.name)}<figcaption>${esc(t.name)}</figcaption></figure>`).join('')}</div>`;
-    if (da.length) h += `<h5>Wohnen hier</h5>${reihe(da)}`;
-    if (kommt.length) h += `<h5>Kommen nur zum Fressen</h5>${reihe(kommt)}`;
-    if (!da.length && !kommt.length)
+    if (da.length) {
+      const w = da.find(t => t.id === U.tier);
+      h += `<h5>Wohnen hier</h5><div class="gg-wald-tiere">${da.map(t => `<button type="button" data-tier="${esc(t.id)}" aria-pressed="${t === w}" title="${esc(satz(t))}">${B.tier(t.id, t.name)}<span>${esc(t.name)}</span></button>`).join('')}</div>`;
+      if (w) h += `<p class="gg-wald-monat"><b>${esc(w.name)}.</b> ${esc(satz(w))}</p>`;
+    } else
       h += '<p class="gg-wald-tipp">Noch wohnt hier kaum jemand. Fang mit etwas an, das blüht oder Schutz gibt.</p>';
     if (W.length)
-      h += `<h5>Damit mehr bleiben</h5><ul class="gg-wald-l">${W.map(
-        ({ satz, s, wer }) =>
-          `<li class="gg-wald-z fehlt"><span class="gg-wald-bb">${kreis(s ? s.bild : '', ' leer')}</span><p>${esc(satz)}<small>${esc(R.liste(wer.slice(0, 4).map(t => t.name)))}</small></p>${s ? knopfSetzen(s) : ''}</li>`
-      ).join('')}</ul>`;
+      h += `<h5>Diese kämen oder blieben</h5><ul class="gg-wald-l">${W.slice(0, 5)
+        .map(({ satz: q, s, wer }) => {
+          const N = wer.map(t => t.name);
+          return `<li class="gg-wald-z fehlt">${tiere(wer)}<p>${esc(q)}<small>${esc(N.length > 3 ? N.slice(0, 3).join(', ') + ` und ${N.length - 3} weitere` : R.liste(N))}</small></p>${s ? knopfSetzen(s) : ''}</li>`;
+        })
+        .join('')}</ul>`;
     return h;
   }
   // the garden along its length: 0 at one end, 1 at the other
@@ -461,7 +491,12 @@ export const GGWALD = (() => {
   };
   function schnittDinge() {
     const D = U.D,
-      q = laenge(U.ein.site),
+      ganz = laenge(U.ein.site),
+      // where something is planned: from there to there (the whole garden, when nothing is)
+      Q = [...U.orte.values()].filter(o => o.art !== 'baum').map(o => ganz(o.x, o.y)), // prettier-ignore
+      m = (Math.min(...Q) + Math.max(...Q)) / 2,
+      h = Math.max(0.13, (Math.max(...Q) - Math.min(...Q)) / 2 + 0.03),
+      q = Q.length ? (x, y) => (ganz(x, y) - m + h) / (2 * h) : ganz,
       L = [];
     for (const [key, o] of U.orte) {
       const J = (D.je && D.je[key]) || {};
@@ -499,28 +534,21 @@ export const GGWALD = (() => {
         heute: o.art === 'baum',
       });
     }
-    return L;
+    return R.verteilt(L.filter(o => o.q >= -0.02 && o.q <= 1.02));
   }
   function aufbauSeite() {
     const S = U.D.schichten || [],
       von = s => (U.D.luecken || []).find(l => l.id === s.id || l.id === 'schicht:' + s.id || l.stockwerk === s.id);
     let h = SCHNITT.bild({ dinge: schnittDinge(), schichten: S, wahl: wahl() });
-    // the storeys one can do something about first
-    const L = S.map(s => [s, von(s)])
-      .filter(([s, l]) => l || s.stand !== 'da')
-      .sort((x, y) => !!y[1] - !!x[1]);
-    h += L.length
-      ? `<h5>Hier ist noch Platz</h5><ul class="gg-wald-l">${L.slice(0, 5)
-          .map(([s, l]) =>
-            l
-              ? luecke(l)
-              : `<li class="gg-wald-z"><span class="gg-wald-bb">${kreis('', ' leer')}</span><p><b>${esc(s.name || '')}</b>${esc(s.satz || '')}</p></li>`
-          )
-          .join('')}</ul>`
-      : '<p class="gg-wald-tipp">Von der Krone bis zur Wurzel ist jedes Stockwerk bewohnt.</p>';
+    // (what is missing is drawn; a line only for what one can do something about)
+    let L = S.map(von).filter(Boolean);
+    if (!L.length) L = (U.D.luecken || []).filter(l => l.id === 'anfang');
+    if (L.length) h += `<h5>Hier ist noch Platz</h5><ul class="gg-wald-l">${L.slice(0, 5).map(luecke).join('')}</ul>`;
+    else if (S.every(s => s.stand === 'da'))
+      h += '<p class="gg-wald-tipp">Von der Krone bis zur Wurzel ist jedes Stockwerk bewohnt.</p>';
     const a = U.D.arbeit && U.D.arbeit.std_jahr > 0 && U.D.arbeit.satz;
     if (a)
-      h += `<p class="gg-wald-tipp">${esc(erster(a))} <button type="button" class="gg-wald-link" data-tue="pflege">Mehr in Pflege und Technik</button></p>`;
+      h += `<h5>So viel Arbeit macht das</h5><p>${esc(erster(a))} <button type="button" class="gg-wald-link" data-tue="pflege">Mehr in Pflege und Technik</button></p>`;
     return h;
   }
   // ---------------- the window ----------------
@@ -615,8 +643,10 @@ export const GGWALD = (() => {
   }
   // the lines in the picture belong to the first page
   function linien() {
-    if (!U.an || U.seite !== 'miteinander' || !U.D) return NETZ.zeig(null);
-    const w = wahl();
+    const da = U.an && U.seite === 'miteinander' && !!U.D,
+      w = da ? wahl() : '';
+    document.body.dataset.ggwald = w ? 'wahl' : da ? 'alle' : '';
+    if (!da) return NETZ.zeig(null);
     NETZ.zeig({
       linien: R.linien(U.D.paare, w, 22, sorte),
       orte: U.orte,
@@ -666,21 +696,54 @@ export const GGWALD = (() => {
       if (!U.an) return;
       if (U.st === 'da') rechne();
       render();
+      if (U.hin && U.D) {
+        U.hin = false;
+        if (U.seite === 'miteinander') nah(wahl());
+      }
     };
     if (gleich) f();
     else U.neuT = setTimeout(f, 180);
   }
-  // ---------------- one click: at a good place ----------------
-  function blick(x, y, r) {
+  // ---------------- the Vogelblick goes along ----------------
+  // a short flight that ends with (x, y) in the middle of the picture beside the window, r metres away, from the side one looks from now
+  function blick(x, y, r, el = 34) {
     const G = rahmen();
     if (!G || P.mode !== 'orbit') return;
     const H = Math.max(1, stage.clientHeight),
       [l, re] = (window.GGFENSTER && window.GGFENSTER.frei) || [444, 12],
       px = (l + stage.clientWidth - re) / 2 - stage.clientWidth / 2,
       s = (px / H) * 2 * r * 0.414,
-      a = (P.az * Math.PI) / 180;
-    G.schau(x + Math.cos(a) * s, y - Math.sin(a) * s, 0.6, r, 34);
+      a = (P.az * Math.PI) / 180,
+      tgt = [x + Math.cos(a) * s, y - Math.sin(a) * s, boden(x, y) + 0.6];
+    if (window.GGANSICHT && window.GGANSICHT.S && window.GGANSICHT.S.on)
+      window.GGANSICHT.geh('vogel', { fokus: { x, y, gr: 1, h: 1, fest: { tgt, r, az: P.az, el } } });
+    else G.schau(...tgt, r, el);
   }
+  // … so near that these points fill it; nothing moves when it is about right already
+  function rahme(L, mitte) {
+    if (!L.length || P.mode !== 'orbit') return;
+    const m = k => (mitte ? mitte[k] : (Math.min(...L.map(o => o[k])) + Math.max(...L.map(o => o[k]))) / 2),
+      x = m('x'),
+      y = m('y'),
+      weit = Math.max(...L.map(o => Math.hypot(o.x - x, o.y - y) + Math.min(2, o.r || 0))) + 1,
+      W = stage.clientWidth,
+      H = Math.max(1, stage.clientHeight),
+      [l, re] = (window.GGFENSTER && window.GGFENSTER.frei) || [444, 12],
+      EL = 46,
+      r = R.klemm((weit * 1.08) / (0.414 * Math.min((W - l - re) / H, (H - 150) / H / Math.sin((EL * Math.PI) / 180))), 13, 60); // prettier-ignore
+    if (Math.abs(Math.log(P.r / r)) < 0.3 && Math.hypot(P.tgt[0] - x, P.tgt[1] - y) < r * 0.45) return;
+    blick(x, y, r, EL);
+  }
+  // the planned plants – or the chosen one with those around it that have to do with it
+  function nah(k) {
+    const o = k && U.orte.get(k);
+    if (!o) return rahme([...U.orte.values()].filter(q => q.art === 'pflanze'));
+    const L = R.linien(U.D.paare, k)
+      .map(q => U.orte.get(q.a === k ? q.b : q.a))
+      .filter(q => q && Math.hypot(q.x - o.x, q.y - o.y) < 11);
+    rahme([o, ...L], o);
+  }
+  // ---------------- one click: at a good place ----------------
   // from when on something bears, and how much when it is grown – the first years of a tree show nothing of it
   const ORD = ['', 'ersten', 'zweiten', 'dritten', 'vierten', 'fünften', 'sechsten'];
   function traegt(q, n) {
@@ -720,11 +783,11 @@ export const GGWALD = (() => {
   }
   function platzFuer(q) {
     const W = window.GPWALD && window.GPWALD.platz;
-    if (q.bau) {
-      const m = maass(q),
+    if (q.bau || q.gilde) {
+      const m = q.bau ? maass(q) : { o: null, weit: R.klemm(q.weit, 3, 12) },
         p = safe(
           () =>
-            GGBLUETE.platzFuer({ id: 'waldgarten-' + q.typ, name: q.name, form: 'staude', schicht: 'kraut', licht: LICHT.find(l => l[0].test(q.typ))[1], boden: { feuchte: ['frisch'], staunaesse: 'nein' }, hoehe_m: [0.5, 0.6], breite_m: [m.weit, m.weit + 0.1], pflanzhoehe_m: 0.2, wuchs_jahre: 1, abstand_m: m.weit, einzeln: true }, { wet: 10 }), // prettier-ignore
+            GGBLUETE.platzFuer({ id: 'waldgarten-' + q.typ, name: q.name, form: 'staude', schicht: 'kraut', licht: LICHT.find(l => l[0].test(q.typ || 'wiese'))[1], boden: { feuchte: ['frisch'], staunaesse: 'nein' }, hoehe_m: [0.5, 0.6], breite_m: [m.weit, m.weit + 0.1], pflanzhoehe_m: 0.2, wuchs_jahre: 1, abstand_m: m.weit, einzeln: true }, { wet: 10 }), // prettier-ignore
           null
         );
       return p && { x: p.x, y: p.y, o: m.o, grund: p.grund || '' };
@@ -760,7 +823,10 @@ export const GGWALD = (() => {
     let nr = -1;
     const n = (W.punkte || []).length || 1,
       tu = () => {
-        if (q.bau) nr = GBAU.add(q.typ, W.x, W.y, { o: W.o });
+        if (q.gilde) {
+          nr = GPLAN.state.items.length;
+          GPLAN.placeGuild(q.gilde, W.x, W.y);
+        } else if (q.bau) nr = GBAU.add(q.typ, W.x, W.y, { o: W.o });
         else {
           W.punkte.forEach(([x, y], i) => {
             const j = GPLAN.add(q.id, x, y, i ? { quiet: true } : {});
@@ -777,7 +843,8 @@ export const GGWALD = (() => {
     rechne();
     // on the first page the new one is chosen: its lines are there at once
     const key = (q.bau ? 'g:' : 'p:') + nr;
-    if (U.seite === 'miteinander' && !q.bau && U.orte.has(key)) waehle(key);
+    const zuerst = U.seite === 'miteinander' && !q.bau && U.orte.has(key);
+    if (zuerst) waehle(key);
     else if (G) G.waehle(null);
     const v =
       vorher && U.D && window.GPWALD.vergleiche ? safe(() => window.GPWALD.vergleiche(vorher, U.D), null) : null;
@@ -786,8 +853,7 @@ export const GGWALD = (() => {
       name: (n > 1 ? n + ' × ' : '') + q.name,
       satz: [traegt(q, n), v && v.teile && v.teile.length ? v.satz : ''].filter(Boolean).join(' '),
     };
-    const o = U.orte.get(key);
-    blick(W.x, W.y, o && o.h > 3 ? 20 : n > 6 ? 16 : 13);
+    if (!zuerst) blick(W.x, W.y, n > 6 ? 18 : 14);
     render();
     KERN.emit('ggwald:gesetzt', { id: q.id, n, x: W.x, y: W.y });
     return Object.assign(W, { n, name: U.wirkt.name, satz: U.wirkt.satz });
@@ -810,6 +876,21 @@ export const GGWALD = (() => {
       U.mon = U.mon === +mo.dataset.mon ? 0 : +mo.dataset.mon;
       return inhalt();
     }
+    const ti = t.closest('[data-tier]');
+    if (ti) {
+      U.tier = U.tier === ti.dataset.tier ? '' : ti.dataset.tier;
+      return inhalt();
+    }
+    // a storey in the section that is missing: what could stand there
+    const st = t.closest('[data-s]');
+    if (st) {
+      const l = lueckeVon('schicht:' + st.dataset.s) || lueckeVon(st.dataset.s);
+      if (!l) return;
+      U.offen = l.id;
+      inhalt();
+      const z = U.el.querySelector(`[data-luecke="${l.id}"]`);
+      return void (z && z.scrollIntoView && z.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+    }
     const g = t.closest('[data-tue]');
     if (g && window.GG) return void window.GG.tue(g.dataset.tue);
     const z = t.closest('[data-zu]');
@@ -825,7 +906,8 @@ export const GGWALD = (() => {
     mache();
     if (SEITEN.includes(seite)) U.seite = seite;
     const G = rahmen();
-    U.an = true;
+    U.hin = !U.an0; // (only when it opens – not from tab to tab)
+    U.an = U.an0 = true;
     U.wirkt = null;
     U.el.hidden = false;
     U.el.dataset.seite = '';
@@ -840,9 +922,11 @@ export const GGWALD = (() => {
     U.an = false;
     if (U.el) U.el.hidden = true;
     NETZ.zeig(null);
+    document.body.dataset.ggwald = '';
     zeileK = '';
     // (a click on the next tab closes and opens in one breath: the garden keeps its year then)
     setTimeout(() => {
+      if (!U.an) U.an0 = false;
       if (U.an || U.alter0 === null || !GPLAN.state) return;
       GPLAN.state.age = U.alter0;
       U.alter0 = null;

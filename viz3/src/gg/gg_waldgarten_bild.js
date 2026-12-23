@@ -19,6 +19,7 @@ export const GGWALDBILD = (() => {
       }
     };
   const pflanze = id => (window.GBBILD && window.GBBILD.url ? window.GBBILD.url('pflanze', id) : ''),
+    gilde = id => (window.GBBILD && window.GBBILD.url ? window.GBBILD.url('gilde', id) : ''),
     bau = id =>
       window.GBBILD && window.GBBILD.url ? window.GBBILD.url('bau', id) || window.GBBILD.url('moebel', id) : '';
   // three eggs, for those who keep hens
@@ -350,6 +351,6 @@ export const GGWALDBILD = (() => {
       '<path d="M-14 14C-16 -6 0 -18 17 -17C18 1 6 16 -14 14z" fill="#7f9f5a"/><path d="M-14 14C-4 6 6 -4 17 -17M-6 8L-7 -3M1 2L1 -8M-1 6L9 5M7 -3L14 -4" stroke="#55733a" stroke-width="1.500" stroke-linecap="round" fill="none"/>',
   };
   const insekt = art => `<svg viewBox="-28 -30 56 60" aria-hidden="true">${(KLEIN[art] || KLEIN.blatt)()}</svg>`;
-  return { pflanze, bau, ernte, tier, insekt, flaechen, wer, KOERPER, KLEIN, esc, FERTIG };
+  return { pflanze, gilde, bau, ernte, tier, insekt, flaechen, wer, KOERPER, KLEIN, esc, FERTIG };
 })();
 window.GGWALDBILD = GGWALDBILD;

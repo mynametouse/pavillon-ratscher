@@ -42,6 +42,20 @@ test('the chosen one: what it gets, what it gives, what takes something away –
   assert.deepEqual(R.gruppen(P, 'p:99'), { bekommt: [], gibt: [], leidet: [], stoert: [] });
 });
 
+test('what is said of several neighbours the same way is one sentence, the others by name', () => {
+  const L = [paar('p:0', 'p:1', 'hilft', 0.5, 'Laub für den Beinwell', { wodurch: 'boden' }), paar('p:0', 'p:2', 'hilft', 0.4, 'Laub für den Klee', { wodurch: 'boden' }), paar('p:0', 'p:3', 'hilft', 0.3, 'Befruchtet', { wodurch: 'befruchter' }), paar('p:0', 'p:4', 'hilft', 0.3, 'Befruchtet auch', { wodurch: 'befruchter' })], // prettier-ignore
+    G = R.gebuendelt(L);
+  assert.deepEqual(G.map(q => q.map(p => p.b)), [['p:1', 'p:2'], ['p:3'], ['p:4']]); // prettier-ignore
+});
+
+test('the section: plants of one storey that stand behind each other are pulled apart, in their order, inside the picture', () => {
+  const D = [0.5, 0.51, 0.5, 0.9].map((q, i) => ({ key: 'p:' + i, schicht: 'strauch', q })).concat({ key: 'b:1', schicht: 'krone', q: 0.5, heute: true }), // prettier-ignore
+    V = R.verteilt(D.map(d => ({ ...d }))),
+    q = V.filter(d => !d.heute).map(d => d.q).sort((a, b) => a - b); // prettier-ignore
+  assert.ok(q.every((v, i) => v >= 0 && v <= 1 && (!i || v - q[i - 1] > 0.1)), q.join(' '));
+  assert.equal(V.find(d => d.heute).q, 0.5);
+});
+
 test('a line bends: it begins and ends at its plants, rises between them, and the way back lies on the other side', () => {
   const a = { x: 0, y: 0, z: 1 },
     b = { x: 10, y: 0, z: 3 },

@@ -110,14 +110,29 @@ export const GGWALDNETZ = (() => {
       ])
         if (!enden.has(k)) enden.set(k, [z, an, matt]);
     }
-    // where lines meet there is a plant: a dot, and its name when it matters now
-    for (const [k, [z, an, matt]] of enden) {
+    // where lines meet there is a plant: a dot, and its name when it matters now – where there is room for it, each name once in the same corner
+    const box = [],
+      stoesst = b => box.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]),
+      rang = ([k, [, an]]) => (k === A.wahl ? 0 : an ? 1 : 2);
+    let punkte = '',
+      namen = '';
+    for (const [k, [z, an, matt]] of [...enden].sort((x, y) => rang(x) - rang(y))) {
       const o = A.orte.get(k);
       if (!o) continue;
       const haupt = k === A.wahl,
-        name = haupt || an || (!!A.wahl && !matt && enden.size < 9);
-      h += `<g data-o="${esc(k)}" class="o${haupt ? ' haupt' : ''}${matt && !haupt ? ' matt' : ''}" transform="translate(${z[0].toFixed(1)} ${z[1].toFixed(1)})"><circle r="${haupt ? 7 : 4.6}"/>${name ? `<text y="${haupt ? -13 : -10}">${esc(o.name)}</text>` : ''}</g>`;
+        kl = `${haupt ? ' haupt' : ''}${matt && !haupt ? ' matt' : ''}`,
+        [x, y] = z;
+      punkte += `<g data-o="${esc(k)}" class="o${kl}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="${haupt ? 7 : 4.6}"/></g>`;
+      if (!(haupt || an || (A.wahl && !matt))) continue;
+      const b = (o.name.length * (haupt ? 7.9 : 7.1)) / 2 + 4,
+        // above it, below it, at its sides
+        T = [[0, haupt ? -13 : -10], [0, haupt ? 22 : 19], [b + 9, 4], [-b - 9, 4]].map(([dx, dy]) => [dx, dy, [x + dx - b, y + dy - 13, x + dx + b, y + dy + 4]]), // prettier-ignore
+        t = T.find(q => !stoesst(q[2])) || (haupt ? T[0] : null);
+      if (!t || (!haupt && !an && namen.includes(`>${esc(o.name)}<`) && box.some(q => q[4] === o.name && Math.hypot(q[5] - x, q[6] - y) < 90))) continue; // prettier-ignore
+      box.push([...t[2], o.name, x, y]);
+      namen += `<text class="n${kl}" x="${(x + t[0]).toFixed(1)}" y="${(y + t[1]).toFixed(1)}">${esc(o.name)}</text>`;
     }
+    h += punkte + namen;
     S.svg.innerHTML = h;
   }
   function zeig(a) {
