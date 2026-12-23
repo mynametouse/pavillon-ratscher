@@ -55,3 +55,5 @@
 .gg-wo-liste li b{font-weight:600}
 .gg-wo-falt>p{margin:5px 0 9px;font-size:12px;line-height:1.4;color:var(--muted)}
 .gg-wo-falt>.gg-wo-liste{margin-bottom:8px}
+.gg-wo-liste li.haken span{position:relative;padding-left:12px}
+.gg-wo-liste li.haken span::before{content:"";position:absolute;left:1px;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--muted)}

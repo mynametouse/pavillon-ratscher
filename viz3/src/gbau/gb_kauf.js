@@ -152,6 +152,7 @@ export const GBKAUF = (() => {
     [/badefass|holzfass|außenofen|terrassendielen und|rauchrohr|rohrstücke/i, /badefass|außenofen|treppe/i],
     [/bachlaufpumpe/i, /pumpe/i],
     [/uferpflanzen/i, /wasserpflanzen|stauden/i],
+    [/^schild „/i, /hinweisschild/i],
   ];
   function gehoert(was, namen) {
     for (const [a, b] of DABEI)
@@ -267,6 +268,9 @@ export const GBKAUF = (() => {
     [/^fenster/i, 18],
   ];
   function gewicht(q) {
+    // slabs by their size, 4 to 5 cm thick
+    const m = q.einheit !== 'm²' && /^(?:gehwegplatte|betonplatten? \d).*?(\d+) × (\d+)/i.exec(q.was);
+    if (m) return ((m[1] * m[2]) / 1e4) * 105 * (q.menge || 0);
     const e = KG.find(p => p[0].test(q.was)),
       g = e && wert(e[1], q);
     return g ? g * (q.menge || 0) : 0;

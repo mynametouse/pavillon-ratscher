@@ -166,7 +166,9 @@ test('shopping: only what these days need, own timber apart, the sum is the sum'
     alles = v.E.gruppen.filter(g => g.id !== 'da').flatMap(g => g.zeilen);
   assert.ok(D.einkauf.kaufen.length > 0 && D.einkauf.kaufen.length < alles.length);
   assert.ok(!D.einkauf.kaufen.some(z => /rinne|farbe|lasur|türb|fassad/i.test(z.was)), 'no gutter and no paint on the first weekend');
-  assert.ok(D.einkauf.holz.length > 0 && K.einkauf.holz.length === 0 && K.einkauf.eur > D.einkauf.eur + 100);
+  assert.ok(D.einkauf.holz.length > 0 && K.einkauf.holz.length === 0 && K.einkauf.eur > D.einkauf.eur + 20);
+  // the wood of these days, not that of the whole shed: no roof boards before there is a roof
+  assert.ok(!K.einkauf.kaufen.some(z => /Dachschalung|Deckel/.test(z.was)), K.einkauf.kaufen.map(z => z.was).join(', '));
   for (const e of [D.einkauf, K.einkauf]) assert.ok(Math.abs(e.kaufen.reduce((s, z) => s + (z.eur || 0), 0) - e.eur) < 0.01);
   // the same thing for two buildings is one line
   const Z = blatt([vorhaben('hochbeet'), vorhaben('gartenbank')], '2027-05-19'),
@@ -180,7 +182,9 @@ test('gravel by the ton: ordered two working days ahead, or fetched when it is t
     z = q => q.klaeren.find(t => /liefer/i.test(t)) || '';
   if (!D.einkauf.fracht.liefern) return;
   assert.match(z(D), /bis Mittwoch bestellen, für Freitag liefern lassen/);
-  assert.match(z(S), /zu spät.*Anhänger/);
+  assert.match(S.klaeren.join(' '), /zu spät/);
+  assert.match(S.einkauf.fracht.text, /Fahrten mit dem Autoanhänger/);
+  assert.ok(!/liefern lassen/.test(S.einkauf.fracht.text + S.klaeren.join(' ')), 'one says the same twice');
 });
 
 test('the diary decides where one goes on; things without a work plan get a few honest steps', () => {
@@ -274,4 +278,41 @@ test('the page: the days left, the lists right, clean HTML, nothing of the outsi
   // without a building: the garden alone
   const G = GGWOBLATT.seite(blatt([], '2027-04-14'), {});
   assert.ok(G.includes('Zwei Tage für den Garten') && !/undefined/.test(G));
+});
+
+test('rain before the walls stand: the frames are put together lying in the workshop, and only raised later', () => {
+  const regen = { nacht: 5, vm: { T: 9, P: 9 }, nm: { T: 9, P: 9 } },
+    D = blatt([vorhaben('schuppen', 2)], '2027-04-14', { n: 3, wetter: [regen, SCHOEN] }),
+    sa = schritte(D, 0);
+  assert.ok(sa.length >= 2 && sa.every(z => z.vorab && /liegend/.test(z.titel)), sa.map(z => z.titel).join(' | '));
+  const v = D.P.vor[0];
+  assert.ok(schritte(D, 1).every(z => !sa.some(q => q.i === z.i && !q.offen)), 'no frame twice');
+  // the next weekend knows of them
+  const K = R.kette({ vor: [{ ...vorhaben('schuppen', 2) }], n: 3, H: stunden('2027-04-17', [regen, SCHOEN]) }, R.wochenenden('2027-04-14', 8)),
+    alle = K.flatMap(k => k.P.tage.flatMap(t => t.zeilen.filter(z => z.art === 'schritt' && !z.offen).map(z => z.i)));
+  assert.equal(new Set(alle).size, alle.length, 'every step is finished once');
+  assert.ok(v.vorab.length > 0 && K[1].vor[0].vorab.length > 0);
+});
+
+test('on Saturday morning: nothing begins on the roof or with concrete before the weather allows it, whatever the weekend', () => {
+  // twelve random forecasts, three crews: no step ever stands on an hour that forbids it
+  let z0 = 7;
+  const zufall = () => ((z0 = (z0 * 1103515245 + 12345) & 0x7fffffff) >> 8) / (0x7fffffff >> 8);
+  for (let k = 0; k < 24; k++) {
+    const iso = `2027-${String(1 + Math.floor(zufall() * 12)).padStart(2, '0')}-${String(1 + Math.floor(zufall() * 27)).padStart(2, '0')}`,
+      halb = b => ({ T: b + zufall() * 10, P: zufall() < 0.4 ? zufall() * 12 : 0, G: 10 + zufall() * 60, C: zufall() * 100 }),
+      tag = () => {
+        const b = -6 + zufall() * 24;
+        return { nacht: b - 3, vm: halb(b), nm: halb(b + 2) };
+      },
+      V = [vorhaben(['schuppen', 'pergola', 'laube', 'hochbeet'][k % 4], Math.floor(zufall() * 12)), vorhaben('gartenbank')],
+      D = blatt(V, iso, { n: 1 + (k % 5), wetter: [tag(), tag(), tag(), tag(), tag()] });
+    for (const t of D.P.tage)
+      for (const z of t.zeilen)
+        if (z.art === 'schritt') {
+          const g = R.hindert(R.braucht(D.P.vor[z.p].W, z.s), t.tag, z.von);
+          assert.equal(g, '', `${iso} ${t.tag.kurz} ${R.uhr(z.von)} ${z.titel}: ${g}`);
+        }
+    assert.ok(!/undefined|NaN/.test(R.text(D)), iso);
+  }
 });

@@ -574,6 +574,7 @@ export const GBHEFT = (() => {
     const M = new Map();
     for (const s of W.schritte)
       for (const w0 of s.werkzeug || []) {
+        if (/^(hände|handschuhe|warmes wasser)$/i.test(w0.trim())) continue; // v25-praxis: one's hands are there, gloves stand below
         const g = GLEICHES.find(e => e[0].test(w0.trim())),
           w = g ? g[1] : w0.trim(),
           k = klein(w);
@@ -752,7 +753,9 @@ export const GBHEFT = (() => {
         was: 'Bretter und Leisten nach Länge',
         menge: `${de(summe(L.map(r => r.lfm)), 0)} m`,
         genau: [...new Set(L.map(r => r.bez))].slice(0, 5).join(', '),
-        schritte: [],
+        schritte: schritteVon(
+          bretter.filter(g => g.q[1] < 25).flatMap(g => g.pos.filter(p => !/^(fass|schal|diel)/.test(p.m)))
+        ), // v25-praxis
         eur: brettEur,
       });
     }
@@ -830,10 +833,6 @@ export const GBHEFT = (() => {
       namen = R.fl.map(r => r.bez),
       zuZeile = (z, L) => (z.schritte = [...new Set([...z.schritte, ...L])].sort((a, b) => a - b)),
       DA = G.get('da').zeilen;
-    for (const m of material({ schritte: W.schritte.filter(sortiert) })) {
-      const z = ZL.find(q => q.k.some(b => nomen(m.was).includes(b)));
-      if (z && !z.schritte.length) zuZeile(z, m.schritte);
-    }
     for (const m of material({ schritte: W.schritte.filter(s => !zieht(s) && !sortiert(s)) })) {
       const k = nomen(m.was),
         kopf = k[0] || wurzel(m.was),
@@ -854,7 +853,11 @@ export const GBHEFT = (() => {
       // timber and boards: all in the saw plan
       if (id !== 'hilf' && SP.n && (nomTeile.includes(kopf) || /^(balken|kanth[oö]lz|sägeholz|holz \d)/i.test(m.was)))
         continue;
-      if (id === 'holz' && SP.n && (/^(brett|diel|rauspund|bohle)/i.test(m.was) || nomTeile.some(a => endet(a, kopf))))
+      if (
+        id === 'holz' &&
+        SP.n &&
+        (/^(brett|diel|rauspund|bohle|lärchenlatte)/i.test(m.was) || nomTeile.some(a => endet(a, kopf)))
+      )
         continue;
       if (SP.n && !K0.hilf && (/^regalbrett/i.test(m.was) || (K0.eur == null && nomTeile.some(a => endet(a, kopf)))))
         continue; // v25-praxis: a shelf's cheeks
@@ -916,6 +919,16 @@ export const GBHEFT = (() => {
             nomen(q.titel).some(a => z.k.some(b => a === b || (a.length > 3 && b.length > 3 && endet(a, b))))
           )
           .map(q => q.nr);
+    // v25-praxis: … that names something alike (the ridge's cover: „Firstkappen“), else the step that sorts what has come
+    for (const z of ZL)
+      if (!z.schritte.length && z.k)
+        z.schritte = W.schritte
+          .filter(q => !sortiert(q) && nomen(q.titel).some(a => z.k.some(b => a.slice(0, 5) === b.slice(0, 5))))
+          .map(q => q.nr);
+    for (const m of material({ schritte: W.schritte.filter(sortiert) })) {
+      const z = ZL.find(q => q.k.some(b => nomen(m.was).includes(b)));
+      if (z && !z.schritte.length) zuZeile(z, m.schritte);
+    }
     // ---- what is needed for a time: its size, and what the steps' material does not name
     for (const p of P.liste.filter(
       q => q.hilf && (q.lager === 'holz' || q.lager === 'bretter') && q.mass.art === 'stab'

@@ -9,6 +9,11 @@ import { GGWOREIN } from './gg_wochenende_rein.js';
 export const GGWOBLATT = (() => {
   const R = GGWOREIN;
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  // „Am Sonntagnachmittag liegt der Boden.“ | „Schritt 1 bis 10 von 39 sind getan.“
+  const teile = s => {
+    const m = /^(.*?[.])\s+(Schritt \d.*)$/.exec(s || '');
+    return m ? [m[1], m[2]] : [s || '', ''];
+  };
   const fuenf = e => GBHEFT.eur(Math.max(5, Math.round(e / 5) * 5));
   // ---------------- the days ----------------
   function zeile(z, t, D, vorher) {
@@ -81,7 +86,7 @@ export const GGWOBLATT = (() => {
       if (D.strom.akkus > 0)
         W.push({
           kopf: 'Strom',
-          text: `${D.strom.akkus === 1 ? 'ein geladener Akku' : D.strom.akkus + ' geladene Akkus'} (18 Volt, 5 Ah)`,
+          text: `${D.strom.akkus === 1 ? 'eine Akkuladung' : D.strom.akkus + ' Akkuladungen'} (18 Volt, 5 Ah)`,
         });
       if (D.daheim.length) W.push({ kopf: 'Aus dem Garten', text: D.daheim.join(', ') });
       L.push({ id: 'packen', titel: 'Einpacken', wert: n + ' Dinge', zeilen: W });
@@ -96,7 +101,7 @@ export const GGWOBLATT = (() => {
     if (D.garten.length)
       L.push({
         id: 'garten',
-        titel: `Im Garten, ${R.MO[D.tage[0].m - 1]}`,
+        titel: D.P ? 'Im Garten, wenn Zeit bleibt' : `Im Garten, ${R.MO[D.tage[0].m - 1]}`,
         wert: '',
         zeilen: D.garten.map(q => ({ text: q.text, wert: R.dauer(q.min) })),
       });
@@ -165,7 +170,7 @@ ol,ul{list-style:none;margin:0;padding:0}
         [GBTRUPP.ZU[D.n], ...(o.namen || [])].join(' · ')
       )}</span></div>` +
       (D.P
-        ? `<p class="ziel">${esc(D.saetze[0])}</p><p class="dazu">${esc([...D.saetze.slice(1), o.fertig || ''].filter(Boolean).join(' '))}</p>`
+        ? `<p class="ziel">${esc(teile(D.saetze[0])[0])}</p><p class="dazu">${esc([teile(D.saetze[0])[1], ...D.saetze.slice(1), o.fertig || ''].filter(Boolean).join(' '))}</p>`
         : '<p class="ziel">Zwei Tage für den Garten.</p>') +
       (D.eilig.length ? `<p class="eilt">${D.eilig.map(esc).join('<br>')}</p>` : '') +
       `<div class="spalten"><div>${tage(D)}${links.map(box).join('')}</div><div>${rechts.map(box).join('')}</div></div>` +
@@ -184,6 +189,6 @@ ol,ul{list-style:none;margin:0;padding:0}
     }
     return f;
   }
-  return { tage, kaesten, kasten, seite, passe, esc };
+  return { tage, kaesten, kasten, seite, passe, teile, esc };
 })();
 if (typeof window !== 'undefined') window.GGWOBLATT = GGWOBLATT;

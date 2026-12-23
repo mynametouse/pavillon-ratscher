@@ -1,6 +1,6 @@
 # v25-praxis: the window „Dieses Wochenende“ (gg/gg_wochenende.js) in the garden workplace on a laptop, 1280 × 631, with the real mouse:
 #   nothing made, nothing asked before it is opened · an empty draft: the garden alone · a shed and a raised bed: the two days step by step, no request leaves the test browser ·
-#   three instead of two people get further · the next weekend begins where this one ends · rain on Saturday from a forecast put in by hand: nobody on the roof, the boards are painted
+#   three people get further than one · the next weekend begins where this one ends · rain on Saturday from a forecast put in by hand: nobody on the roof, the boards are painted
 #   ahead · the page of paper: one A4 page · „Geschafft“ writes steps and hours into the diary, and the sheet goes on after them · Esc closes, all is remembered.
 # What it works out is tested without a browser: viz3/test/unit/v25_woche.test.mjs; prices, lists and hours: v25_praxis.test.mjs.
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9241 --serve v25_praxis
@@ -82,12 +82,15 @@ with lib.browser() as b:
         ck('it says when the shed stands if one builds at weekends only', 'Wochenende ab' in p['fertig'], p['fertig'])
         ck('worked out quickly', p['ms'] < 4000, p['ms'])
         E("GG.ansicht('vogel')"); steps(30); ruhe()
-        bild('w1_zu_zweit')
+        bild('w1_erster_blick')
 
-        # ---- three people
+        # ---- one, three people
+        # (one begins with four, the crew's own default: first one alone, then three)
+        pg.click('#ggwochenende [data-trupp="1"]', timeout=60000); ruhe()
+        p1 = J(PLAN)
         pg.click('#ggwochenende [data-trupp="3"]', timeout=60000); ruhe()
         p3 = J(PLAN)
-        ck('three get further than two', p3['n'] == 3 and p3['vor'][0]['bis'] > p['vor'][0]['bis'], f"{p['vor'][0]['bis']} → {p3['vor'][0]['bis']}")
+        ck('three get further than one', p1['n'] == 1 and p3['n'] == 3 and p3['vor'][0]['bis'] > p1['vor'][0]['bis'], f"{p1['vor'][0]['bis']} → {p3['vor'][0]['bis']}")
         # ---- the next weekend
         pg.click('#ggwochenende [data-wo="spaeter"]', timeout=60000); ruhe()
         q = J(PLAN)

@@ -270,7 +270,7 @@ export const GGWOCHE = (() => {
     if (D.fertigSchon)
       h += `<p class="gg-wo-ziel">Alles fertig.<small>Bis zu diesem Wochenende ist getan, was ausgewählt ist.</small></p>`;
     else
-      h += `<p class="gg-wo-ziel">${esc(D.saetze[0])}<small>${esc([...D.saetze.slice(1), D.fertig].filter(Boolean).join(' '))}</small></p>`;
+      h += `<p class="gg-wo-ziel">${esc(BL.teile(D.saetze[0])[0])}<small>${esc([BL.teile(D.saetze[0])[1], ...D.saetze.slice(1), D.fertig].filter(Boolean).join(' '))}</small></p>`;
     if (D.eilig.length) h += `<p class="gg-note warn gg-wo-eilt">${D.eilig.map(esc).join('<br>')}</p>`;
     h += BL.tage(D) + BL.kaesten(D).map(falt).join('');
     h += `<p class="gg-fein">Zeiten, Mengen und Preise sind geschätzt. ${esc(wxText(D))}</p>`;
@@ -410,6 +410,18 @@ export const GGWOCHE = (() => {
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text()).then(gut, schlecht);
     else schlecht();
   }
+  // the day's weather as the diary keeps it (only what the forecast said, not what is usual)
+  function wetterFuers(D, iso) {
+    const t = D.tage.find(q => q.iso === iso);
+    if (!t || !t.wetter || t.wetter.ueblich) return {};
+    const w = R.wort(t.wetter.nm);
+    return {
+      wetter:
+        { sonnig: 'sonne', wolkig: 'heiter', bedeckt: 'bedeckt', Gewitter: 'gewitter' }[w] ||
+        (/Schnee/.test(w) ? 'schnee' : 'regen'),
+      grad: Math.round(t.wetter.tmax),
+    };
+  }
   // Sunday evening: a page of the diary per building with its steps and hours; what comes next begins after them
   async function insBuch() {
     const D = U.D;
@@ -439,6 +451,7 @@ export const GGWOCHE = (() => {
           titel: `${q.name}: ${v.fertig ? 'fertig' : a === b ? 'Schritt ' + a : `Schritt ${a} bis ${b}`}`,
           text: S.map(s => `${s.nr}. ${s.titel}`).join('\n'),
           stunden: Math.max(0.5, Math.round(v.std * D.P.n * 2) / 2),
+          ...wetterFuers(D, tag),
         },
         true
       );
