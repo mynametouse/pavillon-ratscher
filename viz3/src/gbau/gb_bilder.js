@@ -15,6 +15,7 @@
 import { KERN } from '../core/kern.js';
 import { GBKAT } from './gb_katalog.js';
 import { GBMEHR } from './gb_mehr.js';
+import { GBBESTREIN } from './gb_bestand_rein.js'; // v27-arten
 export const GBBILD = (() => {
   const DIR = 'gbau/bilder/';
   const ARTEN = ['bau', 'vorlage', 'pflanze', 'gilde', 'bestand', 'moebel', 'heute', 'heutebaum'];
@@ -99,6 +100,8 @@ export const GBBILD = (() => {
     // (v25-werkstatt: the machines in today's workshop have no card of their own – they are chosen in it)
     for (const H of (window.HEUTE && window.HEUTE.values()) || [])
       if (!H.werk && !H.nachbar) L.push({ art: 'heute', id: H.key, name: H.name }); // (v27-nachbarn: their buildings have no picture of their own)
+    // v27-arten: the trees and shrubs one sets because they stand there already
+    for (const [id, A] of Object.entries(GBBESTREIN.ARTEN)) L.push({ art: 'heutebaum', id, name: A.name });
     const DG = window.GGDINGE;
     if (DG && Array.isArray(DG.liste)) for (const d of DG.liste) L.push({ art: 'moebel', id: d.id, name: d.name });
     // the furnishing's own things (gbau/gb_innen.js: the head rest) stand on the same shelf
