@@ -147,10 +147,11 @@ export const GBIDRAUM = X => {
     if (!W.db || !W.pal || !W.pal.gehoelz) return false;
     const L = W.L,
       site = L.site,
-      ids = W.pal.gehoelz.filter(id => W.db.byId.has(id)),
+      // (pal.gegen: other kinds than those of the wood's edge, small ones, for the groups across from it; organ.gruppen: how many at most)
+      ids = (W.pal.gegen || W.pal.gehoelz).filter(id => W.db.byId.has(id)),
       baum = ids.filter(id => istBaum(W.db.byId.get(id))),
       strauch = ids.filter(id => !istBaum(W.db.byId.get(id))),
-      gr = clamp(Math.round(1 + W.dichte * 2.4), 1, 3),
+      gr = W.organ.gruppen ?? clamp(Math.round(1 + W.dichte * 2.4), 1, 3),
       P = plaetze(W);
     if (!baum.length || !P.length) return gehoelz0(W);
     // where the group should stand: from the place m in the direction a, a little inside the border
@@ -164,6 +165,13 @@ export const GBIDRAUM = X => {
         return null;
       },
       Z = [];
+    // first where a bench's own view ends (W.sicht: the wood's edge): on both sides of what stands there, so that the eye stays in the garden
+    for (const v of Object.values(W.sicht || {}))
+      for (const da of [-17, 17]) {
+        if (unruhe({ neigh: site.neigh }, v.m, n360(v.a + da)) < 0.3) continue;
+        const q = amRand(v.m, n360(v.a + da));
+        if (q) Z.push(q);
+      }
     for (const [i, p] of P.slice(0, 2).entries()) {
       // the directions in which the yard lies, their middle and their width
       const A = [];

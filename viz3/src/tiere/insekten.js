@@ -294,43 +294,78 @@ export const INSEKTEN = (() => {
     _v = new THREE.Vector3(),
     _n = new THREE.Vector3(),
     _e = new THREE.Vector3();
-  // plants that say themselves where their flowers are (geometry.userData.blueten, in the mesh's own frame; instanced ones per copy)
-  function vonNetz(L, m, x, y, r) {
-    const B = m.geometry.userData.blueten,
-      eins = M => {
-        for (const b of B) {
-          _v.set(b.x, b.y, b.z).applyMatrix4(M);
-          if (Math.abs(_v.x - x) > r || Math.abs(-_v.z - y) > r) continue;
-          if (b.n) _n.set(b.n[0], b.n[1], b.n[2]).transformDirection(M);
-          else _n.set(0, 1, 0);
-          L.push({
-            x: _v.x,
-            y: -_v.z,
-            z: _v.y,
-            n: [_n.x, -_n.z, _n.y],
-            r: b.r || 0.006,
-            art: b.art || m.geometry.userData.art || '',
-            oben: _n.y > 0.55 ? 1 : 0,
-            frei: 0,
-          });
-          if (L.length > 900) return;
-        }
-      };
-    if (!m.isInstancedMesh) return eins(m.matrixWorld);
-    const a = m.instanceMatrix.array;
-    for (let i = 0; i < m.count && L.length <= 900; i++) {
-      _mi.fromArray(a, i * 16).premultiply(m.matrixWorld);
-      const e = _mi.elements;
-      if (Math.abs(e[12] - x) < r + 1 && Math.abs(-e[14] - y) < r + 1) eins(_mi);
+  // plants that say themselves where their flowers are (geometry.userData.blueten, in the mesh's own frame; instanced ones per copy) – the perennials of the
+  // beds (gbau/gb_staude.js), bunches in a vase. All those within reach are looked through; of more than NETZE of them every second, third … counts, so
+  // that the last bed has its bees as well as the first
+  const NETZE = 900;
+  function vonNetzen(L, M, x, y, r) {
+    const Q = [];
+    for (const m of M) {
+      const B = m.geometry.userData.blueten,
+        art = m.geometry.userData.art || '',
+        eins = T => {
+          for (const b of B) {
+            _v.set(b.x, b.y, b.z).applyMatrix4(T);
+            if (Math.abs(_v.x - x) > r || Math.abs(-_v.z - y) > r) continue;
+            if (b.n) _n.set(b.n[0], b.n[1], b.n[2]).transformDirection(T);
+            else _n.set(0, 1, 0);
+            Q.push([_v.x, -_v.z, _v.y, _n.x, -_n.z, _n.y, b.r || 0.012, b.art || art]);
+          }
+        };
+      if (!m.isInstancedMesh) {
+        eins(m.matrixWorld);
+        continue;
+      }
+      const a = m.instanceMatrix.array;
+      for (let i = 0; i < m.count; i++) {
+        _mi.fromArray(a, i * 16).premultiply(m.matrixWorld);
+        const e = _mi.elements;
+        if (Math.abs(e[12] - x) < r + 1 && Math.abs(-e[14] - y) < r + 1) eins(_mi);
+      }
     }
+    const st = Math.ceil(Q.length / NETZE) || 1;
+    for (let i = 0; i < Q.length; i += st) {
+      const q = Q[i];
+      // (r: how wide the flower is – its feet stay near the middle, the rim of a full one bends down)
+      L.push({
+        x: q[0],
+        y: q[1],
+        z: q[2],
+        n: [q[3], q[4], q[5]],
+        r: Math.min(0.016, q[6] / 2),
+        art: q[7],
+        oben: q[5] > 0.55 ? 1 : 0,
+        frei: 0,
+      });
+    }
+  }
+  // The perennials name their flowers only once their models have come, a moment after they were planted or the page was loaded, and anew whenever something
+  // there changes: a number that is another one then – the places are read again at once, not in twenty seconds
+  const LISTE = new WeakMap();
+  let listen = 0;
+  function bluetenStand() {
+    let h = 0;
+    const nimm = m => {
+        const B = m.visible && m.geometry && m.geometry.userData.blueten;
+        if (!B || !B.length) return;
+        if (!LISTE.has(B)) LISTE.set(B, ++listen);
+        h = (Math.imul(h, 31) + LISTE.get(B)) | 0;
+      },
+      G = window.GB3D,
+      Q = window.GP3D && window.GP3D.group;
+    if (G && G.LIVE)
+      for (const e of G.LIVE.values()) if (e.group && e.group.visible) for (const m of e.group.children) nimm(m);
+    if (Q && Q.visible) for (const m of Q.children) nimm(m);
+    return h;
   }
   function ausNetzen(L, x, y, r) {
     const K = window.GBKARTEN,
       mat = K && K.bereit ? K.material() : null,
       netze = [],
+      selbst = [],
       nimm = m => {
         if (!m.isMesh || !m.visible) return false;
-        if (m.geometry && m.geometry.userData.blueten) vonNetz(L, m, x, y, r);
+        if (m.geometry && m.geometry.userData.blueten) selbst.push(m);
         else if (mat && m.material === mat) netze.push(m);
         else return false;
         return true;
@@ -349,6 +384,7 @@ export const INSEKTEN = (() => {
         // blossom on trees and shrubs: small dots, all of one size (gplan/gplan_3d.js)
         if (m.isInstancedMesh && m.visible && m.count > 0) punkte(L, m, x, y, r);
       }
+    vonNetzen(L, selbst, x, y, r);
     for (const m of netze) {
       const B = kartenOrte(m);
       if (!B.length) continue;
@@ -1626,6 +1662,11 @@ export const INSEKTEN = (() => {
       if (S.da) {
         S.oT = (S.oT || 0) + 0.6;
         const weg = hyp(cx - S.ox, cy - S.oy);
+        const st = bluetenStand();
+        if (st !== S.liste) {
+          S.liste = st;
+          S.neu = true;
+        }
         if (weg > 14) S.frisch = true;
         W.beob[0] = cx;
         W.beob[1] = cy;

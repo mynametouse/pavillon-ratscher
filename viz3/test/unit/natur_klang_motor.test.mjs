@@ -107,11 +107,14 @@ const inR = (r, x, y, pad = 0) => {
   );
 };
 const wetter = { w: null, cur: { rain: 0, wind: 1, gust: 2, vis: 40000 }, snowC: 0, frostC: 0, wet: 0 };
+const HOERT = new Map(), // message → who listens to it
+  melde = (e, d = {}) => (HOERT.get(e) || []).forEach(f => f(d));
 const T = {
   late: { LATE: {} },
   kern: {
     KERN: {
       tick: f => takte.push(f),
+      on: (e, f) => HOERT.set(e, [...(HOERT.get(e) || []), f]),
       ground: () => 0,
       surface: () => null,
       inside: (x, y) => Object.entries(HAUS).some(([k, r]) => k !== 'carport' && inR(r, x, y)),
@@ -230,6 +233,7 @@ registerHooks({
 });
 const { KLANG } = await import('../../src/audio/klang.js');
 const { KLANGPROBE } = await import('../../src/audio/klang_probe.js');
+const { KLANGHAUS } = await import('../../src/audio/klang_haus.js');
 
 let meist = { vogel: 0, klein: 0, schleife: 0 };
 function laufe(sek, dt = 0.05) {
@@ -424,6 +428,28 @@ test('a planned pond: frogs on a June evening; they fall silent when somebody co
   LIVE.clear();
   KLANG.probe(null);
 });
+test('a planned roof is off the list the moment „Vorher“ hides it, and back the moment it ends (the drops one sees fall from this list)', () => {
+  const LIVE = T.gb_3d.GB3D.LIVE,
+    L = {
+      it: { id: 8, typ: 'laube', x: 12, y: -20, az: 0, o: { w: 3, d: 2.4, h: 2.2, dach: 'sattel' } },
+      group: { visible: true },
+      gz: 0,
+    },
+    da = () => KLANGHAUS.daecher().some(r => r.plan === 8);
+  LIVE.set(8, L);
+  melde('gbau:geaendert'); // (as gbau/gb_modus.js says it)
+  assert.ok(da(), 'it stands there');
+  for (const an of [false, true]) {
+    L.group.visible = an;
+    assert.equal(da(), !an, 'asked again within 2.5 s it answers from memory …');
+    melde('gg:vorher', { on: !an });
+    assert.equal(da(), an, '… the message makes it look anew');
+  }
+  LIVE.clear();
+  melde('gbau:geaendert');
+  assert.ok(!da());
+});
+
 test('listening to another hour: each scene has its own sound, then it is now again', () => {
   [P.x, P.y] = [3, 12];
   const S = {};
