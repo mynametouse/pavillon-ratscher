@@ -11,14 +11,13 @@ import { FTEILE } from './fert_mod_fraese_teile.js';
 import { FFRAESE } from './fert_mod_fraese.js';
 export const FLEIT = (() => {
   const { sin, cos, PI, hypot, abs } = Math,
-    { VOR, HB, WEG } = FMASS,
+    { VOR, WEG } = FMASS,
     M = FFRAESE,
     LI = M.LI;
-  const SAUGER = FTEILE.SAUGER || [-LI * 0.28, -0.555, 0.6], // the upper end of the fixed hose behind the stand
-    DOSE = [LI * 0.17, -0.462, HB + 0.066]; // where the sleeve goes into the electronics
+  const SAUGER = FTEILE.SAUGER || [-LI * 0.28, -0.555, 0.6]; // the upper end of the fixed hose behind the stand
   // the lengths of the four pieces, a little more than each needs where its ends are farthest apart; the radii of hose and sleeve
   const weit = hypot(M.BOGEN.p[0] - SAUGER[0], WEG.y[1] - VOR + M.BOGEN.p[1] - SAUGER[1], M.BOGEN.p[2] - SAUGER[2]),
-    LANG = { schuh: 0.72, sauger: weit * 1.01, kasten: 0.84, steuerung: 0.8 },
+    LANG = { schuh: 0.72, sauger: weit * 1.01, kasten: 0.48, steuerung: 0.98 },
     RS = 0.0232,
     RK = 0.0088;
   // a bow from A (direction a) to B (direction b) of the length L: n + 1 points at even distances
@@ -65,16 +64,25 @@ export const FLEIT = (() => {
     }
     return R;
   }
-  const NS = [30, 34],
-    NK = [24, 28];
+  const NS = [28, 32],
+    NK = [20, 28];
   function wege(w) {
     const gy = w.y - VOR,
       { STUTZEN: s, BOGEN: g, KABEL: k, AB: o } = M,
       ring = B => [B.p[0], gy + B.p[1], B.p[2]];
-    const A = bogen([w.x + s.p[0], w.y + s.p[1], w.b + s.p[2]], s.d, ring(g), g.d, LANG.schuh, NS[0], 1),
+    // (the hose is slipped 18 mm over the stub)
+    const A = bogen(
+        [0, 1, 2].map(i => [w.x, w.y, w.b][i] + s.p[i] - s.d[i] * 0.018),
+        s.d,
+        ring(g),
+        g.d,
+        LANG.schuh,
+        NS[0],
+        1
+      ),
       B = bogen(ring(g), g.d, SAUGER, [0, 0, -1], LANG.sauger, NS[1], 0.2),
       C = bogen([w.x + o.p[0], gy + o.p[1], w.n + o.p[2]], o.d, ring(k), k.d, LANG.kasten, NK[0], 1.5),
-      D = bogen(ring(k), k.d, DOSE, [0, 0, -1], LANG.steuerung, NK[1], 0.2);
+      D = bogen(ring(k), k.d, M.DOSE, [0, 0.94, -0.34], LANG.steuerung, NK[1], 0.4);
     return { saug: A.concat(B.slice(1)), kabel: C.concat(D.slice(1)) };
   }
   // a frame that goes along a line without turning: tangent, two directions across
@@ -119,13 +127,12 @@ export const FLEIT = (() => {
     for (let i = 0; i < nv; i++) c.set(f(i), i * 3);
     return c;
   };
-  const K1 = 14, // corners round the hose, the sleeve
-    K2 = 8,
-    STEIG = 0.028, // from turn to turn of the wire
-    KW = 8; // corners a turn
-  function neu() {
-    const ns = NS[0] + NS[1] + 1,
-      nk = NK[0] + NK[1] + 1,
+  const FEINHEIT = { k1: 14, k2: 8, steig: 0.024, kw: 8, br: 0.0011, jede: 1 }, // corners round the hose, the sleeve; from turn to turn of the wire, corners a turn
+    GROB = { k1: 8, k2: 5, steig: 0.05, kw: 6, br: 0.002, jede: 2 }; // … of the still picture, with every second ring
+  function neu(roh = false) {
+    const { k1: K1, k2: K2, steig: STEIG, kw: KW, br, jede } = roh ? GROB : FEINHEIT,
+      ns = (NS[0] + NS[1]) / jede + 1,
+      nk = (NK[0] + NK[1]) / jede + 1,
       windungen = Math.floor((LANG.schuh + LANG.sauger) / STEIG),
       nw = windungen * KW + 1,
       hell = FNETZ.lin('#c9cdd0'),
@@ -176,11 +183,12 @@ export const FLEIT = (() => {
       if (alt && ['x', 'y', 'n', 'b'].every(q => abs(alt[q] - w[q]) < 1e-5)) return false;
       alt = { x: w.x, y: w.y, n: w.n, b: w.b };
       const W = wege(w),
-        S = W.saug,
+        ab = P => (jede > 1 ? P.filter((q, i) => !(i % jede)) : P),
+        S = ab(W.saug),
+        KA = ab(W.kabel),
         F = rahmen(S);
       rund(glas, S, F, K1, RS);
-      rund(matt, W.kabel, rahmen(W.kabel), K2, RK);
-      const br = 0.0011;
+      rund(matt, KA, rahmen(KA), K2, RK);
       for (let j = 0; j < nw; j++) {
         const t = (j / (nw - 1)) * (S.length - 1),
           i = Math.min(S.length - 2, Math.floor(t)),
@@ -208,8 +216,8 @@ export const FLEIT = (() => {
     return { netze: { 'leit:glas': glas, 'leit:metall': metall, 'leit:matt': matt }, biege };
   }
   // the nets at one place (the still picture)
-  function netze(w) {
-    const L = neu();
+  function netze(w, roh = false) {
+    const L = neu(roh);
     L.biege(w);
     return L.netze;
   }
