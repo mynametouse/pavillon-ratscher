@@ -12,7 +12,20 @@ import { GGBUCHTEXTE } from './gg_buch_texte.js';
 import { GGBUCHBILDER } from './gg_buch_bilder.js';
 export const GGBUCHREIN = (() => {
   const { sin, cos, PI, min, max, exp, floor } = Math,
-    MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'],
+    MON = [
+      'Januar',
+      'Februar',
+      'März',
+      'April',
+      'Mai',
+      'Juni',
+      'Juli',
+      'August',
+      'September',
+      'Oktober',
+      'November',
+      'Dezember',
+    ],
     MASS = { w: 0.148, h: 0.21 }, // m: a page
     SCHRIFT = '"Palatino Linotype","Iowan Old Style","Book Antiqua",Palatino,"Liberation Serif",Georgia,serif',
     TINTE = '#3a3024',
@@ -22,7 +35,11 @@ export const GGBUCHREIN = (() => {
   const monate = m => {
     if (!m || !m.length) return '';
     const [a, b] = [m[0], m[m.length - 1]];
-    return a === b ? MON[a - 1] : (b - a + 12) % 12 === 1 ? `${MON[a - 1]}, ${MON[b - 1]}` : `${MON[a - 1]} bis ${MON[b - 1]}`;
+    return a === b
+      ? MON[a - 1]
+      : (b - a + 12) % 12 === 1
+        ? `${MON[a - 1]}, ${MON[b - 1]}`
+        : `${MON[a - 1]} bis ${MON[b - 1]}`;
   };
   const kurz = (t, n) => {
     // whole sentences, as many as fit
@@ -71,7 +88,9 @@ export const GGBUCHREIN = (() => {
         if (p.sorte && !a.sorten.includes(p.sorte)) a.sorten.push(p.sorte);
       } else arten.set(k, { p, n: n || 1, sorten: p.sorte ? [p.sorte] : [] });
     }
-    for (const { p, n, sorten } of [...arten.values()].sort((a, b) => jetzt(a.p) - jetzt(b.p) || b.n - a.n).slice(0, 18))
+    for (const { p, n, sorten } of [...arten.values()]
+      .sort((a, b) => jetzt(a.p) - jetzt(b.p) || b.n - a.n)
+      .slice(0, 18))
       P.push({
         art: 'pflanze',
         id: p.id,
@@ -105,6 +124,12 @@ export const GGBUCHREIN = (() => {
   }
   // ================================================ setting a page ================================================
   const font = (c, px, o = {}) => (c.font = `${o.kursiv ? 'italic ' : ''}${o.fett ? '600 ' : ''}${px}px ${SCHRIFT}`);
+  // … as large as it goes: at most px, and the text no wider than b
+  const passend = (c, text, px, b, o) => {
+    font(c, px, o);
+    const w = c.measureText(text).width;
+    if (w > b) font(c, Math.floor(((px * b) / w) * 10) / 10, o);
+  };
   // text into lines no longer than `b`
   function umbruch(c, text, b) {
     const L = [];
@@ -186,69 +211,86 @@ export const GGBUCHREIN = (() => {
   }
   function pflanze(c, S, x0, b, m) {
     sperr(c, S.heute ? 'Steht schon da' : 'Im Garten', m, 74, 14, LEISE, 0.22);
-    let px = 52;
-    font(c, px);
-    while (c.measureText(S.name).width > b && px > 28) font(c, (px -= 2));
+    passend(c, S.name, 52, b);
     c.fillStyle = TINTE;
     c.textAlign = 'center';
     c.fillText(S.name, m, 132);
-    font(c, 25, { kursiv: true });
+    const latein = S.latein + (S.sorte ? ` – ${S.sorte}` : '');
+    passend(c, latein, 25, b, { kursiv: true });
     c.fillStyle = AKZENT;
-    c.fillText(S.latein + (S.sorte ? ` – ${S.sorte}` : ''), m, 168);
+    c.fillText(latein, m, 168);
     c.textAlign = 'left';
+    // the words first: many of them are set a little smaller, and the drawing gives way
+    let px2 = 24.5,
+      zh = 34;
+    font(c, px2);
+    let n = umbruch(c, S.text, b).length;
+    if (n > 5) {
+      font(c, (px2 = 22.5));
+      zh = 30;
+      n = umbruch(c, S.text, b).length;
+    }
+    const y0 = min(742, 900 - (n - 1) * zh),
+      g = min(1, (y0 - 252) / 490);
     c.save();
-    c.translate(m - 262, 200);
+    c.translate(m - 262 * g, 200);
+    c.scale(g, g);
     let k = 0;
     for (const z of S.id) k = (k * 31 + z.charCodeAt(0)) % 9973;
-    GGBUCHBILDER.pflanze(c, Object.assign({ farben: S.farben }, S.form), 524, S.form.blatt === 'gefiedert' ? 456 : 490, k);
+    GGBUCHBILDER.pflanze(
+      c,
+      Object.assign({ farben: S.farben }, S.form),
+      524,
+      S.form.blatt === 'gefiedert' ? 456 : 490,
+      k
+    );
     c.restore();
-    font(c, 24.5);
+    font(c, px2);
     c.fillStyle = TINTE;
-    const y = absatz(c, S.text, x0, 742, b, 34);
+    const y = absatz(c, S.text, x0, y0, b, zh);
     const F = [];
     if (S.bluete) F.push('Blüte ' + monate(S.bluete));
     if (S.ernte) F.push('Ernte ' + monate(S.ernte));
     if (S.n) F.push(S.n === 1 ? 'eine im Garten' : `${S.n} im Garten`);
     GGBUCHBILDER.zierde(c, m, max(922, y + 4), 240);
-    font(c, 20.5, { kursiv: true });
+    const zeile = F.join('  ·  ');
+    passend(c, zeile, 20.5, b, { kursiv: true });
     c.fillStyle = LEISE;
     c.textAlign = 'center';
-    c.fillText(F.join('  ·  '), m, max(958, y + 40));
+    c.fillText(zeile, m, max(958, y + 40));
     c.textAlign = 'left';
   }
   function gedicht(c, S, x0, b, m) {
     const n = S.zeilen.length,
-      leer = S.zeilen.filter(z => !z).length;
+      leer = S.zeilen.filter(z => !z).length,
+      hoch = zh => (n - leer) * zh + leer * zh * 0.62,
+      // a long one: its picture smaller, the title higher
+      lang = hoch(38) > 600,
+      oben = lang ? 230 : 268,
+      platz = (S.zusatz ? 832 : 930) - oben - 18;
     let px = 27,
       zh = 38;
+    if (hoch(zh) > platz) {
+      zh = platz / hoch(1);
+      px = min(px, zh / 1.26);
+    }
     font(c, px);
-    const lang = max(...S.zeilen.map(z => c.measureText(z).width));
-    if (lang > b) {
-      px = floor((px * b) / lang);
-      font(c, px);
-    }
-    let hoch = (n - leer) * zh + leer * zh * 0.62;
-    const platz = 590 - (S.zusatz ? 50 : 0);
-    if (hoch > platz) {
-      zh = max(px * 1.18, (zh * platz) / hoch);
-      if (zh < px * 1.24) px = zh / 1.24;
-      hoch = (n - leer) * zh + leer * zh * 0.62;
-    }
-    const y0 = 286 + max(0, (platz - hoch) * 0.3);
+    const weit = max(...S.zeilen.map(z => c.measureText(z).width));
+    if (weit > b) font(c, (px = floor((px * b) / weit)));
     c.save();
-    c.translate(m - 188, 62);
+    c.translate(m - 188 * (lang ? 0.74 : 1), lang ? 58 : 62);
+    if (lang) c.scale(0.74, 0.74);
     GGBUCHBILDER.vignette(c, S.bild, 376, 138);
     c.restore();
-    font(c, 38);
+    passend(c, S.titel, 38, b);
     c.fillStyle = TINTE;
     c.textAlign = 'center';
-    if (c.measureText(S.titel).width > b) font(c, floor((38 * b) / c.measureText(S.titel).width));
-    c.fillText(S.titel, m, 268);
+    c.fillText(S.titel, m, oben);
     c.textAlign = 'left';
     font(c, px);
     const br = max(...S.zeilen.map(z => c.measureText(z).width)),
       x = m - br / 2;
-    let y = y0 + zh;
+    let y = oben + 18 + max(0, (platz - hoch(zh)) * 0.3) + zh;
     for (const z of S.zeilen) {
       if (z) c.fillText(z, x, y);
       y += z ? zh : zh * 0.62;
@@ -276,7 +318,15 @@ export const GGBUCHREIN = (() => {
         c.save();
         c.translate(x, y);
         c.rotate(a + PI / 2 + z * 0.62);
-        GGBUCHBILDER.blatt(c, i % 3 ? 'oval' : 'lanzett', 62 + R() * 16, i % 3 ? 30 : 17, ['#6b8a45', '#55773b', '#7f9a52'][i % 3], R, { adern: 3 });
+        GGBUCHBILDER.blatt(
+          c,
+          i % 3 ? 'oval' : 'lanzett',
+          62 + R() * 16,
+          i % 3 ? 30 : 17,
+          ['#6b8a45', '#55773b', '#7f9a52'][i % 3],
+          R,
+          { adern: 3 }
+        );
         c.restore();
       }
     }
@@ -285,7 +335,14 @@ export const GGBUCHREIN = (() => {
       c.save();
       c.translate(m + cos(a) * 226, 430 + sin(a) * 226);
       c.rotate(R() * 2);
-      GGBUCHBILDER.bluete(c, i % 3 === 2 ? 'korb' : 'stern5', i % 3 === 2 ? 25 : 21, ['#f0c9d2', '#8f86cf', '#f3efe2'][i % 3], R, {});
+      GGBUCHBILDER.bluete(
+        c,
+        i % 3 === 2 ? 'korb' : 'stern5',
+        i % 3 === 2 ? 25 : 21,
+        ['#f0c9d2', '#8f86cf', '#f3efe2'][i % 3],
+        R,
+        {}
+      );
       c.restore();
     }
     font(c, 74);
@@ -367,14 +424,20 @@ export const GGBUCHREIN = (() => {
       // the lifted corner is at the foot; it goes ahead, and comes down ahead as well
       ecke = (0.5 - v) * 0.13 * bauch,
       // first the edge leads (a finger draws it up), then the air holds it back
-      fuehrt = 0.34 * bauch * cos(PI * min(1, k * 1.15));
+      fuehrt = 0.34 * bauch * cos(PI * min(1, k * 1.15)),
+      steif = 0.46 * bauch * bauch * (1 - glatt(clamp((k - 0.42) / 0.3, 0, 1)));
     for (let i = 1; i <= n; i++) {
       const s = (i - 0.5) / n,
         a = NEIG + profil(s, dR),
         b = PI - NEIG - profil(s, dL),
         t = clamp(k + (fuehrt + ecke) * (s - 0.35) * 1.25, 0, 1),
         // near the fold the sheet keeps to its block longer
-        w = a + (b - a) * glatt(t) + 0.55 * bauch * (0.5 - s) * (1 - 2 * k) * 0.5,
+        // … and it never stands stiff: on its way up it lags below and goes ahead above
+        w =
+          a +
+          (b - a) * glatt(t) +
+          0.275 * bauch * (0.5 - s) * (1 - 2 * k) -
+          steif * sin(2 * PI * s) * min(1, 0.3 + s * 2),
         p = P[i - 1];
       P.push([p[0] + cos(w) / n, p[1] + sin(w) / n]);
     }

@@ -9,7 +9,7 @@
 import { GGBUCHREIN } from './gg_buch_rein.js';
 import { GGKOERPER } from './gg_verweilen_koerper.js';
 export const GGBUCHFORM = (() => {
-  const { sin, cos, max, min, hypot, PI } = Math,
+  const { sin, cos, max, min, hypot, floor } = Math,
     B = GGBUCHREIN,
     K = GGKOERPER,
     { w, h } = B.MASS,
@@ -18,12 +18,25 @@ export const GGBUCHFORM = (() => {
     UEBER = 0.0045, // m: the boards stand out over the paper
     BRETT = 0.0026;
   // where in the picture the plain colours lie: [u0, v0, u1, v1]
-  const FELD = { leinen: [0.02, 0.52, 0.98, 0.98], schnitt: [0.02, 0.27, 0.98, 0.48], band: [0.06, 0.05, 0.2, 0.2], innen: [0.3, 0.05, 0.9, 0.2] };
+  const FELD = {
+    leinen: [0.02, 0.52, 0.98, 0.98],
+    schnitt: [0.02, 0.27, 0.98, 0.48],
+    band: [0.06, 0.05, 0.2, 0.2],
+    innen: [0.3, 0.05, 0.9, 0.2],
+  };
   const leer = () => ({ pos: [], uv: [], idx: [] });
   const fertig = m => {
     const pos = Float32Array.from(m.pos),
-      idx = Uint32Array.from(m.idx);
-    return { pos, uv: Float32Array.from(m.uv), idx, nor: K.normalen(pos, idx) };
+      idx = Uint32Array.from(m.idx),
+      nor = K.normalen(pos, idx);
+    // (a face that runs out to nothing at the fold has a corner without a direction: it takes that of its neighbours – four corners a face)
+    for (let i = 0; i < nor.length; i += 3)
+      if (!(nor[i] || nor[i + 1] || nor[i + 2])) {
+        const v = floor(i / 12) * 12,
+          j = [v, v + 3, v + 6, v + 9].find(q => nor[q] || nor[q + 1] || nor[q + 2]);
+        nor.set(j === undefined ? [0, 0, 1] : nor.slice(j, j + 3), i);
+      }
+    return { pos, uv: Float32Array.from(m.uv), idx, nor };
   };
   // a four-cornered face (counter-clockwise seen from outside) with a field of the picture on it
   function vier(m, a, b, c, d, f, su = 1, sv = 1) {
@@ -73,7 +86,15 @@ export const GGBUCHFORM = (() => {
       // paper: the edge one's thumb lies at, head and foot (a strip under the curve of the surface)
       const e = P[NU],
         E = brett(w);
-      f(p(E[0], -h / 2, E[1]), p(E[0], h / 2, E[1]), p(e[0] * w, h / 2, max(E[1] + 0.0006, e[1] * w)), p(e[0] * w, -h / 2, max(E[1] + 0.0006, e[1] * w)), FELD.schnitt, 1, 1);
+      f(
+        p(E[0], -h / 2, E[1]),
+        p(E[0], h / 2, E[1]),
+        p(e[0] * w, h / 2, max(E[1] + 0.0006, e[1] * w)),
+        p(e[0] * w, -h / 2, max(E[1] + 0.0006, e[1] * w)),
+        FELD.schnitt,
+        1,
+        1
+      );
       for (const kopf of [1, -1])
         for (let i = 0; i < NU; i += 2) {
           const a = P[i],
@@ -81,7 +102,12 @@ export const GGBUCHFORM = (() => {
             A = brett(hypot(a[0], a[1]) * w * 0.999),
             C = brett(hypot(b[0], b[1]) * w * 0.999),
             y = (kopf * h) / 2,
-            q = [p(A[0], y, A[1]), p(C[0], y, C[1]), p(b[0] * w, y, max(C[1], b[1] * w)), p(a[0] * w, y, max(A[1], a[1] * w))];
+            q = [
+              p(A[0], y, A[1]),
+              p(C[0], y, C[1]),
+              p(b[0] * w, y, max(C[1], b[1] * w)),
+              p(a[0] * w, y, max(A[1], a[1] * w)),
+            ];
           if (kopf > 0) q.reverse();
           f(...q, [FELD.schnitt[0], FELD.schnitt[1], FELD.schnitt[2], FELD.schnitt[3]], 0.08, 1);
         }
@@ -102,14 +128,32 @@ export const GGBUCHFORM = (() => {
     const G = [];
     for (let i = 0; i <= 12; i++) {
       const t = i / 12;
-      G.push([0.004 + 0.011 * t + 0.004 * sin(t * 5), -h / 2 + 0.03 - 0.115 * t, 0.0075 - 0.02 * t * t + 0.004 * sin(t * 4)]);
+      G.push([
+        0.004 + 0.011 * t + 0.004 * sin(t * 5),
+        -h / 2 + 0.03 - 0.115 * t,
+        0.0075 - 0.02 * t * t + 0.004 * sin(t * 4),
+      ]);
     }
     for (let i = 0; i < 12; i++) {
       const a = G[i],
         b = G[i + 1],
         l = 0.0028;
-      vier(m, [a[0] - l, a[1], a[2]], [b[0] - l, b[1], b[2]], [b[0] + l, b[1], b[2] + 0.0006], [a[0] + l, a[1], a[2] + 0.0006], FELD.band);
-      vier(m, [a[0] + l, a[1], a[2] + 0.0004], [b[0] + l, b[1], b[2] + 0.0004], [b[0] - l, b[1], b[2] - 0.0002], [a[0] - l, a[1], a[2] - 0.0002], FELD.band);
+      vier(
+        m,
+        [a[0] - l, a[1], a[2]],
+        [b[0] - l, b[1], b[2]],
+        [b[0] + l, b[1], b[2] + 0.0006],
+        [a[0] + l, a[1], a[2] + 0.0006],
+        FELD.band
+      );
+      vier(
+        m,
+        [a[0] + l, a[1], a[2] + 0.0004],
+        [b[0] + l, b[1], b[2] + 0.0004],
+        [b[0] - l, b[1], b[2] - 0.0002],
+        [a[0] - l, a[1], a[2] - 0.0002],
+        FELD.band
+      );
     }
     return fertig(m);
   }
@@ -133,7 +177,13 @@ export const GGBUCHFORM = (() => {
           ih.push(b, a, c, b, c, d);
         }
       }
-    return { n: n * (NV + 1), vorn: Float32Array.from(vorn), hinten: Float32Array.from(hinten), iv: Uint32Array.from(iv), ih: Uint32Array.from(ih) };
+    return {
+      n: n * (NV + 1),
+      vorn: Float32Array.from(vorn),
+      hinten: Float32Array.from(hinten),
+      iv: Uint32Array.from(iv),
+      ih: Uint32Array.from(ih),
+    };
   }
   // its place at k (0 right … 1 left) into pos and the two sides' normals; a hair above the page it lies on
   function blatt(k, dR, dL, pos, nv, nh) {
@@ -211,7 +261,11 @@ export const GGBUCHFORM = (() => {
         seg: 26,
         falten: (a, s, u) => {
           const f = t => 1 - Math.pow(Math.abs(sin(t)), 0.55);
-          return (u < 0.09 ? 0.0022 : 0) + 0.0042 * f(s * 62 + sin(a) * 1.4) * min(1, u * 4) * (0.5 + 0.5 * sin(a + 1)) + 0.0025 * f(s * 27 - a * 0.8);
+          return (
+            (u < 0.09 ? 0.0022 : 0) +
+            0.0042 * f(s * 62 + sin(a) * 1.4) * min(1, u * 4) * (0.5 + 0.5 * sin(a + 1)) +
+            0.0025 * f(s * 27 - a * 0.8)
+          );
         },
       }
     );
@@ -243,6 +297,5 @@ export const GGBUCHFORM = (() => {
     HAENDE = { haut: [hr, spiegel(hr)], aermel: [sr, spiegel(sr)] };
     return HAENDE;
   }
-  void PI;
   return { NU, NV, FELD, seite, koerper, blattNetz, blatt, haende };
 })();

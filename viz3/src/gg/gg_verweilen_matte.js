@@ -85,8 +85,7 @@ export const GGMATTE = (() => {
   }
   // the ramp of the skin (GGKOERPER.TON), then rope, steel, horn button – each a field of the picture
   const FELD = { seil: 0.6, stahl: 0.75, knopf: 0.9 };
-  const rampe = () =>
-    bildAus(128, 32, (q, w, h) => {
+  const rampeMalen = (q, w, h) => {
       const g = q.createLinearGradient(0, 0, w, 0);
       for (const [a, c] of [
         [0, '#e2b498'],
@@ -108,7 +107,8 @@ export const GGMATTE = (() => {
         q.fillStyle = c;
         q.fillRect(0, (y - 0.075) * h, w, 0.15 * h);
       }
-    });
+    },
+    rampe = () => bildAus(128, 32, rampeMalen);
   // the page's linen in another colour: the same shader program
   function leinen(farbe, rauh = 1) {
     const m = MAT.linen.clone();
@@ -233,7 +233,16 @@ export const GGMATTE = (() => {
       hv = K.zusammen([L.haut]);
     // the ramp lies in the upper half of the picture
     for (let i = 1; i < hv.uv.length; i += 2) hv.uv[i] = 0.75;
-    const haut = mesh(geo(K.zusammen([hv, ...kn])), bunt, 'haut'),
+    // feet, buttons and, last, the arm: it is left out while the hands hold the book (arm)
+    const kz = K.zusammen(kn),
+      nF = L.ohneArm.haut,
+      alles = K.zusammen([hv, kz]);
+    alles.idx = Uint32Array.from([
+      ...alles.idx.slice(0, nF),
+      ...alles.idx.slice(hv.idx.length),
+      ...alles.idx.slice(nF, hv.idx.length),
+    ]);
+    const haut = mesh(geo(alles), bunt, 'haut'),
       hemd = mesh(geo(L.hemd), leinen(0xb9c6cc), 'hemd'),
       hose = mesh(geo(L.hose), leinen(0xa8926a), 'hose'),
       seile = mesh(new THREE.BufferGeometry(), bunt, 'seile'),
@@ -244,7 +253,7 @@ export const GGMATTE = (() => {
       m.userData.s = s;
       return m;
     });
-    T = { g, schwing, tuch, seile, haut, hemd, hose, stangen, last: -1 };
+    T = { g, schwing, tuch, seile, haut, hemd, hose, stangen, last: -1, ohneArm: [nF + kz.idx.length, L.ohneArm.hemd] };
     S.gebaut++;
     S.ms = Math.round(performance.now() - t0);
     lastSetzen(1);
@@ -405,11 +414,20 @@ export const GGMATTE = (() => {
     Z.ding = null;
     markDirty(true);
   }
+  // the right arm on the belly – not while both hands hold something (gg/gg_buch.js)
+  function arm(da) {
+    if (!T) return;
+    T.haut.geometry.setDrawRange(0, da ? Infinity : T.ohneArm[0]);
+    T.hemd.geometry.setDrawRange(0, da ? Infinity : T.ohneArm[1]);
+    markDirty(true);
+  }
   return {
     S,
     PEND,
     Z,
     baue,
+    arm,
+    rampeMalen,
     legen,
     hinein,
     stups,

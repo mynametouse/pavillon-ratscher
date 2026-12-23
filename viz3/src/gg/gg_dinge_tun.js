@@ -6,7 +6,6 @@ import { cam } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
 import { audio } from '../audio/audio.js';
-import { WXWIND } from '../wetter/wx_wind.js';
 import { GGINNEN } from './gg_innen.js';
 export const GGTUN = (() => {
   const S = { teile: 0, toene: 0, pumpen: 0 };
@@ -14,7 +13,8 @@ export const GGTUN = (() => {
   const PUMPE = new Map(); // id:i → seconds left
   // the wind now: 0 … 1 (wetter/wx_wind.js: metres of lean at the height of a crown)
   const wind = () => {
-    const a = WXWIND && WXWIND.U ? WXWIND.U.wxSw.value[0] : 0;
+    const X = window.WXWIND,
+      a = X && X.U ? X.U.wxSw.value[0] : 0;
     return Math.max(0.12, Math.min(1, a * 2.2));
   };
   const TON = [523.25, 587.33, 659.25, 783.99, 880, 1046.5]; // a chime's five notes, no two that quarrel

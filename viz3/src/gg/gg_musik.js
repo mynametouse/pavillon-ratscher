@@ -353,7 +353,7 @@ export const GGMUSIK = (() => {
   });
   // ---------------- its places: the bar while one rests, a note in the garden mode's bar ----------------
   const NOTE =
-    '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.6 14.4V4.8l8-1.6v9.4"/><ellipse cx="5.6" cy="14.5" rx="2.1" ry="1.7"/><ellipse cx="13.6" cy="12.7" rx="2.1" ry="1.7"/></svg>',
+      '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.6 14.4V4.8l8-1.6v9.4"/><ellipse cx="5.6" cy="14.5" rx="2.1" ry="1.7"/><ellipse cx="13.6" cy="12.7" rx="2.1" ry="1.7"/></svg>',
     WEITER =
       '<svg width="14" height="20" viewBox="0 0 14 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5.5 4.5 4.5L5 14.5"/></svg>';
   GGVERWEILEN.teil({

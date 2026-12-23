@@ -86,7 +86,8 @@ export const GGBUCHTEXTE = {
       titel: 'Ein Gleiches',
       von: 'Johann Wolfgang von Goethe',
       jahr: 1780,
-      zusatz: 'Mit Bleistift an die Bretterwand einer Jagdhütte auf dem Kickelhahn geschrieben, gut zwanzig Kilometer nördlich von hier.',
+      zusatz:
+        'Mit Bleistift an die Bretterwand einer Jagdhütte auf dem Kickelhahn geschrieben, gut zwanzig Kilometer nördlich von hier.',
       bild: 'berge',
       zeilen: [
         'Über allen Gipfeln',

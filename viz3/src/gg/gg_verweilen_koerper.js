@@ -363,10 +363,17 @@ export const GGKOERPER = (() => {
       I = Uint32Array.from(idx);
     let N = normalen(P, I);
     // whichever way round the net was laid: a nail looks outwards
-    if (punkt([N[(NU / 2 + 4 * (NU + 1)) * 3], N[(NU / 2 + 4 * (NU + 1)) * 3 + 1], N[(NU / 2 + 4 * (NU + 1)) * 3 + 2]], n) < 0) {
+    if (
+      punkt(
+        [N[(NU / 2 + 4 * (NU + 1)) * 3], N[(NU / 2 + 4 * (NU + 1)) * 3 + 1], N[(NU / 2 + 4 * (NU + 1)) * 3 + 2]],
+        n
+      ) < 0
+    ) {
       for (let i = 0; i < I.length; i += 3) [I[i + 1], I[i + 2]] = [I[i + 2], I[i + 1]];
       N = normalen(P, I);
     }
+    // (at root and tip a row runs together in one point: its outermost corner has no face of its own)
+    for (let i = 0; i < N.length; i += 3) if (!(N[i] || N[i + 1] || N[i + 2])) N.set(n, i);
     return { pos: P, nor: N, uv: Float32Array.from(uv), idx: I };
   }
   // ---------------- a foot ----------------
@@ -417,7 +424,17 @@ export const GGKOERPER = (() => {
       u = misch(u, TON.warm, 0.5 * max(0, 1 - hypot(p[0] - 0.186, (p[1] + 0.045) * 1.2, p[2] - 0.026) / 0.02));
       return [u, 0.5];
     };
-    const naegel = ZEHEN.map(([a, b, , r1], i) => nagel({ b, d: ein(minus(b, a)), n: [0, 0, 1], r: r1 * (i ? 0.9 : 0.92), lang: i ? 1.45 : 1.75, breit: 0.82, vor: 0.72 }));
+    const naegel = ZEHEN.map(([a, b, , r1], i) =>
+      nagel({
+        b,
+        d: ein(minus(b, a)),
+        n: [0, 0, 1],
+        r: r1 * (i ? 0.9 : 0.92),
+        lang: i ? 1.45 : 1.75,
+        breit: 0.82,
+        vor: 0.72,
+      })
+    );
     return zusammen([netz(f, [-0.012, 0.268, -0.062, 0.066, -0.006, 0.236], h, ton, c => c[2] > 0.225), ...naegel]);
   }
   // ---------------- a hand ----------------
@@ -554,7 +571,9 @@ export const GGKOERPER = (() => {
       };
     return zusammen([
       netz(f, K, h, ton, c => c[0] < -arm + 0.004),
-      ...naegel.map(g => nagel({ b: g.b, d: g.d, n: g.n, r: g.r, lang: g.daumen ? 1.95 : 1.9, breit: g.daumen ? 0.86 : 0.8, vor: 0.62 })),
+      ...naegel.map(g =>
+        nagel({ b: g.b, d: g.d, n: g.n, r: g.r, lang: g.daumen ? 1.95 : 1.9, breit: g.daumen ? 0.86 : 0.8, vor: 0.62 })
+      ),
     ]);
   }
   // ---------------- lying in the hammock ----------------
@@ -638,35 +657,64 @@ export const GGKOERPER = (() => {
         { p: [0.03, 0, 0.748], a: 0.182, b: 0.1 },
         { p: [0.1, 0, 0.744], a: 0.19, b: 0.099 },
       ],
-      62
+      78
     );
-    return rohr(R, [0, 0, 1], {
-      seg: 44,
-      falten: (w, s, u) => {
-        const ph = w - PI,
-          oben = 0.5 + 0.5 * cos(ph);
-        // linen lying on a body: a few long folds across the belly, some running from the arm pits, the hem open and wavy
-        const quer = falte(s * 21 + 1.3 * sin(ph * 1.7 + 0.6) + 0.4) * glatt(0.4, 0.68, u) * (0.35 + 0.65 * oben);
-        const schraeg = falte(s * 13 - abs(ph) * 2.6 + 0.9) * glatt(0.62, 0.25, u) * glatt(0.06, 0.2, u);
-        const saum = glatt(0.86, 1, u) * (0.5 + 0.5 * sin(ph * 7 + 0.8)) * 0.9;
-        // the front with its buttons: a flat double strip down the middle
-        const leiste = abs(ph + 0.02) < 0.085 ? 0.0016 : 0;
-        return 0.0072 * quer + 0.0055 * schraeg + 0.007 * saum + leiste;
-      },
-    });
+    // linen lying on a body: folds across the belly that run together at the sides, some from the arm pits, small ones between the buttons,
+    // the hem open and wavy
+    const falten = (w, s, u) => {
+      const ph = w - PI,
+        oben = 0.5 + 0.5 * cos(ph),
+        neben = min(1, abs(ph) / 0.5);
+      const quer =
+        falte(s * 21 + 1.3 * sin(ph * 1.7 + 0.6) + 0.4) *
+        glatt(0.36, 0.66, u) *
+        (0.35 + 0.65 * oben) *
+        (0.45 + 0.55 * neben);
+      const schraeg = falte(s * 13 - abs(ph) * 2.6 + 0.9) * glatt(0.66, 0.25, u) * glatt(0.06, 0.2, u);
+      const zug =
+        falte(s * 41 - abs(ph) * 3.4 + 0.3 * sin(s * 17)) * glatt(0.12, 0.3, u) * glatt(1.25, 0.25, abs(ph)) * neben;
+      const saum = glatt(0.86, 1, u) * (0.5 + 0.5 * sin(ph * 7 + 0.8)) * 0.9;
+      return 0.0112 * quer + 0.0082 * schraeg + 0.0042 * zug + 0.007 * saum;
+    };
+    const H = rohr(R, [0, 0, 1], { seg: 64, falten });
+    // the front with its buttons: a flat double strip down the middle, its edges standing up a little
+    const pos = [],
+      uv = [],
+      idx = [],
+      Q = [-0.083, -0.079, -0.068, 0.068, 0.079, 0.083];
+    let s = 0;
+    for (let i = 0; i < R.length; i++) {
+      const r = R[i],
+        t = ein(minus(R[min(R.length - 1, i + 1)].p, R[max(0, i - 1)].p));
+      if (i) s += hypot(...minus(r.p, R[i - 1].p));
+      const e = ein(plus([0, 0, 1], t, -punkt([0, 0, 1], t))),
+        q = kreuz(t, e);
+      Q.forEach((ph, k) => {
+        const f = falten(PI + ph, s, r.u) + [-0.001, 0.0019, 0.0021, 0.0021, 0.0019, -0.001][k],
+          p = plus(plus(r.p, e, cos(ph) * (r.b + f)), q, -sin(ph) * (r.a + f));
+        pos.push(...p);
+        uv.push(ph * 0.18 + 0.5, s * 1.02);
+        if (i && k) {
+          const a = (i - 1) * Q.length + k - 1;
+          idx.push(a, a + Q.length, a + 1, a + 1, a + Q.length, a + Q.length + 1);
+        }
+      });
+    }
+    const P = Float32Array.from(pos),
+      I = Uint32Array.from(idx);
+    H.leiste = { pos: P, nor: normalen(P, I), uv: Float32Array.from(uv), idx: I };
+    return H;
   }
   // the buttons of the shirt: small discs down the front strip → [{ p, n }]
   function knoepfe(H) {
     const out = [],
-      seg = 44,
-      n = H.pos.length / 3 / (seg + 1),
-      m = seg / 2;
-    for (const u of [0.32, 0.46, 0.6, 0.74, 0.88]) {
-      const i = (Math.round(u * (n - 1)) * (seg + 1) + m) * 3;
-      out.push({
-        p: [H.pos[i], H.pos[i + 1], H.pos[i + 2]],
-        n: [H.nor[i], H.nor[i + 1], H.nor[i + 2]],
-      });
+      L = H.leiste,
+      nr = L.pos.length / 18;
+    for (const u of [0.3, 0.44, 0.58, 0.72, 0.86]) {
+      // the middle of the strip: between its two inner corners
+      const i = Math.round(u * (nr - 1)) * 18,
+        m = (a, k) => (a[i + 6 + k] + a[i + 9 + k]) / 2;
+      out.push({ p: [0, 1, 2].map(k => m(L.pos, k)), n: ein([0, 1, 2].map(k => m(L.nor, k))) });
     }
     return out;
   }
@@ -702,9 +750,9 @@ export const GGKOERPER = (() => {
   }
   // the right arm: the sleeve turned up at the elbow, the bare forearm across the belly, the hand resting there
   const ARM = {
-    hand: [-0.085, -0.135, 0.898], // the wrist
-    x: [0.33, 0.94, -0.035],
-    schulter: [-0.44, -0.205, 0.835],
+    hand: [-0.034, -0.076, 0.885], // the wrist
+    x: [0.59, 0.807, 0.02],
+    schulter: [-0.44, -0.186, 0.83],
     lang: 0.235,
   };
   function arm() {
@@ -755,11 +803,14 @@ export const GGKOERPER = (() => {
       H = hemd(),
       A = arm(),
       B = LAGE_K.beine;
+    const fuesse = zusammen(B.map(b => fussAn(F, b)));
     LIEGT = {
-      hemd: zusammen([H, A.aermel]),
+      hemd: zusammen([H, H.leiste, A.aermel]),
       knoepfe: knoepfe(H),
       hose: zusammen([hosenbein(B[0], 1), hosenbein(B[1], -1)]),
-      haut: zusammen([...B.map(b => fussAn(F, b)), A.haut]),
+      haut: zusammen([fuesse, A.haut]),
+      // (the arm for itself: it is not there while the hands hold a book)
+      ohneArm: { hemd: H.idx.length + H.leiste.idx.length, haut: fuesse.idx.length },
       auge: LAGE_K.auge.slice(),
     };
     return LIEGT;

@@ -278,9 +278,42 @@ export const GGMUSIKREIN = (() => {
   // The box of a guitar (the air in it at 102 Hz, its top at 204 Hz, the smaller modes above), the board of a piano – and round it a wooden room with an
   // open door: a few early echoes, then a short soft end that loses its brightness first
   const RAUM = {
-    gitarre: { kasten: [[102, 0.5, 0.075], [204, 0.62, 0.05], [248, 0.26, 0.04], [385, 0.3, 0.03], [530, 0.2, 0.022], [760, 0.14, 0.016], [1090, 0.08, 0.012]], T: 1.25, nass: 0.17, frueh: 0.2 },
-    klavier: { kasten: [[72, 0.2, 0.08], [118, 0.26, 0.07], [185, 0.2, 0.05], [310, 0.15, 0.035], [520, 0.08, 0.025]], T: 1.9, nass: 0.24, frueh: 0.16 },
-    abend: { kasten: [[102, 0.36, 0.075], [204, 0.42, 0.05], [385, 0.18, 0.03]], T: 2.6, nass: 0.32, frueh: 0.12 },
+    gitarre: {
+      kasten: [
+        [102, 0.5, 0.075],
+        [204, 0.62, 0.05],
+        [248, 0.26, 0.04],
+        [385, 0.3, 0.03],
+        [530, 0.2, 0.022],
+        [760, 0.14, 0.016],
+        [1090, 0.08, 0.012],
+      ],
+      T: 1.25,
+      nass: 0.17,
+      frueh: 0.2,
+    },
+    klavier: {
+      kasten: [
+        [72, 0.2, 0.08],
+        [118, 0.26, 0.07],
+        [185, 0.2, 0.05],
+        [310, 0.15, 0.035],
+        [520, 0.08, 0.025],
+      ],
+      T: 1.9,
+      nass: 0.24,
+      frueh: 0.16,
+    },
+    abend: {
+      kasten: [
+        [102, 0.36, 0.075],
+        [204, 0.42, 0.05],
+        [385, 0.18, 0.03],
+      ],
+      T: 2.6,
+      nass: 0.32,
+      frueh: 0.12,
+    },
   };
   function raum(id, sr = SR) {
     const o = RAUM[id],
@@ -319,7 +352,10 @@ export const GGMUSIKREIN = (() => {
           t = (i - vor) / sr;
         l1 += (w - l1) * k1;
         l2 += (w - l2) * k2;
-        const y = l1 * 1.9 * exp((-6.9 * t) / (o.T * 1.12)) + (l2 - l1) * 0.8 * exp((-6.9 * t) / (o.T * 0.86)) + (w - l2) * 0.1 * exp((-6.9 * t) / (o.T * 0.42));
+        const y =
+          l1 * 1.9 * exp((-6.9 * t) / (o.T * 1.12)) +
+          (l2 - l1) * 0.8 * exp((-6.9 * t) / (o.T * 0.86)) +
+          (w - l2) * 0.1 * exp((-6.9 * t) / (o.T * 0.42));
         tail[i] = y * (1 - exp(-t / 0.018));
         e += tail[i] * tail[i];
       }
@@ -342,92 +378,354 @@ export const GGMUSIKREIN = (() => {
   // the whole at this level: about −25 LUFS – music one can talk over
   const PEGEL = { gitarre: 0.64, klavier: 1.3, abend: 1.55 };
   // ================================================ the pieces ================================================
-  const LEITER = { dur: [0, 2, 4, 5, 7, 9, 11], moll: [0, 2, 3, 5, 7, 8, 10], dorisch: [0, 2, 3, 5, 7, 9, 10], lydisch: [0, 2, 4, 6, 7, 9, 11] };
+  const LEITER = {
+    dur: [0, 2, 4, 5, 7, 9, 11],
+    moll: [0, 2, 3, 5, 7, 8, 10],
+    dorisch: [0, 2, 3, 5, 7, 9, 10],
+    lydisch: [0, 2, 4, 6, 7, 9, 11],
+  };
   // colours of a chord in steps of the scale over its root
-  const FARBE = { rein: [0, 2, 4], add9: [0, 2, 4, 8], sept: [0, 2, 4, 6], neun: [0, 2, 4, 6, 8], sus2: [0, 1, 4], sus4: [0, 3, 4], leer: [0, 4, 7] };
+  const FARBE = {
+    rein: [0, 2, 4],
+    add9: [0, 2, 4, 8],
+    sept: [0, 2, 4, 6],
+    neun: [0, 2, 4, 6, 8],
+    sus2: [0, 1, 4],
+    sus4: [0, 3, 4],
+    leer: [0, 4, 7],
+  };
   // phrases of four chords: [degree, colour, degree in the bass]
   const PHRASEN = {
     gitarre: {
       A: [
-        [[0, 'add9'], [5, 'sept'], [3, 'add9'], [4, 'sus4']],
-        [[0, 'rein'], [2, 'sept'], [3, 'add9'], [0, 'rein', 2]],
-        [[0, 'add9'], [3, 'rein', 0], [5, 'sept'], [3, 'add9']],
-        [[3, 'add9'], [0, 'rein', 2], [1, 'sept'], [4, 'sus4']],
-        [[5, 'sept'], [3, 'add9'], [0, 'add9'], [4, 'rein', 6]],
-        [[0, 'sus2'], [4, 'rein', 6], [5, 'sept'], [2, 'sept']],
+        [
+          [0, 'add9'],
+          [5, 'sept'],
+          [3, 'add9'],
+          [4, 'sus4'],
+        ],
+        [
+          [0, 'rein'],
+          [2, 'sept'],
+          [3, 'add9'],
+          [0, 'rein', 2],
+        ],
+        [
+          [0, 'add9'],
+          [3, 'rein', 0],
+          [5, 'sept'],
+          [3, 'add9'],
+        ],
+        [
+          [3, 'add9'],
+          [0, 'rein', 2],
+          [1, 'sept'],
+          [4, 'sus4'],
+        ],
+        [
+          [5, 'sept'],
+          [3, 'add9'],
+          [0, 'add9'],
+          [4, 'rein', 6],
+        ],
+        [
+          [0, 'sus2'],
+          [4, 'rein', 6],
+          [5, 'sept'],
+          [2, 'sept'],
+        ],
       ],
       B: [
-        [[5, 'sept'], [2, 'sept'], [3, 'add9'], [0, 'rein', 2]],
-        [[1, 'sept'], [4, 'sus4'], [2, 'sept'], [5, 'sept']],
-        [[3, 'add9'], [4, 'rein'], [5, 'sept'], [0, 'add9', 2]],
-        [[1, 'sept'], [2, 'sept'], [3, 'add9'], [4, 'sus4']],
+        [
+          [5, 'sept'],
+          [2, 'sept'],
+          [3, 'add9'],
+          [0, 'rein', 2],
+        ],
+        [
+          [1, 'sept'],
+          [4, 'sus4'],
+          [2, 'sept'],
+          [5, 'sept'],
+        ],
+        [
+          [3, 'add9'],
+          [4, 'rein'],
+          [5, 'sept'],
+          [0, 'add9', 2],
+        ],
+        [
+          [1, 'sept'],
+          [2, 'sept'],
+          [3, 'add9'],
+          [4, 'sus4'],
+        ],
       ],
       E: [
-        [[3, 'add9'], [4, 'sus4'], [0, 'add9'], [0, 'add9']],
-        [[1, 'sept'], [3, 'add9'], [0, 'add9'], [0, 'sus2']],
+        [
+          [3, 'add9'],
+          [4, 'sus4'],
+          [0, 'add9'],
+          [0, 'add9'],
+        ],
+        [
+          [1, 'sept'],
+          [3, 'add9'],
+          [0, 'add9'],
+          [0, 'sus2'],
+        ],
       ],
     },
     klavier: {
       A: [
-        [[0, 'neun'], [3, 'neun'], [5, 'neun'], [4, 'sus4']],
-        [[3, 'neun'], [0, 'sept', 2], [1, 'neun'], [4, 'sus4']],
-        [[5, 'neun'], [3, 'sept'], [0, 'add9'], [2, 'sept']],
-        [[0, 'add9'], [2, 'sept'], [3, 'neun'], [3, 'add9', 4]],
+        [
+          [0, 'neun'],
+          [3, 'neun'],
+          [5, 'neun'],
+          [4, 'sus4'],
+        ],
+        [
+          [3, 'neun'],
+          [0, 'sept', 2],
+          [1, 'neun'],
+          [4, 'sus4'],
+        ],
+        [
+          [5, 'neun'],
+          [3, 'sept'],
+          [0, 'add9'],
+          [2, 'sept'],
+        ],
+        [
+          [0, 'add9'],
+          [2, 'sept'],
+          [3, 'neun'],
+          [3, 'add9', 4],
+        ],
       ],
       B: [
-        [[1, 'neun'], [4, 'sus4'], [5, 'neun'], [3, 'sept']],
-        [[3, 'neun'], [2, 'sept'], [1, 'neun'], [0, 'add9', 2]],
-        [[5, 'neun'], [4, 'rein', 6], [3, 'neun'], [1, 'neun']],
+        [
+          [1, 'neun'],
+          [4, 'sus4'],
+          [5, 'neun'],
+          [3, 'sept'],
+        ],
+        [
+          [3, 'neun'],
+          [2, 'sept'],
+          [1, 'neun'],
+          [0, 'add9', 2],
+        ],
+        [
+          [5, 'neun'],
+          [4, 'rein', 6],
+          [3, 'neun'],
+          [1, 'neun'],
+        ],
       ],
       E: [
-        [[3, 'neun'], [4, 'sus4'], [0, 'neun'], [0, 'add9']],
-        [[1, 'neun'], [3, 'sept', 4], [0, 'add9'], [0, 'add9']],
+        [
+          [3, 'neun'],
+          [4, 'sus4'],
+          [0, 'neun'],
+          [0, 'add9'],
+        ],
+        [
+          [1, 'neun'],
+          [3, 'sept', 4],
+          [0, 'add9'],
+          [0, 'add9'],
+        ],
       ],
     },
     abend: {
       A: [
-        [[0, 'neun'], [3, 'add9'], [0, 'add9'], [6, 'add9']],
-        [[0, 'add9'], [5, 'sept'], [3, 'add9'], [0, 'neun']],
-        [[0, 'add9'], [2, 'sept'], [6, 'add9'], [3, 'add9']],
+        [
+          [0, 'neun'],
+          [3, 'add9'],
+          [0, 'add9'],
+          [6, 'add9'],
+        ],
+        [
+          [0, 'add9'],
+          [5, 'sept'],
+          [3, 'add9'],
+          [0, 'neun'],
+        ],
+        [
+          [0, 'add9'],
+          [2, 'sept'],
+          [6, 'add9'],
+          [3, 'add9'],
+        ],
       ],
       B: [
-        [[5, 'sept'], [6, 'add9'], [0, 'neun'], [3, 'add9']],
-        [[3, 'add9'], [4, 'sept'], [2, 'sept'], [6, 'add9']],
+        [
+          [5, 'sept'],
+          [6, 'add9'],
+          [0, 'neun'],
+          [3, 'add9'],
+        ],
+        [
+          [3, 'add9'],
+          [4, 'sept'],
+          [2, 'sept'],
+          [6, 'add9'],
+        ],
       ],
-      E: [[[3, 'add9'], [6, 'add9'], [0, 'add9'], [0, 'leer']]],
+      E: [
+        [
+          [3, 'add9'],
+          [6, 'add9'],
+          [0, 'add9'],
+          [0, 'leer'],
+        ],
+      ],
     },
   };
   // the motif's rhythms over two bars, in beats: [when, how long]
   const RHYTHMEN = {
     gitarre: [
-      [[0, 1.5], [1.5, 0.5], [2, 2], [5, 1], [6, 2]],
-      [[1, 1], [2, 1], [3, 1.5], [4.5, 0.5], [5, 3]],
-      [[0, 2], [2.5, 0.5], [3, 1], [4, 3]],
-      [[0.5, 0.5], [1, 1], [2, 2], [4, 1], [5.5, 0.5], [6, 2]],
-      [[0, 1], [1, 1], [2, 1.5], [3.5, 2.5]],
+      [
+        [0, 1.5],
+        [1.5, 0.5],
+        [2, 2],
+        [5, 1],
+        [6, 2],
+      ],
+      [
+        [1, 1],
+        [2, 1],
+        [3, 1.5],
+        [4.5, 0.5],
+        [5, 3],
+      ],
+      [
+        [0, 2],
+        [2.5, 0.5],
+        [3, 1],
+        [4, 3],
+      ],
+      [
+        [0.5, 0.5],
+        [1, 1],
+        [2, 2],
+        [4, 1],
+        [5.5, 0.5],
+        [6, 2],
+      ],
+      [
+        [0, 1],
+        [1, 1],
+        [2, 1.5],
+        [3.5, 2.5],
+      ],
     ],
     klavier: [
-      [[0, 3], [3, 1], [4, 4]],
-      [[1, 1], [2, 2], [5, 1], [6, 2]],
-      [[0, 2], [2, 2], [4, 1.5], [5.5, 2.5]],
-      [[2, 1], [3, 1], [4, 4]],
-      [[0, 1.5], [1.5, 0.5], [2, 3], [6, 2]],
+      [
+        [0, 3],
+        [3, 1],
+        [4, 4],
+      ],
+      [
+        [1, 1],
+        [2, 2],
+        [5, 1],
+        [6, 2],
+      ],
+      [
+        [0, 2],
+        [2, 2],
+        [4, 1.5],
+        [5.5, 2.5],
+      ],
+      [
+        [2, 1],
+        [3, 1],
+        [4, 4],
+      ],
+      [
+        [0, 1.5],
+        [1.5, 0.5],
+        [2, 3],
+        [6, 2],
+      ],
     ],
     abend: [
-      [[0, 4], [5, 3]],
-      [[2, 3], [6, 2]],
-      [[1, 3], [4, 4]],
+      [
+        [0, 4],
+        [5, 3],
+      ],
+      [
+        [2, 3],
+        [6, 2],
+      ],
+      [
+        [1, 3],
+        [4, 4],
+      ],
     ],
   };
   const TONARTEN = {
-    gitarre: [[43, 'dur'], [38, 'dur'], [40, 'dur'], [45, 'dur'], [48, 'dur'], [45, 'lydisch']],
-    klavier: [[41, 'dur'], [46, 'dur'], [39, 'dur'], [38, 'dur'], [43, 'lydisch'], [48, 'dur']],
-    abend: [[38, 'dorisch'], [45, 'moll'], [40, 'moll'], [43, 'dorisch'], [36, 'dorisch']],
+    gitarre: [
+      [43, 'dur'],
+      [38, 'dur'],
+      [40, 'dur'],
+      [45, 'dur'],
+      [48, 'dur'],
+      [45, 'lydisch'],
+    ],
+    klavier: [
+      [41, 'dur'],
+      [46, 'dur'],
+      [39, 'dur'],
+      [38, 'dur'],
+      [43, 'lydisch'],
+      [48, 'dur'],
+    ],
+    abend: [
+      [38, 'dorisch'],
+      [45, 'moll'],
+      [40, 'moll'],
+      [43, 'dorisch'],
+      [36, 'dorisch'],
+    ],
   };
   const TEMPO = { gitarre: [66, 78], klavier: [52, 61], abend: [44, 50] };
 
+  // openings everybody knows, as steps in semitones: a voice that walks through a scale by chance finds one of them now and then – then the
+  // piece is composed anew (only our own tunes are played here)
+  const BEKANNT = {
+    'Für Elise': [-1, 1, -1, 1, -5, 3, -2, -3],
+    'Freude, schöner Götterfunken': [0, 1, 2, 0, -2, -1, -2],
+    'Alle meine Entchen': [2, 2, 1, 2, 0],
+    'Bruder Jakob': [2, 2, -4, 0, 2, 2, -4],
+    'Hänschen klein': [-3, 0, 1, -3, 0],
+    'Stille Nacht': [2, -2, -3, 3, 2, -2, -3],
+    'Morgen kommt der Weihnachtsmann': [0, 7, 0, 2, 0, -2],
+    'Zum Geburtstag viel Glück': [0, 2, -2, 5, -1],
+    Greensleeves: [3, 2, 2, 1, -1, -2, -3],
+    'Der Mond ist aufgegangen': [2, -2, 5, -1, -2, -2],
+    'Guten Abend, gut’ Nacht': [0, 3, -3, 0, 3],
+    'Kanon in D': [-2, -2, -1, -2, -2, 2, 2],
+    'Spanische Romanze': [0, 0, 0, -2, -2, 0, -1, -2],
+    'Gymnopédie Nr. 1': [3, -2, -1, -5, -2, 2, 1, -5],
+  };
+  // the voice one hears on top
+  const oben = L => L.filter(e => !Array.isArray(e.m) && e.i !== 'bass' && e.m >= 66 && e.v > 0.4).map(e => e.m);
+  function klingtWie(M) {
+    const D = M.slice(1).map((m, i) => m - M[i]);
+    for (const [name, F] of Object.entries(BEKANNT))
+      for (let i = 0; i + F.length <= D.length; i++) if (F.every((v, k) => D[i + k] === v)) return name;
+    return null;
+  }
   function stueck(id, seed = 1) {
-    const R = zufall(seed * 7919 + id.length * 101),
+    let S = setzen(id, seed, seed * 7919);
+    for (let n = 1; n < 12 && klingtWie(oben(S.L)); n++) S = setzen(id, seed, seed * 7919 + n * 104729);
+    return S;
+  }
+  function setzen(id, seed, wurf) {
+    const R = zufall(wurf + id.length * 101),
       wahl = L => L[floor(R() * L.length) % L.length],
       [grund, modus] = TONARTEN[id][((seed % TONARTEN[id].length) + TONARTEN[id].length) % TONARTEN[id].length],
       S = LEITER[modus],
@@ -444,7 +742,13 @@ export const GGMUSIKREIN = (() => {
       e1 = wahl(Ph.E),
       FORM =
         id === 'abend'
-          ? [['a', a1, 0], ['a', a2, 0.55], ['b', b1, 0.8], ['a', a1, 0.65], ['e', e1, 0.35]]
+          ? [
+              ['a', a1, 0],
+              ['a', a2, 0.55],
+              ['b', b1, 0.8],
+              ['a', a1, 0.65],
+              ['e', e1, 0.35],
+            ]
           : [
               ['v', a1.slice(0, 2), 0],
               ['a', a1, 0.8],
@@ -465,7 +769,9 @@ export const GGMUSIKREIN = (() => {
       const takt = b / 4,
         imSatz = (takt % 4) / 4,
         ende = max(0, 1 - (takte - takt) / 2.2);
-      Z.push(Z[b] + schlag * (1 + 0.022 * sin(imSatz * TAU) + (imSatz > 0.8 ? (imSatz - 0.8) * 0.3 : 0) + ende * ende * 0.34));
+      Z.push(
+        Z[b] + schlag * (1 + 0.022 * sin(imSatz * TAU) + (imSatz > 0.8 ? (imSatz - 0.8) * 0.3 : 0) + ende * ende * 0.34)
+      );
     }
     const sek = b => {
       const i = clamp(floor(b), 0, Z.length - 2);
@@ -486,15 +792,17 @@ export const GGMUSIKREIN = (() => {
     const mA = motiv(),
       mB = motiv();
     const MEL = { gitarre: [64, 80], klavier: [67, 84], abend: [69, 86] }[id];
-    let letzt = (MEL[0] + MEL[1]) / 2 - 1,
+    let letzt = floor((MEL[0] + MEL[1]) / 2) - 1, // (a whole note: from between two one would never find into the scale)
       stimmen = id === 'klavier' ? [55, 59, 64] : [55, 59, 62],
       bassAlt = grund;
     const pcs = (g, f) => FARBE[f].map(s => (((st(g + s) + grund) % 12) + 12) % 12),
       // the note of a chord nearest to m, within lo … hi
       naechster = (pc, m, lo, hi) => {
         let best = null;
-        for (let n = lo; n <= hi; n++) if (pc.includes(n % 12) && (best === null || abs(n - m) < abs(best - m))) best = n;
-        return best ?? m;
+        for (let n = lo; n <= hi; n++)
+          if (pc.includes(n % 12) && (best === null || abs(n - m) < abs(best - m))) best = n;
+        // (none between lo and hi: a little further out – never a note that does not belong)
+        return best ?? naechster(pc, m, lo - 6, hi + 6);
       },
       imTon = m => S.includes((((m - grund) % 12) + 12) % 12);
     let takt = 0;
@@ -525,7 +833,8 @@ export const GGMUSIKREIN = (() => {
         }
         nimm.sort((a, b) => a - b);
         // two on the same note: one a chord note higher
-        for (let i = 1; i < nimm.length; i++) if (nimm[i] <= nimm[i - 1]) nimm[i] = naechster(pc, nimm[i - 1] + 3, nimm[i - 1] + 1, 71);
+        for (let i = 1; i < nimm.length; i++)
+          if (nimm[i] <= nimm[i - 1]) nimm[i] = naechster(pc, nimm[i - 1] + 3, nimm[i - 1] + 1, 71);
         stimmen = nimm.slice();
         // ---- the melody over it ----
         const mel = [];
@@ -543,7 +852,7 @@ export const GGMUSIKREIN = (() => {
               // step by step through the scale
               for (let q = 0; q < abs(n.s); q++) {
                 z += n.s > 0 ? 1 : -1;
-                while (!imTon(z)) z += n.s > 0 ? 1 : -1;
+                for (let k = 0; k < 12 && !imTon(z); k++) z += n.s > 0 ? 1 : -1;
               }
               // what falls on a strong beat or lasts belongs to the chord
               if (b % 2 === 0 || n.l >= 2) z = naechster(pc, z, MEL[0], MEL[1]);
@@ -558,12 +867,46 @@ export const GGMUSIKREIN = (() => {
         // ---- how each mood plays it ----
         if (id === 'gitarre') {
           const [t1, t2, t3] = nimm,
-            fuenf = naechster([(bm + 7) % 12, pc[1]], bm + 5, bm + 3, 54),
+            fuenf = naechster(imTon(bm + 7) ? [(bm + 7) % 12, pc[1]] : [pc[1]], bm + 5, bm + 3, 54),
             M = [
-              [[0, 'B'], [0.5, t2], [1, t3], [1.5, t2], [2, 'b'], [2.5, t2], [3, t3], [3.5, t1]],
-              [[0, 'B'], [0.5, t1], [1, t2], [1.5, t3], [2, 'b'], [2.5, t3], [3, t2], [3.5, t1]],
-              [[0, 'B'], [1, t2], [1.5, t3], [2, 'b'], [2.5, t1], [3, t2]],
-              [[0, 'B'], [0.5, t2], [1, t1], [1.5, t3], [2, t2], [2.5, 'b'], [3, t3], [3.5, t2]],
+              [
+                [0, 'B'],
+                [0.5, t2],
+                [1, t3],
+                [1.5, t2],
+                [2, 'b'],
+                [2.5, t2],
+                [3, t3],
+                [3.5, t1],
+              ],
+              [
+                [0, 'B'],
+                [0.5, t1],
+                [1, t2],
+                [1.5, t3],
+                [2, 'b'],
+                [2.5, t3],
+                [3, t2],
+                [3.5, t1],
+              ],
+              [
+                [0, 'B'],
+                [1, t2],
+                [1.5, t3],
+                [2, 'b'],
+                [2.5, t1],
+                [3, t2],
+              ],
+              [
+                [0, 'B'],
+                [0.5, t2],
+                [1, t1],
+                [1.5, t3],
+                [2, t2],
+                [2.5, 'b'],
+                [3, t3],
+                [3.5, t2],
+              ],
             ][(muster + (ci === 3 ? 1 : 0)) % 4];
           if (schluss) {
             // the last chord: all strings, slowly from the lowest to the highest
@@ -574,20 +917,25 @@ export const GGMUSIKREIN = (() => {
             for (const [b, w] of M) {
               if (w === 'B') setz(b0 + b, 'bass', bm, 0.66 * bogen, 4.5, -0.12);
               else if (w === 'b') setz(b0 + b, 'bass', fuenf, 0.5 * bogen, 3.6, -0.1);
-              else if (!amMel(b, w)) setz(b0 + b, 'saite', w, (0.36 + (b % 1 ? 0 : 0.07)) * bogen, 3, 0.04 + (w - 60) * 0.012);
+              else if (!amMel(b, w))
+                setz(b0 + b, 'saite', w, (0.36 + (b % 1 ? 0 : 0.07)) * bogen, 3, 0.04 + (w - 60) * 0.012);
             }
-          for (const q of mel) setz(b0 + q.b, 'saite', q.m, (0.66 + (q.b % 2 ? 0 : 0.08)) * bogen, q.l >= 2 ? 4 : 3, 0.12);
+          for (const q of mel)
+            setz(b0 + q.b, 'saite', q.m, (0.66 + (q.b % 2 ? 0 : 0.08)) * bogen, q.l >= 2 ? 4 : 3, 0.12);
         } else if (id === 'klavier') {
           const zehn = naechster([pc[1]], bm + 15, bm + 9, bm + 20),
             fuenf = naechster([pc[2]], bm + 7, bm + 4, bm + 12);
           if (schluss) {
-            [bm, fuenf, ...nimm, naechster(pc, 76, 72, 84)].forEach((m, i) => setz(b0, 'klavier', m, 0.5 - i * 0.03, 7, (m - 60) * 0.01, i * 0.11));
+            [bm, fuenf, ...nimm, naechster(pc, 76, 72, 84)].forEach((m, i) =>
+              setz(b0, 'klavier', m, 0.5 - i * 0.03, 7, (m - 60) * 0.01, i * 0.11)
+            );
           } else {
             setz(b0, 'klavier', bm, 0.52 * bogen, 6, -0.2);
             setz(b0 + 1, 'klavier', fuenf, 0.36 * bogen, 5, -0.14);
             setz(b0 + 2, 'klavier', zehn, 0.4 * bogen, 5, -0.08);
             if (muster % 2 || ci % 2) setz(b0 + 3, 'klavier', nimm[1], 0.32 * bogen, 4, -0.03);
-            if (muster > 1 && !mel.length) nimm.forEach((m, i) => setz(b0 + 1.5, 'klavier', m + (m < 60 ? 12 : 0), 0.26 * bogen, 4, 0.05, i * 0.03));
+            if (muster > 1 && !mel.length)
+              nimm.forEach((m, i) => setz(b0 + 1.5, 'klavier', m + (m < 60 ? 12 : 0), 0.26 * bogen, 4, 0.05, i * 0.03));
           }
           for (const q of mel) {
             setz(b0 + q.b, 'klavier', q.m, (0.6 + (q.l >= 2 ? 0.06 : 0)) * bogen, q.l >= 2 ? 6 : 4, 0.14);
@@ -601,11 +949,25 @@ export const GGMUSIKREIN = (() => {
         } else {
           // the evening: the chord as a pad, longer than it lasts – the next one comes through it
           const lang = vier * sek(1) * 1.55;
-          setz(b0, 'flaeche', [bm + (bm < 41 ? 12 : 0), ...nimm], 0.72 * bogen, round(lang * 2) / 2, 0, fi || ci ? -vier * schlag * 0.18 : 0);
+          setz(
+            b0,
+            'flaeche',
+            [bm + (bm < 41 ? 12 : 0), ...nimm],
+            0.72 * bogen,
+            round(lang * 2) / 2,
+            0,
+            fi || ci ? -vier * schlag * 0.18 : 0
+          );
           setz(b0, 'bass', bm, (schluss ? 0.42 : 0.5) * bogen, 6, -0.08, 0.3);
           if (!schluss) {
-            const w = [[2, nimm[1]], [3, nimm[2]], [4, nimm[0] + 12], [6, nimm[2]]];
-            for (const [b, m] of w) if (R() < 0.62 && !amMel(b, m)) setz(b0 + b, 'saite', m, 0.3 * bogen, 4.5, (m - 62) * 0.03);
+            const w = [
+              [2, nimm[1]],
+              [3, nimm[2]],
+              [4, nimm[0] + 12],
+              [6, nimm[2]],
+            ];
+            for (const [b, m] of w)
+              if (R() < 0.62 && !amMel(b, m)) setz(b0 + b, 'saite', m, 0.3 * bogen, 4.5, (m - 62) * 0.03);
           }
           for (const q of mel) setz(b0 + q.b, R() < 0.6 ? 'glas' : 'saite', q.m, 0.52 * bogen, 5, (R() - 0.5) * 0.5);
         }
@@ -725,6 +1087,26 @@ export const GGMUSIKREIN = (() => {
       });
     return { l: out[0], r: out[1], sr: SR, stueck: S };
   }
-  return { SR, SRF, STIMMUNGEN, MISCH, PEGEL, RAUM, hz, stueck, pause, ton, raum, seiten, rechne, zufall, FARBE, LEITER };
+  return {
+    SR,
+    SRF,
+    STIMMUNGEN,
+    MISCH,
+    PEGEL,
+    RAUM,
+    hz,
+    stueck,
+    oben,
+    klingtWie,
+    BEKANNT,
+    pause,
+    ton,
+    raum,
+    seiten,
+    rechne,
+    zufall,
+    FARBE,
+    LEITER,
+  };
 })();
 if (typeof window !== 'undefined') window.GGMUSIKREIN = GGMUSIKREIN;

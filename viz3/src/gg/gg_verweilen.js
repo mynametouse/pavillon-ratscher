@@ -31,6 +31,7 @@ import { GLAMPS } from '../garden/garten_kit.js';
 import { GARTEN } from '../garden/garten_in.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GB3D } from '../gbau/gb_3d.js';
+import { GBAU } from '../gbau/gb_modus.js';
 import { GGFEUER } from './gg_feuer.js';
 import { GGVREIN } from './gg_verweilen_rein.js';
 import { GGVTASTEN } from './gg_verweilen_tasten.js';
@@ -461,6 +462,8 @@ export const GGVERWEILEN = (() => {
     if (v) {
       R.n.ruhe++;
       html0 = '';
+      // the thing chosen last is let go: with it its window and the coloured ground of the place finder (gg/gg_zonen.js)
+      safe(() => (window.GG && window.GG.on ? window.GG.waehle(null) : GBAU.ui.sel && GBAU.select(0)));
       if (HUD.unlock) HUD.unlock();
       malen();
       requestAnimationFrame(() => el.bar.classList.add('da'));
@@ -584,8 +587,7 @@ export const GGVERWEILEN = (() => {
     if (!R.ruht && R.t > (M ? 3.6 : 3)) ruhe(true);
     if (R.ruht) {
       R.wachT += dt;
-      if (R.wachT > 4.5 && !el.bar.matches(':hover') && !TEILE.some(t => t.offen && t.offen()))
-        el.bar.classList.add('leise');
+      if (R.wachT > 4.5 && !el.bar.matches(':hover')) el.bar.classList.add('leise');
       R.malT = (R.malT || 0) + dt;
       if (R.malT > 0.4) {
         R.malT = 0;
@@ -601,17 +603,20 @@ export const GGVERWEILEN = (() => {
     for (const t of TEILE) if (t.takt) safe(() => t.takt(dt));
   }
   // a hammock within a few steps: its cloth and the lying body are made ahead, so that getting in does not stutter
-  let vorT = 0;
+  let vorT = 0,
+    bereit = false;
   function vorbereiten(dt) {
     vorT += dt;
-    if (vorT < 1.5) return;
+    if (bereit || vorT < 1.5) return;
     vorT = 0;
-    if (GGMATTE.S.gebaut || P.mode !== 'walk') return;
+    if (P.mode !== 'walk') return;
     for (const [id, E] of (window.GGINNEN && window.GGINNEN.ALL) || []) {
       const l = GB3D.LIVE.get(id);
       if (!l || Math.hypot(l.it.x - P.x, l.it.y - P.y) > 9) continue;
       if (E.things.some(t => t.e.d === 'haengematte' && t.g)) {
-        const f = () => safe(() => GGMATTE.baue());
+        // first the hammock, a moment later what the other parts need (the hands with the book)
+        bereit = !!GGMATTE.S.gebaut;
+        const f = () => safe(() => (bereit ? TEILE.forEach(t => t.bereit && t.bereit()) : GGMATTE.baue()));
         if (window.requestIdleCallback) requestIdleCallback(f, { timeout: 900 });
         else setTimeout(f, 200);
         return;

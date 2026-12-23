@@ -25,6 +25,8 @@ font:500 12.5px/1 var(--f-body);white-space:nowrap;opacity:0;transform:translate
 #vwleiste button svg{flex:none;opacity:.92}
 #vwleiste button.an{background:rgba(255,214,140,.2);color:#ffe2ab}
 #vwleiste button b{font:500 13px/1 var(--f-mono);letter-spacing:.02em}
+#vwleiste button span:empty{display:none}
+#vwleiste button[data-vw$="-"],#vwleiste button[data-vw$="+"]{padding:0 9px}
 #vwleiste .vw-tr{flex:none;width:1px;height:20px;margin:0 4px;background:rgba(255,240,212,.2)}
 /* ---- a quiet line over it: what time it is, that the lights are on ---- */
 #vwzeile{position:absolute;z-index:31;left:50%;bottom:calc(max(22px,env(safe-area-inset-bottom,0px)) + 66px);transform:translateX(-50%);max-width:min(620px,86vw);color:#fbf4e4;font:500 19px/1.4 var(--f-display);text-align:center;
@@ -38,5 +40,8 @@ text-shadow:0 1px 3px rgba(0,0,0,.75),0 2px 18px rgba(0,0,0,.55);opacity:0;trans
 #vwlider i:last-child{bottom:-3%;border-radius:50% 50% 0 0/12% 12% 0 0;transform:translateY(112%)}
 #vwlider i:last-child::after{background:radial-gradient(ellipse 62% 105% at 50% 12%,#6e1d0a,#34100a 46%,#120504 84%)}
 #vwlider.zu i{transform:none}
+/* ---- the note in the garden mode's top bar: music on, off ---- */
+.vw-note{display:inline-flex;align-items:center}
+.vw-note.an{color:var(--gg-akzent,#b06a2c)}
 @media (max-width:760px){#vwleiste button span{display:none}#vwleiste button{padding:0 11px}#vwleiste button[data-vw="abend"] span{display:inline}}
 @media (prefers-reduced-motion:reduce){body[data-ruhe="1"] #stage canvas{animation:none}}
