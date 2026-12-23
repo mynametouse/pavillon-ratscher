@@ -1075,8 +1075,15 @@ export const GGJAHRE = (() => {
     render();
     return true;
   }
+  // a bed built anew behind our back (gbau/gb_3d.js: another week – somebody chose „Sommer“ just before –, its pictures have come): taken up again
+  const frisch = () => {
+    for (const [id, D] of DING) if (GB3D.LIVE.get(id) !== D.L) return false;
+    return true;
+  };
   KERN.tick(dt => {
-    if (!U.an || !U.spiel) return;
+    if (!U.an) return;
+    if (!frisch()) safe(neuerPlan);
+    if (!U.spiel) return;
     U.t = Math.min(J.JAHRE, U.t + (Math.min(dt, 0.12) * J.JAHRE) / DAUER);
     if (U.el) U.el.querySelector('input').value = U.t;
     // from above the view walks slowly round the garden, until somebody takes hold of it

@@ -53,6 +53,7 @@ with lib.browser() as b:
           return {{ apfel: h({R['apfel']}), hecke: +(m.scale.y * (hi - lo)).toFixed(2), voll: m.geometry.drawRange.count === Infinity ? 1 : m.geometry.drawRange.count / m.geometry.attributes.position.count, kern: k.visible,
             hoch: GB3D.LIVE.get({R['hoch']}).group.visible, e0: DN.e0, t: CLOCK.t, age: GPLAN.state.age, prog: GAME.R.info.programs.length, z: GGJAHRE.zustand(),
             grau: [...GB3D.LIVE.values()].reduce((n, q) => n + q.group.children.filter(c => c.userData && c.userData.ggGrau0).length, 0) }}; }})()"""
+        E("GAME.shot()")
         a = J(SZ)
         BAUM = "(() => { const o = []; for (const [i, R] of BAUMREG) for (const [im, j] of R.inst) o.push(...[0, 5, 13].map(k => +im.instanceMatrix.array[j * 16 + k].toFixed(4))); return o; })()"
         baum0 = J(BAUM)
@@ -127,6 +128,18 @@ with lib.browser() as b:
         ck('closed: date, clock, ages, hedge, things and meshes as before', z['e0'] == a['e0'] and abs(z['t'] - a['t']) < 30 and z['age'] == a['age'] and z['hecke'] == a['hecke'] and z['voll'] == a['voll'] and z['hoch'] and z['grau'] == 0 and same and J(BAUM) == baum0 and not E("SITE_KLASSE.some(q => q.id === 'jahre:heute')"),
            json.dumps([a, z, same])[:900])
         bild('6_wieder_heute')
+        # opened right after another season was chosen: the beds are built anew for today, and the years take them up again
+        E("GGSONNE.jahreszeit('herbst')")
+        st(10)
+        E("GGJAHRE.zeige(true)")
+        st(10)
+        E(f"GGJAHRE.zeit({juni(4)})")
+        st(6)
+        fr = E(f"(() => {{ const L = GB3D.LIVE.get({R['beet']}), m = L.group.children.find(c => c.material === GBKARTEN.material()); return !!m && !!L.group.parent && !window.__geo.some(q => q.includes(m.geometry.uuid)); }})()")
+        n1 = E("GB3D.S.builds")
+        st(30)
+        ck('opened from another season: the beds follow the years, nothing is built over and over', fr and E("GB3D.S.builds") == n1, json.dumps([fr, n1]))
+        E("GGJAHRE.zeige(false)")
     except Exception as e:
         ck('the test ran through', False, repr(e)[:400])
         lib.page_shot(pg, OUT, '99_fehler')
