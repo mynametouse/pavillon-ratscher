@@ -57,28 +57,31 @@ with lib.browser() as b:
         E("0")   # (wie garten_wasser) erst antwortet die Seite wieder: auf GitHub hielt der Start des Gartenmodus sie zweimal über die 30 s des Klicks
         # natur-ordnung (23.12.2026): hedges, fences and walls are three groups of the shelf „Wege“ (ways, beds, water, fences); a kind that can be drawn in a curve
         # and set in straight pieces is one card, the straight pieces a small button on it („gerade“)
+        # (v26-menue: „Hecke“, „Zaun“, „Mauer“, „Tor“ are one card each; what they can be is in the strip that opens on the card)
         frei = J("GBKAT.TYPEN.filter(T => T.gruppe === 'Hecken und Zäune' && T.frei).flatMap(T => T.karten.map(k => k.name))")
         soll = J("GBKAT.TYPEN.filter(T => T.gruppe === 'Hecken und Zäune' && !T.frei).map(T => T.id)")
-        cards, da = [], {}
-        for gr in ('Hecken', 'Mauern und Hügel', 'Zäune und Tore'):
+        eigen = J("GBKAT.TYPEN.filter(T => T.gruppe === 'Hecken und Zäune' && !T.frei && !GGFAM.alt({ art: 'bau', id: T.id })).map(T => T.name)")
+        GR = 'Zaun, Hecke, Mauer'
+        arten, da = [], {}
+        for fam in ('Hecke', 'Zaun', 'Mauer', 'Tor'):
             lib.regal(pg, 'wege', timeout=120000); raf()
-            lib.regal(pg, 'wege', gr, timeout=120000); raf()
-            GRID = f'#ggbib h5[data-gruppe="{gr}"] + .gg-grid .gg-card'
-            # (the browser fetches a card's picture when the card comes into view and a frame is drawn: on GitHub that took longer than a second and a half)
-            E("s => { const L = document.querySelectorAll(s); L[L.length - 1].scrollIntoView(); }", GRID)
+            lib.regal(pg, 'wege', GR, timeout=120000); raf()
+            pg.click(f'#ggbib .gg-grid:not([hidden]) .gg-card:has(b:text-is("{fam}")) [data-arten]', timeout=120000); steps(2); raf()
+            # (the browser fetches a picture when it comes into view and a frame is drawn: on GitHub that took longer than a second and a half)
+            E("(L => L[L.length - 1].scrollIntoView())(document.querySelectorAll('#ggbib .gg-arten .gg-art'))")
             for _ in range(30):
                 raf()
                 time.sleep(0.5)
-                if E("s => [...document.querySelectorAll(s)].slice(-4).every(c => (c.querySelector('.gg-bild img') || {}).naturalWidth >= 300)", GRID):
+                if E("[...document.querySelectorAll('#ggbib .gg-arten .gg-art')].slice(-4).every(c => (c.querySelector('img') || {}).naturalWidth >= 200)"):
                     break
-            K = json.loads(E("s => JSON.stringify([...document.querySelectorAll(s)].map(c => [c.querySelector('b').textContent, c.querySelector('small').textContent, !!c.querySelector('.gg-bild img'), (c.querySelector('.gg-bild img') || {}).naturalWidth || 0, (c.querySelector('.gg-auch') || {}).textContent || '']))", GRID))
-            da[gr] = [len(K), all(c[3] >= 300 for c in K[-4:])]
-            cards += K
-        namen = [c[0] for c in cards]
-        eigen = J("GBKAT.TYPEN.filter(T => T.gruppe === 'Hecken und Zäune' && !T.frei && !Object.values(GGORD.GERADE).some(g => g[0] === T.id)).map(T => T.name)")
-        ck('hedges, walls and fences: every kind one draws is a card with its picture and a price; the twelve straight ones are a button „gerade“ on those cards or, where nothing can be drawn (gates, steel mats), a card',
-           len(soll) == 12 and len(frei) >= 20 and all(n in namen for n in frei) and all(n in namen for n in eigen) and sum(1 for c in cards if c[4] == 'gerade') >= len(soll) - len(eigen)
-           and all(c[2] and '€' in c[1] for c in cards) and all(v[1] for v in da.values()), json.dumps([da, eigen, cards], ensure_ascii=False)[:1500])
+            K = J("[...document.querySelectorAll('#ggbib .gg-arten .gg-art')].map(c => [c.querySelector('b').textContent.replace(/\\u00ad/g, ''), !!c.querySelector('img'), (c.querySelector('img') || {}).naturalWidth || 0])")
+            da[fam] = [len(K), all(c[2] >= 200 for c in K[-4:])]
+            arten += K
+        namen = [c[0] for c in arten]
+        cards = J("[...document.querySelectorAll('#ggbib .gg-grid:not([hidden]) .gg-card')].map(c => [c.querySelector('b').textContent, c.querySelector('small').textContent])")
+        ck('hedges, walls, fences and gates: every kind one draws and every one that is set as a piece is found on its card, with its picture; each card has its price; the straight fences of the first time are gone from here',
+           len(soll) == 12 and len(frei) >= 20 and all(n in namen for n in frei) and all(n in namen for n in eigen) and len(set(namen)) == len(namen)
+           and all(c[1] for c in arten) and all('€' in c[1] for c in cards) and all(v[1] for v in da.values()), json.dumps([da, eigen, [n for n in frei + eigen if n not in namen], cards], ensure_ascii=False)[:1500])
         E("document.querySelector('#ggbib .gg-card').scrollIntoView()")
         lib.page_shot(pg, OUT, 'a_regal')
         # ---- set one of each on the lawn

@@ -20,8 +20,9 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
 (() => {
   const { esc, de, ic } = GG;
   const E = { zieht: false, el: null };
-  const kopf = (name, sub, extra) =>
-    `<header class="gg-eh">${extra || ''}<div><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div><button type="button" class="gg-sq sm" data-eig="zu" title="Auswahl aufheben (Esc)" aria-label="Auswahl aufheben">${ic('x', 13)}</button></header>`;
+  // neben: beside the kind (v26-menue: „2 Arten“ of a house)
+  const kopf = (name, sub, extra, neben) =>
+    `<header class="gg-eh">${extra || ''}<div><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${neben || ''}</div><button type="button" class="gg-sq sm" data-eig="zu" title="Auswahl aufheben (Esc)" aria-label="Auswahl aufheben">${ic('x', 13)}</button></header>`;
   const knopf = (attr, icon, text, title) =>
     `<button type="button" class="gg-btn sm" ${attr}${title ? ` title="${esc(title)}"` : ''}>${icon ? ic(icon, 14) : ''}${esc(text)}</button>`;
   // ---------------- a planned thing ----------------
@@ -54,12 +55,12 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
         rows = new Map(R.rows),
         row = k => rows.get(k) || '';
       return (
-        kopf(R.B.facts.name, R.T.gruppe) +
+        kopf(R.B.facts.name, R.T.gruppe, '', window.GGTAUSCH ? window.GGTAUSCH.pille(it) : '') +
         row('fakten') +
         `<div class="gg-akt">${knopf('data-gb="dup"', 'copy', 'Kopie', 'Noch einmal daneben setzen (Strg+D)')}${knopf('data-gb="del"', 'trash', 'Löschen', 'Entfernen (Entf)')}${GG.ansichtNow() === 'plan' ? knopf('data-gb="zoom"', 'zoom', 'Heranholen', 'Den Plan nah an dieses Teil holen') : ''}</div>`
       );
     },
-    klick: bauKlick,
+    klick: (t, s, e) => (window.GGTAUSCH && window.GGTAUSCH.auf(t)) || bauKlick(t, s, e),
     eingabe: bauEingabe,
   });
   // the rest of a planned thing: size and turning on top, the look (unless styles show it), cost, the adviser; „Mehr einstellen“ (the numbers, door, windows,
