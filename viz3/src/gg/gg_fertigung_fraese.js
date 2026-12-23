@@ -1019,7 +1019,9 @@ export const GGFRAESE = (() => {
       zahl = (v, n) => v.toLocaleString('de-DE', { maximumFractionDigits: n }),
       std = z =>
         z.w >= 1440 ? `${zahl(z.w / 1440, 0)} ${z.w >= 2880 ? 'Tage' : 'Tag'}` : `${zahl(z.w / 60, 1)} Stunden`;
-    return `<div><b>${zahl(P.maschine / 60, 0)}</b><span>Minuten<br>Maschine</span></div><div><b>${zahl(P.mensch / 60, 1)}</b><span>Minuten<br>${S.arm ? 'Greifarm' : 'Hand'}</span></div><div><b>${zahl(J.warten / 1440, 0)}</b><span>Tage warten: Leim ${std(J.S.leimen)},<br>ruhen ${std(J.S.trocknen)}, Öl ${std(J.S.oelen)}</span></div>`;
+    // (where the arm serves it nobody has a hand in it: its own minutes stand there)
+    const arm = P.schritte.reduce((n, s) => n + (s.arm ? s.t : 0), 0);
+    return `<div><b>${zahl((P.maschine - arm) / 60, 0)}</b><span>Minuten<br>Maschine</span></div><div><b>${zahl((P.mensch + arm) / 60, 1)}</b><span>Minuten<br>${S.arm ? 'Greifarm' : 'Hand'}</span></div><div><b>${zahl(J.warten / 1440, 0)}</b><span>Tage warten: Leim ${std(J.S.leimen)},<br>ruhen ${std(J.S.trocknen)}, Öl ${std(J.S.oelen)}</span></div>`;
   }
   const FARB = { bahn: 'b', wechsel: 'w' };
   function leiste(alles) {
