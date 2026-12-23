@@ -1808,7 +1808,7 @@ export const INSREIN = (() => {
       a.hx = a.x;
       a.hy = a.y;
       a.st = weib ? 'sitzt' : 'schwebt';
-      a.hoch = weib ? 0.03 + R() * 0.12 : 0.35 + R() * 1.2;
+      a.hoch = weib ? 0.02 + R() * 0.07 : 0.35 + R() * 1.2;
       a.an = R() < 0.7;
       a.t = 2 + R() * 9;
       a.glut = a.an ? 0.6 : 0;
