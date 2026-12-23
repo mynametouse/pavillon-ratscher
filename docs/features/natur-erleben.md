@@ -43,7 +43,8 @@ fertige Garten verdient einen Moment, in dem er sich zeigt.
 - `gg/gg_film.js` (GGFILM) und `gg/gg_film_rein.js` (GGFILMREIN): der Film. Die Schleife der Seite (`game/game.js`) zählt solange 1/30 s je gezeichnetem Bild und ruft danach `GGFILM.bild()`; WebCodecs
   (`VideoEncoder`, H.264, sonst VP9) verschlüsselt, der eigene MP4-Behälter schreibt den Index nach vorn. Fremder Code: keiner.
 - `render/blende.js` (BLENDE): hält das jetzige Bild auf einer Zeichenfläche über der Ansicht, darunter ändert sich Licht oder Ort, dann blendet es aus, sobald Himmel und Licht fertig sind
-  (`DN.ready`). `BLENDE.ueber(fn, { ms, min, max, fertig })` für alle, die etwas auf einmal ändern.
+  (`DN.ready`) und dem Bild nichts mehr fehlt, dessen Shader-Programm noch entsteht (`PROGRAMME.S.offen`, natur-fluss). `BLENDE.ueber(fn, { ms, min, max, fertig })` für alle, die etwas auf einmal
+  ändern. Der Film wartet aus demselben Grund, bevor er ein Bild aufnimmt.
 - `gg/gg_hinein.js` (GGHINEIN): Landung (hört auf `gg:flug`, verlängert den Flug, `flug(…, steil)` sucht den Weg ohne Kronen und Häuser), Übergang beim Plan (`vor`), Ankommen am Tor, `senken()` (der
   Vogelblick setzt sich).
 - `gg/gg_tageslicht.js` (GGTAGLICHT): das geliehene Licht des Planers; `CLOCK.leihe(true)` in `time/clock.js` hält das Speichern an und lässt die Uhr in Echtzeit gehen; Wetter `planer` in

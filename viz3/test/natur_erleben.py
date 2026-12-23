@@ -266,6 +266,9 @@ with lib.browser() as b:
         E('GAME.setView3(false); 0'); steps(4)
         n0 = E('BLENDE.S.n'); E("GGANSICHT.geh('plan'); 0"); n1 = E('BLENDE.S.n'); steps(30); time.sleep(0.8); steps(4)
         ck('into the plan its noon light dissolves in, and nothing stays over it', n1 == n0 + 1 and not E('BLENDE.an'), json.dumps(J('BLENDE.S')))
+        # (what is left out of the picture while its shader program is being made would jump in after the dissolve: render/programme.js, off on this browser's graphics)
+        E('PROGRAMME.S.offen = 1; BLENDE.ueber(() => 0, { min: 0.1, max: 2 }); 0'); steps(12); da = E('!!BLENDE.S.wartet'); E('PROGRAMME.S.offen = 0; 0'); steps(2); weg = E('!!BLENDE.S.wartet'); time.sleep(1); steps(2)
+        ck('a picture in which something is still missing stays covered until it is there', da and not weg and not E('BLENDE.an'), json.dumps([da, weg]))
         # another season with a real click dissolves too
         E("GGANSICHT.geh('vogel', { ganz: true, sofort: true }); GG.waehle(null); 0"); steps(6); pg.click('#ggtop [data-knopf=jahreszeit]', timeout=60000); steps(2); raf(2); n0 = E('BLENDE.S.n'); pg.click('#ggzeit [data-stim]', timeout=60000); da = E('BLENDE.an')
         warte('!BLENDE.S.wartet', 60); time.sleep(1.2); steps(2); ck('a mood dissolves into the picture', da and E('BLENDE.S.n') == n0 + 1 and not E('BLENDE.an'), json.dumps(J('BLENDE.S')))
