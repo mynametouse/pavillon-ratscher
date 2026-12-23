@@ -110,3 +110,69 @@ test(
     assert.ok(nach.boden.bedeckt > vor.boden.bedeckt + 0.3, `${vor.boden.bedeckt} → ${nach.boden.bedeckt}`);
   }
 );
+test(
+  'Wer jedem Vorschlag folgt, bekommt einen Waldgarten: jeder findet Platz, am Ende ist niemand im Dunkeln und niemand hungert',
+  mit,
+  () => {
+    const SITE = lies(new URL('./fixtures/garten_site_echt.json', import.meta.url)),
+      mal = {};
+    let pflanzen = [],
+      bauten = [],
+      n = 0,
+      R;
+    const ein = () => ({ daten: D, site: SITE, pflanzen, bauten, jahr: 5 });
+    for (let s = 0; s < 20; s++) {
+      R = GPWALD.rechne(ein());
+      // the most important gap, its first answer; none more than twice
+      const l = R.luecken.find(q => !(mal[q.id] >= 2));
+      if (!l) break;
+      mal[l.id] = (mal[l.id] || 0) + 1;
+      const f = l.fuellt[0],
+        nahe = pflanzen.find(q => (l.keys || []).includes(q.key)),
+        o = nahe ? { nahe: [nahe.x, nahe.y] } : {},
+        [, art, typ] = /^(bau|ding):(.*)$/.exec(f.id) || [];
+      if (art) {
+        const q = GPWALD.platz(ein(), f.id, o);
+        assert.ok(q, l.titel + ': kein Platz für ' + f.name);
+        bauten = [...bauten, { key: 'x' + n++, typ: art === 'ding' ? 'ding' : typ, x: q.x, y: q.y, o: art === 'ding' ? { moebel: [{ d: typ }] } : f.o || {} }]; // prettier-ignore
+      } else {
+        const O = GPWALD.plaetze(ein(), f.id, f.n, o);
+        assert.ok(O.length, l.titel + ': kein Platz für ' + f.name);
+        pflanzen = [...pflanzen, ...O.map(q => ({ key: 'p' + n++, id: f.id, x: q.x, y: q.y }))];
+      }
+    }
+    const J = Object.values(R.je).filter(k => !k.heute);
+    assert.ok(J.length > 25, J.length + ' Pflanzen');
+    assert.deepEqual(J.filter(k => k.licht === 'dunkel' || k.naehr === 'hungert').map(k => k.name), []); // prettier-ignore
+    assert.deepEqual(R.bluete.luecken, []);
+    assert.ok(R.tiere.filter(t => t.stand === 'wohnt').length >= 25);
+    assert.ok(R.essen.kg > R.essen.alt_kg + 20, `${R.essen.kg} kg`);
+  }
+);
+test(
+  'Sanddorn: zwei weibliche tragen nichts, ein männlicher in der Nähe genügt; der Speierling lässt sich Zeit',
+  mit,
+  () => {
+    const kg = (L, jahr = 8) =>
+    GPWALD.essen({ daten: D, site: FELD, bauten: [], pflanzen: L.map((id, i) => ({ key: 'p' + i, id, x: i * 3, y: 0 })) }, jahr).kg; // prettier-ignore
+    assert.ok(kg(['sanddorn-weiblich', 'sanddorn-weiblich']) < 1);
+    assert.ok(kg(['sanddorn-weiblich', 'sanddorn-maennlich']) > 1.5);
+    assert.equal(kg(['speierling'], 12), 0);
+    assert.ok(kg(['speierling'], 20) > 1);
+  }
+);
+test(
+  'Beeren in einer Reihe: wer vor der Nachbarin blüht, hält die Hummeln am Ort; nie eine Art vor sich selbst',
+  mit,
+  () => {
+    const L = ['johannisbeere-rot', 'aronia', 'himbeere-sommer', 'stachelbeere', 'brombeere-dornenlos', 'jostabeere'],
+      R = GPWALD.rechne({ daten: D, site: FELD, bauten: [], jahr: 5, pflanzen: L.map((id, i) => ({ key: id, id, x: i * 1.8, y: 0 })) }), // prettier-ignore
+      F = R.paare.filter(p => p.wodurch === 'bestaeubung' && / blüht vor /.test(p.satz));
+    assert.ok(F.length >= 3, F.map(p => p.satz).join('\n'));
+    for (const p of F) {
+      const [a, b] = [p.a, p.b].map(id => D.db.byId.get(id).bluete.monate);
+      assert.ok(a[0] < b[0] && a[1] >= b[0] - 1 && p.a !== p.b, p.satz);
+    }
+    assert.ok(R.je.aronia.saetze.some(s => /^Die Rote Johannisbeere blüht vor der Aronia/.test(s)));
+  }
+);

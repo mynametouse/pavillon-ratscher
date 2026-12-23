@@ -3,9 +3,9 @@
 // a metre grid of what is free, the sun there now and in ten years, room for the grown plant, who is near that needs it; the plants' adviser
 // (gplan_rules.js) looks at every place before it is offered.
 //   GPWALDLUECKEN.finde(Z, G, R)        → [{ id, wichtig, titel, satz, keys?, fuellt: [{ id, name, n, warum, platz: null, o? }] }]
-//   GPWALDLUECKEN.mehr(Z, E)            → [{ satz, id, n }]  what would bring most food, and how many of it to begin with
+//   GPWALDLUECKEN.mehr(Z)               → [{ satz, id, n }]  what would bring most food, and how many of it to begin with
 //   GPWALDLUECKEN.platz(Z, id, inn, o)  → { x, y, sonne_h, satz } | null       o: { nahe: [x, y], ohne: [[x, y] …] places already given }
-//   GPWALDLUECKEN.plaetze(Z, id, n, inn, o)   → [{ x, y }] for many at once
+//   GPWALDLUECKEN.plaetze(Z, id, n, inn, o)   → [{ x, y }] for many at once: what covers the ground under the trees, what wants the sun together on a bright spot
 import { GPMODEL as M } from './gplan_model.js';
 import { GPRULES } from './gplan_rules.js';
 import { GPWALDWORT as T } from './gp_waldgarten_worte.js';
@@ -28,6 +28,24 @@ export const GPWALDLUECKEN = (() => {
   // (what waldgarten.json knows is eaten or not; a basket willow bears rods)
   const essbar = (p, w) =>
     w.geschaetzt ? (p.funktionen || []).includes('ertrag') || !!p.ernte : !!(w.isst && w.isst.length);
+  // how gladly one eats of it: fruit from the hand before what has to be cooked, a pinch of herbs not at all; and how much there is of it
+  function tisch(p, w) {
+    const s = w.isst && w.isst[0];
+    if (!s || EB.gruppe(p, w, s) === 'kraut') return 0;
+    const kg = s.kg_reif ? (s.kg_reif[0] + s.kg_reif[1]) / 2 : M.kgFull(p);
+    return (
+      (/^frisch/.test(s.wie || '') ? 0.8 : 0.4) +
+      min(0.8, kg / (p.schicht === 'baum' ? 20 : p.schicht === 'strauch' ? 5 : 1.5))
+    );
+  }
+  // does it need somebody for its fruit who does not grow here?
+  const einsam = (p, G) => {
+    const b = p.befruchtung,
+      B = (b && b.befruchter) || [];
+    return (
+      !!b && b.selbstfruchtbar === 'nein' && !G.K.some(k => k.p && (k.heute ? k.p.art === p.art : B.includes(k.p.id)))
+    );
+  };
   // the plants of the list that do what is asked, the best first
   function suche(Z, G, was, note, n = 3) {
     const hier = new Map();
@@ -45,6 +63,8 @@ export const GPWALDLUECKEN = (() => {
           ((note ? note(p, w) : 0) -
             (p.form === 'einjaehrig' ? 0.4 : 0) +
             (essbar(p, w) ? 1 : 0) -
+            // (what bears only with a second kind is two purchases)
+            (einsam(p, G) ? 0.6 : 0) -
             min(1.5, (hier.get(p.id) || 0) * 0.3)),
       ]);
     }
@@ -59,7 +79,8 @@ export const GPWALDLUECKEN = (() => {
   const vorschlag = (p, w, warum, n) => ({
     id: p.id,
     name: M.fullName(p),
-    n: n ?? N[w.stockwerk] ?? 3,
+    // (two rhubarbs feed two people, five chives make a tuft)
+    n: n ?? (w.stockwerk === 'staude' && (p.breite_m[0] + p.breite_m[1]) / 2 >= 0.8 ? 2 : N[w.stockwerk]) ?? 3,
     warum,
     platz: null,
   });
@@ -95,16 +116,34 @@ export const GPWALDLUECKEN = (() => {
   };
   const bienen = w => ((w.bienen && w.bienen.pollen) || 0) + ((w.bienen && w.bienen.nektar) || 0);
   const blueht = (p, m) => !!(p.bluete && M.inMonths(m, p.bluete.monate));
-  // for a month without blossoms
-  const fuerMonat = (Z, G, m, n = 3) => {
-    const da = new Set(G.K.filter(k => k.p && blueht(k.p, m)).map(k => k.p.name));
+  // for months without blossoms: what blooms in most of them, as many as it takes to fill them (SOLL: square metres of good forage; wert: what is there, by month)
+  const SOLL = 1.5;
+  const fuerMonate = (Z, G, bl, wert, n = 3) => {
+    const da = new Set(G.K.filter(k => k.p && bl.some(m => blueht(k.p, m))).map(k => k.p.name)),
+      deckt = p => bl.filter(m => blueht(p, m)),
+      // so many of them, so far do they reach
+      anzahl = (p, w) => {
+        const eine = (PI * (M.finalSize(p).w / 2) ** 2 * bienen(w)) / 6,
+          fehlt = max(...deckt(p).map(m => SOLL - wert[m - 1]), 0.1),
+          z = min({ baum: 1, strauch: 3 }[p.schicht] || 24, max(1, Math.ceil((fehlt * 1.1) / eine)));
+        return [z, min(1, (z * eine) / fehlt)];
+      };
     return suche(
       Z,
       G,
-      (p, w) => blueht(p, m) && bienen(w) >= 3 && !da.has(p.name),
-      (p, w) => bienen(w) / 2 + ((p.bluete.monate[1] - p.bluete.monate[0] + 12) % 12) * 0.15,
+      (p, w) => bienen(w) >= 3 && deckt(p).length > 0 && !da.has(p.name),
+      // (two dozen marigolds a year are work)
+      (p, w) =>
+        (bienen(w) / 8 + (1.6 * deckt(p).length) / bl.length) * anzahl(p, w)[1] - (anzahl(p, w)[0] > 12 ? 0.8 : 0),
       n
-    ).map(([p, w]) => vorschlag(p, w, grund(p, w, `blüht ${T.im([m])}`, 'bienen')));
+    ).map(([p, w]) =>
+      vorschlag(
+        p,
+        w,
+        grund(p, w, `blüht ${T.im(deckt(p))}`, 'bienen'),
+        p.schicht === 'baum' ? 1 : max(anzahl(p, w)[0], N[w.stockwerk] || 1)
+      )
+    );
   };
   function finde(Z, G, R) {
     const out = [],
@@ -114,10 +153,8 @@ export const GPWALDLUECKEN = (() => {
       zuzweit = f => {
         const p = Z.D.db.byId.get(f.id),
           b = p && p.befruchtung;
-        if (!b || b.selbstfruchtbar !== 'nein') return f;
-        const B = b.befruchter || [];
-        if (G.K.some(k => k.p && (k.heute ? k.p.art === p.art : B.includes(k.p.id)))) return f;
-        const q = B.map(id => Z.D.db.byId.get(id)).find(Boolean);
+        if (!b || !einsam(p, G)) return f;
+        const q = (b.befruchter || []).map(id => Z.D.db.byId.get(id)).find(Boolean);
         return q
           ? Object.assign({}, f, {
               warum: `${f.warum} Trägt nur, wenn ${q.id === p.id ? 'eine zweite' : M.fullName(q)} in der Nähe steht.`,
@@ -220,7 +257,8 @@ export const GPWALDLUECKEN = (() => {
           Z,
           G,
           (p, w) => w.gibt && w.gibt.stickstoff_g_m2 > 0 && p.form !== 'einjaehrig' && w.stockwerk !== 'krone',
-          (p, w) => w.gibt.stickstoff_g_m2 / 8
+          // (what so many of them bring in a year, g: a shrub feeds a tree, a clover its own foot)
+          (p, w) => min(1.5, (w.gibt.stickstoff_g_m2 * PI * (M.finalSize(p).w / 2) ** 2 * (N[w.stockwerk] || 2)) / 60)
         ).map(([p, w]) => vorschlag(p, w, grund(p, w, 'holt Stickstoff aus der Luft', 'stickstoff'))),
         { keys: durst.map(k => k.key) }
       );
@@ -229,16 +267,28 @@ export const GPWALDLUECKEN = (() => {
     const bl = R.bluete.luecken;
     if (bl.length && K.length) {
       const m = bl[0],
-        F = new Map();
-      for (const q of [...fuerMonat(Z, G, m, 2), ...(bl.length > 1 ? fuerMonat(Z, G, bl[bl.length - 1], 1) : [])])
-        if (!F.has(q.id)) F.set(q.id, q);
-      const da = R.bluete.monate[m - 1].wer;
+        F = fuerMonate(
+          Z,
+          G,
+          bl,
+          R.bluete.monate.map(q => q.wert)
+        ),
+        da = R.bluete.monate[m - 1].wer;
+      // (a whole summer without blossoms: a bed made for it does more than one plant)
+      if (bl.filter(q => q >= 6).length > 2)
+        F.splice(
+          2,
+          1,
+          bau('beet-frei', 'Falterbeet', 'Sonnenhut, Phlox, Astern, Lavendel und Thymian: blüht von Mai bis Oktober.', {
+            pflanzung: 'falter',
+          })
+        );
       dazu(
         'bluete:' + m,
         bl.length > 2 || m <= 4 ? 3 : 2,
         `Blüten ${T.im(bl)}`,
-        `${T.gross(T.im(bl))} blüht ${da.length ? `fast nur ${T.der(da[0])}` : 'nichts'} – für Hummeln und Bienen fehlt etwas.`,
-        [...F.values()]
+        `${T.gross(T.im(bl))} blüht ${da.length ? `fast nur ${T.der(da[0])}` : 'an Bäumen, Sträuchern und Beeten nichts'}. Hummeln und Bienen finden dann zu wenig.`,
+        F
       );
     }
     // storeys, where there are trees or shrubs at all
@@ -297,14 +347,14 @@ export const GPWALDLUECKEN = (() => {
         3,
         'Sträucher fehlen',
         'Zwischen Bäumen und Boden fehlt das Stockwerk der Sträucher: Beeren, Nüsse und Verstecke für Vögel.',
-        (p, w) => bienen(w) * 0.15
+        (p, w) => tisch(p, w) + bienen(w) * 0.08
       );
       schicht(
         'unterkrone',
         2,
         'Kleine Bäume fehlen',
         'Es fehlen kleine Obstbäume: Sie tragen am meisten, und man erntet sie ohne lange Leiter.',
-        () => 0
+        tisch
       );
       if (S.staude !== 'da')
         schicht(
@@ -312,14 +362,14 @@ export const GPWALDLUECKEN = (() => {
           2,
           'Stauden fehlen',
           'Mehrjährige Kräuter und Dauergemüse fehlen: einmal gepflanzt, jedes Jahr geerntet.',
-          (p, w) => bienen(w) * 0.2
+          (p, w) => tisch(p, w) + bienen(w) * 0.05
         );
       schicht(
         'kletter',
         1,
         'Nichts klettert',
         'An Wänden, Zäunen und alten Bäumen ist noch Platz nach oben: Trauben oder Kiwibeeren brauchen dort kaum Boden.',
-        () => 0
+        tisch
       );
       if (S.pilz === 'fehlt')
         dazu(
@@ -335,6 +385,21 @@ export const GPWALDLUECKEN = (() => {
             ),
           ]
         );
+    }
+    // more to eat: how much of it the garden gives when it bears (in ten years), and what would bring most
+    const E10 = R.essen.verlauf[9];
+    if (K.length && E10.energie < 0.1) {
+      const NAME = { 'bau:pf-huehner': 'Hühnerstall' };
+      dazu(
+        'essen',
+        E10.energie < 0.05 ? 2 : 1,
+        'Mehr zu essen',
+        `In zehn Jahren deckt der Garten ${T.prozent(E10.energie)} der Energie und ${T.prozent(E10.vitc)} des Vitamin C für zwei. Am meisten bringen Nüsse, Beeren, Obstbäume und Wurzelgemüse.`,
+        (Z.mehrNeu || R.essen.mehr).slice(0, 3).map(q => {
+          const p = Z.D.db.byId.get(q.id);
+          return { id: q.id, name: p ? M.fullName(p) : NAME[q.id] || q.id, n: q.n, warum: q.satz, platz: null };
+        })
+      );
     }
     // winter food, homes, water, dead wood
     if (!(H.beerenMonate || []).some(m => m === 12 || m <= 2))
@@ -450,10 +515,11 @@ export const GPWALDLUECKEN = (() => {
     return out.sort((a, b) => b.wichtig - a.wichtig);
   }
   // ---------------- what would bring most on the table ----------------
-  function mehr(Z, E) {
+  function mehr(Z) {
     if (Z.mehr) return Z.mehr;
     const A = [],
-      da = new Map(E.L.map(q => [q.id, q.kg]));
+      da = new Map();
+    for (const e of Z.P) da.set(e.p.id, (da.get(e.p.id) || 0) + 1);
     for (const p of Z.D.db.list) {
       const w = Z.D.W(p.id),
         s = w.isst && w.isst[0];
@@ -473,12 +539,13 @@ export const GPWALDLUECKEN = (() => {
         ei: e * (s.eiweiss_100g || 0),
         vc: e * (s.vitc_mg || 0),
         lang: (s.lagert_monate || 0) >= 4,
-        da: da.get(p.id) || 0,
+        neu: 1 / (1 + (da.get(p.id) || 0) / (M.isTree(p) ? 1 : m2 > 1.5 ? 4 : 20)),
       });
     }
     const out = [],
       nimm = (Q, f, satz, n) => {
-        const q = Q.filter(z => !out.some(o => o.art === z.p.art)).sort((a, b) => f(b) - f(a))[0];
+        // (what grows here several times already comes after something new)
+        const q = Q.filter(z => !out.some(o => o.art === z.p.art)).sort((a, b) => f(b) * b.neu - f(a) * a.neu)[0];
         if (q) out.push({ art: q.p.art, id: q.p.id, satz: satz(q), n: n(q) });
       },
       flaeche = q => max(1, round(10 / q.m2)),
@@ -500,6 +567,14 @@ export const GPWALDLUECKEN = (() => {
         const n = stueck(q);
         return `${n > 1 ? 'Drei Sträucher' : 'Eine ausgewachsene'} ${q.p.name} ${n > 1 ? 'bringen ausgewachsen' : 'bringt'} rund ${T.kg(q.kg * n)} ${teil(q.s)} im Jahr: Energie für zwei Menschen für ${tage(q.kcal * n)} Tage, bei wenig Arbeit.`;
       },
+      stueck
+    );
+    // … berries one eats from the bush: little work, a harvest after two or three years
+    nimm(
+      A.filter(q => q.p.schicht === 'strauch' && nahr(q) && q.s.vitc_mg >= 25 && /^frisch/.test(q.s.wie || '')),
+      q => q.vc / q.m2,
+      q =>
+        `Drei Sträucher ${q.p.name} bringen rund ${T.kg(q.kg * 3)} ${teil(q.s)} im Jahr: Vitamin C für zwei Menschen für ${T.zahl((q.vc * 3) / EB.BEDARF.vitc, 0)} Tage, die ersten Beeren im ${M.bearingAge(q.p)}. Jahr.`,
       stueck
     );
     nimm(
@@ -527,13 +602,27 @@ export const GPWALDLUECKEN = (() => {
       const E2 = EB.eier(4),
         kg = E2.reduce((s, q) => s + q.kg, 0),
         ei = E2.reduce((s, q) => s + q.kg * q.essbar * 10 * q.eiweiss, 0);
-      out.splice(2, 0, {
+      out.splice(3, 0, {
         id: 'bau:pf-huehner',
         n: 1,
         satz: `Vier Hühner legen rund ${T.zahl(round((kg * 1000) / EB.EI.g / 50) * 50, 0)} Eier im Jahr: ${T.prozent(ei / (EB.BEDARF.eiweiss * 365))} des Eiweißes für zwei Menschen. Rund ${T.zahl(EB.EI.futter_kg * 4, 0)} kg Futter muss man zukaufen.`,
       });
     }
-    return (Z.mehr = out.map(({ id, satz, n }) => ({ id, satz, n })));
+    Z.mehr = out.map(({ id, satz, n }) => ({ id, satz, n }));
+    // for the gap: first what the garden has nothing of yet – nuts, berries, roots
+    const viel = f => Z.P.filter(e => f(e.p, e.w, (e.w.isst || [])[0] || {})).length > 2,
+      schon = {
+        nuss: viel((p, w, q) => q.kcal_100g > 400),
+        beere: viel((p, w, q) => p.schicht === 'strauch' && q.vitc_mg >= 25 && /^frisch/.test(q.wie || '')),
+        wurzel: viel((p, w) => w.stockwerk === 'wurzel') || Z.X.some(e => e.g && e.g.art === 'gemuese'),
+      },
+      hat = q => {
+        const p = Z.D.db.byId.get(q.id),
+          e = p && (Z.D.W(q.id).isst || [])[0];
+        return p ? (p.schicht === 'wurzel' ? schon.wurzel : e && e.kcal_100g > 400 ? schon.nuss : schon.beere) : false;
+      };
+    Z.mehrNeu = [...Z.mehr.filter(q => !hat(q)), ...Z.mehr.filter(hat)];
+    return Z.mehr;
   }
   // ---------------- places ----------------
   // the site as the adviser takes it (a site that came through the worker has the brook as a line)
@@ -646,24 +735,57 @@ export const GPWALDLUECKEN = (() => {
                 (p.befruchtung && (p.befruchtung.befruchter || []).includes(q.p.id))))
       ),
       decke = w.stockwerk === 'boden' || w.stockwerk === 'staude',
+      klettert = p.schicht === 'kletter',
+      sonnenkind = gut >= 6 && !((w.licht || {}).vertraegt_schatten >= 2),
+      frostig = !!(p.bluete && /hoch|mittel/.test(p.bluete.spaetfrost || '')),
+      // who would stand in the shade of this one when it is grown: lower plants that want the sun, vegetable beds
+      hoch = klettert ? 0 : gross.h,
+      weit = hoch * 0.9 + R,
+      sonnig = [
+        ...K.filter(
+          q =>
+            !q.heute && ((q.k.w.licht && q.k.w.licht.braucht_h) || [0, 0])[1] >= 4 && M.sizeAt(q.p, 999).h < hoch * 0.8
+        ).map(q => ({ x: q.x, y: q.y, g: q.holz ? 1 : 0.7 })),
+        ...G1.bed.map(e => ({ ...inn.mitte(e.e), g: 1.5 })),
+      ],
+      schattet = (c, q) => {
+        const dx = q.x - c.x,
+          dy = q.y - c.y,
+          d = hypot(dx, dy);
+        // (under the crown, or north of it as far as the shade falls, a little on every side: morning and evening; Z.nord: how the plan lies)
+        return d > weit
+          ? 0
+          : d < R + 0.2
+            ? 1
+            : max(0.2, Math.cos(Math.atan2(dx, dy) - (Z.nord * PI) / 180)) * (1 - d / weit);
+      },
       A = [];
     F.C.forEach((c, i) => {
       if (c.dg < max(recht + 0.05, holz ? min(R, 1.5) : 0.4)) return;
-      if (holz ? c.dh < R + 0.15 : c.dh < 0.7) return;
+      if (holz ? c.dh < R + 0.15 : !klettert && c.dh < 0.7) return;
       if (baum && c.dw < (F.B.pathW || 0.6) + R) return;
       if (c.da < (F.B.wet || 6) && (b.staunaesse === 'nein' || !nassOk)) return;
       if (holz && c.db < min(R, 1.2)) return;
-      if ((o.ohne || []).some(q => hypot(q[0] - c.x, q[1] - c.y) < max(0.6, R))) return;
+      if ((o.ohne || []).some(q => hypot(q[0] - c.x, q[1] - c.y) < (holz ? R * 1.72 : max(0.6, R)))) return;
       const hell = min(h1[i], h10[i]);
       if (hell < mind) return;
       if (nurSch && h1[i] > max(6, gut * 2)) return;
-      let s = gut > 0 ? min(1, hell / gut) * 2 : 1.5;
+      let s = gut > 0 ? min(1, hell / gut) * 2 + (nurSch ? 0 : 0.02 * hell) : 1.5;
       if (nurSch) s += max(0, 1 - Math.abs(h1[i] - gut) / 6);
+      // a crown over the fence belongs to the neighbour; what one harvests stands not too far from a path, a great tree away from the houses; by the brook
+      // the cold air lies in May
+      if (holz) s -= 0.7 * max(0, 1 - c.dg / (R + 0.5));
+      if (R > 3.5) s += 0.4 * min(1, c.dh / 12);
+      else if (essbar(p, w)) s += 0.4 * max(0, 1 - c.dw / 25);
+      if (frostig && baum) s += 0.3 * min(1, c.da / 30);
+      // grapes and kiwis want a wall behind them
+      if (klettert) s += c.dh < 1.6 ? 1.5 : c.dg < 1.2 ? 0.4 : 0;
       let eng = false;
       for (const q of K) {
         const d = hypot(q.x - c.x, q.y - c.y);
         if (holz && q.holz) {
-          const soll = q.baum === baum ? (q.R + R) * 0.86 : max(1.3, min(q.R, R) * 0.6);
+          // (a shrub at a tree's foot keeps two metres off its trunk)
+          const soll = q.baum === baum ? (q.R + R) * 0.86 : max(1.8, max(q.R, R) * 0.45 + min(q.R, R) * 0.7);
           if (d < soll) {
             eng = true;
             break;
@@ -672,9 +794,18 @@ export const GPWALDLUECKEN = (() => {
           eng = true;
           break;
         }
-        if (decke && q.holz && !q.heute && q.offen > 0.3 && d < q.R + 0.4) s += 0.7 * q.offen;
+        // (under a tree: good for what bears the shade, a dead end for lavender)
+        if (!holz && q.holz && !q.heute && d < q.R + 0.4) {
+          if (sonnenkind) s -= 1.2;
+          else if (decke && q.offen > 0.3) s += 0.7 * q.offen;
+        }
       }
       if (eng) return;
+      if (hoch > 1.2)
+        s -= min(
+          2.5,
+          sonnig.reduce((m, q) => m + q.g * schattet(c, q), 0)
+        );
       if (fix) for (const q of arm) s += 0.5 * max(0, 1 - hypot(q.x - c.x, q.y - c.y) / (R * 1.5 + 1 + q.R));
       for (const q of partner) {
         const d = hypot(q.x - c.x, q.y - c.y);
@@ -691,7 +822,10 @@ export const GPWALDLUECKEN = (() => {
     const jahr = Z.ein.jahr0 || 2026,
       M0 = Z.P.map(q => ({ id: q.p.id, x: q.x, y: q.y, jahr }));
     let n = 0;
+    const nicht = [];
     for (const [, c, i] of A) {
+      // (where the adviser has said no once, it says no a step further on as well)
+      if (nicht.some(q => hypot(q.x - c.x, q.y - c.y) < 1.5)) continue;
       if (n++ > 14) break;
       const nahe = M0.filter(q => hypot(q.x - c.x, q.y - c.y) < 13),
         W = GPRULES.check({ items: [...nahe, { id, x: c.x, y: c.y, jahr }] }, Z.D.db, F.B, { year: jahr, age: 5 }),
@@ -700,7 +834,10 @@ export const GPWALDLUECKEN = (() => {
             q.items.includes(nahe.length) &&
             (q.level === 'warn' ? q.key !== 'frost' && q.key !== 'befruchter' : /krone|weg|bau|nass|licht/.test(q.key))
         );
-      if (mein.length) continue;
+      if (mein.length) {
+        nicht.push(c);
+        continue;
+      }
       const wen = fix ? arm.filter(q => hypot(q.x - c.x, q.y - c.y) < R * 1.5 + 1 + q.R).map(q => q.k.e.name) : [],
         partn = partner.filter(q => hypot(q.x - c.x, q.y - c.y) <= 30).map(q => q.k.e.name);
       return {
@@ -755,7 +892,19 @@ export const GPWALDLUECKEN = (() => {
       }))
       .sort((a, b) => b.v - a.v);
     const K = [];
-    for (const { k, R } of T0) {
+    // what wants the sun stands together on a bright spot instead
+    const mitte =
+      p.form === 'einjaehrig' || (gut >= 5 && !(p.funktionen || []).includes('bodendecker'))
+        ? platz(Z, id, inn, o)
+        : null;
+    if (mitte)
+      for (let i = 0; i < n * 3; i++) {
+        const q = r * 1.8 * 0.56 * Math.sqrt(i),
+          x = Math.round((mitte.x + Math.cos(i * 2.39996) * q) * 100) / 100,
+          y = Math.round((mitte.y + Math.sin(i * 2.39996) * q) * 100) / 100;
+        if (frei(x, y)) K.push([x, y]);
+      }
+    for (const { k, R } of mitte ? [] : T0) {
       if (K.length > n * 6) break;
       const d = r * 1.75,
         m = min(60, Math.ceil((R * R) / (d * d)));
@@ -831,5 +980,5 @@ export const GPWALDLUECKEN = (() => {
       }
     return R.luecken;
   }
-  return { finde, mehr, platz, plaetze, mitPlatz, taugt, felder, berater, fuerMonat };
+  return { finde, mehr, platz, plaetze, mitPlatz, taugt, felder, berater, SOLL };
 })();
