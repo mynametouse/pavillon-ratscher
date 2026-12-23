@@ -270,6 +270,7 @@ export const GGWAERME = (() => {
     const Ta = -5,
       hh = (-S.cwirk / V.h) * Math.log((0 - Ta) / (18 - Ta));
     h += `<details class="gg-wa-mehr"><summary>Wenn niemand da ist</summary><p>Geht das Feuer bei −5 °C aus, friert es hier drinnen nach etwa <b>${de(hh)} Stunden</b>. Vor der Abfahrt Wasser ablassen: Pumpe, Filter, Boiler, Hähne.</p><p>Ein Akku darf unter 0 °C nicht geladen werden. Eine Kiste mit 5 cm Dämmung hält ihn mit rund ${de(VSWHAUS.frostfrei(1.7, 0.65, -10))} Watt auch bei −10 °C frostfrei. Einfacher: im Winter mit nach Hause nehmen.</p></details>`;
+    if (ofen && S.rohr) h += `<p class="gg-wa-satz">${esc(S.rohr)}</p>`;
     if (ofen && (S.art || ofen.moebel))
       h +=
         '<p class="gg-wa-satz">Vor dem ersten Feuer nimmt der Schornsteinfeger den Ofen ab. In den Raum gehört ein Kohlenmonoxid-Melder, er kostet um 40 €.</p>';
@@ -500,7 +501,7 @@ export const GGWAERME = (() => {
         h +=
           '<p class="gg-wa-satz">In ein Gebäude stellen: Dann bekommt der Ofen Schornstein und Hitzeschutz passend zum Dach.</p>';
       if (o.zk != null)
-        h += `<p class="gg-wa-satz">Schornstein: Mündung ${de(o.zk, 2)} m über dem Boden, ${de(o.zk - o.zd, 2)} m über der Dachhaut.</p>`;
+        h += `<p class="gg-wa-satz">Schornstein: Mündung ${de(o.zk, 2)} m über dem Boden, ${de(o.zk - o.zd, 2)} m über der Dachhaut.</p><p class="gg-wa-satz">Frische Luft kommt durch das Gitter im Boden daneben. 150 cm² ins Freie verlangt die Thüringer Feuerungsverordnung (§ 3), das ist ein Rohr von 15 cm.${k && k.w && k.w.zu ? ' Dieser Ofen lässt sich direkt daran anschließen.' : ''}</p>`;
     }
     if (h0 && h0.it && k.w && k.w.kw && moebelOfen(h0.it))
       h += `<p class="gg-note warn"><span>In der Einrichtung steht schon ein Ofen. Einer reicht: Nimm einen von beiden heraus.</span></p>`;

@@ -381,14 +381,28 @@ export const VSWBAU = (() => {
     K.box('stahl', x - 0.07, x + 0.07, y, y + 0.006, z - 0.004, z + 0.004, 'x', N);
     K.pipe('stahl', 'y', [x + 0.03, y + 0.016, z], 0.03, 0.009, { cap: true });
   };
-  const beiwerk = (K, o, name, schornstein = true) => {
+  // fresh air from outside: a grate with a flap in the floor beside the stove, its pipe goes down through the boards (Thüringer Feuerungsverordnung
+  // § 3 (2): 150 cm² into the open – a pipe of 15 cm)
+  function zuluft(K, x, y, zb) {
+    K.teil('Zuluft');
+    K.pipe('stahl', 'z', [x, y, zb + 0.005], 0.01, 0.09, { cap: true, seg: 24 });
+    K.pipe('ofen', 'z', [x, y, zb + 0.011], 0.003, 0.074, { cap: true, seg: 24, cast: false });
+    for (const d of [-0.045, -0.015, 0.015, 0.045]) {
+      const b = Math.sqrt(0.074 ** 2 - d * d) - 0.003;
+      K.box('stahl', x - b, x + b, y + d - 0.005, y + d + 0.005, zb + 0.01, zb + 0.016, 'x', N);
+    }
+    if (zb > 0.2) K.pipe('zink', 'z', [x, y, (zb + 0.04) / 2], zb - 0.04, 0.077, { cap: true, seg: 16 });
+  }
+  // what belongs to every fire: x0 the stove's left side, y its back
+  const beiwerk = (K, o, x0, y) => {
     K.phase(1);
     K.fl('Versorgung', 'Funkenschutzplatte 100 × 100 cm', 1, 'Stück');
     if (o.zk != null) {
+      zuluft(K, Math.min(x0 - 0.06, -0.42) - 0.11, y + 0.03, o.zb || 0);
+      K.fl('Versorgung', 'Zuluftrohr DN 150 mit Klappe', 1, 'Satz');
       K.phase(3);
       K.fl('Versorgung', 'Hitzeschutzblech mit Luftspalt', 1, 'Stück');
-      K.fl('Versorgung', 'Zuluftrohr DN 100 mit Klappe', 1, 'Satz');
-      if (schornstein) K.fl('Versorgung', 'Abnahme durch den Schornsteinfeger', 1, 'Satz');
+      K.fl('Versorgung', 'Abnahme durch den Schornsteinfeger', 1, 'Satz');
     }
   };
   // ---------------- the stoves ----------------
@@ -585,7 +599,7 @@ export const VSWBAU = (() => {
     }
     K.phase(2);
     K.fl('Versorgung', p.name, 1, 'Stück');
-    beiwerk(K, o);
+    beiwerk(K, o, -hw, -hd);
     K.col(-hw, hw, -hd, hd, zb, zb + top);
     B.top = z1 + 0.15;
     B.info = { feuer: { x: 0, y: hd - 0.1, z: fz, flue: [0, yr, z1 + 0.08], hw: 3, hd: 3, art: 'ofen' } };
@@ -699,7 +713,7 @@ export const VSWBAU = (() => {
     if (o.zk != null) kiste(K, hw + 0.42, 0, zb, 0.36, 0.4, 0.38, 5);
     K.phase(2);
     K.fl('Versorgung', p.name, 1, 'Stück');
-    beiwerk(K, o);
+    beiwerk(K, o, -hw, -hd);
     K.col(-hw, hw, -hd, hd, zb, zb + 0.86);
     B.top = z1 + 0.15;
     B.info = {
@@ -809,7 +823,7 @@ export const VSWBAU = (() => {
     K.phase(2);
     K.fl('Versorgung', p.name, 1, 'Stück');
     if (o.produkt === 'badeofen') K.fl('Versorgung', 'Thermische Ablaufsicherung und Sicherheitsgruppe', 1, 'Satz');
-    beiwerk(K, o);
+    beiwerk(K, o, -r, -r);
     K.col(-r, r, -r, r, zb, zb + 1.55);
     B.top = z1 + 0.15;
     B.info = { feuer: { x: 0, y: r, z: z0 + 0.32, flue: [0, 0, z1 + 0.08], hw: 3, hd: 3, art: 'ofen' } };
@@ -867,7 +881,7 @@ export const VSWBAU = (() => {
     K.phase(2);
     K.fl('Versorgung', p.name, 1, 'Stück');
     K.fl('Versorgung', 'Thermische Ablaufsicherung und Sicherheitsgruppe', 1, 'Satz');
-    beiwerk(K, o);
+    beiwerk(K, o, -hw, -hd);
     K.col(-hw - 0.03, hw + 0.03, -hd, hd, zb, zb + 1.12);
     B.top = z1 + 0.15;
     B.info = { feuer: { x: 0, y: hd - 0.1, z: F[2] + 0.12, flue: [0, -0.08, z1 + 0.08], hw: 3, hd: 3, art: 'ofen' } };
@@ -978,7 +992,7 @@ export const VSWBAU = (() => {
     K.fl('Versorgung', P['ofen-speicher'].name, 1, 'Stück');
     K.phase(3);
     K.fl('Versorgung', 'Sitzbank aus Lehm und Ziegeln mit Warmluftzug', 1, 'Satz');
-    beiwerk(K, o);
+    beiwerk(K, o, x0, -hd);
     K.col(x0, xo, -hd, hd, zb, zb + 1.7);
     K.col(xo, xe, -hd, hd - 0.04, zb, zb + 0.4);
     K.walk(xo, xe, -hd, hd - 0.04, zb + 0.41);
@@ -1041,7 +1055,7 @@ export const VSWBAU = (() => {
     K.phase(2);
     K.fl('Versorgung', p.name, 1, 'Stück');
     K.fl('Versorgung', 'Thermische Ablaufsicherung und Sicherheitsgruppe', 1, 'Satz');
-    beiwerk(K, o);
+    beiwerk(K, o, -hw, -hd);
     K.col(-hw, hw, -hd, hd, zb, z0 + 1.12);
     B.top = z1 + 0.15;
     B.info = { feuer: { x: 0, y: hd, z: z0 + 0.35, flue: [0, -hd - 0.2, z1 + 0.08], hw: 3, hd: 3, art: 'ofen' } };

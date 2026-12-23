@@ -21,7 +21,7 @@ export const VSWORT = (() => {
       const M = VSWART.mass(T, o),
         b = Math.min(1, (M.form === 'rund' ? Math.hypot(lx, ly) : Math.abs(M.quer ? ly : lx)) / M.halb),
         zd = M.traufe + (M.first - M.traufe) * (M.form === 'bogen' ? Math.sqrt(1 - b * b) : 1 - b);
-      return { zb: M.zb, zd, zk: M.first + 0.4, first: M.first };
+      return { zb: M.zb, zd, zk: M.first + (M.weich ? 0.8 : 0.4), first: M.first }; // (over a roof of cloth 80 cm)
     }
     const zb = 0.247,
       zE = zb + o.h,

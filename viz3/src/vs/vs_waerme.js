@@ -638,13 +638,6 @@ export const VSWAERME = (() => {
         const v = VSWHAUS.verlust(S),
           last = VSWHAUS.last(S),
           alle = quellen(N, h.id).reduce((s, q) => s + (q.kw || 0), 0);
-        if (S.V < 4 * k.w.kw)
-          add(
-            1,
-            k.id,
-            `${h.name}: Der Ofen braucht Luft von draußen.`,
-            `Je Kilowatt braucht ein Ofen 4 m³ Raum, sonst zieht er die Luft leer (Feuerungsverordnung § 3). Hier sind es ${de(S.V)} m³ für ${de(k.w.kw, 1)} kW. Ein Zuluftrohr unter dem Ofen löst das; es steht in der Liste.`
-          );
         if (alle < last * 0.9)
           add(
             1,
