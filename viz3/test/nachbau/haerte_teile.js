@@ -325,6 +325,7 @@
         H.fund('Der Test selbst ist gestolpert', a + ' ' + String(e.stack || e).slice(0, 500));
       }
       H.pruefe('Zufall ' + saat + ', Schritt ' + n + ' (' + a + ')');
+      if (H.bild && n % H.bild === 0) GAME.shot(); // (a real browser: what stands is drawn now and then)
       if (!GG.on) {
         H.fund('Der Planer ist aus', 'Schritt ' + n);
         await H.neuAnfang();

@@ -240,9 +240,24 @@ export const GBAU = (() => {
   }
   // ---------------- changes ----------------
   const schnapp = () => JSON.stringify({ items: ST.items, nid: ST.nid, best: ST.best });
-  function snap() {
-    U.undo.push(schnapp());
-    if (U.undo.length > 40) U.undo.shift();
+  // v25-haerte: several changes as one step (GG.verlauf.gruppe): only the plan before the first of them is kept. Of forty steps three ready-made corners
+  // of fourteen things each were more: taking them back one after the other left two of the first standing. As many steps as the workplace's list has.
+  // (vor: the plan as it was before an act that turned out to change something)
+  let eins = null;
+  function alsEins(fn) {
+    if (eins) return fn();
+    eins = { da: false };
+    try {
+      return fn();
+    } finally {
+      eins = null;
+    }
+  }
+  function snap(vor) {
+    if (eins && eins.da) return;
+    if (eins) eins.da = true;
+    U.undo.push(vor || schnapp());
+    if (U.undo.length > 80) U.undo.shift();
     U.redo.length = 0;
     KERN.emit('gbau:schritt', {});
   }
@@ -537,6 +552,10 @@ export const GBAU = (() => {
     if (!GHOST.has(k)) GHOST.set(k, GBBAU.build(typ, o || {}));
     return GHOST.get(k);
   }
+  // v25-haerte: a thing as one text, whatever the order of its options. The same choice once more, a width beyond the limit it already has: nothing changes,
+  // so it is no step of „Rückgängig“ either (one pressed Strg+Z and nothing happened)
+  const wieEs = it =>
+    JSON.stringify([it.x, it.y, it.az, ...Object.entries(it.o).sort((a, b) => (a[0] < b[0] ? -1 : 1))]);
   function remove(id) {
     const i = ST.items.findIndex(it => it.id === id);
     if (i < 0) return false;
@@ -549,7 +568,8 @@ export const GBAU = (() => {
   function setOpt(id, k, v) {
     const it = item(id);
     if (!it) return false;
-    snap();
+    const vor = schnapp(),
+      w0 = wieEs(it);
     if (k === 'az') it.az = GBLAGE.azRund(v);
     else if ((k === 'x' || k === 'y') && LAGE.an) [it.x, it.y] = ort1(k === 'x' ? v : it.x, k === 'y' ? v : it.y);
     else if (k === 'x' || k === 'y') it[k] = r1(v);
@@ -581,6 +601,8 @@ export const GBAU = (() => {
       for (const q of Object.keys(full)) if (full[q] !== def[q]) it.o[q] = full[q];
       it.o = GBBUDGET.bleibt(it.typ, it.o, [k]); // natur-budget: what stands in „Solide“ stays solid
     }
+    if (wieEs(it) === w0) return true; // v25-haerte
+    snap(vor);
     changed();
     return true;
   }
@@ -646,7 +668,8 @@ export const GBAU = (() => {
   function setze(id, vals) {
     const it = item(id);
     if (!it) return false;
-    snap();
+    const vor = schnapp(),
+      w0 = wieEs(it);
     for (const k of Object.keys(vals)) {
       if (k === 'az') it.az = ((vals.az % 360) + 360) % 360;
       else if (k === 'x' || k === 'y') it[k] = Math.round(vals[k] * 1e4) / 1e4;
@@ -657,6 +680,8 @@ export const GBAU = (() => {
     it.o = {};
     for (const q of Object.keys(full)) if (full[q] !== def[q]) it.o[q] = full[q];
     it.o = GBBUDGET.bleibt(it.typ, it.o, Object.keys(vals)); // natur-budget: what stands in „Solide“ stays solid
+    if (wieEs(it) === w0) return true; // v25-haerte
+    snap(vor);
     changed();
     return true;
   }
@@ -1959,13 +1984,18 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     else if (d.view) view(d.view);
     else if (d.set && it) setOpt(it.id, d.set, d.set === 'veranda' ? +d.v : d.v);
     else if (d.gr && it) {
-      const [w, dd, hh] = d.gr.split(',').map(Number);
-      snap();
+      const [w, dd, hh] = d.gr.split(',').map(Number),
+        vor = schnapp(),
+        w0 = wieEs(it);
       it.o.w = w;
       if (hh) it.o.h = hh;
       setOptQuiet(it, 'd', dd);
       it.o = GBBUDGET.bleibt(it.typ, it.o, ['w', 'd', 'h']); // natur-budget
-      changed();
+      if (wieEs(it) !== w0) {
+        // v25-haerte
+        snap(vor);
+        changed();
+      }
     } else if (d.rot && it) setOpt(it.id, 'az', it.az + +d.rot);
     else if (d.tog && it) {
       if (d.tog === 'regen') setOpt(it.id, 'regen', !built(it).o.regen);
@@ -2175,6 +2205,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     duplicate,
     ersetze, // natur-ideen
     undo,
+    alsEins, // v25-haerte
     arm,
     view,
     setKat,

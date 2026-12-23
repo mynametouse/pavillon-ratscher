@@ -70,3 +70,189 @@ def nachbau(was):
 if TEIL.startswith('nachbau='):
     nachbau(ARG[len('nachbau='):])
     ck.done()
+
+
+# ---------------------------------------------------------------- in a real browser ----------------------------------------------------------------
+W, HO = 1280, 631   # Falko's window
+KOPF = ''.join(open(os.path.join(NB, f), encoding='utf8').read() + '\n;' for f in ('haerte_seite.js', 'haerte_teile.js')) + '\n0'
+SUCHE = '?modus=garten&gg=1&bauphase=0&lage=echt'
+MIN = float(os.environ.get('MINUTEN', '12'))
+FERTIG = time.time() + MIN * 60
+
+
+def zeige(F):
+    for f in F[:40]:
+        print(f"\nFUND {f['art']} ({f['n']}x): {f['was']}\n     {f['mehr']}\n     Weg: {' → '.join(f['weg'][-8:])}", flush=True)
+
+
+with lib.browser() as b:
+    errs = []
+    pg = lib.page(b, W, HO, errs, tier='mittel')
+    pg.set_default_timeout(120000)
+    pg.emulate_media(reduced_motion='reduce')   # every change of view is a cut
+    E = pg.evaluate
+    J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
+
+    def an(lass=False):
+        """the page loaded (again), the script inside, the garden mode ready"""
+        lib.boot(pg, port, SUCHE)
+        pg.wait_for_function("!!(window.GPLAN && GPLAN.ready)", timeout=300000, polling=1000)
+        E(KOPF)
+        s = E(f"HAERTE.start({'true' if lass else 'false'})")
+        E("HAERTE.speicher = () => performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) + ' MB' : ''; 0")
+        print('ready', json.dumps(s, ensure_ascii=False), flush=True)
+        return s
+
+    def bild(name):
+        lib.page_shot(pg, OUT, name)
+
+    def lauf(teil, wahl, minuten):
+        """a part inside the page → its result; what it says is printed line by line"""
+        r = E(f"HAERTE.lauf({json.dumps(teil)}, {json.dumps(wahl)}, {minuten}).then(r => {{ const q = Object.assign({{}}, r); if (q.speicher) q.speicher = 0; return JSON.stringify(q); }})")
+        for z in J("HAERTE.zeilen.splice(0)"): print(z, flush=True)
+        return json.loads(r)
+
+    def funde(was):
+        F = J("HAERTE.funde.splice(0)")
+        zeige(F)
+        ck(f'{was}: nothing found', not F, f"{E('HAERTE.n')} acts so far, {len(F)} finds")
+
+    def gl(was):
+        ok, r = lib.check_gl(pg, 16)
+        ck(f'{was}: no broken shader, 16 textures per shader kept', ok, json.dumps(r)[:400])
+
+    try:
+        an()
+        if TEIL == 'karten':
+            i, n = int(REST or 1), 4
+            L = json.loads(E("HAERTE.regale().then(L => JSON.stringify(L))"))
+            O = J("HAERTE.plaetze(6)")
+            # one of every group first, then the next of every group …: what the time does not reach is not all of one kind
+            G = {}
+            for e in L: G.setdefault((e['fach'], e['ort'], e['gruppe']), []).append(e)
+            R = [g[k] for k in range(max(len(g) for g in G.values())) for g in G.values() if k < len(g)]
+            M = R[i - 1::n]
+            z0 = J("HAERTE.zaehl()")
+            print(len(L), 'cards,', len(M), 'in this slice; alive', json.dumps(z0), flush=True)
+            k = 0
+            for e in M:
+                if time.time() > FERTIG: break
+                t = time.time()
+                r = json.loads(E(f"HAERTE.karte({json.dumps(e)}, {json.dumps(O[k % len(O)])}, {{ max: 4, bild: true, kurz: true }}).then(r => JSON.stringify(r || null))"))
+                k += 1
+                f = E("HAERTE.funde.length")
+                print(f"{k}/{len(M)} {' / '.join(x for x in (e['fach'], e['ort'], e['gruppe'], e['name']) if x)} · {(r or {}).get('art')} · {round(time.time() - t, 1)} s{' · FUNDE ' + str(f) if f else ''}", flush=True)
+                if k in (3, 12): bild(f'karten_{i}_{k}')
+            z1 = J("HAERTE.zaehl()")
+            print('alive', json.dumps(z1), flush=True)
+            ck('cards tried', k >= 30, f'{k} of {len(M)}')
+            ck('what is taken away is gone', z1['objekte'] <= z0['objekte'] * 1.15 + 80 and z1['geometrien'] <= z0['geometrien'] * 1.3 + 150, json.dumps([z0, z1]))
+            funde('cards')
+            gl('cards')
+
+        elif TEIL == 'speichern':
+            r = lauf('voll', '1', 10)
+            soll = r['soll']
+            bild('voller_plan')
+            funde('a plan with one of everything')
+            an(lass=True)
+            lauf('istDa', json.dumps(soll, ensure_ascii=False), 5)
+            E("GAME.shot(); 0")
+            bild('neu_geladen')
+            funde('loaded again')
+            gl('one of everything')
+            A = json.load(open(os.path.join(HIER, 'unit', 'fixtures', 'entwuerfe_alt.json'), encoding='utf8'))
+            for v in ('V21q', 'V22h') if time.time() < FERTIG + 600 else ('V21q',):
+                E(f"localStorage.setItem('pav-gbau-v1', {json.dumps(json.dumps(A[v]['plan'], ensure_ascii=False))}); 0")
+                an(lass=True)
+                lauf('alt', json.dumps(A[v]['plan'], ensure_ascii=False), 5)
+                bild('alt_' + v)
+                funde(f'a plan of {v}')
+
+        elif TEIL == 'zufall':
+            E("HAERTE.bild = 12; 0")
+            r = lauf('zufall', REST or '5', MIN)
+            print('chance', json.dumps({k: r.get(k) for k in ('saat', 'schritte', 'sek', 'vorher', 'nachher')}), flush=True)
+            bild('zufall_ende')
+            funde('chance')
+            gl('chance')
+
+        elif TEIL == 'laden':
+            lauf('laden', '1', 6)
+            funde('the till')
+            # with a real mouse and a real key, on foot, the mouse caught by the game before (that was the fault Falko met)
+            K = "{ R: { U: { name: 'Markt', id: 'haerte' } }, K: { i: 1, walker: false } }"
+            if E("GBAU.on"): E("GBAU.exit(); 0")
+            E("GAME.go('garten'); for (let i = 0; i < 6; i++) GAME.step(0.05); 0")
+            da = "(e => !!e && !e.hidden && e.getClientRects().length > 0)(document.getElementById('kassepanel'))"
+            for w in ('Kreuz', 'Escape'):
+                E(f"HUD.lockNow && HUD.lockNow(); 0"); time.sleep(0.5)
+                E(f"LKAUF.zurueck(true); LKAUF.nimm('brot', 1); LKAUF.bezahlen({K}); 0"); time.sleep(1.2)
+                auf, fang = E(da), E("!!(HUD.LOCK && HUD.LOCK.on)")
+                bild('kasse_' + w)
+                if w == 'Kreuz': pg.click('#kassepanel h3 button', timeout=20000)
+                else: pg.keyboard.press('Escape')
+                time.sleep(0.6)
+                ck(f'the window at the till closes ({w}), the mouse is free while it is open, the menu does not come instead', auf and not fang and not E(da) and not E("HUD.open"), json.dumps([auf, fang, E(da), E("HUD.open")]))
+                E("HUD.open && HUD.setMenu(false); 0")
+
+        elif TEIL == 'wechsel':
+            O = J("HAERTE.plaetze(6)")
+            E(f"(O => {{ const h = GBAU.add('laube', O[0][0], O[0][1], {{ stufe: true }}); GBAU.add('beet-frei', O[1][0], O[1][1], {{}}); GBAU.add('gartenbank', O[2][0], O[2][1], {{}}); GPLAN.add(GPLAN.data.db.list.find(p => p.schicht === 'baum').id, O[3][0], O[3][1]); }})({json.dumps(O)})")
+            E("HAERTE.ruhe(4)")
+            # before and after, by the key, ten times in a row: the plan stands as it stood
+            s0 = E("HAERTE.stand()")
+            for k in range(10): pg.keyboard.press('v'); E("GAME.step(0.05); 0")
+            E("GAME.shot(); HAERTE.pruefe('Vorher und Nachher')")
+            ck('ten times before and after: the plan is what it was', E("HAERTE.stand()") == s0 and not E("GG.werkzeugAn('vorher')"), str(E("GG.werkzeugAn('vorher')")))
+            # every season, every hour of the window, rain and snow, night – drawn once each
+            Z = J("(() => { const L = []; for (const id of ['jahreszeit']) { const f = GG.funktionen().find(q => q.id === id); if (f) f.tu(); } return 1; })()")
+            E("HAERTE.ruhe(2)")
+            r = json.loads(E("HAERTE.fenster(() => GG.funktionen().find(q => q.id === 'jahreszeit').tu(), 'Jahreszeit und Uhr', { max: 60 }).then(r => JSON.stringify(r))"))
+            print('season and clock', json.dumps(r, ensure_ascii=False), flush=True)
+            E("GAME.shot(); HAERTE.pruefe('Jahreszeit und Uhr')")
+            bild('wechsel_zeit')
+            # on foot and back, five times
+            for k in range(5):
+                pg.click('#gghebel [data-v=fuss]'); E("HAERTE.lande()"); E("for (let i = 0; i < 8; i++) GAME.step(0.05, 1, 0.2); GAME.shot(); HAERTE.pruefe('zu Fuß')")
+                pg.click(f"#gghebel [data-v={'plan' if k % 2 else 'vogel'}]"); E("HAERTE.lande()"); E("GAME.shot(); HAERTE.pruefe('wieder oben')")
+            ck('five times on foot and back: the plan is what it was', E("HAERTE.stand()") == s0)
+            if E("GG.ansichtNow() !== 'vogel'"): pg.click('#gghebel [data-v=vogel]'); E("HAERTE.lande()")
+            funde('views and seasons')
+            # every window of „Werkzeuge“ with a real click, closed with a real Esc: nothing stays, never the menu
+            F = [f for f in J("GG.funktionen().map(f => [f.id, f.name])")]
+            for id_, name in F:
+                if time.time() > FERTIG: print('time is up before', id_, flush=True); break
+                try:
+                    if id_ in ('listen', 'hinweise', 'entwplus', 'hilfe', 'neu', 'jahreszeit'): E(f"GG.funktionen().find(q => q.id === {json.dumps(id_)}).tu(); 0")
+                    else: lib.werkzeug(pg, id_)
+                    E("HAERTE.ruhe(3)"); E("HAERTE.lande()"); E("GAME.shot(); 0")
+                    offen = J("[...HAERTE.offen()].filter(k => !HAERTE.ruhig.has(k))")
+                    v = E("GG.ansichtNow()")
+                    E(f"HAERTE.pruefe({json.dumps('Fenster ' + name)}); 0")
+                    n = 0
+                    while n < 5 and (J("[...HAERTE.offen()].filter(k => !HAERTE.ruhig.has(k) && !/toast|hint|npcsub|gghin|gggriff/.test(k))") or E("!!GG.fenster")):
+                        pg.keyboard.press('Escape'); n += 1
+                        E("HAERTE.ruhe(2)"); E("HAERTE.lande()")
+                        if E("HUD.open"): break
+                    rest = J("[...HAERTE.offen()].filter(k => !HAERTE.ruhig.has(k) && !/toast|hint|npcsub|gghin|gggriff/.test(k))")
+                    menue = E("HUD.open")
+                    ck(f'„{name}“ opens and goes with Esc', not rest and not menue and not E("!!GG.fenster"), json.dumps({'offen': offen, 'Esc': n, 'rest': rest, 'Menü': menue, 'Ansicht': v}, ensure_ascii=False))
+                    if menue: E("HUD.setMenu(false); 0")
+                    if E(f"GG.werkzeugAn({json.dumps(id_)})"): E(f"GG.tue({json.dumps(id_)}); 0")
+                    if E("GG.ansichtNow() !== 'vogel'"): pg.click('#gghebel [data-v=vogel]'); E("HAERTE.lande()")
+                    E("GG.waehle(null); HAERTE.ruhe(1)")
+                except Exception as e:
+                    ck(f'„{name}“ opens and goes with Esc', False, repr(e)[:300])
+                    E("HAERTE.esc('nach Fehler').then(() => 0)")
+            funde('windows')
+            gl('views, seasons, windows')
+        else:
+            ck('known part', False, ARG)
+    except Exception as e:
+        import traceback; traceback.print_exc()
+        ck('the test ran through', False, repr(e)[:400])
+        try: funde('until then')
+        except Exception: pass
+    ck.errors([e for e in errs if '404' not in e])
+    ck.done()

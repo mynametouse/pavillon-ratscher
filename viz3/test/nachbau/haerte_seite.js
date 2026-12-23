@@ -483,7 +483,8 @@ window.HAERTE = (() => {
       const k = schluessel(e);
       getan.add(k);
       const vor = stand(),
-        an0 = GG.ansichtNow();
+        an0 = GG.ansichtNow(),
+        u0 = GBAU.ui.undo.length;
       tu(`${wo}: ${name(e)}`);
       n++;
       const t0 = performance.now();
@@ -541,6 +542,9 @@ window.HAERTE = (() => {
         if (!GG.on || GG.ansichtNow() !== an0) await schau(ort);
       }
       const nach = stand();
+      // (nothing changed, and yet a step: „Rückgängig“ would do nothing)
+      if (nach === vor && e.localName === 'button' && GBAU.ui.undo.length > u0)
+        fund('leerer Schritt in Rückgängig', wo + ' ' + name(e));
       if (nach !== vor) {
         await rund(vor, wo + ' ' + name(e), true);
         // whatever it was: the next button starts from the thing as it was set
@@ -612,6 +616,10 @@ window.HAERTE = (() => {
       await lande();
       pruefe(wo + ' (offen)');
     }
+    if (opt.bild) {
+      GAME.shot();
+      pruefe(wo + ' gezeichnet');
+    }
     // the thing itself: dragged, turned, everything in its properties once
     const it = Array.isArray(ids) && ids.length === 1 ? item(ids[0]) : null;
     if (it) {
@@ -646,6 +654,10 @@ window.HAERTE = (() => {
         GG.waehle('bau', it.id);
         await ruhe(1);
         K.n += await knoepfe(ort, wo, opt);
+        if (opt.bild) {
+          GAME.shot();
+          pruefe(wo + ' nach den Knöpfen gezeichnet');
+        }
       }
       if (item(it.id)) {
         GG.waehle('bau', it.id);
