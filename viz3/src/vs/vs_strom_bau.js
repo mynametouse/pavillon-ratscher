@@ -473,30 +473,204 @@ export const VSSBAU = (() => {
   // everything on one board, in the order the current takes: modules → switch → charge controller → fuse → battery → fuse → inverter → board with
   // residual-current device and breakers → sockets. One sees the way.
   // (thought from left to right as one reads it: who stands before it has +x on the left – so it is built through a mirror)
-  const spiegel = K => ({
+  const spiegel = (K, dy = 0) => ({
     phase: K.phase,
     teil: K.teil,
-    box: (m, x0, x1, ...r) => K.box(m, -x1, -x0, ...r),
-    prism: (m, ax, a0, a1, P, x) => K.prism(m, ax, -a1, -a0, P, x),
-    pipe: (m, ax, c, l, r, x) => K.pipe(m, ax, [-c[0], c[1], c[2]], l, r, x),
-    stab: (m, a, b, q, x) => K.stab(m, [-a[0], a[1], a[2]], [-b[0], b[1], b[2]], q, x),
-    col: (x0, x1, ...r) => K.col(-x1, -x0, ...r),
+    box: (m, x0, x1, y0, y1, ...r) => K.box(m, -x1, -x0, y0 + dy, y1 + dy, ...r),
+    prism: (m, ax, a0, a1, P, x) =>
+      K.prism(
+        m,
+        ax,
+        -a1,
+        -a0,
+        P.map(p => [p[0] + dy, p[1]]),
+        x
+      ), // (only prisms that run along x)
+    pipe: (m, ax, c, l, r, x) => K.pipe(m, ax, [-c[0], c[1] + dy, c[2]], l, r, x),
+    stab: (m, a, b, q, x) => K.stab(m, [-a[0], a[1] + dy, a[2]], [-b[0], b[1] + dy, b[2]], q, x),
+    col: (x0, x1, y0, y1, ...r) => K.col(-x1, -x0, y0 + dy, y1 + dy, ...r),
   });
+  // outside the switchboard gets a cupboard of its own: larch boards, a tin roof that sheds the rain to the front, air from below and out at the top, two
+  // doors on long hinges (built wide open: vs/vs_strom_leben.js closes and opens them). Its floor stands on slabs, clear of the wet ground
+  const SCHRANK = { b: 1.42, t: 0.56, h: 2.08 };
+  function schrank(K) {
+    const { b, t } = SCHRANK,
+      d = 0.022,
+      zR = y => 2.045 - ((y + t / 2) / (t + 0.1)) * 0.12; // the underside of its roof
+    K.phase(1);
+    K.teil('Schrank');
+    for (const sx of [-1, 1])
+      for (const sy of [-1, 1])
+        K.box('platte', sx * 0.52 - 0.15, sx * 0.52 + 0.15, sy * 0.15 - 0.11, sy * 0.15 + 0.11, -0.04, 0.015, 'x');
+    for (const y of [-0.17, 0.17]) K.box('holz', -b / 2 + 0.03, b / 2 - 0.03, y - 0.03, y + 0.03, 0.015, 0.075, 'x');
+    K.box('moebel', -b / 2 + d, b / 2 - d, -t / 2 + d, t / 2 - 0.012, 0.075, 0.095, 'x');
+    K.box('moebel', -b / 2, b / 2, -t / 2, -t / 2 + d, 0.06, 2.02, 'z');
+    K.box('vs_faser', -b / 2 + d, b / 2 - d, -t / 2 + d, -t / 2 + d + 0.008, 0.095, 2.0, 'z', { cast: false }); // (lined: nothing burns behind the battery)
+    const n = 4,
+      w = (t - d) / n;
+    for (const s of [-1, 1]) {
+      const x0 = s < 0 ? -b / 2 : b / 2 - d;
+      for (let i = 0; i < n; i++) {
+        const y = -t / 2 + d + i * w;
+        K.box('moebel', x0, x0 + d, y + 0.0015, y + w - 0.0015, 0.06, zR(y + w) - 0.004, 'z');
+      }
+      // a corner post inside, the louvres low and high
+      K.box(
+        'holz',
+        s < 0 ? x0 + d : x0 - 0.045,
+        s < 0 ? x0 + d + 0.045 : x0,
+        t / 2 - 0.05,
+        t / 2 - 0.004,
+        0.095,
+        1.92,
+        'z'
+      );
+      for (const z of [0.24, 1.78])
+        for (let i = 0; i < 4; i++)
+          K.stab(
+            'stahl',
+            [s * (b / 2 + 0.001), -0.1, z + i * 0.028],
+            [s * (b / 2 + 0.001), 0.12, z + i * 0.028],
+            [0.012, 0.012],
+            { rund: 6, cast: false }
+          );
+    }
+    // the roof: boards, tin with a folded edge
+    const [y0, y1] = [-t / 2 - 0.004, t / 2 + 0.12];
+    K.teil('Schrankdach');
+    for (const [m, x, ab, dick, vor] of [
+      ['moebel', b / 2 + 0.05, 0, 0.02, 0],
+      ['dach_blech', b / 2 + 0.065, 0.02, 0.004, 0.014],
+    ])
+      K.prism(m, 'x', -x, x, [
+        [y0, zR(y0) + ab],
+        [y1 + vor, zR(y1 + vor) + ab],
+        [y1 + vor, zR(y1 + vor) + ab + dick],
+        [y0, zR(y0) + ab + dick],
+      ]);
+    K.box('dach_blech', -b / 2 - 0.065, b / 2 + 0.065, y1 + 0.012, y1 + 0.015, zR(y1) - 0.012, zR(y1) + 0.022, 'x');
+    for (const s of [-1, 1])
+      K.prism('dach_blech', 'x', s * (b / 2 + 0.0635) - 0.0015, s * (b / 2 + 0.0635) + 0.0015, [
+        [y0, zR(y0) - 0.012],
+        [y1 + 0.014, zR(y1) - 0.012],
+        [y1 + 0.014, zR(y1) + 0.022],
+        [y0, zR(y0) + 0.022],
+      ]);
+    // the lines come up in a pipe beside it, the earth rod with its wire
+    K.teil('Leerrohr');
+    K.pipe('vs_grau', 'z', [b / 2 + 0.032, -t / 2 + 0.08, 0.16], 0.42, 0.025, { seg: 12 });
+    K.pipe('vs_grau', 'x', [b / 2 + 0.018, -t / 2 + 0.08, 0.37], 0.05, 0.025, { seg: 12, cap: true });
+    K.pipe('messing', 'z', [-b / 2 - 0.12, -t / 2 + 0.1, 0.0], 0.16, 0.01, { cap: true });
+    kabel(
+      K,
+      [
+        [-b / 2 - 0.12, -t / 2 + 0.1, 0.055],
+        [-b / 2 - 0.05, -t / 2 + 0.1, 0.1],
+        [-b / 2 + 0.01, -t / 2 + 0.1, 0.16],
+      ],
+      0.005,
+      'vs_erde'
+    );
+    // two doors: five boards each, rails and a brace that hangs them on their hinges
+    const bt = b / 2 - 0.004,
+      yh = t / 2,
+      zu = 0.085,
+      zo = 1.915;
+    for (const s of [-1, 1]) {
+      const T = beweglich(K, s < 0 ? 'tuerL' : 'tuerR'),
+        aus = s * (b / 2), // its outer skin lies beyond this line while it stands open
+        x = (a, e) => (s < 0 ? [aus - e, aus - a] : [aus + a, aus + e]);
+      T.teil('Schranktür');
+      for (let i = 0; i < 5; i++)
+        T.box('moebel', ...x(0, d), yh + (i * bt) / 5 + 0.0015, yh + ((i + 1) * bt) / 5 - 0.0015, zu, zo, 'z');
+      for (const z of [0.3, 1.6]) {
+        T.box('moebel', ...x(-0.02, 0), yh + 0.05, yh + bt - 0.03, z, z + 0.095, 'y');
+        // the strap of the hinge outside, its pin at the corner
+        T.box('stahl', ...x(d, d + 0.004), yh + 0.01, yh + 0.4, z + 0.03, z + 0.062, 'y', { cast: false });
+        T.pipe('stahl', 'z', [aus + s * (d / 2), yh - 0.004, z + 0.046], 0.075, 0.009, { cap: true });
+        for (const q of [0.1, 0.22, 0.34])
+          T.pipe('stahl', 'x', [aus + s * (d + 0.005), yh + q, z + 0.046], 0.004, 0.007, {
+            cap: true,
+            seg: 8,
+            cast: false,
+          });
+      }
+      T.stab('moebel', [aus - s * 0.01, yh + 0.1, 0.4], [aus - s * 0.01, yh + bt - 0.12, 1.6], [0.09, 0.02], {
+        n: [s, 0, 0],
+      });
+      if (s > 0) {
+        T.pipe('stahl', 'x', [aus + d + 0.012, yh + bt - 0.06, 1.05], 0.024, 0.011, { cap: true });
+        T.stab(
+          'stahl',
+          [aus + d + 0.026, yh + bt - 0.06, 1.05],
+          [aus + d + 0.026, yh + bt - 0.19, 1.05],
+          [0.02, 0.012],
+          { rund: 8 }
+        );
+      } else {
+        // the general sign for dangerous voltage
+        const q = (m, h, tief, dz = 0) =>
+          T.prism(
+            m,
+            'x',
+            ...x(tief, tief + 0.0015),
+            [
+              [yh + bt / 2 - h * 0.577, 1.34 - h / 3 + dz],
+              [yh + bt / 2 + h * 0.577, 1.34 - h / 3 + dz],
+              [yh + bt / 2, 1.34 + (h * 2) / 3 + dz],
+            ],
+            { cast: false }
+          );
+        q('sack', 0.165, d);
+        q('vs_gelb', 0.14, d + 0.0015);
+        const c = [yh + bt / 2, 1.345];
+        T.prism(
+          'sack',
+          'x',
+          ...x(d + 0.003, d + 0.0045),
+          [
+            [c[0] + 0.012, c[1] + 0.05],
+            [c[0] - 0.014, c[1] + 0.004],
+            [c[0] + 0.0, c[1] + 0.004],
+            [c[0] - 0.006, c[1] - 0.034],
+            [c[0] + 0.018, c[1] + 0.014],
+            [c[0] + 0.004, c[1] + 0.014],
+          ].map(p => [p[0], p[1]]),
+          { cast: false }
+        );
+      }
+    }
+    K.col(-b / 2, b / 2, -t / 2, t / 2, 0, 2.05);
+    return {
+      tuerL: { um: [-b / 2, yh, 0], achse: [0, 0, 1], zu: -90, auf: 22 },
+      tuerR: { um: [b / 2, yh, 0], achse: [0, 0, 1], zu: 90, auf: -22 },
+    };
+  }
   function zentrale(K0, o) {
-    const K = spiegel(K0);
+    const K = spiegel(K0, o.schrank ? -0.1 : -0.035),
+      dreh = o.schrank ? schrank(K0) : null;
     const gross = o.sys !== '12',
       B = 1.3,
       y0 = -0.11, // the board's face
       m = 'sack';
     K.phase(1);
     K.teil('Tafel');
-    // two posts and a board of three-layer spruce: its back stays free, it can stand at any wall
+    // two posts and a board of fibre cement (makers ask for a ground that does not burn): its back stays free, it can stand at any wall; in the cupboard it
+    // hangs on two battens
     for (const x of [-B / 2 + 0.05, B / 2 - 0.05]) {
+      if (o.schrank) {
+        K.box('holz', x - 0.025, x + 0.025, y0 - 0.047, y0 - 0.022, 0.7, 1.92, 'z');
+        continue;
+      }
       K.box('holz', x - 0.035, x + 0.035, y0 - 0.095, y0 - 0.022, 0, 1.98, 'z');
       K.box('holz', x - 0.035, x + 0.035, y0 - 0.095, y0 + 0.28, 0, 0.06, 'y');
     }
-    K.box('moebel', -B / 2, B / 2, y0 - 0.022, y0, 0.72, 1.98, 'x');
-    K.box('moebel', -B / 2, B / 2, y0 - 0.02, y0 + 0.36, 0.06, 0.085, 'x');
+    const zt = o.schrank ? 1.93 : 1.98;
+    K.box('vs_faser', -B / 2, B / 2, y0 - 0.022, y0, 0.72, zt, 'x');
+    for (const x of [-B / 2 + 0.05, 0, B / 2 - 0.05])
+      for (const z of [0.78, zt - 0.05])
+        K.pipe('stahl', 'y', [x, y0 + 0.001, z], 0.004, 0.006, { cap: true, seg: 6, cast: false });
+    if (!o.schrank) K.box('moebel', -B / 2, B / 2, y0 - 0.02, y0 + 0.36, 0.06, 0.085, 'x');
     const f = y0;
     K.phase(2);
     // charge controller, left at the top: cooling fins above and below, a small light
@@ -597,9 +771,20 @@ export const VSSBAU = (() => {
       dose(K, x, f + 0.012, 1.17);
     }
     K.phase(2);
+    const nA = o.sys === '48x2' ? 2 : 1;
+    // outside: its compartment, 4 cm of wood fibre round it, a mat with a thin wire under it (the front panel stands beside it while one looks)
+    if (o.schrank) {
+      K.teil('Akkufach');
+      const h = gross ? 0.1 + nA * 0.185 + 0.02 : 0.36,
+        b = gross ? 0.25 : 0.2;
+      for (const s of [-1, 1])
+        K.box('vsw_holzfaser', s * (b + 0.02) - 0.02, s * (b + 0.02) + 0.02, f - 0.04, f + 0.33, 0.096, h, 'z');
+      K.box('vsw_holzfaser', -b - 0.04, b + 0.04, f - 0.04, f + 0.33, h, h + 0.04, 'x');
+      K.box('vsw_holzfaser', 0.4, 0.44, f - 0.02, f + 0.28, 0.096, 0.096 + 0.3, 'y'); // the front panel, put aside
+      K.box('vs_dunkel', -b + 0.01, b - 0.01, f + 0.0, f + 0.32, 0.0955, 0.0985, 'x', { cast: false });
+    }
     // the battery below: flat 19-inch blocks on top of each other, or two upright blocks
     K.teil('Akku');
-    const nA = o.sys === '48x2' ? 2 : 1;
     if (gross)
       for (let i = 0; i < nA; i++) {
         const z = 0.1 + i * 0.185,
@@ -642,7 +827,7 @@ export const VSSBAU = (() => {
       kabel(
         K,
         [
-          [rx + dx, y, 1.98],
+          [rx + dx, y, zt],
           [rx + dx, y, 1.86],
         ],
         0.0034,
@@ -790,8 +975,8 @@ export const VSSBAU = (() => {
       0.004
     );
     K.box('messing', 0.23, 0.35, f, f + 0.012, 0.75, 0.77, 'x', { cast: false });
-    K.col(-B / 2, B / 2, y0 - 0.1, y0 + 0.38, 0, 1.98);
-    return { top: 2, b: B, t: 0.6 };
+    if (!o.schrank) K.col(-B / 2, B / 2, y0 - 0.1, y0 + 0.38, 0, 1.98);
+    return o.schrank ? { top: SCHRANK.h, b: SCHRANK.b, t: SCHRANK.t, dreh } : { top: 2, b: B, t: 0.5 };
   }
   // ---------------------------------------------------------------- outside: sockets, light ----------------------------------------------------------------
   function dosensaeule(K) {

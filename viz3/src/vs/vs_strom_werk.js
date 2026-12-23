@@ -289,7 +289,7 @@ export const VSSWERK = (() => {
       [
         'Tafel',
         'Tafel',
-        'Alles sitzt auf einer Holztafel, die auf zwei Pfosten vor der Wand steht. So bleibt die Wand heil, die Rückseite trocken und jedes Kabel sichtbar.',
+        'Alles sitzt auf einer Tafel, die nicht brennt: im Haus auf zwei Pfosten vor der Wand, draußen in einem belüfteten Schrank. So bleibt die Rückseite trocken und jedes Kabel sichtbar.',
       ],
       [
         'Geräte',
@@ -304,29 +304,56 @@ export const VSSWERK = (() => {
     ],
     schritte: o => {
       const gross = o.sys !== '12';
+      const platz = o.schrank
+        ? [
+            s(
+              0,
+              'Platz am Haus wählen',
+              'Nah am Haus und an den Modulen, am besten im Schatten. Vor dem Schrank bleibt ein Meter frei, damit die Türen aufgehen.',
+              'Vom Hausdach tropft kein Wasser auf den Schrank.',
+              'Ihn neben den Grill oder das Brennholz am Ofen stellen.',
+              { minuten: 30, werkzeug: ['Maßband'] }
+            ),
+            s(
+              1,
+              'Schrank aufstellen',
+              'Vier Gehwegplatten auf festgestampften Splitt legen, darauf den Schrank. Hinten bleiben vier Zentimeter Luft zur Hauswand, innen ist er mit Faserzement ausgekleidet.',
+              'Er steht in der Waage, sein Dach fällt nach vorn, weg vom Haus.',
+              'Ihn dicht zumachen. Ohne Luft von unten nach oben wird es im Juli zu heiß für den Akku.',
+              {
+                minuten: 150,
+                werkzeug: ['Spaten', 'Wasserwaage', 'Akkuschrauber'],
+                teile: ['Schrank', 'Schrankdach', 'Schranktür', 'Leerrohr', 'Tafel'],
+                leute: 2,
+              }
+            ),
+          ]
+        : [
+            s(
+              0,
+              'Wand und Raum wählen',
+              'Trocken, frostfrei, nah an den Modulen. Vor der Tafel bleibt ein Meter frei zum Arbeiten.',
+              'Der Boden ist eben und trägt mindestens 120 Kilo.',
+              'Einen Raum nehmen, in dem auch Benzin oder Lösungsmittel stehen.',
+              { minuten: 30, werkzeug: ['Maßband'] }
+            ),
+            s(
+              1,
+              'Tafel aufstellen',
+              'Zwei Pfosten, daran eine Platte aus Faserzement: Sie brennt nicht. Oben mit zwei Winkeln gegen Kippen an die Wand.',
+              'Die Tafel steht lotrecht.',
+              'Die Platte auf den Boden stellen, dort zieht sie Wasser.',
+              { minuten: 60, werkzeug: ['Akkuschrauber', 'Wasserwaage'], teile: ['Tafel'], leute: 2 }
+            ),
+          ];
       return [
-        s(
-          0,
-          'Wand und Raum wählen',
-          'Trocken, frostfrei, nah an den Modulen. Vor der Tafel bleibt ein Meter frei zum Arbeiten.',
-          'Der Boden ist eben und trägt mindestens 120 Kilo.',
-          'Einen Raum nehmen, in dem auch Benzin oder Lösungsmittel stehen.',
-          { minuten: 30, werkzeug: ['Maßband'] }
-        ),
-        s(
-          1,
-          'Tafel aufstellen',
-          'Zwei Pfosten, daran eine Dreischichtplatte. Oben mit zwei Winkeln gegen Kippen an die Wand.',
-          'Die Tafel steht lotrecht.',
-          'Die Platte auf den Boden stellen, dort zieht sie Wasser.',
-          { minuten: 60, werkzeug: ['Akkuschrauber', 'Wasserwaage'], teile: ['Tafel'], leute: 2 }
-        ),
+        ...platz,
         s(
           2,
           'Regler, Schalter, Wechselrichter anschrauben',
           'Über und unter jedem Gerät bleiben zehn Zentimeter Luft, sie werden warm. Der Modulschalter sitzt vor dem Regler: Er trennt die Module bei jeder Arbeit.',
           'Jedes Gerät hängt gerade und lässt sich nicht verschieben.',
-          'Den Wechselrichter über den Akku hängen, dort steigt Wärme und Staub hinein.',
+          'Die Geräte dicht an dicht setzen. Ein heißer Wechselrichter leistet weniger und hält kürzer.',
           {
             minuten: 60,
             werkzeug: ['Akkuschrauber', 'Bleistift'],
@@ -346,7 +373,10 @@ export const VSSWERK = (() => {
           2,
           'Akku einsetzen',
           gross
-            ? 'Die flachen Blöcke wiegen je 40 Kilo, zu zweit an den Griffen auf das untere Brett heben.'
+            ? 'Die flachen Blöcke wiegen je 40 Kilo, zu zweit an den Griffen auf das untere Brett heben.' +
+                (o.schrank
+                  ? ' Im Schrank steht der Akku in einem gedämmten Fach mit kleiner Heizmatte: Unter 0 Grad lädt er sonst nicht.'
+                  : '')
             : 'Der Block wiegt zehn Kilo und steht auf dem unteren Brett.',
           'Beide Pole bleiben abgedeckt, bis das Kabel kommt.',
           'Einen Schraubenschlüssel ohne Isolierung benutzen. Fällt er auf beide Pole, schmilzt er.',

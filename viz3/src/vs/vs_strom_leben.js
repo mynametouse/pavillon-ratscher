@@ -4,10 +4,13 @@
 // 'vsb:<name>:<material>', vs/vs_strom_bau.js beweglich); only its place in its thing's group changes. Runs only on foot and only near: the Vogelblick
 // and the plan draw on demand and are not woken. Light: the garden's one shared lamp goes to the nearest lamp (garden/garten_in.js GLAMPS), every lamp
 // has its own soft pool on the ground (one shared picture).
-//   VSLEBEN.S    { teile, maeher: { id: state } }   (tests)      VSLEBEN.schritt(dt)
+// The cupboard of a switchboard stands closed while one walks about; it opens by hand and falls shut again when nobody is near. In the Vogelblick and in the
+// plan it stands open: one wants to see what is in it.
+//   VSLEBEN.S    { teile, maeher: { id: state } }   (tests)      VSLEBEN.schritt(dt)      VSLEBEN.tuer(id, auf) .offen(id)   the doors of a cupboard
 import * as THREE from 'three';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
+import { audio } from '../audio/audio.js';
 import { V } from '../core/head.js';
 import { P } from '../game/walkable.js';
 import { CLOCK } from '../time/clock.js';
@@ -19,13 +22,15 @@ import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBREGELN } from '../gbau/gb_regeln.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { VSMAEH } from './vs_strom_leben_rein.js';
+import { VSPLATZ } from './vs_strom_platz.js';
 export const VSLEBEN = (() => {
   const S = { teile: 0, maeher: {} },
     NAH = 45;
   const TEIL = new Map(), // id → { L, was: { name: [meshes] }, dreh, w }
     LAMPE = new Map(); // id → { rec, hof }
   let t = 0,
-    pruef = 0;
+    pruef = 0,
+    dunkel = false;
   const Q = new THREE.Quaternion(),
     A = new THREE.Vector3(),
     U = new THREE.Vector3(),
@@ -66,6 +71,88 @@ export const VSLEBEN = (() => {
       m.position.copy(U).sub(R);
     }
   }
+  // ---- the doors of a cupboard: w 0 closed … 1 open ----
+  const TUER = new Map();
+  function stellen(T, w) {
+    const k = w * w * (3 - 2 * w);
+    for (const n of ['tuerL', 'tuerR']) {
+      const d = T.dreh[n];
+      drehe(T, n, ((d.zu + (d.auf - d.zu) * k) * Math.PI) / 180);
+    }
+    markDirty();
+  }
+  const offen = id => !!(TUER.get(id) || {}).soll;
+  // … a small light under its roof comes on with the doors when it is dark: the garden's one shared lamp again
+  function schranklicht(Z, id, an) {
+    if (!!Z.licht === an) return;
+    const L = Z.T.L,
+      key = 'vsschrank:' + id;
+    if (an) {
+      Z.licht = {
+        key,
+        b: { c: [L.it.x, L.it.y], az: L.it.az },
+        lx: 0,
+        ly: 0.3,
+        z: L.gz + 1.86,
+        mat: null,
+        glow: 0,
+        dist: 4,
+        inten: 0.8,
+        color: 0xffe9c8,
+        sw: null,
+        label: 'Licht im Schrank',
+        room: () => false,
+        r: 1,
+      };
+      GLAMPS.push(Z.licht);
+      GARTEN.set(key, true, true);
+    } else {
+      GARTEN.set(key, false, true);
+      const j = GLAMPS.indexOf(Z.licht);
+      if (j >= 0) GLAMPS.splice(j, 1);
+      Z.licht = null;
+    }
+    markDirty();
+  }
+  function tuer(id, auf) {
+    const Z = TUER.get(id);
+    if (!Z || Z.soll === !!auf) return;
+    Z.soll = !!auf;
+    const L = Z.T.L;
+    audio.at(auf ? 'door_open' : 'door_close', L.it.x, L.it.y, { vol: 0.5, ref: 3 });
+  }
+  function tueren(dt) {
+    const zuFuss = P.mode === 'walk';
+    for (const [id, T] of TEIL) {
+      if (!T.dreh || !T.dreh.tuerL) continue;
+      let Z = TUER.get(id);
+      if (!Z || Z.T !== T) {
+        if (Z) schranklicht(Z, id, false);
+        TUER.set(id, (Z = { T, w: -1, soll: Z ? Z.soll : false, fuss: null, licht: null }));
+      }
+      if (Z.fuss !== zuFuss) {
+        Z.fuss = zuFuss;
+        if (!zuFuss) {
+          for (const n of ['tuerL', 'tuerR']) drehe(T, n, 0); // (as built: wide open)
+          Z.soll = false;
+          schranklicht(Z, id, false);
+          markDirty();
+          continue;
+        }
+        stellen(T, (Z.w = Z.soll ? 1 : 0));
+      }
+      if (!zuFuss) continue;
+      if (Z.soll && Math.hypot(P.x - T.L.it.x, P.y - T.L.it.y) > 4.5) tuer(id, false);
+      const z = Z.soll ? 1 : 0;
+      schranklicht(Z, id, Z.w > 0.25 && dunkel);
+      if (Z.w !== z) stellen(T, (Z.w = z > Z.w ? Math.min(z, Z.w + dt * 1.3) : Math.max(z, Z.w - dt * 1.1)));
+    }
+    for (const [id, Z] of TUER)
+      if (!TEIL.has(id)) {
+        schranklicht(Z, id, false);
+        TUER.delete(id);
+      }
+  }
   // the wind in the valley: long lulls, then a gust that brings the wheel up slowly
   const boe = s => Math.max(0, Math.sin(s * 0.11) + 0.6 * Math.sin(s * 0.047 + 1) + 0.3 * Math.sin(s * 0.31) - 0.35);
   // ---- the mower ----
@@ -79,7 +166,12 @@ export const VSLEBEN = (() => {
       if (Math.hypot(K.it.x - it.x, K.it.y - it.y) > 22) continue;
       hart.push(GBREGELN.corners(K.it, GBREGELN.wallRect(K.B)));
     }
-    const weit = (GBKAT.opts(it.typ, it.o).produkt === 'frei' ? 500 : 250) / 50; // (a lawn of so many m²: about so far round the station)
+    const weit = (GBKAT.opts(it.typ, it.o).produkt === 'frei' ? 500 : 250) / 50, // (a lawn of so many m²: about so far round the station)
+      // benches, firewood, the fire place: what stands on the lawn today and is no taller than its bumper can feel
+      steht = VSPLATZ.kaesten(it.x, it.y, 5 + weit)
+        .filter(k => k.z0 < 0.35 && k.z1 > 0.05)
+        .map(k => k.P)
+        .concat(VSPLATZ.klein(0, true));
     return (x, y) => {
       if (Math.hypot(x - it.x, y - it.y) > 5 + weit) return false;
       if (!GBREGELN.inP([x, y], site.boundary) || GBREGELN.polyDist([[x, y]], site.boundary) < 0.6) return false;
@@ -87,7 +179,7 @@ export const VSLEBEN = (() => {
       if (site.buildings.some(b => GBREGELN.inP([x, y], b.foot) || GBREGELN.polyDist([[x, y]], b.foot) < 0.4))
         return false;
       if (site.trees.some(q => Math.hypot(q[0] - x, q[1] - y) < 0.7)) return false;
-      if (KERN.blockiert && KERN.blockiert(x, y)) return false;
+      if (steht.some(q => GBREGELN.inP([x, y], q) || GBREGELN.polyDist([[x, y]], q) < 0.3)) return false;
       return !hart.some(f => GBREGELN.inP([x, y], f) || GBREGELN.polyDist([[x, y]], f) < 0.4);
     };
   }
@@ -210,9 +302,12 @@ export const VSLEBEN = (() => {
     t += dt;
     if (t > pruef) {
       pruef = t + 1.5;
+      dunkel = nacht();
       daemmern();
     }
-    if (P.mode !== 'walk' || !TEIL.size) return;
+    if (!TEIL.size) return;
+    tueren(dt);
+    if (P.mode !== 'walk') return;
     for (const [id, T] of TEIL) {
       if (Math.hypot(P.x - T.L.it.x, P.y - T.L.it.y) > NAH || !T.L.group.visible) continue;
       const typ = T.L.it.typ;
@@ -225,7 +320,7 @@ export const VSLEBEN = (() => {
   }
   let da = false;
   KERN.on('gbau:geaendert', () => {
-    if (da || [...GB3D.LIVE.values()].some(L => /^vs-(licht|wind|wasserrad|maeher)$/.test(L.it.typ))) {
+    if (da || [...GB3D.LIVE.values()].some(L => /^vs-(licht|wind|wasserrad|maeher|zentrale)$/.test(L.it.typ))) {
       da = true;
       sammeln();
     }
@@ -233,6 +328,6 @@ export const VSLEBEN = (() => {
   KERN.tick(dt => {
     if (da) schritt(dt);
   }, 'vs/vs_strom_leben');
-  return { S, schritt, sammeln, TEIL, LAMPE };
+  return { S, schritt, sammeln, TEIL, LAMPE, tuer, offen };
 })();
 window.VSLEBEN = VSLEBEN;

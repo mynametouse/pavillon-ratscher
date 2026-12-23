@@ -355,6 +355,14 @@ export const VSPSTROM = (() => {
     nav: ['§ 13 NAV (Arbeiten hinter dem Netzanschluss)', 'https://www.buzer.de/gesetz/7430/a146694.htm'],
     bau: ['§ 63 ThürBO (verfahrensfreie Vorhaben)', 'https://landesrecht.online/TH/Th%C3%BCrBO/63'],
     wasser: ['§ 9 WHG (Benutzung eines Gewässers)', 'https://www.gesetze-im-internet.de/whg_2009/__9.html'],
+    ort: [
+      'Fachregeln der DGS für Lithium-Solarstromspeicher (nicht an Schlafstätten und Fluchtwegen, nicht in direkter Sonne)',
+      'https://www.dgs-berlin.de/wp-content/uploads/2026/01/Fachregeln-fuer-Lithium-Solarstromspeicher.pdf',
+    ],
+    untergrund: [
+      'Montageanleitung Laderegler (nicht brennbare Unterlage, 10 cm Luft darüber und darunter)',
+      'https://www.victronenergy.com/media/pg/Manual_SmartSolar_MPPT_150-70_up_to_250-100_VE.Can/de/installation.html',
+    ],
     trenn: [
       'DGUV Information 203-032, Abschnitt 5.1',
       'https://www.bgbau-medien.de/handlungshilfen_gb/daten/dguv/203_032/5.htm',
@@ -413,7 +421,11 @@ export const VSPROD_STROM = {
     ['Lattenrost als Unterlage', 12, 'Stück'],
     ['Zusatzakku 2 kWh', VSPSTROM.STATION.s2.zusatz.preis, 'Stück'],
     ['Zusatzakku 4 kWh', VSPSTROM.STATION.s3.zusatz.preis, 'Stück'],
-    ['Tafel aus Dreischichtplatte mit zwei Pfosten', 95, 'Stück'],
+    ['Tafel aus Faserzement mit zwei Pfosten', 95, 'Stück'],
+    ['Tafel aus Faserzement, im Schrank', 75, 'Stück'],
+    ['Wetterschrank aus Lärche mit Blechdach', 340, 'Stück'],
+    ['Gehwegplatten unter dem Schrank', 5, 'Stück'],
+    ['Dämmung und kleine Heizmatte fürs Akkufach', 60, 'Satz'],
     ['Modulschalter, Hauptsicherungen, Sammelschienen', 145, 'Satz'],
     ['Unterverteilung mit Fehlerstromschutz und Automaten', 160, 'Satz'],
     ['Erdungsstab mit Erdungskabel', 45, 'Satz'],

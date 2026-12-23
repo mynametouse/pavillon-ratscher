@@ -19,6 +19,7 @@ import { VSTROM } from './vs_strom.js';
 import { VSSBAU } from './vs_strom_bau.js';
 import { VSPSTROM } from './vs_produkte_strom.js';
 import { VSSONNE as SO } from './vs_strom_sonne.js';
+import { VSPLATZ } from './vs_strom_platz.js';
 export const VSORTE = (() => {
   const S = { ms: 0, n: 0, faelle: 0 };
   const B0 = new Map();
@@ -233,6 +234,7 @@ export const VSORTE = (() => {
         B = T && it.typ !== 'leitung' && bau(it);
       return B ? GBREGELN.corners(it, GBREGELN.wallRect(B)) : null;
     });
+    const klein = VSPLATZ.klein(0.5); // (the fire place, benches, the ground before a door)
     for (let j = 0; j < R.ny; j++)
       for (let i = 0; i < R.nx; i++) {
         if (R.innen[j * R.nx + i] !== 1) continue;
@@ -244,6 +246,7 @@ export const VSORTE = (() => {
         if (site.buildings.some(b => GBREGELN.polyDist(C, b.foot) < 1 || GBREGELN.inP([x, y], b.foot))) continue;
         if (site.trees.some(t => Math.hypot(t[0] - x, t[1] - y) < r + 0.6)) continue;
         if (belegt.some(P => P && (GBREGELN.inP([x, y], P) || GBREGELN.polyDist(C, P) < 0.6))) continue;
+        if (klein.some(P => VSPLATZ.trifft(C, P))) continue;
         if (
           (site.paths || []).some(p => {
             const P = p.pts || p;
@@ -317,9 +320,24 @@ export const VSORTE = (() => {
     const bo = boden(M, zahl, q.ohne),
       z = VSSBAU.UNTEN + 0.75,
       gr = [];
+    // (a lawn is for sitting and playing: at its edge they may bring a little less)
+    const G = GPLAN.site(),
+      rand = (x, y) =>
+        1 -
+        0.025 *
+          Math.max(
+            0,
+            Math.min(
+              6,
+              Math.min(
+                GBREGELN.polyDist([[x, y]], G.boundary),
+                ...G.buildings.map(b => GBREGELN.polyDist([[x, y]], b.foot))
+              ) - 2.5
+            )
+          );
     for (const [x, y] of bo.L) {
       const E = SO.ernte({ neig: 60, az: bo.az, p: [[x, y, z]] }, L);
-      gr.push([wert(E), x, y]);
+      gr.push([wert(E) * rand(x, y), x, y]);
       S.faelle++;
     }
     gr.sort((a, b) => b[0] - a[0]);
@@ -453,8 +471,17 @@ export const VSORTE = (() => {
       return null; // (without a garden round it: no shade)
     }
   };
+  // a switchboard stands with its back to a wall, outside in its cupboard: looked at anew only when it moved
+  const STEHT = new Map();
+  function zentrale(it, items) {
+    const k = () => [it.x, it.y, it.az, !!(it.o && it.o.schrank), window.PHASE | 0, items.length].join('|');
+    if (STEHT.get(it.id) === k()) return;
+    VSPLATZ.anlehnen(it, items);
+    STEHT.set(it.id, k());
+  }
   // ---------------------------------------------------------------- lying down on a roof ----------------------------------------------------------------
   function anlegen(items) {
+    for (const it of items) if (it.typ === 'vs-zentrale') zentrale(it, items);
     const L = items.filter(it => it.typ === 'vs-modul');
     if (!L.length) return;
     let D = null,

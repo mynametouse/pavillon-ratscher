@@ -363,6 +363,13 @@ export const GGVSORT = (() => {
       const w = N.wohnen,
         H = wo === 'werkstatt' ? N.knoten.get('b:werkstatt') || w : w;
       let q = null;
+      // natur-strom: a real wall for the switchboard, the lawn's edge for the mower's dock (vs/vs_strom_platz.js)
+      try {
+        q = window.VSPLATZ && window.VSPLATZ.setze({ typ, o }, N, P => !belegt.some(b => kreuzt(P, b)));
+      } catch (e) {
+        console.warn('gg_versorgung_ort', e);
+      }
+      if (q) return merke(q);
       if (wo === 'haus' || wo === 'werkstatt') {
         q = imHaus(typ, o, H);
         // no room beside the furniture: another building that is dry – a store rather where tools stand, water rather in the washhouse

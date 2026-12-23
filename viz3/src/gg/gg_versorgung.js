@@ -410,6 +410,14 @@ export const GGVS = (() => {
         b = ende(l.nach);
       if (a != null && b != null) legen(l.netz, a, b);
     }
+    // natur-strom: a new store that does not stand in or at the house gets its line to it
+    for (const id of neu.get('speicher') || []) {
+      const M = graph(),
+        k = M.knoten.get(id),
+        h = M.wohnen;
+      if (k && h && k.im !== h.id && !M.kanten.some(e => e.netz === 'ac230' && [e.von[0], e.nach[0]].includes(h.id)))
+        legen('ac230', id, h.id);
+    }
   }
   function einbauen(id) {
     lies();
