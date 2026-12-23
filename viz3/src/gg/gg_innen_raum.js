@@ -4,6 +4,8 @@
 // - seil(): a hanging thing on a cord (d.seil: its radius) hangs at the height one wants; what is missing up to the rafters is drawn as cord.
 // - By day a room without a burning lamp was dark as a cellar: the light that comes in through door and windows and is thrown back by walls and floor.
 //   The garden's one shared lamp (garden/garten_in.js GARTEN) lends itself for it while somebody is inside by day – no new light, no new program.
+// - In the evening that lamp stands at the brightest one that burns; the others – the floor lamp, the one by the bed – light what is near them through the
+//   numbers all materials read (natur-aussen's GGABEND). Only for the room one stands in: this light knows no walls.
 import * as THREE from 'three';
 import { KERN } from '../core/kern.js';
 import { markDirty, plain } from '../core/assets.js';
@@ -11,6 +13,7 @@ import { P } from '../game/walkable.js';
 import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
 import { GLAMPS } from '../garden/garten_kit.js';
+import { worldOf } from '../garden/site_base.js';
 import { GARTEN } from '../garden/garten_in.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GB3D } from '../gbau/gb_3d.js';
@@ -18,6 +21,8 @@ import { GBAU } from '../gbau/gb_modus.js';
 import { GBINNEN } from '../gbau/gb_innen.js';
 import { GBRAEUME } from '../gbau/gb_innen_saetze.js';
 import { GBINNENRAUM } from '../gbau/gb_innen_raum.js';
+import { GGABEND } from './gg_dinge_abend.js';
+import { GGSCHEIN } from './gg_dinge_schein.js';
 export const GGINNENRAUM = (() => {
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const hex = c => '#' + c.toString(16).padStart(6, '0');
@@ -114,6 +119,37 @@ export const GGINNENRAUM = (() => {
     id: 0,
   };
   GLAMPS.push(tag);
+  // ---------------- the lamps of the room one stands in ----------------
+  let RL = new Set(); // what is noted with GGABEND
+  function lampen(id) {
+    const jetzt = new Set();
+    if (id) {
+      const cur = GARTEN.cur(),
+        vorn = 'gginnen:' + id + ':';
+      for (const l of GLAMPS) {
+        if (!l.key.startsWith(vorn) || l.key === cur || !GARTEN.isOn(l.key)) continue;
+        // (candles light by themselves, flame by flame)
+        const i = +l.key.slice(vorn.length).split(':')[0],
+          t = window.GGINNEN.dinge(id).find(q => q.i === i),
+          A = t && t.g && GGSCHEIN.AN.get(t.g);
+        if (A && A.lampen.length) continue;
+        const w = worldOf(l.b, l.lx, l.ly),
+          k = 'raum:' + l.key;
+        jetzt.add(k);
+        GGABEND.melde(k, {
+          x: w[0],
+          y: w[1],
+          z: l.z - 0.05,
+          farbe: l.color,
+          cd: l.inten * 0.62,
+          weite: l.dist,
+          gr: 0.14,
+        });
+      }
+    }
+    for (const k of RL) if (!jetzt.has(k)) GGABEND.weg(k);
+    RL = jetzt;
+  }
   let acc = 0;
   KERN.tick(dt => {
     acc += dt;
@@ -131,6 +167,7 @@ export const GGINNENRAUM = (() => {
           y = -dx * L.r.s + dy * L.r.c;
         if (Math.abs(x) <= R.hw && Math.abs(y) <= R.hd && Math.abs(P.feet - L.gz - R.zf) < 1) hier = [id, L, R];
       }
+    lampen(hier && hier[0]);
     let el = 45;
     if (hier && DN.active) {
       try {

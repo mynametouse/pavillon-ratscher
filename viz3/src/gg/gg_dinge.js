@@ -168,7 +168,8 @@ export const GGDINGE = (() => {
           k: p.k ?? 1,
           c: p.farbe ?? (p.rot ? 0xff7a30 : 0xffb468),
           fl: p.fl ?? (p.rot ? 0.3 : 0),
-          b: Math.max(0, o[2]),
+          b: p.b ?? Math.max(0, o[2]), // natur-innen: b – what hangs from the rafters or on a wall has no ground under it
+
           s: s(),
         });
         if (!p.stumm)
