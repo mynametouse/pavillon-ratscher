@@ -1,6 +1,6 @@
 # Zweite Welle zusammengeführt: V23c (`natur-zusammen`)
 
-Zweig `feat/natur-zusammen`, Grundlage `feat/natur-v23b` (ab3b66b). Hier steht, was drin ist, was an den Nahtstellen entschieden wurde, was es jetzt
+Zweig `feat/natur-zusammen`, Grundlage `feat/natur-v23b` mit der neuen Ordnung (`docs/features/natur-ordnung.md`). Hier steht, was drin ist, was an den Nahtstellen entschieden wurde, was es jetzt
 doppelt gibt und was offen ist. Was ein Thema selbst kann, steht in seiner eigenen Beschreibung `docs/features/natur-<name>.md`.
 
 ## Was drin ist
@@ -13,6 +13,25 @@ doppelt gibt und was offen ist. Was ein Thema selbst kann, steht in seiner eigen
 | spass | dd45296 | last | 0ecc653 | gaeste | a2246e1 |
 | nah | 977e0be | stimmung | 86e84b6 | pfade | f927d7c |
 | klang | 758b12b | innen | 79ca6e1 | hirnholz | b23e436 |
+
+## Wo man es findet
+
+| Thema | im Garten |
+|---|---|
+| haeuser | Bauten → Häuser, die Fass-Sauna unter „Sauna und Baden“ |
+| bach | Wege → Am Bach; die fertigen Ecken unter Ecken → Am Bach |
+| spass | Dinge → Spiel und Spaß |
+| hirnholz | Dinge → Aus dem eigenen Stamm (darüber „Was wird aus diesem Stamm?“); Baumscheiben und Holzpflaster unter Wege → Wege |
+| innen | Dinge → Drinnen, und in den Eigenschaften eines Hauses unter „Einrichtung“ |
+| ernte | Werkzeuge → Blühkalender, Ernten |
+| gaeste, tagebuch, pfade, jahre | Werkzeuge → Gäste, Tagebuch, Laufwege, Jahre |
+| last, tierchen, tagebuch | Eigenschaften: „Schnee und Sturm“ (offen, solange etwas nicht hält), „Wen das anlockt“, „Bautagebuch“ |
+| hand | beim Zuschauen eines Baus: selbst anzeichnen, sägen, bohren |
+| stimmung | Leiste → Jahreszeit und Uhr |
+| stauden, boden, nah, klang | ohne Schalter; der Klang hat Regler im Menü |
+
+Alle 431 Karten haben ein Fach und eine Gruppe. Die Suche kennt auch „Seilrutsche“, „Kino“, „Outdoorküche“, „Bauwagen“, „Mühlrad“. „Was ist neu?“ zeigt wieder sechs Dinge; wer V23b
+noch nicht gesehen hat, sieht zuerst dessen sechs und kommt mit „Noch mehr Neues“ weiter.
 
 ## Was an den Nahtstellen entschieden wurde
 
@@ -30,6 +49,9 @@ doppelt gibt und was offen ist. Was ein Thema selbst kann, steht in seiner eigen
   Flammenblume, Rose, Aster und Rittersporn gibt es fein in Weiß, Schafgarbe, Salbei und Zierlauch nehmen das ältere Modell.
 - **Blühkalender:** 35 Arten mehr mit Namen und Farbe, die Küchenkräuter zählen unter ihrem Gartennamen.
 - **Büschel vor den Füßen** (`nah`) weichen dem Trampelpfad von `boden` und den selbst gelaufenen Pfaden von `pfade`.
+- **Pfützen** (`stimmung`) stehen in Bauphase 0 auf den blanken Stellen der Trampelpfade statt auf Kieswegen, die es noch nicht gibt; in der Dämmerung waren sie weiße
+  Scheiben auf dem Rasen, jetzt nur noch ein Schimmer.
+- **Feuer:** Rauch und Dampf aus V23b, dazu das durchgehende Knistern aus `klang`.
 - **Jurte:** Die Tragbalken reichen bis unter die äußeren Bodenbalken (bei 4,2 m Durchmesser hingen zwei in der Luft).
 - **Kleines:** Kohlblätter stecken im Spätherbst nicht mehr im Boden; Kräuter auf dem Dach des Rundhauses lassen sich nicht vom Boden aus ernten; die Schritte der
   Helfer klingen nach dem Boden (`KLANG.schrittBei`), Summen und Zirpen hängen am Regler „Natur“; der Hängesitz aus Tuch und der Hängesessel für draußen hatten
