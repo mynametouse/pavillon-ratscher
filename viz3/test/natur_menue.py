@@ -368,9 +368,9 @@ with lib.browser() as b:
               GG.waehle(null); return gut; })()""")
             settle(3); E("GG.waehle('bau', GBAU.state.items[1].id)"); settle(8); time.sleep(0.2); settle(6)
             s1 = J("({ seite: GGFENSTER.seite, k: GGFENSTER.dingKasten(), eig: MN.teile().ggeig })"); bild('52_weicht')
-            frei(); E("GG.waehle('bau', GBAU.state.items[0].id)"); lande(); settle(6)
-            s2 = J("GGFENSTER.seite")
-            if links: ck('the properties give way to the thing they belong to', s1['seite'] == 'links' and s1['eig'] and s1['eig'][2] < s1['k'][0] and s2 in ('rechts', 'links'), json.dumps([links, s1, s2]))
+            E("GG.ansicht('vogel', { ganz: true })"); lande(); E("GG.waehle('bau', GBAU.state.items[0].id)"); lande(); settle(6)
+            s2 = J("({ seite: GGFENSTER.seite, k: GGFENSTER.dingKasten() })")
+            if links: ck('the properties give way to the thing they belong to; the next thing\'s stand at the right again, where they always are', s1['seite'] == 'links' and s1['eig'] and s1['eig'][2] < s1['k'][0] and s2['seite'] == 'rechts' and s2['k'][2] < W - 330, json.dumps([links, s1, s2]))
             else: print('note: no camera found with the thing under the properties', json.dumps(s1), flush=True)
 
         if teil('fuss'):
