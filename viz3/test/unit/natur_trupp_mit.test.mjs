@@ -258,3 +258,29 @@ test('a grip with one’s own hands: asked at the place, it goes as far as they 
   GGMIT.ende();
   B.ende();
 });
+
+// ---- the choice on the panels ----
+test('the row: six heads and one line; what another number would mean is told by its own head only', () => {
+  const W = GBWERK.planVon(GBBAU.build('laube', {}));
+  GGTRUPP.setze({ n: 4 });
+  const z = GGTRUPP.zeile(W),
+    zeilen = [...z.matchAll(/<p [^>]*>([^<]*)<\/p>/g)].map(m => m[1]),
+    koepfe = [...z.matchAll(/<button [^>]*data-trupp="(\d)"[^>]*>.*?<i>([^<]*)<\/i><\/button>/g)].map(m => [
+      +m[1],
+      m[2],
+    ]);
+  assert.deepEqual(zeilen, [GGTRUPP.kurz(W)]);
+  assert.match(zeilen[0], /^Zu viert etwa \d+ Tage$/);
+  assert.deepEqual(
+    koepfe.map(k => k[0]),
+    [1, 2, 3, 4, 5, 6]
+  );
+  assert.match(koepfe[0][1], /^Allein etwa \d+ Tage$/);
+  assert.equal(koepfe[3][1], zeilen[0]);
+  // the long sentence only when one asks for it
+  assert.match(z, /title="Zu viert in \d+ Tagen fertig\. Am [^"]+ steht das Gerippe\. Angenommen: /);
+  assert.equal((z.match(/Gerippe/g) || []).length, 1);
+  assert.match(GGTRUPP.kurz(GBWERK.planVon(GBBAU.build('hochbeet', {}))), /^Zu viert etwa \d+ Stunden?$/);
+  // nothing to build: a row without numbers
+  assert.equal(GGTRUPP.kurz(null), '');
+});

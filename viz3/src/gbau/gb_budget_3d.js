@@ -352,6 +352,15 @@ export const GBB3D = (() => {
       g.rotateZ(Math.atan2(dy, dx));
       g.translate(w / 2, (yu + yo) / 2, 0.039 * aus);
       holz.push(g);
+      // inside the same boards, two ledges and a wooden bolt in its guides that slides into the frame
+      const drin = (L, a0, a1, b0, b1, t0, t1) => box(L, a0, a1, b0, b1, -t1, -t0);
+      for (const y of [yu, yo]) drin(holz, x0 + 0.02, x1 - 0.02, y - 0.055, y + 0.055, 0.03, 0.052);
+      if (w > 0.45) {
+        const yr = Math.min(1.42, h - 0.45);
+        drin(holz, w - 0.34, w - 0.015, yr - 0.02, yr + 0.02, 0.034, 0.056);
+        for (const x of [w - 0.29, w - 0.11]) drin(eisen, x - 0.012, x + 0.012, yr - 0.036, yr + 0.036, 0.03, 0.062);
+        drin(holz, w - 0.215, w - 0.185, yr - 0.014, yr + 0.014, 0.056, 0.085);
+      }
       if (w > 0.6)
         for (const [q, t, L] of [
           [0.15, 0.022, holz],
