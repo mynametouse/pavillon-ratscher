@@ -36,8 +36,15 @@ Ladeprotokoll sagte nicht, wofür – es behielt nur die letzten 40 Schritte.
   `extra/natur-laden/ladeliste.json`. Nur auf der Website; auf Testservern mit `?vorladen=1`, nirgends mit `?vorladen=0`.
 - **`LADEMALEN`** (`boot/laden_malen.js`): Körner und Sprenkel des Bodens gehen direkt in die Bildpunkte statt als 140 000 einzelne Zeichenbefehle, weiche Flecken werden
   nur in ihrem Kasten verwischt.
-- **Bilder gehen hoch, während die Grafikkarte Programme übersetzt** (`render/render.js` `compileShown` → `nebenher`): nur mit `KHR_parallel_shader_compile`, also mit
-  einer echten Grafikkarte. Vorher wartete die Seite erst auf alle Programme und lud dann die Bilder hoch. Im Test spielt ein Skript diese Erweiterung nach.
+- **Bilder gehen hoch, während die Grafikkarte Programme übersetzt** (`render/render.js` `compileShown` → `nebenher`): Vorher wartete die Seite erst auf alle Programme
+  und lud dann die Bilder hoch. Ohne `KHR_parallel_shader_compile` (GitHub, Software-Grafik) wird kein Programm mehr einzeln abgefragt: Jede Abfrage hielt die Seite an.
+  Im Test spielt ein Skript die Erweiterung nach. `LADESHADER.frueh` (Programme schon bestellen, während die Dateien kommen) läuft nur mit der Erweiterung, also mit
+  einer echten Grafikkarte; auf GitHub steht dort 0, das ist so gewollt (`?frueh=1` erzwingt es).
+- **Der Ladebildschirm geht erst weg, wenn das erste Bild fertig ist.** Vorher ging er, während die Grafik noch rechnete, und man sah ein stehendes Bild. Das Protokoll
+  nennt beide Teile („erstes Bild: … ms Seite, … ms Grafikkarte“).
+- **`laden_klon`** (`BufferGeometry.clone`): eine Kopie baut nicht mehr erst einen Standardkörper derselben Klasse, um ihn wegzuwerfen. **`baum_krone.licht`** nimmt seine
+  Richtungen ohne Zwischenlisten (600 MB Abfall je Start). Der zweite Grasring wird nur gerechnet, wo ihn jemand pflanzt (`?nobewuchs`). Alle Netze der Szene sind dabei
+  gleich geblieben (Zahlenvergleich über 2435 Netze; verschieden sind nur fliegende Vögel und was nach der Uhr entsteht).
 - **`LADEBILDER`**: die nächsten Bilder entpackt der Browser neben der Seite, höchstens zehn auf Vorrat. Pixel gleich (Test). `?nobilder` schaltet es ab.
 - **`LADESHADER`**: die Programme von Schatten, Umgebungsverdeckung, Farbabschluss und Kantenglättung entstehen mit den anderen. `?noshaderfrueh` schaltet es ab.
 - **`LADESTUFE`**: die gemessene Grafikstufe gilt 14 Tage (hoch) oder 3 Tage (mittel, schnell), solange Grafikkarte, Bildschirmdichte und ungefähr die Fenstergröße
@@ -45,9 +52,19 @@ Ladeprotokoll sagte nicht, wofür – es behielt nur die letzten 40 Schritte.
 - **`LADENETZE`, `laden_rundbox`**: dieselben Zahlen Bit für Bit (`viz3/test/unit/natur_laden.test.mjs`), nur ohne Umwege.
 - Die gemeinsamen Zufallszahlen laufen unverändert weiter: Bäume, Gras und Blumen stehen, wo sie standen.
 
+## Warum Dorf, Leute, Tiere und Ferne nicht nachkommen
+
+Geprüft am 23.12.: Von den 110 Programmen im ersten Bild gehören 102 zu Dingen innerhalb von 100 m, von 308 Bildern 302. Dorf, Leute, Tiere und Ferne kosten beim Rechnen
+der Module etwa 2 % und beim Aufbau rund 1,6 von 35 s. Sie nachzuholen brächte höchstens drei Sekunden und gäbe im offenen Garten Ruckler von 0,1 bis 1 s je Schritt. Die Zeit
+steckt im Garten selbst: Häuser, Bäume, ihre Einrichtung.
+
 ## Messen
+
+**Gezählt wird, bis der Garten auf dem Bildschirm steht** („Bild steht“), nicht nur, bis der Ladebildschirm weggeht: Drei Bilder nach dem Öffnen wartet der Test, bis die
+Grafik alles gezeichnet hat. Der erste Vergleich (Lauf 51228904007, 72,9 → 55,4 s) zählte nur bis zum Weggehen des Ladebildschirms und ist darum zu günstig.
+
 
 - `python3 viz3/test/run.py --serve natur_laden:start` – ein Start wie auf der Website, Prüfungen.
 - `natur_laden:profil` – lesbarer Bau unter dem CPU-Profil, Zeit je Modul und Funktion für jeden Abschnitt (`out/natur_laden/`).
-- `natur_laden:vergleich` – der Stand aus `viz3/extra/natur-laden/basis.txt` und dieser abwechselnd auf demselben Rechner, einmal ungebremst, einmal mit
+- `natur_laden:vergleich` – die Stände aus `viz3/extra/natur-laden/basis.txt` („Name Commit“ je Zeile, der erste ist „vorher“) und dieser abwechselnd auf demselben Rechner, einmal ungebremst, einmal mit
   50 Mbit/s und langsamerem Prozessor; Bilder von vier Orten vorher und nachher.
