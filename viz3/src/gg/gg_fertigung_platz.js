@@ -5,7 +5,7 @@
 //   GGFPLATZ.richte(stufe)     → { n, keys } or null (no room)        .fraese()   the router alone, if there is none yet → its id
 //   GGFPLATZ.steht()           what was set last and still stands: { stufe, keys, n } or null          .weg()   take it away        .linie(on)
 import * as THREE from 'three';
-import { scene, V } from '../core/head.js';
+import { cam, scene, stage, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
 import { BUILD } from '../core/geo.js';
@@ -96,6 +96,7 @@ export const GGFPLATZ = (() => {
     merke(id, keys);
     blick(ort, A);
     linie(true);
+    dach(true);
     return { n: A.L.length, keys, ort };
   }
   function weg() {
@@ -125,12 +126,22 @@ export const GGFPLATZ = (() => {
   function blick(ort, A) {
     const GG = rahmen();
     if (!GG) return;
-    const nach = {
-        // a little in front of its middle, seen from the open side, half from above
-        tgt: [...WPREIN.welt(ort, -0.4, A.d * 0.18), (KERN.ground ? KERN.ground(ort.x, ort.y) : 0) + 0.7],
-        r: max(9, A.w * 1.25),
-        el: 27,
-        az: (((ort.az - 90 + 24) % 360) + 360) % 360,
+    const az = (((ort.az - 90 + 24) % 360) + 360) % 360,
+      r = max(9.5, A.w * 1.22),
+      m = WPREIN.welt(ort, 0, A.d * 0.12),
+      // the sheet covers the left: what one shall see goes into the middle of the rest
+      blatt = document.getElementById('ggfertigung'),
+      W = stage.clientWidth || 1,
+      L = blatt && !blatt.hidden && blatt.offsetWidth ? blatt.offsetLeft + blatt.offsetWidth : 0,
+      schub = (L / W) * r * Math.tan((cam.fov * PI) / 360) * cam.aspect,
+      s = Math.sin((az * PI) / 180),
+      c = Math.cos((az * PI) / 180),
+      nach = {
+        // seen from the open side, half from above (az: the way from there to the eye; right of the picture is (−c, s))
+        tgt: [m[0] + c * schub, m[1] - s * schub, (KERN.ground ? KERN.ground(ort.x, ort.y) : 0) + 0.6],
+        r,
+        el: 26,
+        az,
       },
       los = () => {
         if (P.mode !== 'orbit') return;
@@ -201,14 +212,19 @@ export const GGFPLATZ = (() => {
       col = [],
       idx = [],
       f = new THREE.Color('#d98a3a'),
-      hoch = (x, z) => {
-        // the floor under the roof is level: as high as the machines stand
-        const g = GB3D.LIVE.get(+String(da().keys[da().keys.length - 1]).slice(2));
-        return g ? g.group.position.y + 0.012 : KERN.ground ? KERN.ground(x, -z) + 0.05 : 0.05;
+      hoch = () => {
+        // on top of the floor, as it lies under the first machine
+        const s = da(),
+          boden = s && GB3D.LIVE.get(+s.keys[0].slice(2)),
+          q = Q[Math.floor(Q.length / 2)],
+          p = V(q[0], q[1], KERN.ground ? KERN.ground(q[0], q[1]) + 1.2 : 2),
+          ray = new THREE.Raycaster(p, new THREE.Vector3(0, -1, 0), 0, 3),
+          h = boden ? ray.intersectObject(boden.group, true).filter(e => e.point.y < p.y - 0.7)[0] : null;
+        return (h ? h.point.y : p.y - 1.15) + 0.014;
       },
       a = new THREE.Vector3(),
       t = new THREE.Vector3();
-    const y0 = hoch(Q[0][0], -Q[0][1]);
+    const y0 = hoch();
     // dashes that point the way: each a small arrow
     for (let i = 0; i + 1 < n; i += 2) {
       kurve.getPointAt(i / n, a);
@@ -246,10 +262,34 @@ export const GGFPLATZ = (() => {
     scene.add(W);
     markDirty(true);
   }
+  // ---- the roof's skin is off while the sheet is open and one looks from above, as while one furnishes the hall (gg/gg_werkstatt.js neuDach) ----
+  let offen = false;
+  function dach(an = offen) {
+    offen = !!an;
+    const s = offen && P.mode !== 'walk' ? da() : null,
+      id = s ? +s.keys[0].slice(2) : 0;
+    for (const e of GB3D.LIVE.values())
+      if (e.it.typ === 'werkschuppen')
+        for (const m of e.group.children) {
+          if (!m.isMesh || !m.userData.dachhaut) continue;
+          const auf = e.it.id === id;
+          if (auf && m.layers.mask) {
+            m.layers.mask = 0;
+            m.userData.fertAuf = true;
+            markDirty(true);
+          } else if (!auf && m.userData.fertAuf) {
+            m.layers.mask = 1;
+            m.userData.fertAuf = false;
+            markDirty(true);
+          }
+        }
+  }
+  for (const e of ['gg:auswahl', 'gbau:ansicht', 'gg:flug', 'werk:platz', 'gbau:geaendert'])
+    KERN.on(e, () => offen && setTimeout(dach, 30));
   KERN.tick(dt => flug(dt), 'gg/gg_fertigung_platz');
   // something was moved or taken back: the line follows or goes
   KERN.on('gbau:geaendert', () => W && linie(!!da()));
   KERN.on('gbau:modus', () => W && linie(false));
-  return { richte, steht: da, weg, fraese, linie, suche, blick, get band() { return W; }, abs, PI }; // prettier-ignore
+  return { dach, richte, steht: da, weg, fraese, linie, suche, blick, get band() { return W; }, abs, PI }; // prettier-ignore
 })();
 window.GGFPLATZ = GGFPLATZ;

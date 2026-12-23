@@ -195,7 +195,11 @@ export function pruefeGarten(G, site, M) {
       if (polD([S[a].x, S[a].y], h.foot) < 0.02)
         add('ineinander', 1, `${n(S[a])} steht in ${h.name}`, [S[a].x, S[a].y], 1);
     for (const t of stamm)
-      if (polD([t[0], t[1]], S[a].P) < 0.12)
+      // (a bench round a tree has the trunk in its middle, 60 cm are free there)
+      if (
+        polD([t[0], t[1]], S[a].P) < 0.12 &&
+        !(S[a].d.id === 'baumbank' && hypot(t[0] - S[a].x, t[1] - S[a].y) < 0.15)
+      )
         add('ineinander', 1, `${n(S[a])} steht im Stamm (${t[4] || 'Baum'})`, [S[a].x, S[a].y], 1);
     for (const w of L.wasser)
       if (inP([S[a].x, S[a].y], w.P) && !/schwimm|seerose|steg|tritt/.test(S[a].d.id))
@@ -467,7 +471,7 @@ function begehen(G, site, M, L, S) {
   };
   const r1 = p => p.map(v => Math.round(v * 10) / 10);
   for (const q of L.ding)
-    if (q.d.kat === 'sitzen' && !q.d.klein && !kommt(q.x, q.y, 1.1))
+    if (q.d.kat === 'sitzen' && !q.d.klein && !kommt(q.x, q.y, max(1.1, max(q.d.mass[0], q.d.mass[2]) / 2 + 0.45)))
       F.push({
         k: 'hinkommen',
         lv: 1,

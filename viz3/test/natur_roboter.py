@@ -290,7 +290,7 @@ with lib.browser() as b:
         if teil('glas'):
             E("TS.leer(); TS.tag(7, 2, 13); PFPLAN.quelle.wetter = () => ({ regen: 0, nass: 0, temp: 27, hell: 0.95 })")
             q = J("TS.platz('gewaechshaus', {}, [90, 0, 45], -9, 6, -16, 12, 1, 2)")
-            i = E(f"TS.setz('gewaechshaus', {{}}, {json.dumps(q)})")
+            i = E(f"TS.setz('gewaechshaus', {{ klima: 'wachs' }}, {json.dumps(q)})")
             steps(8)
             E("(async () => { await ROBBILD.bereit; if (window.GBSTAUDE) await GBSTAUDE.fertig(); return 0; })()")
             fuss(q['x'] + 4, q['y'] + 4)

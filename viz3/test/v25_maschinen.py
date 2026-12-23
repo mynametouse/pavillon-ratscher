@@ -2,6 +2,7 @@
 # alle anderen Geräte“): the machines of gbau/gb_mehr_werkstatt.js in the garden of today (?modus=garten, phase 0), set as a visitor sets them.
 #   stehen     (default) every machine alone on the lawn: on the shelf, inside its box, few triangles, few meshes, a picture from near (t_…) and one from very near (n_…)
 #   werkstatt  a whole workshop side by side: draw calls and triangles with it and without it, pictures from far, at eye level, in the evening (w_…)
+#   halle      a workshop under its own roof: chips lie on the floor there, every machine stands on the floor; pictures into it and in it (h_…)
 #   nur=a+b    only these machines;   saege   the band sawmill in its lengths and stands (s_…)
 # Pictures in out/v25_maschinen/.
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9212 --serve v25_maschinen[:werkstatt]
@@ -53,6 +54,26 @@ REIHE = [
     ('ws-trockenregal', 6.8, 1.6, 180, {}),
     ('ws-packtisch', 6.9, -0.6, 270, {}),
     ('ws-kompressor', -5.9, 1.3, 180, {}),
+    # the duct over their heads: from the extractor to the table saw (its points in the row's own frame, round the middle of its box)
+    ('ws-rohr', -0.5, 0.1, 0, {'f': {'p': [[3.1, -2.2], [3.1, 2.2], [-3.1, 2.2]], 'b': 0.16}}),
+]
+
+# in a hall of 9 × 5 m (werkschuppen, natur-werkstatt) or, where that is not there yet, in a plain house of 6 × 5 m: (type, x, y, turned, choices)
+HALLE = [
+    ('ws-kragarm', 2.75, -1.95, 0, {'l': 3}),
+    ('ws-kappsaege', -1.2, -1.95, 0, {'links': 1, 'rechts': 1}),
+    ('ws-absaugung', -3.7, -1.85, 0, {}),
+    ('ws-tischkreissaege', -2.2, 0.55, 0, {}),
+    ('ws-trommelschleifer', 0.75, 0.35, 0, {}),
+    ('ws-leimtisch', 3.2, 0.7, 90, {'l': 1.6, 'zwingen': 6}),
+    ('ws-packtisch', -4.05, 0.6, 270, {'l': 1.6}),
+    ('ws-rohr', -1.45, -0.55, 0, {'dn': '125', 'h': 2.1, 'f': {'p': [[-1.55, -0.55], [-1.55, 0.55], [1.55, 0.55]], 'b': 0.16}}),
+]
+HAUS = [
+    ('ws-kappsaege', 0.3, -1.8, 0, {'links': 1, 'rechts': 1}),
+    ('ws-absaugung', -2.35, -1.7, 0, {'groesse': 1}),
+    ('ws-tischkreissaege', -1.1, 0.6, 0, {'breit': 0}),
+    ('ws-hobelbank', 1.7, 0.7, 90, {'l': 1.5}),
 ]
 
 
@@ -115,6 +136,28 @@ def main():
                     print('SAEGE', name, json.dumps(r, ensure_ascii=False), flush=True)
                     ck('the sawmill ' + name + ' stands with few triangles', r['tris'] <= 15000, r['tris'])
                     E(f"GBAU.remove({iid})")
+            elif ARG == 'halle':
+                A = 200
+                a = math.radians(A)
+                neu = E("!!GBKAT.typ('werkschuppen')")
+                h = E(f"MA.setz('werkschuppen', {X}, {Y}, {A}, {{ w: 9, d: 5, h: 2.6, zu: 'drei', licht: 'halb', boden: 'beton' }})" if neu else f"MA.setz('pulthaus', {X}, {Y}, {A}, {{ w: 6, d: 5, h: 2.6, innen: 'leer', fenster: 'zwei' }})")
+                steps(6)
+                ids = []
+                for typ, dx, dy, fr, o in (HALLE if neu else HAUS):
+                    x = X + dx * math.cos(a) + dy * math.sin(a)
+                    y = Y - dx * math.sin(a) + dy * math.cos(a)
+                    ids.append(E(f"MA.setz('{typ}', {x}, {y}, {A + fr}, {json.dumps(o)})"))
+                drau = E(f"MA.setz('ws-hobel', {X + 7.5 * math.cos(a)}, {Y - 7.5 * math.sin(a)}, {A}, {{}})")
+                steps(12)
+                r = J(f"[...{json.dumps(ids)}, {drau}].map(i => {{ const L = GB3D.LIVE.get(i), it = GBAU.state.items.find(q => q.id === i); return [it.typ, !!(it.o && it.o.spaene), +(L.group.position.y - (KERN.ground(it.x, it.y) || 0)).toFixed(3)]; }})")
+                print('HALL', 'werkschuppen' if neu else 'pulthaus', json.dumps(r), flush=True)
+                ck('under the roof every machine lets its chips lie, on the lawn none', all(q[1] for q in r[:-1] if q[0] != 'ws-rohr') and not r[-1][1], json.dumps(r))
+                ck('every machine stands on the floor, the one outside on the lawn', all(q[2] > 0.02 for q in r[:-1]) and abs(r[-1][2]) < 0.02, json.dumps(r))
+                bild('h_vorn', X + 3.4 * math.sin(a), Y + 3.4 * math.cos(a), GZ + 1.1, A - 12, 13, 6.5, 62)
+                bild('h_innen', X - 0.4 * math.sin(a), Y - 0.4 * math.cos(a), GZ + 1.1, A - 38, 11, 3.6 if neu else 2.6, 74)
+                bild('h_oben', X, Y, GZ + 0.8, A + 14, 34, 11, 52)
+                E(f"GB3D.LIVE.get({h}).group.visible = false")
+                bild('h_ohne_dach', X, Y, GZ + 0.8, A + 14, 42, 9.5, 52)
             elif ARG != 'werkstatt':
                 nur = ARG[4:].split('+') if ARG.startswith('nur=') else None
                 v0 = J('MA.zahl()')

@@ -13,6 +13,7 @@ import { GPJDAT as D } from '../gplan/gp_jahre_daten.js';
 import { GPJAHRE as J } from '../gplan/gp_jahre.js';
 import { GPMODEL as M } from '../gplan/gplan_model.js';
 import { VSNUTZ } from '../vs/vs_nutzung.js';
+import { PFPLAN } from './pf_plan.js';
 import { PFWERT as P } from './pf_werte.js';
 export const PFAUF = (() => {
   const W = P.W,
@@ -271,7 +272,8 @@ export const PFAUF = (() => {
     const roh = {};
     for (const q of A.values()) roh[q.id] = q.h;
     const team = ein.geraete || [],
-      hat = k => team.some(e => e.key === k),
+      // (a box of valves opens the water by the clock, too)
+      hat = k => team.some(e => e.key === k || (k === 'giessuhr' && PFPLAN.UHR.has(e.key))),
       ctx = { h: roh, m2, n, hat, wer: ein.wer || 'wochenende' },
       spart = {};
     for (const e of team) {

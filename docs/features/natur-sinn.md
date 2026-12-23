@@ -5,15 +5,16 @@ Ofenbauer, eine Gärtnerin und ein Elektriker. Was dabei auffiel, ist behoben un
 
 ## Was neu ist
 
-- **Prüfwerkzeug** `node tools/pruef/sinn.mjs`: ohne Browser über alle Bauten des Katalogs, alle in Code gebauten Dinge, alle fertigen Ecken (drei Größen, zwei Mischungen) und alle fertigen
-  Gärten und Stile. Etwa eine Minute auf freiem Rechner. `--nur bau,ding,ecke,garten`, `--typ laube,sauna`, `--bis 2` (nur bis zu dieser Schwere), `--seeds 3` (mehr Mischungen je Garten),
-  `--json liste.json`. Endet mit 1, wenn etwas sofort stört.
+- **Prüfwerkzeug** `node tools/pruef/sinn.mjs`: ohne Browser über alle Bauten des Katalogs, alle in Code gebauten Dinge, alle eingerichteten Räume, alle fertigen Ecken (drei Größen, zwei
+  Mischungen) und alle fertigen Gärten und Stile. Etwa eine Minute auf freiem Rechner. `--nur bau,ding,raum,ecke,garten`, `--typ laube,sauna`, `--bis 2` (nur bis zu dieser Schwere),
+  `--seeds 3` (mehr Mischungen je Garten), `--json liste.json`. Endet mit 1, wenn etwas sofort stört. Einen anderen Arbeitsordner prüft es mit `PAV_ROOT=/pfad node tools/pruef/sinn.mjs …`.
 - **Der Berater sagt zwei Dinge mehr:** „Für ‚Schuppen‘ weichen drei Sträucher von heute (Haselsträucher, Weißdorn).“ mit dem Grund, wann man roden darf; und „Unter ‚Laube‘ läuft das
   Stromkabel, 3 m lang.“ oder „Quitte steht 1,1 m neben der Wasserleitung.“
 - **Sträucher von heute machen Platz:** Wo ein Bau, ein Sitzplatz oder ein Weg geplant ist, wächst die Hecke von heute nicht mehr durch die Wand. Ohne den Bau („Vorher“, gelöscht) steht sie wieder da.
-- **Behoben** (Auswahl): zweites Fallrohr mit Spritzstein an allen Satteldächern mit Rinne, Kamin 40 cm über dem First, Blech um das heiße Rohr in der Holzdecke, Latten auf Querhölzern,
+- **Behoben** (Auswahl): jede Rinne hat ihr Fallrohr und ihre Regentonne (Satteldächer also zwei; im Bauplan, in der Liste und im Preis), Kamin 40 cm über dem First, Blech um das heiße Rohr in der Holzdecke, Latten auf Querhölzern,
   Fenstergriffe am Rahmen, Lampenschirme am Halter, Insektenhaus mit Dach, Ofenbank ohne Kissen am Rauchrohr, Teehaus mit bequemen Stufen, Feuer in den Ecken neben statt auf dem Weg, Töpfe
-  und Laternen nicht im Pfosten, Pflanzen nicht im Belag, kein Obstbaum mitten auf dem Weg, Beete nach der Sonne von heute, keine giftige Eibe in den Stil-Gärten, jede Lampe sagt, womit sie leuchtet.
+  und Laternen nicht im Pfosten, Pflanzen nicht im Belag, kein Obstbaum mitten auf dem Weg, Beete nach der Sonne von heute, keine giftige Eibe in den Stil-Gärten, kein Schaffell unter
+  dem Ofen, jede Lampe sagt, womit sie leuchtet. Beim Zuschauen springt keiner mehr zur Seite, wenn zwei eine lange Latte herumschwenken, und in der Pause steht jeder auf seinem eigenen Platz.
 
 ## Technik
 
@@ -47,7 +48,7 @@ Die zweite Sonnenkarte kostet beim ersten Garten-Vorschlag rund 40 ms.
 ## Noch offen
 
 - Kleinigkeiten unter 2 cm (Liste: `node tools/pruef/sinn.mjs`), vor allem Blätter an Uferpflanzen und Kleinkram auf Regalen.
-- Möbel in Räumen prüft weiter `GBINNEN.pruefe`; das Werkzeug sieht nur die festen Einbauten.
+- Möbel in Räumen beurteilt `GBINNEN.pruefe` (der Berater der Räume); `--nur raum` fragt ihn für jedes Haus mit jeder Einrichtung.
 - „Wasser bergauf“ prüft es nicht: Die Höhen des Geländes stehen nur in den Geländedaten der Seite. Für Bachläufe sagt es der Berater im Planer.
 
 ## Für den Lead

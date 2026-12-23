@@ -172,9 +172,9 @@ export const MODMOEBEL = (() => {
     S.kasten('buche', -W + 0.02, W - 0.2, yk, D - 0.06, z - 0.09, z, { k: 0.004, lang: 'x' });
     // the tray at the back for what one lays down
     S.kasten('buche', -W + 0.02, W - 0.02, -D, -D + 0.028, z - 0.09, z, { k: 0.003, lang: 'x' });
-    S.kasten('fichte', -W + 0.02, W - 0.02, -D + 0.028, yk, z - 0.075, z - 0.058, { k: 0, lang: 'x' });
+    S.kasten('fichte', -W + 0.022, W - 0.022, -D + 0.024, yk + 0.004, z - 0.075, z - 0.058, { k: 0, lang: 'x' });
     for (const x of [-W + 0.02, W - 0.048])
-      S.kasten('buche', x, x + 0.028, -D + 0.028, yk, z - 0.09, z, { k: 0, lang: 'y' });
+      S.kasten('buche', x + 0.001, x + 0.027, -D + 0.026, yk + 0.002, z - 0.089, z - 0.001, { k: 0, lang: 'y' });
     // holes for the dogs, two of them up
     for (let i = 0; i < 9; i++) {
       const x = -W + 0.32 + (i * (m.w - 0.66)) / 8;
@@ -625,7 +625,7 @@ export const MODMOEBEL = (() => {
       S.kasten('creme', s * (W - t), s * (W - t - 0.004), -D + t, D - 0.04, 0.125, hd - 0.04, { k: 0 });
     S.teil('Dach');
     S.profil('zink', 'x', -W - 0.06, W + 0.06, [[-D - 0.07, hd - 0.085], [D + 0.08, hd + 0.015], [D + 0.08, hd + 0.035], [-D - 0.07, hd - 0.065]], { k: 0.002 }); // prettier-ignore
-    S.profil('fichte', 'x', -W + 0.0, W - 0.0, [[-D, hd - 0.14], [D, hd - 0.055], [D, hd + 0.01], [-D, hd - 0.081]], { k: 0 }); // prettier-ignore
+    S.profil('fichte', 'x', -W - 0.004, W + 0.004, [[-D - 0.004, hd - 0.14], [D + 0.004, hd - 0.055], [D + 0.004, hd + 0.01], [-D - 0.004, hd - 0.081]], { k: 0 }); // prettier-ignore
     // one door shut, one open, so that one sees the stack
     S.teil('Türen');
     const bt = W - t / 2,

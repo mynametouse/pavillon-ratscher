@@ -3,6 +3,8 @@
 # evening, from the seat, in winter. The checks are few (laid, the advisers content, no page error, the lamps on); the pictures are the point.
 # Pictures: out/v25_stimmig/<id>_1_oben … _7_winter.jpg; …/karten/<id>-tag.jpg, <id>-abend.jpg as natur_gaerten.py makes them (tools/garten/gaerten_karten.mjs --fotos)
 #   v25_stimmig:abendgarten,duftgarten    these (ids of GBGAERTEN and of the styles)      v25_stimmig    all of them, about 40 minutes
+#   v25_stimmig:regal,blick    the shelf with its cards; „Blick“ in the properties of a bench (say, turn, take back); what of today is cleared away and what the
+#   project list says of it. out/v25_stimmig/site_echt.json: the site as the page gives it to the generator (test/unit/fixtures/garten_site_echt.json)
 import sys, os, json, time, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
@@ -77,6 +79,30 @@ with lib.browser() as b:
         E("GG.bibliothek.zeige('ideen')"); raf(3); warte('GPLAN.ready', 90); raf(3)
         fertig = J('GGFERTIG.liste.map(g => g.id)'); stile = J("GBIDEEN.D.GESTALT.map(g => ({ id: g.id, s: g.beste[0] }))")
         m = J('VS25.mitte()')
+        open(os.path.join(OUT, 'site_echt.json'), 'w', encoding='utf-8').write(E('JSON.stringify(GGIDEEN.site0())'))
+        if not NUR or 'regal' in NUR:
+            # the shelf: what it is about under every name, the photos as they are in the repository
+            E("GG.bibliothek.zeige('ideen'); GG.neu(); 0"); raf(3); time.sleep(1.5); steps(4)
+            txt = E("(document.querySelector('#ggbib') || {}).innerText || ''")
+            fehlt = [i for i in J('GGFERTIG.liste.map(g => g.idee)') if i.split(':')[0][:30] not in txt]
+            ck('the shelf: every garden says its idea', not fehlt, json.dumps(fehlt[:3], ensure_ascii=False))
+            pg.screenshot(path=os.path.join(OUT, 'regal_1.jpg'), type='jpeg', quality=88)
+            E("(e => e && e.scrollBy(0, 620))([...document.querySelectorAll('#ggbib, #ggbib *')].find(e => e.scrollHeight > e.clientHeight + 200 && getComputedStyle(e).overflowY !== 'visible')); 0"); raf(3); time.sleep(0.8)
+            pg.screenshot(path=os.path.join(OUT, 'regal_2.jpg'), type='jpeg', quality=88)
+        if not NUR or 'blick' in NUR:
+            E("GG.entwurf.leeren ? GG.entwurf.leeren() : 0; 0")
+            # a bench somebody sets by hand, turned to the neighbours' yard; a pond a few steps to its side
+            q = J("(() => { const [x, y] = LAGE.nach(-6, -11), [u, v] = LAGE.nach(-0.8, -9.5); GBAU.add('teich-rund', u, v, {}); GBAU.add('gartenbank', x, y, { az: LAGE.az(0) }); const it = GBAU.state.items[GBAU.state.items.length - 1]; GG.waehle('bau', it.id); GG.neu(); return { id: it.id, az: it.az }; })()"); steps(8); raf(3)
+            t = E("(e => e ? e.innerText : '')(document.querySelector('.gg-blick'))"); a = J(f"GGBLICK.rat({q['id']})")
+            ck('„Blick“ says that one looks at the yard and offers something better', 'Nachbarhof' in t and a['dreh'] is not None, json.dumps({'Text': t, 'rat': a}, ensure_ascii=False))
+            pg.screenshot(path=os.path.join(OUT, 'blick_1.jpg'), type='jpeg', quality=88)
+            u0 = E('GBAU.ui.undo.length')
+            E("document.querySelector('[data-blick=dreh]').click(); 0"); steps(8); raf(3)
+            az = J(f"GBAU.state.items.find(i => i.id === {q['id']}).az"); t2 = E("(e => e ? e.innerText : '')(document.querySelector('.gg-blick'))"); u1 = E('GBAU.ui.undo.length')
+            ck('one click turns the bench, one step of „Rückgängig“', az != q['az'] and 'Nachbarhof' not in t2.split('.')[0] and u1 == u0 + 1, json.dumps({'az': [q['az'], az], 'Text': t2, 'Schritte': u1 - u0}, ensure_ascii=False))
+            pg.screenshot(path=os.path.join(OUT, 'blick_2.jpg'), type='jpeg', quality=88)
+            E('GBAU.undo(); 0'); steps(6)
+            ck('… and it looks as before', J(f"GBAU.state.items.find(i => i.id === {q['id']}).az") == q['az'])
         for gid in [i for i in fertig + [s['id'] for s in stile] if not NUR or i in NUR]:
             n0, t0 = len(errs), time.time()
             E("GGFERTIG.abend(false); GGSONNE.jahreszeit('sommer'); VS25.uhr(17.6); 0"); steps(4)
@@ -90,6 +116,8 @@ with lib.browser() as b:
             steps(12); raf(3); time.sleep(0.8); steps(12)
             bad = berater()
             ck(f'{gid}: laid, the advisers content', bool(r.get('ok')) and E('GBAU.state.items.length') > 20 and not bad, json.dumps({'s': round(time.time() - t0, 1), 'Teile': E('GBAU.state.items.length'), 'Berater': bad[:4]}, ensure_ascii=False))
+            weg = J("Object.entries(GBAU.state.best || {}).filter(([k, c]) => k.startsWith('h:') && c.weg).map(([k]) => k)")
+            ck(f'{gid}: the two planting holes of today are filled in the draft, the project list says so', 'h:pflanzloecher' in weg and 'Pflanzlöcher verfüllen' in J('(GBPROJ.raeumen(GBAU.state.best) || {}).satz || ""'), json.dumps(weg))
             E("GGANSICHT.geh('vogel', { sofort: true, ganz: true }); 0"); steps(6)
             bild(gid + '_1_oben', f'GAME.orbit(203, 60, 60, [{m[0]}, {m[1]}, 0])')
             p, q = (J('GGFERTIG.platz(0)'), J('GGFERTIG.platz(1)')) if gid in fertig else (J('VS25.auf(0.3)'), J('VS25.auf(0.62)'))
@@ -123,6 +151,9 @@ with lib.browser() as b:
             E("GGFERTIG.abend(false); GGSONNE.jahreszeit('winter'); VS25.uhr(12.4); 0"); steps(10); raf(2); time.sleep(0.5); steps(10)
             if p:
                 bild(gid + '_7_winter', zu_fuss(p))
+            lav = J("GBAU.state.items.filter(i => i.typ === 'hecke-frei' && i.o.hecke === 'lavendel').map(i => GB3D.keyOf(i).includes('|w' + GBKARTEN.woche()))")
+            if lav:
+                ck(f'{gid}: the lavender along the path has its winter too', all(lav), json.dumps(lav))
             neu = [e for e in errs[n0:] if '404' not in e and 'marked for update' not in e]
             ck(f'{gid}: no page error', not neu, json.dumps([e[:240] for e in neu[:4]]))
     except Exception as e:

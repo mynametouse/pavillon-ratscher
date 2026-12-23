@@ -168,7 +168,7 @@ export const GGD_LICHT = {
     {
       id: 'wandleuchte',
       name: 'Wandleuchte, auf und ab',
-      text: 'Schlichtes Zinkrohr, das nach oben und unten leuchtet – zwei Lichtkegel an der Hauswand, am 12-Volt-Kabel oder mit Akku.',
+      text: 'Schlichtes Zinkrohr mit zwei Lichtkegeln an der Hauswand, am 12-Volt-Kabel oder mit Akku.',
       kat: 'licht',
       bau: 'wandleuchte',
       mass: [0.09, 0.24, 0.13],

@@ -6,9 +6,10 @@ import { GBKAT } from '../../src/gbau/gb_katalog.js';
 import { GBBAU } from '../../src/gbau/gb_bau.js';
 import { GBLISTE } from '../../src/gbau/gb_liste.js';
 import { GBWERK } from '../../src/gbau/gb_werk.js';
+import { GBHEFTBILD } from '../../src/gbau/gb_heft_bild.js';
 
 const RANG = ['lager', 'zuschnitt', 'hobel', 'leim', 'trocken', 'plan', 'fraes', 'schleif', 'oel', 'regal', 'neben'];
-const TYPEN = GBKAT.TYPEN.filter(T => T.gruppe === 'Werkstatt' && T.id.startsWith('ws-')); // (v25-fertigung: the board shop's own cell stands in the same group)
+const TYPEN = GBKAT.TYPEN.filter(T => T.masch && T.gruppe === 'Werkstatt' && T.id.startsWith('ws-')); // (v25-fertigung: the board shop's own cell stands in the same group; the duct is drawn, below)
 // every choice with every other
 const alle = T => (T.wahl || []).reduce((L, e) => L.flatMap(o => e.opt.map(q => ({ ...o, [e.k]: q.id }))), [{}]);
 const ok = v => Number.isFinite(v);
@@ -181,4 +182,43 @@ test('how it is set up: every step holds, the pieces weigh together what the mac
         for (const k of ['titel', 'was', 'achten', 'fehler', 'sicher'])
           assert.ok(!/\b(du|dir|dich|dein\w*|undefined|NaN)\b/i.test(s[k] || ''), `${wo} ${s.titel}: ${s[k]}`);
     }
+});
+
+test('the duct: drawn from point to point, elbows, stands and gates on the list, it hangs on nothing thin', () => {
+  const T = GBKAT.typ('ws-rohr');
+  assert.equal(T.frei, 'linie');
+  for (const dn of ['100', '125', '160'])
+    for (const ab of ['beide', 'eins', 'keiner']) {
+      const B = GBBAU.build('ws-rohr', { dn, ab, f: { p: [[-3, -1], [1, -1], [1, 2], [4, 2]], b: 0.16 } }), // prettier-ignore
+        wo = dn + ' ' + ab,
+        n = k => (B.list.find(r => r.bez.startsWith(k)) || { m2: 0 }).m2;
+      assert.ok(dreiecke(B) < 9000, wo);
+      assert.equal(n('Absperrschieber'), { beide: 2, eins: 1, keiner: 0 }[ab], wo);
+      assert.equal(n('Bogen'), 2 + { beide: 2, eins: 1, keiner: 0 }[ab], wo);
+      assert.ok(n('Rohrständer') >= 5 && B.cols.length === n('Rohrständer'), wo);
+      // ten metres along the way, and the drops
+      assert.ok(
+        Math.abs(n('Wickelfalzrohr') - 10 - { beide: 2, eins: 1, keiner: 0 }[ab] * 1.58) < 0.2,
+        wo + ' ' + n('Wickelfalzrohr')
+      );
+      assert.deepEqual(GBWERK.pruefe(B, GBWERK.planVon(B)), [], wo);
+      const s = GBLISTE.summe(B).alles;
+      assert.ok(s > 180 && s < 700, wo + ' ' + s);
+    }
+});
+
+test('the booklet draws a machine as it stands: every body fills its own box, upright', () => {
+  for (const id of ['ws-tischkreissaege', 'ws-absaugung', 'ws-blockbandsaege', 'ws-rohr']) {
+    const B = GBBAU.build(id, {});
+    for (const p of B.parts.filter(q => q.mw)) {
+      const K = GBHEFTBILD.koerper(p);
+      for (let c = 0; c < 3; c++) {
+        const L = K.V.map(v => v[c]);
+        assert.ok(
+          Math.abs(Math.min(...L) - p.a[2 * c]) < 2e-3 && Math.abs(Math.max(...L) - p.a[2 * c + 1]) < 2.5e-3,
+          `${id} ${p.bt} ${'xyz'[c]}`
+        );
+      }
+    }
+  }
 });

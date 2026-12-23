@@ -682,10 +682,10 @@ bool flIn( vec2 q, float s, vec4 pm, float jit ) {
 float flDing = 0.0; // natur-stauden: a thing stands, lies or opens here or a hand's breadth beside (bw_frei.js): nothing wild
 float flCode( vec2 q ) {
   vec2 s = ( q - uBwS.xy ) * uBwS.zw;
-  if ( s.x > 0.0 && s.y > 0.0 && s.x < 1.0 && s.y < 1.0 ) { vec4 t = texture( tBwS, s ); flDing = t.g; return floor( t.r * 255.0 + 0.5 ); }
-  vec2 g = ( q - uBwG.xy ) * uBwG.zw;
-  if ( g.x <= 0.0 || g.y <= 0.0 || g.x >= 1.0 || g.y >= 1.0 ) return 0.0;
-  return floor( texture( tBwG, g ).r * 255.0 + 0.5 );
+  float c = 0.0; // (v25-fluss: one way out, X4000)
+  if ( s.x > 0.0 && s.y > 0.0 && s.x < 1.0 && s.y < 1.0 ) { vec4 t = texture( tBwS, s ); flDing = t.g; c = t.r; }
+  else { vec2 g = ( q - uBwG.xy ) * uBwG.zw; if ( g.x > 0.0 && g.y > 0.0 && g.x < 1.0 && g.y < 1.0 ) c = texture( tBwG, g ).r; }
+  return floor( c * 255.0 + 0.5 );
 }
 // this field's last cut before today (−1: none this year) and the grass's height now – the same fields as the blades' (bw_halm.js bwHeight)
 float flLast( int c, vec2 q, out float h ) {
@@ -943,8 +943,15 @@ void flPlant( out vec3 P ) {
       mesh.userData.noMerge = true;
       mesh.name = 'bewuchs-blumen-' + R.tag;
       // the tiles of the ring (nearest first) as far as flowers stand
+      // (v25-blick: from higher up a flower is finer than a pixel and its leaves a black speck – over the garden seen from 50 m the neighbour's meadow was
+      // peppered with them. Their ring draws in towards the camera's foot from 14 m up and is gone at 26 m)
+      const fr = mat.userData.ringU.uBwFr.value,
+        [a0, a1] = [fr.x, fr.y];
       mesh.onBeforeRender = () => {
-        g.instanceCount = R.within ? R.within(rF + R.size * 0.75) : R.P.g.instanceCount;
+        const k = 1 - THREE.MathUtils.smoothstep(R.hoch || 0, 14, 26);
+        fr.x = a0 * k;
+        fr.y = Math.max(0.01, a1 * k);
+        g.instanceCount = k < 0.02 ? 0 : R.within ? R.within(rF * k + R.size * 0.75) : R.P.g.instanceCount;
       };
       scene.add(mesh);
       S.meshes.push({ mesh, R, F });

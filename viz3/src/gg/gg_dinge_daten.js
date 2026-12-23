@@ -692,7 +692,7 @@ export const GGDATEN = (() => {
     {
       id: 'saunalampe',
       name: 'Saunalampe',
-      text: 'Birne hinter einem halbrunden Schirm aus Holzleisten – blendet nicht. Hitzefest und mit 12 Volt Schutzkleinspannung am Kabel.',
+      text: 'Birne hinter einem halbrunden Schirm aus Holzleisten – blendet nicht. Hitzefest, am 12-Volt-Kabel.',
       kat: 'licht',
       bau: 'saunalampe',
       mass: [0.2, 0.28, 0.11],

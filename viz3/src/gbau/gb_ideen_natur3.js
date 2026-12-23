@@ -787,6 +787,9 @@ export const GBIDNATUR3 = X => {
     merk(W, 'waldrand', e, 90);
     if (bank) {
       ding(W, ['laternen-gruppe', 'laterne'], ...ort(bank.it, 1.35, 0.2), aus, { st, spiel: 0.6 });
+      // (v25-stimmig: a string of lights behind it – at night two lit places look at each other across the meadow; without it the trees were a dark wall)
+      if (W.organ.waldlicht)
+        ding(W, ['lichterkette-pfosten'], ...ort(bank.it, 0, -1.1), aus, { st, spiel: 0.6, schief: 2 });
       ziel(W, ort(bank.it, 0, 1.1), 2, 1.6);
     } else ziel(W, ring([T.x, T.y], aus, Math.max(1.6, T.r * 0.75)), 2, 2);
     W.waldE = { baeume, str, seite, aus };
@@ -863,6 +866,12 @@ export const GBIDNATUR3 = X => {
                 0.7 * Math.abs(feld(W, 'dB', x, y) - 12.2) +
                 0.05 * Math.min(6, feld(W, 'dG', x, y));
               for (const g of gut) if (weit(g, [x, y]) < 9) v -= 5;
+              // v25-stimmig: past the bushes of the bank, not into them
+              if (L.site.busch && L.site.busch.length) {
+                const l = N.lot(line, [x, y]).p;
+                for (const b of L.site.busch)
+                  if (N.randD([[x, y], l], b[0], b[1], true) < 0.8 * b[2]) v -= weit(b, l) < 3 ? 0.7 : 1.5;
+              }
               return v;
             },
             // (farther off, houses stand between: nobody sees the water from there)
@@ -945,6 +954,8 @@ export const GBIDNATUR3 = X => {
           ].map(e => punkt(e[0], e[1]));
         if (P.some(p => F.abstand(S.boundary, p[0], p[1]) < 0.3)) continue;
         if ((S.trees || []).some(t => inP([t[0], t[1]], P) || X.edgeDist(t[0], t[1], P) < 0.45)) continue;
+        // v25-stimmig: nor in the elder and hazel that grow along the brook today
+        if ((S.busch || []).some(b => inP([b[0], b[1]], P) || X.edgeDist(b[0], b[1], P) < 0.75 * b[2])) continue;
         if (S.bridge && N.nahe(P, S.bridge, 0.9)) continue;
         if ((S.orte || []).some(e => X.edgeDist(e.x, e.y, P) < e.r || inP([e.x, e.y], P))) continue;
         if (W.wege.some(k => k.L.some(p => inP(p, P)))) continue;

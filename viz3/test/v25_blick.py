@@ -3,7 +3,7 @@
 #   g   what is laid out: '' the garden of today, a ready-made garden (GGFERTIG), 'stil:<id>' a style garden (GBIDEEN.erzeuge), 'bau:<types>' things set on the free lawn
 #   p, z   the eye and what it looks at: [x, y, metres above the ground there] on the site · 'platz:<n>', 'weg:<share>' a garden's own place, its main path at a share of its
 #   length · 'orbit:az,el,r[,x,y]' from above · 'bau:<i>' in the frame of thing i (p, z then x right, y out of the front, z up)
-#   f the vertical field of view · h the hour · t the mood of the menu (GGSTIMMUNG: abend, lampen, schnee …)
+#   f the vertical field of view · h the hour · j the season (sommer; winter: December without snow) · t the mood of the menu (GGSTIMMUNG: abend, lampen, schnee …)
 # Pictures: out/v25_blick/<name>.jpg; each one's draw calls and triangles stand in the log and in out/v25_blick/kosten.json.
 #   python3 viz3/test/run.py --serve v25_blick            (:heute, :gaerten, :bauten  one part)
 import sys, os, json, time, traceback
@@ -59,7 +59,7 @@ with lib.browser() as b:
             steps(2); raf(1); time.sleep(0.3)
         return None
 
-    stand = {'g': None, 'h': None, 't': None, 'ids': []}
+    stand = {'g': None, 'h': None, 't': None, 'j': None, 'ids': []}
 
     def lege(g):
         if stand['g'] == g: return
@@ -82,14 +82,14 @@ with lib.browser() as b:
         stand['g'] = g
 
     def licht(v):
-        t, h = v.get('t', ''), v.get('h', 15.5)
-        if (t, h) == (stand['t'], stand['h']): return
+        t, h, j = v.get('t', ''), v.get('h', 15.5), v.get('j', 'sommer')
+        if (t, h, j) == (stand['t'], stand['h'], stand['j']): return
         if stand['t'] and t != stand['t']: E("GGSTIMMUNG.zurueck(); 0"); steps(4)
         if t: E(f"GGSTIMMUNG.waehle('{t}'); 0"); steps(6)
-        else: E(f"GGSONNE.jahreszeit('sommer'); VB.uhr({h}); 0")
+        else: E(f"GGSONNE.jahreszeit('{j}'); VB.uhr({h}); 0")
         steps(8); lib.settle_light(pg); steps(14)
         E('window.GGABEND && GGABEND.sofort && GGABEND.sofort(); 0'); steps(6)
-        stand['t'], stand['h'] = t, h
+        stand['t'], stand['h'], stand['j'] = t, h, j
 
     def bild(v):
         lege(v.get('g', '')); licht(v)

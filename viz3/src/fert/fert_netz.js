@@ -394,16 +394,21 @@ export const FNETZ = (() => {
     for (const [k, g] of Object.entries(R)) {
       const n = g.pos.length,
         pos = new Array(n),
-        nor = new Array(n);
+        nor = new Array(n),
+        a = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9]; // its box: the booklet and the plan ask for it (gbau/gb_heft.js, gb_werk.js)
       for (let i = 0; i < n; i += 3) {
         pos[i] = g.pos[i];
         pos[i + 1] = -g.pos[i + 2];
         pos[i + 2] = g.pos[i + 1];
+        for (let j = 0; j < 3; j++) {
+          a[2 * j] = Math.min(a[2 * j], pos[i + j]);
+          a[2 * j + 1] = Math.max(a[2 * j + 1], pos[i + j]);
+        }
         nor[i] = g.nor[i];
         nor[i + 1] = -g.nor[i + 2];
         nor[i + 2] = g.nor[i + 1];
       }
-      K.P.push({ t: 'netz', m: wohin(k), ph, bt, pos, nor, tri: Array.from(g.idx), c: Array.from(g.col) });
+      if (n) K.P.push({ t: 'netz', m: wohin(k), ph, bt, a, pos, nor, tri: Array.from(g.idx), c: Array.from(g.col) });
     }
   }
   // a net cut into what stands below the height z and the rest, triangle by triangle: [below, above]

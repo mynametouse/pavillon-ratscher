@@ -6,17 +6,32 @@
 //   node tools/pruef/sinn.mjs --bis 2               down to this severity (1 disturbs at once, 2 one notices, 3 a trifle; default 3)
 //   node tools/pruef/sinn.mjs --json liste.json     the findings as a file as well
 //   node tools/pruef/sinn.mjs --seeds 3             so many mixtures of every garden (default 1)
+//   PAV_ROOT=/other/copy node tools/pruef/sinn.mjs --neu   another working copy, there only what this one does not have yet
 // Ends with 1 as soon as there is a finding of severity 1 that BEKANNT does not explain.
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { drei, pruefeDing } from './ding.mjs';
 import { pruefeGarten } from './garten.mjs';
 import { pruefeBau } from './stueck.mjs';
-import { welt } from './welt.mjs';
+import { WURZEL, welt } from './welt.mjs';
 // what looks wrong to the tool and is right: [type, kind of finding, part of the text, why]
 export const BEKANNT = [];
-const V = new URL('../../viz3/', import.meta.url),
+const V = new URL('viz3/', WURZEL),
   lies = f => JSON.parse(fs.readFileSync(new URL(f, V), 'utf8'));
+// what a module takes from the page's window without importing it (in the page everything is loaded): its module is loaded here as well
+async function fenster(W, f) {
+  const O = 'src/gbau/',
+    s = fs.readFileSync(new URL('src/' + f, V), 'utf8'),
+    N = [...new Set(s.match(/\bGB[A-Z0-9]{3,}\b/g))].filter(
+      n => !(n in globalThis) && !new RegExp(`^import \\{[^}]*\\b${n}\\b|export const ${n}\\b`, 'm').test(s)
+    );
+  if (N.length)
+    for (const d of fs.readdirSync(new URL(O, V)).filter(d => d.endsWith('.js'))) {
+      const q = fs.readFileSync(new URL(O + d, V), 'utf8');
+      if (N.some(n => q.includes(`window.${n} = ${n};`)))
+        await W.hol('gbau/' + d).catch(e => console.error(`${d}: ${e.message}`));
+    }
+}
 let M = null;
 // the program's modules, once
 export async function module() {
@@ -33,6 +48,7 @@ export async function module() {
     { GPMODEL } = await W.hol('gplan/gplan_model.js'),
     { GPSUN } = await W.hol('gplan/gplan_sun.js');
   const { GBINNEN } = await W.hol('gbau/gb_innen.js');
+  await fenster(W, 'gbau/gb_3d.js');
   GBIDEEN.dinge = GGDATEN;
   const P = 'extra/pflanzen/dist/gartenplaner/',
     DB = GPMODEL.index({

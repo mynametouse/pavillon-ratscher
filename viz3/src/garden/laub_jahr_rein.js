@@ -112,7 +112,8 @@ export const LAUBREIN = (() => {
       { was: 'frucht', von: 250, bis: 330, bild: 'laub_hecke_beeren' },
     ],
   };
-  const REISIG = { anteil: 0.2, farbe: [0.12, 0.108, 0.1] };
+  // (v25-blick: zweige – the share when the kind already wears its bare twig instead of leaves)
+  const REISIG = { anteil: 0.2, zweige: 0.42, farbe: [0.12, 0.108, 0.1] };
   const lerp = (a, b, t) => a + (b - a) * t,
     mix = (A, B, t) => [lerp(A[0], B[0], t), lerp(A[1], B[1], t), lerp(A[2], B[2], t)],
     clamp01 = v => Math.max(0, Math.min(1, v));

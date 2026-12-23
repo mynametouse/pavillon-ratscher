@@ -344,7 +344,7 @@ export const GBKAT = (() => {
         tuer: 'glas',
         fenster: 'keine',
         innen: 'gewaechshaus',
-        klima: 'wachs', // v25-roboter
+        klima: 'hand', // (v25-roboter; by hand unless one asks: a greenhouse planned before stays what it was, look and price)
         regen: true,
         fund: 'platten',
       }),

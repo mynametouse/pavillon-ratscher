@@ -136,7 +136,9 @@ export const GBAU = (() => {
       }
     }
   }
+  let liest = false; // v25-haerte: the plan is being read again – nothing to keep
   const save = () =>
+    !liest &&
     SAVE.set(KS, {
       v: 1,
       ...GBLAGE.marke(),
@@ -479,9 +481,12 @@ export const GBAU = (() => {
         );
     }
   }
-  // v25-maschinen: under a roof a machine drops its chips on the floor; on the lawn there are none
+  // v25-maschinen: under a roof (o.spaene) a machine drops its chips on the floor, on the lawn there are none; the duct's floor is level there
   function spaene() {
-    const M = ST.items.filter(it => (GBKAT.typ(it.typ) || {}).masch);
+    const M = ST.items.filter(it => {
+      const T = GBKAT.typ(it.typ) || {};
+      return T.masch || T.aufBoden;
+    });
     if (!M.length) return;
     const H = ST.items.filter(it => ['haus', 'offen'].includes((GBKAT.typ(it.typ) || {}).kind)),
       heute = GPLAN.site ? GPLAN.site().buildings : [];
@@ -2146,6 +2151,25 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
       stufe: true,
     });
   }
+  // v25-haerte: planned on in another window of the page – this one shows the same plan (core/save.js folge)
+  SAVE.folge(KS, () => {
+    if (!SAVE.get(KS)) return;
+    if (U.arm) arm(null);
+    liest = true;
+    try {
+      ST.entw = { cur: 'A', rest: {}, namen: {} };
+      load();
+      Object.assign(U, { sel: 0, focus: null, drag: null, undo: [], redo: [] });
+      U.built.clear();
+      U.oeff.clear();
+      changed();
+    } finally {
+      liest = false;
+    }
+    KERN.emit('gbau:entwurf', { k: ST.entw.cur });
+    KERN.emit('gbau:gelesen', { k: ST.entw.cur });
+    if (U.on) toast('Im anderen Fenster weitergeplant – hier steht jetzt derselbe Stand.', 3600);
+  });
   // ---------------- start and end of the mode ----------------
   // v25-haerte: once, when the opening flight is over: something in the drafts waits for the newer version
   function fremdSage() {

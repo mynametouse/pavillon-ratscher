@@ -278,6 +278,7 @@ with lib.browser() as b:
             if n in (4, 50): bild(f'w_ankommen_{n}')
             if n == 20: time.sleep(0.7); zu = J('EL.drueber()')
         da = E('BLENDE.an'); K.pop(); steps(4); raf(2); lib.page_shot(pg, OUT, 'w_ankommen_oben'); steps(56); time.sleep(1.4); steps(2); end = J('EL.kam()'); D = [math.dist(K[i]['p'], K[i + 1]['p']) for i in range(len(K) - 1)]
+        # (3.8 s since the way leads over the bridge – 76 steps of 0.05 s, and one or two more while the light of the planner comes in)
         ck('the first time one comes in by the gate at eye height, a few steps, then the garden from above dissolves in', E('window.__a') is True and all(k['p'][2] < 2.5 for k in K) and 70 < n < 90 and max(D) < 0.12 and da and math.dist(end['p'], ref['p']) < 0.05, json.dumps([n * 0.05, K[0]['p'], round(max(D), 3), da, end['p'], ref['p']]))
         ck('… the tools come to hand only up there', bool(zu) and zu['anteil'] == 0 and J('EL.drueber()')['anteil'] > 0.05 and not E('document.body.dataset.ankommen'), json.dumps([zu, J('EL.drueber()')]))
         E("GGHINEIN.S.zuletzt = -99; GGANSICHT.geh('fuss'); 0"); steps(44); bild('w_erster_schritt'); E("GGANSICHT.geh('vogel', { ganz: true, sofort: true }); 0"); steps(4)

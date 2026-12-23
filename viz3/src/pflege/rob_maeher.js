@@ -317,7 +317,7 @@ export const ROBMAEHER = (() => {
     F.rohr('kupfer', [[0.3, q.y0 + 0.02, zu(q.y0) + 0.026], [0.3, q.y0 - 0.055, zu(q.y0) + 0.02]], 0.0085, { biege: 0 }); // prettier-ignore
     for (let i = 0; i < 13; i++) F.ring('kupfer', [0.3, q.y0 - 0.052, zu(q.y0) + 0.004 - i * 0.0265], 0.0115, 0.0016, { ax: i % 2 ? 'x' : 'y', seg: 8 }); // prettier-ignore
     K.teil('Dachbegrünung');
-    R.sedum({ x0: -q.x + 0.001, x1: q.x - 0.001, y0: q.y0 + 0.001, y1: q.y1 - 0.001, z: [[q.y0, zu(q.y0) + 0.036], [q.y1, zu(q.y1) + 0.036]], k: 3, hoch: 0.026, dicht: 520 }); // prettier-ignore
+    R.sedum({ x0: -q.x + 0.001, x1: q.x - 0.001, y0: q.y0 + 0.001, y1: q.y1 - 0.001, z: [[q.y0, zu(q.y0) + 0.036], [q.y1, zu(q.y1) + 0.036]], k: 3, hoch: 0.026, dicht: 380 }); // prettier-ignore
   }
 
   function bau(K, o) {

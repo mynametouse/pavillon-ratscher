@@ -104,8 +104,7 @@ test('every building of the catalogue has a plan; areas, fences and a thing on i
     assert.ok(W.name && W.annahmen.every(a => a.text && ['angenommen', 'modell'].includes(a.art)), tag);
     if (T.kind === 'klein')
       assert.ok(
-        // (v25-maschinen, v25-fertigung: a machine brings its own)
-        GBWKLEIN.typen.includes(T.id) || (T.vs && (T.vs.schritte || T.vs.werk)) || [T.werk, T.auf].some(q => q && q.schritte),
+        GBWKLEIN.typen.includes(T.id) || (T.vs && (T.vs.schritte || T.vs.werk)) || (T.auf && T.auf.schritte), // (v25-fertigung: a machine of the workshop)
         T.id + ' has a plan of its own, not the general one'
       );
     // the steps go with the building's phases

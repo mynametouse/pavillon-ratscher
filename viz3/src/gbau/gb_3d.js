@@ -85,6 +85,12 @@ export const GB3D = (() => {
     'bestand:holz': () => P(0x9c8460, { roughness: 0.95 }),
     daemmung: () => P(0xcdbb86, { roughness: 1 }),
     werk_osb: () => MAT.osb, // v25-werkstatt: plywood sheets on a workshop's sides
+    werk_estrich: () => {
+      // v25-werkstatt: a floated floor is lighter and smoother than the concrete of a footing (the same photo, the same program)
+      const m = pbrMat('concrete', { fallback: 0xb2aea6, nrm: 0.4, rough: 1.2 });
+      m.color.setRGB(1.9, 1.86, 1.78);
+      return m;
+    },
     eiche: () => MAT.oak,
     moebel: () => MAT.larch,
     liner: () => dimIndoor(boardMat(0xecc98f, 0.09, false, { wear: 0.03 }), 0.6, 0.35),
@@ -1186,7 +1192,7 @@ export const GB3D = (() => {
   KERN.tick(() => {
     let any = false;
     for (const L of LIVE.values())
-      if (PFL.has(L.it.typ) || L.B.o.qLaden) {
+      if (istPfl(L.it) || L.B.o.qLaden) {
         // natur-budget: (a house with flower boxes too)
         any = true;
         break;
@@ -1236,12 +1242,16 @@ export const GB3D = (() => {
     'kuechenmodul',
   ])
     PFL.add(id); // natur-hirnholz: planters, pots of herbs
+  // v25-stimmig: lavender along a path and what grows in a dry wall have their year too (a hedge of lavender stood in full bloom in January); the other hedges
+  // change with their material (gb_linie_bild.js) and are not built anew
+  const istPfl = it =>
+    PFL.has(it.typ) || it.typ === 'mauer-frei' || (it.typ === 'hecke-frei' && !!it.o && it.o.hecke === 'lavendel');
   const keyOf = it =>
     it.typ +
     (it.o && it.o.qLaden ? '|w' + GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-') : '') + // natur-budget: a house with flower boxes
     '|' +
     JSON.stringify(GBKAT.opts(it.typ, it.o)) +
-    (PFL.has(it.typ) ? '|w' + GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-') : '') +
+    (istPfl(it) ? '|w' + GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-') : '') +
     (PFL.has(it.typ) && window.GGERNTE ? GGERNTE.schluessel(it.id) : '') + // natur-ernte: what was harvested here
     (GBWEG.leicht === it.id ? '|leicht' : ''); // natur-wege
   const rotOf = it => {
@@ -1264,7 +1274,7 @@ export const GB3D = (() => {
       const d = floorAt(it.x, it.y, z + zb) - z - zb;
       return Math.abs(d) < 0.12 ? z + d : z;
     }
-    return T && (T.vs || T.masch) ? Math.max(z, Math.min(z + 0.9, floorAt(it.x, it.y, z + 0.5))) : z; // (v25-maschinen: a machine too)
+    return T && (T.vs || T.masch || T.aufBoden) ? Math.max(z, Math.min(z + 0.9, floorAt(it.x, it.y, z + 0.5))) : z; // (v25-maschinen: a machine too)
   };
   // no lawn under a building: garden/grass.js GRASS.bare(id, rect | null) – the vegetation template follows
   // natur-flaechen: a mound came, moved or went – everything lies on the ground anew

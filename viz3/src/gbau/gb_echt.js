@@ -14,7 +14,9 @@ import * as THREE from 'three';
 import { QS, scene } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
+import { rectCorners } from '../core/geo.js';
 import { sun } from '../garden/env.js';
+import { WORKS } from '../garden/workshop.js';
 import { BLOBS } from '../npc/npc.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBECHTREIN } from './gb_echt_rein.js';
@@ -120,7 +122,7 @@ export const GBECHT = (() => {
     S.an && HEUTE.on && Number.isFinite(r) ? Math.min(64, Math.max(16, Math.ceil((r * 0.7) / 8) * 8)) : 16;
   // ---------------- the garden of today: its buildings and trees, while the garden mode is on ----------------
   const HEUTE = { mesh: null, site: null, tag: -1, laub: -1, on: false },
-    ART = { carport: 'offen', greenhouse: 'glas' };
+    ART = { carport: 'offen', werkstatt: 'offen', greenhouse: 'glas' };
   // the game's day as garden/laub_jahr.js counts it: the clock's day and the date's offset („Jahreszeit“ sets the date by DN.e0)
   const tag = () =>
     (window.DN ? Number(window.DN.e0) || 0 : 0) +
@@ -160,10 +162,11 @@ export const GBECHT = (() => {
         return;
       }
       const t0 = performance.now(),
+        // v25-blick: the workshop's outlines are the ground it takes up; the shade is its roofs' (garden/workshop.js)
+        werk = site.buildings.find(b => b.key === 'werkstatt'),
         bau = site.buildings
-          .filter(b => b.key !== 'pavillon')
-          // natur-boden: the workshop's third outline is the ground of its band saw, no house – it lay on the lawn as a black cloud
-          .filter((b, i, L) => !(b.key === 'werkstatt' && L.findIndex(q => q.key === b.key) + 2 === i))
+          .filter(b => b.key !== 'pavillon' && b.key !== 'werkstatt')
+          .concat(werk ? WORKS.daecher().map(r => ({ key: 'werkstatt', h: 2.4, foot: rectCorners(r) })) : [])
           .map(b => ({ foot: b.foot, h: b.h, art: ART[b.key] || 'zu' })),
         baum = site.trees,
         boden = (x, y) => {

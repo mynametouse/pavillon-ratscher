@@ -118,7 +118,7 @@ export const GGZONEN = (() => {
   // natur-versorgung: devices and lines have their own search (gg/gg_versorgung_ort.js), the rules of buildings say nothing about them
   const geraet = typ => {
     const T = typ && !String(typ).startsWith('v:') && GBKAT.typ(typ);
-    return !!T && (!!T.vs || typ === 'leitung');
+    return !!T && (!!T.vs || !!T.masch || typ === 'leitung'); // (v25-werkstatt: a machine stands in a workshop – its own marks say where it is too narrow)
   };
   // natur-wege: what is drawn with the mouse goes wherever the hand goes – a red and green ground would only hide it
   const frei = typ => typeof typ === 'string' && !!(GBKAT.typ(typ) || {}).frei;
@@ -154,7 +154,8 @@ export const GGZONEN = (() => {
     if (window.GGEINR && window.GGEINR.id) return null;
     const gs = G && G.sel && G.sel.art === 'bau' ? G.sel.id : null,
       wahl = ding(ui.sel) || (gs !== null ? ding(gs) : null);
-    return wahl && !geraet(wahl.typ) && !frei(wahl.typ)
+    // (v25-werkstatt: a workshop chosen shows the room round its machines on its floor; the ground takes its colours while it is dragged)
+    return wahl && !geraet(wahl.typ) && !frei(wahl.typ) && wahl.typ !== 'werkschuppen'
       ? { spec: { typ: wahl.typ, o: wahl.o, az: wahl.az }, ohne: wahl.id, grund: 'wahl' }
       : null;
   }
@@ -584,7 +585,9 @@ export const GGZONEN = (() => {
     // v25-menue: the chosen thing moved or turned by a key or a button (not: painted, made larger) – its ground for a moment
     const it = gewaehlt(),
       l = it ? [it.id, it.x, it.y, it.az].join('|') : '';
-    if (it && U.lage !== l && U.lage.startsWith(it.id + '|')) U.nachT = jetzt();
+    // … let go after a drag: at once (the properties come back to where the legend stood)
+    if (it && U.lage !== l && U.lage.startsWith(it.id + '|') && !(U.ziel && U.ziel.grund === 'zieht'))
+      U.nachT = jetzt();
     U.lage = l;
   });
   // (… and where it stood, from the moment it was chosen)

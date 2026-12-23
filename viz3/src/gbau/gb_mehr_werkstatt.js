@@ -20,6 +20,7 @@ import { MODNEBEN } from '../werk/mod_neben.js';
 import { MODMOEBEL } from '../werk/mod_moebel.js';
 import { MODGROSS } from '../werk/mod_gross.js';
 import { MODSCHRITTE } from '../werk/mod_schritte.js';
+import { MODROHR } from '../werk/mod_rohr.js';
 import { VSWERK } from '../vs/vs_werk.js';
 export const WSMASCH = (() => {
   const TAG = '23.12.2026',
@@ -1353,12 +1354,35 @@ export const WSMASCH = (() => {
       ph: 1,
     });
     B.zE = m.h;
-    B.phasen = VSWERK.phasen(T0.werk);
+    B.phasen = VSWERK.phasen(T0.auf);
     B.info = Object.assign({ werkstatt: { rang: M.rang, technik: t } }, B.info || {});
     return B;
   }
-  const typen = (H, FEST) =>
-    L.map(M => {
+  // other words one may look for them by
+  const SUCH = {
+    'ws-blockbandsaege': 'sägewerk blocksäge mobilsäge bandsäge stamm bretter schneiden schienen',
+    'ws-kappsaege': 'gehrungssäge zugsäge kapp ablängen rollentisch kreissäge',
+    'ws-formatsaege': 'formatkreissäge plattensäge schiebetischsäge kreissäge schreiner',
+    'ws-tischkreissaege': 'kreissäge leisten sägen schiebeschlitten baukreissäge',
+    'ws-bandsaege': 'auftrennen säge kurven tischbandsäge',
+    'ws-hobel': 'abrichte dickte abrichthobel dickenhobel hobelmaschine',
+    'ws-trommelschleifer': 'walzenschleifer zylinderschleifer schleifmaschine planschleifen stirnholz',
+    'ws-breitband': 'breitbandschleifer schleifmaschine kalibrieren industrie',
+    'ws-kantenschleifer': 'bandschleifer schleifmaschine kanten',
+    'ws-bohrmaschine': 'ständerbohrmaschine säulenbohrmaschine tischbohrmaschine bohren',
+    'ws-absaugung': 'späne staub absauganlage spänesauger zyklon filter',
+    'ws-kompressor': 'druckluft luft pressluft',
+    'ws-hobelbank': 'werkbank zange schreiner tischler',
+    'ws-leimtisch': 'zwingen verleimen leimen arbeitstisch',
+    'ws-presse': 'verleimpresse rahmenpresse zwingen verleimen leimen',
+    'ws-kragarm': 'holzlager bretterregal regal lagern leisten',
+    'ws-plattenwagen': 'platten transportwagen rollwagen sperrholz',
+    'ws-trockenregal': 'hordenwagen ölen trocknen regal rollregal',
+    'ws-packtisch': 'versand verpacken karton paket',
+    'ws-trockenkammer': 'holztrocknung entfeuchter trocknen bretter',
+  };
+  const typen = (H, FEST) => [
+    ...L.map(M => {
       const def = Object.fromEntries((M.wahl || []).map(e => [e.k, e.def])),
         A = M.masse(def),
         A0 = M.technik(def);
@@ -1368,6 +1392,7 @@ export const WSMASCH = (() => {
         gruppe: 'Werkstatt',
         kind: 'klein',
         text: M.text,
+        such: SUCH[M.id],
         def: H(Object.assign({ w: A.w, d: A.d, h: A.h, dach: 'pergola', neig: 0, ueb: 0, regen: false }, def)),
         lim: { w: [A.w, A.w], d: [A.d, A.d], h: [A.h, A.h] }, // no handles: its size follows from its choices (passe)
         gr: [],
@@ -1387,14 +1412,16 @@ export const WSMASCH = (() => {
         },
         masch: masch[M.id],
         // how it is set up, in the words of vs/vs_werk.js
-        werk: { phasen: MODSCHRITTE.phasen(!A0.kw), schritte: o => MODSCHRITTE.schritte(M.id, masch[M.id], o) },
+        auf: { phasen: MODSCHRITTE.phasen(!A0.kw), schritte: o => MODSCHRITTE.schritte(M.id, masch[M.id], o) },
         ohneBild: !MODELL[M.id],
         ohneKarte: !MODELL[M.id],
       };
-    });
+    }),
+    MODROHR.typ(H, FEST), // the pipes between them
+  ];
   return {
     typen,
-    klein: Object.fromEntries(L.map(M => [M.id, klein])),
+    klein: Object.assign(Object.fromEntries(L.map(M => [M.id, klein])), { 'ws-rohr': MODROHR.klein }),
     masch,
     KENN: L.map(M => M.id),
     MODELL,

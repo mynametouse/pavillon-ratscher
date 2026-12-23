@@ -13,7 +13,7 @@ import { VSWFORM } from '../vs/vs_wasser_form.js';
 export const ROBFORM = (() => {
   const { ART, H } = VSWFORM,
     { tri, plus, minus, punkt, kreuz, eins, quer } = H,
-    { sin, cos, abs, sign, pow, PI, hypot, min, max, floor } = Math,
+    { sin, cos, abs, sign, pow, PI, hypot, min, max, floor, sqrt } = Math,
     TAU = 2 * PI;
   // the fields of our own picture: [x, y, w, h] in px of N × N from the top left (painted by pflege/rob_bild_rein.js)
   const N = 1024,
@@ -875,6 +875,91 @@ export const ROBFORM = (() => {
       }
   };
 
+  // ---------------- how much room a shape takes, without a single triangle: [x0, x1, y0, y1, z0, z1] or null (then its triangles are asked) ----------------
+  const weit = (L, r) => {
+    const a = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9];
+    for (const p of L)
+      for (let k = 0; k < 3; k++) {
+        const e = Array.isArray(r) ? r[k] : r;
+        a[2 * k] = min(a[2 * k], p[k] - e);
+        a[2 * k + 1] = max(a[2 * k + 1], p[k] + e);
+      }
+    return a;
+  };
+  const achsen = ax => (Array.isArray(ax) ? eins(ax) : ax === 'x' ? [1, 0, 0] : ax === 'y' ? [0, 1, 0] : [0, 0, 1]);
+  function huelle(v) {
+    switch (v.art) {
+      case 'kasten':
+        return v.q.slice();
+      case 'dreh': {
+        const w = achsen(v.ax),
+          r = max(...v.p.map(q => q[0])),
+          h = v.p.map(q => q[1]);
+        return weit([plus(v.c, w, min(...h)), plus(v.c, w, max(...h))], w.map(q => r * sqrt(max(0, 1 - q * q)))); // prettier-ignore
+      }
+      case 'rohr':
+        return weit(v.p, v.r);
+      case 'ring': {
+        const w = achsen(v.ax);
+        return weit([v.c], w.map(q => v.R * sqrt(max(0, 1 - q * q)) + v.r)); // prettier-ignore
+      }
+      case 'scheibe':
+        return weit([v.c], achsen(v.ax).map(q => v.r * sqrt(max(0, 1 - q * q)) + 0.001)); // prettier-ignore
+      case 'kuppel':
+        return [v.c[0] - v.a, v.c[0] + v.a, v.c[1] - v.b, v.c[1] + v.b, v.z0, max(...v.top.map(q => q[1]))];
+      case 'boden':
+        return [v.c[0] - v.a, v.c[0] + v.a, v.c[1] - v.b, v.c[1] + v.b, v.z0 - 0.001, v.z0 + 0.001];
+      case 'zug': {
+        const L = v.biege === 0 ? v.p : VSWFORM.weg(v.p, v.biege || 0.02),
+          auf = v.auf || [0, 0, 1],
+          P = [];
+        L.forEach((p, i) => {
+          const T = eins(minus(L[min(L.length - 1, i + 1)], L[max(0, i - 1)])),
+            x = kreuz(T, auf),
+            s = hypot(...x) < 1e-4 ? quer(T)[0] : eins(x),
+            o = kreuz(s, T),
+            g = v.gross ? v.gross[0] + ((v.gross[1] - v.gross[0]) * i) / (L.length - 1) : 1;
+          for (const q of v.q) P.push(plus(plus(p, s, q[0] * g), o, q[1] * g));
+        });
+        return weit(P, 0);
+      }
+      case 'schnipsel':
+        return weit(v.orte, max(...v.orte.map(q => (q[6] === undefined ? 0.02 : q[6]))) + (v.l || 0.022));
+      case 'brocken':
+      case 'apfel':
+        return weit(v.orte, max(...v.orte.map(q => q[3])));
+      case 'kraut':
+        return weit(v.orte, max(...v.orte.map(q => q[3])));
+      case 'erdbett':
+        return [v.x0, v.x1, v.y0, v.y1, v.z - 0.03, v.z + 0.02];
+      case 'sedum': {
+        const h = v.z.map(q => q[1]);
+        return [v.x0, v.x1, v.y0, v.y1, min(...h), max(...h) + v.hoch + 0.065];
+      }
+      case 'kette': {
+        const L = kettenlage(v).map(q => (v.achse === 'x' ? [q[0], v.quer, q[1]] : [v.quer, q[0], q[1]]));
+        return weit(L, v.achse === 'x' ? [v.teil / 2, v.b / 2, v.h / 2] : [v.b / 2, v.teil / 2, v.h / 2]);
+      }
+      case 'an': {
+        const a = huelle(v.v);
+        if (!a) return null;
+        const { x = 0, y = 0, z = 0, w = 0, k = 0 } = v.s,
+          g = PI / 180,
+          [c, s, ck, sk] = [cos(w * g), sin(w * g), cos(k * g), sin(k * g)],
+          E = [];
+        for (let i = 0; i < 8; i++) {
+          const p = [a[i & 1], a[2 + ((i >> 1) & 1)], a[4 + ((i >> 2) & 1)]],
+            b = p[1] * ck - p[2] * sk,
+            d = p[1] * sk + p[2] * ck;
+          E.push([p[0] * c - b * s + x, p[0] * s + b * c + y, d + z]);
+        }
+        return weit(E, 0);
+      }
+      default:
+        return null;
+    }
+  }
+
   // ---------------- the kit ----------------
   function kit(K, name = '') {
     const F0 = VSWFORM.kit(K),
@@ -882,7 +967,17 @@ export const ROBFORM = (() => {
     // everything in the material 'rob'; stoff: another one, for what shines (R.put('vs_gruen', { … }))
     const put = (v, stoff = 'rob', um = false) => {
       F0.m = R.name ? `vsb:${R.name}:${stoff}` : stoff;
-      return F0.put(R.stelle || um ? { art: 'an', v, s: R.stelle || {}, um } : v);
+      const w = R.stelle || um ? { art: 'an', v, s: R.stelle || {}, um } : v,
+        a = huelle(w);
+      if (a) {
+        for (let k = 0; k < 3; k++)
+          if (a[2 * k + 1] - a[2 * k] < 0.002) {
+            a[2 * k] -= 0.001;
+            a[2 * k + 1] += 0.001;
+          }
+        w.box = a.map(q => Math.round(q * 1e4) / 1e4);
+      }
+      return F0.put(w);
     };
     R.licht = (stoff, v) => put(v, stoff);
     R.put = put;
@@ -923,6 +1018,23 @@ export const ROBFORM = (() => {
     };
     return R;
   }
-  return { N, FELD, FARBEN, NETZ, KRAUT, erdhoehe, kettenlage, uvIn, kit, eckig, rund, nut, kurve, wurf, kuppelPunkt };
+  return {
+    N,
+    FELD,
+    FARBEN,
+    NETZ,
+    huelle,
+    KRAUT,
+    erdhoehe,
+    kettenlage,
+    uvIn,
+    kit,
+    eckig,
+    rund,
+    nut,
+    kurve,
+    wurf,
+    kuppelPunkt,
+  };
 })();
 if (typeof window !== 'undefined') window.ROBFORM = ROBFORM;
