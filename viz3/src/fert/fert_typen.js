@@ -95,7 +95,12 @@ export const FERTIGUNG = (() => {
     S.push([FLEIT.netze(w, true), 'leit']);
     for (const [id, nr] of Object.entries(F.NR)) {
       const q = M.werkzeug(id, { r: 6 });
-      S.push([q.netze, 'wz', [F.MAG.x[nr - 1], F.MAG.y, F.GREIF - q.L]]);
+      // (what hangs under the plate nobody sees)
+      S.push([
+        FNETZ.schneide(q.netze, q.L - F.HALTER.kragen - 0.0005)[1],
+        'wz',
+        [F.MAG.x[nr - 1], F.MAG.y, F.GREIF - q.L],
+      ]);
     }
     const k = M.klemmen(500, 300),
       p = F.platz(500, 300);
