@@ -1,4 +1,4 @@
-# V25a, the follow-up: only what was red in run 51274110663 (forty-three topics, thirty-three of them green), what the repairs touch, and two windows at once.
+# V25a, the follow-up: only what was red in run 51274110663 (forty-three topics, thirty-two of them green), what the repairs touch, and two windows at once.
 # In this order every one of the five machines has about thirteen minutes (rest[i::k] in feat.yml).
 natur_erleben:wechsel,licht,weg
 natur_drinnen:geplant

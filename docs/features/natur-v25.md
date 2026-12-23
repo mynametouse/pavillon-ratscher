@@ -6,19 +6,19 @@ Grundlage: V24 (live seit 23.12.2026, 07:15). Hier steht nur, was beim Zusammenf
 
 | Thema | Stand | Worum es geht |
 |---|---|---|
-| haerte | 533191dd | alles einmal benutzt: Kopien mit Kabeln und Rohren, genaue Orte, Rückgängig ohne Leerschritte, Nachbau in node |
-| menue | 3ef89e63 | eine Ordnung für alle Fenster, „Nur der Garten“ (G), Startseite, Knöpfe am gewählten Ding, leiser Platz-Finder |
-| sinn | d1c1e786 | was schwebte oder ineinander steckte; Sträucher von heute weichen; Leitungen im Boden |
+| haerte | 533191dd, 5687fe08 | alles einmal benutzt: Kopien mit Kabeln und Rohren, genaue Orte, Rückgängig ohne Leerschritte, Nachbau in node; zwei offene Fenster überschreiben sich nicht mehr |
+| menue | 62bcc173 | eine Ordnung für alle Fenster, „Nur der Garten“ (G) mit Bild sichern, Startseite, Knöpfe am gewählten Ding, leiser Platz-Finder |
+| sinn | 88f5cc09 | was schwebte oder ineinander steckte; Sträucher von heute weichen; Leitungen im Boden |
 | blick | fb83ca30 | Rasen, Wiesen, Erde, Felder, Kies, Abendton, Schnee auf allem, Eiche am Baumhaus, Nachbarhof |
-| roboter | 52bdda54 | Mähroboter mit Streifen und Station, Beetroboter, Ventilkasten, Fühlermast, Mikrosprüher, Erntenetz, Gewächshaus lüftet sich selbst |
+| roboter | 7ed9ba50 | Mähroboter mit Streifen und Station, Beetroboter, Ventilkasten, Fühlermast, Mikrosprüher, Erntenetz, Gewächshaus lüftet sich selbst |
 | stimmig | 958d0f27 | ein Gedanke je Garten, Rücken für jeden Platz, eine Pflanzung, ein Ton für alle Häuser |
 | maschinen | ecb3a89a | zwanzig Holzmaschinen im Regal „Technik“ |
-| werkstatt | 2cd13e35 | jede Maschine und Bank von heute lässt sich stellen, kürzen, wegstellen; Unterstand umbauen, neue Halle |
+| werkstatt | befe54c6 | jede Maschine und Bank von heute lässt sich stellen, kürzen, wegstellen; Unterstand umbauen, neue Halle |
 | fertigung | c47e7b56 | die Fräse bei der Arbeit, die ganze Kette gerechnet, Magazin, Greifarm, Tauchbad, Laser |
-| pflege | fd7157af | wie viel Arbeit der Garten macht, Wege zu weniger, Urlaubsprobe, Automatik |
+| pflege | 4dccdd30 | wie viel Arbeit der Garten macht, Wege zu weniger, Urlaubsprobe, Automatik |
 | praxis | bb2f8c31 | ehrliche Preise und Stunden, Einkaufsliste, „Dieses Wochenende“ |
 | erleben | a7ec80be | Rundgang, Hineingehen, Licht blendet über, der Planer öffnet im schönsten Licht |
-| drinnen | f80a6b43 | jeder Raum mit eigenem Licht, Sonnenstrahl mit Staub, Spuren vom Wohnen |
+| drinnen | 9e279c3e | jeder Raum mit eigenem Licht, Sonnenstrahl mit Staub, Spuren vom Wohnen |
 | innen | e322bb2b | Ofenrohr durchs Dach, Licht aus Fenstern und Türen, Einrichten von oben, Ausbau als Schritte |
 | fluss | 436ee3a3 | der Ladebildschirm wartet nur auf die Programme des ersten Bildes, spätere halten kein Bild mehr an, Kleinteile gebündelt |
 | waerme, strom | 51b07331, 0980ef90 | Schornstein sitzt im Dach, Feuerlicht bleibt im Haus, Lampen beleuchten Gras und Wände, Perlen beim Messen |
@@ -38,3 +38,12 @@ Grundlage: V24 (live seit 23.12.2026, 07:15). Hier steht nur, was beim Zusammenf
 - **Licht in den Räumen:** Steht man in einem Raum, rechnet `drinnen/raumlicht.js` sein Licht; die gemalten Lichter von `gb_haus_schein.js` und die Tageslampe von `gg_innen_raum.js` treten so lange zurück. Außen bleiben die Laternen.
 - **Gewächshaus:** Die Lüftung von selbst (`roboter`) ist eine Wahl; ohne sie bleibt ein Plan von vorher in Bild und Preis, wie er war (die Prüfung „a plan from before is untouched“ hatte recht).
 - **Dach der Werkstatt** (`blick`): Schnee, Regen und Schatten fragen `WORKS.daecher()`; ist der Unterstand abgebaut (`werkstatt`), gibt es dort keins.
+- **Datenzeile der Maschinen** (`gb_modus.js`): Die Eigenschaften fragen jedes Ding mit `masch` nach `zeile(o)`. Die Stücke der Fertigung hatten sie nicht, ihr Fenster brach ab; jetzt antworten alle (`fert_typen.js`, Test in
+  `v25_sinn.test.mjs`).
+- **Vier Knöpfe am gewählten Ding** (`gg_amding.js`): nie über einem offenen Fenster; liegt das Ding dahinter, bleiben sie weg.
+- **Feuchtes Beet:** im September blühen dort Astern (`gb_pflanzung.js`), damit von Mitte Mai bis Ende September überall etwas blüht.
+
+## Läufe
+
+- 51270167373 (e6cb9f0c): der erste Prüfstand. 51274110663 (b1122d6c): 43 Themen, 32 ganz grün, elf mit zusammen 15 roten Punkten, davon acht nur im Test. Was im Programm lag: „Andere Ausführung“ einer Maschine, Esc in
+  „Pflege“ öffnete das Spielmenü, Knöpfe hinter Fenstern, abends zu dunkle Räume. Alles im Folgelauf (Liste in `viz3/extra/natur-v25/tests.txt`).
