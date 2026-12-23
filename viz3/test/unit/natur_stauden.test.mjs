@@ -83,6 +83,18 @@ test('no corner is lost: numbers, pictures, shade, faces', () => {
   }
 });
 
+test('the white sisters: the plant of their kind on the same day, their flowers white', () => {
+  for (const [a, von] of [['rose_weiss', 'rose'], ['salbei_weiss', 'salbei'], ['phlox_weiss', 'phlox'], ['zierlauch_weiss', 'zierlauch'], ['schafgarbe_weiss', 'schafgarbe'], ['aster_weiss', 'aster'], ['rittersporn_weiss', 'rittersporn']]) {
+    assert.deepEqual(SB.zustand(a, 1, 180), SB.zustand(von, 1, 180), a);
+    assert.equal(GBGRUEN.ARTEN[a].farben[0], SB.ARTEN[a].farben[0], a + ': the colour the planner shows');
+    const M = SB.modell(a, 1, { stufe: 'bluete' }, 1),
+      N = SB.modell(von, 1, { stufe: 'bluete' }, 1);
+    assert.ok(M.tris > 100 && M.tris < 1950 && M.blueten.length, a);
+    // what differs from the kind: another picture of its flowers, or another tint on the same neutral one
+    assert.ok(M.zellen.some(z => /_w$/.test(z)) || !N.zellen.some(z => /_w$/.test(z)), a);
+  }
+});
+
 test('the same plant is always the same, its variants differ', () => {
   const a = SB.modell('rose', 0, { tag: 180 }, 1),
     b = SB.modell('rose', 0, { tag: 180 }, 1),
@@ -222,14 +234,16 @@ const frei = P => {
   return '';
 };
 
-test('all 63 kinds that can stand at once find room, even the largest; the first two dozen stay sharp', () => {
+test('all kinds at once find room, the largest first or mixed; the first two dozen stay sharp', () => {
   const gross = EIGEN.map(a => SB.ARTEN[a]).sort((a, b) => b.rahmen[0] * b.rahmen[1] - a.rahmen[0] * a.rahmen[1]),
-    kreuz = EIGEN.map((_, i) => SB.ARTEN[EIGEN[(i * 32 + 7) % EIGEN.length]]);
+    // (84 kinds with the seven white sisters: a step of 37 visits each of them once)
+    kreuz = EIGEN.map((_, i) => SB.ARTEN[EIGEN[(i * 37 + 7) % EIGEN.length]]);
+  assert.equal(new Set(kreuz).size, EIGEN.length);
   for (const [n, Q] of Object.entries(SCHAERFE))
     for (const L of [gross, kreuz]) {
       const S = GBSTAUDEPLATZ(),
         P = [];
-      L.slice(0, 63).forEach((A, i) => {
+      L.forEach((A, i) => {
         const q = S.art(A.rahmen, A.bunt, Q);
         assert.ok(q, `${n}: kind ${i + 1} has no room, ${(S.anteil() * 100).toFixed(0)} % taken`);
         P.push(...alle(q));

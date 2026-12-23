@@ -237,6 +237,15 @@ dolde('sga_dolde', 224, {
   boden: '#7a6a28',
   auge: '#8f7a1c',
 });
+// … the white one of the white garden
+dolde('sga_dolde_w', 224, {
+  n: 260,
+  r: 7.6,
+  b: 0.55,
+  farben: ['#c4bfae', '#e8e4d8', '#f7f4ec'],
+  boden: '#878c6a',
+  auge: '#b3a878',
+});
 dolde('eis_dolde', 144, { n: 62, r: 11, farben: ['#5b3488', '#8457b4', '#a27ccc'], boden: '#4a2f52', auge: '#3d2460' });
 dolde('ste_dolde', 128, { n: 52, r: 10, bl: 4, farben: ['#c79a12', '#e8c224', '#f3da52'], boden: '#7f8a3a' });
 dolde('wol_dolde', 160, {
@@ -394,7 +403,7 @@ ATLAS.melde('moh_mitte', 112, 112, (Z, R) => {
       { b0: 1.8, b1: 1.2, c: '#4a3038', z: 10 }
     );
 });
-ATLAS.melde('zla_kugel', 208, 208, (Z, R) => {
+const zlaKugel = weiss => (Z, R) => {
   // an ornamental onion's globe from in front: stars of six petals on green rays
   for (let i = 0; i < 70; i++) {
     const a = i * 2.39996,
@@ -404,7 +413,7 @@ ATLAS.melde('zla_kugel', 208, 208, (Z, R) => {
         [104, 104],
         [104 + cos(a) * r, 104 + sin(a) * r],
       ],
-      { b0: 1.1, b1: 0.8, c: '#6d7f4a', c1: '#7d5f8a' }
+      { b0: 1.1, b1: 0.8, c: '#6d7f4a', c1: weiss ? '#9aa87c' : '#7d5f8a' }
     );
   }
   for (let i = 110; i > 0; i--) {
@@ -428,7 +437,11 @@ ATLAS.melde('zla_kugel', 208, 208, (Z, R) => {
         l: l * q,
         b: 2.5,
         prof: PROF.lanz,
-        far: blueh({ c0: '#6d3f8c', c1: '#9a68ba', c2: '#b48ccc', k: 0.08 }),
+        far: blueh(
+          weiss
+            ? { c0: '#c3c8b2', c1: '#e9ebdd', c2: '#f8f8f1', k: 0.06 }
+            : { c0: '#6d3f8c', c1: '#9a68ba', c2: '#b48ccc', k: 0.08 }
+        ),
         d: 0.6,
         g: 0.35,
         z: 20 * k,
@@ -437,7 +450,9 @@ ATLAS.melde('zla_kugel', 208, 208, (Z, R) => {
     }
     Z.punkt(x, y, 2.3, { c: '#5b6a3a', licht: 0.5, z: 24 * k });
   }
-});
+};
+ATLAS.melde('zla_kugel', 208, 208, zlaKugel(false));
+ATLAS.melde('zla_kugel_w', 208, 208, zlaKugel(true));
 ATLAS.melde('pur_blatt', 176, 176, (Z, R) => {
   // coral bells: rounded lobes, wine red with a silver bloom between dark veins
   Z.rund({
@@ -744,7 +759,7 @@ const E = {
   },
   phlox(B, s) {
     const { R, fein } = s,
-      F = PHL[s.v % 3];
+      F = (s.farben || PHL)[s.v % 3];
     B.ao = aoVon(0.95, 0.5, 0.24);
     B.wind = wehen(1, 0.05);
     triebe(B, s, {
@@ -852,7 +867,7 @@ const E = {
             n,
             r: rr,
             hoch: -0.16,
-            zelle: 'sga_dolde',
+            zelle: s.farben ? 'sga_dolde_w' : 'sga_dolde',
             f,
             f1: mal(f, 0.92, 0.85),
             seg: j ? 7 : 9,
@@ -950,7 +965,7 @@ const E = {
           n: [0, q, 0],
           r: r * 0.86,
           h: r * 0.86,
-          zelle: 'zla_kugel',
+          zelle: s.farben ? 'zla_kugel_w' : 'zla_kugel',
           f: mal(f, 1.05, 0.95),
           seg: fein > 0.7 ? 9 : 6,
           ringe: 2,
@@ -963,7 +978,7 @@ const E = {
           c,
           n: j === 3 ? [0.2, 1, 0.1] : [cos(e), 0.12, sin(e)],
           r: r * 1.12,
-          zelle: 'zla_kugel',
+          zelle: s.farben ? 'zla_kugel_w' : 'zla_kugel',
           f,
           seg: 8,
           w0: j,

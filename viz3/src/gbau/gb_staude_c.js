@@ -468,7 +468,7 @@ const ASTERN = ['#7f73c4', '#a487d6', '#c47fae'];
 function aster(B, s) {
   const { R, fein, g } = s,
     h = 0.74 * misch(0.25, 1, g),
-    farbe = ASTERN[s.v % 3];
+    farbe = (s.farben || ASTERN)[s.v % 3];
   B.ao = (x, y, z) => misch(0.24, 1, glatt(0, 0.75, y / 0.74 + hypot(x, z) * 0.5));
   B.wind = wehen(0.8, 0.07);
   const n = round(15 * misch(1, fein, 0.35)),

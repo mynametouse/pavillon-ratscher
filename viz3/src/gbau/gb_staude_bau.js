@@ -42,6 +42,20 @@ export const GBSTAUDEBAU = (() => {
     Object.assign({}, STAUDEN_A, STAUDEN_B, STAUDEN_C, STAUDEN_D, STAUDEN_E, STAUDEN_F)
   ))
     ARTEN[id] = Object.assign({ hoch: 0.5, breit: 0.5 }, ARTEN[id], A, { gruen: false });
+  // white sisters of kinds that are there (the white garden of gb_pflanzung.js): the same plant, told the colours of its flowers. Named here with their
+  // colours, because the worker that builds the models does not know that file
+  for (const [id, von, farben] of [
+    ['phlox_weiss', 'phlox', ['#f4f1ea', '#ece8ea', '#f6f4ee']],
+    ['rose_weiss', 'rose', ['#f5f0e4', '#efe7da', '#f7f3ec']],
+    ['aster_weiss', 'aster', ['#eeebf2', '#f4f1ee', '#ebe9f0']],
+    ['rittersporn_weiss', 'rittersporn', ['#eceef4', '#e3e7f2', '#f1f1ee']],
+    ['schafgarbe_weiss', 'schafgarbe', ['#f0ede1']],
+    ['salbei_weiss', 'salbei', ['#ebe8ee']],
+    ['zierlauch_weiss', 'zierlauch', ['#eeecdf']],
+  ]) {
+    ARTEN[id] = Object.assign({}, ARTEN[von], { von, farben });
+    RAHMEN[id] = RAHMEN[von];
+  }
   // the variants of these differ in the colour of their flowers
   for (const id of 'rose aster rittersporn astilbe tulpe phlox pfingstrose taglilie dahlie stockrose geranie tagetes mangold'.split(
     ' '
@@ -73,8 +87,9 @@ export const GBSTAUDEBAU = (() => {
   // the variants of a kind are a few days apart: buds, open and faded flowers stand side by side
   function zustand(art, v, tag) {
     const d = tag + (v - 1) * 3.5,
-      G = GBGRUEN.ARTEN[art],
-      s = G ? GBGRUEN.stufe(art, d, 4) : null;
+      von = (ARTEN[art] && ARTEN[art].von) || art, // (a white sister has the year of its kind)
+      G = GBGRUEN.ARTEN[von],
+      s = G ? GBGRUEN.stufe(von, d, 4) : null;
     if (!s || s.g < 0.04) return null;
     let kn = 0,
       vb = 0;
@@ -109,11 +124,12 @@ export const GBSTAUDEBAU = (() => {
     if (!S) return null;
     if (z.ohne && A.frucht) Object.assign(S, { sa: 0, ohne: true });
     const B = new K.Bau();
-    A.bau(B, Object.assign({ R: K.zufall(saat(id, v)), fein, v }, S));
+    A.bau(B, Object.assign({ R: K.zufall(saat(id, v)), fein, v, farben: A.farben }, S));
     return B.fertig();
   }
   function stiel(art, k = 0, l = 0) {
-    const id = STAUDEN_STIELE[art] ? art : kennt(art),
+    const kn = STAUDEN_STIELE[art] ? art : kennt(art),
+      id = STAUDEN_STIELE[kn] ? kn : ARTEN[kn] && ARTEN[kn].von,
       f = STAUDEN_STIELE[id];
     if (!f) return null;
     const B = new K.Bau();

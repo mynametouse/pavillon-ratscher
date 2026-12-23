@@ -638,13 +638,20 @@ export const GBPFLANZUNG = (() => {
         if (l < weit * (o.leicht ? 4 : 1)) continue;
         if (out.some(p => hypot(p.x - q[0], p.y - q[1]) < min(weit, p.ab) * 0.9)) continue;
         nr++;
+        // natur-stauden: no tin soldiers – heads of lettuce and cabbage differ by about a quarter, one in twelve is missing
+        const kopf = art === 'salat' || art === 'kohl' || art === 'gruenkohl' || art === 'mangold';
+        if (kopf && rnd(nr, k + 19) < 0.085) {
+          rest -= min(l, 1);
+          letzt = q;
+          continue;
+        }
         out.push({
           art,
           ab: weit,
           x: q[0] + (rnd(nr, k + 7) - 0.5) * 0.035,
           y: q[1] + (rnd(nr, k + 11) - 0.5) * 0.035,
           d,
-          h: 0.9 + 0.2 * rnd(nr, k + 13),
+          h: kopf ? 0.76 + 0.46 * rnd(nr, k + 13) : 0.9 + 0.2 * rnd(nr, k + 13),
           k: round(rnd(nr, k + 17) * 1e5),
           g: r,
         });
