@@ -69,8 +69,8 @@ export const FPLATZ = (() => {
       if (S.brook && K.some(p => S.brook(p[0], p[1]) < 5)) return;
       if (bau.some(B => abstand(K, B) < 0.8 || abstand(V, B) < 0.2)) return;
       if (items.some(B => abstand(K, B) < 0.4 || abstand(V, B) < 0.1)) return;
-      // (a young tree, a planting hole, a bench of today: it could be moved, but it is better left where it is)
-      for (const B of klein) wert += abstand(K, B) < 0.3 ? 14 : abstand(V, B) < 0.1 ? 2 : 0;
+      // (a young tree, a planting hole, a bench of today never under the roof while there is another place at all; before it they may stand)
+      for (const B of klein) wert += abstand(K, B) < 0.3 ? 40 : abstand(V, B) < 0.1 ? 2 : 0;
       if (best && wert >= best.wert) return;
       for (const L of S.paths || [])
         for (let e = 0; e + 1 < L.length; e++)

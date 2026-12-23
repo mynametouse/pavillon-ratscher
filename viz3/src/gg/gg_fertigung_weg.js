@@ -246,7 +246,7 @@ export const GGFWEG = (() => {
     EL.querySelector('[data-w="lauf"]').innerHTML = S.lauf ? ICH.an : ICH.aus;
     EL.querySelector('.ggf-was b').textContent = S.ende ? 'Fertig zum Versand' : `${S.i + 1}. ${h.name}`;
     EL.querySelector('.ggf-was small').textContent = S.ende
-      ? 'Rüsten der Maschinen eingerechnet'
+      ? 'Zeiten angenommen, Fräse gerechnet'
       : (h.neu ? h.neu + ': ' : '') + (h.cnc ? 'fünf Werkzeuge, beide Seiten' : wie);
     EL.querySelector('.ggw-halte').innerHTML = S.L.map(
       (q, i) =>
