@@ -909,7 +909,8 @@ export const INSEKTEN = (() => {
     const nah = (x, y, r) => hyp(x - W.beob[0], y - W.beob[1]) < r,
       zu = (M, key) => {
         if (!M.has(key)) {
-          if (M.size > 24) M.clear();
+          // (the oldest is forgotten, never all at once: that would start over again and again)
+          if (M.size > 120) M.delete(M.keys().next().value);
           M.set(key, { L: [], da: false });
         }
         return M.get(key);
@@ -929,7 +930,8 @@ export const INSEKTEN = (() => {
       const w = zu(S.nest, o.key);
       if (!w.da) return ARBEIT.nest(w, o);
     }
-    for (const l of S.um.lampe) {
+    // (the nearest six: a garden full of candles is no work for the whole evening)
+    for (const l of S.um.lampe.slice(0, 6)) {
       if (!nah(l.x, l.y, 9)) continue;
       const w = zu(S.rast, l.key),
         fort = hyp(w.x - l.x, w.y - l.y, w.z - l.z);
@@ -1620,7 +1622,9 @@ export const INSEKTEN = (() => {
         // (a lamp in a room counts where its light falls out of a window)
         S.um.innen = La.innen || [];
         for (const l of S.um.innen) if (S.fenster.has(l.key)) La.push(...S.fenster.get(l.key).L);
-        S.um.lampe = La;
+        // the nearest first
+        for (const l of La) l.d = hyp(l.x - cx, l.y - cy);
+        S.um.lampe = La.sort((p, q) => p.d - q.d);
         S.klein = Math.min(1, nk) * I.sst(9, 14, S.L.T);
         for (const a of S.tiere)
           if (a.id === 'motte' && a.L && a.st !== 'weg' && !S.um.lampe.some(l => l.key === a.L.key)) {
