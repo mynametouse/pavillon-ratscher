@@ -73,6 +73,13 @@ function rat(items, pflanzen = [], site = BERATER) {
   return GBREGELN.check(I, site, { plants }).filter(w => w.lvl === 'warn');
 }
 
+const inP = (p, Q) => {
+  let c = false;
+  for (let i = 0, j = Q.length - 1; i < Q.length; j = i++)
+    if (Q[i][1] > p[1] !== Q[j][1] > p[1] && p[0] < ((Q[j][0] - Q[i][0]) * (p[1] - Q[i][1])) / (Q[j][1] - Q[i][1]) + Q[i][0]) c = !c;
+  return c;
+};
+
 test('18 to 26 corners, each with a name, a sentence, a group and a direction of its own', () => {
   assert.ok(G.LISTE.length >= 18 && G.LISTE.length <= 26, String(G.LISTE.length));
   assert.equal(new Set(G.LISTE.map(z => z.id)).size, G.LISTE.length);
@@ -129,10 +136,34 @@ test('on open ground the adviser has no word against any corner', () => {
   alle((Z, L, g, k) => {
     const E = G.setze(L, { x: 0, y: 0, az: 90 }, { grenze: frei.boundary });
     assert.equal(E.lv, 0, `${Z.id} ${g}/${k}: ${E.text}`);
-    assert.equal(E.items.length, L.teile.length);
+    // (lanterns in the boughs need a tree: none on open ground, there under the one it leans on)
+    const imBaum = L.teile.filter(t => t.seil === 'baum').length;
+    assert.equal(E.items.length, L.teile.length - imBaum);
     const w = rat(E.items, E.pflanzen, frei);
     assert.deepEqual(w.map(q => q.text), [], `${Z.id} ${g}/${k}`);
   }, [0]);
+});
+
+test('a reading corner under a tree has lanterns in its boughs, strings of lights hang from post to post with nothing standing in a post', () => {
+  const baum = { x: 0, y: 0, r: 0.2, R: 2.5, h: 7, name: 'dem Apfelbaum' },
+    U2 = { grenze: [[-40, -40], [40, -40], [40, 40], [-40, 40]], baeume: [baum] },
+    E = G.setze(G.baue('leseecke', { g: 1, k: 0 }), { x: 0, y: 0, az: 90 }, U2, { baum });
+  assert.ok(E.items.some(it => it.typ === 'lichterkette-frei' && it.o.kette === 'baum'), 'lanterns in the tree');
+  assert.ok(!E.pflanzen.some(p => /^apfel/.test(p.id)), 'no second tree on it');
+  let n = 0;
+  alle((Z, L) => {
+    for (const t of L.teile.filter(q => q.seil && q.seil !== 'baum')) {
+      n++;
+      for (const p of t.o.f.p)
+        for (const q of L.teile.filter(q => !q.fl && !q.linie && !q.los)) {
+          const P = G.ecken(q),
+            x = p[0] + t.x,
+            y = p[1] + t.y;
+          assert.ok(!inP([x, y], P), `${Z.id}: a post in ${q.name}`);
+        }
+    }
+  });
+  assert.ok(n > 20, 'strings: ' + n);
 });
 
 test('no two mixtures alike, the same one always the same', () => {
