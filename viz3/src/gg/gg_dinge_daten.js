@@ -36,7 +36,8 @@ import { GGD_FEUER } from './gg_dinge_feuer.js';
 import { GGD_SITZ } from './gg_dinge_sitz.js';
 import { GGD_WASSER } from './gg_dinge_wasser.js';
 import { GGD_DEKO } from './gg_dinge_deko.js';
-const MEHR = [GGD_LICHT, GGD_FEUER, GGD_SITZ, GGD_WASSER, GGD_DEKO]; // (gg_dinge_topf.js: its leaves are still too heavy)
+import { GGD_MUSIK } from './gg_dinge_musik.js'; // natur-verweilen
+const MEHR = [GGD_LICHT, GGD_FEUER, GGD_SITZ, GGD_WASSER, GGD_DEKO, GGD_MUSIK]; // (gg_dinge_topf.js: its leaves are still too heavy)
 export const GGDATEN = (() => {
   const KAT = [
     ['sitzen', 'Sitzen'],

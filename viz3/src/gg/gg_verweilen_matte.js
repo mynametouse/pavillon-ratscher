@@ -17,7 +17,7 @@ export const GGMATTE = (() => {
   const V = GGVREIN,
     K = GGKOERPER,
     NU = 57,
-    NV = 23,
+    NV = 43,
     S = { gebaut: 0, ms: 0, an: false, stups: 0, knarz: 0 };
   // the middle of a lying person: 0.80 m above the ground, the hooks at 1.139 m
   const PEND = V.pendel({ H: V.HAKEN.z, z: 0.8, k: 0.13 });
@@ -243,8 +243,8 @@ export const GGMATTE = (() => {
       ...alles.idx.slice(nF, hv.idx.length),
     ]);
     const haut = mesh(geo(alles), bunt, 'haut'),
-      hemd = mesh(geo(L.hemd), leinen(0xb9c6cc), 'hemd'),
-      hose = mesh(geo(L.hose), leinen(0xa8926a), 'hose'),
+      hemd = mesh(geo(L.hemd), leinen(0xa6c6eb), 'hemd'),
+      hose = mesh(geo(L.hose), leinen(0xd4c8ae), 'hose'),
       seile = mesh(new THREE.BufferGeometry(), bunt, 'seile'),
       stange = new THREE.CylinderGeometry(0.015, 0.015, 0.96, 10);
     stange.rotateX(Math.PI / 2);
@@ -268,11 +268,15 @@ export const GGMATTE = (() => {
     for (let j = 0; j < NV; j++)
       for (let i = 0; i < NU; i++) {
         const [x, y, z] = V.form(-1 + (2 * i) / (NU - 1), -1 + (2 * j) / (NV - 1), k);
-        // the cords pull the ends into small scallops, the cloth creases lengthwise from them and beside the body
+        // the cords pull the ends into small scallops; from there long soft creases run along the cloth and lose themselves beside the body
         const t = -1 + (2 * i) / (NU - 1),
           q = -1 + (2 * j) / (NV - 1),
           ende = Math.pow(Math.abs(t), 6),
-          welle = Math.sin(q * 25.1) * 0.0045 * ende + Math.sin(q * 31 + t * 3) * 0.0035 * k * (1 - ende) * Math.abs(q);
+          falte = 1 - Math.pow(Math.abs(Math.sin(q * 14.5 + Math.sin(t * 2.1 + q * 3) * 0.7)), 0.7),
+          neben = V.glatt(V.clamp((Math.abs(q) - 0.24) / 0.3, 0, 1)),
+          welle =
+            Math.sin(q * 25.1) * 0.0045 * ende +
+            falte * 0.0085 * (0.3 + 0.7 * k) * (1 - ende) * neben * (0.6 + 0.4 * Math.sin(t * 5 + q * 9));
         p.setXYZ(j * NU + i, x, z + welle, -y);
       }
     p.needsUpdate = true;

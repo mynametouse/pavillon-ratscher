@@ -3,7 +3,7 @@
 # stays), it swings and dies away, a nudge sets it going, the eyes close and open, the wheel goes nearer; „Bis zum Abend“ runs the day to dusk while the
 # fire and the lanterns come on one after the other; Esc gets one up and everything is as before. Pictures: out/natur_verweilen/*.jpg|png.
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9220 --serve natur_verweilen
-#   … --serve natur_verweilen:matte      only one part: matte, abend, buch, musik
+#   … --serve natur_verweilen:matte      only one part: matte, buch, musik, krone, abend
 import sys, os, time, json, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
@@ -84,7 +84,8 @@ def main():
             fs = E(f"NV.setz('feuerschale', {X - 0.9}, {Y - 3.4}, 180)")
             la = E(f"NV.setz('laterne', {X - 3.5}, {Y - 1.9}, 180)")
             sl = E(f"NV.setz('sturmlaterne', {X - 0.2}, {Y - 1.6}, 180)")
-            ok = warte("GBAU.state.items.length >= 5 && GBAU.state.items.every(it => { const i = GGINNEN.info(it.id); return i && i.da === i.n; })", 90)
+            rd = E(f"NV.setz('radio', {X + 1.5}, {Y - 0.2}, 200)")
+            ok = warte("GBAU.state.items.length >= 6 && GBAU.state.items.every(it => { const i = GGINNEN.info(it.id); return i && i.da === i.n; })", 90)
             ck('the hammock, bench, fire bowl and lanterns stand in the garden', ok, json.dumps(J("GBAU.state.items.map(i => [i.id, i.typ, (i.o.moebel || []).map(m => m.d)])")))
             E("GBAU.view('walk')")
             steps(6)
@@ -221,6 +222,7 @@ def main():
                 ok = warte("GGMUSIK.S.toene >= 6", 45)
                 m = J("({ an: GGMUSIK.an, s: GGMUSIK.S.id, toene: GGMUSIK.S.toene, stuecke: GGMUSIK.S.stuecke, ctx: GAME.audio && GAME.audio.raw && GAME.audio.raw() ? GAME.audio.raw().ctx.state : null, q: GGMUSIK.S.q, knopf: document.querySelector('#vwleiste [data-vw=musik]') && document.querySelector('#vwleiste [data-vw=musik]').getAttribute('aria-pressed') })")
                 ck('M switches the music on: tones are worked out and handed over', ok and m['an'] and m['knopf'] == 'true', json.dumps(m))
+                ck('it comes from the radio that stands beside the hammock', bool(m['q']) and m['q']['art'] == 'radio' and m['q']['d'] < 5, json.dumps(m['q']))
                 bild('matte_musik')
                 pg.keyboard.press('n')
                 steps(4)
@@ -237,6 +239,49 @@ def main():
                 time.sleep(1.2)
                 si = J("NV.sichtbar()")
                 ck('Esc gets one up: the thing whole again, the controls back, no menu', not r['sitzt'] and not r['ruhe'] and r['bar'] and r['da'] and not r['menu'] and 'ggtop' in si, json.dumps([r, si]))
+
+            # ---------------- a hammock under a tree: one looks into its crown ----------------
+            if teil('krone'):
+                B = J("GPLAN.site().trees.map((t, i) => [t[0], t[1], t[2], t[3], t[4]]).filter(t => t[3] > 5 && t[2] > 1.8).sort((a, b) => b[2] - a[2]).slice(0, 6)")
+                print('trees', json.dumps(B), flush=True)
+                if B:
+                    if E("!!PLAY.seat"):
+                        E("PLAY.stand()")
+                        steps(4)
+                    b0 = min(B, key=lambda t: abs(t[0] - X) + abs(t[1] - Y))
+                    kx, ky = b0[0] + (1.8 if X > b0[0] else -1.8), b0[1]
+                    kr = E(f"NV.setz('haengematte', {kx}, {ky}, NV.zu({kx}, {ky}, {kx} + ({kx} - {b0[0]}), {ky}))")
+                    warte(f"(() => {{ const i = GGINNEN.info({kr}); return i && i.da === i.n; }})()", 40)
+                    E("NV.zeit(14.2)")
+                    lib.settle_light(pg)
+                    w = J(f"(() => {{ const L = GB3D.LIVE.get({kr}), n = GBINNEN.nutzenR(L.B.innen.raum, L.B.innen.liste)[0]; return {{ a: GB3D.toSite(L.r, n.x, n.y), s: GB3D.toSite(L.r, n.x, n.y + 1.0) }}; }})()")
+                    E(f"NV.geh({w['s'][0]}, {w['s'][1]}, {w['a'][0]}, {w['a'][1]}, -14)")
+                    steps(10)
+                    pg.keyboard.press('e')
+                    steps(45, 0.1)
+                    st = J("GGVERWEILEN.stand()")
+                    ck('under a tree one looks into its crown', st['an'] and st['matte'] and st['matte']['krone'] and st['matte']['pitch'] >= 14, json.dumps([b0, st]))
+                    bild('krone_leiste')
+                    lib.shot(pg, OUT, 'krone')
+                    pg.keyboard.press('q')
+                    steps(8)
+                    E(f"GBAU.remove({kr})")
+                    steps(4)
+
+            # ---------------- the radio by hand ----------------
+            if teil('musik') and E("!PLAY.seat"):
+                r = J(f"(() => {{ const L = GB3D.LIVE.get({rd}); return GB3D.toSite(L.r, 0, 0.75); }})()")
+                E(f"NV.geh({r[0]}, {r[1]}, {X + 1.5}, {Y - 0.2}, -38)")
+                steps(24, 0.1)
+                l1 = E("PLAY.best ? PLAY.best.label() : null")
+                bild('radio')
+                pg.keyboard.press('e')
+                steps(8, 0.1)
+                an = E("GGMUSIK.an")
+                l2 = E("PLAY.best ? PLAY.best.label() : null")
+                pg.keyboard.press('e')
+                steps(8, 0.1)
+                ck('standing before the radio E switches it on and off', 'Radio' in str(l1) and an and 'aus' in str(l2) and E("!GGMUSIK.an"), json.dumps([l1, an, l2], ensure_ascii=False))
 
             # ---------------- the bench at the fire: till the evening ----------------
             if teil('abend'):

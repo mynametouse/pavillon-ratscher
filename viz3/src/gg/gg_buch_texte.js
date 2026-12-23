@@ -123,7 +123,6 @@ export const GGBUCHTEXTE = {
       id: 'juli',
       titel: 'Juli',
       von: 'Theodor Storm',
-      jahr: 1860,
       mo: [6, 7, 8],
       bild: 'aehren',
       zeilen: [
@@ -250,7 +249,7 @@ export const GGBUCHTEXTE = {
         'saß auf einem Kiesel',
         'inmitten Bachgeriesel.',
         '',
-        'Wißt ihr,',
+        'Wißt ihr',
         'weshalb?',
         '',
         'Das Mondkalb',

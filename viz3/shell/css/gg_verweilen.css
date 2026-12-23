@@ -35,10 +35,10 @@ text-shadow:0 1px 3px rgba(0,0,0,.75),0 2px 18px rgba(0,0,0,.55);opacity:0;trans
 /* ---- closed eyes: two lids, by day the sun red through them ---- */
 #vwlider{position:absolute;inset:0;z-index:30;overflow:hidden;cursor:default;--licht:0}
 #vwlider i{position:absolute;left:-12%;right:-12%;height:66%;background:#070303;filter:blur(12px);transition:transform .8s cubic-bezier(.45,0,.35,1)}
-#vwlider i::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 62% 105% at 50% 88%,#6e1d0a,#34100a 46%,#120504 84%);opacity:var(--licht)}
+#vwlider::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 66% 74% at 50% 47%,#74200c,#3c120a 42%,rgba(18,5,4,.7) 74%,rgba(7,3,3,0));opacity:0;transition:opacity .45s ease}
+#vwlider.zu::after{opacity:var(--licht);transition:opacity 1.4s .55s ease}
 #vwlider i:first-child{top:-3%;border-radius:0 0 50% 50%/0 0 16% 16%;transform:translateY(-112%)}
 #vwlider i:last-child{bottom:-3%;border-radius:50% 50% 0 0/12% 12% 0 0;transform:translateY(112%)}
-#vwlider i:last-child::after{background:radial-gradient(ellipse 62% 105% at 50% 12%,#6e1d0a,#34100a 46%,#120504 84%)}
 #vwlider.zu i{transform:none}
 /* ---- the note in the garden mode's top bar: music on, off ---- */
 .vw-note{display:inline-flex;align-items:center}

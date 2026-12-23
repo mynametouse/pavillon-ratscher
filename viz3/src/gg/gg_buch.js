@@ -234,7 +234,7 @@ export const GGBUCH = (() => {
   function leinen() {
     const t = bild(
       leinwand(128, 128, (q, w, h) => {
-        q.fillStyle = '#b4c2ca';
+        q.fillStyle = '#9db3c6'; // the shirt one wears in the hammock too (gg/gg_verweilen_matte.js)
         q.fillRect(0, 0, w, h);
         let a = 3;
         const z = () => (a = (a * 16807) % 2147483647) / 2147483647;

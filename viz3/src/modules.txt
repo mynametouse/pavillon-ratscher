@@ -288,6 +288,7 @@ gg/gg_dinge_topf.js         # natur-aussen plants in things: herb crates, hangin
 gg/gg_dinge_wasser.js       # natur-aussen water in small things: bird bath, zinc tub pond, hand pump, bowl with candles – pure
 gg/gg_dinge_blumen.js       # natur-aussen flowers one recognises, built petal by petal; bouquets, sprigs – pure (GGBLUMEN)
 gg/gg_dinge_deko.js         # natur-aussen what makes it cosy: bouquets, wreaths, cushions, picnic, laid table, wind chime, insect house, rose arch – pure
+gg/gg_dinge_musik.js        # natur-verweilen … a small wooden radio (GGD_MUSIK)
 gg/gg_dinge_abend_rein.js   # natur-aussen which small lamps light up what, how a flame flickers – pure (GGLICHTREIN)
 gg/gg_dinge_abend.js        # natur-aussen the lamps of the evening: what they light up, the switch for all of them (GGABEND)
 gg/gg_dinge_schein.js       # natur-aussen flames that move, halos, sparks, only while something burns (GGSCHEIN)

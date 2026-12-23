@@ -125,7 +125,8 @@ export const GGMUSIKREIN = (() => {
     return x;
   }
   // ---------------- a piano, played softly through felt ----------------
-  function klavier(f, o) {
+  // (a generator: it stops after every partial, so that the page can work it out in slices – werk; ganz runs it through)
+  function* klavier(f, o) {
     const n = ceil(o.d * SR),
       out = new Float32Array(n),
       v = o.v,
@@ -159,6 +160,7 @@ export const GGMUSIKREIN = (() => {
           y = y * c - x * s;
           x = nx;
         }
+        yield;
       }
     }
     // the felt meeting the strings and the key its bed
@@ -199,7 +201,7 @@ export const GGMUSIKREIN = (() => {
     return huelle(out, 0.012, min(0.8, o.d * 0.3), 0.16 * o.v);
   }
   // ---------------- the pad: a chord that comes and goes like breath; stereo, at a low rate (nothing in it above 2 kHz) ----------------
-  function flaeche(noten, o) {
+  function* flaeche(noten, o) {
     const n = ceil(o.d * SRF),
       l = new Float32Array(n),
       r = new Float32Array(n),
@@ -224,15 +226,25 @@ export const GGMUSIKREIN = (() => {
             pm = R() * TAU,
             am = (a * pow(max(1, f / 150), -0.35)) / noten.length;
           let x = sin(ph),
-            y = cos(ph);
-          for (let i = 0; i < n; i++) {
-            const e = am * (1 + 0.28 * sin(wm * i + pm)) * x;
-            l[i] += e * pl;
-            r[i] += e * (1 - pl);
-            const nx = x * c + y * s;
-            y = y * c - x * s;
-            x = nx;
+            y = cos(ph),
+            q = 1 + 0.28 * sin(pm);
+          // (its slow breath in straight pieces of 128 samples)
+          for (let b = 0; b < n; b += 128) {
+            const bis = min(n, b + 128),
+              q1 = 1 + 0.28 * sin(wm * (b + 128) + pm),
+              dq = (q1 - q) / 128;
+            for (let i = b; i < bis; i++) {
+              const e = am * q * x;
+              q += dq;
+              l[i] += e * pl;
+              r[i] += e * (1 - pl);
+              const nx = x * c + y * s;
+              y = y * c - x * s;
+              x = nx;
+            }
+            q = q1;
           }
+          yield;
         }
     }
     // in over the first third, out over the last 40 %
@@ -251,6 +263,18 @@ export const GGMUSIKREIN = (() => {
   const MEMO = new Map();
   // strengths in six steps, so that a tone comes back from what is kept
   const stufeV = v => clamp(round(v * 7), 1, 7) / 7;
+  const ganz = g => {
+    let r = g.next();
+    while (!r.done) r = g.next();
+    return r.value;
+  };
+  // a tone in slices: call next() until it is done – then its value is the tone
+  function* werk(i, m, v, d) {
+    const o = { d, v: stufeV(v) };
+    if (i === 'klavier') return yield* klavier(hz(m), o);
+    if (i === 'flaeche') return yield* flaeche(m, o);
+    return ton(i, m, v, d, true);
+  }
   // frisch: not kept here (the page keeps its own buffers)
   function ton(i, m, v, d, frisch) {
     const q = stufeV(v),
@@ -262,11 +286,11 @@ export const GGMUSIKREIN = (() => {
         : i === 'bass'
           ? saite(hz(m), { d, v: q, ort: 0.3, weich: true })
           : i === 'klavier'
-            ? klavier(hz(m), { d, v: q })
+            ? ganz(klavier(hz(m), { d, v: q }))
             : i === 'glas'
               ? glas(hz(m), { d, v: q })
               : i === 'flaeche'
-                ? flaeche(m, { d, v: q })
+                ? ganz(flaeche(m, { d, v: q }))
                 : null;
     if (x && i !== 'flaeche' && !frisch) {
       MEMO.set(k, x);
@@ -1101,6 +1125,7 @@ export const GGMUSIKREIN = (() => {
     BEKANNT,
     pause,
     ton,
+    werk,
     raum,
     seiten,
     rechne,

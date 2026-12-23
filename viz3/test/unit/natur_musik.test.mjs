@@ -113,6 +113,25 @@ test('the tones: finite, begin and end at nothing, in tune', () => {
   }
 });
 
+test('worked out in slices a long tone is the same as in one go', () => {
+  for (const [i, m, d] of [
+    ['klavier', 60, 3],
+    ['flaeche', [48, 55, 64], 4],
+    ['glas', 79, 2],
+  ]) {
+    const g = M.werk(i, m, 0.6, d);
+    let n = 0,
+      r = g.next();
+    while (!r.done) {
+      n++;
+      r = g.next();
+    }
+    if (i !== 'glas') assert.ok(n >= 12, `${i}: ${n} slices`);
+    const flach = x => (Array.isArray(x) ? [...x[0], ...x[1]] : [...x]);
+    assert.deepEqual(flach(r.value).slice(0, 20000), flach(M.ton(i, m, 0.6, d, true)).slice(0, 20000));
+  }
+});
+
 test('mixed: quiet, no overload, warm, no crackle between the notes', () => {
   for (const [id, seed] of [
     ['gitarre', 3],

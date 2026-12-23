@@ -31,6 +31,7 @@ export const GGMUSIK = (() => {
     i: 0, // the next tone to hand over
     b: 0, // the next one to work out
     A: null, // the chain
+    werk: null, // the tone being worked out: { A, e, g }
     q: null, // where it comes from: { art, x, y, z }
     toene: 0,
     stuecke: 0,
@@ -150,18 +151,20 @@ export const GGMUSIK = (() => {
     if (S.A === A) S.A = null;
   }
   // ---------------- tones ----------------
-  function puffer(A, e) {
-    const k = e.i === 'flaeche' ? null : e.i + e.m + '|' + Math.round(e.v * 7) + '|' + e.d;
-    if (k && A.B.has(k)) {
-      const b = A.B.get(k);
-      A.B.delete(k);
-      A.B.set(k, b); // used just now: kept longest
-      return b;
-    }
-    const t0 = performance.now(),
-      x = M.ton(e.i, e.m, e.v, e.d, true);
+  const name = e => (e.i === 'flaeche' ? null : e.i + e.m + '|' + Math.round(e.v * 7) + '|' + e.d);
+  function kennt(A, e) {
+    const k = name(e),
+      b = k && A.B.get(k);
+    if (!b) return null;
+    A.B.delete(k);
+    A.B.set(k, b); // used just now: kept longest
+    return b;
+  }
+  const puffer = (A, e) => kennt(A, e) || ablegen(A, e, M.ton(e.i, e.m, e.v, e.d, true));
+  function ablegen(A, e, x) {
     if (!x) return null;
-    const zwei = Array.isArray(x),
+    const k = name(e),
+      zwei = Array.isArray(x),
       b = A.c.createBuffer(zwei ? 2 : 1, (zwei ? x[0] : x).length, zwei ? M.SRF : M.SR);
     if (zwei) x.forEach((y, c) => b.copyToChannel(y, c));
     else b.copyToChannel(x, 0);
@@ -169,9 +172,19 @@ export const GGMUSIK = (() => {
       A.B.set(k, b);
       if (A.B.size > 64) A.B.delete(A.B.keys().next().value);
     }
-    S.ms = Math.max(S.ms * 0.98, performance.now() - t0);
     S.toene++;
     return b;
+  }
+  // the tone being worked out: a few milliseconds of it per picture
+  function weiter(A) {
+    const w = S.werk,
+      t0 = performance.now();
+    let r = w.g.next();
+    while (!r.done && performance.now() - t0 < 3.5) r = w.g.next();
+    S.ms = Math.max(S.ms * 0.995, performance.now() - t0);
+    if (!r.done) return;
+    S.werk = null;
+    if (w.A === A) w.e.b = ablegen(A, w.e, r.value);
   }
   function spiele(A, e, t) {
     const b = e.b || puffer(A, e);
@@ -246,7 +259,7 @@ export const GGMUSIK = (() => {
     } else {
       S.an = false;
       if (S.A) abbauen(S.A, 2.2);
-      S.stueck = null;
+      S.stueck = S.werk = null;
     }
     KERN.emit('ggmusik', { an: S.an, s: S.id });
     zeige();
@@ -254,7 +267,7 @@ export const GGMUSIK = (() => {
   }
   function los() {
     const A = kette();
-    S.stueck = null;
+    S.stueck = S.werk = null;
     if (!A) return;
     A.aus.gain.setTargetAtTime(1, A.c.currentTime, 0.9);
     neuesStueck(0.9);
@@ -286,6 +299,7 @@ export const GGMUSIK = (() => {
   let acc = 0;
   function takt(dt) {
     if (!S.an) return;
+    if (S.werk && S.A) weiter(S.A);
     acc += dt;
     if (acc < 0.07) return;
     S.sucheT += acc;
@@ -310,10 +324,10 @@ export const GGMUSIK = (() => {
       if (e.t > jetzt - 0.12) spiele(A, e, S.t0 + e.t);
     }
     if (S.b < S.i) S.b = S.i;
-    // work out one tone per turn, long before it is heard
-    if (S.b < T.L.length && T.L[S.b].t < jetzt + BEREIT) {
+    // work out one tone after the other, long before it is heard
+    while (!S.werk && S.b < T.L.length && T.L[S.b].t < jetzt + BEREIT) {
       const e = T.L[S.b++];
-      e.b = puffer(A, e);
+      if (!(e.b = kennt(A, e))) S.werk = { A, e, g: M.werk(e.i, e.m, e.v, e.d) };
     }
     if (S.i >= T.L.length && jetzt > T.dauer) neuesStueck(M.pause(S.id, S.nr));
   }
