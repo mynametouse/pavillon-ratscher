@@ -6,6 +6,7 @@
 boot/laden_zeit.js          # natur-laden where the time of the start goes: sums per section, module, callback, files – imports nothing (LADEZEIT)
 core/late.js                # LATE: what a module needs from a module further down (handed over when that one loads)
 core/save.js                # SAVE: every value kept in this browser (registry, safe reads/writes, migrations, test hooks)
+boot/laden_takt.js          # natur-fluss the start's waits go on at full speed while the page is not seen (another tab, a dark screen): a worker's clock (LADETAKT)
 boot/laden_bilder.js        # natur-laden textures from pictures: unpacked by the browser's helpers just ahead of their upload – imports nothing (LADEBILDER)
 boot/laden_stufe.js         # natur-laden the quality tier the graphics test found, kept for the next visits on the same machine (LADESTUFE)
 core/matrizen.js             # farb-buendel the matrices of what stands still are not worked out anew in every picture (MATRIZEN; ?nomatrizen)

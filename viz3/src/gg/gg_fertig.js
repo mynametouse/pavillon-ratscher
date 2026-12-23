@@ -120,8 +120,9 @@ export const GGFERTIG = (() => {
     R.fehler = '';
     neu();
     try {
-      const i = await idee(id),
-        r = i ? GGIDEEN.zeigeKarte(i) : { ok: false };
+      const i = await idee(id);
+      // v25-fluss: made ahead in small bites, then put up from the house outwards – in one go it held the page up for two seconds
+      const r = i ? await GGIDEEN.zeigeLangsam(i, GGIDEEN.zeigeKarte) : { ok: false };
       if (r && r.ok) {
         R.gezeigt = id;
         if (R.abend) feuerBald();

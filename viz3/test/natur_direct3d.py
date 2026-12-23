@@ -2,8 +2,10 @@
 #   python viz3/test/natur_direct3d.py <folder with this branch's page>
 # Two pages, each in a real Chrome with a profile of its own: „live“ (the site as it is) and „jetzt“ (this branch; what its build did not change comes from the
 # site). Each is opened twice – the second time shows whether the browser had kept the finished programs. From the load log: when the shaders began, when
-# they were done, when the garden was there. Then every program is made once more by itself, its text marked so that no cache knows it: how many
-# milliseconds it takes and what the compiler had to say. The pictures are drawn by the processor here – how long they take says nothing.
+# they were done, when the garden was there. Then, in a page of its own that stands still, every program is made once more by itself, its text marked so
+# that no cache knows it: how many milliseconds it takes and what the compiler had to say; „teile“ takes one part of a shader out at a time, „umbau“ tries
+# a shorter text for the same picture. The pictures are drawn by the processor here – how long they take says nothing.
+#   options (lines key=value): nur=live,jetzt · runden=2 · was=besuche,einzeln,zugleich,teile,umbau · teile=<how often each> · speicher=<kB> · query=…
 import sys, os, json, time, gzip, base64, threading, http.server, urllib.request, urllib.error, urllib.parse, tempfile
 from playwright.sync_api import sync_playwright
 LIVE = 'https://mynametouse.github.io/pavillon-ratscher/'; SEITE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else ''
@@ -66,20 +68,71 @@ ZUGLEICH = """(async () => { const gl = window.__C, ext = gl.getExtension('KHR_p
   while (i < __Q.length || L.length) { while (i < __Q.length && L.length < 4) L.push(mach(__Q[i++])); await new Promise(r => setTimeout(r, 4)); L = L.filter(p => { const da = ext ? gl.getProgramParameter(p, ext.COMPLETION_STATUS_KHR) : gl.getProgramParameter(p, gl.LINK_STATUS); if (da) gl.deleteProgram(p); return !da; }); } return JSON.stringify([Math.round(performance.now() - a), n]); })()"""
 
 # what makes one program dear: the same text with one part at a time taken out, each made anew and timed; the parts are named as in the sources
-TEILE = r"""(async runden => { const gl = document.createElement('canvas').getContext('webgl2'), med = L => [...L].sort((a, b) => a - b)[L.length >> 1]; let nr = 0;
+TEILE = r"""(async (runden, liste) => { const gl = document.createElement('canvas').getContext('webgl2'), med = L => [...L].sort((a, b) => a - b)[L.length >> 1]; let nr = 0;
   const koerper = (t, name, neu) => { const rx = new RegExp('\\b(?:void|float|vec2|vec3|vec4|mat3)\\s+' + name + '\\s*\\([^;{}()]*\\)\\s*\\{', 'g'); let m, out = '', i = 0; while ((m = rx.exec(t))) { let d = 0, j = m.index + m[0].length - 1; for (; j < t.length; j++) { if (t[j] === '{') d++; else if (t[j] === '}' && --d === 0) break; } out += t.slice(i, m.index + m[0].length) + neu; i = j; rx.lastIndex = j; } return out + t.slice(i); };
   const eins = n => t => koerper(t, n, ' return 1.0; '), LAMPE = /for \( int i = 0; i < \d+; i \+\+ \) \{(\s*pointLight = )/g, kette = (...F) => t => F.reduce((x, f) => f(x), t);
   const aus = { weit: eins('csmTile'), nah: eins('getShadow'), huegel: eins('sunLand'), figuren: eins('figSh'), himmel: t => koerper(t, 'textureCubeUV', ' return vec4( 0.5 ); '), lampen: t => t.replace(LAMPE, 'for ( int i = 0; i < 0; i ++ ) {$1'),
     scheinwerfer: t => koerper(t, 'getSpotLightInfo', ' light.color = vec3( 0.0 ); light.direction = vec3( 0.0, 0.0, 1.0 ); light.visible = false; '), kleineLichter: t => t.replace('if ( uNahL[ 0 ].w > 0.0 )', 'if ( false )'), gebacken: t => t.replace('if ( uGIOn > 0.5 )', 'if ( false )').replace('if ( uSVOn > 0.5 )', 'if ( false )'),
     luft: t => t.replace(/#define USE_FOG\n/, ''), naesse: t => t.replace('if ( stimN.x + stimN.y > 0.003 )', 'if ( false )').replace('if ( stimM.x > 0.0 )', 'if ( false )'), glanz: t => koerper(t, 'RE_Direct_Physical', ' ') };
-  const V = [['wie es ist', t => t], ['ohne weite Schattenkacheln (csmTile)', aus.weit], ['ohne nahen Sonnenschatten (getShadow)', aus.nah], ['ohne Hügelschatten (sunLand)', aus.huegel], ['ohne Figurenschatten (figSh)', aus.figuren], ['ohne alle vier Schatten', kette(aus.weit, aus.nah, aus.huegel, aus.figuren)],
+  // the same picture by a shorter text: every lookup and every light written once and gone through in a loop (the candidates of foto/schatten_glsl.js and core/head.js)
+  const ganz = (t, name, neu) => { const rx = new RegExp('\\b(?:float|vec3)\\s+' + name + '\\s*\\([^;{}()]*\\)\\s*\\{'), m = rx.exec(t); if (!m) return t; let d = 0, j = m.index + m[0].length - 1; for (; j < t.length; j++) { if (t[j] === '{') d++; else if (t[j] === '}' && --d === 0) break; } return t.slice(0, m.index) + neu + t.slice(j + 1); };
+  const KACHEL = `float csmTile( sampler2D map, vec2 size, vec4 rect, vec3 c, float bias ) {
+		vec2 tpx = rect.zw * size, q = clamp( c.xy, 2.0 / tpx, 1.0 - 2.0 / tpx ) * tpx + rect.xy * size, ct = floor( q ), f = q - ct, t = 1.0 / size, o = step( 0.5, f ) * 2.0 - 1.0;
+		float z = c.z - bias, s = 0.0; bool vier = csmQ.x > 0.5; int n = int( csmQ.x + csmQ.z );
+		for ( int i = 0; i < n; i ++ ) {
+			float k = float( i ), r = floor( k * ( vier ? 0.5 : 0.3334 ) );
+			vec2 g = vier ? vec2( k - 2.0 * r, r ) * o : vec2( k - 3.0 * r, r ) - 1.0, w = clamp( ( vier ? 1.0 : 1.5 ) - abs( g + 0.5 - f ), 0.0, 1.0 );
+			s += w.x * w.y * csmCmp( map, ( ct + 0.5 + g ) * t, z );
+		}
+		return vier ? s : 0.25 * s;
+	}`;
+  const SONNE = `float sunShadow( sampler2D shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord ) {
+		vec3 p = shadowCoord.xyz / shadowCoord.w; vec2 size = vec2( textureSize( shadowMap, 0 ) ), e = min( p.xy, 1.0 - p.xy );
+		float wN = smoothstep( 0.0, 0.06, min( e.x, e.y ) ) * step( p.z, 1.0 ), sh = 0.0, frei = 1.0; vec2 teil = vec2( 0.0 );
+		int n = wN < 1.0 ? int( csmP.x ) : 0;
+		for ( int k = 0; k < n; k ++ ) {
+			bool weit = k > 0;
+			vec3 c = ( ( weit ? csmN : csmM ) * vec4( p, 1.0 ) ).xyz; vec2 g = min( c.xy, 1.0 - c.xy );
+			float w = frei * smoothstep( 0.0, weit ? 0.1 : 0.08, min( g.x, g.y ) ) * step( c.z, 1.0 ) * step( 0.0, c.z );
+			if ( w > 0.0 ) { sh += w * csmTile( shadowMap, size, vec4( csmP.y, weit ? 0.5 : 0.0, csmP.y * 0.5, 0.5 ), c, weit ? csmP.w : csmP.z ); frei -= w; if ( weit ) teil.y = w; else teil.x = w; }
+		}
+		sh = mix( 1.0, sh + frei, shadowIntensity );
+		if ( wN > 0.0 ) sh = mix( sh, getShadow( shadowMap, size, shadowIntensity, shadowBias, shadowRadius, vec4( p.x * csmP.y, p.y, p.z, 1.0 ) ), wN );
+		if ( csmQ.y > 0.5 ) csmDbg = mix( vec3( 0.3, 1.0, 0.3 ) * teil.x + vec3( 0.3, 0.3, 1.0 ) * teil.y + frei, vec3( 1.0, 0.3, 0.3 ), wN );
+		return sh;
+	}`;
+  const RUF = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';
+  const eineSchleife = t => { const a = t.search(/#if \( 9 > 0 \) && defined\( RE_Direct \)/), e = t.indexOf('#if ( 0 > 0 ) && defined( RE_Direct_RectArea )', a); if (a < 0 || e < 0) return t; const alt = t.slice(a, e), leck = /svLeakF\(\)/.test(alt) ? ' directLight.color *= svLeakF();' : '';
+    const s0 = alt.lastIndexOf('getDirectionalLightInfo( directionalLight, directLight );'), s1 = alt.lastIndexOf('RE_Direct( directLight'); if (s0 < 0 || s1 < s0) return t; const schatten = alt.slice(s0, s1).replace(/if \( directLight\.visible \)\s*$/, '');
+    return t.slice(0, a) + `#if defined( RE_Direct )
+	SpotLight spotLight = spotLights[ 0 ]; getSpotLightInfo( spotLight, geometryPosition, directLight ); vec3 pavSC = directLight.color, pavSL = directLight.direction;
+	DirectionalLight directionalLight = directionalLights[ 0 ];
+	#if defined( USE_SHADOWMAP )
+	DirectionalLightShadow directionalLightShadow;
+	#endif
+	${schatten}
+	vec3 pavDC = directLight.color, pavDL = directLight.direction;
+	for ( int i = 0; i < 11; i ++ ) {
+		if ( i < 9 ) { PointLight pointLight = pointLights[ i ]; getPointLightInfo( pointLight, geometryPosition, directLight );${leck} }
+		else { bool sonne = i > 9; directLight.color = sonne ? pavDC : pavSC; directLight.direction = sonne ? pavDL : pavSL; directLight.visible = directLight.color != vec3( 0.0 ); }
+		if ( directLight.visible ) ${RUF}
+	}
+#endif
+` + t.slice(e); };
+  const kachel = t => ganz(t, 'csmTile', KACHEL), sonne = t => ganz(t, 'sunShadow', SONNE), huegelWenn = t => t.replace('for ( int i = 0; i < n; i ++ ) {\n\t\t\tvec3 g = ( csmL', 'if ( n > 0 ) {\n\t\t\tvec3 g = ( csmL'), huegelShift = t => t.replace('ivec2( ( textureSize( map, 0 ).y * 3 ) / 2, 0 )', 'ivec2( textureSize( map, 0 ).y + ( textureSize( map, 0 ).y >> 1 ), 0 )'),
+    figur = t => t.replace('for ( int k = 0; k < 5; k ++ )', 'int pavF = uFSOn > 0.5 ? 9 : 0;\n  for ( int k = 0; k < pavF - 4; k ++ )').replace('for ( int i = -1; i <= 1; i ++ ) for ( int j = -1; j <= 1; j ++ ) s += step( z, unpackRGBAToDepth( textureLod( uFSMap, c.xy + vec2( float( i ), float( j ) ) * r * uFSTexel, 0.0 ) ) );', 'for ( int i = 0; i < pavF; i ++ ) { float q = floor( float( i ) * 0.3334 ); s += step( z, unpackRGBAToDepth( textureLod( uFSMap, c.xy + vec2( float( i ) - 3.0 * q - 1.0, q - 1.0 ) * r * uFSTexel, 0.0 ) ) ); }'),
+    ohneFarben = t => t.replace(/csmDbg = mix\( vec3\( 1\.0 \)[^;]*;/, '').replace(/csmDbg = mix\( csmDbg, vec3\( 0\.3, 1\.0[^;]*;/, '').replace(/csmDbg = mix\( csmDbg, vec3\( 1\.0, 0\.3[^;]*;/, '');
+  const UMBAU = [['wie es ist', t => t], ['Kachel: eine Schleife statt zwei', kachel], ['Kacheln: beide durch eine Schleife', sonne], ['beides', kette(kachel, sonne)], ['ohne die Prüffarben (csmDbg)', ohneFarben], ['Hügel: wenn statt Schleife', huegelWenn], ['Hügel: ohne Ganzzahlteilung', huegelShift], ['Figuren: Schleifen mit Zahl von außen', figur],
+    ['alle Lichter durch eine Schleife', eineSchleife], ['alles zusammen', kette(kachel, sonne, huegelShift, figur, eineSchleife)], ['alles zusammen, Hügel wenn', kette(kachel, sonne, huegelWenn, huegelShift, figur, eineSchleife)], ['alles ohne Figuren-Umbau', kette(kachel, sonne, huegelShift, eineSchleife)]];
+  const ZERLEGT = [['wie es ist', t => t], ['ohne weite Schattenkacheln (csmTile)', aus.weit], ['ohne nahen Sonnenschatten (getShadow)', aus.nah], ['ohne Hügelschatten (sunLand)', aus.huegel], ['ohne Figurenschatten (figSh)', aus.figuren], ['ohne alle vier Schatten', kette(aus.weit, aus.nah, aus.huegel, aus.figuren)],
     ['ohne Himmelslicht (textureCubeUV)', aus.himmel], ['ohne Lampenschleife', aus.lampen], ['Lampenschleife mit einer Zahl von außen', t => t.replace(LAMPE, 'for ( int i = 0; i < pavN; i ++ ) {$1').replace(/(precision highp int;)/, '$1\nuniform int pavN;')], ['ohne Scheinwerfer', aus.scheinwerfer], ['ohne kleine Lichter (uNahL)', aus.kleineLichter],
     ['ohne gebackenes Licht (uGI, uSV)', aus.gebacken], ['ohne Luft und Dunst (USE_FOG)', aus.luft], ['ohne Nässe und Bodennebel', aus.naesse], ['ohne direkte Beleuchtung (RE_Direct)', aus.glanz], ['ohne alles davon', kette(...Object.values(aus))], ['nur der Vertex-Teil', null]];
+  const V = liste === 'umbau' ? UMBAU : ZERLEGT;
   const lit = __Q.filter(q => q.f.includes('sunShadow(')).sort((a, b) => a.f.length - b.f.length), W = [...new Set([0.1, 0.5, 0.8, 1].map(x => lit[Math.min(lit.length - 1, Math.floor(x * lit.length))]))];
   const mach = (v, f) => { const marke = '\n// t' + ++nr + '\nfloat pavT' + nr + '( ) { return 1.0; }\n', p = gl.createProgram(), a = performance.now(), S = [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].map(([t, s]) => { const x = gl.createShader(t); gl.shaderSource(x, s + marke); gl.compileShader(x); gl.attachShader(p, x); return x; }); gl.linkProgram(p); const ok = gl.getProgramParameter(p, gl.LINK_STATUS), ms = performance.now() - a, log = ok ? '' : String(gl.getShaderInfoLog(S[1]) || gl.getShaderInfoLog(S[0]) || gl.getProgramInfoLog(p)).slice(0, 160); gl.deleteProgram(p); S.forEach(x => gl.deleteShader(x)); return [ms, log]; };
   const E = V.map(([n]) => ({ n, ms: W.map(() => []), log: '' })), LEER = '#version 300 es\nprecision highp float;\nout highp vec4 pc_fragColor;\nvoid main() { pc_fragColor = vec4( 1.0 ); }';
   for (let k = 0; k < runden; k++) for (let i = 0; i < V.length; i++) for (let w = 0; w < W.length; w++) { const f = V[i][1] ? V[i][1](W[w].f) : LEER; if (i && V[i][1] && f === W[w].f) { E[i].gleich = (E[i].gleich || 0) + 1; continue; } const [ms, log] = mach(W[w].v, f); if (log) E[i].log = log; else E[i].ms[w].push(ms); await new Promise(r => setTimeout(r, 0)); }
-  return JSON.stringify({ programme: W.map(q => [q.n, q.id, q.f.length, (q.f.match(/#define USE_\w+/g) || []).map(x => x.slice(12)).join(' ').slice(0, 160)]), teile: E.map(e => ({ n: e.n, ms: e.ms.map(L => (L.length ? Math.round(Math.min(...L)) : null)), gleich: e.gleich || 0, log: e.log })) }); })(%d)"""
+  return JSON.stringify({ programme: W.map(q => [q.n, q.id, q.f.length, (q.f.match(/#define USE_\w+/g) || []).map(x => x.slice(12)).join(' ').slice(0, 160)]), teile: E.map(e => ({ n: e.n, ms: e.ms.map(L => (L.length ? Math.round(Math.min(...L)) : null)), gleich: e.gleich || 0, log: e.log })) }); })(%d, %s)"""
 
 
 def auf(p, name, port, profil, extra=()):
@@ -106,52 +159,74 @@ def karte(p):
 ERG = {}
 SEITEN = [('live', 8961, ''), ('jetzt', 8962, SEITE)]
 if OPT.get('nur'): SEITEN = [x for x in SEITEN if x[0] in OPT['nur'].split(',')]
+RUNDEN = int(OPT.get('runden') or 1); WAS = [x for x in OPT.get('was', 'besuche,einzeln,zugleich,teile,umbau').split(',') if x]
+
+
+def hintergrund(pg):
+    t0 = time.time()
+    while time.time() - t0 < 90 and pg.evaluate('!!(window.PROGRAMME && PROGRAMME.S.an && (PROGRAMME.S.rest > 0 || PROGRAMME.S.offen > 0))'): pg.wait_for_timeout(250)
+    print('   background: ' + pg.evaluate("window.PROGRAMME ? JSON.stringify(PROGRAMME.S) : '–'") + f', {time.time() - t0:.0f} s after the opening; {pg.evaluate("GAME.R.info.programs.length")} programs', flush=True)
+
+
+def bild(pg, name):
+    """a picture: is everything there once the programs made in the background are ready"""
+    pg.evaluate("window.MODUS && MODUS.choosing && MODUS.close(); GAME.setMode && GAME.setMode('auto'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 840; CLOCK.setRate && CLOCK.setRate('stop'); DN.update(true); GAME.render(); 0"); pg.wait_for_timeout(12000)
+    open(os.path.join(OUT, f'bild_{name}.jpg'), 'wb').write(base64.b64decode(pg.evaluate("(() => { GAME.shot(); return document.querySelector('#stage canvas').toDataURL('image/jpeg', 0.9); })()").split(',')[1]))
+
+
+def tabelle(pg, E, liste):
+    T = E[liste] = json.loads(pg.evaluate(TEILE % (int(OPT.get('teile') or 5), json.dumps(liste)))); voll = T['teile'][0]['ms']
+    print(f'\n   {liste}: ms (the shortest of several times) for lit programs, from the shortest text to the longest: ' + ' | '.join(f'{q[0] or q[1]} {q[2] // 1000}k' for q in T['programme']), flush=True)
+    for z in T['teile']:
+        a = [x for x in z['ms'] if x is not None]; b = [v for v, x in zip(voll, z['ms']) if x is not None and v]
+        print(f"   {z['n']:44s} " + ' '.join('     –' if x is None else f'{x:6d}' for x in z['ms']) + (f'   {(sum(a) / sum(b) - 1) * 100:+5.0f} %' if a and b else '') + ('   ' + z['log'] if z['log'] else ''), flush=True)
+
+
 with sync_playwright() as p:
     if not karte(p): print('FAIL no Direct3D on this machine'); sys.exit(1)
-    for name, port, ordner in SEITEN:
-        s = server(port, ordner); prof = tempfile.mkdtemp(); E = ERG[name] = {}
-        try:
-            c, pg, E['erster'] = auf(p, name + ', first visit', port, prof)
+    S = {name: server(port, ordner) for name, port, ordner in SEITEN}
+    for name, port, ordner in SEITEN: ERG[name] = {'besuche': []}
+    try:
+        # first the visits, nothing in between: a first and a second one with a browser profile of their own, both pages in turn (the machine is not equally fast all the time)
+        for runde in range(RUNDEN if 'besuche' in WAS else 0):
+            for name, port, ordner in SEITEN if runde % 2 == 0 else SEITEN[::-1]:
+                prof = tempfile.mkdtemp(); paar = []
+                for n in (1, 2):
+                    c, pg, s = auf(p, f'{name}, round {runde + 1}, visit {n}', port, prof); paar.append(s); hintergrund(pg)
+                    if n == 2 and runde == 0: bild(pg, name)
+                    pg.wait_for_timeout(2000); c.close()
+                ERG[name]['besuche'].append(paar)
+        for name, port, ordner in SEITEN:
+            E = ERG[name]; tun = [w for w in ('einzeln', 'zugleich', 'teile', 'umbau') if w in WAS and (name == 'jetzt' or w in ('einzeln', 'zugleich'))]
+            if not tun: continue
+            c, pg, s = auf(p, name + ', the page for the compiler alone', port, tempfile.mkdtemp()); hintergrund(pg)
             # the page stands still from here on and the graphics have done all they had: else every question below waits for a picture drawn by the processor (a quarter
             # of a second each – the first two runs measured that, not the compiler)
-            t0 = time.time()
-            while time.time() - t0 < 90 and pg.evaluate('!!(window.PROGRAMME && PROGRAMME.S.an && (PROGRAMME.S.rest > 0 || PROGRAMME.S.offen > 0))'): pg.wait_for_timeout(500)
-            print('   background: ' + pg.evaluate("window.PROGRAMME ? JSON.stringify(PROGRAMME.S) : '–'") + f', {time.time() - t0:.0f} s after the opening', flush=True)
             pg.evaluate("window.FREEZE = true; 0"); pg.wait_for_timeout(1500); pg.evaluate("(() => { const g = GAME.R.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); })(); 0"); Q = json.loads(pg.evaluate(QUELLEN)); E['programme'] = Q; print(f'   {len(Q)} programs with their text', flush=True)
-            Z = []; marke = 'm%d' % int(time.time())
-            for i in range(0, len(Q), 4):
-                Z += json.loads(pg.evaluate(f'({EINZELN})({i}, {i + 4}, {json.dumps(marke)})'))
-            E['zugleich'] = json.loads(pg.evaluate(ZUGLEICH)); print(f"   all of them, four at a time: {E['zugleich'][0] / 1000:.1f} s for {E['zugleich'][1]} programs", flush=True)
-            E['einzeln'] = Z; ms = {z[0]: z[1] for z in Z}; schlecht = [z for z in Z if z[2]]
-            hin = {k: sum(1 for q in Q if k in q[5]) for k in ('X3595', 'X3570', 'X4000', 'X3557', 'X3571', 'X4121')}
-            print(f"   one by one: {sum(ms.values()) / 1000:.1f} s for {len(ms)} programs, the slowest: " + ', '.join(f"{q[0] or q[1]} {ms.get(q[1])}" for q in sorted(Q, key=lambda q: -ms.get(q[1], 0))[:12]), flush=True)
-            print(f'   the compiler said: {hin}; HLSL {sum(q[4] for q in Q) / 1e6:.1f} million characters; not linked: {len(schlecht)} {schlecht[:2]}', flush=True)
-            gleich_vor = json.loads(pg.evaluate("JSON.stringify(__Q.map(x => x.v + '\\u0000' + x.f))"))
             gzip.open(os.path.join(OUT, f'quellen_{name}.json.gz'), 'wt', encoding='utf-8').write(pg.evaluate('JSON.stringify(__Q.map(x => [x.n, x.id, x.v, x.f]))'))
-            if OPT.get('teile') and name == 'jetzt':
-                T = E['teile'] = json.loads(pg.evaluate(TEILE % int(OPT['teile']))); print('\n   what makes a program dear – ms (the shortest of several times) for lit programs, from the shortest text to the longest: ' + ' | '.join(f'{q[0] or q[1]} {q[2] // 1000}k' for q in T['programme']), flush=True); voll = T['teile'][0]['ms']
-                for z in T['teile']:
-                    a = [x for x in z['ms'] if x is not None]; b = [v for v, x in zip(voll, z['ms']) if x is not None and v]; print(f"   {z['n']:44s} " + ' '.join('     –' if x is None else f'{x:6d}' for x in z['ms']) + (f'   {(sum(a) / sum(b) - 1) * 100:+5.0f} %' if a and b else '') + ('   ' + z['log'] if z['log'] else ''), flush=True)
-            c.close(); c, pg, E['zweiter'] = auf(p, name + ', second visit', port, prof)
-            # does a program's text stay the same from start to start? (only then can the browser give back what it made the last time)
-            Z2 = json.loads(pg.evaluate(QUELLEN)); alt = set(gleich_vor); neu2 = json.loads(pg.evaluate("JSON.stringify(__Q.map(x => x.v + '\\u0000' + x.f))")); fremd = [i for i, t in enumerate(neu2) if t not in alt]
-            print(f'   second visit: {len(neu2) - len(fremd)} of {len(neu2)} programs have exactly a text of the first visit', flush=True)
-            for i in fremd[:3]:
-                v = min(alt, key=lambda t: abs(len(t) - len(neu2[i]))); k = next((j for j, (a, b) in enumerate(zip(v, neu2[i])) if a != b), 0); print('      other: ' + repr(v[max(0, k - 60):k + 60]) + ' / ' + repr(neu2[i][max(0, k - 60):k + 60]), flush=True)
-            E['gleiche'] = [len(neu2) - len(fremd), len(neu2)]
-            # a picture: is everything there once the programs made in the background are ready
-            t0 = time.time()
-            while time.time() - t0 < 90 and pg.evaluate('!!(window.PROGRAMME && PROGRAMME.S.an && (PROGRAMME.S.rest > 0 || PROGRAMME.S.offen > 0))'): pg.wait_for_timeout(1000)
-            print('   background: ' + pg.evaluate("window.PROGRAMME ? JSON.stringify(PROGRAMME.S) : '–'") + f', {time.time() - t0:.0f} s after the opening; {pg.evaluate("GAME.R.info.programs.length")} programs', flush=True)
-            pg.evaluate("window.MODUS && MODUS.choosing && MODUS.close(); GAME.setMode && GAME.setMode('auto'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 840; CLOCK.setRate && CLOCK.setRate('stop'); DN.update(true); GAME.render(); 0"); pg.wait_for_timeout(12000)
-            open(os.path.join(OUT, f'bild_{name}.jpg'), 'wb').write(base64.b64decode(pg.evaluate("(() => { GAME.shot(); return document.querySelector('#stage canvas').toDataURL('image/jpeg', 0.9); })()").split(',')[1])); c.close()
-            if OPT.get('speicher'):
+            if 'umbau' in tun: tabelle(pg, E, 'umbau')
+            if 'teile' in tun: tabelle(pg, E, 'teile')
+            if 'einzeln' in tun:
+                Z = []; marke = 'm%d' % int(time.time())
+                for i in range(0, len(Q), 4): Z += json.loads(pg.evaluate(f'({EINZELN})({i}, {i + 4}, {json.dumps(marke)})'))
+                E['einzeln'] = Z; ms = {z[0]: z[1] for z in Z}; schlecht = [z for z in Z if z[2]]; hin = {k: sum(1 for q in Q if k in q[5]) for k in ('X3595', 'X3570', 'X4000', 'X3557', 'X3571', 'X4121')}
+                print(f"   one by one: {sum(ms.values()) / 1000:.1f} s for {len(ms)} programs, the slowest: " + ', '.join(f"{q[0] or q[1]} {ms.get(q[1])}" for q in sorted(Q, key=lambda q: -ms.get(q[1], 0))[:12]), flush=True)
+                print(f'   the compiler said: {hin}; HLSL {sum(q[4] for q in Q) / 1e6:.1f} million characters; not linked: {len(schlecht)} {schlecht[:2]}', flush=True)
+            if 'zugleich' in tun:
+                pg.evaluate("window.__C || (window.__C = document.createElement('canvas').getContext('webgl2')); 0"); E['zugleich'] = json.loads(pg.evaluate(ZUGLEICH)); print(f"   all of them, four at a time: {E['zugleich'][0] / 1000:.1f} s for {E['zugleich'][1]} programs", flush=True)
+            c.close()
+            json.dump(ERG, open(os.path.join(OUT, 'direct3d.json'), 'w'), indent=0)
+        if OPT.get('speicher'):
+            for name, port, ordner in SEITEN:
                 prof2 = tempfile.mkdtemp(); x = ['--gpu-program-cache-size-kb=' + OPT['speicher']]
-                c, pg, E['gross1'] = auf(p, name + f", first visit, {OPT['speicher']} kB for finished programs", port, prof2, x); c.close(); c, pg, E['gross2'] = auf(p, name + ', second visit with that', port, prof2, x); c.close()
-        except Exception as e:
-            print('FAIL', name, repr(e)[:600], flush=True); E['fehler'] = repr(e)[:600]
-        finally: s.shutdown()
-        json.dump(ERG, open(os.path.join(OUT, 'direct3d.json'), 'w'), indent=0)
-if 'live' in ERG and 'jetzt' in ERG and 'einzeln' in ERG['live'] and 'einzeln' in ERG['jetzt']:
-    a, b = (sum(z[1] for z in ERG[k]['einzeln']) / 1000 for k in ('live', 'jetzt')); print(f'\nall programs one by one: live {a:.1f} s, now {b:.1f} s ({(b / a - 1) * 100:+.0f} %)')
-sys.exit(1 if any('fehler' in E for E in ERG.values()) else 0)
+                c, pg, ERG[name]['gross1'] = auf(p, name + f", first visit, {OPT['speicher']} kB for finished programs", port, prof2, x); c.close(); c, pg, ERG[name]['gross2'] = auf(p, name + ', second visit with that', port, prof2, x); c.close()
+    except Exception as e:
+        print('FAIL', repr(e)[:600], flush=True); ERG['fehler'] = repr(e)[:600]
+    finally:
+        for s in S.values(): s.shutdown()
+    json.dump(ERG, open(os.path.join(OUT, 'direct3d.json'), 'w'), indent=0)
+if 'besuche' in WAS:
+    print('\nseconds (each round): shader step | garden after')
+    for name, _, _ in SEITEN:
+        for n in (0, 1): L = [x[n] for x in ERG[name]['besuche'] if len(x) > n]; print(f"   {name:6s} visit {n + 1}:  " + ' / '.join(f"{(x.get('shader_ms') or 0) / 1000:.1f}" for x in L) + '  |  ' + ' / '.join(f"{(x.get('fertig') or 0) / 1000:.1f}" for x in L))
+sys.exit(1 if 'fehler' in ERG else 0)

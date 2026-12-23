@@ -13,6 +13,8 @@ import { toast } from '../audio/audio.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { GBLAGE } from '../gbau/gb_lage.js';
 import { GPLAN } from '../gplan/gplan.js';
+import { GP3D } from '../gplan/gplan_3d.js'; // v25-fluss
+import { GB3D } from '../gbau/gb_3d.js'; // v25-fluss
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBIDEEN } from '../gbau/gb_ideen.js';
 import { GBBEST } from '../gbau/gb_bestand.js';
@@ -825,6 +827,31 @@ export const GGIDEEN = (() => {
     const ST = GBAU.state;
     return k === ST.entw.cur ? ST.items : (ST.entw.rest[k] && ST.entw.rest[k].items) || [];
   };
+  // v25-fluss: what a garden is about to bring – buildings, beds, trees – made ahead in small bites; laid out in one go it held the page up for two seconds
+  async function vorlegen(idee) {
+    await GB3D.vorbau(idee.items, pause);
+    for (const q of idee.pflanzen || []) {
+      GP3D.vorrat(GPLAN.data.db.byId.get(q.id));
+      await pause();
+    }
+  }
+  // … and then put up a few things a picture, from the house outwards
+  async function zeigeLangsam(idee, wie = zeigeImRahmen) {
+    const sagt = (n, von) => toast(von ? `Der Garten entsteht … ${n} von ${von}` : 'Der Garten entsteht …', 1500),
+      H = BUILD.bungalow && BUILD.bungalow.descs && BUILD.bungalow.descs[0] && BUILD.bungalow.descs[0].b;
+    sagt(0, 0);
+    await vorlegen(idee);
+    GB3D.langsam(H ? H.c : LAGE.C);
+    let r;
+    try {
+      r = wie(idee);
+    } finally {
+      await GB3D.steige(sagt);
+    }
+    if (R.satz) toast(R.satz, 5200);
+    R.satz = '';
+    return r;
+  }
   // show an idea in the frame: a new draft (an untouched idea shown before gives its draft back), construction phase 0, the whole
   // garden from above
   function zeigeImRahmen(idee) {
@@ -835,6 +862,7 @@ export const GGIDEEN = (() => {
     if (!r.ok || !r.entwurf) {
       R.status =
         'Alle acht Entwürfe sind belegt – einen leeren (oben auf den Buchstaben, dann „leeren“), dann legt sich die Idee hinein.';
+      GB3D.vorbauWeg(); // v25-fluss
       return r;
     }
     if (unberuehrt && alt.k !== r.entwurf && GBAU.draftClear) GBAU.draftClear(alt.k);
@@ -843,6 +871,7 @@ export const GGIDEEN = (() => {
     try {
       if (GG && GG.ansicht) GG.ansicht('vogel', { ganz: true });
     } catch (e) {}
+    if (!GB3D.steigt()) GB3D.vorbauWeg(); // v25-fluss
     // (garten-bestand V20t: the buildings by name, the small things cleared away counted)
     const K = idee.best ? Object.keys(idee.best).filter(k => !['umbau', 'oeff', 'baeume'].includes(k)) : [],
       // (garten-umbau V21u: a building moved is named so, not as gone)
@@ -858,10 +887,10 @@ export const GGIDEEN = (() => {
         ...(um.some(c => c.dach) ? ['Dächer neu gedeckt'] : []),
         ...(klein ? [klein === 1 ? 'ein kleines Ding weggeräumt' : klein + ' kleine Dinge weggeräumt'] : []),
       ];
-    toast(
-      `Idee „${idee.name}“ in Entwurf ${r.entwurf} – auf dem Garten von heute${was.length ? ', ' + undListe(was) : ''} (Bauphase 0: ${idee.best && idee.best.garage ? 'die Platte der Garage bleibt' : 'die alte Garage steht auf der Platte'}).`,
-      5200
-    );
+    const satz = `Idee „${idee.name}“ in Entwurf ${r.entwurf} – auf dem Garten von heute${was.length ? ', ' + undListe(was) : ''} (Bauphase 0: ${idee.best && idee.best.garage ? 'die Platte der Garage bleibt' : 'die alte Garage steht auf der Platte'}).`;
+    // (v25-fluss: while it rises the line below the picture counts; this one comes when it stands)
+    if (GB3D.steigt()) R.satz = satz;
+    else toast(satz, 5200);
     return r;
   }
   const neuZeichnen = () => {
@@ -922,7 +951,7 @@ export const GGIDEEN = (() => {
         6
       );
       R.status = `${nm}: „${idee.name}“, Pflanzen nach 10 Jahren.`;
-      zeigeImRahmen(idee);
+      await zeigeLangsam(idee); // v25-fluss
       gewachsen(idee);
     } catch (e) {
       console.error('GGIDEEN', e);
@@ -971,7 +1000,7 @@ export const GGIDEEN = (() => {
         6
       );
       R.status = w.zeile || '';
-      zeigeImRahmen(idee);
+      await zeigeLangsam(idee); // v25-fluss
     } catch (e) {
       console.error('GGIDEEN', e);
       R.status = 'Die Idee ist nicht gelungen – noch einmal versuchen.';
@@ -1225,6 +1254,7 @@ export const GGIDEEN = (() => {
     neu,
     zeige,
     // natur-ideen: a garden that was drawn beforehand (gg/gg_fertig.js), laid into a draft as a card's click does
+    zeigeLangsam, // v25-fluss
     zeigeKarte(idee) {
       const r = zeigeImRahmen(idee);
       if (r && r.ok) {

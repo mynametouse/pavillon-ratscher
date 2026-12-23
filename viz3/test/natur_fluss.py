@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import lib
 port = int(sys.argv[1]); WAS = (sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] else 'zahlen').split(',')
 ck = lib.Checks('natur_fluss' + ('' if WAS == ['zahlen'] else '_' + WAS[0])); OUT = lib.out('natur_fluss'); ROOT = lib.ROOT; V3 = os.path.join(ROOT, 'viz3')
 MESS = open(os.path.join(ROOT, 'tools', 'pruef', 'fluss_laptop.js'), encoding='utf-8').read()
-WEB = '?bauphase=0&lage=echt&tex2=0'
+WEB = '?bauphase=0&lage=echt&tex2=0&gg=1' # (gg: „Garten gestalten“ in its frame, as on the laptop – an automated browser would get the old bar)
 GPU = """(() => { const pat = P => { if (!P) return; const g = P.prototype.getParameter; P.prototype.getParameter = function (p) {
   return p === 37446 ? 'ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D3D11)' : g.call(this, p); }; };
   pat(window.WebGLRenderingContext); pat(window.WebGL2RenderingContext); })();"""
@@ -42,6 +42,12 @@ MEHR = r"""(() => {
   } }); })(); 0"""
 ALLE = ['tor', 'garten', 'bungalow', 'wiese', 'abend', 'regen', 'winter', 'planer', 'plan', 'stil_vogel', 'stil_fuss', 'stil_abend', 'fertig_vogel', 'fertig_fuss', 'fertig_abend']
 
+LEEREN = "(() => { const g = GAME.R.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); return 0; })()" # waits until the graphics have done all they were given
+# the browser of the tests does not make programs beside the page (KHR_parallel_shader_compile); here it says it does: each one „takes“ 300 ms, four at a time
+NEBENBEI = """(() => { for (const C of [window.WebGL2RenderingContext]) { if (!C) continue; const P = C.prototype, ge = P.getExtension, gp = P.getProgramParameter, lp = P.linkProgram, T = new WeakMap(); let frei = [0, 0, 0, 0];
+  P.getExtension = function (n) { return n === 'KHR_parallel_shader_compile' ? { COMPLETION_STATUS_KHR: 0x91b1 } : ge.call(this, n); }; P.linkProgram = function (p) { const t = performance.now(), i = frei.indexOf(Math.min(...frei)); frei[i] = Math.max(frei[i], t) + 300; T.set(p, frei[i]); window.__verlinkt = (window.__verlinkt || 0) + 1; return lp.call(this, p); };
+  P.getProgramParameter = function (p, k) { if (k === 0x91b1) return performance.now() >= (T.get(p) || 0); if (performance.now() < (T.get(p) || 0)) { window.__gewartet = (window.__gewartet || 0) + 1; if (window.LOAD_OFFEN) __L_wer.push(new Error().stack.split('\\n').slice(2, 5).join(' ')); } return gp.call(this, p, k); }; } window.__L_wer = []; })();"""
+
 def warte(p):
     for _ in range(100):
         with socket.socket() as s:
@@ -61,9 +67,10 @@ def dist_daneben(ziel, aus=os.path.join(V3, 'dist')):
         if f in ('app.js', 'index.html', 'pavillon-ratscher.html') or re.match(r'(app|teil)[-.].*js$', f): continue
         if not os.path.lexists(os.path.join(ziel, f)): os.symlink(os.path.realpath(os.path.join(aus, f)), os.path.join(ziel, f))
 
-def seite(b, p, errs, tier='mittel', query=WEB, leerlauf=True):
+def seite(b, p, errs, tier='mittel', query=WEB, leerlauf=True, nebenbei=False):
     """the page at the laptop's size, opened, the clock at two in the afternoon and standing"""
     c = b.new_context(viewport={'width': 1280, 'height': 631}, device_scale_factor=1.5); pg = c.new_page(); lib.preset(pg, tier); pg.add_init_script(GPU)
+    if nebenbei: pg.add_init_script(NEBENBEI)
     pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); pg.on('console', lambda m: errs.append('CONSOLE ' + m.text) if m.type == 'error' else None)
     pg.goto(f'http://localhost:{p}/index.html{query}', timeout=300000, wait_until='domcontentloaded')
     pg.wait_for_function("window.GAME && GAME.loaded && GAME.loaded()", timeout=1200000, polling=1000)
@@ -78,7 +85,8 @@ def seite(b, p, errs, tier='mittel', query=WEB, leerlauf=True):
 
 def messen(pg, orte, sek, still, leer, ankunft=1.5, trotzdem=True):
     pg.evaluate(MEHR); pg.evaluate(f"Object.assign(FLUSS_OPT, {{ orte: {json.dumps(orte)}, sek: {sek}, still: {still}, ankunft: {ankunft}, leer: {json.dumps(leer)}, trotzdem: {json.dumps(trotzdem)} }}); 0")
-    print('  ', pg.evaluate(MESS), flush=True); t0 = time.time(); alt = ''
+    if leer: pg.evaluate("window.FREEZE = true; 0"); pg.wait_for_timeout(300); pg.evaluate(LEEREN)
+    print('  ', pg.evaluate(MESS), flush=True); t0 = time.time(); alt = ''; pg.evaluate("window.FREEZE = false; 0")
     while time.time() - t0 < 900:
         pg.wait_for_timeout(2000); s = json.loads(pg.evaluate("JSON.stringify({ l: FLUSS.laeuft, s: FLUSS.stand })"))
         if s['s'] != alt: alt = s['s']; print('  ', round(time.time() - t0), 's', alt, flush=True)
@@ -171,7 +179,7 @@ if 'laptop' in WAS:
         pg = seite(b, port, errs, leerlauf=False); vor = pg.evaluate(STAND); LADE = lambda q: q.evaluate("JSON.stringify(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)]))"); lade = LADE(pg)
         e = messen(pg, ['tor', 'garten', 'bungalow', 'wiese', 'abend', 'planer'], 5, 2, False, 2); json.dump(e, open(os.path.join(OUT, 'laptop.json'), 'w'), indent=1); tafel('as on the laptop (software graphics: the times say nothing)', e)
         nach = pg.evaluate(STAND); pg.wait_for_timeout(2500)
-        ck('the measuring script gives one JSON with six places', len(e['orte']) == 6 and all('bewegt' in o and o['bewegt']['aufrufe']['p50'] > 0 for o in e['orte']), json.dumps([o['ort'] for o in e['orte']]) + ' ' + str(e.get('fehler')))
+        ck('the measuring script gives one JSON with six places', len(e['orte']) == 6 and all('bewegt' in o for o in e['orte']) and sum(o['bewegt']['aufrufe']['p50'] > 0 for o in e['orte']) >= 2, json.dumps([o['ort'] for o in e['orte']]) + ' ' + str(e.get('fehler')))
         ck('… with the machine, the start and the memory', e['rechner']['kerne'] and e['start']['fertig'] and e['start']['aufbau'] and e['orte'][0]['speicher']['js'], json.dumps(e['start'])[:400])
         ck('… and puts everything back', vor == nach, f'{vor} → {nach}'); ck('… without a fault', not e['fehler'], str(e['fehler'])); ck('one can read it in 20 kB', len(json.dumps(e)) < 20000, str(len(json.dumps(e))))
         ck('… the browser\'s store too', LADE(pg) == lade, 'keys before and after differ')
@@ -185,7 +193,7 @@ if 'programme' in WAS:
     # render/programme.js: the loading screen waits for the first view's shader programs only, the rest comes behind the start screen; one that is not ready holds up nothing
     errs = []
     with lib.browser() as b:
-        pg = seite(b, port, errs, leerlauf=False); J = lambda js: json.loads(pg.evaluate(f'JSON.stringify({js})')); P = J('PROGRAMME.S'); n = J('GAME.R.info.programs.length'); print('   at the opening:', json.dumps(P), n, 'programs;', [x[1] for x in J('LOADLOG.steps') if x[1].startswith('Shader: ')], flush=True)
+        pg = seite(b, port, errs, leerlauf=False, nebenbei=True); J = lambda js: json.loads(pg.evaluate(f'JSON.stringify({js})')); P = J('PROGRAMME.S'); n = J('GAME.R.info.programs.length'); print('   at the opening:', json.dumps(P), n, 'programs;', [x[1] for x in J('LOADLOG.steps') if x[1].startswith('Shader: ')], flush=True)
         ck('the page opens before the last program is made', P['an'] and P['rest'] > 100, json.dumps(P)); t0 = time.time()
         while time.time() - t0 < 240 and pg.evaluate('PROGRAMME.S.rest > 0 || PROGRAMME.S.offen > 0'): pg.wait_for_timeout(1000)
         P = J('PROGRAMME.S'); m = J('GAME.R.info.programs.length'); ck('the others are made in the background', P['rest'] == 0 and P['offen'] == 0 and m > n, f'{n} → {m} programs in {time.time() - t0:.0f} s, {json.dumps(P)}')

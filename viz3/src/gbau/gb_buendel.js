@@ -20,6 +20,7 @@
 import * as THREE from 'three';
 import { QS, scene } from '../core/head.js';
 import { markDirty } from '../core/assets.js';
+import { MATRIZEN } from '../core/matrizen.js'; // v25-fluss: is it a picture of the page's own loop
 import { GB3D } from './gb_3d.js';
 export const GBBUENDEL = (() => {
   // an: batching at all; eimer: batches drawn; dinge: things in them; solo: things drawn on their own (changed lately); teile: meshes
@@ -305,7 +306,8 @@ export const GBBUENDEL = (() => {
         n++;
       }
     }
-    let merged = 0;
+    let merged = 0,
+      rest = 0; // v25-fluss: batches left for the next picture – a whole garden at once was a quarter of a second; until then their things are drawn one by one
     for (const [k, list] of by) {
       const sig = list.map(x => x.me.id + ':' + x.D.fp).join(',');
       const B = EIMER.get(k);
@@ -318,9 +320,15 @@ export const GBBUENDEL = (() => {
         B.members = list;
         continue;
       }
+      if (merged && MATRIZEN.S.schleife && performance.now() - t0 > 10) {
+        rest++;
+        continue;
+      }
       bauEimer(k, list).sig = sig;
       merged++;
     }
+    S.rest = rest;
+    if (rest) setTimeout(markDirty, 20);
     for (const B of [...EIMER.values()]) if (!by.has(B.key)) wegEimer(B);
     // who is in now: its meshes not drawn any more, its members noted
     for (const D of DING.values()) {
@@ -413,6 +421,7 @@ export const GBBUENDEL = (() => {
   const ZIEHT = new Map(); // id → when it was last moved by hand
   let timer = 0;
   function haelt(id, D, now, griff, zug) {
+    if (GB3D.steigt()) return true; // v25-fluss: a whole garden is rising: merged when it stands
     const t = ZIEHT.get(id);
     if (t != null) {
       if (zug || now - t < RUHE) return true;
@@ -479,6 +488,7 @@ export const GBBUENDEL = (() => {
     let tote = false;
     for (const B of EIMER.values()) if (B.loecher && B.members.some(x => DING.get(x.id) !== x.D)) tote = true;
     if (!brauche && !warten && tote && now - S.aenderung >= STILL) brauche = true;
+    if (S.rest) brauche = true; // v25-fluss
     if (brauche) neu(now, darf);
     let solo = 0,
       drin = 0;

@@ -824,6 +824,7 @@ export const GP3D = (() => {
     tagGeo = () => TG || (TG = new THREE.BoxGeometry(1, 1, 1));
   return {
     sync,
+    vorrat: p => p && shapeOf(p) !== 'herb' && kind(kindOf(p)), // v25-fluss: the model of a tree or bush made before it is planted (0.1 to 0.2 s the first time)
     vorratWeg, // natur-jahre
     potSet,
     potSize,

@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LADEZEIT } from '../boot/laden_zeit.js';
+import { LADETAKT } from '../boot/laden_takt.js'; // v25-fluss
 import { LATE } from './late.js';
 import { SAVE } from './save.js';
 import { LAGE } from './gartenrahmen.js';
@@ -158,8 +159,8 @@ const breathe = () =>
       }
     };
     requestAnimationFrame(() => setTimeout(go, 0));
-    setTimeout(go, 80);
-  }); // a paint, or 80 ms in a hidden tab
+    LADETAKT.nach(document.hidden ? 4 : 80, go);
+  }); // a paint, or 80 ms (v25-fluss: in a hidden tab a moment – its own timers would make a second of it)
 async function flushLoaded() {
   LOAD.flushT = 0;
   LOAD.finished = true;

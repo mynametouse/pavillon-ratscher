@@ -1,5 +1,5 @@
-# natur-fluss: does it run smoothly (docs/features/natur-fluss.md) – this state counted and beside V24 as pictures; where the time goes, the shader programs
-# made behind the start screen, the script for the laptop; and the small things in few draw calls (render/farb_buendel.js) after its nets were joined
-natur_fluss:zahlen,bilder
-natur_fluss:profil,programme,laptop
-farb_buendel
+# natur-fluss: does it run smoothly (docs/features/natur-fluss.md) – the shader programs behind the start screen, this state beside V24 on one machine; a finished
+# garden laid out in small bites (gg/gg_ideen.js vorlegen, gbau/gb_3d.js vorbau) and the planned things in few draw calls, merged over several pictures
+natur_fluss:programme,vergleich
+natur_gaerten:familiengarten
+garten_buendel_plan
