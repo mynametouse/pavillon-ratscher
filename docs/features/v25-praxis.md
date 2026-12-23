@@ -41,7 +41,7 @@ Ist ein Entwurf zu groß für einen Link (über 8.000 Zeichen), sagt es das Fens
 | Ein Weg aus Naturstein stand mit derselben Arbeit da wie einer aus Gras: 2 Stunden für 8 m² | 1 | Stunden nach Belag (`GBPROJ.arbeit`): Gras 0,1, Rinde 0,3, Splitt 0,7, Naturstein 1,6, Holz 2 bis 2,2 je m² |
 | Ein Gartenweg von 40 m braucht 14 t Schotter und Splitt und wirft 10 m³ Aushub auf. Das stand nirgends | 1 | Gewicht und Bestelltag in der Einkaufsliste, „Aushub: wohin damit?“ unter „Vorher klären“ |
 | Im Einkaufszettel fehlten Bretter: Tisch und Bänke von Sitzplatz und Pergola, Kasten des Insektenhotels, Frühbeet, Sitz am Sandkasten. In der Liste standen sie mit 0 € | 1 | jedes Brett steht mit Preis da oder mit „im Preis von …“ |
-| Doppelt in Liste und Preis: Kies der Kiesplätze (m² und Tonnen), Zement und Kies unter „Punktfundamente“, Blendbretter, Tisch als fertiger Satz und als Bretter | 1 | einmal; das Gewicht zählt trotzdem mit. Sitzplatz 610 → 440 € |
+| Doppelt in Liste und Preis: Kies der Kiesplätze (m² und Tonnen), Zement und Kies unter „Punktfundamente“, Blendbretter, Tisch als fertiger Satz und als Bretter | 1 | einmal; Gewicht und Inhalt stehen bei der Zeile („Punktfundamente, aus 11 Sack Zement, 1,5 t Kies“). Sitzplatz 610 → 440 € |
 | Grill: Die Liste kaufte 166 Klinker, die Schritte mauerten 220. Bei der Pergola hatte nur der erste Pfosten Schlossschrauben | 2 | beide 220; zwölf Schlossschrauben M10 × 160 |
 | Hochbeet: lange Seite ohne Mittelpfosten, Tomaten eine Handbreit auseinander, doppelt so viel Erde wie hineinpasst | 2 | Mittelpfosten höchstens alle 1,25 m, halber Meter, 0,8 m³ |
 | Gartenbank aus fünf Querschnitten | 2 | zwei (6 × 6 und 9 × 2,8) |

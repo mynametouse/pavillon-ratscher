@@ -785,6 +785,12 @@ export const GGWOREIN = (() => {
   // ---------------------------------------------------------------- what to bring ----------------------------------------------------------------
   // vor: [{ E: GBHEFT.einkauf(…), nrn: the steps of these days, erster: the number of the first step still open, anfang: the work begins now }], eigen: the timber comes from one's own saw. The same thing
   // for two buildings is one line. What a step before these days needed too was bought then: nochDa, to look for and not to pay again
+  // one line for the shop, with what belongs to it: a foundation is no thing one can buy, its cement and gravel are
+  const kaufZeile = z =>
+    `${z.menge} ${z.was}`.trim() +
+    (z.dabei && z.dabei.length
+      ? ` (${/fundament/i.test(z.was) ? 'aus' : 'dazu'} ${z.dabei.slice(0, 6).join(', ')})`
+      : '');
   function einkauf(vor, o = {}) {
     const holz = [],
       L = [],
@@ -802,6 +808,7 @@ export const GGWOREIN = (() => {
             lose: !!z.lose,
             m,
             last: z.last || [],
+            dabei: z.dabei || [],
           });
         else {
           if (da.m && m && (da.m[3] || '') === (m[3] || '')) {
@@ -812,6 +819,7 @@ export const GGWOREIN = (() => {
           da.eur = (da.eur || 0) + (z.eur || 0) || da.eur;
           da.kg += z.kg || z.kgHolz || 0;
           da.last = [...da.last, ...(z.last || [])];
+          da.dabei = [...new Set([...da.dabei, ...(z.dabei || [])])];
         }
       };
     for (const v of vor) {
@@ -1348,7 +1356,7 @@ export const GGWOREIN = (() => {
       if (D.einkauf.kaufen.length)
         L.push(
           `${D.kaufTitel}, etwa ${GBHEFT.eur(round(D.einkauf.eur / 5) * 5)}`,
-          ...D.einkauf.kaufen.map(z => `  [ ] ${`${z.menge} ${z.was}`.trim()}`),
+          ...D.einkauf.kaufen.map(z => '  [ ] ' + kaufZeile(z)),
           ...(D.einkauf.fracht.text ? ['  ' + D.einkauf.fracht.text] : []),
           ''
         );
@@ -1420,6 +1428,7 @@ export const GGWOREIN = (() => {
     plane,
     marke,
     einkauf,
+    kaufZeile,
     strom,
     klaeren,
     garten,
