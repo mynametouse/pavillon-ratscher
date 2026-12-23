@@ -96,6 +96,7 @@ export const GGFPLATZ = (() => {
     merke(id, keys);
     blick(ort, A);
     linie(true);
+    dach(true);
     return { n: A.L.length, keys, ort };
   }
   function weg() {
@@ -261,10 +262,34 @@ export const GGFPLATZ = (() => {
     scene.add(W);
     markDirty(true);
   }
+  // ---- the roof's skin is off while the sheet is open and one looks from above, as while one furnishes the hall (gg/gg_werkstatt.js neuDach) ----
+  let offen = false;
+  function dach(an = offen) {
+    offen = !!an;
+    const s = offen && P.mode !== 'walk' ? da() : null,
+      id = s ? +s.keys[0].slice(2) : 0;
+    for (const e of GB3D.LIVE.values())
+      if (e.it.typ === 'werkschuppen')
+        for (const m of e.group.children) {
+          if (!m.isMesh || !m.userData.dachhaut) continue;
+          const auf = e.it.id === id;
+          if (auf && m.layers.mask) {
+            m.layers.mask = 0;
+            m.userData.fertAuf = true;
+            markDirty(true);
+          } else if (!auf && m.userData.fertAuf) {
+            m.layers.mask = 1;
+            m.userData.fertAuf = false;
+            markDirty(true);
+          }
+        }
+  }
+  for (const e of ['gg:auswahl', 'gbau:ansicht', 'gg:flug', 'werk:platz', 'gbau:geaendert'])
+    KERN.on(e, () => offen && setTimeout(dach, 30));
   KERN.tick(dt => flug(dt), 'gg/gg_fertigung_platz');
   // something was moved or taken back: the line follows or goes
   KERN.on('gbau:geaendert', () => W && linie(!!da()));
   KERN.on('gbau:modus', () => W && linie(false));
-  return { richte, steht: da, weg, fraese, linie, suche, blick, get band() { return W; }, abs, PI }; // prettier-ignore
+  return { dach, richte, steht: da, weg, fraese, linie, suche, blick, get band() { return W; }, abs, PI }; // prettier-ignore
 })();
 window.GGFPLATZ = GGFPLATZ;
