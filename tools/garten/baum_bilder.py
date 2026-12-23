@@ -22,7 +22,8 @@ with tempfile.TemporaryDirectory() as T:
     const nur = {json.dumps(nur)}, will = n => !nur.length || nur.includes(n), Q = {{}}, twig = n => (Q[n] = Q[n] || {{ w: 256, h: 256, d: new Uint8ClampedArray(fs.readFileSync('{T}/' + n + '.rgba')) }}),
       male = n => {{ const A = B.ARTEN[n], von = (A.wie ? B.ARTEN[A.wie] : A).von; return B.male(n, twig(von)); }}, ab = (n, r) => {{ fs.writeFileSync('{T}/' + n + '.out', Buffer.from(r.d.buffer)); console.log(n); }};
     for (const n of {json.dumps(EINZELN)}) if (will(n)) ab(n, male(n));
-    for (const n of Object.keys(B.HECKE)) if (will(n)) ab(n, B.viertel(B.HECKE[n].map(male)));"""
+    for (const n of Object.keys(B.HECKE)) if (will(n)) ab(n, B.viertel(B.HECKE[n].map(male)));
+    if (will('boden')) ab('boden', B.viertel(Object.keys(B.BODEN).map(B.streu)));"""
     for n in subprocess.run(['node', '--input-type=module', '-e', js], capture_output=True, text=True, check=True).stdout.split():
         im = Image.fromarray(np.fromfile(os.path.join(T, n + '.out'), dtype=np.uint8).reshape(512, 512, 4)); f = os.path.join(OUT, DATEI.get(n, 'laub_' + n) + '.webp')
         im.save(f, 'WEBP', quality=86, method=6, alpha_quality=90); print(os.path.relpath(f, ROOT), os.path.getsize(f) // 1024, 'KB')

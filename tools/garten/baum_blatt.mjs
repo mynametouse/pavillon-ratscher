@@ -8,6 +8,7 @@
 //   BAUMBLATT.ARTEN            name → { von: the twig's picture, … } the recipes
 //   BAUMBLATT.male(name, Q)    Q: { w, h, d: RGBA } the twig → { w, h, d } the spray (RGBA, not premultiplied)
 //   BAUMBLATT.HECKE            the hedge's pictures: name → its four sprays;  viertel([S, S, S, S]) → one picture of them
+//   BAUMBLATT.streu(name)      a patch of what has fallen (BODEN: round and fine leaves, petals, leaves a winter old) – garden/baum_boden.js
 //   BAUMBLATT.gruen(r, g, b)   the aspen's yellow leaf as a green one (the kit's aspen twig is an autumn twig)
 export const BAUMBLATT = (() => {
   const PX = 512;
@@ -556,6 +557,79 @@ export const BAUMBLATT = (() => {
     if (A.deko) DEKO[A.deko](D, zufall(name.length * 31 + name.charCodeAt(name.length - 1)));
     return fertig(D);
   }
+  // what lies under the trees: four patches of a good metre in one picture – fallen round leaves, fallen leaves of ash and oak on their twigs, both
+  // thinner towards the edge, blossom petals, and leaves a winter old
+  const BODEN = {
+    rund: {
+      n: 120,
+      l: [22, 38],
+      f: [
+        [216, 170, 54],
+        [196, 138, 44],
+        [168, 104, 40],
+        [126, 80, 40],
+        [206, 116, 44],
+        [172, 156, 66],
+        [224, 188, 84],
+      ],
+    },
+    fein: {
+      n: 150,
+      l: [16, 30],
+      f: [
+        [150, 106, 54],
+        [122, 82, 44],
+        [172, 128, 62],
+        [96, 66, 40],
+        [164, 146, 78],
+      ],
+    },
+    blueten: {
+      n: 430,
+      l: [8, 13],
+      f: [
+        [252, 244, 244],
+        [248, 226, 232],
+        [255, 250, 248],
+        [240, 206, 216],
+      ],
+    },
+    alt: {
+      n: 130,
+      l: [18, 34],
+      f: [
+        [92, 66, 44],
+        [112, 82, 54],
+        [76, 56, 40],
+        [128, 100, 70],
+        [98, 84, 62],
+      ],
+    },
+  };
+  function streu(name) {
+    const B = BODEN[name],
+      z = zufall(name.length * 13 + name.charCodeAt(0)),
+      D = new Float32Array(PX * PX * 4);
+    for (let i = 0; i < B.n; i++) {
+      const r = PX * 0.47 * Math.pow(z(), 0.62),
+        a = z() * 6.283,
+        f = B.f[Math.floor(z() * B.f.length)],
+        v = 0.74 + 0.36 * z(),
+        l = B.l[0] + (B.l[1] - B.l[0]) * z(),
+        w = z() * 6.283;
+      blatt(
+        D,
+        PX / 2 + Math.cos(a) * r,
+        PX / 2 + Math.sin(a) * r,
+        w,
+        l,
+        l * (name === 'fein' ? 0.36 : 0.66) * (0.6 + 0.5 * z()),
+        f.map(q => q * v),
+        name === 'fein' ? 0 : 1
+      );
+    }
+    return fertig(D);
+  }
   // four sprays in one picture (each half as large): column and row of quarter i: i % 2, i >> 1 (from the top)
   function viertel(L) {
     const d = new Uint8ClampedArray(PX * PX * 4),
@@ -586,5 +660,5 @@ export const BAUMBLATT = (() => {
     });
     return { w: PX, h: PX, d };
   }
-  return { PX, ARTEN, HECKE, male, viertel, gruen };
+  return { PX, ARTEN, HECKE, BODEN, male, viertel, streu, gruen };
 })();

@@ -12,6 +12,8 @@
 //                                     sichtbar, anteil: the share of its leaves on the tree 0…1, farbe: [r, g, b] factors on the
 //                                     summer colour, gelb: 0 green … 1 autumn-coloured }
 //   LAUBREIN.ARTEN                 the kinds' own days { aus, herbst: days later (+) or earlier (−), gruen: drops its leaves green }
+//   LAUBREIN.fallTag(art, u), .streu(doy)   the leaves on the ground: the day the share u of a kind's leaves has fallen; how much of the bright and of
+//                                  the old brown litter lies there (natur-baeume, garden/baum_boden.js)
 //   LAUBREIN.BILDER, .bild(doy, art)   blossom and fruit: which picture the kind's leaf cards show on that day | null (natur-baeume)
 //   LAUBREIN.gruen(r, g, b)        a yellow autumn leaf's colour as the same leaf in summer (0…255 each) – the aspen twig's summer tint
 //   LAUBREIN.doy(date)             the day of the year of a Date (UTC)
@@ -155,6 +157,21 @@ export const LAUBREIN = (() => {
     const obst = B.bild === 'laub_bluete';
     return { was: B.was, bild: B.bild, voll: obst ? 0.92 : 0, farbe: obst ? [1.02, 0.98, 1.34] : null };
   }
+  // natur-baeume: what lies under the garden's trees (garden/baum_boden.js): the day on which the share u of a kind's leaves has fallen, and
+  // how much of the bright litter and of the old brown one is there on a day (0…1)
+  function fallTag(art, u) {
+    const A = ARTEN[art] || {};
+    return FALL0 - 8 + (A.herbst || 0) + u * (KAHL - FALL0 + 8);
+  }
+  function streu(doy) {
+    const d = ((Math.round(doy) - 1 + 366) % 366) + 1,
+      zu = (a, b) => clamp01((d - a) / (b - a));
+    return {
+      // the bright leaves turn dull through December, the brown ones rot away until the end of March (d + 366: after New Year's Eve)
+      frisch: d < 270 ? 0 : 1 - zu(330, 356),
+      alt: d >= 270 ? zu(322, 350) : d <= 92 ? 1 - clamp01((d - 40) / 52) : 0,
+    };
+  }
   // garten-jahr: one tree of a kind, `tage` days ahead or behind – its colours on that day, kept within the kind's time in leaf
   function eigen(doy, art, tage) {
     const Z = zustand(doy, art);
@@ -281,6 +298,8 @@ export const LAUBREIN = (() => {
     BODEN,
     BILDER,
     bild,
+    fallTag,
+    streu,
     zustand,
     eigen,
     faktor,

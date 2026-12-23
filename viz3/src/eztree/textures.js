@@ -2,6 +2,7 @@ import * as THREE from 'three';
 
 // Textures are served as separate files next to the page (tree/...), loaded on first use.
 const BASE=(globalThis.EZ_TREE_BASE||'tree/');
+const kopien = new Map(); // natur-baeume: bark picture → its texture objects, one a scale
 let textureLoader = null;   // created on first use, with the page's loading manager (so the loading screen waits for the tree textures)
 const TL = () => textureLoader || (textureLoader = new THREE.TextureLoader(globalThis.EZ_TREE_MANAGER));
 
@@ -13,11 +14,21 @@ const TL = () => textureLoader || (textureLoader = new THREE.TextureLoader(globa
  * @returns 
  */
 export function getBarkTexture(barkType, fileType, scale = { x: 1, y: 1 }) {
-  const texture = textures.bark[barkType][fileType];
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.x = scale.x;
-  texture.repeat.y = 1 / scale.y;
+  // natur-baeume: a texture object per scale. There was one per picture: the kind built last set the scale for every tree with that bark (all of
+  // them wore the bushes', drawn out five times over the trunk). The copies share the picture itself (three uploads a source once)
+  const grund = textures.bark[barkType][fileType],
+    k = scale.x + ':' + scale.y,
+    K = kopien.get(grund) || kopien.set(grund, new Map()).get(grund);
+  let texture = K.get(k);
+  if (!texture) {
+    texture = K.size ? grund.clone() : grund;
+    K.set(k, texture);
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.x = scale.x;
+    texture.repeat.y = 1 / scale.y;
+    if (texture !== grund && grund.image && grund.image.width) texture.needsUpdate = true;
+  }
   return texture;
 }
 
@@ -38,7 +49,10 @@ export function getLeafTexture(leafType) {
  * @returns {THREE.Texture}
  */
 const loadTexture = (url, srgb = true) => {
-  const texture = TL().load(url);
+  const texture = TL().load(url, t => {
+    // (the copies of other scales: their picture is there now, too)
+    for (const c of (kopien.get(t) || new Map()).values()) if (c !== t) c.needsUpdate = true;
+  });
   texture.premultiplyAlpha = true;
   if (srgb) {
     texture.colorSpace = THREE.SRGBColorSpace;

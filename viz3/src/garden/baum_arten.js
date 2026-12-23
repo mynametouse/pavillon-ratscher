@@ -23,6 +23,12 @@ export const BAUMARTEN = (() => {
         if (B[k] && typeof B[k] === 'object') o.branch[k] = Object.assign(o.branch[k] || {}, B[k]);
         else o.branch[k] = B[k];
     },
+    // the bark: which, how often its picture goes round the trunk and how many sections of the trunk it spans (a picture is about a metre), its tint
+    borke = (o, x, y, typ, ton) => {
+      o.bark.textureScale = { x, y };
+      if (typ) o.bark.type = typ;
+      if (ton != null) o.bark.tint = ton;
+    },
     // > 0: the twigs reach up, < 0: they hang; stamm: the share of it that the trunk feels
     kraft = (v, stamm = 1) => ({ direction: { x: 0, y: 1, z: 0 }, strength: v, stamm });
   // the cards of a kind whose spray is a quarter of a picture (0, 1 above, 2, 3 below – tools/garten/baum_blatt.mjs HECKE)
@@ -39,7 +45,9 @@ export const BAUMARTEN = (() => {
       seed: 1201,
       tint: 0xe6efc4,
       hoch: 10,
+      look: { knoten: 2 },
       mod: o => {
+        borke(o, 2, 0.9);
         karten(o, 'laub_eiche', 9, 3.8);
         o.leaves.kahl = 0.03;
       },
@@ -50,7 +58,9 @@ export const BAUMARTEN = (() => {
       seed: 77,
       tint: 0xd4e4c0,
       hoch: 10,
+      look: { knoten: 2 },
       mod: o => {
+        borke(o, 2, 0.9);
         karten(o, 'laub_eiche', 9, 3.8);
         o.leaves.kahl = 0.03;
       },
@@ -61,7 +71,9 @@ export const BAUMARTEN = (() => {
       seed: 4242,
       tint: 0xeaf2c6,
       hoch: 12,
+      look: { knoten: 1 },
       mod: o => {
+        borke(o, 2.5, 1.2);
         karten(o, 'laub_esche', 9, 4.4);
         o.leaves.kahl = 0.05;
       },
@@ -82,7 +94,7 @@ export const BAUMARTEN = (() => {
       seed: 808,
       tint: 0xf4f6cc,
       hoch: 12.5,
-      look: { dicht: 1.0, dunkel: 0.58, aussen: [1.16, 1.06, 0.7], karte: 0.26, moos: 0.35, fuss: 0.4 },
+      look: { dicht: 1.0, dunkel: 0.58, aussen: [1.16, 1.06, 0.7], karte: 0.26, moos: 0.35, fuss: 0.4, flechte: 0.15 },
       mod: o => {
         wuchs(o, {
           levels: 3,
@@ -108,7 +120,7 @@ export const BAUMARTEN = (() => {
       seed: 4711,
       tint: 0xdce9bc,
       hoch: 10.5,
-      look: { aussen: [1.12, 1.05, 0.66], fuss: 0.7, moos: 0.7 },
+      look: { aussen: [1.12, 1.05, 0.66], fuss: 0.7, moos: 0.7, knoten: 2 },
       mod: o => {
         wuchs(o, {
           children: { 0: 7, 1: 5, 2: 3 },
@@ -123,8 +135,7 @@ export const BAUMARTEN = (() => {
         });
         karten(o, 'laub_rund', 8, 3.8, 0.5, 0.05);
         o.leaves.kahl = 0.06;
-        o.bark.type = 'birch';
-        o.bark.tint = 0x8a6a58;
+        borke(o, 2, 0.8, 'birch', 0x7c6456);
       },
     },
     // the old apple trees are a model's trunk with a crown grown on its boughs (garden/baum_apfel.js); this kind stands in without the model,
@@ -143,7 +154,7 @@ export const BAUMARTEN = (() => {
         });
         karten(o, 'laub_rund', 11, 3, 0.6);
         o.leaves.kahl = 0.06;
-        o.bark.type = 'willow';
+        borke(o, 2, 2, 'willow');
       },
     },
     // a willow by the brook: several crooked limbs from a low head, rods that hang, narrow grey-green leaves
@@ -153,7 +164,7 @@ export const BAUMARTEN = (() => {
       seed: 99,
       tint: 0xf0f4d4,
       hoch: 6.5,
-      look: { dicht: 1.0, dunkel: 0.6, aussen: [1.12, 1.06, 0.74], karte: 0.2, moos: 0.8, fuss: 0.7 },
+      look: { dicht: 1.0, dunkel: 0.6, aussen: [1.12, 1.06, 0.74], karte: 0.2, moos: 0.8, fuss: 0.7, knoten: 3 },
       mod: o => {
         wuchs(o, {
           levels: 3,
@@ -170,7 +181,7 @@ export const BAUMARTEN = (() => {
         });
         karten(o, 'laub_weide', 6, 7, 0.4, 0, 14);
         o.leaves.kahl = 0.04;
-        o.bark.type = 'willow';
+        borke(o, 2, 3, 'willow');
       },
     },
     // spruce: a straight stem, boughs in storeys – those at the top reach up, those at the foot hang –, short twigs hanging from them
@@ -191,6 +202,7 @@ export const BAUMARTEN = (() => {
         hell: 1.06,
       },
       mod: o => {
+        borke(o, 1.5, 1);
         wuchs(o, {
           children: { 0: 98 },
           quirl: 6,
@@ -216,8 +228,9 @@ export const BAUMARTEN = (() => {
       seed: 2026,
       tint: 0xd0e2b2,
       hoch: 17,
-      look: { fuss: 0.7 },
+      look: { fuss: 0.7, moos: 0.8, knoten: 2 },
       mod: o => {
+        borke(o, 3, 1);
         wuchs(o, {
           angle: { 1: 50, 2: 40, 3: 32 },
           children: { 0: 12, 1: 6, 2: 4 },
@@ -239,6 +252,7 @@ export const BAUMARTEN = (() => {
       hoch: 3.8,
       look: { fuss: 0, moos: 0.5 },
       mod: o => {
+        borke(o, 0.5, 2);
         wuchs(o, {
           levels: 2,
           children: { 0: 11, 1: 4 },
@@ -264,6 +278,7 @@ export const BAUMARTEN = (() => {
       hoch: 3.4,
       look: { fuss: 0, moos: 0.6 },
       mod: o => {
+        borke(o, 0.5, 2);
         wuchs(o, {
           levels: 2,
           children: { 0: 8, 1: 5 },
@@ -290,6 +305,7 @@ export const BAUMARTEN = (() => {
       hoch: 3.6,
       look: { fuss: 0, dicht: 1.8, dunkel: 0.44, moos: 0.6 },
       mod: o => {
+        borke(o, 0.5, 2);
         wuchs(o, {
           levels: 3,
           children: { 0: 5, 1: 5, 2: 2 },
@@ -316,6 +332,7 @@ export const BAUMARTEN = (() => {
       hoch: 2.2,
       look: { fuss: 0, moos: 0 },
       mod: o => {
+        borke(o, 0.5, 2);
         wuchs(o, {
           levels: 2,
           children: { 0: 12, 1: 3 },

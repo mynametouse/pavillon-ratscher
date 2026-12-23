@@ -43,6 +43,27 @@ const leafDepthMats = {},
 // feat/wetter: each leaf material built here is handed to TREEHOOK.leaf right after it is made, before anything draws it (the weather's
 // sway and snow – wetter/wx_wind.js; the garden planner's own kinds then share the garden's programs)
 export const TREEHOOK = { leaf: null };
+// natur-baeume: the material of leaves – how they take the light (BAUMLICHT, before every other patch), the garden's light, the weather's sway and
+// snow. One program for all of them, also for the leaves on the ground (garden/baum_boden.js: flach)
+export function blattStoff(map, color, { test = 0.5, px = 512, flach = 0 } = {}) {
+  const leaf = patchSV(
+    BAUMLICHT.blatt(
+      new THREE.MeshStandardMaterial({
+        color,
+        map,
+        alphaTest: test,
+        side: THREE.DoubleSide,
+        roughness: 0.8,
+        envMapIntensity: 0.6,
+        vertexColors: true,
+      }),
+      { px, flach, weit: LODK }
+    )
+  );
+  leaf.userData.leaf = true;
+  if (TREEHOOK.leaf) TREEHOOK.leaf(leaf); // feat/wetter
+  return leaf;
+}
 export function buildTreeKind(k) {
   const t = new Tree();
   t.loadPreset(k.preset, true); // natur-baeume: generated once, below
@@ -61,7 +82,10 @@ export function buildTreeKind(k) {
   // ball) and their greens, the shade on the boughs, the trunk's foot with its roots and its moss (k.look: a kind's own way)
   const F = BAUMKRONE.licht(lg, k.look);
   BAUMKRONE.laub(lg, F, k.look);
-  BAUMKRONE.rinde(bg, t.branchMeta, F, H, k.look);
+  const fuss = (k.look && k.look.fuss) ?? BAUMKRONE.STANDARD.fuss;
+  BAUMKRONE.wurzel(bg, t.branchMeta, H, fuss, k.seed);
+  BAUMKRONE.rinde(bg, F, H, k.look);
+  BAUMKRONE.knoten(bg, t.branchMeta, H, k.look && k.look.knoten);
   if (k.viertel != null) BAUMARTEN.viertel(lg, k.viertel); // (a quarter of a picture of four: the hedge)
   const om = t.branchesMesh.material,
     ol = t.leavesMesh.material;
@@ -77,23 +101,10 @@ export function buildTreeKind(k) {
       vertexColors: true, // natur-baeume
     })
   );
-  // natur-baeume: how leaves take the light (BAUMLICHT) – before every other patch
-  const leaf = patchSV(
-    BAUMLICHT.blatt(
-      new THREE.MeshStandardMaterial({
-        color: ol.color,
-        map: ol.map,
-        alphaTest: Math.max(0.35, ol.alphaTest || 0.5),
-        side: THREE.DoubleSide,
-        roughness: 0.8,
-        envMapIntensity: 0.6,
-        vertexColors: true,
-      }),
-      { px: k.viertel != null ? 256 : 512, weit: LODK }
-    )
-  );
-  leaf.userData.leaf = true;
-  if (TREEHOOK.leaf) TREEHOOK.leaf(leaf); // feat/wetter
+  const leaf = blattStoff(ol.map, ol.color, {
+    test: Math.max(0.35, ol.alphaTest || 0.5),
+    px: k.viertel != null ? 256 : 512,
+  });
   // (natur-baeume: one a picture, not one a preset – the kinds of one preset wear different leaves)
   const bild = t.options.leaves.type;
   if (!leafDepthMats[bild])
@@ -107,6 +118,12 @@ export function buildTreeKind(k) {
     meta = t.branchMeta || [],
     bgMid = meta.length ? barkLOD(bg, meta, L >= 2 ? L - 1 : L, 0.5, 0.5) : bg,
     bgFar = meta.length ? barkLOD(bg, meta, Math.min(1, Math.max(0, L - 1)), 0.34, 0.4) : bg;
+  if (meta.length && fuss > 0)
+    for (const [g, kSeg] of [
+      [bgMid, 0.5],
+      [bgFar, 0.4],
+    ])
+      BAUMKRONE.fuss(g, Math.max(3, Math.round(meta[0][2] * kSeg)), fuss);
   return { bg, bgMid, bgFar, lg, bark, leaf, depth: leafDepthMats[bild], H, R: Rr, items: [], hoch: k.hoch };
 }
 // V17g: a coarser bark from the rings of the full model, so nothing moves when the level changes: branches up to maxLevel, of each about
@@ -205,9 +222,12 @@ const baumReg = idx => {
   return BAUMREG.get(idx);
 };
 const GLBT = { fir: [], smalltree: [] };
+// natur-baeume: every tree and shrub of the garden as it was planted, { kind, x, y, h, r, phEnd, idx } – what lies under them follows it
+export const BAUMLISTE = [];
 // phEnd: the tree is there until that construction phase only (a tree of today where the plan builds) – own group, collider until then
 // idx: the index of a tree of today in S0.trees (garten-bestand: BAUMREG)
 function addTreeInst(kind, x, y, h, r, phEnd, idx) {
+  BAUMLISTE.push({ kind, x, y, h, r, phEnd, idx });
   const reg = baumReg(idx);
   if (phEnd != null && TREES[kind]) {
     TREES[kind].items.push([x, y, h, r, phEnd, idx]);
@@ -409,7 +429,7 @@ function inPolyM(P, x, y, m) {
   }
   return c || d < m;
 }
-function inBuilding(x, y, m) {
+export function inBuilding(x, y, m) {
   for (const k in BUILD) for (const r of bldRects(BUILD[k])) if (inRectM(r, x, y, m)) return true;
   if ((S0.neigh || []).some(P => inPolyM(P, x, y, m))) return true;
   if (STORE && inPolyM(STORE, x, y, m)) return true;
@@ -565,7 +585,8 @@ function buildTrees() {
   });
   hedges();
   const keep0 = Object.fromEntries(Object.entries(TREES).map(([k, K]) => [k, K.items.length])),
-    trunks0 = treeTrunks.length;
+    trunks0 = treeTrunks.length,
+    liste0 = BAUMLISTE.length;
   for (let i = 0; i < 260; i++) {
     const a = rnd() * Math.PI * 2,
       r = rr(70, 900);
@@ -590,6 +611,7 @@ function buildTrees() {
   if (GEO_REAL) {
     for (const [k, n] of Object.entries(keep0)) TREES[k].items.length = n;
     treeTrunks.length = trunks0;
+    BAUMLISTE.length = liste0;
     farTrees.length = 0;
     farBlobs.length = 0;
   }

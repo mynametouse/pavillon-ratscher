@@ -142,6 +142,7 @@ garden/laub_jahr.js         # garten-realismus … applied to the garden's own l
 # feat/garten-jahr: the seasons beyond the garden's own trees (after the leaf module whose day they follow)
 garden/dorf_jahr.js         # feat/garten-jahr the village's trees (world/ratscher.js) wear the season: its 3D crowns' colours and leaves, the far cards' pictures drawn again for the day (DORFJAHR)
 garden/boden_jahr.js        # feat/garten-jahr lawn and meadow leave their summer green: the season of the ground for its shaders, set once a game day (BODENJAHR)
+garden/baum_boden.js        # natur-baeume what lies under the trees: fallen leaves from October, petals in May, windfalls – built when the season first asks (BAUMBODEN)
 garden/dinge_jahr.js        # feat/garten-jahr the garden's things through the year: the ponds' reeds turn to straw, the terrace's potted plants are inside from October to mid-May (DINGEJAHR)
 garden/workshop_lamp.js     # workshop LED lights with motion sensor (WLAMP)
 npc/hours.js                # neighbours at home at night

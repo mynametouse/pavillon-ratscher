@@ -14,7 +14,10 @@
 // levels of detail are taken from its result, so nothing jumps between them. The material's part: garden/baum_licht.js.
 //   BAUMKRONE.licht(geo, o)        → the light field of a crown of leaf cards: { probe(x, y, z, out) → out[0] openness 0…1, out[1…3] direction }
 //   BAUMKRONE.laub(geo, F, o)      normals and colours of its leaf cards; o: a kind's look (see STANDARD)
-//   BAUMKRONE.rinde(geo, meta, F, o)  colours of its bark, the root flare (meta: the kit's rings, eztree/tree.js branchMeta)
+//   BAUMKRONE.knoten(geo, meta, H, n)  n knot holes in the trunk (after rinde)
+//   BAUMKRONE.wurzel(geo, meta, H, f, saat)  the trunk's foot swings out into roots (before rinde; meta: the kit's rings, eztree/tree.js branchMeta)
+//   BAUMKRONE.fuss(geo, ng, f)     … and the same, plainly, for the coarser levels (garden/trees.js barkLOD)
+//   BAUMKRONE.rinde(geo, F, H, o)  colours of its bark: shade in the crown, moss, damp, lichen
 import * as THREE from 'three';
 export const BAUMKRONE = (() => {
   const STANDARD = {
@@ -31,6 +34,8 @@ export const BAUMKRONE = (() => {
     trieb: [1.3, 1.2, 0.62],
     moos: 0.6, // moss at the trunk's foot (0…1)
     fuss: 0.55, // the root flare: how much wider the trunk is on the ground
+    flechte: 0.5, // lichen on the boughs and up the trunk (0…1)
+    knoten: 0, // knot holes in the trunk
   };
   // 26 directions: along the axes, the edges and the corners of a cube
   const RI = [];
@@ -290,36 +295,12 @@ export const BAUMKRONE = (() => {
     return geo;
   }
   // the bark: H the tree's height in its own measure
-  function rinde(geo, meta, F, H, o = {}) {
+  function rinde(geo, F, H, o = {}) {
     const E = Object.assign({}, STANDARD, o),
       P = geo.attributes.position,
       n = P.count,
       col = new Float32Array(n * 3).fill(1),
       q = [0, 0, 0, 0];
-    // the trunk's foot: its first rings wider, in lobes (the roots), the ground's ring a little below the ground
-    const st = (meta || []).find(m => m[3] === 0);
-    if (st && E.fuss > 0) {
-      const [off, sec, seg] = st,
-        ph = hash(off + sec * 3.1 + H) * 6.283;
-      let gx = 0,
-        gz = 0;
-      for (let k = 0; k < seg; k++) {
-        gx += P.getX(off + k) / seg;
-        gz += P.getZ(off + k) / seg;
-      }
-      for (let i = 0; i <= sec; i++) {
-        const y = P.getY(off + i * (seg + 1)) / H,
-          w = Math.max(0, 1 - y / 0.075);
-        if (w <= 0) break;
-        for (let k = 0; k <= seg; k++) {
-          const v = off + i * (seg + 1) + k,
-            t = (6.2832 * (k % seg)) / seg,
-            f = 1 + E.fuss * w * w * (1 + 0.45 * Math.cos(3 * t + ph) + 0.25 * Math.cos(5 * t + ph * 2));
-          P.setX(v, gx + (P.getX(v) - gx) * f);
-          P.setZ(v, gz + (P.getZ(v) - gz) * f);
-        }
-      }
-    }
     for (let i = 0; i < n; i++) {
       const x = P.getX(i),
         y = P.getY(i),
@@ -335,14 +316,180 @@ export const BAUMKRONE = (() => {
           E.moos * klemm(weich(0.1, 0.005, h) * 1.1 + weich(0.32, 0.02, h) * seite * 0.8, 0, 1) * weich(0.18, 0.62, fl),
         // damp and dark where it leaves the ground
         nass = 0.62 + 0.38 * weich(-0.004, 0.03, h),
-        k = im * nass;
-      col[i * 3] = k * (1 - 0.5 * m);
-      col[i * 3 + 1] = k * (1 + 0.02 * m);
-      col[i * 3 + 2] = k * (1 - 0.72 * m);
+        k = im * nass,
+        // lichen: grey-green crusts in patches, most on the boughs where light comes in, a yellow one here and there
+        lf = rausch((x * 44) / H, (y * 44) / H, (z * 44) / H, 4),
+        li = E.flechte * weich(0.12, 0.62, lf) * weich(0.05, 0.3, h) * (1 - m),
+        ge = E.flechte * weich(0.5, 0.8, rausch((x * 90) / H, (y * 90) / H, (z * 90) / H, 6)) * weich(0.1, 0.4, h);
+      col[i * 3] = k * (1 - 0.5 * m) * (1 + 0.5 * li + 0.9 * ge);
+      col[i * 3 + 1] = k * (1 + 0.02 * m) * (1 + 0.66 * li + 0.5 * ge);
+      col[i * 3 + 2] = k * (1 - 0.72 * m) * (1 + 0.42 * li - 0.3 * ge);
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     P.needsUpdate = true;
     return geo;
   }
-  return { STANDARD, licht, laub, rinde, rausch, hash };
+  // vertices of a new part put onto the bark's geometry (A: { position, normal, uv, color? }, idx: with the numbers as they will be)
+  function dazu(geo, A, idx) {
+    for (const [name, L] of Object.entries(A)) {
+      const alt = geo.attributes[name];
+      if (!alt) continue;
+      const F = new Float32Array(alt.array.length + L.length);
+      F.set(alt.array);
+      F.set(L, alt.array.length);
+      geo.setAttribute(name, new THREE.BufferAttribute(F, alt.itemSize));
+    }
+    geo.setIndex([...geo.index.array, ...idx]);
+    geo.computeBoundingBox();
+    geo.computeBoundingSphere();
+    return geo;
+  }
+  // the trunk's ring i: its middle and its radius
+  const stammring = (P, [off, , seg], i) => {
+    const c = [0, 0, 0];
+    for (let k = 0; k < seg; k++) {
+      const v = off + i * (seg + 1) + k;
+      c[0] += P.getX(v) / seg;
+      c[1] += P.getY(v) / seg;
+      c[2] += P.getZ(v) / seg;
+    }
+    const v = off + i * (seg + 1);
+    return [...c, Math.hypot(P.getX(v) - c[0], P.getZ(v) - c[2])];
+  };
+  // the trunk's foot: a skirt round it that swings out into four to six roots, each its own breadth and length, and goes into the ground
+  // (before rinde, which gives it its moss). f: how much wider the trunk gets; the coarser levels: fuss
+  function wurzel(geo, meta, H, f, saat = 1) {
+    const st = (meta || []).find(m => m[3] === 0);
+    if (!st || !(f > 0)) return geo;
+    const P = geo.attributes.position,
+      p = stammring(P, st, 0),
+      q = stammring(P, st, 1),
+      hoch = Math.min(0.085 * H, 0.9 * (q[1] - p[1])),
+      N = 20,
+      T = [-0.12, 0, 0.1, 0.24, 0.44, 0.7, 1],
+      n = 4 + Math.floor(3 * hash(saat)),
+      W = Array.from({ length: n }, (_, i) => [
+        ((i + 0.55 * (hash(saat + i * 3.1) - 0.5)) / n) * 6.2832 + hash(saat + 9) * 6.28,
+        0.6 + 0.8 * hash(saat + i * 5.7), // how far out
+        2.2 + 3 * hash(saat + i * 7.9), // how narrow
+      ]),
+      weit = a => {
+        let v = 0.2;
+        for (const [m, l, e] of W) v += l * Math.pow(Math.max(0, Math.cos((a - m) / 2)), 2 * e * e);
+        return Math.min(1.7, v);
+      },
+      R = (a, t) => {
+        const u = klemm((t * hoch) / (q[1] - p[1] || 1), 0, 1),
+          r = p[3] + (q[3] - p[3]) * u;
+        return r * (1.012 + f * 1.5 * weit(a) * Math.pow(1 - klemm(t, 0, 1), 2.6));
+      },
+      A = { position: [], normal: [], uv: [] },
+      idx = [],
+      basis = P.count;
+    T.forEach(t => {
+      const u = klemm((t * hoch) / (q[1] - p[1] || 1), 0, 1);
+      for (let k = 0; k <= N; k++) {
+        const a = (k / N) * 6.2832,
+          r = R(a, t),
+          e = 0.02,
+          ra = (R(a + e, t) - R(a - e, t)) / (2 * e), // how it changes round the trunk …
+          rt =
+            (R(a, Math.min(1, t + e)) - R(a, Math.max(0, t - e))) / ((Math.min(1, t + e) - Math.max(0, t - e)) * hoch); // … and upwards
+        A.position.push(
+          p[0] + (q[0] - p[0]) * u + Math.cos(a) * r,
+          p[1] + t * hoch,
+          p[2] + (q[2] - p[2]) * u + Math.sin(a) * r
+        );
+        const nx = Math.cos(a) + (Math.sin(a) * ra) / r,
+          nz = Math.sin(a) - (Math.cos(a) * ra) / r,
+          l = Math.hypot(nx, rt, nz) || 1;
+        A.normal.push(nx / l, -rt / l, nz / l);
+        A.uv.push(k / N, (t * hoch) / (q[1] - p[1] || 1));
+      }
+    });
+    for (let j = 0; j < T.length - 1; j++)
+      for (let k = 0; k < N; k++) {
+        const a = basis + j * (N + 1) + k,
+          b = a + N + 1;
+        idx.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+    return dazu(geo, A, idx);
+  }
+  // the coarser levels (their first ring is the trunk's foot: ng sides): simply wider on the ground
+  function fuss(geo, ng, f) {
+    const P = geo.attributes.position;
+    let x = 0,
+      z = 0;
+    for (let k = 0; k < ng; k++) ((x += P.getX(k) / ng), (z += P.getZ(k) / ng));
+    for (let k = 0; k <= ng; k++) {
+      const v = 1 + f * 0.5 * (1 + 0.5 * Math.cos((3 * 6.2832 * (k % ng)) / ng));
+      P.setX(k, x + (P.getX(k) - x) * v);
+      P.setZ(k, z + (P.getZ(k) - z) * v);
+    }
+    return geo;
+  }
+  // knot holes: where a bough once broke off, the bark has grown a lip round a dark hollow – n of them on the trunk, taller than wide. Added to
+  // the bark's near level only (the levels are built from the kit's rings, meta – which these are not part of)
+  function knoten(geo, meta, H, n) {
+    const st = (meta || []).find(m => m[3] === 0);
+    if (!st || !(n > 0)) return geo;
+    const [, sec, seg] = st,
+      P = geo.attributes.position,
+      A = { position: [], normal: [], uv: [], color: [] },
+      idx = [],
+      basis = P.count,
+      ring = i => stammring(P, st, i),
+      // radius (share of its size), how far out of the bark, how the surface leans outwards, how bright (the hollow is a dark place in front of the trunk)
+      PROFIL = [
+        [0, 0.03, 0, 0.05],
+        [0.46, 0.035, -0.5, 0.07],
+        [0.64, 0.17, -0.8, 0.5],
+        [0.84, 0.22, 0.35, 1.12],
+        [1.25, -0.06, 0.9, 1],
+      ],
+      N = 10;
+    for (let e = 0; e < n; e++) {
+      const s0 = H * 0.7 + e * 17.3 + sec,
+        y = H * (0.07 + 0.2 * hash(s0)),
+        a = (e / n + 0.3 * hash(s0 + 1)) * 6.2832;
+      let i = 0;
+      while (i < sec - 1 && ring(i + 1)[1] < y) i++;
+      const p = ring(i),
+        q = ring(i + 1),
+        t = klemm((y - p[1]) / (q[1] - p[1] || 1), 0, 1),
+        c = [0, 1, 2].map(k => p[k] + (q[k] - p[k]) * t),
+        // (the trunk is a prism of `seg` sides: its flat sides lie a little inside its corners)
+        R = (p[3] + (q[3] - p[3]) * t) * (0.5 + 0.5 * Math.cos(Math.PI / seg)),
+        g = R * (0.3 + 0.16 * hash(s0 + 2)),
+        d = [Math.cos(a), 0, Math.sin(a)],
+        u = [-d[2], 0, d[0]],
+        b0 = basis + A.position.length / 3;
+      PROFIL.forEach(([rr, aus, lehnt, hell], j) => {
+        for (let k = 0; k < (j ? N : 1); k++) {
+          const w = (k / N) * 6.2832,
+            wu = Math.cos(w) * (0.9 + 0.2 * hash(s0 + k)),
+            wv = Math.sin(w) * 1.35,
+            du = wu * rr * g,
+            dv = wv * rr * g,
+            tief = Math.sqrt(Math.max(0, R * R - du * du)) + aus * g;
+          A.position.push(c[0] + d[0] * tief + u[0] * du, c[1] + dv, c[2] + d[2] * tief + u[2] * du);
+          const nx = d[0] + u[0] * wu * lehnt,
+            ny = wv * lehnt,
+            nz = d[2] + u[2] * wu * lehnt,
+            l = Math.hypot(nx, ny, nz) || 1;
+          A.normal.push(nx / l, ny / l, nz / l);
+          A.uv.push(a / 6.2832 + du / (6.2832 * R), (dv / g) * 0.12 + 0.5);
+          A.color.push(hell, hell * 0.97, hell * 0.9);
+        }
+      });
+      const at = (j, k) => b0 + (j ? 1 + (j - 1) * N + (k % N) : 0);
+      for (let k = 0; k < N; k++) {
+        idx.push(at(0, 0), at(1, k + 1), at(1, k));
+        for (let j = 1; j < PROFIL.length - 1; j++)
+          idx.push(at(j, k), at(j, k + 1), at(j + 1, k), at(j, k + 1), at(j + 1, k + 1), at(j + 1, k));
+      }
+    }
+    return dazu(geo, A, idx);
+  }
+  return { STANDARD, licht, laub, rinde, wurzel, fuss, knoten, rausch, hash };
 })();

@@ -2,8 +2,12 @@
 // Pure, no browser.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import * as THREE from 'three';
 import { BAUMKRONE } from '../../src/garden/baum_krone.js';
+import { BAUMAPFEL } from '../../src/garden/baum_apfel.js';
+import { BAUMARTEN } from '../../src/garden/baum_arten.js';
+import { LAUBREIN } from '../../src/garden/laub_jahr_rein.js';
 import { BAUMBLATT } from '../../../tools/garten/baum_blatt.mjs';
 
 // a round crown of leaf cards: n crosses of two, as large as the kit makes them, in a ball of radius R at the height H
@@ -86,24 +90,59 @@ test('the leaves: normals of length 1 pointing out of the crown, tips lighter an
   assert.deepEqual(Array.from(g2.attributes.color.array.slice(0, 300)), Array.from(C.array.slice(0, 300)));
 });
 
-test('the bark: the foot spreads into roots, moss is green, the trunk above stays as it is', () => {
+test('the bark: the foot swings out into roots, moss is green there, the trunk above stays as it is; knot holes are dark', () => {
   // a trunk of 9 rings and 8 sides, 40 high, as the kit builds it (branchMeta: first vertex, rings, sides, level)
-  const pos = [];
+  const pos = [],
+    nor = [],
+    uv = [],
+    idx = [];
   for (let i = 0; i <= 8; i++)
-    for (let k = 0; k <= 8; k++) pos.push(Math.cos((k * Math.PI) / 4), i * 5, Math.sin((k * Math.PI) / 4));
-  const g = new THREE.BufferGeometry();
+    for (let k = 0; k <= 8; k++) {
+      const c = Math.cos((k * Math.PI) / 4),
+        s = Math.sin((k * Math.PI) / 4);
+      (pos.push(c, i * 5, s), nor.push(c, 0, s), uv.push(k / 8, i % 2));
+      if (i < 8 && k < 8) {
+        const a = i * 9 + k;
+        idx.push(a, a + 9, a + 1, a + 1, a + 9, a + 10);
+      }
+    }
+  const g = new THREE.BufferGeometry(),
+    META = [[0, 8, 8, 0]],
+    H = 90;
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  BAUMKRONE.rinde(g, [[0, 8, 8, 0]], BAUMKRONE.licht(kugel(400, 10, 60)), 90, { fuss: 0.6, moos: 1 });
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  const n0 = g.attributes.position.count;
+  BAUMKRONE.wurzel(g, META, H, 0.6, 5);
+  BAUMKRONE.rinde(g, BAUMKRONE.licht(kugel(400, 10, 60)), H, { moos: 1 });
+  const n1 = g.attributes.position.count;
+  BAUMKRONE.knoten(g, META, H, 2);
   const P = g.attributes.position,
+    N = g.attributes.normal,
     C = g.attributes.color,
     r = i => Math.hypot(P.getX(i), P.getZ(i));
-  let unten = 0;
-  for (let k = 0; k < 8; k++) unten += r(k) / 8;
-  assert.ok(unten > 1.35 && unten < 1.9, 'root flare ' + unten);
-  for (let k = 0; k < 8; k++) assert.ok(Math.abs(r(5 * 9 + k) - 1) < 1e-6, 'above the foot nothing moves');
+  for (let i = 0; i < n0; i++) assert.ok(Math.abs(r(i) - 1) < 1e-6, 'the trunk itself does not move');
+  let weit = 0,
+    eng = 9;
+  for (let i = n0; i < n1; i++) {
+    assert.ok(r(i) > 1 && r(i) < 3.2, 'the skirt lies round the trunk ' + r(i));
+    assert.ok(Math.abs(Math.hypot(N.getX(i), N.getY(i), N.getZ(i)) - 1) < 1e-4);
+    assert.ok(N.getX(i) * P.getX(i) + N.getZ(i) * P.getZ(i) > 0, 'its normals point outwards');
+    if (Math.abs(P.getY(i)) < 0.01) ((weit = Math.max(weit, r(i))), (eng = Math.min(eng, r(i))));
+  }
+  assert.ok(weit > 1.7 && eng < 1.45, `roots stand out from the trunk on the ground: ${eng} … ${weit}`);
   let gruen = 0;
-  for (let i = 0; i < 18; i++) if (C.getY(i) > C.getX(i) * 1.1 && C.getY(i) > C.getZ(i) * 1.2) gruen++;
-  assert.ok(gruen >= 4, 'moss at the foot: ' + gruen);
+  for (let i = n0; i < n1; i++) if (C.getY(i) > C.getX(i) * 1.1 && C.getY(i) > C.getZ(i) * 1.2) gruen++;
+  assert.ok(gruen >= 12, 'moss at the foot: ' + gruen);
+  let dunkel = 0;
+  for (let i = n1; i < P.count; i++) {
+    if (C.getX(i) < 0.1) dunkel++;
+    assert.ok(P.getY(i) > 0.04 * H && P.getY(i) < 0.32 * H && r(i) > 0.9 && r(i) < 1.3, 'a knot sits on the trunk');
+  }
+  assert.ok(dunkel >= 20, 'two dark hollows');
+  assert.equal(g.index.count % 3, 0);
+  assert.ok(Math.max(...g.index.array) < P.count);
 });
 
 test('a leaf spray: a card full of leaves with air round it, its foot in the middle of the lower edge; every recipe has its picture', () => {
@@ -131,4 +170,123 @@ test('a leaf spray: a card full of leaves with air round it, its foot in the mid
   const g = BAUMBLATT.gruen(220, 170, 40);
   assert.ok(g[1] > g[0] * 1.2 && g[1] > g[2] * 2, 'a yellow leaf turns green: ' + g);
   assert.deepEqual(BAUMBLATT.gruen(70, 62, 55), [70, 62, 55], 'wood stays wood');
+});
+
+test('the old apple tree’s crown: sprays on the model’s own boughs, inside the crown, none on the bare trunk', () => {
+  const L = BAUMAPFEL.orte();
+  assert.ok(L.length > 400 && L.length < 600, 'sprays ' + L.length);
+  for (const [x, y, z, dx, dy, dz, g] of L) {
+    assert.ok(Math.abs(x) < 2.3 && y > 1.1 && y < 3.5 && z > -1.2 && z < 3.1, `in the crown ${x} ${y} ${z}`);
+    assert.ok(Math.abs(Math.hypot(dx, dy, dz) - 1) < 0.03 && g > 0.5 && g <= 1.01);
+  }
+  const K = BAUMAPFEL.krone({ gross: 0.44 }),
+    P = K.attributes.position;
+  assert.equal(K.index.count / 6, 2 * L.length, 'two crossed cards a spray');
+  assert.equal(P.count, 8 * L.length);
+  // a card's foot sits at its place on the bough
+  L.forEach(([x, y, z], i) => {
+    const q = i * 8,
+      f = [1, 2].map(k => [P.getX(q + k), P.getY(q + k), P.getZ(q + k)]),
+      m = [0, 1, 2].map(k => (f[0][k] + f[1][k]) / 2);
+    assert.ok(Math.hypot(m[0] - x, m[1] - y, m[2] - z) < 0.08, 'foot of spray ' + i);
+  });
+  assert.deepEqual(
+    Array.from(BAUMAPFEL.krone({ gross: 0.44 }).attributes.position.array.slice(0, 60)),
+    Array.from(P.array.slice(0, 60)),
+    'the same every time'
+  );
+});
+
+test('the kinds: every one has a size, a leaf picture that is there, days of its own if it loses its leaves', () => {
+  const da = f => fs.existsSync(new URL('../../extra/natur-baeume/dist/tree/' + f + '.webp', import.meta.url)),
+    keys = BAUMARTEN.LISTE.map(k => k.key);
+  assert.equal(new Set(keys).size, keys.length);
+  for (const k of [
+    'oakA',
+    'oakB',
+    'ash',
+    'aspen',
+    'pine',
+    'apple',
+    'alder',
+    'birke',
+    'kirsche',
+    'weide',
+    'bushA',
+    'bushB',
+    'bushC',
+    'bushD',
+  ])
+    assert.ok(keys.includes(k), k);
+  for (const K of BAUMARTEN.LISTE) {
+    const o = {
+      branch: {
+        angle: {},
+        children: {},
+        start: {},
+        gnarliness: {},
+        length: {},
+        radius: {},
+        sections: {},
+        segments: {},
+        taper: {},
+      },
+      leaves: {},
+      bark: {},
+    };
+    K.mod(o);
+    assert.ok(K.hoch > 1 && K.hoch < 20, K.key);
+    assert.ok(o.leaves.type === 'pine' || da(o.leaves.type), K.key + ' ' + o.leaves.type);
+    assert.ok(K.key === 'pine' || LAUBREIN.ARTEN[K.key], K.key + ' has its days');
+    assert.equal(K.viertel != null, /hecke/.test(o.leaves.type), K.key);
+  }
+  // a quarter of a picture: the card stays inside it
+  for (let i = 0; i < 4; i++) {
+    const g = new THREE.PlaneGeometry(1, 1);
+    BAUMARTEN.viertel(g, i);
+    const U = g.attributes.uv;
+    for (let k = 0; k < 4; k++) {
+      assert.ok(U.getX(k) > (i % 2) / 2 && U.getX(k) < (i % 2) / 2 + 0.5);
+      assert.ok(U.getY(k) > (i < 2 ? 0.5 : 0) && U.getY(k) < (i < 2 ? 1 : 0.5));
+    }
+  }
+});
+
+test('blossom and fruit: cherry before apple, blossom while the leaves are coming, no fruit in blossom time; the pictures are there', () => {
+  const { bild, BILDER, zustand } = LAUBREIN,
+    tage = (art, was) => Array.from({ length: 365 }, (_, i) => i + 1).filter(d => (bild(d, art) || {}).was === was);
+  assert.ok(tage('kirsche', 'bluete')[0] < tage('apple', 'bluete')[0]);
+  assert.ok(tage('kirsche', 'frucht').at(-1) < tage('apple', 'frucht')[0], 'cherries in summer, apples after');
+  for (const art of ['kirsche', 'apple'])
+    for (const d of tage(art, 'bluete')) {
+      assert.equal(zustand(d, art).phase, 'austrieb', art + ' ' + d);
+      assert.ok(bild(d, art).voll > 0.8);
+    }
+  for (const [art, B] of Object.entries(BILDER))
+    for (const b of B) {
+      assert.ok(b.von < b.bis && zustand(b.von, art).sichtbar, art);
+      assert.ok(
+        fs.existsSync(new URL('../../extra/natur-baeume/dist/tree/' + b.bild + '.webp', import.meta.url)),
+        b.bild
+      );
+    }
+  assert.equal(bild(15, 'apple'), null);
+  assert.equal(bild(172, 'oakA'), null);
+});
+
+test('the leaves on the ground: they fall while the crown thins, turn dull in December and are gone before the grass grows', () => {
+  const { fallTag, streu, zustand } = LAUBREIN;
+  for (const art of ['oakA', 'ash', 'birke', 'kirsche', 'bushC']) {
+    assert.ok(fallTag(art, 0) < fallTag(art, 0.5) && fallTag(art, 0.5) < fallTag(art, 1));
+    assert.ok(
+      zustand(fallTag(art, 0.2) + 1, art).phase === 'herbst',
+      art + ': the first leaves fall from a crown in its colours'
+    );
+  }
+  assert.deepEqual(streu(172), { frisch: 0, alt: 0 });
+  assert.ok(streu(310).frisch === 1 && streu(310).alt === 0);
+  assert.ok(streu(340).frisch < 1 && streu(340).alt > 0);
+  assert.ok(streu(15).frisch < 1e-9 || streu(15).alt > 0.9);
+  assert.equal(streu(100).alt, 0);
+  for (let d = 271; d < 365; d++) assert.ok(Math.abs(streu(d + 1).alt - streu(d).alt) < 0.06, 'no jump ' + d);
 });
