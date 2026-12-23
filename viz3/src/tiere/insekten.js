@@ -100,11 +100,12 @@ export const INSEKTEN = (() => {
       biene: { n: 11, halb: 16 },
       hummel: { n: 5, halb: 18 },
       schwebfliege: { n: 4, halb: 14 },
-      zitronenfalter: { n: 1, halb: 9 },
-      pfauenauge: { n: 1.2, halb: 9 },
-      fuchs_kl: { n: 1.2, halb: 9 },
-      weissling: { n: 1.6, halb: 9 },
-      blaeuling: { n: 1.6, halb: 12 },
+      // (from a grown-up's height one sees the butterflies and hears the bees)
+      zitronenfalter: { n: 1.3, halb: 9 },
+      pfauenauge: { n: 1.6, halb: 9 },
+      fuchs_kl: { n: 1.6, halb: 9 },
+      weissling: { n: 2.8, halb: 9 },
+      blaeuling: { n: 2.2, halb: 12 },
       marienkaefer: { n: 1.2, halb: 30 },
       mauerbiene: { n: 4, halb: 9 },
       // (never more than one)
