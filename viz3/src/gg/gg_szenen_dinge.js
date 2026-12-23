@@ -2281,28 +2281,18 @@ export const GGSZDINGE = (() => {
     GGDATEN.DINGE.push(d);
     GGDATEN.byId.set(d.id, d);
   }
-  // where a thing with a way through is solid: [x from, to, y from, to, height] in its own frame – one walks under the string of lights, through the arch of roses
-  const FEST = {
-    'lichterkette-pfosten': [
-      [-2.16, -1.95, -0.1, 0.1, 2.3],
-      [1.95, 2.16, -0.1, 0.1, 2.3],
-    ],
-    'sz-wimpelkette': [
-      [-2.12, -1.92, -0.1, 0.1, 2.2],
-      [1.92, 2.12, -0.1, 0.1, 2.2],
-    ],
-    lichterbogen: [
-      [-0.93, -0.68, -0.31, 0.31, 2.2],
-      [0.68, 0.93, -0.31, 0.31, 2.2],
-    ],
-    'rosenbogen-alt': [
-      [-0.95, -0.5, -0.41, 0.41, 2.2],
-      [0.53, 0.95, -0.41, 0.41, 2.2],
-    ],
-  };
-  for (const [id, fest] of Object.entries(FEST)) {
+  // where a thing with a way through is solid: from its middle out to its sides nothing for so many metres, then a post – [x from, to, y from, to, height] in its
+  // own frame. One walks under the string of lights and through the arch of roses.
+  const FREI = { 'lichterkette-pfosten': 1.94, 'sz-wimpelkette': 1.92, lichterbogen: 0.6, 'rosenbogen-alt': 0.54 },
+    FEST = {};
+  for (const [id, frei] of Object.entries(FREI)) {
     const d = GGDATEN.byId.get(id);
-    if (d && !d.fest) d.fest = fest;
+    if (!d) continue;
+    const [w, , t] = d.mass.map(v => v / 2);
+    FEST[id] = d.fest = d.fest || [
+      [-w, -frei, -t, t, 2.2],
+      [frei, w, -t, t, 2.2],
+    ];
   }
   return { DINGE, STOFF, BAU, MASS, FEST };
 })();

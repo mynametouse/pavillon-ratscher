@@ -27,6 +27,7 @@ import { GPMODEL } from '../gplan/gplan_model.js';
 import { GPSUN } from '../gplan/gplan_sun.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBFORM } from '../gbau/gb_form.js';
+import { GBKETTE } from '../gbau/gb_kette.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBBAU } from '../gbau/gb_bau.js';
 import { GBREGELN } from '../gbau/gb_regeln.js';
@@ -240,6 +241,7 @@ export const GGSZENEN = (() => {
     for (const q of TL) {
       for (const k of q.keys || []) GB3D.release(k);
       if (q.netz) q.netz.geometry.dispose();
+      for (const ge of q.dazu || []) ge.dispose();
       for (const d of q.dinge || []) GGDINGE.weg(d);
     }
     if (PF) for (const m of PF.children) m.geometry.dispose();
@@ -249,6 +251,31 @@ export const GGSZENEN = (() => {
     TL = [];
     KG = '';
     markDirty(true);
+  }
+  // a string of lights as it will hang: a post at every point, the cord between them, a few lights on it (the real one is built when it is set)
+  function seilGeist(t) {
+    const P = t.o.f.p,
+      A = GBKETTE.ARTEN[t.seil],
+      M = [];
+    if (!A || t.seil === 'baum') return M;
+    for (const p of P) {
+      const s = new THREE.CylinderGeometry(0.03, 0.04, 2.4, 6);
+      s.translate(p[0], 1.2, -p[1]);
+      M.push(new THREE.Mesh(s, haut(0x6f5b45, 0.9)));
+    }
+    for (let i = 0; i + 1 < P.length; i++) {
+      const b = GBKETTE.bogen([P[i][0], P[i][1], 2.35], [P[i + 1][0], P[i + 1][1], 2.35], A.durch),
+        L = Array.from({ length: 15 }, (_, j) => b(j / 14)).map(q => new THREE.Vector3(q[0], q[2], -q[1])),
+        n = Math.max(4, Math.round(L[0].distanceTo(L[14]) / 0.4));
+      M.push(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(L), 20, 0.008, 4), haut(0x3c342c, 0.9)));
+      for (let j = 1; j < n; j++) {
+        const q = b(j / n),
+          k = new THREE.SphereGeometry(t.seil === 'lampions' ? 0.12 : 0.045, 7, 5);
+        k.translate(q[0], q[2] - (t.seil === 'lampions' ? 0.15 : 0.06), -q[1]);
+        M.push(new THREE.Mesh(k, haut(t.seil === 'wimpel' ? 0xcf7a56 : 0xffdf9e, 0.95)));
+      }
+    }
+    return M;
   }
   function baueGeist(Q) {
     const t0 = performance.now();
@@ -266,7 +293,7 @@ export const GGSZENEN = (() => {
     };
     for (const t of Q.teile) {
       const g = new THREE.Group(),
-        e = { t, g, keys: [], dinge: [], netz: null };
+        e = { t, g, keys: [], dinge: [], netz: null, dazu: [] };
       TL.push(e);
       G.add(g);
       if (t.typ === 'ding') {
@@ -281,6 +308,13 @@ export const GGSZENEN = (() => {
             e.dinge.push(q);
             markDirty(true);
           });
+        continue;
+      }
+      if (t.seil) {
+        for (const m of seilGeist(t)) {
+          g.add(nur(m));
+          e.dazu.push(m.geometry);
+        }
         continue;
       }
       if (t.fl) {
