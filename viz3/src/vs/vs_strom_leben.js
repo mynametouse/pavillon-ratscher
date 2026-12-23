@@ -1,12 +1,12 @@
 // ===================== natur-strom 10: the devices alive (VSLEBEN) =====================
-// The water wheel turns with the brook, the wind wheel with the little wind there is in this valley (it often stands), the robot mower goes out by day from
-// April to October and drives home to its station – not at night: hedgehogs –, garden lamps come on at dusk. What moves is a mesh of its own (material key
+// The water wheel turns with the brook, the wind wheel with the little wind there is in this valley (it often stands), garden lamps come on at dusk (the robot
+// mower: pflege/rob_leben.js). What moves is a mesh of its own (material key
 // 'vsb:<name>:<material>', vs/vs_strom_bau.js beweglich); only its place in its thing's group changes. Runs only on foot and only near: the Vogelblick
 // and the plan draw on demand and are not woken. Light: the garden's one shared lamp goes to the nearest lamp (garden/garten_in.js GLAMPS), every lamp
 // has its own soft pool on the ground (one shared picture).
 // The cupboard of a switchboard stands closed while one walks about; it opens by hand and falls shut again when nobody is near. In the Vogelblick and in the
 // plan it stands open: one wants to see what is in it.
-//   VSLEBEN.S    { teile, maeher: { id: state } }   (tests)      VSLEBEN.schritt(dt)      VSLEBEN.tuer(id, auf) .offen(id)   the doors of a cupboard
+//   VSLEBEN.S    { teile }   (tests)      VSLEBEN.schritt(dt)      VSLEBEN.tuer(id, auf) .offen(id)   the doors of a cupboard
 import * as THREE from 'three';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
@@ -18,13 +18,8 @@ import { DN } from '../time/daynight.js';
 import { GLAMPS } from '../garden/garten_kit.js';
 import { GARTEN } from '../garden/garten_in.js';
 import { GB3D } from '../gbau/gb_3d.js';
-import { GBKAT } from '../gbau/gb_katalog.js';
-import { GBREGELN } from '../gbau/gb_regeln.js';
-import { GPLAN } from '../gplan/gplan.js';
-import { VSMAEH } from './vs_strom_leben_rein.js';
-import { VSPLATZ } from './vs_strom_platz.js';
 export const VSLEBEN = (() => {
-  const S = { teile: 0, maeher: {} },
+  const S = { teile: 0 },
     NAH = 45;
   const TEIL = new Map(), // id → { L, was: { name: [meshes] }, dreh, w }
     LAMPE = new Map(); // id → { rec, hof }
@@ -55,7 +50,6 @@ export const VSLEBEN = (() => {
       const M = L.group.children.filter(m => m.userData.vsb);
       if (M.length) TEIL.set(id, { L, M, dreh: v.dreh || null, w: 0 });
     }
-    for (const id of Object.keys(S.maeher)) if (!TEIL.has(+id)) delete S.maeher[id];
     S.teile = TEIL.size;
   }
   // ---- wheels ----
@@ -155,65 +149,6 @@ export const VSLEBEN = (() => {
   }
   // the wind in the valley: long lulls, then a gust that brings the wheel up slowly
   const boe = s => Math.max(0, Math.sin(s * 0.11) + 0.6 * Math.sin(s * 0.047 + 1) + 0.3 * Math.sin(s * 0.31) - 0.35);
-  // ---- the mower ----
-  function frei(id, L) {
-    const site = GPLAN.site(),
-      it = L.it,
-      hart = [];
-    for (const [j, K] of GB3D.LIVE) {
-      if (j === id || K.B.facts.flaeche || K.it.typ === 'leitung' || (K.B.extra && K.B.extra.vs && K.B.extra.vs.oben))
-        continue;
-      if (Math.hypot(K.it.x - it.x, K.it.y - it.y) > 22) continue;
-      hart.push(GBREGELN.corners(K.it, GBREGELN.wallRect(K.B)));
-    }
-    const weit = (GBKAT.opts(it.typ, it.o).produkt === 'frei' ? 500 : 250) / 50, // (a lawn of so many m²: about so far round the station)
-      // benches, firewood, the fire place: what stands on the lawn today and is no taller than its bumper can feel
-      steht = VSPLATZ.kaesten(it.x, it.y, 5 + weit)
-        .filter(k => k.z0 < 0.35 && k.z1 > 0.05)
-        .map(k => k.P)
-        .concat(VSPLATZ.klein(0, true));
-    return (x, y) => {
-      if (Math.hypot(x - it.x, y - it.y) > 5 + weit) return false;
-      if (!GBREGELN.inP([x, y], site.boundary) || GBREGELN.polyDist([[x, y]], site.boundary) < 0.6) return false;
-      if (site.brook && site.brook(x, y) < (site.ditch || 2) + 1.2) return false;
-      if (site.buildings.some(b => GBREGELN.inP([x, y], b.foot) || GBREGELN.polyDist([[x, y]], b.foot) < 0.4))
-        return false;
-      if (site.trees.some(q => Math.hypot(q[0] - x, q[1] - y) < 0.7)) return false;
-      if (steht.some(q => GBREGELN.inP([x, y], q) || GBREGELN.polyDist([[x, y]], q) < 0.3)) return false;
-      return !hart.some(f => GBREGELN.inP([x, y], f) || GBREGELN.polyDist([[x, y]], f) < 0.4);
-    };
-  }
-  function maeher(id, T, dt) {
-    const L = T.L,
-      it = L.it;
-    let Z = S.maeher[id];
-    if (!Z || Z.x0 !== it.x || Z.y0 !== it.y || Z.it !== it.az) {
-      Z = S.maeher[id] = VSMAEH.neu({ x: it.x, y: it.y, az: (it.az + 270) % 360 });
-      Z.it = it.az;
-      T.frei = null;
-    }
-    const m = new Date(((DN.e0 || 0) + Math.floor(CLOCK.t / 1440)) * 864e5).getUTCMonth() + 1,
-      h = (CLOCK.t / 60) % 24;
-    Z.ruht = nacht() || h < 9 || h > 18 || m < 4 || m > 10;
-    if (!T.frei || t > (T.neu || 0)) {
-      T.frei = frei(id, L);
-      T.neu = t + 6;
-    }
-    // (somebody stands in its way: it waits)
-    if (Math.hypot(P.x - Z.x, P.y - Z.y) < 0.75 && Z.tut !== 'laden') return;
-    VSMAEH.schritt(Z, Math.min(dt, 0.1), T.frei);
-    // from the world into the thing's group
-    const r = L.r,
-      dx = Z.x - r.cx,
-      dy = Z.y - r.cy,
-      lx = dx * r.c + dy * r.s,
-      ly = -dx * r.s + dy * r.c,
-      w = -((Z.az - Z.az0) * Math.PI) / 180;
-    for (const q of T.M) {
-      q.position.set(lx, 0, -ly);
-      q.rotation.y = w;
-    }
-  }
   // ---- lamps ----
   let hofT = null,
     hofM = null,
@@ -315,12 +250,12 @@ export const VSLEBEN = (() => {
       else if (typ === 'vs-wind') {
         T.v = (T.v || 0) + (boe(t) * 5 - (T.v || 0)) * Math.min(1, dt * 0.25);
         drehe(T, 'fluegel', (T.w += dt * T.v));
-      } else if (typ === 'vs-maeher') maeher(id, T, dt);
+      }
     }
   }
   let da = false;
   KERN.on('gbau:geaendert', () => {
-    if (da || [...GB3D.LIVE.values()].some(L => /^vs-(licht|wind|wasserrad|maeher|zentrale)$/.test(L.it.typ))) {
+    if (da || [...GB3D.LIVE.values()].some(L => /^vs-(licht|wind|wasserrad|zentrale)$/.test(L.it.typ))) {
       da = true;
       sammeln();
     }

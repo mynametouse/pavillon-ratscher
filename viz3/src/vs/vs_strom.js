@@ -60,7 +60,7 @@ export const VSTROM = (() => {
         {
           id,
           name,
-          gruppe: 'Strom',
+          gruppe: x.gruppe || 'Strom',
           kind: 'klein',
           text,
           def: H(Object.assign({ w, d, h, dach: 'pergola', neig: 0, ueb: 0, regen: false }, x.def)),
@@ -344,13 +344,29 @@ export const VSTROM = (() => {
         'Mähroboter',
         'maehroboter',
         'Mäht von April bis Oktober jeden Tag ein bisschen. Braucht erstaunlich wenig Strom, aber abends Ruhe: Igel sind nachts unterwegs.',
-        0.6,
-        0.8,
-        0.3,
+        0.86,
+        0.96,
+        0.52,
         {
-          def: { produkt: 'draht' },
-          lim: { w: [0.6, 0.6], d: [0.8, 0.8], h: [0.3, 0.3] },
+          // v25-roboter: on the shelf „Pflege“, a small green roof over the station (pflege/rob_maeher.js, gbau/gb_mehr_pflege.js)
+          gruppe: 'Pflege',
+          def: { produkt: 'draht', haus: 'gruen' },
+          lim: { w: [0.6, 0.86], d: [0.8, 0.96], h: [0.31, 0.52] },
+          wahl: [
+            wahl('haus', 'Dach', [
+              [
+                'gruen',
+                'Kleines Gründach',
+                'Lärche, darauf Fetthenne. Hält Regen und Sonne von Akku und Ladekontakten fern.',
+              ],
+              ['ohne', 'Ohne Dach', 'Die Station steht frei auf dem Rasen.'],
+            ]),
+          ],
           vs: {
+            ok: (o, r) => {
+              const g = r.haus !== 'ohne';
+              [r.w, r.d, r.h] = g ? [0.86, 0.96, 0.52] : [0.6, 0.8, 0.31];
+            },
             produkte: ['draht', 'frei'],
             anschl: [{ id: 'ac', netz: 'ac230', p: [0, -0.38, 0.03], ein: true, max: 90 }],
             w: o => ({ W: 60, flaeche: MAEHER[o.produkt].flaeche, draht: MAEHER[o.produkt].draht }),
@@ -479,13 +495,7 @@ export const VSTROM = (() => {
       stueck(K, o.leuchte === 'strahler' ? 'Gartenstrahler 12 V, 5 W' : 'Wegeleuchte 12 V, 4 W, Lärche');
       return Object.assign(fertig(B, q), { bare: false });
     },
-    'vs-maeher': (K, T0, o, B) => {
-      const q = BAU.maeher(K, o),
-        M = MAEHER[o.produkt];
-      stueck(K, M.name);
-      if (M.draht) stueck(K, 'Begrenzungskabel mit Haken', 150, 'm');
-      return fertig(B, q);
-    },
+    // ('vs-maeher': gbau/gb_mehr_pflege.js)
     'vs-wind': (K, T0, o, B) => {
       const q = BAU.windrad(K, o, WIND.k12);
       stueck(K, WIND.k12.name);

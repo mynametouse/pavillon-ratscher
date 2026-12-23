@@ -33,6 +33,7 @@ import { GBSPFORM } from './gb_spass_form.js'; // natur-spass: timber with broke
 import { GBSPSTOFF } from './gb_spass_stoff.js'; // natur-spass
 import { HSTOFF } from './gb_haus_stoff.js'; // natur-haeuser
 import { VSWBILD } from '../vs/vs_wasser_bild.js'; // natur-wasser: the picture and the materials of pumps, filters, taps
+import { ROBBILD } from '../pflege/rob_bild.js'; // v25-roboter
 import { VSWFORM } from '../vs/vs_wasser_form.js'; // natur-wasser: their shapes
 import { LAUBJAHR } from '../garden/laub_jahr.js'; // … its lawns follow the year as the garden's ground does
 import { LAUBREIN } from '../garden/laub_jahr_rein.js';
@@ -255,6 +256,8 @@ export const GB3D = (() => {
     vsw: () => VSWBILD.fest(),
     vsw_klar: () => VSWBILD.klar(),
     vsw_nass: () => VSWBILD.nass(),
+    rob: () => ROBBILD.fest(), // v25-roboter: mower, bed robot and their friends
+    rob_lampe: () => P(0xf4f0e6, { emissive: 0xffe3b4, emissiveIntensity: 0.04, roughness: 0.4 }), // … the lamp under its beam
     vsw_lose: () => VSWBILD.lose(), // what moves: a pump's lever, a sprinkler's head (gg/gg_wasser.js)
   };
   // natur-strom: the face of a module – 6 × 18 half cells, almost black, a hair of blue that differs from cell to cell, ten fine wires on each,

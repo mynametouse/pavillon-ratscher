@@ -122,7 +122,7 @@ export const BEWUCHS = (() => {
     BWHALM.U.uBwF.value.set(M.xf.ex - n.e0, M.xf.ey - n.n0, 1 / n.w, 1);
     BWHALM.U.uBwAB.value.set(M.xf.a, M.xf.b);
   }
-  // ---------- the garden's mowing as a texture: R grown (0 just cut … 1 grown again), G the stripe (0 darker, 0.5 none, 1 lighter) ----------
+  // ---------- the garden's mowing as a texture: R grown (0 just cut … 1 grown again), G the stripe (0 darker, 0.5 none, 1 lighter), B the robot's lanes ----------
   const MW = GRASS.MOW;
   let mowTex = null,
     mowData = null,
@@ -137,7 +137,8 @@ export const BEWUCHS = (() => {
     BWHALM.U.tBwM.value = mowTex;
     BWHALM.U.uBwM.value.set(MW.x0, MW.y0, 1 / (MW.nx * MW.c), 1 / (MW.ny * MW.c));
     // the mower, the strategy view and a loaded game change the grid through these: the texture follows
-    for (const f of ['cut', 'grow', 'cutLoad']) {
+    for (const f of ['cut', 'grow', 'cutLoad', 'robot']) {
+      // (v25-roboter: robot)
       const f0 = GRASS[f];
       if (typeof f0 !== 'function') continue;
       GRASS[f] = (...a) => {
@@ -151,6 +152,7 @@ export const BEWUCHS = (() => {
     if (!mowTex) return;
     const g = MW.grid,
       sh = MW.sh,
+      rob = MW.rob,
       D = mowData;
     let any = 0;
     for (let j = 0; j < g.length; j++) {
@@ -160,11 +162,12 @@ export const BEWUCHS = (() => {
         D[o] = Math.max(0, Math.min(255, Math.round(((t - tc) / MW.grow) * 255)));
         D[o + 1] = sh[j] > 0 ? 255 : sh[j] < 0 ? 0 : 128;
         any++;
+        D[o + 2] = rob[j]; // v25-roboter: the heading of its lanes
       } else {
         D[o] = 255;
         D[o + 1] = 128;
+        D[o + 2] = 0;
       }
-      D[o + 2] = 0;
       D[o + 3] = 255;
     }
     S.mowN = any;
