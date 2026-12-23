@@ -892,7 +892,7 @@ export const HRUNDHAUS = (() => {
       an(m0 + 13, rb + bt * 0.56, zm + 0.075, () => D.kissen([0, 0, 0], 0.62, 0.4, 0.15, 'creme', 0, 84));
       an(m0 + 13, rb + bt * 0.66, zm + 0.19, () => D.kissen([0, 0, 0], 0.42, 0.34, 0.12, 'blumen', 8, 48));
       an(m1 - 20, rb + bt * 0.44, zm, () =>
-        D.ueberwurf('quilt', -0.62, 0.62, -0.3, bt * 0.44 - 0.03, 0, 0.24, { k: 3 })
+        D.ueberwurf('quilt', -0.62, 0.62, -0.3, bt * 0.44 + 0.015, 0, 0.24, { k: 3, bogen: rb })
       );
       const KI = ['senf', 'karo', 'rost', 'creme', 'kelim', 'salbei', 'wein', 'strick'];
       const nK = gross ? 8 : 6;

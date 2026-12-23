@@ -1001,6 +1001,7 @@ export const HDEKO = (() => {
       );
     }
     // a throw over a bed or a bench: lying from y0 to its front edge yk at the height zt, then hanging down by `fall`
+    // (o.bogen: the edge it hangs over is the inside of a round of this radius, as on a bench along a round wall)
     function ueberwurf(sw, x0, x1, y0, yk, zt, fall, o = {}) {
       const L = yk - y0 + fall,
         n = Math.max(6, Math.round(L / 0.075)),
@@ -1015,14 +1016,15 @@ export const HDEKO = (() => {
               const x = x0 + (x1 - x0) * u,
                 s = L * v,
                 k = o.k || 1,
+                rund0 = o.bogen ? o.bogen - Math.sqrt(o.bogen ** 2 - x * x) : 0,
                 e = Math.sin(x * 11 + k * 2.1) * Math.cos(s * 8 + k) * w + Math.sin(x * 23 - s * 15 + k) * w * 0.4;
-              if (s <= yk - y0 - 0.02) return [x, y0 + s, zt + 0.008 + Math.abs(e) + e * 0.3];
+              if (s <= yk - y0 - 0.02) return [x, y0 + s + rund0, zt + 0.008 + Math.abs(e) + e * 0.3];
               const h = s - (yk - y0) + 0.02;
               return h < 0.05
-                ? [x, yk - 0.02 + h * 0.62, zt + 0.008 - h * h * 6]
+                ? [x, yk - 0.02 + h * 0.62 + rund0, zt + 0.008 - h * h * 6]
                 : [
                     x + Math.sin(x * 9 + k) * 0.006,
-                    yk + 0.014 + (0.5 + 0.5 * Math.sin(x * 26 + k * 3)) * 0.02 * Math.min(1, h * 5),
+                    yk + 0.014 + (0.5 + 0.5 * Math.sin(x * 26 + k * 3)) * 0.02 * Math.min(1, h * 5) + rund0,
                     zt - h + 0.02,
                   ];
             },
