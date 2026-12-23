@@ -33,16 +33,9 @@ const FIG = Object.fromEntries(
 );
 // the arts of the contract (docs/plans/auftraege/echt-bauen.md)
 const VERTRAG =
-  'holen tragen setzen halten schrauben haemmern saegen bohren messen wasserwaage graben schaufeln stampfen mischen giessen streichen abziehen legen klopfen schneiden schauen'.split(
-    ' '
-  );
+  'holen tragen setzen halten schrauben haemmern saegen bohren messen wasserwaage graben schaufeln stampfen mischen giessen streichen abziehen legen klopfen schneiden schauen'.split(' ');
 const OHNE_TEIL = VERTRAG.filter(a => !GGGRIFFE.ART[a].teil);
-const hoehen = a =>
-  /graben|schaufeln|stampfen|mischen|giessen|abziehen/.test(a)
-    ? [0.03]
-    : /saegen|schneiden/.test(a)
-      ? [0.75, 0.9]
-      : [0.1, 0.4, 0.85, 1.25, 1.7, 2.6];
+const hoehen = a => (/graben|schaufeln|stampfen|mischen|giessen|abziehen/.test(a) ? [0.03] : /saegen|schneiden/.test(a) ? [0.75, 0.9] : [0.1, 0.4, 0.85, 1.25, 1.7, 2.6]);
 const neuDa = f => {
   f.g.visible = false;
   f.takt(0);
@@ -111,13 +104,7 @@ test('nothing jumps: no joint turns more than 50° from one picture to the next 
           f.griff(a, { an: [0, 0.6, h], n: [0, -1], boden: 0, dauer: T }, i / 60);
           f.takt(i ? 1 / 60 : 0);
           const q = f.rig.list.map(j => j.q.clone());
-          if (V)
-            q.forEach((x, j) =>
-              assert.ok(
-                winkel(x, V[j]) < 50,
-                `${id} ${a} h ${h} t ${(i / 60).toFixed(2)}: ${f.rig.list[j].name} ${winkel(x, V[j]).toFixed(0)}°`
-              )
-            );
+          if (V) q.forEach((x, j) => assert.ok(winkel(x, V[j]) < 50, `${id} ${a} h ${h} t ${(i / 60).toFixed(2)}: ${f.rig.list[j].name} ${winkel(x, V[j]).toFixed(0)}°`));
           V = q;
         }
       }
@@ -147,42 +134,9 @@ test('above two metres one works from a platform, the feet flat on it', () => {
 test('carrying: both hands stay on the part while walking, alone and as two', () => {
   const teil = new THREE.Object3D();
   const faelle = [
-    [
-      'across in front',
-      [0, 0.36, 1.05],
-      {
-        a: [
-          [1, 0, 0],
-          [0, 1, 0],
-          [0, 0, 1],
-        ],
-        l: [0.95, 0.1, 0.1],
-      },
-    ],
-    [
-      'a pane in front',
-      [0, 0.36, 1.05],
-      {
-        a: [
-          [1, 0, 0],
-          [0, 0, 1],
-          [0, 1, 0],
-        ],
-        l: [0.9, 0.6, 0.02],
-      },
-    ],
-    [
-      'a post',
-      [0, 0.42, 1.2],
-      {
-        a: [
-          [0, 0, 1],
-          [1, 0, 0],
-          [0, 1, 0],
-        ],
-        l: [2.1, 0.1, 0.1],
-      },
-    ],
+    ['across in front', [0, 0.36, 1.05], { a: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], l: [0.95, 0.1, 0.1] }],
+    ['a pane in front', [0, 0.36, 1.05], { a: [[1, 0, 0], [0, 0, 1], [0, 1, 0]], l: [0.9, 0.6, 0.02] }],
+    ['a post', [0, 0.42, 1.2], { a: [[0, 0, 1], [1, 0, 0], [0, 1, 0]], l: [2.1, 0.1, 0.1] }],
   ];
   for (const id of WER)
     for (const [name, m, kasten] of faelle) {
