@@ -531,6 +531,7 @@ gg/gg_bachlicht.js          # natur-bach candles and lanterns at the brook by ni
 gg/gg_bachleben.js          # natur-bach the things at the brook in use: seats, the wheel turning, the splashing, the lights (GGBACHLEBEN)
 gg/gg_bachrand.js          # natur-bach the brook's own edge, drawn stretch by stretch while the garden is planned (GGBACHRAND)
 gg/gg_nutzen.js             # feat/garten-innen using them: sit, lie, lamps with the shared garden light (GGNUTZEN)
+werk/mod_lauf.js            # v25-maschinen a machine of the draft switched on: its blade turns, its belt runs, its sound (MODLAUF)
 gg/gg_waerme.js             # natur-waerme „Wärme“ in the properties: loss, a January morning, insulation, wood; the plan's stoves burn (GGWAERME)
 gg/gg_dinge_wand_rein.js    # natur-aussen a wall seen square on: windows, shutters, doors, and where between them a lamp or a flower box has room – pure (GGWANDREIN)
 gg/gg_dinge_wand.js         # natur-aussen a lamp or a wreath takes hold of the wall of a house (GGWAND)
