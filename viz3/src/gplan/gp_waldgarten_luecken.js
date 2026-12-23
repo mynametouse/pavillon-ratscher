@@ -370,8 +370,8 @@ export const GPWALDLUECKEN = (() => {
         'essen',
         E10.energie < 0.05 ? 2 : 1,
         'Mehr zu essen',
-        `In zehn Jahren deckt der Garten ${T.prozent(E10.energie)} der Energie und ${T.prozent(E10.vitc)} des Vitamin C für zwei. Am meisten bringen Nüsse, Obstbäume und Wurzelgemüse.`,
-        R.essen.mehr.slice(0, 3).map(q => {
+        `In zehn Jahren deckt der Garten ${T.prozent(E10.energie)} der Energie und ${T.prozent(E10.vitc)} des Vitamin C für zwei. Am meisten bringen Nüsse, Beeren, Obstbäume und Wurzelgemüse.`,
+        (Z.mehrNeu || R.essen.mehr).slice(0, 3).map(q => {
           const p = Z.D.db.byId.get(q.id);
           return { id: q.id, name: p ? M.fullName(p) : NAME[q.id] || q.id, n: q.n, warum: q.satz, platz: null };
         })
@@ -545,6 +545,14 @@ export const GPWALDLUECKEN = (() => {
       },
       stueck
     );
+    // … berries one eats from the bush: little work, a harvest after two or three years
+    nimm(
+      A.filter(q => q.p.schicht === 'strauch' && nahr(q) && q.s.vitc_mg >= 25 && /^frisch/.test(q.s.wie || '')),
+      q => q.vc / q.m2,
+      q =>
+        `Drei Sträucher ${q.p.name} bringen rund ${T.kg(q.kg * 3)} ${teil(q.s)} im Jahr: Vitamin C für zwei Menschen für ${T.zahl((q.vc * 3) / EB.BEDARF.vitc, 0)} Tage, die ersten Beeren im ${M.bearingAge(q.p)}. Jahr.`,
+      stueck
+    );
     nimm(
       A.filter(q => klein(q) && nahr(q) && q.lang && q.s.kcal_100g > 55 && q.s.kcal_100g < 220),
       q => q.kcal / q.m2,
@@ -570,13 +578,27 @@ export const GPWALDLUECKEN = (() => {
       const E2 = EB.eier(4),
         kg = E2.reduce((s, q) => s + q.kg, 0),
         ei = E2.reduce((s, q) => s + q.kg * q.essbar * 10 * q.eiweiss, 0);
-      out.splice(2, 0, {
+      out.splice(3, 0, {
         id: 'bau:pf-huehner',
         n: 1,
         satz: `Vier Hühner legen rund ${T.zahl(round((kg * 1000) / EB.EI.g / 50) * 50, 0)} Eier im Jahr: ${T.prozent(ei / (EB.BEDARF.eiweiss * 365))} des Eiweißes für zwei Menschen. Rund ${T.zahl(EB.EI.futter_kg * 4, 0)} kg Futter muss man zukaufen.`,
       });
     }
-    return (Z.mehr = out.map(({ id, satz, n }) => ({ id, satz, n })));
+    Z.mehr = out.map(({ id, satz, n }) => ({ id, satz, n }));
+    // for the gap: first what the garden has nothing of yet – nuts, berries, roots
+    const viel = f => Z.P.filter(e => f(e.p, e.w, (e.w.isst || [])[0] || {})).length > 2,
+      schon = {
+        nuss: viel((p, w, q) => q.kcal_100g > 400),
+        beere: viel((p, w, q) => p.schicht === 'strauch' && q.vitc_mg >= 25 && /^frisch/.test(q.wie || '')),
+        wurzel: viel((p, w) => w.stockwerk === 'wurzel') || Z.X.some(e => e.g && e.g.art === 'gemuese'),
+      },
+      hat = q => {
+        const p = Z.D.db.byId.get(q.id),
+          e = p && (Z.D.W(q.id).isst || [])[0];
+        return p ? (p.schicht === 'wurzel' ? schon.wurzel : e && e.kcal_100g > 400 ? schon.nuss : schon.beere) : false;
+      };
+    Z.mehrNeu = [...Z.mehr.filter(q => !hat(q)), ...Z.mehr.filter(hat)];
+    return Z.mehr;
   }
   // ---------------- places ----------------
   // the site as the adviser takes it (a site that came through the worker has the brook as a line)

@@ -1202,7 +1202,7 @@
     "id": "essen",
     "wichtig": 2,
     "titel": "Mehr zu essen",
-    "satz": "In zehn Jahren deckt der Garten 3 % der Energie und 23 % des Vitamin C für zwei. Am meisten bringen Nüsse, Obstbäume und Wurzelgemüse.",
+    "satz": "In zehn Jahren deckt der Garten 3 % der Energie und 23 % des Vitamin C für zwei. Am meisten bringen Nüsse, Beeren, Obstbäume und Wurzelgemüse.",
     "fuellt": [
      {
       "id": "walnuss-nr26",
@@ -1212,10 +1212,10 @@
       "platz": null
      },
      {
-      "id": "kartoffel",
-      "name": "Kartoffel",
-      "n": 24,
-      "warum": "10 m² Kartoffeln (40 Pflanzen) geben rund 36 kg: Energie für zwei Menschen für 5 Tage, und sie lagern 6 Monate.",
+      "id": "erbsenstrauch",
+      "name": "Erbsenstrauch",
+      "n": 1,
+      "warum": "10 m² Erbsensträucher (1 Pflanzen) geben rund 0,65 kg mit 0,2 kg Eiweiß: So viel brauchen zwei Menschen in 2 Tagen.",
       "platz": null
      },
      {
@@ -1979,13 +1979,13 @@
      "n": 24
     },
     {
-     "id": "bau:pf-huehner",
-     "satz": "Vier Hühner legen rund 950 Eier im Jahr: 16 % des Eiweißes für zwei Menschen. Rund 180 kg Futter muss man zukaufen.",
+     "id": "erbsenstrauch",
+     "satz": "10 m² Erbsensträucher (1 Pflanzen) geben rund 0,65 kg mit 0,2 kg Eiweiß: So viel brauchen zwei Menschen in 2 Tagen.",
      "n": 1
     },
     {
-     "id": "erbsenstrauch",
-     "satz": "10 m² Erbsensträucher (1 Pflanzen) geben rund 0,65 kg mit 0,2 kg Eiweiß: So viel brauchen zwei Menschen in 2 Tagen.",
+     "id": "bau:pf-huehner",
+     "satz": "Vier Hühner legen rund 950 Eier im Jahr: 16 % des Eiweißes für zwei Menschen. Rund 180 kg Futter muss man zukaufen.",
      "n": 1
     },
     {
