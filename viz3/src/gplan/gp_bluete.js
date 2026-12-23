@@ -534,11 +534,20 @@ export const GPBLUETE = (() => {
       }
     if (!L.length) return null;
     L.sort((a, b) => b.s - a.s);
-    // the best of different corners; the sun decides among them
-    const K = [];
+    // the best of different corners; the sun decides among them – first by the adviser's own reckoning, so that it has nothing to say afterwards
+    const K = [],
+      dunkel = nurSonne ? 0.5 : schatten ? 2 : 0.8;
     for (const e of L) {
       if (K.every(q => hypot(q.x - e.x, q.y - e.y) > 1.6)) K.push(e);
-      if (K.length >= 22) break;
+      if (K.length >= (dunkel < 1 ? 64 : 22)) break;
+    }
+    if (dunkel < 1) {
+      for (const e of K) {
+        const zuviel = schattenteil(e.x, e.y, S, P0) - dunkel + 0.05;
+        if (zuviel > 0) e.s -= 1.4 + 5 * zuviel;
+      }
+      K.sort((a, b) => b.s - a.s);
+      K.length = min(K.length, 22);
     }
     if (o.sonne)
       for (const e of K) {

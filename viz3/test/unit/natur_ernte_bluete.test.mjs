@@ -32,7 +32,10 @@ test('every plant of the planner has its blossom, every line of the table a plan
     Object.keys(B.DATEN.ART).filter(k => !ids.has(k)),
     []
   );
-  for (const [k, e] of [...Object.entries(B.DATEN.ART), ...Object.entries(B.DATEN.BEETE).map(([k, e]) => [k, e.slice(1)])]) {
+  for (const [k, e] of [
+    ...Object.entries(B.DATEN.ART),
+    ...Object.entries(B.DATEN.BEETE).map(([k, e]) => [k, e.slice(1)]),
+  ]) {
     assert.equal(e.length, 5, k);
     assert.match(e[1], /^#[0-9a-f]{6}$/, k);
     assert.ok([0, 1, 2].includes(e[2]) && [0, 1, 2].includes(e[3]) && [0, 1, 2].includes(e[4]), k);
@@ -106,7 +109,10 @@ test('three plants for every gap: they bloom then, like the loam, bear the frost
     assert.equal(new Set(L.map(v => v.p.name)).size, L.length);
     for (const v of L) {
       assert.ok(M.inMonths(m, v.p.bluete.monate), v.name + ' in ' + m);
-      assert.ok(!['kapuzinerkresse', 'kulturheidelbeere', 'winterlinde', 'stieleiche', 'moehre'].includes(v.p.id), v.p.id);
+      assert.ok(
+        !['kapuzinerkresse', 'kulturheidelbeere', 'winterlinde', 'stieleiche', 'moehre'].includes(v.p.id),
+        v.p.id
+      );
       assert.ok(v.p.form === 'einjaehrig' || v.p.frosthaerte_c <= -17, v.p.id);
       assert.ok(v.text.length > 8);
     }
@@ -131,7 +137,16 @@ test('beds and meadows count with their own days', () => {
       { name: 'Staudenbeet', art: 'sonnenhut_rot', n: 7, tage: [[190, 255]], farben: ['#c25f92'] },
       { name: 'Präriebeet', art: 'sonnenhut_rot', n: 5, tage: [[190, 255]], farben: ['#c25f92'] },
       { name: 'Staudenbeet', art: 'chinaschilf', n: 1, tage: [[242, 280]], farben: ['#a8685a'] },
-      { name: 'Grab', art: 'heide', n: 3, tage: [[245, 366], [1, 40]], farben: ['#c05a9a'] },
+      {
+        name: 'Grab',
+        art: 'heide',
+        n: 3,
+        tage: [
+          [245, 366],
+          [1, 40],
+        ],
+        farben: ['#c05a9a'],
+      },
     ],
   });
   assert.equal(Z.length, 2); // a grass has no blossom one would call one
@@ -215,8 +230,48 @@ test('the sun decides, an empty bed calls, a full garden says no', () => {
   assert.equal(B.platz(p, S, { legal: db.legal, sperren: [S.boundary] }), null);
 });
 
+test('under old trees: what needs the sun gets it, by the adviser’s own reckoning', () => {
+  // the way near the house lies under four big crowns, the south of the garden is open
+  const T = Object.assign({}, S, {
+      trees: [
+        [2.5, 26, 4.6, 13, 'walnut'],
+        [10, 24, 4.6, 13, 'walnut'],
+        [2.5, 35, 4.6, 13, 'walnut'],
+        [10, 41, 4.6, 13, 'walnut'],
+      ],
+    }),
+    licht = (id, W) =>
+      GPRULES.check({ v: 1, items: W.punkte.map(([x, y]) => ({ id, x, y })) }, db, T, { year: 2026, age: 0 }).filter(
+        w => w.key === 'licht'
+      );
+  for (const id of ['salbei', 'lavendel', 'thymian', 'phlox']) {
+    const W = B.platz(db.byId.get(id), T, { legal: db.legal });
+    assert.deepEqual(
+      licht(id, W).map(w => w.text),
+      [],
+      id + ' at ' + W.x + ',' + W.y
+    );
+  }
+  // … and the adviser would have said so in the shade
+  assert.equal(licht('salbei', { punkte: [[5, 30]] }).length, 1);
+});
+
 test('the stripe lies where the days are; blossoms stay on it', () => {
-  const Z = B.zeilen({ pflanzen: [planze('salbei'), planze('hundsrose')], beete: [{ name: 'x', art: 'heide', n: 1, tage: [[245, 366], [1, 40]], farben: ['#c05a9a'] }] }),
+  const Z = B.zeilen({
+      pflanzen: [planze('salbei'), planze('hundsrose')],
+      beete: [
+        {
+          name: 'x',
+          art: 'heide',
+          n: 1,
+          tage: [
+            [245, 366],
+            [1, 40],
+          ],
+          farben: ['#c05a9a'],
+        },
+      ],
+    }),
     W = 730;
   for (const z of Z) {
     const q = B.band(z, W, 25);
