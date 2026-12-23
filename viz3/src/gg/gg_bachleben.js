@@ -43,6 +43,9 @@ export const GGBACHLEBEN = (() => {
         const l = lebt();
         if (!l) return;
         const [x, y] = GB3D.toSite(l.r, n.x, n.y);
+        // who sits down puts the plan aside: nothing stays chosen, no colours of the zones on the meadow
+        if (window.GG && window.GG.waehle) window.GG.waehle(null);
+        if (window.GBAU && window.GBAU.select) window.GBAU.select(0);
         PLAY.sit({
           x,
           y,
