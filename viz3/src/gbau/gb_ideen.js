@@ -639,6 +639,13 @@ export const GBIDEEN = (() => {
       vorP = vor ? eckenVon(it, vor) : null;
     // natur-ideen: the small things of today as the adviser knows them (site.klein): a surface may lie under them, nothing stands on one
     if (!F.flaeche && (L.site.klein || []).some(k => polyDist(poly, k.P) < 0.05)) return false;
+    // (v27-insel: a garden of islands leaves the hedge of today where it is)
+    if (
+      W.organ &&
+      W.organ.inseln &&
+      (L.site.busch || []).some(b => inP([b[0], b[1]], poly) || edgeDist(b[0], b[1], poly) < 0.48 * b[2])
+    )
+      return false;
     // what stands already: no overlap, a metre between buildings, sparks, free doors
     for (const s of W.stand) {
       const dc = Math.hypot(s.cx - x, s.cy - y);
