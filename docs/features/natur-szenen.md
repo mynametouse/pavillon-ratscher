@@ -37,6 +37,10 @@ gemütlich macht … so, dass man sich einfach grundsätzlich wohlfühlen kann i
 - Jede Ecke ist aus Nummer, Größe und Mischung immer gleich berechnet (eigener Zufall mit festem Start).
 - Die Vorschau nimmt die Geometrien und Materialien, die ohnehin geladen sind; Flächen liegen als durchscheinende Blätter, Pflanzen als weiche Körper.
 - Kissen, Decken und Geschirr liegen auf gemessenen Sitz- und Tischhöhen (Tabellen `SITZ`, `OBEN`; der Einheitentest misst nach).
+- **Ausgangspunkt ist der Garten von heute** (Bauphase 0): Wo später der Pavillon stehen könnte, steht im Umfeld der Ecken die alte Garage (`heutig()` in
+  `gg_szenen.js`). Kein Rezept, kein Platzvorschlag und keine Ortsangabe braucht den Pavillon.
+- Anlehnen geht nur an echte Wände: die gemessenen Hauswände (`GBANBAU.hosts`), geplante Häuser und die drei geschlossenen Seiten der alten Garage. Der
+  Regenplatz sucht nur Wände, an denen das Vordach andocken kann (`dock`), die südliche Ecke eine Wand in der Sonne (`wandHin`).
 - Lichter kommen von natur-aussen (`GGABEND`), hier entsteht kein eigenes Punktlicht und kein neues Shader-Programm.
 
 ### Kleine Haken in gemeinsamen Dateien (alle mit `natur-szenen` markiert)
@@ -45,11 +49,21 @@ gemütlich macht … so, dass man sich einfach grundsätzlich wohlfühlen kann i
 - `gg/gg_griff.js`: solange eine Ecke am Zeiger hängt, gehört ihr der Klick.
 - `gbau/gb_regeln.js`: unter Vordach und Pergola, in Bögen und unter Ketten darf etwas stehen; die Rundbank darf ihren Baum in der Mitte haben.
 - `gbau/gb_innen.js`: `d.fest` begrenzt die Hindernisse eines Dings; der Preis eines gedeckten Tischs zählt alles darauf.
+- `gbau/gb_weg.js`: „Gemähter Pfad“ ab 1,8 m Breite ist ein gemähter Platz ohne Trittspur (kurzer Rasen unter Hängematte, Tafel, Decke).
 - `modules.txt`: `gb_projekte.js` steht jetzt direkt hinter `gb_liste.js` (es braucht nur diese beiden und wird früher gebraucht).
 
 ## Kosten
 
-Stehen nach dem ersten vollständigen Bilderlauf hier (der Test `natur_szenen:1` und `:2` misst jede Ecke mit und ohne).
+Gemessen am echten Ort, Stufe „mittel“, jede Ecke in mittlerer Größe, dasselbe Bild mit und ohne sie (Lauf 51213006303, `natur_szenen:2`):
+
+| | Zeichenaufrufe | Dreiecke | Schattenaufrufe | neue Programme |
+|---|---|---|---|---|
+| kleinste (Werkbank) | 27 | 26 000 | 23 | 0 |
+| größte (Wintergemütlichkeit / Bienenplatz) | 67 | 86 000 | 60 | 0 |
+| Garten ohne Ecke zum Vergleich | 285–520 | 1,2–1,7 Mio. | 108–162 | – |
+
+Die Vorschau am Zeiger braucht 57 ms für Aufstellen und Einpassen auf GitHubs langsamem Rechner und kein neues Programm. Kartenbilder: zwei je Ecke, je höchstens
+38 kB, erst geladen, wenn das Regal offen ist.
 
 ## Noch offen
 
