@@ -345,7 +345,10 @@ export const PFWEGE = (() => {
           statt: true,
         }));
         if (!E.items.some(it => it.typ === 'vs-zapfstelle' && it.o.bauart === 'uhr')) {
-          const b = L[0],
+          // (in the middle of them: the ways of the hose are shortest from there)
+          const mx = L.reduce((s, q) => s + q.x, 0) / L.length,
+            my = L.reduce((s, q) => s + q.y, 0) / L.length,
+            b = L.slice().sort((p, q) => Math.hypot(p.x - mx, p.y - my) - Math.hypot(q.x - mx, q.y - my))[0],
             e = PFORT.ecke(K.raster(), 0.9, 0.9, { nah: [b.x, b.y] });
           if (e) dazu.push({ typ: 'vs-zapfstelle', x: e.x, y: e.y, az: e.az, o: { bauart: 'uhr' }, statt: true });
         }
@@ -444,7 +447,7 @@ export const PFWEGE = (() => {
         H = (E.obst || []).concat(T);
       return H.length ? [{ x: H[0][0], y: H[0][1], az: 90, o: {} }] : [];
     }
-    const e = PFORT.ecke(K.raster(), (+o.w || 2) + 0.4, (+o.d || 2) + 0.4);
+    const e = PFORT.ecke(K.raster(), (+o.w || 2) + 0.4, (+o.d || 2) + 0.4, { sonne: true });
     return e ? [{ x: e.x, y: e.y, az: e.az, o: {} }] : [];
   }
 

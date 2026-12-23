@@ -105,7 +105,7 @@ with lib.browser() as b:
             with Teil('Automatik'):
                 # what works by itself: a mower, its week by day only, does it run; a vegetable bed and a raised bed that will need water
                 for typ, w, d, o in (('gemuese', 6.4, 2, "{ w: 6, d: 1.6 }"), ('hochbeet', 2.4, 1.6, "{}")):
-                    E("(() => { const p = PFORT.ecke(GGPFLEGE.stand.K.raster(), %s, %s, {}); window.__hb = p ? GBAU.ersetze([], [{ typ: '%s', x: p.x, y: p.y, az: p.az, o: %s }])[0] : 0; })()" % (w, d, typ, o))
+                    E("(() => { const p = PFORT.ecke(GGPFLEGE.stand.K.raster(), %s, %s, { sonne: true }); window.__hb = p ? GBAU.ersetze([], [{ typ: '%s', x: p.x, y: p.y, az: p.az, o: %s }])[0] : 0; })()" % (w, d, typ, o))
                     steps(6); time.sleep(0.4); warte("!!GGPFLEGE.stand.L", 90); steps(6)
                 ck('two beds have found a place', E('GBAU.state.items.length') == n0 + 2, str(E('GBAU.state.items.length')))
                 steps(12)
@@ -135,6 +135,8 @@ with lib.browser() as b:
                 pg.click('#ggpflege [data-fix^="druck"]', timeout=20000); steps(4); warte("!!GGPFLEGE.stand.L", 90); steps(20)
                 L2 = J(LI); z = E("document.querySelector('#ggpflege .gg-pf-z b').textContent")
                 ck('„Druckstation dazu“: everything runs', all(w == 'läuft' for _, w in L2) and z == 'Alles läuft', json.dumps([z, L2, J("GBAU.state.items.map(i => i.typ)")], ensure_ascii=False))
+                print('note adviser', json.dumps(J("GBAU.warnings.map(w => w.lvl + ' ' + w.text)"), ensure_ascii=False), flush=True)
+                ck('nothing it has built is wrong in the adviser’s eyes', J("GBAU.warnings.filter(w => w.lvl === 'warn').map(w => w.text)") == [], json.dumps(J("GBAU.warnings.filter(w => w.lvl === 'warn').map(w => w.text)"), ensure_ascii=False))
                 shot('8_alles_laeuft')
             with Teil('Urlaub'):
                 # nobody is there for four weeks in a hot July: once without and once with helpers, day by day in the garden, and everything back afterwards
@@ -148,7 +150,7 @@ with lib.browser() as b:
                 ck('„Urlaub“: without and with helpers side by side, a story in whole sentences', len(K) == 2 and 'Ohne Helfer' in K[0] and 'welk' in K[0] and all(g.endswith('.') for g in G) and len(G) >= 2, json.dumps([K, G], ensure_ascii=False))
                 gleich = lambda a, b: abs(a['t'] - b['t']) <= 20 and all(a[k] == b[k] for k in ('e0', 'nah', 'kl'))
                 ck('nothing changes in the garden before one asks for it', gleich(J(ZU), vor))
-                E("(() => { const it = GBAU.state.items.find(q => q.id === window.__hb); GG.ansicht('vogel', { fokus: { x: it.x, y: it.y, gr: 3.4, h: 0.8, klein: true } }); })()"); steps(30)
+                E("GGPFLEGE.hin(); 0"); steps(30); print('note camera', J("({ r: +GAME.P.r.toFixed(1), az: GAME.P.az, el: GAME.P.el, tgt: GAME.P.tgt.map(v => +v.toFixed(1)), beete: GBAU.state.items.filter(i => /beet|gemuese/.test(i.typ)).map(i => [i.typ, +i.x.toFixed(1), +i.y.toFixed(1)]) })"), flush=True)
                 TAG = "(d => { const t = document.querySelector('#ggpflege [data-tag]'); t.value = d; for (const k of ['input', 'change']) t.dispatchEvent(new Event(k, { bubbles: true })); })(%d)"
                 E(TAG % 1); steps(6); shot('9_tag1')
                 E(TAG % 28); steps(20)

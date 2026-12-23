@@ -363,6 +363,10 @@ export const GBREGELN = (() => {
   const dirName = deg => SUN[Math.round(GPSUN.wahr(deg) / 45) % 8];
   const typeOf = it => it.typ || (it.B && it.B.typ);
   const geraet = it => !!(GBKAT.typ(typeOf(it)) || {}).vs; // natur-waerme: what belongs to the supply (stove, tank, battery)
+  // v25-pflege: what waters a bed lies in it; a hose is no building
+  const SCHLAUCH = /^(vs-tropf|pf-mikro)$/,
+    BEETE = /^(hochbeet|gemuese|fruehbeet|gewaechshaus|orangerie|stauden)$/,
+    imBeet = (a, b) => SCHLAUCH.test(typeOf(a)) && BEETE.test(typeOf(b));
   function check(items, site, x = {}) {
     items = items.filter(it => it.typ !== 'leitung'); // natur-versorgung: a cable in the ground – vs/vs_kern.js checks it
     // natur-strom: a device of the supply on a roof, at a wall or in a building is where it belongs – vs/vs_kern.js checks it
@@ -463,7 +467,7 @@ export const GBREGELN = (() => {
         }
       }
       // ---- the brook ----
-      if (site && site.brook && !f.flaeche) {
+      if (site && site.brook && !f.flaeche && !SCHLAUCH.test(typeOf(it))) {
         const db = Math.min(...foot.map(p => site.brook(p[0], p[1])));
         // natur-szenen: a bench, a lantern, a tray is no building – one word for all the loose things there (below), not one each
         if (db < 10 && typeOf(it) === 'ding') lose.push([it.id, db]);
@@ -769,6 +773,7 @@ export const GBREGELN = (() => {
         if (o.an === 'p:' + other.id || other.B.o.an === 'p:' + it.id) continue;
         if (GBGEL.vertraegt(it, other)) continue; // echt-bauen gelaende: walls meet, steps lead up to a terrace
         if (darunter(it, other)) continue; // natur-szenen: a bench under a canopy, a table in a pergola
+        if (imBeet(it, other) || imBeet(other, it)) continue; // v25-pflege: a drip line lies in the bed it waters
         if (overlap(foot, of))
           add(
             it.id,

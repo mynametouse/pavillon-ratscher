@@ -6,7 +6,8 @@
 //                                         goes there }], o: { orte: [[x, y, r] …] seats, doors, the gate: kept clear by r }; R.gras: m² of lawn
 //   PFORT.wiesen(R, anteil, n)      → [{ x, y, az, o: { w, d, f }, m2 }]     anteil: the share of the lawn that may become meadow
 //   PFORT.umkreis(R, x, y, m2)      → [outline] of the lawn a mower reaches first from there
-//   PFORT.ecke(R, w, d, o)          → { x, y, az } or null: the quietest free place for a thing of w × d metres      o: { nah: [x, y] instead: the nearest }
+//   PFORT.ecke(R, w, d, o)          → { x, y, az } or null: the quietest free place for a thing of w × d metres, five metres and more from the brook
+//                                   o: { nah: [x, y] instead: the nearest, sonne: true not under a tree (else rather under one: a heap of leaves) }
 import { GBFORM } from '../gbau/gb_form.js';
 export const PFORT = (() => {
   const Q = 0.5;
@@ -253,8 +254,10 @@ export const PFORT = (() => {
           wert = o.nah
             ? -Math.hypot(x - o.nah[0], y - o.nah[1])
             : Math.min(8, R.nah[k]) +
-              ((R.S.trees || []).some(t => Math.hypot(t[0] - x, t[1] - y) < (t[2] || 2)) ? 3 : 0);
+              ((R.S.trees || []).some(t => Math.hypot(t[0] - x, t[1] - y) < (t[2] || 2)) ? (o.sonne ? -6 : 3) : 0);
         if (best && wert <= best.wert) continue;
+        // (the strip along the brook stays free: § 29 ThürWG, five metres in the village)
+        if (R.S.brook && R.S.brook(x, y) < 5.2 + r) continue;
         let ok = true;
         for (let a = -z; a <= z && ok; a++)
           for (let b = -z; b <= z && ok; b++) if (a * a + b * b <= z * z && !R.frei[(j + b) * R.nx + i + a]) ok = false;
