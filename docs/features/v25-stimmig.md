@@ -46,6 +46,18 @@ Material und Farbe, Ruheflächen, Wege mit Ziel, Blüte übers Jahr, Winterbild,
   2. **Blick.** Wählt man eine Bank oder Liege, steht in den Eigenschaften, worauf man von dort schaut. Lohnt sich Drehen, tut es ein Knopf („Nach Osten gedreht läge der Teich vor einem“).
   3. **Auf drei Jahre verteilen.** Ein Knopf in der Projektliste: zuerst Hecken, Wasser, Hauptweg und der erste Platz zum Sitzen, dann die übrigen Wege, Plätze und Häuser, zuletzt Beete, Wiesen und Lichter.
 
+## Nachgezogen in V26 („Schön glätten, zusammenführen, Ordnung reinbringen“, 23.12.2026)
+
+- **Abends hat jeder Stil Licht:** vier bis elf warme Lichter am Hauptweg, neben dem Sitz, am anderen Ufer des Teichs und mitten im runden Bauernbeet, eine Art je Stil (`organ.abend`). Sie kommen als Letztes in den Garten, nichts weicht ihnen.
+- **In einem fertigen Garten liegt nichts herum.** Die blauen Planen über Säge und Schleifer, die Säcke, der Verschnitt unter der Plane, Wassertank, Bretterstapel, Wäschestange und Liegestuhl von heute sind weg, egal von wo man
+  schaut, ebenso die rohe Platte, die Leiter und der Farbeimer am gelben Haus und die alten Dachziegel an der Garage. Man sieht die Maschinen. Unter „Heute → Kleines von heute“ gewählt, stellt „Wieder hinstellen“ eines zurück und „Alles wie heute“ alle. Die alte Feuerstelle weicht nur, wo man sie sieht.
+- **Keine Krone hängt über dem Weg.** Geplante Bäume und Sträucher stehen so weit neben den Wegen, wie sie in zehn Jahren reichen, am Hauptweg einen halben Meter mehr.
+- **Kurze Namen, die auf die Karte passen:** Duftgarten (vorher Duft- und Kräutergarten), Rosengarten (Bauerngarten mit Rosenbögen), Tafelgarten (Garten für lange Tafeln); Stile Japanisch, Landhausgarten, Mediterran, Skandinavisch.
+  Die Suche findet die alten Namen. Jede Karte nennt Preis und Zahl der Lichter, sonst nichts.
+- **Vom Garten davor bleibt nichts in der Luft stehen.** Wer an einer Laube oder Bank stand und dann den nächsten Garten zeigte, sah dort noch deren Fensterrand oder Bretterkanten. Jetzt gehen sie mit (`render/nah.js`).
+- **Das Lagerfeuer geht mit dem Abend aus.** Es brannte bisher am Tag und im nächsten Garten weiter.
+- **„Kinoabend“ und „Spielplatz am Bach“ haben ihre Fotos**, bei Tag und am Abend.
+
 ## Technik
 
 | Datei | Inhalt |
@@ -56,6 +68,8 @@ Material und Farbe, Ruheflächen, Wege mit Ziel, Blüte übers Jahr, Winterbild,
 | `gbau/gb_ideen_natur2.js` | Kiesgarten: `O.kies` (wie viele Flächen), `O.kiesMitte: 'feuer'` (Feuerkorb und zwei Liegestühle darauf, das Beet im Rücken) |
 | `gbau/gb_ideen_natur3.js` | drei Feuer (`O.feuer`), fünf Tische (`O.tisch`), Lichterkette am Waldrand (`O.waldlicht`), Sitze am Bach nicht in der Hecke von heute |
 | `gbau/gb_projekte.js`, `gg/gg_projekte.js` | `raeumen(best)` (eine Zeile „Zuerst aufräumen: …“), `etappen(items)` (drei Jahre), `gleiche(rows)` (gleiche Dinge in einer Zeile) |
+| `gbau/gb_ideen_natur3.js` (`abendlicht`, `uferlicht`), `gb_ideen_sinn.js` (`kronen`) | die letzten zwei Schritte eines Gartens: Kronen vom Weg, Lichter für den Abend |
+| `werk/platz_kram.js` (`WKRAM`) | Planen, Säcke und Baureste an Werkstatt, gelbem Haus und Garage als ein Ding von heute (`h:kram`, `STUECKE`); `WORKS.rein` blendet die Planen aus, das Übrige verlässt beim ersten Mal die verschmolzenen Netze |
 | `gbau/gb_3d.js` | `hecke-frei` mit Lavendel und `mauer-frei` werden mit der Woche des Jahres neu gezeichnet wie die Beete |
 | `gbau/gb_weg3d.js` | Das Erdbett zwischen Platten wird nicht mehr nach der Neigung zum Auge gezogen: ab zehn Metern verdeckte es die Steine, ein Plattenweg sah von oben aus wie Rindenmulch |
 | `gbau/gb_gruen.js`, `gb_gruen_arten.js`, `gb_pflanzung.js` | `wi: 'holz'` (Triebe stehen, bis neues Laub kommt; die Rosen), Salbei, Phlox und Oregano stehen trocken bis Ende Februar, Mischungen mit Winterstand, neue Pflanzung `feucht` |
@@ -73,12 +87,8 @@ Material und Farbe, Ruheflächen, Wege mit Ziel, Blüte übers Jahr, Winterbild,
 
 ## Noch offen
 
-- Die blauen Planen am Unterstand der Werkstatt liegen in der Achse jedes Hauptwegs. Dort ist kein Platz für einen Strauch (links die Krone der Kirsche, rechts der Flügel der Werkstatt). Eine olivgrüne Plane nähme sie aus dem Bild.
 - Am Bach findet der Generator zwischen Hecke, Weide, Brücke und Terrasse keinen Platz mehr für eine Uferbank; der Bachgarten hat dort Trittsteine und Lichter, gesessen wird auf der Terrasse von heute, am Teich und auf
   dem Deck am Teichweg (der zweite Platz auf der Karte).
-- Abends sind die acht Stile bis auf den Feuerkorb im Mediterran dunkel, die zehn Gärten haben Laternen am Weg. Vorschlag: je Stil `licht: { weg: ['laterne-haken', 'laterne'], abstand: 9, max: 7 }` in `organ` und
-  `['lichterweg', 1, 0]` ans Ende von `stuecke`. Probeweise gerechnet: Im Landhausgarten verschieben sich dabei fünf Teile, `beste` und Fotos sind danach neu anzusehen; mit `wegleuchten` finden Modern und Japanisch nur
-  zwei Plätze, dort lieber `laterne-haken`.
 - Vorschlag für später: ein Rankgitter mit Wein oder Rosen vor den Wänden der Garage. Sie steht mitten im Garten und ist von fast jedem Weg aus die größte helle Fläche.
 
 ## Tests

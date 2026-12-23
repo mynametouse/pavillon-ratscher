@@ -9,6 +9,7 @@ import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUti
 import { cam, QS, QUALITY, scene, V } from '../core/head.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { KERN } from '../core/kern.js';
+import { HAEPPCHEN } from '../core/haeppchen.js'; // v26-fluss
 import { markDirty } from '../core/assets.js';
 import { RENDER } from '../render/render.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
@@ -85,7 +86,8 @@ export const GGBACHRAND = (() => {
     ST.delete(i);
     S.stuecke = ST.size;
   }
-  function baue(i, t0, t1, zu, key) {
+  // (v26-fluss: a stretch part by part, a few ms a picture)
+  function* baue(i, t0, t1, zu, key) {
     const w0 = performance.now(),
       B = window.STREAM,
       A = GBUFER.abschnitt(),
@@ -112,6 +114,7 @@ export const GGBACHRAND = (() => {
     if (!links) for (const p of P) if (p.u && p.u.hin != null) p.u.hin = -p.u.hin;
     const by = new Map();
     for (const p of P) {
+      yield;
       const g = GBUFERMAT.geo(p);
       if (!g.attributes.position.count) {
         g.dispose();
@@ -131,6 +134,7 @@ export const GGBACHRAND = (() => {
     G.position.copy(V(c[0], c[1], 0));
     G.rotation.y = Math.atan2(v[1], v[0]);
     for (const [m, list] of by) {
+      yield;
       const fuss = GBUFERMAT.fuss(list),
         g = list.length > 1 ? BufferGeometryUtils.mergeGeometries(list, false) : list[0];
       if (list.length > 1) for (const q of list) q.dispose();
@@ -170,11 +174,20 @@ export const GGBACHRAND = (() => {
     S.ms = Math.round(performance.now() - w0);
     markDirty(true);
   }
-  // one stretch a call: the nearest that is not as it should be
-  function schritt() {
+  // one stretch a call: the nearest that is not as it should be (sacht: only begun – the pictures go on with it)
+  let lauf = null;
+  function weiter(ms) {
+    const w0 = performance.now();
+    while (lauf) {
+      if (lauf.next().done) lauf = null;
+      if (performance.now() - w0 > ms) return;
+    }
+  }
+  function schritt(sacht) {
     const B = window.STREAM;
     if (!B || !B.cOff) return;
     if (!modus || !S.an) {
+      lauf = null;
       if (ST.size) {
         for (const i of [...ST.keys()]) weg(i);
         markDirty(true);
@@ -205,7 +218,8 @@ export const GGBACHRAND = (() => {
         s.neu = key;
         continue;
       }
-      baue(i, t0, t1, Q, key);
+      lauf = baue(i, t0, t1, Q, key);
+      weiter(sacht === true ? HAEPPCHEN.ms(5) : Infinity);
       return;
     }
   }
@@ -215,10 +229,11 @@ export const GGBACHRAND = (() => {
   let acc = 0;
   KERN.tick(dt => {
     acc += dt;
+    if (lauf) return weiter(HAEPPCHEN.ms(5));
     if (acc < 0.25) return;
     acc = 0;
     if (window.GG && 'on' in window.GG) modus = !!window.GG.on;
-    schritt();
+    schritt(true);
   }, 'gg/gg_bachrand');
   return {
     S,

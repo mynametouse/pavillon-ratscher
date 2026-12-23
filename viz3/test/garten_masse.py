@@ -36,7 +36,7 @@ with lib.browser() as b:
     pg = lib.page(b, 1280, 760, errs, tier='mittel')
     # the section gg needs the page with the frame (?gg; under a test it is off without it) – it runs alone
     GGM = 'gg' in only
-    lib.boot(pg, port, '?modus=garten&gg=1' if GGM else '')
+    lib.garten(pg, port, '?modus=garten&gg=1' if GGM else '')
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 
@@ -698,12 +698,12 @@ with lib.browser() as b:
         z2 = J("({ sel: GG.sel, n: TM.n('.gg-masse-g'), L: TM.pills().map(p => [p.t, p.seen]), unter: TM.unter() })")
         ck('a building of today in the frame: its distances, itself is not counted, seen, under no panel, no handles', z2['sel'] == {'art': 'bestand', 'id': b0['k']} and z2['n'] == 0 and len(z2['L']) >= 1 and all(l[1] for l in z2['L']) and any('Grenze' in l[0] for l in z2['L']) and not any(b0['n'] in l[0] for l in z2['L']) and z2['unter'] == [], json.dumps(z2, ensure_ascii=False))
         bild('gg_e_bestand')
-        E("GG.waehle('pavillon', 'pavillon')")
+        E("GAME.setPhase(GAME.PHASES.length - 1); GG.waehle('pavillon', 'pavillon')")
         rend()
         z3 = J("({ sel: GG.sel, n: TM.n('.gg-masse-g'), L: TM.pills().map(p => [p.t, p.seen]), unter: TM.unter() })")
         ck('the pavilion in the frame: its distances, itself is not counted, seen, under no panel, no handles', z3['sel'] == {'art': 'pavillon', 'id': 'pavillon'} and z3['n'] == 0 and len(z3['L']) >= 1 and all(l[1] for l in z3['L']) and any('Grenze' in l[0] for l in z3['L']) and not any('Pavillon' in l[0] for l in z3['L']) and z3['unter'] == [], json.dumps(z3, ensure_ascii=False))
         bild('gg_f_pavillon')
-        E("GG.waehle(null); GPLAN.remove(0); 0")
+        E("GG.waehle(null); GPLAN.remove(0); GAME.setPhase(0); 0")
         E("TM.leer()")
 
     def kosten():

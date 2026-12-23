@@ -139,7 +139,8 @@ export const GPLAN = (() => {
         const g2 = GPSCHEMA.validateGuilds(gilden, pflanzen);
         gilden = Object.assign({}, gilden, { gilden: dropBroken(g2.errors, 'gilden.json', 'gilden', gilden.gilden) });
       }
-      D.db = M.index({ pflanzen, regeln, gilden });
+      D.roh = { pflanzen, regeln, gilden }; // v26-fluss: for the worker that draws gardens (gbau/gb_entwurf.js)
+      D.db = M.index(D.roh);
       D.st = 'ok';
       setTimeout(() => KERN.emit('gplan:daten', { n: D.db.list.length, test: D.test }), 0);
       // plants of the saved plan that are not in the data any more are dropped
@@ -531,6 +532,16 @@ export const GPLAN = (() => {
     snap();
     const y = year();
     it.jahr = Math.max(y - 30, Math.min(y + 30, it.jahr + (d > 0 ? 1 : -1)));
+    changed();
+    renderSel();
+    return true;
+  }
+  // v26-menue: another sort in the same hole, one step of „Rückgängig“ (gg/gg_familie_tausch.js); what stands already is no plan any more
+  function tausche(i, id) {
+    const it = ST.items[i];
+    if (!it || planted(it) || it.sch || !D.db.byId.get(id) || it.id === id) return false;
+    snap();
+    it.id = id;
     changed();
     renderSel();
     return true;
@@ -1610,6 +1621,7 @@ export const GPLAN = (() => {
     plannedClear,
     info,
     setYear,
+    tausche, // v26-menue
     LCOL,
     listText,
     changed,

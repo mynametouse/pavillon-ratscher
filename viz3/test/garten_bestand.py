@@ -36,7 +36,7 @@ HELP = """window.GBT = {
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, 1280, 760, errs, tier='schnell')
-    lib.boot(pg, port, '?gg')
+    lib.garten(pg, port, '?gg')
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 
@@ -288,7 +288,8 @@ with lib.browser() as b:
         lib.shot(pg, OUT, 'd_idee')
         # (the draft keeps a change cleaned up: { dx, dy, da, weg }; garten-bestand V20t: the small things cleared away are 'h:' + key)
         ib = {k: bool(v.get('weg')) for k, v in ((idee or {}).get('best') or {}).items()}
-        zb = {k: bool(v.get('weg')) for k, v in (z.get('best') or {}).items()}
+        # (the sacks and tarpaulins at the workshop of today go for every garden: gb_ideen_blick.js IMMER)
+        zb = {k: bool(v.get('weg')) for k, v in (z.get('best') or {}).items() if k != 'h:kram'}
         bk = sorted(k for k in ib if not k.startswith('h:'))
         ck('„Bestand darf weichen“: the idea goes without one or two smaller buildings, says so, and its draft has them taken away',
            idee and 1 <= len(bk) <= 2 and idee['text'].startswith('Ohne ') and z['ok'] and zb == ib and all(ib.values())

@@ -55,10 +55,13 @@ export const GBGRUEN3D = (() => {
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, wind());
       sh.vertexShader =
-        'uniform vec4 wxSw; uniform vec2 wxSwD; uniform vec2 wxGr;\nattribute float wind;\n' +
+        'uniform vec4 stimN; uniform vec4 wxSw; uniform vec2 wxSwD; uniform vec2 wxGr;\nattribute float wind;\n' +
         sh.vertexShader.replace(
           '#include <begin_vertex>',
+          // v26-blick: what is lower than the snow (stimN.y, render/stimmung.js) lies under it – the sward of a planned meadow stood on it as grey plates. The wind
+          // says how high a place is: up to a hand's breadth 5 mm a metre and height
           `#include <begin_vertex>
+  transformed.y -= 0.08 * stimN.y * ( 1.0 - smoothstep( 0.003, 0.0065, wind ) );
   if ( wind > 0.0 && wxGr.x > 0.0005 ) {
     vec3 wo = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
     float al = dot( wo.xz, wxSwD );

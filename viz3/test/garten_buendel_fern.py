@@ -23,8 +23,8 @@ HELP = r"""window.FBF = {
   img: {},
   own(o) { for (let a = o; a; a = a.parent) if (a.isSkinnedMesh || a.isBone) return 'figur';
     for (let a = o; a; a = a.parent) { const u = a.userData || {}, nm = a.name || '';
-      if (u.door) return 'tuer'; if (u.gbau != null || nm.startsWith('gbau:')) return 'gbau'; if (u.heute != null) return 'heute';
-      if (nm.startsWith('stil:') || nm.startsWith('kombi')) return 'stil'; if (nm === 'saw') return 'saege'; if (u.bldRoot) return 'bld'; if (u.mergeRoot) return 'merge'; }
+      if (u.door) return 'tuer'; if (nm === 'saw') return 'saege'; if (u.gbau != null || nm.startsWith('gbau:')) return 'gbau'; if (u.heute != null) return 'heute';
+      if (nm.startsWith('stil:') || nm.startsWith('kombi')) return 'stil'; if (u.bldRoot) return 'bld'; if (u.mergeRoot) return 'merge'; }
     return o.isInstancedMesh ? 'inst' : 'sonst'; },
   run() { CULL.scanT = CULL.fullT = 0; GAME.shot(); // the list as after a few seconds in this view (CULL scans every 2–6 s)
     const R = GAME.R, T = { M: [0, 0], S: [0, 0] }, by = { M: {}, S: {} }, rbd = R.renderBufferDirect;
@@ -62,8 +62,10 @@ HELP = r"""window.FBF = {
   // the thing of today (visible) whose largest piece is smallest on screen, with some pieces culled: its key and where to click it: on that
   // largest piece (it stays; a smaller one may be culled at the next decision, and the click then meets the lawn – two of four runs, 22.12.2026)
   ziel() { const C = GAME.cam, sk = GAME.R.domElement.height / 2 / Math.tan(C.fov * Math.PI / 360), roots = [], best = [];
-    for (const H of HEUTE.values()) if (H.root.visible) roots.push(H.root);
-    for (const H of HEUTE.values()) { if (!H.root.visible) continue; const E = CULL.list.filter(e => { for (let a = e.o; a; a = a.parent) if (a === H.root) return true; return false; });
+    // (since V25 the machines of the workshop are things of today too – they stand in the workshop's group, some without one of their own: gg/gg_bestand.js leaves them out as well)
+    const HT = [...HEUTE.values()].filter(H => !H.werk && H.root && H.root.visible);
+    for (const H of HT) roots.push(H.root);
+    for (const H of HT) { const E = CULL.list.filter(e => { for (let a = e.o; a; a = a.parent) if (a === H.root) return true; return false; });
       const big = E.find(e => e.big); if (!big || !E.some(e => e.far) || !big.o.visible) continue;
       const c = big.c.clone().applyMatrix4(big.o.matrixWorld);
       best.push({ key: H.key, o: big.o, px: big.r * sk / c.distanceTo(C.position), c, n: E.length, far: E.filter(e => e.far).length }); }
@@ -90,7 +92,7 @@ WALK = (('fuss_garten', "GAME.view(2, -14, 1.62, 0, -4)"),
 
 def boot(b, errs, query):
     pg = lib.page(b, 1280, 760, errs, tier=TIER)
-    lib.boot(pg, port, '?gg&nofarbbuendel' + query)
+    lib.garten(pg, port, '?gg&nofarbbuendel' + query)
     pg.evaluate(HELP)
     # both boots at the same hour of the same day (the sun, the shadows and where people walk follow the game clock)
     pg.evaluate("if (window.CLOCK) { if (window.DN && !DN.active) GAME.setMode('auto'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 13 * 60; if (window.DN) DN.update(true); } 0")
@@ -185,7 +187,7 @@ with lib.browser() as b:
         progs0 = E("GAME.R.info.programs.length")
         FB = J("FERNBUENDEL")
         print('FERNBUENDEL', json.dumps(FB), flush=True)
-        ck('FERN is on (render/fern.js), the doors and the saw merged at load (render/fern_buendel.js)', E("FERN.on && FERN.PX === 1.5") and FB['on'] and FB['tueren'] >= 8 and FB['saege'] >= 10
+        ck('FERN is on (render/fern.js), the doors and the saw merged at load (render/fern_buendel.js)', E("FERN.on && FERN.PX === 1.9") and FB['on'] and FB['tueren'] >= 8 and FB['saege'] >= 10
            and FB['nachher'] < FB['vorher'], json.dumps(FB))
         ck('merging at load is quick (under 150 ms here)', FB['ms'] < 150, json.dumps(FB['ms']))
         B = measure(pg, 'fern', imgsB, off=True, idee_a=A['idee'])
@@ -245,7 +247,7 @@ with lib.browser() as b:
             E("FBF.fern(true)"); steps(1); on.append(J("FBF.run()")['M'][0])
             E("FBF.fern(false)"); steps(1); off.append(J("FBF.run()")['M'][0])
             E("FBF.fern(true)"); steps(1)
-        ck('on foot FERN does nothing (the same calls with it switched off at run time)', on == off and not J("FERN.stat()")['aktiv'], json.dumps([on, off]))
+        ck('on foot FERN does nothing (the same calls with it switched off at run time – within 4: people and birds move on between the two, 814 and 816 on 23.12.2026)', all(abs(x - y) <= 4 for x, y in zip(on, off)) and not J("FERN.stat()")['aktiv'], json.dumps([on, off]))
         # the cost of one decision (every entry of CULL's list measured anew)
         E("GAME.orbit(205, 40, 74, [2, -5, 1])"); steps(2); E("GAME.shot()")
         ms = J("(() => { const t = []; for (let i = 0; i < 5; i++) { FERN.S.last.set(1e9, 0, 0); const t0 = performance.now(); FERN.update(GAME.cam.position); t.push(performance.now() - t0); } return t.map(v => +v.toFixed(2)); })()")
@@ -295,7 +297,17 @@ with lib.browser() as b:
             for (let a = D.group; a; a = a.parent) if (!a.visible) return false; return Math.hypot(D.pos[0] - 2, D.pos[1] + 5) < 30; })
           .map(k => { const D = DOORS[k], m = []; D.group.traverse(o => { if (o.isMesh) m.push(!!o.userData.fernBuendel); });
             return { k, pos: D.pos, a: D.a, z: D.z, z1: D.z1, merged: m.filter(Boolean).length, meshes: m.length }; }))()""")
-        door.sort(key=lambda d: -d['merged'])
+        # (the doors of buildings first: before an open wardrobe the figure one looks over stands in the way of the second click)
+        door.sort(key=lambda d: (d['k'].startswith('schrank'), -d['merged']))
+
+        def klick(k, wo, soll):
+            # (a press of more than 0.4 s is no click for the page, game/input.js: on a slow machine it is given again)
+            for _ in range(4):
+                if not wo: return wo
+                pg.mouse.click(wo[0], wo[1]); steps(30)
+                if E(f"DOORS[{json.dumps(k)}].target") == soll: return wo
+                wo = J(f"FBF.tuer({json.dumps(k)})")
+            return wo
         opened = None
         for d in door[:6]:
             for side in (1, -1):
@@ -309,12 +321,11 @@ with lib.browser() as b:
                 if not at:
                     continue
                 t0 = E(f"DOORS[{json.dumps(d['k'])}].target")
-                pg.mouse.click(at[0], at[1]); steps(30)
+                klick(d['k'], at, 1)
                 t1 = J(f"[DOORS[{json.dumps(d['k'])}].target, +DOORS[{json.dumps(d['k'])}].t.toFixed(2)]")
                 open(os.path.join(OUT, 'tuer_auf.jpg'), 'wb').write(base64.b64decode(E("FBF.shot('t')").split(',')[1]))
                 at2 = J(f"FBF.tuer({json.dumps(d['k'])})")
-                if at2:
-                    pg.mouse.click(at2[0], at2[1]); steps(30)
+                klick(d['k'], at2, 0)
                 t2 = J(f"[DOORS[{json.dumps(d['k'])}].target, +DOORS[{json.dumps(d['k'])}].t.toFixed(2)]")
                 opened = {'k': d['k'], 'merged': d['merged'], 'meshes': d['meshes'], 't0': t0, 'auf': t1, 'zu': t2, 'at': [at, at2]}
                 break

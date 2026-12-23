@@ -25,7 +25,8 @@ let newsQ = [],
   newsOn = false,
   newsDone = false;
 // While the introduction runs (game/tutorial.js, body data-tut) no hint: it explains the same and would cover the card.
-const tutOn = () => document.body.dataset.tut === '1';
+// (v26-menue: nor over the garden planner – they are about the game)
+const tutOn = () => document.body.dataset.tut === '1' || !!document.body.dataset.gg;
 export function news(msg, ms = 11000) {
   if (newsDone || tutOn()) return;
   newsQ.push([msg, ms]);

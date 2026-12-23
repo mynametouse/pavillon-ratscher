@@ -534,8 +534,13 @@ export const GGANSICHT = (() => {
     const G = window.GG;
     if (G && G.on && G.hinweis) {
       try {
+        // (v26-praxis: the panel of „Vergleichen“ says it itself)
         if (!S.vorFest)
-          G.hinweis(on ? 'Vorher – der Garten ohne das Geplante. V oder „Vorher | Nachher“ zeigt es wieder.' : null);
+          G.hinweis(
+            on && !(window.GGREITER && window.GGREITER.tafel)
+              ? 'Der Garten, wie er heute ist. V zeigt wieder deinen Entwurf.'
+              : null
+          );
       } catch (e) {}
     }
     if (S.schild) S.schild.hidden = !on || rahmenAn();
@@ -763,7 +768,7 @@ export const GGANSICHT = (() => {
     sch.className = 'gg-ansicht-vorher';
     sch.hidden = true;
     sch.innerHTML =
-      '<span><b>Vorher</b> – der Garten ohne das Geplante</span><button type="button" title="Das Geplante wieder zeigen (V)">Nachher <span class="gg-ansicht-key">V</span></button>';
+      '<span>Der Garten, wie er <b>heute</b> ist</span><button type="button" title="Das Geplante wieder zeigen (V)">Entwurf <span class="gg-ansicht-key">V</span></button>';
     el.parentNode.appendChild(sch);
     sch.querySelector('button').addEventListener('click', () => vorher(false));
     S.schild = sch;
@@ -1000,7 +1005,7 @@ export const GGANSICHT = (() => {
       GG.leiste.knopf({
         id: 'vorher',
         order: 40,
-        html: () => 'Vorher | Nachher <span class="gg-key">V</span>',
+        html: () => 'Heute <span class="gg-key">V</span>',
         klick: () => vorher(),
         an: () => !!S.vor,
       });

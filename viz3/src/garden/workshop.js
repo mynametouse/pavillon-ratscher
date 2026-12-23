@@ -1401,7 +1401,7 @@ const C0 = COL.length,
     for (let i = W0; i < WALK.length; i++) if (WALK[i][6] == null) WALK[i][6] = SAW_PH;
   }
   // ---- today (phase 0 only): the open lean-to of the photos of 26.10.2026 (IMG_7270–7294), seen from the garden from left (east) to right:
-  //      an annex under translucent corrugated sheets with the drum sander (Holzmann ZS 640P) under a blue tarpaulin and clear foil weighed
+  //      an annex under translucent corrugated sheets with the drum sander under a blue tarpaulin and clear foil weighed
   //      down with roof tiles, behind it the bench with the worn top, the black filing cabinet, sanding discs and a clock on the wall; the
   //      lean-to proper (timber posts, mono-pitch roof of dark corrugated sheets falling to the back, plywood back wall with tool boards):
   //      in its east bay the band sawmill's head between the front posts (above), behind it the grey drawer cabinet and the white bench
@@ -1667,8 +1667,8 @@ const C0 = COL.length,
       // (the sanding discs on their nails, the clock's face: garden/details_haus2.js)
       B(-0.05, 0.25, LYB, LYB + 0.04, 1.54, 1.66, M.black, { col: false }); // the clock
     }
-    // --- the drum sander Holzmann ZS 640P (Falko: „ZS 560“; the photo IMG_7285 reads ZS 640P): red base, grey drum hood, conveyor tables
-    //     east and west, the plate on the east side, where one stands to feed it ---
+    // --- the drum sander (photo IMG_7285): red base, grey drum hood, conveyor tables east and west, the plate on the east side, where one
+    //     stands to feed it (v26-blick: what it is and what it takes, no maker's name) ---
     {
       const { x0, x1, y0, y1, z } = T0.sd;
       B(x0, x1, y0, y1, 0, z - 0.04, M.red); // base cabinet
@@ -1704,15 +1704,17 @@ const C0 = COL.length,
         q.fillStyle = '#f4f4f0';
         q.fillRect(96, 8, 64, 60);
         q.fillStyle = '#c0281f';
-        q.font = '700 13px system-ui, sans-serif';
         q.textAlign = 'center';
-        q.fillText('HOLZMANN', 128, 26);
+        q.beginPath(); // the drum over the belt
+        q.arc(128, 32, 13, 0, 7);
+        q.fill();
         q.fillStyle = '#333';
+        q.fillRect(104, 50, 48, 4);
         q.font = '600 8px system-ui, sans-serif';
-        q.fillText('MASCHINEN', 128, 58);
+        q.fillText('230 V · 1,5 kW', 128, 64);
         q.fillStyle = '#161616';
-        q.font = '800 30px system-ui, sans-serif';
-        q.fillText('ZS 640P', 128, 106);
+        q.font = '800 22px system-ui, sans-serif';
+        q.fillText('TROMMELSCHLEIFER', 128, 106, 236);
         const t = new THREE.CanvasTexture(c);
         t.colorSpace = THREE.SRGBColorSpace;
         t.anisotropy = ANISO;
@@ -2120,7 +2122,8 @@ const C0 = COL.length,
   };
   WORKS.phNow = phNow;
   WORKS.cov = { saw: true, sander: true }; // today the band sawmill and the drum sander stand under tarpaulins (saved by werk/werk.js)
-  WORKS.covered = k => phNow() === 0 && !!WORKS.cov[k];
+  let rein = false; // v26-stimmig: a finished garden – the sheets are put away (werk/platz_kram.js), the machines can be used
+  WORKS.covered = k => phNow() === 0 && !!WORKS.cov[k] && !rein;
   // (v25-werkstatt: where the draft has the machine)
   const hier = (p, k) => (q => [q.x, q.y])(WORKS.ort(p[0], p[1], k)),
     STUECK = { tablesaw: 'kreissaege', sander: 'schleifer', orb: 'bank-weiss' };
@@ -2130,11 +2133,16 @@ const C0 = COL.length,
   WORKS.onLayout = []; // (ph) => …: other modules follow the phase's layout (werk/werk.js, werk/holz_saw.js, garden/workshop_lamp.js)
   let offen = false; // v25-werkstatt: the workshop is being set up – one sees the machines, not their tarpaulins
   function showCovers() {
-    SAW.cover.visible = !!WORKS.cov.saw && !offen;
-    SAW.folded.visible = !WORKS.cov.saw;
-    T0.covers.sander.visible = !!WORKS.cov.sander && !offen;
-    T0.covers.sanderOff.visible = !WORKS.cov.sander;
+    SAW.cover.visible = !!WORKS.cov.saw && !offen && !rein;
+    SAW.folded.visible = !WORKS.cov.saw && !rein;
+    T0.covers.sander.visible = !!WORKS.cov.sander && !offen && !rein;
+    T0.covers.sanderOff.visible = !WORKS.cov.sander && !rein;
   }
+  WORKS.rein = on => {
+    rein = !!on;
+    showCovers();
+  };
+  WORKS.sauber = () => rein;
   WORKS.ansehen = on => {
     offen = on;
     showCovers();

@@ -3,7 +3,7 @@
 // CULL (core/assets.js, V17g) moves small meshes (under 4 m across) to a layer no camera draws when they are far – but only while walking.
 // „Garten gestalten“ lives in the orbit view (the Vogelblick, 68–74 m away) and the plan (90 m above): there a cup, a hinge, a saw's guide
 // is under two pixels and still costs a call. FERN decides there by the size a mesh has on screen (render/fern_rein.js: radius / distance ×
-// the view's pixel scale): under 1.5 px it goes to CULL's layer, what can glow at a quarter of that. CULL.update calls it in the orbit and
+// the view's pixel scale): under 1.9 px it goes to CULL's layer, what can glow at a quarter of that. CULL.update calls it in the orbit and
 // plan views; CULL.scan's list (meshes under 4 m across, not instanced) is the one both use, so the layers stay CULL's (walking takes over
 // at once: CULL.last is reset). Never culled here: planned things (gbau, their doors), the planner's plants, the garden mode's helpers
 // (gg-*), shade meshes (userData.echt), the thing chosen in the garden mode (all of it); of each thing of today its largest piece stays,
@@ -172,7 +172,8 @@ export const FERN = (() => {
       cam = window.GAME && GAME.cam,
       H = (R.domElement && R.domElement.height) || 760,
       sk = FERNREIN.skala(H, (cam && cam.fov) || 45),
-      key = selKey();
+      key = selKey(),
+      dunkel = !!(window.DN && DN.active && DN.state && DN.state.sunEl < 4);
     S.aktiv = true;
     if (CULL.list !== S.list) markAll(CULL.list);
     else if (p.distanceToSquared(S.last) < 1 && sk === S.sk && key === S.key && now - S.t < 400) return;
@@ -189,7 +190,11 @@ export const FERN = (() => {
       back = false;
     for (const e of CULL.list) {
       let far = false;
-      if (!e.fx && !e.big && !chosen(e, key)) {
+      // (v26-fluss: the wick and the flame in a lantern: of a planned thing goes only what is two pixels or so across, and only by day – it may be lit)
+      if (e.fx) {
+        if (!dunkel && e.r < 0.05)
+          far = FERNREIN.klein(e.r, _v.copy(e.c).applyMatrix4(e.o.matrixWorld).distanceTo(p), sk, false, 1.2);
+      } else if (!e.big && !chosen(e, key)) {
         // the size as it is now (a mesh scaled or given another geometry since CULL's scan: its sphere and scale of this moment)
         const g = e.o.geometry,
           bs = g && (g.boundingSphere || (g.computeBoundingSphere(), g.boundingSphere)),
@@ -201,13 +206,13 @@ export const FERN = (() => {
               m[8] * m[8] + m[9] * m[9] + m[10] * m[10]
             )
           ),
-          fr = e.o.userData.fernR,
+          fr = e.o.userData.fernO || e.o.userData.fernR, // (fernO: from above only, v26-fluss)
           r = bs && bs.radius > 0 ? (fr > 0 ? Math.min(bs.radius, fr) : bs.radius) * sc : e.r,
           d = _v
             .copy(bs ? bs.center : e.c)
             .applyMatrix4(e.o.matrixWorld)
             .distanceTo(p);
-        far = FERNREIN.klein(r, d, sk, e.g);
+        far = FERNREIN.klein(r, d, sk, e.g && dunkel); // (v26-fluss: a lamp that is not lit by day is no larger than anything else)
         if (!far && zu.size && e.top && e.top.userData.bldRoot && zu.has(innen(e, HS))) {
           far = true;
           nIn++;

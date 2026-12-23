@@ -121,18 +121,39 @@ window.HAERTE = (() => {
       fund('gespeichert ist etwas anderes', wo, erst(JSON.stringify(v.items), JSON.stringify(GBAU.state.items)));
   }
   // „Rückgängig“ and „Wiederholen“ once round: back exactly to `vor`, forward exactly to what is now
+  // the same plan? What the program works out by itself with every change may differ by a hair: a lean-to measures the wall it leans on (o.wirt,
+  // gbau/gb_passung.js – the edge above it every ten centimetres, its doors to the millimetre), the power centre takes a cabinet of its own where no wall is
+  // behind it (vs/vs_strom_platz.js). Everything a person has chosen has to be exactly what it was
+  function gleich(a, b) {
+    if (a === b) return true;
+    const P = t => {
+        const p = JSON.parse(t);
+        for (const { typ, o } of p[0]) {
+          if (typ === 'vs-zentrale') delete o.schrank;
+          if (o.wirt) delete o.wirt.uk;
+        }
+        return p;
+      },
+      g = (x, y, mass) => {
+        if (typeof x === 'number' && typeof y === 'number') return x === y || (!!mass && Math.abs(x - y) <= 0.02);
+        if (!x || !y || typeof x !== 'object' || typeof y !== 'object') return x === y;
+        const K = Object.keys(x);
+        return K.length === Object.keys(y).length && K.every(q => q in y && g(x[q], y[q], mass || q === 'wirt'));
+      };
+    return g(P(a), P(b), false);
+  }
   async function rund(vor, was, lass = false) {
     const nach = stand();
     if (nach === vor) return false;
     GG.verlauf.zurueck();
     await ruhe(1);
     const z = stand();
-    if (z !== vor) fund('Rückgängig gibt etwas anderes zurück', was, erst(vor, z));
+    if (!gleich(z, vor)) fund('Rückgängig gibt etwas anderes zurück', was, erst(vor, z));
     if (lass) return true;
     GG.verlauf.vor();
     await ruhe(1);
     const w = stand();
-    if (w !== nach) fund('Wiederholen gibt etwas anderes', was, erst(nach, w));
+    if (!gleich(w, nach)) fund('Wiederholen gibt etwas anderes', was, erst(nach, w));
     return true;
   }
   // ---------------------------------------------------------------- hands ----------------------------------------------------------------
@@ -260,7 +281,7 @@ window.HAERTE = (() => {
   let RUHIG = null;
   // what belongs to a view (the small map on foot, the plan's scale) and hints that go by themselves: no windows
   const NEBENHER =
-    /toast|hint|npcsub|winote|ggeig|gghin|ggwerk|gggriff|qtrack|ortinfo|gg-ansicht-mini|topsvg|topscale|sitebar|widaten|geoattr|stancetag|ggleben/i;
+    /toast|hint|npcsub|winote|ggeig|gghin|ggwerk|gggriff|qtrack|ortinfo|gg-ansicht-mini|topsvg|topscale|sitebar|widaten|geoattr|stancetag|ggleben|ggschild/i;
   // back to the plain workplace: nothing in the hand, nothing chosen, no window – with Esc alone, as a person would do it
   async function esc(wo, max = 7) {
     const fertig = () =>
@@ -280,6 +301,11 @@ window.HAERTE = (() => {
       taste('Escape');
       await ruhe(1);
       await lande();
+      // (who builds along oneself goes back first, a second long: gg/gg_selbst.js heim – Esc waits for that)
+      for (let n = 0; n < 60 && window.GGSELBST && GGSELBST.an; n++) {
+        schritt(2);
+        await warte(6);
+      }
       if (HUD.open) {
         // the game's own menu: Esc closes it again
         taste('Escape');
@@ -288,7 +314,10 @@ window.HAERTE = (() => {
       }
     }
     if (fertig()) return true;
-    const steht = [...offen()].filter(k => RUHIG && !RUHIG.has(k) && !NEBENHER.test(k));
+    const steht = [...offen()].filter(k => RUHIG && !RUHIG.has(k) && !NEBENHER.test(k)),
+      noch = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }), // (who takes it?)
+      akt = document.activeElement;
+    (akt && akt !== document.body ? akt : document.body).dispatchEvent(noch);
     fund(
       'bleibt nach Esc offen: ' +
         (steht.join(' ') || (GG.sel ? 'Auswahl' : GG.armiert ? 'in der Hand' : GG.fenster || '?')),
@@ -299,6 +328,10 @@ window.HAERTE = (() => {
         armiert: GG.armiert,
         sel: GG.sel,
         menue: HUD.open,
+        genommen: noch.defaultPrevented,
+        spielfenster: !!(HUD.panelOpen && HUD.panelOpen()),
+        feld: akt ? akt.localName + '#' + akt.id + '.' + String(akt.className).slice(0, 40) : '',
+        koerper: Object.keys(document.body.dataset).join(' '),
         ansicht: GG.ansichtNow(),
         buehne: window.GGSCHAU
           ? [GGSCHAU.S.an, GGSCHAU.S.art, !!(window.GGSELBST && GGSELBST.an), document.body.dataset.ggFlug || '']
@@ -394,16 +427,28 @@ window.HAERTE = (() => {
     return O.slice(0, n);
   }
   // ---------------------------------------------------------------- the shelves ----------------------------------------------------------------
-  // every card of every shelf: { fach, ort, gruppe, i, name, auch }
-  async function regale() {
+  // every card of every shelf: { fach, ort, gruppe, i, name, auch, art }
+  // (v26: one card stands for a kind of thing – „8 Arten“ on it opens the strip with all of them; here every one of them is listed for itself)
+  async function regale(nur) {
     const L = [];
-    for (const F of GGORD.FACH)
+    for (const F of GGORD.FACH.filter(f => !nur || nur === f.id))
       for (const ort of F.id === 'dinge' ? ['draussen', 'drinnen'] : ['']) {
         await regal(F.id, ort);
         const lang = q('#ggbib .gg-liste').classList.contains('kacheln'),
           G = qa('#ggbib .gg-liste h5[data-gruppe]').map(h => h.dataset.gruppe);
         for (const g of G.length ? G : ['']) {
           await gruppe(F.id, ort, g, lang);
+          for (let i = 0; i < karten(g).length; i++) {
+            const n = q('.gg-arten-n', karten(g)[i]),
+              name = (q('b', karten(g)[i]) || { textContent: '?' }).textContent;
+            if (!n) continue;
+            for (const a of await streifen(g, i))
+              L.push({ fach: F.id, ort, gruppe: g, lang, i, art: a.dataset.key, name: name + ' · ' + a.textContent });
+          }
+          if (q('#ggbib .gg-arten')) {
+            GG.bibliothek.arten && klick(q('#ggbib .gg-arten-n.on'));
+            await ruhe(1);
+          }
           karten(g).forEach((c, i) => {
             const b = q('b', c);
             L.push({ fach: F.id, ort, gruppe: g, lang, i, name: b ? b.textContent : '?' });
@@ -451,6 +496,11 @@ window.HAERTE = (() => {
   async function gruppe(fach, ort, g) {
     if (!g) return;
     const h = () => qa('#ggbib .gg-liste h5[data-gruppe]').find(e => e.dataset.gruppe === g);
+    // (while a building is chosen the shelf for indoors shows what fits into it: no beds in a tool shed. Let go, all of it is there again)
+    if (!h() && GG.sel) {
+      GG.waehle(null);
+      await ruhe(3);
+    }
     if (!h()) await regal(fach, ort);
     for (let i = 0; i < 60 && !h(); i++) await bildDa();
     if (!h())
@@ -470,12 +520,24 @@ window.HAERTE = (() => {
       await ruhe(1);
     }
   }
+  // the variants of a card, opened under it
+  async function streifen(g, i) {
+    const c = () => karten(g)[i],
+      da = () => c() && q(`#ggbib .gg-arten[data-fam="${c().dataset.fam}"]`);
+    if (!da()) {
+      klick(q('.gg-arten-n', c()));
+      await ruhe(1);
+      for (let k = 0; k < 60 && !da(); k++) await bildDa();
+    }
+    return da() ? qa('.gg-art', da()) : [];
+  }
   async function karteVon(e) {
     if (GG.bibliothek.fachId !== e.fach || (e.ort && !q(`#ggbib .gg-ort [data-ort="${e.ort}"].on`)))
       await regal(e.fach, e.ort);
     await gruppe(e.fach, e.ort, e.gruppe);
     for (let i = 0; i < 60 && !karten(e.gruppe)[e.i]; i++) await bildDa();
     const c = karten(e.gruppe)[e.i];
+    if (c && e.art) return (await streifen(e.gruppe, e.i)).find(a => a.dataset.key === e.art);
     return c && e.auch ? q('.gg-auch', c) : c;
   }
   // ---------------------------------------------------------------- one card, everything once ----------------------------------------------------------------
@@ -925,10 +987,14 @@ window.HAERTE = (() => {
   function zaehl() {
     let n = 0,
       netze = 0;
-    GAME.scene.traverse(o => {
+    // (the six of the building crew and the animals of the hour are kept once they were there: who comes is chance, not something left behind)
+    const geh = o => {
+      if (/^(bautrupp|tier|tierchen)\b/.test(o.name)) return;
       n++;
       if (o.isMesh) netze++;
-    });
+      o.children.forEach(geh);
+    };
+    geh(GAME.scene);
     const I = GAME.R.info;
     return {
       objekte: n,
@@ -985,6 +1051,7 @@ window.HAERTE = (() => {
     regal,
     gruppe,
     karteVon,
+    gleich,
     karte,
     knoepfe,
     imHaus,

@@ -27,6 +27,9 @@ export const VSORTE = (() => {
   const S = { ms: 0, n: 0, faelle: 0 };
   const B0 = new Map();
   const bau = it => {
+    // v26-haerte: what stands in the plan is built already. (With more than 300 things this store was emptied in the middle of every round: each change of the
+    // plan built all of them anew, twice – seconds of a page that stands still)
+    if (it.id && dinge().includes(it)) return window.GBAU.built(it);
     const k = it.typ + JSON.stringify(it.o || {});
     if (!B0.has(k)) {
       if (B0.size > 300) B0.clear();

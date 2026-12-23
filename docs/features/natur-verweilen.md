@@ -1,5 +1,7 @@
 # Verweilen: Zeit im Garten verbringen (natur-verweilen)
 
+> Seit V26 unter „Werkzeuge“: **Genießen: Hinsetzen** und **Musik** ([v26-praxis.md](v26-praxis.md)).
+
 Falko, 23.12.2026: „… auch tagsüber in der Hängematte liegen, die Seele baumeln lassen, vielleicht im Buch blättern, um einfach mal ein Gefühl dafür
 zu bekommen, wie es ist, … Zeit in dem Garten zu verbringen … ob jetzt bei Tag oder Nacht“, „vielleicht sogar Musik, die man ein- und ausschalten kann“.
 
@@ -28,7 +30,8 @@ zu bekommen, wie es ist, … Zeit in dem Garten zu verbringen … ob jetzt bei T
 - **Musik (M, N):** Drei Stimmungen – „Gitarre im Garten“, „Leises Klavier“, „Abendruhe“. Jedes Stück wird neu komponiert (eigene Tonfolgen, rund
   zwei bis drei Minuten, dazwischen eine Pause), Ton für Ton errechnet: gezupfte Saiten mit Korpus und Raum, Klavier, Glas, leise Fläche. Steht ein
   Radio oder eine Ukulele in der Nähe, kommt sie von dort. Auch als Knopf „Musik“ oben in der Leiste von „Garten gestalten“.
-- **Radio:** neues Ding (Ausstattung, Deko): kleines Eichengehäuse mit Skala, Stoffbespannung und Ledergriff, für Tisch, Bank oder Wiese. Davor stehen und E: an, aus.
+- **Radio:** neues Ding (Ausstattung, Deko): kleines Eichengehäuse mit Skala, Stoffbespannung und Ledergriff, für Tisch, Bank oder Wiese. Davor stehen und E: an, aus. Seit V26 kommt dieselbe Musik auch
+  vom Plattenspieler im Zimmer und vom Tisch der Gäste; während Kapelle, Lied oder Film wartet sie (`GGMUSIK.still`).
 
 ## Technik
 - „Verweilen“: `GGVERWEILEN.hin()` nimmt die vorhandenen Sitz-Handlungen (`KERN.acts()`), ordnet sie (`platz()`), landet mit `GGANSICHT.hier` davor und führt sie aus.

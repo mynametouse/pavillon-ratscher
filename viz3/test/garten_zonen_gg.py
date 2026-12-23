@@ -69,7 +69,7 @@ with lib.browser() as b:
     meet = lambda a, c: a and c and not (a[2] <= c[0] or c[2] <= a[0] or a[3] <= c[1] or c[3] <= a[1])
 
     try:
-        lib.boot(pg, port, '?modus=garten&gg=1')
+        lib.garten(pg, port, '?modus=garten&gg=1')
         E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-gg-zonen-v2')")
         settle(10)
         pg.wait_for_function("window.GPLAN && GPLAN.ready", timeout=120000)
@@ -77,11 +77,11 @@ with lib.browser() as b:
         # natur-ordnung (23.12.2026): the tools stand in the window „Werkzeuge“; under the picture only what is on and says something – the place finder while a
         # thing is in the hand
         E("document.querySelector('#ggtop [data-gg=werkzeuge]').click()"); settle()
-        w = J("(() => { const b = document.querySelector('#ggpop [data-w=zonen]'); return { on: GG.on, b: !!b, text: b ? b.querySelector('b').textContent : '', pressed: b ? b.getAttribute('aria-pressed') : null, chip: !!document.querySelector('#ggwerk [data-w=zonen]'), field: GGZONEN.zustand().sichtbar }; })()")
+        w = J("(() => { const b = document.querySelector('#ggpop [data-w=zonen]'); return { on: GG.on, b: !!b, text: b ? b.textContent : '', pressed: b ? b.getAttribute('aria-pressed') : null, chip: !!document.querySelector('#ggwerk [data-w=zonen]'), field: GGZONEN.zustand().sichtbar }; })()")
         pg.keyboard.press('Escape'); settle()
         # (v25-menue, lead 23.12.2026: off at first – the ground takes its colours only while something is set, dragged or turned)
         ck('the frame is on; the switch „Platz-Finder“ stands in the window „Werkzeuge“, off at first; nothing shown yet, no chip in the way',
-           w['on'] and w['b'] and w['text'] == 'Platz-Finder' and w['pressed'] == 'false' and not w['chip'] and not w['field'], json.dumps(w))
+           w['on'] and w['b'] and w['text'] == 'Platz' and w['pressed'] == 'false' and not w['chip'] and not w['field'], json.dumps(w))
 
         # ---- a card of the library arms the sauna: the field, the legend on the right under the bar
         # (since feat/garten-griff a thing armed in the Vogelblick is placed there – this part of the test works in the plan, so it goes there
@@ -92,7 +92,7 @@ with lib.browser() as b:
             E("GAME.step(0.05)")
             k += 1
         settle()
-        sauna = E("[...document.querySelectorAll('#ggbib .gg-card')].findIndex(c => (c.querySelector('b') || {}).textContent === 'Saunahaus')")
+        sauna = E("[...document.querySelectorAll('#ggbib .gg-card')].findIndex(c => (c.querySelector('b') || {}).textContent === 'Sauna')")
         if sauna < 0:
             E("GG.arm('bau', 'sauna')")
         else:
@@ -135,8 +135,9 @@ with lib.browser() as b:
            zeiger == 'hier passt es' and len(it) == 1 and it[0][1] == 'sauna' and z['grund'] == 'wahl' and z['ohne'] == it[0][0]
            and J(f"GBZONEN.stufe(GGZONEN.feld, {g[0]}, {g[1]})")['lv'] == 1, json.dumps([zeiger, it, z['grund'], z['ohne']], ensure_ascii=False))
         hebel, werk, hin = box('#gghebel'), box('#ggwerk'), box('#gghin')
-        ck('the properties show: the legend beside them, still clear of lever, tools and hint',
-           eig and lg and not meet(lg, eig) and lg[2] <= eig[0] + 1 and not any(meet(lg, q) for q in (hebel, werk, hin)), json.dumps([lg, eig, hebel, werk, hin]))
+        # (v26-praxis: „Platz“ says at the top what the colours mean, and beside a tool only the name of what is chosen stays – the legend has the corner below it)
+        ck('the properties show: the legend beside them or under their name, still clear of lever, tools and hint',
+           eig and lg and not meet(lg, eig) and (lg[2] <= eig[0] + 1 or eig[3] - eig[1] < 100) and not any(meet(lg, q) for q in (hebel, werk, hin)), json.dumps([lg, eig, hebel, werk, hin]))
         page_shot('b_gg_plan_gewaehlt')
 
         # ---- the switch in the row of tools: off – nothing for the thing merely chosen; on again

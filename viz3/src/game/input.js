@@ -164,17 +164,23 @@ function clickPick(e) {
     new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, (-(e.clientY - r.top) / r.height) * 2 + 1),
     cam
   );
-  if (window.PLAY && LATE.PLAY.tap(e, ray)) return;
-  const hits = ray.intersectObjects(
-    DKEYS()
-      .map(k => DOOR[k].group)
-      .filter(Boolean),
-    true
-  );
-  if (hits.length && hits[0].distance < 4) {
-    let o = hits[0].object;
-    toggleDoor(o.userData.door);
-  }
+  // (v26: the door's leaf under the pointer is what one means – not a thing behind it nor one that lies beside it, game/play.js tap: at the caravan and the greenhouse
+  // a click on the door said „Dafür muss ich näher ran“ or opened the vent)
+  const da = o => {
+      for (; o; o = o.parent) if (!o.visible) return false;
+      return true;
+    },
+    tuer = ray
+      .intersectObjects(
+        DKEYS()
+          .map(k => DOOR[k].group)
+          .filter(Boolean),
+        true
+      )
+      .find(h => h.object.userData.door && da(h.object)),
+    nah = tuer && tuer.distance < 4;
+  if (window.PLAY && LATE.PLAY.tap(e, ray, nah ? tuer.distance : 0)) return;
+  if (nah) toggleDoor(tuer.object.userData.door);
 }
 const pad = $('joy'),
   knob = $('knob');

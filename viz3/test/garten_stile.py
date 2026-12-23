@@ -20,7 +20,7 @@ SEC = '#ggeig section[data-teil=stile]'
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, 1280, 760, errs, tier='schnell')
-    lib.boot(pg, port, '?gg=1')
+    lib.garten(pg, port, '?gg=1')
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 

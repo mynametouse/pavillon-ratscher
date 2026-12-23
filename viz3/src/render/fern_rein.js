@@ -7,7 +7,7 @@
 // innen: whether a mesh lies inside a building of today (its footprints, floor to furniture height) – from far outside one sees no
 // furniture through the roof.
 export const FERNREIN = (() => {
-  const PX = 1.5;
+  const PX = 1.9; // (v26-fluss: 1.5)
   // pixels per metre at one metre's distance for a drawing buffer H pixels high and a vertical field of view of fov degrees
   const skala = (H, fov) => H / 2 / Math.tan((Math.max(1, Math.min(170, fov || 45)) * Math.PI) / 180 / 2);
   // the radius on screen in pixels of a sphere of radius r whose centre is d away (the eye inside it: huge)

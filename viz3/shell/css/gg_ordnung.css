@@ -53,10 +53,40 @@ body[data-gg="1"]:not([data-ggv="plan"]) #ggbib:not(.zu){bottom:max(14px,env(saf
 
 /* ---- a card: the same thing in straight pieces ---- */
 .gg-card{position:relative}
-.gg-auch{position:absolute;top:6px;right:6px;padding:4px 7px;border-radius:999px;background:rgba(18,20,14,.6);color:#fff;font:500 10.5px/1 var(--f-body);cursor:pointer}
-.gg-auch:hover{background:rgba(18,20,14,.86)}
-.gg-auch.on{background:var(--larch)}
-.gg-auch:focus-visible{outline:2px solid var(--larch);outline-offset:1px}
+.gg-arten-n{position:absolute;top:6px;right:6px;display:inline-flex;align-items:center;gap:5px;padding:4px 7px;border-radius:999px;background:rgba(18,20,14,.6);color:#fff;font:500 10.5px/1 var(--f-body);cursor:pointer}
+.gg-arten-n::after{content:"";width:4px;height:4px;margin-top:-2px;border-right:1.4px solid currentColor;border-bottom:1.4px solid currentColor;transform:rotate(45deg)}
+.gg-arten-n:hover{background:rgba(18,20,14,.86)}
+.gg-arten-n.on{background:var(--ink);color:var(--paper)}
+.gg-arten-n.on::after{margin-top:3px;transform:rotate(225deg)}
+.gg-arten-n:focus-visible{outline:2px solid var(--larch);outline-offset:1px}
+/* v26-menue: the variants of a kind, right under its card (gg_bibliothek.js) and in the properties of a thing that stands (gg_familie_tausch.js) */
+.gg-arten{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:7px;border-radius:11px;background:var(--plate)}
+.gg-art{display:flex;flex-direction:column;min-width:0;padding:0;border:0;border-radius:8px;background:var(--gg-feld);color:var(--ink);font:inherit;text-align:center;overflow:hidden;cursor:pointer}
+/* (min-height: in a column the picture's own height would win over the ratio – 69 px instead of 38, seen in run 51341145984) */
+.gg-art .gg-bild{display:block;width:100%;aspect-ratio:4/3;min-height:0;overflow:hidden;background:var(--plate);color:var(--muted)}
+.gg-art .gg-bild img,.gg-art .gg-bild svg{display:block;width:100%;height:100%;object-fit:cover}
+.gg-art b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:4px 3px 5px;font:400 11px/1.15 var(--f-body);hyphens:auto;overflow-wrap:normal}
+.gg-art:hover{box-shadow:0 0 0 1px var(--muted)}
+.gg-art.on{outline:2px solid var(--larch);outline-offset:-1px}
+.gg-art.on b{font-weight:500}
+.gg-art:focus-visible{outline:2.5px solid var(--ink);outline-offset:0}
+.gg-card.auf{border-color:var(--muted)}
+.gg-card small i{display:block;font-style:normal;color:var(--ink);overflow:hidden;text-overflow:ellipsis}
+/* (a card with kinds has a line more: the 4:3 pictures give eleven pixels, so that two rows stand in a window of 631 px; the photos of gardens and corners are flatter anyway) */
+.gg-card .gg-bild{max-height:88px;overflow:hidden}
+#ggeig .gg-aus{display:flex;align-items:center;justify-content:space-between;margin:0 0 4px}
+#ggeig .gg-aus h5{margin:0}
+.gg-aus-n{display:inline-flex;align-items:center;gap:5px;min-height:20px;padding:0 8px;border:1px solid var(--line);border-radius:999px;background:var(--gg-feld);color:var(--ink);font:500 11px/1 var(--f-body);cursor:pointer}
+.gg-aus-n::after{content:"";width:4px;height:4px;margin-top:-2px;border-right:1.4px solid currentColor;border-bottom:1.4px solid currentColor;transform:rotate(45deg)}
+.gg-aus-n.on::after{margin-top:3px;transform:rotate(225deg)}
+.gg-aus-n:hover{border-color:var(--muted)}
+.gg-aus-n:focus-visible{outline:2px solid var(--larch);outline-offset:1px}
+#ggeig .gg-eh small:has(+.gg-aus-n){display:inline-block;margin-right:8px;vertical-align:middle}
+#ggeig .gg-eh .gg-aus-n{min-height:19px;padding:0 7px;font-size:10.5px;vertical-align:middle}
+#ggeig .gg-arten{padding:0;background:none}
+#ggeig .gg-art{border:1px solid var(--line)}
+#ggeig .gg-art .gg-bild{aspect-ratio:300/160}
+#ggeig .gg-art b{margin:3px 2px 4px}
 
 /* ---- a tool: sign, name, one sentence (the window „Werkzeuge“ and the search) ---- */
 .gg-fk{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:5px 9px 5px 8px;border:1px solid transparent;border-radius:10px;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}

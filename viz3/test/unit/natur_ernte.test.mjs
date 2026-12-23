@@ -112,6 +112,24 @@ test('a planned bed gives the kilos of the ten-year page, split over its plants'
   for (const g of G) for (const t of g.pts) assert.ok(Math.hypot(t.x - g.x, t.y - g.y) < 1.4, g.art);
 });
 
+// (v26-haerte: a herb bed is planted in drifts, not in rows – and cut from all the same)
+test('the herb bed: eight herbs to cut, each plant numbered as it is drawn, what is no herb stays standing', () => {
+  const B = GBBAU.build('beet-frei', { pflanzung: 'kraeuter' }),
+    L = K.pflanzen(B),
+    G = E.gruppen(L, db, 0),
+    S = new Set(G.map(g => g.s));
+  for (const s of ['thymian', 'rosmarin', 'salbei', 'schnittlauch', 'petersilie', 'minze', 'lavendel', 'ringelblume']) assert.ok(S.has(s), s + ' is not to be had');
+  assert.equal(S.size, 8, [...S].join());
+  assert.ok(G.length > 30 && G.every(g => g.k > 0 && g.n.every(n => L[n].art === g.art)), 'what is cut in one go is of one kind');
+  // the first of them cut, another one taken: shorter, missing – the others as they were
+  const teil = B.parts.find(p => p.t === 'gruen' && p.kueche),
+    [a, b] = [G[0].n[0], G[1].n[0]],
+    N = K.beet(Object.assign({}, B), 7, 175, { beetRest: (id, n) => (n === a ? 0.5 : n === b ? 0 : 1) }).parts.find(p => p.t === 'gruen' && p.kueche);
+  assert.equal(N.liste.length, teil.liste.length - 1);
+  assert.ok(Math.abs(N.liste.reduce((m, q) => m + q.h, 0) - (teil.liste.reduce((m, q) => m + q.h, 0) - teil.liste[a].h / 2 - teil.liste[b].h)) < 1e-6);
+  // a bed of perennials is none of this
+  assert.equal(K.pflanzen(GBBAU.build('beet-frei', { pflanzung: 'stauden' })).length, 0);
+});
 // (natur-zusammen: in a bed bent like a kidney the rows follow the edge instead, gbau/gb_pflanzung.js gemuese – to be harvested all the same)
 const NIERE = { p: [[-4, -1.2], [-2.6, 0.7], [0, 1.4], [2.6, 0.7], [4, -1.2], [2.9, -2.2], [1.2, -0.8], [0, -0.5], [-1.2, -0.8], [-2.9, -2.2]], zu: true };
 test('the kitchen garden: rows inside the outline, the tall ones behind (in a bent bed: along the edge), no two in one place', () => {

@@ -28,6 +28,7 @@ import { worldOf } from '../garden/site_base.js';
 import { COL, WALK } from '../core/geo.js'; // natur-stauden
 import { varOk } from '../core/head.js';
 import { KERN } from '../core/kern.js';
+import { HAEPPCHEN } from '../core/haeppchen.js'; // v26-fluss
 import { CG, WG } from '../game/walkable.js';
 import { BWFREI } from './bw_frei.js';
 export const BWKARTE = (() => {
@@ -359,6 +360,8 @@ export const BWKARTE = (() => {
         boden: (x, y) => KERN.ground(x, y),
         SITE,
       });
+    // (v26-fluss: a whole new garden brings a hundred forms – their cells first, a few ms a picture)
+    if (S.site.formen && !DING.vorab(L, HAEPPCHEN.ms(6))) return false;
     DING.lege(L);
     // garten-pflanzen (marked, V20s): areas planned in „Garten gestalten“ say what grows there – a lawn mown short, a hay meadow with its flowers
     // (gbau/gb_3d.js: window.SITE_KLASSE [{ r: rect { c, az, hx, hy } or outline (natur-wege), k: class }]); the vigour as the map has it
@@ -373,6 +376,7 @@ export const BWKARTE = (() => {
     S.site.formen = L.length;
     zusammen();
     S.site.ms = +(performance.now() - t0).toFixed(1);
+    return true;
   }
   function zusammen() {
     const px = S.site.px,
@@ -497,7 +501,7 @@ export const BWKARTE = (() => {
     if (dinge || CG !== ALT.cg || WG !== ALT.wg || window.PHASE !== ALT.ph || n !== ALT.tueren) {
       dinge = false;
       Object.assign(ALT, { cg: CG, wg: WG, ph: window.PHASE, tueren: n });
-      dingeLegen();
+      dinge = !dingeLegen(); // (v26-fluss: not through yet – on with the next picture)
     }
     if (fernUm && performance.now() > fernUm) {
       fernUm = 0;

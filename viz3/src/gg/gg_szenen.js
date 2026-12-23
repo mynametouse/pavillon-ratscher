@@ -205,6 +205,7 @@ export const GGSZENEN = (() => {
         grenze: s.boundary,
         bauten,
         waende: waende(bauten),
+        docke: andocken, // v26-zusammen: the search weighs a canopy where it will stand
         baeume,
         // today's shrubs: the hedge along the fences, the bushes on the brook's banks (garden/trees.js), and what grew by itself
         straeucher: BAUMLISTE.filter(t => /^bush/.test(t.kind) && (t.phEnd == null || (window.PHASE | 0) < t.phEnd))

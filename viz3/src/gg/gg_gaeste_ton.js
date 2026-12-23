@@ -1,18 +1,18 @@
 // ===================== natur-gaeste 4: how a garden party sounds (GGGATON) =====================
 // Quiet voices that say nothing one could make out, soft laughter, glasses, the plate – all worked out here (no recordings): a voice is a buzz at the pitch of
-// a man, a woman or a child through three wandering resonances, in syllables and pauses. A small radio on the table plays a piano roll that is free of
-// rights (snd/music, as the piano in the bungalow has it), narrow and thin as such a thing sounds – only when it is switched on.
+// a man, a woman or a child through three wandering resonances, in syllables and pauses. To the silent film a piano roll that is free of rights (snd/music, as
+// the piano in the bungalow has it), narrow and thin. The radio on their table plays the garden's one music (gg/gg_musik.js).
 // Applause, car doors, a bicycle's bell, sizzling, falling blocks of wood, a pot that is hit; and music of our own: a small accordion band for the dance and the conga,
 // a guitar at the fire to which they hum, a birthday tune on „la“ with three cheers – no recording, no known song.
 //   GGGATON.rechne(art, k) → Float32Array (pure)      art: 'm' | 'f' | 'k' voices, 'lachen-m' …, 'klirren', the names in GERAEUSCH and MUSIK
 //   GGGATON.spiele(art, x, y, laut)      at its place, through the game's effects volume      GGGATON.dauer(key, art | null, x, y, o) what goes on
-//   GGGATON.bereit(art, k)   GGGATON.stimmen(children?)   worked out ahead, a few thousandths of a second a frame      GGGATON.radio(an, x, y)
+//   GGGATON.bereit(art, k)   GGGATON.stimmen(children?)   worked out ahead, a few thousandths of a second a frame      GGGATON.klavier(an, x, y)
 //   GGGATON.takt() · GGGATON.weg()
 import { BASE, cam } from '../core/head.js';
 import { audio } from '../audio/audio.js';
 export const GGGATON = (() => {
   const SR = 22050,
-    S = { gespielt: 0, arten: {}, radio: false };
+    S = { gespielt: 0, arten: {}, klavier: false };
   const wuerfel = k => {
     let a = (Math.imul(k + 11, 2654435761) ^ 0x9e3779b9) >>> 0;
     return () => {
@@ -627,8 +627,8 @@ export const GGGATON = (() => {
       return;
     }
   }
-  function radio(an, x = 0, y = 0, stueck = 'mapleleaf') {
-    S.radio = !!an;
+  function klavier(an, x = 0, y = 0) {
+    S.klavier = !!an;
     if (!an) {
       if (RAD) {
         try {
@@ -643,7 +643,7 @@ export const GGGATON = (() => {
     if (!r || RAD) return;
     const el = new Audio();
     el.crossOrigin = 'anonymous';
-    el.src = BASE + 'snd/music/' + stueck + '.mp3';
+    el.src = BASE + 'snd/music/mapleleaf.mp3';
     el.loop = true;
     const { ctx } = r,
       q = ctx.createMediaElementSource(el),
@@ -675,10 +675,10 @@ export const GGGATON = (() => {
     RAD.g.gain.setTargetAtTime(o.d > 45 ? 0 : 0.3 * o.laut, RAD.ctx.currentTime, 0.15);
   }
   function weg() {
-    radio(false);
+    klavier(false);
     for (const k of [...DAUER.keys()]) dauer(k, null);
     BUF.clear();
     ARBEIT = [];
   }
-  return { S, SR, rechne, spiele, dauer, bereit, stimmen, radio, takt, weg, GERAEUSCH, MUSIK };
+  return { S, SR, rechne, spiele, dauer, bereit, stimmen, klavier, takt, weg, GERAEUSCH, MUSIK };
 })();

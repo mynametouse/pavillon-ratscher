@@ -1,0 +1,9 @@
+# feat/natur-v26: der letzte Lauf vor V26 – seit dem Folgelauf (51356620703, 51363120864, 51367011401) ist nur dazugekommen, dass ein Klick auf eine Tür die Tür meint
+garten_buendel_fern
+v25_haerte:nachbau=tueren
+# wo zu Fuß geklickt wird: sitzen, Räume, Häuser mit Türen, ernten, Gäste
+natur_verweilen
+natur_innen:kurz
+natur_haeuser:teehaus
+natur_ernte:ernte
+natur_gaeste

@@ -101,7 +101,7 @@ with lib.browser() as b:
         return v
 
     try:
-        lib.boot(pg, port, '?gg&wetter=klar')
+        lib.garten(pg, port, '?gg&wetter=klar')
         E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-site')")
         E(HELP)
         E("KERN.scenario('gartenbau').run()")
@@ -249,7 +249,7 @@ with lib.browser() as b:
     try:
         errs2 = []
         pg2 = lib.page(b, 900, 560, errs2, tier=TIER)
-        lib.boot(pg2, port, '?gg&nobuendelschatten')
+        lib.garten(pg2, port, '?gg&nobuendelschatten')
         aus = json.loads(pg2.evaluate("(() => { GAME.R.shadowMap.needsUpdate = true; GAME.shot(); return JSON.stringify(SCHATTENWAHL.state()); })()"))
         ck('?nobuendelschatten: off from the start, no pass of the sun touched', aus['an'] is False and aus['n'] == 0, json.dumps(aus))
         ck.errors(errs2, ignore=('Texture marked for update', 'Failed to load resource'))

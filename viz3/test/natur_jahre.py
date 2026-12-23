@@ -94,7 +94,7 @@ with lib.browser() as b:
         st()
         s2 = E(SAT)
         zw = J("GGJAHRE.zustand()")
-        ck('the page: hours, tasks, harvest, bloom; „wenig Zeit“ says less work and lets nettles and grass come', 'Stunde' in s1 and s1 != s2 and zw['wild'] > 100 and E("document.querySelectorAll('#ggpop .gj-band span').length") == 12
+        ck('the page: hours, tasks, harvest, bloom; „wenig Zeit“ says less work and lets nettles and grass come', 'Stunde' in s1 and s1 != s2 and zw['wild'] > 100 and E("!!document.querySelector('#ggpop [data-akt=\"jahre:kalender\"]') && !document.querySelector('#ggpop .gj-band')")  # v26-praxis: what blooms stands in „Gartenjahr“ only
            and E("document.querySelectorAll('#ggpop .gj-tab tr').length") > 6, json.dumps([s1, s2, zw['wild']], ensure_ascii=False))
         E("GG.zeigeFenster('listen'); document.querySelector('#ggpop [data-akt=zu]').click()")
         bild('5_wenig_zeit')

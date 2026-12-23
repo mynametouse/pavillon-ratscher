@@ -325,7 +325,17 @@ varying vec2 vNu; varying vec4 vNt, vNm; varying vec3 vNx, vNy;
     const steht = new Set();
     const nimm = (id, cx, cy, r, sig, an, baue) => {
       const d = Math.hypot(cx - x, cy - y) - r;
-      if (d > WEIT * bereich()) return;
+      if (d > WEIT * bereich()) {
+        // (v26-stimmig: another garden, another thing of the same number, far from here: what was worked out for the one that stood here goes with it –
+        // the end grain of its boards and the rim of its window were left hanging in the air)
+        const alt = Q.get(id);
+        if (alt && alt.sig !== sig) {
+          metallWeg(alt);
+          Q.delete(id);
+          neu = true;
+        }
+        return;
+      }
       da.add(id);
       let q = Q.get(id);
       if (!q || q.sig !== sig) {
@@ -717,7 +727,10 @@ varying vec2 vNu; varying vec4 vNt, vNm; varying vec3 vNx, vNy;
           wind: c.wind || 0,
           regen: c.rain || 0,
           nass: W ? W.wet || 0 : 0,
-        });
+        }),
+      ST = window.STIMMUNG;
+    // v26: one dew – in the garden mode webs and leaves near the eye wear what lies on the meadow (render/stimmung.js: by the height of the sun, the cold of the night)
+    if (!PROBE && ST && ST.aktiv()) w.tau = ST.S.tau;
     let ch = false;
     for (const [i, n] of [
       [1, 'tau'],
@@ -832,6 +845,8 @@ varying vec2 vNu; varying vec4 vNt, vNm; varying vec3 vNx, vNy;
     bereich: bereich(),
     quellen: [...Q.values()].map(q => ({
       id: q.id,
+      x: q.x, // (v26-stimmig)
+      y: q.y,
       d: +q.d.toFixed(1),
       n: q.P ? q.P.n : -1,
       netze: q.netze || [],

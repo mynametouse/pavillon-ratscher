@@ -13,10 +13,12 @@ import { scene, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, plain } from '../core/assets.js';
 import { COL } from '../core/geo.js';
+import { BAUMLICHT } from '../garden/baum_licht.js'; // v26-blick
 import { buildTreeKind, thinCards, TREES } from '../garden/trees.js';
 import { rebuildGrids } from '../game/walkable.js';
 import { GPMODEL as M } from './gplan_model.js';
 import { GPBLFORM } from './gp_bluete_form.js';
+import { GPBLNAH } from './gp_bluete_nah.js'; // v26-blick
 export const GP3D = (() => {
   const S = { built: false, G: null, kinds: {}, meshes: {}, ncol: 0, stats: {}, karten: null, kartenCode: null };
   // garten-pflanzen (V20s), natur-stauden: the perennials, herbs, vegetables, bulbs and ground covers of the plan stand as the plants of the planned beds do
@@ -64,6 +66,7 @@ export const GP3D = (() => {
   };
   let kartenWarten = false;
   const m4 = new THREE.Matrix4(),
+    mB = new THREE.Matrix4(), // v26-blick
     q = new THREE.Quaternion(),
     up = new THREE.Vector3(0, 1, 0),
     xAxis = new THREE.Vector3(1, 0, 0),
@@ -181,12 +184,6 @@ export const GP3D = (() => {
     scene.add(S.G);
     S.dotMat = plain({ roughness: 0.7 });
     S.dotGeo = new THREE.IcosahedronGeometry(1, 1); // (v25-sinn: a berry is round)
-    // v25-sinn: … and a blossom a small bunch of flowers
-    const B = GPBLFORM.strauss();
-    S.blGeo = new THREE.BufferGeometry();
-    S.blGeo.setAttribute('position', new THREE.BufferAttribute(B.pos, 3));
-    S.blGeo.setAttribute('normal', new THREE.BufferAttribute(B.nor, 3));
-    S.blGeo.setAttribute('uv', new THREE.BufferAttribute(B.uv, 2));
     return true;
   }
   // an instanced mesh per slot, made anew with twice the room when more plants are planned
@@ -227,9 +224,9 @@ export const GP3D = (() => {
           n++;
         }
       if (!n) return ref;
-      const a = new THREE.Color()
-        .setRGB(r / n / 255, gg / n / 255, b / n / 255, THREE.SRGBColorSpace)
-        .multiply(mat.color);
+      const a = new THREE.Color().setRGB(r / n / 255, gg / n / 255, b / n / 255, THREE.SRGBColorSpace);
+      // (v26-blick: as the leaf material shows it, with a part of its saturation gone – reckoned without that, every planned shrub turned a dusty blue-green)
+      a.setRGB(...BAUMLICHT.satt(a.toArray(), mat.color.toArray())).multiply(mat.color);
       if (K) K.gpAvg = a;
       return a;
     } catch (e) {
@@ -243,17 +240,20 @@ export const GP3D = (() => {
     if (!nadel && c.b > c.r * 1.08) return;
     c.r = Math.max(c.r, c.g * (nadel ? 0.5 : 0.54));
     c.b = Math.min(c.b, c.g * (nadel ? 0.44 : 0.27));
+    // (v26-blick: and none is as pure a green as a palette's: a fifth grey, then it stands beside the garden's own trees as one of them)
+    const l = 0.3 * c.r + 0.6 * c.g + 0.1 * c.b;
+    c.setRGB(l + 0.8 * (c.r - l), l + 0.8 * (c.g - l), l + 0.8 * (c.b - l));
   }
   // instance colour that turns the leaf picture (mean avg) towards a target colour
   function tint(hex, avg, k = 1, blatt = 0) {
     col.set(hex);
     if (blatt) lebend(col, blatt === 2);
-    col.setRGB(
-      THREE.MathUtils.clamp(col.r / Math.max(0.01, avg.r), 0.3, 2.6) * k,
-      THREE.MathUtils.clamp(col.g / Math.max(0.01, avg.g), 0.3, 2.6) * k,
-      THREE.MathUtils.clamp(col.b / Math.max(0.01, avg.b), 0.3, 2.6) * k
-    );
-    return col;
+    const r = Math.max(0.3, col.r / Math.max(0.01, avg.r)),
+      g = Math.max(0.3, col.g / Math.max(0.01, avg.g)),
+      b = Math.max(0.3, col.b / Math.max(0.01, avg.b));
+    // (v26-blick: too bright for the picture – darker as a whole. Each channel cut off by itself lost the hue: in April fruit trees came out bluish,
+    // in October every planned tree was green instead of ochre)
+    return col.setRGB(r, g, b).multiplyScalar(k * Math.min(1, 4 / Math.max(r, g, b)));
   }
   // foliage of the month: the plant's own green, fresh light green while budding, its autumn colour
   function leafColour(p, s, seed, avg) {
@@ -263,9 +263,76 @@ export const GP3D = (() => {
       return tint('#' + tmp.set(C.leaf).lerp(new THREE.Color('#b9d97a'), 0.45).getHexString(), avg, k, 1);
     return tint(C.leaf, avg, k, p.darstellung && p.darstellung.typ === 'nadelbaum' ? 2 : 1);
   }
+  // how large the crown of leaves is drawn while they come and fall (v26-blick: in April at 0.93 instead of 0.85 – the boughs stuck out of it like spears)
+  const laubMass = k => (k <= 0.01 ? 0 : 1 - 0.3 * (1 - k) * (1 - k));
   const WAHL = new Map(); // natur-jahre
+  // v26-blick: where blossom sits: near the tips of the outer twigs, where one sees it (any card's middle, as for fruit, hides three of four flowers inside the
+  // crown). For each of some 700 cards: how many others lie before it, seen from outside; the freest two fifths, well mixed: [x, y, z …] in the leaves' own space
+  function spitzen(geo) {
+    if (geo.userData.gpSpitzen) return geo.userData.gpSpitzen;
+    const idx = geo.index ? geo.index.array : null,
+      P = geo.attributes.position,
+      n = Math.floor((idx ? idx.length : P.count * 1.5) / 6),
+      step = Math.max(1, Math.floor(n / 700)),
+      m = Math.ceil(n / step),
+      Q = new Float32Array(m * 3),
+      B = new Float32Array(m), // how wide the card is
+      F = new Uint16Array(m), // how many lie before it
+      c = [0, 0, 0];
+    for (let k = 0; k < m; k++) {
+      const i = idx ? idx[k * step * 6] : k * step * 4; // (eztree/tree.js generateLeaf: 0 and 3 are the corners at the tip, 1 and 2 those at the foot)
+      for (let d = 0; d < 3; d++) {
+        const a = P.getComponent(i, d),
+          b = P.getComponent(i + 3, d);
+        Q[k * 3 + d] = 0.4 * (a + b) + 0.1 * (P.getComponent(i + 1, d) + P.getComponent(i + 2, d));
+        c[d] += Q[k * 3 + d] / m;
+        B[k] += (a - b) * (a - b);
+      }
+      B[k] = Math.sqrt(B[k]);
+    }
+    for (let a = 0; a < m; a++) {
+      const x = Q[a * 3],
+        y = Q[a * 3 + 1],
+        z = Q[a * 3 + 2],
+        l = Math.hypot(x - c[0], y - c[1], z - c[2]) || 1,
+        ux = (x - c[0]) / l,
+        uy = (y - c[1]) / l,
+        uz = (z - c[2]) / l;
+      for (let b = 0; b < m; b++) {
+        const ex = Q[b * 3] - x,
+          ey = Q[b * 3 + 1] - y,
+          ez = Q[b * 3 + 2] - z,
+          s = ex * ux + ey * uy + ez * uz,
+          w = 0.45 * B[b];
+        if (s > 0.33 * w && ex * ex + ey * ey + ez * ez - s * s < w * w) F[a]++;
+      }
+    }
+    const W = Array.from(F, (f, k) => [f, k])
+      .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+      .slice(0, Math.max(1, Math.round(m * 0.4)))
+      .sort((a, b) => ((a[1] * 0.618034) % 1) - ((b[1] * 0.618034) % 1));
+    return (geo.userData.gpSpitzen = new Float32Array(W.flatMap(w => [...Q.subarray(w[1] * 3, w[1] * 3 + 3)])));
+  }
+  // n bunches on them, in world space through the leaves' matrix, a finger's breadth out from the middle of the crown (x, y, z)
+  function blueten(out, geo, mat, n, size, hex, seed, [cx, cy, cz]) {
+    const C = spitzen(geo),
+      nc = C.length / 3,
+      los = Math.floor(M.hash01(seed + 'b') * nc);
+    for (let i = 0; i < Math.min(n, nc); i++) {
+      const j = (los + i) % nc;
+      v3.set(C[j * 3], C[j * 3 + 1], C[j * 3 + 2]).applyMatrix4(mat);
+      const l = 0.04 / (Math.hypot(v3.x - cx, v3.y - cy, v3.z - cz) || 1);
+      out.push([
+        v3.x + (v3.x - cx) * l,
+        v3.y + (v3.y - cy) * l,
+        v3.z + (v3.z - cz) * l,
+        size * (0.8 + 0.4 * ((j * 0.618034) % 1)),
+        hex,
+      ]);
+    }
+  }
   // blossom or fruit: n dots on leaf cards of the crown (deterministic), in world space through the plant's matrix
-  function dotsOn(out, geo, mat, n, size, hex, seed, flach = 1) {
+  function dotsOn(out, geo, mat, n, size, hex, seed) {
     const C = cards(geo),
       nc = C.length / 3;
     if (!nc) return;
@@ -283,7 +350,7 @@ export const GP3D = (() => {
     for (let i = 0; i < n; i++) {
       const j = Math.floor(W[i * 2] * nc);
       v3.set(C[j * 3], C[j * 3 + 1], C[j * 3 + 2]).applyMatrix4(mat);
-      out.push([v3.x, v3.y, v3.z, size * W[i * 2 + 1], hex, flach]);
+      out.push([v3.x, v3.y, v3.z, size * W[i * 2 + 1], hex]);
     }
   }
   // the plan in 3D. list: [{ p, x, y, age (null: not in the ground in the year shown), seed, vis (the plant stands; default true), picked
@@ -306,7 +373,7 @@ export const GP3D = (() => {
     const month = o.month || 6;
     const byKind = {},
       dots = [],
-      bl = [], // v25-sinn: the blossoms apart from the fruit
+      bl = [], // the plants in bloom: { … L: their bunches } (gplan/gp_bluete_nah.js)
       cols = [],
       potList = [],
       karten = [],
@@ -385,24 +452,39 @@ export const GP3D = (() => {
         m4.compose(V(e.x, e.y, z0), q, sc.set(sx, sy, sx));
         bark.setMatrixAt(i, m4);
         const C = M.colours(e.p, month),
-          kk = se.k <= 0.01 ? 0 : 0.7 + 0.3 * se.k;
+          kk = laubMass(se.k);
         const small = sh === 'herb',
           EG = !o.flott && !e.pot && window.GGERNTE; // natur-ernte: real fruit, hung on the leaves of this very crown (gg/gg_ernte.js)
         if (EG) EG.sitze(e, cards(K.gpLeaf), m4);
         if (se.bloom && C.bloom) {
-          const F = GPBLFORM.wie(e.p.id, small);
-          dotsOn(
-            bl,
+          const F = GPBLFORM.wie(e.p.id, small),
+            L = [];
+          const mitte = [e.x, z0 + s.h * 0.55, -e.y];
+          // (v26-blick: young leaves are drawn as a smaller crown, the blossom belongs on that one – it hung in the air around it; on bare wood on the twigs)
+          blueten(
+            L,
             K.gpLeaf,
-            m4,
+            kk > 0.5 && kk < 1 ? mB.compose(V(e.x, e.y, z0), q, sc.set(sx * kk, sy, sx * kk)) : m4,
             Math.round(
               THREE.MathUtils.clamp(c.r * c.r * (small ? 60 : 22), small ? 5 : 14, 150) * F.n * (e.bluete || 1)
             ), // (natur-jahre)
             F.s,
             C.bloom,
             e.seed,
-            F.f
+            mitte
           );
+          bl.push({
+            id: e.p.id,
+            seed: e.seed,
+            hex: C.bloom,
+            x: e.x,
+            y: e.y,
+            z: z0,
+            c: mitte,
+            r: c.r,
+            f: F.f,
+            L,
+          });
         }
         if (se.fruit && C.fruit && !e.picked && e.age >= M.bearingAge(e.p) && !(EG && EG.zeichnet(e)))
           dotsOn(
@@ -436,8 +518,8 @@ export const GP3D = (() => {
         S.G.add(m);
         return m;
       });
-      L.forEach(([x, y, z, s, hex, f], i) => {
-        m4.compose(v3.set(x, y, z), q.setFromAxisAngle(up, (i * 2.4) % 6.283), sc.set(s, s * f, s));
+      L.forEach(([x, y, z, s, hex], i) => {
+        m4.compose(v3.set(x, y, z), q.setFromAxisAngle(up, (i * 2.4) % 6.283), sc.set(s, s, s));
         dm.setMatrixAt(i, m4);
         dm.setColorAt(i, col.set(hex));
       });
@@ -446,8 +528,7 @@ export const GP3D = (() => {
       done(dm);
     };
     tupfen('dots', dots, S.dotGeo);
-    // (v25-sinn: an umbel is six small bunches – one each while the years run, and in a plan with more than 700 blossoms)
-    tupfen('blueten', o.flott || bl.length > 700 ? bl : bl.flatMap(GPBLFORM.teile), S.blGeo);
+    GPBLNAH.setze(S.G, bl, o); // v26-blick
     const nk = drawKarten(karten, month, o.flott);
     drawKueche(kueche, month, o.flott); // natur-ernte
     const np = drawParts(props, potList);
@@ -455,7 +536,7 @@ export const GP3D = (() => {
     S.stats = {
       trees: nt,
       bushes: nb,
-      dots: dots.length + bl.length,
+      dots: dots.length + bl.reduce((a, b) => a + b.L.length, 0),
       cols: cols.length,
       parts: np,
       pots: potList.length,
@@ -818,7 +899,7 @@ export const GP3D = (() => {
           sx = climb
             ? THREE.MathUtils.clamp((s.w * 0.22) / K.R, sy * 0.25, sy * 0.6)
             : THREE.MathUtils.clamp(s.w / 2 / K.R, sy * 0.5, sy * 1.8),
-          kk = se.k <= 0.01 ? 0 : 0.7 + 0.3 * se.k;
+          kk = laubMass(se.k);
         q2.setFromAxisAngle(up, M.hash01(c.seed + 'r') * 6.283);
         q.copy(qt).multiply(q2);
         m4.compose(base, q, sc.set(sx, sy, sx));

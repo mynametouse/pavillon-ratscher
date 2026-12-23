@@ -10,7 +10,8 @@ import lib
 port = sys.argv[1]
 OUT = lib.out('garten_ideen_regal')
 ck = lib.Checks('garten_ideen_regal')
-MIT_DEM_DING = {'aussenbereich', 'ofen', 'feuer-regel', 'frost'}
+# (strauch-heute, since V25: a hedge says which wild shrub of today gives way for it – good to know, nothing wrong)
+MIT_DEM_DING = {'aussenbereich', 'ofen', 'feuer-regel', 'frost', 'strauch-heute'}
 PFL_MIT = {'frost', 'boden', 'schutz'}
 WUNSCH = 'Platz für Feste mit Sauna, wenig Arbeit'
 
@@ -38,6 +39,13 @@ with lib.browser() as b:
             time.sleep(0.3)
         return None
 
+    # (v26-zusammen: since V26 a garden is made beside the page and comes up in steps, „Der Garten entsteht …“ – looked at once it stands: something else in
+    # its draft than before, and nothing rising any more)
+    def steht(js='true', s=120):
+        dt = warte(f"({js}) && !GGIDEEN.laeuft && !!GGIDEEN.regal.platz && GGIDEEN.regal.platz.spur !== window.__spur && !GB3D.steigt()", s)
+        E("window.__spur = (GGIDEEN.regal.platz || {}).spur || ''; 0")
+        return dt
+
     def berater():
         st = J("""({ warn: GBAU.warnings.filter(w => w.lvl === 'warn' || w.lvl === 'hint').map(w => w.lvl + ' ' + w.k + ': ' + w.text),
               pw: GPLAN.warnings.map(w => w.level + ' ' + w.key + ': ' + w.text) })""")
@@ -47,7 +55,7 @@ with lib.browser() as b:
 
     benutzt = "GBAU.ALLE.filter(k => GBAU.draftUsed(k)).length"
     try:
-        lib.boot(pg, port, '?modus=garten&gg=1')
+        lib.garten(pg, port, '?modus=garten&gg=1')
         E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-gplan-v1')")
         steps(6)
         raf()
@@ -74,7 +82,7 @@ with lib.browser() as b:
         pg.keyboard.type(WUNSCH, delay=20)
         fokus = E("document.activeElement && document.activeElement.classList.contains('gg-ideen-wunsch') && document.activeElement.value")
         pg.keyboard.press('Enter')
-        dt = warte("GGIDEEN.regal.karten >= 1 && !GGIDEEN.laeuft", 120)
+        dt = steht("GGIDEEN.regal.karten >= 1")
         steps(8)
         raf(2)
         st = J("""({ r: GGIDEEN.regal, cur: GBAU.state.entw.cur, n: GBAU.state.items.length, phase: window.PHASE | 0, ansicht: GG.ansichtNow(),
@@ -91,7 +99,7 @@ with lib.browser() as b:
         # ---- „Noch eine“: another idea, the untouched draft is given back (no draft more is used) ----
         erst = st['r']['platz']['k']
         pg.click('#ggbib .gg-ideen-noch')
-        dt = warte("GGIDEEN.regal.karten >= 2 && !GGIDEEN.laeuft", 120)
+        dt = steht("GGIDEEN.regal.karten >= 2")
         steps(6)
         raf(2)
         st2 = J("({ r: GGIDEEN.regal, cur: GBAU.state.entw.cur, used: " + benutzt + ", erstFrei: !GBAU.draftUsed('" + erst + "') || GBAU.state.entw.cur === '" + erst + "' })")
@@ -102,7 +110,7 @@ with lib.browser() as b:
         steps(2)
         vor = E(benutzt)
         pg.click('#ggbib .gg-ideen-noch')
-        warte("GGIDEEN.regal.karten >= 3 && !GGIDEEN.laeuft", 120)
+        steht("GGIDEEN.regal.karten >= 3")
         steps(4)
         ck('an idea the user changed is never replaced: the next one takes another draft', E(benutzt) == vor + 1, f'{vor} → {E(benutzt)}')
 
@@ -131,6 +139,7 @@ with lib.browser() as b:
         vor = E(benutzt)
         cur1 = E("GBAU.state.entw.cur")
         name = E("(() => { const c = [...document.querySelectorAll('#ggbib .gg-card')].filter(q => q.querySelector('svg.gg-ideen-skizze')).pop(); c.click(); return c.querySelector('b').textContent; })()")
+        steht('GGIDEEN.regal.gezeigt === ' + json.dumps(name))
         steps(6)
         raf(2)
         st3 = J("({ used: " + benutzt + ", gezeigt: GGIDEEN.regal.gezeigt, phase: window.PHASE | 0, cur: GBAU.state.entw.cur, n: GBAU.state.items.length })")
@@ -140,6 +149,19 @@ with lib.browser() as b:
         bad = berater()
         ck('the curated garden: the app\'s advisers have nothing to warn about', not bad, ' | '.join(bad[:4]))
         lib.shot(pg, OUT, '3_kuratiert_bild', 0.9)
+
+        # ---- a garden in a style, then „Noch eine“: the next one in the same style (the gardens of the eight styles one by one: natur_ideen:stile) ----
+        warte("GGIDEEN.regal.stile >= 8", 300)
+        E("GGIDEEN.stilKarte(0)")
+        steht()
+        steps(8)
+        raf(3)
+        s0 = J("GGIDEEN.regal.letzte")
+        pg.click('#ggbib .gg-ideen-noch')
+        dt = warte("!GGIDEEN.laeuft && !!GGIDEEN.regal.letzte && GGIDEEN.regal.letzte.seed !== " + json.dumps((s0 or {}).get('seed')), 120)
+        s1 = J("GGIDEEN.regal.letzte")
+        steht()
+        ck('„Noch eine“ after a garden in a style draws the next one in the same style', dt is not None and s0 and s1 and s1['gestalt'] == s0['gestalt'], json.dumps([s0, s1]))
 
         # ---- the large house on the slab: an idea for inspiration, never a building of today (Falko, 23.12.2026) ----
         E("GG.bibliothek.zeige('bestand')")

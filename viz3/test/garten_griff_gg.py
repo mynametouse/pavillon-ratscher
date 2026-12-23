@@ -56,7 +56,7 @@ with lib.browser() as b:
         ck(f'the part „{name}“ ran through', False, repr(e)[:300])
 
     try:
-        lib.boot(pg, port, '?modus=garten&gg=1')
+        lib.garten(pg, port, '?modus=garten&gg=1')
         E(HELP)
         E("localStorage.removeItem('pav-gg-schnell-v1'); GGSCHNELL.S.l = null")
         for _ in range(20):

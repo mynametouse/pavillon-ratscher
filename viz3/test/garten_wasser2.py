@@ -86,7 +86,7 @@ with lib.browser() as b:
     errs = []
     # (tier „mittel“: what Falko's laptop draws)
     pg = lib.page(b, 1280, 760, errs, tier='mittel')
-    lib.boot(pg, port, '?gg')
+    lib.garten(pg, port, '?gg')
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 
@@ -126,22 +126,16 @@ with lib.browser() as b:
         E("CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 13 * 60; DN.update(true)")
         # ---- the shelf
         # (natur-ordnung: the waters are one group of the shelf „Wege“)
-        lib.regal(pg, 'wege', 'Teich und Wasser')
+        lib.regal(pg, 'wege', 'Teich und Bach')
         raf()
         time.sleep(1.5)
         cards = J("[...document.querySelectorAll('#ggbib .gg-card')].map(c => [c.querySelector('b').textContent, !!c.querySelector('.gg-bild img'), (c.querySelector('.gg-bild img') || {}).naturalWidth || 0, c.innerText.replace(/\\s+/g, ' ').slice(0, 90)])")
         namen = [c[0] for c in cards]
         got = [c for c in cards if c[0] == 'Quellstein']
-        ck('„Teich und Wasser“ shows the spring stone after the brook, with its picture from the model and its price',
+        ck('„Teich und Bach“ shows the spring stone after the brook, with its picture from the model and its price',
            len(got) == 1 and got[0][1] and got[0][2] == 400 and '€' in got[0][3] and 'Bachlauf' in namen and namen.index('Quellstein') > namen.index('Bachlauf'),
            json.dumps(got, ensure_ascii=False) + ' ' + json.dumps(namen, ensure_ascii=False)[:300])
         lib.page_shot(pg, OUT, 'a_regal')
-        # (natur-ordnung: stepping stones are a way – the card of the ones drawn by hand, on it the button „gerade“ that stakes them out; a picture is loaded
-        # when its group is open)
-        lib.regal(pg, 'wege', 'Wege')
-        raf()
-        time.sleep(1.5)
-        cards = [c for c in cards if c[0] != 'Trittsteine'] + J("[...document.querySelectorAll('#ggbib .gg-card')].filter(c => c.querySelector('b').textContent === 'Trittsteine').map(c => [c.querySelector('b').textContent, !!c.querySelector('.gg-bild img'), (c.querySelector('.gg-bild img') || {}).naturalWidth || 0, c.innerText.replace(/\\s+/g, ' ').slice(0, 90)])")
         pa = J("['quellstein', 'wasserlauf', 'teich-rund'].map(id => GGGRIFF.pflockArt({ art: 'bau', id }))")
         ck('the spring stone is staked out as an area (two corners: its size is its class), a brook as a line', pa == ['flaeche', 'linie', 'flaeche'], json.dumps(pa))
         # ---- a brook of two lines on the lawn (inside the plot: the adviser has nothing else to say there)
@@ -242,11 +236,10 @@ with lib.browser() as b:
         # weir step, brook into pond, footbridge, stepping stones
         E(f"GBAU.remove({allein})")
         steps(4)
-        # (the cards as read from the shelf at the start)
-        # (natur-ordnung: the straight stepping stones are a choice on the card of the path of stepping stones, in the shelf of the ways)
-        neu = [c for c in cards if c[0] in ('Staustufe', 'Holzsteg')]
+        # (the cards as read from the shelf at the start; v26-menue: the footbridge is a kind of „Bachübergang“, stepping stones are drawn as a way)
+        neu = [c for c in cards if c[0] in ('Staustufe', 'Bachübergang')]
         pa = J("['staustufe', 'holzsteg', 'trittsteine'].map(id => GGGRIFF.pflockArt({ art: 'bau', id }))")
-        ck('the shelf shows weir step, footbridge and stepping stones with their pictures; all three are staked out as lines',
+        ck('the shelf shows the weir step and the ways over the brook with their pictures; weir, footbridge and stepping stones are staked out as lines',
            len(neu) == 2 and all(c[1] and c[2] == 400 for c in neu) and pa == ['linie', 'linie', 'linie'], json.dumps([neu, pa], ensure_ascii=False))
         hoch = lambda H, z: sum(n for h, n in H if abs(h - z) <= 2)                 # vertices at a height (mm)
         teil = lambda H, z: hoch(H, z) / max(1, sum(n for h, n in H))

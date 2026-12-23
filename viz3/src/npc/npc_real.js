@@ -7,6 +7,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as skelClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { BASE, cam, HQ0, OFFLINE, QS, R, scene } from '../core/head.js';
+import { KERN } from '../core/kern.js'; // v26-fluss
 import { canonBone, decodeClip } from '../core/rig.js';
 import { ANISO, FIGSH, gltfDataURIs, markDirty, patchSV, toFloatAttrs, whenLoaded } from '../core/assets.js';
 import { sun, sunDir } from '../garden/env.js';
@@ -75,17 +76,30 @@ export function prepModel(model, h, o = {}) {
   model.scale.multiplyScalar(s);
   model.position.y -= box.min.y * s;
   model.updateMatrixWorld(true);
+  const fein = []; // v26-fluss: teeth, lashes, the whites of the eyes: a call each – from farther than one can see them they are left out
   model.traverse(x => {
     if (x.isSkinnedMesh) {
       x.computeBoundingSphere();
       x.boundingSphere.radius *= 1.6;
+      const g = x.geometry;
+      if ((g.index ? g.index.count : g.attributes.position.count) < 400) fein.push(x);
     }
   });
+  if (fein.length) FEIN.push({ model, fein, an: true });
   // its programs right after the builder's own changes to the materials (a microtask, before any frame) – hair and lashes too – not
   // in the first frame that shows the person (render/render.js warmUp)
   queueMicrotask(() => warmUp(model, true));
   return s;
 }
+const FEIN = [];
+KERN.tick(() => {
+  for (const f of FEIN) {
+    const an = camNear(f.model, 26);
+    if (an === f.an) continue;
+    f.an = an;
+    for (const x of f.fein) x.layers.mask = an ? 1 : 1 << 29; // (CULL's layer, core/assets.js: whoever shows or hides them goes on with visible)
+  }
+}, 'npc/npc_real');
 const camNear = (g, d) => {
   g.getWorldPosition(_rv);
   return _rv.distanceToSquared(cam.position) < d * d;

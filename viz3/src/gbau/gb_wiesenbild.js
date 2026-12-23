@@ -35,8 +35,10 @@ export const GBWIESENBILD = (() => {
     loewenzahn: 15,
   };
   let BILD = null;
-  function bild() {
+  // (da: painted already, beside the page – v26-fluss, gbau/gb_entwurf.js)
+  function bild(da) {
     if (BILD) return BILD;
+    if (da) return (BILD = da);
     const F = new Float32Array(T * T * 4),
       px = new Uint8Array(N * N * 4);
     let s = 7;

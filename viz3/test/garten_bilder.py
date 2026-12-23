@@ -20,7 +20,7 @@ with lib.browser() as b:
     errs, reqs = [], []
     pg = lib.page(b, 1280, 760, errs)
     pg.on('request', lambda r: reqs.append(r.url.split('/gbau/bilder/')[1]) if '/gbau/bilder/' in r.url else None)
-    lib.boot(pg, port)
+    lib.garten(pg, port)
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 
@@ -88,7 +88,7 @@ with lib.browser() as b:
     # to draw, the URL in every entry of every shelf), the drawn cards where frames come.
     try:
         reqs.clear()
-        lib.boot(pg, port, '?gg=1')
+        lib.garten(pg, port, '?gg=1')
         E("(GG => { const o = GG.neu; window.GBB_NEU = 0; GG.neu = (...a) => { if (window.GBBILD && GBBILD.bereit) window.GBB_NEU++; return o(...a); }; })(window.GG); 0")
         E("KERN.scenario('gartenbau').run()")
         steps(8)

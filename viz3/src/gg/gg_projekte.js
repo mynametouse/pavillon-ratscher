@@ -29,6 +29,7 @@ import { GBAU } from '../gbau/gb_modus.js';
 import { GBPROJ } from '../gbau/gb_projekte.js';
 import { GBUMBAUREIN } from '../gbau/gb_umbau_rein.js';
 import { GBUMBAU } from '../gbau/gb_umbau.js';
+import { GGORD } from './gg_ordnung.js';
 export const GGPROJEKTE = (() => {
   const U = { auf: false, el: null, html: '', n: 0, wer: '', dran: 0 };
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -219,7 +220,7 @@ export const GGPROJEKTE = (() => {
       nU = G.umbauN || 0,
       nB = G.summe.n - nU,
       nP = G.pflanzN;
-    let h = `<h4>${IC}Projekte nach Jahren</h4>`;
+    let h = '';
     if (!nB && !nP && !nU)
       return (
         h +
@@ -252,12 +253,13 @@ export const GGPROJEKTE = (() => {
     if (U.el) return U.el;
     const el = document.createElement('div');
     el.id = 'ggproj';
-    el.className = 'gg-pan gg-projekte-pan';
+    // v26-praxis: the place, size and head of „Dieses Wochenende“ – one tool, „Bauen“
+    el.className = 'gg-fenster gg-projekte-pan';
+    el.dataset.platz = 'links';
     el.hidden = true;
     el.setAttribute('role', 'dialog');
-    el.setAttribute('aria-label', 'Projekte nach Jahren');
-    el.innerHTML =
-      '<button type="button" class="gg-sq sm gg-projekte-x" data-proj="zu" aria-label="Schließen" title="Schließen (Esc)"><svg class="gg-ic" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button><div class="gg-projekte-in"></div>';
+    el.setAttribute('aria-label', 'Bauen: Projekte');
+    el.innerHTML = GGORD.kopf('projekte', 'data-proj="zu"') + '<div class="gg-projekte-in gg-inhalt"></div>';
     (($('npcpanel') && $('npcpanel').parentNode) || stage).appendChild(el);
     el.addEventListener('click', klick);
     // what happens in the window stays there (the picture behind neither turns nor zooms nor takes the mouse)
@@ -290,9 +292,6 @@ export const GGPROJEKTE = (() => {
   }
   function oeffne() {
     make();
-    // one small window under the bar at a time: the frame's own closes
-    const pz = document.querySelector('#ggpop:not([hidden]) [data-akt="zu"]');
-    if (pz) pz.click();
     U.auf = true;
     U.el.hidden = false;
     U.html = '';
@@ -720,28 +719,14 @@ export const GGPROJEKTE = (() => {
       GG.werkzeug({ id: 'jahr', name: 'Jahr', order: 50, an: () => J.on, schalte: v => jahrAn(!!v) });
     // Esc closes the window first
     if (GG.taste) GG.taste('escape', () => zu(), { wenn: () => U.auf, fenster: 'ggproj' });
-    bindTop();
+    if (GG.melde)
+      GG.melde({ id: 'ggproj', name: 'Bauen: Projekte', platz: 'links', el: () => U.el, offen: () => U.auf, zu });
   });
-  // the frame's own small window opens (its bar's buttons): ours closes – the frame makes its elements when it starts
-  function bindTop() {
-    const G = window.GG,
-      top = G && G.el && G.el.top;
-    if (!top || top.__ggproj) return;
-    top.__ggproj = true;
-    top.addEventListener('click', () => {
-      if (!U.auf) return;
-      requestAnimationFrame(() => {
-        const p = document.getElementById('ggpop');
-        if (p && !p.hidden) zu();
-      });
-    });
-  }
+  // (v26-praxis: it stands at the left like every tool – what stands beside what is the window manager's business, gg/gg_fenster.js)
   KERN.on('gg:modus', d => {
-    if (d && d.on) bindTop();
-    else {
-      zu();
-      jahrAus();
-    }
+    if (d && d.on) return;
+    zu();
+    jahrAus();
   });
   return {
     daten,

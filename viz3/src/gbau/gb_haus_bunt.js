@@ -118,7 +118,27 @@ export const HBUNT = (() => {
   };
   const kennt = name => !!F[name] || name in C;
   // ---------------------------------------------------------------- the painter ----------------------------------------------------------------
+  // (v26-fluss: a field at a time – vorab(luft) paints it ahead with a breath between them, before the first house with it is drawn; in one go it took a
+  // tenth of a second and more)
+  let DA = null;
   function malen(doc) {
+    if (DA) return DA;
+    const M = malt(doc);
+    let r = M.next();
+    while (!r.done) r = M.next();
+    return (DA = r.value);
+  }
+  async function vorab(luft) {
+    if (DA) return;
+    const M = malt(document);
+    let r = M.next();
+    while (!r.done) {
+      await luft();
+      r = M.next();
+    }
+    DA = DA || r.value;
+  }
+  function* malt(doc) {
     const cv = doc.createElement('canvas');
     cv.width = cv.height = N;
     const g = cv.getContext('2d'),
@@ -171,6 +191,7 @@ export const HBUNT = (() => {
       g.restore();
     });
     // a patchwork quilt: patches of every cloth left over, a border, the seams quilted
+    yield;
     in_('quilt', (w, h) => {
       const P = [
           'creme',
@@ -230,6 +251,7 @@ export const HBUNT = (() => {
       weben(w, h, 0.07);
     });
     // a woven rug: bands, a row of lozenges, steps
+    yield;
     in_('kelim', (w, h) => {
       rechteck(css('ziegel'), 0, 0, w, h);
       const B = [
@@ -270,6 +292,7 @@ export const HBUNT = (() => {
       weben(w, h, 0.2);
     });
     // a rag rug: strips of old cloth
+    yield;
     in_('flicken', (w, h) => {
       const P = [
         'taube',
@@ -297,6 +320,7 @@ export const HBUNT = (() => {
       weben(w, h, 0.16);
     });
     // a round braided rug: rings of plaits
+    yield;
     in_('rund', (w, h) => {
       rechteck(css('sand'), 0, 0, w, h);
       const P = [
@@ -337,6 +361,7 @@ export const HBUNT = (() => {
       korn(w, h, 0.1);
     });
     // small pictures: hills in the evening, a jug with flowers, a pressed fern
+    yield;
     in_('bild1', (w, h) => {
       const G = g.createLinearGradient(0, 0, 0, h);
       G.addColorStop(0, '#c9d5d6');
@@ -372,6 +397,7 @@ export const HBUNT = (() => {
       }
       korn(w, h, 0.1);
     });
+    yield;
     in_('bild2', (w, h) => {
       rechteck('#e9dfc8', 0, 0, w, h);
       rechteck('#cdb58c', 0, 46, w, 18);
@@ -404,6 +430,7 @@ export const HBUNT = (() => {
       }
       korn(w, h, 0.1);
     });
+    yield;
     in_('bild3', (w, h) => {
       rechteck('#f1e9d6', 0, 0, w, h);
       g.strokeStyle = '#4c6b35';
@@ -425,6 +452,7 @@ export const HBUNT = (() => {
       rechteck('rgba(70,50,30,.7)', 22, 59.5, 20, 0.9);
       korn(w, h, 0.06);
     });
+    yield;
     in_('uhr', (w, h) => {
       rechteck('#f3ecd9', 0, 0, w, h);
       g.translate(w / 2, h / 2);
@@ -448,6 +476,7 @@ export const HBUNT = (() => {
       g.arc(0, 0, 2.6, 0, 7);
       g.fill();
     });
+    yield;
     in_('karo', (w, h) => {
       rechteck(css('creme'), 0, 0, w, h);
       for (let i = 0; i < 4; i++) {
@@ -458,6 +487,7 @@ export const HBUNT = (() => {
       }
       weben(w, h, 0.12);
     });
+    yield;
     in_('streifen', (w, h) => {
       rechteck(css('creme'), 0, 0, w, h);
       for (let i = 0; i < 4; i++) {
@@ -467,6 +497,7 @@ export const HBUNT = (() => {
       }
       weben(w, h, 0.12);
     });
+    yield;
     in_('blumen', (w, h) => {
       rechteck(css('milch'), 0, 0, w, h);
       for (let i = 0; i < 26; i++) {
@@ -491,6 +522,7 @@ export const HBUNT = (() => {
       }
       weben(w, h, 0.1);
     });
+    yield;
     in_('strick', (w, h) => {
       rechteck(css('creme'), 0, 0, w, h);
       for (let y = 0; y < h; y += 4)
@@ -505,6 +537,7 @@ export const HBUNT = (() => {
           g.stroke();
         }
     });
+    yield;
     in_('korb', (w, h) => {
       rechteck('#8a673c', 0, 0, w, h);
       for (let y = 0; y < h; y += 5)
@@ -516,6 +549,7 @@ export const HBUNT = (() => {
         }
     });
     // the end of a log: rings, a crack or two
+    yield;
     in_('ringe', (w, h) => {
       rechteck('#d4ad78', 0, 0, w, h);
       for (let i = 14; i > 0; i--) {
@@ -535,6 +569,7 @@ export const HBUNT = (() => {
       }
       korn(w, h, 0.12);
     });
+    yield;
     in_('tafel', (w, h) => {
       rechteck('#2c302c', 0, 0, w, h);
       g.fillStyle = 'rgba(240,238,225,.85)';
@@ -547,6 +582,7 @@ export const HBUNT = (() => {
       rechteck('rgba(240,238,225,.7)', 6, 18, 30, 0.9);
       korn(w, h, 0.05);
     });
+    yield;
     in_('kalender', (w, h) => {
       rechteck('#f4eedd', 0, 0, w, h);
       rechteck(css('tanne'), 0, 0, w, 22);
@@ -559,6 +595,7 @@ export const HBUNT = (() => {
       for (let i = 0; i < 28; i++)
         rechteck(i % 7 === 6 ? '#b0302a' : '#4a4540', 6 + (i % 7) * 7.6, 30 + Math.floor(i / 7) * 8, 3.4, 3);
     });
+    yield;
     in_('brot', (w, h) => {
       rechteck('#a4692f', 0, 0, w, h);
       for (let i = 0; i < 90; i++) {
@@ -570,6 +607,7 @@ export const HBUNT = (() => {
       for (let i = 0; i < 4; i++) rechteck('rgba(244,222,178,.75)', 8 + i * 14, 14, 2.4, 36);
       korn(w, h, 0.1);
     });
+    yield;
     in_('fell', (w, h) => {
       rechteck('#ece2cd', 0, 0, w, h);
       for (let i = 0; i < 420; i++) {
@@ -589,11 +627,13 @@ export const HBUNT = (() => {
         g.stroke();
       }
     });
+    yield;
     in_('seiten', (w, h) => {
       rechteck('#f0e8d4', 0, 0, w, h);
       for (let y = 0; y < h; y += 2.2) rechteck('rgba(110,90,60,.25)', 0, y, w, 0.7);
     });
     // an open book: lines of print, a small drawing
+    yield;
     in_('schrift', (w, h) => {
       rechteck('#f3ecd8', 0, 0, w, h);
       for (const x of [5, 35])
@@ -612,6 +652,7 @@ export const HBUNT = (() => {
       rechteck('rgba(80,60,40,.35)', 31.3, 0, 1.4, h);
     });
     // a mat of rush: fine ribs across, a band of cloth along both sides
+    yield;
     in_('matte', (w, h) => {
       rechteck('#c9b478', 0, 0, w, h);
       for (let x = 0; x < w; x += 1.6)
@@ -622,6 +663,7 @@ export const HBUNT = (() => {
         for (let x = 2; x < w; x += 7) rechteck('rgba(205,190,130,.55)', x, y + 1.6, 2.4, 1.6);
       }
     });
+    yield;
     in_('heuballen', (w, h) => {
       rechteck('#c4a24f', 0, 0, w, h);
       for (let i = 0; i < 620; i++) {
@@ -637,6 +679,7 @@ export const HBUNT = (() => {
         g.stroke();
       }
     });
+    yield;
     in_('moos', (w, h) => {
       rechteck('#54682f', 0, 0, w, h);
       for (let i = 0; i < 520; i++) {
@@ -647,6 +690,7 @@ export const HBUNT = (() => {
       }
     });
     // a hanging scroll: a branch in flower, two birds, a red seal
+    yield;
     in_('rolle', (w, h) => {
       rechteck('#54603f', 0, 0, w, h);
       rechteck('#efe5cc', 7, 16, w - 14, h - 34);
@@ -717,6 +761,7 @@ export const HBUNT = (() => {
       rechteck('#b0302a', 46, 94, 6, 6);
     });
     // waves of half circles, white on blue
+    yield;
     in_('wellen', (w, h) => {
       rechteck('#2f4a6b', 0, 0, w, h);
       g.strokeStyle = 'rgba(238,232,214,.85)';
@@ -738,6 +783,7 @@ export const HBUNT = (() => {
       weben(w, h, 0.08);
     });
     // knitted stars, white on red
+    yield;
     in_('sterne', (w, h) => {
       rechteck('#8f2c2a', 0, 0, w, h);
       g.fillStyle = '#f1e8d5';
@@ -757,6 +803,7 @@ export const HBUNT = (() => {
       for (let y = 0; y < h; y += 2) rechteck('rgba(40,10,10,.12)', 0, y, w, 0.8);
     });
     // a board of old wood, its grain running along
+    yield;
     in_('maserung', (w, h) => {
       rechteck('#6b4a2e', 0, 0, w, h);
       for (let i = 0; i < 60; i++) {
@@ -778,6 +825,7 @@ export const HBUNT = (() => {
         g.fill();
       }
     });
+    yield;
     in_('kupferdach', (w, h) => {
       rechteck('#6f8f82', 0, 0, w, h);
       for (let i = 0; i < 260; i++) {
@@ -788,6 +836,7 @@ export const HBUNT = (() => {
       }
     });
     // a map drawn by a child: an island, a path of dashes, a cross
+    yield;
     in_('landkarte', (w, h) => {
       rechteck('#d9c08e', 0, 0, w, h);
       korn(w, h, 0.14);
@@ -845,5 +894,5 @@ export const HBUNT = (() => {
     });
     return cv;
   }
-  return { N, F, C, feld, kennt, malen };
+  return { N, F, C, feld, kennt, malen, vorab };
 })();

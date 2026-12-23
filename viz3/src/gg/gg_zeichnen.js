@@ -1287,22 +1287,31 @@ export const GGZEICHNEN = (() => {
       return '';
     }
   };
-  const PREIS = new Map();
+  const PREIS = new Map(),
+    wahl = k => Object.assign({}, k.o, k.f ? { f: k.f } : {}),
+    jeMeter = (e, lang, breit, grund) =>
+      lang ? `${de(breit)} m breit · ${Math.round(e / lang)} €/m` : `${Math.round(e / Math.max(1, grund || 0))} €/m²`;
   function preisJeMeter(T, k) {
     const key = T.id + '|' + k.id;
     if (!PREIS.has(key)) {
       let t = '';
       try {
-        const B = GBBAU.build(T.id, Object.assign({}, k.o, k.f ? { f: k.f } : {})),
-          e = GBLISTE.summe(B).alles;
-        t = B.facts.lang
-          ? `${de(B.facts.breit)} m breit · ${Math.round(e / B.facts.lang)} € je m`
-          : `${Math.round(e / Math.max(1, B.facts.grund))} € je m²`;
+        const B = GBBAU.build(T.id, wahl(k));
+        t = jeMeter(GBLISTE.summe(B).alles, B.facts.lang, B.facts.breit, B.facts.grund);
       } catch (e) {}
       PREIS.set(key, t);
     }
     return PREIS.get(key);
   }
+  // v26-zusammen: … ahead, beside the page (gg_bibliothek.js vorab)
+  const vorab = () =>
+    GBKAT.TYPEN.filter(T => T.frei && !T.still).flatMap(T =>
+      (T.karten && T.karten.length ? T.karten : [{ id: '', o: {} }]).map(k => ({
+        typ: T.id,
+        o: wahl(k),
+        nimm: r => PREIS.has(T.id + '|' + k.id) || PREIS.set(T.id + '|' + k.id, jeMeter(...r)),
+      }))
+    );
   function skizze(T, k) {
     // until the picture is there: the way as a curve
     const c = FUELL[(k.o || {}).belag] || (T.zeichen && T.zeichen.fuell) || '#c9c2b2';
@@ -1356,6 +1365,7 @@ export const GGZEICHNEN = (() => {
       GG.taste(t, e => punktSchieben(x * (e.shiftKey ? 1 : 0.1), y * (e.shiftKey ? 1 : 0.1)), {
         wenn: () => S.an && !!punkt(),
       });
+    GG.bibliothek.vorab.push(vorab);
     // free forms first on their shelves, one card per entry of karten; what comes in fixed rectangles stands below under its own heading
     for (const [id, gruppe, rest] of [
       ['flaechen', 'Flächen und Beete', 'In festen Maßen'],

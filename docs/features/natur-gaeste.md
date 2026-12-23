@@ -1,5 +1,7 @@
 # Gäste und Gartenfest (`feat/natur-gaeste`)
 
+> Seit V26 unter „Werkzeuge“: **Genießen: Gäste** ([v26-praxis.md](v26-praxis.md)).
+
 Falko, 22.12.2026, 23:32: „Gäste und Gartenfest – bis zwölf Leute kommen, nehmen deine Wege, sitzen, grillen. Du siehst, ob Platz und Wege reichen.“
 In der Nacht zum 23.12. dazu: „stimmungsvolle Effekte mit Gästen oder Lichter am Abend und lustige Interaktionen, aber auch realistische Simulationen bei
 typischen Partys wie Toilettenbedarfe, Essen mitbringen, kochen, grillen, Lagerfeuer, Musik, parken, anreisen, abreisen, übernachten“ und „wirkliche
@@ -32,7 +34,7 @@ was es kostet.
 - **Abreisen:** verabschieden, Autos mit Licht, zuletzt die Räder. Wer über Nacht bleibt, schläft im Zelt, im Haus oder im Auto.
 
 **Stimmung.** Lichterkette an vier Pfosten, Laternen, Kerzen, Glut, Funken, Rauch, Zelte leuchten von innen; am Winterabend liegt der Schnee im
-Feuerschein. Leise Stimmen, Lachen, Gläser, Zischen, eigene kleine Melodien – alles gerechnet, keine Aufnahmen; ein Radio mit gemeinfreier Musik.
+Feuerschein. Leise Stimmen, Lachen, Gläser, Zischen, eigene kleine Melodien – alles gerechnet, keine Aufnahmen; das Radio auf ihrem Tisch spielt die Musik des Gartens (`GGMUSIK`, seit V26 die einzige).
 
 **Mittendrin.** „Dazugehen“: mit E reden, Würstchen wenden oder im Kessel rühren, sich etwas nehmen, Holz auflegen, Stockbrot halten, beim Wikingerschach werfen. Tasten 1 bis 6:
 Anstoßen, Ständchen, Tanzen, Polonaise (man führt sie an), Gruppenfoto (eine Karte zum Speichern), Garten zeigen (sie kommen mit und sagen, was sie sehen).

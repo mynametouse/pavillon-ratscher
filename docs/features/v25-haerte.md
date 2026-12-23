@@ -52,6 +52,27 @@ beim Klick: „Hängelampe: hängt an der Decke. Dafür zuerst ein Haus aus dem 
 | Stil-Karten des Baumhauses ohne die Pflanzen                                                                         | 1       | `gg/gg_stile.js` fügt nur zusammen, was zusammenpasst                  |
 | Freier Bau am Hang, Pfosten in der Hand: Fehler, sobald der Boden drei Meter tiefer liegt                            | 1       | `gbau/gb_frei_rast.js` schlägt dort nichts vor                         |
 
+## V26: Alles bleibt heil
+
+- **„Rückgängig“ hält an, was noch gerechnet wird.** „Gute Aufstellung“ in der Werkstatt braucht einen Moment. Wer gleich danach „Rückgängig“ drückte,
+  verlor das, was er vorher gemacht hatte, und die Aufstellung kam trotzdem. Jetzt wird sie angehalten, alles andere bleibt. Für andere Module:
+  `const da = GG.verlauf.rechnet('Name', () => { halt = true; })`, und `da()`, sobald es fertig ist.
+  Ein fertiger Garten, der noch entsteht, hält genauso an; die nächste Karte geht sofort (`gg_ideen.js`: `kommt`).
+- **Kein Einfrieren in großen Plänen.** Mit mehr als 200 bis 300 verschiedenen Dingen und einem Solarmodul baute jede Änderung den ganzen Plan neu, teils
+  zweimal. Im Entwurf aus V25b (403 Dinge) kostete eine Bank schieben im Nachbau 16 s Rechenzeit, jetzt 1,4 s. Ursache waren Zwischenspeicher, die bei
+  200 bis 400 Dingen geleert werden: Ein größerer Plan leert sie in jeder Runde mittendrin. **Wer ein Ding des Plans gebaut braucht, nimmt `GBAU.built(it)`**
+  und legt keinen eigenen Speicher an; ein eigener muss mehr fassen als ein Plan. `nachbau=gross` zählt mit, was ein Klick neu baut.
+- **Kräuter ernten.** Im Kräuterbeet lassen sich acht Kräuter schneiden: Thymian, Rosmarin, Salbei, Schnittlauch, Petersilie, Minze, Lavendel,
+  Ringelblumen. Kamille, Oregano und Schafgarbe bleiben stehen.
+- **Große Wiesen wachsen in „Jahre“ mit:** andere Blumen im ersten, zweiten und fünften Sommer, Schnitt im Juli und im Oktober.
+- **Alte Gartentests im Garten von heute.** Auf dem Testrechner zeigt die Seite ohne Angabe den fertigen Pavillon. Sechzig Tests prüften deshalb einen
+  Garten, in dem niemand plant. Sie starten jetzt mit `lib.garten(pg, port)`; wo ein Test den Pavillon braucht, stellt er ihn selbst hin.
+- **Schutz fürs Aufräumen:** `nachbau=schutz` lädt volle Entwürfe aus V21q bis V25b, vergleicht jedes Ding mit dem, was V25b daraus machte
+  (`viz3/test/nachbau/schutz_v25b.json`), nimmt jede Art einmal in die Hand (wählen, schieben, drehen, „Ausführung“ tauschen), nimmt alles zurück, speichert
+  und lädt neu.
+- **Zwei überholte Tests sind weg:** `garten_gestalt` (dasselbe prüft `natur_ideen:stile`, „Noch eine“ im selben Stil jetzt `garten_ideen_regal`) und
+  `garten_umbau_dach` (verglich das Dach des Bungalows vorher und nachher; es ist seit V21i so gebaut, `garten_umbau` prüft es).
+
 ## Technik
 
 - `gbau/gb_fremd.js` (rein): `trenne(entwurf, typ, schlüssel)` teilt einen gespeicherten Entwurf in Bekanntes und Wartendes. Eine Leitung oder ein
@@ -75,6 +96,7 @@ Klick kostet Millisekunden statt Sekunden. `haerte_seite.js` und `haerte_teile.j
 | `nachbau=zufall`                                    | dreimal 14 Minuten Zufall mit festem Startwert, jede Handlung im Protokoll                                                                                                     |
 | `nachbau=wechsel`                                   | jedes Fenster unter „Werkzeuge“ in allen drei Ansichten, jeder Knopf darin                                                                                                     |
 | `nachbau=speichern+alt+laden+lecks+fremd+zwei`      | voller Plan, Entwürfe aus V21q bis V24 (mit dem Code von damals erzeugt), Kasse, Wachsendes, Unbekanntes; `zwei`: zwei Fenster, ein alter Tab, frühere Stände, voller Speicher |
+| `nachbau=heil+gross`, `nachbau=schutz`              | was einmal kaputt war, bleibt heil; ein Klick im großen Plan; alte Entwürfe Ding für Ding (V26)                                                                                |
 | `nachbau=rein`                                      | der Katalog allein: jeder Typ an seinen Grenzen, jede Wahl, Zufall                                                                                                             |
 | `karten,1…4` · `laden+speichern+wechsel` · `zufall` | dasselbe im echten Browser, so weit die Zeit reicht                                                                                                                            |
 

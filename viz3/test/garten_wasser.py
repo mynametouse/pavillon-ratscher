@@ -57,7 +57,7 @@ HELP = """window.WA = {
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, 1280, 760, errs, tier='schnell')
-    lib.boot(pg, port, '?gg')
+    lib.garten(pg, port, '?gg')
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 
@@ -89,13 +89,13 @@ with lib.browser() as b:
         E("CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 13 * 60; DN.update(true)")
         # ---- the shelf
         E("0")   # (garten-gestalt3) the page answers again first: on a slow runner the start held it past the click's 30 s twice
-        # (natur-ordnung, 23.12.2026: the waters are one group of the shelf „Wege“ – ways, beds, water, fences; the pond staked out corner by corner is a small button
-        # on the card of the one drawn by hand; a card gets its picture when it comes into view)
-        lib.regal(pg, 'wege', 'Teich und Wasser', timeout=120000)
+        # (natur-ordnung, 23.12.2026: the waters are one group of the shelf „Wege“; a card gets its picture when it comes into view. v26-menue: „Teich“ is one card
+        # with its kinds; the boxes of the first time – Gartenteich, Runder, Langer, staked out – are on no shelf any more and load as ever, below)
+        lib.regal(pg, 'wege', 'Teich und Bach', timeout=120000)
         raf(); time.sleep(1.0)
-        ab = J("(c => c && c.querySelector('.gg-auch') ? [c.querySelector('.gg-auch').textContent, c.querySelector('.gg-auch').title] : null)([...document.querySelectorAll('#ggbib .gg-card')].find(c => c.querySelector('b').textContent === 'Naturteich'))")
-        ck('the pond in any shape: drawn by hand, and on its card the button that stakes it out', ab and ab[0] == 'abstecken', json.dumps(ab, ensure_ascii=False))
-        for n in ('Gartenteich', 'Runder Teich', 'Langer Teich', 'Bachlauf'):
+        ab = J("(c => c && c.querySelector('[data-arten]') ? c.querySelector('[data-arten]').textContent : null)([...document.querySelectorAll('#ggbib .gg-card')].find(c => c.querySelector('b').textContent === 'Teich'))")
+        ck('the pond is one card and says how many kinds there are', bool(ab) and 'Arten' in ab, json.dumps(ab, ensure_ascii=False))
+        for n in ('Teich', 'Bachlauf', 'Staustufe'):
             E("n => { const c = [...document.querySelectorAll('#ggbib .gg-card')].find(c => c.querySelector('b').textContent === n); if (c) c.scrollIntoView({ block: 'center' }); }", n)
             raf()
             # (a slow runner needs its time to load a picture – up to a minute)
@@ -103,9 +103,9 @@ with lib.browser() as b:
                 time.sleep(1.0)
                 if E("n => { const c = [...document.querySelectorAll('#ggbib .gg-card')].find(c => c.querySelector('b').textContent === n), i = c && c.querySelector('.gg-bild img'); return !!(i && i.naturalWidth); }", n): break
         cards = J("[...document.querySelectorAll('#ggbib .gg-card')].map(c => [c.querySelector('b').textContent, !!c.querySelector('.gg-bild img'), (c.querySelector('.gg-bild img') || {}).naturalWidth || 0])")
-        want = ['Gartenteich', 'Runder Teich', 'Langer Teich', 'Bachlauf']
+        want = ['Teich', 'Bachlauf', 'Staustufe']
         got = [c for c in cards if c[0] in want]
-        ck('„Teich und Wasser“ shows the ponds and the brook, each with its picture from the model',
+        ck('„Teich und Bach“ shows the pond, the brook and the little weir, each once and with its picture from the model',
            sorted(c[0] for c in got) == sorted(want) and all(c[1] and c[2] == 400 for c in got), json.dumps([got, len(cards)], ensure_ascii=False))
         lib.page_shot(pg, OUT, 'a_regal')
         pa = J("['teich', 'teich-rund', 'teich-lang', 'teichfrei', 'wasserlauf', 'kies'].map(id => GGGRIFF.pflockArt({ art: 'bau', id }))")

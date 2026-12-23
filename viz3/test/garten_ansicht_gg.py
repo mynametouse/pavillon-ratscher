@@ -48,7 +48,7 @@ with lib.browser() as b:
 
     P = lambda: J("(() => { const P = GAME.P; return { mode: P.mode, x: P.x, y: P.y, yaw: P.yaw, tx: P.tx, ty: P.ty, th: P.th, tgt: P.tgt, r: P.r, az: P.az, el: P.el }; })()")
     try:
-        lib.boot(pg, port, '?modus=garten&gg=1')
+        lib.garten(pg, port, '?modus=garten&gg=1')
         steps(10)
         land()
         st = J("({ gg: GG.on, an: GGANSICHT.an, v: GG.ansichtNow(), mode: GAME.P.mode, r: GAME.P.r, az: GAME.P.az, el: GAME.P.el, fl: GGANSICHT.S.n.flug })")
@@ -151,7 +151,7 @@ with lib.browser() as b:
         raf()
         a = J("({ an: GGANSICHT.vorherAn, n: GGANSICHT.gruppen(), knopf: !!document.querySelector('#ggwerk [data-knopf=vorher].on'), sign: !document.getElementById('gg-ansicht-vorher').hidden, hin: document.getElementById('gghin').hidden ? '' : document.getElementById('gghin').textContent, view: GAME.P.mode })")
         ck('V shows the garden before: nothing planned in the picture, the bar\'s button is on, the hint line says it',
-           a['an'] and a['n'] == 0 and a['knopf'] and a['view'] == 'orbit' and 'Vorher' in a['hin'] and not a['sign'], json.dumps(a))
+           a['an'] and a['n'] == 0 and a['knopf'] and a['view'] == 'orbit' and 'wie er heute ist' in a['hin'] and not a['sign'], json.dumps(a))
         shot('d_vorher')
         lib.werkzeug(pg, 'vorher')  # (natur-ordnung: while it is on its chip stands under the picture, a click ends it)
         steps(2)

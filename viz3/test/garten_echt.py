@@ -76,7 +76,7 @@ with lib.browser() as b:
         steps(4)
 
     try:
-        lib.boot(pg, port, '?gg&wetter=bedeckt')
+        lib.garten(pg, port, '?gg&wetter=bedeckt')
         E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-site')")
         E(HELP)
         E("KERN.scenario('gartenbau').run()")

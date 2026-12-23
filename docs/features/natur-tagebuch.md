@@ -1,5 +1,7 @@
 # Bautagebuch: echte Fotos am selben Standpunkt neben dem Modell (feat/natur-tagebuch, 23.12.2026)
 
+> Seit V26 unter „Werkzeuge“: **Bauen: Tagebuch** ([v26-praxis.md](v26-praxis.md)).
+
 Falko, 23.12.2026 (angekreuzt): „Bautagebuch – Echte Fotos am selben Standpunkt neben dem Modell, nur in deinem Browser“.
 
 ## Was neu ist

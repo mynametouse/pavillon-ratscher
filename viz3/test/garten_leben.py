@@ -16,7 +16,7 @@ ck = lib.Checks('garten_leben')
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, 1366, 768, errs, tier='mittel')
-    lib.boot(pg, port, '?gg=1')
+    lib.garten(pg, port, '?gg=1')
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 

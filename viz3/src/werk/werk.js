@@ -566,6 +566,7 @@ export const WERK = (() => {
     const me = new THREE.Mesh(g, mats);
     me.castShadow = true;
     me.receiveShadow = true;
+    me.userData.fernR = 0.12; // v26-fluss: six pictures, six calls a board – from over the garden it lies under the workshop's roof (core/assets.js CULL)
     return me;
   }
   // squeeze-out: beads of glue along the joints on the top face
@@ -3523,7 +3524,7 @@ export const WERK = (() => {
         const p = WORKS.ort(0.33, -38.6, 'schleifer');
         return [...WT(p.x, p.y), 1.0];
       },
-      off: 'Ziegel runter, Folie und Plane ab. Der Trommelschleifer (Holzmann) ist bereit – Strom gibt das Aggregat.',
+      off: 'Ziegel runter, Folie und Plane ab. Der Trommelschleifer ist bereit – Strom gibt das Aggregat.',
     },
   };
   function cover(k, on) {
@@ -3541,7 +3542,7 @@ export const WERK = (() => {
       prio: 0.3,
       pos: COVER[k].pos,
       label: () => {
-        if (!ON || !PH0() || WORKS.fehlt(k)) return null;
+        if (!ON || !PH0() || WORKS.fehlt(k) || WORKS.sauber()) return null; // (v26-stimmig: put away in a finished garden)
         if (WORKS.cov[k]) return 'Plane abnehmen (' + COVER[k].name + ')';
         if (DOOR[k] && DOOR[k].target > 0.5) return null;
         if (k === 'saw' && window.HOLZSAW && LATE.HOLZSAW.cutting && LATE.HOLZSAW.cutting()) return null;

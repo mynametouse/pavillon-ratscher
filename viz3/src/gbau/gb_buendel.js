@@ -20,6 +20,7 @@
 import * as THREE from 'three';
 import { QS, scene } from '../core/head.js';
 import { markDirty } from '../core/assets.js';
+import { HAEPPCHEN } from '../core/haeppchen.js'; // v26-fluss
 import { MATRIZEN } from '../core/matrizen.js'; // v25-fluss: is it a picture of the page's own loop
 import { GB3D } from './gb_3d.js';
 export const GBBUENDEL = (() => {
@@ -346,7 +347,7 @@ export const GBBUENDEL = (() => {
         B.members = list;
         continue;
       }
-      if (merged && MATRIZEN.S.schleife && performance.now() - t0 > 10) {
+      if (merged && MATRIZEN.S.schleife && performance.now() - t0 > HAEPPCHEN.ms(10)) {
         rest++;
         continue;
       }
@@ -516,6 +517,20 @@ export const GBBUENDEL = (() => {
     for (const B of EIMER.values()) if (B.loecher && B.members.some(x => DING.get(x.id) !== x.D)) tote = true;
     if (!brauche && !warten && tote && now - S.aenderung >= STILL) brauche = true;
     if (S.rest) brauche = true; // v25-fluss
+    // v26-fluss: a garden rises a few things a picture – merged anew with each of them, a meadow's net was written ten times over. They wait for each other,
+    // drawn one by one until then
+    if (brauche && GB3D.steigt && GB3D.steigt()) {
+      let n = 0;
+      for (const D of DING.values()) if (!D.drin && !D.halt) n++;
+      if (n < 18) {
+        brauche = false;
+        if (!timer)
+          timer = setTimeout(() => {
+            timer = 0;
+            markDirty();
+          }, 120);
+      }
+    }
     if (brauche) neu(now, darf);
     let solo = 0,
       drin = 0;

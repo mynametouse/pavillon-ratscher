@@ -8,8 +8,6 @@ body[data-ggvs="1"] #ggbib,body[data-ggvs="1"] .gg-griff-schnell{display:none!im
 #ggvs button{font-family:var(--f-body)}
 #ggvs button:focus-visible,#ggvs summary:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
 #ggvs p{margin:0}
-.gg-vs-t{flex:none;display:flex;align-items:center;gap:8px;padding:0 12px 10px 14px;border-bottom:1px solid var(--line)}
-.gg-vs-t b{flex:1;font:700 18px/1.1 var(--f-display)}
 .gg-vs-b{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 14px 16px;display:flex;flex-direction:column;gap:12px;scrollbar-width:thin}
 .gg-vs-b>*{flex:none}
 .gg-vs-fr{display:flex;flex-direction:column;gap:5px}

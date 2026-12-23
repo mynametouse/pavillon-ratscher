@@ -1,6 +1,5 @@
-# v25-stimmig: the ten ready-made gardens and the eight styles as a landscape architect walks through them (viz3/test/v25_stimmig.py)
-v25_stimmig:regal,haengematte,tafelgarten,mediterran
-v25_stimmig:landhaus,japanisch,modern,sternengarten
-natur_ideen:stile
-garten_listen
-garten_listen_plan
+# v26-stimmig: the eight styles and ten ready-made gardens (viz3/test/v25_stimmig.py; kurz: without winter and paint; suche: which thing a thin black line in the picture is). Skandinavisch right after
+# Mediterran: of the one its details of the arbour hung in the air of the other; Bauerngarten: the lantern in the round bed. One photo for the corner at the brook
+v25_stimmig:kurz,suche,mediterran,wald
+v25_stimmig:kurz,japanisch,bauerngarten,tafelgarten
+natur_szenen:karten=bachspiel

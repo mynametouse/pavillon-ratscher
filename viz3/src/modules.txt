@@ -4,6 +4,7 @@
 # lights are created in pavilion/interior.js, garden/workshop_lamp.js and garden/garten_in.js (one shared). A new module goes below everything it imports – usually before boot/boot.js.
 
 boot/laden_zeit.js          # natur-laden where the time of the start goes: sums per section, module, callback, files – imports nothing (LADEZEIT)
+boot/laden_bild.js          # natur-laden the calm loading screen: picture, bar, one sentence; follows the sections of the start (LADEBILD)
 core/late.js                # LATE: what a module needs from a module further down (handed over when that one loads)
 core/save.js                # SAVE: every value kept in this browser (registry, safe reads/writes, migrations, test hooks)
 boot/laden_takt.js          # natur-fluss the start's waits go on at full speed while the page is not seen (another tab, a dark screen): a worker's clock (LADETAKT)
@@ -15,6 +16,7 @@ core/head.js                # renderer, scene, camera, query flags, small helper
 # feat/fotorealismus: the shader side of the sun's shadow cascades – before core/assets.js, whose patchSV copies three's lights chunk when it loads
 foto/schatten_glsl.js       # feat/fotorealismus sunShadow() in three's shadow chunks, sunLand() for the hills' shadows, the shared uniforms csmM/csmN/csmP/csmQ/csmL/csmH, three's own shadow pass (CSMU)
 core/kern.js                # KERN: ground, terrain, road surface, collision, place names – services the world modules provide
+core/haeppchen.js           # v26-fluss how long a bite of work between two pictures may last on this machine (HAEPPCHEN)
 core/tasks.js               # TASKS: tasks as data – steps advance on KERN events, saved (pav-tasks-v1), listed in the one journal
 core/rig.js                 # canonical bone names of the people (Mixamo, CC, Biped, UE) and the compact clip format
 core/assets.js              # loading manager, textures, PBR materials, patchSV (sky visibility, baked GI, figure shadows, lamp-spill mask)
@@ -97,6 +99,7 @@ garden/trees.js             #
 garden/grass.js             # 
 garden/baum_jung.js         # natur-baeume the young trees of today: stem, twigs, small leaves; the earth they were set into – pure (BAUMJUNG)
 garden/heute_reg.js         # garten-bestand (V20t) the small things of today as things of their own: group, colliders, seats (HEUTE)
+garden/heute_moebel.js      # v26-blick the furniture of today between gate and brook: old paint, a chair's shell, clay pots, lantern, basin (HEUTEMOEBEL)
 garden/garten_heute.js      # the garden of today: small things on Falko's photos of 26.10.2026 (brush pile, table, parasol, board, stack, logs)
 boot/laden_shader.js        # natur-laden the programs of the sun's shadow and of the passes over the picture made with the others, not in the first picture (LADESHADER)
 render/programme.js         # natur-fluss a shader program still being made holds up no picture; the loading screen waits for the first view's alone (PROGRAMME; ?noprogramme)
@@ -119,6 +122,7 @@ boot/laden_netze.js         # natur-laden the parts of many meshes written strai
 render/zmerge.js            # merges the static meshes created so far (later modules are not merged)
 werk/platz_loesen.js        # v25-werkstatt one piece of the workshop taken out of the merged nets when a draft moves it (WLOESEN)
 werk/platz_stueck.js        # v25-werkstatt the machines and the furniture of today's workshop as things of today a draft can change (WSTUECK)
+werk/platz_kram.js          # v26-stimmig tarpaulins, sacks and offcuts at the workshop as one thing of today a draft clears away (WKRAM)
 # feat/garten-buendel-fern
 render/fern_buendel.js      # garten-buendel-fern the parts of each door (leaf, frame of a pane …) and of the band saw's head merged per material inside their moving group, once at load (FERNBUENDEL, ?nobuendelfern)
 render/fern_rein.js         # garten-buendel-fern how big a small thing is on screen; the largest piece of each thing of today – pure, imports nothing (FERNREIN)
@@ -173,6 +177,8 @@ werk/werk.js                # workshop game: end-grain board (WERK)
 werk/werkui.js              # machine windows, workpiece card, workshop book (WUI)
 time/skydata.js             # generated: stars + Milky Way (tools/nightsky/mk_sky.py)
 time/daynight.js            # day and night after the clock: sun, moon, stars, light blending (DN)
+time/abend_rein.js          # v26 when the lights of the evening come on and how strong they show – pure (ABENDREIN)
+time/abend.js               # v26 the lights of the evening: one clock, one switch, one strength for garden, brook and houses (ABEND)
 garden/laub_jahr_rein.js    # garten-realismus the leaves of the garden's trees through the year: phases, colours, each kind's days – pure (LAUBREIN)
 garden/laub_jahr.js         # garten-realismus … applied to the garden's own leaf meshes (garden/trees.js) after the game's date; crowns for the apple trees (LAUBJAHR)
 # feat/garten-jahr: the seasons beyond the garden's own trees (after the leaf module whose day they follow)
@@ -236,6 +242,7 @@ gplan/gp_ernte.js          # natur-ernte ripe or not, how much, the basket, dryi
 gplan/gp_kalender.js       # qwen/gartenkalender the garden calendar: per month what to plant, care for, harvest, protect from frost – pure (GPKALENDER)
 gplan/gp_ranke.js           # qwen/ranke-rechnung the shape of the climbing vine: main shoot winding round the support, arms along the grid, side shoots, places of the leaves – pure (GPRANKE)
 gplan/gp_jahre_daten.js     # natur-jahre rates of growth, care, harvest, bloom with their sources – data (GPJDAT)
+gplan/gp_bluete_nah.js      # v26-blick the blossoms of the planned trees and shrubs: simple bunches far away, each plant's own flowers near by (GPBLNAH)
 gplan/gplan_3d.js           # feat/gartenplaner the planned plants in the 3D garden: ez-tree kinds (garden trees, fruit tree, bushes, clumps), instanced, made on first use (GP3D)
 gplan/gplan.js              # feat/gartenplaner the planner: data on demand, panel, plan view hooks, on site, the saved plan pav-gplan-v1 (GPLAN)
 gplan/gplan_game.js         # feat/gartenplaner planting step by step, watering, pruning, harvest in the game – KERN.act, events gplan:* (GPGAME)
@@ -449,6 +456,7 @@ gbau/gb_buendel.js          # garten-buendel-plan the planned things' meshes mer
 gbau/gb_haus_schein.js      # natur-haeuser the light of a house's own lamps on its rooms in the evening, without a light (HSCHEIN)
 render/farb_buendel.js       # farb-buendel many small meshes of one kind drawn as one net, their colour and roughness in the vertices (FARBBUENDEL; ?nofarbbuendel)
 render/werte.js              # farb-buendel values all materials share (lamps, sky light, shadows, haze) handed to a shader once per picture; empty instanced meshes skipped (WERTE; ?nowerte)
+render/instanzen.js         # v26-fluss trees, hedges, cars of one kind drawn in one call instead of one per cell (INSTANZEN; ?noinstanzen)
 # feat/garten-echt: real looks on the laptop's graphics tiers (after the mode; called by gbau/gb_3d.js through window.GBECHT)
 gbau/gb_echt_rein.js        # garten-echt the shade under and round a thing on the ground: cover on a grid, softened, as triangles – pure (GBECHTREIN)
 gbau/gb_echt.js             # garten-echt … drawn: one small mesh per planned thing with the program of the figures' soft shadows (GBECHT)
@@ -496,6 +504,7 @@ gbau/gb_ideen_natur.js      # natur-ideen the generator's recipes for gardens th
 gbau/gb_ideen_sinn.js       # natur-sinn the last look at a finished garden: no trunk on a way, no way into a post – pure (GBIDSINN)
 gbau/gb_ideen.js            # feat/garten-ideen the generator: reads the plot, rooms, pieces by score and rule, paths, plants, the advisers' check – pure (GBIDEEN)
 gbau/gb_ideen_blick.js      # natur-ideen where one stands to see such a garden at its best, on foot – pure (GBIDBLICK)
+gbau/gb_entwurf.js          # v26-fluss a garden is drawn beside the page: the worker of lazy/entwurf.js, warmed up when the shelf opens (GBENTWURF)
 gg/gg_ideen.js              # feat/garten-ideen the site of today for the generator, an idea into a free draft, the shelf „Ideen“ (GGIDEEN)
 gg/gg_natuerlich.js         # natur-ideen „Natürlicher machen“: the button and the slider for a draft or the chosen thing, one step of „Rückgängig“ (GGNATUR)
 # feat/garten-griff: touching things on foot and in the Vogelblick (after the mode whose things and plants it sets)
@@ -553,9 +562,11 @@ gg/gg_stile.js              # feat/garten-stile the section „Stil“ of the pr
 gg/gg_loch_rein.js          # echt-bauen a hole in the ground as one sees it: its inside thrown onto the opening – pure (GGLOCHREIN)
 gg/gg_mulde.js              # echt-bauen gelaende … drawn, for the holes that carry `mulde` (GGMULDE)
 gg/gg_loch.js               # echt-bauen the holes of a building show, drawn from that (GGLOCH)
+gg/gg_familie.js            # v26-menue one card per kind of thing: the families of cards and what took the place of the first straight pieces – pure (GGFAM)
 gg/gg_ordnung.js            # natur-ordnung what stands where: seven shelves, their groups, the same thing once, the search with everyday words, the tools – pure, imports nothing (GGORD)
 gg/gg_fenster_rein.js        # natur-menue the rules of windows that keep out of the way: Esc, one window at one place, room for the garden – pure (GGFREIN)
 gg/gg_rahmen.js             # Garten gestalten: bar, views, one undo, drafts, keys, the contract for the other modules (GG)
+gg/gg_reiter.js              # v26-praxis a tool and its parts: one head with tabs, the last tab, „Entwurf · Heute“ and „Platz“ as a line at the top (GGREITER)
 gg/gg_nur.js                # natur-menue „Nur der Garten“ (G), windows step back while something is dragged or set (GGNUR)
 gg/gg_foto.js               # v25-menue „Nur der Garten“: the picture without menus as a file, to send to somebody (GGFOTO)
 gg/gg_fenster.js            # natur-menue the windows of all modules: Esc closes the last one, the library folds for the garden, the properties give way (GGFENSTER)
@@ -609,6 +620,7 @@ gg/gg_szenen.js             # natur-szenen ready-made corners: on the shelf, at 
 gg/gg_innen_fenster.js      # natur-innen a furnished house in the evening from outside: shining windows, their light on the grass (GGINNENFENSTER)
 gg/gg_innen_tun.js          # natur-innen little things to do in a room: read, stroke the cat, chords, a record (GGINNENTUN)
 gg/gg_einrichten.js         # feat/garten-innen furnishing in the mode: properties, the shelf „Einrichtung“, setting and choosing from above and on foot (GGEINR)
+gg/gg_familie_tausch.js     # v26-menue „Ausführung“ in the properties: another variant of a thing at the same place (GGTAUSCH)
 # natur-verweilen: sitting, lying, reading, music – coming to rest anywhere in the garden (after the uses it listens to)
 gg/gg_verweilen_rein.js     # natur-verweilen the hammock as a pendulum, its cloth under a body, the way to the evening, when each lamp comes on – pure (GGVREIN)
 gg/gg_verweilen_koerper.js  # natur-verweilen one's own body as one sees it: shirt, trousers, feet, hands as nets – pure (GGKOERPER)
@@ -700,6 +712,7 @@ gg/gg_schau_trupp.js        # natur-trupp who builds along: the row of heads, th
 gg/gg_wochenende_rein.js    # v25-praxis „Dieses Wochenende“ worked out: light, weather, quiet Sundays, waiting concrete, what to bring – pure (GGWOREIN)
 gg/gg_wochenende_blatt.js   # v25-praxis the sheet in HTML: the two days, the lists beside them, one page A4 to print – pure (GGWOBLATT)
 gg/gg_wochenende.js         # v25-praxis the window „Dieses Wochenende“: which weekend, who comes, what is built; print, text for the helpers, into the diary (GGWOCHE)
+gg/gg_arbeiten.js            # v26-praxis „Arbeiten“ in „Gartenjahr“: what there is to do in which month, from the calendar and the weekend’s table (GGARBEITEN)
 # natur-hand: doing it with one's own hands (gg_selbst.js itself stands below the sounds)
 gg/gg_selbst_rein.js        # natur-hand what one can do of a step, marking, the cut, the bubble, nail, drill, screw, how it came out in words – pure (GGSREIN)
 gg/gg_selbst_bild.js        # natur-hand wood out of its year rings, the rule and the square with their print, the level with its vial, sawdust (GGSBILD)

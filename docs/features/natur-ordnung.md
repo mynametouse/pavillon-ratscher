@@ -4,7 +4,32 @@ Falko: „Es soll super einfach und effizient zu steuern und übersichtlich sein
 im Menü die vorgefertigten Gärten?“ (20.12.), „versuche aber das Spiel nicht zu überladen“ (22.12.). Mit V23a bis V24 kommen über 200 Karten, neun Knöpfe und ein
 Dutzend Abschnitte dazu. Maß ist sein Laptopfenster, **1280 × 631**.
 
-## Was neu ist
+## Seit V26: eine Karte je Art (menue, 23.12.2026)
+
+Falko: „Schön glätten, zusammenführen, Ordnung reinbringen.“ Aus 525 Karten sind **196** geworden, kein Name steht zweimal da. Was ein Mensch mit demselben Wort
+bezeichnet – Zaun, Bank, Laterne, Weg, Beet –, ist **eine** Karte; die Unterschiede sind ihre **Ausführungen**.
+
+- **Auf der Karte** steht klein „13 Arten“. Darauf zeigen oder klicken öffnet gleich darunter einen Streifen mit Bildern; Pfeiltasten gehen hindurch, Esc schließt ihn. Ein Klick auf die
+  Karte selbst nimmt die zuletzt gewählte Art (gemerkt in `pav-gg-arten-v1`), beim ersten Mal die erste der Liste.
+- **In den Eigenschaften** steht „Ausführung“ mit denselben Bildern. Ein Klick tauscht: gleicher Platz, gleiche Richtung, gleiche Linie, dieselbe Nummer (Jahr und Tagebuch bleiben dran), ein
+  Schritt „Rückgängig“. Bei gezeichneten Zäunen, Wegen, Beeten … ersetzt die Zeile die frühere Wahl mit Wörtern. Angeboten wird nur, was an diese Stelle passt: Linie für Linie, Fläche für
+  Fläche, Haus für Haus, was an der Wand hängt für etwas an der Wand; im Haus nur, was in diesen Raum passt.
+  Es steht eine Zeile mit drei Bildern da, „13 Arten“ zeigt den Rest. Bei Häusern steht nur „2 Arten“ neben der Gattung, damit ihre Eigenschaften ohne Rollen ins Fenster passen. Ein
+  geplanter Obstbaum hat dieselbe Zeile als „Sorte“. Was jemand gegen seine Karte gewählt hat (Klinkerrand am Kiesweg, andere Höhe), bleibt beim Tauschen; Veranda und Dachform gehören zur Ausführung.
+- **Kurze Namen:** Unter jedem Bild und in der zweiten Zeile der Karte steht nur, was die Art unterscheidet („Latten“, „Birnen“, „Um den Baum“), höchstens 15 Zeichen, ohne Umbruch im Wort. Der volle Name bleibt
+  für Suche, Eigenschaften und Listen.
+- **Die Suche** findet jede Art unter ihrem eigenen Namen und zeigt die Karte mit genau dieser Art. „Was ist neu?“, Verweise und die Schnellleiste zeigen weiter auf einzelne Arten.
+- **Die 22 geraden Teile der ersten Zeit** (Zaun in Stücken, eckiges Beet, runder Teich …) stehen in keinem Regal und in keiner Suche mehr. Entwürfe mit ihnen laden und lassen sich ändern wie
+  bisher; „Ausführung“ macht aus einem solchen Teil an Ort und Stelle ein gezeichnetes. Auf den Karten bleiben, weil die gezeichnete Form es nicht kann: die Holzterrasse mit Höhe und Anschluss ans
+  Haus, die Stabmatten, die Tore.
+- **Weniger Gruppen:** je Regal höchstens acht. Alte Gruppennamen führen an die neue Stelle (`GGORD.gruppe(fach, name)`); was aus dem eigenen Stamm ist, steht bei seiner Art und ist als Ganzes mit der
+  Suche „eigener Stamm“ zu haben (mit der Frage „Was wird aus diesem Stamm?“).
+
+**Eine neue Karte** gehört zu einer Art? Dann ihre Kennung in `gg/gg_familie.js` in die Liste `L` eintragen (Reihenfolge = Reihenfolge im Streifen, die erste ist die erste Wahl), dazu in `KURZ`,
+was unter ihrem Bild steht. Sonst steht sie für sich.
+Der Test `v26_familie.test.mjs` meldet doppelte Namen, Kennungen ohne Karte und zu volle Regale.
+
+## Was mit V23b neu war
 
 1. **Sieben Regale in einer Zeile**, jedes mit Zeichen und einem Wort – statt elf (mit den neuen Themen fünfzehn) in drei bis vier Reihen. Das zuletzt benutzte
    Regal ist beim nächsten Mal wieder offen; beim ersten Mal sind es die fertigen Gärten.
@@ -17,23 +42,23 @@ Dutzend Abschnitte dazu. Maß ist sein Laptopfenster, **1280 × 631**.
 
 ## Regale: alt → neu
 
-| Neu (Kachel) | darin die Gruppen | kommt aus |
+| Fach (Kachel) | darin die Gruppen (seit V26) | kommt aus |
 |---|---|---|
 | **Gärten** | Zum Wohlfühlen · Acht Stile · Deine Ideen · Ausgesucht · Zur Inspiration | Ideen |
-| **Ecken** | Feuer und Abend, Lesen, Kinder … (Gruppen von `szenen`) · Am Bach · Größere Anlagen | Ecken, *Bach* |
-| **Bauten** | Häuser · Anbauten · Sauna und Baden · Glashäuser · Offene Bauten · Selbst bauen | Bauten, Baukasten, aus Ausstattung: Badezuber, Dusche |
-| **Wege** (Wege, Beete, Zäune) | Wege · Beete · Rasen und Wiese · Plätze · Teich und Wasser · Am Bach · Hecken · Zäune und Tore · Mauern und Hügel | Flächen, Zäune, Gelände, *Bach*, aus Ausstattung: Hochbeet, Frühbeet, Kompost, Terrasse |
-| **Pflanzen** | Obstbäume · Beeren und Nüsse · Gemüse · Kräuter · Blumen · Bäume · Sträucher und Hecken · Kletterpflanzen · Gilden | Pflanzen |
-| **Dinge** (Schalter Draußen · Drinnen) | Sitzen und Liegen · Tische · Licht · Feuer und Grill · Deko · Töpfe und Kübel · Wasser · Für Tiere · Spiel und Spaß · Aus dem eigenen Stamm · Strom, Wasser, Wärme · Werkzeug; drinnen dazu Schlafen, Ofen und Küche, Regale | Ausstattung, Einrichtung, *Spaß*, *Stamm*, *Versorgung* |
+| **Ecken** | Feuer und Abend, Lesen, Kinder … (Gruppen von `szenen`) · Am Bach · Größere Anlagen | Ecken, Bach |
+| **Bauten** | Häuser · Anbauten · Sauna und Baden · Offene Bauten · Selbst bauen | Bauten, Baukasten, aus Ausstattung: Badezuber, Dusche |
+| **Wege** (Wege, Beete, Zäune) | Wege und Plätze · Beete und Wiesen · Teich und Bach · Zaun, Hecke, Mauer | Flächen, Zäune, Gelände, Bach, aus Ausstattung: Hochbeet, Frühbeet, Kompost |
+| **Pflanzen** | Obstbäume · Beeren und Nüsse · Gemüse · Kräuter · Blumen · Bäume · Sträucher · Gilden | Pflanzen |
+| **Dinge** (Schalter Draußen · Drinnen) | Sitzen und Tische · Licht · Feuer und Küche · Töpfe und Ranken · Betten und Stoffe · Deko · Für Tiere · Spiel und Spaß · Regale und Werkzeug (je Ansicht höchstens acht) | Ausstattung, Einrichtung, Spaß, Stamm |
+| **Technik** | Strom · Wasser · Wärme · Pflege · Werkstatt · Fertigung | Versorgung, Pflege, Maschinen, Fertigung |
 | **Heute** | Gebäude · Kleines von heute · Bäume von heute · Hier steht ein Baum · Richtiggestellt | Bestand |
 
-*Kursiv: neue Themen, die noch kommen.* Andere Module melden ihr Regal an wie bisher (`GG.bibliothek.regal`); eine Tabelle (`gg/gg_ordnung.js`) sagt, wohin es
-gehört, Unbekanntes landet in „Dinge“ unter seinem eigenen Namen. `GG.bibliothek.zeige('<alte Kennung>')` führt weiter an die richtige Stelle.
-
-**Doppeltes zusammengelegt:** eckig und frei gezeichnet ist dieselbe Sache – je eine Karte für Rasen, Blumenwiese, Beet, Teich, Weg, Platz, Hecke; die eckige Fassung
-liegt als „in geraden Maßen“ am Ende der Gruppe. „Was soll es werden?“ steht in „Bauten“, wo es hingehört. Die Knopfreihe der Pflanzenschichten entfällt (die Kacheln sagen dasselbe).
+Andere Module melden ihr Regal an wie bisher (`GG.bibliothek.regal`); eine Tabelle (`gg/gg_ordnung.js`) sagt, wohin es gehört, Unbekanntes landet in „Dinge“ unter seinem eigenen Namen.
+`GG.bibliothek.zeige('<alte Kennung>')` führt weiter an die richtige Stelle. „Was soll es werden?“ steht in „Bauten“, wo es hingehört.
 
 ## Leiste und Werkzeuge: alt → neu
+
+(Seit V26 stehen in „Werkzeuge“ zehn Einträge mit ihren Teilen: [v26-praxis.md](v26-praxis.md).)
 
 | Alt | Neu |
 |---|---|
@@ -58,6 +83,8 @@ Aufbau, Budget, Härtetest, Tagebuch, Tiere, Strom und Wasser … (jeder Abschni
 | Datei | Inhalt |
 |---|---|
 | `gg/gg_ordnung.js` (GGORD) | reine Tabellen und Regeln, ohne Browser: welches alte Regal in welches Fach gehört, welche Karte in welche Gruppe, was doppelt ist, die Suche, die drei Spalten der Werkzeuge |
+| `gg/gg_familie.js` (GGFAM) | rein: die Arten mit ihren Ausführungen (`L`), was an die Stelle der geraden Teile getreten ist (`ALT`) |
+| `gg/gg_familie_tausch.js` (GGTAUSCH) | „Ausführung“ in den Eigenschaften: was an diese Stelle passt, tauschen (`GBAU.tausche`), im Haus dasselbe für `gg_einrichten.js` |
 | `gg/gg_neu.js` (GGNEU) | „Was ist neu?“: `VERSION` und sechs Einträge |
 | `gg/gg_bibliothek.js` | zeichnet Fächer, Kacheln, Karten und Treffer nach GGORD; Anmeldung (`GG.bibliothek.regal`) unverändert |
 | `gg/gg_rahmen.js` | Leiste, Fenster „Werkzeuge“, `GG.tue(id)`, `GG.werkzeugAn(id)`, `GG.funktionen()` |
@@ -68,7 +95,7 @@ Aufbau, Budget, Härtetest, Tagebuch, Tiere, Strom und Wasser … (jeder Abschni
   Werkzeug in „Werkzeuge“, Spalte „Planen“. Soll es woandershin: eine Zeile in `REGAL`, `GRUPPE`, `KAT` oder `WERKZEUG` in `gg/gg_ordnung.js`.
 - `GG.bibliothek.zeige('<alte oder neue Kennung>', '<Gruppe>')` öffnet die richtige Stelle, `GG.bibliothek.suche('…')` sucht. Eine so geöffnete Gruppe gilt für
   diesen einen Besuch; danach zeigt das Regal wieder alle. Was jemand selbst anklickt, bleibt offen.
-- Gemerkt wird `pav-gg-regal-v1` (`{v:1, f:<Fach>, o:'draussen'|'drinnen'}`) und `pav-gg-neu-v1` (`{v:1, n:<Version>}`), Aufgeklapptes wie bisher in `pav-gg-klar-v1`.
+- Gemerkt wird `pav-gg-regal-v1` (`{v:1, f:<Fach>, o:'draussen'|'drinnen'}`), `pav-gg-arten-v1` (`{v:1, w:{<Art>: <Kennung>}}`) und `pav-gg-neu-v1` (`{v:1, n:<Version>}`), Aufgeklapptes wie bisher in `pav-gg-klar-v1`.
 
 ## Kosten
 
@@ -77,7 +104,8 @@ Kein Bild je Sekunde weniger: Die Bibliothek zeichnet nur, wenn sich etwas ände
 
 ## Tests
 
-- `viz3/test/natur_ordnung.py` (Fenster 1280 × 631, Teile `neu`, `regale`, `suche`, `werkzeuge`, `eig`, `fuss`): sieben Regale in einer Zeile, jede Kachel ohne Rollen in Sicht, Suche,
+- `viz3/test/unit/v26_familie.test.mjs`: höchstens 220 Karten, kein Name zweimal, höchstens acht Gruppen je Regal, jede alte Kennung hat ein Ziel, die Suche findet jede Ausführung.
+- `viz3/test/natur_ordnung.py` (Fenster 1280 × 631, Teile `neu`, `regale`, `familie`, `suche`, `werkzeuge`, `eig`, `fuss`): sieben Regale in einer Zeile, jede Kachel ohne Rollen in Sicht, Suche,
   „Werkzeuge“, Eigenschaften ohne Rollen, zu Fuß liegt nichts übereinander, „Was ist neu?“.
 - `viz3/test/unit/natur_ordnung.test.mjs`: jede Karte des Katalogs hat genau einen Platz, nichts doppelt, Suche, Titelbilder, Werkzeuge.
 - `garten_klar` und `garten_rahmen` bleiben der Vertrag des Arbeitsplatzes; wo sich eine Prüfung geändert hat, steht der Grund im Test. Zwanzig Nachbartests klicken an den neuen
@@ -94,5 +122,5 @@ Kein Bild je Sekunde weniger: Die Bibliothek zeichnet nur, wenn sich etwas ände
 - In `core/save.js` eintragen: `pav-gg-regal-v1`, `pav-gg-neu-v1` (bis dahin melden die Module sie selbst an).
 - **Je Version:** in `gg/gg_neu.js` nur `VERSION` und die sechs Einträge `NEU` ändern.
 - **Tests anderer Zweige**, die `#ggwerk [data-w=…]` oder `#ggtop [data-knopf=…]` anklicken, nehmen `lib.werkzeug(pg, '<id>')`; eine Karte in einer Gruppe öffnet
-  `lib.regal(pg, 'dinge', 'Licht')`.
+  `lib.regal(pg, 'dinge', 'Licht')`, eine bestimmte Ausführung `lib.karte(pg, 'Kiesweg')` (Suche) oder `lib.art(pg, 'Zaun', 'Lattenzaun')` (Streifen, der volle Name steht als `aria-label` am Bild).
 - Der gemeinsame Stand der zweiten Welle (`feat/natur-zusammen`, 9597ca88) ist durchgerechnet: 412 Karten, kein unbekanntes Regal, „Dinge“ höchstens 13 Gruppen.

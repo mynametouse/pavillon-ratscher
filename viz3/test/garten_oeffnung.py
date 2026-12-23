@@ -19,6 +19,9 @@ ck = lib.Checks('garten_oeffnung')
 
 HELP = """window.OE = {
   sek() { return document.querySelector('#ggeig section[data-teil="oeffnung"]'); },
+  // the shader programs there are, and those the house wears: id → name of the material
+  prog() { return GAME.R.info.programs.map(p => p.id); },
+  traegt(id) { const M = {}; GB3D.LIVE.get(id).group.traverse(o => { for (const m of o.isMesh ? [].concat(o.material) : []) { const p = (GAME.R.properties.get(m) || {}).currentProgram; if (p) M[p.id] = m.name || m.type; } }); return M; },
   svg() { const s = OE.sek(); return s ? s.querySelector('svg.gg-oe-plan') : null; },
   // a point of wall w at a (metres along it) on the page – the same arithmetic as the plan's own, read from its marks
   wand(id, w, a, aus) { const svg = OE.svg(); if (!svg) return null; svg.scrollIntoView({ block: 'center' }); const r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal, k = +svg.dataset.oeK, cx = +svg.dataset.oeCx, cy = +svg.dataset.oeCy,
@@ -59,7 +62,7 @@ HELP = """window.OE = {
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, 1280, 760, errs, tier='mittel')
-    lib.boot(pg, port, '?gg')
+    lib.garten(pg, port, '?gg')
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 
@@ -145,6 +148,7 @@ with lib.browser() as b:
         steps(8)
         E("GAME.shot()")
         prog0 = E("GAME.R.info.programs.length")
+        progs0 = J("OE.prog()")
         H0 = J(f"OE.haus({h})")
         s0 = E("OE.schritte()")
         ck('a house set from the catalogue has its presets and no list of openings: one door, one window in the front wall',
@@ -232,7 +236,9 @@ with lib.browser() as b:
         lib.shot(pg, OUT, 'c_tuer_hinten')
         # ---- no new shader program for windows and doors (the same view as before the first change)
         prog1 = E("GAME.R.info.programs.length")
-        ck('windows and a further door bring no new shader program', prog1 == prog0, f'{prog0} → {prog1}')
+        # (V26: asked of the house itself – in the garden of today the animals and what the wind moves come into the picture meanwhile with programs of their own)
+        neu = {k: v for k, v in J(f"OE.traegt({h})").items() if int(k) not in progs0}
+        ck('windows and a further door bring no new shader program', not neu, f'{json.dumps(neu)}, in the whole garden {prog0} → {prog1}')
         sicht('fuss')
         key = f"gbau:{h}:{d_h['key']}"
         E(f"GAME.setDoorNow('{key}', false); OE.stell({h}, {t_h['a']}, -2.6, 0, 1)")

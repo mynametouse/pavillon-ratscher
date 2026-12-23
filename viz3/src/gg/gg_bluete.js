@@ -210,7 +210,7 @@ export const GGBLUETE = (() => {
     el.id = 'ggbluete';
     el.className = 'gg-pan gg-bl';
     el.hidden = true;
-    el.setAttribute('aria-label', 'Blühkalender');
+    el.setAttribute('aria-label', 'Gartenjahr: Blüte');
     (($('npcpanel') && $('npcpanel').parentNode) || stage).appendChild(el);
     el.addEventListener('click', klick);
     const wo = e => {
@@ -314,7 +314,12 @@ export const GGBLUETE = (() => {
     const L = B.luecken(U.Mo),
       m = ziel(),
       q = U.Mo[m - 1];
-    let h = `<header class="gg-bl-k"><b>Blühkalender</b><span class="gg-bl-satz"></span><span class="gg-bl-leg"><span>${BIENE}Bienen</span><span>${DUFT}Duft</span><span class="k">${KORB}Ernte</span></span><button type="button" class="gg-sq sm" data-bl="zu" title="Schließen (Esc)" aria-label="Schließen"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></header>`;
+    // v26-praxis: the head of all windows, with the tabs of „Gartenjahr“
+    let h = window.GGORD.kopf(
+      'bluete',
+      'data-bl="zu"',
+      `<span class="gg-bl-satz"></span><span class="gg-bl-leg"><span>${BIENE}Bienen</span><span>${DUFT}Duft</span><span class="k">${KORB}Ernte</span></span>`
+    );
     h += `<div class="gg-bl-tafel" style="--n:${NAMEN}px;--w:${U.W}px"><div class="gg-bl-mon"><span class="gg-mono">${U.Z.length ? U.Z.filter(z => z.tage.length).length + ' Arten' : ''}</span>${U.Mo.map(monatHtml).join('')}</div>`;
     h += `<div class="gg-bl-roll"><div class="gg-bl-grund">${U.Mo.map(e => `<i class="${e.stand}"></i>`).join('')}</div>`;
     h += U.Z.length ? U.Z.map(zeile).join('') : '<p class="gg-bl-leer">Noch keine Pflanzen im Entwurf.</p>';
@@ -576,8 +581,7 @@ export const GGBLUETE = (() => {
   });
   (window.GGQ = window.GGQ || []).push(GG => {
     if (!GG) return;
-    if (GG.werkzeug)
-      GG.werkzeug({ id: 'bluete', name: 'Blühkalender', order: 22, an: () => U.an, schalte: v => zeige(v) });
+    if (GG.werkzeug) GG.werkzeug({ id: 'bluete', name: 'Blüte', order: 22, an: () => U.an, schalte: v => zeige(v) });
     if (GG.taste)
       GG.taste('escape', () => (U.fest ? waehle(U.fest) : zeige(false), true), {
         wenn: () => U.an,
@@ -587,7 +591,7 @@ export const GGBLUETE = (() => {
       GG.hilfe.zeile({
         id: 'bluete',
         order: 88,
-        was: 'Blühkalender',
+        was: 'Gartenjahr: Blüte',
         wie: 'Über einen Monat fahren: der Garten blüht wie dann. Ein Klick hält den Monat fest.',
       });
   });

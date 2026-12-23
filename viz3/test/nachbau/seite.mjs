@@ -1364,6 +1364,11 @@ export function baue({ dist, suche = '', speicher = {} }) {
     AudioContext: Ton,
     OfflineAudioContext: Ton,
     Worker: class extends Ziel {
+      constructor(u) {
+        super();
+        // (v26-haerte: the one that draws a garden is waited for. There is none here: the page draws it itself, as where a worker is forbidden)
+        if (/lazy\/entwurf\.js/.test(String(u))) throw new Error('kein Worker im Nachbau');
+      }
       postMessage() {}
       terminate() {}
     },

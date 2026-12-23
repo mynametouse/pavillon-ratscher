@@ -6,6 +6,10 @@
 //   node viz3/test/nachbau/haerte.mjs wechsel 1/3             every tool and window, in every view
 //   node viz3/test/nachbau/haerte.mjs speichern               a plan with one of everything, saved, the page started anew with that store, the same again
 //   node viz3/test/nachbau/haerte.mjs alt V21q                a plan as V21q, V22h, V23a, V23b, V24 saved it
+//   node viz3/test/nachbau/haerte.mjs schutz V23b,V24         … and every thing of it touched, exchanged, taken back, saved, loaded again (V21q … V25b);
+//                                                             V25b:1/3 – every kind of thing once, the first of three slices; V21q:nur – compared only
+//                                                             SCHREIB=1: writes down how this version shows it (schutz_v25b.json)
+//   node viz3/test/nachbau/haerte.mjs gross                   one change in a plan of 403 things builds what has changed, not everything
 //   node viz3/test/nachbau/haerte.mjs fremd                   a plan with things only a newer version knows
 //   node viz3/test/nachbau/haerte.mjs zwei                    two windows of the page at once
 //   node viz3/test/nachbau/haerte.mjs laden                   the window at the till closes
@@ -20,14 +24,27 @@ import { starte } from './lauf.mjs';
 let [teil = 'karten', wahl = '1/1'] = process.argv.slice(2);
 const zeile = t => process.stdout.write(t + '\n'),
   GEMERKT = process.env.SPEICHER ? JSON.parse(fs.readFileSync(process.env.SPEICHER, 'utf8')) : null,
-  weiter = teil === 'speichern';
+  weiter = teil === 'speichern' || teil === 'schutz',
+  REF = new URL('./schutz_v25b.json', import.meta.url),
+  fassung = wahl;
 let speicher = {};
-if (weiter) teil = 'voll';
+if (teil === 'speichern') teil = 'voll';
 if (teil === 'istDa') {
   speicher = GEMERKT.speicher;
   wahl = JSON.stringify(GEMERKT.soll);
 }
-if (teil === 'alt') {
+if (teil === 'schutz') {
+  const A = JSON.parse(fs.readFileSync(new URL('../unit/fixtures/entwuerfe_alt.json', import.meta.url), 'utf8')),
+    ref = fs.existsSync(REF) ? JSON.parse(fs.readFileSync(REF, 'utf8')) : {},
+    plaene = wahl.split(',').map(w => {
+      const [name, wieviel = ''] = w.split(':');
+      return { name, teil: wieviel, plan: A[name].plan, ref: process.env.SCHREIB ? null : ref[name] };
+    });
+  speicher = { 'pav-gbau-v1': JSON.stringify(plaene[0].plan) };
+  wahl = JSON.stringify({ plaene, nurMarken: !!process.env.SCHREIB });
+}
+if (teil === 'alt' || teil === 'gross') {
+  if (teil === 'gross') wahl = 'V25b';
   const A = JSON.parse(fs.readFileSync(new URL('../unit/fixtures/entwuerfe_alt.json', import.meta.url), 'utf8'))[wahl];
   if (!A) throw new Error('kein alter Entwurf ' + wahl);
   wahl = JSON.stringify(A.plan);
@@ -89,6 +106,13 @@ H.extern = () => T.FEHLER.splice(0);
 H.speicher = () => Math.round(process.memoryUsage().rss / 1e6) + ' MB';
 H.hoerer = () => T.HOERER.da();
 H.gesagt = () => T.GESAGT;
+// (SCHREIB=1: how this version shows an old plan, written down one plan after the other)
+H.ablage = (name, marken) => {
+  const alle = fs.existsSync(REF) ? JSON.parse(fs.readFileSync(REF, 'utf8')) : {};
+  alle[name] = marken;
+  fs.writeFileSync(REF, JSON.stringify(alle, null, 1) + '\n');
+  zeile('aufgeschrieben: ' + name);
+};
 // (what was said while the page started counts too when a plan was loaded with it)
 const beimStart = Object.keys(speicher).length ? [...T.KONSOLE.map(e => e.art + ': ' + e.t), ...T.FEHLER] : [];
 await T.ruhe(800);
@@ -112,11 +136,11 @@ if (weiter && R.soll) {
   fs.unlinkSync(f);
   if (p.status) schlecht++;
 }
-const { soll, speicher: sp, funde, teuer, wahl: w, ...kurz } = R;
+const { soll, speicher: sp, funde, teuer, wahl: w, marken, ...kurz } = R;
 if (process.env.AUS)
-  fs.writeFileSync(process.env.AUS, JSON.stringify({ ...kurz, funde, teuer, alleKarten: H.karten }, null, 1));
+  fs.writeFileSync(process.env.AUS, JSON.stringify({ ...kurz, funde, teuer, alleKarten: H.karten, marken }, null, 1));
 zeile(
   (process.env.SPEICHER ? 'ende ' : 'ENDE ') +
-    JSON.stringify({ ...kurz, wahl: String(w).slice(0, 20), funde: schlecht })
+    JSON.stringify({ ...kurz, wahl: teil === 'schutz' ? fassung : String(w).slice(0, 20), funde: schlecht })
 );
 process.exit(schlecht ? 1 : 0);

@@ -51,8 +51,9 @@ HELP = r"""window.TB = {
       for (const t of S.trees) { const e = Math.hypot(t[0] - x, t[1] - y); if (e < 16 && Math.abs(winkel(t[0], t[1])) < 34) baum += e < 6 ? 3 : 1; if (e < 2) baum += 9; }
       out.push({ a, x, y, yaw, n: Z.size, baum, q: Math.min(2, Z.size) * 3 - baum }); }
     return out.sort((p, q) => q.q - p.q)[0]; },
-  // corners of today's things as the true camera sees them: found by asking the model through the stage's own picker
-  ecken(k, a) { const S = GGTBBLICK.S, alt = [S.k, S.a]; S.k = k; S.a = a; const L = []; const t0 = performance.now(); for (let i = 1; i < 16 && performance.now() - t0 < 60000; i++) for (let j = 1; j < 9; j++) { const t = GGTBBLICK.treffer(i / 16, j / 12); if (t && t.ecke && t.tiefe > 4 && t.tiefe < 45) { const b = GGTBKAM.bild(k, a, t.p); if (b[0] > .04 && b[0] < .96 && b[1] > .04 && b[1] < .96) L.push({ p: t.p, u: b[0], v: b[1], t: t.tiefe }); } } [S.k, S.a] = alt; return L; },
+  // corners of today's things as the true camera sees them: found by asking the model through the stage's own picker (30 × 11 spots since V26 – at 15 × 8 there were four to
+  // six corners, and on 23.12.2026 two of them above each other were the best pair; the spots go to and fro across the picture, so that a slow machine sees all of it too)
+  ecken(k, a) { const S = GGTBBLICK.S, alt = [S.k, S.a]; S.k = k; S.a = a; const L = []; const t0 = performance.now(); for (let i = 1; i < 31 && performance.now() - t0 < 60000; i++) for (let j = 1; j < 12; j++) { const t = GGTBBLICK.treffer((i * 13 % 31) / 31, j / 16); if (t && t.ecke && t.tiefe > 4 && t.tiefe < 45) { const b = GGTBKAM.bild(k, a, t.p); if (b[0] > .04 && b[0] < .96 && b[1] > .04 && b[1] < .96) L.push({ p: t.p, u: b[0], v: b[1], t: t.tiefe }); } } [S.k, S.a] = alt; return L; },
   // how far things lie from where the photo has them (share of the photo's height) – the ground 6 to 20 m ahead, the hut's corners
   versatz(k, w, a) { let m = 0; const f = GGTBKAM.achsen({ ...w, pitch: 0, roll: 0 }); for (const [v, s, z] of [[7, -2, 0], [9, 2, 1.5], [12, -3, 2.5], [15, 4, 0], [20, 0, 3]]) { const P = [w.x + f.f[0] * v + f.r[0] * s, w.y + f.f[1] * v + f.r[1] * s, z], A = GGTBKAM.bild(w, a, P), B = GGTBKAM.bild(k, a, P); m = Math.max(m, B[2] > 0 ? Math.hypot((A[0] - B[0]) * a, A[1] - B[1]) : 9); } return m; },
   // where a thing stands behind the new photo: in the model as the camera of now sees it, or in the earlier photo (taken by the true camera W) as it lies there
@@ -120,7 +121,7 @@ with lib.browser() as b:
 
     def leer():
         warte("GGTAGEBUCH.speicher.art", 20); ck('kept in the browser', E("GGTAGEBUCH.speicher.art") == 'browser', E("GGTAGEBUCH.speicher.art"))
-        ck('a place in the window „Werkzeuge“, with a sentence', E("GG.funktionen().some(f => f.id === 'tagebuch' && f.name === 'Tagebuch' && f.satz.length > 10)"), ''); bild('01_leiste')
+        ck('a place in the window „Werkzeuge“, with a sentence', E("GG.funktionen().some(f => f.id === 'tagebuch' && /Tagebuch$/.test(f.name) && f.satz.length > 10)"), ''); bild('01_leiste')
         lib.werkzeug(pg, 'tagebuch', timeout=15000); warte("GGTAGEBUCH.an && document.querySelector('#ggtb .gg-tb-anfang')"); bild('02_leer')
         t = E("document.querySelector('#ggtb').textContent"); ck('empty: what it is for, and the sentence about who sees it', 'Das erste Foto' in t and 'Nichts wird hochgeladen' in t and 'weder gelesen noch gespeichert' in t, '')
         v = E("GG.ansichtNow()"); pg.keyboard.press('Tab'); pg.keyboard.press('r'); steps(2); ck('the workplace’s keys do nothing behind the open book', E("GG.ansichtNow()") == v and E("GGTAGEBUCH.an"), v)

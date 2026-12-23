@@ -64,7 +64,7 @@ with lib.browser() as b:
         w: p.offsetWidth, top: p.getBoundingClientRect().top }; })()"""
 
     try:
-        lib.boot(pg, port, '?modus=garten&gg=1')
+        lib.garten(pg, port, '?modus=garten&gg=1')
         E("localStorage.removeItem('pav-gbau-v1')")
         settle(10)
         st = J("""({ pan: !!document.getElementById('ggproj'), api: !!window.GGPROJEKTE && !!window.GBPROJ, gg: !!(window.GG && GG.on),
@@ -140,9 +140,7 @@ with lib.browser() as b:
         # ---- the section of the properties: year and state of the chosen thing ----
         E(f"GG.waehle('bau', {a})")
         settle()
-        # (natur-menue: beside a window at the right only the name of what is chosen stands there; a click on it brings the properties, the window goes)
-        click('#ggeig .gg-eh > div')
-        settle()
+        # (v26-praxis: „Projekte“ stands at the left, so the properties of what is chosen now stand open beside it)
         SEC = '#ggeig section[data-teil=projekt]'
         # (menues-schlank: year and state stand behind the line „Wann“ – opened as a click on it does)
         E("GG.falt.setze('eig:projekt', true); GG.neu(); 0")
@@ -155,7 +153,6 @@ with lib.browser() as b:
         u1 = J(f"""(() => {{ const e = document.getElementById('ggeig'), q = s => e.querySelector('{SEC} ' + s);
           return {{ jahr: q('.gb-az b').textContent, on: (q('[aria-pressed=true]') || {{}}).textContent }}; }})()""")
         page_shot('a3_eigenschaften')
-        lib.werkzeug(pg, 'projekte'); raf(3)
         ck('the properties have „Jahr“ and „Stand“ below the thing\'s own section: year − / + and three chips',
            u0['shown'] and 'bau' in u0['teile'] and 'projekt' in u0['teile'] and u0['teile'].index('projekt') > u0['teile'].index('bau')
            and u0['jahr'] == str(H) and u0['chips'] == [['Idee', 'false'], ['geplant', 'true'], ['gebaut', 'false']], json.dumps(u0, ensure_ascii=False))
@@ -167,16 +164,18 @@ with lib.browser() as b:
         pg.keyboard.press('Escape')
         raf()
         ck('Esc closes the window first, the chosen thing stays chosen', not vis('ggproj') and E(f"!!GG.sel && GG.sel.id === {a}"), json.dumps(J("GG.sel")))
-        # ---- the frame's „Plan & Listen“ and this window take turns ----
+        # ---- v26-praxis: „Bauen: Projekte“ stands at the left like every tool, „Plan & Listen“ at the right: beside each other, neither on the other ----
         lib.werkzeug(pg, 'projekte'); raf()
         o1 = [vis('ggproj'), vis('ggpop')]
         click('#ggtop [data-gg=listen]')
-        raf(3)
+        raf(3); settle()
         o2 = [vis('ggproj'), vis('ggpop')]
-        lib.werkzeug(pg, 'projekte'); raf()
-        raf(3)
+        frei = J("(q => q('ggpop').left - q('ggproj').right)(i => document.getElementById(i).getBoundingClientRect())")
+        click('#ggproj [data-proj=zu]'); raf()
         o3 = [vis('ggproj'), vis('ggpop')]
-        ck('„Plan & Listen“ and „Projekte“ take turns under the bar', o1 == [True, False] and o2 == [False, True] and o3 == [True, False], json.dumps([o1, o2, o3]))
+        lib.werkzeug(pg, 'projekte'); raf(3)
+        o4 = [vis('ggproj'), vis('ggpop')]
+        ck('„Plan & Listen“ and „Projekte“ stand beside each other, each closes by itself', o1 == [True, False] and o2 == [True, True] and frei >= 0 and o3 == [False, True] and o4 == [True, False], json.dumps([o1, o2, frei, o3, o4]))
         # ---- „Als Text“ ----
         txt = ''
         try:

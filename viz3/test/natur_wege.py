@@ -136,13 +136,10 @@ with lib.browser() as b:
 
     def karte(text):
         # the real card of the library
-        # (natur-ordnung: ways, beds, lawns, water … are the groups of the shelf „Wege“, each a tile until it is opened)
-        E("GG.bibliothek.zeige('flaechen')")
-        raf(2)
-        E(f"(() => {{ const c = [...document.querySelectorAll('#ggbib .gg-card')].find(c => c.querySelector('b').textContent === {json.dumps(text)}), h = c && c.closest('.gg-grid').previousElementSibling; if (h && h.dataset.gruppe) GG.bibliothek.zeige('wege', h.dataset.gruppe); }})()")
+        # (v26-menue: „Weg“ is one card; the covering asked for by its name stands in the search as a card of its own)
+        i = lib.karte(pg, text)
         steps(1)
         raf(3)
-        i = E(f"(() => {{ const L = [...document.querySelectorAll('#ggbib .gg-card')]; return L.findIndex(c => c.querySelector('b').textContent === {json.dumps(text)}); }})()")
         if i < 0:
             return False
         try:
@@ -152,6 +149,7 @@ with lib.browser() as b:
             E(f"document.querySelectorAll('#ggbib .gg-card')[{i}].click()")
         steps(2)
         raf(2)
+        lib.karte(pg, '')
         return True
 
     def start(q):
@@ -489,16 +487,21 @@ with lib.browser() as b:
         txt = E("document.querySelector('#ggeig').innerText")
         # (its headings are written in capitals by the style sheet: „BREITE“, „MASSE“)
         gr = txt.lower().replace('ß', 'ss')
-        ck('the properties: length, width, covering, edging – no box measures', 'm lang' in gr and 'breite' in gr and 'belag' in gr and 'rand' in gr and 'masse' not in gr and 'grösse' not in gr, txt[:400])
-        E("document.querySelector('#ggeig [data-set=\"rand\"][data-v=\"stein\"]').click()")
+        ck('the properties: length, width, covering, edging – no box measures', 'm lang' in gr and 'breite' in gr and 'ausführung' in gr and 'rand' in gr and 'masse' not in gr and 'grösse' not in gr, txt[:400])
+        # (v26-menue: gravel with stones is a variant of its own; an edge of brick is somebody's own choice and stays when the covering changes)
+        E("document.querySelector('#ggeig [data-set=\"rand\"][data-v=\"klinker\"]').click()")
         steps(3)
         raf(2)
-        E("document.querySelector('#ggeig [data-set=\"belag\"][data-v=\"mulch\"]').click()")
+        # (v26-menue: the covering is „Ausführung“ with pictures, three of them in sight, „10 Arten“ opens the rest)
+        E("(b => b && b.getAttribute('aria-expanded') !== 'true' && b.click())(document.querySelector('#ggeig [data-ausalle]'))")
+        steps(1)
+        raf(2)
+        E("document.querySelector('#ggeig [data-aus=\"weg-frei:mulch\"]').click()")
         steps(3)
         w = wege()[0]
-        ck('Belag and Rand are chosen by a click', w['belag'] == 'mulch' and w['rand'] == 'stein', w)
+        ck('covering and edging are chosen by a click', w['belag'] == 'mulch' and w['rand'] == 'klinker', w)
         t = E("GBAU.listText()")
-        ck('the list has cubic metres, edging and fleece', 'm³' in t and 'Feldsteine' in t and 'Wegevlies' in t, t[:600])
+        ck('the list has cubic metres, edging and fleece', 'm³' in t and 'linker' in t and 'Wegevlies' in t, t[:600])
 
     # ------------------------------------------------------------------ to look at
     def bilder():
