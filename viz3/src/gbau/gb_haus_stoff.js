@@ -117,6 +117,16 @@ export const HSTOFF = (() => {
           0.85
         ),
     }),
+    // … and the sauna's wood, which years of steam and heat have turned to honey (the lead, 23.12.2026: „Holz darf dort honigfarben und dunkler sein“)
+    saunaholz: () => ({
+      k: 'saunaholz',
+      mach: w =>
+        w.dimIndoor(
+          w.pbrMat('larch', { fallback: 0xb27a42, color: 0xd9a56c, tile: [0.9, 1.8], nrm: 0.7, rough: 0.85 }),
+          0.9,
+          0.85
+        ),
+    }),
     diele_hell: () => ({
       k: 'diele_hell',
       mach: w =>

@@ -316,10 +316,11 @@ export const RAUMREIN = (() => {
         bd = 1;
       for (const [i, w, k, f] of [
         [2, b[5], 1, 1.05],
-        [0, b[0], -1, 0.55],
-        [0, b[1], 1, 0.55],
-        [1, b[2], -1, 0.55],
-        [1, b[3], 1, 0.55],
+        // (an open shelf is as deep as this: its boards are lit from its front)
+        [0, b[0], -1, 0.98],
+        [0, b[1], 1, 0.98],
+        [1, b[2], -1, 0.98],
+        [1, b[3], 1, 0.98],
       ]) {
         const d = abs(q[i] - w) / (st[i] * f);
         if (d >= bd || (i < 2 && q[2] < b[4] + 0.4)) continue;
@@ -756,7 +757,7 @@ export const RAUMREIN = (() => {
     const mittel = pow(2, s / m); // (as the eye takes it: by steps)
     const fl = (R.oeff || []).reduce((q, o) => q + 4 * hypot(...o.u) * hypot(...o.v) * o.t, 0),
       bo = sol.F.filter(f => f.art === 'boden').reduce((q, f) => q + f.a, 0) || 1,
-      ziel = 0.42 + 0.24 * min(1, fl / bo / 0.16);
+      ziel = (R.hell || 1) * (0.38 + 0.21 * min(1, fl / bo / 0.16)); // (hell: a room meant to be dim – a sauna)
     return max(1, min(26, ziel / mittel));
   }
   // … and when the gate, the door or the curtains are shut the eye makes up for half of what is missing (by steps), five times at the most: a garage with
@@ -776,9 +777,11 @@ export const RAUMREIN = (() => {
   // level ground (as three counts it), what the ground sends back, the sun's, how open each group is, the lamps' candela, for which of them a real light
   // stands (only what the room throws back of it counts), and how a direction of the room is turned into the world. A: red, green, blue as powers of two between lo and hi,
   // alpha how deep the point lies in the room (½ the wall, 0,8 m the whole range); B: the way the light comes from
-  const TIEF = 0.8;
+  const TIEF = 0.8,
+    // … what lies outside counts as 6 cm outside at the most: read between the points, a corner of the room would else be taken for the garden
+    AUSSEN = -0.06;
   function mische(sol, S, ziel) {
-    const { G, T, Q } = sol,
+    const { G, T, Q, R } = sol,
       N = G.N,
       A = ziel ? ziel.a : new Uint8Array(N * 4),
       B = ziel ? ziel.b : new Uint8Array(N * 4),
@@ -817,14 +820,30 @@ export const RAUMREIN = (() => {
     // daylight close to a window: the eye takes it in as less than it is – a soft shoulder, so that a face that looks straight at the window comes near what
     // lies in the shade outside, but not over it
     const H = S.himmel || [1, 1, 1],
-      oben = max(1e-6, (0.2126 * H[0] + 0.7152 * H[1] + 0.0722 * H[2]) * 1.3);
+      oben = max(1e-6, (0.2126 * H[0] + 0.7152 * H[1] + 0.0722 * H[2]) * 1.15);
     // a room of brown wood throws back brown light; the eye takes half of that for white
     const F3 = [0, 0, 0];
     for (let i = 0; i < N; i += 3) if (T[i] > 0.1) for (let m = 0; m < 3; m++) F3[m] += X[i * NQ + m];
     const fy = 0.2126 * F3[0] + 0.7152 * F3[1] + 0.0722 * F3[2],
       hy = 0.2126 * H[0] + 0.7152 * H[1] + 0.0722 * H[2],
-      w3 = F3.map((v, m) => (fy > 1e-9 && hy > 1e-9 ? pow(max(0.2, v / fy / (H[m] / hy)), -0.5) : 1)),
+      w3 = F3.map((v, m) => (fy > 1e-9 && hy > 1e-9 ? pow(max(0.2, v / fy / (H[m] / hy)), -0.7) : 1)),
       wy = 0.2126 * w3[0] + 0.7152 * w3[1] + 0.0722 * w3[2];
+    // the lead's rule (23.12.2026): a room without a lamp is never darker in the evening than its windows' dusk and an even light all round – the eye gets used
+    // to the dark. What the windows and lamps bring comes on top of it; where a lamp burns less of it is needed. By day a last trace of it: no corner is black
+    const L3 = [0, 0, 0];
+    let zl = 0;
+    if (lampen)
+      for (let i = 0; i < N; i += 3)
+        if (T[i] > 0.1) {
+          for (let m = 0; m < 3; m++) L3[m] += lampen[i * NQ + m] / 4;
+          zl++;
+        }
+    const ly = zl ? (0.2126 * L3[0] + 0.7152 * L3[1] + 0.0722 * L3[2]) / zl : 0,
+      boden0 = (0.07 + 0.75 * (S.nacht || 0)) * (1 - 0.4 * min(1, ly / max(1e-6, 0.5 * hy))) * (R.hell || 1),
+      G3 = H.map(v => (hy + (v - hy) * 0.5) * boden0),
+      // (a fire makes everything orange; the eye takes a third of that back)
+      v3 = L3.map(v => (ly > 1e-9 ? pow(max(0.15, v / zl / ly), -0.33) : 1)),
+      vy = 0.2126 * v3[0] + 0.7152 * v3[1] + 0.0722 * v3[2];
     let hoch = 1e-6;
     for (let i = 0; i < N * NQ; i += NQ) {
       const y = (0.2126 * X[i] + 0.7152 * X[i + 1] + 0.0722 * X[i + 2]) / 4,
@@ -832,9 +851,9 @@ export const RAUMREIN = (() => {
         l = y > 1e-9 ? min(0.98, hypot(X[i + 3], X[i + 4], X[i + 5]) / (4 * y)) : 0,
         a = (1 - l) / (1 + l),
         k = 1 / (1 + (y * (a + (1 - a) * (2 + 2 * l))) / oben) / 4;
-      for (let m = 0; m < 3; m++) X[i + m] *= (k * w3[m]) / wy;
+      for (let m = 0; m < 3; m++) X[i + m] = hypot((X[i + m] * k * w3[m]) / wy, G3[m]);
       for (let m = 3; m < NQ; m++) X[i + m] *= k;
-      if (lampen) for (let m = 0; m < NQ; m++) X[i + m] += lampen[i + m] / 4;
+      if (lampen) for (let m = 0; m < NQ; m++) X[i + m] += (lampen[i + m] / 4) * (m < 3 ? v3[m] / vy : 1);
       hoch = max(hoch, X[i], X[i + 1], X[i + 2]);
     }
     const hi = log2(hoch) + 0.01,
@@ -842,7 +861,7 @@ export const RAUMREIN = (() => {
       f = 255 / (hi - lo);
     for (let i = 0, a = 0, x = 0; i < N; i++, a += 4, x += NQ) {
       for (let m = 0; m < 3; m++) A[a + m] = max(0, min(255, round((log2(max(X[x + m], 1e-9)) - lo) * f)));
-      A[a + 3] = max(0, min(255, round((0.5 + T[i] / TIEF) * 255)));
+      A[a + 3] = max(0, min(255, round((0.5 + max(AUSSEN, T[i]) / TIEF) * 255)));
       const y = 0.2126 * X[x] + 0.7152 * X[x + 1] + 0.0722 * X[x + 2];
       let bx = X[x + 3] / max(y, 1e-9),
         by = X[x + 4] / max(y, 1e-9),
@@ -868,9 +887,13 @@ export const RAUMREIN = (() => {
       a = (1 - l) / (1 + l);
     return a + (1 - a) * (e + 1) * pow(max(0, q), e);
   }
-  // the light at a point on a face that looks along n, read as the shader does (tests, previews): [r, g, b] or null outside
-  function lies(sol, M, p, n) {
+  // the light at a point on a face that looks along n, read as the shader does (tests, previews): [r, g, b] or null outside. Read 7 cm before the face: the
+  // inner side of a wall, a door or a window's frame gets the room's light, its outer side the garden's, however thin it is
+  const VOR = 0.07;
+  // (nb: n as the pictures' directions are turned, where they lie in the world)
+  function lies(sol, M, p0, n, nb = n) {
     const { G } = sol,
+      p = p0.map((v, i) => v + n[i] * VOR),
       q = [0, 1, 2].map(i => ((p[i] - G.lo[i]) / G.gr[i]) * G.n[i] - 0.5);
     if (q.some((v, i) => v < -0.5 || v > G.n[i] - 0.5)) return null;
     const i0 = q.map((v, i) => max(0, min(G.n[i] - 2, floor(v)))),
@@ -883,10 +906,10 @@ export const RAUMREIN = (() => {
       for (let m = 0; m < 4; m++) a[m] += (w * M.a[i + m]) / 255;
       for (let m = 0; m < 3; m++) b[m] += (w * M.b[i + m]) / 255;
     }
-    if (a[3] < 0.5) return null;
+    if (a[3] < 0.503) return null;
     const k = licht(
       b.map(v => v * 2 - 1),
-      n
+      nb
     );
     return [0, 1, 2].map(m => pow(2, M.lo + a[m] * (M.hi - M.lo)) * k);
   }
@@ -920,6 +943,7 @@ export const RAUMREIN = (() => {
     lies,
     ganz,
     TIEF,
+    VOR,
     NQ,
     exp,
   };

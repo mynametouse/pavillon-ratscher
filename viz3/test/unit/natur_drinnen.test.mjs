@@ -91,7 +91,8 @@ test('no opening, no light; a door that opens and a lamp that burns are only add
   const tuer = { g: 'tuer', t: 0.95, dach: null, c: [2, 0, 1], n: [-1, 0, 0], u: [0, 0.4, 0], v: [0, 0, 1] },
     sol = RR.ganz(RR.loese(zimmer({ oeff: [tuer], lampen: [{ g: 'birne', c: [0, 0, 2] }] }))),
     an = S => licht(sol, RR.mische(sol, { ...TAG, ...S }), [0, 0, 0], [0, 0, 1]);
-  assert.ok(an({ g: { tuer: 0 } }) < 1e-6);
+  // (only the last trace of even light every room keeps by day, so that no corner is black: raum_rein.js, the lead's rule of 23.12.2026)
+  assert.ok(an({ g: { tuer: 0 } }) < 0.2 && an({ g: { tuer: 0 } }) < 0.35 * an({ g: { tuer: 1 } }));
   const auf = an({ g: { tuer: 1 } }),
     halb = an({ g: { tuer: 0.5 } });
   assert.ok(auf > halb && halb > 0.01);
@@ -176,7 +177,7 @@ test('the rooms of today: windows in their walls and nowhere else, furniture ins
         an(auf, 3.6) > 1.5 * an(auf, 2) && an(auf, 2) > 1.2 * an(auf, 0.9),
         [3.6, 2, 0.9].map(y => an(auf, y)).join()
       );
-      assert.ok(an(zu, 2) < 0.3 * an(auf, 2) && an(zu, 2) > 0.02 * an(auf, 2), an(zu, 2) + ' ' + an(auf, 2));
+      assert.ok(an(zu, 2) < 0.38 * an(auf, 2) && an(zu, 2) > 0.02 * an(auf, 2), an(zu, 2) + ' ' + an(auf, 2));
     }
     if (id !== 'bungalow') continue;
     // the doors shut, the curtains open: the wall beside the sofa's window is darker than the one across, under the table it is dark, the floor before the
@@ -276,4 +277,52 @@ test('the sun’s beam: it comes in only where the sun stands before the window,
   assert.equal(RR.strahlen(R, [0, -1, -0.1]).length, 0, 'at night');
   assert.equal(RR.strahlen(R, w(180, 20), g => (g === 'sued' ? 0.2 : 1)).length, 0, 'behind a drawn curtain');
   assert.equal(RR.strahlen(R, w(0, 20))[0].c[1] > 1.9, true);
+});
+
+test('in the evening without a lamp no room falls below an even dusk; its corners belong to the room, the outer side of a thin wall to the garden', () => {
+  const H = [0.3, 0.34, 0.5],
+    y = v => 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+  for (const [id, E] of RAUMLICHT.ALL) {
+    const R = E.raum(),
+      sol = RR.ganz(RR.loese(R)),
+      zu = Object.fromEntries(R.oeff.map(o => [o.g, /fest|vorhang/.test(o.g) ? 1 : 0])),
+      S = { himmel: H, grund: H.map(v => v * 0.2), sonne: [0, 0, 0], g: zu, lampe: {}, direkt: {} },
+      M = RR.mische(sol, { ...S, nacht: 1 }),
+      T = RR.mische(sol, { ...S, nacht: 0 }),
+      B = R.teile[0].box,
+      mitte = [(B[0] + B[1]) / 2, (B[2] + B[3]) / 2, (B[4] + B[5]) / 2];
+    let tief = 1e9,
+      heller = 0,
+      n = 0;
+    for (const f of sol.F) {
+      if (f.a < 0.05) continue;
+      const a = RR.lies(sol, M, f.c, f.n),
+        b = RR.lies(sol, T, f.c, f.n);
+      assert.ok(a && b, id + ': a piece of its walls lies outside ' + f.c.map(v => v.toFixed(2)));
+      tief = Math.min(tief, y(a));
+      heller += y(a) > y(b) * 0.99 ? 1 : 0;
+      n++;
+    }
+    assert.ok(tief > 0.5 * y(H), id + ': the darkest place in the evening ' + (tief / y(H)).toFixed(2) + ' of outside');
+    assert.ok(heller === n, id + ': it only adds ' + heller + ' of ' + n);
+    // the four corners between the walls, at half the height, seen on both walls that meet there
+    for (const [x, sx] of [
+      [B[0], 1],
+      [B[1], -1],
+    ])
+      for (const [q, sy] of [
+        [B[2], 1],
+        [B[3], -1],
+      ]) {
+        const p = [x + sx * 0.004, q + sy * 0.004, Math.min(mitte[2], B[4] + 1.2)];
+        if (RR.tiefe(R, ...p) < 0) continue;
+        assert.ok(
+          RR.lies(sol, M, p, [sx, 0, 0]) && RR.lies(sol, M, p, [0, sy, 0]),
+          id + ': a corner taken for the garden ' + p
+        );
+      }
+    // … and a wall of 3,5 cm: its outer side is the garden's
+    const o = [B[0] - 0.035, mitte[1], Math.min(mitte[2], B[4] + 1.2)];
+    assert.equal(RR.lies(sol, M, o, [-1, 0, 0]), null, id + ': the outer skin');
+  }
 });

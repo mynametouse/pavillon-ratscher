@@ -156,7 +156,13 @@ export const RAUMLICHT = (() => {
       1
     );
   }
-  const GRUND = [0.17, 0.2, 0.1]; // how much of the light grass throws back
+  const GRUND = [0.175, 0.195, 0.125]; // how much of the light grass throws back
+  // how far the evening has come: 0 by day, 1 once the sun is down (raum_rein.js: then the eye is used to the dark)
+  const nacht = () => {
+    const el = DN.active && DN.state ? DN.state.sunEl : ({ gold: 9, dusk: -5, night: -20 }[window.MODE_NOW] ?? 40),
+      t = Math.max(0, Math.min(1, (9 - el) / 10));
+    return t * t * (3 - 2 * t);
+  };
   const SCHNEE = [0.72, 0.75, 0.8];
   // (asked every few seconds: snow does not fall faster)
   let schneeT = -1e9,
@@ -184,12 +190,14 @@ export const RAUMLICHT = (() => {
       grund = H.map((v, i) => lawn[i] * (v + 0.6 * el * so.e[i])),
       st = E.stand ? E.stand() : {},
       la = E.lampen ? E.lampen() : [],
+      na = nacht(),
       sig = [
         ...[...H, ...grund].map(v => Math.round(Math.log2(Math.max(v, 1e-4)) * 14)),
         ...Object.values(st).map(v => Math.round(v * 24)),
         ...la.map(l => l.g + (l.direkt ? 'd' : '') + l.farbe.map(v => Math.round(v * 12)).join('_')),
         F.c.toFixed(3),
         E.so ? E.so.n : 0,
+        Math.round(na * 20),
       ].join();
     return {
       F,
@@ -201,6 +209,7 @@ export const RAUMLICHT = (() => {
         grund,
         sonne: so.e.map(v => v * 0.75),
         g: st,
+        nacht: na,
         lampe: Object.fromEntries(la.map(l => [l.g, l.farbe])),
         direkt: Object.fromEntries(la.map(l => [l.g, !!l.direkt])),
       },
@@ -400,6 +409,18 @@ export const RAUMLICHT = (() => {
     neu,
     jetzt,
     draussen,
+    // the light on a small white face at p that looks along n, both in the lit room's own frame, as the materials read it (tests)
+    lies(p, n) {
+      const E = S.in && ALL.get(S.in);
+      if (!E || !E.tex) return null;
+      const F = E.rahmen(),
+        e = RR.lies(E.sol, { a: E.tex.a.image.data, b: E.tex.b.image.data, lo: E.tex.lo, hi: E.tex.hi }, p, n, [
+          n[0] * F.c - n[1] * F.s,
+          n[2],
+          -(n[0] * F.s + n[1] * F.c),
+        ]);
+      return e && +Y(e).toFixed(3);
+    },
     // the room the eye itself is in, once its light is there: { E, F: its frame, R, w: the way to the sun in it, hell: the sun's light, an: how open a group is }
     auge() {
       const E = S.in && ALL.get(S.in);

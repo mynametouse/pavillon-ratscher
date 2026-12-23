@@ -24,8 +24,10 @@ HELP = r"""window.ND = (() => {
     plan(id, a, b, fov) { const L = GB3D.LIVE.get(id), p = GB3D.toSite(L.r, a[0], a[1]), q = GB3D.toSite(L.r, b[0], b[1]); sicht(p, q, L.gz + a[2], L.gz + b[2], fov); RAUMLICHT.S.an && RAUMLICHT.jetzt(); return RAUMLICHT.in; },
     uhr(h) { if (window.DN && !DN.active) GAME.setMode('auto'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + h * 60; CLOCK.setRate && CLOCK.setRate('stop'); DN.update(true); return 0; },
     // the light on a small white face at p that looks along n, in the room's own frame, as the materials read it
-    lies(p, n) { const E = RAUMLICHT.ALL.get(RAUMLICHT.in), F = E.rahmen(), d = [n[0] * F.c - n[1] * F.s, n[2], -(n[0] * F.s + n[1] * F.c)];
-      const e = RAUMREIN.lies(E.sol, { a: E.tex.a.image.data, b: E.tex.b.image.data, lo: E.tex.lo, hi: E.tex.hi }, [p[0] + n[0] * .06, p[1] + n[1] * .06, p[2] + n[2] * .06], d); return e && +(0.2126 * e[0] + 0.7152 * e[1] + 0.0722 * e[2]).toFixed(3); },
+    lies: (p, n) => RAUMLICHT.lies(p, n),
+    // the picture as numbers: how bright on the whole (0 … 255), how much of it is next to black
+    werte() { GAME.shot(); const c = document.createElement('canvas'); c.width = 240; c.height = 150; const q = c.getContext('2d'); q.drawImage(document.querySelector('#stage canvas'), 0, 0, 240, 150); const d = q.getImageData(0, 0, 240, 150).data;
+      let m = 0, s = 0; for (let i = 0; i < d.length; i += 4) { const y = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; m += y; if (y < 13) s++; } return { hell: +(m / 36000).toFixed(1), schwarz: +(s / 36000).toFixed(4) }; },
     kosten() { const I = GAME.R.info; I.autoReset = false; I.reset(); GAME.shot(); const o = { calls: I.render.calls, tris: I.render.triangles }; I.autoReset = true; const T = [0, 0, 0].map(() => { const t = performance.now(); GAME.shot(); return performance.now() - t; });
       return Object.assign(o, { ms: Math.round(T.sort((p, q) => p - q)[1]), programme: I.programs.filter(p => !p.pavAnkunft).length, raum: Object.assign({}, RAUMLICHT.S) }); } }; })(); 0"""
 with lib.browser() as b:
@@ -41,7 +43,13 @@ with lib.browser() as b:
     def uhr(h):
         if stunde[0] == h: return
         stunde[0] = h; E(f'ND.uhr({h})'); lib.settle_light(pg); steps(4)
-    ohne = lambda js, name: (E('RAUMLICHT.schalte(false)'), E(js), lib.shot(pg, OUT, name + '_ohne'), E('RAUMLICHT.schalte(true)'), E(js))
+    # the same view without the room's light (a picture and its numbers), then with it again
+    def ohne(js, name):
+        E('RAUMLICHT.schalte(false)'); E(js); lib.shot(pg, OUT, name + '_ohne'); o = J('ND.werte()'); E('RAUMLICHT.schalte(true)'); E(js); return o
+    # the lead's rule (23.12.2026): in the evening a room is never darker than without it, and no part of it black that was not; by day not much more of it dark
+    def vergleich(name, o, abend):
+        m = J('ND.werte()'); print('BILD', name, json.dumps({'mit': m, 'ohne': o}), flush=True)
+        ck(name + (': in the evening not darker than without its own light, nothing falls into black' if abend else ': by day no black corners'), (m['hell'] >= 0.92 * o['hell'] if abend else True) and m['schwarz'] <= o['schwarz'] + (0.03 if abend else 0.06), json.dumps([m, o]))
     # ---- the houses of today ----
     if TEIL[0] == 'heute':
         E('GAME.setPhase(0)'); steps(3); uhr(14.5)
@@ -50,8 +58,10 @@ with lib.browser() as b:
         def bild(name, k, e, t, fov=62, vgl=False):
             js = f"ND.blick('{k}', {json.dumps(e)}, {json.dumps(t)}, {fov})"
             wo = E(js); steps(2); E(js)
-            if vgl: ohne(js, name)
-            lib.shot(pg, OUT, name); return wo
+            o = ohne(js, name) if vgl else None
+            E('window.RAUMSTRAHL && RAUMSTRAHL.schau(); GAME.step(0.05)'); lib.shot(pg, OUT, name)
+            if o: vergleich(name, o, 'abend' in name)
+            return wo
         wo = bild('bungalow_1430', 'bungalow', [2.15, 0.0, 1.62], [-1.6, 0.1, 1.25], 76, True)
         ck('in the room its own light is on, far away on the lawn none', wo == 'bungalow' and fern == '', json.dumps([wo, fern]))
         l = J("({ neben: ND.lies([-0.15, 2.4, 1.4], [0, -1, 0]), gegenueber: ND.lies([1.9, -2.4, 1.4], [0, 1, 0]), tisch: ND.lies([0.75, -1.46, 0.89], [0, 0, 1]), drunter: ND.lies([0.75, -1.46, 0.8], [0, 0, -1]), ecke: ND.lies([-2.35, 2.3, 0.4], [1, 0, 0]), draussen: ND.lies([2.6, 0.9, 1.2], [1, 0, 0]) })")
@@ -66,8 +76,8 @@ with lib.browser() as b:
             time.sleep(0.25)
         s1 = J('RAUMLICHT.S'); l1 = J("ND.lies([1.9, -2.4, 1.4], [0, 1, 0])")
         ck('the light is worked out beside the page, the same as on it', s1['dort'] > d0 and not s1['fehler'] and l0 and l1 and abs(l1 / l0 - 1) < 0.05, json.dumps([l0, l1, s1]))
-        t0 = J("ND.lies([-1.9, -0.9, 0.2], [0, 0, 1])"); E("DOORS.bungalowS.t = 1; RAUMLICHT.jetzt()"); t1 = J("ND.lies([-1.9, -0.9, 0.2], [0, 0, 1])"); E("DOORS.bungalowS.t = 0; RAUMLICHT.jetzt()")
-        ck('a door that opens lets the day in', t1 > t0 * 1.08, json.dumps([t0, t1]))
+        t0 = J("ND.lies([-1.6, 0, 0.14], [0, 0, 1])"); E("DOORS.bungalowS.t = 1; RAUMLICHT.jetzt()"); t1 = J("ND.lies([-1.6, 0, 0.14], [0, 0, 1])"); E("DOORS.bungalowS.t = 0; RAUMLICHT.jetzt()")
+        ck('a door that opens lets the day in', t1 > t0 * 1.15, json.dumps([t0, t1]))
         for v in [('bungalow_kueche', 'bungalow', [0.3, 0.1, 1.6], [1.95, 1.95, 1.05], 64), ('bungalow_sofa', 'bungalow', [0.15, -0.2, 1.5], [-1.4, 1.9, 0.85], 62), ('bungalow_tisch', 'bungalow', [-0.05, -0.55, 1.5], [0.78, -1.5, 0.85], 60),
                   ('bungalow_bett', 'bungalow', [0.25, -1.3, 1.55], [-1.7, -3.0, 0.72], 66), ('bungalow_aussen', 'bungalow', [6.4, 2.6, 1.65], [2.4, 0.2, 1.4], 58), ('holzhaus', 'holzhaus', [1.0, -1.0, 1.95], [-1.1, 0.7, 1.45], 78, True), ('holzhaus_2', 'holzhaus', [-0.9, 1.0, 1.95], [1.1, -1.0, 1.3], 78),
                   ('waschhaus', 'washhouse', [-0.86, 0.35, 1.62], [0.4, -0.8, 0.95], 76, True), ('wohnwagen', 'carport', [1.2, -0.35, 1.95], [-1.9, -0.35, 1.35], 74, True), ('wohnwagen_2', 'carport', [-0.9, -0.3, 1.95], [2.4, -0.45, 1.25], 74)]: bild(*v)
@@ -75,12 +85,14 @@ with lib.browser() as b:
         def raum(name, id, e, t, fov=70, vgl=False):
             js = f"ND.raum('{id}', {json.dumps(e)}, {json.dumps(t)}, {fov})"
             wo = E(js); steps(2); wo = E(js)
-            if vgl: ohne(js, name)
-            lib.shot(pg, OUT, name); return wo
+            o = ohne(js, name) if vgl else None
+            lib.shot(pg, OUT, name)
+            if o: vergleich(name, o, 'abend' in name)
+            return wo
         z = E('GARAGE.Z0'); E('ND.tor(1)')
         w1 = raum('garage', 'garage', [2.35, 3.7, z + 1.6], [1.7, 0.2, z + 1.0], 78, True); g1 = J(f"[3.6, 2, 0.9].map(y => ND.lies([2, y, {z}], [0, 0, 1]))"); raum('garage_tor', 'garage', [0.95, 0.75, z + 1.6], [2.5, 3.9, z + 1.0], 78); raum('garage_aussen', 'garage', [2.8, 8.2, z + 1.5], [2.0, 1.5, z + 1.0], 50)
         E('ND.tor(0)'); raum('garage_zu', 'garage', [2.35, 3.5, z + 1.6], [1.7, 0.2, z + 1.0], 78); g0 = J(f"ND.lies([2, 2, {z}], [0, 0, 1])")
-        ck('the garage: bright before the open gate, less with every step; dusky when it is shut', w1 == 'garage' and g1[0] > g1[1] > g1[2] and g0 < 0.3 * g1[1], json.dumps([w1, g1, g0]))
+        ck('the garage: bright before the open gate, less with every step; dusky when it is shut', w1 == 'garage' and g1[0] > g1[1] > g1[2] and g0 < 0.42 * g1[1], json.dumps([w1, g1, g0]))
         E('ND.tor(1)')
         w2 = raum('werkstatt', 'werkstatt', [0.6, 0.55, 1.62], [-3.4, -1.5, 1.0], 76, True); raum('werkstatt_ost', 'werkstatt', [-3.3, 0.45, 1.62], [1.0, -1.6, 1.0], 76); raum('werkstatt_aussen', 'werkstatt', [-0.8, 5.2, 1.65], [-0.8, -1.5, 1.15], 58)
         ck('the workshop has its own light', w2 == 'werkstatt', w2)
@@ -115,11 +127,13 @@ with lib.browser() as b:
             for n, (a, z, f) in enumerate(L):
                 js = f'ND.plan({i}, {json.dumps(a)}, {json.dumps(z)}, {f})'
                 wo = E(js); steps(3); wo = E(js)
+                o = None
                 if n == 0:
-                    ck(f'{name}: in the room its own light is on', wo == i, json.dumps([wo, J('RAUMLICHT.S')])); ohne(js, name)
-                lib.shot(pg, OUT, f'{name}_{n + 1}' if n else name)
+                    ck(f'{name}: in the room its own light is on', wo == i, json.dumps([wo, J('RAUMLICHT.S')])); o = ohne(js, name)
+                E('window.RAUMSTRAHL && RAUMSTRAHL.schau(); GAME.step(0.05)'); lib.shot(pg, OUT, f'{name}_{n + 1}' if n else name)
+                if o: vergleich(name, o, False)
             if abend:
-                uhr(22.3); steps(16); a, z, f = L[0]; js = f'ND.plan({i}, {json.dumps(a)}, {json.dumps(z)}, {f})'; E(js); steps(8); E(js); ohne(js, name + '_abend'); lib.shot(pg, OUT, name + '_abend')
+                uhr(22.3); steps(16); a, z, f = L[0]; js = f'ND.plan({i}, {json.dumps(a)}, {json.dumps(z)}, {f})'; E(js); steps(8); E(js); o = ohne(js, name + '_abend'); lib.shot(pg, OUT, name + '_abend'); vergleich(name + '_abend', o, True)
         def setze(typ, o):
             i = E(f"GBAU.add('{typ}', {X}, {Y}, {{ az: 300, o: {json.dumps(o)} }})"); E("GG.waehle && GG.waehle(null); GG.arm && GG.arm(null); 0"); steps(16); time.sleep(1.2); steps(20); return i
         if TEIL[0] == 'neu':
@@ -132,5 +146,5 @@ with lib.browser() as b:
             for typ, raum, o in GEPLANT:
                 r = raum if raum in R0.get(typ, []) else (R0.get(typ) or ['gemuetlich'])[0]
                 print('---', typ, r, round(time.time() - T0), 's', flush=True); i = setze(typ, {**o, 'einr': r}); m = J(f'(() => {{ const R = GB3D.LIVE.get({i}).B.innen.raum; return [R.hw, R.hd, R.zf]; }})()')
-                ansichten(i, f'{typ}_{r}', [((m[0] * 0.55, m[1] * 0.75, m[2] + 1.6), (-m[0] * 0.5, -m[1] * 0.9, m[2] + 0.85), 78), ((-m[0] * 0.6, -m[1] * 0.7, m[2] + 1.6), (m[0] * 0.6, m[1] * 0.8, m[2] + 0.9), 78)]); E(f'GBAU.remove({i})'); steps(12)
+                ansichten(i, f'{typ}_{r}', [((m[0] * 0.55, m[1] * 0.75, m[2] + 1.6), (-m[0] * 0.5, -m[1] * 0.9, m[2] + 0.85), 78), ((m[0] * 0.72, -m[1] * 0.7, m[2] + 1.6), (-m[0] * 0.6, m[1] * 0.85, m[2] + 0.9), 78)]); E(f'GBAU.remove({i})'); steps(12)
     ck.errors([e for e in errs if '404' not in e]); ck.done()

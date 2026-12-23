@@ -8,6 +8,7 @@ import { GLAMPS } from '../garden/garten_kit.js';
 import { GARTEN } from '../garden/garten_in.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBINNEN } from '../gbau/gb_innen.js';
+import { GBKAT } from '../gbau/gb_katalog.js';
 import { HSCHEIN } from '../gbau/gb_haus_schein.js';
 import { RAUMREIN as RR } from './raum_rein.js';
 import { RAUMLICHT } from './raumlicht.js';
@@ -24,7 +25,7 @@ export const RAEUMENEU = (() => {
     rundhaus: { boden: [0.36, 0.22, 0.13], wand: [0.5, 0.38, 0.25], decke: [0.52, 0.42, 0.28] },
     teehaus: { boden: [0.56, 0.51, 0.33], wand: [0.5, 0.39, 0.26], decke: [0.5, 0.41, 0.27] },
     baumhaus: { boden: [0.48, 0.36, 0.22], wand: [0.6, 0.48, 0.32], decke: [0.52, 0.4, 0.26] },
-    'fass-sauna': { boden: [0.4, 0.3, 0.19], wand: [0.48, 0.35, 0.21], decke: [0.48, 0.35, 0.21] },
+    'fass-sauna': { boden: [0.34, 0.22, 0.12], wand: [0.4, 0.26, 0.14], decke: [0.4, 0.26, 0.14] },
   };
   const rahmen = L => () => ({ cx: L.r.cx, cy: L.r.cy, c: L.r.c, s: L.r.s, z: L.gz || 0 });
   // ---------------- the six houses ----------------
@@ -154,6 +155,7 @@ export const RAEUMENEU = (() => {
         ],
         moebel: dinge(B, T),
         farbe: FARBE[L.it.typ] || { boden: DIELE, wand: HOLZ, decke: HOLZ },
+        hell: { 'fass-sauna': 0.58, teehaus: 0.84 }[L.it.typ] || 1,
         lampen: [
           ...(gross ? [{ g: 'gross', c: gross.c }] : []),
           ...(klein.length ? [{ g: 'klein', orte: klein.map(l => [...l.c, l.k]) }] : []),
@@ -165,7 +167,9 @@ export const RAEUMENEU = (() => {
         if (d < 0.02) return [];
         const e = echt(id),
           rec = gross && e && GLAMPS.find(l => l.key === e),
-          warm = k => [1, 0.56, 0.22].map(v => v * k * 1.3 * d);
+          // (cosy, not lit up: the dusk itself brings the rest, raum_rein.js; the sauna's one lamp is small and shaded)
+          st = L.it.typ === 'fass-sauna' ? 0.5 : 0.92,
+          warm = k => [1, 0.56, 0.22].map(v => v * k * st * d);
         return [
           ...(gross
             ? [
@@ -187,15 +191,21 @@ export const RAEUMENEU = (() => {
     // gbau/gb_innen_raum.js: walls, ceiling, floor as chosen (hex of the swatch, darkened to what it throws back)
     von(liste, v, sonst) {
       const q = v && Array.isArray(liste) ? liste.find(e => e.id === v) : null,
-        c = q && (q.c ?? q.farbe ?? (Array.isArray(q.f) ? q.f[0] : q.f));
-      return Number.isFinite(c) ? lin(c).map(w => 0.05 + 0.85 * w) : sonst;
+        c = q && q.hex;
+      return Number.isFinite(c) && v !== 'roh' ? lin(c).map(w => 0.05 + 0.85 * w) : sonst;
     },
   };
   function geplant(id, L) {
     const I = L.B.innen,
       R = I.raum,
       zf = R.zf,
-      o = L.it.o || {};
+      // (every option, the type's own ones too: what was not chosen is not in the plan)
+      o = GBKAT.opts(L.it.typ, L.it.o || {}),
+      // which lining it really wears: chosen, or brought by the room's set
+      traegt = k => {
+        const p = (L.B.parts || []).find(q => q.m && q.m.startsWith(k));
+        return p ? p.m.slice(3) : 'roh';
+      };
     RAUMLICHT.an(id, {
       rahmen: rahmen(L),
       r: Math.max(R.hw, R.hd) * 1.2,
@@ -218,8 +228,10 @@ export const RAEUMENEU = (() => {
                 : RR.ebene([0, -s * D.tan, -1], [0, s * h, zE + 0.12])
             );
         } else if (offen && pult) {
-          z1 = zE + o.d * tan + 0.12;
-          dach.push(RR.ebene([0, tan, -1], [0, -o.d / 2, zE + 0.12]));
+          // (gb_bau.js topOf: low at the back, the plate at o.h; the boards lie on the rafters)
+          const zP = zf + (o.h || R.zh);
+          z1 = zP + o.d * tan + 0.16;
+          dach.push(RR.ebene([0, tan, -1], [0, -o.d / 2, zP + 0.16]));
         }
         const T = RR.quader(-R.hw, R.hw, -R.hd, R.hd, zf, z1, dach),
           ueb = Math.max(0.1, o.ueb ?? 0.3),
@@ -257,10 +269,15 @@ export const RAEUMENEU = (() => {
           oeff,
           moebel: M.slice(0, 26),
           farbe: {
-            boden: FARBWAHL.von(G.BODEN, o.ib, DIELE),
-            wand: FARBWAHL.von(G.WAND, o.iw, HOLZ),
-            decke: FARBWAHL.von(G.DECKE, o.ik, HOLZ),
+            boden: FARBWAHL.von(G.BODEN, traegt('ib_'), DIELE),
+            wand: FARBWAHL.von(G.WAND, traegt('iw_'), HOLZ),
+            decke: FARBWAHL.von(
+              G.DECKE,
+              traegt('ic_') === 'hell' ? 'hell' : traegt('ic_') === 'weiss' ? 'weiss' : 'roh',
+              HOLZ
+            ),
           },
+          hell: R.kind === 'sauna' ? 0.62 : 1,
           lampen: GLAMPS.filter(l => l.key.startsWith('gginnen:' + id + ':')).map(l => ({
             g: l.key,
             c: [l.lx, l.ly, l.z - (L.gz || 0) - 0.05],
