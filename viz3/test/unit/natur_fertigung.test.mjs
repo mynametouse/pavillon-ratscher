@@ -269,6 +269,13 @@ test('every layout: what the stage needs to buy stands in it once, under the roo
     for (const e of E)
       if (e.typ !== 'fert-fraese')
         assert.ok(WPREIN.schnitt(steh, WPREIN.viereck(e, [-e.w / 2, e.w / 2, -e.d / 2, e.d / 2])) < 0.02, `${id}: ${e.typ} stands in the way`);
+    // where hands lay in, a little table on castors stands right of the router (gg/gg_fertigung_fraese.js WAG_HAND): room for it
+    if (id === 'halb') {
+      const tisch = WPREIN.viereck(f, [-1.25, -0.56, 0, 0.6]);
+      for (const e of E)
+        if (e.typ !== 'fert-fraese')
+          assert.ok(WPREIN.schnitt(tisch, WPREIN.viereck(e, [-e.w / 2, e.w / 2, -e.d / 2, e.d / 2])) < 1e-6, `${id}: ${e.typ} stands where the little table goes`);
+    }
     // only the arm stands where a person would – that is what it is for
     const eng = WPREIN.eng(E).filter(w => !/Greifarm/.test(w.text));
     assert.deepEqual(
