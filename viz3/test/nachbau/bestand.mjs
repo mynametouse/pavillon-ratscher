@@ -119,7 +119,7 @@ async function anfang() {
   await ruhe(4);
 }
 await anfang();
-const da = J(`{ baeume: (RATSCHER.treeRecs || []).length, straeucher: STRAUCHREG.length, nachbarn: [...HEUTE].filter(a => a[1].nachbar || /^nb-/.test(a[0])).map(a => a[0] + ': ' + a[1].name), netze: BE.netze() }`);
+const da = J(`{ baeume: (RATSCHER.treeRecs || []).length, straeucher: STRAUCHREG.length, nachbarn: [...HEUTE].filter(a => /^nb-/.test(a[0])).length, netze: BE.netze() }`);
 console.log('steht da:', JSON.stringify(da));
 if (was === 'netze') process.exit(0);
 // (something that throws in here would leave the model waiting for its next frame for ever)
@@ -332,7 +332,7 @@ if (TEILE.includes('haeuser')) {
   await frei();
   E(`GG.ansicht('vogel'); 0`);
   await ruhe(6);
-  const NB = J(`[...HEUTE].filter(a => a[1].nachbar || /^nb-/.test(a[0])).map(a => [a[0], a[1].name])`) || [];
+  const NB = J(`[...HEUTE].filter(a => /^nb-/.test(a[0])).map(a => [a[0], a[1].name])`) || [];
   pr('Gebäude der Nachbarn sind da (Hubert und Ronald, wenigstens sechs)', NB.length >= 6, NB.map(a => a[1]).join(', '));
   pr('… ihre Namen sagen, was sie sind', NB.every(a => /[a-zäöüß]{4}/i.test(a[1]) && !/\d{3}/.test(a[1])), NB.map(a => a[1]).join(', '));
   pr('… sie gehören nicht zu Falkos Dingen (Berater, „Bestand darf weichen“)', J(`GBBEST.dinge().filter(d => d.nachbar || /^h:nb-/.test(d.key)).length`) === 0);
@@ -398,7 +398,7 @@ if (TEILE.includes('haeuser')) {
   if (J(`!!window.GBHAUS`)) {
     await frei();
     const H = J(`(() => { for (const [x, y] of [[-60, 30], [60, 40], [-70, -40], [0, 90], [90, 0], [-100, 0], [0, -110]]) for (const el of [60, 40]) { GAME.orbit(20, el, 90, [x, y, 0]); GAME.step(0.02);
-      for (let py = 170; py < 520; py += 14) for (let px = 330; px < 950; px += 14) { const g = BE.treffer([px, py]); if (g && /^haus/.test(g.art + ':' + g.id) && g.art !== 'heute') return { g, p: [px, py] }; } } return null; })()`);
+      for (let py = 170; py < 520; py += 14) for (let px = 330; px < 950; px += 14) { const g = BE.treffer([px, py]); if (g && /^haus:/.test(g.id)) return { g, p: [px, py] }; } } return null; })()`);
     if (pr('ein Haus ringsum liegt unter dem Zeiger', !!H, H)) {
       const w0 = J(`BE.waende()`);
       await klick(H.p);

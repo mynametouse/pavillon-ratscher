@@ -101,7 +101,7 @@ with lib.browser() as b:
                 pg.keyboard.press('Control+z'); ruhig(); z = J(f'BE.baum({i})')
                 ck(f'{name}: Strg+Z bringt ihn zurück', nah([z['x'], z['y']], [v['x'], v['y']], 0.01), json.dumps([z['x'], z['y']]))
             # a building of a neighbour
-            NB = J("[...HEUTE].filter(a => a[1].nachbar || /^nb-/.test(a[0])).map(a => [a[0], a[1].name])") or []
+            NB = J("[...HEUTE].filter(a => /^nb-/.test(a[0])).map(a => [a[0], a[1].name])") or []
             print('neighbours:', ', '.join(n for _, n in NB), flush=True)
             ck('Gebäude der Nachbarn sind da', len(NB) >= 6, len(NB))
             for k, name in [a for a in NB if 'erkstatt' in a[1]][:1] + [a for a in NB if 'cheune' in a[1]][:1]:
@@ -121,7 +121,7 @@ with lib.browser() as b:
             # a house of the village
             frei()
             H = J("""(() => { if (!window.GBHAUS) return null; for (const [x, y] of [[-60, 30], [60, 40], [-70, -40], [0, 90], [90, 0], [-100, 0], [0, -110]]) for (const el of [58, 40]) { GAME.orbit(20, el, 85, [x, y, 0]); GAME.step(0.02);
-              for (let py = 190; py < 600; py += 16) for (let px = 340; px < 930; px += 16) { const g = BE.treffer([px, py]); if (g && /^haus/.test(g.art + ':' + g.id)) return { g, p: [px, py] }; } } return null; })()""")
+              for (let py = 190; py < 600; py += 16) for (let px = 340; px < 930; px += 16) { const g = BE.treffer([px, py]); if (g && /^haus:/.test(g.id)) return { g, p: [px, py] }; } } return null; })()""")
             if ck('ein Haus ringsum liegt unter dem Zeiger', bool(H), json.dumps(H)):
                 w0 = J('BE.waende()'); ruhig(3); bild('30_haus_vorher'); klick(H['p'])
                 ck('ein Haus ringsum: ein Klick wählt es', gewaehlt(H['g']['art'], H['g']['id']), E('JSON.stringify(BE.sel())'))
