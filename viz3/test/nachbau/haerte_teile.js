@@ -566,6 +566,9 @@
         return JSON.stringify(
           L.map(e => {
             const o = JSON.parse(JSON.stringify(e.o));
+            // (what the program measures itself with every change: haerte_seite.js gleich)
+            delete o.wirt;
+            if (e.typ === 'vs-zentrale') delete o.schrank;
             for (const q of ['von', 'nach'])
               if (Array.isArray(o[q]) && nr.has(o[q][0])) o[q] = ['Ding ' + nr.get(o[q][0]), o[q][1]];
             return [e.typ, +e.x.toFixed(3), +e.y.toFixed(3), +e.az.toFixed(3), o];
@@ -936,9 +939,12 @@
     // ---- „Gute Aufstellung“ is worked out for a moment: „Rückgängig“ stops it and takes nothing else back
     if (window.WPLATZ && GGWERKDA()) {
       const an = async () => {
+          const knopf = () => H.q('#ggeig [data-gw=gut]');
           GG.waehle('bestand', 'werkstatt');
           await H.ruhe(2);
-          return H.q('#ggeig [data-gw=gut]');
+          // (a slow browser is still busy with what was stopped a moment ago)
+          for (let i = 0; i < 100 && (!knopf() || knopf().disabled); i++) await H.warte(200);
+          return knopf();
         },
         klick = async () => {
           const b = await an();

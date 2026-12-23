@@ -110,16 +110,17 @@ with lib.browser() as b:
         F = J("Object.fromEntries(GBUMBAU.KEYS.map(k => [k, GBUMBAU.fakten(k)]))")
         # (garten-umbau2: the bungalow's roof is 54 m² – slabs of 21.6 + 6.6 + 12.7 m², the lean-to 6 m², the annex roof 7 m²; before, the
         # gable prism under the slabs counted too: 82 m²)
-        soll = {'bungalow': ((35, 56), (48, 60), (15, 30)), 'holzhaus': ((18, 36), (11, 21), (2, 14)), 'washhouse': ((11, 23), (4.5, 10), (2, 14)), 'werkstatt': ((16, 38), (42, 72), (15, 35))}
+        # (V26: the test starts in the garden of today – its workshop is the open one with a single slope, 22 m²; the one with a gable roof, 42 to 72 m², comes later)
+        soll = {'bungalow': ((35, 56), (48, 60), (15, 30)), 'holzhaus': ((18, 36), (11, 21), (2, 14)), 'washhouse': ((11, 23), (4.5, 10), (2, 14)), 'werkstatt': ((6, 16), (18, 27), (2, 14))}
         ck('the façade and the roof covering of the four buildings are found on their models: areas and pitch as they are built',
            all(F[k] and F[k]['kannFarbe'] and F[k]['kannDach'] and s[0][0] <= F[k]['fassade'] <= s[0][1] and s[1][0] <= F[k]['dachfl'] <= s[1][1] and s[2][0] <= F[k]['neig'] <= s[2][1] for k, s in soll.items()),
            json.dumps(F))
         ck('the bungalow’s boards lie level, the wooden house’s and the workshop’s stand upright', F['bungalow']['senk'] is False and F['holzhaus']['senk'] is True and F['werkstatt']['senk'] is True, json.dumps({k: v['senk'] for k, v in F.items()}))
         # ---- garten-umbau2: ridge, eaves, verges; the faces of a roof with their own pitch
         B_, H_, W_ = F['bungalow'], F['holzhaus'], F['werkstatt']
-        ck('the roofs’ edges are measured: the bungalow’s ridge is as long as its main roof (6.75 m), its four faces have eaves and verges; the wooden house’s single slope has no ridge but an upper edge; the workshop’s gable roof has a ridge',
+        ck('the roofs’ edges are measured: the bungalow’s ridge is as long as its main roof (6.75 m), its four faces have eaves and verges; the single slopes of the wooden house and of today’s workshop have no ridge but an upper edge',
            6.3 <= B_['first'] <= 7.2 and B_['traufe'] > 15 and B_['ortgang'] > 12 and len(B_['flaechen']) == 4 and max(f['neig'] for f in B_['flaechen']) in (22, 23) and min(f['neig'] for f in B_['flaechen']) <= 4
-           and H_['first'] == 0 and 3.5 <= H_['pult'] <= 4.3 and len(H_['flaechen']) == 1 and W_['first'] > 5 and W_['pult'] == 0,
+           and H_['first'] == 0 and 3.5 <= H_['pult'] <= 4.3 and len(H_['flaechen']) == 1 and W_['first'] == 0 and 5.5 <= W_['pult'] <= 7.5 and len(W_['flaechen']) == 1,
            json.dumps({k: {q: v[q] for q in ('first', 'traufe', 'ortgang', 'pult', 'rand', 'flaechen')} for k, v in F.items()}))
         vor = J("UM.alle()")
         # ---- garten-umbau2: the bungalow's roof looks like the wooden hut's (Falko, 15.12.2026)
@@ -346,8 +347,8 @@ with lib.browser() as b:
         klick('farbe', 'gruen')
         tg1 = J("UM.text()") or ''
         n_blech = J("UM.mitName('garage', 'blech:gruen')")
-        ck('the garage’s properties have „Umbauen“ for its walls: seven paints (no wood glaze), no roofing; „Tannengrün“ paints the walls and both sliding leaves – the sheet keeps its ribs',
-           'Wände' in tg0 and 'Solarmodule' in tg0 and kg0 and kg0['farbe'] == 8 and kg0['dach'] == 0 and um().get('garage') == {'farbe': 'gruen'} and n_blech >= 3 and 'Wände in Tannengrün' in tg1 and 'Std.' in tg1,
+        ck('the garage’s properties have „Umbauen“ for its walls: seven paints (no wood glaze), no roofing, and no word of solar modules (the garage of today has none); „Tannengrün“ paints the walls and both sliding leaves – the sheet keeps its ribs',
+           'Wände' in tg0 and 'Solarmodule' not in tg0 and kg0 and kg0['farbe'] == 8 and kg0['dach'] == 0 and um().get('garage') == {'farbe': 'gruen'} and n_blech >= 3 and 'Wände in Tannengrün' in tg1 and 'Std.' in tg1,
            json.dumps([kg0, n_blech, tg1[-260:]], ensure_ascii=False))
         E("GG.waehle(null); " + SICHT_G)
         steps(6)
