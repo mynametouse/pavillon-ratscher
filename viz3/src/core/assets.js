@@ -1550,14 +1550,6 @@ export const CULL = {
       let r = bs.radius * Math.max(Math.abs(s.x), Math.abs(s.y), Math.abs(s.z));
       // garten-buendel-fern: a merged door or saw bucket (render/fern_buendel.js) counts as small as its largest piece
       if (o.userData.fernR > 0) r = Math.min(r, (o.userData.fernR * r) / bs.radius);
-      // v26-fluss: a whole room's net (render/zmerge.js: all of the wood, all of the cloth in it) is never small – but inside a closed house one does not see it
-      // from far outside either (render/fern.js innen)
-      if (!(r < 2) && o.userData.merged && r < 8) {
-        const e = { o, c: bs.center, r, d: Infinity, far: false, g: false, raum: true };
-        CULLE.set(o, e);
-        L.push(e);
-        return;
-      }
       if (!(r < 2)) return;
       if (r < 0.08) o.castShadow = false;
       // what can glow (lamps, lit windows, unlit colours) is seen four times as far

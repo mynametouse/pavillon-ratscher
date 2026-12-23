@@ -17,7 +17,6 @@ import * as THREE from 'three';
 import { R } from '../core/head.js';
 import { CULL, markDirty } from '../core/assets.js';
 import { FERNREIN } from './fern_rein.js';
-import { CV } from '../garden/carport.js'; // v26-fluss
 
 export const FERN = (() => {
   const S = {
@@ -113,70 +112,24 @@ export const FERN = (() => {
       h.c = [h.pts.reduce((a, q) => a + q[0], 0) / h.pts.length, h.pts.reduce((a, q) => a + q[1], 0) / h.pts.length];
       h.rad = Math.max(...h.pts.map(q => Math.hypot(q[0] - h.c[0], q[1] - h.c[1])));
       h.zf = window.KERN && KERN.ground ? KERN.ground(h.c[0], h.c[1]) || 0 : 0;
-      h.eng = h.rects.map(P => enger(P, 0.05));
     }
     haeuser = M;
     return M;
   }
-  const _b = new THREE.Box3(),
-    _p = new THREE.Vector3();
-  // every corner of it at a place where drin(x, y, z) holds
-  function alleInnen(o, drin) {
-    const p = o.geometry.attributes.position,
-      st = p.count > 30000 ? 3 : 1;
-    for (let i = 0; i < p.count; i += st) {
-      _p.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
-      if (!drin(_p.x, -_p.z, _p.y)) return false;
-    }
-    return p.count > 0;
-  }
-  // an outline drawn in by m metres (four corners, square)
-  const enger = (P, m) => {
-    const c = [P.reduce((a, q) => a + q[0], 0) / P.length, P.reduce((a, q) => a + q[1], 0) / P.length];
-    return P.map((q, i) => {
-      const v = P[(i + P.length - 1) % P.length],
-        n = P[(i + 1) % P.length],
-        a = [v[0] - q[0], v[1] - q[1]],
-        b = [n[0] - q[0], n[1] - q[1]],
-        la = Math.hypot(...a) || 1,
-        lb = Math.hypot(...b) || 1;
-      return P.length === 4
-        ? [q[0] + (a[0] / la + b[0] / lb) * m, q[1] + (a[1] / la + b[1] / lb) * m]
-        : [c[0] + (q[0] - c[0]) * 0.94, c[1] + (q[1] - c[1]) * 0.94];
-    });
-  };
+  const _b = new THREE.Box3();
   // the building of today whose inside a mesh is (cached until the buildings move), or null
   function innen(e, H) {
     if (e.inS === siteObj) return e.inK;
     e.inS = siteObj;
     e.inK = null;
-    const g = e.o.geometry;
-    let k = e.top && e.top.userData.bldRoot;
-    // (v26-fluss: what stands in a house without belonging to its group – boots, a bowl –: by its place)
-    if (!k && g && !e.raum) {
-      _p.copy(e.c).applyMatrix4(e.o.matrixWorld);
-      for (const h of H.values()) if (h.eng.some(P => FERNREIN.inPoly(_p.x, -_p.z, P))) k = h.k;
-    }
-    const h = k && H.get(k);
-    if (!g) return null;
-    if (h) {
-      if (!g.boundingBox) g.computeBoundingBox();
-      _b.copy(g.boundingBox).applyMatrix4(e.o.matrixWorld);
-      // three.js: x = x, y = up, z = −y
-      if (FERNREIN.innen([_b.min.x, _b.max.x, -_b.max.z, -_b.min.z, _b.min.y, _b.max.y], h.rects, h.zf)) e.inK = k;
-      // v26-fluss: the houses stand askew in the world (?lage=echt), a box along its axes sticks out at every corner: then corner by corner, some
-      // centimetres inside the outer wall (roof, boards, shutters, chimney reach farther out or up)
-      else if (
-        _b.min.y >= h.zf - 0.5 &&
-        _b.max.y <= h.zf + 3 &&
-        alleInnen(e.o, (x, y) => h.eng.some(P => FERNREIN.inPoly(x, y, P)))
-      )
-        e.inK = k;
-    } else if (CV.anchor) {
-      // … and the beds, curtains and cushions in the caravan
-      _p.copy(e.c).applyMatrix4(e.o.matrixWorld);
-      if (CV.inside(_p.x, -_p.z, _p.y) && alleInnen(e.o, CV.inside)) e.inK = 'wohnwagen';
-    }
+    const k = e.top && e.top.userData.bldRoot,
+      h = k && H.get(k),
+      g = e.o.geometry;
+    if (!h || !g) return null;
+    if (!g.boundingBox) g.computeBoundingBox();
+    _b.copy(g.boundingBox).applyMatrix4(e.o.matrixWorld);
+    // three.js: x = x, y = up, z = −y
+    if (FERNREIN.innen([_b.min.x, _b.max.x, -_b.max.z, -_b.min.z, _b.min.y, _b.max.y], h.rects, h.zf)) e.inK = k;
     return e.inK;
   }
   // the closed buildings whose inside is not seen from p: the eye outside, far, none of their doors open
@@ -199,7 +152,6 @@ export const FERN = (() => {
           offen = true;
       if (!offen) out.add(h.k);
     }
-    if (CV.anchor && CV.anchor.getWorldPosition(_p).distanceTo(p) > INNEN_D) out.add('wohnwagen'); // v26-fluss
     return out;
   }
   function shadowSoon() {
@@ -238,10 +190,10 @@ export const FERN = (() => {
       back = false;
     for (const e of CULL.list) {
       let far = false;
-      // (v26-fluss: the wick and the glass of a lantern: of a planned thing goes only what is less than a pixel or so across, and only by day – it may be lit)
+      // (v26-fluss: the wick and the flame in a lantern: of a planned thing goes only what is two pixels or so across, and only by day – it may be lit)
       if (e.fx) {
         if (!dunkel && e.r < 0.05)
-          far = FERNREIN.klein(e.r, _v.copy(e.c).applyMatrix4(e.o.matrixWorld).distanceTo(p), sk, false, 0.6);
+          far = FERNREIN.klein(e.r, _v.copy(e.c).applyMatrix4(e.o.matrixWorld).distanceTo(p), sk, false, 1.2);
       } else if (!e.big && !chosen(e, key)) {
         // the size as it is now (a mesh scaled or given another geometry since CULL's scan: its sphere and scale of this moment)
         const g = e.o.geometry,
@@ -254,15 +206,14 @@ export const FERN = (() => {
               m[8] * m[8] + m[9] * m[9] + m[10] * m[10]
             )
           ),
-          fr = e.o.userData.fernR,
+          fr = e.o.userData.fernO || e.o.userData.fernR, // (fernO: from above only, v26-fluss)
           r = bs && bs.radius > 0 ? (fr > 0 ? Math.min(bs.radius, fr) : bs.radius) * sc : e.r,
           d = _v
             .copy(bs ? bs.center : e.c)
             .applyMatrix4(e.o.matrixWorld)
             .distanceTo(p);
-        // (v26-fluss: a lamp that is not lit by day is no larger than anything else; a room's net goes only with its house)
-        far = !e.raum && FERNREIN.klein(r, d, sk, e.g && dunkel);
-        if (!far && zu.size && zu.has(innen(e, HS))) {
+        far = FERNREIN.klein(r, d, sk, e.g && dunkel); // (v26-fluss: a lamp that is not lit by day is no larger than anything else)
+        if (!far && zu.size && e.top && e.top.userData.bldRoot && zu.has(innen(e, HS))) {
           far = true;
           nIn++;
         }
