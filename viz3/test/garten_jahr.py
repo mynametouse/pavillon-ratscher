@@ -165,8 +165,8 @@ with lib.browser() as b:
            NH['oakA']['farbe'][0] > NH['oakA']['farbe'][1] * 2 and NH['oakA']['farbe'][1] > NH['oakA']['farbe'][2] * 1.5
            and NH['oakB']['farbe'][0] / NH['oakB']['farbe'][1] < 0.6 * NH['oakA']['farbe'][0] / NH['oakA']['farbe'][1],
            json.dumps({k: NH[k]['farbe'] for k in NH}))
-        ck('… on the far cards: pictures drawn for the day are shown instead of the built atlas (960 x 192), the look oakA gold, the ash green',
-           H['fern']['eigen'] and not H['fern']['gebaut'] and H['fern']['gemalt'] == GM + 1 and H['fern']['px'] == [960, 192] and HB
+        ck('… on the far cards: pictures drawn for the day are shown instead of the built atlas (1920 x 384), the look oakA gold, the ash green',
+           H['fern']['eigen'] and not H['fern']['gebaut'] and H['fern']['gemalt'] == GM + 1 and H['fern']['px'] == [1920, 384] and HB
            and HB['oakA']['farbe'][0] > HB['oakA']['farbe'][1] and HB['ash']['farbe'][1] > HB['ash']['farbe'][0], json.dumps([H['fern'], HB]))
         bilder('herbst')
         # ---- winter

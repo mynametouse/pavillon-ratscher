@@ -89,6 +89,7 @@ garden/baum_arten.js        # natur-baeume the garden's kinds of trees and shrub
 garden/baum_apfel.js        # natur-baeume where the old apple trees' crown grows on the model's boughs – data, pure (BAUMAPFEL)
 garden/baum_krone.js        # natur-baeume a crown's light worked out once: normals, greens, moss, roots – pure (BAUMKRONE)
 garden/baum_licht.js        # natur-baeume how leaves take the light: a few lines in the kit's leaf material (BAUMLICHT)
+garden/baum_karte.js        # v25-blick a tree far off is one card that faces the viewer, lit like a ball: the lines of the far trees' materials, the light of their atlases (BAUMKARTE)
 garden/trees.js             # 
 garden/grass.js             # 
 garden/baum_jung.js         # natur-baeume the young trees of today: stem, twigs, small leaves; the earth they were set into – pure (BAUMJUNG)

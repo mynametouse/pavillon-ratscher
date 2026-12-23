@@ -314,7 +314,7 @@ export const BAUMJUNG = (() => {
         if (!stoss.has(key)) stoss.set(key, 0.72 + 0.5 * R());
         const f = stoss.get(key) * g,
           px = Q.getX(i) * f,
-          py = Q.getY(i) * f * fl,
+          py = Math.max(Q.getY(i) * f * fl, -0.25 * g), // (what lies under the surface stays shallow)
           pz = Q.getZ(i) * f;
         A.pos.push(x + px * c - pz * s, y + py, z + px * s + pz * c);
         nrm.set(Q.getX(i) * c - Q.getZ(i) * s, Q.getY(i) / fl, Q.getX(i) * s + Q.getZ(i) * c).normalize();
@@ -378,7 +378,7 @@ export const BAUMJUNG = (() => {
           wall =
             (loch ? 0.012 + 0.052 * wurf : 0.008 + 0.024 * wurf) *
             Math.exp(-(((rho - 0.7 - 0.07 * Math.sin(a * 3 + saat)) / 0.21) ** 2)),
-          innen = loch ? 0.005 : 0.024,
+          innen = loch ? 0.005 : 0.028,
           t = Math.min(1, Math.max(0, (1.06 - rho) / 0.3)),
           aus = t * t * (3 - 2 * t); // (it runs out level with the lawn, ragged by its lumps)
         return (innen + wall + buckel * (loch && rho < 0.5 ? 0.3 : 1)) * aus - 0.005 - Math.max(0, rho - 1) * 0.1;
@@ -387,7 +387,7 @@ export const BAUMJUNG = (() => {
         const korn = 0.88 + 0.24 * Math.abs(Math.sin(a * 41.3 + rho * 57.7 + saat)),
           trocken = Math.min(1, Math.max(0, (y - 0.008) / 0.05)),
           tief = loch ? Math.min(1, Math.max(0, (rho - 0.22) / 0.42)) ** 1.4 : 1;
-        return korn * (0.42 + 0.68 * tief) * (1 + 0.55 * trocken * tief);
+        return korn * (0.38 + 0.72 * tief) * (1 + 0.55 * trocken * tief);
       };
     flaeche(A, w, hoehe, farbe, 11, 52);
     klumpen(A, R, 150, w, hoehe, 0.021, 1.22);
