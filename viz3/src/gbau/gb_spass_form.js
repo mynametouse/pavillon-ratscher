@@ -864,9 +864,30 @@ export const GBSPFORM = (() => {
       }
       S.ringe(R);
     },
-    // a rope or a cord through points
+    // a rope or a cord through points; weich: a cable, it bends round them (so many pieces from one to the next)
     schnur(S, p) {
-      schlauch(S, p.p, p.r, p.nw || 6, true, 8);
+      let L = p.p;
+      if (p.weich) {
+        const P = p.p,
+          am = i => P[Math.max(0, Math.min(P.length - 1, i))];
+        L = [P[0]];
+        for (let i = 1; i < P.length; i++)
+          for (let k = 1; k <= p.weich; k++) {
+            const t = k / p.weich,
+              [a, b, c, d] = [am(i - 2), am(i - 1), am(i), am(i + 1)];
+            L.push(
+              b.map(
+                (v, j) =>
+                  0.5 *
+                  (2 * v +
+                    (c[j] - a[j]) * t +
+                    (2 * a[j] - 5 * v + 4 * c[j] - d[j]) * t * t +
+                    (3 * v - a[j] - 3 * c[j] + d[j]) * t * t * t)
+              )
+            );
+          }
+      }
+      schlauch(S, L, p.r, p.nw || 6, true, 8);
     },
   };
   function netz(p) {

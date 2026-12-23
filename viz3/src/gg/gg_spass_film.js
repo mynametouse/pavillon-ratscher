@@ -710,6 +710,10 @@ export const GGSPFILM = (() => {
     }
     X.L.group.add(G);
     X.z.film = { G, m, st, g, c: [cx, cy, cz], b, h };
+    // (laid on the cloth at once: where it is drawn among other clear things goes by its sphere)
+    weht(X, performance.now() / 1000);
+    g.computeBoundingSphere();
+    g.boundingSphere.radius += 0.2;
   }
   function abbau(X) {
     const F = X.z.film;

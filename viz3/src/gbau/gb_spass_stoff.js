@@ -338,7 +338,7 @@ export const GBSPSTOFF = (() => {
     fun_schnur: () => plain({ color: 0xb08a4e, roughness: 1 }),
     // fruit crates: thin boards that have stood outside for years
     fun_kiste: () =>
-      grime(pbrMat('larch', { fallback: 0xb9a688, color: 0xd9cbb0, nrm: 0.8, rough: 0.96, env: 0.45 }), 0.5, 0.5, 0.12),
+      grime(pbrMat('larch', { fallback: 0xb9a688, color: 0xe8f2f0, nrm: 0.8, rough: 0.96, env: 0.45 }), 0.5, 0.5, 0.12),
     // hammered enamel on a housing of sheet metal
     fun_lack: () => plain({ color: 0x66736a, roughness: 0.42, metalness: 0.25 }),
     // the boules: turned steel, three bright ones, three burnished ones

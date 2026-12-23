@@ -57,7 +57,7 @@ HELP = """window.TS = {
     F.g.updateMatrixWorld(true); return [d('Left', A.l && A.L, A.dl), d('Right', A.r && A.R, A.dr)]; },
   // what a thing costs in this view: draw calls and triangles with it less those without it
   kosten(id) { const L = GB3D.LIVE.get(id), R = GAME.R, mess = () => { GAME.shot(); const ar = R.info.autoReset; R.info.autoReset = false; R.info.reset(); GAME.shot(); const o = [R.info.render.calls, R.info.render.triangles]; R.info.autoReset = ar; return o; };
-    const a = mess(); L.group.visible = false; GAME.step(0.025); const b = mess(); L.group.visible = true; GAME.step(0.025); return [a[0] - b[0], a[1] - b[1]]; },
+    const a = mess(); L.group.visible = false; const b = mess(); L.group.visible = true; GAME.shot(); return [a[0] - b[0], a[1] - b[1]]; }, // (no step in between: who is out of sight is taken off the list of things in use)
   taste: () => (PLAY.best ? PLAY.best.label() : null),
   leer() { GBAU.state.items.slice().forEach(i => GBAU.remove(i.id)); GG.waehle(null); },
 };"""
@@ -525,7 +525,14 @@ with lib.browser() as b:
             pg.keyboard.press('e')
             steps(30)
             halb = J(f"({{ st: TS.X({i}).z.st, hold: !!PLAY.hold }})")
+            for _ in range(14):
+                if E("GGSPASS.arm.an && GGSPASS.arm.zu > 0.98"):
+                    break
+                steps(1, 0.05)
+            fa = J("TS.faust()")
+            ck('both fists lie round the handles of the winch', None not in fa and max(fa) < 0.05, json.dumps(fa))
             von_aussen(i, [3.4, -1.2, 1.5], [0, -0.2, 0.9], '22_katapult_winden')
+            von_aussen(i, [1.5, -2.1, 1.25], [0, sp['winde'][1] - 0.15, 0.85], '28_katapult_winde_nah', 46)
             warte(f"TS.X({i}).z.st === 'bereit'", 20)
             steps(6)
             ck('E loads: the arm comes down click by click, the pumpkin lies in the sling', l0 == 'Kürbis laden' and halb['hold'] and E(f"TS.X({i}).z.st") == 'bereit' and E(f"!!TS.X({i}).z.K"), json.dumps([l0, halb]))

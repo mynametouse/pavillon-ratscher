@@ -49,7 +49,10 @@ Rippen, Stiel und Sommersprossen, Stroh, ein altes Segel mit Nähten und Ösen, 
 
 - Nichts läuft, solange niemand etwas benutzt; ruhende Dinge liegen in den Bündeln des Gartens. In Bewegung zeichnet das benutzte Ding seine Meshes
   selbst (Murmelbahn 6 Kugeln, Glockenrad Rad, Walze, Hämmer, Rohre, Wasser). Kein neues Licht, kein eigenes Schattenprogramm.
-- Dreiecke je Ding höchstens 26 000 (Unit-Test). Gemessene Zeichenaufrufe und Programme: siehe „Tests“.
+- Zeichenaufrufe, gemessen auf Actions (Lauf 51213856320; im Bild mit dem Ding weniger im Bild ohne das Ding, stehend): Wackelbrücke 10, Riesenschaukel 11,
+  Boule-Bahn 14, Seilbahn 16, Freiluftkino 17, Glockenrad 19 (laufend 31), Katapult 20, Murmelbahn 22 (rollend 25). `natur_spass.py` schreibt sie als
+  Zeilen `kosten …` ins Protokoll. Kein neues Shader-Programm während der Benutzung (geprüft).
+- Dreiecke je Ding höchstens 26 000 (Unit-Test).
 
 ## Tests
 
