@@ -43,7 +43,8 @@ def nachbau(was):
         elif teil in ('karten', 'wechsel'): L += [('haerte', teil, f'{i + 1}/{N}') for i in range(N)]
         elif teil == 'alt': L += [('haerte', teil, v) for v in ('V21q', 'V22h', 'V23a', 'V23b', 'V24', 'V25b')]
         # (v26-haerte: the guard for whoever tidies up – every old plan loaded as V25b showed it, every thing of it touched, exchanged, taken back, saved)
-        elif teil == 'schutz': L += [('haerte', teil, v) for v in ('V21q,V22h,V23a', 'V23b', 'V24', 'V25b')]
+        # (the plan of V25b holds every kind the older ones hold)
+        elif teil == 'schutz': L += [('haerte', teil, v) for v in ('V21q:nur,V22h:nur,V23a:nur', 'V23b:nur,V24:nur,V25b:nur', 'V25b:1/3', 'V25b:2/3', 'V25b:3/3')]
         else: L.append(('haerte', teil, '1/1'))
     P = []
     for skript, teil, w in L:

@@ -121,18 +121,32 @@ window.HAERTE = (() => {
       fund('gespeichert ist etwas anderes', wo, erst(JSON.stringify(v.items), JSON.stringify(GBAU.state.items)));
   }
   // „Rückgängig“ and „Wiederholen“ once round: back exactly to `vor`, forward exactly to what is now
+  // a lean-to measures the wall it leans on anew with every change (gbau/gb_passung.js), every ten centimetres: one of these may fall on the other side of a
+  // board's edge, 13 mm. That is the same plan; everything else has to be exactly what it was
+  function gleich(a, b) {
+    if (a === b) return true;
+    const g = (x, y, mass, k) => {
+      if (typeof x === 'number' && typeof y === 'number') return x === y || (!!mass && Math.abs(x - y) <= 0.02);
+      if (!x || !y || typeof x !== 'object' || typeof y !== 'object') return x === y;
+      const K = Object.keys(x),
+        m =
+          k !== 'p' && (mass || (Array.isArray(x) && x.length > 9 && x.every(e => Array.isArray(e) && e.length === 2)));
+      return K.length === Object.keys(y).length && K.every(q => q in y && g(x[q], y[q], m, q));
+    };
+    return g(JSON.parse(a), JSON.parse(b), false, '');
+  }
   async function rund(vor, was, lass = false) {
     const nach = stand();
     if (nach === vor) return false;
     GG.verlauf.zurueck();
     await ruhe(1);
     const z = stand();
-    if (z !== vor) fund('Rückgängig gibt etwas anderes zurück', was, erst(vor, z));
+    if (!gleich(z, vor)) fund('Rückgängig gibt etwas anderes zurück', was, erst(vor, z));
     if (lass) return true;
     GG.verlauf.vor();
     await ruhe(1);
     const w = stand();
-    if (w !== nach) fund('Wiederholen gibt etwas anderes', was, erst(nach, w));
+    if (!gleich(w, nach)) fund('Wiederholen gibt etwas anderes', was, erst(nach, w));
     return true;
   }
   // ---------------------------------------------------------------- hands ----------------------------------------------------------------
@@ -260,7 +274,7 @@ window.HAERTE = (() => {
   let RUHIG = null;
   // what belongs to a view (the small map on foot, the plan's scale) and hints that go by themselves: no windows
   const NEBENHER =
-    /toast|hint|npcsub|winote|ggeig|gghin|ggwerk|gggriff|qtrack|ortinfo|gg-ansicht-mini|topsvg|topscale|sitebar|widaten|geoattr|stancetag|ggleben/i;
+    /toast|hint|npcsub|winote|ggeig|gghin|ggwerk|gggriff|qtrack|ortinfo|gg-ansicht-mini|topsvg|topscale|sitebar|widaten|geoattr|stancetag|ggleben|ggschild/i;
   // back to the plain workplace: nothing in the hand, nothing chosen, no window – with Esc alone, as a person would do it
   async function esc(wo, max = 7) {
     const fertig = () =>
@@ -954,10 +968,14 @@ window.HAERTE = (() => {
   function zaehl() {
     let n = 0,
       netze = 0;
-    GAME.scene.traverse(o => {
+    // (the six of the building crew and the animals of the hour are kept once they were there: who comes is chance, not something left behind)
+    const geh = o => {
+      if (/^(bautrupp|tier|tierchen)\b/.test(o.name)) return;
       n++;
       if (o.isMesh) netze++;
-    });
+      o.children.forEach(geh);
+    };
+    geh(GAME.scene);
     const I = GAME.R.info;
     return {
       objekte: n,
@@ -1014,6 +1032,7 @@ window.HAERTE = (() => {
     regal,
     gruppe,
     karteVon,
+    gleich,
     karte,
     knoepfe,
     imHaus,

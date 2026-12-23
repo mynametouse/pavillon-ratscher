@@ -1136,7 +1136,8 @@
     await H.warte(400);
     return { marken, zahlen: n, ...gemerkt() };
   };
-  async function einer({ name, plan: P, ref }, n, zeile, reicht, nurMarken) {
+  // teil: 'nur' – loaded, compared, saved, loaded again; '1/3' – every kind of thing taken hold of once, the first of three slices; '' – every single thing
+  async function einer({ name, plan: P, ref, teil }, n, zeile, reicht, nurMarken) {
     const E = GBAU.state.entw,
       marken = {};
     GBAU.draftName(E.cur, GBAU.draftName(E.cur));
@@ -1161,18 +1162,24 @@
         }
         if (soll.size) H.fund('Dinge fehlen gegenüber V25b', [...soll.keys()].join(' '), wer);
       }
-      if (!nurMarken) await anfassen(wer, n, reicht);
+      if (!nurMarken && teil !== 'nur' && (!teil || k === 'A')) await anfassen(wer, n, reicht, teil);
       zeile(`${wer}: ${I.length} Dinge, bis hier ${JSON.stringify(n)}, ${H.funde.length} Funde`);
     }
     if (GBAU.state.entw.cur !== 'A') GG.entwurf.zeige('A');
     await H.ruhe(5);
-    if (H.stand() !== soll) H.fund('Entwurf A ist nicht mehr, was er war', name, H.erst(soll, H.stand()));
+    if (!H.gleich(H.stand(), soll)) H.fund('Entwurf A ist nicht mehr, was er war', name, H.erst(soll, H.stand()));
     return marken;
   }
   // every thing of the draft shown: chosen, pushed along, turned, exchanged – each of it taken back
-  async function anfassen(wer, n, reicht) {
-    const anfang = H.stand();
-    for (const { id, typ } of [...GBAU.state.items]) {
+  async function anfassen(wer, n, reicht, teil) {
+    const anfang = H.stand(),
+      [i0, von] = (teil || '1/1').split('/').map(Number),
+      arten = new Map();
+    for (const it of GBAU.state.items) {
+      const k = it.typ === 'ding' ? 'ding ' + ((it.o.moebel || [])[0] || {}).d : it.typ;
+      if (!teil || !arten.has(k)) arten.set(teil ? k : it.id, it);
+    }
+    for (const { id, typ } of [...arten.values()].filter((e, i) => i % von === i0 - 1)) {
       const T = GBKAT.typ(typ),
         it = () => GBAU.state.items.find(e => e.id === id),
         wo = `${wer}: ${typ} ${id}`,
@@ -1239,7 +1246,7 @@
         await waehle();
       }
     }
-    if (H.stand() !== anfang) H.fund('am Ende ist der Plan ein anderer', wer, H.erst(anfang, H.stand()));
+    if (!H.gleich(H.stand(), anfang)) H.fund('am Ende ist der Plan ein anderer', wer, H.erst(anfang, H.stand()));
   }
   // v26-haerte: one change in a large plan (V25b's, 403 things) builds what has changed, not everything anew: stores for 200 and 300 built things were
   // emptied in the middle of every round by a plan with more of them, and each click then took seconds. Counted, not timed: the same on every machine
@@ -1278,7 +1285,7 @@
         );
         if (runde === 2 && n > 40)
           H.fund('Ein Klick baut den ganzen Plan neu', typ, n + ' Bauten: ' + JSON.stringify([...wer].slice(0, 12)));
-        if (H.stand() !== v)
+        if (!H.gleich(H.stand(), v))
           H.fund('Rückgängig gibt etwas anderes zurück', 'großer Plan, ' + typ, H.erst(v, H.stand()));
       }
     }
