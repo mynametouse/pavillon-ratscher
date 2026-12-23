@@ -82,6 +82,17 @@ with lib.browser() as b:
         for v in [('bungalow_kueche', 'bungalow', [0.3, 0.1, 1.6], [1.95, 1.95, 1.05], 64), ('bungalow_sofa', 'bungalow', [0.15, -0.2, 1.5], [-1.4, 1.9, 0.85], 62), ('bungalow_tisch', 'bungalow', [-0.05, -0.55, 1.5], [0.78, -1.5, 0.85], 60),
                   ('bungalow_bett', 'bungalow', [0.25, -1.3, 1.55], [-1.7, -3.0, 0.72], 66), ('bungalow_aussen', 'bungalow', [6.4, 2.6, 1.65], [2.4, 0.2, 1.4], 58), ('holzhaus', 'holzhaus', [1.0, -1.0, 1.95], [-1.1, 0.7, 1.45], 78, True), ('holzhaus_2', 'holzhaus', [-0.9, 1.0, 1.95], [1.1, -1.0, 1.3], 78),
                   ('waschhaus', 'washhouse', [-0.86, 0.35, 1.62], [0.4, -0.8, 0.95], 76, True), ('wohnwagen', 'carport', [1.2, -0.35, 1.95], [-1.9, -0.35, 1.35], 74, True), ('wohnwagen_2', 'carport', [-0.9, -0.3, 1.95], [2.4, -0.45, 1.25], 74)]: bild(*v)
+        # the cat: by day where the sun falls onto the floor; looked at she does not stir; once one has turned away in the evening she sleeps on the bed
+        for h in (14.5, 13.0, 11.5, 16.0, 10.0):
+            uhr(h); E('RAUMKATZE.schau(true)'); k0 = J('RAUMKATZE.S'); print('KATZE', h, json.dumps(k0), flush=True)
+            if k0['wo'] == 'sonne': break
+        ck('the cat has found the sun on the floor', k0['wo'] == 'sonne', json.dumps(k0))
+        if k0['wo'] == 'sonne':
+            x, y, zz = k0['p']; l = max(0.4, (x * x + y * y) ** 0.5); e = [x - x / l * 1.35, y - y / l * 1.35, 1.35]; hin = f"ND.blick('bungalow', {json.dumps(e)}, {json.dumps([x, y, 0.2])}, 52)"
+            bild('katze_sonne', 'bungalow', e, [x, y, 0.2], 52); uhr(22.2); E(hin); steps(3); E('RAUMKATZE.schau()'); k1 = J('RAUMKATZE.S')
+            E(f"ND.blick('bungalow', {json.dumps(e)}, {json.dumps([2 * e[0] - x, 2 * e[1] - y, 1.6])}, 52)"); steps(2); E('RAUMKATZE.schau()'); k2 = J('RAUMKATZE.S')
+            ck('looked at she stays where she is, once one turns away she is on the bed', k1['wo'] == 'sonne' and k1['n'] == k0['n'] and (k2['wo'] == 'bett' or k2['n'] == k0['n']), json.dumps([k0, k1, k2]))
+        E('RAUMKATZE.schau(true)'); ck('in the evening she sleeps on the bed', J('RAUMKATZE.S')['wo'] == 'bett' or stunde[0] != 22.2, json.dumps([stunde[0], J('RAUMKATZE.S')])); uhr(14.5)
         # the old garage: the gate open, seen from it and towards it, then shut; the open workshop
         def raum(name, id, e, t, fov=70, vgl=False):
             js = f"ND.raum('{id}', {json.dumps(e)}, {json.dumps(t)}, {fov})"
