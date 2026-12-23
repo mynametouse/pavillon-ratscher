@@ -1,8 +1,10 @@
 // The garden of today at its real place (?lage=echt, what everybody sees since 22.12.2026), as the generator of the garden ideas reads it, in the drawing's
 // coordinates – put together from the app's own modules (core/gartenrahmen.js, garden/site_lage.js, garden/stream_geo.js, the paths of garden/env.js) and the
 // fixture of the drawing (what stands by a house goes along with it). No measured data of its own. gg/gg_ideen.js lies0() reads the same in the browser.
-//   node tools/garten/lage_echt.mjs            writes viz3/test/unit/fixtures/garten_site_echt.json
-//   node tools/garten/lage_echt.mjs --pruefe   only says whether it is up to date (exit code 1 when not)
+//   node tools/garten/lage_echt.mjs --aus DATEI  takes over what the page itself read (the browser test natur_gaerten writes out/natur_gaerten/lage_im_browser.json)
+//                                                → viz3/test/unit/fixtures/garten_site_echt.json, with every small thing where it really stands
+//   node tools/garten/lage_echt.mjs --pruefe     says whether houses, doors, border, brook and trees of the fixture are still where the modules have them (else exit code 1)
+//   node tools/garten/lage_echt.mjs              writes it without a browser: the small things only where the nearest house takes them
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const V = new URL('../../viz3/', import.meta.url),
@@ -135,11 +137,51 @@ const S = {
     { k: 'feuer', name: 'alte Feuerstelle', x: -4.1, y: 10.4, r: 0.9 },
   ],
 };
-const neu = JSON.stringify(S) + '\n';
+// what the page itself reads knows more: every small thing where it stands (viz3/test/natur_gaerten.py writes it down: out/natur_gaerten/lage_im_browser.json)
+const rund = o =>
+    Array.isArray(o)
+      ? o.map(rund)
+      : o && typeof o === 'object'
+        ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, rund(v)]))
+        : typeof o === 'number'
+          ? r2(o)
+          : o,
+  aus = process.argv.indexOf('--aus');
 if (process.argv.includes('--pruefe')) {
-  const alt = fs.existsSync(ZIEL) ? fs.readFileSync(ZIEL, 'utf8') : '';
-  console.log(alt === neu ? 'unverändert' : 'die echte Lage hat sich geändert: node tools/garten/lage_echt.mjs');
-  process.exit(alt === neu ? 0 : 1);
+  const da = JSON.parse(fs.readFileSync(ZIEL, 'utf8')),
+    weg = [],
+    gleich = (was, a, b) => {
+      const A = [a].flat(9).filter(v => typeof v === 'number'),
+        C = [b].flat(9).filter(v => typeof v === 'number');
+      if (A.length !== C.length || A.some((v, i) => Math.abs(v - C[i]) > 0.06)) weg.push(was);
+    };
+  gleich('Grenze', da.boundary, S.boundary);
+  gleich('Tor', da.gate, S.gate);
+  gleich('Bach', da.bach.line, S.bach.line);
+  gleich(
+    'Bäume',
+    da.trees.map(t => t.slice(0, 3)),
+    S.trees.map(t => t.slice(0, 3))
+  );
+  for (const b of S.buildings) {
+    const m = P => [0, 1].map(k => P.reduce((q, p) => q + p[k], 0) / P.length),
+      c = m(b.foot);
+    if (!da.buildings.some(e => e.key === b.key && Math.hypot(m(e.foot)[0] - c[0], m(e.foot)[1] - c[1]) < 0.06))
+      weg.push(b.name);
+  }
+  for (const d of S.doors) {
+    const e = da.doors.find(q => q.key === d.key);
+    if (!e || Math.hypot(e.ax - d.ax, e.ay - d.ay) > 0.06) weg.push('Tür ' + d.key);
+  }
+  console.log(
+    weg.length
+      ? 'die echte Lage hat sich geändert (' + weg.join(', ') + '): natur_gaerten laufen lassen, dann --aus'
+      : 'unverändert'
+  );
+  process.exit(weg.length ? 1 : 0);
 }
+const neu =
+  (aus > 0 ? JSON.stringify(rund(JSON.parse(fs.readFileSync(process.argv[aus + 1], 'utf8')))) : JSON.stringify(S)) +
+  '\n';
 fs.writeFileSync(ZIEL, neu);
-console.log(ZIEL, `${S.trees.length} Bäume, ${S.things.length} Dinge, ${S.doors.length} Türen`);
+console.log(ZIEL, JSON.parse(neu).things.length + ' Dinge');

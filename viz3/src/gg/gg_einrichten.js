@@ -651,6 +651,13 @@ export const GGEINR = (() => {
     },
     true
   );
+  // the view took this pointer when it went down (a drag on the free floor turns it), so it has to hear that the pointer is up again: kept from it, the room
+  // went on turning with the mouse after every thing that was set – told as gg/gg_griff.js tells it (natur-ordnung, 23.12.2026)
+  const los = e => {
+    e.stopImmediatePropagation();
+    if (canvasOf(e))
+      e.target.dispatchEvent(new PointerEvent('pointercancel', { pointerId: e.pointerId, bubbles: true }));
+  };
   window.addEventListener(
     'pointerup',
     e => {
@@ -688,21 +695,21 @@ export const GGEINR = (() => {
             ST.geist && ST.geist.p && ST.geist.p.frei ? ST.geist.p.az : zuMir(g, cp.x, -cp.z),
             g.wand // natur-aussen
           );
-          e.stopImmediatePropagation();
+          los(e);
           return;
         }
         setze(B.id, d, B.lx, B.ly);
-        e.stopImmediatePropagation();
+        los(e);
         return;
       }
       const h = dingUnter(rc);
       if (h) {
         waehle(h.id, h.i);
-        e.stopImmediatePropagation();
+        los(e);
       } else if (selM() && boden(rc, selM().id)) {
         // a click on the free floor of the room lets the thing go (the building stays chosen)
         GG.waehle('bau', selM().id);
-        e.stopImmediatePropagation();
+        los(e);
       }
     },
     true
@@ -984,7 +991,7 @@ export const GGEINR = (() => {
         // the same a second time and left room for two cards
         return T
           ? `<p class="gg-leise"><b>${ST.id === id ? 'Einrichten' : 'Passt in'}:</b> ${esc(T.name)}</p>`
-          : '<p class="gg-leise">Einen Bau wählen und „Einrichten“ – dann zeigt dieses Regal, was hineinpasst.</p>';
+          : '<p class="gg-leise">Einen Bau wählen und „Einrichten“ anklicken.</p>'; // (natur-ordnung: one line)
       },
       klick(t) {
         const b = t.closest('[data-ikat]');
@@ -998,7 +1005,12 @@ export const GGEINR = (() => {
         // (kind by kind, in the order of the kinds: a group stands in one piece)
         const reihe = new Map(GGDINGE.kat.map(([k], i) => [k, i])),
           pos = d => (reihe.has(d.kat) ? reihe.get(d.kat) : 99);
-        return GBINNEN.passend(it ? it.typ : null, ST.kat || null)
+        // natur-ordnung: the shelf „Dinge“ asks for what stands outside, or – in the search – for everything
+        const ort = GG.bibliothek.ort;
+        return GBINNEN.passend(
+          ort === 'draussen' ? ort : ort === 'alle' ? null : it ? it.typ : null,
+          ort ? null : ST.kat || null
+        )
           .map((d, i) => [d, i])
           .sort((a, b) => pos(a[0]) - pos(b[0]) || a[1] - b[1])
           .map(([d]) => ({

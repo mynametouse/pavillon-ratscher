@@ -8,7 +8,6 @@
 // largest piece in a mesh is: the small things are drawn from about 25 m, the big ones from about 90 m. Nothing runs per frame.
 import * as THREE from 'three';
 import { ANISO, markDirty, plain, whenLoaded } from '../core/assets.js';
-import { LAGE } from '../core/gartenrahmen.js';
 import { scene } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { BUILD, tagPh } from '../core/geo.js';
@@ -99,8 +98,12 @@ export function scheinfenster(g, L) {
     nor = [];
   m.name = 'haus2:schein';
   m.visible = false;
-  for (const [run, a0, a1, t, z0, z1, aus] of L) {
-    const P = (a, z) => (run === 'y' ? [t, z, -a] : [a, z, -t]),
+  // (t1: where the upper edge lies, when the pane leans)
+  for (const [run, a0, a1, t0, z0, z1, aus, t1 = t0] of L) {
+    const P = (a, z) => {
+        const t = z === z1 ? t1 : t0;
+        return run === 'y' ? [t, z, -a] : [a, z, -t];
+      },
       n = run === 'y' ? [aus, 0, 0] : [0, 0, -aus],
       Q = [P(a0, z0), P(a1, z0), P(a1, z1), P(a0, z1)],
       u = [0, 1, 2].map(i => Q[1][i] - Q[0][i]),
@@ -140,7 +143,8 @@ const staerke = (m, was, voll) => k => {
 let WURF = null;
 export function lichtfeld(g, [lx, ly, lz], L) {
   if (!WURF) {
-    const N = 32,
+    // (grained like the grass it falls on: lit blades and the dark between them – smooth, it lay there like a yellow cloth)
+    const N = 128,
       D0 = new Uint8Array(N * N * 4),
       gl = (a, b, x) => {
         const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
@@ -152,17 +156,21 @@ export function lichtfeld(g, [lx, ly, lz], L) {
           v = j / (N - 1),
           q = (j * N + i) * 4;
         D0[q] = D0[q + 1] = D0[q + 2] = 255;
-        D0[q + 3] = Math.round(255 * gl(0, 0.12, u) * gl(0, 0.12, 1 - u) * gl(0, 0.16, v) * Math.pow(1 - v, 1.5));
+        const korn = 0.42 + 0.5 * rausch(u * 31, v * 37) + 0.75 * Math.pow(rausch(u * 83 + 7, v * 101), 2);
+        D0[q + 3] = Math.min(
+          255,
+          Math.round(235 * gl(0, 0.12, u) * gl(0, 0.12, 1 - u) * gl(0, 0.16, v) * Math.pow(1 - v, 1.5) * korn)
+        );
       }
     WURF = new THREE.DataTexture(D0, N, N, THREE.RGBAFormat);
     WURF.magFilter = WURF.minFilter = THREE.LinearFilter;
     WURF.needsUpdate = true;
   }
-  // (what comes back from it is the grass's own colour in lamp light)
+  // (the lamp's own warm white: the green of the grass is underneath already – mixed in here once more the light lay outside much yellower than inside)
   const m = plain({
       map: WURF,
       color: 0x000000,
-      emissive: 0x9a8430,
+      emissive: 0x8c7b52,
       emissiveIntensity: 0,
       roughness: 1,
       transparent: true,
@@ -373,6 +381,9 @@ export function carportDinge(b, r) {
   K.an({ x: 1.42, y: 0.93, dreh: -8 }, () => D.stiefel(K, -1));
   K.an({ x: 1.56, y: 0.96, dreh: 17 }, () => D.stiefel(K, 1));
   K.an({ x: -0.36, y: 1.1, dreh: 4 }, () => D.besen(K, 13.5));
+  // ---- the caravan's two wheels: their steel rims (carport.js wheel: a tyre with a flat disc) ----
+  for (const s of [1, -1])
+    G.an({ x: -0.25, y: -0.35 + s * 1.0905, z: 0.32, kipp: s * -90 }, () => D.felge(G, 0.172, s));
   // ---- on the posts: the extension lead, the garden hose; the gas bottle behind the drawbar's box ----
   K.an({ x: -2.69, y: 1.78, z: 1.66, dreh: -90 }, () => D.wickel(K, 0.13, 0.0075, 0xc8601f, { stecker: 1 }));
   K.an({ x: 2.75, y: -1.86, z: 1.46, dreh: 180 }, () => D.wickel(K, 0.19, 0.012, 0x3f6a45, { n: 6 }));
@@ -391,7 +402,7 @@ export function carportDinge(b, r) {
       [-2.75, -2.42],
       [-0.1, -2.42],
     ],
-    { dicht: 8, tief: 0.2, hoch: 0.5, seed: 3 }
+    { dicht: 8, tief: 0.2, hoch: 0.5, seed: 3, wand: 0.15 }
   );
   D.saum(
     K,
@@ -527,7 +538,7 @@ export function huetteDinge(b, r, { zf, zTop }) {
       [1.5, -1.9],
       [1.5, 1.9],
     ],
-    { dicht: 11, tief: 0.36, hoch: 0.72, seed: 2, nessel: 0.8 }
+    { dicht: 11, tief: 0.36, hoch: 0.72, seed: 2, nessel: 0.8, wand: 0 }
   );
   D.saum(
     K,
@@ -535,7 +546,7 @@ export function huetteDinge(b, r, { zf, zTop }) {
       [-1.42, 0.85],
       [-1.42, -1.85],
     ],
-    { dicht: 8, tief: 0.16, hoch: 0.34, seed: 6, nessel: 0.3 }
+    { dicht: 8, tief: 0.2, hoch: 0.34, seed: 6, nessel: 0.3, wand: -0.08 }
   );
   D.saum(
     K,
@@ -543,7 +554,7 @@ export function huetteDinge(b, r, { zf, zTop }) {
       [-0.45, -1.72],
       [-1.45, -1.72],
     ].reverse(),
-    { dicht: 9, tief: 0.34, hoch: 0.5, seed: 9, nessel: 0.55 }
+    { dicht: 9, tief: 0.38, hoch: 0.5, seed: 9, nessel: 0.55, wand: -0.08 }
   );
   // ---- traces: dry soil under the floor, soil thrown up at the feet, green on the north side, run-off below the sills ----
   boden(F, 'erde', 0, -0.9, 0.006, 1.7, 1.15, 0);
@@ -641,13 +652,18 @@ export function regalding(k, axis, a, t0, t1, z, a1) {
       return null;
   }
 }
-export function garageDinge({ Z0, HW, WB, col }) {
-  const g = new THREE.Group();
+// b: where its things to use are (garden/garage.js: the garage's corner and the heading of its x axis – kept up when a draft moves it)
+export function garageDinge({ Z0, HW, WB, col, b }) {
+  const g = new THREE.Group(),
+    gp = new THREE.Group(); // what belongs to the slab – it stays when a draft moves the garage or takes it down
+  gp.userData.platte = true;
   scene.add(g);
+  scene.add(gp);
   const G = satz(431),
     K = satz(432),
     F = satz(433),
-    b = { c: LAGE.nach(0, 0), az: LAGE.az(90) }, // where its things to use are (the garage as drawn, turned with the garden)
+    SK = satz(438),
+    SF = satz(439),
     da = () => (window.PHASE | 0) === 0 && !(window.GARAGE && window.GARAGE.off),
     zb = WB.z;
   // ---- over the workbench: a board on two brackets, screwed under it by their lids: jars with screws, nails, plugs; on it the radio and odds and ends ----
@@ -790,32 +806,32 @@ export function garageDinge({ Z0, HW, WB, col }) {
   G.an({ x: 0.008, y: 0.55, z: Z0, dreh: 90 }, () => D.dachziegel(G, 17));
   col(-0.2, 0.02, 0.5, 1.05, 0, Z0 + 0.38);
   G.an({ x: 3.72, y: 4.102, z: Z0, dreh: 4 }, () => D.ziegel(G));
-  K.an({ x: 4.32, y: 0.55, dreh: 20 }, () => D.eimer(K, 0.14, 0.25));
+  SK.an({ x: 4.32, y: 0.55, dreh: 20 }, () => D.eimer(SK, 0.14, 0.25));
   K.an({ x: 1.13, y: 0.36, z: Z0, dreh: 0 }, () => D.besen(K, 9.5, 1.4));
   // ---- the strip round the slab no mower reaches ----
   D.saum(
-    K,
+    SK,
     [
       [-0.17, 3.7],
       [-0.17, -0.2],
     ],
-    { dicht: 9, tief: 0.3, hoch: 0.6, seed: 12, nessel: 0.6 }
+    { dicht: 9, tief: 0.3, hoch: 0.6, seed: 12, nessel: 0.6, wand: 0.185 }
   );
   D.saum(
-    K,
+    SK,
     [
       [-0.2, -0.17],
       [4.2, -0.17],
     ],
-    { dicht: 8, tief: 0.26, hoch: 0.42, seed: 17, nessel: 0.35 }
+    { dicht: 8, tief: 0.26, hoch: 0.42, seed: 17, nessel: 0.35, wand: 0.185 }
   );
   D.saum(
-    K,
+    SK,
     [
       [4.17, -0.2],
       [4.17, 3.8],
     ],
-    { dicht: 9, tief: 0.32, hoch: 0.66, seed: 23, nessel: 0.7, frei: (x, y) => y > 0.3 && y < 0.8 }
+    { dicht: 9, tief: 0.32, hoch: 0.66, seed: 23, nessel: 0.7, wand: 0.185, frei: (x, y) => y > 0.3 && y < 0.8 }
   );
   // ---- traces outside: rust creeps up from the lower edge and runs from the screws, green at the foot of the shaded sides, run-off from the eaves ----
   const lang = (s, c, a0, a1, rost, gruen) => {
@@ -839,7 +855,7 @@ export function garageDinge({ Z0, HW, WB, col }) {
     [-0.135, 2.4],
     [2.6, -0.135],
   ])
-    boden(F, 'laub', x, y, Z0 + 0.003, 0.32, 0.13, x < 0 ? 90 : 0);
+    boden(SF, 'laub', x, y, Z0 + 0.003, 0.32, 0.13, x < 0 ? 90 : 0);
   // ---- traces inside: oil where the mower stands and under the bench's machine, tracks from the door, leaves the wind brought, webs in the corners ----
   boden(F, 'oel', 2.08, 2.62, Z0 + 0.003, 0.34, 0.3, 20);
   boden(F, 'oel', 1.35, 3.05, Z0 + 0.003, 0.17, 0.15, 200);
@@ -878,6 +894,8 @@ export function garageDinge({ Z0, HW, WB, col }) {
   fertig(g, G, { name: 'garage:gross', fern: 0.35 });
   fertig(g, K, { name: 'garage:klein', fern: 0.11, schatten: true });
   fertig(g, F, { name: 'garage:spuren', fern: 0.3 });
+  fertig(gp, SK, { name: 'garage:platte', fern: 0.11, schatten: true });
+  fertig(gp, SF, { name: 'garage:platte', fern: 0.3 });
 }
 // 23.12.2026 – Falko: everybody begins with today's garden, so this garage is a room like the others: hooks by the door, tools on the free walls, things of
 // the winter overhead, apples in their crates, a lantern, a place to sit in the open door. Nothing stands where the mower goes in and out (x 1.6 … 2.4)
@@ -999,7 +1017,7 @@ function wohnlich({ g, G, K, b, da, Z0, HW, WB, col }) {
     if (!Q) return;
     // (that light casts no shadows: through the shut leaves it would shine onto the lawn – so only for who is inside, or looks in from the north)
     const d = da() ? dunkel() : 0,
-      [px, py] = P ? LAGE.zurueck(P.x, P.y) : [0, -99],
+      [px, py] = P && window.GARAGE ? window.GARAGE.GAR.alt.toL(P.x, P.y) : [0, -99],
       nah =
         !!P && P.mode === 'walk' && (innen(P.x, P.y) || (offen() > 0.4 && py > 3.5 && py < 16 && Math.abs(px - 2) < 9));
     if ((d > 0.4 && nah) !== an) {
@@ -1181,7 +1199,7 @@ export function werkstattDinge({ LX0, LX1, EX1, LYB, LYF }) {
       [LX0 - 0.2, LYB - 0.09],
       [EX1 + 0.1, LYB - 0.09],
     ],
-    { dicht: 13, tief: 0.55, hoch: 0.85, seed: 31, nessel: 0.85 }
+    { dicht: 13, tief: 0.55, hoch: 0.85, seed: 31, nessel: 0.85, wand: 0.045 }
   );
   D.saum(
     K,

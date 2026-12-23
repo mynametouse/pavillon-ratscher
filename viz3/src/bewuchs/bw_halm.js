@@ -199,10 +199,11 @@ ${woodGlsl('bwHash')}
 float bwNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
   return mix( mix( bwHash( i ), bwHash( i + vec2( 1.0, 0.0 ) ), f.x ), mix( bwHash( i + vec2( 0.0, 1.0 ) ), bwHash( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }
 // the code (class | vigour << 5) at model point q: the site's (0.25 m) inside the modelled site, else the guide's (0.5 m)
+float bwDing = 0.0; // natur-stauden: 1 before a door, round a step, under a table (bw_frei.js): short lawn
 float bwCode( vec2 q, out float site ) {
   vec2 s = ( q - uBwS.xy ) * uBwS.zw;
   site = 0.0;
-  if ( s.x > 0.0 && s.y > 0.0 && s.x < 1.0 && s.y < 1.0 ) { site = 1.0; return floor( texture( tBwS, s ).r * 255.0 + 0.5 ); }
+  if ( s.x > 0.0 && s.y > 0.0 && s.x < 1.0 && s.y < 1.0 ) { site = 1.0; vec4 t = texture( tBwS, s ); bwDing = t.g; return floor( t.r * 255.0 + 0.5 ); }
   vec2 g = ( q - uBwG.xy ) * uBwG.zw;
   if ( g.x <= 0.0 || g.y <= 0.0 || g.x >= 1.0 || g.y >= 1.0 ) return 0.0;
   return floor( texture( tBwG, g ).r * 255.0 + 0.5 );
@@ -301,6 +302,7 @@ void bwBlade( out vec3 P, out vec3 N ) {
   dens *= fade;
   float h = bwHeight( cls, q ) * mix( 0.55, 1.35, rH ) * mix( 0.72, 1.22, bwNoise( q * 0.37 + 5.3 ) ) * mix( k5.z, k5.w, vig );
   h *= ( 1.0 - 0.62 * smoothstep( 0.05, 0.6, bM.g ) ) * ( 1.0 + 0.8 * bM.b ) * ( 1.0 - 0.4 * bZ.x ) + ( h > 0.004 ? bM.b * mix( 0.04, 0.36, rH * rH ) * ( 1.0 - 0.5 * uBoJ.w ) : 0.0 ); // natur-boden
+  if ( bwDing > 0.75 ) h = min( h, mix( 0.025, 0.07, rH ) ); // natur-stauden: trodden short
   if ( uBwQ.x > 0.5 ) h *= smoothstep( 0.0, 0.5, fade );
   // snow lying (wetter/wetter.js): the short grass under it, the tall sticks out of it, bowed
   h = max( 0.0, h - 0.07 * uBwP.z ) * ( 1.0 - 0.3 * uBwP.z );

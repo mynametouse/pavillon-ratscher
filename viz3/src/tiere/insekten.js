@@ -426,7 +426,7 @@ export const INSEKTEN = (() => {
         S.neu = true;
         S.takt = 0;
       });
-      // (it is busy, or the flowers are not there yet: again in two seconds)
+      // (it is busy, or the flowers are not there yet: again in a moment)
       if (!da) S.nochmal = 1;
       if (INSWIESE.geht()) return;
     }
@@ -529,7 +529,7 @@ export const INSEKTEN = (() => {
         M.push(o);
         continue;
       }
-      const key = 'tisch' + o.x.toFixed(2) + ',' + o.y.toFixed(2),
+      const key = 'tisch' + o.x.toFixed(2) + ',' + o.y.toFixed(2) + ',' + o.netz,
         w = S.nest.get(key);
       S.um.nist.push({ key, art: 'tisch', x: o.x, y: o.y, g: grund(o.x, o.y) });
       if (w && w.L.length) for (const p of w.L) M.push(Object.assign({}, p, { g: (o.g * 2) / w.L.length }));
@@ -542,10 +542,27 @@ export const INSEKTEN = (() => {
       an = id => (S.zwang[id] !== undefined ? S.zwang[id] : I.aktiv(id, S.L)) > 0,
       am = ['mosaik', 'pracht', 'azur', 'zuckmuecke', 'stechmuecke', 'leucht'].some(an);
     U.nass = am ? INSORTE.wasser(x, y, 20) : [];
-    U.halm =
-      U.nass.length && (an('pracht') || an('azur'))
-        ? INSORTE.amWasser(U.nass, INSWIESE.halme(), x, y, 12).concat(INSORTE.halme(U.nass, x, y, 12, !INSWIESE.geht()))
-        : [];
+    U.halm = [];
+    if (U.nass.length && (an('pracht') || an('azur'))) {
+      let wart = false;
+      // (what of the tufts' pictures is to be seen, the graphics card says, a moment after it was asked; many tufts share one picture)
+      const G = new Map(),
+        deck = map => {
+          if (!G.has(map))
+            G.set(
+              map,
+              INSWIESE.deckung(map, () => {
+                S.neu = true;
+                S.takt = 0;
+              })
+            );
+          if (G.get(map) === null) wart = true;
+          return G.get(map);
+        };
+      const H = INSORTE.halme(U.nass, x, y, 12, deck);
+      U.halm = INSORTE.amWasser(U.nass, INSWIESE.halme(), x, y, 12).concat(H);
+      if (wart || H.mehr) S.nochmal = 1;
+    }
     U.nist = INSORTE.nisthilfen(x, y, 9);
     U.dung = an('fliege') || an('wespe') ? tische(INSORTE.dung(x, y, 9)) : [];
     U.gras = 0;
@@ -594,7 +611,8 @@ export const INSEKTEN = (() => {
     S.zieht = Z;
     S.ox = x;
     S.oy = y;
-    S.oT = S.nochmal ? 18 : 0;
+    // (the card was busy, or its program is still being made: asked again in the next breath)
+    S.oT = S.nochmal ? 19.4 : 0;
     S.nochmal = 0;
     S.neu = false;
   }
@@ -795,7 +813,7 @@ export const INSEKTEN = (() => {
   }
   function bestand() {
     const da = {};
-    for (const a of S.tiere) da[a.id] = (da[a.id] || 0) + 1;
+    for (const a of S.tiere) if (!I.gast(a, S.L)) da[a.id] = (da[a.id] || 0) + 1;
     for (const id of Object.keys(A)) {
       // (the midges dance by the dozen, the ants walk their road: they are no single insects)
       if (TANZT.includes(id) || id === 'ameise') continue;
@@ -811,7 +829,7 @@ export const INSEKTEN = (() => {
       } else if (n < s && R() < Math.min(0.6, (s - n) * (I.istFalter(id) ? 0.09 : 0.3))) herein(id, false);
       else if (n > s + 1.6 || (n && s < 0.05)) {
         // too many (the weather turns, evening comes): one after the other flies home, the light of a glow-worm goes out
-        const a = S.tiere.find(q => q.id === id && q.st !== 'weg');
+        const a = S.tiere.find(q => q.id === id && q.st !== 'weg' && !I.gast(q, S.L));
         if (a) a.satt = 0;
         if (a && s < 0.05 && R() < 0.5) {
           I.frei(a);
@@ -874,14 +892,15 @@ export const INSEKTEN = (() => {
     *sitz(w) {
       w.L = yield* INSORTE.neben(w.x, w.y, w.z, yield* ausschneiden(w.x, w.y, w.z - 0.5, 1.35));
       w.da = true;
+      w.ab = S.zeit + 4;
     },
     // the front of an insect hotel, the rim of a bird bath, the top of a table
     *nest(w, o) {
       w.L = yield* INSORTE.front(o, yield* ausschneiden(o.x, o.y, o.g + 0.9, 1.4));
-      // (nothing there: its model is still on the way – again in a while, a few times)
+      // (nothing there: its model is still on the way – again in a while, for some two minutes)
       w.mal = (w.mal || 0) + 1;
-      w.ab = S.zeit + 3 * w.mal;
-      w.da = w.L.length > 0 || w.mal > 6;
+      w.ab = S.zeit + (w.mal < 12 ? 2.5 : 10);
+      w.da = w.L.length > 0 || w.mal > 20;
       if (w.L.length) S.neu = true;
     },
     *lampe(w, l) {
@@ -928,7 +947,8 @@ export const INSEKTEN = (() => {
     if (S.bald) {
       const q = S.sitz,
         [x, y, z] = W.beob;
-      if (!q || !q.da || hyp(q.x - x, q.y - y, q.z - z) > 0.4)
+      // (nothing to be seen there: the table may still be on its way)
+      if (!q || !q.da || (!q.L.length && S.zeit > q.ab) || hyp(q.x - x, q.y - y, q.z - z) > 0.4)
         return ARBEIT.sitz((S.sitz = { x, y, z, L: [], da: false }));
     }
     for (const o of S.um.nist) {
@@ -1208,7 +1228,7 @@ export const INSEKTEN = (() => {
     } else if (Q.stufe < 2) {
       const m = Q.stufe++ ? Q.B.fern : Q.B.nah;
       m.visible = true;
-      warmUp(m);
+      warmUp(m, true); // (it comes at a time of its own, made here and not in the frame that shows it)
       m.visible = false;
       Q.wart = 0;
     } else {
@@ -1624,9 +1644,11 @@ export const INSEKTEN = (() => {
         // (a lamp is lit or goes out at any moment)
         const nk = S.zwang.motte !== undefined ? S.zwang.motte : I.aktiv('motte', S.L);
         const La = nk ? INSORTE.lampen(cx, cy, 16, W.haus, I.drin) : [];
-        // (a lamp in a room counts where its light falls out of a window)
-        S.um.innen = La.innen || [];
+        // (a lamp in a room counts where its light falls out of a window: the panes that shine there; a house without such panes is asked by rays)
+        const Sch = nk ? INSORTE.scheiben(cx, cy, 16) : [];
+        S.um.innen = (La.innen || []).filter(l => !Sch.some(q => hyp(q.x - l.x, q.y - l.y) < 5));
         for (const l of S.um.innen) if (S.fenster.has(l.key)) La.push(...S.fenster.get(l.key).L);
+        La.push(...Sch);
         // the nearest first
         for (const l of La) l.d = hyp(l.x - cx, l.y - cy);
         S.um.lampe = La.sort((p, q) => p.d - q.d);

@@ -61,7 +61,7 @@ with lib.browser() as b:
       return [p[0], p[1], Math.atan2(w[0] - p[0], w[1] - p[1]) * 57.2958, w[0], w[1], STREAM.WZ * STREAM.kD(t)]; })()""")
     stehe(ufer[0], ufer[1], ufer[2], -22)
     # (the graphics card's answer about the plants takes a moment the first time)
-    bis(E, "INSEKTEN.stand().um.halm > 2 && INSEKTEN.S.tiere.some(a => a.id === 'pracht')")
+    bis(E, "INSEKTEN.stand().um.halm > 2 && INSEKTEN.S.tiere.some(a => a.id === 'pracht')", 300, 60)
     st = J('INSEKTEN.stand()')
     print('brook', json.dumps({k: st[k] for k in ('lage', 'zahl', 'um', 'orte', 'sicht', 'nah', 'fern', 'ms', 'err')}), flush=True)
     ck('no error in the module', not st['err'], st['err'])
@@ -110,7 +110,7 @@ with lib.browser() as b:
         lib.settle_light(pg)
         stehe(q[0], q[1] - 1.7, 0, -30, 60)
         # (the table top and what stands on it are felt out by rays first)
-        bis(E, "INSEKTEN.S.um.dung.some(o => o.art === 'tisch' && o.r < 0.05)", 400)
+        bis(E, "INSEKTEN.S.um.dung.some(o => o.art === 'tisch' && o.r < 0.05)", 300, 60)
         T = J("INSEKTEN.S.um.dung.filter(o => o.art === 'tisch').map(o => +o.z.toFixed(3))")
         ck('the table top is found where it is drawn', len(T) >= 3 and max(T) - min(T) < 0.5 and abs(min(T) - q[2]) < 0.25, f'{T} against {q[2]:.3f}')
         st = J('INSEKTEN.stand()')
@@ -185,9 +185,9 @@ with lib.browser() as b:
         ck('no lamp, no moths', E("INSEKTEN.S.um.lampe.filter(l => l.key === 'aussen').length") == 0 and E("INSEKTEN.S.tiere.filter(a => a.id === 'motte' && a.st === 'kreist' && a.L && a.L.key === 'aussen').length") == 0)
         # a lamp in the room: its light falls out of the windows, moths flutter there, outside
         E("GARTEN.set('bungalow', true, true); 0")
-        da = bis(E, "INSEKTEN.S.fenster.get('bungalow') && INSEKTEN.S.fenster.get('bungalow').da")
-        F = J("((INSEKTEN.S.fenster.get('bungalow') || {}).L || []).map(o => [o.x, o.y, o.z, o.n[0], o.n[1]].map(v => +v.toFixed(2)))")
-        ck('the windows are found where the light falls out', da and 1 <= len(F) <= 3, json.dumps(F))
+        da = bis(E, "INSEKTEN.S.um.lampe.some(l => l.n)", 120, 20)
+        F = J("INSEKTEN.S.um.lampe.filter(l => l.n).map(o => [o.x, o.y, o.z, o.n[0], o.n[1]].map(v => +v.toFixed(2)))")
+        ck('the windows are found where the light falls out', da and 1 <= len(F) <= 9, json.dumps(F))
         if F:
             f = F[0]
             stehe(f[0] + f[3] * 2.3, f[1] + f[4] * 2.3, math.degrees(math.atan2(-f[3], -f[4])), 2, 90)

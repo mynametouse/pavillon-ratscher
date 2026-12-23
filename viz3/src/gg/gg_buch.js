@@ -2,7 +2,7 @@
 // Falko, 23.12.2026: „vielleicht im Buch blättern, um einfach mal ein Gefühl dafür zu bekommen, wie es ist, … Zeit in dem Garten zu verbringen“.
 // While one rests (gg/gg_verweilen.js) B or the button takes the book up: two hands hold it open before one's eyes, it stays where it is when one looks
 // up into the garden. A click on a page turns it, dragging a page takes it along as far as one likes, the arrow keys and ‹ › turn too, the wheel brings
-// it nearer. In the evening a candle beside the reader lights the pages.
+// it nearer. In the evening a lantern stands beside the reader, on a hook in the grass, and lights the pages.
 //   · what stands in it: gg/gg_buch_rein.js (a page for every kind that grows here, poems between them); its shape: gg/gg_buch_form.js
 //   · drawn as something held (game/play.js HELD): nothing of the garden cuts into it, sun, sky and the garden's lamps light it
 //   · one shader program for all of it (a picture and a colour at every corner – the soft shadow of the bending sheet is worked out there);
@@ -13,7 +13,7 @@ import { R as GL, cam, scene, stage } from '../core/head.js';
 import { ANISO, markDirty, plain } from '../core/assets.js';
 import { KERN } from '../core/kern.js';
 import { sun, sunDir } from '../garden/env.js';
-import { P } from '../game/walkable.js';
+import { collide, floorInfo, P } from '../game/walkable.js';
 import { cv } from '../game/input.js';
 import { HELD, PLAY } from '../game/play.js';
 import { MOTION } from '../render/render.js';
@@ -21,6 +21,7 @@ import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GGABEND } from './gg_dinge_abend.js';
+import { GGDINGE } from './gg_dinge.js';
 import { GGVREIN } from './gg_verweilen_rein.js';
 import { GGMATTE } from './gg_verweilen_matte.js';
 import { GGVERWEILEN } from './gg_verweilen.js';
@@ -657,26 +658,75 @@ export const GGBUCH = (() => {
     markDirty();
   }
   // By day a page with the sun behind it would be dark grey before the bright garden. The eye gets used to it, and the sunlit lawn and one's own shirt throw
-  // light on it: the sky's light counts for more on the paper, the less the sun itself falls on it (hands and cover a little)
+  // light on it: the sky's light counts for more on the paper, the less the sun itself falls on it (hands and cover a little). While the sun stands low
+  // it counts most: then the sky before one is bright and one's own shade dark (measured 23.12.2026: pages 61, 71, 77 before a sky of 204, 201, 196)
   const _n = new THREE.Vector3();
   function hell(el) {
     const U = HELD.scene.environment ? HELD.scene : scene;
     if (!U.environment) return;
     _n.set(0, 0, 1).applyQuaternion(T.g.quaternion);
     const s = Math.max(0, _n.dot(sunDir)) * sun.intensity * 0.9,
-      f = glatt(clamp((el + 3) / 12, 0, 1)) * (1 - glatt(clamp(s / 1.4, 0, 1)));
+      f = glatt(clamp((el + 3) / 12, 0, 1)) * (1 - glatt(clamp(s / 1.4, 0, 1))),
+      tief = 1 - glatt(clamp((el - 8) / 18, 0, 1));
     for (const m of T.stoffe) {
       m.envMap = U.environment;
       m.envMapRotation.copy(U.environmentRotation);
-      m.envMapIntensity = U.environmentIntensity * (1 + f * (m.userData.papier ? 3.3 : 1.2));
+      m.envMapIntensity = U.environmentIntensity * (1 + f * (m.userData.papier ? 3.3 + 9 * tief : 1.2 + 6 * tief));
     }
     S.hell = f;
   }
-  // ---------------- the candle beside the reader ----------------
+  // ---------------- the lantern beside the reader ----------------
+  // One sees what one reads by: a lantern on a forged hook (a thing of the garden, gg/gg_dinge_licht.js), left of the book in the grass, on the right where
+  // something is in the way, none on a floor or in a house. It stands there from the late afternoon on, is lit at dusk and stays until one gets up.
+  let LAT = null; // { g: the thing | null: no room for it, an: lit }
+  function laterne(da, an) {
+    if (!da) {
+      if (LAT && LAT.g) GGDINGE.weg(LAT.g);
+      LAT = null;
+      return;
+    }
+    if (!LAT) {
+      const L = (LAT = { g: null, an: false }),
+        a = S.lese.yaw * D2R,
+        rx = Math.cos(a),
+        ry = -Math.sin(a),
+        auge = cam.position.y,
+        liegt = VW.R.seat && VW.R.seat.kind === 'lie';
+      for (const r of [-1, 1]) {
+        const x = cam.position.x + Math.sin(a) * 0.9 + rx * 0.54 * r,
+          y = -cam.position.z + Math.cos(a) * 0.9 + ry * 0.54 * r,
+          [z, art] = floorInfo(x, y, P.feet),
+          m = (auge - z + (liegt ? 0.02 : -0.25)) / 0.86,
+          q = [x, y];
+        if (art !== 'ground' || m < 0.8 || m > 1.45 || KERN.inside(x, y, z + 1)) continue;
+        collide(q, z, true);
+        if (Math.hypot(q[0] - x, q[1] - y) > 0.02) continue;
+        GGDINGE.bau('laterne-haken', g => {
+          // (one may have got up in the meantime)
+          if (!g || LAT !== L) return;
+          // its light hangs 11 cm beside the thing's middle: towards the book
+          g.position.set(x + rx * r * 0.11 * m, z, -(y + ry * r * 0.11 * m));
+          g.rotation.y = -a + (r > 0 ? Math.PI : 0);
+          g.scale.setScalar(m);
+          scene.add(g);
+          g.updateMatrixWorld(true);
+          L.g = g;
+          GGDINGE.licht(g, L.an);
+          markDirty(true);
+        });
+        break;
+      }
+    }
+    if (LAT.an !== an) {
+      LAT.an = an;
+      if (LAT.g) GGDINGE.licht(LAT.g, an);
+    }
+  }
+  // what falls from it on the pages
   let kerzeT = 0;
   function kerze(an) {
     if (an) {
-      _o.set(-0.3, 0.13, -0.16).applyQuaternion(_q);
+      _o.set(-0.34, 0.1, -0.17).applyQuaternion(_q);
       GGABEND.melde('vw:buchkerze', {
         x: cam.position.x + _o.x,
         y: -(cam.position.z + _o.z),
@@ -698,6 +748,11 @@ export const GGBUCH = (() => {
       // the first quiet moment: hands, covers and the shader program are made ready
       ruhT += dt;
       if (!S.fertig && VW.ruht && ruhT > 1.4) vorbereiten();
+      // the book is closed, the lantern still there: it goes on with the evening
+      if (LAT && (kerzeT += dt) > 0.5) {
+        kerzeT = 0;
+        laterne(true, DN.sky(DN.jdOf(CLOCK.t)).sunEl < (LAT.an ? 1.2 : 0.5));
+      }
       return;
     }
     if (S.auf < 1 || S.geht) {
@@ -727,6 +782,7 @@ export const GGBUCH = (() => {
       const el = DN.sky(DN.jdOf(CLOCK.t)).sunEl;
       hell(el);
       if (el < 0.5 || S.kerze) kerze(el < 1.2);
+      if (el < 9 || LAT) laterne(true, S.kerze);
     }
   }
   function vorbereiten() {
@@ -798,7 +854,10 @@ export const GGBUCH = (() => {
       zu();
       return true;
     },
-    ende: weg,
+    ende() {
+      weg();
+      laterne(false);
+    },
     bereit: vorbereiten,
   });
   return {
@@ -825,6 +884,7 @@ export const GGBUCH = (() => {
       wendet: S.w ? +S.w.p.toFixed(3) : null,
       bilder: TEX.size,
       kerze: S.kerze,
+      laterne: LAT && LAT.g ? (LAT.an ? 'an' : 'aus') : null,
       ms: S.ms,
       malMs: S.malMs,
       hell: S.hell === undefined ? null : +S.hell.toFixed(2),

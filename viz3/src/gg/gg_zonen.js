@@ -2,7 +2,7 @@
 // Falko, 3.12.2026: „Platz-Finder: beim Setzen und Schieben färbt sich der Boden – grün passt, gelb Hinweis, rot nicht erlaubt.“ The
 // field comes from gbau/gb_zonen.js (the adviser asked cell by cell); this module shows it and follows the mode:
 //   · something armed (the catalogue, later the library) → its field; a thing dragged → the field for it (it is left out of the
-//     others); nothing of both → hidden, unless the switch „Platz-Finder“ is on (default, saved): then for the chosen thing.
+//     others); nothing of both → hidden, unless the switch „Platz-Finder“ is on (default, saved): then for the chosen thing (not on foot).
 //   · the plan: one picture (a canvas) under the outlines, laid over the ground with the projection the plan's overlay hands to its
 //     hooks – seen through tree crowns too, nothing over buildings of today; the reason at the pointer, in the adviser's words.
 //   · Vogelblick and on foot: the same canvas as the texture of one mesh draped over the terrain (heights from KERN.ground), drawn a
@@ -130,6 +130,8 @@ export const GGZONEN = (() => {
     }
     // (echt-bauen assistent: while it is open it has found the place already – the ground stays green)
     if (!U.an || (window.GGASSI && window.GGASSI.U.an)) return null;
+    // natur-verweilen: on foot the ground takes its colours only while something is set or moved – whoever walks through the garden sees the garden
+    if (P.mode === 'walk') return null;
     const gs = G && G.sel && G.sel.art === 'bau' ? G.sel.id : null,
       wahl = ding(ui.sel) || (gs !== null ? ding(gs) : null);
     return wahl && !frei(wahl.typ)
@@ -399,7 +401,7 @@ export const GGZONEN = (() => {
           .map(g => g.text)
           .filter(Boolean)
           .join(' · ');
-        h += `<span class="gg-zonen-e"${tip ? ` title="${esc(tip)}"` : ''}><i class="gg-zonen-f lv${e.lv}"></i>${esc(e.text)}</span>`;
+        h += `<span class="gg-zonen-e"${tip ? ` title="${esc(tip)}"` : ''}><i class="gg-zonen-f lv${e.lv}"></i><span>${esc(e.text).replace('Gewässerrand', 'Gewässerrand&shy;')}</span></span>`;
       }
     }
     U.leg.innerHTML = h;

@@ -64,14 +64,14 @@ export const GGSCHUI = (() => {
     );
   }
   const ZU = ['', 'Allein', 'Zu zweit', 'Zu dritt', 'Zu viert', 'Zu fünft', 'Zu sechst'];
-  // n of the six, in the order L in which they come; a click on the k-th: k people. V: what each number means, [{ kurz: '12', lang: '12 Tage' }]
+  // n of the six, in the order L in which they come; a click on the k-th: k people. V: what each number means, [{ lang: '12 Tage' }] – told in the
+  // line under the row while one points at that head
   const koepfe = (n, L = [0, 1, 2, 3, 4, 5], V = null) =>
-    `<div class="gg-koepfe${V ? ' mit' : ''}" role="radiogroup" aria-label="Wie viele bauen mit?">` +
+    `<div class="gg-koepfe" role="radiogroup" aria-label="Wie viele bauen mit?">` +
     L.map((w, k) => {
       const v = V && V[k];
-      return `<button type="button" role="radio" data-trupp="${k + 1}" aria-checked="${k + 1 === n}" class="${k < n ? 'da' : ''}${k + 1 === n ? ' bis' : ''}" title="${ZU[k + 1]}: ${Q.namen(L.slice(0, k + 1))}${v ? ' – etwa ' + v.lang : ''}" aria-label="${ZU[k + 1]}${v ? ', etwa ' + v.lang : ''}">${kopfBild(w)}${v ? `<i>${v.kurz}</i>` : ''}</button>`;
+      return `<button type="button" role="radio" data-trupp="${k + 1}" aria-checked="${k + 1 === n}" class="${k < n ? 'da' : ''}${k + 1 === n ? ' bis' : ''}" title="${ZU[k + 1]}: ${Q.namen(L.slice(0, k + 1))}${v ? ' – etwa ' + v.lang : ''}" aria-label="${ZU[k + 1]}${v ? ', etwa ' + v.lang : ''}">${kopfBild(w)}${v ? `<i>${ZU[k + 1]} etwa ${v.lang}</i>` : ''}</button>`;
     }).join('') +
-    (V && V.einheit ? `<em>${V.einheit}</em>` : '') +
     '</div>';
   const dauer = m =>
     m >= 90 ? 'etwa ' + String(Math.round(m / 30) / 2).replace('.', ',') + ' Std.' : 'etwa ' + m + ' Min.';

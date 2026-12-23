@@ -154,7 +154,10 @@ export const GGSPIEL = (() => {
       OHR.r[1] = -e[2] / l;
       return OHR;
     },
-    schritt: (x, y, laut) => audio.at('step_grass', x, y, { vol: laut, ref: 7, rate: 0.93 + Math.random() * 0.14 }),
+    // (natur-klang: by what lies there – gravel, boards, wet grass; the recording until its sound is ready)
+    schritt: (x, y, laut) =>
+      (window.KLANG && window.KLANG.schrittBei(x, y, laut)) ||
+      audio.at('step_grass', x, y, { vol: laut, ref: 7, rate: 0.93 + Math.random() * 0.14 }),
     wo: kopf,
     geher,
     teilort,

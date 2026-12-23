@@ -171,7 +171,8 @@ export const GPLAN = (() => {
   // the site changes when a building is moved in the plan view or the construction phase changes: cached by both. What stands is what
   // the phase shows: the pavilion's slab is always taken (the old garage stands on it in phase 0, the pavilion later); the garage at the
   // south end only from phase 1 (garden/garage.js) – in phase 0 its place is free and the two cherry trees there stand (Garten gestalten:
-  // the ideas start from the garden of today, Falko 3.12.2026)
+  // the ideas start from the garden of today, Falko 3.12.2026). natur-haus2: 'garage' is the old one in phase 0, 4 × 4 m, on its slab or where a
+  // draft put it (core/geo.js bldRects, gbau/gb_bestand.js)
   let siteC = null,
     siteK = '';
   // the large house that may stand on the slab some day (an idea: phase 1 and later) – the style gardens keep its place free (gg/gg_ideen.js)
@@ -197,7 +198,7 @@ export const GPLAN = (() => {
     if (siteC && k === siteK) return siteC;
     siteK = k;
     // heute (Falko, 23.12.2026: the large pavilion „existiert noch nicht“): in phase 0 it is the old garage that stands on the slab – or
-    // nothing, where a draft moved it or took it away: the slab may be built on
+    // nothing, where a draft moved it (it is among the buildings below then) or took it away: the slab may be built on
     const slab = [
         [0, 0],
         [4, 0],

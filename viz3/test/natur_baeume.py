@@ -109,6 +109,10 @@ with lib.browser() as b:
            K['baumCalls'] <= VORHER['baumCalls'] and K['baumTris'] <= VORHER['baumTris'] and K['gartenCalls'] <= VORHER['gartenCalls'] and K['gartenTris'] <= VORHER['gartenTris'], json.dumps([VORHER, K]))
         ck('the leaves draw with few programs (the garden’s light, with and without the weather’s sway)', 1 <= K['laub'] <= 4, json.dumps(K))
         ck('the still picture’s ambient occlusion knows the leaves and takes only a quarter of its darkness to them', J("!!(window.BAUMAO && BAUMAO.an)"))
+        # (its mark in the alpha channel must not get as far as the canvas: a leaf in the sun was a flat grey there)
+        al = J("""(() => { GAME.shot(); const gl = GAME.R.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, p = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, p);
+          let n = 0, m = 255; for (let i = 3; i < p.length; i += 4) { if (p[i] < 250) n++; if (p[i] < m) m = p[i]; } return [n, m, w * h]; })()""")
+        ck('… and the finished picture is solid everywhere, leaves too', al[0] == 0, json.dumps(al))
         # through the year: blossom, fruit, each tree with its own days
         def tag(d):
             E(f"LAUBJAHR.setze({d}); 0")

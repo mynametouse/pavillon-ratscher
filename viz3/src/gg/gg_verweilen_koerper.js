@@ -1,7 +1,8 @@
 // ===================== natur-verweilen: one's own body as one sees it lying down or holding a book (GGKOERPER, pure) =====================
-// Lying in the hammock one sees oneself: the shirt's chest at the lower edge of the picture, linen trousers, the knees, bare feet against the sky; reading
-// one sees one's hands. Modelled here as nets: sleeves and trousers as tubes along the limbs with folds where the cloth bends and hangs, feet and hands
-// as one soft body out of rounded bones (a distance field turned into a net), their tone – heel, toes, knuckles, nails – as a place on a small colour
+// Lying in the hammock one sees oneself: the shirt's front at the lower edge of the picture, both hands resting on it, linen trousers, the knees, bare feet
+// against the sky; reading one sees one's hands. Modelled here as nets: the shirt as one cloth laid over chest and belly, its hem loose over the trousers;
+// the trousers as tubes along the legs with folds where the cloth bends and hangs; feet, hands and sleeves
+// as one soft body each out of rounded bones (a distance field turned into a net), their tone – heel, toes, knuckles, nails – as a place on a small colour
 // ramp (uv), so that skin needs one plain material and no program of its own.
 //   GGKOERPER.liegend()           { hemd, hose, haut } in the hammock's frame (x along it to the feet, y to the left, z up; loaded cloth: GGVREIN.form)
 //   GGKOERPER.hand(griff)         { haut, aermel } a right hand and its sleeve in the hand's own frame (gg/gg_buch.js poses them)
@@ -621,7 +622,7 @@ export const GGKOERPER = (() => {
           { p: v(K, A, 0.58), a: 0.068, b: 0.054 },
           { p: v(K, A, 0.76), a: 0.066, b: 0.05 },
         ],
-        72
+        58
       ),
       lang = 0.84;
     return rohr(R, [0, 0, 1], {
@@ -644,81 +645,228 @@ export const GGKOERPER = (() => {
       },
     });
   }
-  function hemd() {
-    const R = linie(
-      [
-        { p: [-0.68, 0, 0.862], a: 0.02, b: 0.008 },
-        { p: [-0.62, 0, 0.862], a: 0.085, b: 0.03 },
-        { p: [-0.54, 0, 0.85], a: 0.15, b: 0.062 },
-        { p: [-0.43, 0, 0.822], a: 0.188, b: 0.096 },
-        { p: [-0.32, 0, 0.797], a: 0.196, b: 0.108 },
-        { p: [-0.2, 0, 0.775], a: 0.186, b: 0.108 },
-        { p: [-0.08, 0, 0.757], a: 0.178, b: 0.101 },
-        { p: [0.03, 0, 0.748], a: 0.182, b: 0.1 },
-        { p: [0.1, 0, 0.744], a: 0.19, b: 0.099 },
-      ],
-      78
-    );
-    // linen lying on a body: folds across the belly that run together at the sides, some from the arm pits, small ones between the buttons,
-    // the hem open and wavy
-    const falten = (w, s, u) => {
-      const ph = w - PI,
-        oben = 0.5 + 0.5 * cos(ph),
-        neben = min(1, abs(ph) / 0.5);
-      const quer =
-        falte(s * 21 + 1.3 * sin(ph * 1.7 + 0.6) + 0.4) *
-        glatt(0.36, 0.66, u) *
-        (0.35 + 0.65 * oben) *
-        (0.45 + 0.55 * neben);
-      const schraeg = falte(s * 13 - abs(ph) * 2.6 + 0.9) * glatt(0.66, 0.25, u) * glatt(0.06, 0.2, u);
-      const zug =
-        falte(s * 41 - abs(ph) * 3.4 + 0.3 * sin(s * 17)) * glatt(0.12, 0.3, u) * glatt(1.25, 0.25, abs(ph)) * neben;
-      const saum = glatt(0.86, 1, u) * (0.5 + 0.5 * sin(ph * 7 + 0.8)) * 0.9;
-      // … and wide soft waves: a shirt never lies as smooth as skin
-      const weich = sin(s * 9.5 + ph * 2.3 + 0.7) * sin(s * 5.3 - ph * 3.1) * glatt(0.08, 0.3, u);
-      return 0.0165 * quer + 0.0125 * schraeg + 0.0075 * zug + 0.0055 * weich + 0.007 * saum;
+  // a smooth curve through [x, value] pairs, x rising: slopes from the neighbours, flat beyond both ends
+  const kurve = P => {
+    const m = P.map((p, i) => {
+      const a = P[max(0, i - 1)],
+        b = P[min(P.length - 1, i + 1)];
+      return (b[1] - a[1]) / (b[0] - a[0]);
+    });
+    return x => {
+      if (x <= P[0][0]) return P[0][1];
+      let i = 1;
+      while (i < P.length && P[i][0] < x) i++;
+      if (i === P.length) return P[i - 1][1];
+      const a = P[i - 1],
+        b = P[i],
+        h = b[0] - a[0],
+        t = (x - a[0]) / h,
+        t2 = t * t,
+        t3 = t2 * t;
+      return (
+        (2 * t3 - 3 * t2 + 1) * a[1] +
+        (t3 - 2 * t2 + t) * h * m[i - 1] +
+        (3 * t2 - 2 * t3) * b[1] +
+        (t3 - t2) * h * m[i]
+      );
     };
-    const H = rohr(R, [0, 0, 1], { seg: 64, falten });
-    // the front with its buttons: a flat double strip down the middle, its edges standing up a little
-    const pos = [],
-      uv = [],
-      idx = [],
-      Q = [-0.083, -0.079, -0.068, 0.068, 0.079, 0.083];
-    let s = 0;
-    for (let i = 0; i < R.length; i++) {
-      const r = R[i],
-        t = ein(minus(R[min(R.length - 1, i + 1)].p, R[max(0, i - 1)].p));
-      if (i) s += hypot(...minus(r.p, R[i - 1].p));
-      const e = ein(plus([0, 0, 1], t, -punkt([0, 0, 1], t))),
-        q = kreuz(t, e);
-      Q.forEach((ph, k) => {
-        const f = falten(PI + ph, s, r.u) + [-0.001, 0.0019, 0.0021, 0.0021, 0.0019, -0.001][k],
-          p = plus(plus(r.p, e, cos(ph) * (r.b + f)), q, -sin(ph) * (r.a + f));
-        pos.push(...p);
-        uv.push(ph * 0.18 + 0.5, s * 1.02);
-        if (i && k) {
-          const a = (i - 1) * Q.length + k - 1;
-          idx.push(a, a + Q.length, a + 1, a + 1, a + Q.length, a + Q.length + 1);
+  };
+  // a soft rounded ridge once every 2π, narrower with a higher k (falte has a crease on its back: too sharp for a shirt lying loose)
+  const welle = (x, k = 3) => pow(0.5 + 0.5 * cos(x), k);
+  // ---------------- the shirt: one cloth laid over chest, belly and the top of the trousers ----------------
+  // On its back a body is flat and wide: the front runs nearly level, the sides go down into the hammock. The hem hangs loose over the trousers, farther
+  // out than they are all the way round (a unit test measures it), so the two never cut through each other.
+  const HEMD = (() => {
+    const oben = kurve([
+        [-0.69, 0.838],
+        [-0.62, 0.862],
+        [-0.54, 0.878],
+        [-0.43, 0.886],
+        [-0.32, 0.882],
+        [-0.2, 0.872],
+        [-0.08, 0.867],
+        [0.03, 0.869],
+        [0.1, 0.875],
+      ]),
+      breit = kurve([
+        [-0.69, 0.05],
+        [-0.655, 0.07],
+        [-0.62, 0.135],
+        [-0.56, 0.168],
+        [-0.45, 0.176],
+        [-0.3, 0.168],
+        [-0.17, 0.172],
+        [-0.06, 0.19],
+        [0.03, 0.204],
+        [0.1, 0.208],
+      ]),
+      mitte = kurve([
+        [-0.69, 0.83],
+        [-0.6, 0.8],
+        [-0.45, 0.78],
+        [-0.2, 0.766],
+        [0.1, 0.76],
+      ]),
+      eckig = kurve([
+        [-0.5, 2.4],
+        [-0.2, 2.6],
+        [0.02, 3],
+      ]);
+    // the body's surface: x along it, t across (0 the middle, ±1 its widest line, beyond that round to the back)
+    const flaeche = (x, t) => {
+      const s = sin((PI / 2) * t),
+        n = eckig(x),
+        c = mitte(x);
+      return [x, breit(x) * s, c + (abs(t) > 1 ? -1 : 1) * (oben(x) - c) * pow(max(0, 1 - pow(abs(s), n)), 1 / n)];
+    };
+    const e = 0.004,
+      senkrecht = (x, t) =>
+        ein(kreuz(minus(flaeche(x + e, t), flaeche(x - e, t)), minus(flaeche(x, t + e), flaeche(x, t - e))));
+    // the hem: longer in the middle than at the sides, a little uneven
+    const saum = t => 0.076 - 0.05 * min(1, t * t) - 0.06 * max(0, abs(t) - 1) + 0.003 * sin(t * 8 + 0.6);
+    // where the arms lie the cloth is pressed flat
+    const ruht = (x, y) => {
+      let k = 1;
+      for (const A of ARME) {
+        const v = [A.finger[0] - A.ellbogen[0], A.finger[1] - A.ellbogen[1]],
+          l = v[0] * v[0] + v[1] * v[1],
+          q = clamp(((x - A.ellbogen[0]) * v[0] + (y - A.ellbogen[1]) * v[1]) / l, 0, 1);
+        k = min(k, glatt(0.025, 0.07, hypot(x - A.ellbogen[0] - v[0] * q, y - A.ellbogen[1] - v[1] * q)));
+      }
+      return 0.2 + 0.8 * k;
+    };
+    // loose linen: long folds from the arm pits down to the belly, waves that end in the hem, all of it softly uneven. Always outwards (m)
+    const falten = (x, t) => {
+      const v = abs(t),
+        s = t < 0 ? -1 : 1,
+        y = breit(x) * sin((PI / 2) * t);
+      const schraeg =
+          welle(2 * PI * (1.55 * v + 2.5 * (x + 0.42)) + 0.7 * sin(9 * x + s) + (s > 0 ? 0.5 : 1.7), 4) *
+          glatt(0.12, 0.34, v) *
+          glatt(-0.56, -0.4, x) *
+          glatt(0.06, -0.1, x),
+        haengt =
+          welle(2 * PI * (2.3 * t + 0.16 * sin(10 * x) + 0.21), 2) *
+          glatt(-0.16, 0.05, x) *
+          (0.45 + 0.55 * glatt(0.1, 0.4, v)),
+        weich = 0.5 + 0.5 * sin(x * 21 + t * 3.7 + 0.7) * sin(x * 9.1 - t * 6.3 + 0.4),
+        // the front is held by its buttons and stands up a little between them
+        knoepft = (0.5 - 0.5 * cos((2 * PI * (x + 0.46)) / 0.085)) * glatt(0.3, 0.04, v) * glatt(-0.52, -0.44, x);
+      return (0.0125 * schraeg + 0.0095 * haengt + 0.0065 * weich + 0.0032 * knoepft) * ruht(x, y);
+    };
+    // the cloth itself, `mehr` metres over its own surface
+    const punktAuf = (x, t, mehr = 0) => plus(flaeche(x, t), senkrecht(x, t), falten(x, t) + mehr);
+    // how far out a point lies: 0 the body's axis, 1 the cloth, more outside
+    const innen = ([x, y, z]) => {
+      const n = eckig(x),
+        c = mitte(x);
+      return pow(pow(abs(y) / breit(x), n) + pow(abs(z - c) / (oben(x) - c), n), 1 / n);
+    };
+    return { flaeche, senkrecht, saum, falten, punktAuf, innen, breit, mitte };
+  })();
+  function hemd() {
+    const VON = -0.69,
+      NT = 54,
+      NX = 62,
+      WEIT = 1.42,
+      // the last centimetres: the seam's stitched line, the edge, the edge turned under (from the hem, over the cloth)
+      ENDE = [
+        [0.0145, 0],
+        [0.012, -0.0011],
+        [0.0095, 0.0006],
+        [0.0015, 0.0009],
+        [0, -0.0006],
+        [0.0012, -0.0058],
+      ];
+    const reihen = t => {
+      const bis = HEMD.saum(t),
+        L = [];
+      for (let i = 0; i <= NX; i++) L.push([VON + (bis - 0.02 - VON) * (i / NX), 0]);
+      for (const [d, m] of ENDE) L.push([bis - d, m]);
+      return L;
+    };
+    // a cloth over the columns T (each { t, m: metres over the shirt })
+    const bahn = T => {
+      const pos = [],
+        uv = [],
+        idx = [],
+        n = T.length,
+        S = T.map(c => reihen(c.t)),
+        nr = S[0].length;
+      for (let i = 0; i < nr; i++)
+        for (let k = 0; k < n; k++) {
+          const [x, m] = S[k][i];
+          pos.push(...HEMD.punktAuf(x, T[k].t, m + (T[k].m || 0)));
+          uv.push(T[k].t * 0.26 + 0.5, x);
+          if (i && k) {
+            const a = (i - 1) * n + k - 1;
+            idx.push(a, a + n, a + 1, a + 1, a + n, a + n + 1);
+          }
         }
-      });
-    }
-    const P = Float32Array.from(pos),
-      I = Uint32Array.from(idx);
-    H.leiste = { pos: P, nor: normalen(P, I), uv: Float32Array.from(uv), idx: I };
+      const P = Float32Array.from(pos),
+        I = Uint32Array.from(idx);
+      return { pos: P, nor: normalen(P, I), uv: Float32Array.from(uv), idx: I };
+    };
+    const T = [];
+    for (let k = 0; k <= NT; k++) T.push({ t: WEIT * ((2 * k) / NT - 1) });
+    const H = bahn(T);
+    // the front with its buttons: a double strip three centimetres wide, both edges stitched
+    H.leiste = bahn(
+      [
+        [-0.0152, -0.0008],
+        [-0.0147, 0.0016],
+        [-0.0122, 0.0012],
+        [-0.0098, 0.002],
+        [0.0098, 0.002],
+        [0.0122, 0.0012],
+        [0.0147, 0.0016],
+        [0.0152, -0.0008],
+      ].map(([y, m]) => ({ t: (2 / PI) * Math.asin(y / 0.18), m }))
+    );
     return H;
   }
-  // the buttons of the shirt: small discs down the front strip → [{ p, n }]
-  function knoepfe(H) {
-    const out = [],
-      L = H.leiste,
-      nr = L.pos.length / 18;
-    for (const u of [0.3, 0.44, 0.58, 0.72, 0.86]) {
-      // the middle of the strip: between its two inner corners
-      const i = Math.round(u * (nr - 1)) * 18,
-        m = (a, k) => (a[i + 6 + k] + a[i + 9 + k]) / 2;
-      out.push({ p: [0, 1, 2].map(k => m(L.pos, k)), n: ein([0, 1, 2].map(k => m(L.nor, k))) });
-    }
-    return out;
+  // where the buttons of the shirt sit, down the front strip: frames for gestellt (z out of the cloth)
+  const knoepfe = () =>
+    [-0.46, -0.375, -0.29, -0.205, -0.12, -0.035, 0.045].map(l => {
+      const z = HEMD.senkrecht(l, 0),
+        y = ein(kreuz(z, [1, 0, 0]));
+      return { o: HEMD.punktAuf(l, 0, 0.002), x: kreuz(y, z), y, z };
+    });
+  // a button of horn, 12 mm: a round rim, a shallow dish, four holes. uv x: 0.5 the horn, 0.9 a hole
+  function knopf() {
+    const dreh = (x, y, R, seg, u) => {
+      const pos = [],
+        uv = [],
+        idx = [];
+      R.forEach(([h, a], i) => {
+        for (let k = 0; k < seg; k++) {
+          const w = (k / seg) * 2 * PI,
+            o = (i - 1) * seg,
+            n = (k + 1) % seg;
+          pos.push(x + cos(w) * a, y + sin(w) * a, h);
+          uv.push(u, 0.5);
+          if (i) idx.push(o + k, o + n, o + seg + k, o + n, o + seg + n, o + seg + k);
+        }
+      });
+      const P = Float32Array.from(pos),
+        I = Uint32Array.from(idx);
+      return { pos: P, nor: normalen(P, I), uv: Float32Array.from(uv), idx: I };
+    };
+    const HORN = [
+        [0, 0.0053],
+        [0.0012, 0.006],
+        [0.0023, 0.0058],
+        [0.0027, 0.0049],
+        [0.0021, 0.004],
+        [0.0019, 0.0001],
+      ],
+      LOCH = [
+        [0.0019, 0.00085],
+        [0.0021, 0.0001],
+      ],
+      L = [dreh(0, 0, HORN, 18, 0.5)];
+    for (const a of [-1, 1]) for (const b of [-1, 1]) L.push(dreh(a * 0.0014, b * 0.0014, LOCH, 7, 0.9));
+    return zusammen(L);
   }
   function fussAn(F, B) {
     const r = PI / 180,
@@ -750,73 +898,152 @@ export const GGKOERPER = (() => {
       g = [0.052, 0, 0.085];
     return gestellt(F, { o: plus(plus(B.knoechel, x, -g[0]), z1, -g[2]), x, y, z: z1 }, B.spiegel);
   }
-  // the right arm: the sleeve turned up at the elbow, the bare forearm across the belly, the hand resting there
-  const ARM = {
-    hand: [-0.034, -0.076, 0.885], // the wrist
-    x: [0.59, 0.807, 0.02],
-    schulter: [-0.44, -0.186, 0.83],
-    lang: 0.235,
-  };
-  function arm() {
-    const x = ein(ARM.x),
-      z = ein(plus([-0.1, 0.02, 1], x, -punkt([-0.1, 0.02, 1], x))),
-      y = kreuz(z, x),
-      H = hand({
-        finger: [
-          [16, 24, 12, 5],
-          [18, 27, 13, 0.5],
-          [21, 28, 14, -4],
-          [24, 30, 15, -10],
-        ],
-        daumen: [34, 20, 12, 16],
-        arm: ARM.lang,
-        h: 0.0046,
-      }),
-      M = { o: ARM.hand, x, y, z },
-      ell = plus(ARM.hand, x, -ARM.lang + 0.012),
-      R = linie(
-        [
-          { p: plus(ARM.schulter, [-0.03, 0.05, 0]), a: 0.06, b: 0.05 },
-          { p: ARM.schulter, a: 0.068, b: 0.062 },
-          { p: plus(ARM.schulter, minus(ell, ARM.schulter), 0.5), a: 0.062, b: 0.058 },
-          { p: plus(plus(ARM.schulter, minus(ell, ARM.schulter), 0.93), [-0.012, -0.012, 0]), a: 0.057, b: 0.055 },
-          { p: plus(ell, x, 0.045), a: 0.053, b: 0.051 },
-          { p: plus(ell, x, 0.07), a: 0.0525, b: 0.0505 },
-        ],
-        40
-      ),
-      A = rohr(R, [0, 0, 1], {
-        seg: 28,
-        falten: (w, s, u) => {
-          const ph = w - PI;
-          return (
-            0.0055 * falte(s * 34 + sin(ph) * 1.7) * glatt(0.25, 0.6, u) * glatt(0.93, 0.8, u) +
-            0.004 * falte(s * 19 - ph * 0.9) +
-            (u > 0.9 ? 0.005 : u > 0.87 ? 0.0025 : 0)
-          );
-        },
+  // ---------------- both arms: the elbows beside one in the cloth, the hands resting on the belly ----------------
+  // hand: the wrist seen from above, weg: the way the forearm points; the right hand lies low, the left one higher up, across
+  const ARME = [
+    {
+      hand: [-0.046, -0.074],
+      weg: [0.62, 0.78],
+      schulter: [-0.475, -0.162, 0.82],
+      spiegel: false,
+      finger3: [
+        [5, 15, 10, 4],
+        [6, 16, 10, 0],
+        [8, 18, 11, -4],
+        [11, 20, 12, -9],
+      ],
+      daumen: [34, 2, 12, 16],
+    },
+    {
+      hand: [-0.178, 0.022],
+      weg: [0.2, -0.98],
+      schulter: [-0.475, 0.162, 0.82],
+      spiegel: true,
+      finger3: [
+        [14, 25, 14, 2.5],
+        [16, 28, 15, -0.5],
+        [19, 30, 16, -4],
+        [23, 32, 17, -8],
+      ],
+      daumen: [28, 4, 14, 18],
+    },
+  ].map(A => {
+    const l = hypot(...A.weg),
+      w = A.weg.map(v => v / l);
+    return Object.assign(A, {
+      weg: w,
+      ellbogen: [A.hand[0] - w[0] * 0.245, A.hand[1] - w[1] * 0.245, 0.878],
+      finger: [A.hand[0] + w[0] * 0.17, A.hand[1] + w[1] * 0.17],
+    });
+  });
+  // the sleeve, rolled up over the elbow: a soft body round two bones, so that its bend stays round, with creases running out of the crook of the arm
+  function aermel(S, E, x) {
+    const LANG = 0.088, // from the elbow to the end of the sleeve
+      R = [0.054, 0.0445, 0.0418],
+      o = minus(E, S),
+      lo = hypot(...o),
+      d1 = ein(o),
+      C = plus(E, x, LANG),
+      hoch = d => ein(plus([0, 0, 1], d, -d[2])),
+      e1 = hoch(d1),
+      q1 = kreuz(d1, e1),
+      e2 = hoch(x),
+      q2 = kreuz(x, e2),
+      // the crook of the arm: into the bend, and across it in the arm's plane
+      innen = ein(minus(x, d1)),
+      quer = ein(plus(d1, innen, -punkt(d1, innen))),
+      // where on the arm: [metres from the shoulder, angle round it (0 on top)]
+      ort = p => {
+        const v = minus(p, S),
+          w = minus(p, E),
+          a = punkt(v, d1),
+          b = punkt(w, x);
+        return b > a - lo && b > 0
+          ? [lo + b, Math.atan2(punkt(w, q2), punkt(w, e2))]
+          : [a, Math.atan2(punkt(v, q1), punkt(v, e1))];
+      },
+      f = p => {
+        const v = minus(p, S),
+          w = minus(p, E),
+          a = clamp(punkt(v, d1) / lo, 0, 1),
+          b = clamp(punkt(w, x) / LANG, 0, 1.3),
+          A = hypot(...plus(v, d1, -a * lo)) - misch(R[0], R[1], a),
+          B = hypot(...plus(w, x, -b * LANG)) - misch(R[1], R[2], min(1, b)),
+          d = zusatz(A, B, 0.032);
+        if (abs(d) > 0.02) return d;
+        const [s, ang] = ort(p),
+          r = hypot(...w),
+          ph = Math.atan2(punkt(w, quer), punkt(w, innen));
+        return (
+          d -
+          0.0045 * welle(ph * 7 + 0.8, 2) * glatt(0.076, 0.048, r) * glatt(2.4, 1.3, abs(ph)) -
+          0.0035 * welle(ang * 2 + s * 21, 2) * glatt(lo, lo - 0.08, s)
+        );
+      },
+      K = [0, 1, 2].flatMap(i => [
+        min(S[i] - 0.075, E[i] - 0.066, C[i] - 0.062),
+        max(S[i] + 0.075, E[i] + 0.066, C[i] + 0.062),
+      ]),
+      zu = p => max(f(p), punkt(minus(p, C), x) + 0.014),
+      N = netz(zu, K, 0.0098, p => {
+        const [s, ang] = ort(p);
+        return [0.5 + ang * 0.05, s];
       });
-    return { haut: gestellt(H, M), aermel: A };
+    // the cuff: turned up twice, a band of its own with round edges, closing in towards the skin
+    const M = [
+      [-0.0345, 0.0385],
+      [-0.0338, 0.0442],
+      [-0.0315, 0.0456],
+      [-0.004, 0.0458],
+      [-0.0012, 0.045],
+      [0, 0.0428],
+      [0.0006, 0.026],
+    ].map(([l, r], i) => ({ p: plus(C, x, l), a: r, b: r * 0.97, u: i / 6 }));
+    return zusammen([N, rohr(M, [0, 0, 1], { seg: 32 })]);
+  }
+  function arm(A) {
+    const wo = HEMD.flaeche(A.hand[0], (2 / PI) * Math.asin(A.hand[1] / HEMD.breit(A.hand[0]))),
+      W = [A.hand[0], A.hand[1], wo[2] + 0.028],
+      x = ein(minus(W, A.ellbogen)),
+      z = ein(plus([0, 0, 1], x, -x[2])),
+      H = hand({ finger: A.finger3, daumen: A.daumen, arm: 0.2, h: 0.0056 });
+    return { haut: gestellt(H, { o: W, x, y: kreuz(z, x), z }, A.spiegel), aermel: aermel(A.schulter, A.ellbogen, x) };
   }
   let LIEGT = null;
   function liegend() {
     if (LIEGT) return LIEGT;
-    const F = fuss(0.005),
+    const F = fuss(0.006),
       H = hemd(),
-      A = arm(),
+      A = ARME.map(arm),
       B = LAGE_K.beine;
     const fuesse = zusammen(B.map(b => fussAn(F, b)));
     LIEGT = {
-      hemd: zusammen([H, H.leiste, A.aermel]),
-      knoepfe: knoepfe(H),
+      hemd: zusammen([H, H.leiste, ...A.map(a => a.aermel)]),
+      knoepfe: knoepfe(),
       hose: zusammen([hosenbein(B[0], 1), hosenbein(B[1], -1)]),
-      haut: zusammen([fuesse, A.haut]),
-      // (the arm for itself: it is not there while the hands hold a book)
+      haut: zusammen([fuesse, ...A.map(a => a.haut)]),
+      // (the arms for themselves: they are not there while the hands hold a book)
       ohneArm: { hemd: H.idx.length + H.leiste.idx.length, haut: fuesse.idx.length },
       auge: LAGE_K.auge.slice(),
     };
     return LIEGT;
   }
-  return { rohr, linie, netz, feld, knochenAus, normalen, zusammen, gestellt, fuss, hand, liegend, TON, LAGE: LAGE_K };
+  return {
+    rohr,
+    linie,
+    netz,
+    feld,
+    knochenAus,
+    normalen,
+    zusammen,
+    gestellt,
+    fuss,
+    hand,
+    liegend,
+    knopf,
+    TON,
+    HEMD,
+    LAGE: LAGE_K,
+  };
 })();
 if (typeof window !== 'undefined') window.GGKOERPER = GGKOERPER;

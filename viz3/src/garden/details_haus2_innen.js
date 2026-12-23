@@ -466,9 +466,10 @@ export function atelierDinge(C) {
         eisen,
         { k: 'b', seg: 6 }
       );
+    // (the north one ends short of the apron on its hook by the door)
     for (const [y, s] of [
       [-1.41, 1],
-      [1.4, -1],
+      [1.3, -1],
     ])
       G.an({ x, y, z, dreh: -90 }, () =>
         T.vorhang(G, 0.36, s > 0 ? 1.08 : 1.02, 0xeee6d3, { band: 0.58, zu: s, streifen: 0xb98a5a })
@@ -812,7 +813,10 @@ export function wohnwagenDinge(CV) {
       { schief: 0.04 }
     )
   );
-  K.an({ x: -1.62, y: 0.3, z: zf + 0.66, dreh: 72 }, () => T.buch(K, 0.024, 0.2, 0.14, 0x3f5a46));
+  // (it lies on its side: a book stands in its own frame)
+  K.an({ x: -1.62, y: 0.3, z: zf + 0.656, dreh: 72 }, () =>
+    K.an({ x: 0.1, y: 0.07, neig: -90 }, () => T.buch(K, 0.024, 0.2, 0.14, 0x3f5a46))
+  );
   // ---- a string of lights between the lockers, at the bed and over the table ----
   for (const [x, z] of [
     [-2.12, 2.26],
@@ -834,7 +838,7 @@ export function wohnwagenDinge(CV) {
   // ---- on the table: a doily under the lantern, cards, two glasses of tea ----
   CV.deko = new THREE.Group();
   E.an({ x: 1.65, y: 0, z: zf + 0.72 }, () => T.deckchen(E, 0.15));
-  T.flamme(E, [1.65, 0, zf + 0.815], 0.034); // in the lantern (its model stands here); a flame shows only after dark
+  T.flamme(E, [1.65, 0, zf + 0.829], 0.03); // on the candle in the lantern (its model stands here); a flame shows only after dark
   E.an({ x: 1.72, y: 0.26, z: zf + 0.72, dreh: 100 }, () => T.karten(E));
   for (const [x, y] of [
     [1.55, 0.31],
@@ -867,10 +871,17 @@ export function wohnwagenDinge(CV) {
   CV.table.add(CV.deko);
   GROOMS.push((x, y, z) => CV.inside(x, y, z));
   // ---- in the evening its windows shine too: somebody is there ----
-  const F = scheinfenster(
-    g,
-    (CV.windows || []).map(([s, x0, x1, z0, z1]) => ['x', x0, x1, s * 1.112, z0, z1, s])
-  );
+  // (the big panes at both ends too – carport.js wrapHole: the rear one upright, the front one bends back with the roof's round, in four strips)
+  const bug = [0, 12.5, 25, 37.5].map(a => [
+      -1.88 - 0.636 * Math.cos((a * Math.PI) / 180),
+      1.96 + 0.636 * Math.sin((a * Math.PI) / 180),
+    ]),
+    F = scheinfenster(g, [
+      ...(CV.windows || []).map(([s, x0, x1, z0, z1]) => ['x', x0, x1, s * 1.112, z0, z1, s]),
+      ['y', -0.7, 0.7, 2.516, 1.57, 2.232, 1],
+      ['y', -0.85, 0.85, bug[0][0], 1.29, 1.96, -1],
+      ...bug.slice(1).map(([x, z], i) => ['y', -0.85, 0.85, bug[i][0], bug[i][1], z, -1, x]),
+    ]);
   // the lantern on the table is lit when somebody is in there after dark and the ceiling light is off (the garden's one light goes to it)
   const KEY = 'wagen-laterne',
     B = CV.b;
@@ -879,11 +890,11 @@ export function wohnwagenDinge(CV) {
     b: B,
     lx: CV.cvx + 1.65,
     ly: CV.cvy,
-    z: zf + 1.02,
+    z: zf + 1.34, // (well above the table: from close by the doily under the lantern burnt out)
     mat: null,
     glow: 0,
-    dist: 3.9,
-    inten: 2.6,
+    dist: 4.2,
+    inten: 3.0,
     color: 0xffb060,
     sw: null,
     label: '',

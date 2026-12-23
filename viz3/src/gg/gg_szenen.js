@@ -87,8 +87,8 @@ export const GGSZENEN = (() => {
   function heutig(b) {
     const ph = window.PHASE | 0,
       e = { key: b.key, name: b.name, gen: b.gen, h: b.h, P: b.foot };
-    // (V23b: GPLAN.site() names the old garage itself as long as it stands on the slab)
-    if (b.key === 'garage' && ph < 1 && !GARAGE.stand) return Object.assign(e, { alt: true });
+    // (V23b: GPLAN.site() names the old garage itself – natur-haus2: also where a draft put it)
+    if (b.key === 'garage' && ph < 1) return Object.assign(e, { alt: true });
     if (b.key !== 'pavillon' || ph >= 5) return e;
     // (a draft took the garage away or moved it: then it is not on the slab)
     if (ph > 0 || GARAGE.stand) return null;
@@ -1182,13 +1182,7 @@ export const GGSZENEN = (() => {
     GG.taste('x', () => (mische(), true), { wenn: () => wenn() || frisch() });
     GG.taste('+', () => (groesse(S.g + 1), true), { wenn });
     GG.taste('-', () => (groesse(S.g - 1), true), { wenn });
-    if (GG.hilfe && GG.hilfe.zeile)
-      GG.hilfe.zeile({
-        id: 'szenen',
-        order: 12,
-        was: 'Fertige Ecken',
-        wie: 'Links eine Ecke wählen, in den Garten klicken: alles auf einmal, danach jedes Ding für sich.',
-      });
+    // (natur-ordnung: no line of its own in the help – a corner is set like every other card, „Setzen“ says so)
     // a set table: what stands on it can be taken off piece by piece
     GG.eigenschaften.teil({
       id: 'szene-auf',
