@@ -317,6 +317,12 @@ test('eine Bank wird erst beim Verschieben aus dem Sammelnetz genommen: kein Dre
     GBBEST.setze({ ['h:ws-' + key]: { dx: 1, dy: 0.5, da: 90 } });
     assert.ok(S.g && S.g.children.length, key + ' hat jetzt eigene Netze');
     assert.equal(dreiecke(), n0, key + ': gleich viele Dreiecke');
+    // (who draws copies of the nets must notice that a part of them is gone: render/farb_buendel.js compares the version of the index)
+    BUILD.werkstatt.root.traverse(o => {
+      const g = o.isMesh && o.userData.wsOrt && o.geometry;
+      if (g && g.index && g.index.count < g.attributes.position.count)
+        assert.ok(g.index.version > 0, `${key}: ${o.name} gilt als geändert`);
+    });
     assert.ok(S.cols.length, key + ' hat einen Kasten');
     // the net lies within the footprint (what overhangs a little: handles, a sheet)
     const r = GBBEST.ding('h:ws-' + key).r,
