@@ -16,11 +16,12 @@
 //   GBFERN.amGarten()               the measured trees put right that stand in or at the garden now, as the site's list has its trees
 //   GBFERN.imBild(x0, y0, x1, y1)   those that stand in a rectangle [{ idx, x, y, r, h, wo }]
 import * as THREE from 'three';
+import { scene } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, whenLoaded } from '../core/assets.js';
 import { COL } from '../core/geo.js';
 import { rebuildGrids } from '../game/walkable.js';
-import { STRAUCHREG } from '../garden/trees.js';
+import { STRAUCHREG, TREEG } from '../garden/trees.js';
 import { GBLAGE } from './gb_lage.js';
 import { GBSTRAUCH } from './gb_strauch.js';
 import { GBFERNREIN as R } from './gb_fernbaum_rein.js';
@@ -156,9 +157,10 @@ export const GBFERN = (() => {
     else Z.set(idx, { dx: e.dx, dy: e.dy, h: e.h, r: e.r, weg: e.weg });
   }
   // the bounding spheres of the meshes that draw a changed instance: the camera's cut and the levels by distance go by them
+  // (a shrub's mesh of twigs alone is not in the picture – bark and leaves are one there: those that share its matrices stand in the garden's tree group)
   function kugeln() {
     for (const im of NEU)
-      for (const m of im.parent ? im.parent.children : [im])
+      for (const m of im.parent ? im.parent.children : [im, ...TREEG.children, ...scene.children])
         if (m.isInstancedMesh && m.instanceMatrix === im.instanceMatrix) {
           m.computeBoundingSphere();
           if (m.boundingBox) m.computeBoundingBox();

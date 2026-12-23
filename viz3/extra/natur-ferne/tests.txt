@@ -1,4 +1,4 @@
 # v27-ferne: every tree one sees put right with a real mouse in three views, and what stood under the pointer before (own trees, small things, buildings)
 natur_ferne
-garten_bestand2
+garten_bestand
 garten_richtig

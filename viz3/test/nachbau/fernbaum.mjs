@@ -44,11 +44,13 @@ E(`window.FB = {
   bild(idx) {
     const q = FB.satz(idx), m = new THREE.Matrix4(), [im, i] = q.inst[0];
     im.getMatrixAt(i, m);
-    const e = m.elements, c = q.col >= 0 && q.col != null ? GAME.COL[q.col] : null, s = im.boundingSphere;
+    const e = m.elements, c = q.col >= 0 && q.col != null ? GAME.COL[q.col] : null, gemalt = [];
+    // every mesh in the picture that draws this instance
+    for (const g of im.parent ? [im.parent] : [TREEG, GAME.scene]) for (const n of g.children) if (n.isInstancedMesh && n.instanceMatrix === im.instanceMatrix) gemalt.push(n);
     return { x: +e[12].toFixed(2), y: +(-e[14]).toFixed(2), z: +e[13].toFixed(2), hoch: +Math.hypot(e[4], e[5], e[6]).toFixed(4), rec: [q.x, q.y, +q.h.toFixed(2), +q.r.toFixed(2)],
       col: c ? [+((c[0] + c[1]) / 2).toFixed(2), +((c[2] + c[3]) / 2).toFixed(2), c[7] === 1e9] : null,
       stamm: idx < 2e6 ? WCOL.treeAt(q.x, q.y, 0.1) >= 0 : null,
-      drin: !s || s.center.distanceTo(new THREE.Vector3(e[12], e[13], e[14])) <= s.radius + 0.01 };
+      drin: gemalt.length > 0 && gemalt.every(n => !n.boundingSphere || n.boundingSphere.center.distanceTo(new THREE.Vector3(e[12], e[13] + q.h * 0.6, e[14])) <= n.boundingSphere.radius + 0.05) };
   },
   netze: () => { let n = 0; GAME.scene.traverse(o => o.isMesh && n++); return n; },
   // where the tree is met by a click in the picture as it is now – null: not seen, or something stands before it
@@ -392,6 +394,30 @@ async function lauf() {
       );
       BILDER[idx] = nach;
     }
+  }
+  // … and one of the garden's own, taken along and set down two metres further: one step back
+  {
+    const b = J(`GGBEST.baeume().filter(b => b.h < 14 && !b.neu)[0]`);
+    E(`GAME.setView3(false, true); GAME.view(${b.x - 8}, ${b.y}, 1.62, 90, -6); GG.waehle('baum', ${b.idx}); 0`);
+    T.schritt(3);
+    const q = J(`FB.pix(${b.x - 2}, ${b.y}, 0)`),
+      ja = J(`GGBEST.nimmMit(${b.idx})`);
+    E(`FB.maus('pointermove', ${q[0]}, ${q[1]}, 0); 0`);
+    T.schritt(3);
+    E(`FB.maus('pointerdown', ${q[0]}, ${q[1]}, 1); FB.maus('pointerup', ${q[0]}, ${q[1]}, 0); 0`);
+    T.schritt(2);
+    const n = J(`GBBEST.baum(${b.idx})`);
+    pruefe(
+      'zu Fuß: auch ein Baum im eigenen Garten lässt sich umsetzen',
+      ja && Math.hypot(n.x - b.x + 2, n.y - b.y) < 0.6 && n.richtig,
+      [b.x, b.y, n.x, n.y]
+    );
+    E('GG.verlauf.zurueck(); 0');
+    const z = J(`GBBEST.baum(${b.idx})`);
+    pruefe('… ein Schritt „Rückgängig“ stellt ihn zurück', z.x === b.x && z.y === b.y && z.richtig === b.richtig, [
+      z.x,
+      z.y,
+    ]);
   }
   // ---------------- how long the search under the pointer takes ----------------
   E(`GG.ansicht('vogel'); 0`);
