@@ -32,6 +32,7 @@ export const GGFENSTER = (() => {
     falt: null, // the thing whose properties a window has folded ('' nothing was chosen then)
     klein: false, // the properties are folded because of a window
     oben: 0,
+    seiten: '', // the windows at the sides
   };
   const $ = id => document.getElementById(id);
   const safe = (f, d) => {
@@ -148,6 +149,20 @@ export const GGFENSTER = (() => {
     const r = el.getBoundingClientRect();
     return r.width > 4 && r.height > 4 ? [r.left - H.left, r.top - H.top, r.right - H.left, r.bottom - H.top] : null;
   }
+  const seitlich = w => w.platz === 'links' || w.platz === 'rechts';
+  // how far the panels at both sides reach into the picture, with a gap at each side of them: the library, the properties, the windows (GG.planRahmen)
+  function neben() {
+    const H = feld().getBoundingClientRect();
+    let l = 0,
+      r = 0;
+    for (const el of [GG.el.bib, GG.el.eig, ...[...S.da.values()].filter(seitlich).map(elVon)]) {
+      const q = kasten(el, H);
+      if (!q || q[2] - q[0] > H.width * 0.6) continue;
+      if (q[0] + q[2] < H.width) l = Math.max(l, q[2] + 12);
+      else r = Math.max(r, H.width - q[0] + 12);
+    }
+    return [l, r];
+  }
   // ---------------- room for the garden ----------------
   const merkeAn = (k, v) => {
     const t = v ? '1' : '';
@@ -193,6 +208,14 @@ export const GGFENSTER = (() => {
       S.eng = e;
       GG.bibliothek.eng(e);
       return; // (it draws the library anew and comes back here)
+    }
+    // … and the plan with the whole garden slides into what they leave free (gg/gg_rueck.js)
+    const seiten = W.filter(seitlich)
+      .map(w => w.id)
+      .join();
+    if (seiten !== S.seiten) {
+      S.seiten = seiten;
+      KERN.emit('gg:seiten', { seiten });
     }
     // the free part of the picture: from the last panel at the left to the first one at the right
     let l = 12,
@@ -320,7 +343,7 @@ export const GGFENSTER = (() => {
     GG = g;
     KERN.on('gg:modus', d => {
       S.reihe = [];
-      S.sel = '';
+      S.sel = S.seiten = '';
       S.eng = S.klein = false;
       S.falt = null;
       if (!(d && d.on)) S.seite = 'rechts';
@@ -342,6 +365,7 @@ export const GGFENSTER = (() => {
     esc,
     ordne,
     merke,
+    neben,
     frage: () => (S.frag = true), // after a drag: is the thing under the properties now?
     // for tests and the console
     get reihe() {

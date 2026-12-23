@@ -278,6 +278,18 @@ with lib.browser() as b:
             ck('Esc closes one window at a time, the one opened last first', [len(r) for r in R] in ([2, 1, 0, 0], [1, 0, 0, 0]) and not (len(R[0]) == 2 and R[1] != R[0][:1]), json.dumps(R))
             E("HUD.setMenu(false)")
 
+            # the plan with the whole garden slides beside the window and back; one moved by hand stays where it is
+            GR = """(() => { const P = GAME.P, st = document.getElementById('stage'), H = st.clientHeight, W = st.clientWidth, m = P.th / H, h = MN.host().getBoundingClientRect(), r = st.getBoundingClientRect(), o = [r.left - h.left, r.top - h.top];
+              const L = GPLAN.site().boundary.map(q => SITEPLAN.topBild(q[0] - P.tx, q[1] - P.ty)).map(q => [o[0] + W / 2 + q[0] / m, o[1] + H / 2 - q[1] / m]), X = L.map(q => q[0]), Y = L.map(q => q[1]); return [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)].map(Math.round); })()"""
+            frei(); E("GG.ansicht('plan', { ganz: true })"); lande(); settle(6); r0 = J(GR)
+            pg.click('#ggtop [data-gg=listen]'); settle(12); time.sleep(0.3); settle(8); r1 = J(GR); k1 = J("MN.teile()"); bild('31_plan_neben_listen')
+            pg.keyboard.press('Escape'); settle(12); time.sleep(0.3); settle(8); r2 = J(GR)
+            ck('the plan with the whole garden slides beside „Plan & Listen“, and back when it closes', r1[2] <= k1['ggpop'][0] and r1[0] >= 12 and r1[2] < r0[2] - 60 and r2 == r0, json.dumps([r0, r1, k1.get('ggpop'), r2]))
+            E("GAME.P.th = 40; GAME.P.tx += 6"); settle(3); r3 = J(GR); pg.click('#ggtop [data-gg=listen]'); settle(12); r4 = J(GR); pg.keyboard.press('Escape'); settle(6)
+            pg.click('#ggbib [data-bib=zu]'); settle(8); r5 = J(GR); pg.click('#ggbib [data-bib=auf]'); settle(6)
+            ck('… a plan that was zoomed or moved by hand stays as it is, also when the library folds', r3 == r4 == r5, json.dumps([r3, r4, r5]))
+            E("GG.ansicht('vogel', { ganz: true })"); lande()
+
             # the same windows on larger screens: only measured
             for (w, h) in ((1536, 730), (1920, 950)):
                 groesse(w, h); rot = []
