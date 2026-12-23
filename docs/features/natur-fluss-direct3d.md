@@ -26,4 +26,5 @@ was=fertig
 - Lauf 8: der gemischte Stand V25b (a8b81c0e mit diesem Zweig) neben der Seite live; was das neue Raumlicht (`uRLK`) je Programm kostet. Ergebnis: keine Übersetzungsfehler, 139 Programme; Shader-Schritt
   27,8 → 10,6 s und 16,2 → 6,8 s; ein Bild 473 bis 480 ms (live 481 bis 493). Das Raumlicht kostet je Programm rund 4 bis 8 %.
 - Lauf 9: V25b mit und ohne das neue Raumlicht – was kostet es je Bild. Ergebnis: nichts Messbares (412 bis 426 ms mit, 408 bis 424 ohne).
-- Lauf 10: ein Klick auf einen fertigen Garten in V25b unter dem Profiler – was hält die Seite dort 1,7 s an?
+- Lauf 10: ein Klick auf einen fertigen Garten in V25b unter dem Profiler – was hält die Seite dort 1,7 s an? Ergebnis: Der Garten steht nach 30 s; viele Aufgaben hintereinander, keine einzelne Wartezeit
+  auf die Grafik sticht heraus (am größten `getProgramParameter` mit 0,6 s). Das Profil trennt einzelne Aufgaben nicht, die Frage bleibt offen.
