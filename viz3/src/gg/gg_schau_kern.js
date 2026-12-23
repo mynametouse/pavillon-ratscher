@@ -628,7 +628,7 @@ export const GGSCHKERN = (() => {
       _ort = [0, 0],
       _zu = [0, 0, 0],
       // ort: where he stands, zu: the head of the one he does it with (natur-trupp)
-      _gr = { an: _an, n: _n, teil: null, dauer: 0, boden: 0, ziel: null, ort: _ort, zu: null, becher: false },
+      _gr = { an: _an, n: _n, teil: null, dauer: 0, boden: 0, ziel: null, ort: _ort, zu: null, becher: false, film: 0 },
       _hd = { l: _l, r: _r };
     const zuWelt = (p, o) => {
       o[0] = ort.x + p[0] * c - p[1] * s;
@@ -642,8 +642,12 @@ export const GGSCHKERN = (() => {
         g = U.boden(q[0], q[1]);
       return z > 0.03 ? Math.max(gz + z, Math.abs(g - gz) < 0.3 ? g : -1e9) : g;
     };
+    // natur-trupp: on to the next screw close by on one's knees: the hands are there already, body and feet follow (gg/gg_hand.js uebergang)
+    const _ru = { tut: 'griff', t: 0, hand: false, ding: null, einhand: false, blick: null };
+    const rutscht = (o, q) => Object.assign(_ru, { x: q.x, y: q.y, z: o.z, az: q.az1, g: q.g, seg: q });
     // one person of the state o put into the picture
     function zeigePerson(w, o, dt, rang) {
+      if (!rang && !o.g && o.seg && o.seg.rutsch) o = rutscht(o, o.seg.rutsch);
       const f = figur(w),
         q = zuOrt(o.x, o.y),
         z = fuss(o.x, o.y, o.z),
@@ -680,6 +684,7 @@ export const GGSCHKERN = (() => {
         if (g.art === 'schauen') _an[2] = Math.min(_an[2], z + 1.55);
         _gr.teil = g.teil;
         _gr.dauer = g.film || g.b - g.a; // (natur-trupp: a sign takes the film's seconds, not those of the time lapse)
+        _gr.film = g.film || (B.D ? (g.b - g.a) / Math.max(0.5, Q.raffer(B.D, B.tn)) : 0);
         _gr.boden = z;
         _ort[0] = q[0];
         _ort[1] = q[1];
@@ -868,12 +873,23 @@ export const GGSCHKERN = (() => {
         }
       }
     }
+    // natur-trupp: the boards still on his shoulder while he kneels down with one of them – with the body as it is drawn, not as he stands
+    const _mi = [0, 0, 0];
+    function mitIhm(o) {
+      const e = LEUTE[o.bei],
+        v = e && e.fig && e.fig.senkt && e.sichtbar ? e.fig.senkt(o.art === 'schulter') : null;
+      if (!v) return o.m;
+      _mi[0] = o.m[0] + v[0] * c + v[1] * s;
+      _mi[1] = o.m[1] - v[0] * s + v[1] * c;
+      _mi[2] = o.m[2] + v[2];
+      return _mi;
+    }
     // ---- the picture of this moment ----
     function zeige(dt) {
       const D = B.D;
       B.tn = Q.natur(D, B.tf);
       Q.stand(P, D, B.tn, S);
-      for (const o of S.teile.values()) Z.setze(o.id, o.m, o.q, o.s, o.da);
+      for (const o of S.teile.values()) Z.setze(o.id, o.bei < 0 ? o.m : mitIhm(o), o.q, o.s, o.da);
       loecher();
       hilfen(B.tn);
       Z.schicke();

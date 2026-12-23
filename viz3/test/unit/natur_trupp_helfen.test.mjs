@@ -130,6 +130,27 @@ test('the tool goes with the hand: on the way to the work, back to the hip, and 
   assert.equal(zeug.g.visible, false, 'put away at the hip');
 });
 
+test('floorboards: the bundle is put down where the last one belongs, then each is pushed to its place – none hangs over somebody who kneels', () => {
+  const i = W.schritte.findIndex(s => /Dielen/.test(s.titel)),
+    { P, D } = spiele(2, i),
+    S = Q.neuerStand(),
+    boden = Math.min(...W.schritte[i].setzt.map(id => R.masseJetzt(P, id, i).box[4]));
+  let n = 0;
+  for (const L of D.leute)
+    for (const q of L) {
+      if (!q.g || !q.setzt || !q.setzt.stoss || q.trag.length > 1) continue;
+      n++;
+      Q.stand(P, D, (q.a + q.b) / 2, S);
+      for (const [id, T] of D.teile) {
+        const ab = T.find(e => e.art === 'ablegen'),
+          o = S.teile.get(id);
+        if (ab && ab.X.leute[0] === q.g.wer && q.a > ab.b && o.m[2] > boden + 0.45)
+          assert.fail(id + ' hangs at ' + o.m[2].toFixed(2) + ' m');
+      }
+    }
+  assert.ok(n >= 6, n + ' boards from a pile');
+});
+
 test('a break now and then: everybody at the table with a mug; signs only with free hands and never instead of work', () => {
   const P = R.plane(W, { leute: 4 }),
     i = [...P.rast][0];

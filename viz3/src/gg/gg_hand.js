@@ -18,6 +18,7 @@
 //                             shafts of a barrow. As long as it is out of reach the figure waits with hanging arms
 //   F.griff(art, { an, n, teil, seite, dauer, boden, ziel }, t)   works at an = [x, y, z], n = [nx, ny] from there to the person; t: seconds since it began
 //       seite: 'oben' | 'vorn' | 'unten' – from where the tool works (else: from above below chest height, from the front above it)
+//       film: how many seconds of the picture's own time it lasts (a time lapse: the body gets there faster; may be left out)
 //       ziel (setzen, legen; may be left out): [x, y, z] where the middle of the part ends – the figure steps up to it, a platform gets its height
 //       → { treffer: how many blows so far, tief: 0…1 how far the tool is in, rel: [dx, dy, dz] a part being set is still away from its place }
 //   F.ruhe([x, y, z]?)        stands and looks there
@@ -1147,7 +1148,8 @@ export const GGHAND = (() => {
       }
       return k;
     }
-    const _gm = new V3();
+    const _gm = new V3(),
+      _sk = [0, 0, 0];
     // the middle of the two hands on the part, in the figure's frame; null when there is none in the hands
     function greifen() {
       if (!T || !T.box) return null;
@@ -1301,6 +1303,7 @@ export const GGHAND = (() => {
         R.guertel = [R.n.Neck, R.n.LeftShoulder, R.n.LeftArm, R.n.RightShoulder, R.n.RightArm];
         R.nase = new V3(0, 0, 1).applyQuaternion(R.n.Head.wq.clone().invert());
         R.scheitel = new V3(0, 1, 0).applyQuaternion(R.n.Head.wq.clone().invert()); // natur-trupp
+        R.steht = [R.n.Spine2.wp.clone(), R.n.RightArm.wp.clone()]; // natur-trupp: chest and shoulder of who stands upright
         R.lies(BAS);
         model.traverse(x => {
           if (x.isMesh) {
@@ -1375,6 +1378,18 @@ export const GGHAND = (() => {
       behalte(an) {
         S.behalte = !!an;
       },
+      // natur-trupp: how far his chest (or his shoulder) is now from where it is when he stands upright at his place: [east, north, up] – what
+      // else he carries goes with it; null as long as he only stands or walks
+      senkt(schulter) {
+        if (!R || !g.visible || (!K && UE.w >= 1)) return null;
+        const w = K ? 1 : 1 - glatt(UE.w);
+        zuWelt(_a.copy((schulter ? R.n.RightArm : R.n.Spine2).wp));
+        _b.copy(R.steht[schulter ? 1 : 0]).applyQuaternion(qF(S.az, _q));
+        _sk[0] = (_a.x - _b.x - S.x) * w;
+        _sk[1] = (-_a.z + _b.z - S.y) * w;
+        _sk[2] = (_a.y - _b.y - S.z) * w;
+        return _sk;
+      },
       takt(dt) {
         if (!R) return;
         S.t += Math.max(0, dt);
@@ -1435,6 +1450,8 @@ export const GGHAND = (() => {
             BK.an = false;
             griffStart(S.art, o);
             if (Math.abs(K.fr.z - hv) > 0.25) UE.dauer = 0.6 + 0.5 * Math.abs(K.fr.z - hv); // up or down a platform
+            // natur-trupp: in the time lapse he is there before it is over (o.film: how long one sees this grip, seconds)
+            if (o.film) UE.dauer = Math.min(UE.dauer, Math.max(0.09, o.film * 0.55));
           } else K = null;
           Kkey = key;
         }

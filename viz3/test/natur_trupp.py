@@ -1,5 +1,5 @@
 # natur-trupp: how many build along (gbau/gb_trupp.js, gg/gg_schau_trupp.js, gg_schau_buch.js) in the workplace of the garden mode, where the
-# garden really lies (`?gg=1&lage=echt`). The row of heads stands in the section „Echt bauen“ with its sentence; two raise a wall in two goes, one
+# garden really lies, as it is today (`?gg=1&lage=echt&bauphase=0`). The row of heads stands in the section „Echt bauen“ with its sentence; two raise a wall in two goes, one
 # alone puts it on a trestle, four in one go; six have side work; the number changes while the film runs and while one builds along; figures of
 # those who are not there are not to be seen; the clock follows. Pictures in out/natur_trupp/.
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9214 --serve natur_trupp
@@ -14,7 +14,7 @@ ck = lib.Checks('natur_trupp')
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, 1366, 768, errs, tier='mittel')
-    lib.boot(pg, port, '?gg=1&lage=echt')
+    lib.boot(pg, port, '?gg=1&lage=echt&bauphase=0')
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 

@@ -6,33 +6,52 @@ haben beim Bauen.“ Auftrag: `docs/plans/auftraege/natur-gemeinsam.md`, Thema `
 ## Was neu ist
 
 - **Eine Reihe kleiner Köpfe** (Falko, Christoph, Sarah, Ronald, dazu ein Helfer und eine Helferin ohne Vorbild): ein Klick auf den dritten Kopf,
-  und drei bauen. Sie steht im Abschnitt „Echt bauen“ der Eigenschaften, auf der Karte beim Zuschauen und beim Selbstbauen. Daneben, was das für
-  genau diesen Bau heißt: „Zu zweit in 12 Tagen fertig. Am Samstagvormittag steht das Gerippe.“
+  und drei bauen. Sie steht im Abschnitt „Echt bauen“ der Eigenschaften, auf der Karte beim Zuschauen und beim Selbstbauen. Unter jedem Kopf
+  stehen die Tage (oder Stunden), daneben, was das für genau diesen Bau heißt: „Zu zweit in 12 Tagen fertig. Am Samstagvormittag steht das
+  Gerippe.“
 - **Die Zahl ändert, was man sieht**, auch mitten im Film und beim Selbstbauen:
   - *Allein*: eins nach dem anderen. Große Platten trägt man hochkant an der Seite, lange schwere Hölzer zieht man mit einem Ende auf dem Boden,
-    Klobiges schiebt man auf Rundhölzern. Eine Pfette kommt mit einem Ende auf den Pfosten, dann geht man hinüber und hebt das andere. Eine Wand
-    geht in zwei Anläufen hoch: auf zwei Böcke, umgreifen, hochdrücken; unten hält eine Anschlaglatte.
-  - *Zu zweit*: Langes und Schweres zu zweit, die Wand ebenfalls mit Absetzen auf den Böcken.
+    Klobiges schiebt man auf Rundhölzern. Eine Pfette kommt mit einem Ende auf den Pfosten, in eine Gabel aus zwei angeschraubten Brettchen, dann
+    geht man hinüber und hebt das andere. Eine Wand geht in zwei Anläufen hoch: die Stützen schon an den liegenden Rahmen geschraubt, auf zwei
+    Böcke, umgreifen, hochdrücken; unten hält eine Anschlaglatte. Wo der Plan keine Stützen hat, hält eine Schraubzwinge.
+  - *Zu zweit*: Langes und Schweres zu zweit, die Wand ebenfalls mit Absetzen auf den Böcken. Dann hält einer sie fest, bis die Stützen
+    angenagelt sind – eine Wand steht nie von selbst.
   - *Ab drei* läuft vieles zugleich, zu viert steht die Wand in einem Zug.
-  - *Wer gerade nichts zu tun hat*, hält das Arbeitsgerüst fest, sägt zu, was als Nächstes kommt, oder zeichnet es am Stapel an.
+  - *Wer gerade nichts zu tun hat*, hält das Arbeitsgerüst fest, sägt zu, was als Nächstes kommt, zeichnet es am Stapel an – oder zeigt den
+    beiden mit dem langen Brett, wie weit noch, und hebt den Daumen.
+- **Sie arbeiten zusammen**: Wer zu zweit etwas aufhebt, schaut den anderen an und nickt, dann heben beide. Vor der Wand zählt einer an. Zwei mit
+  einem Balken bleiben an seinen Enden und drehen ihn um die Ecke. Wer im Weg stünde, wartet kurz oder tritt beiseite; am Stapel ist immer nur einer.
+- **Das Werkzeug liegt in der Hand**, vom Griff an den Gürtel bis zurück dorthin, und bleibt darin auf dem Weg vom einen Nagel zum nächsten. Unten
+  am Boden rutscht man auf den Knien weiter, statt für jede Schraube aufzustehen.
+- **Pausen**: ein paarmal im Bau stehen alle am Tisch, trinken aus Bechern und sehen einander an; zwischendurch ein Schluck aus der Flasche oder
+  der Ärmel über die Stirn.
 - **Die Karte des Schritts** sagt, wann er dran ist (Do 9:55), wie lange er mit diesen Leuten dauert, und was zu tun ist, wo Hände fehlen – oder
   wer im Weg steht, wenn es zu viele sind. In der Leiste läuft die Uhr der Baustelle mit („Tag 4 · Do 10:45“).
+- **Das Bauheft** rechnet mit den gewählten Leuten: auf dem Titel „Zu viert etwa 9 Tage, allein 21, zu zweit 12“, ein Blatt „Mit wie vielen?“ mit
+  Balken für einen bis sechs und der Tabelle „Dafür fehlt allein eine Hand“ (Schritt, wie viele, was man tut, wenn niemand da ist), Zeiten je Schritt.
 
 ## Technik
 
 | Datei | Was |
 |---|---|
-| `gbau/gb_trupp.js` (GBTRUPP, rein) | Arbeit je Schritt in Personenminuten, wie viele zugleich Platz haben, wie viele Hände das schwerste Teil braucht, Ratschlag, Zeitplan mit Pausen, Sonntag, Wartezeit |
-| `gg/gg_schau_trupp.js` (GGTRUPP) | die Wahl (Speicher `pav-trupp-v1`), der Zeitplan eines Plans, Reihe und Satz, Ereignis `trupp:neu` |
-| `gg/gg_schau_rein.js` | sechs Leute (`LEUTE`), `P.da` = wer da ist, `trupp(n, ich)`, `besetze(P, da)` |
-| `gg/gg_schau_buch.js` | das Drehbuch mit jeder Zahl: neue Tragarten `seite`, `zieh`, `schieb`; `setzeInZwei`; `hub` (Wand in zwei Anläufen); `nebenher` (Arbeit nebenbei); `D.hilfen` (Böcke, Anschlaglatte) |
-| `gg/gg_schau_kern.js` | nur wer da ist, wird geladen und gezeigt; `B.besetze(da)`, `B.hilfen(t)` |
-| `gg/gg_mitbau.js` | `GGMIT.leute(da)`: jemand kommt oder geht, Fertiges bleibt fertig |
+| `gbau/gb_trupp.js` (GBTRUPP, rein) | Arbeit je Schritt in Personenminuten, wie viele zugleich Platz haben, wie viele Hände das schwerste Teil braucht, Ratschlag (`rat`), Zeitplan mit Pausen, Sonntag, Wartezeit; `vergleich(W)` (1–6 Leute), `alsText(W)` („Allein etwa 21 Tage, zu zweit 12 …“), `hilfe(W)` (was allein nicht geht) |
+| `gg/gg_schau_trupp.js` (GGTRUPP) | die Wahl (Speicher `pav-trupp-v1`), der Zeitplan eines Plans, Reihe und Satz, `jetzt()`, Ereignis `trupp:neu` |
+| `gg/gg_schau_rein.js` | sechs Leute (`LEUTE`), `P.da` = wer da ist, `trupp(n, ich)`, `besetze(P, da)`, `P.rast` = vor welchen Schritten Pause ist |
+| `gg/gg_schau_buch.js` | das Drehbuch mit jeder Zahl: Tragarten `seite`, `zieh`, `schieb`; `setzeInZwei` und `gabel`; `hub` (Wand in zwei Anläufen), `hefte` (Stützen am liegenden Rahmen), `lassLos`/`HALTER` (jemand hält); `nebenher`; `nacheinander`, `platz` und `freiAb` (ein Platz, eine Zeit); `reibung`/`gleich` (den anderen vorlassen); `paarWege`; `leben` (Zeichen), `rast`, `inDerHand` (Werkzeug bleibt, Rutschen); `entzerrer` (tritt rechtzeitig beiseite) |
+| `gg/gg_schau_kern.js` | nur wer da ist, wird geladen und gezeigt; `B.besetze(da)`; Böcke, Latten, Zwingen, Gabeln (`D.hilfen`) |
+| `gg/gg_hand_gesten.js` | trinken (Flasche, Becher), einweisen, halt, Daumen, Stirn – als Griffe neben denen in `gg_hand_griffe.js` |
+| `gg/gg_hand_dabei.js` (GGDABEI) | das Werkzeug geht mit der Hand, wenn der Körper noch unterwegs ist, und bleibt zwischen zwei Stellen darin |
+| `gg/gg_mitbau.js` | `GGMIT.leute(da)`: jemand kommt oder geht, Fertiges bleibt fertig; `GGMIT.handwerk` (unten) |
+| `gbau/gb_heft.js`, `gb_heft_seiten.js`, `gg/gg_heft.js` | Titel, Blatt „Mit wie vielen?“, Zeiten für die gewählten Leute |
 
 **Das Modell:** Die Minuten eines Schritts gelten für den Trupp des Werkplans; zwei bis vier Leute leisten davon das 1,7- bis 2,2-Fache einer
 Person, der Rest hält, schaut, wartet. Jede weitere Hand bringt etwas weniger (0,95 · 0,78 · 0,66 · 0,52 · 0,44), höchstens so viele, wie an den
 Stellen des Schritts und auf der Fläche Platz haben; wer keinen Platz hat, bereitet das Nächste vor. Fehlende Hände kosten Zeit (Stütze, zweiter
 Anlauf). 25 kg trägt einer, 60 kg zwei, 95 kg drei; alles über 3 m zwei. **Alles angenommen**, so steht es auch da.
+
+**Niemand steht im anderen:** Das Drehbuch kennt für jeden Platz, von wann bis wann dort jemand arbeitet, und sucht Wege und Plätze danach aus; wer
+zu früh käme, wartet, bevor er losgeht. Was übrig bleibt, räumt `entzerrer` ab: Er geht den Schritt einmal in Zehntelsekunden durch und lässt
+Gehende und Wartende rechtzeitig beiseitetreten, nie schneller, als man geht.
 
 ## Schnittstelle für `hand` („Selbst Hand anlegen“) und alle, die wissen wollen, wer gerade was baut
 

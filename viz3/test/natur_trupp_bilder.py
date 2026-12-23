@@ -1,7 +1,7 @@
 # natur-trupp: how it looks when one, two, three … build – a series of pictures to look at, without the panels, near the people: the same
-# moments of a garden house (and of a pergola) with crews of different size, in the freest place of the garden as it really lies
-# (`?gg=1&lage=echt`). Checks go along with every picture: standing feet stay on the ground, hands are at the tool, and on every picture of the
-# film in between the tool lies in the hand. Pictures in out/natur_trupp_bilder/: <step>_<crew>_<moment>.png, …_nah: close to one of them
+# moments of a garden house (and of a pergola) with crews of different size, in the freest place of the garden as it really lies and as it is
+# today, with the garage (`?gg=1&lage=echt&bauphase=0`). Checks go along with every picture: standing feet stay on the ground, hands are at the
+# tool, and on every picture of the film in between the tool lies in the hand. Pictures in out/natur_trupp_bilder/: <step>_<crew>_<moment>.png
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9214 --serve natur_trupp_bilder
 import sys, os, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -38,7 +38,7 @@ AUS = "(() => { const e = document.createElement('style'); e.textContent = '#ggs
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, 1100, 700, errs, tier='mittel')
-    lib.boot(pg, port, '?gg=1&lage=echt')
+    lib.boot(pg, port, '?gg=1&lage=echt&bauphase=0')
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 

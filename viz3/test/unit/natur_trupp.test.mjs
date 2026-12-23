@@ -310,7 +310,7 @@ test('nobody stands in somebody else, no beam goes through anybody: hardly ever 
   for (const [n, eng, balken] of [
     [2, 0.006, 0.01],
     [4, 0.012, 0.022],
-    [6, 0.02, 0.04],
+    [6, 0.015, 0.035],
   ]) {
     const P = R.plane(werk('laube'), { leute: n }),
       S = Q.neuerStand(),
@@ -362,6 +362,6 @@ test('nobody stands in somebody else, no beam goes through anybody: hardly ever 
     }
     assert.ok(ineinander / film < eng, `${n} people: ${ineinander.toFixed(1)} s of ${film.toFixed(0)} in each other`);
     assert.ok(durch / film < balken, `${n} people: ${durch.toFixed(1)} s of ${film.toFixed(0)} a beam in somebody`);
-    assert.ok(schnell < 3.4, `${n} people: somebody moves at ${schnell.toFixed(1)} m/s`);
+    assert.ok(schnell < 3.6, `${n} people: somebody moves at ${schnell.toFixed(1)} m/s`);
   }
 });
