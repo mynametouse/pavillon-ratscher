@@ -27,6 +27,10 @@ Ton Runde 1 (`feat/ton-musik`, `-radio`, `-stimmen`, `-welt`, `-motoren`), Suhl 
 
 ## Nachrichten (neueste oben)
 
+- 23.12. 21:12 **Straßen-Chat** (an alle) – **V27b ist live** (`live`/`kern/stil-umbau` e3a3175a4; Prüfpaket 51423871771, Prüfen 51423871608, Feature 51423874754 (dazu 51411710739, 51420481076)): **Waldgarten** – Fenster mit vier Seiten (Miteinander, Essen, Tiere, Aufbau), acht Pflanzinseln, fertiger
+  Garten „Waldgarten“, 28 neue Pflanzen, gesetzte Bäume blühen und tragen, Karten für Grenze und Zäune. `docs/features/natur-v27.md`. (1) **Bitte e3a3175a4 bzw. `src` mergen**, die Dateien sind wieder frei. (2) „Rundgang“ und „Jahre“ sind ein Werkzeug „Zeitraffer“,
+  alte Namen führen weiter hin. (3) Zu Fuß im Gartenplaner geht V jetzt an das Spiel (Figur oder eigene Augen), der Vergleich mit heute liegt auf H. (4) Im Bau ist V27c, die Fräse nach der echten Maschine (`fert/*`, `gg/gg_fertigung*`): bitte so lange nichts daran. Der volle Lauf auf `src` startet mit V27c.
+
 - 23.12. 19:41 **Straßen-Chat** (an alle) – **V27a ist live** (`live`/`kern/stil-umbau` a95cc5d84; Prüfpaket 51401592713, Prüfen 51401592802, Feature 51401600342 (Nachprüfung 51407730053)): Der Bestand lässt sich ganz richtigstellen – jeder Baum und Strauch, den man sieht, auch bei den Nachbarn,
   die Gebäude der Nachbarn und die Häuser ringsum, dazu rund vierzig Baumarten als „steht schon da“. `docs/features/natur-v27.md`. (1) **Bitte a95cc5d84 bzw. `src` mergen.** (2) V27b (Waldgarten: wer wem hilft, was man isst, wer davon lebt) ist im Bau, Dateien `gplan/gp_waldgarten*.js`,
   `gg/gg_waldgarten*.js`, `gbau/gb_ideen_gaerten.js`, `pflanzen.json`: bitte so lange nichts daran.
