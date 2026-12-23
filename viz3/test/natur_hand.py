@@ -1,4 +1,4 @@
-# natur-hand: „Selbst machen“ (gg/gg_selbst*.js) in the garden mode where the garden really lies (`?gg=1&lage=echt`). While the arbour is built, one
+# natur-hand: „Selbst machen“ (gg/gg_selbst*.js) in the garden mode where the garden really lies (`?gg=1&lage=echt`, building phase 0: as it is today, with the garage). While the arbour is built, one
 # takes the step over: the camera flies into one's own eyes, the rule is laid on, marked, squared over, sawn, with a mouse that really moves; what
 # came out is told in words and stays on the part; the film goes on. Pictures of every moment in out/natur_hand/.
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9223 --serve natur_hand          the trestles: marking, sawing
@@ -17,7 +17,7 @@ W, H = 1366, 768
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, W, H, errs, tier='mittel')
-    lib.boot(pg, port, '?gg=1&lage=echt')
+    lib.boot(pg, port, '?gg=1&lage=echt&bauphase=0')
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 
@@ -162,7 +162,7 @@ with lib.browser() as b:
             lib.until(pg, "!GGSELBST.an", 20)
             steps(6)
             bild('d1_film_geht_weiter')
-            ck('back in the film, at the same step, it goes on', E(f"GGSCHAU.an && GGSCHAU.B.i === {i} && GGSCHAU.B.laeuft && !GGSCHAU.B.hand && !document.querySelector('#ggselbst')"))
+            ck('back in the film, at the same step, it goes on after what was done', E(f"GGSCHAU.an && GGSCHAU.B.i === {i} && GGSCHAU.B.tf > 1 && GGSCHAU.B.laeuft && !GGSCHAU.B.hand && !document.querySelector('#ggselbst')"), str(E("[GGSCHAU.B.i, GGSCHAU.B.tf]")))
             # ---- Esc gives the step back at any time ----
             E("GGSELBST.starte()")
             bis('tun', 30)
@@ -218,6 +218,32 @@ with lib.browser() as b:
             lib.until(pg, "GGSCHAU.B.P.da.every(w => { const e = GGSCHAU.B.LEUTE[w]; return e && e.fig && e.fig.da(); })", 120)
             steps(20)
             n0 = kosten()
+            # ---- the bearer itself: two carry it, one's own end onto the pencil marks ----
+            ck('two carry the bearer', nimm('Lagerh', 'einpassen') and E("GGSELBST.S.K.S.ph") in ('heran', 'richten'))
+            steps(8)
+            bild('g1_zu_zweit')
+            bis('richten', 8)
+            steps(16)
+            bild('g2_daneben')
+            sagt = E("GGSELBST.S.K.S.hinweis")
+            u = J("GGSELBST.S.zeig")
+            for _ in range(300):
+                X = J("(K => { const X = K.S.last, m = K.P.bild([0, 0, 0.07])[2] * Math.tan(K.P.K.fov * Math.PI / 360); return [X.x, X.y, m]; })(GGSELBST.S.K)")
+                if max(abs(X[0]), abs(X[1])) < 0.0009:
+                    break
+                u = [u[0] - X[0] * 0.09 / (X[2] * W / H), u[1] - X[1] * 0.09 / (X[2] * 1.25)]
+                pg.mouse.move((u[0] + 1) / 2 * W, (1 - u[1]) / 2 * H)
+                steps(1, 0.04)
+            steps(14)
+            bild('g3_auf_dem_riss')
+            passt = E("GGSELBST.S.K.S.hinweis")
+            ck('the other one says how far, and when it fits', 'Noch' in sagt and 'Passt' in passt, json.dumps([sagt, passt], ensure_ascii=False))
+            klick()
+            bis('karte', 8)
+            steps(6)
+            bild('g4_liegt')
+            ck('the beam lies on its marks', J("GGSELBST.S.stufe")[-1] >= 2, json.dumps(J("GGSELBST.S.erg")[-1]))
+            zurueck()
             # ---- the level on a bearer: a wedge lifts its end ----
             ck('the level is laid on a real bearer', nimm('Lagerh', 'waage') and E("GGSELBST.S.K.S.ziel") == 'liegt')
             bis('stellen')
@@ -330,6 +356,34 @@ with lib.browser() as b:
             ck('a tap and three or four blows', J("GGSELBST.S.stufe")[-1] >= 2, json.dumps(J("GGSELBST.S.erg")[-1]))
             zurueck()
             ck('the film goes on as if nothing had been', E("GGSCHAU.an && !GGSCHAU.B.hand && GGSCHAU.B.laeuft"))
+            # ---- on foot: a runner walks to the marker and presses E; at a grip his own hands take over ----
+            E("GGSCHAU.B.zu(5); GGSCHAU.wechsle('selbst')")
+            steps(6)
+            LAUF = """(n => { const M = GGMIT.M, P = GAME.P, A = GGMIT.AKT, R = GGSCHREIN, B = GGSCHAU.B; if (!window.LAUF) window.LAUF = { weg: null, k: '', e: 0 }; const L = window.LAUF;
+              for (let j = 0; j < n && !GGSELBST.an; j++) { GAME.step(0.05); if (!GGMIT.M || PLAY.hold) continue; const p = GGMIT.M.tat && A.pos(); if (!p) continue;
+                const d = Math.hypot(p[0] - P.x, p[1] - P.y);
+                if (d < A.r() * 0.6) { P.yaw = Math.atan2(p[0] - P.x, p[1] - P.y) * 180 / Math.PI; if (PLAY.best && PLAY.best.id === 'mit:tun' && GGMIT.M.tat.geht) { PLAY.primary(); L.e++; L.weg = null; } continue; }
+                const a = B.vonOrt(P.x, P.y), z = B.vonOrt(p[0], p[1]), k = z.map(v => v.toFixed(2)).join();
+                if (!L.weg || L.k !== k) { L.weg = { w: R.wegAus(R.pfad(GGMIT.M.F, a, z, []).p), s: 0 }; L.k = k; }
+                L.weg.s += 0.125; const q = B.zuOrt(...R.aufWeg(L.weg.w, L.weg.s, [0, 0])); P.yaw = P.body = Math.atan2(q[0] - P.x, q[1] - P.y) * 180 / Math.PI; P.x = q[0]; P.y = q[1]; }
+              return JSON.stringify({ i: M && M.i, e: L.e, an: GGSELBST.an }); })"""
+            for _ in range(90):
+                z = json.loads(E(f"{LAUF}(20)"))
+                if z['an']:
+                    break
+            ck('on foot E gives the grip into one’s own hands', z['an'] and E("!!GGSELBST.S.G"), json.dumps(z))
+            if z['an']:
+                f0 = E("GGMIT.M.J.filter(q => q.stand === 'fertig').length")
+                ok = bis('tun', 40)
+                steps(10)
+                bild('h1_zu_fuss')
+                print('note on foot:', E("GGSELBST.S && GGSELBST.S.L[0].art"), flush=True)
+                E("GGSELBST.lass()")
+                lib.until(pg, "!GGSELBST.an", 20)
+                steps(12)
+                bild('h2_danach')
+                f1 = E("GGMIT.M.J.filter(q => q.stand === 'fertig').length")
+                ck('left to the figure it is done, and one walks on', ok and f1 > f0 and E("GAME.P.mode") == 'walk', json.dumps([f0, f1]))
             E("GGSCHAU.ende()")
             steps(6)
             ck('the end leaves nothing behind', E("!GGSCHAU.an && !document.querySelector('#ggselbst') && !GAME.scene.children.some(o => o.name === 'selbst')"))

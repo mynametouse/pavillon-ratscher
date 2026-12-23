@@ -27,8 +27,15 @@ const BAUS = {
     B.zu(i);
     SELBST.FIG.forEach((f, k) => (f.g.visible = k === 1));
     for (const w of [0, 2, 3, 4, 5]) window.GGHAND.figur(w).g.visible = false;
-    const L = GGSREIN.aufgaben(B.W, i).filter((a) => a.art === art),
+    const L =
+        art === "einpassen"
+          ? [{ art, teil: null, name: "", g: null }]
+          : GGSREIN.aufgaben(B.W, i).filter((a) => a.art === art),
       a = L[o.nr || 0];
+    if (art === "einpassen") {
+      window.GGHAND.figur(0).g.visible = true;
+      o = { w: 1, ...o };
+    }
     if (!a)
       return {
         nichts: GGSREIN.aufgaben(B.W, i).map((q) => q.art),
@@ -40,7 +47,7 @@ const BAUS = {
     return {
       titel: B.W.schritte[i].titel,
       teil: K.S.id,
-      an: a.g.an,
+      an: a.g && a.g.an,
       ort: K.P.ort,
       stehend: !!K.S.lehne,
       oben: K.S.oben,

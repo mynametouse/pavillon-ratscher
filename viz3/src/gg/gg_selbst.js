@@ -19,11 +19,12 @@ import { GB3D } from '../gbau/gb_3d.js';
 import { GGHAND } from './gg_hand.js';
 import { GGKLANG } from './gg_schau_klang.js';
 import { GGTON } from './gg_schau_ton.js';
+import { GGSCHBUCH } from './gg_schau_buch.js';
 import { GGSCHREIN as Q } from './gg_schau_rein.js';
 import { GGSREIN as R } from './gg_selbst_rein.js';
 import { GGSBILD } from './gg_selbst_bild.js';
 import { GGSKERN } from './gg_selbst_kern.js';
-import './gg_selbst_bau.js'; // GGSKERN.stelle
+import { GGSBAU } from './gg_selbst_bau.js';
 export const GGSELBST = (() => {
   const { clamp, glatt } = R;
   const safe = (f, d) => {
@@ -48,9 +49,25 @@ export const GGSELBST = (() => {
     });
   const lies = () => SAVE.get(KEY);
   const name = it => (it ? `${it.typ || it.t || ''}@${(+it.x || 0).toFixed(1)},${(+it.y || 0).toFixed(1)}` : '');
+  // how far off it was, in the unit of that work; and what one is told when it was never better
+  const FEHLER = {
+    anzeichnen: [e => Math.abs(e.ab), 'Dein genauester Strich bisher.'],
+    saegen: [e => Math.abs(e.gesamt), 'Dein genauester Schnitt bisher.'],
+    waage: [e => Math.abs(e.n), 'So genau stand die Blase bei dir noch nie.'],
+    einpassen: [e => Math.max(Math.abs(e.x), Math.abs(e.y)), 'So genau lag bei dir noch kein Balken.'],
+    bohren: [e => e.winkel, 'Dein geradestes Loch bisher.'],
+  };
+  // → a word of praise when it was the best so far (from the second time on)
   function merke(it, teil, art, e) {
-    const v = lies();
-    v.nr[art] = (v.nr[art] | 0) + 1;
+    const v = lies(),
+      oft = (v.nr[art] = (v.nr[art] | 0) + 1),
+      f = FEHLER[art] && FEHLER[art][0](e);
+    let lob = '';
+    if (Number.isFinite(f)) {
+      const b = (v.best = v.best || {});
+      if (oft > 1 && f < b[art] - 1e-9) lob = FEHLER[art][1];
+      if (!(f >= b[art])) b[art] = f;
+    }
     if (it && teil) {
       const b = (v.bau[name(it)] = v.bau[name(it)] || {}),
         q = (b[teil] = b[teil] || {});
@@ -60,6 +77,7 @@ export const GGSELBST = (() => {
       if (L.length > 24) delete v.bau[L[0]];
     }
     SAVE.set(KEY, v);
+    return lob;
   }
   const wieOft = art => lies().nr[art] | 0;
   // ---------------------------------------------------------------- sound ----------------------------------------------------------------
@@ -154,6 +172,7 @@ export const GGSELBST = (() => {
     };
   }
   const TON = {
+    balken: (p, q) => GGTON.spiele('holz', p, { kg: q.kg || 12, laut: 1 }),
     klack: (p, q) => GGTON.spiele('holz', p, { kg: 1, laut: 0.55 * (q.laut || 1) }),
     band: (p, q) => GGTON.spiele('massband', p, { laut: q.laut || 1 }),
     abschnitt: p => GGTON.spiele('abschnitt', p, { laut: 1 }),
@@ -347,6 +366,7 @@ export const GGSELBST = (() => {
     anzeichnen: 'Anzeichnen',
     saegen: 'Sägen',
     waage: 'Ins Wasser stellen',
+    einpassen: 'Einpassen',
     bohren: 'Vorbohren',
     schrauben: 'Schrauben',
     nageln: 'Nageln',
@@ -428,6 +448,7 @@ export const GGSELBST = (() => {
     E.q('.gsb-hilfe kbd').textContent = h.taste;
     E.warn.hidden = zu || !h.warn;
     E.warn.textContent = h.warn || '';
+    E.warn.classList.toggle('sagt', !!h.sagt);
     E.zettel.hidden = zu || !h.zahl;
     const a = S.L[S.k];
     E.q('.gsb-zettel small').textContent = 'Laut Plan';
@@ -443,7 +464,7 @@ export const GGSELBST = (() => {
   function karte(U2, letzte) {
     E.karte.className = 'gsb-karte s' + U2.stufe;
     E.karte.innerHTML =
-      `<header>${STERNE(U2.stufe)}<h3>${esc(U2.titel)}</h3></header><p>${esc(U2.text)}</p>` +
+      `<header>${STERNE(U2.stufe)}<h3>${esc(U2.titel)}</h3></header><p>${esc(U2.text)}${U2.lob ? ` <b>${esc(U2.lob)}</b>` : ''}</p>` +
       (U2.reparatur && U2.reparatur.satz ? `<p class="gsb-rat">${esc(U2.reparatur.satz)}</p>` : '') +
       `<p class="gsb-wissen"><b>Gut zu wissen</b>${esc(U2.wissen)}</p>` +
       `<footer>${U2.reparatur ? `<button type="button" class="gg-btn${U2.stufe ? '' : ' acc'}" data-g="reparatur">${esc(U2.reparatur.text)}</button>` : ''}` +
@@ -454,9 +475,14 @@ export const GGSELBST = (() => {
   const KANN = new Set(['anzeichnen', 'saegen']);
   // what of this step one can do oneself
   function aufgaben(B, i) {
-    return safe(() => R.aufgaben(B.W, i), []).filter(
-      a => KANN.has(a.art) || safe(() => !!GGSKERN.kann && GGSKERN.kann(a.art, B, i, a), false)
-    );
+    const L = safe(() => R.aufgaben(B.W, i), []);
+    // a long timber: with somebody at the other end
+    if (B.P && B.P.da && B.P.da.length > 1) {
+      const e = safe(() => GGSBAU.balken(B, i, Q.feld(B.P, Math.min(i + 1, B.N))), null),
+        n = L.findIndex(a => a.art !== 'anzeichnen' && a.art !== 'saegen');
+      if (e) L.splice(n < 0 ? L.length : n, 0, { art: 'einpassen', teil: e.id, name: '', g: null });
+    }
+    return L.filter(a => KANN.has(a.art) || safe(() => !!GGSKERN.kann && GGSKERN.kann(a.art, B, i, a), false));
   }
   const buehne = () => (window.GGSCHAU && window.GGSCHAU.an ? window.GGSCHAU.B : null);
   function starte(o = {}) {
@@ -522,6 +548,9 @@ export const GGSELBST = (() => {
     const B = buehne(),
       art = ZUFUSS[G.art];
     if (!B || S || !art) return false;
+    // (the switch „Geschicklichkeit“ of the building site counts here too: gg/gg_schau_leben.js)
+    const GL = window.GGLEBEN;
+    if (GL && GL.einstellung && safe(() => GL.einstellung('probe'), true) === false) return false;
     const nr = `${G.i}:${art}`;
     if (gehabt.has(nr)) return false;
     const st = B.W.schritte[G.i],
@@ -605,7 +634,7 @@ export const GGSELBST = (() => {
     S.t = 0;
     S.stufe[S.k] = U2.stufe;
     S.erg[S.k] = f.e;
-    merke(S.it, a.teil, f.art, f.e);
+    U2.lob = U2.stufe >= 2 ? merke(S.it, a.teil, f.art, f.e) : (merke(S.it, a.teil, f.art, f.e), '');
     if (f.art === 'saegen') trage(S.B, a.teil, { ab: f.e.gesamt, w: f.e.winkel, lot: f.e.lot });
     ton(U2.stufe >= 3 ? 'gut' : U2.stufe === 2 ? 'sauber' : 'klack', S.K.kam.z, {});
     karte(U2, S.k === S.L.length - 1);
@@ -667,7 +696,7 @@ export const GGSELBST = (() => {
     return true;
   }
   function schluss(o = {}) {
-    const { B, i, erg, F, G } = S,
+    const { B, i, erg, F, G, L } = S,
       an = buehne() === B;
     CAMSET.fn = vorher;
     vorher = null;
@@ -687,10 +716,39 @@ export const GGSELBST = (() => {
     } else if (an) {
       B.hand = null;
       B.zu(i);
+      safe(() => abDa(B, L, erg));
       if (w) B.spiel(true);
     }
     markDirty(true);
     KERN.emit('selbst:ende', { n: erg.filter(Boolean).length });
+  }
+  // the film goes on after the last grip that was done here, not from the beginning of the step
+  const IM_FILM = {
+    anzeichnen: 'messen',
+    saegen: 'saegen',
+    waage: 'wasserwaage',
+    bohren: 'bohren',
+    schrauben: 'schrauben',
+    nageln: 'haemmern',
+  };
+  function abDa(B, L, erg) {
+    const D = B.D;
+    let t = 0;
+    L.forEach((a, k) => {
+      if (!erg[k]) return;
+      let best = null;
+      for (const g of D.griffe) {
+        if (g.neben || g.art !== IM_FILM[a.art]) continue;
+        const w = a.g ? Math.hypot(g.an[0] - a.g.an[0], g.an[1] - a.g.an[1], g.an[2] - a.g.an[2]) : g.a * 0.001;
+        if (!best || w < best.w - 1e-6) best = { g, w };
+      }
+      if (best) t = Math.max(t, best.g.b);
+    });
+    if (!t) return;
+    let tf = 0;
+    while (tf < D.dauer - 0.2 && GGSCHBUCH.natur(D, tf) < t) tf += 0.1;
+    B.tf = tf;
+    B.tn = GGSCHBUCH.natur(D, tf);
   }
   // ---------------------------------------------------------------- what came out stays on the building ----------------------------------------------------------------
   // The part's far end is cut as one cut it: a little longer or shorter, a little out of square. bp: its points in the building's frame (three).
@@ -727,7 +785,13 @@ export const GGSELBST = (() => {
         n++;
       }
     }
-    T.z[0] = NaN; // written anew with the next picture
+    // written anew where it is now
+    const z = T.z.slice();
+    T.z[0] = NaN;
+    if (z[0] === z[0]) {
+      B.Z.setze(id, [z[0], z[1], z[2]], [z[3], z[4], z[5], z[6]], z[7], !!z[8]);
+      B.Z.schicke();
+    }
     return n > 0;
   }
   // what was cut earlier at this building
@@ -742,7 +806,7 @@ export const GGSELBST = (() => {
     const B = S.B,
       z = S.K ? B.vonOrt(S.K.P.ort.x, S.K.P.ort.y) : null;
     for (const w of B.P.da) {
-      if (w === S.w) continue;
+      if (w === S.w || (S.K && S.K.helfer === w && S.ph !== 'vor' && S.ph !== 'heim')) continue; // (who holds the beam's other end)
       const o = B.S.leute[w];
       Object.assign(RUHT, { x: o.x, y: o.y, z: o.z, az: o.az });
       if (z) RUHT.az = Q.azVon(z[0] - o.x, z[1] - o.y);
@@ -818,6 +882,12 @@ export const GGSELBST = (() => {
     b.className = 'gg-btn acc gsb-los';
     b.title = 'Diesen Schritt mit den eigenen Händen machen (M)';
     b.textContent = 'Selbst machen';
+    // what there is to do in this step, asked only when the mouse comes near
+    b.addEventListener('pointerenter', () => {
+      const B = buehne(),
+        N = B ? [...new Set(aufgaben(B, Math.min(B.i, B.N - 1)).map(a => NAMEN[a.art]))] : [];
+      b.title = N.length ? `Selbst machen (M): ${N.join(', ')}` : 'Diesen Schritt macht man zu Fuß mit';
+    });
     b.addEventListener('click', e => {
       e.stopPropagation();
       b.blur();

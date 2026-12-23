@@ -337,7 +337,7 @@ function amBau(titel, art) {
   B.i = schritt(titel);
   B.LAGE.clear();
   assert.ok(B.i >= 0, titel);
-  const a = R.aufgaben(B.W, B.i).find(q => q.art === art),
+  const a = art === 'einpassen' ? { art, teil: null, g: null } : R.aufgaben(B.W, B.i).find(q => q.art === art),
     U = {
       scene: new THREE.Scene(),
       mat: q => new THREE.MeshStandardMaterial(q),
@@ -537,4 +537,61 @@ test('drill, screw, nail at the building: the button works, the board is drawn u
   assert.ok(N.T.filter(t => t === 'nagel').length >= 3);
   N.K.ende();
   assert.equal(N.U.scene.children.length, 0);
+});
+
+test('a long timber for two: one lowers one’s end onto the pencil marks, the other one says how far', () => {
+  let n = 0;
+  for (const typ of HAEUSER) {
+    let B = null;
+    try {
+      B = buehne(typ);
+    } catch (e) {
+      continue;
+    }
+    B.W.schritte.forEach((s, i) => {
+      const e = GGSBAU.balken(B, i, Q.feld(B.P, Math.min(i + 1, B.N)));
+      if (!e) return;
+      n++;
+      const t = B.P.M.get(e.auf);
+      assert.ok(s.setzt.includes(e.id) && e.m.l[0] >= 1.7, `${typ} ${s.titel}`);
+      assert.ok(Math.abs(t.box[5] - e.m.box[4]) < 0.02 && e.um < 0.7, `${typ} ${s.titel}: it rests on ${e.auf}`);
+    });
+  }
+  assert.ok(n > 40, n + ' steps with a beam for two');
+  const P = amBau('Lagerh', 'einpassen'),
+    { K, B } = P,
+    S = K.S,
+    X = S.last,
+    c = B.P.M.get(S.id).c;
+  P.lauf(2.6);
+  assert.equal(S.ph, 'richten');
+  assert.ok(Math.hypot(X.x, X.y) > 0.04, 'it does not come down on its place by itself');
+  assert.ok(B.LAGE.get(S.id).m[2] > c[2] + 0.05, 'it hovers');
+  // the hand goes on until the edges are on the lines, as the other one says
+  P.lauf(1);
+  assert.match(S.hinweis, /^Noch .*(nach links|nach rechts|zu dir|von dir weg)\.$/, S.hinweis);
+  for (let i = 0; i < 900 && (Math.abs(X.x) > 0.0008 || Math.abs(X.y) > 0.0008); i++) {
+    const m = K.P.bild([0, 0, 0.07])[2] * Math.tan((K.P.K.fov * Math.PI) / 360); // metres in half a picture
+    K.zeiger(K.P.zeig[0] - (X.x * 0.03) / (m * 1.78), K.P.zeig[1] - (X.y * 0.03) / (m * 1.25));
+    K.takt(1 / 60);
+  }
+  P.lauf(0.1);
+  assert.match(S.hinweis, /Passt/, `${S.hinweis} ${X.x} ${X.y}`);
+  P.klick();
+  P.lauf(4);
+  assert.ok(P.T.includes('balken'), 'it is heard');
+  assert.ok(K.fertig && R.urteil('einpassen', K.fertig.e).stufe === 3, JSON.stringify(K.fertig));
+  assert.ok(
+    B.LAGE.get(S.id).m.every((x, k) => Math.abs(x - c[k]) < 0.003),
+    'it lies where the plan has it'
+  );
+  // let down at once: beside the marks, and it can be lifted again
+  K.beginne('einpassen');
+  P.lauf(3);
+  P.klick();
+  P.lauf(4);
+  const u = R.urteil('einpassen', K.fertig.e);
+  assert.ok(u.stufe <= 1 && u.reparatur, JSON.stringify([K.fertig, u]));
+  K.ende();
+  assert.equal(P.U.scene.children.length, 0);
 });

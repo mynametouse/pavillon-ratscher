@@ -812,7 +812,7 @@ export const GGSBILD = (() => {
   }
   // ---------------------------------------------------------------- sawdust ----------------------------------------------------------------
   // flakes that fall under the cut and stay where they land, and the little heap that grows
-  function spaene(U, n = 220) {
+  function spaene(U, n = 300) {
     const G = new THREE.TetrahedronGeometry(0.0011, 0).scale(1.6, 0.5, 1),
       m = U.mat({ color: 0xe6c48c, roughness: 0.95 }),
       I = new THREE.InstancedMesh(G, m, n),
@@ -828,14 +828,22 @@ export const GGSBILD = (() => {
     I.receiveShadow = true;
     for (let i = 0; i < n; i++) I.setMatrixAt(i, _m);
     // the heap: a low dome with an uneven edge
-    const HG = new THREE.SphereGeometry(1, 26, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+    const HG = new THREE.SphereGeometry(1, 44, 12, 0, Math.PI * 2, 0, Math.PI / 2);
     for (let i = 0, p = HG.attributes.position; i < p.count; i++) {
       const x = p.getX(i),
         z = p.getZ(i),
         r = Math.hypot(x, z),
         w = Math.atan2(z, x),
-        f = 1 + 0.13 * Math.sin(w * 3 + 1) + 0.09 * Math.sin(w * 7 + 2) + 0.05 * Math.sin(w * 11);
-      p.setXYZ(i, x * f, Math.pow(Math.max(0, 1 - r * r), 1.4) * (1 + 0.12 * Math.sin(x * 9 + z * 6)), z * f);
+        // (the first and the last column of the sphere are the same place: no jump there)
+        q = r2(Math.cos(w) * 9 + 20, Math.sin(w) * 9 + 20, 6) - 0.5,
+        f = 1 + 0.13 * Math.sin(w * 3 + 1) + 0.09 * Math.sin(w * 7 + 2) + 0.05 * Math.sin(w * 11) + 0.24 * q * r;
+      p.setXYZ(
+        i,
+        x * f,
+        Math.pow(Math.max(0, 1 - r * r), 1.4) * (1 + 0.12 * Math.sin(x * 9 + z * 6)) +
+          0.16 * r2(x * 11 + 30, z * 11 + 30, 8) * (1 - r),
+        z * f
+      );
     }
     HG.computeVertexNormals();
     const heap = new THREE.Mesh(HG, m);
@@ -862,7 +870,7 @@ export const GGSBILD = (() => {
           q.vy = v[1] + (R() - 0.5) * 0.22;
           q.vz = v[2] + (R() - 0.5) * 0.2;
           q.w = R() * 6;
-          q.s = 0.6 + R() * 1.1;
+          q.s = 0.7 + R() * R() * 2.2;
           an++;
         }
         menge += anzahl;

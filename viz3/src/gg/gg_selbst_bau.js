@@ -15,7 +15,7 @@ export const GGSBAU = (() => {
   const { clamp, glatt, misch } = R,
     RAD = Math.PI / 180,
     Z = GGSGRIFFE.Z,
-    KANN = new Set(['waage', 'bohren', 'schrauben', 'nageln']);
+    KANN = new Set(['waage', 'bohren', 'schrauben', 'nageln', 'einpassen']);
   const flachZ = m => Math.abs(m.a[0][2]) < 0.06,
     steil = m => Math.abs(m.a[0][2]) > 0.985; // (the leaning legs of a swing are no posts)
   // ---------------------------------------------------------------- where exactly ----------------------------------------------------------------
@@ -207,6 +207,45 @@ export const GGSBAU = (() => {
     }
     return best && best.id;
   }
+  // The first long timber that this step lays down: two carry it, one lowers one's own end onto the pencil marks. → { id, m, dir: from its middle
+  // to one's own end, um: metres from that end to the middle of what carries it there, auf } or null
+  function balken(B, i, F) {
+    const PL = B.P,
+      s = B.W.schritte[i];
+    for (const id of (s && s.setzt) || []) {
+      const m = PL.M.get(id);
+      if (!m || m.lager !== 'holz' || !flachZ(m) || m.l[0] < 1.7 || m.l[0] > 6.5 || m.l[1] > 0.3 || m.l[2] < 0.035)
+        continue;
+      if (!steht(B, id, i)) continue;
+      let best = null;
+      for (const sg of [1, -1]) {
+        const dir = Q.norm2(m.a[0][0] * sg, m.a[0][1] * sg),
+          E = [m.c[0] + (dir[0] * m.l[0]) / 2, m.c[1] + (dir[1] * m.l[0]) / 2];
+        let auf = null;
+        for (const [q, e] of PL.M) {
+          const b = e.box;
+          if (q === id || !steht(B, q, i) || Math.abs(b[5] - m.box[4]) > 0.015) continue;
+          let u0 = null,
+            u1 = 0;
+          for (let u = 0.01; u < 0.8; u += 0.02) {
+            const x = E[0] - dir[0] * u,
+              y = E[1] - dir[1] * u;
+            if (x > b[0] && x < b[1] && y > b[2] && y < b[3]) {
+              if (u0 === null) u0 = u;
+              u1 = u;
+            }
+          }
+          if (u0 !== null && u0 < 0.5 && (!auf || u0 < auf.u0)) auf = { q, u0, um: Math.min((u0 + u1) / 2, u0 + 0.12) };
+        }
+        if (!auf) continue;
+        let w = sg > 0 ? 0 : 0.2;
+        for (const d of [0.35, 0.5, 0.65]) if (!Q.freiBei(F, E[0] + dir[0] * d, E[1] + dir[1] * d)) w++;
+        if (!best || w < best.w) best = { id, m, dir, um: auf.um, auf: auf.q, w };
+      }
+      if (best && best.w < 3) return best;
+    }
+    return null;
+  }
   // can this work be done here? (what fits nothing is left to the others)
   function passt(B, i, a) {
     if (a.art !== 'waage' || !B.P) return KANN.has(a.art);
@@ -217,8 +256,8 @@ export const GGSBAU = (() => {
     GGSGRIFFE.anmelden(U);
     const i = o.i != null ? o.i : B.i,
       PL = B.P,
-      ORT = (B.D && B.D.orte.get(a.g)) || null,
-      an0 = ((ORT && ORT.an) || a.g.an).slice(),
+      ORT = (B.D && a.g && B.D.orte.get(a.g)) || null,
+      an0 = ((ORT && ORT.an) || (a.g && a.g.an) || [0, 0, 0]).slice(),
       P0 = ORT && ORT.Z && ORT.Z[0],
       F = Q.feld(PL, Math.min(i + 1, B.N)),
       ZIEL = a.art === 'waage' ? wofuer(B, i, an0, F) : null,
@@ -244,9 +283,16 @@ export const GGSBAU = (() => {
       for (const q of B.W.schritte[i].setzt || []) if (PL.M.has(q)) setz(q, PL.M.get(q).c, [0, 0, 0, 1], 1, true);
       B.Z.schicke();
     } else fertigerStand(B, i);
-    const id = ZIEL ? ZIEL.id : a.teil && PL.M.has(a.teil) && steht(B, a.teil, i) ? a.teil : woran(B, i, an0),
+    const LAST = a.art === 'einpassen' ? balken(B, i, F) : null;
+    const id = LAST
+        ? LAST.id
+        : ZIEL
+          ? ZIEL.id
+          : a.teil && PL.M.has(a.teil) && steht(B, a.teil, i)
+            ? a.teil
+            : woran(B, i, an0),
       m = id ? PL.M.get(id) : null,
-      zumMir = P0 ? Q.norm2(P0.x - an0[0], P0.y - an0[1]) : Q.norm2(a.g.n[0], a.g.n[1]);
+      zumMir = P0 ? Q.norm2(P0.x - an0[0], P0.y - an0[1]) : a.g && a.g.n ? Q.norm2(a.g.n[0], a.g.n[1]) : [0, -1];
     const S = {
       art: a.art,
       ph: '',
@@ -267,11 +313,32 @@ export const GGSBAU = (() => {
     const HOLZ = () => U.holz || U.mat({ color: 0xcfa56c, roughness: 0.85 }),
       STAHL = () => U.mat({ color: 0xb9bdc0, roughness: 0.35, metalness: 0.6 });
     let P = null;
+    // planks on two trestles across the way one looks: y ahead (bench), their upper side and the ground there against the frame's origin, s the side
+    // away from the work
+    function buehneBei(y, z, boden, s, x0 = 0) {
+      for (const x of [-0.62, 0.62]) {
+        const bo = B3.bock(U, z - boden - 0.045);
+        bo.position.set(x0 + x + 0.05, boden, -y + s * 0.06);
+        P.G.add(bo);
+        eigen.push(bo.geometry);
+      }
+      for (const q of [-0.135, 0.135])
+        mesh(
+          new THREE.BoxGeometry(1.75, 0.045, 0.25).translate(x0 + 0.05, z - 0.0225, -y + s * 0.06 + q),
+          HOLZ()
+        ).castShadow = true;
+    }
     // the frame: origin p (building), n the way to the person, who stands ab away; what is too high to reach is done from planks on two trestles
+    const ortVon = (p, n) => {
+      const w = B.zuOrt(p[0], p[1]);
+      return { x: w[0], y: w[1], z: B.gz + p[2], az: B.azOrt(Q.azVon(-n[0], -n[1])) + 90 }; // (one looks against n)
+    };
+    const fussVon = (x, y) => {
+      const q = B.vonOrt(x, y);
+      return B.fuss(q[0], q[1], Q.hoeheWeich(F, q[0], q[1]));
+    };
     function rahmen(p, n, ab = 0.5, hand = 1.42) {
-      const w = B.zuOrt(p[0], p[1]),
-        az = Q.azVon(-n[0], -n[1]), // the way one looks
-        ort = { x: w[0], y: w[1], z: B.gz + p[2], az: B.azOrt(az) + 90 };
+      const ort = ortVon(p, n);
       const alt = P;
       P = GGSKERN.platz(U, ort);
       P.bau = p;
@@ -280,24 +347,9 @@ export const GGSBAU = (() => {
       const gr = Q.hoeheWeich(F, p[0] + n[0] * ab, p[1] + n[1] * ab),
         z = p[2] - hand;
       if (p[2] - gr > 1.95) {
-        const h = z - gr - 0.045;
-        for (const s of [-0.62, 0.62]) {
-          const bo = B3.bock(U, h);
-          bo.position.set(s + 0.05, gr - p[2], ab + 0.06);
-          P.G.add(bo);
-          eigen.push(bo.geometry);
-        }
-        for (const s of [-0.135, 0.135])
-          mesh(
-            new THREE.BoxGeometry(1.75, 0.045, 0.25).translate(0.05, z - 0.0225 - p[2], ab + 0.06 + s),
-            HOLZ()
-          ).castShadow = true;
+        buehneBei(-ab, z - p[2], gr - p[2], 1);
         P.fuss = () => B.gz + z;
-      } else
-        P.fuss = (x, y) => {
-          const q = B.vonOrt(x, y);
-          return B.fuss(q[0], q[1], Q.hoeheWeich(F, q[0], q[1]));
-        };
+      } else P.fuss = fussVon;
       if (alt) {
         // the camera goes on from where it was
         const p0 = alt.welt(alt.K.p),
@@ -859,7 +911,14 @@ export const GGSBAU = (() => {
           BL.takt(dt, -lehne[seite]);
           if (S.t > 0.9 && !S.fertig) {
             const n = Math.abs(lehne[0]) > Math.abs(lehne[1]) ? lehne[0] : lehne[1];
-            S.fertig = { art: 'waage', e: { n: Math.round(n * 100) / 100, pfosten: true } };
+            S.fertig = {
+              art: 'waage',
+              e: {
+                n: Math.round(n * 100) / 100,
+                pfosten: true,
+                was: wand ? 'Die Wand' : zwei ? 'Der Pfosten' : m.lager === 'blech' ? 'Das Rohr' : 'Das Brett',
+              },
+            };
           }
         },
       };
@@ -893,6 +952,251 @@ export const GGSBAU = (() => {
         if (S.steht) W.blase2(BL.x * -0.47 * S.sx);
         else W.blase(BL.x);
         return q;
+      };
+    }
+    // ================================================================ a beam for two ================================================================
+    // One's own end in both hands, the other at the far end: over the pencil marks, then down. The beam is heavy, it follows the hand late.
+    function machBalken() {
+      const { dir, um } = LAST,
+        l = m.l[0],
+        L2 = l - um, // from the marks to the other end
+        liegend = Math.abs(m.a[1][2]) < 0.5,
+        b = liegend ? m.l[1] : m.l[2],
+        h = liegend ? m.l[2] : m.l[1],
+        E = [m.c[0] + (dir[0] * l) / 2, m.c[1] + (dir[1] * l) / 2],
+        p = [E[0] - dir[0] * um, E[1] - dir[1] * um, m.box[4]],
+        zwei = PL.da ? PL.da.find(w => w !== o.w) : undefined,
+        name = (zwei !== undefined && B.LEUTE && B.LEUTE[zwei] && B.LEUTE[zwei].name) || '';
+      // one stands beside one's end
+      const n = vonWo(
+        F,
+        p,
+        [
+          [-dir[1], dir[0]],
+          [dir[1], -dir[0]],
+        ],
+        0.5
+      );
+      rahmen(p, n, 0.5 + b / 2, 1.12);
+      const sg = P.re[0] * dir[0] + P.re[1] * dir[1] > 0 ? 1 : -1; // one's own end lies to the right (1) or to the left
+      // what is laid down after it is not there yet
+      const N = B.W.schritte[i].setzt || [];
+      for (const q of N.slice(N.indexOf(id) + 1))
+        if (PL.M.has(q) && steht(B, q, i) && !/^stuetze/.test(q)) zeigeTeil(q, false);
+      // The marks: on what carries it a line along either edge and a tick across; the beam has its own tick on top and in front, which has to
+      // meet the other one. (Both are there before one lifts.)
+      const RISS = 0.0013,
+        am = new THREE.Group(),
+        strich = (g, x, y, nn) => {
+          const e = B3.linie(U, x, y, nn, RISS);
+          g.add(e);
+          eigen.push(e.geometry);
+        };
+      for (const s of [-1, 1]) {
+        strich(P.G, [-0.075, (s * b) / 2, 0.0006], [0.075, (s * b) / 2, 0.0006], [0, 0, 1]);
+        strich(P.G, [0, (s * b) / 2, 0.0006], [0, s * (b / 2 + 0.03), 0.0006], [0, 0, 1]);
+      }
+      strich(am, [0, -b / 2, h + 0.0004], [0, b / 2, h + 0.0004], [0, 0, 1]);
+      strich(am, [0, -b / 2 - 0.0004, 0], [0, -b / 2 - 0.0004, h], [0, -1, 0]);
+      P.G.add(am);
+      // the other one stands at the far end; up high on planks too
+      const st = [E[0] - dir[0] * (l + 0.36), E[1] - dir[1] * (l + 0.36)],
+        gr2 = Q.hoeheWeich(F, st[0], st[1]),
+        hoch2 = p[2] - gr2 > 1.95 ? p[2] - 1.12 : null;
+      if (zwei !== undefined && hoch2 !== null) buehneBei(0, hoch2 - p[2], gr2 - p[2], 1, -sg * (l - um + 0.42));
+      // his own place there, with the same hands: he looks along the beam, to me
+      const wer = zwei !== undefined && B.LEUTE && B.LEUTE[zwei],
+        P2 =
+          wer && wer.fig
+            ? GGSKERN.platz(
+                { ...U, figur: () => wer.fig },
+                ortVon([E[0] - dir[0] * (l - 0.07), E[1] - dir[1] * (l - 0.07), m.box[4]], [-dir[0], -dir[1]])
+              )
+            : null;
+      if (P2) P2.fuss = hoch2 !== null ? () => B.gz + hoch2 : fussVon;
+      S.zweiter = P2;
+      const L1 = { p: [0, 0, 0], f: [0.35, 0.6, 0.72], t: [-0.55, 0.75, 0.2], h: 'rund', r: 0.016 },
+        R1 = { p: [0, 0, 0], f: [-0.35, 0.6, 0.72], t: [0.55, 0.75, 0.2], h: 'rund', r: 0.016 };
+      function zweiter(dt) {
+        if (!P2) return;
+        // (seen from his side my right is his left)
+        const q = -X.y2 * sg,
+          v = X.x * sg - 0.01;
+        L1.p = [q - b / 2 + 0.004, v, X.z2 + 0.012];
+        R1.p = [q + b / 2 - 0.004, v, X.z2 + 0.012];
+        Z.ab = 0.42;
+        Z.quer = 0;
+        Z.beuge = 0.3;
+        Z.schau = [0, Math.min(2, L2 * 0.8), S.ph === 'richten' ? 0.5 : 0.1];
+        Z.seite = 'oben';
+        Z.links = L1;
+        Z.rechts = R1;
+        P2.figur('selbst-hand', [0, 0, 0], dt);
+      }
+      // x along the beam, y across it; y2 the far end
+      const X = { x: 0, y: 0, z: 0.09, y2: 0, z2: 0.09, vx: 0, vy: 0 },
+        q1 = [0, 0, 0, 1],
+        q2 = [0, 0, 0, 1],
+        mal = (e, f) => [
+          e[3] * f[0] + e[0] * f[3] + e[1] * f[2] - e[2] * f[1],
+          e[3] * f[1] - e[0] * f[2] + e[1] * f[3] + e[2] * f[0],
+          e[3] * f[2] + e[0] * f[1] - e[1] * f[0] + e[2] * f[3],
+          e[3] * f[3] - e[0] * f[0] - e[1] * f[1] - e[2] * f[2],
+        ];
+      S.last = X;
+      const lege = () => {
+        const k = (l / 2 - um) / L2,
+          y = X.y + (X.y2 - X.y) * k,
+          z = X.z + (X.z2 - X.z) * k,
+          gier = Math.atan2((X.y - X.y2) * sg, L2), // seen from above, against the clock
+          nick = Math.atan2((X.z2 - X.z) * sg, L2); // the far end higher
+        q1[2] = Math.sin(gier / 2);
+        q1[3] = Math.cos(gier / 2);
+        q2[0] = P.vor[0] * Math.sin(nick / 2);
+        q2[1] = P.vor[1] * Math.sin(nick / 2);
+        q2[3] = Math.cos(nick / 2);
+        const q = mal(q1, q2),
+          c = [m.c[0] + P.re[0] * X.x + P.vor[0] * y, m.c[1] + P.re[1] * X.x + P.vor[1] * y, m.c[2] + z];
+        setz(id, c, q, 1, true);
+        B.Z.schicke();
+        B.S.teile.set(id, { id, m: c, q, s: 1, da: true });
+        am.position.set(X.x, X.z, -X.y);
+        am.rotation.y = gier;
+      };
+      K.helfer = zwei;
+      const weitR = sg > 0 ? Math.min(0.2, um - 0.035) : 0.24,
+        weitL = sg > 0 ? 0.24 : Math.min(0.2, um - 0.035),
+        // the thumb on its edge, the fingers under it; something thick lies on the open hands
+        dick = h > 0.075,
+        hand = s =>
+          dick
+            ? { p: [0, 0, 0], f: [-0.2 * s, 0.97, 0], fl: [0, 0, 1], h: 'flach' }
+            : { p: [0, 0, 0], f: [-0.15 * s, 0.97, -0.1], t: [0.6 * s, 0.1, 0.8], h: 'kante', r: h / 2 },
+        HR = hand(1),
+        HL = hand(-1),
+        FREI = { p: [0, 0, 0], f: [0.1, 0.98, 0], fl: [0, 0, -1], h: 'flach' };
+      S.hande = [HL, HR];
+      starte = () => {
+        const z = R.zufall(5 + i * 7);
+        X.y = (z() > 0.5 ? 1 : -1) * (0.035 + 0.03 * z());
+        X.x = (z() > 0.5 ? 1 : -1) * (0.035 + 0.04 * z());
+        X.y2 = (z() - 0.5) * 0.09;
+        X.z = 0.17;
+        X.z2 = 0.15;
+        X.vx = X.vy = 0;
+        S.v0 = null;
+        ph('heran');
+      };
+      sicht = (dt, sofort) => {
+        if (S.ph === 'heran' && S.t < 1.3)
+          // first a look along the beam at the other one
+          P.kamera([sg * 0.06, -0.09, 0.94], [-sg * Math.min(1.9, L2 * 0.7), 0.0, 0.3], 60, 0.7, sofort);
+        else {
+          const k = S.ph === 'heran' ? 0 : S.ph === 'schau' ? 1 : 1 - glatt((Math.hypot(X.x, X.y) * 1000 - 4) / 20);
+          S.nah += (k - S.nah) * Math.min(1, dt * 2);
+          P.kamera(
+            [0, misch(-0.42, -0.3, S.nah), misch(0.52, 0.38, S.nah)],
+            [0, 0, 0.02],
+            misch(48, 38, S.nah),
+            0.7,
+            sofort
+          );
+        }
+        P.kamTakt(dt);
+      };
+      haende = dt => {
+        const los = S.ph === 'schau',
+          an = x => X.y + ((X.y2 - X.y) * -sg * x) / L2; // where the beam is across, x along it
+        const v = dick ? 0.045 : 0.014,
+          u = dick ? -0.004 : 0.006;
+        HR.p = [X.x + weitR, an(weitR) - b / 2 + v, X.z + u];
+        HL.p = [X.x - weitL, an(-weitL) - b / 2 + v, X.z + u];
+        // it lies: one hand rests on it, nobody's fingers are under it
+        FREI.p = [X.x + (sg > 0 ? -weitL : weitR), X.y, h + X.z + 0.003];
+        if (los) (sg > 0 ? HR : HL).p[1] = -b / 2 - 0.012;
+        zweiter(dt);
+        Z.ab = 0.5 + b / 2;
+        Z.quer = 0;
+        Z.beuge = 0.3;
+        Z.schau = S.ph === 'heran' && S.t < 1.2 ? [-sg * 1.5, 0, 0.3] : [0, 0, 0];
+        Z.links = los && sg > 0 ? FREI : HL;
+        Z.rechts = los && sg < 0 ? FREI : HR;
+        P.figur('selbst-hand', [0, 0, 0], dt);
+      };
+      // what the other one says from his end
+      const ansage = () => {
+        const mmX = X.x * 1000,
+          mmY = X.y * 1000,
+          q = Math.abs(mmX) >= Math.abs(mmY),
+          a = Math.max(Math.abs(mmX), Math.abs(mmY)),
+          viel = a > 34 ? 'zwei Finger' : a > 13 ? 'einen Finger' : a > 5 ? 'ein kleines Stück' : 'ein Haar',
+          wohin = q ? (mmX > 0 ? 'nach links' : 'nach rechts') : mmY > 0 ? 'zu dir' : 'von dir weg';
+        return `${name ? name + ': ' : ''}${a <= 1.8 ? 'Passt! Langsam ablassen.' : `Noch ${viel} ${wohin}.`}`;
+      };
+      TAKT = {
+        // both bring it over its place
+        heran(dt) {
+          const k = glatt(S.t / 1.5);
+          X.z = 0.17 - 0.1 * k;
+          X.z2 = 0.15 - 0.08 * k;
+          lege();
+          if (S.t > 2.3) {
+            S.v0 = P.zeig.slice();
+            S.wx = X.x;
+            S.wy = X.y;
+            ph('richten');
+          }
+        },
+        richten(dt) {
+          // the hand leads as far as the mouse goes in the picture – near as it is just now –, the weight follows
+          const k = P.bild([0, 0, 0.07])[2] * Math.tan((P.K.fov * RAD) / 2),
+            as = U.seite ? U.seite() : 16 / 9;
+          S.wx = clamp(S.wx + (P.zeig[0] - S.v0[0]) * k * as, -0.12, 0.12);
+          S.wy = clamp(S.wy + (P.zeig[1] - S.v0[1]) * k * 1.25, -0.12, 0.12);
+          S.v0[0] = P.zeig[0];
+          S.v0[1] = P.zeig[1];
+          const wx = S.wx,
+            wy = S.wy;
+          X.vx += ((wx - X.x) * 34 - X.vx * 10.5) * dt;
+          X.vy += ((wy - X.y) * 34 - X.vy * 10.5) * dt;
+          X.x += X.vx * dt;
+          X.y += X.vy * dt;
+          // the last hair is found by itself: the eye sees the line
+          if (Math.abs(X.x) < 0.003 && Math.abs(wx) < 0.007) X.x *= 1 - Math.min(1, dt * 5);
+          if (Math.abs(X.y) < 0.003 && Math.abs(wy) < 0.007) X.y *= 1 - Math.min(1, dt * 5);
+          // the other one sets his end by himself
+          if (S.t > 0.8) X.y2 -= clamp(X.y2, -0.03, 0.03) * Math.min(1, dt * 1.6);
+          X.z = 0.07 + 0.003 * Math.sin(S.t * 2.1);
+          X.z2 = 0.07 + 0.003 * Math.sin(S.t * 1.7 + 1);
+          lege();
+          S.hinweis = S.t > 0.9 ? ansage() : '';
+          if (S.frisch && S.t > 0.3) {
+            S.hinweis = '';
+            ph('ab');
+          }
+        },
+        ab(dt) {
+          X.z = 0.07 * Math.max(0, 1 - (S.t / 0.75) ** 2);
+          X.z2 = 0.07 * Math.max(0, 1 - (Math.max(0, S.t - 0.06) / 0.75) ** 2);
+          X.y2 *= 1 - Math.min(1, dt * 3);
+          lege();
+          if (X.z <= 0 && !S.zwei) {
+            S.zwei = true;
+            ton('balken', [0, 0, 0], { kg: Math.max(4, l * b * h * 480) });
+          }
+          if (S.t > 0.95) ph('schau');
+        },
+        schau() {
+          X.z = X.z2 = X.y2 = 0;
+          lege();
+          if (S.t > 0.9 && !S.fertig)
+            S.fertig = { art: 'einpassen', e: { x: Math.round(X.x * 10000) / 10, y: Math.round(X.y * 10000) / 10 } };
+        },
+      };
+      HILFE = {
+        heran: ['Balken zu zweit', 'Jeder fasst an seinem Ende an', 'Eins, zwei, hoch'],
+        richten: ['Einpassen', 'Den Balken mit der Maus auf die Bleistiftstriche führen', 'Klick lässt ihn ab'],
+        ab: ['Einpassen', 'Langsam und beide zugleich', ''],
       };
     }
     // ================================================================ drill, screw, nail ================================================================
@@ -1418,6 +1722,7 @@ export const GGSBAU = (() => {
         HI.text = q ? q[1] : '';
         HI.taste = q ? q[2] : '';
         HI.warn = S.hinweis;
+        HI.sagt = !!LAST; // (words of the one at the other end)
         return HI;
       },
       get weit() {
@@ -1457,6 +1762,7 @@ export const GGSBAU = (() => {
       },
       ende() {
         if (S.aus) S.aus();
+        if (S.zweiter) S.zweiter.nurGruppe();
         for (const e of S.streben) e.removeFromParent();
         P.weg();
         for (const e of eigen) e.weg ? e.weg() : e.dispose();
@@ -1466,12 +1772,13 @@ export const GGSBAU = (() => {
       },
     };
     if (a.art === 'waage') machWaage();
+    else if (LAST) machBalken();
     else machLoch();
     U.dirty(true);
     return K;
   }
   GGSKERN.stelle = stelle;
   GGSKERN.kann = (art, B, i, a) => KANN.has(art) && (!B || passt(B, i, a));
-  return { stelle, passt, wofuer, KANN, unter, vonWo, fertigerStand };
+  return { stelle, passt, wofuer, balken, KANN, unter, vonWo, fertigerStand };
 })();
 if (typeof window !== 'undefined') window.GGSBAU = GGSBAU;

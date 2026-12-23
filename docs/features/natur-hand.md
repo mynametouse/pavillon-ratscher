@@ -1,4 +1,4 @@
-# Selbst Hand anlegen: anzeichnen, sägen, ins Wasser stellen, bohren, schrauben, nageln
+# Selbst Hand anlegen: anzeichnen, sägen, einpassen, ins Wasser stellen, bohren, schrauben, nageln
 
 Falko, 23.12.2026: „Selbst Hand anlegen“. Wer beim Bauen zuschaut oder zu Fuß mitbaut, kann den Handgriff selbst machen, aus den eigenen
 Augen, mit der Maus und einer Taste. Was gelingt oder schief wird, bleibt am Bau. Am Ende jedes Handgriffs steht ein Satz, den man beim
@@ -8,12 +8,14 @@ echten Bauen braucht.
 
 **Beim Zuschauen** steht in der Leiste des Films der Knopf „Selbst machen“ (Taste M). Der Film hält an, die Kamera fliegt in die eigenen
 Augen, die anderen schauen zu. **Zu Fuß** (Knopf „Zu Fuß mitbauen“) gibt E an der Stelle den Handgriff in die eigenen Hände: jede Art einmal
-je Schritt, die Wiederholungen macht die Figur. N lässt einen Handgriff aus, Esc bricht ab. Wer nichts davon drückt, schaut zu wie bisher.
+je Schritt, die Wiederholungen macht die Figur. Wer das nicht will, schaltet in den Einstellungen der Baustelle „Geschicklichkeit“ aus. N lässt
+einen Handgriff aus, Esc bricht ab. Wer nichts davon drückt, schaut zu wie bisher.
 
 | Handgriff | So geht es | Was man lernt |
 | --- | --- | --- |
 | Anzeichnen | Zollstock an die Kante schieben (über zwei Meter: Maßband einhängen), Zahl vom Zettel „Laut Plan“ suchen, Klick macht den Strich, Winkel anlegen, Klick zieht die Linie. Kreuz aufs Abfallstück | Daneben gemessen heißt daneben gesägt: Der Fehler steht danach in Millimetern da |
 | Sägen | Der Daumen führt das Blatt an den Strich, dann Maus vor und zurück. Späne fallen, die Fuge wächst, das Stück fällt ab, das Hirnholz ist zu sehen | Ruhige lange Züge schneiden gerade, Hetzen macht die Kante rau und reißt unten aus |
+| Einpassen, Balken zu zweit | Am anderen Ende hält jemand aus dem Trupp. Den Balken mit der Maus führen, bis sein Bleistiftstrich auf den Riss trifft; er folgt schwer und spät. Der andere sagt an: „Noch einen Finger nach links“, „Passt!“. Klick lässt ab | Riss auf Riss, einer sagt an, keine Finger darunter |
 | Ins Wasser stellen, liegend | Die Wasserwaage liegt auf dem echten Balken. Maus hoch schiebt den Keil hinein, runter zieht ihn heraus. Die Blase läuft zum höheren Ende und braucht einen Moment. Klick: So bleibt er | Rechts höher, links höher; erst warten, dann urteilen |
 | Ins Lot stellen | Waage senkrecht an Pfosten, Wand, Brett oder Rohr, Maus links und rechts drückt oben. Klick setzt die Strebe. Beim Pfosten danach um die Ecke und noch einmal | Ein Pfosten steht erst, wenn er in zwei Richtungen steht |
 | Vorbohren | Spitze auf das Kreuz, halten bohrt. Der Winkel daneben zeigt, wo senkrecht ist | Schief gebohrt zieht die Schraube das Brett weg |
@@ -54,7 +56,8 @@ Nichts läuft, bevor man „Selbst machen“ drückt. Zahlen aus dem Lauf auf Gi
 
 ## Noch offen
 
-- Tragen und Einpassen zu zweit macht weiter die Figur (`gg_mitbau.js`), nicht die eigene Hand.
+- Tragen über den Platz macht weiter die Figur (`gg_mitbau.js`); selbst macht man das Ablassen auf den Riss, und das nur beim Zuschauen mit
+  mindestens zwei Leuten im Trupp.
 - Ein schiefer Schnitt ist auf der Bühne zu sehen, nicht am fertigen Bau im Garten.
 
 ## Tests

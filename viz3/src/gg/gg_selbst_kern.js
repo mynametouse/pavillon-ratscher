@@ -152,6 +152,7 @@ export const GGSKERN = (() => {
       H = B.balken(U, { b, h, l, ueber, seed: o.seed || 5 }),
       seite = U.seite || (() => 16 / 9);
     GGSGRIFFE.anmelden(U);
+    Z.seite = 'oben';
     H.g.position.y = BOCK;
     P.G.add(H.g);
     const BO = [B.bock(U, BOCK), B.bock(U, BOCK)];

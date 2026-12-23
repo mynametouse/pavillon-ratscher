@@ -374,6 +374,13 @@ export const GGSREIN = (() => {
   // stufe: 3 wie vom Zimmermann · 2 sauber · 1 geht · 0 nacharbeiten. All words friendly: what happened, what it means, what one does about it
   const STUFE = ['Das bessern wir aus', 'Das geht', 'Sauber', 'Wie vom Zimmermann'];
   const WISSEN = {
+    einpassen: [
+      'Einer sagt an, und zwar immer derselbe: Eins, zwei, hoch. So hebt keiner allein.',
+      'Aus den Knien heben, mit geradem Rücken, und den Balken nah am Körper halten.',
+      'Nie die Finger zwischen Balken und Auflager. Erst auf eine Leiste absetzen, die Leiste zum Schluss herausziehen.',
+      'Die krumme Seite kommt nach oben: Die Last drückt den Balken mit der Zeit gerade.',
+      'Zwischen Stein und Holz gehört ein Streifen Dachpappe. Dann zieht das Holz kein Wasser.',
+    ],
     anzeichnen: [
       'Zweimal messen, einmal sägen: Das zweite Mal vom anderen Ende her, dann fällt jeder Ablesefehler auf.',
       'Das Kreuz kommt auf das Abfallstück. Gesägt wird immer auf der Seite mit dem Kreuz.',
@@ -491,11 +498,27 @@ export const GGSREIN = (() => {
       if (st === 3) return setz(3, `Die Blase steht genau in der Mitte: ${was}.`);
       if (st === 2) return setz(2, `Gut ${was}. Auf zwei Meter sind es ${auf2} mm.`);
       const hin = e.pfosten
-        ? `Der Pfosten steht auf zwei Meter ${auf2} mm schief.`
+        ? `${e.was || 'Der Pfosten'} steht auf zwei Meter ${auf2} mm schief.`
         : `Ein Ende liegt auf zwei Meter ${auf2} mm höher.`;
       return setz(st, `${hin} ${st ? 'Eine Tür würde das schon merken.' : 'Das zieht sich durch den ganzen Bau.'}`, {
         id: 'neu',
         text: 'Nachstellen',
+      });
+    }
+    if (art === 'einpassen') {
+      // x: along the beam beside its mark, y: across it
+      const a = Math.max(Math.abs(e.x), Math.abs(e.y)),
+        wo = 'neben dem Riss';
+      if (a <= 1.6) return setz(3, 'Der Balken liegt genau auf dem Riss.');
+      if (a <= 4) return setz(2, `${mm(a)} ${wo}. Das sieht hinterher niemand.`);
+      if (a <= 12)
+        return setz(1, `${mm(a)} ${wo}. Das nächste Holz muss sich danach richten.`, {
+          id: 'neu',
+          text: 'Noch einmal anheben',
+        });
+      return setz(0, `${mm(a)} ${wo}. So passt das nächste Teil nicht mehr.`, {
+        id: 'neu',
+        text: 'Noch einmal anheben',
       });
     }
     if (art === 'bohren') {
