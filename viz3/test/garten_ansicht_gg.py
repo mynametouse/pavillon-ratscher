@@ -113,7 +113,8 @@ with lib.browser() as b:
         ck('on foot the small plan stands beside the library and under the bar, covering neither',
            m['vis'] and (m['l'] >= m['bibR'] or m['bibZu']) and m['t'] >= m['topB'] and m['w'] > 100, json.dumps(m))
         shot('b_fuss_mini')
-        r = J("(() => { const s = document.querySelector('#gg-ansicht-mini svg').getBoundingClientRect(), p = GGANSICHT.mini().zu(4, 14); return [s.left + p[0], s.top + p[1]]; })()")
+        # (natur-menue: the small plan is drawn smaller than its own units)
+        r = J("(() => { const q = document.querySelector('#gg-ansicht-mini svg'), s = q.getBoundingClientRect(), k = s.width / q.viewBox.baseVal.width, p = GGANSICHT.mini().zu(4, 14); return [s.left + p[0] * k, s.top + p[1] * k]; })()")
         pg.mouse.click(r[0], r[1])
         f3 = E("GGANSICHT.fliegt")
         land()

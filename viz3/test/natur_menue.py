@@ -140,6 +140,11 @@ with lib.browser() as b:
         settle(8)
         pg.wait_for_function("GPLAN.ready", timeout=120000)
         lande()
+        # (natur-erleben: who comes from the start page walks in by the gate first, without menus; a key ends that for somebody in a hurry. The page's clock is frozen
+        # here, so the walk is put past its first moment by hand)
+        if E("!!(window.GGHINEIN && GGHINEIN.S.tor)"):
+            t0 = J("Object.keys(MN.teile())"); E("GGHINEIN.S.tor.t = 0.3"); pg.keyboard.press('Shift'); steps(4); time.sleep(1.3); steps(3); lande()
+            ck('coming in by the gate: only the garden; a key ends it and the menus are there', not ({'ggtop', 'ggbib'} & set(t0)) and J("[document.body.dataset.ankommen || '', !!GGHINEIN.S.tor]") == ['', False] and {'ggtop', 'ggbib', 'gghebel'} <= set(J("Object.keys(MN.teile())")), json.dumps([t0, J("Object.keys(MN.teile())")]))
         a = J("({ an: GG.on, k: GBAU.state.entw.cur, n: GBAU.state.items.length, kat: GBAU.ui.kat, v: GG.ansichtNow(), phase: window.PHASE | 0, alt: ['gbau', 'gbbar', 'gplan'].filter(i => { const e = document.getElementById(i); return e && e.getClientRects().length; }), modus: document.getElementById('modus').hidden })")
         bild('01_weiter')
         ck('one click leads into it: the draft with its three things, the Vogelblick of today\'s garden (phase 0), no old window, not the pavilion',
