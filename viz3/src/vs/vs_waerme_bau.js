@@ -1480,17 +1480,18 @@ export const VSWBAU = (() => {
       if (W.run === 'x') K.box(m, a0, a1, Math.min(t0, t1), Math.max(t0, t1), z0, z1, 'z', N);
       else K.box(m, Math.min(t0, t1), Math.max(t0, t1), a0, a1, z0, z1, 'z', N);
     };
-    const sattel = R.kind === 'sattel';
+    const sattel = R.kind === 'sattel',
+      halb = R.ax === 'y' ? hw : hd; // half the span inside
     for (const k of ['v', 'h', 'l', 'r']) {
       const W = WALLS[k],
         h = W.run === 'x' ? hw : hd,
         ops = (OPS[k] || []).map(e => ({ a0: e.a0 - 0.01, a1: e.a1 + 0.01, s: e.s - 0.01, h: e.h + 0.01 })),
-        oben = zf + W.top - 0.02;
+        // the walls under the eaves reach up to the boards under the rafters
+        oben = W.run === R.ax ? RF.under(sattel ? halb : W.out * halb) - 0.012 : zf + W.top - 0.02;
       for (const [a0, a1, z0, z1] of cut(-h, h, zf, oben, ops)) if (a1 - a0 > 0.005) quer(W, a0, a1, T, T + D, z0, z1);
     }
     // the triangles of the gables, the wedges of a mono-pitch roof
-    const halb = R.ax === 'y' ? hw : hd,
-      u = b => RF.under(b) - 0.018,
+    const u = b => RF.under(b) - 0.018,
       ende = R.ax === 'y' ? hd : hw;
     for (const s of [-1, 1]) {
       const a = s > 0 ? ende - D : -ende,

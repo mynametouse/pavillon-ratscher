@@ -19,9 +19,21 @@ with lib.browser() as b:
         for _ in range(n):
             E('GAME.step(0.05)')
 
+    def zeige(art, i):
+        """select it and wait until the panel is drawn (it draws on the next frame, late on a slow machine)"""
+        E(f"GG.waehle('{art}', {json.dumps(i)}); GG.neu()"); steps(1)
+        for _ in range(3):
+            E("new Promise(r => requestAnimationFrame(() => r()))")
+
     try:
         E("KERN.scenario('gartenbau').run()")
-        steps(10); time.sleep(1); steps(4)
+        steps(10)
+        # (a slow machine needs longer until the workplace is open – wait for it, not for a second)
+        for _ in range(120):
+            if E("!!(window.GG && GG.on && window.GBAU && GBAU.active !== false && document.getElementById('ggeig'))"):
+                break
+            time.sleep(.5); steps(2)
+        steps(4)
         E("GAME.setMode && DN.active === false && GAME.setMode('auto'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 11 * 60; CLOCK.setRate && CLOCK.setRate('stop'); DN.update(true)")
         lib.settle_light(pg)
         for i in J('GBAU.state.items.map(i => i.id)'):
@@ -29,29 +41,36 @@ with lib.browser() as b:
         a = E("GBAU.add('blockhaus', 8, -29, { az: 270, o: { w: 4.6, d: 3.4 } })")
         steps(4)
         p0 = E('GAME.R.info.programs.length')
-        E(f"GG.waehle('bau', {a}); GG.neu()"); steps(1)
-        t0 = E("(document.querySelector('#ggeig') || {}).textContent || ''")
+        t0 = ''
+        for _ in range(60):
+            zeige('bau', a)
+            t0 = E("(document.querySelector('#ggeig') || {}).textContent || ''")
+            if E("!!document.querySelector('[data-wa=ofen]')"):
+                break
+            time.sleep(.5)
+        if not t0:
+            print('   state:', E("JSON.stringify({ on: !!(window.GG && GG.on), act: window.GBAU && GBAU.active, eig: !!document.getElementById('ggeig'), n: GBAU.state.items.length, sel: GG.sel || null })"))
         ck('the house shows its section „Wärme“ with where the heat goes and a stove to set in', 'Wo die Wärme hingeht' in t0 and 'Ofen hineinstellen' in t0, t0[:200])
         E("document.querySelector('[data-wa=ofen]').click()"); steps(4); time.sleep(.4); steps(2)
         st = J("(() => { const o = GBAU.state.items.find(i => i.typ === 'vs-ofen'), h = GBAU.state.items[0]; return { o: o && o.o, id: o && o.id, first: GBAU.built(h).facts.first, warn: GBAU.warnings.filter(w => /^ueber/.test(w.k)).length, drin: o && Math.hypot(o.x - h.x, o.y - h.y) }; })()")
         ck('one click: the stove stands inside on the floor, its chimney ends 40 cm over the ridge, the adviser has nothing against the place',
            st['o'] and abs(st['o']['zb'] - 0.25) < 0.02 and 0.2 < st['o']['zk'] - st['first'] < 0.6 and st['warn'] == 0 and st['drin'] < 2.2, json.dumps(st))
         v0 = E(f"VSWHAUS.verlust(GGWAERME.lage({{ art: 'bau', id: {a} }}).S).h")
-        E(f"GG.waehle('bau', {a}); GG.neu()"); steps(1)
+        zeige('bau', a)
         E("document.querySelector('[data-wa=cm][data-v=\"16\"]').click()"); steps(4); time.sleep(.4)
         v1 = E(f"VSWHAUS.verlust(GGWAERME.lage({{ art: 'bau', id: {a} }}).S).h")
         haut = E(f"!!GBAU.built(GBAU.state.items.find(i => i.id === {a})).o.innenhaut")
         ck('insulation by one click: less than a third of the loss, the house is boarded inside', v1 < v0 / 3 and haut, f'{v0:.0f} -> {v1:.0f} W/K')
         E('GBAU.undo()'); steps(3)
         ck('one step back takes it away again, the boards too', E("!GBAU.state.items.some(i => i.typ === 'vs-daemmung' || (i.o && i.o.innenhaut))"))
-        E(f"GG.waehle('bau', {a}); GG.neu()"); steps(1)
+        zeige('bau', a)
         E("document.querySelector('[data-wa=cm][data-v=\"16\"]').click()"); steps(4)
         o = st['id']
-        E(f"GG.waehle('bau', {o}); GG.neu()"); steps(1)
+        zeige('bau', o)
         t1 = E("document.querySelector('#ggeig').textContent")
         ck('the stove says how long it takes here, its price and its source', ('bis 18 Grad' in t1 or '18 Grad warm' in t1) and '€' in t1 and 'Quelle' in t1, t1[:300])
         lib.page_shot(pg, OUT, 'a_ofen')
-        E("GG.waehle('bestand', 'bungalow'); GG.neu()"); steps(1)
+        zeige('bestand', 'bungalow')
         t2 = E("document.querySelector('#ggeig').textContent")
         ck('the bungalow of today has the section too', 'Wo die Wärme hingeht' in t2 and 'Raummeter' in t2, t2[-300:])
         # the fire

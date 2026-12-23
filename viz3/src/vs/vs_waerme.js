@@ -464,7 +464,7 @@ export const VSWAERME = (() => {
   }
   const zelle = (S, Q) => ({ S, G: VSWHAUS.verlust(S).h, glas: S.glas || 0, Q, t: 5, sp: 0, pu: 0 });
   // heated is where a stove stands; the others are summer rooms. The room people live in counts even without one (then heat is missing)
-  function start(N) {
+  function start(N, nu) {
     const H = [];
     for (const k of N.knoten.values()) {
       if (!k.haus) continue;
@@ -476,10 +476,11 @@ export const VSWAERME = (() => {
     // litres an hour of hot water a fire can make: bath stoves, water jackets, the range's kettle
     let warm = 0;
     for (const k of N.knoten.values()) if (k.gewerk === 'waerme' && k.w && k.w.warmwasser) warm += k.w.warmwasser / 12;
-    return { H, warm };
+    const e = VSNUTZ.menschen(VSNUTZ.ok(nu)).find(q => q.netz === 'warm');
+    return { H, warm, wasser: warm ? e : null };
   }
   function rechne(Z, W, x) {
-    const R = { kwh: 0, gedeckt: 0, holz: 0, strom: [], warmL: x.da ? Z.warm : 0, raum: {} };
+    const R = { kwh: 0, gedeckt: 0, holz: 0, strom: [], warmwasser: x.da ? Z.warm : 0, raum: {} };
     for (const z of Z.H) {
       const r = stufe(z, W, x.da, x.nutz, x.m, x.d, x.h, x.stromDa);
       R.kwh += r.kwh;
@@ -488,6 +489,8 @@ export const VSWAERME = (() => {
       R.raum[z.id] = z.t;
       if (r.strom) R.strom.push({ ort: z.id, wh: r.strom, name: 'Pumpe der Heizung' });
     }
+    // hot water from the fire is wood, too: 35 Wh a litre from 10 to 40 °C, half of what goes into a bath stove's bricks and flue is lost
+    if (Z.wasser && x.nutz) R.holz += (Z.wasser.l * VSNUTZ.anteil(Z.wasser, x.nutz, x.m, x.d, x.h) * 0.035) / 0.55 / RM;
     // what others ask of the heat (x.lasten: { kwh }) is wood, too
     for (const l of x.lasten || []) {
       R.kwh += l.kwh;
