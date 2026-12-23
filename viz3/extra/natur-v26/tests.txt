@@ -1,21 +1,18 @@
 # feat/natur-v26, zweiter gemeinsamer Lauf: alle sechs zusammen; was im ersten rot war und was stimmig und fluss neu bringen
-# menue, praxis: im ersten Lauf rot, behoben
-natur_ordnung:familie,suche
-natur_ordnung:regale,eig,werkzeuge
+natur_ordnung:neu,familie,suche
+natur_ordnung:regale,eig
 natur_wege
+natur_menue:einstieg,schmal
 garten_innen_ein
-natur_menue:fenster
-v26_werkzeuge
 garten_rahmen
 garten_zonen_gg
-garten_listen
-# fluss: der Rechenfaden, die Bündel
+# fluss: der Rechenfaden, die Bündel, der Ladebildschirm
 natur_fluss:stehen
 natur_fluss:entsteht
+natur_laden:start
 # stimmig
 v25_stimmig:kurz,selbstversorger,landhaus,abendgarten,duftgarten
 v25_stimmig:kurz,naturgarten,modern,familiengarten,haengematte
 natur_szenen
 # haerte
 v25_haerte:nachbau=heil+schutz
-natur_ernte:ernte
