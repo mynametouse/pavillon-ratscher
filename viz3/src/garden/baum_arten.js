@@ -227,18 +227,18 @@ export const BAUMARTEN = (() => {
       key: 'alder',
       preset: 'Oak Large',
       seed: 2026,
-      tint: 0xd0e2b2,
+      tint: 0xdcebc6,
       hoch: 17,
       look: { fuss: 0.7, moos: 0.8, knoten: 2 },
       mod: o => {
         borke(o, 3, 1);
         wuchs(o, {
           angle: { 1: 50, 2: 40, 3: 32 },
-          children: { 0: 12, 1: 6, 2: 4 },
+          children: { 0: 13, 1: 6, 2: 4 },
           start: { 1: 0.24 },
           gnarliness: { 1: 0.05 },
         });
-        karten(o, 'laub_rund', 12, 5.2, 0.45, 0);
+        karten(o, 'laub_rund', 9, 5.3, 0.45, 0);
         o.leaves.kahl = 0.04;
       },
     },
