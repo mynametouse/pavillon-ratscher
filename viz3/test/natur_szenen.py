@@ -16,6 +16,8 @@ OUT = lib.out('natur_szenen')
 ck = lib.Checks('natur_szenen')
 T0 = time.time()
 NAH = {'winter', 'laternenweg', 'abendbank', 'kaffeetafel', 'kraeuterspirale', 'trockenmauer', 'kinderecke', 'werkbank', 'bachbank', 'fruehstueck', 'kompostecke'}  # cards taken from close by
+# corners that show their face from behind the seats: the film on its sail (seen from ahead it is the back of the cloth), the bench before the brook (ahead stands a willow)
+SICHT = {'kino': (200, 6.2, 2.0, 1.2, 58), 'bachspiel': (205, 4.4, 2.0, 0.3, 58)}
 HELP = r"""window.NSZ = {
   // a corner set at its i-th best place (or at o) through the module itself
   setz(id, g = 1, k = 0, i = 0, o = null) { const U = GGSZENEN.umfeld(), L = GBSZENEN.baue(id, { g, k }), O = o ? [o] : GBSZENEN.plaetze(id, U, 3, L), q = O[Math.min(i, O.length - 1)]; if (!q) return null;
@@ -206,8 +208,10 @@ with lib.browser() as b:
                 if not q or not q['n']: ck(f'{i} is set', False, json.dumps(q, ensure_ascii=False)); continue
                 warte(q['ids']); steps(20)
                 # (a card is small: close to it where the heart of the corner is a table, a bench, a fire – NAH –, else as one comes near)
-                m = min(q['r'], 3.6); b = (-24, max(2.1, m * 0.62), 1.5, 0.6, 58) if i in NAH else (28, m + 1.1, 1.62, 0.55, 54)
+                m = min(q['r'], 3.6); b = SICHT.get(i) or ((-24, max(2.1, m * 0.62), 1.5, 0.6, 58) if i in NAH else (28, m + 1.1, 1.62, 0.55, 54))
                 v = f"NSZ.blick({json.dumps({k: q[k] for k in ('x', 'y', 'az')})}, {b[0]}, {b[1]}, {b[2]}, {b[3]}, {b[4]}); 0"; E(v); ruhe(); E(v)
+                if i == 'kino' and nacht:  # (in the evening the film runs: the fox at the pond)
+                    E(f"(L => {{ const d = L.map(id => GBAU.state.items.find(t => t.id === id)).find(t => t && t.typ === 'freiluftkino'), X = d && window.GGSPASS && GGSPASS.ding(d.id); if (X) {{ X.z.stelle = 31; GGSPFILM.start(X); }} }})({json.dumps(q['ids'])}); 0"); steps(24); E(v)
                 foto(os.path.join(ziel, f"{i}-{'abend' if nacht else 'tag'}.jpg"), 480, 288); print('card', i, nacht, GR[-1], round(time.time() - T0), 's', flush=True); leer()
                 if kalt: E("GGSZENEN.anblick(''); 0"); steps(4); lib.settle_light(pg)
         ck('two pictures for every card, none of one plain colour, at most 38 kB', len(GR) == 2 * len(L) and max(GR) <= 38000 and not EINFARBIG, json.dumps([EINFARBIG, GR]))

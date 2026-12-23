@@ -343,9 +343,25 @@ export const GGNUTZEN = (() => {
   }
   // ---------------- water, beds, vents ----------------
   const OFFEN = new Map();
+  // the lids of a cold frame
+  const deckel = (l, da) => {
+    const m = GB3D.mat('glas', l.B.o);
+    for (const c of l.group.children) if (c.isMesh && c.material === m) c.visible = da;
+  };
+  // can one reach a point of a planned thing (metres of the site) from where one stands: not through the lids of a closed cold frame, not through the wall
+  // of a glass house (gg/gg_ernte.js asks before it offers what is ripe there)
+  function erreicht(id, x, y) {
+    const l = lebt(id);
+    if (!l) return true;
+    if (l.it.typ === 'fruehbeet' && ![...OFFEN].some(([k, an]) => an && k.startsWith(id + ':'))) return false;
+    const [lx, ly] = zuLokal(l, x, y);
+    return seite(id, { x: lx, y: ly });
+  }
   function tunAct(id, L, n, k) {
     const aid = 'gginnen:' + id + ':' + k,
       key = id + ':' + k;
+    // (built anew while it is open – a lettuce was cut out of it: the lids stay off)
+    if (n.was === 'fruehbeet' && OFFEN.get(key)) deckel(L, false);
     KERN.act({
       id: aid,
       r: 1.4,
@@ -387,10 +403,7 @@ export const GGNUTZEN = (() => {
           const an = !OFFEN.get(key);
           OFFEN.set(key, an);
           // the cold frame's lids lifted off while it is open
-          if (n.was === 'fruehbeet') {
-            const m = GB3D.mat('glas', l.B.o);
-            for (const c of l.group.children) if (c.isMesh && c.material === m) c.visible = !an;
-          }
+          if (n.was === 'fruehbeet') deckel(l, !an);
           denke(
             an
               ? n.was === 'fruehbeet'
@@ -648,6 +661,7 @@ export const GGNUTZEN = (() => {
       const L = lebt(id);
       return !!L && drin(L, x, y, z);
     },
+    erreicht,
   };
 })();
 window.GGNUTZEN = GGNUTZEN;
