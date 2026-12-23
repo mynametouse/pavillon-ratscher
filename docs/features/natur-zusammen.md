@@ -14,7 +14,7 @@ doppelt gibt und was offen ist. Was ein Thema selbst kann, steht in seiner eigen
 | nah | 977e0be | stimmung | 01e2b2b | pfade | f927d7c |
 | klang | 758b12b | innen | 8f4d2d7 | hirnholz | b23e436 |
 
-Dazu neuere Stände von Themen aus V23b: linien d45c391, szenen d734bca, ideen fd77226, budget e170ded, baeume ae46e41, insekten a4d16f9. Nicht drin: gaeste 7c74e11 (neun Feste, Anreise, Zelte –
+Dazu neuere Stände von Themen aus V23b: linien d45c391, szenen d734bca, ideen 8ee4aa6, budget e170ded, baeume ae46e41, insekten a4d16f9. Nicht drin: gaeste 7c74e11 (neun Feste, Anreise, Zelte –
 große Neufassung, noch ohne Lauf und ohne nachgezogene Tests), laden ab e463932 (Start wurde langsamer).
 
 ## Wo man es findet
