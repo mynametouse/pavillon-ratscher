@@ -164,6 +164,7 @@ export const GGSCHAU = (() => {
   function hindernis(id, haus) {
     const O = [],
       site = safe(() => GPLAN.site(), null);
+    if (!haus && window.GGWAERME) haus = safe(() => window.GGWAERME.hausVon(id), null); // natur waerme: the house that is opened for the show
     if (!site) return O;
     const kiste = (p, h) => {
       const x = p.map(q => q[0]),
@@ -182,7 +183,7 @@ export const GGSCHAU = (() => {
         O.push([x - r, x + r, y - r, y + r, g + (h > 4 ? h * 0.2 : 0), g + h * 1.03, 1]);
       }
     for (const it of GBAU.state.items) {
-      const B = it.id !== id && safe(() => GBAU.built(it), null);
+      const B = it.id !== id && it.id !== haus && safe(() => GBAU.built(it), null);
       if (B && !B.facts.flaeche && B.facts.first > 1.3)
         kiste(GBREGELN.corners(it, GBREGELN.wallRect(B)), B.facts.first);
     }

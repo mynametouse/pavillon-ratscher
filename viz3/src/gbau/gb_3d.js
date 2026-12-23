@@ -1095,7 +1095,14 @@ export const GB3D = (() => {
   // natur-versorgung: a device stands on the floor of the building it is in
   const boden = it => {
     const z = ground(it.x, it.y),
-      T = GBKAT.typ(it.typ);
+      T = GBKAT.typ(it.typ),
+      zb = (it.o && it.o.zb) || 0;
+    // natur-waerme: a stove in a building is built with the height of its floor in it (vs/vs_waerme_ort.js o.zb) – only the centimetres the boards really lie
+    // higher or lower are left
+    if (zb) {
+      const d = floorAt(it.x, it.y, z + zb) - z - zb;
+      return Math.abs(d) < 0.12 ? z + d : z;
+    }
     return T && T.vs ? Math.max(z, Math.min(z + 0.9, floorAt(it.x, it.y, z + 0.5))) : z;
   };
   // no lawn under a building: garden/grass.js GRASS.bare(id, rect | null) – the vegetation template follows
