@@ -193,9 +193,9 @@ export const RAUMSCHEIBEN = (() => {
         x += (r() - 0.5) * 0.8;
       }
     }
-    // (two millimetres a pixel: drops of one to four millimetres)
-    for (let i = 0; i < 640; i++) {
-      const a = 0.45 + 1.6 * Math.pow(r(), 3);
+    // (two millimetres a pixel: drops of two to ten millimetres, most of them small)
+    for (let i = 0; i < 480; i++) {
+      const a = 0.6 + 2 * Math.pow(r(), 2.6);
       tropfen(LAUF + 5 + r() * (N - LAUF - 9), 3 + r() * (N - 6), a, a * (1.05 + 0.35 * r()));
     }
     {

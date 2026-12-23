@@ -30,7 +30,7 @@ export const NAHHEUTE = (() => {
     const n = (i, k) => N[i * 3 + k],
       dot = (i, j) => n(i, 0) * n(j, 0) + n(i, 1) * n(j, 1) + n(i, 2) * n(j, 2);
     let c = 0;
-    for (let i = a; i + 36 <= b;) {
+    for (let i = a; i + 36 <= b; ) {
       if (++c % 400 === 0) yield;
       // six faces of six corners: opposite pairs, square to each other, each face flat
       const ja =
@@ -201,6 +201,8 @@ export const NAHHEUTE = (() => {
     carport: 0.6,
     werkstatt: 0.6,
   };
+  // v25-drinnen: how high a room begins (m) – the floors of these two lie low, and leaves, raindrops and a snail's trail lay on them
+  const ZIMMER = { bungalow: 0.12, washhouse: 0.08 };
   function* baue(h, monat) {
     const P = yield* teile(h.B.root);
     // (its own frame has no turn: the walls stand askew in it, so the compass is the site's)
@@ -210,7 +212,7 @@ export const NAHHEUTE = (() => {
         hx: q.hx - 0.36,
         hy: q.hy - 0.36,
       })),
-      drinnen = p => p[2] > 0.3 && R.some(q => inRect(q, p[0], p[1])),
+      drinnen = p => p[2] > (ZIMMER[h.key] || 0.3) && R.some(q => inRect(q, p[0], p[1])),
       g = GBNAH.erzeuge(
         { typ: h.key, o: {}, parts: P, doors: [], foot: { hx: 0, hy: 0 }, facts: {} },
         { az: 90 - h.B.da, alter: ALTER[h.key] || 0.7, key: 'heute:' + h.key, monat, heute: true, drinnen }
