@@ -13,6 +13,7 @@
 //   GBHEFTBILD.marken(B, M)     numbers with leader lines, placed so that nothing overlaps
 //   GBHEFTBILD.svg(B, o)        the picture as an SVG (o.png(w, h, rgba) → data URL)
 // Frame of the parts as in gbau/gb_bau.js: x along the front, +y to the front, z up, metres. Parallel projection: what is parallel stays so.
+import { VSWFORM } from '../vs/vs_wasser_form.js'; // natur-wasser
 export const GBHEFTBILD = (() => {
   const PXMM = 8, // picture pixels for a millimetre on paper
     FLACH = Math.cos((32 * Math.PI) / 180); // edges between faces flatter than this show only as an outline
@@ -320,7 +321,11 @@ export const GBHEFTBILD = (() => {
       KOERPER.set(p, (K = ausNetz(p)));
       return K;
     }
-    if (p.t === 'box') {
+    if (p.vsw) {
+      // natur-wasser: a turned or bent shape by its own triangles, coarse
+      const n = VSWFORM.grob(p.vsw);
+      if (n.F.length) K = fertig(n.V, n.F, { blatt: p.vsw.art === 'bild' || p.vsw.art === 'schilf' });
+    } else if (p.t === 'box') {
       const a = p.a;
       if (a[1] > a[0] && a[3] > a[2] && a[5] > a[4])
         K = quader(

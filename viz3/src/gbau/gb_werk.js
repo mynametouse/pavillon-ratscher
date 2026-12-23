@@ -4760,8 +4760,10 @@ export const GBWERK = (() => {
           );
         return paare.get(k);
       },
+      // natur waerme: a stove set into a house stands on its floor (vs/vs_waerme_ort.js zb), its chimney goes through its roof (zd)
+      boden = 0.031 + ((B && B.o && B.o.zb) || 0),
       // on the ground, or on the wall of the house it leans on
-      ruht = t => !t.p.length || K(t).h[4] <= 0.031 || (wand != null && K(t).h[2] <= wand);
+      ruht = t => !t.p.length || K(t).h[4] <= boden || (wand != null && K(t).h[2] <= wand);
     for (const t of W.teile) {
       if (T.has(t.id)) sag(`Teil ${t.id}: doppelte Kennung`);
       T.set(t.id, t);

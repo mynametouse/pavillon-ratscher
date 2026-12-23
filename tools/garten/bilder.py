@@ -55,6 +55,9 @@ MONAT = {'narzisse': 4, 'pfluecksalat': 5, 'erbse': 7, 'lavendel': 7, 'tomate': 
 ENG = {'zucchini': 0.6, 'kuerbis': 0.5}      # set closer in the picture: they are drawn narrower than the room they take in the bed
 
 
+WASSER = {'vs-' + k for k in 'brunnen druck filter tischfilter wassertank erdtank regentank warmwasser dusche spuele toilette zapfstelle regner tropf kanister'.split()}     # natur-wasser
+
+
 def rezept(e):
     """How an entry is set and seen: dreh – the camera stands so many degrees right of the thing's front; el – its elevation;
     fov – vertical field of view; gruppe – so many plants in a loose group; frei – the lawn's grass is taken away round it."""
@@ -105,6 +108,11 @@ def rezept(e):
         return dict(dreh=35, el=40, fov=30)       # areas, pond, paths: from above
     if e['gruppe'] == 'Aus dem eigenen Stamm' and not e['fl']:
         return dict(dreh=28, el=30 if e['h'] < 0.8 else 24 if e['h'] < 1.6 else 18, fov=30, frei=True)   # natur-hirnholz: low seats and tables would drown in the meadow
+    if e['id'] in WASSER and (max(e['w'], e['d']) < 2.3 or e['id'] == 'vs-tropf'):
+        return dict(dreh=24, el=42 if e['h'] < 0.9 else 30, fov=30, frei=True, nah=True)     # natur-wasser: a tap, a pump, a vessel: the hay round it is taken away, so no box is asked (it starts 40 cm up, higher than many of them)
+    if e['id'].startswith('vs-') and e['h'] < 1.5 or e['id'] == 'vs-puffer':
+        # natur-versorgung: devices are small and slim – the meadow's flowers stood before them
+        return dict(dreh=28, el=30 if e['h'] < 0.8 else 24, fov=(9 if e['h'] < 0.6 else 14) if e['h'] < 0.8 else 30, frei=True)  # (far away with a narrow lens: closer than 3 m the box check moves the camera)
     if e['kind'] == 'klein':
         return dict(dreh=28, el=30 if e['h'] < 0.8 else 24 if e['h'] < 1.6 else 20, fov=30)
     return dict(dreh=28, el=20, fov=30)           # buildings: from the front right, slightly above
@@ -457,6 +465,7 @@ window.BT = (() => {
     return all ? n / all : 0;
   };
   // ---- a plain box where the thing stands (from 0.4 m above the ground: grass does not count), seen from the same camera ----
+  if (window.GGZONEN && GGZONEN.zeige) GGZONEN.zeige(null); // (natur-strom: no place finder's colours in a picture taken in the garden)
   function kasten(pts, K, on, lo = 0.4, hi = 1.4, achse, mind = 0.3) {
     if (!on) { if (S.box) S.box.visible = false; return null; }
     // axes: the camera's (default), or the thing's own (achse: compass direction of its front)
@@ -562,6 +571,7 @@ window.BT = (() => {
       let n = 0;
       if (hull) for (let i = 0; i < hull.length; i++) n += hull[i];
       R.kasten = n > 12 ? +anteil(mk, 0, NW, 0, NH, hull).toFixed(3) : null;
+      if (/^vs-/.test(e.id)) R.kasten = null; // natur-strom: a device lower than a knee, on the mown lawn (--platz=-13.4,6.4): the box would stand over it
       R.kastenZellen = n;
     } catch (err) {
       R.kasten = null;
@@ -773,7 +783,7 @@ def urteil(R, e, rz):
         return bad
     # the thing changed the picture where it stands: its middle, or – for things one looks through or that lie flat – a share of its frame
     # (a string of lights, a thermometer on the wall – 5 cm deep or less – fill little of their frame: 2 % is enough there)
-    duenn = e.get('art') == 'moebel' and e['mass'][2] <= 0.05
+    duenn = (e.get('art') == 'moebel' and e['mass'][2] <= 0.05) or e['id'] in ('vs-regner', 'vs-tropf')     # natur-wasser: a hose, thin pipes
     duenn = duenn or str(e.get('id')).startswith('lichterkette-frei')  # natur-aussen: a cord with bulbs between two posts
     duenn = duenn or e.get('id') == 'weg-frei-gras'     # natur-wege: a mown path is a trace of trodden earth and shorter grass, nothing more
     duenn = duenn or str(e.get('id')).startswith('rasen-frei')     # natur-flaechen: small flowers in a lawn, a steel edge – the lawn itself is the one of today
@@ -781,8 +791,9 @@ def urteil(R, e, rz):
         bad.append(f"nichts zu sehen (Mitte {R['mitte']}, im Rahmen {R['imRahmen']})")
     # nothing in front of the box that stands in its place
     # (natur-aussen: a thing on the lawn stage stands clear by itself; its frame is laid tight round what is low, so the box reaches out of the picture;
-    #  natur-hirnholz: on cleared lawn nothing can stand before it – only that the box is there)
-    if R.get('kasten') is not None and R['kasten'] < (0.4 if rz.get('frei') and e['art'] == 'bau' else 0.965) and not e.get('rasen'):
+    #  natur-hirnholz: on cleared lawn nothing can stand before it – only that the box is there;
+    #  natur-waerme: a device with the grass taken away round it is so small that the box's soft edge alone is 6 % of it – looked at, nothing stood there)
+    if R.get('kasten') is not None and R['kasten'] < (0.9 if e.get('id', '').startswith('vs-') and rz.get('frei') else 0.4 if rz.get('frei') and e['art'] == 'bau' else 0.965) and not rz.get('nah') and not e.get('rasen'):
         bad.append(f"etwas steht davor (Kasten nur zu {round(R['kasten'] * 100)} % frei)")
     # framed as asked (the fit and the page's camera agree)
     fw, fh = R['fuell']

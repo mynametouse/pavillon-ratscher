@@ -19,6 +19,7 @@ import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: walls, terrace
 import { GBGELWERK } from './gb_gelaende_werk.js'; // echt-bauen gelaende: … and how they are built, step by step
 import { GBKAT } from './gb_katalog.js';
 import { GBMEHR } from './gb_mehr.js'; // natur
+import { VSWBAU } from '../vs/vs_waerme_bau.js'; // natur-waerme
 import { GBFORM } from './gb_form.js'; // natur-wege
 import { GBOEFFREIN } from './gb_oeffnung_rein.js'; // garten-oeffnung
 import { GBLASTBAU } from './gb_last_bau.js'; // natur-last
@@ -119,12 +120,14 @@ export const GBBAU = (() => {
       bt = n || '';
       bg = g == null ? '' : String(g);
     };
-    for (const f of ['box', 'prism', 'pipe', 'ball', 'plane', 'stein', 'holz', 'fl', 'pflanze', 'huelle']) {
+    // (natur-versorgung: stab too – the devices' slanted bars belong to a phase; one that says itself where it belongs keeps it: a log in the fire)
+    for (const f of ['box', 'prism', 'pipe', 'ball', 'plane', 'stein', 'holz', 'fl', 'pflanze', 'huelle', 'stab']) {
       const put = K[f],
         A = f === 'holz' || f === 'fl' ? L : P;
       K[f] = (...a) => {
         const n = A.length;
         put(...a);
+        if (f === 'stab' && A.length > n && A[n].ph != null) return;
         if (A.length > n) A[n].ph = phBy && phBy[a[0]] != null ? phBy[a[0]] : ph;
         // echt-bauen werkplan
         if (bt && A === P && A.length > n) {
@@ -4292,6 +4295,7 @@ export const GBBAU = (() => {
       extra = INNEN[o.innen](K, o, B, X) || null;
     if (T0.kind === 'haus') ausbau(K, o, B, extra); // garten-innen: strike plate, window sills and handles, the sauna's guard and vents
     const innen = X ? X.bau(T0, o, B, K, extra) : null; // garten-innen: the room, the list of things, their colliders
+    if (T0.kind === 'haus' && o.innenhaut) VSWBAU.innenhaut(K, o, B, cut); // natur-waerme: an insulated house is boarded inside (where its room is not yet)
     const hw = o.w / 2,
       hd = o.d / 2,
       tan = TAN(o.neig),

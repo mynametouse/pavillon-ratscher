@@ -288,7 +288,13 @@ export const GGANSICHT = (() => {
     // the frame's library (left) and properties (right), its bar and lever – as GG.planRahmen measures them
     if (G && G.on && G.el) {
       const w = el => (el && !el.hidden && el.offsetWidth ? el.offsetWidth + 24 : 0);
-      return { l: w(G.el.bib), r: w(G.el.eig), t: 72 + ((window.GGLUFT && window.GGLUFT.hoehe) || 0), b: 78 };
+      // (natur-versorgung: its panel stands in the library's place)
+      return {
+        l: Math.max(w(G.el.bib), w($('ggvs'))),
+        r: w(G.el.eig),
+        t: 72 + ((window.GGLUFT && window.GGLUFT.hoehe) || 0),
+        b: 78,
+      };
     }
     const R = { l: 0, r: 0, t: 12, b: 12 },
       pan = $('gbau'),

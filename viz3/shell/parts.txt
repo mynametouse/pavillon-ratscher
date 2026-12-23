@@ -24,6 +24,7 @@ css/amt.css
 css/gartenplaner.css
 css/gartenbau.css
 css/gg_stile.css
+css/vs_strom.css
 css/gg_budget.css
 css/gg_griff.css
 css/gg_zeichnen.css
@@ -49,7 +50,9 @@ css/gg_ideen.css
 css/gg_szenen.css
 css/gg_frei.css
 css/gg_assistent.css
+css/gg_versorgung.css
 css/gg_leben.css
+css/gg_waerme.css
 css/gg_verweilen.css
 css/gg_jahre.css
 css/gg_tagebuch.css

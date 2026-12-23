@@ -545,6 +545,12 @@ export const GGSCHKERN = (() => {
             von: T.von || 0,
           });
         }
+    // natur waerme: the inside of the house the device stands in – its floor, its furniture
+    if (U.innen)
+      R.drinnen(P, (x, y) => {
+        const q = zuOrt(x, y);
+        return U.innen(q[0], q[1]);
+      });
     const N = W.schritte.length,
       Z = puffer(U, LOCH ? { teile: W.teile.filter(T => !LOCH.M.has(T.id)) } : W, P.folge),
       G = new THREE.Group(),
