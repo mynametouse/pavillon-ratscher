@@ -123,10 +123,11 @@ export const GBPFLANZUNG = (() => {
       streu: ['eisenkraut', 'zierlauch'],
       streuJe: 0.9,
     },
-    // v25-stimmig: by the water and where the ground stays wet – iris and sedge like blades, purple spires of loosestrife, day lilies; lady's mantle holds the drops
+    // v25-stimmig: by the water and where the ground stays wet – iris and sedge like blades, purple spires of loosestrife, day lilies; lady's mantle holds the drops;
+    // the asters come when the others are over
     feucht: {
       struktur: ['t_weiderich', 'chinaschilf'],
-      hoch: ['t_weiderich', 't_iris', 'astilbe'],
+      hoch: ['t_weiderich', 'aster', 't_iris', 'astilbe'],
       mitte: ['taglilie', 'astilbe', 't_iris', 't_segge', 'funkie', 'astilbe'],
       vorn: ['t_segge', 'astilbe', 'frauenmantel', 't_sumpfdotter'],
       saum: ['t_segge', 'frauenmantel', 't_segge', 't_vergiss', 't_sumpfdotter'],

@@ -83,6 +83,8 @@ export const PFKIT = (() => {
       je,
       groesse,
       kennt: typ => !!GBKAT.typ(typ),
+      // may this option have that value? (a glasshouse that airs itself came with the garden's helpers)
+      kann: (typ, k, v) => !!GBKAT.typ(typ) && GBKAT.opts(typ, { [k]: v })[k] === v,
       team: L => PFPLAN.team(L),
       sonnig: x.sonnig || (() => true),
       raster: () => R || (R = PFORT.raster(x.S, x.belegt ? x.belegt() : [], { orte: x.orte ? x.orte() : [] })),
