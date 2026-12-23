@@ -47,7 +47,7 @@ Außerdem gilt für alles der Regler „Umgebung“.
 | `insekten_rein.js` (INSREIN) | wer wann fliegt (Tag im Jahr, Sonnenhöhe, Temperatur, Regen, Wind, Wolken), was wen anzieht, der Flug jeder Art – rein |
 | `insekten_bild.js` (INSBILD) | ein Körper für alle Arten (Maße, Farben, Flügel aus einer Tabelle im Vertex-Programm), ein gemaltes Bild 512² – nur three.js |
 | `insekten_wiese.js` (INSWIESE) | wo die Blumen von Rasen und Wiese wirklich stehen: die Grafikkarte wird gefragt (siehe unten) |
-| `insekten_orte.js` (INSORTE) | Wasser, Halme, was riecht, brennende Lampen, hohes Gras, Hecken, Nisthilfen, Hauswand; Blütenköpfe in einem Pflanzenbild |
+| `insekten_orte.js` (INSORTE) | Wasser, Halme (am Bach die sichtbaren Spitzen der Grashorste und Farne, nicht die Ecken ihrer Bildflächen), was riecht, brennende Lampen, hohes Gras, Hecken, Nisthilfen, Hauswand; Blütenköpfe in einem Pflanzenbild |
 | `insekten_ton.js` (INSTON) | Flügelschlag als Ton: höchstens fünf Stimmen, Entfernung, Seite, Doppler; das Summen über einem Beet |
 | `insekten_sang_rein.js` (INSSANGREIN) | Grillen: wann, wo, wie scheu, und ihre Wellen als Zahlen – rein |
 | `insekten_sang.js` (INSSANG) | Grillen spielen: höchstens sieben zugleich, jede von ihrem Platz |
@@ -88,7 +88,7 @@ Außerdem gilt für alles der Regler „Umgebung“.
 
 ## Tests
 
-- `viz3/test/unit/natur_insekten.test.mjs`, `natur_insekten_abend.test.mjs` (31 Prüfungen, ohne Browser).
+- `viz3/test/unit/natur_insekten.test.mjs`, `natur_insekten_abend.test.mjs` (33 Prüfungen, ohne Browser).
 - `viz3/test/natur_insekten.py` (Tag, Beet, Rasen, Töne, Buch), `viz3/test/natur_insekten_abend.py` (Bach, Abend, Lampe, Glühwürmchen, Grillen, Schalter).
 - Themenliste: `viz3/extra/natur-insekten/tests.txt`.
 
