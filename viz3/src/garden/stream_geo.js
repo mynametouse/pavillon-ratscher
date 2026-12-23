@@ -199,12 +199,13 @@ export const STREAM = (() => {
   const STAIRS = [{ t: TB - 4.75, side: 1, kind: 'slab' }];
   const TERR = { t: TB - 5.5, o: (ECHT ? cOff(TB - 5.5) : OFF + 1.5) + WT + 0.35 + 1.1, ht: 1.1, ho: 1.1 };
   function stairCut(t, a) {
-    if (a < YL0 - 0.1 || a > YT + 0.05) return null;
+    if (a < YL0 - 0.1 || a > YT + 0.18) return null;
     for (const s of STAIRS) {
       const dt = Math.abs(t - s.t);
       if (dt > SW + 0.45) continue;
-      const k = 1 - ss(SW + 0.05, SW + 0.45, dt);
-      const r = a <= YL1 ? ZL - 0.03 : ZL + ((a - YL1) / TG) * RH - 0.012;
+      // (v26-blick: under the top step the cut rises to the lawn; it ended in a 13 cm drop beside the slab)
+      const k = (1 - ss(SW + 0.05, SW + 0.45, dt)) * (1 - ss(YT - 0.06, YT + 0.18, a));
+      const r = a <= YL1 ? ZL - 0.03 : ZL + ((Math.min(a, YT) - YL1) / TG) * RH - 0.012;
       return [k, r];
     }
     return null;

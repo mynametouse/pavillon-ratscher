@@ -1,5 +1,6 @@
 # v25-blick (23.12.2026): the garden outside, looked at like a photographer – the garden of today, ready-made gardens, a style garden, new houses and the devices of the
 # supply, by day, in the evening and in the snow, near and far, at the garden's real place. The places stand in viz3/extra/natur-blick/views.json:
+#   teil the part or parts it belongs to (tor: between the garden's gate and the brook)
 #   g   what is laid out: '' the garden of today, a ready-made garden (GGFERTIG), 'stil:<id>' a style garden (GBIDEEN.erzeuge), 'bau:<types>' things set on the free lawn
 #   p, z   the eye and what it looks at: [x, y, metres above the ground there] on the site · 'platz:<n>', 'weg:<share>' a garden's own place, its main path at a share of its
 #   length · 'orbit:az,el,r[,x,y]' from above · 'bau:<i>' in the frame of thing i (p, z then x right, y out of the front, z up)
@@ -17,7 +18,7 @@ TEILE = ['heute', 'gaerten', 'bauten', 'bluete', 'tor']
 WAS = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 else TEILE) if a in TEILE] or TEILE
 OUT = lib.out('v25_blick')
 ck = lib.Checks('v25_blick')
-VIEWS = [v for v in json.load(open(os.path.join(lib.ROOT, 'viz3', 'extra', 'natur-blick', 'views.json'))) if v['teil'] in WAS]
+VIEWS = [v for v in json.load(open(os.path.join(lib.ROOT, 'viz3', 'extra', 'natur-blick', 'views.json'))) if set(v['teil'].split()) & set(WAS)]
 T0 = time.time()
 KOSTEN = {}
 HELP = r"""window.VB = {
