@@ -54,6 +54,16 @@ export const VSWWERK = (() => {
     Abfluss: 1,
     Geschirr: 7,
     Toilette: 17,
+    Sitzkasten: 11,
+    Einsatz: 2,
+    Streueimer: 4,
+    Palette: 18,
+    Gitter: 24,
+    Hülle: 2,
+    Zulauf: 4,
+    Duschsack: 0.6,
+    Kanister: 0.8,
+    Regalbrett: 3,
     Behälter: 1.2,
     Tür: 16,
     Verteilrohr: 4,
@@ -138,7 +148,7 @@ export const VSWWERK = (() => {
         { id: 'wand', ph: 1, l: 3, min: 180, teile: ['Platte'], t: S('Den Boden legen', `Platten in Splitt, ${m(o.w)} breit. Darauf steht man trocken, wenn man die Kerzen wechselt.`, 'Die Platten fallen einen Fingerbreit nach vorn, dort läuft Wasser ab.', 'Den Filter ohne festen Boden aufbauen. Beim Wechseln läuft immer ein Becher voll aus.', ['Gummihammer', WW, 'Handstampfer'], ['Natursteinplatten', 'Splitt']) }, // prettier-ignore
         { id: 'gestell', ph: 2, l: 3, min: 240, teile: ['Pfosten', 'Wandbrett', 'Dachbrett', 'Dachhaut', 'Blende'], t: S(frei ? 'Wand und Dach' : 'Die Rückwand', `Zwei Pfosten, davor Lärchenbretter von unten nach oben${frei ? ', obenauf ein kleines Dach gegen Regen und Sonne' : ''}. An Holz lässt sich jederzeit eine neue Schelle schrauben.`, 'Die Bretter tragen: Ein voller Eisenfilter und das Wasser wiegen zusammen über 80 Kilo.', frei ? 'Klare Filterbecher in die Sonne hängen. Nach drei Wochen sind sie grün von Algen.' : 'An eine Gipswand schrauben. Die Dübel halten das Gewicht nicht.', [AS, WW, 'Akku-Kreissäge'], ['2 Pfosten 8 × 8', 'Lärchenbretter', ...(frei ? ['Bitumenschindeln'] : [])]) }, // prettier-ignore
         { id: 'zulauf', ph: 3, l: 2, min: 60, teile: ['Leitung'], t: S('Zulauf und Haupthahn', 'Das Rohr kommt links aus dem Boden, mit blauem Hebel. Hier sperrt man alles ab. Am tiefsten Punkt gehört ein Hahn zum Leeren.', 'Der Pfeil auf jedem Gehäuse zeigt mit dem Wasser.', 'Eine Umgehung ohne Schild einbauen. Irgendwann trinkt jemand ungefiltertes Wasser.', [ZANGE, DICHT, 'Rohrabschneider'], ['Kupferrohr 15 mm', '2 Kugelhähne']) }, // prettier-ignore
-        ...L.map((k, i) => ({ id: 'stufe-' + k, ph: 3, l: k === 'eisen' ? 3 : 2, min: k === 'eisen' ? 150 : 45, teile: [['Stufe', String(i + 1), k === 'eisen' ? 48 : k === 'uf' ? 12 : 3]], t: S(`${i + 1}. ${TX[k][0]}`, ...TX[k].slice(1), k === 'eisen' ? ['Trichter', 'Eimer', ZANGE] : [k === 'uv' ? 'Baumwollhandschuhe' : 'Filterschlüssel', AS, 'Silikonfett'], [MAT[k]], k === 'uv' ? 'Nie in die brennende Lampe schauen, das Licht verbrennt die Augen. Strom aus, bevor das Rohr geöffnet wird.' : '') })), // prettier-ignore
+        ...L.map((k, i) => (k === 'uf' && o.stufen === 'klein' ? { id: 'stufe-uf', ph: 3, l: 1, min: 45, teile: [['Stufe', String(i + 1), 3]], t: S(`${i + 1}. Der Keimfilter`, 'Im dritten Becher stecken tausende hohle Fasern, deren Wände Bakterien und Viren aufhalten. Er braucht keinen Strom und hält etwa 30 000 Liter.', 'Der Dichtring sitzt sauber, sonst laufen Keime daran vorbei.', 'Einmal gefrieren lassen. Die Fasern reißen, und niemand sieht es.', [ZANGE], [P['filter-keim'].name]) } : { id: 'stufe-' + k, ph: 3, l: k === 'eisen' ? 3 : 2, min: k === 'eisen' ? 150 : 45, teile: [['Stufe', String(i + 1), k === 'eisen' ? 48 : k === 'uf' ? 12 : 3]], t: S(`${i + 1}. ${TX[k][0]}`, ...TX[k].slice(1), k === 'eisen' ? ['Trichter', 'Eimer', ZANGE] : [k === 'uv' ? 'Baumwollhandschuhe' : 'Filterschlüssel', AS, 'Silikonfett'], [MAT[k]], k === 'uv' ? 'Nie in die brennende Lampe schauen, das Licht verbrennt die Augen. Strom aus, bevor das Rohr geöffnet wird.' : '') })), // prettier-ignore
         { id: 'zapf', ph: 3, l: 2, min: 90, teile: ['Zapfstelle', 'Bord'], t: S('Entkeimen, spülen, probieren', 'Einmal mit Trinkwasser-Desinfektion füllen, zwei Stunden stehen lassen, gründlich spülen. Danach eine zweite Probe aus dem letzten Hahn ins Labor.', 'Kein Hahn und kein Verbinder tropft, der Druck fällt über Nacht nicht.', 'Schon am ersten Abend davon trinken. Erst wenn das Labor keine Keime mehr findet.', ['Eimer', 'Laborflaschen', 'Schraubendreher'], ['Probehahn', 'Schild', 'Desinfektionsmittel für Trinkwasser'], 'Trinkwasser aus dem Brunnen vier Wochen vorher beim Gesundheitsamt anzeigen.') }, // prettier-ignore
       ];
     },
@@ -178,14 +188,30 @@ export const VSWWERK = (() => {
         { id: 'deckel', ph: 3, l: 2, min: 60, zu: true, teile: ['Deckel', 'Lüfter', 'Randstein'], t: S('Deckel, Lüfter, Rasen', 'Den Deckel auflegen und verschrauben. Daneben ragt das Lüftungsrohr heraus, mit feinem Netz. Mutterboden darüber, Rasen säen, ein paar Feldsteine als Kranz.', 'Der Deckel ist mit einem Werkzeug gesichert, das kein Kind in der Hand hat.', 'Mit dem Auto darüberfahren. Dafür gibt es andere Deckel und Tanks.', ['Inbusschlüssel', 'Rechen'], ['Lüftungsrohr DN 75', 'Rasensaat'], 'Ein Tank im Garten ist für Kinder lebensgefährlich. Der Deckel bleibt immer zu.') }, // prettier-ignore
       ];
     },
-    'vs-regentank': o => [
-      { id: 'platz', ph: 0, l: 2, min: 40, grab: 0.08, t: S('Unter das Fallrohr', `Voll wiegt der Speicher ${de(((o.w - 0.1) * (o.d - 0.11) * (o.h - 0.42) + 0.06) * 1000)} Kilo. Die Grasnarbe abheben, 10 Zentimeter Schotter feststampfen (nicht gezeichnet).`, 'Der Überlauf führt zurück ins Fallrohr, nicht an die Hauswand.', 'Auf Rasen stellen. Nach dem ersten Gewitter lehnt er am Haus.', [SPATEN, 'Handstampfer', WW], ['Schotter 0–32']) }, // prettier-ignore
-      { id: 'podest', ph: 1, l: 2, min: 60, teile: ['Sockelstein', 'Bohle'], t: S('Ein Podest für die Gießkanne', 'Drei Betonsteine und drei Bohlen heben den Tank um 34 Zentimeter. So passt die Kanne unter den Hahn.', 'Alles liegt waagerecht, längs und quer.', 'Höher bauen, damit mehr Druck kommt. Ein Meter bringt nur 0,1 bar, und ein voller Tank kippt.', [WW, 'Gummihammer'], ['3 Betonsteine', '3 Bohlen']) }, // prettier-ignore
-      { id: 'tank', ph: 2, l: 2, min: 30, teile: ['Tank'], t: S('Den Tank aufstellen', 'Mittig auf die Bohlen setzen, die Öffnung für den Hahn nach vorn.', 'Er steht auf ganzer Fläche auf.', 'Einen durchsichtigen Tank ohne Verkleidung nehmen. Das Wasser wird grün wie ein Teich.', [WW], ['Regenspeicher']) }, // prettier-ignore
-      { id: 'latten', ph: 2, l: 2, min: 120, teile: ['Verkleidung'], t: S('Ein Kleid aus Lärchenlatten', 'Zwei Querhölzer vorn, darauf senkrechte Latten mit einem Fingerbreit Luft. Am Hahn bleibt eine Lücke.', 'Die Latten enden zwei Fingerbreit über dem Boden, dann faulen sie nicht.', 'In den Tank schrauben. Die Latten halten sich an den eigenen Querhölzern.', [AS, 'Kappsäge', 'Abstandsklotz'], ['Lärchenlatten 5,5 × 2,2', 'Edelstahlschrauben']) }, // prettier-ignore
-      { id: 'fallrohr', ph: 3, l: 2, min: 60, teile: ['Rohrhalter', 'Fallrohr'], t: S('Den Regendieb einsetzen', 'Das Fallrohr auf Höhe des Tanks durchsägen, ein Stück herausnehmen und den Sammler einschieben. Sein Sieb wirft Laub weiter nach unten. Ist der Tank voll, läuft der Regen von selbst im Fallrohr weiter.', 'Er sitzt eine Handbreit unter dem Tankrand, sonst läuft der Tank über.', 'Ihn im Winter offen lassen. Vor dem Frost auf „Winter“ drehen und den Tank leeren.', ['Metallsäge', 'Feile', BAND], [P.regendieb.name]) }, // prettier-ignore
-      { id: 'hahn', ph: 3, l: 1, min: 30, zu: true, teile: ['Hahn', 'Gießkanne'], t: S('Hahn und Schild', 'Den Messinghahn mit Dichtband einschrauben, handfest und eine halbe Drehung dazu. Das Schild sagt Besuchern: nicht trinken.', 'Zehn Liter einfüllen: Unter dem Hahn bleibt es trocken.', 'Regenwasser vom Dach trinken. Vogelkot und Dachpappe sind darin.', ['Schraubenschlüssel', DICHT], ['Wasserhahn', 'Schild „Kein Trinkwasser“', 'Gießkanne']) }, // prettier-ignore
+    'vs-kanister': o => [
+      { id: 'platz', ph: 0, l: 1, min: 10, t: S('Kühl und dunkel', 'Ein Platz im Schatten, drinnen oder unter dem Dach, nah am Herd. Licht und Wärme lassen Algen und Keime wachsen.', 'Der Weg vom Auto ist kurz: Ein voller Kanister wiegt 21 Kilo.', 'Neben Benzin oder Lack abstellen. Kunststoff nimmt den Geruch an.', [BAND]) }, // prettier-ignore
+      { id: 'gestell', ph: 1, l: 2, min: 75, teile: ['Bein', 'Zarge'], t: S('Ein kleines Gestell', 'Vier Beine, vier Bretter dazwischen, von innen verschraubt.', 'Es wackelt nicht, wenn man sich darauf stützt.', 'Zu zart bauen. Zwei volle Kanister wiegen über 40 Kilo.', ['Säge', AS, WW], ['4 Beine 5 × 5', 'Lärchenbretter']) }, // prettier-ignore
+      { id: 'bretter', ph: 1, l: 1, min: 30, teile: ['Regalbrett'], t: S('Zwei Bretter hoch', 'Oben stehen die vollen auf 80 Zentimetern, so passt ein Topf unter den Hahn. Unten warten die leeren.', 'Zwischen den Brettern bleibt ein Spalt, Tropfen laufen ab.', 'Das obere Brett tiefer setzen. Dann bückt man sich für jedes Glas.', [AS], ['Lärchenbretter']) }, // prettier-ignore
+      { id: 'kanister', ph: 2, l: 1, min: 25, teile: ['Kanister', 'Glas'], t: S('Ausspülen, füllen, beschriften', 'Beim ersten Mal mit heißem Wasser und einem Schuss Essig schwenken, leeren, zweimal spülen. Zu Hause am Küchenhahn füllen, randvoll ohne Luft.', `Das Datum steht mit Kreide darauf. ${+o.zahl === 4 ? '80' : '40'} Liter sind da.`, 'Reste vom letzten Wochenende trinken. Damit lieber gießen.', ['Flaschenbürste', 'Trichter'], [P['kanister-20'].name]) }, // prettier-ignore
     ],
+    'vs-regentank': o =>
+      o.bauart === 'gitter'
+        ? [
+            { id: 'platz', ph: 0, l: 2, min: 60, grab: 0.12, t: S('Ein Platz, der eine Tonne trägt', 'Voll wiegt er so viel wie ein kleines Auto. Die Grasnarbe abheben und 10 Zentimeter Schotter feststampfen (nicht gezeichnet).', 'Die Fläche ist waagerecht und federt nicht.', 'Auf lockere Erde stellen. Nach dem ersten Gewitter steht er schief.', [SPATEN, 'Handstampfer', WW], ['Schotter']) }, // prettier-ignore
+            { id: 'sockel', ph: 1, l: 2, min: 30, teile: ['Sockelstein'], t: S('Sechs Betonsteine', 'Sie heben die Palette vom Boden, damit sie nicht fault und eine Kanne unter den Hahn passt.', 'Eine lange Latte liegt auf allen sechs Steinen auf.', 'Vier Steine nehmen. Die Palette biegt sich in der Mitte durch.', [WW, 'Gummihammer'], ['6 Betonsteine']) }, // prettier-ignore
+            { id: 'tank', ph: 2, l: 3, min: 45, teile: [['Palette', null, 18], ['Tank', null, 20], ['Gitter', null, 24]], t: S('Behälter prüfen und aufstellen', 'Auf dem Schild am Gitter steht, was darin war. Nur Lebensmittel nehmen, etwa Sirup oder Glukose. Leer tragen ihn drei Leute.', 'Er riecht nach nichts, der Deckel schließt.', 'Einen nehmen, in dem Reiniger oder Spritzmittel war. Das bekommt man nie heraus.', ['Handschuhe', WW], [P.ibc.name]) }, // prettier-ignore
+            { id: 'huelle', ph: 2, l: 2, min: 20, teile: ['Hülle'], t: S('Eine dunkle Hülle', 'Im hellen Behälter wird das Wasser in zwei Wochen grün. Die Hülle hält das Licht draußen und den Kunststoff jung.', 'Der Deckel bleibt zugänglich.', 'Schwarz anstreichen. Auf diesem Kunststoff hält keine Farbe.', ['Kabelbinder'], ['Lichtdichte Hülle']) }, // prettier-ignore
+            { id: 'zulauf', ph: 3, l: 2, min: 60, teile: ['Rohrhalter', 'Zulauf'], t: S('Den Regendieb einsetzen', 'Das Fallrohr knapp über dem Behälter durchsägen und den Sammler einschieben. Ist der Behälter voll, läuft der Regen von selbst weiter nach unten.', 'Beim nächsten Regen: Es läuft innen, nicht an der Wand.', 'Im Winter offen lassen. Eis drückt den Behälter auf.', ['Metallsäge', 'Lochsäge 32 mm', WW], [P.regendieb.name]) }, // prettier-ignore
+            { id: 'hahn', ph: 3, l: 1, min: 25, zu: true, teile: ['Hahn', 'Gießkanne'], t: S('Hahn und Schild', 'Der große Auslauf hat ein eigenes Gewinde. Ein Zwischenstück bringt es auf den Gartenhahn.', 'Der rote Hebel steht offen, dicht macht der Messinghahn.', 'Das Gewinde schätzen. Es heißt S60 × 6, mit dieser Zahl findet man das richtige Stück.', [DICHT], ['Auslaufhahn', 'Schild „Kein Trinkwasser“']) }, // prettier-ignore
+          ]
+        : [
+            { id: 'platz', ph: 0, l: 2, min: 40, grab: 0.08, t: S('Unter das Fallrohr', `Voll wiegt der Speicher ${de(((o.w - 0.1) * (o.d - 0.11) * (o.h - 0.42) + 0.06) * 1000)} Kilo. Die Grasnarbe abheben, 10 Zentimeter Schotter feststampfen (nicht gezeichnet).`, 'Der Überlauf führt zurück ins Fallrohr, nicht an die Hauswand.', 'Auf Rasen stellen. Nach dem ersten Gewitter lehnt er am Haus.', [SPATEN, 'Handstampfer', WW], ['Schotter 0–32']) }, // prettier-ignore
+            { id: 'podest', ph: 1, l: 2, min: 60, teile: ['Sockelstein', 'Bohle'], t: S('Ein Podest für die Gießkanne', 'Drei Betonsteine und drei Bohlen heben den Tank um 34 Zentimeter. So passt die Kanne unter den Hahn.', 'Alles liegt waagerecht, längs und quer.', 'Höher bauen, damit mehr Druck kommt. Ein Meter bringt nur 0,1 bar, und ein voller Tank kippt.', [WW, 'Gummihammer'], ['3 Betonsteine', '3 Bohlen']) }, // prettier-ignore
+            { id: 'tank', ph: 2, l: 2, min: 30, teile: ['Tank'], t: S('Den Tank aufstellen', 'Mittig auf die Bohlen setzen, die Öffnung für den Hahn nach vorn.', 'Er steht auf ganzer Fläche auf.', 'Einen durchsichtigen Tank ohne Verkleidung nehmen. Das Wasser wird grün wie ein Teich.', [WW], ['Regenspeicher']) }, // prettier-ignore
+            { id: 'latten', ph: 2, l: 2, min: 120, teile: ['Verkleidung'], t: S('Ein Kleid aus Lärchenlatten', 'Zwei Querhölzer vorn, darauf senkrechte Latten mit einem Fingerbreit Luft. Am Hahn bleibt eine Lücke.', 'Die Latten enden zwei Fingerbreit über dem Boden, dann faulen sie nicht.', 'In den Tank schrauben. Die Latten halten sich an den eigenen Querhölzern.', [AS, 'Kappsäge', 'Abstandsklotz'], ['Lärchenlatten 5,5 × 2,2', 'Edelstahlschrauben']) }, // prettier-ignore
+            { id: 'fallrohr', ph: 3, l: 2, min: 60, teile: ['Rohrhalter', 'Fallrohr'], t: S('Den Regendieb einsetzen', 'Das Fallrohr auf Höhe des Tanks durchsägen, ein Stück herausnehmen und den Sammler einschieben. Sein Sieb wirft Laub weiter nach unten. Ist der Tank voll, läuft der Regen von selbst im Fallrohr weiter.', 'Er sitzt eine Handbreit unter dem Tankrand, sonst läuft der Tank über.', 'Ihn im Winter offen lassen. Vor dem Frost auf „Winter“ drehen und den Tank leeren.', ['Metallsäge', 'Feile', BAND], [P.regendieb.name]) }, // prettier-ignore
+            { id: 'hahn', ph: 3, l: 1, min: 30, zu: true, teile: ['Hahn', 'Gießkanne'], t: S('Hahn und Schild', 'Den Messinghahn mit Dichtband einschrauben, handfest und eine halbe Drehung dazu. Das Schild sagt Besuchern: nicht trinken.', 'Zehn Liter einfüllen: Unter dem Hahn bleibt es trocken.', 'Regenwasser vom Dach trinken. Vogelkot und Dachpappe sind darin.', ['Schraubenschlüssel', DICHT], ['Wasserhahn', 'Schild „Kein Trinkwasser“', 'Gießkanne']) }, // prettier-ignore
+          ],
     'vs-warmwasser': o => {
       const a = VSWBAU.warmArt(o),
         platte = { id: 'platte', ph: 1, l: 2, min: 60, teile: ['Platte'], t: S('Eine Steinplatte als Boden', 'Sie trägt das Gewicht und kann weder brennen noch faulen.', 'Sie liegt waagerecht und wackelt an keiner Ecke.', 'Direkt auf Dielen stellen, auch nicht „nur zum Probieren“.', ['Gummihammer', WW], ['Natursteinplatten']) }; // prettier-ignore
@@ -214,19 +240,24 @@ export const VSWWERK = (() => {
     'vs-dusche': o => {
       const kab = o.bauart === 'kabine';
       return [
-        { id: 'platz', ph: 0, l: 2, min: 60, grab: 0.12, t: S(kab ? 'Nah am warmen Wasser' : 'Der sonnigste Platz', kab ? 'Je kürzer das warme Rohr, desto schneller kommt es warm. Den Boden 15 Zentimeter tief ausheben.' : 'Die schwarze Säule braucht Sonne von zehn bis fünf. Den Boden 15 Zentimeter tief ausheben.', 'Das Wasser läuft vom Haus weg.', 'Unter den Walnussbaum stellen. Im Schatten bleibt das Wasser kalt, und Wurzeln mögen keine Seife.', [SPATEN, BAND]) }, // prettier-ignore
+        { id: 'platz', ph: 0, l: 2, min: 60, grab: 0.12, t: S(kab ? 'Nah am warmen Wasser' : 'Der sonnigste Platz', o.bauart === 'sack' ? 'Am besten dort, wo der Sack den ganzen Vormittag in der Sonne liegen kann. Den Boden 15 Zentimeter tief ausheben.' : kab ? 'Je kürzer das warme Rohr, desto schneller kommt es warm. Den Boden 15 Zentimeter tief ausheben.' : 'Die schwarze Säule braucht Sonne von zehn bis fünf. Den Boden 15 Zentimeter tief ausheben.', 'Das Wasser läuft vom Haus weg.', 'Unter den Walnussbaum stellen. Im Schatten bleibt das Wasser kalt, und Wurzeln mögen keine Seife.', [SPATEN, BAND]) }, // prettier-ignore
         { id: 'rost', ph: 1, l: 2, min: 120, zu: true, teile: ['Kiesbett', 'Lagerholz', 'Rostlatte'], t: S('Kies und Rost', 'Kies einfüllen, darauf drei Lagerhölzer und Latten mit einem Zentimeter Abstand. Darunter gehört ein Ablauf zum Schilfbeet (nicht gezeichnet).', 'Barfuß prüfen: kein Splitter, keine Kante.', 'Die Latten längs zur Tür legen. Quer rutscht man weniger.', [AS, WW, 'Schleifpapier'], ['Kies 16/32', 'Lärchenlatten 8 × 2,4']) }, // prettier-ignore
-        ...(kab
+        ...(o.bauart === 'sack'
           ? [
-              { id: 'pfosten', ph: 2, l: 3, min: 120, teile: ['Pfosten'], t: S('Vier Pfosten', 'Hinten länger als vorn, so hat das Dach Gefälle. In Pfostenschuhe stellen (nicht gezeichnet).', 'Lotrecht nach beiden Seiten, oben auf einer Linie.', 'Pfosten direkt in den Kies stellen. Sie faulen von unten.', [WW, AS, 'Schnur'], ['4 Pfosten 9 × 9', '4 Pfostenschuhe']) }, // prettier-ignore
-              { id: 'wand', ph: 2, l: 2, min: 180, teile: ['Lamelle'], t: S('Wände mit Luft dazwischen', 'Waagerechte Bretter mit zwei Zentimetern Abstand auf drei Seiten. Links bleibt es oben offen, dort schaut man in den Garten.', 'Von außen sieht man nur Holz, von innen den Himmel.', 'Die Wände dicht schließen. Ohne Zug wird es schwarz vor Schimmel.', [AS, 'Abstandsklotz 2 cm', WW], ['Lärchenbretter 11 × 2,4', 'Edelstahlschrauben']) }, // prettier-ignore
-              { id: 'dach', ph: 2, l: 2, min: 90, teile: ['Rähm', 'Dach'], t: S('Ein kleines Blechdach', 'Zwei schräge Hölzer von hinten nach vorn, darauf das Blech. Es hält Laub und Regen ab.', 'Vorn steht es 20 Zentimeter über.', 'Das Blech nach hinten fallen lassen. Dann läuft der Regen an die Leitung.', [AS, 'Blechschere', 'Leiter'], ['2 Hölzer 8 × 6', 'Stehfalzblech']) }, // prettier-ignore
-              { id: 'armatur', ph: 3, l: 2, min: 120, teile: ['Armatur', 'Kleinkram'], t: S('Kupferrohre und Mischer', 'Links warm, rechts kalt, wie im Bad. Am tiefsten Punkt sitzt je ein kleiner Hahn zum Leeren vor dem Winter. Handtuchhaken nicht vergessen.', 'Der Mischer steht auf 38 Grad, bevor jemand darunter steht.', 'Rohre hinter die Bretter legen. Wo man sie nicht sieht, vergisst man sie im Herbst, und sie platzen.', [ZANGE, 'Rohrabschneider', AS], ['Duscharmatur', '4 m Kupferrohr 15 mm', 'Rohrschellen']) }, // prettier-ignore
+              { id: 'pfosten', ph: 2, l: 2, min: 60, teile: ['Pfosten'], t: S('Ein Pfosten mit Arm', 'Den Pfosten 60 Zentimeter tief einstampfen (nicht gezeichnet), oben ein Arm mit Strebe. Zwanzig Liter hängen daran.', 'Er steht im Lot, auch mit vollem Sack.', 'Den Sack an einen Ast hängen. Der Ast gibt nach, und man duscht im Knien.', [SPATEN, AS, WW], ['Pfosten 9 × 9', 'Arm und Strebe 7 × 7']) }, // prettier-ignore
+              { id: 'sack', ph: 3, l: 1, min: 15, teile: ['Duschsack'], t: S('Füllen, wärmen, aufhängen', 'Morgens füllen und mit der schwarzen Seite nach oben in die Sonne legen. Nach drei bis vier Stunden ist das Wasser warm. Erst dann aufhängen.', 'Mit der Hand prüfen: In der Mittagssonne wird es über 45 Grad heiß.', 'Den vollen Sack allein über Kopf heben. Er wiegt 20 Kilo, zu zweit geht es leicht.', ['Trittleiter'], [P.duschsack.name]) }, // prettier-ignore
             ]
-          : [
-              { id: 'saeule', ph: 2, l: 2, min: 60, teile: ['Säule'], t: S('Die Säule aufstellen', 'Die Bodenplatte mit vier Schrauben auf den Lagerhölzern befestigen. Voll wiegt die Säule über 50 Kilo.', 'Sie steht im Lot, auch wenn man sich daran festhält.', 'Nur in die Latten schrauben. Sie reißen beim ersten Sturm heraus.', [AS, WW], [P.solardusche.name, '4 Schrauben M10']) }, // prettier-ignore
-              { id: 'armatur', ph: 3, l: 1, min: 45, teile: ['Armatur'], t: S('Schlauch dran, Sonne an', 'Den Gartenschlauch unten anstecken und den Hebel öffnen, bis Wasser aus dem Kopf kommt. Nach zwei Stunden Sonne ist es warm.', 'Vorsichtig mischen: Mittags sind 60 Grad möglich.', 'Den Schlauch unter Druck angesteckt lassen, wenn niemand da ist.', ['Schraubendreher'], ['Schlauchkupplung'], 'Zuerst immer Kalt öffnen und mit der Hand prüfen, das Wasser kann verbrühen.') }, // prettier-ignore
-            ]),
+          : kab
+            ? [
+                { id: 'pfosten', ph: 2, l: 3, min: 120, teile: ['Pfosten'], t: S('Vier Pfosten', 'Hinten länger als vorn, so hat das Dach Gefälle. In Pfostenschuhe stellen (nicht gezeichnet).', 'Lotrecht nach beiden Seiten, oben auf einer Linie.', 'Pfosten direkt in den Kies stellen. Sie faulen von unten.', [WW, AS, 'Schnur'], ['4 Pfosten 9 × 9', '4 Pfostenschuhe']) }, // prettier-ignore
+                { id: 'wand', ph: 2, l: 2, min: 180, teile: ['Lamelle'], t: S('Wände mit Luft dazwischen', 'Waagerechte Bretter mit zwei Zentimetern Abstand auf drei Seiten. Links bleibt es oben offen, dort schaut man in den Garten.', 'Von außen sieht man nur Holz, von innen den Himmel.', 'Die Wände dicht schließen. Ohne Zug wird es schwarz vor Schimmel.', [AS, 'Abstandsklotz 2 cm', WW], ['Lärchenbretter 11 × 2,4', 'Edelstahlschrauben']) }, // prettier-ignore
+                { id: 'dach', ph: 2, l: 2, min: 90, teile: ['Rähm', 'Dach'], t: S('Ein kleines Blechdach', 'Zwei schräge Hölzer von hinten nach vorn, darauf das Blech. Es hält Laub und Regen ab.', 'Vorn steht es 20 Zentimeter über.', 'Das Blech nach hinten fallen lassen. Dann läuft der Regen an die Leitung.', [AS, 'Blechschere', 'Leiter'], ['2 Hölzer 8 × 6', 'Stehfalzblech']) }, // prettier-ignore
+                { id: 'armatur', ph: 3, l: 2, min: 120, teile: ['Armatur', 'Kleinkram'], t: S('Kupferrohre und Mischer', 'Links warm, rechts kalt, wie im Bad. Am tiefsten Punkt sitzt je ein kleiner Hahn zum Leeren vor dem Winter. Handtuchhaken nicht vergessen.', 'Der Mischer steht auf 38 Grad, bevor jemand darunter steht.', 'Rohre hinter die Bretter legen. Wo man sie nicht sieht, vergisst man sie im Herbst, und sie platzen.', [ZANGE, 'Rohrabschneider', AS], ['Duscharmatur', '4 m Kupferrohr 15 mm', 'Rohrschellen']) }, // prettier-ignore
+              ]
+            : [
+                { id: 'saeule', ph: 2, l: 2, min: 60, teile: ['Säule'], t: S('Die Säule aufstellen', 'Die Bodenplatte mit vier Schrauben auf den Lagerhölzern befestigen. Voll wiegt die Säule über 50 Kilo.', 'Sie steht im Lot, auch wenn man sich daran festhält.', 'Nur in die Latten schrauben. Sie reißen beim ersten Sturm heraus.', [AS, WW], [P.solardusche.name, '4 Schrauben M10']) }, // prettier-ignore
+                { id: 'armatur', ph: 3, l: 1, min: 45, teile: ['Armatur'], t: S('Schlauch dran, Sonne an', 'Den Gartenschlauch unten anstecken und den Hebel öffnen, bis Wasser aus dem Kopf kommt. Nach zwei Stunden Sonne ist es warm.', 'Vorsichtig mischen: Mittags sind 60 Grad möglich.', 'Den Schlauch unter Druck angesteckt lassen, wenn niemand da ist.', ['Schraubendreher'], ['Schlauchkupplung'], 'Zuerst immer Kalt öffnen und mit der Hand prüfen, das Wasser kann verbrühen.') }, // prettier-ignore
+              ]),
       ];
     },
     'vs-spuele': o => [
@@ -237,15 +268,33 @@ export const VSWWERK = (() => {
       { id: 'abfluss', ph: 3, l: 1, min: 45, teile: ['Abfluss'], t: S('Siphon und Rohre', 'Der Bogen unter dem Becken bleibt voll Wasser und sperrt den Geruch aus dem Schilfbeet ab. Unten geht das Rohr mit zwei Zentimetern Gefälle je Meter weg.', 'Becken füllen und auf einmal ablaufen lassen: Alles bleibt trocken.', 'Fett ins Becken gießen. Es verstopft Rohr und Schilfbeet, mit Papier auswischen.', ['Rohrsäge', 'Eimer'], ['Geruchsverschluss DN 40', 'Kupferrohr 15 mm']) }, // prettier-ignore
       { id: 'geschirr', ph: 3, l: 1, min: 20, teile: ['Geschirr'], t: S('Einziehen', 'Kellen an die Stange, Teller ins Gestell, eine Kiste mit Gemüse darunter.', 'Alles ist mit einem Griff da.', 'Holzbrett und Messer über Nacht nass liegen lassen.', ['Schraubendreher'], ['Hakenstange', 'Holzkiste']) }, // prettier-ignore
     ],
-    'vs-toilette': o => [
-      { id: 'platz', ph: 0, l: 2, min: 40, grab: 0.1, t: S('Weit genug weg', `Mindestens zehn Meter vom Brunnen, lieber zwanzig, und nicht vor dem Küchenfenster. Der Platz misst ${m(o.w)} mal ${m(o.d)}.`, 'Der Wind kommt meist aus Westen und trägt nichts zur Terrasse.', 'Eine Grube graben. Die ist verboten und verdirbt den Brunnen.', [BAND, SPATEN]) }, // prettier-ignore
-      { id: 'boden', ph: 1, l: 2, min: 150, zu: true, teile: ['Fundament', 'Lagerholz', 'Diele'], t: S('Platten, Balken, Dielen', 'Sechs Gehwegplatten im Kiesbett, darauf drei Balken, darauf die Dielen. Unter dem Boden streicht Luft durch.', 'Über beide Ecken gemessen ist es gleich lang.', 'Die Balken auf die Erde legen.', [WW, AS, 'Akku-Kreissäge'], ['6 Gehwegplatten', '3 Balken 7 × 8', 'Dielen 27 mm']) }, // prettier-ignore
-      { id: 'rahmen', ph: 2, l: 3, min: 180, teile: ['Pfosten', 'Rähm'], t: S('Vier Pfosten, zwei Rähme', 'Vorn höher als hinten, so fällt das Dach nach hinten ab. Oben verbinden die Rähme je zwei Pfosten.', 'Alle Pfosten stehen im Lot, eine schräge Latte hält sie vorläufig.', 'Ohne Hilfslatte weiterbauen. Ein Windstoß, und alles liegt.', [WW, AS, 'Schraubzwingen'], ['4 Pfosten 7 × 7', '2 Rähme 7 × 8']) }, // prettier-ignore
-      { id: 'schalung', ph: 2, l: 2, min: 240, teile: ['Wandbrett'], t: S('Bretter senkrecht', 'Regen läuft an senkrechten Brettern ab. Oben unter dem Dach bleibt ein Spalt, dort zieht frische Luft herein.', 'Unten bleibt eine Handbreit Abstand zum Boden.', 'Zwei Schrauben nebeneinander in breite Bretter setzen. Sie reißen, wenn sie schwinden.', [AS, 'Stichsäge', WW], ['Lärchenbretter 12 × 2,2']) }, // prettier-ignore
-      { id: 'dach', ph: 2, l: 2, min: 180, teile: ['Sparren', 'Dachschalung', 'Deckung', 'Blende'], t: S('Das Dach', 'Drei Sparren, Bretter darauf, dann Schindeln von unten nach oben.', 'Vorn steht das Dach 30 Zentimeter über, die Tür bleibt trocken.', 'Das Loch für das Lüftungsrohr vergessen und später durch die Schindeln bohren. Hier geht es außen vorbei.', ['Hammer', 'Cuttermesser', 'Leiter'], ['3 Sparren 6 × 8', 'Rauspund', 'Bitumenschindeln']) }, // prettier-ignore
-      { id: 'tuer', ph: 3, l: 2, min: 120, teile: ['Tür'], t: S('Eine Brettertür mit Herz', 'Fünf Bretter, zwei Querhölzer und eine Strebe, die vom unteren Band schräg nach oben führt. Das Herz mit Lochsäge und Stichsäge ausschneiden, es ist Fenster und Zeichen zugleich.', 'Sie geht nach außen auf und fällt nicht von selbst zu.', 'Die Strebe andersherum setzen. Dann hängt die Tür nach einem Jahr.', ['Stichsäge', AS, 'Lochsäge 60 mm'], ['Bretter', '2 Ladenbänder', 'Riegel']) }, // prettier-ignore
-      { id: 'toilette', ph: 3, l: 2, min: 90, teile: ['Toilette', 'Lüfter', 'Behälter', 'Kleinkram'], t: S('Die Toilette anschließen', 'Vorn läuft Flüssiges durch einen Schlauch in den Kanister draußen, hinten fällt Festes in den Eimer. Der Lüfter zieht die Luft durch das Rohr über das Dach.', 'Eine Rauchprobe: Der Qualm eines Streichholzes zieht in die Toilette hinein.', 'Im Stehen benutzen. Dann funktioniert das Trennen nicht, und es riecht.', [AS, 'Lochsäge 80 mm', 'Schlauchschellen'], [P.trenntoilette.name, 'Rohr DN 75', 'Kanister']) }, // prettier-ignore
-    ],
+    'vs-toilette': o => {
+      const selbst = o.produkt === 'trenneinsatz',
+        kasten = { id: 'kasten', ph: 1, l: 1, min: 150, teile: ['Sitzkasten'], t: S('Eine Bank mit Loch', 'Lärchenbretter, 58 Zentimeter breit und 42 hoch, so hoch wie ein Stuhl. Oben bleibt eine Öffnung für den Einsatz. Die Rückwand nur mit zwei Schrauben, dort holt man die Behälter heraus.', 'Probesitzen, bevor alles fest ist.', 'Das Holz roh lassen. Zweimal ölen, dann lässt es sich abwischen.', ['Akku-Kreissäge', 'Stichsäge', AS], ['Lärchenbretter']) }, // prettier-ignore
+        einsatz = { id: 'einsatz', ph: 2, l: 1, min: 45, teile: ['Einsatz', 'Streueimer'], t: S('Einsatz, Eimer, Kanister', 'Den weißen Einsatz einlegen, Brille und Deckel darauf. Vorn führt ein Schlauch in einen Kanister mit zehn Litern, hinten steht ein Eimer mit kompostierbarem Beutel. Nach jedem Mal eine Schaufel Sägespäne.', 'Ein Glas Wasser vorn hinein: Es landet im Kanister, der Eimer bleibt trocken.', 'Im Stehen benutzen. Dann mischt sich alles, und es riecht.', [AS, 'Cuttermesser'], [P.trenneinsatz.name, 'Kanister 10 l', 'Eimer mit Deckel', 'Sägespäne']) }; // prettier-ignore
+      if (o.huette === 'ohne')
+        return [
+          { id: 'platz', ph: 0, l: 1, min: 20, t: S('Ein Raum mit Fenster', 'Ein Quadratmeter im Waschhaus oder Schuppen genügt. Wichtig ist Luft: ein Fenster, das offen steht, oder ein Rohr nach draußen.', 'Davor bleiben 60 Zentimeter für die Knie.', 'Die dunkelste Ecke nehmen. Eine Toilette mit Licht bleibt sauber.', [BAND]) }, // prettier-ignore
+          ...(selbst
+            ? [kasten, einsatz]
+            : [
+                { id: 'toilette', ph: 1, l: 2, min: 30, teile: ['Toilette'], t: S('Aufstellen und festschrauben', 'Die Toilette mit vier Schrauben am Boden befestigen. Der Anschluss für das Flüssige zeigt zum Kanister.', 'Sie kippelt nicht, auch wenn man sich seitlich abstützt.', 'Nur hinstellen. Beim ersten Kind liegt sie auf der Seite.', [AS, WW], [P.trenntoilette.name]) }, // prettier-ignore
+                { id: 'luefter', ph: 2, l: 2, min: 90, teile: ['Lüfter', 'Streueimer'], t: S('Rohr nach draußen', 'Das Lüftungsrohr führt durch die Wand ins Freie, der Lüfter läuft immer. Er braucht so viel Strom wie ein Nachtlicht.', 'Der Rauch eines Streichholzes zieht in die Toilette hinein.', 'Das Rohr unter dem Fenster enden lassen.', ['Lochsäge 80 mm', AS], ['Lüftungsrohr DN 75']) }, // prettier-ignore
+              ]),
+          { id: 'probe', ph: 2, l: 1, min: 15, t: S('Leeren üben', 'Der Kanister ist zu zweit nach drei bis vier Tagen voll, der Beutel nach einer Woche. Flüssiges mit der achtfachen Menge Wasser verdünnt an Hecken gießen, Festes zwei Jahre kompostieren.', 'Der Weg zum Kompost ist kurz und trocken.', 'Den Kompost ins Gemüsebeet geben. Er gehört unter Bäume und Hecken.', ['Handschuhe']) }, // prettier-ignore
+        ];
+      return [
+        { id: 'platz', ph: 0, l: 2, min: 40, grab: 0.1, t: S('Weit genug weg', `Mindestens zehn Meter vom Brunnen, lieber zwanzig, und nicht vor dem Küchenfenster. Der Platz misst ${m(o.w)} mal ${m(o.d)}.`, 'Der Wind kommt meist aus Westen und trägt nichts zur Terrasse.', 'Eine Grube graben. Die ist verboten und verdirbt den Brunnen.', [BAND, SPATEN]) }, // prettier-ignore
+        { id: 'boden', ph: 1, l: 2, min: 150, zu: true, teile: ['Fundament', 'Lagerholz', 'Diele'], t: S('Platten, Balken, Dielen', 'Sechs Gehwegplatten im Kiesbett, darauf drei Balken, darauf die Dielen. Unter dem Boden streicht Luft durch.', 'Über beide Ecken gemessen ist es gleich lang.', 'Die Balken auf die Erde legen.', [WW, AS, 'Akku-Kreissäge'], ['6 Gehwegplatten', '3 Balken 7 × 8', 'Dielen 27 mm']) }, // prettier-ignore
+        { id: 'rahmen', ph: 2, l: 3, min: 180, teile: ['Pfosten', 'Rähm'], t: S('Vier Pfosten, zwei Rähme', 'Vorn höher als hinten, so fällt das Dach nach hinten ab. Oben verbinden die Rähme je zwei Pfosten.', 'Alle Pfosten stehen im Lot, eine schräge Latte hält sie vorläufig.', 'Ohne Hilfslatte weiterbauen. Ein Windstoß, und alles liegt.', [WW, AS, 'Schraubzwingen'], ['4 Pfosten 7 × 7', '2 Rähme 7 × 8']) }, // prettier-ignore
+        { id: 'schalung', ph: 2, l: 2, min: 240, teile: ['Wandbrett'], t: S('Bretter senkrecht', 'Regen läuft an senkrechten Brettern ab. Oben unter dem Dach bleibt ein Spalt, dort zieht frische Luft herein.', 'Unten bleibt eine Handbreit Abstand zum Boden.', 'Zwei Schrauben nebeneinander in breite Bretter setzen. Sie reißen, wenn sie schwinden.', [AS, 'Stichsäge', WW], ['Lärchenbretter 12 × 2,2']) }, // prettier-ignore
+        { id: 'dach', ph: 2, l: 2, min: 180, teile: ['Sparren', 'Dachschalung', 'Deckung', 'Blende'], t: S('Das Dach', 'Drei Sparren, Bretter darauf, dann Schindeln von unten nach oben.', 'Vorn steht das Dach 30 Zentimeter über, die Tür bleibt trocken.', 'Das Loch für das Lüftungsrohr vergessen und später durch die Schindeln bohren. Hier geht es außen vorbei.', ['Hammer', 'Cuttermesser', 'Leiter'], ['3 Sparren 6 × 8', 'Rauspund', 'Bitumenschindeln']) }, // prettier-ignore
+        { id: 'tuer', ph: 3, l: 2, min: 120, teile: ['Tür'], t: S('Eine Brettertür mit Herz', 'Fünf Bretter, zwei Querhölzer und eine Strebe, die vom unteren Band schräg nach oben führt. Das Herz mit Lochsäge und Stichsäge ausschneiden, es ist Fenster und Zeichen zugleich.', 'Sie geht nach außen auf und fällt nicht von selbst zu.', 'Die Strebe andersherum setzen. Dann hängt die Tür nach einem Jahr.', ['Stichsäge', AS, 'Lochsäge 60 mm'], ['Bretter', '2 Ladenbänder', 'Riegel']) }, // prettier-ignore
+        selbst
+        ? Object.assign({}, einsatz, { ph: 3, min: 180, l: 2, teile: ['Sitzkasten', 'Einsatz', 'Lüfter', 'Behälter', 'Kleinkram'], t: Object.assign({}, einsatz.t, { titel: 'Bank, Einsatz, Behälter', was: 'Die Bank aus Lärche mit dem weißen Einsatz. Vorn läuft Flüssiges in den Kanister draußen, hinten fällt Festes in den Eimer. Das schwarze Rohr zieht von selbst, sobald die Sonne darauf scheint.' }) }) // prettier-ignore
+        : { id: 'toilette', ph: 3, l: 2, min: 90, teile: ['Toilette', 'Lüfter', 'Behälter', 'Kleinkram'], t: S('Die Toilette anschließen', 'Vorn läuft Flüssiges durch einen Schlauch in den Kanister draußen, hinten fällt Festes in den Eimer. Der Lüfter zieht die Luft durch das Rohr über das Dach.', 'Eine Rauchprobe: Der Qualm eines Streichholzes zieht in die Toilette hinein.', 'Im Stehen benutzen. Dann funktioniert das Trennen nicht, und es riecht.', [AS, 'Lochsäge 80 mm', 'Schlauchschellen'], [P.trenntoilette.name, 'Rohr DN 75', 'Kanister']) }, // prettier-ignore
+      ];
+    },
     'vs-schilfbeet': o => [
       { id: 'grube', ph: 0, l: 3, min: 90 + o.w * o.d * 90, grab: Math.min(1.6, o.w * o.d * 0.5), t: S('Fragen, dann graben', `Mit der Erlaubnis der Wasserbehörde ${m(o.w)} mal ${m(o.d)} ausheben, einen knappen Meter tief. Der Boden fällt leicht zum Auslauf.`, 'Es liegt tiefer als Dusche und Spüle, dann fließt alles von selbst.', 'Neben den Brunnen legen. Zwanzig Meter Abstand sind gut, mehr ist besser.', ['Minibagger oder Spaten', BAND, 'Schlauchwaage'], [], 'Waschwasser ist Abwasser. Ohne Erlaubnis darf es nicht versickern.') }, // prettier-ignore
       { id: 'rahmen', ph: 1, l: 2, min: 180, teile: ['Eckpfosten', 'Rahmen', 'Folie'], t: S('Folie und Rahmen', 'Vlies, dann Teichfolie aus einem Stück, darüber wieder Vlies. Der Rahmen aus Lärche klemmt den Rand fest.', 'Einen Tag voll Wasser stehen lassen: Der Spiegel fällt nicht.', 'Auf Wurzeln und Steinen verlegen. Ein Loch findet man nie wieder.', ['Schere', AS, WW], ['Teichfolie 1 mm', 'Vlies', 'Lärchenbohlen']) }, // prettier-ignore
@@ -307,11 +356,18 @@ export const VSWWERK = (() => {
       3: ['anschluss', 'Anschluss', 'Zulauf, Ablauf, Überlauf'],
     },
     'vs-erdtank': { 2: ['tank', 'Tank', 'Einsetzen und verfüllen'], 3: ['deckel', 'Deckel', 'Deckel, Lüfter, Rasen'] },
-    'vs-regentank': {
-      1: ['podest', 'Podest', 'Steine und Bohlen'],
-      2: ['tank', 'Tank', 'Tank und Latten'],
-      3: ['anschluss', 'Anschluss', 'Fallrohr und Hahn'],
-    },
+    'vs-regentank': o =>
+      o.bauart === 'gitter'
+        ? {
+            1: ['sockel', 'Sockel', 'Sechs Betonsteine'],
+            2: ['tank', 'Behälter', 'Aufstellen und verhüllen'],
+            3: ['anschluss', 'Anschluss', 'Fallrohr und Hahn'],
+          }
+        : {
+            1: ['podest', 'Podest', 'Steine und Bohlen'],
+            2: ['tank', 'Tank', 'Tank und Latten'],
+            3: ['anschluss', 'Anschluss', 'Fallrohr und Hahn'],
+          },
     'vs-warmwasser': {
       1: ['platte', 'Platte', 'Steinboden'],
       2: ['geraet', 'Gerät', 'Aufstellen'],
@@ -327,11 +383,17 @@ export const VSWWERK = (() => {
       2: ['platte', 'Platte', 'Eiche und Rückwand'],
       3: ['becken', 'Becken', 'Becken, Hahn, Abfluss'],
     },
-    'vs-toilette': {
-      1: ['boden', 'Boden', 'Platten und Dielen'],
-      2: ['haus', 'Häuschen', 'Pfosten, Bretter, Dach'],
-      3: ['toilette', 'Tür und Toilette', 'Tür, Toilette, Lüfter'],
-    },
+    'vs-kanister': { 1: ['gestell', 'Regal', 'Beine und Bretter'], 2: ['kanister', 'Kanister', 'Spülen und füllen'] },
+    'vs-toilette': o =>
+      o.huette === 'ohne'
+        ? o.produkt === 'trenneinsatz'
+          ? { 1: ['kasten', 'Sitzbank', 'Bank aus Lärche'], 2: ['einsatz', 'Einsatz', 'Einsatz und Eimer'] }
+          : { 1: ['toilette', 'Toilette', 'Aufstellen'], 2: ['luefter', 'Lüftung', 'Rohr nach draußen'] }
+        : {
+            1: ['boden', 'Boden', 'Platten und Dielen'],
+            2: ['haus', 'Häuschen', 'Pfosten, Bretter, Dach'],
+            3: ['toilette', 'Tür und Toilette', 'Tür, Toilette, Lüfter'],
+          },
     'vs-schilfbeet': {
       1: ['rahmen', 'Rahmen', 'Folie und Bohlen'],
       2: ['filter', 'Filter', 'Sand und Kies'],
@@ -353,7 +415,7 @@ export const VSWWERK = (() => {
   function phasen(id, o) {
     const L = PLAN[id](o),
       out = {};
-    for (const [n, [k, name, kurz]] of Object.entries(PH[id])) {
+    for (const [n, [k, name, kurz]] of Object.entries(typeof PH[id] === 'function' ? PH[id](o) : PH[id])) {
       // … as many of their sentences as fit on a card
       const S = L.filter(q => q.ph === +n && q.teile)
         .flatMap(

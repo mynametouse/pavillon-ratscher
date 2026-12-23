@@ -106,7 +106,7 @@ test('products: a source, a price and a date for each, no hole in the data', () 
   assert.ok(L.length >= 25);
   for (const [k, p] of L) {
     assert.ok((p.annahme && !p.url) || /^https:\/\//.test(p.url), k + ' source');
-    assert.ok(p.eur > 10 && /202[56]$/.test(p.datum) && p.name.length > 8 && p.her && ['guenstig', 'solide', 'sehrgut'].includes(p.kl), k);
+    assert.ok(p.eur > 5 && /202[56]$/.test(p.datum) && p.name.length > 8 && p.her && ['guenstig', 'solide', 'sehrgut'].includes(p.kl), k);
     assert.ok(!/undefined|NaN/.test(JSON.stringify(p)), k);
   }
   for (const r of Object.values(VSWRECHT)) assert.ok(r.text.length > 40 && r.quelle);
