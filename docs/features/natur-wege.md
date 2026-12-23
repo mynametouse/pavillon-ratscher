@@ -68,8 +68,9 @@ Ein Weg von 15 m, 1,2 m breit (Dreiecke):
 | Trittsteine | 780 | 1 900 | 11 800 | 4 + |
 | Holzbohlen | – | 1 800 | – | 1 |
 
-Gleiche Materialien aller Wege und Beete fasst `gb_buendel.js` zusammen; die Pflanzen aller Beete, Wiesen und Wege sind ein Aufruf. Ein eigenes Programm (`wegflur`, neun Texturzugriffe),
-dazu das Holz (Foto mit Ton je Brett). Keine Lichter, nichts läuft je Bild. Ladung: acht Bilder von 512 px, 1,3 MB, geholt mit dem ersten Weg.
+Gleiche Materialien aller Wege und Beete fasst `gb_buendel.js` zusammen; die Pflanzen aller Beete, Wiesen und Wege sind ein Aufruf. Ein eigenes Programm (`wegflur`, sieben Texturzugriffe),
+dazu das Holz (Foto mit Ton je Brett). Keine Lichter, nichts läuft je Bild. Ladung: je Belag zwei Bilder von 512 px, geholt, wenn er zum ersten Mal gebraucht wird (alle vier zusammen
+1,3 MB). Die Millisekunden zum Bauen stehen im Protokoll von `natur_wege` („built in ms“).
 
 ## Noch offen
 
