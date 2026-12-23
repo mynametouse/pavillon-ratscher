@@ -1,4 +1,4 @@
-# v25-praxis: das Fenster „Dieses Wochenende“, ein Entwurf als Link, dazu das Bauheft, dessen Listen sich geändert haben
+# v25-praxis: das Fenster „Dieses Wochenende“, dazu die Themen, deren Stunden und Preise sich geändert haben
 v25_praxis
-v25_teilen
-garten_heft
+natur_tagebuch
+garten_aufbau
