@@ -7,9 +7,11 @@
 //   GGRUNDREIN.stand(Z, W, o)             where one sees such a place best → { p: [x, y], yaw, w, frei } or null
 //   GGRUNDREIN.film(W, o)                 the shots in order: [{ art, name, t (s), min (minute of the day), kam(u) → { p, b, fov } }]
 //   GGRUNDREIN.stunden(auf, unter)        minutes of the day for every kind of shot
+//   GGRUNDREIN.schoenste(L, kam)          the finest light among L: [{ m: minute, el, az: the sun }], seen from the side kam (compass) → minute or null
+//   GGRUNDREIN.jahr(W, lauf)              one place through eight days of a year: the shots again, with tag: [month, day] and wetter; lauf(m, d) → { auf, unter }
 // W: { rand: outline of the garden, tor: [x, y], weg: the way in from the gate [[x, y] …] or null, koerper: [{ poly, z0, z1, id }] what one cannot look through,
 //      kronen: [{ x, y, z, rh, rv }], staemme: [[x, y, r]], dinge: [{ id, x, y, r, h, art, name, front, heute }], pflanzen: [{ x, y, h, w, bunt }],
-//      nass(x, y), boden(x, y), sonne: { morgen, mittag, nachmittag, abend } compass directions of the sun }
+//      nass(x, y), boden(x, y), steht(x, y): may one stand there (null: not known), sonne: { morgen, mittag, nachmittag, abend } compass directions of the sun }
 // Metres, x east, y north, z up; headings as on a compass.
 import { GGAR } from './gg_ansicht_rein.js';
 export const GGRUNDREIN = (() => {
@@ -127,6 +129,7 @@ export const GGRUNDREIN = (() => {
     if (o.innen !== false && W.rand && (!GGAR.inPoly(x, y, W.rand) || GGAR.polyAbstand(x, y, W.rand) < 0.7))
       return false;
     if (z < 2.2 && W.nass && W.nass(x, y)) return false;
+    if (z < 2.4 && W.steht && !W.steht(x, y)) return false;
     for (const b of W.koerper)
       if (g + z < b.z1 + 0.4 && (GGAR.inPoly(x, y, b.poly) || GGAR.polyAbstand(x, y, b.poly) < pad)) return false;
     for (const k of W.kronen) {
@@ -172,7 +175,7 @@ export const GGRUNDREIN = (() => {
       RR = o.r || [4.6, 5.4, 6.3, 7.4, 8.6].map(q => q + breit * 1.3),
       z = o.z ?? 1.6,
       r0 = o.r0 || clamp(Z.r * 1.5 + 3, RR[0], RR[RR.length - 1]);
-    let best = null;
+    const C = [];
     for (const r of RR)
       for (let a = 0; a < 360; a += 7.5) {
         const p = [Z.x + sin(a * RAD) * r, Z.y + cos(a * RAD) * r];
@@ -195,7 +198,9 @@ export const GGRUNDREIN = (() => {
         w += min(4, bunt);
         // right before one's nose nothing tall
         for (const t of W.pflanzen || []) if (t.h > 0.9 && weit(p, [t.x, t.y]) < 0.7 + (t.w || 1) / 2) w -= 3;
-        if (Number.isFinite(Z.front) && winkel(Z.front, kompass([Z.x, Z.y], p)) < 75) w += 1.6;
+        if (Number.isFinite(Z.front) && winkel(Z.front, kompass([Z.x, Z.y], p)) < 75) w += Z.art === 'haus' ? 2.8 : 1.6;
+        // not out of the middle of a bed
+        for (const d of W.dinge) if (d.art === 'beet' && weit(p, [d.x, d.y]) < (d.r || 1) * 0.85) w -= 1.5;
         if (o.sonne != null) {
           const s = winkel(yaw, o.sonne);
           // a low sun: beside the picture it gilds, right in it it blinds, behind one it flattens; a high one better not ahead
@@ -203,8 +208,23 @@ export const GGRUNDREIN = (() => {
           else w += s < 45 ? -1.2 : 0;
         }
         for (const q of o.ausser || []) if (weit(q, p) < 5) w -= 3.5;
-        if (!best || w > best.w) best = { w, p, yaw, frei: v, r };
+        C.push({ w, p, yaw, frei: v, r });
       }
+    // a post, a lamp, the back of a chair right before the lens: asked only of the best ones
+    let best = null;
+    for (const c of C.sort((a, b) => b.w - a.w).slice(0, 24)) {
+      let n = 0;
+      if (W.steht)
+        for (const s of [0.9, 1.6, 2.4, 3.2]) {
+          if (s > c.r - (Z.r || 1) * 0.9) break;
+          for (const a of [-20, -10, 0, 10, 20]) {
+            const g = (c.yaw + a) * RAD;
+            if (!W.steht(c.p[0] + sin(g) * s, c.p[1] + cos(g) * s)) n += (1.5 - s * 0.3) * (1 - abs(a) * 0.02);
+          }
+        }
+      c.w -= min(5, n);
+      if (!best || c.w > best.w) best = c;
+    }
     return best;
   }
   // ---------------- how the camera moves ----------------
@@ -336,6 +356,17 @@ export const GGRUNDREIN = (() => {
       nacht: r(U + 58),
     };
   }
+  // the light to plan by: the sun half high, so that things throw a shadow of about their own length, and beside the one who looks – right behind him it
+  // flattens everything, before him all he sees lies in the shade
+  function schoenste(L, kam) {
+    let best = null;
+    for (const q of L) {
+      const s = winkel(q.az, kam),
+        w = -Math.pow((q.el - 42) / 15, 2) - Math.pow((s - 38) / 36, 2);
+      if (!best || w > best.w) best = { w, m: q.m };
+    }
+    return best ? best.m : null;
+  }
   // ---------------- the film ----------------
   function film(W, o = {}) {
     const H = stunden(o.auf, o.unter),
@@ -407,7 +438,10 @@ export const GGRUNDREIN = (() => {
         : mitte(W.rand);
     nimm('oben', 'Der ganze Garten', 8, oben(W, C, { r: 25, h: 11, h1: 15, lieber: 235, sonne: M.nachmittag }));
     // --- the low sun: another place where there is one
-    const zweit = TAG.find(g => fern(g, haupt) && g.w > 1.6) || haupt;
+    const zweit =
+      TAG.find(g => fern(g, haupt) && fern(g, glut) && g.w > 1.6) ||
+      TAG.find(g => fern(g, haupt) && g.w > 1.6) ||
+      haupt;
     if (zweit) {
       const P = stand(zweit, W, { sonne: M.abend, tief: true, ausser: war });
       if (P) {
@@ -429,7 +463,8 @@ export const GGRUNDREIN = (() => {
       if (P)
         nimm(
           'licht',
-          glut.art === 'feuer' ? 'Am Feuer' : 'Die Lichter gehen an',
+          // (each name once)
+          glut.art === 'feuer' && !S.some(q => q.name === 'Am Feuer') ? 'Am Feuer' : 'Die Lichter gehen an',
           10,
           bogen(P, glut, W, { lang: 2.2, nah: 0.86, z: 1.45, z1: 1.5 }),
           { gruppe: glut }
@@ -440,8 +475,48 @@ export const GGRUNDREIN = (() => {
     nimm('nacht', '', 9, oben(W, N, { r: 19, h: 9, h1: 14.5, weiter: 1.35, lieber: 235, dreh: 9 }), { ende: true });
     return S;
   }
+  // ---------------- a year at one place ----------------
+  // what stays and what changes: the finest place on eight days, the camera going on slowly all the while as if it were one afternoon
+  // [name, month, day, hour as a share of the day from sunrise to sunset, weather (wetter/wx_data.js PRESETS)]
+  const JAHR = [
+    ['April', 4, 24, 0.24, 'sonnig'],
+    ['Mai', 5, 20, 0.7, 'sonnig'],
+    ['Juni', 6, 21, 0.4, 'sonnig'],
+    ['August', 8, 8, 0.88, 'still'],
+    ['September', 9, 12, 0.075, 'still'],
+    ['Oktober', 10, 18, 0.74, 'herbst'],
+    ['Dezember', 12, 6, 0.16, 'reif'],
+    ['Januar', 1, 18, 0.62, 'verschneit'],
+  ];
+  function jahr(W, lauf) {
+    const geplant = W.dinge.filter(d => !d.heute),
+      L = geplant.reduce((s, d) => s + wert(d, false), 0) >= 5 ? geplant : W.dinge,
+      Z = gruppen(L, false, 1)[0],
+      P = Z && stand(Z, W, { sonne: (W.sonne || {}).nachmittag });
+    if (!P) return [];
+    const weg = bogen(P, Z, W, { lang: 3.6, nah: 0.86, fov: 54 }),
+      n = JAHR.length;
+    return JAHR.map(([name, m, d, k, wetter], i) => {
+      const q = (lauf && lauf(m, d)) || {},
+        A = Number.isFinite(q.auf) ? q.auf : 7 * 60,
+        U = Number.isFinite(q.unter) ? q.unter : 17 * 60;
+      return {
+        art: 'jahr',
+        name,
+        t: 3.7,
+        min: Math.round(A + (U - A) * k),
+        tag: [m, d],
+        wetter,
+        kam: u => weg((i + clamp(u, 0, 1)) / n),
+        gruppe: Z,
+        ende: i === n - 1,
+      };
+    });
+  }
   return {
     WERT,
+    JAHR,
+    jahr,
     art,
     ortName,
     gruppen,
@@ -453,6 +528,7 @@ export const GGRUNDREIN = (() => {
     ankommen,
     oben,
     stunden,
+    schoenste,
     film,
     sanft,
     kompass,

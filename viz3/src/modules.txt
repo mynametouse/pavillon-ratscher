@@ -929,6 +929,7 @@ render/blende.js            # natur-erleben one picture dissolves into the next:
 gg/gg_rundgang_rein.js      # natur-erleben „Rundgang“: what of a garden belongs together, where one stands to see it, how the camera moves, the hours – pure (GGRUNDREIN)
 gg/gg_rundgang.js           # natur-erleben … the finished garden shows itself: from the gate through a whole day into the night, then stay or go back (GGRUNDGANG)
 gg/gg_hinein.js             # natur-erleben going in: coming down on foot takes its time and ends in a few steps one hears, plan and garden dissolve into each other, the first time in by the gate (GGHINEIN)
+gg/gg_tageslicht.js         # natur-erleben the planner opens in the finest light of its day, lent from the game's clock; it is given back on leaving (GGTAGLICHT)
 ferne/ferne.js              # feat/ferne the houses of the world far away: blocks with roof colour to 4 km, dissolving where the detailed cells come (FERNE)
 ferne/wald.js               # feat/ferne the forests' roof between the world's trees (rf) and the far terrain (760 m): one mesh round the camera (FWALD)
 modus/modus.js              # feat/modus the start screen: choose a mode; „Modus wechseln“; each mode's lean menu; pav-modus-v1 (MODUS)

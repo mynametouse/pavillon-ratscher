@@ -1,19 +1,21 @@
 // ===================== natur-erleben 3: „Rundgang“ – the finished garden shows itself (GGRUNDGANG) =====================
 // Falko, 23.12.2026: „… für ein absolut großartiges Erlebnis … der aber insgesamt immer noch stimmig, harmonisch und funktional ist.“ One click under a finished
-// garden or in the window „Werkzeuge“: the view comes down to the gate, one walks in on a clear morning, and in a good minute a whole day passes – what
+// garden or in the window „Werkzeuge“: the picture dissolves into the gate, one walks in on a clear morning, and in a good minute a whole day passes – what
 // blooms, the piece that carries the garden, the whole from above, the low sun, the lights coming on, the night over it. Then one may stay where it was
 // finest, or go back to planning exactly where one was. It works for every draft and, without one, for the garden of today.
 //   which places, from where, how the camera goes, at which hour: gg/gg_rundgang_rein.js (GGRUNDREIN); how one picture dissolves into the next: render/blende.js
 //   staying: gg/gg_verweilen.js; the quiet guitar: gg/gg_musik.js; what stands in the garden: the same sources as the guests' (gg/gg_gaeste.js)
-//   GGRUNDGANG.an  .start()  .ende(bleiben)  .weiter(±1)  .pause(v)  .lies()  .stand()
+// And once one stands at its finest place in the last picture: „Ein Jahr hier“ – the same place from April to the snow in half a minute.
+//   GGRUNDGANG.an  .start()  .jahr()  .ende(bleiben)  .weiter(±1)  .pause(v)  .lies()  .stand()
 // The hour is only lent: clock, weather, view, figure, music are as before when it is over. Nothing runs before it starts.
 import * as THREE from 'three';
 import { $, cam, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
+import { LAGE } from '../core/gartenrahmen.js';
 import { STREAM } from '../garden/stream_geo.js';
 import { sunDir } from '../garden/env.js';
-import { MOTION } from '../render/render.js';
+import { MLEVELS, MOTION, setMotionUser } from '../render/render.js';
 import { setMode } from '../render/modes.js';
 import { BLENDE } from '../render/blende.js';
 import { CAMSET, FAR0, GGCAM } from '../game/camera.js';
@@ -29,7 +31,6 @@ import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBFORM } from '../gbau/gb_form.js';
 import { GBREGELN } from '../gbau/gb_regeln.js';
 import { GBAU } from '../gbau/gb_modus.js';
-import { GGAR } from './gg_ansicht_rein.js';
 import { GGANSICHT } from './gg_ansicht.js';
 import { GGDATEN } from './gg_dinge_daten.js';
 import { GGABEND } from './gg_dinge_abend.js';
@@ -46,11 +47,11 @@ export const GGRUNDGANG = (() => {
     i: -1,
     t: 0,
     halt: false, // the new picture is still being made under the old one
-    flug: null, // the way down to the gate: { A, t, T }
     pause: false,
     schluss: false, // the last picture stands, one is asked
     vor: null, // what was before
     lichtT: 0,
+    sitzt: 0, // s left to have sat down after „Hier bleiben“, the tools wait so long
     n: 0,
   };
   const safe = (fn, d) => {
@@ -74,7 +75,10 @@ export const GGRUNDGANG = (() => {
         pflanzen: [],
         boden,
         nass: (x, y) => safe(() => STREAM.inDitch(x, y, 0.35) && !STREAM.onBridge(x, y), false),
+        steht: safe(() => GGANSICHT.steht(), null),
       };
+    // where today's houses have their doors: that side is their face
+    const tueren = (safe(() => window.GGIDEEN.site0().doors, []) || []).map(d => LAGE.nach(d.ax, d.ay));
     // the houses of today, each once
     const H = new Map();
     for (const b of T.buildings) {
@@ -84,8 +88,23 @@ export const GGRUNDGANG = (() => {
         id = 'h:' + b.key,
         r = Math.max(...b.foot.map(p => Math.hypot(p[0] - c[0], p[1] - c[1])));
       W.koerper.push({ poly: b.foot, z0: g - 1, z1: g + b.h, id });
-      if (!H.has(id) || H.get(id).r < r)
-        H.set(id, { id, x: c[0], y: c[1], r, h: b.h, art: 'haus', name: b.name || '', front: null, heute: true });
+      if (!H.has(id) || H.get(id).r < r) {
+        const t = tueren
+          .map(q => [Math.hypot(q[0] - c[0], q[1] - c[1]), q])
+          .sort((p, q) => p[0] - q[0])
+          .find(q => q[0] < r + 2.2);
+        H.set(id, {
+          id,
+          x: c[0],
+          y: c[1],
+          r,
+          h: b.h,
+          art: 'haus',
+          name: b.name || '',
+          front: t ? RN.kompass(c, t[1]) : null,
+          heute: true,
+        });
+      }
     }
     W.dinge.push(...H.values());
     for (const t of T.trees) {
@@ -215,6 +234,7 @@ export const GGRUNDGANG = (() => {
       `<button type="button" data-gr="aus" aria-label="Beenden" title="Rundgang beenden (Esc)">${ic('aus')}</button></div>` +
       '<div class="gr-schluss" role="dialog" aria-label="Ende des Rundgangs" hidden><h2></h2><p></p><div>' +
       '<button type="button" class="gr-haupt" data-gr="bleiben">Hier bleiben</button>' +
+      '<button type="button" data-gr="jahr" title="Derselbe Platz von April bis in den Schnee">Ein Jahr hier</button>' +
       '<button type="button" data-gr="noch">Noch einmal</button>' +
       '<button type="button" data-gr="zurueck">Zurück</button></div></div>';
     $('p-3d').appendChild(wand);
@@ -248,6 +268,7 @@ export const GGRUNDGANG = (() => {
     if (k === 'pause') pause();
     else if (k === 'vor') weiter(1);
     else if (k === 'noch') vonVorn();
+    else if (k === 'jahr') jahr();
     else if (k === 'bleiben') ende(true);
     else ende(false);
   }
@@ -258,15 +279,17 @@ export const GGRUNDGANG = (() => {
   function zeigeOrt(q) {
     const [a, b] = [el.ort.querySelector('b'), el.ort.querySelector('span')];
     a.textContent = q.name;
-    b.textContent = hm(q.min) + ' Uhr';
+    b.textContent = q.tag ? '' : hm(q.min) + ' Uhr';
     el.ort.classList.toggle('da', !!q.name);
     el.weg.innerHTML = S.film
       .map((_, i) => `<i class="${i < S.i ? 'war' : i === S.i ? 'ist' : ''}"><u></u></i>`)
       .join('');
   }
   // ---------------------------------------------------------------- the light of the hour ----------------------------------------------------------------
-  function stelle(min) {
-    CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + min;
+  function stelle(min, tag) {
+    const n = Math.floor(CLOCK.t / 1440);
+    if (tag) DN.e0 = GGSONNE.nachher(tag[0], tag[1]) - n;
+    CLOCK.t = n * 1440 + min;
     safe(() => CLOCK.ui());
     safe(() => DN.update(true));
     markDirty(true);
@@ -275,29 +298,13 @@ export const GGRUNDGANG = (() => {
   const _z = new THREE.Vector3();
   function bild() {
     const q = S.film[Math.max(0, S.i)];
-    if (!q) return null;
-    if (S.flug) {
-      const F = S.flug,
-        A = q.kam(0),
-        h = Math.hypot(A.b[0] - A.p[0], A.b[1] - A.p[1]),
-        B = {
-          p: A.p,
-          h: RN.kompass(A.p, A.b),
-          n: (Math.atan2(A.b[2] - A.p[2], h) * 180) / Math.PI,
-          fov: A.fov,
-          nah: 0.08,
-          d: null,
-        },
-        r = GGAR.flug(F.A, B, RN.sanft(F.t / F.T), boden);
-      return { p: r.p, b: [r.p[0] + r.f[0] * 5, r.p[1] + r.f[1] * 5, r.p[2] + r.f[2] * 5], fov: r.fov, nah: r.nah };
-    }
-    return q.kam(S.u === undefined ? 0 : S.u);
+    return q ? q.kam(S.u === undefined ? 0 : S.u) : null;
   }
   function kamera() {
     if (!S.an) return false;
     const c = bild();
     if (!c) return false;
-    cam.near = Math.max(0.05, Math.min(0.5, c.nah || (c.p[2] - boden(c.p[0], c.p[1]) > 5 ? 0.4 : 0.07)));
+    cam.near = c.p[2] - boden(c.p[0], c.p[1]) > 5 ? 0.4 : 0.07;
     cam.far = FAR0();
     cam.up.set(0, 1, 0);
     cam.position.set(c.p[0], c.p[2], -c.p[1]);
@@ -313,8 +320,8 @@ export const GGRUNDGANG = (() => {
     const hoch = c.p[2] - boden(c.p[0], c.p[1]) > 3.4;
     // (from above it waits in the middle of what one sees, never inside a house: there the ear and the eye would be indoors)
     const q = S.film[Math.max(0, S.i)];
-    if (hoch && !S.flug) q.ort = q.ort || safe(() => GGANSICHT.platz(c.b[0], c.b[1]), null) || { x: c.b[0], y: c.b[1] };
-    [P.x, P.y] = !hoch ? [c.p[0], c.p[1]] : S.flug ? q.kam(0).p : [q.ort.x, q.ort.y];
+    if (hoch) q.ort = q.ort || safe(() => GGANSICHT.platz(c.b[0], c.b[1]), null) || { x: c.b[0], y: c.b[1] };
+    [P.x, P.y] = hoch ? [q.ort.x, q.ort.y] : [c.p[0], c.p[1]];
     CAMSET.schatten = hoch ? [c.b[0], c.b[1], 32] : null;
     P.feet = safe(() => floorAt(P.x, P.y, boden(P.x, P.y) + 0.4), boden(P.x, P.y));
     P.vz = 0;
@@ -322,6 +329,36 @@ export const GGRUNDGANG = (() => {
     P.speed = 0;
     P.yaw = P.body = RN.kompass(c.p, c.b);
     P.pitch = (Math.atan2(c.b[2] - c.p[2], Math.hypot(c.b[0] - c.p[0], c.b[1] - c.p[1])) * 180) / Math.PI;
+  }
+  // ---------------------------------------------------------------- how finely it is drawn ----------------------------------------------------------------
+  // While the view moves the page draws as finely as fifty pictures a second allow (render/render.js) – right for turning round quickly. A slow walk looks calm
+  // at thirty and may be finer: judged over each picture of the walk, changed only under the held one, so that the sharpness never jumps before one's eyes
+  const FEIN = { frei: false, vor: 0, dt: [], t: 0 };
+  function feinAn() {
+    FEIN.frei = MOTION.user == null && !window.FREEZE; // (a step chosen by hand stays)
+    FEIN.vor = MOTION.level;
+    FEIN.dt.length = FEIN.t = 0;
+    if (FEIN.frei) setMotionUser(MOTION.level);
+  }
+  function feinMass() {
+    const n = performance.now(),
+      d = n - FEIN.t;
+    FEIN.t = n;
+    if (FEIN.frei && d > 0 && d < 250) FEIN.dt.push(d);
+  }
+  function feinNeu() {
+    const L = FEIN.dt.sort((a, b) => a - b),
+      m = L[L.length >> 1];
+    FEIN.dt = [];
+    if (!FEIN.frei || L.length < 40) return;
+    const l = m > 41 ? MOTION.level + 1 : m < 27 ? MOTION.level - 1 : MOTION.level;
+    if (l !== MOTION.level && l >= 0 && l < MLEVELS.length) setMotionUser(l);
+  }
+  function feinAus() {
+    if (!FEIN.frei) return;
+    FEIN.frei = false;
+    setMotionUser(FEIN.vor);
+    MOTION.user = null;
   }
   // ---------------------------------------------------------------- start, on, over ----------------------------------------------------------------
   function start() {
@@ -357,6 +394,7 @@ export const GGRUNDGANG = (() => {
         el: P.el,
       },
       t: CLOCK.t,
+      e0: DN.e0,
       want: CAM3.want,
       cur: CAM3.cur,
       preset: WETTER.S.preset,
@@ -365,17 +403,19 @@ export const GGRUNDGANG = (() => {
       tasten: GGVTASTEN.runter,
       planer: !!G,
     };
+    // (the picture of now comes nearer at once, also while the walk is still being worked out)
+    BLENDE.halte('still');
     if (!DN.active || DN.mode !== 'auto') safe(() => setMode('auto'));
     const rs = safe(() => DN.riseSet(CLOCK.t, 'sun'), null) || {},
       H = RN.stunden(rs.up, rs.down),
       W = lies();
     W.sonne = sonnen(H);
-    S.film = RN.film(W, { auf: rs.up, unter: rs.down });
-    // from above the view comes down to the gate; on foot the first picture dissolves in
-    const A = von === 'walk' ? null : pose();
-    BLENDE.halte('still');
+    S.W = W;
+    S.nacht = H.nacht;
+    S.film = S.tag = RN.film(W, { auf: rs.up, unter: rs.down });
     if (P.mode !== 'walk') go('garten');
     S.an = true;
+    feinAn();
     S.n++;
     S.i = -1;
     S.pause = S.schluss = false;
@@ -395,44 +435,27 @@ export const GGRUNDGANG = (() => {
       S.vor.wetter = 'sonnig';
     }
     if (opt.sound && !GGMUSIK.an) safe(() => GGMUSIK.schalte(true));
-    S.flug = A && !ruhig() ? { A, t: 0, T: 4.4 } : null;
     zu(0);
     wach();
     KERN.emit('ggrundgang', { an: true, bilder: S.film.map(q => q.art) });
     return true;
   }
   const ruhig = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-  // the camera of now as the flight wants it
-  function pose() {
-    const f = _z.set(0, 0, -1).applyQuaternion(cam.quaternion),
-      a = [f.x, -f.z, f.y],
-      u = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion),
-      b = GGAR.blick(a, [u.x, -u.z, u.y]),
-      p = [cam.position.x, -cam.position.z, cam.position.y];
-    return {
-      p,
-      h: b.h,
-      n: b.n,
-      fov: cam.fov,
-      nah: cam.near,
-      d:
-        P.mode === 'top'
-          ? P.th / (2 * Math.tan((cam.fov * Math.PI) / 360))
-          : Math.hypot(p[0] - P.tgt[0], p[1] - P.tgt[1], p[2] - P.tgt[2]),
-    };
-  }
   // the next picture: the one of now is held, hour and place change under it
   function zu(i) {
     const q = S.film[i];
     if (!q) return;
-    if (S.i >= 0) BLENDE.halte('motion');
+    if (S.i >= 0) {
+      // (through the year the camera stands where it stood: nothing may move but the seasons)
+      BLENDE.halte('motion', q.tag && i ? 'steht' : '');
+      feinNeu();
+    }
     S.i = i;
     S.t = 0;
     S.u = 0;
     S.bilder = 0;
     S.haltT = 0;
     S.halt = true;
-    if (i > 0) S.flug = null;
     // in the evening the lamps wait until one is there to see them come on
     if (q.art === 'licht') {
       S.lichtT = 1.7;
@@ -443,13 +466,16 @@ export const GGRUNDGANG = (() => {
     }
     S.lichtAus = q.art === 'licht';
     el.ort.classList.remove('da');
+    if (q.wetter && WETTER.S.preset !== q.wetter) {
+      WETTER.preset(q.wetter);
+      safe(() => WETTER.snap());
+    }
     figur();
-    stelle(q.min);
+    stelle(q.min, q.tag);
     zeigeOrt(Object.assign({}, q, { name: '' }));
   }
   function weiter(n = 1) {
     if (!S.an || S.schluss) return;
-    if (S.flug) return void ((S.flug.t = S.flug.T), wach());
     const i = Math.max(0, S.i + n);
     if (i >= S.film.length) return schluss();
     S.pause = false;
@@ -460,6 +486,35 @@ export const GGRUNDGANG = (() => {
     el.schluss.hidden = true;
     el.wand.classList.remove('ende');
     zu(0);
+  }
+  // the day and the weather there were before
+  function heim(wetter) {
+    const V = S.vor;
+    DN.e0 = V.e0;
+    if (WETTER.S.preset !== wetter) {
+      WETTER.preset(wetter);
+      safe(() => WETTER.snap());
+    }
+  }
+  // the finest place through a year
+  function jahr() {
+    if (!S.an) return;
+    const n = Math.floor(CLOCK.t / 1440),
+      alt = DN.e0,
+      L = RN.jahr(S.W, (m, d) => {
+        try {
+          DN.e0 = GGSONNE.nachher(m, d) - n;
+          const q = DN.riseSet(CLOCK.t, 'sun');
+          return { auf: q.up, unter: q.down };
+        } catch (e) {
+          return null;
+        } finally {
+          DN.e0 = alt;
+        }
+      });
+    if (!L.length) return;
+    S.film = L;
+    vonVorn();
   }
   function pause(v) {
     if (!S.an || S.schluss) return;
@@ -474,7 +529,11 @@ export const GGRUNDGANG = (() => {
     S.schluss = true;
     const e = S.vor && S.vor.planer ? safe(() => entwurfName(), '') : '';
     el.schluss.querySelector('h2').textContent = e || 'Unser Garten';
-    el.schluss.querySelector('p').textContent = 'Ein Tag, vom Tor bis in die Nacht.';
+    const J = S.film !== S.tag;
+    el.schluss.querySelector('p').textContent = J
+      ? 'Ein Jahr, von einem Platz aus.'
+      : 'Ein Tag, vom Tor bis in die Nacht.';
+    el.schluss.querySelector('[data-gr="jahr"]').hidden = J;
     el.schluss.hidden = false;
     el.wand.classList.add('ende');
     el.ort.classList.remove('da');
@@ -489,37 +548,33 @@ export const GGRUNDGANG = (() => {
   }
   function ende(bleiben) {
     if (!S.an) return;
-    const V = S.vor,
-      abends = CLOCK.t;
+    const V = S.vor;
     BLENDE.halte('motion');
     S.an = false;
-    S.flug = null;
+    feinAus();
     CAMSET.fn = CAMSET.schatten = null;
     GGVTASTEN.runter = V.tasten;
     CAM3.want = V.want;
     CAM3.cur = CAM3.d;
-    document.body.dataset.rundgang = '2';
-    setTimeout(() => document.body.dataset.rundgang === '2' && (document.body.dataset.rundgang = ''), 600);
     el.wand.hidden = true;
     el.wand.classList.remove('ende', 'wach');
     safe(() => GGABEND.alle(null));
     // the day of before: the clock first, then – for whoever stays – the evening as a mood of the planner („Zurück zu heute“ brings the day back)
     CLOCK.t = V.t;
     safe(() => CLOCK.ui());
-    if (V.wetter && WETTER.S.preset === V.wetter && !bleiben) {
-      WETTER.preset(V.preset);
-      safe(() => WETTER.snap());
-    }
+    heim(bleiben && V.wetter ? V.wetter : V.preset);
     if (bleiben) {
-      safe(() => GGSONNE.stelle(DN.e0 + Math.floor(CLOCK.t / 1440), (((abends % 1440) + 1440) % 1440) / 60));
+      safe(() => GGSONNE.stelle(DN.e0 + Math.floor(CLOCK.t / 1440), S.nacht / 60));
       const z = safe(() => GGVERWEILEN.platz(), null);
       if (z) {
         P.x = z.vor[0];
         P.y = z.vor[1];
         P.feet = floorAt(P.x, P.y, boden(P.x, P.y) + 0.6);
         if (z.yaw !== undefined) P.yaw = P.body = z.yaw;
+        // (one sits down under the held picture, and the garden stays alone: the tools come back when one gets up)
+        safe(() => z.a.run());
+        if (PLAY.seat) S.sitzt = 1.5;
       }
-      safe(() => GGVERWEILEN.hin());
     } else {
       if (V.licht && V.licht !== 'auto') safe(() => setMode(V.licht));
       if (!V.musik && GGMUSIK.an) safe(() => GGMUSIK.schalte(false));
@@ -531,8 +586,15 @@ export const GGRUNDGANG = (() => {
     safe(() => DN.update(true));
     markDirty(true);
     BLENDE.bald({ min: 0.15 });
+    if (!S.sitzt) offen();
     KERN.emit('ggrundgang', { an: false, bleiben: !!bleiben });
     if (window.GG && window.GG.neu) safe(() => window.GG.neu());
+  }
+  // the tools fade in again
+  function offen() {
+    const B = document.body.dataset;
+    B.rundgang = '2';
+    setTimeout(() => B.rundgang === '2' && (B.rundgang = ''), 600);
   }
   // ---------------------------------------------------------------- keys and time ----------------------------------------------------------------
   function taste(e) {
@@ -550,31 +612,40 @@ export const GGRUNDGANG = (() => {
     e.stopImmediatePropagation();
   }
   function takt(dt) {
+    if (S.sitzt > 0 && !S.an) {
+      S.sitzt = Math.max(0, S.sitzt - dt);
+      if (GGVERWEILEN.an) {
+        S.sitzt = 0;
+        safe(() => GGVERWEILEN.ruhe(true));
+        document.body.dataset.rundgang = '';
+      } else if (!S.sitzt) offen();
+    }
     if (!S.an) return;
     if (HUD.open) return;
     if (wachT > 0 && (wachT -= dt) <= 0) el.wand.classList.remove('wach');
-    MOTION.lastMove = performance.now();
+    // (standing – the end, a pause – the view is drawn as finely as any standing one)
+    if (!S.pause && !S.schluss) {
+      MOTION.lastMove = performance.now();
+      if (!S.halt) feinMass();
+      else FEIN.t = performance.now();
+    }
     markDirty();
     const q = S.film[S.i];
     // the picture under the held one: drawn a few times, its light ready
     if (S.halt) {
       S.haltT += dt;
       S.bilder++;
-      if (S.haltT < 2.4 && (S.haltT < 0.15 || S.bilder < 3 || !BLENDE.bereit())) return;
+      // (another season: beds, trees and lawn follow a moment after the light)
+      if (S.haltT < 2.6 && (S.haltT < (q.tag ? 0.55 : 0.15) || S.bilder < (q.tag ? 6 : 3) || !BLENDE.bereit())) return;
       S.halt = false;
-      BLENDE.los(S.i ? 1100 : 900);
+      BLENDE.los(q.tag && S.i ? 1500 : S.i ? 1100 : 900);
       return;
     }
     if (S.pause) return;
-    if (S.flug) {
-      S.flug.t += dt;
-      figur();
-      if (S.flug.t >= S.flug.T) S.flug = null;
-      return;
-    }
     S.t += dt;
     if (S.lichtT > 0 && (S.lichtT -= dt) <= 0) safe(() => GGABEND.alle(null));
-    if (S.t > 0.5 && !S.schluss && q.name && !el.ort.classList.contains('da') && S.t < q.t - 1.6) zeigeOrt(q);
+    if (S.t > (q.tag ? 0.25 : 0.5) && !S.schluss && q.name && !el.ort.classList.contains('da') && S.t < q.t - 1.6)
+      zeigeOrt(q);
     if (S.t > Math.min(5, q.t - 1.4)) el.ort.classList.remove('da');
     // an even pace; the walk begins and the last picture ends softly
     const k = S.t / q.t;
@@ -607,6 +678,7 @@ export const GGRUNDGANG = (() => {
   return {
     S,
     start,
+    jahr,
     ende,
     weiter,
     pause,
@@ -621,7 +693,6 @@ export const GGRUNDGANG = (() => {
       art: S.film[S.i] ? S.film[S.i].art : null,
       t: +S.t.toFixed(2),
       halt: S.halt,
-      flug: S.flug ? +(S.flug.t / S.flug.T).toFixed(2) : null,
       schluss: S.schluss,
       pause: S.pause,
       bilder: S.film.map(q => [q.art, q.name, +q.t.toFixed(1), q.min]),

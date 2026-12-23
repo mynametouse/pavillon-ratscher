@@ -343,7 +343,7 @@ export const audio = (() => {
   let ohrDa = false;
   function hoere() {
     const D = document.body.dataset,
-      flug = D.ggFlug === '1' || D.rundgang === '1';
+      flug = D.ggFlug === '1' || D.rundgang === '1' || D.ankommen === '1';
     ohrDa = flug || (!!(window.GG && window.GG.on) && P.mode !== 'walk');
     if (!ohrDa) return;
     const m = cam.matrixWorld.elements,

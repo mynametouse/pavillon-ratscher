@@ -124,6 +124,21 @@ function pruefe(name, W) {
   assert.ok(L[L.length - 1].ende, name);
   assert.ok(arten.includes('oben') && arten.includes('licht') && arten.includes('gold'), name + ': ' + arten);
   assert.ok(lang > 40 && lang < 75, `${name}: ${lang} s`);
+  // and a year at one place: from April to the snow, the camera never jumps from one month to the next
+  const J = R.jahr(W, () => ({ auf: AUF, unter: UNTER }));
+  assert.equal(J.length, 8, name);
+  assert.ok(J[0].tag[0] === 4 && J[7].wetter === 'verschneit' && J[7].ende, name);
+  J.forEach((q, i) => {
+    const a = q.kam(0),
+      b = q.kam(1);
+    if (i) assert.ok(weit(J[i - 1].kam(1).p, a.p) < 1e-6, `${name}: jumps to ${q.name}`);
+    for (const c of [a, b]) {
+      for (const k of W.koerper)
+        assert.ok(!(c.p[2] < k.z1 && GGAR.inPoly(c.p[0], c.p[1], k.poly)), `${name}/${q.name}`);
+      assert.ok(GGAR.inPoly(c.p[0], c.p[1], W.rand), `${name}/${q.name}: over the fence`);
+    }
+    assert.ok(q.min > AUF && q.min < UNTER, `${name}/${q.name}: by day`);
+  });
   // the day goes on, never back
   L.reduce((a, q) => (assert.ok(q.min > a, `${name}: ${q.art} at ${q.min}`), q.min), -1);
   for (const q of L) {
@@ -196,4 +211,45 @@ test('what a thing is for the film', () => {
   assert.equal(R.art({ typ: 'staudenbeet-frei' }), 'beet');
   assert.equal(R.art({ typ: 'ding', d: 'x', nutzen: ['liegen'] }), 'liege');
   assert.equal(R.art({ typ: 'hecke-frei', gruppe: 'Hecken und Zäune' }), 'blick');
+});
+// what the views' flight learned for coming down (gg/gg_ansicht_rein.js flug, steil): it still begins and ends exactly at its two cameras and only sinks,
+// and staying up longer brings it over a crown that stands in the way
+test('coming down more steeply: the same ends, never up again, over the crown', () => {
+  const A = { p: [-58, -1, 43], h: 85, n: -32, fov: 40, nah: 0.4, d: 80 },
+    B = { p: [3, 12, 1.62], h: 200, n: -4, fov: 58, nah: 0.08, d: null },
+    k = { x: -1, y: 16, z: 6, rh: 5, rv: 4 };
+  const drin = q => {
+    let n = 0,
+      z = 1e9;
+    for (let i = 0; i <= 40; i++) {
+      const c = GGAR.flug(A, B, GGAR.ease(i / 40), () => 0, q);
+      assert.ok(c.p[2] <= z + 1e-6, `steil ${q}: rises at ${i}`);
+      z = c.p[2];
+      if (Math.hypot((c.p[0] - k.x) / k.rh, (c.p[1] - k.y) / k.rh, (c.p[2] - k.z) / k.rv) < 1) n++;
+    }
+    return n;
+  };
+  for (const q of [0, 0.5, 1, 1.7, 2.6, 4]) {
+    assert.deepEqual(GGAR.flug(A, B, 0, null, q).p, A.p);
+    assert.deepEqual(GGAR.flug(A, B, 1, null, q).p, B.p);
+  }
+  const N = [0, 0.5, 1, 1.7, 2.6, 4].map(drin);
+  assert.ok(N[5] <= N[0], 'inside the crown: ' + N);
+});
+test('the light one plans by: the sun half high, beside the one who looks – never flat, never before him', () => {
+  // a day in June, the sun as it stands there: from the east over the south to the west (minute, height, compass)
+  const L = [
+    [450, 19, 81],
+    [540, 33, 99],
+    [600, 43, 112],
+    [720, 58, 149],
+    [780, 61, 176],
+    [900, 55, 229],
+    [970, 45, 250],
+    [1020, 38, 261],
+    [1140, 19, 285],
+  ].map(([m, el, az]) => ({ m, el, az }));
+  assert.equal(R.schoenste(L, 274), 970, 'from the west: the afternoon');
+  assert.ok([540, 600].includes(R.schoenste(L, 90)), 'from the east: the morning');
+  assert.equal(R.schoenste([], 274), null);
 });

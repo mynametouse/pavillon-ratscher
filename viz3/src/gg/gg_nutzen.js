@@ -617,7 +617,7 @@ export const GGNUTZEN = (() => {
         // natur-aussen: in the evening the lights of the garden burn, candles, lanterns and torches too (GGABEND.alle: the switch in the menu)
         // natur-innen: in a room the light one has chosen for its evenings (o.il): which lamps burn by themselves, how bright
         LI = innen(lp.id) ? GGINNENRAUM.lampe(lp, L) : null,
-        want = lp.hand ? lp.hand.an : LI ? LI.an && nah : GGABEND.an;
+        want = lp.hand ? lp.hand.an : LI ? LI.an && nah : GGABEND.an && GGABEND.dran(L.it.x, L.it.y); // v25-erleben: dran
       if (LI) {
         const v = +((lp.n.staerke || 1) * (lp.elektrisch ? 3.2 : 2.4) * (lp.hand ? Math.max(1, LI.k) : LI.k)).toFixed(
           2

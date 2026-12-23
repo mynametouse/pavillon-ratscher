@@ -18,6 +18,7 @@ import { markDirty } from '../core/assets.js';
 import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
 import { PLAY } from '../game/play.js';
+import { P } from '../game/walkable.js';
 import { GPSONNE } from '../gplan/gp_sonnenkarte.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBIDEEN } from '../gbau/gb_ideen.js';
@@ -121,7 +122,18 @@ export const GGFERTIG = (() => {
     neu();
     try {
       const i = await idee(id),
-        r = i ? GGIDEEN.zeigeKarte(i) : { ok: false };
+        lege = () => GGIDEEN.zeigeKarte(i),
+        // v25-erleben: it comes up out of the garden there is, instead of jumping in piece by piece (render/blende.js)
+        r = !i
+          ? { ok: false }
+          : window.BLENDE
+            ? window.BLENDE.ueber(lege, {
+                ms: 1400,
+                min: 0.7,
+                max: 2.6,
+                fertig: () => window.GGHINEIN && window.GGHINEIN.senken(),
+              })
+            : lege();
       if (r && r.ok) {
         R.gezeigt = id;
         if (R.abend) feuerBald();
@@ -279,8 +291,11 @@ export const GGFERTIG = (() => {
     const b = t.closest('[data-fertig]');
     if (!b) return false;
     const a = b.dataset.fertig;
-    if (a === 'tag' || a === 'abend') abend(a === 'abend');
-    else if (a === 'ruhe') ruhe();
+    if (a === 'tag' || a === 'abend') {
+      // v25-erleben: the evening dissolves in
+      if (window.BLENDE && (a === 'abend') !== R.abend && P.mode !== 'top') window.BLENDE.ueber(null, { ms: 1100 });
+      abend(a === 'abend');
+    } else if (a === 'ruhe') ruhe();
     else if (a === 'rundgang') return (window.GGRUNDGANG && window.GGRUNDGANG.start(), true);
     else hin(a === 'hin2' ? 1 : 0);
     neu();

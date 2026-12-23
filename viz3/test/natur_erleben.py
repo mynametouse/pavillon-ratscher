@@ -5,6 +5,8 @@
 #   wechsel    plan · bird's-eye view · on foot: no jump, coming down is an arrival
 #   ton        how loud it is at the plan, from above, on foot, on the way down; no silence, no crack
 #   tag        the moments one after the other: gate in the morning, noon, evening, night, rain, snow, with guests – a picture and a level of each
+#   licht      the hour the planner opens in, compared with others; the game's own hour comes back on leaving
+#   weg        in from the gate on foot along every way: nobody gets stuck
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9221 --serve natur_erleben          (:rundgang,ton … some sections)
 import sys, os, json, time, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -17,7 +19,8 @@ T0 = time.time()
 HELP = r"""window.EL = {
   // the game's day and minute
   uhr(m, t, min) { const d = Math.floor(CLOCK.t / 1440); DN.e0 = Date.UTC(2026, m - 1, t) / 864e5 - d; CLOCK.t = d * 1440 + min; if (DN.active) DN.update(true); const r = DN.riseSet(CLOCK.t, 'sun'); return [Math.round(r.up), Math.round(r.down)]; },
-  kam() { const c = GAME.cam, e = c.matrixWorld.elements; return { p: [c.position.x, -c.position.z, c.position.y], f: [-e[8], e[10], -e[9]], fov: c.fov }; },
+  // the camera as the view sets it now (SITEPLAN.ground asks applyCam)
+  kam() { SITEPLAN.ground({ clientX: 5, clientY: 5 }); const c = GAME.cam; c.updateMatrixWorld(); const e = c.matrixWorld.elements; return { p: [c.position.x, -c.position.z, c.position.y], f: [-e[8], e[10], -e[9]], fov: c.fov }; },
   // what of the page lies over the picture: a grid of points, everything but the canvas and the walk's own signs
   drueber() { const S = document.getElementById('stage').getBoundingClientRect(), D = {}; let n = 0, da = 0;
     for (let i = 1; i < 16; i++) for (let j = 1; j < 9; j++) { n++; const x = S.left + S.width * i / 16, y = S.top + S.height * j / 9;
@@ -25,6 +28,21 @@ HELP = r"""window.EL = {
         if (o > 0.05 && e.id !== 'topsvg' && !e.closest('#topsvg')) { const k = (e.closest('[id]') || e).id; D[k] = (D[k] || 0) + 1; da++; break; } } }
     return { anteil: +(da / n).toFixed(3), was: D }; },
   vorher() { const P = GAME.P; return { mode: P.mode, x: P.x, y: P.y, yaw: P.yaw, tx: P.tx, ty: P.ty, th: P.th, tgt: P.tgt.slice(), r: P.r, az: P.az, el: P.el, t: CLOCK.t, e0: DN.e0, w: WETTER.S.preset, dritte: CAM3.want, musik: GGMUSIK.an, hook: !!window.GGRUNDGANG.S.an }; },
+  // what one picture costs
+  kosten() { const R = GAME.R, I = [0, 0], rbd = R.renderBufferDirect;
+    R.renderBufferDirect = function (camera, scene, geometry, material, object, group) { const n = geometry.index ? geometry.index.count : geometry.attributes.position ? geometry.attributes.position.count : 0;
+      if (scene) { I[0]++; I[1] += Math.round((group ? group.count : n) / 3) * (object.isInstancedMesh ? object.count : 1); } return rbd.call(this, camera, scene, geometry, material, object, group); };
+    try { GAME.shot(); } finally { R.renderBufferDirect = rbd; } return [I[0], I[1], R.info.programs.length]; },
+  // walks along a line as somebody does who holds the forward key and turns towards where he wants to go → how long, where he hung (then lifted past it)
+  laufe(L, o = {}) { const P = GAME.P, G = (x, y) => KERN.ground(x, y), H = [], ax = o.max || 120; let i = 1, t = 0, st = 0, weg = 0;
+    GGANSICHT.geh('fuss', { sofort: true, x: L[0][0], y: L[0][1], ganz: true }); P.x = L[0][0]; P.y = L[0][1]; P.feet = G(P.x, P.y);
+    while (i < L.length && t < ax) { const z = L[i], d = Math.hypot(z[0] - P.x, z[1] - P.y); if (d < 0.75) { i++; continue; }
+      P.yaw = Math.atan2(z[0] - P.x, z[1] - P.y) * 180 / Math.PI; const x = P.x, y = P.y; GAME.step(0.1, 1, 0, 0, 1); t += 0.1; const v = Math.hypot(P.x - x, P.y - y); weg += v;
+      if (v < 0.035) { if ((st += 0.1) > 0.8) { H.push([+P.x.toFixed(1), +P.y.toFixed(1), KERN.where ? null : 0]); P.x = z[0]; P.y = z[1]; P.feet = G(z[0], z[1]); st = 0; i++; } } else st = 0; }
+    return { s: +t.toFixed(1), m: +weg.toFixed(1), da: i >= L.length, haengt: H }; },
+  // points of a line every q metres
+  punkte(L, q = 1.2) { const A = [L[0].slice(0, 2)]; for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(d / q)); for (let k = 1; k <= n; k++) A.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); }
+    const R = [A[0]]; for (const p of A) if (Math.hypot(p[0] - R[R.length - 1][0], p[1] - R[R.length - 1][1]) > q * 0.7) R.push(p); return R; },
   // an ear at the bus of nature and one at the very end
   ohr() { const r = GAME.audio.raw(); if (!r) return false; if (!EL.an) { const c = r.ctx; EL.an = c.createAnalyser(); EL.an.fftSize = 8192; EL.an.smoothingTimeConstant = 0; (r.master || r.nat).connect(EL.an); EL.x = new Float32Array(8192); EL.f = new Float32Array(4096); } return r.ctx.state; },
   mess() { EL.an.getFloatTimeDomainData(EL.x); let s = 0, p = 0; for (const v of EL.x) { s += v * v; p = Math.max(p, Math.abs(v)); } EL.an.getFloatFrequencyData(EL.f); const hz = EL.an.context.sampleRate / 8192; let hoch = 0, tief = 0;
@@ -74,7 +92,7 @@ with lib.browser() as b:
         zeit, haus, warten, kalls = [], [], [], []
         for i, q in enumerate(L):
             t0 = time.time(); n = 0
-            while (E('GGRUNDGANG.S.halt') or E('!!GGRUNDGANG.S.flug')) and n < 400:
+            while E('GGRUNDGANG.S.halt') and n < 400:
                 steps(1); n += 1
                 if n % 6 == 0: raf(1)
             s = J('GGRUNDGANG.stand()'); warten.append(n)
@@ -88,7 +106,7 @@ with lib.browser() as b:
                 if ab > 0.02: ck(f'{prefix}/{q[0]}: the camera is where the film says', False, json.dumps(soll))
                 haus.append([q[0], soll['innen']])
                 bild(f"{prefix}_{i}_{q[0]}_{int(a * 100)}")
-                kalls.append([q[0], E('GAME.R.info.render.calls'), E('GAME.R.info.render.triangles'), E('GAME.R.info.programs.length')])
+            kalls.append([q[0]] + J('EL.kosten()'))
             if i < len(L) - 1:
                 rest = 0
                 while E(f'GGRUNDGANG.S.i === {i}') and rest < 400: steps(1); rest += 1
@@ -103,32 +121,26 @@ with lib.browser() as b:
         E("GGANSICHT.geh('vogel', { ganz: true, sofort: true }); 0"); steps(6); raf(2); lib.settle_light(pg); lib.page_shot(pg, OUT, 'r_a_vorher')
         kn = J("[...document.querySelectorAll('#ggbib [data-fertig]')].map(b => [b.dataset.fertig, b.textContent.trim(), b.getClientRects().length > 0])")
         ck('under the garden drawn stands „Rundgang“, once', len([k for k in kn if k[0] == 'rundgang' and k[2]]) == 1, json.dumps(kn, ensure_ascii=False))
-        vor = J('EL.vorher()'); prog = E('GAME.R.info.programs.length'); ruf = E('GAME.R.info.render.calls')
+        vor = J('EL.vorher()'); ruf = J('EL.kosten()'); prog = ruf[2]
         t0 = time.time(); pg.click('#ggbib [data-fertig="rundgang"]', timeout=60000)
         ck('a real click starts it', E('GGRUNDGANG.an') and E("document.body.dataset.rundgang") == '1', f"{round(time.time() - t0, 1)} s")
         ck('the picture of before is held while the first one is made', E('BLENDE.an'), json.dumps(J('BLENDE.S')))
         time.sleep(0.8); steps(2); raf(2); d = J('EL.drueber()')
         ck('nothing of the planner stands over the picture', d['anteil'] == 0, json.dumps(d))
-        # the way down to the gate
-        n = 0; Z = []
-        while (E('GGRUNDGANG.S.halt') or E('!!GGRUNDGANG.S.flug')) and n < 300:
-            steps(1); n += 1; Z.append(J('EL.kam()'))
-            if E('!!GGRUNDGANG.S.flug && !GGRUNDGANG.S.halt') and E('GGRUNDGANG.S.flug.t / GGRUNDGANG.S.flug.T') > 0.55 and not os.path.exists(os.path.join(OUT, 'r_b_hinab.jpg')): bild('r_b_hinab')
-        sp = max([math.dist(Z[i]['p'], Z[i + 1]['p']) for i in range(len(Z) - 1)] or [0])
-        ck('the way down to the gate has no jump', sp < 4.5, f'{n} steps, longest {sp:.2f} m in 0.05 s, from {Z[0]["p"]} to {Z[-1]["p"]}')
         L = gang(vor, [0.25, 0.85], 'r')
         n = 0
         while not E('GGRUNDGANG.S.schluss') and n < 300: steps(1); n += 1
         time.sleep(1.6); raf(2); lib.page_shot(pg, OUT, 'r_y_schluss')
         s = J("({ schluss: GGRUNDGANG.S.schluss, h: document.querySelector('#ggrund h2').textContent, k: [...document.querySelectorAll('#ggrund .gr-schluss button')].filter(b => b.getClientRects().length).map(b => b.textContent) })")
-        ck('at the end the last picture stands and one is asked', s['schluss'] and s['k'] == ['Hier bleiben', 'Noch einmal', 'Zurück'], json.dumps(s, ensure_ascii=False))
+        ck('at the end the last picture stands and one is asked', s['schluss'] and s['k'] == ['Hier bleiben', 'Ein Jahr hier', 'Noch einmal', 'Zurück'], json.dumps(s, ensure_ascii=False))
         neu = E('GAME.R.info.programs.length') - prog
-        ck('the walk costs little: hardly more shader programs than the garden itself', neu <= 14, f'{neu} more programs, {ruf} calls before')
+        ck('the walk costs little: hardly more shader programs than the garden itself', neu <= 14, f'{neu} more programs; before it {ruf} (calls, triangles, programs)')
         pg.click('#ggrund [data-gr="zurueck"]', timeout=60000); steps(6); raf(2); nach = J('EL.vorher()')
         ab = {k: [vor[k], nach[k]] for k in vor if (abs(vor[k] - nach[k]) > (0.6 if k == 't' else 1e-6) if isinstance(vor[k], (int, float)) and not isinstance(vor[k], bool) else vor[k] != nach[k])}
         ck('„Zurück“: view, hour, weather, figure as before', not ab, json.dumps(ab))
         ck('the planner is back, nothing left over it', E("document.body.dataset.rundgang") != '1' and E("document.getElementById('ggrund').hidden") and not E('!!GAME.CAMSET && !!GAME.CAMSET.fn') and E("GG.fenster !== undefined && document.getElementById('ggbib').getClientRects().length > 0"), '')
         lib.settle_light(pg); steps(30); raf(2); lib.page_shot(pg, OUT, 'r_z_zurueck')
+        jahr(vor)
         # staying: keys only, straight to the end, then the finest seat in the evening
         E("GGRUNDGANG.start(); 0"); steps(4)
         for _ in range(12):
@@ -138,11 +150,39 @@ with lib.browser() as b:
         pg.click('#ggrund [data-gr="bleiben"]', timeout=60000); warte('GGVERWEILEN.an || PLAY.seat', 60); lib.settle_light(pg); steps(40); raf(2)
         s = J("({ an: GGVERWEILEN.an, sitz: !!PLAY.seat, sonne: DN.state && DN.state.sunEl, rund: GGRUNDGANG.an, mode: GAME.P.mode })")
         ck('„Hier bleiben“: one sits (or lies) there in the evening', (s['an'] or s['sitz']) and s['sonne'] < -3 and not s['rund'] and s['mode'] == 'walk', json.dumps(s))
+        if not s['an']: print('      seat', E("(() => { const z = GGVERWEILEN.platz(); if (!z) return 'none'; let f = ''; try { z.a.run(); } catch (e) { f = String(e.stack || e); } return JSON.stringify({ id: z.a.id, l: z.a.label(), vor: z.vor, seat: !!PLAY.seat, f, P: [GAME.P.x, GAME.P.y], hold: !!PLAY.hold }); })()"), flush=True)
+        ck('… and the garden stays alone with one: no tools', E("document.body.dataset.ruhe") == '1' and J('EL.drueber()')['anteil'] < 0.08, json.dumps(J('EL.drueber()')))
         lib.page_shot(pg, OUT, 'r_zz_bleiben')
         E("GGVERWEILEN.an && PLAY.stand(true); PLAY.seat && PLAY.stand(true); GGSONNE.heute(); 0"); steps(10)
         # in the middle of it Esc
         E("GGANSICHT.geh('plan', { ganz: true, sofort: true }); 0"); steps(4); vor = J('EL.vorher()'); E("GGRUNDGANG.start(); 0"); steps(12); pg.keyboard.press('Escape'); steps(6); nach = J('EL.vorher()')
         ck('Esc ends it at any time; the plan is where it was', not E('GGRUNDGANG.an') and nach['mode'] == 'top' and abs(nach['th'] - vor['th']) < 1e-6 and abs(nach['t'] - vor['t']) < 1, json.dumps([vor['th'], nach['th'], vor['t'], nach['t']]))
+
+    # „Ein Jahr hier“: the same place from April to the snow
+    def jahr(vor):
+        E("GGRUNDGANG.start(); 0"); steps(4)
+        for _ in range(12):
+            if E('GGRUNDGANG.S.schluss'): break
+            pg.keyboard.press('ArrowRight'); steps(2)
+        pg.click('#ggrund [data-gr="jahr"]', timeout=60000); L = J('GGRUNDGANG.stand()')['bilder']; print('      year', json.dumps(L, ensure_ascii=False), flush=True)
+        ck('„Ein Jahr hier“: eight months at the finest place', len(L) == 8 and L[0][1] == 'April' and L[-1][1] == 'Januar', json.dumps([q[1] for q in L]))
+        K, T = [], []
+        for i in range(len(L)):
+            n = 0
+            while E('GGRUNDGANG.S.halt') and n < 200:
+                steps(1); n += 1
+                if n % 6 == 0: raf(1)
+            K.append(J('EL.kam()')['p']); T.append([n, J("[new Date((DN.e0 + Math.floor(CLOCK.t / 1440)) * 864e5).getUTCMonth() + 1, WETTER.S.preset, +WETTER.S.snowC.toFixed(2)]")]); steps(30); raf(2); bild(f'j_{i}_{L[i][1].lower()}')
+            m = 0
+            while E(f'GGRUNDGANG.S.i === {i} && !GGRUNDGANG.S.schluss') and m < 200: steps(1); m += 1
+            K.append(J('EL.kam()')['p']) if i == len(L) - 1 else None
+        print('      steps waited, month, weather, snow', json.dumps(T), flush=True)
+        ck('the months follow each other, the last lies in snow', [t[1][0] for t in T] == [4, 5, 6, 8, 9, 10, 12, 1] and T[-1][1][2] > 0.5, json.dumps(T))
+        D = [math.dist(K[i], K[i + 1]) for i in range(len(K) - 1)]; ck('the camera hardly moves from month to month, and never jumps', max(D) < 1.1, json.dumps([round(d, 2) for d in D]))
+        ck('at its end one may stay, see it again or go back', J("[...document.querySelectorAll('#ggrund .gr-schluss button')].filter(b => b.getClientRects().length).map(b => b.textContent)") == ['Hier bleiben', 'Noch einmal', 'Zurück'])
+        pg.click('#ggrund [data-gr="zurueck"]', timeout=60000); steps(6); raf(2); nach = J('EL.vorher()')
+        ab = {k: [vor[k], nach[k]] for k in vor if (abs(vor[k] - nach[k]) > (3 if k == 't' else 1e-6) if isinstance(vor[k], (int, float)) and not isinstance(vor[k], bool) else vor[k] != nach[k])}
+        ck('… and the day, the weather, the view are as before', not ab, json.dumps(ab)); lib.settle_light(pg)
 
     def heute():
         E("GG.waehle(null); 0")
@@ -171,46 +211,83 @@ with lib.browser() as b:
         lib.page_shot(pg, OUT, 'w_zu_fuss')
         # coming down: the first time slowly, the figure walks the last steps to its place; right after that quickly
         E("GGHINEIN.S.zuletzt = -99; GGANSICHT.geh('vogel', { ganz: true, sofort: true }); GAME.setView3(true); 0"); steps(6)
-        E("GGHINEIN.S.zuletzt = -99; GGANSICHT.geh('fuss', { x: 3, y: 12, yaw: 200 }); 0"); g = J("GGHINEIN.S.geht && { L: GGHINEIN.S.geht.L, x: GAME.P.x, y: GAME.P.y, T: GGANSICHT.S.fl.T }"); n = 0; V = []
+        E("GGHINEIN.S.zuletzt = -99; GGANSICHT.geh('fuss', { x: 3, y: 12, yaw: 200 }); 0"); g = J("GGHINEIN.S.geht && { L: GGHINEIN.S.geht.L, z: [GGHINEIN.S.geht.z.x, GGHINEIN.S.geht.z.y], x: GAME.P.x, y: GAME.P.y, T: GGANSICHT.S.fl.T, steil: GGANSICHT.S.fl.steil }"); n = 0; V = []
         while E('GGANSICHT.fliegt') and n < 60:
             steps(1); n += 1; V.append([round(v, 2) for v in J('[GAME.P.x, GAME.P.y, GAME.P.speed]')])
             if n in (16, 26): bild(f'w_hinein_{n}')
         steps(4); z = J('[GAME.P.x, GAME.P.y, GGHINEIN.S.geht]')
-        ck('coming down on foot takes its time; the figure walks the last steps and stands exactly where one wanted to', bool(g) and g['L'] > 0.8 and 1.5 < g['T'] < 1.9 and 28 < n < 38 and max(v[2] for v in V) > 0.7 and abs(z[0] - 3) < 0.02 and abs(z[1] - 12) < 0.02 and z[2] is None, json.dumps([g, n, V[::4], z]))
+        ck('coming down on foot takes its time; the figure walks the last steps and stands exactly where one wanted to', bool(g) and g['L'] > 0.8 and 1.5 < g['T'] < 1.9 and 28 < n < 38 and max(v[2] for v in V) > 0.7 and math.dist(z[:2], g['z']) < 0.02 and z[2] is None, json.dumps([g, n, V[::4], z]))
         bild('w_hinein_da')
         E("GGANSICHT.geh('vogel', { ganz: true }); 0"); steps(30); E("GGANSICHT.geh('fuss', { x: 3, y: 12, yaw: 200 }); 0"); T = E('GGANSICHT.S.fl.T'); ck('up and down again right away is quick', T < 1.1, str(T)); steps(40)
         E('GAME.setView3(false); 0'); steps(4)
         n0 = E('BLENDE.S.n'); E("GGANSICHT.geh('plan'); 0"); n1 = E('BLENDE.S.n'); steps(30); time.sleep(0.8); steps(4)
         ck('into the plan its noon light dissolves in, and nothing stays over it', n1 == n0 + 1 and not E('BLENDE.an'), json.dumps(J('BLENDE.S')))
         # another season with a real click dissolves too
-        E("GGANSICHT.geh('vogel', { ganz: true, sofort: true }); 0"); steps(6); pg.click('#ggtop [data-knopf=jahreszeit]', timeout=60000); steps(2); raf(2); n0 = E('BLENDE.S.n'); pg.click('#ggzeit [data-stim]', timeout=60000); da = E('BLENDE.an')
+        E("GGANSICHT.geh('vogel', { ganz: true, sofort: true }); GG.waehle(null); 0"); steps(6); pg.click('#ggtop [data-knopf=jahreszeit]', timeout=60000); steps(2); raf(2); n0 = E('BLENDE.S.n'); pg.click('#ggzeit [data-stim]', timeout=60000); da = E('BLENDE.an')
         warte('!BLENDE.S.wartet', 60); time.sleep(1.2); steps(2); ck('a mood dissolves into the picture', da and E('BLENDE.S.n') == n0 + 1 and not E('BLENDE.an'), json.dumps(J('BLENDE.S')))
-        E("GGSONNE.heute(); GGSONNE.jahreszeit('sommer'); EL.uhr(6, 20, 1080); 0"); steps(6); lib.settle_light(pg)
+        pg.click('#ggzeit [data-zu]', timeout=60000); E("GGSONNE.heute(); GGSONNE.jahreszeit('sommer'); EL.uhr(6, 20, 1080); 0"); steps(6); lib.settle_light(pg)
         # the first time: in by the gate, then up over the garden
         E("GGANSICHT.geh('vogel', { ganz: true, sofort: true }); 0"); steps(4); ref = J('EL.kam()'); E("GGANSICHT.geh('plan', { ganz: true, sofort: true }); 0"); steps(4)
         E("GGHINEIN.S.da = false; GGANSICHT.geh('vogel', { ganz: true }); window.__a = GGHINEIN.ankommen(true); 0"); K = [J('EL.kam()')]; n = 0; zu = []
-        while E('GGANSICHT.fliegt') and n < 140:
+        while E('!!GGHINEIN.S.tor') and n < 100:
             steps(1); n += 1; K.append(J('EL.kam()'))
-            if n in (10, 44, 66, 80): bild(f'w_ankommen_{n}')
+            if n in (4, 50): bild(f'w_ankommen_{n}')
             if n == 20: time.sleep(0.7); zu = J('EL.drueber()')
-        steps(4); time.sleep(1.4); steps(2); end = J('EL.kam()'); D = [math.dist(K[i]['p'], K[i + 1]['p']) for i in range(len(K) - 1)]
-        ck('the first time one comes in by the gate at eye height, then rises over the garden', E('window.__a') is True and K[1]['p'][2] < 4 and 70 < n < 120 and max(D) < 3.5 and math.dist(end['p'], ref['p']) < 0.05, json.dumps([n * 0.05, K[1]['p'], round(max(D), 2), end['p'], ref['p']]))
+        da = E('BLENDE.an'); K.pop(); steps(4); raf(2); lib.page_shot(pg, OUT, 'w_ankommen_oben'); steps(56); time.sleep(1.4); steps(2); end = J('EL.kam()'); D = [math.dist(K[i]['p'], K[i + 1]['p']) for i in range(len(K) - 1)]
+        ck('the first time one comes in by the gate at eye height, a few steps, then the garden from above dissolves in', E('window.__a') is True and all(k['p'][2] < 2.5 for k in K) and 50 < n < 70 and max(D) < 0.12 and da and math.dist(end['p'], ref['p']) < 0.05, json.dumps([n * 0.05, K[0]['p'], round(max(D), 3), da, end['p'], ref['p']]))
         ck('… the tools come to hand only up there', bool(zu) and zu['anteil'] == 0 and J('EL.drueber()')['anteil'] > 0.05 and not E('document.body.dataset.ankommen'), json.dumps([zu, J('EL.drueber()')]))
+        # a click ends it at once
+        E("GGHINEIN.S.da = false; GGANSICHT.geh('vogel', { ganz: true }); GGHINEIN.ankommen(true); 0"); steps(8); pg.keyboard.press('Shift'); steps(1)
+        ck('a key or a click ends it at once', not E('!!GGHINEIN.S.tor') and not E('!!GGHINEIN.S.sinkt') and math.dist(J('EL.kam()')['p'], ref['p']) < 0.05, json.dumps(J('EL.kam()')['p'])); steps(4); time.sleep(1.2)
         lib.page_shot(pg, OUT, 'w_da')
 
+    # ---------------- the light one plans by ----------------
+    def licht():
+        E("GGSONNE.heute(); GG.waehle(null); 0"); steps(4)
+        a = J("({ vor: GGTAGLICHT.S.vor, t: CLOCK.t % 1440, schoen: GGTAGLICHT.schoen(), sonne: DN.state && DN.state.sunEl })")
+        print('      the planner opened at', json.dumps(a), flush=True)
+        ck('the planner opens in the finest light of the day; the game keeps its own hour', bool(a['vor']) and 900 < a['schoen'] < 1080 and a['vor']['t'] % 1440 != a['schoen'], json.dumps(a))
+        def reihe(name, wo):
+            for m in (450, 615, 970, 1035, 1095):
+                E(f"CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + {m}; DN.update(true); 0"); E(wo + '; 0'); steps(8); lib.settle_light(pg); steps(4); bild(f'l_{name}_{m // 60:02d}{m % 60:02d}')
+        reihe('heute', "GGANSICHT.geh('vogel', { ganz: true, sofort: true })")
+        E("window.__f = null; GGFERTIG.zeige('haengematte').then(() => { window.__f = 1; }); 0"); warte('window.__f', 120); steps(20); raf(3); time.sleep(0.8); steps(20)
+        reihe('garten', "GGANSICHT.geh('vogel', { ganz: true, sofort: true })")
+        p = J('GGFERTIG.platz(0)'); reihe('fuss', f"GGANSICHT.geh('fuss', {{ sofort: true, x: {p['x']}, y: {p['y']}, yaw: {p['yaw']} }})")
+        # leaving gives the game its hour back, coming again brings the light again; a mood tried in between does not stay either
+        E("GGSTIMMUNG.waehle('schnee'); 0"); steps(6); E("GBAU.exit(); 0"); steps(6); b = J("({ t: CLOCK.t, e0: DN.e0, w: WETTER.S.preset, on: !!(window.GG && GG.on) })")
+        ck('leaving the planner, day, hour and weather of the game are as they were', not b['on'] and abs(b['t'] - a['vor']['t']) < 2 and b['e0'] == a['vor']['e0'] and b['w'] is None, json.dumps([a['vor'], b]))
+        E("GBAU.enter(); 0"); warte('window.GG && GG.on', 60); steps(6); c = J("({ t: CLOCK.t % 1440, vor: GGTAGLICHT.S.vor })")
+        ck('… and coming again it is light again', abs(c['t'] - a['schoen']) < 3 and bool(c['vor']), json.dumps(c))
+        E('BLENDE.S.immer = true; GGHINEIN.S.immer = true; 0')
+
+    # ---------------- walking in from the gate: does the figure get through? ----------------
+    def weg():
+        def garten(gid):
+            E(f"window.__f = null; GGFERTIG.zeige('{gid}').then(r => {{ window.__f = 1; }}).catch(e => {{ window.__f = 'x' + e; }}); 0"); warte('window.__f', 120); steps(20); raf(3); time.sleep(0.8); steps(20)
+        for gid in [''] + GAERTEN:
+            if gid: garten(gid)
+            r = J("(() => { const W = GGRUNDGANG.lies(), a = EL.laufe(EL.punkte(W.weg)), T = GPLAN.site(), S = GBAU.state.items.filter(i => i.typ === 'weg-frei').map(i => GBFORM.welt(i, GBFORM.kurve(i.o.f.p, false, 0.5))).filter(L => GGRUNDREIN.linie(L).lang > 5); return { haupt: a, neben: S.slice(0, 5).map(L => EL.laufe(EL.punkte(L), { max: 60 })) }; })()")
+            n = [r['haupt']] + r['neben']
+            ck(f"{gid or 'heute'}: from the gate along every way without getting stuck", all(q['da'] and not q['haengt'] for q in n), json.dumps(n))
+
     # ---------------- the sound ----------------
-    def ton():
+    def lauf(sek):
+        # as fast as in reality, so that what is worked out is also heard
+        M = []; t0 = time.time()
+        for i in range(int(sek / 0.1)):
+            E('GAME.step(0.1)')
+            if i % 2 == 0: M.append(E('EL.mess()'))
+            w = t0 + (i + 1) * 0.1 - time.time()
+            if w > 0: time.sleep(w)
+        return M
+    q = lambda M, k, i=0: sorted(m[i] for m in M)[min(len(M) - 1, int(len(M) * k))]
+    def horch():
+        if E('!!EL.an'): return True
         E("GAME.audio.enable(true); 0"); time.sleep(1.5); E('GAME.step(0.2)')
-        laeuft = E('EL.ohr()') == 'running'; ck('the sound engine runs', laeuft, E('GAME.audio.state()'))
-        def lauf(sek):
-            M = []; t0 = time.time()
-            for i in range(int(sek / 0.1)):
-                E('GAME.step(0.1)')
-                if i % 2 == 0: M.append(E('EL.mess()'))
-                w = t0 + (i + 1) * 0.1 - time.time()
-                if w > 0: time.sleep(w)
-            return M
-        q = lambda M, k, i=0: sorted(m[i] for m in M)[min(len(M) - 1, int(len(M) * k))]
+        return E('EL.ohr()') == 'running'
+    def ton():
+        laeuft = horch(); ck('the sound engine runs', laeuft, E('GAME.audio.state()'))
         E("EL.uhr(5, 20, 330); WETTER.preset('sonnig'); WETTER.snap(); KLANG.probe && KLANG.probe({ regen: 0, wind: 1 }); 0"); R = {}
         for name, geh in [('plan', "GGANSICHT.geh('plan', { ganz: true, sofort: true })"), ('vogel', "GGANSICHT.geh('vogel', { ganz: true, sofort: true })"), ('fuss', "GGANSICHT.geh('fuss', { sofort: true, x: 3, y: 12, yaw: 200 })")]:
             E(geh + '; 0'); lauf(3); M = lauf(14); R[name] = [q(M, 0.5), q(M, 0.9), max(m[1] for m in M), q(M, 0.5, 2)]
@@ -229,11 +306,22 @@ with lib.browser() as b:
         A = J('(() => { const L = GGRUNDGANG.lies(), q = L.weg; return { tor: q[0], ziel: q[Math.min(q.length - 1, 6)], sitz: GGFERTIG.platz(0) }; })()'); print('      places', json.dumps(A)[:300], flush=True)
         yaw = math.degrees(math.atan2(A['ziel'][0] - A['tor'][0], A['ziel'][1] - A['tor'][1]))
         am = lambda p, y: f"GGANSICHT.geh('fuss', {{ sofort: true, x: {p[0]}, y: {p[1]}, yaw: {y} }}); GAME.P.x = {p[0]}; GAME.P.y = {p[1]}; GAME.P.feet = KERN.ground({p[0]}, {p[1]}); GAME.P.yaw = {y}; GAME.P.pitch = -4; 0"
-        s = A['sitz']; SZ = ([s['x'], s['y']], s['yaw'])
+        s = A['sitz']; SZ = ([s['x'], s['y']], s['yaw']); PEGEL = {}; horch()
         for name, uhr, wetter, wo in [('morgen_tor', (6, 20, 345), 'sonnig', (A['tor'], yaw)), ('mittag', (6, 20, 790), 'sonnig', SZ), ('abend', (6, 20, 1245), 'sonnig', SZ), ('nacht', (6, 20, 1370), 'sonnig', SZ), ('regen', (6, 21, 900), 'regen', SZ), ('nachregen', (6, 21, 1080), 'nachregen', SZ), ('schnee', (1, 20, 700), 'verschneit', SZ), ('schnee_abend', (1, 20, 1010), 'verschneit', SZ)]:
             E(f"EL.uhr({uhr[0]}, {uhr[1]}, {uhr[2]}); WETTER.preset('{wetter}'); WETTER.snap(); 0"); E(am(*wo)); steps(30); lib.settle_light(pg); E('window.GGABEND && GGABEND.sofort(); 0'); raf(2); time.sleep(0.4); steps(12)
             bild('t_' + name)
-        E("WETTER.preset(null); WETTER.snap(); 0")
-    teil('rundgang', rundgang); teil('wechsel', wechsel); teil('ton', ton); teil('tag', tag); teil('heute', heute)
+            lauf(2); M = lauf(7); PEGEL[name] = [q(M, 0.5), q(M, 0.9), max(m[1] for m in M), q(M, 0.5, 2), E('KLANG.zeile ? KLANG.zeile() : 0')]
+        print('      level (half, 90 %, peak, treble over bass), what is to be heard', json.dumps(PEGEL, ensure_ascii=False), flush=True)
+        ck('no moment of the day is silent, none cracks', all(p[1] > -60 and p[2] < 0.95 for p in PEGEL.values()), json.dumps({k: p[:3] for k, p in PEGEL.items()}))
+        L = [p[1] for p in PEGEL.values()]; ck('no moment is far louder than another (within 24 dB)', max(L) - min(L) < 24, f'{min(L)} … {max(L)} dB')
+        E("WETTER.preset(null); WETTER.snap(); EL.uhr(6, 20, 1110); 0")
+        # with friends, in the evening
+        E("GGGAESTE.schalte(true); GGGAESTE.lade('grill', 8, { k: 6, still: true }); 0"); t0 = time.time()
+        while time.time() - t0 < 150 and E("GGGAESTE.S.stand === 'laeuft' && GGGAESTE.S.F.min < 1215"): steps(6); time.sleep(0.02)
+        E(am(*SZ)); steps(10); lib.settle_light(pg); E('window.GGABEND && GGABEND.sofort(); 0'); steps(8); bild('t_gaeste'); lauf(2); M = lauf(8)
+        print('      with eight guests', json.dumps([q(M, 0.5), q(M, 0.9), max(m[1] for m in M)]), J('GGGAESTE.S.F ? { min: GGGAESTE.S.F.min, z: GGGAESTE.S.F.G.map(a => a.zust) } : 0'), flush=True)
+        E("GGGAESTE.schalte(false); 0"); steps(6)
+    GAERTEN = ['abendgarten', 'haengematte', 'familiengarten']
+    teil('rundgang', rundgang); teil('wechsel', wechsel); teil('ton', ton); teil('tag', tag); teil('heute', heute); teil('weg', weg); teil('licht', licht)
     ck.errors([e for e in errs if '404' not in e and 'marked for update' not in e])
     ck.done()

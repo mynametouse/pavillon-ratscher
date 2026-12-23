@@ -347,7 +347,7 @@ export const GGANSICHT = (() => {
     const F = S.fl;
     if (!F || S.innen) return false;
     const B = eigeneKamera(),
-      q = GGAR.flug(F.A, B, GGAR.ease(F.t / F.T), boden);
+      q = GGAR.flug(F.A, B, GGAR.ease(F.t / F.T), boden, F.steil);
     F.d = q.d;
     cam.fov = q.fov;
     cam.near = Math.max(0.05, q.nah);
@@ -1009,6 +1009,12 @@ export const GGANSICHT = (() => {
     platz: (x, y) => {
       const L = stehLage();
       return GGAR.freierPlatz(x, y, (a, b) => GGAR.stehFrei(a, b, L));
+    },
+    // v25-erleben: … asked for many places at once: (x, y) → may one stand there
+    eigeneKamera, // v25-erleben
+    steht: () => {
+      const L = stehLage();
+      return (x, y) => GGAR.stehFrei(x, y, L);
     },
     gruppen,
     hindernisse, // echt-bauen assistent: what may stand between the camera and a place
