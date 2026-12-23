@@ -2,7 +2,7 @@
 // What grows and lies at the water's edge along the garden before anybody plans anything: never evenly – here it is stony, there the grass
 // reaches the water, now and then a clump of sedge, a fern, brooklime; where a tree stands near, its roots come down to the water. Given as parts of the
 // kit of gb_bachufer.js in the frame of a stretch (x upstream, y to the left of it), drawn by gg/gg_bachrand.js.
-//   GBBACHRAND.stueck({ S: STREAM, t0, t1, frei(t, side, a), baeume: [[x, y] …], ort(t, a) → [x, y] in the stretch's frame }) → parts
+//   GBBACHRAND.stueck({ S: STREAM, t0, t1, frei(t, side, a), baeume: [[x, y] …], ort(t, a) → [x, y] in the stretch's frame, sparsam }) → parts
 import { GBFORM } from './gb_form.js';
 import { GBUFER } from './gb_bachufer.js';
 export const GBBACHRAND = (() => {
@@ -69,7 +69,7 @@ export const GBBACHRAND = (() => {
       Z.kiesel(kl, { moos: 0.35 });
       // the slope above: long grass nobody mows – dense in drifts, thinner and lower towards the lawn (on the garden's side sooner than over there)
       const schatten = t => (o.baeume || []).some(q => Math.abs(q[0] - t) < 2.6 && q[1] * sd > -1.5),
-        FELD = 0.225,
+        FELD = o.sparsam ? 0.33 : 0.225, // m between two tufts (fewer on a weak device)
         oben = sd > 0 ? 1.95 : 2.35;
       for (let u = Math.ceil(t0 / FELD); u * FELD < t1; u++)
         for (let v = 0; v < 9; v++) {

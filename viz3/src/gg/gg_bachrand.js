@@ -6,10 +6,11 @@
 //   GGBACHRAND.S { an, stuecke, tris, ms } · .schalte(false) as it was before (?nobachrand)
 import * as THREE from 'three';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { cam, QS, scene, V } from '../core/head.js';
+import { cam, QS, QUALITY, scene, V } from '../core/head.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
+import { RENDER } from '../render/render.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBKARTEN } from '../gbau/gb_karten.js';
 import { GBFORM } from '../gbau/gb_form.js';
@@ -21,6 +22,7 @@ export const GGBACHRAND = (() => {
   const S = { an: !QS.has('nobachrand'), stuecke: 0, tris: 0, ms: 0 };
   const LANG = 12, // m of brook a stretch
     NAH = 70; // m from the camera: farther away none is built
+  const lite = () => QUALITY === 'low' || RENDER.tier === 'schnell';
   let modus = false,
     BAEUME = null;
   const ST = new Map(); // number of the stretch → { key, group, tris, x, y }
@@ -98,7 +100,7 @@ export const GGBACHRAND = (() => {
       frei = (t, sd, a) =>
         A.frei.some(q => t > q[0] + 0.1 && t < q[1] - 0.1) &&
         !zu.some(q => t > q[0] && t < q[1] && (!q[2] || q[2] === sd) && drin(q, B.wpt(t, B.cOff(t) + sd * a), a));
-    const P = GBBACHRAND.stueck({ S: B, t0, t1, frei, baeume: baeume(), ort });
+    const P = GBBACHRAND.stueck({ S: B, t0, t1, frei, baeume: baeume(), ort, sparsam: lite() });
     if (!links) for (const p of P) if (p.u && p.u.hin != null) p.u.hin = -p.u.hin;
     const by = new Map();
     for (const p of P) {
