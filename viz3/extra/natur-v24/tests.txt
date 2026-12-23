@@ -1,6 +1,10 @@
-# V24: supply (power, water, heat) together with the second wave, the shelf „Technik“
+# V24: supply (power, water, heat) together with the second wave, the shelf „Technik“; the properties of a house with one tile more and the diary inside „Wann“; building by hand
 garten_versorgung
-natur_strom
 natur_wasser
+natur_strom
 natur_waerme
 natur_ordnung
+garten_klar
+natur_tagebuch
+garten_listen
+natur_hand:bau
