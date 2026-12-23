@@ -10,6 +10,7 @@ Werkzeug, das die Bilder rechnet, die Bilder selbst und das kleine Modul, das si
 |---|---|
 | `tools/garten/bilder.py` | rechnet die Bilder: startet die gebaute Seite, setzt jeden Eintrag allein auf die Wiese, rahmt ihn, prüft und speichert |
 | `tools/garten/obst_karten.mjs` | zeichnet ohne Browser die Karten der Obstbäume, Beerensträucher und Kletterpflanzen (Frucht und Wuchs je Sorte) und der jungen Bäume von heute; `bilder.py` lässt sie aus, außer mit `--nur` (`docs/features/natur-baeume.md`) |
+| `tools/garten/baum_karten.py` | schneidet die Karten der Bäume und Sträucher, die schon da stehen (`heutebaum-…`), aus den Bildern des Tests `v27_arten:bogen` (`docs/features/v27-arten.md`) |
 | `viz3/extra/garten-bilder/dist/gbau/bilder/<art>-<id>.jpg` | die Bilder, 400 × 300, je höchstens 30 kB; `index.json` (`{ "bau-sauna": 1, … }`) zählt auf, was da ist |
 | `viz3/src/gbau/gb_bilder.js` (`GBBILD`) | lädt den Index beim Start des Gartenmodus und gibt die Adresse eines Bildes |
 | `viz3/test/unit/garten_bilder.test.mjs` | ohne Browser: jeder Eintrag hat ein Bild in der richtigen Größe, der Index stimmt, `GBBILD` |
