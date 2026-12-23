@@ -221,6 +221,7 @@ export const GGORD = (() => {
     'fert-fraese': 'technik/fertigung',
     'fert-arm': 'technik/fertigung',
     'fert-tauchbad': 'technik/fertigung',
+    'fert-raeucherkiste': 'technik/fertigung',
     'fert-laser': 'technik/fertigung',
     'fert-kamera': 'technik/fertigung',
     'ws-packtisch': 'technik/fertigung',

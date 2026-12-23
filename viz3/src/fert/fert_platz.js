@@ -221,7 +221,7 @@ export const FPLATZ = (() => {
       stark: { q: 1, s: [8, 20] },
       fraese: [-0.35, -1.65],
       L: [
-        ['ws-plattenwagen', 3.35, -2.1, 0, {}],
+        ['ws-plattenwagen', 3.85, -2.15, 0, {}],
         ['ws-presse', 3.55, 0.75, 0, { l: 2.5 }],
         ['fert-fraese', -0.35, -1.65, 0, {}],
         ['fert-magazin', -0.35 + ZELLE.magazin[0], -1.65 + ZELLE.magazin[1], 0, {}],

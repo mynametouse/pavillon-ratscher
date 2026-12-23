@@ -180,14 +180,14 @@ with lib.browser() as b:
         for _ in range(30): steps(3)
         z = J("({ an: GGFBRETT.S.an, da: !!GGFBRETT.S.m && GGFBRETT.S.G.visible, tri: GGFBRETT.S.m.geometry.index.count / 3 })"); ck('the board hangs beside the sheet', z['an'] and z['da'] and z['tri'] > 800, json.dumps(z)); seite('brett')
         q = J("(() => { const b = GGFBRETT.S.G.position.clone().project(GAME.cam || cam), W = document.getElementById('stage').clientWidth; return [(b.x + 1) / 2 * W, b.y]; })()") if E("typeof GAME.cam !== 'undefined' || typeof cam !== 'undefined'") else None; print('      where', q, flush=True)
-        t0 = E("document.querySelector('.ffb-kurz').innerText"); klick('#ggfertigung [data-br="mass:300x200"]'); steps(20); t1 = E("document.querySelector('.ffb-kurz').innerText"); ck('a smaller board: fewer minutes, less weight', t0 != t1 and J("GGFKETTE.Z.B.l") == 300, json.dumps([t0, t1], ensure_ascii=False)); klick('#ggfertigung [data-br="mass:400x250"]')
-        klick('#ggfertigung [data-br="holz:nuss"]'); klick('#ggfertigung [data-br="muster:schach"]'); klick('#ggfertigung [data-br="rr:8"]')
+        t0 = E("document.querySelector('.ffb-kurz').innerText"); klick('#ggfertigung [data-br="nimm:300x198x25"]'); steps(20); t1 = E("document.querySelector('.ffb-kurz').innerText"); ck('a smaller board: fewer minutes, less weight', t0 != t1 and J("GGFKETTE.Z.B.l") == 300, json.dumps([t0, t1], ensure_ascii=False)); klick('#ggfertigung [data-br="nimm:398x250x30"]')
+        klick('#ggfertigung [data-br="holz:raeucher"]'); klick('#ggfertigung [data-br="muster:streifen"]'); klick('#ggfertigung [data-br="rr:8"]')
         for _ in range(16): steps(4)
-        seite('brett_nuss'); v = E("GGFBRETT.S.m.geometry.attributes.position.array.join().length")
+        seite('brett_streifen'); v = E("GGFBRETT.S.m.geometry.attributes.position.array.join().length")
         E("(() => { const r = document.getElementById('ffb-tief'); r.value = 18; r.dispatchEvent(new Event('input', { bubbles: true })); })()"); steps(3); ck('while a slider moves the form follows', E("GGFBRETT.S.m.geometry.attributes.position.array.join().length") != v and J("GGFKETTE.Z.B.tief") > 14, str(J("GGFKETTE.Z.B")))
         E("document.getElementById('ffb-tief').dispatchEvent(new Event('change', { bubbles: true }))")
         for _ in range(14): steps(4)
-        seite('brett_unten'); h = E("FBLATT.blatt(GGFKETTE.Z.B, { mass: 'tippen' })"); ck('the sheet for the shop: blank, corner, measures to type in, magazine, order, what to look at', all(w in h for w in ('Rohling', 'Ecke am Anschlag', 'eintippen', 'Magazin', 'Ablauf', 'Vor dem Start', '8 bar', 'Not-Halt', 'in der Luft', '40 × 25')), h[:200])
+        seite('brett_unten'); h = E("FBLATT.blatt(GGFKETTE.Z.B, { mass: 'tippen' })"); ck('the sheet for the shop: blank, corner, measures to type in, magazine, order, what to look at', all(w in h for w in ('Rohling', 'Ecke am Anschlag', 'eintippen', 'Magazin', 'Ablauf', 'Vor dem Start', '8 bar', 'Not-Halt', 'in der Luft', '39,8 × 25', 'Scheibe vom Block')), h[:200])
         open(os.path.join(OUT, 'ruestblatt.html'), 'w', encoding='utf8').write(h); p2 = b.new_page(viewport={'width': 794, 'height': 1123}); p2.set_content(h); p2.screenshot(path=os.path.join(OUT, 'ruestblatt.png'), full_page=True); breit = p2.evaluate("[document.documentElement.scrollWidth, innerWidth]"); ck('nothing on it runs over the side', breit[0] <= breit[1], json.dumps(breit)); n = 0
         try: p2.pdf(path=os.path.join(OUT, 'ruestblatt.pdf'), prefer_css_page_size=True); n = open(os.path.join(OUT, 'ruestblatt.pdf'), 'rb').read().count(b'/Type /Page\n')
         except Exception as ex: print('note no pdf here', repr(ex)[:200], flush=True)
@@ -195,12 +195,12 @@ with lib.browser() as b:
         # V27c: what the router cannot take is never cut down in silence; every millimetre can be typed
         def tippe(k, v): pg.fill(f'#ggfertigung input[data-bs="{k}"][data-cm]', v); pg.keyboard.press('Tab'); warte(0.2, 3)
         vor = J("GGFKETTE.Z.B"); tippe('l', '72'); w = E("document.querySelector('#ggfertigung [data-bz=zu]').innerText"); seite('brett_zu_gross'); ck('too long: a sentence, a proposal, the board stays as it was', 'zu groß' in w and 'nehmen' in w and J("GGFKETTE.Z.B") == vor and E("document.querySelector('#ggfertigung .ffb [data-akt=fraese]').disabled"), json.dumps([w, vor], ensure_ascii=False))
-        klick('#ggfertigung [data-br^="nimm"]'); ck('one click takes what fits', J("GGFKETTE.Z.B.l") == 600 and not E("document.querySelector('#ggfertigung [data-bz=zu]').innerText.trim()"), str(J("GGFKETTE.Z.B"))); tippe('l', '43.7'); ck('typed to the millimetre', J("GGFKETTE.Z.B.l") == 437, str(J("GGFKETTE.Z.B.l")))
+        klick('#ggfertigung [data-bz="zu"] [data-br^="nimm"]'); ck('one click takes what fits', J("GGFKETTE.Z.B.l") == 598 and not E("document.querySelector('#ggfertigung [data-bz=zu]').innerText.trim()"), str(J("GGFKETTE.Z.B"))); tippe('l', '43.7'); ck('typed to the millimetre', J("GGFKETTE.Z.B.l") == 437, str(J("GGFKETTE.Z.B.l")))
         klick('#ggfertigung [data-br="messen:taster"]'); w = E("document.querySelector('#ggfertigung .ffb').innerText"); ck('the probe: it is said that it needs a program of its own', 'eigenes Messprogramm' in w, w[-500:]); klick('#ggfertigung [data-br="messen:tippen"]')
-        klick('#ggfertigung [data-br="holz:eiche"]'); klick('#ggfertigung [data-br="muster:versatz"]'); klick('#ggfertigung [data-br="rr:6"]'); klick('#ggfertigung [data-br="mass:500x300"]'); klick('#ggfertigung [data-falt="brett"]'); steps(3); ck('closed: the picture is free again', not E("GGFBRETT.S.G.visible"))
+        klick('#ggfertigung [data-br="holz:eiche"]'); klick('#ggfertigung [data-br="muster:block"]'); klick('#ggfertigung [data-br="rr:6"]'); klick('#ggfertigung [data-br="nimm:498x300x35"]'); klick('#ggfertigung [data-falt="brett"]'); steps(3); ck('closed: the picture is free again', not E("GGFBRETT.S.G.visible"))
 
     try:
-        teil('kette', kette); teil('einrichten', einrichten); teil('brett', brett); teil('fraese', fraese)
+        teil('kette', kette); teil('einrichten', einrichten); teil('brett', brett); teil('fraese', fraese); teil('block', block)
     except Exception as ex:
         import traceback; traceback.print_exc(); ck('ran through', False, repr(ex)[:400])
     ck.errors([e for e in errs if '404' not in e]); ck.done()
