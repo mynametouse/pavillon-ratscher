@@ -54,6 +54,7 @@ Material und Farbe, Ruheflächen, Wege mit Ziel, Blüte übers Jahr, Winterbild,
 - **Keine Krone hängt über dem Weg.** Geplante Bäume und Sträucher stehen so weit neben den Wegen, wie sie in zehn Jahren reichen, am Hauptweg einen halben Meter mehr.
 - **Kurze Namen, die auf die Karte passen:** Duftgarten (vorher Duft- und Kräutergarten), Rosengarten (Bauerngarten mit Rosenbögen), Tafelgarten (Garten für lange Tafeln); Stile Japanisch, Landhausgarten, Mediterran, Skandinavisch.
   Die Suche findet die alten Namen. Jede Karte nennt Preis und Zahl der Lichter, sonst nichts.
+- **Vom Garten davor bleibt nichts in der Luft stehen.** Wer an einer Laube oder Bank stand und dann den nächsten Garten zeigte, sah dort noch deren Fensterrand oder Bretterkanten. Jetzt gehen sie mit (`render/nah.js`).
 - **Das Lagerfeuer geht mit dem Abend aus.** Es brannte bisher am Tag und im nächsten Garten weiter.
 - **„Kinoabend“ und „Spielplatz am Bach“ haben ihre Fotos**, bei Tag und am Abend.
 
