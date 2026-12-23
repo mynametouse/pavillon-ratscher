@@ -1062,4 +1062,16 @@ export const GARAGE = {
   },
 };
 window.GARAGE = GARAGE;
-GROOMS.push((x, y) => (GARAGE.ph(window.PHASE ?? 99) <= PHN.bestand && GARAGE.inside(x, y) ? 1.7 : 0)); // natur-haus2: the eye opens in the dark tin garage
+// natur-haus2: the eye opens in the dark tin garage – the deeper one stands in it, less when one looks out through the open door, a little already on the
+// threshold when one looks in
+GROOMS.push((x, y) => {
+  if (GARAGE.ph(window.PHASE ?? 99) > PHN.bestand) return 0;
+  const [lx, ly] = LAGE.zurueck(x, y),
+    P = window.GAME && window.GAME.P,
+    auf = Math.max(...GAR.alt.leaves.map(L => L.k)),
+    raus = P ? Math.cos(((P.yaw - LAGE.az(0)) * Math.PI) / 180) : 0;
+  if (lx < 0.1 || lx > 3.9 || ly < 0.1 || ly > 5) return 0;
+  if (ly > 3.9) return lx > 0.75 && lx < 3.25 ? (1.2 * auf * Math.max(0, -raus) * (5 - ly)) / 1.1 : 0;
+  const tief = Math.max(0, Math.min(1, (3.7 - ly) / 1.6));
+  return 1.7 * (1 - auf * (1 - tief)) * (1 - 0.65 * auf * Math.max(0, raus));
+});
