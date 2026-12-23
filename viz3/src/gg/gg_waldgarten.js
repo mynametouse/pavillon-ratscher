@@ -24,6 +24,9 @@ import { GBFORM } from '../gbau/gb_form.js';
 import { GBREGELN } from '../gbau/gb_regeln.js';
 import { GBBEST } from '../gbau/gb_bestand.js';
 import { GBAU } from '../gbau/gb_modus.js';
+import { GBSZENEN } from '../gbau/gb_szenen.js';
+import { GGSZBILD } from './gg_szenen_bild.js';
+import { GGSZENEN } from './gg_szenen.js';
 import { GGDATEN } from './gg_dinge_daten.js';
 import { GGBLUETE } from './gg_bluete.js';
 import { GGORD } from './gg_ordnung.js';
@@ -284,8 +287,14 @@ export const GGWALD = (() => {
       [/hecke/, 'Pflanzen'],
       [/./, 'Aufstellen'],
     ];
-  const inseln = () =>
-    window.GBSZENEN && window.GGSZENEN ? (window.GBSZENEN.LISTE || []).filter(z => z.gruppe === 'insel') : [];
+  const inseln = () => GBSZENEN.LISTE.filter(z => z.gruppe === 'insel'),
+    // its photo – else that of the tree or the first plant in it
+    inselBild = id => {
+      const L = safe(() => GBSZENEN.baue(id, { g: 1, k: 0 }), null),
+        P2 = (L && L.pflanzen) || [],
+        p = P2.find(q => q.baum) || P2[0];
+      return GGSZBILD.url(id, 'tag') || (p ? B.pflanze(p.id) : '');
+    };
   function sache(e) {
     if (!e) return null;
     const { id, o = null, n = 0, warum = '' } = typeof e === 'string' ? { id: e } : e,
@@ -312,7 +321,7 @@ export const GGWALD = (() => {
     if (t[0] === 'szene') {
       const Z = inseln().find(z => z.id === t[1]);
       return Z
-        ? { id, o, n: 1, szene: Z.id, name: Z.name, bild: (window.GGSZBILD && window.GGSZBILD.url(Z.id, 'tag')) || '', tu: 'Setzen', warum: warum || Z.gut } // prettier-ignore
+        ? { id, o, n: 1, szene: Z.id, name: Z.name, bild: inselBild(Z.id), tu: 'Setzen', warum: warum || Z.gut } // prettier-ignore
         : null;
     }
     // … or put together for each other round a tree (gilden.json)
@@ -839,7 +848,7 @@ export const GGWALD = (() => {
     );
   function platzFuer(q) {
     if (q.szene) {
-      const o = safe(() => window.GGSZENEN.orte(q.szene), [])[0];
+      const o = safe(() => GGSZENEN.orte(q.szene), [])[0];
       return o ? { x: o.x, y: o.y } : null;
     }
     const W = window.GPWALD && window.GPWALD.platz;
@@ -914,7 +923,7 @@ export const GGWALD = (() => {
       };
     if (q.szene) {
       // (the corner's own way to be set: it is one step of „Rückgängig“ by itself)
-      const Z = window.GGSZENEN,
+      const Z = GGSZENEN,
         n0 = GPLAN.state.items.length;
       Z.waehle(q.szene);
       Z.lege(W.x, W.y);
@@ -966,7 +975,7 @@ export const GGWALD = (() => {
     if (t.closest('[data-insel]')) {
       const G = rahmen();
       zu();
-      return void (G && G.bibliothek.zeige('ecken', new Map(window.GBSZENEN.GRUPPEN).get('insel')));
+      return void (G && G.bibliothek.zeige('ecken', new Map(GBSZENEN.GRUPPEN).get('insel')));
     }
     const mo = t.closest('[data-mon]');
     if (mo) {
