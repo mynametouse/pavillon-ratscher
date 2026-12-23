@@ -20,8 +20,9 @@ was muss ins Auto?
   - Wartet das eine, kommt das nächste Vorhaben dran, sonst eine Gartenarbeit des Monats.
 - Eingeklappt darunter: Vorher klären · Einkaufen bis zum letzten offenen Ladentag, mit Preis, Gewicht und Fahrten · Eigenes Holz bereitlegen ·
   Einpacken · Wenn es regnet · Im Garten.
-- **Drucken:** immer genau eine Seite A4, die Schrift passt sich an. **Für die Helfer kopieren:** derselbe Plan als Text. **Geschafft:** schreibt
-  Schritte, Stunden und Wetter auf eine Seite im Tagebuch, und das nächste Wochenende fängt dort an, wo dieses aufgehört hat.
+- **Drucken:** immer genau eine Seite A4, die Schrift passt sich an. **Nachricht an Helfer:** wann, was, Wetter, was mitbringen, fertig zum
+  Verschicken. **Geschafft** (ab Samstag): schreibt Schritte, Stunden und Wetter auf eine Seite im Tagebuch, und das nächste Wochenende fängt dort
+  an, wo dieses aufgehört hat.
 
 **Entwurf teilen** (Klick auf den Buchstaben des Entwurfs → „Teilen“). Der ganze Entwurf steckt verkleinert im Link hinter dem `#`. Diesen Teil
 schickt ein Browser an keinen Server. Wer den Link öffnet, landet im Garten und bekommt den Entwurf als „Geteilt: …“ dazu, die eigenen bleiben,
@@ -38,6 +39,9 @@ wie sie sind. Ist er zu groß für einen Link (über 8.000 Zeichen), sagt es das
 | „Klein, bis etwa 800 €“ schlug im Assistenten auch etwas für 2.100 € vor | 2 | was die Grenze reißt, steht hinten; seine Bautage kommen aus dem Werkplan |
 | Hochbeet: lange Seite ohne Mittelpfosten, Tomaten eine Handbreit auseinander, doppelt so viel Erde wie hineinpasst | 2 | Mittelpfosten höchstens alle 1,25 m, halber Meter, 0,8 m³ |
 | Gartenbank aus fünf Querschnitten | 2 | zwei (6 × 6 und 9 × 2,8) |
+| „Edelstahlschrauben“, „Nägel“, „Winkel“ ohne Zahl und Größe in rund 30 Schritten | 2 | Zahl und Größe stehen da (Rest siehe „Noch offen“) |
+| Bauabschnitte rechneten die Kleinteile noch mit 8 %, ihre Summe passte nicht zur Liste | 2 | dieselbe Rechnung (`gb_aufbau.js`) |
+| Wer hilft, muss versichert sein. Stand nirgends | 2 | „Vorher klären“ beim ersten Wochenende eines größeren Baus |
 
 ## Technik
 
@@ -75,6 +79,11 @@ wie sie sind. Ist er zu groß für einen Link (über 8.000 Zeichen), sagt es das
   geöffnet werden. Kein Preis ist gegen einen Laden geprüft.
 - Aus Fachwissen, nicht nachgeschlagen: Feiertage (Thüringer Feiertagsgesetz), Schnittverbot für Hecken vom 1. März bis 30. September
   (Bundesnaturschutzgesetz § 39), Temperaturgrenzen für Beton und Farbe, Eisheilige bis 15. Mai, Gartenarbeiten der Monate für rund 375 m Höhe.
+- Helfer auf privaten Baustellen (Sozialgesetzbuch VII § 2, § 129, § 192): aus Fachwissen. Dass es die Meldepflicht gibt, zeigen die Titel dieser
+  Seiten (gesehen am 23.12.2026, Inhalt nicht gelesen): [Merkblatt für private Bauvorhaben](https://www.forchheim.de/fileadmin/user_upload/St%C3%A4dtebau_und_Mobilit%C3%A4t/Bauherreninfo/Merkblatt_f%C3%BCr_private_Bauvorhaben_-_Gesetzliche_Unfallversicherung_f%C3%BCr_privat_Helfende.pdf),
+  [Informationen der BG BAU in Leichter Sprache](https://www.bgbau.de/fileadmin/Medien-Objekte/Medien/Broschuere_Flyer/Informationen_f%C3%BCr_private_Bau_Vorhaben_leichte_Sprache.pdf),
+  [Private Helfer auf der Baustelle](https://www.deutsche-handwerks-zeitung.de/private-helfer-auf-der-baustelle-das-gilt-beim-unfallschutz-143804/).
+  Die Grenze, ab der das Fenster daran erinnert (40 Stunden Arbeit am Bau), ist angenommen.
 - Wetter: Open-Meteo (CC BY 4.0). Übliches Wetter: Mittelwerte 1991 bis 2020 aus `vs/vs_wetter.js`.
 - Anhänger: rund 500 kg Ladung bei 750 kg zulässigem Gewicht. Ab 1,1 t Schüttgut wird Liefern empfohlen.
 
@@ -84,10 +93,13 @@ wie sie sind. Ist er zu groß für einen Link (über 8.000 Zeichen), sagt es das
 - Die Wasserprobe vor dem Filter (10 Tage Wartezeit) hat in der Liste des Filters keinen Preis.
 - `VSSTUFEN.plan` rechnet jede Leitung pauschal mit 90 €.
 - „Fertig am“ kennt keine verregneten Wochenenden.
+- Bei Schäferwagen, Rundhaus, Teehaus, Baumhaus, Fass-Sauna und Außenküche stehen einige Schrauben und Winkel noch ohne Zahl.
 
 ## Tests
 
-- `test/unit/v25_woche.test.mjs` (18), `v25_praxis.test.mjs` (6), `v25_teilen.test.mjs` (7).
-- `test/v25_praxis.py`: das Fenster mit der Maus bei 1280 × 631, Druckseite als PDF (eine Seite), Tagebuch.
+- `test/unit/v25_woche.test.mjs` (21, darunter 24 zufällige Wetterlagen: kein Schritt steht je in einer Stunde, die ihn verbietet),
+  `v25_praxis.test.mjs` (6), `v25_teilen.test.mjs` (7: alle zehn fertigen Gärten und jede Bauart hin und zurück, abgeschnittene und böse Links).
+- `test/v25_praxis.py`: das Fenster mit der Maus bei 1280 × 631, Druckseite als PDF (eine Seite), Nachricht, Tagebuch.
+- `test/v25_teilen.py`: zwei Browser, die nichts voneinander wissen; der zweite bekommt genau den Garten des ersten.
 - Erwartungen geändert, weil die Preise jetzt stimmen: `natur_budget` (Beträge werden aus der Preisliste abgeleitet), `garten_listen`, `garten_heft`
   (ein Brett, das breiter ist als die Ware, zählt als zwei halbe).

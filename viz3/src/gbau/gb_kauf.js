@@ -52,6 +52,17 @@ export const GBKAUF = (() => {
     [/^(betonsteine|kleine platten)/i, 3.5, 8],
     [/^steinplatte/i, 25, 40],
     [/^klinker/i, 0.9, 3.4],
+    // ---- water and power: what the list of a well, a tank, a tap leaves to its steps (a pipe by the metre, a ring of hose, the laboratory)
+    [/^brunnenrohr/i, 28, 5, 4],
+    [/^filterrohr/i, 45, 4],
+    [/^tonpellets/i, 16, 25],
+    [/^unterwasserkabel/i, 35, 2],
+    [/^pe-rohr/i, 22, 4],
+    [/^rohr dn/i, 30, 8],
+    [/^warnband/i, 6, 1],
+    [/^kugelh[aä]hne?/i, 9, 0.3, 2],
+    [/^aktivkohleblock/i, 30, 1],
+    [/^brunnenwasser|^wasserprobe/i, 90, 0],
     // ---- fixings
     [/sparrenanker/i, 2.8, 0.2],
     [
@@ -221,6 +232,12 @@ export const GBKAUF = (() => {
     futterhaus: 0.33,
     steinhaufen: 0.76,
     igelhaus: 0.17,
+    'vs-brunnen': 0.32,
+    'vs-druck': 0.16,
+    'vs-erdtank': 0.13,
+    'vs-filter': 0.09,
+    'vs-toilette': 0.09,
+    'vs-zapfstelle': 0.7,
   };
   const anteil = typ => ANTEIL[typ] || 0.08;
   const wert = (v, q) => (typeof v === 'function' ? v(q) : v && typeof v === 'object' ? v[q.einheit || ''] : v);

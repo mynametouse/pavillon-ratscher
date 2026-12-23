@@ -523,7 +523,11 @@ export const GBWTEXT = (() => {
       'Die Schnittflächen roh lassen. Stirnholz trinkt Wasser, vor dem Anschrauben zweimal streichen.',
       '',
       [AS, SAEGE, 'Schmiege', LEITER, 'Pinsel'],
-      [`${de(c.nt * c.lt + c.no * c.lo, 0)} m Brett 14 × 2,2`, 'Edelstahlschrauben']
+      // (v25-praxis: how many and which – two at every rafter)
+      [
+        `${de(c.nt * c.lt + c.no * c.lo, 0)} m Brett 14 × 2,2`,
+        `rund ${auf((c.nt * c.lt + c.no * c.lo) * 3.4, 10)} Edelstahlschrauben 4,5 × 50`,
+      ]
     );
   // the layer under the roofing. c: { deck, m2, lt (all eaves), seiten, ab, reihen }
   T.unterlage = c =>
@@ -1217,7 +1221,11 @@ export const GBWTEXT = (() => {
       'Von oben schrauben. Auf einem heißen Schraubenkopf sitzt keiner zweimal.',
       '',
       [AS, SAEGE, WW, 'Schleifpapier'],
-      [`${de(c.lfm, 0)} m Bankleisten Espe`, `${c.boecke} Böcke`, 'Edelstahlschrauben']
+      [
+        `${de(c.lfm, 0)} m Bankleisten Espe`,
+        `${c.boecke} Böcke`,
+        `rund ${auf(c.lfm * 4, 10)} Edelstahlschrauben 4 × 45`,
+      ]
     );
   // c: { kg }
   T.saunaOfen = c =>
@@ -1306,7 +1314,11 @@ export const GBWTEXT = (() => {
       'Die Kanten scharf lassen. Einmal mit dem Schleifklotz brechen, dann splittert nichts.',
       '',
       [AS, 'Handsäge', WINKEL, 'Schleifpapier'],
-      [`${de(c.lfm, 0)} m Bretter 9 × 2,8`, 'Kanthölzer 5 × 5', 'Edelstahlschrauben']
+      [
+        `${de(c.lfm, 0)} m Bretter 9 × 2,8`,
+        'Kanthölzer 5 × 5',
+        `rund ${auf(c.lfm * 3, 10)} Edelstahlschrauben 4,5 × 60`,
+      ]
     );
   // c: { rm }
   T.brennholz = c =>
@@ -1340,7 +1352,7 @@ export const GBWTEXT = (() => {
       'Den Kopf bündig mit dem Rasen enden lassen. Dann steht das Holz bei jedem Regen im Wasser.',
       '',
       ['Hammer', WW, 'Handsäge', 'Schnur'],
-      [`${c.n * 4} Brettstücke, 35 cm`, 'Nägel']
+      [`${c.n * 4} Brettstücke, 35 cm`, `${c.n * 16} Nägel 2,8 × 65`]
     );
   T.betonGiessen = c =>
     S(
@@ -1493,7 +1505,11 @@ export const GBWTEXT = (() => {
       'Mit Holzkeilen unterlegen. Sie werden weich und rutschen heraus, dann federt das Deck.',
       '',
       [WW, 'Latte 2 m', 'Schlagbohrer', AS],
-      [`${c.n > 1 ? c.n + ' Kanthölzer' : '1 Kantholz'} 8 × 8, ${m(c.l)}`, 'Dachpappe', 'Winkel und Dübel']
+      [
+        `${c.n > 1 ? c.n + ' Kanthölzer' : '1 Kantholz'} 8 × 8, ${m(c.l)}`,
+        'Dachpappe',
+        `${c.n * (Math.ceil(c.l / 1.4) + 1)} Winkel mit Dübeln`,
+      ]
     );
   // c: { n, l, ab, wo }
   T.deckbalken = c =>
@@ -1506,7 +1522,7 @@ export const GBWTEXT = (() => {
       'Die Balken flach legen, um Höhe zu sparen. Sie federn bei jedem Schritt.',
       '',
       [AS, WW, 'Schnur', 'Latte 2 m'],
-      [`${c.n} Kanthölzer 6 × 12, ${m(c.l)}`, 'Dachpappe', 'Winkel']
+      [`${c.n} Kanthölzer 6 × 12, ${m(c.l)}`, 'Dachpappe', `${c.n * 2} Winkel`]
     );
   // c: { n, l, balken, m2, frei (not at a wall) }
   T.deckdielen = c =>
@@ -1527,7 +1543,7 @@ export const GBWTEXT = (() => {
       'Alles dicht verschließen. Dann steht die Feuchte unter dem Deck.',
       '',
       [AS, SAEGE, WW],
-      [`${de(c.lfm, 1)} m Blendbrett`, 'Edelstahlschrauben']
+      [`${de(c.lfm, 1)} m Blendbrett`, `rund ${auf(c.lfm * 4, 10)} Edelstahlschrauben 4,5 × 50`]
     );
   // c: { felder, staebe, h, pfosten }
   T.gelaenderDeck = c =>
