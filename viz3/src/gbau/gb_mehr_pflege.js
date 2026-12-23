@@ -7,6 +7,7 @@ import { VSWERK } from '../vs/vs_werk.js';
 import { ROBMAEHER } from '../pflege/rob_maeher.js';
 import { ROBBEET } from '../pflege/rob_beet.js';
 import { ROBWASSER } from '../pflege/rob_wasser.js';
+import { ROBERNTE } from '../pflege/rob_ernte.js';
 import { ROBWERK } from '../pflege/rob_werk.js';
 export const PFLEGEDING = (() => {
   const stueck = (K, bez, n = 1, e = 'Stück') => K.fl('Versorgung', bez, n, e);
@@ -115,7 +116,7 @@ export const PFLEGEDING = (() => {
             },
             anschl: o => [
               { id: 'w', netz: 'kalt', p: [-o.w / 2 + 0.11, -0.08, 0.05], ein: true },
-              { id: 'aus', netz: 'kalt', p: [0.05, 0.1, 0.05], max: 6 },
+              { id: 'aus', netz: 'kalt', p: [0.05, 0.1, 0.05], ein: false, max: 6 },
               { id: 'ac', netz: 'ac230', p: [o.w / 2 - 0.16, -0.17, 0.05], ein: true, max: 20 },
             ],
             w: () => ({ W: 12 }),
@@ -161,6 +162,21 @@ export const PFLEGEDING = (() => {
               { id: 'giessen', name: 'Beet mit Mikrosprühern', netz: 'kalt', l: Math.round(o.w * o.d * 2.6), wann: 'immer', monate: [4, 5, 6, 7, 8] }, // prettier-ignore
             ],
           },
+        }
+      ),
+      T(
+        'pf-netz',
+        'Erntenetz unterm Obstbaum',
+        'Ein Netz um den Stamm, hinten hoch, vorn niedrig: Was fällt, rollt durch die Rinne in die Kiste. Dazu ein Rollsammler für die Wiese und ein Kamm für die Beeren. Kein Bücken, keine Leiter.',
+        [3.6, 3.8, 1.46],
+        {
+          gr: [
+            ['junger Baum', 3, 3.4],
+            ['Halbstamm', 3.6, 3.8],
+            ['große Krone', 4.6, 4.8],
+          ],
+          lim: { w: [2.6, 5.4], d: [3, 5.6], h: [1.46, 1.46] },
+          vs: { art: 'erntenetz', anschl: [], w: () => ({}), bedarf: () => [] },
         }
       ),
     ];
@@ -215,6 +231,20 @@ export const PFLEGEDING = (() => {
       stueck(K, 'Filter und Druckminderer für Mikrosprüher', 1, 'Satz');
       K.phase(2);
       stueck(K, 'Mikrosprüher mit Stab und Schlauch', ROBWASSER.koepfe(o).length);
+      B.phasen = phasen(T0);
+      return Object.assign(fertig(B, q), { bare: false });
+    },
+    'pf-netz': (K, T0, o, B) => {
+      const q = ROBERNTE.netz(K, o);
+      K.phase(1);
+      stueck(K, 'Robinienpfähle, geschält und gespitzt', 7);
+      K.phase(2);
+      stueck(K, 'Erntenetz mit Randseil', Math.round(o.w * o.d * 0.8), 'm²');
+      K.phase(3);
+      stueck(K, 'Rinne aus Lärche mit zwei Böcken');
+      stueck(K, 'Obstkiste', 2);
+      stueck(K, 'Rollsammler mit Stiel');
+      stueck(K, 'Beerenkamm');
       B.phasen = phasen(T0);
       return Object.assign(fertig(B, q), { bare: false });
     },

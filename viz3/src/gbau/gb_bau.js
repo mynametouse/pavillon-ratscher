@@ -11,6 +11,7 @@
 // m is a material key (gb_3d.js MATS). build(typ, o) → { o, parts, cols, walks, doors, foot, facts, list }.
 import { GBWG } from './gb_wg.js'; // echt-bauen
 import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
+import { ROBGLAS } from '../pflege/rob_glas.js'; // v25-roboter
 import { GBBBAU } from './gb_budget_bau.js'; // natur-budget
 import { GBFREI } from './gb_frei.js'; // echt-bauen baukasten
 import { GBMULDE } from './gb_mulde.js'; // echt-bauen gelaende
@@ -4287,6 +4288,7 @@ export const GBBAU = (() => {
               ? klein(K, T0, o)
               : offen(K, T0, o);
     GBBBAU.dazu(K, T0, o, B); // natur-budget: what more money buys
+    if (o.klima === 'wachs' && T0.kind === 'haus') ROBGLAS.bau(K, o, B); // v25-roboter: a greenhouse that opens and shades itself
     let extra = null;
     K.phase(8); // garten-aufbau: furnishing
     // garten-innen: X – gbau/gb_innen.js furnishes this type: INNEN builds only what is built in, the loose things are a list (B.innen)

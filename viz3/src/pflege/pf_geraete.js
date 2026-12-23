@@ -98,6 +98,36 @@ export const PFGERAET = (() => {
       // small rounds all day long: feeling, watering, chopping, taking pictures
       zeit: { von: 8, bis: 19, hell: 0.5, nass: false, tage: [0, 1, 2, 3, 4, 5, 6], wort: 'arbeitet im Beet' },
     },
+    // v25-roboter (pflege/rob_glas.js): the greenhouse's own sashes, cloth and fan (its option „Lüftung: von selbst“)
+    glashausluft: {
+      typ: 'gewaechshaus',
+      wenn: o => o.klima === 'wachs',
+      name: 'Glashaus, das selbst lüftet',
+      tut: ['lueften'],
+      spart: c => ({ lueften: ((c.h && c.h.lueften) || 0) * 0.95 }),
+      wh: 60, // (the fan; the sashes need none)
+      liter: 0,
+      preis: [320, 650],
+      braucht: [],
+      grenze: 'Das Wachs braucht eine gute Viertelstunde. Bei plötzlicher Sonne hilft nur, die Tür offen zu lassen.',
+      stand: 'kaufbar',
+      quelle: 'angenommen',
+    },
+    // v25-roboter (pflege/rob_ernte.js): what falls rolls into the crate
+    erntenetz: {
+      typ: 'pf-netz',
+      name: 'Erntenetz mit Rollsammler',
+      tut: ['ernten'],
+      spart: c => ({ ernten: ((c.h && c.h.ernten) || 0) * Math.min(0.6, 0.6 / Math.max(1, (c.n && c.n.obst) || 1)) }),
+      wh: 0,
+      liter: 0,
+      preis: [120, 280],
+      braucht: [],
+      grenze: 'Birnen und Pflaumen bekommen Druckstellen. Die pflückt man besser von Hand.',
+      stand: 'selbst bauen',
+      quelle: 'angenommen',
+      zeit: { mon: [7, 10], von: 7, bis: 19, regen: false, tage: [0, 1, 2, 3, 4, 5, 6], wort: 'sammelt, was fällt' },
+    },
     // v25-roboter (pflege/rob_wasser.js): the clock that opens one circle after the other
     ventilkasten: {
       typ: 'pf-ventile',

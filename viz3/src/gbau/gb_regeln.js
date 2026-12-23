@@ -815,7 +815,8 @@ export const GBREGELN = (() => {
       // ---- trees standing in the garden today ----
       const inTree = ((site && site.trees) || []).filter(t => inP([t[0], t[1]], foot)).length;
       // (natur-szenen: a bench round a trunk has its tree in the middle on purpose)
-      if (inTree && !(o.moebel && o.moebel[0] && o.moebel[0].d === 'baumbank'))
+      if (inTree && typeOf(it) !== 'pf-netz' && !(o.moebel && o.moebel[0] && o.moebel[0].d === 'baumbank'))
+        // (v25-roboter: so has the harvest net)
         add(
           it.id,
           'warn',
@@ -826,6 +827,7 @@ export const GBREGELN = (() => {
       // ---- planned plants and trees ----
       const tooClose = [];
       for (const p of x.plants || []) {
+        if (typeOf(it) === 'pf-netz' && p.tree) continue; // v25-roboter: it belongs under a tree
         if (inP([p.x, p.y], foot))
           add(
             it.id,

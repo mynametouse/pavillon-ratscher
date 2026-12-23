@@ -565,6 +565,7 @@ export const ROBWASSER = (() => {
       R.zug('schwarz', [[x - 0.0095, yk, h - 0.012], [x - 0.0095, yk, h + 0.018], [x + 0.0095, yk, h + 0.018], [x + 0.0095, yk, h - 0.012]], eck(0.0038, 0.0024, 0.0005), { biege: 0.004, auf: [0, 1, 0] }); // prettier-ignore
       ROBFORM.kit(K, 'rotor').F.dreh(['blau', 'gruen', 'rot'][i % 3], [x, yk, h - 0.006], [[0, 0], [0.0022, 0], [0.0025, 0.004], [0.0076, 0.0085], [0.0078, 0.0115], [0.002, 0.0135], [0.0016, 0.0215], [0, 0.0215]], { seg: 10 }); // prettier-ignore
     });
+    K.col(xl - 0.012, xl + 0.012, reihen[0], reihen[reihen.length - 1] + 0.16, 0, 0.024);
     return {
       top: MIKRO.h + 0.03,
       b: o.w,
