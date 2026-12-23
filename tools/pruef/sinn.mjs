@@ -30,7 +30,8 @@ export async function module() {
     { GGDATEN } = await W.hol('gg/gg_dinge_daten.js'),
     { GBSZENEN } = await W.hol('gbau/gb_szenen.js'),
     { GBIDEEN } = await W.hol('gbau/gb_ideen.js'),
-    { GPMODEL } = await W.hol('gplan/gplan_model.js');
+    { GPMODEL } = await W.hol('gplan/gplan_model.js'),
+    { GPSUN } = await W.hol('gplan/gplan_sun.js');
   await W.hol('gbau/gb_innen.js');
   GBIDEEN.dinge = GGDATEN;
   const P = 'extra/pflanzen/dist/gartenplaner/',
@@ -49,6 +50,7 @@ export async function module() {
     GBSZENEN,
     GBIDEEN,
     GPMODEL,
+    GPSUN,
     DB,
     K3: await drei(),
     site: lies('test/unit/fixtures/garten_site_echt.json'),

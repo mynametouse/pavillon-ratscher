@@ -610,7 +610,7 @@ export const GBIDAT = (() => {
       beste: [7, 2, 5], // (natur-ideen, 23.12.) the swinging gardens looked at as plans, the best of seeds 1–9
       name: 'Japanisch inspiriert',
       kurz: 'Kies, Wasser, Kiefern',
-      text: 'Nach japanischem Vorbild mit Pflanzen, die hier wachsen: Kiesflächen mit Trittsteinen am Teich, Kiefer, Eibe und Kirschblüte, ein Holzdeck zum Schauen, dunkles Holz, viel Ruhe.',
+      text: 'Nach japanischem Vorbild mit Pflanzen, die hier wachsen: Kiesflächen mit Trittsteinen am Teich, Kiefer, Kornelkirsche und Kirschblüte, ein Holzdeck zum Schauen, dunkles Holz, viel Ruhe.',
       stil: 'schwarz',
       haus: { farbe: 'schwarz', dach: ['blech'] },
       weg: 'kies',
@@ -647,8 +647,9 @@ export const GBIDAT = (() => {
         ['wiesen', 0.9, 0.1],
       ],
       pal: {
-        gehoelz: ['waldkiefer', 'vogelkirsche', 'eibe', 'felsenbirne', 'eibe', 'feldahorn'],
-        kies: ['eibe', 'felsenbirne', 'eibe'],
+        // (v25-sinn: no yew – a handful of its needles kills a goat, and children play here; the cornelian cherry stays as small and blooms in March)
+        gehoelz: ['waldkiefer', 'vogelkirsche', 'kornelkirsche', 'felsenbirne', 'kornelkirsche', 'feldahorn'],
+        kies: ['kornelkirsche', 'felsenbirne', 'kornelkirsche'],
         sitz: ['deck'],
         haus: ['laube', 'laube-veranda'],
         teiler: 'hecke',
@@ -692,7 +693,7 @@ export const GBIDAT = (() => {
         ['wiesen', 0.9, 0.1],
       ],
       pal: {
-        gehoelz: ['felsenbirne', 'eibe', 'felsenbirne', 'hainbuche'],
+        gehoelz: ['felsenbirne', 'kornelkirsche', 'felsenbirne', 'hainbuche'], // (v25-sinn: no yew)
         sitz: ['deck'],
         haus: ['kubus', 'pulthaus'],
         teiler: 'hecke',
