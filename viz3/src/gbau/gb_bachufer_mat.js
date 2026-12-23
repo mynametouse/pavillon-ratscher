@@ -107,10 +107,20 @@ uniform float uUW; float uMoos, uNass;
     m.color.setRGB(0.97, 0.96, 0.84); // (a touch warmer: beside the meadow the leaves looked bluish)
     dazu(m, 'ufergruen', sh => {
       // the crown's light on both sides of a card
-      sh.fragmentShader = sh.fragmentShader.replace(
-        '#include <normal_fragment_begin>',
-        'float faceDirection = 1.0; vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;'
-      );
+      sh.fragmentShader = sh.fragmentShader
+        .replace(
+          '#include <normal_fragment_begin>',
+          'float faceDirection = 1.0; vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;'
+        )
+        // fine blades stay whole in the distance: the smaller pictures of the mip chain thin them out, so their cover is raised with every step
+        .replace(
+          '#include <alphatest_fragment>',
+          `#ifdef USE_MAP
+          { vec2 gx = dFdx( vMapUv ) * ${n}.0, gy = dFdy( vMapUv ) * ${n}.0;
+            diffuseColor.a *= 1.0 + 0.32 * clamp( 0.5 * log2( max( max( dot( gx, gx ), dot( gy, gy ) ), 1e-4 ) ), 0.0, 4.0 ); }
+          #endif
+          #include <alphatest_fragment>`
+        );
     });
     GRUEN = m;
     const t0 = performance.now(),
