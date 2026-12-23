@@ -67,6 +67,8 @@ with lib.browser() as b:
     pg = lib.page(b, W, H, errs, tier='mittel')
     pg.set_default_timeout(120000)  # (a slow runner holds the page's frames back, above all right after the start)
     pg.add_init_script("if (!localStorage.getItem('mn-da')) { localStorage.setItem('mn-da', '1'); localStorage.setItem('pav-gbau-v1', " + json.dumps(json.dumps(PLAN)) + "); }")
+    # (what a tick throws is caught by the kernel and only written to the console: it counts here as well)
+    pg.add_init_script("(() => { const e = console.error; window.MNF = []; console.error = (...a) => { if (window.MNF.length < 40) window.MNF.push(a.map(q => (q && q.stack) || String(q)).join(' ').slice(0, 220)); e.apply(console, a); }; })()")
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 
@@ -539,6 +541,8 @@ with lib.browser() as b:
                 ck(f'{w} x {h}: the bar and the lever fit, nothing lies on anything, the library ' + ('waits folded' if w < 900 else 'is open'), ok and a['bib'] == (w >= 900),
                    json.dumps([a['bib'], a['leiste'], a['hebel'], schlecht(a), s['leiste'], s['hebel'], schlecht(s), a['zu'], s['zu']]))
             groesse(W, H)
+        f = J("window.MNF.filter(t => /TypeError|ReferenceError|RangeError/.test(t))")
+        ck('nothing in the workplace throws, not even inside a tick', not f, json.dumps([len(f), f[:2]]))
     except Exception as ex:
         import traceback; traceback.print_exc()
         ck('section ran: natur_menue', False, repr(ex)[:400])
