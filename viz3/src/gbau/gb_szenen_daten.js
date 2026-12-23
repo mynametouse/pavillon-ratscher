@@ -685,7 +685,11 @@ export const GBSZDATEN = (() => {
             [K.k % 2 ? ['brettspiel', 'sz-buch'] : ['sz-buch', 'schale'], 0.06, 0.08, K.k % 2 ? 0 : 15],
           ],
         });
-        if (K.g > 0) K.stell(SESSEL, K.gr(0, 1.12, 1.46), -0.42, K.r(-24, -10), { auf: [[FELL, 0, 0.02, 0, 'sitz']] });
+        // (between two posts it looks straight ahead, else towards the bench)
+        if (K.g > 0)
+          K.stell(SESSEL, K.gr(0, 1.12, 1.49), -0.42, K.g > 1 ? K.r(-5, 5) : K.r(-24, -10), {
+            auf: [[FELL, 0, 0.02, 0, 'sitz']],
+          });
         K.stell(['regentonne', 'holzfass'], w / 2 + 0.42, -0.65, 0);
         if (K.g > 1) K.stell(['stiefelblumen', 'gummistiefel'], -w / 2 - 0.35, 0.05, K.r(-20, 20));
         else K.stell(['gummistiefel'], K.gr(0.35, -0.95, 0), 0.1, K.r(-14, 14));
