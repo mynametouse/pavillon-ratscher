@@ -807,7 +807,11 @@ export const FABLAUF = (() => {
     // sanding with two grits only after the router
     if (S.schleifen.W.nach === 'cnc' && !cnc) S.schleifen.m = eigen('schleifen', 'hand', 'm', 24 * M.flaeche);
     // ---- what each of them lets through on one day
-    const ruest = schritte.reduce((n, z) => n + z.r, 0),
+    // (setting up once a day; on a short day one does not set up everything)
+    const ruest = min(
+        T * 0.6,
+        schritte.reduce((n, z) => n + z.r, 0)
+      ),
       hand = schritte.reduce((n, z) => n + z.m, 0);
     const grenzen = [];
     grenzen.push({ art: 'mensch', id: 'hand', name: 'deine Hände', kap: max(0, T - ruest) / max(0.5, hand) });
