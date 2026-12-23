@@ -62,8 +62,13 @@ with lib.browser() as b:
         # (natur-linien, 23.12.2026: before them stand the hedges, fences and walls one draws as a line, a card per kind; only the pictures of the cards in view are loaded)
         frei = J("GBKAT.TYPEN.filter(T => T.gruppe === 'Hecken und Zäune' && T.frei).flatMap(T => T.karten.map(k => k.name))")
         soll = J("GBKAT.TYPEN.filter(T => T.gruppe === 'Hecken und Zäune' && !T.frei).map(T => T.name)")
+        # (the browser fetches a card's picture when the card comes into view and a frame is drawn: on GitHub that took longer than a second and a half)
         E("document.querySelectorAll('#ggbib .gg-card')[document.querySelectorAll('#ggbib .gg-card').length - 1].scrollIntoView()")
-        time.sleep(1.5)
+        for _ in range(30):
+            raf()
+            time.sleep(0.5)
+            if E("[...document.querySelectorAll('#ggbib .gg-card')].slice(-4).every(c => (c.querySelector('.gg-bild img') || {}).naturalWidth >= 300)"):
+                break
         cards += J("[...document.querySelectorAll('#ggbib .gg-card')].map(c => [c.querySelector('b').textContent, c.querySelector('small').textContent, !!c.querySelector('.gg-bild img'), (c.querySelector('.gg-bild img') || {}).naturalWidth || 0])")
         erst, zuletzt = cards[:len(cards) // 2], cards[len(cards) // 2:]
         ck('the shelf „Hecken & Zäune“: the lines one draws, then twelve cards – two hedges, the pale fence, the screen and the eight new ones –, each with its picture from the model and a price',

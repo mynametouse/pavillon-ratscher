@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """natur-linien: the leaf pictures of the hedges and of what grows on walls, put together from CC0 photos of single leaves.
 
-    python3 -I tools/garten/linien_laub.py <folder with LeafSet014/ LeafSet002/ …> [hecke wild rand]
+    python3 -I tools/garten/linien_laub.py <folder with LeafSet014/ LeafSet002/ …> [hecke wild mauer]
 
 Every folder holds the unpacked 1K-JPG set of ambientcg.com (Color, Opacity). Leaves are cut out one by one and laid over each other into tufts and
 shoots – the deep ones dark, each with its shadow on what lies below. Writes viz3/extra/natur-linien/dist/gbau/linie/<name>.webp (512 × 512, four
@@ -389,6 +389,69 @@ def wild(o):
         rosen,
         vier,
     ], 'wild', 88)
+
+
+def wedel(R, S, f, breit, n, lang, schmal, holz, stiel=0.08, d=9, prof=None):
+    """a fern's frond, drawn 1000 px long in its true proportions: leaflets in pairs along the rib, the tip above"""
+    H, W = 1000, int(1000 * breit)
+    B = Image.new('RGBA', (W, H))
+    m = W / 2
+    k = R.uniform(-0.05, 0.05) * W
+    Q = zweig(B, [(m, H * 1.0), (m + k, H * 0.5), (m, H * 0.02)], d, 2, holz)
+    prof = prof or (lambda t: (0.42 + 0.58 * min(1, t / 0.32)) * (1 - max(0, (t - 0.32) / 0.68) ** 1.5) + 0.035)
+    P = []
+    for i in range(n):
+        t = i / (n - 1)
+        for s in (-1, 1):
+            P.append((t, s))
+    # the ones near the tip lie on top
+    for t, s in P:
+        y = stiel + (0.985 - stiel) * t ** 0.94 + s * 0.004
+        j = min(len(Q) - 2, int(y * (len(Q) - 1)))
+        x0, y0 = Q[j]
+        l = lang * H * prof(t) * R.uniform(0.92, 1.06)
+        w = s * (1.42 - 0.62 * t + R.uniform(-0.07, 0.07))
+        lege(B, R.choice(S), x0, y0, w, max(10, l), schmal * R.uniform(0.9, 1.1), f, (0.8 + 0.3 * t) * R.uniform(0.93, 1.05), 0.5, licht=s * 0.09)
+    zweig(B, [(m, H * 1.0), (m + k, H * 0.5), (m, H * 0.02)], d * 0.6, 1.5, holz)
+    return B
+
+
+def efeu(R, alt, jung, n, lang):
+    """ivy on a wall seen from the front: leaf over leaf, their tips hanging, old dark ones with pale veins and a few fresh"""
+    N = Z * SS
+    B = Image.new('RGBA', (N, N))
+    m = N / 2
+    for _ in range(6):
+        w = R.uniform(0, 6.283)
+        zweig(B, [(m, m), (m + math.sin(w + 0.6) * m * 0.45, m - math.cos(w + 0.6) * m * 0.45), (m + math.sin(w) * m * 0.88, m - math.cos(w) * m * 0.88)], 3 * SS, 1.2 * SS, (98, 84, 66))
+    for i in range(n):
+        t = i / (n - 1)
+        l = lang * R.uniform(0.62, 1.12)
+        a, r = R.uniform(0, 6.283), (m - l * 0.62) * math.sqrt(R.random())
+        x, y = m + math.sin(a) * r, m - math.cos(a) * r
+        w = math.pi + R.uniform(-1.05, 1.05) + 0.5 * math.sin(a) * -1
+        neu = R.random() < 0.24
+        f = (0.7, 0.86, 0.62) if neu else (0.62, 0.8, 0.52)
+        lege(B, R.choice(jung if neu else alt), x - math.sin(w) * l * 0.45, y + math.cos(w) * l * 0.45, w, l, R.uniform(0.8, 1.02), f, (0.42 + 0.58 * t ** 1.2) * R.uniform(0.88, 1.08), 0.55, licht=R.uniform(-0.1, 0.1))
+    return B
+
+
+def mauer(o):
+    """what grows on a wall: a fern's frond, two of the maidenhair spleenwort side by side, ivy from the front, an ivy shoot"""
+    R = random.Random(33)
+    hb, rund = satz(o, 'LeafSet014'), satz(o, 'LeafSet024')[:6]
+    e1, e2 = satz(o, 'LeafSet017'), satz(o, 'LeafSet029', 90)[:7]
+    alt = [e1[0], e1[2], e1[2], e1[4]]
+    kl = Image.new('RGBA', (Z * SS, Z * SS))
+    for i in range(2):
+        b = wedel(R, rund, (0.74, 0.98, 0.6), 0.17, 25, 0.078, 0.8, (58, 40, 30), 0.05, 7, lambda t: (0.7 + 0.3 * min(1, t / 0.3)) * (1 - 0.72 * max(0, (t - 0.4) / 0.6) ** 1.4))
+        kl.paste(b.resize((Z * SS // 2, Z * SS), Image.LANCZOS), (i * Z * SS // 2, 0))
+    fertig([
+        wedel(R, hb, (0.62, 0.86, 0.44), 0.36, 27, 0.175, 0.42, (120, 128, 70)),
+        kl,
+        efeu(R, alt, e2, 62, 92 * SS / 2),
+        trieb(R, alt[:3] + e2, (0.72, 0.9, 0.6), 88 * SS / 2, 11, (112, 92, 70), 0.4, 2, 1.1),
+    ], 'mauer', 84)
 
 
 if __name__ == '__main__':
