@@ -553,6 +553,7 @@ export const GGERNTEKUECHE = (() => {
       const z = KERN.ground(o.x, o.y);
       platz(o.x, o.y, z + 1.6, o.yaw, -6);
       const kz = U.regal.localToWorld(v3(-0.42, 0, RT + 0.42));
+      if (G.an) G.zeige(false);
       G.korbDa().visible = true;
       const erst = Z.trocken.filter(q => q.s !== 'ring').length,
         A = L.slice(0, min(n, 6)),
@@ -656,6 +657,7 @@ export const GGERNTEKUECHE = (() => {
   function zumRegal() {
     regalBau();
     const o = vorRegal(1.05);
+    if (G.an) G.zeige(false);
     hinUnd(o.x, o.y, o.yaw, () => {
       P.pitch = -14;
       markDirty(true);
@@ -1191,7 +1193,7 @@ export const GGERNTEKUECHE = (() => {
     }
     hinUnd(x, y, b.az, () => {
       auftun();
-      if (window.GG && window.GG.on && G.an) G.zeige(false);
+      if (G.an) G.zeige(false);
       const [bx, by] = worldOf(b, HERD.ich[0] - 0.3, HERD.ich[1]);
       platz(x, y, HERD.boden + 1.6, b.az, -33, [bx, by, HERD.boden]);
       blick();
@@ -1352,7 +1354,7 @@ export const GGERNTEKUECHE = (() => {
     hinUnd(s.x, s.y, yaw, () => {
       const K = kochstelle(f, q.r, g),
         z = KERN.ground(s.x, s.y);
-      if (window.GG && window.GG.on && G.an) G.zeige(false);
+      if (G.an) G.zeige(false);
       const l = hypot(s.x - f.x, s.y - f.y) || 1,
         bx = s.x + ((s.x - f.x) / l) * 0.62,
         by = s.y + ((s.y - f.y) / l) * 0.62;

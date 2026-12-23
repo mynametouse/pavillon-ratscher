@@ -97,7 +97,7 @@ export const GPERNTE = (() => {
         x: m('x'),
         y: m('y'),
         z: m('z'),
-        pts: G.map(q => ({ x: q.x, y: q.y, z: q.z, h: q.h || 1 })),
+        pts: G.map(q => ({ x: q.x, y: q.y, z: q.z, h: q.h || 1, kind: q.kind, hw: q.hw, k: q.k })),
         n: G.map(q => q.n),
       });
     }

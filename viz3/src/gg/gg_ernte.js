@@ -53,6 +53,7 @@ export const GGERNTE = (() => {
     ver: 0, // counts up with every harvest
     nahSig: '',
     lauf: null, // a picking under way
+    raus: '', // the place whose plants are being pulled right now
     trage: false, // the basket goes along
     zuletzt: null,
     uhr: 0,
@@ -111,6 +112,7 @@ export const GGERNTE = (() => {
   const itemVon = id => ((GBAU.state && GBAU.state.items) || []).find(q => q.id === id) || null;
   // how much of a plant stands: 0 taken whole this season, less than 1 cut and growing again
   function restVon(key, s, p) {
+    if (U.raus === key) return 0; // just being pulled: drawn one by one in the hand
     const m = Z.geerntet[key];
     if (!m || !s) return 1;
     const q = S[s],
@@ -132,15 +134,17 @@ export const GGERNTE = (() => {
   }
   function schluessel(id) {
     const v = 'b:' + id + ':';
-    let s = '';
-    for (const k in Z.geerntet)
+    const L = [],
+      A = Object.keys(Z.geerntet);
+    if (U.raus && !A.includes(U.raus)) A.push(U.raus);
+    for (const k of A)
       if (k.startsWith(v)) {
         const q = itemVon(id) && gruppen(itemVon(id)),
           g = q && q.L.find(x => x.key === k),
           r = g ? restVon(k, g.s, g.p) : 1;
-        if (r < 1) s += '|e' + k.slice(v.length) + r.toFixed(1);
+        if (r < 1) L.push('|e' + k.slice(v.length) + r.toFixed(1));
       }
-    return s;
+    return L.sort().join('');
   }
   // where fruit can hang on a tree or a shrub of the plan: the leaf cards of its own crown (gplan/gplan_3d.js hands them over when it draws)
   const SITZ = new Map();
@@ -185,6 +189,14 @@ export const GGERNTE = (() => {
       },
     },
   };
+  // the very plants that stand for one of the plan (a row of carrots is four of them), as gplan/gplan_3d.js draws them
+  function tuffs(e, sz, z) {
+    if (!GPKUECHE.fuer(e.p.id)) return [{ x: e.x, y: e.y, z, h: 1 }];
+    const L = GPKUECHE.liste([{ e, s: sz, z0: z }], doy(), null).liste;
+    return L.length
+      ? L.map(q => ({ x: q.x, y: q.y, z, h: q.h, kind: q.art, hw: q.h, k: q.k }))
+      : [{ x: e.x, y: e.y, z, h: 1 }];
+  }
   function sammle() {
     const db = DB(),
       out = [];
@@ -212,7 +224,7 @@ export const GGERNTE = (() => {
         baum: M.isTree(e.p),
         h: A ? A.h : sz.h,
         w: A ? A.b : sz.w,
-        pts: [{ x: e.x, y: e.y, z, h: 1 }],
+        pts: tuffs(e, sz, z),
         e,
         fertig: e.it.h === y,
       });
@@ -226,7 +238,7 @@ export const GGERNTE = (() => {
         const A = GBGRUEN.ARTEN[GPKUECHE.ART[g.art]] || { h: 0.4, b: 0.4 },
           pts = g.pts.map(t => {
             const [x, y2] = GB3D.toSite(l.r, t.x, t.y);
-            return { x, y: y2, z: (l.B.foot.drape ? KERN.ground(x, y2) : l.gz) + t.z, h: t.h };
+            return Object.assign({}, t, { x, y: y2, z: (l.B.foot.drape ? KERN.ground(x, y2) : l.gz) + t.z });
           }),
           m = c => pts.reduce((a, t) => a + t[c], 0) / pts.length;
         out.push({
@@ -640,6 +652,7 @@ export const GGERNTE = (() => {
           // a bunch is held where it is tied, a root still sits in the earth, a head stands on it
           M: B.ort(x, t.y, q.bund ? t.z + hoch : t.z - (TIEF[o.s] || 0), i * 1.7),
           neu: true,
+          pt: t,
         });
       }
     }
@@ -710,17 +723,29 @@ export const GGERNTE = (() => {
         if (U.lauf) fertig(U.lauf);
       },
     });
-    // the basket: on the ground at the left knee, or on the arm
     lauf.yaw = yaw;
-    if (tief) {
-      const kx = mx - sin(s) * 0.2 - cos(s) * 0.43,
-        ky = my - cos(s) * 0.2 + sin(s) * 0.43,
-        kz = KERN.ground(kx, ky);
-      lauf.korb = [kx, ky, kz];
-    }
-    a.da = true;
     ton('laub');
     zeichne(true);
+    // whole plants: they leave the bed now and stand there singly until the hand pulls them
+    if (q.ganz) {
+      U.raus = o.key;
+      if (o.it !== undefined) safe(() => GB3D.sync(GBAU.state.items));
+      else safe(() => GPLAN.view3d());
+      const G3 = window.GBGRUEN3D;
+      lauf.pfl = o.pts.map(t => {
+        if (!G3 || !t.kind) return null;
+        const m = new THREE.Mesh(
+          G3.geo({ liste: [{ art: t.kind, x: t.x, y: t.y, z: t.z, h: t.hw, k: t.k }], tag: doy() }),
+          G3.material()
+        );
+        m.castShadow = m.receiveShadow = true;
+        m.userData.noMerge = true;
+        m.name = 'ernte:pflanze';
+        m.matrixAutoUpdate = false;
+        scene.add(m);
+        return m;
+      });
+    }
     // the pieces that wait to be picked stay until the hand has them
     lauf.m = lauf.T.map(t => {
       const m = B.mesh([{ ding: t.ding, o: t.o, M: t.M || B.ort(t.x, t.y, t.z) }], 'griff');
@@ -741,12 +766,12 @@ export const GGERNTE = (() => {
     return true;
   }
   function raeume(L) {
-    for (const m of [...(L.m || []), L.hinten, L.schere])
+    for (const m of [...(L.m || []), ...(L.pfl || []), L.hinten, L.schere])
       if (m) {
         m.removeFromParent();
         m.geometry.dispose();
       }
-    L.m = L.hinten = L.schere = null;
+    L.m = L.pfl = L.hinten = L.schere = null;
     if (window.GGERNTEHAND) GGERNTEHAND.aus();
   }
   // it is in the basket: entered, the garden drawn anew
@@ -757,6 +782,7 @@ export const GGERNTE = (() => {
     U.lauf = null;
     raeume(L);
     E.merke(Z, o.key, o.s, L.kg, tag(), o.st.saison);
+    U.raus = '';
     U.ver++;
     U.zuletzt = { s: o.s, kg: L.kg, key: o.key };
     if (o.e && o.e.planted && !q.ganz && (o.st.voll || 0) <= (Z.geerntet[o.key].kg || 0) + 0.02)
@@ -797,19 +823,13 @@ export const GGERNTE = (() => {
     L.t += dt;
     const los = 0.5;
     richtung();
-    if (L.korb) {
-      if (K.wo !== 'boden') {
-        korbAn('boden', ...L.korb);
-        ton('korb');
-      }
-    } else {
-      korbDa();
-      K.wo = 'arm';
-      K.g.visible = true;
-      korbArm();
-      // … held up a little, so that one sees what falls in
-      if (!CAM3.on) K.g.position.addScaledVector(AUF, 0.3).addScaledVector(_f, 0.12);
-    }
+    // the basket hangs on the left arm, held up a little, so that one sees what falls in
+    if (K.wo !== 'arm') ton('korb');
+    korbDa();
+    K.wo = 'arm';
+    K.g.visible = true;
+    korbArm();
+    K.g.position.addScaledVector(AUF, 0.3).addScaledVector(_f, 0.12);
     kp.copy(K.g.position);
     kp.y += 0.24;
     const T = L.T[L.i],
@@ -882,21 +902,28 @@ export const GGERNTE = (() => {
       );
       m.matrixWorldNeedsUpdate = true;
     }
+    if (L.pfl) {
+      const mit = L.q.tat !== 'schneiden', // pulled: root and leaves; cut: the head alone
+        b = L.pfl[L.o.pts.indexOf(T.pt)];
+      if (b && t >= TZ[0]) {
+        b.visible = mit && t < TZ[0] + TZ[1] + TZ[2];
+        if (b.visible) {
+          b.matrix.makeTranslation(hp.x - T.x, hp.y - T.z, hp.z + T.y);
+          b.matrixWorldNeedsUpdate = true;
+        }
+      }
+      // those one has no grip for go with the last
+      if (L.i === L.T.length - 1 && t >= TZ[0])
+        for (const [i, p] of L.pfl.entries()) if (p && !L.T.some(q => q.pt === L.o.pts[i])) p.visible = false;
+    }
     // the hands: the right one takes, the left one steadies the basket or the stalk
     zR.copy(cam.position).addScaledVector(AUF, -0.32).addScaledVector(_r, 0.26).sub(hp).normalize();
     yR.copy(AUF).addScaledVector(_r, -0.35);
     const T2 = { R: { p: hp, z: zR, y: yR, pose } };
-    if (!L.korb) {
-      lp.copy(K.g.position);
-      lp.y += 0.385;
-      zL.copy(cam.position).addScaledVector(AUF, -0.3).addScaledVector(_r, -0.24).sub(lp).normalize();
-      T2.L = { p: lp, z: zL, y: _f, pose: 'grip' };
-    } else if (schnitt && t > 0 && t < TZ[0] + TZ[1]) {
-      lp.copy(zp).addScaledVector(_r, -0.06);
-      lp.y += 0.06;
-      zL.copy(cam.position).addScaledVector(AUF, -0.3).addScaledVector(_r, -0.26).sub(lp).normalize();
-      T2.L = { p: lp, z: zL, y: AUF, pose: 'cradle' };
-    }
+    lp.copy(K.g.position);
+    lp.y += 0.385;
+    zL.copy(cam.position).addScaledVector(AUF, -0.3).addScaledVector(_r, -0.24).sub(lp).normalize();
+    T2.L = { p: lp, z: zL, y: _f, pose: 'grip' };
     const mit = window.GGERNTEHAND && GGERNTEHAND.zeig(T2, dt);
     // the scissors in the cutting hand
     if (schnitt && mit) {
@@ -1238,7 +1265,10 @@ export const GGERNTE = (() => {
       s = b.dataset.hin;
     if (s) {
       const L = U.L.filter(o => o.s === s && o.st.reif).sort((x, y) => y.st.kg - x.st.kg);
-      if (L[0]) hin(L[0].key);
+      if (!L[0]) return;
+      // one is in the garden now: the sheet makes room for the hands
+      zeige(false);
+      hin(L[0].key);
       return;
     }
     if (a === 'zu') return void zeige(false);

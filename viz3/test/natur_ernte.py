@@ -105,6 +105,7 @@ with lib.browser() as b:
         ck('one click lays out a kitchen garden, it is the middle of August, tomatoes, beans, carrots and herbs are ripe', J("GBAU.state.items.length") == n0 + 1 and 220 <= z['tag'] <= 235 and {'tomate', 'moehre', 'thymian'} <= set(arten), json.dumps([z['tag'], arten]))
         W = J("GBAU.state.items.map(i => [i.id, i.typ, i.x, i.y])")[-1]; ck('… inside the garden', J(f"GPLAN.RULES.inPoly({W[2]}, {W[3]}, GPLAN.site().boundary)"), json.dumps(W)); seite('ernte_blatt'); bild('ernte_vogel')
         klick('#ggernte [data-hin="tomate"]'); warte(2.4, 14); lib.settle_light(pg); warte(0.5, 6)
+        ck('„Hin“ closes the sheet', not E("GGERNTE.an"))
         ck('„Hin“ goes there on foot', E("P.mode") == 'walk' and J("Math.min(...GGERNTE.U.L.filter(o => o.s === 'tomate').map(o => Math.hypot(o.x - P.x, o.y - P.y)))") < 1.6, json.dumps([E("P.mode"), J("[P.x, P.y]")])); z = J("GGERNTE.zustand()")
         print('      near', z['nah'], 'far', z['fern'], json.dumps(z['n']), flush=True); ck('the fruit near by is drawn as models', z['nah'] > 4000 and z['nah'] < 90000, str(z['nah'])); seite('ernte_fuss')
         ids = {q['s']: q['key'] for q in z['reif']}

@@ -177,6 +177,7 @@ export const GPKUECHE = (() => {
   }
   // a planned bed (gbau/gb_bau.js: parts { t: 'pflanze', art, c: [x, y, z], h, k }): its kitchen kinds become one part for the plant builder, with
   // stakes where they climb. What was harvested (E.beetRest(id, number, art)) is missing or shorter. Changes B.parts; → B
+  const bau = p => ({ hw: (p.h || 1) * (0.92 + 0.16 * h01(p.k, 3)), k: (p.k * 7 + 11) >>> 0 });
   function beet(B, id, doy, E) {
     const P = [],
       L = [];
@@ -212,7 +213,8 @@ export const GPKUECHE = (() => {
       neu = true;
       if (rest <= 0) continue;
       const [x, y, z] = p.c;
-      L.push({ art: ART[p.art], x, y, z, h: (p.h || 1) * (0.92 + 0.16 * h01(p.k, 3)) * rest, k: (p.k * 7 + 11) >>> 0 });
+      const q = bau(p);
+      L.push({ art: ART[p.art], x, y, z, h: q.hw * rest, k: q.k });
     }
     if (!neu) return B;
     if (L.length) {
@@ -236,6 +238,7 @@ export const GPKUECHE = (() => {
     B.parts = P;
     return B;
   }
+  // kind, hw, k: the very plant as it is built, to be drawn alone
   // the plants of a planned thing one can harvest, numbered as beet() does: [{ n, art (a kind of the beds or of the plant data), x, y, z }]
   const ZURUECK = {};
   for (const [a, k] of Object.entries(ART)) ZURUECK[k] = a; // (the beds' names come last: they win)
@@ -244,8 +247,20 @@ export const GPKUECHE = (() => {
     let j = 0;
     for (const p of B.parts) {
       if (p.t === 'gruen' && p.kueche)
-        for (const q of p.liste) out.push({ n: j++, art: ZURUECK[q.art] || q.art, x: q.x, y: q.y, z: q.z, h: q.h });
-      else if (p.t === 'pflanze') out.push({ n: j++, art: p.art, x: p.c[0], y: p.c[1], z: p.c[2], h: p.h || 1 });
+        for (const q of p.liste)
+          out.push({
+            n: j++,
+            art: ZURUECK[q.art] || q.art,
+            x: q.x,
+            y: q.y,
+            z: q.z,
+            h: q.h,
+            kind: q.art,
+            hw: q.h,
+            k: q.k,
+          });
+      else if (p.t === 'pflanze')
+        out.push({ n: j++, art: p.art, x: p.c[0], y: p.c[1], z: p.c[2], h: p.h || 1, kind: ART[p.art], ...bau(p) });
     }
     return out;
   }
