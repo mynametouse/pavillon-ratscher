@@ -1,0 +1,30 @@
+/* natur-jahre: the bar „Jahre“ (#ggjahre, viz3/src/gg/gg_jahre.js) under the frame's bar and its page in „Plan & Listen“ */
+#ggjahre{position:absolute;z-index:7;top:70px;left:50%;transform:translateX(-50%);box-sizing:border-box;width:min(620px,calc(100% - 24px));display:flex;flex-direction:column;gap:6px;padding:8px 12px 9px}
+#ggjahre[hidden]{display:none}
+#ggjahre button:focus-visible,#ggjahre input:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
+#ggjahre .gj-z1,#ggjahre .gj-z2{display:flex;align-items:center;gap:9px}
+#ggjahre .gj-play{background:var(--larch);border-color:var(--larch);color:#fff;border-radius:50%}
+#ggjahre .gj-r{flex:1;min-width:0}
+#ggjahre .gj-r input{display:block;width:100%;height:16px;margin:0;accent-color:var(--larch)}
+#ggjahre .gj-r i{display:flex;justify-content:space-between;font:500 10px/1 var(--f-mono);color:var(--muted)}
+#ggjahre .gj-wann{width:142px;font:700 15px/1 var(--f-display);text-align:right;white-space:nowrap}
+#ggjahre .gj-z2{font-size:12px}
+#ggjahre .gj-st{display:flex;gap:4px}
+#ggjahre .gj-t{flex:1;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body[data-gg-jahre="1"] .toast{top:152px}
+#ggpop .gj-h{margin-top:10px}
+#ggpop .gj-w{margin:6px 0}
+#ggpop .gj-satz{margin:10px 0 4px}
+#ggpop .gj-saeulen,#ggpop .gj-band{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin:6px 0}
+#ggpop .gj-saeulen span,#ggpop .gj-band span{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;font:500 10px/1 var(--f-mono);color:var(--muted)}
+#ggpop .gj-saeulen span{height:58px}
+#ggpop .gj-saeulen i{width:100%;border-radius:3px 3px 0 0;background:var(--gg-ok)}
+#ggpop .gj-band span{padding-top:0}
+#ggpop .gj-band i{width:100%;height:16px;border-radius:4px;background:#c8609a}
+#ggpop .gj-band span.l{color:var(--gg-warn);font-weight:700}
+#ggpop .gj-band span.l::before{content:"";width:100%;height:16px;box-sizing:border-box;margin-bottom:-19px;border:1.5px dashed var(--gg-warn);border-radius:4px}
+#ggpop .gj-tab{width:100%;border-collapse:collapse;font-size:12.5px}
+#ggpop .gj-tab td{padding:3px 0;border-bottom:1px solid var(--line)}
+#ggpop .gj-tab td:last-child{text-align:right;white-space:nowrap;font-weight:600}
+.gj-eng{stroke:var(--gg-warn);stroke-width:2.2;stroke-dasharray:4 3}
+.gj-engt{font:600 11.5px var(--f-body);fill:var(--gg-warn);text-anchor:middle;paint-order:stroke;stroke:var(--paper);stroke-width:3.5px;stroke-linejoin:round}

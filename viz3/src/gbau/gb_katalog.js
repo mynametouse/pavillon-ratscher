@@ -1545,6 +1545,7 @@ export const GBKAT = (() => {
     for (const e of T.wahl || []) if (e.opt.some(q => q.id === o[e.k])) r[e.k] = o[e.k];
     if (T.rein) T.rein(o, r, T); // natur-linien: a type's own options, checked by itself (the gate of a line)
     if (T.gel) GBGEL.passe(T.gel, r);
+    if (T.passe) T.passe(r, o); // natur-flaechen: what a type of its own file sees to
     // garten-innen (to the end mark): the loose furniture (gbau/gb_innen.js) – things { d, x, y, az, z } in the building's own frame,
     // kept when each is well formed (which things exist and where they may stand GBINNEN decides); einr: the set when there is no list
     if (Array.isArray(o.moebel)) {

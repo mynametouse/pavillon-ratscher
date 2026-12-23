@@ -26,7 +26,7 @@ test('the catalogue keeps year and state of a planned thing through every change
     assert.deepEqual([o2.jahr, o2.stand], [2031, 'idee'], T.id + ' after a change');
     // the construction is the same as without them (the year and state change nothing of the building)
     const B = GBBAU.build(T.id, o2),
-      B0 = GBBAU.build(T.id, { w: T.lim.w[1] });
+      B0 = GBBAU.build(T.id, T.frei ? { f: o2.f } : { w: T.lim.w[1] }); // natur-flaechen: a free form is as large as its outline, whatever w says
     assert.equal(B.parts.length, B0.parts.length, T.id + ' parts');
     assert.deepEqual(GBLISTE.summe(B), GBLISTE.summe(B0), T.id + ' list and cost');
     assert.equal(B.o.jahr, 2031);

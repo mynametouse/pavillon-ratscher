@@ -140,14 +140,14 @@ export const GGDINGE = (() => {
           gross
             ? {
                 p: ort([p.c[0], p.c[1], p.c[2] + p.h * 0.42]),
-                cd: 60 * Math.pow((p.r * p.h) / 0.315, 0.48),
-                w: 4.2 + 22 * p.r,
-                gr: p.r + 0.05,
+                cd: 34 * Math.pow((p.r * p.h) / 0.315, 0.48),
+                w: 3.8 + 18 * p.r,
+                gr: p.r + 0.2,
                 fl: 0.55,
                 c: 0xff8a38,
                 s: s(),
               }
-            : { p: ort([p.c[0], p.c[1], p.c[2] + p.h * 0.6]), cd: 2.4, w: 3.1, gr: 0.05, fl: 0.32, c: 0xff9c48, s: s() }
+            : { p: ort([p.c[0], p.c[1], p.c[2] + p.h * 0.6]), cd: 1.5, w: 2.7, gr: 0.07, fl: 0.32, c: 0xff9c48, s: s() }
         );
       } else if (p.t === 'hof') {
         const o = ort(p.c);
@@ -165,8 +165,8 @@ export const GGDINGE = (() => {
         if (!p.stumm)
           lampen.push({
             p: o,
-            cd: 5.5 * p.s,
-            w: 2.4 + 3 * Math.min(1.2, p.s),
+            cd: 4 * p.s,
+            w: 2.2 + 2.6 * Math.min(1.2, p.s),
             gr: 0.06 + p.s * 0.12,
             fl: 0,
             c: p.farbe ?? 0xffb264,
@@ -208,8 +208,8 @@ export const GGDINGE = (() => {
       );
       lampen.push({
         p: [w[0], w[1], w[2] + 0.03],
-        cd: nl ? 2.4 * nl.staerke : 2.4,
-        w: nl ? Math.max(2.5, nl.weite) : 3.1,
+        cd: 1.7 * (nl ? nl.staerke : 1),
+        w: nl ? Math.max(2.5, nl.weite) : 2.8,
         gr: 0.05,
         fl: 0.3,
         c: (nl && nl.farbe) || 0xff9c48,
@@ -227,9 +227,9 @@ export const GGDINGE = (() => {
         b: d.decke ? undefined : nl.at[2],
         s: s(),
       });
-      lampen.push({ p: nl.at.slice(), cd: 3.2 * nl.staerke, w: nl.weite * 1.15, gr: 0.1, fl: 0, c: nl.farbe, s: s() });
+      lampen.push({ p: nl.at.slice(), cd: 2.6 * nl.staerke, w: nl.weite * 1.1, gr: 0.1, fl: 0, c: nl.farbe, s: s() });
     } else if (nf && !lampen.length)
-      lampen.push({ p: [nf.at[0], nf.at[1], nf.at[2] + 0.18], cd: 26, w: 8, gr: 0.2, fl: 0.5, c: 0xff8a38, s: s() });
+      lampen.push({ p: [nf.at[0], nf.at[1], nf.at[2] + 0.18], cd: 16, w: 7, gr: 0.34, fl: 0.5, c: 0xff8a38, s: s() });
     if (!punkte.length && !lampen.length) return null;
     // said outright (K.lampe) counts alone; a flame's halo is its flame's light; bulbs that hang close together light as one
     let B = lampen.some(l => l.fest) ? lampen.filter(l => l.fest) : lampen;

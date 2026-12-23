@@ -53,11 +53,16 @@ for _fx in sorted(glob.glob(os.path.join(H, 'extra', '*'))):
 # feat/ferne: the houses of the world as far blocks, from the cells just copied (tools/ferne/haeuser.py → dist/ferne/haeuser.bin) – new cells
 # of viz3/extra/welt-gebaeude come with them by themselves
 _fe = os.path.join(SP, 'tools', 'ferne', 'haeuser.py')
-if os.path.exists(_fe):
+def _alt(script, aus, *muster):   # is the result older than what it is made from? (over a minute of work, the same every time while no cell changes)
+    aus = os.path.join(D, aus)
+    if not os.path.exists(aus): return True
+    t = os.path.getmtime(aus)
+    return any(os.path.getmtime(f) > t for f in [script] + [f for m in muster for f in glob.glob(os.path.join(D, m))])
+if os.path.exists(_fe) and _alt(_fe, 'ferne/haeuser.bin', 'gebaeude/z/*_*.json', 'schleusingen/stadt.json'):
     _r = subprocess.run([sys.executable, _fe, D], capture_output=True, text=True)
     print((_r.stdout or _r.stderr).strip()[-300:])
 for _fe in [os.path.join(SP, 'tools', 'ferne', 'wald.py')]:  # step 2: the forests' roof from weltwald/z/ (just copied)
-    if os.path.exists(_fe):
+    if os.path.exists(_fe) and _alt(_fe, 'ferne/wald.json', 'weltwald/z/*_*.bin'):
         _r = subprocess.run([sys.executable, _fe, D], capture_output=True, text=True)
         print((_r.stdout or _r.stderr).strip()[-300:])
 # an extra may replace recorded lines by their id ('vm_replace'; viz3/extra/stimmen: Hubert's lines with du instead of Sie)
@@ -112,6 +117,10 @@ def three_ohne_doppelte():
 
 		}
 """)
+    # the same for the haze: a material that takes no part in it (fog: false) gets one key in a scene with and without haze
+    c = 'const fog = scene.fog;\n\t\tconst geometry = object.geometry;'
+    if src.count(c) != 1: sys.exit('three.module.js sieht anders aus als erwartet (neue Fassung?): ' + c)
+    src = src.replace(c, c.replace('scene.fog;', 'material.fog === true ? scene.fog : null; // pavillon'))
     ziel = os.path.join(H, 'node_modules', '.pav'); os.makedirs(ziel, exist_ok=True); f = os.path.join(ziel, 'three.module.js')
     if not os.path.exists(f) or open(f, encoding='utf8').read() != src:
         open(f + '.%d' % os.getpid(), 'w', encoding='utf8').write(src); os.replace(f + '.%d' % os.getpid(), f)

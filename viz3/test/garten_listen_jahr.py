@@ -52,7 +52,9 @@ with lib.browser() as b:
         lib.boot(pg, port, '?modus=garten&gg=1')
         E("localStorage.removeItem('pav-gbau-v1')")
         settle(10)
-        ck('the tool „Jahr“ is registered, nothing made before it is used', E("!!document.querySelector('#ggwerk [data-w=jahr]') && !document.getElementById('ggjahr') && GGPROJEKTE.jahrNun === null"))
+        # natur-jahre (22.12.2026): the tool „Jahr“ gave way to „Jahre“ in the bar (gg/gg_jahre.js, own test natur_jahre); this slider stays for the
+        # list and for „Jahre“, which moves the things of a year through it – so the test calls it by name
+        ck('the year slider is there, nothing made before it is used', E("!document.querySelector('#ggwerk [data-w=jahr]') && !!document.querySelector('#ggtop [data-knopf=jahre]') && !document.getElementById('ggjahr') && GGPROJEKTE.jahrNun === null"))
         E("GBAU.clear(); GPLAN.plannedClear && GPLAN.plannedClear()")
         settle()
         H = E("GGPROJEKTE.heute()")
@@ -75,12 +77,13 @@ with lib.browser() as b:
           const e = GPLAN.entries().find(q => q.i === {pi});
           return {{ a: v({a}), hb: v({hb}), sa: v({sa}), cols, walks, grau, age: GPLAN.state.age, tree: e ? e.age : 'x', jahr: GGPROJEKTE.jahrNun, weg: GGPROJEKTE.jahrWeg.sort((x, y) => x - y),
             bar: (() => {{ const b = document.getElementById('ggjahr'); return b && !b.hidden ? {{ y: b.querySelector('.gg-projekte-jz').textContent, t: b.querySelector('.gg-projekte-jt').textContent, r: b.querySelector('input').value }} : null; }})(),
-            chip: (document.querySelector('#ggwerk [data-w=jahr]') || {{}}).className || '' }}; }})()"""
+            chip: document.body.dataset.ggJahr === '1' ? 'on' : '' }}; }})()"""
         g0 = J(GRP)
         colsSa = E(f"GB3D.LIVE.get({sa}).B.cols.length")
         print('heute', H, 'g0', json.dumps(g0), flush=True)
         lib.shot(pg, OUT, 'j0_alles')
-        click('#ggwerk [data-w=jahr]')
+        E('GGPROJEKTE.jahrAn(true)')
+        raf()
         settle()
         g1 = J(GRP)
         lib.shot(pg, OUT, f'j1_{H}')
@@ -148,7 +151,8 @@ with lib.browser() as b:
         # a change of the plan while a year is shown: the year holds; the end of the mode ends it
         click('#gghebel [data-v=vogel]')
         settle(4)
-        click('#ggwerk [data-w=jahr]')
+        E('GGPROJEKTE.jahrAn(GGPROJEKTE.jahrNun === null)')
+        raf()
         E(f"GBAU.setOpt({sa}, 'w', 3)")
         settle(4)
         g5 = J(GRP)

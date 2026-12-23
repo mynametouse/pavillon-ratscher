@@ -17,7 +17,7 @@ with lib.browser() as b:
     E = pg.evaluate
     J = lambda js: json.loads(E("JSON.stringify(" + js + ")"))
     steps = lambda secs, dt=0.05: E(f"for (let i = 0; i < {max(1, int(secs / dt))}; i++) GAME.step({dt})")
-    progs = lambda: E("GAME.R.info.programs.length")
+    progs = lambda: E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
     E("document.querySelectorAll('#toast').forEach(e => e.style.visibility = 'hidden')")
     def pic(name):
         try: lib.shot(pg, OUT, name)

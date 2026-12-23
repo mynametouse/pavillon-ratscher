@@ -22,6 +22,7 @@ export const GGD_LICHT = {
     wachs: { c: 0xf1e4c4, r: 0.55, glow: 0xffa03c, kraft: 0.42 },
     milch: { c: 0xefece2, r: 0.38, glow: 0xffdca8, kraft: 1.0 },
     docht: { c: 0x1a1512, r: 1 },
+    schilfhalm: { c: 0x4e5a3a, r: 0.8 },
     zapfen: { c: 0x7a5638, r: 0.95 },
     bambus: { c: 0xc6a562, r: 0.6 },
     bambusring: { c: 0x8c6a34, r: 0.7 },
@@ -129,8 +130,355 @@ export const GGD_LICHT = {
       such: 'Kugelleuchte Mond Solar Lampe Rasen',
       preis: 95,
     },
+    {
+      id: 'wandlaterne',
+      name: 'Wandlaterne, geschmiedet',
+      text: 'Hängt an ihrem Arm neben der Tür und wirft warmes Licht an die Wand; geht in der Dämmerung an.',
+      kat: 'licht',
+      bau: 'wandlaterne',
+      mass: [0.14, 0.43, 0.26],
+      wand: true,
+      hoch: 1.65,
+      passt: [D],
+      daemmer: true,
+      nutzen: [{ art: 'licht', at: [0, 0.06, 0.14], farbe: WARM, weite: 5, staerke: 1.4 }],
+      such: 'Hauslampe Außenlampe Wandlampe Haustür Eingang Laterne',
+      preis: 78,
+    },
+    {
+      id: 'wandleuchte',
+      name: 'Wandleuchte, auf und ab',
+      text: 'Schlichtes Zinkrohr, das nach oben und unten leuchtet – zwei Lichtkegel an der Hauswand.',
+      kat: 'licht',
+      bau: 'wandleuchte',
+      mass: [0.09, 0.24, 0.14],
+      wand: true,
+      hoch: 1.7,
+      passt: [D],
+      daemmer: true,
+      nutzen: [{ art: 'licht', at: [0, 0.02, 0.12], farbe: WARM, weite: 4, staerke: 1.2 }],
+      such: 'Hauslampe Außenlampe Wandlampe Zink modern Fassade',
+      preis: 64,
+    },
+    {
+      id: 'bodenstrahler',
+      name: 'Zwei Strahler für Baum und Hecke',
+      text: 'Kleine Strahler im Gras, die einen Stamm, eine Krone oder eine Hecke von unten beleuchten.',
+      kat: 'licht',
+      bau: 'bodenstrahler',
+      mass: [1.15, 0.22, 0.21],
+      passt: [D],
+      daemmer: true,
+      nutzen: [{ art: 'licht', at: [0, 0, 0.3], farbe: 0xffc88a, weite: 6, staerke: 2 }],
+      such: 'Baumstrahler Spot Bodenlicht Baum anstrahlen Effekt',
+      preis: 72,
+    },
+    {
+      id: 'leuchtgraeser',
+      name: 'Leuchtgräser in der Wiese',
+      text: 'Dreizehn dünne Halme mit je einem Lichtpunkt – sie stehen da wie Glühwürmchen.',
+      kat: 'licht',
+      bau: 'leuchtgraeser',
+      mass: [0.91, 0.71, 0.74],
+      passt: [D],
+      daemmer: true,
+      nutzen: [{ art: 'licht', at: [0, 0, 0.45], farbe: WARM, weite: 4, staerke: 1 }],
+      such: 'Glühwürmchen Lichtpunkte Solar Wiese Beet Halme',
+      preis: 39,
+    },
+    {
+      id: 'lichterbogen',
+      name: 'Lichterbogen aus Weide',
+      text: 'Zwei gebogene Weidenruten mit Efeu und vierzig Lichtpunkten: der Eingang zum Fest.',
+      kat: 'licht',
+      bau: 'lichterbogen',
+      gross: true,
+      mass: [1.86, 2.4, 0.62],
+      passt: [D],
+      daemmer: true,
+      nutzen: [{ art: 'licht', at: [0, 0, 1.6], farbe: WARM, weite: 5, staerke: 1.4 }],
+      such: 'Bogen Eingang Hochzeit Fest Tor Lichterkette Efeu',
+      preis: 110,
+    },
   ],
   bau: {
+    // the plate screwed to the wall, an arm that curls, the lantern free on its ring
+    wandlaterne: K => {
+      const E = 'schmiede',
+        y = 0.18,
+        d = (m, pr, o) => K.dreh(m, [0, y, 0], pr, o);
+      K.box(E, -0.034, 0.034, 0, 0.01, 0.2, 0.42, { r: 0.004 });
+      for (const z of [0.225, 0.395]) K.kugel(E, [0, 0.011, z], 0.007, { s: [1, 0.5, 1], seg: [7, 4] });
+      K.rohr(
+        E,
+        [
+          [0, 0.008, 0.25],
+          [0, 0.05, 0.255],
+          [0, 0.11, 0.31],
+          [0, 0.15, 0.4],
+          [0, 0.185, 0.418],
+          [0, 0.205, 0.39],
+          [0, 0.192, 0.366],
+          [0, 0.18, 0.372],
+        ],
+        0.0068,
+        { seg: 34, rad: 7 }
+      );
+      K.rohr(
+        E,
+        [
+          [0, 0.01, 0.385],
+          [0, 0.05, 0.372],
+          [0, 0.075, 0.335],
+          [0, 0.058, 0.31],
+          [0, 0.042, 0.325],
+          [0, 0.052, 0.34],
+        ],
+        0.0045,
+        { seg: 22, rad: 5 }
+      );
+      K.ring(E, [0, y, 0.337], 0.017, 0.0028, 'x', { seg: 14, rad: 5 });
+      d(
+        E,
+        [
+          [0, 0],
+          [0.012, 0.002],
+          [0.02, 0.014],
+          [0.05, 0.022],
+          [0.056, 0.03],
+          [0.052, 0.036],
+          [0, 0.036],
+        ],
+        { seg: 6 }
+      );
+      d(
+        'glas',
+        [
+          [0.05, 0.036],
+          [0.066, 0.2],
+        ],
+        { seg: 6 }
+      );
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * 6.2832;
+        K.rund(
+          E,
+          [Math.sin(a) * 0.052, y + Math.cos(a) * 0.052, 0.034],
+          [Math.sin(a) * 0.068, y + Math.cos(a) * 0.068, 0.202],
+          0.0034,
+          { seg: 4 }
+        );
+      }
+      d(
+        E,
+        [
+          [0.072, 0.2],
+          [0.082, 0.206],
+          [0.072, 0.222],
+          [0.036, 0.262],
+          [0.03, 0.276],
+          [0.04, 0.281],
+          [0.03, 0.292],
+          [0.01, 0.302],
+          [0.006, 0.322],
+          [0, 0.323],
+        ],
+        { seg: 6 }
+      );
+      d(
+        'porzellan',
+        [
+          [0.013, 0.036],
+          [0.013, 0.07],
+          [0, 0.071],
+        ],
+        { seg: 9 }
+      );
+      K.kugel('gluehbirne', [0, y, 0.102], 0.024, { s: [1, 1, 1.35], gl: true, seg: [12, 9] });
+      K.hof([0, y, 0.105], 0.62, { b: 9 });
+      K.lampe([0, y + 0.03, 0.1], { cd: 4.6, weite: 5, gr: 0.08, farbe: WARM });
+    },
+    // a tube of zinc on two studs, open above and below
+    wandleuchte: K => {
+      const y = 0.085;
+      K.dreh(
+        'zink',
+        [0, y, 0],
+        [
+          [0.041, 0],
+          [0.043, 0.002],
+          [0.043, 0.238],
+          [0.041, 0.24],
+          [0.037, 0.24],
+          [0.037, 0.2],
+        ],
+        { seg: 20 }
+      );
+      K.dreh(
+        'zink',
+        [0, y, 0],
+        [
+          [0.037, 0.05],
+          [0.037, 0],
+          [0.041, 0],
+        ],
+        { seg: 20 }
+      );
+      K.dreh(
+        'milch',
+        [0, y, 0.208],
+        [
+          [0, 0],
+          [0.037, 0],
+        ],
+        { seg: 16, gl: true }
+      );
+      K.scheibe('milch', [0, y, 0.034], 0.037, 'z', { seg: 16, gl: true, kipp: [['x', 180, [0, y, 0.034]]] });
+      K.box('zink', -0.026, 0.026, 0, 0.008, 0.06, 0.18, { r: 0.003 });
+      for (const z of [0.09, 0.15]) K.rund('zink', [0, 0.006, z], [0, y - 0.04, z], 0.006, { seg: 7 });
+      for (const z of [0.262, -0.022]) K.hof([0, y - 0.01, z], 0.26, { k: 0.7, stumm: true });
+      K.lampe([0, y + 0.015, 0.33], { cd: 2, weite: 2.7, gr: 0.05, farbe: 0xffcb8c });
+      K.lampe([0, y + 0.015, -0.1], { cd: 2, weite: 2.9, gr: 0.05, farbe: 0xffcb8c });
+    },
+    bodenstrahler: (K, par, { zufall }) => {
+      const R = zufall(61);
+      for (const [x, y, dr, ne] of [
+        [-0.52, 0.02, -13, 52],
+        [0.5, -0.05, 17, 60],
+      ]) {
+        const p = [x, y, 0.13],
+          kipp = [
+            ['x', -(90 - ne), p],
+            ['z', dr, p],
+          ];
+        K.rund('schmiede', [x, y, 0], [x, y, 0.1], 0.0075, { seg: 6 });
+        K.ring('schmiede', [x, y, 0.13], 0.045, 0.0055, 'y', {
+          a0: 180,
+          bogen: 180,
+          seg: 14,
+          rad: 5,
+          kipp: [['z', dr + 90, p]],
+        });
+        K.dreh(
+          'schmiede',
+          [x, y, 0.07],
+          [
+            [0, 0],
+            [0.022, 0],
+            [0.036, 0.012],
+            [0.04, 0.03],
+            [0.04, 0.12],
+            [0.046, 0.124],
+            [0.046, 0.134],
+            [0.037, 0.134],
+            [0.034, 0.112],
+          ],
+          { seg: 16, kipp }
+        );
+        K.scheibe('milch', [x, y, 0.188], 0.035, 'z', { seg: 14, gl: true, kipp });
+        const f = [Math.sin((dr * Math.PI) / 180) * 0.1, Math.cos((dr * Math.PI) / 180) * 0.1];
+        K.hof([x + f[0], y + f[1], 0.2], 0.42, { stumm: true });
+        // the light falls forward and up: its middle stands half a metre before the lamp
+        K.lampe([x + f[0] * 6, y + f[1] * 6, 0.42], { cd: 8, weite: 7.5, gr: 0.4, farbe: 0xffc88a });
+        buesche(K, x, y, R, 12, 0.06);
+      }
+    },
+    leuchtgraeser: (K, par, { zufall }) => {
+      const R = zufall(83);
+      for (let i = 0; i < 13; i++) {
+        const a = i * 2.39996,
+          q = 0.42 * Math.sqrt((i + 0.4) / 13),
+          x = Math.cos(a) * q * 1.15,
+          y = Math.sin(a) * q * 0.95,
+          h = R.r(0.44, 0.74),
+          n = R.r(0.05, 0.16),
+          w = R() * 6.283,
+          e = [x + Math.cos(w) * n, y + Math.sin(w) * n, h];
+        K.rohr(
+          'schilfhalm',
+          [
+            [x, y, 0],
+            [x + Math.cos(w) * n * 0.12, y + Math.sin(w) * n * 0.12, h * 0.5],
+            [x + Math.cos(w) * n * 0.45, y + Math.sin(w) * n * 0.45, h * 0.85],
+            e,
+          ],
+          0.0016,
+          { seg: 8, rad: 4 }
+        );
+        K.kugel('milch', e, 0.0105, { s: [1, 1, 1.3], gl: true, seg: [7, 5] });
+        K.hof(e, 0.17, { stumm: true });
+        if (i % 3 === 0) buesche(K, x, y, R, 5, 0.04);
+      }
+      K.lampe([0, 0, 0.5], { cd: 2.8, weite: 3.4, gr: 0.45, farbe: WARM });
+    },
+    // willow rods stuck into the ground on both sides and bound together over the head
+    lichterbogen: (K, par, { zufall }) => {
+      const R = zufall(97),
+        w = 0.82,
+        zs = 1.42,
+        hb = 0.88,
+        t = 0.2,
+        A = (s, y, r = 0) => {
+          const l2 = Math.PI * 0.85,
+            G0 = 2 * zs + l2,
+            q = s * G0;
+          if (q < zs) return [-w - r + 0.05 * (1 - q / zs), y, q];
+          if (q > zs + l2) return [w + r - 0.05 * (1 - (G0 - q) / zs), y, G0 - q];
+          const a = Math.PI - ((q - zs) / l2) * Math.PI;
+          return [Math.cos(a) * (w + r), y, zs + Math.sin(a) * (hb + r)];
+        };
+      for (const y of [-t, t])
+        for (let k = 0; k < 2; k++) {
+          const p = [],
+            f = R() * 6;
+          for (let i = 0; i <= 18; i++)
+            p.push(A(i / 18, y + 0.02 * Math.sin(i * 1.1 + f), 0.018 * Math.cos(i * 1.1 + f)));
+          K.rohr('rinde', p, 0.0115 - k * 0.003, { seg: 34, rad: 5 });
+        }
+      for (let i = 1; i < 11; i++) {
+        const a = A(i / 11 + R.r(-0.012, 0.012), -t - 0.03),
+          b = A(i / 11 + R.r(-0.012, 0.012), t + 0.03);
+        K.rund('zapfen', a, b, 0.0062, { seg: 5 });
+        for (const y of [-t, t]) K.ring('seil', A(i / 11, y), 0.016, 0.0035, 'y', { seg: 7, rad: 3 });
+      }
+      // ivy winds up both sides and thins out over the top; the wire of lights goes with it
+      const Bl = { blatt: [], blattdunkel: [] };
+      for (let i = 0; i < 170; i++) {
+        const u = Math.pow(R(), 1.5) * 0.56,
+          s = i % 2 ? u : 1 - u,
+          y = (R() - 0.5) * 2 * (t + 0.05),
+          p = A(s, y, R.r(-0.05, 0.07));
+        p[2] = Math.max(0.07, p[2]);
+        Bl[i % 3 ? 'blattdunkel' : 'blatt'].push([
+          ...p,
+          (i % 2 ? -90 : 90) + R.r(-90, 90),
+          R.r(-55, 25),
+          R.r(0.045, 0.08),
+          R.r(-20, 20),
+        ]);
+      }
+      for (const m of Object.keys(Bl)) K.blatt(m, 'efeu', Bl[m]);
+      const D0 = [];
+      for (let i = 0; i <= 60; i++)
+        D0.push(A(0.02 + (0.96 * i) / 60, (t + 0.012) * Math.sin(i * 0.92), 0.022 * Math.cos(i * 0.92)));
+      K.rohr('kordel', D0, 0.0016, { seg: 120, rad: 3 });
+      for (let i = 0; i < 42; i++) {
+        const j = 1 + i * 1.4,
+          k = Math.floor(j),
+          p = H.mix(D0[k], D0[k + 1], j - k),
+          e = [p[0] + R.r(-0.02, 0.02), p[1] + R.r(-0.03, 0.03), p[2] - 0.012];
+        K.kugel('gluehbirne', e, 0.0085, { s: [1, 1, 1.5], gl: true, seg: [6, 4] });
+        K.hof(e, 0.135, { stumm: true });
+      }
+      for (const u of [0.13, 0.34, 0.5, 0.66, 0.87]) {
+        const p = A(u, 0, -0.12);
+        K.lampe(p, { cd: 2, weite: 3.4, gr: 0.3, farbe: WARM });
+      }
+      for (const x of [-w, w]) {
+        buesche(K, x, -t, R, 9, 0.07);
+        buesche(K, x, t, R, 9, 0.07);
+      }
+    },
     // two posts of robinia as they grew, a cord that hangs through, the bulbs turned every way; a panel on one post, the cable down to it
     lichterkettepfosten: (K, par, { zufall }) => {
       const R = zufall(911),

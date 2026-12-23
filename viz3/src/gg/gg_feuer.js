@@ -171,9 +171,9 @@ export const GGFEUER = (() => {
     GGSCHEIN.frei(k, Pk, [
       {
         p: [w[0], w[1], z + 0.45 * g],
-        cd: q.zuber ? 12 : 58,
-        w: q.zuber ? 5 : 12,
-        gr: 0.34 * g,
+        cd: q.zuber ? 7 : 34,
+        w: q.zuber ? 4.5 : 10,
+        gr: 0.5 * g,
         fl: 0.55,
         c: 0xff8a38,
         s: sd,
