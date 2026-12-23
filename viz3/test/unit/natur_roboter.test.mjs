@@ -190,6 +190,21 @@ for (const [typ, o] of bauten)
         if (Math.hypot(...g) > 1e-10 && g[0] * m[0] + g[1] * m[1] + g[2] * m[2] < -1e-9) falsch++;
       }
       for (const q of N.pos) assert.ok(Number.isFinite(q));
+      // its box is reckoned without triangles: they all lie in it, and it is not much larger
+      const K = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9];
+      for (let i = 0; i < N.pos.length; i += 3)
+        [N.pos[i], -N.pos[i + 2], N.pos[i + 1]].forEach((q, k) => {
+          K[2 * k] = Math.min(K[2 * k], q);
+          K[2 * k + 1] = Math.max(K[2 * k + 1], q);
+        });
+      const halme = (p.vsw.v || p.vsw).art === 'schnipsel'; // (slivers lie as they fell)
+      for (let k = 0; k < 6; k++) {
+        const d = (k % 2 ? 1 : -1) * (p.a[k] - K[k]);
+        assert.ok(
+          d > (halme ? -0.05 : -0.012) && d < (halme ? 0.2 : 0.09),
+          `${(p.vsw.v || p.vsw).art} ${k}: ${p.a[k]} statt ${K[k]}`
+        );
+      }
       if (p.m !== 'rob_netz') for (const q of N.uv) assert.ok(q >= 0 && q <= 1); // (a net's are metres)
     }
     assert.ok(n > 1200 && n < 40000, n + ' Dreiecke');
@@ -230,7 +245,7 @@ test('der Mäher ist so groß wie ein echter und steht mit der Nase am Turm', ()
   const B = GBBAU.build('vs-maeher', { produkt: 'frei', haus: 'gruen' }),
     K = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9];
   for (const p of B.parts)
-    if (p.m.startsWith('vsb:'))
+    if (p.m.startsWith('vsb:') && (p.vsw.v || p.vsw).art !== 'schnipsel')
       for (let k = 0; k < 6; k++) K[k] = k % 2 ? Math.max(K[k], p.a[k]) : Math.min(K[k], p.a[k]);
   nah(K[1] - K[0], 0.42, 0.04, 'breit');
   nah(K[3] - K[2], 0.63, 0.05, 'lang');
