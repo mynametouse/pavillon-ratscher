@@ -32,6 +32,7 @@ Falko, 23.12.2026: „wesentlich detaillierter … realistisch … dass man sich
 | `drinnen/sonnenstrahl.js` (`RAUMSTRAHL`) | Sonnenstrahl und Staub |
 | `drinnen/scheiben.js` (`RAUMSCHEIBEN`) | Eisblumen, beschlagene Scheiben, Regentropfen; Temperatur und Regen aus dem Wetter, zum Prüfen `RAUMSCHEIBEN.grad = -6` |
 | `drinnen/katze.js` (`RAUMKATZE`) | der Platz der Katze |
+| `render/nah.js`, `nah_heute.js` | fragen `RAUMLICHT.boden`, was drinnen ist: kein Laub, kein Moos im Zimmer |
 | `core/assets.js` (`RAUMU`, `RAUM_GLSL`) | liest die beiden Bilder in jedem Stoff der Seite |
 
 - Die beiden Bilder liegen auf den Plätzen des gebackenen Lichts vom Pavillon (`uGIA`, `uGIB`), die im Garten von heute frei sind: **keine neue Textureinheit, keine Lampe, kein
@@ -56,14 +57,14 @@ Gemessen in den Prüfläufen (Rechner ohne Grafikkarte):
 
 - Garage und Halle ab Phase 1 (nicht der Garten von heute) haben kein eigenes Raumlicht.
 - Gewächshäuser und Glasanbauten bewusst ohne: Dort ist der Himmel selbst das Licht.
-- Blätter und Tropfen auf dem Boden von Bungalow und Waschhaus (2b95a020): behoben, im Browser noch nicht gesehen.
 - Sonnenflecken im Raum haben am Rand Stufen von einigen Zentimetern, so grob ist die Schattenkarte der Sonne.
 - Steht man bei Regen in einem Haus, zeichnet das Wetter draußen keinen Regen; man sieht ihn nur an den Scheiben.
 - Fass-Sauna: Zwischen den Dauben fallen schmale Sonnenstreifen herein (Schatten der dünnen Hölzer).
 
 ## Tests
 
-Letzter ganzer Lauf: 51284577346 (3dcf59e3) – Kurztest grün, `:heute` 18/18, `:neu` 25/25, `:geplant` 16/16, `:winter` 11/11.
+Letzter ganzer Lauf: 51284577346 (3dcf59e3) – Kurztest grün, `:heute` 18/18, `:neu` 25/25, `:geplant` 16/16, `:winter` 11/11. Danach Zimmerboden und Regentropfen:
+Lauf 51291894829 (46389886) – `:winter` 12/12, auf dem Boden des Bungalows liegt im Oktober bei Regen nichts mehr; im Kurztest nur das Format einer Datei rot (cf749958 behebt es).
 
 - `test/unit/natur_drinnen.test.mjs`: Rechenteil, alle Räume von heute, die neuen Häuser, Worker gleich Seite, Sonnenstrahl, Grundlicht am Abend an jeder Wand jedes Raums.
 - `natur_drinnen:heute`, `:neu`, `:geplant`: Bilder mit und ohne (`_ohne`), dazu mittlere Helligkeit und Anteil fast schwarzer Bildpunkte.
