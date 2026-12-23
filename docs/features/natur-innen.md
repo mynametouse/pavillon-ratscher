@@ -33,6 +33,9 @@ Die fünf Stile unter „Einrichten“ färben Bretter und Balken mit.
   Tür, Lichtschalter mit Leitung und eine Steckdose. Ohne Wahl bleibt alles, wie es war.
 - **Eine Zeile sagt, was der Raum kann:** „2 Schlafplätze · 4 Sitzplätze · Ofen · 0,4 m³ Stauraum · 9,4 m² Boden frei“.
 
+**Einrichten von oben mit freiem Blick:** Solange das Dach ab ist, verschwinden auch Baumkronen über dem Raum, der gelbe Ring, die Griffe und die rot-grünen Flächen des Platz-Finders;
+die Zeile unten spricht von den Möbeln. „Fertig eingerichtet“ bringt alles zurück.
+
 **82 neue Dinge** im Regal „Einrichtung“, mit Suchwörtern: Betten, Sofa, Fellsessel, Hängesitz, Truhenbank, Kaminofen mit Sichtfenster, kleine Küche, Waschtisch, Bücherregale,
 sechs Lampen, Kerzen, Vorhänge, Kelim und Flechtteppiche, Bettzeug, Staffelei und Malzeug, Werkbank und Werkzeugwand, Gitarre, Plattenspieler, Mühlebrett, Kinderzelt, Pflanzen, Bilder …
 Jedes hält einen Blick aus einem halben Meter aus. Hängelampen hängen am Kabel in der richtigen Höhe, kleine Dinge stehen auf Fensterbänken und Regalbrettern.
@@ -107,13 +110,14 @@ Gemessen im Test (`out/natur_innen/kosten.json`), Stufe „mittel“:
 - `gg/gg_einrichten.js`: nach dem Setzen eines Möbels drehte sich die Ansicht mit der Maus weiter (die Kamera erfuhr nicht, dass die Taste los ist).
 - `gg/gg_feuer.js`: das Licht eines Ofens blieb stehen, wenn sein Gebäude entfernt wurde.
 - Lampen und Öfen in Planungshäusern schienen von außen durch die Wände.
+- Stand ein Baum am Haus, sah man beim Einrichten von oben nur seine Krone.
 - In der Sauna standen Kerzen in der Hitze – sie stehen jetzt draußen auf der Veranda.
 - `tools/garten/bilder.py`: kleine Dinge wurden leer fotografiert. Ursache ist `core/matrizen.js`, siehe unten.
 
 ## Tests
 
 - `test/unit/natur_innen.test.mjs`: Dinge und Suchwörter, jeder Raum in jeder Größe und Fassung ohne Warnung, Verkleidung lässt Türen und Fenster frei.
-- `test/natur_innen.py` (`extra/natur-innen/tests.txt`): Klicks in den Eigenschaften, Stoffe, Decke, Abendlicht, Zusammenlegen, Schatten, Licht, Sitzen, Tun, das offene Dach des Bungalows,
+- `test/natur_innen.py` (`extra/natur-innen/tests.txt`): Klicks in den Eigenschaften, freier Blick von oben, Stoffe, Decke, Abendlicht, Zusammenlegen, Schatten, Licht, Sitzen, Tun, das offene Dach des Bungalows,
   das Haus bei Nacht von außen, Bilder aller Räume. Fünf Seiten nacheinander: ohne Grafikkarte braucht der Garten allein 5 GB.
 - Geändert, weil die Erwartung nicht mehr stimmt: `test/unit/natur_haus1.test.mjs` (über dem Raum des Bungalows gilt die Dachschräge statt 2,13 m),
   `test/unit/fixtures/garten_bauten.json` (Prüfsummen von Bungalow und Waschhaus neu gelesen).
@@ -132,7 +136,9 @@ Gemessen im Test (`out/natur_innen/kosten.json`), Stufe „mittel“:
   zusammengesetzt, obwohl `matrixWorldNeedsUpdate` steht. Eine Zeile dort würde genügen; in `tools/garten/bilder.py` steht als Umweg `delete cam._ort`.
 - Kleine markierte Stellen (`// natur-innen`): `gbau/gb_innen.js`, `gb_katalog.js`, `gb_3d.js`, `gg/gg_dinge.js`, `gg_dinge_daten.js`, `gg_einrichten.js`, `gg_innen.js`, `gg_nutzen.js`, `gg_feuer.js`,
   `garden/bungalow.js`, `details_haus1_bungalow.js` (Kabel, Leisten und Schatten unter der alten Decke), `stil_bauten.js` (Farbe der Balken je Stil), `tools/garten/bilder.py`, `modules.txt`;
-  für das Licht von außen je eine Stelle in `garden/garten_in.js` (`decay`), `gg/gg_dinge_abend.js` (`hinterWand`), `garden/details_haus1_licht.js` (`stoff` nach außen gegeben).
+  für das Licht von außen je eine Stelle in `garden/garten_in.js` (`decay`), `gg/gg_dinge_abend.js` (`hinterWand`), `garden/details_haus1_licht.js` (`stoff` nach außen gegeben);
+  für den freien Blick beim Einrichten `gbau/gb_bestand.js` (`luft`: Bäume eine Weile nicht zeichnen), `gg/gg_griff.js`, `gg_masse.js`, `gg_zonen.js` (je eine Abfrage `GGEINR.id`).
+- Vorschlag für „Was ist neu?“ (`gg/gg_neu.js`): „Fertige Räume – ein Klick richtet die Laube ein, dazu Stoffe und Abendlicht wählen.“
 - Neue Fenster-Namen: `GGINNENRAUM`, `GGINNENBUENDEL`, `GGINNENSCHATTEN`, `GGINNENTUN`, `GGINNENFENSTER`. Kein neuer Speicher-Schlüssel.
 - Beim Pulthaus sieht man außen unter dem Dachrand der Seitenwand eine feine helle Fuge (`gbau/gb_bau.js`, nicht angefasst).
 - Vorschlag, nicht umgesetzt: neue Lauben könnten gleich mit einem fertigen Raum beginnen statt mit „Gemütlich“. Einige Tests erwarten heute die alte Grundeinrichtung.

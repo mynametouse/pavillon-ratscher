@@ -4,3 +4,6 @@ natur_innen
 garten_innen
 garten_innen_ein
 garten_innen_nutzen
+# taking planned things with the mouse, the coloured ground: both step back while a house is furnished from above
+garten_griff_gg
+garten_zonen_gg

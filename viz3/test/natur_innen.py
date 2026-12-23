@@ -92,6 +92,15 @@ def raum(S):
     # ---- the click on a room in the properties
     E(f"GGEINR.start({a})")
     steps(4)
+    # from above, with the roof off: no crown over the room, no ring, handles or coloured ground across it, the line of hints speaks of the furniture
+    ober = """(() => { const L = NI.L(%d), nah = [...BAUMREG.keys()].map(i => GBBEST.baum(i)).filter(t => t && !t.weg && Math.hypot(t.x - L.it.x, t.y - L.it.y) < 2.6 + t.r),
+      m = new THREE.Matrix4(), da = nah.filter(t => BAUMREG.get(t.idx).inst.some(([im, i]) => { im.getMatrixAt(i, m); return Math.abs(m.elements[5]) > 1e-6; }));
+      return { nah: nah.length, da: da.length, ring: (document.querySelector('.gg-griff-r') || { getAttribute: () => '' }).getAttribute('d') || '', griffe: document.querySelectorAll('.gg-masse *').length,
+        zonen: !!(document.querySelector('.gg-zonen-leg') && !document.querySelector('.gg-zonen-leg').hidden), hin: document.body.innerText.includes('Möbel anklicken und ziehen'), art: GAME.P.mode }; })()""" % a
+    warte("GAME.P.mode === 'orbit' && !document.body.dataset.ggFlug && document.body.innerText.includes('Möbel anklicken und ziehen')", 30)
+    steps(6)
+    x = J(ober)
+    ck('furnishing from above: no tree over the room, no ring, no handles, no coloured ground', x['nah'] >= 1 and x['da'] == 0 and not x['ring'] and x['griffe'] == 0 and not x['zonen'] and x['hin'], json.dumps(x))
     warte("""document.querySelector('[data-ri="raum"][data-v="leseecke"]')""", 30)  # (the properties draw their sections on the next frame)
     knopf = E("""(() => { const q = document.querySelector('[data-ri="raum"][data-v="leseecke"]'); if (!q) return 0; q.click(); return 1; })()""")
     da(a)
@@ -110,6 +119,9 @@ def raum(S):
     steps(4)
     ck('one undo brings the walls back', 'iw_weiss' in J(f"NI.mats({a})"), '')
     E("GGEINR.stop()")
+    steps(4)
+    x = J(ober)
+    ck('furnished: the trees stand again', x['da'] == x['nah'], json.dumps(x)[:200])
     # ---- drawn together
     E(f"NI.stell({a}, 0.5, 0.8, 200, -12)")
     da(a)

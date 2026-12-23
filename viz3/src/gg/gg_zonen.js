@@ -132,6 +132,8 @@ export const GGZONEN = (() => {
     if (!U.an || (window.GGASSI && window.GGASSI.U.an)) return null;
     // natur-verweilen: on foot the ground takes its colours only while something is set or moved – whoever walks through the garden sees the garden
     if (P.mode === 'walk') return null;
+    // natur-innen: a house being furnished from above stays where it is – the ground keeps its own colours
+    if (window.GGEINR && window.GGEINR.id) return null;
     const gs = G && G.sel && G.sel.art === 'bau' ? G.sel.id : null,
       wahl = ding(ui.sel) || (gs !== null ? ding(gs) : null);
     return wahl && !frei(wahl.typ)
