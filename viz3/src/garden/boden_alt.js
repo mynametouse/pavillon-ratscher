@@ -104,7 +104,16 @@ function flaeche(w, l) {
   riss(w, l * 0.12, 2.8, 12, 0.008);
   // moss: thick along the edges, thinner inwards, between the tracks, full in the two joints
   const MOOS = ['#46522a', '#566231', '#66703a', '#3b4724', '#717a45'],
-    polster = (x, y, r) => fleck(x, y, r, MOOS[(R() * 5) | 0], z(0.5, 0.95), z(1, 1.7));
+    // a tuft: a handful of small patches that run into each other, ragged at the rim
+    polster = (x, y, r) => {
+      const f = MOOS[(R() * 5) | 0],
+        n = 3 + ((r * 260) | 0);
+      for (let i = 0; i < n; i++) {
+        const a = R() * 6.28,
+          q = r * 1.5 * Math.sqrt(R());
+        fleck(x + Math.cos(a) * q, y + Math.sin(a) * q * 0.8, r * z(0.16, 0.5), f, z(0.35, 0.85), z(1, 1.9));
+      }
+    };
   for (const s of [-1, 1]) {
     const y0 = (s * l) / 3;
     q.globalAlpha = 0.9;
@@ -124,7 +133,7 @@ function flaeche(w, l) {
     if (R() < 0.3 + 0.4 * Math.sin(t * 9 + s * 2)) continue;
     polster(lang ? s * (w - tief) : t * w, lang ? t * l : s * (l - tief), z(0.012, 0.045) * (1 - tief));
   }
-  for (let i = 0; i < 70; i++) polster(z(-0.28, 0.28), z(-l, l), z(0.008, 0.026));
+  for (let i = 0; i < 46; i++) polster(z(-0.28, 0.28), z(-l, l), z(0.006, 0.018));
   // blades and leaves the wind has left
   q.lineWidth = 0.004;
   for (let i = 0; i < 60; i++) {

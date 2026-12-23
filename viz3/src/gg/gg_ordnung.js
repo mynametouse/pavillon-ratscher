@@ -548,6 +548,7 @@ export const GGORD = (() => {
       satz: 'Heute und Entwurf im Wechsel',
       such: 'vergleich heute entwurf',
       zeig: true, // (stands under the picture while it is on)
+      durch: 'luftbild', // (the aerial photo hides the draft by itself and shows it again: one thing to switch off, not two)
       bild: '<rect x="2" y="3" width="12" height="10" rx="1.4"/><path d="M8 3v10M4.4 10l1.4-2 1.2 1.4M10 10l2.2-3"/>',
     },
     jahre: {

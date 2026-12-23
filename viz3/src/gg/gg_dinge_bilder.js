@@ -288,16 +288,35 @@ export const GGBILDER = (() => {
       }
     },
     basilikum: (q, R) => buschel(q, R, 21, 27, 37, 0.7, [94, 50, 36], { p: 0.66, rippen: 4, krumm: 0.05, r: 60 }),
+    // a spur of the pear: oval leaves with a fine tip, each on its own long stalk, air between them – the dark ones behind, the light ones in front
     birne: (q, R) => {
-      strich(q, 64, 126, 62, 60, 4.2, 'hsl(28,22%,32%)', 5);
-      for (let i = 0; i < 13; i++) {
-        const t = i / 12,
-          a = (i % 2 ? 1 : -1) * (1.65 - t * 1.5) + (R() - 0.5) * 0.3,
-          y = 100 - t * 38;
-        blatt(q, 63, y, 45 + R() * 14, a, 27 + R() * 6, [99 + R() * 9, 42, 21 + t * 14 + R() * 5], {
-          zahn: 10,
+      strich(q, 64, 126, 63, 78, 4, 'hsl(28,22%,32%)', 4);
+      for (const [i, [y, w, stiel, l]] of [
+        [106, -1.8, 13, 35],
+        [105, 1.78, 14, 35],
+        [98, -1.28, 21, 36],
+        [97, 1.24, 22, 36],
+        [88, -0.8, 27, 36],
+        [86, 0.76, 27, 37],
+        [80, -0.3, 29, 37],
+        [80, 0.26, 24, 36],
+        [103, -1.42, 5, 29],
+        [101, 1.5, 6, 29],
+        [92, -0.62, 8, 30],
+        [90, 0.7, 9, 30],
+        [84, 0.02, 7, 31],
+      ].entries()) {
+        const a = w + (R() - 0.5) * 0.22,
+          L = l * (0.92 + R() * 0.16),
+          b = L * (0.54 + R() * 0.08),
+          x = 64 + Math.sin(a) * stiel,
+          h = y - Math.cos(a) * stiel;
+        strich(q, 64, y + 3, x, h, 1.5, 'hsl(82,36%,42%)', Math.sin(a) * 2);
+        blatt(q, x, h, L, a * 1.08, b, [98 + R() * 9, 44, 23 + (i > 7 ? 11 : 0) + i * 0.3 + R() * 5], {
           rippen: 5,
-          p: 0.72,
+          p: 0.74,
+          e: 0.86,
+          krumm: i % 2 ? 0.07 : -0.07,
         });
       }
     },
