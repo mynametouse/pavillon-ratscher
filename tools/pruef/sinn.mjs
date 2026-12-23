@@ -122,9 +122,10 @@ export function varianten(m, T) {
     return da.has(k) ? false : (da.add(k), true);
   });
 }
-export const wahlen = (m, nur) =>
+export const wahlen = (m, nur, welche = /./) =>
   m.GBKAT.TYPEN.filter(T => !nur || nur.includes(T.id)).flatMap(T =>
     varianten(m, T).flatMap(([n, o]) => {
+      if (!welche.test(n)) return [];
       try {
         return pruefeBau(m.GBBAU.build(T.id, o), m.GB3D.geoOf).map(f => ({ art: 'wahl', was: `${T.id}/${n}`, ...f }));
       } catch (e) {
