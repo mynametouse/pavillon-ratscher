@@ -654,6 +654,7 @@ export const KLANGREIN = (() => {
     blech: { v: 0.34, lp: 1500, hall: 0.34 },
     glas: { v: 0.4, lp: 2900, hall: 0.2 },
     wagen: { v: 0.24, lp: 900, hall: 0.08 },
+    plane: { v: 0.6, lp: 4200, hall: 0.02 },
   };
   function raum(wand, auf = 0) {
     const W = WAND[wand] || WAND.holz,

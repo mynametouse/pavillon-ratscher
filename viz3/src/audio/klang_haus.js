@@ -95,7 +95,9 @@ export const KLANGHAUS = (() => {
       const it = G.it,
         o = it.o || {},
         T = GBKAT.typ(it.typ);
-      if (!T || (T.kind !== 'haus' && T.kind !== 'offen') || o.dach === 'pergola') continue;
+      // cloth stretched over a place: a tent, an awning, a parasol
+      const tuch = /zelt|tipi|jurte|segel|markise|schirm/.test(it.typ);
+      if (!T || (!tuch && ((T.kind !== 'haus' && T.kind !== 'offen') || o.dach === 'pergola'))) continue;
       const u = o.ueb || 0.2,
         r = { c: [it.x, it.y], az: it.az, hx: (o.w || 3) / 2 + u, hy: (o.d || 3) / 2 + u + (o.veranda || 0) / 2 };
       if (o.veranda) {
@@ -108,9 +110,9 @@ export const KLANGHAUS = (() => {
         plan: it.id,
         ...r,
         h: G.gz + (o.h || 2.2),
-        deck: KLANGREIN.dach(o.deck),
-        wand: T.kind === 'offen' ? null : o.wand === 'glas' || o.deck === 'glas' ? 'glas' : 'holz',
-        offen: T.kind === 'offen',
+        deck: tuch ? 'plane' : KLANGREIN.dach(o.deck),
+        wand: tuch ? 'plane' : T.kind === 'offen' ? null : o.wand === 'glas' || o.deck === 'glas' ? 'glas' : 'holz',
+        offen: tuch ? !/zelt|tipi|jurte/.test(it.typ) : T.kind === 'offen',
         traufen: o.dach === 'sattel' ? kanten(r, o.first !== 'traufe', [0, 1]) : kanten(r, false, [0]),
         rinne: o.regen ? ecke(r, -1, -1) : null,
       });

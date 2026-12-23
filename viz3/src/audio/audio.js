@@ -850,6 +850,7 @@ export const audio = (() => {
       tod = m;
     },
     zeit: () => tod, // natur-klang
+    vogelmass: () => wxBirds, // natur-klang: what others left of the birds
     at,
     voice,
     loopAt,

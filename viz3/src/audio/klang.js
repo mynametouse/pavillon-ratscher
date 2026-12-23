@@ -7,6 +7,7 @@
 //   Nothing runs while the sound is off. Sounds are computed in slices of half a millisecond a picture (rechne), so no picture waits for a bird.
 //   At most MAXV voices of birds, MAXD drops and MAXL loops at once, the nearest first.
 //   KLANG.schritt(typ, laut, stufe)   called by audio.step (audio/audio.js): true when it made the step
+//   KLANG.schrittBei(x, y, laut)      … of somebody else, at his place
 //   KLANG.feuer([x, y, z], art)       a fire burns there ('ofen' | 'lagerfeuer') – said again every second or two while it does
 //   KLANG.boden(x, y, z)              { t, art, … } what lies there · KLANG.stand() for tests: who sings where, what sounds
 //   KLANG.probe({ doy, min, regen, wind … } | null)   tests: another hour and another weather for this module alone
@@ -384,6 +385,13 @@ export const KLANG = (() => {
   }
   function platz(art, wo, lage) {
     const O = orte();
+    if (!O.baum.length && !O.dorf.length) {
+      // the towns: no list of their trees – somebody sits on the gables there too
+      if (waldHier > 0.4 || !['baum', 'busch', 'dach', 'dorf'].includes(wo)) return null;
+      const a = zw(0, 6.283),
+        d = zw(18, 85);
+      return [OHR.x + Math.sin(a) * d, OHR.y + Math.cos(a) * d, zw(6, 13), 9];
+    }
     if (wo === 'himmel') {
       if (waldHier > 0.4) return null;
       const a = zw(0, 6.283),
@@ -406,10 +414,14 @@ export const KLANG = (() => {
   // ---------------- who is there ----------------
   const wunsch = new Map(); // kind → { v, ruf, lage }
   function bevoelkere() {
-    const L = KLANGREIN.stunde(Z, W);
+    // (others have their say too: in the futures' dead forest hardly anybody is left, zukunft/zk_zeitwelt_ton.js – what the weather says is in the rules)
+    const amb = WETTER.S.amb ? WETTER.S.amb.birds : 1,
+      fremd = audio.vogelmass && !S.probe ? clamp(audio.vogelmass() / Math.max(0.04, amb), 0, 1) : 1,
+      L = KLANGREIN.stunde(Z, W).filter(e => (e.v *= fremd) > 0.02 || (e.ruf *= fremd) > 0.03);
     wunsch.clear();
     for (const e of L) wunsch.set(e.art, e);
-    S.chor = KLANGREIN.chor(Z, W);
+    S.chor = KLANGREIN.chor(Z, W) * fremd;
+    S.ferne = KLANGREIN.chor(Z); // (the recorded murmur of the far ones: audio/audio.js knows the weather itself)
     // whose hour is over, or who is out of earshot, falls silent
     for (let i = S.voegel.length - 1; i >= 0; i--) {
       const b = S.voegel[i],
@@ -497,7 +509,7 @@ export const KLANG = (() => {
       s = c.createBufferSource(),
       lp = c.createBiquadFilter(),
       a = c.createGain(),
-      h = o.drinnen ? null : c.createGain();
+      h = o.drinnen || o.ziel ? null : c.createGain();
     s.buffer = buf;
     if (o.rate) s.playbackRate.value = o.rate;
     lp.type = 'lowpass';
@@ -511,7 +523,7 @@ export const KLANG = (() => {
       lp.connect(h);
       h.connect(N.hallIn);
     }
-    const ziel = o.drinnen ? N.innen : N.nat;
+    const ziel = o.ziel || (o.drinnen ? N.innen : N.nat);
     let pn = null;
     if (c.createStereoPanner) {
       pn = c.createStereoPanner();
@@ -598,7 +610,8 @@ export const KLANG = (() => {
   function boden(x, y, z) {
     const [, t] = floorInfo(x, y, z),
       G = geplant(x, y),
-      drin = KERN.inside(x, y, z) || !!(G && G.haus);
+      // (the pavilion has its own rule for inside: audio/audio.js)
+      drin = KERN.inside(x, y, z) || !!(G && G.haus) || (hyp(x - P.x, y - P.y) < 1.2 && audio.inside());
     const B = {
       t: t === 'ladder' ? 'leiter' : t === 'ground' ? 'boden' : t === 'stone' ? 'stein' : 'holz',
       art: null,
@@ -701,6 +714,21 @@ export const KLANG = (() => {
     }
   }
 
+  // somebody else's step at (x, y), by what lies there (false: none ready – the caller keeps its own sound)
+  function schrittBei(x, y, laut = 0.3) {
+    if (S.aus || !audio.ready() || !graph()) return false;
+    try {
+      const B = KLANGREIN.belag(boden(x, y, KERN.ground(x, y) + 0.2)),
+        b = B && vorrat(B, 0).shift();
+      if (!b) return false;
+      spiele(b, [x, y, 0.1], laut * 2.4, { art: 'schritt', ref: 3, laub: 0, rate: zw(0.93, 1.07), ziel: N.sfx, fest: true });
+      return true;
+    } catch (e) {
+      melde(e);
+      return false;
+    }
+  }
+
   // ---------------- what goes on and on: loops, faded in and out, at their place ----------------
   const BUF = new Map(), // 'blech|1' → { buf, t: last asked for }
     LAUF = new Map(); // name → { s, lp, a, pn, art, laut, gehoert }
@@ -779,7 +807,7 @@ export const KLANG = (() => {
 
   // ---------------- rain on what it falls on ----------------
   // out of doors the roofs nearby, overhead when one stands under one; on leaves and on water; then the eaves and the downpipe, some minutes longer
-  const UEBER = { blech: 1.1, wagen: 0.8, glas: 1, plane: 1.1, schindel: 0.75, ziegel: 0.5, gruen: 0.35 }, // under the roof
+  const UEBER = { blech: 0.8, wagen: 0.8, glas: 0.8, plane: 0.85, schindel: 0.7, ziegel: 0.5, gruen: 0.35 }, // under the roof
     DANEBEN = { blech: 0.8, wagen: 0.5, glas: 0.55, plane: 0.7, schindel: 0.42, ziegel: 0.62, gruen: 0.16 }; // 5 m beside it
   let nachlauf = 0; // what still runs off the roofs, 0 … 1
   function regnen() {
@@ -1166,12 +1194,13 @@ export const KLANG = (() => {
   const API = {
     S,
     schritt,
+    schrittBei,
     feuer,
     boden,
     takt,
     // what audio/audio.js asks: does this module do the birds, how full is the choir of the far ones (0 … 1)
     voegelHier: () => !S.aus && S.t > 0,
-    chor: () => (S.chor === undefined ? 1 : S.chor),
+    chor: () => (S.ferne === undefined ? 1 : S.ferne),
     // the recorded dusk (thrushes and a robin far off): only around sunset, only while they sing, not in the rain
     nacht: () =>
       KLANGREIN.linie(
