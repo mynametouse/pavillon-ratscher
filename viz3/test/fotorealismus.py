@@ -18,9 +18,9 @@ ck = lib.Checks('fotorealismus')
 errs = []
 HELP = r"""
 window.__FT = {
-  // one frame with a new sun shadow map, its pixels read in the same task (the drawing buffer is not kept)
+  // one frame with a new sun shadow map, its pixels read in the same task (the drawing buffer is not kept; the picture's own buffer, whatever was drawn into last)
   grab() { const R = GAME.R, gl = R.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
-    R.shadowMap.needsUpdate = true; GAME.shot(); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return { w, h, px }; },
+    R.shadowMap.needsUpdate = true; GAME.shot(); R.setRenderTarget(null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return { w, h, px }; },
   // of the lit pixels of b: the share clearly darker in a, and clearly brighter
   cmp(a, b) { let n = 0, dark = 0, bright = 0; for (let i = 0; i < a.px.length; i += 8) {
       const la = 0.3 * a.px[i] + 0.59 * a.px[i + 1] + 0.11 * a.px[i + 2], lb = 0.3 * b.px[i] + 0.59 * b.px[i + 1] + 0.11 * b.px[i + 2];

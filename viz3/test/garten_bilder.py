@@ -41,8 +41,9 @@ with lib.browser() as b:
         # (v26-stimmig: the straight pieces of the first time, GGFAM.ALT, have no card any more and so no picture – they are left out here as in the unit test)
         alt = {'bau-' + k for k in J("Object.keys(GGFAM.ALT)")}
         want = sorted(k for k in st['alle'] if k not in INDEX)
-        # without a photo so far, its card shows a drawn sign: the lawn with a steel edge (to be made with tools/garten/bilder.py; delete the name then)
-        offen = {'bau-rasen-frei-stahl'}
+        # without a photo so far, their cards show a drawn sign: the two beds of the forest garden (tools/garten/bilder.py takes its picture before their plants
+        # stand, 24.12.2026: bare earth; delete the names when it waits for them)
+        offen = {'bau-beet-frei-essbar', 'bau-beet-frei-waldboden'}
         ck('with the mode the index arrives: as many pictures as the files, a URL for a hut, none for what does not exist',
            st['stand'] == {'st': 'ok', 'n': len(INDEX)} and st['url'].endswith('gbau/bilder/bau-laube.jpg') and st['nix'] == '' and reqs == ['index.json'],
            json.dumps(st['stand']) + ' ' + st['url'] + ' ' + str(reqs[:4]))
@@ -109,8 +110,9 @@ with lib.browser() as b:
             out.regale[R.id] = [M.length, M.filter(e => /gbau\/(bilder|szenen)\/[a-z0-9-]+\.jpg/.test(e.bild || '')).length, M.filter(e => !/gbau\/(bilder|szenen)\/[a-z0-9-]+\.jpg/.test(e.bild || '')).map(e => e.id)]; }
           return out; })()""")
         R = st['regale']
-        # cards with a drawn sign: the steel edge (no photo yet, see above) and „Bäume umsetzen“, which is no thing but the way into the aerial photo
-        gezeichnet = {'rasen-frei:stahl', 'baum-luft'}
+        # cards with a drawn sign: the two beds (no photo yet, see above), the island at the brook (gg/gg_szenen_bild.js) and trees, border, fences of
+        # today – no things but the way into the aerial photo
+        gezeichnet = {'beet-frei:essbar', 'beet-frei:waldboden', 'szene:insel-bach', 'baum-luft', 'grenze-luft', 'zaun-luft'}
         mit = {k: v for k, v in R.items() if k in ('bauten', 'ausstattung', 'flaechen', 'hecken', 'pflanzen', 'bestand', 'ecken', 'einrichtung', 'moebel')}
         ck('with the frame: GBBILD asks it to draw again once the index is there, and every entry of its shelves carries its picture',
            st['on'] and st['neu'] >= 1 and len(mit) >= 6 and all(v[0] > 0 and len(set(v[2]) - gezeichnet) <= (1 if k == 'ecken' else 0) for k, v in mit.items()),
