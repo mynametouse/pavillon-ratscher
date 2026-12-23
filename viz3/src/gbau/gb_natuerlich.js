@@ -290,7 +290,7 @@ export const GBNATUR = (() => {
         l = heap.pop();
       if (heap.length) {
         heap[0] = l;
-        for (let c = 0; ; ) {
+        for (let c = 0; ;) {
           let m = c;
           if (2 * c + 1 < heap.length && kl(heap[2 * c + 1], heap[m])) m = 2 * c + 1;
           if (2 * c + 2 < heap.length && kl(heap[2 * c + 2], heap[m])) m = 2 * c + 2;
@@ -1134,7 +1134,7 @@ export const GBNATUR = (() => {
     for (const [p, q] of Z) kante(knoten(p), knoten(q));
     // what lies within a corner's slab is one knot (its middle where there is one)
     const mitten = S.filter(s => !s.l).map(s => s.a);
-    for (let gef = true; gef; ) {
+    for (let gef = true; gef;) {
       gef = false;
       for (let e = 0; e < E.length; e++) {
         const [a, b] = E[e];

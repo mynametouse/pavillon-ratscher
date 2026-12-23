@@ -1079,7 +1079,7 @@ export const GBWEG = (() => {
         return Math.asin(clamp(a.u[0] * c.u[1] - a.u[1] * c.u[0], -1, 1)) / l;
       },
       T = [];
-    for (let s = 0; s < Z.L - 0.04 && T.length < 1200; ) {
+    for (let s = 0; s < Z.L - 0.04 && T.length < 1200;) {
       const f = clamp(Math.abs(bug(s)) * b * 0.5, 0, 0.6),
         st = (D + FUGE) / (1 + f);
       T.push([s, st]);
