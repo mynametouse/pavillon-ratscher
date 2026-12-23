@@ -11,6 +11,8 @@
 //   zeig        the piece one looks at from the place to stand, and the one from the second place (gb_ideen_blick.js)
 //   sicht       how one looks at a piece with one seat: 'vorn' at the seat, 'hinten' over it onto what it looks at
 //   etwa        [€, lights] as it comes out there – what the card says before the garden is drawn
+//   haus        { farbe }: the one coat of paint that suits the houses of today in this garden (v25-stimmig, gg/gg_fertig.js streiche) – they are painted only on
+//               a click: silver grey, green that disappears among leaves, black that throws no light back under the stars …
 //   bild        the photos of the card are there: viz3/extra/natur-ideen/dist/gaerten/<id>-tag.jpg, <id>-abend.jpg
 // The recipes: gb_ideen_natur3.js.
 export const GBGAERTEN = [
@@ -27,7 +29,7 @@ export const GBGAERTEN = [
     hier: 'Vom Tor bis zur Werkstatt sind es fast fünfzig Meter: ein Weg mit Laternen macht daraus am Abend einen Spaziergang, und in der Mitte hat ein Feuer genug Abstand zu Häusern und Bäumen.',
     text: 'Ein Garten für die Stunden nach der Arbeit: ein Feuer mit drei Sesseln und zwei Stammbänken, ein Tisch unter Lichtern, Laternen den ganzen Weg entlang. In den Beeten blüht es weiß über silbernem Laub, in der Wiese stehen Margeriten; Phlox und Holunder duften am Abend.',
     stil: 'laerche',
-    haus: { farbe: 'grau', dach: ['gruen'] },
+    haus: { farbe: 'grau' },
     weg: 'kies',
     fuell: 'wiese',
     dichte: 0.8,
@@ -77,7 +79,7 @@ export const GBGAERTEN = [
     hier: 'Die alten Obstbäume geben schon heute den Halbschatten, den eine Hängematte braucht – sie muss nur noch darunter stehen.',
     text: 'Ein Garten zum Nichtstun: die Hängematte im Halbschatten, daneben ein Sessel, ein Buch und ein Licht. Ringsum steht hohes Gras, in das nur ein schmaler Weg gemäht ist; auch in den wenigen Beeten wachsen Gräser. Wenig Arbeit, viel Ruhe.',
     stil: 'laerche',
-    haus: { farbe: 'grau', dach: ['gruen'] },
+    haus: { farbe: 'gruen' },
     weg: 'mulchweg',
     fuell: 'wiese',
     dichte: 0.55,
@@ -133,7 +135,7 @@ export const GBGAERTEN = [
     hier: 'Zwischen Garage und Werkstatt liegt ein sonniger Fleck: dort steht die Wärme, die Kräuter zum Duften brauchen, und vor dem Kochen sind sie in einer Minute geholt.',
     text: 'Ein Garten für die Nase: Um die Bank liegen drei runde Beete mit Kräutern und Rosen, dahinter Lavendel in weiten Bögen. An schmalen Kieswegen streift man im Vorbeigehen Thymian und Salbei. Die Beete blühen in Blau, Violett und Rosa.',
     stil: 'gruen',
-    haus: { farbe: 'gruen', dach: ['ziegel', 'blech'] },
+    haus: { farbe: 'blau' },
     weg: 'kies',
     fuell: 'wiese',
     dichte: 0.8,
@@ -204,7 +206,7 @@ export const GBGAERTEN = [
     hier: 'Der Bach fließt quer durchs Grundstück, und am Ufer darf ohnehin nichts gebaut und gedüngt werden: der beste Platz für hohes Gras, eine Bank und das Geräusch von Wasser.',
     text: 'Ein Garten am Wasser: Ein gemähter Weg führt durchs hohe Gras an den Bach, eine Bank schaut aufs Ufer; weiter hinten liegt ein Teich mit einem Tisch auf einem Holzdeck daneben. In den Beeten wächst, was nasse Füße mag: Iris, Blutweiderich, Taglilien.',
     stil: 'laerche',
-    haus: { farbe: 'grau', dach: ['gruen'] },
+    haus: { farbe: 'grau' },
     weg: 'kies',
     fuell: 'wiese',
     dichte: 0.7,
@@ -267,7 +269,7 @@ export const GBGAERTEN = [
     hier: 'Eberesche, Hasel und Weißdorn wachsen am Südrand des Thüringer Waldes von selbst: hier brauchen sie keinen Dünger und nur im ersten Sommer die Gießkanne.',
     text: 'Ein Stück Waldrand im eigenen Garten: hinten Bäume, davor Sträucher mit Beeren, davor ein Saum aus Blumen, der vor- und zurückspringt. Ein Mulchweg geht daran entlang zu einer Bank unter den Kronen; davor bleibt die Wiese offen. Gegenüber steht ein Tisch aus einer Baumscheibe: Von dort schaut man auf die Bäume, von der Bank auf die Lichter am Tisch.',
     stil: 'laerche',
-    haus: { farbe: 'grau', dach: ['gruen'] },
+    haus: { farbe: 'gruen' },
     weg: 'mulchweg',
     fuell: 'wiese',
     dichte: 0.85,
@@ -331,7 +333,7 @@ export const GBGAERTEN = [
     hier: 'Der lange Weg durch den Garten ist wie gemacht für Bögen: man geht unter den Rosen hindurch, statt an ihnen vorbei.',
     text: 'Ein üppiger Bauerngarten: Über dem Hauptweg stehen drei Rosenbögen, zu beiden Seiten Beete mit Rosen, Lavendel und Rittersporn, in der Wiese Obstbäume, daneben Beeren zum Naschen. Die Stühle am Tisch sind weiß wie die Bögen.',
     stil: 'weiss',
-    haus: { farbe: 'weiss', dach: ['ziegel', 'blech'] },
+    haus: { farbe: 'weiss' },
     weg: 'kies',
     fuell: 'wiese',
     dichte: 0.9,
@@ -393,7 +395,7 @@ export const GBGAERTEN = [
     hier: 'Der Garten ist groß genug, um die Hälfte davon Wiese sein zu lassen: zweimal im Jahr mähen statt jede Woche, und am Bach darf ohnehin nicht gedüngt werden.',
     text: 'Fast alles ist Wiese: Margeriten, Mohn, Kornblumen und Gräser, dazwischen gemähte Wege, die im Bogen wieder zurückführen. Eine Bank steht am Fuß eines sanften Hügels, Kornelkirsche und Weide blühen für die ersten Bienen im März, die Beete bis in den Oktober.',
     stil: 'laerche',
-    haus: { farbe: 'grau', dach: ['gruen'] },
+    haus: { farbe: 'grau' },
     weg: 'mulchweg',
     fuell: 'wiese',
     dichte: 0.7,
@@ -443,7 +445,7 @@ export const GBGAERTEN = [
     hier: 'Der Garten ist groß genug für alle zugleich: Tisch und Feuer auf der einen Seite des Weges, Spielwiese, Schaukel und Sand auf der anderen – und vom Sessel aus sieht man, was gespielt wird.',
     text: 'Ein Garten für Große und Kleine: eine Spielwiese in einer weichen Form, Schaukel und Sandkasten an ihrem Rand, Beeren in Griffhöhe, ein langer Tisch mit Bänken für alle. Am Abend hängt der Kessel über dem Feuer; gesessen wird auf Stämmen. In den Beeten blühen Ringelblumen, Dahlien und Stockrosen.',
     stil: 'rot',
-    haus: { farbe: 'rot', dach: ['ziegel', 'blech'] },
+    haus: { farbe: 'rot' },
     weg: 'mulchweg',
     fuell: 'wiese',
     dichte: 0.8,
@@ -509,7 +511,7 @@ export const GBGAERTEN = [
     hier: 'In der Mitte des Gartens steht kein hoher Baum: dort sieht man den Himmel von einem Rand bis zum anderen.',
     text: 'Ein ruhiger, moderner Garten für die Nacht: ein rundes Holzdeck unter dem weitesten Himmel, zwei Liegen, eine Decke, ringsum Gräser, die sich bei jedem Wind bewegen und im Winter im Raureif stehen. Die Lichter bleiben unten, damit die Sterne bleiben.',
     stil: 'grau',
-    haus: { farbe: 'grau', dach: ['blech'] },
+    haus: { farbe: 'schwarz' },
     weg: 'platten',
     fuell: 'wiese',
     dichte: 0.65,
@@ -566,7 +568,7 @@ export const GBGAERTEN = [
     hier: 'Autos bleiben vorn am Carport, dahinter ist Platz: für eine lange Tafel, einen Ofen und alle, die noch dazukommen.',
     text: 'Ein Garten für Gäste: eine lange Tafel unter zwei Lichterketten, ein Lehmofen für Brot und Pizza mit Abstand zu allem, was brennt, und für später ein Feuerkorb mit Liegestühlen. In den Beeten wachsen Dahlien, Stockrosen und Margeriten, die am Abend auf dem Tisch stehen.',
     stil: 'ocker',
-    haus: { farbe: 'ocker', dach: ['ziegel', 'blech'] },
+    haus: { farbe: 'ocker' },
     weg: 'kies',
     fuell: 'wiese',
     dichte: 0.75,

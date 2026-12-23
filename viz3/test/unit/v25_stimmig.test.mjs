@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import { GBFORM as F } from '../../src/gbau/gb_form.js';
 import { GBIDEEN as G } from '../../src/gbau/gb_ideen.js';
 import { GBIDBLICK as B } from '../../src/gbau/gb_ideen_blick.js';
+import { GBBLICKRAT as BR } from '../../src/gbau/gb_blickrat.js';
 import { GPMODEL } from '../../src/gplan/gplan_model.js';
 import { GGDATEN } from '../../src/gg/gg_dinge_daten.js';
 import '../../src/gbau/gb_innen.js';
@@ -247,4 +248,48 @@ test('one looks at what the garden is about: nothing upright right before it, th
       );
     }
   }
+});
+
+test('what one looks at from a seat: the yard is named, a goal in reach is offered, a seat that looks at the pond is left alone', () => {
+  const W = {
+      neigh: [
+        [
+          [-30, -10],
+          [-20, -10],
+          [-20, 10],
+          [-30, 10],
+        ],
+      ],
+      bauten: [
+        {
+          key: 'garage',
+          foot: [
+            [-2, 14],
+            [2, 14],
+            [2, 18],
+            [-2, 18],
+          ],
+        },
+      ],
+      baeume: [],
+      ziele: [{ art: 'teich', x: 9, y: 0, r: 2.6 }],
+      hecken: [],
+      bach: [],
+    },
+    west = BR.rat([0, 0], 270, W),
+    ost = BR.rat([0, 0], 90, W);
+  assert.ok(west.hier.hof > 0.9, 'to the west lies the yard: ' + west.hier.hof);
+  assert.ok(
+    west.besser && west.besser.sieh.ziel.art === 'teich' && winkel(west.besser.a, 90) <= 30,
+    JSON.stringify(west.besser)
+  );
+  assert.equal(ost.hier.ziel.art, 'teich');
+  assert.equal(ost.besser, null, 'nothing better than the pond');
+  assert.equal(BR.wohin(ost.hier.ziel), 'auf den Teich');
+  assert.equal(BR.wohin(BR.sieh([0, 0], 0, W).ziel), 'auf die Garage');
+  // a tree before the yard hides it
+  const zu = BR.sieh([0, 0], 270, { ...W, baeume: [{ x: -8, y: 0, r: 5, art: '' }] });
+  assert.ok(zu.hof < 0.1 && zu.ziel.art === 'gehoelz', JSON.stringify(zu));
+  // who sits under the old apple tree looks out from under it
+  assert.equal(BR.sieh([0, 0], 90, { ...W, baeume: [{ x: 1, y: 1, r: 4, art: 'apple' }] }).ziel.art, 'teich');
 });
