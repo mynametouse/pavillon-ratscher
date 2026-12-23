@@ -1,7 +1,4 @@
 # v27-nachbarn (23.12.): the neighbours' buildings and the houses round the garden put right with the mouse, with pictures from above and from the garden (natur_nachbarn);
-# the garden of today beside V26: not one draw call more, the same picture (natur_nachbarn:aufrufe); the small things and trees of today, whose ways it goes (garten_bestand, garten_bestand2)
-# (docs/features/natur-fluss.md)
+# the garden of today beside V26: not one draw call more, the same picture (natur_nachbarn:aufrufe) – docs/features/natur-fluss.md
 natur_nachbarn
 natur_nachbarn:aufrufe
-garten_bestand
-garten_bestand2

@@ -850,6 +850,25 @@ export const GGLUFT = (() => {
       .map(p => f(p[0] - X0) + ',' + f(Y1 - p[1]))
       .join(' ')}" fill="none" stroke="#fff" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
   }
+  // v27b (Falko, 23.12.2026: „Wie kann ich denn die Grenzen verschieben? Das habe ich noch nicht rausgefunden“): the middle of the garden on the photo with its
+  // border, or the first fence of today with all of them – for the cards of the shelf „Heute“ (gg/gg_bibliothek.js). '' without the photo
+  function linienBild(w) {
+    const zaun = w === 'zaun',
+      L = zaun ? SITEPLAN.zaeune().map(f => f.pts) : [grenzeJetzt()],
+      P = L[0];
+    if (!P || P.length < 2) return '';
+    const mitte = k => (Math.min(...P.map(p => p[k])) + Math.max(...P.map(p => p[k]))) / 2,
+      w0 = zaun ? 30 : Math.min(X1 - X0, 1.25 * (Math.max(...P.map(p => p[0])) - Math.min(...P.map(p => p[0])))),
+      h = w0 * 0.62,
+      x = Math.min(Math.max(mitte(0), X0 + w0 / 2), X1 - w0 / 2),
+      y = Math.min(Math.max(mitte(1), Y0 + h / 2), Y1 - h / 2),
+      f = v => v.toFixed(2),
+      art = zaun ? 'polyline' : 'polygon';
+    return `<svg viewBox="${f(x - X0 - w0 / 2)} ${f(Y1 - y - h / 2)} ${f(w0)} ${f(h)}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><image href="${BASE}luftbild/garten.jpg" width="${X1 - X0}" height="${Y1 - Y0}" preserveAspectRatio="none"/>${L.map(
+      q =>
+        `<${art} points="${q.map(p => f(p[0] - X0) + ',' + f(Y1 - p[1])).join(' ')}" fill="none" stroke="${zaun ? '#fff' : '#ffe9a0'}" stroke-width="2"${zaun ? '' : ' stroke-dasharray="6 4"'} vector-effect="non-scaling-stroke"/>`
+    ).join('')}</svg>`;
+  }
   // … and from a tree of today, wherever it was chosen, a way leads to the photo: there one sees where it really stands
   (window.GGQ = window.GGQ || []).push(GG => {
     const ort = s => {
@@ -952,6 +971,7 @@ export const GGLUFT = (() => {
     zeige,
     oeffne, // v27-menue
     ausschnitt, // v27-menue: a building's piece of the photo with its outline (svg), for a card
+    linienBild, // … the garden's with its border or its fences
     mix,
     lage,
     was,

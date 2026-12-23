@@ -14,9 +14,91 @@
 //   etwa        [€, lights] as it comes out there – what the card says before the garden is drawn
 //   haus        { farbe }: the one coat of paint that suits the houses of today in this garden (v25-stimmig, gg/gg_fertig.js streiche) – they are painted only on
 //               a click: silver grey, green that disappears among leaves, black that throws no light back under the stars …
+//   organ.inseln  the plant islands of the shelf „Ecken“ this garden is made of (v27-insel, gb_ideen_insel.js), organ.schatten: its planting where it is dark
 //   bild        the photos of the card are there: viz3/extra/natur-ideen/dist/gaerten/<id>-tag.jpg, <id>-abend.jpg
 // The recipes: gb_ideen_natur3.js.
 export const GBGAERTEN = [
+  // v27-insel (Falko, 23.12.2026: „aus Waldgartenperspektive …“): the plot as a clearing with islands round it, each a small community of its own
+  {
+    id: 'waldgarten',
+    beste: [21, 12, 18],
+    zeig: ['waldlichtung', 'tafelrund'],
+    sicht: 'vorn',
+    etwa: [12600, 17],
+    name: 'Waldgarten',
+    such: 'Permakultur Selbstversorger Selbstversorgung essbar ernähren Ökosystem Gilde Mischkultur Obst Beeren Nüsse Kräuter Insekten Tiere wenig Arbeit',
+    idee: 'Eine Lichtung in der Sonne, ringsum Inseln aus Obst, Beeren und Kräutern, die einander helfen.',
+    kurz: 'Lichtung, essbare Inseln, Beeren, Wildecke',
+    charakter: 'Bach und Waldrand',
+    hier: 'Der Bach im Norden, viel Sonne in der Mitte, dazu ein alter Apfel und eine alte Kirsche: Die Ränder eines Waldes sind hier schon da.',
+    text: 'Ein Garten, der nach ein paar Jahren vieles allein macht: In der Mitte eine helle Wiese mit einer Bank, ringsum Inseln – Apfelbäume mit Beeren und Beinwell zu ihren Füßen, ein Beet wie ein Hufeisen für Rhabarber und Kräuter, ein langes Beet voller Beeren, Waldboden mit Bärlauch unter der alten Kirsche. Am Bach steht Holunder, am Rand stehen Haseln, hinten bleibt eine Ecke für Igel und Kröten. Es blüht von Februar bis Oktober, und von Mai bis in den Winter gibt es etwas zu essen – ganz ernährt er niemanden.',
+    stil: 'laerche',
+    haus: { farbe: 'grau' },
+    weg: 'mulchweg',
+    fuell: 'wiese',
+    dichte: 1,
+    organ: {
+      weg: { b: 1.3, belag: 'mulch', rand: 'weich' },
+      neben: { b: 0.85, belag: 'mulch', rand: 'weich' },
+      pfad: { b: 0.85, belag: 'gras', rand: 'weich' },
+      runde: true,
+      beet: ['essbar', 'falter'],
+      schatten: 'waldboden',
+      ruhebaum: 'apple',
+      fuss: { art: 'waldboden', n: 4, nord: true, strauch: true },
+      beete: 2,
+      wiese: ['margerite', 'bunt'],
+      sitz: 'holz',
+      platz: 'splitt',
+      tisch: 'stamm',
+      gruppen: 1,
+      schwung: 1,
+      bogen: 4,
+      wiesen: 2,
+      rest: 1,
+      inseln: [
+        { id: 'insel-schatten', g: 0, zu: [330, 300, 0, 270, 30, 240], baum: 'cherry', pilze: true },
+        { id: 'insel-apfel', g: 1, zu: [180, 160, 200, 140, 220], sonne: 10.5, nah: 'lichtung', nord: true },
+        { id: 'insel-sonne', g: 0, zu: [180, 165, 195, 150, 210], sonne: 11.5, nah: 'haus' },
+        { id: 'insel-beeren', g: 0, zu: [90, 105, 75, 270, 255, 285, 180], sonne: 10, nah: 'rand' },
+        { id: 'insel-nuss', g: 0, zu: [180, 90, 150, 105, 75, 210, 120, 240, 270], sonne: 7, nah: 'ruhe' },
+        { id: 'insel-hummel', g: 0, zu: [120, 100, 140, 160, 90, 200, 270], sonne: 9, nah: 'sitz' },
+      ],
+      licht: { weg: ['laterne-haken', 'laterne'], abstand: 9, max: 8, kugeln: 1 },
+    },
+    stuecke: [
+      ['waldlichtung', 1, 0],
+      ['tafelrund', 1, 0],
+      ['bachufer', 1, 0],
+      ['insel-schatten', 1, 0],
+      ['insel-apfel', 1, 0],
+      ['insel-sonne', 1, 0],
+      ['insel-beeren', 1, 0],
+      ['insel-nuss', 1, 0],
+      ['insel-hummel', 1, 0],
+      ['bachwald', 1, 0],
+      ['ruhebaum', 1, 0],
+      ['wildecke', 1, 0],
+      ['rankwand', 1, 0],
+      ['kompostplatz', 1, 0],
+      ['gehoelz', 1, 0],
+      ['sitzbeet', 1, 0],
+      ['wegbeete', 1, 0],
+      ['waldfuss', 1, 0],
+      ['jungwuchs', 1, 0],
+      ['bachwiese', 1, 0],
+      ['wiesen', 1, 0],
+      ['lichterweg', 1, 0],
+      ['ecken', 1, 0],
+    ],
+    pal: {
+      gehoelz: ['zwetsche-wangenheim', 'sauerkirsche-jade', 'mirabelle', 'quitte', 'kornelkirsche', 'mispel', 'goumi'],
+      gegen: ['felsenbirne', 'hasel', 'goumi'],
+      sammler: ['goumi', 'erbsenstrauch', 'goumi'],
+      ranken: ['wein-regent'],
+      unter: ['beinwell-bocking-14', 'johannisbeere-rot', 'schnittlauch', 'walderdbeere', 'jostabeere'],
+    },
+  },
   {
     id: 'abendgarten',
     beste: [4, 6, 2],
@@ -257,6 +339,7 @@ export const GBGAERTEN = [
       ['wiesen', 1, 0],
       ['lichterweg', 1, 0],
       ['ecken', 1, 0],
+      ['totholz', 1, 0],
     ],
     pal: { gehoelz: ['salweide', 'holunder', 'gemeiner-schneeball'] },
   },
@@ -279,6 +362,7 @@ export const GBGAERTEN = [
     fuell: 'wiese',
     dichte: 0.85,
     organ: {
+      fuss: { art: 'waldboden', n: 3, nord: true }, // v27-insel
       weg: { b: 1.3, belag: 'mulch', rand: 'weich' },
       neben: { b: 0.85, belag: 'mulch', rand: 'weich' },
       pfad: { b: 0.85, belag: 'gras', rand: 'weich' },
@@ -312,6 +396,8 @@ export const GBGAERTEN = [
       ['bienen', 0.8, 0.2],
       ['lichterweg', 1, 0],
       ['ecken', 1, 0],
+      ['baumfuss', 1, 0],
+      ['totholz', 1, 0],
     ],
     pal: {
       gegen: ['wildapfel', 'hasel', 'hundsrose'],
@@ -334,7 +420,7 @@ export const GBGAERTEN = [
     beste: [3, 1, 2],
     zeig: ['bogenweg', 'tafelrund'],
     bild: true,
-    etwa: [7800, 10],
+    etwa: [8300, 10],
     name: 'Rosengarten',
     such: 'Bauerngarten mit Rosenbögen Rosenbogen',
     idee: 'Ein Weg unter drei Rosenbögen, und an seinem Ende eine Bank um den alten Apfelbaum.',
@@ -348,6 +434,7 @@ export const GBGAERTEN = [
     fuell: 'wiese',
     dichte: 0.9,
     organ: {
+      fuss: { art: 'kraeuter', n: 3 }, // v27-insel
       weg: { b: 1.3, belag: 'kies', rand: 'klinker' },
       neben: { b: 0.9, belag: 'kies', rand: 'klinker' },
       beet: ['rosen'],
@@ -381,6 +468,7 @@ export const GBGAERTEN = [
       ['bienen', 0.7, 0.3],
       ['lichterweg', 1, 0],
       ['ecken', 1, 0],
+      ['baumfuss', 1, 0],
     ],
     pal: {
       obst: [
@@ -440,6 +528,7 @@ export const GBGAERTEN = [
       ['bienen', 1, 0],
       ['lichterweg', 1, 0],
       ['ecken', 1, 0],
+      ['totholz', 1, 0],
     ],
     pal: { gehoelz: ['kornelkirsche', 'weissdorn', 'hundsrose', 'salweide'] },
   },
@@ -448,7 +537,7 @@ export const GBGAERTEN = [
     beste: [2, 4, 6],
     zeig: ['feuerrund', 'tafelrund'],
     bild: true,
-    etwa: [15100, 11],
+    etwa: [15600, 11],
     name: 'Familiengarten',
     idee: 'Feuer, Tisch und Baumhaus schauen auf die Spielwiese: So sieht man von jedem Platz, was gespielt wird.',
     kurz: 'Spielwiese, Schaukel, Naschbeeren, Kesselfeuer',
@@ -461,6 +550,7 @@ export const GBGAERTEN = [
     fuell: 'wiese',
     dichte: 0.8,
     organ: {
+      fuss: { art: 'essbar', n: 3 }, // v27-insel
       // (natur-haeuser, as soon as the catalogue has it)
       haus: {
         typ: ['baumhaus'],
@@ -500,6 +590,7 @@ export const GBGAERTEN = [
       ['wiesen', 1, 0],
       ['lichterweg', 1, 0],
       ['ecken', 1, 0],
+      ['baumfuss', 1, 0],
     ],
     pal: {
       obst: [
@@ -571,7 +662,7 @@ export const GBGAERTEN = [
     beste: [2, 6, 11],
     zeig: ['tafelrund', 'feuerrund'],
     bild: true,
-    etwa: [8700, 12],
+    etwa: [9100, 12],
     name: 'Tafelgarten',
     such: 'Garten für lange Tafeln Tisch Essen',
     idee: 'Alles führt zu einem langen Tisch: das Licht darüber, der Ofen daneben, die Blumen für die Vase am Rand.',
@@ -585,6 +676,7 @@ export const GBGAERTEN = [
     fuell: 'wiese',
     dichte: 0.75,
     organ: {
+      fuss: { art: 'essbar', n: 3 }, // v27-insel
       weg: { b: 1.5, belag: 'kies', rand: 'weich' },
       neben: { b: 1, belag: 'kies', rand: 'weich' },
       beet: ['bauern'],
@@ -614,6 +706,7 @@ export const GBGAERTEN = [
       ['wiesen', 1, 0],
       ['lichterweg', 1, 0],
       ['ecken', 1, 0],
+      ['baumfuss', 1, 0],
     ],
     pal: {
       gehoelz: ['felsenbirne', 'holunder', 'hundsrose'],

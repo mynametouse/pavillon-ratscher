@@ -104,7 +104,7 @@ with lib.browser() as b:
         # (the trodden ground and the bloom of forty-six new kinds are worked out once, in small bites: then a step costs what it costs)
         steps(120); s2 = E('VA.schritt(15)')
         print('     costs: nothing set', json.dumps(k0), s0, 'ms a step · five trees', json.dumps(k1), '· two hundred of forty-six kinds', json.dumps(k2), s2, 'ms', flush=True)
-        ck('two hundred trees of every kind: at most one draw call and a half a tree, no new shader program, a step of the world hardly longer', k2['calls'] - k0['calls'] <= 300 and k2['programs'] <= k1['programs'] and s2 < s0 + 6, json.dumps([k0, k1, k2, s0, s2]))
+        ck('two hundred trees of every kind: at most one draw call and a half a tree, no new shader program after the first tree, a step of the world hardly longer', k2['calls'] - k0['calls'] <= 300 and k2['programs'] <= k1['programs'] <= k0['programs'] + 1 and s2 < s0 + 6, json.dumps([k0, k1, k2, s0, s2]))
         E("GBBEST.grund(L200.map(q => [q[0], q[1], q[2], q[3], 'birch', 12, 2.6])); GBBAUMART.jetzt(); 0"); steps(4); k3 = J('VA.kosten()')
         ck('two hundred birches: a handful of draw calls', k3['calls'] - k0['calls'] <= 24, json.dumps([k0, k3]))
         # ---- loaded anew

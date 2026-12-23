@@ -28,7 +28,8 @@ test('every plant stands inside the outline, five to ten to the square metre, th
     const F = GBFORM.inhalt(P),
       je = B.pflanzen.length / F;
     // (herbs are small, a rock garden is half gravel; a large bed is planted in islands)
-    const [a, b] = s === 'kraeuter' ? [5, 16] : s === 'steingarten' ? [3.5, 13] : [4.5, 13];
+    // (v27-insel: the edible bed is half herbs and strawberries)
+    const [a, b] = s === 'kraeuter' || s === 'essbar' ? [5, 16] : s === 'steingarten' ? [3.5, 13] : [4.5, 13];
     assert.ok(je > a && je < b, `${n}: ${je.toFixed(1)} per m²`);
     for (const p of B.pflanzen) assert.ok(GBFORM.drin(P, p.x, p.y), `${n}: ${p.art} outside`);
   });
@@ -46,7 +47,8 @@ test('low at the edge, tall in the middle', () => {
       innen = fest.filter(p => p.d > Math.max(0.5, B.D * 0.6));
     if (innen.length < 3) return;
     assert.ok(
-      mitte(innen) > mitte(rand) + ({ steingarten: 0.08, schatten: 0, kraeuter: 0.12 }[s] ?? 0.2),
+      mitte(innen) >
+        mitte(rand) + ({ steingarten: 0.08, schatten: 0, kraeuter: 0.12, essbar: 0.12, waldboden: 0 }[s] ?? 0.2),
       `${n}: ${mitte(rand).toFixed(2)} at the edge, ${mitte(innen).toFixed(2)} inside`
     );
     assert.ok(rand.filter(p => h(p) <= 0.55).length >= rand.length * 0.8, `${n}: something tall stands at the edge`);

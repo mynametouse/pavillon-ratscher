@@ -1,0 +1,2513 @@
+{
+ "_hinweis": "Beispiel für GPWALD (gplan/gp_waldgarten.js), mit den Testdaten waldgarten_mini.json gerechnet; geschrieben von waldgarten_beispiel.mjs",
+ "ein": {
+  "jahr": 5,
+  "pflanzen": [
+   {
+    "key": "apfel1",
+    "id": "apfel-rebella",
+    "x": -4,
+    "y": -8,
+    "alter": 0
+   },
+   {
+    "key": "apfel2",
+    "id": "apfel-rewena",
+    "x": 2,
+    "y": -9.5,
+    "alter": 0
+   },
+   {
+    "key": "erbse1",
+    "id": "erbsenstrauch",
+    "x": -7,
+    "y": -10.5,
+    "alter": 0
+   },
+   {
+    "key": "goumi1",
+    "id": "goumi",
+    "x": -1,
+    "y": -5.5,
+    "alter": 0
+   },
+   {
+    "key": "johannis1",
+    "id": "johannisbeere-schwarz",
+    "x": -2.2,
+    "y": -10.3,
+    "alter": 0
+   },
+   {
+    "key": "johannis2",
+    "id": "johannisbeere-schwarz",
+    "x": -0.6,
+    "y": -10.8,
+    "alter": 0
+   },
+   {
+    "key": "beinwell1",
+    "id": "beinwell-bocking-14",
+    "x": -5.4,
+    "y": -6.2,
+    "alter": 0
+   },
+   {
+    "key": "hasel1",
+    "id": "hasel",
+    "x": -9,
+    "y": -14,
+    "alter": 0
+   },
+   {
+    "key": "baerlauch1",
+    "id": "baerlauch",
+    "x": -8.6,
+    "y": -13,
+    "alter": 0
+   },
+   {
+    "key": "baerlauch2",
+    "id": "baerlauch",
+    "x": -9.4,
+    "y": -13.1,
+    "alter": 0
+   },
+   {
+    "key": "erdbeere1",
+    "id": "walderdbeere",
+    "x": -3.2,
+    "y": -8.9,
+    "alter": 0
+   },
+   {
+    "key": "erdbeere2",
+    "id": "walderdbeere",
+    "x": -3.7,
+    "y": -9.2,
+    "alter": 0
+   },
+   {
+    "key": "erdbeere3",
+    "id": "walderdbeere",
+    "x": -4.6,
+    "y": -8.8,
+    "alter": 0
+   },
+   {
+    "key": "klee1",
+    "id": "weissklee",
+    "x": 1.2,
+    "y": -8.7,
+    "alter": 0
+   },
+   {
+    "key": "klee2",
+    "id": "weissklee",
+    "x": 2.8,
+    "y": -8.9,
+    "alter": 0
+   },
+   {
+    "key": "kohl1",
+    "id": "gruenkohl",
+    "x": 3,
+    "y": -5.8,
+    "alter": 0
+   },
+   {
+    "key": "kohl2",
+    "id": "gruenkohl",
+    "x": 3.6,
+    "y": -5.8,
+    "alter": 0
+   }
+  ],
+  "bestand": [
+   {
+    "key": "b:0",
+    "art": "willow",
+    "x": -5.07,
+    "y": 24.98,
+    "h": 6.5,
+    "r": 2.6
+   },
+   {
+    "key": "b:1",
+    "art": "apple",
+    "x": -7.5,
+    "y": 1.5,
+    "h": 5.2,
+    "r": 2.8
+   },
+   {
+    "key": "b:2",
+    "art": "tree",
+    "x": 8.31,
+    "y": 26.18,
+    "h": 12,
+    "r": 3.8
+   }
+  ],
+  "bauten": [
+   {
+    "key": "bau:7",
+    "typ": "gemuese",
+    "name": "Gemüsebeet",
+    "x": 5,
+    "y": -14,
+    "az": 0,
+    "o": {
+     "w": 4,
+     "d": 3
+    },
+    "arten": {
+     "kartoffel": 14,
+     "gruenkohl": 6
+    }
+   },
+   {
+    "key": "bau:8",
+    "typ": "insektenhotel",
+    "name": "Insektenhotel",
+    "x": -10,
+    "y": -6,
+    "az": 90,
+    "o": {}
+   }
+  ]
+ },
+ "aus": {
+  "jahr": 5,
+  "paare": [
+   {
+    "a": "apfel2",
+    "b": "apfel1",
+    "wirkung": "hilft",
+    "wodurch": "befruchter",
+    "staerke": 1,
+    "abstand_m": 6.2,
+    "satz": "Der Apfel ‚Rewena‘ und der Apfel ‚Rebella‘ befruchten sich gegenseitig, die Bienen fliegen die 6 m.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "beide": true,
+    "gruppe": 0
+   },
+   {
+    "a": "hasel1",
+    "b": "baerlauch1",
+    "wirkung": "hilft",
+    "wodurch": "schatten",
+    "staerke": 0.68,
+    "abstand_m": 1.1,
+    "satz": "Die Haselnuss gibt dem Bärlauch den Schatten, den er mag.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "menge": 4.1,
+    "gruppe": 1
+   },
+   {
+    "a": "hasel1",
+    "b": "baerlauch2",
+    "wirkung": "hilft",
+    "wodurch": "schatten",
+    "staerke": 0.68,
+    "abstand_m": 1,
+    "satz": "Die Haselnuss gibt dem Bärlauch den Schatten, den er mag.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "menge": 4.1,
+    "gruppe": 1
+   },
+   {
+    "a": "hasel1",
+    "b": "baerlauch1",
+    "wirkung": "hilft",
+    "wodurch": "boden",
+    "staerke": 0.26,
+    "abstand_m": 1.1,
+    "satz": "Das Laub der Haselnuss bleibt liegen: Es hält den Boden feucht und düngt den Bärlauch.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "gruppe": 3
+   },
+   {
+    "a": "hasel1",
+    "b": "baerlauch2",
+    "wirkung": "hilft",
+    "wodurch": "boden",
+    "staerke": 0.26,
+    "abstand_m": 1,
+    "satz": "Das Laub der Haselnuss bleibt liegen: Es hält den Boden feucht und düngt den Bärlauch.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "gruppe": 3
+   },
+   {
+    "a": "apfel1",
+    "b": "erdbeere2",
+    "wirkung": "hilft",
+    "wodurch": "boden",
+    "staerke": 0.26,
+    "abstand_m": 1.2,
+    "satz": "Das Laub des Apfels bleibt liegen: Es hält den Boden feucht und düngt die Walderdbeere.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "gruppe": 2
+   },
+   {
+    "a": "johannis2",
+    "b": "apfel2",
+    "wirkung": "hilft",
+    "wodurch": "bestaeubung",
+    "staerke": 0.26,
+    "abstand_m": 2.9,
+    "satz": "Die Schwarze Johannisbeere blüht vor dem Apfel und hält Hummeln und Wildbienen am Ort.",
+    "beleg": "erfahrung",
+    "zaehlt": true,
+    "gruppe": 4
+   },
+   {
+    "a": "apfel1",
+    "b": "erbse1",
+    "wirkung": "hilft",
+    "wodurch": "bestaeubung",
+    "staerke": 0.25,
+    "abstand_m": 3.9,
+    "satz": "Der Apfel blüht vor dem Erbsenstrauch und hält Hummeln und Wildbienen am Ort.",
+    "beleg": "erfahrung",
+    "zaehlt": true,
+    "gruppe": 5
+   },
+   {
+    "a": "beinwell1",
+    "b": "apfel1",
+    "wirkung": "hilft",
+    "wodurch": "mulch",
+    "staerke": 0.23,
+    "abstand_m": 2.3,
+    "satz": "Zwei- bis dreimal im Jahr geschnitten und unter den Apfel gelegt, hält der Beinwell den Boden feucht und gibt rund 4 g Stickstoff im Jahr.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "menge": 4,
+    "gruppe": 7
+   },
+   {
+    "a": "apfel1",
+    "b": "erdbeere1",
+    "wirkung": "hilft",
+    "wodurch": "boden",
+    "staerke": 0.21,
+    "abstand_m": 1.2,
+    "satz": "Das Laub des Apfels bleibt liegen: Es hält den Boden feucht und düngt die Walderdbeere.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "gruppe": 2
+   },
+   {
+    "a": "hasel1",
+    "b": "erdbeere2",
+    "wirkung": "hilft",
+    "wodurch": "bestaeubung",
+    "staerke": 0.21,
+    "abstand_m": 7.2,
+    "satz": "Die Haselnuss blüht vor der Walderdbeere und hält Hummeln und Wildbienen am Ort.",
+    "beleg": "erfahrung",
+    "zaehlt": true,
+    "gruppe": 6
+   },
+   {
+    "a": "hasel1",
+    "b": "erdbeere3",
+    "wirkung": "hilft",
+    "wodurch": "bestaeubung",
+    "staerke": 0.21,
+    "abstand_m": 6.8,
+    "satz": "Die Haselnuss blüht vor der Walderdbeere und hält Hummeln und Wildbienen am Ort.",
+    "beleg": "erfahrung",
+    "zaehlt": true,
+    "gruppe": 6
+   },
+   {
+    "a": "hasel1",
+    "b": "apfel1",
+    "wirkung": "hilft",
+    "wodurch": "bestaeubung",
+    "staerke": 0.2,
+    "abstand_m": 7.8,
+    "satz": "Die Haselnuss blüht vor dem Apfel und hält Hummeln und Wildbienen am Ort.",
+    "beleg": "erfahrung",
+    "zaehlt": true,
+    "gruppe": 9
+   },
+   {
+    "a": "hasel1",
+    "b": "johannis1",
+    "wirkung": "hilft",
+    "wodurch": "bestaeubung",
+    "staerke": 0.2,
+    "abstand_m": 7.7,
+    "satz": "Die Haselnuss blüht vor der Schwarzen Johannisbeere und hält Hummeln und Wildbienen am Ort.",
+    "beleg": "erfahrung",
+    "zaehlt": true,
+    "gruppe": 8
+   },
+   {
+    "a": "hasel1",
+    "b": "erdbeere1",
+    "wirkung": "hilft",
+    "wodurch": "bestaeubung",
+    "staerke": 0.2,
+    "abstand_m": 7.7,
+    "satz": "Die Haselnuss blüht vor der Walderdbeere und hält Hummeln und Wildbienen am Ort.",
+    "beleg": "erfahrung",
+    "zaehlt": true,
+    "gruppe": 6
+   },
+   {
+    "a": "hasel1",
+    "b": "johannis2",
+    "wirkung": "hilft",
+    "wodurch": "bestaeubung",
+    "staerke": 0.19,
+    "abstand_m": 9,
+    "satz": "Die Haselnuss blüht vor der Schwarzen Johannisbeere und hält Hummeln und Wildbienen am Ort.",
+    "beleg": "erfahrung",
+    "zaehlt": true,
+    "gruppe": 8
+   },
+   {
+    "a": "hasel1",
+    "b": "goumi1",
+    "wirkung": "hilft",
+    "wodurch": "bestaeubung",
+    "staerke": 0.15,
+    "abstand_m": 11.7,
+    "satz": "Die Haselnuss blüht vor dem Goumi und hält Hummeln und Wildbienen am Ort.",
+    "beleg": "erfahrung",
+    "zaehlt": true,
+    "gruppe": 10
+   },
+   {
+    "a": "erbse1",
+    "b": "baerlauch2",
+    "wirkung": "hilft",
+    "wodurch": "schatten",
+    "staerke": 0.14,
+    "abstand_m": 3.5,
+    "satz": "Der Erbsenstrauch gibt dem Bärlauch den Schatten, den er mag.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "menge": 0.8,
+    "gruppe": 11
+   },
+   {
+    "a": "apfel1",
+    "b": "erdbeere3",
+    "wirkung": "hilft",
+    "wodurch": "boden",
+    "staerke": 0.13,
+    "abstand_m": 1,
+    "satz": "Das Laub des Apfels bleibt liegen: Es hält den Boden feucht und düngt die Walderdbeere.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "gruppe": 2
+   },
+   {
+    "a": "erbse1",
+    "b": "baerlauch1",
+    "wirkung": "hilft",
+    "wodurch": "stickstoff",
+    "staerke": 0.07,
+    "abstand_m": 3,
+    "satz": "Der Erbsenstrauch gibt dem Bärlauch Stickstoff: 6 % dessen, was er braucht.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "menge": 0.02,
+    "gruppe": 12
+   },
+   {
+    "a": "klee1",
+    "b": "apfel2",
+    "wirkung": "hilft",
+    "wodurch": "stickstoff",
+    "staerke": 0.06,
+    "abstand_m": 1.1,
+    "satz": "Der Weißklee gibt dem Apfel Stickstoff: rund 0,9 g im Jahr, 2 % dessen, was er braucht.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "menge": 0.94,
+    "klein": true,
+    "gruppe": 13
+   },
+   {
+    "a": "erbse1",
+    "b": "apfel1",
+    "wirkung": "hilft",
+    "wodurch": "stickstoff",
+    "staerke": 0.05,
+    "abstand_m": 3.9,
+    "satz": "Der Erbsenstrauch gibt dem Apfel Stickstoff: rund 0,8 g im Jahr, 2 % dessen, was er braucht.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "menge": 0.83,
+    "klein": true,
+    "gruppe": 14
+   },
+   {
+    "a": "klee2",
+    "b": "apfel2",
+    "wirkung": "hilft",
+    "wodurch": "stickstoff",
+    "staerke": 0.05,
+    "abstand_m": 1,
+    "satz": "Der Weißklee gibt dem Apfel Stickstoff: rund 0,8 g im Jahr, 2 % dessen, was er braucht.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "menge": 0.78,
+    "klein": true,
+    "gruppe": 13
+   },
+   {
+    "a": "goumi1",
+    "b": "apfel1",
+    "wirkung": "hilft",
+    "wodurch": "stickstoff",
+    "staerke": 0.04,
+    "abstand_m": 3.9,
+    "satz": "Der Goumi gibt dem Apfel Stickstoff: rund 0,4 g im Jahr, unter 1 % dessen, was er braucht.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "menge": 0.36,
+    "klein": true,
+    "gruppe": 15
+   },
+   {
+    "a": "erbse1",
+    "b": "hasel1",
+    "wirkung": "hilft",
+    "wodurch": "stickstoff",
+    "staerke": 0.04,
+    "abstand_m": 4,
+    "satz": "Der Erbsenstrauch gibt der Haselnuss Stickstoff: rund 0,1 g im Jahr, 1 % dessen, was sie braucht.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "menge": 0.15,
+    "klein": true,
+    "gruppe": 16
+   },
+   {
+    "a": "erbse1",
+    "b": "erdbeere3",
+    "wirkung": "hilft",
+    "wodurch": "stickstoff",
+    "staerke": 0.04,
+    "abstand_m": 2.9,
+    "satz": "Der Erbsenstrauch gibt der Walderdbeere Stickstoff: 2 % dessen, was sie braucht.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "menge": 0.01,
+    "klein": true,
+    "gruppe": 17
+   }
+  ],
+  "gruppen": [
+   {
+    "a": [
+     "apfel2"
+    ],
+    "b": [
+     "apfel1"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "befruchter",
+    "staerke": 1,
+    "satz": "Der Apfel ‚Rewena‘ und der Apfel ‚Rebella‘ befruchten sich gegenseitig.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "beide": true
+   },
+   {
+    "a": [
+     "hasel1"
+    ],
+    "b": [
+     "baerlauch1",
+     "baerlauch2"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "schatten",
+    "staerke": 0.73,
+    "satz": "Die Haselnuss gibt zwei Pflanzen Bärlauch den Schatten, den sie mögen.",
+    "beleg": "gut",
+    "zaehlt": true
+   },
+   {
+    "a": [
+     "apfel1"
+    ],
+    "b": [
+     "erdbeere2",
+     "erdbeere1",
+     "erdbeere3"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "boden",
+    "staerke": 0.3,
+    "satz": "Das Laub des Apfels bleibt liegen: Es hält den Boden feucht und düngt drei Walderdbeeren.",
+    "beleg": "gut",
+    "zaehlt": true
+   },
+   {
+    "a": [
+     "hasel1"
+    ],
+    "b": [
+     "baerlauch1",
+     "baerlauch2"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "boden",
+    "staerke": 0.28,
+    "satz": "Das Laub der Haselnuss bleibt liegen: Es hält den Boden feucht und düngt zwei Pflanzen Bärlauch.",
+    "beleg": "gut",
+    "zaehlt": true
+   },
+   {
+    "a": [
+     "johannis2"
+    ],
+    "b": [
+     "apfel2"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "bestaeubung",
+    "staerke": 0.26,
+    "satz": "Die Schwarze Johannisbeere blüht vor dem Apfel und hält Hummeln und Wildbienen am Ort.",
+    "beleg": "erfahrung",
+    "zaehlt": true
+   },
+   {
+    "a": [
+     "apfel1"
+    ],
+    "b": [
+     "erbse1"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "bestaeubung",
+    "staerke": 0.25,
+    "satz": "Der Apfel blüht vor dem Erbsenstrauch und hält Hummeln und Wildbienen am Ort.",
+    "beleg": "erfahrung",
+    "zaehlt": true
+   },
+   {
+    "a": [
+     "hasel1"
+    ],
+    "b": [
+     "erdbeere2",
+     "erdbeere3",
+     "erdbeere1"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "bestaeubung",
+    "staerke": 0.24,
+    "satz": "Die Haselnuss blüht vor der Walderdbeere und hält Hummeln und Wildbienen am Ort.",
+    "beleg": "erfahrung",
+    "zaehlt": true
+   },
+   {
+    "a": [
+     "beinwell1"
+    ],
+    "b": [
+     "apfel1"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "mulch",
+    "staerke": 0.23,
+    "satz": "Der Schnitt des Beinwells, unter den Apfel gelegt, hält den Boden feucht und gibt rund 4 g Stickstoff im Jahr.",
+    "beleg": "gut",
+    "zaehlt": true
+   },
+   {
+    "a": [
+     "hasel1"
+    ],
+    "b": [
+     "johannis1",
+     "johannis2"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "bestaeubung",
+    "staerke": 0.22,
+    "satz": "Die Haselnuss blüht vor der Schwarzen Johannisbeere und hält Hummeln und Wildbienen am Ort.",
+    "beleg": "erfahrung",
+    "zaehlt": true
+   },
+   {
+    "a": [
+     "hasel1"
+    ],
+    "b": [
+     "apfel1"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "bestaeubung",
+    "staerke": 0.2,
+    "satz": "Die Haselnuss blüht vor dem Apfel und hält Hummeln und Wildbienen am Ort.",
+    "beleg": "erfahrung",
+    "zaehlt": true
+   },
+   {
+    "a": [
+     "hasel1"
+    ],
+    "b": [
+     "goumi1"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "bestaeubung",
+    "staerke": 0.15,
+    "satz": "Die Haselnuss blüht vor dem Goumi und hält Hummeln und Wildbienen am Ort.",
+    "beleg": "erfahrung",
+    "zaehlt": true
+   },
+   {
+    "a": [
+     "erbse1"
+    ],
+    "b": [
+     "baerlauch2"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "schatten",
+    "staerke": 0.14,
+    "satz": "Der Erbsenstrauch gibt dem Bärlauch den Schatten, den er mag.",
+    "beleg": "gut",
+    "zaehlt": true
+   },
+   {
+    "a": [
+     "erbse1"
+    ],
+    "b": [
+     "baerlauch1"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "stickstoff",
+    "staerke": 0.07,
+    "satz": "Der Erbsenstrauch gibt dem Bärlauch Stickstoff.",
+    "beleg": "gut",
+    "zaehlt": true
+   },
+   {
+    "a": [
+     "klee1",
+     "klee2"
+    ],
+    "b": [
+     "apfel2"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "stickstoff",
+    "staerke": 0.06,
+    "satz": "Zwei Pflanzen Weißklee geben dem Apfel Stickstoff: rund 1,7 g im Jahr.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "klein": true
+   },
+   {
+    "a": [
+     "erbse1"
+    ],
+    "b": [
+     "apfel1"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "stickstoff",
+    "staerke": 0.05,
+    "satz": "Der Erbsenstrauch gibt dem Apfel Stickstoff: rund 0,8 g im Jahr.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "klein": true
+   },
+   {
+    "a": [
+     "goumi1"
+    ],
+    "b": [
+     "apfel1"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "stickstoff",
+    "staerke": 0.04,
+    "satz": "Der Goumi gibt dem Apfel Stickstoff: rund 0,4 g im Jahr.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "klein": true
+   },
+   {
+    "a": [
+     "erbse1"
+    ],
+    "b": [
+     "hasel1"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "stickstoff",
+    "staerke": 0.04,
+    "satz": "Der Erbsenstrauch gibt der Haselnuss Stickstoff: rund 0,1 g im Jahr.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "klein": true
+   },
+   {
+    "a": [
+     "erbse1"
+    ],
+    "b": [
+     "erdbeere3"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "stickstoff",
+    "staerke": 0.04,
+    "satz": "Der Erbsenstrauch gibt der Walderdbeere Stickstoff.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "klein": true
+   }
+  ],
+  "je": {
+   "apfel1": {
+    "name": "Apfel ‚Rebella‘",
+    "stockwerk": "unterkrone",
+    "alter": 5,
+    "h": 3.6,
+    "breit": 3.4,
+    "naehr": "satt",
+    "licht": "gut",
+    "sonne_h": 15.5,
+    "sonne_h_10": 15.5,
+    "n": {
+     "braucht": 6,
+     "bekommt": 8
+    },
+    "traegt": 1,
+    "kg": 6.9,
+    "saetze": [
+     "Der Apfel steht richtig: 15½ Stunden Sonne am Tag im Juni, und der Boden reicht ihm.",
+     "Der Apfel ‚Rewena‘ und der Apfel ‚Rebella‘ befruchten sich gegenseitig, die Bienen fliegen die 6 m.",
+     "Zwei- bis dreimal im Jahr geschnitten und unter den Apfel gelegt, hält der Beinwell den Boden feucht und gibt rund 4 g Stickstoff im Jahr.",
+     "Die Haselnuss blüht vor dem Apfel und hält Hummeln und Wildbienen am Ort."
+    ]
+   },
+   "apfel2": {
+    "name": "Apfel ‚Rewena‘",
+    "stockwerk": "unterkrone",
+    "alter": 5,
+    "h": 3.8,
+    "breit": 3.3,
+    "naehr": "satt",
+    "licht": "gut",
+    "sonne_h": 15,
+    "sonne_h_10": 14.6,
+    "n": {
+     "braucht": 6,
+     "bekommt": 9
+    },
+    "traegt": 1,
+    "kg": 6.5,
+    "saetze": [
+     "Der Apfel steht richtig: 15 Stunden Sonne am Tag im Juni, und der Boden reicht ihm.",
+     "Der Apfel ‚Rewena‘ und der Apfel ‚Rebella‘ befruchten sich gegenseitig, die Bienen fliegen die 6 m.",
+     "Die Schwarze Johannisbeere blüht vor dem Apfel und hält Hummeln und Wildbienen am Ort."
+    ]
+   },
+   "erbse1": {
+    "name": "Erbsenstrauch",
+    "stockwerk": "strauch",
+    "alter": 5,
+    "h": 3.3,
+    "breit": 2.5,
+    "naehr": "satt",
+    "licht": "gut",
+    "sonne_h": 14.1,
+    "sonne_h_10": 13,
+    "n": {
+     "braucht": 1,
+     "bekommt": 2.6
+    },
+    "traegt": 1,
+    "kg": 0.3,
+    "saetze": [
+     "Der Erbsenstrauch steht richtig: 14 Stunden Sonne am Tag im Juni, und der Boden reicht ihm.",
+     "Der Apfel blüht vor dem Erbsenstrauch und hält Hummeln und Wildbienen am Ort."
+    ]
+   },
+   "goumi1": {
+    "name": "Goumi",
+    "stockwerk": "strauch",
+    "alter": 5,
+    "h": 2.4,
+    "breit": 1.9,
+    "naehr": "satt",
+    "licht": "gut",
+    "sonne_h": 15,
+    "sonne_h_10": 12.2,
+    "n": {
+     "braucht": 1,
+     "bekommt": 1.9
+    },
+    "traegt": 1,
+    "kg": 2.3,
+    "saetze": [
+     "Der Goumi steht richtig: 15 Stunden Sonne am Tag im Juni, und der Boden reicht ihm.",
+     "Die Haselnuss blüht vor dem Goumi und hält Hummeln und Wildbienen am Ort."
+    ]
+   },
+   "johannis1": {
+    "name": "Schwarze Johannisbeere ‚Titania‘",
+    "stockwerk": "strauch",
+    "alter": 5,
+    "h": 1.5,
+    "breit": 1.4,
+    "naehr": "knapp",
+    "licht": "gut",
+    "sonne_h": 13,
+    "sonne_h_10": 11.2,
+    "n": {
+     "braucht": 6,
+     "bekommt": 4.7
+    },
+    "traegt": 0.6,
+    "kg": 1.59,
+    "saetze": [
+     "Etwas knapp versorgt (78 %). Das Gras ringsum nimmt am meisten: Boden frei halten und mit Laub oder Rasenschnitt abdecken.",
+     "Sie blüht früh, und im Tal gibt es Spätfrost: Gerechnet ist mit einer Ernte in sieben von zehn Jahren.",
+     "Die Haselnuss blüht vor der Schwarzen Johannisbeere und hält Hummeln und Wildbienen am Ort."
+    ]
+   },
+   "johannis2": {
+    "name": "Schwarze Johannisbeere ‚Titania‘",
+    "stockwerk": "strauch",
+    "alter": 5,
+    "h": 1.6,
+    "breit": 1.4,
+    "naehr": "knapp",
+    "licht": "gut",
+    "sonne_h": 10.9,
+    "sonne_h_10": 9.6,
+    "n": {
+     "braucht": 6,
+     "bekommt": 4.7
+    },
+    "traegt": 0.6,
+    "kg": 1.69,
+    "saetze": [
+     "Etwas knapp versorgt (78 %). Das Gras ringsum nimmt am meisten: Boden frei halten und mit Laub oder Rasenschnitt abdecken.",
+     "Sie blüht früh, und im Tal gibt es Spätfrost: Gerechnet ist mit einer Ernte in sieben von zehn Jahren.",
+     "Die Haselnuss blüht vor der Schwarzen Johannisbeere und hält Hummeln und Wildbienen am Ort."
+    ]
+   },
+   "beinwell1": {
+    "name": "Beinwell ‚Bocking 14‘",
+    "stockwerk": "staude",
+    "alter": 5,
+    "h": 1,
+    "breit": 0.8,
+    "naehr": "satt",
+    "licht": "gut",
+    "sonne_h": 12.6,
+    "sonne_h_10": 10.4,
+    "n": {
+     "braucht": 11,
+     "bekommt": 10.7
+    },
+    "traegt": 1,
+    "kg": 0,
+    "saetze": [
+     "Der Beinwell steht richtig: 12½ Stunden Sonne am Tag im Juni, und der Boden reicht ihm."
+    ]
+   },
+   "hasel1": {
+    "name": "Haselnuss",
+    "stockwerk": "strauch",
+    "alter": 5,
+    "h": 3.1,
+    "breit": 2.3,
+    "naehr": "satt",
+    "licht": "gut",
+    "sonne_h": 14.7,
+    "sonne_h_10": 14.4,
+    "n": {
+     "braucht": 3,
+     "bekommt": 4.5
+    },
+    "traegt": 0.65,
+    "kg": 0.91,
+    "saetze": [
+     "Mit einer zweiten Pflanze in der Nähe trüge die Haselnuss mehr."
+    ]
+   },
+   "baerlauch1": {
+    "name": "Bärlauch",
+    "stockwerk": "boden",
+    "alter": 5,
+    "h": 0.2,
+    "breit": 0.2,
+    "naehr": "satt",
+    "licht": "gut",
+    "zuhell": true,
+    "sonne_h": 9.8,
+    "sonne_h_10": 8.5,
+    "n": {
+     "braucht": 6,
+     "bekommt": 30.2
+    },
+    "traegt": 1,
+    "kg": 0.1,
+    "saetze": [
+     "Der Bärlauch mag es schattig, hier scheint die Sonne 10 Stunden am Tag. Unter einem Baum oder Strauch fühlt er sich wohler.",
+     "Der Erbsenstrauch gibt ihm Stickstoff: 6 % dessen, was er braucht.",
+     "Das Laub der Haselnuss bleibt liegen: Es hält den Boden feucht und düngt den Bärlauch."
+    ]
+   },
+   "baerlauch2": {
+    "name": "Bärlauch",
+    "stockwerk": "boden",
+    "alter": 5,
+    "h": 0.2,
+    "breit": 0.2,
+    "naehr": "satt",
+    "licht": "gut",
+    "zuhell": true,
+    "sonne_h": 9.6,
+    "sonne_h_10": 8.1,
+    "n": {
+     "braucht": 6,
+     "bekommt": 31.2
+    },
+    "traegt": 1,
+    "kg": 0.1,
+    "saetze": [
+     "Der Bärlauch mag es schattig, hier scheint die Sonne 9½ Stunden am Tag. Unter einem Baum oder Strauch fühlt er sich wohler.",
+     "Das Laub der Haselnuss bleibt liegen: Es hält den Boden feucht und düngt den Bärlauch."
+    ]
+   },
+   "erdbeere1": {
+    "name": "Walderdbeere",
+    "stockwerk": "boden",
+    "alter": 5,
+    "h": 0.2,
+    "breit": 0.4,
+    "naehr": "satt",
+    "licht": "gut",
+    "sonne_h": 13.8,
+    "sonne_h_10": 9,
+    "n": {
+     "braucht": 6,
+     "bekommt": 11.2
+    },
+    "traegt": 1,
+    "kg": 0.09,
+    "saetze": [
+     "Die Walderdbeere steht richtig: 14 Stunden Sonne am Tag im Juni, und der Boden reicht ihr.",
+     "Das Laub des Apfels bleibt liegen: Es hält den Boden feucht und düngt die Walderdbeere.",
+     "Die Haselnuss blüht vor der Walderdbeere und hält Hummeln und Wildbienen am Ort."
+    ]
+   },
+   "erdbeere2": {
+    "name": "Walderdbeere",
+    "stockwerk": "boden",
+    "alter": 5,
+    "h": 0.2,
+    "breit": 0.4,
+    "naehr": "satt",
+    "licht": "gut",
+    "sonne_h": 13.3,
+    "sonne_h_10": 9.4,
+    "n": {
+     "braucht": 6,
+     "bekommt": 16.3
+    },
+    "traegt": 1,
+    "kg": 0.09,
+    "saetze": [
+     "Die Walderdbeere steht richtig: 13½ Stunden Sonne am Tag im Juni, und der Boden reicht ihr.",
+     "Das Laub des Apfels bleibt liegen: Es hält den Boden feucht und düngt die Walderdbeere.",
+     "Die Haselnuss blüht vor der Walderdbeere und hält Hummeln und Wildbienen am Ort."
+    ]
+   },
+   "erdbeere3": {
+    "name": "Walderdbeere",
+    "stockwerk": "boden",
+    "alter": 5,
+    "h": 0.2,
+    "breit": 0.4,
+    "naehr": "satt",
+    "licht": "gut",
+    "sonne_h": 10.9,
+    "sonne_h_10": 8.3,
+    "n": {
+     "braucht": 6,
+     "bekommt": 5.6
+    },
+    "traegt": 1,
+    "kg": 0.09,
+    "saetze": [
+     "Die Walderdbeere steht richtig: 11 Stunden Sonne am Tag im Juni, und der Boden reicht ihr.",
+     "Die Haselnuss blüht vor der Walderdbeere und hält Hummeln und Wildbienen am Ort.",
+     "Das Laub des Apfels bleibt liegen: Es hält den Boden feucht und düngt die Walderdbeere."
+    ]
+   },
+   "klee1": {
+    "name": "Weißklee",
+    "stockwerk": "boden",
+    "alter": 5,
+    "h": 0.1,
+    "breit": 0.7,
+    "naehr": "satt",
+    "licht": "gut",
+    "sonne_h": 9.7,
+    "sonne_h_10": 7.1,
+    "n": {
+     "braucht": 2,
+     "bekommt": 1.7
+    },
+    "traegt": 1,
+    "kg": 0,
+    "saetze": [
+     "Der Weißklee steht richtig: 9½ Stunden Sonne am Tag im Juni, und der Boden reicht ihm."
+    ]
+   },
+   "klee2": {
+    "name": "Weißklee",
+    "stockwerk": "boden",
+    "alter": 5,
+    "h": 0.1,
+    "breit": 0.6,
+    "naehr": "satt",
+    "licht": "gut",
+    "sonne_h": 9.7,
+    "sonne_h_10": 7.6,
+    "n": {
+     "braucht": 2,
+     "bekommt": 1.7
+    },
+    "traegt": 1,
+    "kg": 0,
+    "saetze": [
+     "Der Weißklee steht richtig: 9½ Stunden Sonne am Tag im Juni, und der Boden reicht ihm."
+    ]
+   },
+   "kohl1": {
+    "name": "Grünkohl",
+    "stockwerk": "staude",
+    "alter": 5,
+    "h": 0.8,
+    "breit": 0.5,
+    "naehr": "knapp",
+    "licht": "gut",
+    "sonne_h": 11,
+    "sonne_h_10": 8,
+    "n": {
+     "braucht": 20,
+     "bekommt": 12.5
+    },
+    "traegt": 0.85,
+    "kg": 0.85,
+    "saetze": [
+     "Etwas knapp versorgt (63 %). Das Gras ringsum nimmt am meisten: Boden frei halten und mit Laub oder Rasenschnitt abdecken."
+    ]
+   },
+   "kohl2": {
+    "name": "Grünkohl",
+    "stockwerk": "staude",
+    "alter": 5,
+    "h": 0.6,
+    "breit": 0.5,
+    "naehr": "knapp",
+    "licht": "gut",
+    "sonne_h": 9.3,
+    "sonne_h_10": 6.8,
+    "n": {
+     "braucht": 20,
+     "bekommt": 12.8
+    },
+    "traegt": 0.85,
+    "kg": 0.85,
+    "saetze": [
+     "Etwas knapp versorgt (64 %). Im Frühling drei Liter Kompost und eine Handvoll Hornspäne je m², dann wird er groß."
+    ]
+   },
+   "b:0": {
+    "name": "Weide",
+    "stockwerk": "strauch",
+    "heute": true,
+    "naehr": "satt",
+    "licht": "gut",
+    "traegt": 1,
+    "h": 8.1,
+    "breit": 6.3,
+    "kg": 0,
+    "saetze": [
+     "Die Weide steht heute schon da, 7 m hoch."
+    ]
+   },
+   "b:1": {
+    "name": "Apfelbaum",
+    "stockwerk": "unterkrone",
+    "heute": true,
+    "naehr": "satt",
+    "licht": "gut",
+    "traegt": 1,
+    "h": 5.4,
+    "breit": 5.8,
+    "kg": 28.74,
+    "saetze": [
+     "Der Apfelbaum steht heute schon da, 5 m hoch.",
+     "Rund 29 kg im Jahr kann man davon ernten."
+    ]
+   },
+   "b:2": {
+    "name": "Laubbaum",
+    "stockwerk": "krone",
+    "heute": true,
+    "naehr": "satt",
+    "licht": "gut",
+    "traegt": 1,
+    "h": 13.6,
+    "breit": 8.4,
+    "kg": 0,
+    "saetze": [
+     "Der Laubbaum steht heute schon da, 12 m hoch."
+    ]
+   }
+  },
+  "schichten": [
+   {
+    "id": "krone",
+    "name": "Hohe Bäume",
+    "stand": "da",
+    "keys": [
+     "b:2"
+    ],
+    "m2": 55.8,
+    "satz": "Ein Baum von heute."
+   },
+   {
+    "id": "unterkrone",
+    "name": "Kleine Bäume",
+    "stand": "da",
+    "keys": [
+     "apfel1",
+     "apfel2",
+     "b:1"
+    ],
+    "m2": 43.4,
+    "satz": "Zwei Apfelbäume, dazu ein Baum von heute."
+   },
+   {
+    "id": "strauch",
+    "name": "Sträucher",
+    "stand": "da",
+    "keys": [
+     "erbse1",
+     "goumi1",
+     "johannis1",
+     "johannis2",
+     "hasel1",
+     "b:0"
+    ],
+    "m2": 45.8,
+    "satz": "Zwei Schwarze Johannisbeeren, Erbsenstrauch, Goumi und eine weitere Art, dazu ein Strauch von heute."
+   },
+   {
+    "id": "staude",
+    "name": "Stauden und Kräuter",
+    "stand": "duenn",
+    "keys": [
+     "beinwell1",
+     "kohl1",
+     "kohl2"
+    ],
+    "m2": 0.9,
+    "satz": "Zwei Pflanzen Grünkohl, Beinwell – noch dünn."
+   },
+   {
+    "id": "boden",
+    "name": "Bodendecker",
+    "stand": "duenn",
+    "keys": [
+     "baerlauch1",
+     "baerlauch2",
+     "erdbeere1",
+     "erdbeere2",
+     "erdbeere3",
+     "klee1",
+     "klee2"
+    ],
+    "m2": 1.1,
+    "satz": "Drei Walderdbeeren, zwei Pflanzen Bärlauch, zwei Pflanzen Weißklee – noch dünn."
+   },
+   {
+    "id": "wurzel",
+    "name": "Wurzeln und Knollen",
+    "stand": "da",
+    "keys": [
+     "bau:7"
+    ],
+    "m2": 12,
+    "satz": "12 m² Gemüsebeet."
+   },
+   {
+    "id": "kletter",
+    "name": "Kletterpflanzen",
+    "stand": "fehlt",
+    "keys": [],
+    "m2": 0,
+    "satz": "Nichts klettert: An Wand, Zaun oder Baum ist noch Platz nach oben."
+   },
+   {
+    "id": "pilz",
+    "name": "Pilze am Stamm",
+    "stand": "fehlt",
+    "keys": [],
+    "m2": 0,
+    "satz": "Keine Pilze: Ein beimpfter Stamm im Schatten trägt drei bis fünf Jahre."
+   }
+  ],
+  "luecken": [
+   {
+    "id": "kompost",
+    "wichtig": 3,
+    "titel": "Kompost fehlt",
+    "satz": "Die Gemüsebeete brauchen mehr, als der Boden von selbst hergibt. Kompost aus dem eigenen Garten gleicht das aus.",
+    "fuellt": [
+     {
+      "id": "bau:kompost",
+      "name": "Kompost",
+      "n": 1,
+      "warum": "Eine Kammer gibt im Jahr rund 350 Liter: drei Liter je m² für gut 100 m² Beet.",
+      "platz": null
+     },
+     {
+      "id": "bau:pf-huehner",
+      "name": "Hühnerstall",
+      "n": 1,
+      "warum": "Ihr Mist bringt den Stickstoff, der dem Kompost fehlt, und Eier gibt es dazu; Futter muss man zukaufen.",
+      "platz": null
+     }
+    ],
+    "keys": []
+   },
+   {
+    "id": "stickstoff",
+    "wichtig": 2,
+    "titel": "Zu wenige Stickstoffsammler",
+    "satz": "Die Stickstoffsammler decken erst 2 % dessen, was Bäume und Beeren brauchen. Zwei Bäume und Sträucher sind knapp versorgt. Stickstoffsammler düngen ihre Nachbarn, Jahr für Jahr und von selbst.",
+    "fuellt": [
+     {
+      "id": "erbsenstrauch",
+      "name": "Erbsenstrauch",
+      "n": 2,
+      "warum": "Holt Stickstoff aus der Luft, gibt Samen und nährt Bienen (Mai).",
+      "platz": null
+     },
+     {
+      "id": "goumi",
+      "name": "Goumi (Vielblütige Ölweide)",
+      "n": 2,
+      "warum": "Holt Stickstoff aus der Luft, gibt Beeren und nährt Bienen (April–Mai).",
+      "platz": null
+     },
+     {
+      "id": "sanddorn-weiblich",
+      "name": "Sanddorn (weiblich)",
+      "n": 2,
+      "warum": "Holt Stickstoff aus der Luft, ist essbar und füttert Vögel im Winter. Trägt nur, wenn Sanddorn (männlich) in der Nähe steht.",
+      "platz": null
+     }
+    ],
+    "keys": [
+     "johannis1",
+     "johannis2"
+    ]
+   },
+   {
+    "id": "bluete:10",
+    "wichtig": 2,
+    "titel": "Blüten im Oktober",
+    "satz": "Im Oktober blüht an Bäumen, Sträuchern und Beeten nichts. Hummeln und Bienen finden dann zu wenig.",
+    "fuellt": [
+     {
+      "id": "kapuzinerkresse",
+      "name": "Kapuzinerkresse",
+      "n": 9,
+      "warum": "Blüht im Oktober.",
+      "platz": null
+     },
+     {
+      "id": "topinambur",
+      "name": "Topinambur",
+      "n": 13,
+      "warum": "Blüht im Oktober, ist essbar und verträgt Halbschatten.",
+      "platz": null
+     },
+     {
+      "id": "taubnessel",
+      "name": "Weiße Taubnessel",
+      "n": 16,
+      "warum": "Blüht im Oktober und verträgt Halbschatten.",
+      "platz": null
+     }
+    ]
+   },
+   {
+    "id": "boden",
+    "wichtig": 2,
+    "titel": "Nur Gras unter den Bäumen",
+    "satz": "Unter Bäumen und Sträuchern wächst auf 23 von 32 m² nur Gras. Es nimmt jungen Pflanzen Wasser und Stickstoff. Bodendecker oder eine Lage Laub helfen.",
+    "fuellt": [
+     {
+      "id": "walderdbeere",
+      "name": "Walderdbeere",
+      "n": 15,
+      "warum": "Schließt den Boden mit Ausläufern, gibt Früchte und verträgt Halbschatten.",
+      "platz": null
+     },
+     {
+      "id": "rotklee",
+      "name": "Rotklee",
+      "n": 15,
+      "warum": "Deckt den Boden und sammelt Stickstoff.",
+      "platz": null
+     },
+     {
+      "id": "giersch",
+      "name": "Giersch",
+      "n": 15,
+      "warum": "Wächst auch im tiefen Schatten.",
+      "platz": null
+     }
+    ],
+    "keys": [
+     "apfel1",
+     "erbse1",
+     "goumi1",
+     "johannis1",
+     "johannis2",
+     "hasel1"
+    ]
+   },
+   {
+    "id": "essen",
+    "wichtig": 2,
+    "titel": "Mehr zu essen",
+    "satz": "In zehn Jahren deckt der Garten 3 % der Energie und 23 % des Vitamin C für zwei. Am meisten bringen Nüsse, Beeren, Obstbäume und Wurzelgemüse.",
+    "fuellt": [
+     {
+      "id": "walnuss-nr26",
+      "name": "Walnuss ‚Nr. 26 (Geisenheim)‘",
+      "n": 1,
+      "warum": "Eine ausgewachsene Walnuss bringt rund 30 kg Nüsse im Jahr: Energie für zwei Menschen für 17 Tage, bei wenig Arbeit.",
+      "platz": null
+     },
+     {
+      "id": "erbsenstrauch",
+      "name": "Erbsenstrauch",
+      "n": 1,
+      "warum": "10 m² Erbsensträucher (1 Pflanzen) geben rund 0,65 kg mit 0,2 kg Eiweiß: So viel brauchen zwei Menschen in 2 Tagen.",
+      "platz": null
+     },
+     {
+      "id": "bau:pf-huehner",
+      "name": "Hühnerstall",
+      "n": 1,
+      "warum": "Vier Hühner legen rund 950 Eier im Jahr: 16 % des Eiweißes für zwei Menschen. Rund 180 kg Futter muss man zukaufen.",
+      "platz": null
+     }
+    ]
+   },
+   {
+    "id": "totholz",
+    "wichtig": 2,
+    "titel": "Totholz",
+    "satz": "Es fehlt altes Holz: Käfer, Wildbienen und Kröten leben darin. Und was man schneidet, wird so nicht zu Abfall.",
+    "fuellt": [
+     {
+      "id": "bau:hecke-frei",
+      "name": "Benjeshecke",
+      "n": 1,
+      "warum": "Schnittgut zwischen Pfosten geschichtet: in einem Nachmittag fertig, bald voller Leben.",
+      "platz": null,
+      "o": {
+       "hecke": "benjes"
+      }
+     },
+     {
+      "id": "ding:sz-totholz",
+      "name": "Totholz",
+      "n": 1,
+      "warum": "Ein alter Stamm, der liegen bleiben darf, am besten im Halbschatten.",
+      "platz": null
+     }
+    ]
+   },
+   {
+    "id": "schicht:kletter",
+    "wichtig": 1,
+    "titel": "Nichts klettert",
+    "satz": "An Wänden, Zäunen und alten Bäumen ist noch Platz nach oben: Trauben oder Kiwibeeren brauchen dort kaum Boden.",
+    "fuellt": [
+     {
+      "id": "wein-regent",
+      "name": "Weinrebe ‚Regent‘",
+      "n": 1,
+      "warum": "Ist essbar und füttert Vögel im Winter.",
+      "platz": null
+     },
+     {
+      "id": "wein-venus",
+      "name": "Tafeltraube ‚Venus‘",
+      "n": 1,
+      "warum": "Ist essbar.",
+      "platz": null
+     },
+     {
+      "id": "kiwibeere-weiki",
+      "name": "Kiwibeere (weiblich) ‚Weiki‘",
+      "n": 1,
+      "warum": "Ist essbar und verträgt Halbschatten. Trägt nur, wenn Kiwibeere (männlich) ‚Nostino‘ in der Nähe steht.",
+      "platz": null
+     }
+    ]
+   },
+   {
+    "id": "schicht:pilz",
+    "wichtig": 1,
+    "titel": "Keine Pilze",
+    "satz": "Ein beimpfter Stamm im Schatten trägt drei bis fünf Jahre Pilze, danach leben Käfer darin.",
+    "fuellt": [
+     {
+      "id": "ding:sz-pilzstaemme",
+      "name": "Stämme mit Pilzen",
+      "n": 1,
+      "warum": "Shiitake und Austernseitlinge auf eigenem Holz, die ersten im zweiten Herbst.",
+      "platz": null
+     }
+    ]
+   },
+   {
+    "id": "laub",
+    "wichtig": 1,
+    "titel": "Laub, das liegen bleibt",
+    "satz": "Igel und Blindschleichen brauchen einen Haufen Laub, den bis April niemand anrührt.",
+    "fuellt": [
+     {
+      "id": "bau:laubhaufen",
+      "name": "Laubhaufen",
+      "n": 1,
+      "warum": "Das Laub vom Rasen, in einer ruhigen Ecke aufgeschüttet.",
+      "platz": null
+     },
+     {
+      "id": "bau:igelhaus",
+      "name": "Igelhaus",
+      "n": 1,
+      "warum": "Hält Laub trocken und Katzen fern.",
+      "platz": null
+     }
+    ]
+   },
+   {
+    "id": "nisten",
+    "wichtig": 1,
+    "titel": "Nisthöhlen",
+    "satz": "Meisen holen im Mai viele tausend Raupen aus den Obstbäumen, finden hier aber keine Höhle.",
+    "fuellt": [
+     {
+      "id": "bau:nistkasten",
+      "name": "Nistkasten",
+      "n": 1,
+      "warum": "Loch 32 mm für Kohlmeisen, 2 bis 3 m hoch, nach Osten.",
+      "platz": null
+     }
+    ]
+   },
+   {
+    "id": "erde",
+    "wichtig": 1,
+    "titel": "Offene Erde",
+    "satz": "Drei von vier Wildbienenarten nisten im Boden und finden hier keine offene Erde. Ein Quadratmeter Sand in der Sonne genügt.",
+    "fuellt": [
+     {
+      "id": "bau:steinhaufen",
+      "name": "Steinhaufen mit Sand",
+      "n": 1,
+      "warum": "Sandbett davor für Wildbienen, warme Steine für Eidechsen.",
+      "platz": null
+     }
+    ]
+   }
+  ],
+  "essen": {
+   "jahr": 5,
+   "kg": 71.39,
+   "gegessen": 71.39,
+   "uebrig": 0,
+   "anteil": {
+    "energie": 0.0214,
+    "eiweiss": 0.0193,
+    "vitc": 0.1995
+   },
+   "tage": 8,
+   "monate": [
+    {
+     "frisch": [
+      {
+       "id": "gruenkohl",
+       "name": "Grünkohl",
+       "kg": 2.06
+      }
+     ],
+     "lager": [
+      {
+       "id": "apfel-rebella",
+       "name": "Apfel",
+       "kg": 7.02
+      },
+      {
+       "id": "kartoffel",
+       "name": "Kartoffel",
+       "kg": 1.96
+      },
+      {
+       "id": "johannisbeere-schwarz",
+       "name": "Schwarze Johannisbeere",
+       "kg": 0.27
+      },
+      {
+       "id": "hasel",
+       "name": "Haselnuss",
+       "kg": 0.08
+      },
+      {
+       "id": "erbsenstrauch",
+       "name": "Erbsenstrauch",
+       "kg": 0.02
+      }
+     ],
+     "kg": 11.42,
+     "teller": 47,
+     "anteil": {
+      "energie": 0.0373,
+      "eiweiss": 0.0354,
+      "vitc": 0.371
+     }
+    },
+    {
+     "frisch": [
+      {
+       "id": "gruenkohl",
+       "name": "Grünkohl",
+       "kg": 2.06
+      }
+     ],
+     "lager": [
+      {
+       "id": "apfel-rebella",
+       "name": "Apfel",
+       "kg": 7.02
+      },
+      {
+       "id": "kartoffel",
+       "name": "Kartoffel",
+       "kg": 1.96
+      },
+      {
+       "id": "johannisbeere-schwarz",
+       "name": "Schwarze Johannisbeere",
+       "kg": 0.27
+      },
+      {
+       "id": "hasel",
+       "name": "Haselnuss",
+       "kg": 0.08
+      },
+      {
+       "id": "erbsenstrauch",
+       "name": "Erbsenstrauch",
+       "kg": 0.02
+      }
+     ],
+     "kg": 11.42,
+     "teller": 47,
+     "anteil": {
+      "energie": 0.041,
+      "eiweiss": 0.0388,
+      "vitc": 0.4071
+     }
+    },
+    {
+     "frisch": [
+      {
+       "id": "baerlauch",
+       "name": "Bärlauch",
+       "kg": 0.07
+      }
+     ],
+     "lager": [
+      {
+       "id": "apfel-rebella",
+       "name": "Apfel",
+       "kg": 3.51
+      },
+      {
+       "id": "kartoffel",
+       "name": "Kartoffel",
+       "kg": 0.98
+      },
+      {
+       "id": "johannisbeere-schwarz",
+       "name": "Schwarze Johannisbeere",
+       "kg": 0.27
+      },
+      {
+       "id": "hasel",
+       "name": "Haselnuss",
+       "kg": 0.08
+      },
+      {
+       "id": "erbsenstrauch",
+       "name": "Erbsenstrauch",
+       "kg": 0.02
+      }
+     ],
+     "kg": 4.93,
+     "teller": 22,
+     "anteil": {
+      "energie": 0.0186,
+      "eiweiss": 0.0123,
+      "vitc": 0.1243
+     }
+    },
+    {
+     "frisch": [
+      {
+       "id": "baerlauch",
+       "name": "Bärlauch",
+       "kg": 0.07
+      }
+     ],
+     "lager": [
+      {
+       "id": "johannisbeere-schwarz",
+       "name": "Schwarze Johannisbeere",
+       "kg": 0.27
+      },
+      {
+       "id": "hasel",
+       "name": "Haselnuss",
+       "kg": 0.08
+      },
+      {
+       "id": "erbsenstrauch",
+       "name": "Erbsenstrauch",
+       "kg": 0.02
+      }
+     ],
+     "kg": 0.44,
+     "teller": 3,
+     "anteil": {
+      "energie": 0.0031,
+      "eiweiss": 0.0044,
+      "vitc": 0.0691
+     }
+    },
+    {
+     "frisch": [
+      {
+       "id": "baerlauch",
+       "name": "Bärlauch",
+       "kg": 0.07
+      }
+     ],
+     "lager": [
+      {
+       "id": "johannisbeere-schwarz",
+       "name": "Schwarze Johannisbeere",
+       "kg": 0.27
+      },
+      {
+       "id": "hasel",
+       "name": "Haselnuss",
+       "kg": 0.08
+      },
+      {
+       "id": "erbsenstrauch",
+       "name": "Erbsenstrauch",
+       "kg": 0.02
+      }
+     ],
+     "kg": 0.44,
+     "teller": 3,
+     "anteil": {
+      "energie": 0.003,
+      "eiweiss": 0.0043,
+      "vitc": 0.0669
+     }
+    },
+    {
+     "frisch": [
+      {
+       "id": "walderdbeere",
+       "name": "Walderdbeere",
+       "kg": 0.14
+      }
+     ],
+     "lager": [
+      {
+       "id": "johannisbeere-schwarz",
+       "name": "Schwarze Johannisbeere",
+       "kg": 0.27
+      },
+      {
+       "id": "hasel",
+       "name": "Haselnuss",
+       "kg": 0.08
+      },
+      {
+       "id": "erbsenstrauch",
+       "name": "Erbsenstrauch",
+       "kg": 0.02
+      }
+     ],
+     "kg": 0.51,
+     "teller": 3,
+     "anteil": {
+      "energie": 0.0033,
+      "eiweiss": 0.0045,
+      "vitc": 0.0437
+     }
+    },
+    {
+     "frisch": [
+      {
+       "id": "goumi",
+       "name": "Goumi (Vielblütige Ölweide)",
+       "kg": 2.3
+      },
+      {
+       "id": "johannisbeere-schwarz",
+       "name": "Schwarze Johannisbeere",
+       "kg": 0.27
+      },
+      {
+       "id": "walderdbeere",
+       "name": "Walderdbeere",
+       "kg": 0.14
+      }
+     ],
+     "lager": [
+      {
+       "id": "hasel",
+       "name": "Haselnuss",
+       "kg": 0.08
+      },
+      {
+       "id": "erbsenstrauch",
+       "name": "Erbsenstrauch",
+       "kg": 0.02
+      }
+     ],
+     "kg": 2.81,
+     "teller": 13,
+     "anteil": {
+      "energie": 0.0111,
+      "eiweiss": 0.0116,
+      "vitc": 0.1328
+     }
+    },
+    {
+     "frisch": [
+      {
+       "id": "kartoffel",
+       "name": "Kartoffel",
+       "kg": 0.98
+      },
+      {
+       "id": "erbsenstrauch",
+       "name": "Erbsenstrauch",
+       "kg": 0.05
+      }
+     ],
+     "lager": [
+      {
+       "id": "johannisbeere-schwarz",
+       "name": "Schwarze Johannisbeere",
+       "kg": 0.27
+      },
+      {
+       "id": "hasel",
+       "name": "Haselnuss",
+       "kg": 0.08
+      }
+     ],
+     "kg": 1.38,
+     "teller": 6,
+     "anteil": {
+      "energie": 0.0075,
+      "eiweiss": 0.011,
+      "vitc": 0.0742
+     }
+    },
+    {
+     "frisch": [
+      {
+       "id": "apfel-rebella",
+       "name": "Apfel",
+       "kg": 3.51
+      },
+      {
+       "id": "kartoffel",
+       "name": "Kartoffel",
+       "kg": 1.96
+      },
+      {
+       "id": "hasel",
+       "name": "Haselnuss",
+       "kg": 0.08
+      }
+     ],
+     "lager": [
+      {
+       "id": "johannisbeere-schwarz",
+       "name": "Schwarze Johannisbeere",
+       "kg": 0.27
+      },
+      {
+       "id": "erbsenstrauch",
+       "name": "Erbsenstrauch",
+       "kg": 0.02
+      }
+     ],
+     "kg": 5.85,
+     "teller": 25,
+     "anteil": {
+      "energie": 0.0233,
+      "eiweiss": 0.0178,
+      "vitc": 0.1615
+     }
+    },
+    {
+     "frisch": [
+      {
+       "id": "apfel-rebella",
+       "name": "Apfel",
+       "kg": 7.02
+      }
+     ],
+     "lager": [
+      {
+       "id": "kartoffel",
+       "name": "Kartoffel",
+       "kg": 1.96
+      },
+      {
+       "id": "johannisbeere-schwarz",
+       "name": "Schwarze Johannisbeere",
+       "kg": 0.27
+      },
+      {
+       "id": "hasel",
+       "name": "Haselnuss",
+       "kg": 0.08
+      },
+      {
+       "id": "erbsenstrauch",
+       "name": "Erbsenstrauch",
+       "kg": 0.02
+      }
+     ],
+     "kg": 9.36,
+     "teller": 41,
+     "anteil": {
+      "energie": 0.034,
+      "eiweiss": 0.0202,
+      "vitc": 0.2025
+     }
+    },
+    {
+     "frisch": [
+      {
+       "id": "gruenkohl",
+       "name": "Grünkohl",
+       "kg": 2.06
+      }
+     ],
+     "lager": [
+      {
+       "id": "apfel-rebella",
+       "name": "Apfel",
+       "kg": 7.02
+      },
+      {
+       "id": "kartoffel",
+       "name": "Kartoffel",
+       "kg": 1.96
+      },
+      {
+       "id": "johannisbeere-schwarz",
+       "name": "Schwarze Johannisbeere",
+       "kg": 0.27
+      },
+      {
+       "id": "hasel",
+       "name": "Haselnuss",
+       "kg": 0.08
+      },
+      {
+       "id": "erbsenstrauch",
+       "name": "Erbsenstrauch",
+       "kg": 0.02
+      }
+     ],
+     "kg": 11.42,
+     "teller": 47,
+     "anteil": {
+      "energie": 0.0386,
+      "eiweiss": 0.0366,
+      "vitc": 0.3833
+     }
+    },
+    {
+     "frisch": [
+      {
+       "id": "gruenkohl",
+       "name": "Grünkohl",
+       "kg": 2.06
+      }
+     ],
+     "lager": [
+      {
+       "id": "apfel-rebella",
+       "name": "Apfel",
+       "kg": 7.02
+      },
+      {
+       "id": "kartoffel",
+       "name": "Kartoffel",
+       "kg": 1.96
+      },
+      {
+       "id": "johannisbeere-schwarz",
+       "name": "Schwarze Johannisbeere",
+       "kg": 0.27
+      },
+      {
+       "id": "hasel",
+       "name": "Haselnuss",
+       "kg": 0.08
+      },
+      {
+       "id": "erbsenstrauch",
+       "name": "Erbsenstrauch",
+       "kg": 0.02
+      }
+     ],
+     "kg": 11.42,
+     "teller": 47,
+     "anteil": {
+      "energie": 0.0373,
+      "eiweiss": 0.0354,
+      "vitc": 0.371
+     }
+    }
+   ],
+   "alt_kg": 28.7,
+   "ohne": [],
+   "verlauf": [
+    {
+     "jahr": 1,
+     "kg": 50,
+     "energie": 0.0139,
+     "eiweiss": 0.0128,
+     "vitc": 0.1166
+    },
+    {
+     "jahr": 2,
+     "kg": 52,
+     "energie": 0.0143,
+     "eiweiss": 0.0137,
+     "vitc": 0.1431
+    },
+    {
+     "jahr": 3,
+     "kg": 53,
+     "energie": 0.0147,
+     "eiweiss": 0.014,
+     "vitc": 0.16
+    },
+    {
+     "jahr": 4,
+     "kg": 70,
+     "energie": 0.0207,
+     "eiweiss": 0.0181,
+     "vitc": 0.1965
+    },
+    {
+     "jahr": 5,
+     "kg": 71,
+     "energie": 0.0214,
+     "eiweiss": 0.0193,
+     "vitc": 0.1995
+    },
+    {
+     "jahr": 6,
+     "kg": 72,
+     "energie": 0.022,
+     "eiweiss": 0.0198,
+     "vitc": 0.2026
+    },
+    {
+     "jahr": 7,
+     "kg": 75,
+     "energie": 0.0232,
+     "eiweiss": 0.021,
+     "vitc": 0.2073
+    },
+    {
+     "jahr": 8,
+     "kg": 80,
+     "energie": 0.0249,
+     "eiweiss": 0.0223,
+     "vitc": 0.2138
+    },
+    {
+     "jahr": 9,
+     "kg": 84,
+     "energie": 0.0264,
+     "eiweiss": 0.0229,
+     "vitc": 0.2204
+    },
+    {
+     "jahr": 10,
+     "kg": 88,
+     "energie": 0.0279,
+     "eiweiss": 0.0236,
+     "vitc": 0.227
+    },
+    {
+     "jahr": 11,
+     "kg": 92,
+     "energie": 0.029,
+     "eiweiss": 0.0239,
+     "vitc": 0.2312
+    },
+    {
+     "jahr": 12,
+     "kg": 96,
+     "energie": 0.0301,
+     "eiweiss": 0.0241,
+     "vitc": 0.2354
+    },
+    {
+     "jahr": 13,
+     "kg": 100,
+     "energie": 0.0312,
+     "eiweiss": 0.0244,
+     "vitc": 0.2397
+    },
+    {
+     "jahr": 14,
+     "kg": 104,
+     "energie": 0.0322,
+     "eiweiss": 0.0246,
+     "vitc": 0.2438
+    },
+    {
+     "jahr": 15,
+     "kg": 108,
+     "energie": 0.0333,
+     "eiweiss": 0.0249,
+     "vitc": 0.248
+    },
+    {
+     "jahr": 16,
+     "kg": 112,
+     "energie": 0.0344,
+     "eiweiss": 0.0252,
+     "vitc": 0.2522
+    },
+    {
+     "jahr": 17,
+     "kg": 116,
+     "energie": 0.0355,
+     "eiweiss": 0.0254,
+     "vitc": 0.2565
+    },
+    {
+     "jahr": 18,
+     "kg": 119,
+     "energie": 0.0366,
+     "eiweiss": 0.0257,
+     "vitc": 0.2606
+    },
+    {
+     "jahr": 19,
+     "kg": 123,
+     "energie": 0.0377,
+     "eiweiss": 0.026,
+     "vitc": 0.2648
+    },
+    {
+     "jahr": 20,
+     "kg": 127,
+     "energie": 0.0387,
+     "eiweiss": 0.0262,
+     "vitc": 0.269
+    }
+   ],
+   "mehr": [
+    {
+     "id": "walnuss-nr26",
+     "satz": "Eine ausgewachsene Walnuss bringt rund 30 kg Nüsse im Jahr: Energie für zwei Menschen für 17 Tage, bei wenig Arbeit.",
+     "n": 1
+    },
+    {
+     "id": "kartoffel",
+     "satz": "10 m² Kartoffeln (40 Pflanzen) geben rund 36 kg: Energie für zwei Menschen für 5 Tage, und sie lagern 6 Monate.",
+     "n": 24
+    },
+    {
+     "id": "erbsenstrauch",
+     "satz": "10 m² Erbsensträucher (1 Pflanzen) geben rund 0,65 kg mit 0,2 kg Eiweiß: So viel brauchen zwei Menschen in 2 Tagen.",
+     "n": 1
+    },
+    {
+     "id": "bau:pf-huehner",
+     "satz": "Vier Hühner legen rund 950 Eier im Jahr: 16 % des Eiweißes für zwei Menschen. Rund 180 kg Futter muss man zukaufen.",
+     "n": 1
+    },
+    {
+     "id": "johannisbeere-schwarz",
+     "satz": "Vitamin C im Winter: die Schwarze Johannisbeere, 177 mg in 100 g, eingemacht oder getrocknet.",
+     "n": 6
+    }
+   ],
+   "vorsicht": [],
+   "satz": "Nach fünf Jahren kommen rund 71 kg im Jahr zusammen, davon 29 kg von den alten Obstbäumen. Für zwei Menschen sind das 2 % der Energie (8 Tage satt), 2 % des Eiweißes und 20 % des Vitamin C."
+  },
+  "tiere": [
+   {
+    "id": "mauerbiene",
+    "name": "Mauerbienen",
+    "stand": "wohnt",
+    "nuetzt": "bestäuben die Obstblüte",
+    "hat": [
+     "Blüten",
+     "Insektenhotel"
+    ],
+    "fehlt": [],
+    "satz": "Alles da: Blüten das ganze Flugjahr über und ein Insektenhotel."
+   },
+   {
+    "id": "igel",
+    "name": "Igel",
+    "stand": "wohnt",
+    "nuetzt": "frisst nachts Käfer, Raupen und Schnecken",
+    "hat": [
+     "Schnecken",
+     "Sträucher am Rand",
+     "Bach"
+    ],
+    "fehlt": [],
+    "satz": "Alles da: Schnecken, die Sträucher am Rand und der Bach."
+   },
+   {
+    "id": "hummel",
+    "name": "Hummeln",
+    "stand": "kommt",
+    "nuetzt": "bestäuben Obst und Beeren schon bei 5 °C, wenn Honigbienen noch drinnen bleiben",
+    "hat": [
+     "Blüten"
+    ],
+    "fehlt": [
+     {
+      "satz": "Ein Haufen Totholz fehlt.",
+      "id": "bau:hecke-frei",
+      "o": {
+       "hecke": "benjes"
+      }
+     }
+    ],
+    "satz": "Nur zu Besuch. Zum Bleiben fehlt ein Haufen Totholz."
+   },
+   {
+    "id": "kohlmeise",
+    "name": "Kohlmeisen",
+    "stand": "kommt",
+    "nuetzt": "holen im Mai Raupen aus den Obstbäumen",
+    "hat": [
+     "Raupen"
+    ],
+    "fehlt": [
+     {
+      "satz": "Ein Nistkasten fehlt.",
+      "id": "bau:nistkasten"
+     }
+    ],
+    "satz": "Nur zu Besuch. Zum Bleiben fehlt ein Nistkasten."
+   },
+   {
+    "id": "erdkroete",
+    "name": "Erdkröten",
+    "stand": "kommt",
+    "nuetzt": "fressen Schnecken und Asseln",
+    "hat": [
+     "Schnecken",
+     "Bach"
+    ],
+    "fehlt": [
+     {
+      "satz": "Ein Haufen Totholz fehlt.",
+      "id": "bau:hecke-frei",
+      "o": {
+       "hecke": "benjes"
+      }
+     }
+    ],
+    "satz": "Nur zu Besuch. Zum Bleiben fehlt ein Haufen Totholz."
+   },
+   {
+    "id": "zitronenfalter",
+    "name": "Zitronenfalter",
+    "stand": "fehlt",
+    "nuetzt": "fliegt als einer der ersten Falter im Jahr",
+    "hat": [
+     "Sträucher am Rand"
+    ],
+    "fehlt": [
+     {
+      "satz": "Der Faulbaum fehlt.",
+      "id": "faulbaum"
+     }
+    ],
+    "satz": "Noch nicht hier: Es fehlt der Faulbaum."
+   }
+  ],
+  "bluete": {
+   "monate": [
+    {
+     "wert": 0,
+     "wer": []
+    },
+    {
+     "wert": 2.9,
+     "wer": [
+      "Haselnuss"
+     ]
+    },
+    {
+     "wert": 23.5,
+     "wer": [
+      "Weide",
+      "Haselnuss"
+     ]
+    },
+    {
+     "wert": 61,
+     "wer": [
+      "Apfelbaum",
+      "Weide",
+      "Apfel",
+      "Goumi",
+      "Schwarze Johannisbeere",
+      "Walderdbeere"
+     ]
+    },
+    {
+     "wert": 54.9,
+     "wer": [
+      "Apfelbaum",
+      "Apfel",
+      "Erbsenstrauch",
+      "Goumi",
+      "Schwarze Johannisbeere",
+      "Beinwell"
+     ]
+    },
+    {
+     "wert": 2.1,
+     "wer": [
+      "Weißklee",
+      "Gemüse in Blüte",
+      "Beinwell",
+      "Grünkohl",
+      "Bärlauch"
+     ]
+    },
+    {
+     "wert": 1.9,
+     "wer": [
+      "Gemüse in Blüte",
+      "Weißklee",
+      "Grünkohl"
+     ]
+    },
+    {
+     "wert": 1.9,
+     "wer": [
+      "Gemüse in Blüte",
+      "Weißklee",
+      "Grünkohl"
+     ]
+    },
+    {
+     "wert": 1.5,
+     "wer": [
+      "Weißklee",
+      "Gemüse in Blüte"
+     ]
+    },
+    {
+     "wert": 0,
+     "wer": []
+    },
+    {
+     "wert": 0,
+     "wer": []
+    },
+    {
+     "wert": 0,
+     "wer": []
+    }
+   ],
+   "luecken": [
+    10
+   ]
+  },
+  "boden": {
+   "bedeckt": 0.29,
+   "offen_m2": 22.8,
+   "satz": "Unter Bäumen und Sträuchern wächst auf 23 von 32 m² nur Gras. Es nimmt jungen Pflanzen Wasser und Stickstoff. Bodendecker oder eine Lage Laub helfen.",
+   "kompost_l": 0
+  },
+  "arbeit": {
+   "selbst": {
+    "mehrjaehrig": 0.88,
+    "satz": "15 von 17 Pflanzen kommen jedes Jahr von selbst wieder, zwei sät man neu."
+   },
+   "std_jahr": 15.9,
+   "std_woche": 0.5,
+   "erst": 5.5,
+   "pflanzen": {
+    "jung": 3.1,
+    "reif": 4.3
+   },
+   "mon": [
+    0.4,
+    0.9,
+    0.9,
+    0.8,
+    1.4,
+    1.7,
+    3.9,
+    2.4,
+    2.1,
+    1,
+    0.2,
+    0.1
+   ],
+   "groesste": [
+    {
+     "name": "Ernten",
+     "h": 6.3
+    },
+    {
+     "name": "Gemüse säen, pflanzen, jäten",
+     "h": 4.5
+    },
+    {
+     "name": "Gießen",
+     "h": 2.2
+    }
+   ],
+   "satz": "Das macht etwa 16 Stunden Arbeit im Jahr, von Mai bis September eine halbe Stunde in der Woche; am meisten kosten „Ernten“ und „Gemüse säen, pflanzen, jäten“. Im ersten Sommer kommen 5½ Stunden Gießen dazu."
+  },
+  "saetze": {
+   "gut": [
+    {
+     "satz": "Der Apfel ‚Rebella‘ und der Apfel ‚Rewena‘ haben einen Befruchter in Flugweite.",
+     "keys": [
+      "apfel1",
+      "apfel2"
+     ]
+    },
+    {
+     "satz": "Der Erbsenstrauch, der Goumi und der Weißklee holen Stickstoff aus der Luft und geben den Nachbarn rund 28 g im Jahr – so viel, wie in 200 g Hornspänen steckt.",
+     "keys": [
+      "erbse1",
+      "goumi1",
+      "klee1",
+      "klee2"
+     ]
+    },
+    {
+     "satz": "Mauerbienen und Igel finden hier Futter und ein Zuhause.",
+     "keys": []
+    }
+   ],
+   "fehlt": [
+    {
+     "satz": "Die Gemüsebeete brauchen mehr, als der Boden von selbst hergibt. Kompost aus dem eigenen Garten gleicht das aus.",
+     "keys": [],
+     "luecke": "kompost"
+    },
+    {
+     "satz": "Die Stickstoffsammler decken erst 2 % dessen, was Bäume und Beeren brauchen. Zwei Bäume und Sträucher sind knapp versorgt. Stickstoffsammler düngen ihre Nachbarn, Jahr für Jahr und von selbst.",
+     "keys": [
+      "johannis1",
+      "johannis2"
+     ],
+     "luecke": "stickstoff"
+    },
+    {
+     "satz": "Im Oktober blüht an Bäumen, Sträuchern und Beeten nichts. Hummeln und Bienen finden dann zu wenig.",
+     "keys": [],
+     "luecke": "bluete:10"
+    }
+   ],
+   "kurz": "Der Apfel ‚Rebella‘ und der Apfel ‚Rewena‘ haben einen Befruchter in Flugweite. Die Gemüsebeete brauchen mehr, als der Boden von selbst hergibt. Kompost aus dem eigenen Garten gleicht das aus."
+  }
+ },
+ "vergleich": {
+  "satz": "1,7 kg mehr Ernte im Jahr, neu zu Hause: Hummeln und 1½ Stunden mehr Arbeit im Jahr.",
+  "teile": [
+   {
+    "was": "essen",
+    "satz": "1,7 kg mehr Ernte im Jahr.",
+    "gut": true
+   },
+   {
+    "was": "tiere",
+    "satz": "Neu zu Hause: Hummeln.",
+    "gut": true
+   },
+   {
+    "was": "arbeit",
+    "satz": "1½ Stunden mehr Arbeit im Jahr.",
+    "gut": false
+   }
+  ]
+ },
+ "platz": {
+  "x": 3.5,
+  "y": -4.5,
+  "sonne_h": 13.3,
+  "satz": "13½ Stunden Sonne im Juni, Platz bis ausgewachsen, nah genug für den Apfel und den Grünkohl."
+ }
+}

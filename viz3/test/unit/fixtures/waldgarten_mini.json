@@ -1,0 +1,264 @@
+{
+  "version": 1,
+  "stand": "2026-12-23",
+  "_hinweis": "Nur für die Einheitentests: vierzehn Arten mit runden, geschätzten Zahlen. Die echten stehen in viz3/extra/waldgarten/dist/gartenplaner/waldgarten.json.",
+  "quellen": {
+    "beispiel": { "titel": "Beispielwerte für die Tests, nicht belegt", "url": "https://example.org/" }
+  },
+  "boden": { "stickstoff_g_m2": 8, "satz": "Frischer Auenlehm liefert von selbst etwa 8 g Stickstoff je m² im Jahr nach.", "quellen": ["beispiel"] },
+  "arten": {
+    "apfel": {
+      "stockwerk": "unterkrone",
+      "wurzel": { "tiefe_m": 1, "form": "herz" },
+      "zehrt": 2,
+      "gibt": { "laub": "mild" },
+      "licht": { "braucht_h": [4, 7], "vertraegt_schatten": 1, "wirft": 0.7 },
+      "wasser": 3,
+      "frost_bluete": true,
+      "bienen": { "pollen": 3, "nektar": 3, "wild": ["Mauerbiene", "Hummel"] },
+      "voegel": { "futter": [10, 11, 12], "nest": true },
+      "isst": [
+        { "teil": "Äpfel", "kg_reif": [25, 45], "essbar": 0.9, "ab_jahr": 4, "monate": [9, 10], "kcal_100g": 54, "eiweiss_100g": 0.3, "vitc_mg": 12, "lagert_monate": 5, "wie": "frisch" }
+      ],
+      "arbeit_min_jahr": [40, 45],
+      "bleibt_jahre": 50,
+      "quellen": ["beispiel"]
+    },
+    "walnuss": {
+      "stockwerk": "krone",
+      "wurzel": { "tiefe_m": 2, "form": "pfahl" },
+      "zehrt": 1,
+      "gibt": { "laub": "hemmend" },
+      "licht": { "braucht_h": [6, 8], "vertraegt_schatten": 0, "wirft": 0.85 },
+      "wasser": 3,
+      "frost_bluete": true,
+      "hemmt": ["apfel", "schicht:kraut", "beinwell-bocking-14"],
+      "grund": "Laub und Wurzeln geben Juglon ab, das viele andere Pflanzen schlecht vertragen.",
+      "bienen": { "pollen": 1, "nektar": 0 },
+      "voegel": { "futter": [9, 10, 11], "nest": true },
+      "isst": [
+        { "teil": "Nüsse", "kg_reif": [20, 40], "essbar": 0.42, "ab_jahr": 10, "monate": [9, 10], "kcal_100g": 660, "eiweiss_100g": 15, "vitc_mg": 2, "lagert_monate": 12, "wie": "getrocknet" }
+      ],
+      "arbeit_min_jahr": [15, 60],
+      "bleibt_jahre": 100,
+      "quellen": ["beispiel"]
+    },
+    "erbsenstrauch": {
+      "stockwerk": "strauch",
+      "wurzel": { "tiefe_m": 1.2, "form": "pfahl" },
+      "zehrt": 0,
+      "gibt": { "stickstoff_g_m2": 8, "laub": "mild" },
+      "licht": { "braucht_h": [5, 8], "vertraegt_schatten": 0, "wirft": 0.5 },
+      "wasser": 2,
+      "wind": "schuetzt",
+      "bienen": { "pollen": 3, "nektar": 4 },
+      "voegel": { "futter": [8, 9] },
+      "isst": [
+        { "teil": "Samen", "kg_reif": [0.3, 1], "essbar": 1, "ab_jahr": 4, "monate": [8], "kcal_100g": 330, "eiweiss_100g": 25, "lagert_monate": 12, "wie": "gekocht" }
+      ],
+      "arbeit_min_jahr": [10, 15],
+      "bleibt_jahre": 40,
+      "quellen": ["beispiel"]
+    },
+    "goumi": {
+      "stockwerk": "strauch",
+      "wurzel": { "tiefe_m": 0.8, "form": "herz" },
+      "zehrt": 0,
+      "gibt": { "stickstoff_g_m2": 8, "laub": "mild" },
+      "licht": { "braucht_h": [4, 6], "vertraegt_schatten": 1, "wirft": 0.6 },
+      "wasser": 3,
+      "bienen": { "pollen": 2, "nektar": 4 },
+      "isst": [
+        { "teil": "Beeren", "kg_reif": [3, 6], "essbar": 0.85, "ab_jahr": 4, "monate": [7], "kcal_100g": 60, "eiweiss_100g": 1.2, "vitc_mg": 15, "lagert_monate": 0, "wie": "frisch" }
+      ],
+      "arbeit_min_jahr": [10, 20],
+      "bleibt_jahre": 30,
+      "quellen": ["beispiel"]
+    },
+    "hasel": {
+      "stockwerk": "strauch",
+      "wurzel": { "tiefe_m": 0.8, "form": "flach" },
+      "zehrt": 1,
+      "gibt": { "laub": "mild", "humus": 1 },
+      "licht": { "braucht_h": [3, 6], "vertraegt_schatten": 2, "wirft": 0.75 },
+      "wasser": 3,
+      "wind": "schuetzt",
+      "bienen": { "pollen": 4, "nektar": 0, "wild": ["Honigbiene"] },
+      "voegel": { "futter": [9, 10, 11], "nest": true },
+      "isst": [
+        { "teil": "Nüsse", "kg_reif": [2, 5], "essbar": 0.42, "ab_jahr": 4, "monate": [9], "kcal_100g": 640, "eiweiss_100g": 13, "vitc_mg": 4, "lagert_monate": 10, "wie": "getrocknet" }
+      ],
+      "arbeit_min_jahr": [10, 30],
+      "bleibt_jahre": 60,
+      "quellen": ["beispiel"]
+    },
+    "johannisbeere-schwarz": {
+      "stockwerk": "strauch",
+      "wurzel": { "tiefe_m": 0.4, "form": "flach" },
+      "zehrt": 2,
+      "gibt": { "laub": "mild" },
+      "licht": { "braucht_h": [3, 5], "vertraegt_schatten": 2, "wirft": 0.6 },
+      "wasser": 4,
+      "bienen": { "pollen": 2, "nektar": 3 },
+      "isst": [
+        { "teil": "Beeren", "kg_reif": [2.5, 4.5], "essbar": 0.97, "ab_jahr": 2, "monate": [7], "kcal_100g": 57, "eiweiss_100g": 1.3, "vitc_mg": 177, "lagert_monate": 10, "wie": "eingemacht" }
+      ],
+      "arbeit_min_jahr": [10, 25],
+      "bleibt_jahre": 15,
+      "quellen": ["beispiel"]
+    },
+    "holunder": {
+      "stockwerk": "strauch",
+      "wurzel": { "tiefe_m": 0.6, "form": "flach" },
+      "zehrt": 2,
+      "gibt": { "laub": "mild", "humus": 1 },
+      "licht": { "braucht_h": [3, 6], "vertraegt_schatten": 2, "wirft": 0.8 },
+      "wasser": 4,
+      "bienen": { "pollen": 2, "nektar": 1 },
+      "voegel": { "futter": [8, 9], "nest": true },
+      "isst": [
+        { "teil": "Beeren", "kg_reif": [6, 12], "essbar": 0.9, "ab_jahr": 3, "monate": [9], "kcal_100g": 60, "eiweiss_100g": 2, "vitc_mg": 25, "lagert_monate": 10, "wie": "eingemacht" }
+      ],
+      "arbeit_min_jahr": [10, 20],
+      "bleibt_jahre": 25,
+      "quellen": ["beispiel"]
+    },
+    "beinwell-bocking-14": {
+      "stockwerk": "staude",
+      "wurzel": { "tiefe_m": 1.5, "form": "pfahl" },
+      "zehrt": 2,
+      "gibt": { "mulch_kg": 2.5, "tiefwurzler": true, "laub": "mild" },
+      "licht": { "braucht_h": [3, 5], "vertraegt_schatten": 2, "wirft": 0.7 },
+      "wasser": 4,
+      "bienen": { "pollen": 2, "nektar": 3, "wild": ["Gartenhummel"] },
+      "arbeit_min_jahr": [10, 15],
+      "bleibt_jahre": 20,
+      "quellen": ["beispiel"]
+    },
+    "baerlauch": {
+      "stockwerk": "boden",
+      "wurzel": { "tiefe_m": 0.15, "form": "flach" },
+      "zehrt": 1,
+      "gibt": { "humus": 1 },
+      "licht": { "braucht_h": [0, 3], "vertraegt_schatten": 3, "wirft": 0.3 },
+      "wasser": 4,
+      "bienen": { "pollen": 2, "nektar": 2 },
+      "isst": [
+        { "teil": "Blätter", "kg_reif": [0.05, 0.15], "essbar": 0.95, "ab_jahr": 2, "monate": [3, 4, 5], "kcal_100g": 25, "eiweiss_100g": 1, "vitc_mg": 150, "lagert_monate": 0, "wie": "frisch" }
+      ],
+      "arbeit_min_jahr": [2, 1],
+      "bleibt_jahre": 30,
+      "quellen": ["beispiel"]
+    },
+    "weissklee": {
+      "stockwerk": "boden",
+      "wurzel": { "tiefe_m": 0.4, "form": "auslaeufer" },
+      "zehrt": 0,
+      "gibt": { "stickstoff_g_m2": 12 },
+      "licht": { "braucht_h": [4, 6], "vertraegt_schatten": 1, "wirft": 0.4 },
+      "wasser": 3,
+      "bienen": { "pollen": 3, "nektar": 4, "wild": ["Steinhummel"] },
+      "arbeit_min_jahr": [1, 1],
+      "bleibt_jahre": 5,
+      "quellen": ["beispiel"]
+    },
+    "walderdbeere": {
+      "stockwerk": "boden",
+      "wurzel": { "tiefe_m": 0.2, "form": "auslaeufer" },
+      "zehrt": 1,
+      "gibt": {},
+      "licht": { "braucht_h": [2, 4], "vertraegt_schatten": 2, "wirft": 0.4 },
+      "wasser": 3,
+      "bienen": { "pollen": 2, "nektar": 1 },
+      "isst": [
+        { "teil": "Früchte", "kg_reif": [0.05, 0.15], "essbar": 0.97, "ab_jahr": 1, "monate": [6, 7], "kcal_100g": 35, "eiweiss_100g": 0.7, "vitc_mg": 60, "lagert_monate": 0, "wie": "frisch" }
+      ],
+      "arbeit_min_jahr": [3, 2],
+      "bleibt_jahre": 6,
+      "quellen": ["beispiel"]
+    },
+    "gruenkohl": {
+      "stockwerk": "staude",
+      "wurzel": { "tiefe_m": 0.5, "form": "flach" },
+      "zehrt": 3,
+      "licht": { "braucht_h": [4, 6], "vertraegt_schatten": 1, "wirft": 0.5 },
+      "wasser": 3,
+      "isst": [
+        { "teil": "Blätter", "kg_reif": [0.8, 1.2], "essbar": 0.6, "ab_jahr": 0, "monate": [11, 12, 1, 2], "kcal_100g": 40, "eiweiss_100g": 4, "vitc_mg": 105, "lagert_monate": 0, "wie": "gekocht" }
+      ],
+      "arbeit_min_jahr": [15, 15],
+      "bleibt_jahre": 1,
+      "quellen": ["beispiel"]
+    },
+    "kartoffel": {
+      "stockwerk": "wurzel",
+      "wurzel": { "tiefe_m": 0.4, "form": "flach" },
+      "zehrt": 3,
+      "licht": { "braucht_h": [5, 7], "vertraegt_schatten": 0, "wirft": 0.5 },
+      "wasser": 3,
+      "isst": [
+        { "teil": "Knollen", "kg_reif": [0.7, 1.1], "essbar": 0.85, "ab_jahr": 0, "monate": [8, 9], "kcal_100g": 73, "eiweiss_100g": 2, "vitc_mg": 17, "lagert_monate": 6, "wie": "gekocht" }
+      ],
+      "arbeit_min_jahr": [12, 12],
+      "bleibt_jahre": 1,
+      "quellen": ["beispiel"]
+    },
+    "weissdorn": {
+      "stockwerk": "strauch",
+      "wurzel": { "tiefe_m": 1, "form": "herz" },
+      "zehrt": 1,
+      "gibt": { "laub": "mild" },
+      "licht": { "braucht_h": [3, 6], "vertraegt_schatten": 2, "wirft": 0.7 },
+      "wasser": 3,
+      "wind": "schuetzt",
+      "bienen": { "pollen": 2, "nektar": 3 },
+      "voegel": { "futter": [10, 11, 12, 1, 2], "nest": true },
+      "arbeit_min_jahr": [10, 20],
+      "bleibt_jahre": 80,
+      "quellen": ["beispiel"]
+    }
+  },
+  "beziehungen": [
+    { "a": "schnittlauch", "b": "apfel", "wirkung": "hilft", "wodurch": "abwehr", "radius_m": 1, "satz": "Schnittlauch am Stamm soll Schorf am Apfel mindern.", "beleg": "umstritten", "quellen": ["beispiel"] },
+    { "a": "rasen", "b": "obstbaum", "wirkung": "stoert", "wodurch": "wurzelraum", "radius_m": 1, "satz": "Gras am Stamm nimmt jungen Obstbäumen Wasser und Stickstoff.", "beleg": "gut", "quellen": ["beispiel"] },
+    { "a": "johannisbeere-schwarz", "b": "gattung:Pinus", "wirkung": "stoert", "wodurch": "krankheit", "radius_m": 200, "satz": "Der Säulenrost wechselt zwischen Schwarzer Johannisbeere und fünfnadeligen Kiefern.", "beleg": "gut", "quellen": ["beispiel"], "beide": true }
+  ],
+  "tiere": {
+    "hummel": {
+      "name": "Hummeln",
+      "braucht": { "nahrung": [["pollen", "nektar"]], "wohnung": ["totholz", "laub", "wiese", "kompost"] },
+      "nuetzt": "bestäuben Obst und Beeren schon bei 5 °C, wenn Honigbienen noch drinnen bleiben",
+      "monate": [3, 4, 5, 6, 7, 8, 9, 10]
+    },
+    "mauerbiene": {
+      "name": "Mauerbienen",
+      "braucht": { "nahrung": ["pollen"], "wohnung": ["stengel", "totholz"] },
+      "nuetzt": "bestäuben die Obstblüte",
+      "monate": [4, 5]
+    },
+    "igel": {
+      "name": "Igel",
+      "braucht": { "nahrung": ["schnecken", "insekten", "wuermer"], "wohnung": ["igelhaus", "laub", "hecke"], "wasser": true },
+      "nuetzt": "frisst nachts Käfer, Raupen und Schnecken",
+      "monate": [4, 5, 6, 7, 8, 9, 10]
+    },
+    "kohlmeise": {
+      "name": "Kohlmeisen",
+      "braucht": { "nahrung": ["raupen", "insekten"], "wohnung": ["nistkasten", "hoehle"] },
+      "nuetzt": "holen im Mai Raupen aus den Obstbäumen",
+      "monate": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    },
+    "zitronenfalter": {
+      "name": "Zitronenfalter",
+      "braucht": { "nahrung": ["pflanze:faulbaum"], "wohnung": ["hecke", "baum"] },
+      "nuetzt": "fliegt als einer der ersten Falter im Jahr",
+      "monate": [3, 4, 5, 7, 8]
+    },
+    "erdkroete": {
+      "name": "Erdkröten",
+      "braucht": { "nahrung": ["schnecken", "insekten"], "wohnung": ["totholz", "stein", "laub"], "wasser": true },
+      "nuetzt": "fressen Schnecken und Asseln",
+      "monate": [3, 4, 5, 6, 7, 8, 9, 10]
+    }
+  }
+}
