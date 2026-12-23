@@ -56,7 +56,7 @@ with lib.browser() as b:
     # ---- start: nothing of the planner ----
     def start():
         st = J("""({ panel: !!document.getElementById('gplan'), btn: !!document.getElementById('gplanbtn'), data: GPLAN.data.st, g3: !!GPLAN.G3.group,
-          programs: GAME.R.info.programs.length, mem: GAME.R.info.memory, heap: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : null,
+          programs: GAME.R.info.programs.filter(p => !p.pavAnkunft).length, mem: GAME.R.info.memory, heap: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : null,
           gcol: GAME.COL.filter(c => c[6] === 'gplan').length, hooks: SITEPLAN.hooks.length, saved: SAVE.raw('pav-gplan-v1') })""")
         print('start', json.dumps(st), flush=True)
         G['p0'] = st['programs']; G['mem0'] = st['mem']
@@ -97,7 +97,7 @@ with lib.browser() as b:
           return GPLAN.RULES.inPoly(q[0], q[1], B) ? q : [best.m[0] - n[0] * 0.5, best.m[1] - n[1] * 0.5]; })()""")
         G['edge'] = pt
         # shader programs: one frame of the plan view without the plants, then with them (the same view)
-        E("GAME.step(0.1); GAME.shot()"); pA = E("GAME.R.info.programs.length")
+        E("GAME.step(0.1); GAME.shot()"); pA = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
         E("window.PA0 = new Set((GAME.R.info.programs || []).map(p => p.cacheKey))")
         E(f"GPLAN.add('{G['apple']}', -3.5, -8.5)")
         E(f"GPLAN.add('{G['apple']}', {pt[0]}, {pt[1]})")
@@ -106,7 +106,8 @@ with lib.browser() as b:
         # the guild far enough (> 30 m) from the lonely apple that a cultivar in its middle cannot pollinate it
         n = E(f"GPLAN.placeGuild('{gid[0]}', 10, -38)") if gid else 0
         E("GAME.step(0.3)"); time.sleep(0.5); E("GAME.step(0.3); GAME.shot()")
-        pB = E("GAME.R.info.programs.length"); G['pB'] = pB
+        # (Hubert's tractor arrives when it likes: what is new because of it is not the planner's)
+        pB = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length") - E("(GAME.R.info.programs || []).filter(p => !p.pavAnkunft && !PA0.has(p.cacheKey) && /^Tractor/.test(p.name)).length"); G['pB'] = pB
         ck('no new shader programs for the planned plants (trees, mounds; plan view)', pB <= pA,
            f'{pA} -> {pB} ' + E("(GAME.R.info.programs || []).filter(p => !PA0.has(p.cacheKey)).map(p => p.name + ' ' + String(p.cacheKey).slice(0, 900)).join(' || ')"))
         W = J("GPLAN.warnings.map(w => [w.level, w.key, w.items, w.text])")
@@ -141,8 +142,8 @@ with lib.browser() as b:
         # shader programs in the 3D garden: the same views without and with the planned plants (trees, bushes, perennials, blossom)
         pv = []
         for view in ("-3.5, -16.5, 1.7, 8, 4, 62", "5.2, -33.2, 1.7, 135, -6, 62"):
-            E(f"GPLAN.setShow(false); GPLAN.setAge(10); GAME.view({view}); GAME.step(0.2); GAME.shot()"); a = E("GAME.R.info.programs.length")
-            E(f"GPLAN.setShow(true); GAME.step(0.2); GAME.shot()"); b2 = E("GAME.R.info.programs.length")
+            E(f"GPLAN.setShow(false); GPLAN.setAge(10); GAME.view({view}); GAME.step(0.2); GAME.shot()"); a = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
+            E(f"GPLAN.setShow(true); GAME.step(0.2); GAME.shot()"); b2 = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
             pv.append((a, b2))
         ck('3D garden: no new shader programs for the planned plants (same views without and with them)', all(b2 <= a for a, b2 in pv), str(pv))
         stats = {}
@@ -161,7 +162,7 @@ with lib.browser() as b:
         ck('walking into the apple’s trunk stops before it', r['y'] < -8.5 - 0.1, json.dumps(r))
         # seasons: with the planner open on site its month counts (closed: the game's date) – blossom in April, autumn in October
         E("GPLAN.open(); GPLAN.siteMode(true); GAME.step(0.1)")
-        pC = E("GAME.R.info.programs.length")
+        pC = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
         for m, name in ((4, 'april'), (10, 'oktober'), (1, 'januar')):
             E(f"GPLAN.setShade({m}, 14); GPLAN.setAge(10); GAME.view(-3.5, -16.5, 1.7, 8, 4, 62); GAME.step(0.2)")
             st = J("GPLAN.G3.stats")
@@ -170,7 +171,7 @@ with lib.browser() as b:
             lib.shot(pg, OUT, f'd_gilde_10_jahre_{name}')
             print('season', name, json.dumps(st), flush=True)
             if m == 4: ck('April: blossom on the trees', st['dots'] > 10, json.dumps(st))
-        pD = E("GAME.R.info.programs.length")
+        pD = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
         ck('no new shader programs for blossom and fruit', pD <= pC, f'{pC} -> {pD}')
         E("GPLAN.setShade(6, 14); GPLAN.siteMode(false); GAME.step(0.1)")
     section('ages', ages)
@@ -226,7 +227,7 @@ with lib.browser() as b:
         name = E(f"GPLAN.M.fullName(GPLAN.data.db.byId.get('{G['apple']}'))")
         # the figure 1.3 m south of the apple, looking at it (and down a little)
         E(f"GAME.view({it['x']}, {it['y'] - 1.3}, 1.7, 0, -24, 62); GAME.step(0.1); GAME.shot()")
-        pA = E("GAME.R.info.programs.length")
+        pA = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
         labels = []
         for k in steps:
             best = J("GAME.step(0.05).best"); labels.append(best)
@@ -246,7 +247,7 @@ with lib.browser() as b:
         # (since „Garten gestalten“ the planner also says gplan:schritt {} for every step of „Rückgängig“ – counted here are the steps of planting)
         ck('planting: events gplan:schritt for each step and gplan:gepflanzt with the plant',
            'gplan:gepflanzt' in json.dumps(evs) and sum(1 for e in evs if e[0] == 'gplan:schritt' and (e[1] or {}).get('schritt')) == len(steps), json.dumps(evs)[:300])
-        E("GAME.step(0.1); GAME.shot()"); pB = E("GAME.R.info.programs.length")
+        E("GAME.step(0.1); GAME.shot()"); pB = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
         ck('planting: no new shader programs for hole, heap, stake and the young tree', pB <= pA, f'{pA} -> {pB}')
         lib.shot(pg, OUT, 'k_gepflanzt')
         # „im Garten: aus“ hides only the planned plants
@@ -312,7 +313,7 @@ with lib.browser() as b:
     # ---- shader programs and textures per program ----
     def gl():
         E("GPLAN.setAge(10); GPLAN.setShow(true); GAME.go('garten'); GAME.view(-3.5, -16.5, 1.7, 8, 4, 62); GAME.step(0.2); GAME.shot()")
-        st = J("({ programs: GAME.R.info.programs.length, mem: GAME.R.info.memory })")
+        st = J("({ programs: GAME.R.info.programs.filter(p => !p.pavAnkunft).length, mem: GAME.R.info.memory })")
         print('programs at start', G.get('p0'), 'now', st['programs'], 'memory at start', G.get('mem0'), 'now', st['mem'], flush=True)
         ok, r = lib.check_gl(pg, 16)
         ck('every shader program within 16 textures, none broken', ok, f"max frag {r['maxFrag']}, bad {r['bad'][:2]}, broken {r['broken'][:2]}")

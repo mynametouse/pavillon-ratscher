@@ -46,7 +46,13 @@ jobs:
               for ln in open(f):
                   for t in ln.split('#', 1)[0].split():
                       if t not in tests: tests.append(t)
-          inc = [{'key': re.sub(r'[^A-Za-z0-9_-]+', '-', t).strip('-')[:40], 'test': t, 'check': i == 0} for i, t in enumerate(tests)]
+          # two or three topics share a machine (23.12.2026): getting one ready takes as long as half a topic, and with thirty branches testing at once
+          # the twenty machines were the bottleneck. smoke with the quick checks stays alone. run.py goes on after a red one; its log names it.
+          rest, n = tests[1:], 3 if len(tests) > 13 else 2 if len(tests) > 3 else 1
+          k = -(-len(rest) // n)
+          groups = [['smoke']] + [rest[i::k] for i in range(k)] if rest else [['smoke']]
+          key = lambda g: re.sub(r'[^A-Za-z0-9_-]+', '-', '-'.join(g)).strip('-')[:90]
+          inc = [{'key': key(g), 'test': ' '.join(g), 'check': i == 0} for i, g in enumerate(groups)]
           print('m=' + json.dumps({'include': inc}))
           EOF
 
@@ -85,14 +91,15 @@ jobs:
           npm ci --prefix viz3 --no-audit --no-fund
           npm ci --prefix tools/check --no-audit --no-fund
           pip install playwright
-          timeout 300 python -m playwright install --with-deps chromium || python -m playwright install chromium
+          # (without --with-deps since 23.12.2026: the machine has all libraries; it only fetched Japanese, Thai and Cyrillic fonts, 75 s each time)
+          timeout 300 python -m playwright install chromium
       - name: Schnellprüfung (Bauen, Lint, Format, Abhängigkeiten, Einheitentests, Typen)
         if: matrix.check
         run: bash tools/check.sh
       - name: Bauen wie veröffentlicht
         run: python viz3/build.py --fast --min
       - name: Test ${{ matrix.test }}
-        run: python viz3/test/run.py --serve '${{ matrix.test }}'
+        run: python viz3/test/run.py --serve ${{ matrix.test }}
       - name: Bilder und Protokolle aufheben
         if: always()
         uses: actions/upload-artifact@v4
