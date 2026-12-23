@@ -7,6 +7,7 @@
 //   GGHIRN.setze(o) … set and shown · GGHIRN.reicht(o) → ids of the things it is enough for
 import { V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
+import { ABEND } from '../time/abend.js'; // v26
 import { markDirty } from '../core/assets.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBAU } from '../gbau/gb_modus.js';
@@ -207,10 +208,6 @@ export const GGHIRN = (() => {
     GBAU.setze(it.id, { schilder: L });
   }
   // ---------------- the glowing trunk after sunset: its slits warm, the nearest one with one of the garden's lent lights ----------------
-  const dunkel = () => {
-    const N = window.DN;
-    return N && N.active ? !!(N.state && N.state.sunEl < 4) : window.MODE_NOW === 'dusk' || window.MODE_NOW === 'night';
-  };
   let naechste = null,
     uhr = 0;
   KERN.tick(dt => {
@@ -218,7 +215,7 @@ export const GGHIRN = (() => {
     uhr = 0;
     naechste = null;
     if (!GBAU.state || !GBAU.state.items.some(q => q.typ === 'stammlampe')) return;
-    const an = dunkel(),
+    const an = ABEND.an, // (v26: with all lights of the evening)
       o = an ? KERN.where() : null;
     if (GBHIRN3D.nacht(an)) markDirty(true);
     if (!o) return;

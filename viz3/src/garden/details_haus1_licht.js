@@ -246,12 +246,8 @@ export const FENSTERLICHT = (() => {
   };
   // panes that glow as a whole (a glass house with a lamp in it): F = [[corner × 4 (low left, low right, high right, high left)] …]
   const scheiben = (g, F, lampen, k = 1) => neu(g, netz(F.map(E => [E, 1])), lampen, null, k);
-  // how dark it is outside, 0 … 1: after sunset the lamps win only slowly over the light of the sky
-  const dunkel = () => {
-    const D = LATE.DN || window.DN;
-    if (!D || !D.active || !D.state) return 0;
-    return glatt(1, -9, D.state.sunEl);
-  };
+  // how dark it is outside, 0 … 1: after sunset the lamps win only slowly over the light of the sky (v26: time/abend.js, for all lights the same)
+  const dunkel = () => (LATE.ABEND ? LATE.ABEND.tief : 0);
   // the eye in a room (render/modes.js): by day it opens as in the pavilion, at night, by the lamp, it closes a little. e: what the hour gives for the pavilion's rooms → for one who stands at x, y with the feet at z, in the bungalow or the washhouse
   const RAEUME = [BLD.bungalow, BLD.washhouse];
   const auge = (x, y, z, e) =>

@@ -13,7 +13,7 @@ import { scene } from '../core/head.js';
 import { markDirty } from '../core/assets.js';
 import { DOORS } from '../core/geo.js';
 import { P } from '../game/walkable.js';
-import { DN } from '../time/daynight.js';
+import { ABEND } from '../time/abend.js'; // v26
 import { GLAMPS } from '../garden/garten_kit.js';
 import { GARTEN } from '../garden/garten_in.js';
 import { worldOf } from '../garden/site_base.js';
@@ -388,7 +388,7 @@ export const GGINNENFENSTER = (() => {
         H.delete(id);
         markDirty(true);
       }
-    const n = !GB3D.LIVE.size ? 0 : DN.mode === 'night' ? 1 : FENSTERLICHT.dunkel(),
+    const n = !GB3D.LIVE.size ? 0 : ABEND.tief,
       o = KERN.where ? KERN.where() : null;
     if (n <= 0.02 || !o) {
       for (const h of H.values()) h.zk = h.zf = h.zd = 0;
