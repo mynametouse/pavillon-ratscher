@@ -316,7 +316,7 @@ export const FERTIGUNG = (() => {
     }
   );
   // (at rest it waits over the magazine behind it, its yoke out of everybody's way)
-  const ARMP = [0.02, -0.74, 1.4];
+  const ARMP = [-0.04, -0.75, 1.446];
   mach(
     'fert-arm',
     'Greifarm auf Säule',

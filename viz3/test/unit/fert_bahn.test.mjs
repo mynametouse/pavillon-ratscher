@@ -341,7 +341,9 @@ test('the eye: the screen front left never stands between it and the tool, the e
   for (const { o, mass, P } of programme)
     for (const w of gang(P, 0.6)) {
       const kind = FBLICK.art(w.s),
-        p = P.platz[0];
+        p = P.platz[0],
+        arm = FBLICK.auge(FBLICK.art(w.s, { arm: true }), w, P);
+      assert.ok(FBLICK.frei(arm.p, arm.z) && FBLICK.frei(arm.p, [p[0], p[1], M.Z0 + 0.2]), 'with the arm: ' + w.s.id);
       for (const uhr of [0, 22, 67]) {
         const wo = JSON.stringify([o, mass, w.s.id, kind, uhr]);
         // a board on its way: over its place, over the table at the right

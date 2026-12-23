@@ -70,7 +70,7 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
 ## Kosten
 
 - Vor dem Öffnen läuft nichts. `KERN.tick` nur für Kamerafahrt und Entwurf, beides kehrt sofort um, wenn nichts offen ist.
-- Fräse bei der Arbeit: 35.600 Dreiecke für das Brett, rund 23.000 für die Maschine, ein Netz für alle Späne; 0,2 ms je Bild im Mittel. Sechs neue Shader-Programme beim ersten Zusehen (Lack, Metall, matt, Glas, Licht, Holz mit Maserung).
+- Fräse bei der Arbeit: 28.400 Dreiecke für das Brett, rund 35.000 für Maschine, Gestell, Werkzeuge und Spanner, ein Netz für alle Späne. Je Bild waren es in V25 im Mittel 0,2 ms, für die neue Maschine ist das noch nicht gemessen. Sechs neue Shader-Programme beim ersten Zusehen (Lack, Metall, matt, Glas, Licht, Holz mit Maserung).
 - Licht: zwei Lampen aus dem Vorrat (`KERN.lights.borrow`), keine neuen. Solange die Fräse läuft oder man durch die Halle geht, liegt der Schattenkasten der Sonne nur um die Halle (`CAMSET.schatten`, 16 × 16 m): feinere
   Schatten, weniger zu zeichnen.
 - Einrichten: 0,5 s auf der langsamen Testmaschine (vorher 4,5 s beim ersten Mal). Halle mit Linie: rund 310 Zeichenaufrufe im ganzen Bild. Der Gang braucht keine neuen Programme, je Halt einmal 5 bis 10 ms.
@@ -79,15 +79,19 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
 
 - Eigene Zahlen von Falko: eine Woche mitmessen, dann stimmt die Rechnung für ihn.
 - Frage an Falko: Werden die Leisten aus einer vorher verleimten Platte gesägt? Dann kommt eine zweite Leimzeit dazu, sie ist nicht eingerechnet.
-- Ein Maschinenprogramm (Datei für die Fräse) gibt es bewusst noch nicht.
+- Ein Maschinenprogramm (Datei für die Fräse) gibt es bewusst noch nicht. Ein Messprogramm für den Funk-Taster ebenso wenig, das steht auch so im Blatt.
+- Um Arm und offene Fräse gehört in echt ein Zaun oder ein Lichtvorhang. Die Texte sagen es, gezeichnet ist er nicht.
+- Die Handzeiten der neuen Schritte (auf Maß sägen 5 Minuten, einlegen und wenden 2,2 Minuten, Rüsten der Fräse 6 Minuten am Tag) sind angenommen wie die anderen.
 - Gravur und Tauchen sind Schritte der Rechnung, zu sehen sind Laser und Tauchbad nur als Maschinen. In Bewegung sind bisher Fräse und Greifarm, im Gang auch
   Kappsäge und Trockenkammer.
 - Der Ton der Fräse ist gerechnet und noch von niemandem gehört (im Prüfstand gibt es keinen).
 
 ## Tests
 
-`viz3/test/natur_fertigung.py` mit den Teilen `fraese`, `kette`, `brett`, `einrichten` (mit Greifarm und dem Gang durch die Halle); Einheitentests `viz3/test/unit/natur_fertigung.test.mjs` (Maße des fertigen Bretts, Zeiten, Kette, Zelle, Aufstellungen, Platzsuche und
-freie Sicht auf dem echten Grundstück, Tragfähigkeit der Hallen, Halte und Wege des Gangs).
+Im Browser: `viz3/test/natur_fertigung.py` mit den Teilen `fraese`, `kette`, `brett` (Grenzen, Eintippen, Rüstblatt auch als PDF), `einrichten` (mit Greifarm und dem Gang durch die Halle).
+
+Einheitentests in `viz3/test/unit/`: `natur_fertigung` (Kette, Zelle, Aufstellungen, Platzsuche und freie Sicht auf dem echten Grundstück, Tragfähigkeit der Hallen, Halte und Wege des Gangs), `fert_mass` (Maßblatt), `fert_bahn` (Programm, Wege, Zeiten, Maße des fertigen Bretts), `fert_fraese` und `fert_teile` (Modelle),
+`fert_blatt` (Grenzen in Sätzen, Rüstblatt, Lageskizze), `fert_arm` (Reichweite, das Brett kommt genau in die Ecke, nichts stößt an Portal, Tisch, Magazin oder Säule).
 
 ## Für den Lead
 

@@ -50,8 +50,8 @@ export const FBLICK = (() => {
         fov: 60,
       };
     }
-    // arm, magazine and router in one picture
-    if (kind === 'zelle') return { z: [-0.5, 0.5, 0.95], p: [1.25 - 0.16 * sin(uhr * 0.13), 2.5, 1.9], fov: 46 };
+    // router, arm, stack and table in one picture, from the front: the arm works at the right
+    if (kind === 'zelle') return { z: [-0.66, 0.1, 0.96], p: [-0.42 + 0.14 * sin(uhr * 0.13), 2.35, 1.95], fov: 46 };
     // the whole machine while its axes look for their zero
     if (kind === 'start') return { z: [0.06, -0.02, 0.98], p: [-0.6 + 0.12 * sin(uhr * 0.2), 1.24, 1.52], fov: 46 };
     if (kind === 'person') return { z: [p[0] * 0.6, p[1] + 0.02, Z0 + 0.03], p: [-0.12, 0.98, 1.5], fov: 48 };
