@@ -1,6 +1,7 @@
 // v27-arten: how each kind of tree that already stands looks (gbau/gb_baumart_rein.js) and the nets of its blossom and fruit (gbau/gb_baumschmuck_rein.js) – pure, no browser
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 globalThis.window = globalThis.window || globalThis;
 const { GBBESTREIN } = await import('../../src/gbau/gb_bestand_rein.js');
 const { GBBAUMREIN } = await import('../../src/gbau/gb_baumart_rein.js');
@@ -111,4 +112,45 @@ test('a crown’s bunches: as many as asked for, no broken number, each near the
     }).n,
     0
   );
+});
+
+// what the garden's advisers make of a tree somebody set as „steht schon da“
+const { GPMODEL } = await import('../../src/gplan/gplan_model.js');
+const { GPRULES } = await import('../../src/gplan/gplan_rules.js');
+const { GPBLDATEN } = await import('../../src/gplan/gp_bluete_daten.js');
+const { GPERNTEDATEN } = await import('../../src/gplan/gp_ernte_daten.js').then(m => ({
+  GPERNTEDATEN: Object.values(m)[0],
+}));
+
+test('under a walnut that stands there little grows: one hint, with a reason that says what is disputed; beside it none, under a lime none', () => {
+  const MINI = JSON.parse(readFileSync(new URL('./fixtures/gplan_mini.json', import.meta.url), 'utf8')),
+    db = GPMODEL.index(MINI),
+    id = db.list[0].id,
+    check = (art, x) =>
+      GPRULES.check(
+        { v: 1, items: [{ id, x, y: 0, jahr: 2026 }] },
+        db,
+        { boundary: [[-90, -90], [90, -90], [90, 90], [-90, 90]], buildings: [], trees: [[0, 0, 5, 14, art]] }, // prettier-ignore
+        { year: 2026, age: 0 }
+      ).filter(w => w.key === 'walnuss');
+  const W = check('walnuss', 3);
+  assert.equal(W.length, 1);
+  assert.equal(W[0].level, 'hint');
+  assert.ok(/unter der Krone der Walnuss/.test(W[0].text) && /umstritten/.test(W[0].why), JSON.stringify(W));
+  assert.equal(check('walnuss', 9).length, 0);
+  assert.equal(check('linde', 3).length, 0);
+});
+
+test('the bloom calendar knows every kind that blooms so that one sees it, on the same days as its crown', () => {
+  const FORMEN = new Set(Object.values(GPBLDATEN.ART).map(q => q[0]));
+  for (const [id] of ARTEN) {
+    const bl = LOOK[id].bl,
+      q = GPBLDATEN.HEUTE[id];
+    if (!bl) continue;
+    assert.ok(q, id);
+    assert.ok(q.name && /^#[0-9a-f]{6}$/.test(q.farbe) && FORMEN.has(q.m[0]) && q.m.length === 5, id);
+    for (const [a, b] of q.tage)
+      assert.ok(Math.abs(a - bl.von) <= 4 && Math.abs(b - bl.bis) <= 4, `${id}: ${q.tage} – ${bl.von}, ${bl.bis}`);
+  }
+  assert.ok(GPERNTEDATEN);
 });
