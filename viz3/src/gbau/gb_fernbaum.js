@@ -25,9 +25,6 @@ import { GBLAGE } from './gb_lage.js';
 import { GBSTRAUCH } from './gb_strauch.js';
 import { GBFERNREIN as R } from './gb_fernbaum_rein.js';
 export const GBFERN = (() => {
-  // (the world round the garden by its window names, asked for when it is needed: gbau/gb_bestand.js is also used without one – the unit tests)
-  const W = window,
-    welt = () => W.RATSCHER || {};
   const { FERN, STRAUCH, WILD, art, r2 } = R,
     NIE = 1e9, // a collider that never counts (core/geo.js: the phase it is there from)
     E = new Map(), // the measured place ('fern:12.3:-45.6') → the entry kept in the plan of the site
@@ -38,6 +35,8 @@ export const GBFERN = (() => {
   let ORT = null, // the measured places → [idx …], worked out when an entry is looked for the first time
     da0 = false; // the trees stand (nothing is applied before)
   const S = { n: 0, ms: 0 };
+  // (the world round the garden is asked for when it is needed – a test that builds the garden alone has none)
+  const welt = () => window.RATSCHER || {};
   // ---------------- the shrubs the map's growth has strewn (bewuchs/bw_strauch.js): one gets its number when somebody asks for it; it can only be taken out ----------------
   const WL = [], // its record { x, y, h, r }
     WI = new Map(); // 'x:y' → its number
@@ -199,8 +198,8 @@ export const GBFERN = (() => {
         if (e.weg) T.splice(i, 3);
         else [T[i], T[i + 1], T[i + 2]] = [q.x, q.y, q.h];
       } else if (!e.weg) T.push(q.x, q.y, q.h);
-      if (W.TREEHIT && W.TREEHIT.versetzt && W.WCOL)
-        W.TREEHIT.versetzt(q, W.WCOL.versetze(x0, y0, q.x, q.y, e.weg ? 0 : q.h));
+      const n = window.WCOL && window.WCOL.versetze ? window.WCOL.versetze(x0, y0, q.x, q.y, e.weg ? 0 : q.h) : -1;
+      if (window.TREEHIT && window.TREEHIT.versetzt) window.TREEHIT.versetzt(q, n);
     }
     u.st = [q.x, q.y];
   }
@@ -252,6 +251,7 @@ export const GBFERN = (() => {
   // what is kept is what is shown and solid – true when something changed
   function anwenden() {
     if (!da0) return false;
+    AM = null;
     const t0 = performance.now(),
       soll = new Map();
     const wildNeu = wildWeg();
@@ -280,6 +280,7 @@ export const GBFERN = (() => {
   // (what the plan of the site says of them; without a list: none was put right)
   function setze(L) {
     E.clear();
+    AM = null;
     for (const e of R.lies(L)) E.set(R.name(e), e);
     return anwenden();
   }
@@ -336,7 +337,9 @@ export const GBFERN = (() => {
       neu: false,
       t,
       con: !!q.con,
-      wo: wo(q.x, q.y),
+      get wo() {
+        return wo(q.x, q.y);
+      },
       // the shrubs are set as the photos of today show them (garden/trees.js hedges)
       woher:
         t === 'fern'
@@ -377,10 +380,14 @@ export const GBFERN = (() => {
   }
   // those put right that stand in the garden or within eight metres of it now, as the site's list has its trees [[x, y, crown radius, height, 'tree'] …] –
   // the advisers and the sun map count them with the garden's own (gplan/gplan.js site)
+  // (asked with every look at the site's picture: worked out anew only when something was put right or the border is another)
+  let AM = null;
   function amGarten() {
-    const P = GBLAGE.garten,
-      out = [];
-    if (!da0 || !P) return out;
+    const P = GBLAGE.garten;
+    if (!da0 || !P) return [];
+    if (AM && AM.k === GBLAGE.grenzeKey) return AM.L;
+    const out = [];
+    AM = { k: GBLAGE.grenzeKey, L: out };
     for (const e of E.values()) {
       const idx = e.weg ? -1 : idxVon(e),
         q = idx >= 0 ? satz(idx) : null;

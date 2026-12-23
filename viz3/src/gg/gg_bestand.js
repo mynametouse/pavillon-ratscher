@@ -711,7 +711,7 @@ export const GGBEST = (() => {
         const b = GBBEST.baum(+S.an.slice(2)),
           c = pr(b.x, b.y, 0.05),
           e = pr(b.x + b.r, b.y, 0.05);
-        h += `<circle class="gg-best-von" fill="none" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${Math.hypot(e[0] - c[0], e[1] - c[1]).toFixed(1)}"/>`;
+        h += `<circle class="gg-best-von" style="fill:none" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${Math.hypot(e[0] - c[0], e[1] - c[1]).toFixed(1)}"/>`;
       }
       if (S.an && istBaum(S.an)) {
         const r = rechte(S.an)[0],
@@ -793,7 +793,18 @@ export const GGBEST = (() => {
       const m = R.inst.length ? R.inst[0][0] : null;
       if (!m || (m.parent && !m.parent.visible) || GBBEST.baumWeg(idx)) continue;
       const b = GBBEST.baum(idx),
-        t = b ? GBFERNREIN.strahl(o, d, { x: b.x, y: b.y, z: 0, h: b.h, r: b.r, con: b.name === 'Fichte' }) : -1;
+        A = (b && b.art && GBBESTREIN.ARTEN[b.art]) || {}, // (v27-arten: an added one knows what it is)
+        t = b
+          ? GBFERNREIN.strahl(o, d, {
+              x: b.x,
+              y: b.y,
+              z: b.z || 0,
+              h: b.h,
+              r: b.r,
+              con: A.gruppe === 'nadel',
+              strauch: A.gruppe === 'strauch',
+            })
+          : -1;
       if (t >= 0 && (!best || t < best.t)) best = { idx, t };
     }
     if (best && best.t > 60 && KERN.ground)
@@ -1935,6 +1946,15 @@ export const GGBEST = (() => {
     // it is chosen). Esc gives up a drag; without one it is the frame's (the choice goes, and „Verschieben“ with it)
     GG.taste('r', e => (S.an ? (drehe(S.an, e && e.shiftKey ? 5 : 15), true) : false), { wenn: () => !!S.an });
     GG.taste('escape', () => (ende(true), true), { wenn: () => !!S.zieht });
+    // v27-ferne: the line of the small „?“ on foot
+    if (GG.hilfe && GG.hilfe.zeile)
+      GG.hilfe.zeile({
+        id: 'baum-fuss',
+        order: 22,
+        ansicht: ['fuss'],
+        was: 'Baum von heute',
+        wie: 'Anklicken wählt ihn, <span class="gg-key">E</span> nimmt ihn mit, ein Klick setzt ihn ab – auch beim Nachbarn.',
+      });
     // v27-arten: larger and smaller while a kind is in the hand (+ and − lie beside Enter; „=“ is + without Shift on many keyboards)
     for (const [z, d] of [
       ['+', 1],
@@ -2004,7 +2024,7 @@ export const GGBEST = (() => {
       if (!GGr || !GGr.on || Object.keys(GBAU.state.best || {}).length || (GBAU.state.baeume || []).length) return;
       if (window.GGTEILEN && window.GGTEILEN.gast) return; // v25-praxis: somebody came to look at a garden he was sent
       toast(
-        'Auch was heute im Garten steht, lässt sich verändern: Gebäude, Bank oder Terrasse anklicken und ziehen, mit R drehen, mit Entf abreißen – das gilt nur im Entwurf. Steht ein Baum nicht am echten Platz: anklicken und hinziehen, das gilt dann überall.',
+        'Auch was heute im Garten steht, lässt sich verändern: Gebäude, Bank oder Terrasse anklicken und ziehen, mit R drehen, mit Entf abreißen – das gilt nur im Entwurf. Steht ein Baum nicht am echten Platz, auch beim Nachbarn: anklicken und hinziehen, das gilt dann überall.',
         9000
       );
     }, 2500);
