@@ -54,6 +54,27 @@ fertige Garten verdient einen Moment, in dem er sich zeigt.
 - Auf einer angehaltenen Seite (`window.FREEZE`, alle Browser-Tests) sind Übergänge, Landung und Ankommen aus, damit andere Tests messen wie bisher; der eigene Test schaltet sie ein
   (`BLENDE.S.immer`, `GGHINEIN.S.immer`).
 
+## Kosten
+- **Im Stillstand fast nichts:** Vier Takte sehen je Bild nur nach, ob sie dran sind; gezeichnet wird ihretwegen nichts. Keine neue Lampe, kein eigenes Shader-Programm, keine Datei zum Laden.
+- **Rundgang:** Der ganze Tag ist nach 91 ms Rechnen fertig, verteilt auf viele Bilder, das längste Stück 24 ms (Prüfrechner, Lauf 51271606919). Unterwegs 412 bis 756 Zeichenaufrufe und 2,3 bis
+  3,15 Mio. Dreiecke, vier bis fünf Programme mehr als vorher, weil man nah an Dinge herankommt, die man sonst erst später sieht. Das liegt über dem Ziel für den üblichen Blick (450 Aufrufe,
+  2,2 Mio.); der Gang zielt dafür auf 30 statt 50 Bilder je Sekunde und senkt die Feinheit nur unter einem Übergang.
+- **Übergänge:** ein Abbild der Ansicht auf einer Zeichenfläche, solange es blendet, danach ist es weg.
+- **Film:** kostet nur, wenn man ihn sichert; die Seite zeichnet dann jedes Bild einzeln und so langsam wie nötig.
+
+## Noch offen
+- Auf Falkos Laptop ist nichts davon gemessen: Bildrate im Rundgang, Dauer der Landung, der Film mit H.264 (der Browser der Tests schreibt nur VP9).
+- Der Film hat keinen Ton. Die Geräusche entstehen beim Abspielen der Seite in Echtzeit, der Film aber nicht in Echtzeit – das ginge nur in einem zweiten Durchgang.
+- Hohes Gras und Schilf bleiben im Januarschnee grün, das sieht man im Jahr (steht bei `blick`).
+- Hat ein Entwurf abends weder Feuer noch Licht, führt der Abend zum Wohnwagen von heute. Schöner wäre dort ein Vorschlag, eine Laterne hinzustellen.
+
+## Für den Lead
+- **Neue Namen am Fenster:** BLENDE, GGRUNDREIN, GGRUNDGANG, GGHINEIN, GGTAGLICHT, GGFILM, GGFILMREIN. Alle neuen Zeilen in `viz3/src/modules.txt` und `viz3/shell/parts.txt` stehen beieinander.
+- **Wer etwas auf einmal ändert** (Licht, Ort, viele Dinge), nimmt `BLENDE.ueber(fn)` statt eines eigenen Übergangs. Wer im Planer Uhr oder Wetter liest, liest die geliehenen; die des Spiels stehen in
+  `GGTAGLICHT.S.vor`.
+- **Unter einem fertigen Garten** stehen jetzt vier Knöpfe und ein kleiner („Zum zweiten Platz“ kam aus V25 dazu). Mehr sollte dort nicht hin.
+- **Am echten Rechner ansehen:** Startseite, „Garten planen“ (Ankommen am Tor) · ein fertiger Garten, „Rundgang“ bis zum Ende · „Als Film sichern“, die Datei öffnen · „Zu Fuß“ aus dem Vogelblick.
+
 ## Tests
 - `viz3/test/unit/natur_erleben.test.mjs`: der Tag und das Jahr für alle zehn fertigen Gärten und den Garten von heute – keine Kamera in Haus oder Krone, nie über den Zaun, höchstens 1,7 m je Sekunde
   zu Fuß, die Stunden in ihrer Reihenfolge; der steilere Weg hinunter; das Licht, in dem man plant.
