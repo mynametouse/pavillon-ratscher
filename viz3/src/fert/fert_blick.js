@@ -77,16 +77,25 @@ export const FBLICK = (() => {
         fov: 40,
       };
     }
-    // near the cutter: more on the tool than on the board, from the front and above; for the edges lower, along the right edge from further right: there one sees
-    // the bevel grow
-    const tief = /kante|schweizer|tasten/.test(s.id || ''),
-      x = p[0] + (w.x - p[0]) * 0.72,
+    if (kind === 'nah' && /schweizer|kante/.test(s.id)) {
+      // an edge: low, from the front corner on the right along it, so that one sees the bevel grow round by round
+      const rechts = p[0] - prog.R.b / 2000,
+        vorn = p[1] + prog.R.l / 2000,
+        k = 0.03 * sin(uhr * 0.09);
+      return {
+        z: [rechts + 0.05 + (w.x - rechts) * 0.3, p[1] + 0.06 + (w.y - p[1]) * 0.45, Z0 + 0.035],
+        p: [max(-0.42, rechts - 0.24) + k, vorn + 0.17, Z0 + 0.21],
+        fov: 44,
+      };
+    }
+    // near the cutter: more on the tool than on the board, from the front and above; for the probe lower
+    const x = p[0] + (w.x - p[0]) * 0.72,
       y = p[1] + (w.y - p[1]) * 0.72,
-      a = -0.12 + 0.16 * sin(uhr * 0.07) - (tief ? 0.34 * glatt((p[0] - w.x) / (prog.R.b / 2000)) : 0),
+      a = -0.12 + 0.16 * sin(uhr * 0.07),
       r = 0.5 + prog.R.l * 0.0001;
     return {
       z: [x - 0.01, y + 0.015, Z0 + 0.035],
-      p: [min(LINKS, x + sin(a) * r), y + cos(a) * r, Z0 + (tief ? 0.24 : 0.33)],
+      p: [min(LINKS, x + sin(a) * r), y + cos(a) * r, Z0 + (s.messen ? 0.24 : 0.33)],
       fov: 42,
     };
   }
