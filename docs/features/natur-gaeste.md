@@ -19,6 +19,8 @@ was es kostet.
   Salat, Kuchen, Getränkekiste, Zelt heraus und gehen über die Brücke. Steht man selbst im Garten, kommen sie zur Begrüßung zu einem.
 - **Essen:** Mitgebrachtes landet auf dem Tisch, Geschirr geht in die Küche. Der Grill braucht seine Zeit: anzünden, Flammen, nach einer Viertelstunde
   Glut, wenden, die Fertigen rufen die Hungrigen.
+- **Kochen:** Beim Sommerfest über Nacht hängt ein Kessel am Dreibein. Erst schneiden zwei oder drei am Tisch Gemüse, dann rühren sie zwei Stunden
+  abwechselnd, dann gibt es für jeden eine Schüssel Gulasch.
 - **Müssen:** jeder ein paar Mal am Abend. Gibt es eine Toilette, stehen sie Schlange; sonst Haus oder Busch.
 - **Miteinander:** im Kreis stehen, sitzen, am Feuer wärmen, Kinder laufen, schaukeln, spielen im Sand.
 - **Programm nach Anlass:** Anstoßen, Ständchen mit Kerzen, Rede, Gruppenfoto, Tanz, Polonaise durch den Garten, Wikingerschach, Topfschlagen, Schatzsuche,
@@ -30,7 +32,7 @@ was es kostet.
 **Stimmung.** Lichterkette an vier Pfosten, Laternen, Kerzen, Glut, Funken, Rauch, Zelte leuchten von innen; am Winterabend schimmert der Schnee im
 Feuerschein. Leise Stimmen, Lachen, Gläser, Zischen, eigene kleine Melodien – alles gerechnet, keine Aufnahmen; ein Radio mit gemeinfreier Musik.
 
-**Mittendrin.** „Dazugehen“: mit E reden, Würstchen wenden, sich eine nehmen, Holz auflegen, Stockbrot halten, beim Wikingerschach werfen. Tasten 1 bis 6:
+**Mittendrin.** „Dazugehen“: mit E reden, Würstchen wenden oder im Kessel rühren, sich etwas nehmen, Holz auflegen, Stockbrot halten, beim Wikingerschach werfen. Tasten 1 bis 6:
 Anstoßen, Ständchen, Tanzen, Polonaise (man führt sie an), Gruppenfoto (eine Karte zum Speichern), Garten zeigen (sie kommen mit und sagen, was sie sehen).
 
 **Danach.** Fünf Befunde mit Nummer im Plan, weitere zum Aufklappen, und wo ein Klick hilft, der Klick: Sitzplätze, Weg zu schmal, Engstelle, Schlange am
@@ -68,7 +70,8 @@ von `natur-aussen` da (`GGSCHEIN.frei`), nutzt das Fest sie, sonst die eine geme
 **Annahmen mit Quelle** (stehen auch an der Stelle im Code): 3,05 m Fahrbahn müssen neben parkenden Autos frei bleiben (2,55 m + 2 × 25 cm, Merkblatt „Enge
 Straßenstelle“, portawestfalica.de). Sprechen 65 bis 75 dB(A), spielendes Kind 78 dB(A) (Freizeitlärmstudie Sachsen, umwelt.sachsen.de). 300 bis 400 g Fleisch
 je Erwachsenem, 150 bis 200 g je Kind, 200 g Salat, 150 g Brot (haus-garten-test.de). Holzkohle glüht nach 15 bis 25 Minuten (baur.de). Wikingerschach auf 5 × 8 m
-(t-online.de). Preise im Einkaufszettel sind Schätzungen.
+(t-online.de). Kesselgulasch: 1 kg Rindfleisch, 3 Zwiebeln, 3 Paprika, 300 g Kartoffeln für vier bis sechs, eineinhalb bis zwei Stunden (berliner-kurier.de).
+Preise im Einkaufszettel sind Schätzungen.
 
 ## Kosten
 
@@ -85,9 +88,10 @@ Takt).
 
 ## Für den Lead
 
-- **Zusammenführen mit `feat/natur-zusammen`** (Stand a56cda097, geprüft am 23.12. um 5 Uhr): ein Konflikt, in `viz3/shell/parts.txt` – die Fassung von
-  `natur-zusammen` behalten, `css/gg_gaeste.css` steht dort schon. Danach baut es, die Gäste laufen darin mit den Abendlichtern, der Eintrag unter
-  „Werkzeuge → Ansehen → Gäste“ stimmt.
+- **Zusammenführen:** `feat/natur-gaeste` enthält `feat/natur-zusammen` (c6f827da, mit V23b live f5519238). Ein Merge von hier dorthin bringt nur die Gäste.
+  Zwei Konflikte habe ich dabei gelöst: `viz3/shell/parts.txt` (Fassung von `natur-zusammen`), `viz3/test/natur_gaeste.py` (Fassung von hier, sie zählt
+  Zeichenprogramme mit `lib.progs_liste`).
+- In V23c steckt bisher nur der erste Stand (vier Feste, ohne Anreise, Programm und Nacht).
 - Von anderen Themen benutzt, immer mit Rückfall, wenn es fehlt: `GGSCHEIN.frei` (aussen), `GGFEUER` (Feuerstelle aus dem Plan), `GGMUSIK` (verweilen:
   nie zwei Musiken zugleich), `VKMOD` (Autos des Verkehrs), `WETTER`, `LIFE`/`NPC` (Hubert und Ronald).
 - Schnee ist in `wetter/wx_boden.js` als Eigenleuchten gemalt; Lampen zeigen deshalb das Gras darunter. Das Fest legt am Winterabend einen warmen Schimmer
@@ -97,11 +101,11 @@ Takt).
 
 - Die Geräusche sind nur auf Rechenfehler geprüft; gehört hat sie noch niemand.
 - Zwei Leute kommen sich selten zu nah: in 2 von 504 durchgerechneten Festen einmal unter 25 cm (Polonaise, Topfschlagen).
-- In Räder wird aufgestiegen, ohne dass man es sieht; die Kurbel dreht sich nicht mit.
+- Auf- und Absteigen vom Rad sieht man nicht; die Kurbel dreht sich nicht mit.
 - Kein Handy: Das Fest braucht den Gartenplaner ab 900 × 500 Bildpunkten.
 - Beim Sonnenuntergang erscheint ein alter Hinweis des Spiels, in dem „der Pavillon“ vorkommt (nicht aus diesem Thema).
 
 ## Tests
 
-`viz3/test/unit/natur_gaeste.test.mjs` (47), `viz3/test/unit/natur_gaeste_fest.test.mjs` (25), `viz3/test/natur_gaeste.py` (Browser). Themenliste
+`viz3/test/unit/natur_gaeste.test.mjs` (47), `viz3/test/unit/natur_gaeste_fest.test.mjs` (26), `viz3/test/natur_gaeste.py` (Browser). Themenliste
 `viz3/extra/natur-gaeste/tests.txt`.
