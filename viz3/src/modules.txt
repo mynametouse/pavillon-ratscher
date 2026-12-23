@@ -301,6 +301,7 @@ vs/vs_produkte_strom.js      # natur-versorgung things one can buy: power – da
 vs/vs_produkte_wasser.js     # natur-versorgung … water – data
 vs/vs_produkte_waerme.js     # natur-versorgung … heat – data
 vs/vs_grund.js               # natur-versorgung plain stand-ins for kinds of devices no trade brings – pure (VSGRUND)
+pflege/rob_produkte.js       # v25-roboter what the garden's helpers cost – data, imports nothing (ROBPROD)
 vs/vs_produkte.js            # natur-versorgung … together, prices of the list's rows – pure (VSPROD)
 vs/vs_strom_rein.js          # natur-strom the electrical rules: modules in rows, voltage drop, fuses, motors, wind, a day with a battery – pure, imports nothing (VSELEK)
 vs/vs_strom_bau.js           # natur-strom … the devices as they stand in the garden: modules on stands and roofs, station, switchboard, lamps, mower – pure, imports nothing (VSSBAU)
