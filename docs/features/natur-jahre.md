@@ -18,6 +18,10 @@ heute bis in zehn Jahren“. Zweig `feat/natur-jahre`, Auftrag im Prompt des Hel
 - **Seite „Pflege, Ernte und Blüte“** (über „Mehr“ oder „Plan & Listen“): Stunden im Jahr und je Woche, nach Arbeiten; was geerntet wird; ein
   Blühband mit den Lücken für Bienen und einem Vorschlag dagegen; ab wann die Hecke vor Blicken schützt, wie viel Schatten die Bäume geben; welche
   Pflanzen sich ab wann bedrängen (ein Klick zeigt sie).
+- **Der Garten von heute altert mit** (zweite Runde, 23.12.): die Bäume von heute und die Sträucher am Rand werden höher und breiter – junge deutlich, alte
+  kaum, Obstbäume bleiben mit Schnitt in Form. Mit „wenig Zeit“ wird der Rasen nach einem Jahr zur Blumenwiese, nach vier Jahren stehen Brennnesseln, und
+  die Sträucher am Rand wachsen ungeschnitten. Die Seite nennt „Dazu der Garten von heute“: Rasen mähen (etwa 24 Stunden im Jahr) oder zweimal als Wiese
+  (etwa 10), Sträucher, alte Obstbäume, Laub.
 - **Jahreszeit-Menü:** Solange „Jahre“ offen ist, springt „Herbst“ zum nächsten Herbst der gezeigten Zeit.
 
 ## Entscheidungen
@@ -26,8 +30,10 @@ heute bis in zehn Jahren“. Zweig `feat/natur-jahre`, Auftrag im Prompt des Hel
   Hintergrund (Dinge ihres Jahres, graues Holz) und ist über `GGPROJEKTE.jahr(…)` da.
 - **Das Spieldatum bleibt im selben Kalenderjahr.** Der Mai 2031 ist im Spiel der Mai dieses Jahres – sonst würden Pflanzen und Projektliste doppelt
   altern. Nur die Anzeige und das Alter zählen weiter. Beim Schließen, Beenden und Verlassen der Seite steht das Datum wieder auf heute.
-- **Gerechnet wird nur, was geplant ist** – nicht der Garten von heute (Bäume und Rasen von heute altern nicht mit). Das steht auf der Seite.
-- **Sehr große Rasenflächen** kosten je m² weniger Zeit als kleine (ab 60 m², eigene Annahme).
+- **Plan und Garten von heute stehen getrennt:** Stunden und Ernte oben gelten für das Geplante, der Garten von heute hat seinen eigenen Absatz. Wie alt die
+  Bäume wirklich sind, weiß niemand – gerechnet wird mit ihrer Höhe und der üblichen Endhöhe der Art (eigene Schätzung).
+- **Große Rasenflächen** kosten je m² weniger Zeit als kleine: bis 30 m² voll, darüber 0,8 Minuten je m² und Jahr (zehn Schnitte, doppelt so lange wie ein
+  Schiebemäher auf freier Fläche nach anker.com braucht: rund 37 Minuten für 1000 m²).
 - Öffnet man „Jahre“ am Abend, wird es für die Dauer Tag (10 bis 15 Uhr).
 
 ## Woher die Zahlen kommen (`gplan/gp_jahre_daten.js`)
@@ -47,6 +53,7 @@ heute bis in zehn Jahren“. Zweig `feat/natur-jahre`, Auftrag im Prompt des Hel
 | Datei | Inhalt |
 |---|---|
 | `gplan/gp_jahre_daten.js`, `gplan/gp_jahre.js` (neu, rein) | Zahlen; Wachstum, Enge, Pflege, Ernte, Blüte, Sichtschutz, Wiese (`GPJAHRE`) |
+| `gg/gg_jahre_heute.js` (neu) | Bäume, Randsträucher und Rasen von heute (`GGJAHREHEUTE`): Matrizen der vorhandenen Instanzen, Flächenart über `SITE_KLASSE` (`nur: [1, 18]`, eine Zeile in `bewuchs/bw_karte.js`) |
 | `gg/gg_jahre.js`, `css/gg_jahre.css` (neu) | Leiste, Abspielen, 3D, Seite (`GGJAHRE`) |
 | `gplan/gplan.js`, `gplan_3d.js` | `GPLAN.zeitreise(z)`: Alter, Monat, Kraft von außen; `GP3D.sync` mit `flott` (keine Stämme ins Gehgitter, Stauden-Bilder je Monat aufgehoben, Blütenpunkte einmal gelost), Laub zwischen zwei Monaten |
 | `gbau/gb_karten.js` | `GBKARTEN.halte(tag)`: die Beete werden nicht jede Woche neu gebaut, solange die Jahre laufen |
@@ -78,20 +85,25 @@ passiert nichts (`window.GBGRUEN3D`, Materialnamen).
 
 ## Noch offen
 
-- Bäume, Hecken und Rasen von heute altern nicht mit (nur die Jahreszeit).
+- Die gewachsenen Bäume von heute werfen im Bild mehr Schatten, die Sonnenkarte rechnet weiter mit ihrer Größe von heute.
 - Ein neuer Berater-Hinweis „wird eng“ steht auf der Seite und im Plan, nicht in der Liste „Hinweise“ – dort warnt der Planer schon heute nach Endgröße.
 - Wildwuchs erscheint büschelweise in voller Größe; er wächst nicht einzeln hoch.
-- Rasen ohne Pflege wird nicht höher gezeichnet, es kommen nur Büschel.
 - Neue Pflanzstile (`schatten`, `kraeuter`, `steingarten`) blühen auf der Seite schon mit, sobald es die Beete gibt.
 
 ## Tests
 
-`viz3/test/unit/natur_jahre.test.mjs` (13), `viz3/test/natur_jahre.py` (12), Themenliste `viz3/extra/natur-jahre/tests.txt`.
+`viz3/test/unit/natur_jahre.test.mjs` (14), `viz3/test/natur_jahre.py` (14), Themenliste `viz3/extra/natur-jahre/tests.txt`.
 
 Auf GitHub Actions ist `gartenplaner` rot (49/50: „keine neuen Programme in der Planansicht“, `Tractor_02`/`Tractor_04`) – der Traktor auf der Wiese
 übersetzt dort sein Material erst beim ersten Anblick. Das ist auch auf `feat/ruckler` so (Lauf 51193327203), im Chat-Rechner sind es 50/50. Nicht von hier.
 
 ## Für den Lead
+
+**Zweite Runde (23.12., ab 02:00), aufgesetzt auf luft `b1345be`:** nur neue Datei `gg/gg_jahre_heute.js`, eine Zeile in `bw_karte.js`, kleine Stellen in `gg_jahre.js`
+und `gp_jahre*.js`. `natur-ernte` und `natur-stauden` haben eigene markierte Stellen in `gg_jahre.js` (Blühkalender, Stauden-Modelle) – die bleiben, Probe-Zusammenführung mit beiden um 02:30:
+`natur_jahre` 14/14, Konflikt nur in `modules.txt` (`gp_ernte_arten` neben den `gb_linie_*`: beide Seiten behalten). Behoben: Öffnete man „Jahre“ gleich nach einer
+anderen Jahreszeit, wuchsen die Beete nicht mit (`gb_3d.js` baut sie nach dem Tageswechsel neu, `gg_jahre.js` nimmt sie jetzt wieder auf). Die Sonnenkarte
+kennt die gewachsenen Bäume noch nicht.
 
 - Reihenfolge egal; `git merge` läuft gegen `natur-flaechen`, `natur-linien`, `natur-baeume` ohne Konflikt in meinen Dateien, nur `modules.txt` braucht beide
   Seiten (`gplan/gp_jahre.js` muss **nach** `gbau/gb_form.js` stehen, `gg/gg_jahre.js` **vor** `gg/gg_projekte.js` – sonst käme der Knopf „Jahr“ wieder).

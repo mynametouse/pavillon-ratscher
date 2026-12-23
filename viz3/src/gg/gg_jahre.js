@@ -35,6 +35,7 @@ import { GBSTAUDE } from '../gbau/gb_staude.js'; // natur-stauden
 import { GBPROJ } from '../gbau/gb_projekte.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBAU } from '../gbau/gb_modus.js';
+import { GGJAHREHEUTE as HEUTE } from './gg_jahre_heute.js';
 export const GGJAHRE = (() => {
   const KEY = 'pav-gjahre-v1',
     DAUER = 20, // seconds for the ten years
@@ -973,6 +974,7 @@ export const GGJAHRE = (() => {
     }
     safe(hecken);
     safe(wildZeigen);
+    safe(() => HEUTE.zeige(U.t, U.stufe));
     ZR.monat = w.monat;
     ZR.monatF = w.monatF;
     ZR.bluete = J.zustand(U.stufe, U.t, 'pflanze').bluete;
@@ -1017,6 +1019,7 @@ export const GGJAHRE = (() => {
     const h = (CLOCK.t % 1440) / 60;
     if (h < 9.5 || h > 16) CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + (h < 9.5 ? 10 : 15) * 60;
     GBKARTEN.halte(GBKARTEN.doy());
+    safe(() => HEUTE.nimm());
     bar().hidden = false;
     document.body.dataset.ggJahre = '1';
     if (!SITEPLAN.hooks.includes(HOOK)) SITEPLAN.hooks.push(HOOK);
@@ -1034,6 +1037,7 @@ export const GGJAHRE = (() => {
     clearTimeout(U.neuT);
     abgeben();
     safe(() => straeucher(true));
+    safe(() => HEUTE.gib());
     netz('wild', [], null);
     netz('wiese', [], null);
     safe(() => window.GGSONNE && window.GGSONNE.heute());
@@ -1101,8 +1105,15 @@ export const GGJAHRE = (() => {
     render();
     return true;
   }
+  // a bed built anew behind our back (gbau/gb_3d.js: another week – somebody chose „Sommer“ just before –, its pictures have come): taken up again
+  const frisch = () => {
+    for (const [id, D] of DING) if (GB3D.LIVE.get(id) !== D.L) return false;
+    return true;
+  };
   KERN.tick(dt => {
-    if (!U.an || !U.spiel) return;
+    if (!U.an) return;
+    if (!frisch()) safe(neuerPlan);
+    if (!U.spiel) return;
     U.t = Math.min(J.JAHRE, U.t + (Math.min(dt, 0.12) * J.JAHRE) / DAUER);
     if (U.el) U.el.querySelector('input').value = U.t;
     // from above the view walks slowly round the garden, until somebody takes hold of it
@@ -1289,6 +1300,7 @@ export const GGJAHRE = (() => {
       );
     if (S.schatten > 1) sz.push(`Unter den geplanten Bäumen liegen etwa ${Math.round(S.schatten)} m² Schatten.`);
     if (sz.length) h += `<h4>Schutz und Schatten</h4><p>${sz.map(esc).join(' ')}</p>`;
+    h += heuteHtml();
     if (U.paare.length) {
       h += `<h4>Hier wird es eng</h4><ul class="gg-hl">${U.paare
         .slice(0, 6)
@@ -1301,8 +1313,17 @@ export const GGJAHRE = (() => {
         .join('')}</ul>${U.paare.length > 6 ? `<p class="gg-leise">und ${U.paare.length - 6} weitere</p>` : ''}`;
     }
     h +=
-      '<p class="gg-fein">Geschätzt für das, was du planst – ohne den Garten von heute. Zeiten nach der Bayerischen Landesanstalt für Weinbau und Gartenbau, Erträge nach üblichen Werten; Wetter, Boden und Übung ändern viel.</p>';
+      '<p class="gg-fein">Geschätzt. Zeiten nach der Bayerischen Landesanstalt für Weinbau und Gartenbau, Erträge nach üblichen Werten; Wetter, Boden und Übung ändern viel.</p>';
     return h;
+  }
+  // the garden of today: what it asks for beside the plan
+  const stdKurz = h => (h < 0.95 ? Math.max(5, Math.round((h * 60) / 5) * 5) + ' min' : Math.round(h) + ' h');
+  function heuteHtml() {
+    const H = safe(() => HEUTE.zahlen(), null);
+    if (!H || H.gras < 20) return '';
+    const Q = J.pflegeHeute(H, U.stufe),
+      z = (n, v) => (v >= 0.05 ? `<tr><td>${esc(n)}</td><td>${stdKurz(v)}</td></tr>` : '');
+    return `<h4>Dazu der Garten von heute</h4><table class="gj-tab">${z(`Rasen mähen, etwa ${Math.round(H.gras / 50) * 50} m²`, Q.rasen)}${z('… oder zweimal im Jahr als Wiese', Q.wiese)}${z('Sträucher am Rand auslichten', Q.hecke)}${z(H.obst === 1 ? 'Der alte Obstbaum' : `Die ${H.obst} alten Obstbäume`, Q.obst)}${z('Laub rechen', Q.laub)}</table>`;
   }
   // a plant of the planner's data that blooms in the first gap
   function tipp(L) {
@@ -1371,6 +1392,8 @@ export const GGJAHRE = (() => {
           wild: W3.wild && W3.wild.visible ? W3.wild.geometry.drawRange.count / 24 : 0,
           wiese: W3.wiese ? W3.wiese.geometry.index.count / 24 : 0,
           eng: U.paare.length,
+          heute: HEUTE.n,
+          gras: HEUTE.gras,
           bild: !!(BILD && BILD.bereit),
           dinge: DING.size,
         },

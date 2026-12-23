@@ -353,7 +353,15 @@ export const BWKARTE = (() => {
     if (SK && SK.length)
       for (const q of SK)
         // natur-wege: imFleck – a free form counts inside its outline
-        if (x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1 && GRASS.imFleck(q.r, x, y)) c = q.k | (c & 0xe0 || 0x60);
+        if (
+          x > q.x0 &&
+          x < q.x1 &&
+          y > q.y0 &&
+          y < q.y1 &&
+          GRASS.imFleck(q.r, x, y) &&
+          (!q.nur || q.nur.includes(c & 31))
+        )
+          c = q.k | /* (nur: natur-jahre) */ (c & 0xe0 || 0x60);
     if (STREAM.inDitch(x, y, 0.2)) c = ECHT ? uferCode(x, y) : 0;
     if (!(c & 31)) return 0;
     // … and nothing where the runtime knows better
