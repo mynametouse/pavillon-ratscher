@@ -549,6 +549,16 @@ const GATES = LAGE.an
       [-8.86, 39.08, 2.5], // site.json entrance
       [-4.6, 34.0, 2.3], // not a gate: the board stack under the white tarpaulin beside the field path (garden/garten_heute.js)
     ];
+// the hedge's count of bushA-bushD (bank + belt + fill): the 30 % cost cap (each bush costs leaf cards and a trunk collider)
+let HEC = 0;
+// the fill bushes' own counter with a fixed start (not rnd()/rr()): the trees after the hedges keep their place (Lehre)
+const HFILL = (() => {
+  let s = 0x9e3779b9 >>> 0;
+  return () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+})();
 // the brook's banks are overgrown (photos of 26.10.2026): low bushes and tall weeds just outside both top edges of the ditch, with gaps;
 // none at the bridge
 function bankBushes() {
@@ -569,6 +579,7 @@ function bankBushes() {
       const r = rr(0.8, 1.3);
       if (nearPath(x, y, 1.2) || inBuilding(x, y, r)) continue;
       strauch(rnd(), x, y, rr(1.4, 2.3), r);
+      HEC++;
     }
   }
 }
@@ -632,9 +643,45 @@ function hedges() {
         continue;
       const r = rr(1.3, 2.0);
       if (inBuilding(x, y, r * 0.9)) continue; // the crown keeps clear of walls and roofs
-      strauch(rnd(), x, y, rr(2.6, 4.2), r);
+      strauch(rnd(), x, y, rr(2.6, 3.4), r); // calmer (E4.7): the belt's crowns differ by at most 0.8 m
+      HEC++;
     }
   }
+  // the fill (E4.7): lower bushes between the mains of the dense belt; own counter (Lehre); capped at 20 % (the 30 % cost cap)
+  const vor = HEC;
+  let budget = Math.floor(vor * 0.2);
+  for (let i = 0; i < P.length - 1 && budget > 0; i++) {
+    const [x0, y0] = P[i],
+      [x1, y1] = P[i + 1],
+      L = Math.hypot(x1 - x0, y1 - y0);
+    if (L <= 2.55) continue; // two main bushes on either side for a midpoint to fit between
+    let nx = -(y1 - y0) / L,
+      ny = (x1 - x0) / L;
+    const mx = (x0 + x1) / 2,
+      my = (y0 + y1) / 2;
+    if (!inGarden(mx + nx * 1.2, my + ny * 1.2)) {
+      nx = -nx;
+      ny = -ny;
+    }
+    for (let t = 1.7; t < L - 0.85 && budget > 0; t += 1.7) {
+      const x = x0 + ((x1 - x0) * t) / L + nx * (1.0 + 0.3 * HFILL()),
+        y = y0 + ((y1 - y0) * t) / L + ny * (1.0 + 0.3 * HFILL());
+      if (!dense(x, y)) continue;
+      if (
+        GATES.some(([gx, gy, r]) => Math.hypot(x - gx, y - gy) < r) ||
+        nearPath(x, y, 1.2) ||
+        STREAM.inDitch(x, y, 0.4) ||
+        weg(x, y)
+      )
+        continue;
+      const r = 1.0 + 0.5 * HFILL();
+      if (inBuilding(x, y, r * 0.9)) continue;
+      strauch(HFILL(), x, y, 1.6 + 0.8 * HFILL(), r);
+      HEC++;
+      budget--;
+    }
+  }
+  window.HECKEN = { vor, nach: HEC, fill: HEC - vor };
 }
 // distant ring: cheap crown blobs
 const farBlobs = [];
