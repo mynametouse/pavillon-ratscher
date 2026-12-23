@@ -185,7 +185,9 @@ export const BACHSPIEL = h => {
     B.drape = true;
     B.bare = false;
     B.top = 0.3;
-    B.info = { ufer: { fall: f, klang: { x: xs - 0.1, y: 0, vol: o.fall === 'hoch' ? 1.15 : 0.9, rate: 1.42 } } };
+    B.info = {
+      ufer: { fall: f, frei: S, klang: { x: xs - 0.1, y: 0, vol: o.fall === 'hoch' ? 1.15 : 0.9, rate: 1.42 } },
+    };
   }
   // ---------------------------------------------------------------- the water wheel ----------------------------------------------------------------
   function rad(K, T, o, B) {
@@ -309,7 +311,11 @@ export const BACHSPIEL = h => {
     B.top = 0.4;
     // the water pushes the lower paddles downstream (−x)
     B.info = {
-      ufer: { rad: { x: 0, y: 0, z: zA, om: (-0.42 / R) * 1.05 }, klang: { x: -0.1, y: 0, vol: 0.42, rate: 1.75 } },
+      ufer: {
+        frei: S,
+        rad: { x: 0, y: 0, z: zA, om: (-0.42 / R) * 1.05 },
+        klang: { x: -0.1, y: 0, vol: 0.42, rate: 1.75 },
+      },
     };
   }
   // ---------------------------------------------------------------- roots and driftwood ----------------------------------------------------------------

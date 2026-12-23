@@ -71,7 +71,8 @@ with lib.browser() as b:
         if BILDER:
             for _ in range(24): E('GAME.step(0.3)')   # the brook's own edge first: it is on every card
             for T in [q for q in TYP if not NUR or q['id'] in NUR]:
-                i = E(f"NB.setze('{T['id']}', {t2}, {{}}, 1.6)"); warte(); q = J(f'NB.lage({i})')
+                # (bench and stump under the old trees, the rest in the sun)
+                i = E(f"NB.setze('{T['id']}', {t1 if T['id'] in ('ufer-bank', 'ufer-wurzel') else t2}, {{}}, 1.6)"); warte(); q = J(f'NB.lage({i})')
                 blick_auf(T, q['t'], 'gross-' + T['id']); d = E('NB.karte()'); open(os.path.join(OUT, 'bau-' + T['id'] + '.jpg'), 'wb').write(base64.b64decode(d.split(',')[1])); print('karte', T['id'], len(d), json.dumps(q), flush=True)
                 E(f'GBAU.remove({i})'); warte(0.2)
             for V in J("GGBACH.gruppen().map(V => ({ id: V.id, breit: V.ufer.breit }))") if not NUR else []:

@@ -37,7 +37,8 @@ export const GGBACHRAND = (() => {
     return BAEUME;
   }
   // what is planned at the brook: [from, to, side (1, −1, 0: both), from this distance on, its outline] – a bench up on the bank leaves the water's
-  // edge as it is, and a bed with an outline has the long grass right up to it, not a mown square round it
+  // edge as it is, a bed with an outline has the long grass right up to it, not a mown square round it; what lies across the brook (a bridge, stones to
+  // step on, the wheel) says itself where nothing may grow: circles round its stones, and at the water's edge as wide as T.ufer.rand
   function belegt() {
     const L = [];
     for (const l of GB3D.LIVE.values()) {
@@ -45,40 +46,29 @@ export const GGBACHRAND = (() => {
       if (!T || !T.ufer || !l.group.visible) continue;
       const r = GBUFER.ort(T, l.B.o, l.it.x, l.it.y);
       if (!r) continue;
-      const h = l.B.o.w / 2;
-      // (lights and a step leave the edge as it is, only their middle is kept free)
-      const f = T.ufer.quer ? (T.ufer.rand ?? 0.8) : 0.97;
-      const vorn = T.ufer.quer ? 0 : GBUFER.mitteVon(T, l.B.o) - l.B.o.d / 2;
-      const P =
-        !T.ufer.quer && ((l.B.extra && l.B.extra.ufer && l.B.extra.ufer.umriss) || (l.B.foot && l.B.foot.bareForm));
-      const w = P ? h + 0.6 : h * f;
-      L.push([
-        +(r.t - w).toFixed(1),
-        +(r.t + w).toFixed(1),
-        T.ufer.quer ? 0 : 1,
-        +vorn.toFixed(2),
-        P ? umriss(l, P) : 0,
-      ]);
+      const h = l.B.o.w / 2,
+        U = (l.B.extra && l.B.extra.ufer) || {},
+        e = T.ufer.quer
+          ? { S: U.frei || [[0, 0, h]], h: h * (T.ufer.rand ?? 0.8) }
+          : { P: (U.umriss || (l.B.foot && l.B.foot.bareForm) || []).map(q => [q[0] * 1.03, q[1] * 1.03]) },
+        w = (l.it.az * Math.PI) / 180,
+        vorn = T.ufer.quer ? 0 : GBUFER.mitteVon(T, l.B.o) - l.B.o.d / 2;
+      Object.assign(e, { x: l.it.x, y: l.it.y, c: Math.sin(w), s: Math.cos(w) });
+      e.key = [l.it.id, l.it.x, l.it.y, l.it.az, JSON.stringify(l.it.o || 0)].join(',');
+      L.push([+(r.t - h - 0.6).toFixed(1), +(r.t + h + 0.6).toFixed(1), T.ufer.quer ? 0 : 1, +vorn.toFixed(2), e]);
     }
     return L;
   }
-  // an outline in the thing's own frame, a little wider; `key` says whether it is still the same one
-  function umriss(l, P) {
-    const w = (l.it.az * Math.PI) / 180;
-    return {
-      key: [l.it.id, l.it.x, l.it.y, l.it.az, JSON.stringify(l.it.o || 0)].join(','),
-      x: l.it.x,
-      y: l.it.y,
-      c: Math.sin(w),
-      s: Math.cos(w),
-      P: P.map(q => [q[0] * 1.03, q[1] * 1.03]),
-    };
+  // is the point p (a metres from the brook's middle) taken by it?
+  function drin(q, p, a) {
+    const e = q[4],
+      dx = p[0] - e.x,
+      dy = p[1] - e.y,
+      x = dx * e.c + dy * e.s,
+      y = -dx * e.s + dy * e.c;
+    if (e.S) return (a < 0.85 && Math.abs(x) < e.h) || e.S.some(k => Math.hypot(k[0] - x, k[1] - y) < k[2] + 0.1);
+    return e.P.length > 2 ? GBFORM.drin(e.P, x, y) : a > q[3] - 0.12;
   }
-  const drin = (e, p) => {
-    const dx = p[0] - e.x,
-      dy = p[1] - e.y;
-    return GBFORM.drin(e.P, dx * e.c + dy * e.s, -dx * e.s + dy * e.c);
-  };
   function weg(i, bleibt) {
     const s = ST.get(i);
     if (!s) return;
@@ -107,13 +97,7 @@ export const GGBACHRAND = (() => {
       links = ort(tm, 1)[1] < 0,
       frei = (t, sd, a) =>
         A.frei.some(q => t > q[0] + 0.1 && t < q[1] - 0.1) &&
-        !zu.some(
-          q =>
-            t > q[0] &&
-            t < q[1] &&
-            (!q[2] || q[2] === sd) &&
-            (q[4] ? drin(q[4], B.wpt(t, B.cOff(t) + sd * a)) : a > q[3] - 0.12)
-        );
+        !zu.some(q => t > q[0] && t < q[1] && (!q[2] || q[2] === sd) && drin(q, B.wpt(t, B.cOff(t) + sd * a), a));
     const P = GBBACHRAND.stueck({ S: B, t0, t1, frei, baeume: baeume(), ort });
     if (!links) for (const p of P) if (p.u && p.u.hin != null) p.u.hin = -p.u.hin;
     const by = new Map();
@@ -200,7 +184,7 @@ export const GGBACHRAND = (() => {
         c = B.wpt((t0 + t1) / 2, B.cOff((t0 + t1) / 2));
       if (Math.hypot(cam.position.x - c[0], cam.position.z + c[1]) > NAH && !ST.has(i)) continue;
       const Q = zu.filter(q => q[1] > t0 && q[0] < t1),
-        key = woche + '|' + JSON.stringify(Q.map(q => [...q.slice(0, 4), q[4] ? q[4].key : 0]));
+        key = woche + '|' + Q.map(q => q[4].key).join('|');
       if (ST.has(i) && ST.get(i).key === key) continue;
       baue(i, t0, t1, Q, key);
       return;

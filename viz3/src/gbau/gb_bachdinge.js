@@ -396,7 +396,10 @@ export const BACHDINGE = h => {
     B.drape = true;
     B.bareForm = GBFORM.kurve(GBFORM.rund(o.w * 0.8, o.d * 0.96, k, { wellig: 0.1 }), true, 0.3);
     B.top = 0.4;
-    B.info = { ufer: { tritte: n + 1, nass: foam.length / 2, lampen } };
+    // (frei: round what stands there the long grass of the bank keeps clear – circles [x, y, r])
+    B.info = {
+      ufer: { tritte: n + 1, nass: foam.length / 2, lampen, frei: S.concat(lampen.map(q => [q.x, q.y, 0.12])) },
+    };
   }
   // ---------------------------------------------------------------- the plank bridge ----------------------------------------------------------------
   function bruecke(K, T, o, B) {
@@ -557,7 +560,9 @@ export const BACHDINGE = h => {
     B.drape = true;
     B.bareForm = GBFORM.kurve(GBFORM.rund(o.w * 0.9, o.d * 0.98, k, { wellig: 0.06 }), true, 0.3);
     B.top = o.gelaender === 'ast' ? 1.1 : 0.4;
-    B.info = { ufer: { bohlen: n, frei: Math.round((zB - M.WZ) * 100) / 100, lampen } };
+    const F = lampen.map(q => [q.x, q.y, 0.15]);
+    for (let y = -hd; y <= hd + 0.01; y += 0.35) F.push([0, y, hw + 0.04]);
+    B.info = { ufer: { bohlen: n, hoehe: Math.round((zB - M.WZ) * 100) / 100, lampen, frei: F } };
   }
   // ---------------------------------------------------------------- the bench at the water ----------------------------------------------------------------
   const BANK_VORN = 1.1;
@@ -850,7 +855,7 @@ export const BACHDINGE = h => {
     B.drape = true;
     B.bare = false;
     B.top = 1.5;
-    B.info = { ufer: { lampen } };
+    B.info = { ufer: { lampen, frei: S } };
   }
   // ---------------------------------------------------------------- the entries ----------------------------------------------------------------
   const { steinWahl, lichtWahl } = h,
@@ -1017,7 +1022,7 @@ export const BACHDINGE = h => {
       lim: { w: [2, 9], d: [3.6, 3.6] },
       wahl: [steinWahl],
       bau: lichter,
-      ufer: { quer: true, versatz: LICHT_AB, rand: 0.9, karte: [-2.4, 2.5, 0.9, 1.6, -0.3, -0.45, 46] },
+      ufer: { quer: true, versatz: LICHT_AB, rand: 0, karte: [-2.4, 2.5, 0.9, 1.6, -0.3, -0.45, 46] },
       rat: (B, quelle) => [
         [
           'tipp',
