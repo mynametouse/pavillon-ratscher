@@ -212,6 +212,9 @@ test('words: every choice of every device says something true and readable', () 
   assert.ok(f(L('sieb fein kohle uf uv')).hinweise.some(h => /Labor/.test(h.text)), 'the laboratory first');
   assert.ok(f(L('sieb fein kohle uf uv'), { nitrat: 80 }).hinweise.some(h => /Nitrat/.test(h.text)));
   assert.ok(f(L('sieb fein kohle uf uv'), { nitrat: 12, eisen: 0.1, bakterien: 4, ph: 7 }).satz.some(t => /Grenzwerte/.test(t)));
+  const u = f(L('sieb fein kohle uf uv'), { uran: 22, nitrat: 5 });
+  assert.ok(u.hinweise.some(h => /Uran: 22/.test(h.text)) && !u.satz.length, 'uranium is no drinking water');
+  assert.ok(!f(L('sieb eisen fein kohle osmose uv'), { uran: 22 }).hinweise.some(h => /Uran/.test(h.text)));
   assert.deepEqual(VSWTEXT.laborOk({ eisen: 1.2, nitrat: 'x', ph: 99, boese: 1 }), { eisen: 1.2 });
   assert.equal(VSWTEXT.laborOk(null), null);
 });

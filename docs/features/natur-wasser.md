@@ -63,7 +63,7 @@ Die Links stehen in `VSWRECHT`, die der Produkte bei jedem Produkt.
 
 ## Noch offen
 
-- Die Laborwerte kennen fünf Größen. Uran, Blei und Pflanzenschutzmittel kann man noch nicht eintragen.
+- Laborwerte kann man für Eisen, Mangan, Nitrat, Keime, Spritzmittel, Uran und pH eintragen, Blei und Arsen noch nicht.
 - Tropfrohr liegt auf dem Boden des Gartens, nicht auf der Erde eines Hochbeets.
 - `eslint` ist auf dem Rechner dieses Chats nicht installiert, `tools/check/lint.mjs` lief dort nicht.
 
