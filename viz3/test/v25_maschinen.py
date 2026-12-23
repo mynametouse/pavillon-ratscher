@@ -139,7 +139,7 @@ def fenster():
             E("GGZEICHNEN.legWeg && GGZEICHNEN.legWeg()")
             r = E(f"GGZEICHNEN.neu('ws-rohr', [[{C[0] - 3}, {C[1] - 1.6}], [{C[0] + 0.4}, {C[1] - 1.6}], [{C[0] + 0.4}, {C[1] + 1.4}]], {{}}, {{ b: 0.16 }})")
             settle(6)
-            v = J(f"(() => {{ const it = GBAU.state.items.find(q => q.id === {r}), L = GB3D.LIVE.get({r}); return {{ p: it.o.f.p, teile: L.B.parts.map(p => p.bt), lang: L.B.facts.lang }}; }})()")
+            v = J(f"(() => {{ const it = GBAU.state.items.find(q => q.id === {r}), L = GB3D.LIVE.get({r}); return {{ p: L.B.o.f.p, teile: L.B.parts.map(p => p.bt), lang: L.B.facts.lang }}; }})()")
             ck('drawn from point to point: corners stay corners, two gates', len(v['p']) == 3 and all(q[2] == 1 for q in v['p']) and 'Schieber' in v['teile'] and abs(v['lang'] - 6.4) < 0.3, json.dumps(v))
             bild('u_rohr')
             # ---- on foot before it: the button offers to switch it on, the blade turns and runs on

@@ -63,7 +63,7 @@ export const MODZUSCHNITT = (() => {
       const c = [0, 0.2, 0.03],
         R = 0.1525;
       S.profil('kunstgrau', 'x', -0.028, 0.03, rund([[c[1] - 0.17, 0.02], [c[1] + 0.17, 0.02], [c[1] + 0.165, 0.11], [c[1] + 0.06, 0.205], [c[1] - 0.08, 0.205], [c[1] - 0.2, 0.09], [c[1] - 0.24, 0.0]], 0.05, 4), { k: 0.008 }); // prettier-ignore
-      S.saegeblatt(c, 'x', R, 40, { d: 0.0028 });
+      S.los('blatt', () => S.saegeblatt(c, 'x', R, 40, { d: 0.0028 }));
       // the lower guard, clear, swung down over the blade
       S.dreh('klar', [-0.024, c[1], c[2]], [[0.05, 0], [0.163, 0], [0.163, 0.046], [0.05, 0.046]], { ax: 'x', von: 5, bis: 185, seg: 30, von2: [[0, -1, 0], [0, 0, -1]] }); // prettier-ignore
       S.motor([0.035, c[1], c[2] + 0.055], 'x', 0.058, 0.2, { st: 'kunst', rippen: 12, kasten: false, welle: 0.001 });
@@ -263,7 +263,11 @@ export const MODZUSCHNITT = (() => {
       // the slide on its two rods left of the table, a fence across it
       S.teil('Schiebeschlitten');
       const c = xl - 0.2;
-      for (const x of [c - 0.1, c + 0.1]) S.zyl('chrom', [x, -0.53, z - 0.075], 0.0125, 1.06, { ax: 'y', seg: 10 });
+      for (const x of [c - 0.1, c + 0.1]) {
+        S.zyl('chrom', [x, -0.53, z - 0.075], 0.0125, 1.06, { ax: 'y', seg: 10 });
+        for (const y of [-0.19, 0.17])
+          S.kasten('schwarz', x - 0.024, x + 0.024, y - 0.035, y + 0.035, z - 0.099, z - 0.0498, { k: 0 }); // the bearings it runs on
+      }
       for (const y of [-0.5, 0.5])
         S.kasten('schwarz', c - 0.13, xl + 0.02, y - 0.02, y + 0.02, z - 0.1, z - 0.05, { k: 0.003 });
       S.kasten('alu', c - 0.15, c + 0.17, -0.26, 0.24, z - 0.05, z, { k: 0.003, lang: 'y' });
@@ -316,12 +320,13 @@ export const MODZUSCHNITT = (() => {
     const z = 0.86,
       zt = 0.56;
     S.teil('Klappgestell');
+    const zk = 0.03 + (zt - 0.05) * 0.6; // where the legs cross
     for (const s of [-1, 1]) {
       const y = s * 0.27;
       S.rohr('kunstgelb', [[-0.36, y, 0.03], [0.24, y, zt - 0.02]], 0.017, { seg: 10 }); // prettier-ignore
       S.rohr('kunst', [[0.36, y - s * 0.04, 0.03], [-0.24, y - s * 0.04, zt - 0.02]], 0.017, { seg: 10 }); // prettier-ignore
-      S.schraube([0, y + s * 0.017, 0.285], [0, s, 0], 0.013, 0.01);
-      S.zyl('zink', [0, y - s * 0.062, 0.285], 0.007, 0.075, { ax: [0, s, 0], seg: 8, k: 0 }); // the bolt both legs turn on
+      S.schraube([0, y + s * 0.017, zk], [0, s, 0], 0.013, 0.01);
+      S.zyl('zink', [0, y - s * 0.062, zk], 0.007, 0.075, { ax: [0, s, 0], seg: 8, k: 0 }); // the bolt both legs turn on
       for (const x of [-0.36, 0.36])
         S.zyl('gummi', [x, y - (x > 0 ? s * 0.04 : 0), 0], 0.026, 0.036, { seg: 12, k: 0.005 });
     }

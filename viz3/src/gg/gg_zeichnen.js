@@ -1393,9 +1393,11 @@ export const GGZEICHNEN = (() => {
         let h = '';
         if (br)
           h += `<div class="gb-row gb-num"><label>Breite</label><span><input type="range" data-zei-b min="${br[0]}" max="${Math.min(br[2], Math.max(3, F.b))}" step="0.05" value="${F.b}" aria-label="Breite in Metern"> <output>${de(F.b, 2).replace(/0$/, '')} m</output></span></div>`;
-        h += `<div class="gb-row"><label>${F.zu ? 'Umriss' : 'Linie'}</label><div class="gb-chips">${knopf('ruhig', 'ruhiger', 'Glättet die Linie, weniger Punkte')}${knopf('schwung', 'geschwungener', 'Gibt der Linie mehr Schwung')}</div></div>`;
+        // v25-maschinen: a duct of sheet metal turns in elbows, there is nothing to round
+        if (!F.T.eckig)
+          h += `<div class="gb-row"><label>${F.zu ? 'Umriss' : 'Linie'}</label><div class="gb-chips">${knopf('ruhig', 'ruhiger', 'Glättet die Linie, weniger Punkte')}${knopf('schwung', 'geschwungener', 'Gibt der Linie mehr Schwung')}</div></div>`;
         if (w)
-          h += `<div class="gb-row"><label>Punkt</label><div class="gb-chips">${knopf('ecke', w.F.punkte[w.i][2] === 1 ? 'rund' : 'spitz', 'Alt + Klick auf den Punkt')}${knopf('weg', 'Punkt weg', 'Entf')}</div></div>`;
+          h += `<div class="gb-row"><label>Punkt</label><div class="gb-chips">${F.T.eckig ? '' : knopf('ecke', w.F.punkte[w.i][2] === 1 ? 'rund' : 'spitz', 'Alt + Klick auf den Punkt')}${knopf('weg', 'Punkt weg', 'Entf')}</div></div>`;
         h += `<div class="gb-row"><div class="gb-chips">${knopf('noch', 'Noch einen zeichnen', 'Mit gleichem Belag, Rand und gleicher Breite', 'acc')}</div></div>`;
         return h;
       },

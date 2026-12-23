@@ -291,7 +291,7 @@ export const MODMOEBEL = (() => {
       // pressure from above: spindles, or cylinders with their hose
       for (const x of xs) {
         if (q.hyd) {
-          S.zyl(st, [x, 0.018, 1.2], 0.03, H - 0.44 - 1.2, { seg: 16, k: 0.004 });
+          S.zyl(st, [x, 0.018, 1.2], 0.03, H - 0.38 - 1.2, { seg: 16, k: 0.004 }); // up to the cross piece it pushes against
           S.zyl('chrom', [x, 0.018, 1.14], 0.015, 0.07, { seg: 12 });
           S.zyl('messing', [x, 0.043, 1.24], 0.008, 0.03, { ax: 'y', seg: 8 });
         } else {

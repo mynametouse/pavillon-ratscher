@@ -18,6 +18,7 @@ export const MODLAUF = (() => {
   // ton: [loop, how loud, how fast]; aus: how long it runs on; bis: seconds until it stops by itself
   const ART = {
     'ws-blockbandsaege': { ton: ['saw_run', 0.9, 1], aus: 5, los: { band: ['lauf', 9] } },
+    'ws-kappsaege': { ton: ['tablesaw_run', 0.6, 1.22], aus: 3, los: { blatt: ['dreh', 'x', -46] } },
     'ws-formatsaege': { ton: ['tablesaw_run', 0.8, 0.94], aus: 6, los: { blatt: ['dreh', 'x', -42] } },
     'ws-tischkreissaege': { ton: ['tablesaw_run', 0.85, 1.04], aus: 4, los: { blatt: ['dreh', 'x', -44] } },
     'ws-bandsaege': { ton: ['saw_run', 0.45, 1.18], aus: 5, los: { band: ['lauf', 11] } },
