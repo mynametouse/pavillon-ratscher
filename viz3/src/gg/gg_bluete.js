@@ -607,6 +607,7 @@ export const GGBLUETE = (() => {
     waehle,
     setze,
     platzFuer,
+    arten, // v27-fenster
     sammle,
     blick,
     get an() {

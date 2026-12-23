@@ -1,0 +1,149 @@
+// ===================== v27-fenster: who helps whom, as lines over the garden (GGWALDNETZ) =====================
+// While „Waldgarten: Miteinander“ is open, thin bent lines run from plant to plant in the picture – in the plan, in the Vogelblick and on foot: green, where one
+// gives the other something, orange, where it takes something away; thick, where much depends on it. Small beads move along a line from the one that gives to the
+// one that gets. The mouse on a line says the sentence; a click goes on to the other plant.
+// One SVG over the stage (as gg/gg_versorgung_plan.js does it for the pipes), drawn again only when the camera or the lines have changed; the beads are the
+// browser's own animation – no picture of the garden is drawn for any of it, nothing runs while it is closed.
+//   GGWALDNETZ.zeig({ linien, orte, wahl, hell, zeige, klick } | null)
+//     linien: GGWALDREIN.linien(…)   orte: key → { x, y, z (height of the line's end over the site's zero), name }   hell: keys of lines („a|b|hilft“) that are lit
+//     zeige(line | null) the mouse is on it, klick(key) another plant is wanted
+import { cam, stage } from '../core/head.js';
+import { KERN } from '../core/kern.js';
+import { P } from '../game/walkable.js';
+import { GBAU } from '../gbau/gb_modus.js';
+import { GGGRIFFREIN as RN } from './gg_griff_rein.js';
+import { GGWALDREIN as R } from './gg_waldgarten_rein.js';
+export const GGWALDNETZ = (() => {
+  const S = { a: null, svg: null, tip: null, B: [], k: '', p: '', nr: 0, off: null, unter: '', n: { gemalt: 0 } };
+  const NS = 'http://www.w3.org/2000/svg',
+    esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  function mache() {
+    if (S.svg) return;
+    const s = document.createElementNS(NS, 'svg');
+    s.id = 'ggwaldnetz';
+    s.setAttribute('aria-hidden', 'true');
+    // (a drag that begins on a line still turns the view: only a click is the line's own)
+    s.addEventListener('click', e => {
+      const g = e.target.closest('[data-l]'),
+        o = e.target.closest('[data-o]');
+      if (!S.a || (!g && !o)) return;
+      e.stopPropagation();
+      if (o) return void S.a.klick(o.dataset.o);
+      const l = S.a.linien.find(q => q.k === g.dataset.l);
+      if (l) S.a.klick(l.a === S.a.wahl ? l.b : l.a);
+    });
+    s.addEventListener('pointermove', e => {
+      const g = e.target.closest('[data-l]');
+      unter(g ? g.dataset.l : '', e);
+    });
+    s.addEventListener('pointerleave', () => unter(''));
+    const c = stage.querySelector('canvas');
+    if (c) c.after(s);
+    else stage.prepend(s);
+    const t = document.createElement('div');
+    t.id = 'ggwaldtip';
+    t.hidden = true;
+    s.after(t);
+    S.svg = s;
+    S.tip = t;
+  }
+  function unter(k, e) {
+    const l = k && S.a ? S.a.linien.find(q => q.k === k) : null;
+    if (l && e) {
+      const r = stage.getBoundingClientRect(),
+        x = e.clientX - r.left,
+        y = e.clientY - r.top;
+      if (k !== S.unter)
+        S.tip.innerHTML = l.paare
+          .slice(0, 2)
+          .map(p => `<p>${esc(p.satz)}</p>`)
+          .join('');
+      S.tip.className = l.gut ? 'gut' : 'schlecht';
+      S.tip.hidden = false;
+      // beside the pointer, on the side where there is more room
+      S.tip.style.left = Math.round(Math.min(x + 16, r.width - 276)) + 'px';
+      S.tip.style.top = Math.round(y > r.height - 130 ? y - 18 - S.tip.offsetHeight : y + 18) + 'px';
+    } else if (S.tip) S.tip.hidden = true;
+    if (k === S.unter) return;
+    S.unter = k;
+    S.p = '';
+    if (S.a && S.a.zeige) S.a.zeige(l);
+  }
+  const da = () => !!S.a && GBAU.on && ['top', 'orbit', 'walk'].includes(P.mode) && !document.body.dataset.ggschau;
+  function takt() {
+    if (!da()) {
+      if (S.svg && S.svg.style.display !== 'none') {
+        S.svg.style.display = 'none';
+        unter('');
+      }
+      S.p = '';
+      return;
+    }
+    mache();
+    if (S.svg.style.display === 'none') S.svg.style.display = '';
+    cam.updateMatrixWorld();
+    const V = cam.matrixWorldInverse.elements,
+      M = cam.projectionMatrix.elements,
+      W = stage.clientWidth || 1,
+      H = stage.clientHeight || 1,
+      p = V.join() + M.join() + W + H + S.nr + S.unter;
+    if (p === S.p) return;
+    S.p = p;
+    S.n.gemalt++;
+    S.svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const A = S.a,
+      hell = A.hell && A.hell.length ? new Set(A.hell) : null;
+    let h = '',
+      enden = new Map();
+    for (const q of S.B) {
+      const Z = RN.insBild(q.Q, V, M, W, H, { zu: false });
+      if (Z.length < 3) continue;
+      const l = q.l,
+        an = l.k === S.unter || (hell && hell.has(l.k)),
+        matt = (S.unter || hell) && !an,
+        d = R.weich(Z),
+        st = R.dick(l.kraft);
+      h += `<g data-l="${esc(l.k)}" class="${l.gut ? 'gut' : 'schlecht'} s${st}${an ? ' an' : ''}${matt ? ' matt' : ''}${A.wahl ? '' : ' leise'}"><path class="b" d="${d}"/><path class="l" d="${d}"/>${l.beide ? '' : `<path class="p" d="${d}"/>`}<path class="r" d="${d}"/></g>`;
+      for (const [k, z] of [
+        [l.a, Z[0]],
+        [l.b, Z[Z.length - 1]],
+      ])
+        if (!enden.has(k)) enden.set(k, [z, an, matt]);
+    }
+    // where lines meet there is a plant: a dot, and its name when it matters now
+    for (const [k, [z, an, matt]] of enden) {
+      const o = A.orte.get(k);
+      if (!o) continue;
+      const haupt = k === A.wahl,
+        name = haupt || an || (!!A.wahl && !matt && enden.size < 9);
+      h += `<g data-o="${esc(k)}" class="o${haupt ? ' haupt' : ''}${matt && !haupt ? ' matt' : ''}" transform="translate(${z[0].toFixed(1)} ${z[1].toFixed(1)})"><circle r="${haupt ? 7 : 4.6}"/>${name ? `<text y="${haupt ? -13 : -10}">${esc(o.name)}</text>` : ''}</g>`;
+    }
+    S.svg.innerHTML = h;
+  }
+  function zeig(a) {
+    S.a = a && a.linien && a.linien.length ? a : null;
+    S.nr++;
+    S.B = [];
+    if (S.a)
+      for (const l of S.a.linien) {
+        const A = S.a.orte.get(l.a),
+          B = S.a.orte.get(l.b);
+        if (A && B) S.B.push({ l, Q: R.bogen(A, B).map(q => RN.szene(q.x, q.y, q.z)) });
+      }
+    if (S.unter && !(S.a && S.a.linien.some(l => l.k === S.unter))) unter('');
+    if (S.a && !S.off) S.off = KERN.tick(takt, 'gg/gg_waldgarten_netz');
+    if (!S.a && S.off) {
+      takt();
+      S.off();
+      S.off = null;
+    }
+  }
+  // which lines are lit (a row of the window under the mouse); [] all as they are
+  function hell(L) {
+    if (!S.a) return;
+    S.a.hell = L || [];
+    S.nr++;
+  }
+  return { zeig, hell, takt, S };
+})();
+window.GGWALDNETZ = GGWALDNETZ;
