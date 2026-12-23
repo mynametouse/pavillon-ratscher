@@ -10,6 +10,7 @@ import { GGSCHUI } from '../../viz3/src/gg/gg_schau_ui.js';
 import { GGLOCH } from '../../viz3/src/gg/gg_loch.js';
 import { GBBAU } from '../../viz3/src/gbau/gb_bau.js';
 import '../../viz3/src/gbau/gb_werk.js'; // window.GBWERK
+import '../../viz3/src/gg/gg_selbst_griffe.js'; // (adds a pose of the hand, before the figures load)
 GGHAND.umgebung({ scene: WB.scene, lade: WB.lade, boden: WB.boden, dirty: WB.dirty, mat: WB.mat, cam: null, schatten: true });
 // a plain house with its gable at the back of the winter garden (as in the unit test of gbau/gb_wg.js)
 const WIRT = { art: 'giebel', vor: 0.5, uk: [[-2.95, 3 - 0.42 * 2.95], [0, 3], [2.95, 3 - 0.42 * 2.95]], first: { x: 0, z: 3, tan: 0.42 }, wandOk: 2.15, oeff: [{ a: -0.4, b: 0.4, s: 0.12, h: 2.02, tuer: true }, { a: -1.32, b: -0.62, s: 1, h: 1.8, tuer: false }] };
