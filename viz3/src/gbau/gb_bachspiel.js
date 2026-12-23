@@ -5,7 +5,7 @@
 import { GBFORM } from './gb_form.js';
 import { GBUFER } from './gb_bachufer.js';
 export const BACHSPIEL = h => {
-  const { familie, frei, flach, schaum, windlicht, ast, rohr, FREI, steinWahl, abendWahl } = h,
+  const { familie, frei, flach, schaum, flocke, windlicht, ast, rohr, FREI, steinWahl, abendWahl } = h,
     { rnd } = GBFORM,
     { mix } = GBUFER,
     U = GBUFER,
@@ -120,22 +120,10 @@ export const BACHSPIEL = h => {
         'schaum',
         1.05,
       ]);
-    // (a flake lies flat round its middle, turned any way)
-    const flocke = (x, y, w, l, b, f, i) =>
-      F.push([
-        x - (Math.cos(w) * l) / 2,
-        y - (Math.sin(w) * l) / 2,
-        0.007 + (i % 5) * 0.0015,
-        w,
-        PI / 2,
-        l,
-        b,
-        'schaum',
-        f,
-      ]);
     // froth where it falls in, one flake over the other; farther down single ones, smaller and greyer
     for (let i = 0; i < 10; i++)
       flocke(
+        F,
         bogen(0) - 0.17 - 0.24 * Math.pow(rnd(i, k + 20), 1.3),
         (rnd(i, k + 21) - 0.5) * 0.46,
         rnd(i, k + 22) * 6.28,
@@ -147,6 +135,7 @@ export const BACHSPIEL = h => {
     for (let i = 0; i < 11; i++) {
       const t = (i + 0.6 * rnd(i, k + 25)) / 11;
       flocke(
+        F,
         bogen(0) - 0.42 - t * Math.max(0.2, hw + xs - 0.6),
         (rnd(i, k + 5) - 0.5) * mix(0.5, 0.86, t),
         PI + (rnd(i, k + 6) - 0.5) * 2.2,
@@ -300,8 +289,8 @@ export const BACHSPIEL = h => {
       S.push([x, Z.y(a), r]);
     }
     const F = [];
-    schaum(F, -0.12, 0, 0.13, k);
-    schaum(F, -0.36, 0.04, 0.16, k + 1);
+    schaum(F, -0.1, 0.03, 0.13, k);
+    schaum(F, -0.3, -0.03, 0.17, k + 1);
     Z.teil('u_gruen', 'karten', [0, 0, 0], 0.4, { L: F, wasser: true });
     const kl = [];
     for (let i = 0; i < 40; i++) {
@@ -352,9 +341,9 @@ export const BACHSPIEL = h => {
     const xs = -hw * 0.3,
       aS = 1.72,
       ys = Z.y(aS),
-      E = GBFORM.kurve(GBFORM.rund(1.45, 0.72, k, { wellig: 0.42 }), true, 0.2).map(q => [
-        q[0] + xs + 0.12,
-        q[1] + Z.y(1.1),
+      E = GBFORM.kurve(GBFORM.rund(1.02, 0.5, k, { wellig: 0.42 }), true, 0.16).map(q => [
+        q[0] + xs + 0.05,
+        q[1] + Z.y(1.27),
       ]);
     Z.boden('u_erde', E, { q: 0.22, saum: 0.12, hoch: 0.012 });
     // grass closes in on it from all sides
@@ -363,7 +352,7 @@ export const BACHSPIEL = h => {
         Z.pflanze(
           i % 4 ? 'bueschel' : 'randgras',
           E[i][0],
-          E[i][1] + (E[i][1] - Z.y(1.1)) * 0.12,
+          E[i][1] + (E[i][1] - Z.y(1.27)) * 0.12,
           0.45 + 0.4 * rnd(i, k + 71),
           k + i * 3 + 900,
           { hin: PI / 2 }
@@ -426,11 +415,10 @@ export const BACHSPIEL = h => {
           r = r0 * Math.pow(1 - t * 0.86, 0.9),
           // over the ground in waves, at its end below it
           hoch =
-            r * 0.42 +
-            0.022 * Math.max(0, Math.sin(t * PI * (2 + (i % 2)) + i)) * (1 - t) -
-            0.05 * U.ss(0.8, 1, t) +
-            0.13 * Math.pow(1 - t, 6);
-        L.push([x, y, hoch, r]);
+            r * 0.42 + 0.022 * Math.max(0, Math.sin(t * PI * (2 + (i % 2)) + i)) * (1 - t) - 0.05 * U.ss(0.8, 1, t),
+          // where it leaves the stump it is a fin, down to the ground
+          b = 0.075 * Math.pow(1 - t, 6);
+        L.push([x, y, hoch + b, r, r + b]);
       }
       const c = 0.8 + 0.4 * rnd(i, k + 8);
       Z.teil('u_stein', 'rohr', [L[0][0], L[0][1], 0], 0.3, {
@@ -533,9 +521,12 @@ export const BACHSPIEL = h => {
     K.fl('Garten', 'Uferstein Findlinge', Z.zahl.kg / 1000, 't');
     Z.liste();
     B.drape = true;
-    B.bareForm = E;
+    B.bareForm = GBFORM.kurve(GBFORM.rund(1.3, 1.2, k, { wellig: 0.2 }), true, 0.2).map(q => [
+      q[0] + xs,
+      q[1] + Z.y(1.52),
+    ]);
     B.top = 0.6;
-    B.info = { ufer: { wurzeln: n } };
+    B.info = { ufer: { wurzeln: n, frei: S } };
   }
   // ---------------------------------------------------------------- the bird bath ----------------------------------------------------------------
   function traenke(K, T, o, B) {
@@ -756,7 +747,7 @@ export const BACHSPIEL = h => {
         },
       ],
       bau: rad,
-      ufer: { quer: true, rand: 0.6, karte: [-1.35, 0.8, 0.12, 0.75, -0.18, -0.52, 42] },
+      ufer: { quer: true, rand: 0.6, karte: [-1.45, 0.95, 0.12, 1.5, -0.1, -0.46, 44, 1] },
       rat: (B, quelle) => [
         [
           'tipp',

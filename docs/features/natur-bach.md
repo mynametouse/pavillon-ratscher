@@ -57,14 +57,17 @@ Gras, sonst `bareForm`) und `frei` (Kreise, in denen keines wächst).
 
 ## Kosten
 
-Je Ding 3 000 bis 17 000 Dreiecke in 2 bis 8 Netzen, vom Plan-Bündel zusammengelegt. Zwei neue Programme (Stein, Grün) und ein kleines für die Lichter, alle vorher übersetzt.
-Kein neues Licht. Zahlen des letzten Laufs: siehe „Tests“.
+Je Ding 3 000 bis 22 000 Dreiecke in 2 bis 7 Netzen, vom Plan-Bündel zusammengelegt. Der natürliche Rand: je 12 m Bach rund 22 000 Dreiecke in zwei Netzen, höchstens drei Stück,
+nur bis 70 m von der Kamera und nur beim Planen; auf schwachen Geräten halb so viele Büschel. Beim Ziehen eines Dings wartet er, bis es liegt. Zwei neue Programme (Stein, Grün)
+und ein kleines für die Lichter, alle vorher übersetzt. Kein neues Licht. Gemessen (Lauf 51213965339, Rand noch dünner): 184 → 186 Programme, mit Steingarten und Kräuterufer 187;
+nachts 505 Aufrufe, 1,9 Mio. Dreiecke im ganzen Bild.
 
 ## Noch offen
 
 - Geschätzt: Breite und Tiefe des Bachs (0,5 m Wasser je Seite, 0,8 m tief), ob am Gartenufer Wurzeln stehen – mit Falkos Fotos vergleichen.
 - Der natürliche Rand ist an, solange „Garten planen“ offen ist; beim freien Gehen in der Welt steht der Bach wie vorher.
 - Kein Bauheft für die Dinge am Bach (Flächen haben keine Bauphasen).
+- Die Kartenbilder stammen aus dem Lauf 51213965339; mit dem dichteren Gras neu aufnehmen (`:bilder`), Lichter und Abendplatz dort bei Nacht, das Wasserrad aus der Hocke.
 
 ## Tests
 

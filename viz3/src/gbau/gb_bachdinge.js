@@ -84,20 +84,35 @@ export const BACHDINGE = h => {
       );
     }
   }
-  // foam behind a stone in the water, along the flow
+  // a flake of foam lies flat on the water round its middle, turned any way (w), l × b, f: how white
+  const flocke = (L, x, y, w, l, b, f, i) =>
+    L.push([
+      x - (Math.cos(w) * l) / 2,
+      y - (Math.sin(w) * l) / 2,
+      0.007 + (i % 5) * 0.0015,
+      w,
+      PI / 2,
+      l,
+      b,
+      'schaum',
+      f,
+    ]);
+  // foam behind a stone in the water: a few flakes that drift off along the flow, smaller and greyer
+  const FLOCKEN = 5;
   const schaum = (L, x, y, r, k) => {
-    for (let i = 0; i < 2; i++)
-      L.push([
-        x - r * 0.75,
-        y + (i ? 1 : -1) * r * 0.55,
-        0.008 + i * 0.002,
-        FLIESS + (rnd(k, i) - 0.5) * 0.3,
-        PI / 2,
-        0.24 + 0.16 * rnd(k, i + 3),
-        0.11 + 0.05 * rnd(k, i + 5),
-        'schaum',
-        0.86,
-      ]);
+    for (let i = 0; i < FLOCKEN; i++) {
+      const t = i / (FLOCKEN - 1);
+      flocke(
+        L,
+        x - r * (0.75 + 2.1 * t),
+        y + (rnd(k, i) - 0.5) * r * (1.7 - 0.5 * t),
+        FLIESS + (rnd(k, i + 7) - 0.5) * 1.7,
+        mix(0.16, 0.07, t) * (0.8 + 0.5 * rnd(k, i + 3)),
+        mix(0.1, 0.045, t),
+        mix(0.92, 0.66, t),
+        i
+      );
+    }
   };
   // an iron lantern with a candle: hh high, b wide, standing at the height z0 above its foot (x, y); lampen: the list it joins
   function laterne(K, Z, lampen, x, y, z0, k, o = {}) {
@@ -398,7 +413,7 @@ export const BACHDINGE = h => {
     B.top = 0.4;
     // (frei: round what stands there the long grass of the bank keeps clear – circles [x, y, r])
     B.info = {
-      ufer: { tritte: n + 1, nass: foam.length / 2, lampen, frei: S.concat(lampen.map(q => [q.x, q.y, 0.12])) },
+      ufer: { tritte: n + 1, nass: foam.length / FLOCKEN, lampen, frei: S.concat(lampen.map(q => [q.x, q.y, 0.12])) },
     };
   }
   // ---------------------------------------------------------------- the plank bridge ----------------------------------------------------------------
@@ -855,7 +870,8 @@ export const BACHDINGE = h => {
     B.drape = true;
     B.bare = false;
     B.top = 1.5;
-    B.info = { ufer: { lampen, frei: S } };
+    // (a hand more round the lights: no tuft stands before a flame)
+    B.info = { ufer: { lampen, frei: S.map(q => [q[0], q[1], q[2] + 0.17]) } };
   }
   // ---------------------------------------------------------------- the entries ----------------------------------------------------------------
   const { steinWahl, lichtWahl } = h,
@@ -1035,7 +1051,21 @@ export const BACHDINGE = h => {
     },
   ];
   // the tools go on to the other things at the water (gb_bachspiel.js)
-  const W = { flach, bepflanze, grasreihe, schaum, laterne, windlicht, brettform, brett, ast, rohr, FREI, abendWahl };
+  const W = {
+    flach,
+    bepflanze,
+    grasreihe,
+    schaum,
+    flocke,
+    laterne,
+    windlicht,
+    brettform,
+    brett,
+    ast,
+    rohr,
+    FREI,
+    abendWahl,
+  };
   DATEN.push(...BACHSPIEL(Object.assign({}, h, W)));
   return { DATEN };
 };

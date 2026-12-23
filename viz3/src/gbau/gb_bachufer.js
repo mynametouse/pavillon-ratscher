@@ -1156,14 +1156,15 @@ export const GBUFER = (() => {
       M.fuss(x, y);
       const n = Math.round(6 + 3 * rnd(k, 98)),
         bl = im(d, 172, 262),
+        kn = im(d, 148, 171), // the spikes in bud, still green
         reif = d > 262;
       for (let j = 0; j < n; j++) {
         const a = j * 2.399963 + rnd(k, 99),
           q = Math.sqrt((j + 0.4) / n),
           px = x + Math.cos(a) * 0.13 * q * s,
           py = y + Math.sin(a) * 0.13 * q * s,
-          H = (0.62 + 0.34 * rnd(k + j, 100)) * s * g,
-          w = 0.03 + 0.17 * q,
+          H = (0.5 + 0.48 * rnd(k + j, 100)) * s * g,
+          w = 0.03 + 0.24 * q,
           f = 0.84 + 0.28 * rnd(k + j, 101),
           o = { f0: 0.45 * f, f1: 1.02 * f, t: reif ? [1.5, 0.95, 0.6] : [1, 1, 1] },
           m = 2;
@@ -1179,17 +1180,24 @@ export const GBUFER = (() => {
               H / m,
               0.17 * s,
               'weiderichblatt',
-              Object.assign({}, o, { dreh: dr + i * 0.5, f0: i ? 0.8 * f : 0.42 * f, f1: 0.98 * f })
+              // (the upper half runs out into the young tip)
+              Object.assign({}, o, {
+                dreh: dr + i * 0.5,
+                f0: i ? 0.8 * f : 0.42 * f,
+                f1: (i ? 1.08 : 0.98) * f,
+                spitz: i === m - 1 ? 0.34 : 0,
+              })
             );
           t = c;
         }
-        if (bl)
+        if (bl || kn)
           for (const dr of [0.4, 0.4 + PI / 2])
-            karte(M, t, a, w, (0.2 + 0.12 * rnd(k + j, 102)) * s, 0.068 * s, 'weiderich', {
+            karte(M, t, a, w, ((bl ? 0.2 : 0.12) + 0.12 * rnd(k + j, 102)) * s, (bl ? 0.068 : 0.045) * s, 'weiderich', {
               f0: 0.85,
               f1: 1.12,
               dreh: dr,
               auf: 0.55,
+              t: bl ? [1, 1, 1] : [0.42, 1.25, 0.32],
             });
       }
     },
@@ -1447,7 +1455,8 @@ export const GBUFER = (() => {
             f0: 0.52 * f,
             f1: 1.08 * f,
             dreh: (rnd(k + j, 277) - 0.5) * 0.5,
-            t: [c[0] * mix(1, 1.45, duerr), c[1] * mix(1, 1.08, duerr), c[2] * mix(1, 0.86, duerr)],
+            // (the picture's dry stalks take the green out of it: put back while it grows)
+            t: [c[0] * mix(0.8, 1.45, duerr), c[1] * mix(1.02, 1.08, duerr), c[2] * mix(0.72, 0.86, duerr)],
           }
         );
       }

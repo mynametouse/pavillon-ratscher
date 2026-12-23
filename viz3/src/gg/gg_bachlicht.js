@@ -25,7 +25,7 @@ import { GBUFER } from '../gbau/gb_bachufer.js';
 export const GGBACHLICHT = (() => {
   const S = { lampen: 0, an: 0, quads: 0, kaefer: 0 };
   const GLANZ = 13, // of the trail on the water: five long soft pieces, eight glints on them
-    ZELLEN = 4, // the pool's cells across
+    ZELLEN = 8, // the pool's cells across: fine enough to follow the bank (with four the bank stood through it in green almonds)
     WEIT = 60; // m: farther away nothing trembles
   let LAMPEN = [], // { x, y, z, k, s: its seed, laterne, boden, wz }
     KAEFER = [], // the glow-worms: { x, y, z, r: how far it drifts, s: its seed, sitzt }
@@ -70,6 +70,9 @@ export const GGBACHLICHT = (() => {
       vertexColors: true,
       transparent: true,
       depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -8,
       blending: THREE.AdditiveBlending,
       fog: false,
     });
@@ -122,7 +125,7 @@ export const GGBACHLICHT = (() => {
             b = KERN.ground(x, y),
             S0 = window.STREAM,
             nass = S0 && S0.inWater && S0.inWater(x, y);
-          return [x, (nass ? Math.max(b, GBUFER.wasser(x, y)) : b) + 0.022, -y];
+          return [x, (nass ? Math.max(b, GBUFER.wasser(x, y)) : b) + 0.028, -y];
         };
       for (let z = 0; z < ZELLEN * ZELLEN; z++) {
         const cx = z % ZELLEN,
@@ -255,7 +258,7 @@ export const GGBACHLICHT = (() => {
         c = [x, z, -y],
         R = q => [RE.x * q, RE.y * q, RE.z * q],
         A = q => [AUF.x * q, AUF.y * q, AUF.z * q];
-      quad(o, c, R(0.12), A(0.12), 0.13 * f, 0.3 * f, 0.045 * f);
+      quad(o, c, R(0.1), A(0.1), 0.1 * f, 0.24 * f, 0.035 * f);
       quad(o + 1, c, R(0.017), A(0.017), 1.5 * f, 3.2 * f, 0.5 * f);
     });
     POS.needsUpdate = COL.needsUpdate = true;
