@@ -14,6 +14,7 @@
 import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
 import { GBLISTE } from './gb_liste.js';
+import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
 import { GBAUFBAU } from './gb_aufbau.js';
 import { GBWTEXT } from './gb_werk_texte.js';
 import { GBWKLEIN } from './gb_werk_klein.js';
@@ -998,6 +999,7 @@ export const GBWERK = (() => {
       P = W.nimm('Fundament');
     if (!P.length) return;
     if (o.fund === 'beton') return bodenplatte(W, P[0], an);
+    if (o.fund === 'streifen') return streifen(W, P); // natur-budget
     const C = eckenZuerst(P),
       n = C.length,
       am = (i, z) => [C[i].c[0], C[i].c[1], z];
@@ -1161,6 +1163,63 @@ export const GBWERK = (() => {
     );
   }
   // a poured slab: pit and gravel, formwork and steel, concrete in fields, taking the boards off
+  // natur-budget: strips of concrete under the outer walls and under the middle of the floor, down to where the ground no longer freezes
+  function streifen(W, P) {
+    const S = W.platz.aushub,
+      tief = 0.8,
+      l = P.reduce((s, p) => s + Math.max(p.a[1] - p.a[0], p.a[3] - p.a[2]), 0),
+      v = l * 0.3 * tief,
+      am = (p, z) => [(p.a[0] + p.a[1]) / 2, (p.a[2] + p.a[3]) / 2, z],
+      quer = p => (p.a[1] - p.a[0] > p.a[3] - p.a[2] ? [0, 1] : [1, 0]);
+    let X = film(),
+      T = W.leute(3);
+    const H = haufen(W, S, v),
+      G = P.map((p, i) =>
+        W.teil(
+          'loch-streifen-' + (i + 1),
+          'Graben ' + (i + 1),
+          [box('sack', p.a[0], p.a[1], p.a[2], p.a[3], 0.002, 0.008, 'x')],
+          { hilf: 'grube', kg: 0.2, mass: null, lager: 'schuett', tief }
+        )
+      );
+    X.mal(
+      griff(T[0], 'graben', am(P[0], 0), quer(P[0]), { teil: G[0].id, dauer: 7 }),
+      griff(T[2], 'schaufeln', [S[0] + 0.7, S[1], 0.2], [1, 0], { teil: H.id, dauer: 7 })
+    );
+    X.mal(griff(T[1], 'messen', am(P[0], 0), quer(P[0])));
+    for (let i = 1; i < P.length; i++)
+      X.mal(
+        griff(T[i % 2], 'graben', am(P[i], 0), quer(P[i]), { teil: G[i].id, dauer: 4, schnell: true }),
+        griff(T[2], 'schaufeln', [S[0] + 0.7, S[1], 0.2], [1, 0], { dauer: 4, schnell: true })
+      );
+    W.schritt('graben', 1, GBBDAT.STREIFEN.graben({ l, m3: v, karren: karren(v) }), {
+      setzt: [H, ...G],
+      film: X,
+      minuten: v * 150,
+    });
+    X = film();
+    T = W.leute(3);
+    const B = P.map((p, i) =>
+      W.teil('streifen-' + (i + 1), 'Fundamentstreifen ' + (i + 1), [p], { mass: null, lager: 'schuett' })
+    );
+    B.forEach((t, i) =>
+      X.mal(
+        griff(T[0], 'giessen', am(P[i], 0.06), quer(P[i]), { teil: t.id, dauer: i ? 5 : 7, schnell: i > 0 }),
+        i > 0 && griff(T[1], 'abziehen', am(P[i - 1], 0.06), quer(P[i - 1]), { dauer: 5, schnell: true })
+      )
+    );
+    X.mal(griff(T[2], 'wasserwaage', am(P[P.length - 1], 0.06), quer(P[P.length - 1])));
+    W.schritt('betonieren', 1, GBBDAT.STREIFEN.giessen({ l, m3: v }), {
+      setzt: B,
+      nimmt: W.weg('grube'),
+      film: X,
+      minuten: 60 + l * 20,
+      warten: 72,
+    });
+    W.annahme(
+      'Streifen 30 cm breit und 80 cm tief, gezeichnet ist nur ihre Oberkante. So tief friert der Boden hier selten.'
+    );
+  }
   function bodenplatte(W, p, an) {
     const a = p.a,
       w = a[1] - a[0],
@@ -1328,7 +1387,9 @@ export const GBWERK = (() => {
         Lt = L.map((p, i) => W.teil('lagerholz-' + (i + 1), 'Lagerholz ' + (i + 1), [p])),
         l = laengstes(Lt[0].p).l,
         npt =
-          o.fund === 'beton' ? L.length * (Math.ceil(l / 1.5) + 1) : W.B.parts.filter(p => p.bt === 'Fundament').length;
+          o.fund === 'beton' || o.fund === 'streifen' // natur-budget
+            ? L.length * (Math.ceil(l / 1.5) + 1)
+            : W.B.parts.filter(p => p.bt === 'Fundament').length;
       X.mal(griff(T[0], 'legen', halt(Lt[0])[0], [0, 1], { dauer: 3 })); // the strip of roofing felt first
       serie(X, Lt, T, { pruef: 'wasserwaage', n: [0, 1] });
       const h = huelleVon(L);
@@ -3863,11 +3924,16 @@ export const GBWERK = (() => {
     W.hilf.clear();
   }
   // parts of a phase nobody named or placed: a plain step, from the ground up
+  // natur-budget: what more money buys (base, insulation, shutters …) comes in steps of its own words before it (g: { id, bt, worte })
   function rest(W, ph) {
+    for (const g of GBBDAT.SCHRITTE) if (g.ph === ph) restVon(W, ph, g);
+    restVon(W, ph, null);
+  }
+  function restVon(W, ph, g) {
     const P = [];
     for (const i of [...W.frei]) {
       const p = W.B.parts[i];
-      if (p.ph !== ph) continue;
+      if (p.ph !== ph || (g && !g.bt.includes(p.bt))) continue; // natur-budget
       W.frei.delete(i);
       P.push(Object.assign({}, p, { von_: i }));
     }
@@ -3896,17 +3962,24 @@ export const GBWERK = (() => {
     P.sort((a, b) => huelle(a)[4] - huelle(b)[4]);
     // small things together by their material, at most forty components
     for (const [i, p] of P.entries()) {
-      const k = P.length > 40 ? p.m + '|' + Math.floor(huelle(p)[4] / 0.4) : String(i);
+      // (natur-budget: its parts by their name and place: a shutter, a flower box, a lantern is one thing)
+      const k = g ? p.bt + '|' + (p.bg || '') : P.length > 40 ? p.m + '|' + Math.floor(huelle(p)[4] / 0.4) : String(i);
       M.set(k, [...(M.get(k) || []), p]);
     }
     const nm = p =>
         p.bt ||
         NAME[p.m] ||
         (p.m.startsWith('bl') || p.m.startsWith('dach') ? (p.m.startsWith('dach') ? 'Deckung' : 'Grünes') : 'Zubehör'),
-      L = [...M.values()].map((q, i) => W.teil('teil-' + ph + '-' + (i + 1), nm(q[0]), q)),
+      L = [...M.values()].map((q, i) => W.teil((g ? g.id : 'teil-' + ph) + '-' + (i + 1), nm(q[0]), q)), // natur-budget
       X = film(),
       T = W.leute(3);
     serie(X, L, T, { art: 'setzen', n: [0, 1] });
+    // natur-budget
+    if (g) {
+      const worte = Object.assign({ sicher: '', material: [] }, g.worte);
+      W.schritt(g.id, ph, worte, { setzt: L, film: X, minuten: 30 + L.length * 5 });
+      return;
+    }
     W.schritt(
       'weiteres-' + ph,
       ph,

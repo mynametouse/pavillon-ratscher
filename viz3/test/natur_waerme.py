@@ -118,7 +118,9 @@ with lib.browser() as b:
         ck('the stove: lay wood, light it – the flames show only while it burns', akt and 'Holz einlegen' in (akt[0] or '') and kalt == [False, False] and sum(warm) == 1, json.dumps([akt, kalt, warm]))
         E(f'GAME.view({x}, {y}, 1.98, {math.degrees(math.atan2(tx - x, ty - y))}, -20, 65)'); steps(1)
         lib.shot(pg, OUT, 'b_feuer')
-        ck('stove, insulation and fire bring at most one new shader program', PROG['n'] <= 1, str(PROG['n']))
+        # (since V23b the stove burns with the soft flames and the smoke all fires of the garden share: gg-schein and gginnen-puff, made when the first fire is lit –
+        # nothing of its own any more)
+        ck('stove, insulation and fire bring no shader program beyond the flames and the smoke every fire shares', PROG['n'] <= 2, str(PROG['n']))
         # ---- watching how the stove is put up: the house opens to its floor, people walk on it, afterwards all is there again ----
         ganz = f"(() => {{ const g = GB3D.LIVE.get({a}).group; return g.children.filter(c => !(c.name || '').startsWith('gginnen:')).map(c => c.visible); }})()"  # (the furniture comes and goes with the distance)
         vorher = J(ganz)

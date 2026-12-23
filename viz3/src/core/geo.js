@@ -468,8 +468,13 @@ export function bldEnd(desc) {
   return B;
 }
 // footprint rectangles where the building stands now: centre, compass heading of the local x axis, half sizes
-export function bldRects(B) {
+// (natur-haus2: B.jetzt – another body stands for this building now: in construction phase 0 the garage is the old tin one, on its slab or where a
+// draft put it (gbau/gb_bestand.js). bldEigen: the block's own footprint, whatever is shown)
+export function bldEigen(B) {
   return B.rects.map(q => ({ c: B.tf(q.c0[0], q.c0[1]), az: q.az0 - B.da, hx: q.hx, hy: q.hy }));
+}
+export function bldRects(B) {
+  return (B.jetzt && B.jetzt()) || bldEigen(B);
 }
 export function rectCorners(r) {
   const a = (r.az * Math.PI) / 180,

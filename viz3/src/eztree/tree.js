@@ -48,8 +48,10 @@ export class Tree extends THREE.Group {
    * Loads a preset tree from JSON 
    * @param {string} preset 
    */
-  loadPreset(name) {
+  loadPreset(name, nurLesen) {
     const json = loadPreset(name);
+    // natur-baeume: only the options – the tree is generated once, after they have been changed (not twice)
+    if (nurLesen) return this.options.copy(json);
     this.loadFromJson(json);
   }
 
@@ -216,7 +218,8 @@ export class Tree extends THREE.Group {
       qSection.multiply(qTwist);
       qSection.rotateTowards(
         qForce,
-        this.options.branch.force.strength / sectionRadius,
+        // natur-baeume: force.stamm: the share of it that pulls at the trunk (a birch's twigs hang, its stem stands)
+        (this.options.branch.force.strength * (branch.level ? 1 : (this.options.branch.force.stamm ?? 1))) / sectionRadius,
       );
 
       // Apply trellis force if enabled
@@ -261,8 +264,19 @@ export class Tree extends THREE.Group {
     }
 
     // If we are on the last branch level, generate leaves
+    // natur-baeume: a share of the twigs is dead (options.leaves.kahl) – by a chance of its own, the random numbers stay in step
+    const tot = this.options.leaves.kahl && Math.abs(Math.sin((indexOffset + 1) * 12.9898) * 43758.5453) % 1 < this.options.leaves.kahl;
+    // (a conifer's short boughs at the top carry short twigs: a pointed top)
+    this.kurz = this.options.branch.quirl ? 0.4 + 0.6 * Math.min(1, branch.length / (0.6 * this.options.branch.length[branch.level])) : 1;
     if (branch.level === this.options.branch.levels) {
-      this.generateLeaves(sections);
+      if (tot) {
+        const n = [this.leaves.verts.length, this.leaves.normals.length, this.leaves.uvs.length, this.leaves.indices.length];
+        this.generateLeaves(sections);
+        this.leaves.verts.length = n[0];
+        this.leaves.normals.length = n[1];
+        this.leaves.uvs.length = n[2];
+        this.leaves.indices.length = n[3];
+      } else this.generateLeaves(sections);
     } else if (branch.level < this.options.branch.levels) {
       this.generateChildBranches(
         this.options.branch.children[branch.level],
@@ -289,6 +303,15 @@ export class Tree extends THREE.Group {
       // Determine how far along the length of the parent branch the child
       // branch should originate from (0 to 1)
       let childBranchStart = this.rng.random(1.0, this.options.branch.start[level]);
+      // natur-baeume: conifers grow a storey a year (options.branch.quirl: boughs per whorl, for the trunk's children only) – the boughs of a
+      // whorl a hand's breadth apart, the storeys closer towards the top, a few weak boughs in between where chance put them
+      const quirl = level === 1 && this.options.branch.quirl;
+      if (quirl && i % (quirl + 1) !== quirl) {
+        const n = Math.ceil(count / (quirl + 1)),
+          e = Math.floor(i / (quirl + 1)) / n,
+          s0 = this.options.branch.start[level];
+        childBranchStart = Math.min(0.985, s0 + (1 - s0) * (1 - Math.pow(1 - e, 1.15)) + (childBranchStart - 0.5) * 0.012);
+      }
 
       // Find which sections are on either side of the child branch origin point
       // so we can determine the origin, orientation and radius of the branch
@@ -326,10 +349,11 @@ export class Tree extends THREE.Group {
       );
 
       // Calculate the angle offset from the parent branch and the radial angle
-      const radialAngle = 2.0 * Math.PI * (radialOffset + i / count);
+      const radialAngle = 2.0 * Math.PI * (radialOffset + (quirl ? (i % (quirl + 1)) / quirl + Math.floor(i / (quirl + 1)) * 0.382 : i / count));
+      // (the storeys at the top reach up, those at the foot hang: options.branch.haengen, degrees from top to foot)
       const q1 = new THREE.Quaternion().setFromAxisAngle(
         new THREE.Vector3(1, 0, 0),
-        this.options.branch.angle[level] / (180 / Math.PI),
+        (this.options.branch.angle[level] + (quirl ? (this.options.branch.haengen || 0) * (1 - 2 * childBranchStart) : 0)) / (180 / Math.PI),
       );
       const q2 = new THREE.Quaternion().setFromAxisAngle(
         new THREE.Vector3(0, 1, 0),
@@ -443,7 +467,7 @@ export class Tree extends THREE.Group {
         this.rng.random(
           this.options.leaves.sizeVariance,
           -this.options.leaves.sizeVariance,
-        ));
+        )) * (this.kurz || 1);
 
     const W = leafSize;
     const L = leafSize;

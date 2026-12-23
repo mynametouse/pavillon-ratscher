@@ -7,7 +7,8 @@ drawn procedurally – stems, leaves, petals, umbels, heads, soft shading – no
 writes OUT_DIR/blumen.png (1024 x 1024 RGBA, 8 x 8 cells of 128 px, cell (c, r) from the top left; one plant in side view, its stem foot at
 the bottom centre, the plant filling the cell's height; straight alpha with the colour bled into the transparent pixels, so mipmaps get no
 dark or white halo) and OUT_DIR/blumen.json (cell -> species and frame, the share of the width it covers, its mean colour).
-OUT_DIR defaults to viz3/extra/bewuchs-pflanzen/dist/bewuchs. With --sheets: sheets to judge it (1:1 with labels, 1:4, a meadow at the
+OUT_DIR defaults to viz3/extra/bewuchs-pflanzen/dist/bewuchs. natur-stauden (23.12.2026): the sheet of the page is the fine one,
+    ZELLE=256 python3 tools/bewuchs/pflanzen/atlas.py viz3/extra/natur-stauden/dist/bewuchs   (2048 x 2048, it lies over the older). With --sheets: sheets to judge it (1:1 with labels, 1:4, a meadow at the
 sizes a plant has on screen, the colour channels without alpha).
 
 Drawing: each cell is painted at 4x (512 px) with the painter's algorithm in sRGB, darkened towards the foot (it stands in grass), given a
@@ -21,7 +22,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
 SS = 4
-CELL = 128
+CELL = int(os.environ.get('ZELLE', '128'))  # natur-stauden: blumen.png is made with ZELLE=256 (beete.py and acker.py stay at 128)
 N = CELL * SS
 GRID = 8
 
@@ -158,7 +159,7 @@ class Painter:
         d = ImageDraw.Draw(lay)
         c8 = to8(col) + (int(255 * op),)
         for a, b in segs:
-            d.line([self.P(*a), self.P(*b)], fill=c8, width=max(1, int(round(width_px * self.k))))
+            d.line([self.P(*a), self.P(*b)], fill=c8, width=max(1, int(round(width_px * self.k * N / 512))))
         self.im = Image.alpha_composite(self.im, lay)
         self.dr = ImageDraw.Draw(self.im)
 
@@ -1933,39 +1934,50 @@ G_CULM = hx('#c8ccb4')
 G_SPK = hx('#e6e2d2')
 
 
-def culms(p, count, top_rng, spread=0.18, col=G_CULM, w=0.009, nod=0.0):
+def culms(p, count, top_rng, spread=0.18, col=G_CULM, w=0.0052, nod=0.0, halme=5):
+    # natur-stauden: a few blades at the foot (the card's tint turns green there), culms as thin as they are
+    for k in range(halme):
+        a = p.r(-0.75, 0.75)
+        p.leaf((p.r(-0.03, 0.03), 0), a * 0.7, p.r(0.2, 0.42), 0.012, p.jit(mul(col, 0.86), 0.08), shape='linear', bend=-0.45 * (1 if a > 0 else -1), rib=False)
     paths = []
     for k in range(count):
         u = p.r(-spread, spread)
         top = p.r(*top_rng)
         path = stem_path(p, p.r(-0.02, 0.02), u + nod * 0.5 * (1 if u > 0 else -1), top, p.r(-0.04, 0.04) + nod * (1 if u > 0 else -1))
-        p.stroke(path, w, w * 0.6, mul(col, 0.92), col1=col, hl=0)
+        p.stroke(path, w, w * 0.55, mul(col, 0.9), col1=col, hl=0)
+        # one narrow leaf standing off the culm
+        q, d = p.at(path, p.r(0.3, 0.5))
+        s = 1 if p.r() < 0.5 else -1
+        p.leaf(q, math.atan2(d[0], d[1]) + s * 0.45, p.r(0.12, 0.2), 0.009, mul(col, 0.88), shape='linear', bend=0.5 * s, rib=False)
         paths.append(path)
     return paths
 
 
+def spikelet(p, q, ang, L, w, col):
+    p.ellipse(q[0] + math.sin(ang) * L * 0.5, q[1] + math.cos(ang) * L * 0.5, w, L * 0.5, -ang, col, n=10)
+
+
 def f_gras_rispe(p, ripe=False):
-    paths = culms(p, p.ri(3, 4), (0.85, 0.97), nod=0.12 if ripe else 0.0)
+    paths = culms(p, p.ri(4, 5), (0.84, 0.97), nod=0.1 if ripe else 0.02)
     for path in paths:
-        # whorls of branches along the upper 45 %, spikelets along each branch
-        for i in range(5):
-            t = 0.55 + 0.45 * i / 5
+        # whorls of hair-thin branches along the upper quarter, a pyramid that narrows to the tip, spikelets on their outer half
+        n = 8
+        for i in range(n):
+            t = 0.74 + 0.25 * i / n
             pt, d = p.at(path, t)
             base = math.atan2(d[0], d[1])
             for s in (-1, 1):
-                for j in range(p.ri(1, 2)):
-                    L = 0.16 * (1 - (t - 0.55) / 0.5) * p.r(0.7, 1.1) + 0.03
-                    a = base + s * (p.r(0.35, 0.7) if not ripe else p.r(0.6, 1.1))
-                    tip = (pt[0] + math.sin(a) * L, pt[1] + math.cos(a) * L - (0.05 * L / 0.16 if ripe else 0))
-                    br = p.bez(pt, (pt[0] + math.sin(a) * L * 0.5, pt[1] + math.cos(a) * L * 0.55), tip, 8)
-                    p.stroke(br, 0.004, 0.0025, G_CULM, hl=0)
-                    for k in range(p.ri(3, 5)):
-                        q, dd = p.at(br, 0.35 + 0.65 * k / 4)
-                        ang = math.atan2(dd[0], dd[1]) + (0.6 if ripe else 0.25) * s
-                        p.ellipse(q[0] + math.sin(ang) * 0.008, q[1] + math.cos(ang) * 0.008, 0.0045, 0.012, -ang,
-                                  mul(p.jit(G_SPK, 0.06), 0.9 + 0.1 * (k % 2)), n=10)
-        tip = path[-1]
-        p.ellipse(tip[0], tip[1] + 0.008, 0.004, 0.012, 0, G_SPK, n=10)
+                for j in range(p.ri(1, 3)):
+                    L = 0.088 * (1 - 0.86 * i / n) * p.r(0.6, 1.1) + 0.012
+                    a = base + s * (p.r(0.45, 0.95) if not ripe else p.r(0.7, 1.25))
+                    tip = (pt[0] + math.sin(a) * L, pt[1] + math.cos(a) * L - (0.25 * L if ripe else 0.06 * L))
+                    br = p.bez(pt, (pt[0] + math.sin(a) * L * 0.5, pt[1] + math.cos(a) * L * 0.6), tip, 8)
+                    p.stroke(br, 0.0022, 0.0014, mul(G_CULM, 0.95), hl=0)
+                    for k in range(p.ri(4, 6)):
+                        q, dd = p.at(br, 0.4 + 0.6 * k / 5)
+                        ang = math.atan2(dd[0], dd[1]) + (0.5 if ripe else 0.2) * s * p.r(0.2, 1.4)
+                        spikelet(p, q, ang, 0.0125, 0.0026, mul(p.jit(G_SPK, 0.09), p.r(0.72, 1.0)))
+        spikelet(p, path[-1], 0, 0.014, 0.0026, G_SPK)
 
 
 def f_gras_rispe_reif(p):
@@ -1973,85 +1985,82 @@ def f_gras_rispe_reif(p):
 
 
 def f_gras_aehrenrispe(p):
-    paths = culms(p, p.ri(3, 4), (0.82, 0.97))
+    paths = culms(p, p.ri(4, 5), (0.8, 0.97))
     for path in paths:
         _, d = p.at(path, 1)
         ang = math.atan2(d[0], d[1])
-        base = path[-1]
-        L = p.r(0.16, 0.24)
-        head = [(base[0] + math.sin(ang) * L * t, base[1] + math.cos(ang) * L * t - L) for t in np.linspace(0, 1, 10)]
-        p.stroke(head, 0.03, 0.022, mul(G_SPK, 0.85), col1=G_SPK, hl=0.15)
-        # the fuzzy surface: many short bristles and the hanging anthers
-        segs = []
-        for k in range(60):
-            t = p.r(0.02, 0.98)
-            q = (head[0][0] + (head[-1][0] - head[0][0]) * t, head[0][1] + (head[-1][1] - head[0][1]) * t)
-            a = p.r(0, 6.28)
-            segs.append((q, (q[0] + math.cos(a) * 0.02, q[1] + math.sin(a) * 0.012)))
-        p.soft_lines(segs, mix(G_SPK, (1, 1, 1), 0.3), 1.6, 0.7)
-        an = [(head[0][0] + p.r(-0.017, 0.017), head[0][1] + p.r(0, L), 0.004, hx('#b8a8b0')) for _ in range(14)]
-        p.dots(an)
+        L = p.r(0.1, 0.16)
+        base = (path[-1][0] - math.sin(ang) * L, path[-1][1] - math.cos(ang) * L)
+        # a slim cylinder of hundreds of tiny spikelets, darker on the side away from the light
+        for k in range(150):
+            t = k / 149
+            r = 0.0098 * min(1, 5 * t + 0.35) * min(1, 5 * (1 - t) + 0.25)
+            o = p.r(-1, 1)
+            q = (base[0] + math.sin(ang) * L * t + o * r, base[1] + math.cos(ang) * L * t)
+            spikelet(p, q, ang + o * 0.7, 0.0105, 0.0022, mul(p.jit(G_SPK, 0.06), 0.96 - 0.2 * max(0, o)))
 
 
 def f_gras_aehre(p):
-    paths = culms(p, p.ri(3, 4), (0.86, 0.97))
+    paths = culms(p, p.ri(4, 5), (0.84, 0.97))
     for path in paths:
         _, d = p.at(path, 1)
         ang = math.atan2(d[0], d[1])
         top = path[-1]
-        L = p.r(0.22, 0.3)
+        L = p.r(0.18, 0.25)
         base = (top[0] - math.sin(ang) * L, top[1] - math.cos(ang) * L)
-        # spikelets alternating left and right of the axis, edge-on (Weidelgras, Quecke)
-        n = 9
+        # flat spikelets alternating left and right of the axis (Weidelgras, Quecke)
+        n = 13
         for i in range(n):
             t = i / (n - 1)
             q = (base[0] + math.sin(ang) * L * t, base[1] + math.cos(ang) * L * t)
             s = 1 if i % 2 else -1
-            a = ang + s * 0.35
-            p.ellipse(q[0] + math.sin(a) * 0.012, q[1] + math.cos(a) * 0.012, 0.007, 0.02, -a, mul(p.jit(G_SPK, 0.05), 0.92), n=12)
-        p.stroke([base, top], 0.004, 0.003, G_CULM, hl=0)
+            for m in range(3):
+                spikelet(p, q, ang + s * (0.18 + 0.2 * m), 0.0235 * (1 - 0.35 * t), 0.0028, mul(p.jit(G_SPK, 0.05), 0.96 - 0.09 * m))
 
 
 def f_gras_knaeuel(p):
-    paths = culms(p, p.ri(3, 4), (0.84, 0.96), w=0.01)
+    paths = culms(p, p.ri(3, 5), (0.82, 0.96), w=0.006)
     for path in paths:
         tip = path[-1]
         _, d = p.at(path, 1)
         base_a = math.atan2(d[0], d[1])
+
+        def ball(c, r):
+            for k in range(46):
+                a, q = p.r(0, 6.283), math.sqrt(p.r()) * r
+                spikelet(p, (c[0] + math.cos(a) * q, c[1] + math.sin(a) * q * 0.85), p.r(-0.7, 0.7), 0.0125, 0.003, mul(p.jit(G_SPK, 0.07), 0.66 + 0.34 * (0.5 + 0.5 * math.sin(a))))
         # a one-sided panicle: a few stiff branches ending in dense clusters
-        for k in range(p.ri(3, 4)):
-            t = 0.82 + 0.18 * k / 3
+        for k in range(p.ri(2, 3)):
+            t = 0.86 + 0.12 * k / 3
             pt, dd = p.at(path, t)
             s = 1 if k % 2 else -1
-            L = 0.09 * (1.2 - k * 0.2)
-            a = base_a + s * 0.7
+            L = 0.055 * (1.2 - k * 0.25)
+            a = base_a + s * 0.75
             q = (pt[0] + math.sin(a) * L, pt[1] + math.cos(a) * L)
-            p.stroke([pt, q], 0.004, 0.003, G_CULM, hl=0)
-            p.globe(q, 0.03, mul(G_SPK, 0.92), count=22, fl=0.5, elong=1.3, dark=0.6)
-        p.globe((tip[0], tip[1] + 0.025), 0.034, G_SPK, count=26, fl=0.5, elong=1.3, dark=0.6)
+            p.stroke([pt, q], 0.0026, 0.002, G_CULM, hl=0)
+            ball(q, 0.0165)
+        ball((tip[0], tip[1] + 0.008), 0.02)
 
 
 def f_gras_schmiele(p):
-    paths = culms(p, p.ri(4, 5), (0.8, 0.96), w=0.007)
-    dots = []
+    paths = culms(p, p.ri(4, 6), (0.8, 0.96), w=0.0046)
     for path in paths:
-        # a big airy panicle: very fine branches, tiny shining spikelets
-        for i in range(6):
-            t = 0.45 + 0.55 * i / 6
+        # a big airy panicle: branches like hairs, tiny shining spikelets at their ends
+        n = 8
+        for i in range(n):
+            t = 0.64 + 0.35 * i / n
             pt, d = p.at(path, t)
             base = math.atan2(d[0], d[1])
             for s in (-1, 1):
                 for j in range(p.ri(2, 3)):
-                    L = 0.22 * (1 - (t - 0.45) / 0.6) * p.r(0.6, 1.1) + 0.03
+                    L = 0.13 * (1 - 0.8 * i / n) * p.r(0.55, 1.1) + 0.02
                     a = base + s * p.r(0.4, 1.0)
                     tip = (pt[0] + math.sin(a) * L, pt[1] + math.cos(a) * L)
                     br = p.bez(pt, (pt[0] + math.sin(a) * L * 0.5, pt[1] + math.cos(a) * L * 0.6), tip, 8)
-                    p.stroke(br, 0.0032, 0.002, G_CULM, hl=0, op=0.9)
-                    for k in range(p.ri(4, 7)):
-                        q, dd = p.at(br, p.r(0.3, 1.0))
-                        dots.append((q[0] + p.r(-0.006, 0.006), q[1] + p.r(-0.004, 0.004), p.r(0.004, 0.006),
-                                     mul(p.jit(G_SPK, 0.08), p.r(0.85, 1.05))))
-    p.dots(dots)
+                    p.stroke(br, 0.0019, 0.0013, mul(G_CULM, 0.95), hl=0)
+                    for k in range(p.ri(4, 6)):
+                        q, dd = p.at(br, p.r(0.45, 1.0))
+                        spikelet(p, (q[0] + p.r(-0.004, 0.004), q[1]), p.r(-0.6, 0.6), 0.0085, 0.0024, mul(p.jit(G_SPK, 0.08), p.r(0.74, 1.04)))
 
 
 def f_gras_schilf(p):

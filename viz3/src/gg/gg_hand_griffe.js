@@ -126,6 +126,18 @@ export const GGGRIFFE = (() => {
     H.blick.copy(v);
     H.blickW = w;
   }
+  // natur-trupp: who does it with somebody else (K.zu: that one's head) looks at him from the share a of the time to b, and nods
+  const _w = new V3();
+  function zumAndern(K, H, p, a, b) {
+    if (!K.zu || p <= a || p >= b) return;
+    const d = b - a,
+      w = glatt((p - a) / (d * 0.28)) * (1 - glatt((p - a - d * 0.68) / (d * 0.32))),
+      nick = Math.sin(clamp((p - a - d * 0.3) / (d * 0.4), 0, 1) * Math.PI);
+    _w.copy(K.Z);
+    _w.y -= 0.28 * nick;
+    H.blick.lerp(_w, w);
+    H.blickW = misch(H.blickW, 0.95, w);
+  }
   // ---- the tool: its tip at p, working along d, its +y as near to u as it can ----
   function richte(W, p, d, u) {
     _z.copy(d).normalize();
@@ -459,6 +471,7 @@ export const GGGRIFFE = (() => {
         } else y = misch(1.0 * K.sk, A.y, glatt(p / 0.27));
         hocke(H, K, y, z);
         blick(H, A, 0.9);
+        zumAndern(K, H, p, 0.02, 0.34); // natur-trupp: a look at the other one, a nod: up with it
         if (!g) {
           const w = glatt(p / 0.24);
           for (const [Z, k] of [
@@ -504,6 +517,7 @@ export const GGGRIFFE = (() => {
         }
         hocke(H, K, y, z);
         blick(H, A, 0.9);
+        zumAndern(K, H, p, 0.86, 1.3); // natur-trupp: … and when it sits
         if (!g) {
           hand(H.R, _p.set(-0.24, y, z), _f.set(0.1, -0.3, 1), _t.set(-1, 0, 0), 'haken', 0.03);
           hand(H.L, _p.set(0.24, y, z), _f.set(-0.1, -0.3, 1), _t.set(1, 0, 0), 'haken', 0.03);
@@ -1504,5 +1518,26 @@ export const GGGRIFFE = (() => {
     }
     return e;
   }
-  return { ART, ergebnis, zeit, schlaege, lauf, steh, knien, knien2, hocke, RICHT, AUF };
+  return {
+    ART,
+    ergebnis,
+    zeit,
+    schlaege,
+    lauf,
+    steh,
+    knien,
+    knien2,
+    hocke,
+    RICHT,
+    AUF,
+    // natur-trupp: for the movements of gg/gg_hand_gesten.js
+    glatt,
+    hand,
+    huefte,
+    merkR,
+    von,
+    blick,
+    richte,
+    amWerk,
+  };
 })();

@@ -289,8 +289,8 @@ export const LINIENZAEUNE = W => {
           });
         let n = 0;
         for (const F of FE)
-          n += reihe(F, 0.072, 0.3, (q, k) => {
-            const r = 0.011 + 0.017 * Math.pow(rnd(k, 42), 1.6),
+          n += reihe(F, 0.056, 0.26, (q, k) => {
+            const r = 0.011 + 0.018 * Math.pow(rnd(k, 42), 1.4),
               H = h * (0.84 + 0.3 * rnd(k, 44)) + welle(q.s, 5) * 2,
               vor = (k % 2 ? 1 : -1) * 0.004 + 0.034 + r,
               kahl = rnd(k, 45) < 0.3, // washed bare and silver

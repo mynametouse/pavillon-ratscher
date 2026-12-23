@@ -16,6 +16,8 @@ export const GBMEHR = (() => {
     alle = k => Object.assign({}, ...L.map(m => m[k] || {}));
   return {
     typen: (H, KLEIN) => L.flatMap(m => (m.typen ? m.typen(H, KLEIN) : [])),
+    // natur-aussen: … and what is known by its id only, as a single thing is (gb_katalog.js DING): neither listed among the types nor built from parts
+    allein: (H, KLEIN) => L.flatMap(m => (m.allein ? m.allein(H, KLEIN) : [])),
     klein: alle('klein'),
     ganz: alle('ganz'),
   };

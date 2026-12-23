@@ -4,6 +4,8 @@ Falko, 15.12.2026: „Es soll super einfach und effizient zu steuern und übersi
 wirken.“ Seit V20l kam mit fast jeder Version etwas in den Arbeitsplatz dazu; das Ganze hatte seitdem niemand angesehen. Dieser Zweig
 sieht es an, zählt, und zeigt weniger auf einmal – **ohne eine Funktion zu entfernen** und ohne Kennungen zu ändern, an denen Tests hängen.
 
+**Seit dem 23.12.2026 gilt für Regale, Leiste, Werkzeuge und Eigenschaften `docs/features/natur-ordnung.md`;** was hier steht, ist der Weg dorthin.
+
 ## Stand
 
 - **Stufe 1** (16.12., 0:07, Commit 0506e2b66): Leiste passt immer, das „?“ je Ansicht, „Stil“ und „Einrichtung“ als eine Zeile,

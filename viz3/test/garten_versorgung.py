@@ -40,7 +40,7 @@ with lib.browser() as b:
         steps(40)
         E("GBAU.clear()"); steps(6)
         E("window.K0 = new Set(GAME.R.info.programs.map(p => p.id)); window.K1 = new Set(GAME.R.info.programs.map(p => p.name).filter(Boolean))")
-        pg.click('#ggtop [data-knopf="versorgung"]', timeout=20000)
+        lib.werkzeug(pg, 'versorgung', timeout=20000)  # (natur-ordnung, V23b: the button stands in the window „Werkzeuge“)
         rest()
         st = J("({ gew: [...document.querySelectorAll('#ggvs .gg-vs-l b')].map(e => e.textContent), m: document.querySelectorAll('#ggvs .gg-vs-m').length, st: document.querySelectorAll('#ggvs ol.gg-vs-st li').length, bib: getComputedStyle(document.getElementById('ggbib')).display, ms: GGVS.stand.ms })")
         ck('three lines, twelve months each, ten steps, in the place of the library', st['gew'] == ['Strom', 'Wasser', 'Wärme'] and st['m'] == 36 and st['st'] == 10 and st['bib'] == 'none', json.dumps(st))
