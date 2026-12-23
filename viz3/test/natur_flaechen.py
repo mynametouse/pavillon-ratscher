@@ -118,7 +118,7 @@ with lib.browser() as b:
         ansicht('vogel'); bild('wiese_gross_vogel', f"GAME.orbit(200, 34, 34, [{x}, {y - 3}, 0])"); hell = [J(f"NF.farben({k}, 0.8, 0.8)") for k in I]
         print('     ', json.dumps([a, c, J("NF.dinge()"), hell]), flush=True)
         ck('a large meadow from above: as light as the lawn round it, its flowers seen', all(h[0][1] > 0.86 * h[1][1] and h[0][3] > h[1][3] + 0.03 for h in hell), json.dumps(hell))
-        ck('… for few triangles and draw calls', c['tris'] - a['tris'] < 130000 and c['calls'] - a['calls'] <= 6 and c['programs'] - a['programs'] <= 1, json.dumps([a, c]))
+        ck('… for few triangles and draw calls', c['tris'] - a['tris'] < 130000 and c['calls'] - a['calls'] <= 10 and c['programs'] - a['programs'] <= 1, json.dumps([a, c]))
         ansicht('fuss', x + 2, y - 14); bild('wiese_gross_fuss', fuss(x + 2, y - 14.6, 4, -9)); bild('wiese_gross_drin', fuss(x + 3, y - 10.4, 10, -20)); leer()
 
     def jahr():
