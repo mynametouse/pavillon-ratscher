@@ -68,3 +68,18 @@ Auf V25a (6b1bca0a) liegen die neueren Stände aller Themen; dazu `gaeste` ec337
 - **Geänderte Grenzen in `natur_fluss:entsteht`:** Hinter dem gehaltenen Bild sind die Häppchen 36 statt 8 ms groß (`erleben`). Der Test verlangt jetzt mindestens vier Schritte und keinen über 90 ms.
 - **Für V26:** `haerte` 28fd0529 („Aufbau zeigen“ zeigt auch die Pflanzen am Baumhaus), zurückgenommen mit 2162c9d7, weil er in keinem Lauf war; wer ihn will, nimmt diesen Commit zurück. „Gute Aufstellung“ in der Werkstatt rechnet
   nebenher: Wer sofort danach „Rückgängig“ drückt, bekommt einen anderen Plan (`werkstatt`).
+
+## Offen für V26 (Schlussbericht der Zusammenführung, 23.12.2026)
+
+1. **Werkstatt:** „Gute Aufstellung“ rechnet nebenher. Wer sofort danach „Rückgängig“ drückt, bekommt einen anderen Plan.
+2. **Fertiger Garten, erster Klick:** Die Seite steht zweimal rund 1,75 s. In node gemessen (Hängemattengarten, 3,3 s in zehn Stücken): `rueckzug` 0,65 s (baut für die Platzsuche ein ganzes eingerichtetes Haus), Grundstück
+   lesen 0,62 s, Pflanzen füllen 0,61 s, letzte Prüfung 0,59 s. Hebel: Haus zur Platzsuche ohne Einrichtung bauen, das gelesene Grundstück behalten, zwischen den Teilen ein `yield`.
+3. **Aus der Nähe:** Blüten geplanter Sträucher wirken wie Papiersterne (`gplan/gp_bluete_form.js`). Im Stil „Selbstversorger“ hängt ein Baum so tief über den Weg, dass er zu Fuß die Sicht verdeckt. Sieben der acht Stile haben
+   abends kein Licht am Weg (Anleitung in `v25-stimmig.md`).
+4. **Kartenbilder:** 16.297 von 16.384 kB sind belegt. Ein neues Bild geht nur, wenn ein altes kleiner wird. „Kinoabend“ und „Spielplatz am Bach“ haben noch Zeichnungen statt Fotos.
+5. **Doppelt vorhanden,** Kandidaten zum Zusammenlegen: Abendlicht aus sechs Quellen, fünf Arten Lichterketten, Musikbox und Radio, „Was blüht“ an drei Stellen, mehrere Hängesitze und Bachübergänge, zwei Außenküchen (Liste in
+   `natur-zusammen.md`).
+6. **Tests:** Über sechzig ältere Gartentests starten ohne `bauphase=0`, also nicht im Garten von heute. Die 2.000 Einheitentests brauchen auf GitHub gut sechs Minuten; `tools/check.sh` nennt die langsamsten.
+7. **Kleineres:** Große Wiesen wachsen in „Jahre“ nicht mit, das Kräuterbeet ist nicht erntbar, Gäste treten keine Pfade aus, für runde Dächer fehlt die Rechnung zu Schnee und Sturm.
+8. **Abgeschaltet oder draußen:** „Als Film sichern“ (`kann` in `gg/gg_film.js`), `haerte` 28fd0529 (2162c9d7 zurücknehmen), der ruhige Ladebildschirm `laden` 33d861ae (startet nicht nachweislich schneller, Entscheidung bei Falko).
+9. **Ein Herstellername** steht seit Längerem auf dem Typenschild des Trommelschleifers (`garden/workshop.js`), in `werk/werk.js` und `strategie/st_data.js`; 3D-Modelle sollen keine Namen tragen.
