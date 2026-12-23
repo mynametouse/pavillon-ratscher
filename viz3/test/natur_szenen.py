@@ -2,8 +2,9 @@
 # corners of gg/gg_szenen.js at the garden's real place (?gg&lage=echt&modus=garten). A card is chosen with the mouse, the corner follows the pointer over
 # the garden as it will stand, gives way to houses and trees, one click sets it, one „Rückgängig“ takes all of it back. Pictures: out/natur_szenen/.
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9217 --serve natur_szenen
-#   natur_szenen:bilder            every corner at its best place by day and in the evening, from near and from above
+#   natur_szenen:bilder            every corner at its best place: _tag and _abend as one comes near, _nah and _nacht close to it, _oben from above; what it costs
 #   natur_szenen:bilder=teich+winter      only these     natur_szenen:karten[=…]      the pictures of the shelf (out/natur_szenen/karten/<id>-tag.jpg, -abend.jpg)
+#   natur_szenen:1 … :3            the pictures of a third of the corners, day and evening (tests.txt: three machines side by side)
 import sys, os, json, time, math, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
@@ -16,12 +17,17 @@ ck = lib.Checks('natur_szenen')
 T0 = time.time()
 HELP = r"""window.NSZ = {
   // a corner set at its i-th best place (or at o) through the module itself
-  setz(id, g = 1, k = 0, i = 0, o = null) { const U = GGSZENEN.umfeld(), L = GBSZENEN.baue(id, { g, k }), O = o ? [o] : GBSZENEN.plaetze(id, U, 3), q = O[Math.min(i, O.length - 1)]; if (!q) return null;
+  setz(id, g = 1, k = 0, i = 0, o = null) { const U = GGSZENEN.umfeld(), L = GBSZENEN.baue(id, { g, k }), O = o ? [o] : GBSZENEN.plaetze(id, U, 3, L), q = O[Math.min(i, O.length - 1)]; if (!q) return null;
     GG.arm('szene', id); Object.assign(GGSZENEN.S, { id, g, k, dreh: null }); GGSZENEN.lege(q.x, q.y); const E = GGSZENEN.S.erg, m = { lv: E.lv, text: E.text, weg: E.weg, fall: E.fall }, n = GGSZENEN.setze(), Z = GGSZENEN.S.letzte;
     return n ? { x: Z.x, y: Z.y, az: Z.az, ids: Z.ids, pfl: Z.pfl, r: L.r, ort: q.text || '', plaetze: O.length, ...m, n } : { ...m, n: 0, x: q.x, y: q.y, r: L.r }; },
   fertig: ids => ids.every(id => { const L = GB3D.LIVE.get(id); if (!L) return false; if (L.it.typ !== 'ding') return true; const I = GGINNEN.info(id); return !!I && I.wait === 0; }),
-  // a look at the corner from its own frame: from (a: degrees clockwise from ahead, r metres from its middle, h above the ground) at the height z
-  blick(q, a, r, h, z, fov) { const p = GBSZENEN.welt(q, Math.sin(a * Math.PI / 180) * r, Math.cos(a * Math.PI / 180) * r), gz = KERN.ground(q.x, q.y), Z = Math.max(KERN.ground(p[0], p[1]) + Math.min(h, 1.2), gz + h), d = Math.hypot(q.x - p[0], q.y - p[1]);
+  // a look at the corner from its own frame: from (a: degrees clockwise from ahead, r metres from its middle, h above the ground) at the height z;
+  // the eye alone, nobody stands in the picture; a crown or a house in between: the next direction that is free
+  frei(q, a, r, h) { const U = GGSZENEN.umfeld(), ok = w => { const p = GBSZENEN.welt(q, Math.sin(w * Math.PI / 180) * r, Math.cos(w * Math.PI / 180) * r); if (h > 4) return true;
+      for (const t of U.baeume || []) { const dx = q.x - p[0], dy = q.y - p[1], l = Math.hypot(dx, dy), v = ((t.x - p[0]) * dx + (t.y - p[1]) * dy) / l, n = Math.abs((t.x - p[0]) * dy - (t.y - p[1]) * dx) / l; if (v > -0.8 && v < l * 0.72 && n < Math.min(1.1, (t.R || 1.5) * 0.6)) return false; }
+      for (const b of U.bauten || []) for (let i = 0; i <= 8; i++) if (GBREGELN.inP([p[0] + (q.x - p[0]) * i / 12, p[1] + (q.y - p[1]) * i / 12], b.P)) return false; return true; };
+    for (const d of [0, 18, -18, 36, -36, 54, -54, 75, -75, 100, -100]) if (ok(a + d)) return a + d; return a; },
+  blick(q, a, r, h, z, fov) { a = NSZ.frei(q, a, r, h); if (GAME.setView3) GAME.setView3(false); const p = GBSZENEN.welt(q, Math.sin(a * Math.PI / 180) * r, Math.cos(a * Math.PI / 180) * r), gz = KERN.ground(q.x, q.y), Z = Math.max(KERN.ground(p[0], p[1]) + Math.min(h, 1.2), gz + h), d = Math.hypot(q.x - p[0], q.y - p[1]);
     window.FOVX = fov; GAME.view(p[0], p[1], Z, (Math.atan2(q.x - p[0], q.y - p[1]) * 180 / Math.PI + 360) % 360, -Math.atan2(Z - gz - z, d) * 180 / Math.PI, fov); DIRTY.shadow = true; DIRTY.frame = true; },
   uhr(h) { CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + h * 60; DN.update(true); },
   zahl() { const R = GAME.R, I = { M: [0, 0], S: [0, 0] }, rbd = R.renderBufferDirect;
@@ -65,7 +71,7 @@ with lib.browser() as b:
     # ---------------- with the mouse: shelf, card, preview, click, one undo ----------------
     def maus():
         ansicht('vogel'); E("GG.bibliothek.zeige('ecken'); 0"); steps(4)
-        n = J("[...document.querySelectorAll('#ggbib .gg-card')].length"); ck('the shelf shows every corner and the groups of before', n >= len(ALLE) + 6, n)
+        lib.until(pg, f"document.querySelectorAll('#ggbib .gg-card').length >= {len(ALLE) + 6}", 12); n = J("[...document.querySelectorAll('#ggbib .gg-card')].length"); ck('the shelf shows every corner and the groups of before', n >= len(ALLE) + 6, n)
         ck('every corner has a sentence, a price and a picture or a drawing', E("GGSZENEN.karten().every(e => e.text.length > 30 && e.zeile.length > 10 && e.bild.length > 40)"))
         k0 = J('NSZ.zahl()')
         E("(() => { const c = [...document.querySelectorAll('#ggbib .gg-card')].find(c => c.textContent.includes('Kerzentisch')); c.scrollIntoView({ block: 'center' }); c.click(); })(); 0"); steps(4)
@@ -119,37 +125,42 @@ with lib.browser() as b:
         for k, v in R.items(): print('     ', k, json.dumps(v, ensure_ascii=False), flush=True)
         ck('every corner finds its place on this plot, in three sizes, the adviser silent', not schlecht, json.dumps(schlecht, ensure_ascii=False)[:1500])
 
-    def bilder():
-        L = [i for i in ALLE if not NUR or i in NUR]
+    def bilder(L):
+        # where one comes near (_tag, _abend), close to it (_nah, _nacht), from above (_oben); what the corner costs: the same picture with and without it
+        E("GAME.setView3 && GAME.setView3(false); 0"); KOST = {}
         for nacht in (False, True):
             if nacht: E("NSZ.uhr(21.95); 0"); steps(4); lib.settle_light(pg)
             for i in L:
                 q = J(f"NSZ.setz('{i}', 1, 0)")
                 if not q or not q['n']: ck(f'{i} is set', False, json.dumps(q, ensure_ascii=False)); continue
-                if not nacht: print('     ', i, json.dumps({k: q[k] for k in ('lv', 'text', 'weg', 'fall', 'ort', 'r', 'n', 'pfl')}, ensure_ascii=False), flush=True)
-                ok = warte(q['ids']); steps(20); r = q['r']; m = min(r, 3.4)
+                ok = warte(q['ids']); steps(20); r = q['r']; m = min(r, 3.6)
                 if not ok: ck(f'{i}: all things there', False)
-                if nacht: bild(f'{i}_abend', q, 28, m + 1.5, 1.55, 0.55, 56)
+                if nacht:
+                    bild(f'{i}_abend', q, 28, m + 1.1, 1.6, 0.6, 54); bild(f'{i}_nacht', q, -24, max(2.1, m * 0.62), 1.45, 0.62, 58)
                 else:
-                    bild(f'{i}_tag', q, 28, m + 1.5, 1.6, 0.5, 56); bild(f'{i}_oben', q, 38, r * 1.7 + 2.6, r * 1.5 + 2.4, 0, 46); bild(f'{i}_platz', q, 180, 1.1, 1.5, 0.9, 66)
+                    print('     ', i, json.dumps({k: q[k] for k in ('lv', 'text', 'weg', 'fall', 'ort', 'r', 'n', 'pfl')}, ensure_ascii=False), flush=True)
+                    bild(f'{i}_oben', q, 38, r * 1.5 + 2.2, r * 1.35 + 2.2, 0, 46); bild(f'{i}_nah', q, -24, max(2.1, m * 0.62), 1.5, 0.6, 58); bild(f'{i}_tag', q, 28, m + 1.1, 1.62, 0.55, 54)
+                    KOST[i] = [J('NSZ.zahl()')]
                 leer()
+                if not nacht: steps(6); KOST[i].append(J('NSZ.zahl()')); a, c = KOST[i]; print('KOSTEN', i, {k: a[k] - c[k] for k in a}, 'von', c, flush=True)
         ck('pictures of the corners', True, len(L))
 
     def karten():
-        ziel = os.path.join(OUT, 'karten'); os.makedirs(ziel, exist_ok=True); L = [i for i in ALLE if not NUR or i in NUR]; gr = []
+        E("GAME.setView3 && GAME.setView3(false); 0"); ziel = os.path.join(OUT, 'karten'); os.makedirs(ziel, exist_ok=True); L = [i for i in ALLE if not NUR or i in NUR]; gr = []
         for nacht in (False, True):
             if nacht: E("NSZ.uhr(21.8); 0"); steps(4); lib.settle_light(pg)
             for i in L:
                 q = J(f"NSZ.setz('{i}', 1, 0)")
                 if not q or not q['n']: ck(f'{i} is set', False, json.dumps(q, ensure_ascii=False)); continue
                 warte(q['ids']); steps(20)
-                r = min(q['r'], 4.6); v = f"NSZ.blick({json.dumps({k: q[k] for k in ('x', 'y', 'az')})}, 34, {r * 1.25 + 2.6}, {r * 0.62 + 1.5}, 0.35, 44); 0"; E(v); steps(3); E(v); E('GAME.shot()')
+                r = min(q['r'], 4.6); v = f"NSZ.blick({json.dumps({k: q[k] for k in ('x', 'y', 'az')})}, 30, {r * 1.12 + 1.9}, {r * 0.5 + 1.35}, 0.35, 44); 0"; E(v); steps(3); E(v); E('GAME.shot()')
                 u = E("(() => { const c = document.querySelector('#stage canvas'), k = document.createElement('canvas'), W = c.width, H = Math.round(W * 0.6); k.width = 480; k.height = 288; const g = k.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, (c.height - H) / 2, W, H, 0, 0, 480, 288); let q = 0.86, u; do { u = k.toDataURL('image/jpeg', q); q -= 0.04; } while ((u.length - 23) * 0.75 > 36000 && q > 0.45); return u; })()")
                 d = base64.b64decode(u.split(',')[1]); open(os.path.join(ziel, f"{i}-{'abend' if nacht else 'tag'}.jpg"), 'wb').write(d); gr.append(len(d)); print('card', i, nacht, len(d), round(time.time() - T0), 's', flush=True); leer()
         ck('two pictures for every card, at most 38 kB', len(gr) == 2 * len(L) and max(gr) <= 38000, json.dumps(gr))
 
     try:
-        if WAS == 'bilder': teil('bilder', bilder)
+        if WAS == 'bilder': teil('bilder', lambda: bilder([i for i in ALLE if not NUR or i in NUR]))
+        elif WAS in ('1', '2', '3'): teil('bilder', lambda: bilder(ALLE[int(WAS) - 1::3]))
         elif WAS == 'karten': teil('karten', karten)
         else: teil('maus', maus); teil('abend', abend); teil('jede', jede)
     except Exception as ex:

@@ -188,7 +188,17 @@ export const GBREGELN = (() => {
   // natur-szenen: what has a roof or beams on posts and an open floor – loose things stand under it on purpose
   const DACH = new Set(['pergola', 'sitzpavillon', 'anbau-vordach']);
   const darunter = (a, b) =>
-    (DACH.has(typeOf(a)) && typeOf(b) === 'ding') || (DACH.has(typeOf(b)) && typeOf(a) === 'ding');
+    (DACH.has(typeOf(a)) && typeOf(b) === 'ding') ||
+    (DACH.has(typeOf(b)) && typeOf(a) === 'ding') ||
+    offen(a, b) ||
+    offen(b, a);
+  // … and an arch, a string of lights between two posts: another thing may stand between what is solid of it (gb_innen.js offen)
+  const offen = (a, b) => {
+    const F = a.B && a.B.innen && a.B.innen.offen;
+    if (!F || !b.B) return false;
+    const P = grundriss(b, b.B);
+    return !F.some(f => overlap(corners(a, f), P));
+  };
   const HANG = new Set(['lichterkette', 'sonnensegel']); // (V21o) things that hang over the small things of today
   const GRUND_KLEIN = 'Im Entwurf anklicken und verschieben oder entfernen. In echt vorher umräumen.';
   // (garten-berater-kleines, V21o) one hint per planned thing, naming all the small things of today it stands on, and what to do
@@ -775,7 +785,8 @@ export const GBREGELN = (() => {
       }
       // ---- trees standing in the garden today ----
       const inTree = ((site && site.trees) || []).filter(t => inP([t[0], t[1]], foot)).length;
-      if (inTree)
+      // (natur-szenen: a bench round a trunk has its tree in the middle on purpose)
+      if (inTree && !(o.moebel && o.moebel[0] && o.moebel[0].d === 'baumbank'))
         add(
           it.id,
           'warn',

@@ -26,12 +26,14 @@ import { GBLISTE } from './gb_liste.js';
 import { GBPROJ } from './gb_projekte.js';
 import { GBFORM } from './gb_form.js';
 import { GGDATEN } from '../gg/gg_dinge_daten.js';
+import '../gg/gg_szenen_dinge.js'; // (its things join GGDATEN)
 import { GBSZDATEN } from './gb_szenen_daten.js';
 export const GBSZENEN = (() => {
   const { sin, cos, atan2, hypot, PI, max, min, abs, round, ceil } = Math,
     rad = d => (d * PI) / 180,
     n360 = a => ((a % 360) + 360) % 360,
     r2 = v => round(v * 100) / 100,
+    cm3 = v => round(v * 1000) / 1000,
     zehn = v => ceil(v * 10 - 1e-6) / 10;
   // a seeded chance: mulberry32
   function zufall(s) {
@@ -45,6 +47,33 @@ export const GBSZENEN = (() => {
   }
   const ding = id => GGDATEN.byId.get(id) || null;
   const da = id => (GBKAT.typ(id) ? 'bau' : ding(id) ? 'ding' : null);
+  // how high seats and tops really are, measured on the things themselves – a cushion neither floats nor sinks in
+  const SITZ = {
+      stammbank: 0.46,
+      steinbank: 0.465,
+      lehnsessel: 0.25,
+      strohsofa: 0.375,
+      sonnenliege: 0.4,
+      bauernstuhl: 0.455,
+      holzstuhl: 0.447,
+      'sz-gartenbank': 0.426,
+      bank: 0.65,
+      schaukelstuhl: 0.428,
+      klapphocker: 0.438,
+    },
+    OBEN = {
+      'tisch-rund': 0.746,
+      'tisch-holz': 0.744,
+      tafel: 0.753,
+      picknicktisch: 0.74,
+      gartengarnitur: 0.731,
+      beistelltisch: 0.551,
+      hocker: 0.432,
+      klapphocker: 0.44,
+      schemel: 0.579,
+      'sz-klotz': 0.456,
+      holzfass: 0.837,
+    };
   // ---------------------------------------------------------------- the ground plan of a part ----------------------------------------------------------------
   // front of the turn w: [sin, cos]; the thing's own x axis: [cos, −sin]
   const ecken = (t, m = 0) => {
@@ -264,7 +293,13 @@ export const GBSZENEN = (() => {
           x: auf(ax, 0),
           y: auf(ay, 2),
           az: n360(round(90 + aw)),
-          z: r2(z === 'sitz' ? (sitz ? sitz.eye - 0.76 : m[1] * 0.5) : Number.isFinite(z) ? z : m[1]),
+          z: cm3(
+            z === 'sitz'
+              ? (SITZ[id] ?? (sitz ? sitz.eye - 0.76 : m[1] * 0.5))
+              : Number.isFinite(z)
+                ? z
+                : (OBEN[id] ?? m[1])
+          ),
         });
       }
       const t = {
@@ -281,7 +316,7 @@ export const GBSZENEN = (() => {
       t.w = n360(drehZu(x, y, w) + t.dw);
       t.hx = t.o.w / 2;
       t.hy = t.o.d / 2;
-      for (const s of ['kern', 'zu', 'an', 'um']) if (q[s] !== undefined) t[s] = q[s];
+      for (const s of ['kern', 'zu', 'an', 'um', 'los']) if (q[s] !== undefined) t[s] = q[s];
       if (Array.isArray(w) && !t.zu) t.zu = w;
       return lege(t);
     }
@@ -502,6 +537,8 @@ export const GBSZENEN = (() => {
       if (L.teile[i].an) t.an = T[L.teile.indexOf(L.teile[i].an)];
     });
     const aus = new Set(entflechte(T, H, 1.4));
+    // (what spans something – a gate, an arch over a way – stays where it is, or stays away)
+    for (const t of T) if (t.los && H.some(h => h.art !== 'weg' && schub(ecken(t), h.P))) aus.add(t);
     const g = U.grenze,
       draussen = t => {
         if (!g) return false;
@@ -747,8 +784,10 @@ export const GBSZENEN = (() => {
       R = L.r,
       out = [],
       so = SONNE[Z.sucht] && U.sonne ? U.sonne(...SONNE[Z.sucht]) : null;
+    // (a long corner – a way with lanterns – needs no circle as wide as it is long: knapp takes a smaller one)
+    let knapp = 1;
     const pruefP = (x, y, fest) => {
-      if (!inP([x, y], U.grenze) || randD([x, y], U.grenze) < R * 0.8) return;
+      if (!inP([x, y], U.grenze) || randD([x, y], U.grenze) < R * 0.8 * knapp) return;
       let p = 0,
         eng = 9;
       for (const b of U.bauten || []) {
@@ -756,9 +795,9 @@ export const GBSZENEN = (() => {
         const d = randD([x, y], b.P);
         if (b !== (fest && fest.bau)) eng = min(eng, d);
       }
-      if (!fest && eng < R * 0.85) return;
+      if (!fest && eng < R * 0.85 * knapp) return;
       const bd = U.bach ? U.bach(x, y) : 99;
-      if (Z.sucht === 'bach' ? bd < 3 || bd > 13 : bd < R + 5) return;
+      if (Z.sucht === 'bach' ? bd < 3 || bd > 13 : bd < R * knapp + 5) return;
       for (const t of U.baeume || []) {
         const d = hypot(t.x - x, t.y - y);
         if (fest && fest.baum === t) continue;
@@ -796,27 +835,39 @@ export const GBSZENEN = (() => {
           pruefP(w.f[0] + sin(rad(w.aus)) * t, w.f[1] + cos(rad(w.aus)) * t, { bau: b });
         }
       }
-    if (!out.length) for (let x = K[0]; x <= K[1]; x += 1) for (let y = K[2]; y <= K[3]; y += 1) pruefP(x, y);
-    out.sort((a, b) => b.p - a.p);
-    // the best that really hold the whole corner, not two of them side by side
+    const raster = () => {
+      for (let x = K[0]; x <= K[1]; x += 1) for (let y = K[2]; y <= K[3]; y += 1) pruefP(x, y);
+    };
+    if (!out.length) raster();
     const best = [];
-    for (const q of out.slice(0, 60)) {
-      if (best.length >= n) break;
-      if (best.some(b => hypot(b.x - q.x, b.y - q.y) < R * 1.6)) continue;
-      const a = anker(id, q.x, q.y, U),
-        w = a.az != null ? { az: a.az, wort: WORT.wand } : richtung(id, a.x, a.y, U),
-        r = setze(L, { x: a.x, y: a.y, az: w.az }, U, a.baum ? { baum: a.baum } : null);
-      if (r.lv > (best.length ? 0 : 1)) continue;
-      best.push({
-        x: r2(a.x),
-        y: r2(a.y),
-        az: w.az,
-        punkte: r2(q.p),
-        text: ortText(a.x, a.y, U, q) + ' – ' + w.wort,
-        lv: r.lv,
-      });
+    waehle(out);
+    if (!best.length) {
+      knapp = 0.55;
+      out.length = 0;
+      raster();
+      waehle(out);
     }
     return best;
+    // the best that really hold the whole corner, not two of them side by side
+    function waehle(L0) {
+      L0.sort((a, b) => b.p - a.p);
+      for (const q of L0.slice(0, 60)) {
+        if (best.length >= n) break;
+        if (best.some(b => hypot(b.x - q.x, b.y - q.y) < R * 1.6)) continue;
+        const a = anker(id, q.x, q.y, U),
+          w = a.az != null ? { az: a.az, wort: WORT.wand } : richtung(id, a.x, a.y, U),
+          r = setze(L, { x: a.x, y: a.y, az: w.az }, U, a.baum ? { baum: a.baum } : null);
+        if (r.lv > (best.length ? 0 : 1)) continue;
+        best.push({
+          x: r2(a.x),
+          y: r2(a.y),
+          az: w.az,
+          punkte: r2(q.p),
+          text: ortText(a.x, a.y, U, q) + ' – ' + w.wort,
+          lv: r.lv,
+        });
+      }
+    }
   }
   const HIMMEL = [
     'nördlich',
