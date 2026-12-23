@@ -370,14 +370,17 @@ export const GBBFEIN = (() => {
     koerper(M, S, Math.max(0.012, dick - 0.026), (a, s) => z0(0.5, 0.92 + 0.0001 * (a + s)));
     const nr = Math.max(1, Math.round((L - 0.05) / reihe)),
       st = (L - 0.05) / nr;
-    for (let r = 0; r < nr + 1; r++) {
-      const s0 = r * st,
+    // (r −1: the short course under the first one, half a tile aside, so that no batten shows between the tails at the eaves)
+    for (let r = -1; r < nr + 1; r++) {
+      const s0 = Math.max(0, r) * st,
+        par = (r + 2) % 2,
+        unten = r < 0 ? 0.0142 : 0,
         lang = Math.min(st + 0.075 * gross, L - s0);
       if (lang < 0.03) continue;
-      const von = Math.floor(-0.5 - (r % 2) / 2),
+      const von = Math.floor(-0.5 - par / 2),
         nt = Math.ceil((a1 - a0) / bw) + 1;
       for (let i = von; i < nt; i++) {
-        const m = a0 + (i + 0.5 + (r % 2) / 2) * bw,
+        const m = a0 + (i + 0.5 + par / 2) * bw,
           lo = Math.max(a0, m - bw / 2 + 0.0012),
           hi = Math.min(a1, m + bw / 2 - 0.0012);
         if (hi - lo < 0.02) continue;
@@ -386,7 +389,7 @@ export const GBBFEIN = (() => {
           kipp = (zuf(k, 2) - 0.5) * 0.005, // none lies quite flat
           hebt = zuf(k, 3) * 0.003,
           rutscht = (zuf(k, 4) - 0.5) * 0.007,
-          H = (a, s) => hoch + hebt - (0.02 * s) / (st + 0.075 * gross) + (kipp * (a - m)) / (bw / 2),
+          H = (a, s) => hoch - unten + hebt - (0.02 * s) / (st + 0.075 * gross) + (kipp * (a - m)) / (bw / 2),
           // the tail: a shallow arc
           tail = a => s0 + rutscht + 0.046 * gross * Math.pow(Math.min(1, Math.abs((a - m) / (bw / 2))), 2.3),
           uv = (a, s) => C((a - m) / bw + 0.5, 0.02 + (0.9 * (s - s0)) / (st + 0.075 * gross));
@@ -678,6 +681,211 @@ export const GBBFEIN = (() => {
     }
     return M.fertig();
   }
+  // bitumen shingles: strips of three tabs, a row every 14 cm, each a third of a tab aside, some lying a little proud. Pictures as for the tiles: a tone
+  // for every tab
+  function schindel(p) {
+    const M = netz(),
+      S = seite(p),
+      { P, R, a0, a1, L, dick } = S,
+      bw = 0.32,
+      nr = Math.max(1, Math.round((L - 0.02) / 0.142)),
+      st = (L - 0.02) / nr,
+      z0 = zelle(5);
+    koerper(M, S, Math.max(0.003, dick - 0.004), (a, s) => z0(0.5, 0.5 + 0.0001 * (a + s)));
+    for (let r = 0; r <= nr; r++) {
+      const s0 = r * st,
+        lang = Math.min(st + 0.02, L - s0);
+      if (lang < 0.02) continue;
+      const v = ((r % 3) / 3) * bw + 0.02 * zuf(r, 100);
+      for (let i = -1; a0 + i * bw + v < a1; i++) {
+        const lo = Math.max(a0, a0 + i * bw + v + 0.003),
+          hi = Math.min(a1, a0 + (i + 1) * bw + v - 0.003);
+        if (hi - lo < 0.012) continue;
+        const k = r * 41 + i + 7,
+          C = zelle(Math.floor(zuf(k, 101) * ATLAS * ATLAS)),
+          t0 = s0 + 0.003 * zuf(k, 102),
+          h0 = dick + 0.004 + 0.0035 * zuf(k, 103),
+          h1 = dick + 0.0012,
+          uv = a => (a - (a0 + i * bw + v)) / bw,
+          so = s0 + lang;
+        M.vier(
+          P(lo, t0, h0),
+          P(hi, t0, h0),
+          P(hi, so, h1),
+          P(lo, so, h1),
+          C(uv(lo), 0.02),
+          C(uv(hi), 0.02),
+          C(uv(hi), 0.95),
+          C(uv(lo), 0.95),
+          R(0, -0.02, 1)
+        );
+        M.vier(
+          P(lo, t0, h0),
+          P(hi, t0, h0),
+          P(hi, t0 + 0.001, h0 - 0.007),
+          P(lo, t0 + 0.001, h0 - 0.007),
+          C(uv(lo), 0.99),
+          C(uv(hi), 0.99),
+          C(uv(hi), 0.97),
+          C(uv(lo), 0.97),
+          R(0, -1, 0)
+        );
+      }
+    }
+    return M.fertig();
+  }
+  // … their ridge: caps bent over it, one lapping the next
+  function firstschindel(p, f) {
+    const M = netz(),
+      quer = p.a[1] - p.a[0] < p.a[3] - p.a[2],
+      [a0, a1] = quer ? [p.a[2], p.a[3]] : [p.a[0], p.a[1]],
+      c = quer ? (p.a[0] + p.a[1]) / 2 : (p.a[2] + p.a[3]) / 2,
+      tan = f.tan || 0.45,
+      zt = p.a[4] + 0.05,
+      n = Math.max(3, Math.round((a1 - a0) / 0.145)),
+      l = (a1 - a0) / n,
+      Q = (a, s, z) => (quer ? [c + s, a, z] : [a, c + s, z]);
+    for (let i = 0; i < n; i++) {
+      const C = zelle(Math.floor(zuf(i, 104) * ATLAS * ATLAS)),
+        p0 = a0 + i * l,
+        p1 = Math.min(a1, p0 + l + 0.02),
+        b = 0.135 + 0.006 * zuf(i, 105),
+        h = 0.006 + 0.003 * zuf(i, 106);
+      for (const s of [-1, 1]) {
+        const aus = quer ? [s * tan, 0, 1] : [0, s * tan, 1],
+          vorn = quer ? [0, -1, 0] : [-1, 0, 0],
+          z = (q, x) => zt + x - q * tan;
+        M.vier(
+          Q(p0, 0, z(0, h)),
+          Q(p1, 0, z(0, 0.001)),
+          Q(p1, s * b, z(b, 0.001)),
+          Q(p0, s * b, z(b, h)),
+          C(0.5, 0.05),
+          C(0.5, 0.9),
+          C(0.95, 0.9),
+          C(0.95, 0.05),
+          aus
+        );
+        M.vier(
+          Q(p0, 0, z(0, h)),
+          Q(p0, s * b, z(b, h)),
+          Q(p0, s * b, z(b, -0.004)),
+          Q(p0, 0, z(0, -0.004)),
+          C(0.5, 0.99),
+          C(0.95, 0.99),
+          C(0.95, 0.97),
+          C(0.5, 0.97),
+          vorn
+        );
+        M.vier(
+          Q(p0, s * b, z(b, h)),
+          Q(p1, s * b, z(b, 0.001)),
+          Q(p1, s * b, z(b, -0.008)),
+          Q(p0, s * b, z(b, -0.008)),
+          C(0.1, 0.99),
+          C(0.9, 0.99),
+          C(0.9, 0.97),
+          C(0.1, 0.97),
+          quer ? [s, 0, 0] : [0, s, 0]
+        );
+      }
+    }
+    return M.fertig();
+  }
+  // corrugated sheet: waves of 76 mm, 18 mm deep, sheets of 76 cm one wave over the next
+  function welle(p) {
+    const M = netz(),
+      S = seite(p),
+      { P, R, a0, a1, L, dick } = S,
+      n = Math.max(3, Math.round((a1 - a0) / 0.076)),
+      w = (a1 - a0) / n,
+      SEG = 6,
+      tief = 0.009,
+      h = a => dick - 0.012 + tief + tief * Math.sin(((a - a0) / w) * 2 * Math.PI),
+      nn = a => {
+        const d = tief * Math.cos(((a - a0) / w) * 2 * Math.PI) * ((2 * Math.PI) / w),
+          l = Math.hypot(d, 1);
+        return R(-d / l, 0, 1 / l);
+      };
+    for (let i = 0; i < n * SEG; i++) {
+      const p0 = a0 + (w * i) / SEG,
+        p1 = a0 + (w * (i + 1)) / SEG,
+        // every tenth wave a sheet ends on the next: a hair higher
+        auf = Math.floor(i / SEG / 10) % 2 ? 0.0012 : 0;
+      M.vier(
+        P(p0, 0, h(p0) + auf),
+        P(p1, 0, h(p1) + auf),
+        P(p1, L, h(p1) + auf),
+        P(p0, L, h(p0) + auf),
+        [p0, 0],
+        [p1, 0],
+        [p1, L],
+        [p0, L],
+        R(0, 0, 1),
+        [nn(p0), nn(p1), nn(p1), nn(p0)]
+      );
+      M.vier(
+        P(p0, 0, h(p0) + auf),
+        P(p1, 0, h(p1) + auf),
+        P(p1, 0, h(p1) - 0.0016),
+        P(p0, 0, h(p0) - 0.0016),
+        [p0, 0],
+        [p1, 0],
+        [p1, 0.01],
+        [p0, 0.01],
+        R(0, -1, 0)
+      );
+      // (seen from below, where the roof stands over)
+      M.vier(
+        P(p0, 0, h(p0) - 0.0016),
+        P(p1, 0, h(p1) - 0.0016),
+        P(p1, 0.05, h(p1) - 0.0016),
+        P(p0, 0.05, h(p0) - 0.0016),
+        [p0, 0],
+        [p1, 0],
+        [p1, 0.05],
+        [p0, 0.05],
+        R(0, 0, -1)
+      );
+    }
+    for (const [a, s] of [
+      [a0, -1],
+      [a1, 1],
+    ])
+      M.vier(P(a, 0, 0), P(a, L, 0), P(a, L, h(a)), P(a, 0, h(a)), [0, 0], [L, 0], [L, 0.03], [0, 0.03], R(s, 0, 0));
+    // screws with their caps on the crests, in rows
+    for (let r = 0; r < Math.max(2, Math.round(L / 0.8)); r++) {
+      const s = 0.08 + ((L - 0.16) * r) / Math.max(1, Math.round(L / 0.8) - 1);
+      for (let i = 1; i < n; i += 3) {
+        const a = a0 + w * (i + 0.25),
+          t = 0.007,
+          z = h(a) + 0.005;
+        M.vier(
+          P(a - t, s - t, z),
+          P(a + t, s - t, z),
+          P(a + t, s + t, z),
+          P(a - t, s + t, z),
+          [a, s],
+          [a, s],
+          [a, s],
+          [a, s],
+          R(0, 0, 1)
+        );
+        M.vier(
+          P(a - t, s - t, z),
+          P(a + t, s - t, z),
+          P(a + t, s - t, z - 0.006),
+          P(a - t, s - t, z - 0.006),
+          [a, s],
+          [a, s],
+          [a, s],
+          [a, s],
+          R(0, -1, 0)
+        );
+      }
+    }
+    return M.fertig();
+  }
   // sheet metal with standing seams every half metre, the sheets between them not quite flat
   function falz(p) {
     const M = netz(),
@@ -816,6 +1024,9 @@ export const GBBFEIN = (() => {
     pappe,
     firstpappe,
     latte,
+    schindel,
+    firstschindel,
+    welle,
     falz,
     sedum,
   };

@@ -150,7 +150,34 @@ with lib.browser() as b:
         settle(3)
         ck('„Was du dafür bekommst“: the four levels side by side', J(UI)['zeilen'] >= 9, json.dumps(J(UI)['zeilen']))
         page_shot('04_tabelle')
-        E(f"GBAU.remove({a})")
+
+        # ---- the whole garden's money in „Plan & Listen“: how far it goes, shared out in one step
+        s2 = E("GBAU.add('schuppen', 2, -33, { az: 180 })")
+        settle(4)
+        E("GG.waehle(null); 0")
+        click('#ggtop [data-gg=listen]')
+        settle(2)
+        GELD = """(() => { const g = document.querySelector('#ggpop .gg-geld'); if (!g) return null;
+          return { summe: +g.querySelector('[data-bgg=summe]').value, zeilen: [...g.querySelectorAll('.gg-geld-l li')].map(l => [l.className, l.querySelector('b').textContent]), text: g.querySelector('.gg-geld-t').textContent }; })()"""
+        g1 = J(GELD)
+        ck('„Dein Geld“: the shed before the arbour, the sum is what both cost, it is enough for all',
+           g1 and [z[1] for z in g1['zeilen']][:2] == ['Geräteschuppen', 'Gartenlaube'] and all(z[0] == 'ja' for z in g1['zeilen']) and 'reicht für alles' in g1['text'], json.dumps(g1, ensure_ascii=False))
+        page_shot('05_geld')
+        E("(() => { const t = document.querySelector('#ggpop [data-bgg=summe]'); t.value = 3300; t.dispatchEvent(new Event('change', { bubbles: true })); })()")
+        settle(2)
+        g2 = J(GELD)
+        ck('3.300 €: it says how far that goes and what is missing', g2 and g2['summe'] == 3300 and g2['zeilen'][0][0] == 'ja' and g2['zeilen'][1][0] != 'ja' and 'fehlen' in g2['text'], json.dumps(g2, ensure_ascii=False))
+        v0, n5 = [opts(a), opts(s2)], E("__st")
+        click('#ggpop [data-bgg=verteile]')
+        settle(4)
+        v1 = [opts(a), opts(s2)]
+        both = E(f"[{a}, {s2}].reduce((s, i) => s + GBLISTE.summe(GBAU.built(GBAU.state.items.find(q => q.id === i))).alles, 0)")
+        ck('„Geld verteilen“: both buildings get their share, together no more than there is', all(o.get('budget') for o in v1) and both <= 3300, json.dumps([both, [o.get('budget', {}).get('e') for o in v1]]))
+        page_shot('06_verteilt')
+        pg.keyboard.press('Control+z')
+        settle(4)
+        ck('Strg+Z once: both as they were', [opts(a), opts(s2)] == v0, json.dumps([E("__st") - n5]))
+        E(f"localStorage.removeItem('pav-gg-geld-v1'); GBAU.remove({s2}); GBAU.remove({a}); 0")
 
         ok, r = lib.check_gl(pg)
         ck('no shader with too many textures, none broken', ok, json.dumps({k: r[k] for k in ('programs', 'maxFrag', 'bad', 'broken')}))

@@ -607,10 +607,16 @@ export const GBBBAU = (() => {
         if (art === 'block') p.fein.h = 0.128;
       }
     }
-    const dach = { pappe: 'pappe', blech: 'falz', gruen: 'sedum', ziegel: o.qDeck === 'biber' ? 'biber' : null }[
-        o.deck
-      ],
-      first = { pappe: 'firstpappe', ziegel: o.qDeck === 'biber' ? 'first' : null }[o.deck];
+    const biber = o.qDeck === 'biber',
+      dach = {
+        pappe: 'pappe',
+        schindel: 'schindel',
+        well: 'welle',
+        blech: 'falz',
+        gruen: 'sedum',
+        ziegel: biber ? 'biber' : null,
+      }[o.deck],
+      first = { pappe: 'firstpappe', schindel: 'firstschindel', ziegel: biber ? 'first' : null }[o.deck];
     if (dach) for (const p of DECKEN(K)) p.fein = { art: dach, rand: dach === 'sedum' ? RAND : 0 };
     if (first) for (const p of K.P) if (p.bt === 'Firstabdeckung' && p.t === 'box') p.fein = { art: first, tan };
     for (const p of K.P) if (p.bt === 'Pappleiste') p.fein = { art: 'latte' };

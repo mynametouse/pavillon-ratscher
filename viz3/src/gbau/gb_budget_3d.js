@@ -165,6 +165,41 @@ export const GBB3D = (() => {
         punkt(x, y, N * 0.0062);
       }
     },
+    // sixteen tabs of shingles, the lower edge at the bottom: slate chips in the green of the wooden house, worn paler towards the edge, the head dark
+    // with the shade of the next row
+    schindel(q, N, rnd, ton) {
+      const Z = N / 4,
+        T = [0x5d6e61, 0x54655a, 0x66776a, 0x4c5b52, 0x5a6a62, 0x6c7b6c, 0x505f57, 0x61705f];
+      for (let i = 0; i < 16; i++) {
+        const x = (i % 4) * Z,
+          y = N - (Math.floor(i / 4) + 1) * Z,
+          h = T[Math.floor(rnd() * T.length)],
+          f = 0.92 + rnd() * 0.16;
+        q.save();
+        q.beginPath();
+        q.rect(x, y, Z, Z);
+        q.clip();
+        const g = q.createLinearGradient(0, y, 0, y + Z);
+        g.addColorStop(0, ton(h, f * 0.45));
+        g.addColorStop(0.16, ton(h, f * 0.9));
+        g.addColorStop(0.8, ton(h, f));
+        g.addColorStop(1, ton(h, f * 1.1));
+        q.fillStyle = g;
+        q.fillRect(x, y, Z, Z);
+        for (let k = 0; k < 900; k++) {
+          q.fillStyle = rnd() < 0.5 ? ton(0x232b27, 1, 0.16 + rnd() * 0.3) : ton(0xc3ccc0, 1, 0.1 + rnd() * 0.24);
+          q.fillRect(x + rnd() * Z, y + rnd() * Z, 1 + rnd() * 1.3, 1 + rnd() * 1.3);
+        }
+        if (rnd() < 0.3)
+          for (let k = 0; k < 22; k++) {
+            q.fillStyle = ton(0x59683a, 0.9 + rnd() * 0.3, 0.35);
+            q.beginPath();
+            q.arc(x + rnd() * Z, y + Z * (0.02 + 0.16 * rnd() * rnd()), 1 + rnd() * 2, 0, 6.2832);
+            q.fill();
+          }
+        q.restore();
+      }
+    },
     // stonecrop, 1 × 1 m: cushions of leaves like grains of rice that grow into one another, greens and the red of dry summers, some in flower
     sedum(q, N, rnd, ton) {
       q.fillStyle = ton(0x55602f);
@@ -218,6 +253,12 @@ export const GBB3D = (() => {
       return MC[k];
     }
     if (key === 'dach_ziegel' && o && o.qDeck === 'biber') return gemalt(MC, 'biber', 512, 0.88);
+    if (key === 'dach_schindel' && o && o.form !== 'giebel' && GBBDAT.hat(o)) return gemalt(MC, 'schindel', 512, 0.95);
+    if (key === 'dach_well' && o && o.form !== 'giebel' && GBBDAT.hat(o))
+      return (
+        MC.wellblech ||
+        (MC.wellblech = plain({ color: 0xa9b0b2, metalness: 0.55, roughness: 0.46, side: THREE.DoubleSide }))
+      );
     if ((key === 'dach_pappe' || key === 'dach_gruen') && o && o.form !== 'giebel' && GBBDAT.hat(o))
       return key === 'dach_pappe' ? gemalt(MC, 'pappe', 512, 0.94) : gemalt(MC, 'sedum', 512, 1);
     // corner boards, casings, barge boards of the simplest house: rough boards as they came, not painted white

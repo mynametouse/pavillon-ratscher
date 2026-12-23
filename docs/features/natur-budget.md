@@ -16,7 +16,8 @@ aber ein besseres Aussehen, Langlebigkeit, höhere Qualität …“ Auftrag: `do
   Fenster, Glastür, Sprossen, Laterne), dann das Schöne (Stülpschalung, Schmiedebeschläge, Klappläden mit Blumenkästen, Schnitzwerk, Eichenboden, Veranda, Wetterhahn,
   Kupfer). Der Knopf „+ 240 € …“ sagt, was als Nächstes käme, und nimmt es dazu. Mehr Geld nimmt nie etwas weg. Reicht es nicht, wird das Haus kleiner – nie das Dach schlechter.
 - **Man sieht es am Haus:** Einfach – sägeraue Bretter, verschieden breit, unten ungleich lang, rohe Leisten statt weißer Kanten, Dachpappe in Bahnen mit Teernaht
-  und Nägeln unter Dachlatten, Gehwegplatten und Erdanker, eine Bank aus Resten. Oben – Sockel aus Feldsteinen auf Betonstreifen mit Kies ringsum, Ziegel mit runden
+  und Nägeln unter Dachlatten, Gehwegplatten und Erdanker, eine Bank aus Resten. Solide – gehobelte Bretter, weiße Kanten, Schindeln mit eigener Dicke oder
+  Wellblech in echten Wellen, Zinkrinne. Oben – Sockel aus Feldsteinen auf Betonstreifen mit Kies ringsum, Ziegel mit runden
   Schwänzen, jeder in seinem Rot, Firstziegel in Mörtel, Bretter einzeln überlappt mit Schattenfuge, Gesims über Fenstern und Türen, Kupfer, Eichenfass, Hahn.
 - **Von Hand Gewähltes bleibt** und steht mit Schloss darunter; ein Klick löst es.
 - **„Was du dafür bekommst“** (aufklappen): wohin das Geld geht (ein Balken), die vier Stufen nebeneinander (Material, Stunden, mit Firma, Jahre je Bauteil, Schnee,
@@ -31,7 +32,7 @@ aber ein besseres Aussehen, Langlebigkeit, höhere Qualität …“ Auftrag: `do
 | `gbau/gb_budget_daten.js` GBBDAT | die Optionen `q…`, wo sie passen, Preise, Stunden, Jahre mit Quelle, Worte des Bauplans, welches Foto die Bretter nehmen – rein |
 | `gbau/gb_budget_bau.js` GBBBAU | baut sie an das Haus von `gb_bau.js` (ein Aufruf `dazu`, dazu `streifen`) – rein |
 | `gbau/gb_budget_fein.js` GBBFEIN | die Oberfläche eines Teils Brett für Brett, Ziegel für Ziegel – rein, Dreiecke als Zahlenfelder |
-| `gbau/gb_budget_3d.js` GBB3D | Materialien (Fotos im gewählten Ton, drei kleine gemalte Bilder 512 px), Beschläge und Sprossen am Türblatt |
+| `gbau/gb_budget_3d.js` GBB3D | Materialien (Fotos im gewählten Ton, vier kleine gemalte Bilder 512 px), Beschläge und Sprossen am Türblatt |
 | `gbau/gb_budget.js` GBBUDGET | Leiter, Stufen, freie Summe, Satz, Töpfe, Schnee und Sturm, ganzer Garten – rein |
 | `gg/gg_budget.js` GGBUDGET | die Tafel, Vorschau beim Ziehen, „Dein Geld“ |
 
