@@ -43,9 +43,11 @@
 //   Höhe, Krone            of a tree of today: − / + in its properties, as the new today; pushes that follow at once are one step
 //   „Hier steht ein Baum“  the shelf „Richtigstellen“ of the library: a kind is armed (art 'heutebaum'), a click in the plan or
 //                          the Vogelblick sets the tree – stock like the others; „Wieder entfernen“ takes it out again
+//   Art wandeln            an added tree takes another kind – height kept, crown into the band of the new kind
 //   the same shelf lists everything that was put right; a card chooses it
 //   GGBEST.stehtNicht(key, on?) → true    GGBEST.groesse(idx, 'h' | 'r', ±1) → true    GGBEST.ergaenze(art, x, y) → idx
-//   GGBEST.entferneBaum(idx) → true       GGBEST.liste()   the corrections in words
+//   GGBEST.entferneBaum(idx) → true       GGBEST.artWandeln(idx, art) → true
+//   GGBEST.liste()                       the corrections in words
 import * as THREE from 'three';
 import { cam } from '../core/head.js';
 import { KERN } from '../core/kern.js';
@@ -277,6 +279,12 @@ export const GGBEST = (() => {
     const b = GBBEST.baum(idx);
     if (!b || !b.neu) return false;
     return baumSchritt(idx, b.name + ' wieder entfernt', () => GBBEST.baumEntf(idx));
+  }
+  function artWandeln(idx, art) {
+    const b = GBBEST.baum(idx),
+      A = GBBESTREIN.ARTEN[art];
+    if (!b || !b.neu || !A || b.name === A.name) return false;
+    return baumSchritt(idx, A.name + ' statt ' + b.name, () => GBBEST.baumArt(idx, art));
   }
   // ---------------- garten-richtig (V20w): what the draft changed of a building or small thing, taken over as today ----------------
   const r2 = v => Math.round(v * 100) / 100;
@@ -1028,6 +1036,17 @@ export const GGBEST = (() => {
     else if (b.richtig || b.gross)
       h += kn('data-gbest="zur"', 'undo', 'Zurück zum Grundstand', 'Platz und Größe wie im Luftbild');
     h += '</div>';
+    // garten-bestand2 (G-022): an added tree changes its kind – the other kinds, one click each
+    if (b.neu) {
+      const art0 = window.SITE && window.SITE.trees[s.id] ? window.SITE.trees[s.id][4] : null;
+      h += `<div class="gb-chips gg-best-arten" title="Andere Art wandeln">${Object.entries(GBBESTREIN.ARTEN)
+        .filter(([id]) => id !== art0)
+        .map(
+          ([id, A]) =>
+            `<button type="button" data-gbest-artw="${id}" title="${esc(A.name)} – etwa ${de(A.h, 0)} m hoch">${esc(A.name)}</button>`
+        )
+        .join('')}</div>`;
+    }
     if (!b.neu && !b.weg) h += fehltFrage('den Baum');
     // garten-bestand2: a tree the model lacks – set from here (one button; the kinds behind it), in the plan or the Vogelblick
     const a = GGr.armiert && GGr.armiert.art === 'heutebaum' ? GGr.armiert.id : null;
@@ -1082,6 +1101,12 @@ export const GGBEST = (() => {
       S.arten = !S.arten;
       if (!S.arten && GGr.armiert && GGr.armiert.art === 'heutebaum') GGr.arm(null);
       return void GGr.neu();
+    }
+    // garten-bestand2 (G-022): an added tree changes its kind
+    const aw = t.closest('[data-gbest-artw]');
+    if (aw && GGr) {
+      artWandeln(s.id, aw.dataset.gbestArtw);
+      return;
     }
     if (t.closest('[data-gbest]')) return void aktion('b:' + s.id, t);
     const b = t.closest('[data-gbaum]');
@@ -1478,6 +1503,7 @@ export const GGBEST = (() => {
     groesse,
     ergaenze,
     entferneBaum,
+    artWandeln,
     liste,
     zeige,
     setzeBaum,

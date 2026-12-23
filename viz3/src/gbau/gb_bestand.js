@@ -74,6 +74,7 @@
 //                                                    tree kit like the garden's own, the site's tree n0 + its number – stock like the
 //                                                    others (shade, advisers, ideas, felled in a draft, the leaves of the season)
 //                   GBBEST.baumEntf(idx)             … taken out again          GBBEST.baumOrt(idx, { dx, dy } | null)   its place
+//                   GBBEST.baumArt(idx, art)         its kind (G-022) – height kept, crown into the band of the new kind
 //                   GBBEST.baumProbe(idx, [dx, dy] | null)   shown only, away from where it is kept (a drag on its way)
 //                   GBBEST.baumBand(idx)             { h: [least, most], r: [least, widest crown radius at its height] }
 //   a small thing   site.heute.ding[key].weg         does not stand: hidden with its colliders, floors and seats
@@ -650,8 +651,11 @@ export const GBBEST = (() => {
   function neuStellen(idx, t) {
     let R = NEUM.get(idx);
     if (R && R.art !== t.art) {
+      // (a felling in this draft belongs to the draft, not to the kind: it stays across the new kind)
+      const weg = FELL.has(idx);
       neuWeg(idx);
       NEUM.delete(idx);
+      if (weg) FELL.add(idx);
       R = null;
     }
     if (!R) {
@@ -929,6 +933,11 @@ export const GBBEST = (() => {
   }
   // (its number is not given again: a draft that felled it does not fell the next one)
   const baumEntf = idx => baumAend(Z => void Z.N.delete(idx));
+  const baumArt = (idx, art) =>
+    baumAend(Z => {
+      const t = Z.N.get(idx);
+      if (t && GBBESTREIN.ARTEN[art] && kitOf(art) && t.art !== art) Z.N.set(idx, Object.assign({}, t, { art }));
+    });
   // shown only, away from where it is kept (a drag on its way): d = [dx, dy] from where the site has a tree of the site, from where
   // it stands for an added one – null: where it is kept
   function baumProbe(idx, d, o = {}) {
@@ -1322,6 +1331,7 @@ export const GBBEST = (() => {
     baumFehlt,
     baumNeu,
     baumEntf,
+    baumArt,
     baumProbe,
     baumBand,
     fehlt,
