@@ -1523,6 +1523,46 @@ export const GBBAU = (() => {
     }
     return null;
   }
+  // natur-budget: three pegs on the rail, a work jacket on the middle one – it hangs in folds, its sleeves down (it was a blue box and looked like the
+  // back of a door) – and a straw hat beside it
+  function jacke(K, hw, hd, G, zf) {
+    const ma = (G.a0 + G.a1) / 2 - 0.02,
+      quer = G.wand === 'h' || G.wand === 'v' ? 'y' : 'x', // away from the wall
+      // a point: along the wall from the middle peg, from its inner face, above the floor
+      pt = (a, p, z) => {
+        const r = wandRect(hw, hd, G.wand, ma + a, ma + a, p, p);
+        return [r[0], r[2], zf + z];
+      };
+    for (const a of [-0.24, 0, 0.24]) K.pipe('stahl', quer, pt(a, 0.05, 1.64), 0.06, 0.007, { cap: true });
+    K.teil('Jacke', G.wand);
+    const rund = (a, b, d) =>
+      K.stab('stoff', pt(...a), pt(...b), [d, d], { rund: 9, cast: false, ph: 8, bt: 'Jacke', bg: String(G.wand) });
+    // the body in soft folds, a little wider at the hem; it opens in the middle
+    for (const [a, r, unten] of [
+      [-0.108, 0.056, 0.972],
+      [-0.038, 0.06, 0.955],
+      [0.038, 0.06, 0.962],
+      [0.108, 0.056, 0.95],
+    ])
+      K.pipe('stoff', 'z', pt(a, 0.022, (unten + 1.46) / 2), 1.46 - unten, r, {
+        r2: r * 1.1,
+        seg: 14,
+        cap: true,
+        cast: false,
+      });
+    for (let i = 0; i < 4; i++)
+      K.pipe('stahl', quer, pt(0.012, 0.074, 1.05 + i * 0.11), 0.008, 0.007, { cap: true, cast: false });
+    // shoulders, sleeves that bend at the elbow, the two halves of the collar
+    for (const s of [-1, 1]) {
+      rund([s * 0.02, 0.04, 1.51], [s * 0.165, 0.04, 1.44], 0.09);
+      rund([s * 0.168, 0.042, 1.46], [s * 0.192, 0.05, 1.22], 0.082);
+      rund([s * 0.192, 0.05, 1.235], [s * 0.176, 0.068, 0.99], 0.072);
+      rund([s * 0.045, 0.045, 1.56], [s * 0.012, 0.082, 1.455], 0.036);
+    }
+    K.pipe('stoff', 'z', pt(0, 0.042, 1.525), 0.06, 0.04, { r2: 0.05, seg: 12, cap: true, cast: false });
+    K.pipe('stroh', quer, pt(0.255, 0.035, 1.5), 0.012, 0.15, { seg: 18, cap: true, cast: false });
+    K.pipe('stroh', quer, pt(0.255, 0.075, 1.5), 0.08, 0.08, { seg: 14, cap: true, cast: false });
+  }
   function laubeFest(K, o, B) {
     const hw = o.w / 2 - T,
       hd = o.d / 2 - T,
@@ -1553,9 +1593,8 @@ export const GBBAU = (() => {
       if (G.a0 + (G.wand === 'v' ? hw : hd) < 0.07) G.a0 -= 0.045; // echt-bauen werkplan: … to the corner post
       K.teil('Garderobe', G.wand);
       wandBox(K, 'moebel', hw, hd, G.wand, G.a0, G.a1, 0, 0.02, zf + 1.6, zf + 1.68);
-      K.teil('Jacke', G.wand);
-      const j = wandBox(K, 'stoff', hw, hd, G.wand, G.a0 + 0.15, G.a1 - 0.2, 0.02, 0.07, zf + 0.95, zf + 1.62, 'z');
-      fest.push(j.concat([0.95, 1.68]));
+      jacke(K, hw, hd, G, zf);
+      fest.push(wandRect(hw, hd, G.wand, G.a0 + 0.12, G.a1 - 0.16, 0.02, 0.11).concat([0.95, 1.68]));
     }
     K.fl('Ausstattung', 'Wandregal auf Konsolen, Garderobenleiste', 1, 'Satz');
     return { regal, fest };
@@ -1734,13 +1773,16 @@ export const GBBAU = (() => {
       kuebel(K, -hw + 0.11, -hd + 0.75, zf + 1.275, 'salat', 0.5);
       K.box('kiste', -hw + 0.02, -hw + 0.2, -hd + 0.9, -hd + 1.2, zf + 1.275, zf + 1.42, 'y', { cast: false });
       K.box('kiste', -hw + 0.02, -hw + 0.2, -hd + 0.3, -hd + 0.62, zf + 1.625, zf + 1.78, 'y', { cast: false });
-      // coat hooks with a jacket beside the door, a rag rug
-      K.box('moebel', hw - 0.02, hw, hd - 0.9, hd - 0.2, zf + 1.6, zf + 1.68, 'y', { cast: false });
-      K.box('stoff', hw - 0.07, hw - 0.02, hd - 0.75, hd - 0.4, zf + 0.95, zf + 1.62, 'z', { cast: false });
+      // a rag rug, coat hooks with a jacket beside the door
       if (o.d > 2.1)
         K.box('teppich', tx - 0.75, tx + 0.75, -hd + 0.5, -hd + 1.45 + (o.d > 2.5 ? 0.45 : 0), zf, zf + 0.008, 'x', {
           cast: false,
         });
+      const G = wandFrei(B, o, ['r', 'l', 'v'], 0.7, 0.9, 1.75, 'vorn'); // natur-budget: not across a window
+      if (G) {
+        wandBox(K, 'moebel', hw, hd, G.wand, G.a0, G.a1, 0, 0.02, zf + 1.6, zf + 1.68);
+        jacke(K, hw, hd, G, zf);
+      }
       K.fl('Ausstattung', 'Sitzbank, Tisch, Hocker, Wandregal', 1, 'Satz');
     },
     schuppen(K, o, B, X) {
@@ -1782,27 +1824,39 @@ export const GBBAU = (() => {
       }
       // a wheelbarrow at the +x side: tray, wheel, handles
       if (o.w >= 2.2 && o.d >= 1.4) {
-        const x = hw - 0.42,
-          y = hd - 0.75;
+        // (natur-budget: 1,42 m long, shorter in a shallow shed – its handles stuck out through the back wall)
+        const k = Math.min(0.86, (2 * hd - 0.08) / 1.66),
+          x = hw - 0.42,
+          y = hd - 0.04 - 0.71 * k;
         K.prism('zink', 'x', x - 0.28, x + 0.28, [
-          [y - 0.38, zf + 0.34],
-          [y + 0.38, zf + 0.3],
-          [y + 0.5, zf + 0.58],
-          [y - 0.5, zf + 0.58],
+          [y - 0.38 * k, zf + 0.34],
+          [y + 0.38 * k, zf + 0.3],
+          [y + 0.5 * k, zf + 0.58],
+          [y - 0.5 * k, zf + 0.58],
         ]);
-        K.pipe('reifen', 'x', [x, y + 0.52, zf + 0.19], 0.09, 0.19, { cap: true });
+        K.pipe('reifen', 'x', [x, y + 0.71 * k - 0.19, zf + 0.19], 0.09, 0.19, { cap: true });
         for (const s of [-1, 1])
           K.prism('stiel', 'x', x + s * 0.24 - 0.015, x + s * 0.24 + 0.015, [
-            [y + 0.5, zf + 0.22],
-            [y + 0.5, zf + 0.26],
-            [y - 0.95, zf + 0.6],
-            [y - 0.95, zf + 0.56],
+            [y + 0.5 * k, zf + 0.22],
+            [y + 0.5 * k, zf + 0.26],
+            [y - 0.95 * k, zf + 0.6],
+            [y - 0.95 * k, zf + 0.56],
           ]);
         for (const s of [-1, 1])
-          K.box('stiel', x + s * 0.2 - 0.015, x + s * 0.2 + 0.015, y - 0.4, y - 0.37, zf, zf + 0.36, 'z', {
-            cast: false,
-          });
-        K.col(x - 0.3, x + 0.3, y - 0.9, y + 0.7, zf, zf + 0.6);
+          K.box(
+            'stiel',
+            x + s * 0.2 - 0.015,
+            x + s * 0.2 + 0.015,
+            y - 0.4 * k,
+            y - 0.4 * k + 0.03,
+            zf,
+            zf + 0.36,
+            'z',
+            {
+              cast: false,
+            }
+          );
+        K.col(x - 0.3, x + 0.3, y - 0.95 * k, y + 0.7 * k, zf, zf + 0.6);
       }
       K.fl('Ausstattung', 'Regal, Gartengeräte, Schubkarre', 1, 'Satz');
     },

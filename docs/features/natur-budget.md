@@ -6,7 +6,8 @@ aber ein besseres Aussehen, Langlebigkeit, höhere Qualität …“ Auftrag: `do
 
 ## Was neu ist
 
-- **Abschnitt „Budget“** in den Eigenschaften jedes geplanten Hauses und offenen Baus (nach „Stil“, vor den Maßen): vier Stufen mit Preis (Einfach · Solide ·
+- **Abschnitt „Budget“** in den Eigenschaften jedes geplanten Hauses und offenen Baus (nach „Stil“, vor den Maßen), zugeklappt eine Zeile („Budget 2.670 € · vier Stufen“, mit Stufe
+  „2.690 € · Solide“, dazwischen „3.100 € · mehr als Solide“): vier Stufen mit Preis (Einfach · Solide ·
   Hochwertig · Besonders), ein Regler, eine freie Zahl. Beim Ziehen baut sich das Haus im Garten mit; Loslassen ist ein Schritt von „Rückgängig“.
 - **Ein Satz je Stand:** was es kostet, wie lange es hält, was in zehn Jahren daran zu tun ist („Kostet 1.980 € Material und hält etwa 20 Jahre, dann braucht es ein
   neues Dach; in zehn Jahren musst du einmal streichen, zweimal die Dachpappe nachkleben und zweimal das Haus neu ausrichten.“). Beim Zeigen auf eine Stufe steht der
@@ -20,7 +21,8 @@ aber ein besseres Aussehen, Langlebigkeit, höhere Qualität …“ Auftrag: `do
   Wellblech in echten Wellen, Zinkrinne. Oben – Sockel aus Feldsteinen auf Betonstreifen mit Kies ringsum, Ziegel mit runden
   Schwänzen, jeder in seinem Rot, Firstziegel in Mörtel, Bretter einzeln überlappt mit Schattenfuge, Gesims über Fenstern und Türen, Kupfer, Eichenfass, Hahn.
 - **Auch drinnen:** Einfach zeigt die rohe Rückseite der Bretter, Solide gehobeltes Holz, ab Hochwertig sind Wände, Giebel und Dach mit Profilbrettern verkleidet, mit Leisten über
-  jeder Fuge und einer Fußleiste.
+  jeder Fuge und einer Fußleiste. Die Brettertür hat innen Querleisten, einen Holzriegel und den Griff; an der Garderobe hängen eine Arbeitsjacke und ein Strohhut.
+- **Sparren und Kopfbänder** (alle Bauten) haben ihre Maserung der Länge nach, jede Seite auf einem Brett des Fotos (`GBBFEIN.laengs`). Vorher lief jede Fuge des Fotos quer darüber.
 - **Offene Bauten** (Pergola, Sitzpavillon, Holzlager, Vordach, Veranda) stehen im Wetter: Hochwertig heißt dort Pfosten und Balken aus Lärche, etwa 20 Jahre länger und kein Öl.
 - **Die Holzliste nennt das Holz** (Fichte sägerau, Douglasie, Lärche gehobelt, Gerüst aus Lärche), damit man das Richtige kauft.
 - **Von Hand Gewähltes bleibt** und steht mit Schloss darunter; ein Klick löst es.

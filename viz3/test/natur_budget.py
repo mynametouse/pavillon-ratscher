@@ -184,6 +184,8 @@ with lib.browser() as b:
         v1 = [opts(a), opts(s2)]
         both = E(f"[{a}, {s2}].reduce((s, i) => s + GBLISTE.summe(GBAU.built(GBAU.state.items.find(q => q.id === i))).alles, 0)")
         ck('„Geld verteilen“: both buildings get their share, together no more than there is', all(o.get('budget') for o in v1) and both <= 3600, json.dumps([both, [o.get('budget', {}).get('e') for o in v1]]))
+        t6 = J("(() => { const t = document.getElementById('toast'), a = t.getBoundingClientRect(), b = document.getElementById('ggpop').getBoundingClientRect(); return [!t.hidden, a.left, a.right, b.left]; })()")
+        ck('the message says who got what, beside the window and not under it', t6[0] and 324 <= t6[1] < t6[2] <= t6[3], json.dumps(t6))
         page_shot('06_verteilt')
         pg.keyboard.press('Control+z')
         settle(4)

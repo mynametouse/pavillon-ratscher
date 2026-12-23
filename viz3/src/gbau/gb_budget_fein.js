@@ -4,6 +4,7 @@
 // A part of gb_bau.js stays what it is – one box for a piece of wall, one prism for a side of the roof: the list, the building plan, the phases and the
 // colliders read it as ever. gb_budget_bau.js only writes p.fein on it ({ art, … }), and gb_3d.js geoOf asks here for its surface:
 //   GBBFEIN.geo(p) → { pos, nor, uv } (Float32Array, three points a triangle, in the group's frame: x, z up, −y) or null
+//   GBBFEIN.laengs(p) → how the grain runs along a slanting timber of any building (gb_3d.js geoOf), or null
 // Texture coordinates are metres as everywhere (core/geo.js siteUV): 'fassV' u across the board, v along it; 'fassH' u along, v across. Every board
 // takes a board of the photo for itself (fein.foto: [its width in metres, how many there are]), so no joint of the photo runs through a real board.
 export const GBBFEIN = (() => {
@@ -51,6 +52,47 @@ export const GBBFEIN = (() => {
         P.length
           ? { pos: new Float32Array(P), nor: new Float32Array(N), uv: new Float32Array(U), n: P.length / 9 }
           : null,
+    };
+  }
+  // ---------------------------------------------------------------- slanting timbers ----------------------------------------------------------------
+  // A rafter or a knee brace (p.t 'prism', long in its own plane, thin across it). The picture of a prism lies level in the world: every joint between
+  // the photo's boards crossed the rafter, it looked like blocks in a row. Here the picture runs along the timber, each side on one board of the photo.
+  // foto: [a board's width in it, how many] → (b, z, a, nb, nz, na) => [u, v] for a corner at b, z of the polygon's plane and a along p.ax, with its
+  // normal; null when p is no such timber (a gable, a roof)
+  const LAERCHE = [1.89 / 13, 13]; // core/mats.js kvh and larch (gb_budget_daten.js FOTO)
+  function laengs(p, foto = LAERCHE) {
+    if (p.t !== 'prism' || p.poly.length > 8 || Math.abs(p.a1 - p.a0) > 0.25) return null;
+    const Q = p.poly,
+      tief = Math.abs(p.a1 - p.a0);
+    let L = 0,
+      d = [1, 0];
+    Q.forEach((q, i) => {
+      const r = Q[(i + 1) % Q.length],
+        l = Math.hypot(r[0] - q[0], r[1] - q[1]);
+      if (l > L) {
+        L = l;
+        d = [(r[0] - q[0]) / l, (r[1] - q[1]) / l];
+      }
+    });
+    const T = Q.map(([b, z]) => z * d[0] - b * d[1]),
+      t0 = Math.min(...T),
+      dick = Math.max(...T) - t0;
+    if (dick > 0.32 || L < 0.25 || L < 2.2 * Math.max(dick, tief)) return null;
+    const [br, n] = foto,
+      k = Math.round((p.a0 + Q[0][0] * 3) * 50),
+      rand = br * 0.03,
+      passt = w => Math.min(1, (br - 2 * rand) / w), // one wider than a board of the photo draws it a little larger
+      u1 = Math.floor(zuf(k, 71) * n) * br + rand,
+      u2 = Math.floor(zuf(k, 72) * n) * br + rand,
+      v0 = zuf(k, 73) * 1.9,
+      f1 = passt(dick),
+      f2 = passt(tief);
+    return (b, z, a, nb, nz, na) => {
+      const t = (z * d[0] - b * d[1] - t0) * f1,
+        q = Math.abs(a - p.a0) * f2;
+      if (Math.abs(na) > 0.5) return [u1 + t, v0 + b * d[0] + z * d[1]]; // its sides
+      if (Math.abs(nb * d[0] + nz * d[1]) > 0.7) return [u2 + q, v0 + t]; // its ends
+      return [u2 + q, v0 + b * d[0] + z * d[1]]; // top and underside
     };
   }
   // ---------------------------------------------------------------- walls ----------------------------------------------------------------
@@ -1103,5 +1145,5 @@ export const GBBFEIN = (() => {
     const f = p && p.fein;
     return f && ART[f.art] ? ART[f.art](p, f) : null;
   }
-  return { geo, ART: Object.keys(ART), ATLAS, RASTER, fuge, seite, zuf };
+  return { geo, laengs, ART: Object.keys(ART), ATLAS, RASTER, fuge, seite, zuf };
 })();
