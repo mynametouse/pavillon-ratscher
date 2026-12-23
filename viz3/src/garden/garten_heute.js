@@ -631,7 +631,36 @@ heuteAus(); // garten-bestand (V20t)
     apple: [0x8a9a3a, 0xa2a63e].map(c => plain({ color: c, roughness: 0.8, side: THREE.DoubleSide })),
     yellow: [0xc9a43a, 0xd8b84a, 0x9aa246].map(c => plain({ color: c, roughness: 0.8, side: THREE.DoubleSide })),
   };
-  const patch = (x, y, r) => cyl(x, y, -0.01, 0.025, r, soil, 16, r * 1.05, { col: false, cast: false });
+  // natur-boden: dug with a spade, not turned on a lathe – a ragged low heap that runs out into the grass (no random numbers drawn)
+  const patch = (x, y, r) => {
+    const n = 26,
+      P = [x, 0.035, -y],
+      I = [];
+    for (let k = 0; k < 3; k++)
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * 6.2832,
+          w = r * (1 + 0.16 * Math.sin(a * 2 + x * 7) + 0.1 * Math.sin(a * 5 + y * 5) + 0.05 * Math.sin(a * 11 + x)),
+          f = [0.45, 0.82, 1.08][k];
+        P.push(
+          x + Math.cos(a) * w * f,
+          [0.045, 0.03, -0.012][k] + (k < 2 ? 0.014 * Math.sin(a * 7 + k * 2 + x * 3) : 0),
+          -(y + Math.sin(a) * w * f)
+        );
+        const j = (i + 1) % n,
+          v = 1 + (k - 1) * n;
+        if (!k) I.push(0, 1 + i, 1 + j);
+        else I.push(v + i, v + n + i, v + n + j, v + i, v + n + j, v + j);
+      }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((P.length / 3) * 2), 2));
+    g.setIndex(I);
+    g.computeVertexNormals();
+    const me = new THREE.Mesh(g, soil);
+    me.receiveShadow = true;
+    scene.add(tagPh(me));
+    return me;
+  };
   // garten-bestand (V20t): what each is called in the garden mode's library
   const JUNG_NAME = {
     red: 'Junger Baum mit rotem Laub',

@@ -657,6 +657,7 @@ export const GGANSICHT = (() => {
     return 0;
   }
   function doppel(e) {
+    if (window.GGZEICHNEN && window.GGZEICHNEN.eben) return; // natur-wege: it ended a line or took a point
     if (!imBild(e) || S.fl || e.button > 0 || armiert() || P.mode === 'walk' || document.body.dataset.ggschau) return; // echt-bauen schau
     merkeAuswahl();
     if (P.mode === 'top') {

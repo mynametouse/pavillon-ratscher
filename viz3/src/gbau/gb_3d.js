@@ -52,7 +52,14 @@ export const GB3D = (() => {
     dach_glas: () => MAT.glass,
     // echt-bauen: twin-wall panels of polycarbonate – milky, a little of what stands behind them shows
     wgsteg: () =>
-      P(0xe9f1f2, { roughness: 0.35, transparent: true, opacity: 0.46, side: THREE.DoubleSide, depthWrite: false }),
+      P(0xe9f1f2, {
+        roughness: 0.35,
+        transparent: true,
+        opacity: 0.46,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        forceSinglePass: true, // (ruckler: three draws a see-through two-sided thing twice otherwise)
+      }),
     // echt-bauen umbau: a wall of a building of today while it is opened or closed (gbau/gb_huelle_plan.js; on the stage in its own boards)
     'bestand:aussen': () => MAT.larch,
     'bestand:innen': () => P(0xe6ddc8, { roughness: 0.9 }),
@@ -217,6 +224,7 @@ export const GB3D = (() => {
         roughness: 0.55,
         metalness: 0.25,
         depthWrite: false,
+        forceSinglePass: true, // (ruckler: one pass like the fence of today, render/farb_buendel.js – else twice the calls and a program of its own)
       })
     );
     m.name = 'draht:' + art;
@@ -590,7 +598,6 @@ export const GB3D = (() => {
     if (p.t === 'haut') return GBHUEGEL3D.haut(p); // natur-flaechen
     if (p.t === 'seerosen') return GBTEICH3D.geo(p); // natur-flaechen
     let g;
-    if (p.t === 'linie') return GBLINBILD.geo(p); // natur-linien: a net with a colour at every corner
     if (p.t === 'box') {
       const [x0, x1, y0, y1, z0, z1] = p.a,
         w = x1 - x0,
@@ -763,6 +770,7 @@ export const GB3D = (() => {
     const G = { used: 1, list: [], tris: 0 };
     for (const [m, list] of by) {
       const g = list.length > 1 ? BufferGeometryUtils.mergeGeometries(list, false) : list[0];
+      if (g && list.length > 1 && list.some(q => q.userData.stk)) g.userData.stk = GBWEG3D.stuecke(list); // natur-wege
       if (list.length > 1) for (const q of list) q.dispose();
       if (!g) continue;
       g.computeBoundingSphere();
@@ -1069,6 +1077,7 @@ export const GB3D = (() => {
         hy: f.hy,
         P: viele ? null : GBFORM.welt(L.it, bf),
         PP: viele ? bf.map(p => GBFORM.welt(L.it, p)) : null,
+        weg: /^weg/.test(L.it.typ), // (natur-boden: a net of ways ends the trodden tracks of today)
       });
     }
     const c = toSite(rotOf(L.it), 0, f.ver / 2);
@@ -1197,7 +1206,7 @@ export const GB3D = (() => {
         m = new THREE.Mesh(e.g, mat(e.m, B.o));
       m.castShadow = !glass && !wire && !(own && FLAT.has(e.m)) && e.m !== 'pflanze' && e.m !== 'heckelaub';
       m.receiveShadow = !glass && !wire;
-      if (e.m.startsWith('ln_laub')) m.castShadow = false; // natur-linien: the leaves' body throws the shadow
+      if (/^ln_(laub|bluet|beere)/.test(e.m)) m.castShadow = false; // natur-linien: the leaves' body throws the shadow
       if (e.m.startsWith('weg_')) m.castShadow = GBWEG3D.schatten(e.m); // natur-wege
       if (e.m.startsWith('teich_')) GBTEICH3D.mesh(m, e.m); // natur-flaechen: drawn before the ground
       if (glass) m.renderOrder = 2;

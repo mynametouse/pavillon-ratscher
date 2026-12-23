@@ -705,7 +705,7 @@ export const GBTEICH = (() => {
     const zaehl = {};
     for (const q of G) zaehl[q.art] = (zaehl[q.art] || 0) + 1;
     if (R3.length) zaehl.t_seerose = R3.length;
-    B.top = ART === 'kies' ? 0.8 : 1.5;
+    B.top = ART === 'kies' ? 0.8 : 1.4;
     B.drape = true;
     B.teich = true;
     B.name = { natur: 'Naturteich', kies: 'Teich mit Kiesufer', wild: 'Wilder Teich' }[ART];

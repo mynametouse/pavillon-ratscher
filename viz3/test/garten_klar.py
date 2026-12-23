@@ -268,7 +268,7 @@ with lib.browser() as b:
             rest = {'#ggtop [data-gg=menu]': 0, '#ggtop [data-gg=undo]': 0, '#ggtop [data-gg=redo]': 0, '#ggtop [data-gg=uhr]': 0, '#ggtop [data-gg=kosten]': 0, '#ggtop [data-gg=hinweise]': 0, '#ggtop [data-gg=listen]': 0,
                     '#ggtop [data-gg=ende]': 0, '#ggtop [data-gg=entwplus]': 0, '#ggtop [data-entw=A]': 0, '#ggtop [data-knopf=jahreszeit]': 0, '#ggtop [data-knopf=projekte]': 0, '#ggtop [data-knopf=vorher]': 0,
                     '#ggbib input': 0, '#ggbib [data-bib=zu]': 0, '#gghebel [data-v=plan]': 0, '#gghebel [data-v=vogel]': 0, '#gghebel [data-v=fuss]': 0, '#gghebel [data-hilfe]': 0,
-                    '#ggwerk [data-w=messen]': 0, '#ggwerk [data-w=sonne]': 0, '#ggwerk [data-w=zonen]': 0, '#ggwerk [data-w=jahr]': 0}
+                    '#ggwerk [data-w=messen]': 0, '#ggwerk [data-w=sonne]': 0, '#ggwerk [data-w=zonen]': 0, '#ggtop [data-knopf=jahre]': 0}  # (natur-jahre: „Jahr“ went into the bar as „Jahre“)
             for rid in J("GG.regale.map(r => r.id)"):
                 rest[f'#ggbib .gg-regale [data-regal={rid}]'] = 0
             r2 = {q: (0 if E(f"KL.sicht(document.querySelector({json.dumps(q)}))") else -1) for q in rest}

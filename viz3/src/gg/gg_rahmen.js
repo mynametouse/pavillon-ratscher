@@ -249,7 +249,7 @@ export const GG = (() => {
       was: 'Ansicht',
       wie: `${T('Tab')} wechselt Plan · Vogelblick · Zu Fuß. Ist etwas gewählt, zeigt die Ansicht es.`,
     },
-    { id: 'suchen', order: 80, was: 'Suchen', wie: `${T('B')} springt in die Suche der Bibliothek.` },
+    // (the search has its key on it in the library: no line of its own here, the window stays short – V23a)
     {
       id: 'kosten',
       order: 90,
@@ -867,7 +867,7 @@ export const GG = (() => {
         np = GPLAN.state && GPLAN.state.items ? GPLAN.state.items.length : 0;
       h = `<h4>Plan &amp; Listen</h4><p class="gg-leise">${S.n ? S.n + (S.n === 1 ? ' geplantes Teil' : ' geplante Teile') + ' · ' + eur(S.alles) + ' gekauft, ' + eur(S.eigen) + ' mit eigenem Holz · ' + de(S.m3) + ' m³ Schnittholz' : 'Noch keine Bauten geplant'}${np ? ' · ' + np + (np === 1 ? ' Pflanze' : ' Pflanzen') : ''}</p>`;
       // garten-listen: the whole garden plan to print (gg/gg_gartenplan.js) first
-      h += `<div class="gg-akt">${window.GGGARTENPLAN ? `<button type="button" class="gg-btn pri" data-akt="gartenplan"${S.n || np ? '' : ' disabled'} title="Plan, Bilder, Listen, Kosten und Hinweise – zum Drucken oder als PDF">Gartenplan drucken</button>` : ''}<button type="button" class="gg-btn" data-akt="massplan"${S.n ? '' : ' disabled'} title="Der Plan mit Maßen, Abständen zur Grenze und einer Tabelle – zum Drucken oder als PDF">Maßplan</button><button type="button" class="gg-btn" data-akt="holz"${S.n ? '' : ' disabled'}>Holz- und Materialliste</button><button type="button" class="gg-btn" data-akt="pflanz"${np ? '' : ' disabled'}>Pflanzliste</button><button type="button" class="gg-btn" data-akt="kauf"${np ? '' : ' disabled'}>Einkaufsliste Baumschule</button></div>`;
+      h += `<div class="gg-akt">${window.GGGARTENPLAN ? `<button type="button" class="gg-btn pri" data-akt="gartenplan"${S.n || np ? '' : ' disabled'} title="Plan, Bilder, Listen, Kosten und Hinweise – zum Drucken oder als PDF">Gartenplan drucken</button>` : ''}<button type="button" class="gg-btn" data-akt="massplan"${S.n ? '' : ' disabled'} title="Der Plan mit Maßen, Abständen zur Grenze und einer Tabelle – zum Drucken oder als PDF">Maßplan</button><button type="button" class="gg-btn" data-akt="holz"${S.n ? '' : ' disabled'}>Holz- und Materialliste</button><button type="button" class="gg-btn" data-akt="pflanz"${np ? '' : ' disabled'}>Pflanzliste</button><button type="button" class="gg-btn" data-akt="kauf"${np ? '' : ' disabled'}>Einkaufsliste Baumschule</button>${window.GGJAHRE ? `<button type="button" class="gg-btn" data-akt="jahre"${S.n || np ? '' : ' disabled'} title="Wie viel Pflege, was geerntet wird, was wann blüht – über zehn Jahre">Pflege, Ernte und Blüte</button>` : ''}</div>`; // (natur-jahre: the last button)
       // qwen/gartenkalender: what to do in the chosen month – computed from the plant data of the plan
       if (np) h += kalender();
       if (its.length) {
@@ -901,6 +901,8 @@ export const GG = (() => {
           h += `<tr><th>${n}</th>${D.map(d => `<td${d.k === cur ? ' class="cur"' : ''}>${f(d)}</td>`).join('')}</tr>`;
         h += '</table>';
       }
+    } else if (G.pop === 'jahre' && window.GGJAHRE) {
+      h = safe(() => window.GGJAHRE.seite(), ''); // natur-jahre
     } else if (G.pop === 'hilfe') {
       const v = ansichtNow();
       h =
@@ -989,6 +991,9 @@ export const GG = (() => {
     if (!b) return;
     const a = b.dataset.akt;
     if (a === 'zu') pop(G.pop);
+    else if (a === 'jahre' || a === 'listen')
+      pop(a); // natur-jahre
+    else if (b.dataset.akt.startsWith('jahre:')) safe(() => window.GGJAHRE.klick(b.dataset.akt.slice(6)));
     else if (a === 'massplan') fenster(GBAU.massplan());
     else if (a === 'gartenplan')
       window.GGGARTENPLAN && window.GGGARTENPLAN.drucke(); // garten-listen
