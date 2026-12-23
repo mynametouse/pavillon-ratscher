@@ -9,6 +9,7 @@ import { GG } from './gg_rahmen.js';
 import { GGFAM } from './gg_familie.js';
 import { GGDATEN } from './gg_dinge_daten.js';
 import { GBAU } from '../gbau/gb_modus.js';
+import { GPLAN } from '../gplan/gplan.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBFORM } from '../gbau/gb_form.js';
 import { GBNATUR } from '../gbau/gb_natuerlich.js';
@@ -197,16 +198,16 @@ export const GGTAUSCH = (() => {
     b && b.charAt(0) === '<' ? b : b ? `<img src="${esc(b)}" alt="" loading="lazy" decoding="async">` : LEER;
   // one row of four – the one it has among them –; „13 Arten“ opens the rest (the properties are to fit beside the garden without scrolling)
   let offen = '';
-  const reihe = (f, A, jetzt, daten) => {
+  const reihe = (f, A, jetzt, daten, wort = 'Ausführung') => {
     const alle = A.length <= 4 || offen === f.id,
       n = A.findIndex(a => a.key === jetzt),
       L = alle ? A : n < 4 ? A.slice(0, 4) : [...A.slice(0, 3), A[n]];
     return (
-      `<div class="gg-aus"><h5 class="gg-mono">Ausführung</h5>` +
+      `<div class="gg-aus"><h5 class="gg-mono">${wort}</h5>` +
       (A.length > 4
-        ? `<button type="button" class="gg-aus-n${alle ? ' on' : ''}" data-ausalle="${esc(f.id)}" aria-expanded="${alle}">${GGFAM.arten(A.length)}</button>`
+        ? `<button type="button" class="gg-aus-n${alle ? ' on' : ''}" data-ausalle="${esc(f.id)}" aria-expanded="${alle}">${GGFAM.arten(A.length, f)}</button>`
         : '') +
-      `</div><div class="gg-arten viele" role="group" aria-label="Ausführung">` +
+      `</div><div class="gg-arten viele" role="group" aria-label="${wort}">` +
       L.map(
         a =>
           `<button type="button" class="gg-art${a.key === jetzt ? ' on' : ''}" aria-pressed="${a.key === jetzt}" ${daten(a)} title="${esc(a.text || a.name)}"><span class="gg-bild">${bild(a.bild)}</span><b>${esc(a.name)}</b></button>`
@@ -247,6 +248,35 @@ export const GGTAUSCH = (() => {
         if (auf(t)) return;
         const b = t.closest('[data-aus]');
         if (b && safe(() => tausche(s.id, b.dataset.aus), false)) G.neu();
+      },
+    });
+    // a fruit tree that is planned: another sort in the same place
+    const baum = s => (s.art === 'pflanze' && GPLAN.state && (GPLAN.state.items || [])[s.id]) || null,
+      sorten = s => {
+        const it = baum(s),
+          f = it && (it.st || 'geplant') === 'geplant' && !it.sch ? GGFAM.von({ art: 'pflanze', id: it.id }) : null,
+          db = GPLAN.data && GPLAN.data.db,
+          A = f && db ? f.karten.map(k => db.byId.get(GGFAM.lies(k).id)).filter(Boolean) : [];
+        return A.length > 1 ? { it, f, A } : null;
+      };
+    G.eigenschaften.teil({
+      id: 'sorte',
+      order: 10.2,
+      fuer: s => !!sorten(s),
+      html(s) {
+        const { it, f, A } = sorten(s);
+        return reihe(
+          f,
+          A.map(p => ({ key: p.id, name: p.sorte || p.name, text: '', bild: url('pflanze', p.id) })),
+          it.id,
+          a => `data-sorte="${esc(a.key)}"`,
+          'Sorte'
+        );
+      },
+      klick(t, s) {
+        if (auf(t)) return;
+        const b = t.closest('[data-sorte]');
+        if (b && GPLAN.tausche(s.id, b.dataset.sorte)) G.neu();
       },
     });
   });

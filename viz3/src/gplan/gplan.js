@@ -535,6 +535,16 @@ export const GPLAN = (() => {
     renderSel();
     return true;
   }
+  // v26-menue: another sort in the same hole, one step of „Rückgängig“ (gg/gg_familie_tausch.js); what stands already is no plan any more
+  function tausche(i, id) {
+    const it = ST.items[i];
+    if (!it || planted(it) || it.sch || !D.db.byId.get(id) || it.id === id) return false;
+    snap();
+    it.id = id;
+    changed();
+    renderSel();
+    return true;
+  }
   function renderUndo() {
     const b = U.el && q$('[data-gp="undo"]');
     if (b) b.disabled = !UNDO.length;
@@ -1610,6 +1620,7 @@ export const GPLAN = (() => {
     plannedClear,
     info,
     setYear,
+    tausche, // v26-menue
     LCOL,
     listText,
     changed,

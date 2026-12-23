@@ -461,13 +461,14 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
       auf = f && B.arten === f.id,
       // (found by the name of one variant: that is what it says)
       name = f && e.gesucht ? e.eigen : e.name,
-      unten = f && !e.gesucht && e.eigen !== e.name ? e.eigen : e.zeile || '';
+      // which one it holds now, then size and price as on every card
+      unten = (f && !e.gesucht && e.eigen !== e.name ? `<i>${esc(e.eigen)}</i>` : '') + esc(e.zeile || '');
     return (
       `<button type="button" class="gg-card${on ? ' on' : ''}${auf ? ' auf' : ''}" data-e="${i}"${f ? ` data-fam="${f.id}"` : ''} aria-pressed="${on}" title="${esc(f && !e.gesucht ? f.satz + ' – ' + e.eigen : e.text || e.name)}">` +
       `<span class="gg-bild">${bildchen(e.bild || '')}</span>` +
-      `<b>${esc(name)}</b><small>${esc(unten)}</small>` +
+      `<b>${esc(name)}</b><small>${unten}</small>` +
       (f
-        ? `<span class="gg-arten-n${auf ? ' on' : ''}" data-arten="${f.id}" role="button" tabindex="0" aria-expanded="${!!auf}" title="${auf ? 'Zuklappen' : 'Alle Arten zeigen'}">${GGFAM.arten(e.arten.length)}</span>`
+        ? `<span class="gg-arten-n${auf ? ' on' : ''}" data-arten="${f.id}" role="button" tabindex="0" aria-expanded="${!!auf}" title="${auf ? 'Zuklappen' : 'Alle Arten zeigen'}">${GGFAM.arten(e.arten.length, f)}</span>`
         : '') +
       '</button>'
     );

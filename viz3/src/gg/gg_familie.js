@@ -509,7 +509,9 @@ export const GGFAM = (() => {
       e = da(welche) || da(f.haupt) || arten[0];
     return Object.assign({}, e, { name: f.name, eigen: e.name, fam: f, arten, gewaehlt: e });
   }
-  const arten = n => n + (n === 1 ? ' Art' : ' Arten');
+  // what stands small on the card (an apple has sorts)
+  const arten = (n, f) =>
+    n + (f && f.platz.startsWith('pflanzen/') ? (n === 1 ? ' Sorte' : ' Sorten') : n === 1 ? ' Art' : ' Arten');
   return { FAMILIEN, ALT, familie: id => NACH.get(id) || null, von, alt, key, lies, karten, karte, arten };
 })();
 if (typeof window !== 'undefined') window.GGFAM = GGFAM;
