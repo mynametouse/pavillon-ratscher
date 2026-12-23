@@ -1426,7 +1426,8 @@ export const GBUFER = (() => {
       M.fuss(x, y);
       const g = 0.62 + 0.38 * Math.max(0, wuchs(d)),
         duerr = 1 - Math.max(0, wuchs(d)),
-        n = 4;
+        n = o.karten || 4, // (fewer where many stand together)
+        c = o.ton || [1, 1, 1];
       for (let j = 0; j < n; j++) {
         const a = (j / n) * 2 * PI + rnd(k, 271) * 3 + (rnd(k + j, 272) - 0.5) * 0.7,
           zu = o.hin == null ? 0 : 0.12 * Math.cos(a - o.hin), // a little more towards the water
@@ -1446,14 +1447,14 @@ export const GBUFER = (() => {
             f0: 0.52 * f,
             f1: 1.08 * f,
             dreh: (rnd(k + j, 277) - 0.5) * 0.5,
-            t: duerr > 0.02 ? [mix(1, 1.45, duerr), mix(1, 1.08, duerr), mix(1, 0.86, duerr)] : [1, 1, 1],
+            t: [c[0] * mix(1, 1.45, duerr), c[1] * mix(1, 1.08, duerr), c[2] * mix(1, 0.86, duerr)],
           }
         );
       }
     },
     // a cushion of moss, flat, alone
     moos(M, x, y, s, k) {
-      polster(M, x, y, 0.13 * s, 0.04 * s, 'mattemoos', 'mattemoos', k, { m: 0, t: [0.44, 0.52, 0.4] });
+      polster(M, x, y, 0.14 * s, 0.03 * s, 'mattemoos', 'mattemoos', k, { m: 0, t: [0.46, 0.54, 0.4] });
     },
     // the grass of the bank, bowing: o.hin (rad): over to that side
     gras(M, x, y, s, k, d, o = {}) {

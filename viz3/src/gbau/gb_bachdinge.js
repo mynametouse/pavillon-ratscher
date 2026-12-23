@@ -744,7 +744,8 @@ export const BACHDINGE = h => {
     Z.liste();
     K.col(-l, l, by - 0.2, by + 0.2, 0, 0.45);
     B.drape = true;
-    B.bareForm = GBFORM.kurve(GBFORM.rund(o.w * 1.02, o.d * 1.05, k + 2, { wellig: 0.08 }), true, 0.3);
+    // (the reeds make room behind it too: nobody leaves them standing through the back of a bench)
+    B.bareForm = GBFORM.kurve(GBFORM.rund(o.w * 1.14, o.d * 1.3, k + 2, { wellig: 0.08 }), true, 0.3).map(q => [q[0], q[1] - 0.34]);
     B.top = 1;
     B.info = {
       ufer: {

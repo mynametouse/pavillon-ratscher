@@ -16,9 +16,9 @@ export const GBBACHRAND = (() => {
     for (const sd of [1, -1]) {
       const rand = t => (S.ufer ? S.ufer(t, sd) : S.WW),
         hin = sd > 0 ? PI / 2 : -PI / 2, // towards the water in the stretch's frame
-        setz = (art, t, a, s, k) => {
+        setz = (art, t, a, s, k, u) => {
           const [x, y] = ort(t, sd * a);
-          Z.pflanze(art, x, y, s, k, { hin });
+          Z.pflanze(art, x, y, s, k, Object.assign({ hin }, u));
         };
       const kl = [];
       let i = Math.round(t0 * 10) * 2 + (sd > 0 ? 0 : 5000);
@@ -50,7 +50,7 @@ export const GBBACHRAND = (() => {
             const [u, v] = ort(t2 + (rnd(k + j, 11) - 0.5) * 0.34, sd * (q + (rnd(k + j, 12) - 0.4) * 0.26));
             kl.push([u, v, 0.014 + 0.028 * Math.pow(rnd(k + j, 13), 2), k + j]);
           }
-          if (rnd(k, 14) < 0.3) setz('moos', t2 + 0.1, q + 0.16, 0.7 + 0.6 * rnd(k, 15), k);
+          if (rnd(k, 14) < 0.3) setz('moos', t2 + 0.1, q + 0.16, 0.45 + 0.45 * rnd(k, 15), k);
         } else {
           // blades hanging over the water, behind them full tufts
           if (rnd(k, 15) < 0.55) setz('randgras', t2, q + 0.02 + 0.08 * rnd(k, 16), 0.8 + 0.6 * rnd(k, 17), k);
@@ -64,41 +64,52 @@ export const GBBACHRAND = (() => {
         else if (w < 0.11) setz('dotterblume', t2, q + 0.1, 0.7 + 0.3 * rnd(k, 24), k);
         else if (w < 0.135) setz('vergissmeinnicht', t2, q + 0.18, 0.55 + 0.25 * rnd(k, 25), k);
         else if (w < 0.15) setz('farn', t2, q + 0.5, 0.55 + 0.25 * rnd(k, 26), k);
-        else if (w < 0.2) setz('moos', t2, q + 0.1 + 0.3 * rnd(k, 27), 0.8 + 0.8 * rnd(k, 28), k);
+        else if (w < 0.19) setz('moos', t2, q + 0.1 + 0.3 * rnd(k, 27), 0.45 + 0.5 * rnd(k, 28), k);
       }
       Z.kiesel(kl, { moos: 0.35 });
-      // the slope above: tufts of long grass in loose groups, ferns where a tree gives shade, a flower here and there
-      const schatten = t => (o.baeume || []).some(q => Math.abs(q[0] - t) < 2.6 && q[1] * sd > -1.5);
+      // the slope above: long grass nobody mows – dense in drifts, thinner and lower towards the lawn (on the garden's side sooner than over there)
+      const schatten = t => (o.baeume || []).some(q => Math.abs(q[0] - t) < 2.6 && q[1] * sd > -1.5),
+        FELD = 0.225,
+        oben = sd > 0 ? 1.95 : 2.35;
+      for (let u = Math.ceil(t0 / FELD); u * FELD < t1; u++)
+        for (let v = 0; v < 9; v++) {
+          const k = u * 64 + v * 3 + (sd > 0 ? 0 : 700001),
+            t2 = (u + (rnd(k, 1) - 0.5) * 1.1) * FELD,
+            a = 0.68 + (v + (rnd(k, 2) - 0.5) * 1.1) * FELD;
+          if (a < rand(t2) + 0.3 || !frei(t2, sd, a)) continue;
+          const auf = GBUFER.ss(oben - 0.75, oben + 0.35, a + 0.25 * welle(t2 * 0.7, 23)),
+            dicht = 0.78 + 0.4 * welle(t2 * 0.8 + a * 0.7 + (sd > 0 ? 0 : 33), 17) + 0.25 * welle(t2 * 2.3 - a * 2.9, 19) - 0.7 * auf;
+          if (rnd(k, 3) > dicht) continue;
+          // each drift has its own green: fresh, bluish, dry
+          const w = 0.5 + 0.5 * welle(t2 * 0.6 - a * 0.9 + (sd > 0 ? 9 : 51), 29) + 0.3 * (rnd(k, 4) - 0.5),
+            ton = w > 0.72 ? [1.2, 1.06, 0.86] : w < 0.28 ? [0.84, 0.94, 1.02] : [1, 1, 1];
+          setz('bueschel', t2, a, (0.5 + 0.36 * GBUFER.clamp(dicht, 0, 1) + 0.36 * rnd(k, 5)) * (1 - 0.45 * auf), k, {
+            karten: rnd(k, 6) < 0.45 ? 4 : 3,
+            ton,
+          });
+        }
+      // and what stands in it: sedge, a fern where a tree gives shade, a flower here and there
       i = Math.round(t0 * 10) * 2 + (sd > 0 ? 20000 : 26000);
       for (let t = t0; t < t1; i++) {
         const k = i * 7 + 3,
           t2 = t + (rnd(k, 1) - 0.5) * 0.3,
-          a = 0.82 + 1.62 * Math.pow(rnd(k, 2), 0.85),
-          dicht = welle(t * 0.9 + a * 1.4 + (sd > 0 ? 0 : 33), 17);
-        t += 0.17 + 0.1 * rnd(k, 3);
+          a = 0.82 + 1.5 * Math.pow(rnd(k, 2), 0.85);
+        t += 0.2 + 0.14 * rnd(k, 3);
         if (!frei(t2, sd, a)) continue;
         const w = rnd(k, 4),
           sh = schatten(t2);
-        // three or four tufts together where it is dense, between them one now and then
-        const n = dicht > 0.25 ? 4 : dicht > -0.15 ? 2 : rnd(k, 5) < 0.4 ? 1 : 0;
-        for (let j = 0; j < n; j++)
-          setz(
-            'bueschel',
-            t2 + (rnd(k + j, 6) - 0.5) * 0.5,
-            a + (rnd(k + j, 7) - 0.5) * 0.5,
-            0.55 + 0.65 * rnd(k + j, 8),
-            k * 5 + j
-          );
-        if (dicht < -0.18) continue;
         if (w < 0.07) setz(sh ? 'farn' : 'segge', t2, a, sh ? 0.6 + 0.35 * rnd(k, 9) : 0.6, k);
-        else if (w < 0.12) setz('lichtnelke', t2, a, 0.75 + 0.35 * rnd(k, 10), k);
-        else if (w < 0.17) {
+        else if (w < 0.13) {
+          // (campions stand in twos and threes)
+          setz('lichtnelke', t2, a, 0.75 + 0.35 * rnd(k, 10), k);
+          if (rnd(k, 14) < 0.6) setz('lichtnelke', t2 + 0.21, a - 0.12, 0.6 + 0.3 * rnd(k, 15), k + 1);
+        } else if (w < 0.19) {
           // the tall ones low on the bank, never alone: grass and a second one beside them
-          const art = w < 0.145 ? 'weiderich' : 'maedesuess',
+          const art = w < 0.16 ? 'weiderich' : 'maedesuess',
             b = Math.min(a, 1.45);
           setz(art, t2, b, 0.6 + 0.3 * rnd(k, 11), k);
           setz(art, t2 + 0.24, b + 0.1, 0.5 + 0.25 * rnd(k, 12), k + 1);
-        } else if (w < 0.23 && sh) setz('moos', t2, a, 0.9 + 0.8 * rnd(k, 13), k);
+        } else if (w < 0.24 && sh) setz('moos', t2, a, 0.5 + 0.5 * rnd(k, 13), k);
       }
     }
     // roots: where a tree stands near, the water has washed some of its roots free – they run along the edge, dip into the soil and come out again
