@@ -42,6 +42,9 @@ HELF = """window.NA = {
   // a building of today: a point of its own frame (x along its heading – the front –, y to its left) in the garden
   am(k, lx, ly) { const b = BUILD[k].descs[0].b, a = (b.az * Math.PI) / 180; return [b.c[0] + lx * Math.sin(a) - ly * Math.cos(a), b.c[1] + lx * Math.cos(a) + ly * Math.sin(a)]; },
   az: k => BUILD[k].descs[0].b.az,
+  // a thing hung on the wall a ray from p to q (site metres [x, y, z]) meets – the way the pointer does it → { id, p } or null
+  hang(d, p, q) { const T = window.THREE, o = new T.Vector3(p[0], p[2], -p[1]), e = new T.Vector3(q[0], q[2], -q[1]).sub(o).normalize(), rc = new T.Raycaster(o, e), g = GGWAND.unter(rc, GGDINGE.finde(d));
+    return g ? { id: GGEINR.setzeFrei(d, g[0], g[1], 0, g.wand), p: g.map(v => +v.toFixed(2)), az: Math.round(g.wand.az), z: +g.wand.z.toFixed(2) } : null; },
   // the picture's colour round a point of the garden: [r, g, b] 0 … 1 over 13 × 13 pixels
   farbe(x, y, z) { GAME.shot(); const cv = document.querySelector('#stage canvas'), c = GAME.cam; c.updateMatrixWorld(); const v = new THREE.Vector3(x, z ?? ((KERN.ground(x, y) || 0) + 0.02), -y).project(c);
     const X = Math.round((v.x + 1) / 2 * cv.width), Y = Math.round((1 - v.y) / 2 * cv.height), q = document.createElement('canvas'); q.width = q.height = 13; const g = q.getContext('2d', { willReadFrequently: true });
@@ -121,7 +124,7 @@ def main():
             lib.settle_light(pg)
             E("for (const it of GBAU.state.items.slice()) GBAU.remove(it.id); GAME.setView3 && GAME.setView3(false)")
             steps(4)
-            alle = J("NA.dinge().map(d => ({ id: d.id, name: d.name, kat: d.kat, mass: d.mass, klein: !!d.klein, daemmer: !!d.daemmer, wand: !!d.wand, nutzen: (d.nutzen || []).map(n => n.art) }))")
+            alle = J("NA.dinge().map(d => ({ id: d.id, name: d.name, kat: d.kat, mass: d.mass, klein: !!d.klein, daemmer: !!d.daemmer, wand: !!d.wand, hoch: d.hoch || 0, nutzen: (d.nutzen || []).map(n => n.art) }))")
             if ARG.startswith('neu='):
                 k = ARG[4:].split('+')
                 nur = [d for d in alle if d['kat'] in k]
@@ -138,6 +141,8 @@ def main():
                 vorher = J("NA.arten(true)")
                 schlecht, tris, neu_art = [], {}, {}
                 for d in nur:
+                    if d['wand'] and d['hoch']:
+                        continue
                     iid = E(f"NA.setz('{d['id']}', {X}, {Y}, 200)")
                     ok = warte(f"(() => {{ const i = GGINNEN.info({iid}); return i && i.n === 1 && i.da === 1; }})()", 40)
                     r = J(f"""(() => {{ const L = GB3D.LIVE.get({iid}), t = GGINNEN.dinge({iid})[0], i = GGINNEN.info({iid}); let sch = 0; if (t && t.g) t.g.traverse(m => {{ if (m.isMesh && m.castShadow) sch++; }});
@@ -252,11 +257,67 @@ def main():
                 st = abend()
                 ck('nothing burns on when all is taken away', st['punkte'] == 0 and st['lampen'] == 0 and st['reicht'] == 0, json.dumps(st))
 
+            if SEC == 'haus':
+                # ---- the bungalow and the wooden house on a summer evening: lamps at their walls, a wreath, a laid table, an arch of roses ----
+                G = lambda k, x, y: J(f"(() => {{ const p = NA.am('{k}', {x}, {y}); return [p[0], p[1], KERN.ground(p[0], p[1]) || 0]; }})()")
+                haengt = {}
+                for name, k, ding, a, b_ in (
+                    ('links', 'bungalow', 'wandlaterne', (8.5, 1.5, 1.7), (2.0, 1.5, 1.9)),
+                    ('rechts', 'bungalow', 'wandlaterne', (8.5, -1.7, 1.7), (2.0, -1.7, 1.9)),
+                    ('kranz', 'bungalow', 'tuerkranz', (8.5, 0.55, 1.6), (2.0, 0.55, 1.6)),
+                    ('holz1', 'holzhaus', 'wandleuchte', (7.5, 1.0, 1.7), (0.0, 1.0, 1.9)),
+                    ('holz2', 'holzhaus', 'wandleuchte', (7.5, -1.0, 1.7), (0.0, -1.0, 1.9)),
+                ):
+                    p, q = G(k, a[0], a[1]), G(k, b_[0], b_[1])
+                    haengt[name] = J(f"NA.hang('{ding}', [{p[0]}, {p[1]}, {p[2]} + {a[2]}], [{q[0]}, {q[1]}, {q[2]} + {b_[2]}])")
+                print('HANG', json.dumps(haengt), flush=True)
+                ck('lamps and a wreath take hold of the walls of the houses, at the height one points to', all(haengt[k] and haengt[k]['id'] and 0.6 < haengt[k]['z'] < 2.4 for k in ('links', 'rechts', 'kranz')), json.dumps(haengt))
+                warn = J("GBREGELN.check(GBAU.state.items.map(it => Object.assign({}, it, { B: GBAU.built(it) })), GPLAN.site(), { inPoly: GPLAN.RULES.inPoly, edgeDist: GPLAN.RULES.edgeDist, plants: [] }).filter(n => n.lvl === 'warn').map(n => n.k)")
+                ck('the adviser does not complain that they touch the house', not [k for k in warn if k.startswith('ueber')], json.dumps(warn))
+                fr = E("(NA.az('bungalow') + 0) % 360")
+                for d, x, y, f in (
+                    ('tafel', 7.2, -0.6, fr + 90), ('rosenbogen-alt', 10.6, 2.2, fr), ('lichterbogen', 10.4, -4.0, fr), ('sonnenblumen-eimer', 4.4, 1.9, fr), ('stiefel', 0, 0, 0),
+                    ('laternen-gruppe', 4.3, -1.9, fr), ('insektenhaus', 6.6, 5.0, fr - 60), ('windspiel', 5.0, 3.4, fr), ('strauss-wiese', 5.1, 1.2, fr), ('leuchtgraeser', 8.7, 3.9, fr), ('bodenstrahler', 9.6, -6.4, fr + 180),
+                    ('lagerfeuer', 12.4, -0.8, fr), ('picknick', 13.6, 3.0, fr + 180), ('kerzenkranz', 5.4, -1.0, fr),
+                ):
+                    if not E(f"!!GGDINGE.finde('{d}')"):
+                        continue
+                    p = G('bungalow', x, y)
+                    E(f"NA.setz('{d}', {p[0]}, {p[1]}, {f})")
+                alle_da()
+                steps(6)
+                sicht = {
+                    'vorn': ((13.6, 0.6), (4.0, 0.0, 1.3), 58), 'seite': ((10.2, 5.6), (4.6, -0.6, 1.1), 60), 'tisch': ((9.6, -2.6), (6.9, -0.4, 0.8), 58), 'bogen': ((13.8, 3.0), (10.4, 2.1, 1.3), 56),
+                    'tuer': ((6.4, 0.9), (3.0, 0.3, 1.6), 62), 'feuer': ((15.4, -2.4), (11.6, -0.4, 0.5), 60), 'licht': ((13.6, -5.4), (10.2, -4.2, 1.2), 58),
+                }
+                p = G('bungalow', 9.0, 0.5)
+                fuss(p[0] + 30, p[1])
+                for zeit, h in (('tag', 16.5), ('abend', 21.8), ('nacht', 23.0)):
+                    E(f"NA.zeit({h})")
+                    lib.settle_light(pg)
+                    fuss(p[0], p[1], 0)
+                    steps(26)
+                    E(f"GAME.P.x = {p[0] + 24}")
+                    if zeit != 'tag':
+                        print(zeit, json.dumps(abend()), flush=True)
+                    for n, ((ex, ey), (tx, ty, tz), fov) in sicht.items():
+                        a, b_ = G('bungalow', ex, ey), G('bungalow', tx, ty)
+                        auge(f'h_{zeit}_{n}', a[0], a[1], b_[0], b_[1], tz, fov)
+                    a, b_ = G('holzhaus', 8.0, 1.2), G('holzhaus', 0.0, 0.0)
+                    auge(f'h_{zeit}_holzhaus', a[0], a[1], b_[0], b_[1], 1.4, 60)
+                ck('at night the lamps at the wall burn and light it', E("[...GGNUTZEN.LAMPEN.values()].filter(l => l.an).length") >= 8, E("[...GGNUTZEN.LAMPEN.values()].filter(l => l.an).length"))
+                c0 = J("(() => { const I = GAME.R.info; I.autoReset = false; I.reset(); GAME.shot(); const o = { calls: I.render.calls, tris: I.render.triangles }; I.autoReset = true; return o; })()")
+                E("for (const it of GBAU.state.items.slice()) GBAU.remove(it.id)")
+                steps(8)
+                c1 = J("(() => { const I = GAME.R.info; I.autoReset = false; I.reset(); GAME.shot(); const o = { calls: I.render.calls, tris: I.render.triangles }; I.autoReset = true; return o; })()")
+                print('COST of the evening at the house', json.dumps([c0, c1]), flush=True)
+
             if SEC == 'nah' or ARG.startswith('nur=') or ARG.startswith('neu='):
                 # ---- the evening from near: every thing that shines or burns, lit ----
                 E("for (const it of GBAU.state.items.slice()) GBAU.remove(it.id); NA.zeit(22.75)")
                 lib.settle_light(pg)
                 n = 0
+                nur = [d for d in nur if not d['hoch']]
                 for d in nur:
                     if not ({'licht', 'feuer'} & set(d['nutzen'])):
                         continue

@@ -65,6 +65,7 @@ export const GGD_LICHT = {
     },
     {
       id: 'laternen-gruppe',
+      kahl: true,
       name: 'Drei Laternen',
       text: 'Groß, mittel, klein – aus Blech und Glas, mit Kerzen. Für die Treppe oder neben die Tür.',
       kat: 'licht',
@@ -91,6 +92,7 @@ export const GGD_LICHT = {
     },
     {
       id: 'glaeser-licht',
+      kahl: true,
       name: 'Windlichter im Glas',
       text: 'Alte Einmachgläser mit Sand und Kerzen auf einer Baumscheibe – für den Tisch oder die Mauer.',
       kat: 'licht',
@@ -119,6 +121,7 @@ export const GGD_LICHT = {
     },
     {
       id: 'leuchtkugeln',
+      kahl: true,
       name: 'Leuchtkugeln im Gras',
       text: 'Drei matte Kugeln, 45, 30 und 22 cm – tagsüber weiße Steine, abends kleine Monde.',
       kat: 'licht',

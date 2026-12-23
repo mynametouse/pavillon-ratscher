@@ -726,7 +726,8 @@ def urteil(R, e, rz):
     if R['mitte'] < 0.3 and R['imRahmen'] < (0.02 if duenn else 0.07):
         bad.append(f"nichts zu sehen (Mitte {R['mitte']}, im Rahmen {R['imRahmen']})")
     # nothing in front of the box that stands in its place
-    if R.get('kasten') is not None and R['kasten'] < 0.965:
+    # (natur-aussen: a thing on the lawn stage stands clear by itself; its frame is laid tight round what is low, so the box reaches out of the picture)
+    if R.get('kasten') is not None and R['kasten'] < 0.965 and not e.get('rasen'):
         bad.append(f"etwas steht davor (Kasten nur zu {round(R['kasten'] * 100)} % frei)")
     # framed as asked (the fit and the page's camera agree)
     fw, fh = R['fuell']
