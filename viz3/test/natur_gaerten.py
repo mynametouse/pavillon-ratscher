@@ -82,7 +82,7 @@ with lib.browser() as b:
         ck('the plot of today is the one the gardens were chosen on', all(v < 0.6 for v in ab.values() if not isinstance(v, list)) and ab['Bäume'][2] < 0.6, json.dumps(ab, ensure_ascii=False))
 
     def zu_fuss(p):
-        E(f"GGANSICHT.geh('fuss', {{ sofort: true, x: {p['x']}, y: {p['y']}, yaw: {p['yaw']} }}); 0"); steps(4)
+        E(f"GGANSICHT.geh('fuss', {{ sofort: true, x: {p['x']}, y: {p['y']}, yaw: {p['yaw']} }}); 0"); steps(30); raf(2); time.sleep(0.5); steps(10)  # (the lawn's blades leave the new places)
         return f"GAME.view({p['x']}, {p['y']}, KERN.ground({p['x']}, {p['y']}) + 1.62, {p['yaw']}, -7, 58)"
 
     try:
