@@ -828,19 +828,27 @@ export const GGIDEEN = (() => {
     return k === ST.entw.cur ? ST.items : (ST.entw.rest[k] && ST.entw.rest[k].items) || [];
   };
   // v25-fluss: what a garden is about to bring – buildings, beds, trees – made ahead in small bites; laid out in one go it held the page up for two seconds
-  async function vorlegen(idee) {
-    await GB3D.vorbau(idee.items, pause);
+  async function vorlegen(idee, sagt) {
+    let zuletzt = performance.now();
+    const luft = async () => {
+      if (sagt && performance.now() - zuletzt > 800) {
+        zuletzt = performance.now(); // (the line stays while it goes on)
+        sagt();
+      }
+      await pause();
+    };
+    await GB3D.vorbau(idee.items, luft);
     for (const q of idee.pflanzen || []) {
       GP3D.vorrat(GPLAN.data.db.byId.get(q.id));
-      await pause();
+      await luft();
     }
   }
   // … and then put up a few things a picture, from the house outwards
   async function zeigeLangsam(idee, wie = zeigeImRahmen) {
     const sagt = (n, von) => toast(von ? `Der Garten entsteht … ${n} von ${von}` : 'Der Garten entsteht …', 1500),
       H = BUILD.bungalow && BUILD.bungalow.descs && BUILD.bungalow.descs[0] && BUILD.bungalow.descs[0].b;
-    sagt(0, 0);
-    await vorlegen(idee);
+    sagt();
+    await vorlegen(idee, sagt);
     GB3D.langsam(H ? H.c : LAGE.C);
     let r;
     try {

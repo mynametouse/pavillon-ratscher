@@ -798,12 +798,12 @@ float figSh() {
 const LFB_FIG = (() => {
   const s = THREE.ShaderChunk.lights_fragment_begin,
     rx =
-      /(directLight\.color \*= \( directLight\.visible && receiveShadow \) \? (?:get|sun)Shadow\( directionalShadowMap\[ i \][^;]*;)/; // feat/fotorealismus: sunShadow() – the sun's shadow in cascades (foto/schatten_glsl.js)
+      /(directLight\.color \*= \( directLight\.visible && receiveShadow \) \? (?:get|sun)Shadow\( directionalShadowMap\[ i \][^;]*;)/g; // (every place: the sun stands there twice, core/head.js) feat/fotorealismus: sunShadow() – the sun's shadow in cascades (foto/schatten_glsl.js)
   if (!rx.test(s)) {
     console.warn('Figurenschatten: three-Shader geändert, aus');
     return null;
   }
-  return s.replace(rx, '$1\n\t\tdirectLight.color *= figSh();');
+  return s.replace(rx, '$1\n\t\tif ( directLight.visible ) directLight.color *= figSh();');
 })();
 // V16a: lawn and gravel near the pavilion get only a little of the room lamps (point lights have no shadows: without this the whole gravel bed
 // glowed at night as if the walls were glass); the spill through windows and doors stays as a faint glow

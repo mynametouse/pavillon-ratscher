@@ -1,17 +1,64 @@
 # Flüssig (natur-fluss, 23.12.2026)
 
-Falko, 23.12.2026, 05:44: „Natürlich muss es immer noch flüssig laufen.“ Hier steht, was ein Bild kostet, wie man es misst und was dagegen getan wurde.
+Falko, 23.12.2026, 05:44: „Natürlich muss es immer noch flüssig laufen.“ Hier steht, was ein Bild und was der Start kosten, wie man es misst und was dagegen getan wurde. Alles hier soll man **nicht sehen** –
+bis auf eines: Ein fertiger Garten entsteht jetzt vor den Augen, vom Haus nach außen.
+
+## Was neu ist
+
+- **Ein fertiger Garten hält die Seite nicht mehr an.** Bisher stand sie dabei bis zu 2,8 Sekunden. Jetzt werden Bauten, Beete, Bäume und gemalte Oberflächen vorab in Häppchen von 12 ms gebaut, danach erscheinen je Bild ein
+  paar Dinge, vom Bungalow nach außen, dazu die Zeile „Der Garten entsteht … 12 von 56“. Am Ende steht derselbe Garten da wie vorher.
+- **Der Start wartet nur noch auf das, was man zuerst sieht.** Von rund 190 Shader-Programmen braucht der erste Blick etwa 75 (alles, was größer als ungefähr 40 × 40 Punkte zu sehen ist). Der Rest entsteht, während man schon
+  schaut; was noch fehlt, erscheint kurz danach.
+- **Der Start geht auch weiter, wenn niemand hinsieht.** In einem verdeckten Tab oder bei dunklem Bildschirm streckte der Browser jede kleine Wartezeit auf eine volle Sekunde, und der Start wartet einige hundert Mal.
+- **Neue Dinge halten kein Bild mehr an.** Braucht etwas ein Programm, das es noch nicht gibt (Planer, Pflanzplan, fertiger Garten), wird es nebenher übersetzt. So lange fehlt das Ding oder trägt noch sein altes Material.
+- **Weniger Arbeit je Bild**: weniger Zeichenaufrufe, ein Drittel weniger Dinge im Durchgang durch die Szene, am Tag keine Lampenrechnung je Bildpunkt, keine Schattensuche auf Flächen, die von der Sonne weg zeigen.
+
+## Technik
+
+| Datei | Aufgabe |
+|---|---|
+| `boot/laden_takt.js` (neu) | `LADETAKT`: Warten, das ein verdeckter Tab nicht streckt (die Uhr eines Workers; aus mit `?noladetakt`) |
+| `render/programme.js` (neu) | `PROGRAMME`: Programme nebenher (`KHR_parallel_shader_compile`), ein Ding ohne fertiges Programm wird ausgelassen (aus mit `?noprogramme`; ohne Grafikkarte immer aus) |
+| `boot/laden_shader.js`, `render/render.js` | was der erste Blick braucht, nach der Fläche im Bild geordnet; der Rest danach im Hintergrund |
+| `core/head.js` | alle Lampen, der Scheinwerfer und die Sonne durch eine Schleife; die Lichtrechnung steht einmal statt dreimal im Text; Lampen erst ab der ersten, die brennt (`csmQ.w`) |
+| `foto/schatten_glsl.js` | Fern- und Weitkachel des Schattens durch eine Schleife, der Nachschlag steht einmal statt viermal im Text |
+| `core/assets.js`, `core/head.js` | Schattenkarten ohne Ableitungen gelesen (`textureLod`): Direct3D rechnet dann nur den Zweig, der gebraucht wird |
+| `render/werte.js` | 19 weitere Werte, die für alle Materialien gleich sind, gehen einmal je Bild an die Grafikkarte |
+| `core/matrizen.js` | in Bewegung werden versteckte Zweige der Szene übersprungen (jedes achte Bild ganz) |
+| `render/farb_buendel.js`, `render/zmerge.js` | große, mittlere und kleine Teile in einem Netz (Ausschnitt je nach Abstand); geleerte Gruppen ruhen |
+| `gbau/gb_3d.js` | `vorbau()` baut vorab, `langsam()`/`steige()` stellt je Bild ein paar Dinge hin |
+| `gbau/gb_buendel.js` | Netze der geplanten Dinge über mehrere Bilder verteilt; freistehende Modelle (Stühle, Tische, Laternen) sind jetzt dabei |
+| `gg/gg_ideen.js`, `gg/gg_fertig.js` | `zeigeLangsam()`: Reihenfolge vom Bungalow aus, Zeile mit dem Stand |
+| `viz3/build.py` | in three: Programm noch nicht fertig → auslassen; gleicher Shader-Text bei jedem Start; Fehlerprotokolle nur nach einem Fehler (drei Rückfragen an die Grafikkarte je Programm weniger) |
+
+Es kommt kein Shader-Programm dazu. Die Bilder sind dieselben: `natur_fluss:vergleich` und `natur_fluss:bilder` legen den Stand davor daneben.
+
+## Was Direct3D wirklich kostet
+
+Auf Falkos Laptop übersetzt Windows jeden Shader mit Microsofts Übersetzer. Unter Linux gibt es ihn nicht, darum misst `.github/workflows/fluss-direct3d.yml` auf einem Windows-Rechner mit echtem Chrome (Software-Grafik, aber
+derselbe Übersetzer). Ein übliches beleuchtetes Programm braucht dort 450 ms, alle 191 nacheinander 67,5 s, zu viert nebeneinander 32 s.
+
+| Teil eines üblichen beleuchteten Programms | Anteil |
+|---|---|
+| Schatten in der Ferne (zwei Kacheln) | 23 % |
+| Schatten der Hügel | 16 % |
+| Himmelslicht | 13 bis 30 % |
+| Lampenschleife | 12 bis 20 % |
+| naher Sonnenschatten | 10 % |
+| Schatten der Figuren | 9 % |
+| Vertex-Teil | 1 % |
+
+Zwei Vermutungen haben sich dabei **nicht** bestätigt: Die Hinweise „X3595“ des Übersetzers kosteten keine Zeit (67,5 s mit und ohne sie), und eine Lampenzahl, die erst zur Laufzeit feststeht, bringt nichts.
 
 ## Am Laptop messen
 
-`tools/pruef/fluss_laptop.js`: die Seite öffnen, warten, bis der Garten da ist, die ganze Datei in die Konsole einfügen (F12) und 90 Sekunden nichts anfassen. Danach
-`copy(JSON.stringify(FLUSS.ergebnis))`. Sechs Stellen: vom Tor zu Fuß, zwischen den Häusern, im Bungalow, über die Wiese, abends, im Planer. Zu jeder: Bildabstand (Mittel, 95 %,
-längstes), Rechenzeit der Seite je Bild, davon Zeichnen, Zeit der Grafikkarte (wo der Browser sie nennt), Zeichenaufrufe, Dreiecke, Rechenstücke über 50 ms, die teuersten Takte
-der Welt, neue Programme, Speicher. Dazu die Startzeiten aus dem Ladeprotokoll und was der Übersetzer der Grafikkarte an den Shadern bemängelt. Es geht ab V22h und stellt alles
-zurück; der Entwurf wird nicht angefasst.
+`tools/pruef/fluss_laptop.js`: Bildschirm an, Fenster im Vordergrund, Seite öffnen, warten, bis der Garten da ist, die ganze Datei in die Konsole einfügen (F12) und 90 Sekunden nichts anfassen. Danach
+`copy(JSON.stringify(FLUSS.ergebnis))`. Sechs Stellen: vom Tor zu Fuß, zwischen den Häusern, im Bungalow, über die Wiese, abends, im Planer. Zu jeder: Bildabstand (Mittel, 95 %, längstes), Rechenzeit der Seite je Bild, davon
+Zeichnen, Zeit der Grafikkarte (wo der Browser sie nennt), Zeichenaufrufe, Dreiecke, Rechenstücke über 50 ms, die teuersten Takte der Welt, neue Programme mit Namen, Speicher. Dazu die Startzeiten aus dem Ladeprotokoll und was der
+Übersetzer an den Shadern bemängelt. Es geht ab V22h, stellt den Speicher des Browsers zurück und bricht nach einer Sekunde ab, wenn der Bildschirm aus ist (unter 20 Bilder je Sekunde); der Entwurf wird nicht angefasst.
 
-## Auf GitHub zählen
+## Tests
 
-`viz3/test/natur_fluss.py` benutzt dieselbe Datei. Dort zeichnet der Prozessor, darum sind die Zeichenbefehle leer: Es bleiben Aufrufe, Dreiecke, Rechenzeit der Seite und lange
-Stücke. `natur_fluss:vergleich` stellt die Stände aus `viz3/extra/natur-fluss/basis.txt` neben diesen, `natur_fluss:profil` nennt die teuersten Funktionen, `natur_fluss:wer` sagt, wer
-die Aufrufe macht, `natur_fluss:laptop` prüft die Messdatei selbst.
+- `viz3/test/natur_fluss.py` benutzt dieselbe Messdatei auf GitHub. Dort zeichnet der Prozessor, darum zählen Aufrufe, Dreiecke, Rechenzeit der Seite und lange Stücke. `:zahlen` (Budget), `:vergleich` (neben den Ständen aus
+  `viz3/extra/natur-fluss/basis.txt`), `:bilder` (fünf Ansichten, zwei Stufen, neben dem Stand davor), `:programme` (Programme nebenher; der Testbrowser kann das nicht, der Test spielt es nach), `:profil`, `:wer`, `:laptop`.
+- `viz3/test/natur_direct3d.py` läuft nur unter Windows, siehe `natur-fluss-direct3d.md`.

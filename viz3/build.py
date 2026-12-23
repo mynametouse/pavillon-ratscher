@@ -131,6 +131,11 @@ def three_ohne_doppelte():
     d = "'#define SHADER_NAME ' + parameters.shaderName"
     if src.count(d) != 4: sys.exit('three.module.js sieht anders aus als erwartet (neue Fassung?): ' + d)
     src = src.replace(d, "'#define SHADER_NAME pav'")
+    # … and no questions to the graphics card for the sake of warnings: three asked every program for three logs when it was first used, and each question waits until the
+    # card has done all that was sent to it before. Did it fail is one question (its answer comes with the uniforms); only then the logs are fetched and reported as before
+    d = 'if ( renderer.debug.checkShaderErrors ) {\n\n\t\t\tconst programLog'
+    if src.count(d) != 1: sys.exit('three.module.js sieht anders aus als erwartet (neue Fassung?): ' + d[:60])
+    src = src.replace(d, d.replace('checkShaderErrors )', 'checkShaderErrors && gl.getProgramParameter( program, gl.LINK_STATUS ) === false )'))
     ziel = os.path.join(H, 'node_modules', '.pav'); os.makedirs(ziel, exist_ok=True)
     f = os.path.join(ziel, 'three.%s.module.js' % hashlib.sha1(src.encode()).hexdigest()[:8]) # (natur-fluss: named by what is in it – work folders that share node_modules wrote over each other's)
     if not os.path.exists(f) or open(f, encoding='utf8').read() != src:

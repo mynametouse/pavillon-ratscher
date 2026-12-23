@@ -327,12 +327,14 @@ function timeOne() {
 function timeFrames(n) {
   const gl = R.getContext(),
     px = new Uint8Array(4),
-    ts = [];
+    ts = [],
+    t0 = performance.now();
   for (let i = 0; i < n + 2; i++) {
     const a = performance.now();
     renderFrame(vorab());
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
     if (i >= 2) ts.push(performance.now() - a);
+    if (ts.length && performance.now() - t0 > 600) break; // v25-fluss: a slow card has shown it by now
   }
   ts.sort((a, b) => a - b);
   return ts[Math.floor(ts.length / 2)];

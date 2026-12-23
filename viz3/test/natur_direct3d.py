@@ -5,8 +5,8 @@
 # they were done, when the garden was there. Then, in a page of its own that stands still, every program is made once more by itself, its text marked so
 # that no cache knows it: how many milliseconds it takes and what the compiler had to say; „teile“ takes one part of a shader out at a time, „umbau“ tries
 # a shorter text for the same picture. The pictures are drawn by the processor here – how long they take says nothing.
-#   options (lines key=value): nur=live,jetzt · runden=2 · was=besuche,einzeln,zugleich,teile,umbau · teile=<how often each> · speicher=<kB> · query=…
-import sys, os, json, time, gzip, base64, threading, http.server, urllib.request, urllib.error, urllib.parse, tempfile
+#   options (lines key=value): nur=live,jetzt · runden=2 · was=besuche,bildzeit,einzeln,zugleich,teile,umbau,zweimal · teile=<how often each> · speicher=<kB> · query=…
+import sys, os, re, json, time, gzip, base64, threading, http.server, urllib.request, urllib.error, urllib.parse, tempfile
 from playwright.sync_api import sync_playwright
 LIVE = 'https://mynametouse.github.io/pavillon-ratscher/'; SEITE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else ''
 OUT = os.path.abspath(os.path.join('out', 'natur_direct3d')); os.makedirs(OUT, exist_ok=True); LAGER = tempfile.mkdtemp()
@@ -137,8 +137,9 @@ TEILE = r"""(async (runden, liste) => { const gl = document.createElement('canva
 
 def auf(p, name, port, profil, extra=()):
     c = p.chromium.launch_persistent_context(profil, channel='chrome', headless=True, args=ARGS + list(extra), viewport={'width': 640, 'height': 360}); pg = c.pages[0] if c.pages else c.new_page(); pg.add_init_script(KARTE); errs = []
-    pg.on('pageerror', lambda e: errs.append(str(e)[:200])); t0 = time.time(); pg.goto(f'http://127.0.0.1:{port}/index.html{QUERY}', timeout=300000, wait_until='domcontentloaded')
+    pg.on('pageerror', lambda e: errs.append(str(e)[:200])); pg.on('console', lambda m: errs.append(m.text[:900]) if m.type == 'error' and 'Failed to load resource' not in m.text else None); t0 = time.time(); pg.goto(f'http://127.0.0.1:{port}/index.html{QUERY}', timeout=300000, wait_until='domcontentloaded')
     pg.wait_for_function('window.GAME && GAME.loaded && GAME.loaded()', timeout=900000, polling=500); s = json.loads(pg.evaluate(START)); s['sekunden'] = round(time.time() - t0, 1); s['seitenfehler'] = errs[:4]
+    for x in errs[:3]: print('   FEHLER ' + x, flush=True)
     if s['shader'] and (s['texturen'] or s['erstesBild']): s['shader_ms'] = (s['texturen'] or s['erstesBild']) - s['shader']
     print(f"{name}: shaders {s.get('shader_ms')} ms (from {s['shader']} on), {s['programme']} programs, garden after {s['fertig']} ms · {s['karte']} · parallel {s['parallel']} · {s['kerne']} cores", flush=True); return c, pg, s
 
@@ -159,7 +160,7 @@ def karte(p):
 ERG = {}
 SEITEN = [('live', 8961, ''), ('jetzt', 8962, SEITE)]
 if OPT.get('nur'): SEITEN = [x for x in SEITEN if x[0] in OPT['nur'].split(',')]
-RUNDEN = int(OPT.get('runden') or 1); WAS = [x for x in OPT.get('was', 'besuche,einzeln,zugleich,teile,umbau').split(',') if x]
+RUNDEN = int(OPT.get('runden') or 1); WAS = [x for x in OPT.get('was', 'besuche,bildzeit,einzeln,zugleich').split(',') if x]
 
 
 def hintergrund(pg):
@@ -172,6 +173,53 @@ def bild(pg, name):
     """a picture: is everything there once the programs made in the background are ready"""
     pg.evaluate("window.MODUS && MODUS.choosing && MODUS.close(); GAME.setMode && GAME.setMode('auto'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 840; CLOCK.setRate && CLOCK.setRate('stop'); DN.update(true); GAME.render(); 0"); pg.wait_for_timeout(12000)
     open(os.path.join(OUT, f'bild_{name}.jpg'), 'wb').write(base64.b64decode(pg.evaluate("(() => { GAME.shot(); return document.querySelector('#stage canvas').toDataURL('image/jpeg', 0.9); })()").split(',')[1]))
+
+
+def rein(t):
+    """a shader's text without what its own #if lines switch off, without remarks and indentation – the same program to the compiler"""
+    D, out, st = {}, [], []
+    an = lambda: all(x[0] for x in st)
+
+    def wert(e):
+        e = re.sub(r'defined\s*\(\s*(\w+)\s*\)|defined\s+(\w+)', lambda m: '1' if (m[1] or m[2]) in D else '0', e)
+        for _ in range(8):
+            n = re.sub(r'\b[A-Za-z_]\w*\b', lambda m: (D[m[0]] if D.get(m[0]) else '0'), e)
+            if n == e: break
+            e = n
+        return bool(eval(re.sub(r'!(?!=)', ' not ', e.replace('&&', ' and ').replace('||', ' or ')), {'__builtins__': {}}))
+    for z in t.split('\n'):
+        m = re.match(r'\s*#\s*(\w+)\s*(.*)', z)
+        if not m:
+            if an(): out.append(re.sub(r'//.*', '', z).strip())
+            continue
+        k, r = m[1], re.sub(r'//.*', '', m[2]).strip()
+        if k == 'ifdef': st.append([r in D, r in D])
+        elif k == 'ifndef': st.append([r not in D, r not in D])
+        elif k == 'if': v = an() and wert(r); st.append([v, v])
+        elif k == 'elif': v = all(x[0] for x in st[:-1]) and not st[-1][1] and wert(r); st[-1] = [v, st[-1][1] or v]
+        elif k == 'else': st[-1] = [not st[-1][1], True]
+        elif k == 'endif': st.pop()
+        elif an():
+            if k == 'define': q = re.match(r'(\w+)(\([^)]*\))?\s*(.*)', r); D[q[1]] = '1' if q[2] else q[3]
+            if k == 'undef': D.pop(r, None)
+            out.append(z.strip())
+    return '\n'.join(x for x in out if x)
+
+
+# the same text a second time comes out of the browser's own store of finished programs: what is left is what every visit pays – the text read and translated once more
+ZWEIMAL = """(L => { const gl = document.createElement('canvas').getContext('webgl2'); let nr = 0; const mach = (v, f) => { const p = gl.createProgram(), a = performance.now(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(p, x); gl.deleteShader(x); } gl.linkProgram(p); const ok = gl.getProgramParameter(p, gl.LINK_STATUS), ms = performance.now() - a; const log = ok ? '' : String(gl.getProgramInfoLog(p)).slice(0, 200); gl.deleteProgram(p); return [ms, log]; };
+  const E = L.map(() => ({ erst: [], wieder: [], log: '' })); for (let k = 0; k < 4; k++) L.forEach(([v, f], i) => { const m = '\\n// w' + ++nr + '\\nfloat pavW' + nr + '( ) { return 1.0; }\\n'; const a = mach(v + m, f + m), b = mach(v + m, f + m), c = mach(v + m, f + m); E[i].erst.push(a[0]); E[i].wieder.push(b[0], c[0]); E[i].log = a[1]; }); return JSON.stringify(E.map(e => [Math.round(Math.min(...e.erst)), Math.round(Math.min(...e.wieder) * 10) / 10, e.log])); })"""
+
+
+def zweimal(pg, E):
+    L = json.loads(pg.evaluate("(() => { const lit = __Q.filter(q => q.f.includes('sunShadow(')).sort((a, b) => a.f.length - b.f.length); return JSON.stringify([0.1, 0.4, 0.8, 0.95].map(x => lit[Math.floor(x * lit.length)]).map(q => [q.n, q.v, q.f])); })()"))
+    T = [[v, f] for _, v, f in L] + [[rein(v), rein(f)] for _, v, f in L]; Z = json.loads(pg.evaluate(f'({ZWEIMAL})({json.dumps(T)})')); E['zweimal'] = [[L[i % 4][0], len(T[i][0]) + len(T[i][1])] + z for i, z in enumerate(Z)]
+    print('\n   the same program again (from the browser\'s store): characters, ms the first time, ms again'); [print(f"   {'as it is      ' if i < 4 else 'switched-off parts gone'} {z[0]:16s} {z[1]:7d}  {z[2]:5d}  {z[3]:6.1f}  {z[4]}", flush=True) for i, z in enumerate(E['zweimal'])]
+
+
+BILDZEIT = """(async () => { const g = GAME.R.getContext(), px = new Uint8Array(4), E = {}, warte = ms => new Promise(r => setTimeout(r, ms)); window.FREEZE = true; await warte(1500);
+  for (const [n, h] of [['tag', 14], ['abend', 22]]) { CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + h * 60; DN.update(true); const T = []; for (let i = 0; i < 9; i++) { const a = performance.now(); GAME.render(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); if (i > 2) T.push(performance.now() - a); await warte(0); } T.sort((a, b) => a - b); E[n] = [Math.round(T[0]), Math.round(T[3])]; }
+  window.FREEZE = false; return JSON.stringify(E); })()"""
 
 
 def tabelle(pg, E, liste):
@@ -194,10 +242,11 @@ with sync_playwright() as p:
                 for n in (1, 2):
                     c, pg, s = auf(p, f'{name}, round {runde + 1}, visit {n}', port, prof); paar.append(s); hintergrund(pg)
                     if n == 2 and runde == 0: bild(pg, name)
+                    if n == 2 and 'bildzeit' in WAS: s['bild_ms'] = json.loads(pg.evaluate(BILDZEIT)); print('   one picture (drawn by the processor, but by the instructions a card would get), shortest and middle of six, ms: ' + json.dumps(s['bild_ms']), flush=True)
                     pg.wait_for_timeout(2000); c.close()
                 ERG[name]['besuche'].append(paar)
         for name, port, ordner in SEITEN:
-            E = ERG[name]; tun = [w for w in ('einzeln', 'zugleich', 'teile', 'umbau') if w in WAS and (name == 'jetzt' or w in ('einzeln', 'zugleich'))]
+            E = ERG[name]; tun = [w for w in ('einzeln', 'zugleich', 'teile', 'umbau', 'zweimal') if w in WAS and (name == 'jetzt' or w in ('einzeln', 'zugleich'))]
             if not tun: continue
             c, pg, s = auf(p, name + ', the page for the compiler alone', port, tempfile.mkdtemp()); hintergrund(pg)
             # the page stands still from here on and the graphics have done all they had: else every question below waits for a picture drawn by the processor (a quarter
@@ -205,6 +254,7 @@ with sync_playwright() as p:
             pg.evaluate("window.FREEZE = true; 0"); pg.wait_for_timeout(1500); pg.evaluate("(() => { const g = GAME.R.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); })(); 0"); Q = json.loads(pg.evaluate(QUELLEN)); E['programme'] = Q; print(f'   {len(Q)} programs with their text', flush=True)
             gzip.open(os.path.join(OUT, f'quellen_{name}.json.gz'), 'wt', encoding='utf-8').write(pg.evaluate('JSON.stringify(__Q.map(x => [x.n, x.id, x.v, x.f]))'))
             if 'umbau' in tun: tabelle(pg, E, 'umbau')
+            if 'zweimal' in tun: zweimal(pg, E)
             if 'teile' in tun: tabelle(pg, E, 'teile')
             if 'einzeln' in tun:
                 Z = []; marke = 'm%d' % int(time.time())
