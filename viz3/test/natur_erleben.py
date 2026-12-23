@@ -194,6 +194,8 @@ with lib.browser() as b:
             if E('GGRUNDGANG.S.schluss'): break
             pg.keyboard.press('ArrowRight'); steps(2)
         kn = J("(b => ({ da: !!b && b.getClientRects().length > 0, t: b && b.textContent }))(document.querySelector('#ggrund [data-gr=film]'))")
+        if not E('GGFILM.kann()'): # (V25b: switched off until a browser has been seen to write it to the end – gg/gg_film.js)
+            ck('the film is switched off: the walk ends without a button for it, and start() does nothing', bool(E('GGRUNDGANG.S.schluss')) and not kn['da'] and E('GGFILM.start().then(r => r === false && !GGFILM.an)'), json.dumps(kn, ensure_ascii=False)); lib.page_shot(pg, OUT, 'f_a_schluss'); return
         ck('at the end of the walk stands „Als Film sichern“', kn['da'] and kn['t'] == 'Als Film sichern', json.dumps([kn, E('GGFILM.kann()')], ensure_ascii=False)); lib.page_shot(pg, OUT, 'f_a_schluss')
         pg.click('#ggrund [data-gr=film]', timeout=60000); t0 = time.time()
         while time.time() - t0 < 20 and not E('GGFILM.an'): time.sleep(0.2)

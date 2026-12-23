@@ -170,10 +170,10 @@ export const GGNEU = (() => {
   ];
   const V25B = [
     {
-      name: 'Der Rundgang als Film',
-      satz: 'Einen Tag im eigenen Garten ansehen und zum Verschicken sichern',
-      bild: () => GGSZBILD.url('laternenweg', 'abend'),
-      hin: GG => GG.tue('rundgang'),
+      name: 'Gewächshaus von selbst',
+      satz: 'Hinstellen und „Von selbst“ wählen: Dachfenster, Schattentuch, Tropfrohr',
+      bild: () => karte('bau', 'gewaechshaus'),
+      hin: GG => GG.arm('bau', 'gewaechshaus'),
     },
     {
       name: 'Hühner im Garten',

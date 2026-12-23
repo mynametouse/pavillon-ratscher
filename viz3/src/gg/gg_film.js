@@ -1,7 +1,7 @@
 // ===================== natur-erleben 7: „Als Film sichern“ – the walk as a file one can send (GGFILM) =====================
 // At the end of the walk (gg/gg_rundgang.js) one click plays it once more, slowly and as finely as the machine can draw, and writes every picture into an MP4 file:
 // a minute of one's own garden for whoever has no computer to walk through it on. Everything happens in this browser, nothing is sent anywhere.
-//   GGFILM.kann()    can this browser do it (WebCodecs)?    GGFILM.start()    .halt()    stops and forgets it
+//   GGFILM.kann()    can this browser do it (WebCodecs)? At present switched off, see below    GGFILM.start()    .halt()    stops and forgets it
 //   GGFILM.an        is it writing?                          GGFILM.bild()    the page's loop calls it after each picture drawn (game/game.js)
 //   GGFILM.anteil    0 … 1                                    GGFILM.letzter   { name, mb, s, codec, blob } the last one written
 // The film's own time runs while it writes: a thirtieth of a second a picture, whatever the picture took (game/game.js asks GGFILM.an for that).
@@ -15,7 +15,9 @@ export const GGFILM = (() => {
     BREIT = 1280;
   const S = { an: false, n: 0, letzter: null };
   const G = GGRUNDGANG.S;
-  const kann = () => typeof VideoEncoder === 'function' && typeof VideoFrame === 'function';
+  // switched off (V25b, 23.12.2026): no browser has yet been seen to write it to the end – twice in the tests there was no file after seven minutes. The button at the end
+  // of the walk goes with it (gg/gg_rundgang.js). Once it is proven: typeof VideoEncoder === 'function' && typeof VideoFrame === 'function'
+  const kann = () => false;
   // the numbers of ITU-T H.273 for what the encoder names
   const FARBE = { bt709: 1, bt470bg: 5, smpte170m: 6, 'iec61966-2-1': 13, bt2020: 9, 'bt2020-ncl': 9 };
   const sst = (a, b, x) => {
