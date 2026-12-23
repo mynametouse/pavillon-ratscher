@@ -171,7 +171,8 @@ with lib.browser() as b:
         text = E("(document.querySelector('#ggeig') || {}).innerText || ''")
         ck('its properties say how far it was moved and turned, and that the slab stays', '10,1 m verschoben' in text and '30° gedreht' in text and 'Betonplatte bleibt' in text, text[:300])
         E("GG.waehle(null)")
-        E("HG.zeit(10); 0")
+        # (through the walker's own eyes: seen from behind the figure stands before what is to be looked at)
+        E("GAME.setView3(false); HG.zeit(10); 0")
         lib.settle_light(pg)
         E("HG.auge(4.6, 9.4, 1.9, 2.6, 1.62, 1.25, 52)")
         lib.shot(pg, OUT, '3_versetzt_zu')
@@ -191,9 +192,10 @@ with lib.browser() as b:
         raus = J("HG.geh(4.5)")
         m = J("HG.m()")
         ck('the mower comes out through its door', lab == ['Rasenmäher nehmen'] * 2 and m['mode'] == 'push' and m['y'] > 5 and raus['y'] > 3.6, json.dumps([lab, m, raus]))
+        E("GPLAY.release('phase'); GPLAY.mowerHome(0); 0")  # (before one goes elsewhere: who holds the handle stays with the mower)
         platte = J("(() => { const p = LAGE.nach(1, 1); GAME.view(p[0], p[1], 1.8, 0, 0); GAME.step(0.1); return KERN.place(GAME.P.x, GAME.P.y, GAME.P.feet); })()")
         ck('on the empty slab: „Platte der alten Garage“', platte == 'Platte der alten Garage', platte)
-        E("GPLAY.release('phase'); GPLAY.mowerHome(0); HG.zeit(22.6); 0")
+        E("HG.zeit(22.6); 0")
         lib.settle_light(pg)
         E("HG.auge(0.6, 9.6, 2.1, 2.6, 1.62, 1.1, 52); for (let i = 0; i < 16; i++) GAME.step(0.05)")
         an = E("GARTEN.isOn('garage-laterne')")
@@ -253,8 +255,8 @@ with lib.browser() as b:
         # ---- today's garage for the shelf's card (viz3/extra/garten-bilder: bestand-garage.jpg is made from it, tools/garten/bilder.py's angle and light)
         E("GG.waehle(null); HG.zeit(9.2); 0")
         lib.settle_light(pg)
-        for n, az in (('karte_no', 52), ('karte_n', 24), ('karte_nw', -38)):
-            E(f"HG.karte({az}, 17, 13, 30)")
+        for n, az, el in (('karte_nw', -38, 17), ('karte_nw2', -30, 13), ('karte_w', -52, 20)):
+            E(f"HG.karte({az}, {el}, 13, 30)")
             lib.shot(pg, OUT, n, 0.94)
         E("window.FOVX = undefined; GAME.setMode('day'); 0")
         # ---- the large house: tried out, and gone again
