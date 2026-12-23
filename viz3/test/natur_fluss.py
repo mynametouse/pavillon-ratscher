@@ -112,7 +112,7 @@ def tafel(name, e):
 # ---- which things make the calls: one picture, every draw written down with its material and the thing it belongs to
 WER = r"""() => { const R = GAME.R, rbd = R.renderBufferDirect, L = [], scn = GAME.scene;
   const wem = o => { const n = []; for (let q = o; q && q !== scn; q = q.parent) if (q.name) n.push(q.name.replace(/[-_ ]?\d+(_\d+)*$/g, '#')); return n.length ? n[n.length - 1] + (n.length > 1 ? ' > ' + n[0] : '') : '(ohne Namen) ' + (o.geometry && o.geometry.type || ''); };
-  R.renderBufferDirect = function (camera, scene, g, m, o, gr) { const n = g.index ? g.index.count : g.attributes.position ? g.attributes.position.count : 0, c = Math.min(gr ? gr.count : n, g.drawRange.count) / 3 * (o.isInstancedMesh ? o.count : 1);
+  R.renderBufferDirect = function (camera, scene, g, m, o, gr) { if (o.isInstancedMesh && scene === scn && (!o.count || o._zusammen)) return rbd.call(this, camera, scene, g, m, o, gr); /* (skipped: render/werte.js) */ const n = g.index ? g.index.count : g.attributes.position ? g.attributes.position.count : 0, c = Math.min(gr ? gr.count : n, g.drawRange.count) / 3 * (o.isInstancedMesh ? o.count : 1);
     let t = o; while (t.parent) t = t.parent; L.push([t !== scn ? 'Durchgang' : scene && scene.isScene && !m.isMeshDepthMaterial ? 'Bild' : 'Schatten', wem(o), (m.name || m.type) + (m.transparent ? ' durchsichtig' : ''), c, o.isInstancedMesh ? 1 : 0]); return rbd.call(this, camera, scene, g, m, o, gr); };
   try { R.shadowMap.needsUpdate = true; GAME.shot(); } finally { R.renderBufferDirect = rbd; } return JSON.stringify(L); }"""
 
@@ -255,7 +255,7 @@ if 'entsteht' in WAS:
         W = J("[...GB3D.LIVE.values()].map(l => [GB3D.stufe(l.it), Math.hypot(l.it.x - BUILD.bungalow.descs[0].b.c[0], l.it.y - BUILD.bungalow.descs[0].b.c[1])])"); ck('the ground, what is built, what grows – each from the house outwards', all(a[0] < b[0] or a[0] == b[0] and a[1] <= b[1] + 0.01 for a, b in zip(W, W[1:])), str([[a, round(w)] for a, w in W])) # (v26-fluss)
         ck('the line below counts, and says in the end what stands there', sum('entsteht' in t and ' von ' in t for t in T) >= 3 and 'Familiengarten' in T[-1], str(T[-3:]))
         ck('no step of it holds the page up (16 ms and the thing it is at: none over 90 ms)', max(x[1] for x in L) < 90, str(sorted(x[1] for x in L)))
-        F = J('GBENTWURF.stand'); ck('drawn and built beside the page', F['faden'] and F['n'] >= 1 and F['bauten'] >= 2 * n - 12 and not F['fehler'], json.dumps(F)) # (v26-fluss: all but what stands at the brook, each for the garden and for the plan)
+        F = J('GBENTWURF.stand'); x = pg.evaluate("GBAU.state.items.filter(i => i.typ === 'ding' || /^ufer/.test(i.typ)).length"); ck('drawn and built beside the page', F['n'] >= 1 and F['bauten'] == 2 * (n - x) and not F['fehler'], json.dumps(F) + f' of {n} things {x} are built here') # (v26-fluss: each for the garden and for the plan)
         # v26-fluss: the next garden in its three steps, a picture of each (on a slow machine it is one dissolve: the steps are asked for here)
         pg.evaluate("""(() => { const W = window.__W = { P: [], r: null }, B = BLENDE, los = B.los; GGIDEEN.wellen.immer = true; B.S.immer = true; const f = GB3D.sync; const el = () => document.getElementById('blende');
           const o = new MutationObserver(() => { const e = el(); if (e && e.classList.contains('weg') && !o.da) { o.da = 1; GAME.shot(); W.P.push([GB3D.LIVE.size, document.querySelector('#stage canvas').toDataURL('image/jpeg', 0.88)]); } else if (!e || !e.classList.contains('weg')) o.da = 0; }); setTimeout(function w() { if (el()) o.observe(el(), { attributes: true, attributeFilter: ['class'] }); else setTimeout(w, 50); }, 10);
@@ -267,6 +267,12 @@ if 'entsteht' in WAS:
         while time.time() - t0 < 400 and pg.evaluate("GGFERTIG.stand.laeuft || GGFERTIG.stand.gezeigt !== 'familiengarten'"): pg.wait_for_timeout(500)
         # the same garden in one go
         Z = "(() => { let t = 0; for (const l of GB3D.LIVE.values()) t += l.tris; return [GB3D.LIVE.size, Math.round(t), GAME.COL.filter(c => c[6] === 'gbau' && c[5] > c[4]).length, GAME.WALK.filter(w => w[4] > -49 && w[9]).length]; })()"
+        # (the pictures of the perennials come when they come: the beds are built anew then)
+        t0 = time.time(); a = J(Z)
+        while time.time() - t0 < 60:
+            pg.wait_for_timeout(3000); pg.evaluate('GAME.step(0.05); 0'); z = J(Z)
+            if z == a and pg.evaluate('GBKARTEN.bereit'): break
+            a = z
         a = J(Z); ms = pg.evaluate("(() => { const I = GBAU.state.items; GB3D.sync([]); const t = performance.now(); GB3D.sync(I); return Math.round(performance.now() - t); })()"); z = J(Z); ck('the same garden as in one go: things, triangles, what one bumps into and walks on', a == z, f'{a} {z}, in one go {ms} ms')
         # the free things' models in the batches (gbau/gb_buendel.js): everything drawn once, in fewer calls
         G = """(() => { const R = GAME.R, f = R.renderBufferDirect, Z = [0, 0, 0]; R.renderBufferDirect = function (c, s, g, m, o, gr) { if (!(o.isInstancedMesh && !o.count)) { const t = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); if (s === GAME.scene) { Z[0]++; Z[1] += Math.round(t); } else if (!s && m.isMeshDepthMaterial) Z[2]++; } return f.call(this, c, s, g, m, o, gr); }; R.shadowMap.needsUpdate = true; GAME.shot(); R.renderBufferDirect = f; return Z; })()"""
@@ -282,7 +288,11 @@ if 'stehen' in WAS:
     try:
         with lib.browser() as b:
             pg = seite(b, port + 1, errs); J = lambda js: json.loads(pg.evaluate(f'JSON.stringify({js})')); cdp = pg.context.new_cdp_session(pg); cdp.send('Performance.enable'); cdp.send('Profiler.enable'); cdp.send('Profiler.setSamplingInterval', {'interval': 500})
-            pg.evaluate("KERN.scenario('gartenbau').run(); 0"); pg.wait_for_timeout(5000); pg.evaluate(LEEREN)
+            pg.evaluate("KERN.scenario('gartenbau').run(); 0"); t0 = time.time()
+            # (the start is over: its last programs are made – here the processor makes them, and whatever goes to the graphics meanwhile waits in the queue behind
+            # them, seconds at a time; the picture of the brook's plants is painted, which under a test is done in one go: gbau/gb_bachufer_mat.js gruen)
+            while time.time() - t0 < 240 and pg.evaluate("!!window.PROGRAMME && (PROGRAMME.S.rest > 0 || PROGRAMME.S.offen > 0)"): pg.wait_for_timeout(1000)
+            pg.evaluate("try { GB3D.mat('u_gruen', {}); } catch (e) {} 0"); pg.wait_for_timeout(5000); pg.evaluate(LEEREN); print(f'   the start has settled after {time.time() - t0:.0f} s more', flush=True)
             # nothing is drawn: what the page itself does with its time
             pg.evaluate("(() => { const g = GAME.R.getContext(); for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'readPixels']) g[k] = () => {}; window.__L = []; new PerformanceObserver(l => { for (const e of l.getEntries()) __L.push([e.startTime, e.duration]); }).observe({ type: 'longtask' }); window.__B = []; (function f() { __B.push(performance.now()); if (__B.length > 20000) __B.splice(0, 9000); requestAnimationFrame(f); })(); })(); 0"); pg.wait_for_timeout(2500)
             for id, was in (('familiengarten', 'the first click'), ('rosenbogen', 'the next one')):
@@ -299,7 +309,7 @@ if 'stehen' in WAS:
               for (const [i, it] of I.entries()) for (const k of [0, 1]) { const B = await hole(i, k); if (!B) { seite++; continue; } const x = JSON.stringify(B, flach), y = JSON.stringify(GBBAU.build(it.typ, it.o), flach); if (x === y) gleich++; else { let j = 0; while (x[j] === y[j]) j++; F[it.typ] = x.slice(j - 50, j + 50) + ' || ' + y.slice(j - 50, j + 50); } } window.__G = { A, gleich, seite, F }; })().catch(e => { window.__G = { A: [], F: { fehler: String(e.stack) } }; }); 0"""); t0 = time.time()
             while time.time() - t0 < 300 and not pg.evaluate('!!window.__G'): pg.wait_for_timeout(1000)
             G = J('window.__G') or {'A': [], 'F': {'': 'no answer'}}; print('   the ten gardens beside the page and on it:', G['A'], '\n   their things: the same', G.get('gleich'), ', built on the page', G.get('seite'), ', others', json.dumps(G['F'])[:1500], flush=True)
-            ck('the ten finished gardens are the same, drawn beside the page or on it', len(G['A']) == 10 and all(x[1] for x in G['A']) and G['A'][-1][2] >= 10, str([x for x in G['A'] if not x[1]])[:600]); ck('… and all their things', not G['F'] and G.get('gleich', 0) > 300, str(list(G['F'])[:8])); ck.errors(errs)
+            ck('the ten finished gardens are the same, drawn beside the page or on it', len(G['A']) == 10 and all(x[1] for x in G['A']) and G['A'][-1][2] >= 10, str([x for x in G['A'] if not x[1]])[:600]); ck('… and all their things', not G['F'] and G.get('gleich', 0) > 250, str(list(G['F'])[:8])); ck.errors(errs)
     finally: q.terminate()
 
 if 'zahlen' in WAS or 'wer' in WAS:
@@ -312,7 +322,13 @@ if 'zahlen' in WAS or 'wer' in WAS:
             pg.evaluate("KERN.scenario('gartenbau').run(); GG.ansicht('vogel', { ganz: true }); GAME.step(0.5); 0"); wer(pg, 'the planner from above')
             pg.evaluate("GGFERTIG.zeige('familiengarten'); 0"); t0 = time.time(); pg.wait_for_timeout(2000) # (v26-fluss)
             while time.time() - t0 < 200 and pg.evaluate('!!GGFERTIG.stand.laeuft'): pg.wait_for_timeout(1000)
-            pg.wait_for_timeout(9000); pg.evaluate("for (let i = 0; i < 12; i++) GAME.step(0.2); 0"); wer(pg, 'a finished garden from above'); pg.evaluate('GBAU.exit(); 0')
+            pg.wait_for_timeout(9000); pg.evaluate("for (let i = 0; i < 12; i++) GAME.step(0.2); 0"); L = wer(pg, 'a finished garden from above'); print('   INSTANZEN', pg.evaluate('JSON.stringify([window.INSTANZEN && INSTANZEN.S, FERN.S && FERN.S.n, FERN.S && FERN.S.nIn])'), flush=True)
+            # (v26-fluss: „höchstens 450 Zeichenaufrufe im üblichen Blick“ – the picture itself and the passes after it; the sun's shadows are drawn anew only when something changes)
+            n = sum(x[0] != 'Schatten' for x in L); ck('a finished garden from above: at most 450 draw calls', n <= 450, f'{n}, with the shadows {len(L)}')
+            # the same picture with the kinds drawn cell by cell (render/instanzen.js)
+            T = "(() => { const R = GAME.R, f = R.renderBufferDirect, Z = [0, 0]; R.renderBufferDirect = function (c, s, g, m, o, gr) { if (s === GAME.scene && !(o.isInstancedMesh && (!o.count || o._zusammen))) { Z[0]++; Z[1] += Math.round(Math.min(gr ? gr.count : 1e9, g.drawRange.count, g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1)); } return f.call(this, c, s, g, m, o, gr); }; try { GAME.shot(); } finally { R.renderBufferDirect = f; } return Z; })()"
+            pg.evaluate('window.FREEZE = true; 0'); pg.wait_for_timeout(400); a = json.loads(pg.evaluate(f'JSON.stringify({T})')); pg.evaluate('INSTANZEN.schalte(false); GAME.shot(); 0'); z = json.loads(pg.evaluate(f'JSON.stringify({T})')); pg.evaluate('INSTANZEN.schalte(true); window.FREEZE = false; 0')
+            ck('trees of a kind in one call: the same triangles, fewer calls', a[1] == z[1] and a[0] < z[0] - 30, f'{a} together, {z} cell by cell'); pg.evaluate('GBAU.exit(); 0')
         if 'zahlen' in WAS:
             e = messen(pg, ALLE, 4, 1.5, True); json.dump(e, open(os.path.join(OUT, 'zahlen.json'), 'w'), indent=1); tafel('this state', e); O = {o['ort']: o for o in e['orte'] if 'bewegt' in o}
             for k in ('tor', 'garten', 'wiese', 'planer'):

@@ -148,5 +148,6 @@ export const HSTOFF = (() => {
     }),
   };
   const von = (key, F) => (Object.prototype.hasOwnProperty.call(S, key) ? S[key](F) : null);
-  return { von, schluessel: Object.keys(S) };
+  // bunt: is it painted from that picture (v26-fluss: gb_3d.js has it painted ahead)
+  return { von, schluessel: Object.keys(S), bunt: k => k === 'bunt' || k === 'glanz' };
 })();

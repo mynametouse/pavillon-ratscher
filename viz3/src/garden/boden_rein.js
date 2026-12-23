@@ -246,6 +246,7 @@ export const BODENREIN = (() => {
             0.2 * ss(9, 34, d);
         }
       for (let j = 0; j < n; j++) {
+        if (j % 96 === 95) yield;
         const v = (j % g) / g,
           b = ((j / g) | 0) * w;
         for (let i = 0; i < n; i++) {
@@ -274,10 +275,10 @@ export const BODENREIN = (() => {
         F[k] += 0.55 * c;
         if (d < 1.1) mehr(k, 2, (0.95 - 0.35 * rausch(x * 2.1, y * 2.1)) * (1 - ss(0.35, 0.95, d)));
       });
+      yield; // (v26-fluss: tree by tree, fence by fence – boden_echt.js takes as many of them a picture as fit)
     }
-    yield;
     // 4) along fences and the border: a ragged strip nobody mows
-    const strich = (P, breit, k0, zu) => {
+    const strich = function* (P, breit, k0, zu) {
       for (let i = 0; i + (zu ? 0 : 1) < P.length; i++) {
         const [ax, ay] = P[i],
           [bx, by] = P[(i + 1) % P.length],
@@ -288,13 +289,15 @@ export const BODENREIN = (() => {
           const b = breit * (0.35 + 1.1 * rausch(x * 0.8 + 17, y * 0.8));
           mehr(k, 2, k0 * (0.6 + 0.4 * rausch(x * 1.9, y * 1.9 + 4)) * (1 - ss(0.45 * b, b + 0.12, d)));
         });
+        yield;
       }
     };
-    for (const Z of o.zaeune || []) strich(Z, 0.45, 0.85, false);
-    if (o.garten && o.garten.length > 2) strich(o.garten, 0.75, 0.8, true);
+    for (const Z of o.zaeune || []) yield* strich(Z, 0.45, 0.85, false);
+    if (o.garten && o.garten.length > 2) yield* strich(o.garten, 0.75, 0.8, true);
     yield;
     // 5) round the buildings: tufts along the wall, moss on the side the sun does not reach, thin and pale under an open roof
     for (const r of o.haeuser || []) {
+      yield;
       const R = Math.hypot(r.hx, r.hy) + 1.8;
       if (r.blank) {
         // ground its owner keeps bare: worn, soft at its edge
@@ -356,6 +359,7 @@ export const BODENREIN = (() => {
             tritt(k, 0.5 * (st + s1) * (1 - ss(0.25 * b, b + 0.22, d)));
           }
         );
+        if (i % 6 === 5) yield;
       }
     }
     // … a worn place in front of every door
@@ -383,13 +387,15 @@ export const BODENREIN = (() => {
       }
     yield;
     // no wall, no way: nothing outside; the map's rim stays as usual (what lies beyond it reads the rim)
-    for (let j = 0; j < n; j++)
+    for (let j = 0; j < n; j++) {
+      if (j % 192 === 191) yield;
       for (let i = 0; i < n; i++) {
         const k = j * n + i,
           r = i < 2 || j < 2 || i > n - 3 || j > n - 3;
         if (r) A[4 * k] = A[4 * k + 1] = A[4 * k + 2] = 0;
         A[4 * k + 3] = r ? 128 : clamp(Math.round(128 + 127 * F[k]), 0, 255);
       }
+    }
     return A;
   }
   function karte(o) {

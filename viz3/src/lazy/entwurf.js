@@ -29,14 +29,13 @@ function packe(B) {
     for (const k of q ? Object.keys(q) : []) if (typeof q[k] === 'function' && !q[k].length) q[k] = { sagt: q[k]() };
   return B;
 }
-// (what stands at the brook asks the page for the brook: gb_bachufer.js)
+// (what stands at the brook asks the page for the brook: gb_bachufer.js; a loose thing for what its model leaves free: gg_dinge.js – it is built in no time)
 const geht = typ => {
   const T = GBKAT.typ(typ);
-  return T && !T.ufer && !/^ufer/.test(typ);
+  return T && !T.ufer && typ !== 'ding' && !/^ufer/.test(typ);
 };
-// the triangles of a meadow's stalks as gb_wiese_3d.js makes them, → what can be handed over without a copy
+// the triangles of a meadow's stalks, of the tufts along a way as gb_wiese_3d.js makes them (sent as copies: gb_bausatz.js keeps its arrays for the next thing)
 function halme(B, tag) {
-  const weg = [];
   for (const p of B.parts) {
     if (p.t !== 'halme' && p.t !== 'bausatz' && p.t !== 'gruen') continue;
     const n =
@@ -44,9 +43,7 @@ function halme(B, tag) {
         ? GBWIESENBILD.netz(p, { tag: p.tag ?? tag, schnitt: p.schnitt })
         : GBBAUSATZ.netz(p.liste, { tag: p.tag ?? tag, fein: p.fein ?? 1, schnitt: p.schnitt });
     p.vorab = { tag: p.tag ?? tag, n };
-    for (const a of Object.values(n)) if (ArrayBuffer.isView(a) && !weg.includes(a.buffer)) weg.push(a.buffer);
   }
-  return weg;
 }
 async function bauten(o, sende) {
   LAUF.set(o.nr, 3);
@@ -61,8 +58,8 @@ async function bauten(o, sende) {
       }
       if (!B) sende({ nr: o.nr, mehr: true, i, k: 1, B: null });
       try {
-        const weg = B ? halme(B, o.tag) : [];
-        sende({ nr: o.nr, mehr: true, i, k: 0, B }, weg);
+        if (B) halme(B, o.tag);
+        sende({ nr: o.nr, mehr: true, i, k: 0, B });
       } catch (e) {
         sende({ nr: o.nr, mehr: true, i, k: 0, B: null });
       }
@@ -118,7 +115,7 @@ if (typeof document === 'undefined' && typeof self !== 'undefined' && typeof sel
   self.onmessage = async e => {
     let r;
     try {
-      r = await mach(e.data, (m, weg) => self.postMessage(m, weg || []));
+      r = await mach(e.data, m => self.postMessage(m));
     } catch (x) {
       r = { nr: e.data.nr, fehler: String((x && x.stack) || x) };
     }

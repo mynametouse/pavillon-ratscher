@@ -450,6 +450,7 @@ gbau/gb_buendel.js          # garten-buendel-plan the planned things' meshes mer
 gbau/gb_haus_schein.js      # natur-haeuser the light of a house's own lamps on its rooms in the evening, without a light (HSCHEIN)
 render/farb_buendel.js       # farb-buendel many small meshes of one kind drawn as one net, their colour and roughness in the vertices (FARBBUENDEL; ?nofarbbuendel)
 render/werte.js              # farb-buendel values all materials share (lamps, sky light, shadows, haze) handed to a shader once per picture; empty instanced meshes skipped (WERTE; ?nowerte)
+render/instanzen.js         # v26-fluss trees, hedges, cars of one kind drawn in one call instead of one per cell (INSTANZEN; ?noinstanzen)
 # feat/garten-echt: real looks on the laptop's graphics tiers (after the mode; called by gbau/gb_3d.js through window.GBECHT)
 gbau/gb_echt_rein.js        # garten-echt the shade under and round a thing on the ground: cover on a grid, softened, as triangles – pure (GBECHTREIN)
 gbau/gb_echt.js             # garten-echt … drawn: one small mesh per planned thing with the program of the figures' soft shadows (GBECHT)

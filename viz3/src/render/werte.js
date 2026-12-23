@@ -114,7 +114,8 @@ export const WERTE = (() => {
       lampenBild = -1;
       return zeichne.call(this, camera, sc, geometry, material, object, group);
     }
-    if (object.isInstancedMesh === true && object.count === 0) {
+    // (v26-fluss: … and one whose places are in the mesh of its kind, render/instanzen.js)
+    if (object.isInstancedMesh === true && (object.count === 0 || object._zusammen === true)) {
       S.leer++;
       return;
     }

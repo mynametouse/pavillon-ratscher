@@ -32,6 +32,7 @@ import { GBSPASS } from './gb_spass.js'; // natur-spass: shapes of its own (a pu
 import { GBSPFORM } from './gb_spass_form.js'; // natur-spass: timber with broken edges, peeled trunks
 import { GBSPSTOFF } from './gb_spass_stoff.js'; // natur-spass
 import { HSTOFF } from './gb_haus_stoff.js'; // natur-haeuser
+import { HBUNT } from './gb_haus_bunt.js'; // v26-fluss
 import { VSWBILD } from '../vs/vs_wasser_bild.js'; // natur-wasser: the picture and the materials of pumps, filters, taps
 import { ROBBILD } from '../pflege/rob_bild.js'; // v25-roboter
 import { VSWFORM } from '../vs/vs_wasser_form.js'; // natur-wasser: their shapes
@@ -1589,6 +1590,7 @@ export const GB3D = (() => {
         VORB.set(k, (VORB.get(k) || []).concat((hole && (await hole(i, 1))) || GBBAU.build(it.typ, it.o)));
         await luft();
         // (what it is made of: the pictures of bark, bloom, stone are painted the first time something needs them)
+        if (v.G && v.G.list.some(e => HSTOFF.bunt(e.m))) await HBUNT.vorab(luft); // v26-fluss
         for (const e of v.G ? v.G.list : []) {
           mat(e.m, B.o);
           await luft();

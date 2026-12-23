@@ -7,6 +7,8 @@ import { GPMODEL } from '../../src/gplan/gplan_model.js';
 import { GBKAT } from '../../src/gbau/gb_katalog.js';
 import { GBBAU } from '../../src/gbau/gb_bau.js';
 import { GBWEG } from '../../src/gbau/gb_weg.js';
+import { GBBAUSATZ } from '../../src/gbau/gb_bausatz.js';
+import { GBWIESENBILD } from '../../src/gbau/gb_wiesenbild.js';
 import { GBIDEEN } from '../../src/gbau/gb_ideen.js';
 import { GBIDBLICK } from '../../src/gbau/gb_ideen_blick.js';
 import { mach } from '../../src/lazy/entwurf.js';
@@ -39,6 +41,7 @@ test('a garden drawn beside the page is the page’s own, down to the last shrub
   assert.equal(JSON.stringify(r.blicke), JSON.stringify(q.zeig.map(z => GBIDBLICK.platz(I, { site, db, ...z }))));
   // … and its things: each comes twice, the plan's copy as built, the garden's with the stalks of its meadows
   const da = [];
+  let gruen = 0;
   const ende = await mach(drueben({ nr: 4, bauten: I.items.map(it => ({ typ: it.typ, o: it.o })), tag: 170 }), m =>
     da.push(drueben(m))
   );
@@ -46,14 +49,25 @@ test('a garden drawn beside the page is the page’s own, down to the last shrub
   for (const m of da) {
     const it = I.items[m.i];
     if (!m.B)
-      assert.match(it.typ, /^ufer/); // (what stands at the brook asks the page for the brook)
+      assert.match(it.typ, /^(ufer|ding$)/); // (what stands at the brook asks the page for the brook, a loose thing for its model)
     else {
       const n = m.B.parts.filter(p => p.vorab).length;
       assert.equal(n, m.k ? 0 : m.B.parts.filter(p => ['halme', 'bausatz', 'gruen'].includes(p.t)).length);
-      for (const p of m.B.parts) delete p.vorab;
+      // (each with its own triangles: the arrays of the first way were once handed over and empty for every one after it)
+      for (const p of m.B.parts) {
+        if (!p.vorab) continue;
+        const h =
+          p.t === 'halme'
+            ? GBWIESENBILD.netz(p, { tag: 170, schnitt: p.schnitt })
+            : GBBAUSATZ.netz(p.liste, { tag: 170, fein: p.fein ?? 1, schnitt: p.schnitt });
+        assert.ok(p.vorab.n.idx.length === h.idx.length && p.vorab.n.pos.length === h.pos.length, it.typ + ' ' + p.t);
+        gruen += h.idx.length / 3;
+        delete p.vorab;
+      }
       assert.equal(JSON.stringify(m.B), JSON.stringify(GBBAU.build(it.typ, it.o)), it.typ);
     }
   }
+  assert.ok(gruen > 20000, 'triangles of stalks and tufts ' + gruen);
 });
 test('the garden a click waits for goes first: one drawn ahead gives way', async () => {
   const [a, b] = await Promise.all([

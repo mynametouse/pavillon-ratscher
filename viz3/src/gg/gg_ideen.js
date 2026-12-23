@@ -9,7 +9,7 @@ import { markDirty } from '../core/assets.js';
 import { BASE } from '../core/head.js';
 import { STREAM } from '../garden/stream_geo.js';
 import { FENCES } from '../garden/fences.js';
-import { setPhase } from '../game/walkable.js';
+import { haltGrids, setPhase } from '../game/walkable.js'; // (haltGrids: v26-fluss)
 import { toast } from '../audio/audio.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { GBLAGE } from '../gbau/gb_lage.js';
@@ -867,6 +867,11 @@ export const GGIDEEN = (() => {
   // … and then put up a few things a picture, from the house outwards
   // (blende, v25-erleben: all that behind the picture of the garden as it was, which dissolves when the new one stands – the options of render/blende.js bald)
   // (v25-erleben: one garden after the other – a card clicked while a finished one still rises waits for it)
+  const bild = () =>
+    new Promise(r => {
+      requestAnimationFrame(() => r());
+      setTimeout(r, 80);
+    });
   const WELLEN = { immer: false, n: 0 }; // v26-fluss (immer: for the tests' pictures)
   let zuvor = Promise.resolve();
   const zeigeLangsam = (...a) => (zuvor = zuvor.catch(() => 0).then(() => einen(...a)));
@@ -884,14 +889,24 @@ export const GGIDEEN = (() => {
             WELLEN.n++;
             B.bald({ ms: 620, min: 0.2, max: 1.1 });
             const t0 = performance.now();
-            while (B.an && performance.now() - t0 < 2600) await new Promise(q => setTimeout(q, 30));
+            while (B.an && performance.now() - t0 < 2800) {
+              await new Promise(q => setTimeout(q, 30));
+              if (B.haelt && performance.now() - t0 > 1600) B.los(620); // (few pictures a second: not waited for any longer)
+            }
             B.halte();
           }
         : null;
+    if (B) await bild(); // (v26-fluss: the picture held, the draft changed, the first things put up: a picture between them)
     GB3D.langsam(H ? H.c : LAGE.C);
     let r;
     try {
-      r = wie(idee);
+      haltGrids(true);
+      try {
+        r = wie(idee);
+      } finally {
+        haltGrids(false);
+      }
+      await bild();
     } finally {
       await GB3D.steige(sagt, B ? 16 : 8, welle);
       if (B) B.bald(blende);
@@ -990,7 +1005,7 @@ export const GGIDEEN = (() => {
   // feat/garten-gestalt: a style's garden is shown grown (the planner's age switch: plants at ten years; „heute“ turns it back)
   const gewachsen = idee => {
     try {
-      if (GPLAN.setAge) GPLAN.setAge(10);
+      if (GPLAN.setAge && GPLAN.state.age !== 10) GPLAN.setAge(10); // (v26-fluss: once is enough)
     } catch (e) {}
     // (garten-gestalt2) nearer than the whole garden: the middle of what the style laid, 46 m away
     try {

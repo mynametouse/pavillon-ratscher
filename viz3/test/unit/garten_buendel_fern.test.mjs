@@ -21,20 +21,21 @@ test('the radius on screen; the eye inside the sphere: huge', () => {
   assert.ok(F.pixel(0.5, 0.3, sk) >= 1e9);
 });
 
-test('the Vogelblick at 74 m: under 12 cm radius is not drawn, a chair is; the plan at 92 m (172 m above): under 18 cm', () => {
+// (v26-fluss: 1.9 px instead of 1.5 – a finished garden from above had 617 calls)
+test('the Vogelblick at 74 m: under 15 cm radius is not drawn, a chair is; the plan at 92 m (172 m above): under 23 cm', () => {
   const sk = F.skala(760, 45);
-  assert.ok(near(F.grenze(74, sk), 0.121, 0.001));
+  assert.ok(near(F.grenze(74, sk), 0.153, 0.001));
   assert.equal(F.klein(0.05, 74, sk, false), true); // a cup
   assert.equal(F.klein(0.11, 74, sk, false), true); // a hinge, a guide
   assert.equal(F.klein(0.5, 74, sk, false), false); // a chair
-  // closer the same cup is drawn: at 30 m from 5 cm on (1.5 px)
-  assert.equal(F.klein(0.05, 30, sk, false), false);
+  // closer the same cup is drawn: at 24 m from 5 cm on (1.9 px)
+  assert.equal(F.klein(0.05, 24, sk, false), false);
   // what glows is seen down to a quarter of the pixels
   assert.equal(F.klein(0.05, 74, sk, true), false);
   assert.equal(F.klein(0.02, 74, sk, true), true);
   const skp = F.skala(760, 30),
     h = 92 / (2 * Math.tan((15 * Math.PI) / 180));
-  assert.ok(near(F.grenze(h, skp), 0.182, 0.001));
+  assert.ok(near(F.grenze(h, skp), 0.23, 0.002));
 });
 
 test('the largest piece of each thing stays (one per key; pieces without a key never)', () => {

@@ -272,7 +272,9 @@ export const BODENECHT = (() => {
       neu();
     }
     if (S.schritt) {
-      if (S.schritt.next().done) S.schritt = null;
+      // (v26-fluss: small steps, as many a picture as fit into six ms)
+      const t0 = performance.now();
+      while (S.schritt && performance.now() - t0 < 6) if (S.schritt.next().done) S.schritt = null;
       markDirty();
     } else if (S.faellig > 0 && (S.faellig -= dt) <= 0) S.schritt = arbeit();
   }
