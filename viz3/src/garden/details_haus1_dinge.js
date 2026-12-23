@@ -586,27 +586,58 @@ export const HD = (() => {
     return T.G;
   }
   // ---- pots and what grows in them ----
-  function hauswurz(g, x, y, z, r, c, R) {
-    const m = F(c, 0.75, 0, true),
-      sp = F(0x8c4a48, 0.75, 0, true);
-    for (const [n, q, t, l] of [
-      [9, 0.5, 1.15, 0.62],
-      [7, 0.26, 0.8, 0.6],
-      [5, 0.08, 0.4, 0.55],
+  // a houseleek's rosette: four whorls of thick pointed leaves, the inner ones closed over the heart; the outer tips are red (radius 1)
+  const [ROSETTE, SPITZEN] = (() => {
+    const p = [[], []],
+      ix = [[], []];
+    for (const [n, r0, z0, l, e, w, q] of [
+      [10, 0.22, 0.03, 0.78, 0.16, 0.36, 0],
+      [9, 0.16, 0.09, 0.62, 0.5, 0.33, 0.35],
+      [7, 0.09, 0.15, 0.44, 0.92, 0.27, 0.1],
+      [4, 0.03, 0.19, 0.3, 1.32, 0.2, 0.5],
     ])
       for (let i = 0; i < n; i++) {
-        const a = (i / n) * 6.283 + q * 7 + R() * 0.2;
-        leaf(
-          g,
-          x + Math.cos(a) * r * q * 0.4,
-          y + Math.sin(a) * r * q * 0.4,
-          z + r * (0.55 - q) * 0.4,
-          r * l * 1.25,
-          a + Math.PI / 2,
-          -t,
-          i % 4 === 3 ? sp : m
+        const a = ((i + q) / n) * Math.PI * 2,
+          c = Math.cos(a),
+          s = Math.sin(a),
+          // (t along the leaf, b to its left, d above it; it bends up towards its tip)
+          P = (t, b, d) => {
+            const o = e + 0.35 * t,
+              h = r0 + l * t * Math.cos(o) - d * Math.sin(o);
+            return [c * h - s * b, s * h + c * b, z0 + l * t * Math.sin(o) + d * Math.cos(o)];
+          },
+          blattAus = (L, k) => {
+            const j = p[k].length / 3;
+            for (const v of L) p[k].push(...V(...v).toArray());
+            for (let m = 1; m < L.length; m++) ix[k].push(j, j + m, j + (m === L.length - 1 ? 1 : m + 1));
+          };
+        blattAus(
+          [
+            P(0.55, 0, 0.1),
+            P(0, -w * 0.3, 0),
+            P(0.6, -w * 0.5, 0),
+            P(1, 0, 0.02),
+            P(0.6, w * 0.5, 0),
+            P(0, w * 0.3, 0),
+          ],
+          0
         );
+        if (l > 0.5)
+          blattAus([P(0.86, 0, 0.055), P(0.82, -w * 0.25, 0.022), P(1.015, 0, 0.028), P(0.82, w * 0.25, 0.022)], 1);
       }
+    return p.map((q, k) => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((q.length / 3) * 2), 2));
+      g.setIndex(ix[k]);
+      g.computeVertexNormals();
+      return g;
+    });
+  })();
+  function hauswurz(g, x, y, z, r, c, R) {
+    const o = { s: [r, r * (0.95 + R() * 0.2), r], ry: R() * 6.28, cast: false };
+    put(g, ROSETTE, F(c, 0.7), x, y, z, o);
+    put(g, SPITZEN, F(0x8c4a48, 0.7), x, y, z, o);
   }
   // an oval zinc tub on two bricks, houseleek and stones in it
   function zinkwanne(g) {
@@ -649,22 +680,23 @@ export const HD = (() => {
       );
     zyl(g, 0, 0, 0.24, 0.252, 0.2, ERDE, 24, 0.2, { s: S });
     const R = rng(515),
-      P = [];
-    for (let i = 0; i < 60 && P.length < 17; i++) {
+      STEINE = [
+        [0.1, 0.2, 0.032],
+        [-0.09, -0.21, 0.04],
+        [0.12, -0.05, 0.024],
+      ],
+      P = STEINE.map(([x, y, r]) => [x, y, r * 1.5]); // (nothing grows into the stones)
+    for (let i = 0; i < 260 && P.length < 29; i++) {
       const a = R() * 6.283,
-        q = Math.sqrt(R()) * 0.17,
-        r = 0.026 + R() * 0.024,
+        q = Math.sqrt(R()) * 0.168,
+        r = (i < 60 ? 0.044 : 0.026) + R() * 0.018,
         x = Math.cos(a) * q,
         y = Math.sin(a) * q * 1.5;
-      if (P.some(p => Math.hypot(p[0] - x, p[1] - y) < (p[2] + r) * 0.86)) continue;
+      if (P.some(p => Math.hypot(p[0] - x, p[1] - y) < (p[2] + r) * 0.8)) continue;
       P.push([x, y, r]);
-      hauswurz(g, x, y, 0.254, r, [0x6d8f55, 0x7f9a5c, 0x5c7f58, 0x8a8f52][P.length % 4], R);
+      hauswurz(g, x, y, 0.254, r, [0x5f8250, 0x6f8a52, 0x4f7352, 0x7d8450][P.length % 4], R);
     }
-    for (const [x, y, r] of [
-      [0.1, 0.2, 0.032],
-      [-0.09, -0.21, 0.04],
-      [0.12, -0.05, 0.024],
-    ])
+    for (const [x, y, r] of STEINE)
       put(g, new THREE.IcosahedronGeometry(r, 1), F(0x9a958a, 0.95), x, y, 0.257, {
         s: [1.2, 0.7, 1],
         ry: x * 9,

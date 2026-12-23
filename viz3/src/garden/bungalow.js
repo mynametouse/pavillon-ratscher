@@ -1444,9 +1444,10 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     [1.07, -1.19],
   ])
     gB(g, x - 0.022, x + 0.022, y - 0.022, y + 0.022, zf, zf + 0.72, BW.wood, { grain: 'z', cast: false });
+  // (natur-haus1: the chairs look at the table – until now both turned their backs on it)
   for (const [lx, f] of [
-    [1.42, 180],
-    [0.08, 0],
+    [1.42, 0],
+    [0.08, 180],
   ]) {
     GL('desk_chair', lx, -1.46, zf, f, { h: 0.9, col: false });
     lcol(r, lx - 0.21, lx + 0.21, -1.67, -1.25, zf, zf + 0.9, 'chair');

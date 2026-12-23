@@ -257,7 +257,7 @@ export const FENSTERLICHT = (() => {
   const auge = (x, y, z, e) =>
     e !== 1 &&
     INSIDE.some(i => RAEUME.includes(i.b) && z >= i.z0 - 0.2 && z <= i.z1 && inLocal(i.b, x, y, i.hx, i.hy, i.ox, i.oy))
-      ? 1 + (e - 1) * 0.8
+      ? 1 + (e - 1) * 0.65
       : 1;
   // how strongly the lamps of e burn, behind its curtain, 0 … 1
   function staerke(e, G) {
