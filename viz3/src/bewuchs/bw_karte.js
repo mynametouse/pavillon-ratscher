@@ -20,6 +20,7 @@ import { markDirty } from '../core/assets.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { NOPATH } from '../garden/env.js';
 import { gravelMask, GRASS, inPoly } from '../garden/grass.js';
+import { BODENREIN } from '../garden/boden_rein.js'; // natur-boden
 import { STREAM } from '../garden/stream_geo.js';
 import { HOF } from '../garden/hof_hubert.js';
 import { inLocal } from '../garden/site_base.js';
@@ -317,6 +318,15 @@ export const BWKARTE = (() => {
   function siteDirty() {
     S.site.job = { row: 0, buf: new Uint8Array(SW * SH), R: GRASS.footRects ? GRASS.footRects() : [] };
   }
+  function uferCode(x, y) {
+    const [t] = STREAM.loc(x, y),
+      a = Math.abs(STREAM.across(x, y)),
+      r = BODENREIN.rausch(x * 0.8, y * 0.8);
+    if (STREAM.quer(t, 0.5) || a < 0.62 + 0.25 * r) return 0;
+    if (STREAM.STAIRS.some(q => Math.abs(t - q.t) < STREAM.SW + 0.3)) return 0;
+    if (Math.abs(t - STREAM.TERR.t) < STREAM.TERR.ht + 0.3) return 18 | (3 << 5); // before the seat at the water the view stays open
+    return a < 1.0 ? 18 | (6 << 5) : a < 1.35 + 0.8 * r ? 8 | (3 << 5) : 18 | (5 << 5);
+  }
   function siteCode(x, y, R) {
     // the garden map (or the rules) …
     let c;
@@ -344,11 +354,14 @@ export const BWKARTE = (() => {
       for (const q of SK)
         // natur-wege: imFleck – a free form counts inside its outline
         if (x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1 && GRASS.imFleck(q.r, x, y)) c = q.k | (c & 0xe0 || 0x60);
+    if (STREAM.inDitch(x, y, 0.2)) c = ECHT ? uferCode(x, y) : 0;
     if (!(c & 31)) return 0;
     // … and nothing where the runtime knows better
     // natur-boden: in the garden of today only the slab with the old garage keeps the grass out, later the pavilion with its gravel
     if (NOPATH.value ? gx > 0 && gx < 4 && gy > 0 && gy < 4 : gx > -1.0 && gx < 6.8 && gy > -1.0 && gy < 5.0) return 0;
-    if (STREAM.inDitch(x, y, 0.2) || STREAM.onBridge(x, y)) return 0;
+    // natur-boden: the banks of the brook are overgrown down to the water – tall and lush at its edge, grass above; bare only the bridge, the
+    // stairs and a drive over it (above: uferCode)
+    if (STREAM.onBridge(x, y)) return 0;
     for (const f of window.SITE_FOOT || []) if (inLocal(f.b, x, y, f.hx, f.hy, f.ox, f.oy)) return 0;
     if (!NOPATH.value && gravelMask(x, y) > 0.08) return 0;
     for (const q of R)

@@ -239,6 +239,11 @@ test('the ground: dense round the feet and thinner further off, nothing on a pat
   assert.ok(ab(2.2) < ab(0) * 0.45 && ab(2.2) > 20, 'seen from 2.2 m ' + ab(2.2).toFixed(0));
   assert.ok(!NAHBODEN.zelle(1, 1, { monat: 5, klasse: () => 0 }).P.length, 'no grass on gravel');
   assert.deepEqual(NAHBODEN.zelle(2, 3, o), NAHBODEN.zelle(2, 3, o));
+  // (natur-boden: on a way one treads every day no tuft stands, beside it fewer; where nobody walks nothing changes)
+  const auf = v => NAHBODEN.zelle(2, 3, { ...o, tritt: () => v }).P.filter(d => d.z.startsWith('gras')).length;
+  assert.equal(auf(1), 0);
+  assert.ok(auf(0.4) < auf(0) * 0.8 && auf(0.4) > auf(0) * 0.3, [auf(0), auf(0.4)].join());
+  assert.equal(auf(0), NAHBODEN.zelle(2, 3, o).P.filter(d => d.z.startsWith('gras')).length);
 });
 
 test('knots only on the boarding of a room, inside the boards and not over their joints', () => {

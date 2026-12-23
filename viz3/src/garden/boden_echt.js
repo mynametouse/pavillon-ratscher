@@ -3,7 +3,7 @@
 // gate) and has garden/boden_rein.js work out where one walks and what the mower leaves: worked out when the garden is ready and again
 // whenever a footprint changes (GRASS.onFoot: a building moved, something planned, a worn patch; the phase of the building), a step per
 // frame, never while nothing changed. The old map stays until the new one is done.
-//   BODENECHT.neu()      work it out again (soon)        BODENECHT.jetzt()   { n, ms, gaenge, haeuser, offen } (tests)
+//   BODENECHT.neu()      work it out again (soon)        BODENECHT.jetzt()   { n, ms, max, gaenge, haeuser, offen } (tests)
 //   BODENECHT.an(x, y)   [litter, trodden, tall, damp] 0–1 at a place (tests)      ?noboden   the lawn without it (compare)
 import { QS } from '../core/head.js';
 import { markDirty } from '../core/assets.js';
@@ -13,7 +13,7 @@ import { LAGE } from '../core/gartenrahmen.js';
 import { STREAM } from './stream_geo.js';
 import { HEUTEFIX } from './heute_frueh.js';
 import { FENCES } from './fences.js';
-import { footHideApply, GRASS, inPoly } from './grass.js';
+import { footHideApply, GRASS, gravelMask, inPoly } from './grass.js';
 import { BODENREIN } from './boden_rein.js';
 import { BODENGLSL } from './boden_glsl.js';
 export const BODENECHT = (() => {
@@ -37,6 +37,22 @@ export const BODENECHT = (() => {
     for (const a of [0, 6]) if (STREAM.inDitch(x, y, a)) return Math.max(0, Math.abs(STREAM.across(x, y)) - STREAM.WT);
     return 6;
   };
+  const kasten = P => {
+    const xs = P.map(q => q[0]),
+      ys = P.map(q => q[1]);
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+  };
+  // metres from the outline of a free form, negative inside; 9: further than one cares about
+  function vomFleck(F, x, y) {
+    const [xa, ya, xb, yb] = F.k;
+    if (x < xa - 1.4 || y < ya - 1.4 || x > xb + 1.4 || y > yb + 1.4) return 9;
+    let d = 9;
+    F.P.forEach((p, i) => {
+      const q = F.P[(i + 1) % F.P.length];
+      d = Math.min(d, BODENREIN.zurStrecke(x, y, p[0], p[1], q[0], q[1]));
+    });
+    return inPoly(x, y, F.P) ? -d : d;
+  }
   function sammle() {
     const ph = window.PHASE | 0,
       H = [],
@@ -60,25 +76,47 @@ export const BODENECHT = (() => {
     // the slab with what stands on it: the old garage or (from phase 1) the pavilion's gravel bed
     const P = GRASS.platz();
     H.push({ ...P, key: 'platte' });
-    const Q = LAGE.nach(2.0, ph ? 5.6 : 4.75);
+    const Q = ph ? LAGE.nach(7.45, 3.1) : LAGE.nach(2.0, 4.75);
     T.push([Q, 'platte']);
-    // a free form (a drawn way, a bed) keeps the grass out inside its own outline and has its own edge: nothing is worn round it – taken as its box it
-    // left metres of bare earth beside every way of a style garden (V23a). How many metres of way a draft lays is counted: who has ways walks on them
+    // worn patches their owners keep (before the garage). What the planner has put there: tufts at its edge, and one walks round it unless it is
+    // as narrow as a path; `frisch` (natur-aussen: a chair, a lantern put on the lawn a moment ago) leaves the ground as it is.
+    // A free form (a drawn way, a bed) keeps the grass out inside its own outline and has its own edge: nothing is worn round it – taken as its box
+    // it left metres of bare earth beside every way of a style garden (V23a). One walks on a way and round a bed. How many metres of way a draft
+    // lays is counted: who has ways walks on them
     let angelegt = 0;
+    const formen = [],
+      da = new Set();
     for (const q of GRASS.kahl()) {
+      const geplant = /^gbau:/.test(q.id);
+      if (geplant) da.add(q.id.split(':')[1]);
       if (q.P || q.PP) {
+        const L = q.PP || [q.P];
+        formen.push(...L.map(P => ({ P, weg: !!q.weg, k: kasten(P) })));
         if (q.weg)
-          for (const P of q.PP || [q.P])
+          for (const P of L)
             P.forEach(
               (p, i) => (angelegt += Math.hypot(p[0] - P[(i + 1) % P.length][0], p[1] - P[(i + 1) % P.length][1]) / 2)
             );
-      } else if (q.hx * q.hy > 0.2 && !q.frisch) H.push({ ...q, blank: true }); // natur-aussen: frisch – put on the lawn a moment ago
+      } else if (q.hx * q.hy > 0.2 && !q.frisch)
+        // (natur-aussen: frisch – put on the lawn a moment ago)
+        H.push({ ...q, blank: !geplant, schmal: geplant && Math.min(q.hx, q.hy) < 0.8 });
     }
-    return { H, T, angelegt };
+    // the doors of planned houses (those that stand now: they keep the grass out)
+    const neu = [];
+    if (window.GB3D && window.GB3D.LIVE)
+      for (const L of window.GB3D.LIVE.values()) {
+        const f = L.B && L.B.foot;
+        if (!f || !f.door || !da.has(String(L.it.id))) continue;
+        const a = (L.it.az * Math.PI) / 180,
+          x = (f.door[0] + f.door[1]) / 2,
+          y = f.hy + (f.ver || 0) + 0.6;
+        neu.push([L.it.x + x * Math.sin(a) - y * Math.cos(a), L.it.y + x * Math.cos(a) + y * Math.sin(a)]);
+      }
+    return { H, T, angelegt, formen, neu };
   }
   // the ways: from the gate to every door, from the slab over the meadow to the workshop, between the houses
   function plan() {
-    const { H, T, angelegt } = sammle(),
+    const { H, T, angelegt, formen, neu: tuerNeu } = sammle(),
       tor = STREAM.bridgeGardenEnd,
       // (as they stand now, also after a draft has felled or moved one; before the planner is there: as at the start)
       baeume =
@@ -87,25 +125,38 @@ export const BODENECHT = (() => {
           : HEUTEFIX.gemalt().map(t => [...LAGE.nach(t[0], t[1]), t[2], t[3]]),
       xs = G.map(q => q[0]),
       ys = G.map(q => q[1]),
-      fest = H.filter(r => !r.blank && !r.offen);
+      fest = H.filter(r => !r.blank && !r.offen && !r.schmal),
+      beete = formen.filter(f => !f.weg),
+      gelegt = formen.filter(f => f.weg);
     const frei = (x, y) => {
       if (!inPoly(x, y, G) && Math.hypot(x - tor[0], y - tor[1]) > 2.5) return -1; // nobody walks through the fence
       if (STREAM.inDitch(x, y, 0.3)) return STREAM.onBridge(x, y) ? 1 : -1;
       let d = 9;
       for (const r of fest) d = Math.min(d, BODENREIN.vomHaus(r, x, y));
+      for (const f of beete) d = Math.min(d, vomFleck(f, x, y));
       for (const t of baeume) d = Math.min(d, Math.hypot(x - t[0], y - t[1]) - 0.35);
       return d;
     };
     const N = BODENREIN.gaenge({
         kasten: [Math.min(...xs) - 1, Math.min(...ys) - 1, Math.max(...xs) + 1, Math.max(...ys) + 1],
         frei,
+        leicht: (x, y) =>
+          (window.PHASE | 0 && gravelMask(x, y) > 0.3) || gelegt.some(f => vomFleck(f, x, y) < 0) ? 0.3 : 1, // a path that is made: one walks on it
       }),
       T1 = k => T.find(t => t[1] === k)?.[0],
       wege = [];
     const geh = (a, b, k) => {
       if (!a || !b) return null;
       const L = N.weg(a, b);
-      if (L && L.length > 2) wege.push({ L, k });
+      // where a made path lies nothing is worn: only the pieces beside it
+      let st = [];
+      for (const p of L || []) {
+        if (gelegt.length && gelegt.some(f => vomFleck(f, p[0], p[1]) < 0.15)) {
+          if (st.length > 2) wege.push({ L: st, k });
+          st = [];
+        } else st.push(p);
+      }
+      if (st.length > 2) wege.push({ L: st, k });
       return L;
     };
     const haupt = geh(tor, T1('platte'), 0.66);
@@ -114,6 +165,8 @@ export const BODENECHT = (() => {
     // the workshop: to the middle of its open side
     const W = H.find(r => r.key === 'werkstatt');
     if (W) geh(T1('platte'), BODENREIN.vorTuer(W, ...T1('platte'), 0.9), 0.46);
+    // a new house: a first faint track to its door
+    for (const p of tuerNeu) geh(T1('platte'), p, 0.34);
     // (with a net of ways in the draft the trodden tracks and the wheel marks of today have grown over; „Vorher“ shows them again)
     if (angelegt > 20) return { H, T, baeume, wege: [], reifen: [] };
     return { H, T, baeume, wege, reifen: haupt ? BODENREIN.reifen(haupt) : [] };
@@ -133,14 +186,21 @@ export const BODENECHT = (() => {
     }
     return P;
   }
-  // in two steps, a frame each: the ways, the map
+  // a step a frame: the ways, then the map in parts (ms: all of them, max: the longest)
   function* arbeit() {
-    const t0 = performance.now(),
-      p = plan();
-    let ms = performance.now() - t0;
+    let t0 = performance.now(),
+      ms = 0,
+      max = 0;
+    const pause = () => {
+      const d = performance.now() - t0;
+      ms += d;
+      max = Math.max(max, d);
+    };
+    const p = plan();
+    pause();
     yield;
-    const t1 = performance.now();
-    S.A = BODENREIN.karte({
+    t0 = performance.now();
+    const G1 = BODENREIN.stufen({
       n: BODENGLSL.N,
       kasten: KASTEN,
       garten: G,
@@ -153,10 +213,26 @@ export const BODENECHT = (() => {
       pfosten: pfosten(p.H),
       bach,
     });
+    let r = G1.next();
+    while (!r.done) {
+      pause();
+      yield;
+      t0 = performance.now();
+      r = G1.next();
+    }
+    pause();
+    yield;
+    t0 = performance.now();
+    S.A = r.value;
     BODENGLSL.setze(S.A, KASTEN);
-    ms += performance.now() - t1;
-    (S.log ||= []).push([Math.round(t1), Math.round(ms), Math.round(performance.now() - t1)]);
-    Object.assign(S, { ms: Math.round(ms), n: S.n + 1, gaenge: p.wege.length, haeuser: p.H.length });
+    pause();
+    Object.assign(S, {
+      ms: Math.round(ms),
+      max: Math.round(max),
+      n: S.n + 1,
+      gaenge: p.wege.length,
+      haeuser: p.H.length,
+    });
     markDirty();
   }
   function neu(warte = 0.35) {
@@ -211,6 +287,7 @@ export const BODENECHT = (() => {
       an: S.an,
       n: S.n,
       ms: S.ms,
+      max: S.max,
       gaenge: S.gaenge,
       haeuser: S.haeuser,
       offen: !!S.schritt || S.faellig > 0,

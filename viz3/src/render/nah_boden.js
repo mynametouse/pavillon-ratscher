@@ -4,7 +4,8 @@
 // drop them, now and then a feather, and an ants' road. Worked out cell by cell (CELL metres), always the same for a cell: whoever comes back finds the
 // same clover. Not a row, not a grid: patches from soft noise, each kind with its own.
 //   zelle(ix, iy, o) → { D, P }   D: flat finds (details as in gbau/gb_nah.js), P: plants (cards that stand or hover: art 2)
-//   o: { klasse(x, y) → class of the ground (0: nothing grows – bewuchs/bw_karte.js), hoehe(x, y), monat, baeume: [{ x, y, r, art }], winter: 0 … 1 }
+//   o: { klasse(x, y) → class of the ground (0: nothing grows – bewuchs/bw_karte.js), hoehe(x, y), monat, baeume: [{ x, y, r, art }], winter: 0 … 1,
+//        tritt(x, y) → how trodden it is, 0 … 1 (garden/boden_echt.js) }
 //   strasse(ix, iy, o) → an ants' road through this block of 6 m or null: { p: [[x, y] …], n }
 import { GBNAH } from '../gbau/gb_nah.js';
 export const NAHBODEN = (() => {
@@ -112,11 +113,13 @@ export const NAHBODEN = (() => {
       const k = o.klasse ? o.klasse(x, y) & 31 : 1;
       return RASEN.has(k) ? 1 : WIESE.has(k) ? 0.6 : 0;
     };
+    // natur-boden: where one walks every day nothing grows, beside it less and less (o.tritt: 0 … 1)
+    const frei = o.tritt ? (x, y) => clamp(1.15 - 1.5 * o.tritt(x, y), 0, 1) : () => 1;
     // ---- tufts of short grass between the blades ----
     // (thick where one bends down to it, thinner further off: each tuft has its own range, most of them a short one)
     for (let i = n(330); i > 0; i--) {
       const [x, y] = ort(),
-        g = waechst(x, y);
+        g = waechst(x, y) * frei(x, y);
       if (!g || !rnd.oft(g * (0.45 + 0.8 * feld(x, y, 0.5, 3)))) continue;
       const fern = 1.15 + 1.9 * rnd() ** 2.1,
         h = rnd.r(0.024, 0.058) * (0.72 + 0.75 * feld(x, y, 1.3, 9)) * (fern > 2.4 ? 1.25 : 1),
@@ -153,7 +156,7 @@ export const NAHBODEN = (() => {
     for (let i = n(170); i > 0; i--) {
       const [x, y] = ort(),
         f = feld(x, y, 1.1, 21);
-      if (f < 0.56 || !rnd.oft((f - 0.5) * 3.4) || waechst(x, y) < 1) continue;
+      if (f < 0.56 || !rnd.oft((f - 0.5) * 3.4) || waechst(x, y) < 1 || frei(x, y) < 0.35) continue;
       const g = rnd.r(0.019, 0.036),
         z = rnd.r(0.018, 0.05);
       // (its tint measured against the lawn in the test's pictures: without it a third too dark and too blue)
@@ -182,7 +185,7 @@ export const NAHBODEN = (() => {
     for (let i = n(16); i > 0; i--) {
       const [x, y] = ort(),
         f = feld(x, y, 1.1, 21);
-      if (f < 0.5 || waechst(x, y) < 1) continue;
+      if (f < 0.5 || waechst(x, y) < 1 || frei(x, y) < 0.2) continue;
       const g = rnd.r(0.04, 0.065);
       D.push({
         z: 'klee2',
@@ -202,7 +205,7 @@ export const NAHBODEN = (() => {
       for (let i = n(26); i > 0; i--) {
         const [x, y] = ort(),
           f = feld(x, y, 1.6, 41);
-        if (f < 0.6 || !rnd.oft((f - 0.5) * 2.2) || waechst(x, y) < 1) continue;
+        if (f < 0.6 || !rnd.oft((f - 0.5) * 2.2) || waechst(x, y) < 1 || frei(x, y) < 0.5) continue;
         const h = rnd.r(0.03, 0.062),
           g = rnd.r(0.015, 0.022),
           nn = kippe(0.4),

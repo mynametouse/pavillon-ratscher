@@ -396,12 +396,17 @@ varying vec2 vNu; varying vec4 vNt, vNm; varying vec3 vNx, vNy;
   function boden() {
     const K = window.BWKARTE,
       T = window.GPLAN && window.GPLAN.site ? window.GPLAN.site().trees : [],
-      sig = monat() + '|' + (K && K.site ? K.site.n : 0) + '|' + T.length;
+      E = window.BODENECHT, // natur-boden: the trodden ways
+      sig = monat() + '|' + (K && K.site ? K.site.n : 0) + '|' + T.length + '|' + (E ? E.jetzt().n : 0);
     if (BODEN && BODEN.sig === sig) return BODEN;
     return (BODEN = {
       sig,
       monat: monat(),
       klasse: K ? K.codeAt : null,
+      tritt: (x, y) => {
+        const b = E && E.an(x, y);
+        return b ? b[1] : 0;
+      },
       hoehe: (x, y) => KERN.ground(x, y) || 0,
       baeume: T.map(t =>
         Array.isArray(t)

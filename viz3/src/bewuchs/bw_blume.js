@@ -784,6 +784,9 @@ void flPlant( out vec3 P ) {
   // (by the crowns over it, not by wl.x: that changes where the sun's shadow box ends, which follows the walker)
   float hf = mix( s2.x, s2.y, mix( rh, rh * rh, wood ) ) * hk * mix( 0.62, 1.0, min( 1.0, ( iU.w > 0.5 ? 1.0 - 0.86 * wl.z : k7.x ) * 1.5 ) ), zb = 0.0;
   // a grass head: the card's upper part (the head, ~45 % of the drawing) over the sward, its stem down into it
+  // (natur-boden: in the garden's lawn small and fine – as broad as they are drawn they stood there like little red trees)
+  bool fein = s2.z > 0.5 && ( cls == 18 || cls == 1 );
+  if ( fein ) { if ( fract( rS * 91.3 + th ) < 0.7 ) return; hf *= 0.72; }
   if ( s2.z > 0.5 ) { zb = max( 0.0, hc - 0.5 * hf ); hf = hc + hf - zb; }
   else if ( hc > 0.02 ) hf = min( hf, max( hc * 2.2, 0.08 ) );
   if ( hf < 0.012 ) return;
@@ -800,7 +803,7 @@ void flPlant( out vec3 P ) {
   vFlL = vec3( wl.xy, wood * uFlMip );
   // the card: as tall as the plant over how high the drawing reaches in its cell, as wide as the drawing (the cell's middle only)
   vec4 cd = texelFetch( tBwSp, ivec2( int( mod( cell, 8.0 ) ), ${NS} + int( cell / 8.0 ) ), 0 );
-  float H = hf / max( cd.x, 0.3 ), hw = 0.5 * cd.y * H;
+  float H = hf / max( cd.x, 0.3 ), hw = 0.5 * cd.y * H * ( fein ? 0.55 : 1.0 );
   // the two quads, turned; the head sways with the wind
   float a = ( aQ.z + th ) * 3.1416;
   vec2 dir = vec2( cos( a ), sin( a ) );
