@@ -88,7 +88,8 @@ export const GGFENSTER = (() => {
   function schliesse(w, e) {
     if (w.pop) return GG.zuFenster(w.pop);
     if (GG.escVon(w.id, e)) return true;
-    if (w.zu) return safe(() => w.zu() !== false, false);
+    // (what zu() gives back is not the point – „Pflege“ hands back whether it is open now –, but whether the window is gone)
+    if (w.zu) return safe(() => w.zu() !== false || !(w.offen ? w.offen() : sichtbar(elVon(w))), false);
     if (w.werk && GG.werkzeugAn(w.werk)) {
       GG.tue(w.werk, 'w');
       return true;

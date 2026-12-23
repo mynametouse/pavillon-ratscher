@@ -189,7 +189,7 @@ export const FFRAESE = (() => {
     // ---- the rack at the back: a bar on two posts, five forks, a clear strip against dust above it ----
     N.stoff('metall');
     for (const x of [-0.35, 0.35])
-      quader(x - 0.015, x + 0.015, RECHEN.y - 0.055, RECHEN.y - 0.035, 0.845, RECHEN.z + 0.02, '#aab0b3');
+      quader(x - 0.015, x + 0.015, RECHEN.y - 0.055, RECHEN.y - 0.035, 0.719, RECHEN.z + 0.02, '#aab0b3'); // (v25-sinn: down to the top of the cupboard)
     quader(-0.36, 0.36, RECHEN.y - 0.055, RECHEN.y - 0.037, RECHEN.z - 0.014, RECHEN.z + 0.03, '#b9bec1');
     N.stoff('lack');
     for (const x of RECHEN.x) {

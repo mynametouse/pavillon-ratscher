@@ -303,6 +303,7 @@ export const GGBEST = (() => {
       h = !istDing(k) && SITEPLAN.heim ? SITEPLAN.heim(k) : { dx: 0, dy: 0, da: 0 },
       rV = GBLAGE.an ? v => Math.round(v * 1e6) / 1e6 : r2,
       ziel = { dx: rV(g.dx - h.dx + c.dx), dy: rV(g.dy - h.dy + c.dy), da: r2(g.da - h.da + c.da) };
+    if (g.o || c.o) ziel.o = Object.assign({}, g.o, c.o); // v25-werkstatt: its real size
     if (istDing(k)) {
       neu.heute = Object.assign({}, neu.heute);
       neu.heute.ding = Object.assign({}, neu.heute.ding, {
@@ -313,11 +314,9 @@ export const GGBEST = (() => {
   }
   function uebernehme(k) {
     const c = GBBEST.aend(k);
-    if (!c || c.weg || !(c.dx || c.dy || c.da) || istBaum(k) || !gibt(k) || GBBEST.fest(k) || heuteGarage(k))
+    if (!c || c.weg || !(c.dx || c.dy || c.da || c.o) || istBaum(k) || !gibt(k) || GBBEST.fest(k) || heuteGarage(k))
       return false;
-    return planSchritt(GBBEST.name(k) + ' als Heute übernommen', grundMit(k, c), () =>
-      GBAU.bestand(k, c.o ? { o: c.o } : null)
-    );
+    return planSchritt(GBBEST.name(k) + ' als Heute übernommen', grundMit(k, c), () => GBAU.bestand(k, null));
   }
   // luftbild (22.12.2026): while the aerial photo lies over the plan (gg/gg_luftbild.js), a move or a turn says where the thing really
   // stands – straight into the garden of today; what the draft changed of it stays on top. Pushes that follow at once are one step.
@@ -904,13 +903,14 @@ export const GGBEST = (() => {
       b = GBBEST.basis(k),
       h0 = !istDing(k) && SITEPLAN.heim ? SITEPLAN.heim(k) : { dx: 0, dy: 0, da: 0 },
       g = { dx: r2(b.dx - h0.dx), dy: r2(b.dy - h0.dy), da: r2(b.da - h0.da) },
-      richtig = !!(g.dx || g.dy || g.da);
+      platz = !!(g.dx || g.dy || g.da),
+      richtig = platz || !!b.o; // (v25-werkstatt: or in another size)
     let h = '';
     if (!GBBEST.fest(k)) {
-      if (c && (c.dx || c.dy || c.da))
+      if (c && (c.dx || c.dy || c.da || c.o))
         h += `<p class="gg-fein">Steht ${istDing(k) ? 'es' : 'das Gebäude'} in echt schon so? <button type="button" class="gg-btn sm" data-gbest="heute" title="Gilt dann überall – in jedem Entwurf und im Spiel – und bleibt auf diesem Gerät gespeichert">${ic('check', 13)}Als Heute übernehmen</button></p>`;
       if (richtig)
-        h += `<p class="gg-fein">Richtiggestellt: ${de(Math.hypot(g.dx, g.dy))} m${g.da ? ', ' + de(Math.abs(g.da), 0) + '° gedreht' : ''} gegenüber dem Grundstand. <button type="button" class="gg-btn sm" data-gbest="grund0" title="An den Platz, den das Modell von sich aus hat">Zurück zum Grundstand</button></p>`;
+        h += `<p class="gg-fein">Richtiggestellt: ${[platz && de(Math.hypot(g.dx, g.dy)) + ' m', g.da && de(Math.abs(g.da), 0) + '° gedreht', b.o && 'andere Größe'].filter(Boolean).join(', ')} gegenüber dem Grundstand. <button type="button" class="gg-btn sm" data-gbest="grund0" title="An den Platz, den das Modell von sich aus hat">Zurück zum Grundstand</button></p>`;
     }
     // what does not exist in reality goes out of the garden of today – everywhere, not only in this draft
     if (GBBEST.fehltOk(k)) h += fehltFrage(istDing(k) ? 'das' : 'das Gebäude');
@@ -1233,6 +1233,7 @@ export const GGBEST = (() => {
         if (q.neu) w.push('ergänzt');
         if (q.lage && (q.lage.dx || q.lage.dy)) w.push(de(Math.hypot(q.lage.dx, q.lage.dy)) + ' m verschoben');
         if (q.lage && q.lage.da) w.push(de(Math.abs(q.lage.da), 0) + '° gedreht');
+        if (q.groesse) w.push('andere Größe'); // v25-werkstatt
         if (q.gross)
           w.push(
             de(q.gross[0], q.gross[0] % 1 ? 1 : 0) + ' m hoch, Krone ' + de(q.gross[1] * 2, 1).replace(/,0$/, '') + ' m'
