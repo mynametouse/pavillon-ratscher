@@ -2642,7 +2642,7 @@
       "laub": "sommergruen",
       "funktionen": ["ertrag", "insekten"],
       "befruchtung": { "selbstfruchtbar": "ja", "befruchter": [] },
-      "ernte": { "monate": [8, 10], "kg_jahr": [1, 2], "text": "Anfang August bis Mitte/Ende Oktober an den diesjährigen Ruten" },
+      "ernte": { "monate": [8, 10], "kg_jahr": [0, 2], "text": "Anfang August bis Mitte/Ende Oktober an den diesjährigen Ruten" },
       "pflanzzeit": [10, 4],
       "pflege": "Alle Ruten vor Februar bodennah abschneiden – dann gibt es keine Rutenkrankheit. Mag leicht sauren, humosen Boden und Windschutz. Ausläufer mit einer Kante begrenzen; reife Früchte zügig ernten (Kirschessigfliege) oder einnetzen.",
       "nachbarrecht": "beerenobst",
