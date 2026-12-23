@@ -2,15 +2,18 @@
 // A board as Falko makes them: strips 25 mm wide of oak, set on end and glued side by side, twenty of them to half a metre; each strip shows the ends of
 // the lamellas it was sawn from. All lengths in millimetres, 0, 0 the middle of the board, x along its length.
 //   FBRETT.VOR            what he makes today          FBRETT.ok(o)   any wish brought into what can be made
-//   FBRETT.roh(B)         the blank: { l, b, h, rand, flansch, dicke } – a rim of 6 mm all round, that is the sacrificial wood at the edges
+//   FBRETT.roh(B)         the blank: { l, b, h, naht, dicke, oben, unter } – sawn to length and width before it comes to the router, only thicker than the board
+//   FBRETT.schraeg(B)     the angle of the bevelling cutter in place 3: the one of the lower edge, else 45°
 //   FBRETT.leisten(B)     [{ x0, x1, hoch, stuecke: [{ y0, y1, farbe, … }] }]
 //   FBRETT.bild(B, px)    the grain as a picture, line by line: { W, H, zeile(j, out) } – colours as bytes (sRGB)
 //   FBRETT.kontur(l, b, r)  the outline: point on it, normal and distance for any place
+import { FMASS } from './fert_mass.js';
 export const FBRETT = (() => {
   const { min, max, round, floor, ceil, sin, cos, hypot, atan2, abs, PI, sqrt } = Math,
-    clamp = (v, a, b) => max(a, min(b, v));
+    clamp = (v, a, b) => max(a, min(b, v)),
+    SPANN = 13; // mm over the table: below that stand the stop and the side clamps
   // what the brief calls the boards of today: up to 50 × 30 × 3.5 cm, juice groove with a round-nose cutter of 6 or 8 mm radius, edges rounded by 6 mm, the
-  // underside bevelled so that fingers get under it
+  // underside bevelled so that fingers get under it (V27c: the router cuts no outline any more – the corners come from the saw, a wider curve from sanding)
   const VOR = {
     l: 500,
     b: 300,
@@ -26,7 +29,7 @@ export const FBRETT = (() => {
     unten: 'schweizer',
     winkel: 45,
     tief: 14,
-    ecke: 14,
+    ecke: 3,
     gravur: '',
     saat: 7,
   };
@@ -45,9 +48,10 @@ export const FBRETT = (() => {
   const zahl = (v, a, b, s, d) => (Number.isFinite(+v) && v !== '' && v !== null ? clamp(round(+v / s) * s, a, b) : d);
   function ok(o = {}) {
     const B = {
-      l: zahl(o.l, 200, 500, 10, VOR.l),
-      b: zahl(o.b, 150, 300, 10, VOR.b),
-      h: zahl(o.h, 25, 45, 1, VOR.h),
+      // (typed in at the machine: every millimetre counts)
+      l: zahl(o.l, 200, FMASS.BRETT.l, 1, VOR.l),
+      b: zahl(o.b, 120, FMASS.BRETT.b, 1, VOR.b),
+      h: zahl(o.h, 22, 60, 1, VOR.h),
       holz: HOLZ[o.holz] ? o.holz : VOR.holz,
       muster: MUSTER[o.muster] ? o.muster : VOR.muster,
       leiste: zahl(o.leiste, 20, 50, 1, VOR.leiste),
@@ -59,30 +63,40 @@ export const FBRETT = (() => {
       unten: ['schweizer', 'rund', 'fase'].includes(o.unten) ? o.unten : VOR.unten,
       winkel: +o.winkel === 30 ? 30 : 45,
       tief: zahl(o.tief, 6, 18, 1, VOR.tief),
-      ecke: zahl(o.ecke, 4, 30, 1, VOR.ecke),
+      ecke: zahl(o.ecke, 2, 30, 1, VOR.ecke),
       gravur: String(o.gravur ?? '').slice(0, 24),
       saat: zahl(o.saat, 1, 999, 1, VOR.saat),
     };
-    // the bevel stays under the groove: a finger's breadth of wood is left between them
-    B.tief = min(B.tief, floor(B.h - B.rt * (B.rille ? 1 : 0) - 9), B.winkel === 30 ? 10 : 18);
+    // the bevel stays under the groove: a finger's breadth of wood is left between them; and the cutter's tip stays above the side clamps
+    B.tief = max(
+      4,
+      min(
+        B.tief,
+        floor(B.h - B.rt * (B.rille ? 1 : 0) - 9),
+        floor(B.h - SPANN - 2 * Math.tan((B.winkel * PI) / 180)),
+        B.winkel === 30 ? 10 : 18
+      )
+    );
     B.rt = min(B.rt, B.rr);
     B.ra = clamp(B.ra, B.rr + 8, round(B.b / 2 - 40));
     return B;
   }
-  const RAND = 6, // wood left all round for the outline cut
-    OBEN = 2, // taken off the upper side, in two passes
-    UNTER = 1.5, // … and off the lower one
-    FLANSCH = 12; // the jaws hold this much of the blank; it goes when the board lies on its face
+  // the blank comes from the saw with the board's length and width; to be planed off: this much on either side, a rough pass and a fine one
+  const OBEN = 1.5,
+    UNTER = 1.5;
   const roh = B => ({
-    l: B.l + 2 * RAND,
-    b: B.b + 2 * RAND,
+    l: B.l,
+    b: B.b,
     h: B.h + OBEN + UNTER,
-    rand: RAND,
-    flansch: FLANSCH,
-    dicke: B.h + UNTER,
+    dicke: B.h + UNTER, // when the upper side is done
     oben: OBEN,
     unter: UNTER,
+    // on its side, from the table: half-way between the lowest cut from above and the highest from below
+    naht:
+      UNTER +
+      (B.h - (B.kante === 'rund' ? 6 : 3) + (B.unten === 'schweizer' ? B.tief : B.unten === 'rund' ? 6 : 3)) / 2,
   });
+  const schraeg = B => (B.unten === 'schweizer' ? B.winkel : 45);
   // steady numbers from whole ones
   function h01(a, b = 0, c = 0) {
     let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 1274126177)) | 0;
@@ -271,5 +285,5 @@ export const FBRETT = (() => {
   // weight of the finished board, kg (oak on end, dry: 0.72 g/cm³ – assumed)
   const kilo = B => (B.l * B.b * B.h * 0.72) / 1e6;
   const flaeche = B => (2 * (B.l * B.b + B.l * B.h + B.b * B.h)) / 1e6;
-  return { VOR, HOLZ, MUSTER, ok, roh, leisten, bild, kontur, umriss, kilo, flaeche, h01, sqrt };
+  return { VOR, HOLZ, MUSTER, ok, roh, schraeg, leisten, bild, kontur, umriss, kilo, flaeche, h01, sqrt };
 })();
