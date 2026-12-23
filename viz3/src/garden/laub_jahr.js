@@ -69,8 +69,9 @@ export const LAUBJAHR = (() => {
     FOLGE = [], // garten-jahr: who follows the day (garden/dorf_jahr.js, garden/boden_jahr.js)
     tmp = new THREE.Color();
   const lin = (r, g, b) => tmp.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
-  // the mean colour of a leaf picture (linear), as it is and with its yellow leaves turned green (LAUBREIN.gruen)
-  function bildMittel(tex) {
+  // the mean colour of a leaf picture (linear), as it is and with its yellow leaves turned green (LAUBREIN.gruen) – both as the leaf material shows
+  // them under the tint `farbe` (natur-baeume: BAUMLICHT.satt); bild: the picture's own
+  function bildMittel(tex, farbe) {
     const im = tex && tex.image;
     if (!im || !im.width || typeof document === 'undefined') return null;
     try {
@@ -95,7 +96,17 @@ export const LAUBJAHR = (() => {
         gruen[2] += tmp.b;
         n++;
       }
-      return n ? { roh: roh.map(v => v / n), gruen: gruen.map(v => v / n) } : null;
+      if (!n) return null;
+      const ton = farbe ? [farbe.r, farbe.g, farbe.b] : undefined,
+        bild = roh.map(v => v / n);
+      return {
+        bild,
+        roh: BAUMLICHT.satt(bild, ton),
+        gruen: BAUMLICHT.satt(
+          gruen.map(v => v / n),
+          ton
+        ),
+      };
     } catch (e) {
       return null;
     }
@@ -253,7 +264,7 @@ export const LAUBJAHR = (() => {
     for (const k of Object.keys(TREES)) {
       const K = TREES[k];
       if (!K || !K.leaf || !LAUBREIN.ARTEN[k]) continue;
-      const B = gelbesBild(K.leaf) ? bildMittel(K.leaf.map) : null,
+      const B = gelbesBild(K.leaf) ? bildMittel(K.leaf.map, K.leaf.color) : null,
         A = {
           art: k,
           K,
@@ -274,8 +285,9 @@ export const LAUBJAHR = (() => {
       nach.set(K.leaf, A);
     }
     // the garden's own trees and bushes (garden/trees.js): within 55 m in TREEG and its groups of the construction phases …
+    // (natur-baeume: not those added in the garden mode, there from the last time – gbau/gb_bestand.js lets them follow, always in the same way)
     TREEG.traverse(o => {
-      if (o.isInstancedMesh && nach.has(o.material)) nimm(nach.get(o.material), o);
+      if (o.isInstancedMesh && nach.has(o.material) && !o.geometry.userData.kit) nimm(nach.get(o.material), o);
     });
     // … and the ring beyond, one mesh per kind in the scene itself (a kind's far cards with its depth material: only trees.js does that)
     for (const o of scene.children) {
@@ -465,10 +477,11 @@ export const LAUBJAHR = (() => {
     let bild = null,
       wirkt = null;
     if (K && A.grund) {
-      const B = A.roh ? { roh: A.roh } : bildMittel(A.grund);
+      const B = bildMittel(A.grund, K.leaf.color);
       if (B) {
-        const c = new THREE.Color(B.roh[0], B.roh[1], B.roh[2]);
+        const c = new THREE.Color(B.bild[0], B.bild[1], B.bild[2]);
         bild = srgb(c.clone().convertLinearToSRGB());
+        c.setRGB(B.roh[0], B.roh[1], B.roh[2]);
         c.multiply(K.leaf.color);
         c.setRGB(c.r * F[0], c.g * F[1], c.b * F[2]);
         wirkt = srgb(c.convertLinearToSRGB());
