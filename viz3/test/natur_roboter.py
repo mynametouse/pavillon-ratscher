@@ -5,7 +5,7 @@
 # wasser: the valve box shut and open, its valves, the mast in the wind, micro sprinklers over a vegetable bed, the wet earth under them.
 # ernte: the net under a real tree of today, then under a planned apple tree in September, apples that roll into the crate. glas: the greenhouse that opens its sashes in the heat and shuts them at night.
 # arm: the trial arm – reaches for a tomato, turns it off, lays it into its crate; the red button, the crate; folded at night.
-# karre: the wheelbarrow comes along, stays where it is told to.
+# karre: the wheelbarrow comes along, stays where it is told to. trommel: a push at the crank, it swings out.
 # huehner: hens in their run, a handful of grain, eggs, up the ramp at dusk, the hatch shut.
 #   python3 viz3/test/run.py --port 9331 --serve natur_roboter:maeher
 # Pictures in out/natur_roboter/.
@@ -453,6 +453,25 @@ with lib.browser() as b:
             E("GAME.step(2, 1)")
             c = K()
             ck('left behind it stays', abs(c['x'] - b_['x']) < 0.15 and abs(c['y'] - b_['y']) < 0.15 and c['d'] > b_['d'] + 1, c)
+        # ---------------------------------------------------------------- the compost drum ----------------------------------------------------------------
+        if teil('trommel'):
+            E("TS.leer(); TS.tag(7, 2, 16); PFPLAN.quelle.wetter = () => ({ regen: 0, nass: 0, temp: 21, hell: 0.9 })")
+            q = J("TS.platz('pf-trommel', {}, [90, 0, 45], -7, 5, -14, 4, 1, 2)")
+            i = E(f"TS.setz('pf-trommel', {{}}, {json.dumps(q)})")
+            steps(6)
+            E("(async () => { await ROBBILD.bereit; return 0; })()")
+            fuss(q['x'] + 2, q['y'] + 2)
+            von(i, [1.25, 1.75, 1.5], [0, 0, 0.55], '85_trommel', 45)
+            E(f"TS.hin({i}, 0.35, 1.1, 0.3, 0)")
+            steps(8)
+            ck('at the crank: turn it', E("TS.taste()") == 'Trommel drehen', E("TS.taste()"))
+            E(f"ROBTROMMELLEBEN.stoss({i})")
+            Z = lambda: J(f"ROBTROMMELLEBEN.DA.get({i}).Z")
+            E("(() => { for (let k = 0; k < 14; k++) ROBTROMMELLEBEN.schritt(0.05); return 0; })()")
+            a = Z()
+            von(i, [1.25, 1.75, 1.5], [0, 0, 0.55], '86_trommel_dreht', 45)
+            E("(() => { for (let k = 0; k < 500; k++) ROBTROMMELLEBEN.schritt(0.05); return 0; })()")
+            ck('it goes round and swings out with the hatch on top', a['a'] > 1.5 and Z()['a'] == 0 and Z()['w'] == 0, [a, Z()])
         ck('no errors on the page', not errs, errs[:4])
     except Exception as e:  # noqa: BLE001 – the pictures so far are worth having
         import traceback

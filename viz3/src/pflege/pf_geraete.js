@@ -189,6 +189,22 @@ export const PFGERAET = (() => {
       zeit: { immer: false, mon: [1, 12], von: 0, bis: 24, tage: [0, 1, 2, 3, 4, 5, 6], wort: 'steht bereit' },
       anbieten: false,
     },
+    // v25-roboter (pflege/rob_trommel.js): nobody forks a heap over
+    trommelkompost: {
+      typ: 'pf-trommel',
+      name: 'Trommelkomposter',
+      tut: ['kompost'],
+      spart: c => ({ gemuese: Math.min(3, ((c.h && c.h.gemuese) || 0) * 0.06) }),
+      wh: 0,
+      liter: 0,
+      preis: [90, 220],
+      braucht: [],
+      grenze: 'Er fasst wenig. Für Laub und Schnittgut eines ganzen Gartens braucht es den Haufen weiterhin.',
+      stand: 'kaufbar',
+      quelle: 'angenommen',
+      zeit: { immer: false, mon: [1, 12], von: 0, bis: 24, tage: [0, 1, 2, 3, 4, 5, 6], wort: 'arbeitet von selbst' },
+      anbieten: false,
+    },
     // v25-roboter (pflege/rob_wasser.js): the clock that opens one circle after the other
     ventilkasten: {
       typ: 'pf-ventile',
