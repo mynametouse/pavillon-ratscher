@@ -217,7 +217,7 @@ export const GGWOCHE = (() => {
     D.fertig = '';
     if (F && k && F.we.id !== we.id) {
       const a = F.we.tage[0];
-      D.fertig = `Nur an Wochenenden gebaut, steht „${vor[0].name}“ am Wochenende ab ${a.d}. ${R.MO[a.m - 1]}${a.y !== we.tage[0].y ? ' ' + a.y : ''}${F.ruht > 1 && F.grund ? `. Dazwischen ruht es an ${F.ruht} Wochenenden: ${F.grund}` : ', wenn es trocken bleibt.'}`;
+      D.fertig = `Nur an Wochenenden gebaut, ist „${vor[0].name}“ am Wochenende ab ${a.d}. ${R.MO[a.m - 1]}${a.y !== we.tage[0].y ? ' ' + a.y : ''} fertig${F.ruht > 1 && F.grund ? `. Dazwischen ruht es an ${F.ruht} Wochenenden: ${F.grund}` : ', wenn es trocken bleibt.'}`;
     } else if (!F && k) D.fertig = `Nur an Wochenenden gebaut, dauert „${vor[0].name}“ länger als ein Jahr.`;
     U.ms = performance.now() - t0;
     return (U.D = D);
@@ -441,9 +441,9 @@ export const GGWOCHE = (() => {
     const h = R.zahl(heute()),
       T = D.tage.filter(t => t.n <= h);
     if (!T.length) return;
-    const P = T.length < D.tage.length ? R.plane({ ...D.o, vor: D.vor, tage: T }) : D.P,
+    const V = T.length < D.tage.length ? R.bisTag(D.P, D.vor, T[T.length - 1].n) : D.P.vor,
       tag = T[T.length - 1].iso,
-      L = P.vor.map((v, i) => ({ v, q: D.dinge[i] })).filter(e => e.v.nrn.length);
+      L = V.map((v, i) => ({ v, q: D.dinge[i] })).filter(e => e.v.nrn.length);
     U.bis = T[T.length - 1].n;
     U.i = 0;
     for (const { v, q } of L)
@@ -464,7 +464,7 @@ export const GGWOCHE = (() => {
           tag,
           titel: `${q.name}: ${v.fertig ? 'fertig' : 'Schritt ' + R.reihe(S.map(s => s.nr))}`,
           text: S.map(s => `${s.nr}. ${s.titel}`).join('\n'),
-          stunden: Math.max(0.5, Math.round(v.std * P.n * 2) / 2),
+          stunden: Math.max(0.5, Math.round(v.std * D.P.n * 2) / 2),
           ...wetterFuers(D, tag),
         },
         true

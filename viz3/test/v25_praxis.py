@@ -163,7 +163,7 @@ with lib.browser() as b:
         e = J("GGTAGEBUCH.alle().map(e => ({ tag: e.tag, titel: e.titel, stunden: e.stunden, bau: e.bau && e.bau.name, text: e.text, wetter: e.wetter, grad: e.grad }))")
         print('tagebuch', json.dumps(e, ensure_ascii=False)[:900], flush=True)
         s = next((x for x in e if 'Geräteschuppen' in x['titel']), None)
-        ck('„Geschafft“ on Saturday evening: a page in the diary with the steps of Saturday, the hours of all hands, the weather', s and s['stunden'] > 10 and s['tag'] == '2027-04-24' and '1. ' in s['text'] and 'Rückwand' in s['text'] and 'Löcher' not in s['text'] and s['wetter'] == 'regen' and s['grad'] == 10, json.dumps(s, ensure_ascii=False)[:400])
+        ck('„Geschafft“ on Saturday evening: a page in the diary with the steps of Saturday, the hours of all hands, the weather', s and s['stunden'] > 10 and s['tag'] == '2027-04-24' and '1. ' in s['text'] and 'Rückwand' in s['text'] and 'Vorderwand' in s['text'] and 'Löcher' not in s['text'] and s['wetter'] == 'regen' and s['grad'] == 10, json.dumps(s, ensure_ascii=False)[:400])
         bild('w4_tagebuch')
         E("GGTAGEBUCH.zu()"); ruhe()
         so, f = J(PLAN), J(FENSTER)

@@ -361,3 +361,30 @@ test('on the days themselves: Saturday the shops are still open, what is done is
   assert.deepEqual([W2[0].name, W2[0].text], ['Nächstes Wochenende', 'Sa 1. bis So 2. Mai']);
   assert.equal(R.wochenenden('2027-04-21', 54).length, 54);
 });
+
+test('cut off after a day: the whole plan is what plane says, Saturday alone is what stood on the sheet for Saturday', () => {
+  let z0 = 11;
+  const zufall = () => ((z0 = (z0 * 1103515245 + 12345) & 0x7fffffff) >> 8) / (0x7fffffff >> 8);
+  for (let k = 0; k < 24; k++) {
+    const V = [vorhaben(['schuppen', 'pergola', 'laube', 'hochbeet'][k % 4], Math.floor(zufall() * 14)), vorhaben('gartenbank')],
+      nass = { nacht: 5, vm: { T: 9, P: zufall() < 0.5 ? 8 : 0 }, nm: { T: 9, P: zufall() < 0.5 ? 8 : 0 } },
+      D = blatt(V, '2027-04-21', { n: 1 + (k % 5), wetter: [nass, SCHOEN] }),
+      n = D.P.tage.length,
+      ende = R.bisTag(D.P, V, D.P.tage[n - 1].tag.n);
+    D.P.vor.forEach((v, p) => {
+      const e = ende[p];
+      assert.equal(e.bis, v.bis, `${k} ${v.name}`);
+      assert.deepEqual(e.nrn, v.nrn);
+      assert.ok(Math.abs(e.std - v.std) < 1e-6 && e.fertig === v.fertig, `${e.std} ${v.std}`);
+      assert.ok(Math.abs((e.rest || 0) - (v.rest || 0)) < 1e-6, `${k} ${v.name}: rest ${e.rest} ${v.rest}`);
+      assert.deepEqual([...e.vorab].sort(), [...v.vorab].sort());
+      if (v.bereit) assert.ok(Math.abs(e.bereit - v.bereit) < 1e-6, `${e.bereit} ${v.bereit}`);
+    });
+    // Saturday, then Sunday from there: nothing twice, nothing lost
+    const sa = R.bisTag(D.P, V, D.P.tage[0].tag.n),
+      nrSa = new Set(D.P.tage[0].zeilen.filter(z => z.art === 'schritt').map(z => z.p + ':' + z.nr));
+    assert.equal(sa.reduce((s, v) => s + v.nrn.length, 0), nrSa.size);
+    const so = R.plane({ vor: V.map((v, p) => ({ ...v, ab: sa[p].bis, rest: sa[p].rest, vorab: sa[p].vorab, bereit: sa[p].bereit })), n: 1 + (k % 5), tage: D.tage.slice(1) });
+    so.vor.forEach((v, p) => assert.ok(v.bis >= sa[p].bis && Math.abs(v.bis - D.P.vor[p].bis) <= 1, `${k} ${v.name}: ${v.bis} against ${D.P.vor[p].bis}`));
+  }
+});

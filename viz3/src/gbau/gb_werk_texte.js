@@ -1405,7 +1405,7 @@ export const GBWTEXT = (() => {
       [
         `${c.n > 1 ? c.n + ' Kanthölzer' : '1 Kantholz'} 8 × 14, ${m(c.l)}`,
         ...(c.quer ? [`2 Kanthölzer 8 × 14, ${m(c.lq)}`] : []),
-        'Winkel',
+        'Winkel, zwei je Pfosten', // v25-praxis
       ]
     );
   // c: { n }

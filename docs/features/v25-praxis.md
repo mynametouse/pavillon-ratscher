@@ -11,8 +11,8 @@ was muss ins Auto?
 
 - Welches Wochenende (vor und zurück), wie viele Leute (dieselbe Wahl wie in „Echt bauen“), was gebaut wird (bis zu fünf Dinge, das wichtigste
   zuerst), wie weit es ist, eigenes Holz ja oder nein.
-- Ein Satz, was am Ende steht: „Am Sonntagnachmittag liegt der Boden.“ Darunter: „Nur an Wochenenden gebaut, steht der Schuppen am Wochenende
-  ab 15. Mai.“
+- Ein Satz, was am Ende steht: „Am Sonntagnachmittag liegt der Boden.“ Darunter: „Nur an Wochenenden gebaut, ist der Schuppen am Wochenende
+  ab 15. Mai fertig.“
 - Die zwei Tage mit Uhrzeiten. Gerechnet wird mit Tageslicht, Pausen, der Vorhersage und den Wartezeiten von Beton und Farbe.
   - Regen: niemand auf dem Dach. Wände werden liegend unter Dach gebaut, Fassadenbretter vorgestrichen.
   - Frost: kein Beton, keine Farbe. Der Satz sagt, warum es wartet.
@@ -104,3 +104,15 @@ Ist ein Entwurf zu groß für einen Link (über 8.000 Zeichen), sagt es das Fens
 - `test/v25_teilen.py`: zwei Browser, die nichts voneinander wissen; der zweite bekommt genau den Garten des ersten.
 - Erwartungen geändert, weil die Preise jetzt stimmen: `natur_budget` (Beträge werden aus der Preisliste abgeleitet), `garten_listen`, `garten_heft`
   (ein Brett, das breiter ist als die Ware, zählt als zwei halbe).
+
+## Für den Lead
+
+- **Mischen:** Konflikt nur in `gbau/gb_liste.js`, eine Zeile, mit den Zweigen, die Maschinen mitbringen. Richtig ist beides zusammen:
+  `const klein = (holzEur + restEur - fertig) * GBKAUF.anteil(B.typ),`. In `feat/natur-v25` steht es schon so.
+- **Preise sind gestiegen.** Wer Beträge fest in Tests oder Texte schreibt, wird rot. Bitte aus `GBLISTE.summe` oder `GBBUDGET.stufen` ableiten.
+- **Für „Was ist neu?“** ein Vorschlag: „Dieses Wochenende: Wer kommt, was schafft ihr, was muss ins Auto?“ (Werkzeuge) und „Zeig deinen Garten: Link
+  kopieren und verschicken“ (Klick auf den Buchstaben des Entwurfs).
+- **Bitte einmal am echten Rechner ansehen:** die Druckseite im Browser von Falko und die Vorhersage. Testbrowser fragen kein Wetter ab, dort steht ein
+  Ersatz.
+- **Falko fragen:** Stimmen die Preise mit seinen Händlern? Baut er wirklich nur an Wochenenden? Wie viele kommen meistens (vorgewählt sind vier)?
+- Bilder: `/home/claude/natur/tafel/bilder/praxis_1` bis `praxis_7`.

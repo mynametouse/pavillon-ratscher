@@ -527,6 +527,7 @@ export const GGWOREIN = (() => {
             a = h,
             // (ahead of its turn only as long as the bad weather lasts: till noon, then one looks again)
             stopp = vorab && h < 12.4 ? min(bis, 12.5) : bis;
+          const std0 = q.std;
           let l = m / 60;
           while (l > 1e-6 && h < stopp - 1e-6) {
             h = nachPause(h);
@@ -551,6 +552,8 @@ export const GGWOREIN = (() => {
           if (vz && vz.art === 'schritt' && vz.p === p && vz.i === j && a - vz.bis < 1.05) {
             vz.bis = h;
             vz.offen = l > 1e-3;
+            vz.rest = l * 60;
+            vz.std += q.std - std0;
           } else
             Z.push({
               art: 'schritt',
@@ -564,6 +567,8 @@ export const GGWOREIN = (() => {
               vorab,
               weiter: r0 != null,
               offen: l > 1e-3,
+              rest: l * 60, // minutes of it left
+              std: q.std - std0, // hours worked on it, without the breaks
               min: m,
               leise: t.ruhe && sg(p, j) > 0.06 && !leise.has(key),
             });
@@ -646,6 +651,37 @@ export const GGWOREIN = (() => {
         };
       }),
     };
+  }
+  // the same plan as it stands after a day (n: days since 1970): on Saturday evening only Saturday is done. vor: what plane was given → as plane().vor
+  function bisTag(P, vor, n) {
+    const Z = P.tage
+      .filter(t => t.tag.n <= n)
+      .flatMap(t => t.zeilen.filter(z => z.art === 'schritt').map(z => ({ z, tag: t.tag })));
+    return P.vor.map((v, p) => {
+      const S = v.W.schritte,
+        L = Z.filter(e => e.z.p === p),
+        // (the last word on a step counts: begun on one day, finished on the next)
+        M = new Map(L.map(e => [e.z.i, e])),
+        fertig = new Set([
+          ...((vor[p] && vor[p].vorab) || []),
+          ...[...M].filter(([, e]) => !e.z.offen).map(([i]) => i),
+        ]);
+      let i = v.ab;
+      while (fertig.has(i)) i++;
+      const e = M.get(i - 1),
+        offen = M.get(i);
+      return {
+        ...v,
+        nrn: [...M.keys()].map(k => S[k].nr).sort((a, b) => a - b),
+        bis: i,
+        rest: offen && offen.z.offen && !offen.z.vorab ? offen.z.rest : null,
+        vorab: [...fertig].filter(k => k > i),
+        bereit: e && S[i - 1].warten >= 1 ? e.tag.n * 24 + e.z.bis + S[i - 1].warten : 0,
+        std: L.reduce((s, q) => s + q.z.std, 0),
+        geschafft: i - v.ab,
+        fertig: i >= S.length,
+      };
+    });
   }
   // one weekend after the other, as if each went as planned: [{ we, P (plane), vor: what each begins with }], till everything stands or the weekends are at an end.
   // The first ones with the forecast H, the later ones as these weeks usually are
@@ -1359,6 +1395,7 @@ export const GGWOREIN = (() => {
     GARTEN,
     ohnePlan,
     abNach,
+    bisTag,
     kette,
     fertigAm,
     blatt,
