@@ -283,6 +283,9 @@ def main():
                     if not weg:
                         break
                     print('CLEARED', weg['text'], flush=True)
+                # (they went a few steps before its open side, there they would stand in the picture)
+                E("GBAU.bestand(Object.fromEntries(['h:jung-berry', 'h:jung-apple', 'h:jung-red', 'h:pflanzloecher'].map(k => [k, { weg: true }])))")
+                steps(4)
                 ids = []
                 for typ, dx, dy, fr, o in (HALLE if neu else HAUS):
                     x = X + dx * math.cos(a) + dy * math.sin(a)
@@ -292,7 +295,7 @@ def main():
                 steps(12)
                 r = J(f"[...{json.dumps(ids)}, {drau}].map(i => {{ const L = GB3D.LIVE.get(i), it = GBAU.state.items.find(q => q.id === i); return [it.typ, !!(it.o && it.o.spaene), +(L.group.position.y - (KERN.ground(it.x, it.y) || 0)).toFixed(3)]; }})")
                 # the top of the hall's own floor over the lawn
-                boden = J(f"(() => {{ const L = GB3D.LIVE.get({h}), z = L.B.zf; return Number.isFinite(z) ? L.group.position.y + z - ({GZ}) : null; }})()")
+                boden = J(f"(() => {{ const L = GB3D.LIVE.get({h}), P = L.B.parts.filter(p => /^(Bodenplatte|Gehwegplatte|Kiesboden)$/.test(p.bt) && p.a); return P.length ? L.group.position.y + Math.max(...P.map(p => p.a[5])) - ({GZ}) : null; }})()")
                 print('HALL', 'werkschuppen' if neu else 'pulthaus', json.dumps(r), flush=True)
                 ck('under the roof every machine lets its chips lie, on the lawn none', all(q[1] for q in r[:-1] if q[0] != 'ws-rohr') and not r[-1][1], json.dumps(r))
                 ck('every machine stands on the floor, the one outside on the lawn', all((abs(q[2] - boden) < 0.004 if boden is not None else q[2] > 0.02) for q in r[:-1]) and abs(r[-1][2]) < 0.02, json.dumps([boden, r]))

@@ -56,6 +56,10 @@ export const MODSTOFF = (() => {
     float mwP = mwK == 11 ? 1.55 : 1.0;
     vec4 mw1 = texture2D( uMW, mwU * 2.0 * mwP ), mw2 = texture2D( uMW, mwU.yx * 0.43 * mwP + 0.17 );
     vec4 mw3 = texture2D( uMW, mwX ), mw4 = texture2D( uMW, mwY ), mwB = texture2D( map, mwU );
+    // sawdust: from farther off the fine pattern is one even tone; there every grain, as large as a pixel or two, has a number of its own
+    vec2 mwW = fwidth( mwU );
+    float mwG = max( mwW.x, mwW.y ), mwZ = exp2( ceil( log2( max( 0.003, 1.2 * mwG ) ) ) );
+    mwZ = fract( sin( dot( mod( floor( mwU / mwZ ), 512.0 ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
     if ( mwK == 0 ) {
       mwC *= 0.93 + 0.14 * mw2.g; mwC *= 1.0 - 0.22 * smoothstep( 0.58, 0.95, mw2.a );
       mwC = mix( mwC, mwC * 1.35 + 0.025, 0.30 * smoothstep( 0.55, 0.95, mw1.r ) );
@@ -81,8 +85,9 @@ export const MODSTOFF = (() => {
     } else if ( mwK == 9 ) {
       mwC *= 0.76 + 0.34 * mw2.g + 0.12 * mw1.b; mwR = 0.96;
     } else if ( mwK == 10 ) {
-      // a heap thins out grain by grain: here the fourth number says how near its edge is
-      if ( mwD > 0.03 && mwD > 0.14 + 0.44 * mw4.b + 0.42 * mw4.g ) discard;
+      // a heap thins out grain by grain, here more, there less: the fourth number says how near its edge is
+      float z = mix( clamp( 1.7 * ( mw4.b + mw4.g ) - 1.2, 0.0, 1.0 ), mwZ, smoothstep( 0.0008, 0.0024, mwG ) );
+      if ( mwD > 0.03 && z > ( 1.0 - smoothstep( 0.02, 0.86, mwD * ( 0.55 + 0.9 * mw1.g ) ) ) * ( 1.0 - smoothstep( 0.66, 0.94, mwD ) ) ) discard;
       mwC *= 0.46 + 0.52 * mw3.b + 0.30 * mw3.g + 0.22 * mw1.g; mwR = 1.0; mwD = 0.0;
     } else if ( mwK == 11 ) {
       mwC *= mwB.rgb; mwR = 0.42;

@@ -301,7 +301,7 @@ export const MODZUSCHNITT = (() => {
     // a strip lies at the fence, half cut
     S.teil('Leiste');
     S.kasten('eiche', b + 0.004, f - 0.001, 0.13, 0.62, z + 0.0008, z + 0.036, { k: 0.0015, lang: 'y' });
-    S.flaeche('brettstirn', 'y', 0.621, [[b + 0.004, z], [f - 0.001, z], [f - 0.001, z + 0.036], [b + 0.004, z + 0.036]], [b, b + 0.13, z, z + 0.036], 1); // prettier-ignore
+    S.flaeche('brettstirn', 'y', 0.621, [[b + 0.004, z], [f - 0.001, z], [f - 0.001, z + 0.036], [b + 0.004, z + 0.036]], [b, f, z, z + 0.036], 1); // prettier-ignore
     // dust pipe at the back, motor cable, chips
     S.teil('Absaugstutzen');
     S.zyl('schwarz', [b, -0.27, 0.2], 0.052, 0.06, { ax: [0, -1, 0], seg: 18 });

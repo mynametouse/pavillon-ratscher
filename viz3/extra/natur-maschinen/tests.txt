@@ -1,4 +1,4 @@
-# V25 maschinen: the machines in the rebuilt workshop; the shelf, a window, the duct, switching on, the watching; the sawmill in its lengths (each machine by itself: v25_maschinen, all together: v25_maschinen:werkstatt)
+# V25 maschinen: the machines in the rebuilt workshop; the shelf, a window, the duct, switching on, the watching; two cards anew (each machine by itself: v25_maschinen, all together: v25_maschinen:werkstatt, the sawmill in its lengths: v25_maschinen:saege)
 v25_maschinen:halle
 v25_maschinen:fenster
-v25_maschinen:saege
+v25_maschinen_bilder
