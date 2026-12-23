@@ -14,7 +14,7 @@ import { GSEATS, rng } from './garten_kit.js';
 import { FENCE_MAT } from './fences.js';
 import { ortBei, ortVon, worldOf } from './site_base.js';
 import { LAGE } from '../core/gartenrahmen.js';
-import { krume } from './boden_alt.js'; // natur-aussen
+import { krume, trittplatten } from './boden_alt.js'; // natur-aussen
 import { canvasTex } from './hof_hubert.js'; // v25-blick
 import { heuteAn, heuteAus } from './heute_reg.js'; // garten-bestand (V20t): each thing below its own group (HEUTE)
 import { BAUMJUNG } from './baum_jung.js'; // natur-baeume
@@ -338,14 +338,33 @@ heuteAn('terrasse', 'Plattenterrasse am Bach', {
       null,
     ]);
   };
-  // 5 × 5 slabs of 44 cm, a few a shade lighter or darker, sunk to 2 cm above the lawn
-  const SLABS = [0xa9a8a2, 0x9d9b94, 0xb3b1aa].map(c => plain({ color: c, roughness: 0.92 }));
-  for (let i = 0; i < 5; i++)
-    for (let j = 0; j < 5; j++) {
-      const c0 = -T.ht + i * 0.44 + 0.01,
-        d0 = -T.ho + j * 0.44 + 0.01;
-      box(c0, c0 + 0.42, d0, d0 + 0.42, -0.03, 0.02, SLABS[(i * 7 + j * 3) % 3], { cast: false });
-    }
+  // 5 × 5 slabs of 44 cm, sunk to 2 cm above the lawn (v25-blick: worn, none quite level, earth and moss along their edges – in three plain greys they
+  // shone out of the grass like a bathroom floor)
+  {
+    const L = [],
+      s = u[0] * n[1] - u[1] * n[0] > 0 ? -1 : 1; // (which way round the brook's frame is)
+    for (let i = 0; i < 5; i++)
+      for (let j = 0; j < 5; j++)
+        L.push({
+          x: s * (-T.ht + i * 0.44 + 0.22),
+          a: -T.ho + j * 0.44 + 0.22,
+          w: 0.212,
+          t: 0.212,
+          z: 0.02 + 0.004 * Math.sin(i * 2.3 + j * 4.1),
+          dick: 0.05,
+          bild: (i * 7 + j * 3) % 5,
+          um: (i + 2 * j) % 3 === 1,
+        });
+    const m = trittplatten(L, null, { bilder: 5, n: 16 }).platten,
+      X = new THREE.Vector3(s * u[0], 0, -s * u[1]),
+      Y = new THREE.Vector3(0, 1, 0),
+      [x, y] = tp(0, 0);
+    m.geometry.applyMatrix4(
+      new THREE.Matrix4().makeBasis(X, Y, new THREE.Vector3().crossVectors(X, Y)).setPosition(x, 0, -y)
+    );
+    m.castShadow = false;
+    scene.add(m);
+  }
   // the bench: two seats and the table between, along the terrace's west edge, backrest to the west; green paint
   const green = plain({ color: 0x3f8f45, roughness: 0.55 }),
     bt = -T.ht - 0.38; // the bench's middle line
