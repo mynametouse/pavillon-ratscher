@@ -5,6 +5,7 @@
 // Made by gg/gg_pflege.js: GGPFSEITEN.neu(H) with H = { U: its state, esc, std, zeichen, preisWort, weg, getan, neu: draw the page again }
 //   → { urlaub(), automatik(), probe(), zeigTag(d), spiele(an?), aus(), klick(hat) → true when it was theirs, tag(v) the slider }
 import { SAVE } from '../core/save.js';
+import { P } from '../game/walkable.js';
 import { VSWETTER } from '../vs/vs_wetter.js';
 import { VSNUTZ } from '../vs/vs_nutzung.js';
 import { VSKERN } from '../vs/vs_kern.js';
@@ -162,7 +163,7 @@ export const GGPFSEITEN = (() => {
       }</div>`;
       h += `<div class="gg-pf-gesch">${V[wer].saetze.map(q => `<p>${esc(q)}</p>`).join('')}</div>`;
       // what would help and is not there yet
-      const rat = V.rat.map(id => (U.L || []).find(w => w.id === id)).filter(w => w && !w.an && !getan(w.id));
+      const rat = V.rat.map(id => H.finde(id, true)).filter(w => w && !w.an && !getan(w.id));
       if (rat.length)
         h += `<h6>Das würde helfen</h6><ul class="gg-pf-bund">${rat
           .map(
@@ -187,6 +188,18 @@ export const GGPFSEITEN = (() => {
       if (w) w.textContent = tagWort(t);
       if (r && +r.value !== u.tag) r.value = u.tag;
     }
+    // from high above one sees neither grass nor leaves: „Im Garten ansehen“ goes near once, to the bed that suffers first, else to where the mower would go
+    function hin() {
+      const F = window.GG;
+      if (!F || !F.on || !F.ansicht || F.ansichtNow() === 'fuss' || (P.mode === 'orbit' && P.r < 20)) return;
+      const V = probe(),
+        B = V.ohne.beete
+          .filter(b => typeof b.id === 'number' && Number.isFinite(b.x))
+          .sort((a, b) => (a.haengt || 99) - (b.haengt || 99))[0],
+        g = (U.E.heute && U.E.heute.glasOrt) || null,
+        o = B || g;
+      if (o) F.ansicht('vogel', { fokus: { x: o.x, y: o.y, gr: B ? 3.4 : 5, h: 0.8, klein: true } });
+    }
     function halt() {
       clearTimeout(u.spielt);
       const lief = !!u.spielt;
@@ -197,6 +210,7 @@ export const GGPFSEITEN = (() => {
       halt();
       if (an) {
         const n = probe().tage.length;
+        if (!u.tag) safe(hin);
         if (u.tag >= n) u.tag = 0;
         const weiter = () => {
           if (!U.an || U.seite !== 'urlaub') return halt();
@@ -325,7 +339,7 @@ export const GGPFSEITEN = (() => {
         h +=
           `<li${E.id ? ` data-ding="${E.id}" role="button" tabindex="0"` : ''}><p><b>${esc(E.name)}</b><span class="gg-chip sm ${lv}">${wort}</span></p>${streifen(E, S)}<p class="s">${esc(satz || E.satz)}</p>` +
           (J && m === jetzt && !satz
-            ? `<p class="j">Jetzt: ${esc(J.warum)}${J.naechst ? `, ${esc(J.naechst)}` : ''}</p>`
+            ? `<p class="j">Jetzt: ${esc(J.warum)}${J.naechst && !/^beginnt/.test(J.warum) ? `, ${esc(J.naechst)}` : ''}</p>`
             : '') +
           (fix ? `<button type="button" class="gg-btn sm" data-fix="${fix}:${E.id}">${FIX[fix]()}</button>` : '') +
           '</li>';

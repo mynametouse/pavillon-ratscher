@@ -1,9 +1,10 @@
 // ===================== v25-pflege 11: nobody was there for some weeks – seen in the garden (GGPFBILD) =====================
-// What pflege/pf_urlaub.js has worked out for a day, shown in the 3D garden: the lawn as high as it stands then (kinds of ground of the vegetation template,
-// window.SITE_KLASSE: short 3–5 cm, ankle-high, a sward), short where the mower goes; beds that hang and turn brown (their plants sink a little and take a tint
+// What pflege/pf_urlaub.js has worked out for a day, shown in the 3D garden: the lawn as high as it stands then – kinds of ground of the vegetation template
+// (window.SITE_KLASSE) and, day by day to the centimetre, their row in the table of the blades (bewuchs/bw_halm.js) –, short where the mower goes; beds that hang and turn brown (their plants sink a little and take a tint
 // – copies of the materials with the same program, nothing is compiled); the calendar stands on the month one asks about. Leaving puts all of it back.
 //   GGPFBILD.zeig(Z, { m, gebiete })   Z = PFURLAUB.zustand(V, d), m: 1 … 12, gebiete: outlines the mower keeps short
 //   GGPFBILD.weg()                     as it was · .an
+//   GGPFBILD.wachse(ids, ab)           what has just been planted grows in, ab ms from now (two seconds; not with „less motion“)
 import * as THREE from 'three';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
@@ -16,7 +17,7 @@ import { GBKARTEN } from '../gbau/gb_karten.js';
 import { GBSTAUDE } from '../gbau/gb_staude.js';
 import { GB3D } from '../gbau/gb_3d.js';
 export const GGPFBILD = (() => {
-  const U = { an: false, alt: null, m: 0, gras: '', nah: true };
+  const U = { an: false, alt: null, m: 0, gras: '', cm: 0, mahd: 0, nah: true };
   const safe = (f, d) => {
     try {
       return f();
@@ -41,12 +42,31 @@ export const GGPFBILD = (() => {
     GBKARTEN.halte(GBKARTEN.doy());
   }
   // ---------------- the lawn ----------------
-  const LAWN = [1, 17, 18, 31, 4],
-    klasse = cm => (cm < 7.5 ? 17 : cm < 18 ? 18 : 31);
+  const LAWN = [1, 17, 18],
+    zeile = () => {
+      const t = window.BWHALM && window.BWHALM.U && window.BWHALM.U.tBwK && window.BWHALM.U.tBwK.value;
+      return t ? { t, T: t.image.data, w: t.image.data.length / 32 } : null;
+    };
+  // Falko's own lawn is a kind of its own that nobody mows but the player (18): its row says how high it stands today
+  function halm() {
+    const Z = zeile();
+    if (!Z || !U.an || !(U.cm > 0)) return;
+    const o = 18 * Z.w,
+      h = U.cm / 100;
+    if (Math.abs(Z.T[o + 1] - h) > 1e-4) {
+      Z.T[o + 1] = h;
+      Z.t.needsUpdate = true;
+      markDirty();
+    }
+    // what has been mown on foot has grown again too
+    const M = window.BWHALM.U.uBwM && window.BWHALM.U.uBwM.value;
+    if (M && M.z) [U.mahd, M.z] = [M.z, 0];
+  }
   function gras(cm, robo, gebiete) {
-    const k = klasse(cm),
-      r = robo !== null && robo !== undefined && gebiete && gebiete.length ? klasse(robo) : 0,
-      key = k + ':' + r + ':' + (r ? gebiete.length : 0);
+    U.cm = cm;
+    halm();
+    const r = robo !== null && robo !== undefined && gebiete && gebiete.length ? 17 : 0,
+      key = '18:' + r + ':' + (r ? gebiete.length : 0);
     if (key === U.gras) return;
     U.gras = key;
     const S = GPLAN.site(),
@@ -62,8 +82,10 @@ export const GGPFBILD = (() => {
         r: { c: [(x0 + x1) / 2, (y0 + y1) / 2], az: 90, hx: (x1 - x0) / 2, hy: (y1 - y0) / 2, P },
       };
     };
-    if (S && S.boundary) KL.push(Object.assign({ id: 'pflege:gras', rang: -1, nur: LAWN, k }, rect(S.boundary)));
-    if (r) for (const P of gebiete) KL.push(Object.assign({ id: 'pflege:gras', rang: 1, nur: LAWN, k: r }, rect(P)));
+    if (S && S.boundary) KL.push(Object.assign({ id: 'pflege:gras', rang: -1, nur: LAWN, k: 18 }, rect(S.boundary)));
+    if (r) for (const P of gebiete) KL.push(Object.assign({ id: 'pflege:gras', rang: -0.5, nur: LAWN, k: r }, rect(P)));
+    // (what is planned lies over it: a meadow stays a meadow)
+    KL.sort((a, b) => (a.rang || 0) - (b.rang || 0));
     if (GRASS.onFoot) GRASS.onFoot();
   }
   function aus(KL) {
@@ -137,10 +159,69 @@ export const GGPFBILD = (() => {
       e.m.position.y = e.py + Math.max(0, e.z0) * e.sy * (1 - SINKT[s]); // (it sinks onto its bed, not into the ground)
     }
   }
+  // ---------------- what has just been planted grows in: two seconds, once the camera is there ----------------
+  const W2 = { L: [], t0: 0, zeile: null };
+  const ruhig = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function wachse(ids, ab = 900) {
+    if (W2.L.length) fertig();
+    if (ruhig() || U.an || !ids || !ids.length) return 0;
+    W2.t0 = performance.now() + ab;
+    W2.L = ids.map(id => ({ id, M: null }));
+    // the blades of a new meadow: their kind of ground, unless another meadow shares it
+    const KL = window.SITE_KLASSE || [],
+      neu = new Set(ids.map(id => 'gbau:' + id));
+    W2.zeile = KL.some(q => q.k === 31 && !neu.has(q.id)) ? null : { ids: neu, h: 0 };
+    return ids.length;
+  }
+  function wachsen() {
+    const f = (performance.now() - W2.t0) / 2200;
+    if (f >= 1) return fertig();
+    const k = f <= 0 ? 0.03 : 0.03 + 0.97 * (1 - (1 - f) ** 2.4);
+    for (const e of W2.L) {
+      if (!e.M) {
+        const L = GB3D.LIVE.get(e.id);
+        if (!L) continue; // (not built yet: it comes within a few frames)
+        e.M = [];
+        for (const m of L.group.children)
+          if (m.isMesh && pflanze(m.material)) {
+            if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+            const z = m.geometry.boundingBox ? Math.max(0, m.geometry.boundingBox.min.y) : 0;
+            e.M.push({ m, sy: m.scale.y, py: m.position.y, z });
+          }
+        if (e.M.length && window.GBBUENDEL) window.GBBUENDEL.zieht(e.id);
+      }
+      for (const q of e.M) {
+        q.m.scale.y = q.sy * k;
+        q.m.position.y = q.py + q.z * q.sy * (1 - k);
+      }
+    }
+    const Z = W2.zeile && zeile();
+    if (Z && (window.SITE_KLASSE || []).some(q => W2.zeile.ids.has(q.id) && q.k === 31)) {
+      const o = 31 * Z.w;
+      if (!W2.zeile.h) W2.zeile.h = Z.T[o + 1];
+      Z.T[o + 1] = Math.max(0.03, W2.zeile.h * k);
+      Z.t.needsUpdate = true;
+    }
+    markDirty();
+  }
+  function fertig() {
+    for (const e of W2.L) {
+      for (const q of e.M || []) {
+        q.m.scale.y = q.sy;
+        q.m.position.y = q.py;
+      }
+      if (e.M && e.M.length && window.GBBUENDEL) window.GBBUENDEL.steht(e.id);
+    }
+    if (W2.zeile && W2.zeile.h) safe(() => window.BWHALM.day(window.BWHALM.U.uBwP.value.x));
+    W2.L = [];
+    W2.zeile = null;
+    markDirty(true);
+  }
   // ---------------- on, off ----------------
   function zeig(Z, o) {
     if (!Z) return weg();
     if (!U.an) {
+      if (W2.L.length) safe(fertig);
       U.an = true;
       U.nah = GBSTAUDE.S.an;
       GBSTAUDE.schalte(false); // (the near models know no thirst: from near one sees the same as from far)
@@ -162,6 +243,14 @@ export const GGPFBILD = (() => {
     STOFF.clear();
     aus((window.SITE_KLASSE = window.SITE_KLASSE || []));
     U.gras = '';
+    U.cm = 0;
+    safe(() => {
+      const H = window.BWHALM;
+      if (!H) return;
+      if (U.mahd) H.U.uBwM.value.z = U.mahd;
+      U.mahd = 0;
+      H.day(H.U.uBwP.value.x);
+    });
     if (GRASS.onFoot) safe(() => GRASS.onFoot());
     GBSTAUDE.schalte(U.nah);
     if (U.alt) {
@@ -176,6 +265,11 @@ export const GGPFBILD = (() => {
     markDirty(true);
     return true;
   }
+  // (the table is written anew when the calendar turns)
+  KERN.tick(() => {
+    if (U.an) halm();
+    if (W2.L.length) safe(wachsen);
+  }, 'gg_pflege_bild');
   window.addEventListener('pagehide', () => {
     // (the game keeps its own day)
     if (U.alt) {
@@ -190,11 +284,12 @@ export const GGPFBILD = (() => {
   return {
     zeig,
     weg,
+    wachse,
     get an() {
       return U.an;
     },
     get stand() {
-      return { an: U.an, m: U.m, gras: U.gras, welk: [...WELK].map(([id, W]) => [id, W.stufe, W.M.length]) };
+      return { an: U.an, m: U.m, gras: U.gras, cm: U.cm, welk: [...WELK].map(([id, W]) => [id, W.stufe, W.M.length]) };
     },
   };
 })();

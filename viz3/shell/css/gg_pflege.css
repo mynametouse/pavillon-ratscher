@@ -91,6 +91,14 @@ body[data-ggpflege="1"] #ggbib,body[data-ggpflege="1"] .gg-griff-schnell{display
 .gg-pf-bund i{flex:none;font-style:normal;color:var(--muted)}
 [data-reicht] .gg-pf-r{margin-top:0}
 [data-reicht] .gg-pf-r b{font-size:14.5px}
+/* what is left to do, season by season */
+#ggpflege [data-reicht]{display:flex;flex-direction:column;gap:12px}
+.gg-pf-jz li{display:grid;grid-template-columns:66px 1fr auto;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:12.5px;line-height:1.35}
+.gg-pf-jz li:last-child{border-bottom:1px solid var(--line)}
+.gg-pf-jz b{font-weight:600}
+.gg-pf-jz i{font-style:normal;color:var(--muted)}
+#ggpflege .gg-pf-weiter{align-self:flex-start}
+#ggpflege .gg-note{padding:9px 11px;border-radius:10px;font-size:13px}
 /* the holiday */
 .gg-pf-wahl{display:flex;flex-direction:column;gap:7px}
 #ggpflege .gg-pf-wahl .gg-row{gap:5px}
@@ -120,7 +128,7 @@ body[data-ggpflege="1"] #ggbib,body[data-ggpflege="1"] .gg-griff-schnell{display
 #ggpflege .gg-pf-bund .gg-btn{flex:none;align-self:center}
 /* who does what when */
 .gg-pf-kopf{display:flex;flex-direction:column;gap:5px}
-.gg-pf-wt{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:-10px;font-size:11px;color:var(--muted)}
+.gg-pf-wt{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:-10px;text-align:center;font-size:11px;color:var(--muted)}
 .gg-pf-team>li{padding:8px 0;border-top:1px solid var(--line);cursor:pointer}
 .gg-pf-team>li:last-child{border-bottom:1px solid var(--line)}
 .gg-pf-team p:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}

@@ -66,6 +66,11 @@ with lib.browser() as b:
             h1 = J("GGPFLEGE.stand.R.h"); m = J("GBAU.state.items.filter(i => i.typ === 'wiese-frei').length")
             ck('„Einbauen“: the meadow lies in the draft, the hours are fewer', m >= 1 and h1 < h0 - 1, json.dumps([n0, m, h0, h1]))
             ck('the adviser has nothing against it', J("GBAU.warnings.filter(w => w.lvl === 'warn').map(w => w.text)") == [], json.dumps(J("GBAU.warnings.map(w => w.lvl + ' ' + w.text)"), ensure_ascii=False))
+            # the camera looks at the largest piece from near, and what was planted has grown in
+            KAM = "({ m: P.mode, r: +P.r.toFixed(1), d: +Math.min(...GBAU.state.items.filter(i => i.typ !== 'leitung').map(i => Math.hypot(i.x - P.tgt[0], i.y - P.tgt[1]))).toFixed(1) })"
+            warte("GBAU.state.items.filter(i => i.typ === 'wiese-frei').every(i => (GB3D.LIVE.get(i.id) || { group: { children: [] } }).group.children.every(m => m.scale.y > 0.999))", 30); steps(10)
+            k = J(KAM); hoch = J("GBAU.state.items.filter(i => i.typ === 'wiese-frei').map(i => (GB3D.LIVE.get(i.id) || { group: { children: [] } }).group.children.map(m => +m.scale.y.toFixed(3)))")
+            ck('the camera looks at the new meadow from near, it has grown in', k['m'] == 'orbit' and k['d'] < 2 and k['r'] < 40 and all(abs(v - 1) < 0.01 for L in hoch for v in L), json.dumps([k, hoch]))
             shot('5_wiese')
             pg.click('#ggpflege [data-zurueck="wiese"]', timeout=20000); warte("!!GGPFLEGE.stand.L", 90); steps(4)
             ck('„Zurücknehmen“: as before', E('GBAU.state.items.length') == n0 and abs(J("GGPFLEGE.stand.R.h") - h0) < 0.01, json.dumps([E('GBAU.state.items.length'), J("GGPFLEGE.stand.R.h"), h0]))
@@ -79,24 +84,31 @@ with lib.browser() as b:
             pg.click('#ggpflege [data-pf="buendel"]', timeout=20000); warte("!!GGPFLEGE.stand.L", 90); steps(20)
             w1 = J("GGPFLEGE.stand.R.woche")
             ck('„Alles übernehmen“: the garden asks for no more than was said', abs(w1 - F['w']) < 0.12, json.dumps([w1, F['w'], J("GGPFLEGE.stand.gewohnt")]))
+            JZ = J("[...document.querySelectorAll('#ggpflege .gg-pf-jz li')].map(l => l.innerText.replace(/\\s+/g, ' '))")
+            ck('it says what is left to do through the year, what has been taken over, and leads on to the holiday', len(JZ) == 4 and JZ[0].startswith('Frühling') and E("document.querySelectorAll('#ggpflege [data-zurueck]').length") == len(F['L']) and E("!!document.querySelector('#ggpflege .gg-pf-weiter')"), json.dumps(JZ, ensure_ascii=False))
             shot('7_uebernommen')
             E("GG.verlauf.zurueck()"); steps(6); warte("!!GGPFLEGE.stand.L", 90)
             ck('one step back: everything as it was, habits too', E('GBAU.state.items.length') == n0 and J("GGPFLEGE.stand.gewohnt") == [] and abs(J("GGPFLEGE.stand.R.h") - h0) < 0.01, json.dumps([E('GBAU.state.items.length'), J("GGPFLEGE.stand.gewohnt"), J("GGPFLEGE.stand.R.h"), h0]))
             pg.click('#ggpflege [data-seite="arbeit"]', timeout=20000); steps(1)
         if 'urlaub' in SEC:
             warte("!!GGPFLEGE.stand.L", 90)
-            # what works by itself: a mower, its week by day only, does it run; a raised bed that will need water
-            E("(() => { const p = PFORT.ecke(GGPFLEGE.stand.K.raster(), 2.4, 1.2, {}); window.__hb = GBAU.ersetze([], [{ typ: 'hochbeet', x: p.x, y: p.y, az: p.az, o: {} }])[0]; })()")
-            steps(3); warte("!!GGPFLEGE.stand.L", 90); steps(20)
+            # what works by itself: a mower, its week by day only, does it run; a vegetable bed and a raised bed that will need water
+            for typ, w, d, o in (('gemuese', 6.4, 2, "{ w: 6, d: 1.6 }"), ('hochbeet', 2.4, 1.6, "{}")):
+                E("(() => { const p = PFORT.ecke(GGPFLEGE.stand.K.raster(), %s, %s, {}); window.__hb = p ? GBAU.ersetze([], [{ typ: '%s', x: p.x, y: p.y, az: p.az, o: %s }])[0] : 0; })()" % (w, d, typ, o))
+                steps(6); time.sleep(0.4); warte("!!GGPFLEGE.stand.L", 90); steps(6)
+            ck('two beds have found a place', E('GBAU.state.items.length') == n0 + 2, str(E('GBAU.state.items.length')))
+            steps(12)
             pg.click('#ggpflege [data-weg="maeher"]', timeout=20000); warte("!!GGPFLEGE.stand.L", 90); steps(20)
             pg.click('#ggpflege [data-seite="automatik"]', timeout=20000); steps(2)
             A = J("({ z: document.querySelector('#ggpflege .gg-pf-z b').textContent, d: [...document.querySelectorAll('#ggpflege .gg-pf-team li')].map(l => l.innerText.replace(/\\s+/g, ' ').slice(0, 220)), n: document.querySelectorAll('#ggpflege .gg-pf-st .z').length })")
             r = J("PFPLAN.woche(7).map(w => [w.key, w.tage])")
             ck('„Automatik“: the mower, whether it runs, its week in stripes', len(A['d']) >= 1 and 'Mähroboter' in A['d'][0] and A['n'] >= 3 and A['z'] != '', json.dumps(A, ensure_ascii=False))
             ck('… and only between two hours after sunrise and two before dusk', all(t is None or (t[0] >= 7 and t[1] <= 19.5) for w in r if w[0] == 'maehroboter' for t in w[1]), json.dumps(r))
+            print('note adviser', json.dumps(J("GBAU.warnings.map(w => w.lvl + ' ' + w.text)"), ensure_ascii=False), 'product', J("GBAU.state.items.filter(i => i.typ === 'vs-maeher').map(i => i.o)"), 'camera', J("({ m: P.mode, r: +P.r.toFixed(1) })"), flush=True)
             shot('8_automatik')
             # a drip line with a clock: its line comes with it, the pressure it lacks with one click more – then everything runs
             LI = "[...document.querySelectorAll('#ggpflege .gg-pf-team li')].map(l => [l.querySelector('b').textContent, l.querySelector('.gg-chip').textContent])"
+            print('note tropf', json.dumps(J("(w => w && [w.id, +w.h.toFixed(2), w.preis, w.tun.dazu.map(d => d.typ)])((GGPFLEGE.stand.L || []).find(w => w.id === 'tropf'))")), flush=True)
             E("GGPFLEGE.tue('tropf')"); steps(4); warte("!!GGPFLEGE.stand.L", 90); steps(20)
             L1 = J(LI); ln = J("GBAU.state.items.filter(i => i.typ === 'leitung').map(i => [i.o.netz, i.o.von && i.o.von[0], i.o.nach && i.o.nach[0]])")
             ck('a drip line with a clock: the clock has its water line, what is missing is said', any('Gießuhr' in n and w == 'Druck fehlt' for n, w in L1) and any(x[0] == 'kalt' for x in ln), json.dumps([L1, ln], ensure_ascii=False))

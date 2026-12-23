@@ -28,6 +28,7 @@ import { PFAUF } from '../pflege/pf_aufwand.js';
 import { PFWEGE } from '../pflege/pf_wege.js';
 import { PFKIT } from '../pflege/pf_kit.js';
 import { PFORT } from '../pflege/pf_ort.js';
+import { GGPFBILD } from './gg_pflege_bild.js';
 import { GGPFSEITEN } from './gg_pflege_seiten.js';
 import { GGJAHREHEUTE } from './gg_jahre_heute.js';
 export const GGPFLEGE = (() => {
@@ -59,6 +60,7 @@ export const GGPFLEGE = (() => {
     ms: 0,
     msTeil: 0,
     V: null, // the holiday's reckoning
+    mehr: new Map(), // ways asked for one by one
     N: null, // the supply's graph, asked for by the pages that need it
   };
   let G = null;
@@ -224,6 +226,7 @@ export const GGPFLEGE = (() => {
     U.E = lies();
     U.R = PFAUF.rechne(U.E);
     U.L = U.T = U.F = U.V = U.N = null;
+    U.mehr.clear();
     U.ms = performance.now() - t0;
     zeichne();
     // (a day of the holiday is being looked at: the garden shows it with what has changed)
@@ -366,6 +369,25 @@ export const GGPFLEGE = (() => {
     if (!L.length && !G.length) return '';
     return `<h6>So wird es weniger</h6><ul class="gg-pf-wege">${L.slice(0, 5).concat(G).map(weg).join('')}</ul>`;
   }
+  // what the garden still asks for, season by season
+  const ZEITEN = [
+    ['Frühling', [2, 3, 4]],
+    ['Sommer', [5, 6, 7]],
+    ['Herbst', [8, 9, 10]],
+    ['Winter', [11, 0, 1]],
+  ];
+  function jahreszeiten(R) {
+    const L = ZEITEN.map(([name, M]) => {
+      const in3 = V => M.reduce((q, m) => q + V[m], 0),
+        A = R.A.map(a => [a.name, in3(a.mon)])
+          .filter(a => a[1] > 0.3)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 3)
+          .map(a => a[0]);
+      return `<li><b>${name}</b><span>${esc(A.join(', ') || 'Ruhe')}</span><i>${std(in3(R.mon) / 13)}</i></li>`;
+    });
+    return `<section class="gg-pf-s"><h5 class="gg-mono">Was dann noch zu tun ist<i>in der Woche</i></h5><ul class="gg-pf-jz">${L.join('')}</ul></section><button type="button" class="gg-btn gg-pf-weiter" data-seite="urlaub">Und wenn ihr wegfahrt?</button>`;
+  }
   // „Unsere Zeit“: the cheapest bundle that is enough for the time one has
   function zeitHtml() {
     const R = U.R,
@@ -375,7 +397,19 @@ export const GGPFLEGE = (() => {
       `<div class="gg-pf-z"><b data-zielwort>${esc(PFAUF.wort(z))}</b><span>in der Woche haben wir für den Garten</span></div>` +
       `<div class="gg-pf-regler"><input type="range" min="0.5" max="8" step="0.5" value="${z}" data-ziel aria-label="Stunden in der Woche"><span>½</span><span>8 Stunden</span></div>`;
     h += `<div data-reicht>${F ? reichtHtml(R, F, z) : '<p class="gg-leise">Ich rechne die Wege durch …</p>'}</div>`;
-    return h;
+    return h + schonHtml();
+  }
+  // what has been taken over so far, to take back
+  function schonHtml() {
+    const M = new Map((U.L || []).filter(w => w.an).map(w => [w.id, w]));
+    for (const [id, g] of U.getan) if (getan(id)) M.set(id, g);
+    if (!M.size) return '';
+    return `<section class="gg-pf-s"><h6>Das macht ihr schon</h6><ul class="gg-pf-bund">${[...M]
+      .map(
+        ([id, w]) =>
+          `<li>${zeichen(w.art)}<span>${esc(w.name)}</span><button type="button" class="gg-btn sm" data-zurueck="${esc(id)}">Zurücknehmen</button></li>`
+      )
+      .join('')}</ul></section>`;
   }
   function reichtHtml(R, F, z) {
     const bleibt = Z =>
@@ -385,7 +419,10 @@ export const GGPFLEGE = (() => {
         .slice(0, 3)
         .map(q => q.n);
     if (R.woche <= z + 0.02)
-      return `<p class="gg-note ok"><span>Das reicht schon. Der Garten braucht rund ${esc(PFAUF.wort(R.woche))}${z - R.woche > 0.6 ? `, es bleiben ${esc(PFAUF.wort(z - R.woche))} für die Hängematte` : ''}.</span></p>`;
+      return (
+        `<p class="gg-note ok"><span>Das reicht schon. Der Garten braucht rund ${esc(PFAUF.wort(R.woche))}${z - R.woche > 0.6 ? `, es bleiben ${esc(PFAUF.wort(z - R.woche))} für die Hängematte` : ''}.</span></p>` +
+        jahreszeiten(R)
+      );
     const W = F.L,
       stark = W.length;
     let h = F.reicht
@@ -407,8 +444,15 @@ export const GGPFLEGE = (() => {
       .map(id => GBAU.state.items.find(q => q.id === id))
       .filter(Boolean)
       .map(it => ({ typ: it.typ, x: it.x, y: it.y, az: it.az, o: JSON.parse(JSON.stringify(it.o || {})) }));
-    if (O.ruf) ids = (window.GGVS && window.GGVS.einbauen(O.ruf)) || [];
-    else if (O.dazu && O.dazu.length)
+    if (O.ruf) {
+      ids = (window.GGVS && window.GGVS.einbauen(O.ruf)) || [];
+      // (the one the numbers were reckoned for: a large lawn needs the one that finds its own way)
+      for (const s of O.schein || []) {
+        const it = GBAU.state.items.find(q => ids.includes(q.id) && q.typ === s.typ);
+        for (const [k, v] of Object.entries((it && s.o) || {}))
+          if (GBKAT.opts(it.typ, it.o || {})[k] !== v) GBAU.setOpt(it.id, k, v);
+      }
+    } else if (O.dazu && O.dazu.length)
       ids = GBAU.ersetze(
         O.weg || [],
         O.dazu.map(d => ({ typ: d.typ, x: d.x, y: d.y, az: d.az, o: d.o || {} }))
@@ -518,16 +562,34 @@ export const GGPFLEGE = (() => {
     else r = fn();
     return r;
   };
-  const findeWeg = id => (U.L || []).find(w => w.id === id) || null;
+  // (the holiday test also asks for one that saves hardly any hours and therefore stands in no list)
+  function findeWeg(id, spaet) {
+    const w = (U.L || []).find(q => q.id === id);
+    if (w || !U.K || !U.R) return w || null;
+    if (!U.mehr.has(id)) {
+      const K = U.K,
+        such = () => U.mehr.set(id, safe(() => PFWEGE.eins(id, U.E, U.R, U.K, true), null) || null);
+      if (!spaet) such();
+      // (its price is a model built once: that waits until the page is there)
+      else if (U.L)
+        setTimeout(() => {
+          if (!U.an || U.K !== K || U.mehr.has(id)) return;
+          such();
+          zeichne();
+        }, 60);
+    }
+    return U.mehr.get(id) || null;
+  }
   function tue(id) {
     const w = findeWeg(id);
     if (!w || w.an) return [];
     const ids = einSchritt(w.name, () => tueEins(w)) || [];
     merke();
+    const spart = w.h >= 0.4 ? `, das spart ${std(w.h)} im Jahr` : '';
     toast(
       ids.length
-        ? `„${w.name}“ steht im Entwurf, das spart ${std(w.h)} im Jahr. Rückgängig mit Strg+Z.`
-        : `„${w.name}“: das spart ${std(w.h)} im Jahr.`,
+        ? `„${w.name}“ steht im Entwurf${spart}. Rückgängig mit Strg+Z.`
+        : `„${w.name}“${spart || ' ist notiert'}.`,
       3400
     );
     zeigDinge(ids);
@@ -540,6 +602,7 @@ export const GGPFLEGE = (() => {
     if (!F || !F.L.length) return 0;
     let n = 0;
     const L = F.L.map(w => w.id),
+      neu = [],
       woche = F.woche;
     einSchritt('Weniger Arbeit', () => {
       for (const id of L) {
@@ -548,7 +611,7 @@ export const GGPFLEGE = (() => {
         const R = PFAUF.rechne(U.E),
           w = PFWEGE.eins(id, U.E, R, U.K);
         if (!w) continue;
-        tueEins(w);
+        neu.push(...tueEins(w));
         U.K = neuesK();
         n++;
       }
@@ -558,6 +621,7 @@ export const GGPFLEGE = (() => {
       `${n} ${n === 1 ? 'Änderung' : 'Änderungen'} übernommen. Der Garten braucht jetzt rund ${PFAUF.wort(woche)} in der Woche.`,
       3600
     );
+    zeigDinge(neu);
     rechne();
     return n;
   }
@@ -576,15 +640,45 @@ export const GGPFLEGE = (() => {
     rechne();
     return true;
   }
-  // the camera goes where something is new, no closer than that all of it is seen
+  // the camera goes where something has changed, in the middle of the picture beside the window: one thing or a few close together as they are chosen,
+  // a piece of ground from near, things all over the garden the way one always looks at it; what is planted grows in before one's eyes
   function zeigDinge(ids) {
-    if (!G || !G.on || !ids.length || !window.GGANSICHT) return;
-    const L = ids.map(i => GBAU.state.items.find(q => q.id === i)).filter(q => q && q.typ !== 'leitung');
-    if (!L.length) return;
-    const x = L.reduce((s, q) => s + q.x, 0) / L.length,
-      y = L.reduce((s, q) => s + q.y, 0) / L.length,
-      gr = Math.max(7, ...L.map(q => Math.hypot(q.x - x, q.y - y) + ((q.o && q.o.w) || 2) / 2));
-    if (G.ansichtNow && G.ansichtNow() === 'vogel') safe(() => G.ansicht('vogel', { fokus: { x, y, gr, h: 1 } }));
+    if (!G || !G.on || !window.GGANSICHT || G.ansichtNow() === 'fuss') return;
+    const L = (ids || [])
+        .map(i => GBAU.state.items.find(q => q.id === i))
+        .filter(q => q && q.typ !== 'leitung')
+        .map(q => ({ q, F: safe(() => GBAU.built(q).foot, null) }))
+        .filter(e => e.F)
+        .map(e => Object.assign(e, { gr: 2 * Math.max(e.F.hx || 1, e.F.hy || 1) })),
+      ganz = () => safe(() => G.ansicht('vogel', { fokus: null, ganz: true }));
+    if (G.ansichtNow() === 'vogel') {
+      const x = L.reduce((s, e) => s + e.q.x, 0) / (L.length || 1),
+        y = L.reduce((s, e) => s + e.q.y, 0) / (L.length || 1),
+        weit = Math.max(0, ...L.map(e => Math.hypot(e.q.x - x, e.q.y - y) + e.gr / 2)),
+        gross = L.slice().sort((a, b) => b.gr - a.gr)[0];
+      if (!L.length) ganz();
+      else if (L.length === 1 && gross.gr < 5)
+        safe(() => G.ansicht('vogel', { fokus: { art: 'bau', id: gross.q.id } }));
+      else if (weit < 7 && gross.gr < 9)
+        safe(() => G.ansicht('vogel', { fokus: { x, y, gr: Math.max(3, 2 * weit), h: 1 } }));
+      // (a meadow in several pieces: the largest)
+      else if (gross.gr >= 5 && /^(wiese|beet|hecke|rasen)/.test(gross.q.typ))
+        safe(() =>
+          G.ansicht('vogel', {
+            fokus: {
+              x: gross.q.x,
+              y: gross.q.y,
+              gr: gross.gr,
+              h: 1,
+              flach: true,
+              r: Math.max(9, Math.min(22, 0.6 * gross.gr + 5)),
+              el0: 26,
+            },
+          })
+        );
+      else ganz();
+    }
+    safe(() => GGPFBILD.wachse(L.map(e => e.q.id)));
   }
   // ---------------- the pages ----------------
   const SEITEN = [
@@ -627,6 +721,7 @@ export const GGPFLEGE = (() => {
     weg,
     getan,
     fix,
+    finde: findeWeg,
     druckPreis: () => Math.round((PFKIT.preis('vs-druck', {}) + 90) / 10) * 10,
     neu: () => {
       U.html = '';
@@ -665,7 +760,7 @@ export const GGPFLEGE = (() => {
     if (!SEITE[id]) return U.seite;
     if (U.seite === 'urlaub' && id !== 'urlaub') WEITER.aus();
     U.seite = id;
-    for (const b of U.el ? U.el.querySelectorAll('[data-seite]') : [])
+    for (const b of U.el ? U.el.querySelectorAll('.gg-pf-n [data-seite]') : [])
       b.setAttribute('aria-selected', String(b.dataset.seite === id));
     U.html = '';
     zeichne();

@@ -306,7 +306,7 @@ export const PFWEGE = (() => {
       braucht: 'Wasser mit Druck, von selbst über eine Druckstation. Vor dem Frost leeren.',
       liter: x => x.liter,
       ops(E, R, K) {
-        if (std(R, 'giessen') < 1 || !K.kennt('vs-tropf')) return null;
+        if (!K.kennt('vs-tropf')) return null;
         const da = E.items.filter(it => it.typ === 'vs-tropf'),
           B = E.items.filter(
             it =>
@@ -467,7 +467,8 @@ export const PFWEGE = (() => {
     return out.sort((a, b) => RANG[a.art] - RANG[b.art] || b.h - a.h);
   }
   // one way for this garden: what it does here, what it saves here – or null when there is nothing for it to do
-  function einer(w, E, R, K) {
+  // immer: also when it saves hardly any hours (in the holiday test it is about the bed, not about time)
+  function einer(w, E, R, K, immer) {
     const kopf = { id: w.id, zu: w.zu, auch: w.auch || [], art: w.art, name: w.name };
     // (done already: it may be taken back)
     if ((E.gewohnt || []).includes(w.id))
@@ -482,7 +483,7 @@ export const PFWEGE = (() => {
     const R2 = PFAUF.rechne(nach(E, O, K)),
       x = O.x || {},
       h = R.h - R2.h;
-    if (h < 0.4) return null;
+    if (h < 0.4 && !immer) return null;
     return Object.assign(kopf, {
       satz: w.satz(x),
       braucht: w.braucht || '',
@@ -496,9 +497,9 @@ export const PFWEGE = (() => {
       an: false,
     });
   }
-  const eins = (id, E, R, K) => {
+  const eins = (id, E, R, K, immer) => {
     const w = WEGE.concat(vomRoboter(E, R, K)).find(q => q.id === id);
-    return w ? einer(w, E, R, K) : null;
+    return w ? einer(w, E, R, K, immer) : null;
   };
   const liste = (E, R, K) => {
     const S = suche(E, R, K);
