@@ -132,7 +132,7 @@ button.ff-z:hover { background: var(--plate); }
 .ggw-halte button:hover::before { background: rgb(0 0 0 / .3); }
 .ggw-halte button.war::before { background: #b08a57; }
 .ggw-halte button.an::before { background: var(--ink); height: 10px; }
-#ggfweg .ggf-uhr { max-width: 250px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#ggfweg .ggf-uhr { max-width: 300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #ggfweg .ggf-schluss { align-items: center; max-width: calc(100% - 40px); box-sizing: border-box; }
 #ggfweg .ggf-schluss p { margin: 0; max-width: 240px; padding-left: 22px; border-left: 1px solid var(--line); font-size: 12px; line-height: 1.35; color: var(--muted); }
 .ggw-fraese { flex: none; padding: 7px 12px; border: 0; border-radius: 9px; background: #9a6a3a; color: #fff; font: 600 12.5px/1.2 var(--f-body); cursor: pointer; }

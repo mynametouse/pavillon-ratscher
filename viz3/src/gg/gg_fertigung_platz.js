@@ -43,6 +43,11 @@ export const GGFPLATZ = (() => {
           .filter(d => !d.weg && !d.fehlt && d.r)
           .map(d => WPREIN.viereck({ x: d.r.c[0], y: d.r.c[1], az: d.r.az }, [-d.r.hx, d.r.hx, -d.r.hy, d.r.hy]))
       : [];
+  // the garden with its hedge (garden/trees.js), as the search for a place and for a view wants it
+  const ort0 = () =>
+    Object.assign({}, GPLAN.site ? GPLAN.site() : {}, {
+      busch: (window.BAUMLISTE || []).filter(t => /^bush/.test(t.kind)).map(t => [t.x, t.y, t.r, t.h]),
+    });
   function nahe() {
     // (near the workshop as it is, not near the hall that was set here before and goes away now)
     const G = WPLATZ.gebaeude(),
@@ -55,11 +60,24 @@ export const GGFPLATZ = (() => {
   }
   function suche(id, ohne) {
     const A = FPLATZ.aufstellung(id),
-      S = GPLAN.site ? GPLAN.site() : {},
-      frage = { w: A.w, d: A.d, nahe: nahe(), items: umrisse(ohne), klein: kleines() };
-    if (id === 'fraese') frage.vor = 2.6;
+      S = ort0(),
+      frage = {
+        w: A.w,
+        d: A.d,
+        nahe: nahe(),
+        items: umrisse(ohne),
+        klein: kleines(),
+        // along the garden's own directions, as its buildings stand; the open side to the south first
+        az: [270, 180, 0, 90].map(a => WPREIN.n360(a + (S.achse || 0))),
+      };
+    // (a yard before the hall: wood comes and goes there, and one sees into it)
+    frage.vor = id === 'fraese' ? 2.6 : 7;
     // first with three metres to the neighbour, as a roof has to keep; then where there is room at all
-    return FPLATZ.finde(S, frage) || FPLATZ.finde(S, Object.assign({}, frage, { rand: 0.8, vor: 2, weit: 40 }));
+    return (
+      FPLATZ.finde(S, frage) ||
+      FPLATZ.finde(S, Object.assign({}, frage, { vor: min(4, frage.vor) })) ||
+      FPLATZ.finde(S, Object.assign({}, frage, { rand: 0.8, vor: 2, weit: 40 }))
+    );
   }
   const halle = A =>
     GBKAT.typ('werkschuppen')
@@ -142,7 +160,7 @@ export const GGFPLATZ = (() => {
       W = stage.clientWidth || 1,
       L = blatt && !blatt.hidden && blatt.offsetWidth ? blatt.offsetLeft + blatt.offsetWidth : 0,
       // seen from the open side, half from above, where no crown stands before it
-      b = FPLATZ.blick(GPLAN.site ? GPLAN.site() : {}, ort, {
+      b = FPLATZ.blick(ort0(), ort, {
         w: A.w,
         d: A.d,
         r: max(9.5, A.w * 1.22),
