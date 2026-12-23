@@ -24,6 +24,10 @@ Falko, 23.12.2026 (angekreuzt): „Bautagebuch – Echte Fotos am selben Standpu
 - **Im Garten:** je Standpunkt ein kleiner Kamerapunkt im Plan (mit Blickkegel) und im Vogelblick; zu Fuß an der Stelle „E – Fotos von hier ansehen“.
   In den Eigenschaften eines Baus: „Ins Tagebuch“ und „4 Seiten · 33 Std. · 1.228 €“.
 
+Ausgangspunkt ist immer der Garten von heute mit der Garage (Falko, 23.12.2026: Der große Pavillon ist nur eine Idee zum Dazunehmen). Standpunkte heißen
+nach dem, was heute steht („Blick zur Garage“), die kleinen Pläne zeichnen die Garage auf ihrer Platte. Wer das große Haus gerade als Idee ausprobiert,
+sieht es beim Ausrichten und unter „Modell von heute“ nicht, danach steht es wieder da; „So soll es werden“ zeigt es mit.
+
 ## Datenschutz
 
 - Alles liegt in der Datenbank des Browsers (IndexedDB `pav-tagebuch`) auf diesem Gerät. Es gibt keinen Netzzugriff; der Test prüft das.

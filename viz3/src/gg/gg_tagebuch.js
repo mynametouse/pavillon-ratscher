@@ -549,7 +549,7 @@ export const GGTAGEBUCH = (() => {
     let c = null,
       gr = 4;
     if (b && b.art === 'bestand') {
-      const F = safe(() => GPLAN.site().buildings.filter(q => q.key === b.id), []);
+      const F = safe(() => GGTBBLICK.heute().filter(q => q.key === b.id), []);
       if (F.length) {
         const P = F.flatMap(q => q.foot);
         c = [P.reduce((s, p) => s + p[0], 0) / P.length, P.reduce((s, p) => s + p[1], 0) / P.length];
@@ -970,7 +970,7 @@ export const GGTAGEBUCH = (() => {
       q = kam ? GGAR.miniIch(M, kam.x, kam.y, kam.yaw, 26) : null;
     return (
       `<svg class="gg-tb-karte" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">` +
-      GGAR.miniBild(M, { grenze: site.boundary, wege: [], haeuser: site.buildings.map(b => b.foot) }) +
+      GGAR.miniBild(M, { grenze: site.boundary, wege: [], haeuser: GGTBBLICK.heute().map(b => b.foot) }) +
       (q
         ? `<polygon class="kegel" points="${q.kegel}"/><circle class="ich" cx="${q.cx.toFixed(1)}" cy="${q.cy.toFixed(1)}" r="3.4"/>`
         : '') +

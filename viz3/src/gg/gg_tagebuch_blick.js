@@ -12,6 +12,7 @@
 //                                                                r: { kam, sp | null, name, tiefe, paare }
 //   GGTBBLICK.vergleich({ fotos: [{ id, w, h, kam, tag, zeit, wort }], i, hole(id, klein), titel, neu(), ausrichten(i), hin(), zu() })
 //   GGTBBLICK.karte(w, h) → { M, h }: the garden of today as SVG and its measure (gg/gg_ansicht_rein.js miniMass)
+//   GGTBBLICK.heute() → what stands in it: as GPLAN.site().buildings, on the slab the old garage
 //   GGTBBLICK.zu() · .an · .S (tests)
 import * as THREE from 'three';
 import { $, cam, scene, stage } from '../core/head.js';
@@ -21,12 +22,12 @@ import { markDirty } from '../core/assets.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { STREAM } from '../garden/stream_geo.js';
 import { sunFollow } from '../garden/env.js';
-import { P } from '../game/walkable.js';
+import { P, setPhase } from '../game/walkable.js';
 import { CAMSET, FAR0 } from '../game/camera.js';
 import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
 import { GPLAN } from '../gplan/gplan.js';
-import { PHN } from '../core/geo.js';
+import { GBLAGE } from '../gbau/gb_lage.js';
 import { GGAR } from './gg_ansicht_rein.js';
 import { GGTBKAM } from './gg_tagebuch_kamera.js';
 import { GGTBREIN } from './gg_tagebuch_rein.js';
@@ -136,6 +137,31 @@ export const GGTBBLICK = (() => {
     roll: (A.roll || 0) + ((B.roll || 0) - (A.roll || 0)) * s,
     fov: GGTBKAM.fovVon(Math.exp(Math.log(GGTBKAM.T(A.fov)) * (1 - s) + Math.log(GGTBKAM.T(B.fov)) * s)),
   });
+
+  // ---------------- the garden of today ----------------
+  // A photo shows the garden as it stands: on the slab the old garage. The large house there is an idea one can try out (Falko, 23.12.2026) – no place
+  // of this book is named after it, no plan here draws it, and while a photo lies over „today“ it is away.
+  const heute = () =>
+    GPLAN.site()
+      .buildings.filter(b => b.key !== 'garage')
+      .map(b =>
+        b.key !== 'pavillon'
+          ? b
+          : {
+              key: 'garage',
+              name: 'Garage',
+              g: 'f',
+              h: 2.4,
+              foot:
+                b.platte ||
+                GBLAGE.poly([
+                  [0, 0],
+                  [4, 0],
+                  [4, 4],
+                  [0, 4],
+                ]),
+            }
+      );
 
   // ---------------- the stage: where the photo lies ----------------
   const RAND = { finden: { l: 316, t: 58, b: 74 }, vergleich: { l: 0, t: 58, b: 144 } };
@@ -501,15 +527,21 @@ export const GGTBBLICK = (() => {
   });
   const NAME = { top: 'plan', orbit: 'vogel', walk: 'fuss' };
   const vorher = on => {
-    const A = window.GGANSICHT;
+    const A = window.GGANSICHT,
+      ph = S.vor ? (on ? 0 : S.vor.phase) : window.PHASE | 0;
     if (A && A.an && !!A.vorherAn !== !!on) A.vorher(!!on, !!on);
+    if ((window.PHASE | 0) !== ph) setPhase(ph);
   };
   function buehne(art, o) {
     if (S.an) ende(true);
     const A = window.GGANSICHT,
       G = window.GG;
     if (!S.vor) {
-      S.vor = Object.assign(sicht(), { vorher: !!(A && A.vorherAn), luft: !!(window.GGLUFT && window.GGLUFT.an) });
+      S.vor = Object.assign(sicht(), {
+        vorher: !!(A && A.vorherAn),
+        luft: !!(window.GGLUFT && window.GGLUFT.an),
+        phase: window.PHASE | 0,
+      });
       if (S.vor.luft) safe(() => window.GGLUFT.zeige(false));
       safe(() => window.GGSONNE && window.GGSONNE.an && window.GGSONNE.zeige(false));
       safe(() => window.GGMASSE && window.GGMASSE.misst && window.GGMASSE.messen(false));
@@ -576,6 +608,7 @@ export const GGTBBLICK = (() => {
     S.vor = null;
     if (v) {
       vorher(v.vorher);
+      if ((window.PHASE | 0) !== v.phase) setPhase(v.phase);
       safe(() => {
         if (v.mode === 'orbit') Object.assign(P, { tgt: v.tgt, r: v.r, az: v.az, el: v.el });
         else {
@@ -779,7 +812,7 @@ export const GGTBBLICK = (() => {
       L = {
         grenze: site.boundary,
         wege: site.paths,
-        haeuser: site.buildings.map(b => b.foot),
+        haeuser: heute().map(b => b.foot),
         dinge: [],
         pflanzen: [],
         bach: [],
@@ -870,10 +903,9 @@ export const GGTBBLICK = (() => {
     const k = S.k;
     if (!k) return '';
     let best = null;
-    const L = safe(() => GPLAN.site().buildings, []).map(b => ({
-      // before its frame stands the pavilion is the old garage on the slab
-      name: b.key === 'pavillon' && (window.PHASE | 0) < PHN.egFrame ? 'Garage' : b.name,
-      g: b.key === 'pavillon' && (window.PHASE | 0) < PHN.egFrame ? 'f' : b.g,
+    const L = safe(heute, []).map(b => ({
+      name: b.name,
+      g: b.g,
       c: [b.foot.reduce((s, p) => s + p[0], 0) / b.foot.length, b.foot.reduce((s, p) => s + p[1], 0) / b.foot.length],
     }));
     for (const b of L) {
@@ -1744,6 +1776,7 @@ export const GGTBBLICK = (() => {
     vergleich,
     modellbild,
     karte: miniKarte,
+    heute,
     zu: () => ende(),
     taste,
     treffer,

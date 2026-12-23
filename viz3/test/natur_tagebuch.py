@@ -264,6 +264,10 @@ with lib.browser() as b:
         # and there on foot, with the way back to the photos
         E("GGTAGEBUCH.vergleiche(GGTAGEBUCH.standpunkte()[0].id, 0)"); warte("GGTBBLICK.an"); steps(3); druck('#ggtbk [data-tbk="hin"]'); steps(8); w = J("({ m: GAME.P.mode, d: Math.hypot(GAME.P.x - GGTAGEBUCH.standpunkte()[0].kam.x, GAME.P.y - GGTAGEBUCH.standpunkte()[0].kam.y), yaw: Math.abs(GGTBKAM.wrap(GAME.P.yaw - GGTAGEBUCH.standpunkte()[0].kam.yaw)), buch: GGTAGEBUCH.an || GGTBBLICK.an, tasten: !!document.body.dataset.ggtb })")
         ck('„Hingehen“: on foot where the photo was taken, looking the same way', w['m'] == 'walk' and w['d'] < 0.6 and w['yaw'] < 1 and not w['buch'] and not w['tasten'], json.dumps(w)); lib.settle_light(pg); bild('26_hingehen')
+        # a photo shows the garden of today: the large house someone tries out as an idea is away while the place is found, and stands again after it
+        E("GAME.setPhase(999); GGANSICHT.geh('vogel', { sofort: true, ganz: true }); 0"); steps(2); h = E("window.PHASE | 0"); e = J("GGTAGEBUCH.alle()[0].id"); E("GGTAGEBUCH.oeffne({ seite: 'blatt' })"); steps(1); E(f"GGTAGEBUCH.richte({json.dumps(e)}, 0); 0"); warte("GGTBBLICK.an"); steps(2)
+        w = J("({ ph: window.PHASE | 0, haeuser: GGTBBLICK.heute().map(b => b.name), wahl: [...document.querySelectorAll('#ggtbk [data-tbk-wahl] option')].map(o => o.textContent) })"); pg.keyboard.press('Escape'); warte("!GGTBBLICK.an"); steps(1); w['danach'] = E("window.PHASE | 0"); pg.keyboard.press('Escape'); warte("!GGTAGEBUCH.an"); E("GAME.setPhase(0); 0"); steps(2)
+        ck('today is the garden with the garage: an idea tried out on its slab is away meanwhile', h > 0 and w['ph'] == 0 and w['danach'] == h and 'Garage' in w['haeuser'] and 'Pavillon' not in w['haeuser'], json.dumps(w, ensure_ascii=False))
 
     # what the graphics card had to learn: by section, with the names – choosing a building and the plan bring some of their own, the diary none
     progr = lambda: J("Object.fromEntries(GAME.R.info.programs.map(p => [p.id, p.name]))")
