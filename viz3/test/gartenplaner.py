@@ -107,7 +107,9 @@ with lib.browser() as b:
         n = E(f"GPLAN.placeGuild('{gid[0]}', 10, -38)") if gid else 0
         E("GAME.step(0.3)"); time.sleep(0.5); E("GAME.step(0.3); GAME.shot()")
         pB = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length"); G['pB'] = pB
-        ck('no new shader programs for the planned plants (trees, mounds; plan view)', pB <= pA,
+        # (natur-ernte: the kitchen plants of the guild – chives, garlic, strawberries – are real plants now, in the one green the planned beds are drawn with)
+        gruen = E("(GAME.R.info.programs || []).filter(p => !PA0.has(p.cacheKey) && /gbgruen/.test(p.cacheKey)).length")
+        ck('no new shader programs for the planned plants (trees, mounds; plan view)', pB <= pA + min(1, gruen),
            f'{pA} -> {pB} ' + E("(GAME.R.info.programs || []).filter(p => !PA0.has(p.cacheKey)).map(p => p.name + ' ' + String(p.cacheKey).slice(0, 900)).join(' || ')"))
         W = J("GPLAN.warnings.map(w => [w.level, w.key, w.items, w.text])")
         print('warnings', json.dumps(W, ensure_ascii=False), flush=True)
@@ -289,13 +291,14 @@ with lib.browser() as b:
             d0 = J("GPLAN.G3.stats.dots")
             best = J("GAME.step(0.6).best")
             E(f"GAME.view({ax}, {ay - 4.5}, 1.7, 0, 4, 62); GAME.step(0.2)"); lib.shot(pg, OUT, 'n_vor_der_ernte')
-            E(look); E("PLAY.primary(); GAME.step(3.3)")
+            # (natur-ernte: the hand picks piece by piece, the label says what it does and how much there is)
+            E(look); E("PLAY.primary(); GAME.step(0.3); for (let i = 0; i < 60 && window.GGERNTE && GGERNTE.zustand().lauf; i++) GAME.step(0.3)")
             y = E("GPLAN.year()"); log = J("GPLAN.state.ernte")
             d1 = J("GPLAN.G3.stats.dots")
             lines = J("GPLAN.M.harvestLines(GPLAN.state.ernte, GPLAN.data.db)")
             print('harvest', best, json.dumps(log), lines, 'dots', d0, d1, flush=True)
             ck('harvest: „Ernten“ in the harvest month, kg in the harvest book of the garden year, the event gplan:geerntet',
-               bool(best) and best.startswith('Ernten') and log.get(str(y), {}).get(G['apple'], 0) > 0 and 'gplan:geerntet' in json.dumps(J("KERN.events().slice(-12)")), f'{best} {log}')
+               bool(best) and best.startswith(('Ernten', 'Pflücken')) and log.get(str(y), {}).get(G['apple'], 0) > 0 and 'gplan:geerntet' in json.dumps(J("KERN.events().slice(-12)")), f'{best} {log}')
             E("GPLAN.open(); document.querySelector('#gplan [data-tab=\"garten\"]').click(); GAME.step(0.1)")
             txt = E("document.querySelector('#gplan .gp-body').textContent")
             ck('the garden tab: the garden year, the planted apple, „Ernte <year>: … kg“', f'Ernte {y}:' in txt and 'Gartenjahr' in txt and 'Gepflanzt (1)' in txt, txt[:300])

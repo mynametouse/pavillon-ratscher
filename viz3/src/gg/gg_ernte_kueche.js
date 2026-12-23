@@ -313,6 +313,13 @@ export const GGERNTEKUECHE = (() => {
     if (ringe.length) T.push({ netz: F.fertig(netz) });
     const Ms = [],
       Lg = Z.glaeser.filter(q => !q.st).slice(-24);
+    // on the right of the lower board: the crock, the twine and the scissors for the bunches – until the jars need the room
+    if (Lg.length <= 19)
+      T.push(
+        { ding: 'steintopf', o: { k: 1 }, M: F.reihe(F.an(0.462, BRETT[0], RT * 0.5), F.um.y(-0.12)) },
+        { ding: 'garn', o: { k: 1 }, M: F.reihe(F.an(0.29, BRETT[0], RT * 0.42), F.um.y(0.5)) },
+        { ding: 'schere', o: { k: 1 }, M: F.reihe(F.an(0.17, BRETT[0] + 0.001, RT * 0.55), F.um.y(1.2)) }
+      );
     Lg.forEach((q, i) => {
       const r = floor(i / 12),
         M = F.reihe(

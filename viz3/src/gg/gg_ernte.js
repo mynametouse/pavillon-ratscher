@@ -57,6 +57,7 @@ export const GGERNTE = (() => {
     trage: false, // the basket goes along
     haelt: false, // … and the left hand shows on its handle
     zuletzt: null,
+    buch: [], // what went into the planner's harvest book in this visit
     uhr: 0,
     n: { ernten: 0, griffe: 0, netze: 0, ms: 0 },
   };
@@ -794,6 +795,14 @@ export const GGERNTE = (() => {
     U.zuletzt = { s: o.s, kg: L.kg, key: o.key };
     if (o.e && o.e.planted && !q.ganz && (o.st.voll || 0) <= (Z.geerntet[o.key].kg || 0) + 0.02)
       o.e.it.h = GPLAN.year();
+    // what was planted in the game stands in the planner's harvest book too (gplan/gplan_game.js)
+    if (o.e && o.e.planted && L.kg >= 0.05) {
+      const y = M.yearOfDay(GPLAN.gday());
+      M.addHarvest(GPLAN.state.ernte, y, o.e.it.id, L.kg);
+      U.buch.push({ y, id: o.e.it.id, kg: L.kg, t: tag(), it: o.e.it });
+      KERN.emit('gplan:geerntet', { id: o.e.it.id, i: o.e.i, kg: round(L.kg * 100) / 100, jahr: y });
+      GPLAN.changed({ game: true });
+    }
     speichere();
     if (PLAY.seat && PLAY.seat.kind === 'pflueckt') PLAY.stand(true);
     if (L.v3) setView3(true, true);
@@ -973,6 +982,8 @@ export const GGERNTE = (() => {
         if (K.wo) korbWeg();
       } else {
         const j = jahre();
+        // the finer models of tomato, bean, pumpkin and strawberry (gbau/gb_staude.js) come without their own fruit while the real one hangs there
+        if (window.GBSTAUDE && window.GBSTAUDE.fruechte) window.GBSTAUDE.fruechte(j);
         if (G && G.visible === j) {
           G.visible = !j;
           markDirty(true);
@@ -1036,6 +1047,19 @@ export const GGERNTE = (() => {
     if (!d) return;
     for (const q of [...Z.trocken, ...Z.glaeser, ...Z.korb]) if (q.tag > t) q.tag -= d;
     for (const [k, q] of Object.entries(Z.geerntet)) if (q.t > t) delete Z.geerntet[k];
+    // … nor does it stand in the planner's harvest book
+    const B0 = GPLAN.state.ernte;
+    for (const q of U.buch)
+      if (q.t > t) {
+        const J = B0[q.y],
+          kg = J ? round(((J[q.id] || 0) - q.kg) * 10) / 10 : 0;
+        if (J && kg > 0) J[q.id] = kg;
+        else if (J) delete J[q.id];
+        if (J && !Object.keys(J).length) delete B0[q.y];
+        if (q.it.h === q.y) delete q.it.h;
+      }
+    if (U.buch.length) GPLAN.changed({ game: true, no3d: true });
+    U.buch = [];
     U.ver++;
   }
   function heim() {
@@ -1130,11 +1154,11 @@ export const GGERNTE = (() => {
     if (R) R.waehle(null);
     safe(() => GB3D.sync(GBAU.state.items));
     orte(true);
-    // out of season little of it is ripe (in winter leek and kale): then the garden is shown in the middle of August
-    const da = new Set(U.L.filter(q => q.it === id && q.st.reif).map(q => q.s)).size;
-    if (da < 6) datum(228);
+    // outside high summer little of it is ripe – no tomato, no bean: then the garden is shown in the middle of August
+    const spaet = doy() < 200 || doy() > 262;
+    if (spaet) datum(228);
     neu();
-    toast(da < 6 ? 'Küchengarten angelegt – hier siehst du ihn Mitte August.' : 'Küchengarten angelegt.', 3200);
+    toast(spaet ? 'Küchengarten angelegt – hier siehst du ihn Mitte August.' : 'Küchengarten angelegt.', 3200);
     return id;
   }
   // goes there: on foot, a step before the place, eyes on it
@@ -1238,7 +1262,7 @@ export const GGERNTE = (() => {
         : 'im Garten ist gerade nichts reif'
     }</span>${
       U.heim ? '<button type="button" class="gg-chip sm" data-akt="heim">zurück zum heutigen Tag</button>' : ''
-    }<button type="button" class="gg-x" data-akt="zu" aria-label="Schließen">×</button></header><div class="gg-er-sp">`;
+    }<button type="button" class="gg-sq sm" data-akt="zu" title="Schließen (Esc)" aria-label="Schließen"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></header><div class="gg-er-sp">`;
     // 1: ripe now
     h += `<div class="gg-er-t"><h4>Jetzt reif</h4><div class="gg-er-l">`;
     for (const q of R)

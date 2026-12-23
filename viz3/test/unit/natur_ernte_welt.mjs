@@ -162,7 +162,12 @@ const db = M.index({ pflanzen: J('pflanzen.json'), regeln: J('regeln.json'), gil
 export const GPLAN = {
   ready: true,
   data: { db },
-  state: { items: [], show: true, age: 0 },
+  state: { items: [], show: true, age: 0, ernte: {} },
+  gday: () => DN.e0 + Math.floor(CLOCK.t / 1440),
+  changed: o => {
+    LOG.push('gplan geändert ' + JSON.stringify(o));
+    if (!o.no3d) GPLAN.view3d();
+  },
   year: () => new Date((DN.e0 + Math.floor(CLOCK.t / 1440)) * 864e5).getUTCFullYear(),
   site: () => ({
     boundary: [
@@ -184,7 +189,7 @@ export const GPLAN = {
       seed: M.seedOf(it),
       it,
       i,
-      planted: false,
+      planted: it.st === 'gepflanzt',
       vis: true,
       picked: false,
       kraft: 1,

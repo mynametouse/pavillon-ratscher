@@ -210,3 +210,26 @@ test('nothing went wrong on the way', () => {
   assert.deepEqual(WARN, []);
   assert.ok(LOG.some(l => l.startsWith('denkt:')) && LOG.some(l => l.startsWith('emit ernte:gegessen')));
 });
+
+test('a tree planted in the game: its kilos stand in the planner’s harvest book – and go again on the way back from a summer to come', () => {
+  const it = { id: 'apfel-rebella', x: 9, y: -4, st: 'gepflanzt', pd: 17000, alter: 8 };
+  GPLAN.state.items.push(it);
+  // it is the first of June; the apples hang in September
+  E.heim();
+  W.DN.e0 = Date.UTC(2026, 5, 1) / 864e5;
+  W.CLOCK.t = 14 * 60;
+  E.datum(262);
+  GPLAN.view3d();
+  step(0.05, 12);
+  const o = E.orte(true).find(q => q.e && q.e.it === it),
+    jahr = GPLAN.year();
+  assert.ok(o && o.st.reif, o && o.st.satz);
+  assert.ok(E.ernte(o.key, true));
+  assert.ok(Math.abs(GPLAN.state.ernte[jahr]['apfel-rebella'] - o.st.kg) < 0.06, JSON.stringify(GPLAN.state.ernte));
+  const q = LOG.find(t => t.startsWith('emit gplan:geerntet'));
+  assert.deepEqual(Object.keys(JSON.parse(q.slice(20))).sort(), ['i', 'id', 'jahr', 'kg']);
+  E.heim();
+  assert.deepEqual(GPLAN.state.ernte, {});
+  assert.equal(it.h, undefined);
+  assert.deepEqual(WARN, []);
+});
