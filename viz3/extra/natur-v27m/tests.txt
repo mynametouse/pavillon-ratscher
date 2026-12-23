@@ -1,2 +1,6 @@
-# feat/natur-v27m: die Karten der Nachbarn im Browser, mit dem berichtigten Test (Programm = a95cc5d84)
+# feat/natur-v27m: V27a, die Nachprüfung vor dem Livegang – was im Lauf 51401600342 (a95cc5d84) noch rot war, mit berichtigten Tests, und der Rasen vor einer zurückgestellten Scheune
+natur_nachbarn
+v27_arten:setzen
 v27_menue:nachbarn
+v25_haerte:nachbau=bestand
+natur_bestand:vogel
