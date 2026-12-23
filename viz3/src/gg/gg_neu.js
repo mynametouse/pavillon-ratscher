@@ -50,7 +50,7 @@ export const GGNEU = (() => {
     {
       name: 'Bauen mit Budget und Helfern',
       satz: 'Wie viel es kosten darf, und wie viele mitbauen',
-      bild: () => karte('bau', 'laube-veranda'),
+      bild: () => BASE + 'gbau/neu/budget.jpg', // (the arbour in its four levels, viz3/extra/natur-ordnung)
       hin: regal('bauten', 'Häuser'),
     },
   ];
