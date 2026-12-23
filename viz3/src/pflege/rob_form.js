@@ -32,6 +32,7 @@ export const ROBFORM = (() => {
       stop: [800, 448, 96, 96],
       anzeige: [896, 448, 128, 64],
       typ: [896, 512, 128, 48],
+      stand: [480, 608, 160, 88],
       kreise: [704, 560, 320, 64],
       alu: [704, 624, 128, 128],
       holz: [512, 704, 192, 256],
@@ -538,6 +539,163 @@ export const ROBFORM = (() => {
     }
   };
 
+  // ---------------- a bed's soil: v { x0, x1, y0, y1, z, c (cell), k, rau, feld } – crumbly, a little higher in the middle, down at the boards ----------------
+  // its height is asked for elsewhere too (a drop falls on it, a weed stands in it): ROBFORM.erdhoehe(v, x, y)
+  const erdhoehe = (v, x, y) => {
+    const e = min(1, min(x - v.x0, v.x1 - x, y - v.y0, v.y1 - y) / 0.09),
+      r = v.rau === undefined ? 0.011 : v.rau;
+    return (
+      v.z +
+      0.016 * (e * (2 - e) - 1) +
+      r *
+        (0.55 * sin(x * 31 + 1.9 * sin(y * 23 + v.k)) * cos(y * 37 + 1.3 * sin(x * 19)) +
+          0.45 * sin((x * 1.7 - y) * 83 + v.k))
+    );
+  };
+  ART.erdbett = (B, v) => {
+    const nx = max(2, Math.round((v.x1 - v.x0) / v.c)),
+      ny = max(2, Math.round((v.y1 - v.y0) / v.c)),
+      FALTE = 13, // cells to a picture; it runs there and back, folded where the corners stand still
+      pp = (q, n) => 1 - abs((((((q * n) / FALTE) % 2) + 2) % 2) - 1),
+      P = (i, j) => {
+        const w = v.c * 0.55,
+          x = v.x0 + ((v.x1 - v.x0) * i) / nx + (i > 0 && i < nx && i % FALTE ? w * (wurf(i, j, 3) - 0.5) : 0),
+          y = v.y0 + ((v.y1 - v.y0) * j) / ny + (j > 0 && j < ny && j % FALTE ? w * (wurf(i, j, 4) - 0.5) : 0),
+          e = 0.01,
+          h = (a, b) => erdhoehe(v, a, b) + 0.004 * (wurf(i, j, 5) - 0.5),
+          n = eins([
+            erdhoehe(v, x - e, y) - erdhoehe(v, x + e, y),
+            erdhoehe(v, x, y - e) - erdhoehe(v, x, y + e),
+            2 * e,
+          ]);
+        return [
+          [x, y, h(x, y)],
+          n,
+          uvIn(v.feld || 'erde', pp((x - v.x0) / (v.x1 - v.x0), nx), pp((y - v.y0) / (v.y1 - v.y0), ny)),
+        ];
+      };
+    let R0 = Array.from({ length: ny + 1 }, (_, j) => P(0, j));
+    for (let i = 0; i < nx; i++) {
+      const R1 = Array.from({ length: ny + 1 }, (_, j) => P(i + 1, j));
+      for (let j = 0; j < ny; j++) {
+        const a = R0[j],
+          b = R1[j],
+          c = R1[j + 1],
+          d = R0[j + 1];
+        vier(B, a[0], b[0], c[0], d[0], a[1], b[1], c[1], d[1], a[2], b[2], c[2], d[2]);
+      }
+      R0 = R1;
+    }
+  };
+  // clods and small stones on it: v { orte: [[x, y, z, r, name of a colour or field, k] …] }
+  ART.brocken = (B, v) => {
+    const E = [
+        [1, 0, 0],
+        [0, 1, 0],
+        [-1, 0, 0],
+        [0, -1, 0],
+        [0, 0, 1],
+      ],
+      T = [
+        [0, 1, 4],
+        [1, 2, 4],
+        [2, 3, 4],
+        [3, 0, 4],
+      ];
+    for (const [x, y, z, r, f, k] of v.orte) {
+      const P = E.map((e, i) => {
+        const g = r * (0.65 + 0.7 * wurf(k, i, 1)),
+          w = k * 1.7;
+        return [
+          x + g * (e[0] * cos(w) - e[1] * sin(w)),
+          y + g * (e[0] * sin(w) + e[1] * cos(w)),
+          z + (e[2] ? g * 0.75 : -r * 0.2),
+        ];
+      });
+      for (const t of T) {
+        const [a, b, c] = t.map(i => P[i]);
+        let n = eins(kreuz(minus(b, a), minus(c, a)));
+        if (n[2] < 0) n = n.map(q => -q);
+        const u = FELD[f] ? [uvIn(f, wurf(k, 7), wurf(k, 8)), uvIn(f, wurf(k, 7) + 0.03, wurf(k, 8)), uvIn(f, wurf(k, 7), wurf(k, 8) + 0.03)] : [0, 0, 0].map(() => zelle(f)); // prettier-ignore
+        const weich = q => eins(plus(n, minus(q, [x, y, z]), 0.6 / r));
+        drei(B, a, b, c, weich(a), weich(b), weich(c), u[0], u[1], u[2]);
+      }
+    }
+  };
+  // weeds: v { orte: [[x, y, z, size, k] …] } – a rosette of seven leaves each, always the same number of corners (KRAUT), so that one can vanish alone
+  const KRAUT = 7 * 12;
+  ART.kraut = (B, v) => {
+    for (const [x, y, z, g, k] of v.orte)
+      for (let i = 0; i < 7; i++) {
+        const a = k * 2.1 + (i * TAU) / 7 + 0.5 * (wurf(k, i, 1) - 0.5),
+          l = g * (0.7 + 0.5 * wurf(k, i, 2)),
+          h = 0.25 + 0.75 * wurf(k, i, 3),
+          d = [cos(a), sin(a), 0],
+          s = [-sin(a), cos(a), 0],
+          p = [x, y, z - 0.003],
+          m = plus(plus(p, d, l * 0.55), [0, 0, 1], l * 0.62 * h),
+          e = plus(plus(p, d, l), [0, 0, 1], l * 0.42 * h),
+          b = l * 0.24,
+          f = zelle(wurf(k, 9) < 0.5 ? 'halmgruen' : 'gruen'),
+          n = eins([d[0] * -0.4, d[1] * -0.4, 1]);
+        beidseitig(B, p, plus(m, s, -b), plus(m, s, b), n, f);
+        beidseitig(B, plus(m, s, -b), e, plus(m, s, b), n, f);
+      }
+  };
+  // ---------------- a chain that leads cables: v { achse: 'x' | 'y', fest, port, n, teil, r, quer (its place across), z, b, h, f } ----------------
+  // from its fixed end along below, round its bow, back above to what moves (port): ROBFORM.kettenlage(v) → [[along, z, angle] …] of the links
+  const kettenlage = v => {
+    const L = v.n * v.teil,
+      s = v.seite || 1, // the bow lies on this side
+      d = (v.port - v.fest) * s,
+      a = max(0, min(L - PI * v.r, (L - PI * v.r + d) / 2)),
+      out = [];
+    for (let i = 0; i < v.n; i++) {
+      const w = (i + 0.5) * v.teil;
+      if (w < a) out.push([v.fest + s * w, v.z, 0]);
+      else if (w < a + PI * v.r) {
+        const g = (w - a) / v.r;
+        out.push([v.fest + s * (a + v.r * sin(g)), v.z + v.r * (1 - cos(g)), g]);
+      } else out.push([v.fest + s * (a - (w - a - PI * v.r)), v.z + 2 * v.r, PI]);
+    }
+    return out;
+  };
+  ART.kette = (B, v) => {
+    const u = zelle(v.f || 'schwarz'),
+      s = v.seite || 1;
+    for (const [l, z, g] of kettenlage(v)) {
+      const t = [s * cos(g), sin(g)],
+        n = [-s * sin(g), cos(g)],
+        p = (i, q, o) => {
+          const a = l + t[0] * i + n[0] * o,
+            c = z + t[1] * i + n[1] * o;
+          return v.achse === 'x' ? [a, v.quer + q, c] : [v.quer + q, a, c];
+        },
+        i = v.teil * 0.44,
+        b = v.b / 2,
+        h = v.h / 2;
+      for (const [qx, qy, qz, ax, ay] of [
+        [0, 0, h, 0, 1],
+        [0, 0, -h, 0, 1],
+        [0, b, 0, 0, 2],
+        [0, -b, 0, 0, 2],
+        [i, 0, 0, 1, 2],
+        [-i, 0, 0, 1, 2],
+      ]) {
+        const D = [
+            [i, 0, 0],
+            [0, b, 0],
+            [0, 0, h],
+          ],
+          A = D[ax],
+          C = D[ay],
+          E = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([m, k]) => p(qx + A[0] * m + C[0] * k, qy + A[1] * m + C[1] * k, qz + A[2] * m + C[2] * k)), // prettier-ignore
+          o = p(0, 0, 0),
+          N = eins(minus(p(qx, qy, qz), o));
+        vier(B, E[0], E[1], E[2], E[3], N, N, N, N, u, u, u, u);
+      }
+    }
+  };
   // ---------------- a shape at its place: tipped about its own x axis by k degrees, turned about z by w, then moved ----------------
   // (q.um: a shape of the water devices, its colours are cells of their picture – the same cells of ours)
   ART.an = (B, q) => {
@@ -587,6 +745,15 @@ export const ROBFORM = (() => {
     R.stollen = v => put(Object.assign({ art: 'stollen', h: 0.008, w: 0.013, schraeg: 0.2, n: 16 }, v));
     R.schnipsel = v => put(Object.assign({ art: 'schnipsel', k: 1 }, v));
     R.sedum = v => put(Object.assign({ art: 'sedum', k: 1, hoch: 0.022 }, v));
+    R.erdbett = v => put(Object.assign({ art: 'erdbett', k: 1, c: 0.045 }, v));
+    R.brocken = v => put(Object.assign({ art: 'brocken' }, v));
+    R.kraut = v => put(Object.assign({ art: 'kraut' }, v));
+    R.kette = v => put(Object.assign({ art: 'kette' }, v));
+    // a flat piece with any outline: P [[across, up] …] in its plane, along n (its thickness d), auf: what is up in it
+    R.blech = (f, c, P, n, d, x = {}) => {
+      const m = eins(n);
+      return R.zug(f, [plus(c, m, -d / 2), plus(c, m, d / 2)], P, Object.assign({ biege: 0 }, x));
+    };
     // the shapes of the water devices, moved along
     const teile = {
       kasten: (f, x0, x1, y0, y1, z0, z1, r = 0.004) => ({ art: 'kasten', f, q: [x0, x1, y0, y1, z0, z1], r }),
@@ -606,6 +773,6 @@ export const ROBFORM = (() => {
     };
     return R;
   }
-  return { N, FELD, FARBEN, uvIn, kit, eckig, rund, nut, kurve, wurf, kuppelPunkt };
+  return { N, FELD, FARBEN, KRAUT, erdhoehe, kettenlage, uvIn, kit, eckig, rund, nut, kurve, wurf, kuppelPunkt };
 })();
 if (typeof window !== 'undefined') window.ROBFORM = ROBFORM;

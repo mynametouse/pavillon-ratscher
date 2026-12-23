@@ -953,9 +953,9 @@ def main(argv):
             # natur-aussen: so is the photo of the lawn on the stage – the first things for outside stood on black
             if any(e.get('rasen') for e in todo):
                 E("(async () => { const m = GB3D.mat('gel_rasen', {}); for (let i = 0; i < 250 && !(m.map && m.map.image && m.map.image.width); i++) await new Promise(r => setTimeout(r, 100)); BT.step(4); return !!(m.map && m.map.image); })()")
-            # natur-hirnholz: the pictures of cut wood are painted between frames – all of them before the first picture is taken
             if any(re.match(r'(pf-|vs-maeher)', e.get('typ') or e['id']) for e in todo):     # v25-roboter: their picture is painted beside the page
                 E("(async () => { if (!window.ROBBILD) return false; GB3D.mat('rob', {}); await ROBBILD.bereit; return true; })()")
+            # natur-hirnholz: the pictures of cut wood are painted between frames – all of them before the first picture is taken
             E('''(async L => { if (!window.GBHIRN3D) return false; for (const [t, o] of L) { const B = GBBAU.build(t, o); if (B) for (const p of B.parts) if (p.m.startsWith('hirn_')) GB3D.mat(p.m, {}); } await GBHIRN3D.bereit; return true; })(''' + json.dumps([[e.get('typ') or e['id'], e.get('o') or {}] for e in todo if e['art'] == 'bau']) + ')')
             def versuche_ding(e, rz, key):
                 # a catalogue thing, a group, a plant, a guild: set on the meadow; turned to other azimuths until nothing hides it

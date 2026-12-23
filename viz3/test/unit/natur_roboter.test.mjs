@@ -6,6 +6,7 @@ const { ROBPLAN: P } = await import('../../src/pflege/rob_plan.js');
 const { ROBFORM } = await import('../../src/pflege/rob_form.js');
 const { ROBMAL } = await import('../../src/pflege/rob_bild_rein.js');
 const { ROBMAEHER } = await import('../../src/pflege/rob_maeher.js');
+const { ROBBEET } = await import('../../src/pflege/rob_beet.js');
 const { VSWFORM } = await import('../../src/vs/vs_wasser_form.js');
 const { GBBAU } = await import('../../src/gbau/gb_bau.js');
 const zufall = s => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
@@ -156,6 +157,8 @@ const Pn = p => VSWFORM.netz(p);
 const bauten = [
   ['vs-maeher', { produkt: 'draht', haus: 'gruen' }],
   ['vs-maeher', { produkt: 'frei', haus: 'ohne' }],
+  ['pf-beetroboter', { w: 3.4, bett: 'hoch' }],
+  ['pf-beetroboter', { w: 2.4, bett: 'flach' }],
 ];
 for (const [typ, o] of bauten)
   test(`${typ} ${JSON.stringify(o)}: ganze Dreiecke, Normalen nach außen, Bilder in ihrem Feld`, () => {
@@ -196,6 +199,60 @@ test('der Mäher ist so groß wie ein echter und steht mit der Nase am Turm', ()
   nah(K[2], -0.235, 0.02, 'Nase am Turm');
   // under its roof there is room above it
   assert.ok(ROBMAEHER.HAUS.hint > K[5] + 0.05);
+});
+
+test('der Beetroboter: jede Runde holt ihr Werkzeug und bringt es zurück, bleibt über dem Beet, macht jede Pflanze und jedes Kraut einmal', () => {
+  for (const o of [
+    { w: 2.2, bett: 'flach' },
+    { w: 3.4, bett: 'hoch' },
+    { w: 6, bett: 'hoch' },
+  ]) {
+    const M = ROBBEET.masse(o),
+      P = ROBBEET.pflanzen(M),
+      U = ROBBEET.unkraut(M);
+    assert.ok(P.length > 20 && U.length > 12, `${o.w}: ${P.length} Pflanzen, ${U.length} Kräuter`);
+    for (const [was, werk, tut, n] of [
+      ['messen', 'fuehler', 'misst', 6],
+      ['giessen', 'brause', 'giesst', P.length],
+      ['hacken', 'hacke', 'hackt', U.length],
+      ['saeen', 'saat', 'sät', 7],
+      ['bilder', '', 'fotografiert', 9],
+    ]) {
+      const F = ROBBEET.fahrplan(ROBBEET.programm(M, was, 2), M.start),
+        war = new Set();
+      let vor = null,
+        zahl = 0;
+      for (let t = 0; t <= F.T; t += 0.05) {
+        const q = ROBBEET.wo(F, t);
+        if (vor) {
+          assert.ok(Math.hypot(q.x - vor.x, q.y - vor.y) < 0.03 && Math.abs(q.z - vor.z) < 0.012, was + ' springt');
+          if (q.tut === tut && vor.tut !== tut) zahl++;
+        }
+        assert.ok(q.x > M.x0 && q.x < M.x1 && Math.abs(q.y) < M.gleis, was + ' neben dem Beet');
+        // low only where it works: everywhere else it passes over the leaves
+        if (q.z < M.h + 0.1 && q.tut) assert.ok(q.tut === tut || /greift|legt|Korn/.test(q.tut), q.tut);
+        if (q.tut === tut) {
+          assert.equal(q.werk, werk);
+          war.add(q.i);
+        }
+        vor = q;
+      }
+      assert.ok(zahl >= n, `${was}: ${zahl} von ${n}`);
+      if (was === 'giessen' || was === 'hacken') assert.equal(war.size, n);
+      const e = ROBBEET.wo(F, F.T + 1);
+      assert.equal(e.werk, '');
+      nah(Math.hypot(e.x - M.start[0], e.y - M.start[1], e.z - M.start[2]), 0, 1e-6, 'zu Hause');
+      assert.ok(F.T > 40 && F.T < 1500, `${was} dauert ${F.T}`);
+    }
+    // the chains keep their length and end where the portal is
+    const { x: A } = ROBBEET.ketten(M),
+      len = L => L.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - L[i][0], p[1] - L[i][1]), 0);
+    for (const port of [M.fahr.x0, 0, M.fahr.x1]) {
+      const L = ROBFORM.kettenlage({ ...A, port: port - M.vor - 0.02 });
+      nah(len(L), (A.n - 1) * A.teil, 0.03, 'Kette');
+      nah(L[L.length - 1][0], port - M.vor - 0.02, 0.05, 'am Portal');
+    }
+  }
 });
 
 test('das Bild wird in Scheiben gemalt, kein Feld bleibt leer', () => {

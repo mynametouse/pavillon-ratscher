@@ -246,6 +246,13 @@ export const ROBMAL = (() => {
     }
     return [152, 170, 132, 0.2, 0];
   };
+  // the display of the bed robot: how wet the soil is, as a bar
+  const stand = (s, t) => {
+    if (min(s * 1.8, (1 - s) * 1.8, t, 1 - t) < 0.05) return [18, 20, 22, 0.3, 0];
+    if (s > 0.1 && s < 0.9 && t > 0.16 && t < 0.3)
+      return s < 0.1 + 0.8 * 0.38 ? [122, 196, 236, 0.25, 0] : [44, 62, 74, 0.25, 0];
+    return [24, 36, 44, 0.22, 0];
+  };
   const typ = (s, t) =>
     min(s * 2.6, (1 - s) * 2.6, t, 1 - t) < 0.05 ? [70, 74, 78, 0.5, 0] : [206, 208, 206, 0.42, 0.1];
   // six fields side by side: the sign of every circle of the irrigation on its own colour
@@ -293,6 +300,7 @@ export const ROBMAL = (() => {
     stop,
     anzeige,
     typ,
+    stand,
     kreise,
     alu,
     holz,
@@ -339,6 +347,8 @@ export const ROBMAL = (() => {
   const schrift = [
     ['stop', 0.5, 0.5, 25, 'STOP', '#f2f0ea', 800],
     ['anzeige', 0.64, 0.5, 21, '45 mm', '#22301e', 700],
+    ['stand', 0.5, 0.74, 21, 'Boden 38 %', '#d8ecf4', 700],
+    ['stand', 0.5, 0.47, 14, 'jede Pflanze einzeln', '#9fc4d4', 500],
     ['typ', 0.5, 0.64, 13, '20 V  ·  24 cm', '#2b2f33', 600],
     ['typ', 0.5, 0.3, 11, 'IPX5  ·  58 dB', '#2b2f33', 500],
     ...['Rasen', 'Beet', 'Hecke', 'Beeren', 'Töpfe', 'Haus'].map((k, i) => [

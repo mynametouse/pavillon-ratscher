@@ -79,6 +79,25 @@ export const PFGERAET = (() => {
     },
 
     // ---------------- roboter: from here on your rows (mark them // v25-roboter) ----------------
+    // v25-roboter (pflege/rob_beet.js): a portal on rails over a bed it brings along
+    beetroboter: {
+      typ: 'pf-beetroboter',
+      name: 'Beetroboter',
+      tut: ['jaeten', 'giessen'],
+      spart: c => {
+        const m2 = c.fl ?? Math.max(1, ((c.o && c.o.w) || 3.4) - 0.3) * 1.1;
+        return { giessen: teil(c, 'giessen', m2, 0.95), gemuese: teil(c, 'gemuese', m2, 0.4) };
+      },
+      wh: 130,
+      liter: o => Math.round((((o && o.w) || 3.4) - 0.3) * 1.1 * 2),
+      preis: [2500, 4500],
+      braucht: ['strom', 'wasser'],
+      grenze: 'Ernten kann er nicht, und was höher als einen halben Meter wächst, steht ihm im Weg.',
+      stand: 'kaufbar',
+      quelle: 'angenommen',
+      // small rounds all day long: feeling, watering, chopping, taking pictures
+      zeit: { von: 8, bis: 19, hell: 0.5, nass: false, tage: [0, 1, 2, 3, 4, 5, 6], wort: 'arbeitet im Beet' },
+    },
   };
   return G;
 })();

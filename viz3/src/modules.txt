@@ -324,6 +324,8 @@ vs/vs_graben.js              # natur-versorgung how a cable or a pipe gets into 
 gbau/gb_mehr_versorgung.js   # natur-versorgung the three trades' devices and the type `leitung` for the catalogue – pure (VERSORGUNG)
 pflege/rob_form.js           # v25-roboter shapes for the garden's helpers: hoods, tyres, swept profiles, clippings, stonecrop – pure (ROBFORM)
 pflege/rob_maeher.js         # v25-roboter … the robot mower, its station with a small green roof – pure (ROBMAEHER)
+pflege/rob_beet.js           # v25-roboter … the bed robot: a raised bed with rails, a portal, four tools; its rounds in seconds – pure (ROBBEET)
+pflege/rob_werk.js           # v25-roboter … how the helpers are put up, step by step: the words – pure, imports nothing (ROBWERK)
 gbau/gb_mehr_pflege.js       # v25-roboter devices that mow, water, weed and help with the harvest, for the catalogue – pure (PFLEGEDING)
 gbau/gb_mehr.js            # natur gathers the types that live in files of their own – pure (GBMEHR)
 gbau/gb_last_bau.js         # natur-last what makes a building stronger, worked into its parts and its list: rafters, ridge beam, braces, ground anchors – pure, imports nothing (GBLASTBAU)

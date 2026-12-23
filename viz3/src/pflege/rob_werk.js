@@ -1,0 +1,114 @@
+// ===================== v25-roboter 9: how the garden's helpers are put up (ROBWERK, pure – imports nothing) =====================
+// The words of every device on the shelf „Pflege“ for the building steps (vs/vs_werk.js: vs.phasen, vs.schritte). Short, one thought a sentence; what one
+// must watch, what usually goes wrong. The robot mower's stand in vs/vs_strom_werk.js.
+//   ROBWERK[id] = { phasen: [[name, short name, text of 60 – 430 characters] …], schritte: o => [ … ] }
+export const ROBWERK = (() => {
+  const s = (ph, titel, was, achten, fehler, x = {}) => Object.assign({ ph, titel, was, achten, fehler }, x);
+  const beetroboter = {
+    phasen: [
+      [
+        'Beet bauen',
+        'Beet',
+        'Ein Kasten aus Lärche, innen mit Noppenfolie, oben ein breites Randbrett. Es muss gerade liegen: Auf ihm laufen später die Schienen, und jeder Buckel wird zu einem schiefen Portal.',
+      ],
+      [
+        'Füllen und pflanzen',
+        'Erde',
+        'Unten Äste und Laub, darüber Kompost, oben zwanzig Zentimeter gute Erde. Gepflanzt wird in Reihen mit festen Abständen, damit der Roboter jede Pflanze wiederfindet.',
+      ],
+      [
+        'Schienen',
+        'Schienen',
+        'Zwei Schienen aus Aluminium liegen auf den Randbrettern, genau gleich weit auseinander. Auf jeder liegt ein Zahnriemen, an dem sich das Portal entlangzieht.',
+      ],
+      [
+        'Werkzeuge',
+        'Werkzeuge',
+        'Am Kopfende hängen Nadel, Brause, Hacke und Fühler in ihren Gabeln, daneben stehen die Schalen mit den Samen. Magnete halten jedes Werkzeug, der Roboter holt es sich selbst.',
+      ],
+      [
+        'Portal',
+        'Portal',
+        'Zwei Stützen und ein Balken fahren über das Beet, am Balken läuft ein Schlitten, an ihm fährt eine Stange auf und ab. So kommt das Werkzeug an jede Stelle.',
+      ],
+      [
+        'Strom und Wasser',
+        'Anschluss',
+        'Ein Kasten am Beetende steuert die Motoren. Er braucht eine Steckdose mit Fehlerstromschutz und einen Schlauch, der unter Druck stehen darf. Das Ventil macht der Roboter selbst auf und zu.',
+      ],
+    ],
+    schritte: o => [
+      s(
+        1,
+        'Kasten aufstellen',
+        'Die Bohlen an die Eckpfosten schrauben und den Kasten in beiden Richtungen in die Waage bringen. Innen die Noppenfolie anheften.',
+        'Die beiden Randbretter liegen auf voller Länge gleich hoch.',
+        'Auf weichem Rasen bauen. Nach dem ersten Winter steht der Kasten schief.',
+        {
+          minuten: o.bett === 'flach' ? 180 : 300,
+          leute: 2,
+          werkzeug: ['Akkuschrauber', 'Säge', 'Wasserwaage', 'Richtschnur'],
+          teile: ['Bohle', 'Folie', 'Randbrett'],
+        }
+      ),
+      s(
+        2,
+        'Füllen und pflanzen',
+        'Grobes nach unten, gute Erde nach oben, dann einen Tag setzen lassen. Danach in Reihen pflanzen und die Abstände aufschreiben.',
+        'Zwischen Erde und Rand bleiben vier Zentimeter frei.',
+        'Hohe Pflanzen setzen. Was über einen halben Meter wächst, steht dem Balken im Weg.',
+        {
+          minuten: 240,
+          leute: 2,
+          werkzeug: ['Schaufel', 'Schubkarre', 'Pflanzschnur'],
+          teile: ['Erde', 'Pflanze', 'Beikraut'],
+        }
+      ),
+      s(
+        3,
+        'Schienen ausrichten',
+        'Die erste Schiene verschrauben, die zweite mit einem Abstandsholz daneben setzen. Zahnriemen einlegen und an beiden Enden klemmen.',
+        'Das Abstandsholz passt vorn, in der Mitte und hinten gleich.',
+        'Nach Augenmaß schrauben. Schon drei Millimeter reichen, und das Portal klemmt.',
+        { minuten: 90, leute: 2, werkzeug: ['Akkuschrauber', 'Zollstock', 'Abstandsholz'], teile: ['Schiene'] }
+      ),
+      s(
+        4,
+        'Regal und Samenschalen anbringen',
+        'Das Regal ans Kopfende schrauben und die vier Werkzeuge einhängen. Dem Roboter einmal zeigen, wo jedes hängt.',
+        'Jedes Werkzeug gleitet ohne Ruck heraus.',
+        'Das Regal in Reichweite kleiner Kinder lassen. Die Hacke hat Klingen.',
+        { minuten: 60, leute: 1, werkzeug: ['Innensechskant'], teile: ['Werkzeugregal', 'Werkzeug'] }
+      ),
+      s(
+        5,
+        'Portal zusammenschrauben',
+        'Stützen, Balken, Schlitten und Hubachse auf einem Tisch verschrauben. Zu zweit auf die Schienen setzen und die Rollen einstellen.',
+        'Von Hand geschoben läuft es über die ganze Länge gleich leicht.',
+        'Die Rollen fest anziehen. Sie sollen rollen, nicht schleifen.',
+        {
+          minuten: 360,
+          leute: 2,
+          werkzeug: ['Innensechskant', 'Winkel'],
+          teile: ['Portal', 'Schlitten', 'Hubachse', 'Energiekette'],
+        }
+      ),
+      s(
+        6,
+        'Anschließen und einfahren',
+        'Kabel und Schlauch in die Ketten legen, Steuerkasten verbinden, Wasser aufdrehen. Dann fährt er das Beet einmal leer ab.',
+        'Der rote Knopf hält alles sofort an. Den zuerst ausprobieren.',
+        'Den Schlauch im Winter dranlassen. Vor dem ersten Frost läuft alles leer.',
+        {
+          minuten: 120,
+          leute: 1,
+          werkzeug: ['Schraubendreher', 'Schlauchschelle'],
+          teile: ['Steuerkasten', 'Wasser'],
+          sicher: 'Die Steckdose draußen hat einen Fehlerstromschutz.',
+        }
+      ),
+    ],
+  };
+  return { 'pf-beetroboter': beetroboter };
+})();
+if (typeof window !== 'undefined') window.ROBWERK = ROBWERK;

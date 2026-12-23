@@ -9,7 +9,7 @@ port = sys.argv[1]
 ids = [a for a in (sys.argv[2].split('+') if len(sys.argv) > 2 else []) if a]
 if not ids:
     t = open(os.path.join(ROOT, 'viz3', 'src', 'gbau', 'gb_mehr_pflege.js'), encoding='utf-8').read()
-    ids = ['vs-maeher'] + re.findall(r"^\s+id: '(pf-[a-z-]+)',", t, re.M)
+    ids = ['vs-maeher'] + re.findall(r"T\(\n\s+'(pf-[a-z-]+)',", t)
 out = os.path.join(ROOT, 'out', 'natur_roboter_bilder')
 os.makedirs(out, exist_ok=True)
 subprocess.call([sys.executable, '-m', 'pip', 'install', '-q', 'pillow'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
