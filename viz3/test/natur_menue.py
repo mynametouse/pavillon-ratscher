@@ -5,6 +5,7 @@
 #   fenster    every window: nothing lies on anything else, how much of the garden is left, Esc closes it – one at a time; one window at one place
 #   weg        dragging, setting, a slider: the windows step back and are there again; the properties give way to the thing
 #   fuss       on foot: the library waits folded, the small plan folds, G there as well (remembered for the next visit)
+#   schau      three ready-made gardens without the menus, by day, in the evening, in winter
 #   schmal     a laptop window pulled narrow: 712 × 1182, 900 × 700, 1100 × 631
 # Pictures in out/natur_menue/ (page_shot: optional on machines without a graphics card).
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9231 --serve natur_menue
@@ -307,10 +308,31 @@ with lib.browser() as b:
             E("GG.ansicht('fuss')"); lande()
             pg.keyboard.press('g'); settle(3)
             ck('G on foot again: the menus, remembered', J("SAVE.get('pav-gg-nur-v1')") == {'v': 1, 'fuss': False} and not E("GGNUR.an"), '')
+            # from the Vogelblick without menus one walks into the garden without menus
+            E("GG.ansicht('vogel', { ganz: true })"); lande(); pg.keyboard.press('g'); settle(3)
+            E("GG.ansicht('fuss')"); lande(); settle(3)
+            ck('whoever walks off from the garden without menus keeps it so', E("GGNUR.an") and J("SAVE.get('pav-gg-nur-v1')") == {'v': 1, 'fuss': False}, '')
+            pg.keyboard.press('g'); settle(3)
             pg.keyboard.press('b'); settle(3); auf = E("GG.bibliothek.offen()")
             pg.keyboard.press('Escape'); settle(2)
             ck('B opens the library on foot', auf, '')
             E("GG.ansicht('vogel', { ganz: true })"); lande()
+
+        if teil('schau'):
+            # what one sees without the menus: three of the ready-made gardens, by day, in the evening, in winter – and with them nothing lies on anything
+            frei()
+            ids = J('GGFERTIG.liste.map(g => g.id)')
+            for (i, gid) in enumerate((ids[0], ids[len(ids) // 2], ids[-1])):
+                E("GGSTIMMUNG.zurueck && GGSTIMMUNG.zurueck(); GGSONNE.jahreszeit('sommer'); 0"); settle(3)
+                E(f"GGFERTIG.zeige('{gid}').then(() => 1)"); lib.until(pg, "!GGFERTIG.stand.laeuft", 120); settle(8); lande()
+                m = J("MN.mass()"); bild(f'80_{gid}')
+                ck(f'{gid} on the plot: nothing lies on anything', not schlecht(m), json.dumps([schlecht(m), m['zu']]))
+                if i == 1: E("GGSTIMMUNG.waehle('abend'); 0")
+                if i == 2: E("GGSONNE.jahreszeit('winter'); 0")
+                settle(12); lib.settle_light(pg); E("GG.ansicht('vogel', { ganz: true })"); lande()
+                pg.keyboard.press('g'); settle(6); time.sleep(0.4); bild(f'81_{gid}_nur')
+                pg.keyboard.press('g'); settle(4)
+            E("GGSTIMMUNG.zurueck && GGSTIMMUNG.zurueck(); GGSONNE.jahreszeit('sommer'); 0"); settle(4)
 
         if teil('schmal'):
             for (w, h) in ((712, 1182), (900, 700), (1100, 631)):

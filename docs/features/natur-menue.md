@@ -5,11 +5,14 @@ Falko: „Achte auch auf die Menüführung, dass keine Menüs im Weg sind oder i
 
 ## Was neu ist
 
-1. **„Nur der Garten“.** Taste **G** oder das Auge unten am Hebel: Leiste, Bibliothek, Fenster, Griffe, Maße und Farben am Boden sind weg. G, Esc oder der kleine
-   Knopf unten rechts holen alles genau so zurück. Zu Fuß dieselbe Taste; dort bleibt es auch beim nächsten Besuch so.
+1. **„Nur der Garten“.** Taste **G** oder das Auge unten am Hebel: Leiste, Bibliothek, Fenster, Griffe und Maße sind weg. G, Esc oder der kleine Knopf unten rechts
+   holen alles genau so zurück. Man kann so auch weiterarbeiten: Ein Klick auf ein Ding zeigt nur seine Griffe, Esc lässt es los, das nächste Esc holt die Menüs. Zeigt
+   man einen Augenblick auf etwas, steht daneben ein **kleines Schild** mit Namen und einer Angabe („Laube mit Veranda, 3 × 4 m“, „Apfel, 2,1 m hoch“) – so lässt sich
+   der Garten jemandem zeigen. Im Plan bleiben Zeichnung, Maßstab und Quellen stehen. Zu Fuß dieselbe Taste; dort bleibt es auch beim nächsten Besuch so.
 2. **Fenster treten beim Arbeiten zurück.** Beim Ziehen, Drehen und Zeichnen sind Bibliothek und Fenster weg, bis man loslässt. Solange etwas in der Hand ist,
    sind sie über dem Garten nur ein Hauch. Beim Schieben eines Reglers in den Eigenschaften geht nur die Bibliothek.
-3. **Die Eigenschaften weichen dem Ding aus**, das man bearbeitet: Liegen sie darauf, wechseln sie die Seite.
+3. **Die Eigenschaften weichen dem Ding aus**, das man bearbeitet: Liegen sie darauf, wechseln sie die Seite. Ein Klick auf den Namen klappt sie auf eine Zeile ein;
+   was gewählt ist, bleibt gewählt.
 4. **Esc schließt immer das zuletzt geöffnete Fenster**, nie zwei. An einem Platz steht ein Fenster: „Gäste“ nimmt den Platz von „Projekte“.
 5. **Die Bibliothek klappt von selbst ein**, wenn zwischen zwei Fenstern weniger als zwei Fünftel des Bildes frei blieben, und kommt wieder. Zu Fuß wartet sie
    eingeklappt (Taste B); der kleine Plan ist kleiner und lässt sich einklappen.
@@ -17,7 +20,7 @@ Falko: „Achte auch auf die Menüführung, dass keine Menüs im Weg sind oder i
    Gartens, wie er ihn zuletzt gesehen hat.
 7. **Der große Pavillon öffnet sich nie von selbst.** In der alten Oberfläche (Handy) steht sein Reiter hinten und heißt „Idee: Pavillon“.
 8. **Die neue Oberfläche auch in schmalen Fenstern:** mit Maus oder Touchpad ab 640 × 460 Pixel, unter 900 Pixeln mit eingeklappter Bibliothek; Leiste und Hebel zeigen
-   dann Zeichen statt Wörter. Am Handy ist nichts anders.
+   dann Zeichen statt Wörter, und ein Fenster und die Eigenschaften teilen sich einen Platz. Am Handy ist nichts anders.
 
 ## Technik
 
@@ -26,6 +29,7 @@ Falko: „Achte auch auf die Menüführung, dass keine Menüs im Weg sind oder i
 | `gg/gg_fenster_rein.js` (GGFREIN) | die Regeln, rein: Reihenfolge der Fenster, wer wem weicht, wann die Bibliothek einklappt, Seite der Eigenschaften, „zieht“ oder „dreht die Ansicht“, ab welcher Fenstergröße |
 | `gg/gg_fenster.js` (GGFENSTER) | misst die offenen Fenster, Esc, Platz für den Garten (`--gg-l`, `--gg-r` an `#p-3d`: die Mitte der unteren Leisten), Ausweichen |
 | `gg/gg_nur.js` (GGNUR) | „Nur der Garten“ und das Zurücktreten (`body[data-ggnur]`, `body[data-ggweg]` = `zieht`, `setzt`, `regelt`) |
+| `gg/gg_schild.js` (GGSCHILD) | das Schild im freien Blick: ein Strahl, wenn der Zeiger 0,2 s ruht, sonst nichts |
 | `modus/modus_garten_rein.js`, `modus/modus_garten.js` (MODGARTEN) | „Weitermachen“: liest die gespeicherten Pläne, bevor das Modell steht; macht das kleine Bild 6 s nach der letzten Änderung, höchstens alle 45 s |
 | `shell/css/gg_menue.css` | eine Regel blendet alles aus, auch was später dazukommt; Klasse `gg-fenster` für neue Fenster |
 

@@ -379,7 +379,7 @@ export const GGSONNE = (() => {
     U.panKey = key;
     const chip = (attr, v, on, txt, tip) =>
       `<button type="button" class="gg-chip sm${on ? ' on' : ''}" data-sonne-${attr}="${v}" aria-pressed="${on}"${tip ? ` title="${esc(tip)}"` : ''}>${esc(txt)}</button>`;
-    let h = `<button type="button" class="gg-sq sm gg-fx" data-weg title="Schließen (Esc)" aria-label="Schließen">×</button><div class="gg-sonne-kopf"><b>Sonnenstunden</b><span class="gg-mono">am ${tg.d}. ${MON[tg.m - 1]}${K && K.max ? ' · Tag ' + GPSONNE.de(Math.round(K.max * 2) / 2) + ' h' : ''}</span></div>`;
+    let h = `<button type="button" class="gg-sq sm gg-fx" data-weg title="Schließen (Esc)" aria-label="Schließen">×</button><div class="gg-sonne-kopf"><b>Sonnenkarte</b><span class="gg-mono">Stunden Sonne am ${tg.d}. ${MON[tg.m - 1]}${K && K.max ? ' · Tag ' + GPSONNE.de(Math.round(K.max * 2) / 2) + ' h' : ''}</span></div>`;
     h += `<div class="gg-sonne-skala" aria-hidden="true"><i style="background:${GPSONNE.verlauf(2, 8)}"></i><span>&lt; 2 h</span><span>5 h</span><span>&gt; 8 h</span></div>`;
     h += '<div class="gg-sonne-reihe" role="group" aria-label="Monat">';
     for (const k of monatsChips())

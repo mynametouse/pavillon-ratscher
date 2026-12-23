@@ -1,8 +1,8 @@
 // ===================== natur-menue: „Nur der Garten“ – and windows that step back while one works (GGNUR) =====================
 // Falko, 23.12.2026: „dass keine Menüs im Weg sind oder im Zweifel ausgeblendet werden können“.
 //   G, or the eye at the lever of the views: everything goes but the garden – bar, library, windows, handles, measures, colours on the ground. G, Esc or the
-//      small button at the lower right brings all of it back exactly as it was. Planning and walking remember each for itself; walking also for the next
-//      visit (planning always begins with its menus, so that nobody stands before an empty page and wonders).
+//      small button at the lower right brings all of it back exactly as it was. Planning and walking remember each for itself (whoever walks off from the
+//      garden without menus keeps it so); walking also for the next visit – planning always begins with its menus, so that nobody wonders at an empty page.
 //      One can go on working without the menus: a click takes a thing as ever, only then its handles show; Esc lets go of it, the next Esc brings the menus.
 //   Something is dragged, turned, drawn: library and windows are gone until the button is let go. Something is in the hand to be set: they are a breath of
 //      themselves while the pointer is over the garden, and there again when it comes back to them. A slider in the properties moves: only the library goes.
@@ -20,7 +20,7 @@ export const GGNUR = (() => {
     ok = v => v === null || (!!v && v.v === 1 && typeof v.fuss === 'boolean');
   if (!SAVE.keys().some(k => k.key === KEY))
     SAVE.key(KEY, { owner: 'Garten gestalten: zu Fuß ohne Menüs', kind: 'json', def: null, check: ok });
-  const S = { planen: false, fuss: false, el: null, ruhe: 0, war: null, greif: false, sel: null };
+  const S = { planen: false, fuss: false, el: null, ruhe: 0, war: null, greif: false, sel: null, welt: 'planen' };
   const body = document.body;
   try {
     const v = SAVE.get(KEY);
@@ -198,7 +198,14 @@ export const GGNUR = (() => {
         if (S.el) S.el.hidden = true;
       }
     });
-    KERN.on('gg:ansicht', () => GG.on && male());
+    KERN.on('gg:ansicht', () => {
+      if (!GG.on) return;
+      // from the garden without menus one walks into the garden without menus (not kept for the next visit: that is for G on foot)
+      const w = welt();
+      if (w === 'fuss' && S.welt === 'planen' && S.planen) S.fuss = true;
+      S.welt = w;
+      male();
+    });
   });
   return {
     setze,
