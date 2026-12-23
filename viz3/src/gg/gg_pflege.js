@@ -719,7 +719,7 @@ export const GGPFLEGE = (() => {
   // the camera goes where something has changed, in the middle of the picture beside the window: a thing or a few close together from near, a piece of
   // ground from a little farther (a meadow in several pieces: the largest), things all over the garden the way one always looks at it. What is planted
   // grows in before one's eyes
-  function zeigDinge(ids) {
+  function zeigDinge(ids, neu = true) {
     if (!G || !G.on || !window.GGANSICHT || G.ansichtNow() === 'fuss') return;
     const L = (ids || [])
         .map(i => GBAU.state.items.find(q => q.id === i))
@@ -756,7 +756,7 @@ export const GGPFLEGE = (() => {
       if (F) safe(() => G.ansicht('vogel', { fokus: F }));
       else ganz();
     }
-    safe(() => GGPFBILD.wachse(L.map(e => e.q.id)));
+    if (neu) safe(() => GGPFBILD.wachse(L.map(e => e.q.id)));
   }
   // ---------------- the pages ----------------
   const SEITEN = [
@@ -801,7 +801,7 @@ export const GGPFLEGE = (() => {
     fix,
     finde: findeWeg,
     blickAuf,
-    zeig: zeigDinge,
+    zeig: ids => zeigDinge(ids, false),
     druckPreis: () => Math.round((PFKIT.preis('vs-druck', {}) + 90) / 10) * 10,
     neu: () => {
       U.html = '';
