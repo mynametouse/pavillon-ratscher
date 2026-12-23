@@ -62,7 +62,7 @@ export const GGFERTIG = (() => {
     document.addEventListener(
       'pointerover',
       e => {
-        const k = e.target && e.target.closest && e.target.closest('.gg-card'),
+        const k = e.target && e.target.closest && e.target.closest('.gg-card, .gg-art'),
           b = k && k.querySelector('[data-garten]'),
           id = b ? b.dataset.garten : '';
         if (id === ueber) return;
