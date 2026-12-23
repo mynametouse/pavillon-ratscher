@@ -35,6 +35,8 @@ liegt als „in geraden Maßen“ am Ende der Gruppe. „Was soll es werden?“ 
 
 ## Leiste und Werkzeuge: alt → neu
 
+(Seit V26 stehen in „Werkzeuge“ zehn Einträge mit ihren Teilen: [v26-praxis.md](v26-praxis.md).)
+
 | Alt | Neu |
 |---|---|
 | Entwürfe A B C + | nur belegte Entwürfe und + |
