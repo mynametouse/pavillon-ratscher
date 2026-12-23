@@ -225,8 +225,8 @@ export const GBSZINSELN = (() => {
         // behind, from left to right: they grow to 1.3 to 2.2 m, a hand's breadth between them once they are grown
         const X = K.gr(
           [
-            ['aronia', -3.25],
-            ['jostabeere', -1.35],
+            ['aronia', -3.35],
+            ['goumi', -1.45],
             ['himbeere-sommer', 0.35],
             ['himbeere-herbst', 1.5],
             ['himbeere-herbst', 2.4],
@@ -234,7 +234,7 @@ export const GBSZINSELN = (() => {
           ],
           [
             ['aronia', -4.0],
-            ['johannisbeere-gold', -2.0],
+            ['goumi', -2.0],
             ['jostabeere', -0.05],
             ['himbeere-sommer', 1.65],
             ['himbeere-sommer', 2.85],
@@ -244,7 +244,7 @@ export const GBSZINSELN = (() => {
           [
             ['felsenbirne', -5.2],
             ['aronia', -3.0],
-            ['johannisbeere-gold', -1.0],
+            ['goumi', -1.0],
             ['jostabeere', 0.95],
             ['himbeere-sommer', 2.65],
             ['himbeere-sommer', 3.85],
@@ -254,11 +254,11 @@ export const GBSZINSELN = (() => {
         );
         for (const [id, x] of X) H.baum(id, x, -1.15 * f + K.r(-0.16, 0.16));
         for (const [id, x] of [
-          ['johannisbeere-rot', -2.35],
-          ['johannisbeere-rot', 2.55],
+          ['johannisbeere-rot', -2.5],
+          ['johannisbeere-rot', 2.6],
         ])
           H.setz(id, x, 2.1 + 0.15 * K.r(-1, 1));
-        H.um(['gartenerdbeere'], K.gr(6, 9, 13), 0, 1.7, 1.15, 1.6, -80, 80);
+        H.um(['gartenerdbeere'], K.gr(5, 7, 8), 0, 1.4, 1.25, 1.7, -78, 78);
         H.stell(KLOTZ, -4.3, 1.95, 0, { kern: true, auf: [[KORB, 0, 0, K.r(-30, 30)]] });
         H.stell(['klapphocker', 'hocker'], 4.35, 1.75, [0, 0]);
         if (K.g > 0) H.stell(['vogeltraenke', 'holzbottich'], -4.9, 2.7, 0);
@@ -281,9 +281,11 @@ export const GBSZINSELN = (() => {
           [
             [-0.95, 1.9],
             [-1.5, 0.5],
-            [-2.7, -0.6],
-            [-4.4, -0.2],
-            [-5.0, 1.2],
+            [-2.2, -0.9],
+            [-3.5, -2.2],
+            [-5.1, -1.9],
+            [-5.5, -0.3],
+            [-5.2, 1.4],
             [-4.1, 2.6],
             [-2.3, 2.9],
           ],
@@ -313,18 +315,29 @@ export const GBSZINSELN = (() => {
           'tritt'
         );
         H.stell(['steinbank', 'stammbank', 'bank'], 0.02, 0.15, K.r(-7, 7), { kern: true });
-        H.baum('holunder', -3.9 * f, 0.7 * f);
+        H.baum('holunder', -4.15 * f, -1.0 * f);
         // (half shade under the alders: no willow, it wants the sun; the brimstone lays its eggs on nothing but this one)
-        if (K.g > 0) H.baum('faulbaum', -6.65 * f, 1.5 * f);
-        if (K.g > 1) H.baum('schwarzerle', 6.6, 1.9);
+        if (K.g > 0) H.baum('faulbaum', -4.25 * f, 2.05 * f);
+        if (K.g > 1) H.baum('maibeere', 5.45, 2.45);
         H.setz('maibeere', 3.6, 0.95);
         H.setz('maibeere', 2.55, -0.45);
-        H.um(['beinwell-bocking-14'], K.gr(1, 2, 3), 4.6, 0.6, 0.3, 0.9, 20, 160);
-        H.um(['minze'], K.gr(2, 3, 5), 1.9, 1.2, 0.2, 0.7);
-        H.um(['maedesuess'], K.gr(1, 2, 3), -1.6, 1.7, 0.15, 0.5, 20, 200);
+        for (const [id, x, y] of [
+          ['beinwell-bocking-14', 4.55, 0.05],
+          ['minze', 1.75, 1.45],
+          ['minze', 2.2, 0.7],
+          ['beinwell-bocking-14', 2.9, 2.0],
+          ['minze', 2.35, 1.5],
+        ].slice(0, K.gr(3, 5, 5)))
+          H.setz(id, x, y);
+        for (const [x, y] of [
+          [-1.55, 1.15],
+          [-1.8, 1.95],
+          [-2.5, 2.35],
+        ].slice(0, K.gr(1, 2, 3)))
+          H.setz('maedesuess', x, y);
         H.stell(['wasserschale', 'vogeltraenke'], 1.35, -1.5, 0);
-        H.stell(KLOTZ, -1.25, -0.35, 0, { auf: [[KORB, 0, 0, K.r(-30, 30)]] });
-        H.stell(LICHT, -1.75, -1.65, 0);
+        H.stell(KLOTZ, -1.2, -0.3, 0, { auf: [[KORB, 0, 0, K.r(-30, 30)]] });
+        H.stell(LICHT, -1.35, -2.0, 0);
         K.ufer(['ufer-tritte'], 0);
         if (K.g > 1) H.bau(['igelhaus'], -2.7, -1.35, [0, -3]);
       },
@@ -384,7 +397,7 @@ export const GBSZINSELN = (() => {
         H.stell(['sz-klotz', 'klapphocker'], 0.55, -0.45, 0, { kern: true, auf: [[KORB, 0, 0, K.r(-30, 30)]] });
         H.stell(['giesskanne'], -0.6, -0.35, 70);
         // the tall ones behind, on the north side: they shade the lawn, not the herbs; the sunflowers have the flank to themselves
-        H.um(['topinambur'], K.gr(3, 4, 5), 0, 0, 2.8, 3.0, 160, 214);
+        H.um(['topinambur'], K.gr(3, 4, 4), 0, 0, 2.8, 3.0, 156, 218);
         for (const [x, y] of [
           [2.95, 1.05],
           [3.1, 0.15],
@@ -397,7 +410,7 @@ export const GBSZINSELN = (() => {
         // (kale that stays for years, good King Henry, bunching onions: what a kitchen garden has without sowing)
         H.setz('ewiger-kohl', -1.45, -1.75);
         if (K.g > 0) H.setz('ewiger-kohl', -0.1, -1.95);
-        H.um(['guter-heinrich', 'winterheckenzwiebel'], K.gr(2, 3, 4), 0, 0, 1.75, 2.1, 288, 318);
+        H.um(['guter-heinrich', 'winterheckenzwiebel'], K.gr(2, 3, 3), 0, 0, 1.8, 2.1, 284, 326);
         if (K.g > 0) H.setz('kapuzinerkresse', -2.15, 1.85);
         H.stell(['insektenhaus', 'vogeltraenke'], 2.45, -2.75, -20);
         H.stell(LICHT, 1.15, 2.45, 0);
@@ -540,15 +553,15 @@ export const GBSZINSELN = (() => {
         H.um(['lungenkraut', 'schluesselblume'], K.gr(3, 5, 7), 0.3, -1.5, 0.5, 1.1, 90, 300);
         for (const [id, x, y] of [
           ['akelei', 0.35, -1.2],
-          ['narzisse', 0.75, -1.05],
-          ['narzisse', -0.6, 1.25],
+          ['narzisse', 1.5, -1.0],
+          ['narzisse', -0.3, 0.2],
           ['akelei', 2.4, -1.05],
           ['narzisse', 3.05, -0.35],
           ['narzisse', 3.65, -0.45],
         ].slice(0, K.gr(3, 5, 6)))
           H.setz(id, x, y);
-        H.um(['fetthenne', 'taubnessel'], K.gr(2, 3, 5), -0.9, 0.7, 0.2, 0.6);
-        H.um(['rotklee', 'zaunwicke'], K.gr(2, 4, 6), -3.6, 0.1, 0.4, 1.4);
+        H.um(['fetthenne', 'taubnessel'], K.gr(2, 3, 3), -0.65, 1.0, 0.35, 0.6, -80, 80);
+        H.um(['rotklee', 'zaunwicke'], K.gr(2, 3, 5), -3.55, 1.35, 0.4, 0.95);
         H.stell(BANK, 1.75, -0.05, K.r(-7, 7), { kern: true });
         H.bau(['insektenhotel'], -0.75, 2.35, [2, 3]);
         H.stell(['wasserschale', 'vogeltraenke'], 3.05, 1.05, 0);

@@ -576,10 +576,10 @@ export const GGWALD = (() => {
         bunt = Array.from({ length: da.length }, (_, i) => [gross[i], klein[i]])
           .flat()
           .filter(Boolean),
-        L = U.alleT || da.length <= 10 ? bunt : bunt.slice(0, 10),
+        L = U.alleT || da.length <= 10 || !W.length ? bunt : bunt.slice(0, 10),
         w = da.find(t => t.id === U.tier);
-      h += `<h5>Wohnen hier</h5><div class="gg-wald-tiere">${L.map(t => `<button type="button" data-tier="${esc(t.id)}" aria-pressed="${t === w}" title="${esc(satz(t))}">${B.tier(t.id, t.name)}<span>${esc(t.name)}</span></button>`).join('')}</div>`;
-      if (da.length > 10)
+      h += `<h5>Wohnen hier</h5><div class="gg-wald-tiere">${L.map(t => `<button type="button" data-tier="${esc(t.id)}" aria-pressed="${t === w}" title="${esc(satz(t))}">${B.tier(t.id, t.name)}<span>${esc(R.silben(t.name))}</span></button>`).join('')}</div>`;
+      if (da.length > 10 && W.length)
         h += `<button type="button" class="gg-wald-mehr weiter" data-alletiere="1" aria-expanded="${U.alleT}">${U.alleT ? 'Weniger' : da.length === 11 ? '… und noch eines' : `… und ${R.zahl(da.length - 10)} weitere`}</button>`;
       if (w) h += `<p class="gg-wald-monat"><b>${esc(w.name)}.</b> ${esc(satz(w))}</p>`;
     } else
@@ -776,17 +776,22 @@ export const GGWALD = (() => {
     inhalt();
     linien();
   }
+  // what has just been set has a ring and its name in the picture, whatever crown hangs over it
+  const marke = () =>
+    U.an && U.wirkt && !wahl() && U.orte.has(U.wirkt.key) ? { keys: [U.wirkt.key], gut: true, neu: true } : null;
   // the lines in the picture belong to the first page
   function linien() {
-    const da = U.an && U.seite === 'miteinander' && !!U.D,
-      w = da ? wahl() : '';
-    document.body.dataset.ggwald = w ? 'wahl' : da ? 'alle' : '';
-    if (!da) return NETZ.zeig(null);
+    const mit = U.an && U.seite === 'miteinander' && !!U.D,
+      w = mit ? wahl() : '',
+      m = U.D ? marke() : null;
+    document.body.dataset.ggwald = w ? 'wahl' : mit ? 'alle' : '';
+    if (!mit && !m) return NETZ.zeig(null);
     NETZ.zeig({
-      linien: R.linien(U.D.paare, w, 22, sorte),
+      linien: mit ? R.linien(U.D.paare, w, 22, sorte) : [],
       orte: U.orte,
       wahl: w,
       hell: [],
+      marken: m,
       zeige: vomBild,
       klick: waehle,
     });
@@ -825,7 +830,7 @@ export const GGWALD = (() => {
       H = NETZ.S.a ? NETZ.S.a.linien.filter(l => K.has(l.a) && K.has(l.b)).map(l => l.k) : [];
       M2 = { keys: [...K].filter(Boolean), gut: true };
     }
-    NETZ.hell(H, M2);
+    NETZ.hell(H, M2 || marke());
   }
   function neu(gleich) {
     if (!U.an) return;
@@ -1019,8 +1024,7 @@ export const GGWALD = (() => {
     rechne();
     // on the first page the new one is chosen: its lines are there at once
     const key = (q.bau ? 'g:' : 'p:') + nr;
-    const zuerst = U.seite === 'miteinander' && !q.bau && U.orte.has(key),
-      q0 = q.bau ? 'bau' : 'pflanze';
+    const zuerst = U.seite === 'miteinander' && !q.bau && U.orte.has(key);
     if (zuerst) waehle(key);
     else if (G) G.waehle(null);
     const v =
@@ -1031,18 +1035,8 @@ export const GGWALD = (() => {
       satz: [traegt(q, n), v && v.teile && v.teile.length ? v.satz : ''].filter(Boolean).join(' '),
       acht: q.p ? warnung(q.id) : '',
     };
-    // what has just been set has to be seen: from the side where no crown and no wall is in the way, nearer when it stands under a tree
-    if (!zuerst) {
-      const weit = n > 6 ? 18 : 13,
-        sicht = r => {
-          const q = window.GGANSICHT && safe(() => window.GGANSICHT.richtung({ art: q0, id: nr }, r), null);
-          return q ? { r, az: q.az, el: q.el, frei: q.frei } : { r, az: P.az, el: 34, frei: 0.5 };
-        },
-        a = sicht(weit),
-        b = a.frei < 0.7 ? sicht(7.5) : a,
-        q = b.frei > a.frei ? b : a;
-      blick(W.x, W.y, q.r, q.el, q.az);
-    }
+    // … else it is looked at from high up, where one sees what stands around it (a compost under a tree cannot be seen from near by)
+    if (!zuerst) blick(W.x, W.y, n > 6 ? 24 : 21, 50);
     render();
     KERN.emit('ggwald:gesetzt', { id: q.id, n, x: W.x, y: W.y });
     return Object.assign(W, { n, name: U.wirkt.name, satz: U.wirkt.satz });

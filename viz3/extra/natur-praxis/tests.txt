@@ -1,4 +1,3 @@
-# v27-fenster: das Fenster „Waldgarten“, die zehn Werkzeuge mit „Zeitraffer“
+# v27-fenster: das Fenster „Waldgarten“
 v27_waldgarten
-v26_werkzeuge
 natur_menue:fenster
