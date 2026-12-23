@@ -65,6 +65,14 @@ with lib.browser() as b:
     try:
         E("localStorage.removeItem('pav-gbau-v1')")
         E(HELP)
+        # from the workshop's own book into the garden mode: the workshop is chosen there
+        E("WUI.book(true)")
+        raf(2)
+        click('#werkbuch .um')
+        steps(6)
+        raf(2)
+        s = J("({ on: GG.on, sel: GG.sel, buch: document.querySelector('#werkbuch').hidden, v: GAME.P.mode })")
+        ck('„Werkstatt umstellen“ in the workshop book opens the garden mode with it chosen', s == {'on': True, 'sel': {'art': 'bestand', 'id': 'werkstatt'}, 'buch': True, 'v': 'orbit'}, json.dumps(s))
         E("KERN.scenario('gartenbau').run()")
         steps(10)
         time.sleep(1.0)
