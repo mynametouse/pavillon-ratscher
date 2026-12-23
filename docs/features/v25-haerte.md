@@ -29,25 +29,28 @@ beim Klick: „Hängelampe: hängt an der Decke. Dafür zuerst ein Haus aus dem 
 
 ## Was behoben ist
 
-| Fund                                                                                                               | Schwere | jetzt                                                                  |
-| ------------------------------------------------------------------------------------------------------------------ | ------- | ---------------------------------------------------------------------- |
-| Ein Ding, das nur die neuere Fassung kennt, löscht den ganzen Plan                                                 | 3       | `gbau/gb_fremd.js`, siehe oben                                         |
-| Zwei offene Fenster überschreiben sich                                                                             | 3       | `core/save.js` (`SAVE.folge`): Plan, Pflanzen, Garten von heute, Ernte |
-| Ein alter Tab schreibt seinen alten Plan über den neuen                                                            | 3       | `gg/gg_staende.js` hebt vorher auf, was fehlen würde                   |
-| „Als neuen Entwurf kopieren“ verlor alle Kabel und Rohre                                                           | 3       | die Kopie kennt die Enden                                              |
-| 22 Dinge aus „draußen“ ließen sich nicht in den Garten stellen                                                     | 3       | `gg/gg_einrichten.js`                                                  |
-| Browser hebt nichts auf, und niemand sagt es                                                                       | 3       | eine Meldung, frühere Stände machen vorher Platz                       |
-| Im Markt lag „Im Korb: 1 Artikel · 3,49 €“ unter der Uhr, lesbar war nur „Im K“                                    | 2       | unten rechts, ganz zu lesen                                            |
-| Kopie, Datei und Vorschlag rundeten jeden Ort auf 10 cm und ganze Grad; Zaunecken klafften                         | 2       | auf ein Zehntel Millimeter                                             |
-| „Rückgängig“ merkte sich 40 Schritte, die Liste oben 80: Klicks ohne Wirkung, falsche Reihenfolge beim Wiederholen | 2       | gleich viele, eine Gruppe ist ein Schritt                              |
-| Pultdach mit 25° sprang auf 10° zurück, ein Zaun von 1,05 m war nach dem Laden 1 m hoch                            | 2       | `GBKAT.knapp`: aufgehoben wird, was sonst anders zurückkäme            |
-| Dieselbe Wahl noch einmal war ein leerer Schritt in „Rückgängig“                                                   | 1       | kein Schritt, auch bei Anbauten und am Bach                            |
-| Zahlenfeld behielt 99 m, wenn 6 m erlaubt sind; ein leeres Feld blieb leer                                         | 1       | zeigt wieder, was gilt                                                 |
-| „NaN cm Luft über dem Wasser“ bei der Bohlenbrücke, „-Infinity cm“ im Bauheft des schmalen Schäferwagens           | 1       | Zahlen                                                                 |
-| Dachüberstand kam anders aus dem Speicher zurück (5 → 10 cm)                                                       | 1       | Schritte von 5 cm                                                      |
-| Rund fünfzig Dinge mit fester Größe zeigten Zahlenfelder, in denen nichts hielt, was man eintippte                 | 1       | die Größe steht als Text da                                            |
-| „Rückgängig“ nahm beim Garten von heute nach zwei schnellen Klicks etwas anderes zurück                            | 1       | `gg_bestand.js` fasst nur zusammen, was wirklich oben liegt            |
-| Absaugrohr: nach dem Laden ein anderes Maß                                                                         | 1       | das Maß folgt der begradigten Leitung                                  |
+| Fund                                                                                                                 | Schwere | jetzt                                                                  |
+| -------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------- |
+| Ein Ding, das nur die neuere Fassung kennt, löscht den ganzen Plan                                                   | 3       | `gbau/gb_fremd.js`, siehe oben                                         |
+| Zwei offene Fenster überschreiben sich                                                                               | 3       | `core/save.js` (`SAVE.folge`): Plan, Pflanzen, Garten von heute, Ernte |
+| Ein alter Tab schreibt seinen alten Plan über den neuen                                                              | 3       | `gg/gg_staende.js` hebt vorher auf, was fehlen würde                   |
+| „Als neuen Entwurf kopieren“ verlor alle Kabel und Rohre                                                             | 3       | die Kopie kennt die Enden                                              |
+| 22 Dinge aus „draußen“ ließen sich nicht in den Garten stellen                                                       | 3       | `gg/gg_einrichten.js`                                                  |
+| Browser hebt nichts auf, und niemand sagt es                                                                         | 3       | eine Meldung, frühere Stände machen vorher Platz                       |
+| Im Markt lag „Im Korb: 1 Artikel · 3,49 €“ unter der Uhr, lesbar war nur „Im K“                                      | 2       | unten rechts, ganz zu lesen                                            |
+| Kopie, Datei und Vorschlag rundeten jeden Ort auf 10 cm und ganze Grad; Zaunecken klafften                           | 2       | auf ein Zehntel Millimeter                                             |
+| „Rückgängig“ merkte sich 40 Schritte, die Liste oben 80: Klicks ohne Wirkung, falsche Reihenfolge beim Wiederholen   | 2       | gleich viele, eine Gruppe ist ein Schritt                              |
+| Pultdach mit 25° sprang auf 10° zurück, ein Zaun von 1,05 m war nach dem Laden 1 m hoch                              | 2       | `GBKAT.knapp`: aufgehoben wird, was sonst anders zurückkäme            |
+| Dieselbe Wahl noch einmal war ein leerer Schritt in „Rückgängig“                                                     | 1       | kein Schritt, auch bei Anbauten und am Bach                            |
+| Zahlenfeld behielt 99 m, wenn 6 m erlaubt sind; ein leeres Feld blieb leer                                           | 1       | zeigt wieder, was gilt                                                 |
+| „NaN cm Luft über dem Wasser“ bei der Bohlenbrücke, „-Infinity cm“ im Bauheft des schmalen Schäferwagens             | 1       | Zahlen                                                                 |
+| Dachüberstand kam anders aus dem Speicher zurück (5 → 10 cm)                                                         | 1       | Schritte von 5 cm                                                      |
+| Rund fünfzig Dinge mit fester Größe zeigten Zahlenfelder, in denen nichts hielt, was man eintippte                   | 1       | die Größe steht als Text da                                            |
+| „Rückgängig“ nahm beim Garten von heute nach zwei schnellen Klicks etwas anderes zurück                              | 1       | `gg_bestand.js` fasst nur zusammen, was wirklich oben liegt            |
+| Absaugrohr: nach dem Laden ein anderes Maß                                                                           | 1       | das Maß folgt der begradigten Leitung                                  |
+| Solarmodul an einer Hauswand, danach das Haus geändert: Fehler bei jeder weiteren Änderung, das Gras wich nicht mehr | 2       | `vs/vs_strom_saum.js` merkt sich den Puffer, nicht das Netz            |
+| Stil-Karten des Baumhauses ohne die Pflanzen                                                                         | 1       | `gg/gg_stile.js` fügt nur zusammen, was zusammenpasst                  |
+| Freier Bau am Hang, Pfosten in der Hand: Fehler, sobald der Boden drei Meter tiefer liegt                            | 1       | `gbau/gb_frei_rast.js` schlägt dort nichts vor                         |
 
 ## Technik
 
