@@ -65,7 +65,7 @@ with lib.browser() as b:
     z = zen[0]
     a = math.radians(z['az'] + 270)
     vx, vy = z['x'] + math.sin(a) * 1.5, z['y'] + math.cos(a) * 1.5
-    prog2 = E("GAME.R.info.programs.length")
+    prog2 = lib.progs_liste(pg)
     E("GG.ansicht('fuss', { x: %s, y: %s }); 0" % (vx, vy))
     steps(12)
     E("(P => { P.x = %s; P.y = %s; P.yaw = %s; P.pitch = -4; })(GAME.P); 0" % (vx, vy, math.degrees(a) + 180))
@@ -107,7 +107,9 @@ with lib.browser() as b:
     E("PLAY.stand(true); 0")
     steps(12)
     ck('put away: nothing is left over the picture', E("VSMESSEN.S.id === 0 && document.getElementById('vsmess').hidden && !document.body.dataset.vsmess && VSFLUSS.stand() === null"))
-    ck('no shader program beyond one for the displays', E("GAME.R.info.programs.length") <= prog2 + 2, (prog2, E("GAME.R.info.programs.length")))
+    neu = lib.progs_neu(prog2, lib.progs_liste(pg))
+    # (stones and plants of the brook bring theirs, named, when one first walks: ufer:…)
+    ck('two shader programs at most: the displays, the beads', len([n for n in neu if n.startswith(('?', 'vs'))]) <= 2, [n[:60] for n in neu])
     # ---- „Was darf es kosten?“: a level, how far it reaches, what if …, built in with one click ----
     E("GBAU.state.items.slice().forEach(q => GBAU.remove(q.id)); CLOCK.t = 750; GG.ansicht('vogel'); GGVS.auf(); VSSAUM.neu(); 0")
     steps(4)
