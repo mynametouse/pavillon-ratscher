@@ -12,7 +12,7 @@
 // and every action whose place lies in it (game/play.js asks GBBEST.inWeg), its lamps (garden/garten_in.js), its grass cut-out
 // (garden/grass.js) and its place in the site the advisers, the ideas and the sun map read (gplan/gplan.js site()). Nothing of it is
 // thrown away: brought back, it stands as before. The workshop can be moved but not taken away (its machines, the sawmill and the
-// generator belong to the game).
+// generator belong to the game). v25-werkstatt: its building alone can go – posts, roof, walls; the machines stay (BUILD.werkstatt.nurHaus).
 //   GBBEST.KEYS                       the buildings that can change, in the order of the library
 //   GBBEST.name(key)                  'Holzhaus' …
 //   GBBEST.wegOk(key)                 may be taken away
@@ -105,7 +105,7 @@ export const GBBEST = (() => {
     washhouse: 'Waschhaus',
   };
   const KEYS = Object.keys(NAMEN);
-  const WEG_OK = new Set(['bungalow', 'holzhaus', 'garage', 'carport', 'greenhouse', 'washhouse']);
+  const WEG_OK = new Set(['bungalow', 'holzhaus', 'garage', 'carport', 'greenhouse', 'washhouse', 'werkstatt']); // (v25-werkstatt: the workshop's building; its machines stay)
   // garten-bestand (V20t): a small thing of today by its key in a draft ('h:tisch' → garden/heute_reg.js HEUTE 'tisch')
   const hDing = k =>
     typeof k === 'string' && k.startsWith('h:') && window.HEUTE ? window.HEUTE.get(k.slice(2)) || null : null;
@@ -218,6 +218,7 @@ export const GBBEST = (() => {
   function wegSetzen(k, aus) {
     const B = BUILD[k];
     if (!B || !!B.weg === aus) return false;
+    if (B.nurHaus) return B.nurHaus(aus); // v25-werkstatt: only the building – what stands in it is a thing of its own (werk/platz_stueck.js)
     B.weg = aus;
     B.root.visible = !aus;
     const T = teile(k);
@@ -1133,7 +1134,7 @@ export const GBBEST = (() => {
     }
     for (const k in EFFB) {
       // (natur-haus2: today's garage taken down – the slab is there to be built on, what stands on it now can be used; its own doors and lamps are off)
-      if (!EFFB[k].weg || !BUILD[k] || (k === 'garage' && heuteGar())) continue;
+      if (!EFFB[k].weg || !BUILD[k] || BUILD[k].nurHaus || (k === 'garage' && heuteGar())) continue;
       for (const r of bldRects(BUILD[k])) if (inRect(r, x, y, pad)) return true;
     }
     return false;

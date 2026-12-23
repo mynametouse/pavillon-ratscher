@@ -11,6 +11,7 @@
 //   WPLATZ.platz(typ, o, nahe)  the nearest free place { x, y, az } (nahe: [x, y], default the middle of the workshop) or null
 //   WPLATZ.pruefe(key?)         what is wrong: [{ key, mit, art: 'eng' | 'draussen', text }]
 //   WPLATZ.gebaeude()           { key, x, y, az, l, d, h, innen: [outline], offen: [sides 'n' | 'o' | 's' | 'w' without a wall, in the building's own frame] } or null
+//   WPLATZ.gute() → Promise     „Gute Aufstellung“: everything set in the order of the work in one step → the keys that moved
 //   WPLATZ.an(fn) → off         after every change (the event werk:platz of the kernel is the same)
 //   WPLATZ.masch(typ)           { name, rang, masse, frei, technik } of a kind
 import { KERN } from '../core/kern.js';
@@ -139,6 +140,33 @@ export const WPLATZ = (() => {
       WPREIN.suche(E, L, null, n, { az: G ? G.az : 0, weit: 9 })
     );
   }
+  // „Gute Aufstellung“: everything in the order of the work, one step of „Rückgängig“ – reckoned a piece at a time, so the picture never stands still
+  let ordnet = null;
+  function gute() {
+    if (ordnet) return ordnet;
+    const G = gebaeude();
+    if (!G) return Promise.resolve([]);
+    const S = window.GPLAN && GPLAN.site ? GPLAN.site() : null,
+      R = window.GPLAN && GPLAN.RULES,
+      grenze = S && S.boundary,
+      haeuser = ((S && S.buildings) || []).filter(b => b.key !== 'werkstatt').map(b => b.foot),
+      // outside: in the garden, not in another house
+      draussen = (x, y) => !R || ((!grenze || R.inPoly(x, y, grenze)) && !haeuser.some(f => R.inPoly(x, y, f))),
+      g = WPREIN.ordne(liste(), G, { draussen });
+    return (ordnet = new Promise(fertig => {
+      const los = () => {
+        const t0 = performance.now();
+        let r;
+        do r = g.next();
+        while (!r.done && performance.now() - t0 < 12);
+        if (!r.done) return void setTimeout(los, 0);
+        ordnet = null;
+        const L = Object.entries(r.value).map(([key, v]) => Object.assign({ key }, v));
+        fertig(L.length ? setzeAlle(L, 'Gute Aufstellung') : []);
+      };
+      los();
+    }));
+  }
   // ---------------- who follows ----------------
   const FN = new Set();
   let t = 0;
@@ -160,6 +188,6 @@ export const WPLATZ = (() => {
     FN.add(fn);
     return () => FN.delete(fn);
   };
-  return { liste, eintrag, setze, setzeAlle, platz, pruefe, gebaeude, an, masch };
+  return { liste, eintrag, setze, setzeAlle, platz, pruefe, gebaeude, gute, an, masch };
 })();
 window.WPLATZ = WPLATZ;

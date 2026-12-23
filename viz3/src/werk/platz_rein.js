@@ -11,6 +11,7 @@
 //                           of a catalogue type (gbau/gb_mehr_werkstatt.js brings its own; what is there comes first)
 //   WPREIN.optNorm(typ, o)  only what differs from today, only values there are → {} for none
 //   WPREIN.eng(L)           what stands in the way of what: one plain sentence each        WPREIN.suche(E, L, H, nahe)   the nearest free place
+//   WPREIN.ordne(L, G)      „Gute Aufstellung“: a generator, one piece per step, its return value the new places
 //   WPREIN.RANG             the order of the work: storing, cutting, planing, gluing … (for „Gute Aufstellung“)
 export const WPREIN = (() => {
   const GR = Math.PI / 180,
@@ -374,6 +375,194 @@ export const WPREIN = (() => {
       }
     return best && { x: best.x, y: best.y, az: best.az };
   }
+  // ---------------- „Gute Aufstellung“ ----------------
+  // L: what stands there (WPLATZ.liste()), G: the building (WPLATZ.gebaeude(): x, y, az along its length, l, d, offen) → { key: { x, y, az } } of what moves.
+  // Everything is reckoned in the building's own frame with quarter turns, so every area is an upright rectangle and a place is judged in a microsecond.
+  // Benches and cabinets go with their backs to a closed wall, in the order of the work along it; machines stand free, with room for the person and for long
+  // wood; what makes noise and fumes or takes whole logs stays outside, where it stands, unless something is in its way.
+  //   ordne(L, G, { draussen: (x, y) => ok }) → a generator: one piece placed per step (the page draws in between), the result as its return value
+  const DRAUSSEN = new Set(['ws-blockbandsaege', 'ws-aggregat', 'ws-lager']);
+  const WAND = new Set(['leim', 'oel', 'regal', 'neben', 'lager']);
+  function* ordne(L, G, o = {}) {
+    const P0 = { x: G.x, y: G.y, az: G.az },
+      hu = G.l / 2,
+      hv = G.d / 2,
+      zu = s => !(G.offen || []).includes(s), // n: front (+v), s: back, o: +u, w: −u
+      // a rectangle [x0, x1, y0, y1] of a piece standing at u, v, turned by q quarter turns, in the building's frame
+      legt = (r, u, v, q) => {
+        const [a, b, c, d] = r;
+        return q === 0
+          ? [u + a, u + b, v + c, v + d]
+          : q === 1
+            ? [u - d, u - c, v + a, v + b]
+            : q === 2
+              ? [u - b, u - a, v - d, v - c]
+              : [u + c, u + d, v - b, v - a];
+      },
+      flaeche2 = (A, B) =>
+        Math.max(0, Math.min(A[1], B[1]) - Math.max(A[0], B[0])) *
+        Math.max(0, Math.min(A[3], B[3]) - Math.max(A[2], B[2])),
+      raus = (A, w) => (A[1] - A[0]) * (A[3] - A[2]) - flaeche2(A, w);
+    const innen = [-hu, hu, -hv, hv];
+    // what takes part: with its body and its areas; the ones outside keep their place
+    const S = L.filter(E => !E.weg).map(E => {
+      const p = lokal(P0, E.x, E.y),
+        fest = DRAUSSEN.has(E.typ) || E.typ === 'ws-blockbandsaege' || E.name === 'Schubkarre',
+        q0 = ((Math.round((G.az - E.az) / 90) % 4) + 4) % 4,
+        T = {
+          E,
+          fest,
+          wand: WAND.has(E.rang) || (E.rang === 'leim' && E.typ === 'ws-werkbank'),
+          k: [-E.w / 2, E.w / 2, -E.d / 2, E.d / 2],
+          fl: (E.freiR || []).map(f => ({ art: f.art, r: f.r })),
+          u: p[0],
+          v: p[1],
+          q: q0,
+          genau: null, // (stands as it stood: any heading)
+        };
+      T.setz = (u, v, q) => {
+        T.u = u;
+        T.v = v;
+        T.q = q;
+        T.K = legt(T.k, u, v, q);
+        T.F = T.fl.map(f => ({ art: f.art, R: legt(f.r, u, v, q) }));
+      };
+      T.setz(T.u, T.v, T.q);
+      T.unten = T.fest ? 2 : 0;
+      return T;
+    });
+    const rang = r => (RANG.indexOf(r) < 0 ? RANG.length : RANG.indexOf(r)),
+      drin = S.filter(T => !T.fest).sort((a, b) => rang(a.E.rang) - rang(b.E.rang) || a.u - b.u);
+    // where along the length each comes by the order of the work; the wood comes from the side the store stands on
+    const lager = S.find(T => T.E.rang === 'lager'),
+      von = lager && lager.u > 0 ? -1 : 1,
+      folge = drin.filter(T => T.E.rang !== 'neben');
+    folge.forEach((T, i) => (T.soll = von * (-hu + ((i + 0.5) / folge.length) * 2 * hu)));
+    const kosten = (T, u, v, q, stehen) => {
+      const K = legt(T.k, u, v, q),
+        M = [K[0] - 0.04, K[1] + 0.04, K[2] - 0.04, K[3] + 0.04];
+      let c = raus(K, innen) * 60;
+      for (const Z of stehen) c += flaeche2(M, Z.K) * 120;
+      if (c > 30) return c + 100;
+      for (const f of T.fl) {
+        const R = legt(f.r, u, v, q),
+          g = f.art === 'person' || f.art === 'tuer' ? 40 : 5;
+        for (const Z of stehen) c += flaeche2(R, Z.K) * g;
+        // through a closed wall nobody walks and no board goes
+        if (f.art === 'person') {
+          if (zu('s')) c += Math.max(0, -hv - R[2]) * (R[1] - R[0]) * 40;
+          if (zu('n')) c += Math.max(0, R[3] - hv) * (R[1] - R[0]) * 40;
+          if (zu('w')) c += Math.max(0, -hu - R[0]) * (R[3] - R[2]) * 40;
+          if (zu('o')) c += Math.max(0, R[1] - hu) * (R[3] - R[2]) * 40;
+        } else {
+          if (zu('s')) c += Math.max(0, -hv - R[2]) * (R[1] - R[0]) * 6;
+          if (zu('n')) c += Math.max(0, R[3] - hv) * (R[1] - R[0]) * 6;
+          if (zu('w')) c += Math.max(0, -hu - R[0]) * (R[3] - R[2]) * 6;
+          if (zu('o')) c += Math.max(0, R[1] - hu) * (R[3] - R[2]) * 6;
+        }
+      }
+      for (const Z of stehen)
+        for (const f of Z.F) c += flaeche2(K, f.R) * (f.art === 'person' || f.art === 'tuer' ? 40 : 5);
+      if (T.wand) {
+        // its back at a closed wall: q 0 looks to the front (back wall), 2 to the back, 1 to −u (stands at the +u end), 3 to +u
+        const d =
+          q === 0
+            ? zu('s')
+              ? K[2] + hv
+              : 9
+            : q === 2
+              ? zu('n')
+                ? hv - K[3]
+                : 9
+              : q === 1
+                ? zu('o')
+                  ? hu - K[1]
+                  : 9
+                : zu('w')
+                  ? K[0] + hu
+                  : 9;
+        c += Math.abs(d - 0.03) * 5;
+      }
+      if (T.soll !== undefined) c += Math.abs(u - T.soll) * 0.7;
+      return c;
+    };
+    // the walls' cabinets and benches first, then the free machines, twice round
+    const reihe = [...drin.filter(T => T.wand), ...drin.filter(T => !T.wand)],
+      da = S.filter(T => T.fest),
+      war = new Map(S.map(T => [T, { u: T.u, v: T.v, q: T.q }]));
+    for (let runde = 0; runde < 3; runde++)
+      for (const T of reihe) {
+        const steht = runde ? S.filter(Z => Z !== T) : [...da, ...reihe.slice(0, reihe.indexOf(T))];
+        let best = null;
+        for (let q = 0; q < 4; q++) {
+          const w = q % 2 ? T.k[3] - T.k[2] : T.k[1] - T.k[0],
+            d = q % 2 ? T.k[1] - T.k[0] : T.k[3] - T.k[2],
+            U = [],
+            V = [];
+          for (let u = -hu + w / 2 + 0.03; u <= hu - w / 2 - 0.029; u += 0.15) U.push(u);
+          for (let v = -hv + d / 2 + 0.03; v <= hv - d / 2 - 0.029; v += 0.15) V.push(v);
+          U.push(hu - w / 2 - 0.03);
+          V.push(hv - d / 2 - 0.03);
+          for (const u of U)
+            for (const v of V) {
+              const c = kosten(T, u, v, q, steht);
+              if (!best || c < best.c - 1e-6) best = { c, u, v, q };
+            }
+        }
+        if (best) T.setz(best.u, best.v, best.q);
+        if (!runde) da.push(T);
+        yield T.E.key;
+      }
+    // what stays outside makes room when the building or a machine now stands on it
+    for (const T of S.filter(Z => Z.fest)) {
+      const stoert = () =>
+        flaeche2(T.K, innen) > 0.4 * (T.E.typ === 'ws-blockbandsaege' ? 3 : 1) ||
+        S.some(Z => Z !== T && flaeche2(T.K, Z.K) > 0.05);
+      if (stoert()) {
+        let best = null;
+        for (let i = -28; i <= 28; i++)
+          for (let k = -28; k <= 28; k++)
+            for (let q = 0; q < 4; q++) {
+              const u = i * 0.4,
+                v = k * 0.4,
+                weg = Math.hypot(u - T.u, v - T.v) + (q !== T.q ? 0.6 : 0);
+              if (best && weg >= best.weg) continue;
+              const K = legt(T.k, u, v, q);
+              if (flaeche2([K[0] - 0.3, K[1] + 0.3, K[2] - 0.3, K[3] + 0.3], innen) > 0.01) continue;
+              if (
+                S.some(
+                  Z =>
+                    Z !== T && (flaeche2(K, Z.K) > 0.001 || Z.F.some(f => f.art === 'person' && flaeche2(K, f.R) > 0.1))
+                )
+              )
+                continue;
+              const p = welt(P0, u, v);
+              if (
+                o.draussen &&
+                ![
+                  [K[0], K[2]],
+                  [K[1], K[2]],
+                  [K[1], K[3]],
+                  [K[0], K[3]],
+                ].every(e => o.draussen(...welt(P0, e[0], e[1])))
+              )
+                continue;
+              best = { weg, u, v, q, p };
+            }
+        if (best) T.setz(best.u, best.v, best.q);
+      }
+      yield T.E.key;
+    }
+    const neu = {};
+    for (const T of S) {
+      const w = war.get(T),
+        p = welt(P0, T.u, T.v);
+      if (Math.hypot(w.u - T.u, w.v - T.v) < 0.04 && w.q === T.q) continue;
+      // (a piece moved keeps to the building's axes)
+      neu[T.E.key] = { x: r2(p[0]), y: r2(p[1]), az: n360(G.az - T.q * 90) };
+    }
+    return neu;
+  }
   return {
     GR,
     n360,
@@ -396,6 +585,7 @@ export const WPREIN = (() => {
     rest,
     eng,
     suche,
+    ordne,
   };
 })();
 if (typeof window !== 'undefined') window.WPREIN = WPREIN;

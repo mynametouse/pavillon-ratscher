@@ -13,10 +13,12 @@
 //                           the building takes its pieces along
 // They are there in today's garden only (phase 0): later the hall of the plan stands with its own layout.
 //   WSTUECK.da()            today's workshop is shown         WSTUECK.von(key)   the piece of 'h:ws-saege' (garden/workshop.js) or null
+//   WSTUECK.dach(ab)        the sheets of the lean-to's roof off (one looks in from above)        WSTUECK.haus(weg)   the lean-to alone taken down
 //   WSTUECK.aenderung(key, { x, y, az, o, weg })   the change of the draft that puts it there
 //   WSTUECK.kopfFest(key, o, c)   the change that gives the mill other rails without moving the end where its head is parked
 import { KERN } from '../core/kern.js';
-import { BUILD } from '../core/geo.js';
+import { markDirty } from '../core/assets.js';
+import { BUILD, COL, WALK } from '../core/geo.js';
 import { HEUTE } from '../garden/heute_reg.js';
 import { SAW_PH, WORKS } from '../garden/workshop.js';
 import { WPREIN } from './platz_rein.js';
@@ -96,6 +98,79 @@ export const WSTUECK = (() => {
     return H;
   }
   for (const S of WORKS.stk.values()) an(S);
+  // ---------------- the lean-to itself taken down: posts, roof, walls and what hangs on them – the machines stay where they are ----------------
+  const NIE = 1e9; // a phase no game reaches
+  const T = { netze: null, dach: false, col: null };
+  // the nets of today's building: no piece's, not the mill's, the generator's or the game's own things; the models on its walls (they hang on the scene)
+  function netze() {
+    if (T.netze) return T.netze.concat(modelle());
+    const out = [],
+      geh = o => {
+        for (const k of o.children) {
+          const u = k.userData;
+          if (u.eigen || u.mergeRoot || u.glb) continue;
+          if (k.isMesh && (u.merged || u.haus2) && u.phEnd === SAW_PH) out.push(k);
+          else if (!k.isMesh && k.name !== 'werk') geh(k);
+        }
+      };
+    geh(Bw().root);
+    T.netze = out;
+    return out.concat(modelle());
+  }
+  const modelle = () => {
+    const mit = new Set([...WORKS.stk.values()].flatMap(S => S.items || [])),
+      out = [];
+    for (const it of Bw().items)
+      if (it.root && it.root.userData.phEnd === SAW_PH && !mit.has(it)) it.root.traverse(o => o.isMesh && out.push(o));
+    return out;
+  };
+  const blech = o => WORKS.T0.dach.includes(o.material);
+  // (a layer no camera draws and no ray meets: the visibility belongs to the construction phases)
+  function zeigen() {
+    const weg = !!Bw().weg;
+    for (const o of netze()) o.layers.mask = weg || (T.dach && blech(o)) ? 0 : 1;
+    markDirty(true);
+  }
+  function dach(ab) {
+    if (T.dach === !!ab) return;
+    T.dach = !!ab;
+    zeigen();
+  }
+  // gbau/gb_bestand.js wegSetzen asks this for the workshop (B.nurHaus)
+  function haus(weg) {
+    const B = Bw();
+    if (!!B.weg === !!weg) return false;
+    B.weg = !!weg;
+    // every piece out of the building's nets first
+    if (weg) WORKS.loese();
+    if (!T.col) {
+      const eigen = new Set([...WORKS.stk.values()].flatMap(S => S.cols || []));
+      T.col = [];
+      COL.forEach((e, i) => {
+        if (e && e[8] === SAW_PH && !eigen.has(i) && e[9] && B.rotSet.has(e[9])) T.col.push([e, 7, e[7]]);
+      });
+      for (const e of WALK) if (e && e[7] === SAW_PH && e[9] && B.rotSet.has(e[9])) T.col.push([e, 6, e[6]]);
+    }
+    for (const [e, i, v] of T.col) e[i] = weg ? NIE : v;
+    zeigen();
+    return true;
+  }
+  Bw().nurHaus = haus;
+  // what the advisers and the plan read as its ground plan: as soon as a draft changes the workshop, today's lean-to and what stands outside it – until
+  // then the plan's own rectangles, as always
+  const geaendert = () => da() && [...WORKS.stk.values()].some(S => S.ch || S.weg || (S.c && S.c.o));
+  Bw().jetzt = () => {
+    if (!geaendert() || Bw().weg) return null;
+    const m = Bw().tf(-2.2, -39.25),
+      R = [{ c: m, az: n360(90 - Bw().da), hx: 3.4, hy: 1.25 }];
+    for (const S of WORKS.stk.values()) if (!S.weg && !drin(S)) R.push(recht(S, S.c));
+    return R;
+  };
+  // its middle lies under the roof of today
+  const drin = S => {
+    const p = S.tf(S.P[0], S.P[1]);
+    return p[0] > -5.6 && p[0] < 1.2 && p[1] > -40.5 && p[1] < -38;
+  };
   // everything of a change is applied: what follows the layout goes along (once, not with every step of a drag)
   function folgen() {
     // (the plan of the site turned the building itself: the draft's ways are kept in its heading)
@@ -139,6 +214,6 @@ export const WSTUECK = (() => {
     }
     return c;
   }
-  return { an, da, von, kopfFest, aenderung, um, recht, grund };
+  return { an, da, von, kopfFest, aenderung, um, recht, grund, dach, dachAb: () => T.dach, haus, geaendert };
 })();
 window.WSTUECK = WSTUECK;

@@ -1998,6 +1998,16 @@ const C0 = COL.length,
       } else it.pending = Object.assign(it.pending || {}, neu);
     }
   }
+  // alle: every piece out of the building's nets (the lean-to is taken down, they stay)
+  WORKS.loese = () => {
+    const Bw = BUILD.werkstatt;
+    for (const S of STK.values())
+      if (!S.X && !S.g && Bw && window.WLOESEN) {
+        S.g = window.WLOESEN.heraus(Bw.root, S, Bw.pivot);
+        if (S.g && S.los) for (const o of S.los()) if (o) S.g.add(o);
+      }
+    WORKS.legen();
+  };
   WORKS.legen = () => {
     const ph = phNow();
     for (const S of STK.values()) {

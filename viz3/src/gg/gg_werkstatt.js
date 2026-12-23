@@ -12,9 +12,7 @@ import * as THREE from 'three';
 import { scene, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
-import { BUILD } from '../core/geo.js';
 import { HEUTE } from '../garden/heute_reg.js';
-import { WORKS } from '../garden/workshop.js';
 import { P } from '../game/walkable.js';
 import { toast } from '../audio/audio.js';
 import { GBBEST } from '../gbau/gb_bestand.js';
@@ -253,22 +251,9 @@ export const GGWERK = (() => {
     F.g.visible = true;
     markDirty();
   }
-  // ---------------- the sheets of the roof ----------------
-  const D = { ab: false, L: null };
-  function dach(ab) {
-    if (ab === D.ab || !BUILD.werkstatt) return;
-    if (!D.L)
-      D.L = BUILD.werkstatt.root.children.filter(
-        o => o.isMesh && o.userData.merged && o.userData.phEnd === 1 && WORKS.T0.dach.includes(o.material)
-      );
-    D.ab = ab;
-    // (a layer no camera draws: the visibility belongs to the phases)
-    for (const o of D.L) o.layers.mask = ab ? 0 : 1;
-    markDirty(true);
-  }
   function nach() {
     const s = GGr && GGr.on ? GGr.sel : null;
-    dach(VON_OBEN() && (imBau(s) || !!stueck(s)));
+    WSTUECK.dach(VON_OBEN() && (imBau(s) || !!stueck(s)));
     zeichne();
   }
   (window.GGQ = window.GGQ || []).push(GG => {
@@ -280,7 +265,7 @@ export const GGWERK = (() => {
     KERN.on(e, () => setTimeout(nach, 0));
   // a drag on its way moves the marks along
   KERN.tick(() => {
-    if (GGr && GGr.on && (F.g.visible || D.ab) && window.GGBEST && GGBEST.zieht) zeichne();
+    if (GGr && GGr.on && F.g.visible && window.GGBEST && GGBEST.zieht) zeichne();
   });
   return {
     key,
@@ -291,7 +276,7 @@ export const GGWERK = (() => {
     nach,
     boden: F.g,
     get dach() {
-      return D.ab;
+      return WSTUECK.dachAb();
     },
   };
 })();
