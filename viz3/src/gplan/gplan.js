@@ -288,6 +288,21 @@ export const GPLAN = (() => {
     clearTimeout(saveT);
     saveT = setTimeout(() => SAVE.set(KEY, ST), 250);
   }
+  // v25-haerte: planted on in another window of the page – the same plants here (core/save.js folge)
+  SAVE.folge(KEY, () => {
+    const j = year();
+    ST = Object.assign(
+      M.sanitize(GBLAGE.aus(KEY, SAVE.get(KEY), GBRAHMEN.pflanzen), D.db ? new Set(D.db.byId.keys()) : null, j),
+      GBLAGE.marke()
+    );
+    U.sel = -1;
+    U.drag = null;
+    UNDO.length = REDO.length = 0;
+    changed();
+    renderSel();
+    renderUndo();
+    clearTimeout(saveT); // (read, not changed: nothing to keep)
+  });
   const viewYear = () => year() + ST.age;
   const gameMonth = () => M.monthOfDay(gday());
   // (Garten gestalten, U.still: the planner works in every view without its window – the plants follow the garden's own month)

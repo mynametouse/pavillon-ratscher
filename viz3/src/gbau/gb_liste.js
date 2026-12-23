@@ -116,13 +116,13 @@ export const GBLISTE = (() => {
         ? [r.m2 * PREIS.dielen_m2, true]
         : b.startsWith('Kies')
           ? [r.m2 * PREIS.kies_m2, false]
-          : [r.m2 * PREIS.stein_m2, false];
+          : [r.m2 * (b.startsWith('Betonplatte') ? 95 : PREIS.stein_m2), false]; // v25-werkstatt: a slab costs what it costs as a footing
     if (r.kat === 'Veranda') return [r.m2 * PREIS.dielen_m2, true];
     if (r.kat === 'Glas') return [r.m2 * PREIS.glas_m2, false];
     if (r.kat === 'Türen und Fenster')
       return b.startsWith('Fenster')
         ? [r.m2 * PREIS.fenster, false]
-        : [(b.startsWith('Doppel') ? 1.75 : 1) * PREIS.tuer + (b.includes('Glas') ? PREIS.tuerglas : 0), false];
+        : [(/^(Doppel|Schiebetor)/.test(b) ? 1.75 : 1) * PREIS.tuer + (b.includes('Glas') ? PREIS.tuerglas : 0), false]; // (v25-werkstatt: a sliding gate as wide as two leaves)
     if (r.kat === 'Regen')
       return [
         r.m2 * (b.startsWith('Dachrinne') ? PREIS.rinne_m : b.startsWith('Fallrohr') ? PREIS.fallrohr_m : PREIS.tonne),

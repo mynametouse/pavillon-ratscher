@@ -19,6 +19,7 @@ import { toast } from '../audio/audio.js';
 import { GBBEST } from '../gbau/gb_bestand.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBAU } from '../gbau/gb_modus.js';
+import { GBBUDGET } from '../gbau/gb_budget.js';
 import { WPREIN } from '../werk/platz_rein.js';
 import { WSTUECK } from '../werk/platz_stueck.js';
 import { WPLATZ } from '../werk/platz.js';
@@ -127,8 +128,9 @@ export const GGWERK = (() => {
         neu = WPLATZ.tausche(k, b.dataset.gwTyp);
       if (!neu) return;
       waehle(neu);
+      const name = GBKAT.typ(b.dataset.gwTyp).name;
       toast(
-        `${GBKAT.typ(b.dataset.gwTyp).name} steht jetzt statt ${alt}. Größe und Ausstattung stellst du rechts ein.`,
+        `${name === alt ? 'Hier steht jetzt eine Maschine aus der Bibliothek' : `Hier steht jetzt: ${name}`}. Größe und Ausstattung sind rechts zu wählen.`,
         3600
       );
       return;
@@ -243,7 +245,13 @@ export const GGWERK = (() => {
       ids = GBAU.mehrere(add => {
         const setz = (u, v, o) => {
           const p = WPREIN.welt(H, u, v);
-          add({ typ: 'werkschuppen', x: Math.round(p[0] * 1e4) / 1e4, y: Math.round(p[1] * 1e4) / 1e4, az: H.az, o });
+          add({
+            typ: 'werkschuppen',
+            x: Math.round(p[0] * 1e4) / 1e4,
+            y: Math.round(p[1] * 1e4) / 1e4,
+            az: H.az,
+            o: GBBUDGET.solide('werkschuppen', o), // (as from the library: braces, rafters that carry the snow)
+          });
         };
         // (its back wall stays where it is, the hall reaches further to the front)
         if (halle) setz(0, -H.d / 2 + 2.5, { w: 8, d: 5, h: 2.4, zu: 'rund', licht: 'halb', boden: 'beton' });
@@ -253,7 +261,7 @@ export const GGWERK = (() => {
             w: 1.8,
             d: 2.6,
             h: 1.9,
-            neig: 7,
+            neig: 8,
             ueb: 0.3,
             licht: 'ganz',
             zu: 'einzeln',
@@ -284,8 +292,8 @@ export const GGWERK = (() => {
     const S = k ? WSTUECK.von('h:ws-' + k) : null,
       G = WPLATZ.gebaeude(),
       // (a machine the draft has replaced: the one that stands there now)
-      neu = S && S.weg && S.ers && GBAU.state.items.find(q => q.typ === S.typ);
-    if (neu) waehle('g:' + neu.id);
+      neu = S && S.weg && S.ersId;
+    if (neu) waehle('g:' + neu);
     else if (S && !S.weg) waehle('h:ws-' + k);
     else if (G && G.key.startsWith('g:')) waehle(G.key);
     else GGr.waehle('bestand', 'werkstatt');
@@ -401,7 +409,7 @@ export const GGWERK = (() => {
       F.g.remove(me);
       me.geometry.dispose();
     }
-    const eng = WPREIN.eng(L),
+    const eng = WPLATZ.pruefe(null, L),
       M = mats(),
       T = { person: [], ein: [], aus: [], tuer: [], eng: [], weg: [] };
     for (const E of L) {
@@ -425,13 +433,17 @@ export const GGWERK = (() => {
   function neuDach(ab) {
     const L = window.GB3D && window.GB3D.LIVE,
       ids = ab ? GBAU.state.items.filter(WPLATZ.istBau).map(it => it.id) : [],
-      sig = ids.join() + '|' + (L ? ids.map(id => L.get(id) && L.get(id).key).join() : '');
+      sig = ids.join() + '|' + (L ? ids.map(id => L.get(id) && L.get(id).group.id).join() : '');
     if (sig === NEUD || !L) return;
     NEUD = sig;
     for (const e of L.values())
       if (e.it.typ === 'werkschuppen')
         for (const me of e.group.children)
-          if (me.isMesh && me.userData.dachhaut) me.layers.mask = ids.includes(e.it.id) ? 0 : 1;
+          if (me.isMesh && me.userData.dachhaut) {
+            // (not drawn – gbau/gb_buendel.js looks at `visible` –, and no ray meets it: one clicks the machine under it)
+            me.visible = !ids.includes(e.it.id);
+            me.layers.mask = me.visible ? 1 : 0;
+          }
     markDirty(true);
   }
   function nach() {

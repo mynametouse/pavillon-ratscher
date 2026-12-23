@@ -61,9 +61,18 @@ test('zu eng: ein Satz je Fall, frei bleibt still', () => {
     B = mach('b', 'ws-werkbank', 0, 0.44 + 0.4 + 0.315, 90);
   const L = WPREIN.eng([A, B]).filter(q => q.key === 'a');
   assert.equal(L[0].was, 'person');
-  assert.match(L[0].text, /davor bleiben nur 40 cm zum Stehen – Werkbank steht im Weg/);
+  assert.match(L[0].text, /davor bleiben nur 40 cm zum Stehen\. Im Weg: Werkbank\./);
   assert.equal(WPREIN.eng([A, mach('b', 'ws-werkbank', 0, 6, 270)]).length, 0, 'weit auseinander: nichts');
   assert.match(WPREIN.eng([A, mach('b', 'ws-werkbank', 0.2, 0.1, 90)])[0].text, /stehen ineinander/);
+  // a closed wall counts too, an open side does not
+  const G = { x: 0, y: -1, az: 90, l: 9, d: 4 }, // (its front wall 1 m before the saw's middle)
+    zuWand = o => WPREIN.eng([A], WPREIN.waende(Object.assign({ offen: o }, G))).map(q => q.text);
+  assert.match(zuWand([]).join(), /davor bleiben nur \d+ cm zum Stehen, dann kommt die Wand\./);
+  assert.deepEqual(
+    zuWand(['n']).filter(t => /davor/.test(t)),
+    [],
+    'vorn offen'
+  );
   // the nearest free place does not touch anything and leaves room to stand
   const E = Object.assign(mach(null, 'ws-werkbank', 0, 0, 90), { key: null }),
     p = WPREIN.suche(E, [A, B], null, [0, 0], { az: 90 });
@@ -206,6 +215,9 @@ const werkstatt = async () => {
   );
   globalThis.PHASE = 0;
   globalThis.WORKS.layout(true);
+  // a saved draft is read before the page knows what was put right of today: a size is kept as it is until then
+  assert.deepEqual(globalThis.GBBEST.norm({ o: { l: 7 } }, 'h:ws-saege').o, { l: 7 }, 'vor dem Laden');
+  globalThis.GBBEST.grundDing({});
   return X;
 };
 const saege = () => globalThis.WORKS.machines.find(m => m.key === 'saw').state;
@@ -394,6 +406,29 @@ test('das Kabel geht mit dem Aggregat: von seiner Dose zum selben Pfosten, ohne 
   GBBEST.setze({});
   WORKS.layout('platz');
   nah(kabel()[0][0], -6.95, 0.03, 'wie heute');
+});
+test('„Als Heute übernehmen“ nimmt auch die Größe: die Säge von heute ist 4 m lang, ein Entwurf kann davon abweichen', async () => {
+  await werkstatt();
+  const { GBBEST, WSTUECK } = globalThis,
+    k = 'h:ws-saege',
+    S = saege();
+  GBBEST.grundDing({ 'ws-saege': { dx: 1, dy: 0.5, da: 0, o: { l: 4, stand: 'fuesse', quatsch: 1 } } });
+  assert.deepEqual(GBBEST.grundDingState()['ws-saege'], { dx: 1, dy: 0.5, da: 0, o: { l: 4, stand: 'fuesse' } });
+  assert.equal(S.stamm().max, 2.8, 'ohne Entwurf: 4 m Schienen');
+  assert.equal(GBBEST.norm({ o: { l: 4 } }, k), null, 'wie heute ist keine Änderung');
+  GBBEST.setze({ [k]: { o: { l: 7 } } });
+  assert.deepEqual(GBBEST.aend(k).o, { l: 7 });
+  nah(S.stamm().max, 5.8, 1e-9, 'der Entwurf macht sie länger');
+  assert.equal(S.stk.o.stand, 'fuesse', 'was der Entwurf nicht ändert, bleibt');
+  // a place given in the garden counts from where it really stands
+  const r = GBBEST.ding(k).r,
+    c = WSTUECK.aenderung(k, { x: r.c[0] + 1, y: r.c[1] });
+  nah(c.dx, 1, 0.011, 'nur der Meter des Entwurfs');
+  nah(c.dy, 0, 0.011, 'sonst nichts');
+  GBBEST.setze({});
+  GBBEST.grundDing({});
+  assert.equal(S.stamm().max, 5.8, 'zurück zum Grundstand');
+  assert.deepEqual(GBBEST.grundDingState(), {});
 });
 test('Stamm auf der Säge: die Zone folgt der Länge der Schienen', async () => {
   await werkstatt();

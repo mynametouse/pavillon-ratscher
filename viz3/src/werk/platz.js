@@ -26,7 +26,7 @@ import { GBAU } from '../gbau/gb_modus.js';
 import { WPREIN } from './platz_rein.js';
 import { WSTUECK } from './platz_stueck.js';
 export const WPLATZ = (() => {
-  const { n360, viereck, welt } = WPREIN;
+  const { n360, r2, viereck, welt } = WPREIN;
   const masch = typ => {
     const T = GBKAT.typ(typ);
     return (T && T.masch) || WPREIN.TYP[typ] || null;
@@ -51,6 +51,7 @@ export const WPLATZ = (() => {
     return mach(d.key, S.typ, d.name, { x: d.r.c[0], y: d.r.c[1], az: d.r.az }, S.o, S.eigen || T, {
       heute: true,
       weg: d.weg,
+      huelle: S.huelle || 0,
     });
   }
   function liste() {
@@ -131,6 +132,8 @@ export const WPLATZ = (() => {
         l: o.w - 0.12,
         d: o.d - 0.12,
         h: o.h,
+        // (the underside of the rafters over its middle; under a saddle roof the tie beams)
+        balken: o.dach === 'sattel' ? o.h : r2(o.h + (o.d / 2) * Math.tan((o.neig * Math.PI) / 180)),
         offen: [auf('sv') && 'n', auf('sh') && 's', auf('sr') && 'o', auf('sl') && 'w'].filter(Boolean),
         // the way through its gates: 1.2 m inside, 2.5 m before it
         tore: (GBAU.built(it)?.doors || [])
@@ -156,17 +159,25 @@ export const WPLATZ = (() => {
         a = Math.min(-M.l / 2, p[0] - G.l / 2),
         b = Math.max(M.l / 2, p[0] + G.l / 2),
         s = p[0] > 0 ? 'o' : 'w',
-        m = welt(M, (a + b) / 2, 0);
+        mu = (a + b) / 2,
+        m = welt(M, mu, 0),
+        um = (T, d) => T.map(q => [q[0] + d, q[1] + d, q[2], q[3]]);
       M.offen = M.offen.filter(q => q !== s).concat(G.offen.includes(s) ? s : []);
+      // (its middle is another one now: the gates of both, seen from there)
+      M.tore = um(M.tore, -mu).concat(um(G.tore, p[0] - mu));
       Object.assign(M, { x: m[0], y: m[1], l: b - a, d: Math.min(M.d, G.d) });
     }
     return out;
   }
   // where the machines are: the building most of them stand in (a planned one goes before today's lean-to once that is taken down)
-  function gebaeude() {
+  function bauten() {
     const L = geplante(),
       H = heuteBau();
     if (H && !GBBEST.weg('werkstatt')) L.push(H);
+    return L;
+  }
+  function gebaeude() {
+    const L = bauten();
     if (!L.length) return null;
     const S = liste().filter(E => !E.weg);
     let best = null;
@@ -178,9 +189,9 @@ export const WPLATZ = (() => {
     return best.G;
   }
   // ---------------- what is wrong, a free place ----------------
-  function pruefe(key) {
-    const L = liste();
-    return WPREIN.eng(L).filter(w => !key || w.key === key);
+  // (L: the list, when the caller has it already)
+  function pruefe(key, L = liste()) {
+    return WPREIN.eng(L, bauten().flatMap(WPREIN.waende)).filter(w => !key || w.key === key);
   }
   function platz(typ, o, nahe) {
     const M = masch(typ),
@@ -222,15 +233,24 @@ export const WPLATZ = (() => {
       los();
     }));
   }
-  // a machine of today put away while another of its kind stands in the draft: the game works there (garden/workshop.js S.ers)
+  // a machine of today put away while one that does the same work stands in the draft: the game works there (garden/workshop.js S.ers)
+  const DAFUER = {
+    'ws-tischkreissaege': ['ws-formatsaege'],
+    'ws-trommelschleifer': ['ws-breitband'],
+  };
   function ersatz() {
     if (!WSTUECK.da()) return;
     let neu = false;
     const L = GBAU.state.items;
     for (const S of WORKS.stk.values()) {
       if (!S.masch) continue;
-      const it = S.weg ? L.find(q => q.typ === S.typ) : null,
-        e = it ? WSTUECK.imBau(WSTUECK.aenderung('h:ws-' + S.key, { x: it.x, y: it.y, az: it.az })) : null;
+      const it = S.weg
+          ? [S.typ, ...(DAFUER[S.typ] || [])].map(t => L.find(q => q.typ === t)).find(Boolean) || null
+          : null,
+        e = it ? WSTUECK.imBau(WSTUECK.aenderung('h:ws-' + S.key, { x: it.x, y: it.y, az: it.az }, true)) : null,
+        E = it && it.typ !== S.typ ? eintrag('g:' + it.id) : null;
+      if (E && E.op) e.op = WSTUECK.zurueck(E.op[0], E.op[1]).map(r2); // (a larger one: one stands where its own kind says)
+      S.ersId = it ? it.id : 0;
       if (JSON.stringify(e) === JSON.stringify(S.ers || null)) continue;
       S.ers = e;
       neu = true;
@@ -252,6 +272,21 @@ export const WPLATZ = (() => {
       GBKAT.typ(typ).name + ' statt ' + E.name
     )[1];
   }
+  // the lamp of today's lean-to moves into the workshop planned in its place (garden/workshop_lamp.js)
+  function lampe() {
+    const L = window.WLAMP;
+    if (!L || !L.haenge) return;
+    if (!WSTUECK.da() || !GBBEST.weg('werkstatt')) return L.haenge(null);
+    const G = geplante()[0];
+    if (!G) return L.haenge(false);
+    const p = WSTUECK.zurueck(G.x, G.y);
+    L.haenge({
+      x: r2(p[0]),
+      y: r2(p[1]),
+      z: r2(G.balken - 0.03),
+      a: r2((-(n360(G.az + BUILD.werkstatt.da) - 90) * Math.PI) / 180),
+    });
+  }
   // ---------------- who follows ----------------
   const FN = new Set();
   let t = 0;
@@ -260,6 +295,7 @@ export const WPLATZ = (() => {
     t = setTimeout(() => {
       t = 0;
       ersatz();
+      lampe();
       KERN.emit('werk:platz', {});
       for (const f of [...FN])
         try {

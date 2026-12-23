@@ -71,7 +71,9 @@ export const MODGARTEN = (() => {
       jetzt = performance.now();
     if (!S.neu || !G || !G.on || navigator.webdriver) return;
     if (jetzt - S.t < 6000 || jetzt - S.letzt < 45000 || document.visibilityState !== 'visible') return;
-    if (G.ansichtNow() !== 'vogel' || G.armiert || G.ziehtSeit < 3000 || document.body.dataset.ggFlug) return;
+    // (nor on the way in by the gate and in the film of a day: natur-erleben)
+    const D = document.body.dataset;
+    if (G.ansichtNow() !== 'vogel' || G.armiert || G.ziehtSeit < 3000 || D.ggFlug || D.ankommen || D.rundgang) return;
     S.neu = false;
     if (F.entwurf(SAVE.get('pav-gbau-v1'), SAVE.get('pav-gplan-v1'))) nimm();
   }, 'modus/modus_garten');
