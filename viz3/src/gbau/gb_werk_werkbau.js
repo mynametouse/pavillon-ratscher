@@ -297,8 +297,8 @@ export const GBWWERK = (() => {
         7,
         S(
           'Betonboden gießen',
-          `Schotter 15 cm hoch einbauen und abrütteln, Folie und Baustahlmatte auslegen. Dann ${ein(m2 * 0.12)} m³ Beton 12 cm dick einbringen, mit der Latte abziehen und glätten. Zum Tor hin 1 cm Gefälle je Meter.`,
-          'Die Matte liegt auf Abstandhaltern und steckt ganz im Beton.',
+          `Schotter 15 cm hoch einbauen und abrütteln, Folie und Baustahlmatte auslegen, die Matte mit Stahlbügeln an die Fundamente binden. Dann ${ein(m2 * 0.12)} m³ Beton 12 cm dick einbringen, mit der Latte abziehen und glätten. Zum Tor hin 1 cm Gefälle je Meter.`,
+          'Die Matte steckt ganz im Beton und hängt an den Bügeln der Fundamente: So hält die Platte die Werkstatt auch im Sturm.',
           'Den Beton in der Sonne trocknen lassen. Eine Woche abdecken und feucht halten, sonst reißt er.',
           'Frischer Beton verätzt die Haut: Gummistiefel und Handschuhe.',
           ['Rüttelplatte', 'Schubkarre', 'Abziehlatte', 'Glättkelle'],

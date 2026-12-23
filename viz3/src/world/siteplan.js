@@ -1364,4 +1364,6 @@ export const SITEPLAN = (() => {
 })();
 LATE.SITEPLAN = SITEPLAN;
 window.SITEPLAN = SITEPLAN;
+// v25-haerte: a building or a tree of today put right in another window of the page (core/save.js folge)
+SAVE.folge('pav-site', () => SITEPLAN.applySite(GBLAGE.site(), { save: false }));
 window.GEOH = { V, bldRects, rectCorners, inRect, bldSet, mkFence, rmFence }; // for tests

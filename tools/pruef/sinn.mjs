@@ -2,6 +2,7 @@
 // styles without a browser and lists what cannot be: parts that float, hot pipes on wood, gutters without a downpipe, doors that hit something, ways into walls …
 //   node tools/pruef/sinn.mjs                       everything (about a minute)
 //   node tools/pruef/sinn.mjs --nur bau,ding        only: bau | ding | raum | ecke | garten
+//   node tools/pruef/sinn.mjs --nur wahl --typ laube  a building in every size, roof, door … one can choose (long for all of them, not part of a plain run)
 //   node tools/pruef/sinn.mjs --typ sauna,hecke     only these things
 //   node tools/pruef/sinn.mjs --bis 2               down to this severity (1 disturbs at once, 2 one notices, 3 a trifle; default 3)
 //   node tools/pruef/sinn.mjs --json liste.json     the findings as a file as well
@@ -79,6 +80,59 @@ export const bauten = (m, nur) =>
   m.GBKAT.TYPEN.filter(T => !nur || nur.includes(T.id)).flatMap(T =>
     pruefeBau(m.GBBAU.build(T.id, {}), m.GB3D.geoOf).map(f => ({ art: 'bau', was: T.id, ...f }))
   );
+// … and what one can choose for it: every roof with every ridge in three sizes, every door, window, wall, covering, footing, and the choices of its own
+export function varianten(m, T) {
+  const D = T.def || {},
+    L = [],
+    haus = T.kind === 'haus' || T.id === 'sitzpavillon' || !!T.dachwahl,
+    G = T.lim || {},
+    gross = {
+      klein: G.w ? { w: G.w[0], d: G.d[0], h: G.h[0] } : null,
+      '': {},
+      groß: G.w ? { w: G.w[1], d: G.d[1], h: G.h[1] } : null,
+    },
+    dazu = (n, o) => L.push([n, o]);
+  for (const [n, g] of Object.entries(gross)) {
+    if (!g) continue;
+    if (n) dazu(n, g);
+    if (haus && !(T.fest || []).includes('dach'))
+      for (const dach of ['sattel', 'pult', 'flach'])
+        for (const first of dach === 'flach' ? ['giebel'] : ['giebel', 'traufe'])
+          dazu(`${dach} ${first} ${n}`.trim(), { ...g, dach, first });
+  }
+  if (haus) {
+    for (const [k, W] of [
+      ['tuer', m.GBKAT.TUEREN],
+      ['fenster', m.GBKAT.FENSTER],
+      ['wand', m.GBKAT.WAENDE],
+      ['deck', m.GBKAT.DECKUNG],
+      ['fund', m.GBKAT.FUNDAMENTE],
+    ])
+      for (const e of W || []) if (e.id !== D[k] && !(T.fest || []).includes(k)) dazu(`${k} ${e.id}`, { [k]: e.id });
+    for (const tuerpos of ['links', 'rechts']) dazu(`tuerpos ${tuerpos}`, { tuerpos });
+    for (const veranda of [1.2, 2]) dazu(`veranda ${veranda}`, { veranda });
+    dazu('ohne Rinne', { regen: false });
+  }
+  for (const e of T.wahl || [])
+    for (const q of e.opt || []) if (q.id !== D[e.k]) dazu(`${e.k} ${q.id}`, { [e.k]: q.id });
+  // what the type does not take is what it was: once is enough
+  const da = new Set([JSON.stringify(m.GBKAT.opts(T.id, {}))]);
+  return L.filter(([, o]) => {
+    const k = JSON.stringify(m.GBKAT.opts(T.id, o));
+    return da.has(k) ? false : (da.add(k), true);
+  });
+}
+export const wahlen = (m, nur, welche = /./) =>
+  m.GBKAT.TYPEN.filter(T => !nur || nur.includes(T.id)).flatMap(T =>
+    varianten(m, T).flatMap(([n, o]) => {
+      if (!welche.test(n)) return [];
+      try {
+        return pruefeBau(m.GBBAU.build(T.id, o), m.GB3D.geoOf).map(f => ({ art: 'wahl', was: `${T.id}/${n}`, ...f }));
+      } catch (e) {
+        return [{ art: 'wahl', was: `${T.id}/${n}`, k: 'bricht', lv: 1, text: e.message, wo: [0, 0, 0], mass: 1 }];
+      }
+    })
+  );
 export const dinge = (m, nur) =>
   m.GGDATEN.DINGE.filter(d => (d.bau || !d.modell) && (!nur || nur.includes(d.id))).flatMap(d =>
     pruefeDing(m.GGDATEN, m.K3, d).map(f => ({ art: 'ding', was: d.id, ...f }))
@@ -155,6 +209,7 @@ async function start() {
     t0 = performance.now(),
     T = {
       bau: 'Bauten',
+      wahl: 'Bauten in jeder Wahl',
       ding: 'Dinge',
       raum: 'Eingerichtete Räume',
       ecke: 'Fertige Ecken',
@@ -166,13 +221,15 @@ async function start() {
       R =
         a === 'bau'
           ? bauten(m, typ)
-          : a === 'ding'
-            ? dinge(m, typ)
-            : a === 'raum'
-              ? raeume(m, typ)
-              : a === 'ecke'
-                ? ecken(m, typ)
-                : gaerten(m, typ, +(w('--seeds') || 1));
+          : a === 'wahl'
+            ? wahlen(m, typ)
+            : a === 'ding'
+              ? dinge(m, typ)
+              : a === 'raum'
+                ? raeume(m, typ)
+                : a === 'ecke'
+                  ? ecken(m, typ)
+                  : gaerten(m, typ, +(w('--seeds') || 1));
     L.push(...R);
     console.log(
       `${T[a]}: ${R.length} Funde, davon ${R.filter(f => f.lv === 1).length} schwer (${((performance.now() - t) / 1000).toFixed(0)} s)`

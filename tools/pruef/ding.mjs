@@ -67,12 +67,13 @@ export function oben(K, x, y, bis = 9) {
 // seats: what height one sits at – a chair, a lounger, a bar stool, a hammock are different things
 const SITZ = [
   [/barhocker|tresen/, 0.6, 0.85],
+  [/kinder/, 0.24, 0.38],
   [
     /lounge|liege|lehnsessel|adirondack|sessel|sofa|futon|sitzsack|kissen|pouf|matte|haengematte|schaukel|haengesessel|gondel/,
     0.12,
     0.62,
   ],
-  [/./, 0.36, 0.56],
+  [/./, 0.35, 0.56],
 ];
 export function pruefeDing(D, K3, d) {
   const K = koerperDing(D, K3, d),
@@ -116,11 +117,16 @@ export function pruefeDing(D, K3, d) {
     )
   )
     F.push({ k: 'strom', lv: 2, text: 'leuchtet, aber nichts sagt, womit', wo: [0, 0, 0], mass: 1 });
-  if (d.nutzen === 'sitzen' || d.kat === 'sitzen') {
-    const H = [];
-    for (let i = -2; i <= 2; i++) for (let j = -1; j <= 2; j++) H.push(oben(K, (i * M[0]) / 5, (j * M[1]) / 5, 0.95));
+  const platz = (Array.isArray(d.nutzen) ? d.nutzen : []).filter(n => n.art === 'sitzen' && n.at && n.eye);
+  if (platz.length || d.kat === 'sitzen') {
+    // where one sits as the thing says itself (what hangs from a ceiling hangs d.unten above the floor), else its middle
+    const u = d.decke ? d.unten || 0 : 0,
+      H = [];
+    for (const n of platz.length ? platz : [{ at: [0, 0], eye: 1.25 }])
+      for (const i of [-0.07, 0, 0.07])
+        for (const j of [-0.07, 0, 0.07]) H.push(oben(K, n.at[0] + i, n.at[1] + j, n.eye - u - 0.3) + u);
     H.sort((a, b) => a - b);
-    const h = H[Math.floor(H.length * 0.4)],
+    const h = H[Math.floor(H.length * 0.3)],
       [, von, bis] = SITZ.find(s => s[0].test(d.id + ' ' + (d.name || '').toLowerCase()));
     if (h > 0.02 && (h < von || h > bis))
       F.push({

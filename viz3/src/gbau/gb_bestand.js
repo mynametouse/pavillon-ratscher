@@ -141,12 +141,14 @@ export const GBBEST = (() => {
   const heim = k => (window.SITEPLAN && SITEPLAN.heim ? SITEPLAN.heim(k) : { dx: 0, dy: 0, da: 0 });
   // k (garten-bestand V20t): a key that can only be taken away (GBBEST.fest) keeps only that
   // (v25-werkstatt: a machine of the workshop has choices of its own, o – werk/platz_stueck.js cleans them up)
+  let grundDa = false; // v25-werkstatt: what was put right of the garden of today has been read
   function norm(c, k) {
     if (!c || typeof c !== 'object') return null;
     const o = { dx: rV(fin(c.dx)), dy: rV(fin(c.dy)), da: winkel(c.da), weg: !!c.weg };
     if (Math.abs(o.dx) > 400 || Math.abs(o.dy) > 400) return null;
     const H = k && c.o ? hDing(k) : null,
-      w = H && H.normO ? H.normO(c.o) : null;
+      // (v25-werkstatt: what differs from its real size – all of it as long as that one is not read yet)
+      w = H && H.normO ? H.normO(c.o, (GRUNDH[k] || {}).o, !grundDa) : null;
     if (w) return Object.assign(o, { o: w });
     if (k && hDing(k) && hDing(k).fest) return o.weg ? { dx: 0, dy: 0, da: 0, weg: true } : null;
     return o.dx || o.dy || o.da || o.weg ? o : null;
@@ -156,10 +158,10 @@ export const GBBEST = (() => {
     !g
       ? c
       : !c
-        ? { dx: g.dx, dy: g.dy, da: g.da, weg: false }
+        ? Object.assign({ dx: g.dx, dy: g.dy, da: g.da, weg: false }, g.o && { o: g.o })
         : Object.assign(
             { dx: rV(g.dx + c.dx), dy: rV(g.dy + c.dy), da: winkel(g.da + c.da), weg: c.weg },
-            c.o && { o: c.o }
+            (g.o || c.o) && { o: Object.assign({}, g.o, c.o) }
           );
   const gleich = (a, b) =>
     (!a && !b) ||
@@ -1202,11 +1204,13 @@ export const GBBEST = (() => {
   // ---------------- garten-richtig (V20w): the small things of today put right ----------------
   // garten-bestand2: and those that do not stand in reality – small things and buildings (site.heute.ding, gbau/gb_bestand_rein.js)
   function grundDing(obj) {
+    grundDa = true;
     const hk = HKEYS(),
       Z = GBBESTREIN.dingLies(obj, {
         dinge: hk.map(k => k.slice(2)),
         fest: hk.filter(k => hDing(k).fest).map(k => k.slice(2)),
         bauten: KEYS.filter(k => WEG_OK.has(k) && BUILD[k]),
+        groesse: (k, q) => (H => (H && H.normO ? H.normO(q) : null))(hDing('h:' + k)), // v25-werkstatt
       }),
       neu = {};
     for (const k of hk) if (Z.lage[k.slice(2)]) neu[k] = Z.lage[k.slice(2)];
@@ -1256,6 +1260,7 @@ export const GBBEST = (() => {
           name: hDing(k).name,
           lage: g ? { dx: g.dx, dy: g.dy, da: g.da } : null,
           gross: null,
+          groesse: !!(g && g.o), // v25-werkstatt: another size than the model's
           fehlt: HFEHLT.has(k),
           neu: false,
         });
@@ -1289,6 +1294,7 @@ export const GBBEST = (() => {
   }
   // (V20w) the small things once everything is built (the plan of the site lays its own on when a published plan is newer)
   whenLoaded(() => {
+    grundDa = true;
     if (Object.keys(GRUNDH).length || HFEHLT.size || BFEHLT.size) return;
     try {
       const st = GBLAGE.site();

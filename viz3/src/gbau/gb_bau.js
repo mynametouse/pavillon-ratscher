@@ -333,7 +333,8 @@ export const GBBAU = (() => {
         {
           // downpipe at the rear end of this gutter, the barrel below it (v25-sinn: one on each side – the water of the other half ran over its gutter's end,
           // and without a water main every litre counts)
-          const ae = R.a0 + 0.12,
+          // (… and not where the door at the left end of the front opens)
+          const ae = R.ax === 'x' && f.out > 0 && o.tuerpos === 'links' ? R.a1 - 0.12 : R.a0 + 0.12,
             p = R.ax === 'y' ? [bg, ae] : [ae, bg],
             zb = 0.95;
           K.teil('Fallrohr', i ? '2' : '');
@@ -424,7 +425,9 @@ export const GBBAU = (() => {
     // ---- openings ----
     const dbl = o.tuer === 'doppel' || o.tuer === 'doppelglas',
       dW = dbl ? Math.min(1.5, o.w - 0.7) : Math.min(0.85, o.w - 0.6),
-      dH = Math.min(1.95, o.h - 0.12),
+      // (v25-sinn: where the eave runs over the door, the leaf has to pass under the gutter – it knocked against it after a hand's breadth)
+      dT = (sattel && !ridgeY) || rueck ? o.h - o.ueb * tan - (o.regen ? 0.06 : 0.02) : 9,
+      dH = Math.min(1.95, o.h - 0.12, Math.max(1.5, dT)),
       dC = o.tuerpos === 'links' ? -hw + 0.35 + dW / 2 : o.tuerpos === 'rechts' ? hw - 0.35 - dW / 2 : 0,
       door = { a0: dC - dW / 2, a1: dC + dW / 2, s: zf, h: zf + dH };
     const OPS = { v: [door], h: [], l: [], r: [] },
@@ -1990,8 +1993,11 @@ export const GBBAU = (() => {
       // the flue: straight up through ceiling and roof, 0.6 m above it, with a rain cap; a bucket with a ladle on the lower bench
       const fy = sy + 0.14,
         zr = B.RF ? B.RF.top(B.R.ax === 'x' ? fy : sx) : zc + 0.3,
-        // v25-sinn: 40 cm over the ridge, else the wind presses the smoke down again
-        zo = Math.max(zr + 0.6, B.RF && B.R.kind === 'sattel' ? B.RF.top(0) + 0.43 : 0);
+        // v25-sinn: 40 cm over the ridge or the high edge, else the wind presses the smoke down again
+        zo = Math.max(
+          zr + 0.6,
+          !B.RF ? 0 : B.R.kind === 'sattel' ? B.RF.top(0) + 0.43 : B.RF.top(hd + (B.ver || 0) + 0.2) + 0.41
+        );
       K.teil('Ofenrohr');
       K.pipe('ofen', 'z', [sx, fy, (zf + 0.82 + zo) / 2], zo - zf - 0.82, 0.06);
       K.teil('Dachdurchführung');
