@@ -253,6 +253,7 @@ export const GTREIN = (() => {
     },
     molch: {
       name: 'Bergmolch',
+      variante: { wasser: true },
       latin: 'Ichthyosaura alpestris',
       grund: 0,
       braucht: { teich: 0.7 },
