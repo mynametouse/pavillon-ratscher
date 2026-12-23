@@ -626,7 +626,8 @@ heuteAus(); // garten-bestand (V20t)
 // one can look into and what came out of them in a heap (garden/baum_jung.js; before: four spokes with single leaves as large as a hand, a disc)
 {
   const bark = plain({ color: 0x6b5a4a, roughness: 0.9 }),
-    soil = plain({ color: 0xffffff, roughness: 1, map: krume(), vertexColors: true }), // (the picture: natur-aussen)
+    // (the picture: natur-aussen, as dark as wet earth – in the shade it came out as a black hole in the meadow; dug earth is drier and twice as bright)
+    soil = plain({ color: new THREE.Color(2.2, 2.1, 1.98), roughness: 1, map: krume(), vertexColors: true }),
     laub = plain({ color: 0xffffff, roughness: 0.75, vertexColors: true, side: THREE.DoubleSide }),
     berry = plain({ color: 0x24161c, roughness: 0.4 }),
     LAUB = [];
