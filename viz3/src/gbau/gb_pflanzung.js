@@ -70,7 +70,7 @@ export const GBPFLANZUNG = (() => {
     steingarten: {
       struktur: ['federgras'],
       hoch: ['lavendel', 'federgras', 'wolfsmilch'],
-      mitte: ['blauschwingel', 'wolfsmilch', 'steinkraut', 'federgras', 'thymian'],
+      mitte: ['blauschwingel', 'fetthenne', 'wolfsmilch', 'steinkraut', 'federgras'],
       vorn: ['steinkraut', 'thymian', 'blauschwingel'],
       saum: ['thymian', 'steinkraut', 'blauschwingel', 'thymian'],
       streu: ['zierlauch'],
@@ -88,7 +88,7 @@ export const GBPFLANZUNG = (() => {
     elfenblume: { h: 0.27, b: 0.5, bau: 'staude', n: 8, fuss: 0.12, neig: 0.5, dick: 0.0014, gruen: '#4f7a3c', spitzen: '#7da052', kopf: 'stern', kr: 0.012, fb: '#e8d06a', strauss: 4, grund: { z: 'herz', n: 34, l: 0.2, b: 0.42, el: 0.95, stiel: 0.6, haengt: 0.5, bogen: 0.4, flach: 0.3 }, zeit: { auf: [80, 125], bl: [[105, 140]], ab: [300, 335], wi: 'weg' }, weich: 0.6 },
     rosmarin: { h: 0.72, b: 0.62, bau: 'busch', gruen: '#4d6648', spitzen: '#74896a', zweige: { z: 'nadel', n: 116, l: 0.2, b: 0.34, tief: 0.3, bogen: 0.1, hoch: 0.72 }, kopf: 'stern', n: 26, stl: 0.02, tief: 0.3, kr: 0.009, fb: '#8f9fd0', zeit: { auf: [80, 130], bl: [[90, 140]], ab: [400, 401], wi: 'gruen' }, weich: 0.6 },
     oregano: { h: 0.4, b: 0.45, bau: 'staude', n: 21, fuss: 0.12, neig: 0.38, dick: 0.0022, gruen: '#56743c', spitzen: '#7b9650', kopf: 'dolde', kr: 0.021, neben: 2, fb: '#c288ac', kc: '#8a9a60', sc: '#8a6a58', blatt: { z: 'oval', n: 7, l: 0.028, b: 0.019, paar: true, bis: 0.88, el: 0.3 }, zeit: { auf: [92, 160], bl: [[182, 250]], sa: [250, 300], ab: [292, 322], wi: 'weg' } },
-    petersilie: { h: 0.27, b: 0.32, bau: 'busch', gruen: '#3f7a2e', spitzen: '#69a446', zweige: { z: 'fieder', n: 46, l: 0.13, b: 0.8, tief: 0.2, bogen: 0.6, hoch: 0.6 }, n: 0, zeit: { auf: [95, 150], bl: [], ab: [315, 345], wi: 'weg' }, weich: 0.4 },
+    petersilie: { h: 0.26, b: 0.32, bau: 'busch', gruen: '#3f7a2e', spitzen: '#69a446', zweige: { z: 'fieder', n: 84, l: 0.075, b: 0.72, tief: 0.2, bogen: 0.5, hoch: 0.7 }, n: 0, zeit: { auf: [95, 150], bl: [], ab: [315, 345], wi: 'weg' }, weich: 0.4 },
     schnittlauch: { h: 0.3, b: 0.26, bau: 'gras', halme: 64, fuss: 0.045, breit: 0.0032, lang: 0.95, steil: 1.3, bogen: 0.4, gruen: '#4f7d3c', spitzen: '#7aa25a', kopf: 'kugel', n: 7, ueber: 1.1, neig: 0.2, kr: 0.016, fb: '#b08ac8', sc: '#b8a888', zeit: { auf: [70, 115], bl: [[136, 178]], ab: [290, 320], wi: 'weg' }, dicht: 0.4 },
     ringelblume: { h: 0.42, b: 0.36, bau: 'staude', n: 10, fuss: 0.05, neig: 0.36, dick: 0.0034, gruen: '#5a7d3a', spitzen: '#7d9c50', kopf: 'korb', breit: true, kr: 0.029, farben: ['#ef9a1c', '#f0b32a', '#ea8416'], kc: '#a9641c', km: 0.3, kh: 0.15, sc: '#8a7a4a', schau: 0.45, knospen: true, blatt: { z: 'blatt', n: 5, l: 0.1, b: 0.025, bis: 0.8 }, zeit: { auf: [115, 158], bl: [[158, 285, 0.85]], sa: [240, 300], ab: [290, 315], wi: 'weg' } },
     kamille: { h: 0.42, b: 0.32, bau: 'staude', n: 15, fuss: 0.05, neig: 0.36, dick: 0.0016, gruen: '#5b7d40', spitzen: '#7f9c56', kopf: 'korb', kr: 0.0125, fb: '#f3f1e8', kc: '#e2b022', km: 0.42, kh: 0.42, sc: '#9a8a5a', strauss: 2, schau: 0.4, blatt: { z: 'fieder', n: 5, l: 0.05, b: 0.04, bis: 0.8 }, zeit: { auf: [95, 145], bl: [[149, 218]], ab: [225, 258], wi: 'weg' }, weich: 1.2 },
@@ -230,17 +230,31 @@ export const GBPFLANZUNG = (() => {
       out = [],
       // what stands already, by cells of 90 cm (the largest two plants keep less than that between them)
       ZE = 0.9,
-      B = new Map(),
-      zelle = (x, y) => floor((x - K[0]) / ZE) * 4096 + floor((y - K[2]) / ZE),
+      zx = Math.ceil((K[1] - K[0]) / ZE) + 3,
+      zy = Math.ceil((K[3] - K[2]) / ZE) + 3,
+      B = new Array(zx * zy).fill(null),
+      zelle = (x, y) => (floor((x - K[0]) / ZE) + 1) * zy + floor((y - K[2]) / ZE) + 1,
       // the plants near a place, each once: f(p, the square of its distance) → true: enough
       nahe = (x, y, f) => {
-        for (let i = -1; i <= 1; i++)
-          for (let j = -1; j <= 1; j++) {
-            const L = B.get(zelle(x + i * ZE, y + j * ZE));
-            if (L) for (const p of L) if (f(p, (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y))) return true;
+        const z = zelle(x, y);
+        for (let i = z - zy; i <= z + zy; i += zy)
+          for (let j = i - 1; j <= i + 1; j++) {
+            const L = B[j];
+            if (L)
+              for (let q = 0; q < L.length; q++) {
+                const p = L[q],
+                  dx = p.x - x,
+                  dy = p.y - y;
+                if (f(p, dx * dx + dy * dy)) return true;
+              }
           }
         return false;
       },
+      // which ground is covered by a plant already, on a grid of its own (the gaps are looked up there)
+      RQ = max(0.1, fein * 0.6),
+      rx = Math.ceil((K[1] - K[0]) / RQ) + 1,
+      ry = Math.ceil((K[3] - K[2]) / RQ) + 1,
+      deckt = new Uint8Array(rx * ry),
       // a plant's room: plants of different kinds lean into one another a little
       frei = (x, y, id, f = 1) => {
         const a = abstand(id);
@@ -267,10 +281,17 @@ export const GBPFLANZUNG = (() => {
           g,
           ab: abstand(id),
         },
-        z = zelle(x, y);
+        z = zelle(x, y),
+        r = A(id).b * 0.36 + 0.13,
+        x1 = (x - K[0]) / RQ,
+        y1 = (y - K[2]) / RQ,
+        r1 = r / RQ;
       out.push(p);
-      if (B.has(z)) B.get(z).push(p);
-      else B.set(z, [p]);
+      if (B[z]) B[z].push(p);
+      else B[z] = [p];
+      for (let i = max(0, Math.ceil(x1 - r1)); i <= min(rx - 1, x1 + r1); i++)
+        for (let j = max(0, Math.ceil(y1 - r1)); j <= min(ry - 1, y1 + r1); j++)
+          if ((i - x1) * (i - x1) + (j - y1) * (j - y1) < r1 * r1) deckt[i * ry + j] = 1;
     };
     // how tall a plant may be here: a narrow bed bears no reed two metres high
     const hoechst = 0.6 + D * 1.15;
@@ -389,7 +410,7 @@ export const GBPFLANZUNG = (() => {
         }
       });
       const a = rnd(i, k + 47) * PI;
-      Z.push({ x: b.x, y: b.y, art, a, co: Math.cos(a), si: Math.sin(a), g: gr++ });
+      Z.push({ x: b.x, y: b.y, art, co: Math.cos(a), si: Math.sin(a), c7: Math.cos(a * 7), s7: Math.sin(a * 7), g: gr++ });
     }
     // every place belongs to the drift nearest to it – measured longer one way than the other, its rim frayed
     const G = Z.map(() => []);
@@ -397,14 +418,15 @@ export const GBPFLANZUNG = (() => {
       for (const q of O) {
         let b = 0,
           bd = 1e9;
-        const fr = q.x * 6.1 + q.y * 4.3;
+        const fs = 0.1 * Math.sin(q.x * 6.1 + q.y * 4.3),
+          fc = 0.1 * Math.cos(q.x * 6.1 + q.y * 4.3);
         for (let i = 0; i < Z.length; i++) {
           const z = Z[i],
             dx = q.x - z.x,
             dy = q.y - z.y,
             u = (dx * z.co + dy * z.si) * 0.72,
             v = (dy * z.co - dx * z.si) * 1.3,
-            d = sqrt(u * u + v * v) + 0.1 * Math.sin(fr + z.a * 7);
+            d = sqrt(u * u + v * v) + fs * z.c7 + fc * z.s7;
           if (d < bd) {
             bd = d;
             b = i;
@@ -433,24 +455,23 @@ export const GBPFLANZUNG = (() => {
     });
     // ---- gaps: low ones that cover the ground (in a large bed only close to the drifts) ----
     const fuell = S.luft || leicht ? [] : W.saum.concat(W.vorn).filter(e => A(e).h < 0.45),
-      weit = F > VOLL ? 0.75 : 1e9;
+      weit = F > VOLL ? 0.95 : 1e9;
     if (fuell.length)
       for (const q of O) {
-        if (q.d < 0.16) continue;
+        if (q.d < 0.16 || deckt[round((q.x - K[0]) / RQ) * ry + round((q.y - K[2]) / RQ)]) continue;
         if (F > VOLL && out.length - n0 > HOECHST) break;
         let w = 1e9,
-          nb = 1e9,
+          nb = 0.81,
           e = null;
         nahe(q.x, q.y, (p, d2) => {
-          const d = sqrt(d2);
-          w = min(w, d - A(p.art).b * 0.36);
-          if (d < 0.9 && d < nb && fuell.includes(p.art)) {
-            nb = d;
+          if (d2 < w) w = d2;
+          if (d2 < nb && fuell.includes(p.art)) {
+            nb = d2;
             e = p.art;
           }
-          return w < 0.13;
+          return false;
         });
-        if (w < 0.13 || w > weit) continue;
+        if (w > weit * weit) continue;
         setz(e || fuell[floor(q.r * fuell.length) % fuell.length], q.x, q.y, gr++, 0.86);
       }
     // ---- sprinkled through all of it: light heads on thin stems, in loose handfuls ----
@@ -479,16 +500,20 @@ export const GBPFLANZUNG = (() => {
   function gemuese(P, o = {}) {
     const k = o.k || 0,
       out = [],
-      D = max(0.3, ...GBFORM.streu(P, 0.2, 1).map(q => GBFORM.abstand(P, q[0], q[1])));
-    let nr = 0;
-    for (let r = 0, d = 0.2; d < D - 0.04; r++) {
+      ab = GBFORM.feld(P),
+      U = GBFORM.laenge(P, true);
+    let nr = 0,
+      D = 0.3;
+    for (const q of GBFORM.streu(P, max(0.2, sqrt(GBFORM.inhalt(P) / 1500)), 1)) D = max(D, ab(q[0], q[1]));
+    // (at most about 600: a field of vegetables is not planted for its looks)
+    for (let r = 0, d = 0.2; d < D - 0.04 && out.length < (o.leicht ? 60 : 600); r++) {
       const art0 = REIHEN[min(3, D < 0.8 ? r + 1 : r)],
         // the line at that distance from the edge: from the rim inwards, where it really lies so far inside
         L = [];
-      for (const [x, y, nx, ny] of amRand(P, round(GBFORM.laenge(P, true) / 0.04), k).map(q => q)) {
+      for (const [x, y, nx, ny] of amRand(P, round(U / 0.04), k)) {
         const X = x - nx * d,
           Y = y - ny * d;
-        if (Math.abs(GBFORM.abstand(P, X, Y) - d) < 0.05) L.push([X, Y]);
+        if (Math.abs(ab(X, Y) - d) < 0.05) L.push([X, Y]);
       }
       // one after the other, every run of 1 to 2 m another kind
       let j = floor(rnd(r, k + 3) * art0.length),
@@ -499,12 +524,12 @@ export const GBPFLANZUNG = (() => {
           j++;
           rest = 0.9 + 1.2 * rnd(j + r * 9, k + 5);
         }
-        const [art, ab] = art0[j % art0.length],
+        const [art, weit] = art0[j % art0.length],
           l = letzt ? hypot(q[0] - letzt[0], q[1] - letzt[1]) : 9;
-        if (l < ab) continue;
-        if (out.some(p => hypot(p.x - q[0], p.y - q[1]) < min(ab, p.ab) * 0.9)) continue;
+        if (l < weit * (o.leicht ? 4 : 1)) continue;
+        if (out.some(p => hypot(p.x - q[0], p.y - q[1]) < min(weit, p.ab) * 0.9)) continue;
         nr++;
-        out.push({ art, ab, x: q[0] + (rnd(nr, k + 7) - 0.5) * 0.035, y: q[1] + (rnd(nr, k + 11) - 0.5) * 0.035, d, h: 0.9 + 0.2 * rnd(nr, k + 13), k: round(rnd(nr, k + 17) * 1e5), g: r });
+        out.push({ art, ab: weit, x: q[0] + (rnd(nr, k + 7) - 0.5) * 0.035, y: q[1] + (rnd(nr, k + 11) - 0.5) * 0.035, d, h: 0.9 + 0.2 * rnd(nr, k + 13), k: round(rnd(nr, k + 17) * 1e5), g: r });
         rest -= min(l, 1);
         letzt = q;
       }
@@ -547,8 +572,8 @@ export const GBPFLANZUNG = (() => {
       wo = GBFORM.gruppen(P, g, k + 5),
       je = M.je + M.gras,
       U = GBFORM.laenge(P, true),
-      // a large meadow takes fewer to the square metre: at most about 1000 stems, those out in the lawn among them
-      dicht = min(1, 1000 / max(1, (F + U * AUS * 0.42) * je)),
+      // a large meadow takes fewer to the square metre: at most about 1000 stems, those out in the lawn among them (leicht: while it is being drawn)
+      dicht = min(o.leicht ? 0.4 : 1, (o.leicht ? 250 : 1000) / max(1, (F + U * AUS * 0.42) * je)),
       ab = sqrt(1 / (je * dicht)) * 0.92,
       out = [];
     GBFORM.streu(P, ab, k + 3).forEach((q, i) => {
@@ -594,7 +619,7 @@ export const GBPFLANZUNG = (() => {
       });
     }
     // the leafy foot of the sward (not counted among the flowers)
-    const ab2 = max(0.4, sqrt(F / 700)),
+    const ab2 = max(0.4, sqrt(F / (o.leicht ? 260 : 700))),
       boden = GBFORM.streu(P, ab2, k + 47)
         .map((q, i) => ({ q, i, d: GBFORM.abstand(P, q[0], q[1]) }))
         .filter(e => e.d > 0.26 + 0.22 * e.q[2])

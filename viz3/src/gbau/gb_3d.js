@@ -20,6 +20,7 @@ import { GBKARTEN } from './gb_karten.js';
 import { GBGRUEN3D } from './gb_gruen_3d.js'; // natur-flaechen: the plants of free beds and meadows
 import { GBHUEGEL3D } from './gb_huegel_3d.js'; // natur-flaechen: gentle mounds are ground
 import { GBTEICH3D } from './gb_teich_3d.js'; // natur-flaechen: … and a pond lies in it
+import { GBWIESE3D } from './gb_wiese_3d.js'; // natur-flaechen: meadows, beds, pond plants from ready-made pieces
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: the triangles of a stone
 import { LAUBJAHR } from '../garden/laub_jahr.js'; // … its lawns follow the year as the garden's ground does
 import { LAUBREIN } from '../garden/laub_jahr_rein.js';
@@ -584,6 +585,7 @@ export const GB3D = (() => {
   // ---------------- geometry of one part, in the group's frame (three: x = local x, y = up, z = −local y) ----------------
   const longest = (w, d, h) => (h >= w && h >= d ? 'z' : w >= d ? 'x' : 'y');
   function geoOf(p) {
+    if (p.t === 'gruen' || p.t === 'bausatz') return GBWIESE3D.geo(p); // natur-flaechen: from ready-made pieces, a tenth of the time
     if (p.t === 'gruen') return GBGRUEN3D.geo(p); // natur-flaechen: indexed, with colours and the wind's hold
     if (p.t === 'haut') return GBHUEGEL3D.haut(p); // natur-flaechen
     if (p.t === 'seerosen') return GBTEICH3D.geo(p); // natur-flaechen
@@ -809,6 +811,7 @@ export const GB3D = (() => {
         GBTEICH3D.lege(L, e, toSite); // natur-flaechen: at its rim on the lawn, further in level
         continue;
       }
+      if (e.m === 'gruen' && GBWIESE3D.lege(L, e, (x, y) => ground(...toSite(r, x, y)) - L.gz)) continue; // natur-flaechen: plant by plant
       const p = e.g.attributes.position,
         b = e.base,
         flat = e.m.startsWith('w_');

@@ -17,6 +17,7 @@ import { GBKARTEN } from './gb_karten.js';
 import { GBHUEGEL3D } from './gb_huegel_3d.js';
 import { GBTEICH } from './gb_teich.js';
 import { GBWEG3D } from './gb_weg3d.js';
+import { GBWIESE3D } from './gb_wiese_3d.js';
 export const GBTEICH3D = (() => {
   const LAGE = [],
     WATT = 0.42; // one wades to the knee, no deeper
@@ -145,8 +146,17 @@ export const GBTEICH3D = (() => {
   // how far a place d metres inside the rim lies level instead of following the lawn
   const eben = d => glatt(GBTEICH.LIPPE, GBTEICH.LIPPE + 0.36, d);
   function lege(L, e, toSite) {
-    const E = ebene(L, toSite),
-      a = art(e.m),
+    const E = ebene(L, toSite);
+    // (a plant stands level with its foot)
+    if (
+      GBWIESE3D.lege(L, e, (x, y) => {
+        const q = toSite(L.r, x, y),
+          g = boden(q[0], q[1]);
+        return g + (E.lo - g) * eben(E.F.innen(x, y)) - L.gz;
+      })
+    )
+      return;
+    const a = art(e.m),
       p = e.g.attributes.position,
       b = e.base,
       M = new Map();

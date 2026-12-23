@@ -1,7 +1,7 @@
 // ===================== natur-flaechen 5: gentle mounds in any outline (GBHUEGEL, pure) =====================
 // Falko, 22.12.2026: „schön organisch, natürlich gestaltet … vielleicht sogar kleine Erhöhungen“. A mound rises out of the lawn without an edge: its height
 // at a place follows from how far inside its outline that place lies – level at the rim, steepest half way, level on top –, one flank a little gentler than
-// the other, never steeper than soil lies still. The heights are kept on a grid of 20 cm; the garden's ground (KERN.ground, through gb_huegel_3d.js)
+// the other, never steeper than soil lies still. The heights are kept on a grid of 20 cm (wider under a large one); the garden's ground (KERN.ground, through gb_huegel_3d.js)
 // carries them, so whatever stands on a mound stands on it, paths and beds lie over it, one walks over it, the blades of the lawn grow on it.
 //   GBHUEGEL.feld(f, hoch)       { x0, y0, q, nx, ny, H, hoehe(x, y), hoch, D, m3, steil } of a closed form f (gb_form.js), hoch: the wished height (m)
 //   GBHUEGEL.hoechst(D)          the highest a mound may be whose innermost point lies D metres inside its outline
@@ -21,16 +21,17 @@ export const GBHUEGEL = (() => {
     if (MERK.size > 24) MERK.clear();
     const P = GBFORM.umriss(f, { q: 0.35 }),
       K = GBFORM.kasten(P),
-      x0 = floor(K[0] / Q) * Q - Q,
-      y0 = floor(K[2] / Q) * Q - Q,
-      nx = ceil((K[1] - x0) / Q) + 2,
-      ny = ceil((K[3] - y0) / Q) + 2,
+      q = max(Q, Math.sqrt(((K[1] - K[0]) * (K[3] - K[2])) / 4500)), // (a mound as large as a meadow: a wider grid)
+      x0 = floor(K[0] / q) * q - q,
+      y0 = floor(K[2] / q) * q - q,
+      nx = ceil((K[1] - x0) / q) + 2,
+      ny = ceil((K[3] - y0) / q) + 2,
       N = nx * ny,
       A = new Float32Array(N);
     let D = 0.2;
     for (let j = 0; j < ny; j++)
       for (let i = 0; i < nx; i++) {
-        const d = GBFORM.abstand(P, x0 + i * Q, y0 + j * Q);
+        const d = GBFORM.abstand(P, x0 + i * q, y0 + j * q);
         A[j * nx + i] = d;
         if (d > D) D = d;
       }
@@ -43,8 +44,8 @@ export const GBHUEGEL = (() => {
       for (let i = 0; i < nx; i++) {
         const d = A[j * nx + i];
         if (d <= 0) continue;
-        const x = x0 + i * Q - M[0],
-          y = y0 + j * Q - M[1],
+        const x = x0 + i * q - M[0],
+          y = y0 + j * q - M[1],
           // one flank gentler, the back of the mound not quite even
           s = (x * cos(k) + y * sin(k)) / R,
           w = 1 + 0.09 * sin(x * 1.1 + k) * cos(y * 0.9 - k);
@@ -74,14 +75,14 @@ export const GBHUEGEL = (() => {
     for (let j = 1; j < ny - 1; j++)
       for (let i = 1; i < nx - 1; i++) {
         const o = j * nx + i;
-        m3 += H[o] * Q * Q;
+        m3 += H[o] * q * q;
         top = max(top, H[o]);
-        steil = max(steil, hypot(H[o + 1] - H[o - 1], H[o + nx] - H[o - nx]) / (2 * Q));
+        steil = max(steil, hypot(H[o + 1] - H[o - 1], H[o + nx] - H[o - nx]) / (2 * q));
       }
     // the height at any place of its own frame, between the grid's points
     function hoehe(x, y) {
-      const u = (x - x0) / Q,
-        v = (y - y0) / Q,
+      const u = (x - x0) / q,
+        v = (y - y0) / q,
         i = floor(u),
         j = floor(v);
       if (i < 0 || j < 0 || i >= nx - 1 || j >= ny - 1) return 0;
@@ -90,7 +91,7 @@ export const GBHUEGEL = (() => {
         o = j * nx + i;
       return (H[o] * (1 - a) + H[o + 1] * a) * (1 - b) + (H[o + nx] * (1 - a) + H[o + nx + 1] * a) * b;
     }
-    const F = { x0, y0, q: Q, nx, ny, H, hoehe, hoch: top, wunsch, D, m3, steil, P };
+    const F = { x0, y0, q, nx, ny, H, hoehe, hoch: top, wunsch, D, m3, steil, P };
     MERK.set(key, F);
     return F;
   }

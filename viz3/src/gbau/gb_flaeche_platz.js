@@ -172,7 +172,7 @@ export const GBFLPLATZ = (() => {
       return B;
     }
     if (art === 'platten') {
-      GBWEG.belag(K, P, kante ? 'splitt' : 'erde', { rand: rd, k, lose: 0.25, gras: kante ? 0.3 : 1, hoch: 0.022, zelle: 0.5 });
+      GBWEG.belag(K, P, kante ? 'splitt' : 'erde', { rand: rd, k, lose: 0.25, gras: kante ? 0.3 : 1, hoch: 0.022, zelle: max(0.5, Math.sqrt(A / 500)) });
       const R = platten(K, P, k, kante ? 0.026 : 0.034);
       fugen(K, P, R, A, k, kante ? 0.45 : 1);
       K.fl('Garten', 'Natursteinplatten 3–5 cm, unregelmäßig gebrochen', r1(A * 0.93), 'm²');

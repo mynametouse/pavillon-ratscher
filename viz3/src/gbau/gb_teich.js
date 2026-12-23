@@ -67,7 +67,8 @@ export const GBTEICH = (() => {
       S = [0];
     for (let i = 1; i <= n; i++) S.push(S[i - 1] + hypot(P[i % n][0] - P[i - 1][0], P[i % n][1] - P[i - 1][1]));
     const U = S[n],
-      K = GBFORM.kasten(P);
+      K = GBFORM.kasten(P),
+      q0 = max(Q, Math.sqrt(((K[1] - K[0]) * (K[3] - K[2])) / 2600)); // (a large pond: a wider grid)
     // the nearest place of the rim: [metres from it (inside positive), metres along]
     function rand(x, y) {
       let d = 1e9,
@@ -125,16 +126,16 @@ export const GBTEICH = (() => {
         return a / 9;
       });
     // ---- the depths on a grid ----
-    const x0 = floor(K[0] / Q) * Q - Q,
-      y0 = floor(K[2] / Q) * Q - Q,
-      nx = ceil((K[1] - x0) / Q) + 2,
-      ny = ceil((K[3] - y0) / Q) + 2,
+    const x0 = floor(K[0] / q0) * q0 - q0,
+      y0 = floor(K[2] / q0) * q0 - q0,
+      nx = ceil((K[1] - x0) / q0) + 2,
+      ny = ceil((K[3] - y0) / q0) + 2,
       A = new Float32Array(nx * ny),
       G = new Float32Array(nx * ny);
     let D = 0.2;
     for (let j = 0; j < ny; j++)
       for (let i = 0; i < nx; i++) {
-        const [d, s] = rand(x0 + i * Q, y0 + j * Q);
+        const [d, s] = rand(x0 + i * q0, y0 + j * q0);
         A[j * nx + i] = d;
         G[j * nx + i] = s;
         if (d > D) D = d;
@@ -172,12 +173,12 @@ export const GBTEICH = (() => {
       flaeche = 0;
     for (let i = 0; i < T.length; i++)
       if (T[i] > WS) {
-        m3 += (T[i] - WS) * Q * Q;
-        flaeche += Q * Q;
+        m3 += (T[i] - WS) * q0 * q0;
+        flaeche += q0 * q0;
       }
     const lies = (H, x, y, aussen) => {
-      const a = (x - x0) / Q,
-        b = (y - y0) / Q,
+      const a = (x - x0) / q0,
+        b = (y - y0) / q0,
         i = floor(a),
         j = floor(b);
       if (i < 0 || j < 0 || i >= nx - 1 || j >= ny - 1) return aussen;
@@ -201,6 +202,12 @@ export const GBTEICH = (() => {
       wo,
       rand,
       von,
+      // the stretch of shore a place belongs to
+      strecke: (x, y) => {
+        const i = clamp(round((x - x0) / q0), 0, nx - 1),
+          j = clamp(round((y - y0) / q0), 0, ny - 1);
+        return bei(G[j * nx + i]);
+      },
       tiefe: (x, y) => lies(T, x, y, 0),
       innen: (x, y) => lies(A, x, y, -1),
     };
@@ -413,7 +420,7 @@ export const GBTEICH = (() => {
     const F = feld(o.f, o.ufer),
       { P, U, k, D } = F,
       A = GBFORM.inhalt(P),
-      N = GBFORM.netz(P, 0.25, LIPPE),
+      N = GBFORM.netz(P, max(0.25, Math.sqrt(A / 1100)), LIPPE),
       n = N.s.length,
       ART = o.ufer || 'natur';
     // ---- the ground of the basin: pebbles at the bank, wet at the water's edge, mud further down ----
@@ -428,7 +435,7 @@ export const GBTEICH = (() => {
         nass = 1 - 0.5 * glatt(-0.045, 0, w),
         tief = glatt(0.02, 0.45, w),
         // the bank between the beaches is soil with pebbles in it
-        erde = F.bei(F.rand(x, y)[1]).art === 'strand' ? 0 : 0.62 * (1 - glatt(0, 0.12, w)),
+        erde = F.strecke(x, y).art === 'strand' ? 0 : 0.62 * (1 - glatt(0, 0.12, w)),
         c = [mix(1.02, 0.5, erde), mix(1, 0.4, erde), mix(0.96, 0.31, erde)];
       pos[i * 3] = x;
       pos[i * 3 + 1] = y;
@@ -445,7 +452,7 @@ export const GBTEICH = (() => {
       if (min(N.s[N.tri[i]], N.s[N.tri[i + 1]], N.s[N.tri[i + 2]]) > 1e-6) innen.push(N.tri[i], N.tri[i + 1], N.tri[i + 2]);
     K.netz('teich_deckel', { pos: pos.map((v, i) => (i % 3 === 2 ? 0.004 : v)), tri: innen });
     // ---- the water: clear at the edge, one sees the pebbles; dark over the deep ----
-    const W = GBFORM.netz(P, 0.3, 0.1),
+    const W = GBFORM.netz(P, max(0.3, Math.sqrt(A / 900)), 0.1),
       wp = [],
       wf = [];
     for (let i = 0; i < W.s.length; i++) {
@@ -484,8 +491,9 @@ export const GBTEICH = (() => {
       steine.push([x, y, a]);
       zahl++;
     };
-    const gr = clamp(D / 1.5, 0.62, 1.25);
-    for (const [j, e] of F.L.entries()) {
+    const gr = clamp(D / 1.5, 0.62, 1.25),
+      leicht = !!o.skizze; // its outline is being drawn: water, bank, a few plants
+    for (const [j, e] of leicht ? [] : F.L.entries()) {
       const l = e.s1 - e.s0,
         s0 = F.von + e.s0;
       if (e.art === 'stein') {
@@ -517,7 +525,7 @@ export const GBTEICH = (() => {
     S.forEach((q, j) => {
       if (q.tri.length) K.netz('teich_stein' + (j + 1), { pos: q.pos, nor: q.nor, tri: q.tri, uv: q.uv });
     });
-    const nK = min(1100, round(U * (ART === 'kies' ? 42 : 26)));
+    const nK = leicht ? 0 : min(1100, round(U * (ART === 'kies' ? 42 : 26)));
     for (let i = 0; i < nK; i++) {
       const s = rnd(i, k + 51) * U,
         e = F.bei(s).art;
@@ -541,7 +549,7 @@ export const GBTEICH = (() => {
       );
     }
     // the lawn's blades hang over the edge, in tufts, not at the beach
-    const nH = min(900, round(U * 11));
+    const nH = leicht ? 0 : min(900, round(U * 11));
     for (let i = 0; i < nH; i++) {
       const s = ((i + rnd(i, k + 61)) / nH) * U;
       if (F.bei(s).art === 'strand' && rnd(i, k + 62) > 0.25) continue;
@@ -560,7 +568,8 @@ export const GBTEICH = (() => {
       G.push({ art, x, y, z: -t - (t > WS ? 0 : 0.01), h: h * (0.86 + 0.28 * rnd(nr, k + 71)), k: round(rnd(nr, k + 72) * 1e6) });
     };
     const nah = (x, y, r) => G.some(q => hypot(q.x - x, q.y - y) < r) || steine.some(q => hypot(q[0] - x, q[1] - y) < q[2] * 0.75);
-    const dicht = ART === 'wild' ? 1.45 : ART === 'kies' ? 0.5 : 1;
+    // (a long shore is planted in groups with open stretches between them: at most about 260 plants)
+    const dicht = (ART === 'wild' ? 1.45 : ART === 'kies' ? 0.5 : 1) * min(1, 46 / U) * (leicht ? 0.3 : 1);
     for (const [j, e] of F.L.entries()) {
       const l = e.s1 - e.s0,
         s0 = F.von + e.s0,
@@ -613,7 +622,7 @@ export const GBTEICH = (() => {
       });
     if (R3.length) K.P.push({ t: 'seerosen', m: 'teich_blatt', ph: 0, c: [0, 0, 0], r: hypot(o.w, o.d) / 2, liste: R3 });
     K.P.push({
-      t: 'gruen',
+      t: 'bausatz',
       m: 'teich_gruen',
       ph: 0,
       c: [0, 0, 0.3],

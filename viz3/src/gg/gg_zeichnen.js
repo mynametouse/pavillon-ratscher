@@ -454,7 +454,7 @@ export const GGZEICHNEN = (() => {
     if (!r) return;
     it.x = r.x;
     it.y = r.y;
-    it.o = Object.assign({}, g.war.o, r.o);
+    it.o = Object.assign({}, g.war.o, r.o, { skizze: true }); // natur-flaechen: skizze – a light version while it is being drawn
     GB3D.sync(GBAU.state.items);
     g.t = performance.now();
     g.dauer = g.t - now;

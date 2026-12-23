@@ -29,25 +29,50 @@ export const GBFLAECHE = (() => {
   };
   // what was laid flat (gb_weg.js belag: soil, loose chips, blades) follows the bed's curve; the soil under and close to the plants is darker
   function woelbe(K, n0, P, hoch, pfl) {
+    const D = GBFORM.feld(P, 0.2),
+      // the shade of the plants on a grid of 20 cm: each darkens what lies up to 62 cm round it
+      B = GBFORM.kasten(P),
+      q = 0.2,
+      x0 = B[0] - 1,
+      y0 = B[2] - 1,
+      nx = Math.ceil((B[1] - x0 + 1) / q) + 1,
+      ny = Math.ceil((B[3] - y0 + 1) / q) + 1,
+      S = pfl && pfl.length ? new Float32Array(nx * ny) : null;
+    if (S)
+      for (const p of pfl) {
+        const a = Math.floor((p.x - x0) / q),
+          b = Math.floor((p.y - y0) / q);
+        for (let j = max(0, b - 3); j <= min(ny - 1, b + 4); j++)
+          for (let i = max(0, a - 3); i <= min(nx - 1, a + 4); i++) {
+            const dx = x0 + i * q - p.x,
+              dy = y0 + j * q - p.y,
+              d = Math.sqrt(dx * dx + dy * dy);
+            if (d < 0.62) S[j * nx + i] += (1 - d / 0.62) * 0.55;
+          }
+      }
+    const schatten = (x, y) => {
+      const u = (x - x0) / q,
+        v = (y - y0) / q,
+        i = Math.floor(u),
+        j = Math.floor(v);
+      if (i < 0 || j < 0 || i >= nx - 1 || j >= ny - 1) return 0;
+      const a = u - i,
+        b = v - j,
+        o = j * nx + i;
+      return (S[o] * (1 - a) + S[o + 1] * a) * (1 - b) + (S[o + nx] * (1 - a) + S[o + nx + 1] * a) * b;
+    };
     for (let j = n0; j < K.P.length; j++) {
       const t = K.P[j];
       if (t.t !== 'netz') continue;
-      const n = t.pos.length / 3;
-      for (let i = 0; i < n; i++) {
-        const x = t.pos[i * 3],
-          y = t.pos[i * 3 + 1],
-          d = GBFORM.abstand(P, x, y);
-        t.pos[i * 3 + 2] += hoch(d);
-        if (!t.f || !pfl) continue;
-        let s = 0;
-        for (const p of pfl) {
-          const q = hypot(p.x - x, p.y - y);
-          if (q < 0.62) s += (1 - q / 0.62) * 0.55;
-        }
-        const f = 1 - 0.55 * min(1, s);
-        t.f[i * 4] *= f;
-        t.f[i * 4 + 1] *= f;
-        t.f[i * 4 + 2] *= f;
+      const p = t.pos,
+        n = p.length;
+      for (let i = 0; i < n; i += 3) p[i + 2] += hoch(D(p[i], p[i + 1]));
+      if (!t.f || !S) continue;
+      for (let i = 0, o = 0; i < n; i += 3, o += 4) {
+        const f = 1 - 0.55 * min(1, schatten(p[i], p[i + 1]));
+        t.f[o] *= f;
+        t.f[o + 1] *= f;
+        t.f[o + 2] *= f;
       }
     }
   }
@@ -127,6 +152,12 @@ export const GBFLAECHE = (() => {
     return z;
   };
 
+  // how far inside the innermost place of an outline lies
+  const tiefste = (P, A) => {
+    let d = 0.35;
+    for (const q of GBFORM.streu(P, max(0.25, Math.sqrt(A / 700)), 1)) d = max(d, GBFORM.abstand(P, q[0], q[1]));
+    return d;
+  };
   const PFLANZUNG = [
     { id: 'stauden', name: 'Stauden', text: 'blüht von Mai bis Oktober, in Gruppen gepflanzt' },
     { id: 'praerie', name: 'Präriebeet', text: 'Gräser und Sonnenhut, luftig, kaum Pflege' },
@@ -145,23 +176,26 @@ export const GBFLAECHE = (() => {
       gemuese = o.pflanzung === 'gemuese',
       fels = o.pflanzung === 'steingarten',
       Q = leer
-        ? { pflanzen: [], D: max(0.35, ...GBFORM.streu(P, 0.25, 1).map(q => GBFORM.abstand(P, q[0], q[1]))) }
+        ? { pflanzen: [], D: tiefste(P, A) }
         : gemuese
-          ? GBPFLANZUNG.gemuese(P, { k })
-          : GBPFLANZUNG.beet(P, o.pflanzung, { k }),
+          ? GBPFLANZUNG.gemuese(P, { k, leicht: o.skizze })
+          : GBPFLANZUNG.beet(P, o.pflanzung, { k, leicht: o.skizze }),
       hoch = boden(Q.D || 0.5),
       gras = o.rand === 'weich' ? 0.9 : 0.5,
+      // (the net under a large bed is wider)
+      zelle = max(0.3, Math.sqrt(A / 800)),
       n0 = K.P.length;
-    if (fels) {
+    if (o.skizze) GBWEG.belag(K, P, fels ? 'splitt' : gemuese ? 'erde' : 'mulch', { rand: o.rand, k, zelle: zelle * 1.4, lose: 0, gras: 0 });
+    else if (fels) {
       // a rock garden: poor and dry, fine chippings between the boulders
-      GBWEG.belag(K, P, 'splitt', { rand: o.rand, k, zelle: 0.3, lose: 1, gras });
+      GBWEG.belag(K, P, 'splitt', { rand: o.rand, k, zelle, lose: 1, gras });
       K.fl('Garten', 'Wegesplitt 5/8, 4 cm', r2(A * 0.05), 'm³');
     } else {
       // loose soil, on it mulch that lies thick here and thin there – under the plants one sees the crumbs between the chips; vegetables
       // stand in raked soil
-      GBWEG.belag(K, P, 'erde', { rand: o.rand, k, zelle: 0.4, lose: gemuese ? 1 : 0, gras: gemuese ? gras : 0, hoch: 0.034 });
+      GBWEG.belag(K, P, 'erde', { rand: o.rand, k, zelle: zelle * 1.3, lose: gemuese ? 1 : 0, gras: gemuese ? gras : 0, hoch: 0.034 });
       const n1 = K.P.length;
-      if (!gemuese) GBWEG.belag(K, P, 'mulch', { rand: o.rand, k, zelle: 0.3, lose: 0.55, gras });
+      if (!gemuese) GBWEG.belag(K, P, 'mulch', { rand: o.rand, k, zelle, lose: 0.55, gras });
       for (let j = n1; j < K.P.length; j++) {
         const t = K.P[j];
         if (t.t === 'netz' && t.f)
@@ -234,9 +268,9 @@ export const GBFLAECHE = (() => {
     const P = GBFORM.umriss(o.f),
       k = saat(o.f),
       A = GBFORM.inhalt(P),
-      Q = GBPFLANZUNG.wiese(P, o.wiese, { k });
+      Q = GBPFLANZUNG.wiese(P, o.wiese, { k, leicht: o.skizze });
     K.P.push({
-      t: 'gruen',
+      t: 'bausatz',
       m: 'gruen',
       ph: 0,
       c: [0, 0, 0.3],
@@ -263,8 +297,8 @@ export const GBFLAECHE = (() => {
   function huegel(K, T0, o, B) {
     const P = GBFORM.umriss(o.f),
       F = GBHUEGEL.feld(o.f, o.h),
-      N = GBFORM.netz(P, 0.4, 0.2),
-      A = GBFORM.inhalt(P);
+      A = GBFORM.inhalt(P),
+      N = GBFORM.netz(P, max(0.4, Math.sqrt(A / 900)), 0.2);
     K.P.push({
       t: 'haut',
       m: 'hg_haut',
