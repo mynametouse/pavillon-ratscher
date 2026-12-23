@@ -459,7 +459,9 @@ export const GBHEFT = (() => {
       for (const h of p.holz || []) {
         const brett = h.q[0] < 3.5,
           // boards come in whole centimetres of width: the next wider one
-          q = [rund1(h.q[0]), brett ? Math.ceil(h.q[1] - 0.15) : rund1(h.q[1])],
+          // (v25-praxis: a beam of 9 × 9,1 cm is one of 9 × 9)
+          ganz = v => (Math.abs(v - Math.round(v)) < 0.15 ? Math.round(v) : rund1(v)),
+          q = brett ? [rund1(h.q[0]), Math.ceil(h.q[1] - 0.15)] : h.q.map(ganz),
           k = (brett ? 'b' : 'h') + q.join('x');
         if (!G.has(k)) G.set(k, { q, brett, pos: [], reihen: [], n: 0 });
         const g = G.get(k);
@@ -871,16 +873,20 @@ export const GBHEFT = (() => {
         zd = dabei && ZL.find(q => q.bez === dabei);
       if (zd) {
         zuZeile(zd, m.schritte);
-        // (the same thing by the same name: only its tons are news)
+        // (the same thing by the same name: only its tons are news, or its number of sheets)
         const eins = t => wurzel(t.split(/[\s,]/)[0]),
           gleich =
-            m.was === zd.was || (zd.k.length ? zd.k[0] === kopf || endet(zd.k[0], kopf) : eins(zd.bez) === eins(m.was)),
+            m.was === zd.was ||
+            /^ibc/i.test(m.was) ||
+            (zd.k.length ? zd.k[0] === kopf || endet(zd.k[0], kopf) : eins(zd.bez) === eins(m.was)),
           eben = m.einheit && m.einheit === zd.einheit && Math.abs(m.menge / zd.roh - 1) < 0.15;
-        if (!gleich && eben) zd.genau = zd.genau || m.was;
+        if (!gleich && eben) zd.sind = zd.sind || m.was;
+        else if (!gleich && m.menge != null && zd.k.length && nomen(m.was).includes(zd.k[0]))
+          zd.sind = `das sind ${mengeText(m)} ${m.was}`;
         else if (!gleich) {
           zd.dabei = [...(zd.dabei || []), `${mengeText(m)} ${m.was}`.trim()];
           if (K0.kg) zd.last = [...(zd.last || []), { was: m.was, kg: K0.kg, lose: schuettgut(m) }];
-        } else if (m.einheit && m.einheit !== zd.einheit) zd.genau = zd.genau || 'das sind ' + mengeText(m);
+        } else if (m.einheit && m.einheit !== zd.einheit) zd.sind = 'das sind ' + mengeText(m);
         continue;
       }
       // timber and boards: all in the saw plan
@@ -943,6 +949,7 @@ export const GBHEFT = (() => {
         eur: null,
         k: [],
       });
+    for (const z of ZL) if (z.sind) z.genau = (z.genau ? z.genau + ', ' : '') + z.sind;
     for (const z of ZL)
       if (z.dabei) {
         z.dabei = [...new Set(z.dabei)].filter((a, i, A) => !A.some(b => b.endsWith(' ' + a)));
@@ -978,20 +985,22 @@ export const GBHEFT = (() => {
       else
         HZ.push({
           was: `${p.name}, ${gr}`,
-          menge: `${p.n} × ${lang} m`,
+          menge: /^(ein|zwei|drei|vier)e? /.test(p.name) ? '' : `${p.n} × ${lang} m`, // (v25-praxis: „zwei Lattengerüste“)
           genau: '',
           schritte: p.schritte,
           eur: p.n * lang.replace(',', '.') * 0.9,
           neben: true,
         });
     }
-    // v25-praxis: boards that have no price of their own: they are in the price of a set (an insect hotel, the steps of a bathing tub), or by their volume
-    const imSatz = R.fl.find(r => /^(insektenhotel|rosenbogen|treppe)/i.test(r.bez));
-    for (const z of HOLZ_)
-      if (z.m3 && !(z.eur > 0.5)) {
-        if (imSatz) z.genau += `, im Preis von „${imSatz.bez.split(/[:,(]/)[0].trim()}“`;
-        else z.eur = GBLISTE.preis({ kat: 'Garten', bez: z.was, q: [1, 1], m3: z.m3 }, B.o)[0];
-      }
+    // v25-praxis: boards that have no price of their own: they are in the price of a set (an insect hotel, the steps of a bathing tub), or by their volume as far
+    // as the list has something left for them, else in the price of the whole (a barrel sauna)
+    const imSatz = R.fl.find(r => /^(insektenhotel|rosenbogen|treppe)/i.test(r.bez)),
+      offen = HOLZ_.filter(z => z.m3 && !(z.eur > 0.5)),
+      nachMass = z => GBLISTE.preis({ kat: 'Garten', bez: z.was, q: [1, 1], m3: z.m3 }, B.o)[0],
+      frei = S ? S.alles - summe([...G.values()].flatMap(g => g.zeilen).map(z => z.eur || 0)) : 0;
+    for (const z of offen)
+      if (!imSatz && summe(offen.map(nachMass)) <= frei) z.eur = nachMass(z);
+      else z.genau += imSatz ? `, im Preis von „${imSatz.bez.split(/[:,(]/)[0].trim()}“` : ', in der Summe enthalten';
     // v25-praxis: the small things have their price now; what the list allows beyond them is a reserve. Should they come to more than it allows (an unusual
     // size), they share what there is, so that the sum stays the list's
     const neben = [...G.values()].flatMap(g => g.zeilen).filter(z => z.neben && z.eur > 0),

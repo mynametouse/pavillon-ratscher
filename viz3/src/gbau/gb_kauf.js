@@ -186,7 +186,10 @@ export const GBKAUF = (() => {
   function gehoert(was, namen) {
     for (const [a, b] of DABEI)
       if (a.test(was)) {
-        const n = namen.find(e => b.test(e));
+        // (a downpipe belongs to the downpipe, not to the gutter)
+        const kopf = t => t.split(/[ ,(]/)[0],
+          L = namen.filter(e => b.test(e)),
+          n = L.find(e => kopf(e) === kopf(was)) || L[0];
         if (n) return n;
       }
     return null;

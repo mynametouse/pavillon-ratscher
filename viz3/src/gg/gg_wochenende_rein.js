@@ -786,11 +786,11 @@ export const GGWOREIN = (() => {
   // vor: [{ E: GBHEFT.einkauf(…), nrn: the steps of these days, erster: the number of the first step still open, anfang: the work begins now }], eigen: the timber comes from one's own saw. The same thing
   // for two buildings is one line. What a step before these days needed too was bought then: nochDa, to look for and not to pay again
   // one line for the shop, with what belongs to it: a foundation is no thing one can buy, its cement and gravel are
-  const kaufZeile = z =>
-    `${z.menge} ${z.was}`.trim() +
-    (z.dabei && z.dabei.length
-      ? ` (${/fundament/i.test(z.was) ? 'aus' : 'dazu'} ${z.dabei.slice(0, 6).join(', ')})`
-      : '');
+  const kaufZeile = z => {
+    const dabei = (z.dabei || []).slice(0, 6).join(', '),
+      L = [z.sind, dabei && (/fundament/i.test(z.was) ? 'aus ' : 'dazu ') + dabei].filter(Boolean);
+    return `${z.menge} ${z.was}`.trim() + (L.length ? ` (${L.join(', ')})` : '');
+  };
   function einkauf(vor, o = {}) {
     const holz = [],
       L = [],
@@ -809,6 +809,7 @@ export const GGWOREIN = (() => {
             m,
             last: z.last || [],
             dabei: z.dabei || [],
+            sind: z.sind || '',
           });
         else {
           if (da.m && m && (da.m[3] || '') === (m[3] || '')) {
@@ -820,6 +821,7 @@ export const GGWOREIN = (() => {
           da.kg += z.kg || z.kgHolz || 0;
           da.last = [...da.last, ...(z.last || [])];
           da.dabei = [...new Set([...da.dabei, ...(z.dabei || [])])];
+          da.sind = '';
         }
       };
     for (const v of vor) {

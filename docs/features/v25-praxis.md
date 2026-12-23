@@ -18,7 +18,8 @@ was muss ins Auto?
   - Frost: kein Beton, keine Farbe. Der Satz sagt, warum es wartet.
   - Sonn- und Feiertage in Thüringen: keine Säge, kein Rasenmäher. Was der stille Tag braucht, wird am Werktag davor zugeschnitten.
   - Wartet das eine, kommt das nächste Vorhaben dran, sonst eine Gartenarbeit des Monats.
-- Eingeklappt darunter: Vorher klären · Einkaufen bis zum letzten offenen Ladentag, mit Preis, Gewicht und Fahrten · Eigenes Holz bereitlegen ·
+- Eingeklappt darunter: Vorher klären · Einkaufen bis zum letzten offenen Ladentag, mit Preis, Gewicht und Fahrten (auch, woraus ein Fundament
+  ist und wie viele Tonnen der Kies wiegt) · Eigenes Holz bereitlegen ·
   Einpacken · Wenn es regnet · Im Garten.
 - **Drucken:** immer genau eine Seite A4, die Schrift passt sich an. **Nachricht an Helfer:** wann, was, Wetter, was mitbringen, fertig zum
   Verschicken. **Geschafft** (ab Samstag): schreibt Schritte, Stunden und Wetter auf eine Seite im Tagebuch, und es geht dort weiter, wo ihr
@@ -45,6 +46,7 @@ Ist ein Entwurf zu groß für einen Link (über 8.000 Zeichen), sagt es das Fens
 | Grill: Die Liste kaufte 166 Klinker, die Schritte mauerten 220. Bei der Pergola hatte nur der erste Pfosten Schlossschrauben | 2 | beide 220; zwölf Schlossschrauben M10 × 160 |
 | Hochbeet: lange Seite ohne Mittelpfosten, Tomaten eine Handbreit auseinander, doppelt so viel Erde wie hineinpasst | 2 | Mittelpfosten höchstens alle 1,25 m, halber Meter, 0,8 m³ |
 | Gartenbank aus fünf Querschnitten | 2 | zwei (6 × 6 und 9 × 2,8) |
+| Balken „9 × 9,1 cm“ und „5 × 8,2 cm“ in der Liste | 3 | Maße, die es zu kaufen gibt |
 | „Edelstahlschrauben“, „Nägel“, „Winkel“ ohne Zahl und Größe in rund 30 Schritten | 2 | Zahl und Größe stehen da (Rest siehe „Noch offen“) |
 | Bauabschnitte rechneten die Kleinteile noch mit 8 %, ihre Summe passte nicht zur Liste | 2 | dieselbe Rechnung (`gb_aufbau.js`) |
 | Wer hilft, muss versichert sein. Stand nirgends | 2 | „Vorher klären“ beim ersten Wochenende eines größeren Baus |
@@ -113,8 +115,7 @@ Ist ein Entwurf zu groß für einen Link (über 8.000 Zeichen), sagt es das Fens
 
 ## Für den Lead
 
-- **Mischen:** Konflikt nur in `gbau/gb_liste.js`, eine Zeile, mit den Zweigen, die Maschinen mitbringen. Richtig ist beides zusammen:
-  `const klein = (holzEur + restEur - fertig) * GBKAUF.anteil(B.typ),`. In `feat/natur-v25` steht es schon so.
+- **Mischen:** ohne Konflikt in `feat/natur-v25` (6b1bca0a) und in den Stand von V25b (c4997a90, geprüft am 23.12.2026 um 09:27).
 - **Preise sind gestiegen.** Wer Beträge fest in Tests oder Texte schreibt, wird rot. Bitte aus `GBLISTE.summe` oder `GBBUDGET.stufen` ableiten.
 - **Für „Was ist neu?“** ein Vorschlag: „Dieses Wochenende: Wer kommt, was schafft ihr, was muss ins Auto?“ (Werkzeuge) und „Zeig deinen Garten: Link
   kopieren und verschicken“ (Klick auf den Buchstaben des Entwurfs).
