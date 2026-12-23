@@ -234,51 +234,6 @@ export const MODNEBEN = (() => {
     return { cols: [[-W, W, -m.d / 2, m.d / 2, 0, m.h]] };
   }
 
-  // ---- pipes: spiral duct along points [x, y] at the height z, a drop with a gate at every end; e: { z: how far down, seite } ----
-  function rohre(S, P, dn, z, enden) {
-    const r = dn / 2000 + 0.002,
-      n = P.length;
-    S.teil('Rohr');
-    const W = P.map(p => [p[0], p[1], z]);
-    for (const [i, e] of [
-      [0, enden[0]],
-      [n - 1, enden[1]],
-    ]) {
-      if (!e) continue;
-      const q = [P[i][0], P[i][1], e];
-      if (i) W.push(q);
-      else W.unshift(q);
-    }
-    S.rohr('zink', W, r, { biege: r * 2.6, seg: 18, zu: false });
-    // seams where the pieces meet, straps that hold it
-    for (let i = 0; i + 1 < W.length; i++) {
-      const a = W[i],
-        b = W[i + 1],
-        l = hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]),
-        d = [0, 1, 2].map(c => (b[c] - a[c]) / (l || 1)),
-        k = max(1, round(l / 1.5));
-      for (let j = 0; j <= k; j++) {
-        const t = min(l - r * 3.4, max(r * 3.4, (j * l) / k));
-        if (l < r * 7) continue;
-        const c = [0, 1, 2].map(e => a[e] + d[e] * t);
-        S.dreh('zink', c.map((v, e) => v - d[e] * 0.02), [[r + 0.001, 0], [r + 0.004, 0.003], [r + 0.004, 0.037], [r + 0.001, 0.04]], { ax: d, seg: 18 }); // prettier-ignore
-      }
-    }
-    // the gate and a piece of hose at a drop
-    for (const [i, e] of [
-      [0, enden[0]],
-      [n - 1, enden[1]],
-    ]) {
-      if (!e) continue;
-      const [x, y] = P[i];
-      S.teil('Schieber');
-      S.kasten('alu', x - r - 0.03, x + r + 0.03, y - r - 0.02, y + r + 0.02, e + 0.05, e + 0.064, { k: 0.002 });
-      S.kasten('blank', x + r + 0.01, x + r + 0.09, y - r * 0.8, y + r * 0.8, e + 0.0545, e + 0.0595, { k: 0 });
-      S.kasten('kunstrot', x + r + 0.085, x + r + 0.1, y - r * 0.8, y + r * 0.8, e + 0.049, e + 0.065, { k: 0.002 });
-      S.ring('zink', [x, y, e], r + 0.003, 0.004, { seg: 18, seg2: 5 });
-    }
-  }
-
   // ---------------------------------------------------------------- the compressor ----------------------------------------------------------------
   function kompressor(S, q, m) {
     const g = q.kessel,
@@ -442,5 +397,5 @@ export const MODNEBEN = (() => {
     S.kabel([[0.05, -0.3, zh], [0.1, -0.33, zh - 0.3], [0.09, -0.3, 0.05], [0.22, -0.28, 0.008]]); // prettier-ignore
     return {};
   }
-  return { absaugung, rohre, kompressor, bohr, stutzen };
+  return { absaugung, kompressor, bohr, stutzen };
 })();

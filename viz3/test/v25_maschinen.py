@@ -53,6 +53,8 @@ REIHE = [
     ('ws-trockenregal', 6.8, 1.6, 180, {}),
     ('ws-packtisch', 6.9, -0.6, 270, {}),
     ('ws-kompressor', -5.9, 1.3, 180, {}),
+    # the duct over their heads: from the extractor to the table saw (its points in the row's own frame, round the middle of its box)
+    ('ws-rohr', -0.5, 0.1, 0, {'f': {'p': [[3.1, -2.2], [3.1, 2.2], [-3.1, 2.2]], 'b': 0.16}}),
 ]
 
 
