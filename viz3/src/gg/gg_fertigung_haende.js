@@ -45,6 +45,7 @@ export const GGFHAND = (() => {
       a2 = _b.set(0, 0, 1).applyQuaternion(_q),
       d1 = a1.dot(re),
       d2 = a2.dot(re),
+      flach = Math.sqrt(max(0, 1 - a1.y * a1.y - a2.y * a2.y)),
       vor = 0.42 * (l * abs(a1.dot(zu)) + b * abs(a2.dot(zu))),
       c1 = vor * a1.dot(zu),
       c2 = vor * a2.dot(zu),
@@ -62,8 +63,8 @@ export const GGFHAND = (() => {
       o.getWorldPosition(h.p);
       h.p.addScaledVector(a1, c1 + w * d1).addScaledVector(a2, c2 + w * d2);
       h.p.addScaledVector(re, sd * (0.004 + weg));
-      // under its lower edge, whichever face looks down just now
-      h.p.y -= m * 0.6;
+      // under its lower edge, whichever face looks down just now; where it lies flat the bent fingers need room below it
+      h.p.y -= m * 0.6 + flach * (m * 0.4 + 0.02);
       // the wrist: outside, behind and below; the index side looks forward
       h.z.copy(re).multiplyScalar(sd * 0.62);
       h.z.y -= 0.34;

@@ -18,6 +18,7 @@ import { FMASS } from '../fert/fert_mass.js';
 import { FBRETT } from '../fert/fert_brett.js';
 import { FBAHN } from '../fert/fert_bahn.js';
 import { FBLICK } from '../fert/fert_blick.js';
+import { FWORT } from '../fert/fert_wort.js';
 import { FFELD } from '../fert/fert_feld.js';
 import { FFRAESE } from '../fert/fert_mod_fraese.js';
 import { FTEILE } from '../fert/fert_mod_fraese_teile.js';
@@ -28,6 +29,7 @@ import { FTON } from '../fert/fert_ton.js';
 import { FABLAUF } from '../fert/fert_ablauf.js';
 import { GGFARM } from './gg_fertigung_arm.js';
 import { GGFHAND } from './gg_fertigung_haende.js';
+import { GGFSCHIRM } from './gg_fertigung_schirm.js';
 // one picture dissolves into the next where the page can do that (natur-erleben), else the change is at once
 export const FBLENDE = fn =>
   window.BLENDE && window.BLENDE.ueber
@@ -120,7 +122,7 @@ export const GGFRAESE = (() => {
     });
     G.add(g.leit);
     g.wagen = wagen();
-    g.schirm = schirm();
+    g.schirm = GGFSCHIRM.neu();
     G.add(g.wagen, g.schirm.m);
     R = g;
     lage = '';
@@ -130,144 +132,6 @@ export const GGFRAESE = (() => {
     G.add(SP.m);
     S.msBau = Math.round(performance.now() - t0);
     return G;
-  }
-  // ---- the screen: what the control says just now – axes, tool, step, how far it is; while hands are asked it shows what to type in ----
-  const SCHIRM = FTEILE.SCHIRM; // its middle p, w × h, the directions right r, up o, to the one who looks n (fert/fert_mod_fraese_gestell.js)
-  function schirm() {
-    const c = document.createElement('canvas');
-    c.width = 512;
-    c.height = 320;
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    const m = new THREE.Mesh(
-      new THREE.PlaneGeometry(SCHIRM.w, SCHIRM.h),
-      new THREE.MeshBasicMaterial({ map: tex, color: 0xd8d8d8 })
-    );
-    m.name = 'fert:schirm';
-    m.userData.noMerge = true;
-    m.quaternion.setFromRotationMatrix(
-      new THREE.Matrix4().makeBasis(ort(...SCHIRM.r), ort(...SCHIRM.o), ort(...SCHIRM.n))
-    );
-    ort(...SCHIRM.p.map((v, i) => v + SCHIRM.n[i] * 0.0006), m.position);
-    return { m, c, x: c.getContext('2d'), tex, t: -1, was: '' };
-  }
-  function maleSchirm(w) {
-    const Q = R.schirm;
-    if (!Q || !Q.x || !Q.x.fillText || S.uhr - Q.t < 0.16) return;
-    const s = w.s,
-      P = S.prog,
-      f = (v, n = 7) =>
-        (v < 0 ? '−' : ' ') +
-        abs(v)
-          .toFixed(2)
-          .padStart(n - 1, '0')
-          .replace('.', ','),
-      p = P.platz[0],
-      // as the control counts: from the corner of the stop, to the right and to the back, up from the table
-      X = (p[0] + P.R.b / 2000 - w.x) * 1000,
-      Y = (p[1] + P.R.l / 2000 - w.y) * 1000,
-      Z = w.z * 1000,
-      tipp = s.art === 'eingeben' ? (S.t - s.t0) / s.t : 1,
-      key = [f(X), f(Y), f(Z), s.id, w.wz, Math.round(w.rpm / 50), tipp < 1 ? floor(tipp * 24) : ''].join();
-    if (key === Q.was) return;
-    Q.was = key;
-    Q.t = S.uhr;
-    if (tipp < 1 && S.lauf) FTON.klang('taste', 0.5);
-    const x = Q.x,
-      text = (t, a, b, g, c, fett = 500, r = 'left') => {
-        x.font = `${fett} ${g}px ui-monospace, Menlo, Consolas, monospace`;
-        x.fillStyle = c;
-        x.textAlign = r;
-        x.fillText(t, a, b);
-      },
-      hell = '#dfeceb',
-      matt = '#7fa3a6';
-    x.fillStyle = '#10201f';
-    x.fillRect(0, 0, 512, 320);
-    x.fillStyle = '#1d3a3c';
-    x.fillRect(0, 0, 512, 26);
-    x.fillStyle = s.hand ? '#e0b44c' : '#5fc97a';
-    x.fillRect(10, 8, 11, 11);
-    text(s.hand ? 'Wartet auf dich' : S.lauf ? 'Läuft' : 'Hält', 30, 18, 14, hell, 600);
-    text(minsek(S.t) + ' / ' + minsek(P.t), 502, 18, 13, matt, 500, 'right');
-    if (s.art === 'eingeben') {
-      // three fields, filled one after the other
-      text('Maße des Rohlings in Millimetern', 22, 62, 17, hell, 600);
-      [
-        ['Länge', P.R.l],
-        ['Breite', P.R.b],
-        ['Dicke', P.R.h],
-      ].forEach(([n, v], i) => {
-        const y = 84 + i * 58,
-          u = clamp(tipp * 3.6 - i, 0, 1),
-          z = String(v).replace('.', ',');
-        text(n, 22, y + 30, 20, matt);
-        x.fillStyle = u > 0 && u < 1 ? '#27494b' : '#182e2f';
-        x.fillRect(140, y, 200, 44);
-        text(
-          z.slice(0, Math.ceil(u * z.length)) + (u > 0 && u < 1 && floor(S.uhr * 3) % 2 ? '|' : ''),
-          156,
-          y + 31,
-          26,
-          hell,
-          600
-        );
-      });
-      x.fillStyle = tipp > 0.86 ? '#3f8f56' : '#24423a';
-      x.fillRect(370, 200, 120, 44);
-      text('Start', 430, 229, 20, hell, 600, 'center');
-      text('Nullpunkt: Ecke am Anschlag', 22, 296, 14, matt);
-    } else {
-      [
-        ['X', X],
-        ['Y', Y],
-        ['Z', Z],
-      ].forEach(([n, v], i) => {
-        text(n, 16, 66 + i * 38, 24, matt, 600);
-        text(f(v), 46, 66 + i * 38, 26, hell, 600);
-      });
-      const q = w.wz && FBAHN.WZ[w.wz];
-      text(q ? `T${String(q.nr).padStart(2, '0')} ${wer(w.wz)}` : 'kein Fräser', 16, 180, 16, hell);
-      text(Math.round(w.rpm / 10) * 10 + ' U/min', 16, 204, 16, w.rpm > 60 ? hell : matt);
-      x.fillStyle = '#27494b';
-      x.fillRect(8, 222, 224, 26);
-      text(s.text, 16, 240, 14, hell, 600);
-      text((P.schritte[w.i + 1] || { text: 'Ende' }).text, 16, 266, 14, matt);
-      // the board from above, the way that is done of this step, where the tool stands
-      const k = min(230 / P.R.b, 262 / P.R.l),
-        a = 376 - (P.R.b * k) / 2,
-        b = 168 + (P.R.l * k) / 2;
-      x.fillStyle = '#a98250';
-      x.fillRect(a, b - P.R.l * k, P.R.b * k, P.R.l * k);
-      if (s.art === 'bahn') {
-        x.strokeStyle = '#eef6f5';
-        x.lineWidth = 1.6;
-        x.beginPath();
-        let auf = true;
-        for (let i = max(2, w.k - 260); i <= w.k; i++) {
-          const e = s.P[i];
-          if (!e[4]) {
-            auf = true;
-            continue;
-          }
-          const u = a + (P.R.b / 2 + e[1]) * k,
-            v = b - (P.R.l / 2 - e[0]) * k;
-          if (auf) x.moveTo(u, v);
-          else x.lineTo(u, v);
-          auf = false;
-        }
-        x.lineTo(a + X * k, b - Y * k);
-        x.stroke();
-      }
-      x.fillStyle = '#d8503c';
-      x.fillRect(a + X * k - 9, b - Y * k - 1, 18, 2);
-      x.fillRect(a + X * k - 1, b - Y * k - 9, 2, 18);
-      x.fillStyle = '#27494b';
-      x.fillRect(16, 292, 480, 8);
-      x.fillStyle = '#5fc97a';
-      x.fillRect(16, 292, (480 * S.t) / P.t, 8);
-    }
-    Q.tex.needsUpdate = true;
   }
   // a small table on castors right of the machine (left stands the screen): the blank waits there, the finished board comes to lie there
   const WAG_HAND = [-0.86, 0.3],
@@ -783,7 +647,7 @@ export const GGFRAESE = (() => {
     }
     marke(w, f, dt);
     ton(w, vol, dt);
-    maleSchirm(w);
+    if (R.schirm.male(w, S.prog, S.t, S.uhr, S.lauf) && w.s.art === 'eingeben' && S.lauf) FTON.klang('taste', 0.5);
     fahre(min(dt, 0.1));
     kamera();
     haende(dt);
@@ -855,70 +719,6 @@ export const GGFRAESE = (() => {
     if (s.id === 'wenden' || s.id === 'entnehmen') SP.weg([-0.36, 0.36, Z0 - 0.02, Z0 + 0.2, -0.47, 0.47]);
     if (s.art === 'mensch') FTON.klang('holz', 0.8);
   }
-  // ---------------------------------------------------------------- what it does just now, in plain words ----------------------------------------------------------------
-  const ZWOELF = [
-    '',
-    'erste',
-    'zweite',
-    'dritte',
-    'vierte',
-    'fünfte',
-    'sechste',
-    'siebte',
-    'achte',
-    'neunte',
-    'zehnte',
-    'elfte',
-    'zwölfte',
-  ];
-  const wer = k => (k === 'fase' && FBRETT.schraeg(S.B) !== 45 ? 'Winkelfräser' : FBAHN.WZ[k].name);
-  function tut(w) {
-    const s = w.s,
-      P = s.P,
-      q = P && P[min(w.k + 1, P.length - 1)];
-    if (s.tun) return s.tun;
-    if (s.art === 'start')
-      return w.k < 4 ? 'Erst z ganz nach oben' : w.k < 8 ? 'dann x nach links' : 'dann y ganz nach hinten';
-    if (s.art === 'heim') return w.rpm > 200 ? 'Der Motor läuft aus' : 'Gleich ist der Tisch frei';
-    if (s.art === 'wechsel') {
-      const an = m => P.findIndex(e => e[5] === m),
-        i = w.k + 1,
-        nr = FBAHN.WZ[s.wz].nr;
-      if (q[5] === 'heb') return 'Druckluft hebt die Absaugung';
-      if (q[5] === 'los') return 'Druckluft öffnet: Der Halter ist frei';
-      if (q[5] === 'fest') return 'Druckluft weg: Der Halter sitzt fest';
-      if (q[5] === 'senk') return 'Die Absaugung senkt sich';
-      if (w.rpm > 200) return 'Der Motor läuft aus';
-      if (s.alt && i < an('los')) return `${wer(s.alt)} zurück auf Platz ${FBAHN.WZ[s.alt].nr}`;
-      if (i < an('fest')) return `Weiter zu Platz ${nr}: ${wer(s.wz)}`;
-      return s.wz === 'taster' ? 'Der Taster kommt mit' : 'Der Sensor misst, wie weit der Fräser herausschaut';
-    }
-    if (s.messen) {
-      const n = P.slice(0, w.k + 2).filter((e, i) => e[5] === 'tast' && e[3] > 100).length;
-      return `Die Kugel tastet ${['', 'vorn', 'links', 'rechts', 'hinten', 'oben'][n] || 'vorn'} an`;
-    }
-    if (s.art === 'bahn') {
-      if (w.rpm < s.rpm * 0.97 && !w.cut) return 'Der Motor läuft hoch';
-      if (s.runden) {
-        const n = max(1, s.runden.filter(i => i <= w.k + 1).length),
-          alle = s.runden.length;
-        return s.wz === 'plan'
-          ? `${s.zuege > 1 ? (n <= alle / s.zuege ? 'Grob' : 'Fein') + ', ' : ''}Bahn ${((n - 1) % (alle / s.zuege)) + 1} von ${alle / s.zuege}`
-          : alle > 1
-            ? `${(ZWOELF[n] || n + '.').replace(/^./, c => c.toUpperCase())} Runde von ${alle}`
-            : 'Einmal rundum';
-      }
-    }
-    return '';
-  }
-  // the small line below: with what it works
-  const technik = s => {
-    const q = FBAHN.WZ[s.wz];
-    if (s.messen) return 'Dafür braucht es ein eigenes Messprogramm';
-    if (s.art !== 'bahn') return '';
-    const mass = s.wz === 'kehl' ? 'R ' + S.B.rr : s.wz === 'fase' ? FBRETT.schraeg(S.B) + '°' : q.mass;
-    return `${wer(s.wz)} ${mass}, ${q.rpm.toLocaleString('de-DE')} je min, ${(q.vf / 1000).toFixed(1).replace('.', ',')} m/min`;
-  };
   // ---------------------------------------------------------------- the strip ----------------------------------------------------------------
   let EL = null;
   const minsek = t => floor(t / 60) + ':' + String(floor(t % 60)).padStart(2, '0');
@@ -1050,9 +850,9 @@ export const GGFRAESE = (() => {
     setz(EL.querySelector('.ggf-was b'), S.fertig ? 'Fertig gefräst' : s.text);
     setz(
       EL.querySelector('.ggf-was small'),
-      S.fertig ? 'Danach schleifen, wässern, ölen' : tut(WO.s ? WO : { s, k: 0, rpm: 0 })
+      S.fertig ? 'Danach schleifen, wässern, ölen' : FWORT.tut(WO.s ? WO : { s, k: 0, rpm: 0 }, S.B)
     );
-    setz(EL.querySelector('.ggf-was i'), S.fertig ? '' : technik(s));
+    setz(EL.querySelector('.ggf-was i'), S.fertig ? '' : FWORT.technik(s, S.B));
     EL.querySelector('.ggf-was').classList.toggle('hand', !S.fertig && !!s.hand);
     EL.querySelector('.ggf-zeit i').style.left = ((S.t / P.t) * 100).toFixed(2) + '%';
     setz(EL.querySelector('.ggf-uhr'), minsek(S.t) + ' / ' + minsek(P.t));
@@ -1203,8 +1003,7 @@ export const GGFRAESE = (() => {
       const bleibt = S.fertig && ablegen();
       SP.m.dispose();
       SP = null;
-      R.schirm.tex.dispose();
-      R.schirm.m.material.dispose();
+      R.schirm.frei();
       R.G.removeFromParent();
       FSTOFF.frei(R.G);
       if (!bleibt && N && N.m.material.map) N.m.material.map.dispose();
@@ -1232,7 +1031,7 @@ export const GGFRAESE = (() => {
     get SP() {
       return SP;
     },
-    tut: () => tut(WO),
+    tut: () => FWORT.tut(WO, S.B),
     zeig,
     zu,
     springe,
