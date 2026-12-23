@@ -152,11 +152,13 @@ test('Stufen: von heute bis zum ganzen Jahr – jede bringt, was sie verspricht'
             : e
                 .split('|')
                 .map(a =>
-                  a === 'haus'
-                    ? 'b:bungalow'
-                    : a === 'werkstatt'
-                      ? 'b:werkstatt'
-                      : ([...M.knoten.values()].find(k => k.art === a && !k.heute) || {}).id
+                  a.startsWith('b:')
+                    ? a
+                    : a === 'haus'
+                      ? 'b:bungalow'
+                      : a === 'werkstatt'
+                        ? 'b:werkstatt'
+                        : ([...M.knoten.values()].find(k => k.art === a && !k.heute) || {}).id
                 )
                 .find(q => q != null);
     for (const l of P.linien) {

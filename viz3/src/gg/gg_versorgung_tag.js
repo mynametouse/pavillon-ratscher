@@ -51,7 +51,7 @@ export const GGVSTAG = (() => {
       ],
       wo = orte.length > 2 ? `${orte.slice(0, 2).join(', ')} und anderswo` : orte.join(' und ');
     if (leer && g.voll > 0.08 && wo)
-      teile.push(`Hier fehlt Strom: ${wo}. Der Akku mit Rest ist damit nicht verbunden.`);
+      teile.push(`Hier fehlt Strom: ${wo}. Vom Akku, der noch Strom hat, führt kein Kabel dorthin.`);
     else if (leer)
       teile.push(
         g.moeglich > 0.01
