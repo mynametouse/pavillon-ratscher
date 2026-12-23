@@ -9,7 +9,7 @@
 // - By day a room without a burning lamp was dark as a cellar: the light that comes in through door and windows and is thrown back by walls and floor.
 //   The garden's one shared lamp (garden/garten_in.js GARTEN) lends itself for it while somebody is inside by day – no new light, no new program.
 // - In the evening that lamp stands at the brightest one that burns; the others – the floor lamp, the one by the bed – light what is near them through the
-//   numbers all materials read (natur-aussen's GGABEND). Only for the room one stands in: this light knows no walls.
+//   numbers all materials read (natur-aussen's GGABEND). Only for the room one stands in: this light knows no walls – and for the glass houses, from everywhere.
 import * as THREE from 'three';
 import { KERN } from '../core/kern.js';
 import { markDirty, plain } from '../core/assets.js';
@@ -239,11 +239,11 @@ export const GGINNENRAUM = (() => {
   GLAMPS.push(tag);
   // ---------------- the lamps of the room one stands in ----------------
   let RL = new Set(); // what is noted with GGABEND
-  function lampen(id) {
-    const jetzt = new Set();
-    if (id) {
-      const cur = GARTEN.cur(),
-        vorn = 'gginnen:' + id + ':';
+  function lampen(ids) {
+    const jetzt = new Set(),
+      cur = GARTEN.cur();
+    for (const id of ids) {
+      const vorn = 'gginnen:' + id + ':';
       for (const l of GLAMPS) {
         if (!l.key.startsWith(vorn) || l.key === cur || !GARTEN.isOn(l.key)) continue;
         // (candles light by themselves, flame by flame)
@@ -274,18 +274,24 @@ export const GGINNENRAUM = (() => {
     if (acc < 0.35) return;
     acc = 0;
     let hier = null;
-    if (GB3D.LIVE.size && P.mode === 'walk')
+    const glas = []; // the glass houses: nothing holds their light back, their lamps shine from wherever one looks
+    if (GB3D.LIVE.size)
       for (const [id, L] of GB3D.LIVE) {
         const I = L.B.innen,
           R = I && I.raum;
-        if (!R || !R.tuer || !L.B.facts || L.B.facts.glas) continue;
+        if (!R || !R.tuer || !L.B.facts) continue;
+        if (L.B.facts.glas) {
+          glas.push(id);
+          continue;
+        }
+        if (P.mode !== 'walk') continue;
         const dx = P.x - L.r.cx,
           dy = P.y - L.r.cy,
           x = dx * L.r.c + dy * L.r.s,
           y = -dx * L.r.s + dy * L.r.c;
         if (Math.abs(x) <= R.hw && Math.abs(y) <= R.hd && Math.abs(P.feet - L.gz - R.zf) < 1) hier = [id, L, R];
       }
-    lampen(hier && hier[0]);
+    lampen(hier ? [hier[0], ...glas] : glas);
     let el = 45;
     if (hier && DN.active) {
       try {

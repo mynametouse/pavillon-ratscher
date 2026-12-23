@@ -73,9 +73,9 @@ class Seite:
 
     def bild(s, name):
         """a picture for the eye – and a black one is a lost graphics context: noted"""
-        from PIL import Image, ImageStat
         lib.shot(s.pg, OUT, name)
-        if ImageStat.Stat(Image.open(os.path.join(OUT, name + '.jpg')).convert('L')).mean[0] < 4:
+        # (one black area packs into 5 kB, a room into 100 and more)
+        if os.path.getsize(os.path.join(OUT, name + '.jpg')) < 20000:
             s.schwarz.append(name)
 
     def haus(s, typ, o):
