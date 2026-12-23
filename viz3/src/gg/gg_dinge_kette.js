@@ -46,17 +46,24 @@ export const GGKETTE = (() => {
       });
     };
     for (const b of Si.buildings || []) {
-      if (!b.foot.some(nah)) continue;
+      // (today the tin garage stands on the slab where the pavilion would: its walls count)
+      const heute = b.key === 'pavillon' && (window.PHASE | 0) < 1,
+        F = heute ? b.platte || b.foot : b.foot;
+      if (!F.some(nah) || (heute && window.GARAGE && GARAGE.off)) continue;
+      if (heute) {
+        rund(F, 2.5);
+        continue;
+      }
       const W = GBHUELLE.kann(b.key) ? GBHUELLE.waende(b.key) : null;
       if (W && W.length)
         for (const w of W)
           waende.push({ a: w.a, b: w.b, n: w.n, z: Math.min(...(w.zw || [[0, 2.4]]).map(q => q[1])) + 0.05 });
-      else rund(b.foot, Math.min(2.6, b.h * 0.75));
+      else rund(F, b.h); // (an open one: the hook goes to the first board or beam below its roof, fein())
     }
     for (const L of GB3D.LIVE.values()) {
       const T = GBKAT.typ(L.it.typ);
       if (!T || (T.kind !== 'haus' && T.kind !== 'offen') || !nah([L.it.x, L.it.y])) continue;
-      rund(GBREGELN.corners(L.it, GBREGELN.wallRect(L.B)), Math.min(2.6, L.B.o.h || 2.3));
+      rund(GBREGELN.corners(L.it, GBREGELN.wallRect(L.B)), (L.B.o.h || 2.3) + 0.1);
     }
     // … and the trees the visitor planted, as big as they are in the year shown
     if (GPLAN.state.show !== false)
@@ -153,8 +160,9 @@ export const GGKETTE = (() => {
         return s;
       }
       if (s.art !== 'wand') return s;
-      for (const dz of [0, -0.08, 0.08, -0.16, -0.3, -0.5, -0.8]) {
-        const z = z0 + s.z + dz;
+      // from the eaves downwards: the first upright board or wall one meets there
+      for (let hoch = s.z + 0.05; hoch > 1.65; hoch -= 0.07) {
+        const z = z0 + hoch;
         RC.set(V(s.x + s.n[0] * 1.3, s.y + s.n[1] * 1.3, z), V(-s.n[0], -s.n[1], 0));
         const p = GGWAND.unter(RC, { mass: [0, 0, 0] });
         if (p && Math.hypot(p[0] - s.x, p[1] - s.y) < 0.75) {
@@ -289,7 +297,7 @@ export const GGKETTE = (() => {
   const preis = A =>
     A.stueck
       ? `${A.stueck} Stück · etwa ${A.stueck * A.eur} €`
-      : `von Punkt zu Punkt · ${String(A.eur).replace('.', ',')} € je m`;
+      : `von Punkt zu Punkt · ${A.eur.toFixed(A.eur % 1 ? 2 : 0).replace('.', ',')} € je m`;
   // until its picture is there: a line of lights over a dusky lawn
   function skizze(art) {
     const F =

@@ -4,6 +4,7 @@
 //   GGWAND.unter(rc, d)   rc a THREE.Raycaster, d a thing with wand and hoch → [x, y, z of its foot] in site metres with .wand = { az, z, tief }, or null
 //   GGWAND.haengt(d)      does this thing belong on a wall outside
 import * as THREE from 'three';
+import { scene } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { bldRects, BUILD, inRect } from '../core/geo.js';
 import { GB3D } from '../gbau/gb_3d.js';
@@ -24,6 +25,10 @@ export const GGWAND = (() => {
     };
     for (const B of Object.values(BUILD))
       if (B && B.root && !B.weg && da(B.root) && bldRects(B).some(nah)) L.push(B.root);
+    // the tin garage that stands on the slab today is none of them: a group of its own (garden/garage.js)
+    const G = (window.PHASE | 0) < 1 && window.GRASS && GRASS.platz ? GRASS.platz() : null,
+      A = G && nah(G) ? scene.getObjectByName('garage-alt') : null;
+    if (A && da(A)) L.push(A);
     for (const l of GB3D.LIVE.values()) {
       const I = l.B.innen;
       if (!I || !I.raum || !I.raum.tuer || !l.group.visible) continue;

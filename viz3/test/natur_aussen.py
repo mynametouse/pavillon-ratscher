@@ -43,6 +43,9 @@ HELF = """window.NA = {
   // a building of today: a point of its own frame (x along its heading – the front –, y to its left) in the garden
   am(k, lx, ly) { const b = BUILD[k].descs[0].b, a = (b.az * Math.PI) / 180; return [b.c[0] + lx * Math.sin(a) - ly * Math.cos(a), b.c[1] + lx * Math.cos(a) + ly * Math.sin(a)]; },
   az: k => BUILD[k].descs[0].b.az,
+  // the tin garage of today on its slab: its middle, and the side of it that looks towards (x, y): a point `ab` metres before that wall
+  garage(x, y, ab) { const r = GRASS.platz(), a = (r.az * Math.PI) / 180, U = [[Math.sin(a), Math.cos(a), r.hx], [-Math.sin(a), -Math.cos(a), r.hx], [-Math.cos(a), Math.sin(a), r.hy], [Math.cos(a), -Math.sin(a), r.hy]];
+    const u = U.sort((p, q) => q[0] * (x - r.c[0]) + q[1] * (y - r.c[1]) - p[0] * (x - r.c[0]) - p[1] * (y - r.c[1]))[0]; return { c: r.c, n: [u[0], u[1]], p: [r.c[0] + u[0] * (u[2] + ab), r.c[1] + u[1] * (u[2] + ab)] }; },
   // a thing hung on the wall a ray from p to q (site metres [x, y, z]) meets – the way the pointer does it → { id, p } or null
   hang(d, p, q) { const T = window.THREE, o = new T.Vector3(p[0], p[2], -p[1]), e = new T.Vector3(q[0], q[2], -q[1]).sub(o).normalize(), rc = new T.Raycaster(o, e), g = GGWAND.unter(rc, GGDINGE.finde(d));
     return g ? { id: GGEINR.setzeFrei(d, g[0], g[1], 0, g.wand), p: g.map(v => +v.toFixed(2)), az: Math.round(g.wand.az), z: +g.wand.z.toFixed(2) } : null; },
@@ -285,8 +288,14 @@ def main():
                 ):
                     p, q = G(k, a[0], a[1]), G(k, b_[0], b_[1])
                     haengt[name] = J(f"NA.hang('{ding}', [{p[0]}, {p[1]}, {p[2]} + {a[2]}], [{q[0]}, {q[1]}, {q[2]} + {b_[2]}])")
+                # … and today's garage on the slab: two lanterns on the wall that looks to the lawn
+                ga = J(f"NA.garage({X}, {Y}, 2.0)")
+                for i, d in enumerate((-1.1, 1.1)):
+                    a = (ga['p'][0] - ga['n'][1] * d, ga['p'][1] + ga['n'][0] * d)
+                    q = (a[0] - ga['n'][0] * 3, a[1] - ga['n'][1] * 3)
+                    haengt[f'garage{i}'] = J(f"NA.hang('wandlaterne', [{a[0]}, {a[1]}, (KERN.ground({a[0]}, {a[1]}) || 0) + 1.7], [{q[0]}, {q[1]}, (KERN.ground({a[0]}, {a[1]}) || 0) + 1.7])")
                 print('HANG', json.dumps(haengt), flush=True)
-                ck('lamps and a wreath take hold of the walls of the houses, at the height one points to', all(haengt[k] and haengt[k]['id'] and 0.4 < haengt[k]['z'] < 2.4 for k in ('links', 'rechts', 'kranz', 'kasten1', 'kasten2', 'ampel')), json.dumps(haengt))
+                ck('lamps and a wreath take hold of the walls of the houses, at the height one points to', all(haengt[k] and haengt[k]['id'] and 0.4 < haengt[k]['z'] < 2.4 for k in ('links', 'rechts', 'kranz', 'kasten1', 'kasten2', 'ampel', 'garage0', 'garage1')), json.dumps(haengt))
                 warn = J("GBREGELN.check(GBAU.state.items.map(it => Object.assign({}, it, { B: GBAU.built(it) })), GPLAN.site(), { inPoly: GPLAN.RULES.inPoly, edgeDist: GPLAN.RULES.edgeDist, plants: [] }).filter(n => n.lvl === 'warn').map(n => n.k)")
                 ck('the adviser does not complain that they touch the house', not [k for k in warn if k.startswith('ueber')], json.dumps(warn))
                 fr = E("(NA.az('bungalow') + 0) % 360")
@@ -320,6 +329,8 @@ def main():
                         auge(f'h_{zeit}_{n}', a[0], a[1], b_[0], b_[1], tz, fov)
                     a, b_ = G('holzhaus', 8.0, 1.2), G('holzhaus', 0.0, 0.0)
                     auge(f'h_{zeit}_holzhaus', a[0], a[1], b_[0], b_[1], 1.4, 60)
+                    w = J(f"NA.garage({X}, {Y}, 4.6)")
+                    auge(f'h_{zeit}_garage', w['p'][0] - w['n'][1] * 1.6, w['p'][1] + w['n'][0] * 1.6, w['c'][0], w['c'][1], 1.3, 60)
                 ck('at night the lamps at the wall burn and light it', E("[...GGNUTZEN.LAMPEN.values()].filter(l => l.an).length") >= 8, E("[...GGNUTZEN.LAMPEN.values()].filter(l => l.an).length"))
                 # what the evening costs: the same still picture with the things and without them (hidden), each drawn twice – the second one counts
                 zaehl = "(() => { const I = GAME.R.info; I.autoReset = false; GAME.shot(); I.reset(); GAME.shot(); const o = { calls: I.render.calls, tris: I.render.triangles }; I.autoReset = true; return o; })()"
@@ -356,6 +367,14 @@ def main():
                     steps(14)
                     st = steht(ids['im-baum'])
                     print('IN THE TREE', json.dumps(st), flush=True)
+                # from the wall of today's garage over the lawn and back to its other corner
+                ga = J(f"NA.garage({X}, {Y}, 0.4)")
+                gp = lambda q, t: [ga['p'][0] + ga['n'][0] * q - ga['n'][1] * t, ga['p'][1] + ga['n'][1] * q + ga['n'][0] * t]
+                ids['garage'] = zieh('birnen', [gp(0, -1.6), gp(4.2, -2.4), gp(4.2, 2.4), gp(0, 1.6)])
+                steps(14)
+                st = steht(ids['garage'])
+                print('GARAGE', json.dumps(st), flush=True)
+                ck('from the garage of today and back: hooks in its wall at both ends, posts on the lawn', st['st'] and st['st'][0] == 'wand' and st['st'][-1] == 'wand' and st['st'].count('pfosten') >= 2, json.dumps(st))
                 # a table under strings that go to and fro over it, lampions, lanterns, a garland and pennants round it
                 R = min(4.2, max(3.0, C[2] - 0.6))
                 netz = [
@@ -386,6 +405,11 @@ def main():
                         if zeit == 'abend' and n not in ('weit', 'tisch', 'unten'):
                             continue
                         auge(f'k_{zeit}_{n}', X + ex, Y + ey, X + tx, Y + ty, tz, fov)
+                    fuss(*gp(6.5, 0.5))
+                    steps(16)
+                    E(f"GAME.P.x = {ga['p'][0] + 30}")
+                    a, b_ = gp(8.4, 1.2), gp(0.4, 0.0)
+                    auge(f'k_{zeit}_garage', a[0], a[1], b_[0], b_[1], 1.5, 60)
                     if paar:
                         mx, my = (paar['m'][0] + paar['t'][0]) / 2, (paar['m'][1] + paar['t'][1]) / 2
                         dx, dy = paar['t'][0] - paar['m'][0], paar['t'][1] - paar['m'][1]
