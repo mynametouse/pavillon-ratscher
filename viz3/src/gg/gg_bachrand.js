@@ -137,7 +137,7 @@ export const GGBACHRAND = (() => {
       GBUFERMAT.stelle({ g, base: g.attributes.position.array.slice(), fuss }, r, toSite, ground, 0);
       g.computeBoundingSphere();
       const me = new THREE.Mesh(g, GB3D.mat(m, {}));
-      me.castShadow = m === 'u_stein';
+      me.castShadow = m === 'u_stein' || !lite(); // (the sun's shadows are drawn anew only when something changes: the tufts cost nothing between)
       me.receiveShadow = true;
       me.userData.noMerge = true;
       me.raycast = () => {};
