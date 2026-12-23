@@ -66,7 +66,7 @@ export const GGHINEIN = (() => {
     S.sinkt = null;
     if (!geht() || (von === 'top') === (zu === 'top')) return;
     // (something else dissolves already – a finished garden coming up: this change happens under the same picture)
-    if (!safe(() => DN.active, false) || BLENDE.S.wartet) return;
+    if (!safe(() => DN.active, false) || BLENDE.haelt) return;
     S.n.blende++;
     BLENDE.halte('motion', zu === 'top' ? '' : 'hinein');
     BLENDE.bald({ min: 0.04, max: 0.5, ms: 460 });

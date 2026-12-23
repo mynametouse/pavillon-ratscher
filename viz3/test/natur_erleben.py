@@ -172,7 +172,18 @@ with lib.browser() as b:
             E(leg); warte('window.__f', 150); steps(20); raf(3); time.sleep(0.8); steps(20); E("GGRUNDGANG.start(); 0"); gang(None, [0.5], name); E("GGRUNDGANG.ende(false); 0"); steps(8)
         zeig('g', "window.__f = null; GGFERTIG.zeige('haengematte').then(() => { window.__f = 1; }); 0")
         warte('GGIDEEN.regal.stile >= 2', 200)
-        zeig('s', "window.__f = null; GGIDEEN.stilKarte(1); window.__f = 1; 0"); print('      style garden', E('GGIDEEN.regal.gezeigt'), flush=True)
+        # a garden in a style comes up as the finished ones do, behind the picture of the garden before it, and offers its walk
+        # (chosen from the plan: the change to the view from above must not let the held picture go while the garden still rises)
+        E("GGANSICHT.geh('plan', { ganz: true, sofort: true }); 0"); steps(4)
+        E('window.__f = null; window.__luecke = 0; (function f() { if (GB3D.steigt() && !(BLENDE.haelt && !BLENDE.S.wartet)) window.__luecke++; if (!window.__f) requestAnimationFrame(f); })(); GGIDEEN.stilKarte(1, true).then(() => { window.__f = 1; }); 0'); warte('BLENDE.an || window.__f', 120); deck = J('({ an: BLENDE.an, steigt: GB3D.steigt(), da: GB3D.LIVE.size })'); warte('window.__f', 180)
+        st = J('({ da: GB3D.LIVE.size, soll: GBAU.state.items.length, steigt: GB3D.steigt(), name: GGIDEEN.regal.gezeigt })'); print('      style garden', json.dumps([deck, st], ensure_ascii=False), flush=True)
+        ck('a garden in a style comes up behind the picture of the one before it, and all of it stands', deck['an'] and st['da'] == st['soll'] and st['soll'] > 10 and not st['steigt'] and E('window.__luecke') == 0 and E('GAME.P.mode') == 'orbit', json.dumps([deck, st, E('window.__luecke')], ensure_ascii=False))
+        for _ in range(6):
+            steps(12)
+            if not E('BLENDE.S.wartet'): break
+        time.sleep(1.6); steps(8); raf(3); ck('… and the picture of before is gone', not E('BLENDE.an'), json.dumps(J('BLENDE.S'))); lib.page_shot(pg, OUT, 's_regal')
+        kn = J("[...document.querySelectorAll('#ggbib [data-ideen-rundgang], #ggbib [data-fertig=rundgang]')].filter(b => b.getClientRects().length).map(b => b.textContent)"); ck('under it stands „Rundgang“ too, once', kn == ['Rundgang'], json.dumps(kn))
+        pg.click('#ggbib [data-ideen-rundgang]', timeout=60000); ck('a real click starts the walk of the style garden', E('GGRUNDGANG.an'), ''); gang(None, [0.5], 's'); E('GGRUNDGANG.ende(false); 0'); steps(8)
 
     # „Als Film sichern“: the walk written into a file. (A picture every second and a half of the film instead of thirty a second – a picture takes seconds here)
     def film():
