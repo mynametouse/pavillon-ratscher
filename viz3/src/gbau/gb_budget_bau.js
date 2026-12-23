@@ -81,10 +81,10 @@ export const GBBBAU = (() => {
           const e = a + l,
             s = si * 100 + lage * 50 + i,
             j = q => (zuf(s, q) - 0.5) * 0.022,
-            g = 0.007, // half a joint
+            g = 0.0105, // half a joint
             zb = lage ? mitte + g : z0,
             zt = lage ? z1 : mitte - g,
-            rund = 0.018 + 0.02 * zuf(s, 9),
+            rund = 0.022 + 0.026 * zuf(s, 9),
             // a stone's face: corners knocked off, edges not quite straight
             P = [
               [a + g, zb + rund],
@@ -538,12 +538,12 @@ export const GBBBAU = (() => {
         l = Math.hypot(o1[0] - o0[0], o1[1] - o0[1]),
         n = Math.max(2, Math.round((p.a1 - p.a0 - 0.5) / 0.85)),
         // (short of the ridge, where the last strip of felt lies over it, and of the eaves' edge)
-        ab = o0[1] > o1[1] ? [0.17 / l, 1 - 0.03 / l] : [0.03 / l, 1 - 0.03 / l];
+        ab = o0[1] > o1[1] ? [0.17 / l, 1 - 0.05 / l] : [0.05 / l, 1 - 0.05 / l];
       for (let j = 0; j <= n; j++) {
         const a = p.a0 + 0.2 + ((p.a1 - p.a0 - 0.4) * j) / n + 0.05 * (zuf(i * 9 + j, 90) - 0.5),
           b = 0.02 + 0.004 * zuf(i * 9 + j, 91);
         K.teil('Pappleiste', i + '-' + j);
-        K.prism('holz', p.ax, a - b, a + b, [
+        K.prism('trim', p.ax, a - b, a + b, [
           q(o0, o1, ab[0], 0),
           q(o0, o1, ab[1], 0),
           q(o0, o1, ab[1], 0.026),
@@ -613,6 +613,7 @@ export const GBBBAU = (() => {
       first = { pappe: 'firstpappe', ziegel: o.qDeck === 'biber' ? 'first' : null }[o.deck];
     if (dach) for (const p of DECKEN(K)) p.fein = { art: dach, rand: dach === 'sedum' ? RAND : 0 };
     if (first) for (const p of K.P) if (p.bt === 'Firstabdeckung' && p.t === 'box') p.fein = { art: first, tan };
+    for (const p of K.P) if (p.bt === 'Pappleiste') p.fein = { art: 'latte' };
   }
   // the weathercock on the ridge: sheet copper cut out by hand, on a rod with two balls; under it the arrow
   const HAHN = [

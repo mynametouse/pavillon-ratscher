@@ -173,7 +173,7 @@ export const GBBFEIN = (() => {
       k = Math.round((a0 + a1) / 2 / RASTER),
       c = fuge(k, f.w, f.glatt),
       b = f.glatt ? 0.0225 : 0.018 + 0.011 * zuf(k + 40, f.w + 50),
-      d = f.glatt ? -0.014 : -0.012 - 0.005 * zuf(k + 40, f.w + 51),
+      d = f.glatt ? -0.014 : -0.0112 - 0.0033 * zuf(k + 40, f.w + 51), // (a casing stands 16 mm before the wall)
       schief = f.glatt ? 0 : (zuf(k + 40, f.w + 52) - 0.5) * 0.011,
       amFuss = Math.abs(z0 - f.fuss) < 0.005,
       zu = amFuss && !f.glatt ? z0 + ende(k, f.w, 8) : z0,
@@ -515,7 +515,12 @@ export const GBBFEIN = (() => {
         s1 = Math.min(L, s0 + st + (r + 1 < nb ? 0.09 : 0)),
         rand = a => s0 + (r ? 0.006 * Math.sin(a * 5.1 + r * 2) + 0.004 * Math.sin(a * 13.7 + r) : 0),
         T = [0, 0.05, 0.35, 0.68, 1],
-        H = (a, k) => dick + (r ? 0.005 : 0) * (1 - k) + 0.003 + welle(a, s0 + k * st),
+        // (at the eaves it goes over the board that stands there a finger higher)
+        H = (a, k) =>
+          dick +
+          0.0075 +
+          (r ? 0.005 * (1 - k) : 0.009 * Math.max(0, 1 - (k * st) / 0.16)) +
+          0.75 * welle(a, s0 + k * st),
         q = (a, k) => rand(a) + (s1 - rand(a)) * k,
         nn = (a, k) => {
           const e = 0.03,
@@ -574,6 +579,57 @@ export const GBBFEIN = (() => {
         [L, 0.46],
         [0, 0.46],
         R(s, 0, 0)
+      );
+    return M.fertig();
+  }
+  // a batten nailed on the slope, its grain along it
+  function latte(p) {
+    const M = netz(),
+      S = seite(p),
+      { P, R, a0, a1, L, dick } = S,
+      v0 = zuf(Math.round(a0 * 50), 95) * 1.5,
+      u0 = Math.floor(zuf(Math.round(a0 * 50), 96) * 5) * 0.3 + 0.08,
+      b = a1 - a0;
+    M.vier(
+      P(a0, 0, dick),
+      P(a1, 0, dick),
+      P(a1, L, dick),
+      P(a0, L, dick),
+      [u0, v0],
+      [u0 + b, v0],
+      [u0 + b, v0 + L],
+      [u0, v0 + L],
+      R(0, 0, 1)
+    );
+    for (const [a, q] of [
+      [a0, -1],
+      [a1, 1],
+    ])
+      M.vier(
+        P(a, 0, 0),
+        P(a, L, 0),
+        P(a, L, dick),
+        P(a, 0, dick),
+        [u0 + 0.06, v0],
+        [u0 + 0.06, v0 + L],
+        [u0 + 0.06 + dick, v0 + L],
+        [u0 + 0.06 + dick, v0],
+        R(q, 0, 0)
+      );
+    for (const [t, q] of [
+      [0, -1],
+      [L, 1],
+    ])
+      M.vier(
+        P(a0, t, 0),
+        P(a1, t, 0),
+        P(a1, t, dick),
+        P(a0, t, dick),
+        [u0, v0],
+        [u0 + b, v0],
+        [u0 + b, v0 + 0.02],
+        [u0, v0 + 0.02],
+        R(0, q, 0)
       );
     return M.fertig();
   }
@@ -759,6 +815,7 @@ export const GBBFEIN = (() => {
     first: firstziegel,
     pappe,
     firstpappe,
+    latte,
     falz,
     sedum,
   };

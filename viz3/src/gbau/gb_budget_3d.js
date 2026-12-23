@@ -79,7 +79,7 @@ export const GBB3D = (() => {
     // darker head that lies under the next row, on some a little lichen
     biber(q, N, rnd, ton) {
       const Z = N / 4,
-        ROT = [0xb35a3c, 0xa84f34, 0xbd6644, 0x9d4a34, 0xb86040, 0xa3543c, 0xc26f4c, 0x94452f];
+        ROT = [0x9e4c32, 0x94442d, 0xa85838, 0x86402e, 0xa15236, 0x8e4833, 0xad6142, 0x7e3b2a];
       for (let i = 0; i < 16; i++) {
         const x = (i % 4) * Z,
           y = N - (Math.floor(i / 4) + 1) * Z,
@@ -96,23 +96,41 @@ export const GBB3D = (() => {
         g.addColorStop(1, ton(h, f * 0.9));
         q.fillStyle = g;
         q.fillRect(x, y, Z, Z);
-        for (let k = 0; k < 9; k++) {
-          const a = x + ((k + 0.5 + (rnd() - 0.5) * 0.3) * Z) / 9;
-          q.fillStyle = ton(0x3a1a10, 1, 0.1 + rnd() * 0.08);
-          q.fillRect(a, y, Z * 0.022, Z);
-          q.fillStyle = ton(0xffc9a0, 1, 0.07);
-          q.fillRect(a + Z * 0.025, y, Z * 0.02, Z);
+        // grooves the fingers left: a few, soft, none quite straight
+        for (let k = 0; k < 5; k++) {
+          const a = x + ((k + 0.5 + (rnd() - 0.5) * 0.6) * Z) / 5,
+            neigt = (rnd() - 0.5) * 0.05;
+          for (let v = 0; v < 8; v++) {
+            q.fillStyle = ton(0x3a1a10, 1, 0.05 + rnd() * 0.05);
+            q.fillRect(a + neigt * v * (Z / 8), y + (v * Z) / 8, Z * 0.035, Z / 8);
+          }
+        }
+        // cloudy: the fire reached some places more than others
+        for (let k = 0; k < 14; k++) {
+          q.fillStyle = rnd() < 0.5 ? ton(0x4a2216, 1, 0.07) : ton(0xd98a5e, 1, 0.07);
+          q.beginPath();
+          q.arc(x + rnd() * Z, y + rnd() * Z, Z * (0.08 + rnd() * 0.16), 0, 6.2832);
+          q.fill();
         }
         for (let k = 0; k < 260; k++) {
           q.fillStyle = rnd() < 0.6 ? ton(0x4a2216, 1, 0.08 + rnd() * 0.16) : ton(0xe9b18e, 1, 0.06 + rnd() * 0.14);
           q.fillRect(x + rnd() * Z, y + rnd() * Z, 1 + rnd() * 2, 1 + rnd() * 2.4);
         }
-        if (rnd() < 0.42)
-          for (let k = 0; k < 5 + rnd() * 9; k++) {
-            q.fillStyle = ton(rnd() < 0.7 ? 0xa7aa8c : 0x5f6b45, 0.9 + rnd() * 0.2, 0.3 + rnd() * 0.35);
-            q.beginPath();
-            q.arc(x + rnd() * Z, y + Z * (0.45 + 0.55 * rnd()), 1 + rnd() * rnd() * Z * 0.07, 0, 6.2832);
-            q.fill();
+        if (rnd() < 0.45)
+          for (let k = 0; k < 2 + rnd() * 3; k++) {
+            // a patch of lichen: many small spots, thick in the middle
+            const cx = x + rnd() * Z,
+              cy = y + Z * (0.45 + 0.55 * rnd()),
+              r = Z * (0.03 + rnd() * 0.06),
+              h = rnd() < 0.7 ? 0xa2a487 : 0x5f6b45;
+            for (let m = 0; m < 26; m++) {
+              const w = rnd() * 6.2832,
+                l = r * rnd();
+              q.fillStyle = ton(h, 0.85 + rnd() * 0.3, 0.3 + rnd() * 0.3);
+              q.beginPath();
+              q.arc(cx + Math.cos(w) * l, cy + Math.sin(w) * l, 0.8 + rnd() * 1.7, 0, 6.2832);
+              q.fill();
+            }
           }
         q.restore();
       }
@@ -216,7 +234,7 @@ export const GBB3D = (() => {
     }
     if (key === 'kupfer')
       return (
-        MC.kupfer || (MC.kupfer = plain({ color: 0xa8623c, metalness: 0.7, roughness: 0.38, side: THREE.DoubleSide }))
+        MC.kupfer || (MC.kupfer = plain({ color: 0xb87048, metalness: 0.78, roughness: 0.37, side: THREE.DoubleSide }))
       );
     return null;
   }

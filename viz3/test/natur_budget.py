@@ -1,5 +1,5 @@
 # natur-budget: what a planned building may cost and what it gets for it (gbau/gb_budget*.js, gg/gg_budget.js) in the workplace (`?gg=1`) with a real
-# mouse: nothing at the start but the section registered (order 13); an arbour shows four levels with rising prices; „Besonders“ is one step of
+# mouse: nothing at the start but the section registered (order 12.5); an arbour shows four levels with rising prices; „Besonders“ is one step of
 # „Rückgängig“ and builds base, shutters, porch, copper; the slider changes the building while it is drawn and makes one step when let go; what was
 # chosen by hand (a door) stays and shows a lock that opens on a click; a small sum buys a smaller house and says so, never a worse roof; the table of
 # the four levels. Pictures of the panel in out/natur_budget/ (*.png, optional); the houses side by side: natur_budget_bilder.py.
@@ -61,7 +61,7 @@ with lib.browser() as b:
     try:
         E("localStorage.removeItem('pav-gbau-v1')")
         st = J("({ teil: ((window.GG && GG.teile || []).find(t => t.id === 'budget') || {}).order, api: !!(window.GBBUDGET && window.GGBUDGET), sec: !!document.querySelector('section[data-teil=budget]'), n: GGBUDGET.S.vorschau })")
-        ck('nothing at the start: the section registered (order 13), nothing shown, nothing built', st == {'teil': 13, 'api': True, 'sec': False, 'n': 0}, json.dumps(st))
+        ck('nothing at the start: the section registered (order 12.5), nothing shown, nothing built', st == {'teil': 12.5, 'api': True, 'sec': False, 'n': 0}, json.dumps(st))
         E("KERN.scenario('gartenbau').run()")
         settle(8)
         time.sleep(0.8)
@@ -72,8 +72,8 @@ with lib.browser() as b:
         E(f"GG.waehle('bau', {a})")
         settle(3)
         u = J(UI)
-        ck('an arbour chosen: „Budget“ after „Stil“ and before the sizes, four prices that rise, no level on yet, the sum is what it costs now',
-           u and [q for q in u['order'] if not q.startswith('assi')][:4] == ['bau', 'stile', 'budget', 'bau-rest'] and len(u['preise']) == 4 and u['preise'] == sorted(u['preise']) and u['preise'][3] > 2.5 * u['preise'][0]
+        ck('an arbour chosen: „Budget“ right after „Stil“, four prices that rise, no level on yet, the sum is what it costs now',
+           u and [q for q in u['order'] if not q.startswith('assi')][:3] == ['bau', 'stile', 'budget'] and len(u['preise']) == 4 and u['preise'] == sorted(u['preise']) and u['preise'][3] > 2.5 * u['preise'][0]
            and u['zahl'] == E(f"GBLISTE.summe(GBAU.built(GBAU.state.items.find(q => q.id === {a}))).alles"), json.dumps(u, ensure_ascii=False))
         E("GBAU.view('3d')")
         settle(4)

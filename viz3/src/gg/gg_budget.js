@@ -1,6 +1,6 @@
 // ===================== natur-budget 5: „Budget“ – what a planned building may cost, and what it gets for it (GGBUDGET) =====================
 // Falko, 22.12.2026, 23:04: „… wie hoch das Budget dann eben ist … pro Gebäude … wenigstens 3 oder mehrere oder vielleicht auch eine freie Budgetangabe …
-// mit der das Gebäude dann gebaut wird.“ A section of the properties (GG.eigenschaften.teil, order 13, through the queue GGQ): four levels with their
+// mit der das Gebäude dann gebaut wird.“ A section of the properties (GG.eigenschaften.teil, order 12.5, through the queue GGQ): four levels with their
 // price, a slider and a field for any sum. While the slider is drawn only this building changes in the 3D garden (GB3D.sync with a stand-in, nothing
 // saved, no adviser); letting go is one GBAU.setze – one step of the one „Rückgängig“. The rules are GBBUDGET's (gbau/gb_budget.js, pure). What was
 // chosen by hand stays, with a small lock that opens on a click. Without the frame: GGBUDGET.setze(id, euro), .stufe(id, 'solide'), .loese(id, key).
@@ -179,7 +179,7 @@ export const GGBUDGET = (() => {
         'Streichen, Rinne, Rücklage für Dach und Wände'
       ) +
       '</table>' +
-      `<details class="gg-budget-q"><summary>Woher die Zahlen kommen</summary><p>Preise: grobe Richtwerte für Material mit Steuer, Stand ${esc(R.STAND)}. Vor dem Kauf Angebote holen. Stunden geschätzt. Jahre: ${esc(Q.join('; '))}. Schnee und Sturm überschlägig gerechnet – das ersetzt keinen Statiker.</p></details>`
+      `<details class="gg-budget-q"><summary>Preise: Stand ${esc(R.STAND)} – woher die Zahlen kommen</summary><p>Preise: grobe Richtwerte für Material mit Steuer. Vor dem Kauf Angebote holen. Stunden geschätzt. Jahre: ${esc(Q.join('; '))}. Schnee und Sturm überschlägig gerechnet – das ersetzt keinen Statiker.</p></details>`
     );
   }
   function html(id) {
@@ -323,7 +323,7 @@ export const GGBUDGET = (() => {
   (window.GGQ = window.GGQ || []).push(GG => {
     GG.eigenschaften.teil({
       id: 'budget',
-      order: 13, // after the one line of „Stil“, before the sizes
+      order: 12.5, // after the one line of „Stil“ (12), before „Fenster und Türen“ (13) and the sizes
       fuer: s => !!s && s.art === 'bau' && !!item(s.id) && R.geht(item(s.id).typ),
       html: s => html(s.id),
       klick: (t, s) => klick(t, s.id),
