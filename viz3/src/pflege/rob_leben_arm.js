@@ -14,6 +14,7 @@ import { PFPLAN } from './pf_plan.js';
 import { ROBFORM } from './rob_form.js';
 import { ROBARM } from './rob_arm.js';
 import { ROBKLANG } from './rob_klang.js';
+import { ROBSCHATTEN } from './rob_schatten.js';
 export const ROBARMLEBEN = (() => {
   const DA = new Map(),
     NAH = 24,
@@ -114,6 +115,19 @@ export const ROBARMLEBEN = (() => {
       T.korb = n;
     }
     DA.set(id, T);
+    T.S = ROBSCHATTEN.neu(
+      L,
+      ['wagen', 'korb', 'turm', 'ober', 'unter', 'hand', 'finger0', 'finger1', 'finger2', 'fang'].flatMap(
+        n => m[n] || []
+      ),
+      0.95,
+      0.9,
+      () => {
+        // prettier-ignore
+        const [x, y] = GB3D.toSite(L.r, T.q.x, M.yr);
+        return [x, L.gz, -y];
+      }
+    );
     haengen(T);
     stelle(T);
     griff(T);
@@ -125,6 +139,7 @@ export const ROBARMLEBEN = (() => {
   function weg(T) {
     KERN.unact('rob:' + T.id);
     ROBKLANG.still('rob:' + T.id);
+    ROBSCHATTEN.weg(T.S);
     for (const n of ['reif', 'korb']) for (const e of T.m[n] || []) e.geometry.dispose();
     DA.delete(T.id);
   }
@@ -256,6 +271,7 @@ export const ROBARMLEBEN = (() => {
         T.wartet = hypot(P.x - x, P.y - y) < 0.5;
         if (!T.wartet) an = arbeite(T, min(dt, 0.1));
       }
+      ROBSCHATTEN.an(T.S, an || (nah && !!T.weg));
       if (an && d < 12) {
         ROBKLANG.lauf(
           'rob:' + T.id,

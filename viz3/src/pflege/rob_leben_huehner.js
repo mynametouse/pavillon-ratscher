@@ -15,6 +15,7 @@ import { PFPLAN } from './pf_plan.js';
 import { ROBFORM } from './rob_form.js';
 import { ROBHUEHNER } from './rob_huehner.js';
 import { ROBKLANG } from './rob_klang.js';
+import { ROBSCHATTEN } from './rob_schatten.js';
 export const ROBHUEHNERLEBEN = (() => {
   const DA = new Map(),
     N = 4,
@@ -149,6 +150,7 @@ export const ROBHUEHNERLEBEN = (() => {
       L.group.add(A.g);
       T.H.push({ A, i, x: 0, y: 0, z: 0, az: 90 * i, v: 0, weg: [], tut: 'pickt', bis: 0, auf: null, sprung: 0 });
     }
+    T.S = ROBSCHATTEN.neu(L, T.H.map(h => h.A.g), 2.5, 0.3, () => [L.it.x, L.gz, -L.it.y]); // prettier-ignore
     T.tag = alt ? alt.tag : tag();
     T.eier = alt ? alt.eier : ROBHUEHNER.eier(monat(), T.tag);
     DA.set(id, T);
@@ -220,6 +222,7 @@ export const ROBHUEHNERLEBEN = (() => {
     }
   }
   function weg(T) {
+    ROBSCHATTEN.weg(T.S);
     for (const h of T.H) h.A.dispose();
     for (const q of [T.schatten, T.koerner]) {
       if (q.parent) q.parent.remove(q);
@@ -513,6 +516,8 @@ export const ROBHUEHNERLEBEN = (() => {
         T.uhr = CLOCK.t;
       }
       if (T.immer) continue;
+      ROBSCHATTEN.an(T.S, nah && T.H.some(h => h.auf !== 'stange'));
+      T.schatten.visible = !T.S.an;
       if (!nah) {
         if (T.klang) ROBKLANG.still('rob:' + T.id);
         T.klang = false;

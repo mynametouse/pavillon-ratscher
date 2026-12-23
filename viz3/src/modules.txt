@@ -422,6 +422,7 @@ pflege/pf_plan.js           # v25-pflege … who works when: the rules, the week
 pflege/pf_spiel.js          # v25-pflege … the draft's devices, the game's clock and weather handed to the plan (PFSPIEL)
 vs/vs_strom_leben.js        # natur-strom … alive: the wheels turn, garden lamps come on at dusk (VSLEBEN)
 pflege/rob_klang.js         # v25-roboter … their quiet sounds: a hum, singing motors, water (ROBKLANG)
+pflege/rob_schatten.js      # v25-roboter … what moves throws its shade where it is: in the figures' small depth map while it moves (ROBSCHATTEN)
 pflege/rob_plan.js          # v25-roboter how the mower finds its way: its lawn, lanes in stripes, round what stands there, the day's work in seconds – pure, imports nothing (ROBPLAN)
 pflege/rob_leben.js         # v25-roboter … the devices at work: the mower on its lanes, its light, home when it rains (ROBLEBEN)
 pflege/rob_leben_beet.js    # v25-roboter … the bed robot's day: tool after tool, wet soil that dries, weeds that are gone (ROBBEETLEBEN)
