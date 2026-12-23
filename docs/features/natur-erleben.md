@@ -6,7 +6,8 @@ fertige Garten verdient einen Moment, in dem er sich zeigt.
 
 ## Was neu ist
 - **„Rundgang“:** der fertige Garten zeigt sich. Ein Klick unter dem gewählten Garten (Regal „Gärten“) oder im Fenster „Werkzeuge“, Gruppe „Ansehen“: Das Bild geht über in einen klaren Morgen am
-  Tor, man geht hinein, bückt sich zu dem, was blüht, sieht das Stück, das den Garten trägt, das Ganze von oben, die tiefe Sonne, die Lichter, die angehen, und die Nacht darüber – ein Tag in
+  Tor, man geht hinein, bückt sich zu dem, was blüht, sieht das Stück, das den Garten trägt, das Ganze von oben – erst wie es heute ist, dann
+  kommt im selben Bild das Geplante dazu –, die tiefe Sonne, die Lichter, die angehen, und die Nacht darüber – ein Tag in
   rund einer Minute, mit den Geräuschen der Stunde und der leisen Gitarre. Er geht für jeden Entwurf und ohne Entwurf für den Garten von heute. Alle Bedienteile sind weg; eine kleine Leiste kommt mit
   der Maus. Leertaste hält an, Pfeile gehen vor und zurück, Esc beendet ihn: Ansicht, Uhr, Wetter und Musik sind wieder wie vorher.
 - Am Ende steht das letzte Bild und fragt: **Hier bleiben** (man sitzt abends am schönsten Platz, die Bedienteile bleiben weg) · **Ein Jahr ansehen** · **Noch einmal** · **Zurück**.

@@ -5,6 +5,7 @@
 //   GGRUNDREIN.art(q)                     what a type of the catalogue is for the film (a key of WERT, 'weg', 'blick', '')
 //   GGRUNDREIN.gruppen(dinge, abend)      what stands together: [{ x, y, r, w, name, art, dinge }], the finest first
 //   GGRUNDREIN.stand(Z, W, o)             where one sees such a place best → { p: [x, y], yaw, w, frei } or null
+//      vorher: the garden of today, without the draft; steht: the camera stands where it stood, only what one sees changes
 //   GGRUNDREIN.film(W, o)                 (schritte: the same as a generator, one shot at a time) the shots in order: [{ art, name, t (s), min (minute of the day), kam(u) → { p, b, fov } }]
 //   GGRUNDREIN.stunden(auf, unter)        minutes of the day for every kind of shot
 //   GGRUNDREIN.schoenste(L, kam)          the finest light among L: [{ m: minute, el, az: the sun }], seen from the side kam (compass) → minute or null
@@ -472,7 +473,12 @@ export const GGRUNDREIN = (() => {
       C = alle.length
         ? [alle.reduce((s, d) => s + d.x * wert(d), 0) / sw, alle.reduce((s, d) => s + d.y * wert(d), 0) / sw]
         : mitte(W.rand);
-    nimm('oben', 'Der ganze Garten', 8, oben(W, C, { r: 25, h: 11, h1: 15, lieber: 235, sonne: M.nachmittag }));
+    // (with a draft: first as it is today, then what is planned comes up in the same picture)
+    const flug = oben(W, C, { r: 25, h: 11, h1: 15, lieber: 235, sonne: M.nachmittag });
+    if (viel) {
+      nimm('heute', 'Heute', 3.4, u => flug(u * 0.32), { min: H.oben - 1, vorher: true });
+      nimm('oben', 'Dein Garten', 7, u => flug(0.32 + u * 0.68), { steht: true });
+    } else nimm('oben', 'Der ganze Garten', 8, flug);
     yield;
     // --- the low sun: another place where there is one
     const zweit =

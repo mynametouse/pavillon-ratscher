@@ -296,7 +296,7 @@ export const GGRUNDGANG = (() => {
   function zeigeOrt(q) {
     const [a, b] = [el.ort.querySelector('b'), el.ort.querySelector('span')];
     a.textContent = q.name;
-    b.textContent = q.tag ? '' : hm(q.min) + ' Uhr';
+    b.textContent = q.tag || q.vorher || q.steht ? '' : hm(q.min) + ' Uhr';
     el.ort.classList.toggle('da', !!q.name);
     el.weg.innerHTML = S.film
       .map((_, i) => `<i class="${i < S.i ? 'war' : i === S.i ? 'ist' : ''}"><u></u></i>`)
@@ -484,8 +484,8 @@ export const GGRUNDGANG = (() => {
     const q = S.film[i];
     if (!q) return;
     if (S.i >= 0) {
-      // (through the year the camera stands where it stood: nothing may move but the seasons)
-      BLENDE.halte('motion', q.tag && i ? 'steht' : '');
+      // (through the year, and where today turns into the draft, the camera stands where it stood: nothing may move but what changes)
+      BLENDE.halte('motion', (q.tag && i) || q.steht ? 'steht' : '');
       feinNeu();
     }
     S.i = i;
@@ -505,6 +505,7 @@ export const GGRUNDGANG = (() => {
     }
     S.lichtAus = q.art === 'licht';
     el.ort.classList.remove('da');
+    if (GGANSICHT.vorherAn !== !!q.vorher) safe(() => GGANSICHT.vorher(!!q.vorher, true));
     if (q.wetter && WETTER.S.preset !== q.wetter) {
       WETTER.preset(q.wetter);
       safe(() => WETTER.snap());
@@ -640,6 +641,7 @@ export const GGRUNDGANG = (() => {
     el.wand.hidden = true;
     el.wand.classList.remove('ende', 'wach');
     safe(() => GGABEND.alle(null));
+    if (GGANSICHT.vorherAn) safe(() => GGANSICHT.vorher(false));
     // the day of before: the clock first, then – for whoever stays – the evening as a mood of the planner („Zurück zu heute“ brings the day back)
     CLOCK.t = V.t;
     safe(() => CLOCK.ui());
@@ -723,7 +725,7 @@ export const GGRUNDGANG = (() => {
       // (another season: beds, trees and lawn follow a moment after the light)
       if (S.haltT < 2.6 && (S.haltT < (q.tag ? 0.55 : 0.15) || S.bilder < (q.tag ? 6 : 3) || !BLENDE.bereit())) return;
       S.halt = false;
-      BLENDE.los(q.tag && S.i ? 1500 : S.i ? 1100 : 900);
+      BLENDE.los((q.tag && S.i) || q.steht ? 1500 : S.i ? 1100 : 900);
       return;
     }
     if (S.pause) return;
