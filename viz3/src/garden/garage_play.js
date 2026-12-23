@@ -731,7 +731,8 @@ export const GPLAY = (() => {
       const p = um(T.pos);
       if (p) T.place(p[0], p[1], T.pos[2], (T.yaw || 0) + th);
     }
-    S.home = GARAGE.home(PHASE);
+    // (a new phase in the same picture: onPhase brings the things home, from where they were)
+    if (PHASE === S.ph) S.home = GARAGE.home(PHASE);
     S.dirty = true;
   }
   // the two cans where they stand in the world
@@ -826,6 +827,10 @@ export const GPLAY = (() => {
     sprung();
     mowerHome(PHASE);
     canHome(CANT, GARAGE.home(PHASE).petrol);
+    // (the start's phase may come between the quests' loading and this one: then the diesel can stands where the other garage would be)
+    const D = QUESTS.things && QUESTS.things.CAN,
+      dort = GARAGE.home(PHASE <= PHN.bestand ? PHN.bestand + 1 : PHN.bestand).diesel;
+    if (D && D.state === 'world' && dist2(D.pos, dort) < 0.4) canHome(D, S.home.diesel);
     if (s && s.v === 1) {
       if (Array.isArray(s.doors))
         GARAGE.leaves.forEach((L, i) => {

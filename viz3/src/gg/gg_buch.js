@@ -692,9 +692,18 @@ export const GGBUCH = (() => {
         ry = -Math.sin(a),
         auge = cam.position.y,
         liegt = VW.R.seat && VW.R.seat.kind === 'lie';
-      for (const r of [-1, 1]) {
-        const x = cam.position.x + Math.sin(a) * 0.9 + rx * 0.54 * r,
-          y = -cam.position.z + Math.cos(a) * 0.9 + ry * 0.54 * r,
+      // (beside a hammock in its stand a little further out, and further ahead to stay in sight: there its feet are in the way)
+      for (const [r, s, v] of [
+        [0.54, 0.9],
+        [0.74, 1.1],
+        [0.84, 1.2],
+        [0.92, 1.3],
+      ].flatMap(w => [
+        [-1, ...w],
+        [1, ...w],
+      ])) {
+        const x = cam.position.x + Math.sin(a) * v + rx * s * r,
+          y = -cam.position.z + Math.cos(a) * v + ry * s * r,
           [z, art] = floorInfo(x, y, P.feet),
           m = (auge - z + (liegt ? 0.02 : -0.25)) / 0.86,
           q = [x, y];

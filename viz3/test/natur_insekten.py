@@ -176,9 +176,10 @@ with lib.browser() as b:
     ck('a flower is drawn where they think there is one', len(treffer) >= 4 and gut >= len(treffer) * 0.7, f'{gut} of {len(treffer)}')
     E("INSEKTEN.debug.zwinge('biene', 10); INSEKTEN.debug.zwinge('hummel', 8); INSEKTEN.debug.zwinge('blaeuling', 4); 0")
     for i in range(60): E('GAME.step(0.1)')
-    nah('31_klee_biene', "t.id === 'biene' && t.st === 'sitz'")
-    nah('32_klee_hummel', "t.id === 'hummel' && t.st === 'sitz'")
-    nah('33_wiese_blaeuling', "t.id === 'blaeuling' && t.st === 'sitz'", 0.18, 30)
+    # (with a long lens from 85 cm: closer than 70 cm no wild flower is drawn, bewuchs/bw_blume.js)
+    nah('31_klee_biene', "t.id === 'biene' && t.st === 'sitz'", 0.85, 6.4)
+    nah('32_klee_hummel', "t.id === 'hummel' && t.st === 'sitz'", 0.85, 6.4)
+    nah('33_wiese_blaeuling', "t.id === 'blaeuling' && t.st === 'sitz'", 0.85, 6.8)
     E("for (const k of ['biene', 'hummel', 'blaeuling']) INSEKTEN.debug.zwinge(k, null); 0")
     # who sits still for a while gets a visit
     E("window.NIB = { x: GAME.P.x + 0.3, y: GAME.P.y + 0.9, z: KERN.ground(GAME.P.x, GAME.P.y) + 0.5, n: [0, 0, 1] }; INSEKTEN.besuch(() => NIB); PLAY.sit({ x: GAME.P.x, y: GAME.P.y, eye: 1.15, yaw: 0, pitch: -30, kind: 'sit' }); 0")

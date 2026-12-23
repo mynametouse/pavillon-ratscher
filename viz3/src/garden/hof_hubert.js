@@ -643,6 +643,7 @@ function shed(r, i) {
   }
   S.bench = at(bu, bv);
   S.benchV = bv;
+  S.benchF = bu + 0.35; // natur-haus2: its front edge
   cbox(bu - 0.35, bu + 0.35, bv - benchL / 2, bv + benchL / 2, 0, 0.9, 'furn');
   const lcyl = (r_, h, m, x, y, z, o = {}) => {
     const me = new THREE.Mesh(new THREE.CylinderGeometry(r_, o.r2 ?? r_, h, o.seg || 14), m);
@@ -724,7 +725,7 @@ function shed(r, i) {
   };
   const [s0, , s2, s3] = SHEDS;
   if (s2) {
-    put('vice', s2, -s2.D / 2 + 0.5, s2.benchV + 0.9, 0.9, 90, { col: false });
+    put('vice', s2, s2.benchF - 0.14, s2.benchV + 0.9, 0.895 - 0.086, 90, { col: false }); // natur-haus2: on the bench, its bar before the edge
     put('toolchest', s2, -s2.D / 2 + 0.55, s2.benchV + 2.2, 0.06, 90);
     put('ladder', s2, -s2.D / 2 + 0.25, Math.min(4.2, s2.L / 2 - 1.0), 0.06, 90, { col: false });
     put('rain_barrel', s2, s2.D / 2 + 0.5, s2.L / 2 - 0.6, 0, 0);

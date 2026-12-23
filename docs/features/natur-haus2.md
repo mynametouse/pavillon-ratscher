@@ -90,8 +90,9 @@ Kleinteile werden ab etwa 25 m nicht mehr gezeichnet (`userData.fernR`), nichts 
 | `hi_abend` innen am Abend | 540 / 2 287 293 | 555 / 2 406 140 |
 
 Zweiter Schub (Werkzeug, Wohnwagen, Augenanpassung; Lauf 51212014685, alles grün), vorher = Lauf 51202775990: `ga_innen_s` Garage vom Tor 617 / 2 534 346 →
-614 / 2 708 173, `ws_bank` Werkbank 336 / 1 962 679 → 333 / 2 119 861, `cw_kueche` Wohnwagen 576 / 2 611 887 (neu). Dritter Schub (Töpferecke, Maltisch, Garage als Raum):
-noch nicht auf GitHub gemessen, siehe „Noch offen“.
+614 / 2 708 173, `ws_bank` Werkbank 336 / 1 962 679 → 333 / 2 119 861, `cw_kueche` Wohnwagen 576 / 2 611 887 (neu). Dritter Schub (Töpferecke, Maltisch, Garage als Raum;
+Lauf 51236177020 auf V23b 7c9e5f53, mit allen anderen Themen im Garten): `hi_ton` 455 / 2 259 217, `hi_ofen` 408 / 1 992 663, `ga_innen_s` 621 / 2 663 012, `ga_tor` 502 /
+2 516 823, `cw_abend` 688 / 2 866 280; Shader-Programme 186 bis 190, davon 5 von `farb_buendel.js`.
 
 Shader-Programme 183 → 184 in den ersten beiden Läufen, 195 bis 197 im dritten: Die Materialarten meiner Module sind dieselben geblieben (39 vorher, 39 nachher). Die
 Zahl steigt, sobald `render/farb_buendel.js` seine Netze baut, und das hängt am Tempo des Rechners; der Bildertest schreibt sie jetzt getrennt auf (`buendel`, `netze`). Alle Netze des Themas zusammen (auch Werkstatt, Garage, Wohnwagen, draußen): 496 006 Dreiecke mit 510 574 Ecken (Stand 4a49c88); die Ecken sind seit dem
@@ -103,6 +104,8 @@ gewöhnlicher Listen brachten nichts Messbares; wer es senken will, baut das Inn
 ## Tests
 
 - `viz3/test/unit/natur_haus2.test.mjs`: jedes Ding steht auf seinem Boden oder hängt an seinem Nagel, schaut nach außen, hat keine NaN, bleibt unter seiner Dreieckszahl.
+- `viz3/test/unit/natur_haus2_welt.test.mjs`: ein Modell mit Knochen steht, wo es hingestellt wird; was an einem geplanten Ding hängt, ist auch geplant; die Schraubstöcke sitzen
+  auf ihren Bänken, die Bohrschrauber liegen in ihren Körben. `natur_haus2:bilder` prüft im Browser, dass jedes Modell an seinem Platz steht.
 - `garten_huelle.test.mjs`: Sollwerte von Carport und Holzhaus neu (`fixtures/garten_bauten.json`); zwei Farbfelder bleiben belegt, damit Gewächshaus, Bungalow und
   Waschhaus Ecke für Ecke gleich bleiben. `lage_pavillon_lauf.mjs`: die Attrappe von `core/assets.js` kennt `whenLoaded`.
 
@@ -111,10 +114,26 @@ gewöhnlicher Listen brachten nichts Messbares; wer es senken will, baut das Inn
 - `fixtures/garten_bauten.json` enthält auch Bungalow, Gewächshaus und Waschhaus (`haus1`): nach dem Zusammenführen einmal neu erzeugen, wenn beide Zweige sie geändert haben.
 - `modes.js` und `garten_kit.js` sind geteilt: je ein kleiner Block, mit `natur-haus2` markiert.
 
+## Was die Bilder zeigten (23.12.2026)
+
+Alle 45 Bilder von Lauf 51229845399 einzeln angesehen, danach berichtigt:
+
+- **Schraubstock am Weltursprung:** Das Modell `bench_vice_01` hat Knochen. `clone()` lässt jede Kopie am Skelett des Originals hängen, und das liegt bei 0/0 – seit der Garten am
+  echten Platz steht, mitten in der Blechgarage. `core/assets.js` `ohneKnochen` rechnet die Haltung ins Netz; jetzt steht je einer in der Werkstatt von heute, in der geplanten und in
+  Huberts Schuppen. Seine Grundplatte liegt 8,6 cm über dem tiefsten Punkt des Modells (dem Knebel), darum `z - 0.086`.
+- **Glas der Laternen:** Die Bilder der Modelle haben beim Umwandeln ihren Durchsichtigkeitskanal verloren, die Scheiben waren schwarz. Durchsichtige Materialien mit „glass“ im Namen
+  bekommen ein klares Glas (`loadModel`); im Wohnwagen sieht man jetzt die Kerze in der Laterne.
+- **Garage innen:** Torflügel und Giebel waren innen so hell gestrichen wie außen, jetzt so dunkel wie die Wände. Der Lichtschein vor Tor und Fenster hat die Körnung des Grases und die
+  Farbe der Lampe.
+- **Wohnwagen:** Bug- und Heckscheibe leuchten abends mit, das Tischlicht sitzt höher (das Deckchen war überstrahlt), das Buch auf dem Bett liegt, die Räder haben Stahlfelgen.
+- **Werkstatt:** Nesseln wuchsen durch die Rückwand bis hinter die Werkbank (`saum` kennt jetzt die Wand: `wand`), die Schnur versank bis zu 22 mm in der Plane, die Griffe der
+  Bohrschrauber kamen vorn aus den Körben. Handschuhe, Staubmaske und Schutzbrille haben klare Formen.
+- **Holzhaus:** Vorhang und Schürze neben der Tür steckten ineinander.
+
 ## Noch offen
 
-- Der dritte Schub (nach e54d8cc) ist in Node geprüft (Einheitentests, Lint, Hülle, Läufer, Schwebeprüfung) und in Skizzenbildern angesehen, aber noch nicht im echten
-  Bild: Töpferecke `hi_ton`, `hi_ofen`, `hi_regal`, `hi_tisch`; Garage `ga_tor`, `ga_zu`, `ga_abend`, `ga_abend_n`; Wohnwagen `cw_abend`.
+- Diese Berichtigungen sind in Node geprüft und in Skizzenbildern angesehen, aber noch nicht im echten Bild: `ga_zu`, `ga_abend_n`, `cw_abend`, `cw_bett`, `cp_abend`, `hh_abend`, `ws_psa`,
+  `ws_bank`, `ws_abend`, neu `ws_schraub` und `cp_rad`.
 - „Holz am Ofen“ gibt es nicht: In der Hütte steht nur der elektrische Brennofen, auf den Fotos ist kein Schornstein. Das Brennholz liegt hinter dem Carport. Wünscht
   Falko sich einen kleinen Ofen, gehört ein Rohr durchs Dach dazu.
 - Kerzen und Laterne flackern nicht (jedes Flackern kostet ein neues Bild je Schritt).

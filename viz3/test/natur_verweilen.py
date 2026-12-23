@@ -247,7 +247,7 @@ def main():
                 steps(20, 0.1)
                 ck('in the evening a light falls on the pages', E("GGBUCH.S.kerze") and E("GGBUCH.offen"))
                 la = J("(() => { const g = GAME.scene.children.find(c => c.userData && c.userData.ding === 'laterne-haken'); if (!g) return null; g.updateMatrixWorld(true); const v = g.localToWorld(GAME.cam.position.clone().set(0.11, 0.86, 0)), d = v.distanceTo(GAME.cam.position), n = v.project(GAME.cam); return { x: +n.x.toFixed(2), y: +n.y.toFixed(2), z: +n.z.toFixed(3), d: +d.toFixed(2) }; })()")
-                ck('… from a lantern one sees: on its hook beside the book, lit', E("GGBUCH.stand().laterne") == 'an' and la and 0.5 < abs(la['x']) < 0.98 and abs(la['y']) < 0.8 and la['d'] < 1.5, json.dumps([E("GGBUCH.stand().laterne"), la]))
+                ck('… from a lantern one sees: on its hook beside the book, lit', E("GGBUCH.stand().laterne") == 'an' and la and 0.5 < abs(la['x']) < 0.98 and abs(la['y']) < 0.8 and la['d'] < 1.7, json.dumps([E("GGBUCH.stand().laterne"), la]))
                 bild('buch_kerze')
                 E("NV.wer()")
                 print('READING', json.dumps(J("({ calls: GAME.R.info.render.calls, programs: NV.progs(), bilder: GGBUCH.TEX.size, ms: GGBUCH.S.ms, malMs: GGBUCH.S.malMs, hell: GGBUCH.S.hell })")), 'programs before', p0, flush=True)

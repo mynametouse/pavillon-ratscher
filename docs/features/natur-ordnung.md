@@ -85,7 +85,8 @@ Kein Bild je Sekunde weniger: Die Bibliothek zeichnet nur, wenn sich etwas ände
 
 ## Noch offen
 
-- Fotos der zehn fertigen Gärten: Bis sie da sind, zeigen die Karten den Plan des Gartens; „Was ist neu?“ nimmt so lange ein Bild der Ecke „Abendbank“.
+- Die Fotos der zehn fertigen Gärten stammen aus Lauf 51239308933 (`natur_gaerten`, je `<id>_2_tag.jpg` und `<id>_3_abend.jpg`, auf 600 × 360 gebracht). Ändern sich Gärten oder Pflanzen sichtbar, neu
+  machen: `node tools/garten/gaerten_karten.mjs --fotos <Ordner mit <id>-tag.jpg und <id>-abend.jpg>` (auf GitHub fehlt Pillow, der Ordner `karten` entsteht dort nicht).
 - „Bäume von heute“ haben keine Kartenbilder, die Kachel zeigt ein Zeichen.
 
 ## Für den Lead
