@@ -65,6 +65,7 @@ garden/details_haus2.js     # natur-haus2 where they lie, their materials, what 
 garden/carport.js           # 
 garden/holzhaus.js          # 
 garden/greenhouse.js        # 
+garden/bungalow_dach.js     # natur-innen the bungalow's roof from inside: open up to the ridge, rafters, ties, gables (BDACH)
 garden/bungalow.js          # 
 garden/washhouse.js         # 
 # feat/garten: new garden modules below this line (before render/zmerge.js, so their static meshes get merged)
@@ -382,6 +383,8 @@ gbau/gb_huelle_plan.js      # echt-bauen umbau how an opening is made in a wall 
 gbau/gb_huelle.js           # echt-bauen umbau … applied to its model: windows, doors and passages of a draft in its walls (GBHUELLE)
 gbau/gb_bestand.js          # garten-bestand the buildings of today changed in a draft: moved, turned, taken away – applied to the world (GBBEST)
 gbau/gb_linie_stoss.js     # natur-linien where hedges, fences and walls meet each other or a building: one post, no gap – pure (GBSTOSS)
+gbau/gb_budget_solide.js    # natur-budget … the buildings of the catalogue in the level „Solide“, as the library sets them (written by tools/garten/solide.mjs) – pure, imports nothing (GBBSOLIDE)
+gbau/gb_budget.js           # natur-budget a sum of money becomes the best building it can pay for: the ladder, the four levels, what one gets, the whole garden – pure (GBBUDGET)
 gbau/gb_modus.js            # feat/gartenbau the mode: bar, catalogue, properties, plan view hooks, the saved plan pav-gbau-v1 (GBAU)
 gbau/gb_platz.js            # echt-bauen clears the small things of today out of a planned building's place, one undo step (GBPLATZ)
 # feat/garten-buendel-plan: the planned things in few draw calls (after the 3D garden whose meshes it draws together)
@@ -497,9 +500,11 @@ gg/gg_oeffnung.js           # garten-oeffnung „Fenster und Türen“ in the pr
 # feat/garten-innen: furnishing the planned buildings with real things and using them (after the things, the phases and the mode they read)
 gbau/gb_innen_saetze.js     # natur-innen ready rooms: whole furnishings with a character, their walls and floors – pure (GBRAEUME)
 gbau/gb_innen_raum.js       # natur-innen walls, ceiling and floor inside: boards, plaster, colours, casings, skirting – pure (GBINNENRAUM)
+gbau/gb_innen_licht.js      # natur-innen where the light of a lit room falls outside: before windows, doors, round a glass house – pure (GBINNENLICHT)
 gbau/gb_innen.js            # feat/garten-innen the furnishing as data: sets laid out for the room, rules, use points; registers with GBBAU – pure (GBINNEN)
 gg/gg_innen_raum.js         # natur-innen the ready rooms, walls, ceiling and floor in the properties; cords of hanging things; daylight in a room (GGINNENRAUM)
 gg/gg_innen_buendel.js      # natur-innen the things of a room merged per material, the small ones only from near (GGINNENBUENDEL)
+gg/gg_innen_schatten.js     # natur-innen soft shades under and behind the things of a room, in its corners (GGINNENSCHATTEN)
 gg/gg_innen.js              # feat/garten-innen the things in the buildings in 3D, loaded when near or chosen (GGINNEN)
 gg/gg_feuer_rauch.js        # natur-verweilen smoke and steam as many small pale clouds: how one looks and moves – pure (GGRAUCH)
 gg/gg_feuer.js              # feat/garten-innen fire, stoves, the Aufguss, the shower: state, light, glow, flames, smoke, steam, sounds (GGFEUER)
@@ -512,6 +517,7 @@ gg/gg_waerme.js             # natur-waerme „Wärme“ in the properties: loss,
 gg/gg_dinge_wand_rein.js    # natur-aussen a wall seen square on: windows, shutters, doors, and where between them a lamp or a flower box has room – pure (GGWANDREIN)
 gg/gg_dinge_wand.js         # natur-aussen a lamp or a wreath takes hold of the wall of a house (GGWAND)
 gg/gg_szenen.js             # natur-szenen ready-made corners: on the shelf, at the pointer as they will stand, set with one click, by evening light (GGSZENEN)
+gg/gg_innen_fenster.js      # natur-innen a furnished house in the evening from outside: shining windows, their light on the grass (GGINNENFENSTER)
 gg/gg_innen_tun.js          # natur-innen little things to do in a room: read, stroke the cat, chords, a record (GGINNENTUN)
 gg/gg_einrichten.js         # feat/garten-innen furnishing in the mode: properties, the shelf „Einrichtung“, setting and choosing from above and on foot (GGEINR)
 # natur-verweilen: sitting, lying, reading, music – coming to rest anywhere in the garden (after the uses it listens to)
@@ -546,7 +552,6 @@ gg/gg_ernte_bild.js        # natur-ernte the harvest drawn: many small models in
 gg/gg_ernte.js             # natur-ernte harvesting by hand, ripe fruit on the plants, the basket, the sheet „Vom Beet auf den Teller“ (GGERNTE)
 gg/gg_ernte_kueche.js      # natur-ernte the drying rack under the porch, jars with labels, cooking over the fire, the laid table (GGERNTEKUECHE)
 gg/gg_projekte.js           # feat/garten-listen the window „Projekte“ under the bar, year and state in the properties (GGPROJEKTE)
-gbau/gb_budget.js           # natur-budget a sum of money becomes the best building it can pay for: the ladder, the four levels, what one gets, the whole garden – pure (GBBUDGET)
 gg/gg_budget.js             # natur-budget „Budget“ in the properties: four levels, a slider, any sum; the building follows while it is drawn (GGBUDGET)
 gg/gg_gartenplan.js         # feat/garten-listen the garden plan as a page to print: plan with measures, pictures of the views, years, lists, hints (GGGARTENPLAN)
 gg/gg_heft.js               # echt-bauen heft the building booklet from the garden: window with progress, print or PDF, one file; GGHEFT.oeffne(id) (GGHEFT)

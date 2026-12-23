@@ -3,7 +3,7 @@
 // near plane they stood before the eyes as rags. The arms are cut out of the figure's own net once, in two lengths: up into the sleeve of the upper
 // arm, or – when that comes too near to the eyes – just below the elbow. Where they are cut they are closed, round as a shoulder or an elbow in its
 // sleeve, the pattern of the cloth running on. They hang on the same bones with the same material, so every grip fits as before and nothing new is
-// compiled.
+// compiled – as long as they bring everything that material reads: the garden's people carry colours at their corners, a net without them is black.
 //   GGSARME.bereite(F)            cut them (once, a few ms)      F a figure of GGHAND that has loaded
 //   GGSARME.zeige(F, an, auge)    an: only the arms are seen, else the whole person again; auge: where the camera is (three's world)
 //   GGSARME.schneide(…)           one arm out of a skinned net – pure (tests)
@@ -29,7 +29,9 @@ export const GGSARME = (() => {
       ua = nr('UpperArm');
     return a < 0 || z < 0 || ua < 0 ? null : { a, z, arm: ab(ua), vorn: ab(a) };
   }
-  // One arm of the net G, cut as W says. BM: the net's bind matrix. → { pos, nor, uv, si, sw: numbers of the triangles, rand:
+  const KENNT = ['position', 'normal', 'uv', 'skinIndex', 'skinWeight'];
+  // One arm of the net G, cut as W says. BM: the net's bind matrix. → { pos, nor, uv, si, sw: numbers of the triangles, mehr: what else the net has
+  // at its corners (colours …) { name: { n: numbers a corner, w } }, rand:
   // [[p, q] …] the edges of the cut (in the sense of their triangles; g: how the picture runs along the arm there), e: the elbow, ax: the way to the
   // wrist, l: its length, K } or null
   function schneide(G, sk, BM, sd, W = LANG) {
@@ -45,7 +47,9 @@ export const GGSARME = (() => {
     ax.divideScalar(l);
     const n = G.index ? G.index.count : A.position.count,
       // mass: units of the net per metre (a forearm and an upper arm are a good quarter of a metre long)
-      O = { pos: [], nor: [], uv: [], si: [], sw: [], rand: [], e, ax, l, K, mass: l / 0.27 };
+      O = { pos: [], nor: [], uv: [], si: [], sw: [], mehr: {}, rand: [], e, ax, l, K, mass: l / 0.27 },
+      mehr = Object.keys(A).filter(k => !KENNT.includes(k));
+    for (const k of mehr) O.mehr[k] = { n: A[k].itemSize, w: [] };
     const ecke = j => {
       const i = G.index ? G.index.getX(j) : j,
         v = {
@@ -54,6 +58,7 @@ export const GGSARME = (() => {
           u: A.uv ? [A.uv.getX(i), A.uv.getY(i)] : [0, 0],
           si: [],
           sw: [],
+          m: mehr.map(k => ['X', 'Y', 'Z', 'W'].slice(0, A[k].itemSize).map(c => A[k]['get' + c](i))),
           arm: 0,
           t: 0,
         };
@@ -76,6 +81,7 @@ export const GGSARME = (() => {
         u: [a.u[0] + (b.u[0] - a.u[0]) * k, a.u[1] + (b.u[1] - a.u[1]) * k],
         si: [K.a, K.a, K.a, K.a],
         sw: [1, 0, 0, 0],
+        m: a.m.map((w, i) => w.map((x, c) => x + (b.m[i][c] - x) * k)),
         t: ab,
       };
     };
@@ -131,6 +137,7 @@ export const GGSARME = (() => {
       O.uv.push(...v.u);
       O.si.push(...v.si);
       O.sw.push(...v.sw);
+      Object.values(O.mehr).forEach((q, i) => q.w.push(...v.m[i]));
     }
   }
   // ---------------------------------------------------------------- how it ends ----------------------------------------------------------------
@@ -157,6 +164,7 @@ export const GGSARME = (() => {
           u: [v.u[0] - v.g[0] * s, v.u[1] - v.g[1] * s],
           si: v.si,
           sw: v.sw,
+          m: v.m,
         };
       };
     for (const [a, b] of O.rand)
@@ -190,6 +198,7 @@ export const GGSARME = (() => {
           G.setAttribute('uv', zahl(O.uv, 2));
           G.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(O.si), 4));
           G.setAttribute('skinWeight', zahl(O.sw, 4));
+          for (const [k, q] of Object.entries(O.mehr)) G.setAttribute(k, zahl(q.w, q.n));
           const m = new THREE.SkinnedMesh(G, o.material);
           m.bind(o.skeleton, o.bindMatrix);
           m.position.copy(o.position);

@@ -395,6 +395,7 @@ export const GBLASTHILF = (() => {
     plan,
     nebenher,
     reihe,
+    befund,
     schneeBis,
     hinweise,
     euro,

@@ -156,6 +156,16 @@ async function gltf(datei, name) {
             }
           g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
         }
+        if (A.COLOR_0 != null) {
+          g.setAttribute(
+            "color",
+            new THREE.BufferAttribute(
+              acc(A.COLOR_0),
+              NK[j.accessors[A.COLOR_0].type],
+            ),
+          );
+          if (mats[p.material]) mats[p.material].vertexColors = true; // as three's own loader does
+        }
         if (A.JOINTS_0 != null) {
           g.setAttribute(
             "skinIndex",
@@ -322,6 +332,7 @@ function sammle() {
         wp,
         wn,
         uv: o.geometry.attributes.uv?.array,
+        ec: o.geometry.attributes.color,
         I,
         von: g.start,
         bis: g.start + g.count,
@@ -402,6 +413,55 @@ function drei(a, b, c, x0, y0, x1, y1, f, beide) {
       f(x, y, u, v, w, u * a[2] + v * b[2] + w * c[2]);
     }
 }
+// What reaches behind the eye is cut at the near plane, as the app's camera does. (Left out whole, it hid one's own arms close before the eyes.)
+function vorn(q, VP) {
+  const nah = Math.max(0.04, cam.near),
+    w = (i) =>
+      VP[3] * q.wp[i * 3] +
+      VP[7] * q.wp[i * 3 + 1] +
+      VP[11] * q.wp[i * 3 + 2] +
+      VP[15],
+    E = { wp: [], wn: [], uv: [], ec: [] },
+    I = [];
+  const ecke = (a, b, k) => {
+    const misch = (z, von, n, m = n) => {
+      for (let c = 0; c < n; c++)
+        z.push(von[a * m + c] + (von[b * m + c] - von[a * m + c]) * k);
+    };
+    misch(E.wp, q.wp, 3);
+    misch(E.wn, q.wn, 3);
+    if (q.uv) misch(E.uv, q.uv, 2);
+    if (q.ec) misch(E.ec, q.ec.array, 3, q.ec.itemSize);
+    return E.wp.length / 3 - 1;
+  };
+  for (let i = q.von; i < q.bis; i += 3) {
+    const D = [q.I[i], q.I[i + 1], q.I[i + 2]],
+      t = D.map(w),
+      da = t.filter((x) => x >= nah).length;
+    if (!da || da === 3) continue;
+    const Q = [];
+    for (let k = 0; k < 3; k++) {
+      const n = (k + 1) % 3;
+      if (t[k] >= nah) Q.push(ecke(D[k], D[k], 0));
+      if (t[k] >= nah !== t[n] >= nah)
+        Q.push(ecke(D[k], D[n], (nah - t[k]) / (t[n] - t[k])));
+    }
+    for (let k = 1; k + 1 < Q.length; k++) I.push(Q[0], Q[k], Q[k + 1]);
+  }
+  return I.length
+    ? {
+        ...q,
+        wp: E.wp,
+        wn: E.wn,
+        uv: q.uv && E.uv,
+        ec: q.ec && { array: E.ec, itemSize: 3 },
+        I,
+        von: 0,
+        bis: I.length,
+        ganz: true,
+      }
+    : null;
+}
 function male(x0, y0, w, h) {
   scene.updateMatrixWorld(true);
   cam.updateMatrixWorld(true);
@@ -420,8 +480,12 @@ function male(x0, y0, w, h) {
     farbe = new Uint8Array(N * 3),
     nr = new Float32Array(N * 3),
     da = new Uint8Array(N);
-  for (const q of L) {
-    if (q.nurSchatten) continue; // natur-hand: one's own body, seen through one's own eyes
+  // (natur-hand: one's own body, seen through one's own eyes, throws its shadow only)
+  const zu = L.filter((q) => !q.nurSchatten).flatMap((q) =>
+      [q, vorn(q, VP)].filter(Boolean),
+    ),
+    nah = Math.max(0.04, cam.near);
+  for (const q of zu) {
     const n = q.wp.length / 3,
       S = [];
     for (let i = 0; i < n; i++) {
@@ -449,7 +513,7 @@ function male(x0, y0, w, h) {
         sa = S[A],
         sb = S[B],
         sc = S[C];
-      if (sa[3] < 0.04 || sb[3] < 0.04 || sc[3] < 0.04) continue;
+      if (!q.ganz && (sa[3] < nah || sb[3] < nah || sc[3] < nah)) continue;
       drei(
         sa,
         sb,
@@ -481,6 +545,24 @@ function male(x0, y0, w, h) {
             r = T.d[k] * c[0];
             g = T.d[k + 1] * c[1];
             bl = T.d[k + 2] * c[2];
+          }
+          // colours at the corners; a net that lacks them is black, as in the browser
+          if (M.vertexColors) {
+            const f = (n) => {
+              if (!q.ec) return 0;
+              const F = q.ec.array,
+                s = q.ec.itemSize;
+              return (
+                Math.max(
+                  0,
+                  a * F[A * s + n] + b * F[B * s + n] + d * F[C * s + n],
+                ) **
+                (1 / 2.2)
+              );
+            };
+            r *= f(0);
+            g *= f(1);
+            bl *= f(2);
           }
           if (M.transparent && M.opacity < 0.99 && (x + y) & 1) return;
           tiefe[j] = z;

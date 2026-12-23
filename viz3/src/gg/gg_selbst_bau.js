@@ -1305,6 +1305,7 @@ export const GGSBAU = (() => {
       wd.add(WI.g);
       wg.add(wd);
       legeAuf(wg, 0, 0);
+      let kopf = 1; // to which side one bends the head to see the point: 1 right, −1 left – never to where the square stands
       if (m) {
         const q = m.a[0],
           ex = q[0] * P.re[0] + q[1] * P.re[1],
@@ -1316,6 +1317,7 @@ export const GGSBAU = (() => {
         let sn = ex - ev * 0.6 < 0 ? 1 : -1;
         if ((sn > 0 ? platzVor : platzNach) < 0.15) sn = -sn;
         wd.rotation.y = Math.atan2(-ev * sn, -ex * sn);
+        if (a.art === 'bohren' && ex * sn > 0.25) kopf = -1;
       }
       P.G.add(wg);
       wg.visible = a.art === 'bohren';
@@ -1355,11 +1357,9 @@ export const GGSBAU = (() => {
           if (oben) P.kamera([0.05, -0.2, 0.2], [x0(), v0(), 0], 36, 0.6);
           else P.kamera([-0.15, -0.21, 0.05], [x0(), 0, v0()], 38, 0.6);
         } else if (oben)
-          // from where one's eyes are, between the two arms: kneeling a little further back, standing close above it
-          P.u < 0.62
-            ? P.kamera([-0.03, -0.5, 0.7], [0.0, 0.0, 0.1], 38, 0.6, sofort)
-            : P.kamera([-0.05, -0.36, 0.62], [0.0, 0.01, 0.06], 46, 0.6, sofort);
-        else if (tief) P.kamera([-0.44, -0.3, 0.13], [0.0, -0.08, 0.0], 48, 0.6, sofort);
+          // the head bent to the side and down, as one does it to see whether the bit stands square: straight from above the battery hides the cross
+          P.kamera([0.24 * kopf, -0.52, 0.52], [0.0, -0.05, 0.16], 44, 0.6, sofort);
+        else if (tief) P.kamera([-0.46, -0.2, 0.15], [-0.04, -0.06, 0.01], 44, 0.6, sofort);
         else P.kamera([-0.27, -0.42, 0.16], [0.0, -0.09, 0.0], 48, 0.6, sofort);
         P.kamTakt(dt);
       };

@@ -6,6 +6,8 @@
 //   hier        one sentence: why it suits this plot
 //   organ.licht { weg: what stands along the ways, abstand (m), max, kugeln: how many meadows get lights, wiese: which ones }
 //   beste       the seeds looked at and found good at the garden's real place (test/unit/fixtures/garten_site_echt.json); the first one is on the card
+//   organ.ufer  what stands at the brook's own edge [[type, its name in the text]]
+//   organ.haus  a small house to withdraw to beside one of the pieces (ufer and haus: only once the catalogue has them)
 //   zeig        the piece one looks at from the place to stand, and the one from the second place (gb_ideen_blick.js)
 //   sicht       how one looks at a piece with one seat: 'vorn' at the seat, 'hinten' over it onto what it looks at
 //   etwa        [€, lights] as it comes out there – what the card says before the garden is drawn
@@ -16,6 +18,7 @@ export const GBGAERTEN = [
     id: 'abendgarten',
     beste: [2, 1, 4],
     zeig: ['feuerrund', 'tafelrund'],
+    bild: true,
     etwa: [6500, 15],
     name: 'Abendgarten',
     kurz: 'Feuer, Laternenweg, Tisch unter Lichtern',
@@ -62,7 +65,7 @@ export const GBGAERTEN = [
     id: 'haengematte',
     beste: [1, 3, 4],
     zeig: ['haengeplatz', 'tafelrund'],
-    etwa: [3400, 10],
+    etwa: [12300, 10],
     name: 'Hängemattengarten',
     kurz: 'Hängematte, Lesesessel, hohes Gras',
     charakter: 'Naturgarten',
@@ -74,6 +77,14 @@ export const GBGAERTEN = [
     fuell: 'wiese',
     dichte: 0.55,
     organ: {
+      // (natur-haeuser, as soon as the catalogue has it)
+      haus: {
+        typ: ['schaeferwagen'],
+        name: 'Ein Schäferwagen',
+        bei: 'haengeplatz',
+        abstand: 7,
+        satz: 'zum Lesen, wenn es regnet, und für eine Nacht im Garten',
+      },
       weg: { b: 1.2, belag: 'mulch', rand: 'weich' },
       neben: { b: 0.85, belag: 'gras', rand: 'weich' },
       pfad: { b: 0.85, belag: 'gras', rand: 'weich' },
@@ -92,6 +103,7 @@ export const GBGAERTEN = [
     stuecke: [
       ['haengeplatz', 1, 0],
       ['tafelrund', 1, 0],
+      ['rueckzug', 1, 0],
       ['gehoelz', 1, 0],
       ['bienen', 0.8, 0.2],
       ['wegbeete', 1, 0],
@@ -106,7 +118,8 @@ export const GBGAERTEN = [
     id: 'duftgarten',
     beste: [4, 1, 3],
     zeig: ['duftrund', 'tafelrund'],
-    etwa: [14300, 8],
+    bild: true,
+    etwa: [15100, 10],
     name: 'Duft- und Kräutergarten',
     kurz: 'Kräuterrund, Lavendel, Bank in der Mitte',
     charakter: 'Üppiger Bauerngarten',
@@ -170,10 +183,10 @@ export const GBGAERTEN = [
   },
   {
     id: 'bachgarten',
-    beste: [3, 2, 1],
+    beste: [8, 5, 2],
     zeig: ['teichplatz', 'tafelrund'],
     sicht: 'hinten',
-    etwa: [7800, 11],
+    etwa: [8400, 13],
     name: 'Bachgarten',
     kurz: 'Uferwiese, Teich, Plätze am Wasser',
     charakter: 'Bach und Waldrand',
@@ -185,6 +198,14 @@ export const GBGAERTEN = [
     fuell: 'wiese',
     dichte: 0.7,
     organ: {
+      // (at the brook's own edge – gb_bachdinge.js –, as soon as the catalogue has them)
+      ufer: [
+        ['ufer-bank', 'eine Bank'],
+        ['ufer-lichter', 'Windlichter'],
+        ['ufer-wild', 'wilde Kräuter'],
+        ['ufer-steingarten', 'ein Steingarten'],
+        ['ufer-tritte', 'Trittsteine hinüber'],
+      ],
       weg: { b: 1.3, belag: 'splitt', rand: 'weich' },
       neben: { b: 0.85, belag: 'tritt', rand: 'weich' },
       pfad: { b: 0.9, belag: 'gras', rand: 'weich' },
@@ -222,10 +243,10 @@ export const GBGAERTEN = [
   },
   {
     id: 'waldrandgarten',
-    beste: [5, 1, 3],
+    beste: [1, 5, 7],
     zeig: ['waldrand', 'tafelrund'],
     sicht: 'vorn',
-    etwa: [4800, 12],
+    etwa: [4600, 11],
     name: 'Waldrandgarten',
     kurz: 'Bäume, Sträucher, Blumensaum, Bank darunter',
     charakter: 'Bach und Waldrand',
@@ -282,9 +303,10 @@ export const GBGAERTEN = [
   },
   {
     id: 'rosenbogen',
-    beste: [7, 3, 5],
+    beste: [2, 7, 3],
     zeig: ['bogenweg', 'tafelrund'],
-    etwa: [8900, 14],
+    bild: true,
+    etwa: [8200, 12],
     name: 'Bauerngarten mit Rosenbögen',
     kurz: 'Drei Bögen, Staudenbeete, Obst und Beeren',
     charakter: 'Üppiger Bauerngarten',
@@ -341,7 +363,8 @@ export const GBGAERTEN = [
     id: 'bienenwiese',
     beste: [3, 1, 4],
     zeig: ['bienenhuegel', 'tafelrund'],
-    etwa: [3900, 9],
+    bild: true,
+    etwa: [4100, 10],
     name: 'Bienenwiese',
     kurz: 'Blumenwiese, sanfter Hügel, Insektenhaus',
     charakter: 'Naturgarten',
@@ -386,7 +409,7 @@ export const GBGAERTEN = [
     id: 'familiengarten',
     beste: [1, 4, 2],
     zeig: ['feuerrund', 'tafelrund'],
-    etwa: [5500, 13],
+    etwa: [13900, 10],
     name: 'Familiengarten',
     kurz: 'Spielwiese, Schaukel, Naschbeeren, Stockbrot',
     charakter: 'Naturgarten',
@@ -398,6 +421,14 @@ export const GBGAERTEN = [
     fuell: 'wiese',
     dichte: 0.8,
     organ: {
+      // (natur-haeuser, as soon as the catalogue has it)
+      haus: {
+        typ: ['baumhaus'],
+        name: 'Ein Baumhaus',
+        bei: 'spielwiese',
+        abstand: 8,
+        satz: 'mit Steg, Schaukel und Blick über die Spielwiese',
+      },
       weg: { b: 1.4, belag: 'mulch', rand: 'weich' },
       neben: { b: 0.95, belag: 'mulch', rand: 'weich' },
       beet: ['stauden', 'kraeuter', 'praerie'],
@@ -416,6 +447,7 @@ export const GBGAERTEN = [
       ['feuerrund', 1, 0],
       ['spielwiese', 1, 0],
       ['tafelrund', 1, 0],
+      ['rueckzug', 1, 0],
       ['beeren', 1, 0],
       ['kinderbeete', 0.8, 0.2],
       ['obstwiese', 0.8, 0.2],
@@ -437,7 +469,8 @@ export const GBGAERTEN = [
     id: 'sternengarten',
     beste: [2, 4, 1],
     zeig: ['sternplatz', 'tafelrund'],
-    etwa: [10700, 8],
+    bild: true,
+    etwa: [11000, 8],
     name: 'Sternengarten',
     kurz: 'Rundes Holzdeck, zwei Liegen, weiter Himmel',
     charakter: 'Weich und modern',
@@ -488,7 +521,8 @@ export const GBGAERTEN = [
     id: 'tafelgarten',
     beste: [4, 1, 3],
     zeig: ['tafelrund', 'feuerrund'],
-    etwa: [7600, 15],
+    bild: true,
+    etwa: [7700, 14],
     name: 'Garten für lange Tafeln',
     kurz: 'Lange Tafel, Lichterketten, Lehmofen, Feuer',
     charakter: 'Weich und modern',

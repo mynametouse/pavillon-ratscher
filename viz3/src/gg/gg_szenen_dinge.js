@@ -1887,11 +1887,16 @@ export const GGSZDINGE = (() => {
         [-0.004, 1],
         [0.038, 0.85],
       ])
-        K.tuch('sz_krume', 3, 9, (u, v) => {
-          const y = (v - 0.5) * 0.085 * w0,
-            x = x0 + y * 0.35 + (u - 0.5) * 0.013 * sin(v * PI);
-          return [L[0] + x, L[1] + y, L[2] + haut(L[0] + x, L[1] + y) + 0.0022];
-        });
+        K.tuch(
+          'sz_krume',
+          3,
+          9,
+          kehr((u, v) => {
+            const y = (v - 0.5) * 0.085 * w0,
+              x = x0 + y * 0.35 + (u - 0.5) * 0.013 * sin(v * PI);
+            return [L[0] + x, L[1] + y, L[2] + haut(L[0] + x, L[1] + y) + 0.003];
+          })
+        );
       for (let i = 0; i < 26; i++) {
         const x = R.r(-0.068, 0.055),
           y = R.r(-0.042, 0.042);

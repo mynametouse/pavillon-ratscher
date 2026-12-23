@@ -806,7 +806,9 @@ void flPlant( out vec3 P ) {
   if ( s2.z > 0.5 && ( cls == 18 || cls == 1 || cls == 2 || ( cls >= 15 && cls <= 17 ) ) ) hf *= 0.45; // natur-stauden: in a lawn they stand a hand high
   if ( s2.z > 0.5 ) { zb = max( 0.0, hc - 0.5 * hf ); hf = hc + hf - zb; }
   else if ( hc > 0.02 ) hf = min( hf, max( hc * 2.2, 0.08 ) );
-  if ( hf < 0.012 || ( wood < 0.5 && distance( cameraPosition, vec3( q.x, zr + 0.5 * hf, - q.y ) ) < 0.7 ) ) return; // (natur-stauden: nothing before the lens)
+  // (natur-stauden: nothing before the lens. natur-insekten: the taller, the further off – who kneels down sees the daisies and the clover from close by;
+  // the insects reckon with this very line, tiere/insekten_rein.js linse)
+  if ( hf < 0.012 || ( wood < 0.5 && distance( cameraPosition, vec3( q.x, zr + 0.5 * hf, - q.y ) ) < 0.7 * smoothstep( 0.2, 0.6, hf ) ) ) return;
   // the colour of a grass head (drawn neutral): the bloom's or the ripe one's
   vFlTint.rgb = texelFetch( tBwSp, ivec2( seed > 0.5 ? 8 : 7, sp ), 0 ).rgb;
   // feat/fotorealismus (foto-wald): no two plants one green – each a little lighter or darker; in a wood more: dark and light

@@ -245,9 +245,9 @@ const SELBST = {
     });
     return da;
   },
-  // from anywhere: von, nach in the bench's frame
-  von(v, n, fov = 45) {
-    SELBST.ich(false);
+  // from anywhere: von, nach in the bench's frame (ich: as if the eyes were there, of oneself only the arms)
+  von(v, n, fov = 45, ich = false) {
+    SELBST.ich(ich);
     WB.blick(K.P.welt(v), K.P.welt(n), fov, WB.W / WB.H);
     WB.bild();
   },
@@ -302,8 +302,15 @@ window.SELBST = SELBST;
   for (let i = 0; i < 600 && !FIG.every((f) => f.da() || f.fehler); i++)
     await new Promise((r) => setTimeout(r, 50));
   // the tools' models come later than their stand-ins: once before the first picture
-  for (const n of ["saege", "hammer", "bohrer", "akkuschrauber", "massband"])
-    GGWERKZEUG.hol(n, U2);
+  for (const n of [
+    "saege",
+    "hammer",
+    "bohrer",
+    "vorbohrer",
+    "akkuschrauber",
+    "massband",
+  ])
+    if (GGWERKZEUG.BAU[n]) GGWERKZEUG.hol(n, U2);
   // … and in the hands of the one who works
   SELBST.neu();
   for (const w of ["anzeichnen", "saegen"]) {

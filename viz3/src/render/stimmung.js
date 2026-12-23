@@ -49,8 +49,8 @@ export const STIMMUNG = (() => {
   // ---------------- the shared pieces ----------------
   // the mist lies on the meadows like water in a shallow bowl: densest at its floor, thinning with the height (a metre and a half), in
   // drifts – seen from standing height the far end of the garden sinks into it while the crowns stand clear. The mean density between the
-  // eye and the point × the way through it, added to the haze.
-  // (vLuft, not luD: that one is only there with FogExp2 – with ?nogeo=1 the fog is linear and nothing compiled any more. natur-waerme, 23.12.2026)
+  // eye and the point × the way through it, added to the haze. (length( vLuft ), not the haze's own luD: that one is there only with FogExp2 – without
+  // the wide land, ?nogeo=1, the fog is linear and no program with fog would compile)
   const HAZE = 'float luD = length( vLuft ), luX = vLuft.y * luftA.y;';
   const WET = 'clearcoat_normal_fragment_maps';
   if (

@@ -705,7 +705,7 @@ export const GGORD = (() => {
   const LEISTE = new Set(['jahreszeit']);
   // the picture on the tile of a group: a card one recognizes it by at 86 px width (else the first card that has a picture)
   const TITEL = {
-    Obstbäume: 'walnuss-nr26',
+    Obstbäume: 'apfel-rebella', // natur-baeume: its card shows the fruit now
     'Beeren und Nüsse': 'gartenerdbeere',
     Kräuter: 'salbei',
     Blumen: 'phlox',
@@ -718,7 +718,6 @@ export const GGORD = (() => {
   // ---------------------------------------------------------------- the properties ----------------------------------------------------------------
   // sections of other modules that bring no line of their own (`falt`) and are not what one looks for first: one line until it is clicked
   const TEIL = {
-    'last-gut': { name: 'Schnee und Sturm', wert: 'hält' }, // (what does not hold has its own section, high up and open)
     tierchen: { name: 'Wen das anlockt' },
     tagebuch: { name: 'Bautagebuch' },
   };

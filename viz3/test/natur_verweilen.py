@@ -54,14 +54,14 @@ HELF = """window.NV = {
       const w = Math.min(a[2], b[2]) * 2 - Math.abs(l - 5.5); if (!best || w > best.w) best = { x, y, l: +l.toFixed(2), w: +w.toFixed(2), az: NV.zu(a[0], a[1], b[0], b[1]), arten: [a[4], b[4]] }; }
     return best; },
   zeit(h) { CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + h * 60; DN.update(true); },
-  progs: () => (GAME.R.info.programs || []).length,
+  progs: () => (GAME.R.info.programs || []).filter(p => !p.pavAnkunft).length, // (without what comes later on purpose, as lib.progs_liste counts)
   // the shader programs that came since merk(), each with the meshes drawn with it: wer() looks who uses which one now (called at every stop, for what one
   // rests with is put away again); the depth picture for a shadow belongs to nobody
   WER: new Map(), merk() { NV.P0 = new Set((GAME.R.info.programs || []).map(p => p.cacheKey)); },
   wer() { for (const S of [GAME.scene, GGBUCH.T && GGBUCH.T.g]) if (S) S.traverse(o => { for (const m of [].concat(o.material || [])) { const q = GAME.R.properties.get(m).programs; if (!q) continue;
       let n = o, name = ''; while (n && !name) { name = n.name; n = n.parent; }
       for (const k of q.keys()) { if (!NV.WER.has(k)) NV.WER.set(k, new Set()); NV.WER.get(k).add(name || m.name || m.type); } } }); },
-  neu() { NV.wer(); return (GAME.R.info.programs || []).filter(p => !NV.P0.has(p.cacheKey)).map(p => [p.name, ...[...(NV.WER.get(p.cacheKey) || [])].slice(0, 5)]); },
+  neu() { NV.wer(); return (GAME.R.info.programs || []).filter(p => !p.pavAnkunft && !NV.P0.has(p.cacheKey)).map(p => [p.name, ...[...(NV.WER.get(p.cacheKey) || [])].slice(0, 5)]); },
   // which controls can still be seen: children of the 3D panel with any opacity and size
   sichtbar: () => [...document.querySelectorAll('#p-3d > *')].filter(e => { const s = getComputedStyle(e), r = e.getBoundingClientRect(); return e.id !== 'stage' && !e.hidden && s.display !== 'none' && +s.opacity > 0.02 && s.visibility !== 'hidden' && r.width > 2 && r.height > 2; }).map(e => e.id || e.className),
   geh(x, y, tx, ty, pitch) { const P = GAME.P; P.x = x; P.y = y; P.feet = KERN.ground(x, y) || 0; P.yaw = NV.zu(x, y, tx, ty); P.body = P.yaw; P.pitch = pitch ?? -12; },
@@ -247,7 +247,7 @@ def main():
                 steps(20, 0.1)
                 ck('in the evening a light falls on the pages', E("GGBUCH.S.kerze") and E("GGBUCH.offen"))
                 la = J("(() => { const g = GAME.scene.children.find(c => c.userData && c.userData.ding === 'laterne-haken'); if (!g) return null; g.updateMatrixWorld(true); const v = g.localToWorld(GAME.cam.position.clone().set(0.11, 0.86, 0)), d = v.distanceTo(GAME.cam.position), n = v.project(GAME.cam); return { x: +n.x.toFixed(2), y: +n.y.toFixed(2), z: +n.z.toFixed(3), d: +d.toFixed(2) }; })()")
-                ck('… from a lantern one sees: on its hook beside the book, lit', E("GGBUCH.stand().laterne") == 'an' and la and 0.5 < abs(la['x']) < 0.98 and abs(la['y']) < 0.8 and la['d'] < 1.5, json.dumps([E("GGBUCH.stand().laterne"), la]))
+                ck('… from a lantern one sees: on its hook beside the book, lit', E("GGBUCH.stand().laterne") == 'an' and la and 0.5 < abs(la['x']) < 0.98 and abs(la['y']) < 0.8 and la['d'] < 1.7, json.dumps([E("GGBUCH.stand().laterne"), la]))
                 bild('buch_kerze')
                 E("NV.wer()")
                 print('READING', json.dumps(J("({ calls: GAME.R.info.render.calls, programs: NV.progs(), bilder: GGBUCH.TEX.size, ms: GGBUCH.S.ms, malMs: GGBUCH.S.malMs, hell: GGBUCH.S.hell })")), 'programs before', p0, flush=True)

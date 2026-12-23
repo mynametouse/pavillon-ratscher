@@ -10,9 +10,12 @@ import { fileURLToPath } from 'node:url';
 import { GBFORM as F } from '../../src/gbau/gb_form.js';
 import { GBNATUR as N } from '../../src/gbau/gb_natuerlich.js';
 import { GBKAT } from '../../src/gbau/gb_katalog.js';
+import { GBBAU } from '../../src/gbau/gb_bau.js';
+import { GBREGELN } from '../../src/gbau/gb_regeln.js';
 import { GBIDEEN as G } from '../../src/gbau/gb_ideen.js';
 import { GBIDBLICK as B } from '../../src/gbau/gb_ideen_blick.js';
 import { GPMODEL } from '../../src/gplan/gplan_model.js';
+import { GPSUN } from '../../src/gplan/gplan_sun.js';
 import { GGDATEN } from '../../src/gg/gg_dinge_daten.js';
 import '../../src/gbau/gb_innen.js';
 G.dinge = GGDATEN;
@@ -48,6 +51,18 @@ test('the real place: the fixture is what the modules of the app say', () => {
   for (const b of ECHT.buildings)
     for (const p of b.foot) assert.ok(F.drin(ECHT.boundary, p[0], p[1]), b.key + ' stands in the garden');
 });
+test('the sun stands as at the real place: the site says how the drawing lies to it, as gplan/gplan.js does in the app', () => {
+  const S = L.find(g => g.id === 'duftgarten'), // (sun-loving plants: it came out with other shrubs under a sun 20° off)
+    ohne = () => ({ ...ECHT, nord: undefined }), // (each time a new one: the generator keeps what it has read of a site)
+    teile = g => JSON.stringify([g.items, g.pflanzen]);
+  assert.ok(ECHT.nord < -15 && ECHT.nord > -25, 'nord ' + ECHT.nord);
+  GPSUN.nord = ECHT.nord;
+  const app = mach(S, ohne());
+  GPSUN.nord = 0;
+  assert.equal(teile(DA.get(S.id)), teile(app));
+  assert.equal(GPSUN.nord, 0, 'put back');
+  assert.notEqual(teile(mach(S, ohne())), teile(app));
+});
 test('ten gardens, each with its own idea, a reason, a price and a place to look from', () => {
   assert.ok(L.length >= 8, L.length + ' gardens');
   assert.equal(new Set(L.map(g => g.name)).size, L.length);
@@ -62,6 +77,35 @@ test('ten gardens, each with its own idea, a reason, a price and a place to look
     assert.ok(S.hier.length > 60 && /[.!]$/.test(S.hier), S.id + ': why here');
     assert.ok(!/undefined|NaN|null/.test(g.text + S.hier), S.id + ': ' + g.text);
     assert.equal(g.name, S.name);
+    // (the trees the text names are there: the advisers take one out now and then)
+    const obst = /(Ein|\d+) Obstb(?:aum|äume) steh(?:t|en) [^(]*\(([^)]*)\)/.exec(g.text);
+    if (obst) {
+      const da = g.pflanzen.map(p => DB.byId.get(p.id).name),
+        namen = obst[2].split(', ');
+      assert.ok(
+        namen.every(n => da.includes(n)) && da.filter(n => namen.includes(n)).length >= (+obst[1] || 1),
+        S.id + ': ' + obst[0] + ' – ' + da.join(', ')
+      );
+    }
+    // (… nor does it promise the fire more room than it has, with the tree house and the trees the garden brings itself)
+    const feuer = /(\d+) m vom nächsten Bau und (\d+) m von der nächsten Krone/.exec(g.text);
+    if (feuer) {
+      const f = g.items.find(it => it.typ === 'ding' && it.o.moebel && /feuer/.test(it.o.moebel[0].d)),
+        ecken = it => {
+          const b = GBBAU.build(it.typ, it.o);
+          return b.facts.geschlossen ? GBREGELN.corners(it, [-b.foot.hx, b.foot.hx, -b.foot.hy, b.foot.hy]) : null;
+        },
+        weit = P => Math.min(...P.map(p => Math.hypot(p[0] - f.x, p[1] - f.y))), // (to a corner: never less than to the wall)
+        bau = Math.min(...[...ECHT.buildings.map(b => b.foot), ...g.items.map(ecken).filter(Boolean)].map(weit)),
+        krone = Math.min(
+          ...ECHT.trees.map(t => Math.hypot(t[0] - f.x, t[1] - f.y) - t[2]),
+          ...g.pflanzen
+            .filter(q => GPMODEL.isTree(DB.byId.get(q.id)))
+            .map(q => Math.hypot(q.x - f.x, q.y - f.y) - GPMODEL.finalSize(DB.byId.get(q.id)).w / 2)
+        );
+      assert.ok(+feuer[1] <= bau + 1, `${S.id}: ${feuer[0]} – ${bau.toFixed(1)} m`);
+      assert.ok(+feuer[2] <= krone + 1.5, `${S.id}: ${feuer[0]} – ${krone.toFixed(1)} m`);
+    }
     // (the card says about what it costs and how many lights it has before it is drawn)
     assert.ok(
       Math.abs(S.etwa[0] - g.kosten.alles) <= 0.1 * g.kosten.alles,
@@ -168,5 +212,16 @@ test('an idea by theme swings too: the same things, no straight path left, nothi
     assert.equal(g.items.filter(it => ['mulchweg', 'kies', 'platten'].includes(it.typ)).length, 0, thema);
     assert.ok(g.items.some(it => it.typ === 'weg-frei') && steht(g.items) === vorher && g.kosten.alles > 500, thema);
     assert.deepEqual(rest(g, ECHT), [], thema + ', swinging');
+  }
+});
+test('what other modules bring is taken up as soon as the catalogue has it: the bank of the brook, a shepherd’s wagon, a tree house', () => {
+  for (const [id, typen, zahl] of [
+    ['bachgarten', ['ufer-bank', 'ufer-lichter', 'ufer-wild', 'ufer-steingarten', 'ufer-tritte'], 2],
+    ['haengematte', ['schaeferwagen'], 1],
+    ['familiengarten', ['baumhaus'], 1],
+  ]) {
+    if (!typen.every(t => GBKAT.typ(t))) continue;
+    const n = DA.get(id).items.filter(it => typen.includes(it.typ)).length;
+    assert.ok(n >= zahl, `${id}: ${n} of ${typen.join(', ')}`);
   }
 });

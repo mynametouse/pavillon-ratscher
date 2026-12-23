@@ -431,20 +431,11 @@ export const INNENWERK = H => {
       { seg: 14 }
     );
     K.rund('kohle', [x, y, z + h - 0.007], [x + 0.001, y, z + h + 0.006], 0.0011, { seg: 4 });
-    if (o.an !== false)
-      K.dreh(
-        'flamme',
-        [x + 0.001, y, z + h + 0.003],
-        [
-          [0, 0],
-          [0.0045, 0.004],
-          [0.0062, 0.01],
-          [0.0046, 0.019],
-          [0.0018, 0.028],
-          [0, 0.034],
-        ],
-        { seg: 8, an: true }
-      );
+    if (o.an !== false) {
+      // its living flame and the halo round it (gg_dinge_schein.js)
+      K.lohe([x + 0.001, y, z + h + 0.003], 0.0085, 0.037);
+      K.hof([x, y, z + h + 0.022], 0.26, { k: 0.8 });
+    }
   }
   // a woven basket: staves and rows of willow, each row waving in and out round the staves; oval by s
   function korb(K, m, x, y, z, r0, r1, h, o = {}) {

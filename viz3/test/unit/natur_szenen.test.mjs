@@ -302,6 +302,43 @@ test('what grows there suits loam by a brook, harms no goat, and keeps off the w
       }
 });
 
+test('no corner looks into a bush: the view ahead is free, a shrub of today stays, a wild one goes', () => {
+  // a plot of 40 × 40 m, a hedge along its north and west side, single bushes on the lawn
+  const busch = (x, y, r = 1.6, h = 3) => ({ x, y, r, h }),
+    V = {
+      grenze: [[-20, -20], [20, -20], [20, 20], [-20, 20]],
+      straeucher: [
+        ...Array.from({ length: 22 }, (_, i) => busch(-18 + i * 1.7, 18.6)),
+        ...Array.from({ length: 22 }, (_, i) => busch(-18.6, -18 + i * 1.7)),
+        busch(2, 4),
+        busch(-6, -3, 1.2, 2),
+        busch(9, -8, 1.4, 1.8),
+      ],
+    };
+  for (const id of ['feuerplatz', 'abendbank', 'fruehstueck', 'kompostecke', 'kraeuterspirale', 'grillabend']) {
+    const L = G.baue(id, { g: 1, k: 0 }),
+      P = G.plaetze(id, V, 3, L);
+    assert.ok(P.length >= 1, id);
+    for (const p of P) {
+      assert.ok(!G.zugestellt(p.x, p.y, G.blickVon(p.az), L.r, V), `${id} schaut bei ${p.x}/${p.y} in einen Strauch`);
+      const E = G.setze(L, p, V);
+      for (const it of E.items.filter(i => !i.o.f))
+        for (const b of V.straeucher) assert.ok(Math.hypot(it.x - b.x, it.y - b.y) > b.r * 0.5, `${id}: ${it.name} im Strauch`);
+    }
+  }
+  // where nothing else is known the widest view turns away from the hedge
+  const w = G.blickVon(G.richtung('feuerplatz', 0, 14, V).az);
+  assert.ok(Math.cos((w * Math.PI) / 180) < 0.5, 'schaut nach ' + w);
+  // a shrub in the middle of a corner: it gives way to one that stands, not to one that grew wild
+  const L = G.baue('kerzentisch', { g: 1, k: 0 }),
+    S = { x: 10, y: 10, az: 90 },
+    mit = wild => G.setze(L, S, { straeucher: [{ x: 11.2, y: 9.6, r: 1.3, h: 2, wild }] });
+  const ort = E => E.items.map(i => [i.name, i.x, i.y]),
+    frei = ort(G.setze(L, S, {}));
+  assert.notDeepEqual(ort(mit(false)), frei);
+  assert.deepEqual(ort(mit(true)), frei);
+});
+
 test('under the canopy no post stands in the view of a seat', () => {
   for (const g of [0, 1, 2])
     for (const k of [0, 1, 2, 3]) {

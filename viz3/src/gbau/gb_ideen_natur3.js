@@ -197,8 +197,7 @@ export const GBIDNATUR3 = X => {
   // ================================================ the pieces ================================================
   // ---------------- the fire: a ring of seats, a wall one sits on in its back ----------------
   STUECK.feuerrund = W => {
-    const L = W.L,
-      O = W.organ,
+    const O = W.organ,
       o = { w: 2.4, d: 2.4 };
     for (const r of [3.3, 3, 2.7]) {
       const p = suche(W, 'feuerstelle', o, {
@@ -258,11 +257,11 @@ export const GBIDNATUR3 = X => {
       const R0 = merk(W, 'feuerrund', hof || e, 60);
       W.feuerE = { e, hof, m, r, her, mauer };
       ziel(W, hof ? m : ring(m, her, r), 2, 2.4);
-      satz(
-        W,
-        8,
-        `Das Feuer liegt frei ${R0 ? R0.name : 'im Garten'}, ${de(L.at(L.dBau, p.x, p.y), 0)} m vom nächsten Bau und ${de(Math.max(0, L.at(L.krD, p.x, p.y)), 0)} m von der nächsten Krone; ringsum ${mauer ? 'Sessel, Stammbänke und eine niedrige Sitzmauer' : 'Sessel und Bänke'} auf ${O.platz === 'splitt' ? 'Splitt' : 'Kies'}.`
-      );
+      // (at the end: the garden's own tree house or cherry tree may stand nearer than what is there today)
+      satz(W, 8, () => {
+        const q = X.naechst(W, p.x, p.y);
+        return `Das Feuer liegt frei ${R0 ? R0.name : 'im Garten'}, ${de(q.bau, 0)} m vom nächsten Bau und ${de(q.krone, 0)} m von der nächsten Krone; ringsum ${mauer ? 'Sessel, Stammbänke und eine niedrige Sitzmauer' : 'Sessel und Bänke'} auf ${O.platz === 'splitt' ? 'Splitt' : 'Kies'}.`;
+      });
       return true;
     }
     return false;
@@ -354,7 +353,6 @@ export const GBIDNATUR3 = X => {
   // ---------------- the hammock ----------------
   STUECK.haengeplatz = W => {
     const L = W.L,
-      O = W.organ,
       st = 'haengeplatz',
       S = L.site,
       kronen = (S.trees || []).filter(t => inP([t[0], t[1]], S.boundary) && t[2] > 2.4 && L.at(L.dB, t[0], t[1]) > 10);
@@ -543,7 +541,6 @@ export const GBIDNATUR3 = X => {
   STUECK.waldrand = W => {
     if (!W.db) return false;
     const L = W.L,
-      O = W.organ,
       st = 'waldrand',
       pal = W.pal || {},
       ids = (pal.gehoelz || []).filter(id => W.db.byId.has(id)),
@@ -824,13 +821,12 @@ export const GBIDNATUR3 = X => {
     return out;
   }
   // ---------------- a small house to withdraw to (natur-haeuser), as soon as the catalogue has it: a shepherd's wagon by the hammock, a tree house by the lawn ----
-  // organ.haus: { typ: [types, the first the catalogue has], o, bei: the piece it belongs to, abstand: metres to it, satz: what it is good for }
+  // organ.haus: { typ: [types, the first the catalogue has], name, o, bei: the piece it belongs to, abstand: metres to it, satz: what it is good for }
   STUECK.rueckzug = W => {
     const H = W.organ.haus,
       typ = H && H.typ.find(t => X.typ(t) && !W.ohne.has(t));
     if (!typ) return false;
-    const L = W.L,
-      a = W.plaetze[H.bei],
+    const a = W.plaetze[H.bei],
       T = X.typ(typ),
       tief = (T.def.d || 3) / 2;
     const e = setz(
@@ -861,11 +857,7 @@ export const GBIDNATUR3 = X => {
     if (!e) return false;
     platz(W, 'rueckzug', e, raumVon(W, e.cx, e.cy));
     ziel(W, e.tuer || [e.cx, e.cy], 2);
-    satz(
-      W,
-      8,
-      `${T.name} ${X.raumName(W, e.cx, e.cy)}, ${H.satz}, ${de(L.at(L.dBau, e.cx, e.cy), 0)} m vom nächsten Bau.`
-    );
+    satz(W, 8, `${H.name || T.name} ${X.raumName(W, e.cx, e.cy)}, ${H.satz}.`);
     return true;
   };
   // ---------------- arches of roses in a row ----------------
@@ -995,8 +987,7 @@ export const GBIDNATUR3 = X => {
   };
   // ---------------- a lawn to play on ----------------
   STUECK.spielwiese = W => {
-    const L = W.L,
-      st = 'spielwiese';
+    const st = 'spielwiese';
     for (const [w, d] of [
       [11, 7.4],
       [9.5, 6.6],
@@ -1133,11 +1124,10 @@ export const GBIDNATUR3 = X => {
           st,
           profil: wolke(2, W.seed),
         });
-      satz(
-        W,
-        9,
-        `Hier ist der Himmel am weitesten: ${de(Math.max(0, L.at(L.krD, m[0], m[1])), 0)} m bis zur nächsten Krone, ${de(L.at(L.dBau, m[0], m[1]), 0)} m bis zum nächsten Bau. Zwei Liegen auf einem runden Holzdeck, ringsum nur kniehohe Gräser; die Lichter am Weg bleiben unten.`
-      );
+      satz(W, 9, () => {
+        const q = X.naechst(W, m[0], m[1]);
+        return `Hier ist der Himmel am weitesten: ${de(q.krone, 0)} m bis zur nächsten Krone, ${de(q.bau, 0)} m bis zum nächsten Bau. Zwei Liegen auf einem runden Holzdeck, ringsum nur kniehohe Gräser; die Lichter am Weg bleiben unten.`;
+      });
       return true;
     }
     return false;

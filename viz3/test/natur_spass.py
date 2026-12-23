@@ -301,9 +301,9 @@ with lib.browser() as b:
             steps(4)
             lauf = J("({ sitzt: !!PLAY.seat, laeuft: !!GGSPFILM.S.laeuft, n: GGSPFILM.dunkel() })")
             ck('sit down on the straw, E starts the film from there', l0 == 'Auf den Strohballen setzen' and lauf['sitzt'] and lauf['laeuft'], json.dumps([l0, lauf]))
-            # the picture looks at the audience, its left at their left
+            # the picture looks at the audience, its left at their left (updateWorldMatrix: its parents too – between E and this no picture may have been drawn yet)
             seite_ = J(f'''(() => {{ const X = TS.X({i}), s = X.sp.segel, F = X.z.film, v = p => {{ const q = GB3D.toSite(X.L.r, p[0], p[1]); return new THREE.Vector3(q[0], X.L.gz + p[2], -q[1]); }}, A = v([0, X.sp.plaetze[0][1], 1.2]);
-              return [0.6, 0, -0.6].map(d => {{ const r = new THREE.Raycaster(A, v([s[0] + d, s[1], s[2]]).sub(A).normalize()); r.camera = GAME.cam; F.m.updateMatrixWorld(true); const h = r.intersectObject(F.m)[0]; return h ? +h.uv.x.toFixed(2) : null; }}); }})()''')
+              return [0.6, 0, -0.6].map(d => {{ const r = new THREE.Raycaster(A, v([s[0] + d, s[1], s[2]]).sub(A).normalize()); r.camera = GAME.cam; F.m.updateWorldMatrix(true, false); const h = r.intersectObject(F.m)[0]; return h ? +h.uv.x.toFixed(2) : null; }}); }})()''')
             ck('the film lies on the sail towards the audience, not mirrored', None not in seite_ and seite_[0] < 0.4 < seite_[1] < 0.6 < seite_[2], json.dumps(seite_))
             for t in [2.6, 6.8, 13, 31, 38.8, 55]:
                 E(f"TS.X({i}).z.stelle = {t}; GGSPFILM.stopp(TS.X({i})); GGSPFILM.start(TS.X({i}))")
@@ -475,7 +475,7 @@ with lib.browser() as b:
             n0 = J("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
             pg.keyboard.press('e')
             spur = []
-            for n in range(60):
+            for n in range(80):  # (twenty seconds: with the water the right way round it runs a quarter too fast at first and takes ten to calm down)
                 steps(5)
                 spur.append(J(f"(() => {{ const Z = TS.X({i}).z; return [+Z.front.toFixed(2), +Z.S.w.toFixed(2), GGSPRAD.S.toene]; }})()"))
                 if n in (6, 12, 13, 14, 15):

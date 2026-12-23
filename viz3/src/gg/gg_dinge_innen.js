@@ -150,7 +150,11 @@ export const INNEN2 = H => {
       f(K, par, ...x);
       for (const p of K.P) if (DEIN.has(p.m)) p.m = 'i_' + p.m;
     };
-  const alle = Object.assign({}, a.BAU, b.BAU, c.BAU);
-  for (const k of Object.keys(alle)) alle[k] = bau(alle[k]);
-  return { STOFF: EIG, DINGE: [].concat(a.DINGE, b.DINGE, c.DINGE), BAU: alle };
+  // … and so are the builders
+  const alle = Object.assign({}, a.BAU, b.BAU, c.BAU),
+    BAU = Object.fromEntries(Object.entries(alle).map(([k, f]) => ['i_' + k, bau(f)])),
+    DINGE = []
+      .concat(a.DINGE, b.DINGE, c.DINGE)
+      .map(d => (alle[d.bau] ? Object.assign({}, d, { bau: 'i_' + d.bau }) : d));
+  return { STOFF: EIG, DINGE, BAU };
 };
