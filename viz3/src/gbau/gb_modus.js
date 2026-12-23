@@ -179,15 +179,18 @@ export const GBAU = (() => {
     const items = (d.items || [])
       .filter(e => e && GBKAT.typ(e.typ) && [e.x, e.y].every(Number.isFinite))
       .map(e => {
-        const [x, y] = e.typ === 'leitung' ? [e.x, e.y] : ort1(e.x, e.y);
+        // (v25-haerte: where it was, to a tenth of a millimetre – a copy or a file rounded to 10 cm and whole degrees tore the corners of a fence
+        // apart that had met exactly)
+        const [x, y] = e.typ === 'leitung' ? [e.x, e.y] : [e.x, e.y].map(v => Math.round(v * 1e4) / 1e4);
         if (Number.isInteger(e.id)) alt.set(e.id, nid);
         return {
           id: nid++,
           typ: e.typ,
           x,
           y,
-          az: Number.isFinite(e.az) ? GBLAGE.azRund(e.az) : GBLAGE.lies(270),
-          o: Object.assign({}, e.o || {}),
+          az: Number.isFinite(e.az) ? Math.round((((e.az % 360) + 360) % 360) * 1e4) / 1e4 : GBLAGE.lies(270),
+          // (v25-haerte: a copy of its own, down to the furniture and the points of a line – not the same lists in two drafts)
+          o: JSON.parse(JSON.stringify(e.o || {})),
         };
       });
     for (const it of items)

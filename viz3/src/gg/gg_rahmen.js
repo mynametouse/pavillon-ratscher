@@ -1174,7 +1174,8 @@ export const GG = (() => {
     } else if (a === 'entwkopie') {
       const von = GBAU.state.entw.cur,
         k = entwurfNeu(GBAU.draftName(von), {
-          items: GBAU.state.items.map(it => ({ typ: it.typ, x: it.x, y: it.y, az: it.az, o: it.o })),
+          // (v25-haerte: id – a cable or a pipe names the things at its two ends; without it the copy lost all of them)
+          items: GBAU.state.items.map(it => ({ id: it.id, typ: it.typ, x: it.x, y: it.y, az: it.az, o: it.o })),
           pflanzen: GPLAN.plannedGet ? GPLAN.plannedGet() : [],
           // garten-richtig (V20v): with what the draft changes of the garden of today (a copy had left it out)
           best: JSON.parse(JSON.stringify(GBAU.state.best || {})),

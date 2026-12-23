@@ -16,8 +16,16 @@
           const W = wahl.slice(4).toLowerCase().split(',');
           M = L.filter(e => W.some(w => [e.fach, e.ort, e.gruppe, e.name].join(' ').toLowerCase().includes(w)));
         } else {
-          const [i, n] = wahl.split('/').map(Number);
-          M = L.filter((e, k) => k % n === i - 1);
+          // one of every group first, then the next of every group …: what the time does not reach is not all of one kind
+          const [i, n] = wahl.split('/').map(Number),
+            G = new Map();
+          for (const e of L) {
+            const k = [e.fach, e.ort, e.gruppe].join('/');
+            G.set(k, [...(G.get(k) || []), e]);
+          }
+          const V = [];
+          for (let k = 0; V.length < L.length; k++) for (const g of G.values()) if (g[k]) V.push(g[k]);
+          M = V.filter((e, k) => k % n === i - 1);
         }
         const Z0 = H.zaehl();
         let k = 0;
@@ -454,6 +462,16 @@
         add({ typ: T.id, x: x0 + 2 + (i % 12) * 2.4, y: y0 + 3 + Math.floor(i / 12) * 5.3, az: 15 * R.i(24), o });
       })
     );
+    // power, water: devices with cables and pipes between them
+    if (window.GGVS)
+      for (const st of ['licht', 'trinken'])
+        try {
+          H.tu('Versorgung: ' + st);
+          GGVS.einbauen(st);
+          await H.ruhe(2);
+        } catch (e) {
+          H.fund('Versorgung lässt sich nicht einbauen', st + ' ' + String(e.stack || e).slice(0, 500));
+        }
     await H.ruhe(6);
     H.pruefe('voller Plan');
     GBAU.bestand({
@@ -479,10 +497,59 @@
     H.pruefe('voller Plan, zwei Entwürfe');
     const soll = JSON.parse(JSON.stringify(lies()));
     zeile(
-      `${soll.stand[0].length} Dinge, ${soll.stand[2].length} Pflanzen, stehen: ${soll.steht}, ${soll.summe.join(' / ')}, ${Math.round(localStorage.getItem('pav-gbau-v1').length / 1000)} KB`
+      `${soll.stand[0].length} Dinge (${soll.stand[0].filter(e => e.typ === 'leitung').length} Leitungen), ${soll.stand[2].length} Pflanzen, stehen: ${soll.steht}, ${soll.summe.join(' / ')}, ${Math.round(localStorage.getItem('pav-gbau-v1').length / 1000)} KB`
     );
     if (soll.steht !== soll.stand[0].length)
       H.fund('nicht alles steht im Garten', soll.steht + ' von ' + soll.stand[0].length);
+    // the same thing in another draft: every thing where it was, as it was; what names another thing (the ends of a cable) names the same one
+    const D = k =>
+        k === GBAU.state.entw.cur ? { items: GBAU.state.items, best: GBAU.state.best } : GBAU.state.entw.rest[k],
+      kurz = L => {
+        const nr = new Map(L.map((e, i) => [e.id, i]));
+        return JSON.stringify(
+          L.map(e => {
+            const o = JSON.parse(JSON.stringify(e.o));
+            for (const q of ['von', 'nach'])
+              if (Array.isArray(o[q]) && nr.has(o[q][0])) o[q] = ['Ding ' + nr.get(o[q][0]), o[q][1]];
+            return [e.typ, +e.x.toFixed(3), +e.y.toFixed(3), +e.az.toFixed(3), o];
+          })
+        );
+      },
+      wieVon = (von, nach, wo) => {
+        const a = kurz(D(von).items),
+          b = kurz(D(nach).items);
+        if (a !== b) {
+          let i = 0;
+          while (a[i] === b[i]) i++;
+          H.fund(
+            wo + ' ist etwas anderes',
+            `${D(von).items.length} / ${D(nach).items.length} Dinge, …${a.slice(Math.max(0, i - 150), i + 100)} ≠ …${b.slice(Math.max(0, i - 150), i + 100)}`
+          );
+        }
+        if (JSON.stringify(D(von).best || {}) !== JSON.stringify(D(nach).best || {}))
+          H.fund(wo + ': der Garten von heute ist anders', JSON.stringify([D(von).best, D(nach).best]));
+      };
+    // „Als neuen Entwurf kopieren“
+    H.tu('Entwurf A kopieren');
+    GG.zeigeFenster('entwplus');
+    await H.ruhe(2);
+    H.klick('#ggpop [data-akt=entwkopie]');
+    await H.ruhe(5);
+    const kopie = GBAU.state.entw.cur;
+    if (kopie === 'A') H.fund('Entwurf lässt sich nicht kopieren', JSON.stringify(GBAU.state.entw.namen));
+    else {
+      wieVon('A', kopie, 'Kopie des Entwurfs');
+      // changed in the copy, unchanged in A
+      const vorA = kurz(D('A').items);
+      GBAU.setOpt(GBAU.state.items[0].id, 'farbe', 'blau');
+      GBAU.remove(GBAU.state.items[1].id);
+      await H.ruhe(2);
+      if (kurz(D('A').items) !== vorA) H.fund('eine Änderung in der Kopie ändert auch das Original', kopie);
+      GG.entwurf.zeige('A');
+      GBAU.draftClear(kopie);
+      await H.ruhe(4);
+      vergleiche(soll, 'nach der Kopie');
+    }
     // as a file, and the file into free drafts
     if (window.GGDATEI) {
       const T = GGDATEI.text(['A', 'B']),
@@ -490,26 +557,8 @@
       await H.ruhe(3);
       if (!r.ok || r.n !== 2) H.fund('Datei lässt sich nicht laden', JSON.stringify(r));
       else {
-        const D = k =>
-            k === GBAU.state.entw.cur ? { items: GBAU.state.items, best: GBAU.state.best } : GBAU.state.entw.rest[k],
-          kurz = L => JSON.stringify(L.map(e => [e.typ, +e.x.toFixed(2), +e.y.toFixed(2), +e.az.toFixed(2), e.o]));
-        for (const [von, nach] of [
-          ['A', r.namen[0]],
-          ['B', r.namen[1]],
-        ]) {
-          const a = kurz(D(von).items),
-            b = kurz(D(nach).items);
-          if (a !== b) {
-            let i = 0;
-            while (a[i] === b[i]) i++;
-            H.fund(
-              'aus der Datei kommt etwas anderes',
-              '…' + a.slice(Math.max(0, i - 150), i + 100) + ' ≠ …' + b.slice(Math.max(0, i - 150), i + 100)
-            );
-          }
-          if (JSON.stringify(D(von).best || {}) !== JSON.stringify(D(nach).best || {}))
-            H.fund('aus der Datei: der Garten von heute ist anders', JSON.stringify([D(von).best, D(nach).best]));
-        }
+        wieVon('A', r.namen[0], 'aus der Datei');
+        wieVon('B', r.namen[1], 'aus der Datei (B)');
         GG.entwurf.zeige('A');
         for (const k of r.namen) GBAU.draftClear(k);
         await H.ruhe(4);
