@@ -15,6 +15,7 @@ import { HAUS1 } from './details_haus1.js';
 import { HD } from './details_haus1_dinge.js';
 import { HS } from './details_haus1_stoff.js';
 import { HI } from './details_haus1_innen.js';
+import { FENSTERLICHT } from './details_haus1_licht.js';
 export const WERKEL = (() => {
   const { F, nah, hier, lathe, draht, zyl, kugel, stab, spur, merke } = HAUS1,
     N = { cast: false },
@@ -307,7 +308,7 @@ export const WERKEL = (() => {
   }
   // ---------------- the greenhouse ----------------
   // K: { g, b, hx, hy, ze, zr } in its frame: +x the door gable, y the long sides; the path between the beds is 54 cm wide
-  function gewaechshaus({ g, hx, hy, ze, zr }) {
+  function gewaechshaus({ g, hx, hy, ze, zr, kette }) {
     const zb = 0.42, // the beds' upper edge
       zs = 0.4, // the earth in them
       x0 = -hx + 0.12,
@@ -619,6 +620,96 @@ export const WERKEL = (() => {
       S('bleich', '+x', -hx, 0, 1.1, 1.3, 0.66, { ab: 0.0062 });
       for (const s of [-1, 1])
         S('netz', '+x', -hx, s * (hy - 0.15), ze - 0.12, 0.2, 0.2, { u0: s > 0 ? 1 : 0, u1: s > 0 ? 0 : 1, ab: 0.02 });
+    }
+    // a string of small bulbs along the ridge and down a rafter of the back gable; lit in the evening the whole house glows on the lawn like a lantern
+    if (kette) {
+      const zk = zr - 0.055,
+        zt = y => ze + ((hy - Math.abs(y)) / hy) * (zr - ze) - 0.052;
+      nah(
+        g,
+        0.1,
+        G => {
+          G.add(
+            HD.lichterkette(
+              G,
+              [
+                [hx - 0.06, 0, zk],
+                [0.35, 0, zk],
+                [-0.3, 0, zk],
+                [-hx + 0.1, 0, zk],
+                [-hx + 0.05, 0.2, zt(0.2)],
+                [-hx + 0.05, 0.5, zt(0.5)],
+              ],
+              kette,
+              0.13
+            )
+          );
+        },
+        { cast: false, eigen: [kette] }
+      );
+      const e = 0.014,
+        n = Math.hypot(hy, zr - ze),
+        [dy, dz] = [(e * (zr - ze)) / n, (e * hy) / n],
+        X = hx - 0.03,
+        Y = hy - 0.03,
+        z0 = 0.15;
+      FENSTERLICHT.scheiben(
+        g,
+        [
+          [
+            [X, hy + e, z0],
+            [-X, hy + e, z0],
+            [-X, hy + e, ze - 0.03],
+            [X, hy + e, ze - 0.03],
+          ],
+          [
+            [-X, -hy - e, z0],
+            [X, -hy - e, z0],
+            [X, -hy - e, ze - 0.03],
+            [-X, -hy - e, ze - 0.03],
+          ],
+          [
+            [-hx - e, Y, z0],
+            [-hx - e, -Y, z0],
+            [-hx - e, -Y, ze],
+            [-hx - e, Y, ze],
+          ],
+          [
+            [-hx - e, Y, ze],
+            [-hx - e, -Y, ze],
+            [-hx - e, -0.01, zr - 0.04],
+            [-hx - e, 0.01, zr - 0.04],
+          ],
+          [
+            [hx + e, -Y, z0],
+            [hx + e, Y, z0],
+            [hx + e, Y, ze],
+            [hx + e, -Y, ze],
+          ],
+          [
+            [hx + e, -Y, ze],
+            [hx + e, Y, ze],
+            [hx + e, 0.01, zr - 0.04],
+            [hx + e, -0.01, zr - 0.04],
+          ],
+          [
+            [X, hy + dy, ze + dz],
+            [-X, hy + dy, ze + dz],
+            [-X, dy, zr + dz],
+            [X, dy, zr + dz],
+          ],
+          [
+            [-X, -hy - dy, ze + dz],
+            [X, -hy - dy, ze + dz],
+            [X, -dy, zr + dz],
+            [-X, -dy, zr + dz],
+          ],
+        ],
+        [['gewaechshaus', 1]],
+        0.55
+      );
+      FENSTERLICHT.lache(g, 0, 0, 0.09, 2.7, [['gewaechshaus', 0.75]]);
+      da('kette', 'Lichterkette am First, abends leuchtet das ganze Haus');
     }
     // outside at the foot: a hem of moss, grass where the mower does not reach
     nah(

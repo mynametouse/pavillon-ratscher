@@ -25,17 +25,21 @@ Sofa, taubenblauer Schrank, Bett im Anbau, nackte Glühbirne); neu ist, was dara
   Wanderschuhe, Halbschuhe, Gummistiefel auf der Matte, Filzpantoffeln.
 - **Lesen:** Bücher mit eigenen Rücken (30 verschiedene, eins lehnt), Spieleschachteln, aufgeschlagenes Buch mit Brille, geschnitzter Vogel, Grünlilie; Zopfkissen
   und Häkeldecke am Sessel.
-- **Schlafen:** Plaid am Fußende, zwei Kissen, Teddybär; Wecker mit Glocken, Bücher, Wasserglas.
+- **Schlafen:** dicke, zerwühlte Bettdecke mit umgeschlagenem Laken, eingedrückte Kopfkissen, Kreuzstichkissen, Teddybär; auf dem Plaid am Fußende schläft eine getigerte Katze; Wecker mit
+  Glocken, Bücher, Wasserglas; eine Wimpelkette am Balken.
+- **Kerzen zum Anzünden** auf Tisch, Sims und Couchtisch („Kerzen anzünden“, abends im Dunkeln am schönsten): Flammen, die leben, und ein warmer Schein auf dem, was darum steht.
+- **Strom:** Glühbirne, Schalter, Kühlschrank und Herd gab es schon, also auch, was dazugehört: Aufputzleitungen mit Schellen, Dosen, Stecker, Mehrfachsteckdose an der Stehlampe.
 - **Wände und Fenster:** Fuß- und Deckenleisten, Türbekleidungen, Vorhangstangen mit Ringen, kleine Bilder in Rahmen, Wanderkarte, Barometer, Küchenuhr (geht nach
   der Spielzeit), Röhrenradio mit Skala; Teelichter, Steine, bunte Flaschen, Fernglas auf den Fensterbänken; Ofenbesteck.
 - **Weiche Schatten**, wo etwas steht, liegt oder hängt, in Ecken und unter der Decke (`HI.amBoden`, `anWand` …) – ein Bild, ein Netz.
 
 **Bungalow außen:** Matte, Klappstuhl, Blechtischchen mit Sturmlaterne, Buch und Becher, Zinkwanne mit Hauswurz, Töpfe, Besen (fällt um, wenn man ihn anstößt), Windspiel (klingt),
 Lichterkette, Emailleschild, Thermometer, Näpfe, Katzenklappe; hinten Hackklotz mit Axt und Spänen, Korb mit Anmachholz; Spaten und Rechen an der Westwand; Spritzwasser, Algen,
-ausgeblichene Farbe, Rost unter den Bändern, Laub, Fußspuren. Haustür mit Sprossen und Gardine, Hintertür aus Brettern mit Riegeln.
+ausgeblichene Farbe, Rost unter den Bändern, Laub, Fußspuren. Haustür mit Sprossen, Gardine und Trockenblumenkranz, Hintertür aus Brettern mit Riegeln. Gras und Kräuter der Wiese
+wachsen nicht mehr durch Platten, Wanne, Tonne und Hackklotz (`FOOT`).
 
 **Abends:** Aus den Fenstern fällt warmes Licht auf Terrasse und Rasen, die Scheiben leuchten; jede Laterne draußen hat ihren Lichtkreis. Zugezogene Vorhänge halten das Licht drin.
-Neu anzuzünden: Sturmlaterne und Lichterkette vorn, die Laterne im Waschhaus.
+Neu anzuzünden: Sturmlaterne und Lichterkette vorn, die Laterne im Waschhaus, die Kerzen innen und die Lichterkette im Gewächshaus – dann leuchtet das ganze Glashaus wie eine Laterne.
 
 **Gewächshaus:** Beete aus Bohlen mit Erde und Stroh (vorher massive Bretterkästen), Tomaten an Schnüren mit gefiederten Blättern, Rispen von reif bis grün und Blüten, Gurken mit gelappten
 Blättern, Früchten und Ranken, Salat, Tagetes, Basilikum, Holzetiketten; Topfbank mit gestapelten Tontöpfen, Saattütchen, Schnur, Kelle, Sprühflasche, Erdsack; Gelbtafeln, Thermometer,
@@ -96,8 +100,8 @@ Dachüberstand, Efeu an der Ecke, Matte, Gartenclogs, Spritzwasserrand.
 
 ## Geänderte Tests
 
-- `test/unit/garten_passung.test.mjs`: am Vordergiebel hing der Balken in 1,72 m Höhe im Weg; jetzt sind die Sparren das Tiefste (2,45 m, 1,5 m
-  neben dem First). Ein Satteldach passt dort weiterhin nicht: die Lampe neben der Tür hängt im Weg.
+- `test/unit/garten_passung.test.mjs`: am Vordergiebel hing der Balken in 1,72 m Höhe im Weg; jetzt hängt dort die Lichterkette am tiefsten (2,27 m, 1,5 m
+  neben dem First; die Sparren selbst 2,45 m). Ein Satteldach passt dort weiterhin nicht: die Lampe neben der Tür hängt im Weg.
 - `test/unit/garten_huelle.test.mjs`: Grenze der Netze je Haus 80 → 100 (Kleines, Stoffe und Fensterlicht sind eigene Netze: 91 von 5264 Teilen).
 - `test/unit/daten/haeuser_heute.json`: dazu Lichterkette und Windspiel am Vordach, Rinne und Fallrohr am Waschhaus.
 - `test/unit/daten/haeuser_heute.json` (Hülle des Bungalows aus dem Modell) und `test/unit/fixtures/garten_bauten.json` (Prüfsumme der Teile):

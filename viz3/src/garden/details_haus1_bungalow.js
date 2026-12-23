@@ -1371,7 +1371,7 @@ export const WOHNEN = (() => {
           }
         );
         hier(G, -0.76, AY + 0.98, bm + 0.166, 152, q => katze(q));
-        bettzeug(G, xi0 + 0.42, xi0 + 1.94, AY + 0.005, AY + 1.615, bm - 0.008, KM.duvet, MAT.linen);
+        bettzeug(G, xi0 + 0.42, xi0 + 1.94, AY + 0.031, AY + 1.615, bm - 0.008, KM.duvet, MAT.linen);
         // pillows, dented where a head lay
         for (const [y, k, s] of [
           [AY + 0.42, 0.18, 31],

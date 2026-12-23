@@ -27,7 +27,8 @@ test('the pictures: every field lies inside, none over another, the fabrics are 
     ['bild', HAUS1.BR, 512],
   ]) {
     const L = Object.entries(F);
-    for (const [k, [x, y, w, h]] of L) assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= n && y + h <= n, name + ' ' + k);
+    for (const [k, [x, y, w, h]] of L)
+      assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= n && y + h <= n, name + ' ' + k);
     for (let i = 0; i < L.length; i++)
       for (let j = i + 1; j < L.length; j++) {
         const [a, [x, y, w, h]] = L[i],
@@ -75,6 +76,7 @@ const dinge = (k, fn) => {
       if (!o.isMesh) return;
       const p = o.geometry.attributes.position,
         v = o.position.clone(),
+        E = [],
         B = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9];
       for (let i = 0; i < p.count; i++) {
         v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
@@ -85,8 +87,9 @@ const dinge = (k, fn) => {
           B[2 * j] = Math.min(B[2 * j], L[j]);
           B[2 * j + 1] = Math.max(B[2 * j + 1], L[j]);
         }
+        E.push(L);
       }
-      fn(B, o);
+      fn(B, o, E);
     });
   });
 };
@@ -107,9 +110,19 @@ test('in the bungalow nothing sticks through a wall, the floor or the ceiling, a
     // (in the kitchen window's and the other windows' depth a sill reaches into the wall)
     const x1 = anbau || my < -2.4 ? 1.4 : 2.4,
       raus = [-2.4 - B[0], B[1] - x1, -3.9 - B[2], B[3] - 2.4, 0.14 - B[4], B[5] - (my > -2.5 ? 2.13 : 1.98)];
-    if (Math.max(...raus) > e) schlecht.push(rund(B) + ' ' + o.geometry.type + ' ' + raus.map(v => v.toFixed(3)).join('/'));
+    if (Math.max(...raus) > e)
+      schlecht.push(rund(B) + ' ' + o.geometry.type + ' ' + raus.map(v => v.toFixed(3)).join('/'));
     // the runner from the front door to the back door: only cloth, fringes and shadow on it
-    if (B[2] < 0.3 && B[3] > -0.3 && B[4] < 1.9 && B[5] > 0.18 && B[1] < 2.3 && B[0] > -2.3 && o.material.name !== 'haus1-schatten') schlecht.push('in the way: ' + rund(B));
+    if (
+      B[2] < 0.3 &&
+      B[3] > -0.3 &&
+      B[4] < 1.9 &&
+      B[5] > 0.18 &&
+      B[1] < 2.3 &&
+      B[0] > -2.3 &&
+      o.material.name !== 'haus1-schatten'
+    )
+      schlecht.push('in the way: ' + rund(B));
   });
   assert.ok(n > 1200, 'things: ' + n);
   assert.deepEqual(schlecht.slice(0, 12), []);
@@ -134,16 +147,19 @@ test('in the washhouse nothing sticks through a wall, and the door’s way in is
 test('in the greenhouse the plants stay inside the glass, the path between the beds is free', () => {
   const schlecht = [];
   let n = 0;
-  dinge('greenhouse', (B, o) => {
+  dinge('greenhouse', (B, o, E) => {
     const mx = (B[0] + B[1]) / 2,
       my = (B[2] + B[3]) / 2;
     if (Math.abs(mx) > 1 || Math.abs(my) > 0.7) return;
     n++;
+    // (under the roof corner by corner: a string of bulbs along the ridge and down a rafter lies in one long box)
     const dach = y => 1.45 + ((0.7 - Math.min(0.7, Math.abs(y))) / 0.7) * 0.6,
-      raus = [-1 - B[0], B[1] - 1, -0.7 - B[2], B[3] - 0.7, B[5] - dach(Math.max(Math.abs(B[2]), Math.abs(B[3])))];
-    if (Math.max(...raus) > 0.02) schlecht.push(rund(B) + ' ' + raus.map(v => v.toFixed(3)).join('/') + ' ' + o.geometry.type);
+      raus = [-1 - B[0], B[1] - 1, -0.7 - B[2], B[3] - 0.7, Math.max(...E.map(e => e[2] - dach(e[1])))];
+    if (Math.max(...raus) > 0.02)
+      schlecht.push(rund(B) + ' ' + raus.map(v => v.toFixed(3)).join('/') + ' ' + o.geometry.type);
     // one walks between them: no fruit and no stem in the middle of the path
-    if (mx > -0.6 && Math.abs(my) < 0.12 && B[5] > 0.3 && B[4] < 1.9) schlecht.push('in the way: ' + rund(B));
+    if (E.some(e => e[0] > -0.6 && Math.abs(e[1]) < 0.12 && e[2] > 0.3 && e[2] < 1.9))
+      schlecht.push('in the way: ' + rund(B));
   });
   assert.ok(n > 1000, 'things: ' + n);
   assert.deepEqual(schlecht.slice(0, 12), []);

@@ -82,7 +82,7 @@ export const FENSTERLICHT = (() => {
         uv.push((f * 64 + (j === 1 || j === 2 ? 63.2 : 0.8)) / W, (j > 1 ? H - 0.8 : 0.8) / H);
       });
       // (its front: up, or away from the wall – given by the order of the corners; flipped where it looks down)
-      if (n.y < -1e-6) ix.push(i, i + 2, i + 1, i, i + 3, i + 2);
+      if (f !== 1 && n.y < -1e-6) ix.push(i, i + 2, i + 1, i, i + 3, i + 2);
       else ix.push(i, i + 1, i + 2, i, i + 2, i + 3);
     }
     const g = new THREE.BufferGeometry();
@@ -149,6 +149,8 @@ export const FENSTERLICHT = (() => {
       null,
       k
     );
+  // panes that glow as a whole (a glass house with a lamp in it): F = [[corner × 4 (low left, low right, high right, high left)] …]
+  const scheiben = (g, F, lampen, k = 1) => neu(g, netz(F.map(E => [E, 1])), lampen, null, k);
   // how dark it is outside, 0 … 1
   const dunkel = () => {
     const D = LATE.DN || window.DN;
@@ -194,6 +196,6 @@ export const FENSTERLICHT = (() => {
         return stelle();
       },
     });
-  return { L, hell, fenster, lache, stelle, wache, dunkel };
+  return { L, hell, fenster, lache, scheiben, stelle, wache, dunkel };
 })();
 window.FENSTERLICHT = FENSTERLICHT;

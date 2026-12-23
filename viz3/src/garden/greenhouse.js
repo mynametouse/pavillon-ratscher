@@ -18,7 +18,7 @@ import {
   slopeSlab,
   worldOf,
 } from './site_base.js';
-import { GACTS, KM, leaf, paletteize, rng, seedTray, wateringCan } from './garten_kit.js';
+import { bulbMat, GACTS, GLAMPS, KM, leaf, paletteize, rng, seedTray, wateringCan } from './garten_kit.js';
 import { WERKEL } from './details_haus1_garten.js'; // natur-haus1
 // the panes are frosted glass (Milchglas), a few repaired ones yellowed plastic (Falko, 29.10.2026, photos of 26.10.2026) – plain transparent
 // materials like MATS.tint, no new program
@@ -160,7 +160,8 @@ bldBegin('greenhouse', 'Gewächshaus', BLD.greenhouse.c, { short: 'Gewächshaus'
     }
     rnd();
   }
-  WERKEL.gewaechshaus({ g, hx, hy, ze, zr });
+  const kette = bulbMat(0xfff0cf);
+  WERKEL.gewaechshaus({ g, hx, hy, ze, zr, kette });
   // side shoots in the leaf axils ('Geiztriebe'): a thin stem slanting out with a tuft of young leaves; own material, so pinching them out
   // ('Tomaten ausgeizen') only has to hide it, also after the merge
   const shootM = MATS.leaf.clone();
@@ -288,6 +289,23 @@ bldBegin('greenhouse', 'Gewächshaus', BLD.greenhouse.c, { short: 'Gewächshaus'
       );
       st.dirty();
     },
+  });
+  // natur-haus1: the string of bulbs under the ridge, switched by the door
+  GLAMPS.push({
+    key: 'gewaechshaus',
+    b,
+    lx: 0,
+    ly: 0,
+    z: 1.86,
+    mat: kette,
+    glow: 2.6,
+    dist: 3.4,
+    inten: 3,
+    color: 0xffd7a0,
+    sw: [hx - 0.15, 0.3, 1.4],
+    label: 'Lichterkette',
+    room: ghIn,
+    r: 1.2,
   });
   // pinch out the side shoots, so the plant puts its strength into the fruit
   GACTS.push({
