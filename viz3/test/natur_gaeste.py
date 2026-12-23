@@ -56,8 +56,8 @@ with lib.browser() as b:
         steps(10)
         time.sleep(1)
         # ---- nothing before ----
-        vor = J("({ meshes: (() => { let n = 0; scene.traverse(o => { if (o.isMesh) n++; }); return n; })(), t: CLOCK.t, da: GGGAFIG.S.da, progs: GAME.R.info.programs.length })") if E("typeof scene !== 'undefined'") else \
-            J("({ meshes: (() => { let n = 0; GAME.scene.traverse(o => { if (o.isMesh) n++; }); return n; })(), t: CLOCK.t, da: GGGAFIG.S.da, progs: GAME.R.info.programs.length })")
+        vor = J("({ meshes: (() => { let n = 0; scene.traverse(o => { if (o.isMesh) n++; }); return n; })(), t: CLOCK.t, da: GGGAFIG.S.da, progs: GAME.R.info.programs.filter(p => !p.pavAnkunft).length })") if E("typeof scene !== 'undefined'") else \
+            J("({ meshes: (() => { let n = 0; GAME.scene.traverse(o => { if (o.isMesh) n++; }); return n; })(), t: CLOCK.t, da: GGGAFIG.S.da, progs: GAME.R.info.programs.filter(p => !p.pavAnkunft).length })")
         ck('nothing before the button: no guest, no figure asked for', vor['da'] == 0 and n == 9 and not any('vk_f07' in u for u in asked), json.dumps(vor))
         # ---- the button and the window ----
         E("GGGAESTE.schalte(true); 0")

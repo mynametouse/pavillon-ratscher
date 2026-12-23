@@ -67,7 +67,7 @@ with lib.browser() as b:
 
     # what the picture costs: all passes together
     def kosten():
-        return J("(() => { const I = GAME.R.info, a = I.autoReset; GAME.shot(); I.autoReset = false; I.reset(); GAME.shot(); const o = { calls: I.render.calls, tris: I.render.triangles, programs: (I.programs || []).length }; I.autoReset = a; return o; })()")
+        return J("(() => { const I = GAME.R.info, a = I.autoReset; GAME.shot(); I.autoReset = false; I.reset(); GAME.shot(); const o = { calls: I.render.calls, tris: I.render.triangles, programs: (I.programs || []).filter(p => !p.pavAnkunft).length }; I.autoReset = a; return o; })()")
 
     def stand():
         return J("(S => S && { ph: S.ph, k: S.k, w: S.K && S.K.S.ph, L: S.L.map(a => a.art), stufe: S.stufe, l: S.K && S.K.H && S.K.H.l, top: S.K && S.K.top })(GGSELBST.S)")

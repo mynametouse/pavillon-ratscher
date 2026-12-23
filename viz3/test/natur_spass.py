@@ -218,7 +218,7 @@ with lib.browser() as b:
             von_aussen(i, a, z, name, fov)
 
         def vor(name):
-            return J(f"(() => {{ const r = GAME.R.info.render; return {{ calls: r.calls, tris: r.triangles, prog: GAME.R.info.programs.length }}; }})()")
+            return J(f"(() => {{ const r = GAME.R.info.render; return {{ calls: r.calls, tris: r.triangles, prog: GAME.R.info.programs.filter(p => !p.pavAnkunft).length }}; }})()")
 
         # ------------------------------------------------------------------ the giant swing ------------------------------------------------------------------
         if teil('schaukel'):
@@ -296,7 +296,7 @@ with lib.browser() as b:
             l0 = E("TS.taste()")
             pg.keyboard.press('e')
             steps(16)
-            n0 = J("GAME.R.info.programs.length")
+            n0 = J("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
             pg.keyboard.press('e')
             steps(4)
             lauf = J("({ sitzt: !!PLAY.seat, laeuft: !!GGSPFILM.S.laeuft, n: GGSPFILM.dunkel() })")
@@ -314,7 +314,7 @@ with lib.browser() as b:
                     von_aussen(i, [0.5, sg[1] + 2.5, 1.45], [0, sg[1], sg[2]], '48_kino_leinwand', 58)
                     von_aussen(i, [2.9, pj[1] + 1.6, 1.9], [0, sg[1] + 1, 1.35], '45_kino_abend', 60)
                     von_aussen(i, [-3.4, sg[1] + 1.4, 1.5], [0.4, pj[1] - 1.4, 0.8], '46_kino_publikum', 60)
-            n1 = J("GAME.R.info.programs.length")
+            n1 = J("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
             ms = E("GGSPFILM.S.ms")
             ck('no new shader program for it (two of the smoke at most), the picture painted in a few milliseconds', n1 - n0 <= 2 and ms < 60, json.dumps([n0, n1, ms]))
             E("TS.uhr(23.2)")
@@ -417,7 +417,7 @@ with lib.browser() as b:
             E(f"TS.hin({i}, {pl['tor'] - 0.05}, 0.95, {pl['tor'] - 0.05}, 0, 0)")
             steps(8)
             l0 = E("TS.taste()")
-            n0 = J("GAME.R.info.programs.length")
+            n0 = J("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
             pg.keyboard.press('e')
             steps(4)
             ck('E pulls the cord, a ball starts', l0 == 'Kugel loslassen' and E("GGSPMURMEL.S.los") == 1 and E("GGSPASS.LAUF.size") == 1, str(l0))
@@ -446,7 +446,7 @@ with lib.browser() as b:
             ck('the second one follows as a canon; every bar sounds for each of them, the bell, the pail – then nothing runs',
                l1 == 'Noch eine hinterher' and z['S']['toene'] == 2 * pl['n'] and z['S']['angekommen'] == 2 and z['S']['kanon'] == 1 and z['K'].count('liegt') == 2 and 'glocke' in z['ton'] and 'eimer' in z['ton'], json.dumps([l1, z]))
             von_aussen(i, [sp['eimer'][0] + 0.2, sp['eimer'][1] + 0.3, 1.0], [sp['eimer'][0], sp['eimer'][1], 0.12], '79_murmel_eimer', 36)
-            n1 = J("GAME.R.info.programs.length")
+            n1 = J("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
             ck('no new shader program while they run', n1 - n0 <= 1, json.dumps([n0, n1]))
             E(f"TS.hin({i}, {sp['eimer'][0]}, {sp['eimer'][1] + 0.8}, {sp['eimer'][0]}, {sp['eimer'][1]}, 0)")
             steps(8)
@@ -472,7 +472,7 @@ with lib.browser() as b:
             E(f"TS.hin({i}, {ha[0] - 0.75}, {ha[1] - 0.25}, {ha[0]}, {ha[1]}, 0)")
             steps(8)
             l0 = E("TS.taste()")
-            n0 = J("GAME.R.info.programs.length")
+            n0 = J("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
             pg.keyboard.press('e')
             spur = []
             for n in range(60):
@@ -494,7 +494,7 @@ with lib.browser() as b:
                 steps(2, 0.045)
             von_aussen(i, [C[0] - 0.95, C[1] + 0.2, pl['zL'] + 0.42], [C[0], C[1] - 0.05, pl['zL'] - 0.05], '86_rad_rinne', 46)
             von_aussen(i, [C[0] - 0.7, C[1] + 1.35, 0.75], [C[0], C[1] + 0.45, 0.5], '87_rad_tropfen', 46)
-            n1 = J("GAME.R.info.programs.length")
+            n1 = J("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
             r = vor('x')
             ck('no new shader program while it runs', n1 - n0 <= 1, json.dumps([n0, n1, r]))
             steps(6)

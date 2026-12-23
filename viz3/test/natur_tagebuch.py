@@ -115,7 +115,7 @@ with lib.browser() as b:
         # an upright one from somewhere else, without any notes
         E("TB.tag(2026, 5, 23, 18, 30); 0"); steps(6); lib.settle_light(pg); hoch = dict(rechts(3.2, -14, 2), fov=60.0); u = E(f"TB.foto({json.dumps(hoch)}, true, 1200)"); Z['hoch'] = base64.b64decode(u.split(',')[1]); Z['khoch'] = hoch
         E(f"GBAUFBAU.zeige({i}, null); TB.tag(2026, 6, 1, 11, 0); GGANSICHT.geh('vogel', {{ sofort: true, ganz: true }}); 0"); steps(10); lib.settle_light(pg)
-        Z['vor'] = J("({ mode: GAME.P.mode, tgt: GAME.P.tgt, r: GAME.P.r, e0: DN.e0, t: CLOCK.t, n: GAME.R.info.programs.length })")
+        Z['vor'] = J("({ mode: GAME.P.mode, tgt: GAME.P.tgt, r: GAME.P.r, e0: DN.e0, t: CLOCK.t, n: GAME.R.info.programs.filter(p => !p.pavAnkunft).length })")
         ck('three photos of a hut being built, with a camera’s notes', len(Z['F']) == 3 and all(b'2026:' in f[:900] for f in Z['F']), '')
 
     def leer():

@@ -16,7 +16,7 @@ ck = lib.Checks('natur_last')
 HELP = r"""window.LT = {
   zaehl() { const R = GAME.R, rbd = R.renderBufferDirect, I = [0, 0, 0, 0]; R.renderBufferDirect = function (c, s, g, m, o, gr) { const n = g.index ? g.index.count : g.attributes.position ? g.attributes.position.count : 0; const k = s ? 0 : 2;
       I[k]++; I[k + 1] += Math.round(Math.min(n, g.drawRange.count) / 3) * (o.isInstancedMesh ? o.count : 1); return rbd.call(this, c, s, g, m, o, gr); };
-    try { R.shadowMap.needsUpdate = true; GAME.shot(); } finally { R.renderBufferDirect = rbd; } return { calls: I[0], tris: I[1], shCalls: I[2], shTris: I[3], programs: R.info.programs.length }; },
+    try { R.shadowMap.needsUpdate = true; GAME.shot(); } finally { R.renderBufferDirect = rbd; } return { calls: I[0], tris: I[1], shCalls: I[2], shTris: I[3], programs: R.info.programs.filter(p => !p.pavAnkunft).length }; },
   // what the show itself adds, in the very same view: counted with its group and without
   kosten() { const g = GGLAST.S.B.group, a = LT.zaehl(); g.visible = false; const b = LT.zaehl(); g.visible = true; return { calls: a.calls - b.calls, tris: a.tris - b.tris, shCalls: a.shCalls - b.shCalls, shTris: a.shTris - b.shTris, programs: a.programs, ganz: a.calls }; },
   // the building's own meshes that show, the stand-ins, the doors

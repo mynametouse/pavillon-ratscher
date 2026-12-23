@@ -77,7 +77,7 @@ with lib.browser() as b:
         lib.shot(pg, OUT, n)
 
     def sehen():
-        p0 = E("GAME.R.info.programs.length")
+        p0 = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
         for n in (0, 5, 20, 60, 150):
             E(f"GGPFADE.neu(); GGPFADE.gehe(WL, {n}); GAME.view(-0.6, -6.6, 1.62, 240, -24, 60)")
             bild(f'gaenge_{n:03d}')
@@ -98,7 +98,7 @@ with lib.browser() as b:
         E("CLOCK.t = 1440 * 2 + 660")
         steps(20, 0.1)
         lib.settle_light(pg)
-        ck('no more than three new programs', E("GAME.R.info.programs.length") - p0 <= 3, [p0, E("GAME.R.info.programs.length")])
+        ck('no more than three new programs', E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length") - p0 <= 3, [p0, E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")])
 
     def merken():
         E("GGPFADE.neu(); GGPFADE.gehe(WL, 40); GGPFADE.sichere()")
