@@ -1,6 +1,6 @@
-# one card per kind of thing, its variants on it and in the properties (natur-menue, V26) – second run: what was red in 51333417225, and swapping seen in the browser
-natur_ordnung:familie,eig
-garten_klar
-garten_rahmen
+# one card per kind of thing (natur-menue, V26) – three columns and short names under the pictures, seen after the joint run 51337233934
+natur_ordnung:familie,suche
+natur_ordnung:regale,eig
 garten_zaeune
-garten_innen_ein
+garten_klar
+natur_wege:form
