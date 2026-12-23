@@ -1391,16 +1391,17 @@ const D = {
     B.ao = aoVon(0.34, 0.9, 0.24);
     B.wind = wehen(0.5, 0.03);
     krone(B, s, {
-      n: 30,
-      el: [0.5, 1.45],
-      stiel: [0.12, 0.2],
-      l: [0.14, 0.22],
+      n: 36,
+      el: [0.92, 1.5],
+      stiel: [0.2, 0.3],
+      l: [0.15, 0.23],
       b: 0.36,
       zelle: 'fun_blatt',
       sc: '#8aa35e',
       sd: 0.0038,
-      neig: 0.75,
-      bogen: 0.95,
+      neig: 0.6,
+      mit: 0.6,
+      bogen: 0.85,
       falte: 0.2,
       seg: 3,
       fuss: 0.05,

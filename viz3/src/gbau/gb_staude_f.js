@@ -2071,8 +2071,8 @@ const F = {
     B.wind = wehen(0.4, 0.04);
     krone(B, s, {
       n: 34,
-      el: [0.5, 1.45],
-      stiel: [0.1, 0.17],
+      el: [0.86, 1.5],
+      stiel: [0.12, 0.2],
       l: [0.055, 0.085],
       b: 0.5,
       zelle: 'alc_blatt',

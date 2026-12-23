@@ -200,3 +200,10 @@ test('who hangs up fruit to pick gets the plants without theirs; the seed heads 
   }
   assert.equal(SB.modell('sonnenhut_rot', 0, { tag: 300, ohne: true }, 1).tris, SB.modell('sonnenhut_rot', 0, { tag: 300 }, 1).tris);
 });
+
+test('foliage stands, it does not lie flat on the ground', () => {
+  for (const a of EIGEN) {
+    const M = SB.modell(a, 1, { stufe: 'blatt' }, 1);
+    if (M) assert.ok(M.hoch >= SB.ARTEN[a].hoch * 0.2, `${a}: leaves ${M.hoch.toFixed(2)} m tall, the plant ${SB.ARTEN[a].hoch}`);
+  }
+});
