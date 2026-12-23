@@ -195,6 +195,10 @@ export const HBAUM = (() => {
     for (const [p, q, i] of bretter(-hd - 0.05, yv, 0.14, 0.005, 5))
       for (const [a, b] of frei(cx - hw - 0.1, cx + hw + 0.1, luecke(p, q)))
         if (b - a > 0.04) K.box('boden', a, b, p, q, zD0, ZP - rnd(i, 1) * 0.002, 'x');
+    // (v25-drinnen: under the roof the boards have kept their colour)
+    K.box('diele_hell', cx - hw + 0.045, cx + hw - 0.045, -hd + 0.045, hd - 0.045, ZP - 0.004, ZP + 0.0015, 'x', {
+      cast: false,
+    });
     for (const [p, q, i] of bretter(yL0, ym + LA / 2, 0.14, 0.005, 8))
       K.box('boden', xL, xL + LA, p, q, zD0, ZP - rnd(i, 2) * 0.002, 'x');
     K.fl('Boden', 'Dielen Lärche 32 mm', r2((o.w + 0.2) * (o.d + VV) + LA * LA));

@@ -158,6 +158,14 @@ export const HJURTE = (() => {
       wT0 = 90 - wT; // half the door's angle
     H.leiste('boden', kreis(Rd + 0.008, ZF - 0.105, 56), [0.02, 0.2], auf, { zu: true });
     K.fl('Boden', 'Blendbretter, gebogen', TAU * Rd, 'm');
+    // (v25-drinnen: inside the boards are oiled – grey from the weather is only what lies outside the felt)
+    H.tafel(
+      'diele_oel',
+      kreis(Rg + 0.02, 0, 48).map(p => [p[0], p[1]]),
+      { o: [0, 0, ZF - 0.002], eu: [1, 0, 0], ev: [0, 1, 0] },
+      0.0035,
+      { uvd: true }
+    );
     H.rundboden([0, 0], Rd, ZF, 13);
     // a step before the door
     K.teil('Trittstufe');

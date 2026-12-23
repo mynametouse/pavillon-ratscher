@@ -321,6 +321,8 @@ export const HSCHAEFER = (() => {
     // boards along the wagon, no two of one width
     for (const [p, q, i] of bretter(-hw + CL, hw - CL, 0.135, 0.003, 11))
       K.box('boden', p, q, y0 + CL, y1 - CL, zJ1, zf - rnd(i, 5) * 0.0015, 'y', { cast: false });
+    // (v25-drinnen: inside they are oiled; the veranda's are the weather's)
+    K.box('diele_oel', -hw + T, hw - T, y0 + T, y1 - T, zf - 0.003, zf + 0.0015, 'y', { cast: false });
     K.fl('Boden', 'Dielen 27 mm', (o.w - 2 * CL) * (o.d - 2 * CL));
     K.fl('Boden', 'Bodendämmung Holzfaser 8 cm', (o.w - 0.1) * o.d);
     K.walk(-hw + T - 0.02, hw - T + 0.02, y0 + T - 0.02, y1 + 0.03, zf);

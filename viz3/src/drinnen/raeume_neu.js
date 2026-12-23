@@ -17,13 +17,13 @@ export const RAEUMENEU = (() => {
   const TAU = Math.PI * 2;
   // floor, walls, ceiling: how much they throw back
   const HOLZ = [0.58, 0.46, 0.3],
-    DIELE = [0.3, 0.22, 0.14];
+    DIELE = [0.48, 0.36, 0.22];
   const FARBE = {
-    schaeferwagen: { boden: [0.24, 0.18, 0.13], wand: [0.62, 0.55, 0.42], decke: [0.5, 0.38, 0.24] },
-    jurte: { boden: [0.26, 0.2, 0.15], wand: [0.62, 0.57, 0.47], decke: [0.7, 0.64, 0.52] },
-    rundhaus: { boden: [0.24, 0.19, 0.14], wand: [0.5, 0.38, 0.25], decke: [0.52, 0.42, 0.28] },
+    schaeferwagen: { boden: [0.38, 0.23, 0.13], wand: [0.62, 0.55, 0.42], decke: [0.5, 0.38, 0.24] },
+    jurte: { boden: [0.36, 0.22, 0.13], wand: [0.62, 0.57, 0.47], decke: [0.7, 0.64, 0.52] },
+    rundhaus: { boden: [0.36, 0.22, 0.13], wand: [0.5, 0.38, 0.25], decke: [0.52, 0.42, 0.28] },
     teehaus: { boden: [0.56, 0.51, 0.33], wand: [0.5, 0.39, 0.26], decke: [0.5, 0.41, 0.27] },
-    baumhaus: { boden: [0.28, 0.22, 0.16], wand: [0.6, 0.48, 0.32], decke: [0.52, 0.4, 0.26] },
+    baumhaus: { boden: [0.48, 0.36, 0.22], wand: [0.6, 0.48, 0.32], decke: [0.52, 0.4, 0.26] },
     'fass-sauna': { boden: [0.4, 0.3, 0.19], wand: [0.48, 0.35, 0.21], decke: [0.48, 0.35, 0.21] },
   };
   const rahmen = L => () => ({ cx: L.r.cx, cy: L.r.cy, c: L.r.c, s: L.r.s, z: L.gz || 0 });
