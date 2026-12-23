@@ -106,6 +106,10 @@ body[data-gg="1"]:not([data-ggsel=""]) #ggpop[data-k="hilfe"]{width:min(680px,ca
 #ggeig .gg-eb>.gg-teil>details:only-child:not([open])>summary>.gg-falt-n,#ggeig .gg-eb>.gg-teil>details.gg-oe-box:only-child:not([open])>summary{letter-spacing:-.01em}
 #ggeig .gg-eb>.gg-teil>.gg-mehr:first-child{margin-top:0;border-top:0}
 #ggeig .gg-eb>.gg-teil>.gg-mehr[open]:last-child{margin-bottom:0;border-bottom:0}
+/* a long choice (the eleven kinds of a fence, nine colours): its word above it, the choice over the whole width – four lines instead of eight */
+#ggeig .gb-row:has(>.gb-chips>button:nth-child(8)){flex-wrap:wrap;gap:5px 8px}
+#ggeig .gb-row:has(>.gb-chips>button:nth-child(8))>.gb-chips{flex:1 1 100%}
+#ggeig .gb-row:has(>.gb-chips>button:nth-child(8))>.gb-chips button:not(.sw){padding:4px 8px}
 /* a low window (his laptop: 631 px): the same things a little closer together, so that a house with all its sections still needs no scrolling */
 @media (max-height:700px){
 #ggeig{padding:10px 12px}
