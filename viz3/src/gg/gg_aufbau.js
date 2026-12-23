@@ -45,9 +45,12 @@ export const GGAUFBAU = (() => {
       by = new Map();
     for (const p of L.B.parts) {
       if (!(p.ph > 0)) continue;
-      const k = p.m + '|' + p.ph;
+      const q = GB3D.geoOf(p);
+      if (!q) continue;
+      // (v25-haerte: the plants at a tree house carry colours of their own or an index – only what carries the same can be put together, gg/gg_stile.js)
+      const k = [p.m, p.ph, ...Object.keys(q.attributes).sort(), q.index ? 'index' : ''].join('|');
       if (!by.has(k)) by.set(k, { m: p.m, ph: p.ph, list: [] });
-      by.get(k).list.push(GB3D.geoOf(p));
+      by.get(k).list.push(q);
     }
     const group = new THREE.Group(),
       meshes = [];

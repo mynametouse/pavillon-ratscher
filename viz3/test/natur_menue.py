@@ -114,7 +114,7 @@ with lib.browser() as b:
 
     def oeffne(i):
         """a tool or a window: with a real click in „Werkzeuge“, or the way the search opens it (Plan & Listen, the adviser, the season …)"""
-        if E(f"!!GGORD.WERKZEUG['{i}'] && !GGORD.LEISTE.has('{i}')"): lib.werkzeug(pg, i)
+        if E(f"!!(GGORD.WERKZEUG['{i}'] || GGORD.REITER['{i}']) && !GGORD.LEISTE.has('{i}')"): lib.werkzeug(pg, i)
         else: E(f"GG.funktionen().find(f => f.id === '{i}').tu(); 0")
 
     def schlecht(m):
@@ -273,8 +273,10 @@ with lib.browser() as b:
             # two windows at one place, windows at different places, a list of the bar
             frei()
             lib.werkzeug(pg, 'projekte'); settle(5); eins = J("MN.offen()")
-            lib.werkzeug(pg, 'gaeste'); settle(5); zwei = J("MN.offen()")
-            ck('one place holds one window: „Gäste“ takes the place of „Projekte“', eins == ['ggproj'] and zwei == ['gggaeste'], json.dumps([eins, zwei]))
+            lib.werkzeug(pg, 'versorgung'); settle(5); zwei = J("MN.offen()")
+            # (v26-praxis: „Projekte“ stands at the left now, beside its neighbour „Dieses Wochenende“)
+            ck('one place holds one window: „Versorgung“ takes the place of „Projekte“', eins == ['ggproj'] and zwei == ['ggvs'], json.dumps([eins, zwei]))
+            frei(); lib.werkzeug(pg, 'gaeste'); settle(5)
             # something chosen while a window of a tool is open (lead, 23.12.2026): of the properties only the name, the window under it
             E("GG.waehle('bau', GBAU.state.items[0].id)"); lande(); settle(4)
             m = J("MN.mass()"); bild('30_gaeste_eigenschaften'); e_, g_ = m['t'].get('ggeig'), m['t'].get('gggaeste')
@@ -447,7 +449,7 @@ with lib.browser() as b:
                         pg.mouse.click(q[0], q[1]); k += 1; settle(4); break
                 E("GG.arm(null)"); settle(2)
                 return k, E("GBAU.state.items.length") - n0
-            h = setze('bauten', 'Häuser', 'Gartenlaube'); b_ = setze('dinge', 'Sitzen', 'Gartenbank')
+            h = setze('bauten', 'Häuser', 'Gartenlaube'); b_ = setze('dinge', 'Sitzen und Tische', 'Bank')
             bild('92_haus_und_bank')
             ck('four clicks each for a house and a bench, set where the preview is green', h[1] == 1 and b_[1] >= 1 and h[0] <= 4 and b_[0] <= 4, json.dumps([h, b_]))
             r = J("GG.funktionen().filter(f => /rundgang|verweilen/.test(f.id)).map(f => f.id)")

@@ -1,7 +1,7 @@
-# qwen/gartenkalender: the garden calendar in the "Plan & Listen" window of the garden workplace (GG, `?gg=1`): after planning three
+# qwen/gartenkalender: the garden calendar, since V26 the tab „Arbeiten“ of „Gartenjahr“ (gg/gg_arbeiten.js; it stood in "Plan & Listen" before): after planning three
 # plants (Apfel, Tomate, Hainbuche) the window shows the twelve months as chips with the month of the garden preselected; clicking a
 # month shows what the plant data of the plan says – plant, care, harvest, frost protection – with the count; empty groups are left out,
-# an empty month says "In diesem Monat ist nichts zu tun." Pictures: out/garten_kalender/ (page pictures – lib.page_shot).
+# an empty month says "Nichts in diesem Monat." Pictures: out/garten_kalender/ (page pictures – lib.page_shot).
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 8951 --serve garten_kalender
 import sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -35,16 +35,14 @@ with lib.browser() as b:
         lib.page_shot(pg, OUT, name)
 
     # the calendar as the eye sees it: preselected month, groups with their rows, the "nothing to do" note
-    KAL = """(() => { const e = document.getElementById('ggpop'); if (!e || e.hidden) return null;
-      const k = e.querySelector('.gg-kal'); if (!k) return null;
-      return { kopf: k.querySelector('h4').textContent, nmon: k.querySelectorAll('[data-kalmon]').length,
-        on: [...k.querySelectorAll('[data-kalmon]')].filter(x => x.classList.contains('on')).map(x => x.dataset.kalmon),
-        groups: [...k.querySelectorAll('h5')].map(h5 => ({ n: h5.textContent,
-          rows: [...h5.nextElementSibling.querySelectorAll('li')].map(li => ({ b: (li.querySelector('b') || {}).textContent, t: li.textContent })) })),
-        leer: (k.querySelector('.gg-leise') || {}).textContent || null }; })()"""
+    KAL = """(() => { const e = document.getElementById('ggarbeiten'); if (!e || e.hidden) return null;
+      const G = [...e.querySelectorAll('.gg-er-t')].slice(1), L = G.map(t => ({ n: t.querySelector('h5').textContent, rows: [...t.querySelectorAll('li')].map(li => ({ b: (li.querySelector('b') || {}).textContent, t: li.textContent })) }));
+      return { kopf: e.querySelector('.gg-kopf').textContent, nmon: e.querySelectorAll('[data-kalmon]').length,
+        on: [...e.querySelectorAll('[data-kalmon]')].filter(x => x.classList.contains('on')).map(x => x.dataset.kalmon),
+        groups: L.filter(g => g.rows.length), leer: L.every(g => !g.rows.length) ? G[0].querySelector('.gg-leise').textContent : null }; })()"""
 
     try:
-        lib.boot(pg, port, '?modus=garten&gg=1')
+        lib.garten(pg, port, '?modus=garten&gg=1')
         pg.wait_for_function("GPLAN.ready", timeout=60000)
         raf()
         for i, pid in enumerate(['apfel-topaz', 'tomate', 'hainbuche']):
@@ -57,13 +55,17 @@ with lib.browser() as b:
 
         click('#ggtop [data-gg=listen]')
         raf(3)
+        click('#ggpop [data-akt=gartenjahr]')
+        raf(3)
+        click('#ggbluete [data-reiter=arbeiten]')
+        raf(3)
         k0 = J(KAL)
-        ck('"Plan & Listen" shows the garden calendar: twelve month chips, the month of the garden preselected',
-           k0 is not None and k0['nmon'] == 12 and k0['on'] == [str(st['mon'])] and k0['kopf'].startswith('Gartenkalender'),
+        ck('"Gartenjahr" shows the works of a month: twelve month chips, the month of the garden preselected',
+           k0 is not None and k0['nmon'] == 12 and k0['on'] == [str(st['mon'])] and k0['kopf'].startswith('Gartenjahr'),
            json.dumps([k0, st], ensure_ascii=False)[:400])
         page_shot('k0_kalender')
 
-        click('#ggpop .gg-kal [data-kalmon="5"]')
+        click('#ggarbeiten [data-kalmon="5"]')
         raf(3)
         k5 = J(KAL)
         ck('May: the unplanted tomato is in "Pflanzen" with its planting time; apple and hornbeam are not yet their time, nothing else is due',
@@ -72,7 +74,7 @@ with lib.browser() as b:
            json.dumps(k5, ensure_ascii=False)[:500])
         page_shot('k1_mai')
 
-        click('#ggpop .gg-kal [data-kalmon="10"]')
+        click('#ggarbeiten [data-kalmon="10"]')
         raf(3)
         k10 = J(KAL)
         g10 = k10['groups'][0] if k10['groups'] else {'n': None, 'rows': []}
@@ -82,11 +84,11 @@ with lib.browser() as b:
            json.dumps(k10, ensure_ascii=False)[:500])
         page_shot('k2_oktober')
 
-        click('#ggpop .gg-kal [data-kalmon="7"]')
+        click('#ggarbeiten [data-kalmon="7"]')
         raf(3)
         k7 = J(KAL)
-        ck('July: nothing is due – no groups, the window says "In diesem Monat ist nichts zu tun."',
-           k7 is not None and k7['on'] == ['7'] and k7['groups'] == [] and 'nichts zu tun' in (k7['leer'] or ''),
+        ck('July: nothing is due for the plants – empty columns that say so',
+           k7 is not None and k7['on'] == ['7'] and k7['groups'] == [] and 'Nichts in diesem Monat' in (k7['leer'] or ''),
            json.dumps(k7, ensure_ascii=False)[:300])
         page_shot('k3_juli')
 

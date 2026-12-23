@@ -21,7 +21,7 @@ want = lambda s: ONLY is None or s in ONLY
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, 1280, 760, errs, tier='mittel')
-    lib.boot(pg, port)
+    lib.garten(pg, port)
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 

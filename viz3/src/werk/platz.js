@@ -13,7 +13,8 @@
 //   WPLATZ.gebaeude()           { key, x, y, az, l, d, h, innen: [outline], offen: [sides 'n' | 'o' | 's' | 'w' without a wall, in the building's own frame] } or null
 //   WPLATZ.tausche(key, typ, o) → key   a machine of today replaced by one of the library, in its place
 //   WPLATZ.strom()              { gibt, saetze: [plain sentences] } – generator, three phases, dust extraction
-//   WPLATZ.gute() → Promise     „Gute Aufstellung“: everything set in the order of the work in one step → the keys that moved
+//   WPLATZ.gute() → Promise     „Gute Aufstellung“: everything set in the order of the work in one step → the keys that moved · null: stopped by „Rückgängig“
+//                               before it was worked out, or another draft is shown
 //   WPLATZ.an(fn) → off         after every change (the event werk:platz of the kernel is the same)
 //   WPLATZ.masch(typ)           { name, rang, masse, frei, technik } of a kind
 import { KERN } from '../core/kern.js';
@@ -208,10 +209,18 @@ export const WPLATZ = (() => {
   }
   // „Gute Aufstellung“: everything in the order of the work, one step of „Rückgängig“ – reckoned a piece at a time, so the picture never stands still
   let ordnet = null;
+  // (v26-haerte: what it reckons with – moved by hand meanwhile, it begins anew)
+  const lage = () =>
+    JSON.stringify([GBAU.state.entw.cur, liste().map(E => [E.key, E.x, E.y, E.az, E.w, E.d, !!E.weg])]);
   function gute() {
     if (ordnet) return ordnet;
     const G = gebaeude();
     if (!G) return Promise.resolve([]);
+    let halt = false;
+    const V = window.GG && GG.on && GG.verlauf,
+      da = V && V.rechnet ? V.rechnet('Gute Aufstellung', () => (halt = true)) : () => {},
+      k = GBAU.state.entw.cur,
+      war = lage();
     const S = window.GPLAN && GPLAN.site ? GPLAN.site() : null,
       R = window.GPLAN && GPLAN.RULES,
       grenze = S && S.boundary,
@@ -223,10 +232,17 @@ export const WPLATZ = (() => {
       const los = () => {
         const t0 = performance.now();
         let r;
+        if (halt || GBAU.state.entw.cur !== k) {
+          ordnet = null;
+          da();
+          return fertig(null);
+        }
         do r = g.next();
         while (!r.done && performance.now() - t0 < 12);
         if (!r.done) return void setTimeout(los, 0);
         ordnet = null;
+        da();
+        if (lage() !== war) return fertig(gute());
         const L = Object.entries(r.value).map(([key, v]) => Object.assign({ key }, v));
         fertig(L.length ? setzeAlle(L, 'Gute Aufstellung') : []);
       };

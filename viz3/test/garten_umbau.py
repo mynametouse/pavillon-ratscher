@@ -58,7 +58,7 @@ HELP = """window.UM = {
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, 1280, 760, errs, tier='schnell')
-    lib.boot(pg, port, '?gg')
+    lib.garten(pg, port, '?gg')
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 
@@ -454,7 +454,7 @@ with lib.browser() as b:
         ck('the year slider at eight years: the white-painted arbour keeps its painted boards (façade) coloured, its raw wood (frame, floor, furniture, door leaf) is grey as before',
            r8['gestr'] >= 1 and r8['gestrGrau'] == 0 and r8['roh'] >= 2 and r8['rohGrau'] == r8['roh'], json.dumps(r8))
         # ---- after a reload, outside the garden mode: the bungalow is red under tiles from the start
-        lib.boot(pg, port, '?gg')
+        lib.garten(pg, port, '?gg')
         E(HELP)
         steps(4)
         nach = [J("GBAU.on"), gs(), J(zieg), J(rot)]

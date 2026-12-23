@@ -926,7 +926,7 @@ export const GGBEST = (() => {
     return h ? '<h4>Richtigstellen</h4>' + h : '';
   }
   const fehltFrage = wort =>
-    `<p class="gg-fein">Gibt es ${wort} in echt gar nicht (mehr)? <button type="button" class="gg-btn sm" data-gbest="fehlt" title="Nimmt es aus dem Garten von heute – in jedem Entwurf, bei „Vorher“ und im Spiel. Rückgängig holt es zurück">Steht nicht (mehr)</button></p>`;
+    `<p class="gg-fein">Gibt es ${wort} in echt gar nicht (mehr)? <button type="button" class="gg-btn sm" data-gbest="fehlt" title="Nimmt es aus dem Garten von heute – in jedem Entwurf, bei „Vergleichen: Heute“ und im Spiel. Rückgängig holt es zurück">Steht nicht (mehr)</button></p>`;
   function klick(t, s) {
     aktion(s && s.id, t);
   }
@@ -1079,7 +1079,7 @@ export const GGBEST = (() => {
       gleich = JSON.stringify([ph.baum || [], ph.ding || {}]) === JSON.stringify([hier.baum || [], hier.ding || {}]);
     return (
       `<header class="gg-eh"><div><b>${esc(GBBEST.name(k))}</b><small>steht nicht (mehr)</small></div><button type="button" class="gg-sq sm" data-eig="zu" title="Auswahl aufheben (Esc)" aria-label="Auswahl aufheben">${ic('x', 13)}</button></header>` +
-      `<h4>Richtiggestellt</h4><p class="gg-note">${ic(istBaum(k) ? 'baum' : 'haus', 14)}<span>${istBaum(k) ? 'Diesen Baum' : istDing(k) ? 'Das' : 'Dieses Gebäude'} gibt es in echt nicht (mehr): aus dem Garten von heute genommen – in jedem Entwurf, bei „Vorher“ und im Spiel. Gespeichert auf diesem Gerät.</span></p>` +
+      `<h4>Richtiggestellt</h4><p class="gg-note">${ic(istBaum(k) ? 'baum' : 'haus', 14)}<span>${istBaum(k) ? 'Diesen Baum' : istDing(k) ? 'Das' : 'Dieses Gebäude'} gibt es in echt nicht (mehr): aus dem Garten von heute genommen – in jedem Entwurf, bei „Vergleichen: Heute“ und im Spiel. Gespeichert auf diesem Gerät.</span></p>` +
       `<div class="gg-akt"><button type="button" class="gg-btn sm" data-gbest="doch" title="Steht wieder im Garten von heute – überall">${ic('undo', 14)}Steht doch</button></div>` +
       (gleich
         ? ''

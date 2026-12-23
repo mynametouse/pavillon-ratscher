@@ -32,10 +32,12 @@ import { GPJAHRE as J } from '../gplan/gp_jahre.js';
 import { GBFORM } from '../gbau/gb_form.js';
 import { GBKARTEN } from '../gbau/gb_karten.js';
 import { GBSTAUDE } from '../gbau/gb_staude.js'; // natur-stauden
+import { GBWIESE3D } from '../gbau/gb_wiese_3d.js'; // v26-haerte
 import { GBPROJ } from '../gbau/gb_projekte.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GGJAHREHEUTE as HEUTE } from './gg_jahre_heute.js';
+import { GGORD } from './gg_ordnung.js';
 export const GGJAHRE = (() => {
   const KEY = 'pav-gjahre-v1',
     DAUER = 20, // seconds for the ten years
@@ -489,7 +491,7 @@ export const GGJAHRE = (() => {
     if (w.monat >= 4 && w.monat <= 10)
       for (const Q of GB3D.LIVE.values()) {
         const f = art3(Q);
-        if (!f || f.art !== 'wiese' || (DING.get(Q.it.id) || {}).gruen) continue;
+        if (!f || f.art !== 'wiese' || (d => d && (d.gruen || d.halme))(DING.get(Q.it.id))) continue;
         const a = J.alter(f, U.t);
         if (a === null) continue;
         const mix = J.wiese(a, U.stufe),
@@ -540,12 +542,16 @@ export const GGJAHRE = (() => {
         was: '',
         gbilder: new Map(),
         gwas: '',
+        halme: null, // v26-haerte: the wide part of a large meadow, on painted cards
+        hbilder: new Map(),
+        hwas: '',
       };
       for (const c of L.group.children) {
         if (!c.isMesh) continue;
         if (c.material === PM && !c.renderOrder)
           D.pfl = c; // (not those of a dug pond: natur-stauden)
         else if (c.material.name === 'gruen') D.gruen = c;
+        else if (c.material.name === 'wiese') D.halme = c;
         else if (/^linie:(laub|kern)/.test(c.material.name)) D.linie.push({ m: c, geo0: c.geometry, z: null });
         else if (c.material === LM) D.laub = c;
         else if (c.material === KM) D.kern = c;
@@ -577,8 +583,11 @@ export const GGJAHRE = (() => {
         D.gruen.updateMatrixWorld(true);
       }
       D.gteile = D.gruen ? gt : [];
-      if (!D.pfl && !D.gruen && !((D.laub || D.linie.length) && f)) continue;
+      D.hteil = D.halme && L.B.parts.find(p => p.t === 'halme' && p.m === 'wiese');
+      if (!D.hteil || !f) D.halme = null;
+      if (!D.pfl && !D.gruen && !D.halme && !((D.laub || D.linie.length) && f)) continue;
       D.ggeo0 = D.gruen && D.gruen.geometry;
+      D.hgeo0 = D.halme && D.halme.geometry;
       for (const q of D.linie) {
         q.z = bodenVon(L, q.m);
         q.m.geometry = q.geo0.clone();
@@ -621,7 +630,11 @@ export const GGJAHRE = (() => {
         D.gruen.geometry = D.ggeo0;
         D.gruen.visible = true;
       }
-      for (const g of [...D.bilder.values(), ...D.gbilder.values()]) g.dispose();
+      if (D.halme) {
+        D.halme.geometry = D.hgeo0;
+        D.halme.visible = true;
+      }
+      for (const g of [...D.bilder.values(), ...D.gbilder.values(), ...D.hbilder.values()]) g.dispose();
       for (const q of D.linie) {
         q.m.geometry.dispose();
         q.m.geometry = q.geo0;
@@ -696,11 +709,7 @@ export const GGJAHRE = (() => {
       D.gbilder.set(key, alt);
       return alt;
     }
-    let mix = null;
-    if (art === 'wiese') {
-      mix = J.wiese(jahre, U.stufe).filter(q => WNAME[q.art]);
-      mix.sum = mix.reduce((v, q) => v + q.k, 0);
-    }
+    const mix = art === 'wiese' ? mischung(jahre) : null;
     const p = D.gteile[0],
       G3 = window.GBGRUEN3D;
     if (!p || !G3) return undefined;
@@ -709,18 +718,8 @@ export const GGJAHRE = (() => {
       q.liste.forEach((e, i) => {
         const blume = mix && WERTE.has(e.art);
         if (!blume && art !== 'wiese' && weg && h01(e.k || i, 41) < weg * 0.75) return;
-        let id = e.art;
-        if (blume) {
-          // the flowers of the year in the places of the list; what the grasses take stays empty
-          let z = h01(e.k || i, 43) * (U.stufe === 'wenig' ? Math.max(10, mix.sum) : mix.sum);
-          id = null;
-          for (const b of mix)
-            if ((z -= b.k) <= 0) {
-              id = WNAME[b.art];
-              break;
-            }
-          if (!id) return;
-        }
+        const id = blume ? blumeVon(mix, e, i) : e.art;
+        if (!id) return;
         liste.push(Object.assign({}, e, { art: id, h: (e.h || 1) * s }));
       })
     );
@@ -742,6 +741,60 @@ export const GGJAHRE = (() => {
     return g;
   }
   const WERTE = new Set(Object.values(WNAME));
+  // the flowers of a meadow in a year of its life, and which of them stands in the place of a flower of the list – null: what the grasses take stays empty
+  function mischung(jahre) {
+    const mix = J.wiese(jahre, U.stufe).filter(q => WNAME[q.art]);
+    mix.sum = mix.reduce((v, q) => v + q.k, 0);
+    return mix;
+  }
+  function blumeVon(mix, e, i) {
+    let z = h01(e.k || i, 43) * (U.stufe === 'wenig' ? Math.max(10, mix.sum) : mix.sum);
+    for (const b of mix) if ((z -= b.k) <= 0) return WNAME[b.art];
+    return null;
+  }
+  // v26-haerte: the wide part of a large meadow (gbau/gb_wiesenbild.js: painted cards, a tenth of the triangles) lives through the years like the plants at its
+  // edge – it had stayed as it is today. Every plant is lifted by the ground under its foot. While the years run every second one, at most six pictures are kept
+  function halmeBild(D, w) {
+    const a = J.alter(D.f, U.t);
+    if (a === null) return null;
+    const p = D.hteil,
+      L = D.L,
+      s = Math.round(J.wuchs('wiese', a, 1).h * 8) / 8,
+      m = U.spiel ? Math.min(11, w.monat | 1) : w.monat,
+      jahre = Math.min(5, Math.round(a)),
+      key = [m, s, jahre, U.stufe, U.spiel ? 'f' : ''].join(':');
+    if (D.hwas === key) return undefined;
+    D.hwas = key;
+    const alt = D.hbilder.get(key);
+    if (alt) {
+      D.hbilder.delete(key);
+      D.hbilder.set(key, alt);
+      return alt;
+    }
+    const mix = mischung(jahre),
+      da = (e, i) => !U.spiel || i % 2 === 0,
+      liste = [];
+    p.liste.forEach((e, i) => {
+      const art = WERTE.has(e.art) ? blumeVon(mix, e, i) : e.art;
+      if (art && da(e, i)) liste.push(Object.assign({}, e, { art, h: (e.h || 1) * s }));
+    });
+    const halme = (p.halme || []).filter(da).map(e => Object.assign({}, e, { h: (e.h || 1) * s })),
+      g = GBWIESE3D.geo(Object.assign({}, p, { liste, halme, tag: m * 30.4 - 15 }));
+    if (L.own)
+      GBWIESE3D.lege(L, { g, base: g.attributes.position.array.slice() }, (x, y) => {
+        const [sx, sy] = GB3D.toSite(L.r, x, y);
+        return KERN.ground(sx, sy) - L.gz;
+      });
+    g.computeBoundingSphere();
+    D.hbilder.set(key, g);
+    U.stat.bilder++;
+    if (D.hbilder.size > 6) {
+      const [k0, g0] = D.hbilder.entries().next().value;
+      D.hbilder.delete(k0);
+      if (D.halme.geometry !== g0) g0.dispose();
+    }
+    return g;
+  }
   // what is built flat laid on the ground of its thing
   function legeAuf(L, g, boden) {
     const p = g.attributes.position,
@@ -831,6 +884,13 @@ export const GGJAHRE = (() => {
         if (g !== undefined) {
           D.gruen.visible = !!g && g.attributes.position.count > 0;
           if (D.gruen.visible) D.gruen.geometry = g;
+        }
+      }
+      if (D.halme) {
+        const g = halmeBild(D, w);
+        if (g !== undefined) {
+          D.halme.visible = !!g && g.attributes.position.count > 0;
+          if (D.halme.visible) D.halme.geometry = g;
         }
       }
       if (D.pfl) {
@@ -1155,8 +1215,13 @@ export const GGJAHRE = (() => {
     el.hidden = true;
     el.setAttribute('role', 'group');
     el.setAttribute('aria-label', 'Der Garten über die Jahre');
+    // v26-praxis: the head of all windows, the slider in it
     el.innerHTML =
-      `<div class="gj-z1"><button type="button" class="gg-sq gj-play" data-j="play"></button><div class="gj-r"><input type="range" min="0" max="${J.JAHRE}" step="0.01" value="0" aria-label="Zeit"><i><span>heute</span><span>5 Jahre</span><span>10 Jahre</span></i></div><b class="gj-wann" aria-live="off"></b><button type="button" class="gg-sq sm" data-j="zu" title="Zurück zu heute" aria-label="Schließen">✕</button></div>` +
+      GGORD.kopf(
+        'jahre',
+        'data-j="zu"',
+        `<button type="button" class="gg-sq gj-play" data-j="play"></button><div class="gj-r"><input type="range" min="0" max="${J.JAHRE}" step="0.01" value="0" aria-label="Zeit"><i><span>heute</span><span>5 Jahre</span><span>10 Jahre</span></i></div><b class="gj-wann" aria-live="off"></b>`
+      ) +
       `<div class="gj-z2"><span class="gg-leise">Pflege</span><span class="gj-st" role="group" aria-label="Wie viel Pflege"></span><span class="gj-t"></span><button type="button" class="gg-chip sm" data-j="mehr">Mehr</button></div>`;
     (($('npcpanel') && $('npcpanel').parentNode) || stage).appendChild(el);
     el.addEventListener('click', e => {
@@ -1257,10 +1322,9 @@ export const GGJAHRE = (() => {
     }
     const j = U.an ? jahrIx() : SEITE.jahr === null ? 2 : SEITE.jahr,
       Z = zahlen(j),
-      B = J.bluete(U.pl, j, U.stufe),
       S = J.sicht(U.pl, j + 0.5),
       maxW = Math.max(1, ...Z.P.woche);
-    let h = `<button type="button" class="gg-btn sm" data-akt="listen">‹ Plan &amp; Listen</button><h4 class="gj-h">Pflege, Ernte und Blüte</h4>`;
+    let h = `<button type="button" class="gg-btn sm" data-akt="listen">‹ Plan &amp; Listen</button><h4 class="gj-h">Pflege und Ernte in zehn Jahren</h4>`;
     if (!U.pl.F.length && !U.pl.P.length)
       return (
         h +
@@ -1285,10 +1349,8 @@ export const GGJAHRE = (() => {
           .map(q => `<tr><td>${esc(q.name)}</td><td>${J.kg(q.kg)}</td></tr>`)
           .join('')}</table>`
       : `<p class="gg-leise">Noch keine Ernte in diesem Jahr${U.pl.P.some(e => e.p.ernte) ? ' – Beeren tragen ab dem zweiten, Obstbäume ab dem dritten bis fünften Jahr' : ''}.</p>`;
-    const bm = Math.max(...B.mon, 0.01);
-    // natur-ernte: the band is the short form – a click opens the bloom calendar (gg/gg_bluete.js)
-    h += `<h4>Was wann blüht</h4><div class="gj-band"${window.GGBLUETE ? ' data-akt="jahre:kalender" role="button" tabindex="0" style="cursor:pointer" title="Blühkalender öffnen"' : ' role="img"'} aria-label="Blüte im Lauf des Jahres">${B.mon.map((v, i) => `<span class="${B.luecken.includes(i + 1) ? 'l' : ''}" title="${MON[i]}: ${esc(B.wer[i].slice(0, 5).join(', ') || 'nichts')}"><i style="opacity:${v < 0.05 ? 0 : (0.25 + 0.75 * Math.sqrt(v / bm)).toFixed(2)}"></i>${KURZ[i]}</span>`).join('')}</div>`;
-    h += `<p class="gg-leise">${B.luecken.length ? 'Für Bienen fehlt etwas im ' + esc(B.luecken.map(i => MON[i - 1]).join(', ')) + '.' + esc(tipp(B.luecken)) : 'Von März bis Oktober finden Bienen immer etwas.'}</p>${window.GGBLUETE ? '<button type="button" class="gg-btn sm" data-akt="jahre:kalender">Blühkalender öffnen</button>' : ''}`;
+    // v26-praxis: what blooms when stands once, in „Gartenjahr“ (the short band was here too)
+    h += `<p><button type="button" class="gg-btn sm" data-akt="jahre:kalender">Gartenjahr: Blüte, Arbeiten, Ernte</button></p>`;
     const sz = [];
     if (S.hecke)
       sz.push(
@@ -1325,25 +1387,8 @@ export const GGJAHRE = (() => {
       z = (n, v) => (v >= 0.05 ? `<tr><td>${esc(n)}</td><td>${stdKurz(v)}</td></tr>` : '');
     return `<h4>Dazu der Garten von heute</h4><table class="gj-tab">${z(`Rasen mähen, etwa ${Math.round(H.gras / 50) * 50} m²`, Q.rasen)}${z('… oder zweimal im Jahr als Wiese', Q.wiese)}${z('Sträucher am Rand auslichten', Q.hecke)}${z(H.obst === 1 ? 'Der alte Obstbaum' : `Die ${H.obst} alten Obstbäume`, Q.obst)}${z('Laub rechen', Q.laub)}</table>`;
   }
-  // a plant of the planner's data that blooms in the first gap
-  function tipp(L) {
-    const db = GPLAN.data && GPLAN.data.db,
-      m = L.find(q => q >= 3 && q <= 10);
-    if (!db || !m || !db.list) return '';
-    const K = db.list.filter(
-      p =>
-        p.bluete &&
-        M.inMonths(m, p.bluete.monate) &&
-        (p.funktionen || []).includes('insekten') &&
-        !['baum', 'wurzel'].includes(p.schicht) &&
-        p.form !== 'einjaehrig'
-    );
-    if (!K.length) return '';
-    const n = [...new Set(K.map(p => p.name))].slice(0, 3);
-    return ' Im ' + MON[m - 1] + ' hilft zum Beispiel ' + n.join(', ').replace(/, ([^,]*)$/, ' oder $1') + '.';
-  }
   function klick(k) {
-    if (k === 'kalender') return void (window.GGBLUETE && window.GGBLUETE.zeige(true)); // natur-ernte
+    if (k === 'kalender') return void window.GG.tue('gartenjahr'); // v26-praxis
     if (J.STUFEN[k]) return stufe(k);
     if (/^j\d$/.test(k)) {
       SEITE.jahr = +k.slice(1);

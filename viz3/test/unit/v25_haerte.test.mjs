@@ -76,8 +76,8 @@ test('every type at the ends of its sizes and with any choices comes back from t
   }
 });
 
-test('plans of V21, V22, V23 and V24 open: every thing, every option as it was, and it can be built', () => {
-  assert.deepEqual(Object.keys(ALT), ['V21q', 'V22h', 'V23a', 'V23b', 'V24']);
+test('plans of V21 to V25 open: every thing, every option as it was, and it can be built', () => {
+  assert.deepEqual(Object.keys(ALT), ['V21q', 'V22h', 'V23a', 'V23b', 'V24', 'V25b']);
   for (const [v, e] of Object.entries(ALT)) {
     const P = e.plan;
     for (const L of [P.items, ...Object.values(P.entw.rest).map(r => r.items)])
@@ -88,7 +88,7 @@ test('plans of V21, V22, V23 and V24 open: every thing, every option as it was, 
         for (const k of Object.keys(it.o)) assert.deepEqual(full[k], it.o[k], `${wo}: ${k} is another one now`);
       }
     // (one built of every type with its choices, the oldest and the newest: that is enough to notice a door that no longer exists)
-    if (v === 'V21q' || v === 'V24')
+    if (v === 'V21q' || v === 'V25b')
       for (const it of P.items.filter((q, i) => i % 2)) {
         const B = GBBAU.build(it.typ, it.o);
         assert.ok(B.parts.length || B.foot, `${v} ${it.typ}`);

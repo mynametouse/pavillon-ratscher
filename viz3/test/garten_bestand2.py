@@ -64,7 +64,7 @@ HELP = """window.RI = {
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, 1280, 760, errs, tier='mittel')
-    lib.boot(pg, port, '?gg')
+    lib.garten(pg, port, '?gg')
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 
@@ -664,7 +664,7 @@ with lib.browser() as b:
         E("SITEPLAN.applyFull(" + json.dumps(dict(pl, ts=8)) + ")")
         steps(4)
         # ---- loaded anew, outside the garden mode: everything stands as it was put right, and the added trees wear the season
-        lib.boot(pg, port, '')
+        lib.garten(pg, port, '')
         E("window.GG && GG.falt && GG.falt.alles && GG.falt.alles(true)")
         E(HELP)
         steps(8)

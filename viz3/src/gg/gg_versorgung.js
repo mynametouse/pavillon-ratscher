@@ -22,6 +22,7 @@ import { VSPROD } from '../vs/vs_produkte.js';
 import { GGVSORT } from './gg_versorgung_ort.js';
 import { GGVSTAG } from './gg_versorgung_tag.js';
 import { GGVSPLAN } from './gg_versorgung_plan.js';
+import { GGORD } from './gg_ordnung.js';
 export const GGVS = (() => {
   const KS = SAVE.key('pav-vs-v1', {
     owner: 'gg/gg_versorgung',
@@ -652,7 +653,7 @@ export const GGVS = (() => {
     const el = document.createElement('aside');
     el.id = 'ggvs';
     el.setAttribute('aria-label', 'Versorgung: Strom, Wasser, Wärme');
-    el.innerHTML = `<header class="gg-vs-t">${ic('stecker', 18)}<b>Versorgung</b><button type="button" class="gg-sq sm" data-vs="zu" title="Schließen (Esc)" aria-label="Schließen">×</button></header><div class="gg-vs-b"></div>`;
+    el.innerHTML = `${GGORD.kopf('versorgung', 'data-vs="zu"')}<div class="gg-vs-b"></div>`;
     (G && G.el && G.el.bib ? G.el.bib : stage.lastChild).after(el);
     U.el = el;
     el.addEventListener('click', klick);

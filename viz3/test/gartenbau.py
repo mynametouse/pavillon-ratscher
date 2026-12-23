@@ -15,7 +15,7 @@ ck = lib.Checks('gartenbau')
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, 1280, 760, errs, tier='mittel')
-    lib.boot(pg, port)
+    lib.garten(pg, port)
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 
@@ -326,7 +326,7 @@ with lib.browser() as b:
         ck('leaving the mode: bar and panel gone, the buildings stay in the garden',
            E("document.getElementById('gbbar').hidden && document.getElementById('gbau').hidden && !GBAU.on") and E("GB3D.S.n") == 4, '')
         pg.reload()
-        lib.boot(pg, port)
+        lib.garten(pg, port)
         steps(10)
         for i in range(20):
             if E("GB3D.S.n") == 4:

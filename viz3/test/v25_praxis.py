@@ -171,7 +171,7 @@ with lib.browser() as b:
         vor = abend('2027-04-25')
         E("GGTAGEBUCH.zu()"); ruhe()
         n1 = J(PLAN)
-        ck('on Sunday evening: the next weekend, from where this one ended', n1['we'] == 'Sa 1. bis So 2. Mai' and n1['vor'][0]['ab'] == vor['vor'][0]['bis'] and E("document.querySelector('#ggwochenende header b').textContent") == 'Nächstes Wochenende', f"{n1['we']}: {n1['vor'][0]['ab']} nach {vor['vor'][0]['bis']}")
+        ck('on Sunday evening: the next weekend, from where this one ended', n1['we'] == 'Sa 1. bis So 2. Mai' and n1['vor'][0]['ab'] == vor['vor'][0]['bis'] and E("document.querySelector('#ggwochenende .gg-wo-wann small').textContent").startswith('Nächstes Wochenende'), f"{n1['we']}: {n1['vor'][0]['ab']} nach {vor['vor'][0]['bis']}")
         # ---- closed with Esc, all remembered
         pg.keyboard.press('Escape'); ruhe()
         zu = E("!GGWOCHE.an && document.getElementById('ggwochenende').hidden")

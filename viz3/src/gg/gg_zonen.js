@@ -422,7 +422,7 @@ export const GGZONEN = (() => {
       el.id = 'ggzonen';
       el.className = 'gg-zonen-leg';
       el.setAttribute('role', 'group');
-      el.setAttribute('aria-label', 'Platz-Finder');
+      el.setAttribute('aria-label', 'Wo es passt');
       el.addEventListener('click', e => {
         if (e.target.closest('[data-zonen="schalter"]')) schalte(!U.an);
       });
@@ -435,7 +435,7 @@ export const GGZONEN = (() => {
     // without the frame the switch sits here; with it, in the frame's row of tools
     let h = G
       ? ''
-      : `<button type="button" class="gg-zonen-schalter gg-chip sm" data-zonen="schalter" aria-pressed="${U.an}" title="Zeigt auch für das gewählte Teil, wo es passt. Beim Setzen und Schieben färbt sich der Boden immer.">Platz-Finder</button>`;
+      : `<button type="button" class="gg-zonen-schalter gg-chip sm" data-zonen="schalter" aria-pressed="${U.an}" title="Zeigt auch für das gewählte Teil, wo es passt. Beim Setzen und Schieben färbt sich der Boden immer.">Wo es passt</button>`;
     if (L.length) {
       h += `<span class="gg-zonen-was gg-mono">${esc(F.name || '')}</span>`;
       for (const e of L) {
@@ -710,7 +710,7 @@ export const GGZONEN = (() => {
     if (GG && GG.werkzeug)
       GG.werkzeug({
         id: 'zonen',
-        name: 'Platz-Finder',
+        name: 'Platz',
         order: 30,
         an: () => (laden(), U.an),
         schalte: v => schalte(v),

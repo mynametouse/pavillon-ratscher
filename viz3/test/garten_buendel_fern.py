@@ -90,7 +90,7 @@ WALK = (('fuss_garten', "GAME.view(2, -14, 1.62, 0, -4)"),
 
 def boot(b, errs, query):
     pg = lib.page(b, 1280, 760, errs, tier=TIER)
-    lib.boot(pg, port, '?gg&nofarbbuendel' + query)
+    lib.garten(pg, port, '?gg&nofarbbuendel' + query)
     pg.evaluate(HELP)
     # both boots at the same hour of the same day (the sun, the shadows and where people walk follow the game clock)
     pg.evaluate("if (window.CLOCK) { if (window.DN && !DN.active) GAME.setMode('auto'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 13 * 60; if (window.DN) DN.update(true); } 0")

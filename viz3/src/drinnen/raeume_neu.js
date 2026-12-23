@@ -10,6 +10,7 @@ import { GB3D } from '../gbau/gb_3d.js';
 import { GBINNEN } from '../gbau/gb_innen.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { HSCHEIN } from '../gbau/gb_haus_schein.js';
+import { ABEND } from '../time/abend.js'; // v26
 import { RAUMREIN as RR } from './raum_rein.js';
 import { RAUMLICHT } from './raumlicht.js';
 import { RAEUME } from './raeume_heute.js';
@@ -163,7 +164,7 @@ export const RAEUMENEU = (() => {
       }),
       stand: () => ({ tuer: auf(L) }),
       lampen() {
-        const d = HSCHEIN.dunkel();
+        const d = ABEND.haus;
         if (d < 0.02) return [];
         const e = echt(id),
           rec = gross && e && GLAMPS.find(l => l.key === e),

@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { GGORD } from '../../src/gg/gg_ordnung.js';
+import { GGFAM } from '../../src/gg/gg_familie.js';
 import { GBKAT } from '../../src/gbau/gb_katalog.js';
 import { GGDATEN } from '../../src/gg/gg_dinge_daten.js';
 import '../../src/gg/gg_szenen_dinge.js';
@@ -79,16 +80,17 @@ test('where one looks for it: some things by name', () => {
   const L = karten(),
     wo = name => L.filter(e => e.name === name).map(e => e.platz.fach + '/' + e.platz.gruppe);
   assert.deepEqual(wo('Badezuber'), ['bauten/Sauna und Baden']);
-  assert.deepEqual(wo('Hochbeet'), ['wege/Beete']);
-  assert.deepEqual(wo('Kiesweg'), ['wege/Wege']);
-  assert.deepEqual(wo('Sanfter Hügel').concat(wo('Rasenhügel')), ['wege/Mauern und Hügel']);
-  assert.deepEqual(wo('Gartentor'), ['wege/Zäune und Tore']);
-  assert.deepEqual(wo('Naturteich'), ['wege/Teich und Wasser']);
-  assert.deepEqual(wo('Lagerfeuer'), ['dinge/Feuer und Grill']);
-  assert.deepEqual(wo('Hängematte im Gestell'), ['dinge/Sitzen']);
+  // (v26-menue: fewer, larger groups; the rain barrel stands with the tanks it belongs to)
+  assert.deepEqual(wo('Hochbeet'), ['wege/Beete und Wiesen']);
+  assert.deepEqual(wo('Kiesweg'), ['wege/Wege und Plätze']);
+  assert.deepEqual(wo('Sanfter Hügel').concat(wo('Rasenhügel')), ['wege/Zaun, Hecke, Mauer']);
+  assert.deepEqual(wo('Gartentor'), ['wege/Zaun, Hecke, Mauer']);
+  assert.deepEqual(wo('Naturteich'), ['wege/Teich und Bach']);
+  assert.deepEqual(wo('Lagerfeuer'), ['dinge/Feuer und Küche']);
+  assert.deepEqual(wo('Hängematte im Gestell'), ['dinge/Sitzen und Tische']);
   assert.deepEqual(wo('Schaukel'), ['dinge/Spiel und Spaß']);
   assert.deepEqual(wo('Tipi für Kinder'), ['dinge/Spiel und Spaß']);
-  assert.deepEqual(wo('Regentonne'), ['dinge/Wasser']);
+  assert.deepEqual(wo('Regentonne'), ['technik/Wasser']);
   assert.deepEqual(wo('Insektenhotel'), ['dinge/Für Tiere']);
 });
 
@@ -96,16 +98,17 @@ test('new topics are taken up without a change here: brook, fun, the own trunk, 
   const p = e => GGORD.platz(e);
   assert.equal(
     p({ regal: 'bach', id: 'ufer-rad', art: 'bau', typ: { gruppe: 'Am Bach' }, gruppe: 'Einzelne Dinge' }).gruppe,
-    'Am Bach'
+    'Teich und Bach'
   );
   assert.deepEqual(p({ regal: 'bach', id: 'v:bachplatz', art: 'bau', gruppe: 'Fertige Ecken am Bach' }).fach, 'ecken');
   assert.equal(
     p({ regal: 'spass', id: 'seilbahn', art: 'bau', typ: { gruppe: 'Verrücktes' } }).gruppe,
     'Spiel und Spaß'
   );
+  // (v26-menue: what is made of one's own trunk stands with its kind – a table with the tables)
   assert.equal(
     p({ regal: 'stamm', id: 'baumtisch', art: 'bau', typ: { gruppe: 'Aus dem eigenen Stamm' } }).gruppe,
-    'Aus dem eigenen Stamm'
+    'Sitzen und Tische'
   );
   assert.equal(p({ regal: 'versorgung', id: 'vs-modul', art: 'bau', typ: { gruppe: 'Strom' } }).gruppe, 'Strom');
   // (strings of lights from point to point come with the furniture, as cards of a type of the catalogue: gg/gg_dinge_kette.js)
@@ -122,43 +125,39 @@ test('new topics are taken up without a change here: brook, fun, the own trunk, 
   assert.deepEqual(p({ regal: 'probe', regalName: 'Probe', id: 'x1' }), { fach: 'dinge', gruppe: 'Probe', rang: 80 });
 });
 
-test('the same thing once: a straight fence is a button on the card of the drawn one, nothing is lost', () => {
+// v26-menue: one card per kind; its variants are on the card (test/unit/v26_familie.test.mjs has the rest)
+test('the same thing once: the straight pieces of the first time are gone from the shelf, what is drawn is one card per kind', () => {
   const L = karten().filter(e => e.platz.fach === 'wege'),
-    G = GGORD.ordne(L);
-  const alle = G.flatMap(g => g.karten),
-    auch = alle.filter(e => e.auch);
-  assert.equal(alle.length + auch.length, L.length);
-  assert.ok(auch.length >= 15, String(auch.length));
-  assert.ok(auch.every(e => e.auch.wort && e.auch.sagt && !alle.includes(e.auch.e)));
-  // in one group no name stands twice
-  for (const g of G) {
-    const N = g.karten.map(e => e.name);
-    assert.deepEqual(N, [...new Set(N)], g.name);
-  }
+    G = GGORD.ordne(L),
+    alle = G.flatMap(g => g.karten);
+  assert.ok(alle.length <= 30, String(alle.length));
+  assert.ok(!alle.some(e => GGFAM.alt(e)));
+  for (const n of ['Weg', 'Beet', 'Zaun', 'Hecke', 'Mauer', 'Teich'])
+    assert.equal(alle.filter(e => e.name === n).length, 1, n);
   assert.deepEqual(
-    G.map(g => g.name).filter(n => n !== 'Am Bach'),
-    ['Wege', 'Beete', 'Rasen und Wiese', 'Plätze', 'Teich und Wasser', 'Hecken', 'Zäune und Tore', 'Mauern und Hügel']
+    G.map(g => g.name),
+    ['Wege und Plätze', 'Beete und Wiesen', 'Teich und Bach', 'Zaun, Hecke, Mauer']
   );
 });
 
 // natur-insekten
-test('one insect hotel on the shelf: the finely made one; the one to build oneself is a small button on it', () => {
+test('one insect hotel on the shelf: the finely made one; the one to build oneself is its other variant', () => {
   const alle = GGORD.ordne(karten().filter(e => e.platz.fach === 'dinge')).flatMap(g => g.karten),
-    haus = alle.find(e => String(e.id) === 'insektenhaus');
-  assert.ok(haus, 'the new one stands there');
-  assert.ok(!alle.some(e => String(e.id) === 'insektenhotel'), 'the plain one has no card of its own');
-  assert.equal(String(haus.auch.e.id), 'insektenhotel');
-  assert.equal(haus.auch.wort, 'selbst bauen');
+    haus = alle.filter(e => /^insekten/.test(String(e.id)));
+  assert.equal(haus.length, 1);
+  assert.equal(String(haus[0].id), 'insektenhaus');
+  assert.ok(haus[0].arten.some(e => String(e.id) === 'insektenhotel'));
 });
 
 test('outside a garden bench stands once, inside both kinds may come', () => {
   const D = karten().filter(e => e.platz.fach === 'dinge' && (!e.ding || e.ding.passt.includes('draussen')));
-  const sitz = GGORD.ordne(D, 'draussen').find(g => g.name === 'Sitzen');
-  assert.equal(sitz.karten.filter(e => e.name === 'Gartenbank').length, 1);
-  assert.equal(sitz.karten.find(e => e.name === 'Gartenbank').art, 'bau');
+  const sitz = GGORD.ordne(D, 'draussen').find(g => g.name === 'Sitzen und Tische'),
+    bank = sitz.karten.filter(e => e.name === 'Bank');
+  assert.equal(bank.length, 1);
+  assert.equal(bank[0].arten.filter(e => e.eigen === 'Gartenbank' || e.name === 'Gartenbank').length, 1);
 });
 
-test('the groups of a long shelf fit into its table of contents: at most fifteen', () => {
+test('the groups of a long shelf fit into its table of contents: at most nine', () => {
   const L = karten();
   for (const f of GGORD.FACH) {
     const D = L.filter(e => e.platz.fach === f.id);
@@ -167,7 +166,7 @@ test('the groups of a long shelf fit into its table of contents: at most fifteen
         D.filter(e => f.id !== 'dinge' || !e.ding || (ort === 'draussen') === e.ding.passt.includes('draussen')),
         ort
       );
-      assert.ok(G.length <= 15, f.id + ' ' + G.length);
+      assert.ok(G.length <= 9, f.id + ' ' + G.length);
     }
   }
 });
@@ -185,7 +184,7 @@ test('plants by what they are for', t => {
   assert.equal(g('akelei'), 'blumen');
   assert.equal(g('winterlinde'), 'baeume');
   assert.equal(g('schlehe'), 'straeucher');
-  assert.equal(g('wein-regent'), 'klettern');
+  assert.equal(g('wein-regent'), 'beeren'); // (v26-menue: grapes stand with the berries, a tile for two climbers is none)
   const n = {};
   for (const p of P) n[GGORD.pflanze(p)] = (n[GGORD.pflanze(p)] || 0) + 1;
   assert.ok(
@@ -266,7 +265,8 @@ test('every tool has a column, a sign, a name and one short sentence; an unknown
   const S = new Set(GGORD.SPALTEN.map(s => s[0]));
   assert.equal(S.size, 3);
   for (const [id, w] of Object.entries(GGORD.WERKZEUG)) {
-    assert.ok(S.has(w.s) && w.bild.includes('<') && w.name && w.satz.length > 8 && w.satz.length <= 38, id);
+    // (v26-praxis: the sentence of a tool with parts is its title only – the parts stand below its name)
+    assert.ok(S.has(w.s) && w.bild.includes('<') && w.name && w.satz.length > 8 && w.satz.length <= (w.teile ? 60 : 38), id);
   }
   assert.equal(GGORD.werkzeug('probe', 'Probe').name, 'Probe');
   assert.equal(GGORD.werkzeug('messen').name, 'Messen');

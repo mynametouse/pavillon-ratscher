@@ -155,6 +155,7 @@ export const GGFERTIG = (() => {
     if (R.laeuft) return { ok: false, warum: 'Es wird gerade schon ein Garten angelegt.' };
     R.laeuft = id;
     R.fehler = '';
+    const halt = GGIDEEN.kommt((finde(id) || {}).name || 'Garten'); // v26-haerte
     neu();
     try {
       const i = await idee(id);
@@ -166,14 +167,15 @@ export const GGFERTIG = (() => {
       }
       // v25-fluss: made ahead in small bites, then put up a few things a picture – in one go it held the page up for two seconds
       // v25-erleben: … behind the picture of the garden there is, which dissolves when all of it stands: it comes up out of it instead of jumping in piece by piece
-      const r = i
-        ? await GGIDEEN.zeigeLangsam(i, GGIDEEN.zeigeKarte, {
-            ms: 1400,
-            min: 0.7,
-            max: 2.6,
-            fertig: () => window.GGHINEIN && window.GGHINEIN.senken(),
-          })
-        : { ok: false };
+      const r =
+        i && !halt()
+          ? await GGIDEEN.zeigeLangsam(i, GGIDEEN.zeigeKarte, {
+              ms: 1400,
+              min: 0.7,
+              max: 2.6,
+              fertig: () => window.GGHINEIN && window.GGHINEIN.senken(),
+            })
+          : { ok: false };
       if (r && r.ok) {
         R.gezeigt = id;
         if (R.abend) feuerBald();
@@ -184,6 +186,7 @@ export const GGFERTIG = (() => {
       R.fehler = 'Der Garten ist nicht gelungen – bitte noch einmal antippen.';
       return { ok: false, warum: R.fehler };
     } finally {
+      halt();
       R.laeuft = null;
       neu();
     }

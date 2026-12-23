@@ -24,7 +24,7 @@ PFL_MIT = {'frost', 'boden', 'schutz'}
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, 1280, 760, errs, tier='mittel')
-    lib.boot(pg, port, '?szenario=gartenbau')
+    lib.garten(pg, port, '?szenario=gartenbau')
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 

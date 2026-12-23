@@ -255,6 +255,7 @@ export const GPKUECHE = (() => {
   // the plants of a planned thing one can harvest, numbered as beet() does: [{ n, art (a kind of the beds or of the plant data), x, y, z }]
   const ZURUECK = {};
   for (const [a, k] of Object.entries(ART)) ZURUECK[k] = a; // (the beds' names come last: they win)
+  ZURUECK.t_minze = 'minze'; // v26-haerte: the mint of the herb bed (gbau/gb_pflanzung.js)
   function pflanzen(B) {
     const out = [];
     let j = 0;

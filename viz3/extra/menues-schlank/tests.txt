@@ -7,6 +7,5 @@ garten_assistent
 garten_frei
 garten_oeffnung
 garten_stile
-garten_echt_handy
 garten_rahmen
 garten_heft

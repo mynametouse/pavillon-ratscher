@@ -90,7 +90,6 @@ body[data-gg="1"][data-gbarm="1"][data-ggv="plan"] #stage,body[data-gg="1"][data
 #ggbib .gg-liste h5.gg-gr.zu{margin-bottom:0}
 #ggbib .gg-grid[hidden]{display:none}
 #ggbib .gg-liste p{margin:0}
-#ggbib .gg-sch{gap:4px}
 #ggbib .gg-auf{display:none}
 #ggbib.zu{bottom:auto;width:auto;padding:5px}
 #ggbib.zu>:not(.gg-auf){display:none}
@@ -185,10 +184,9 @@ body[data-gg="1"]:not([data-ggsel=""]) #gghebel,body[data-gg="1"]:not([data-ggse
 /* ---- the small window under the bar ---- */
 #ggpop{position:absolute;z-index:8;top:68px;right:12px;width:min(440px,calc(100% - 24px));max-height:calc(100% - 150px);overflow-y:auto;overscroll-behavior:contain;padding:14px}
 #ggpop[data-k="entwplus"]{right:auto;left:150px;width:min(400px,calc(100% - 24px))}
-/* garten-klar: a small window never lies over the properties – with something chosen it stands beside them (the window „Projekte“
-   of gg/gg_projekte.js likewise: it has the same place; this line belongs into gg_projekte.css – see docs/features/garten-klar.md) */
+/* garten-klar: a small window never lies over the properties – with something chosen it stands beside them */
 @media (min-width:1160px){
-body[data-gg="1"]:not([data-ggsel=""]) #ggpop:not([data-k="entwplus"]):not([data-k="hilfe"]),body[data-gg="1"]:not([data-ggsel=""]) #ggproj{right:336px}
+body[data-gg="1"]:not([data-ggsel=""]) #ggpop:not([data-k="entwplus"]):not([data-k="hilfe"]){right:336px}
 }
 /* garten-klar: the „?“ – over the lever, in the free part of the picture */
 #ggpop[data-k="hilfe"]{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 58px);left:324px;right:12px;margin-inline:auto;width:min(440px,calc(100% - 348px));max-height:calc(100% - 150px)}
@@ -206,12 +204,6 @@ body[data-gg="1"]:not([data-ggsel=""]) #ggpop[data-k="hilfe"]{right:336px;width:
 #ggpop ul{list-style:none;margin:6px 0;padding:0}
 #ggpop .gg-popx{position:absolute;top:10px;right:10px}
 #ggpop .gg-hl button{display:block;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
-/* qwen/gartenkalender: the garden calendar in the "Plan & Listen" window (gg_rahmen.js) */
-#ggpop .gg-kal h5{margin:10px 0 2px;font:700 13px/1.2 var(--f-display)}
-#ggpop .gg-kal ul{margin:2px 0 6px}
-#ggpop .gg-kal li{margin:3px 0;font-size:12.5px;line-height:1.38}
-#ggpop .gg-kal li b{font-weight:500}
-
 #ggpop .gg-hl summary{margin-top:3px;font-size:11.5px;opacity:.85;cursor:pointer}
 #ggpop .gg-imp{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 #ggpop .gg-imp button{display:flex;justify-content:space-between;gap:8px;width:100%;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--gg-feld);color:var(--ink);font:400 12px/1.2 var(--f-body);text-align:left;cursor:pointer}
