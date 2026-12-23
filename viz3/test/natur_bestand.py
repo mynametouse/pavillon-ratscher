@@ -32,7 +32,7 @@ with lib.browser() as b:
     def bild(name): lib.shot(pg, OUT, name)
 
     def rufe():  # draw calls of one picture as it stands now
-        return E('(() => { GAME.shot(); return GAME.R.info.render.calls; })()')
+        return E('(() => { const I = GAME.R.info; I.autoReset = false; I.reset(); GAME.shot(); const n = I.render.calls; I.autoReset = true; return n; })()')
 
     def klick(p):
         pg.mouse.move(*p); pg.mouse.down(); pg.mouse.up(); ruhig()
@@ -136,7 +136,8 @@ with lib.browser() as b:
             E('GAME.orbit(20, 40, 62, [-28, -10, 0]); 0'); ruhig(3); bild('40_setzen_vorher')
             for art, x, y in ORTE:
                 if art != zuletzt: frei(); E(f"GG.arm('heutebaum', '{art}'); 0"); ruhig(1); zuletzt = art
-                E('GAME.orbit(20, 40, 62, [-28, -10, 0]); 0'); steps(1); p = J(f'BE.boden({x}, {y})')
+                # (each place in the middle of the picture: beside it lie the library and the properties)
+                E(f'GAME.orbit(20, 46, 40, [{x}, {y}, 0]); 0'); steps(1); p = J(f'BE.boden({x}, {y})')
                 if not ck(f'{art}: der Platz ist im Bild', bool(p)): continue
                 klick(p); L = gesetzt(); t = L[-1] if L else [0] * 7
                 ok = len(L) == n0 + da + 1 and t[4] == art and nah([t[2], t[3]], [x, y], 0.3); da = len(L) - n0
@@ -170,10 +171,11 @@ with lib.browser() as b:
             frei(); v = J('BE.baum(9)'); p = None
             for dx, dy in [(0, -7), (7, 0), (0, 7), (-7, 0), (5, 5), (-5, -5)]:
                 yaw = math.degrees(math.atan2(-dx, -dy)); E(f"GG.ansicht('fuss'); GAME.setView3 && GAME.setView3(false, true); GAME.view({v['x'] + dx}, {v['y'] + dy}, 1.65, {yaw}, 4); 0"); ruhig(3)
+                for _ in range(4): ruhig(2) # (whoever stands in a bush or a wall there is pushed out of it first)
                 p = J(f"BE.wo('baum', 9, {v['x']}, {v['y']}, 1.7, 90)")
                 if p: break
             if ck('zu Fuß: ein Baum im Garten liegt unter dem Zeiger', bool(p)):
-                bild('60_fuss_vorher'); klick(p); steps(6); ck('zu Fuß: ein Klick wählt ihn', gewaehlt('baum', 9), E('JSON.stringify(BE.sel())')); lib.page_shot(pg, OUT, '61_fuss_gewaehlt')
+                bild('60_fuss_vorher'); p = J(f"BE.wo('baum', 9, {v['x']}, {v['y']}, 1.7, 90)") or p; klick(p); steps(6); ck('zu Fuß: ein Klick wählt ihn', gewaehlt('baum', 9), E('JSON.stringify(BE.sel())')); lib.page_shot(pg, OUT, '61_fuss_gewaehlt')
                 P0 = J('[GAME.P.x, GAME.P.y, GAME.P.yaw]'); ck('zu Fuß: „Umsetzen“ steht da', knopf('Umsetzen', 'body'))
                 E(f'GAME.view({P0[0]}, {P0[1]}, 1.65, {P0[2]} + 38, -10); 0'); ruhig(2); r = J("(r => [r.left + r.width / 2, r.top + r.height * 0.55])(BE.cv().getBoundingClientRect())")
                 pg.mouse.move(*r); ruhig(3); lib.page_shot(pg, OUT, '62_fuss_in_der_hand'); klick(r); steps(4); m = J('BE.baum(9)'); bild('63_fuss_abgesetzt')

@@ -20,14 +20,14 @@ import { KERN } from '../core/kern.js';
 import { markDirty, whenLoaded } from '../core/assets.js';
 import { COL } from '../core/geo.js';
 import { rebuildGrids } from '../game/walkable.js';
-import { RATSCHER } from '../world/ratscher.js';
-import { WCOL } from '../world/worldcol.js';
-import { TREEHIT } from '../world/treehit.js';
 import { STRAUCHREG } from '../garden/trees.js';
 import { GBLAGE } from './gb_lage.js';
 import { GBSTRAUCH } from './gb_strauch.js';
 import { GBFERNREIN as R } from './gb_fernbaum_rein.js';
 export const GBFERN = (() => {
+  // (the world round the garden by its window names, asked for when it is needed: gbau/gb_bestand.js is also used without one – the unit tests)
+  const W = window,
+    welt = () => W.RATSCHER || {};
   const { FERN, STRAUCH, WILD, art, r2 } = R,
     NIE = 1e9, // a collider that never counts (core/geo.js: the phase it is there from)
     E = new Map(), // the measured place ('fern:12.3:-45.6') → the entry kept in the plan of the site
@@ -64,7 +64,7 @@ export const GBFERN = (() => {
     const a = art(idx);
     if (a === 'wild') return WL[idx - WILD] || null;
     return a === 'fern'
-      ? (RATSCHER.treeRecs || [])[idx - FERN] || null
+      ? (welt().treeRecs || [])[idx - FERN] || null
       : a === 'strauch'
         ? STRAUCHREG[idx - STRAUCH] || null
         : null;
@@ -82,7 +82,7 @@ export const GBFERN = (() => {
     return !leereM(M4);
   }
   const boden = (idx, x, y) => {
-    if (art(idx) === 'fern') return RATSCHER.hAt ? RATSCHER.hAt(x, y) || 0 : 0;
+    if (art(idx) === 'fern') return welt().hAt ? welt().hAt(x, y) || 0 : 0;
     const h = KERN.ground ? KERN.ground(x, y) : 0;
     return Number.isFinite(h) ? h : 0;
   };
@@ -192,14 +192,15 @@ export const GBFERN = (() => {
         [c[0], c[1], c[2], c[3]] = [q.x - 0.3, q.x + 0.3, q.y - 0.3, q.y + 0.3];
         c[7] = e.weg ? NIE : undefined;
       }
-      const T = RATSCHER.treeXY || [];
+      const T = welt().treeXY || [];
       let i = 0;
       while (i + 2 < T.length && !(Math.abs(T[i] - x0) < 1e-6 && Math.abs(T[i + 1] - y0) < 1e-6)) i += 3;
       if (i + 2 < T.length) {
         if (e.weg) T.splice(i, 3);
         else [T[i], T[i + 1], T[i + 2]] = [q.x, q.y, q.h];
       } else if (!e.weg) T.push(q.x, q.y, q.h);
-      if (TREEHIT.versetzt) TREEHIT.versetzt(q, WCOL.versetze(x0, y0, q.x, q.y, e.weg ? 0 : q.h));
+      if (W.TREEHIT && W.TREEHIT.versetzt && W.WCOL)
+        W.TREEHIT.versetzt(q, W.WCOL.versetze(x0, y0, q.x, q.y, e.weg ? 0 : q.h));
     }
     u.st = [q.x, q.y];
   }
@@ -215,7 +216,7 @@ export const GBFERN = (() => {
         if (!ORT.has(k)) ORT.set(k, []);
         ORT.get(k).push(n0 + i);
       });
-    nimm('fern', RATSCHER.treeRecs || [], FERN);
+    nimm('fern', welt().treeRecs || [], FERN);
     nimm('strauch', STRAUCHREG, STRAUCH);
     return ORT;
   }
@@ -389,7 +390,7 @@ export const GBFERN = (() => {
   }
   // ---------------- what a ray meets, what is near a point ----------------
   const ALLE = () => [
-    [RATSCHER.treeRecs || [], FERN],
+    [welt().treeRecs || [], FERN],
     [STRAUCHREG, STRAUCH],
   ];
   function treffer(o, d, weit = 300) {
