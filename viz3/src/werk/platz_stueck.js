@@ -214,6 +214,12 @@ export const WSTUECK = (() => {
       o,
     });
   }
+  // a place in the garden as the workshop was built
+  function zurueck(x, y) {
+    const B = Bw(),
+      q = um(x - B.pivot[0] - B.dx, y - B.pivot[1] - B.dy, -B.da);
+    return [q[0] + B.pivot[0], q[1] + B.pivot[1]];
+  }
   // the change that puts the piece's middle at x, y (metres of the garden) with heading az, with these choices – what is not given stays as it is in the draft
   function aenderung(key, v) {
     const S = von(key),
@@ -224,8 +230,8 @@ export const WSTUECK = (() => {
     if (Number.isFinite(v.az)) c.da = r2(n360(S.az - B.da - v.az + 180) - 180);
     if (Number.isFinite(v.x) && Number.isFinite(v.y)) {
       // back into the workshop as built, then into the heading the draft keeps its ways in
-      const q = um(v.x - B.pivot[0] - B.dx, v.y - B.pivot[1] - B.dy, -B.da),
-        f = um(q[0] + B.pivot[0] - S.P[0], q[1] + B.pivot[1] - S.P[1], grund());
+      const q = zurueck(v.x, v.y),
+        f = um(q[0] - S.P[0], q[1] - S.P[1], grund());
       [c.dx, c.dy] = f.map(r2);
     }
     return c;
@@ -240,6 +246,7 @@ export const WSTUECK = (() => {
     da,
     von,
     imBau: alsGebaut,
+    zurueck,
     kopfFest,
     rueckenFest,
     aenderung,

@@ -61,9 +61,18 @@ test('zu eng: ein Satz je Fall, frei bleibt still', () => {
     B = mach('b', 'ws-werkbank', 0, 0.44 + 0.4 + 0.315, 90);
   const L = WPREIN.eng([A, B]).filter(q => q.key === 'a');
   assert.equal(L[0].was, 'person');
-  assert.match(L[0].text, /davor bleiben nur 40 cm zum Stehen – Werkbank steht im Weg/);
+  assert.match(L[0].text, /davor bleiben nur 40 cm zum Stehen\. Im Weg: Werkbank\./);
   assert.equal(WPREIN.eng([A, mach('b', 'ws-werkbank', 0, 6, 270)]).length, 0, 'weit auseinander: nichts');
   assert.match(WPREIN.eng([A, mach('b', 'ws-werkbank', 0.2, 0.1, 90)])[0].text, /stehen ineinander/);
+  // a closed wall counts too, an open side does not
+  const G = { x: 0, y: -1, az: 90, l: 9, d: 4 }, // (its front wall 1 m before the saw's middle)
+    zuWand = o => WPREIN.eng([A], WPREIN.waende(Object.assign({ offen: o }, G))).map(q => q.text);
+  assert.match(zuWand([]).join(), /davor bleiben nur \d+ cm zum Stehen, dann kommt die Wand\./);
+  assert.deepEqual(
+    zuWand(['n']).filter(t => /davor/.test(t)),
+    [],
+    'vorn offen'
+  );
   // the nearest free place does not touch anything and leaves room to stand
   const E = Object.assign(mach(null, 'ws-werkbank', 0, 0, 90), { key: null }),
     p = WPREIN.suche(E, [A, B], null, [0, 0], { az: 90 });
