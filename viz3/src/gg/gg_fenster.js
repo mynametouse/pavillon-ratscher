@@ -205,10 +205,11 @@ export const GGFENSTER = (() => {
     merkeAn('ggfl', links && W.some(w => w.platz === 'links' && w.zu));
     merkeAn('gglinks', links);
     merkeAn('ggrechts', rechts);
-    const neben = eig && S.seite === 'links', // (the properties stand at the left, beside the library)
+    const daneben = eig && S.seite === 'links', // (the properties stand at the left, beside the library)
       // (the kit has its parts in a bar of its own and needs the room: the library folds while a building is open in it)
       kit = !!(window.GGFREI && window.GGFREI.id),
-      e = kit || (!links && F.eng(H.width, S.bib, eig && !neben ? [...B, eig] : B, neben ? eig[2] - eig[0] + 12 : 0));
+      e =
+        kit || (!links && F.eng(H.width, S.bib, eig && !daneben ? [...B, eig] : B, daneben ? eig[2] - eig[0] + 12 : 0));
     if (e !== S.eng) {
       S.eng = e;
       GG.bibliothek.eng(e);
