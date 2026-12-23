@@ -95,6 +95,7 @@ garden/baum_jung.js         # natur-baeume the young trees of today: stem, twigs
 garden/heute_reg.js         # garten-bestand (V20t) the small things of today as things of their own: group, colliders, seats (HEUTE)
 garden/garten_heute.js      # the garden of today: small things on Falko's photos of 26.10.2026 (brush pile, table, parasol, board, stack, logs)
 boot/laden_shader.js        # natur-laden the programs of the sun's shadow and of the passes over the picture made with the others, not in the first picture (LADESHADER)
+render/programme.js         # natur-fluss a shader program still being made holds up no picture; the loading screen waits for the first view's alone (PROGRAMME; ?noprogramme)
 render/render.js            # render pipeline, quality tiers, HDRI image light, baked GI (and its day/night mixing)
 garden/baum_ao.js           # natur-baeume leaves keep a quarter of the still picture's ambient occlusion – a crown has its own shade (BAUMAO)
 render/modes.js             # light moods day/gold/dusk, setMode (auto/night → time/daynight.js)

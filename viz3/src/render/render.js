@@ -20,6 +20,8 @@ import { pmrem, sun, sunDir } from '../garden/env.js';
 import { LADEBILDER } from '../boot/laden_bilder.js'; // laden
 import { LADESHADER } from '../boot/laden_shader.js'; // laden
 import { LADESTUFE } from '../boot/laden_stufe.js'; // laden
+import { MATRIZEN } from '../core/matrizen.js'; // v25-fluss
+import { PROGRAMME } from './programme.js'; // v25-fluss
 // v25-fluss: three says „level zero“ in the smoothing of the edges with a bias, for Direct3D a lookup with screen derivatives: it unrolled the four searches
 // along an edge. These pictures have one level – the same pixels
 for (const S of [SMAAWeightsShader, SMAABlendShader])
@@ -260,9 +262,30 @@ export function renderFrame(kind) {
   if (window.PREFRAME) window.PREFRAME();
   if (window.FIGSHADOW) window.FIGSHADOW();
   if (RENDER.draw && RENDER.draw(kind)) return; // feat/zeitreise-regie: the time journey draws its frame (one world or the split)
+  MATRIZEN.S.bewegt = kind === 'motion'; // v25-fluss: a moving picture does not ask after what is hidden and still
+  PROGRAMME.S.prueft = PROGRAMME.S.an && kind !== undefined && LOAD.ready; // … and none of the loop's pictures waits for a shader program
   if (kind === 'motion' && MOTION.level > 0 && MOTION.comp) MOTION.comp.render();
   else if (RENDER.composer) RENDER.composer.render();
   else R.render(scene, cam);
+  MATRIZEN.S.bewegt = PROGRAMME.S.prueft = false;
+}
+MATRIZEN.szene(scene); // v25-fluss
+{
+  // v25-fluss: may this kind of picture be read back? three asks the graphics card anew at every question (insekten_wiese.js: several a second),
+  // and the page stands still until the card has worked off all that waits. The answer never changes.
+  const C = R.capabilities;
+  for (const k of ['textureFormatReadable', 'textureTypeReadable']) {
+    const f = C[k],
+      ja = new Set();
+    C[k] = t => {
+      if (ja.has(t)) return true;
+      const a = f(t);
+      if (a) ja.add(t);
+      return a;
+    };
+  }
+  C.textureTypeReadable(THREE.HalfFloatType); // (asked now, while nothing waits yet)
+  C.textureTypeReadable(THREE.FloatType);
 }
 // ---- GPU preparation while the loading screen is visible: compile every shader in parallel, upload every texture, then time a few frames ----
 const nextFrame = () => new Promise(r => requestAnimationFrame(() => r()));
@@ -280,6 +303,7 @@ export const GLINFO = (() => {
 })();
 LATE.GLINFO = GLINFO;
 window.GLINFO = GLINFO;
+if (GLINFO.soft) PROGRAMME.aus(); // v25-fluss: no graphics card – everything made before the first picture, as before
 // V16b3: decided at once, not only after loading – every frame on a software renderer is cheap from the start
 if (GLINFO.soft && !TIER_USER && !OFFLINE && RENDER.tier !== 'schnell') applyTier('schnell', false);
 // and the sun's shadow map smaller and with the plain filter there: its one-time drawing took ~14 s on a PC without graphics card
@@ -329,11 +353,24 @@ async function compileShown(say, vorBild) {
   // world takes its next step (game/game.js), so that what follows the building phase (the lawn's map) is worked out once
   LADESHADER.schatten(rt);
   if (vorBild) vorBild();
+  // v25-fluss: where the driver works beside the page the loading screen waits only for what the first pictures show (render/programme.js makes the rest
+  // behind the start screen)
+  const bilder = () => {
+      LATE.applyCam();
+      renderFrame();
+      renderFrame('motion');
+    },
+    sicht = PROGRAMME.S.an ? LADESHADER.sicht(bilder) : null,
+    sichtM = sicht && sicht.size > 20 ? new Set([...sicht.values()].map(x => x[1])) : null;
   const objs = [],
     seen = new Set(),
     mats = o => (Array.isArray(o.material) ? o.material : [o.material]);
   scene.traverse(o => {
-    if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material && mats(o).some(m => m && !seen.has(m))) {
+    if (
+      (o.isMesh || o.isPoints || o.isLine || o.isSprite) &&
+      o.material &&
+      mats(o).some(m => m && !seen.has(m) && (!sichtM || sichtM.has(m)))
+    ) {
       mats(o).forEach(m => seen.add(m));
       objs.push(o);
     }
@@ -435,7 +472,44 @@ async function compileShown(say, vorBild) {
     await sleep(0);
   }
   if (ext) await settle(unterwegs, objs.length);
-  {
+  if (sichtM) {
+    // v25-fluss: the ways the visible things are drawn (instanced, skinned …), the shadow's programs and the passes', then the rest is written down
+    const n0 = progs().length,
+      hell = [...sicht.values()];
+    try {
+      R.setRenderTarget(rt);
+      for (const [o, m, g] of hell) LADESHADER.uebersetze(o, m, g, buehne);
+    } catch (e) {
+      console.warn('compile', e);
+    } finally {
+      R.setRenderTarget(null);
+    }
+    LADESHADER.schatten(rt);
+    LADESHADER.bild(bilder);
+    const noetig = new Set(progs().slice(n0));
+    for (const [, m] of hell) {
+      const mp = R.properties.get(m);
+      if (mp.programs) for (const p of mp.programs.values()) noetig.add(p);
+    }
+    await settle(
+      [...noetig].filter(p => !p._pavReady),
+      objs.length
+    );
+    const L = [],
+      da = new Set(sicht.keys());
+    scene.traverse(o => {
+      if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material || !o.geometry) return;
+      const a = LADESHADER.art(o, o.geometry);
+      for (const m of mats(o)) {
+        const k = m && m.uuid + '|' + a;
+        if (!m || da.has(k)) continue;
+        da.add(k);
+        L.push([o, m, o.geometry]);
+      }
+    });
+    PROGRAMME.rest(L, () => performance.now() - MOTION.lastMove > 400);
+    LOADLOG.note('Shader: ' + noetig.size + ' für das erste Bild, ' + L.length + ' Materialien danach', true);
+  } else {
     // (laden: one thing for every way a material is drawn – plain, instanced, skinned … – not all ten thousand)
     const da = new Set(),
       rest = [];
@@ -463,11 +537,7 @@ async function compileShown(say, vorBild) {
     // laden: the shadow's programs too, now for the garden as it will be shown, and those of the passes over the picture – made with the others
     // instead of one by one in the first picture
     LADESHADER.schatten(rt);
-    LADESHADER.bild(() => {
-      LATE.applyCam();
-      renderFrame();
-      renderFrame('motion');
-    });
+    LADESHADER.bild(bilder);
     await settle(
       progs().filter(p => !p._pavReady), // laden: those asked for while the files came as well (LADESHADER.frueh)
       objs.length

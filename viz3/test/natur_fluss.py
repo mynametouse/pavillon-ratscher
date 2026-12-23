@@ -6,6 +6,9 @@
 #             fourteen situations; the budget: 450 calls, 2.2 million triangles in the usual view, nothing over 50 ms once the garden is open
 # vergleich   the same for the states in viz3/extra/natur-fluss/basis.txt („name commit“ a line) and this one, side by side on one machine
 # profil      a readable build under Chrome's CPU profiler: which functions a picture's time goes to, and what the pieces over 50 ms were
+# bilder      the same moments drawn by the state named last in basis.txt and by this one, on the tiers „schnell“ and „mittel“: what is made cheaper must not
+#             be seen – the pictures side by side in out/natur_fluss, and how many of their points differ
+# programme   render/programme.js: the page opens with the first view's shader programs, makes the others behind the start screen, and none holds up a picture
 # wer         which things make the draw calls and the triangles, in the usual view: by material and by what they belong to
 import sys, os, json, time, re, subprocess, collections, bisect, socket
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import lib
@@ -58,17 +61,23 @@ def dist_daneben(ziel, aus=os.path.join(V3, 'dist')):
         if f in ('app.js', 'index.html', 'pavillon-ratscher.html') or re.match(r'(app|teil)[-.].*js$', f): continue
         if not os.path.lexists(os.path.join(ziel, f)): os.symlink(os.path.realpath(os.path.join(aus, f)), os.path.join(ziel, f))
 
-def seite(b, p, errs, tier='mittel', query=WEB):
+def seite(b, p, errs, tier='mittel', query=WEB, leerlauf=True):
     """the page at the laptop's size, opened, the clock at two in the afternoon and standing"""
     c = b.new_context(viewport={'width': 1280, 'height': 631}, device_scale_factor=1.5); pg = c.new_page(); lib.preset(pg, tier); pg.add_init_script(GPU)
     pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); pg.on('console', lambda m: errs.append('CONSOLE ' + m.text) if m.type == 'error' else None)
     pg.goto(f'http://localhost:{p}/index.html{query}', timeout=300000, wait_until='domcontentloaded')
     pg.wait_for_function("window.GAME && GAME.loaded && GAME.loaded()", timeout=1200000, polling=1000)
     pg.evaluate("window.MODUS && MODUS.choosing && MODUS.close(); if (window.DN && !DN.active) GAME.setMode('auto'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 840; CLOCK.setRate && CLOCK.setRate('stop'); DN.update(true); 0")
+    if leerlauf:
+        # what the start left to the graphics (here the processor: up to a minute of it) is done before anything is counted – else the first places measure its queue
+        t0 = time.time(); pg.evaluate("GAME.view(6.5, 9.5, KERN.ground(6.5, 9.5) + 1.62, 215, -4); GAME.render(); 0")
+        while time.time() - t0 < 100 and pg.evaluate("!!(window.LADEBILDER && LADEBILDER.S && LADEBILDER.S.nach > 0) || !!(window.PROGRAMME && PROGRAMME.S.an && (PROGRAMME.S.rest > 0 || PROGRAMME.S.offen > 0))"): pg.wait_for_timeout(1000)
+        for _ in range(3): pg.evaluate("(() => { const g = GAME.R.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); GAME.render(); return 0; })()"); pg.wait_for_timeout(1500)
+        print(f'   the graphics have caught up after {time.time() - t0:.0f} s', flush=True)
     return pg
 
-def messen(pg, orte, sek, still, leer, ankunft=1.5):
-    pg.evaluate(MEHR); pg.evaluate(f"Object.assign(FLUSS_OPT, {{ orte: {json.dumps(orte)}, sek: {sek}, still: {still}, ankunft: {ankunft}, leer: {json.dumps(leer)} }}); 0")
+def messen(pg, orte, sek, still, leer, ankunft=1.5, trotzdem=True):
+    pg.evaluate(MEHR); pg.evaluate(f"Object.assign(FLUSS_OPT, {{ orte: {json.dumps(orte)}, sek: {sek}, still: {still}, ankunft: {ankunft}, leer: {json.dumps(leer)}, trotzdem: {json.dumps(trotzdem)} }}); 0")
     print('  ', pg.evaluate(MESS), flush=True); t0 = time.time(); alt = ''
     while time.time() - t0 < 900:
         pg.wait_for_timeout(2000); s = json.loads(pg.evaluate("JSON.stringify({ l: FLUSS.laeuft, s: FLUSS.stand })"))
@@ -83,6 +92,8 @@ def tafel(name, e):
         b, s, a = o['bewegt'], o['still'], o['ankunft']
         print(f"   {o['ort']:13s} {b['aufrufe']['p50']:5d} (max {b['aufrufe']['max']:5d})  {b['dreiecke']['p50'] / 1e6:5.2f}  {b['seite']['mittel']:6.1f} {b['seite']['p95']:6.1f}  {b['zeichnen']:6.1f}   {b['lang']['n']:2d}/{b['lang']['max']:4d}  {s['lang']['n']:2d}/{s['lang']['max']:4d}  {a['lang']['n']:2d}/{a['lang']['max']:5d}  still {s['aufrufe']['max']:5d}  +{o['neueProgramme']} programs, {o['speicher']['js']} MB, {o['speicher']['texturen']} tex  {o['takte'][:4]}")
     if e.get('lang'): print('   longest:', e['lang'][:8])
+    for o in e['orte']:
+        if o.get('neu'): print(f"   new shader programs, {o['ort']}: " + ' · '.join(o['neu']))
     if e.get('fehler'): print('   faults:', e['fehler'][:8])
 
 # ---- which things make the calls: one picture, every draw written down with its material and the thing it belongs to
@@ -126,22 +137,69 @@ def profil_auswerten(P, nav, html, von, bis, lang):
         for j, (a, l) in enumerate(lang):
             if a <= ms <= a + l:
                 for x in set(K[sid]): stk[j][x] += d
-    print(f'   {summe:.0f} ms of work in {bis - von:.0f} ms')
+    print(f'   {summe:.0f} ms of work in {bis - von:.0f} ms'); global BAEUME; BAEUME = lambda: [baum(P, nav, nm, a, l) for a, l in lang]
     print('   self:  ' + '\n          '.join(f'{v:7.0f} {k}' for k, v in self_.most_common(40)))
     print('   whole: ' + '\n          '.join(f'{v:7.0f} {k}' for k, v in ganz.most_common(60) if not k.startswith(('(root)', '(program)'))))
     for (a, l), c in zip(lang, stk): print(f'   piece of {l:.0f} ms at {a - von:.0f}: ' + ' | '.join(f'{v:.0f} {k}' for k, v in c.most_common(16) if not k.startswith('(root)')))
+
+def baum(P, nav, nm, a, l):
+    """the calls of one long piece of work as a tree: what took at least a twentieth of it"""
+    E = {c: n['id'] for n in P['nodes'] for c in n.get('children', [])}; Z = {'n': '', 'ms': 0, 'k': {}}; t = P['startTime']; dt = P['timeDeltas']; wege = {}
+    for i, sid in enumerate(P['samples']):
+        t += dt[i]; ms = (t - nav * 1e6) / 1000
+        if not a <= ms <= a + l or nm[sid].startswith('(idle)'): continue
+        d = (dt[i + 1] if i + 1 < len(dt) else 0) / 1000
+        if sid not in wege:
+            k, q = [], sid
+            while q: k.append(nm[q]); q = E.get(q)
+            wege[sid] = k[::-1][1:]
+        Z['ms'] += d; q = Z
+        for n in wege[sid]: q = q['k'].setdefault(n, {'n': n, 'ms': 0, 'k': {}}); q['ms'] += d
+    print(f'   piece of {l:.0f} ms:')
+    def geh(z, tief):
+        for q in sorted(z['k'].values(), key=lambda x: -x['ms']):
+            if q['ms'] < max(8, 0.05 * Z['ms']) or tief > 24: continue
+            namen = [q['n']]
+            while len(q['k']) and max(x['ms'] for x in q['k'].values()) > 0.93 * q['ms'] and len(namen) < 12: q = max(q['k'].values(), key=lambda x: x['ms']); namen.append(q['n'])
+            print('      ' + '  ' * tief + f"{q['ms']:.0f} " + ' > '.join(x.split(':')[0] for x in namen)[:300]); geh(q, tief + 1)
+    geh(Z, 0)
 
 STAND = "JSON.stringify([GAME.P.mode, GAME.P.x, GAME.P.y, GAME.P.yaw, Math.round(CLOCK.t % 1440), GBAU.on, GBAU.state.items.length, requestAnimationFrame.toString().length, GAME.R.info.autoReset])"
 if 'laptop' in WAS:
     errs = []
     with lib.browser() as b:
-        pg = seite(b, port, errs); vor = pg.evaluate(STAND)
+        pg = seite(b, port, errs, leerlauf=False); vor = pg.evaluate(STAND); LADE = lambda q: q.evaluate("JSON.stringify(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)]))"); lade = LADE(pg)
         e = messen(pg, ['tor', 'garten', 'bungalow', 'wiese', 'abend', 'planer'], 5, 2, False, 2); json.dump(e, open(os.path.join(OUT, 'laptop.json'), 'w'), indent=1); tafel('as on the laptop (software graphics: the times say nothing)', e)
-        nach = pg.evaluate(STAND)
+        nach = pg.evaluate(STAND); pg.wait_for_timeout(2500)
         ck('the measuring script gives one JSON with six places', len(e['orte']) == 6 and all('bewegt' in o and o['bewegt']['aufrufe']['p50'] > 0 for o in e['orte']), json.dumps([o['ort'] for o in e['orte']]) + ' ' + str(e.get('fehler')))
         ck('… with the machine, the start and the memory', e['rechner']['kerne'] and e['start']['fertig'] and e['start']['aufbau'] and e['orte'][0]['speicher']['js'], json.dumps(e['start'])[:400])
         ck('… and puts everything back', vor == nach, f'{vor} → {nach}'); ck('… without a fault', not e['fehler'], str(e['fehler'])); ck('one can read it in 20 kB', len(json.dumps(e)) < 20000, str(len(json.dumps(e))))
+        ck('… the browser\'s store too', LADE(pg) == lade, 'keys before and after differ')
+        # the screen off: one picture a second – it stops at once, says why, and keeps the start and the machine
+        pg.evaluate("window.__raf = requestAnimationFrame; window.requestAnimationFrame = f => setTimeout(() => __raf(f), 900); 0"); g = messen(pg, ['tor'], 1, 1, False, 1, trotzdem=False); pg.evaluate("window.requestAnimationFrame = __raf; 0")
+        ck('the screen off (one picture a second): it stops and says so, the start is there', 'unter 20 Bildern' in str(g.get('abgebrochen')) and g['orte'] == [] and g['start']['fertig'], json.dumps(g)[:200])
         x = pg.evaluate("(() => new Promise(r => { const f = GAME.R.info.render.frame; GAME.P.yaw += 5; GAME.render(); setTimeout(() => r(GAME.R.info.render.frame - f), 6000); }))()"); ck('the garden runs on afterwards', x > 0, str(x))
+    ck.errors(errs)
+
+if 'programme' in WAS:
+    # render/programme.js: the loading screen waits for the first view's shader programs only, the rest comes behind the start screen; one that is not ready holds up nothing
+    errs = []
+    with lib.browser() as b:
+        pg = seite(b, port, errs, leerlauf=False); J = lambda js: json.loads(pg.evaluate(f'JSON.stringify({js})')); P = J('PROGRAMME.S'); n = J('GAME.R.info.programs.length'); print('   at the opening:', json.dumps(P), n, 'programs;', [x[1] for x in J('LOADLOG.steps') if x[1].startswith('Shader: ')], flush=True)
+        ck('the page opens before the last program is made', P['an'] and P['rest'] > 100, json.dumps(P)); t0 = time.time()
+        while time.time() - t0 < 240 and pg.evaluate('PROGRAMME.S.rest > 0 || PROGRAMME.S.offen > 0'): pg.wait_for_timeout(1000)
+        P = J('PROGRAMME.S'); m = J('GAME.R.info.programs.length'); ck('the others are made in the background', P['rest'] == 0 and P['offen'] == 0 and m > n, f'{n} → {m} programs in {time.time() - t0:.0f} s, {json.dumps(P)}')
+        # a picture of the loop shows what the complete one shows
+        ZAHL = "(k => { const R = GAME.R, f = R.renderBufferDirect; let n = 0; R.renderBufferDirect = function (c, s, g, m, o, gr) { if (s === GAME.scene) n++; return f.call(this, c, s, g, m, o, gr); }; const a = PROGRAMME.S.ausgelassen; try { k === null ? GAME.shot() : 0; } finally { if (k === null) R.renderBufferDirect = f; } window.__zaehl = { get n() { return n; }, aus: () => (R.renderBufferDirect = f, PROGRAMME.S.ausgelassen - a) }; return n; })"
+        voll = pg.evaluate(f"(() => {{ GAME.view(6.5, 9.5, KERN.ground(6.5, 9.5) + 1.62, 215, -4); GAME.step(0.1); return {ZAHL}(null); }})()"); pg.evaluate(f"{ZAHL}(1); GAME.render(); 0"); pg.wait_for_timeout(9000); z = J('[__zaehl.n, __zaehl.aus()]')
+        ck('… and the pictures of the loop leave nothing out any more', z[0] >= voll * 0.95 and z[1] == 0, f'{z} against {voll} draws in one complete picture')
+        # something with a program nobody has: left out until it is there, a painted thing keeps its old coat meanwhile, the page does not stand still
+        pg.evaluate("""(() => { const T = GAME.scene.children.find(o => o.isMesh && o.material && o.material.isMeshStandardMaterial).material.constructor, M = (k, c) => { const m = new T({ color: c }); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight *= 0.999' + k + ';\\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'probe' + k; return m; };
+          const v = GAME.scene.children.find(o => o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && o.material.isMeshStandardMaterial && o.geometry.attributes.uv && o.geometry.attributes.normal && o.geometry.attributes.position.count < 3000), k = new v.constructor(v.geometry.clone(), v.material); k.name = 'probe'; k.frustumCulled = false; k.userData.noMerge = true; GAME.scene.add(k); window.__P = { k, M, L: [] };
+          const o = new PerformanceObserver(l => { for (const e of l.getEntries()) __P.L.push(Math.round(e.duration)); }); o.observe({ type: 'longtask' }); GAME.render(); })(); 0"""); pg.wait_for_timeout(6000)
+        pg.evaluate("(() => { const S = PROGRAMME.S; __P.a = [S.ausgelassen, S.alt]; __P.k.material = __P.M(1, 0xff0000); GAME.render(); })(); 0"); pg.wait_for_timeout(8000); z = J("({ a: __P.a, b: [PROGRAMME.S.ausgelassen, PROGRAMME.S.alt], offen: PROGRAMME.S.offen, da: !!GAME.R.properties.get(__P.k.material).currentProgram, neu: __P.k._pavMat === __P.k.material, lang: __P.L })"); print('   a thing painted with a new program:', json.dumps(z), flush=True)
+        ck('a painted thing gets its new coat as soon as the program is there', z['da'] and z['neu'] and z['offen'] == 0, json.dumps(z)); pg.evaluate("GAME.scene.remove(__P.k); GAME.render(); 0")
+        ck('no faults', not J('PROGRAMME.S').get('fehler') and not J('LADESHADER.S').get('fehler'), json.dumps([J('PROGRAMME.S').get('fehler'), J('LADESHADER.S').get('fehler')]))
     ck.errors(errs)
 
 if 'zahlen' in WAS or 'wer' in WAS:
@@ -187,6 +245,40 @@ if 'vergleich' in WAS:
     finally:
         for q in Q: q.terminate()
 
+if 'bilder' in WAS:
+    name, sha = [z.split()[:2] for z in open(os.path.join(V3, 'extra', 'natur-fluss', 'basis.txt')) if z.strip() and not z.startswith('#')][-1]; W = '/tmp/fluss_' + sha[:9]
+    if not os.path.isdir(os.path.join(W, 'viz3')):
+        subprocess.run(['git', '-C', ROOT, 'fetch', '-q', '--depth', '1', 'origin', sha], check=False); subprocess.run(['git', '-C', ROOT, 'worktree', 'add', '-q', '--detach', W, sha], check=True)
+    if not os.path.exists(os.path.join(W, 'viz3', 'node_modules')): os.symlink(os.path.realpath(os.path.join(V3, 'node_modules')), os.path.join(W, 'viz3', 'node_modules'))
+    dist_daneben(os.path.join(W, 'viz3', 'dist')); r = subprocess.run([sys.executable, 'build.py', '--fast', '--min'], cwd=os.path.join(W, 'viz3'), capture_output=True, text=True); ck(f'the build {name}', r.returncode == 0, (r.stderr or '')[-200:])
+    q = server(port + 2, os.path.join(W, 'viz3', 'dist')); B = {}
+    # (the same luck for both: what stands about by chance stands in the same places)
+    WUERFEL = "(() => { let s = 7; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })(); 0"
+    ORTE_B = (('garten', "GAME.view(6.5, 9.5, KERN.ground(6.5, 9.5) + 1.62, 215, -4)"), ('wiese', "GAME.view(-6, -12, KERN.ground(-6, -12) + 1.62, 40, -4)"), ('bungalow', "GAME.go('bungalow')"), ('abend', "CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 1300; DN.update(true); GAME.view(6.5, 9.5, KERN.ground(6.5, 9.5) + 1.62, 215, -4)"),
+              ('vogel', "CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 840; DN.update(true); KERN.scenario('gartenbau').run(); GG.ansicht('vogel', { ganz: true })"))
+    try:
+        for tier in ('schnell', 'mittel'):
+            for st, p in ((name, port + 2), ('jetzt', port)):
+                errs = []
+                with lib.browser() as b:
+                    pg = seite(b, p, errs, tier); pg.evaluate('window.FREEZE = true; ' + WUERFEL)
+                    for ort, js in ORTE_B:
+                        pg.evaluate(js + '; for (let i = 0; i < 12; i++) GAME.step(0.05); 0'); pg.wait_for_timeout(2500); pg.evaluate('for (let i = 0; i < 6; i++) GAME.step(0.05); GAME.shot(); 0')
+                        d = pg.evaluate("(() => { GAME.shot(); return document.querySelector('#stage canvas').toDataURL('image/png'); })()"); B[(tier, ort, st)] = d; lib.shot(pg, OUT, f'{tier}_{ort}_{st}')
+                ck(f'{st}, {tier}: no uncaught page errors', not [x for x in errs if x.startswith('PAGEERR')], str(errs[:2])[:300])
+        with lib.browser() as b:
+            pg = b.new_page()
+            for tier in ('schnell', 'mittel'):
+                for ort, _ in ORTE_B:
+                    z = pg.evaluate("""async ([a, b]) => { const L = async u => { const i = new Image(); i.src = u; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return [c, x.getImageData(0, 0, i.width, i.height)]; };
+                      const [ca, A] = await L(a), [, C] = await L(b); if (A.width !== C.width || A.height !== C.height) return null; let n = 0, m = 0, su = 0; const D = new ImageData(A.width, A.height); for (let i = 0; i < A.data.length; i += 4) { const d = Math.max(Math.abs(A.data[i] - C.data[i]), Math.abs(A.data[i + 1] - C.data[i + 1]), Math.abs(A.data[i + 2] - C.data[i + 2]));
+                      if (d > 12) n++; m = Math.max(m, d); su += A.data[i + 1] - C.data[i + 1]; D.data[i] = D.data[i + 1] = D.data[i + 2] = Math.min(255, d * 4); D.data[i + 3] = 255; } ca.getContext('2d').putImageData(D, 0, 0); return [n / (A.data.length / 4), m, su / (A.data.length / 4), ca.toDataURL('image/jpeg', 0.8)]; }""", [B[(tier, ort, name)], B[(tier, ort, 'jetzt')]])
+                    if z is None: ck(f'{tier}, {ort}: the same size', False); continue
+                    import base64; open(os.path.join(OUT, f'{tier}_{ort}_unterschied.jpg'), 'wb').write(base64.b64decode(z[3].split(',')[1]))
+                    # (wind, water, birds and clouds never stand in quite the same place: a few hundredths; the light over all must be the same)
+                    ck(f'{tier}, {ort}: the same picture', z[0] < 0.08 and abs(z[2]) < 1.0, f'{z[0] * 100:.2f} % of the points differ by more than 12 of 255 (most {z[1]}), mean brightness {z[2]:+.2f}')
+    finally: q.terminate()
+
 if 'profil' in WAS:
     klar = os.path.join(V3, 'dist_klar'); dist_daneben(klar)
     r = subprocess.run([sys.executable, 'build.py', '--fast'], cwd=V3, env=dict(os.environ, DIST='dist_klar'), capture_output=True, text=True); print((r.stdout or r.stderr).strip()[-160:]); ck('readable build', r.returncode == 0)
@@ -198,7 +290,7 @@ if 'profil' in WAS:
                 pg.evaluate("window.__L = []; window.__O && __O.disconnect(); window.__O = new PerformanceObserver(l => { for (const e of l.getEntries()) __L.push([e.startTime, e.duration]); }); __O.observe({ type: 'longtask' }); 0")
                 cdp.send('Profiler.start'); a = pg.evaluate('performance.now()'); e = messen(pg, orte, 6, 2, True); z = pg.evaluate('performance.now()'); pg.wait_for_timeout(300)
                 P = cdp.send('Profiler.stop')['profile']; nav = {x['name']: x['value'] for x in cdp.send('Performance.getMetrics')['metrics']}['NavigationStart']; tafel(name, e)
-                L = sorted(json.loads(pg.evaluate('JSON.stringify(__L)')), key=lambda x: -x[1])[:8]; print(f'\n== {name}: where the time goes'); profil_auswerten(P, nav, os.path.join(klar, 'index.html'), a, z, L)
+                L = sorted(json.loads(pg.evaluate('JSON.stringify(__L)')), key=lambda x: -x[1])[:8]; print(f'\n== {name}: where the time goes'); profil_auswerten(P, nav, os.path.join(klar, 'index.html'), a, z, L); BAEUME()
         ck('measured under the profiler', True); ck.errors(errs)
     finally: q.terminate()
 ck.done()

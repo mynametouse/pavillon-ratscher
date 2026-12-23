@@ -9,8 +9,9 @@
 //   zeichnen   ms of that inside three's render(), over all passes            grafik   ms of the graphics card (where the browser tells)
 //   aufrufe, dreiecke   draw calls and triangles of all passes of the picture, shadow included
 // and beside: pieces of work over 50 ms, which of the world's callbacks cost most, new shader programs, memory. Then the start, from the load log.
-// It changes nothing that is kept: position, light and clock are put back, the planner is entered and left, the draft is not touched.
-// Works from V22h on. Options before pasting: window.FLUSS_OPT = { orte: ['tor', 'abend'], sek: 6, still: 2.5, leer: true } – leer: nothing is drawn, only
+// It changes nothing that is kept: position, light and clock are put back, the planner is entered and left, the draft and the browser's store are as before.
+// It stops after a second when the screen is off or the window covered (under 20 pictures a second): then only machine, start and shaders are in the JSON.
+// Works from V22h on. Options before pasting: window.FLUSS_OPT = { orte: ['tor', 'abend'], sek: 6, still: 2.5, leer: true, trotzdem: true } – leer: nothing is drawn, only
 // counted and computed (for the tests on GitHub, where the processor would have to draw: viz3/test/natur_fluss.py).
 (() => {
   const W = window,
@@ -242,6 +243,24 @@
         .sort((a, b) => b[1] - a[1])
         .slice(0, 8);
 
+  // who needs a shader program that was not there before: the material, and what wears it
+  function werNeu(alt) {
+    const wer = new Map();
+    G.scene.traverse(o => {
+      for (const m of o.material ? [].concat(o.material) : []) {
+        const q = R.properties.get(m).programs;
+        if (!q || !q.values) continue;
+        for (const p of q.values())
+          if (!alt.has(p) && !wer.has(p)) {
+            let a = o;
+            while (a && !a.name) a = a.parent;
+            wer.set(p, (m.name || m.type) + ' @ ' + ((a && a.name) || o.type));
+          }
+      }
+    });
+    return R.info.programs.filter(p => !alt.has(p)).slice(0, 14).map(p => (wer.get(p) || p.name || '?').slice(0, 60));
+  }
+
   // ---- the start, out of the load log
   function start() {
     const L = W.LOADLOG || { steps: [], errs: [] },
@@ -289,7 +308,18 @@
     return { mitHinweis: n, von: R.info.programs.length, was: Object.entries(z).sort((a, b) => b[1].length - a[1].length).slice(0, 8).map(([k, v]) => [k, v.length, v.slice(0, 6)]) };
   }
 
-  // ---- as it was
+  // ---- as it was (the browser's store as well: the first key pressed on foot leaves a mark there, the planner another)
+  const laden = () => {
+      const m = new Map();
+      for (let i = 0; i < localStorage.length; i++) m.set(localStorage.key(i), localStorage.getItem(localStorage.key(i)));
+      return m;
+    },
+    lade0 = versuch('Speicher', laden) || null;
+  function ladeZurueck() {
+    if (!lade0) return;
+    for (const k of laden().keys()) if (!lade0.has(k)) localStorage.removeItem(k);
+    for (const [k, v] of lade0) if (localStorage.getItem(k) !== v) localStorage.setItem(k, v);
+  }
   const A = {
     p: { mode: P.mode, x: P.x, y: P.y, feet: P.feet, yaw: P.yaw, pitch: P.pitch, az: P.az, el: P.el, r: P.r, tgt: P.tgt && [...P.tgt] },
     uhr: W.CLOCK ? ((CLOCK.t % 1440) + 1440) % 1440 : 0,
@@ -312,12 +342,15 @@
       if (W.KERN && KERN.profile) KERN.profile(false);
       G.render();
     });
+    // (what the planner still puts away a moment later is put back too)
+    versuch('Speicher', ladeZurueck);
+    setTimeout(() => versuch('Speicher', ladeZurueck), 1500);
   }
 
   async function lauf() {
     const t0 = now(),
       E = {
-        werkzeug: 'fluss_laptop 1',
+        werkzeug: 'fluss_laptop 2',
         zeit: new Date().toISOString(),
         version: W.PAV_BUILD || null,
         optionen: { sek: O.sek, still: O.still, leer: O.leer },
@@ -347,13 +380,23 @@
     const takt = await phaseMachen('takt', 'leer', 0.7);
     E.rechner.takt_ms = r1(teil(takt.bilder.slice(2).map(x => x[0]), 0.5));
     E.orte = [];
+    // the screen off, the window covered or on another desk: the browser asks for one picture a second – what is measured then says nothing about how
+    // it runs. The machine, the start and the shaders above are right all the same.
+    if (!O.trotzdem && (takt.bilder.length < 11 || E.rechner.takt_ms > 50 || document.visibilityState !== 'visible')) {
+      E.abgebrochen = `Bildschirmtakt unter 20 Bildern je Sekunde (${takt.bilder.length} Bilder in 0,7 s): Bildschirm aus, Fenster verdeckt oder gedrosselt? Bitte Bildschirm an, Fenster nach vorn und noch einmal einfügen. Rechner, Start und Übersetzer unten stimmen trotzdem.`;
+      E.kurz = [E.abgebrochen];
+      E.fehler = F.fehler;
+      E.dauer_s = r1((now() - t0) / 1000);
+      return E;
+    }
     for (const k of O.orte) {
       const o = ORTE[k];
       if (!o) continue;
       F.stand = o.name + ' (' + (E.orte.length + 1) + ' von ' + O.orte.length + ')';
       console.log('fluss: ' + F.stand);
       const e = { ort: k, name: o.name },
-        pr0 = R.info.programs.length;
+        pr0 = R.info.programs.length,
+        prAlt = new Set(R.info.programs);
       await (async () => {
         versuch(k + ' hin', o.hin);
         G.render();
@@ -366,7 +409,7 @@
         if (W.KERN && KERN.profile) KERN.profile(false);
         const s = await phaseMachen(k, 'still', O.still);
         await warte(60); // the last pieces of work are reported a little later
-        Object.assign(e, { ankunft: zahlen(a), bewegt: zahlen(b), still: zahlen(s), takte: t, neueProgramme: R.info.programs.length - pr0, speicher: speicher() });
+        Object.assign(e, { ankunft: zahlen(a), bewegt: zahlen(b), still: zahlen(s), takte: t, neueProgramme: R.info.programs.length - pr0, neu: versuch('neue Programme', () => werNeu(prAlt)), speicher: speicher() });
       })().catch(x => F.fehler.push(k + ': ' + String((x && x.message) || x).slice(0, 140)));
       if (o.weg) {
         versuch(k + ' weg', o.weg);
@@ -398,14 +441,14 @@
   lauf()
     .catch(e => {
       F.fehler.push('Abbruch: ' + String((e && e.stack) || e).slice(0, 300));
-      return { werkzeug: 'fluss_laptop 1', abgebrochen: true, fehler: F.fehler };
+      return { werkzeug: 'fluss_laptop 2', abgebrochen: true, fehler: F.fehler };
     })
     .then(E => {
       zurueck();
       F.ergebnis = E;
       F.laeuft = false;
-      F.stand = 'fertig';
-      console.log('fluss: fertig\n' + (E.kurz || []).join('\n') + '\n\n' + JSON.stringify(E));
+      F.stand = E.abgebrochen ? 'abgebrochen' : 'fertig';
+      console.log('fluss: ' + (E.abgebrochen ? 'abgebrochen' : 'fertig') + '\n' + (E.kurz || []).join('\n') + '\n\n' + JSON.stringify(E));
     });
   return 'läuft, etwa ' + Math.round(8 + O.orte.length * (O.sek + O.still + O.ankunft + 1.2)) + ' s – bitte Maus, Tasten und Fenster in Ruhe lassen. Danach: copy(JSON.stringify(FLUSS.ergebnis))';
 })();

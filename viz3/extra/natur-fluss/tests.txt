@@ -1,4 +1,5 @@
-# natur-fluss: does it run smoothly (docs/features/natur-fluss.md) – three states side by side, where the time goes, and the script for the laptop
-natur_fluss:vergleich
-natur_fluss:profil,wer
-natur_fluss:laptop
+# natur-fluss: does it run smoothly (docs/features/natur-fluss.md) – this state counted and beside V24 as pictures; where the time goes, the shader programs
+# made behind the start screen, the script for the laptop; and the small things in few draw calls (render/farb_buendel.js) after its nets were joined
+natur_fluss:zahlen,bilder
+natur_fluss:profil,programme,laptop
+farb_buendel
