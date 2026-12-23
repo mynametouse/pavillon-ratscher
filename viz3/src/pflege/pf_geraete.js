@@ -173,6 +173,22 @@ export const PFGERAET = (() => {
       ort: 'ecke',
       anbieten: false, // (who wants less work is not offered animals)
     },
+    // v25-roboter (pflege/rob_karre.js): it carries what one would push
+    karre: {
+      typ: 'pf-karre',
+      name: 'Schubkarre, die mitkommt',
+      tut: ['tragen'],
+      spart: c => ({ laub: ((c.h && c.h.laub) || 0) * 0.15, beet: Math.min(2, ((c.h && c.h.beet) || 0) * 0.05) }),
+      wh: 40,
+      liter: 0,
+      preis: [850, 1900],
+      braucht: [], // (its battery is charged at the house)
+      grenze: 'Auf nassem Hang rutscht sie, und durch die Gartentür muss man sie lenken.',
+      stand: 'versuch',
+      quelle: 'angenommen',
+      zeit: { immer: false, mon: [1, 12], von: 0, bis: 24, tage: [0, 1, 2, 3, 4, 5, 6], wort: 'steht bereit' },
+      anbieten: false,
+    },
     // v25-roboter (pflege/rob_wasser.js): the clock that opens one circle after the other
     ventilkasten: {
       typ: 'pf-ventile',

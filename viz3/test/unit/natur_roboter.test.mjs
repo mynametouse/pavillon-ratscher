@@ -11,6 +11,7 @@ const { ROBERNTE } = await import('../../src/pflege/rob_ernte.js');
 const { ROBGLAS } = await import('../../src/pflege/rob_glas.js');
 const { ROBHUEHNER } = await import('../../src/pflege/rob_huehner.js');
 const { ROBARM } = await import('../../src/pflege/rob_arm.js');
+const { ROBKARRE } = await import('../../src/pflege/rob_karre.js');
 const { PFGERAET } = await import('../../src/pflege/pf_geraete.js');
 const { VSWFORM } = await import('../../src/vs/vs_wasser_form.js');
 const { GBBAU } = await import('../../src/gbau/gb_bau.js');
@@ -174,6 +175,7 @@ const bauten = [
   ['pf-netz', { w: 3.6, d: 3.8 }],
   ['pf-huehner', {}],
   ['pf-erntearm', {}],
+  ['pf-karre', {}],
   ['gewaechshaus', { klima: 'wachs' }],
 ];
 for (const [typ, o] of bauten)
@@ -410,6 +412,34 @@ test('der Erntearm: erreicht jede Tomate, der Weg hat keinen Sprung, die Hand ko
     assert.ok(K[2] > M.zr + 0.15 && K[2] < M.zr + 0.32);
     von = L[L.length - 1][1];
   }
+});
+test('die Schubkarre: fährt den gegangenen Weg nach, hält Abstand, fährt nie über ihn hinaus, wartet nach einem Sprung', () => {
+  const Z = ROBKARRE.neu(0, -1.5, 0),
+    W = [];
+  // straight on, round a corner, back again
+  const weg = t => (t < 8 ? [0, t] : t < 14 ? [t - 8, 8] : t < 20 ? [6, 8 - (t - 14)] : [6, 2]);
+  let naechst = 9,
+    neben = 0,
+    p0 = [Z.x, Z.y];
+  for (let t = 0; t < 27; t += 0.05) {
+    const p = weg(t);
+    W.push(p);
+    ROBKARRE.merke(Z, p[0], p[1]);
+    ROBKARRE.folge(Z, p[0], p[1], 0.05);
+    naechst = Math.min(naechst, Math.hypot(Z.x - p[0], Z.y - p[1]));
+    assert.ok(Math.hypot(Z.x - p0[0], Z.y - p0[1]) < 0.11, 'kein Sprung');
+    p0 = [Z.x, Z.y];
+    if (t > 2) neben = Math.max(neben, Math.min(...W.map(w => Math.hypot(w[0] - Z.x, w[1] - Z.y))));
+  }
+  assert.ok(naechst > 0.95, 'kommt ihm bis ' + naechst.toFixed(2) + ' m nah');
+  assert.ok(neben < 0.55, 'weicht ' + neben.toFixed(2) + ' m vom Weg ab');
+  nah(Math.hypot(Z.x - 6, Z.y - 2), 1.55, 0.35, 'am Ende dahinter');
+  nah(Z.v, 0, 0.02, 'steht');
+  // he is somewhere else at once: it stays, and comes when it is fetched
+  ROBKARRE.merke(Z, 30, 30);
+  assert.ok(Z.wartet && !Z.spur.length);
+  ROBKARRE.merke(Z, Z.x + 1, Z.y);
+  assert.ok(!Z.wartet);
 });
 test('das Glashaus aus einem alten Plan bleibt, wie es war; „von selbst“ ist eine Wahl', () => {
   assert.equal(GBKAT.opts('gewaechshaus', {}).klima, 'hand');

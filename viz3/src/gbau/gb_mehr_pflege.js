@@ -10,6 +10,7 @@ import { ROBWASSER } from '../pflege/rob_wasser.js';
 import { ROBERNTE } from '../pflege/rob_ernte.js';
 import { ROBHUEHNER } from '../pflege/rob_huehner.js';
 import { ROBARM } from '../pflege/rob_arm.js';
+import { ROBKARRE } from '../pflege/rob_karre.js';
 import { ROBWERK } from '../pflege/rob_werk.js';
 export const PFLEGEDING = (() => {
   const stueck = (K, bez, n = 1, e = 'Stück') => K.fl('Versorgung', bez, n, e);
@@ -207,6 +208,15 @@ export const PFLEGEDING = (() => {
           vs: { art: 'huehner', anschl: [], w: () => ({}), bedarf: () => [] },
         }
       ),
+      T(
+        'pf-karre',
+        'Schubkarre, die mitkommt (Versuch)',
+        'Zwei Motoren in den Rädern, ein Akku unter der Mulde und vorn ein Auge: Sie fährt den Weg nach, den man gegangen ist, einen guten Meter hinter einem her. Elektrische Karren gibt es, eine, die von selbst folgt, ist ein Versuch.',
+        [0.72, 1.3, 0.95],
+        {
+          vs: { art: 'karre', anschl: [], w: () => ({}), bedarf: () => [] },
+        }
+      ),
     ];
   };
   const klein = {
@@ -302,6 +312,18 @@ export const PFLEGEDING = (() => {
       stueck(K, 'Futterautomat und Tränke für eine Woche', 1, 'Satz');
       stueck(K, 'Geflügeldraht mit Pfosten und Tor', 13, 'm');
       stueck(K, 'Huhn, legereif', 4);
+      B.phasen = phasen(T0);
+      return Object.assign(fertig(B, q), { bare: false });
+    },
+    'pf-karre': (K, T0, o, B) => {
+      const q = ROBKARRE.bau(K);
+      K.phase(1);
+      stueck(K, 'Gestell aus Stahlrohr mit Nabenmotoren', 1, 'Satz');
+      stueck(K, 'Akku 36 V für die Schubkarre');
+      K.phase(2);
+      stueck(K, 'Mulde aus Stahlblech, 90 l');
+      K.phase(3);
+      stueck(K, 'Doppelkamera mit kleinem Rechner', 1, 'Satz');
       B.phasen = phasen(T0);
       return Object.assign(fertig(B, q), { bare: false });
     },

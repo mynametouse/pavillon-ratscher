@@ -330,6 +330,7 @@ pflege/rob_glas.js           # v25-roboter … a greenhouse that looks after its
 pflege/rob_ernte.js          # v25-roboter … a harvest that comes to you: a net under the tree, chute, crate, an apple's way – pure (ROBERNTE)
 pflege/rob_huehner.js        # v25-roboter … a hen house on legs: hatch, ramp, nest, a run – pure (ROBHUEHNER)
 pflege/rob_arm.js            # v25-roboter … a trial: an arm on a rail picks tomatoes into a crate; its joints, its way – pure (ROBARM)
+pflege/rob_karre.js          # v25-roboter … a trial: a wheelbarrow that comes along; the walker's trail and how it drives there – pure (ROBKARRE)
 pflege/rob_werk.js           # v25-roboter … how the helpers are put up, step by step: the words – pure, imports nothing (ROBWERK)
 gbau/gb_mehr_pflege.js       # v25-roboter devices that mow, water, weed and help with the harvest, for the catalogue – pure (PFLEGEDING)
 gbau/gb_mehr.js            # natur gathers the types that live in files of their own – pure (GBMEHR)
@@ -431,6 +432,7 @@ pflege/rob_leben_glas.js    # v25-roboter … the greenhouse opens its sashes as
 pflege/rob_leben_ernte.js   # v25-roboter … apples fall, roll down the net into the crate; shaking the tree, emptying the crate (ROBERNTELEBEN)
 pflege/rob_leben_huehner.js # v25-roboter … hens in their run: the hatch with the sun, scratching, a handful of grain, eggs, up the ramp at dusk (ROBHUEHNERLEBEN)
 pflege/rob_leben_arm.js     # v25-roboter … the trial arm at work: drives, looks, grips, turns, lays down; the red button, the crate (ROBARMLEBEN)
+pflege/rob_leben_karre.js   # v25-roboter … the wheelbarrow comes along: „Karre mitnehmen“, the trail, leaning with the ground (ROBKARRELEBEN)
 vs/vs_strom_messen.js       # natur-strom … a meter in the hand: two tips on a point, what is there now, one sentence (VSMESSEN)
 # feat/garten-zonen: the place finder below this line
 gbau/gb_zonen.js            # feat/garten-zonen where a thing fits: the adviser asked cell by cell, two layers, coarse first – pure (GBZONEN)
