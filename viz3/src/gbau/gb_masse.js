@@ -124,10 +124,15 @@ export const GBMASSE = (() => {
       : /(e|ung|wand|bank|sauna|pergola)$/i.test(kurz(name))
         ? 'f'
         : 'm');
+  // v25-menue: „Breiter Holzsessel“ → „zum Breiten Holzsessel“, „Alte Gartenbank“ → „zur Alten Gartenbank“ (not „Reihe Bücher“: only what is an adjective)
+  const EIGEN =
+    /^(Alt|Bepflanzt|Breit|Bunt|Eigen|Fein|Gedeckt|Geschnitzt|Gestapelt|Groß|Hoh|Klein|Kurz|Lang|Leis|Neu|Niedrig|Offen|Rot|Rund|Schmal|Schwarz|Überdacht|Weiß|Wild)(er|es|e) (?=[A-ZÄÖÜ])/;
   const zu = (name, g) =>
     g === 'p'
       ? 'zu den ' + name + 'n' // garten-wasser2: a plural – „zu den Trittsteinen“
-      : (g === 'f' ? 'zur ' : g === 'm' || g === 'n' ? 'zum ' : 'bis ') + name;
+      : g === 'f' || g === 'm' || g === 'n'
+        ? (g === 'f' ? 'zur ' : 'zum ') + String(name).replace(EIGEN, '$1en ')
+        : 'bis ' + name;
   // metres for a label: one decimal; two where one would round a distance up to a whole or half metre – the adviser's limits (3 m to
   // the boundary, 1 m between things, the hedges' 0.5 m, 1 m, 2 m) are never said where they are not kept: 2.96 is „2,96“, 0.98 „0,98“
   const meter = d => {
