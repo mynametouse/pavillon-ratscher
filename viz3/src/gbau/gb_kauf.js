@@ -53,6 +53,7 @@ export const GBKAUF = (() => {
     [/^steinplatte/i, 25, 40],
     [/^klinker/i, 0.9, 3.4],
     // ---- fixings
+    [/sparrenanker/i, 2.8, 0.2],
     [
       /tellerkopf|holzbauschraube|rahmenschraube|schlossschraube|schlüsselschraube|schrauben? m\d|schrauben? mit|dichtschraube|bolzen|steinschraube/i,
       q =>
@@ -67,7 +68,6 @@ export const GBKAUF = (() => {
     [/schraube/i, q => (q.menge ? schraube(q.was, q.menge) / q.menge : schraube(q.was)), 0.02],
     [/breitkopfstift/i, 0.03, 0.002],
     [/nägel|edelstahlnagel/i, q => (q.menge ? Math.max(0.03, 4 / q.menge) : 6), 0.006],
-    [/sparrenanker/i, 2.8, 0.2],
     [/pfostenschuh|stützenf[uü]ß/i, 15, 1.2],
     [/einschlaghülse/i, 9, 2],
     [/winkelverbinder/i, 1.8, 0.15],
@@ -285,16 +285,14 @@ export const GBKAUF = (() => {
       rest = kg - (liefern ? lose : 0),
       fahrten = rest < 60 ? 0 : Math.ceil(rest / LADUNG - 0.05),
       lang = Math.max(0, ...L.map(q => q.lang || 0)),
+      loses = S.filter(q => q.lose)
+        .slice(0, 2)
+        .map(q => q.was)
+        .join(' und '),
       T = [];
     if (kg >= 60) {
       T.push(`Zusammen etwa ${de(kg)}.`);
-      if (liefern)
-        T.push(
-          `${S.filter(q => q.lose)
-            .slice(0, 2)
-            .map(q => q.was)
-            .join(' und ')} (${de(lose)}) liefern lassen.`
-        );
+      if (liefern) T.push(`${loses} (${de(lose)}) liefern lassen.`);
       if (fahrten > 0) {
         const n =
           ['', 'Eine Fahrt', 'Zwei Fahrten', 'Drei Fahrten', 'Vier Fahrten', 'Fünf Fahrten', 'Sechs Fahrten'][
@@ -309,7 +307,7 @@ export const GBKAUF = (() => {
       T.push(
         `Hölzer bis ${String(lang).replace('.', ',')} m: im Holzhandel auf Maß sägen lassen oder mit liefern lassen.`
       );
-    return { kg, lose, liefern, fahrten, lang, schwer: S.slice(0, 4), text: T.join(' ') };
+    return { kg, lose, loses, liefern, fahrten, lang, schwer: S.slice(0, 4), text: T.join(' ') };
   }
   return { zeile, schraube, gehoert, anteil, ANTEIL, gewicht, fracht, LADUNG, LIEFERN, kgText: de };
 })();

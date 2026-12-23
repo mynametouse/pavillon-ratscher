@@ -471,13 +471,18 @@ export const GBHEFT = (() => {
     // board of 4 m of its own
     for (const [k, g] of [...G]) {
       if (!g.brett || g.n > 24 || !g.reihen.every(r => /^(fass|schal)/.test(r.pos.m) && r.h.l < 700)) continue;
-      const w = [...G.values()]
-        .filter(e => e !== g && e.brett && Math.abs(e.q[0] - g.q[0]) < 0.05 && e.q[1] >= g.q[1] && e.n > g.n)
-        .sort((a, b) => a.q[1] - b.q[1])[0];
+      const L = [...G.values()].filter(e => e !== g && e.brett && Math.abs(e.q[0] - g.q[0]) < 0.05 && e.n > g.n),
+        w = L.filter(e => e.q[1] >= g.q[1]).sort((a, b) => a.q[1] - b.q[1])[0] || L.sort((a, b) => b.n - a.n)[0];
       if (!w) continue;
-      for (const r of g.reihen) w.reihen.push({ ...r, h: { ...r.h, schmal: g.q[1] } });
+      const m = Math.ceil(g.q[1] / w.q[1]); // (wider than the boards: two of them beside each other)
+      for (const r of g.reihen)
+        w.reihen.push({
+          ...r,
+          n: r.n * m,
+          h: { ...r.h, n: r.h.n * m, teil: m, schmal: rund1(Math.ceil((g.q[1] / m) * 2) / 2) },
+        });
       for (const p of g.pos) if (!w.pos.includes(p)) w.pos.push(p);
-      w.n += g.n;
+      w.n += g.n * m;
       G.delete(k);
     }
     const gruppen = [...G.values()].sort(
@@ -645,7 +650,8 @@ export const GBHEFT = (() => {
       );
     if (!m) return { rund: false, menge: null, einheit: '', was: String(text).trim() };
     const z = ZAHLWORT[m[2]] || parseFloat(m[2].replace(',', '.'));
-    return { rund: !!m[1], menge: z, einheit: m[3] || '', was: m[4] };
+    // (v25-praxis: one prop and six props are the same thing to buy)
+    return { rund: !!m[1], menge: z, einheit: m[3] || '', was: m[4].replace(/^Latte als Stütze/, 'Latten als Stütze') };
   }
   const nomen = t => (String(t).match(/[A-ZÄÖÜ][a-zäöüß-]{3,}/g) || []).map(wurzel).filter(w => w.length > 3);
   const mengeText = e =>
@@ -770,7 +776,10 @@ export const GBHEFT = (() => {
               : [],
         st = r.einheit === 'Stück' || r.einheit === 'Satz',
         z = {
-          was: r.bez.replace(/ \(.*?\)$/, ''),
+          // (v25-praxis: the shop has no „Punktfundamente“, it has the stones for them)
+          was: /^Punktfundamente \(Betonsteine\)/.test(r.bez)
+            ? 'Betonsteine 30 × 30 × 17 cm'
+            : r.bez.replace(/ \(.*?\)$/, ''),
           bez: r.bez, // v25-praxis
           roh: r.m2,
           kg: GBKAUF.gewicht({ was: r.bez, menge: r.m2, einheit: r.einheit }),
@@ -838,7 +847,7 @@ export const GBHEFT = (() => {
         zd = dabei && ZL.find(q => q.bez === dabei);
       if (zd) {
         zuZeile(zd, m.schritte);
-        zd.dabei = [...(zd.dabei || []), `${mengeText(m)} ${m.was}`.trim()];
+        if (m.was !== zd.was) zd.dabei = [...(zd.dabei || []), `${mengeText(m)} ${m.was}`.trim()];
         continue;
       }
       // timber and boards: all in the saw plan
@@ -881,7 +890,7 @@ export const GBHEFT = (() => {
         schritte: m.schritte,
         eur: K0.eur,
         kg: K0.kg,
-        lose: /schotter|kies|splitt|sand|erde|zement/i.test(m.was),
+        lose: m.einheit !== 'Sack' && /schotter|kies|splitt|sand|erde/i.test(m.was),
         k,
         neben: true,
       });

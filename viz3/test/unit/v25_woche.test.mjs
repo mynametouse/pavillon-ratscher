@@ -1,0 +1,237 @@
+// v25-praxis: the sheet „Dieses Wochenende“ (gg/gg_wochenende_rein.js) – two real days laid out: light, weather, quiet Sundays, waiting concrete. Pure, no browser.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { GBBAU } from '../../src/gbau/gb_bau.js';
+import '../../src/gbau/gb_innen.js';
+import { GBWERK } from '../../src/gbau/gb_werk.js';
+import { GBHEFT } from '../../src/gbau/gb_heft.js';
+import { GGWOREIN as R } from '../../src/gg/gg_wochenende_rein.js';
+
+const FALL = new Map();
+function vorhaben(typ, ab = 0) {
+  if (!FALL.has(typ)) {
+    const B = GBBAU.build(typ, {}),
+      W = GBWERK.planVon(B),
+      P = GBHEFT.positionen(W);
+    FALL.set(typ, { W, B, E: GBHEFT.einkauf(B, W, P, GBHEFT.saege(P)), name: B.facts.name });
+  }
+  return { ...FALL.get(typ), ab };
+}
+// hours as the forecast gives them; per day { nacht, vm, nm }, a half day { T, P (mm in all), G, H, C }
+function stunden(iso, L) {
+  const H = new Map(),
+    n0 = R.zahl(iso);
+  L.forEach((d, k) => {
+    const u0 = (n0 + k) * 24 - (R.sommerzeit(n0 + k) ? 2 : 1);
+    for (let h = 0; h < 24; h++) {
+      const q = h < 8 || h > 18 ? { T: d.nacht } : h < 13 ? d.vm : d.nm;
+      H.set(u0 + h, { T: q.T, P: h > 8 && h <= 18 ? (q.P || 0) / 5 : 0, G: q.G || 15, SN: 0, WC: 3, H: q.H || 70, C: q.C ?? 60 });
+    }
+  });
+  return H;
+}
+const blatt = (vor, tag, x = {}) => {
+  const we = R.wochenenden(tag, 2)[0];
+  return R.blatt({ we, H: x.wetter ? stunden(we.id, x.wetter) : null, n: x.n || 2, eigen: x.eigen !== false, vor, heute: R.zahl(tag), kalender: null });
+};
+const schritte = (D, k) => (k == null ? D.P.tage : [D.P.tage[k]]).flatMap(t => t.zeilen.filter(z => z.art === 'schritt'));
+const SCHOEN = { nacht: 9, vm: { T: 15 }, nm: { T: 20 } };
+
+test('the calendar: weekends grow by the holidays of Thuringia, the last day with open shops', () => {
+  const tage = (iso, k = 0) => R.wochenenden(iso, k + 1)[k].tage.map(t => t.kurz + t.d);
+  assert.deepEqual(tage('2026-12-23'), ['Fr25', 'Sa26', 'So27']);
+  assert.deepEqual(tage('2027-03-24'), ['Fr26', 'Sa27', 'So28', 'Mo29'], 'Easter');
+  assert.deepEqual(tage('2027-05-12'), ['Sa15', 'So16', 'Mo17'], 'Whitsun');
+  assert.deepEqual(tage('2027-06-09'), ['Sa12', 'So13']);
+  assert.deepEqual(tage('2027-06-13'), ['Sa12', 'So13'], 'on a Sunday one is in the middle of it');
+  assert.equal(R.feiertag(R.zahl('2027-05-06')), 'Himmelfahrt');
+  assert.equal(R.feiertag(R.zahl('2027-09-20')), 'Weltkindertag');
+  const w = R.wochenenden('2026-12-23', 2);
+  assert.match(w[0].einkauf.text, /Donnerstag, 24\. Dezember, 14 Uhr/);
+  assert.match(w[1].einkauf.text, /Donnerstag, 31\. Dezember, 14 Uhr/, 'New Year is a Friday');
+  assert.match(R.wochenenden('2027-06-09', 1)[0].einkauf.text, /^Freitag, 11\. Juni$/);
+});
+
+test('the light: sunrise and sunset by the clock on the wall', () => {
+  const nah = (iso, auf, unter) => {
+    const l = R.tagVon(R.zahl(iso)).licht;
+    assert.ok(Math.abs(l.auf - auf) < 0.15 && Math.abs(l.unter - unter) < 0.15, `${iso}: ${R.uhr(l.auf)} – ${R.uhr(l.unter)}`);
+  };
+  nah('2027-06-21', 5.05, 21.55);
+  nah('2026-12-21', 8.25, 16.25);
+  assert.ok(R.sommerzeit(R.zahl('2027-03-28')) && !R.sommerzeit(R.zahl('2027-03-27')));
+  assert.ok(R.sommerzeit(R.zahl('2027-10-30')) && !R.sommerzeit(R.zahl('2027-10-31')));
+});
+
+test('the forecast: the hours of the day by local time, half a forecast is none', () => {
+  const t = R.tagVon(R.zahl('2027-06-12')),
+    w = R.wetter(stunden('2027-06-12', [{ nacht: 7, vm: { T: 14, P: 5 }, nm: { T: 21 } }]), t);
+  assert.equal(w.nacht, 7);
+  assert.ok(Math.abs(w.regen - 5) < 1.01 && w.nm.regen < 1.01, `${w.vm.regen} and ${w.nm.regen} mm`);
+  assert.match(R.wetterText(w), /^vormittags Regen, nachmittags (wolkig|Schauer), 14 bis 21 °C$/);
+  assert.equal(R.wetter(stunden('2027-06-10', [SCHOEN]), t), null);
+  assert.ok(R.ueblich(t).ueblich && R.ueblich(t).tmax > 17);
+});
+
+test('what the weather forbids: concrete in frost, paint in the cold, the roof in the rain, tomatoes before mid-May', () => {
+  const S = vorhaben('schuppen').W,
+    H = vorhaben('hochbeet').W,
+    tag = (iso, d) => {
+      const t = R.tagVon(R.zahl(iso));
+      return { ...t, wetter: R.wetter(stunden(iso, [d, d]), t) };
+    },
+    grund = (W, re, t, h = 14) => R.hindert(R.braucht(W, W.schritte.find(s => re.test(s.titel))), t, h),
+    schoen = tag('2027-05-22', SCHOEN);
+  for (const s of S.schritte) assert.equal(R.hindert(R.braucht(S, s), schoen, 14), '', s.titel);
+  assert.match(grund(S, /vorstreich/i, tag('2027-03-13', { nacht: -2, vm: { T: 3 }, nm: { T: 6 } })), /Zu kalt für Farbe/);
+  assert.match(grund(S, /Dachpappe|Vordeckbahn/, tag('2027-05-22', { nacht: 8, vm: { T: 12, P: 4 }, nm: { T: 13, P: 4 } })), /trockenes Wetter/);
+  assert.equal(grund(S, /vorstreich/i, tag('2027-05-22', { nacht: 8, vm: { T: 12, P: 8 }, nm: { T: 13, P: 8 } })), '', 'under the roof of the workshop');
+  const P = vorhaben('pergola').W;
+  assert.match(grund(P, /^Beton/, tag('2027-11-13', { nacht: -4, vm: { T: 6 }, nm: { T: 8 } })), /Beton/, 'a frosty night is enough');
+  assert.match(grund(H, /pflanz/i, tag('2027-04-24', SCHOEN)), /15\. Mai/);
+  assert.equal(grund(H, /pflanz/i, schoen), '');
+});
+
+test('two people, one weekend in May: raised bed and bench are done, row after row, in the light, with a break at noon', () => {
+  const D = blatt([vorhaben('hochbeet'), vorhaben('gartenbank')], '2027-05-19', { wetter: [SCHOEN, SCHOEN, SCHOEN] });
+  assert.ok(D.P.vor.every(v => v.fertig), D.saetze.join(' '));
+  for (const t of D.P.tage) {
+    let h = 0;
+    for (const z of t.zeilen) {
+      assert.ok(z.von >= h - 1e-6 && z.bis >= z.von, `${t.tag.kurz} ${R.uhr(z.von)}`);
+      assert.ok(z.von >= 8 && z.bis <= t.tag.licht.unter, 'by daylight, not before eight');
+      if (z.art === 'schritt') assert.ok(z.von < 12.49 || z.von >= 13 - 1e-6, 'nobody begins during lunch');
+      h = z.bis;
+    }
+  }
+  for (const [p, v] of D.P.vor.entries()) {
+    const nr = schritte(D).filter(z => z.p === p && !z.weiter).map(z => z.nr);
+    assert.deepEqual(nr, v.W.schritte.map(s => s.nr), v.name + ': every step once, in its order');
+  }
+});
+
+test('Sundays and holidays are quiet: no saw, no hammer; what the quiet day needs is cut the day before', () => {
+  let mit = 0;
+  for (let ab = 4; ab < 18; ab++) {
+    const D = blatt([vorhaben('schuppen', ab)], '2027-04-14', { n: 3, wetter: [SCHOEN, SCHOEN] }),
+      saegt = schritte(D, 1).filter(z => R.braucht(D.P.vor[0].W, z.s).saegen > 0.06 && !z.weiter),
+      vor = D.P.tage[0].zeilen.find(z => z.art === 'vor');
+    if (!saegt.length) continue;
+    mit++;
+    assert.ok(vor && vor.min >= 10, 'sawn ahead on Saturday');
+    for (const z of saegt) assert.ok(vor.fuer.includes(z.s) && !z.leise, z.titel);
+  }
+  assert.ok(mit > 0, 'a Sunday that needs the saw');
+  // the first of May: a Saturday without a saw, and nobody to cut the day before
+  const M = blatt([vorhaben('hochbeet')], '2027-04-28', { wetter: [SCHOEN, SCHOEN] });
+  assert.equal(M.tage[0].feiertag, 'Tag der Arbeit');
+  assert.ok(schritte(M).some(z => z.leise), 'then the hand saw');
+});
+
+test('concrete rests: the pergola waits two days, the bench has its turn meanwhile', () => {
+  const D = blatt([vorhaben('pergola'), vorhaben('gartenbank')], '2027-06-09', { n: 3, wetter: [SCHOEN, SCHOEN] }),
+    W = D.P.vor[0].W,
+    beton = schritte(D).find(z => z.p === 0 && z.s.warten >= 24);
+  assert.ok(beton, 'the concrete is poured');
+  const n = D.P.tage.findIndex(t => t.zeilen.includes(beton));
+  for (const [k, t] of D.P.tage.entries())
+    for (const z of t.zeilen)
+      if (z.art === 'schritt' && z.p === 0 && z.i > beton.i) assert.ok((k - n) * 24 + z.von >= beton.bis + beton.s.warten - 0.01, `${W.schritte[z.i].titel} on fresh concrete`);
+  assert.ok(D.P.vor[1].nrn.length > 0, 'the bench');
+});
+
+test('rain on Saturday: nobody on the roof, the boards are painted ahead under cover – and only once', () => {
+  const D = blatt([vorhaben('schuppen', 20)], '2027-04-21', {
+      n: 3,
+      wetter: [
+        { nacht: 6, vm: { T: 9, P: 6 }, nm: { T: 10, P: 4 } },
+        { nacht: 5, vm: { T: 11, C: 20 }, nm: { T: 15, C: 20 } },
+      ],
+    }),
+    sa = schritte(D, 0),
+    v = sa.find(z => z.vorab);
+  assert.ok(v && /vorstreich/i.test(v.titel), 'painted ahead');
+  for (const z of sa) assert.ok(!R.braucht(D.P.vor[0].W, z.s).dach, z.titel);
+  assert.equal(schritte(D).filter(z => z.i === v.i && !z.weiter).length, 1);
+  for (const z of D.P.tage[0].zeilen) for (const q of z.tun || []) assert.ok(!q.text.includes(v.titel), 'not proposed once more');
+  assert.ok(D.P.gruende.some(g => /Dach/.test(g.text)));
+  assert.ok(schritte(D, 1).some(z => R.braucht(D.P.vor[0].W, z.s).dach), 'on the dry Sunday one is up there');
+});
+
+test('shopping: only what these days need, own timber apart, the sum is the sum', () => {
+  const v = vorhaben('schuppen'),
+    D = blatt([v], '2027-04-14', { n: 2 }),
+    K = blatt([v], '2027-04-14', { n: 2, eigen: false }),
+    alles = v.E.gruppen.filter(g => g.id !== 'da').flatMap(g => g.zeilen);
+  assert.ok(D.einkauf.kaufen.length > 0 && D.einkauf.kaufen.length < alles.length);
+  assert.ok(!D.einkauf.kaufen.some(z => /rinne|farbe|lasur|türb|fassad/i.test(z.was)), 'no gutter and no paint on the first weekend');
+  assert.ok(D.einkauf.holz.length > 0 && K.einkauf.holz.length === 0 && K.einkauf.eur > D.einkauf.eur + 100);
+  for (const e of [D.einkauf, K.einkauf]) assert.ok(Math.abs(e.kaufen.reduce((s, z) => s + (z.eur || 0), 0) - e.eur) < 0.01);
+  // the same thing for two buildings is one line
+  const Z = blatt([vorhaben('hochbeet'), vorhaben('gartenbank')], '2027-05-19'),
+    was = Z.einkauf.kaufen.map(z => z.was);
+  assert.equal(new Set(was).size, was.length);
+});
+
+test('gravel by the ton: ordered two working days ahead, or fetched when it is too late', () => {
+  const D = blatt([vorhaben('schuppen')], '2027-04-12', { n: 4 }),
+    S = blatt([vorhaben('schuppen')], '2027-04-16', { n: 4 }),
+    z = q => q.klaeren.find(t => /liefer/i.test(t)) || '';
+  if (!D.einkauf.fracht.liefern) return;
+  assert.match(z(D), /bis Mittwoch bestellen, für Freitag liefern lassen/);
+  assert.match(z(S), /zu spät.*Anhänger/);
+});
+
+test('the diary decides where one goes on; things without a work plan get a few honest steps', () => {
+  const W = vorhaben('schuppen').W;
+  assert.equal(R.abNach(W, 0), 0);
+  let vor = -1;
+  for (const h of [2, 10, 30, 60, 100]) {
+    const i = R.abNach(W, h);
+    assert.ok(i > vor, `${h} hours: step ${i}`);
+    vor = i;
+  }
+  assert.equal(R.abNach(W, 1000), W.schritte.length);
+  for (const typ of ['hecke-liguster', 'zaun-latten', 'staudenbeet', 'kiesweg', 'teich', 'etwas']) {
+    const O = R.ohnePlan(typ, 'Ding', 12);
+    assert.ok(Math.abs(O.schritte.reduce((s, q) => s + q.minuten, 0) - 720) < 1, typ);
+    const D = blatt([{ W: O, B: null, E: null, ab: 0, name: 'Ding' }], '2027-10-13');
+    assert.ok(D.P.vor[0].nrn.length > 0, typ);
+  }
+  // a hedge in June: said, not hidden
+  const D = blatt([{ W: R.ohnePlan('hecke', 'Hecke', 8), ab: 0, name: 'Hecke' }], '2027-06-09');
+  assert.ok(D.eilig.some(t => /Oktober bis März/.test(t)));
+});
+
+test('the garden goes on: tasks of the month, warnings from the forecast, no hedge cutting in the nesting season', () => {
+  const G = (tag, wetter) => blatt([], tag, { wetter });
+  assert.equal(G('2027-05-19').P, null);
+  for (let m = 1; m <= 12; m++) {
+    const D = G(`2027-${String(m).padStart(2, '0')}-10`);
+    assert.ok(D.garten.length > 0, 'month ' + m);
+    if (m >= 3 && m <= 9) for (const q of D.garten) assert.ok(!/Hecke.*(kräftig|roden|auf den Stock)/i.test(q.text), `${m}: ${q.text}`);
+  }
+  // a mower on a Sunday: no
+  for (const m of ['05-05', '07-07', '09-08']) {
+    const D = blatt([{ ...vorhaben('hochbeet'), ab: 5 }], `2027-${m}`, { wetter: [SCHOEN, SCHOEN] });
+    for (const t of D.P.tage) if (t.tag.ruhe) for (const z of t.zeilen) for (const q of z.garten || []) assert.ok(!/mähen/i.test(q.text), q.text);
+  }
+  assert.ok(G('2027-02-10').garten.some(q => /28\. Februar/.test(q.text)));
+  assert.ok(G('2027-04-21', [{ nacht: -1, vm: { T: 6 }, nm: { T: 12 } }, { nacht: 0, vm: { T: 6 }, nm: { T: 12 } }]).eilig.some(t => /Vlies/.test(t)));
+  assert.ok(G('2027-10-20', [{ nacht: -4, vm: { T: 2 }, nm: { T: 6 } }, { nacht: -5, vm: { T: 2 }, nm: { T: 6 } }]).eilig.some(t => /leeren/.test(t)));
+});
+
+test('in words: every weekend of a year reads clean', () => {
+  const V = [
+    [vorhaben('schuppen', 4), vorhaben('hochbeet')],
+    [vorhaben('laube', 12)],
+    [vorhaben('pergola'), vorhaben('gartenbank')],
+  ];
+  for (const [i, we] of R.wochenenden('2026-12-23', 52).entries()) {
+    const D = R.blatt({ we, H: null, n: 1 + (i % 5), eigen: i % 2 > 0, vor: V[i % 3], heute: R.zahl('2026-12-23') }),
+      t = R.text(D);
+    assert.ok(!/undefined|NaN|\[object|null/.test(t), `${we.id}: ${(t.match(/.*(undefined|NaN|\[object|null).*/) || [])[0]}`);
+    assert.ok(D.saetze[0].length > 10 && D.saetze[0].length < 160, D.saetze[0]);
+    assert.ok(D.P.tage.every(q => q.zeilen.length < 26), we.id);
+  }
+});

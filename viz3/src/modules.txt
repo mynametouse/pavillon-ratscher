@@ -591,6 +591,7 @@ gg/gg_schau_mahd.js         # natur-trupp the building site is mown as long as s
 gg/gg_schau_kern.js         # echt-bauen schau the stage: all parts in one mesh per material, people, wheelbarrows, the camera; surroundings handed in (GGSCHKERN)
 gg/gg_schau_ui.js           # echt-bauen schau the bar, the card of the step, who does what (GGSCHUI)
 gg/gg_schau_trupp.js        # natur-trupp who builds along: the row of heads, the choice kept, the timetable of a plan (GGTRUPP)
+gg/gg_wochenende_rein.js    # v25-praxis „Dieses Wochenende“ worked out: light, weather, quiet Sundays, waiting concrete, what to bring – pure (GGWOREIN)
 # natur-hand: doing it with one's own hands (gg_selbst.js itself stands below the sounds)
 gg/gg_selbst_rein.js        # natur-hand what one can do of a step, marking, the cut, the bubble, nail, drill, screw, how it came out in words – pure (GGSREIN)
 gg/gg_selbst_bild.js        # natur-hand wood out of its year rings, the rule and the square with their print, the level with its vial, sawdust (GGSBILD)
