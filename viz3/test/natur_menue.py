@@ -151,6 +151,12 @@ with lib.browser() as b:
             e = J("({ an: GGNUR.an, sel: GG.sel && GG.sel.art, menu: !!HUD.open })")
             ck('the eye at the lever and the button do the same; Esc brings the menus back and does nothing else', an1 and not an2 and e == {'an': False, 'sel': 'bau', 'menu': False}, json.dumps([an1, an2, e]))
             print('with menus covered', m0['zu'], flush=True)
+            # the properties fold to their name, and stay so for the next thing
+            h0 = J("MN.teile().ggeig"); pg.click('#ggeig .gg-eh > div'); settle(4)
+            h1 = J("MN.teile().ggeig"); bild('12_eigenschaften_klein'); E("GG.waehle('bau', GBAU.state.items[1].id)"); lande()
+            h2 = J("MN.teile().ggeig"); pg.click('#ggeig .gg-eh > div'); settle(4); h3 = J("MN.teile().ggeig")
+            ck('a click on the name folds the properties to one line, the thing stays chosen; the next thing\'s are folded as well, until another click',
+               h0[3] - h0[1] > 200 and h1[3] - h1[1] < 80 and h2[3] - h2[1] < 80 and h3[3] - h3[1] > 150 and J("GG.sel.id") == E("GBAU.state.items[1].id"), json.dumps([h0, h1, h2, h3]))
 
         if teil('fenster'):
             frei()

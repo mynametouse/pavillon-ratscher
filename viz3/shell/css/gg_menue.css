@@ -48,6 +48,14 @@ body[data-ggeig="links"] #p-3d>#ggeig{right:auto;left:324px}
 body[data-ggeig="links"] #p-3d>#ggbib.zu~#ggeig{left:12px;top:120px;max-height:calc(100% - 132px)}
 body[data-gg="1"][data-ggeig="links"] #p-3d>:is(#ggpop:not([data-k="entwplus"]):not([data-k="hilfe"]),#ggproj,#gggaeste){right:12px}
 
+/* ---- a click on the name folds the properties to this one line ---- */
+#ggeig .gg-eh>div{cursor:pointer}
+#ggeig .gg-eh>div>b::after{content:"";display:inline-block;width:6px;height:6px;margin:0 3px 3px 9px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg)}
+#ggeig .gg-eh>div:hover>b::after{border-color:var(--ink)}
+#ggeig.klein .gg-eh>div>b::after{margin-bottom:1px;transform:rotate(-45deg)}
+#ggeig.klein .gg-eb>.gg-teil:not(:has(>.gg-eh)),#ggeig.klein .gg-teil>:not(.gg-eh){display:none}
+#ggeig.klein .gg-eh{margin:0}
+
 /* ---- guests and the properties stand beside each other, as „Projekte“ and „Plan & Listen“ do ---- */
 @media (min-width:1160px){body[data-gg="1"]:not([data-ggsel=""]):not([data-ggeig="links"]) #p-3d>#gggaeste{right:336px}}
 
@@ -63,6 +71,11 @@ body[data-gg="1"][data-ggeig="links"] #p-3d>:is(#ggpop:not([data-k="entwplus"]):
 .gg-ansicht-mini.klein{width:112px;box-sizing:border-box;padding:3px 8px 5px}
 .gg-ansicht-mini.klein svg{display:none}
 .gg-ansicht-mini.klein .gg-ansicht-m-zu::before{top:6px;transform:rotate(45deg)}
+
+/* ---- the × at the upper right, where the older small windows had none ---- */
+#p-3d .gg-fx{position:absolute;right:8px;top:8px;border-color:transparent;background:none;color:var(--muted)}
+#p-3d .gg-fx:hover{background:var(--plate);color:var(--ink)}
+:is(.gg-sonne-kopf,.gg-pfade-kopf){padding-right:28px}
 
 /* ---- a window that wants its place from here: class gg-fenster and data-platz (docs/features/natur-menue.md) ---- */
 #p-3d>.gg-fenster{position:absolute;z-index:6;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;background:var(--paper);background:color-mix(in srgb,var(--paper) 97%,transparent);color:var(--ink);border:1px solid rgba(0,0,0,.10);border-radius:14px;box-shadow:var(--gg-schatten);font:400 13px/1.45 var(--f-body)}
