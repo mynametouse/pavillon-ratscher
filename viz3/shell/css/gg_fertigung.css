@@ -1,27 +1,27 @@
 /* natur-fertigung: the router at work (one strip under the picture) and the sheet „Fertigung“ */
-body[data-ggfraese] :is(#ggtop, #ggbib, #ggeig, #ggwerk, #gghebel, #gghin, #ggpop, #ggfertigung, #ggnur, #gg-ansicht-mini, #actrow, #geoattr, #topscale, #doorbtn, .gg-griff-schnell, .gg-sonne-pan, .gg-pan:not(#ggfraese)) { visibility: hidden !important; }
-#ggfraese { position: absolute; inset: 0; z-index: 60; background: none; border: 0; box-shadow: none; padding: 0; margin: 0; max-width: none; pointer-events: none; }
-#ggfraese[hidden] { display: none; }
-#ggfraese .ggf-buehne { position: absolute; inset: 0; pointer-events: auto; cursor: grab; touch-action: none; }
-#ggfraese .ggf-buehne:active { cursor: grabbing; }
-#ggfraese .ggf-leiste { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 14px; padding: 9px 12px; pointer-events: auto; background: color-mix(in srgb, var(--paper) 94%, transparent); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 6px 24px rgb(0 0 0 / .22); color: var(--ink); }
-#ggfraese .ggf-was { flex: 0 0 236px; min-width: 0; line-height: 1.25; }
-#ggfraese .ggf-was b { display: block; font-size: 14px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#ggfraese .ggf-was small { display: block; font-size: 11.5px; opacity: .72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#ggfraese .ggf-zeit { flex: 1 1 auto; position: relative; height: 26px; cursor: pointer; touch-action: none; }
-#ggfraese .ggf-teile { position: absolute; left: 0; right: 0; top: 9px; height: 8px; display: flex; border-radius: 4px; overflow: hidden; background: rgb(0 0 0 / .1); }
-#ggfraese .ggf-teile span { display: block; height: 100%; box-shadow: inset -1px 0 0 rgb(255 255 255 / .7); }
-#ggfraese .ggf-teile .b { background: #b08a57; }
-#ggfraese .ggf-teile .w { background: #c9ced1; }
-#ggfraese .ggf-teile .m { background: #3f7a55; }
-#ggfraese .ggf-teile .k { background: #dfe2e0; }
-#ggfraese .ggf-zeit i { position: absolute; top: 3px; width: 3px; height: 20px; margin-left: -1.5px; border-radius: 2px; background: var(--ink); pointer-events: none; }
-#ggfraese .ggf-uhr { flex: 0 0 auto; font-size: 12.5px; font-variant-numeric: tabular-nums; opacity: .8; }
+body:is([data-ggfraese], [data-ggfweg]) :is(#ggtop, #ggbib, #ggeig, #ggwerk, #gghebel, #gghin, #ggpop, #ggfertigung, #ggnur, #gg-ansicht-mini, #actrow, #geoattr, #topscale, #doorbtn, .gg-griff-schnell, .gg-sonne-pan, .gg-pan:not(#ggfraese, #ggfweg)) { visibility: hidden !important; }
+:is(#ggfraese, #ggfweg) { position: absolute; inset: 0; z-index: 60; background: none; border: 0; box-shadow: none; padding: 0; margin: 0; max-width: none; pointer-events: none; }
+:is(#ggfraese, #ggfweg)[hidden] { display: none; }
+:is(#ggfraese, #ggfweg) .ggf-buehne { position: absolute; inset: 0; pointer-events: auto; cursor: grab; touch-action: none; }
+:is(#ggfraese, #ggfweg) .ggf-buehne:active { cursor: grabbing; }
+:is(#ggfraese, #ggfweg) .ggf-leiste { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 14px; padding: 9px 12px; pointer-events: auto; background: color-mix(in srgb, var(--paper) 94%, transparent); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 6px 24px rgb(0 0 0 / .22); color: var(--ink); }
+:is(#ggfraese, #ggfweg) .ggf-was { flex: 0 0 236px; min-width: 0; line-height: 1.25; }
+:is(#ggfraese, #ggfweg) .ggf-was b { display: block; font-size: 14px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(#ggfraese, #ggfweg) .ggf-was small { display: block; font-size: 11.5px; opacity: .72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(#ggfraese, #ggfweg) .ggf-zeit { flex: 1 1 auto; position: relative; height: 26px; cursor: pointer; touch-action: none; }
+:is(#ggfraese, #ggfweg) .ggf-teile { position: absolute; left: 0; right: 0; top: 9px; height: 8px; display: flex; border-radius: 4px; overflow: hidden; background: rgb(0 0 0 / .1); }
+:is(#ggfraese, #ggfweg) .ggf-teile span { display: block; height: 100%; box-shadow: inset -1px 0 0 rgb(255 255 255 / .7); }
+:is(#ggfraese, #ggfweg) .ggf-teile .b { background: #b08a57; }
+:is(#ggfraese, #ggfweg) .ggf-teile .w { background: #c9ced1; }
+:is(#ggfraese, #ggfweg) .ggf-teile .m { background: #3f7a55; }
+:is(#ggfraese, #ggfweg) .ggf-teile .k { background: #dfe2e0; }
+:is(#ggfraese, #ggfweg) .ggf-zeit i { position: absolute; top: 3px; width: 3px; height: 20px; margin-left: -1.5px; border-radius: 2px; background: var(--ink); pointer-events: none; }
+:is(#ggfraese, #ggfweg) .ggf-uhr { flex: 0 0 auto; font-size: 12.5px; font-variant-numeric: tabular-nums; opacity: .8; }
 .ggf-wahl { display: flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
 .ggf-wahl button { border: 0; background: none; color: inherit; font: inherit; font-size: 12.5px; padding: 6px 10px; cursor: pointer; }
 .ggf-wahl button + button { border-left: 1px solid var(--line); }
 .ggf-wahl button.an { background: var(--ink); color: var(--paper); }
-@media (max-width: 1100px) { #ggfraese .ggf-was { flex-basis: 170px; } }
+@media (max-width: 1100px) { :is(#ggfraese, #ggfweg) .ggf-was { flex-basis: 170px; } }
 
 /* the sheet: place and looks come from gg_menue.css (class gg-fenster); until that is there, the same by itself */
 #ggfertigung { position: absolute; left: 12px; top: 72px; bottom: max(14px, env(safe-area-inset-bottom, 0px)); width: 392px; z-index: 7; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: color-mix(in srgb, var(--paper) 97%, transparent); color: var(--ink); border: 1px solid rgb(0 0 0 / .1); border-radius: 14px; box-shadow: var(--gg-schatten); font: 400 13px/1.45 var(--f-body); }
@@ -30,13 +30,13 @@ body[data-ggfraese] :is(#ggtop, #ggbib, #ggeig, #ggwerk, #gghebel, #gghin, #ggpo
 #ggfertigung > header > b { flex: 1; font: 700 16px/1.2 var(--f-display); }
 #ggfertigung > .gg-inhalt { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 2px 16px 14px; }
 body[data-ggfertigung="1"] #ggbib { display: none !important; }
-#ggfraese .ggf-schluss { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); display: flex; gap: 26px; padding: 11px 20px; pointer-events: none; background: color-mix(in srgb, var(--paper) 94%, transparent); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 6px 24px rgb(0 0 0 / .22); color: var(--ink); animation: ggf-auf .6s ease-out both; }
-#ggfraese .ggf-schluss[hidden] { display: none; }
-#ggfraese .ggf-schluss > div { display: flex; align-items: center; gap: 9px; }
-#ggfraese .ggf-schluss b { font: 700 27px/1 var(--f-display); font-variant-numeric: tabular-nums; }
-#ggfraese .ggf-schluss span { font-size: 11.5px; line-height: 1.3; opacity: .78; white-space: nowrap; }
+:is(#ggfraese, #ggfweg) .ggf-schluss { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); display: flex; gap: 26px; padding: 11px 20px; pointer-events: none; background: color-mix(in srgb, var(--paper) 94%, transparent); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 6px 24px rgb(0 0 0 / .22); color: var(--ink); animation: ggf-auf .6s ease-out both; }
+:is(#ggfraese, #ggfweg) .ggf-schluss[hidden] { display: none; }
+:is(#ggfraese, #ggfweg) .ggf-schluss > div { display: flex; align-items: center; gap: 9px; }
+:is(#ggfraese, #ggfweg) .ggf-schluss b { font: 700 27px/1 var(--f-display); font-variant-numeric: tabular-nums; }
+:is(#ggfraese, #ggfweg) .ggf-schluss span { font-size: 11.5px; line-height: 1.3; opacity: .78; white-space: nowrap; }
 @keyframes ggf-auf { from { opacity: 0; translate: 0 8px; } }
-@media (prefers-reduced-motion: reduce) { #ggfraese .ggf-schluss { animation: none; } }
+@media (prefers-reduced-motion: reduce) { :is(#ggfraese, #ggfweg) .ggf-schluss { animation: none; } }
 /* ---- the page: one number, one sentence, the chain ---- */
 .ff p { margin: 0; }
 .ff button { font-family: var(--f-body); }
@@ -113,13 +113,31 @@ button.ff-z:hover { background: var(--plate); }
 /* ---- the board designed ---- */
 .ffb { display: grid; gap: 8px; }
 .ffb h5 { margin: 6px 0 0; font: 600 12.5px/1.2 var(--f-body); }
-.ffb-schnitt { height: 84px; }
+.ffb-schnitt { height: 70px; }
 .ff-schnitt { display: block; max-width: 100%; height: auto; font: 500 10.5px/1 var(--f-body); fill: var(--ink); }
 .ff-schnitt .holz { fill: #e4cda4; }
 .ff-schnitt .fuge { fill: none; stroke: #b79a69; stroke-width: .8; }
 .ff-schnitt .rand { fill: none; stroke: color-mix(in srgb, var(--ink) 70%, transparent); stroke-width: 1.1; }
 .ff-schnitt .mass { fill: none; stroke: var(--muted); stroke-width: .8; }
-.ffb-kurz { font-size: 12.5px; }
+.ffb-kurz { font-size: 12.5px; line-height: 1.42; }
+.ffb-kurz small { display: block; padding-top: 3px; font-size: 11.5px; color: var(--muted); }
 .ffb-p { width: 11px; height: 11px; border-radius: 50%; margin: 0 1px 0 -2px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .18); }
 .ffb-w { width: 44px; font-size: 12px; color: var(--muted); }
 .ffb .ff-regler { grid-template-columns: 88px 1fr 52px; padding-bottom: 0; }
+/* ---- following the wood: the stops in the strip, the numbers over it, the piece as it is now ---- */
+#ggfweg .ggf-buehne, #ggfweg .ggf-buehne:active { cursor: default; }
+.ggw-halte { flex: 1 1 auto; display: flex; gap: 4px; align-items: center; min-width: 0; }
+.ggw-halte button { flex: 1 1 0; min-width: 14px; height: 26px; padding: 0; border: 0; background: none; cursor: pointer; }
+.ggw-halte button::before { content: ''; display: block; height: 8px; border-radius: 4px; background: rgb(0 0 0 / .13); transition: background .3s; }
+.ggw-halte button:hover::before { background: rgb(0 0 0 / .3); }
+.ggw-halte button.war::before { background: #b08a57; }
+.ggw-halte button.an::before { background: var(--ink); height: 10px; }
+#ggfweg .ggf-uhr { max-width: 250px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#ggfweg .ggf-schluss { align-items: center; max-width: calc(100% - 40px); box-sizing: border-box; }
+#ggfweg .ggf-schluss p { margin: 0; max-width: 210px; padding-left: 22px; border-left: 1px solid var(--line); font-size: 12px; line-height: 1.35; color: var(--muted); }
+.ggw-fraese { flex: none; padding: 7px 12px; border: 0; border-radius: 9px; background: #9a6a3a; color: #fff; font: 600 12.5px/1.2 var(--f-body); cursor: pointer; }
+.ggw-fraese[hidden] { display: none; }
+.ggw-jetzt { position: absolute; left: 12px; top: 12px; margin: 0; padding: 6px 6px 8px; background: color-mix(in srgb, var(--paper) 94%, transparent); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 6px 24px rgb(0 0 0 / .22); color: var(--ink); text-align: center; }
+.ggw-jetzt canvas { display: block; width: 156px; height: 100px; }
+.ggw-jetzt figcaption { font: 600 12px/1.2 var(--f-body); }
+@media (max-width: 1100px) { #ggfweg .ggf-uhr { display: none; } }

@@ -6,18 +6,30 @@ import { $, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { toast } from '../audio/audio.js';
 import { P } from '../game/walkable.js';
+import { GBKAT } from '../gbau/gb_katalog.js';
+import { GBBAU } from '../gbau/gb_bau.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { WPREIN } from '../werk/platz_rein.js';
 import { WPLATZ } from '../werk/platz.js';
+import { FPLATZ } from '../fert/fert_platz.js';
 import { GGFRAESE } from './gg_fertigung_fraese.js';
 import { GGFKETTE } from './gg_fertigung_kette.js';
 import { GGFPLATZ } from './gg_fertigung_platz.js';
 import { GGFBRETT } from './gg_fertigung_brett.js';
+import { GGFWEG } from './gg_fertigung_weg.js';
 export const GGFERTIGUNG = (() => {
   const K = GGFKETTE,
     U = { an: false, el: null };
   const rahmen = () => (window.GG && window.GG.on ? window.GG : null);
   const meine = typ => (GBAU.state.items || []).find(q => q.typ === typ) || null;
+  // from the plan one goes into the picture first: its lines and names would lie over everything
+  function imBild(it, los) {
+    const R = rahmen();
+    if (P.mode !== 'top' || !R) return los();
+    R.ansicht('vogel', { x: it.x, y: it.y, r: 12 });
+    setTimeout(los, 1100);
+    return true;
+  }
   function fraese(o = {}) {
     let it = meine('fert-fraese');
     if (!it) {
@@ -35,7 +47,7 @@ export const GGFERTIGUNG = (() => {
     if (U.an) zeige(false);
     const R = rahmen();
     if (R && R.waehle) R.waehle(null);
-    return GGFRAESE.zeig(it.id, Object.assign({ B: K.Z.B }, o));
+    return imBild(it, () => GGFRAESE.zeig(it.id, Object.assign({ B: K.Z.B }, o)));
   }
   // „Einrichten“, or away with it
   function einrichten() {
@@ -45,6 +57,16 @@ export const GGFERTIGUNG = (() => {
     if (!r) toast('Für diese Stufe ist kein Platz frei. Räum etwas weg oder nimm eine kleinere.', 4200);
     neu();
     return r;
+  }
+  // through the hall, from machine to machine; it comes back to this sheet
+  function folgen() {
+    zeige(false);
+    const R = rahmen();
+    if (R && R.waehle) R.waehle(null);
+    const s = GGFPLATZ.steht(),
+      it = s && GBAU.state.items.find(q => 'g:' + q.id === s.keys[0]);
+    if (!it) return void zeige(true);
+    imBild(it, () => GGFWEG.zeig(0) || zeige(true));
   }
   function mache() {
     if (U.el) return U.el;
@@ -63,8 +85,16 @@ export const GGFERTIGUNG = (() => {
       if (akt === 'zu') return zeige(false);
       if (akt === 'fraese') return fraese();
       if (akt === 'einrichten') return void einrichten();
+      if (akt === 'folgen') return void folgen();
       if (akt === 'weg') return void (GGFPLATZ.weg(), neu());
       if (GGFBRETT.klick(ev) || K.klick(ev)) neu();
+      // a fold that was opened stands at the top, with all it has to say
+      const f = ev.target.closest('[data-falt]');
+      if (f) {
+        const q = e.querySelector(`.ff-falt.auf [data-falt="${f.dataset.falt}"]`),
+          i = e.querySelector('.gg-inhalt');
+        if (q) i.scrollTop += q.getBoundingClientRect().top - i.getBoundingClientRect().top - 2;
+      }
     });
     for (const k of ['input', 'change'])
       e.addEventListener(k, ev => {
@@ -91,13 +121,30 @@ export const GGFERTIGUNG = (() => {
         f &&
         Object.entries(f.dataset || {}).find(([k]) => /^(stufe|gr|schritt|falt|akt|regler|zahl|weg|br|bs)$/.test(k));
     e.innerHTML = `<header><b>Fertigung</b><button type="button" class="gg-sq sm" data-akt="zu" aria-label="Schließen">×</button></header>
-<div class="gg-inhalt ff">${K.html({ steht: steht(), brett: GGFBRETT.html })}</div>`;
+<div class="gg-inhalt ff">${K.html({ steht: steht(), da: (GGFPLATZ.steht() || {}).stufe, brett: GGFBRETT.html })}</div>`;
     e.querySelector('.gg-inhalt').scrollTop = y;
     GGFBRETT.an(U.an && !!e.querySelector('.ffb'));
     if (wer) {
       const q = e.querySelector(`[data-${wer[0]}="${wer[1]}"]${f.type === 'radio' ? '[value="' + f.value + '"]' : ''}`);
       if (q) q.focus({ preventScroll: true });
     }
+  }
+  // What a stage needs is built in the pauses while one reads, a machine at a time: the first „Einrichten“ and the first look at the router then come at once.
+  const DA = new Set();
+  let wartet = 0;
+  function vorbau() {
+    clearTimeout(wartet);
+    const A = U.an && FPLATZ.aufstellung(K.Z.stufe === 'eigen' ? 'halb' : K.Z.stufe),
+      L = [['fert-fraese', 0, 0, 0, {}], ...((A && A.L) || [])],
+      q = U.an && L.find(e => /^fert-/.test(e[0]) && !DA.has(e[0] + JSON.stringify(e[4])));
+    if (!q) return;
+    const tu = () => {
+      if (!U.an) return;
+      DA.add(q[0] + JSON.stringify(q[4]));
+      if (GBKAT.typ(q[0])) GBBAU.build(q[0], GBKAT.opts(q[0], q[4]));
+      wartet = setTimeout(vorbau, 350);
+    };
+    wartet = setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(tu, { timeout: 4000 }) : tu()), 500);
   }
   function zeige(v = !U.an) {
     U.an = !!v;
@@ -108,6 +155,7 @@ export const GGFERTIGUNG = (() => {
     GGFPLATZ.linie(U.an && !!GGFPLATZ.steht());
     GGFPLATZ.dach(U.an);
     if (!U.an) GGFBRETT.an(false);
+    vorbau();
     const R = rahmen();
     if (R && R.neu) R.neu();
   }
@@ -115,7 +163,10 @@ export const GGFERTIGUNG = (() => {
     if (!GG) return;
     if (GG.werkzeug)
       GG.werkzeug({ id: 'fertigung', name: 'Fertigung', order: 40, an: () => U.an, schalte: v => zeige(v) });
-    if (GG.taste) GG.taste('escape', () => (GGFRAESE.zu(), true), { wenn: () => GGFRAESE.S.an, fenster: 'ggfraese' });
+    if (GG.taste) {
+      GG.taste('escape', () => (GGFRAESE.zu(), true), { wenn: () => GGFRAESE.S.an, fenster: 'ggfraese' });
+      GG.taste('escape', () => (GGFWEG.zu(), true), { wenn: () => GGFWEG.S.an, fenster: 'ggfweg' });
+    }
     // the frame's rule for windows (natur-menue): Esc, one window at one place, stepping back while something is dragged
     if (GG.melde) {
       GG.melde({
@@ -134,11 +185,19 @@ export const GGFERTIGUNG = (() => {
         offen: () => GGFRAESE.S.an,
         zu: () => GGFRAESE.zu(),
       });
+      GG.melde({
+        id: 'ggfweg',
+        name: 'Dem Holz folgen',
+        platz: 'ganz',
+        el: () => document.getElementById('ggfweg'),
+        offen: () => GGFWEG.S.an,
+        zu: () => GGFWEG.zu(),
+      });
     } else if (GG.taste) GG.taste('escape', () => (zeige(false), true), { wenn: () => U.an });
   });
   // ---- on foot: before the router one can start it, before the workshop the sheet opens ----
   const vor = () => {
-    if (!rahmen() || P.mode !== 'walk' || GGFRAESE.S.an || U.an) return null;
+    if (!rahmen() || P.mode !== 'walk' || GGFRAESE.S.an || GGFWEG.S.an || U.an) return null;
     let best = null;
     for (const it of GBAU.state.items || [])
       if (it.typ === 'fert-fraese') {
@@ -177,6 +236,7 @@ export const GGFERTIGUNG = (() => {
     zeige,
     fraese,
     einrichten,
+    folgen,
     meine,
     zustand: () => ({ an: U.an, fraese: GGFRAESE.S.an, B: K.Z.B, stufe: K.Z.stufe }),
   };
