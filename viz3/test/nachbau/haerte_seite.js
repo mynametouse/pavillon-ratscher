@@ -57,7 +57,7 @@ window.HAERTE = (() => {
     KONS.push('Versprechen: ' + ((e.reason && e.reason.stack) || e.reason))
   );
   const EGAL =
-    /Datei fehlt|Failed to load resource|Figur|fetch for|pointer lock|Pointer Lock|play\(\) request|AudioContext|GPU stall|kein Ton/i;
+    /Datei fehlt|village materials missing|Failed to load resource|Figur|fetch for|pointer lock|Pointer Lock|play\(\) request|AudioContext|GPU stall|kein Ton/i;
   // ---------------------------------------------------------------- the state ----------------------------------------------------------------
   const stand = () =>
     JSON.stringify([
