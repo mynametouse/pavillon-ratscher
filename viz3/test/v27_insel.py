@@ -23,7 +23,7 @@ HELP = r"""window.VI = {
   insel(I, st) { const B = I.items.filter(t => t.st === st && t.typ === 'beet-frei'); if (!B.length) return null;
     const m = B.reduce((s, t) => [s[0] + t.x / B.length, s[1] + t.y / B.length], [0, 0]), sitz = I.items.find(t => t.st === st && t.typ === 'ding' && /bank/.test(t.o.moebel[0].d)), a = sitz ? sitz.az - 90 : 180;
     // (from ahead, or from the next side where no crown hangs before the eye)
-    const T = (GGSZENEN.umfeld().baeume || []).map(t => [t.x, t.y, t.R]).concat(I.pflanzen.map(q => { const P = GPLAN.data.db.byId.get(q.id), w = P ? GPMODEL.sizeAt(P, 10, 1) : { w: 1, h: 1 }, z = LAGE.nach(q.x, q.y); return [z[0], z[1], w.h > 1.4 ? w.w / 2 : 0]; }));
+    const T = (GGSZENEN.umfeld().baeume || []).map(t => [t.x, t.y, t.R]).concat(I.pflanzen.map(q => { const P = GPLAN.data.db.byId.get(q.id), w = P ? GPLAN.M.sizeAt(P, 10, 1) : { w: 1, h: 1 }, z = LAGE.nach(q.x, q.y); return [z[0], z[1], w.h > 1.4 ? w.w / 2 : 0]; }));
     let best = null;
     for (const d of [0, 30, -30, 60, -60, 95, -95, 130, -130, 180]) { const w = ((a + d) * Math.PI) / 180, [x, y] = LAGE.nach(m[0] + Math.sin(w) * 6.8, m[1] + Math.cos(w) * 6.8), k = Math.min(...T.map(t => Math.hypot(t[0] - x, t[1] - y) - t[2]));
       if (!best || (best.k < 0.7 && k > best.k)) best = { x, y, yaw: LAGE.az((a + d + 180) % 360), k }; }
