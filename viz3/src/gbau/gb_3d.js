@@ -1564,7 +1564,10 @@ export const GB3D = (() => {
       await Promise.race([GBKARTEN.lade(), new Promise(r => setTimeout(r, 2000))]);
     t0 = performance.now();
     // v26-fluss: the worker that drew the garden builds its things too (gbau/gb_entwurf.js); what it does not have is built here
-    const hole = window.GBENTWURF && window.GBENTWURF.bauten(items, GBKARTEN.doy());
+    // (a garden drawn long ago, laid out again: the worker has gone meanwhile and comes back for it)
+    const E = window.GBENTWURF;
+    if (E && items.length > 4) await E.warm();
+    const hole = E && E.bauten(items, GBKARTEN.doy());
     for (const [i, q] of items.entries()) {
       if (!GBKAT.typ(q.typ)) continue;
       const it = { typ: q.typ, o: q.o }, // (no id: nothing of it has been harvested yet)
