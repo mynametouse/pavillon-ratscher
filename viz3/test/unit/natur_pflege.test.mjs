@@ -165,11 +165,12 @@ test('the week: the mower never at dusk, in the rain or on a Sunday, the sprinkl
     }
     const J = W0 => PFPLAN.woche(7)[W0].tage;
     assert.ok(J(1)[3] && J(0)[3][0] >= 14, 'the day of the sprinkler: the mower in the afternoon');
-    // one circle after the other
+    // one circle after the other, the clock at the tap opens for both of them
     const a = J(1)[3],
       b1 = J(2)[3],
       c = J(3)[3];
-    assert.ok(a[1] <= b1[0] && b1[1] <= c[0], JSON.stringify([a, b1, c]));
+    assert.ok(a[1] <= b1[0] && c[0] === a[0] && c[1] === b1[1], JSON.stringify([a, b1, c]));
+    assert.deepEqual(J(3)[1], J(2)[1], 'without the sprinkler only for the drip line');
     const di = new Date(Date.UTC(2026, 6, 7)); // a Tuesday in July
     assert.ok(PFPLAN.fuer(1, di, 11).an);
     assert.match(PFPLAN.fuer(1, di, 22).warum, /Igel/);

@@ -58,13 +58,19 @@ export const GGPFSEITEN = (() => {
     // ---------------- „Urlaub“ ----------------
     function probe() {
       if (U.V) return U.V;
-      const v = versorgung();
+      // (what is not connected does not work here either)
+      const v = versorgung(),
+        L = U.E.geraete || [],
+        aus1 = k => {
+          const Q = L.filter(e => e.key === k);
+          return Q.length > 0 && Q.every(e => /^(kein|Leitung)/.test(laeuft(e)[1]));
+        };
       U.V = PFURLAUB.rechne(U.E, U.R, {
         m: u.m,
         wochen: u.wochen,
         trocken: u.trocken,
-        strom: v.strom(u.m),
-        wasser: v.wasser,
+        strom: aus1('maehroboter') ? 0 : v.strom(u.m),
+        wasser: aus1('giessuhr') ? { art: 'keins', trocken: true } : v.wasser,
       });
       // where the mower goes
       const M = U.V.mit.robo ? (U.E.geraete || []).filter(e => e.key === 'maehroboter' && e.it) : [];
@@ -192,14 +198,14 @@ export const GGPFSEITEN = (() => {
     }
 
     // ---------------- „Automatik“ ----------------
-    // does it get what it needs: [level, words, what is missing]
+    // does it get what it needs: [level, words, what is missing, what a click would do about it]
     function laeuft(e) {
       const v = versorgung(),
         B = e.R.braucht || [],
         da = v.N && v.N.knoten.get(e.id);
       if (B.includes('strom') && da) {
         if (!v.an(e.id).some(q => ['ac230', 'dc12', 'dc48'].includes(q.netz)))
-          return ['bad', 'kein Strom', 'Es fehlt ein Kabel zur Station. Das legt das Werkzeug „Versorgung“.'];
+          return ['bad', 'kein Strom', 'Es fehlt ein Kabel zum Haus oder zum Speicher.', 'leitung'];
         const d = Math.min(...[5, 6, 7, 8].map(v.strom));
         if (d < 0.8) return ['warn', 'Strom knapp', `Im Sommer reicht der Strom nur zu ${Math.round(d * 100)} %.`];
       }
@@ -207,19 +213,27 @@ export const GGPFSEITEN = (() => {
         if (v.wasser.art === 'keins')
           return ['bad', 'kein Wasser', 'Es fehlt ein Regenspeicher oder eine Pumpe mit Druckkessel.'];
         if (e.key === 'tropfrohr') {
-          if (!(U.E.geraete || []).some(q => q.key === 'giessuhr'))
-            return ['warn', 'von Hand', 'Ohne Uhr am Hahn muss es jemand aufdrehen.'];
+          const H1 = (U.E.geraete || []).filter(q => q.key === 'giessuhr');
+          if (!H1.length) return ['warn', 'von Hand', 'Ohne Uhr am Hahn muss es jemand aufdrehen.'];
+          // (it is as good as its tap)
+          if (H1.every(q => laeuft(q)[0] !== 'ok'))
+            return ['warn', 'wartet auf die Uhr', 'Es bleibt trocken, solange an der Uhr kein Wasser ankommt.'];
         } else if (da && !v.an(e.id).some(q => q.netz === 'kalt'))
-          return ['warn', 'Leitung fehlt', 'Es fehlt die Leitung vom Speicher oder von der Pumpe.'];
+          return ['warn', 'Leitung fehlt', 'Es fehlt die Leitung vom Speicher oder von der Pumpe.', 'leitung'];
         else if (v.wasser.art === 'pumpe' && !v.wasser.druck)
           return [
             'warn',
             'Druck fehlt',
             'Dafür muss die Pumpe unter Druck bleiben. Das macht eine Druckstation, auch wenn keiner da ist.',
+            'druck',
           ];
       }
       return ['ok', 'läuft', ''];
     }
+    const FIX = {
+      leitung: () => 'Leitung legen',
+      druck: () => `Druckstation dazu, rund ${H.druckPreis()} €`,
+    };
     function streifen(E, S) {
       const x = h => ((h / 168) * 100).toFixed(2);
       let h = '';
@@ -277,13 +291,14 @@ export const GGPFSEITEN = (() => {
         `<div class="gg-pf-kopf"><span class="gg-mono">Eine Woche im ${VSWETTER.NAME[m - 1]}</span>${monate('am', m)}</div>` +
         `<div class="gg-pf-wt" aria-hidden="true">${PFPLAN.WTK.map(t => `<span>${t}</span>`).join('')}</div><ul class="gg-pf-team">`;
       for (const E of W) {
-        const [lv, wort, satz] = st.get(E.id) || ['ok', 'läuft', ''],
+        const [lv, wort, satz, fix] = st.get(E.id) || ['ok', 'läuft', ''],
           J = nun.geraet[E.id];
         h +=
-          `<li data-ding="${E.id}" role="button" tabindex="0"><p><b>${esc(E.name)}</b><span class="gg-chip sm ${lv}">${wort}</span></p>${streifen(E, S)}<p class="s">${esc(satz || E.satz)}</p>` +
+          `<li${E.id ? ` data-ding="${E.id}" role="button" tabindex="0"` : ''}><p><b>${esc(E.name)}</b><span class="gg-chip sm ${lv}">${wort}</span></p>${streifen(E, S)}<p class="s">${esc(satz || E.satz)}</p>` +
           (J && m === jetzt && !satz
             ? `<p class="j">Jetzt: ${esc(J.warum)}${J.naechst ? `, ${esc(J.naechst)}` : ''}</p>`
             : '') +
+          (fix ? `<button type="button" class="gg-btn sm" data-fix="${fix}:${E.id}">${FIX[fix]()}</button>` : '') +
           '</li>';
       }
       return (
@@ -312,6 +327,11 @@ export const GGPFSEITEN = (() => {
         u.tag = war ? probe().tage.length : 0;
         H.neu();
         if (war) zeigTag(u.tag);
+        return true;
+      }
+      if ((b = hat('fix'))) {
+        const [was, id] = b.dataset.fix.split(':');
+        safe(() => H.fix(was, +id));
         return true;
       }
       if ((b = hat('am'))) {

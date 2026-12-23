@@ -120,7 +120,8 @@ export const PFPLAN = (() => {
       wer = quelle.wer(),
       key = [m, d, wer, L.map(e => e.id + e.key + JSON.stringify(e.o)).join()].join('|');
     if (cache.key === key) return cache.L;
-    const nassTag = new Set();
+    const nassTag = new Set(),
+      kreise = L.some(e => e.key === 'tropfrohr' || e.key === 'sprenger');
     let hahn = REGELN.giessen.von; // the next circle opens when the one before it is done
     const out = L.map(e => {
       const r = regel(e),
@@ -128,6 +129,7 @@ export const PFPLAN = (() => {
         ruht = m < r.mon[0] || m > r.mon[1];
       const E = { id: e.id, key: e.key, name: e.R.name, tut: r.tut, tage, ruht, r, immer: !!r.immer };
       if (ruht || r.immer) return E;
+      if (e.key === 'giessuhr' && kreise) return Object.assign(E, { oeffnet: true }); // (it opens for its circles: their hours, below)
       let von = r.von,
         bis = r.bis;
       if (r.tut === 'giessen') {
@@ -167,6 +169,13 @@ export const PFPLAN = (() => {
             E.tage[t] = bis - von >= 0.5 ? [von, bis] : null;
             E.nach = true;
           }
+    const K = out.filter(E => !E.ruht && (E.key === 'tropfrohr' || E.key === 'sprenger'));
+    for (const E of out)
+      if (E.oeffnet)
+        for (let t = 0; t < 7; t++) {
+          const Z = K.map(q => q.tage[t]).filter(Boolean);
+          if (Z.length) E.tage[t] = [min(...Z.map(z => z[0])), max(...Z.map(z => z[1]))];
+        }
     for (const E of out) E.satz = satz(E);
     cache.key = key;
     cache.L = out;

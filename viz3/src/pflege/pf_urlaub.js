@@ -182,7 +182,7 @@ export const PFURLAUB = (() => {
       lebt = m2 ? Q.reduce((s, b) => s + (b.trocken ? 0 : b.m2), 0) / m2 : 1;
     const out = [];
     for (const q of L) {
-      if (q.gruppe === 'gemuese' || !q.gruppe) q.kg *= lebt;
+      if (q.gruppe === 'beet' || !q.gruppe) q.kg *= lebt;
       const [a, b] = q.mon || [6, 10],
         n = (b >= a ? b - a : b + 12 - a) + 1;
       let k = 0;
@@ -219,7 +219,9 @@ export const PFURLAUB = (() => {
       S.push(
         `Der Mäher fährt an ${V.fahrten} Tagen hinaus und hält das Gras auf 5 cm${m2 > e * 1.15 ? `, dort, wo er hinkommt (${e} von ${round(m2 / 10) * 10} m²). Auf dem Rest steht es ${cm(g)} hoch` : ''}.`
       );
-    } else if (g > 6.5)
+    } else if (helfer && (E.geraete || []).some(e => e.key === 'maehroboter') && WACHS[o.m - 1] > 0.05)
+      S.push(`Der Mähroboter bleibt stehen, ihm fehlt der Strom. Das Gras steht am Ende ${cm(g)} hoch.`);
+    else if (g > 6.5)
       S.push(
         `Das Gras steht ${cm(g)} hoch${g > 17 ? ', der Mäher muss zweimal darüber' : g > 10 ? ', einmal mähen, dann ist es wieder gut' : ', das fällt kaum auf'}.`
       );
@@ -241,6 +243,8 @@ export const PFURLAUB = (() => {
       S.push(
         `Die Uhr gibt den Beeten zusammen ${round(V.liter / 10) * 10} Liter${V.leer ? `, am ${V.leer}. Tag ist der Speicher leer` : o.wasser.druck === false ? '. Dafür muss die Pumpe unter Druck bleiben' : ', das Wasser reicht'}.`
       );
+    else if (helfer && o.wasser.trocken && !ruht)
+      S.push('An der Gießuhr kommt kein Wasser an, die Beete bleiben sich selbst überlassen.');
     else if (ruht && L.size) S.push('In den Beeten ruht alles.');
     else if (gut.length && !leid.length) S.push('Die Beete kommen mit dem Regen aus.');
     if (V.glas) {
@@ -252,8 +256,12 @@ export const PFURLAUB = (() => {
     }
     if (VSWETTER.M[o.m - 1].frost && !helfer)
       S.push('Nachts friert es. Das Wasser muss vorher abgestellt und die Leitung leer sein.');
-    if (V.ernte.kg > 1)
-      S.push(`Rund ${round(V.ernte.kg)} kg ${und(V.ernte.namen)} werden reif, und keiner pflückt. Fragt die Nachbarn.`);
+    if (V.ernte.kg > 1) {
+      const kg = round(V.ernte.kg);
+      S.push(
+        `Rund ${kg} kg ${und(V.ernte.namen)} ${kg === 1 ? 'wird' : 'werden'} reif, und keiner pflückt. Fragt die Nachbarn.`
+      );
+    }
     if (V.stunden > 0.7) S.push(`Zurück im Garten warten rund ${PFAUF.wort(V.stunden)} Arbeit.`);
     return S;
   }

@@ -466,6 +466,38 @@ export const GGPFLEGE = (() => {
     if (neu.length) GBAU.select(0);
     return neu;
   }
+  // the pressure a tap needs that opens by itself: a small station beside the pump's house, the tap on its outlet
+  function druckstation(id) {
+    const GV = window.GGVS,
+      N = GV.graph(),
+      k = N.knoten.get(id),
+      P = [...N.knoten.values()].find(q => q.art === 'pumpe' && !(q.w && q.w.hand)),
+      von = (P || k).p,
+      e = PFORT.ecke(U.K.raster(), 1, 0.8, { nah: von });
+    if (!k || !e) return [];
+    const alt = GBAU.state.items
+        .filter(
+          q => q.typ === 'leitung' && q.o && q.o.netz === 'kalt' && [q.o.von, q.o.nach].some(s => s && s[0] === id)
+        )
+        .map(q => q.id),
+      ids = GBAU.ersetze(alt, [{ typ: 'vs-druck', x: e.x, y: e.y, az: e.az, o: {} }]);
+    if (!ids.length) return [];
+    const neu = ids.concat(anschliessen(ids)),
+      a = (k.anschl || []).find(q => q.ein && q.netz === 'kalt'),
+      l = a && GV.verbinde(id, a.id, ids[0]);
+    GBAU.select(0);
+    return l ? neu.concat(l) : neu;
+  }
+  // „Leitung legen“, „Druckstation dazu“ on the page „Automatik“
+  function fix(was, id) {
+    const ids = einSchritt(was === 'druck' ? 'Druckstation' : 'Leitung legen', () =>
+      was === 'druck' ? druckstation(id) : anschliessen([id])
+    );
+    if (!ids || !ids.length) toast('Hier ist kein Platz dafür. Das Werkzeug „Versorgung“ hilft weiter.', 3000);
+    else if (was === 'druck') zeigDinge(ids);
+    rechne();
+    return ids || [];
+  }
   // a habit is no thing of the draft, but one step of „Rückgängig“ all the same
   function gewohnheit(g, an) {
     const setz = v => {
@@ -592,6 +624,8 @@ export const GGPFLEGE = (() => {
     preisWort,
     weg,
     getan,
+    fix,
+    druckPreis: () => Math.round((PFKIT.preis('vs-druck', {}) + 90) / 10) * 10,
     neu: () => {
       U.html = '';
       zeichne();
