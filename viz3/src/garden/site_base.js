@@ -412,7 +412,8 @@ export function lwin(
   z1,
   { frame = MATS.white, fw = 0.05, depth = 0.07, mull = [], glassM = MAT.glass } = {}
 ) {
-  const fb = (p0, p1, q0, q1) => lbox(g, run, p0, p1, tc - depth / 2, tc + depth / 2, q0, q1, frame, { cast: false });
+  // (v25-drinnen: frame and bars throw a shadow – the sun lays the window's cross on the floor)
+  const fb = (p0, p1, q0, q1) => lbox(g, run, p0, p1, tc - depth / 2, tc + depth / 2, q0, q1, frame, { cast: true });
   fb(a0, a1, z0, z0 + fw);
   fb(a0, a1, z1 - fw, z1);
   fb(a0, a0 + fw, z0 + fw, z1 - fw);

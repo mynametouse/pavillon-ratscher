@@ -303,7 +303,74 @@ export const KM = {
   cloth: [0x7a3b2e, 0x3f5a46, 0x2f4561, 0xcdbb9a, 0x8c6b4f, 0x5d6f86].map(c => plain({ color: c, roughness: 0.95 })),
 };
 KM.glassJar.depthWrite = false;
-KM.wall = dimIndoor(plain({ color: 0xf6efe2, roughness: 0.85 }), 0.7, 0.45); // warm white lining of the bungalow
+// v25-drinnen: painted by hand with a roller, years ago – where a second coat lies it is a touch whiter, the roller's grain, a hair crack, a few small dents; the
+// colour is the material's (white here is the paint as chosen). One picture spreads over 2,2 m
+const anstrich = ctex(
+  512,
+  512,
+  (q, w, h) => {
+    q.fillStyle = '#f6f5f2';
+    q.fillRect(0, 0, w, h);
+    const R = rng(2207),
+      um = (x, y, f) => {
+        // (what crosses an edge comes in again on the other side)
+        for (const dx of [-w, 0, w])
+          for (const dy of [-h, 0, h])
+            if (x + dx > -150 && x + dx < w + 150 && y + dy > -150 && y + dy < h + 150) f(x + dx, y + dy);
+      };
+    // broad lanes of the roller, crosswise, overlapping
+    for (let i = 0; i < 150; i++) {
+      const hoch = R() < 0.6,
+        l = 90 + R() * 130,
+        b = 26 + R() * 14,
+        k = R() < 0.55 ? 255 : 196,
+        a = 0.05 + R() * 0.07;
+      um(R() * w, R() * h, (x, y) => {
+        q.fillStyle = `rgba(${k},${k},${k - 4},${a})`;
+        q.fillRect(hoch ? x - b / 2 : x - l / 2, hoch ? y - l / 2 : y - b / 2, hoch ? b : l, hoch ? l : b);
+      });
+    }
+    // its grain: small bright and dark points
+    for (let i = 0; i < 15000; i++) {
+      const k = R() < 0.5 ? 255 : 150;
+      q.fillStyle = `rgba(${k},${k},${k - 6},${0.05 + R() * 0.1})`;
+      q.fillRect(R() * w, R() * h, 1 + R() * 1.6, 1 + R() * 1.6);
+    }
+    // clouds of age
+    for (let i = 0; i < 26; i++) {
+      const r = 40 + R() * 90,
+        a = 0.03 + R() * 0.035;
+      um(R() * w, R() * h, (x, y) => {
+        const g = q.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, `rgba(176,164,142,${a})`);
+        g.addColorStop(1, 'rgba(176,164,142,0)');
+        q.fillStyle = g;
+        q.fillRect(x - r, y - r, 2 * r, 2 * r);
+      });
+    }
+    // dents: a dark edge above, a bright one below; two hair cracks
+    for (let i = 0; i < 9; i++)
+      um(R() * w, R() * h, (x, y) => {
+        q.fillStyle = 'rgba(120,112,100,.3)';
+        q.fillRect(x, y, 3, 1.2);
+        q.fillStyle = 'rgba(255,255,255,.6)';
+        q.fillRect(x, y + 1.6, 3, 1);
+      });
+    for (let i = 0; i < 2; i++) {
+      let x = R() * w,
+        y = R() * h;
+      q.strokeStyle = 'rgba(128,118,104,.34)';
+      q.lineWidth = 0.7;
+      q.beginPath();
+      q.moveTo(x, y);
+      for (let k = 0; k < 16; k++) q.lineTo((x += (R() - 0.35) * 9), (y += 4 + R() * 6));
+      q.stroke();
+    }
+  },
+  [1 / 2.2, 1 / 2.2]
+);
+// (the dimming only counts where no light of its own reaches the room, drinnen/raumlicht.js; its numbers are the ceiling's, so both share a program)
+KM.wall = dimIndoor(plain({ color: 0xf6efe2, roughness: 0.88, map: anstrich }), 0.9, 0.85); // warm white lining of the bungalow
 // (natur-haus1: what light a ceiling gets comes back from the floor and the walls, not from the brown of the ground outside – pine, not orange)
 KM.ceil = dimIndoor(boardMat(0xd9b98c, 0.1, false, { wear: 0.05 }), 0.9, 0.85); // pine boards on the ceiling (Datsche)
 KM.velvet = plain({ color: 0x55705a, roughness: 0.92 }); // bottle-green upholstery
