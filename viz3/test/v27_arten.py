@@ -13,7 +13,7 @@ TEILE = ['setzen', 'bogen', 'reihe']
 WAS = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 and sys.argv[2] else TEILE) if a in TEILE] or TEILE
 OUT = lib.out('v27_arten')
 ck = lib.Checks('v27_arten' + ('' if WAS == TEILE else '_' + '_'.join(WAS)))
-TAGE = [('januar', 20), ('mai', 122), ('juni', 172), ('oktober', 290)]
+TAGE = [('januar', 20), ('mai', 138), ('juni', 172), ('oktober', 290)]
 REIHEN = [['birch', 'kopfweide', 'kastanie', 'saeulenpappel', 'kiefer'], ['trauerweide', 'linde', 'eiche', 'spruce'], ['apple', 'cherry', 'birne', 'pflaume', 'walnuss'], ['hasel', 'holunder', 'flieder', 'forsythie', 'weissdorn', 'hundsrose', 'brombeere']]
 T0 = time.time()
 HELP = r"""window.VA = {
@@ -97,14 +97,14 @@ with lib.browser() as b:
         pg.mouse.move(r[0] - 5, r[1]); pg.mouse.move(*r); steps(3); lib.shot(pg, OUT, 'c_zu_fuss_in_der_hand'); pg.mouse.down(); pg.mouse.up(); steps(3); B = baeume(); q = B[-1]; d = ((q[2] - 24) ** 2 + (q[3] - 24) ** 2) ** 0.5
         ck('on foot a click sets a lilac on the ground one looks at', len(B) == 5 and q[4] == 'flieder' and 2 < d < 25, json.dumps([q, round(d, 1)])); E('GG.arm(null); 0'); steps(2); lib.shot(pg, OUT, 'd_zu_fuss_gesetzt')
         vor = baeume(); E('SITEPLAN.sichere(); 0'); steps(2)
-        ansicht('vogel'); E("GAME.orbit(200, 42, 80, [20, 20, 0]); 0"); steps(6); k1 = J('VA.kosten()')
+        ansicht('vogel'); E("GAME.orbit(200, 42, 80, [20, 20, 0]); 0"); steps(6); k1 = J('VA.kosten()'); p2 = lib.progs_liste(pg)
         # ---- two hundred
         E("window.L200 = []; for (let i = 0; i < 200; i++) { const a = Object.keys(GBBESTREIN.ARTEN)[(i * 7) % 46], r = 18 + i * 0.32, x = 20 + Math.cos(i * 2.4) * r, y = 20 + Math.sin(i * 2.4) * r; L200.push(['neu', 1000 + i, +x.toFixed(2), +y.toFixed(2), a, ...GBBESTREIN.groesse(a, 2)]); } GBBEST.grund(L200); GBBAUMART.jetzt(); 0")
-        steps(6); k2 = J('VA.kosten()'); lib.shot(pg, OUT, 'e_zweihundert')
+        steps(6); k2 = J('VA.kosten()'); neu2 = lib.progs_neu(p2, lib.progs_liste(pg)); lib.shot(pg, OUT, 'e_zweihundert')
         # (the trodden ground and the bloom of forty-six new kinds are worked out once, in small bites: then a step costs what it costs)
         steps(120); s2 = E('VA.schritt(15)')
         print('     costs: nothing set', json.dumps(k0), s0, 'ms a step · five trees', json.dumps(k1), '· two hundred of forty-six kinds', json.dumps(k2), s2, 'ms', flush=True)
-        ck('two hundred trees of every kind: at most one draw call and a half a tree, no new shader program after the first tree, a step of the world hardly longer', k2['calls'] - k0['calls'] <= 300 and k2['programs'] <= k1['programs'] <= k0['programs'] + 1 and s2 < s0 + 6, json.dumps([k0, k1, k2, s0, s2]))
+        ck('two hundred trees of every kind: at most one draw call and a half a tree, no new shader program, a step of the world hardly longer', k2['calls'] - k0['calls'] <= 300 and not neu2 and s2 < s0 + 6, json.dumps([k0, k1, k2, s0, s2, neu2])[:1500])
         E("GBBEST.grund(L200.map(q => [q[0], q[1], q[2], q[3], 'birch', 12, 2.6])); GBBAUMART.jetzt(); 0"); steps(4); k3 = J('VA.kosten()')
         ck('two hundred birches: a handful of draw calls', k3['calls'] - k0['calls'] <= 24, json.dumps([k0, k3]))
         # ---- loaded anew

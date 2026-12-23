@@ -963,12 +963,13 @@ export function wohnwagenHeute(L, CV) {
   steht(2.262, -0.58, 0.36, 0.13, 0x6b4a2a, { a: -97 });
   steht(1.72, 0.862, 0.34, 0.12, haekel, { k: 'y', n: 26, a: 4, knick: 0.4 });
   steht(1.95, -0.862, 0.36, 0.13, 0xc9772e, { a: 185 });
-  for (const [S, n] of [
-    [G, 'wagen:vorhang'],
-    [P, 'wagen:kissen'],
+  // (altlasten: as small as one of them, not as the ring of windows – from the village the curtains' 26,000 triangles were drawn)
+  for (const [S, n, fern] of [
+    [G, 'wagen:vorhang', 0.4],
+    [P, 'wagen:kissen', 0.3],
   ]) {
     const m = L.children.length;
-    fertig(L, S, { name: n, schatten: false });
+    fertig(L, S, { name: n, schatten: false, fern });
     for (const o of L.children.slice(m)) o.userData.keep = true;
   }
   const q = new THREE.Group();

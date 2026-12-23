@@ -8,8 +8,10 @@ export const GGSZBILD = (() => {
     (
       'feuerplatz laternenweg kerzentisch winter sterne leseecke haengematte abendbank bachbank regenplatz fruehstueck kaffeetafel ' +
       'picknick grillabend sueden kraeuterspirale rosenbogen trockenmauer teich bienenplatz kompostecke kinderecke musikecke werkbank ' +
-      'boule schaeferwagen kino bachspiel'
-    ).split(' ')
+      'boule schaeferwagen kino bachspiel ' +
+      'insel-apfel insel-nuss insel-beeren insel-sonne insel-schatten insel-hummel insel-pilz'
+    ) // (v27-zusammen; insel-bach: still drawn, its photo showed a trunk)
+      .split(' ')
   );
   const url = (id, wann) =>
     DA.has(id) ? ((typeof window !== 'undefined' && window.ASSET_BASE) || '') + `gbau/szenen/${id}-${wann}.jpg` : '';

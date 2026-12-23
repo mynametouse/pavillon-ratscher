@@ -56,15 +56,18 @@ export const GGNEU = (() => {
   // V27a (Falko, 23.12.2026: „bestehende Bäume, wenn ich sie sehe, umsetzen … auch die Gebäude auf den Nachbargrundstücken … Bäume aller Couleur möchte ich
   // setzen können, um erstmal den heutigen Stand hinzubekommen“)
   const V27 = [
+    // v27-zusammen (Falko, 23.12.2026, 19:35: „Wie kann ich denn die Grenzen verschieben? Das habe ich noch nicht rausgefunden“): the answer first. The photo with
+    // the trees to pull is one click further, the first card of the shelf „Heute“
     {
-      name: 'Bäume an ihren Platz',
-      satz: 'Das Luftbild liegt darunter: jede Krone einfach hinziehen',
-      bild: () => BASE + 'luftbild/garten.jpg',
-      hin: () => window.GGLUFT.oeffne('baum'),
+      name: 'Grenze verschieben',
+      satz: 'Jede Ecke auf dem Luftbild ziehen, Länge und Fläche stehen dabei',
+      // (drawn on the photo as the plan has it now, no picture of its own)
+      bild: () => (window.GGLUFT && window.GGLUFT.linienBild('grenze')) || BASE + 'luftbild/garten.jpg',
+      hin: () => window.GGLUFT.oeffne('grenze'),
     },
     {
       name: 'Bäume, die schon dastehen',
-      satz: 'Birke, Kopfweide, alter Apfel: Art wählen und hinklicken',
+      satz: 'Art wählen und hinklicken, jede Krone lässt sich ziehen',
       bild: () => BASE + 'natur/neu_baeume.jpg',
       hin: GG => GG.bibliothek.zeige('bestand', 'Bäume von heute', 'bestandsbaum'),
     },
@@ -168,7 +171,7 @@ export const GGNEU = (() => {
         try {
           u = n.bild() || '';
         } catch (e) {}
-        return `<button type="button" class="gg-neu-e" data-neu="${i}">${u ? `<img src="${esc(u)}" alt="">` : ''}<b>${esc(n.name)}</b><small>${esc(n.satz)}</small></button>`;
+        return `<button type="button" class="gg-neu-e" data-neu="${i}">${!u ? '' : u.startsWith('<svg') ? u : `<img src="${esc(u)}" alt="">`}<b>${esc(n.name)}</b><small>${esc(n.satz)}</small></button>`;
       }).join('') +
       `</div><footer><span class="gg-leise">Später unter „Werkzeuge“. Taste G zeigt nur den Garten.</span>${da ? `<button type="button" class="gg-btn" data-neu="w">${neu ? 'Was der Garten noch kann' : 'Was ist neu?'}</button>` : ''}<button type="button" class="gg-btn pri" data-neu="x">Los geht’s</button></footer></div>`;
     el.hidden = false;

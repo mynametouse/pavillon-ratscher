@@ -234,14 +234,22 @@ export const FARBBUENDEL = (() => {
       (a.tr ? '|' + wurzel(o) : '')
     );
   }
-  // large, middling and small parts one behind the other in a net: CULL and FERN (core/assets.js, render/fern.js) leave out what is too small
-  // to see from here, part by part – of a net only the sizes are drawn of which a part is to be seen (from the village the whole garden's small
-  // things were drawn; v25-fluss: one net and a shorter stretch of it, not three nets)
+  // large to small one behind the other in a net: CULL and FERN (core/assets.js, render/fern.js) leave out what is too small to see from here, part by
+  // part – of a net only the sizes are drawn of which a part is to be seen (from the village the whole garden's small things were drawn; v25-fluss: one
+  // net and a shorter stretch of it, not three nets). altlasten: as small as those two see it – a merged bucket of boards and tools counts by its largest
+  // piece (userData.fernR), not by the room it is spread over: with the walls it kept its whole net in the picture, from the village 117,000 triangles of
+  // which 16,000 were to be seen; and six sizes instead of three
+  const STUFEN = [2, 1, 0.6, 0.3, 0.15], // m: the radii between them (2: CULL never leaves out anything larger)
+    NS = STUFEN.length + 1;
   function groesse(o) {
-    const g = o.geometry;
+    const g = o.geometry,
+      f = o.userData.fernR;
     if (!g.boundingSphere) g.computeBoundingSphere();
-    const r = g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis();
-    return r < 0.3 ? 2 : r < 1 ? 1 : 0;
+    const r =
+      (f > 0 ? Math.min(g.boundingSphere.radius, f) : g.boundingSphere.radius) * o.matrixWorld.getMaxScaleOnAxis();
+    let k = 0;
+    while (k < NS - 1 && r < STUFEN[k]) k++;
+    return k;
   }
   // see-through things are sorted by their distance: only those of one thing (a fence, a brook) are drawn together, and only with the very
   // same material – one colour over itself looks the same in any order
@@ -429,7 +437,7 @@ export const FARBBUENDEL = (() => {
     L.sort((a, b) => G.get(a) - G.get(b) || (eins ? 0 : a.material.id - b.material.id));
     let nv = 0,
       ni = 0;
-    const bis = [0, 0, 0]; // where the large, the middling and the small parts end in the index
+    const bis = new Array(NS).fill(0); // where the parts of each size end in the index
     const teile = L.map(o => {
       const g = o.geometry,
         x = {
@@ -459,7 +467,7 @@ export const FARBBUENDEL = (() => {
         };
       nv += x.nv;
       ni += x.ni;
-      for (let i = x.gr; i < 3; i++) bis[i] = ni;
+      for (let i = x.gr; i < NS; i++) bis[i] = ni;
       return x;
     });
     const N = {
@@ -468,7 +476,7 @@ export const FARBBUENDEL = (() => {
       eins,
       teile,
       voll: teile.length,
-      nah: [1, 1, 1], // parts of each size to be seen from here
+      nah: new Array(NS).fill(1), // parts of each size to be seen from here
       bis,
       tot: 0,
       nv,
@@ -595,7 +603,7 @@ export const FARBBUENDEL = (() => {
     }
     let solo = 0,
       weg = 0;
-    for (const N of NETZE) N.nah[0] = N.nah[1] = N.nah[2] = 0; // parts of it to be seen from here
+    for (const N of NETZE) N.nah.fill(0); // parts of it to be seen from here
     for (let i = 0; i < T.length; i++) {
       const x = T[i],
         o = x.o;
@@ -658,9 +666,11 @@ export const FARBBUENDEL = (() => {
       if (lm === 1) x.N.nah[x.gr]++;
     }
     for (const N of NETZE) {
-      const a = N.nah[0] ? 0 : N.nah[1] ? 1 : 2,
-        z = N.nah[2] ? 2 : N.nah[1] ? 1 : 0,
-        v = N.voll > 0 && N.nah[z] > 0;
+      let a = 0,
+        z = NS - 1;
+      while (a < z && !N.nah[a]) a++;
+      while (z > a && !N.nah[z]) z--;
+      const v = N.voll > 0 && N.nah[z] > 0;
       if (N.mesh.visible !== v) N.mesh.visible = v;
       if (v) {
         const von = a ? N.bis[a - 1] : 0,

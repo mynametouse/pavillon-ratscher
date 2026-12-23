@@ -119,6 +119,18 @@ test('late frost: early blossom with a high risk is a warning, a medium risk a h
   hasNot(run(d, plan(['apfel-test', -5, 5])), 'frost');
 });
 
+test('late frost: several early bloomers with a medium risk are one note, not one each (a forest garden read the same sentence nine times)', () => {
+  const d = clone(MINI),
+    A = d.pflanzen.arten;
+  A.push(Object.assign(clone(A[0]), { id: 'apfel-zwei', name: 'Birne' }));
+  const F = run(d, plan(['apfel-test', -5, 5], ['apfel-zwei', 8, 8], ['apfel-test', -9, 9])).filter(
+    w => w.key === 'frost'
+  );
+  assert.equal(F.length, 1, JSON.stringify(F));
+  assert.match(F[0].text, new RegExp(`${A[0].name} und Birne blühen früh – in manchen Jahren erfriert die Blüte`));
+  assert.deepEqual([...F[0].items].sort(), [0, 1, 2], 'it speaks for all three plants');
+});
+
 test('neighbours that do not get on: by id within the radius, everything around with *', () => {
   const d = clone(MINI);
   d.pflanzen.arten[0].unvertraeglich = [{ mit: 'goumi-test', grund: 'Testgrund: Wurzeldruck', radius_m: 3 }];
