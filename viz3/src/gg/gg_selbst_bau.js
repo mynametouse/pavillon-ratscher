@@ -1152,17 +1152,22 @@ export const GGSBAU = (() => {
         P.kamTakt(dt);
       };
       haende = dt => {
-        const los = S.ph === 'schau',
+        // the fingers are out from under it before it lies; then one hand rests on it
+        const raus = S.ph === 'schau' || (S.ph === 'ab' && X.z < 0.045),
+          los = S.ph === 'schau' && S.t > 0.3,
           an = x => X.y + ((X.y2 - X.y) * -sg * x) / L2; // where the beam is across, x along it
         for (const [H, x, s] of [
           [HR, weitR, 1],
           [HL, -weitL, -1],
         ])
-          flachAuf(H, [X.x + x, an(x) - b / 2 + 0.045, X.z], [0, 0, 1], [-0.2 * s, 0.97, 0]);
-        // it lies: one hand rests on it, nobody's fingers are under it
+          flachAuf(
+            H,
+            raus ? [X.x + x, an(x) - b / 2 - 0.13, 0.075] : [X.x + x, an(x) - b / 2 + 0.045, X.z],
+            [0, 0, 1],
+            [-0.2 * s, 0.97, 0]
+          );
         const y0 = X.y + Math.max(0, b / 2 - 0.045);
         flachAuf(FREI, [X.x + (sg > 0 ? -weitL : weitR), y0, h + X.z], [0, 0, -1], [0.1, 0.98, 0], 'greifend');
-        if (los) (sg > 0 ? HR : HL).p[1] = -b / 2 - 0.012;
         zweiter(dt);
         Z.ab = 0.5 + b / 2;
         Z.quer = 0;
