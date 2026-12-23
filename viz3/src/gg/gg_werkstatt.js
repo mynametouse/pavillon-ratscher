@@ -8,6 +8,7 @@
 //                   something stands in it – with one plain sentence; the way of the wood as a thin line
 //   the roof        its sheets are off while the workshop or something in it is chosen in the plan or the Vogelblick, so that one sees in
 //   GGWERK.key(sel)    the key of WPLATZ of what is chosen, or null        GGWERK.dach   the sheets are off now        GGWERK.boden   the group on the floor
+//   GGWERK.oeffne(k)   the garden mode with the workshop chosen, or with one of its machines ('saege', 'kreissaege', 'schleifer' …)
 import * as THREE from 'three';
 import { scene, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
@@ -275,6 +276,22 @@ export const GGWERK = (() => {
     return ids[0] || 0;
   }
   const waehle = k => GGr && (k.startsWith('h:') ? GGr.waehle('heute', k.slice(2)) : GGr.waehle('bau', +k.slice(2)));
+  // from the workshop itself (werk/werkui.js: its book, the window of a machine): the garden mode with the workshop chosen, or one of its machines
+  function oeffne(k) {
+    if (!WSTUECK.da()) return false;
+    if (!GBAU.on) KERN.scenario('gartenbau').run();
+    if (!GGr || !GGr.on) return false;
+    const S = k ? WSTUECK.von('h:ws-' + k) : null,
+      G = WPLATZ.gebaeude(),
+      // (a machine the draft has replaced: the one that stands there now)
+      neu = S && S.weg && S.ers && GBAU.state.items.find(q => q.typ === S.typ);
+    if (neu) waehle('g:' + neu.id);
+    else if (S && !S.weg) waehle('h:ws-' + k);
+    else if (G && G.key.startsWith('g:')) waehle(G.key);
+    else GGr.waehle('bestand', 'werkstatt');
+    GGr.ansicht('vogel');
+    return true;
+  }
   function wieHeute() {
     const L = {};
     for (const k of Object.keys(GBAU.state.best || {})) if (k.startsWith('h:ws-') || k === 'werkstatt') L[k] = null;
@@ -443,6 +460,7 @@ export const GGWERK = (() => {
     wieHeute,
     umbauen,
     groesse,
+    oeffne,
     nach,
     boden: F.g,
     get dach() {

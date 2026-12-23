@@ -36,6 +36,19 @@ export const WUI = (() => {
     cardT: null,
     bookOpen: false,
   };
+  // ---------------- v25-werkstatt: from here into the garden mode, today's workshop or this machine chosen (gg/gg_werkstatt.js) ----------------
+  const umbar = t =>
+    today() && window.GGWERK
+      ? (['saege', 'kreissaege', 'schleifer'].filter((k, i) =>
+          t.startsWith(['Blockbandsäge', 'Tischkreissäge', 'Trommelschleifer'][i])
+        )[0] ?? null)
+      : null;
+  const umHtml = t => `<p class="minfo mgear"><button type="button" class="gearlink um">${t}</button></p>`;
+  function umstellen(k) {
+    close(true);
+    book(false);
+    GGWERK.oeffne(k);
+  }
   // ---------------- the machine window ----------------
   function machine(spec) {
     if (!mw) return;
@@ -100,7 +113,10 @@ export const WUI = (() => {
         '</div>';
     if (sp.info) h += `<p class="minfo">${esc(sp.info)}</p>`;
     h += `<div class="mbtn"><button type="button" class="go acc">${esc(sp.go || 'Los')}</button><button type="button" class="cn">Abbrechen</button></div>`;
+    const stk = umbar(String(sp.title));
+    if (stk) h += umHtml('Maschine umstellen oder andere Größe …');
     mw.innerHTML = h;
+    mw.querySelector('.um')?.addEventListener('click', () => umstellen(stk));
     mw.querySelector('.x').addEventListener('click', () => close(true));
     mw.querySelector('.cn').addEventListener('click', () => close(true));
     mw.querySelector('.go').addEventListener('click', go);
@@ -257,7 +273,9 @@ export const WUI = (() => {
         : today()
           ? 'Leimholzplatten liegen im Werkstattschuppen unter der weißen Werkbank.'
           : 'Leimholzplatten liegen im Regal an der Rückwand.') +
-      '</p><ol class="bk">';
+      '</p>' +
+      (today() && window.GGWERK ? umHtml('Werkstatt umstellen und einrichten …') : '') +
+      '<ol class="bk">';
     B.forEach(([k, t, d], i) => {
       const st = !wp
         ? ''
@@ -294,6 +312,7 @@ export const WUI = (() => {
     lastBook = h;
     bk.innerHTML = h;
     bk.querySelector('.x').addEventListener('click', () => book(false));
+    bk.querySelector('.um')?.addEventListener('click', () => umstellen(null));
   }
   window.addEventListener('keydown', e => {
     if (
