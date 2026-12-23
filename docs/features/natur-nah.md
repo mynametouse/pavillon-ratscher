@@ -76,6 +76,11 @@ Gemessen im Testlauf 51210061212 (Stand 8cc894a, Stufe „mittel“, 28 Ansichte
 
 ## Noch offen
 
+- **Im Bild noch nicht bestätigt** (gebaut, mit Unit-Tests oder Vorschau geprüft, aber in keinem Browserbild gesehen): die Ameisenstraße (im Lauf 51210061212 waren die 27 Ameisen kaum
+  zu erkennen, jetzt sind es drei- bis fünfmal so viele; ihre Bewegung hat noch niemand angesehen), Regentropfen auf großen Flächen, das neue Gras, die neue Maserung, Äste in der
+  Innenschalung, Saunabänke, Federn, Eicheln und Herbstlaub (der Test läuft im Juni), Rollenbänder der Glastür im Ganzen.
+- Der **Boden aus Kopfhöhe** hatte in den Bildern von 8cc894a kaum einen sichtbaren Unterschied. Ob das neue Gras das ändert, zeigt erst der nächste Lauf (`boden_steh`, `boden_hock`).
+
 - **Fasen** sind gemalt, die Körper bleiben kantig: Im Gegenlicht ist der Umriss eines Balkens eine scharfe Linie.
 - **Tau** liegt auf den kurzen Büscheln, dem Klee, Netzen und waagerechten Flächen, nicht auf den hohen Halmen der Wiese und nicht auf Sträuchern (`bewuchs/`).
 - **Zapfen** sieht man nur an ihrem Holznagel; Zapfen und Zapfenloch selbst sind nicht gebaut.
