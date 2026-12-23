@@ -141,6 +141,8 @@ with lib.browser() as b:
             l0 = E("TS.taste()")
             ck('up there E offers the ride, below it does not', l0 == 'Aufsitzen und losfahren', str(l0))
             seite('14_seilbahn_oben')
+            frei = J("(() => { const b = document.querySelector('#doorbtn'), r = b && b.getBoundingClientRect(), e = r && r.width ? document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) : null; return [!!(e && e.closest('#doorbtn')), r ? [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)] : null, e ? e.id || e.className : null]; })()")
+            ck('the button for E stands free above the tools and the quick bar', frei[0], json.dumps(frei))
             pg.keyboard.press('e')
             steps(12)
             s1 = J("({ sitzt: !!PLAY.seat, nutzt: GGSPASS.S.nutzt, hin: document.querySelector('#ggstage .gg-hint, .gg-hin') ? 1 : 0 })")
