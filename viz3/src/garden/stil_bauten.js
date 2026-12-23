@@ -42,6 +42,7 @@ import {
   stringLights,
   vessel,
 } from './stil.js';
+import { wohnwagenDinge, wohnwagenHeute } from './details_haus2_innen.js'; // natur-haus2
 const MAPS = { larch: MAT.larchIn, oak: MAT.oak, paint: MATS.greenBoards, conc: MAT.conc, oakF: MAT.oakF };
 function surf(m, [set, col, rough]) {
   if (MAPS[set]) useMaps(m, MAPS[set]);
@@ -610,7 +611,10 @@ function cBuild(L, h) {
   const s = CSTYLES.find(q => q.id === h.cur),
     zf = CV.zf,
     HW = 1.065;
-  if (s.id === 'heute') return;
+  if (s.id === 'heute') {
+    wohnwagenHeute(L, CV); // natur-haus2: curtains, crocheted cushions, a runner – the eighties as they were
+    return;
+  }
   // curtains gathered at both sides of every side window, a rod over each
   for (const [sy, x0, x1, z0, z1] of CV.windows || []) {
     const t = sy * (HW - 0.03),
@@ -666,6 +670,7 @@ function cBuild(L, h) {
     pottedPlant(L, -0.3, 0.85, zf + 0.65, 0.35, 'trailing', s.id === 'skandi' ? pal(0xf4f2ee) : KM.terracotta, h.R);
   if (s.boho) stringLights(L, [1.4, 1.04, 1.92], [2.3, 1.04, 1.92], 8, pal(0xffe2a8, 0.4));
 }
+wohnwagenDinge(CV); // natur-haus2: the kitchen in use, doors and knobs, books, postcards, the plaid, a string of lights (garden/details_haus2_innen.js)
 STIL.house('wohnwagen', {
   label: 'Wohnwagen',
   anchor: CV.anchor,
@@ -683,6 +688,7 @@ STIL.house('wohnwagen', {
   const lantern = () => (window.GLB_PLACED || []).find(it => it.type === 'lantern_t' && it.bld === 'carport');
   function pose(k) {
     const e = k * k * (3 - 2 * k);
+    if (CV.deko) CV.deko.visible = k < 0.02; // natur-haus2: what lies on the table is put away first
     CV.table.position.y = -0.26 * e;
     CV.leg.scale.y = 1 - 0.38 * e;
     CV.fill.visible = k > 0.98;

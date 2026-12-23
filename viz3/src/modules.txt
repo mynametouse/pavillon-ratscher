@@ -48,6 +48,15 @@ garden/details_haus1_innen.js # natur-haus1 printed things (books, labels, games
 garden/details_haus1_licht.js # natur-haus1 in the evening the lamps' light falls out of the windows: pictures on the ground, no lights (FENSTERLICHT)
 garden/details_haus1_garten.js # natur-haus1 greenhouse and washhouse: beds, tomatoes, cucumbers, potting shelf; toilet, basin, mirror, barrel, ivy, wood (WERKEL)
 garden/details_haus1_bungalow.js # natur-haus1 the bungalow lived in: what stands, lies and hangs where (WOHNEN)
+# natur-haus2: the small things at the wooden house, the carport, the old garage and the workshop – before these four, which call it
+garden/details_haus2_netz.js # natur-haus2 a kit for things made by hand: triangles with their colours in one net – pure, imports nothing (satz)
+garden/details_haus2_dinge.js # natur-haus2 the things themselves: firewood, axe, bicycle, cat, tins, nettles … – pure
+garden/details_haus2_stube.js # natur-haus2 what makes a room one stays in: cushions, plaids, jackets, books, lantern, candles, flowers – pure
+garden/details_haus2_ton.js # natur-haus2 the potter's corner: wheel, kiln, buckets of glaze, clay in bags – pure
+garden/details_haus2_werkzeug.js # natur-haus2 hand tools, clamps, offcuts, what stands on shelves in a garage – pure
+garden/details_haus2_garage.js # natur-haus2 what an old tin garage collects: sieve, watering can, skis, crates of apples, keys, the stool – pure
+garden/details_haus2_flecken.js # natur-haus2 stains of rain, rust, oil, mud and birds painted into one small picture – pure (ZELLE)
+garden/details_haus2.js     # natur-haus2 where they lie, their materials, what one can do with them (DHAUS2)
 garden/carport.js           # 
 garden/holzhaus.js          # 
 garden/greenhouse.js        # 
@@ -56,6 +65,7 @@ garden/washhouse.js         #
 # feat/garten: new garden modules below this line (before render/zmerge.js, so their static meshes get merged)
 garden/garten_in.js         # feat/garten: the garden buildings to use – lamps with one shared light, sofa, bed, small jobs (GARTEN)
 garden/stil.js              # feat/einrichtung: interior styles of the garden buildings – houses, style layers, accents, panel „Einrichtung“ (STIL)
+garden/details_haus2_innen.js # natur-haus2 the wooden house from inside: where these things are, its light in the evening
 garden/atelier.js           # feat/einrichtung: the wooden house as an atelier – pottery, painting, rocking chair, sofa bed (ATELIER)
 garden/stil_bauten.js       # feat/einrichtung: interior styles of the bungalow and the caravan (furnishing layers, colours)
 garden/places.js            # place names and indoor test for the existing buildings
