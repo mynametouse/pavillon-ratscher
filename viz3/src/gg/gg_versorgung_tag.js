@@ -39,7 +39,20 @@ export const GGVSTAG = (() => {
     else if (e.wasser.bedarf > v.wasser.bedarf * 1.6 && e.wasser.warm > 1) teile.push('Jemand duscht.');
     const g = e.strom,
       leer = g.bedarf > 0.005 && g.gedeckt < g.bedarf * 0.9;
-    if (leer)
+    // (several stores that are not connected: one may be empty while the curve below still shows some)
+    const orte = [
+        ...new Set(
+          (g.fehlt || [])
+            .flatMap(f => f.orte)
+            .map(id => S.N.knoten.get(id))
+            .filter(Boolean)
+            .map(k => (k.haus ? k : S.N.knoten.get(k.im) || k).name)
+        ),
+      ],
+      wo = orte.length > 2 ? `${orte.slice(0, 2).join(', ')} und anderswo` : orte.join(' und ');
+    if (leer && g.voll > 0.08 && wo)
+      teile.push(`Hier fehlt Strom: ${wo}. Der Akku mit Rest ist damit nicht verbunden.`);
+    else if (leer)
       teile.push(
         g.moeglich > 0.01
           ? `Die Module liefern nur ${de(g.moeglich, 2)} kWh und der Akku ist leer: Nicht alles läuft.`

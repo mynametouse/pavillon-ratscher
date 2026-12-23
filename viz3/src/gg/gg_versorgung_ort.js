@@ -129,8 +129,24 @@ export const GGVSORT = (() => {
       for (const b of S.buildings || [])
         if (kreuzt(P, b.foot) || P.some(p => GBFORM.abstand(b.foot, p[0], p[1]) > -0.3)) return false;
       for (const t of S.trees || []) if (-GBFORM.abstand(P, t[0], t[1]) < 1) return false;
-      for (const w of S.paths || [])
-        for (let i = 0; i < w.length - 1; i++) if (GBFORM.fuss(c, w[i], w[i + 1]).d < 0.8) return false;
+      // the garden's paths stay free over their whole width, wherever they cross the outline
+      for (const p of S.paths || []) {
+        const w = p.pts || p;
+        if (!Array.isArray(w) || !Array.isArray(w[0])) continue;
+        for (let i = 0; i < w.length - 1; i++) {
+          if (GBFORM.fuss(c, w[i], w[i + 1]).d > 6) continue;
+          const n = Math.max(1, Math.ceil(Math.hypot(w[i + 1][0] - w[i][0], w[i + 1][1] - w[i][1]) / 0.3));
+          for (let j = 0; j <= n; j++)
+            if (
+              GBFORM.abstand(
+                P,
+                w[i][0] + ((w[i + 1][0] - w[i][0]) * j) / n,
+                w[i][1] + ((w[i + 1][1] - w[i][1]) * j) / n
+              ) > -0.35
+            )
+              return false;
+        }
+      }
       if (belegt.some(b => kreuzt(P, b)) || stehen.some(s => !s.flach && kreuzt(P, s.P))) return false;
       return !stoesst(P, nahe(c[0], c[1], 4));
     };
