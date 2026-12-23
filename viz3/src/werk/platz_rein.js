@@ -262,13 +262,14 @@ export const WPREIN = (() => {
   };
   // o cleaned up: only the choices the type has, only values there are, nothing that is as today
   // (typ: a kind, or a piece of its own { wahl, o } – a bench has the measures it was built with)
-  // (g: the size it really has, when that is not the model's)
-  function optNorm(typ, o, g) {
+  // (g: the size it really has, when that is not the model's; alles: everything there is, the same as today too)
+  function optNorm(typ, o, g, alles) {
     const T = typeof typ === 'string' ? TYP[typ] : typ,
       out = {};
     if (!T || !T.wahl || !o || typeof o !== 'object') return out;
     const ist = Object.assign({}, T.o, g);
-    for (const [k, W] of Object.entries(T.wahl)) if (W.werte.includes(o[k]) && o[k] !== ist[k]) out[k] = o[k];
+    for (const [k, W] of Object.entries(T.wahl))
+      if (W.werte.includes(o[k]) && (alles || o[k] !== ist[k])) out[k] = o[k];
     return out;
   }
   const voll = (typ, o) => Object.assign({}, (typeof typ === 'string' ? TYP[typ] : typ)?.o, o);

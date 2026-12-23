@@ -85,8 +85,8 @@ export const WSTUECK = (() => {
       get r0() {
         return recht(S, null);
       },
-      normO(o, g) {
-        const n = WPREIN.optNorm(S.art, o, g);
+      normO(o, g, alles) {
+        const n = WPREIN.optNorm(S.art, o, g, alles);
         return Object.keys(n).length ? n : null;
       },
       recht: c => recht(S, c),

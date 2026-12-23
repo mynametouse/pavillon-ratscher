@@ -215,6 +215,9 @@ const werkstatt = async () => {
   );
   globalThis.PHASE = 0;
   globalThis.WORKS.layout(true);
+  // a saved draft is read before the page knows what was put right of today: a size is kept as it is until then
+  assert.deepEqual(globalThis.GBBEST.norm({ o: { l: 7 } }, 'h:ws-saege').o, { l: 7 }, 'vor dem Laden');
+  globalThis.GBBEST.grundDing({});
   return X;
 };
 const saege = () => globalThis.WORKS.machines.find(m => m.key === 'saw').state;

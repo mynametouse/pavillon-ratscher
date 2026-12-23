@@ -141,12 +141,14 @@ export const GBBEST = (() => {
   const heim = k => (window.SITEPLAN && SITEPLAN.heim ? SITEPLAN.heim(k) : { dx: 0, dy: 0, da: 0 });
   // k (garten-bestand V20t): a key that can only be taken away (GBBEST.fest) keeps only that
   // (v25-werkstatt: a machine of the workshop has choices of its own, o – werk/platz_stueck.js cleans them up)
+  let grundDa = false; // v25-werkstatt: what was put right of the garden of today has been read
   function norm(c, k) {
     if (!c || typeof c !== 'object') return null;
     const o = { dx: rV(fin(c.dx)), dy: rV(fin(c.dy)), da: winkel(c.da), weg: !!c.weg };
     if (Math.abs(o.dx) > 400 || Math.abs(o.dy) > 400) return null;
     const H = k && c.o ? hDing(k) : null,
-      w = H && H.normO ? H.normO(c.o, (GRUNDH[k] || {}).o) : null; // (v25-werkstatt: what differs from its real size)
+      // (v25-werkstatt: what differs from its real size – all of it as long as that one is not read yet)
+      w = H && H.normO ? H.normO(c.o, (GRUNDH[k] || {}).o, !grundDa) : null;
     if (w) return Object.assign(o, { o: w });
     if (k && hDing(k) && hDing(k).fest) return o.weg ? { dx: 0, dy: 0, da: 0, weg: true } : null;
     return o.dx || o.dy || o.da || o.weg ? o : null;
@@ -1202,6 +1204,7 @@ export const GBBEST = (() => {
   // ---------------- garten-richtig (V20w): the small things of today put right ----------------
   // garten-bestand2: and those that do not stand in reality – small things and buildings (site.heute.ding, gbau/gb_bestand_rein.js)
   function grundDing(obj) {
+    grundDa = true;
     const hk = HKEYS(),
       Z = GBBESTREIN.dingLies(obj, {
         dinge: hk.map(k => k.slice(2)),
@@ -1291,6 +1294,7 @@ export const GBBEST = (() => {
   }
   // (V20w) the small things once everything is built (the plan of the site lays its own on when a published plan is newer)
   whenLoaded(() => {
+    grundDa = true;
     if (Object.keys(GRUNDH).length || HFEHLT.size || BFEHLT.size) return;
     try {
       const st = GBLAGE.site();
