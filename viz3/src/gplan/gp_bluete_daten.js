@@ -101,6 +101,14 @@ export const GPBLDATEN = {
     phlox_weiss: ['Weiße Flammenblume', 'rispe', '#b07a9a', 2, 2, 1], rose_weiss: ['Weiße Strauchrose', 'rose', '#d8b24a', 2, 2, 1], aster_weiss: ['Weiße Herbst-Aster', 'korb', '#d8a62a', 2, 0, 2],
     rittersporn_weiss: ['Weißer Rittersporn', 'aehre', '#4a3f4c', 2, 0, 2], schafgarbe_weiss: ['Weiße Schafgarbe', 'dolde', '#a9ad72', 2, 1, 1], salbei_weiss: ['Weißer Steppen-Salbei', 'aehre', '#8a9a72', 2, 1, 2],
     zierlauch_weiss: ['Weißer Zierlauch', 'kugel', '#a8b088', 2, 0, 2],
+    // v27-arten: the forest garden's plants with a model of their own (as ART says it of the planner's)
+    giersch: ['Giersch', 'dolde', '#e4e6d0', 1, 0, 1], suessdolde: ['Süßdolde', 'dolde', '#e0e4c8', 2, 1, 2], knoblauchsrauke: ['Knoblauchsrauke', 'kreuz', '#e8e8c8', 1, 0, 1],
+    taubnessel: ['Weiße Taubnessel', 'glocke', '#e8e0a8', 1, 0, 2], brennnessel: ['Brennnessel', 'kaetzchen', '#9aa86a', 0, 0, 0], gundermann: ['Gundermann', 'glocke', '#5a4aa8', 1, 0, 2],
+    lungenkraut: ['Lungenkraut', 'glocke', '#b06a9a', 2, 0, 2], schluesselblume: ['Schlüsselblume', 'glocke', '#d8a82a', 2, 1, 1], maedesuess: ['Mädesüß', 'rispe', '#efe6c4', 2, 2, 1],
+    guter_heinrich: ['Guter Heinrich', 'kaetzchen', '#9aa86a', 0, 0, 0], sauerampfer: ['Sauerampfer', 'rispe', '#a04a30', 0, 0, 0], pimpinelle: ['Pimpinelle', 'kopf', '#8a3a3a', 0, 0, 0],
+    topinambur: ['Topinambur', 'korb', '#b8881a', 2, 0, 1], heckenzwiebel: ['Winterheckenzwiebel', 'kugel', '#d8d8b8', 1, 0, 2], etagenzwiebel: ['Etagenzwiebel', 'kugel', '#8a4a5a', 0, 0, 0],
+    kuemmel: ['Kümmel', 'dolde', '#e6e2d0', 1, 0, 2], dicke_bohne: ['Dicke Bohne', 'falter', '#3a2a34', 1, 2, 2], zaunwicke: ['Zaunwicke', 'falter', '#6a4a80', 1, 0, 2],
+    feuerbohne: ['Feuerbohne', 'falter', '#b82a18', 2, 0, 2, '#d8341c'],
     // what natur-flaechen and natur-stauden brought: pond, shade, kitchen; the seventh value is the blossom's colour, their own data name none
     t_iris: ['Sumpf-Schwertlilie', 'lilie', '#b8901a', 2, 0, 2, '#ecd03a'], t_sumpfdotter: ['Sumpfdotterblume', 'schale', '#e2a81a', 2, 0, 2, '#f2cf2a'], t_segge: ['Segge', 'kaetzchen', '#8a7a4a', 0, 0, 0, '#9a8c5a'],
     t_kolben: ['Rohrkolben', 'kaetzchen', '#5a3a22', 1, 0, 0, '#6e4a2c'], t_schilf: ['Schilf', 'rispe', '#8a7458', 1, 0, 0, '#a08a72'], t_weiderich: ['Blutweiderich', 'aehre', '#8a2a6a', 2, 0, 2, '#b8488e'],

@@ -437,6 +437,7 @@ export const GBHAUS = (() => {
         continue;
       }
       if (W.HOF && W.HOF.kahlNeu) W.HOF.kahlNeu();
+      if (W.BWKARTE && W.BWKARTE.neu) W.BWKARTE.neu(); // … and the map round the camera, read while it stood elsewhere
       // (no grass where it stands now – at its old place too, once it is back: the map of what grows was made while it stood elsewhere)
       const q = LAGE.get(k);
       if (window.GRASS && window.GRASS.bare)

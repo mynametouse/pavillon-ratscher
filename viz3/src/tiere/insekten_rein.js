@@ -525,6 +525,7 @@ export const INSREIN = (() => {
     baerlauch: [0.6, 0.05, 0.8],
     waldmeister: [0.3, 0.1, 0.5],
     bohne: [0.6, 0, 0.05],
+    feuerbohne: [1, 0, 0.1], // v27-arten
     buschbohne: [0.3, 0, 0.05],
     erbse: [0.2, 0.05, 0],
     tomate: [0.3, 0, 0.05],

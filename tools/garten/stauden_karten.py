@@ -6,7 +6,7 @@
 
 tools/garten/bilder.py photographs every entry in the running page; the plants' pictures were taken when a bed plant was two crossed cards (kale and lettuce looked like a
 white cabbage). Here the same group of plants comes from tools/garten/stauden_bild.mjs (sun with its shadow, sky light, light through the leaves), on dug soil, on the day of the
-year on which the kind looks its best. Writes viz3/extra/garten-bilder/dist/gbau/bilder/pflanze-<id>.jpg (400 x 300, at most 30 kB), one sheet of all to look at: --blatt out.png
+year on which the kind looks its best. Writes viz3/extra/garten-bilder/dist/gbau/bilder/pflanze-<id>.jpg (400 x 300, at most 30 kB), one sheet of all to look at: --blatt out.png · --kb 12: at most so many kB each
 """
 import io, json, os, re, subprocess, sys, tempfile
 from PIL import Image
@@ -18,7 +18,11 @@ B, H, MAX = 400, 300, 29500
 TAG = {'narzisse': 98, 'baerlauch': 126, 'schnittlauch': 156, 'walderdbeere': 166, 'gartenerdbeere': 168, 'pfluecksalat': 150, 'erbse': 180, 'buschbohne': 205, 'lavendel': 188,
        'tomate': 232, 'zucchini': 226, 'kuerbis': 262, 'sonnenblume': 224, 'phlox': 212, 'sonnenhut': 214, 'gruenkohl': 268, 'kartoffel': 172, 'moehre': 200, 'zwiebel': 190, 'lauch': 250,
        'knoblauch': 170, 'mangold': 200, 'rhabarber': 140, 'rosmarin': 122, 'thymian': 170, 'salbei': 168, 'ringelblume': 200, 'kapuzinerkresse': 230, 'schafgarbe': 190, 'akelei': 160,
-       'minze': 205, 'dill': 196, 'petersilie': 180, 'liebstoeckel': 185, 'beinwell-bocking-14': 170, 'weissklee': 172, 'waldmeister': 130}
+       'minze': 205, 'dill': 196, 'petersilie': 180, 'liebstoeckel': 185, 'beinwell-bocking-14': 170, 'weissklee': 172, 'waldmeister': 130,
+       # v27-arten: the forest garden's plants
+       'giersch': 184, 'kuemmel': 148, 'suessdolde': 146, 'maedesuess': 196, 'guter-heinrich': 160, 'sauerampfer': 156, 'pastinake': 210, 'pimpinelle': 162, 'knoblauchsrauke': 130, 'taubnessel': 140,
+       'brennnessel': 196, 'gundermann': 122, 'lungenkraut': 102, 'schluesselblume': 108, 'etagenzwiebel': 200, 'winterheckenzwiebel': 172, 'topinambur': 258, 'meerrettich': 180, 'dicke-bohne': 152,
+       'zaunwicke': 176, 'feuerbohne': 214, 'taglilie': 196, 'fetthenne': 250, 'funkie': 206, 'rotklee': 180, 'straussenfarn': 180, 'suesslupine': 170, 'ewiger-kohl': 200}
 EL, FOV = 27.0, 30.0
 
 
@@ -43,7 +47,7 @@ def bild(pid, art, rx, h):
         if not os.path.exists(f):
             print('FEHLT', pid, (q.stderr or q.stdout)[-300:]); return None
         im = Image.open(f).convert('RGB')
-    for g in range(90, 40, -4):
+    for g in range(90, 28, -4):
         b = io.BytesIO(); im.save(b, 'JPEG', quality=g, optimize=True, progressive=True)
         if b.tell() <= MAX:
             break
@@ -52,8 +56,10 @@ def bild(pid, art, rx, h):
 
 
 def main(argv):
+    global MAX
     blatt = argv[argv.index('--blatt') + 1] if '--blatt' in argv else None
-    nur = [a for i, a in enumerate(argv) if not a.startswith('--') and (i == 0 or argv[i - 1] != '--blatt')]
+    if '--kb' in argv: MAX = float(argv[argv.index('--kb') + 1]) * 1000   # v27-arten: smaller ones (all pictures together have 16 MB: tools/garten/bilder.py MAX_ALLE)
+    nur = [a for i, a in enumerate(argv) if not a.startswith('--') and (i == 0 or argv[i - 1] not in ('--blatt', '--kb'))]
     M = modelle(); L = [(i, *M[i]) for i in M if not nur or i in nur]; fertig = [(i, bild(i, a, rx, h)) for i, a, rx, h in L]
     if blatt:
         s = 6; W = Image.new('RGB', (s * B // 2, -(-len(fertig) // s) * H // 2))

@@ -572,6 +572,47 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
           an: () => !!window.GGLUFT.nurBaeume,
           klick: () => window.GGLUFT.oeffne('baum'),
         });
+      // v27b (Falko, 23.12.2026: „Wie kann ich denn die Grenzen verschieben? Das habe ich noch nicht rausgefunden“): the ways to the border and the fences
+      const linie = (was, name, zeile, text, such, frage) =>
+        out.push({
+          id: was + '-luft',
+          art: 'weg',
+          name,
+          bild: window.GGLUFT.linienBild(was) || BASE + 'luftbild/garten.jpg',
+          zeile,
+          text,
+          such: such + ' grundstueck richtigstellen luftbild versetzen verschieben',
+          frage,
+          gruppe: 'Grenze und Zäune',
+          an: () => !!window.GGLUFT.richtig && window.GGLUFT.was() === was,
+          klick: () => window.GGLUFT.oeffne(was),
+        });
+      if (window.GGLUFT) {
+        linie(
+          'grenze',
+          'Grenze verschieben',
+          'Ecke für Ecke',
+          'Das Luftbild unter den Plan legen: Jede Ecke der Grundstücksgrenze lässt sich ziehen, an einer Linie entsteht eine neue. Länge und Fläche stehen dabei.',
+          'grundstuecksgrenze ecke linie flaeche vermessen',
+          ['grenz', 'grundstuck']
+        );
+        linie(
+          'zaun',
+          'Zäune versetzen',
+          'Pfosten, Tür, neuer Zaun',
+          'Das Luftbild unter den Plan legen: Die Zäune von heute lassen sich an ihren echten Platz ziehen, mit Tür an jeder Stelle.',
+          'zaun maschendraht tor tuer',
+          [
+            'zaun versetz',
+            'zaune versetz',
+            'zaun verschieb',
+            'zaune verschieb',
+            'zaun umsetz',
+            'zaune umsetz',
+            'zaun von heute',
+          ]
+        );
+      }
       return out;
     },
   });
