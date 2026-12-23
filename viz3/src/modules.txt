@@ -481,6 +481,7 @@ gg/gg_fenster_rein.js        # natur-menue the rules of windows that keep out of
 gg/gg_rahmen.js             # Garten gestalten: bar, views, one undo, drafts, keys, the contract for the other modules (GG)
 gg/gg_nur.js                # natur-menue „Nur der Garten“ (G), windows step back while something is dragged or set (GGNUR)
 gg/gg_fenster.js            # natur-menue the windows of all modules: Esc closes the last one, the library folds for the garden, the properties give way (GGFENSTER)
+gg/gg_rueck.js              # v25-menue the plan with the whole garden slides into what the windows at its sides leave free (GGRUECK)
 gg/gg_amding.js             # v25-menue without the menus: turn, copy, delete and „Mehr“ in a small bar beside the chosen thing (GGAMDING)
 gg/gg_bibliothek.js         # Garten gestalten: the library – shelves, search, cards; arms what is set next (GG.bibliothek)
 gg/gg_eigenschaften.js      # Garten gestalten: the properties of what is chosen – thing, plant, pavilion, building of today (GG.eigenschaften)

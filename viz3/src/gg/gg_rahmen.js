@@ -377,9 +377,8 @@ export const GG = (() => {
     if (P.mode !== 'top') return;
     const W = stage.clientWidth,
       H = Math.max(1, stage.clientHeight),
-      wOf = el => (el && !el.hidden && el.offsetWidth ? el.offsetWidth + 24 : 0),
-      L = wOf(G.el.bib),
-      R = wOf(G.el.eig),
+      // v25-menue: beside the library, the properties and the windows at both sides
+      [L, R] = safe(() => window.GGFENSTER.neben(), [0, 0]),
       top = 72 + ((window.GGLUFT && window.GGLUFT.hoehe) || 0), // (luftbild: its bar lies under the frame's)
       bot = 78,
       bx = [-14, 18],
