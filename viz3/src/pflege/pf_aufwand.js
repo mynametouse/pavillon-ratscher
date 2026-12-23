@@ -274,14 +274,24 @@ export const PFAUF = (() => {
     const team = ein.geraete || [],
       // (a box of valves opens the water by the clock, too)
       hat = k => team.some(e => e.key === k || (k === 'giessuhr' && PFPLAN.UHR.has(e.key))),
-      ctx = { h: roh, m2, n, hat, wer: ein.wer || 'wochenende' },
+      // (the contract says „beet“ for the beds of flowers, here they are „stauden“)
+      ctx = {
+        h: Object.assign({ beet: roh.stauden || 0 }, roh),
+        m2: Object.assign({ beet: m2.stauden || 0 }, m2),
+        n,
+        hat,
+        wer: ein.wer || 'wochenende',
+      },
       spart = {};
     for (const e of team) {
       const c = Object.assign({}, ctx, { o: e.o, fl: e.fl ?? null, zahl: team.filter(q => q.key === e.key).length }),
         S = Object.assign({}, (e.R.spart && e.R.spart(c)) || {});
       // (a glasshouse airs itself, not the one beside it)
       if (e.key === 'glashausluft' && S.lueften && n.glashaus > 1) S.lueften /= n.glashaus;
-      for (const [k, v] of Object.entries(S)) if (Number.isFinite(v)) spart[k] = (spart[k] || 0) + v;
+      for (const [k0, v] of Object.entries(S)) {
+        const k = k0 === 'beet' ? 'stauden' : k0;
+        if (Number.isFinite(v)) spart[k] = (spart[k] || 0) + v;
+      }
     }
     for (const [k, v] of Object.entries(spart)) {
       const q = A.get(k);

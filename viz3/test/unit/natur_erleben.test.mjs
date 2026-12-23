@@ -33,7 +33,7 @@ function welt(items, pflanzen) {
     weg: SITE.paths[0],
     koerper: SITE.buildings.map((b, i) => ({ poly: b.foot, z0: -1, z1: b.h, id: 'h' + i })),
     kronen: SITE.trees.map(t => ({ x: t[0], y: t[1], z: t[3] * 0.65, rh: t[2], rv: t[3] * 0.32 })),
-    staemme: SITE.trees.map(t => [t[0], t[1], 0.2]),
+    staemme: SITE.trees.map(t => [t[0], t[1], Math.min(0.5, Math.max(0.18, t[2] * 0.085))]),
     dinge: SITE.buildings.map((b, i) => {
       const c = mitte(b.foot);
       return {
@@ -132,6 +132,12 @@ function pruefe(name, W) {
   const J = R.jahr(W, () => ({ auf: AUF, unter: UNTER }));
   assert.equal(J.length, 8, name);
   assert.ok(J[0].tag[0] === 4 && J[7].wetter === 'verschneit' && J[7].ende, name);
+  // … and no bed between: its grasses stand as tall as a man from August on
+  const hoch = Object.assign({}, W, {
+      gruen: W.gruen.map(k => (k.z1 > 0.9 ? Object.assign({}, k, { z1: 1.9 }) : k)),
+    }),
+    frei = R.sicht(J[4].kam(0).p, J[4].gruppe, hoch);
+  assert.ok(frei > 0.6, `${name}: a bed before the year's place (${frei.toFixed(2)})`);
   J.forEach((q, i) => {
     const a = q.kam(0),
       b = q.kam(1);
@@ -149,6 +155,13 @@ function pruefe(name, W) {
     const v = R.sicht(abend.kam(0.5).p, abend.gruppe, W);
     assert.ok(v > 0.6, `${name}: the evening's place is hidden (${v.toFixed(2)})`);
   }
+  // no trunk, bush or wall right beside one takes up the picture (up to two thirds of it before 23.12.2026, 09:30)
+  for (const q of L)
+    if (q.gruppe) {
+      const c = q.kam(0.5),
+        v = R.voll(c.p, 1.6, R.kompass(c.p, c.b), weit(c.p, [q.gruppe.x, q.gruppe.y]), W);
+      assert.ok(v < 0.4, `${name}/${q.art}: ${(v * 100).toFixed(0)} % of the picture is something near`);
+    }
   // the day goes on, never back
   L.reduce((a, q) => (assert.ok(q.min > a, `${name}: ${q.art} at ${q.min}`), q.min), -1);
   for (const q of L) {
@@ -265,4 +278,26 @@ test('the light one plans by: the sun half high, beside the one who looks – ne
   assert.equal(R.schoenste(L, 274), 970, 'from the west: the afternoon');
   assert.ok([540, 600].includes(R.schoenste(L, 90)), 'from the east: the morning');
   assert.equal(R.schoenste([], 274), null);
+});
+test('how much of the picture something near fills', () => {
+  const leer = { koerper: [], kronen: [], staemme: [] },
+    v = W => R.voll([0, 0], 1.6, 0, 6, Object.assign({}, leer, W));
+  assert.equal(v({}), 0);
+  // a trunk 1.2 m away, just beside the line of sight: about a third; the same one behind what one looks at, or behind one's back: nothing
+  const nah = v({ staemme: [[0.6, 1.04, 0.35]] });
+  assert.ok(nah > 0.25 && nah < 0.5, String(nah));
+  assert.equal(v({ staemme: [[0.6, 7, 0.35]] }), 0);
+  assert.equal(v({ staemme: [[0.6, -1.04, 0.35]] }), 0);
+  // a bush counts, a crown high over one's head does not
+  assert.ok(v({ kronen: [{ x: 1.6, y: 2.2, z: 1.4, rh: 1.3, rv: 1.4 }] }) > 0.3);
+  assert.equal(v({ kronen: [{ x: 1.6, y: 2.2, z: 7, rh: 1.3, rv: 2 }] }), 0);
+  // the wall one stands against
+  const wand = [
+    [0.8, -1],
+    [0.8, 5],
+    [4, 5],
+    [4, -1],
+  ];
+  assert.ok(v({ koerper: [{ poly: wand, z0: 0, z1: 2.4 }] }) > 0.2);
+  assert.equal(v({ koerper: [{ poly: wand, z0: 0, z1: 0.6 }] }), 0);
 });

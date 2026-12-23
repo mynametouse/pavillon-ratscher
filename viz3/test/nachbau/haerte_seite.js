@@ -453,7 +453,18 @@ window.HAERTE = (() => {
     const h = () => qa('#ggbib .gg-liste h5[data-gruppe]').find(e => e.dataset.gruppe === g);
     if (!h()) await regal(fach, ort);
     for (let i = 0; i < 60 && !h(); i++) await bildDa();
-    if (!h()) return fund('Gruppe fehlt', fach + ' / ' + g);
+    if (!h())
+      return fund(
+        'Gruppe fehlt',
+        fach + ' / ' + g,
+        JSON.stringify([
+          ort,
+          GG.bibliothek.fachId,
+          (q('#ggbib .gg-ort .on') || {}).textContent,
+          (q('#ggbib input') || {}).value,
+          qa('#ggbib .gg-liste h5[data-gruppe]').map(e => e.dataset.gruppe),
+        ])
+      );
     if (h().classList.contains('zu')) {
       klick(h());
       await ruhe(1);
@@ -889,6 +900,18 @@ window.HAERTE = (() => {
     return { wo, war, n, geaendert: stand() !== vor };
   }
   // what is alive: scene objects, geometries, textures, programs, listeners
+  // … and where it hangs: the things of the scene by the first two names above them (what has grown tells who keeps it)
+  function wovon() {
+    const M = {};
+    for (const a of GAME.scene.children)
+      for (const b of a.children.length > 3 ? a.children : [a]) {
+        let n = 0;
+        b.traverse(() => n++);
+        const k = ((a.name || a.type) + ' / ' + (b === a ? '' : b.name || b.type)).replace(/\d+/g, '#');
+        M[k] = (M[k] || 0) + n;
+      }
+    return M;
+  }
   function zaehl() {
     let n = 0,
       netze = 0;
@@ -959,6 +982,7 @@ window.HAERTE = (() => {
     erst,
     offen,
     zaehl,
+    wovon,
     fund,
     tu,
     item,

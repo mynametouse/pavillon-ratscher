@@ -20,7 +20,7 @@ Im Regal **Technik → Werkstatt** stehen zwanzig Maschinen und Möbel zum Aufst
 
 - Fast jede Maschine gibt es in vier Lacken: Blaugrau, Resedagrün, Lichtgrau, Anthrazit.
 - Gebrauchsspuren: durchgescheuerte Kanten, blanke Tische, Staub auf allem, was nach oben zeigt, Zwingen mit Leimspuren, Kabel mit Stecker, Not-Aus. Keine Marken, das Typenschild ist ohne Namen.
-- Unter einem Dach liegen Späne am Boden, auf dem Rasen nicht.
+- Unter einem Dach liegen Späne am Boden, auf dem Rasen nicht. Ein Haufen läuft in jeder Entfernung Korn für Korn aus.
 - Im Fenster steht eine Zeile mit Leistung, Anschluss, Luftbedarf, Lautstärke, Gewicht und Preisspanne. Woher die Zahlen sind und was angenommen ist, steht im Hinweis dazu.
 - Zu Fuß lassen sich dreizehn Maschinen **einschalten** (Taste E davor): Blatt, Trommel, Welle oder Band laufen an und nach dem Ausschalten aus, man hört sie. Eine Absaugung im Umkreis von neun Metern geht mit an.
 - „Zuschauen“ und Bauheft gibt es für jede Maschine: ablegen, ausrichten, anschließen, einstellen, Probelauf, mit dem, worauf es ankommt, und dem häufigsten Fehler.
@@ -37,7 +37,8 @@ Im Regal **Technik → Werkstatt** stehen zwanzig Maschinen und Möbel zum Aufst
 - Bewegliches ist ein eigenes Netz mit Namen (`los`): band, blatt, trommel, vorschub, spindel, welle, schlitten, luefter. `werk/mod_lauf.js` (MODLAUF) treibt es an: Drehen um die eigene Mitte, Bänder über ihr
   Muster, Geräusche aus den Schleifen der Werkstatt von heute (`audio.loopAt`). Höchstens drei zugleich, nichts wird gespeichert.
 - Kleine Eingriffe in fremden Dateien, alle mit `v25-maschinen`: gb_3d.js (Stoff, Boden eines Gebäudes), gb_modus.js (Späne unter Dach, Datenzeile, keine Maßfelder), gb_liste.js (Preis der Maschine,
-  kein Zuschlag für Kleinteile), gb_werk.js (Gewicht je Teil), gb_heft.js und gb_heft_bild.js (zeichnen die Formen), gg_bibliothek.js (Regal).
+  kein Zuschlag für Kleinteile), gb_werk.js (Gewicht je Teil), gb_heft.js und gb_heft_bild.js (zeichnen die Formen), gg_bibliothek.js (Regal), gg_zeichnen.js (`eckig`: ein Rohr hat keine Knöpfe zum Runden),
+  gg_schau_leben.js und gg_schau_spiel.js (kein Richtfest bei Maschinen und Geräten), gb_trupp.js (wo kein Holz verbaut wird, sägt niemand das Nächste zu), gb_platz.js („Umräumen“ hält die offene Seite einer neuen Werkstatt frei).
 
 ## Kosten
 
@@ -58,7 +59,7 @@ Im Regal **Technik → Werkstatt** stehen zwanzig Maschinen und Möbel zum Aufst
   `:fenster` Regal, Eigenschaften, Lack, Rohr zeichnen, zu Fuß einschalten, Zuschauen (`u_`), `:saege` die Blockbandsäge in fünf Formen (`t_saege_…`, `n_saege_…`).
 - `viz3/test/v25_maschinen_bilder.py` rendert fehlende Kartenbilder.
 - Geänderte Erwartungen anderer Tests: `gbau.test` (eine Maschine ist eine Zeile der Liste und wenige Netze mit vielen Flächen, beim Rohr zählen seine Flächen mit), `garten_masse.test` (eine Maschine hat keine Griffe, ihre Größe folgt der Wahl),
-  `garten_werk.test` (sie bringt ihren Plan selbst mit).
+  `garten_werk.test` (sie bringt ihren Plan selbst mit). Neu in `garten_leben.test`: beim Aufstellen einer Maschine kommt kein Richtkranz.
 
 ## Beim Mischen
 

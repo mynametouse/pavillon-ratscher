@@ -33,7 +33,7 @@ export const ROBKARRE = (() => {
       a = p;
     }
     const z = Z.spur[0] || [px, py],
-      soll = Z.wartet ? 0 : max(0, min(1.9, (l - M.abstand) * 1.5)),
+      soll = Z.wartet ? 0 : max(0, min(2.9, (l - M.abstand) * 1.7)),
       ziel = (atan2(z[0] - Z.x, z[1] - Z.y) * 180) / PI,
       da = ((ziel - Z.az + 540) % 360) - 180,
       // it turns on the spot when the way goes back, and slows down in a bend
@@ -103,17 +103,21 @@ export const ROBKARRE = (() => {
     K.phase(2);
     K.teil('Mulde');
     W.put({ art: 'mulde', f: 'lack', fi: 'lack', c: [0, 0.08], unten: [0.18, 0.27], oben: [0.3, 0.45], z0: 0.315, z1: 0.6, vor: 0.05, n: 4, d: 0.004 }); // prettier-ignore
-    // what the day brought: a heap of cut grass
-    W.kuppel({ c: [0, 0.12], a: 0.252, b: 0.382, n: 3.4, p: 2.2, q: 1.7, z0: 0.5, top: [[-0.4, 0.6], [-0.1, 0.67], [0.12, 0.7], [0.4, 0.6]], ringe: 7, seg: 26, f: 'halmgruen' }); // prettier-ignore
-    const S = [];
-    for (let i = 0; i < 190; i++) {
+    // what the day brought: a heap of ripe compost, clods and a few blades on it
+    W.kuppel({ c: [0, 0.12], a: 0.252, b: 0.382, n: 3.4, p: 2.2, q: 1.7, z0: 0.5, top: [[-0.4, 0.6], [-0.1, 0.665], [0.12, 0.69], [0.4, 0.6]], ringe: 9, seg: 30, feld: 'erde' }); // prettier-ignore
+    const S = [],
+      E = [];
+    for (let i = 0; i < 70; i++) {
       const a = 6.283 * ROBFORM.wurf(i, 61),
-        r = Math.sqrt(ROBFORM.wurf(i, 62)) * 0.94,
+        r = Math.sqrt(ROBFORM.wurf(i, 62)) * 0.9,
         x = 0.245 * r * cos(a),
-        y = 0.37 * r * sin(a);
-      S.push([x, 0.12 + y, 0.705 - 0.125 * r * r + 0.012 * ROBFORM.wurf(i, 63), x * 1.4, y * 0.9, 1, 0.02]);
+        y = 0.37 * r * sin(a),
+        z = 0.69 - 0.12 * r * r;
+      if (i % 5 === 0) S.push([x, 0.12 + y, z + 0.008, x * 1.4, y * 0.9, 1, 0.012]);
+      E.push([x, 0.12 + y, z, 0.006 + 0.011 * ROBFORM.wurf(i, 64), i % 3 ? 'erde' : 'stiel', i]);
     }
-    W.put({ art: 'schnipsel', k: 12, n: 420, l: 0.075, orte: S });
+    W.brocken({ orte: E });
+    W.put({ art: 'schnipsel', k: 12, n: 26, l: 0.07, orte: S, stroh: true });
     // ---- its eye, a strip of light below ----
     K.phase(3);
     K.teil('Auge');

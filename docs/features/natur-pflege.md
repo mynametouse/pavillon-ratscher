@@ -14,7 +14,8 @@ Ein Eingang: **Werkzeuge → „Pflege“**. Ein Fenster an der Stelle der Bibli
   Kleinigkeit“ (Mähkante, Mulch, einmal tief gießen, Laub unter die Sträucher, Laubgitter, Fensteröffner), dann „Automatik“ (Mähroboter, Tropfrohr mit Uhr und die Geräte von
   `roboter`). Jeder mit gesparten Stunden, Preis, Strom, Wasser und Voraussetzung. „Einbauen“ stellt es an einen passenden Platz in den Entwurf, „Zurücknehmen“ macht es rückgängig,
   beides ein Schritt von „Rückgängig“. Ein Gerät bekommt seine Leitung im selben Schritt. Die Kamera geht dorthin, wo sich etwas geändert hat: Sie steht dabei im Garten, mit freier Sicht
-  (`blickAuf` in `gg_pflege.js`: 80 Standpunkte, gezählt werden freie Linien zu Punkten auf der ganzen Fläche). Neu Gepflanztes wächst in zwei Sekunden ein.
+  (`blickAuf` in `gg_pflege.js`: 80 Standpunkte, gezählt werden freie Linien zu Punkten auf der ganzen Fläche; Sträucher am Rand sind mit drei Metern Höhe und zweieinhalb Metern Tiefe
+  angenommen, Kronen etwas größer als in der Baumliste). Neu Gepflanztes wächst in zwei Sekunden ein.
 - **Unsere Zeit:** ein Regler von einer halben bis acht Stunden in der Woche. Darunter die günstigste Auswahl, die dafür reicht, oder ehrlich, wie weit man kommt. „Alles übernehmen“
   baut sie in einem Schritt. Reicht die Zeit schon, steht dort nach Jahreszeiten, was noch zu tun ist, was man schon übernommen hat (mit „Zurücknehmen“) und der Weg weiter zu „Urlaub“.
 - **Urlaub:** zwei bis sechs Wochen weg, Monat wählbar, übliches Wetter oder heiß und trocken. Zwei Karten nebeneinander, ohne und mit den Helfern des Entwurfs; darunter eine kurze
@@ -63,12 +64,12 @@ vorhandenen Programme der Halme und Pflanzen (Kopien der Stoffe mit gleichem Pro
 ## Tests
 
 - Ohne Browser: `viz3/test/unit/natur_pflege.test.mjs`, `natur_pflege_wege.test.mjs`, `natur_pflege_urlaub.test.mjs`.
-- Im Browser: `viz3/test/natur_pflege.py`, Teile `arbeit` und `urlaub`, bei 1280 × 631, Bauphase 0. Lauf 51280145257 (95281288): 19/19 und 22/22, smoke grün, kein neues Zeichenprogramm.
+- Im Browser: `viz3/test/natur_pflege.py`, Teile `arbeit` und `urlaub`, bei 1280 × 631, Bauphase 0. Lauf 51287717456 (9f2dc973): 19/19 und 24/24, kein neues Zeichenprogramm.
 
 ## Noch offen
 
 - Welken sieht man an den Beeten des Entwurfs, nicht im heutigen Gewächshaus.
-- Zeit für Tiere und für Geräte von `roboter` hängt an deren Zeilen in `pf_geraete.js`.
+- Zeit für Tiere und für Geräte von `roboter` hängt an deren Zeilen in `pf_geraete.js`; die Hühner stehen in der Urlaubsprobe mit einem eigenen Satz (eine Woche halten sie durch).
 
 ## Für den Lead
 

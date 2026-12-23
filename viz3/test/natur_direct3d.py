@@ -5,7 +5,7 @@
 # they were done, when the garden was there. Then, in a page of its own that stands still, every program is made once more by itself, its text marked so
 # that no cache knows it: how many milliseconds it takes and what the compiler had to say; „teile“ takes one part of a shader out at a time, „umbau“ tries
 # a shorter text for the same picture. The pictures are drawn by the processor here – how long they take says nothing.
-#   options (lines key=value): nur=live,jetzt,ohne · zusatz=&noauffrischen (the page „ohne“) · runden=2 · besuche=3 · was=besuche,bildzeit,einzeln,zugleich,teile,umbau,zweimal · teile=<how often each> · speicher=<kB> · query=…
+#   options (lines key=value): nur=live,jetzt,ohne · zusatz=&noprogramme (what the page „ohne“ gets added to its address) · runden=2 · besuche=3 · was=besuche,bildzeit,einzeln,zugleich,teile,umbau,zweimal · teile=<how often each> · speicher=<kB> · query=…
 import sys, os, re, json, time, gzip, base64, threading, http.server, urllib.request, urllib.error, urllib.parse, tempfile
 from playwright.sync_api import sync_playwright
 LIVE = 'https://mynametouse.github.io/pavillon-ratscher/'; SEITE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else ''
@@ -73,7 +73,7 @@ TEILE = r"""(async (runden, liste) => { const gl = document.createElement('canva
   const eins = n => t => koerper(t, n, ' return 1.0; '), LAMPE = /for \( int i = 0; i < \d+; i \+\+ \) \{(\s*pointLight = )/g, kette = (...F) => t => F.reduce((x, f) => f(x), t);
   const aus = { weit: eins('csmTile'), nah: eins('getShadow'), huegel: eins('sunLand'), figuren: eins('figSh'), himmel: t => koerper(t, 'textureCubeUV', ' return vec4( 0.5 ); '), lampen: t => t.replace(LAMPE, 'for ( int i = 0; i < 0; i ++ ) {$1'),
     scheinwerfer: t => koerper(t, 'getSpotLightInfo', ' light.color = vec3( 0.0 ); light.direction = vec3( 0.0, 0.0, 1.0 ); light.visible = false; '), kleineLichter: t => t.replace('if ( uNahL[ 0 ].w > 0.0 )', 'if ( false )'), gebacken: t => t.replace('if ( uGIOn > 0.5 )', 'if ( false )').replace('if ( uSVOn > 0.5 )', 'if ( false )'),
-    luft: t => t.replace(/#define USE_FOG\n/, ''), naesse: t => t.replace('if ( stimN.x + stimN.y > 0.003 )', 'if ( false )').replace('if ( stimM.x > 0.0 )', 'if ( false )'), glanz: t => koerper(t, 'RE_Direct_Physical', ' ') };
+    raum: t => t.replace('if ( uRLK.x > 0.5 )', 'if ( false )'), luft: t => t.replace(/#define USE_FOG\n/, ''), naesse: t => t.replace('if ( stimN.x + stimN.y > 0.003 )', 'if ( false )').replace('if ( stimM.x > 0.0 )', 'if ( false )'), glanz: t => koerper(t, 'RE_Direct_Physical', ' ') };
   // the same picture by a shorter text: every lookup and every light written once and gone through in a loop (the candidates of foto/schatten_glsl.js and core/head.js)
   const ganz = (t, name, neu) => { const rx = new RegExp('\\b(?:float|vec3)\\s+' + name + '\\s*\\([^;{}()]*\\)\\s*\\{'), m = rx.exec(t); if (!m) return t; let d = 0, j = m.index + m[0].length - 1; for (; j < t.length; j++) { if (t[j] === '{') d++; else if (t[j] === '}' && --d === 0) break; } return t.slice(0, m.index) + neu + t.slice(j + 1); };
   const KACHEL = `float csmTile( sampler2D map, vec2 size, vec4 rect, vec3 c, float bias ) {
@@ -126,7 +126,7 @@ TEILE = r"""(async (runden, liste) => { const gl = document.createElement('canva
     ['alle Lichter durch eine Schleife', eineSchleife], ['alles zusammen', kette(kachel, sonne, huegelShift, figur, eineSchleife)], ['alles zusammen, Hügel wenn', kette(kachel, sonne, huegelWenn, huegelShift, figur, eineSchleife)], ['alles ohne Figuren-Umbau', kette(kachel, sonne, huegelShift, eineSchleife)]];
   const ZERLEGT = [['wie es ist', t => t], ['ohne weite Schattenkacheln (csmTile)', aus.weit], ['ohne nahen Sonnenschatten (getShadow)', aus.nah], ['ohne Hügelschatten (sunLand)', aus.huegel], ['ohne Figurenschatten (figSh)', aus.figuren], ['ohne alle vier Schatten', kette(aus.weit, aus.nah, aus.huegel, aus.figuren)],
     ['ohne Himmelslicht (textureCubeUV)', aus.himmel], ['ohne Lampenschleife', aus.lampen], ['Lampenschleife mit einer Zahl von außen', t => t.replace(LAMPE, 'for ( int i = 0; i < pavN; i ++ ) {$1').replace(/(precision highp int;)/, '$1\nuniform int pavN;')], ['ohne Scheinwerfer', aus.scheinwerfer], ['ohne kleine Lichter (uNahL)', aus.kleineLichter],
-    ['ohne gebackenes Licht (uGI, uSV)', aus.gebacken], ['ohne Luft und Dunst (USE_FOG)', aus.luft], ['ohne Nässe und Bodennebel', aus.naesse], ['ohne direkte Beleuchtung (RE_Direct)', aus.glanz], ['ohne alles davon', kette(...Object.values(aus))], ['nur der Vertex-Teil', null]];
+    ['ohne gebackenes Licht (uGI, uSV)', aus.gebacken], ['ohne Raumlicht (uRLK, v25-drinnen)', aus.raum], ['ohne Luft und Dunst (USE_FOG)', aus.luft], ['ohne Nässe und Bodennebel', aus.naesse], ['ohne direkte Beleuchtung (RE_Direct)', aus.glanz], ['ohne alles davon', kette(...Object.values(aus))], ['nur der Vertex-Teil', null]];
   const V = liste === 'umbau' ? UMBAU : ZERLEGT;
   const lit = __Q.filter(q => q.f.includes('sunShadow(')).sort((a, b) => a.f.length - b.f.length), W = [...new Set([0.1, 0.5, 0.8, 1].map(x => lit[Math.min(lit.length - 1, Math.floor(x * lit.length))]))];
   const mach = (v, f) => { const marke = '\n// t' + ++nr + '\nfloat pavT' + nr + '( ) { return 1.0; }\n', p = gl.createProgram(), a = performance.now(), S = [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].map(([t, s]) => { const x = gl.createShader(t); gl.shaderSource(x, s + marke); gl.compileShader(x); gl.attachShader(p, x); return x; }); gl.linkProgram(p); const ok = gl.getProgramParameter(p, gl.LINK_STATUS), ms = performance.now() - a, log = ok ? '' : String(gl.getShaderInfoLog(S[1]) || gl.getShaderInfoLog(S[0]) || gl.getProgramInfoLog(p)).slice(0, 160); gl.deleteProgram(p); S.forEach(x => gl.deleteShader(x)); return [ms, log]; };
@@ -167,7 +167,7 @@ RUNDEN = int(OPT.get('runden') or 1); WAS = [x for x in OPT.get('was', 'besuche,
 
 def hintergrund(pg):
     t0 = time.time()
-    while time.time() - t0 < 150 and pg.evaluate('!!(window.PROGRAMME && PROGRAMME.S.an && (PROGRAMME.S.rest > 0 || PROGRAMME.S.offen > 0 || PROGRAMME.S.zuFrischen > 0))'): pg.wait_for_timeout(250)
+    while time.time() - t0 < 150 and pg.evaluate('!!(window.PROGRAMME && PROGRAMME.S.an && (PROGRAMME.S.rest > 0 || PROGRAMME.S.offen > 0))'): pg.wait_for_timeout(250)
     print('   background: ' + pg.evaluate("window.PROGRAMME ? JSON.stringify(PROGRAMME.S) : '–'") + f', {time.time() - t0:.0f} s after the opening; {pg.evaluate("GAME.R.info.programs.length")} programs', flush=True)
 
 

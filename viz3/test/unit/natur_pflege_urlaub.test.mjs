@@ -84,6 +84,16 @@ test('the story: whole sentences, winter rests, what has dried up is not harvest
   const H = lauf(garten({ items: [] }), { m: 7, wochen: 3, trocken: true }).ohne;
   assert.ok(bei(H, 'h:glas').trocken > 0 && H.ernte.kg < 0.3, 'the tomatoes are gone with their house');
 });
+test('hens: they last a week, with helpers and without', () => {
+  const E = garten();
+  E.items.push({ id: 7, typ: 'pf-huehner', name: 'Hühnerstall', x: 30, y: 0, o: {} });
+  const V = lauf(E, { m: 7, wochen: 3 });
+  for (const w of ['ohne', 'mit'])
+    assert.ok(
+      V[w].saetze.some(s => s.startsWith('Die Hühner halten eine Woche durch.')),
+      w
+    );
+});
 test('how it looks on a day: from fresh to dry, never backwards while no rain falls', () => {
   const V = lauf(garten(), { m: 7, wochen: 3, trocken: true }).ohne;
   let vor = -1;

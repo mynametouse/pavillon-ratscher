@@ -283,6 +283,8 @@ def main():
                     if not weg:
                         break
                     print('CLEARED', weg['text'], flush=True)
+                davor = J(f"(() => {{ const L = GB3D.LIVE.get({h}), f = L.B.foot, R = L.r; return GBBEST.dinge().filter(d => {{ if (!d || d.weg || d.fehlt || !d.r || d.r.hx > 4 || d.r.hy > 4) return false; const x = d.r.c[0] - R.cx, y = d.r.c[1] - R.cy, u = x * R.c + y * R.s, v = y * R.c - x * R.s; return Math.abs(u) < f.hx && v > f.hy + f.ver && v < f.hy + f.ver + 3; }}).map(d => d.name); }})()")
+                ck('what stood in the way is not put before the open side of the hall', not davor, json.dumps(davor, ensure_ascii=False))
                 ids = []
                 for typ, dx, dy, fr, o in (HALLE if neu else HAUS):
                     x = X + dx * math.cos(a) + dy * math.sin(a)
@@ -292,7 +294,7 @@ def main():
                 steps(12)
                 r = J(f"[...{json.dumps(ids)}, {drau}].map(i => {{ const L = GB3D.LIVE.get(i), it = GBAU.state.items.find(q => q.id === i); return [it.typ, !!(it.o && it.o.spaene), +(L.group.position.y - (KERN.ground(it.x, it.y) || 0)).toFixed(3)]; }})")
                 # the top of the hall's own floor over the lawn
-                boden = J(f"(() => {{ const L = GB3D.LIVE.get({h}), z = L.B.zf; return Number.isFinite(z) ? L.group.position.y + z - ({GZ}) : null; }})()")
+                boden = J(f"(() => {{ const L = GB3D.LIVE.get({h}), P = L.B.parts.filter(p => /^(Bodenplatte|Gehwegplatte|Kiesboden)$/.test(p.bt) && p.a); return P.length ? L.group.position.y + Math.max(...P.map(p => p.a[5])) - ({GZ}) : null; }})()")
                 print('HALL', 'werkschuppen' if neu else 'pulthaus', json.dumps(r), flush=True)
                 ck('under the roof every machine lets its chips lie, on the lawn none', all(q[1] for q in r[:-1] if q[0] != 'ws-rohr') and not r[-1][1], json.dumps(r))
                 ck('every machine stands on the floor, the one outside on the lawn', all((abs(q[2] - boden) < 0.004 if boden is not None else q[2] > 0.02) for q in r[:-1]) and abs(r[-1][2]) < 0.02, json.dumps([boden, r]))

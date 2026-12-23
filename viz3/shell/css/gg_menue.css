@@ -101,9 +101,12 @@ body[data-gg="1"]:not([data-ggschnell="1"]) #p-3d:has(>#ggpop:not([hidden])):has
 
 /* ---- a click on the name folds the properties to this one line ---- */
 #ggeig .gg-eh>div{cursor:pointer}
-#ggeig .gg-eh>div>b::after{content:"";display:inline-block;width:6px;height:6px;margin:0 3px 3px 9px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg)}
+#ggeig .gg-eh>div{row-gap:2px}
+/* (out of the line, in a place kept free at its end: after a long name it stood alone on a line of its own) */
+#ggeig .gg-eh>div>b{padding-right:20px}
+#ggeig .gg-eh>div>b::after{content:"";position:absolute;width:6px;height:6px;margin:4px 0 0 9px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg)}
 #ggeig .gg-eh>div:hover>b::after{border-color:var(--ink)}
-#ggeig.klein .gg-eh>div>b::after{margin-bottom:1px;transform:rotate(-45deg)}
+#ggeig.klein .gg-eh>div>b::after{margin-top:6px;transform:rotate(-45deg)}
 #ggeig.klein .gg-eb>.gg-teil:not(:has(>.gg-eh)),#ggeig.klein .gg-teil>:not(.gg-eh){display:none}
 #ggeig.klein .gg-eh{margin:0}
 

@@ -70,6 +70,21 @@ test('snow slides from a smooth roof: said for the door, the bench or the way be
   assert.match(L[0].grund, /Glas.*30 cm.* kg je Meter/);
   assert.deepEqual(sag([G, ding(2, 'gartenbank', b[0], b[1], {}, 'sitz')]), []);
 });
+test('a blossom is a bunch of flowers, seen from every side; the flat ones of elder and rowan are larger', async () => {
+  const { GPBLFORM } = await import('../../src/gplan/gp_bluete_form.js'),
+    { pos, nor, uv } = GPBLFORM.strauss(),
+    n = pos.length / 9;
+  assert.ok(n === 60 && nor.length === pos.length && uv.length === (pos.length / 3) * 2);
+  for (let i = 0; i < n; i++) {
+    const [a, b, c] = [0, 3, 6].map(k => [...pos.slice(9 * i + k, 9 * i + k + 3)]),
+      u = b.map((v, k) => v - a[k]),
+      w = c.map((v, k) => v - a[k]),
+      q = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    assert.ok(q[0] * a[0] + q[1] * a[1] + q[2] * a[2] > 0, 'petal ' + i + ' looks outwards');
+    assert.ok(Math.hypot(...b) < 1.12 && Math.hypot(...a) > 0.6);
+  }
+  assert.ok(GPBLFORM.wie('holunder').s > GPBLFORM.wie('hundsrose').s && GPBLFORM.wie('holunder').f < 0.6);
+});
 test('no loose thing hangs in the air', () => {
   assert.equal(zeig(offen(dinge(m)).filter(f => f.lv === 1)), '');
 });

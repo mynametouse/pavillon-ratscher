@@ -10,13 +10,12 @@ port = sys.argv[1]
 extra = [a for a in (sys.argv[2].split('+') if len(sys.argv) > 2 else []) if a]
 out = os.path.join(ROOT, 'out', 'v25_maschinen_bilder')
 os.makedirs(out, exist_ok=True)
-# what has changed since its picture was taken: rendered anew (here, in the runner's copy, the old picture goes first)
+# what has changed since its picture was taken: rendered anew
 liste = os.path.join(ROOT, 'viz3', 'extra', 'natur-maschinen', 'bilder_neu.txt')
 alt = [z.split('#')[0].strip() for z in open(liste, encoding='utf-8')] if os.path.exists(liste) else []
-if not extra and os.environ.get('GITHUB_ACTIONS'):
-    for k in filter(None, alt):
-        if os.path.exists(os.path.join(ZIEL, k + '.jpg')):
-            os.remove(os.path.join(ZIEL, k + '.jpg'))
+# (only these then: what others still have to take would cost ten minutes)
+if not extra and os.environ.get('GITHUB_ACTIONS') and any(alt):
+    extra = ['--nur', ','.join(filter(None, alt))]
 vor = {f: os.path.getmtime(os.path.join(ZIEL, f)) for f in os.listdir(ZIEL)}
 subprocess.call([sys.executable, '-m', 'pip', 'install', '-q', 'pillow'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 rc = subprocess.call([sys.executable, os.path.join(ROOT, 'tools', 'garten', 'bilder.py'), '--port', port, '--out', os.path.join(out, 'lauf')] + extra)

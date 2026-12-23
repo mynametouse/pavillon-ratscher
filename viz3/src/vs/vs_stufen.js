@@ -549,6 +549,13 @@ export const VSSTUFEN = (() => {
       }
     return { dinge, linien };
   }
+  // v25-praxis: a line costs what its kind and its length cost, not 90 € each: the way between two things that stand, else a usual length
+  const WEIT = { pv: 8, ac230: 20, strom: 6, kalt: 15, trink: 15, warm: 5, heiz: 4, ab: 8, regen: 6, rauch: 4 };
+  function leitung(N, q) {
+    const [a, b] = [q.von, q.nach].map(e => N.knoten.get(e)),
+      weit = a && b ? Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1]) * 1.2 : WEIT[q.netz] || 2;
+    return preis('leitung', { netz: q.netz, f: { p: [[0, 0], [Math.max(1, Math.round(weit)), 0]] } }); // prettier-ignore
+  }
   function plan(N, id, nutzung) {
     const s = ALLE.find(q => q.id === id);
     if (!s) return null;
@@ -600,7 +607,7 @@ export const VSSTUFEN = (() => {
       }
       linien.unshift(...R.linien);
     }
-    return { id, dinge, linien, eur: eur + linien.length * 90 };
+    return { id, dinge, linien, eur: linien.reduce((e, q) => e + leitung(N, q), eur) };
   }
   // ---------------- the words of the three lines ----------------
   const proz = v => Math.round(v * 100) + ' %';

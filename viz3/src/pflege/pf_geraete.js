@@ -5,7 +5,7 @@
 //   typ      the catalogue's type, or a list of them; wenn(o): only with these options of the thing (o with its defaults)
 //   name     as people call it
 //   tut      what it does: 'rasen' | 'giessen' | 'jaeten' | 'ernten' | 'laub' | 'lueften' | 'tiere' – the first one gives the hours in the week's plan
-//   spart(c) → { <work>: hours a year } less than without it, by the works of pf_aufwand.js (rasen, kanten, giessen, beet, gemuese, ernten, laub, lueften,
+//   spart(c) → { <work>: hours a year } less than without it, by the works of pf_werte.js ARBEIT (rasen, kanten, giessen, stauden, gemuese, ernten, laub, lueften,
 //            tiere …); a minus is work that comes with it.   c = { h: { rasen: 24 … } hours a year as the garden stands, m2: { rasen, beet, gemuese, laub … },
 //            n: { obst … }, hat('giessuhr'): is there such a device too, o: the device's options, fl: the m² it looks after when the plan knows them, zahl: how many of them there are }
 //   wh       watt hours on a day it works, a number or o => number         liter   litres on such a day, the same way
@@ -169,7 +169,7 @@ export const PFGERAET = (() => {
       typ: 'pf-huehner',
       name: 'Hühnerstall mit Sonnenklappe',
       tut: ['tiere'],
-      spart: c => ({ tiere: -26, stauden: Math.min(3, ((c.h && c.h.stauden) || 0) * 0.06) }), // v25-stimmig: „beet“ is no kind of work (PFWERT.ARBEIT)
+      spart: c => ({ tiere: -26, stauden: Math.min(3, ((c.h && c.h.stauden) || 0) * 0.06) }),
       wh: 0, // (its own small module)
       liter: 1,
       preis: [650, 1400],
@@ -187,10 +187,7 @@ export const PFGERAET = (() => {
       typ: 'pf-karre',
       name: 'Schubkarre, die mitkommt',
       tut: ['tragen'],
-      spart: c => ({
-        laub: ((c.h && c.h.laub) || 0) * 0.15,
-        stauden: Math.min(2, ((c.h && c.h.stauden) || 0) * 0.05), // v25-stimmig: as with the hens
-      }),
+      spart: c => ({ laub: ((c.h && c.h.laub) || 0) * 0.15, stauden: Math.min(2, ((c.h && c.h.stauden) || 0) * 0.05) }),
       wh: 40,
       liter: 0,
       preis: [850, 1900],
@@ -199,6 +196,22 @@ export const PFGERAET = (() => {
       stand: 'versuch',
       quelle: 'angenommen',
       zeit: { immer: false, mon: [1, 12], von: 0, bis: 24, tage: [0, 1, 2, 3, 4, 5, 6], wort: 'steht bereit' },
+      anbieten: false,
+    },
+    // v25-roboter (pflege/rob_trommel.js): nobody forks a heap over
+    trommelkompost: {
+      typ: 'pf-trommel',
+      name: 'Trommelkomposter',
+      tut: ['kompost'],
+      spart: c => ({ gemuese: Math.min(3, ((c.h && c.h.gemuese) || 0) * 0.06) }),
+      wh: 0,
+      liter: 0,
+      preis: [90, 220],
+      braucht: [],
+      grenze: 'Er fasst wenig. Für Laub und Schnittgut eines ganzen Gartens braucht es den Haufen weiterhin.',
+      stand: 'kaufbar',
+      quelle: 'angenommen',
+      zeit: { immer: false, mon: [1, 12], von: 0, bis: 24, tage: [0, 1, 2, 3, 4, 5, 6], wort: 'arbeitet von selbst' },
       anbieten: false,
     },
     // v25-roboter (pflege/rob_wasser.js): the clock that opens one circle after the other

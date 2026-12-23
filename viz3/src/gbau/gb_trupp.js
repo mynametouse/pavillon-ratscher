@@ -300,7 +300,7 @@ export const GBTRUPP = (() => {
       const frei = Math.max(1, Math.round(n - q.breit));
       return {
         art: 'eng',
-        text: `Hier ist Platz für ${['', 'einen', 'zwei', 'drei', 'vier', 'fünf'][clamp(n - frei, 1, 5)]}. ${frei === 1 ? 'Einer legt schon das Nächste zurecht' : 'Die anderen sägen das Nächste zu'}, und jemand kocht Kaffee.`,
+        text: `Hier ist Platz für ${['', 'einen', 'zwei', 'drei', 'vier', 'fünf'][clamp(n - frei, 1, 5)]}. ${frei === 1 ? 'Einer legt schon das Nächste zurecht' : q.holz ? 'Die anderen sägen das Nächste zu' : 'Die anderen legen das Nächste zurecht'}, und jemand kocht Kaffee.`,
       };
     }
     return null;

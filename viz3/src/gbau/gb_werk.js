@@ -4346,6 +4346,7 @@ export const GBWERK = (() => {
           kg: L[0].kg,
           quer: F2.length ? 'Fußpfette' : Z.length ? 'Zange' : null,
           lq: Q.length ? laengstes(Q).l : 0,
+          pf: W.teile.filter(t => /^pfosten-\d/.test(t.id)).length, // v25-praxis
         }),
         {
           setzt: L,

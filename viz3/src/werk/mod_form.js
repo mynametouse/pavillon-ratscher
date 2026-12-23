@@ -757,8 +757,9 @@ export const MODFORM = (() => {
             p: P3(p),
             n: m,
             u: [
-              (B[0] + 0.6 + ((p[0] - q[0]) / (q[1] - q[0])) * (B[2] - 1.2)) / N,
-              1 - (B[1] + 0.6 + (1 - (p[1] - q[2]) / (q[3] - q[2])) * (B[3] - 1.2)) / N,
+              // (never beyond the picture: its neighbours on the sheet are labels and scales)
+              (B[0] + 0.6 + min(1, max(0, (p[0] - q[0]) / (q[1] - q[0]))) * (B[2] - 1.2)) / N,
+              1 - (B[1] + 0.6 + (1 - min(1, max(0, (p[1] - q[2]) / (q[3] - q[2])))) * (B[3] - 1.2)) / N,
             ],
           }));
         const Q = flaeche2(poly) < 0 ? poly.slice().reverse() : poly,
@@ -1012,7 +1013,8 @@ export const MODFORM = (() => {
           F = [z() * 6, z() * 6, z() * 6],
           sx = x.sx || 1,
           sy = x.sy || 1,
-          H = (q, f) => h * (1 - q * q) ** 1.5 * (1 + 0.22 * sin(f * 3 + F[0]) * q + 0.12 * sin(f * 5 + F[1] + q * 4)),
+          H = (q, f) =>
+            h * (1 - q * q) ** 1.5 * (1 + q * (0.22 * sin(f * 3 + F[0]) + 0.12 * sin(f * 5 + F[1] + q * 4))), // (at its top one height, whatever the direction)
           RR = f => R * (1 + 0.16 * sin(f * 2 + F[2]) + 0.1 * sin(f * 5 + F[0]) + 0.05 * sin(f * 9 + F[1])),
           p = (i, j) => {
             const f = (i / n) * TAU,

@@ -65,7 +65,7 @@ export const GGWOBLATT = (() => {
           titel: D.kaufTitel,
           wert: E.eur ? 'etwa ' + fuenf(E.eur) : '',
           zeilen: E.kaufen.map(z => ({
-            text: `${z.menge} ${z.was}`.trim(),
+            text: R.kaufZeile(z),
             wert: z.eur ? GBHEFT.eur(Math.max(1, Math.round(z.eur))) : '',
             haken: true,
           })),
