@@ -180,6 +180,21 @@ with lib.browser() as b:
     nah('31_klee_biene', "t.id === 'biene' && t.st === 'sitz'", 0.85, 6.4)
     nah('32_klee_hummel', "t.id === 'hummel' && t.st === 'sitz'", 0.85, 6.4)
     nah('33_wiese_blaeuling', "t.id === 'blaeuling' && t.st === 'sitz'", 0.85, 6.8)
+    # who kneels down beside one: right before the eye no wild flower is drawn (bewuchs/bw_blume.js), so it flies on and nobody else sits there
+    knie = vorn = None
+    for i in range(60):
+        knie = J("(() => { const q = INSEKTEN.S.tiere.find(a => a.st === 'sitz' && a.site && a.site.fh); return q ? [q.id, q.site.fx, q.site.fy, q.site.fz] : null; })()")
+        if knie: break
+        E('GAME.step(0.1)')
+    if knie:
+        E(f"PLAY.sit({{ x: {knie[1]}, y: {knie[2] - 0.35}, eye: {knie[3] + 0.4}, yaw: 0, pitch: -45, kind: 'sit' }}); 0")
+        for i in range(16): E('GAME.step(0.1)')
+        vorn = J("""(() => { const c = GAME.cam.position, b = [c.x, -c.z, c.y], T = INSEKTEN.S.tiere.filter(a => a.site && a.site.fh && ['sitz', 'land', 'steigt', 'oben'].includes(a.st));
+          return { auge: b.map(v => +v.toFixed(2)), da: T.length, vorn: T.filter(a => INSREIN.vorLinse(b, a.site, 0.7)).map(a => [a.id, a.st]) }; })()""")
+        lib.shot(pg, OUT, '39_knien')
+        E('PLAY.stand(true); 0')
+        for i in range(8): E('GAME.step(0.1)')
+    ck('who kneels down: nobody sits on a flower that is not drawn there', bool(vorn) and not vorn['vorn'] and vorn['auge'][2] < knie[3] + 0.7, json.dumps([knie, vorn]))
     E("for (const k of ['biene', 'hummel', 'blaeuling']) INSEKTEN.debug.zwinge(k, null); 0")
     # who sits still for a while gets a visit
     E("window.NIB = { x: GAME.P.x + 0.3, y: GAME.P.y + 0.9, z: KERN.ground(GAME.P.x, GAME.P.y) + 0.5, n: [0, 0, 1] }; INSEKTEN.besuch(() => NIB); PLAY.sit({ x: GAME.P.x, y: GAME.P.y, eye: 1.15, yaw: 0, pitch: -30, kind: 'sit' }); 0")

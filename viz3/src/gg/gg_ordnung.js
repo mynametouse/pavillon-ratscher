@@ -704,7 +704,7 @@ export const GGORD = (() => {
   const LEISTE = new Set(['jahreszeit']);
   // the picture on the tile of a group: a card one recognizes it by at 86 px width (else the first card that has a picture)
   const TITEL = {
-    Obstbäume: 'walnuss-nr26',
+    Obstbäume: 'apfel-rebella', // natur-baeume: its card shows the fruit now
     'Beeren und Nüsse': 'gartenerdbeere',
     Kräuter: 'salbei',
     Blumen: 'phlox',

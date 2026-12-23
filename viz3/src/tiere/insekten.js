@@ -647,7 +647,7 @@ export const INSEKTEN = (() => {
     halm: a => {
       const art = a.id === 'azur' ? 'teich' : 'bach';
       return waehle(S.um.halm, h =>
-        (h.frei && h !== a.site) || h.art !== art ? 0 : (h.g || 1) / (0.4 + hyp(h.x - a.x, h.y - a.y))
+        (h.frei && h !== a.site) || h.art !== art || W.vorn(h) ? 0 : (h.g || 1) / (0.4 + hyp(h.x - a.x, h.y - a.y))
       );
     },
     dung: a => waehle(S.um.dung, d => (d.frei > 3 ? 0 : d.g / (0.5 + hyp(d.x - a.x, d.y - a.y) * 0.4))),
@@ -673,6 +673,8 @@ export const INSEKTEN = (() => {
     wind: [0, 0],
     sonne: [0, 0, 1],
     weg: [-0.7, 0.7, 0],
+    // a flower of lawn or meadow right before the eye is not drawn: nobody goes there, and who is there leaves – a little earlier when one walks towards it
+    vorn: o => I.vorLinse(W.beob, o, I.LINSE + Math.min(0.3, W.v * 0.2)),
     // somebody comes near: only who moves is noticed
     stoert(a, r) {
       if (P.mode !== 'walk') return false;
@@ -692,6 +694,7 @@ export const INSEKTEN = (() => {
         const o = L[i],
           g = o.g[a.id];
         if (!g || o.frei > (falter ? 0 : 1) || o === a.site || (a.war && a.war.includes(o))) continue;
+        if (o.fh && W.vorn(o)) continue;
         // (a butterfly wants to stand on top of a head; at the side of a spike only if there is nothing else)
         if (falter && !o.oben && R() < 0.93) continue;
         const d = hyp(o.x - a.x, o.y - a.y);
@@ -1423,7 +1426,7 @@ export const INSEKTEN = (() => {
             }
           }
         }
-        if (!s.halm) continue;
+        if (!s.halm || W.vorn(s.halm)) continue;
         x = s.halm.x;
         y = s.halm.y;
         z = s.halm.z - 0.03;
