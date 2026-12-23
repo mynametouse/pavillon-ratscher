@@ -322,7 +322,7 @@ void bwBlade( out vec3 P, out vec3 N ) {
   }
   dens *= fade;
   float h = bwHeight( cls, q ) * mix( 0.55, 1.35, rH ) * mix( 0.72, 1.22, bwNoise( q * 0.37 + 5.3 ) ) * mix( k5.z, k5.w, vig );
-  h *= ( 1.0 - 0.62 * smoothstep( 0.05, 0.6, bM.g ) ) * ( 1.0 + 0.8 * bM.b ) * ( 1.0 - 0.4 * bZ.x ) + ( h > 0.004 ? bM.b * mix( 0.04, 0.36, rH * rH ) * ( 1.0 - 0.5 * uBoJ.w ) : 0.0 ); // natur-boden
+  h *= ( 1.0 - 0.62 * smoothstep( 0.05, 0.6, bM.g ) ) * ( 1.0 + 0.8 * bM.b ) * ( 1.0 - 0.4 * bZ.x ) + ( h > 0.004 ? bM.b * mix( 0.05, 0.42, rH * ( 0.5 + 0.5 * rH ) ) * ( 1.0 - 0.5 * uBoJ.w ) : 0.0 ); // natur-boden
   if ( bwDing > 0.75 ) h = min( h, mix( 0.025, 0.07, rH ) ); // natur-stauden: trodden short
   if ( uBwQ.x > 0.5 ) h *= smoothstep( 0.0, 0.5, fade );
   // v25-blick: the turf – the low leaves the sward is closed with (uBwQ.y: this ring draws them). The few long blades above stood on a flat picture of grass
