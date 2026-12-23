@@ -780,7 +780,7 @@ export const GBWKLEIN = (() => {
           'Glatt gehobelte Bretter nehmen. Nass sind sie wie Eis, geriffelte oder sägeraue geben Halt.',
           'Einen festen Haltegriff daneben anbringen.',
           [AS, WW, 'Schleifklotz'],
-          ['Terrassendielen und Kantholz', 'Edelstahlschrauben']
+          ['Terrassendielen und Kantholz', 'rund 40 Edelstahlschrauben 5 × 60']
         ),
         2,
         (X, T) =>
