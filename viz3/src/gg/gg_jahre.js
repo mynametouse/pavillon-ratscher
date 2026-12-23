@@ -1245,8 +1245,9 @@ export const GGJAHRE = (() => {
           .join('')}</table>`
       : `<p class="gg-leise">Noch keine Ernte in diesem Jahr${U.pl.P.some(e => e.p.ernte) ? ' – Beeren tragen ab dem zweiten, Obstbäume ab dem dritten bis fünften Jahr' : ''}.</p>`;
     const bm = Math.max(...B.mon, 0.01);
-    h += `<h4>Was wann blüht</h4><div class="gj-band" role="img" aria-label="Blüte im Lauf des Jahres">${B.mon.map((v, i) => `<span class="${B.luecken.includes(i + 1) ? 'l' : ''}" title="${MON[i]}: ${esc(B.wer[i].slice(0, 5).join(', ') || 'nichts')}"><i style="opacity:${v < 0.05 ? 0 : (0.25 + 0.75 * Math.sqrt(v / bm)).toFixed(2)}"></i>${KURZ[i]}</span>`).join('')}</div>`;
-    h += `<p class="gg-leise">${B.luecken.length ? 'Für Bienen fehlt etwas im ' + esc(B.luecken.map(i => MON[i - 1]).join(', ')) + '.' + esc(tipp(B.luecken)) : 'Von März bis Oktober finden Bienen immer etwas.'}</p>`;
+    // natur-ernte: the band is the short form – a click opens the bloom calendar (gg/gg_bluete.js)
+    h += `<h4>Was wann blüht</h4><div class="gj-band"${window.GGBLUETE ? ' data-akt="jahre:kalender" role="button" tabindex="0" style="cursor:pointer" title="Blühkalender öffnen"' : ' role="img"'} aria-label="Blüte im Lauf des Jahres">${B.mon.map((v, i) => `<span class="${B.luecken.includes(i + 1) ? 'l' : ''}" title="${MON[i]}: ${esc(B.wer[i].slice(0, 5).join(', ') || 'nichts')}"><i style="opacity:${v < 0.05 ? 0 : (0.25 + 0.75 * Math.sqrt(v / bm)).toFixed(2)}"></i>${KURZ[i]}</span>`).join('')}</div>`;
+    h += `<p class="gg-leise">${B.luecken.length ? 'Für Bienen fehlt etwas im ' + esc(B.luecken.map(i => MON[i - 1]).join(', ')) + '.' + esc(tipp(B.luecken)) : 'Von März bis Oktober finden Bienen immer etwas.'}</p>${window.GGBLUETE ? '<button type="button" class="gg-btn sm" data-akt="jahre:kalender">Blühkalender öffnen</button>' : ''}`;
     const sz = [];
     if (S.hecke)
       sz.push(
@@ -1291,6 +1292,7 @@ export const GGJAHRE = (() => {
     return ' Im ' + MON[m - 1] + ' hilft zum Beispiel ' + n.join(', ').replace(/, ([^,]*)$/, ' oder $1') + '.';
   }
   function klick(k) {
+    if (k === 'kalender') return void (window.GGBLUETE && window.GGBLUETE.zeige(true)); // natur-ernte
     if (J.STUFEN[k]) return stufe(k);
     if (/^j\d$/.test(k)) {
       SEITE.jahr = +k.slice(1);

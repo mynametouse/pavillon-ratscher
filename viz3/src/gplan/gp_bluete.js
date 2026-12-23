@@ -5,12 +5,14 @@
 //                                                 from planned beds, baeume: the trees of today [{ art, x, y }]
 //   GPBLUETE.monate(zeilen)                       twelve months: { m, arten, bienen, duft, stand: 'voll' | 'wenig' | 'luecke' | 'ruhe', farben }
 //   GPBLUETE.vorschlaege(db, zeilen, m, n)        n plants that bloom in month m and suit this garden: [{ p, text, monate, auch }]
+//   GPBLUETE.tag(zeilen, m)                       the day of the month (day of the year) on which most of it is in bloom
 //   GPBLUETE.platz(p, S, o)                       a good place for one: { x, y, punkte, grund } – sun, soil, border, ways, neighbours
 //   GPBLUETE.band(z, W, H) · .bluete(form, farbe, mitte)   the stripe with its blossoms and the drawn blossom (SVG)
 // The garden lies at about 400 m in a valley that is late in spring (GPMODEL.leaves): of a month a kind blooms in, its first days still fail. The soil is
 // the brook's loam, fresh, pH about 6 (gplan/gplan_rules.js SOIL); the season of the bees is March to October.
 import { GPMODEL as M } from './gplan_model.js';
 import { GPRULES } from './gplan_rules.js';
+import { GPSUN } from './gplan_sun.js';
 import { GPBLDATEN as D } from './gp_bluete_daten.js';
 export const GPBLUETE = (() => {
   // the first day of each month (day of the year), and of the year after
@@ -220,6 +222,28 @@ export const GPBLUETE = (() => {
       };
     });
   }
+  // the day to show of a month: when most is in bloom, near its middle if all days are alike
+  function tag(Z, m) {
+    let b = TAG1[m - 1] + 14,
+      bw = -1;
+    for (let d = TAG1[m - 1] + 3; d < TAG1[m] - 3; d++) {
+      const w =
+        Z.reduce(
+          (s, z) =>
+            s +
+            (z.tage.some(t => (t[0] <= t[1] ? d >= t[0] + 3 && d <= t[1] - 3 : d >= t[0] || d <= t[1]))
+              ? z.schau + 0.2
+              : 0),
+          0
+        ) -
+        abs(d - TAG1[m - 1] - 14) * 0.012;
+      if (w > bw) {
+        bw = w;
+        b = d;
+      }
+    }
+    return b;
+  }
   const luecken = Mo => Mo.filter(q => q.stand === 'luecke').map(q => q.m);
   // the word on a month, one sentence
   function satz(Mo, m) {
@@ -375,6 +399,15 @@ export const GPBLUETE = (() => {
     }
     return out;
   }
+  // the share of a June day in shade, as the adviser reckons it (gplan_rules.js 8): the buildings, the trees of today, what is planned
+  function schattenteil(x, y, S, P0) {
+    const cs = [];
+    for (const b of S.buildings || []) if (b.h) cs.push({ foot: b.foot, h: b.h });
+    for (const t of S.trees || [])
+      cs.push({ x: t[0], y: t[1], c: { zb: t[3] * 0.35, zc: t[3] * 0.65, a: t[3] * 0.32, r: t[2] } });
+    for (const e of P0) if (e.holz) cs.push({ x: e.x, y: e.y, c: M.crown(e.p, M.sizeAt(e.p, 8, 'platz')) });
+    return cs.length ? GPSUN.shadeShare(x, y, 0.25, cs, 2026, 6, 21, 30).share : 0;
+  }
   // S: GPLAN.site(); o: { pflanzen: [{ x, y, p }], sperren: [polygon …] planned things, leer: [polygon …] planned beds with nothing in them, legal: Map,
   // sonne(x, y) → hours or undefined, haus: [[x, y] …] where people sit }
   function platz(p, S, o = {}) {
@@ -499,7 +532,7 @@ export const GPBLUETE = (() => {
     const K = [];
     for (const e of L) {
       if (K.every(q => hypot(q.x - e.x, q.y - e.y) > 1.6)) K.push(e);
-      if (K.length >= 14) break;
+      if (K.length >= 22) break;
     }
     if (o.sonne)
       for (const e of K) {
@@ -847,6 +880,7 @@ export const GPBLUETE = (() => {
     monate,
     luecken,
     satz,
+    tag,
     passt,
     vorschlaege,
     anzahl,

@@ -2,8 +2,8 @@
 // Falko, 23.12.2026, ticked: „Blühkalender – was wann blüht, wo Lücken sind, welche Pflanze sie füllt“. A tool of the frame's row („Blühkalender“, beside
 // the sun map): a wide sheet at the bottom of the picture, the garden stays above it. Twelve months; every kind of the draft – planted singly, in planned
 // beds and meadows, the garden's own old trees – as a stripe in the colour of its blossom with the drawn blossom strewn along it, scent, bees, harvest.
-// Going over a month with the mouse, the garden above blooms in that month (the game's date is set to its 15th, as the season's menu does – and put
-// back); a click keeps it. A month from March to October in which nothing blooms is a gap: two or three plants that suit this ground fill it, one click
+// Going over a month with the mouse, the garden above blooms in that month (the game's date is set to its best day, as the season's menu does – and
+// put back); a click keeps it. A month from March to October in which nothing blooms is a gap: two or three plants that suit this ground fill it, one click
 // sets them at a good place (GPBLUETE.platz: sun, soil, border, ways, neighbours).
 //   GGBLUETE.zeige(bool) · .monat(m | 0) show a month in the garden · .waehle(m) keep it · .setze(id) · .zustand() (tests)
 // All the reckoning is pure (gplan/gp_bluete.js). Nothing runs while it is closed; open, the 3D picture changes only when the month does.
@@ -170,7 +170,8 @@ export const GGBLUETE = (() => {
         CLOCK.t = tagNr() * 1440 + 13 * 60;
         U.echt.uhr = true;
       }
-      U.e0 = Date.UTC(y, m - 1, 15) / 864e5 - tagNr();
+      // the day of that month on which most of it blooms
+      U.e0 = Date.UTC(y, 0, 1) / 864e5 + B.tag(U.Z, m) - 1 - tagNr();
       DN.e0 = U.e0;
       U.n.monate++;
     } else if (U.echt) {
@@ -505,6 +506,7 @@ export const GGBLUETE = (() => {
       if (!GPLAN.ready) GPLAN.loadData().then(() => neu(true));
       if (G) {
         if (G.waehle) G.waehle(null);
+        if (G.fenster) G.zeigeFenster(null);
         U.vorher = G.ansichtNow();
       }
       render();

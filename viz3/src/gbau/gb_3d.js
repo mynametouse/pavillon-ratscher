@@ -1015,7 +1015,8 @@ export const GB3D = (() => {
     it.typ +
     '|' +
     JSON.stringify(GBKAT.opts(it.typ, it.o)) +
-    (PFL.has(it.typ) ? '|w' + GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-') : '');
+    (PFL.has(it.typ) ? '|w' + GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-') : '') +
+    (PFL.has(it.typ) && window.GGERNTE ? GGERNTE.schluessel(it.id) : ''); // natur-ernte: what was harvested here
   const rotOf = it => {
     const a = (it.az * Math.PI) / 180;
     return { cx: it.x, cy: it.y, c: Math.sin(a), s: Math.cos(a) };
@@ -1182,6 +1183,7 @@ export const GB3D = (() => {
   function add(it) {
     const B = GBBAU.build(it.typ, it.o);
     if (!B) return null;
+    if (window.GPKUECHE && PFL.has(it.typ)) GPKUECHE.beet(B, it.id, GBKARTEN.doy(), window.GGERNTE); // natur-ernte: vegetables and herbs as real plants
     const key = keyOf(it),
       own = !!B.foot.drape,
       G = own ? merged(B) : geos(B, key),

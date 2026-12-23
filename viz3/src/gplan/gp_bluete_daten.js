@@ -41,8 +41,8 @@ export const GPBLDATEN = {
   },
   // the garden's trees of today (site.js: their kind) – what everyone sees blooming on the plot already; days for about 400 m
   HEUTE: {
-    apple: { name: 'Apfelbaum', farbe: '#f7e1e6', tage: [[122, 140]], m: ['schale', '#e6c65a', 2, 1, 2], ernte: [252, 285], frucht: '#c8463a' },
-    cherry: { name: 'Kirschbaum', farbe: '#fbf8f4', tage: [[110, 128]], m: ['schale', '#e0c86a', 2, 1, 2], ernte: [182, 206], frucht: '#6a1020' },
+    apple: { name: 'Apfelbaum', farbe: '#f7e1e6', tage: [[119, 137]], m: ['schale', '#e6c65a', 2, 1, 2], ernte: [252, 285], frucht: '#c8463a' },
+    cherry: { name: 'Kirschbaum', farbe: '#fbf8f4', tage: [[109, 127]], m: ['schale', '#e0c86a', 2, 1, 2], ernte: [182, 206], frucht: '#6a1020' },
     willow: { name: 'Weide am Bach', farbe: '#dccb52', tage: [[78, 105]], m: ['katze', '#e6cf4a', 2, 1, 2] },
     alder: { name: 'Erle am Bach', farbe: '#8a5a4a', tage: [[62, 88]], m: ['kaetzchen', '#7a4a3a', 0, 0, 1] },
   },
