@@ -290,7 +290,7 @@ export const GGANSICHT = (() => {
       const w = el => (el && !el.hidden && el.offsetWidth ? el.offsetWidth + 24 : 0);
       // (natur-versorgung: its panel stands in the library's place)
       return {
-        l: Math.max(w(G.el.bib), w($('ggvs'))),
+        l: Math.max(w(G.el.bib), w($('ggvs')), w($('ggpflege'))), // (v25-pflege)
         r: w(G.el.eig),
         t: 72 + ((window.GGLUFT && window.GGLUFT.hoehe) || 0),
         b: 78,

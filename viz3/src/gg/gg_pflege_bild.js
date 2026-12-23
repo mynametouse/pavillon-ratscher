@@ -1,0 +1,201 @@
+// ===================== v25-pflege 11: nobody was there for some weeks – seen in the garden (GGPFBILD) =====================
+// What pflege/pf_urlaub.js has worked out for a day, shown in the 3D garden: the lawn as high as it stands then (kinds of ground of the vegetation template,
+// window.SITE_KLASSE: short 3–5 cm, ankle-high, a sward), short where the mower goes; beds that hang and turn brown (their plants sink a little and take a tint
+// – copies of the materials with the same program, nothing is compiled); the calendar stands on the month one asks about. Leaving puts all of it back.
+//   GGPFBILD.zeig(Z, { m, gebiete })   Z = PFURLAUB.zustand(V, d), m: 1 … 12, gebiete: outlines the mower keeps short
+//   GGPFBILD.weg()                     as it was · .an
+import * as THREE from 'three';
+import { KERN } from '../core/kern.js';
+import { markDirty } from '../core/assets.js';
+import { CLOCK } from '../time/clock.js';
+import { DN } from '../time/daynight.js';
+import { GRASS } from '../garden/grass.js';
+import { GPLAN } from '../gplan/gplan.js';
+import { GBFORM } from '../gbau/gb_form.js';
+import { GBKARTEN } from '../gbau/gb_karten.js';
+import { GBSTAUDE } from '../gbau/gb_staude.js';
+import { GB3D } from '../gbau/gb_3d.js';
+export const GGPFBILD = (() => {
+  const U = { an: false, alt: null, m: 0, gras: '', nah: true };
+  const safe = (f, d) => {
+    try {
+      return f();
+    } catch (e) {
+      console.warn('gg_pflege_bild', e);
+      return d;
+    }
+  };
+  // ---------------- the calendar: the middle of the month at two in the afternoon ----------------
+  function monat(m) {
+    if (U.m === m) return;
+    if (!U.alt) U.alt = { e0: DN.e0, t: CLOCK.t };
+    U.m = m;
+    const tag = U.alt.e0 + Math.floor(U.alt.t / 1440),
+      j = new Date(tag * 864e5).getUTCFullYear();
+    CLOCK.t = Math.floor(U.alt.t / 1440) * 1440 + 14 * 60;
+    DN.e0 = Date.UTC(j, m - 1, 15) / 864e5 - Math.floor(CLOCK.t / 1440);
+    safe(() => CLOCK.ui());
+    // (the beds are built once for this month, not again while the days go by)
+    GBKARTEN.halte(null);
+    GBKARTEN.jahreszeit(GBKARTEN.doy());
+    GBKARTEN.halte(GBKARTEN.doy());
+  }
+  // ---------------- the lawn ----------------
+  const LAWN = [1, 17, 18, 31, 4],
+    klasse = cm => (cm < 7.5 ? 17 : cm < 18 ? 18 : 31);
+  function gras(cm, robo, gebiete) {
+    const k = klasse(cm),
+      r = robo !== null && robo !== undefined && gebiete && gebiete.length ? klasse(robo) : 0,
+      key = k + ':' + r + ':' + (r ? gebiete.length : 0);
+    if (key === U.gras) return;
+    U.gras = key;
+    const S = GPLAN.site(),
+      KL = (window.SITE_KLASSE = window.SITE_KLASSE || []);
+    aus(KL);
+    const rect = P => {
+      const [x0, x1, y0, y1] = GBFORM.kasten(P);
+      return {
+        x0,
+        x1,
+        y0,
+        y1,
+        r: { c: [(x0 + x1) / 2, (y0 + y1) / 2], az: 90, hx: (x1 - x0) / 2, hy: (y1 - y0) / 2, P },
+      };
+    };
+    if (S && S.boundary) KL.push(Object.assign({ id: 'pflege:gras', rang: -1, nur: LAWN, k }, rect(S.boundary)));
+    if (r) for (const P of gebiete) KL.push(Object.assign({ id: 'pflege:gras', rang: 1, nur: LAWN, k: r }, rect(P)));
+    if (GRASS.onFoot) GRASS.onFoot();
+  }
+  function aus(KL) {
+    for (let i = KL.length - 1; i >= 0; i--) if (KL[i].id === 'pflege:gras') KL.splice(i, 1);
+  }
+  // ---------------- beds ----------------
+  const TON = [null, [0.95, 0.92, 0.7], [0.9, 0.8, 0.5], [0.78, 0.62, 0.38], [0.6, 0.45, 0.29]],
+    SINKT = [1, 0.93, 0.82, 0.68, 0.55],
+    STOFF = new Map(), // material + step → its copy
+    WELK = new Map(); // id → { L, stufe, M: [{ m, mat, sy, py }] }
+  function stoff(m, s) {
+    const k = m.uuid + ':' + s;
+    if (!STOFF.has(k)) {
+      const c = m.clone();
+      // (the same words for the program, so none is made)
+      c.onBeforeCompile = m.onBeforeCompile;
+      c.customProgramCacheKey = m.customProgramCacheKey;
+      if (c.color) c.color.multiply(new THREE.Color().setRGB(...TON[s]));
+      STOFF.set(k, c);
+    }
+    return STOFF.get(k);
+  }
+  const pflanze = m =>
+    m &&
+    (m === GBKARTEN.material() ||
+      m === GBSTAUDE.material() ||
+      /^(gruen|pflanze)|laub|pflanz|blatt|karten/.test(m.name || ''));
+  function frisch(id) {
+    const W = WELK.get(id);
+    if (!W) return;
+    for (const e of W.M) {
+      e.m.material = e.mat;
+      e.m.scale.y = e.sy;
+      e.m.position.y = e.py;
+    }
+    WELK.delete(id);
+    if (window.GBBUENDEL) window.GBBUENDEL.steht(id);
+  }
+  function welk(id, w) {
+    const s = w < 0.12 ? 0 : w < 0.4 ? 1 : w < 0.7 ? 2 : w < 0.95 ? 3 : 4,
+      L = GB3D.LIVE.get(id);
+    let W = WELK.get(id);
+    if (W && W.L !== L) {
+      WELK.delete(id); // (built anew meanwhile: its old meshes are gone)
+      W = null;
+    }
+    if (!L || (!W && !s)) return;
+    if (W && W.stufe === s) return;
+    if (!s) return frisch(id);
+    if (!W) {
+      const M = [];
+      for (const m of L.group.children)
+        if (m.isMesh && pflanze(m.material)) {
+          if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+          M.push({
+            m,
+            mat: m.material,
+            sy: m.scale.y,
+            py: m.position.y,
+            z0: m.geometry.boundingBox ? m.geometry.boundingBox.min.y : 0,
+          });
+        }
+      if (!M.length) return;
+      WELK.set(id, (W = { L, stufe: 0, M }));
+      if (window.GBBUENDEL) window.GBBUENDEL.zieht(id);
+    }
+    W.stufe = s;
+    for (const e of W.M) {
+      e.m.material = safe(() => stoff(e.mat, s), e.mat);
+      e.m.scale.y = e.sy * SINKT[s];
+      e.m.position.y = e.py + Math.max(0, e.z0) * e.sy * (1 - SINKT[s]); // (it sinks onto its bed, not into the ground)
+    }
+  }
+  // ---------------- on, off ----------------
+  function zeig(Z, o) {
+    if (!Z) return weg();
+    if (!U.an) {
+      U.an = true;
+      U.nah = GBSTAUDE.S.an;
+      GBSTAUDE.schalte(false); // (the near models know no thirst: from near one sees the same as from far)
+    }
+    safe(() => monat(o.m));
+    safe(() => gras(Z.gras, Z.robo, o.gebiete));
+    safe(() => {
+      for (const [id, w] of Z.beete) if (typeof id === 'number') welk(id, w);
+      for (const id of [...WELK.keys()]) if (!Z.beete.has(id)) frisch(id);
+    });
+    markDirty();
+  }
+  function weg() {
+    if (!U.an) return false;
+    U.an = false;
+    for (const id of [...WELK.keys()]) safe(() => frisch(id));
+    WELK.clear();
+    for (const m of STOFF.values()) m.dispose();
+    STOFF.clear();
+    aus((window.SITE_KLASSE = window.SITE_KLASSE || []));
+    U.gras = '';
+    if (GRASS.onFoot) safe(() => GRASS.onFoot());
+    GBSTAUDE.schalte(U.nah);
+    if (U.alt) {
+      DN.e0 = U.alt.e0;
+      CLOCK.t = U.alt.t;
+      U.alt = null;
+      U.m = 0;
+      safe(() => CLOCK.ui());
+    }
+    GBKARTEN.halte(null);
+    GBKARTEN.jahreszeit(GBKARTEN.doy());
+    markDirty(true);
+    return true;
+  }
+  window.addEventListener('pagehide', () => {
+    // (the game keeps its own day)
+    if (U.alt) {
+      DN.e0 = U.alt.e0;
+      CLOCK.t = U.alt.t;
+      U.alt = null;
+    }
+  });
+  KERN.on('gg:modus', d => {
+    if (d && !d.on) weg();
+  });
+  return {
+    zeig,
+    weg,
+    get an() {
+      return U.an;
+    },
+    get stand() {
+      return { an: U.an, m: U.m, gras: U.gras, welk: [...WELK].map(([id, W]) => [id, W.stufe, W.M.length]) };
+    },
+  };
+})();
+window.GGPFBILD = GGPFBILD;
