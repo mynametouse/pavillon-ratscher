@@ -152,11 +152,12 @@ export const GGTAUSCH = (() => {
       return GBAU.tausche(id, 'ding', o);
     }
     if (a.T.frei) return GBAU.tausche(id, a.T.id, gezeichnet(it, a));
-    // what was chosen on purpose stays where the other one knows it too (only what differs from the usual is kept in a plan)
-    const o = zeit(it.o);
+    // what was chosen on purpose stays where the other one knows it too (only what differs from the usual is kept in a plan) – not what makes the difference: a
+    // porch, the roof; a house keeps its size
+    const o = zeit(it.o),
+      weg = ['veranda', 'dach', 'first', 'neig', ...(klasse(a) === 'haus' ? [] : ['w', 'd', 'h'])];
     if (it.typ !== 'ding' && !a.T.vs)
-      for (const [k, v] of Object.entries(it.o || {}))
-        if (k in a.T.def && (klasse(a) === 'haus' || !['w', 'd', 'h'].includes(k))) o[k] = v;
+      for (const [k, v] of Object.entries(it.o || {})) if (k in a.T.def && !weg.includes(k)) o[k] = v;
     if (klasse(a) === 'haus' && it.o.moebel) o.moebel = it.o.moebel;
     return GBAU.tausche(id, a.T.id, o);
   }
