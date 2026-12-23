@@ -224,33 +224,21 @@
     "b": "baerlauch1",
     "wirkung": "hilft",
     "wodurch": "boden",
-    "staerke": 0.65,
+    "staerke": 0.26,
     "abstand_m": 1.1,
     "satz": "Das Laub der Haselnuss bleibt liegen: Es hält den Boden feucht und düngt den Bärlauch.",
     "beleg": "gut",
     "zaehlt": true,
-    "gruppe": 2
+    "gruppe": 3
    },
    {
     "a": "hasel1",
     "b": "baerlauch2",
     "wirkung": "hilft",
     "wodurch": "boden",
-    "staerke": 0.65,
+    "staerke": 0.26,
     "abstand_m": 1,
     "satz": "Das Laub der Haselnuss bleibt liegen: Es hält den Boden feucht und düngt den Bärlauch.",
-    "beleg": "gut",
-    "zaehlt": true,
-    "gruppe": 2
-   },
-   {
-    "a": "apfel1",
-    "b": "erdbeere1",
-    "wirkung": "hilft",
-    "wodurch": "boden",
-    "staerke": 0.24,
-    "abstand_m": 1.2,
-    "satz": "Das Laub des Apfels bleibt liegen: Es hält den Boden feucht und düngt die Walderdbeere.",
     "beleg": "gut",
     "zaehlt": true,
     "gruppe": 3
@@ -260,24 +248,12 @@
     "b": "erdbeere2",
     "wirkung": "hilft",
     "wodurch": "boden",
-    "staerke": 0.24,
+    "staerke": 0.26,
     "abstand_m": 1.2,
     "satz": "Das Laub des Apfels bleibt liegen: Es hält den Boden feucht und düngt die Walderdbeere.",
     "beleg": "gut",
     "zaehlt": true,
-    "gruppe": 3
-   },
-   {
-    "a": "apfel1",
-    "b": "erdbeere3",
-    "wirkung": "hilft",
-    "wodurch": "boden",
-    "staerke": 0.24,
-    "abstand_m": 1,
-    "satz": "Das Laub des Apfels bleibt liegen: Es hält den Boden feucht und düngt die Walderdbeere.",
-    "beleg": "gut",
-    "zaehlt": true,
-    "gruppe": 3
+    "gruppe": 2
    },
    {
     "a": "beinwell1",
@@ -293,17 +269,16 @@
     "gruppe": 4
    },
    {
-    "a": "erbse1",
-    "b": "baerlauch1",
+    "a": "apfel1",
+    "b": "erdbeere1",
     "wirkung": "hilft",
-    "wodurch": "stickstoff",
-    "staerke": 0.18,
-    "abstand_m": 3,
-    "satz": "Der Erbsenstrauch gibt dem Bärlauch Stickstoff: 6 % dessen, was er braucht.",
+    "wodurch": "boden",
+    "staerke": 0.21,
+    "abstand_m": 1.2,
+    "satz": "Das Laub des Apfels bleibt liegen: Es hält den Boden feucht und düngt die Walderdbeere.",
     "beleg": "gut",
     "zaehlt": true,
-    "menge": 0.02,
-    "gruppe": 5
+    "gruppe": 2
    },
    {
     "a": "erbse1",
@@ -316,19 +291,72 @@
     "beleg": "gut",
     "zaehlt": true,
     "menge": 0.8,
+    "gruppe": 5
+   },
+   {
+    "a": "apfel1",
+    "b": "erdbeere3",
+    "wirkung": "hilft",
+    "wodurch": "boden",
+    "staerke": 0.13,
+    "abstand_m": 1,
+    "satz": "Das Laub des Apfels bleibt liegen: Es hält den Boden feucht und düngt die Walderdbeere.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "gruppe": 2
+   },
+   {
+    "a": "erbse1",
+    "b": "baerlauch1",
+    "wirkung": "hilft",
+    "wodurch": "stickstoff",
+    "staerke": 0.07,
+    "abstand_m": 3,
+    "satz": "Der Erbsenstrauch gibt dem Bärlauch Stickstoff: 6 % dessen, was er braucht.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "menge": 0.02,
     "gruppe": 6
+   },
+   {
+    "a": "klee1",
+    "b": "apfel2",
+    "wirkung": "hilft",
+    "wodurch": "stickstoff",
+    "staerke": 0.06,
+    "abstand_m": 1.1,
+    "satz": "Der Weißklee gibt dem Apfel Stickstoff: rund 0,9 g im Jahr, 2 % dessen, was er braucht.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "menge": 0.94,
+    "klein": true,
+    "gruppe": 7
    },
    {
     "a": "erbse1",
     "b": "apfel1",
     "wirkung": "hilft",
     "wodurch": "stickstoff",
-    "staerke": 0.04,
+    "staerke": 0.05,
     "abstand_m": 3.9,
-    "satz": "Der Erbsenstrauch gibt dem Apfel Stickstoff: rund 0,7 g im Jahr, 1 % dessen, was er braucht.",
+    "satz": "Der Erbsenstrauch gibt dem Apfel Stickstoff: rund 0,8 g im Jahr, 2 % dessen, was er braucht.",
     "beleg": "gut",
     "zaehlt": true,
-    "menge": 0.69,
+    "menge": 0.83,
+    "klein": true,
+    "gruppe": 8
+   },
+   {
+    "a": "klee2",
+    "b": "apfel2",
+    "wirkung": "hilft",
+    "wodurch": "stickstoff",
+    "staerke": 0.05,
+    "abstand_m": 1,
+    "satz": "Der Weißklee gibt dem Apfel Stickstoff: rund 0,8 g im Jahr, 2 % dessen, was er braucht.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "menge": 0.78,
     "klein": true,
     "gruppe": 7
    },
@@ -339,38 +367,10 @@
     "wodurch": "stickstoff",
     "staerke": 0.04,
     "abstand_m": 3.9,
-    "satz": "Der Goumi gibt dem Apfel Stickstoff: rund 0,3 g im Jahr, unter 1 % dessen, was er braucht.",
+    "satz": "Der Goumi gibt dem Apfel Stickstoff: rund 0,4 g im Jahr, unter 1 % dessen, was er braucht.",
     "beleg": "gut",
     "zaehlt": true,
-    "menge": 0.3,
-    "klein": true,
-    "gruppe": 8
-   },
-   {
-    "a": "klee1",
-    "b": "apfel2",
-    "wirkung": "hilft",
-    "wodurch": "stickstoff",
-    "staerke": 0.04,
-    "abstand_m": 1.1,
-    "satz": "Der Weißklee gibt dem Apfel Stickstoff: rund 0,8 g im Jahr, 1 % dessen, was er braucht.",
-    "beleg": "gut",
-    "zaehlt": true,
-    "menge": 0.76,
-    "klein": true,
-    "gruppe": 9
-   },
-   {
-    "a": "klee2",
-    "b": "apfel2",
-    "wirkung": "hilft",
-    "wodurch": "stickstoff",
-    "staerke": 0.04,
-    "abstand_m": 1,
-    "satz": "Der Weißklee gibt dem Apfel Stickstoff: rund 0,6 g im Jahr, 1 % dessen, was er braucht.",
-    "beleg": "gut",
-    "zaehlt": true,
-    "menge": 0.63,
+    "menge": 0.36,
     "klein": true,
     "gruppe": 9
    },
@@ -395,7 +395,7 @@
     "wodurch": "stickstoff",
     "staerke": 0.04,
     "abstand_m": 2.9,
-    "satz": "Der Erbsenstrauch gibt der Walderdbeere Stickstoff: 1 % dessen, was sie braucht.",
+    "satz": "Der Erbsenstrauch gibt der Walderdbeere Stickstoff: 2 % dessen, was sie braucht.",
     "beleg": "gut",
     "zaehlt": true,
     "menge": 0.01,
@@ -436,6 +436,22 @@
    },
    {
     "a": [
+     "apfel1"
+    ],
+    "b": [
+     "erdbeere2",
+     "erdbeere1",
+     "erdbeere3"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "boden",
+    "staerke": 0.3,
+    "satz": "Das Laub des Apfels bleibt liegen: Es hält den Boden feucht und düngt drei Walderdbeeren.",
+    "beleg": "gut",
+    "zaehlt": true
+   },
+   {
+    "a": [
      "hasel1"
     ],
     "b": [
@@ -444,24 +460,8 @@
     ],
     "wirkung": "hilft",
     "wodurch": "boden",
-    "staerke": 0.7,
-    "satz": "Das Laub der Haselnuss bleibt liegen: Es hält den Boden feucht und düngt zwei Pflanzen Bärlauch.",
-    "beleg": "gut",
-    "zaehlt": true
-   },
-   {
-    "a": [
-     "apfel1"
-    ],
-    "b": [
-     "erdbeere1",
-     "erdbeere2",
-     "erdbeere3"
-    ],
-    "wirkung": "hilft",
-    "wodurch": "boden",
     "staerke": 0.28,
-    "satz": "Das Laub des Apfels bleibt liegen: Es hält den Boden feucht und düngt drei Walderdbeeren.",
+    "satz": "Das Laub der Haselnuss bleibt liegen: Es hält den Boden feucht und düngt zwei Pflanzen Bärlauch.",
     "beleg": "gut",
     "zaehlt": true
    },
@@ -484,20 +484,6 @@
      "erbse1"
     ],
     "b": [
-     "baerlauch1"
-    ],
-    "wirkung": "hilft",
-    "wodurch": "stickstoff",
-    "staerke": 0.18,
-    "satz": "Der Erbsenstrauch gibt dem Bärlauch Stickstoff.",
-    "beleg": "gut",
-    "zaehlt": true
-   },
-   {
-    "a": [
-     "erbse1"
-    ],
-    "b": [
      "baerlauch2"
     ],
     "wirkung": "hilft",
@@ -512,12 +498,42 @@
      "erbse1"
     ],
     "b": [
+     "baerlauch1"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "stickstoff",
+    "staerke": 0.07,
+    "satz": "Der Erbsenstrauch gibt dem Bärlauch Stickstoff.",
+    "beleg": "gut",
+    "zaehlt": true
+   },
+   {
+    "a": [
+     "klee1",
+     "klee2"
+    ],
+    "b": [
+     "apfel2"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "stickstoff",
+    "staerke": 0.06,
+    "satz": "Zwei Pflanzen Weißklee geben dem Apfel Stickstoff: rund 1,7 g im Jahr.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "klein": true
+   },
+   {
+    "a": [
+     "erbse1"
+    ],
+    "b": [
      "apfel1"
     ],
     "wirkung": "hilft",
     "wodurch": "stickstoff",
-    "staerke": 0.04,
-    "satz": "Der Erbsenstrauch gibt dem Apfel Stickstoff: rund 0,7 g im Jahr.",
+    "staerke": 0.05,
+    "satz": "Der Erbsenstrauch gibt dem Apfel Stickstoff: rund 0,8 g im Jahr.",
     "beleg": "gut",
     "zaehlt": true,
     "klein": true
@@ -532,23 +548,7 @@
     "wirkung": "hilft",
     "wodurch": "stickstoff",
     "staerke": 0.04,
-    "satz": "Der Goumi gibt dem Apfel Stickstoff: rund 0,3 g im Jahr.",
-    "beleg": "gut",
-    "zaehlt": true,
-    "klein": true
-   },
-   {
-    "a": [
-     "klee1",
-     "klee2"
-    ],
-    "b": [
-     "apfel2"
-    ],
-    "wirkung": "hilft",
-    "wodurch": "stickstoff",
-    "staerke": 0.04,
-    "satz": "Zwei Pflanzen Weißklee geben dem Apfel Stickstoff: rund 1,4 g im Jahr.",
+    "satz": "Der Goumi gibt dem Apfel Stickstoff: rund 0,4 g im Jahr.",
     "beleg": "gut",
     "zaehlt": true,
     "klein": true
@@ -597,7 +597,7 @@
     "sonne_h_10": 15.5,
     "n": {
      "braucht": 6,
-     "bekommt": 6.8
+     "bekommt": 8
     },
     "traegt": 1,
     "kg": 6.9,
@@ -619,10 +619,10 @@
     "sonne_h_10": 14.6,
     "n": {
      "braucht": 6,
-     "bekommt": 7.3
+     "bekommt": 9
     },
     "traegt": 1,
-    "kg": 5.96,
+    "kg": 6.5,
     "saetze": [
      "Der Apfel steht richtig: 15 Stunden Sonne am Tag im Juni, und der Boden reicht ihm.",
      "Der Apfel ‚Rewena‘ und der Apfel ‚Rebella‘ befruchten sich gegenseitig, die Bienen fliegen die 6 m."
@@ -801,18 +801,18 @@
     "alter": 5,
     "h": 0.2,
     "breit": 0.4,
-    "naehr": "knapp",
+    "naehr": "satt",
     "licht": "gut",
     "sonne_h": 13.8,
     "sonne_h_10": 9,
     "n": {
      "braucht": 6,
-     "bekommt": 4.2
+     "bekommt": 11.2
     },
-    "traegt": 0.85,
+    "traegt": 1,
     "kg": 0.09,
     "saetze": [
-     "Etwas knapp versorgt (69 %). Das Gras ringsum nimmt am meisten: Boden frei halten und mit Laub oder Rasenschnitt abdecken.",
+     "Die Walderdbeere steht richtig: 14 Stunden Sonne am Tag im Juni, und der Boden reicht ihr.",
      "Das Laub des Apfels bleibt liegen: Es hält den Boden feucht und düngt die Walderdbeere."
     ]
    },
@@ -822,18 +822,18 @@
     "alter": 5,
     "h": 0.2,
     "breit": 0.4,
-    "naehr": "knapp",
+    "naehr": "satt",
     "licht": "gut",
     "sonne_h": 13.3,
     "sonne_h_10": 9.4,
     "n": {
      "braucht": 6,
-     "bekommt": 3.9
+     "bekommt": 16.3
     },
-    "traegt": 0.85,
+    "traegt": 1,
     "kg": 0.09,
     "saetze": [
-     "Etwas knapp versorgt (66 %). Das Gras ringsum nimmt am meisten: Boden frei halten und mit Laub oder Rasenschnitt abdecken.",
+     "Die Walderdbeere steht richtig: 13½ Stunden Sonne am Tag im Juni, und der Boden reicht ihr.",
      "Das Laub des Apfels bleibt liegen: Es hält den Boden feucht und düngt die Walderdbeere."
     ]
    },
@@ -843,18 +843,18 @@
     "alter": 5,
     "h": 0.2,
     "breit": 0.4,
-    "naehr": "knapp",
+    "naehr": "satt",
     "licht": "gut",
     "sonne_h": 10.9,
     "sonne_h_10": 8.3,
     "n": {
      "braucht": 6,
-     "bekommt": 4.1
+     "bekommt": 5.6
     },
-    "traegt": 0.85,
+    "traegt": 1,
     "kg": 0.09,
     "saetze": [
-     "Etwas knapp versorgt (68 %). Das Gras ringsum nimmt am meisten: Boden frei halten und mit Laub oder Rasenschnitt abdecken.",
+     "Die Walderdbeere steht richtig: 11 Stunden Sonne am Tag im Juni, und der Boden reicht ihr.",
      "Das Laub des Apfels bleibt liegen: Es hält den Boden feucht und düngt die Walderdbeere."
     ]
    },
@@ -946,6 +946,7 @@
     "licht": "gut",
     "traegt": 1,
     "h": 8.1,
+    "breit": 6.3,
     "kg": 0,
     "saetze": [
      "Die Weide steht heute schon da, 8 m hoch."
@@ -959,9 +960,11 @@
     "licht": "gut",
     "traegt": 1,
     "h": 5.4,
+    "breit": 5.8,
     "kg": 28.74,
     "saetze": [
-     "Der Apfelbaum steht heute schon da, 5 m hoch."
+     "Der Apfelbaum steht heute schon da, 5 m hoch.",
+     "Rund 29 kg im Jahr kann man davon ernten."
     ]
    },
    "b:2": {
@@ -972,6 +975,7 @@
     "licht": "gut",
     "traegt": 1,
     "h": 13.6,
+    "breit": 8.4,
     "kg": 0,
     "saetze": [
      "Der Laubbaum steht heute schon da, 14 m hoch."
@@ -1099,7 +1103,7 @@
     "id": "stickstoff",
     "wichtig": 2,
     "titel": "Zu wenige Stickstoffsammler",
-    "satz": "Die Stickstoffsammler decken erst 2 % dessen, was Bäume und Beeren brauchen. Zwei Pflanzen sind knapp versorgt. Stickstoffsammler düngen ihre Nachbarn, Jahr für Jahr und von selbst.",
+    "satz": "Die Stickstoffsammler decken erst 2 % dessen, was Bäume und Beeren brauchen. Zwei Bäume und Sträucher sind knapp versorgt. Stickstoffsammler düngen ihre Nachbarn, Jahr für Jahr und von selbst.",
     "fuellt": [
      {
       "id": "sanddorn-weiblich",
@@ -1153,8 +1157,8 @@
    {
     "id": "boden",
     "wichtig": 2,
-    "titel": "Offener Boden",
-    "satz": "Unter Bäumen und Sträuchern sind rund 23 von 32 m² offen. Dort wächst Gras, das jungen Pflanzen Wasser und Stickstoff nimmt. Bodendecker oder eine Lage Laub helfen.",
+    "titel": "Nur Gras unter den Bäumen",
+    "satz": "Unter Bäumen und Sträuchern wächst auf 23 von 32 m² nur Gras. Es nimmt jungen Pflanzen Wasser und Stickstoff. Bodendecker oder eine Lage Laub helfen.",
     "fuellt": [
      {
       "id": "walderdbeere",
@@ -1311,13 +1315,13 @@
   ],
   "essen": {
    "jahr": 5,
-   "kg": 70.82,
-   "gegessen": 70.82,
+   "kg": 71.39,
+   "gegessen": 71.39,
    "uebrig": 0,
    "anteil": {
-    "energie": 0.0213,
-    "eiweiss": 0.0192,
-    "vitc": 0.1987
+    "energie": 0.0214,
+    "eiweiss": 0.0193,
+    "vitc": 0.1995
    },
    "tage": 8,
    "monate": [
@@ -1333,7 +1337,7 @@
       {
        "id": "apfel-rebella",
        "name": "Apfel",
-       "kg": 6.93
+       "kg": 7.02
       },
       {
        "id": "kartoffel",
@@ -1356,12 +1360,12 @@
        "kg": 0.02
       }
      ],
-     "kg": 11.33,
+     "kg": 11.42,
      "teller": 47,
      "anteil": {
-      "energie": 0.037,
-      "eiweiss": 0.0353,
-      "vitc": 0.3699
+      "energie": 0.0373,
+      "eiweiss": 0.0354,
+      "vitc": 0.371
      }
     },
     {
@@ -1376,7 +1380,7 @@
       {
        "id": "apfel-rebella",
        "name": "Apfel",
-       "kg": 6.93
+       "kg": 7.02
       },
       {
        "id": "kartoffel",
@@ -1399,12 +1403,12 @@
        "kg": 0.02
       }
      ],
-     "kg": 11.33,
+     "kg": 11.42,
      "teller": 47,
      "anteil": {
-      "energie": 0.0407,
-      "eiweiss": 0.0387,
-      "vitc": 0.4059
+      "energie": 0.041,
+      "eiweiss": 0.0388,
+      "vitc": 0.4071
      }
     },
     {
@@ -1419,7 +1423,7 @@
       {
        "id": "apfel-rebella",
        "name": "Apfel",
-       "kg": 3.47
+       "kg": 3.51
       },
       {
        "id": "kartoffel",
@@ -1442,12 +1446,12 @@
        "kg": 0.02
       }
      ],
-     "kg": 4.89,
+     "kg": 4.93,
      "teller": 22,
      "anteil": {
-      "energie": 0.0184,
+      "energie": 0.0186,
       "eiweiss": 0.0123,
-      "vitc": 0.1237
+      "vitc": 0.1243
      }
     },
     {
@@ -1521,7 +1525,7 @@
       {
        "id": "walderdbeere",
        "name": "Walderdbeere",
-       "kg": 0.13
+       "kg": 0.14
       }
      ],
      "lager": [
@@ -1541,12 +1545,12 @@
        "kg": 0.02
       }
      ],
-     "kg": 0.5,
+     "kg": 0.51,
      "teller": 3,
      "anteil": {
       "energie": 0.0033,
       "eiweiss": 0.0045,
-      "vitc": 0.0428
+      "vitc": 0.0437
      }
     },
     {
@@ -1564,7 +1568,7 @@
       {
        "id": "walderdbeere",
        "name": "Walderdbeere",
-       "kg": 0.13
+       "kg": 0.14
       }
      ],
      "lager": [
@@ -1579,12 +1583,12 @@
        "kg": 0.02
       }
      ],
-     "kg": 2.8,
+     "kg": 2.81,
      "teller": 13,
      "anteil": {
       "energie": 0.0111,
       "eiweiss": 0.0116,
-      "vitc": 0.1319
+      "vitc": 0.1328
      }
     },
     {
@@ -1625,7 +1629,7 @@
       {
        "id": "apfel-rebella",
        "name": "Apfel",
-       "kg": 3.47
+       "kg": 3.51
       },
       {
        "id": "kartoffel",
@@ -1650,12 +1654,12 @@
        "kg": 0.02
       }
      ],
-     "kg": 5.8,
+     "kg": 5.85,
      "teller": 25,
      "anteil": {
-      "energie": 0.0232,
+      "energie": 0.0233,
       "eiweiss": 0.0178,
-      "vitc": 0.1607
+      "vitc": 0.1615
      }
     },
     {
@@ -1663,7 +1667,7 @@
       {
        "id": "apfel-rebella",
        "name": "Apfel",
-       "kg": 6.93
+       "kg": 7.02
       }
      ],
      "lager": [
@@ -1688,12 +1692,12 @@
        "kg": 0.02
       }
      ],
-     "kg": 9.27,
+     "kg": 9.36,
      "teller": 41,
      "anteil": {
-      "energie": 0.0337,
-      "eiweiss": 0.0201,
-      "vitc": 0.201
+      "energie": 0.034,
+      "eiweiss": 0.0202,
+      "vitc": 0.2025
      }
     },
     {
@@ -1708,7 +1712,7 @@
       {
        "id": "apfel-rebella",
        "name": "Apfel",
-       "kg": 6.93
+       "kg": 7.02
       },
       {
        "id": "kartoffel",
@@ -1731,12 +1735,12 @@
        "kg": 0.02
       }
      ],
-     "kg": 11.33,
+     "kg": 11.42,
      "teller": 47,
      "anteil": {
-      "energie": 0.0383,
-      "eiweiss": 0.0365,
-      "vitc": 0.3822
+      "energie": 0.0386,
+      "eiweiss": 0.0366,
+      "vitc": 0.3833
      }
     },
     {
@@ -1751,7 +1755,7 @@
       {
        "id": "apfel-rebella",
        "name": "Apfel",
-       "kg": 6.93
+       "kg": 7.02
       },
       {
        "id": "kartoffel",
@@ -1774,12 +1778,12 @@
        "kg": 0.02
       }
      ],
-     "kg": 11.33,
+     "kg": 11.42,
      "teller": 47,
      "anteil": {
-      "energie": 0.037,
-      "eiweiss": 0.0353,
-      "vitc": 0.3699
+      "energie": 0.0373,
+      "eiweiss": 0.0354,
+      "vitc": 0.371
      }
     }
    ],
@@ -1791,140 +1795,140 @@
      "kg": 50,
      "energie": 0.0139,
      "eiweiss": 0.0128,
-     "vitc": 0.1204
+     "vitc": 0.1166
     },
     {
      "jahr": 2,
-     "kg": 53,
-     "energie": 0.0153,
-     "eiweiss": 0.0151,
-     "vitc": 0.1441
+     "kg": 52,
+     "energie": 0.0143,
+     "eiweiss": 0.0137,
+     "vitc": 0.1431
     },
     {
      "jahr": 3,
-     "kg": 55,
-     "energie": 0.0159,
-     "eiweiss": 0.0156,
-     "vitc": 0.162
+     "kg": 53,
+     "energie": 0.0147,
+     "eiweiss": 0.014,
+     "vitc": 0.16
     },
     {
      "jahr": 4,
      "kg": 70,
-     "energie": 0.0206,
+     "energie": 0.0207,
      "eiweiss": 0.0181,
-     "vitc": 0.1956
+     "vitc": 0.1965
     },
     {
      "jahr": 5,
      "kg": 71,
-     "energie": 0.0213,
-     "eiweiss": 0.0192,
-     "vitc": 0.1987
+     "energie": 0.0214,
+     "eiweiss": 0.0193,
+     "vitc": 0.1995
     },
     {
      "jahr": 6,
      "kg": 72,
-     "energie": 0.0219,
+     "energie": 0.022,
      "eiweiss": 0.0198,
-     "vitc": 0.2019
+     "vitc": 0.2026
     },
     {
      "jahr": 7,
      "kg": 75,
-     "energie": 0.0231,
-     "eiweiss": 0.0209,
-     "vitc": 0.2067
+     "energie": 0.0232,
+     "eiweiss": 0.021,
+     "vitc": 0.2073
     },
     {
      "jahr": 8,
-     "kg": 79,
-     "energie": 0.0248,
+     "kg": 80,
+     "energie": 0.0249,
      "eiweiss": 0.0223,
-     "vitc": 0.2132
+     "vitc": 0.2138
     },
     {
      "jahr": 9,
      "kg": 84,
-     "energie": 0.0263,
+     "energie": 0.0264,
      "eiweiss": 0.0229,
-     "vitc": 0.2199
+     "vitc": 0.2204
     },
     {
      "jahr": 10,
      "kg": 88,
      "energie": 0.0279,
      "eiweiss": 0.0236,
-     "vitc": 0.2267
+     "vitc": 0.227
     },
     {
      "jahr": 11,
      "kg": 92,
      "energie": 0.029,
      "eiweiss": 0.0239,
-     "vitc": 0.2308
+     "vitc": 0.2312
     },
     {
      "jahr": 12,
      "kg": 96,
      "energie": 0.0301,
      "eiweiss": 0.0241,
-     "vitc": 0.235
+     "vitc": 0.2354
     },
     {
      "jahr": 13,
      "kg": 100,
      "energie": 0.0312,
      "eiweiss": 0.0244,
-     "vitc": 0.2393
+     "vitc": 0.2397
     },
     {
      "jahr": 14,
      "kg": 104,
      "energie": 0.0322,
      "eiweiss": 0.0246,
-     "vitc": 0.2435
+     "vitc": 0.2438
     },
     {
      "jahr": 15,
      "kg": 108,
      "energie": 0.0333,
      "eiweiss": 0.0249,
-     "vitc": 0.2477
+     "vitc": 0.248
     },
     {
      "jahr": 16,
      "kg": 112,
      "energie": 0.0344,
      "eiweiss": 0.0252,
-     "vitc": 0.2518
+     "vitc": 0.2522
     },
     {
      "jahr": 17,
      "kg": 116,
      "energie": 0.0355,
      "eiweiss": 0.0254,
-     "vitc": 0.2561
+     "vitc": 0.2565
     },
     {
      "jahr": 18,
      "kg": 119,
      "energie": 0.0366,
      "eiweiss": 0.0257,
-     "vitc": 0.2603
+     "vitc": 0.2606
     },
     {
      "jahr": 19,
      "kg": 123,
-     "energie": 0.0376,
+     "energie": 0.0377,
      "eiweiss": 0.026,
-     "vitc": 0.2644
+     "vitc": 0.2648
     },
     {
      "jahr": 20,
      "kg": 127,
      "energie": 0.0387,
      "eiweiss": 0.0262,
-     "vitc": 0.2686
+     "vitc": 0.269
     }
    ],
    "mehr": [
@@ -2149,10 +2153,14 @@
   "boden": {
    "bedeckt": 0.29,
    "offen_m2": 22.8,
-   "satz": "Unter Bäumen und Sträuchern sind rund 23 von 32 m² offen. Dort wächst Gras, das jungen Pflanzen Wasser und Stickstoff nimmt. Bodendecker oder eine Lage Laub helfen.",
+   "satz": "Unter Bäumen und Sträuchern wächst auf 23 von 32 m² nur Gras. Es nimmt jungen Pflanzen Wasser und Stickstoff. Bodendecker oder eine Lage Laub helfen.",
    "kompost_l": 0
   },
   "arbeit": {
+   "selbst": {
+    "mehrjaehrig": 0.88,
+    "satz": "15 von 17 Pflanzen kommen jedes Jahr von selbst wieder, zwei sät man neu."
+   },
    "std_jahr": 15.9,
    "std_woche": 0.5,
    "erst": 5.5,
@@ -2220,7 +2228,7 @@
      "luecke": "kompost"
     },
     {
-     "satz": "Die Stickstoffsammler decken erst 2 % dessen, was Bäume und Beeren brauchen. Zwei Pflanzen sind knapp versorgt. Stickstoffsammler düngen ihre Nachbarn, Jahr für Jahr und von selbst.",
+     "satz": "Die Stickstoffsammler decken erst 2 % dessen, was Bäume und Beeren brauchen. Zwei Bäume und Sträucher sind knapp versorgt. Stickstoffsammler düngen ihre Nachbarn, Jahr für Jahr und von selbst.",
      "keys": [
       "johannis1",
       "johannis2"
@@ -2237,11 +2245,11 @@
   }
  },
  "vergleich": {
-  "satz": "2,2 kg mehr Ernte im Jahr, neu zu Hause: Hummeln und 1½ Stunden mehr Arbeit im Jahr.",
+  "satz": "1,7 kg mehr Ernte im Jahr, neu zu Hause: Hummeln und 1½ Stunden mehr Arbeit im Jahr.",
   "teile": [
    {
     "was": "essen",
-    "satz": "2,2 kg mehr Ernte im Jahr.",
+    "satz": "1,7 kg mehr Ernte im Jahr.",
     "gut": true
    },
    {

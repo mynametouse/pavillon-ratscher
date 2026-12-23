@@ -78,7 +78,7 @@ export const GPWALDLUECKEN = (() => {
     const A = [],
       f = p.funktionen || [],
       s = w.isst && w.isst[0];
-    if (s && ohne !== 'essen') A.push(`gibt ${teil(s)}`);
+    if (s && ohne !== 'essen') A.push(/^Kraut\b/.test(s.teil) ? 'ist ein Gewürz' : `gibt ${teil(s)}`);
     else if (!s && w.geschaetzt && f.includes('ertrag') && ohne !== 'essen') A.push('ist essbar');
     if (ohne !== 'stickstoff' && w.gibt && w.gibt.stickstoff_g_m2) A.push('sammelt Stickstoff');
     if (ohne !== 'bienen' && w.bienen && (w.bienen.pollen || 0) + (w.bienen.nektar || 0) >= 5 && p.bluete)
@@ -215,7 +215,7 @@ export const GPWALDLUECKEN = (() => {
         'stickstoff',
         durst.length >= 3 ? 3 : durst.length ? 2 : 1,
         da.length ? 'Zu wenige Stickstoffsammler' : 'Stickstoffsammler fehlen',
-        `${bringt > 0.005 * not ? `Die Stickstoffsammler decken erst ${T.prozent(bringt / not)} dessen, was Bäume und Beeren brauchen` : da.length ? `${T.gross(T.liste(namen.slice(0, 2).map(T.der)))} ${namen.length > 1 ? 'stehen' : 'steht'} zu weit weg von den Bäumen und Beeren` : 'Keine Pflanze holt hier Stickstoff aus der Luft'}. ${durst.length ? `${T.gross(T.anzahl(durst.length))}${durst.length === 1 ? 'e Pflanze ist' : ' Pflanzen sind'} knapp versorgt. ` : ''}Stickstoffsammler düngen ihre Nachbarn, Jahr für Jahr und von selbst.`,
+        `${bringt > 0.005 * not ? `Die Stickstoffsammler decken erst ${T.prozent(bringt / not)} dessen, was Bäume und Beeren brauchen` : da.length ? `${T.gross(T.liste(namen.slice(0, 2).map(T.der)))} ${namen.length > 1 ? 'stehen' : 'steht'} zu weit weg von den Bäumen und Beeren` : 'Keine Pflanze holt hier Stickstoff aus der Luft'}. ${durst.length ? `${durst.length === 1 ? 'Ein Baum oder Strauch ist' : T.gross(T.anzahl(durst.length)) + ' Bäume und Sträucher sind'} knapp versorgt. ` : ''}Stickstoffsammler düngen ihre Nachbarn, Jahr für Jahr und von selbst.`,
         suche(
           Z,
           G,
@@ -263,7 +263,7 @@ export const GPWALDLUECKEN = (() => {
         dazu(
           'boden',
           leidet > 2 ? 3 : leidet || obst > 2 ? 2 : 1,
-          'Offener Boden',
+          'Nur Gras unter den Bäumen',
           R.boden.satz,
           teppich.flatMap(([was, wort, ohne]) =>
             suche(
@@ -405,6 +405,29 @@ export const GPWALDLUECKEN = (() => {
       dazu('wasser', 2, 'Wasser', 'Es gibt kein flaches Wasser zum Trinken und Baden.', [
         bau('teich-frei', 'Naturteich', 'Ein flaches Ufer genügt: Frösche, Libellen und Vögel kommen von selbst.'),
       ]);
+    // a vegetable bed in the shade bears little: what grows there instead
+    const db = G.bed.filter(b => (G.bettH.get(b.e.key) ?? 9) < 4.6).sort((a, b) => b.m2 - a.m2)[0],
+      dh = db ? G.bettH.get(db.e.key) : 0;
+    if (db)
+      dazu(
+        'beet-dunkel',
+        2,
+        'Gemüse im Schatten',
+        `Ein Gemüsebeet hat im Juni nur ${T.stunden(dh)} Sonne am Tag, sechs sollten es sein. An einem hellen Platz trägt es ${dh < 4 ? 'mehr als' : 'fast'} doppelt so viel; hier wächst besser, was Schatten mag.`,
+        suche(
+          Z,
+          G,
+          (p, w) =>
+            essbar(p, w) &&
+            w.stockwerk !== 'strauch' &&
+            w.stockwerk !== 'krone' &&
+            (w.licht || {}).vertraegt_schatten >= 2 &&
+            p.form !== 'einjaehrig',
+          null,
+          2
+        ).map(([p, w]) => vorschlag(p, w, grund(p, w, '', ''))),
+        { keys: [db.e.key] }
+      );
     // those that stand in the dark: no gap to fill, but the first thing to put right
     const dkl = K.filter(k => k.licht === 'dunkel');
     if (dkl.length) {
