@@ -334,6 +334,17 @@ export const LINIENMAUER = W => {
       std: 8,
       stein: 'kalk',
     },
+    hang: {
+      name: 'Mauer mit Hangbeet',
+      text: 'Vorn Naturstein, leicht zum Hang geneigt, dahinter Erde bis obenhin: ein Beet auf Augenhöhe.',
+      h: [0.4, 0.75, 1.2],
+      dick: h => 0.36 + 0.2 * h,
+      an: 0.13,
+      deck: 0.06,
+      std: 9,
+      stein: 'sand',
+      hang: true,
+    },
     friesen: {
       name: 'Friesenwall',
       text: 'Runde Feldsteine, innen Erde, oben bewachsen – ein Wall, der blüht.',
@@ -501,6 +512,7 @@ export const LINIENMAUER = W => {
           const mitte = (q.u0 + q.u1) / 2,
             bind = binder && q.hoch === 1 && mitte >= ab;
           if (bind) ab = mitte + 1;
+          if (X.hang && s === X.hang.s && X.hang.hoch(mitte, 0) > l.z1 + 0.06) continue;
           stein(NS, q.P, ort, {
             k: q.k + (s > 0 ? 0 : 0.5),
             d0: -0.075,
@@ -840,6 +852,104 @@ export const LINIENMAUER = W => {
     X.steine += steine;
     return n;
   }
+  // ---- earth heaped behind the wall: level for a bed's width, then sloping down (1 : 1.5), running out towards both ends ----
+  const KRONE = 0.6,
+    glatt = t => {
+      const q = clamp(t, 0, 1);
+      return q * q * (3 - 2 * q);
+    };
+  // the bank behind a piece of wall G metres long: s the side it lies on (1 left of the line), hoch(u, d) its height d metres behind the wall
+  function hang(X, G) {
+    const { H } = X,
+      lauf = 1.5 * H,
+      en = u => glatt(Math.min(u, G - u) / Math.min(G * 0.45, 0.5 + 1.1 * H));
+    return {
+      s: X.o.hang === 'rechts' ? -1 : 1,
+      weit: KRONE + lauf,
+      en,
+      hoch(u, d) {
+        const E = en(u),
+          kr = KRONE * (0.35 + 0.65 * E),
+          oben = (H - 0.015) * E,
+          t = (d - kr) / Math.max(0.05, lauf * (0.25 + 0.75 * E)),
+          z = t <= 0 ? oben + 0.035 * E * Math.sin((Math.PI * d) / kr) : oben * (1 - glatt(t));
+        return z + (z > 0.04 ? 0.022 * GBFORM.welle(u * 1.6 + d * 2.1, 11) * Math.min(1, z * 4) : 0);
+      },
+    };
+  }
+  function bank(K, X, a, G) {
+    const { W: Wg, T, an, gruen, wuchs, hang: B_, seed } = X,
+      { s, weit } = B_,
+      m = Math.max(4, Math.ceil(G / 0.24)),
+      n = Math.max(8, Math.ceil(weit / 0.16)),
+      nx = n + 1,
+      pos = new Float32Array((m + 1) * nx * 3),
+      nor = new Float32Array((m + 1) * nx * 3),
+      uv = new Float32Array((m + 1) * nx * 2),
+      tri = [],
+      // from the back of the wall outwards: where the place d metres behind it lies
+      ort = (u, d) => {
+        const q = Wg.at(a + u),
+          z = B_.hoch(u, d),
+          y = s * (T / 2 - an * Math.max(0, B_.hoch(u, 0)) - 0.04 + d);
+        return [q.x + q.nx * y, q.y + q.ny * y, z > 0.012 ? z : -0.03];
+      };
+    for (let i = 0; i <= m; i++)
+      for (let j = 0; j <= n; j++) {
+        const u = (G * i) / m,
+          d = (weit * j) / n,
+          p = ort(u, d),
+          q = eins(
+            kreuz(minus(ort(u + 0.05, d), ort(u - 0.05, d)), minus(ort(u, d + 0.05), ort(u, Math.max(0, d - 0.05))))
+          ),
+          k = i * nx + j;
+        pos.set(p, k * 3);
+        nor.set(q[2] < 0 ? mal(q, -1) : q, k * 3);
+        uv.set([p[0], p[1]], k * 2);
+        if (i < m && j < n)
+          tri.push(
+            ...(s > 0 ? [k, k + nx, k + nx + 1, k, k + nx + 1, k + 1] : [k, k + nx + 1, k + nx, k, k + 1, k + nx + 1])
+          );
+      }
+    K.netz('gel_rasen', { pos, nor, uv, tri: new Uint32Array(tri), ph: 3, bt: 'Erde' });
+    if (!wuchs) return;
+    // the bed on top: cushions at the edge, taller ones behind; grass and meadow flowers down the slope
+    const setz = (art, u, d, h, k) => {
+        const p = ort(u, d);
+        if (p[2] > 0.12) gruen.push({ art, x: p[0], y: p[1], z: p[2] - 0.01, h, k: Math.floor(k * 10) });
+      },
+      RANDP = ['thymian', 'steinkraut', 'ln_glocke', 'ln_mauerpfeffer', 'storchschnabel'],
+      BEET = [
+        'lavendel',
+        'katzenminze',
+        'salbei',
+        'frauenmantel',
+        'margerite',
+        'fetthenne',
+        'blauschwingel',
+        'storchschnabel',
+      ],
+      WIESE = ['ln_gras', 'ln_gras', 'ln_gras', 'w_margerite', 'ln_gras', 'w_glockenblume', 'w_rispe'],
+      dicht = wuchs > 2 ? 1.35 : 1;
+    // (the same kind stays for a while: planted in groups)
+    const art = (L, u, k) => L[Math.floor(rnd(Math.floor((u + a) / 0.95) + k, 171) * L.length)];
+    for (let u = 0.2, i = 0; u < G - 0.15; i++) {
+      const k = seed + 1700 + i * 5;
+      setz(art(RANDP, u, 3), u, 0.07 + 0.06 * rnd(k, 172), 0.8 + 0.4 * rnd(k, 173), k);
+      setz(art(BEET, u, 40), u + 0.12 * pm(k, 174), 0.3 + 0.24 * rnd(k, 175), 0.8 + 0.35 * rnd(k, 176), k + 1);
+      for (let d = KRONE + 0.12 + 0.2 * rnd(k, 177), j = 0; d < weit; j++) {
+        setz(
+          WIESE[Math.floor(rnd(k + j, 178) * WIESE.length)],
+          u + 0.14 * pm(k + j, 179),
+          d,
+          0.8 + 0.5 * rnd(k + j, 180),
+          k + 2 + j * 0.3
+        );
+        d += 0.32 + 0.2 * rnd(k + j, 181);
+      }
+      u += (0.29 + 0.1 * rnd(k, 182)) / dicht;
+    }
+  }
   function mauer(K, T0, o, B) {
     const M = MAUERN[o.mauer] || MAUERN.trocken,
       S = STEINE[o.stein] || STEINE[M.stein],
@@ -884,7 +994,11 @@ export const LINIENMAUER = W => {
         steine: 0,
       };
     let n = 0;
-    ST.forEach((q, i) => (n = stueck(X, q[0], q[1], seed + i * 211)));
+    ST.forEach((q, i) => {
+      if (M.hang) X.hang = hang(X, q[1] - q[0]);
+      n = stueck(X, q[0], q[1], seed + i * 211);
+      if (M.hang) bank(K, X, q[0], q[1] - q[0]);
+    });
     // ---- its parts, step by step ----
     teil(K, 'ln_stein', X.N0, { ph: 1, bt: 'Schotter' });
     teil(K, 'ln_stein', X.NS, { ph: 2, bt: 'Mauerstein' });
@@ -895,7 +1009,7 @@ export const LINIENMAUER = W => {
         t: 'gruen',
         m: 'gruen',
         ph: 3,
-        fein: clamp(Math.sqrt(70 / gruen.length), 0.35, 1),
+        fein: clamp(Math.sqrt((M.hang ? 42 : 70) / gruen.length), 0.28, 1),
         liste: gruen,
         bt: 'Bewuchs',
       });
@@ -913,6 +1027,32 @@ export const LINIENMAUER = W => {
       for (let s = a; s < e; s += 0.2) R.push([Wg.at(s).x, Wg.at(s).y]);
       R.push([Wg.at(e).x, Wg.at(e).y]);
       B.bareForm.push(GBFORM.band(R, T + 0.04, { kappe: 0 }).P);
+      if (M.hang) {
+        // the earth behind it: it stops the walker halfway up, the lawn goes where it lies
+        const H_ = hang(X, e - a),
+          y0 = T / 2,
+          tief = KRONE + (H_.weit - KRONE) * 0.5,
+          P = [];
+        for (const q of stuecke(Wg, a, e, 0.9))
+          if (H_.en(clamp(Wg.nah(q.x, q.y) - a, 0, e - a)) > 0.55)
+            K.C.push([
+              -q.L / 2,
+              q.L / 2,
+              H_.s > 0 ? y0 : -y0 - tief,
+              H_.s > 0 ? y0 + tief : -y0,
+              0,
+              H * 0.85,
+              { x: q.x, y: q.y, w: q.w, b: true },
+            ]);
+        const rand = (s, f) => {
+          const q = Wg.at(s),
+            y = H_.s * (y0 + f * H_.weit * (0.2 + 0.8 * H_.en(s - a)));
+          return [q.x + q.nx * y, q.y + q.ny * y];
+        };
+        for (let s = a; s <= e + 1e-6; s += (e - a) / Math.ceil((e - a) / 0.4)) P.push(rand(s, 0));
+        for (let s = e; s >= a - 1e-6; s -= (e - a) / Math.ceil((e - a) / 0.4)) P.push(rand(s, 0.9));
+        B.bareForm.push(P);
+      }
     }
     if (K.P.length) Object.assign(K.P[0], { boden: SCH, hoch: o.h });
     // ---- the list ----
@@ -927,6 +1067,11 @@ export const LINIENMAUER = W => {
     } else {
       K.fl('Garten', `Mauersteine Naturstein (${S.name}), bruchrau, 10 bis 40 cm`, r2(t), 't');
       K.fl('Garten', 'Hintermauerung und Zwicker (kleine Steine, Bruch)', r2(V * 0.18 * 1.6), 't');
+    }
+    if (M.hang) {
+      const L_ = 1.5 * H;
+      K.fl('Garten', 'Dränagekies 16/32 hinter der Mauer', r2(G * H * 0.2), 'm³');
+      K.fl('Garten', 'Füllboden für den Hang', r2(G * (KRONE * H + 0.45 * L_ * H) * GBGEL.MASS.AUF), 'm³');
     }
     K.phase(3);
     if (M.deck) K.fl('Garten', `Decksteine Naturstein (${S.name}), ${Math.round(M.deck * 100)} cm stark`, r1(G), 'm');
@@ -951,15 +1096,17 @@ export const LINIENMAUER = W => {
       2: [
         'schichten',
         wall ? 'Wall setzen' : 'Schichten',
-        wall ? 'Feldsteine setzen, Erde füllen' : 'Schicht für Schicht setzen',
-        wall
-          ? 'Die größten Steine nach unten, eine Handbreit in den Boden. Jede Reihe leicht nach innen neigen, dahinter Erde füllen und stampfen, dann die nächste Reihe auf Lücke. Die Pflanzen gleich mit in die Fugen setzen.'
-          : `${n} Schichten, die dicken Steine unten. Beide Seiten zugleich hochziehen, jeden Stein auf zwei andere legen, nie Fuge auf Fuge. Jeden Meter ein Binder, der tief in die Mauer reicht; die Mitte mit kleinen Steinen satt ausstopfen. Beide Seiten neigen sich nach innen, ${Math.round(an * 100)} cm auf den Meter.`,
+        wall ? 'Steine und Erde setzen' : 'Schichten setzen',
+        M.hang
+          ? `${n} Schichten, die dicken Steine unten, jede Fuge über einem Stein. Die Vorderseite lehnt sich ${Math.round(an * 100)} cm je Meter an den Hang. Hinter jeder Schicht 20 cm Kies, dann Erde in Lagen von höchstens 25 cm einfüllen und stampfen – Wasser muss hinter der Mauer ablaufen können.`
+          : wall
+            ? 'Die größten Steine nach unten, eine Handbreit in den Boden. Jede Reihe leicht nach innen neigen, dahinter Erde füllen und stampfen, dann die nächste Reihe auf Lücke. Die Pflanzen gleich mit in die Fugen setzen.'
+            : `${n} Schichten, die dicken Steine unten. Beide Seiten zugleich hochziehen, jeden Stein auf zwei andere legen, nie Fuge auf Fuge. Jeden Meter ein Binder, der tief in die Mauer reicht; die Mitte mit kleinen Steinen satt ausstopfen. Beide Seiten neigen sich nach innen, ${Math.round(an * 100)} cm auf den Meter.`,
       ],
       3: [
         'krone',
         wall ? 'Krone' : 'Decksteine',
-        wall ? 'Krone bepflanzen' : 'Decksteine auflegen, Fugen bepflanzen',
+        wall ? 'Krone bepflanzen' : 'Decksteine auflegen',
         wall
           ? 'Oben eine Handbreit magere Erde aufwölben, bepflanzen und den ersten Sommer gießen.'
           : 'Die breitesten und schwersten Platten zuletzt quer über die Mauer legen, damit kein Wasser in den Kern läuft. Polsterstauden mit etwas Lehm in die Fugen drücken.',

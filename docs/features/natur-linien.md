@@ -7,13 +7,14 @@ organische Strukturen“, „möglichst sehr realistisch“, „wirklich schöne
 
 Im Regal „Hecken und Zäune“ stehen drei Dinge, die man mit der Maus zieht statt in geraden Stücken setzt, mit einer Karte je Sorte:
 
-- **Zaun** (`zaun-frei`): Kastanienstaketen am Draht, Staketenzaun, Flechtzaun, alter Spaltzaun, Astzaun, Lattenzaun, Koppelzaun, Jägerzaun, Sichtschutz aus Leisten,
+- **Zaun** (`zaun-frei`): Kastanienstaketen am Draht, Staketenzaun, Flechtzaun aus Weide oder Hasel, alter Spaltzaun, Astzaun, Lattenzaun, Koppelzaun, Jägerzaun, Sichtschutz aus Leisten,
   Maschendraht. Holz frisch, vergraut oder bemoost. Ein Tor (geht auf, in der Machart des Zauns: Weidetor, Gitter, Äste, Leisten, Stahlrohr mit Draht) oder eine
   Lücke an jeder Stelle: Abschnitt „Durchgang“ in den Eigenschaften (`gg/gg_linien.js`), Stelle und Weite mit dem Regler. Am Zaun auf Wunsch Kletterrosen oder Clematis.
 - **Hecke** (`hecke-frei`): Schnitthecke, Wolkenhecke, Buchs-Einfassung; **Blütenhecke** aus einzelnen Sträuchern (Holunder, Hundsrose, Flieder, Hasel, Schneeball,
   Weigelie, Spierstrauch, Felsenbirne, Kornelkirsche, Falscher Jasmin – jeder mit eigener Größe, Haltung, Blütezeit und Beeren); **Benjeshecke** aus Schnittgut zwischen
   zwei Reihen Pfählen; **Lavendelband**.
-- **Trockenmauer** (`mauer-frei`): Trockenmauer, Sitzmauer, Weinbergmauer, Friesenwall; Sandstein, roter Sandstein, Kalkstein, Schiefer, Feldsteine; nur Stein, etwas Grün
+- **Trockenmauer** (`mauer-frei`): Trockenmauer, Sitzmauer, Weinbergmauer, Friesenwall und **Mauer mit Hangbeet** (vorn Stein, 13 cm je Meter
+  zum Hang geneigt, dahinter Erde mit Beet und Wiese, an beiden Enden auslaufend); Sandstein, roter Sandstein, Kalkstein, Schiefer, Feldsteine; nur Stein, etwas Grün
   oder reich bewachsen (Thymian, Mauerpfeffer, Polster-Glockenblume, Steinkraut, Farn, Moos in den Fugen). Eine Lücke bekommt auf beiden Seiten Kopfsteine.
 
 Alles folgt dem Boden, Pfosten stehen senkrecht. Pfosten sitzen in den Abständen des Handwerks, in der Kurve enger, damit gerade Riegel aufliegen.
@@ -34,7 +35,7 @@ Alles folgt dem Boden, Pfosten stehen senkrecht. Pfosten sitzen in den Abstände
 
 ## Tests
 
-- `viz3/test/unit/natur_linien.test.mjs` (15 Tests): Pfosten, Netze, Außenseiten, Höhen, Dreiecke, Gehen, Tore, Hecken, Mauern, Sträucher, Rosen, Grenzabstand.
+- `viz3/test/unit/natur_linien.test.mjs` (16 Tests): Pfosten, Netze, Außenseiten, Höhen, Dreiecke, Gehen, Tore, Hecken, Mauern, Sträucher, Rosen, Grenzabstand.
 - `viz3/test/natur_linien.py` (Browser): jede Sorte steht, Zeichenaufrufe, Programme, der Gehende hält an und kommt durchs Tor, Rasen, Berater, Bilder nah und fern.
 - `viz3/test/natur_linien_bilder.py`: die Kartenbilder, gerechnet auf GitHub Actions.
 - Geänderte Erwartungen: `garten_zaeune` (drei Sorten mehr im Regal), `garten_aufbau` (liegende Linien dürfen eigene Schritte mitbringen und halten dann dieselben

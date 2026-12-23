@@ -89,7 +89,20 @@ export const GBLINIE = (() => {
         });
         return S[b];
       });
-    return { L, S, G, at, kr, ecken };
+    // how far along the line the place next to (x, y) is
+    const nah = (x, y) => {
+      let b = 0,
+        bd = 1e9;
+      L.forEach((q, i) => {
+        const d = Math.hypot(q[0] - x, q[1] - y);
+        if (d < bd) {
+          bd = d;
+          b = i;
+        }
+      });
+      return S[b];
+    };
+    return { L, S, G, at, kr, ecken, nah };
   }
   // the posts: no field longer than `feld`, none turning by more than `winkel` (radians) or leaving the line by more than `stich`; the fields
   // of a stretch grow shorter smoothly where it bends. A post at both ends, at every sharp corner, one at each side of the gate.
@@ -732,10 +745,11 @@ export const GBLINIE = (() => {
       flecht: true,
       bau(K, X) {
         const { W, P, h, lang } = X,
+          hasel = X.o.zaun === 'haselzaun',
           gefl = X.N('ln_holz', 3),
           pf = X.N('ln_rinde', 1),
           n = P.length,
-          r0 = P.map(p => (p.art === 'tor' ? 0.032 : 0.015 + 0.006 * rnd(p.s, 2)));
+          r0 = P.map(p => (p.art === 'tor' ? 0.034 : (hasel ? 0.02 : 0.015) + 0.006 * rnd(p.s, 2)));
         P.forEach((p, i) =>
           rundpfosten(pf, p, h + 0.05 + 0.09 * rnd(p.s * 5, 1) + (p.art === 'tor' ? 0.1 : 0), r0[i], 500 + p.s * 11, {
             n: 7,
@@ -748,15 +762,23 @@ export const GBLINIE = (() => {
           })
         );
         // rows of rods as long as they grow, thick at the butt, thin at the tip, turn and turn about; a long high fence of thicker rods
-        const dick = clamp(Math.sqrt((lang * h) / 6), 1, 1.75),
-          eck = lang * h > 5 ? 3 : 4, // … and of simpler ones
-          RT = [
-            [1.35, 1.12, 0.72],
-            [1.7, 1.42, 0.85],
-            [1.02, 0.72, 0.5],
-            [1.25, 0.86, 0.55],
-            [1.5, 1.36, 0.78],
-          ];
+        const dick = hasel ? clamp(Math.sqrt((lang * h) / 9), 1.42, 2.1) : clamp(Math.sqrt((lang * h) / 6), 1, 1.75),
+          eck = lang * h > (hasel ? 12 : 5) ? 3 : 4, // … and of simpler ones
+          RT = hasel
+            ? [
+                [1.12, 0.98, 0.84],
+                [0.92, 0.74, 0.6],
+                [1.36, 1.24, 1.06],
+                [0.76, 0.6, 0.5],
+                [1.55, 1.36, 1.02],
+              ]
+            : [
+                [1.35, 1.12, 0.72],
+                [1.7, 1.42, 0.85],
+                [1.02, 0.72, 0.5],
+                [1.25, 0.86, 0.55],
+                [1.5, 1.36, 0.78],
+              ];
         let z = 0.035,
           rr = 0,
           stk = 0;
@@ -824,9 +846,22 @@ export const GBLINIE = (() => {
           rr++;
         }
         K.phase(1);
-        K.fl('Garten', 'Haselpfähle Ø 4 cm, gespitzt', n, 'Stück');
+        K.fl('Garten', hasel ? 'Haselpfähle Ø 5 cm, gespitzt' : 'Haselpfähle Ø 4 cm, gespitzt', n, 'Stück');
         K.phase(3);
-        K.fl('Garten', 'Weidenruten 2 m, frisch (Bund zu 50 Stück)', Math.max(1, Math.ceil((stk * 1.15) / 50)), 'Bund');
+        if (hasel)
+          K.fl(
+            'Garten',
+            'Haselruten 2 bis 3 m, fingerdick (Bund zu 25 Stück)',
+            Math.max(1, Math.ceil((stk * 1.15) / 25)),
+            'Bund'
+          );
+        else
+          K.fl(
+            'Garten',
+            'Weidenruten 2 m, frisch (Bund zu 50 Stück)',
+            Math.max(1, Math.ceil((stk * 1.15) / 50)),
+            'Bund'
+          );
         return { ruten: stk };
       },
     },
@@ -937,11 +972,19 @@ export const GBLINIE = (() => {
         TAU,
       }),
       alle = Object.assign({}, ZAEUNE, Z2);
+    alle.haselzaun = Object.assign({}, ZAEUNE.weidenzaun, {
+      name: 'Flechtzaun aus Hasel',
+      text: 'Fingerdicke Haselruten, grob geflochten: kräftig und haltbar, wie um alte Kräutergärten.',
+      hm: [0.3, 1.05, 1.6],
+      feld: 0.52,
+      std: 2.1,
+    });
     for (const id of Object.keys(ZAEUNE)) delete ZAEUNE[id];
     for (const id of [
       'kastanie',
       'zaun',
       'weidenzaun',
+      'haselzaun',
       'spaltzaun',
       'astzaun',
       'lattenzaun',
@@ -973,7 +1016,7 @@ export const GBLINIE = (() => {
             'Riegel in den stehenden Pfosten stecken, den nächsten Pfosten darüberschieben, einstampfen – Feld für Feld. Die Enden liegen im Schlitz nebeneinander, das gibt in der Kurve das nötige Spiel.',
             '',
           ],
-        }[id] || [
+        }[id === 'haselzaun' ? 'weidenzaun' : id] || [
           `Die Linie mit Schnur oder Gartenschlauch auslegen und ${n} Pfosten setzen: höchstens alle ${String(Z.feld).replace('.', ',')} m, in der Kurve enger, damit jedes Feld gerade bleibt und der Zaun trotzdem schwingt.${tor}`,
           id === 'maschendraht'
             ? 'Drei Spanndrähte von Pfosten zu Pfosten ziehen und an Enden, Ecken und starken Knicken eine Strebe setzen: in der Kurve zieht der Draht nach innen.'
@@ -989,8 +1032,8 @@ export const GBLINIE = (() => {
         N = {
           1: [
             'pfosten',
-            id === 'kastanie' || id === 'weidenzaun' ? 'Pfähle' : 'Pfosten',
-            id === 'kastanie' || id === 'weidenzaun' ? 'Pfähle rammen' : 'Pfosten setzen',
+            id === 'kastanie' || id === 'weidenzaun' || id === 'haselzaun' ? 'Pfähle' : 'Pfosten',
+            id === 'kastanie' || id === 'weidenzaun' || id === 'haselzaun' ? 'Pfähle rammen' : 'Pfosten setzen',
           ],
           2: [
             'riegel',
@@ -999,14 +1042,14 @@ export const GBLINIE = (() => {
           ],
           3: [
             'latten',
-            id === 'weidenzaun' || id === 'maschendraht'
+            id === 'weidenzaun' || id === 'haselzaun' || id === 'maschendraht'
               ? 'Geflecht'
               : id === 'astzaun'
                 ? 'Äste'
                 : id === 'kastanie' || id === 'zaun'
                   ? 'Staketen'
                   : 'Latten',
-            id === 'weidenzaun' ? 'Ruten flechten' : 'Feld für Feld füllen',
+            id === 'weidenzaun' || id === 'haselzaun' ? 'Ruten flechten' : 'Feld für Feld füllen',
           ],
         };
       // (without rails or pales of its own the gate comes with the last step)
@@ -1168,7 +1211,7 @@ export const GBLINIE = (() => {
       u = v => (seite > 0 ? v : w - v),
       zu = 0.17,
       zo = h - 0.22;
-    if (art === 'weidenzaun') {
+    if (art === 'weidenzaun' || art === 'haselzaun') {
       // a frame of poles, rods woven round three uprights
       const st = [0.02, w * 0.34, w * 0.67, w - 0.02],
         rinde = N('ln_rinde');
@@ -2067,6 +2110,10 @@ export const GBLINIE = (() => {
       'Flechtzaun: Pfähle alle 40 cm, Ruten im Winter schneiden und frisch verflechten.',
       'Er biegt sich mit der Linie. Dicke und dünne Enden abwechseln, jede Reihe gegen die vorige. Frisch gesteckte Weidenpfähle treiben aus – wer das nicht will, nimmt Hasel. Hält acht bis zwölf Jahre.',
     ],
+    haselzaun: [
+      'Flechtzaun aus Hasel: Pfähle alle 50 cm, Ruten im Winter schneiden und frisch verflechten.',
+      'Dicke Ruten vorher über dem Knie biegen, an den Enden zurückführen statt abschneiden. Er hält etwa sieben bis zehn Jahre; bleibt die unterste Rute ein paar Zentimeter über dem Boden, fault sie später. Einen Haselstrauch auf den Stock setzen – nach einigen Jahren wachsen die nächsten geraden Ruten.',
+    ],
     zaun: [
       'Staketenzaun: Pfosten höchstens alle 1,90 m, in Kurven enger; unten eine Handbreit Luft für Igel.',
       'Kastanie und Lärche halten ohne Anstrich 15 bis 20 Jahre. Die Pfosten in Einschlaghülsen oder angespitzt gerammt statt in Beton – so bleiben sie trocken und der Zaun rückbaubar.',
@@ -2172,9 +2219,11 @@ export const GBLINIE = (() => {
         'tipp',
         'mauer',
         `${(MAUERN[o.mauer] || MAUERN.trocken).name}: am Fuß ${Math.round(E.dick * 100)} cm dick, ${E.lagen} Schichten, rund ${komma(E.t, 1)} t Stein.`,
-        o.mauer === 'friesen'
-          ? 'Die größten Steine nach unten, eine Handbreit in den Boden; dazwischen und dahinter Erde stampfen und gleich bepflanzen – die Wurzeln halten den Wall zusammen.'
-          : `Sie steht durch ihr Gewicht, ohne Mörtel: 30 cm gestampfter Schotter darunter, beide Seiten ${Math.round(E.an * 100)} cm je Meter nach innen geneigt, jede Fuge über einem Stein, je Meter ein langer Binder quer. Regen läuft durch, und in den Fugen leben Eidechsen und Wildbienen. Höher als 1 m lieber mit jemandem setzen, der es gelernt hat.`,
+        o.mauer === 'hang'
+          ? 'Nicht die Erde drückt Mauern um, sondern Wasser, das dahinter steht und friert: 20 cm Kies dahinter und nirgends eine Wanne bilden. Den Mutterboden vorher abtragen, er kommt obenauf. Höher als 1 m lieber mit jemandem setzen, der es gelernt hat.'
+          : o.mauer === 'friesen'
+            ? 'Die größten Steine nach unten, eine Handbreit in den Boden; dazwischen und dahinter Erde stampfen und gleich bepflanzen – die Wurzeln halten den Wall zusammen.'
+            : `Sie steht durch ihr Gewicht, ohne Mörtel: 30 cm gestampfter Schotter darunter, beide Seiten ${Math.round(E.an * 100)} cm je Meter nach innen geneigt, jede Fuge über einem Stein, je Meter ein langer Binder quer. Regen läuft durch, und in den Fugen leben Eidechsen und Wildbienen. Höher als 1 m lieber mit jemandem setzen, der es gelernt hat.`,
       ]);
       if (dg < Math.max(0.5, o.h))
         out.push([
@@ -2367,6 +2416,16 @@ export const GBLINIE = (() => {
             { k: 'mauer', name: 'Art', def: 'trocken', opt: wahlVon(MAUERN) },
             { k: 'stein', name: 'Stein', def: 'sand', opt: wahlVon(MW.STEINE) },
             { k: 'wuchs', name: 'Bewuchs', def: 'etwas', opt: MW.BEWUCHS },
+            {
+              k: 'hang',
+              name: 'Hang',
+              def: 'links',
+              opt: [
+                { id: 'links', name: 'links', text: 'links der Linie, so wie sie gezeichnet wurde' },
+                { id: 'rechts', name: 'rechts', text: 'rechts der Linie' },
+              ],
+              wenn: o => o.mauer === 'hang',
+            },
           ],
           [
             ['kurz', 4, 0.9, 0.9],
