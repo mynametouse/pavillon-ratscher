@@ -668,6 +668,31 @@ window.BT = (() => {
     const c = S.pic[nach] || (S.pic[nach] = Object.assign(document.createElement('canvas'), { width: W, height: H }));
     c.getContext('2d', { willReadFrequently: true }).drawImage(S.pic[von], 0, 0);
   }
+  // v27-arten: the thing sharp, what lies behind it soft, as a lens shows a tree in a meadow – read more easily as small as a card, and half the bytes.
+  // What differs between the picture with it and the one without stays (its shadow, too)
+  function weich(r) {
+    const neu = () => Object.assign(document.createElement('canvas'), { width: W, height: H }).getContext('2d', { willReadFrequently: true });
+    const g = neu(), A = S.pic.mit.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H), O = S.pic.ohne.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data, a = A.data;
+    g.filter = `blur(${r}px)`;
+    g.drawImage(S.pic.ohne, -10, -8, W + 20, H + 16);
+    g.filter = 'none';
+    const b = g.getImageData(0, 0, W, H).data, m = neu(), M = m.createImageData(W, H);
+    for (let i = 0; i < a.length; i += 4) {
+      const d = Math.max(Math.abs(a[i] - O[i]), Math.abs(a[i + 1] - O[i + 1]), Math.abs(a[i + 2] - O[i + 2]));
+      M.data[i + 3] = Math.max(0, Math.min(255, (d - 12) * 9));
+    }
+    // (the mask a pixel wider and soft: no edge of the old meadow round the leaves, no holes between them)
+    m.putImageData(M, 0, 0);
+    const n = neu();
+    n.filter = 'blur(1.6px)';
+    for (let k = 0; k < 3; k++) n.drawImage(m.canvas, 0, 0);
+    const q = n.getImageData(0, 0, W, H).data;
+    for (let i = 0; i < a.length; i += 4) {
+      const f = q[i + 3] / 255;
+      for (let k = 0; k < 3; k++) a[i + k] = a[i + k] * f + b[i + k] * (1 - f);
+    }
+    (S.pic.weich = g.canvas).getContext('2d').putImageData(A, 0, 0);
+  }
   function jpeg(slot, w, h, max) {
     const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = c.getContext('2d');
     g.imageSmoothingEnabled = true;
@@ -706,7 +731,7 @@ window.BT = (() => {
     for (let i = 0; i < d.length; i += 4) l += d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
     return { lum: +(l / (d.length / 4)).toFixed(1), lost: GAME.R.getContext().isContextLost(), programme: GAME.R.info.programs.length };
   }
-  return { S, sonne, liste, bereite, warte, leer, setze, passe, ruhe, bild, maske, kasten, aufnahme, bestand, halte, jpeg, step, gnd, probe, wiese, hole, buehne };
+  return { S, weich, sonne, liste, bereite, warte, leer, setze, passe, ruhe, bild, maske, kasten, aufnahme, bestand, halte, jpeg, step, gnd, probe, wiese, hole, buehne };
 })();
 """
 
@@ -1077,7 +1102,11 @@ def main(argv):
                     failed.append((key, bad))
                     log(f'FEHLT {key}: ' + '; '.join(bad))
                     continue
-                j = J(f"BT.jpeg('{slot}', {BREIT}, {HOCH}, {MAX_BYTES})")
+                grenze = MAX_BYTES
+                if e['art'] == 'heutebaum':
+                    E('BT.weich(5)')
+                    slot, grenze = 'weich', 13000
+                j = J(f"BT.jpeg('{slot}', {BREIT}, {HOCH}, {grenze})")
                 data = base64.b64decode(j['url'].split(',')[1])
                 if len(data) > MAX_BYTES or jpeg_size(data) != (BREIT, HOCH):
                     failed.append((key, [f'JPEG {len(data)} Bytes, {jpeg_size(data)}']))
