@@ -277,10 +277,22 @@ export const GGPFLEGE = (() => {
   // ---------------- the panel ----------------
   function kopfZahl(R) {
     const v = R.wocheVon,
-      b = R.wocheBis;
+      b = R.wocheBis,
+      // what helpers and new habits take off already
+      L = U.E.geraete || [],
+      wer = [L.length ? 'Helfer' : '', U.gewohnt.length ? 'neuen Gewohnheiten' : ''].filter(Boolean).join(' und '),
+      ohne = wer
+        ? PFAUF.rechne(
+            Object.assign({}, U.E, {
+              geraete: [],
+              gewohnt: [],
+              items: U.E.items.filter(it => !L.some(e => e.id === it.id)),
+            })
+          ).h
+        : 0;
     return (
       `<div class="gg-pf-z"><b>rund ${esc(PFAUF.wort(R.woche))}</b><span>in der Woche, Mai bis September</span>` +
-      `<small>Je nach Sorgfalt ${zahl(v)} bis ${zahl(b)}. Im ganzen Jahr sind es etwa ${Math.round(R.h)} Stunden.</small></div>`
+      `<small>Je nach Sorgfalt ${zahl(v)} bis ${zahl(b)}. Im ganzen Jahr sind es etwa ${Math.round(R.h)} Stunden${ohne - R.h > 1 ? `, ohne eure ${wer} wären es ${Math.round(ohne)}` : ''}.</small></div>`
     );
   }
   function monate(R) {
