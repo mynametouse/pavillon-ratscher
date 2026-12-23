@@ -19,8 +19,9 @@ HELP = r"""window.FBT = {
     const q = k.getContext('2d', { willReadFrequently: true }); q.drawImage(c, 0, 0); return q.getImageData(0, 0, k.width, k.height).data; },
   calls() { const R = GAME.R, ar = R.info.autoReset; R.info.autoReset = false; R.info.reset(); GAME.shot(); const n = R.info.render.calls; R.info.autoReset = ar; return n; },
   // the same moment with the nets and with every mesh on its own → [pixels that differ clearly, calls with, calls without]
-  gleich() { const A = FBT.pix(), n1 = FBT.calls(); FARBBUENDEL.blind(true); const w = WERTE.S.an; WERTE.schalte(false); const B = FBT.pix(), n2 = FBT.calls();
-    FARBBUENDEL.blind(false); WERTE.schalte(w); GAME.shot(); let n = 0; for (let i = 0; i < A.length; i += 4) if (Math.max(Math.abs(A[i] - B[i]), Math.abs(A[i + 1] - B[i + 1]), Math.abs(A[i + 2] - B[i + 2])) > 20) n++;
+  // (v26-zusammen: the trees drawn in one call as well, render/instanzen.js – their cells are skipped by WERTE: with that alone off they were drawn twice)
+  gleich() { const A = FBT.pix(), n1 = FBT.calls(); FARBBUENDEL.blind(true); const w = WERTE.S.an, z = !!window.INSTANZEN && INSTANZEN.S.an; if (z) INSTANZEN.schalte(false); WERTE.schalte(false); const B = FBT.pix(), n2 = FBT.calls();
+    FARBBUENDEL.blind(false); WERTE.schalte(w); if (z) INSTANZEN.schalte(true); GAME.shot(); let n = 0; for (let i = 0; i < A.length; i += 4) if (Math.max(Math.abs(A[i] - B[i]), Math.abs(A[i + 1] - B[i + 1]), Math.abs(A[i + 2] - B[i + 2])) > 20) n++;
     return [n, n1, n2]; },
   // three's own way to the world matrices, against what is there → [objects, wrong ones]
   matrizen() { GAME.scene.updateMatrixWorld(); let n = 0; const L = []; const rec = (o, up) => { const l = o.matrixAutoUpdate ? new THREE.Matrix4().compose(o.position, o.quaternion, o.scale) : o.matrix, w = o.matrixWorldAutoUpdate ? (up ? new THREE.Matrix4().multiplyMatrices(up, l) : l.clone()) : o.matrixWorld; n++;
