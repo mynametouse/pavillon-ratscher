@@ -76,7 +76,12 @@ with lib.browser() as b:
             ok = J("[...document.querySelectorAll('#ggneu img')].map(i => i.naturalWidth)")
             ck('all six pictures are there', len(ok) == 6 and all(w >= 200 for w in ok), json.dumps(ok))
             pg.click('#ggneu [data-neu="2"]'); settle(3)
-            ck('a click leads there: „Wege“ on the shelf of the same name', E("document.getElementById('ggneu').hidden && GG.bibliothek.fachId === 'wege' && GG.bibliothek.gruppe === 'Wege'"), J("NO.regal()"))
+            r = J("NO.regal()"); bild('00b_neu_wege')
+            ck('a click leads there: the shelf „Wege“ with all its groups in sight – ways, beds, lawns, water, fences', E("document.getElementById('ggneu').hidden && GG.bibliothek.fachId === 'wege' && GG.bibliothek.gruppe === ''") and 'kacheln' in r['art'] and len(r['kacheln']) >= 8 and all(k[2] for k in r['kacheln']), json.dumps(r, ensure_ascii=False)[:600])
+            # a group opened by such a link is there for this once: another shelf and back shows all groups (one opened by hand stays, garten_klar)
+            E("GGNEU.zeige()"); settle(3); pg.click('#ggneu [data-neu="3"]'); settle(3); l0 = J("[GG.bibliothek.fachId, GG.bibliothek.gruppe]")
+            pg.click('#ggbib .gg-regale [data-fach=heute]'); settle(2); pg.click('#ggbib .gg-regale [data-fach=dinge]'); settle(3); l1 = J("[GG.bibliothek.fachId, GG.bibliothek.gruppe]")
+            ck('„Licht am Abend“ opens the lights; another shelf and back, and „Dinge“ shows all its groups', l0 == ['dinge', 'Licht'] and l1 == ['dinge', ''], json.dumps([l0, l1], ensure_ascii=False))
             ck('and it is kept: this version does not show it again', J("SAVE.get('pav-gg-neu-v1')") == {'v': 1, 'n': E("GGNEU.VERSION")})
         E("window.GGNEU && GGNEU.zu()"); settle(2)
 
