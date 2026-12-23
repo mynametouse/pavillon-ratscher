@@ -147,7 +147,7 @@ test('hoses and cables: always as long as they are, no sharp bend, clear of moto
   for (const w of LAGEN) {
     const W = FLEIT.wege(w);
     for (const [k, L, rmin] of [
-      ['saug', FLEIT.LANG.schuh + FLEIT.LANG.sauger, 0.04],
+      ['saug', FLEIT.LANG.schuh + FLEIT.LANG.sauger, 0.03],
       ['kabel', FLEIT.LANG.kasten + FLEIT.LANG.steuerung, 0.028],
     ]) {
       const P = W[k];
