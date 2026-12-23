@@ -89,7 +89,7 @@ with lib.browser() as b:
         try: pg.wait_for_function("window.AVATAR && AVATAR.ready", timeout=60000)
         except Exception: print('note: the figure is not loaded yet', flush=True)
         n0 = J("GBAU.state.items.length"); p0 = E("GAME.R.info.programs.length")
-        E("GGFKETTE.Z.B = FBRETT.ok({ l: 398, b: 250, h: 30, holz: 'raeucher' }); GGFKETTE.merke(); 0")
+        E("Object.assign(GGFKETTE.Z.B, { l: 398, b: 250, h: 30, holz: 'raeucher' }); GGFKETTE.merke(); 0")
         oeffne(); seite('block_blatt'); klick('#ggfertigung [data-akt="block"]'); warte(1.2, 10)
         z = J("({ an: GGFBLOCK.S.an, ort: GGFBLOCK.S.ort, bau: GGFBLOCK.S.msBau, n: GGFBLOCK.S.A.schritte.length, P: GGFBLOCK.S.A.P })"); print('     ', json.dumps(z), flush=True)
         ck('one click: the yard stands, nothing of it in the draft', z['an'] and J("GBAU.state.items.length") == n0, json.dumps(z)); ck('fourteen panels, twenty-one blanks of 3.3 cm', z['P']['platten'] == 14 and z['P']['n'] == 21 and z['P']['dicke'] == 33, json.dumps(z['P']))
