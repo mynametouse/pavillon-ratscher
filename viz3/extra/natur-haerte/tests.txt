@@ -2,3 +2,4 @@
 v25_haerte:nachbau=karten
 v25_haerte:nachbau=zufall
 v25_haerte:nachbau=wechsel
+v25_haerte:nachbau=speichern+alt+laden

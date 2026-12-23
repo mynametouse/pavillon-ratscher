@@ -231,7 +231,7 @@ window.HAERTE = (() => {
       !GG.armiert &&
       !GG.sel &&
       !HUD.open &&
-      ![...offen()].some(k => RUHIG && !RUHIG.has(k) && !/toast|hint|ggeig|gghin|ggwerk|gggriff/i.test(k));
+      ![...offen()].some(k => RUHIG && !RUHIG.has(k) && !/toast|hint|npcsub|ggeig|gghin|ggwerk|gggriff/i.test(k));
     for (let i = 0; i < max; i++) {
       if (fertig()) return true;
       taste('Escape');
@@ -245,8 +245,12 @@ window.HAERTE = (() => {
       }
     }
     if (fertig()) return true;
+    const steht = [...offen()].filter(
+      k => RUHIG && !RUHIG.has(k) && !/toast|hint|npcsub|ggeig|gghin|ggwerk|gggriff/i.test(k)
+    );
     fund(
-      'bleibt nach Esc offen',
+      'bleibt nach Esc offen: ' +
+        (steht.join(' ') || (GG.sel ? 'Auswahl' : GG.armiert ? 'in der Hand' : GG.fenster || '?')),
       wo,
       JSON.stringify({
         gg: GG.on,
@@ -257,6 +261,14 @@ window.HAERTE = (() => {
         da: [...offen()].filter(k => RUHIG && !RUHIG.has(k)),
       })
     );
+    // (its cross, if it has one; else it counts as standing there from now on)
+    for (const k of steht) {
+      const e = document.getElementById(k),
+        x = e && q('.x, [aria-label="Schließen"], [data-akt=zu]', e);
+      if (x) x.click();
+      await ruhe(1);
+      if (sichtbar(e)) RUHIG.add(k);
+    }
     return false;
   }
   // … and by force, so that the next one starts from the same place
@@ -480,7 +492,8 @@ window.HAERTE = (() => {
           hi = parseFloat(e.getAttribute('max')),
           V = [hi, lo, hi + 5, '', 'abc', (lo + hi) / 2];
         for (const w of opt.kurz ? V.slice(0, 2) : V) {
-          const f = finde(box, k);
+          const f = finde(q('#ggeig'), k),
+            v0 = stand();
           if (!f) break;
           f.value = w;
           f.dispatchEvent(new Event('input', { bubbles: true }));
@@ -488,8 +501,8 @@ window.HAERTE = (() => {
           await ruhe(1);
           pruefe(wo + ' ' + name(e) + ' = ' + w);
           const g = finde(q('#ggeig'), k);
-          // (the field shows a number inside its limits again)
-          if (g && Number.isFinite(lo) && Number.isFinite(hi)) {
+          // (the field shows a number inside its limits again; one with a word in it, „eigene Summe“, may be empty)
+          if (g && Number.isFinite(lo) && Number.isFinite(hi) && !(g.value === '' && g.placeholder)) {
             const z = parseFloat(g.value);
             if (!(z >= lo - 1e-6 && z <= hi + 1e-6))
               fund(
@@ -498,6 +511,7 @@ window.HAERTE = (() => {
                 'zeigt ' + g.value + ', erlaubt ' + lo + ' … ' + hi
               );
           }
+          if (stand() !== v0) await rund(v0, wo + ' ' + name(e) + ' = ' + w, true);
         }
       } else if (e.localName === 'select') {
         for (const o of qa('option', e).slice(0, 4)) {
@@ -519,7 +533,7 @@ window.HAERTE = (() => {
         !GG.on ||
         HUD.open ||
         GG.armiert ||
-        [...offen()].some(x => !RUHIG.has(x) && !/toast|ggeig|gghin|ggwerk|gggriff|ggpop/i.test(x))
+        [...offen()].some(x => !RUHIG.has(x) && !/toast|hint|npcsub|ggeig|gghin|ggwerk|gggriff|ggpop/i.test(x))
       ) {
         await lande();
         pruefe(wo + ' ' + name(e) + ' (offen)');
@@ -656,7 +670,7 @@ window.HAERTE = (() => {
   const LASS = /drucken|herunterladen|als datei|sichern|datei|beenden|hauptmen|vollbild/i;
   const fensterDa = () =>
     [...offen()]
-      .filter(k => !RUHIG.has(k) && !/toast|hint|gghin|ggwerk|gggriff/i.test(k))
+      .filter(k => !RUHIG.has(k) && !/toast|hint|npcsub|gghin|ggwerk|gggriff/i.test(k))
       .map(k => (k.includes('.') ? null : document.getElementById(k)))
       .filter(Boolean);
   async function fenster(auf, wo, opt = {}) {
@@ -747,12 +761,13 @@ window.HAERTE = (() => {
       elemente: qa('*').length,
     };
   }
-  async function start() {
+  // lass: the plan that was loaded stays
+  async function start(lass = false) {
     if (!GG.on) KERN.scenario('gartenbau').run();
     for (let i = 0; i < 40 && !(GG.on && GPLAN.ready); i++) await ruhe(3);
     await lande();
     if (window.GGNEU) GGNEU.zu();
-    await neuAnfang();
+    if (!lass) await neuAnfang();
     await ruhe(3);
     RUHIG = offen();
     KONS.length = 0;
@@ -798,9 +813,7 @@ window.HAERTE = (() => {
     KONS,
     schalterVon,
     sichtbar,
-    get ruhig() {
-      return RUHIG;
-    },
   });
+  Object.defineProperty(H, 'ruhig', { get: () => RUHIG });
   return H;
 })();

@@ -1536,7 +1536,8 @@ export const GBKAT = (() => {
     if (r.dach === 'flach') r.neig = 2;
     else if (r.dach === 'pult') r.neig = clamp(Math.round(r.neig), 5, 25);
     else if (r.dach === 'sattel') r.neig = clamp(Math.round(r.neig), 15, 45);
-    if (Number.isFinite(o.ueb)) r.ueb = clamp(r1(o.ueb), 0.05, 0.6);
+    // (v25-haerte: in steps of 5 cm; the type's own stays what it is, none on a bench: what was kept once comes back as it was)
+    if (Number.isFinite(o.ueb) && o.ueb !== D.ueb) r.ueb = clamp(Math.round(o.ueb * 20) / 20, 0.05, 0.6);
     if (!fest.has('veranda') && Number.isFinite(o.veranda)) r.veranda = o.veranda <= 0 ? 0 : clamp(r1(o.veranda), 1, 3);
     // a mono-pitch roof rises towards the porch: gently
     if (r.veranda > 0 && r.dach === 'pult') r.neig = Math.min(r.neig, 12);

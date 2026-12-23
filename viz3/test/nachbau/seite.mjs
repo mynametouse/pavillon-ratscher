@@ -16,7 +16,22 @@ export const FEHLT = new Map(),
 // ---------------------------------------------------------------- events ----------------------------------------------------------------
 class Ereignis {
   constructor(type, o = {}) {
-    Object.assign(this, { bubbles: false, cancelable: true, composed: true, detail: 0 }, o);
+    Object.assign(
+      this,
+      // (keys that are not held are false, not missing: „strg !== mod“ is asked in many places)
+      {
+        bubbles: false,
+        cancelable: true,
+        composed: true,
+        detail: 0,
+        ctrlKey: false,
+        metaKey: false,
+        altKey: false,
+        shiftKey: false,
+        repeat: false,
+      },
+      o
+    );
     this.type = type;
     this.target = this.currentTarget = null;
     this.defaultPrevented = false;
@@ -499,8 +514,22 @@ class El extends Knoten {
     if (this.localName === 'textarea') return this.textContent;
     return this._a.value ?? '';
   }
+  // (a number field takes only numbers, a slider only what lies between its ends – as the browser does it)
   set value(v) {
-    this._w = String(v);
+    v = v == null ? '' : String(v);
+    if (this.localName === 'input' && /^(number|range)$/.test(this.type)) {
+      const gut = /^-?(\d+(\.\d+)?|\.\d+)(e[-+]?\d+)?$/i.test(v);
+      if (this.type === 'number') v = gut ? v : '';
+      else {
+        const a = parseFloat(this._a.min ?? 0),
+          b = Math.max(a, parseFloat(this._a.max ?? 100));
+        v = String(Math.max(a, Math.min(b, gut ? +v : a + (b - a) / 2)));
+      }
+    }
+    this._w = v;
+  }
+  get defaultValue() {
+    return this._a.value ?? '';
   }
   get valueAsNumber() {
     return parseFloat(this.value);
@@ -564,6 +593,12 @@ class El extends Knoten {
   }
   get outerHTML() {
     return aus(this);
+  }
+  set outerHTML(v) {
+    const f = new El('frag');
+    f._teil = true;
+    parse(String(v), f);
+    this.replaceWith(...f.childNodes.slice());
   }
   insertAdjacentHTML(w, v) {
     const f = new El('frag');
