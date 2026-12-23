@@ -131,6 +131,9 @@ def rezept(e):
         return dict(dreh=28, el=30 if e['h'] < 0.8 else 24, fov=(9 if e['h'] < 0.6 else 14) if e['h'] < 0.8 else 30, frei=True)  # (far away with a narrow lens: closer than 3 m the box check moves the camera)
     if e['id'] in ('pf-beetroboter', 'pf-netz', 'pf-ventile', 'pf-erntearm', 'pf-huehner', 'pf-karre', 'pf-trommel'):      # v25-roboter: one looks into them
         return dict(dreh={'pf-beetroboter': 34, 'pf-netz': 24, 'pf-ventile': 16, 'pf-huehner': 36}.get(e['id'], 30), el={'pf-ventile': 36, 'pf-netz': 27, 'pf-huehner': 22, 'pf-erntearm': 18, 'pf-karre': 24, 'pf-trommel': 20}.get(e['id'], 30), fov=26, frei=True)
+    if e['id'] == 'fert-fraese':
+        # V27c: tall by its bows of hose and cable, what matters is the table under them: from nearer than the others, looking onto it
+        return dict(dreh=30, el=28, fov=30, fuell=(0.86, 0.88))
     if e['kind'] == 'klein':
         return dict(dreh=28, el=30 if e['h'] < 0.8 else 24 if e['h'] < 1.6 else 20, fov=30)
     return dict(dreh=28, el=20, fov=30)           # buildings: from the front right, slightly above
@@ -874,7 +877,8 @@ def urteil(R, e, rz):
         bad.append(f"etwas steht davor (Kasten nur zu {round(R['kasten'] * 100)} % frei)")
     # framed as asked (the fit and the page's camera agree)
     fw, fh = R['fuell']
-    if max(fw / FUELL[0], fh / FUELL[1]) < 0.9 or fw > FUELL[0] + 0.04 or fh > FUELL[1] + 0.04:
+    F = rz.get('fuell', FUELL)
+    if max(fw / F[0], fh / F[1]) < 0.9 or fw > F[0] + 0.04 or fh > F[1] + 0.04:
         bad.append(f'Ausschnitt stimmt nicht ({fw} × {fh})')
     return bad
 
@@ -1056,7 +1060,7 @@ def main(argv):
                     return None, ['Modell nicht geladen'], None
                 for dw in AUSWEICH:
                     bl = (a.blick + dw) % 360
-                    R = J(f"BT.aufnahme({json.dumps({'e': e, 'rz': rz, 'x': platz[0], 'y': platz[1], 'blick': bl, 'fuell': FUELL, 'thr': 30})})")
+                    R = J(f"BT.aufnahme({json.dumps({'e': e, 'rz': rz, 'x': platz[0], 'y': platz[1], 'blick': bl, 'fuell': rz.get('fuell', FUELL), 'thr': 30})})")
                     bad, used = urteil(R, e, rz), dw
                     if a.gross or bad:
                         for sl in ('mit', 'ohne', 'kasten'):

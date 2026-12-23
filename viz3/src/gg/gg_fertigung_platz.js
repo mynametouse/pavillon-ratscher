@@ -71,7 +71,7 @@ export const GGFPLATZ = (() => {
         az: [270, 180, 0, 90].map(a => WPREIN.n360(a + (S.achse || 0))),
       };
     // (a yard before the hall: wood comes and goes there, and one sees into it)
-    frage.vor = id === 'fraese' ? 2.6 : 7;
+    frage.vor = id === 'fraese' ? 2.6 : id === 'block' ? 3 : 7;
     // first with three metres to the neighbour, as a roof has to keep; then where there is room at all
     return (
       FPLATZ.finde(S, frage) ||

@@ -27,7 +27,8 @@ test('too large, turned the wrong way, too small, too thick: a sentence and a bo
     assert.equal(FBLATT.grenze({ l, b, h }), null);
     assert.equal(FMASS.passt(l, b), '');
     const B = FBRETT.ok({ l, b, h });
-    assert.deepEqual([B.l, B.b, B.h], [l, b, h]);
+    // (as wide as a panel it does not stay: a millimetre goes off all round)
+    assert.ok(l - B.l <= 2 && b - B.b <= 2 && B.h === h && l >= B.l && b >= B.b, JSON.stringify([l, b, B]));
   }
   for (const [l, b] of [
     [600, 400],
@@ -48,8 +49,9 @@ test('the sheet: the blank sawn to size, the corner, three measures to type in, 
       Q = FBAHN.programm(B, { mass: 'tippen' }),
       t = text(FBLATT.blatt(B));
     assert.ok(!/undefined|NaN|null/.test(t), JSON.stringify(o));
-    assert.match(t, /Rohling: vorher auf Maß gesägt/);
+    assert.match(t, /Rohling: eine Scheibe vom Block/);
     assert.ok(t.includes(`${R.l} × ${R.b} × ${R.h}`), 'the blank');
+    assert.match(t, /Rundum besäumt die Fräse ihn selbst/);
     for (const [n, v] of [
       ['Länge', R.l],
       ['Breite', R.b],
@@ -79,9 +81,8 @@ test('the sheet: the blank sawn to size, the corner, three measures to type in, 
     }
     assert.ok(!t.includes('Funk-Taster'), 'no word of the probe where one types');
     for (const s of Q.schritte) if (s.hand || s.art === 'bahn') assert.ok(t.includes(s.text), s.text);
-    // nothing of the machine it is not: no hood, no outline cut, no cupboard, no sacrificial board
-    assert.ok(!/Haube|Umriss|Opferplatte|Schrank|Backen/.test(t));
-    assert.equal(/Tellerschleifer/.test(t), B.ecke > 3);
+    // nothing of the machine it is not: no hood, no cupboard, no sacrificial board
+    assert.ok(!/Haube|Opferplatte|Schrank|Backen|Tellerschleifer/.test(t));
   }
 });
 test('the radio probe: it says that it needs a program of its own, and what to do until then', () => {
@@ -101,13 +102,14 @@ test('the drawing: the board lies front left in the corner of the stop, inside t
     [500, 300],
     [200, 120],
   ]) {
-    const h = FBLATT.tischbild(FBRETT.ok({ l, b })),
+    const R = FBRETT.roh(FBRETT.ok({ l, b })),
+      h = FBLATT.tischbild(FBRETT.ok({ l, b })),
       [[tx, ty, tw, th]] = zahl(h, 'tisch'),
       [[mx, my, , mh]] = zahl(h, 'mag'),
       [[x, y, w, t]] = zahl(h, 'holz');
     assert.ok(x > tx && x + w < tx + tw && y > my + mh && y + t < ty + th, `${l} × ${b}`);
     // seen by the one who stands before it: near the left edge and the front one
     assert.ok(x - tx < 0.2 * tw && ty + th - (y + t) < 0.12 * th, 'front left');
-    assert.ok(Math.abs(t / w - l / b) < 0.02 && mx === tx);
+    assert.ok(Math.abs(t / w - R.l / R.b) < 0.02 && mx === tx);
   }
 });

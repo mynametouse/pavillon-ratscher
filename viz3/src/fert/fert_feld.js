@@ -1,7 +1,8 @@
 // ===================== natur-fertigung 4: the workpiece that changes under the cutter (FFELD, pure) =====================
 // Two sheets of heights, the upper and the lower side of the blank, over one grid of lines that lies close where something happens (edges, groove, joints) and
 // wide where the wood is plain. A cutter takes from a sheet whatever its shape reaches on its way. The numbers are the picture: nothing is painted on. The
-// blank comes sawn to length and width (V27c), so its sides stand from the start; the grid's outermost lines run along them, bent round the corners.
+// board's sides stand from the start, the grid's outermost lines run along them, bent round the corners; what the blank has outside them is fert/fert_rand.js.
+// V28: its faces come from the band of the sawmill, wavy across the way the band went.
 // Millimetres; the frame of the board: x along it, y across, z up from the lower side of the blank.
 //   const F = FFELD.neu(B)              B: FBRETT.ok(…)
 //   F.schnitt(seite, W, a, b)           cutter W from a to b [x, y, z] in the place's frame of that side (z from the table) → volume taken in mm³
@@ -14,6 +15,8 @@ export const FFELD = (() => {
   const WERK = {
     plan: () => ({ r: 15, h: () => 0 }),
     kehl: B => ({ r: B.rr, h: r => B.rr - sqrt(max(0, B.rr * B.rr - r * r)) }),
+    // (what trims the sides never comes over the board: fert/fert_rand.js)
+    kontur: () => ({ r: 4, h: () => 0 }),
     rund: () => ({ r: 10, h: r => (r <= 4 ? 0 : sqrt(max(0, 36 - (6 - (r - 4)) ** 2))) }),
     // the bevelling cutter in place 3: the same for the lower edge and for the broken upper one (28 mm wide: it hangs down through its block)
     fase: B => {
@@ -40,9 +43,7 @@ export const FFELD = (() => {
     for (const d of S) if (d < k - 1) halb.push(k - d);
     const tief = S[S.length - 1];
     const innen = [];
-    if (fugen) {
-      for (const f of fugen) if (abs(f) < k - tief - 1) innen.push(f - 1.2, f + 1.2, f + B.leiste / 2);
-    }
+    if (fugen) for (const f of fugen) if (abs(f) < k - tief - 1) innen.push(f);
     const n = Math.ceil((2 * (k - tief)) / grob);
     for (let i = 1; i < n; i++) {
       const x = -(k - tief) + (i * 2 * (k - tief)) / n;
@@ -77,16 +78,12 @@ export const FFELD = (() => {
   }
   function neu(B) {
     const R = FBRETT.roh(B),
-      LE = FBRETT.leisten(B),
       T = R.dicke, // how thick it is when the upper side is done
       FL = R.naht, // where the two sheets meet on the board's side
-      LX = linien(
-        B.l / 2,
-        B,
-        LE.slice(1).map(q => q.x0),
-        14
-      ),
-      LY = linien(B.b / 2, B, null, 11),
+      quer = FBRETT.lagen(B).quer,
+      // (across the band's way the waves need a line every centimetre)
+      LX = linien(B.l / 2, B, null, quer ? 12 : 9),
+      LY = linien(B.b / 2, B, null, quer ? 9 : 12),
       nx = LX.length,
       ny = LY.length,
       N = nx * ny,
@@ -101,15 +98,8 @@ export const FFELD = (() => {
       WEIT = 1 + B.ecke * 0.3, // so far a corner may lie from its lines
       // heights of both sheets, each from the table when its side lies up
       Z = { A: new Float32Array(N), B: new Float32Array(N) },
-      ZUST = { A: new Uint8Array(N), B: new Uint8Array(N) }, // 0 as glued, 1 faced, 2 cut
+      ZUST = { A: new Uint8Array(N), B: new Uint8Array(N) }, // 0 as sawn, 1 faced, 2 cut
       flA = new Float32Array(N); // the ground a corner stands for (mm²)
-    // the strip a line lies in
-    const LI = Array.from(X, x =>
-      max(
-        0,
-        LE.findIndex(q => x <= q.x1 + 0.01)
-      )
-    );
     const mm = (A, i) => (A[min(A.length - 1, i + 1)] - A[max(0, i - 1)]) / 2;
     const s = B.saat;
     for (let j = 0; j < ny; j++) {
@@ -123,12 +113,15 @@ export const FFELD = (() => {
         NX[v] = (x < 0 ? -1 : 1) * q[2];
         NY[v] = (y < 0 ? -1 : 1) * q[3];
         flA[v] = mm(X, i) * mm(Y, j);
-        // as glued: every strip a little higher or lower, a bead of glue on the joints, never quite even along the strip
-        const li = LI[i],
-          fuge = min(abs(x - LE[li].x0), abs(x - LE[li].x1)),
-          wul = fuge < 0.02 ? 0 : fuge < 1.4 ? 0.55 * max(0, sin(y * 0.09 + li * 2.3) + 0.35) : 0;
-        Z.A[v] = R.h + LE[li].hoch + 0.22 * sin(y * 0.021 + li * 1.7 + s) + wul;
-        Z.B[v] = T + LE[li].tief + 0.2 * sin(y * 0.024 + li * 2.9 + s) + wul * 0.8;
+        // as the band left it: waves across its way, a little askew, now deeper, now flatter
+        const p = quer ? y : x,
+          q2 = quer ? x : y;
+        Z.A[v] =
+          R.h +
+          0.3 * sin(p * 0.235 + q2 * 0.013 + s) * (0.65 + 0.35 * sin(p * 0.031 + 1.3)) +
+          0.16 * sin(q2 * 0.02 + s);
+        Z.B[v] =
+          T + 0.28 * sin(p * 0.219 - q2 * 0.011 + s * 2) * (0.65 + 0.35 * sin(p * 0.027)) + 0.14 * sin(q2 * 0.023);
       }
     }
     const fuss = v => LX[v % nx].art === 's' || LY[(v / nx) | 0].art === 's';
@@ -182,8 +175,7 @@ export const FFELD = (() => {
     // the neighbour of a corner along a line on the same skin: never across the double lines of a wall
     const naechste = (A, k, n, step) => (k + step >= 0 && k + step < n && abs(A[k + step] - A[k]) > 1e-6 ? step : 0);
     const FARB = {
-      roh: [0.47, 0.42, 0.37],
-      leim: [0.78, 0.69, 0.5],
+      roh: [0.66, 0.6, 0.53],
       plan: [1.0, 0.985, 0.965],
       schnitt: [0.93, 0.9, 0.87],
     };
@@ -241,11 +233,9 @@ export const FFELD = (() => {
         f = FARB.schnitt;
         t = 0.88 + 0.14 * r;
       } else if (st === 0) {
-        const fx = LI[i],
-          e = LE[fx],
-          d = min(abs(X[i] - e.x0), abs(X[i] - e.x1));
-        if (d < 1.4 && d > 0.02 && sin(Y[j] * 0.09 + fx * 2.3) + 0.35 > 0.2) f = FARB.leim;
-        t = 0.86 + 0.24 * r;
+        // (fuzzy, dull; the crest of every wave a little lighter than its foot)
+        const p = quer ? PY[v] : PX[v];
+        t = 0.93 + 0.12 * r + 0.07 * sin(p * (seite === 'A' ? 0.235 : 0.219) + 0.6);
       } else if (st === 1) t = 0.965 + 0.05 * r;
       col[o] = f[0] * t;
       col[o + 1] = f[1] * t;

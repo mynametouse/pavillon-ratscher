@@ -16,8 +16,9 @@ export const FBLATT = (() => {
     groesse = v => de(v / 10, 1),
     paar = (l, b) => `${groesse(l)} × ${groesse(b)}`;
   // ---------------------------------------------------------------- what the router can take ----------------------------------------------------------------
-  const KLEIN = FBRETT.ok({ l: 1, b: 1, h: 1 }),
-    GROSS = FBRETT.ok({ l: 1e4, b: 1e4, h: 1e4 });
+  // (what one may ask for; as wide as a panel the board does not stay, a millimetre is trimmed off all round)
+  const KLEIN = { l: 200, b: 120, h: FBRETT.ok({ h: 1 }).h },
+    GROSS = { l: FMASS.BRETT.l, b: FMASS.BRETT.b, h: FBRETT.ok({ h: 1e4 }).h };
   function grenze(W) {
     const zu = FMASS.passt(W.l, W.b),
       h = max(KLEIN.h, min(GROSS.h, W.h)),
@@ -71,8 +72,9 @@ export const FBLATT = (() => {
       wort = (x, y, t, art = '') =>
         `<text x="${f1(x)}" y="${f1(y)}" text-anchor="middle"${art ? ` class="${art}"` : ''}>${t}</text>`,
       [ex, ey] = FMASS.ECKE,
-      l = B.l / 1000,
-      b = B.b / 1000,
+      R = FBRETT.roh(B),
+      l = R.l / 1000,
+      b = R.b / 1000,
       my = ey - l / 2,
       M = FMASS.MAG,
       an = belegt(B, taster),
@@ -102,7 +104,7 @@ export const FBLATT = (() => {
       .map(x => kasten(ex - x - 0.026, ex - x + 0.026, ey - l - 0.034, ey - l, 'spann'))
       .join(
         ''
-      )}${wort(schmal ? X(ex - b - 0.17) : mitte, Y(my), `Länge ${groesse(B.l)} cm`)}${wort(schmal ? X(ex - b - 0.17) : mitte, Y(my) + 17, `Breite ${groesse(B.b)} cm`)}${wort(126, T.t * k + 16, 'vorn, hier stehst du')}</svg>`;
+      )}${wort(schmal ? X(ex - b - 0.17) : mitte, Y(my), `Länge ${groesse(R.l)} cm`)}${wort(schmal ? X(ex - b - 0.17) : mitte, Y(my) + 17, `Breite ${groesse(R.b)} cm`)}${wort(126, T.t * k + 16, 'vorn, hier stehst du')}</svg>`;
   }
   const plan = (B, mass) => FBAHN.programm(B, { mass });
   // the places of the magazine this board needs
@@ -145,7 +147,7 @@ ul{margin:0;padding:0;list-style:none}li{padding:.5mm 0 .5mm 6mm;position:relati
 <h1>Rüstblatt: Stirnholzbrett ${paar(B.l, B.b)} × ${groesse(B.h)} cm</h1>
 <p class="k">${esc(FBRETT.HOLZ[B.holz].name)}, ${esc(FBRETT.MUSTER[B.muster])} · ${de(FBRETT.kilo(B), 1)} kg · ${de(Q.maschine / 60, 0)} Minuten Maschine, ${de(Q.mensch / 60, 1)} Minuten Hand</p>
 <div class="o"><div>${FFORM.draufsicht(B, { w: 330 })}</div><div>${FFORM.querschnitt(B, { w: 330, h: 104 })}<p class="k">${B.rille ? `Rille R ${B.rr}, ${B.rt} mm tief, Mitte ${B.ra} mm vom Rand. ` : 'Ohne Rille. '}Ecken R ${B.ecke}. ${B.unten === 'schweizer' ? `Schweizer Kante ${B.winkel}°, ${B.tief} mm hoch.` : ''}</p></div></div>
-<h2>Rohling: vorher auf Maß gesägt</h2><p><b>${mm(R.l)} × ${mm(R.b)} × ${mm(R.h)} mm</b>, rundum rechtwinklig. Länge und Breite sind schon die des fertigen Bretts, die Fräse schneidet den Rand nicht. Oben nimmt sie ${mm(R.oben)} mm ab, unten ${mm(R.unter)} mm. Erst nach einem Tag Ruhe aus der Presse sägen.${B.ecke > 3 ? ` Die Ecken vorher am Tellerschleifer auf R ${B.ecke} runden.` : ''}</p>
+<h2>Rohling: eine Scheibe vom Block</h2><p><b>${mm(R.l)} × ${mm(R.b)} × ${mm(R.h)} mm</b>, wie er von der Blockbandsäge kommt. Rundum besäumt die Fräse ihn selbst, an den Schmalseiten ${mm(R.rl)} mm, an den Längsseiten ${mm(R.rb)} mm. Oben nimmt sie ${mm(R.oben)} mm ab, unten ${mm(R.unter)} mm. Leimperlen vorher abstoßen, sonst liegt er nicht am Anschlag an.</p>
 <div class="o t"><div>${tischbild(B, taster)}</div><div><h2>Einlegen</h2><p>Vorn links in die Ecke am Anschlag, die lange Seite nach hinten. Die Spanner drücken nur von der Seite, oben bleibt alles frei.</p>
 <table class="m"><tbody>${[
       ['Länge', R.l],
@@ -157,7 +159,7 @@ ul{margin:0;padding:0;list-style:none}li{padding:.5mm 0 .5mm 6mm;position:relati
           `<tr><th>${n}</th><td>${mm(v)}&nbsp;mm</td><td>${taster ? 'zum Vergleich' : 'eintippen'}, gemessen: ____________</td></tr>`
       )
       .join('')}</tbody></table>
-<p>${taster ? 'Der Funk-Taster misst das Brett ringsum und oben. <b>Dafür braucht die Fräse ein eigenes Messprogramm, von Haus aus hat sie keins.</b> Solange es fehlt: diese Maße eintippen.' : 'Mit dem Messschieber nachmessen und eintippen, was wirklich da liegt. Ein Millimeter daneben macht die Fase an zwei Seiten breiter.'}</p>
+<p>${taster ? 'Der Funk-Taster misst das Brett ringsum und oben. <b>Dafür braucht die Fräse ein eigenes Messprogramm, von Haus aus hat sie keins.</b> Solange es fehlt: diese Maße eintippen.' : 'Mit dem Messschieber nachmessen und eintippen, was wirklich da liegt. Ist der Rohling an einer Seite kleiner als hier, bleibt dort eine raue Stelle.'}</p>
 <h2>Vor dem Start</h2>${punkte([
       'Druckluft: Kompressor 9 bis 10 bar, am Wechsler 8 bar.',
       'Referenzfahrt gemacht. Not-Halt einmal gedrückt: Es steht wirklich alles. Dann wieder gelöst.',

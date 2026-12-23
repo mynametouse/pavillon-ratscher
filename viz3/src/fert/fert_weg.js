@@ -9,12 +9,11 @@ import { FABLAUF } from './fert_ablauf.js';
 export const FWEG = (() => {
   const { hypot, max, min, sin, cos, abs, PI, ceil } = Math,
     clamp = (v, a, b) => max(a, min(b, v));
-  // the piece after a step: strips · glued block · milled · oiled · with its mark · in the box
+  // the piece after a step: panels · a blank off the block · milled · oiled · with its mark · in the box
   const STAND = {
-    zuschnitt: 0,
-    hobeln: 0,
-    leimen: 1,
-    trocknen: 1,
+    platten: 0,
+    leimen: 0,
+    saegen: 1,
     format: 1,
     wenden: 1,
     'planen-o': 2,
@@ -24,20 +23,21 @@ export const FWEG = (() => {
     schweizer: 2,
     schleifen: 2,
     waessern: 2,
+    raeuchern: 2,
     oelen: 3,
     gravur: 4,
     kontrolle: 4,
     verpacken: 5,
   };
   const NAME = {
-    zuschnitt: 'Zuschnitt',
-    hobeln: 'Hobeln',
-    leimen: 'Verleimen',
-    trocknen: 'Trocknen',
-    format: 'Auf Maß sägen',
+    platten: 'Platten',
+    leimen: 'Block verleimen',
+    saegen: 'Rohlinge sägen',
+    format: 'Besäumen',
     wenden: 'Einlegen und Wenden',
     schleifen: 'Schleifen',
     waessern: 'Wässern',
+    raeuchern: 'Räuchern',
     oelen: 'Ölen',
     gravur: 'Gravur',
     kontrolle: 'Kontrolle',

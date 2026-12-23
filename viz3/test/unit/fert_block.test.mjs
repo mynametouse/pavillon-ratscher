@@ -1,0 +1,178 @@
+// V28: the block of glued panels, its blanks, the chain that is reckoned with it – Falko's own numbers of 23.12.2026, 22:08 and 22:22.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { FBLOCK } from '../../src/fert/fert_block.js';
+import { FBRETT } from '../../src/fert/fert_brett.js';
+import { FBAHN } from '../../src/fert/fert_bahn.js';
+import { FRAND } from '../../src/fert/fert_rand.js';
+import { FABLAUF } from '../../src/fert/fert_ablauf.js';
+import { FMBLOCK } from '../../src/fert/fert_mod_block.js';
+const [KLEIN, MITTEL, GROSS] = FBLOCK.GROESSEN;
+
+test('the three blocks as he makes them: panels, layers, slices', () => {
+  const m = FBLOCK.plan(MITTEL);
+  // „14 ungefähr von diesen 40 × 80 … 40 cm breit, 80 cm hoch, 25 cm, vielleicht 26 cm tief“, „bei den mittleren 3,3 cm“
+  assert.deepEqual([m.platten, m.w, m.l, m.t, m.dicke, m.quer], [14, 400, 800, 252, 33, false]);
+  const k = FBLOCK.plan(KLEIN); // „20 cm breit und 80 cm lang“
+  assert.deepEqual([k.platten, k.w, k.t, k.dicke, k.quer], [17, 200, 306, 28, true]);
+  const g = FBLOCK.plan(GROSS); // „50 cm breit und 80 cm lang“
+  assert.deepEqual([g.platten, g.w, g.t, g.dicke, g.quer], [17, 500, 306, 38, false]);
+  for (const [B, P] of [
+    [KLEIN, k],
+    [MITTEL, m],
+    [GROSS, g],
+  ]) {
+    // every blank really comes out of the 80 cm, and what stays below fits the frame
+    const h = FBLOCK.SAEGE.oben + P.n * (P.dicke + FBLOCK.SAEGE.spalt) - FBLOCK.SAEGE.spalt;
+    assert.ok(h + FBLOCK.SAEGE.fuss <= 800 && P.rest >= FBLOCK.SAEGE.fuss && P.rest < FBLOCK.SAEGE.fuss + P.hub, B.id);
+    assert.ok(P.roh[0] >= B.l + 2 && P.roh[1] >= B.b + 2, 'there is something to trim off all round');
+    assert.deepEqual(P.fertig, [B.l, B.b, B.h]);
+    assert.ok(P.kilo > 30 && P.kilo < 90 && P.nutzen > 0.7 && P.nutzen < 0.85);
+  }
+  assert.deepEqual([k.n, m.n, g.n], [25, 21, 18]);
+});
+
+test('so many boards of every size: whole blocks', () => {
+  const Q = FBLOCK.bedarf([
+    { B: MITTEL, n: 30 },
+    { B: GROSS, n: 0 },
+    { B: KLEIN, n: 25 },
+  ]);
+  assert.deepEqual(
+    Q.zeilen.map(z => [z.bloecke, z.gibt, z.uebrig, z.platten]),
+    [
+      [2, 42, 12, 28],
+      [1, 25, 0, 17],
+    ]
+  );
+  assert.deepEqual(Q.platten, [
+    [200, 17],
+    [400, 28],
+  ]);
+});
+
+test('smoked over night: about a centimetre and a half deep, the middle board dark all through', () => {
+  assert.ok(FBLOCK.tief(12) > 13 && FBLOCK.tief(12) < 16);
+  assert.ok(FBLOCK.durch(MITTEL.h) < FBLOCK.RAUCH);
+  let v = -1;
+  for (let h = 0; h <= 24; h++) {
+    assert.ok(FBLOCK.dunkel(h) > v && FBLOCK.dunkel(h) <= 1);
+    v = FBLOCK.dunkel(h);
+  }
+});
+
+test('the story: chapters in their order, four hours in the clamps, a night in the box, the sanded board last before the oil', () => {
+  for (const B of FBLOCK.GROESSEN)
+    for (const rauch of [false, true]) {
+      const A = FBLOCK.ablauf(B, { rauch }),
+        id = A.schritte.map(s => s.id),
+        w = {};
+      assert.deepEqual(
+        A.kapitel.map(k => k.id),
+        ['leimen', 'saegen', 'fraesen', ...(rauch ? ['rauch'] : []), 'oel']
+      );
+      assert.equal(A.schritte.find(s => s.id === 'trocknen').min, 240);
+      assert.equal(id.filter(q => /^scheibe-/.test(q)).length, A.P.n);
+      assert.equal(id.filter(q => /^leim-/.test(q)).length, A.P.fugen);
+      if (rauch) {
+        assert.equal(A.schritte.find(s => s.id === 'nacht').min, 960);
+        assert.ok(id.indexOf('stapel') < id.indexOf('kiste') && id.indexOf('heraus') === id.indexOf('oelen') - 1);
+      }
+      assert.ok(A.d > 80 && A.d < 200, 'it does not take longer than one likes to look: ' + A.d);
+      for (const s of A.schritte)
+        assert.ok(s.text.length < 44 && s.tun && !/undefined|NaN/.test(s.text + s.tun), s.text);
+      for (let t = 0; t <= A.d; t += 0.37) {
+        FBLOCK.stelle(A, t, w);
+        assert.ok(w.u >= 0 && w.u <= 1 && t >= w.s.t0 - 1e-9 && t <= w.s.t0 + w.s.d + 1e-9);
+      }
+      assert.equal(FBLOCK.stelle(A, A.d, w).s.id, 'fertig');
+    }
+});
+
+test('the grain: a row for every panel, staves in it, not one gap', () => {
+  for (const g of [...FBLOCK.GROESSEN, { l: 598, b: 400, h: 60 }, { l: 350, b: 260, h: 30 }]) {
+    const B = FBRETT.ok(g),
+      { L, w, t } = FBRETT.lagen(B),
+      P = FBLOCK.plan(B);
+    assert.equal(L.length, P.platten);
+    assert.ok(Math.abs(L[0].v0 + t / 2) < 1e-9 && Math.abs(L[L.length - 1].v1 - t / 2) < 1e-9);
+    for (const e of L) {
+      assert.ok(e.stuecke[0].u0 <= -w / 2 && e.stuecke[e.stuecke.length - 1].u1 >= w / 2);
+      e.stuecke.forEach((q, i) => i && assert.ok(Math.abs(q.u0 - e.stuecke[i - 1].u1) < 1e-9 && q.u1 - q.u0 > 13));
+    }
+    const Q = FBRETT.bild(B, 0.5),
+      z = new Uint8ClampedArray(Q.W * 4);
+    Q.zeile(Q.H >> 1, z);
+    for (let i = 3; i < z.length; i += 4) assert.equal(z[i], 255);
+  }
+});
+
+test('the router trims the sides: nothing of the rough rim stays, whatever the size', () => {
+  for (const g of [
+    ...FBLOCK.GROESSEN,
+    { l: 598, b: 400, h: 60 },
+    { l: 210, b: 130, h: 22 },
+    { l: 450, b: 280, h: 40, ecke: 24 },
+  ]) {
+    const B = FBRETT.ok(g),
+      P = FBAHN.programm(B),
+      F = FRAND.neu(B, P.R);
+    assert.ok(F.steht() > 0.95);
+    let nachA = 0;
+    for (const s of P.schritte) {
+      if (s.art !== 'bahn') continue;
+      if (s.wz === 'plan' || s.wz === 'kontur')
+        for (let i = 1; i < s.P.length; i++) F.schnitt(s.seite, s.wz, s.P[i - 1], s.P[i], FBAHN.WZ[s.wz].r);
+      if (s.id === 'kontur-A') nachA = F.steht();
+    }
+    assert.ok(nachA > 0.1 && nachA < 0.75, 'on the first side what lies beside the stop stays: ' + nachA);
+    assert.ok(F.steht() < 1e-6, JSON.stringify([g, F.steht()]));
+    // and it is worth the hand's work it spares: a few minutes, not a quarter of an hour
+    const mehr = (P.maschine - FBAHN.programm(B, { rand: false }).maschine) / 60;
+    assert.ok(mehr > 2 && mehr < 13, 'minutes for it: ' + mehr);
+  }
+});
+
+test('the chain: what is done at the block is shared by its boards, smoking only where it is smoked', () => {
+  const hell = FBRETT.ok(MITTEL),
+    dunkel = FBRETT.ok(Object.assign({}, MITTEL, { holz: 'raeucher' }));
+  const S = FABLAUF.STUFEN.map(s => FABLAUF.stufe(s.id, { B: dunkel }));
+  for (let i = 1; i < S.length; i++) assert.ok(S[i].m < S[i - 1].m, S.map(j => j.m.toFixed(1)).join(' '));
+  const J = S[0];
+  // gluing and sawing are a few minutes a board: twenty-one share them
+  assert.ok(J.S.platten.m + J.S.leimen.m + J.S.saegen.m < 6, String(J.S.leimen.m));
+  assert.equal(J.S.leimen.p, 21);
+  assert.equal(J.S.leimen.w, 240);
+  assert.ok(J.S.raeuchern.da && J.S.raeuchern.w === 960);
+  assert.ok(J.S.format.weg === 'schlitten' && S[1].S.format.W.cnc, 'today the table saw, then the router');
+  const K = FABLAUF.stufe('heute', { B: hell });
+  assert.ok(!K.S.raeuchern.da && !K.gruppen.some(g => g.id === 'rauch') && J.gruppen.some(g => g.id === 'rauch'));
+  assert.ok(J.tage === K.tage + 1);
+  for (const j of [...S, K])
+    for (const z of j.schritte) assert.ok(Number.isFinite(z.m) && Number.isFinite(z.a) && z.m >= 0, z.id);
+  // every step has its words
+  for (const s of FABLAUF.SCHRITTE)
+    assert.ok(FABLAUF.BEI[s.id] && s.wege.length > 2 && FABLAUF.GRUPPEN.some(g => g.id === s.g), s.id);
+  for (const s of FABLAUF.STUFEN)
+    for (const q of FABLAUF.SCHRITTE)
+      assert.ok(
+        q.wege.some(w => w.k === s.wege[q.id]),
+        s.id + ' ' + q.id
+      );
+});
+
+test('box, table, clamps: made of whole triangles, the boards fit into the box', () => {
+  const K = FMBLOCK.KISTE(12);
+  for (const B of FBLOCK.GROESSEN)
+    assert.ok(B.l / 1000 < K.d - 0.04 && B.b / 1000 < K.h - K.boden + 0.03 && B.h / 1000 < K.abstand * 0.55, B.id);
+  for (const [n, N] of Object.entries({
+    kiste: FMBLOCK.kiste({ n: 12 }),
+    gross: FMBLOCK.kiste({ n: 24 }),
+    tisch: FMBLOCK.tisch(0.4),
+    zwinge: FMBLOCK.zwinge(0.37),
+    rahmen: FMBLOCK.rahmen(0.4, 0.252),
+    kanister: FMBLOCK.kanister(),
+  }))
+    for (const [k, g] of Object.entries(N))
+      assert.ok(g.idx.length && g.pos.every(Number.isFinite) && g.nor.every(Number.isFinite), n + ' ' + k);
+});

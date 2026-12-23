@@ -5,7 +5,9 @@ import { FMASS as F } from '../../src/fert/fert_mass.js';
 import { FNETZ } from '../../src/fert/fert_netz.js';
 import { FFRAESE as M } from '../../src/fert/fert_mod_fraese.js';
 import { FLEIT } from '../../src/fert/fert_leitung.js';
+import { FTEILE } from '../../src/fert/fert_mod_fraese_teile.js';
 import { netz, treffer } from './hilfe_stoss.mjs';
+import { ohneHalt } from './hilfe_halt.mjs';
 const N = M.bau().netze,
   { Z0, HB, MAG, WEG, ABS, GREIF } = F,
   mm = v => Math.round(v * 1000),
@@ -134,6 +136,76 @@ test('the holders: the collar lies on its block, cutter and nut hang free throug
       );
   }
 });
+test('stand, screen, clamps: the machine moves clear of them, only plugs sit in their sockets', () => {
+  const G = netz(von(FTEILE.gestell(), 'fest')),
+    dose = (x, y, z) => y < -F.TAFEL.t / 2 - 0.02 && z < HB + 0.07;
+  assert.deepEqual(treffer(G, KOERPER.fest, [0, 0, 0.0004], dose, 0.0004, 3), [], 'the frame stands on it');
+  for (const w of LAGEN) {
+    const O = Object.fromEntries(M.stelle(w));
+    for (const t of ['portal', 'schlitten', 'pinole', 'absaug'])
+      assert.deepEqual(treffer(G, KOERPER[t], O[t], undefined, 0.0004, 3), [], t + ' at ' + JSON.stringify(w));
+  }
+  for (const [l, b] of [
+    [600, 400],
+    [500, 300],
+    [250, 150],
+  ]) {
+    const k = M.klemmen(l, b),
+      p = F.platz(l, b);
+    for (const t of ['spann', 'spannX', 'spannY']) {
+      const P = netz(von(k.netze, t));
+      assert.deepEqual(
+        treffer(KOERPER.fest, P, [p[0], p[1], Z0 + 0.0004], undefined, 0.0004, 3),
+        [],
+        t + ' in the table ' + l
+      );
+      // the shoe floats over them on a blank of 20 mm, the gantry's cheeks pass beside them
+      for (const y of [F.WEG.y[1], p[1], p[1] - l / 2000]) {
+        const O = Object.fromEntries(M.stelle({ x: p[0], y, n: Z0 + 0.075, b: Z0 + 0.02 }));
+        for (const q of ['portal', 'pinole', 'absaug'])
+          assert.deepEqual(
+            treffer(
+              KOERPER[q],
+              P,
+              [p[0], p[1], Z0].map((v, i) => v - O[q][i]),
+              undefined,
+              0.0004,
+              3
+            ),
+            [],
+            q + ' and ' + t
+          );
+      }
+    }
+  }
+});
+test('nothing floats: every piece hangs, over others, on something that stands on the floor', () => {
+  const w = { x: 0.05, y: 0.05, n: 0.95, b: 0.88 },
+    R = {},
+    dazu = (netze, teil, [x, y, z], name = '') => {
+      for (const [k, g] of Object.entries(netze)) {
+        if (!k.startsWith(teil + ':')) continue;
+        const pos = Float32Array.from(g.pos);
+        for (let i = 0; i < pos.length; i += 3) {
+          pos[i] += x;
+          pos[i + 1] += z;
+          pos[i + 2] -= y;
+        }
+        R[name + k] = { pos, idx: g.idx };
+      }
+    },
+    p = F.platz(500, 300);
+  for (const [t, o] of M.stelle(w)) dazu(N, t, o);
+  dazu(M.gestell(), 'fest', [0, 0, 0], 'gestell ');
+  dazu(FLEIT.netze(w), 'leit', [0, 0, 0]);
+  for (const [id, nr] of Object.entries(F.NR))
+    dazu(M.werkzeug(id, { r: 6 }).netze, 'wz', [MAG.x[nr - 1], MAG.y, GREIF - F.LAENGE[id]], id + ' ');
+  for (const t of ['spann', 'spannX', 'spannY']) dazu(M.klemmen(500, 300).netze, t, [p[0], p[1], Z0]);
+  assert.deepEqual(
+    ohneHalt(R, q => q[2] < 0.002),
+    []
+  );
+});
 test('hoses and cables: always as long as they are, no sharp bend, clear of motor, box, beam and cheeks', () => {
   const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]),
     r3 = (a, b, c) => {
@@ -158,6 +230,10 @@ test('hoses and cables: always as long as they are, no sharp bend, clear of moto
       assert.ok(Math.abs(l - L) < L * 0.02, k + ' length ' + l + ' at ' + JSON.stringify(w));
       assert.ok(r > rmin, k + ' bends to ' + r.toFixed(3) + ' at ' + JSON.stringify(w));
     }
+    // hose and sleeve never touch
+    for (const p of W.saug)
+      for (const q of W.kabel)
+        assert.ok(d(p, q) > FLEIT.RS + FLEIT.RK + 0.01, 'hose and cable at ' + JSON.stringify(w));
     // the motor, the tall box with its motor, the beam: as round and square bodies
     const gy = w.y - F.VOR,
       H = M.HOCH;

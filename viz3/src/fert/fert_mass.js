@@ -33,11 +33,11 @@ export const FMASS = (() => {
       sensor: [-0.235, -0.375, Z0 + 0.03], // the button of the length sensor, right of them
       platte: [-0.425, -0.325, Z0 - 0.014, Z0], // the plate: y from, y to, z from, z to
     },
-    NR = { plan: 1, kehl: 2, fase: 3, rund: 4, taster: 10 }, // who hangs where; the other places are plugged
+    NR = { plan: 1, kehl: 2, fase: 3, rund: 4, kontur: 5, taster: 10 }, // who hangs where; the other places are plugged
     // ---- a holder: cone up, collar, nut; the shank is never thicker than 8 mm ----
     // (the collar, d, is wider than the block's hole of 31 mm: the facing cutter, 30 mm, hangs down through it)
     HALTER = { kegel: 0.032, bolzen: 0.012, kragen: 0.006, d: 0.034, mutter: 0.02, dm: 0.019, schaft: 0.008 },
-    LAENGE = { plan: 0.058, kehl: 0.06, fase: 0.058, rund: 0.058, taster: 0.08 }, // from the nose to the tip
+    LAENGE = { plan: 0.058, kehl: 0.06, fase: 0.058, rund: 0.058, kontur: 0.074, taster: 0.08 }, // from the nose to the tip (V28: the one that trims reaches down the side of the thickest board)
     // the nose when it takes a tool from the magazine or lets it go
     GREIF = MAG.z + HALTER.kragen,
     // ---- the shoe of the extraction: a clear oval plate with a ring of bristles, the hose beside the tool. It floats on the wood and is lifted by a small cylinder ----

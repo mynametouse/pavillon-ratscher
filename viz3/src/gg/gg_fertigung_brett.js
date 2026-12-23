@@ -18,6 +18,7 @@ import { FBRETT } from '../fert/fert_brett.js';
 import { FBAHN } from '../fert/fert_bahn.js';
 import { FFORM } from '../fert/fert_form.js';
 import { FBLATT } from '../fert/fert_blatt.js';
+import { FBLOCK } from '../fert/fert_block.js';
 import { FSTOFF } from '../fert/fert_stoff.js';
 import { GGFKETTE as K } from './gg_fertigung_kette.js';
 export const GGFBRETT = (() => {
@@ -75,14 +76,9 @@ export const GGFBRETT = (() => {
       };
     return `<div class="ffb"><div class="ffb-schnitt" data-bz="schnitt">${FFORM.querschnitt(B, { w: 344, h: 70 })}</div>
 <p class="ffb-kurz" data-bz="kurz">${kurz(B)}</p>
-<div class="gg-row">${[
-      [600, 400],
-      [500, 300],
-      [400, 250],
-      [300, 200],
-    ]
-      .map(([l, b]) => knopf('mass', l + 'x' + b, `${l / 10} × ${b / 10}`, !zu && B.l === l && B.b === b))
-      .join('')}</div>
+<div class="gg-row">${FBLOCK.GROESSEN.map(g =>
+      knopf('nimm', `${g.l}x${g.b}x${g.h}`, `${g.name} ${g.nenn}`, !zu && B.l === g.l && B.b === g.b && B.h === g.h)
+    ).join('')}</div>
 <div class="ff-regler">${mass('l', 'Länge', V.l, KLEIN.l, 700, 10)}${mass('b', 'Breite', V.b, KLEIN.b, 500, 10)}${mass('h', 'Dicke', V.h, KLEIN.h, GROSS.h, 1)}</div>
 <div data-bz="zu">${warnung()}</div>
 <h5>Holz und Muster</h5>
@@ -91,7 +87,9 @@ export const GGFBRETT = (() => {
       .join('')}</div>
 <div class="gg-row">${Object.entries(FBRETT.MUSTER)
       .map(([k, n]) => knopf('muster', k, n, B.muster === k))
-      .join('')}</div>
+      .join(
+        ''
+      )}</div>${B.muster === 'streifen' ? `<p class="gg-leise">Jede vierte Platte im Block ist ${esc(FBRETT.HOLZ[FBRETT.ZWEI[B.holz]].name)}.${B.holz === 'raeucher' ? ' Buche hat kaum Gerbsäure und bleibt beim Räuchern hell.' : ''}</p>` : ''}
 <h5>Saftrille</h5>
 <div class="gg-row">${knopf('rille', '0', 'keine', !B.rille)}${knopf('rr', '6', 'R 6', B.rille && B.rr === 6)}${knopf('rr', '8', 'R 8', B.rille && B.rr === 8)}</div>
 ${B.rille ? `<div class="ff-regler">${regler('ra', 'Abstand', B.ra, B.rr + 8, 45, 1, WORT.ra(B.ra))}</div>` : ''}
@@ -100,7 +98,6 @@ ${B.rille ? `<div class="ff-regler">${regler('ra', 'Abstand', B.ra, B.rr + 8, 45
 <div class="gg-row"><span class="ffb-w">unten</span>${knopf('unten', 'schweizer', 'Schweizer Kante', B.unten === 'schweizer')}${knopf('unten', 'rund', 'rund', B.unten === 'rund')}${knopf('unten', 'fase', 'gefast', B.unten === 'fase')}</div>
 ${B.unten === 'schweizer' ? `<div class="gg-row"><span class="ffb-w">Winkel</span>${knopf('winkel', '45', '45°', B.winkel === 45)}${knopf('winkel', '30', '30°, flacher', B.winkel === 30)}</div>` : ''}
 <div class="ff-regler">${B.unten === 'schweizer' ? regler('tief', 'Höhe der Fase', B.tief, 6, 18, 1, WORT.tief(B.tief)) : ''}${regler('ecke', 'Ecken', B.ecke, 2, 30, 1, 'R ' + B.ecke)}</div>
-${B.ecke > 3 ? '<p class="gg-leise">Runde Ecken schleifst du vor dem Fräsen am Tellerschleifer. Die Fräse fährt ihnen nach, sie schneidet sie nicht.</p>' : ''}
 <h5>Einlegen</h5>
 <div class="gg-row">${knopf('messen', 'tippen', 'Anschlag, Maße eintippen', K.Z.messen !== 'taster')}${knopf('messen', 'taster', 'Funk-Taster misst', K.Z.messen === 'taster')}</div>
 <p class="gg-leise">${EINLEGEN[K.Z.messen === 'taster' ? 'taster' : 'tippen']}</p>
@@ -108,7 +105,7 @@ ${B.ecke > 3 ? '<p class="gg-leise">Runde Ecken schleifst du vor dem Fräsen am 
   }
   const EINLEGEN = {
     tippen:
-      'Der Rohling liegt in der Ecke am festen Anschlag, vorn links. Du spannst ihn und tippst Länge, Breite und Dicke ein.',
+      'Der Rohling liegt, wie er von der Säge kommt, in der Ecke am festen Anschlag, vorn links. Du spannst ihn und tippst Länge, Breite und Dicke ein. Besäumen kann die Fräse selbst.',
     taster:
       'Die Fräse holt den Funk-Taster aus dem Magazin und tastet das Brett ringsum und oben an. Von Haus aus kann sie das nicht: Dafür braucht es ein eigenes Messprogramm, das erst noch jemand schreiben muss.',
   };
@@ -191,7 +188,7 @@ ${B.ecke > 3 ? '<p class="gg-leise">Runde Ecken schleifst du vor dem Fräsen am 
     if (!S.an) return;
     const B = K.Z.B,
       key = JSON.stringify(B),
-      holz = [B.l, B.b, B.holz, B.muster, B.leiste, B.saat].join();
+      holz = [B.l, B.b, B.holz, B.muster, B.saat].join();
     if (key === S.key) return;
     S.key = key;
     if (holz !== S.holz) {

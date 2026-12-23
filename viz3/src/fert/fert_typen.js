@@ -6,6 +6,7 @@ import { FMASS } from './fert_mass.js';
 import { FFRAESE } from './fert_mod_fraese.js';
 import { FLEIT } from './fert_leitung.js';
 import { FZELLE } from './fert_mod_zelle.js';
+import { FMBLOCK } from './fert_mod_block.js';
 import { VSWERK } from '../vs/vs_werk.js';
 import { WSMASCH } from '../gbau/gb_mehr_werkstatt.js';
 export const FERTIGUNG = (() => {
@@ -59,22 +60,53 @@ export const FERTIGUNG = (() => {
       }
     return Object.fromEntries(Object.entries(R).map(([s, g]) => ['still:' + s, g]));
   }
+  // a blank of end grain for the still picture: strips across, every piece a little lighter or darker; l along y, b along x
+  function rohling(l, b, d) {
+    const N = FNETZ.neu(),
+      zf = FNETZ.zufall(23),
+      n = 13,
+      m = 7,
+      ton = () => FNETZ.hell(FNETZ.lin('#b0854f'), 0.8 + 0.42 * zf());
+    N.teil('holz').stoff('matt');
+    for (let i = 0; i < n; i++) {
+      const y0 = -l / 2 + (i * l) / n,
+        y1 = y0 + l / n,
+        // (every strip shifted by half a piece against the next one)
+        X = [
+          -b / 2,
+          ...Array.from({ length: m }, (_, j) => -b / 2 + ((j + (i % 2 ? 0.5 : 1)) * b) / m).filter(
+            x => x < b / 2 - 0.004
+          ),
+          b / 2,
+        ];
+      for (let j = 0; j < X.length - 1; j++) N.blatt('z', X[j], X[j + 1], y0, y1, d, ton());
+      for (const s of [-1, 1]) N.blatt('x', y0, y1, 0, d, (s * b) / 2, ton(), s);
+    }
+    for (const s of [-1, 1]) N.blatt('y', -b / 2, b / 2, 0, d, (s * l) / 2, '#a97f4f', s);
+    return N.fertig();
+  }
   // ---- V27c: the router at rest: a blank lies in its corner, the gantry waits behind it, the tools hang in the magazine ----
   function fraeseStill() {
     const M = FFRAESE,
       F = FMASS,
       N = M.bau().netze,
-      w = { x: 0.03, y: 0.09, n: F.Z0 + 0.135, b: 0 };
+      w = { x: 0.03, y: 0.21, n: F.Z0 + 0.135, b: 0 };
     w.b = Math.max(F.Z0, w.n + F.ABS.tief);
     const S = M.stelle(w).map(([t, p]) => [N, t, p]);
     S.push([FLEIT.netze(w, true), 'leit']);
     for (const [id, nr] of Object.entries(F.NR)) {
       const q = M.werkzeug(id, { r: 6 });
-      S.push([q.netze, 'wz', [F.MAG.x[nr - 1], F.MAG.y, F.GREIF - q.L]]);
+      // (what hangs under the plate nobody sees)
+      S.push([
+        FNETZ.schneide(q.netze, q.L - F.HALTER.kragen - 0.0005)[1],
+        'wz',
+        [F.MAG.x[nr - 1], F.MAG.y, F.GREIF - q.L],
+      ]);
     }
     const k = M.klemmen(500, 300),
       p = F.platz(500, 300);
     for (const t of ['spann', 'spannX', 'spannY']) S.push([k.netze, t, [p[0], p[1], F.Z0]]);
+    S.push([rohling(0.5, 0.3, 0.041), 'holz', [p[0], p[1], F.Z0]]);
     const ort = L => lege(L.map(([n, t, p = [0, 0, 0], ...x]) => [n, t, [p[0], p[1] + M.VERSATZ, p[2]], ...x]));
     return [ort([[M.gestell(), 'fest']]), ort(S)];
   }
@@ -82,7 +114,7 @@ export const FERTIGUNG = (() => {
     'fert-fraese',
     'Portalfräse mit Werkzeugwechsler',
     'fraes',
-    'Rohling in die Ecke legen, Maße eintippen: plant beide Seiten, zieht die Saftrille, fast die Kante, fräst die Schweizer Kante. Holt sich jeden Fräser selbst.',
+    'Rohling in die Ecke legen, Maße eintippen: plant beide Seiten, zieht die Saftrille, schrägt die Kante an, fräst die Schweizer Kante. Jeden Fräser holt sie sich selbst.',
     {
       masse: () => ({ w: 1.1, d: 1.1, h: 1.6 }),
       frei: () => ({
@@ -98,17 +130,18 @@ export const FERTIGUNG = (() => {
         lang: 0.6,
       }),
       technik: () => ({
-        kw: 2.9,
+        // (motor 1.4, vacuum 1.2, compressor 0.7, electronics 0.1; it brings its own extraction, the workshop needs none for it)
+        kw: 3.4,
         volt: 230,
-        anlauf: 1.6,
-        luft: 220,
-        stutzen: [40],
+        anlauf: 1.4,
+        luft: 0,
+        stutzen: [],
         db: 82,
-        kg: 150,
+        kg: 140,
         preis: [7000, 7600],
         quelle:
           'Angenommen aus Listenpreisen, Dezember 2026: Fräse mit Wechsler und Magazin, Kompressor, Sauger, Funk-Taster, Fräser und Spannzeug, zusammen rund 7.300 €. Untergestell angenommen',
-        ann: ['Untergestell', 'Luftmenge', 'Lautstärke', 'Gewicht mit Zubehör'],
+        ann: ['Untergestell', 'Anschluss', 'Lautstärke', 'Gewicht mit Zubehör'],
       }),
       zwei: () => ruhe('fraese', () => FNETZ.grob(fraeseStill)), // (coarse: one passes by; watched at work it is fine – gg/gg_fertigung_fraese.js)
       auf: aufbau(
@@ -148,7 +181,7 @@ export const FERTIGUNG = (() => {
             'Motor, Wechsler und Magazin',
             'Den Wechsler mit dem Motor in die 43-mm-Klemmung setzen und den Hebel schließen. Die hinterste Tischplatte gegen das Magazin tauschen. Kompressor auf 8 bar stellen, die blauen Schläuche einstecken.',
             'Der Wechsler greift einen leeren Halter und lässt ihn wieder los, ohne dass er kippt.',
-            'Den Fräser in der Hand halten, wenn Luft anliegt. Halter immer von unten in den Wechsler führen, ohne Fräser.',
+            'Beim Probieren einen Halter mit Fräser nehmen. Lässt der Wechsler los, liegt die Schneide in der Hand.',
             { minuten: 60, werkzeug: ['Innensechskant'], leute: 1 }
           ),
           s3(
@@ -175,9 +208,11 @@ export const FERTIGUNG = (() => {
           ),
         ]
       ),
+      // stand and frame, the gantry with its bows, the screen on its arm
       cols: [
-        [-0.42, 0.42, -0.5, 0.52, 0, 0.84],
-        [-0.42, 0.42, -0.5, -0.05, 0.84, 1.4],
+        [-0.41, 0.41, -0.48, 0.54, 0, 0.84],
+        [-0.4, 0.42, -0.3, 0.12, 0.84, 1.5],
+        [0.38, 0.72, 0.3, 0.65, 0.55, 1.3],
       ],
     }
   );
@@ -282,7 +317,7 @@ export const FERTIGUNG = (() => {
     }
   );
   // (at rest it waits over the magazine behind it, its yoke out of everybody's way)
-  const ARMP = [0.02, -0.74, 1.4];
+  const ARMP = [-0.04, -0.75, 1.446];
   mach(
     'fert-arm',
     'Greifarm auf Säule',
@@ -361,6 +396,67 @@ export const FERTIGUNG = (() => {
           f3: 'Ölige Tücher zusammengeknüllt liegen lassen.',
           z3: ['Trichter'],
           s3: 'Tücher mit Leinöl können sich selbst entzünden: ausbreiten oder in die geschlossene Blechdose.',
+        }
+      ),
+    }
+  );
+  // V28 (Falko, 23.12.2026, 22:08): „Das Räuchern, das machen wir mit Ammoniaklösung bzw. Salmiakgeist in einer Box.“
+  const kisteN = o => (o && o.gross === 'ja' ? 24 : 12);
+  mach(
+    'fert-raeucherkiste',
+    'Räucherkiste',
+    'oel',
+    'Fertig geschliffene Eichenbretter stehen über Nacht darin, unten eine Schale Salmiakgeist: Sie werden dunkelbraun, tief ins Holz hinein.',
+    {
+      wahl: [
+        {
+          k: 'gross',
+          name: 'Platz für',
+          def: 'nein',
+          opt: [
+            { id: 'nein', name: '12 Bretter' },
+            { id: 'ja', name: '24 Bretter', text: 'mit Einschub' },
+          ],
+        },
+      ],
+      masse: o => ({ w: r2(FMBLOCK.KISTE(kisteN(o)).w + 0.06), d: 0.7, h: 0.75 }),
+      frei: o => {
+        const w = FMBLOCK.KISTE(kisteN(o)).w;
+        return { flaechen: vorn(w, 0.7), op: [0, 0.8], ein: [0, 0.3], aus: [0, 0.3], lang: 0.6 };
+      },
+      technik: o => tech({ kg: kisteN(o) > 12 ? 48 : 28, preis: kisteN(o) > 12 ? [120, 240] : [60, 130] }),
+      netze: o =>
+        ruhe('kiste' + kisteN(o), () => {
+          const n = kisteN(o),
+            K = FMBLOCK.KISTE(n),
+            N = FMBLOCK.kiste({ n });
+          return lege([
+            [N, 'fest'],
+            [N, 'front'],
+            [N, 'klappe', [0, K.d / 2, K.z0 + K.wand + 0.12]],
+            [N, 'deckel', [0, -K.d / 2 - 0.008, K.z0 + K.h]],
+          ]);
+        }),
+      cols: [[-0.62, 0.62, -0.33, 0.33, 0, 0.74]],
+      auf: kurz(
+        0.3,
+        'Kasten',
+        'Deckel und Klappe',
+        'Ein Kasten aus Sperrholz, innen geleimt, damit kein Gas hinausgeht. Ein Rost hält die Bretter auf der Kante, mit Abstand.',
+        'Der Deckel liegt auf einer Gummidichtung. Unten vorn ist eine Klappe, durch sie schiebt man die Schale erst hinein, wenn der Deckel zu ist.',
+        {
+          w1: 'Den Kasten aus Sperrholz leimen und schrauben, den Rost einhängen.',
+          a1: 'Gegen das Licht halten: Durch keine Fuge darf es hell scheinen.',
+          f1: 'Beschläge aus Messing oder Kupfer nehmen. Ammoniak frisst sie an.',
+          w2: 'Dichtung ringsum kleben, Deckel mit Scharnieren und zwei Spannverschlüssen anbringen, Klappe einsetzen.',
+          a2: 'Der Deckel drückt die Dichtung überall ein wenig zusammen.',
+          f2: 'Die Kiste ins Haus stellen.',
+          t3: 'Draußen aufstellen, räuchern',
+          w3: 'Bretter auf die Kante stellen, Deckel zu, dann die Schale mit Salmiakgeist durch die Klappe schieben. Am nächsten Tag öffnen und zurücktreten.',
+          a3: 'Atemschutz mit Filter K, dichte Brille, Handschuhe. Der Wind trägt das Gas weg von Haus und Nachbarn.',
+          f3: 'Hineingreifen, bevor das Gas abgezogen ist.',
+          m3: 30,
+          s3: 'Salmiakgeist und seine Dämpfe verätzen Augen und Lunge. Nur draußen, nie allein, Kinder und Tiere fern.',
         }
       ),
     }

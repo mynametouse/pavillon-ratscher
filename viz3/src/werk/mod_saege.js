@@ -5,6 +5,7 @@
 //   kopf(S, o)      the carriage with posts, crank and push bar: runs along x, its zero is the plane of the blade (the blade cuts towards −x)
 //   einheit(S, o)   what goes up and down on the posts: wheels under their cover, blade, guides, engine; its zero is the blade
 //   o = { l: rails in m, durch: largest log in cm, antrieb: 'benzin' | 'strom', stand: 'kloetze' | 'fuesse' | 'fahrgestell' }
+//   (V28: tief: stops let down and clamps taken off – for a block that stands in a low frame, gg/gg_fertigung_block.js)
 // Heights as today: rails up to 0.44, bunks up to 0.50, gauge 0.90. S: MODFORM.sammler().
 import { MODFORM } from './mod_form.js';
 export const MODSAEGE = (() => {
@@ -86,13 +87,13 @@ export const MODSAEGE = (() => {
       if (i % 2 === 0 || baenke.length < 4) {
         const y = -0.355;
         S.kasten('orange', q + 0.028, q + 0.082, y - 0.028, y + 0.028, 0.38, 0.52, { k: 0 });
-        S.zyl('chrom', [q + 0.055, y, 0.4], 0.0165, 0.46, { seg: 9, offen: true });
-        S.dreh('kunst', [q + 0.055, y, 0.853], [[0.021, 0], [0.021, 0.018], [0.014, 0.026], [0, 0.026]], { seg: 9 }); // prettier-ignore
+        S.zyl('chrom', [q + 0.055, y, 0.4], 0.0165, o.tief ? 0.115 : 0.46, { seg: 9, offen: true });
+        S.dreh('kunst', [q + 0.055, y, o.tief ? 0.508 : 0.853], [[0.021, 0], [0.021, 0.018], [0.014, 0.026], [0, 0.026]], { seg: 9 }); // prettier-ignore
         S.zyl('zink', [q + 0.082, y, 0.47], 0.006, 0.03, { ax: 'x', seg: 6, offen: true });
         S.kasten('zink', q + 0.11, q + 0.119, y - 0.03, y + 0.03, 0.465, 0.475, { k: 0 });
       }
       // a clamp in front: sleeve, arm, spindle with a cross handle
-      if (i % 2 === 1 || baenke.length < 4) {
+      if (!o.tief && (i % 2 === 1 || baenke.length < 4)) {
         const y = 0.35,
           k = q - 0.055;
         S.kasten('orange', k - 0.027, k + 0.027, y - 0.028, y + 0.028, 0.38, 0.52, { k: 0 });

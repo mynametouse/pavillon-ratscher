@@ -1,0 +1,5 @@
+# feat/natur-v28: so macht Falko die Bretter wirklich (Lead) – Block, Blockbandsäge, Fräse mit Besäumen, Räucherkiste; dazu Kette, Entwurf, Aufstellen
+natur_fertigung:block
+natur_fertigung:fraese
+natur_fertigung:kette,brett
+natur_fertigung:einrichten
