@@ -1129,7 +1129,7 @@ export const GB3D = (() => {
       const key = 'gbau:' + L.it.id + ':' + d.key,
         h = d.z1 - d.z0,
         leaf = d.ln
-          ? GBLINBILD.torblatt(d) // natur-linien: … in the make of its fence
+          ? GBLINBILD.torblatt(d, m => mat(m, o)) // natur-linien: … in the make of its fence
           : d.tor
             ? torLeaf(d.w, h, o, d.dir) // garten-zaeune (V21e): a gate's leaf of pales
             : d.glass
@@ -1137,15 +1137,17 @@ export const GB3D = (() => {
               : boardLeaf(d.w, h, { mat: mat(o.wand === 'deckel' ? 'fassV' : 'fassH', o) }),
         [hx, hy] = toSite(r, d.x, d.y),
         rt = d.dreh ? gedreht(r, { x: d.x, y: d.y, w: d.dreh }) : r, // natur-linien: a gate somewhere along a curve
-        a = [d.dir * rt.c, d.dir * rt.s];
+        a = [d.dir * rt.c, d.dir * rt.s],
+        // natur-linien: it hangs over the ground at its own place, the higher of its two sides
+        gz = d.ln ? Math.max(ground(hx, hy), ground(hx + a[0] * d.w, hy + a[1] * d.w)) : L.gz;
       const D = hingeDoor(key, leaf, {
         hx,
         hy,
         a,
         w: d.w,
         sign: d.sign,
-        z0: L.gz + d.z0,
-        z1: L.gz + d.z1,
+        z0: gz + d.z0,
+        z1: gz + d.z1,
         thick: 0.06,
       });
       D.label = d.tor ? 'Tor' : 'Tür';
@@ -1215,13 +1217,14 @@ export const GB3D = (() => {
           MC_.push(COL.length);
           COL.push([0, 0, 0, 0, 0, -1, 'gbau', null, null, null]);
         }
-        const e = COL[MC_[nc++]];
+        const e = COL[MC_[nc++]],
+          gz = c[6] && c[6].b ? ground(...toSite(L.r, c[6].x, c[6].y)) : L.gz; // natur-linien: a field of a long fence stands on its own ground
         e[0] = c[0];
         e[1] = c[1];
         e[2] = c[2];
         e[3] = c[3];
-        e[4] = L.gz + c[4];
-        e[5] = L.gz + c[5];
+        e[4] = gz + c[4];
+        e[5] = gz + c[5];
         e[9] = c[6] ? gedreht(L.r, c[6]) : L.r; // echt-bauen baukasten: a wall standing askew in its thing
       }
       for (const w of L.B.walks) {

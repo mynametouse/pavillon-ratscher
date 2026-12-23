@@ -78,6 +78,10 @@ def rezept(e):
         if e['schicht'] in ('strauch', 'kletter'):
             return dict(dreh=0, el=18, fov=30)
         return dict(dreh=0, el=30, fov=30, gruppe=5, frei=True, monat=MONAT.get(e['id'], 0), eng=ENG.get(e['id'], 1))
+    if e.get('typ', e['id']) in ('zaun-frei', 'hecke-frei', 'mauer-frei'):
+        # natur-linien: a swinging line seen more from the front; low ones from higher up, over the grass before them
+        h = (e.get('o') or {}).get('h', e['h'])
+        return dict(dreh=34, el=31 if h < 0.6 else 17, fov=30)
     if e['gruppe'] == 'Hecken und Zäune':
         return dict(dreh=60, el=18, fov=30)       # along their length, at an angle
     if e['id'] == 'wiese':

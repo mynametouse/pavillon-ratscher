@@ -5,7 +5,7 @@
 // compiled before the first line stands; then both programs are warmed up at once.
 //   GBLINBILD.mat(key)       the material of a part of gb_linie*.js: ln_holz, ln_rinde, ln_stein, ln_laub:<art>, ln_kern:<art>, ln_bluet:<time>, ln_beere:<time>
 //                            art: how its leaves go through the year – hb hornbeam (keeps its dry leaves), ig evergreen, so and sk bare in winter
-//   GBLINBILD.torblatt(d)    a gate's leaf (gb_linie.js torblatt) as a group for core/geo.js hingeDoor
+//   GBLINBILD.torblatt(d, holen)   a gate's leaf (gb_linie.js torblatt) as a group for core/geo.js hingeDoor
 //   GBLINBILD.jahr(doy)      the leaves in the colours of that day
 import * as THREE from 'three';
 import { BASE } from '../core/head.js';
@@ -157,10 +157,10 @@ export const GBLINBILD = (() => {
     g.setAttribute('color', new THREE.BufferAttribute(p.col, 3));
     return g;
   }
-  function torblatt(d) {
+  // (holen: the planner's own materials – a wire gate has the steel and the mesh of its fence)
+  function torblatt(d, holen) {
     const G = new THREE.Group();
     for (const { m, N } of GBLINIE.torblatt(d, d.dir < 0 ? -1 : 1)) {
-      if (!N.p.length) continue;
       const me = new THREE.Mesh(
         geoVon({
           pos: new Float32Array(N.p),
@@ -168,9 +168,10 @@ export const GBLINBILD = (() => {
           uv: new Float32Array(N.t),
           col: new Float32Array(N.c),
         }),
-        mat(m)
+        m.startsWith('ln_') || !holen ? mat(m) : holen(m)
       );
-      me.castShadow = me.receiveShadow = true;
+      me.castShadow = m !== 'maschen';
+      me.receiveShadow = true;
       G.add(me);
     }
     return G;

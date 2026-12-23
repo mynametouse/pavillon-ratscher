@@ -17,13 +17,14 @@ for (const fund of ['punkt', 'schraub', 'platten', 'beton']) HAUS_VAR.push({ fun
 for (const deck of ['schindel', 'pappe', 'blech', 'well', 'ziegel', 'gruen']) HAUS_VAR.push({ deck, neig: deck === 'gruen' ? 15 : 25, dach: deck === 'gruen' ? 'pult' : 'sattel' });
 const variants = T => (T.kind === 'haus' ? [{}, ...HAUS_VAR, { w: T.lim.w[1], d: T.lim.d[1] }, { w: T.lim.w[0], d: T.lim.d[0] }] : [{}, { w: T.lim.w[1], d: T.lim.d[1], h: T.lim.h[1] }, { w: T.lim.w[0], d: T.lim.d[0], h: T.lim.h[0] }, { dach: 'sattel', first: 'traufe' }, { dach: 'pult', regen: true }]);
 
-test('every part and every list row of every type is in exactly one phase; areas, hedges and fences have none', () => {
+// (natur-linien, 23.12.2026: hedges, fences and walls along a curve bring steps of their own – B.phasen – and keep the same laws)
+test('every part and every list row of every type is in exactly one phase; areas, hedges and fences have none unless they bring their own', () => {
   for (const T of GBKAT.TYPEN)
     for (const o of variants(T)) {
       const B = GBBAU.build(T.id, o),
         P = GBAUFBAU.phasen(T.id, o),
         tag = T.id + ' ' + JSON.stringify(o);
-      if (T.fl) {
+      if (T.fl && !B.phasen) {
         assert.deepEqual(P, [], tag + ': an area has no phases');
         assert.ok(B.parts.every(p => p.ph === 0) && B.list.every(e => e.ph === 0), tag + ': no phase in an area\'s parts');
         continue;
@@ -63,7 +64,7 @@ test('houses and open buildings: the phases a carpenter builds in, small things 
   assert.equal(GBAUFBAU.phasen('sauna', {}).at(-1).name, 'Innenausbau und Ofen');
   assert.deepEqual(GBAUFBAU.phasen('hochbeet', {}).map(p => p.name), ['Kasten', 'Füllung', 'Bepflanzung']);
   assert.deepEqual(GBAUFBAU.phasen('gartenbank', {}).map(p => p.name), ['Seitenteile', 'Sitz und Lehne']);
-  for (const T of GBKAT.TYPEN.filter(T => !T.fl)) {
+  for (const T of GBKAT.TYPEN.filter(T => !T.fl || GBBAU.build(T.id, {}).phasen)) {
     const n = GBAUFBAU.phasen(T.id, {}).length;
     assert.ok(T.kind === 'klein' ? n === 2 || n === 3 : n >= 4 && n <= 8, T.id + ' has ' + n + ' phases');
     for (const o of variants(T)) {

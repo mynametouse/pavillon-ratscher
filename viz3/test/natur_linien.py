@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 
 port = sys.argv[1]
+ALLES = len(sys.argv) > 2 and sys.argv[2] == 'alle'
 OUT = lib.out('natur_linien')
 ck = lib.Checks('natur_linien')
 GPU = """(() => { const pat = P => { if (!P) return; const g = P.prototype.getParameter; P.prototype.getParameter = function (p) {
@@ -69,27 +70,30 @@ with lib.browser() as b:
         ZX, ZY = 1.0, -21.0
         f = lambda b: json.dumps({'p': SCHWUNG, 'b': b})
         ALLE = [('zaun-frei', z, {'zaun': z, 'tor': 7}, h) for z, h in J("Object.keys(GBLINIE.ZAEUNE).map(z => [z, 1.05])")] + \
-               [('hecke-frei', h, {'hecke': h}, {'schnitt': 1.5, 'wolke': 1.3, 'buchs': 0.35}.get(h, 1.0)) for h in J("Object.keys(GBLINIE.HECKEN)")] + \
+               [('zaun-frei', 'rosen', {'zaun': 'lattenzaun', 'ranke': 'rosen', 'tor': 7}, 1.1)] + \
+               [('hecke-frei', h, {'hecke': h}, {'schnitt': 1.5, 'wolke': 1.3, 'buchs': 0.35, 'wild': 1.8, 'lavendel': 0.45}.get(h, 1.05)) for h in J("Object.keys(GBLINIE.HECKEN)")] + \
                [('mauer-frei', m, {'mauer': m, 'stein': st or 'sand', 'wuchs': 'viel' if m == 'kalk' else 'etwas'}, h) for m, st, h in J("Object.entries(GBLINIE.MAUERN).map(([k, m]) => [k, m.stein, m.h[1]])")]
         T, teuer = {}, []
         for typ, art, o, h in ALLE:
-            br = {'buchs': 0.32, 'wolke': 1.0, 'lavendel': 0.5, 'wild': 1.6}.get(art, 0.5 if typ == 'mauer-frei' else 0.7)
+            br = {'buchs': 0.32, 'wolke': 1.0, 'lavendel': 0.45, 'wild': 1.6, 'benjes': 0.9}.get(art, 0.5 if typ == 'mauer-frei' else 0.7)
             i = E(f"GBAU.add('{typ}', {ZX}, {ZY}, {{ az: 90, o: Object.assign({json.dumps(o)}, {{ h: {h}, f: {f(br)} }}) }})")
             steps(8)
             E("GG.waehle(null)")
             steps(3)
             E("(async () => { for (let i = 0; i < 100; i++) { if ([...GBLINBILD.M.values()].every(m => !m.map || (m.map.image && m.map.image.width))) return; await new Promise(r => setTimeout(r, 100)); } })()")
             T[art] = J(f"LT.teile({i})")
-            bild(f'{art}_fern', ZX - 3.6, ZY - 5.2, ZX + 0.8, ZY + 0.2)
-            bild(f'{art}_nah', ZX - 0.6, ZY - 2.2, ZX + 0.5, ZY, zh=0.55, fov=50)
-            if typ == 'zaun-frei':
+            # (every kind near; far and at the gate with ‚natur_linien:alle‘ – a picture takes this machine half a minute)
+            bild(f'{art}_nah', ZX - 1.6, ZY - 3.0, ZX + 0.6, ZY, zh=0.6 if h > 0.6 else 0.2, fov=52)
+            if ALLES or art in ('trocken', 'wild'):
+                bild(f'{art}_fern', ZX - 3.6, ZY - 5.8, ZX + 0.8, ZY + 0.2)
+            if typ == 'zaun-frei' and ALLES:
                 bild(f'{art}_tor', *J(f"LT.bei({i}, 5.6, -2.6)"), *J(f"LT.bei({i}, 7, 0)"), zh=0.5)
             k = J("LT.zaehl()")
             teuer.append([art, k['calls'], k['tris'], k['shCalls'], k['programs']])
             E(f"GBAU.remove({i})")
             steps(4)
-        ck('every kind of fence, hedge and wall stands: at most five meshes, each with colours of its own or a covering’s, pictures loaded',
-           all(T[a] and 1 <= T[a]['n'] <= 5 and all(q['bild'] for q in T[a]['teile'].values()) and any(q['farbe'] for q in T[a]['teile'].values()) for _, a, _, _ in ALLE), json.dumps(T)[:1500])
+        ck('every kind of fence, hedge and wall stands: at most nine meshes (a flowering hedge: what flowers in one month is one), each with colours of its own or a covering’s, pictures loaded',
+           all(T[a] and 1 <= T[a]['n'] <= (9 if a in ('wild', 'benjes') else 6 if a == 'rosen' else 5) and all(q['bild'] for q in T[a]['teile'].values()) and any(q['farbe'] for q in T[a]['teile'].values()) for _, a, _, _ in ALLE), json.dumps(T)[:1500])
         ck('its length is the way’s, not its box’s', all(T[a] and abs(T[a]['lang'] - 11.7) < 0.3 for _, a, _, _ in ALLE), json.dumps({a: T[a] and T[a]['lang'] for _, a, _, _ in ALLE}))
         print('cost', json.dumps({'without': k0, 'with': teuer}), flush=True)
         # (two programs for wood, bark, stone and for leaves, two to three for the bark strip of natur-wege, one or two for the plants of natur-flaechen in the joints)

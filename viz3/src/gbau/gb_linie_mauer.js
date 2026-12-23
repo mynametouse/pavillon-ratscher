@@ -413,6 +413,22 @@ export const LINIENMAUER = W => {
       zeit: { auf: [95, 150], bl: [], ab: [400, 401], wi: 'gruen' },
       weich: 0.2,
     },
+    // a tuft of the lawn that nobody mows there
+    ln_gras: {
+      h: 0.15,
+      b: 0.24,
+      bau: 'gras',
+      halme: 34,
+      fuss: 0.05,
+      breit: 0.0042,
+      lang: 1,
+      steil: 1.15,
+      bogen: 0.95,
+      gruen: '#53702f',
+      spitzen: '#8da04e',
+      zeit: { auf: [62, 120], bl: [], ab: [400, 401], wi: 'gruen' },
+      weich: 0.5,
+    },
     ln_moos: {
       h: 0.022,
       b: 0.17,
@@ -465,7 +481,18 @@ export const LINIENMAUER = W => {
             a = s * (halb(v) + d);
           return [q.x + q.nx * a, q.y + q.ny * a, v];
         },
-        L = GBGEL.lagen(Z, von, bis, seed + (s > 0 ? 0 : 500), { welle: wall ? 0.03 : 0.015, grob: wall ? 0.75 : 1 });
+        // laid in stretches of seven metres that are toothed into each other (no joint over a joint there either)
+        m7 = Math.max(1, Math.ceil(G / 7)),
+        zahn = i => (i % 2 ? 0.095 : -0.095),
+        L = Array.from({ length: m7 }, (_, c) =>
+          GBGEL.lagen(
+            Z,
+            c ? i => (G * c) / m7 + zahn(i) : von,
+            c < m7 - 1 ? i => (G * (c + 1)) / m7 + zahn(i) : bis,
+            seed + (s > 0 ? 0 : 500) + c * 977,
+            { welle: wall ? 0.03 : 0.015, grob: wall ? 0.75 : 1 }
+          )
+        ).flat();
       for (const l of L) {
         const binder = !wall && l.i === Math.max(1, Math.floor(n / 2));
         let ab = 0.6 + (s > 0 ? 0 : 0.5);
@@ -556,42 +583,85 @@ export const LINIENMAUER = W => {
         for (const j of [0, 1, 2, 0, 2, 3]) ecke(NS, ...E[j]);
       }
     }
-    // ---- a stone through the wall at each end of every course, long and short by turns ----
+    // ---- the ends: head stones, reaching long and short into the wall by turns – one through all of it, two or three beside each other ----
     for (const e of [0, 1]) {
       const q = Wg.at(e ? G : 0),
         sg = e ? 1 : -1;
+      let vorher = [];
       for (let i = 0; i < n; i++) {
-        const k = seed + 900 + i * 5 + e,
+        const k = seed + 900 + i * 11 + e * 5,
           y0 = halb(Z[i]),
-          y1 = halb(Z[i + 1]);
-        stein(
-          NS,
-          GBGEL.umriss(
-            -y0,
-            -y1,
-            y0,
-            y1,
-            () => Z[i],
-            () => Z[i + 1],
-            k
-          ),
-          (c, v, d) => [q.x + q.nx * c + q.tx * sg * d, q.y + q.ny * c + q.ty * sg * d, v],
-          {
-            k,
-            d0: -koepfe[e][i] + 0.008,
-            d1: -0.008 * rnd(k, 15),
-            r: FO.r * 1.3,
-            w: FO.rund ? 0.05 : 0.014,
-            rau: FO.rau,
-            fein: fein || 0.14,
-            mitte: true,
-            ton: steinTon(S, k),
-            um: !e,
-            seite: [0.94, 0.86],
-            fleck: (c, v, nz) => fleck(c + (e ? G : 0), v, nz),
-          }
-        );
-        steine++;
+          y1 = halb(Z[i + 1]),
+          breit = y0 + y1,
+          hoch = Z[i + 1] - Z[i],
+          // joints across, never above those of the course below
+          m = FO.rund
+            ? clamp(Math.round(breit / 0.34 - (i % 2 ? 0.5 : 0)), 1, 4)
+            : breit < 0.4
+              ? 1
+              : i % 2
+                ? 1 + (rnd(k, 16) < 0.3 ? 1 : 0) + (breit > 0.85 ? 1 : 0)
+                : 2 + (breit > 0.62 && rnd(k, 16) < 0.4 ? 1 : 0),
+          FU = [];
+        for (let z = 1; z < m; z++) {
+          let t = (z + 0.32 * pm(k + z, 17)) / m;
+          for (const o of vorher) if (Math.abs(t - o) * breit < 0.09) t = o + ((t < o ? -1 : 1) * 0.1) / breit;
+          FU.push(clamp(t, 0.16, 0.84));
+        }
+        FU.sort((a, b) => a - b);
+        vorher = FU;
+        const T_ = [0, ...FU, 1];
+        for (let z = 0; z < m; z++) {
+          const kk = k + z * 1.7,
+            [ta, tb] = [T_[z], T_[z + 1]];
+          stein(
+            NS,
+            GBGEL.umriss(
+              mix(-y0, y0, ta),
+              mix(-y1, y1, ta),
+              mix(-y0, y0, tb),
+              mix(-y1, y1, tb),
+              () => Z[i] + 0.004 * pm(kk, 18),
+              () => Z[i + 1] - hoch * 0.05 * rnd(kk, 19),
+              kk
+            ),
+            (c, v, d) => [q.x + q.nx * c + q.tx * sg * d, q.y + q.ny * c + q.ty * sg * d, v],
+            {
+              k: kk,
+              d0: -koepfe[e][i] + 0.008,
+              d1: 0.014 * pm(kk, 15),
+              r: FO.r * 1.3,
+              w: FO.rund ? 0.05 : 0.016,
+              rau: FO.rau * 1.3,
+              rund: FO.rund,
+              fein: fein || 0.14,
+              mitte: true,
+              ton: steinTon(S, kk),
+              um: !e,
+              seite: m > 1 && z > 0 && z < m - 1 ? undefined : [0.92, 0.8],
+              fleck: (c, v, nz) => fleck(c + (e ? G : 0), v, nz),
+            }
+          );
+          steine++;
+        }
+        // what lies behind their joints
+        for (const c of FU) {
+          const E = [
+            [c - 0.05, Z[i] + 0.01],
+            [c + 0.05, Z[i] + 0.01],
+            [c + 0.05, Z[i + 1] - 0.01],
+            [c - 0.05, Z[i + 1] - 0.01],
+          ].map(([t, v]) => {
+            const y = mix(-y0, y0, t);
+            return [
+              [q.x + q.nx * y - q.tx * sg * 0.06, q.y + q.ny * y - q.ty * sg * 0.06, v],
+              [q.tx * sg, q.ty * sg, 0],
+              [y, v],
+              [0.13, 0.13, 0.13],
+            ];
+          });
+          for (const z of e ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) ecke(NS, ...E[z]);
+        }
       }
     }
     // ---- on top: slabs laid across, no two alike – or earth, held by the boulders ----
@@ -701,8 +771,8 @@ export const LINIENMAUER = W => {
             a = pm(k, 1) * (halb(H) - 0.12),
             z = rnd(k, 2),
             art =
-              z < 0.36
-                ? 'w_boden'
+              z < 0.4
+                ? 'ln_gras'
                 : z < 0.5
                   ? 'thymian'
                   : z < 0.62
@@ -734,11 +804,20 @@ export const LINIENMAUER = W => {
             a = s * (T / 2 + 0.03 + 0.05 * rnd(k, 1)),
             z = rnd(k, 2);
           gruen.push({
-            art: z < 0.62 ? 'w_rispe' : z < 0.8 ? 'ln_farn' : z < 0.9 ? 'frauenmantel' : 'w_glockenblume',
+            art:
+              z < 0.4
+                ? 'ln_gras'
+                : z < 0.62
+                  ? 'w_rispe'
+                  : z < 0.8
+                    ? 'ln_farn'
+                    : z < 0.9
+                      ? 'frauenmantel'
+                      : 'w_glockenblume',
             x: q.x + q.nx * a,
             y: q.y + q.ny * a,
             z: 0,
-            h: (z < 0.62 ? 0.38 : 0.7) * (0.8 + 0.5 * rnd(k, 3)),
+            h: (z < 0.4 ? 0.9 : z < 0.62 ? 0.38 : 0.7) * (0.8 + 0.5 * rnd(k, 3)),
             k: k * 10 + 3,
           });
           u += (0.34 + 0.5 * rnd(k, 4)) / (wuchs > 2 ? 1.6 : 1);
@@ -825,7 +904,7 @@ export const LINIENMAUER = W => {
     B.bareForm = [];
     for (const [a, e] of ST) {
       for (const q of stuecke(Wg, a, e, 0.9))
-        K.C.push([-q.L / 2, q.L / 2, -T / 2, T / 2, 0, o.h, { x: q.x, y: q.y, w: q.w }]);
+        K.C.push([-q.L / 2, q.L / 2, -T / 2, T / 2, 0, o.h, { x: q.x, y: q.y, w: q.w, b: true }]);
       for (let s = a; s < e; s += T * 0.45) {
         const q = Wg.at(s);
         SCH.push([q.x, q.y, T * 0.62, 0.95]);
