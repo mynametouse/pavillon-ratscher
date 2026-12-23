@@ -545,6 +545,8 @@ export const INSREIN = (() => {
     // the holes of an insect hotel, the front of a hive: only for those who live there
     if (art === 'nest') return id === 'mauerbiene' ? 1 : 0;
     if (art === 'stock') return id === 'biene' ? 1 : 0;
+    // the bird bath: bees carry water home
+    if (art === 'traenke') return id === 'biene' ? 0.7 : 0;
     // the laid table: only for the wasp, and she comes for nothing else
     if (art === 'tisch' || id === 'wespe') return art === 'tisch' && id === 'wespe' ? 1 : 0;
     if (id === 'mauerbiene') return OBST.test(art) ? 0.6 : 0.12 * lockt(art, 'biene');

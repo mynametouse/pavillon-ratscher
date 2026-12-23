@@ -10,7 +10,7 @@
 import sys, os, time, json, base64, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
-from natur_insekten_hilfe import HELP, speicher as _speicher
+from natur_insekten_hilfe import HELP, bis, speicher as _speicher
 
 port = sys.argv[1]
 OUT = lib.out('natur_insekten')
@@ -184,6 +184,17 @@ with lib.browser() as b:
         drin += E('INSEKTEN.debug.tiere().filter(t => t.imHaus).length')
     ck('nobody flies through a wall', drin == 0, f"{drin} of {E('INSEKTEN.debug.tiere().length') * 60} looks")
     E("for (const k of ['biene', 'weissling', 'hummel']) INSEKTEN.debug.zwinge(k, null); 0")
+
+    # ---- April: mason bees at an insect hotel, at the holes that are really drawn (felt out by rays) ----
+    hx, hy = r[0] + 0.2, r[1] + 1.9
+    E(f"NI.tag(4, 22, 12, 30); GBAU.add('insektenhotel', {hx}, {hy}, {{ az: 270 }}); GBAU.select(0); GAME.view({r[0]}, {r[1]}, 1.62, 0, -14, 50); INSEKTEN.debug.zwinge('mauerbiene', 6); INSEKTEN.debug.neu(); 0")
+    da = bis(E, "INSEKTEN.S.orte.some(o => o.art === 'nest')")
+    N = J("INSEKTEN.S.orte.filter(o => o.art === 'nest').map(o => [o.x, o.y, o.z, o.n[1]].map(v => +v.toFixed(2)))")
+    ck('the holes of the insect hotel are found where they are drawn', da and len(N) >= 8 and all(o[3] < -0.85 for o in N), f'{len(N)} {N[:3]}')
+    bis(E, "INSEKTEN.S.tiere.some(a => a.id === 'mauerbiene' && a.st === 'sitz' && a.site && a.site.art === 'nest')")
+    nah('34_mauerbiene_hotel', "t.id === 'mauerbiene' && t.st === 'sitz' && t.art === 'nest'", 0.2, 34)
+    speicher('35_insektenhotel', E(f"(() => {{ const g = KERN.ground({hx}, {hy}); return NI.bild({hx} + 0.45, {hy} - 1.2, g + 1.35, {hx}, {hy}, g + 1.0, 50); }})()"))
+    E("INSEKTEN.debug.zwinge('mauerbiene', null); 0")
 
     # ---- when nobody flies ----
     def nichts(name):

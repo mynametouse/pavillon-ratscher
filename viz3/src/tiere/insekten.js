@@ -71,10 +71,11 @@ export const INSEKTEN = (() => {
       letzt: 0,
       frisch: true,
       // what INSORTE found round one: water, stalks over it, what smells, lamps that burn
-      um: { nass: [], halm: [], dung: [], lampe: [], gras: 0 },
+      um: { nass: [], halm: [], dung: [], lampe: [], nist: [], gras: 0 },
       schwarm: [],
       strasse: null,
       rast: new Map(),
+      nest: new Map(),
       mueckeT: 25,
       nah: false,
       hx: NaN,
@@ -542,7 +543,9 @@ export const INSEKTEN = (() => {
     const L = [];
     ausNetzen(L, x, y, 9);
     ausRasen(L, x, y, 8, doy);
-    for (const o of INSORTE.nester(x, y, 9)) L.push(o);
+    // insect hotels, hives, bird baths: where on them, tasten() has felt out (or will in a moment)
+    S.um.nist = INSORTE.nisthilfen(x, y, 9);
+    for (const q of S.um.nist) for (const o of (S.nest.get(q.key) || {}).L || []) L.push(o);
     for (const o of INSORTE.baeume(x, y, 8)) L.push(o);
     if (I.aktiv('wespe', S.L)) for (const o of INSORTE.dung(x, y, 8)) if (o.art === 'tisch') L.push(o);
     for (const f of S.quellen)
@@ -804,7 +807,7 @@ export const INSEKTEN = (() => {
     herein('stechmuecke', false);
   }
   // ---------------- feeling out what stands there ----------------
-  // where a moth may sit beside a lamp that burns, how high the ants' road lies: what is drawn there is cut out once, a millisecond a frame, then asked by
+  // where a moth may sit beside a lamp that burns, how high the ants' road lies, where the holes of an insect hotel are: what is drawn there is cut out once, a millisecond a frame, then asked by
   // rays (INSORTE.schnitt). Called every frame, does something only when there is something new near by
   function tasten() {
     const Q = S.strasse,
@@ -831,6 +834,22 @@ export const INSEKTEN = (() => {
         Q.da = true;
         return;
       }
+    }
+    // the front of an insect hotel, the rim of a bird bath
+    for (const q of S.um.nist) {
+      let w = S.nest.get(q.key);
+      if (!w) {
+        if (S.nest.size > 24) S.nest.clear();
+        S.nest.set(q.key, (w = { L: [], da: false, schnitt: null }));
+      }
+      if (w.da) continue;
+      if (!w.schnitt) w.schnitt = INSORTE.schnitt(q.x, q.y, q.g + 0.9, 1.4);
+      if (!w.schnitt.weiter(1)) return;
+      w.L = INSORTE.front(q, w.schnitt);
+      w.schnitt = null;
+      w.da = true;
+      S.neu = true;
+      return;
     }
     for (const l of S.um.lampe) {
       if (!nah(l.x, l.y, 9)) continue;

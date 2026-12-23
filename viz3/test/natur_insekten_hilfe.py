@@ -1,6 +1,6 @@
 """natur-insekten: what both browser tests of the topic share (natur_insekten.py by day, natur_insekten_abend.py at the water and in the evening):
 the clock on a day and hour, the camera set by hand, the studio (every kind large on plain green), pictures as files."""
-import os, base64
+import os, base64, time
 
 HELP = """window.NI = {
   tag(m, d, h, min = 0) { if (!DN.active) GAME.setMode('auto'); DN.e0 = Math.floor(Date.UTC(2026, m - 1, d) / 864e5) - Math.floor(CLOCK.t / 1440); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + h * 60 + min; DN.update(true); },
@@ -44,3 +44,12 @@ def speicher(OUT, name, url):
     kopf, daten = url.split(',', 1)
     open(os.path.join(OUT, name + ('.png' if 'png' in kopf else '.jpg')), 'wb').write(base64.b64decode(daten))
     print('shot', name, flush=True)
+
+
+def bis(E, ausdruck, n=200):
+    """lets the garden run on in steps of a tenth of a second until the expression holds (the graphics card's answers and the cutting out take their time)"""
+    for i in range(n):
+        if E('!!(' + ausdruck + ')'): return True
+        E('GAME.step(0.1)')
+        time.sleep(0.04)
+    return False

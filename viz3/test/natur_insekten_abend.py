@@ -10,7 +10,7 @@
 import sys, os, time, json, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
-from natur_insekten_hilfe import HELP, speicher as _speicher
+from natur_insekten_hilfe import HELP, bis, speicher as _speicher
 
 port = sys.argv[1]
 OUT = lib.out('natur_insekten_abend')
@@ -61,7 +61,7 @@ with lib.browser() as b:
       return [p[0], p[1], Math.atan2(w[0] - p[0], w[1] - p[1]) * 57.2958, w[0], w[1], STREAM.WZ * STREAM.kD(t)]; })()""")
     stehe(ufer[0], ufer[1], ufer[2], -22)
     # (the graphics card's answer about the plants takes a moment the first time)
-    lib.until(pg, "INSEKTEN.stand().um.halm > 2 && INSEKTEN.S.tiere.some(a => a.id === 'pracht')", 30)
+    bis(E, "INSEKTEN.stand().um.halm > 2 && INSEKTEN.S.tiere.some(a => a.id === 'pracht')")
     st = J('INSEKTEN.stand()')
     print('brook', json.dumps({k: st[k] for k in ('lage', 'zahl', 'um', 'orte', 'sicht', 'nah', 'fern', 'ms', 'err')}), flush=True)
     ck('no error in the module', not st['err'], st['err'])
@@ -110,7 +110,7 @@ with lib.browser() as b:
     h = J('NI.hauswand()')
     if h:
         stehe(h[0], h[1], h[2], -35, 20)
-        lib.until(pg, 'INSEKTEN.S.strasse && INSEKTEN.S.strasse.da', 40)
+        bis(E, 'INSEKTEN.S.strasse && INSEKTEN.S.strasse.da')
         st = J('INSEKTEN.stand()')
         ck('ants on their road at the foot of the wall', st['um']['strasse'] >= 10, json.dumps(st['um']))
         speicher('44_ameisen', E("""(() => { const s = INSEKTEN.S.strasse; if (!s) return NI.bild(GAME.P.x, GAME.P.y, 1.6, GAME.P.x, GAME.P.y + 1, 0, 50);

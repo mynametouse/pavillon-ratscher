@@ -15,7 +15,8 @@
 //   INSORTE.busch(x, y)            0–1: is this a place with bushes, a hedge or tall herbs?
 //   INSORTE.blueten(key, im, sp, ze, c, r, farbe)   where the heads of a flower are in its picture (column c, row r of an atlas of sp × ze cells):
 //                                  [{ u, v (0–1, up), b (how wide, share of the cell), oben: 1 the upper edge of a head · 0 its side }]
-//   INSORTE.nester(x, y, r)        [{ x, y, z, n, r, art: 'nest' }] the holes of an insect hotel, the front of a hive
+//   INSORTE.nisthilfen(x, y, r)    insect hotels, hives and bird baths near by: [{ key, art: 'nest' | 'stock' | 'traenke', x, y, g, c, s, hx, hy }]
+//   INSORTE.front(q, schnitt)      where on one of these somebody lands, by rays: [{ x, y, z, n, r, art }]
 //   INSORTE.baeume(x, y, r)        places on the crowns of today's trees and shrubs that are in blossom now (garden/laub_jahr.js says which)
 //   INSORTE.ameisen(H, x, y)       a road along the foot of a wall near by: [[x, y], …], or null
 import * as THREE from 'three';
@@ -293,6 +294,7 @@ export const INSORTE = (() => {
       M = new THREE.Matrix4(),
       um = new THREE.Matrix4(),
       v = new THREE.Vector3();
+    let uebrig = 5000;
     const dazu = (g, P, m, beide) => {
       if (k.copy(g.boundingSphere).applyMatrix4(m).center.distanceTo(c) > k.radius + r) return;
       const X = g.index,
@@ -305,7 +307,9 @@ export const INSORTE = (() => {
       L.push({ P, X, m: m.elements.slice(), c: [v.x, v.y, v.z], r: r * um.getMaxScaleOnAxis(), von, bis, beide });
     };
     scene.traverseVisible(o => {
-      if (!o.isMesh || o.isSkinnedMesh || !(o.layers.mask & 1) || /^(insekten|bewuchs)/.test(o.name)) return;
+      // (the nets that draw many things together hold copies of what is found here anyway: gbau/gb_buendel.js, render/farb_buendel.js)
+      if (!o.isMesh || o.isSkinnedMesh || o.isBatchedMesh || !(o.layers.mask & 1)) return;
+      if (/^(insekten|bewuchs|buendel|farb:)/.test(o.name)) return;
       const g = o.geometry,
         P = g && g.attributes.position,
         m = Array.isArray(o.material) ? o.material[0] : o.material;
@@ -313,8 +317,11 @@ export const INSORTE = (() => {
       if (m.transparent || m.alphaTest > 0 || m.visible === false || m.colorWrite === false) return;
       if (!g.boundingSphere) g.computeBoundingSphere();
       if (!o.isInstancedMesh) return dazu(g, P, o.matrixWorld, m.side === THREE.DoubleSide ? 1 : 0);
-      // (boards, plates, stones of one kind)
-      if (o.count > 1500 || P.count > 3000) return;
+      // (boards, plates, stones of one kind; at most five thousand copies are looked at, only of what lies round here)
+      if (o.count > 1500 || P.count > 3000 || o.count > uebrig) return;
+      if (!o.boundingSphere) o.computeBoundingSphere();
+      if (k.copy(o.boundingSphere).applyMatrix4(o.matrixWorld).center.distanceTo(c) > k.radius + r) return;
+      uebrig -= o.count;
       for (let i = 0; i < o.count; i++) {
         o.getMatrixAt(i, M);
         dazu(g, P, M.premultiply(o.matrixWorld), m.side === THREE.DoubleSide ? 1 : 0);
@@ -473,35 +480,63 @@ export const INSORTE = (() => {
   }
 
   // ---------------- nesting places ----------------
-  function nester(x, y, r) {
+  function nisthilfen(x, y, r) {
     const L = [];
     for (const e of live()) {
-      const t = e.it.typ,
-        hotel = /insektenhotel/.test(t),
-        volk = !hotel && /bienen|beute/.test(t);
-      if ((!hotel && !volk) || hyp(e.it.x - x, e.it.y - y) > r) continue;
+      const t = String(e.it.typ),
+        art = /insektenh|nisthilf|wildbienen/.test(t)
+          ? 'nest'
+          : /bienen|beute/.test(t)
+            ? 'stock'
+            : /vogel(bad|tr)|traenke/.test(t)
+              ? 'traenke'
+              : '';
+      if (!art || hyp(e.it.x - x, e.it.y - y) > r) continue;
       const a = (e.it.az * Math.PI) / 180,
-        c = Math.sin(a),
-        s = Math.cos(a),
-        f = e.B.foot,
-        h = (e.B.o && e.B.o.h) || 1.6,
-        g = grund(e.it.x, e.it.y),
-        // the front is the local +y side
-        n = [-s, c, 0];
-      for (let i = 0; i < (hotel ? 26 : 8); i++) {
-        const lx = hotel ? (h01(i, 7) - 0.5) * 1.7 * f.hx : (h01(i, 7) - 0.5) * 0.3,
-          z = hotel ? h - 0.72 + h01(i, 8) * 0.5 : Math.min(0.55, h * 0.45),
-          ly = hotel ? 0.135 : f.hy + 0.01;
-        L.push({
-          x: e.it.x + lx * c - ly * s,
-          y: e.it.y + lx * s + ly * c,
-          z: g + z,
-          n,
-          r: 0.004,
-          art: hotel ? 'nest' : 'stock',
-          frei: 0,
-        });
+        f = e.B.foot;
+      L.push({
+        key: [t, e.it.x.toFixed(2), e.it.y.toFixed(2), Math.round(e.it.az)].join(),
+        art,
+        x: e.it.x,
+        y: e.it.y,
+        g: grund(e.it.x, e.it.y),
+        c: Math.sin(a),
+        s: Math.cos(a),
+        hx: f.hx,
+        hy: f.hy,
+      });
+    }
+    return L;
+  }
+  // the places themselves, by rays against what was cut out round it (S: INSREIN.schnitt): holes in the front (the local +y side), the flight board of a
+  // hive, the rim of a bird bath and the stone in it – whatever the model looks like
+  function front(q, S) {
+    const L = [],
+      an = (lx, ly) => [q.x + lx * q.c - ly * q.s, q.y + lx * q.s + ly * q.c],
+      n = [-q.s, q.c, 0];
+    if (q.art === 'traenke') {
+      let zm = -1e9;
+      for (let i = 0; i < 60; i++) {
+        const w = h01(i, 3) * 6.283,
+          d = Math.min(q.hx, q.hy) * Math.sqrt(h01(i, 4)) * 0.98,
+          p = an(Math.cos(w) * d, Math.sin(w) * d),
+          o = S.strahl(p[0], p[1], q.g + 2.2, 0, 0, -1, 2.15);
+        if (!o || o.n[2] < 0.7) continue;
+        zm = Math.max(zm, o.z);
+        L.push({ x: o.x, y: o.y, z: o.z, n: o.n, r: 0.004, art: 'traenke', frei: 0 });
       }
+      // (what sticks out of the water, not its bottom)
+      return L.filter(o => o.z > zm - 0.025).slice(0, 8);
+    }
+    const top = S.strahl(q.x, q.y, q.g + 3, 0, 0, -1, 2.9),
+      h = top ? top.z - q.g : 1,
+      hotel = q.art === 'nest';
+    for (let i = 0; i < 70 && L.length < (hotel ? 26 : 8); i++) {
+      const p = an((h01(i, 7) - 0.5) * (hotel ? 1.7 * q.hx : 0.3), q.hy + 0.5),
+        z = q.g + (hotel ? h * (0.4 + 0.44 * h01(i, 8)) : Math.min(0.55, h * 0.45) * (0.8 + 0.3 * h01(i, 8))),
+        o = S.strahl(p[0], p[1], z, -n[0], -n[1], 0, 0.52 + 2 * q.hy);
+      if (o && o.n[0] * n[0] + o.n[1] * n[1] > 0.85)
+        L.push({ x: o.x, y: o.y, z: o.z, n, r: 0.004, art: q.art, frei: 0 });
     }
     return L;
   }
@@ -582,7 +617,8 @@ export const INSORTE = (() => {
     wiese,
     busch,
     blueten,
-    nester,
+    nisthilfen,
+    front,
     baeume,
     ameisen,
     spitzen,
