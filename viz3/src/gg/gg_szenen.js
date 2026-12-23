@@ -187,7 +187,7 @@ export const GGSZENEN = (() => {
       h: t[3] || 6,
       r: 0.14 + (t[3] || 6) * 0.014,
       name: BAUM[t[4]] || 'dem Baum',
-      obst: t[4] === 'apple' || t[4] === 'cherry',
+      obst: ['apple', 'cherry', 'birne', 'pflaume'].includes(t[4]), // (v27-arten: the last two)
     }));
     // planned trees are trees too (as they will be)
     try {

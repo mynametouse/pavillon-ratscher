@@ -1162,16 +1162,17 @@ const F = {
       B.band({ P, r: [0.002, 0.0052, 0.005, 0.0012], zelle: 'stiel', f: ton('#7fa84a'), gl: 0.9 });
     }
     if (fein > 0.7)
-      for (let i = 0; i < round(14 * s.bl); i++) {
+      for (let i = 0; i < round((o.bluete ? 60 : 14) * s.bl); i++) {
         const a = i * 2.39996,
           t = R(),
-          c = [cos(a) * 0.12, t * hh, sin(a) * 0.12];
+          w = o.bluete ? 0.21 : 0.12, // (v27-arten: the scarlet ones stand out of the leaves on their stalks)
+          c = [cos(a) * w, t * hh, sin(a) * w];
         B.teller({
           c,
           n: [cos(a), 0.2, sin(a)],
-          r: 0.011,
+          r: o.bluete ? 0.026 : 0.011,
           zelle: 'erd_bluete',
-          f: s.v === 1 ? [0.95, 0.2, 0.12, 1] : [1, 1, 1, 1],
+          f: o.bluete || (s.v === 1 ? [0.95, 0.2, 0.12, 1] : [1, 1, 1, 1]),
           hoch: 0.3,
           seg: 5,
           gl: 0.4,
@@ -1330,6 +1331,7 @@ const F = {
   },
   // ---- kinds of the garden planner that used to stand there as another plant (gplan/gplan_3d.js KARTE) ----
   erbse: (B, s) => F.bohne(B, s, { h: 1.25, klein: 0.6, ton: [0.95, 0.98, 1.35] }),
+  feuerbohne: (B, s) => F.bohne(B, s, { bluete: [0.95, 0.16, 0.08, 1] }), // v27-arten: scarlet from top to bottom
   buschbohne(B, s) {
     const { R, fein } = s;
     B.ao = aoVon(0.4, 0.8, 0.24);
@@ -2551,6 +2553,7 @@ const M = {
   lauch: [0.55, 0.5],
   kartoffel: [0.55, 0.65],
   bohne: [2.1, 0.45],
+  feuerbohne: [2.1, 0.45],
   tomate: [1.5, 0.6],
   kuerbis: [0.55, 1.05],
   rhabarber: [0.65, 1.1],

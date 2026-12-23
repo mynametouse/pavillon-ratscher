@@ -183,6 +183,17 @@ if (J('!!window.GBFERN') && J('(RATSCHER.treeRecs || []).length') > 100) {
   E('SITEPLAN.applySite(JSON.parse(JSON.stringify(SITEPLAN.siteState()))); 0');
   ok('the plan of the site read again: the same trees', JSON.stringify(J('GBBEST.grundState()')) === JSON.stringify(vor), vor.length);
 }
+// ---- „Jahre“: what was set grows older with the garden, and is as before afterwards
+{
+  E(`GBBEST.grund([['neu', 0, 6, 10, 'linde', 6, 2], ['neu', 1, 12, 10, 'forsythie', 2.4, 1.4]]); GBBAUMART.jetzt(); 0`);
+  const hoehe = () => (E('GBBAUMART.jetzt(); 0'), J(`['linde', 'forsythie'].map(a => { const l = GBBAUMART.gruppe.children.filter(m => m.name.startsWith('Bestand: ' + a + ', Holz') && m.count)[0], Z = GBBAUMART.zustand().arten[a]; return Math.round(l.instanceMatrix.array[5] * Z.H * 100) / 100; })`)),
+    vor = hoehe();
+  E(`GGJAHREHEUTE.nimm(); GGJAHREHEUTE.zeige(10, 'normal'); 0`);
+  const nach = hoehe();
+  E(`GGJAHREHEUTE.gib(); 0`);
+  const wieder = hoehe();
+  ok('in ten years the young lime is a good two metres higher, the forsythia hardly; back again both are as before', vor[0] === 6 && nach[0] > 8 && nach[1] >= 2.4 && nach[1] < 3.4 && JSON.stringify(wieder) === JSON.stringify(vor), JSON.stringify([vor, nach, wieder]));
+}
 // ---- two hundred of them
 E(`window.L200 = []; for (let i = 0; i < 200; i++) L200.push(['neu', 1000 + i, Math.cos(i * 2.4) * (60 + i * 1.3), Math.sin(i * 2.4) * (60 + i * 1.3), ${JSON.stringify(arten)}[i % 12], 12, 4]); 0`);
 const laden = ms('GBBEST.grund(L200); GBBAUMART.jetzt(); 0'),

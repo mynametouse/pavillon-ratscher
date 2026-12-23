@@ -23,6 +23,9 @@ füllt sich, sobald die Modelle da sind (Bruchteil einer Sekunde nach dem Setzen
 **Früchte zum Pflücken:** Wer reifes Obst und Gemüse selbst an die Pflanzen hängt (`natur-ernte`), nimmt die gemalten Früchte mit `GBSTAUDE.fruechte(false)` ab (Tomate, Bohne, Kürbis, Erdbeere). Die Namen
 `k_tomate`, `k_salat` … aus `gplan/gp_ernte_arten.js` sind bekannt und zeigen dieselben Modelle.
 
+**V27, Pflanzen des Waldgartens:** 21 Arten standen als eine andere Pflanze da (Giersch, Kümmel, Süßdolde und Mädesüß als dieselbe Schafgarbe, Sauerampfer als Mangold, Knoblauchsrauke als Phlox). Sie haben jetzt je eine Zeile in `gb_gruen_arten.js`
+(Block `v27-arten`) und nutzen den Bauplan von `gb_gruen.js`; die Feuerbohne ist die Stangenbohne mit roten Blüten. Karten: `python3 tools/garten/stauden_karten.py --kb 12 giersch …`.
+
 **Neue Arten:** Eine Art gilt erst als bekannt, wenn sie in `gb_staude_rahmen.js` steht (Seite und Hintergrund-Rechner müssen dieselben kennen). Bausatz schreiben, Zeile in `gb_gruen_arten.js` (Größe, Jahr),
 `node tools/garten/stauden_rahmen.mjs <art>`. Ansehen ohne Browser: `node tools/garten/stauden_bild.mjs bild.png <art>:bluete --nah 0.6`. Arten, die nicht darin stehen, zeichnet weiter `gb_gruen.js`.
 
