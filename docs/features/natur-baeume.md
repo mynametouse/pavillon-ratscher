@@ -30,7 +30,7 @@ Einzelblätter, die frei in der Luft hingen.
   weniger Plakatgrün und ein lockererer Wuchs. Ihr Schatten war ein Zehntel so hell wie der Rasen, jetzt ein Fünftel, wie auf einem Foto. Bild: `natur-baeume/erle_vorher_nachher.jpg` (links die veröffentlichte Seite der Nacht auf den 23.12., rechts 16d3dcd2). Die Krone hat ein Drittel weniger Blattkarten (7300 statt 11300 aus der Nähe).
 - **Die jungen Bäume von heute** (rotes Laub, gelbes Laub, Apfel, Strauch mit Beeren – Pflanzungen von diesem Herbst): ein dünner, nicht ganz gerader Stamm mit feinen Zweigen
   und 570 bis 960 kleinen Blättern statt vier Speichen mit handgroßen Einzelblättern; ihre Farben wie auf den Fotos, im Winter kahl. Am Fuß krümelige Erde mit Gießrand, die ins Gras
-  ausläuft, so hell wie frisch gegrabener, angetrockneter Boden, und ohne Halme darin (`GRASS.bare`); die zwei Pflanzlöcher sind innen dunkel, der Aushub liegt als Haufen dazwischen
+  ausläuft und in der kein Gras steht (`GRASS.bare`); die zwei Pflanzlöcher sind innen dunkel, der Aushub liegt als Haufen dazwischen
   (`garden/baum_jung.js`).
 - **Die Karten der Obstbäume im Regal** zeigen, was man pflanzt: vorn ein Zweig mit den reifen Früchten der Sorte, dahinter der Baum in seinem Wuchs (rund, breit, oval, überhängend)
   mit Früchten in der Krone. 26 Sorten, jede für sich: Rebella leuchtend rot auf Gelb, Rewena rundum dunkelrot, Remo weinrot auf Grün, Topaz geflammt; Wangenheims Frühzwetsche klein und
