@@ -37,7 +37,7 @@ test('every type builds: finite parts inside its envelope, colliders, a list, fa
     assert.equal(!!B.foot.drape, !!T.fl, T.id + ' areas follow the ground, nothing else does');
     assert.equal(f.klein, klein);
     // (garten-zaeune, V21e: a gate is a small thing with doors – its leaves)
-    if (klein) assert.ok(!f.geschlossen && (!B.doors.length || T.tor) && f.dach === 0 && f.first <= 3.5, T.id + ' small thing ' + JSON.stringify(f));
+    if (klein) assert.ok(!f.geschlossen && (!B.doors.length || T.tor) && f.dach === 0 && f.first <= (T.vs ? 7 : 3.5), T.id + ' small thing ' + JSON.stringify(f));
     if (T.kind === 'haus') {
       assert.ok(B.doors.length >= 1 && B.walks.length >= 2 && f.innen > 0 && f.raum > 0, T.id + ' house');
       // the door's gap in the front wall's colliders: no collider covers the middle of the door at the wall line

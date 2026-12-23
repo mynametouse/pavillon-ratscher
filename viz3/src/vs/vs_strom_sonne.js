@@ -190,7 +190,7 @@ export const VSSONNE = (() => {
     return L;
   }
   // the best places for zahl modules: FL faces, L shade → [{ F, lage, s, t (its lower left corner in the face), pts, E (ernte), wert }], the best of
-  // every face first; nach: 'jahr' | 'winter' (November to February count, the months that decide in a garden without a grid)
+  // every face first; o.zu(F, s, t, lage): that spot is taken; nach: 'jahr' | 'winter' (November to February count, the months that decide in a garden without a grid)
   const winterWert = E => E.monat[10] + E.monat[11] + E.monat[0] + E.monat[1];
   function plaetze(FL, mass, zahl, L, o = {}) {
     const nach = o.nach || 'winter',
@@ -211,6 +211,7 @@ export const VSSONNE = (() => {
             const s = rand + (nS > 1 ? (frS * i) / (nS - 1) : frS / 2),
               t = rand + (nT > 1 ? (frT * j) / (nT - 1) : frT / 2),
               pts = [];
+            if (o.zu && o.zu(F, s, t, lage)) continue;
             for (let a = 0; a < lage.sp; a++)
               for (let b = 0; b < lage.re; b++)
                 pts.push(punkt(F, s + (a + 0.5) * lage.mb, t + (b + 0.5) * lage.mh, 0.08));
