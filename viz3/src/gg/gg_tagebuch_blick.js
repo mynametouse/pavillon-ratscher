@@ -537,6 +537,8 @@ export const GGTBBLICK = (() => {
     if (S.an) ende(true);
     const A = window.GGANSICHT,
       G = window.GG;
+    // the garden of another year has a day of its own: back to today before anything is remembered
+    safe(() => window.GGJAHRE && window.GGJAHRE.an && window.GGJAHRE.zeige(false));
     if (!S.vor) {
       S.vor = Object.assign(sicht(), {
         vorher: !!(A && A.vorherAn),

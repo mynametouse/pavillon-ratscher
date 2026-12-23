@@ -1,7 +1,7 @@
 /* natur-tagebuch: the building diary (viz3/src/gg/gg_tagebuch*.js) – an open notebook over the garden (#ggtb), the stage where a photo lies over the
    model (#ggtbk), the small camera points in the garden (#ggtbp, .gg-tb-p in the plan). Paper stays paper in the dark theme too. */
 .gg-tb,.gg-tbk{--pa:#fbf8f0;--pa2:#f4efe3;--ti:#2d2b26;--ti2:#7a7466;--li:#e2dac8;--ak:#8a5a2b;--ak2:#6d451f;--se:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua","URW Palladio L","P052",Georgia,serif}
-body[data-ggtb] :is(#ggtop,#ggbib,#ggeig,#gghebel,#ggwerk,#gghin,#ggpop,#ggproj,#ggjahr,#ggzeit,#ggassi,#ggassi-ov,#ggluft,.gg-ansicht-mini,.gg-griff-schnell,.gg-sonne-leg,#ggmasse,#hudtr,#hotbar,#qtrack,#actrow,.hint,#geoattr,#topscale,#topsvg,.where,.toast){display:none!important}
+body[data-ggtb] :is(#ggtop,#ggbib,#ggeig,#gghebel,#ggwerk,#gghin,#ggpop,#ggproj,#ggjahr,#ggjahre,#ggzeit,#ggassi,#ggassi-ov,#ggluft,.gg-ansicht-mini,.gg-griff-schnell,.gg-sonne-leg,#ggmasse,#hudtr,#hotbar,#qtrack,#actrow,.hint,#geoattr,#topscale,#topsvg,.where,.toast){display:none!important}
 
 /* ================ the book ================ */
 #ggtb{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;gap:10px;padding:12px 18px 10px;box-sizing:border-box;color:var(--ti);background:radial-gradient(120% 90% at 50% 38%,rgba(74,70,58,.80),rgba(31,29,24,.93));font:400 14px/1.45 var(--f-body)}
@@ -217,6 +217,34 @@ body[data-ggtb] :is(#ggtop,#ggbib,#ggeig,#gghebel,#ggwerk,#gghin,#ggpop,#ggproj,
 #ggtb .gg-tb-sag button{flex:none;padding:0;border:0;background:none;color:#f0c98d;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 @media (max-height:760px){.gg-tbk-mini{width:214px;height:208px;margin-left:auto;margin-right:auto}}
 @media (max-height:700px){.gg-tb-s,.gg-tb-s.links{padding-top:26px}.gg-tb-s.rechts{padding-top:20px}.gg-tb-s h2{font-size:25px}.gg-tb-leiste{height:50px}.gg-tb-leiste img,.gg-tb-leiste button>span{height:32px}}
+/* a large window: a larger book, larger letters */
+@media (min-width:1560px) and (min-height:860px){
+.gg-tb-buch{flex-basis:1500px}
+.gg-tb-s{padding:34px 54px 24px 46px}
+.gg-tb-s.rechts{padding:44px 58px 20px 64px}
+.gg-tb-s.links{padding-top:46px;--u:216px}
+.gg-tb-s.links:has(.gg-tb-kleine){--u:282px}
+.gg-tb-s h2{font-size:35px}
+.gg-tb-s h3{font-size:20px}
+.gg-tb-tag{font-size:13px}
+.gg-tb-wetter{font-size:17.5px}
+.gg-tb-text{--z:32px;font-size:19.5px;margin-top:12px}
+#ggtb textarea.gg-tb-text{font-size:19.5px;line-height:32px;background-image:linear-gradient(transparent 31px,rgba(96,112,136,.22) 31px);background-size:100% 32px}
+#ggtb .gg-tb-titel{font-size:33px}
+.gg-tb-werte dd{font-size:24px}
+.gg-tb-werte dt,.gg-tb-zeile label{font-size:11.5px}
+.gg-tb-bisher{font-size:14.5px}
+.gg-tb-ort b{font-size:19px}
+.gg-tb-ort p{font-size:14.5px}
+.gg-tb-karte{height:158px}
+#ggtb .gg-tb-folge:not(.gross) button{width:88px}
+.gg-tb-folge:not(.gross) img{height:64px}
+.gg-tb-folge small{font-size:14px}
+.gg-tb-anfang{max-width:520px}
+.gg-tb-anfang li{font-size:18.5px}
+.gg-tb-anfang p{font-size:16.5px}
+.gg-tb-monate{height:190px}
+}
 @media (max-width:1180px){.gg-tb-s{padding-left:24px;padding-right:28px}.gg-tb-s.rechts{padding-left:34px;padding-right:26px}#ggtb .gg-tb-kopf .gg-tb-l{padding:0 6px}}
 
 /* ================ the stage: a photo over the model ================ */

@@ -221,7 +221,10 @@ with lib.browser() as b:
         ck('hours month by month, as high as they are many', [q[0] for q in m] == ['Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt'] and [q[1] for q in m] == ['9,5', '', '14', '', '', '9,5'] and m[1][2] == 0 and abs(m[0][2] / max(1, m[2][2]) - 9.5 / 14) < 0.03, json.dumps(m))
         t = E("document.querySelector('#ggtb .gg-tb-buch').textContent"); s = J("GGTBREIN.summen(GGTAGEBUCH.alle(), GGTAGEBUCH.plan())"); h = [q for q in s['je'] if q.get('plan')]
         ck('hours and costs per building beside the plan', len(h) == 1 and h[0]['stunden'] == 33 and abs(h[0]['kosten'] - 1227.7) < 0.01 and h[0]['plan']['std'] > 0 and '33' in t and '1.227,70' in t, json.dumps(s['ges']) + json.dumps(h)[:400])
-        druck('#ggtb [data-tb-seite="blatt"]'); warte("GGTAGEBUCH.U.seite === 'blatt'"); a = E("GGTAGEBUCH.U.id"); pg.keyboard.press('ArrowLeft'); steps(1); time.sleep(0.4); ck('the arrow keys turn the pages', E("GGTAGEBUCH.U.id") != a, '')
+        # the same on a large screen
+        pg.set_viewport_size({'width': 1920, 'height': 1080}); steps(2); druck('#ggtb [data-tb-seite="reihen"]'); warte("document.querySelector('#ggtb .gg-tb-kp')"); bild('20a_gross_standpunkte'); E("GGTAGEBUCH.oeffne({ seite: 'blatt', id: GGTAGEBUCH.alle()[0].id })"); steps(2); warte("(m => m && m.naturalWidth > 0)(document.querySelector('#ggtb .gg-tb-foto img'))"); bild('20b_gross_seite')
+        u = J("['.links', '.rechts'].map(k => { const s = document.querySelector('#ggtb ' + k), b = s.getBoundingClientRect(); return [...s.children].filter(e => e.getBoundingClientRect().height > 0).every(e => { const r = e.getBoundingClientRect(); return r.bottom <= b.bottom + 1 && r.right <= b.right + 1; }); })"); ck('on a large screen everything stays on its page', all(u), json.dumps(u)); pg.set_viewport_size({'width': 1366, 'height': 680}); steps(2)
+        druck('#ggtb [data-tb-seite="blatt"]'); warte("GGTAGEBUCH.U.seite === 'blatt'"); E("GGTAGEBUCH.oeffne({ seite: 'blatt', id: GGTAGEBUCH.alle()[3].id })"); steps(1); time.sleep(0.4); a = E("GGTAGEBUCH.U.id"); pg.keyboard.press('ArrowLeft'); steps(1); time.sleep(0.4); ck('the arrow keys turn the pages', E("GGTAGEBUCH.U.id") != a, '')
 
     def heft():
         # the booklet: a window with A4 sheets, as a PDF to look at; nothing runs over a sheet
@@ -269,6 +272,10 @@ with lib.browser() as b:
         E("GAME.setPhase(999); GGANSICHT.geh('vogel', { sofort: true, ganz: true }); 0"); steps(2); h = E("window.PHASE | 0"); e = J("GGTAGEBUCH.alle()[0].id"); E("GGTAGEBUCH.oeffne({ seite: 'blatt' })"); steps(1); E(f"GGTAGEBUCH.richte({json.dumps(e)}, 0); 0"); warte("GGTBBLICK.an"); steps(2)
         w = J("({ ph: window.PHASE | 0, haeuser: GGTBBLICK.heute().map(b => b.name), wahl: [...document.querySelectorAll('#ggtbk [data-tbk-wahl] option')].map(o => o.textContent) })"); pg.keyboard.press('Escape'); warte("!GGTBBLICK.an"); steps(1); w['danach'] = E("window.PHASE | 0"); pg.keyboard.press('Escape'); warte("!GGTAGEBUCH.an"); E("GAME.setPhase(0); 0"); steps(2)
         ck('today is the garden with the garage: an idea tried out on its slab is away meanwhile', h > 0 and w['ph'] == 0 and w['danach'] == h and 'Garage' in w['haeuser'] and 'Pavillon' not in w['haeuser'], json.dumps(w, ensure_ascii=False))
+
+        # „Jahre“ moves the day of the year: the book ends it, and today is today
+        if E("!!window.GGJAHRE"):
+            E("GG.ansicht('vogel'); 0"); steps(2); d0 = E("DN.e0"); E("GGJAHRE.zeige(true); 0"); steps(4); a = E("GGJAHRE.an"); E("GGTAGEBUCH.oeffne({ seite: 'blatt' })"); steps(2); ck('the book ends „Jahre“', a and not E("GGJAHRE.an") and E("DN.e0") == d0, json.dumps([a, d0, E("DN.e0")])); pg.keyboard.press('Escape'); warte("!GGTAGEBUCH.an")
 
     # what the graphics card had to learn: by section, with the names – choosing a building and the plan bring some of their own, the diary none
     progr = lambda: J("Object.fromEntries(GAME.R.info.programs.map(p => [p.id, p.name]))")

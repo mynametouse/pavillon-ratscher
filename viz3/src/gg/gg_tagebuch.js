@@ -1474,6 +1474,7 @@ export const GGTAGEBUCH = (() => {
     if (HUD.unlock) HUD.unlock();
     // the frame's small windows close
     safe(() => window.GGPROJEKTE && window.GGPROJEKTE.zu());
+    safe(() => window.GGJAHRE && window.GGJAHRE.an && window.GGJAHRE.zeige(false)); // (it moves the day of the year)
     safe(() => window.GG && window.GG.fenster && window.GG.zeigeFenster(null));
     U.auf = true;
     document.body.dataset.ggtb = '1';
