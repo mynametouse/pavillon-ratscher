@@ -157,10 +157,13 @@ with lib.browser() as b:
             if gid in fertig:
                 E("GGFERTIG.abend(false); GG.bibliothek.zeige('ideen'); GG.neu(); 0"); steps(6); raf(3)
                 T, u0 = J('(t => t && ({ name: t.name, eur: t.eur, an: t.an }))(GGFERTIG.ton())'), E('GBAU.ui.undo.length')
+                # (from the garden's middle, low enough to see the walls)
+                h = J('LAGE.nach(3, 4)'); haus = f'GAME.orbit(203, 24, 34, [{h[0]}, {h[1]}, 1])'
+                E("GGANSICHT.geh('vogel', { sofort: true, ganz: true }); 0"); steps(6)
+                bild(gid + '_8_haeuser', haus)
                 pg.evaluate("document.querySelector('#ggbib [data-fertig=ton]').click()"); steps(12); raf(3); time.sleep(0.6); steps(12)
                 an, u1 = J('GGFERTIG.ton().an'), E('GBAU.ui.undo.length')
-                E("GGANSICHT.geh('vogel', { sofort: true, ganz: true }); 0"); steps(6)
-                bild(gid + '_8_ein_ton', f'GAME.orbit(203, 60, 60, [{m[0]}, {m[1]}, 0])')
+                bild(gid + '_9_ein_ton', haus)
                 E('GBAU.undo(); 0'); steps(8); raf(2)
                 ck(f'{gid}: all houses in one colour with one click, and back with one step', bool(T) and not T['an'] and an and u1 == u0 + 1 and not J('GGFERTIG.ton().an'), json.dumps({'Ton': T, 'an': an, 'Schritte': u1 - u0}, ensure_ascii=False))
             # the bones of the garden: a clear noon in January
