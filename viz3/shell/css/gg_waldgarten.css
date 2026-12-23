@@ -72,7 +72,7 @@
 #ggwaldgarten .gg-wald-monat{margin:5px 0 0;font-size:13px}
 /* who lives here */
 .gg-wald-tiere{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px 0;margin:0 -6px}
-.gg-wald-tiere button{padding:3px 2px 4px;border:0;border-radius:12px;background:none;color:inherit;font:400 11px/1.2 var(--f-body);text-align:center;hyphens:auto;overflow-wrap:anywhere;cursor:pointer}
+.gg-wald-tiere button{padding:3px 2px 4px;border:0;border-radius:12px;background:none;color:inherit;font:400 11px/1.2 var(--f-body);text-align:center;hyphens:manual;overflow-wrap:break-word;cursor:pointer}
 .gg-wald-tiere button:hover,.gg-wald-tiere button[aria-pressed="true"]{background:var(--plate)}
 .gg-wald-tiere button>span{display:block}
 .gg-wald-tier{display:block;width:54px;height:54px;margin:0 auto}
