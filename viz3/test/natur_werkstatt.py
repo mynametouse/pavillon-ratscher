@@ -199,6 +199,9 @@ with lib.browser() as b:
         lib.shot(pg, OUT, 'b3_umgestellt')
         c1 = J("WST.calls()")
         print('note Zeichenaufrufe', c0, c1, flush=True)
+        # what draws copies of the nets (render/farb_buendel.js) has let go of the machines that were taken out: none is drawn in both places
+        d = J("(() => { const L = []; BUILD.werkstatt.root.traverse(o => { const g = o.isMesh && o.userData.wsOrt && o.geometry, t = g && window.FARBBUENDEL && FARBBUENDEL.teil(o); if (t && t.ni !== g.index.count) L.push([o.name, t.ni, g.index.count]); }); return L; })()")
+        ck('a machine that was moved is not drawn where it stood any more', d == [], json.dumps(d))
         ck('taken apart it costs at most 130 calls more', c1[0] - c0[0] <= 130, json.dumps([c0, c1]))
         n = J("GBAU.state.best")
         E("GG.verlauf.zurueck()")
