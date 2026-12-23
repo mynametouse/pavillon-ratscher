@@ -187,7 +187,11 @@ with lib.browser() as b:
         E("GARTEN.set('bungalow', true, true); 0")
         da = bis(E, "INSEKTEN.S.um.lampe.some(l => l.n)", 120, 20)
         F = J("INSEKTEN.S.um.lampe.filter(l => l.n).map(o => [o.x, o.y, o.z, o.n[0], o.n[1]].map(v => +v.toFixed(2)))")
-        ck('the windows are found where the light falls out', da and 1 <= len(F) <= 9, json.dumps(F))
+        # (the bungalow's own: since natur-stimmung the caravan's lamp comes on by itself at dusk, and its panes shine too)
+        c = J("(b => b && b.b && b.b.c)(GARTEN.lamps.find(o => o.key === 'bungalow'))")
+        n = len(F)
+        F = [f for f in F if not c or math.hypot(f[0] - c[0], f[1] - c[1]) < 6]
+        ck('the windows are found where the light falls out', da and 1 <= len(F) <= 9, json.dumps([n, c, F]))
         if F:
             f = F[0]
             stehe(f[0] + f[3] * 2.3, f[1] + f[4] * 2.3, math.degrees(math.atan2(-f[3], -f[4])), 2, 90)

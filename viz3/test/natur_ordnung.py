@@ -82,8 +82,12 @@ with lib.browser() as b:
             E("GGNEU.zeige()"); settle(3); n3 = E("document.querySelector('#ggneu [data-neu=\"3\"] b').textContent"); pg.click('#ggneu [data-neu="3"]'); settle(3); l0 = J("[GG.bibliothek.fachId, GG.bibliothek.gruppe]")
             pg.click('#ggbib .gg-regale [data-fach=heute]'); settle(2); pg.click('#ggbib .gg-regale [data-fach=dinge]'); settle(3); l1 = J("[GG.bibliothek.fachId, GG.bibliothek.gruppe]")
             ck('its fourth picture opens the group it names („Licht am Abend“ of V23b the lights, „Spiel und Spaß“ of V23c the play things); another shelf and back, and „Dinge“ shows all its groups', l0 == ['dinge', {'Licht am Abend': 'Licht'}.get(n3, n3)] and l1 == ['dinge', ''], json.dumps([n3, l0, l1], ensure_ascii=False))
-            ck('and it is kept: this version does not show it again', J("SAVE.get('pav-gg-neu-v1')") == {'v': 1, 'n': E("GGNEU.VERSION")})
+            # (V24: three lists, one after the other – the newest is the last one shown, and that is kept)
             E("GGNEU.zeige()"); settle(2); time.sleep(1.2); raf(); bild('01_neu_weiter')
+            for _ in range(4):
+                if not E("!!document.querySelector('#ggneu [data-neu=w]')"): break
+                pg.click('#ggneu [data-neu=w]'); settle(2); time.sleep(1.0); raf()
+            ck('and it is kept: this version does not show it again', J("SAVE.get('pav-gg-neu-v1')") == {'v': 1, 'n': E("GGNEU.VERSION")}, J("SAVE.get('pav-gg-neu-v1')"))
             n = J("({ v: GGNEU.VERSION, k: [...document.querySelectorAll('#ggneu .gg-neu-e')].map(c => [c.querySelector('b').textContent, (c.querySelector('img') || {}).naturalWidth || 0]), w: !!document.querySelector('#ggneu [data-neu=w]') })")
             ck('the newer version comes after it: its own six things, each with a picture, nothing further', n['v'] > 'V23b' and len(n['k']) == 6 and all(k[1] >= 200 for k in n['k']) and not n['w'], json.dumps(n, ensure_ascii=False))
         E("window.GGNEU && GGNEU.zu()"); settle(2)

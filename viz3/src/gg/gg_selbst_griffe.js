@@ -5,8 +5,31 @@
 // Places in Z are metres against the grip's `an`: x to the worker's right, y ahead, z up. Figure's frame: x left, y up, z ahead.
 import * as THREE from 'three';
 import { GGGRIFFE } from './gg_hand_griffe.js';
+import { GGRIG } from './gg_hand_rig.js';
 import { GGWERKZEUG } from './gg_werkzeug.js';
 export const GGSGRIFFE = (() => {
+  // A hand laid flat on something: at rest the fingers of these people bend by a third of a right angle, here they are stretched (degrees, as
+  // GGRIG.HAND; every figure makes its poses when it loads).
+  const PLATT = [
+    [-12, -10, -5],
+    [-12, -10, -5],
+    [-12, -10, -5],
+    [-10, -8, -4],
+  ];
+  GGRIG.HAND.platt = [[-34, -12, -4], ...PLATT];
+  GGRIG.HAND.kantig = [[8, 4, 0], ...PLATT]; // … its thumb round an edge
+  GGRIG.HAND.greifend = [[-34, -12, -4], ...GGRIG.HAND.flach.slice(1)]; // … the fingers over the far edge, the thumb flat
+  // Lay the hand H flat on a face: p where its middle comes, n the way into the face, f the fingers' way along it (measured on the nets of Falko,
+  // Christoph and Sarah: so far off, and turned so much, heel, thumb and fingertips lie on it and nothing reaches into it)
+  function flachAuf(H, p, n, f, h = 'platt', ab = 0.024) {
+    for (let k = 0; k < 3; k++) {
+      H.p[k] = p[k] - n[k] * ab;
+      H.f[k] = f[k];
+      H.fl[k] = n[k] - f[k] * 0.05;
+    }
+    H.h = h;
+    return H;
+  }
   const V3 = THREE.Vector3,
     clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
   const _x = new V3(),
@@ -26,7 +49,7 @@ export const GGSGRIFFE = (() => {
     quer: 0,
     beuge: 0.34,
     spitze: [0, 0, 0], // the tool's tip and the way it points (bench)
-    axe: [-0.5, 0.52, -0.69],
+    axe: [-0.41, 0.39, -0.82],
     hand: [-0.62, 0.7, -0.3], // the writing hand: which way its fingers point, where its thumb side looks (bench)
     daumen: [-0.35, 0.05, 0.93],
     links: null, // the left hand: { p, f, fl | t, h, r } (bench)
@@ -98,7 +121,7 @@ export const GGSGRIFFE = (() => {
         richte(K.W, punkt(K, Z.spitze, _p), richtung(Z.axe, _d), _u.set(0.5, 0.1, 1));
         // as one writes: the hand lies behind the tip, to the right and below, the thumb side up – what is measured stays in sight
         H.R.w = 1;
-        H.R.P.copy(_p).addScaledVector(_d.normalize(), -0.041);
+        H.R.P.copy(_p).addScaledVector(_d.normalize(), -0.064);
         H.R.f = H.R._f.copy(richtung(Z.hand, _f)).normalize();
         H.R.fl = null;
         H.R.t.copy(richtung(Z.daumen, _t)).normalize();
@@ -283,6 +306,6 @@ export const GGSGRIFFE = (() => {
       return q;
     };
   }
-  return { Z, anmelden, NEU };
+  return { Z, anmelden, NEU, flachAuf };
 })();
 if (typeof window !== 'undefined') window.GGSGRIFFE = GGSGRIFFE;
