@@ -12,7 +12,7 @@ port = sys.argv[1]
 ARG = sys.argv[2] if len(sys.argv) > 2 else ''
 BAU = 'bau' in ARG
 NUR = [q for q in ARG.split(',') if '_' in q or q in ('wand', 'pfosten', 'nagel')]  # only these sections of the building part
-LEICHT = 'leicht' in ARG  # for a machine with little memory: in the lowest tier; every check is the same
+LEICHT = 'leicht' in ARG  # for a machine with little memory: the drawn garden without the real surroundings, the lowest tier; every check is the same
 NAME = 'natur_hand_bau' if BAU else 'natur_hand'
 OUT = lib.out(NAME)
 ck = lib.Checks(NAME)
@@ -21,7 +21,7 @@ W, H = 1366, 768
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, W, H, errs, tier='schnell' if LEICHT else 'mittel')
-    lib.boot(pg, port, '?gg=1&lage=echt&bauphase=0')
+    lib.boot(pg, port, '?gg=1&bauphase=0' + ('&nogeo=1' if LEICHT else '&lage=echt'))
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 
@@ -386,9 +386,12 @@ with lib.browser() as b:
                 E("GGSCHAU.B.zu(5); GGSCHAU.wechsle('selbst')")
                 steps(6)
                 LAUF = """(n => { const M = GGMIT.M, P = GAME.P, A = GGMIT.AKT, R = GGSCHREIN, B = GGSCHAU.B; if (!window.LAUF) window.LAUF = { weg: null, k: '', e: 0 }; const L = window.LAUF;
-                  for (let j = 0; j < n && !GGSELBST.an; j++) { GAME.step(0.05); if (!GGMIT.M || PLAY.hold) continue; const p = GGMIT.M.tat && A.pos(); if (!p) continue;
+                  for (let j = 0; j < n && !GGSELBST.an; j++) { GAME.step(0.05); if (!GGMIT.M || PLAY.hold) continue;
+                    // (what is only fetched, carried, taken away is left to the others, as with the key N)
+                    if (GGMIT.M.mein && GGMIT.M.mein.art !== 'griff') { GGMIT.lass(); L.n = (L.n || 0) + 1; continue; }
+                    const p = GGMIT.M.tat && A.pos(); if (!p) continue;
                     const d = Math.hypot(p[0] - P.x, p[1] - P.y);
-                    if (d < A.r() * 0.6) { P.yaw = Math.atan2(p[0] - P.x, p[1] - P.y) * 180 / Math.PI; if (PLAY.best && PLAY.best.id === 'mit:tun' && GGMIT.M.tat.geht) { PLAY.primary(); L.e++; L.weg = null; } continue; }
+                    if (d < A.r() * 0.6) { P.yaw = Math.atan2(p[0] - P.x, p[1] - P.y) * 180 / Math.PI; if (PLAY.best && PLAY.best.id === 'mit:tun' && GGMIT.M.tat.geht) { const w = GGMIT.M.tat.label; (L.was = L.was || {})[w] = (L.was[w] || 0) + 1; PLAY.primary(); L.e++; L.weg = null; } continue; }
                     const a = B.vonOrt(P.x, P.y), z = B.vonOrt(p[0], p[1]), k = z.map(v => v.toFixed(2)).join();
                     if (!L.weg || L.k !== k) { L.weg = { w: R.wegAus(R.pfad(GGMIT.M.F, a, z, []).p), s: 0 }; L.k = k; }
                     L.weg.s += 0.125; const q = B.zuOrt(...R.aufWeg(L.weg.w, L.weg.s, [0, 0])); P.yaw = P.body = Math.atan2(q[0] - P.x, q[1] - P.y) * 180 / Math.PI; P.x = q[0]; P.y = q[1]; }
@@ -397,6 +400,8 @@ with lib.browser() as b:
                     z = json.loads(E(f"{LAUF}(20)"))
                     if z['an']:
                         break
+                if not z['an']:
+                    print('note on foot, stuck:', json.dumps(J("(M => ({ was: LAUF.was, tat: M.tat && { label: M.tat.label, geht: !!M.tat.geht, hold: M.tat.hold, art: M.tat.art, r: M.tat.r }, mein: M.mein && { art: M.mein.art, ph: M.mein.ph, lauf: !!M.mein.lauf, stand: M.mein.stand, griff: M.mein.G && M.mein.G.art }, hand: !!M.hand, probe: !!M.probe, pause: M.pause, best: PLAY.best && PLAY.best.id, hold: !!PLAY.hold, platz: M.mein && M.mein.Z && M.mein.Z[0] && ((w, a) => [Math.hypot(w[0] - GAME.P.x, w[1] - GAME.P.y), Math.hypot(a[0] - GAME.P.x, a[1] - GAME.P.y)].map(x => +x.toFixed(2)))(GGSCHAU.B.zuOrt(M.mein.Z[0].x, M.mein.Z[0].y), GGSCHAU.B.zuOrt(M.mein.an[0], M.mein.an[1])), mode: GAME.P.mode, geschick: GGLEBEN.einstellung('probe') }))(GGMIT.M)"), ensure_ascii=False), flush=True)
                 ck('on foot E gives the grip into one’s own hands', z['an'] and E("!!GGSELBST.S.G"), json.dumps(z))
                 if z['an']:
                     f0 = E("GGMIT.M.J.filter(q => q.stand === 'fertig').length")
