@@ -1132,7 +1132,7 @@ export const GGIDEEN = (() => {
     return out;
   }
   (window.GGQ = window.GGQ || []).push(GG => {
-    GG.bibliothek.regal({ id: 'ideen', name: 'Ideen', order: 5, kopf, klick, eintraege });
+    GG.bibliothek.regal({ id: 'ideen', name: 'Ideen', order: 5, offen: 2, kopf, klick, eintraege });
     // Enter in the wish field starts an idea; leaving the field lets a waiting redraw happen
     document.addEventListener(
       'keydown',

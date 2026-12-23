@@ -133,17 +133,21 @@ test('the same seed gives the same garden; as the plot was drawn and with the ot
     assert.deepEqual(rest(mach(S, ECHT, s), ECHT), [], S.id + ' ' + s);
   }
 });
-test('the gardens of the eight styles at the real place: a main path for two from the gate to the workshop, the advisers content', () => {
-  for (const S of G.D.GESTALT.filter(q => q.organ))
+test('the gardens of the eight styles at the real place: a main path for two from the gate to the workshop, the advisers content, names of their own', () => {
+  for (const S of G.D.GESTALT.filter(q => q.organ)) {
+    const namen = new Set();
     for (const s of S.beste) {
       const g = mach(S, ECHT, s),
         haupt = g.items
           .filter(it => it.typ === 'weg-frei')
           .reduce((a, it) => (!a || F.laenge(it.o.f.p) > F.laenge(a.o.f.p) ? it : a), null);
+      namen.add(g.name);
       assert.ok(
         haupt && haupt.o.f.b >= 1.1 && F.laenge(haupt.o.f.p) > 40,
         `${S.id}/${s}: the main path is ${haupt && haupt.o.f.b} m wide`
       );
       assert.deepEqual(rest(g, ECHT), [], `${S.id}/${s}`);
     }
+    assert.equal(namen.size, S.beste.length, S.id + ': ' + [...namen].join(' | '));
+  }
 });
