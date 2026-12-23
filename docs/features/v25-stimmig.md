@@ -56,6 +56,7 @@ Material und Farbe, Ruheflächen, Wege mit Ziel, Blüte übers Jahr, Winterbild,
 | `gbau/gb_3d.js` | `hecke-frei` mit Lavendel und `mauer-frei` werden mit der Woche des Jahres neu gezeichnet wie die Beete |
 | `gbau/gb_weg3d.js` | Das Erdbett zwischen Platten wird nicht mehr nach der Neigung zum Auge gezogen: ab zehn Metern verdeckte es die Steine, ein Plattenweg sah von oben aus wie Rindenmulch |
 | `gbau/gb_gruen.js`, `gb_gruen_arten.js`, `gb_pflanzung.js` | `wi: 'holz'` (Triebe stehen, bis neues Laub kommt; die Rosen), Salbei, Phlox und Oregano stehen trocken bis Ende Februar, Mischungen mit Winterstand, neue Pflanzung `feucht` |
+| `gb_ideen_daten.js` (`foto`, `bild`), `shell/css/gg_ideen.css` | die Karten der acht Stile zeigen ein Foto; zeigt man darauf, erscheint der Plan. Mit „Bestand darf sich ändern“ ist es ein anderer Garten, dann nur der Plan |
 | `gg/gg_ideen.js`, `gg/gg_fertig.js` | `site.busch` (die Hecke von heute für den Generator), Aufräumen beim Anlegen, zwei Standpunkte je Garten, Anstrich |
 
 - Ein Standpunkt gilt bei Tag und am Abend: ein Ort zu zwei Stunden sagt mehr als zwei Orte. Gegen die Sonne um zehn nach vier im Juni (250°, dann öffnet der Planer) kostet Punkte.
@@ -70,8 +71,8 @@ Material und Farbe, Ruheflächen, Wege mit Ziel, Blüte übers Jahr, Winterbild,
 ## Noch offen
 
 - Die blauen Planen am Unterstand der Werkstatt liegen in der Achse jedes Hauptwegs. Dort ist kein Platz für einen Strauch (links die Krone der Kirsche, rechts der Flügel der Werkstatt). Eine olivgrüne Plane nähme sie aus dem Bild.
-- Am Bach findet der Generator zwischen Hecke, Weide, Brücke und Terrasse keinen Platz mehr für eine Uferbank; der Bachgarten hat dort Trittsteine und Lichter, gesessen wird auf der Terrasse von heute und am Teich.
-- Die acht Stile haben Pläne als Kartenbilder, keine Fotos.
+- Am Bach findet der Generator zwischen Hecke, Weide, Brücke und Terrasse keinen Platz mehr für eine Uferbank; der Bachgarten hat dort Trittsteine und Lichter, gesessen wird auf der Terrasse von heute, am Teich und auf
+  dem Deck am Teichweg (der zweite Platz auf der Karte).
 
 ## Tests
 
@@ -82,4 +83,5 @@ Material und Farbe, Ruheflächen, Wege mit Ziel, Blüte übers Jahr, Winterbild,
 ## Für den Lead
 
 - `modules.txt`: drei neue Zeilen (`gbau/gb_ideen_raum.js`, `gbau/gb_blickrat.js`, `gg/gg_blick.js`), markiert `v25-stimmig`.
-- Fotos der zehn Karten: `node tools/garten/gaerten_karten.mjs --fotos <…/v25_stimmig/karten>`.
+- Fotos der zehn Gärten und acht Stile: `node tools/garten/gaerten_karten.mjs --fotos <…/v25_stimmig/karten>`. Verschiebt ein anderer Zweig Beete oder Wege, vorher einmal ohne `--fotos` laufen lassen: Plan, Preis und Zahl
+  der Lichter auf den Karten rechnet das Werkzeug (`natur_gaerten.test.mjs` wird sonst rot).

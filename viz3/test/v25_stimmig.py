@@ -25,8 +25,11 @@ HELP = r"""window.VS25 = {
     if (!W) return null; const G = GBFORM.laenge(W.L), a = GBNATUR.bei(W.L, G * s).p, b = GBNATUR.bei(W.L, Math.min(G, G * s + 6)).p;
     return { x: a[0], y: a[1], yaw: (Math.atan2(b[0] - a[0], b[1] - a[1]) * 180) / Math.PI }; },
   mitte: () => LAGE.nach(-1.5, -8),
-  stil(id) { const [zeig, sicht = ''] = GBIDEEN.D.GESTALT.find(g => g.id === id).foto, p = GBIDBLICK.platz(VS25i, { site: GGIDEEN.site0(), db: GPLAN.data.db, zeig, sicht });
-    if (!p) return null; const [x, y] = LAGE.nach(p.x, p.y); return { x, y, yaw: LAGE.az(p.yaw) }; },
+  // the best places for a photo of a style, more than three metres apart (gbau/gb_ideen_daten.js foto)
+  stil(id) { const [zeig, sicht = ''] = GBIDEEN.D.GESTALT.find(g => g.id === id).foto, L = [], O = [];
+    GBIDBLICK.platz(VS25i, { site: GGIDEEN.site0(), db: GPLAN.data.db, zeig, sicht, liste: L });
+    for (const e of L.sort((a, b) => b.w - a.w)) if (O.length < 3 && O.every(o => Math.hypot(o.x - e.x, o.y - e.y) > 3)) O.push(e);
+    return O.map(p => { const [x, y] = LAGE.nach(p.x, p.y); return { x, y, yaw: LAGE.az(p.yaw) }; }); },
 }; 0"""
 with lib.browser() as b:
     errs = []
@@ -139,9 +142,11 @@ with lib.browser() as b:
             E("GGANSICHT.geh('vogel', { sofort: true, ganz: true }); 0"); steps(6)
             bild(gid + '_1_oben', f'GAME.orbit(203, 60, 60, [{m[0]}, {m[1]}, 0])')
             # (a style: from where the piece that carries it is seen best, gbau/gb_ideen_daten.js foto – the photo of its card)
-            p, q = (J('GGFERTIG.platz(0)'), J('GGFERTIG.platz(1)')) if gid in fertig else (J(f"VS25.stil('{gid}')") or J('VS25.auf(0.3)'), J('VS25.auf(0.62)'))
+            p, q = (J('GGFERTIG.platz(0)'), J('GGFERTIG.platz(1)')) if gid in fertig else ((J(f"VS25.stil('{gid}')") + [J('VS25.auf(0.3)')])[0], J('VS25.auf(0.62)'))
             if p:
                 bild(gid + '_2_tag', zu_fuss(p), gid + '-tag' if gid in fertig else 'stil-' + gid)
+            for n, z in enumerate(J(f"VS25.stil('{gid}')")[1:] if gid not in fertig else []):  # (two more to choose from)
+                bild(f'{gid}_2_tag_{n + 2}', zu_fuss(z), f'stil-{gid}-{n + 2}')
             a = J('VS25.auf(0.38)')
             if a:
                 bild(gid + '_3_weg', zu_fuss(a, -8, 62))
