@@ -1,35 +1,15 @@
 # card pictures to render anew although they exist: the thing has changed since (viz3/test/natur_aussen_bilder.py) – empty this list when the new ones are in
-bau-lichterkette-frei-birnen
-bau-lichterkette-frei-punkte
-bau-lichterkette-frei-lampions
-bau-lichterkette-frei-laternen
-bau-lichterkette-frei-baum
-bau-lichterkette-frei-wimpel
-bau-lichterkette-frei-laub
-bau-feuerstelle
-moebel-blumenampel
-moebel-wandampel
-moebel-blumenkasten
-moebel-blumenkarre
+# (the seven strings of lights, bau-lichterkette-frei-…, are cut from pictures of the garden in the evening, natur_aussen:kette k_nacht_… – not from the tool)
+moebel-fasshortensie
+moebel-stiefelblumen
+moebel-terrakotta-gruppe
+moebel-rosenbogen-alt
+moebel-lichterbogen
 moebel-bohnentipi
 moebel-erdbeerturm
-moebel-fasshortensie
-moebel-feuerschale
-moebel-kerzenkranz
-moebel-kraeuterkisten
-moebel-lagerfeuer
-moebel-laterne-haken
-moebel-lichterbogen
-moebel-lichterkette-pfosten
-moebel-rosenbogen-alt
-moebel-sonnenblumen-eimer
 moebel-spalierbirne
-moebel-stiefelblumen
-moebel-strauss-dahlien
-moebel-strauss-rosen
-moebel-strauss-wiese
-moebel-terrakotta-gruppe
 moebel-tomatendach
-moebel-tuerkranz
-moebel-wasserschale
+moebel-leuchtkugeln
+moebel-tafel
+bau-feuerstelle
 moebel-radio  # natur-verweilen: das Bild im Ordner ist vorläufig
