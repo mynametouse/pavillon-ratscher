@@ -4,13 +4,14 @@
 //   GPWALDWORT.der(n) .dem(n) .den(n)   „der Apfel“, „dem Schwarzen Holunder“, „die Rote Johannisbeere“ · .gross(s) its first letter large
 //   GPWALDWORT.er(n) .ihm(n) .ihn(n)    „er“, „ihr“, „es“
 //   GPWALDWORT.art(n)                   'm' | 'f' | 'n' · .kennt(n) is it in the table (else taken for 'f': most plants are)
+//   GPWALDWORT.des(n)                   „des Apfels“, „der Haselnuss“ · .im([3, 6, 7, 8])  „im März und von Juni bis August“ · .anzahl(3) „drei“
 //   GPWALDWORT.liste(L)                 „Apfel, Birne und Quitte“ · .zahl(v, d) „3,5“ · .kg(v) „3,5 kg“ · .stunden(h) „6 Stunden“ · .prozent(v) „7 %“
 //   GPWALDWORT.monate([3, 4, 5, 10])    „März bis Mai und Oktober“
 export const GPWALDWORT = (() => {
   const MON = 'Januar Februar März April Mai Juni Juli August September Oktober November Dezember'.split(' ');
   // by the end of the noun: the longest ending that fits wins
   const ENDE = {
-    m: 'apfel ahorn dorn liguster schneeball baum strauch busch beinwell lauch holunder rhabarber kürbis salat mangold kohl dill thymian salbei rosmarin lavendel phlox hut klee waldmeister pfirsich flieder hartriegel topinambur spargel meerrettich ampfer heinrich giersch hopfen farn seitling pilz shiitake krokus efeu spinat schwamm champignon kümmel fenchel borretsch ysop oregano majoran koriander rettich sellerie baldrian wermut estragon ginster seidelbast günsel gamander bambus wacholder quendel storchschnabel frauenmantel eisenhut fingerhut sauerklee steinklee hornklee hafer roggen weizen mais buchweizen lein senf raps meerkohl rotklee inkarnatklee portulak wein ginkgo speierling holzapfel wildapfel augentrost odermennig ehrenpreis mohn rittersporn blutweiderich wasserdost dost huflattich bocksdorn trompetenbaum zierapfel gagel huflattich'.split(
+    m: 'apfel ahorn dorn liguster schneeball baum strauch busch beinwell lauch holunder rhabarber kürbis salat mangold kohl dill thymian salbei rosmarin lavendel phlox hut klee waldmeister pfirsich flieder hartriegel topinambur spargel meerrettich ampfer heinrich giersch hopfen farn seitling pilz shiitake krokus efeu spinat schwamm champignon kümmel fenchel borretsch ysop oregano majoran koriander rettich sellerie baldrian wermut estragon ginster seidelbast günsel gamander bambus wacholder quendel storchschnabel frauenmantel eisenhut fingerhut sauerklee steinklee hornklee hafer roggen weizen mais buchweizen lein senf raps meerkohl rotklee inkarnatklee portulak wein ginkgo speierling holzapfel wildapfel augentrost odermennig ehrenpreis mohn rittersporn blutweiderich wasserdost dost huflattich bocksdorn trompetenbaum zierapfel gagel rasen bach teich garten kompost'.split(
       ' '
     ),
     f: 'birne zwetsche nuss erle linde eiche buche esche vogelbeere kirsche weide schlehe eibe kiefer lärche tanne fichte birke pappel espe ulme robinie kastanie platane goumi ölweide beere narzisse osterglocke hasel quitte mispel aronia rose kresse garbe tomate bohne erbse zucchini kartoffel möhre zwiebel petersilie minze blume akelei traube mirabelle reneklode nektarine aprikose rebe pflaume forsythie lupine wicke luzerne mahonie funkie hosta fetthenne pimpinelle rauke nessel dolde schafgarbe lilie malve melisse kamille wegwarte zichorie melde schwarzwurzel haferwurzel pastinake rübe rote-bete bete kornelkirsche elsbeere eberesche brombeere linse sojabohne gurke paprika aubergine artischocke knolle distel nelke aster minzen indianernessel katzenminze taubnessel goldnessel braunelle nieswurz christrose anemone hainsimse segge binse iris magnolie hortensie deutzie weigelie spiere kolkwitzie berberitze stechpalme kiwi zierquitte scheinquitte felsenbirne edelkastanie esskastanie mandel gewürztraube winde königskerze nachtkerze karde phazelie phacelia kapuzinerkresse engelwurz süßdolde glockenblume knoblauchsrauke gründüngung wiese hecke eller'.split(
@@ -54,6 +55,14 @@ export const GPWALDWORT = (() => {
   const der = n => bau(n, ['der', 'die', 'das'], ['e', 'e', 'e']),
     dem = n => bau(n, ['dem', 'der', 'dem'], ['en', 'en', 'en']),
     den = n => bau(n, ['den', 'die', 'das'], ['en', 'e', 'e']),
+    // „des Apfels“, „der Haselnuss“; what ends in a hiss takes „von dem“
+    des = n =>
+      art(n) === 'f'
+        ? dem(n)
+        : /[sßxz]$/.test(teile(n).nomen)
+          ? 'von ' + dem(n)
+          : bau(n, ['des', '', 'des'], ['en', 'en', 'en']).replace(teile(n).nomen, x => x + 's'),
+    art = n => teile(n).g,
     wort = (m, f, n) => x => ({ m, f, n })[teile(x).g];
   const gross = s => s.charAt(0).toUpperCase() + s.slice(1);
   const zahl = (v, d = 1) => {
@@ -88,15 +97,51 @@ export const GPWALDWORT = (() => {
       )
     );
   }
+  // „im März“, „im März und April“, „von Juni bis Oktober“, „im März und von Juni bis Oktober“
+  function im(M) {
+    const S = [...new Set(M)].sort((a, b) => a - b),
+      B = [];
+    for (const m of S) {
+      const z = B[B.length - 1];
+      if (z && z[1] === m - 1) z[1] = m;
+      else B.push([m, m]);
+    }
+    if (B.length > 1 && B[0][0] === 1 && B[B.length - 1][1] === 12) B[B.length - 1][1] = B.shift()[1];
+    return liste(
+      B.map(([a, b]) => {
+        const n = (b - a + 12) % 12;
+        return n > 1 ? `von ${MON[a - 1]} bis ${MON[b - 1]}` : `im ${MON[a - 1]}${n ? ' und ' + MON[b - 1] : ''}`;
+      })
+    );
+  }
+  const WORT = [
+      'kein',
+      'ein',
+      'zwei',
+      'drei',
+      'vier',
+      'fünf',
+      'sechs',
+      'sieben',
+      'acht',
+      'neun',
+      'zehn',
+      'elf',
+      'zwölf',
+    ],
+    anzahl = n => WORT[n] || String(n);
   return {
     MON,
     der,
     dem,
     den,
+    des,
+    im,
+    anzahl,
     er: wort('er', 'sie', 'es'),
     ihm: wort('ihm', 'ihr', 'ihm'),
     ihn: wort('ihn', 'sie', 'es'),
-    art: n => teile(n).g,
+    art,
     kennt: n => teile(n).da,
     gross,
     liste,
