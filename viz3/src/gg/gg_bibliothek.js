@@ -260,6 +260,15 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
     art: 'bau',
     eintraege: () => typen(['Hecken und Zäune']),
   });
+  // natur-versorgung: devices for power, water and heat
+  GG.bibliothek.regal({
+    id: 'versorgung',
+    name: 'Versorgung',
+    kurz: 'Technik',
+    order: 55,
+    art: 'bau',
+    eintraege: () => typen(['Strom', 'Wasser', 'Wärme'], true),
+  });
   GG.bibliothek.regal({
     id: 'pflanzen',
     name: 'Pflanzen',

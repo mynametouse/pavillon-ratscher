@@ -27,8 +27,8 @@ export const GBHEFT = (() => {
           k[2 * i + 1] = Math.max(k[2 * i + 1], v + r);
         });
     for (const p of parts || []) {
-      // (natur-hirnholz: a piece of a trunk brings its box along)
-      if (p.t === 'box' || (p.t === 'netz' && p.a)) {
+      // (natur-hirnholz: a piece of a trunk brings its box along; natur-wasser: a turned or bent shape by its box)
+      if (p.t === 'box' || p.vsw || (p.t === 'netz' && p.a)) {
         auf(p.a[0], p.a[2], p.a[4]);
         auf(p.a[1], p.a[3], p.a[5]);
       } else if (p.t === 'prism') {

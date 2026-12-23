@@ -2,14 +2,14 @@
 // Falko: „super einfach und effizient zu steuern und übersichtlich … ohne überladen zu wirken“ (15.12.2026), „Wo finde ich im Menü die vorgefertigten
 // Gärten?“ (20.12.), „versuche aber das Spiel nicht zu überladen“ (22.12.). The modules go on handing in their shelves, buttons, tools and sections as they
 // always did (GG.bibliothek.regal, GG.leiste.knopf, GG.werkzeug, GG.eigenschaften.teil); this file alone says where each of them is shown:
-//   FACH                 the seven shelves one sees, each fed by one or more of the shelves handed in (von)
+//   FACH                 the eight shelves one sees, each fed by one or more of the shelves handed in (von)
 //   platz(e)             a card { regal, id, art, gruppe, typ, ding, pflanze } → { fach, gruppe, rang }; what nobody knows stands in „Dinge“ under its own name
 //   ordne(L, ort)        the cards of one shelf → its groups in order, each thing once (a straight fence is a small button on the card of the drawn one)
 //   finde(q, L)          the search: everyday words („Klo“, „Hütte“), plurals, a slip of the finger; the best first
 //   WERKZEUG, SPALTEN    the window „Werkzeuge“: a sign, a name, one sentence for every tool and window
 // A new topic: hand in the shelf as before and, if its things belong somewhere else than „Dinge“, add a line to REGAL, TYP or EINZELN below.
 export const GGORD = (() => {
-  // ---------------------------------------------------------------- the seven shelves ----------------------------------------------------------------
+  // ---------------------------------------------------------------- the eight shelves ----------------------------------------------------------------
   // regal: the shelf handed in that gives this one its head and its old name; offen: its groups stand open one under the other (photos first)
   const FACH = [
     { id: 'gaerten', name: 'Gärten', titel: 'Fertige Gärten', regal: 'ideen', offen: true },
@@ -18,6 +18,8 @@ export const GGORD = (() => {
     { id: 'wege', name: 'Wege', titel: 'Wege, Beete, Wasser, Zäune', regal: 'flaechen' },
     { id: 'pflanzen', name: 'Pflanzen', titel: 'Bäume, Sträucher, Blumen, Gemüse', regal: 'pflanzen' },
     { id: 'dinge', name: 'Dinge', titel: 'Dinge für draußen und drinnen', regal: 'einrichtung' },
+    // V24: what runs by itself or feeds the rest – power, water, heat, the garden's care, the workshop (sixteen groups on „Dinge“ were too many)
+    { id: 'technik', name: 'Technik', titel: 'Strom, Wasser, Wärme', regal: 'versorgung' },
     { id: 'heute', name: 'Heute', titel: 'Was heute im Garten steht', regal: 'bestand' },
   ];
   // the signs of the shelves (16 × 16, stroked)
@@ -32,6 +34,7 @@ export const GGORD = (() => {
       '<path d="M8 14V7.6"/><path d="M8 8.6C4.6 8.6 3 6.6 3 3.4c3.3 0 5 1.9 5 5.2z"/><path d="M8 10.6c2.9 0 4.6-1.5 4.8-4.4-3-.1-4.8 1.4-4.8 4.4z"/>',
     dinge:
       '<path d="M4 2.6v11M4 8.4h7.6v5.2"/><path d="M4 5.4h1.2"/><path d="M11.8 2.4v1.4M9.7 4.8h4.2l-.8 1.9h-2.6z"/>',
+    technik: '<path d="M9 1.8 3.8 9h3.6l-.8 5.2 5.6-7.4H8.5z"/>',
     heute:
       '<path d="M8 14s-4.3-4-4.3-7.4A4.3 4.3 0 0 1 8 2.3a4.3 4.3 0 0 1 4.3 4.3C12.3 10 8 14 8 14z"/><circle cx="8" cy="6.6" r="1.5"/>',
   };
@@ -51,7 +54,7 @@ export const GGORD = (() => {
     einrichtung: 'dinge',
     spass: 'dinge',
     stamm: 'dinge',
-    versorgung: 'dinge',
+    versorgung: 'technik',
     bestand: 'heute',
   };
   // … and every one it can have a card on („Ausstattung“ goes to four of them): who shows a shelf asks only these
@@ -65,7 +68,8 @@ export const GGORD = (() => {
     gelaende: ['wege'],
     bach: ['wege', 'ecken'],
     pflanzen: ['pflanzen'],
-    ausstattung: ['bauten', 'wege', 'dinge'],
+    ausstattung: ['bauten', 'wege', 'dinge', 'technik'],
+    versorgung: ['technik'],
     bestand: ['heute'],
   };
   // asked for by the name of a shelf handed in (GG.bibliothek.zeige): the group to open, and for things whether outside or inside
@@ -78,7 +82,7 @@ export const GGORD = (() => {
     einrichtung: { ort: 'drinnen' },
     spass: { ort: 'draussen', gruppe: 'Spiel und Spaß' },
     stamm: { ort: 'draussen', gruppe: 'Aus dem eigenen Stamm' },
-    versorgung: { ort: 'draussen', gruppe: 'Strom' },
+    versorgung: { gruppe: 'Strom' },
   };
   // ---------------------------------------------------------------- the groups on them ----------------------------------------------------------------
   const GRUPPE = {
@@ -126,9 +130,14 @@ export const GGORD = (() => {
       tiere: 'Für Tiere',
       spiel: 'Spiel und Spaß',
       stamm: 'Aus dem eigenen Stamm',
-      strom: 'Strom',
-      waerme: 'Wärme',
       geraet: 'Werkzeug',
+    },
+    technik: {
+      strom: 'Strom',
+      wasser: 'Wasser',
+      waerme: 'Wärme',
+      pflege: 'Pflege',
+      werkstatt: 'Werkstatt',
     },
     heute: { gebaeude: 'Gebäude' },
   };
@@ -146,10 +155,12 @@ export const GGORD = (() => {
     'Garten und Ausstattung': 'dinge/deko',
     Verrücktes: 'dinge/spiel',
     'Aus dem eigenen Stamm': 'dinge/stamm',
-    Strom: 'dinge/strom',
-    Leitungen: 'dinge/strom',
-    Wasser: 'dinge/wasser',
-    Wärme: 'dinge/waerme',
+    Strom: 'technik/strom',
+    Leitungen: 'technik/strom',
+    Wasser: 'technik/wasser',
+    Wärme: 'technik/waerme',
+    Pflege: 'technik/pflege',
+    Werkstatt: 'technik/werkstatt',
   };
   // a loose thing by its kind (GGDATEN.DINGE[].kat)
   const KAT = {

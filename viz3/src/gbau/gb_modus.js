@@ -26,6 +26,8 @@ import { LAGE } from '../core/gartenrahmen.js';
 import { GBLAGE } from './gb_lage.js';
 import { GBRAHMEN } from './gb_rahmen.js';
 import { GBREGELN } from './gb_regeln.js';
+import { VSKERN } from '../vs/vs_kern.js'; // natur-versorgung
+import { VSWORT } from '../vs/vs_waerme_ort.js'; // natur-waerme
 import { GBLISTE } from './gb_liste.js';
 import { GBBUDGET } from './gb_budget.js'; // natur-budget
 import { GBBEST } from './gb_bestand.js';
@@ -173,10 +175,12 @@ export const GBAU = (() => {
     const k = ALLE.find(q => !draftUsed(q));
     if (!k) return null;
     let nid = 1;
+    const alt = new Map(); // natur-versorgung: old ids → new ones (a line names its two ends)
     const items = (d.items || [])
       .filter(e => e && GBKAT.typ(e.typ) && [e.x, e.y].every(Number.isFinite))
       .map(e => {
-        const [x, y] = ort1(e.x, e.y);
+        const [x, y] = e.typ === 'leitung' ? [e.x, e.y] : ort1(e.x, e.y);
+        if (Number.isInteger(e.id)) alt.set(e.id, nid);
         return {
           id: nid++,
           typ: e.typ,
@@ -186,6 +190,11 @@ export const GBAU = (() => {
           o: Object.assign({}, e.o || {}),
         };
       });
+    for (const it of items)
+      if (it.typ === 'leitung')
+        for (const q of ['von', 'nach'])
+          if (Array.isArray(it.o[q]) && typeof it.o[q][0] === 'number')
+            it.o[q] = [alt.get(it.o[q][0]) || 0, it.o[q][1]];
     ST.entw.rest[k] = {
       items,
       nid,
@@ -413,6 +422,13 @@ export const GBAU = (() => {
     GBBEST.setze(ST.best);
     anbauten();
     GBSTOSS.setze(ST.items, built); // natur-linien: fences, hedges, walls that meet share a post and leave no gap
+    if (window.VSORTE) VSORTE.anlegen(ST.items); // natur-strom: modules drawn over a roof lie down on it, at a wall they hang on it
+    VSWORT.passe(ST.items, GPLAN.site ? GPLAN.site() : null); // natur-waerme: a stove takes floor, roof and chimney from its building
+    // natur-versorgung: cables and pipes follow their devices, those without an end go
+    if (ST.items.some(it => it.typ === 'leitung')) {
+      const w = VSKERN.folge(ST.items, GPLAN.site ? GPLAN.site() : null).weg;
+      if (w.length) ST.items = ST.items.filter(it => !w.includes(it.id));
+    }
     GB3D.sync(ST.items);
     save();
     clearTimeout(checkT);
@@ -462,6 +478,18 @@ export const GBAU = (() => {
     U.tab = 'bau';
     changed();
     return it.id;
+  }
+  // natur-versorgung: several things and lines in one step of „Rückgängig“: fn(add) – add({ typ, x, y, az, o }) → id
+  function mehrere(fn) {
+    snap();
+    const ids = [];
+    fn(e => {
+      ST.items.push({ id: ST.nid, typ: e.typ, x: e.x, y: e.y, az: e.az, o: Object.assign({}, e.o) });
+      ids.push(ST.nid);
+      return ST.nid++;
+    });
+    changed();
+    return ids;
   }
   // ---------------- ready-made groups (GBKAT.VORLAGEN): set with one tap, every part its own afterwards ----------------
   const vorOf = a => (typeof a === 'string' && a.startsWith('v:') ? GBKAT.vorlage(a.slice(2)) : null);
@@ -553,6 +581,17 @@ export const GBAU = (() => {
       for (const q of Object.keys(full)) if (full[q] !== def[q]) it.o[q] = full[q];
       it.o = GBBUDGET.bleibt(it.typ, it.o, [k]); // natur-budget: what stands in „Solide“ stays solid
     }
+    changed();
+    return true;
+  }
+  // natur-strom: to another place with another turn and options, in one step
+  function versetze(id, p) {
+    const it = item(id);
+    if (!it) return false;
+    snap();
+    [it.x, it.y] = [p.x, p.y];
+    if (Number.isFinite(p.az)) it.az = p.az;
+    if (p.o) it.o = Object.assign({}, it.o, p.o);
     changed();
     return true;
   }
@@ -663,6 +702,7 @@ export const GBAU = (() => {
     for (const w of U.warns)
       if (w.id && (w.lvl === 'warn' || w.lvl === 'hint') && flag.get(w.id) !== 'warn') flag.set(w.id, w.lvl);
     for (const it of ST.items) {
+      if (it.typ === 'leitung') continue; // natur-versorgung: gg/gg_versorgung_plan.js draws them
       const B = built(it);
       if (!B) continue;
       const on = it.id === U.sel,
@@ -1471,8 +1511,8 @@ export const GBAU = (() => {
     h += `<p class="gb-pos">${pos(it, dB)}</p>`;
     cut('lage');
     // echt-bauen baukasten: a free building has the size of its parts
-    if (T.id !== 'frei' && !T.frei)
-      // natur-wege: a free form has the size of its line
+    if (T.id !== 'frei' && !T.frei && T.gr.length)
+      // natur-wege: a free form has the size of its line · natur-strom: a device is as large as it is sold
       h += `<div class="gb-row"><label>Größe</label><div class="gb-chips">${T.gr.map(([n, w, d, hh]) => `<button type="button" data-gr="${w},${d}${hh ? ',' + hh : ''}" aria-pressed="${o.w === w && o.d === d && (!hh || o.h === hh)}">${esc(n)}</button>`).join('')}</div></div>`;
     cut('gr');
     // echt-bauen gelaende: the choices a type brings along (T.wahl: a wall's kind, a terrace's walls, covering, steps …)
@@ -2129,6 +2169,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     remove,
     clear,
     setOpt,
+    versetze, // natur-strom
     setze,
     select,
     duplicate,
@@ -2141,6 +2182,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     listText,
     massplan,
     addGroup,
+    mehrere, // natur-versorgung
     draft,
     draftCopy,
     built,

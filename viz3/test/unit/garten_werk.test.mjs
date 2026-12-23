@@ -14,7 +14,7 @@ import { GBWKLEIN } from '../../src/gbau/gb_werk_klein.js';
 
 // (walls, terraces … bring their own plans from gbau/gb_gelaende_werk.js: garten_gelaende.test.mjs checks their laws)
 // (natur-spass: what is fun brings the kit's plan with steps of its own: natur_spass.test.mjs checks the same laws)
-const TYPEN = GBKAT.TYPEN.filter(T => !T.fl && !T.gel && !T.spass),
+const TYPEN = GBKAT.TYPEN.filter(T => !T.fl && !T.gel && !T.spass && !T.ohneKarte),
   // what changes the way of building: foundation, roof, ridge, cladding, covering, openings, porch, a house behind it, size
   HAUS = [
     { dach: 'sattel', first: 'traufe', wand: 'stulp', veranda: 1.8, w: 4.2, fenster: 'zwei', tuer: 'doppel' },
@@ -102,7 +102,11 @@ test('every building of the catalogue has a plan; areas, fences and a thing on i
     assert.ok(W && W.schritte.length >= (T.kind === 'klein' ? 4 : 11), `${tag}: ${W && W.schritte.length} steps`);
     assert.equal(W.typ, T.id);
     assert.ok(W.name && W.annahmen.every(a => a.text && ['angenommen', 'modell'].includes(a.art)), tag);
-    if (T.kind === 'klein') assert.ok(GBWKLEIN.typen.includes(T.id), T.id + ' has a plan of its own, not the general one');
+    if (T.kind === 'klein')
+      assert.ok(
+        GBWKLEIN.typen.includes(T.id) || (T.vs && (T.vs.schritte || T.vs.werk)),
+        T.id + ' has a plan of its own, not the general one'
+      );
     // the steps go with the building's phases
     const N = new Set(['Vorbereiten', 'Einrichtung', 'Fertigstellen', ...GBAUFBAU.phasenVon(B).map(p => p.name)]);
     for (const s of W.schritte) assert.ok(N.has(s.phase), `${tag}: ${s.id} belongs to the phase ${s.phase}`);
@@ -134,7 +138,8 @@ test('what carries stands before what it carries: no step goes back to an earlie
         for (const p of t.p) {
           if (p.ph === s.ph) continue;
           // at a house nobody gets behind the back wall later: its boards go up with the frame; and the porch's posts need a board to stand on
-          const frueh = s.ph === 3 && ((o.an && p.bg === 'h' && /Schalung|Innenseite/.test(p.bt)) || p.bt === 'Verandadiele');
+          const frueh =
+            s.ph === 3 && ((o.an && p.bg === 'h' && /Schalung|Innenseite/.test(p.bt)) || p.bt === 'Verandadiele');
           assert.ok(frueh, `${tag}: ${id} (phase ${p.ph}) in ${s.id} (phase ${s.ph})`);
         }
       }
@@ -153,7 +158,10 @@ test('few enough parts to follow and to draw, one for every hole, and a footing 
         if (!f) continue;
         const [a, b] = [t.p[0].a, f.p[0].a],
           mitte = [(b[0] + b[1]) / 2, (b[2] + b[3]) / 2];
-        assert.ok(mitte[0] > a[0] && mitte[0] < a[1] && mitte[1] > a[2] && mitte[1] < a[3], `${tag}: ${f.id} is in its hole`);
+        assert.ok(
+          mitte[0] > a[0] && mitte[0] < a[1] && mitte[1] > a[2] && mitte[1] < a[3],
+          `${tag}: ${f.id} is in its hole`
+        );
       }
   }
 });
@@ -166,7 +174,10 @@ test('a frame is put together lying and raised in the next step: the grips fit i
       n++;
       const L = GBWERK.lage(s),
         auf = W.schritte[i + 1];
-      assert.ok(auf.richtet && auf.richtet.teile.every(id => s.liegt.teile.includes(id)), `${tag}: ${s.id} is raised next`);
+      assert.ok(
+        auf.richtet && auf.richtet.teile.every(id => s.liegt.teile.includes(id)),
+        `${tag}: ${s.id} is raised next`
+      );
       assert.ok(Math.abs(Math.abs(L.winkel) - Math.PI / 2) < 1e-9, tag);
       const T = new Map(W.teile.map(t => [t.id, t]));
       for (const g of s.griffe) {
@@ -179,7 +190,10 @@ test('a frame is put together lying and raised in the next step: the grips fit i
         if (g.teil && T.has(g.teil) && ['setzen', 'legen'].includes(g.art)) {
           const h = GBWERK.huelleVon(T.get(g.teil).p);
           for (let k = 0; k < 3; k++)
-            assert.ok(g.an[k] > h[2 * k] - 0.05 && g.an[k] < h[2 * k + 1] + 0.05, `${tag}: ${s.id} holds ${g.teil} where it will stand`);
+            assert.ok(
+              g.an[k] > h[2 * k] - 0.05 && g.an[k] < h[2 * k + 1] + 0.05,
+              `${tag}: ${s.id} holds ${g.teil} where it will stand`
+            );
         }
       }
     });
@@ -197,7 +211,10 @@ test('who sets a part holds it where it is', () => {
         for (const an of [g.an, g.an2])
           if (an)
             for (let k = 0; k < 3; k++)
-              assert.ok(an[k] > h[2 * k] - 0.35 && an[k] < h[2 * k + 1] + 0.35, `${tag}: ${s.id} ${g.art} ${t.id} at ${an}, it is ${h}`);
+              assert.ok(
+                an[k] > h[2 * k] - 0.35 && an[k] < h[2 * k + 1] + 0.35,
+                `${tag}: ${s.id} ${g.art} ${t.id} at ${an}, it is ${h}`
+              );
       }
   }
 });
@@ -246,7 +263,12 @@ test('texts: said to a beginner, with the numbers of this building, never „du�
     t = W.schritte.map(s => s.was).join(' ');
   assert.match(t, /4 × 3 m/);
   // glass overhead and rafters: ask somebody who knows
-  assert.match(GBWERK.plan('gewaechshaus', {}).schritte.map(s => s.sicher).join(' ') + JSON.stringify(GBWERK.plan('gewaechshaus', {}).annahmen), /Zimmermann|Statiker/);
+  assert.match(
+    GBWERK.plan('gewaechshaus', {})
+      .schritte.map(s => s.sicher)
+      .join(' ') + JSON.stringify(GBWERK.plan('gewaechshaus', {}).annahmen),
+    /Zimmermann|Statiker/
+  );
 });
 
 test('a building that brings its own plan keeps it (the winter garden at a gable), and that plan keeps the laws too', () => {

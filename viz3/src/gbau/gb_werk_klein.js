@@ -5,6 +5,7 @@
 import { TIERWERK } from './gb_werk_tierchen.js'; // natur-tierchen
 import { GBWTEXT } from './gb_werk_texte.js';
 import { GBHIRNWERK } from './gb_hirn_werk.js'; // natur-hirnholz
+import { VSWERK } from '../vs/vs_werk.js'; // natur-versorgung
 export const GBWKLEIN = (() => {
   const { S, de, m, cm, zahl, Zahl, kg, m3 } = GBWTEXT;
   const BAND = 'Maßband',
@@ -2286,7 +2287,7 @@ export const GBWKLEIN = (() => {
     const f = BAU[W.B.typ];
     K = werkzeug;
     if (GBHIRNWERK.typen.includes(W.B.typ)) return GBHIRNWERK.plan(W, K, { platz, schritt, alles }); // natur-hirnholz
-    if (!f) return false;
+    if (!f) return VSWERK.plan(W, werkzeug, S); // natur-versorgung: a device brings its steps along
     f(W);
     return true;
   }

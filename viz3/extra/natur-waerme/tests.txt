@@ -1,0 +1,4 @@
+# natur waerme: stoves, chimney, insulation, the section „Wärme“ – and the two that meet it in the same panel
+natur_waerme
+garten_versorgung
+natur_strom
