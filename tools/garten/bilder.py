@@ -82,6 +82,10 @@ def rezept(e):
         # natur-linien: a swinging line seen more from the front; low ones from higher up, over the grass before them
         h = (e.get('o') or {}).get('h', e['h'])
         return dict(dreh=34, el=31 if h < 0.6 else 17, fov=30)
+    if e.get('typ', e['id']) == 'weg-frei':
+        # natur-wege: a short piece of it (setze) from nearer – one wants to see the grain and the hem of grass, not a stripe in a lawn
+        # (the mown one stands among tall grass: seen along it and from higher up, else the meadow in front hides it)
+        return dict(dreh=80, el=42, fov=32) if e['id'] == 'weg-frei-gras' else dict(dreh=38, el=32, fov=32)
     if e['gruppe'] == 'Hecken und Zäune':
         return dict(dreh=60, el=18, fov=30)       # along their length, at an angle
     if e['id'].startswith(('beet-frei', 'wiese-frei', 'huegel-frei')):
@@ -280,7 +284,12 @@ window.BT = (() => {
     } else if (e.art === 'bau') {
       // natur-aussen: lanterns that hang in a tree need one (an apple tree of ten years stands there for the picture)
       if (e.o && e.o.kette === 'baum') { GPLAN.setShow(true); GPLAN.setAge(12); GPLAN.add('apfel-rebella', x, y, { quiet: true }); GPLAN.changed({ now: true }); step(3); }
-      const id = GBAU.add(e.typ || e.id, x, y, { az, o: e.o || {} });
+      // natur-wege: a mown path shows only in a meadow – the tall one round it belongs to the picture, not to the thing
+      if (e.id === 'weg-frei-gras' && GBKAT.typ('wiese-frei')) GBAU.add('wiese-frei', x, y, { az, o: { wiese: 'hoch', w: 10, d: 7, f: { zu: true, p: GBFORM.rund(10, 7, 3, { wellig: 0.08 }) } } });
+      const T0 = GBKAT.typ(e.typ || e.id), weg = (e.typ || e.id) === 'weg-frei', f0 = weg && ((e.o || {}).f || T0.form()), kurz = weg ? 0.56 : 1;
+      const oB = weg ? Object.assign({}, e.o, { f: { p: f0.p.map(q => [q[0] * kurz, q[1] * kurz]), b: f0.b } }) : e.o || {};
+      if (weg) { const K = GBFORM.kasten(GBFORM.umriss(oB.f)); oB.w = K[1] - K[0]; oB.d = K[3] - K[2]; }
+      const id = GBAU.add(e.typ || e.id, x, y, { az, o: oB });
       if (!id) throw new Error('kein Typ ' + e.id);
       fromBau([id]);
     } else if (e.art === 'vorlage') {
