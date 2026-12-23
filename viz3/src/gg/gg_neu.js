@@ -65,42 +65,41 @@ export const GGNEU = (() => {
     {
       name: 'Bäume, die schon dastehen',
       satz: 'Birke, Kopfweide, alter Apfel: Art wählen und hinklicken',
-      bild: () => karte('pflanze', 'winterlinde'),
+      bild: () => BASE + 'natur/neu_baeume.jpg',
       hin: GG => GG.bibliothek.zeige('bestand', 'Bäume von heute', 'bestandsbaum'),
     },
     {
       name: 'Auch bei den Nachbarn',
       satz: 'Werkstatt, Schuppen, Haus: anklicken und zurechtrücken',
-      bild: () => karte('bestand', 'werkstatt'),
+      bild: () => BASE + 'natur/neu_nachbarn.jpg',
       hin: regal('bestand', 'Nachbarn'),
     },
+    // v27-fenster, V27b (Falko, 23.12.2026: „aus Waldgartenperspektive … wie die Pflanzen untereinander interagieren … Also ich möchte mich auch von dem
+    // Garten ernähren können“)
     {
-      name: 'Eine Karte je Art',
-      satz: 'Zaun, Bank, Laterne: je eine Karte, darin alle Ausführungen',
-      bild: () => karte('bau', 'zaun-frei-kastanie'),
-      hin: regal('wege', 'Zaun, Hecke, Mauer'),
+      name: 'Waldgarten: wer wem hilft',
+      satz: 'Linien im Bild von Pflanze zu Pflanze, und was noch fehlt',
+      bild: () => karte('gilde', 'apfel-gilde'),
+      hin: GG => GG.tue('miteinander'),
     },
     {
-      name: 'Gärten ohne Warten',
-      satz: 'Boden, Wege, Häuser, Pflanzen: Er wächst vor den Augen',
-      bild: () => {
-        const g = window.GGFERTIG && window.GGFERTIG.liste.find(q => q.bild);
-        return g ? `${BASE}gaerten/${g.id}-tag.jpg` : GGSZBILD.url('abendbank', 'tag');
-      },
-      hin: regal('gaerten'),
+      name: 'Vom Garten essen',
+      satz: 'Zwölf Teller zeigen, was in welchem Monat darauf liegt',
+      bild: () => karte('pflanze', 'apfel-topaz'),
+      hin: GG => GG.tue('essen'),
     },
     {
-      name: 'Das Gartenjahr',
-      satz: 'Blüte, Arbeiten und Ernte Monat für Monat an einem Ort',
-      bild: () => karte('bau', 'beet-frei-stauden'),
-      hin: GG => GG.tue('bluete'),
+      name: 'Pflanzinseln',
+      satz: 'Obstbaum, Beeren und Kräuter, die zusammengehören, mit einem Klick',
+      bild: () => GGSZBILD.url('insel-apfel', 'tag') || karte('gilde', 'zwetschen-gilde'),
+      hin: regal('ecken', 'Pflanzinseln'),
     },
   ];
   // two lists since V26 (before, six cards for every version piled up): what the garden can do, for who opens it for the first time, and what the
   // newest version brought, for who has planned here before – from there one gets to the other. The next version replaces V27 and its name.
   const LISTEN = [
-      { v: 'V27a', L: KANN },
-      { v: 'V27a', L: V27 },
+      { v: 'V27b', L: KANN },
+      { v: 'V27b', L: V27 },
     ],
     NEUESTE = LISTEN.length - 1;
   let nr = NEUESTE; // the list shown

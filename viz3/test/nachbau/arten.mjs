@@ -47,6 +47,19 @@ const jahr = d => (E(`LAUBJAHR.setze(${d}); GBBAUMART.jetzt(); 0`), J('GBBAUMART
   kahl = Object.keys(winter).filter(a => winter[a].phase === 'kahl');
 ok('in January all broadleaf trees and the larch are bare, the other conifers green', kahl.length === arten.length - 6 && ['spruce', 'blaufichte', 'tanne', 'kiefer', 'thuja', 'eibe'].every(a => winter[a].anteil === 1), kahl.length);
 ok('in October they turn, in June they are full', okt.linde.phase === 'herbst' && okt.birch.phase === 'herbst' && arten.every(a => juni[a].anteil === 1), JSON.stringify([okt.linde.phase, okt.eiche.phase]));
+// … blossom and fruit in their weeks: one more net a kind, near and further off, nothing in January
+{
+  const putz = d => (E(`LAUBJAHR.setze(${d}); GBBAUMART.jetzt(); 0`), J(`Object.fromEntries(Object.entries(GBBAUMART.zustand().arten).filter(q => q[1].putz.length).map(q => [q[0], q[1].putz[0]]))`)),
+    jan = putz(20),
+    apr = putz(108),
+    mai = putz(138),
+    sep = putz(262),
+    n = J(`GBBAUMART.gruppe.children.filter(m => m.visible && m.userData.was).map(m => [m.name, m.geometry.attributes.position.count / 3, m.geometry.drawRange.count / 3])`);
+  ok('nothing blooms or bears in January', Object.keys(jan).length === 0, JSON.stringify(jan));
+  ok('in April forsythia and blackthorn, in May chestnut, lilac, rowan and hawthorn', apr.forsythie === 'bl' && apr.schlehe === 'bl' && !apr.flieder && ['kastanie', 'flieder', 'eberesche', 'weissdorn'].every(a => mai[a] === 'bl'), JSON.stringify([apr, mai]));
+  ok('in September apples, rowan berries, haws and hips', ['apple', 'eberesche', 'weissdorn', 'hundsrose'].every(a => sep[a] === 'frucht') && !sep.birch, JSON.stringify(sep));
+  ok('a crown’s bunches are at most ten thousand triangles', n.length > 0 && n.every(q => q[1] <= 18000 && q[2] <= 18000), JSON.stringify(n.slice(0, 4)));
+}
 E('GBBEST.grund([]); LAUBJAHR.setze(); 0');
 ok('taken out again nothing of them is drawn', (E('GBBAUMART.jetzt(); 0'), J('GBBAUMART.zustand()')).netze === 0 && J('ART.baeume().length') === 0);
 // ---- set by clicks from above, one after the other
@@ -170,12 +183,32 @@ if (J('!!window.GBFERN') && J('(RATSCHER.treeRecs || []).length') > 100) {
   E('SITEPLAN.applySite(JSON.parse(JSON.stringify(SITEPLAN.siteState()))); 0');
   ok('the plan of the site read again: the same trees', JSON.stringify(J('GBBEST.grundState()')) === JSON.stringify(vor), vor.length);
 }
+// ---- „Jahre“: what was set grows older with the garden, and is as before afterwards
+{
+  E(`GBBEST.grund([['neu', 0, 6, 10, 'linde', 6, 2], ['neu', 1, 12, 10, 'forsythie', 2.4, 1.4]]); GBBAUMART.jetzt(); 0`);
+  const hoehe = () => (E('GBBAUMART.jetzt(); 0'), J(`['linde', 'forsythie'].map(a => { const l = GBBAUMART.gruppe.children.filter(m => m.name.startsWith('Bestand: ' + a + ', Holz') && m.count)[0], Z = GBBAUMART.zustand().arten[a]; return Math.round(l.instanceMatrix.array[5] * Z.H * 100) / 100; })`)),
+    vor = hoehe();
+  E(`GGJAHREHEUTE.nimm(); GGJAHREHEUTE.zeige(10, 'normal'); 0`);
+  const nach = hoehe();
+  E(`GGJAHREHEUTE.gib(); 0`);
+  const wieder = hoehe();
+  ok('in ten years the young lime is a good two metres higher, the forsythia hardly; back again both are as before', vor[0] === 6 && nach[0] > 8 && nach[1] >= 2.4 && nach[1] < 3.4 && JSON.stringify(wieder) === JSON.stringify(vor), JSON.stringify([vor, nach, wieder]));
+}
 // ---- two hundred of them
 E(`window.L200 = []; for (let i = 0; i < 200; i++) L200.push(['neu', 1000 + i, Math.cos(i * 2.4) * (60 + i * 1.3), Math.sin(i * 2.4) * (60 + i * 1.3), ${JSON.stringify(arten)}[i % 12], 12, 4]); 0`);
 const laden = ms('GBBEST.grund(L200); GBBAUMART.jetzt(); 0'),
   Z2 = J('GBBAUMART.zustand()');
 console.log(`     200 Bäume aus 12 Arten: ${laden} ms bis sie stehen, ${Z2.netze} Netze gezeichnet`);
 ok('two hundred trees of twelve kinds: at most seventy nets', Z2.baeume === 200 && Z2.netze <= 72, Z2.netze);
+// who works something out anew when the garden's trees change asks this text (GPLAN.site, the trodden ground): trees at the neighbours' leave it as it is
+{
+  E(`GBBEST.grund([]); window.K0 = GBBEST.baumKey; GBBEST.grund([['neu', 0, 250, 120, 'eiche', 15, 6]]); window.K1 = GBBEST.baumKey; GBBEST.grund([['neu', 0, 250, 120, 'eiche', 15, 6], ['neu', 1, 4, 8, 'eiche', 15, 6]]); window.K2 = GBBEST.baumKey; GBBEST.grund([['neu', 0, 250, 120, 'eiche', 15, 6], ['neu', 1, 4, 9, 'eiche', 15, 6]]); window.K3 = GBBEST.baumKey; 0`);
+  ok('a tree far outside changes nothing for the advisers, one in the garden does, and so does moving it', J('K0 === K1') && J('K1 !== K2') && J('K2 !== K3'), JSON.stringify(J('[K0, K1, K2, K3]')).slice(0, 300));
+  const n = J('GPLAN.site().trees.length');
+  E('GBBEST.grund(L200); 0');
+  const oft = ms('for (let i = 0; i < 200; i++) GPLAN.site(); 0');
+  ok('with two hundred of them the picture of the site is asked two hundred times in a few ms', oft < 25 && J('GPLAN.site().trees.length') >= n - 1, oft + ' ms');
+}
 const einer = ms(`GBBEST.baumNeu('birch', 200 + Math.random() * 50, 100, 12, 3); 0`, 10),
   gang = ms(`GAME.cam.position.x += 3; GBBAUMART.jetzt(); 0`, 20);
 console.log(`     einer mehr dazu: ${einer} ms · ein Schritt weiter gegangen: ${gang} ms`);

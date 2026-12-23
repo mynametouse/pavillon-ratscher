@@ -38,7 +38,7 @@ export const GGFAM = (() => {
       'Beet',
       'wege/beete',
       'Umriss ziehen, bepflanzt ist es schon',
-      'beet-frei:stauden beet-frei:rosen beet-frei:bauern beet-frei:falter beet-frei:praerie beet-frei:graeser beet-frei:weiss beet-frei:schatten beet-frei:kraeuter beet-frei:steingarten beet-frei:gemuese',
+      'beet-frei:stauden beet-frei:rosen beet-frei:bauern beet-frei:falter beet-frei:praerie beet-frei:graeser beet-frei:weiss beet-frei:schatten beet-frei:kraeuter beet-frei:essbar beet-frei:waldboden beet-frei:steingarten beet-frei:gemuese',
     ],
     ['kompost', 'Kompost', 'wege/beete', 'Aus Schnittgut wird Erde', 'kompost pf-trommel'],
     [
@@ -307,7 +307,13 @@ export const GGFAM = (() => {
     ['anzucht', 'Anzucht', 'dinge/toepfe', 'Vom Samen zum Keimling', 'anzuchtschalen saatkasten'],
     // ---------------------------------------------------------------- animals and play ----------------------------------------------------------------
     ['insektenhotel', 'Insektenhotel', 'dinge/tiere', 'Für Wildbienen und Florfliegen', 'insektenhaus insektenhotel'],
-    ['unterschlupf', 'Unterschlupf', 'dinge/tiere', 'Für Igel, Eidechse und Kröte', 'igelhaus laubhaufen steinhaufen'],
+    [
+      'unterschlupf',
+      'Unterschlupf',
+      'dinge/tiere',
+      'Für Igel, Eidechse und Kröte',
+      'igelhaus laubhaufen steinhaufen sz-totholz',
+    ],
     [
       'bienenstock',
       'Bienenstock',
@@ -540,7 +546,7 @@ export const GGFAM = (() => {
       'platz-frei:platten=Naturstein|platz-frei:kies=Kies|platz-frei:splitt=Splitt|platz-frei:holz=Holz im Bogen|holzdeck=Holz, eckig|hirnplatz=Hirnholz',
       'rasen-frei:kraeuter=Mit Blumen|rasen-frei:stahl=Mit Stahlkante',
       'wiese-frei:bunt=Bunt|wiese-frei:margerite=Margeriten|wiese-frei:mohn=Mohn|wiese-frei:hoch=Hohes Gras',
-      'beet-frei:stauden=Stauden|beet-frei:rosen=Rosen|beet-frei:bauern=Bauerngarten|beet-frei:falter=Für Falter|beet-frei:praerie=Prärie|beet-frei:graeser=Gräser|beet-frei:weiss=Weiße Blüten|beet-frei:schatten=Schatten|beet-frei:kraeuter=Kräuter|beet-frei:steingarten=Steingarten|beet-frei:gemuese=Gemüse',
+      'beet-frei:stauden=Stauden|beet-frei:rosen=Rosen|beet-frei:bauern=Bauerngarten|beet-frei:falter=Für Falter|beet-frei:praerie=Prärie|beet-frei:graeser=Gräser|beet-frei:weiss=Weiße Blüten|beet-frei:schatten=Schatten|beet-frei:kraeuter=Kräuter|beet-frei:essbar=Essbar|beet-frei:waldboden=Waldboden|beet-frei:steingarten=Steingarten|beet-frei:gemuese=Gemüse',
       'kompost=Zwei Kammern|pf-trommel=Trommel',
       'teich-frei:natur=Naturnah|teich-frei:kies=Mit Kiesufer|teich-frei:wild=Wild|zinkwannenteich=Zinkwanne',
       'staustufe=Feldsteine|ufer-stufe=Kleiner Bogen',

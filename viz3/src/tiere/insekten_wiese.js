@@ -14,6 +14,7 @@
 //   INSWIESE.stand()            { geht, gefragt, pflanzen, orte, ms, err }
 import * as THREE from 'three';
 import { R } from '../core/head.js';
+import { LADESHADER } from '../boot/laden_shader.js'; // altlasten
 import { BWBLUME } from '../bewuchs/bw_blume.js';
 import { BWHALM } from '../bewuchs/bw_halm.js';
 import { INSORTE } from './insekten_orte.js';
@@ -124,6 +125,39 @@ void main() {
       von: M.mesh,
     };
   }
+  // a pass's program (its target is set): made beside the page where the browser can. Marked as made at a time of its own, as render/render.js warmUp does: a
+  // test that counts the programs of its topic leaves it out
+  function mache(Q) {
+    const vorher = new Set(R.info.programs);
+    R.compile(Q.scene, Q.cam);
+    for (const p of R.info.programs) if (!vorher.has(p)) p.pavAnkunft = true;
+    Q.warm = performance.now();
+  }
+  // (after three seconds whatever the browser says; it was the sixth time it was asked, a tenth of a second – then the page waited for the rest)
+  function fertig(Q) {
+    const p = R.properties.get(Q.mat).currentProgram;
+    return !p || !p.isReady || p.isReady() || performance.now() - Q.warm > 3000;
+  }
+  // altlasten: both programs made with the page's others. Before, the first bumblebee over the lawn and the first dragonfly at the brook asked for them, in the
+  // middle of a walk or a drive
+  LADESHADER.dazu(() => {
+    const rt0 = R.getRenderTarget(),
+      M = (BWBLUME.meshes || []).find(m => m.R.near);
+    try {
+      if (S.geht && M && !A) {
+        bau(M);
+        R.setRenderTarget(A.rt);
+        mache(A);
+      }
+      if (!D) {
+        deckBau();
+        R.setRenderTarget(D.rt);
+        mache(D);
+      }
+    } finally {
+      R.setRenderTarget(rt0);
+    }
+  });
   function frag(x, y, dann) {
     if (!S.geht || S.laeuft) return false;
     const M = (BWBLUME.meshes || []).find(m => m.R.near);
@@ -162,10 +196,8 @@ void main() {
       R.setRenderTarget(A.rt);
       if (!A.bereit) {
         // the program first, in the background where the browser can; asked again a moment later
-        if (!A.warm) R.compile(A.scene, A.cam);
-        A.warm = (A.warm || 0) + 1;
-        const p = R.properties.get(A.mat).currentProgram;
-        if (p && p.isReady && !p.isReady() && A.warm < 6) {
+        if (!A.warm) mache(A);
+        if (!fertig(A)) {
           R.setRenderTarget(rt0);
           return false;
         }
@@ -211,50 +243,51 @@ void main() {
     LEER = new WeakMap(),
     DN = 256;
   let D = null;
+  function deckBau() {
+    const mat = new THREE.ShaderMaterial({
+        uniforms: { t: { value: null } },
+        vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = vec4( position.xy * 2.0, 0.0, 1.0 ); }',
+        fragmentShader:
+          'uniform sampler2D t; varying vec2 u; void main() { gl_FragColor = vec4( texture2D( t, u ).a ); }',
+        blending: THREE.NoBlending,
+        depthTest: false,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+      P = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat),
+      scene = new THREE.Scene();
+    mat.name = 'insekten-deckung';
+    P.frustumCulled = false;
+    scene.add(P);
+    D = {
+      mat,
+      scene,
+      cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1),
+      rt: new THREE.WebGLRenderTarget(DN, DN, { depthBuffer: false, generateMipmaps: false }),
+      buf: new Uint8Array(DN * DN * 4),
+      warm: 0,
+      bereit: false,
+      laeuft: false,
+    };
+  }
   function deckung(map, dann) {
     const da = DECK.get(map);
     if (da !== undefined) return da || undefined;
     if (!map.image || (D && D.laeuft)) return null;
     try {
-      if (!D) {
-        const mat = new THREE.ShaderMaterial({
-            uniforms: { t: { value: map } },
-            vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = vec4( position.xy * 2.0, 0.0, 1.0 ); }',
-            fragmentShader:
-              'uniform sampler2D t; varying vec2 u; void main() { gl_FragColor = vec4( texture2D( t, u ).a ); }',
-            blending: THREE.NoBlending,
-            depthTest: false,
-            depthWrite: false,
-            toneMapped: false,
-          }),
-          P = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat),
-          scene = new THREE.Scene();
-        mat.name = 'insekten-deckung';
-        P.frustumCulled = false;
-        scene.add(P);
-        D = {
-          mat,
-          scene,
-          cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1),
-          rt: new THREE.WebGLRenderTarget(DN, DN, { depthBuffer: false, generateMipmaps: false }),
-          buf: new Uint8Array(DN * DN * 4),
-          warm: 0,
-          laeuft: false,
-        };
-      }
+      if (!D) deckBau();
       D.mat.uniforms.t.value = map;
       const rt0 = R.getRenderTarget(),
         ac = R.autoClear;
       R.setRenderTarget(D.rt);
-      if (D.warm < 6) {
+      if (!D.bereit) {
         // (its program first, in the background where the browser can)
-        if (!D.warm) R.compile(D.scene, D.cam);
-        const p = R.properties.get(D.mat).currentProgram;
-        if (++D.warm < 6 && p && p.isReady && !p.isReady()) {
+        if (!D.warm) mache(D);
+        if (!fertig(D)) {
           R.setRenderTarget(rt0);
           return null;
         }
-        D.warm = 6;
+        D.bereit = true;
       }
       R.autoClear = true;
       R.render(D.scene, D.cam);

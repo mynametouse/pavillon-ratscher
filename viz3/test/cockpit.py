@@ -109,6 +109,7 @@ with lib.browser() as b:
         lib.shot(pg, OUT, 'a_day_driver'); p2 = E("GAME.R.info.programs.length")
         names = E(f"GAME.R.info.programs.slice({p0}).map(p => p.name + ':' + String(p.cacheKey || '').length).join(' | ')")
         ck('programs: the cockpit\'s few, compiled on getting in (warmed) and with the first frame', p2 - p0 <= 6, f'{p0} → {p1} → {p2}: {names}')
+        l2 = lib.progs_liste(pg)   # (altlasten: by name, without what comes at a time of its own – insects, people, the tractor: render/render.js warmUp)
         ck('no part of the cockpit broken (NaN corners)', not i1['bad'], json.dumps(i1['bad']))
         ck('hands on the wheel', i1['handsShown'] and bool(i1['hands']), json.dumps(i1['hands']))
         # from outside (chase camera): the new inside through the glass, the figure itself at the wheel, no arms of the cockpit
@@ -166,8 +167,8 @@ with lib.browser() as b:
                 R.info.autoReset = true; return { with: a, without: b }; })())"""))
             mc = st()['meshes']
             ck('draw calls of the cockpit in budget (< 60 meshes; a full frame with ambient occlusion draws them twice)', sum(mc.values()) < 60 and dc['with'] - dc['without'] < 130, json.dumps(dc) + ' ' + json.dumps(mc))
-            p3 = E("GAME.R.info.programs.length")
-            ck('no new programs while driving, shifting, steering, blinking, wiping, with mirrors on and off', p3 == p2, f'{p2} → {p3}')
+            p3 = E("GAME.R.info.programs.length"); neu = lib.progs_neu(l2, lib.progs_liste(pg))
+            ck('no new programs while driving, shifting, steering, blinking, wiping, with mirrors on and off', not neu, f'{p2} → {p3}: {neu}')
             # night: the cluster backlit, the lights on (automatic)
             E("CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 22 * 60 + 30; DN && DN.update && DN.update(true)"); lib.settle_light(pg); steps(0.5)
             lib.shot(pg, OUT, 'f_night')

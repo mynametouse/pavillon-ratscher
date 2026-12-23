@@ -1,6 +1,6 @@
-# feat/natur-blick (V27a, „arten“): trees and shrubs that stand already, of forty-six kinds – set with the real mouse, what they cost, loaded anew
+# feat/natur-blick (V27b, „arten“): the pictures of the forty-six kinds for the cards of the shelf „Heute“ (tools/garten/bilder.py; they come back in the artifact „out“)
+garten_bilder_rechnen:--art+heutebaum
+# trees and shrubs that stand already, set with the real mouse, what they cost, loaded anew
 v27_arten:setzen
 # … every kind side by side in January, May, June and October
 v27_arten:bogen,reihe
-# the garden of today put right (site.heute): the seven kinds of before, sizes, „steht nicht“, the published plan, broken values
-garten_bestand2

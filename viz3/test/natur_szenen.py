@@ -17,7 +17,10 @@ ck = lib.Checks('natur_szenen')
 T0 = time.time()
 NAH = {'winter', 'laternenweg', 'abendbank', 'kaffeetafel', 'kraeuterspirale', 'trockenmauer', 'kinderecke', 'werkbank', 'bachbank', 'fruehstueck', 'kompostecke'}  # cards taken from close by
 # corners that show their face from behind the seats: the film on its sail (seen from ahead it is the back of the cloth), the bench before the brook (ahead stands a willow)
-SICHT = {'kino': (200, 6.2, 2.0, 1.2, 58), 'bachspiel': (205, 4.4, 2.0, 0.3, 58)}
+SICHT = {'kino': (200, 6.2, 2.0, 1.2, 58), 'bachspiel': (205, 4.4, 2.0, 0.3, 58),
+         # v27-insel: the plant islands are eight to eleven metres across – from a few steps further off, a little from above, five years old
+         **{'insel-' + i: (24, 7.4, 2.3, 0.6, 56) for i in ('apfel', 'nuss', 'beeren', 'sonne', 'schatten', 'hummel', 'pilz')},
+         'insel-bach': (196, 7.0, 2.2, 0.5, 58)}  # (from the garden: the alders stand before the brook)
 HELP = r"""window.NSZ = {
   // a corner set at its i-th best place (or at o) through the module itself
   setz(id, g = 1, k = 0, i = 0, o = null) { const U = GGSZENEN.umfeld(), L = GBSZENEN.baue(id, { g, k }), O = o ? [o] : GBSZENEN.plaetze(id, U, 3, L), q = O[Math.min(i, O.length - 1)]; if (!q) return null;
@@ -204,6 +207,7 @@ with lib.browser() as b:
         for nacht in (False, True):
             E(f"NSZ.uhr({21.8 if nacht else 15}); 0"); steps(4); lib.settle_light(pg)
             for i in L:
+                if i.startswith('insel-'): E("GPLAN.setAge && GPLAN.setAge(5); 0")  # (v27-insel)
                 kalt = i in WINTER and zeit(i, nacht); q = J(f"NSZ.setz('{i}', 1, 0)")
                 if not q or not q['n']: ck(f'{i} is set', False, json.dumps(q, ensure_ascii=False)); continue
                 warte(q['ids']); steps(20)

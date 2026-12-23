@@ -374,6 +374,7 @@ export const GTREIN = (() => {
     if (typ === 'ding' && o && Array.isArray(o.moebel) && o.moebel[0]) s = String(o.moebel[0].d || '').toLowerCase();
     if (o && (o.pflanzung === 'steingarten' || o.decke === 'stein')) s += ' steingarten';
     if (o && o.decke === 'wiese') s += ' wiese';
+    if (o && o.hecke === 'benjes') s += ' benjes'; // v27-fenster: a hedge of brushwood is dead wood as well
     // (a feeder and a hedgehog's hut are no houses one goes into)
     return TAGS.filter(([t, re]) => re.test(s) && !(t === 'haus' && /futter|igel/.test(s))).map(t => t[0]);
   }

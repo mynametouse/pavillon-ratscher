@@ -180,6 +180,22 @@ export const GBIDAT = (() => {
     // (v25-stimmig, gb_ideen_raum.js)
     jungwuchs: { name: 'Insel aus hohem Gras', typen: [] },
     ruhebaum: { name: 'Rundbank am Obstbaum', typen: [] },
+    // v27-insel
+    waldlichtung: { name: 'Lichtung', typen: ['wiese'] },
+    lichtungsbaeume: { name: 'Obst um die Lichtung', typen: [] },
+    'insel-apfel': { name: 'Apfel-Insel', typen: [] },
+    'insel-nuss': { name: 'Nuss-Insel', typen: [] },
+    'insel-beeren': { name: 'Beeren-Saum', typen: [] },
+    'insel-sonne': { name: 'Sonnenlichtung', typen: [] },
+    'insel-schatten': { name: 'Waldboden unter dem Baum', typen: [] },
+    'insel-hummel': { name: 'Hummel-Insel', typen: [] },
+    'insel-pilz': { name: 'Pilz-Ecke', typen: [] },
+    bachwald: { name: 'Beeren und Weiden am Bach', typen: [] },
+    wildecke: { name: 'Wilde Ecke', typen: [] },
+    rankwand: { name: 'Wein an der Wand', typen: [] },
+    baumfuss: { name: 'Beete am Fuß der Bäume', typen: [] },
+    waldfuss: { name: 'Waldboden unter den Bäumen', typen: [] },
+    totholz: { name: 'Totholz', typen: [] },
   };
   // a type asked for in words → the piece that brings it
   const TYP_STUECK = {
@@ -501,6 +517,7 @@ export const GBIDAT = (() => {
       // natur-ideen: laid out in free forms (gbau/gb_ideen_natur.js) – weg: the main path, neben: side paths, pfad: the round; beet: what the beds
       // along the ways are planted with, wiese: the kinds of meadow; schwung: how far a way swings (m), bogen: how far its large bends go
       organ: {
+        fuss: { art: 'essbar', n: 3 }, // v27-insel
         abend: { weg: ['laterne-haken'], abstand: 9, max: 7 }, // (v26-stimmig: a few lights where one walks and sits, one kind a style – gb_ideen_natur3.js abendlicht)
         weg: { b: 1.3, belag: 'kies', rand: 'holz' },
         neben: { b: 0.9, belag: 'kies', rand: 'holz' },
@@ -532,6 +549,7 @@ export const GBIDAT = (() => {
         ['bachwiese', 1, 0],
         ['wiesen', 1, 0],
         ['raumteiler', 0.8, 0.3],
+        ['baumfuss', 1, 0],
       ],
       pal: {
         obst: [
@@ -572,6 +590,7 @@ export const GBIDAT = (() => {
       fuell: 'wiese',
       dichte: 0.85,
       organ: {
+        fuss: { art: 'waldboden', n: 3, nord: true }, // v27-insel
         abend: { weg: ['wegleuchten', 'laterne'], abstand: 9, max: 4 },
         weg: { b: 1.4, belag: 'mulch', rand: 'weich' },
         neben: { b: 0.85, belag: 'mulch', rand: 'weich' },
@@ -601,6 +620,8 @@ export const GBIDAT = (() => {
         ['sitzplatz', 0.7, 0.2],
         ['kompostplatz', 0.6, 0.4],
         ['feuerplatz', 0.4, 0.6],
+        ['baumfuss', 1, 0],
+        ['totholz', 1, 0],
       ],
       pal: {
         gehoelz: ['eberesche', 'hasel', 'weissdorn', 'holunder', 'hundsrose', 'wildapfel'],
@@ -787,6 +808,7 @@ export const GBIDAT = (() => {
       fuell: 'wiese',
       dichte: 0.85,
       organ: {
+        fuss: { art: 'essbar', n: 5 }, // v27-insel
         abend: { weg: ['laterne-haken'], abstand: 10, max: 6 },
         weg: { b: 1.3, belag: 'mulch', rand: 'holz' },
         neben: { b: 0.9, belag: 'mulch', rand: 'weich' },
@@ -816,6 +838,7 @@ export const GBIDAT = (() => {
         ['wildhecke', 0.9, 0.1],
         ['wiesen', 0.8, 0.2],
         ['raumteiler', 0.4, 0.6],
+        ['baumfuss', 1, 0],
       ],
       pal: { sitz: ['pergola', 'sitzplatz'], kletter: ['wein-regent'] },
     },
@@ -835,6 +858,7 @@ export const GBIDAT = (() => {
       fuell: 'kies',
       dichte: 0.7,
       organ: {
+        fuss: { art: 'kraeuter', n: 2 }, // v27-insel
         abend: { weg: ['laterne'], abstand: 8.5, max: 7 },
         weg: { b: 1.3, belag: 'splitt', rand: 'stein' },
         neben: { b: 0.85, belag: 'splitt', rand: 'stein' },
@@ -864,6 +888,7 @@ export const GBIDAT = (() => {
         ['jungwuchs', 1, 0], // (v25-stimmig)
         ['bachwiese', 1, 0],
         ['wiesen', 0.9, 0.1],
+        ['baumfuss', 1, 0],
       ],
       pal: {
         obst: [
@@ -892,6 +917,7 @@ export const GBIDAT = (() => {
       fuell: 'wiese',
       dichte: 0.75,
       organ: {
+        fuss: { art: 'waldboden', n: 5, nord: true }, // v27-insel
         abend: { weg: ['laterne-haken'], abstand: 10, max: 6 },
         weg: { b: 1.3, belag: 'mulch', rand: 'weich' },
         neben: { b: 0.8, belag: 'mulch', rand: 'weich' },
@@ -920,10 +946,13 @@ export const GBIDAT = (() => {
         ['jungwuchs', 1, 0], // (v25-stimmig)
         ['bachwiese', 1, 0],
         ['wiesen', 0.7, 0.3],
+        ['baumfuss', 1, 0],
+        ['totholz', 1, 0],
       ],
       pal: {
         gehoelz: ['waldkiefer', 'laerche', 'eberesche', 'hainbuche', 'vogelkirsche', 'salweide', 'hasel', 'eberesche'],
-        unter: ['walderdbeere', 'waldmeister', 'baerlauch', 'kulturheidelbeere', 'walderdbeere'],
+        // (v27-insel: no single woodruff in the lawn – it starved there in the sun; the floor under the trees is a bed now, `fuss`)
+        unter: ['kulturheidelbeere', 'kulturheidelbeere'],
         sitz: ['deck'],
         haus: ['blockhaus'],
       },

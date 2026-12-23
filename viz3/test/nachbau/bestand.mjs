@@ -378,9 +378,15 @@ if (TEILE.includes('haeuser')) {
     T.taste('Delete');
     await ruhe();
     entwurf(`${name}, Entf`);
-    if (J(`!!GBBEST.fehlt('h:' + ${k})`)) await zurueck();
-    await zurueck();
-    await zurueck();
+    // (until nothing of this building is left, not a fixed number of presses: pulled and turned one after the other is one step, a press more took back what was
+    // done before it – the trees of the part before, with „klick alles“)
+    const offen = () => J(`!!((BE.heute().ding || {})[${k}] || GBBEST.fehlt('h:' + ${k}))`);
+    let druck = 0;
+    while (offen() && druck < 6) {
+      await zurueck();
+      druck++;
+    }
+    pr(`${name}: ein bis drei Schritte „Rückgängig“`, druck >= 1 && druck <= 3, druck);
     pr(
       `${name}: „Rückgängig“ bringt alles zurück`,
       nah(J(`BE.mitte(${k})`).m, v.m, 0.005) && J(`BE.anders(BE.ort(BE.kol()), BE.ort(${JSON.stringify(kol0)}))`) === 0 && J(`BE.anders(BE.waende(), ${JSON.stringify(wand0)})`) === 0,

@@ -1,5 +1,7 @@
 # Natürlich gestalten – „Der Garten lebt über Jahre“ (`natur-jahre`)
 
+> Seit V27 unter „Werkzeuge“: **Zeitraffer: Jahre** ([v26-praxis.md](v26-praxis.md)).
+
 Falko, 22.12.2026, wählte es als das, was den Gartenplaner auf die nächste Stufe hebt: „Pflanzen wachsen, brauchen Pflege, Zeitraffer von
 heute bis in zehn Jahren“. Zweig `feat/natur-jahre`, Auftrag im Prompt des Helfers `jahre`, Regeln: `docs/plans/auftraege/natur-gemeinsam.md`.
 

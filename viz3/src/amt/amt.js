@@ -2028,7 +2028,9 @@ export const AMT = (() => {
       PLAY.act({
         id: 'amt:door:' + k,
         r: 1.9,
-        prio: 0.15,
+        // (altlasten: while one has something to say to its people the bell comes before walking in, haeuser/haeuser.js – a step away from the door; right
+        // at it, facing it, „Hineingehen“ stays. It was 0.15 against the house's 0.3 since the houses can be entered: at Gerhard's nobody could ring)
+        prio: 0.75,
         label: () => {
           if (!(ST.phase === 'asked' || campaign() || office()) || UI.cur || !avail(k) || figNear(k)) return null;
           return 'Bei ' + nameOf(k) + ' klingeln';
