@@ -238,10 +238,10 @@ export const FERN = (() => {
       back = false;
     for (const e of CULL.list) {
       let far = false;
-      // (v26-fluss: the wick and the glass of a lantern: of a planned thing goes only what is less than a pixel or so across, and only by day – it may be lit)
+      // (v26-fluss: the wick and the flame in a lantern: of a planned thing goes only what is two pixels or so across, and only by day – it may be lit)
       if (e.fx) {
         if (!dunkel && e.r < 0.05)
-          far = FERNREIN.klein(e.r, _v.copy(e.c).applyMatrix4(e.o.matrixWorld).distanceTo(p), sk, false, 0.6);
+          far = FERNREIN.klein(e.r, _v.copy(e.c).applyMatrix4(e.o.matrixWorld).distanceTo(p), sk, false, 1.2);
       } else if (!e.big && !chosen(e, key)) {
         // the size as it is now (a mesh scaled or given another geometry since CULL's scan: its sphere and scale of this moment)
         const g = e.o.geometry,
@@ -254,7 +254,7 @@ export const FERN = (() => {
               m[8] * m[8] + m[9] * m[9] + m[10] * m[10]
             )
           ),
-          fr = e.o.userData.fernR,
+          fr = e.o.userData.fernO || e.o.userData.fernR, // (fernO: from above only, v26-fluss)
           r = bs && bs.radius > 0 ? (fr > 0 ? Math.min(bs.radius, fr) : bs.radius) * sc : e.r,
           d = _v
             .copy(bs ? bs.center : e.c)
