@@ -32,6 +32,7 @@ import { GGSCHKERN } from './gg_schau_kern.js';
 import { GGSCHUI } from './gg_schau_ui.js';
 import { GBTRUPP } from '../gbau/gb_trupp.js';
 import { GGTRUPP } from './gg_schau_trupp.js'; // natur-trupp
+import { GGMAHD } from './gg_schau_mahd.js'; // natur-trupp
 export const GGSCHAU = (() => {
   const S = {
     an: false,
@@ -329,6 +330,7 @@ export const GGSCHAU = (() => {
       az: it.az,
       z: L2.gz,
     });
+    safe(() => GGMAHD.an(S.B, (GPLAN.site() || {}).boundary)); // natur-trupp: nobody builds knee-deep in the meadow
     S.name = L2.B.facts.name || W.name;
     S.host = host;
     if (S.art === 'zuschauen') {
@@ -403,6 +405,7 @@ export const GGSCHAU = (() => {
     if (S.ui) S.ui.weg();
     S.ui = null;
     if (B) safe(() => B.ende());
+    safe(() => GGMAHD.aus()); // natur-trupp
     S.B = null;
     if (S.L && S.L.zeig) safe(() => S.L.zeig(false)); // echt-bauen umbau
     S.L = null;

@@ -70,6 +70,9 @@ with lib.browser() as b:
                 steps(20)
                 E(f"GGSCHAU.starte({a}, {{ art: 'zuschauen' }})")
                 steps(2)
+                # (the building site is mown: the vegetation template's map of it worked out at once, not 3 ms a frame)
+                E("(() => { let n = 0; while (window.BWKARTE && BWKARTE.site && BWKARTE.site.job && n < 20000) { BWKARTE.tick(); n++; } return n; })()")
+                steps(2)
                 jetzt = typ
             i = E("GGSCHAU.B.W.schritte.findIndex(s => s.titel.includes(%s))" % json.dumps(titel))
             if i < 0:
