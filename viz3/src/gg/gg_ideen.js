@@ -1136,7 +1136,9 @@ export const GGIDEEN = (() => {
     else if (t.closest('.gg-ideen-noch')) start(true);
   }
   function eintraege() {
-    if (!R.stile && !R.stileLaeuft) stileZeichnen();
+    // natur-ordnung: drawn once the library is touched, not while the garden mode starts or a search goes over all shelves
+    if (window.GG && GG.bibliothek.still) {
+    } else if (!R.stile && !R.stileLaeuft) stileZeichnen();
     else if (R.stile && !R.stileLaeuft && !R.kur && !R.kurLaeuft) kuratiere();
     const out = window.GGFERTIG ? window.GGFERTIG.karten() : []; // natur-ideen
     out.push(...(R.stile || []).map((c, i) => stilKarte(c, i)));

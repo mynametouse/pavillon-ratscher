@@ -991,7 +991,7 @@ export const GGEINR = (() => {
         // the same a second time and left room for two cards
         return T
           ? `<p class="gg-leise"><b>${ST.id === id ? 'Einrichten' : 'Passt in'}:</b> ${esc(T.name)}</p>`
-          : '<p class="gg-leise">Einen Bau wählen und „Einrichten“ – dann zeigt dieses Regal, was hineinpasst.</p>';
+          : '<p class="gg-leise">Einen Bau wählen und „Einrichten“ anklicken.</p>'; // (natur-ordnung: one line)
       },
       klick(t) {
         const b = t.closest('[data-ikat]');
@@ -1005,7 +1005,12 @@ export const GGEINR = (() => {
         // (kind by kind, in the order of the kinds: a group stands in one piece)
         const reihe = new Map(GGDINGE.kat.map(([k], i) => [k, i])),
           pos = d => (reihe.has(d.kat) ? reihe.get(d.kat) : 99);
-        return GBINNEN.passend(it ? it.typ : null, ST.kat || null)
+        // natur-ordnung: the shelf „Dinge“ asks for what stands outside, or – in the search – for everything
+        const ort = GG.bibliothek.ort;
+        return GBINNEN.passend(
+          ort === 'draussen' ? ort : ort === 'alle' ? null : it ? it.typ : null,
+          ort ? null : ST.kat || null
+        )
           .map((d, i) => [d, i])
           .sort((a, b) => pos(a[0]) - pos(b[0]) || a[1] - b[1])
           .map(([d]) => ({

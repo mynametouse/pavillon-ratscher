@@ -557,7 +557,7 @@ export const GBREGELN = (() => {
             'Als Treppe aus flachen Becken bauen, jedes waagerecht mit 5 bis 15 cm Fall zum nächsten – so bleibt Wasser stehen, wenn die Pumpe aus ist, und Vögel können trinken. Die Folie an den Rändern hochziehen (Kapillarsperre), sonst saugt der Rasen den Lauf leer. Pumpe: je 10 cm Bachbreite rund 1000 bis 1500 Liter in der Stunde; ein Solarmodul reicht für ein Rinnsal. Das Becken am Ende muss das Wasser fassen, das im Lauf unterwegs ist. ' +
               (hatQ
                 ? 'Pumpe, Schlauch und Becken stehen beim Quellstein dieses Laufs in der Materialliste – einmal je Lauf.'
-                : 'Pumpe, Schlauch und Becken kommen mit einem Quellstein in die Materialliste (Regal „Flächen & Wege“): ihn an den Anfang des Laufs setzen – einmal je Lauf.')
+                : 'Pumpe, Schlauch und Becken kommen mit einem Quellstein in die Materialliste (Regal „Wege“): ihn an den Anfang des Laufs setzen – einmal je Lauf.')
           );
           // garten-wasser2: this piece ends in a pond
           if (wplan().muendet.has(it.id))

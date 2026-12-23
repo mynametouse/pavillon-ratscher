@@ -60,7 +60,7 @@ with lib.browser() as b:
         PROG0 = J("GAME.R.info.programs.map(p => p.name + ' ' + p.cacheKey.length)")
         E("window.__geo = [...GB3D.LIVE.values()].map(L => L.group.children.map(c => c.geometry && c.geometry.uuid).join())")
         bild('0_heute')
-        pg.click('#ggtop [data-knopf=jahre]', timeout=8000)
+        lib.werkzeug(pg, 'jahre', timeout=20000)  # (natur-ordnung: in the window „Werkzeuge“)
         st()
         h0 = J(SZ)
         ck('„Jahre“ opens the bar at today: a whip of a tree, a low thin hedge, the raised bed of in two years away',

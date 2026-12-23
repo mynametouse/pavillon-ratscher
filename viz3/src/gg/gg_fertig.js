@@ -238,7 +238,7 @@ export const GGFERTIG = (() => {
       bild: bild(g),
       zeile: R.laeuft === g.id ? 'wird angelegt …' : `${zahlen(g)} · ${g.charakter}`, // (a narrow card cuts the end off)
       text: `${g.kurz}. ${g.hier} ${g.text}`,
-      gruppe: 'Zum Wohlfühlen – bei Tag und am Abend',
+      gruppe: 'Zum Wohlfühlen',
       such:
         'garten fertig gemütlich abend nacht licht beleuchtung laterne kerze lichterkette lagerfeuer ruhe ' +
         g.name +

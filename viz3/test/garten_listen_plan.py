@@ -68,7 +68,7 @@ with lib.browser() as b:
         E(f"GG.waehle('bau', {sa}); GG.ansicht('vogel', {{ ganz: true }})")
         settle(40)
         cam0 = J("({ m: GAME.P.mode, az: +GAME.P.az.toFixed(3), el: +GAME.P.el.toFixed(3), r: +GAME.P.r.toFixed(3), t: GAME.P.tgt.map(v => +v.toFixed(3)) })")
-        click('#ggtop [data-knopf=projekte]')
+        lib.werkzeug(pg, 'projekte'); raf()  # (natur-ordnung: in the window „Werkzeuge“)
         knopf = E("!!document.querySelector('#ggproj [data-proj=plan]')")
         doc = ''
         try:
