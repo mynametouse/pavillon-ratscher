@@ -103,6 +103,9 @@ with lib.browser() as b:
         bau('j_ofenbank', 'vs-ofenbank', {}, 22, 16, 3.4, (0.1, 0, 0.7))
         bau('k_holzhausen', 'vs-holzhausen', {}, 20, 10, 5.0, (0, 0, 1.2))
         bau('l_wegweiser', 'wegweiser', {}, 60, 6, 2.6, (0, 0, 1.3))
+        bau('g_kueche_rohr', 'hirnkueche', {'feuer': 'holz', 'dach2': 'mit'}, 34, 12, 6.0, (0, 0, 2.0))
+        bau('g_kueche_bogen', 'hirnkueche-bogen', {'feuer': 'holz', 'dach2': 'mit'}, 150, 24, 6.5, (0, 0, 2.2))
+        bau('a_laube_traufe', 'laube', {'first': 'traufe'}, 60, 6, 5.0, (0, 1.2, 1.7))
         bau('m_insektenhaus', 'ding', DING('insektenhaus'), 28, 14, 2.6, (0, 0, 1.2))
         bau('n_lagerfeuer', 'ding', DING('lagerfeuer'), 200, 24, 2.6, (0, 0, 0.15))
         bau('o_pizzaofen', 'ding', DING('pizzaofen'), 14, 6, 3.0, (0, 0, 0.7))
@@ -152,6 +155,17 @@ with lib.browser() as b:
         E(f"GBAU.remove({i}); 0")
         steps(4)
         ck('the shed gone, they are back', J(null) == 0 and J("GBSTRAUCH.AUS.size") == 0)
+        # snow slides off glass: a bench at the long side of the greenhouse, then before its door
+        leer()
+        E(f"GBAU.add('gewaechshaus', {X}, {Y}, {{ az: 90 }}); 0")
+        j = E(f"GBAU.add('gartenbank', {X} + 2.1, {Y}, {{ az: 0 }})")
+        steps(4)
+        w = J("GBAU.warnings.filter(w => w.k === 'dachlawine')")
+        ck('the adviser says what the snow slides onto', len(w) == 1 and 'rutscht der Schnee' in w[0]['text'], json.dumps(w, ensure_ascii=False)[:400])
+        E(f"GBAU.remove({j}); 0")
+        steps(4)
+        ck('… and nothing when nothing is there', J("GBAU.warnings.filter(w => w.k === 'dachlawine').length") == 0)
+        leer()
 
     def ecken():
         anfang()
@@ -167,7 +181,7 @@ with lib.browser() as b:
 
     def gaerten():
         anfang()
-        for name, art, seed in (('heute', None, 0), ('abendgarten', 'abendgarten', None), ('tafelgarten', 'tafelgarten', None), ('landhaus', 'landhaus', None)):
+        for name, art, seed in (('abendgarten', 'abendgarten', None), ('tafelgarten', 'tafelgarten', None), ('landhaus', 'landhaus', None), ('waldrandgarten', 'waldrandgarten', None)):
             leer()
             if art:
                 n = J(f"""(() => {{ const S = [...GBIDEEN.D.GAERTEN, ...GBIDEEN.D.GESTALT].find(s => s.id === '{art}');
@@ -182,10 +196,22 @@ with lib.browser() as b:
             foto(f'garten_{name}_weg')
             E("GAME.orbit(250, 13, 17, [-4, 4, 1.0]); 0")
             foto(f'garten_{name}_platz')
+            if name == 'waldrandgarten':
+                # the blossoms from near: elder, guelder rose, dog rose
+                for id_ in ('holunder', 'gemeiner-schneeball', 'hundsrose'):
+                    q = J(f"(() => {{ const p = GPLAN.state.items.find(q => q.id === '{id_}'); return p ? [p.x, p.y] : null; }})()")
+                    if q:
+                        E(f"(() => {{ const g = KERN.ground({q[0]}, {q[1]}) || 0; GAME.orbit(250, 6, 3.4, [{q[0]}, {q[1]}, g + 1.7]); }})(); 0")
+                        foto('bluete_' + id_)
+                d = J("({ d: GPLAN.G3.stats.dots, t: GPLAN.G3.stats.trees + GPLAN.G3.stats.bushes })")
+                ck('blossoms on the planned shrubs', d['d'] > 20, d)
             for art in ('abend', 'winter'):
                 E(f"GGSZENEN.anblick('{art}'); 0")
                 # (the snow on the ways and the bare trees of the plan come a few seconds later)
                 steps(30, 0.25) if art == 'winter' else steps(8)
+                if art == 'winter' and name in ('abendgarten', 'tafelgarten'):
+                    f = J("(() => { const D = STIMMUNG.state().dach, L = [...GGABEND.L.values()].filter(l => l.an && l.fl > 0.2 && l.cd >= 14); return { feuer: L.length, frei: L.filter(l => [0, 1, 2, 3, 4, 5].some(i => Math.hypot(D[4 + i * 8] - l.p[0], D[5 + i * 8] - l.p[2]) < 0.3)).length, cd: L.map(l => Math.round(l.cd)) }; })()")
+                    ck(f'{name}: round the burning fire the snow has melted', f['feuer'] >= 1 and f['frei'] >= 1, f)
                 foto(f'garten_{name}_{art}')
                 E("GGSZENEN.anblick(''); 0")
                 steps(4)

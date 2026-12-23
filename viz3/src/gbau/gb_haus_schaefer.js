@@ -1057,7 +1057,9 @@ export const HSCHAEFER = (() => {
       D.teppich([0.02, (kv + yi1) / 2 - 0.12, zf], Math.min(1.9, yi1 - kv - 0.9), 0.62, 'flicken', 90);
       D.fertig('Läufer');
       // light: a lamp under the roof, small ones over the berth
-      const ly = (kv + yi1) / 2 + 0.05;
+      // (v25-sinn: under the rib that is nearest – between two of them it hung in the air)
+      const lm = (kv + yi1) / 2 + 0.05,
+        ly = rip.reduce((a, b) => (Math.abs(b - lm) < Math.abs(a - lm) ? b : a));
       D.pendel([0.06, ly, hoehe(Ru, 0) - 0.002], 0.2, 'papier', 0.15);
       const bx = [-0.92, -0.5, 0, 0.5, 0.92].map(q => q * (xi - 0.06));
       D.lichterkette(

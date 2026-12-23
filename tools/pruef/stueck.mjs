@@ -32,7 +32,7 @@ const quader = (x0, x1, y0, y1, z0, z1, dreh = null) => {
 const WEICH =
     /blatt|laub|bluete|halm|stroh|gras|kraut|kraeuter|moos|lavendel|farn|blume|reisig|rose|margerite|pflanze|nadel|zweig|stiel|weg_lose|weg_mulch|mulch|sand|erde|^\s*fl_|glut|kohle|asche|flamme|wasser|w_damm|gel_/i,
   WEICH_TEIL =
-    /Laub|Kräuter|Grün|Reisig|Pflanze|Strauß|Blumen|Sand|Erde|Glut|Kohle|Feuer|Flamme|Wasser|Bewuchs|Eichenlaub/;
+    /Laub|Kräuter|Grün|Reisig|^Hecke$|Pflanze|Strauß|Blumen|Sand|Erde|Glut|Kohle|Feuer|Flamme|Wasser|Bewuchs|Eichenlaub/;
 const weich = k => WEICH.test(k.p.m || '') || WEICH_TEIL.test(k.p.bt || '');
 const nameVon = k => k.p.bt || String(k.p.m || 'Teil').replace(/^(i_|sp:|vsb:|weg_kante_)/, '');
 // ---------------------------------------------------------------- does every part hold on something ----------------------------------------------------------------
@@ -156,8 +156,8 @@ export function tueren(B, K) {
         );
       if (!im.length) continue;
       const u = Math.min(...im.map(k => k.box[4])) - d.z0,
-        kopf = u > 1.45;
-      if (kopf && u > d.z1 - d.z0 - 0.08) continue; // (no lower than the door itself)
+        kopf = u > 1.2;
+      if (kopf && u > d.z1 - d.z0 - 0.1) continue; // (no lower than the door itself: a yurt's is low)
       // half a metre beside it is enough to get in: a narrow place, no closed one
       let gasse = false;
       if (!kopf)
