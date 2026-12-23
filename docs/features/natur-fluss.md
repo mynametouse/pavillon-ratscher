@@ -1,12 +1,13 @@
 # Flüssig (natur-fluss, 23.12.2026)
 
 Falko, 23.12.2026, 05:44: „Natürlich muss es immer noch flüssig laufen.“ Hier steht, was ein Bild und was der Start kosten, wie man es misst und was dagegen getan wurde. Alles hier soll man **nicht sehen** –
-bis auf eines: Ein fertiger Garten entsteht jetzt vor den Augen, vom Haus nach außen.
+bis auf eines: Ein Garten, der auf einen Klick kommt, entsteht jetzt vor den Augen, vom Haus nach außen.
 
 ## Was neu ist
 
 - **Ein fertiger Garten hält die Seite nicht mehr an.** Bisher stand sie dabei bis zu 2,8 Sekunden. Jetzt werden Bauten, Beete, Bäume und gemalte Oberflächen vorab in Häppchen von 12 ms gebaut, danach erscheinen je Bild ein
   paar Dinge, vom Bungalow nach außen, dazu die Zeile „Der Garten entsteht … 12 von 56“. Am Ende steht derselbe Garten da wie vorher.
+  (Bei Stil-Gärten und Ideen sieht man ihm dabei zu. Bei den zehn fertigen Gärten liegt seit V25b so lange das Bild des alten Gartens darüber und blendet dann über, `render/blende.js` von `erleben`.)
 - **Der Start wartet nur noch auf das, was man zuerst sieht.** Statt auf rund 190 Shader-Programme wartet der Ladeschirm auf 45 (alles, was größer als ungefähr 40 × 40 Punkte zu sehen ist). Der Rest entsteht, während man schon
   schaut; was noch fehlt, erscheint kurz danach. Insgesamt sind es jetzt 137 statt 189 Programme, und jedes ist um ein Fünftel bis ein Viertel schneller übersetzt.
 - **Der Start geht auch weiter, wenn niemand hinsieht.** In einem verdeckten Tab oder bei dunklem Bildschirm streckte der Browser jede kleine Wartezeit auf eine volle Sekunde, und der Start wartet einige hundert Mal.

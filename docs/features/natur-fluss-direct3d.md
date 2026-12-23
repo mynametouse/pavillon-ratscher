@@ -4,12 +4,13 @@ Eine Änderung an dieser Datei lässt `.github/workflows/fluss-direct3d.yml` auf
 Direct3D 11 mit der Software-Grafik von Windows, die Seite, wie sie live ist, und die dieses Zweigs. Was gemessen wird, steht in `viz3/test/natur_direct3d.py`; die Ergebnisse in `natur-fluss.md`.
 
 ```
-lauf=7
-nur=jetzt,ohne
-zusatz=&noauffrischen
+lauf=8
+nur=live,jetzt
+zusatz=
 runden=1
-besuche=3
-was=besuche
+besuche=2
+was=besuche,bildzeit,teile
+teile=3
 ```
 
 - Lauf 1 (51263324512): live gegen diesen Zweig, jedes Programm einzeln gestoppt.
@@ -25,3 +26,4 @@ was=besuche
   21,2 und 18,2 s → 8,1 und 7,1 s; Garten nach 66 → 38 s und 44 → 31 s; ein Bild 508 bis 532 ms → 440 bis 461 ms. Der zweite Besuch spart kaum: Die 45 Programme des ersten Bildes sind dann schon wieder verdrängt.
 - Lauf 7: diese 45 werden zum Schluss noch einmal gemacht (`render/programme.js`), daneben dieselbe Seite ohne das; je drei Besuche. Ergebnis: Es bringt nichts (zweiter Besuch 4,6 s mit, 3,4 s ohne;
   dritter 3,2 und 2,8 s), wieder ausgebaut. Der erste Besuch braucht 7,8 und 11,1 s für die Shader, es sind noch 139 Programme.
+- Lauf 8: der gemischte Stand V25b (a8b81c0e mit diesem Zweig) neben der Seite live; was das neue Raumlicht (`uRLK`) je Programm kostet.
