@@ -396,6 +396,7 @@ test('what is drawn, cut out in slices and asked by rays: the near face, never t
   while (!S2.weiter(1)) male++;
   assert.ok(male >= 5, 'turns: ' + male);
   assert.equal(S2.zahl(), 480, 'and none is lost or counted twice');
+  assert.ok(S2.ganz());
 });
 
 test('two whites meet: they whirl round each other, climb, and part again; one of them gone, the other flies on', () => {

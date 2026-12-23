@@ -891,7 +891,8 @@ export const INSEKTEN = (() => {
     *fenster(w, l) {
       const q = yield* ausschneiden(l.x, l.y, l.z, 3.4),
         L = [];
-      for (let i = 0; i < 48 && L.length < 3; i++) {
+      // (all walls must be in it, or light would seem to fall through one)
+      for (let i = 0; i < 48 && L.length < 3 && q.ganz(); i++) {
         const o = INSORTE.fenster(l, q, i, W.haus, I.drin);
         if (o && L.every(p => hyp(p.x - o.x, p.y - o.y) > 0.8))
           L.push(Object.assign(o, { key: l.key + '#' + L.length, feuer: 0, hell: l.hell * 0.4 }));

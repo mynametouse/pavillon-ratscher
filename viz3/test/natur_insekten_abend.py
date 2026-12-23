@@ -20,7 +20,7 @@ speicher = lambda name, url: _speicher(OUT, name, url)
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, 1280, 760, errs, tier='mittel')
-    lib.boot(pg, port, '?gg&lage=echt')
+    lib.boot(pg, port, '?gg&lage=echt&bauphase=0')  # today's garden with the garage: the pavilion is only an idea
     E = pg.evaluate
     J = lambda js: json.loads(E('JSON.stringify(' + js + ')'))
     E(HELP + '; 0')

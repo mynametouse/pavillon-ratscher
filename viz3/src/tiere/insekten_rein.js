@@ -2103,7 +2103,7 @@ export const INSREIN = (() => {
       j = -1;
     function weiter(ms) {
       const t1 = uhr() + ms;
-      for (; i < L.length && B.length < 24000; i++, j = -1) {
+      for (; i < L.length && B.length < 60000; i++, j = -1) {
         const q = L[i],
           { P, X, m, c, r } = q,
           x0 = c[0] - r,
@@ -2194,7 +2194,8 @@ export const INSREIN = (() => {
       const h = hyp(n[0], n[1], n[2]) || 1;
       return { x: x + dx * best, y: y + dy * best, z: z + dz * best, n: n.map(q => q / h), d: best };
     }
-    return { weiter, strahl, zahl: () => B.length };
+    // (ganz: nothing was left out – more than sixty thousand triangles are too many to ask)
+    return { weiter, strahl, zahl: () => B.length, ganz: () => i >= L.length };
   }
 
   const RUHT = new Set(['sitz', 'sitzt', 'ruht', 'zurRast', 'steigt', 'oben', 'land']);

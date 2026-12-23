@@ -19,8 +19,8 @@ die Mosaikjungfer auf Streife – sie kommt auch her, bleibt vor einem stehen un
 der Hauswand.
 
 **Am Abend und in der Nacht:** Zuckmücken tanzen als Säule über dem Bach, gegen die tiefe Sonne wie Goldstaub. Um jede Lampe, Kerze und jedes Feuer
-kreisen Nachtfalter und ein paar Punkte; die Falter setzen sich daneben an die Wand oder auf den Boden, nie in die Luft; um ein Feuer machen sie
-einen weiten Bogen. In warmen Nächten um Johanni ziehen Glühwürmchen über Bach und hohes Gras, die Weibchen leuchten unten im Gras. Wer eine Weile
+kreisen Nachtfalter und ein paar Punkte, ebenso vor einem erleuchteten Fenster; die Falter setzen sich daneben an die Wand oder auf den Boden, nie in die
+Luft; um ein Feuer machen sie einen weiten Bogen. In warmen Nächten um Johanni ziehen Glühwürmchen über Bach und hohes Gras, die Weibchen leuchten unten im Gras. Wer eine Weile
 draußen sitzt, hört ab und zu eine einzelne Stechmücke.
 
 **Grillen:** Feldgrille (Mai bis Juli), Grünes Heupferd (ab Juli, die halbe Nacht), Strauchschrecke in der Hecke („zrit“, die Nachbarin antwortet) und
@@ -61,7 +61,7 @@ Außerdem gilt für alles der Regler „Umgebung“.
 - **Wo ein Falter ruht, wie hoch die Ameisen laufen:** Um eine Lampe wird einmal ausgeschnitten, was dort wirklich gezeichnet ist (in Stücken von einer
   Millisekunde je Bild), dann fragen Strahlen nur noch diese paar hundert Dreiecke. So sitzt der Falter auf der Wand, dem Türblatt oder dem Tisch und
   nicht dahinter, und die Straße liegt auf dem Holzdeck und nicht darunter. Genauso: Tischplatte, Löcher einer Nisthilfe, Rand der Vogeltränke, und was
-  neben jemandem steht, der sitzt.
+  neben jemandem steht, der sitzt. Eine Lampe im Zimmer zählt dort, wo ein Strahl von ihr durch Glas oder die offene Tür nach draußen kommt.
 - **Lampen:** alles, was in `GLAMPS` steht und nach `GARTEN.isOn` brennt – also auch Laternen, Kerzen und Feuer aus der Bibliothek. Ihr Licht fällt auf
   die Insekten (eine Richtung je Insekt, keine neue Lampe im Bild).
 - **Keine Aufnahmen:** alle Töne sind gerechnet. Die Wellen der Grillen entstehen beim ersten Mal in Stücken von gut einer Millisekunde je Bild.

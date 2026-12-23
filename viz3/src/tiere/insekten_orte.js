@@ -335,14 +335,14 @@ export const INSORTE = (() => {
   }
   // a place beside the lamp l where a moth may sit down, by one ray against what was cut out round it; null when this one met nothing
   function rast(l, S, R) {
-    const w = R() * 6.283,
+    // (light from a window: looked for from half a metre before the pane, towards the house)
+    const w = l.n ? Math.atan2(-l.n[1], -l.n[0]) + (R() - 0.5) * 2.9 : R() * 6.283,
       h = -1.2 + R() * 1.5,
       f = 1 / hyp(1, h),
       c = Math.cos(w),
       s = Math.sin(w),
       weit = l.feuer ? 2.2 : 1.35,
       ab = l.feuer ? 0.9 : 0.16,
-      // (light from a window: looked for from half a metre before the pane)
       x = l.x + (l.n ? l.n[0] * 0.5 : 0),
       y = l.y + (l.n ? l.n[1] * 0.5 : 0),
       o = S.strahl(x, y, l.z, c, s, h, weit, ab),
@@ -553,7 +553,7 @@ export const INSORTE = (() => {
       n = [-q.s, q.c, 0];
     if (q.art === 'traenke') {
       let zm = -1e9;
-      for (let i = 0; i < 60; i++) {
+      for (let i = 0; i < 90; i++) {
         const w = h01(i, 3) * 6.283,
           d = Math.min(q.hx, q.hy) * Math.sqrt(h01(i, 4)) * 0.98,
           p = an(Math.cos(w) * d, Math.sin(w) * d),
@@ -563,8 +563,9 @@ export const INSORTE = (() => {
         zm = Math.max(zm, o.z);
         L.push({ x: o.x, y: o.y, z: o.z, n: o.n, r: 0.004, art: 'traenke', frei: 0 });
       }
-      // (what sticks out of the water, not its bottom)
-      return L.filter(o => o.z > zm - 0.025).slice(0, 8);
+      // (what sticks out of the water: its rim, the stone in it)
+      const M = L.filter(o => o.z > zm - 0.014);
+      return (M.length > 2 ? M : L.filter(o => o.z > zm - 0.03)).slice(0, 8);
     }
     if (q.art === 'tisch') {
       // its top, the plates and cups on it
@@ -588,7 +589,10 @@ export const INSORTE = (() => {
       if (o && o.n[0] * n[0] + o.n[1] * n[1] > 0.85)
         L.push({ x: o.x, y: o.y, z: o.z, n, r: 0.004, art: q.art, frei: 0 });
     }
-    return L;
+    // (the box and not the post it stands on)
+    const vorn = o => o.x * n[0] + o.y * n[1],
+      v = Math.max(...L.map(vorn));
+    return L.filter(o => vorn(o) > v - 0.05);
   }
 
   // ---------------- a tree in blossom ----------------
