@@ -437,6 +437,7 @@ gg/gg_hand_dabei.js         # natur-trupp the tool comes along in the hand, to i
 gg/gg_hand.js               # echt-bauen hand the people who build: stand, walk, carry, work (GGHAND)
 gg/gg_schau_rein.js         # echt-bauen schau the building site: measures of the parts, stacks on free ground, a grid for the ways – pure (GGSCHREIN)
 gg/gg_schau_buch.js         # echt-bauen schau the screenplay of a step: who fetches, carries, sets and fixes what when, the film's time, the best view – pure (GGSCHBUCH)
+gg/gg_schau_mahd.js         # natur-trupp the building site is mown as long as somebody builds: two metres round it, a step round the stacks (GGMAHD)
 gg/gg_schau_kern.js         # echt-bauen schau the stage: all parts in one mesh per material, people, wheelbarrows, the camera; surroundings handed in (GGSCHKERN)
 gg/gg_schau_ui.js           # echt-bauen schau the bar, the card of the step, who does what (GGSCHUI)
 gg/gg_schau_trupp.js        # natur-trupp who builds along: the row of heads, the choice kept, the timetable of a plan (GGTRUPP)
