@@ -57,6 +57,8 @@ def nachbau(was):
         n = f"{'rein_' if skript == 'rein' else ''}{teil}_{w}".replace('/', '-').replace(':', '_').replace('=', '_').replace(',', '-')
         aus = os.path.join(OUT, n)
         env = dict(os.environ, MINUTEN=minuten, AUS=aus + '.json', PAV_DIST=dist)
+        # (v27-zusammen: not all of them at once – five models of old plans, two to three gigabytes each, brought GitHub's machine down, and the job hung for forty minutes)
+        while sum(q[4].poll() is None for q in P) >= int(os.environ.get('ZUGLEICH', '4')): time.sleep(1)
         f = open(aus + '.txt', 'w')
         P.append((n, w, aus, f, subprocess.Popen(['node', '--no-warnings', '--max-old-space-size=4000', os.path.join(NB, skript + '.mjs'), teil, w], cwd=lib.ROOT, env=env, stdout=f, stderr=subprocess.STDOUT)))
     n = 0
