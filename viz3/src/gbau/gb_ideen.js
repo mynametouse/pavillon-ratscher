@@ -837,6 +837,20 @@ export const GBIDEEN = (() => {
   const feld = (W, F, x, y) => W.L.at(W.L[F], x, y);
   const weit = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const satz = (W, g, t) => W.saetze.push({ g, t }); // (t: a text, or a function that writes it when the garden is done)
+  // natur-ideen: how far it is from a place to the next building and the next crown once the garden is done – with what it brings itself (a tree house
+  // by the fire, a willow at the pond); for sentences written at the end
+  function naechst(W, x, y) {
+    let zumBau = W.L.at(W.L.dBau, x, y),
+      zurKrone = W.L.at(W.L.krD, x, y);
+    for (const it of W.items) {
+      const B = bau(it.typ, it.o),
+        f = B.foot;
+      if (B.facts.geschlossen)
+        zumBau = Math.min(zumBau, edgeDist(x, y, eckenVon(it, [-f.hx, f.hx, -f.hy, f.hy + (f.ver || 0)])));
+    }
+    for (const t of W.baeume) if (t.tree) zurKrone = Math.min(zurKrone, weit([t.x, t.y], [x, y]) - t.r);
+    return { bau: Math.max(0, zumBau), krone: Math.max(0, zurKrone) };
+  }
   const HIMMEL = ['Norden', 'Nordosten', 'Osten', 'Südosten', 'Süden', 'Südwesten', 'Westen', 'Nordwesten'];
   const himmel = deg => HIMMEL[Math.round(n360(GPSUN.wahr(deg)) / 45) % 8]; // (lage: the true heading)
   // the rooms a piece would like, best first. p: weights for sun, quiet, evening sun, near the house, near the workshop; platz: the
@@ -1080,7 +1094,8 @@ export const GBIDEEN = (() => {
       satz(
         W,
         7,
-        `Der Teich liegt offen ${r.name}: ${de(Math.max(0, L.at(L.krD, t.cx, t.cy)), 0)} m bis zur nächsten Krone, ${de(L.at(L.s6, t.cx, t.cy), 0)} Stunden Sonne im Juni` +
+        () =>
+          `Der Teich liegt offen ${r.name}: ${de(naechst(W, t.cx, t.cy).krone, 0)} m bis zur nächsten Krone, ${de(L.at(L.s6, t.cx, t.cy), 0)} Stunden Sonne im Juni` +
           (bank ? `; die Bank schaut übers Wasser nach ${himmel(bank.it.az - 90)}.` : '.')
       );
       return true;
@@ -1175,7 +1190,6 @@ export const GBIDEEN = (() => {
   };
   // ---- the fire: five metres and more from every building and crown, benches around it ----
   STUECK.feuerplatz = W => {
-    const L = W.L;
     // the fire finds few places on this plot (five metres to every building, the boundary and the crowns): the rooms it likes first,
     // then anywhere
     const wahl = [...raumFuer(W, 'feuerplatz', { ruhe: 0.6, abend: 0.6, sonne: 0.2, platz: 50 }), null].flatMap(r =>
@@ -1223,11 +1237,10 @@ export const GBIDEEN = (() => {
           'feuerplatz'
         );
       }
-      satz(
-        W,
-        4,
-        `Die Feuerstelle liegt frei ${r ? r.name : 'im Garten'}: ${de(L.at(L.dBau, f.cx, f.cy) - f.B.o.w / 2, 0)} m bis zum nächsten Bau, ${de(Math.max(0, L.at(L.krD, f.cx, f.cy) - f.B.o.w / 2), 0)} m bis zur nächsten Krone.`
-      );
+      satz(W, 4, () => {
+        const q = naechst(W, f.cx, f.cy);
+        return `Die Feuerstelle liegt frei ${r ? r.name : 'im Garten'}: ${de(q.bau - f.B.o.w / 2, 0)} m bis zum nächsten Bau, ${de(Math.max(0, q.krone - f.B.o.w / 2), 0)} m bis zur nächsten Krone.`;
+      });
       return true;
     }
     return false;
@@ -4172,6 +4185,7 @@ export const GBIDEEN = (() => {
     edgeDist,
     feld,
     satz,
+    naechst,
     himmel,
     raumFuer,
     platz,
@@ -4721,6 +4735,50 @@ export const GBIDEEN = (() => {
   };
   // natur-ideen: a free form in the sketch – its outline, coloured by what it is; a bed gets its flowers as dots, a mound its height as a line
   const LINIEN = new Set(['hecke-frei', 'zaun-frei', 'mauer-frei']);
+  // natur-ideen: the places at the brook's own edge (natur-bach) – a small sign each, their rectangle looked like a slab across the water
+  const uferZeichen = (it, f) => {
+    const punkte = (P, r, farbe) =>
+      P.map(([x, y]) => ort(it, x * f.hx, y * f.hy))
+        .map(q => `<circle cx="${q[0].toFixed(2)}" cy="${q[1].toFixed(2)}" r="${r}" fill="${farbe}"/>`)
+        .join('');
+    if (it.typ === 'ufer-bank')
+      return `<polygon points="${pts(eckenVon(it, [-0.85, 0.85, -0.3, 0.3]))}" fill="#9a744a" stroke="#5e4630" stroke-width="0.12"/>`;
+    if (it.typ === 'ufer-lichter')
+      return punkte(
+        [
+          [-0.8, 0.1],
+          [-0.4, -0.4],
+          [0, 0.3],
+          [0.45, -0.2],
+          [0.85, 0.35],
+        ],
+        0.34,
+        '#f3bd45'
+      );
+    if (it.typ === 'ufer-tritte')
+      return punkte(
+        [
+          [-0.2, -0.85],
+          [0.25, -0.45],
+          [-0.2, -0.05],
+          [0.25, 0.35],
+          [-0.1, 0.75],
+        ],
+        0.4,
+        '#8b8d86'
+      );
+    return punkte(
+      [
+        [-0.7, 0],
+        [-0.3, 0.35],
+        [0.1, -0.2],
+        [0.45, 0.3],
+        [0.8, -0.1],
+      ],
+      0.5,
+      it.typ === 'ufer-steingarten' ? '#a7a99f' : '#86b552'
+    );
+  };
   const FREI_FARBE = {
     'weg-frei': {
       kies: '#d8cba6',
@@ -4827,6 +4885,7 @@ export const GBIDEEN = (() => {
       const f = B.foot,
         F = B.facts,
         poly = eckenVon(it, [-f.hx, f.hx, -f.hy, f.hy]);
+      if (it.typ.startsWith('ufer-')) return uferZeichen(it, f); // natur-ideen
       if (F.flaeche) {
         if (it.typ === 'teich') {
           const c = [it.x, it.y];

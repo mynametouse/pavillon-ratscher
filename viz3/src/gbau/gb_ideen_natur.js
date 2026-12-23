@@ -689,7 +689,7 @@ export const GBIDNATUR = X => {
   // the largest free shapes, one after the other: each follows the middle of its garden room, its edge keeps off everything by the same measure.
   // o: { n, min (m²), breit: half its widest, lang, wo(x, y), wahl(nr, U) → the options } → the entries
   function fuelle(W, typ, o, st) {
-    const { A, K, nx, ny, S, lies } = wiesenGrund(W, typ),
+    const { A, K, nx, S, lies } = wiesenGrund(W, typ),
       out = [];
     for (let nr = 0, tr = 0; nr < o.n && tr < o.n * 3; tr++) {
       let bk = -1,
@@ -1081,13 +1081,28 @@ export const GBIDNATUR = X => {
           hg = legForm(W, 'huegel', H, { hoch: 0.4, decke: 'wiese' }, 'teichplatz', { typ: 'wiese', fest: true });
           break;
         }
-      satz(
-        W,
-        7,
-        `Der Teich liegt offen ${r.name}, geschwungen wie eine Niere: ${de(Math.max(0, L.at(L.krD, e.cx, e.cy)), 0)} m bis zur nächsten Krone, ${de(L.at(L.s6, e.cx, e.cy), 0)} Stunden Sonne im Juni` +
+      // (written at the end: what grows at its edge by then)
+      satz(W, 7, () => {
+        const U = e.its.filter(it => it.typ === 'teich-frei').map(it => F.welt(it, F.umriss(it.o.f, { q: 0.4 })))[0];
+        const am = U
+            ? W.baeume
+                .map(t => ({ n: t.p.name, d: X.edgeDist(t.x, t.y, U) - t.r }))
+                .filter(t => t.d < 1.5)
+                .sort((a, b) => a.d - b.d)
+                .map(t => t.n)
+            : [],
+          wer = [...new Set(am)].slice(0, 3);
+        return (
+          `Der Teich liegt offen ${r.name}, geschwungen wie eine Niere: ` +
+          (wer.length ? '' : `${de(X.naechst(W, e.cx, e.cy).krone, 0)} m bis zur nächsten Krone, `) +
+          `${de(L.at(L.s6, e.cx, e.cy), 0)} Stunden Sonne im Juni` +
+          (wer.length
+            ? `, am Ufer ${[wer.slice(0, -1).join(', '), wer[wer.length - 1]].filter(Boolean).join(' und ')}`
+            : '') +
           (bank ? `; die Bank in seiner Bucht schaut übers Wasser nach ${himmel(bank.it.az - 90)}` : '') +
           (hg ? `, dahinter ein flacher Hügel aus dem Aushub.` : '.')
-      );
+        );
+      });
       return true;
     }
     return false;
