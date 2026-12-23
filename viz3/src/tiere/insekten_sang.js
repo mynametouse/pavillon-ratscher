@@ -183,8 +183,15 @@ export const INSSANG = (() => {
     S.takt -= dt;
     if (S.takt <= 0) {
       S.takt = 0.8;
-      let alle = 0;
-      for (const id of Object.keys(G.SAENGER)) alle += S.k[id] = (S.zwang && S.zwang[id]) || G.singt(id, L);
+      let alle = 0,
+        wer = '';
+      for (const id of Object.keys(G.SAENGER)) {
+        alle += S.k[id] = (S.zwang && S.zwang[id]) || G.singt(id, L);
+        if (S.k[id] > 0) wer += id + ' ';
+      }
+      // (another kind begins, one has done for this year)
+      if (wer !== S.wer) S.ox = NaN;
+      S.wer = wer;
       if (!alle) {
         for (const s of S.L) aus(s);
         S.L = [];
@@ -223,7 +230,7 @@ export const INSSANG = (() => {
       s.pan = clamp(((dx * ohr.rx + dy * ohr.ry) / (d || 1)) * Math.min(1, d / 1.5), -0.92, 0.92);
       s.v = a * k * G.laut(s.id, d) * S.leise;
       if (s.v > 0.0004) K.push(s);
-      if (hoert && s.v > 0.0035) hoert(s.id, h);
+      if (hoert && s.v > 0.0022) hoert(s.id, h);
     }
     S.still = still;
     K.sort((p, q) => q.v * (q.n ? 1.4 : 1) - p.v * (p.n ? 1.4 : 1));

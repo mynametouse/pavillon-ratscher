@@ -72,20 +72,22 @@ with lib.browser() as b:
     # ---- flies, a ladybird, grasshoppers, ants: small finds of a day in August ----
     E('NI.tag(8, 6, 13, 10)')
     lib.settle_light(pg)
-    E("window.NIK = GBAU.add('kompost', LAGE.nach(6.5, -10)[0], LAGE.nach(6.5, -10)[1], { az: 90 }); 0")
+    # (nothing chosen: a chosen thing colours the ground where it may stand)
+    E("window.NIK = GBAU.add('kompost', LAGE.nach(6.5, -10)[0], LAGE.nach(6.5, -10)[1], { az: 90 }); GBAU.select(0); 0")
     k = J("GB3D.LIVE.size ? [...GB3D.LIVE.values()].filter(e => /kompost/.test(e.it.typ)).map(e => [e.it.x, e.it.y])[0] : null")
     if k:
         stehe(k[0], k[1] - 2.2, 0, -28, 50)
         st = J('INSEKTEN.stand()')
         ck('flies at the compost', st['zahl'].get('fliege', 0) >= 2, json.dumps([st['zahl'], st['um']]))
         nah('43_fliege', "t.id === 'fliege' && t.st === 'sitz'", 0.1, 26, 0.6)
+        E("GBAU.undo && GBAU.undo(); 0")
     h = J('NI.hauswand()')
     if h:
         stehe(h[0], h[1], h[2], -35, 20)
         st = J('INSEKTEN.stand()')
         ck('ants on their road at the foot of the wall', st['um']['strasse'] >= 10, json.dumps(st['um']))
         speicher('44_ameisen', E("""(() => { const s = INSEKTEN.S.strasse; if (!s) return NI.bild(GAME.P.x, GAME.P.y, 1.6, GAME.P.x, GAME.P.y + 1, 0, 50);
-          const p = s.s.P[6], q = s.s.P[9], z = s.z[6]; const dx = GAME.P.x - p[0], dy = GAME.P.y - p[1], l = Math.hypot(dx, dy) || 1; return NI.bild(p[0] + dx / l * 0.16, p[1] + dy / l * 0.16, z + 0.13, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, z, 34); })()"""))
+          const p = s.s.P[5], q = s.s.P[8], z = s.z[6], mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, dx = GAME.P.x - mx, dy = GAME.P.y - my, l = Math.hypot(dx, dy) || 1; return NI.bild(mx + dx / l * 0.24, my + dy / l * 0.24, z + 0.17, mx, my, z, 40); })()"""))
 
     # ---- midges in the low sun ----
     E('NI.tag(6, 25, 20, 25); INSEKTEN.debug.lage({ wind: 0.4, T: 18 }); 0')

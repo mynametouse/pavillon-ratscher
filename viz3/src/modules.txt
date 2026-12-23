@@ -516,6 +516,7 @@ tiere/insekten_rein.js      # natur-insekten who hums when, what draws them, how
 tiere/insekten_bild.js      # natur-insekten how they look: one body for all kinds, one picture painted here, two draw calls – three.js only (INSBILD)
 tiere/insekten_ton.js       # natur-insekten how they sound: wing beats as tones, nearest five, the hum over a bed (INSTON)
 tiere/insekten_orte.js      # natur-insekten where the others live: brook and pond, stalks over the water, what smells, lamps that burn, high grass (INSORTE)
+tiere/insekten_wiese.js     # natur-insekten where the flowers of lawn and meadow really stand, asked back from the graphics card (INSWIESE)
 tiere/insekten_sang_rein.js # natur-insekten who chirps when, where, how shy, and the waves of it – pure (INSSANGREIN)
 tiere/insekten_sang.js      # natur-insekten crickets, bush-crickets, grasshoppers: heard from their places, silent when one comes near (INSSANG)
 tiere/insekten.js           # natur-insekten what blooms round the eye, how many fly there now, drawn, heard, entered in the book (INSEKTEN)

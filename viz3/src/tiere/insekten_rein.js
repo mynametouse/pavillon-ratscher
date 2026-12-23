@@ -15,7 +15,8 @@
 //                                    wasser(a, weit), halm(a), dung(a), lampe(a), rast(a, lamp), gras(a) → place | null (tiere/insekten_orte.js) }
 //   a: { id, x, y, z, vx, vy, vz, f: [forward], u: [up], st, laut (0–1 the buzz), ton (factor on its pitch), fl (wing angle, rad),
 //        blur (0–1: wings a blur), weg: true when it has left }
-//   a place: { x, y, z, n: [outward normal of what one lands on], r: how far it may crawl (m), frei: how many sit there }
+//   a place: { x, y, z, n: [outward normal of what one lands on], r: how far it may crawl (m), e: [the one direction in which there is room – a flat
+//            picture of a flower], frei: how many sit there }
 export const INSREIN = (() => {
   const hyp = Math.hypot,
     clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
@@ -64,6 +65,22 @@ export const INSREIN = (() => {
         text: 'Hummeln fliegen schon bei 5 °C: Sie wärmen sich mit zitternden Flugmuskeln auf.',
         wo: 'An Taubnesseln, Klee, Katzenminze und Beinwell; das Nest liegt oft in einem alten Mauseloch.',
         wann: 'Von den ersten warmen Märztagen bis in den Oktober, auch wenn es Bienen zu kühl ist.',
+      },
+      mauerbiene: {
+        name: 'Rote Mauerbiene',
+        latin: 'Osmia bicornis',
+        jahr: [[80, 98, 152, 172, 1]],
+        el: [6, 14, 91, 92],
+        T: [9.5, 13],
+        wind: [5, 9],
+        sonne: 0.4,
+        lang: 0.011,
+        spann: 0.019,
+        v: 3,
+        hz: 245,
+        text: 'Mauerbienen leben allein: Jede füllt ihr eigenes Bohrloch mit Pollen und verschließt es mit Lehm.',
+        wo: 'Am Insektenhotel und an der Obstblüte, die sie besser bestäubt als die Honigbiene.',
+        wann: 'Ende März bis Anfang Juni, wenn die Sonne auf ihr Haus scheint.',
       },
       schwebfliege: {
         name: 'Schwebfliege',
@@ -509,6 +526,10 @@ export const INSREIN = (() => {
   const OBST =
     /^(apfel|birne|zwetsche|pflaume|kirsche|suesskirsche|sauerkirsche|mirabelle|reneklode|quitte|pfirsich|nektarine|aprikose|mispel|felsenbirne|vogelkirsche|wildapfel|johannisbeere|stachelbeere|jostabeere|aronia|kulturheidelbeere|eberesche|elsbeere|speierling|faulbaum)/;
   function lockt(art, id) {
+    // the holes of an insect hotel, the front of a hive: only for those who live there
+    if (art === 'nest') return id === 'mauerbiene' ? 1 : 0;
+    if (art === 'stock') return id === 'biene' ? 1 : 0;
+    if (id === 'mauerbiene') return OBST.test(art) ? 0.6 : 0.12 * lockt(art, 'biene');
     const i = istFalter(id) ? 1 : id === 'schwebfliege' ? 2 : 0,
       L = LOCKT[art] || LOCKT[String(art).split('-')[0]];
     if (L) return L[i];
@@ -657,6 +678,14 @@ export const INSREIN = (() => {
     const r = s.r || 0.004,
       w = R() * TAU,
       q = Math.sqrt(R()) * r;
+    if (s.e) {
+      // a flat picture of a flower: along it only
+      const k = Math.cos(w) * q;
+      a.sx = s.x + s.e[0] * k;
+      a.sy = s.y + s.e[1] * k;
+      a.sz = s.z + s.e[2] * k;
+      return;
+    }
     // two directions in the face
     const n = s.n || [0, 0, 1],
       e1 = Math.abs(n[2]) > 0.9 ? [1, 0, 0] : norm([-n[1], n[0], 0]),
@@ -856,10 +885,12 @@ export const INSREIN = (() => {
           q = n[0] * k[0] + n[1] * k[1] + n[2] * k[2],
           kr = [n[1] * k[2] - n[2] * k[1], n[2] * k[0] - n[0] * k[2], n[0] * k[1] - n[1] * k[0]];
         for (let i = 0; i < 3; i++) b[i] = k[i] * c + kr[i] * si + n[i] * q * (1 - c);
-        const g = Math.min(s.r || 0.004, 0.02) * (0.3 + R() * 0.7);
-        const nx = a.kx + a.f[0] * g,
-          ny = a.ky + a.f[1] * g,
-          nz = a.kz + a.f[2] * g;
+        let g = Math.min(s.r || 0.004, 0.02) * (0.3 + R() * 0.7);
+        const e = s.e || a.f;
+        if (s.e && a.f[0] * e[0] + a.f[1] * e[1] + a.f[2] * e[2] < 0) g = -g;
+        const nx = a.kx + e[0] * g,
+          ny = a.ky + e[1] * g,
+          nz = a.kz + e[2] * g;
         if (Math.hypot(nx - s.x, ny - s.y, nz - s.z) <= (s.r || 0.004) * 1.15) {
           a.kx = nx;
           a.ky = ny;
@@ -1037,6 +1068,17 @@ export const INSREIN = (() => {
     const A = ARTEN[a.id],
       R = W.R;
     a.t -= dt;
+    if (a.site && a.site.lebt) {
+      // (a place that moves – a foot in the hammock: it goes along; gone: up and away)
+      if (a.site.lebt(a.site)) {
+        a.sx = a.site.x;
+        a.sy = a.site.y;
+        a.sz = a.site.z;
+      } else {
+        frei(a);
+        a.st = 'frei';
+      }
+    }
     if (a.st === 'frei') {
       const s = W.wahl(a, R() < 0.45);
       if (!s || a.blueten > 6 + a.muster * 6) a.st = 'weg';
@@ -1139,13 +1181,15 @@ export const INSREIN = (() => {
       if (!zuW && Math.hypot(a.x - W.beob[0], a.y - W.beob[1]) > 15) a.weg = true;
     } else if (a.st === 'sitz') {
       const n = a.site ? a.site.n || [0, 0, 1] : [0, 0, 1],
-        // (it stands on its legs on top of the head, whatever way the blossom looks)
+        // (on top of a head it stands upright on its legs; at the side of a spike it clings to it, the head up)
+        steil = n[2] < 0.5,
         nn = _nn;
-      nn[0] = n[0] * 0.45;
-      nn[1] = n[1] * 0.45;
-      nn[2] = 0.75 + n[2] * 0.25;
+      nn[0] = n[0] * (steil ? 1 : 0.6);
+      nn[1] = n[1] * (steil ? 1 : 0.6);
+      nn[2] = steil ? n[2] + 0.15 : 0.7 + n[2] * 0.3;
       norm(nn);
-      const h = A.lang * 0.2,
+      if (steil && !(a.blick[2] > 0.5)) a.blick = [a.blick[0] * 0.3, a.blick[1] * 0.3, 1];
+      const h = A.lang * a.gr * 0.232,
         kk = Math.min(1, dt * 12);
       a.x += (a.sx + nn[0] * h - a.x) * kk;
       a.y += (a.sy + nn[1] * h - a.y) * kk;
@@ -1572,6 +1616,8 @@ export const INSREIN = (() => {
         16,
         dt
       );
+      // (rather beside and below the lamp than above it: there is a roof, often)
+      if (a.z > L.z + 0.26 && a.vz > 0) a.vz *= -0.4;
       if (d < 0.07) {
         // it hits the glass and drops
         a.vx = -dx * 0.6;
@@ -1937,6 +1983,7 @@ export const INSREIN = (() => {
   const FLUG = {
     biene: immen,
     hummel: immen,
+    mauerbiene: immen,
     schwebfliege: schweb,
     mosaik: libelle,
     pracht: jungfer,
@@ -1980,6 +2027,7 @@ export const INSREIN = (() => {
       zittern: 0.016,
       takt: 5,
     },
+    mauerbiene: { o: [1, 0.8, 0.5, 0.34, 0.2, 0.15, 0.09, 0.06], laut: 0.7, zittern: 0.014, takt: 8 },
     schwebfliege: { o: [0.9, 1, 0.34, 0.3, 0.12, 0.09, 0.05, 0.03], laut: 0.5, zittern: 0.006, takt: 9 },
     fliege: {
       o: [0.75, 1, 0.7, 0.52, 0.4, 0.28, 0.22, 0.14, 0.1, 0.08, 0.05, 0.04],
@@ -1994,7 +2042,7 @@ export const INSREIN = (() => {
       takt: 14,
     },
     marienkaefer: { o: [1, 0.6, 0.4, 0.3, 0.2, 0.1], laut: 0.2, zittern: 0.02, takt: 6 },
-    stechmuecke: { o: [1, 0.42, 0.2, 0.12, 0.05, 0.03], laut: 0.34, zittern: 0.02, takt: 6 },
+    stechmuecke: { o: [1, 0.42, 0.2, 0.12, 0.05, 0.03], laut: 0.2, zittern: 0.02, takt: 6 },
   };
   // loudness by distance (m) from the ear: a hand's breadth away full, at two metres a tenth, beyond four nothing
   const laut = d => (d > 5 ? 0 : (0.062 / (0.3 + d * d * 0.85)) * (1 - sst(3.2, 5, d)));

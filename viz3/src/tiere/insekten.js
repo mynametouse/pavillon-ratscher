@@ -5,8 +5,9 @@
 // (tiere/insekten_bild.js) and hands the nearest to the sound (tiere/insekten_ton.js).
 // What blooms is read from what is really drawn: the pictures of the bed plants (gbau/gb_karten.js – every mesh in that material, whoever
 // planned it: beds, drifts, pots, the planner's perennials), card by card, and on each card the very pixels in the colour of the blossom, so
-// a bee lands on the lavender's spike and not beside it; the dots of blossom on planned trees and shrubs; and the flowers of lawn and
-// meadow from the vegetation's own table (bewuchs/bw_arten.js: which species, how many, how high, on this day of the year).
+// a bee lands on the lavender's spike and not beside it; plants with real flowers say themselves where these are (geometry.userData.blueten: [{ x, y,
+// z, n, r, art }] in the mesh's own frame); the dots of blossom on planned trees and shrubs; and the flowers of lawn and meadow, which only the graphics
+// card knows, asked back from it (tiere/insekten_wiese.js; where it cannot tell: by the vegetation's own table, bewuchs/bw_arten.js).
 // Since 23.12.2026 (Falko: „gemütlich … ob jetzt bei Tag oder Nacht“) also those that do not come for flowers (tiere/insekten_orte.js says where): the
 // dragonflies at brook and pond, flies where it smells, midges dancing in the low sun, a gnat at the ear, moths round whatever lamp, candle or
 // fire burns, glow-worms in the warm nights round midsummer, grasshoppers that leap from the high grass, ants at the foot of a wall; and the
@@ -16,6 +17,7 @@
 //   INSEKTEN.stand()        { an, da, lage, zahl: { kind: n }, orte, nah, fern, ms, laut, gesehen, err } (tests)
 //   INSEKTEN.quelle(fn)     more places to visit from another module: fn(x, y, r, doy) → [{ x, y, z, n?, r?, art }] (site metres)
 //   INSEKTEN.modus(m)       'an' | 'leise' | 'aus' (kept: pav-insekten-v1); without m: the one that holds
+//   INSEKTEN.besuch(fn)     where a butterfly may sit down on somebody who rests: fn() → { x, y, z, n } (site metres, may move) or null
 //   INSEKTEN.debug          zwinge(id, n) a number of a kind whatever the hour · setze(id, x, y, z) · leer() · orte() · tiere() · lage(o)
 import * as THREE from 'three';
 import { cam, COARSE, QS, scene, stage } from '../core/head.js';
@@ -32,6 +34,7 @@ import { P } from '../game/walkable.js';
 import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
 import { WETTER } from '../wetter/wetter.js';
+import { WXWIND } from '../wetter/wx_wind.js';
 import { BWARTEN } from '../bewuchs/bw_arten.js';
 import { BWKARTE } from '../bewuchs/bw_karte.js';
 import { TARTEN } from './tiere_arten.js';
@@ -40,6 +43,7 @@ import { INSREIN } from './insekten_rein.js';
 import { INSBILD } from './insekten_bild.js';
 import { INSTON } from './insekten_ton.js';
 import { INSORTE } from './insekten_orte.js';
+import { INSWIESE } from './insekten_wiese.js';
 import { INSSANGREIN } from './insekten_sang_rein.js';
 import { INSSANG } from './insekten_sang.js';
 export const INSEKTEN = (() => {
@@ -61,6 +65,7 @@ export const INSEKTEN = (() => {
       zwang: {},
       lageZwang: null,
       quellen: [],
+      besucher: [],
       neu: true,
       seh: {},
       letzt: 0,
@@ -96,6 +101,7 @@ export const INSEKTEN = (() => {
       weissling: { n: 1.6, halb: 9 },
       blaeuling: { n: 1.6, halb: 12 },
       marienkaefer: { n: 1.2, halb: 30 },
+      mauerbiene: { n: 4, halb: 9 },
     },
     BLUETIG = Object.keys(VIEL),
     // the others: how many belong here now, by what is round one
@@ -105,7 +111,7 @@ export const INSEKTEN = (() => {
       azur: U => Math.min(5, U.halm.filter(h => h.art === 'teich').length / 3),
       fliege: U => Math.min(8, U.dung.reduce((a, d) => a + d.g, 0) * 1.5),
       motte: U => Math.min(7, U.lampe.length * 2.4),
-      leucht: U => U.gras * 17,
+      leucht: U => U.gras * 26,
       heuschrecke: U => U.gras * 4,
     },
     // how far off a kind may be before it is let go (m; the others 17)
@@ -127,6 +133,7 @@ export const INSEKTEN = (() => {
       motte: ['motte'],
       leucht: ['leucht'],
       marienkaefer: ['kaefer'],
+      mauerbiene: ['mauer'],
       heuschrecke: ['hopper'],
       ameise: ['ameise'],
     },
@@ -149,6 +156,7 @@ export const INSEKTEN = (() => {
       motte: [0.2, 0.15, 0.1],
       leucht: [0.5, 1, 0.16],
       marienkaefer: [0.5, 0.05, 0.02],
+      mauerbiene: [0.16, 0.075, 0.025],
       heuschrecke: [0.12, 0.2, 0.05],
       ameise: [0.012, 0.01, 0.009],
     };
@@ -189,54 +197,14 @@ export const INSEKTEN = (() => {
     const z = b.bilder && b.bilder.bluete && b.bilder.bluete.zelle;
     if (Array.isArray(z)) BLUEHT.set(z[0] + ',' + z[1], { art, farbe: b.farbe });
   }
-  const FLECK = new Map();
-  let probe = null;
-  // where in a cell's picture the blossoms are: up to 14 spots [across 0–1, up 0–1], found by the colour of the species' flower
+  // where in a cell's picture the heads are, found by the colour of the species' flower (tiere/insekten_orte.js)
   function flecken(key) {
-    if (FLECK.has(key)) return FLECK.get(key);
     const K = window.GBKARTEN,
       im = K && K.bereit && K.material().map && K.material().map.image,
       B = BLUEHT.get(key);
     if (!im || !im.width || !B) return null;
-    const out = [];
-    try {
-      const [c, r] = key.split(',').map(Number),
-        n = 64,
-        q = im.width / 8;
-      if (!probe) {
-        const cv = document.createElement('canvas');
-        cv.width = cv.height = n;
-        probe = cv.getContext('2d', { willReadFrequently: true });
-      }
-      probe.clearRect(0, 0, n, n);
-      probe.drawImage(im, c * q, r * q, q, q, 0, 0, n, n);
-      const d = probe.getImageData(0, 0, n, n).data,
-        f = [1, 3, 5].map(i => parseInt(B.farbe.slice(i, i + 2), 16)),
-        gut = (x, y) => {
-          if (x < 0 || y < 0 || x >= n || y >= n) return 0;
-          const o = (y * n + x) * 4;
-          if (d[o + 3] < 150) return 0;
-          // like the flower's colour, whatever its light
-          const a = Math.max(40, d[o] + d[o + 1] + d[o + 2]),
-            b = f[0] + f[1] + f[2],
-            e = Math.abs(d[o] / a - f[0] / b) + Math.abs(d[o + 1] / a - f[1] / b) + Math.abs(d[o + 2] / a - f[2] / b);
-          return e < 0.2 && a > b * 0.45 ? 1 - e * 3 : 0;
-        },
-        P0 = [];
-      for (let y = 1; y < n - 1; y++)
-        for (let x = 1; x < n - 1; x++) {
-          const g = gut(x, y);
-          if (g > 0.35 && gut(x - 1, y) + gut(x + 1, y) + gut(x, y - 1) + gut(x, y + 1) > 1.4)
-            P0.push([x, y, g + h01(x, y, c + r * 8) * 0.9]);
-        }
-      P0.sort((a, b) => b[2] - a[2]);
-      for (const [x, y] of P0) {
-        if (out.length >= 14) break;
-        if (out.every(p => hyp(p[0] * n - x, (1 - p[1]) * n - y) > 7)) out.push([(x + 0.5) / n, 1 - (y + 0.5) / n]);
-      }
-    } catch (e) {}
-    FLECK.set(key, out);
-    return out;
+    const [c, r] = key.split(',').map(Number);
+    return INSORTE.blueten('b' + key, im, 8, 8, c, r, B.farbe);
   }
   // a mesh of plant pictures (24 corners a plant: two crossed cards, each from both sides – gbau/gb_karten.js karte) → its blossoms in the
   // mesh's own frame, kept with the geometry
@@ -282,19 +250,26 @@ export const INSEKTEN = (() => {
         const nx = (ey * fz - ez * fy) / (H * W),
           ny = (ez * fx - ex * fz) / (H * W),
           nz = (ex * fy - ey * fx) / (H * W);
-        F.forEach(([cx, cy], j) => {
+        F.forEach((q, j) => {
           if ((j + (k ? 1 : 0)) % 2) return;
-          const s = (cx / 8 + col / 8 - t.getX(i + k)) / (bu || 1),
-            w = h01(i, j, k) < 0.5 ? 1 : -1;
+          const s = (q.u / 8 + col / 8 - t.getX(i + k)) / (bu || 1),
+            w = h01(i, j, k) < 0.5 ? 1 : -1,
+            v = q.v,
+            ab = q.oben ? 0 : 0.002 * w;
           if (s < 0.02 || s > 0.98) return;
+          // on the upper edge of a head one stands upright, on a spike one hangs at its side; along the card there is room, across it none
           L.push({
-            x: a[0] + ex * s + fx * cy + nx * w * 0.002,
-            y: a[1] + ey * s + fy * cy + ny * w * 0.002,
-            z: a[2] + ez * s + fz * cy + nz * w * 0.002,
-            nx: nx * w,
-            ny: ny * w,
-            nz: nz * w,
-            r: clamp(H * 0.022, 0.003, 0.014),
+            x: a[0] + ex * s + fx * v + nx * ab,
+            y: a[1] + ey * s + fy * v + ny * ab,
+            z: a[2] + ez * s + fz * v + nz * ab,
+            nx: q.oben ? nx * w * 0.2 + (fx / H) * 0.95 : nx * w,
+            ny: q.oben ? ny * w * 0.2 + (fy / H) * 0.95 : ny * w,
+            nz: q.oben ? nz * w * 0.2 + (fz / H) * 0.95 : nz * w,
+            ex: ex / W,
+            ey: ey / W,
+            ez: ez / W,
+            r: clamp(q.b * W * 0.4, 0.002, 0.016),
+            oben: q.oben,
             art,
           });
         });
@@ -304,28 +279,64 @@ export const INSEKTEN = (() => {
     return L;
   }
   const _m = new THREE.Matrix4(),
+    _mi = new THREE.Matrix4(),
     _v = new THREE.Vector3(),
-    _n = new THREE.Vector3();
+    _n = new THREE.Vector3(),
+    _e = new THREE.Vector3();
+  // plants that say themselves where their flowers are (geometry.userData.blueten, in the mesh's own frame; instanced ones per copy)
+  function vonNetz(L, m, x, y, r) {
+    const B = m.geometry.userData.blueten,
+      eins = M => {
+        for (const b of B) {
+          _v.set(b.x, b.y, b.z).applyMatrix4(M);
+          if (Math.abs(_v.x - x) > r || Math.abs(-_v.z - y) > r) continue;
+          if (b.n) _n.set(b.n[0], b.n[1], b.n[2]).transformDirection(M);
+          else _n.set(0, 1, 0);
+          L.push({
+            x: _v.x,
+            y: -_v.z,
+            z: _v.y,
+            n: [_n.x, -_n.z, _n.y],
+            r: b.r || 0.006,
+            art: b.art || m.geometry.userData.art || '',
+            oben: _n.y > 0.55 ? 1 : 0,
+            frei: 0,
+          });
+          if (L.length > 900) return;
+        }
+      };
+    if (!m.isInstancedMesh) return eins(m.matrixWorld);
+    const a = m.instanceMatrix.array;
+    for (let i = 0; i < m.count && L.length <= 900; i++) {
+      _mi.fromArray(a, i * 16).premultiply(m.matrixWorld);
+      const e = _mi.elements;
+      if (Math.abs(e[12] - x) < r + 1 && Math.abs(-e[14] - y) < r + 1) eins(_mi);
+    }
+  }
   function ausNetzen(L, x, y, r) {
-    const K = window.GBKARTEN;
-    if (!K || !K.bereit) return;
-    const mat = K.material(),
-      netze = [];
+    const K = window.GBKARTEN,
+      mat = K && K.bereit ? K.material() : null,
+      netze = [],
+      nimm = m => {
+        if (!m.isMesh || !m.visible) return false;
+        if (m.geometry && m.geometry.userData.blueten) vonNetz(L, m, x, y, r);
+        else if (mat && m.material === mat) netze.push(m);
+        else return false;
+        return true;
+      };
     const G = window.GB3D;
     if (G && G.LIVE)
       for (const e of G.LIVE.values()) {
         const g = e.group;
         if (!g || !g.visible || hyp(e.it.x - x, e.it.y - y) > r + 14) continue;
-        g.traverse(m => {
-          if (m.isMesh && m.material === mat) netze.push(m);
-        });
+        g.traverse(nimm);
       }
     const Q = window.GP3D && window.GP3D.group;
     if (Q && Q.visible)
       for (const m of Q.children) {
-        if (m.isMesh && m.material === mat) netze.push(m);
+        if (nimm(m)) continue;
         // blossom on trees and shrubs: small dots, all of one size (gplan/gplan_3d.js)
-        else if (m.isInstancedMesh && m.visible && m.count > 0) punkte(L, m, x, y, r);
+        if (m.isInstancedMesh && m.visible && m.count > 0) punkte(L, m, x, y, r);
       }
     for (const m of netze) {
       const B = kartenOrte(m);
@@ -335,7 +346,18 @@ export const INSEKTEN = (() => {
         _v.set(b.x, b.y, b.z).applyMatrix4(_m);
         if (Math.abs(_v.x - x) > r || Math.abs(-_v.z - y) > r) continue;
         _n.set(b.nx, b.ny, b.nz).transformDirection(_m);
-        L.push({ x: _v.x, y: -_v.z, z: _v.y, n: [_n.x, -_n.z, _n.y], r: b.r, art: b.art, frei: 0 });
+        _e.set(b.ex, b.ey, b.ez).transformDirection(_m);
+        L.push({
+          x: _v.x,
+          y: -_v.z,
+          z: _v.y,
+          n: [_n.x, -_n.z, _n.y],
+          e: [_e.x, -_e.z, _e.y],
+          r: b.r,
+          art: b.art,
+          oben: b.oben,
+          frei: 0,
+        });
         if (L.length > 900) return;
       }
     }
@@ -381,6 +403,22 @@ export const INSEKTEN = (() => {
   }
   const MASCHE = 0.62;
   function ausRasen(L, x, y, r, doy) {
+    if (INSWIESE.geht()) {
+      // what the graphics card said last is good for a few steps; asked again when it is older than two seconds
+      const Q = S.wiese,
+        d = Q ? hyp(Q.x - x, Q.y - y) : 99,
+        gilt = Q && d < 3.4 && Q.doy === Math.floor(doy);
+      if (gilt) for (const o of Q.L) if (hyp(o.x - x, o.y - y) < r) L.push(o);
+      if (gilt && d < 0.8 && S.zeit - Q.t < 2) return;
+      const da = INSWIESE.frag(x, y, l => {
+        S.wiese = { x, y, doy: Math.floor(doy), t: S.zeit, L: l };
+        S.neu = true;
+        S.takt = 0;
+      });
+      // (it is busy, or the flowers are not there yet: again in two seconds)
+      if (!da) S.nochmal = 1;
+      if (INSWIESE.geht()) return;
+    }
     if (!BWKARTE || !BWKARTE.codeAt) return;
     const M = GRASS && GRASS.MOW,
       t = CLOCK.t,
@@ -420,8 +458,10 @@ export const INSEKTEN = (() => {
       }
   }
   // ---------------- the houses round one: today's (gplan/gplan.js site) and the planned ones with walls ----------------
-  // (the carport and whatever else is open one flies through)
-  const OFFEN = new Set(['carport']);
+  // (the carport and whatever else is open one flies through; the outlines of today's houses carry a margin – here the walls themselves are meant, or a
+  // lamp on the wall would hang inside: m, per outline of the house, null: an open lean-to)
+  const OFFEN = new Set(['carport']),
+    RAND = { bungalow: [0.3, 0.15, null], holzhaus: [0.25], greenhouse: [0.05], washhouse: [0.15] };
   function haeuser(x, y) {
     const H = [];
     const kasten = (cx, cy, ax, ay, hx, hy, z1) => {
@@ -431,9 +471,13 @@ export const INSEKTEN = (() => {
       H.push({ x: cx, y: cy, c: ax / l, s: ay / l, hx, hy, z0: g - 1, z1: g + z1 });
     };
     try {
-      const G = window.GPLAN && window.GPLAN.site && window.GPLAN.site();
+      const G = window.GPLAN && window.GPLAN.site && window.GPLAN.site(),
+        nr = {};
       for (const b of (G && G.buildings) || []) {
         if (OFFEN.has(b.key)) continue;
+        const n = (nr[b.key] = (nr[b.key] ?? -1) + 1),
+          rand = RAND[b.key] ? RAND[b.key][n] : 0;
+        if (rand === null) continue;
         // (before the pavilion is built the old garage stands on its slab)
         const alt = b.key === 'pavillon' && (window.PHASE | 0) < 1 && b.platte,
           f = alt ? b.platte : b.foot;
@@ -442,7 +486,15 @@ export const INSEKTEN = (() => {
           my = (f[0][1] + f[2][1]) / 2,
           ux = f[1][0] - f[0][0],
           uy = f[1][1] - f[0][1];
-        kasten(mx, my, ux, uy, hyp(ux, uy) / 2, hyp(f[2][0] - f[1][0], f[2][1] - f[1][1]) / 2, alt ? 2.3 : b.h || 3);
+        kasten(
+          mx,
+          my,
+          ux,
+          uy,
+          hyp(ux, uy) / 2 - (alt ? 0 : rand || 0),
+          hyp(f[2][0] - f[1][0], f[2][1] - f[1][1]) / 2 - (alt ? 0 : rand || 0),
+          alt ? 2.3 : b.h || 3
+        );
       }
       const L = window.GB3D && window.GB3D.LIVE;
       if (L)
@@ -463,7 +515,10 @@ export const INSEKTEN = (() => {
       an = id => (S.zwang[id] !== undefined ? S.zwang[id] : I.aktiv(id, S.L)) > 0,
       am = ['mosaik', 'pracht', 'azur', 'zuckmuecke', 'stechmuecke', 'leucht'].some(an);
     U.nass = am ? INSORTE.wasser(x, y, 20) : [];
-    U.halm = U.nass.length && (an('pracht') || an('azur')) ? INSORTE.halme(U.nass, x, y, 12) : [];
+    U.halm =
+      U.nass.length && (an('pracht') || an('azur'))
+        ? INSORTE.amWasser(U.nass, INSWIESE.halme(), x, y, 12).concat(INSORTE.halme(U.nass, x, y, 12, !INSWIESE.geht()))
+        : [];
     U.dung = an('fliege') ? INSORTE.dung(x, y, 9) : [];
     U.gras = 0;
     if (an('leucht') || an('heuschrecke'))
@@ -483,6 +538,7 @@ export const INSEKTEN = (() => {
     const L = [];
     ausNetzen(L, x, y, 9);
     ausRasen(L, x, y, 8, doy);
+    for (const o of INSORTE.nester(x, y, 9)) L.push(o);
     for (const f of S.quellen)
       try {
         for (const o of f(x, y, 9, doy) || [])
@@ -508,7 +564,8 @@ export const INSEKTEN = (() => {
     S.zieht = Z;
     S.ox = x;
     S.oy = y;
-    S.oT = 0;
+    S.oT = S.nochmal ? 18 : 0;
+    S.nochmal = 0;
     S.neu = false;
   }
 
@@ -542,7 +599,7 @@ export const INSEKTEN = (() => {
     halm: a => {
       const art = a.id === 'azur' ? 'teich' : 'bach';
       return waehle(S.um.halm, h =>
-        (h.frei && h !== a.site) || h.art !== art ? 0 : 1 / (0.4 + hyp(h.x - a.x, h.y - a.y))
+        (h.frei && h !== a.site) || h.art !== art ? 0 : (h.g || 1) / (0.4 + hyp(h.x - a.x, h.y - a.y))
       );
     },
     dung: a => waehle(S.um.dung, d => (d.frei > 3 ? 0 : d.g / (0.5 + hyp(d.x - a.x, d.y - a.y) * 0.4))),
@@ -564,11 +621,14 @@ export const INSEKTEN = (() => {
       let best = null,
         bw = 0;
       const n = L.length,
-        st = n > 320 ? 2 : 1;
+        falter = I.istFalter(a.id),
+        st = n > 320 && !falter ? 2 : 1;
       for (let i = Math.floor(R() * st); i < n; i += st) {
         const o = L[i],
           g = o.g[a.id];
         if (!g || o.frei > 1 || o === a.site || (a.war && a.war.includes(o))) continue;
+        // (a butterfly wants to stand on top of a head; at the side of a spike only if there is nothing else)
+        if (falter && !o.oben && R() < 0.93) continue;
         const d = hyp(o.x - a.x, o.y - a.y);
         if (!weit && d > 3.5) continue;
         const e = hyp(o.x - W.beob[0], o.y - W.beob[1]);
@@ -685,14 +745,17 @@ export const INSEKTEN = (() => {
         const m = Math.floor(s) + (R() < s - Math.floor(s) ? 1 : 0);
         for (let i = n; i < m; i++) herein(id, true);
       } else if (n < s && R() < Math.min(0.6, (s - n) * (I.istFalter(id) ? 0.09 : 0.3))) herein(id, false);
-      else if (n > s + 1.6) {
-        // too many (the weather turns, evening comes): one after the other flies home
+      else if (n > s + 1.6 || (n && s < 0.05)) {
+        // too many (the weather turns, evening comes): one after the other flies home, the light of a glow-worm goes out
         const a = S.tiere.find(q => q.id === id && q.st !== 'weg');
         if (a) a.satt = 0;
-        if (a && s < 0.05 && R() < 0.4) {
+        if (a && s < 0.05 && R() < 0.5) {
           I.frei(a);
-          a.st = 'weg';
-          a.t = 12;
+          if (id === 'leucht' || id === 'heuschrecke' || id === 'marienkaefer') a.weg = true;
+          else {
+            a.st = 'weg';
+            a.t = 12;
+          }
         }
       }
     }
@@ -715,6 +778,79 @@ export const INSEKTEN = (() => {
     S.mueckeT = 45 + R() * 95;
     herein('stechmuecke', false);
   }
+  // ---------------- who lies still for a while gets a visit ----------------
+  // a butterfly on one's toes in the hammock (gg/gg_verweilen_matte.js draws one's own feet while one lies in it), or wherever another module says:
+  // INSEKTEN.besuch(fn) with fn() → { x, y, z, n } (site metres) or null
+  const _t = new THREE.Vector3();
+  let zeh = null;
+  function matte(o) {
+    const g = scene.getObjectByName('natur-verweilen:matte');
+    if (!g || !g.visible || !g.parent) return null;
+    if (!zeh || zeh.g !== g) {
+      // the highest point of the skin furthest from the head: the toes
+      let best = null;
+      g.traverse(m => {
+        if (best || !m.isMesh || !/haut/.test(m.name) || !m.geometry.attributes.position) return;
+        const p = m.geometry.attributes.position;
+        let weit = -1e9;
+        for (let i = 0; i < p.count; i++) weit = Math.max(weit, p.getX(i));
+        let hoch = -1e9;
+        for (let i = 0; i < p.count; i++)
+          if (p.getX(i) > weit - 0.09 && p.getY(i) > hoch) {
+            hoch = p.getY(i);
+            best = { g, m, p: [p.getX(i), p.getY(i), p.getZ(i)] };
+          }
+      });
+      zeh = best;
+    }
+    if (!zeh) return null;
+    _t.set(zeh.p[0], zeh.p[1], zeh.p[2]).applyMatrix4(zeh.m.matrixWorld);
+    o.x = _t.x;
+    o.y = -_t.z;
+    o.z = _t.y;
+    return o;
+  }
+  function besuche() {
+    const PL = window.PLAY,
+      ruht = !!(PL && PL.seat) && W.v < 0.05;
+    S.ruhT = ruht ? (S.ruhT || 0) + 0.6 : 0;
+    if (!ruht || S.ruhT < 32 || S.zeit < (S.besuchT || 0)) return;
+    const wer = ['pfauenauge', 'fuchs_kl', 'zitronenfalter', 'weissling', 'blaeuling'].filter(
+      id => I.aktiv(id, S.L) > 0.25
+    );
+    if (!wer.length) return;
+    const o = { x: 0, y: 0, z: 0, n: [0, 0, 1], r: 0.001, art: 'besuch', oben: 1, frei: 0 };
+    o.lebt = q => {
+      if (!(window.PLAY && window.PLAY.seat)) return false;
+      for (const f of S.besucher) {
+        const p = f();
+        if (p && Number.isFinite(p.x + p.y + p.z))
+          return !!Object.assign(q, { x: p.x, y: p.y, z: p.z, n: p.n || [0, 0, 1] });
+      }
+      return !!matte(q);
+    };
+    S.besuchT = S.zeit + 25;
+    if (!o.lebt(o)) return;
+    let a = S.tiere.find(q => wer.includes(q.id) && q.st === 'flug');
+    if (!a) a = herein(wer[Math.floor(R() * wer.length)], false);
+    if (!a) return;
+    I.frei(a);
+    a.site = o;
+    o.frei = 1;
+    a.sx = o.x;
+    a.sy = o.y;
+    a.sz = o.z;
+    a.st = 'flug';
+    a.t = 26;
+    a.umweg = 1.5;
+    a.uw = R() * 6.283;
+    a.hoch = 0.9;
+    a.imp = a.jz = a.js = a.jh = 0;
+    a.besuch = true;
+    S.besuchT = S.zeit + 150 + R() * 200;
+    S.besuche = (S.besuche || 0) + 1;
+  }
+
   // ---------------- a dancing column of midges in the evening, small ones round each lamp ----------------
   function schwaerme(dt) {
     const k = S.zwang.zuckmuecke !== undefined ? S.zwang.zuckmuecke : I.aktiv('zuckmuecke', S.L);
@@ -745,6 +881,27 @@ export const INSEKTEN = (() => {
         I.schwarmSchritt(s.s, dt, R, near ? [W.beob[0] - s.x, W.beob[1] - s.y] : null);
       }
     }
+  }
+  // the flowers of the meadow bend in the wind (bewuchs/bw_blume.js flPlant, the same wave): whoever sits on one sways along
+  const _w = [0, 0];
+  function wiegen(a, dt) {
+    const o = a.site,
+      an = o && o.wt && a.st === 'sitz' ? 1 : 0;
+    a.wieg = (a.wieg || 0) + (an - (a.wieg || 0)) * Math.min(1, dt * 5);
+    _w[0] = _w[1] = 0;
+    if (!an || !WXWIND || !WXWIND.UG) return _w;
+    const s = WXWIND.U.wxSw.value,
+      d = WXWIND.U.wxSwD.value,
+      g = WXWIND.UG.wxGr.value,
+      wx = d[0],
+      wy = -d[1],
+      b =
+        g[0] * (0.7 + 0.3 * Math.sin(s[2] * 1.9 - (o.x * wx + o.y * wy) * 0.7)) +
+        g[1] * Math.sin(s[2] * 7.3 + o.x * 3.1 + o.y * 2.3);
+    if (!Number.isFinite(b)) return _w;
+    _w[0] = wx * b * o.wt * a.wieg;
+    _w[1] = wy * b * o.wt * a.wieg;
+    return _w;
   }
   // how strongly the lamps light a place: [x, y, z] towards the nearest, as long as it is strong
   const _l = [0, 0, 0];
@@ -827,7 +984,10 @@ export const INSEKTEN = (() => {
     let zu = 0;
     S.naechst = 99;
     for (const a of S.tiere) {
-      _v.set(a.x, a.z, -a.y);
+      const [wx, wy] = wiegen(a, dt),
+        ax = a.x + wx,
+        ay = a.y + wy;
+      _v.set(ax, a.z, -ay);
       if (!_fr.containsPoint(_v)) continue;
       const K = A[a.id],
         d = _v.distanceTo(cam.position),
@@ -837,7 +997,7 @@ export const INSEKTEN = (() => {
       if (g < 0.5 && !glut) continue;
       zu++;
       if (d < S.naechst) S.naechst = d;
-      const lm = S.um.lampe.length ? lampen(a.x, a.y, a.z) : null;
+      const lm = S.um.lampe.length ? lampen(ax, ay, a.z) : null;
       if (g > (falter ? 3.2 : 3.4)) {
         const jungfer = a.id === 'pracht' || a.id === 'azur',
           // (a damselfly that sits claps its wings open now and then: a.auf)
@@ -846,8 +1006,8 @@ export const INSEKTEN = (() => {
         // (two of three collect pollen: more on their legs with every blossom)
         const poll = a.muster > 0.35 && (a.id === 'biene' || a.id === 'hummel') ? -clamp(a.blueten / 14, 0, 1) : 0;
         B.einer(
-          a.x,
-          a.y,
+          ax,
+          ay,
           a.z,
           K.lang * a.gr,
           a.f,
@@ -864,12 +1024,23 @@ export const INSEKTEN = (() => {
         // (a butterfly far off flickers with its wings)
         const s = falter ? K.spann * (0.35 + 0.4 * Math.abs(Math.cos(a.fl))) : K.lang * 0.62,
           h = lm ? 0.45 * hyp(lm[0], lm[1], lm[2]) : 0;
-        B.punkt(a.x, a.y, a.z, s, FARBE[a.id] || FARBE.biene, a.vx * 0.012, a.vy * 0.012, a.vz * 0.012, 0, h);
+        B.punkt(ax, ay, a.z, s, FARBE[a.id] || FARBE.biene, a.vx * 0.012, a.vy * 0.012, a.vz * 0.012, 0, h);
       }
       if (glut) {
         // the light itself, and what it throws on the grass round a female
-        B.punkt(a.x, a.y, a.z - 0.002, 0.0045, FARBE.leucht, a.vx * 0.012, a.vy * 0.012, a.vz * 0.012, glut);
-        if (a.st === 'sitzt') B.punkt(a.x, a.y, a.z + 0.01, 0.16, FARBE.leucht, 0, 0, 0, glut * 0.012);
+        const h = -0.34 * K.lang * a.gr;
+        B.punkt(
+          ax + a.f[0] * h,
+          ay + a.f[1] * h,
+          a.z + a.f[2] * h - 0.0012,
+          0.0045,
+          FARBE.leucht,
+          a.vx * 0.012,
+          a.vy * 0.012,
+          a.vz * 0.012,
+          glut
+        );
+        if (a.st === 'sitzt' && d > 1.6) B.punkt(ax, ay, a.z, 0.14, FARBE.leucht, 0, 0, 0, glut * 0.02);
       }
       a.fl0 = a.fl;
       sehen(a.id, d, dt);
@@ -887,7 +1058,7 @@ export const INSEKTEN = (() => {
           s.x + Q.sx + Q.x[i],
           s.y + Q.sy + Q.y[i],
           s.z + Q.z[i],
-          0.0038,
+          0.0062,
           FARBE.zuckmuecke,
           Q.v[j] * 0.014,
           Q.v[j + 1] * 0.014,
@@ -978,6 +1149,7 @@ export const INSEKTEN = (() => {
       motte: ['Hausmutter', 'Hausmutter_(Schmetterling)'],
       leucht: ['Kleiner Leuchtkäfer', 'Kleiner_Leuchtk%C3%A4fer'],
       marienkaefer: ['Siebenpunkt-Marienkäfer', 'Siebenpunkt-Marienk%C3%A4fer'],
+      mauerbiene: ['Rote Mauerbiene', 'Rote_Mauerbiene'],
       ameise: ['Schwarze Wegameise', 'Schwarze_Wegameise'],
       heuschrecke: ['Gemeiner Grashüpfer', 'Gemeiner_Grash%C3%BCpfer'],
       grille: ['Feldgrille', 'Feldgrille'],
@@ -1057,7 +1229,13 @@ export const INSEKTEN = (() => {
     S.takt -= dt;
     if (S.takt <= 0 || !S.L) {
       S.takt = 0.6;
+      const L0 = S.L;
       S.L = lage();
+      if (L0 && (Math.abs(L0.doy - S.L.doy) > 0.06 || Math.abs(L0.T - S.L.T) > 4)) {
+        // (the clock was set, or the weather changed at a stroke: whoever flew flew then)
+        leeren();
+        S.frisch = true;
+      }
       const gz = grund(cx, cy),
         nah = (S.nah = hyp(cx - LAGE.C[0], cy - LAGE.C[1]) < 95 && cz - gz < 9 && P.mode !== 'top');
       if (nah && (S.hausNeu || !(hyp(cx - S.hx, cy - S.hy) < 4))) {
@@ -1108,6 +1286,7 @@ export const INSEKTEN = (() => {
         W.sonne[1] = -sunDir.z;
         W.sonne[2] = sunDir.y;
         bestand();
+        besuche();
       }
     }
     W.v = P.mode === 'walk' ? P.speed || 0 : 0;
@@ -1207,6 +1386,7 @@ export const INSEKTEN = (() => {
   return {
     S,
     modus,
+    besuch: f => (typeof f === 'function' && S.besucher.push(f), S.besucher.length),
     quelle: f => (typeof f === 'function' && S.quellen.push(f), wieder(), S.quellen.length),
     stand: () => ({
       an: S.an,
@@ -1221,6 +1401,7 @@ export const INSEKTEN = (() => {
       fern: S.bild ? S.bild.n[1] : 0,
       tris: S.bild ? S.bild.n[0] * S.bild.tris : 0,
       ms: +S.ms.toFixed(3),
+      wiese: INSWIESE.stand(),
       ton: INSTON.stand(),
       sang: INSSANG.stand(),
       um: {
@@ -1235,6 +1416,7 @@ export const INSEKTEN = (() => {
       modus: S.modus,
       sonne: W.sonne.map(v => +v.toFixed(3)),
       gesehen: S.gesehen || '',
+      besuche: S.besuche || 0,
       err: S.err,
     }),
     debug: {

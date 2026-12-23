@@ -1,7 +1,8 @@
 // ===================== natur-insekten: how the small ones look (INSBILD) =====================
 // A bee is 13 mm long: a few pixels from two metres, forty when one kneels before the lavender. So all kinds share ONE body – head, thorax,
-// abdomen as rings, six jointed legs, feelers, four wing plates (about 460 triangles) – whose measures, colours and wings come from a table
-// per kind in the vertex shader, and ONE picture of 512² painted here at the first use: the wings of the butterflies from above and below,
+// abdomen as rings, six jointed legs, feelers, a tongue that is let down into the blossom, four wing plates and a coat of single hairs for the furry
+// ones, grown only when one is near enough to see them (about 1100 triangles) – whose measures, colours and wings come from a table per kind in the
+// vertex shader, and ONE picture of 512² painted here at the first use: the wings of the butterflies from above and below,
 // the veined wings of bee, fly and dragonfly, the smear of a wing that beats 230 times a second, and a strip per kind for the body (hair,
 // bands, eyes). One instanced mesh for everybody near, one cloud of points for everybody far off, for midges and glow-worms: two draw calls
 // and two small programs in all (no lamps, no image light in them: the sun, the sky from above, the ground from below; the sun's own shadow
@@ -34,8 +35,6 @@ export const INSBILD = (() => {
     mosaik_h: CELL(3, 2.25, 1, 0.25),
     pracht: CELL(3, 2.5, 1, 0.25),
     azur: CELL(3, 2.75, 1, 0.25),
-    // the wing of the bush-cricket: a leaf – a piece out of the brimstone's under side, ribs and all
-    laub: [140, 34, 222, 72],
   };
   const RID = Object.keys(RECT);
   const h01 = (a, b = 0) => {
@@ -594,6 +593,8 @@ export const INSBILD = (() => {
     const haar = (u, v, k) =>
       (h01(Math.floor(u * 190), Math.floor(v * 16)) - 0.5) * k +
       (h01(Math.floor(u * 60), Math.floor(v * 9) + 7) - 0.5) * k * 0.7;
+    // (on the face, where the strip runs together in a point, no grain)
+    const flaum = (u, v, k) => haar(u, v, k) * ss(0.06, 0.34, u);
     const auge = (u, v, farbe, gross = 0) =>
       ss(0.27 - gross, 0.36 - gross, v) *
       (1 - ss(0.66 + gross, 0.76 + gross, v)) *
@@ -604,7 +605,7 @@ export const INSBILD = (() => {
     const K = {
       biene(p, u, v) {
         if (p === 0)
-          return mix(mix(col('#6a4a26'), col('#8a6a3c'), haar(u, v, 1) + 0.5), col('#120d0a'), auge(u, v, 1));
+          return mix(mix(col('#6a4a26'), col('#8a6a3c'), flaum(u, v, 1) + 0.5), col('#120d0a'), auge(u, v, 1));
         if (p === 1) return mix(col('#7a5628'), col('#b08a4e'), 0.45 + haar(u, v, 1.1) - v * 0.3);
         // dark rings with pale felt behind each, the first ones amber
         const r = u * 5.4,
@@ -618,7 +619,7 @@ export const INSBILD = (() => {
       erd(p, u, v) {
         const s = col('#15110f'),
           g = col('#d99e1c');
-        if (p === 0) return mix(mix(s, col('#2e2620'), haar(u, v, 1) + 0.4), col('#080606'), auge(u, v, 1));
+        if (p === 0) return mix(mix(s, col('#2e2620'), flaum(u, v, 1) + 0.4), col('#080606'), auge(u, v, 1));
         if (p === 1) return mix(mix(g, s, ss(0.2, 0.34, u + haar(u, v, 0.1))), s, ss(0.7, 0.9, v));
         const w = col('#ece6d6');
         let c = mix(s, g, ss(0.17, 0.23, u + haar(u, v, 0.06)) * (1 - ss(0.4, 0.46, u + haar(u, v, 0.06))));
@@ -627,14 +628,14 @@ export const INSBILD = (() => {
       },
       stein(p, u, v) {
         const s = col('#141011');
-        if (p === 0) return mix(mix(s, col('#2a2224'), haar(u, v, 1) + 0.4), col('#070506'), auge(u, v, 1));
+        if (p === 0) return mix(mix(s, col('#2a2224'), flaum(u, v, 1) + 0.4), col('#070506'), auge(u, v, 1));
         if (p === 1) return mix(s, col('#2c2424'), 0.3 + haar(u, v, 0.9));
         return mix(mix(s, col('#c8481a'), ss(0.62, 0.7, u + haar(u, v, 0.08))), s, ss(0.8, 1, v) * 0.7);
       },
       acker(p, u, v) {
         const o = col('#b0621e');
         if (p === 0)
-          return mix(mix(col('#6a4a34'), col('#94704e'), haar(u, v, 1) + 0.4), col('#0c0807'), auge(u, v, 1));
+          return mix(mix(col('#6a4a34'), col('#94704e'), flaum(u, v, 1) + 0.4), col('#0c0807'), auge(u, v, 1));
         if (p === 1) return mix(mix(o, col('#d08a3c'), haar(u, v, 1) + 0.3), col('#a08a6c'), ss(0.55, 0.85, v));
         const r = u * 5,
           f = r - Math.floor(r);
@@ -644,7 +645,7 @@ export const INSBILD = (() => {
       },
       schweb(p, u, v) {
         if (p === 0)
-          return mix(mix(col('#d8b84c'), col('#7a5a28'), haar(u, v, 0.6)), col('#6a1f16'), auge(u, v, 1, 0.12));
+          return mix(mix(col('#d8b84c'), col('#7a5a28'), flaum(u, v, 0.6)), col('#6a1f16'), auge(u, v, 1, 0.12));
         if (p === 1) {
           // bronze with dull stripes along it
           const st = 0.5 + 0.5 * Math.cos(v * 26);
@@ -758,7 +759,7 @@ export const INSBILD = (() => {
       mauer(p, u, v) {
         // the red mason bee: foxy felt, the abdomen copper with a dark end
         if (p === 0)
-          return mix(mix(col('#2a211c'), col('#d8ccb4'), haar(u, v, 1.2) + 0.35), col('#0c0908'), auge(u, v, 1));
+          return mix(mix(col('#2a211c'), col('#d8ccb4'), flaum(u, v, 1.2) + 0.35), col('#0c0908'), auge(u, v, 1));
         if (p === 1) return mix(col('#7c4a22'), col('#bb8040'), 0.45 + haar(u, v, 1.2) - v * 0.2);
         const f = (u * 5) % 1;
         return mix(mix(col('#b4531a'), col('#2b1a13'), ss(0.55, 0.85, u)), col('#7a3412'), ss(0.75, 0.95, f) * 0.6);
@@ -788,7 +789,7 @@ export const INSBILD = (() => {
       },
       grille(p, u, v) {
         // the field cricket: a shining black head, the short wings brown with a pale yellow root
-        if (p === 0) return mix(col('#120f0e'), col('#3a2e26'), auge(u, v, 1) * 0.25 + (0.5 + haar(u, v, 0.5)) * 0.2);
+        if (p === 0) return mix(col('#120f0e'), col('#3a2e26'), auge(u, v, 1) * 0.25 + (0.5 + flaum(u, v, 0.5)) * 0.2);
         if (p === 1) return mix(col('#15110f'), col('#2c241e'), 0.4 + haar(u, v, 0.6));
         const w = 1 - ss(0.42, 0.52, v),
           ader = 0.5 + 0.5 * Math.cos(u * 34 + Math.sin(v * 21) * 2);
@@ -1054,7 +1055,7 @@ export const INSBILD = (() => {
       pelz: [0, 0],
       glanz: 0.35,
       fl: [1, 0.72, 0.19, 0.16, 0.1],
-      bild: ['laub', 'schlag'],
+      bild: ['fliege', 'schlag'],
       beine: 0.8,
       fuehler: 0.3,
       sprung: 1,
@@ -1095,7 +1096,7 @@ export const INSBILD = (() => {
       pelz: [0, 0],
       glanz: 0.45,
       fl: [1, 1.22, 0.3, 0.24, 0.12],
-      bild: ['laub', 'schlag'],
+      bild: ['fliege', 'schlag'],
       beine: 0.95,
       fuehler: 1.25,
       sprung: 1,
@@ -1137,7 +1138,8 @@ export const INSBILD = (() => {
   }
 
   // ---------------- the shared body as triangles ----------------
-  // aT: [part, side, u, angle]; parts: 0 head, 1 thorax, 2 abdomen, 3 leg, 4 feeler, 5 fore wing, 6 hind wing. aQ: more per part
+  // aT: [part, side, u, angle]; parts: 0 head, 1 thorax, 2 abdomen, 3 leg, 4 feeler (side 0: the tongue), 5 fore wing, 6 hind wing, 7 a hair (side:
+  // the part it grows on). aQ: more per part
   function netz() {
     const T4 = [],
       Q = [],
@@ -1148,11 +1150,11 @@ export const INSBILD = (() => {
       Q.push(...q);
       return n++;
     };
-    const RUND = 9;
+    const RUND = 12;
     for (const [part, ringe] of [
-      [0, 5],
-      [1, 6],
-      [2, 10],
+      [0, 7],
+      [1, 7],
+      [2, 13],
     ]) {
       const s = n;
       for (let i = 0; i <= ringe; i++)
@@ -1191,11 +1193,41 @@ export const INSBILD = (() => {
           I.push(a, b, a + 3, b, b + 3, a + 3);
         }
     }
+    // the tongue: a thin rod in six pieces
+    {
+      const s = n;
+      for (let k = 0; k <= 6; k++)
+        for (let e = 0; e < 3; e++) v([4, 0, k / 6, 0], [Math.cos((e / 3) * 6.2832), Math.sin((e / 3) * 6.2832), 1]);
+      for (let k = 0; k < 6; k++)
+        for (let e = 0; e < 3; e++) {
+          const a = s + k * 3 + e,
+            b = s + k * 3 + ((e + 1) % 3);
+          I.push(a, b, a + 3, b, b + 3, a + 3);
+        }
+    }
+    // the coat: single hairs, a sliver each, scattered evenly over head, thorax and abdomen (the back more than the belly)
+    for (const [part, zahl] of [
+      [0, 22],
+      [1, 84],
+      [2, 96],
+    ])
+      for (let i = 0; i < zahl; i++) {
+        const u =
+            part === 2
+              ? 0.05 + 0.9 * ((i + 0.5) / zahl)
+              : Math.acos(1 - 2 * (0.06 + 0.88 * ((i + 0.5) / zahl))) / Math.PI,
+          ph = i * 2.39996 + part;
+        if (Math.cos(ph) < -0.75 && i % 2) continue;
+        const a = v([7, part, u, ph], [-1, h01(i, part), 0]);
+        v([7, part, u, ph], [1, h01(i, part), 0]);
+        v([7, part, u, ph], [0, h01(i, part), 1]);
+        I.push(a, a + 1, a + 2);
+      }
     // wings last: they are seen through (drawn over the body of the same insect)
     for (const part of [6, 5])
       for (const side of [-1, 1]) {
         const s = n,
-          nu = 4,
+          nu = 7,
           nc = 4;
         for (let i = 0; i <= nu; i++) for (let j = 0; j <= nc; j++) v([part, side, i / nu, j / nc], [0, 0, 0]);
         for (let i = 0; i < nu; i++)
@@ -1229,52 +1261,65 @@ float sonnig( vec3 p ) {
 }
 `;
   const VS = /* glsl */ `attribute vec4 aT; attribute vec4 iP, iF, iU, iA, iL;
-uniform vec4 uK[ ${NK * NV} ]; uniform vec4 uR[ ${RID.length} ]; uniform float uZ;
+uniform vec4 uK[ ${NK * NV} ]; uniform vec4 uR[ ${RID.length} ]; uniform float uZ, uPx;
 ${LICHT}
 varying vec2 vUv, vUv2; varying vec3 vN, vV; varying vec4 vM; varying vec3 vSo, vLa;
 // vM: x what it is (0 body, 1 a wing with a picture, 2 a clear wing, 3 the smear), y shine, z hair, w glow
 float schwell( float u, float a, float b ) { return pow( max( sin( 3.14159 * pow( u, a ) ), 0.0 ), b ); }
 vec2 feld( vec4 r, vec2 q ) { return mix( r.xy, r.zw, q ); }
+vec4 k0, k1, k2, k3, k4, k5, k6, k7, k8; float neig;
+// a point of the body: head (0), thorax (1), abdomen (2); u from the front to the back, ph round it (0: the back)
+void rumpf( float part, float u, float ph, out vec3 p, out vec3 n, out vec2 uv ) {
+  float sp = sin( ph ), cp = cos( ph ), r, y, dr;
+  if ( part < 1.5 ) {
+    r = sin( 3.14159 * u ); y = cos( 3.14159 * u );
+    vec4 h = part < 0.5 ? vec4( k0.zw, k1.x, 0.0 ) : vec4( k2.xy, k1.w, 0.0 );
+    vec3 c = part < 0.5 ? vec3( 0.0, k0.xy ) : vec3( 0.0, k1.yz );
+    p = c + vec3( sp * r * h.x, y * h.z, cp * r * h.y );
+    n = normalize( vec3( sp * r / h.x, y / h.z, cp * r / h.y ) );
+  } else {
+    // (rings closer together at both ends)
+    float w = 0.5 - 0.5 * cos( 3.14159 * u );
+    r = schwell( w, k3.z, k3.w );
+    dr = schwell( min( w + 0.02, 1.0 ), k3.z, k3.w ) - schwell( max( w - 0.02, 0.0 ), k3.z, k3.w );
+    if ( w < 0.005 || w > 0.995 ) r = 0.0;
+    u = w;
+    p = vec3( sp * r * k3.x, - w * k2.w, cp * r * k3.y );
+    n = normalize( vec3( sp / k3.x, dr / ( 0.04 * k2.w ), cp / k3.y ) );
+    if ( w < 0.005 ) n = vec3( 0.0, 1.0, 0.0 );
+    if ( w > 0.995 ) n = vec3( 0.0, -1.0, 0.0 );
+    float cn = cos( neig * ( 0.4 + 0.8 * w ) ), sn = sin( neig * ( 0.4 + 0.8 * w ) );
+    p.yz = vec2( p.y * cn + p.z * sn, p.y * sn + p.z * cn );
+    n.yz = vec2( n.y * cn + n.z * sn, n.y * sn + n.z * cn );
+    p += vec3( 0.0, k2.z, k1.z );
+  }
+  float v = acos( clamp( cp, -1.0, 1.0 ) ) / 3.14159;
+  float x0 = part < 0.5 ? 0.0 : part < 1.5 ? 48.0 : 112.0, x1 = part < 0.5 ? 47.0 : part < 1.5 ? 111.0 : 255.0;
+  uv = vec2( mod( k7.x, 2.0 ) * 256.0 + mix( x0 + 0.8, x1 - 0.3, u ), 384.0 + floor( k7.x * 0.5 ) * ${ZH}.0 + mix( 0.8, ${ZH - 0.8}, v ) ) / 512.0;
+}
 void main() {
   int k = int( iA.x + 0.5 ) * ${NV};
-  vec4 k0 = uK[ k ], k1 = uK[ k + 1 ], k2 = uK[ k + 2 ], k3 = uK[ k + 3 ], k4 = uK[ k + 4 ], k5 = uK[ k + 5 ], k6 = uK[ k + 6 ], k7 = uK[ k + 7 ], k8 = uK[ k + 8 ];
+  k0 = uK[ k ]; k1 = uK[ k + 1 ]; k2 = uK[ k + 2 ]; k3 = uK[ k + 3 ]; k4 = uK[ k + 4 ]; k5 = uK[ k + 5 ]; k6 = uK[ k + 6 ]; k7 = uK[ k + 7 ]; k8 = uK[ k + 8 ];
   float part = aT.x, side = aT.y, luft = iA.z, bild = iA.y, poll = 0.0;
   vec3 p = vec3( 0.0 ), n = vec3( 0.0, 0.0, 1.0 );
   vM = vec4( 0.0, k4.w, 0.0, 0.0 );
   vUv = vUv2 = vec2( 0.0 );
   // the abdomen breathes; it hangs in flight
-  float neig = mix( k4.y, k4.x, luft ) + 0.05 * sin( uZ * 9.0 + bild * 40.0 ) * ( 1.0 - luft );
+  neig = mix( k4.y, k4.x, luft ) + 0.05 * sin( uZ * 9.0 + bild * 40.0 ) * ( 1.0 - luft );
   if ( part < 2.5 ) {
-    float u = aT.z, ph = aT.w, sp = sin( ph ), cp = cos( ph );
-    float r, y, dr, dy; vec2 q; vec3 c;
-    if ( part < 1.5 ) {
-      r = sin( 3.14159 * u ); y = cos( 3.14159 * u );
-      vec4 h = part < 0.5 ? vec4( k0.zw, k1.x, 0.0 ) : vec4( k2.xy, k1.w, 0.0 );
-      c = part < 0.5 ? vec3( 0.0, k0.xy ) : vec3( 0.0, k1.yz );
-      p = c + vec3( sp * r * h.x, y * h.z, cp * r * h.y );
-      n = normalize( vec3( sp * r / h.x, y / h.z, cp * r / h.y ) );
-    } else {
-      // (rings closer together at both ends)
-      float w = 0.5 - 0.5 * cos( 3.14159 * u );
-      r = schwell( w, k3.z, k3.w );
-      dr = schwell( min( w + 0.02, 1.0 ), k3.z, k3.w ) - schwell( max( w - 0.02, 0.0 ), k3.z, k3.w );
-      if ( w < 0.005 || w > 0.995 ) r = 0.0;
-      u = w;
-      p = vec3( sp * r * k3.x, - w * k2.w, cp * r * k3.y );
-      n = normalize( vec3( sp / k3.x, dr / ( 0.04 * k2.w ), cp / k3.y ) );
-      if ( w < 0.005 ) n = vec3( 0.0, 1.0, 0.0 );
-      if ( w > 0.995 ) n = vec3( 0.0, -1.0, 0.0 );
-      float cn = cos( neig * ( 0.4 + 0.8 * w ) ), sn = sin( neig * ( 0.4 + 0.8 * w ) );
-      p.yz = vec2( p.y * cn + p.z * sn, p.y * sn + p.z * cn );
-      n.yz = vec2( n.y * cn + n.z * sn, n.y * sn + n.z * cn );
-      p += vec3( 0.0, k2.z, k1.z );
-    }
-    float v = acos( clamp( cp, -1.0, 1.0 ) ) / 3.14159;
-    float x0 = part < 0.5 ? 0.0 : part < 1.5 ? 48.0 : 112.0, x1 = part < 0.5 ? 47.0 : part < 1.5 ? 111.0 : 255.0;
-    float row = k7.x;
-    vUv = vec2( mod( row, 2.0 ) * 256.0 + mix( x0 + 0.8, x1 - 0.3, u ), 384.0 + floor( row * 0.5 ) * ${ZH}.0 + mix( 0.8, ${ZH - 0.8}, v ) ) / 512.0;
+    rumpf( part, aT.z, aT.w, p, n, vUv );
     vM.z = part < 1.5 ? k4.z : k7.z;
     if ( part < 0.5 ) vM.yz = vec2( max( k4.w, 0.5 ), k4.z * 0.5 );
+  } else if ( part > 6.5 ) {
+    // a hair: out of the skin and swept back, no two alike; grown only when the insect is large in the picture (thinner than a pixel it would flicker)
+    float fell = ( side < 0.5 ? 0.7 * k4.z : side < 1.5 ? k4.z : k7.z ), z1 = position.y, z2 = fract( z1 * 17.31 ), z3 = fract( z1 * 91.7 );
+    float len = max( 0.0, fell - 0.12 ) * ( 0.05 + 0.075 * z2 ) * smoothstep( 38.0, 85.0, iP.w * uPx / max( distance( cameraPosition, iP.xyz ), 0.03 ) );
+    if ( len < 0.004 ) { gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 ); return; }
+    rumpf( side, aT.z, aT.w, p, n, vUv );
+    vec3 ri = normalize( n + vec3( z1 - 0.5, - 0.5 - 0.5 * z2, z3 - 0.5 ) * 0.85 ), qu = normalize( cross( ri, vec3( 0.13, 0.97, 0.2 ) ) );
+    p += position.z > 0.5 ? ri * len : qu * position.x * 0.0075 - n * 0.01;
+    n = normalize( n + ri * 0.5 );
+    vM = vec4( 0.0, 0.0, 0.28, 0.0 );
   } else if ( part < 3.5 ) {
     // a leg: hip under the thorax, the knee out and up, the foot on the ground; in flight they hang down and back
     float l = aT.z, t = aT.w, ll = k7.y;
@@ -1291,9 +1336,21 @@ void main() {
     n = normalize( vec3( position.x, position.y * 0.7, position.y ) );
     // pollen packed on the shins of the hind legs, the more the longer it has been out
     poll = k8.z * step( 1.5, l ) * step( 0.3, t ) * step( t, 0.7 ) * max( - iA.w, 0.0 );
-    p = m + n * ( 0.017 * position.z * ( k5.w > 1.5 ? 0.45 : k5.w < 0.5 ? 0.7 : 1.0 ) * ( 1.0 + spr * 1.6 * step( t, 0.2 ) ) + 0.052 * poll );
+    p = m + n * ( 0.017 * position.z * ( k5.w > 1.5 ? 0.45 : k5.w < 0.5 ? 0.7 : 1.0 ) * ( 1.0 + spr * 3.4 * step( t, 0.2 ) ) + 0.052 * poll );
     vUv = vec2( mod( k7.x, 2.0 ) * 256.0 + 60.0, 384.0 + floor( k7.x * 0.5 ) * ${ZH}.0 + ${ZH - 1.5} ) / 512.0;
     vM = vec4( 0.0, 0.3, -1.0, 0.0 );
+  } else if ( part < 4.5 && abs( side ) < 0.5 ) {
+    // the tongue of bees and butterflies: at rest let down in a bow into the blossom before the forefeet, in flight rolled up under the head
+    float t = aT.z, hat = k5.w < 0.5 ? 1.0 - step( 0.5, k8.z ) : k5.w < 1.5 && k4.z > 0.5 ? 1.0 : 0.0;
+    if ( hat < 0.5 ) { gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 ); return; }
+    vec3 a = vec3( 0.0, k0.x + k1.x * 0.7, k0.y - k0.w * 0.6 );
+    float bo = k5.w < 0.5 ? 0.15 : 0.05, ro = 0.036 * ( 1.0 - 0.72 * t ), dw = t * 10.0;
+    vec3 ab = vec3( 0.0, a.y + bo * sin( 2.7 * t ) + 0.03 * t, mix( a.z, -0.237, t * ( 0.35 + 0.65 * t ) ) );
+    vec3 zu = a + vec3( 0.0, 0.03 - ro * cos( dw ) + 0.036, - 0.02 - ro * sin( dw ) );
+    n = normalize( vec3( position.x, position.y * 0.6, position.y * 0.8 ) );
+    p = mix( ab, zu, luft ) + n * 0.0075 * ( 1.0 - 0.45 * t );
+    vUv = vec2( mod( k7.x, 2.0 ) * 256.0 + 30.0, 384.0 + floor( k7.x * 0.5 ) * ${ZH}.0 + 5.0 ) / 512.0;
+    vM = vec4( 0.0, 0.4, -1.0, 0.0 );
   } else if ( part < 4.5 ) {
     float t = aT.z, la = k7.w;
     vec3 a = vec3( side * k0.z * 0.35, k0.x + k1.x * 0.6, k0.y + k0.w * 0.55 ),
@@ -1336,8 +1393,10 @@ void main() {
       // like a roof along the body: the ridge above the back, the leaf hanging down beside it, narrow towards its round end
       if ( k8.w > 0.5 ) pr = vec3( side * ( 0.012 + 0.075 * sqrt( c ) ), w.y - s * k5.x, w.z + 0.035 - s * 0.05 - c * k5.y * ( 0.75 + 0.25 * s ) * sqrt( max( 0.0, 1.0 - pow( s, 5.0 ) ) ) );
       if ( bl > 0.5 ) { p = pf; n = normalize( cross( vec3( 1.0, 0.0, 0.0 ), fw ) ); vUv = feld( uR[ int( k6.y + 0.5 ) ], vec2( s, c ) ); vM = vec4( 3.0, 0.0, 0.0, 0.0 ); }
-      else { p = pr; n = normalize( k8.w > 0.5 ? vec3( side, 0.0, 0.45 ) : vec3( side * 0.2, 0.0, 1.0 ) ); vUv = feld( uR[ int( k6.x + 0.5 ) ], vec2( s, c ) ); vM = vec4( k8.w > 0.5 ? 1.0 : 2.0, k8.w > 0.5 ? 0.2 : 0.9, 0.0, 0.0 ); }
+      else { p = pr; n = normalize( k8.w > 0.5 ? vec3( side, 0.0, 0.45 ) : vec3( side * 0.2, 0.0, 1.0 ) ); vUv = feld( uR[ int( k6.x + 0.5 ) ], vec2( s, c ) ); vM = vec4( 2.0, 0.9, 0.0, 0.0 ); }
       vUv2 = vUv;
+      // (the leaf in the colours of the body: back and side of the abdomen's strip)
+      if ( k8.w > 0.5 && bl < 0.5 ) { vUv = vUv2 = vec2( mod( k7.x, 2.0 ) * 256.0 + 124.0 + 120.0 * s, 384.0 + floor( k7.x * 0.5 ) * ${ZH}.0 + 0.8 + ${ZH * 0.62} * c ); vM = vec4( 0.0, 0.16, 0.0, 0.0 ); }
     } else {
       // dragonfly: four wings of their own, the hind pair half a beat behind; damselflies fold them over the back at rest
       float L = hint > 0.5 ? k6.z : k5.x, B = hint > 0.5 ? k6.w : k5.y;
@@ -1392,7 +1451,7 @@ void main() {
     // a furry outline is never sharp
     a = mix( 1.0, smoothstep( 0.0, 0.42, nv + 0.12 ), hair * 0.85 );
     // the light of a glow-worm: the pale end of its belly
-    c += max( vM.w, 0.0 ) * vec3( 0.55, 1.0, 0.12 ) * smoothstep( 0.55, 0.8, t.g ) * 6.0;
+    c += max( vM.w, 0.0 ) * vec3( 0.55, 1.0, 0.12 ) * smoothstep( 0.55, 0.8, t.g ) * 2.6;
   } else {
     vec4 t = hol( gl_FrontFacing ? vUv : vUv2, vM.x > 2.5 ? 2.0 : 3.5 );
     if ( t.a < 0.012 ) discard;
@@ -1439,8 +1498,8 @@ void main() {
   vS = vec3( l > 0.6 ? normalize( d ) : vec2( 1.0, 0.0 ), l / ( sm + l ) );
   gl_PointSize = min( ( sm + l ) * ( glut > 0.5 ? 4.0 : 1.25 ), 64.0 );
   // smaller than a pixel: fainter, not bigger
-  float deck = min( 1.0, gr * gr / ( sm * sm ) + 0.12 ) * ( sm / ( sm + 0.6 * l ) );
-  vC = vec4( iC.rgb * ( uSo * sonnig( position ) * ( 0.16 + 2.2 * gegen ) + mix( uBo, uHi, 0.6 ) + uLa * max( iV.w, 0.0 ) ), deck * ( glut > 0.5 ? 0.0 : 1.0 ) );
+  float deck = min( 1.0, gr * gr / ( sm * sm ) + 0.2 ) * ( sm / ( sm + 0.6 * l ) );
+  vC = vec4( iC.rgb * ( uSo * sonnig( position ) * ( 0.16 + 0.75 * gegen ) + mix( uBo, uHi, 0.6 ) + uLa * max( iV.w, 0.0 ) ), deck * ( glut > 0.5 ? 0.0 : 1.0 ) );
   vG = glut * w * iC.rgb;
 }`;
   const PFS = /* glsl */ `varying vec4 vC; varying vec3 vG; varying vec3 vS;

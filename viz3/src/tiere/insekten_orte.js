@@ -5,12 +5,15 @@
 // ants run. Everything is looked up when asked for (insekten.js asks every few metres one walks, and only in the season of whoever wants it).
 //   INSORTE.wasser(x, y, r)        [{ art: 'bach' | 'teich', x, y, z, hx, hy, c, s, d }] water within r, d its distance
 //   INSORTE.punkt(w, x, y, R)      a random place over that water, the brook's near (x, y): { x, y, z }
-//   INSORTE.halme(ws, x, y, r)     [{ x, y, z, w, art }] tips of stalks at these waters (w: the water's height)
+//   INSORTE.halme(ws, x, y, r)     [{ x, y, z, w, art }] tips of stalks at these waters (w: the water's height): a pond's reeds
+//   INSORTE.amWasser(ws, H, x, y, r)   of the plants H the ones beside these waters
 //   INSORTE.dung(x, y, r)          [{ x, y, z, n, r, art, g }] what draws flies (g: how much)
 //   INSORTE.lampen(x, y, r, H)     [{ x, y, z, feuer, hell }] lamps, candles and fires that burn, not those behind the walls H
 //   INSORTE.rast(l, H, R)          where a moth sits down beside the lamp l: { x, y, z, n } on a wall near by, else on the ground
 //   INSORTE.wiese(x, y, r0, r1, R) a random place in grass that is not mown short, or null
 //   INSORTE.busch(x, y)            0–1: is this a place with bushes, a hedge or tall herbs?
+//   INSORTE.blueten(key, im, sp, ze, c, r, farbe)   where the heads of a flower are in its picture (column c, row r of an atlas of sp × ze cells):
+//                                  [{ u, v (0–1, up), b (how wide, share of the cell), oben: 1 the upper edge of a head · 0 its side }]
 //   INSORTE.nester(x, y, r)        [{ x, y, z, n, r, art: 'nest' }] the holes of an insect hotel, the front of a hive
 //   INSORTE.ameisen(H, x, y)       a road along the foot of a wall near by: [[x, y], …], or null
 import * as THREE from 'three';
@@ -141,10 +144,13 @@ export const INSORTE = (() => {
     });
     return BUSCH;
   }
-  function halme(ws, x, y, r) {
+  // bach: false – the tufts on the brook's banks are left out (they are flat pictures, their highest corners hang in the air: only where the
+  // graphics card cannot say where the real plants stand)
+  function halme(ws, x, y, r, bach = true) {
     const L = [];
     for (const w of ws) {
       if (w.art === 'bach') {
+        if (!bach) continue;
         for (const o of buesche()) {
           const a = o.instanceMatrix.array,
             S = spitzen(o.geometry, 5),
@@ -177,6 +183,32 @@ export const INSORTE = (() => {
             L.push({ x: _v.x, y: -_v.z, z: _v.y, n: [0, 0, 1], w: w.z, art: 'teich', frei: 0 });
           }
         });
+      }
+    }
+    return L;
+  }
+
+  // the tall plants of bank and meadow that are drawn (tiere/insekten_wiese.js halme) beside these waters: the nearer, the rather
+  function amWasser(ws, H, x, y, r) {
+    const L = [];
+    for (const h of H || []) {
+      if (hyp(h.x - x, h.y - y) > r) continue;
+      for (const w of ws) {
+        let d = 99;
+        if (w.art === 'bach') {
+          const [t] = STREAM.loc(h.x, h.y);
+          if (t > STREAM.tLim[0] && t < STREAM.tLim[1]) d = Math.abs(STREAM.across(h.x, h.y)) - 0.5;
+        } else {
+          const lx = (h.x - w.x) * w.c + (h.y - w.y) * w.s,
+            ly = -(h.x - w.x) * w.s + (h.y - w.y) * w.c;
+          d = Math.max(Math.abs(lx) - w.hx, Math.abs(ly) - w.hy);
+        }
+        if (d > 4) continue;
+        h.art = w.art;
+        h.w = w.z;
+        h.g = 1 / (0.4 + Math.max(0, d));
+        L.push(h);
+        break;
       }
     }
     return L;
@@ -285,6 +317,105 @@ export const INSORTE = (() => {
     return { x, y, z: grund(x, y) + 0.012, n: [0, 0, 1] };
   }
 
+  // ---------------- the heads of a flower in its picture ----------------
+  const KOPF = new Map();
+  let probe = null;
+  const NP = 64;
+  function blueten(key, im, sp, ze, c, r, farbe) {
+    if (KOPF.has(key)) return KOPF.get(key);
+    if (!im || !im.width || !farbe) return null;
+    const out = [];
+    try {
+      const n = NP,
+        w = im.width / sp,
+        h = im.height / ze;
+      if (!probe) {
+        const cv = document.createElement('canvas');
+        cv.width = cv.height = n;
+        probe = cv.getContext('2d', { willReadFrequently: true });
+      }
+      probe.clearRect(0, 0, n, n);
+      probe.drawImage(im, c * w, r * h, w, h, 0, 0, n, n);
+      const d = probe.getImageData(0, 0, n, n).data,
+        f = [1, 3, 5].map(i => parseInt(farbe.slice(i, i + 2), 16)),
+        fs = f[0] + f[1] + f[2],
+        voll = (x, y) => x >= 0 && y >= 0 && x < n && y < n && d[(y * n + x) * 4 + 3] > 130,
+        // like the flower's colour, whatever its light
+        gut = (x, y) => {
+          if (!voll(x, y)) return 0;
+          const o = (y * n + x) * 4,
+            a = Math.max(40, d[o] + d[o + 1] + d[o + 2]),
+            e =
+              Math.abs(d[o] / a - f[0] / fs) + Math.abs(d[o + 1] / a - f[1] / fs) + Math.abs(d[o + 2] / a - f[2] / fs);
+          return e < 0.2 && a > fs * 0.42 ? 1 - e * 3 : 0;
+        },
+        G = new Float32Array(n * n);
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) G[y * n + x] = gut(x, y);
+      const g = (x, y) => (x < 0 || y < 0 || x >= n || y >= n ? 0 : G[y * n + x]),
+        // how wide the head is here
+        breit = (x, y) => {
+          let a = x,
+            b = x;
+          while (g(a - 1, y) > 0.2) a--;
+          while (g(b + 1, y) > 0.2) b++;
+          return b - a + 1;
+        },
+        P0 = [],
+        P1 = [];
+      for (let y = 1; y < n - 2; y++)
+        for (let x = 1; x < n - 1; x++) {
+          if (!(g(x, y) > 0.3)) continue;
+          // (the upper edge: nothing of the plant above it, some of the flower below it)
+          if (!voll(x, y - 1) && !voll(x, y - 2) && !voll(x, y - 4) && g(x, y + 1) > 0.2 && g(x, y + 2) > 0.1) {
+            const b = breit(x, y + 2);
+            if (b >= 3) P0.push([x, y, Math.min(b, 14) * 0.12 + h01(x, y, c + r * 8) * 0.5 - (y / n) * 0.8, b]);
+          } else if (g(x - 1, y) + g(x + 1, y) + g(x, y - 1) + g(x, y + 1) > 1.4)
+            P1.push([x, y, g(x, y) + h01(x, y, c + r * 8) * 0.9, breit(x, y)]);
+        }
+      const nimm = (L, wie, oben, weit) => {
+        L.sort((a, b) => b[2] - a[2]);
+        for (const [x, y, , b] of L) {
+          if (out.length >= wie) break;
+          if (out.every(p => hyp(p.u * n - x, (1 - p.v) * n - y) > weit))
+            out.push({ u: (x + 0.5) / n, v: 1 - (oben ? y + 0.6 : y + 0.5) / n, b: b / n, oben });
+        }
+      };
+      nimm(P0, 9, 1, 5);
+      nimm(P1, 18, 0, 6);
+    } catch (e) {}
+    KOPF.set(key, out);
+    return out;
+  }
+
+  // the highest points of a plant in its picture, whatever colour: [{ u, v }] – where a dragonfly sits down
+  function spitze(key, im, sp, ze, c, r) {
+    const k0 = 'h' + key;
+    if (KOPF.has(k0)) return KOPF.get(k0);
+    if (!im || !im.width) return null;
+    const out = [];
+    try {
+      const n = NP,
+        w = im.width / sp,
+        h = im.height / ze;
+      if (!probe) {
+        const cv = document.createElement('canvas');
+        cv.width = cv.height = n;
+        probe = cv.getContext('2d', { willReadFrequently: true });
+      }
+      probe.clearRect(0, 0, n, n);
+      probe.drawImage(im, c * w, r * h, w, h, 0, 0, n, n);
+      const d = probe.getImageData(0, 0, n, n).data;
+      for (let y = 0; y < n * 0.5 && out.length < 4; y++)
+        for (let x = 0; x < n; x++)
+          if (d[(y * n + x) * 4 + 3] > 150 && out.every(p => Math.abs(p.u * n - x) > 9)) {
+            out.push({ u: (x + 0.5) / n, v: 1 - (y + 0.5) / n });
+            if (out.length >= 4) break;
+          }
+    } catch (e) {}
+    KOPF.set(k0, out);
+    return out;
+  }
+
   // ---------------- grass that stands high enough ----------------
   const HOCH = new Set([3, 4, 5, 6, 7, 8, 10, 12, 18]);
   function wiese(x, y, r0, r1, R) {
@@ -377,6 +508,22 @@ export const INSORTE = (() => {
     }
     return P;
   }
-  return { wasser, punkt, halme, dung, lampen, rast, wiese, busch, nester, ameisen, spitzen, buesche };
+  return {
+    wasser,
+    punkt,
+    halme,
+    amWasser,
+    spitze,
+    dung,
+    lampen,
+    rast,
+    wiese,
+    busch,
+    blueten,
+    nester,
+    ameisen,
+    spitzen,
+    buesche,
+  };
 })();
 if (typeof window !== 'undefined') window.INSORTE = INSORTE;

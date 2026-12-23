@@ -28,6 +28,12 @@ HELP = """window.NI = {
   // two metres before the sunny long side of the nearest house: [x, y, yaw]
   hauswand() { const b = GPLAN.site().buildings.find(q => q.key === 'bungalow') || GPLAN.site().buildings[0]; if (!b) return null; const f = b.foot, mx = (f[0][0] + f[2][0]) / 2, my = (f[0][1] + f[2][1]) / 2; let best = null;
     for (let i = 0; i < 4; i++) { const p = f[i], q = f[(i + 1) % 4], x = (p[0] + q[0]) / 2, y = (p[1] + q[1]) / 2, l = Math.hypot(x - mx, y - my) || 1; if (!best || y < best[3]) best = [x + (x - mx) / l * 1.6, y + (y - my) / l * 1.6, Math.atan2(mx - x, my - y) * 57.2958, y]; } return best; },
+  // is there really a flower where the insects think there is one? seen from the side, a hand's breadth away: how much of the picture's middle has the
+  // flower's colour (0–1), and how much of the rest
+  probe(o, farbe) { const n = o.n || [0, 0, 1], w = Math.abs(n[2]) > 0.7 ? [0.6, -0.8] : [n[0], n[1]], l = Math.hypot(w[0], w[1]) || 1; NI.bild(o.x + w[0] / l * 0.26, o.y + w[1] / l * 0.26, o.z + 0.05, o.x, o.y, o.z - 0.003, 24, 0.5);
+    const c = document.querySelector('#stage canvas'), t = document.createElement('canvas'); t.width = t.height = 96; const g = t.getContext('2d'); g.drawImage(c, c.width / 2 - 96, c.height / 2 - 96, 192, 192, 0, 0, 96, 96); const d = g.getImageData(0, 0, 96, 96).data, f = [1, 3, 5].map(i => parseInt(farbe.slice(i, i + 2), 16)), fs = f[0] + f[1] + f[2];
+    let m = 0, r = 0, nm = 0, nr = 0; for (let y = 0; y < 96; y++) for (let x = 0; x < 96; x++) { const q = (y * 96 + x) * 4, a = d[q] + d[q + 1] + d[q + 2], e = Math.abs(d[q] / a - f[0] / fs) + Math.abs(d[q + 1] / a - f[1] / fs) + Math.abs(d[q + 2] / a - f[2] / fs), hit = a > 240 && e < 0.17 ? 1 : 0;
+      if (Math.abs(x - 48) < 9 && y > 42 && y < 62) { m += hit; nm++; } else if (Math.hypot(x - 48, y - 48) > 38) { r += hit; nr++; } } return [m / nm, r / nr]; },
   // draw calls of the two meshes in one frame
   zieht() { const R = GAME.R, f = R.renderBufferDirect; let n = 0; R.renderBufferDirect = function (c, s, g, m, o, gr) { if (/^insekten/.test(o.name)) n++; return f.apply(this, arguments); }; GAME.shot(); R.renderBufferDirect = f; return n; },
 }"""

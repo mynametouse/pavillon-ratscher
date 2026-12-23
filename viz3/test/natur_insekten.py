@@ -44,7 +44,7 @@ with lib.browser() as b:
     lib.settle_light(pg)
     prog0 = E('GAME.R.info.programs.length')
     ort = J('LAGE.nach(4.2, -13.5)')
-    E(f"NI.id = GBAU.add('stauden', {ort[0]}, {ort[1]}, {{ az: 90, o: {{ w: 4, d: 2 }} }}); 0")
+    E(f"NI.id = GBAU.add('stauden', {ort[0]}, {ort[1]}, {{ az: 90, o: {{ w: 4, d: 2 }} }}); GBAU.select(0); 0")
     lib.until(pg, 'window.GBKARTEN && GBKARTEN.bereit', 60)
     # in front of the bed, a grown-up's eye, looking down at it
     E(f"GBAU.view && GBAU.view('walk'); GAME.setView3 && GAME.setView3(false); GAME.view({ort[0]}, {ort[1]} - 2.3, 1.62, 0, -24, 50); INSEKTEN.debug.neu(); 0")
@@ -104,6 +104,8 @@ with lib.browser() as b:
     for id in ['pfauenauge', 'fuchs_kl', 'zitronenfalter', 'weissling', 'blaeuling']:
         nah('24_' + id, f"t.id === '{id}' && t.st === 'sitz'", 0.24, 32)
     nah('25_falter_fliegt', "t.st === 'flug'", 0.45, 34)
+    st = J("INSEKTEN.S.tiere.filter(a => INSREIN.istFalter(a.id) && a.st === 'sitz' && a.site).map(a => a.site.oben || 0)")
+    print('butterflies on top of a head', st, flush=True)
     speicher('26_beet_falter', E(f'NI.bild({x0} + 0.3, {y0} - 1.9, 1.15, {x0}, {y0} - 0.2, 0.5, 46)'))
     E("for (const k of ['pfauenauge', 'zitronenfalter', 'blaeuling', 'fuchs_kl', 'weissling']) INSEKTEN.debug.zwinge(k, null); 0")
 
@@ -143,6 +145,35 @@ with lib.browser() as b:
     print('lawn', json.dumps(st), flush=True)
     ck('clover in the lawn draws some too', st['zahl'].get('biene', 0) + st['zahl'].get('hummel', 0) >= 1, json.dumps(st['zahl']))
     lib.shot(pg, OUT, '30_rasen')
+    # the graphics card said where the clover stands: the places are where flowers are drawn
+    lib.until(pg, 'INSWIESE.stand().pflanzen > 0 || !INSWIESE.geht()', 20)
+    w = J('INSWIESE.stand()')
+    print('asked back', json.dumps(w), flush=True)
+    ck('the graphics card tells where the flowers stand', w['geht'] and w['orte'] > 5, json.dumps(w))
+    Q = J("(INSWIESE.S.L || []).filter(o => Math.hypot(o.x - GAME.P.x, o.y - GAME.P.y) < 5).sort((a, b) => b.r - a.r).slice(0, 40).filter((o, i) => i % 5 === 0).map(o => ({ x: o.x, y: o.y, z: o.z, n: o.n, art: o.art, f: BWARTEN.blumen[o.art] ? BWARTEN.blumen[o.art].farbe : null }))")
+    treffer = []
+    for o in Q:
+        if not o['f']: continue
+        treffer.append([o['art']] + [round(v, 2) for v in J(f"NI.probe({json.dumps(o)}, '{o['f']}')")])
+    print('probes', json.dumps(treffer), flush=True)
+    gut = sum(1 for t in treffer if t[1] > 0.12 and t[1] > t[2] * 1.5)
+    ck('a flower is drawn where they think there is one', len(treffer) >= 4 and gut >= len(treffer) * 0.6, f'{gut} of {len(treffer)}')
+    E("INSEKTEN.debug.zwinge('biene', 10); INSEKTEN.debug.zwinge('hummel', 8); INSEKTEN.debug.zwinge('blaeuling', 4); 0")
+    for i in range(60): E('GAME.step(0.1)')
+    nah('31_klee_biene', "t.id === 'biene' && t.st === 'sitz'")
+    nah('32_klee_hummel', "t.id === 'hummel' && t.st === 'sitz'")
+    nah('33_wiese_blaeuling', "t.id === 'blaeuling' && t.st === 'sitz'", 0.18, 30)
+    E("for (const k of ['biene', 'hummel', 'blaeuling']) INSEKTEN.debug.zwinge(k, null); 0")
+    # who sits still for a while gets a visit
+    E("window.NIB = { x: GAME.P.x + 0.3, y: GAME.P.y + 0.9, z: KERN.ground(GAME.P.x, GAME.P.y) + 0.5, n: [0, 0, 1] }; INSEKTEN.besuch(() => NIB); PLAY.sit({ x: GAME.P.x, y: GAME.P.y, eye: 1.15, yaw: 0, pitch: -30, kind: 'sit' }); 0")
+    sass = False
+    for i in range(700):
+        E('GAME.step(0.12)')
+        if E("INSEKTEN.S.tiere.some(a => a.besuch && a.st === 'sitz' && a.site && a.site.art === 'besuch')"):
+            sass = True
+            break
+    ck('a butterfly comes to who sits still', sass, json.dumps(J("[INSEKTEN.stand().besuche, INSEKTEN.S.ruhT, INSEKTEN.S.tiere.filter(a => a.besuch).map(a => [a.id, a.st])]")))
+    E('PLAY.stand && PLAY.stand(); 0')
     ck('the houses are known', st['haeuser'] >= 2, str(st['haeuser']))
     # many of them round the houses for half a minute: nobody flies through a wall
     E("INSEKTEN.debug.zwinge('biene', 24); INSEKTEN.debug.zwinge('weissling', 8); INSEKTEN.debug.zwinge('hummel', 10); 0")
