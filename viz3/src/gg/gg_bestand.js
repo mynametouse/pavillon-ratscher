@@ -566,7 +566,9 @@ export const GGBEST = (() => {
       k
         ? GBBEST.name(k) +
             (istBaum(k)
-              ? ': ziehen stellt ihn richtig · Pfeiltasten 10 cm · gilt überall, nicht nur im Entwurf'
+              ? P.mode === 'walk' // v27-ferne
+                ? ': E nimmt ihn mit, ein Klick setzt ihn ab · gilt überall, nicht nur im Entwurf'
+                : ': ziehen stellt ihn richtig · Pfeiltasten 10 cm · gilt überall, nicht nur im Entwurf'
               : foto() || nachbar(k)
                 ? ': an den echten Platz ziehen · Pfeiltasten 10 cm · R dreht um 1° · gilt überall, nicht nur im Entwurf'
                 : ': ziehen verschiebt (Plan und Vogelblick) · Pfeiltasten 10 cm · R dreht um 15° · Entf ' +
@@ -711,7 +713,7 @@ export const GGBEST = (() => {
         const b = GBBEST.baum(+S.an.slice(2)),
           c = pr(b.x, b.y, 0.05),
           e = pr(b.x + b.r, b.y, 0.05);
-        h += `<circle class="gg-best-von" fill="none" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${Math.hypot(e[0] - c[0], e[1] - c[1]).toFixed(1)}"/>`;
+        h += `<circle class="gg-best-von" style="fill:none" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${Math.hypot(e[0] - c[0], e[1] - c[1]).toFixed(1)}"/>`;
       }
       if (S.an && istBaum(S.an)) {
         const r = rechte(S.an)[0],
@@ -793,7 +795,18 @@ export const GGBEST = (() => {
       const m = R.inst.length ? R.inst[0][0] : null;
       if (!m || (m.parent && !m.parent.visible) || GBBEST.baumWeg(idx)) continue;
       const b = GBBEST.baum(idx),
-        t = b ? GBFERNREIN.strahl(o, d, { x: b.x, y: b.y, z: 0, h: b.h, r: b.r, con: b.name === 'Fichte' }) : -1;
+        A = (b && b.art && GBBESTREIN.ARTEN[b.art]) || {}, // (v27-arten: an added one knows what it is)
+        t = b
+          ? GBFERNREIN.strahl(o, d, {
+              x: b.x,
+              y: b.y,
+              z: b.z || 0,
+              h: b.h,
+              r: b.r,
+              con: A.gruppe === 'nadel',
+              strauch: A.gruppe === 'strauch',
+            })
+          : -1;
       if (t >= 0 && (!best || t < best.t)) best = { idx, t };
     }
     if (best && best.t > 60 && KERN.ground)
@@ -969,7 +982,7 @@ export const GGBEST = (() => {
   }
   function nimmMit(idx) {
     const b = GBBEST.baum(idx);
-    if (!b || b.fehlt || b.weg || !zuFuss() || S.traegt) return false;
+    if (!b || b.fehlt || b.weg || !zuFuss() || S.traegt || GBBEST.fest('b:' + idx)) return false;
     const c0 = aendOf('b:' + idx);
     S.traegt = { idx, c0, x0: b.x - c0.dx, y0: b.y - c0.dy, c: null, sch: 0, name: b.name };
     GGr.hinweis(`${b.name}: steht, wohin du schaust · Klick setzt ihn ab · Q lässt ihn, wo er war`);
@@ -1039,7 +1052,7 @@ export const GGBEST = (() => {
       if (S.traegt) return S.traegt.name + ' hier absetzen';
       const s = GGr.sel,
         b = s && s.art === 'baum' && !GGr.armiert ? GBBEST.baum(s.id) : null;
-      return b && !b.weg && !b.fehlt ? b.name + ' umsetzen' : null;
+      return b && !b.weg && !b.fehlt && !GBBEST.fest('b:' + s.id) ? b.name + ' umsetzen' : null;
     },
     pos() {
       const s = GGr && GGr.sel,
@@ -1296,9 +1309,11 @@ export const GGBEST = (() => {
           : (b.t && !b.gross ? b.woher + '. ' : '') +
             (b.richtig
               ? `Richtiggestellt: ${de(weit)} m neben dem Platz ${b.t ? 'im Modell' : 'aus dem Luftbild'}.`
-              : 'Steht er in echt woanders? Ziehen oder die Pfeiltasten stellen ihn richtig.')
+              : GBBEST.fest(k)
+                ? ''
+                : 'Steht er in echt woanders? Ziehen oder die Pfeiltasten stellen ihn richtig.')
       }${anders} Das gilt überall – in jedem Entwurf und im Spiel – und bleibt auf diesem Gerät gespeichert.</span></p><div class="gg-akt">`;
-    if (!b.weg)
+    if (!b.weg && !GBBEST.fest(k))
       h += fuss
         ? kn(
             'data-gbest="mit"',
@@ -1330,7 +1345,7 @@ export const GGBEST = (() => {
       h += `<div class="gb-row gg-best-art"><label>Art</label><select data-gbest-artsel aria-label="Art des Baums">${art0 ? '' : '<option value="" selected>nicht bekannt</option>'}${artWahl(art0)}</select></div>`;
       h += `<div class="gg-akt">${kn('data-gbest="nochmal"', 'copy', 'Noch einer wie dieser', 'Gleiche Art, Höhe und Krone in die Hand nehmen: jeder Klick setzt einen')}</div>`;
     }
-    if (!b.neu && !b.weg) h += fehltFrage(b.t === 'strauch' ? 'den Strauch' : 'den Baum');
+    if (!b.neu && !b.weg) h += fehltFrage(b.t === 'strauch' || b.t === 'wild' ? 'den Strauch' : 'den Baum');
     // garten-bestand2: a tree the model lacks – set from here (one button; the kinds behind it), in the plan or the Vogelblick
     const a = GGr.armiert && GGr.armiert.art === 'heutebaum' ? GGr.armiert.id : null;
     h += `<p class="gg-fein">Fehlt im Modell ein Baum? <button type="button" class="gg-btn sm${S.arten ? ' on' : ''}" data-gbest="arten" aria-pressed="${S.arten ? 'true' : 'false'}" title="Art wählen, dann im Plan oder im Vogelblick dorthin klicken, wo er in echt steht">Baum ergänzen …</button></p>`;
@@ -1352,7 +1367,7 @@ export const GGBEST = (() => {
     const k = s.id;
     if (!GGr || !GBBEST.fehlt(k)) return '';
     const { ic } = GGr,
-      strauch = istBaum(k) && (GBBEST.baum(+k.slice(2)) || {}).t === 'strauch', // v27-ferne
+      strauch = istBaum(k) && /^(strauch|wild)$/.test((GBBEST.baum(+k.slice(2)) || {}).t), // v27-ferne
       pub = SITEPLAN.S.published,
       ph = (pub && pub.site && pub.site.heute) || {},
       hier = SITEPLAN.siteState().heute || {},
@@ -1936,6 +1951,15 @@ export const GGBEST = (() => {
     // it is chosen). Esc gives up a drag; without one it is the frame's (the choice goes, and „Verschieben“ with it)
     GG.taste('r', e => (S.an ? (drehe(S.an, e && e.shiftKey ? 5 : 15), true) : false), { wenn: () => !!S.an });
     GG.taste('escape', () => (ende(true), true), { wenn: () => !!S.zieht });
+    // v27-ferne: the line of the small „?“ on foot
+    if (GG.hilfe && GG.hilfe.zeile)
+      GG.hilfe.zeile({
+        id: 'baum-fuss',
+        order: 22,
+        ansicht: ['fuss'],
+        was: 'Baum von heute',
+        wie: 'Anklicken wählt ihn, <span class="gg-key">E</span> nimmt ihn mit, ein Klick setzt ihn ab – auch beim Nachbarn.',
+      });
     // v27-arten: larger and smaller while a kind is in the hand (+ and − lie beside Enter; „=“ is + without Shift on many keyboards)
     for (const [z, d] of [
       ['+', 1],
@@ -1979,6 +2003,11 @@ export const GGBEST = (() => {
       console.error('gg_bestand', e);
     }
   });
+  // v27-ferne: on foot a tree is taken along, not dragged – the line says what goes in the view shown
+  KERN.on('gg:ansicht', () => {
+    lassen();
+    zeigeHinweis();
+  });
   // the switch goes with the selection, the mode and the draft
   KERN.on('gg:auswahl', a => {
     // garten-tempo (V20u): what is chosen can be dragged at once; its button switches that off until something else is chosen
@@ -2005,7 +2034,7 @@ export const GGBEST = (() => {
       if (!GGr || !GGr.on || Object.keys(GBAU.state.best || {}).length || (GBAU.state.baeume || []).length) return;
       if (window.GGTEILEN && window.GGTEILEN.gast) return; // v25-praxis: somebody came to look at a garden he was sent
       toast(
-        'Auch was heute im Garten steht, lässt sich verändern: Gebäude, Bank oder Terrasse anklicken und ziehen, mit R drehen, mit Entf abreißen – das gilt nur im Entwurf. Steht ein Baum nicht am echten Platz: anklicken und hinziehen, das gilt dann überall.',
+        'Auch was heute im Garten steht, lässt sich verändern: Gebäude, Bank oder Terrasse anklicken und ziehen, mit R drehen, mit Entf abreißen – das gilt nur im Entwurf. Steht ein Baum nicht am echten Platz, auch beim Nachbarn: anklicken und hinziehen, das gilt dann überall.',
         9000
       );
     }, 2500);

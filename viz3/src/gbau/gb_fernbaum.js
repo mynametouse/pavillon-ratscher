@@ -16,19 +16,17 @@
 //   GBFERN.amGarten()               the measured trees put right that stand in or at the garden now, as the site's list has its trees
 //   GBFERN.imBild(x0, y0, x1, y1)   those that stand in a rectangle [{ idx, x, y, r, h, wo }]
 import * as THREE from 'three';
+import { scene } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, whenLoaded } from '../core/assets.js';
 import { COL } from '../core/geo.js';
 import { rebuildGrids } from '../game/walkable.js';
-import { RATSCHER } from '../world/ratscher.js';
-import { WCOL } from '../world/worldcol.js';
-import { TREEHIT } from '../world/treehit.js';
-import { STRAUCHREG } from '../garden/trees.js';
+import { STRAUCHREG, TREEG } from '../garden/trees.js';
 import { GBLAGE } from './gb_lage.js';
 import { GBSTRAUCH } from './gb_strauch.js';
 import { GBFERNREIN as R } from './gb_fernbaum_rein.js';
 export const GBFERN = (() => {
-  const { FERN, STRAUCH, art, r2 } = R,
+  const { FERN, STRAUCH, WILD, art, r2 } = R,
     NIE = 1e9, // a collider that never counts (core/geo.js: the phase it is there from)
     E = new Map(), // the measured place ('fern:12.3:-45.6') → the entry kept in the plan of the site
     U = new Map(), // idx → the tree as measured and built (kept at the first touch)
@@ -38,11 +36,35 @@ export const GBFERN = (() => {
   let ORT = null, // the measured places → [idx …], worked out when an entry is looked for the first time
     da0 = false; // the trees stand (nothing is applied before)
   const S = { n: 0, ms: 0 };
+  // (the world round the garden is asked for when it is needed – a test that builds the garden alone has none)
+  const welt = () => window.RATSCHER || {};
+  // ---------------- the shrubs the map's growth has strewn (bewuchs/bw_strauch.js): one gets its number when somebody asks for it; it can only be taken out ----------------
+  const WL = [], // its record { x, y, h, r }
+    WI = new Map(); // 'x:y' → its number
+  const bw = () => (window.BWSTRAUCH && window.BWSTRAUCH.umkreis ? window.BWSTRAUCH : null);
+  function wild(x, y, h, r) {
+    const k = r2(x) + ':' + r2(y);
+    if (!WI.has(k)) {
+      WI.set(k, WILD + WL.length);
+      WL.push({ x: r2(x), y: r2(y), h: r2(h), r: r2(r), inst: [] });
+    }
+    return WI.get(k);
+  }
+  let WALT = '';
+  function wildWeg() {
+    const L = [...E.values()].filter(e => e.t === 'wild').map(e => [e.x0, e.y0, 0.25]),
+      k = JSON.stringify(L);
+    if (k === WALT || !bw()) return false;
+    WALT = k;
+    bw().ohne(L);
+    return true;
+  }
   // ---------------- a tree's record ----------------
   const satz = idx => {
     const a = art(idx);
+    if (a === 'wild') return WL[idx - WILD] || null;
     return a === 'fern'
-      ? (RATSCHER.treeRecs || [])[idx - FERN] || null
+      ? (welt().treeRecs || [])[idx - FERN] || null
       : a === 'strauch'
         ? STRAUCHREG[idx - STRAUCH] || null
         : null;
@@ -51,6 +73,7 @@ export const GBFERN = (() => {
   // one the village's builders took out (gebaeude/gebaeude.js, world/dorfkern.js) or that is not drawn is none
   function da(idx) {
     const q = satz(idx);
+    if (art(idx) === 'wild') return !!q;
     if (!q || q.gone || !q.inst.length) return false;
     if (U.has(idx)) return true;
     // (a shrub that makes room for something planned is hidden for as long – it is there)
@@ -59,7 +82,7 @@ export const GBFERN = (() => {
     return !leereM(M4);
   }
   const boden = (idx, x, y) => {
-    if (art(idx) === 'fern') return RATSCHER.hAt ? RATSCHER.hAt(x, y) || 0 : 0;
+    if (art(idx) === 'fern') return welt().hAt ? welt().hAt(x, y) || 0 : 0;
     const h = KERN.ground ? KERN.ground(x, y) : 0;
     return Number.isFinite(h) ? h : 0;
   };
@@ -134,9 +157,10 @@ export const GBFERN = (() => {
     else Z.set(idx, { dx: e.dx, dy: e.dy, h: e.h, r: e.r, weg: e.weg });
   }
   // the bounding spheres of the meshes that draw a changed instance: the camera's cut and the levels by distance go by them
+  // (a shrub's mesh of twigs alone is not in the picture – bark and leaves are one there: those that share its matrices stand in the garden's tree group)
   function kugeln() {
     for (const im of NEU)
-      for (const m of im.parent ? im.parent.children : [im])
+      for (const m of im.parent ? im.parent.children : [im, ...TREEG.children, ...scene.children])
         if (m.isInstancedMesh && m.instanceMatrix === im.instanceMatrix) {
           m.computeBoundingSphere();
           if (m.boundingBox) m.computeBoundingBox();
@@ -169,14 +193,15 @@ export const GBFERN = (() => {
         [c[0], c[1], c[2], c[3]] = [q.x - 0.3, q.x + 0.3, q.y - 0.3, q.y + 0.3];
         c[7] = e.weg ? NIE : undefined;
       }
-      const T = RATSCHER.treeXY || [];
+      const T = welt().treeXY || [];
       let i = 0;
       while (i + 2 < T.length && !(Math.abs(T[i] - x0) < 1e-6 && Math.abs(T[i + 1] - y0) < 1e-6)) i += 3;
       if (i + 2 < T.length) {
         if (e.weg) T.splice(i, 3);
         else [T[i], T[i + 1], T[i + 2]] = [q.x, q.y, q.h];
       } else if (!e.weg) T.push(q.x, q.y, q.h);
-      if (TREEHIT.versetzt) TREEHIT.versetzt(q, WCOL.versetze(x0, y0, q.x, q.y, e.weg ? 0 : q.h));
+      const n = window.WCOL && window.WCOL.versetze ? window.WCOL.versetze(x0, y0, q.x, q.y, e.weg ? 0 : q.h) : -1;
+      if (window.TREEHIT && window.TREEHIT.versetzt) window.TREEHIT.versetzt(q, n);
     }
     u.st = [q.x, q.y];
   }
@@ -192,13 +217,14 @@ export const GBFERN = (() => {
         if (!ORT.has(k)) ORT.set(k, []);
         ORT.get(k).push(n0 + i);
       });
-    nimm('fern', RATSCHER.treeRecs || [], FERN);
+    nimm('fern', welt().treeRecs || [], FERN);
     nimm('strauch', STRAUCHREG, STRAUCH);
     return ORT;
   }
   const IDX = new Map(); // an entry's name → the tree it means (-1: none stands there)
   function idxVon(e) {
     const k = R.name(e);
+    if (e.t === 'wild') return wild(e.x0, e.y0, e.h || 1.5, e.r || 0.8);
     if (IDX.has(k)) return IDX.get(k);
     const O = orte(),
       x = Math.round(e.x0),
@@ -222,15 +248,17 @@ export const GBFERN = (() => {
     const u = U.get(idx) || satz(idx);
     return { t: art(idx), x0: r2(u.x), y0: r2(u.y) };
   };
-  const kept = idx => (U.has(idx) ? E.get(R.name(eintrag(idx))) || null : null);
+  const kept = idx => (U.has(idx) || art(idx) === 'wild' ? E.get(R.name(eintrag(idx))) || null : null);
   const anders = (a, b) => a.dx !== b.dx || a.dy !== b.dy || a.h !== b.h || a.r !== b.r || a.weg !== b.weg;
   // what is kept is what is shown and solid – true when something changed
   function anwenden() {
     if (!da0) return false;
+    AM = null;
     const t0 = performance.now(),
       soll = new Map();
+    const wildNeu = wildWeg();
     for (const e of E.values()) {
-      const idx = idxVon(e);
+      const idx = e.t === 'wild' ? -1 : idxVon(e);
       if (idx >= 0) soll.set(idx, e);
     }
     const L = [];
@@ -245,7 +273,7 @@ export const GBFERN = (() => {
       u.hs = q.h;
       L.push(idx);
     }
-    if (!L.length) return false;
+    if (!L.length) return wildNeu;
     kugeln();
     S.n++;
     S.ms = r2(performance.now() - t0);
@@ -254,11 +282,17 @@ export const GBFERN = (() => {
   // (what the plan of the site says of them; without a list: none was put right)
   function setze(L) {
     E.clear();
+    AM = null;
     for (const e of R.lies(L)) E.set(R.name(e), e);
     return anwenden();
   }
   const liste = () => R.liste(E.values());
   function mit(idx, c) {
+    if (art(idx) === 'wild') {
+      const q = satz(idx),
+        e = { t: 'wild', x0: q.x, y0: q.y, dx: 0, dy: 0, h: q.h, r: q.r, weg: !!c.weg };
+      return R.liste([...[...E.values()].filter(q => R.name(q) !== R.name(e)), e]);
+    }
     const e = Object.assign({ dx: 0, dy: 0, h: 0, r: 0, weg: false }, eintrag(idx), kept(idx), c),
       u = ur(idx);
     e.dx = r2(e.dx);
@@ -295,19 +329,26 @@ export const GBFERN = (() => {
       ys: u.y,
       r: q.r,
       h: q.h,
-      name: t === 'strauch' ? 'Strauch' : q.con ? 'Nadelbaum' : 'Laubbaum',
+      name: t === 'wild' ? 'Wilder Strauch' : t === 'strauch' ? 'Strauch' : q.con ? 'Nadelbaum' : 'Laubbaum',
       weg: false, // (felled in a draft are only the garden's own)
       richtig: !!(k && (k.dx || k.dy)),
       h0: u.h,
       r0: u.r,
       gross: !!(k && (k.h || k.r)),
-      fehlt: !!e.weg,
+      fehlt: t === 'wild' ? !!k : !!e.weg,
       neu: false,
       t,
       con: !!q.con,
-      wo: wo(q.x, q.y),
+      get wo() {
+        return wo(q.x, q.y);
+      },
       // the shrubs are set as the photos of today show them (garden/trees.js hedges)
-      woher: t === 'fern' ? `Gemessen 2024 aus der Luft, ${de(u.h)} m hoch` : 'Nach den Fotos vom Oktober 2026 gesetzt',
+      woher:
+        t === 'fern'
+          ? `Gemessen 2024 aus der Luft, ${de(u.h)} m hoch`
+          : t === 'wild'
+            ? 'Vom Modell dort gestreut, wo die Karte Gebüsch hat – er lässt sich nur wegnehmen'
+            : 'Nach den Fotos vom Oktober 2026 gesetzt',
     };
   }
   const ort = idx => {
@@ -316,7 +357,7 @@ export const GBFERN = (() => {
   };
   // a drag on its way: shown, nothing else; null: where it is kept
   function probe(idx, d) {
-    if (!da(idx)) return false;
+    if (!da(idx) || art(idx) === 'wild') return false;
     const k = kept(idx) || NULL,
       e = d ? Object.assign({}, k, { dx: r2(d[0]), dy: r2(d[1]) }) : k;
     if (!anders(e, wie(idx)) || Math.hypot(e.dx, e.dy) > R.WEIT) return false;
@@ -333,7 +374,7 @@ export const GBFERN = (() => {
       out.push({
         idx,
         lage: e.dx || e.dy ? { dx: e.dx, dy: e.dy, da: 0 } : null,
-        gross: e.h || e.r,
+        gross: e.t !== 'wild' && !!(e.h || e.r),
         fehlt: e.weg,
       });
     }
@@ -341,10 +382,14 @@ export const GBFERN = (() => {
   }
   // those put right that stand in the garden or within eight metres of it now, as the site's list has its trees [[x, y, crown radius, height, 'tree'] …] –
   // the advisers and the sun map count them with the garden's own (gplan/gplan.js site)
+  // (asked with every look at the site's picture: worked out anew only when something was put right or the border is another)
+  let AM = null;
   function amGarten() {
-    const P = GBLAGE.garten,
-      out = [];
-    if (!da0 || !P) return out;
+    const P = GBLAGE.garten;
+    if (!da0 || !P) return [];
+    if (AM && AM.k === GBLAGE.grenzeKey) return AM.L;
+    const out = [];
+    AM = { k: GBLAGE.grenzeKey, L: out };
     for (const e of E.values()) {
       const idx = e.weg ? -1 : idxVon(e),
         q = idx >= 0 ? satz(idx) : null;
@@ -354,7 +399,7 @@ export const GBFERN = (() => {
   }
   // ---------------- what a ray meets, what is near a point ----------------
   const ALLE = () => [
-    [RATSCHER.treeRecs || [], FERN],
+    [welt().treeRecs || [], FERN],
     [STRAUCHREG, STRAUCH],
   ];
   function treffer(o, d, weit = 300) {
@@ -388,9 +433,24 @@ export const GBFERN = (() => {
         if (t >= 0) HIT.push([t, n0 + i]);
       }
     }
+    if (bw())
+      bw().umkreis(o[0], o[1], Math.min(weit, 140), (x, y, h, w) => {
+        const t = R.strahl(o, d, {
+          x,
+          y,
+          z: KERN.ground ? KERN.ground(x, y, -100) || 0 : 0,
+          h,
+          r: w / 2,
+          strauch: true,
+        });
+        if (t >= 0) HIT.push([t, -1, x, y, h, w / 2]);
+      });
     HIT.sort((a, b) => a[0] - b[0]);
-    for (const [t, idx] of HIT)
+    for (const [t, n, ...w] of HIT) {
+      const idx = n < 0 ? wild(...w) : n;
+      if (n < 0) return { idx, t };
       if (!wie(idx).weg && da(idx) && !(art(idx) === 'strauch' && GBSTRAUCH.AUS.has(satz(idx)))) return { idx, t };
+    }
     return null;
   }
   function nah(x, y, m = 0) {
@@ -443,8 +503,10 @@ export const GBFERN = (() => {
     liste,
     mit,
     probe,
-    fehlt: idx => !!wie(idx).weg,
-    band: idx => (b => (b ? Object.assign(R.band(b.t, b.h, b.r0 / b.h0), { q: b.r0 / b.h0 }) : null))(baum(idx)),
+    fehlt: idx => (art(idx) === 'wild' ? !!kept(idx) : !!wie(idx).weg),
+    nurWeg: idx => art(idx) === 'wild', // it can only be taken out
+    band: idx =>
+      (b => (b && b.t !== 'wild' ? Object.assign(R.band(b.t, b.h, b.r0 / b.h0), { q: b.r0 / b.h0 }) : null))(baum(idx)),
     korrekturen,
     treffer,
     nah,

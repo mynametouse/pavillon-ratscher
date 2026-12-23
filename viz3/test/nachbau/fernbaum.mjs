@@ -44,11 +44,13 @@ E(`window.FB = {
   bild(idx) {
     const q = FB.satz(idx), m = new THREE.Matrix4(), [im, i] = q.inst[0];
     im.getMatrixAt(i, m);
-    const e = m.elements, c = q.col >= 0 && q.col != null ? GAME.COL[q.col] : null, s = im.boundingSphere;
+    const e = m.elements, c = q.col >= 0 && q.col != null ? GAME.COL[q.col] : null, gemalt = [];
+    // every mesh in the picture that draws this instance
+    for (const g of im.parent ? [im.parent] : [TREEG, GAME.scene]) for (const n of g.children) if (n.isInstancedMesh && n.instanceMatrix === im.instanceMatrix) gemalt.push(n);
     return { x: +e[12].toFixed(2), y: +(-e[14]).toFixed(2), z: +e[13].toFixed(2), hoch: +Math.hypot(e[4], e[5], e[6]).toFixed(4), rec: [q.x, q.y, +q.h.toFixed(2), +q.r.toFixed(2)],
       col: c ? [+((c[0] + c[1]) / 2).toFixed(2), +((c[2] + c[3]) / 2).toFixed(2), c[7] === 1e9] : null,
       stamm: idx < 2e6 ? WCOL.treeAt(q.x, q.y, 0.1) >= 0 : null,
-      drin: !s || s.center.distanceTo(new THREE.Vector3(e[12], e[13], e[14])) <= s.radius + 0.01 };
+      drin: gemalt.length > 0 && gemalt.every(n => !n.boundingSphere || n.boundingSphere.center.distanceTo(new THREE.Vector3(e[12], e[13] + q.h * 0.6, e[14])) <= n.boundingSphere.radius + 0.05) };
   },
   netze: () => { let n = 0; GAME.scene.traverse(o => o.isMesh && n++); return n; },
   // where the tree is met by a click in the picture as it is now – null: not seen, or something stands before it
@@ -94,6 +96,18 @@ async function lauf() {
       pruefe(`Nr. ${idx} steht wie vor dem Neuladen`, gleich(J(`FB.bild(${idx})`), soll), J(`FB.bild(${idx})`));
     for (const idx of VOR.weg)
       pruefe(`Nr. ${idx} steht nicht`, J(`GBBEST.fehlt('b:${idx}')`) && J(`FB.bild(${idx})`).hoch === 0);
+    if (VOR.wild) {
+      E(`GG.ansicht('vogel'); GAME.orbit(20, 40, 18, [${VOR.wild[1]}, ${VOR.wild[2]}, 1]); 0`);
+      await warte(
+        'window.BWSTRAUCH && BWSTRAUCH.G && [...BWKARTE.cells.values()].some(c => c.shrubs && c.shrubs.length)',
+        60
+      );
+      pruefe(
+        'der weggenommene gestreute Strauch steht auch jetzt nicht da',
+        J(`(() => { let n = 0; BWSTRAUCH.umkreis(${VOR.wild[1]}, ${VOR.wild[2]}, 0.24, () => n++); return n; })()`) ===
+          0
+      );
+    }
     ende();
     process.exit(FUND.length ? 1 : 0);
   }
@@ -125,6 +139,7 @@ async function lauf() {
     ['Strauch', `STRAUCHREG.map((s, i) => 2000000 + i)`],
   ];
   const BILDER = {};
+  let WILD = null;
   for (const [name, filter] of Z) {
     const k = await suche(name, filter);
     if (!pruefe(`${name}: einer ist zu sehen und unter dem Zeiger`, !!k)) continue;
@@ -141,6 +156,7 @@ async function lauf() {
       `${name}: der Klick allein verschiebt nichts`,
       gleich(J(`FB.bild(${idx})`), vor) && J('FB.liste().length') === J('GBFERN.liste().length')
     );
+    await warte(`GG.el.eig.textContent.includes('Richtigstellen')`, 20);
     const html = J(`GG.el.eig.textContent`);
     pruefe(
       `${name}: die Eigenschaften sagen, woher er kommt, und bieten „Steht nicht (mehr)“`,
@@ -231,6 +247,53 @@ async function lauf() {
       gleich(J(`FB.bild(${idx})`), g1) && gleich(J('[GG.sel.art, GG.sel.id]'), ['baum', idx])
     );
     BILDER[idx] = g1;
+  }
+  // ---------------- a shrub the map's growth has strewn: „Steht nicht (mehr)“ takes it out of the picture and out of the way, undo brings it back ----------------
+  const wild = J(`(() => {
+    if (!window.BWSTRAUCH || !BWSTRAUCH.G) return null;
+    const L = [];
+    BWSTRAUCH.umkreis(GAME.cam.position.x, -GAME.cam.position.z, 140, (x, y, h, w) => h > 1.2 && L.push([x, y, h, w]));
+    return { n: L.length, L: L.slice(0, 40) };
+  })()`);
+  if (!wild || !wild.n)
+    console.log(
+      '  (hier streut der Bewuchs keine Sträucher: ' +
+        JSON.stringify(J('window.BWSTRAUCH ? BWSTRAUCH.state() : null')) +
+        ')'
+    );
+  else {
+    const g = J(`(() => {
+      for (const [x, y, h] of ${JSON.stringify(wild.L)}) {
+        GAME.orbit(20, 40, 18, [x, y, 1]);
+        const p = FB.pix(x, y, (KERN.ground(x, y) || 0) + h * 0.5), t = p && GGBEST.treffer({ target: FB.cv(), clientX: p[0], clientY: p[1] });
+        if (t && t.art === 'baum' && t.id >= 3e6) return { id: t.id, p, x, y };
+      }
+      return null;
+    })()`);
+    if (pruefe('ein gestreuter Strauch ist unter dem Zeiger', !!g, wild.n)) {
+      const da = `(() => { let n = 0; BWSTRAUCH.umkreis(${g.x}, ${g.y}, 0.3, () => n++); return n; })()`,
+        b = J(`GBBEST.baum(${g.id})`);
+      E(`GG.waehle('baum', ${g.id}); 0`);
+      await warte(`GG.el.eig.textContent.includes('Steht nicht')`, 20);
+      const t = J('GG.el.eig.textContent');
+      pruefe(
+        '… und sagt, dass er sich nur wegnehmen lässt',
+        t.includes('nur wegnehmen') && !t.includes('Verschieben') && !J(`GGBEST.schiebe(GG.sel, [1, 0])`),
+        [b, t.slice(0, 200)]
+      );
+      const n0 = J(da);
+      E(`GGBEST.stehtNicht('b:${g.id}', true); 0`);
+      const n1 = J(da);
+      pruefe('„Steht nicht (mehr)“ nimmt ihn weg', n0 >= 1 && n1 === 0 && J('GG.sel.art') === 'fehlt', [
+        n0,
+        n1,
+        J('GBFERN.liste()'),
+      ]);
+      E('GG.verlauf.zurueck(); 0');
+      pruefe('… und „Rückgängig“ holt ihn zurück', J(da) === n0 && !J('GBFERN.liste()').some(e => e[0] === 'wild'));
+      E('GG.verlauf.vor(); 0');
+      WILD = J('GBFERN.liste()').find(e => e[0] === 'wild');
+    }
   }
   // ---------------- Entf at the neighbours' says that it does not stand there – it never fells it in a draft ----------------
   const WEG = [];
@@ -332,6 +395,30 @@ async function lauf() {
       BILDER[idx] = nach;
     }
   }
+  // … and one of the garden's own, taken along and set down two metres further: one step back
+  {
+    const b = J(`GGBEST.baeume().filter(b => b.h < 14 && !b.neu)[0]`);
+    E(`GAME.setView3(false, true); GAME.view(${b.x - 8}, ${b.y}, 1.62, 90, -6); GG.waehle('baum', ${b.idx}); 0`);
+    T.schritt(3);
+    const q = J(`FB.pix(${b.x - 2}, ${b.y}, 0)`),
+      ja = J(`GGBEST.nimmMit(${b.idx})`);
+    E(`FB.maus('pointermove', ${q[0]}, ${q[1]}, 0); 0`);
+    T.schritt(3);
+    E(`FB.maus('pointerdown', ${q[0]}, ${q[1]}, 1); FB.maus('pointerup', ${q[0]}, ${q[1]}, 0); 0`);
+    T.schritt(2);
+    const n = J(`GBBEST.baum(${b.idx})`);
+    pruefe(
+      'zu Fuß: auch ein Baum im eigenen Garten lässt sich umsetzen',
+      ja && Math.hypot(n.x - b.x + 2, n.y - b.y) < 0.6 && n.richtig,
+      [b.x, b.y, n.x, n.y]
+    );
+    E('GG.verlauf.zurueck(); 0');
+    const z = J(`GBBEST.baum(${b.idx})`);
+    pruefe('… ein Schritt „Rückgängig“ stellt ihn zurück', z.x === b.x && z.y === b.y && z.richtig === b.richtig, [
+      z.x,
+      z.y,
+    ]);
+  }
   // ---------------- how long the search under the pointer takes ----------------
   E(`GG.ansicht('vogel'); 0`);
   await flug();
@@ -351,6 +438,7 @@ async function lauf() {
       liste: J('FB.liste()'),
       bilder: BILDER,
       weg: WEG,
+      wild: WILD,
     })
   );
   const z = spawnSync(

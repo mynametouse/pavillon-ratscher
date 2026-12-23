@@ -23,15 +23,17 @@ def ruhe(pg, n=14):
 
 def bild(pg, name):
     # (the picture alone, without the panels: what the comparison needs)
+    # (without the people and the goats: they go their ways, a picture later they are somewhere else – on a layer no camera sees)
+    pg.evaluate("for (const q of [...Object.values(NPC.NPCS), ...NPC.GOATS]) { const f = q.fig && (q.fig.g || q.fig); if (f && f.traverse) f.traverse(o => o.layers.set(30)); } 0")
     d = pg.evaluate("(() => { GAME.R.shadowMap.needsUpdate = true; GAME.shot(); return document.querySelector('#stage canvas').toDataURL('image/png'); })()"); lib.shot(pg, OUT, name); return d
 
-def anders(pg, a, b, name=None):
-    """how many of a hundred points differ by more than 12 of 255, and the largest difference of a spot of 24 x 24 points"""
-    z = pg.evaluate("""async ([a, b]) => { const L = async u => { const i = new Image(); i.src = u; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0); return [c, x.getImageData(0, 0, c.width, c.height)]; };
-      const [ca, A] = await L(a), [, C] = await L(b); if (A.width !== C.width || A.height !== C.height) return null; let n = 0; const W = A.width, H = A.height, D = new ImageData(W, H), M = new Float32Array(W * H);
-      for (let i = 0, k = 0; i < A.data.length; i += 4, k++) { const d = Math.max(Math.abs(A.data[i] - C.data[i]), Math.abs(A.data[i + 1] - C.data[i + 1]), Math.abs(A.data[i + 2] - C.data[i + 2])); if (d > 12) n++; M[k] = d; D.data[i] = D.data[i + 1] = D.data[i + 2] = Math.min(255, d * 4); D.data[i + 3] = 255; }
+def anders(pg, a, b, name=None, bis=1):
+    """how many of a hundred points differ by more than 12 of 255, and the largest difference of a spot of 24 x 24 points (bis: only the upper part of the picture)"""
+    z = pg.evaluate("""async ([a, b, bis]) => { const L = async u => { const i = new Image(); i.src = u; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0); return [c, x.getImageData(0, 0, c.width, c.height)]; };
+      const [ca, A] = await L(a), [, C] = await L(b); if (A.width !== C.width || A.height !== C.height) return null; let n = 0; const W = A.width, H = Math.round(A.height * bis), D = new ImageData(W, H), M = new Float32Array(W * H);
+      for (let i = 0, k = 0; k < W * H; i += 4, k++) { const d = Math.max(Math.abs(A.data[i] - C.data[i]), Math.abs(A.data[i + 1] - C.data[i + 1]), Math.abs(A.data[i + 2] - C.data[i + 2])); if (d > 12) n++; M[k] = d; D.data[i] = D.data[i + 1] = D.data[i + 2] = Math.min(255, d * 4); D.data[i + 3] = 255; }
       let f = [0, 0, 0]; const K = 24; for (let y = 0; y + K <= H; y += K / 2) for (let x = 0; x + K <= W; x += K / 2) { let s = 0; for (let j = 0; j < K; j++) for (let i = 0; i < K; i++) s += M[(y + j) * W + x + i]; s /= K * K; if (s > f[0]) f = [Math.round(s * 10) / 10, x, y]; }
-      ca.getContext('2d').putImageData(D, 0, 0); return [(n / M.length) * 100, f, ca.toDataURL('image/jpeg', 0.8)]; }""", [a, b])
+      ca.getContext('2d').putImageData(D, 0, 0); return [(n / M.length) * 100, f, ca.toDataURL('image/jpeg', 0.8)]; }""", [a, b, bis])
     if z and name: open(os.path.join(OUT, name + '.jpg'), 'wb').write(base64.b64decode(z[2].split(',')[1]))
     return z
 
@@ -46,7 +48,7 @@ if WAS == 'hand':
     with lib.browser() as b:
         pg = seite(b, port, errs); pg.evaluate(WO); pg.evaluate("KERN.scenario('gartenbau').run(); 0"); ruhe(pg, 30)
         entwurf = J(pg, "GBAU.state.best || {}")
-        von_garten = "GAME.view(-9, 6, KERN.ground(-9, 6) + 1.62, 262, 2); 0"
+        von_garten = "GAME.setView3(false, true); GAME.view(-9, 6, KERN.ground(-9, 6) + 1.62, 262, 2); 0"
         def zug(k, name, dx, dy, r=22, hin=None):
             """clicked, pulled by dx, dy pixels, turned three times with R → what is stored"""
             c = J(pg, f"GBBEST.rechtecke('h:{k}')[0].c") if not hin else hin
@@ -62,11 +64,14 @@ if WAS == 'hand':
             ruhe(pg); s = J(pg, f"((SITEPLAN.siteState().heute || {{}}).ding || {{}})['{k}'] || null"); weit = J(pg, f"NBWEIT('{k}', {json.dumps(s)})") if s else -1
             ck(f'{name}: pulled with the mouse and turned with R – {json.dumps(s)}', bool(s) and 0.4 < (s['dx'] ** 2 + s['dy'] ** 2) ** 0.5 < 12 and abs(s['da']) == 3 and 0 <= weit < 0.01, f'corners off by {weit} m')
             nach = bild(pg, k.replace(':', '_') + '_nachher'); z = anders(pg, vor, nach, k.replace(':', '_') + '_unterschied'); ck(f'{name}: it is to be seen somewhere else', z and z[0] > 0.5, f'{z[0]:.1f} % of the points' if z else 'no picture')
-            ck(f'{name}: the draft is as it was', J(pg, "GBAU.state.best || {}") == entwurf); return s
+            ck(f'{name}: the draft is as it was', J(pg, "GBAU.state.best || {}") == entwurf)
+            # back at its place the picture is the one before (the very same view, the same page): nothing of it stays behind, nothing is missing – and put right once more
+            pg.evaluate(f"GGBEST.grundZurueck('h:{k}'); 0"); ruhe(pg, 20); r0 = bild(pg, k.replace(':', '_') + '_zurueck'); z = anders(pg, vor, r0, k.replace(':', '_') + '_rest')
+            ck(f'{name}: „Zurück zum Grundstand“ – the picture of before', not liegt(k) and z and z[0] < 1.5 and z[1][0] <= 24, f'{z[0]:.2f} % of the points, a spot by {z[1][0]} at {z[1][1:]}'); pg.evaluate("GG.verlauf.zurueck(); 0"); ruhe(pg); ck(f'{name}: … and Rückgängig puts it right again', liegt(k) == s, str(liegt(k))); return s
         def liegt(k): return J(pg, f"((SITEPLAN.siteState().heute || {{}}).ding || {{}})['{k}'] || null")
         # from the garden, as it is today
         pg.evaluate("GG.ansicht('fuss'); 0"); pg.evaluate(von_garten); ruhe(pg); g0 = bild(pg, 'garten_vorher')
-        W = zug('nb-werkstatt', 'Huberts Werkstatt', 60, -46); tafel = pg.evaluate("(document.querySelector('.gg-eig, #gg-eig, [data-gg=eig]') || document.body).innerText")
+        W = zug('nb-werkstatt', 'Huberts Werkstatt', 60, -46); tafel = pg.evaluate("[...document.querySelectorAll('.gg-eh')].map(e => e.parentElement.textContent).join(' ')")
         ck('its panel: „Richtigstellen“, everywhere – nothing of a draft, removing or costs', 'Richtigstellen' in tafel and 'Zurück zum Grundstand' in tafel and 'Abreißen' not in tafel, tafel[:200].replace('\n', ' · '))
         S = zug('nb-scheune', 'Ronalds lange Scheune', -70, 30, 34)
         pg.evaluate("GG.waehle(null); GG.ansicht('fuss'); 0"); pg.evaluate(von_garten); ruhe(pg); g1 = bild(pg, 'garten_nachher'); z = anders(pg, g0, g1, 'garten_unterschied'); print('   from the garden:', z and round(z[0], 2), '% of the points differ')
@@ -87,7 +92,8 @@ if WAS == 'hand':
         for k, d in soll.items(): w = J(pg, f"HEUTE.has('{k}') ? NBWEIT('{k}', {json.dumps(d)}) : -2"); ck(f'opened anew: {k} stands where it was put', 0 <= w < 0.01, f'{d}: off by {w} m')
         # everything back: the picture of before
         pg.evaluate("KERN.scenario('gartenbau').run(); 0"); ruhe(pg, 20); pg.evaluate("for (const k of Object.keys((SITEPLAN.siteState().heute || {}).ding || {})) GGBEST.grundZurueck('h:' + k); GG.waehle(null); GG.ansicht('fuss'); 0"); pg.evaluate(von_garten); ruhe(pg, 20); g2 = bild(pg, 'garten_zurueck')
-        z = anders(pg, g0, g2, 'garten_rest'); ck('„Zurück zum Grundstand“ for all of them: from the garden the picture is the one before', J(pg, "Object.keys((SITEPLAN.siteState().heute || {}).ding || {}).length") == 0 and z[0] < 6 and z[1][0] < 40, f'{z[0]:.2f} % of the points, a spot by {z[1][0]} at {z[1][1:]}')
+        z = anders(pg, g0, g2, 'garten_rest', 0.62) # (another start: the blades in front never stand the same – above them stand the buildings)
+        ck('„Zurück zum Grundstand“ for all of them: from the garden the buildings stand as before', J(pg, "Object.keys((SITEPLAN.siteState().heute || {}).ding || {}).length") == 0 and z[0] < 3 and z[1][0] <= 24, f'{z[0]:.2f} % of the points, a spot by {z[1][0]} at {z[1][1:]}')
     ck.errors(errs)
 
 if WAS == 'aufrufe':

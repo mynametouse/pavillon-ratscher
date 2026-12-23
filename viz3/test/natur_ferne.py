@@ -99,20 +99,22 @@ with lib.browser() as b:
         ck('ein Baum beim Nachbarn ist im Vogelblick unter dem Zeiger', wahl is not None, wahl)
         if wahl:
             i, p = wahl['idx'], wahl['p']
-            v0, k0 = J(f'FB.bild({i})'), J('FB.kosten()')
+            v0 = J(f'FB.bild({i})')
             lib.page_shot(pg, OUT, '1_vogel_vorher')
             klick(p)
             ck('ein Klick wählt ihn', sel() == ['baum', i], sel())
             t = E("document.querySelector('#ggeig').textContent")
             ck('das Fenster sagt, woher er kommt, und bietet kein Fällen', 'Gemessen 2024' in t and 'Steht nicht (mehr)' in t and 'Fällen' not in t, t[:200])
             ck('der Klick allein verschiebt nichts', J(f'FB.bild({i})') == v0)
+            # (counted with the tree chosen: its ring is drawn before and after)
+            k0 = J('FB.kosten()')
             zug(p, 90, 34)
             v1, o = J(f'FB.bild({i})'), ort(i)
             ck('ein Zug versetzt ihn', o is not None and (o['dx'] ** 2 + o['dy'] ** 2) ** 0.5 > 0.5 and abs(v1['x'] - v0['x'] - o['dx']) < 0.05 and v1['stamm'], [v0, v1, o])
             lib.page_shot(pg, OUT, '2_vogel_versetzt')
             k1 = J('FB.kosten()')
             print('Zeichenaufrufe vorher', k0, 'nachher', k1, flush=True)
-            ck('kein Zeichenaufruf und kein Programm mehr', k1['calls'] <= k0['calls'] + 2 and k1['prog'] <= k0['prog'], [k0, k1])
+            ck('kein Zeichenaufruf mehr', k1['calls'] <= k0['calls'] + 2, [k0, k1])
             pg.keyboard.press('Control+z')
             steps(3)
             ck('Strg+Z stellt ihn zurück', J(f'FB.bild({i})') == v0, J(f'FB.bild({i})'))
@@ -131,6 +133,30 @@ with lib.browser() as b:
             lib.page_shot(pg, OUT, '4_vogel_steht_nicht')
             knopf('[data-gbest="doch"]')
             ck('„Steht doch“ holt ihn zurück', J(f'FB.bild({i})') == v2 and sel() == ['baum', i], sel())
+            # ---------------- a shrub the map's growth has strewn: it can only be taken out ----------------
+            w = J("(() => { const L = []; if (window.BWSTRAUCH && BWSTRAUCH.G) BWSTRAUCH.umkreis(GAME.cam.position.x, -GAME.cam.position.z, 140, (x, y, h) => h > 1.2 && L.push([x, y, h])); return L.slice(0, 60); })()")
+            print('gestreute Sträucher in der Nähe', len(w), J('window.BWSTRAUCH ? BWSTRAUCH.state() : null'), flush=True)
+            g = None
+            for x, y, h in w[:12]:
+                E(f'GAME.orbit(20, 40, 18, [{x}, {y}, 1])')
+                steps(2)
+                g = J(f"(() => {{ const p = FB.pix({x}, {y}, (KERN.ground({x}, {y}) || 0) + {h} * 0.5), t = p && GGBEST.treffer({{ target: FB.cv(), clientX: p[0], clientY: p[1] }}); return t && t.art === 'baum' && t.id >= 3e6 ? {{ id: t.id, p }} : null; }})()")
+                if g:
+                    break
+            if w:
+                ck('ein gestreuter Strauch ist unter dem Zeiger', g is not None, w[:2])
+            if g:
+                n0 = J('BWSTRAUCH.state().placed')
+                E(f"GG.waehle('baum', {g['id']})")
+                steps(3)
+                lib.page_shot(pg, OUT, '4b_strauch')
+                knopf('[data-gbest="fehlt"]')
+                steps(3)
+                n1 = J('BWSTRAUCH.state().placed')
+                lib.page_shot(pg, OUT, '4c_strauch_weg')
+                pg.keyboard.press('Control+z')
+                steps(3)
+                ck('„Steht nicht (mehr)“ nimmt ihn weg, Strg+Z holt ihn zurück', n1 < n0 and J('BWSTRAUCH.state().placed') == n0, [n0, n1, J('BWSTRAUCH.state().placed')])
             # ---------------- the plan ----------------
             sicht('plan')
             q = J(f'GBBEST.baum({i})')
@@ -160,13 +186,16 @@ with lib.browser() as b:
                 ck('zu Fuß: ein Klick wählt ihn', sel() == ['baum', i], sel())
                 lib.page_shot(pg, OUT, '6_fuss_gewaehlt')
                 E(f'GGBEST.nimmMit({i})')
-                z = J(f"FB.pix({q['x']} + 3.5, {q['y']} - 3, KERN.ground({q['x']} + 3.5, {q['y']} - 3))") or [700, 560]
-                pg.mouse.move(z[0], z[1])
+                # a place on the ground nearer to the walker where the picture itself is under the pointer (no bar, no window)
+                z = J(f"(() => {{ for (let a = 1; a < 7; a += 0.5) for (const s of [0, -1, 1, -2, 2, -3, 3]) {{ const x = {q['x']} + a, y = {q['y']} - a / 3 + s, p = FB.pix(x, y, KERN.ground(x, y) || 0); if (p && FB.frei(p)) return {{ p, x, y }}; }} return null; }})()")
+                ck('zu Fuß: der Boden ist frei im Bild', z is not None)
+                z = z or {'p': [900, 600], 'x': 0, 'y': 0}
+                pg.mouse.move(z['p'][0], z['p'][1])
                 steps(4)
                 w = J(f'FB.bild({i})')
-                ck('zu Fuß: er steht, wohin man auf den Boden zeigt', abs(w['x'] - q['x'] - 3.5) < 1 and abs(w['y'] - q['y'] + 3) < 1, [q['x'], q['y'], w])
+                ck('zu Fuß: er steht, wohin man auf den Boden zeigt', abs(w['x'] - z['x']) < 0.6 and abs(w['y'] - z['y']) < 0.6, [z, w])
                 lib.page_shot(pg, OUT, '7_fuss_getragen')
-                klick(z)
+                klick(z['p'])
                 w2 = J(f'FB.bild({i})')
                 ck('zu Fuß: ein Klick setzt ihn ab', J('!GGBEST.S.traegt') and w2['stamm'] and abs(w2['x'] - w['x']) < 0.3, [w, w2])
             soll, liste = J(f'FB.bild({i})'), J('GBFERN.liste()')

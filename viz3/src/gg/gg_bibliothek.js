@@ -404,7 +404,7 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
         (an || !window.GGLUFT
           ? ''
           : `<button type="button" class="gg-heute-luft" data-heute="luft"><img src="${esc(BASE)}luftbild/garten.jpg" alt="" loading="lazy" decoding="async"><span><b>Stimmt hier alles?</b><small>Luftbild auflegen, Bäume und Häuser an ihren Platz ziehen</small></span></button>`) +
-        '<p class="gg-leise">Gebäude und Kleines änderst du im Entwurf. Bäume und Nachbarn stellst du richtig, das gilt überall.</p>'
+        '<p class="gg-leise">Ziehen gilt bei Bäumen und Nachbarn überall, bei allem anderen nur im Entwurf.</p>'
       );
     },
     klick: t => {
@@ -461,6 +461,7 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
         jung: '<circle cx="32" cy="15" r="8"/><path d="M32 23v15M24 38h16"/><ellipse cx="32" cy="38.5" rx="12" ry="2"/>',
         weg: '<ellipse cx="16" cy="36" rx="6" ry="2.6"/><ellipse cx="30" cy="28" rx="6" ry="2.6"/><ellipse cx="44" cy="20" rx="6" ry="2.6"/>',
         ding: '<path d="M22 38V18h20v20M26 18v-4h12v4"/>',
+        haus: '<path d="M10 22 32 8l22 14M15 20v18h34V20M28 38V27h8v11"/>',
       };
       // v27-menue: a building of the neighbours is put right, never a change of the draft – they are no things of the garden, dinge({ nachbar: true }) gives them
       const nebenan = d => !!d.nachbar || /^h:nb-/.test(d.key),
@@ -472,10 +473,11 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
           id: d.key,
           sel: ['heute', id],
           name: d.name,
-          ...(nb && { such: 'nebenan bestand haus gebaeude grundstueck', frage: ['nachbar', 'nebenan'] }),
+          ...(nb && { nb, such: 'nebenan bestand haus gebaeude grundstueck', frage: ['nachbar', 'nebenan'] }),
           bild:
+            (nb && window.GGLUFT && window.GGLUFT.ausschnitt(d.r)) ||
             bild('heute', id) ||
-            `<svg viewBox="0 0 64 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".7"${d.weg ? ' stroke-dasharray="3 3"' : ''}>${HEUTE_SVG[d.art] || HEUTE_SVG.ding}<line x1="6" y1="39.6" x2="58" y2="39.6" stroke-width="1.2"/></svg>`,
+            `<svg viewBox="0 0 64 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".7"${d.weg ? ' stroke-dasharray="3 3"' : ''}>${(nb && HEUTE_SVG.haus) || HEUTE_SVG[d.art] || HEUTE_SVG.ding}<line x1="6" y1="39.6" x2="58" y2="39.6" stroke-width="1.2"/></svg>`,
           zeile: nb
             ? 'steht nebenan'
             : d.weg
@@ -492,7 +494,9 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
           gruppe: nb ? 'Nachbarn' : 'Kleines von heute',
           klick: () => {
             GG.waehle('heute', id);
-            if (GG.ansichtNow() !== 'fuss') GG.ansicht('vogel');
+            // (v27-menue: with the photo on it is put right there)
+            if (nb && window.GGLUFT && window.GGLUFT.richtig) GG.ansicht('plan', { x: d.r.c[0], y: d.r.c[1], r: 18 });
+            else if (GG.ansichtNow() !== 'fuss') GG.ansicht('vogel');
           },
         });
       }
@@ -544,7 +548,7 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
           art: 'weg',
           name: 'Bäume umsetzen',
           bild: BASE + 'luftbild/garten.jpg',
-          zeile: 'mit dem Luftbild daneben',
+          zeile: 'auf dem Luftbild',
           text: 'Das Luftbild unter den Plan legen: Jede Krone lässt sich an ihren echten Platz ziehen, auch bei den Nachbarn.',
           such: 'versetzen richtigstellen bestand bestehend luftbild krone nachbar',
           frage: [
@@ -585,7 +589,7 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
       // which one it holds now, then size and price as on every card
       unten = (f && !e.gesucht && e.eigen !== e.name ? `<i>${esc(kurz(e.gewaehlt))}</i>` : '') + esc(e.zeile || '');
     return (
-      `<button type="button" class="gg-card${on ? ' on' : ''}${auf ? ' auf' : ''}${breit(e) ? ' breit' : ''}" data-e="${i}"${f ? ` data-fam="${f.id}"` : ''} aria-pressed="${on}" title="${esc(f && !e.gesucht ? f.satz + ' – ' + e.eigen : e.text || e.name)}">` +
+      `<button type="button" class="gg-card${on ? ' on' : ''}${auf ? ' auf' : ''}${breit(e) ? ' breit' : ''}${e.nb ? ' nb' : ''}" data-e="${i}"${f ? ` data-fam="${f.id}"` : ''} aria-pressed="${on}" title="${esc(f && !e.gesucht ? f.satz + ' – ' + e.eigen : e.text || e.name)}">` +
       `<span class="gg-bild">${bildchen(e.bild || '')}${e.steht ? '<i class="gg-da">steht schon da</i>' : ''}</span>` +
       `<b>${esc(name)}</b><small>${breit(e) ? esc(f.satz) : unten}</small>` +
       (f

@@ -13,6 +13,7 @@ test('one row of numbers: the site’s own, the measured ones, the shrubs', () =
   assert.equal(R.art(R.FERN), 'fern');
   assert.equal(R.art(R.FERN + 18255), 'fern');
   assert.equal(R.art(R.STRAUCH + 3), 'strauch');
+  assert.equal(R.art(R.WILD + 1), 'wild');
   for (const v of [null, undefined, NaN, '1000000', 1000000.5]) assert.equal(R.art(v), '');
 });
 
@@ -59,6 +60,11 @@ test('what is no entry is left out, every value checked', () => {
   // heights and crowns in their limits
   assert.equal(R.lies([['fern', 1, 2, 0, 0, 300, 99, 0]])[0].h, 45);
   assert.equal(R.lies([['strauch', 1, 2, 0, 0, 300, 0, 0]])[0].h, 8);
+});
+
+test('a strewn shrub is only taken out: its size is kept for the picture of its place, it is never moved', () => {
+  assert.deepEqual(rund([['wild', 70.5, 12, 3, 4, 2.1, 0.9, 1]]), [['wild', 70.5, 12, 0, 0, 2.1, 0.9, 1]]);
+  assert.deepEqual(rund([['wild', 70.5, 12, 3, 4, 2.1, 0.9, 0]]), []);
 });
 
 test('the garden’s own list passes them over, and they pass over the garden’s (V26 reads such a plan without them)', () => {

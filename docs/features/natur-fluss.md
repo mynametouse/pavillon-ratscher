@@ -175,3 +175,18 @@ Zeichnen, Zeit der Grafikkarte (wo der Browser sie nennt), Zeichenaufrufe, Dreie
   `render/zmerge.js`, `boot/boot.js`, `boot/laden_shader.js`, `build.py`.
 - Wer ein eigenes Licht schreibt, das von hinten durchscheint (`#define RE_Direct …`), setzt dazu `#define PAV_DURCH` – sonst bekommt es auf der abgewandten Seite keine Sonne mehr.
 - Wer Materialien nach ihrem Programmschlüssel gruppiert: Innenlicht (`userData.svDim`) und Verwitterung (`userData.grime`) stehen nicht mehr darin.
+
+## V27a: Gebäude der Nachbarn und Häuser ringsum richtigstellen (`nachbarn`)
+
+Falko, 23.12.2026: „auch die Gebäude auf den Nachbargrundstücken möchte ich bewegen können. Die müssen nicht so ausgefeilt sein, die Bewegungen, aber zumindest minimale Korrekturen.“
+
+- **Was geht:** 19 nahe Gebäude (Hubert: 15, Ronald: 4) und 54 Häuser bis 250 m: im Vogelblick oder im Plan anklicken, ziehen, Pfeiltasten (10 cm), R (1°, mit Umschalt 5°), Entf oder „Steht nicht (mehr)“,
+  „Zurück zum Grundstand“, Rückgängig. Es heißt immer „so steht es wirklich“ (`site.heute.ding['nb-…' | 'haus:' + n]`), nie Entwurf, keine Kosten, kein Abreißen.
+- **Wie:** Die nahen sind Dinge von heute mit `nachbar: true` (`garden/heute_reg.js`, `hausNB` in `garden/hof_hubert.js`), die Häuser werden es, sobald man sie trifft oder der Planstand sie nennt. Sie bleiben in den
+  Netzen, die sie mit anderem teilen (`userData.nbT` aus `render/zmerge.js`, `b.dach` aus `world/village.js`, `b.teil` aus `gebaeude/gebaeude.js`). `gbau/gb_fernhaus.js` (GBHAUS) verschiebt nur ihre Ecken darin und lädt
+  nur dieses Stück neu hoch. Mit gehen: Kollider, Modelle darin, Umriss (`SITE.neigh`), Autowände (`WCOL.stelleWand`), Huberts Werkbänke und Hütten (`HOF`), Fenster und Stufen der Hallen, Zaun und Kästen am Haus
+  (`VNEAR.neu`), Haustür und Innenplan (`HAEUSER.neu`); unter dem Gebäude wächst kein Gras.
+- **Kosten:** Garten von heute gegen V26 (Lauf 51390752469): Garten 544 → 544 Zeichenaufrufe, Blick zum Hof 326 → 328, Wiese 531 → 530, Vogelblick 564 → 555, Vogelblick auf den Hof 598 → 598; Bild gleich.
+- **Bleibt fest:** die alte Schule mit ihrem Türmchen (215) und das Haus mit den Sachen der Dorfmitte an der Wand (240): `world/village_props.js` hat sie nur für diesen einen Platz gebaut. Zäune, Schotter und Huberts Auto
+  gehören zu keinem Gebäude und bleiben liegen.
+- **Prüfen:** `PAV_MEHR=<voller dist-Ordner> node viz3/test/nachbau/nachbarn.mjs` (ohne Browser, zwei Starts), `viz3/test/natur_nachbarn.py` (echte Maus, Bilder; `aufrufe`: neben dem Stand aus `basis.txt`).
