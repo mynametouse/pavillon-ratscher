@@ -388,7 +388,7 @@
         if (da !== jetzt) {
           GG.verlauf.vor();
           await H.ruhe(1);
-          if (H.stand() !== jetzt)
+          if (!H.gleich(H.stand(), jetzt))
             H.fund(
               'zurück und wieder vor ergibt einen anderen Plan',
               'Schritt ' + n + ' (' + a + ')',
@@ -1157,7 +1157,10 @@
         for (const it of I) {
           const w = soll.get(String(it.id));
           soll.delete(String(it.id));
-          if (w !== marke(it))
+          // (whether the power centre stands in a cabinet of its own is worked out anew with the first change: vs/vs_strom_platz.js anlehnen)
+          const mit = s => marke({ ...it, o: { ...it.o, schrank: s } }),
+            passt = it.typ === 'vs-zentrale' ? [true, false, undefined].map(mit) : [marke(it)];
+          if (!passt.includes(w))
             H.fund('steht anders da als in V25b', it.typ, wer + ' ' + JSON.stringify([it.id, it.x, it.y, it.az, it.o]));
         }
         if (soll.size) H.fund('Dinge fehlen gegenüber V25b', [...soll.keys()].join(' '), wer);
@@ -1232,8 +1235,10 @@
         n.getauscht++;
         // (a straight piece of old becomes a drawn form with a middle of its own, and takes the pieces along that it hung together with)
         const j = GBAU.state.items.find(q => q.id === (GG.sel || {}).id),
-          form = !!T.frei || (j && !!(GBKAT.typ(j.typ) || {}).frei);
-        if (GBAU.state.items.length !== m && !form)
+          form = !!T.frei || (j && !!(GBKAT.typ(j.typ) || {}).frei),
+          // (a hand pump in the place of an electric one: the cable and the pipe that hung on it go, and come back with it)
+          leitungen = /^vs-/.test(typ) && GBAU.state.items.length < m;
+        if (GBAU.state.items.length !== m && !form && !leitungen)
           H.fund('Tauschen ändert die Zahl der Dinge', was, GBAU.state.items.length + ' statt ' + m);
         if (!j) H.fund('Nach dem Tauschen ist nichts gewählt', was);
         else if (

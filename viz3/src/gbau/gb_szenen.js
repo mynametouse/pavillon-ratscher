@@ -492,9 +492,10 @@ export const GBSZENEN = (() => {
     }
     // who still stands in something, or was pushed too far from the corner, stays out
     const aus = [];
+    // (v26-zusammen: two pieces with not a finger's breadth between them would overlap once their places are rounded to the centimetre)
     const steht = (a, ohne) =>
       !fest.some(h => !(a.um && h.art === 'baum') && schub(ecken(a), h.P)) &&
-      !S.some(b => b !== a && !ohne.includes(b) && !egal(a, b) && schub(ecken(a), ecken(b)));
+      !S.some(b => b !== a && !ohne.includes(b) && !egal(a, b) && schub(ecken(a, 0.008), ecken(b, 0.008)));
     for (const a of S.slice().sort((p, q) => (p.kern ? 1 : 0) - (q.kern ? 1 : 0) || p.hx * p.hy - q.hx * q.hy)) {
       const w = wo.get(a);
       if (hypot(a.x - w[0], a.y - w[1]) > weit || !steht(a, aus)) aus.push(a);

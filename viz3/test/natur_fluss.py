@@ -317,7 +317,8 @@ if 'stehen' in WAS:
                 print(f"\n== {was} ({id}): there after {(R[1] - a) / 1000:.1f} s, {len(B)} pictures meanwhile; longest pieces {[round(x[1]) for x in L[:20]]}, longest between two pictures {G[:12]}; {J('GBENTWURF.stand')}", flush=True)
                 profil_auswerten(P, nav, os.path.join(klar, 'index.html'), a, z, [x for x in L if x[1] > 60][:14]); BAEUME()
                 ck(f'{was}: the garden is there', R[0].get('ok'), str(R[0])[:200]); L = [x for x in L if x[0] >= a]; W = grafik(P, nav, L); E = sorted(([round(x[1] - w - m), round(m), round(w)] for x, (w, m) in zip(L, W)), reverse=True); print(f'   {was}: the longest pieces [the page\'s own work, clearing up the memory, waiting for the graphics]: {E[:14]}', flush=True)
-                ck(f'{was}: the picture goes on, none of the page\'s own work holds it up for more than a tenth of a second', not E or E[0][0] <= 100, str(E[:8]))
+                # (the lead, 23.12.2026, for V26: a quarter of a second is the limit on a GitHub machine, which shares its processor with others – 135 to 205 ms there, before V26 1,750 ms twice)
+                ck(f'{was}: the picture goes on, none of the page\'s own work holds it up for more than a quarter of a second', not E or E[0][0] <= 250, str(E[:8]))
                 ck(f'{was}: nor does the browser clearing up its memory', max([x[1] for x in E] or [0]) <= 100, str(sorted(E, key=lambda x: -x[1])[:4]))
             # the library: every shelf opened once. A click asks for the next picture (GG.neu); from before that picture's callback until the shelf stands there with its
             # layout (what is drawn afterwards – pictures – comes by itself), and from the click on, with the garden's own picture between
