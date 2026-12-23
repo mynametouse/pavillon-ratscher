@@ -97,6 +97,7 @@ function footHideOne(e, R) {
     const x = e.pos[i * 2],
       y = e.pos[i * 2 + 1];
     let h = e.kind === 'plant' && !((window.PHASE | 0) > 0) && inRect(amPavillonrand, x, y) ? 1 : 0; // natur-boden: the tufts and ferns along the pavilion's edge stood in a row in the open lawn
+    if (GRASS.zertreten && GRASS.zertreten(x, y)) h = 1; // natur-pfade: nothing tall stands on a trodden path (gg/gg_pfade.js)
     if (!h)
       for (const q of R)
         if (x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1 && imFleck(q.r, x, y, 0.12)) {

@@ -655,6 +655,10 @@ render/nah_boden.js         # natur-nah the ground one stands on: tufts, clover,
 render/nah_heute.js         # natur-nah the buildings of today read back from their merged meshes, box by box (NAHHEUTE)
 render/nah_tuer.js          # natur-nah what holds a door: straps, pins, a sliding bolt, the bar's feet – one small mesh on the leaf while one is near (NAHTUER)
 render/nah.js               # natur-nah the layer round the eye: one instanced mesh of small pictures and threads, one program (NAH; ?nonah)
+# feat/natur-pfade: paths come into being by walking – after the blades that read the grid, the planner and the ways it lays
+gg/gg_pfade_rein.js         # natur-pfade the grid of the feet: treading, forgetting, the lines in it, the ways one would take – pure (GGPFREIN)
+gg/gg_pfade.js              # natur-pfade … seen: bent and thin grass, trodden earth, footprints; kept in the browser (GGPFADE)
+gg/gg_pfade_plan.js         # natur-pfade the planner listens: „Hier läufst du oft: Weg anlegen?“, the tool „Laufwege“, GGPFADE.wege (GGPFADEPLAN)
 # feat/strassen: the furniture of the roads below this line (after the parked things, the traffic and the weather; before the frame loop)
 strassen/strassen_modelle.js # feat/strassen delineators, guard rails, traffic signs, street lamps, power poles and towers as geometry – pure (STRMOD)
 strassen/strassen.js        # feat/strassen the furniture built per cell near the observer, lamps at night, wet roads (STRASSEN)
