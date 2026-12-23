@@ -27,12 +27,12 @@ import { GBTEICH3D } from './gb_teich_3d.js'; // natur-flaechen: … and a pond 
 import { GBWIESE3D } from './gb_wiese_3d.js'; // natur-flaechen: meadows, beds, pond plants from ready-made pieces
 import { INNENRAUMMAT } from './gb_innen_mat.js'; // natur-innen
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: the triangles of a stone
-import { VSWBILD } from '../vs/vs_wasser_bild.js'; // natur-wasser: the picture and the materials of pumps, filters, taps
-import { VSWFORM } from '../vs/vs_wasser_form.js'; // natur-wasser: their shapes
 import { GBSPASS } from './gb_spass.js'; // natur-spass: shapes of its own (a pumpkin, a sail)
 import { GBSPFORM } from './gb_spass_form.js'; // natur-spass: timber with broken edges, peeled trunks
 import { GBSPSTOFF } from './gb_spass_stoff.js'; // natur-spass
 import { HSTOFF } from './gb_haus_stoff.js'; // natur-haeuser
+import { VSWBILD } from '../vs/vs_wasser_bild.js'; // natur-wasser: the picture and the materials of pumps, filters, taps
+import { VSWFORM } from '../vs/vs_wasser_form.js'; // natur-wasser: their shapes
 import { LAUBJAHR } from '../garden/laub_jahr.js'; // … its lawns follow the year as the garden's ground does
 import { LAUBREIN } from '../garden/laub_jahr_rein.js';
 import { GBLINBILD } from './gb_linie_bild.js'; // natur-linien: hedges, fences, walls along a curve
@@ -1489,8 +1489,8 @@ export const GB3D = (() => {
       if (glass) m.renderOrder = 2;
       else if (wire) m.renderOrder = 1;
       m.userData.gbau = it.id;
-      if (e.m.startsWith('vsb:')) m.userData.vsb = e.m.split(':')[1]; // natur-strom: vs/vs_strom_leben.js moves it
       if (e.m.startsWith('sp:')) m.userData.sp = e.m; // natur-spass: gg/gg_spass.js finds what moves
+      if (e.m.startsWith('vsb:')) m.userData.vsb = e.m.split(':')[1]; // natur-strom: vs/vs_strom_leben.js moves it
       group.add(m);
     }
     if (window.GBECHT && window.GBECHT.sitz) window.GBECHT.sitz(group, B); // garten-echt: the thing's soft shade on the ground

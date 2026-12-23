@@ -1,6 +1,6 @@
 # natur-ordnung (docs/features/natur-ordnung.md; Falko: „super einfach und effizient zu steuern und übersichtlich … ohne überladen zu wirken“, 15.12.2026; „versuche aber
 # das Spiel nicht zu überladen“, 22.12.): the garden workplace in the window of his laptop, 1280 × 631.
-#   regale     every shelf in this window: one row of seven signs, the groups of a long shelf as tiles that all fit without scrolling, a group open, a card in the hand
+#   regale     every shelf in this window: one row of eight signs, the groups of a long shelf as tiles that all fit without scrolling, a group open, a card in the hand
 #   werkzeuge  the window „Werkzeuge“, a tool on and off, the way to a tool that needs another view
 #   eig        the properties of a house, a drawn way, a lamp, a plant, a building of today: nothing to scroll where it can be avoided, the most used on top
 #   fuss       on foot before a hammock with a tool on: hint, tools, quick bar, legend and panels each have their own place (picture of auge, 23.12.2026)
@@ -94,7 +94,7 @@ with lib.browser() as b:
             bild('01_gaerten')
             ck('„Gärten“ first: the photos of the ready-made gardens stand high up, two rows of them in this window', r['fach'] == 'gaerten' and top and top[1] - li[1] <= 125 and r['karten'] >= 4, json.dumps([r['karten'], top, li]))
             tabs = J("[...document.querySelectorAll('#ggbib .gg-regale [data-fach]')].map(e => [e.textContent.trim(), Math.round(e.getBoundingClientRect().top), e.querySelector('span').scrollWidth <= e.querySelector('span').clientWidth + 1])")
-            ck('seven shelves in one row, no word cut off', len(tabs) == 7 and len(set(t[1] for t in tabs)) == 1 and all(t[2] for t in tabs), json.dumps(tabs, ensure_ascii=False))
+            ck('eight shelves in one row, no word cut off', len(tabs) == 8 and len(set(t[1] for t in tabs)) == 1 and all(t[2] for t in tabs), json.dumps(tabs, ensure_ascii=False))
             for f in ('ecken', 'bauten', 'wege', 'pflanzen', 'dinge', 'heute'):
                 pg.click(f'#ggbib .gg-regale [data-fach={f}]'); settle(3); time.sleep(0.8); raf()
                 r = J("NO.regal()"); print('regal', f, json.dumps(r, ensure_ascii=False), flush=True)

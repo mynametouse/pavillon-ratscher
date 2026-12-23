@@ -14,6 +14,8 @@ import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBFORM } from '../gbau/gb_form.js';
 import { GBBEST } from '../gbau/gb_bestand.js';
 import { GBZONEN } from '../gbau/gb_zonen.js';
+import { GBAU } from '../gbau/gb_modus.js';
+import { VSWORT } from '../vs/vs_waerme_ort.js'; // natur-waerme
 export const GGVSORT = (() => {
   const rechteck = (x, y, az, w, d, rand = 0) =>
     GBFORM.welt({ x, y, az }, [
@@ -117,7 +119,8 @@ export const GGVSORT = (() => {
               const vorn = GBFORM.welt({ x, y, az }, [[0, q.d / 2 + 0.35]])[0],
                 eng = stoesst(rechteck(vorn[0], vorn[1], az, q.w * 0.8, 0.5), K) ? 1 : 0,
                 raum = INSIDE.some(i => inLocal(i.b, x, y, i.hx - 0.1, i.hy - 0.1, i.ox, i.oy)) ? 3 : 0, // in a room, not under the porch
-                w = raum + Math.min(tuer, 2) - eng * 1.5 - tief * 0.5;
+                sparren = VSWORT.imWeg({ typ, o, x, y, az }, GBAU.state.items, S, GBAU.built) ? 1 : 0, // natur-waerme: its pipe goes between two rafters
+                w = raum + Math.min(tuer, 2) - eng * 1.5 - tief * 0.5 - sparren;
               if (!best || w > best.w) best = { w, x, y, az };
             }
           }

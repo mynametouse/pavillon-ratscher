@@ -13,7 +13,7 @@ ck = lib.Checks('natur_waerme')
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, 1280, 800, errs)
-    lib.boot(pg, port, '?gg=1&lage=echt&bauphase=0')
+    lib.boot(pg, port, '?gg=1&lage=echt&bauphase=0&nogeo=1')
     E = pg.evaluate
     J = lambda js: json.loads(E('JSON.stringify(' + js + ')'))
 
@@ -101,6 +101,24 @@ with lib.browser() as b:
         t1 = E("document.querySelector('#ggeig').textContent")
         ck('the stove says how long it takes here, its price and its source', ('bis 18 Grad' in t1 or '18 Grad warm' in t1) and '€' in t1 and 'Quelle' in t1, t1[:300])
         lib.page_shot(pg, OUT, 'a_ofen')
+        # moved along its wall until a rafter is in the way of the pipe: the panel says so, one click sets it between two of them
+        weg = f"VSWORT.ruecken(GBAU.state.items.find(i => i.id === {o}), GBAU.state.items, GPLAN.site(), GBAU.built)"
+        frei = E(weg + ' === null')
+        k = E(f"""(() => {{
+          const it = GBAU.state.items.find(i => i.id === {o});
+          for (let k = 1; k < 40; k++) {{
+            const [q] = GBFORM.welt(it, [[k * 0.02, 0]]);
+            if (!VSWORT.ruecken(Object.assign({{}}, it, {{ x: q[0], y: q[1] }}), GBAU.state.items, GPLAN.site(), GBAU.built)) continue;
+            GBAU.setze({o}, {{ x: q[0], y: q[1] }});
+            return k;
+          }}
+          return 0;
+        }})()"""); steps(3)
+        zeige('bau', o)
+        knopf = E("(document.querySelector('#ggeig [data-wa=ruecken]') || {}).textContent || ''")
+        E("(document.querySelector('#ggeig [data-wa=ruecken]') || { click() {} }).click()"); steps(4)
+        ck('set by itself it stands clear of the rafters; moved under one a click brings it out', frei and k > 0 and 'cm rücken' in knopf and E(weg + ' === null'), json.dumps([frei, k, knopf]))
+        E('GBAU.undo(); GBAU.undo()'); steps(4)
         zeige('bestand', 'bungalow')
         t2 = E("document.querySelector('#ggeig').textContent")
         ck('the bungalow of today has the section too', 'Wo die Wärme hingeht' in t2 and 'Raummeter' in t2, t2[-300:])

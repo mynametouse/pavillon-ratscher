@@ -12,6 +12,7 @@ import { GBKAT } from '../../src/gbau/gb_katalog.js';
 import { GBBAU } from '../../src/gbau/gb_bau.js';
 import { GBLISTE } from '../../src/gbau/gb_liste.js';
 import { GBWERK } from '../../src/gbau/gb_werk.js';
+import { GBFORM } from '../../src/gbau/gb_form.js';
 import { GBREGELN } from '../../src/gbau/gb_regeln.js';
 import { GGSCHREIN as SR } from '../../src/gg/gg_schau_rein.js';
 
@@ -129,6 +130,8 @@ test('Geräte: jedes baut, kostet etwas, nennt seine Quelle, hat einen sauberen 
         { zb: 0.25, zd: 2.9, zk: 3.9 },
         { zb: 0.35, zd: 2.75, zk: 3.6 },
         { zb: 0.82, zd: 3.3, zk: 3.8 },
+        { zb: 0.25, zd: 2.69, zk: 3.69, zx: 0, zy: 0.36, zi: 2.51 },
+        { zb: 0.25, zd: 2.61, zk: 3.26, zx: -0.14, zy: 0.1, zi: 2.27, zf: 1 },
       ]) {
         const D = GBBAU.build(T.id, Object.assign(p ? { produkt: p } : {}, im));
         assert.deepEqual(GBWERK.pruefe(D, GBWERK.planVon(D)), [], T.id + ' ' + p + ' ' + JSON.stringify(im));
@@ -349,5 +352,91 @@ test('a stove in a building gets its air from outside: a pipe of 15 cm in the fl
     // beside the stove, not under it
     const x = z[0].c[0];
     assert.ok(x < -drin.o.w / 2 - 0.05, id + ' ' + x);
+  }
+});
+
+test('the chimney meets the roof as it is built: the flashing lies on the covering, the plate under the ceiling, no rafter is cut', () => {
+  const C = new Map(),
+    built = it => {
+      const k = it.typ + JSON.stringify(it.o);
+      if (!C.has(k)) C.set(k, GBBAU.build(it.typ, it.o));
+      return C.get(k);
+    },
+    welt = (it, x, y) => GBFORM.welt(it, [[x, y]])[0];
+  let ruecken = 0;
+  for (const [typ, o] of [
+    ['blockhaus', { w: 4.6, d: 3.4 }],
+    ['blockhaus', { innenhaut: true }],
+    ['laube', { first: 'traufe', neig: 35 }],
+    ['laube-veranda', {}],
+    ['pulthaus', {}],
+    ['kubus', {}],
+    ['anbau-raum', {}],
+    ['sauna-veranda', {}],
+  ])
+    for (const [fx, fy, az] of [
+      [-0.7, 0.1, 120],
+      [0.62, -0.35, 300],
+      [0.2, -0.6, 30],
+      [-0.35, 0.2, 75],
+    ]) {
+      const h = { id: 1, typ, x: 12, y: 7, az: 30, o },
+        O = GBKAT.opts(typ, o),
+        [x, y] = welt(h, (fx * O.w) / 2, (fy * O.d) / 2),
+        s = { id: 2, typ: 'vs-ofen', x, y, az, o: {} },
+        wo = `${typ} ${JSON.stringify(o)} ${fx}|${fy}`;
+      const d = VSWORT.ruecken(s, [h, s], null, built);
+      if (d) {
+        ruecken++;
+        assert.ok(Math.hypot(...d) < 0.45, wo + ' ' + d);
+        [s.x, s.y] = [s.x + d[0], s.y + d[1]];
+      }
+      assert.equal(VSWORT.ruecken(s, [h, s], null, built), null, wo);
+      VSWORT.passe([h, s], null, built);
+      const B = built(h),
+        [px, py] = VSWORT.rohrVon(s, GBKAT.typ('vs-ofen')),
+        ueber = (dx, dy) => VSWORT.schichten(B, ...GBFORM.eigen(h, [welt(s, px + dx, py + dy)])[0]),
+        q = s.o;
+      assert.ok(q.zk >= q.zd + 0.4 - 1e-6 && q.zi < q.zd && q.zi > 2, wo + JSON.stringify(q));
+      const mitte = ueber(0, 0);
+      assert.ok(Math.abs(mitte.aussen - q.zd) < 0.006 && Math.abs(mitte.innen - q.zi) < 0.006, wo);
+      // … a hand's breadth beside the pipe too
+      for (const [dx, dy] of [
+        [0.11, 0],
+        [-0.11, 0.05],
+        [0, -0.12],
+      ]) {
+        const S = ueber(dx, dy);
+        assert.ok(Math.abs(S.aussen - (q.zd + q.zx * dx + q.zy * dy)) < 0.015, `${wo}: covering`);
+        if (Math.abs(S.innen - mitte.innen) > 0.2) continue; // (over the wall of a sauna's cabin the ceiling jumps)
+        const k = q.zf ? 0 : 1;
+        assert.ok(Math.abs(S.innen - (q.zi + k * (q.zx * dx + q.zy * dy))) < 0.015, `${wo}: ceiling`);
+      }
+      // nothing of the flashing comes through the ceiling, no plate hangs in the room
+      const P = GBBAU.build('vs-ofen', q).parts,
+        blech = P.filter(p => p.bt === 'Dachdurchführung' || p.bt === 'Deckenblende');
+      assert.ok(blech.length >= 5, wo);
+      for (const p of blech) {
+        const E = p.t === 'stab' ? [p.von, p.bis] : [[p.c[0], p.c[1], p.c[2] - p.len / 2]];
+        for (const e of E) {
+          const S = ueber(e[0] - px, e[1] - py),
+            rand = p.t === 'stab' ? 0 : Math.max(p.r, p.r2 || 0) * Math.hypot(q.zx, q.zy);
+          if (!S || Math.abs(S.innen - mitte.innen) > 0.2) continue;
+          if (p.bt === 'Deckenblende') assert.ok(S.innen - e[2] < 0.03 && S.innen - e[2] > -0.005, `${wo}: ${e[2]} under ${S.innen}`);
+          else assert.ok(e[2] - rand > S.innen, `${wo}: the flashing at ${e[2]} (ceiling ${S.innen})`);
+        }
+      }
+    }
+  assert.ok(ruecken > 2, 'some of these places had a rafter in the way: ' + ruecken);
+  // the hut of today: eight rafters across it
+  const s = { id: 2, typ: 'vs-ofen', x: 6, y: -10, az: 90, o: {} };
+  for (let i = 0; i < 12; i++) {
+    s.y = -11.2 + i * 0.17;
+    const d = VSWORT.ruecken(s, [s], ORT, built);
+    if (d) {
+      s.y += d[1];
+      s.x += d[0];
+    }
+    assert.equal(VSWORT.ruecken(s, [s], ORT, built), null, 'Holzhaus ' + i);
   }
 });
