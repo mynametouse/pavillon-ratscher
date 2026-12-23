@@ -297,7 +297,7 @@ export const GBFREIRAST = (() => {
         const s = flucht(L, z.q[0], z.q[1]),
           g = bod(o, s.x, s.y);
         neuF = FUND(s.x, s.y, g);
-        if (!neuF) return null; // v25-haerte: further out than a building reaches there is no footing
+        if (!neuF) return null; // v25-haerte: the ground there lies more than three metres below the building (a slope under the pointer)
         c = neuF.b.slice();
         fang = 'mit Fundament';
       }
