@@ -142,9 +142,12 @@ export const GBKETTE = (() => {
       regal: 'Licht',
       luft: true, // it hangs over paths, beds and houses: no rule about what stands where concerns it (gb_regeln.js)
       text: 'Von Punkt zu Punkt gespannt: an Bäumen, unter der Traufe oder an eigenen Pfosten.',
-      def: Object.assign(H({ w: 6, d: 0.6, h: 2.4, dach: 'pergola', neig: 0, ueb: 0, farbe: 'natur', innen: ID, regen: false }), {
-        kette: 'birnen',
-      }),
+      def: Object.assign(
+        H({ w: 6, d: 0.6, h: 2.4, dach: 'pergola', neig: 0, ueb: 0, farbe: 'natur', innen: ID, regen: false }),
+        {
+          kette: 'birnen',
+        }
+      ),
       gr: [
         ['kurz', 4, 0.4, 2.4],
         ['mittel', 6, 0.6, 2.4],

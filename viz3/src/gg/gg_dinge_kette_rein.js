@@ -153,7 +153,11 @@ export const GGKETTEREIN = (() => {
             ['x', R.r(-11, 11), p],
             ['y', R.r(-11, 11), p],
           ];
-        K.rund('kunststoff', [p[0], p[1], p[2] - 0.05], [p[0], p[1], p[2] + 0.004], 0.0125, { w2: 0.009, seg: 6, kipp });
+        K.rund('kunststoff', [p[0], p[1], p[2] - 0.05], [p[0], p[1], p[2] + 0.004], 0.0125, {
+          w2: 0.009,
+          seg: 6,
+          kipp,
+        });
         K.kugel('gluehbirne', [p[0], p[1], p[2] - 0.08], 0.03, { s: [1, 1, 1.22], gl: true, seg: [9, 6], kipp });
         K.hof([p[0], p[1], p[2] - 0.08], 0.3, { stumm: true });
       }

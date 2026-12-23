@@ -183,7 +183,8 @@ export const GGKETTE = (() => {
         P = GBFORM.welt(L.it, (o.f && o.f.p) || []);
       if (P.length < 2) continue;
       const St = fein(GBKETTE.stuetzen(P, umfeld(P), { h: o.h }), o.h),
-        sig = o.kette + '|' + St.map(s => s.art + s.x.toFixed(2) + ',' + s.y.toFixed(2) + ',' + s.z.toFixed(2)).join('|');
+        sig =
+          o.kette + '|' + St.map(s => s.art + s.x.toFixed(2) + ',' + s.y.toFixed(2) + ',' + s.z.toFixed(2)).join('|');
       const E = DA.get(id);
       if (!E || E.sig !== sig) baue(id, L, sig, St);
     }
@@ -247,12 +248,23 @@ export const GGKETTE = (() => {
   });
   // until its picture is there: a line of lights over a dusky lawn
   function skizze(art) {
-    const F = { birnen: '#ffcf87', punkte: '#ffe0a8', lampions: '#f2a07c', laternen: '#ffb45c', wimpel: '#b8463a', laub: '#7fa06a' }[art] || '#ffcf87';
+    const F =
+      {
+        birnen: '#ffcf87',
+        punkte: '#ffe0a8',
+        lampions: '#f2a07c',
+        laternen: '#ffb45c',
+        wimpel: '#b8463a',
+        laub: '#7fa06a',
+      }[art] || '#ffcf87';
     let p = '';
     for (let i = 0; i < 7; i++) {
       const x = 8 + i * 8,
         y = 14 + 9 * Math.sin((i / 6) * Math.PI);
-      p += art === 'wimpel' ? `<path d="M${x - 3},${y} L${x + 3},${y} L${x},${y + 7} Z" fill="${i % 2 ? F : '#e9dcc0'}"/>` : `<circle cx="${x}" cy="${y + 2}" r="${art === 'lampions' ? 3.6 : 1.9}" fill="${F}"/>`;
+      p +=
+        art === 'wimpel'
+          ? `<path d="M${x - 3},${y} L${x + 3},${y} L${x},${y + 7} Z" fill="${i % 2 ? F : '#e9dcc0'}"/>`
+          : `<circle cx="${x}" cy="${y + 2}" r="${art === 'lampions' ? 3.6 : 1.9}" fill="${F}"/>`;
     }
     return `<svg viewBox="0 0 64 44" aria-hidden="true"><rect x="2" y="3" width="60" height="38" rx="3" fill="#2c3a4c"/><rect x="2" y="30" width="60" height="11" fill="#3f5a3a"/><path d="M5,12 Q32,32 59,12" fill="none" stroke="#1a1a1a" stroke-width=".8"/>${p}</svg>`;
   }

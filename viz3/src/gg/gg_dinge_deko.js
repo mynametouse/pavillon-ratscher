@@ -240,6 +240,7 @@ export const GGD_DEKO = {
     },
     {
       id: 'windspiel',
+      rasen: true,
       name: 'Windspiel am Haken',
       text: 'Sechs Klangrohre unter einer Holzscheibe, unten ein Kupferblatt, das der Wind mitnimmt.',
       kat: 'deko',
@@ -251,6 +252,7 @@ export const GGD_DEKO = {
     },
     {
       id: 'insektenhaus',
+      rasen: true,
       name: 'Insektenhotel auf Pfosten',
       text: 'Schilf, Bambus, gebohrtes Hartholz, Lehm und Zapfen unter einem Schindeldach; Front nach Südosten.',
       kat: 'deko',
@@ -263,6 +265,7 @@ export const GGD_DEKO = {
     },
     {
       id: 'rosenbogen-alt',
+      rasen: true,
       name: 'Rankbogen voller Rosen',
       text: 'Geschmiedeter Bogen, zwei Kletterrosen haben ihn nach fünf Jahren zugewachsen.',
       kat: 'pflanze',

@@ -634,7 +634,33 @@ export const GGHILF = (() => {
       { u: [0, 0, 1] }
     );
   }
+  // a ragged patch lying on the ground – ash, trodden soil: its rim on the grass, a little higher in the middle
+  function fleck(K, m, c, r, h, R, o = {}) {
+    const n = o.n ?? 30,
+      f1 = R() * TAU,
+      f2 = R() * TAU,
+      w = o.wild ?? 0.2,
+      v = [c[0], c[1], c[2] + h],
+      idx = [];
+    for (const [k, z] of [
+      [0.45, 0.92],
+      [0.78, 0.55],
+      [1, 0],
+    ])
+      for (let j = 0; j < n; j++) {
+        const a = (j / n) * TAU,
+          q = r * k * (1 + w * k * k * (0.5 * sin(3 * a + f1) + 0.35 * sin(5 * a + f2) + R.r(-0.35, 0.35)));
+        v.push(c[0] + cos(a) * q, c[1] + sin(a) * q * (o.oval ?? 1), c[2] + h * (z + (k < 1 ? R.r(-0.12, 0.12) : 0)));
+      }
+    for (let j = 0; j < n; j++) {
+      const b = (j + 1) % n;
+      idx.push(0, 1 + j, 1 + b);
+      for (const a of [1, 1 + n]) idx.push(a + j, a + n + j, a + n + b, a + j, a + n + b, a + b);
+    }
+    K.netz(m, v, idx);
+  }
   return {
+    fleck,
     LAUB,
     BLUETE,
     strauss,

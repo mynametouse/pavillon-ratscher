@@ -1070,7 +1070,14 @@ export const GB3D = (() => {
     }
     const c = toSite(rotOf(L.it), 0, f.ver / 2);
     // (bareX, garten-wasser V21f: staked water reaches half a disc beyond both ends)
-    G.bare('gbau:' + L.it.id, { c, az: L.it.az, hx: f.hx + 0.05 + (f.bareX || 0), hy: f.hy + f.ver / 2 + 0.05 });
+    const frisch = !!(L.B.innen && L.B.innen.frisch); // natur-aussen: a chair put on the lawn wears no ring of bare earth (garden/boden_echt.js)
+    G.bare('gbau:' + L.it.id, {
+      c,
+      az: L.it.az,
+      hx: f.hx + 0.05 + (f.bareX || 0),
+      hy: f.hy + f.ver / 2 + 0.05,
+      frisch,
+    });
   }
   // garten-pflanzen (V20s): a planned lawn or meadow tells the vegetation template what grows there – window.SITE_KLASSE, read by
   // bewuchs/bw_karte.js (marked hook) when it builds its site texture: [{ id, r: rect { c, az, hx, hy }, x0, x1, y0, y1, k: class }]

@@ -685,8 +685,7 @@ export const GBREGELN = (() => {
       }
       // ---- other buildings ----
       // natur-aussen: a lamp on a wall, a wreath on a door touch their house on purpose
-      const anWand = q =>
-        !!(q.B && q.B.innen && q.B.innen.haengt) || !!(GBKAT.typ(typeOf(q)) || {}).luft; // … a string of lights hangs over everything
+      const anWand = q => !!(q.B && q.B.innen && q.B.innen.haengt) || !!(GBKAT.typ(typeOf(q)) || {}).luft; // … a string of lights hangs over everything
       if (anWand(it)) continue;
       for (const b of (site && site.buildings) || []) {
         // garten-anbau (V20x): a lean-to stands at its house on purpose

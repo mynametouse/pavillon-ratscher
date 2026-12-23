@@ -147,7 +147,15 @@ export const GGDINGE = (() => {
                 c: 0xff8a38,
                 s: s(),
               }
-            : { p: ort([p.c[0], p.c[1], p.c[2] + p.h * 0.6]), cd: 1.5, w: 2.7, gr: 0.07, fl: 0.32, c: 0xff9c48, s: s() }
+            : {
+                p: ort([p.c[0], p.c[1], p.c[2] + p.h * 0.6]),
+                cd: 1.05,
+                w: 2.5,
+                gr: 0.09,
+                fl: 0.32,
+                c: 0xff9c48,
+                s: s(),
+              }
         );
       } else if (p.t === 'hof') {
         const o = ort(p.c);
@@ -273,7 +281,16 @@ export const GGDINGE = (() => {
     liner: () => GB3D.mat('liner', {}),
     rag: () => KM.rag,
     karo: () => KM.curtainRed,
-    glas: () => KM.glassJar,
+    // natur-aussen: clear glass keeps none of the light of the candle behind it (the jar's own material turned milky beside a flame)
+    glas: () => {
+      const c = KM.glassJar.clone();
+      delete c.userData.svPatched;
+      patchSV(c);
+      c.color.setHex(0x6a7873);
+      c.opacity = 0.3;
+      c.depthWrite = false;
+      return c;
+    },
     // natur-aussen: silver-grey boards that stood outside for years, quarry stones, clay plaster, cloth of today's bungalow
     weather: () => heller(MAT.weather, 2.1, 1.98, 1.8),
     stein_a: () => GB3D.mat('gel_stein1', {}),

@@ -115,9 +115,9 @@ window.BT = (() => {
   // everything that gets a picture, with what the recipes need
   function liste() {
     const L = [];
-    for (const t of GBKAT.TYPEN) {
+    for (const t of [...GBKAT.TYPEN, GBKAT.typ('lichterkette-frei')].filter(Boolean)) { // natur-aussen: strings of lights are not listed among the types
       const e = { art: 'bau', id: t.id, name: t.name, kind: t.kind, fl: !!t.fl, gruppe: t.gruppe, w: t.def.w, d: t.def.d, h: t.def.h };
-      L.push(e);
+      if (GBKAT.TYPEN.includes(t)) L.push(e);
       // natur-wege: a type with cards of its own – a picture for each, in the form the card has
       for (const k of t.karten || []) L.push(Object.assign({}, e, { id: t.id + '-' + k.id, name: k.name, typ: t.id, o: Object.assign({}, k.o, k.f ? { f: k.f } : {}) }));
     }

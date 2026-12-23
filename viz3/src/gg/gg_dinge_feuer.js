@@ -37,6 +37,7 @@ function kegel(K, c, r, h, n, R, o = {}) {
 }
 export const GGD_FEUER = {
   stoff: {
+    hellasche: { c: 0x9a948a, r: 1 },
     stein_a: { mat: 'stein_a', c: 0xa39b8f },
     stein_b: { mat: 'stein_b', c: 0x857f78 },
     lehmputz: { mat: 'lehm', c: 0xd2b993 },
@@ -133,28 +134,17 @@ export const GGD_FEUER = {
     // fallen aside; what is still to burn lies ready, a stick for the bread
     lagerfeuer: (K, par, { zufall }) => {
       const R = zufall(33);
-      K.dreh(
-        'erde',
-        [0, 0, 0],
-        [
-          [0.68, 0],
-          [0.56, 0.012],
-          [0.4, 0.016],
-          [0, 0.012],
-        ],
-        { seg: 22, s: [1, 0.96] }
-      );
-      K.dreh(
-        'asche',
-        [0, 0, 0.012],
-        [
-          [0.42, 0.002],
-          [0.33, 0.018],
-          [0.18, 0.034],
-          [0, 0.042],
-        ],
-        { seg: 18, s: [1.05, 0.95] }
-      );
+      // trodden earth, ash and what fell out of the fire
+      H.fleck(K, 'erde', [0, 0, 0.002], 0.68, 0.014, R, { oval: 0.96 });
+      H.fleck(K, 'hellasche', [0.02, 0.01, 0.01], 0.4, 0.034, R, { wild: 0.34 });
+      for (let k = 0; k < 26; k++) {
+        const q = R() * TAU,
+          r = 0.3 + 0.34 * R();
+        K.fels(k % 4 ? 'kohle' : 'hellasche', [Math.cos(q) * r, Math.sin(q) * r, 0.014], R.r(0.006, 0.014), k + 60, {
+          det: 0,
+          s: [1.4, 1, 0.6],
+        });
+      }
       let a = 0.2,
         i = 0;
       while (a < TAU - 0.14) {

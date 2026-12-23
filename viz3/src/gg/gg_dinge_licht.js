@@ -47,6 +47,7 @@ export const GGD_LICHT = {
   dinge: [
     {
       id: 'lichterkette-pfosten',
+      rasen: true,
       name: 'Lichterkette an zwei Pfosten',
       text: 'Fünfzehn warme Birnen, sie hängen durch wie auf einem Sommerfest; oben sammelt eine Solarzelle.',
       kat: 'licht',
@@ -60,6 +61,7 @@ export const GGD_LICHT = {
     },
     {
       id: 'laterne-haken',
+      rasen: true,
       name: 'Laterne am Schäferhaken',
       text: 'Geschmiedeter Haken in der Wiese, daran eine Glaslaterne mit Solardeckel.',
       kat: 'licht',
@@ -87,6 +89,7 @@ export const GGD_LICHT = {
     },
     {
       id: 'fackeln',
+      rasen: true,
       name: 'Drei Bambusfackeln',
       text: 'Ölfackeln in der Wiese, jede steckt ein wenig anders. Einen Meter Abstand zu Zweigen halten.',
       kat: 'licht',
@@ -116,6 +119,7 @@ export const GGD_LICHT = {
     },
     {
       id: 'wegleuchten',
+      rasen: true,
       name: 'Wegleuchten, drei Stück',
       text: 'Niedrige Pilze aus dunklem Metall, die nur den Boden beleuchten – so bleibt der Himmel dunkel.',
       kat: 'licht',
@@ -129,7 +133,7 @@ export const GGD_LICHT = {
     },
     {
       id: 'leuchtkugeln',
-      kahl: true,
+      rasen: true,
       name: 'Leuchtkugeln im Gras',
       text: 'Drei matte Kugeln, 45, 30 und 22 cm – tagsüber weiße Steine, abends kleine Monde.',
       kat: 'licht',
@@ -173,6 +177,7 @@ export const GGD_LICHT = {
     },
     {
       id: 'bodenstrahler',
+      rasen: true,
       name: 'Zwei Strahler für Baum und Hecke',
       text: 'Kleine Strahler im Gras, die einen Stamm, eine Krone oder eine Hecke von unten beleuchten.',
       kat: 'licht',
@@ -186,6 +191,7 @@ export const GGD_LICHT = {
     },
     {
       id: 'leuchtgraeser',
+      rasen: true,
       name: 'Leuchtgräser in der Wiese',
       text: 'Dreizehn dünne Halme mit je einem Lichtpunkt – sie stehen da wie Glühwürmchen.',
       kat: 'licht',
@@ -199,6 +205,7 @@ export const GGD_LICHT = {
     },
     {
       id: 'lichterbogen',
+      rasen: true,
       name: 'Lichterbogen aus Weide',
       text: 'Zwei gebogene Weidenruten mit Efeu und vierzig Lichtpunkten: der Eingang zum Fest.',
       kat: 'licht',
