@@ -408,7 +408,9 @@ export const VSTROM = (() => {
   const fertig = (B, q, x = {}) => {
     B.top = q.top;
     B.bare = !q.dach;
-    B.info = { vs: Object.assign({ oben: !!q.dach }, q.dreh ? { dreh: q.dreh } : {}, x) };
+    B.info = {
+      vs: Object.assign({ oben: !!q.dach }, q.dreh ? { dreh: q.dreh } : {}, q.wege ? { wege: q.wege } : {}, x),
+    };
     return B;
   };
   const klein = {

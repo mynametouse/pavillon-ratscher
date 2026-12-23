@@ -299,6 +299,7 @@ vs/vs_strom_orte.js         # natur-strom … in this garden: roofs, walls, open
 vs/vs_strom_ui.js           # natur-strom … shown: the meter, the wiring, the year, the best places in the properties (VSSUI)
 vs/vs_strom_leben_rein.js   # natur-strom … how the mower drives – pure, imports nothing (VSMAEH)
 vs/vs_strom_leben.js        # natur-strom … alive: the wheels turn, the mower goes out by day and home to its station, garden lamps come on at dusk (VSLEBEN)
+vs/vs_strom_fluss.js        # natur-strom … the current one can see while measuring: beads along the wires of the switchboard, as fast as much flows (VSFLUSS)
 vs/vs_strom_messen.js       # natur-strom … a meter in the hand: two tips on a point, what is there now, one sentence (VSMESSEN)
 # feat/garten-zonen: the place finder below this line
 gbau/gb_zonen.js            # feat/garten-zonen where a thing fits: the adviser asked cell by cell, two layers, coarse first – pure (GBZONEN)
