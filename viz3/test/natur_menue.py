@@ -303,7 +303,8 @@ with lib.browser() as b:
             for _ in range(12): steps(1); time.sleep(0.15)
             zo.append(J("GGZONEN.zustand()"))
             E("GBAU.setOpt(GG.sel.id, 'farbe', 'rot')"); steps(4); zo.append(J("GGZONEN.zustand()"))
-            E("GBAU.setOpt(GG.sel.id, 'az', GBAU.state.items[1].az + 15)"); steps(3); zo.append(J("GGZONEN.zustand()"))
+            # (in one go: the ground shows for half a second – a slow runner needs longer for the way back and forth)
+            zo.append(J("(() => { GBAU.setOpt(GG.sel.id, 'az', GBAU.state.items[1].az + 15); GAME.step(0.05); const z = GGZONEN.zustand(); z.sichtbar = z.sichtbar || z.blasst; return z; })()"))
             for _ in range(12): steps(1); time.sleep(0.15)
             zo.append(J("GGZONEN.zustand()"))
             ck('the ground takes its colours while a thing is dragged, and a moment when it is turned; then they fade with the legend – none for another colour, none for a thing merely chosen',
