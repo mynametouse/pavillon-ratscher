@@ -571,6 +571,9 @@
             if (e.typ === 'vs-zentrale') delete o.schrank;
             for (const q of ['von', 'nach'])
               if (Array.isArray(o[q]) && nr.has(o[q][0])) o[q] = ['Ding ' + nr.get(o[q][0]), o[q][1]];
+            // (… and the planned house a lean-to is built on to, 'p:<its number>')
+            if (typeof o.an === 'string' && o.an.startsWith('p:') && nr.has(+o.an.slice(2)))
+              o.an = 'Ding ' + nr.get(+o.an.slice(2));
             return [e.typ, +e.x.toFixed(3), +e.y.toFixed(3), +e.az.toFixed(3), o];
           })
         );

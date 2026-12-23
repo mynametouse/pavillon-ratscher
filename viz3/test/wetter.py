@@ -275,6 +275,11 @@ with lib.browser() as b:
         ck('a flash at night lights the sky more than by day (the daylight is far stronger)', sf > 1.8 * sky_flash_day > 0, f"night {sf:.2f} day {sky_flash_day:.2f}")
         steps(1)
         # hoarfrost: a clear, calm, cold and humid morning – the ground and the roofs white-grey; gone by noon in the sun
+        # (on a day when the sun has the strength for it: 32° at noon, end of February or mid-October. The game's day is that of the real calendar, and in the
+        # days before Christmas, 16° at noon, a third of the hoarfrost stays – as it does outside)
+        tag0 = E("Math.floor(CLOCK.t / 1440)")
+        E(f"(() => {{ for (let k = 0; k < 366; k++) {{ CLOCK.t = ({tag0} + k) * 1440 + 720; DN.update(true); if (Math.abs(DN.state.sunEl - 32) < 0.6) break; }} }})()")
+        print('hoarfrost on the day', E("Math.floor(CLOCK.t / 1440)") - tag0, 'days on, the sun at noon', J("DN.state.sunEl"), flush=True)
         midday(7.75)
         view('garten', 160, -2)
         s = weather('reif')
@@ -284,6 +289,7 @@ with lib.browser() as b:
         midday(12.0)
         s = weather('reif')
         ck('… and gone by noon in the sun', s['frost'] < 0.05, f"frost {s['frost']:.3f}")
+        E(f"CLOCK.t = {tag0} * 1440 + 720; DN.update(true)")
     # ---- the clear sky judged by pictures (only when asked: wetter.py <port> himmel): the same moment before (the photographs as they
     #      are, WETTER.S.noClear) and after (the clear gradient) – noon, a morning sun at ~12°, the golden hour; the garden and the Anger,
     #      towards the sun and away; today's date (a cloudless November day as in Ratscher on 6.11.2026) ----
