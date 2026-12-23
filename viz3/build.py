@@ -122,6 +122,11 @@ def three_ohne_doppelte():
     c = 'const fog = scene.fog;\n\t\tconst geometry = object.geometry;'
     if src.count(c) != 1: sys.exit('three.module.js sieht anders aus als erwartet (neue Fassung?): ' + c)
     src = src.replace(c, c.replace('scene.fog;', 'material.fog === true ? scene.fog : null; // pavillon'))
+    # natur-fluss: a program the driver is still working on holds up no picture – before three looks into it (which waits for it) it asks pavWarte (src/render/programme.js)
+    for d, e in (('program = getProgram( material, scene, object );\n\n\t\t\t}\n\n\t\t\tlet refreshProgram = false;', 'if ( _this.pavWarte !== undefined && _this.pavWarte( program, material, object, scene ) === false ) return null; // pavillon\n\n\t\t\tlet refreshProgram = false;'),
+                 ('const program = setProgram( camera, scene, geometry, material, object );\n\n\t\t\tstate.setMaterial(', 'if ( program === null ) return; // pavillon\n\n\t\t\tstate.setMaterial(')):
+        if src.count(d) != 1: sys.exit('three.module.js sieht anders aus als erwartet (neue Fassung?): ' + d[:60])
+        src = src.replace(d, d[:d.rindex('\n\n\t\t\t') + 5] + e)
     ziel = os.path.join(H, 'node_modules', '.pav'); os.makedirs(ziel, exist_ok=True); f = os.path.join(ziel, 'three.module.js')
     if not os.path.exists(f) or open(f, encoding='utf8').read() != src:
         open(f + '.%d' % os.getpid(), 'w', encoding='utf8').write(src); os.replace(f + '.%d' % os.getpid(), f)

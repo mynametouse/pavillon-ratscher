@@ -221,11 +221,11 @@ float bwNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0
 float bwDing = 0.0; // natur-stauden: 1 before a door, round a step, under a table (bw_frei.js): short lawn
 float bwCode( vec2 q, out float site ) {
   vec2 s = ( q - uBwS.xy ) * uBwS.zw;
+  float c = 0.0; // (v25-fluss: one way out – Direct3D cannot follow several, X4000)
   site = 0.0;
-  if ( s.x > 0.0 && s.y > 0.0 && s.x < 1.0 && s.y < 1.0 ) { site = 1.0; vec4 t = texture( tBwS, s ); bwDing = t.g; return floor( t.r * 255.0 + 0.5 ); }
-  vec2 g = ( q - uBwG.xy ) * uBwG.zw;
-  if ( g.x <= 0.0 || g.y <= 0.0 || g.x >= 1.0 || g.y >= 1.0 ) return 0.0;
-  return floor( texture( tBwG, g ).r * 255.0 + 0.5 );
+  if ( s.x > 0.0 && s.y > 0.0 && s.x < 1.0 && s.y < 1.0 ) { site = 1.0; vec4 t = texture( tBwS, s ); bwDing = t.g; c = t.r; }
+  else { vec2 g = ( q - uBwG.xy ) * uBwG.zw; if ( g.x > 0.0 && g.y > 0.0 && g.x < 1.0 && g.y < 1.0 ) c = texture( tBwG, g ).r; }
+  return floor( c * 255.0 + 0.5 );
 }
 ${BODENGLSL.TEXT}
 float k0h( int c ) { return texelFetch( tBwK, ivec2( 0, c ), 0 ).y; }
