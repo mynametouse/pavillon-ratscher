@@ -573,6 +573,40 @@ export const GGWAERME = (() => {
       ? 'Das Feuer brennt. An einem Januartag wird es hier trotzdem nicht 18 Grad: Es zieht durch die dünnen Wände.'
       : `Das Feuer brennt. An einem kalten Januarmorgen dauert es ${zeit(A)}, bis es warm ist.`;
   }
+  // while one watches how a device is put up in a planned house, the house shows only its floor: one looks into the room as into a doll's house
+  const OFFEN = { id: 0, weg: [] };
+  function aufklappen() {
+    const H = window.GGSCHAU,
+      it = H && H.an && H.S ? item(H.S.id) : null,
+      T = it && GBKAT.typ(it.typ);
+    let hid = 0;
+    if (T && T.vs) {
+      const h = GBAU.state.items.find(q => {
+        const U = GBKAT.typ(q.typ);
+        if (!U || U.kind !== 'haus') return false;
+        const o = GBKAT.opts(q.typ, q.o),
+          r = GB3D.rotOf(q),
+          dx = it.x - r.cx,
+          dy = it.y - r.cy;
+        return Math.abs(dx * r.c + dy * r.s) < o.w / 2 && Math.abs(-dx * r.s + dy * r.c) < o.d / 2;
+      });
+      hid = h ? h.id : 0;
+    }
+    if (hid === OFFEN.id) return;
+    for (const c of OFFEN.weg) c.visible = true;
+    OFFEN.weg = [];
+    OFFEN.id = hid;
+    const l = hid && GB3D.LIVE.get(hid);
+    if (l) {
+      const boden = ['boden', 'beton', 'platte'].map(k => GB3D.mat(k, l.B.o));
+      for (const c of l.group.children)
+        if (c.visible && !(c.isMesh && boden.includes(c.material))) {
+          c.visible = false;
+          OFFEN.weg.push(c);
+        }
+    }
+    markDirty(true);
+  }
   const S = { brennt: false, o: {} };
   let acc = 0,
     tt = 0;
@@ -588,6 +622,7 @@ export const GGWAERME = (() => {
     if (acc < 0.3) return;
     acc = 0;
     S.brennt = false;
+    aufklappen();
     const da = new Set();
     for (const it of L) {
       const l = GB3D.LIVE.get(it.id);

@@ -178,3 +178,29 @@ test('Jahr: Dämmung spart Holz, ohne Ofen fehlt Wärme, ein Kessel braucht eine
     JSON.stringify(E.map(w => w.text))
   );
 });
+
+test('Ein gedämmtes Haus ist innen verschalt: jede Bauart, die Öffnungen bleiben frei', () => {
+  for (const T of GBKAT.TYPEN.filter(T => T.kind === 'haus'))
+    for (const o of [{}, { dach: 'sattel', first: 'traufe' }, { dach: 'flach' }, { dach: 'pult', veranda: 1.5 }]) {
+      const A = GBBAU.build(T.id, o),
+        B = GBBAU.build(T.id, Object.assign({ innenhaut: true }, o)),
+        L = B.parts.filter(p => p.bt === 'Innenschalung');
+      if (B.o.wand === 'glas' || B.o.innen === 'sauna') {
+        assert.equal(B.parts.length, A.parts.length, T.id);
+        continue;
+      }
+      assert.ok(L.length > 5, T.id + ' ' + L.length);
+      const hw = B.o.w / 2,
+        hd = B.o.d / 2;
+      for (const p of L) {
+        const z = p.t === 'box' ? p.a : [p.a0, p.a1, ...p.poly.flat()];
+        assert.ok(z.every(Number.isFinite), T.id);
+        if (p.t === 'box') assert.ok(p.a[0] >= -hw && p.a[1] <= hw && p.a[2] >= -hd && p.a[3] <= hd && p.a[5] > p.a[4], T.id);
+        else assert.ok(p.poly.every(q => q[1] < A.facts.first), T.id + ' unter dem Dach');
+      }
+      // the door stays open
+      const [d0, d1] = B.foot.door,
+        m = (d0 + d1) / 2;
+      assert.ok(!L.some(p => p.t === 'box' && p.a[3] > hd - 0.12 && p.a[0] < m && p.a[1] > m && p.a[4] < 1.2 && p.a[5] > 0.5), T.id + ' Tür zu');
+    }
+});
