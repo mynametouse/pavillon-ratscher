@@ -178,7 +178,10 @@ import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
     let n = 0;
     const t = setInterval(() => {
       const D = document.body.dataset,
-        P = window.PROGRAMME && window.PROGRAMME.S;
+        P = window.PROGRAMME && window.PROGRAMME.S,
+        bib = document.getElementById('ggbib');
+      // (folded – on foot, a guest who follows a link: nobody asks for a price yet)
+      if (!bib || bib.classList.contains('zu')) return;
       // (half a minute at the most: where the processor makes the pictures the start has no end)
       if (++n < 60 && (D.ggFlug || D.ankommen || (P && (P.rest > 0 || P.offen > 0)))) return;
       clearInterval(t);
