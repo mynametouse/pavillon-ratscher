@@ -286,6 +286,9 @@ test('of oneself one sees the arms only: cut clean, closed, the body still throw
     si.push(j, Math.max(0, j - 1), 0, 0);
     sw.push(0.8, 0.2, 0, 0);
   }
+  // the garden's people carry colours at their corners, and their material reads them: a net without them is drawn black
+  const farbe = Float32Array.from({ length: P.count * 3 }, (_, i) => 0.4 + 0.2 * (i % 3) + 0.1 * P.getX((i / 3) | 0));
+  rohr.setAttribute('color', new THREE.BufferAttribute(farbe, 3));
   rohr.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(si), 4));
   rohr.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(sw), 4));
   const g = new THREE.Group(),
@@ -335,7 +338,17 @@ test('of oneself one sees the arms only: cut clean, closed, the body still throw
   assert.equal(rohr.drawRange.count, 0, 'the body is not drawn');
   netz.onAfterRender(null, null, null, rohr);
   assert.equal(rohr.drawRange.count, Infinity, '… but its shadow is');
-  const lang = g.children.find(o => o.visible && /^selbst:arm/.test(o.name)).geometry.attributes.position.count;
+  const arm = g.children.find(o => o.visible && /^selbst:arm/.test(o.name)).geometry,
+    lang = arm.attributes.position.count;
+  for (const [k, a] of Object.entries(rohr.attributes)) {
+    const b = arm.attributes[k];
+    assert.ok(b && b.count === lang && b.itemSize === a.itemSize, `the arm has every attribute of the body: ${k}`);
+  }
+  for (let i = 0; i < lang; i++)
+    for (let c = 0; c < 3; c++) {
+      const w = arm.attributes.color.array[i * 3 + c];
+      assert.ok(w > 0.4 + 0.2 * c && w < 0.5 + 0.2 * c, `the colour runs on, at the cut and round the end: ${w}`);
+    }
   S.zeige(F, true, new THREE.Vector3(0.15, 0.12, 0));
   const kurz = g.children.find(o => o.visible && /^selbst:arm/.test(o.name)).geometry.attributes.position.count;
   assert.ok(arme() === 1 && kurz < lang, 'too near to the eyes: it ends below the elbow');
