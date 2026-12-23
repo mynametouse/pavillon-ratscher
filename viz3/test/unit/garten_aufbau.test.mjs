@@ -26,7 +26,7 @@ test('every part and every list row of every type is in exactly one phase; areas
         P = GBAUFBAU.phasen(T.id, o),
         tag = T.id + ' ' + JSON.stringify(o);
       // (natur-linien: a hedge, a fence or a wall along a curve brings steps of its own – they must be whole like a building's)
-      if (T.fl && !(T.frei && P.length)) {
+      if (T.fl && !B.phasen && !(T.frei && P.length)) {
         assert.deepEqual(P, [], tag + ': an area has no phases');
         assert.ok(B.parts.every(p => p.ph === 0) && B.list.every(e => e.ph === 0), tag + ': no phase in an area\'s parts');
         continue;

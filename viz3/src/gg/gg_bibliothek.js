@@ -170,15 +170,21 @@ import { GBLISTE } from '../gbau/gb_liste.js';
     kurz: 'Ecken',
     order: 10,
     art: 'bau',
-    eintraege: () =>
-      GBKAT.VORLAGEN.map(V => ({
+    // natur-szenen: the ready-made corners come first, with their panel (gg/gg_szenen.js)
+    kopf: () => (window.GGSZENEN ? window.GGSZENEN.kopf() : ''),
+    klick: t => window.GGSZENEN && window.GGSZENEN.klick(t),
+    eintraege: () => [
+      ...(window.GGSZENEN ? window.GGSZENEN.karten() : []),
+      ...GBKAT.VORLAGEN.map(V => ({
         id: 'v:' + V.id,
         art: 'bau',
+        gruppe: window.GGSZENEN ? 'Größere Anlagen mit Bauten' : '', // natur-szenen
         name: V.name,
         bild: bild('vorlage', V.id) || GBAU.picVor(V),
         zeile: `${V.items.length} Teile · ${eur(V.items.reduce((s, [typ, , , , o]) => s + preis(typ, o), 0))}`,
         text: V.text,
       })),
+    ],
   });
   GG.bibliothek.regal({
     id: 'bauten',
@@ -252,30 +258,23 @@ import { GBLISTE } from '../gbau/gb_liste.js';
       for (const b of S ? S.buildings : []) {
         if (seen.has(b.key)) continue;
         seen.add(b.key);
-        // what stands on the slab: today the old tin garage; the pavilion is an idea of the shelf „Ideen“ (Falko, 23.12.2026) and shows here only
-        // while a draft tries it out
-        const pav = b.key === 'pavillon',
-          heute = pav && !(window.PHASE | 0);
-        if (heute && window.GBBEST && GBBEST.aend('garage')) continue; // (moved or taken away in the draft: its own entry below)
+        // (the pavilion is an idea of the shelf „Ideen“ and shows here only while a draft tries it out – Falko, 23.12.2026)
+        const pav = b.key === 'pavillon';
         out.push({
           id: b.key,
           sel: [pav ? 'pavillon' : 'bestand', b.key],
-          name: heute ? 'Garage' : b.name,
+          name: pav ? 'Haus mit Dachterrasse' : b.name,
           bild:
-            bild('bestand', heute ? 'garage' : b.key) ||
+            bild('bestand', b.key) ||
             `<svg viewBox="0 0 64 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".7">${pav ? '<path d="M22 39V13h20v26M19 13h26M25 13V7h14v6M27 39V28h10v11M26 19h4M34 19h4"/>' : '<path d="M14 23 32 9l18 14M18 21v18h28V21M28 39V28h8v11"/>'}<line x1="6" y1="39.6" x2="58" y2="39.6" stroke-width="1.2"/></svg>`,
-          zeile: heute
-            ? 'steht heute auf der Betonplatte'
-            : pav
-              ? 'Zukunftsidee, zum Ausprobieren'
-              : window.GBBEST && GBBEST.aend(b.key)
-                ? 'im Entwurf verändert'
-                : 'steht heute im Garten',
-          text: heute
-            ? 'Die alte Blechgarage, 4 × 4 m.'
-            : pav
-              ? 'Das Aussichtshaus auf der alten Garagenplatte – nur eine Idee.'
-              : b.name + ' – im Entwurf verschieben, drehen, abreißen oder ersetzen.',
+          zeile: pav
+            ? 'Zukunftsidee, zum Ausprobieren'
+            : window.GBBEST && GBBEST.aend(b.key)
+              ? 'im Entwurf verändert'
+              : 'steht heute im Garten',
+          text: pav
+            ? 'Das Aussichtshaus auf der alten Garagenplatte – nur eine Idee.'
+            : b.name + ' – im Entwurf verschieben, drehen, abreißen oder ersetzen.',
           klick: () => {
             GG.waehle(pav ? 'pavillon' : 'bestand', b.key);
             if (GG.ansichtNow() !== 'fuss') GG.ansicht('vogel');
@@ -375,6 +374,7 @@ import { GBLISTE } from '../gbau/gb_liste.js';
     // garten-klar: a group of a shelf folds at a click on its heading (remembered: GG.falt 'bib:<shelf>:<group>'). In a long shelf
     // (more than LANG cards: the furniture, the plants, what stands today) only the first group is open until another is asked
     // for – the headings with their numbers are the shelf's table of contents. Cards of a folded group stay in the page.
+    // (natur-ideen: a shelf may keep more than its first group open – R.offen; „Ideen“: the gardens to feel at home in and the eight styles)
     const grid = (L, kopf, R) => {
       let g = null,
         open = false,
@@ -387,7 +387,7 @@ import { GBLISTE } from '../gbau/gb_liste.js';
           if (open) h += '</div>';
           g = e.gruppe;
           const falt = !!R && !!g,
-            auf = !falt || GG.falt.offen('bib:' + R.id + ':' + g, !lang || nr === 0);
+            auf = !falt || GG.falt.offen('bib:' + R.id + ':' + g, !lang || nr < (R.offen || 1));
           if (g || kopf)
             h += falt
               ? `<h5 class="gg-mono gg-gr${auf ? '' : ' zu'}" data-gruppe="${esc(g)}" data-n="${zahl.get(g)}" role="button" tabindex="0" aria-expanded="${auf}" title="${auf ? 'Einklappen' : 'Aufklappen'}">${esc(g)}</h5>`

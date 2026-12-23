@@ -163,7 +163,8 @@ export function bild(wurzel) {
         g.attributes.position.count,
         kurz(g.attributes.position.array),
         kurz(g.attributes.normal.array),
-        kurz(g.attributes.uv.array),
+        // (natur-haus2: things made by hand carry their colours in the vertices, no texture coordinates: garden/details_haus2.js)
+        kurz((g.attributes.uv || g.attributes.color).array),
       ].join(' ')
     );
   });

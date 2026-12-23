@@ -203,48 +203,383 @@ export const PATTERN = {
 export function paint(t, kind, cols) {
   return redraw(t, (q, w, h) => PATTERN[kind](q, w, h, cols));
 }
+// natur-haus1 (Falko, 23.12.2026: „umso detaillierter und liebevoller das Ganze gestaltet ist, was auch Dekoration angeht“): the hills, the flowers,
+// the fern and the garden are painted stroke by stroke. A cell of 256 units with a brush: M(a, b, t) mixes two colours, F(c, a) sets one,
+// strich / fleck / flaeche draw, tupfen(n, x0, y0, x1, y1, w, h, c) lays n short strokes of about w × h in shades of c.
+function gemalt(q, x, y, S, seed, fn) {
+  const R = rng(seed),
+    Z = c => (Array.isArray(c) ? c : [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16))),
+    M = (a, b, t) => Z(a).map((v, i) => v + (Z(b)[i] - v) * t),
+    css = (c, a = 1) => `rgba(${Z(c).map(v => Math.max(0, Math.min(255, Math.round(v))))},${a})`,
+    strich = (P, w, c, a = 1) => {
+      q.strokeStyle = css(c, a);
+      q.lineWidth = w;
+      q.lineCap = 'round';
+      q.beginPath();
+      P.forEach((p, i) => q[i ? 'lineTo' : 'moveTo'](p[0], p[1]));
+      q.stroke();
+    },
+    fleck = (px, py, rx, ry, c, a = 1, w = 0) => {
+      q.fillStyle = css(c, a);
+      q.beginPath();
+      q.ellipse(px, py, rx, ry, w, 0, Math.PI * 2);
+      q.fill();
+    },
+    flaeche = (P, c, a = 1) => {
+      q.fillStyle = css(c, a);
+      q.beginPath();
+      P.forEach((p, i) => q[i ? 'lineTo' : 'moveTo'](p[0], p[1]));
+      q.fill();
+    },
+    tupfen = (n, x0, y0, x1, y1, w, h, c, a = 0.5, streu = 26) => {
+      for (let i = 0; i < n; i++) {
+        const px = x0 + (x1 - x0) * R(),
+          py = y0 + (y1 - y0) * R(),
+          k = (R() - 0.5) * streu;
+        strich(
+          [
+            [px - w / 2, py + (R() - 0.5) * h],
+            [px + w / 2, py + (R() - 0.5) * h],
+          ],
+          1.4 + R() * 1.8,
+          Z(typeof c === 'function' ? c(px, py) : c).map(v => v + k),
+          a
+        );
+      }
+    };
+  q.save();
+  q.translate(x, y);
+  q.scale(S / 256, S / 256);
+  q.beginPath();
+  q.rect(0, 0, 256, 256);
+  q.clip();
+  fn({ R, M, strich, fleck, flaeche, tupfen });
+  q.restore();
+}
 // ---- pictures: a 2 × 2 atlas per building, painted again for each style (motif: hills, flowers, abstract, lines, sun, botanical, city …) ----
 export const ART = {
   hills(q, x, y, S, c = ['#f1c98f', '#a3b07a', '#6e8452', '#4f6a3e']) {
-    const g = q.createLinearGradient(0, y, 0, y + S);
-    g.addColorStop(0, c[0]);
-    g.addColorStop(1, c[1]);
-    q.fillStyle = g;
-    q.fillRect(x, y, S, S);
-    for (const [y0, a, f, ph, col] of [
-      [0.5, 14, 0.02, 0.5, c[2]],
-      [0.66, 12, 0.03, 2.0, c[3]],
-    ]) {
-      q.fillStyle = col;
-      q.beginPath();
-      q.moveTo(x, y + S);
-      for (let t = 0; t <= S; t += 4) q.lineTo(x + t, y + S * y0 + Math.sin(t * f + ph) * a);
-      q.lineTo(x + S, y + S);
-      q.fill();
-    }
+    gemalt(q, x, y, S, 11, ({ R, M, strich, fleck, flaeche, tupfen }) => {
+      // evening sky, a low sun, streaks of cloud
+      flaeche(
+        [
+          [0, 0],
+          [256, 0],
+          [256, 256],
+          [0, 256],
+        ],
+        c[0]
+      );
+      tupfen(
+        420,
+        -10,
+        0,
+        266,
+        130,
+        34,
+        3,
+        (px, py) => M(M(c[0], '#8fa9bd', 0.42), M(c[0], '#fff1cf', 0.45), Math.min(1, py / 105)),
+        0.42,
+        14
+      );
+      for (let k = 5; k > 0; k--) fleck(182, 84, 9 + k * 7, 9 + k * 6, '#fff0c4', 0.1);
+      fleck(182, 84, 9, 9, '#fff6da', 0.95);
+      for (const [px, py, w] of [
+        [60, 34, 58],
+        [96, 42, 44],
+        [204, 52, 40],
+        [36, 66, 34],
+      ])
+        for (let i = 0; i < 9; i++)
+          strich(
+            [
+              [px - w + R() * 20, py + R() * 7],
+              [px + R() * w, py + R() * 7],
+            ],
+            2 + R() * 2,
+            M(c[0], '#ffffff', 0.35 + R() * 0.3),
+            0.35
+          );
+      // four ridges, the far ones pale; firs along the crests, fields in the third, the meadow in front
+      const kamm = (k, t) =>
+        [112, 131, 158, 200][k] +
+        [10, 9, 8, 7][k] *
+          (Math.sin(t * [0.021, 0.027, 0.019, 0.026][k] + [0.5, 2.2, 4.1, 1.2][k]) +
+            0.4 * Math.sin(t * [0.057, 0.071, 0.05, 0.06][k] + k));
+      for (let k = 0; k < 4; k++) {
+        const f = [M(c[0], c[1], 0.62), M(c[1], c[2], 0.35), c[2], c[3]][k],
+          P = [[0, 256]];
+        for (let t = 0; t <= 256; t += 4) P.push([t, kamm(k, t)]);
+        P.push([256, 256]);
+        flaeche(P, f);
+        for (let i = 0; i < 260; i++) {
+          const t = R() * 256,
+            v = kamm(k, t) + 3 + R() * [26, 34, 46, 60][k];
+          strich(
+            [
+              [t - 7, v + 1],
+              [t + 7, v - 1 + R() * 3],
+            ],
+            1.5 + R() * 1.6,
+            f.map ? f.map(w => w + (R() - 0.5) * 30) : M(f, R() < 0.5 ? '#ffffff' : '#000000', R() * 0.13),
+            0.5
+          );
+        }
+        if (k < 2)
+          for (let i = 0; i < 150; i++) {
+            const t = R() * 256;
+            if (Math.sin(t * 0.06 + k * 2) < -0.35) continue;
+            const v = kamm(k, t) + R() * 9,
+              h = 3 + k * 1.8 + R() * 3;
+            strich(
+              [
+                [t, v + 2],
+                [t, v - h],
+              ],
+              1.6,
+              M(f, '#22301f', 0.3 + k * 0.16),
+              0.75
+            );
+          }
+        if (k === 2) {
+          for (const [t, w, h, o] of [
+            [22, 44, 13, 0.3],
+            [205, 52, 14, 0.22],
+            [150, 38, 11, 0.34],
+          ])
+            for (let i = 0; i < 9; i++)
+              strich(
+                [
+                  [t - w / 2 + i * (w / 9), kamm(2, t) + 9],
+                  [t - w / 2 + i * (w / 9) - 7, kamm(2, t) + 9 + h],
+                ],
+                2.6,
+                M(f, i % 2 ? c[0] : c[1], o + 0.1),
+                0.6
+              );
+          // the village in the hollow: red roofs, the church
+          for (const [t, v, w] of [
+            [74, 178, 11],
+            [88, 181, 13],
+            [101, 176, 10],
+            [117, 182, 14],
+            [131, 178, 11],
+            [96, 187, 13],
+            [143, 184, 10],
+          ]) {
+            flaeche(
+              [
+                [t, v],
+                [t + w, v],
+                [t + w, v + 7],
+                [t, v + 7],
+              ],
+              '#efe4cc'
+            );
+            flaeche(
+              [
+                [t - 1.5, v + 0.5],
+                [t + w * 0.25, v - 6],
+                [t + w * 0.8, v - 6],
+                [t + w + 1.5, v + 0.5],
+              ],
+              M('#a8452f', c[2], R() * 0.3)
+            );
+            strich(
+              [
+                [t + w * 0.35, v + 3],
+                [t + w * 0.35, v + 5],
+              ],
+              1.4,
+              '#4a3a2c'
+            );
+          }
+          flaeche(
+            [
+              [107, 160],
+              [114, 160],
+              [114, 182],
+              [107, 182],
+            ],
+            '#f3ead6'
+          );
+          flaeche(
+            [
+              [105.5, 160.5],
+              [110.5, 143],
+              [115.5, 160.5],
+            ],
+            '#4a4a4c'
+          );
+          strich(
+            [
+              [110.5, 166],
+              [110.5, 169],
+            ],
+            1.8,
+            '#4a3a2c'
+          );
+          for (let i = 0; i < 26; i++)
+            fleck(66 + R() * 98, 186 + R() * 8, 3 + R() * 3, 2.4 + R() * 2, M(c[3], '#1f2c18', R() * 0.4), 0.8);
+        }
+      }
+      // a track up to the village, firs on the right, flowers in the grass
+      for (let i = 0; i < 40; i++) {
+        const t = i / 39;
+        fleck(
+          150 - 30 * t + Math.sin(t * 6) * 16 * (1 - t),
+          256 - 62 * t,
+          9 * (1 - t) + 1.4,
+          2.6 * (1 - t) + 0.8,
+          M(c[0], '#a58a62', 0.55),
+          0.75
+        );
+      }
+      for (const [t, h] of [
+        [214, 78],
+        [238, 98],
+        [196, 48],
+      ])
+        for (let i = 0; i < 12; i++) {
+          const v = 244 - (h * i) / 12,
+            w = (1 - i / 12.5) * h * 0.24;
+          for (const e of [-1, 1])
+            strich(
+              [
+                [t, v - 5],
+                [t + e * w, v + 1 + R() * 3],
+              ],
+              3.2,
+              M('#2c3f26', c[3], R() * 0.45),
+              0.92
+            );
+        }
+      for (let i = 0; i < 90; i++)
+        fleck(
+          R() * 190,
+          218 + R() * 38,
+          0.9 + R(),
+          0.9 + R(),
+          ['#f6efd8', '#e8c24a', '#c9573f', '#f6efd8'][i % 4],
+          0.85
+        );
+    });
   },
   flowers(q, x, y, S, c = ['#e8dfcc', '#5d7fa3', '#d8452f', '#f3c43b']) {
-    q.fillStyle = c[0];
-    q.fillRect(x, y, S, S);
-    q.fillStyle = c[1];
-    q.beginPath();
-    q.ellipse(x + S / 2, y + S * 0.72, S * 0.13, S * 0.18, 0, 0, Math.PI * 2);
-    q.fill();
-    const R = rng(3);
-    for (let i = 0; i < 22; i++) {
-      const a = -Math.PI / 2 + (R() - 0.5) * 2.2,
-        r = S * (0.16 + R() * 0.22);
-      q.strokeStyle = '#4c6b3a';
-      q.lineWidth = 2;
-      q.beginPath();
-      q.moveTo(x + S / 2, y + S * 0.56);
-      q.lineTo(x + S / 2 + Math.cos(a) * r, y + S * 0.5 + Math.sin(a) * r);
-      q.stroke();
-      q.fillStyle = c[2 + (i % 2)];
-      q.beginPath();
-      q.arc(x + S / 2 + Math.cos(a) * r, y + S * 0.5 + Math.sin(a) * r, 5 + R() * 5, 0, Math.PI * 2);
-      q.fill();
-    }
+    gemalt(q, x, y, S, 23, ({ R, M, strich, fleck, flaeche, tupfen }) => {
+      flaeche(
+        [
+          [0, 0],
+          [256, 0],
+          [256, 256],
+          [0, 256],
+        ],
+        c[0]
+      );
+      tupfen(
+        420,
+        -8,
+        0,
+        264,
+        200,
+        20,
+        16,
+        (px, py) => M(c[0], px + py < 190 ? '#ffffff' : '#8a7f6c', 0.12 + 0.12 * R()),
+        0.4,
+        10
+      );
+      // the table, the jug's shadow
+      flaeche(
+        [
+          [0, 204],
+          [256, 196],
+          [256, 256],
+          [0, 256],
+        ],
+        M(c[0], '#7a5a3c', 0.42)
+      );
+      tupfen(170, -8, 202, 264, 256, 30, 3, M(c[0], '#7a5a3c', 0.42), 0.5, 26);
+      fleck(150, 222, 50, 8, '#3a2c20', 0.28);
+      // the jug, light from the left
+      const P = v => 30 + 17 * Math.sin(Math.PI * Math.pow(v, 0.8)) - 11 * (1 - v) * (1 - v) - 4 * v * v;
+      for (let i = 0; i <= 74; i++) {
+        const v = i / 74,
+          w = P(v);
+        for (let j = 0; j < 11; j++) {
+          const u = (j + 0.5) / 5.5 - 1;
+          strich(
+            [
+              [128 + u * w - 3, 148 + i],
+              [128 + u * w + 3, 148 + i + (R() - 0.5) * 2],
+            ],
+            2.4,
+            M(
+              c[1],
+              u < -0.35 ? '#ffffff' : '#1c2733',
+              u < -0.35 ? 0.34 * (1 + u) + 0.12 : Math.max(0, u + 0.35) * 0.42
+            ),
+            0.75
+          );
+        }
+      }
+      strich(
+        [
+          [128 + 38, 162],
+          [128 + 60, 166],
+          [128 + 58, 190],
+          [128 + 42, 200],
+        ],
+        5,
+        M(c[1], '#1c2733', 0.25)
+      );
+      for (let i = 0; i < 7; i++) fleck(100 + i * 9.5, 187, 2.4, 2.4, M(c[1], '#ffffff', 0.62), 0.9);
+      // leaves and stems, then the blossoms: the back row darker
+      for (let i = 0; i < 34; i++) {
+        const a = -Math.PI / 2 + (R() - 0.5) * 2.7,
+          r = 50 + R() * 62,
+          e = [128 + Math.cos(a) * r, 138 + Math.sin(a) * r * 0.95];
+        strich(
+          [[128 + (R() - 0.5) * 26, 152], [(128 + e[0]) / 2 + 4, (140 + e[1]) / 2], e],
+          1.8,
+          M('#4c6b3a', '#24331c', R() * 0.6),
+          0.9
+        );
+        fleck(e[0], e[1], 13 + R() * 6, 4.2, M('#5d7d45', '#2a3c22', R() * 0.7), 0.88, a + (R() - 0.5));
+      }
+      for (let i = 0; i < 21; i++) {
+        const a = -Math.PI / 2 + ((i % 7) / 6 - 0.5) * 2.5 + (R() - 0.5) * 0.3,
+          r = 34 + Math.floor(i / 7) * 27 + R() * 9,
+          bx = 128 + Math.cos(a) * r * 1.02,
+          by = 130 + Math.sin(a) * r,
+          g = 9 + R() * 6,
+          f = M(
+            [c[2], c[3], '#f7f0e2', M(c[2], c[3], 0.5), M(c[1], '#ffffff', 0.25)][i % 5],
+            '#2b1f1a',
+            i < 7 ? 0.12 : 0
+          ),
+          n = 7 + (i % 3) * 2;
+        for (let k = 0; k < n; k++) {
+          const w = (k / n) * Math.PI * 2 + i;
+          fleck(
+            bx + Math.cos(w) * g * 0.62,
+            by + Math.sin(w) * g * 0.56,
+            g * 0.52,
+            g * 0.26,
+            M(f, k % 2 ? '#ffffff' : '#3a1f1a', 0.1 + R() * 0.12),
+            0.96,
+            w
+          );
+        }
+        fleck(bx, by, g * 0.27, g * 0.25, i % 5 === 1 ? '#7a4a22' : '#e2b13c');
+        fleck(bx + 0.8, by + 0.8, g * 0.13, g * 0.12, '#6a4420', 0.7);
+      }
+      for (const [px, py] of [
+        [66, 226],
+        [82, 232],
+        [188, 236],
+      ])
+        fleck(px, py, 5.5, 2.4, M(c[2], '#ffffff', 0.2), 0.95, R());
+    });
   },
   abstract(q, x, y, S, c = ['#efe9df', '#c0392b', '#1d1d1b', '#e0b13a']) {
     q.fillStyle = c[0];
@@ -285,25 +620,65 @@ export const ART = {
     q.fillRect(x, y + S * 0.62, S, S * 0.38);
   },
   botanical(q, x, y, S, c = ['#efe8d6', '#3f5f35']) {
-    q.fillStyle = c[0];
-    q.fillRect(x, y, S, S);
-    q.strokeStyle = c[1];
-    q.fillStyle = c[1];
-    q.lineWidth = 2;
-    q.beginPath();
-    q.moveTo(x + S / 2, y + S * 0.92);
-    q.quadraticCurveTo(x + S / 2 + 10, y + S * 0.5, x + S / 2 - 6, y + S * 0.08);
-    q.stroke();
-    for (let i = 0; i < 16; i++) {
-      const t = i / 16,
-        yy = y + S * (0.88 - t * 0.78),
-        L = S * 0.28 * Math.sin(Math.PI * (0.15 + t * 0.85)) + 4;
-      for (const sg of [-1, 1]) {
-        q.beginPath();
-        q.ellipse(x + S / 2 + (sg * L) / 2, yy, L / 2, 3.5, sg * 0.25, 0, Math.PI * 2);
-        q.fill();
+    gemalt(q, x, y, S, 37, ({ R, M, strich, fleck, flaeche, tupfen }) => {
+      // old paper with foxing, the frond of a male fern as in a herbal, a young one still rolled up
+      flaeche(
+        [
+          [0, 0],
+          [256, 0],
+          [256, 256],
+          [0, 256],
+        ],
+        c[0]
+      );
+      tupfen(160, 0, 0, 256, 256, 26, 20, M(c[0], '#b99f6c', 0.12), 0.18, 8);
+      for (let i = 0; i < 46; i++)
+        fleck(R() * 256, R() * 256, 0.6 + R() * 1.6, 0.6 + R() * 1.4, '#a07a44', 0.1 + R() * 0.16);
+      const Q = t => [128 + 14 * Math.sin(t * 2.6) - 10 * t, 226 - 198 * t];
+      for (let i = 0; i < 40; i++)
+        strich([Q(i / 40), Q((i + 1) / 40)], 2.6 - i * 0.045, M(c[1], '#6b4a2a', Math.max(0, 0.75 - i * 0.03)));
+      for (let i = 0; i < 25; i++) {
+        const t = 0.13 + i * 0.0345,
+          o = Q(t),
+          l = 62 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.2 + t * 0.8)), 0.8) + 3;
+        for (const e of [-1, 1]) {
+          const w = -0.16 - t * 0.55,
+            E = u => [o[0] + e * Math.cos(w) * l * u, o[1] + Math.sin(w) * l * u - 5 * u * u + (e > 0 ? 1.5 : 0)],
+            f = M(c[1], e > 0 ? '#86a25e' : '#1f3218', 0.12 + R() * 0.2);
+          strich([E(0), E(0.5), E(1)], 1, f);
+          for (let k = 1; k < 13; k++) {
+            const p = E(k / 13),
+              g = (1 - k / 14.5) * 3.9 * (0.55 + 0.45 * Math.min(1, l / 40)) + 0.7;
+            for (const s of [-1, 1])
+              fleck(p[0] + e * 0.7, p[1] + s * g * 0.72, g * 0.44, g * 0.86, f, 0.93, -s * e * 0.3);
+          }
+        }
       }
-    }
+      strich(
+        [
+          [186, 226],
+          [190, 196],
+          [197, 178],
+        ],
+        3.2,
+        M(c[1], '#8a7a44', 0.35)
+      );
+      for (let i = 0; i < 46; i++) {
+        const a = i * 0.27,
+          r = 12.5 - i * 0.24;
+        fleck(
+          206 + Math.cos(2.9 + a) * r,
+          175 + Math.sin(2.9 + a) * r,
+          2.4 - i * 0.026,
+          2.4 - i * 0.026,
+          M(c[1], '#8a9a54', i / 60)
+        );
+      }
+      q.fillStyle = '#5a4a36';
+      q.textAlign = 'center';
+      q.font = 'italic 11px Georgia, serif';
+      q.fillText('Dryopteris filix-mas', 128, 246);
+    });
   },
   grid(q, x, y, S, c = ['#d9d6cf', '#3a3a3a', '#8a8580']) {
     q.fillStyle = c[0];
@@ -316,29 +691,205 @@ export const ART = {
   },
   // the garden: the green bungalow under trees (as it hung in the bungalow before)
   garden(q, x, y, S) {
-    const k = S / 256;
-    q.fillStyle = '#a9c7d8';
-    q.fillRect(x, y, S, S * 0.5);
-    q.fillStyle = '#7f9f55';
-    q.fillRect(x, y + S * 0.5, S, S * 0.5);
-    q.fillStyle = '#5c7e3e';
-    for (let i = 0; i < 5; i++) {
-      q.beginPath();
-      q.arc(x + (20 + i * 52) * k, y + S * 0.38, (34 + (i % 3) * 4) * k, 0, Math.PI * 2);
-      q.fill();
-    }
-    q.fillStyle = '#8aa37c';
-    q.fillRect(x + 80 * k, y + S * 0.45, 100 * k, 60 * k);
-    q.fillStyle = '#e8e6df';
-    q.beginPath();
-    q.moveTo(x + 70 * k, y + S * 0.46);
-    q.lineTo(x + 130 * k, y + S * 0.3);
-    q.lineTo(x + 190 * k, y + S * 0.46);
-    q.fill();
-    q.fillStyle = '#f4f2ea';
-    q.fillRect(x + 118 * k, y + S * 0.52, 22 * k, 40 * k);
-    q.fillRect(x + 92 * k, y + S * 0.52, 18 * k, 18 * k);
-    q.fillRect(x + 150 * k, y + S * 0.52, 18 * k, 18 * k);
+    gemalt(q, x, y, S, 53, ({ R, M, strich, fleck, flaeche, tupfen }) => {
+      flaeche(
+        [
+          [0, 0],
+          [256, 0],
+          [256, 256],
+          [0, 256],
+        ],
+        '#a9c7d8'
+      );
+      tupfen(300, -8, 0, 264, 120, 30, 5, (px, py) => M('#8fb6d0', '#eef2ea', Math.min(1, py / 110)), 0.45, 12);
+      for (const [px, py, w] of [
+        [70, 34, 30],
+        [190, 26, 38],
+      ])
+        for (let i = 0; i < 14; i++)
+          fleck(px + (R() - 0.5) * w * 1.8, py + (R() - 0.5) * 12, 8 + R() * 9, 5 + R() * 4, '#ffffff', 0.35);
+      // the wooded ridge, the meadow
+      const P = [[0, 256]];
+      for (let t = 0; t <= 256; t += 8) P.push([t, 104 + 7 * Math.sin(t * 0.03 + 1) + 3 * Math.sin(t * 0.11)]);
+      flaeche([...P, [256, 256]], '#6f8a6c');
+      tupfen(240, -6, 106, 262, 134, 5, 9, '#5f7d58', 0.6, 26);
+      flaeche(
+        [
+          [0, 132],
+          [256, 128],
+          [256, 256],
+          [0, 256],
+        ],
+        '#86a558'
+      );
+      tupfen(
+        560,
+        -8,
+        130,
+        264,
+        256,
+        9,
+        7,
+        (px, py) => M('#8fae60', '#5c7c3a', Math.min(1, (py - 130) / 120)),
+        0.55,
+        30
+      );
+      // trees: a trunk, dabs of leaves, light from the left
+      for (const [tx, ty, r] of [
+        [34, 96, 40],
+        [214, 88, 46],
+        [176, 104, 26],
+        [78, 108, 22],
+      ]) {
+        strich(
+          [
+            [tx, ty + r * 0.4],
+            [tx + 2, ty + r * 1.35],
+          ],
+          r * 0.16,
+          '#5a4631'
+        );
+        for (let i = 0; i < 170; i++) {
+          const a = R() * 6.28,
+            d = Math.sqrt(R()) * r,
+            px = tx + Math.cos(a) * d,
+            py = ty + Math.sin(a) * d * 0.86;
+          fleck(
+            px,
+            py,
+            2.5 + R() * 3.4,
+            2 + R() * 2.6,
+            M(
+              '#41602f',
+              '#a4bf68',
+              Math.max(0, Math.min(1, 0.45 - (px - tx + (py - ty) * 1.2) / (2.2 * r) + (R() - 0.5) * 0.3))
+            ),
+            0.9
+          );
+        }
+      }
+      // the bungalow: boards, white trim, the porch over the door, shutters
+      flaeche(
+        [
+          [84, 118],
+          [180, 118],
+          [180, 168],
+          [84, 168],
+        ],
+        '#7f9c74'
+      );
+      flaeche(
+        [
+          [84, 118],
+          [132, 92],
+          [180, 118],
+        ],
+        '#7f9c74'
+      );
+      for (let i = 0; i < 25; i++)
+        strich(
+          [
+            [86 + i * 3.8, 167],
+            [86 + i * 3.8, 119 - 22 * (1 - Math.abs(i - 12) / 12.5)],
+          ],
+          0.8,
+          '#5f7a56',
+          0.55
+        );
+      flaeche(
+        [
+          [74, 121],
+          [132, 88],
+          [190, 121],
+          [186, 125],
+          [132, 95],
+          [78, 125],
+        ],
+        '#efece2'
+      );
+      strich(
+        [
+          [74, 120],
+          [132, 87],
+          [190, 120],
+        ],
+        2.6,
+        '#3d5a52'
+      );
+      flaeche(
+        [
+          [122, 126],
+          [142, 126],
+          [142, 168],
+          [122, 168],
+        ],
+        '#f4f1e8'
+      );
+      flaeche(
+        [
+          [125, 130],
+          [139, 130],
+          [139, 146],
+          [125, 146],
+        ],
+        '#5b6b70'
+      );
+      for (const wx of [95, 154]) {
+        flaeche(
+          [
+            [wx - 2, 129],
+            [wx + 19, 129],
+            [wx + 19, 149],
+            [wx - 2, 149],
+          ],
+          '#f4f1e8'
+        );
+        flaeche(
+          [
+            [wx + 1, 132],
+            [wx + 16, 132],
+            [wx + 16, 146],
+            [wx + 1, 146],
+          ],
+          '#5b6b70'
+        );
+        strich(
+          [
+            [wx + 8.5, 132],
+            [wx + 8.5, 146],
+          ],
+          1.4,
+          '#f4f1e8'
+        );
+        fleck(wx + 8, 151, 9, 2.4, '#c9452f', 0.9);
+      }
+      flaeche(
+        [
+          [84, 168],
+          [180, 168],
+          [182, 172],
+          [82, 172],
+        ],
+        '#8d877b'
+      );
+      // the path to the door, flowers left and right of it
+      for (let i = 0; i < 30; i++) {
+        const t = i / 29;
+        fleck(132 - 22 * t * t, 174 + 80 * t, 9 + 15 * t, 2.6 + 3 * t, M('#d8c9a4', '#b7a37c', R()), 0.85);
+      }
+      for (let i = 0; i < 210; i++) {
+        const t = R(),
+          e = i % 2 ? 1 : -1;
+        fleck(
+          132 - 22 * t * t + e * (15 + 16 * t + R() * (18 + 44 * t)),
+          178 + 74 * t,
+          1.1 + 1.6 * t,
+          1.1 + 1.6 * t,
+          ['#f6f1e0', '#e0b83a', '#c84f7a', '#7f63b0', '#f6f1e0', '#d8452f'][i % 6],
+          0.92
+        );
+      }
+    });
   },
   portrait(q, x, y, S, c = ['#d8c3a5', '#6b4f3a', '#e7cdb0', '#2f3a4a']) {
     q.fillStyle = c[0];

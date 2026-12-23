@@ -47,10 +47,11 @@ test('measured at the bungalow: the south gable, its verge, its overhang, door a
   const g = GBWG.passt(w, 3.6);
   assert.ok(g && g.w === 3.6 && g.mitte > 2.4 && g.seite > 1.7, JSON.stringify(g));
   // the north gable: nothing runs across under its porch any more (natur-haus1; Falko, 22.12.2026: „Dieser Querbalken … den gibt es nicht“ – a beam
-  // at 1.72 m until then): 1.5 m beside the ridge the rafters are the lowest. No saddle roof fits there all the same: the lamp by the door
+  // at 1.72 m until then): 1.5 m beside the ridge the string of bulbs on the verge's rafter is the lowest (the rafters themselves: 2.45 m). No
+  // saddle roof fits there all the same: the lamp by the door
   const N = haus('bungalow').W[1];
   assert.equal(PR.artOf(N.R, 2.5, 3), 'giebel');
-  assert.ok(nah(PR.unten(N.R, 1, 4, 1.0, 1.2), 2.445, 0.02) && !GBWG.passt(PR.wirt(N.R, N, 2.5, 3.6, 3.1), 3.6));
+  assert.ok(nah(PR.unten(N.R, 1, 4, 1.0, 1.2), 2.27, 0.02) && !GBWG.passt(PR.wirt(N.R, N, 2.5, 3.6, 3.1), 3.6));
   // the west side: low eaves, the roof rises behind the wall
   const T = haus('bungalow').W[2];
   assert.equal(PR.artOf(T.R, 2.5, 3), 'traufe');

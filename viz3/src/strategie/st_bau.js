@@ -281,10 +281,25 @@ export const STBAU = (() => {
       pileSync();
     }
   }, 'strategie/bau');
-  // ---------------- the world's phase: set by a finished phase, kept after a reload ----------------
-  // once per page load, as soon as the model stands (boot/boot.js has set its start phase) and the saved state is in (or 30 s later: none)
+  // ---------------- the world's phase ----------------
+  // In „Ratscher von oben“ the world shows the phase its building has reached; everywhere else the garden of today stands, or what the planner
+  // tries out. (Falko, 23.12.2026: the large pavilion „existiert noch nicht und soll in der Standardvariante auch nicht angezeigt werden“ –
+  // until then the saved phase was laid on at every page load, whatever the mode: who had once played up to a phase had the pavilion at the start.)
   let applied = false,
-    waitT = 0;
+    waitT = 0,
+    davor = null; // the phase that stood before the mode was entered
+  function zeigePhase(on) {
+    const b = st();
+    if (on) {
+      if (davor === null) davor = PHASE;
+      if (Number.isInteger(b.ph) && b.ph !== PHASE && b.ph <= LAST()) setPhase(b.ph);
+    } else if (davor !== null) {
+      // (left: back to what stood before, unless something else was set meanwhile)
+      if (b.ph === PHASE && davor !== PHASE) setPhase(davor);
+      davor = null;
+    }
+  }
+  // a reload within the mode: as soon as the model stands (boot/boot.js has set its start phase) and the saved state is in
   function applySaved() {
     if (applied || !window.PAV_LOADED) return;
     const b = S.ext.bau;
@@ -293,12 +308,13 @@ export const STBAU = (() => {
       return;
     }
     applied = true;
-    if (b.ph !== PHASE && b.ph >= 0 && b.ph <= LAST()) setPhase(b.ph);
+    if (STRAT.on) zeigePhase(true);
   }
   KERN.on('strategie:modus', e => {
-    if (!e || !e.on) return;
+    if (!e) return;
+    if (window.PAV_LOADED) zeigePhase(!!e.on);
+    if (!e.on) return;
     const b = st();
-    if (Number.isInteger(b.ph) && b.ph !== PHASE && b.ph <= LAST()) setPhase(b.ph);
     bindPanel();
     // the first time: where the new things are
     if (!b.hint) {

@@ -806,6 +806,18 @@ vec3 lagN( vec3 v ) { return vec3( ${zeile(0, 8)}, v.y, ${zeile(2, 10)} ); }\n`;
     })()
   : null;
 const SVP = LGS ? 'lagP( vSVW )' : 'vSVW';
+// natur-aussen (23.12.2026): the small lamps of the garden – candles, lanterns, torches, fires, strings of bulbs (gg/gg_dinge_abend.js writes them). Not
+// three's point lights, which every shader reckons one by one day and night: up to NAHLICHT.n of them in one array of numbers, passed over with a
+// single comparison while nothing burns (v[3] = 0) and where none of them reaches. Diffuse light, added to the sky's – no new program, no new lamp.
+// v: [x, y, z, r] a ball round all they reach, then per lamp [x, y, z, reach] [r, g, b, softness²], in three's world
+export const NAHLICHT = { n: 14, v: { value: new Float32Array(4 * (1 + 2 * 14)) } };
+const NAHL_U = `uniform vec4 uNahL[ ${1 + 2 * NAHLICHT.n} ];\n`,
+  NAHL_GLSL = `
+       if ( uNahL[ 0 ].w > 0.0 ) { vec3 nd = vSVW - uNahL[ 0 ].xyz;
+         if ( dot( nd, nd ) < uNahL[ 0 ].w * uNahL[ 0 ].w ) { vec3 nn = normalize( inverseTransformDirection( geometryNormal, viewMatrix ) );
+           for ( int i = 1; i < ${2 * NAHLICHT.n}; i += 2 ) { vec4 np = uNahL[ i ], nc = uNahL[ i + 1 ]; if ( np.w <= 0.0 ) break;
+             vec3 nl = np.xyz - vSVW; float n2 = dot( nl, nl ), nq = n2 / ( np.w * np.w );
+             if ( nq < 1.0 ) { nq = 1.0 - nq * nq; irradiance += nc.rgb * ( nq * nq / ( n2 + nc.w ) * max( 0.0, dot( nn, nl ) * inversesqrt( n2 + nc.w ) * 0.82 + 0.18 ) ); } } } }`;
 export function patchSV(m) {
   if (m.userData.svPatched) return m;
   m.userData.svPatched = true;
@@ -838,6 +850,7 @@ export function patchSV(m) {
     sh.uniforms.uFSWTexel = FIGSH.wtexel;
     sh.uniforms.uFSRange = FIGSH.range;
     sh.uniforms.uFSBias = FIGSH.bias;
+    sh.uniforms.uNahL = NAHLICHT.v; // natur-aussen
     sh.vertexShader =
       'varying vec3 vSVW;\n' +
       sh.vertexShader.replace(
@@ -852,6 +865,7 @@ export function patchSV(m) {
     const G = m.userData.grime;
     sh.fragmentShader =
       'precision highp sampler3D;\nuniform sampler3D uSV, uGIA, uGIB; uniform vec3 uSVMin, uSVSize, uGIMin, uGISize, uGITint; uniform float uSVOn, uSVFloor, uSVGain, uGIOn, uGILo, uGIHi, uGIK; varying vec3 vSVW;\n' +
+      NAHL_U + // natur-aussen
       (LGS || '') +
       (G ? GRIME_GLSL : '') +
       (G && m.svMoos ? 'uniform float uGMoos;\n' : '') +
@@ -899,7 +913,8 @@ export function patchSV(m) {
            iblIrradiance = mix( iblIrradiance, vec3( dot( iblIrradiance, LW ) ), D ) * K; radiance *= K;
          #endif
        }`
-            : '')
+            : '') +
+          NAHL_GLSL // natur-aussen
       );
     const lfb = m.userData.leak && LFB_LEAK ? LFB_LEAK : LFB_FIG;
     if (lfb && sh.fragmentShader.includes('#include <lights_fragment_begin>'))

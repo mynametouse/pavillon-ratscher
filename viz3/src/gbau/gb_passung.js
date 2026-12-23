@@ -150,6 +150,17 @@ export const GBPASSUNG = (() => {
       return PR.mitGitter({ a: w.a, b: w.b, n: w.n, art: 'wand', oeff: [] }, r, T);
     });
   }
+  // heute (23.12.2026): in phase 0 the old tin garage stands on the slab – thin sheet metal, nothing holds on it
+  const BLECH = { T: null, ruhe: {} };
+  function waendePlatte() {
+    const T = () => BLECH.T || (BLECH.T = hierT(PR.dreiecke([box(0, 4, 0, 4, 0, 2.3)])));
+    return PAV.W.map((w0, i) => {
+      const w = hierW(w0),
+        r = (BLECH.ruhe[i] = BLECH.ruhe[i] || Object.assign({}, w));
+      return PR.mitGitter({ a: w.a, b: w.b, n: w.n, art: 'blech', oeff: [] }, r, T);
+    });
+  }
+  const aufPlatte = () => !!(window.GBBEST && window.GBBEST.aufPlatte && window.GBBEST.aufPlatte());
   // ---------------- all of them ----------------
   function haeuser(items, ohne, built) {
     const L = [],
@@ -160,7 +171,13 @@ export const GBPASSUNG = (() => {
         key: b.key,
         name: b.name,
         P: b.foot,
-        W: L.some(h => h.key === b.key) ? [] : b.key === 'pavillon' ? waendePavillon() : waendeHeute(b.key),
+        W: L.some(h => h.key === b.key)
+          ? []
+          : b.key === 'pavillon'
+            ? waendePavillon()
+            : b.key === 'garage' && aufPlatte()
+              ? waendePlatte()
+              : waendeHeute(b.key),
       });
     for (const it of items || []) {
       if (it.id === ohne) continue;
