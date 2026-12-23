@@ -130,7 +130,7 @@ with lib.browser() as b:
         # ---- a curated card: into a new draft ----
         vor = E(benutzt)
         cur1 = E("GBAU.state.entw.cur")
-        name = E("(() => { const c = [...document.querySelectorAll('#ggbib .gg-card')].pop(); c.click(); return c.querySelector('b').textContent; })()")
+        name = E("(() => { const c = [...document.querySelectorAll('#ggbib .gg-card')].filter(q => q.querySelector('svg.gg-ideen-skizze')).pop(); c.click(); return c.querySelector('b').textContent; })()")
         steps(6)
         raf(2)
         st3 = J("({ used: " + benutzt + ", gezeigt: GGIDEEN.regal.gezeigt, phase: window.PHASE | 0, cur: GBAU.state.entw.cur, n: GBAU.state.items.length })")
@@ -140,6 +140,33 @@ with lib.browser() as b:
         bad = berater()
         ck('the curated garden: the app\'s advisers have nothing to warn about', not bad, ' | '.join(bad[:4]))
         lib.shot(pg, OUT, '3_kuratiert_bild', 0.9)
+
+        # ---- the large house on the slab: an idea for inspiration, never a building of today (Falko, 23.12.2026) ----
+        E("GG.bibliothek.zeige('bestand')")
+        raf(3)
+        b0 = J("[...document.querySelectorAll('#ggbib .gg-card b')].slice(0, 9).map(b => b.textContent)")
+        ck('the shelf „Bestand“ starts with the garage of today, the pavilion is not in it', b0[:1] == ['Garage'] and 'Pavillon' not in b0, json.dumps(b0, ensure_ascii=False))
+        E("GG.bibliothek.zeige('ideen')")
+        raf(3)
+        KARTE = "[...document.querySelectorAll('#ggbib .gg-card')].pop()"
+        pv = [E(KARTE + ".querySelector('b').textContent"), E("window.PHASE | 0")]
+        E(KARTE + '.click()')
+        steps(4)
+        raf(3)
+        pv += [E("window.PHASE | 0"), J("GG.sel")]
+        lib.page_shot(pg, OUT, '4_haus_als_idee')
+        E(KARTE + '.click()')
+        steps(4)
+        raf(3)
+        pv += [E("window.PHASE | 0")]
+        ck('the large house is the last card of the ideas: a click tries it out, the next one brings the garage back',
+           pv[0] == 'Haus mit Dachterrasse' and pv[1] == 0 and pv[2] > 20 and pv[3]['art'] == 'pavillon' and pv[4] == 0, json.dumps(pv, ensure_ascii=False))
+        orte = []
+        for s in ('dach', 'garten', 'bibliothek', 'bungalow'):
+            E(f"document.querySelector('[data-spot={s}]').click()")
+            steps(3)
+            orte.append(E("window.PHASE | 0"))
+        ck('its rooms in the menu „Orte“ are a visit: the house stands while one is in it, the garage is back afterwards', orte[0] > 20 and orte[1] == 0 and orte[2] > 20 and orte[3] == 0, json.dumps(orte))
     except Exception as e:
         import traceback
         traceback.print_exc()
