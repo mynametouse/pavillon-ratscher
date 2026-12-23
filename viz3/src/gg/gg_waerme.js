@@ -646,6 +646,12 @@ export const GGWAERME = (() => {
       sauna: false,
       zuber: false,
       i: -1,
+      // who is with it: all in the room it stands in; in the open those round it
+      drin: (x, y) => {
+        const q = item(it.id),
+          R = q && raumUm(q);
+        return R ? R.tief(x, y) > -0.1 : !!q && Math.hypot(x - q.x, y - q.y) < 3.3;
+      },
     });
     const an = () => {
       const z = GGFEUER.zustand(key);

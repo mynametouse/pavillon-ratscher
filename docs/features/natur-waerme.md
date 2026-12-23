@@ -65,6 +65,7 @@ gemeinsamen. Nichts läuft, solange kein Gerät im Entwurf steht.
 - Der Schornstein sitzt im Dach (oben, erster Punkt unter „Ein Ofen passt sich dem Gebäude an“). Vorher war der Blechkragen waagerecht und kam bei geneigten Dächern innen durch die Bretter.
 - Rundhaus und Jurte: Das eingebaute Ofenrohr endet hoch genug (`gb_haus_rundhaus.js`, `gb_haus_jurte.js`).
 - Der neueste Stand von `feat/natur-strom` (b4df0f07e).
+- Das Feuerlicht bleibt im Haus: Von außen stand es rot auf dem Schnee hinter der Wand (`garden/garten_in.js`: `aussen` an der Lampe, `gg_feuer.js`, `gg_waerme.js`).
 - `natur_waerme` läuft ohne die weite Landschaft (`nogeo=1`): 50 statt 85 Sekunden, 0,7 GB weniger.
 
 ## Für den Lead
@@ -78,7 +79,7 @@ gemeinsamen. Nichts läuft, solange kein Gerät im Entwurf steht.
 **Gesehen, nicht angefasst:** Der Hinweis „Auch was heute im Garten steht, lässt sich verändern …“ liegt beim ersten Öffnen über dem Fenster „Werkzeuge“ und verdeckt vier Einträge.
 
 **Kleine Stellen in Dateien anderer:** `gb_3d.js` (Materialien `vsw_*`; `boden()`: ein Ofen im Haus wird nicht zweimal auf den Boden gehoben), `gb_werk.js` (`pruefe`: Boden des Hauses, `o.zb`),
-`gb_bau.js` (`innenhaut` nach der Einrichtung), `gb_katalog.js`, `gb_modus.js` (`VSWORT.passe` in `changed`), `gb_regeln.js`, `gb_mehr_versorgung.js` (Kartenbild je Gerät), `gg_feuer.js` (`raum`),
+`gb_bau.js` (`innenhaut` nach der Einrichtung), `gb_katalog.js`, `gb_modus.js` (`VSWORT.passe` in `changed`), `gb_regeln.js`, `gb_mehr_versorgung.js` (Kartenbild je Gerät), `gg_feuer.js` (`raum`, `drin`), `garden/garten_in.js` (`aussen`),
 `gg_schau.js`, `gg_schau_kern.js`, `gg_schau_rein.js` (`innen`: der Boden des Hauses, in dem das Gerät steht), `gg_versorgung_ort.js` (Abstand zur Wand aus `vs.abstand`), `modules.txt`, `shell/parts.txt`.
 Reihenfolge in `modules.txt`: `vs/`-Dateien vor dem Katalog, nur `vs_waerme_ort.js` nach `gb_bau`.
 
@@ -92,10 +93,10 @@ Reihenfolge in `modules.txt`: `vs/`-Dateien vor dem Katalog, nur `vs_waerme_ort.
 
 ## Tests
 
-`viz3/test/unit/natur_waerme.test.mjs` (15), `viz3/test/natur_waerme.py` (18 Prüfungen: Ofen und Dämmung mit einem Klick, Rohr zwischen den Sparren, Feuer, Zuschauen im
+`viz3/test/unit/natur_waerme.test.mjs` (15), `viz3/test/natur_waerme.py` (19 Prüfungen: Ofen und Dämmung mit einem Klick, Rohr zwischen den Sparren, Feuer und sein Licht, Zuschauen im
 geplanten Haus und im Holzhaus, alles wieder zu).
 
-Stand 23.12.2026, 06:55, auf `feat/natur-v24` 8b7d966b4 (V24-Kandidat), eigener Rechner: `natur_waerme` 18 von 18, `natur_strom_anlage` 27 von 27, `garten_versorgung` 36 von 36 (mit `nogeo=1`: Mit der weiten
+Stand 23.12.2026, 06:55, auf `feat/natur-v24` 8b7d966b4 (V24-Kandidat), auf dem eigenen Rechner: `natur_waerme` 19 von 19, `garten_innen` 24 von 24, `natur_strom_anlage` 27 von 27, `garten_versorgung` 36 von 36 (mit `nogeo=1`: Mit der weiten
 Landschaft braucht die Seite im Software-Renderer über 7 GB, dann beendet der 8-GB-Rechner den Grafikprozess).
 
 Lauf 51257794820 (8691d2b5f): `natur_waerme` und `natur_strom` grün. Rot: `natur_strom_anlage` 24 von 27 – einmal zeigte das Messgerät noch auf den vorigen Punkt (hier zweimal nicht nachstellbar), und zwei

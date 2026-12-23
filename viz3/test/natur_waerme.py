@@ -140,6 +140,11 @@ with lib.browser() as b:
         ck('the stove: lay wood, light it – the flames show only while it burns', akt and 'Holz einlegen' in (akt[0] or '') and kalt == [False, False] and sum(warm) == 1, json.dumps([akt, kalt, warm]))
         E(f'GAME.view({x}, {y}, 1.98, {math.degrees(math.atan2(tx - x, ty - y))}, -20, 65)'); steps(1)
         lib.shot(pg, OUT, 'b_feuer')
+        # from outside its light hardly passes the wall (no shadows: it would stand red on the snow behind the house)
+        (vx, vy) = J(f"GB3D.toSite(GB3D.LIVE.get({o}).r, 0, -1.6)")
+        E(f'GAME.view({vx}, {vy}, 1.7, {math.degrees(math.atan2(tx - vx, ty - vy))}, -10, 60)'); steps(10)
+        vor = J("[GARTEN.cur(), +GARTEN.light.distance.toFixed(2)]")
+        ck('behind the house its light stays inside', vor[0] == f'gginnen-feuer:vsw:{o}' and vor[1] < 1.1, json.dumps(vor))
         ck('stove, insulation and fire bring at most one new shader program', PROG['n'] <= 1, json.dumps([PROG['n'], PROG['neu']]))
         # ---- watching how the stove is put up: the house opens to its floor, people walk on it, afterwards all is there again ----
         ganz = f"(() => {{ const g = GB3D.LIVE.get({a}).group; return g.children.filter(c => !(c.name || '').startsWith('gginnen:')).map(c => c.visible); }})()"  # (the furniture comes and goes with the distance)
