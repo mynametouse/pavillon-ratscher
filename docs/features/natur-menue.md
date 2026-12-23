@@ -15,13 +15,17 @@ Falko: „Achte auch auf die Menüführung, dass keine Menüs im Weg sind oder i
 3. **Die Eigenschaften weichen dem Ding aus**, das man bearbeitet: Liegen sie darauf, wechseln sie die Seite. Ein Klick auf den Namen klappt sie auf eine Zeile ein;
    was gewählt ist, bleibt gewählt.
 4. **Esc schließt immer das zuletzt geöffnete Fenster**, nie zwei. An einem Platz steht ein Fenster: „Gäste“ nimmt den Platz von „Projekte“.
-5. **Die Bibliothek klappt von selbst ein**, wenn zwischen zwei Fenstern weniger als zwei Fünftel des Bildes frei blieben, und kommt wieder. Zu Fuß wartet sie
-   eingeklappt (Taste B); der kleine Plan ist kleiner und lässt sich einklappen.
+5. **Die Bibliothek klappt von selbst ein**, wenn zwischen zwei Fenstern weniger als zwei Fünftel des Bildes frei blieben, und kommt wieder. **Zu Fuß** wartet sie
+   eingeklappt (Taste B), der kleine Plan ist kleiner und lässt sich einklappen. Solange die Maus im Bild gefangen ist und schaut, kann man nichts anklicken – dann
+   verblassen Leiste, Hebel, Plan und Eigenschaften nach zweieinhalb Sekunden und sind wieder da, sobald die Maus frei ist (Alt oder Esc).
 6. **Startseite:** „Garten planen“ ist die erste Kachel. Wer schon einen Entwurf hat, findet darüber „Weitermachen“ mit Namen, Inhalt und einem kleinen Bild seines
    Gartens, wie er ihn zuletzt gesehen hat.
 7. **Der große Pavillon öffnet sich nie von selbst.** In der alten Oberfläche (Handy) steht sein Reiter hinten und heißt „Idee: Pavillon“.
 8. **Die neue Oberfläche auch in schmalen Fenstern:** mit Maus oder Touchpad ab 640 × 460 Pixel, unter 900 Pixeln mit eingeklappter Bibliothek; Leiste und Hebel zeigen
    dann Zeichen statt Wörter, und ein Fenster und die Eigenschaften teilen sich einen Platz. Am Handy ist nichts anders.
+
+9. **Im Plan** weichen die Namen der Häuser den Maßschildern des gewählten Dings; ist es im Bild klein, trägt es nicht mehr Name und Maße übereinander.
+10. Beim ersten Gang zu Fuß sagt eine Zeile, welche Tasten man braucht; die Einführung des Spiels („Menü oben rechts …“) bleibt aus dem Gartenplaner.
 
 ## Technik
 

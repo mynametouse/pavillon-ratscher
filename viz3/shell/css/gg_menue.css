@@ -39,6 +39,11 @@ body[data-ggweg="setzt"] #p-3d>:is(aside,.gg-pan,#ggpop,.gg-sonne-pan,.gg-luft-p
 body[data-ggweg="regelt"] #p-3d>#ggbib{opacity:.13}
 @media (prefers-reduced-motion:reduce){body[data-gg="1"] #p-3d>*,#ggnur,#ggschild{transition:none!important}}
 
+/* ---- on foot with the mouse caught: nothing can be clicked, so nothing stands before the garden; the quick bar (keys 1–8) is a breath ---- */
+body[data-gg="1"] #p-3d>:is(#ggtop,#gghebel,#ggwerk,.gg-ansicht-mini,.gg-zonen-leg),body[data-gg="1"] #stage .gg-griff-schnell{transition:opacity .5s}
+body[data-gggeht="1"] #p-3d>:is(aside,#ggtop,#gghebel,#ggwerk,#ggpop,.gg-pan,.gg-ansicht-mini,.gg-zonen-leg,.gg-sonne-pan,.gg-luft-pan,.gg-pfade-pan,.gg-fenster):not(#npcpanel){opacity:0}
+body[data-gggeht="1"] #stage .gg-griff-schnell{opacity:.4}
+
 /* ---- the lever, the hint, the tools, the action stand in the middle of what is free (gg_fenster.js measures it) ---- */
 body[data-gg="1"]:not([data-ggnur="1"]) #p-3d>:is(#gghebel,#ggwerk,#gghin,#ggfrei,#actrow){left:var(--gg-l,324px);right:var(--gg-r,12px);max-width:calc(100% - var(--gg-l,324px) - var(--gg-r,12px))}
 body[data-gg="1"] #p-3d>#ggfrei{max-width:min(calc(100% - var(--gg-l,324px) - var(--gg-r,12px)),760px)}

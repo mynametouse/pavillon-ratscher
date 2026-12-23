@@ -321,6 +321,12 @@ with lib.browser() as b:
             E("GG.ansicht('fuss', { x: -3, y: -9, yaw: 180, fokus: null })"); lande(); settle(6)
             m = J("({ ...MN.mass(), bib: GG.bibliothek.offen })"); bild('60_fuss')
             ck('on foot the library waits folded, and nothing lies on anything', not m['bib'] and not schlecht(m) and m['zu'] < 0.3, json.dumps([m['bib'], schlecht(m), m['zu']]))
+            # the mouse caught by the picture (as in the browser after a click into it): nothing can be clicked, the menus fade, and are there again when it is free
+            E("Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => document.querySelector('#stage canvas') })")
+            steps(4); time.sleep(2.7); steps(4); time.sleep(0.8); steps(2)
+            f1 = J("({ g: document.body.dataset.gggeht, t: Object.keys(MN.teile()) })"); bild('62_fuss_maus_gefangen')
+            E("delete document.pointerLockElement"); steps(4); time.sleep(0.8); f2 = J("({ g: document.body.dataset.gggeht, t: Object.keys(MN.teile()) })")
+            ck('on foot with the mouse caught the menus fade, and come back with the free mouse', f1['g'] == '1' and not ({'ggtop', 'gghebel', 'ggbib', 'gg-ansicht-mini'} & set(f1['t'])) and f2['g'] == '' and {'ggtop', 'gghebel'} <= set(f2['t']), json.dumps([f1, f2]))
             pg.click('.gg-ansicht-m-zu'); settle(3)
             kl = J("(() => { const r = document.getElementById('gg-ansicht-mini').getBoundingClientRect(); return [r.width, r.height, GG.falt.offen('fuss:plan', true)]; })()")
             pg.click('.gg-ansicht-m-zu'); settle(3)

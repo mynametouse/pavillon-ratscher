@@ -4,6 +4,7 @@
 //      small button at the lower right brings all of it back exactly as it was. Planning and walking remember each for itself (whoever walks off from the
 //      garden without menus keeps it so); walking also for the next visit – planning always begins with its menus, so that nobody wonders at an empty page.
 //      One can go on working without the menus: a click takes a thing as ever, only then its handles show; Esc lets go of it, the next Esc brings the menus.
+//   On foot, while the mouse is caught and looks about: nothing can be clicked, so the menus fade after two and a half seconds, until the mouse is free.
 //   Something is dragged, turned, drawn: library and windows are gone until the button is let go. Something is in the hand to be set: they are a breath of
 //      themselves while the pointer is over the garden, and there again when it comes back to them. A slider in the properties moves: only the library goes.
 //   The hiding itself is one rule for all children of the 3D view's panel (shell/css/gg_menue.css) – a window added later needs nothing.
@@ -20,7 +21,17 @@ export const GGNUR = (() => {
     ok = v => v === null || (!!v && v.v === 1 && typeof v.fuss === 'boolean');
   if (!SAVE.keys().some(k => k.key === KEY))
     SAVE.key(KEY, { owner: 'Garten gestalten: zu Fuß ohne Menüs', kind: 'json', def: null, check: ok });
-  const S = { planen: false, fuss: false, el: null, ruhe: 0, war: null, greif: false, sel: null, welt: 'planen' };
+  const S = {
+    planen: false,
+    fuss: false,
+    el: null,
+    ruhe: 0,
+    war: null,
+    greif: false,
+    sel: null,
+    welt: 'planen',
+    geht: 0,
+  };
   const body = document.body;
   try {
     const v = SAVE.get(KEY);
@@ -178,6 +189,13 @@ export const GGNUR = (() => {
     if (acc < 0.1) return;
     acc = 0;
     male();
+    // on foot the mouse looks, it cannot click anything: the menus fade until it is free again (Alt, Esc) – the words of the hint and what one can do here stay
+    const geht = GG.ansichtNow() === 'fuss' && !!document.pointerLockElement && !S.war && !besetzt(),
+      jetzt = performance.now();
+    if (!geht) S.geht = 0;
+    else if (!S.geht) S.geht = jetzt;
+    const f = geht && jetzt - S.geht > 2500 ? '1' : '';
+    if ((body.dataset.gggeht || '') !== f) body.dataset.gggeht = f;
     if (Z.weg === 'setzt' && !GG.armiert) wieder(60);
     if (S.war && S.el && performance.now() > S.ruhe) {
       if (S.el.classList.contains('wort')) wach(false);
@@ -211,7 +229,7 @@ export const GGNUR = (() => {
       weg('');
       if (d && d.on) male();
       else {
-        body.dataset.ggnur = body.dataset.gggreif = '';
+        body.dataset.ggnur = body.dataset.gggreif = body.dataset.gggeht = '';
         S.greif = false;
         if (S.el) S.el.hidden = true;
       }
