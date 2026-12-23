@@ -462,6 +462,58 @@ export const GBBBAU = (() => {
         );
         m2 += ((q - p) / Math.cos(Math.atan(tan))) * (i1 - i0);
       }
+      // the gables above the walls: insulated and lined in the same plane, over the king post
+      const l = 0.012, // the boards
+        d = 0.018, // the strips over every joint
+        decke = b => zu(b) - 0.014,
+        zw = k => B.zf + B.WALLS[k].top - 0.002,
+        seiten = R.ax === 'y' ? ['h', 'v'] : ['l', 'r'], // the walls across the roof's axis, and those along it
+        laengs = R.ax === 'y' ? ['l', 'r'] : ['h', 'v'],
+        B0 = R.kind === 'sattel' ? [-b1, 0, b1] : [-b1, b1];
+      for (const [n, k] of seiten.entries()) {
+        const z0 = zw(k),
+          oben = B0.map(b => [b, Math.max(z0, decke(b))]),
+          hoch = Math.max(...oben.map(p => p[1])) - z0,
+          a = n ? i1 - l : i0;
+        K.phase(6);
+        K.teil('Innenverkleidung', k);
+        if (hoch > 0.05) {
+          // (a side that begins at the wall's top has no edge of its own)
+          const unten = [
+            [-b1, z0],
+            [b1, z0],
+          ].filter(p => !oben.some(q => q[0] === p[0] && q[1] - z0 < 1e-3));
+          K.prism('schal', R.ax, a, a + l, [...unten, ...oben.slice().reverse()], { cast: false });
+          m2 += b1 * hoch; // (a triangle, over a ridge or up to the high side)
+        }
+        // a strip where they meet the ceiling
+        for (let i = 1; i < oben.length; i++) {
+          const [p, q] = [oben[i - 1], oben[i]],
+            t = n ? i1 - l - d : i0 + l;
+          K.prism('holz', R.ax, t, t + d, [[p[0], p[1] - 0.045], [q[0], q[1] - 0.045], q, p], { cast: false });
+        }
+      }
+      // … and along the eaves, over the gap between the wall's boards and the ceiling
+      for (const [n, k] of laengs.entries()) {
+        const b = n ? b1 - l - d : -b1 + l,
+          z1 = Math.min(decke(b), decke(b + d)),
+          z0 = Math.min(zw(k), z1) - 0.035;
+        K.teil('Innenverkleidung', k);
+        if (R.ax === 'y') K.box('holz', b, b + d, i0 + l, i1 - l, z0, z1, 'y', { cast: false });
+        else K.box('holz', i0 + l, i1 - l, b, b + d, z0, z1, 'x', { cast: false });
+      }
+    }
+    // a skirting board round the floor, open at the doors
+    for (const k of ['v', 'h', 'l', 'r']) {
+      const Wl = B.WALLS[k],
+        a1 = (Wl.run === 'x' ? hw : hd) - T - 0.012,
+        L = (B.OPS[k] || [])
+          .filter(op => op.lw || op.s <= B.zf + 0.06)
+          .map(op => ({ a0: op.a0 - 0.05, a1: op.a1 + 0.05, s: B.zf, h: op.h }));
+      K.phase(6);
+      K.teil('Innenverkleidung', k);
+      for (const [p, q] of felder(-a1, a1, B.zf + 0.002, B.zf + 0.062, L))
+        w('holz', Wl, p, q, T + 0.012, T + 0.026, B.zf + 0.002, B.zf + 0.062, Wl.run, { cast: false });
     }
     K.fl('Wände', 'Dämmung aus Holzfaser, 6 cm', r2(m2));
     K.fl('Wände', 'Innenverkleidung (Profilbretter 12 mm)', r2(m2));

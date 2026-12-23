@@ -19,6 +19,8 @@ aber ein besseres Aussehen, Langlebigkeit, höhere Qualität …“ Auftrag: `do
   und Nägeln unter Dachlatten, Gehwegplatten und Windanker, eine Bank aus Resten. Solide – gehobelte Bretter, weiße Kanten, Schindeln mit eigener Dicke oder
   Wellblech in echten Wellen, Zinkrinne. Oben – Sockel aus Feldsteinen auf Betonstreifen mit Kies ringsum, Ziegel mit runden
   Schwänzen, jeder in seinem Rot, Firstziegel in Mörtel, Bretter einzeln überlappt mit Schattenfuge, Gesims über Fenstern und Türen, Kupfer, Eichenfass, Hahn.
+- **Auch drinnen:** Einfach zeigt die rohe Rückseite der Bretter, Solide gehobeltes Holz, ab Hochwertig sind Wände, Giebel und Dach mit Profilbrettern verkleidet, mit Leisten über
+  jeder Fuge und einer Fußleiste.
 - **Von Hand Gewähltes bleibt** und steht mit Schloss darunter; ein Klick löst es.
 - **„Was du dafür bekommst“** (aufklappen): wohin das Geld geht (ein Balken), die vier Stufen nebeneinander (Material, Stunden, mit Firma, Jahre je Bauteil, Pflege, mit
   `natur-last` auch Schnee und Sturm), woher die Zahlen kommen, Stand der Preise.

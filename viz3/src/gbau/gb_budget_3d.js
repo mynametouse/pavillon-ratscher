@@ -6,7 +6,7 @@
 // on a door leaf – they turn with it.
 import * as THREE from 'three';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { ANISO, pbrMat, plain, TEXMAN } from '../core/assets.js';
+import { ANISO, dimIndoor, pbrMat, plain, TEXMAN } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
 import { boardMat } from '../garden/site_base.js';
 import { GBBDAT } from './gb_budget_daten.js';
@@ -43,6 +43,7 @@ export const GBB3D = (() => {
       rough: q.rauh / A.r,
       env: 0.7,
       fallback: hex,
+      tile: q.eng && TEXMAN[foto].tile ? TEXMAN[foto].tile.map(v => v * q.eng) : undefined, // narrower boards than in the photo
     });
     m.name = 'boards';
     return m;
@@ -250,6 +251,20 @@ export const GBB3D = (() => {
         const q = GBBDAT.brett(F, o.qHolz);
         MC[k] = brettMat(q.hex, key === 'fassV', GBBDAT.foto(o), q);
       }
+      return MC[k];
+    }
+    // inside, as long as nothing lines the walls: the backs of the boards and the roof's underside – rough spruce, or planed Douglas fir and larch
+    if (key === 'schal' && o && !o.qDaemm && o.wand !== 'glas' && o.form !== 'giebel' && GBBDAT.hat(o)) {
+      const roh = o.qHolz === 'fichte',
+        k = 'schal:' + (roh ? 'roh' : 'hobel');
+      if (!MC[k])
+        MC[k] = dimIndoor(
+          roh
+            ? brettMat(0xb0946a, true, 'weatherwood', { wear: 0.2, rauh: 0.96, eng: 0.5 })
+            : brettMat(0xc99e68, true, 'larch', { wear: 0.05, rauh: 0.82 }),
+          0.62,
+          0.5
+        );
       return MC[k];
     }
     if (key === 'dach_ziegel' && o && o.qDeck === 'biber') return gemalt(MC, 'biber', 512, 0.88);
