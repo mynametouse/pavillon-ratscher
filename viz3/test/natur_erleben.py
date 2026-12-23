@@ -81,7 +81,7 @@ with lib.browser() as b:
     E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-gplan-v1'); document.querySelectorAll('#toast').forEach(e => e.style.visibility = 'hidden'); 0")
     E('GAME.setView3(false); 0')
     # (a frozen page skips dissolves and ways in – here they are what is looked at)
-    E('BLENDE.S.immer = true; window.GGHINEIN && (GGHINEIN.S.immer = true); 0')
+    E('BLENDE.S.immer = GGABEND.S.immer = true; window.GGHINEIN && (GGHINEIN.S.immer = true); 0')
     steps(20); lib.settle_light(pg)
     print('modules', E("[!!window.GGRUNDGANG, !!window.BLENDE, !!window.GGVERWEILEN]"), flush=True)
 
@@ -101,6 +101,11 @@ with lib.browser() as b:
             if s['art'] != q[0]: ck(f'{prefix}: picture {i} is {q[0]}', False, json.dumps(s)); break
             zeit.append(J('[CLOCK.t % 1440, DN.state ? DN.state.sunEl : null]'))
             letzte = 0
+            if q[0] == 'licht' and prefix == 'r':
+                # the lights come on one after the other
+                Li = []
+                for _ in range(22): Li.append(E('GGABEND.S.lampen')); steps(5)
+                letzte = 5.5; print('      lamps, four times a second', Li, flush=True); ck('the lights come on one after the other, not all at once', Li[0] <= 1 and max(Li) >= 5 and len(set(Li)) >= 4, json.dumps(Li))
             for a in bilder:
                 k = max(0, int((a * q[2] - letzte) / 0.05)); letzte = a * q[2]; steps(k)
                 soll = J(f"(() => {{ const S = GGRUNDGANG.S, c = S.film[S.i].kam(S.u); return {{ c, k: EL.kam(), innen: PLAY.indoors ? !!PLAY.indoors() : null, mode: GAME.P.mode, xy: [GAME.P.x, GAME.P.y] }}; }})()")
