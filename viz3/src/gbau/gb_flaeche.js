@@ -282,7 +282,7 @@ export const GBFLAECHE = (() => {
       S.forEach((q, j) => {
         if (q.tri.length) K.netz('weg_feld' + (j + 1), { pos: q.pos, nor: q.nor, tri: q.tri, uv: q.uv });
       });
-      K.fl('Garten', 'Findlinge und Natursteine 20 bis 60 cm', Q.steine.length, 'Stück');
+      K.fl('Garten', `Findlinge und Natursteine 20 bis ${fels ? 100 : 60} cm`, Q.steine.length, 'Stück');
     }
     if (gemuese) {
       for (const p of Q.pflanzen) K.pflanze(p.art, [p.x, p.y, 0.03 + hoch(p.d)], p.h, p.k);

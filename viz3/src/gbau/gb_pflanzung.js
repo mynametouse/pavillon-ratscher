@@ -75,7 +75,8 @@ export const GBPFLANZUNG = (() => {
       saum: ['thymian', 'steinkraut', 'blauschwingel', 'thymian'],
       streu: ['zierlauch'],
       streuJe: 0.35,
-      stein: 0.5,
+      stein: 0.85,
+      fels: 1.55, // real boulders, half a metre to a metre across
       luft: 0.5, // half of the drifts' places stay gravel
     },
   };
@@ -204,6 +205,7 @@ export const GBPFLANZUNG = (() => {
     for (const q of O) q.t = tiefe(q);
     // boulders first (a rock garden, here and there in the shade): in twos and threes, one big one with smaller ones leaning at it
     const steine = [],
+      gf = S.fels || 1,
       nG = S.stein ? clamp(round((min(F, 90) * S.stein) / 2.2), 1, 18) : 0;
     for (let i = 0; i < nG; i++) {
       let b = null,
@@ -224,7 +226,8 @@ export const GBPFLANZUNG = (() => {
         a0 = rnd(i, k + 107) * 6.283;
       let r0 = 0;
       for (let j = 0; j < m; j++) {
-        const a = (j ? 0.09 + 0.1 * rnd(i * 7 + j, k + 109) : 0.2 + 0.13 * rnd(i, k + 111)) * g,
+        const a =
+            (j ? (0.09 + 0.1 * rnd(i * 7 + j, k + 109)) * (0.6 + 0.4 * gf) : (0.2 + 0.13 * rnd(i, k + 111)) * gf) * g,
           w = a0 + j * 2.2 + rnd(i * 7 + j, k + 113),
           x = b.x + (j ? Math.cos(w) * (r0 + a) * 0.92 : 0),
           y = b.y + (j ? Math.sin(w) * (r0 + a) * 0.92 : 0),

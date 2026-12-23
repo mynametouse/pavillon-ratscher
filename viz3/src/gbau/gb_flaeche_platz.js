@@ -13,7 +13,7 @@ export const GBFLPLATZ = (() => {
     r1 = v => round(v * 10) / 10,
     r2 = v => round(v * 100) / 100;
   const BELAEGE = [
-      { id: 'platten', name: 'Naturstein', text: 'gebrochene Platten, dem Bogen angepasst, Kraut in den Fugen' },
+      { id: 'platten', name: 'Naturstein', text: 'gebrochene Platten, dem Bogen angepasst, Thymian in den Fugen' },
       { id: 'kies', name: 'Kies', text: 'rund und hell, der Regen versickert' },
       { id: 'splitt', name: 'Splitt', text: 'kantig und fest, Stühle stehen gut darauf' },
       { id: 'holz', name: 'Holzdeck', text: 'Lärchendielen, am Rand im Bogen gesägt' },
@@ -119,9 +119,61 @@ export const GBFLPLATZ = (() => {
         y = B[2] + (B[3] - B[2]) * rnd(i, k + 132);
       if (abstand(P, x, y) < 0.02 || R.some(Q => drin(Q, x, y))) continue;
       const a = rnd(i, k + 133) * 2 * PI;
-      GBWEG.buschel(S, x, y, Math.cos(a), Math.sin(a), i * 11 + 900, 0.062, 2 + floor(rnd(i, k + 134) * 3));
+      GBWEG.buschel(
+        S,
+        x,
+        y,
+        Math.cos(a),
+        Math.sin(a),
+        i * 11 + 900,
+        0.07 + 0.035 * rnd(i, k + 135),
+        2 + floor(rnd(i, k + 134) * 3)
+      );
     }
     GBWEG.ablegen(K, 'weg_lose', S);
+  }
+  // small cushions: thyme that has crept into the joints of the slabs (R), a few of them and tufts of blue fescue at the rim of a gravel place – one
+  // walks round them, and where one steps on the thyme it smells
+  function polster(K, P, A, k, R, je) {
+    const B = GBFORM.kasten(P),
+      L = [],
+      n = min(60, round(A * je));
+    for (let i = 0; i < n * 14 && L.length < n; i++) {
+      const x = B[0] + (B[1] - B[0]) * rnd(i, k + 171),
+        y = B[2] + (B[3] - B[2]) * rnd(i, k + 172),
+        d = abstand(P, x, y);
+      // (in the joints everywhere, more of them towards the rim; on gravel only along the rim)
+      if (d < 0.03 || (R ? rnd(i, k + 173) > 0.25 + 0.75 * Math.exp(-d / 0.6) : d > 0.24)) continue;
+      if (R && R.some(Q => drin(Q, x, y))) continue;
+      // two or three beside each other, then none for a while
+      const nah = L.reduce((m, q) => min(m, hypot(q.x - x, q.y - y)), 9);
+      if (nah < 0.11 || (nah > 0.3 && nah < 0.75)) continue;
+      const gras = !R && rnd(i, k + 174) < 0.3;
+      L.push({
+        art: gras ? 'blauschwingel' : 'thymian',
+        x: r2(x),
+        y: r2(y),
+        z: R ? 0.034 : 0.02,
+        h: gras ? 0.6 + 0.3 * rnd(i, k + 175) : (R ? 0.36 : 0.5) + 0.36 * rnd(i, k + 175),
+        k: i * 7 + k,
+      });
+    }
+    if (!L.length) return;
+    K.P.push({
+      t: 'gruen',
+      m: 'gruen',
+      ph: 0,
+      c: [0, 0, 0.1],
+      r: hypot(B[1] - B[0], B[3] - B[2]) / 2,
+      fein: 1,
+      liste: L,
+    });
+    K.fl(
+      'Garten',
+      R ? 'Sandthymian für die Fugen, 9-cm-Topf' : 'Thymian und Blauschwingel für den Rand, 9-cm-Topf',
+      L.length,
+      'Stück'
+    );
   }
   // a low deck: boards along x (their photo in metres), sawn along the curve, bent boards round it, dark below
   function deck(K, P, zt) {
@@ -209,11 +261,13 @@ export const GBFLPLATZ = (() => {
       });
       const R = platten(K, P, k, kante ? 0.026 : 0.034);
       fugen(K, P, R, A, k, kante ? 0.45 : 1);
+      if (!o.skizze) polster(K, P, A, k, R, kante ? 0.8 : 1.6);
       K.fl('Garten', 'Natursteinplatten 3–5 cm, unregelmäßig gebrochen', r1(A * 0.93), 'm²');
       K.fl('Garten', 'Wegesplitt 2/5 als Bett, 4 cm', r2(A * 0.04), 'm³');
       B.info = { platz: { flaeche: r1(A), art, platten: R.length } };
     } else {
       GBWEG.belag(K, P, art, { rand: rd, k });
+      if (!o.skizze && !kante) polster(K, P, A, k, null, 0.9);
       K.fl(
         'Garten',
         art === 'splitt' ? 'Wegesplitt 5/8, 4 cm' : 'Wegekies 8/16, 5 cm',

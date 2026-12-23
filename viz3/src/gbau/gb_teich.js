@@ -242,18 +242,51 @@ export const GBTEICH = (() => {
         }
         return [v[0] * r * a, v[1] * r * b, v[2] * r * h];
       },
-      netz = [];
+      netz = [],
+      V = [];
     S.st++;
     const setz = (p, q) => {
-      const X = x + p[0] * co - p[1] * si,
-        Y = y + p[0] * si + p[1] * co,
-        l = hypot(...q) || 1;
-      S.pos.push(X, Y, z + p[2]);
-      S.nor.push((q[0] * co - q[1] * si) / l, (q[0] * si + q[1] * co) / l, q[2] / l);
-      // the photo laid over it from above and from the side (metres)
-      S.uv.push(X + p[2] * 0.7 * cos(w), Y + p[2] * 0.7 * sin(w));
-      return S.n++;
+      const l = hypot(...q) || 1;
+      V.push([
+        x + p[0] * co - p[1] * si,
+        y + p[0] * si + p[1] * co,
+        z + p[2],
+        (q[0] * co - q[1] * si) / l,
+        (q[0] * si + q[1] * co) / l,
+        q[2] / l,
+      ]);
+      return V.length - 1;
     };
+    // the photo lies on it in metres, from above or from the side a triangle faces: nowhere drawn out long (that would look like the grain of wood);
+    // where two of them meet the corners are there twice
+    const da = new Map(),
+      dreieck = (i, j, m) => {
+        const A = V[i],
+          B = V[j],
+          C = V[m],
+          ux = B[0] - A[0],
+          uy = B[1] - A[1],
+          uz = B[2] - A[2],
+          vx = C[0] - A[0],
+          vy = C[1] - A[1],
+          vz = C[2] - A[2],
+          nx = Math.abs(uy * vz - uz * vy),
+          ny = Math.abs(uz * vx - ux * vz),
+          nz = Math.abs(ux * vy - uy * vx),
+          bild = nz > 0.8 * max(nx, ny) ? 0 : nx > ny ? 1 : 2;
+        for (const q of [i, j, m]) {
+          const key = q * 3 + bild;
+          let e = da.get(key);
+          if (e === undefined) {
+            const P = V[q];
+            S.pos.push(P[0], P[1], P[2]);
+            S.nor.push(P[3], P[4], P[5]);
+            S.uv.push(bild === 1 ? P[1] : P[0], bild ? P[2] * 1.05 + k * 0.37 : P[1]);
+            da.set(key, (e = S.n++));
+          }
+          S.tri.push(e);
+        }
+      };
     for (const e of R) {
       const Z = [];
       for (let i = 0; i < n; i++) {
@@ -276,11 +309,16 @@ export const GBTEICH = (() => {
           q = (i + 1) % n,
           sch = j % 2;
         // (every other ring is turned by half a step)
-        if (!sch) S.tri.push(o[i], o[q], p[i], o[q], p[q], p[i]);
-        else S.tri.push(o[i], o[q], p[q], o[i], p[q], p[i]);
+        if (!sch) {
+          dreieck(o[i], o[q], p[i]);
+          dreieck(o[q], p[q], p[i]);
+        } else {
+          dreieck(o[i], o[q], p[q]);
+          dreieck(o[i], p[q], p[i]);
+        }
       }
     const o = netz[netz.length - 1];
-    for (let i = 0; i < n; i++) S.tri.push(o[i], o[(i + 1) % n], t);
+    for (let i = 0; i < n; i++) dreieck(o[i], o[(i + 1) % n], t);
   }
 
   // ---------------- what grows in and at the water: plain versions of the kinds, only where the plants' own file (gb_gruen_arten.js) does not know them ----------------
