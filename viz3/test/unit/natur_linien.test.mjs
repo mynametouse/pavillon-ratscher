@@ -278,7 +278,17 @@ test('a hedge of cut wood keeps between its stakes and below its height; a band 
   assert.ok(pruefeNetz(p, 'benjes').falsch < 0.01 * (p.pos.length / 9) && tris(B) < 36000, String(tris(B)));
   assert.ok(B.parts.some(q => q.ph === 1 && q.bt === 'Hecke'), 'the stakes come first');
   const V = GBBAU.build('hecke-frei', { f: { ...S, b: 0.45 }, hecke: 'lavendel' }), g = V.parts.find(q => q.t === 'gruen');
-  assert.ok(g.liste.length > 32 && g.liste.length < 60 && g.liste.every(e => e.art === 'lavendel' && abstandZug(W, e.x, e.y) < 0.12), String(g.liste.length));
+  assert.ok(g.liste.length > 32 && g.liste.length < 70 && g.liste.every(e => e.art === 'ln_lavendel' && abstandZug(W, e.x, e.y) < 0.12), String(g.liste.length));
+  // no two alike: strong and weak ones; through the year buds in June, violet in July, cut in September, never gone
+  const H = g.liste.map(e => e.h);
+  assert.ok(Math.max(...H) > 1.5 * Math.min(...H) && new Set(H.map(h => h.toFixed(2))).size > 15, H.map(h => h.toFixed(2)).join());
+  const n = tag => GBGRUEN.netz(g.liste, { tag, fein: g.fein }), J = n(195), farbe = N => { let v = 0; for (let i = 0; i < N.col.length; i += 4) if (N.col[i + 2] > 1.25 * N.col[i + 1] && N.col[i + 2] > 1.15 * N.col[i]) v++; return v / (N.col.length / 4); };
+  for (const tag of [20, 100, 155, 195, 258, 340]) for (const N of [n(tag)]) assert.ok([N.pos, N.nor, N.uv, N.col].every(a => a.every(Number.isFinite)), 'every corner is a number, day ' + tag);
+  assert.ok(farbe(J) > 0.12 && farbe(n(20)) < 0.01 && farbe(n(258)) < 0.01, [J, n(20), n(258)].map(N => farbe(N).toFixed(3)).join());
+  assert.ok(n(155).idx.length > n(258).idx.length * 1.5 && n(20).idx.length > 9000, 'stalks in June, only the cushions after the cut');
+  let spitze = 0;
+  for (let i = 1; i < J.pos.length; i += 3) spitze = Math.max(spitze, J.pos[i]);
+  assert.ok(spitze > 0.42 && spitze < 0.95 && J.idx.length / 3 < 42000, [spitze, J.idx.length / 3].join());
   for (const X of [B, V]) assert.ok(GBLISTE.summe(X).alles > 40 && Object.keys(X.phasen).length === 2);
 });
 test('roses on a fence: at every third post, along the fence and over it, never across the gate', () => {

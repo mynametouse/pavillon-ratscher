@@ -1501,7 +1501,7 @@ export const GBGRUEN = (() => {
           dicht: A.dicht,
           jahr,
         };
-      BAU[A.bau](G, Q, R, s, A, clamp(o.fein ?? 1, 0.25, 1));
+      (A.baue || BAU[A.bau])(G, Q, R, s, A, clamp(o.fein ?? 1, 0.25, 1)); // natur-linien: a kind may bring its own builder
     }
     return o.G ? G : fertig(G);
   }
