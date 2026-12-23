@@ -870,7 +870,8 @@ export const BACHDINGE = h => {
     B.drape = true;
     B.bare = false;
     B.top = 1.5;
-    B.info = { ufer: { lampen, frei: S } };
+    // (a hand more round the lights: no tuft stands before a flame)
+    B.info = { ufer: { lampen, frei: S.map(q => [q[0], q[1], q[2] + 0.17]) } };
   }
   // ---------------------------------------------------------------- the entries ----------------------------------------------------------------
   const { steinWahl, lichtWahl } = h,
