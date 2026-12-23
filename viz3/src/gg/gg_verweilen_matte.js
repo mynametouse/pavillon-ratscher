@@ -112,6 +112,9 @@ export const GGMATTE = (() => {
         q.fillStyle = c;
         q.fillRect(0, (y - 0.075) * h, w, 0.15 * h);
       }
+      // the holes of a button
+      q.fillStyle = '#33291d';
+      q.fillRect(w * 0.75, (FELD.knopf - 0.075) * h, w * 0.25, 0.15 * h);
     },
     rampe = () => bildAus(128, 32, rampeMalen);
   // skin, rope, steel, horn: one material with this picture
@@ -242,20 +245,13 @@ export const GGMATTE = (() => {
       L = K.liegend(),
       bunt = stoffBunt(),
       // skin and buttons in one mesh
-      kn = L.knoepfe.map(({ p, n: nn }) => {
-        const a = [0, 0.0016, 0.0032].map((h, k) => ({
-          p: [0, 1, 2].map(i => p[i] + nn[i] * h),
-          a: [0.0056, 0.0062, 0.0001][k],
-          b: [0.0056, 0.0062, 0.0001][k],
-          u: k / 2,
-        }));
-        return feldUv(K.rohr(a, [1, 0, 0], { seg: 10 }), FELD.knopf);
-      }),
+      knopf = K.knopf(),
       hv = K.zusammen([L.haut]);
     // the ramp lies in the upper half of the picture
     for (let i = 1; i < hv.uv.length; i += 2) hv.uv[i] = 0.75;
+    for (let i = 1; i < knopf.uv.length; i += 2) knopf.uv[i] = 1 - FELD.knopf;
     // feet, buttons and, last, the arm: it is left out while the hands hold the book (arm)
-    const kz = K.zusammen(kn),
+    const kz = K.zusammen(L.knoepfe.map(M => K.gestellt(knopf, M))),
       nF = L.ohneArm.haut,
       alles = K.zusammen([hv, kz]);
     alles.idx = Uint32Array.from([

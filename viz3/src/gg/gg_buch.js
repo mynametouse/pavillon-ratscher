@@ -746,6 +746,11 @@ export const GGBUCH = (() => {
       // the first quiet moment: hands, covers and the shader program are made ready
       ruhT += dt;
       if (!S.fertig && VW.ruht && ruhT > 1.4) vorbereiten();
+      // the book is closed, the lantern still there: it goes on with the evening
+      if (LAT && (kerzeT += dt) > 0.5) {
+        kerzeT = 0;
+        laterne(true, DN.sky(DN.jdOf(CLOCK.t)).sunEl < (LAT.an ? 1.2 : 0.5));
+      }
       return;
     }
     if (S.auf < 1 || S.geht) {

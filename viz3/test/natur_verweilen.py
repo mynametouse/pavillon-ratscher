@@ -228,7 +228,9 @@ def main():
                 E("NV.zeit(22.1)")
                 lib.settle_light(pg)
                 steps(20, 0.1)
-                ck('in the evening a candle stands beside the reader', E("GGBUCH.S.kerze") and E("GGBUCH.offen"))
+                ck('in the evening a light falls on the pages', E("GGBUCH.S.kerze") and E("GGBUCH.offen"))
+                la = J("(() => { const g = GAME.scene.children.find(c => c.userData && c.userData.ding === 'laterne-haken'); if (!g) return null; g.updateMatrixWorld(true); const v = g.localToWorld(GAME.cam.position.clone().set(0.11, 0.86, 0)), d = v.distanceTo(GAME.cam.position), n = v.project(GAME.cam); return { x: +n.x.toFixed(2), y: +n.y.toFixed(2), z: +n.z.toFixed(3), d: +d.toFixed(2) }; })()")
+                ck('… from a lantern one sees: on its hook beside the book, lit', E("GGBUCH.stand().laterne") == 'an' and la and 0.5 < abs(la['x']) < 0.98 and abs(la['y']) < 0.8 and la['d'] < 1.5, json.dumps([E("GGBUCH.stand().laterne"), la]))
                 bild('buch_kerze')
                 print('READING', json.dumps(J("({ calls: GAME.R.info.render.calls, programs: NV.progs(), bilder: GGBUCH.TEX.size, ms: GGBUCH.S.ms, malMs: GGBUCH.S.malMs, hell: GGBUCH.S.hell })")), 'programs before', p0, flush=True)
                 E(f"CLOCK.t = {t1}; DN.update(true)")
@@ -388,6 +390,7 @@ def main():
                 pg.keyboard.press('q')
                 steps(8)
                 ck('Q gets one up', E("!PLAY.seat && !document.body.dataset.ruhe"))
+                ck('… and the lantern goes with the reader', E("GGBUCH.stand().laterne === null && !GAME.scene.children.some(c => c.userData && c.userData.ding === 'laterne-haken')"))
             p1 = E("NV.progs()")  # (what a seat somewhere else shows has nothing to do with resting)
             # ---------------- a seat of today: the same rest there ----------------
             if teil('heute'):
