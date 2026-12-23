@@ -223,7 +223,7 @@ export const TUT = (() => {
     hEl.textContent = 'Willkommen im Garten bei Ratscher!';
     S.t = '';
     tEl.innerHTML =
-      'Hier gehst du durch Falkos Garten mit dem geplanten Pavillon, redest mit den Nachbarn Hubert und Ronald, erledigst Aufgaben und ' +
+      'Hier gehst du durch Falkos Garten, wie er heute ist, redest mit den Nachbarn Hubert und Ronald, erledigst Aufgaben und ' +
       'besuchst das Dorf. Eine kurze Einführung zeigt dir in etwa zwei Minuten, wie alles geht.';
     sk.textContent = 'Selbst erkunden';
     sk.hidden = false;

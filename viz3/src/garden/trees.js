@@ -21,6 +21,9 @@ import { STREAM } from './stream_geo.js';
 import { GEO_REAL, inLake, PATHS, S0 } from './env.js';
 import { inLocal } from './site_base.js';
 import { LAGE } from '../core/gartenrahmen.js';
+import { BAUMARTEN } from './baum_arten.js'; // natur-baeume
+import { BAUMKRONE } from './baum_krone.js'; // natur-baeume
+import { BAUMLICHT } from './baum_licht.js'; // natur-baeume
 // lage: the site's border, its trees and the store at the south end are kept as drawn (SITE.garden, .trees, .garage); here they are where
 // they really lie (without ?lage=echt the very same lists)
 const echt = L => (LAGE.an && L ? L.map(p => LAGE.nach(p[0], p[1])) : L),
@@ -28,54 +31,45 @@ const echt = L => (LAGE.an && L ? L.map(p => LAGE.nach(p[0], p[1])) : L),
   STORE = echt(S0.garage);
 globalThis.EZ_TREE_BASE = BASE + 'tree/';
 globalThis.EZ_TREE_MANAGER = LM;
-const TREE_KINDS = [
-  { key: 'oakA', preset: 'Oak Medium', seed: 1201, tint: 0xbfd09a },
-  { key: 'oakB', preset: 'Oak Medium', seed: 77, tint: 0xc8d3a0 },
-  { key: 'ash', preset: 'Ash Medium', seed: 4242, tint: 0xc7d6a2 },
-  { key: 'aspen', preset: 'Aspen Medium', seed: 911, tint: 0xd2d9a6 },
-  {
-    key: 'apple',
-    preset: 'Oak Small',
-    seed: 3131,
-    tint: 0xb9cc8f,
-    mod: o => {
-      o.branch.angle['1'] = 62;
-      o.leaves.size = 1.9;
-      o.bark.type = 'willow';
+// natur-baeume (22.12.2026, Falko: „Jetzt sehen alle etwas trist und langweilig aus“): the kinds (garden/baum_arten.js), how a crown takes the light
+// (garden/baum_krone.js, once at the build) and how its leaves do (garden/baum_licht.js, in their material)
+const TREE_KINDS = BAUMARTEN.LISTE;
+const leafDepthMats = {},
+  LODK = {
+    get value() {
+      return VEG.lodK; // the render tier's factor on the levels' distances (render/render.js applyTier)
     },
-  },
-  { key: 'pine', preset: 'Pine Medium', seed: 555, tint: 0xffffff },
-  // the one tall, wide alder behind the washhouse (photos 7210, 7224, 7236 of 26.10.2026): a dense oval crown on a straight stem – built
-  // like the Dorflinde (world/village_props.js) from the large oak, more upright
-  {
-    key: 'alder',
-    preset: 'Oak Large',
-    seed: 2026,
-    tint: 0x98b682,
-    mod: o => {
-      Object.assign(o.branch.angle, { 1: 50, 2: 40, 3: 32 });
-      Object.assign(o.branch.children, { 0: 12, 1: 6, 2: 4 });
-      o.branch.start['1'] = 0.24;
-      o.branch.gnarliness['1'] = 0.05;
-      o.leaves.count = 16;
-      o.leaves.size = 4.8;
-      o.leaves.sizeVariance = 0.5;
-      o.leaves.start = 0.0;
-    },
-  },
-  // the hedge belts round the garden (photos 26.10.2026): hazel, field maple, elder – two bush shapes
-  { key: 'bushA', preset: 'Bush 1', seed: 501, tint: 0xc9d39a },
-  { key: 'bushB', preset: 'Bush 2', seed: 77, tint: 0xd3d49a },
-];
-const leafDepthMats = {};
+  };
 // feat/wetter: each leaf material built here is handed to TREEHOOK.leaf right after it is made, before anything draws it (the weather's
 // sway and snow – wetter/wx_wind.js; the garden planner's own kinds then share the garden's programs)
 export const TREEHOOK = { leaf: null };
+// natur-baeume: the material of leaves – how they take the light (BAUMLICHT, before every other patch), the garden's light, the weather's sway and
+// snow. One program for all of them, also for the leaves on the ground (garden/baum_boden.js: flach)
+export function blattStoff(map, color, { test = 0.5, px = 512, flach = 0 } = {}) {
+  const leaf = patchSV(
+    BAUMLICHT.blatt(
+      new THREE.MeshStandardMaterial({
+        color,
+        map,
+        alphaTest: test,
+        side: THREE.DoubleSide,
+        roughness: 0.8,
+        envMapIntensity: 0.6,
+        vertexColors: true,
+      }),
+      { px, flach, weit: LODK }
+    )
+  );
+  leaf.userData.leaf = true;
+  if (TREEHOOK.leaf) TREEHOOK.leaf(leaf); // feat/wetter
+  return leaf;
+}
 export function buildTreeKind(k) {
   const t = new Tree();
-  t.loadPreset(k.preset);
+  t.loadPreset(k.preset, true); // natur-baeume: generated once, below
   t.options.seed = k.seed;
   if (k.mod) k.mod(t.options);
+  if (BAUMARTEN.PLANER[k.key]) BAUMARTEN.PLANER[k.key](t.options); // natur-baeume: what is planted in the planner
   t.options.leaves.tint = k.tint;
   t.generate();
   const bg = t.branchesMesh.geometry,
@@ -85,20 +79,15 @@ export function buildTreeKind(k) {
   const bb = bg.boundingBox.clone().union(lg.boundingBox);
   const H = bb.max.y - Math.max(0, bb.min.y),
     Rr = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2;
-  // crown-shaped leaf normals (soft, volumetric shading instead of flat cards)
-  {
-    const p = lg.attributes.position,
-      c = lg.boundingBox.getCenter(new THREE.Vector3());
-    const n = new Float32Array(p.count * 3);
-    const v = new THREE.Vector3();
-    for (let i = 0; i < p.count; i++) {
-      v.set(p.getX(i) - c.x, (p.getY(i) - c.y) * 0.7 + (bb.max.y - bb.min.y) * 0.25, p.getZ(i) - c.z).normalize();
-      n[i * 3] = v.x;
-      n[i * 3 + 1] = v.y;
-      n[i * 3 + 2] = v.z;
-    }
-    lg.setAttribute('normal', new THREE.BufferAttribute(n, 3));
-  }
+  // natur-baeume: how much light comes to each place in the crown, worked out once – the leaves' normals (outwards, clump by clump, not one
+  // ball) and their greens, the shade on the boughs, the trunk's foot with its roots and its moss (k.look: a kind's own way)
+  const F = BAUMKRONE.licht(lg, k.look);
+  BAUMKRONE.laub(lg, F, k.look);
+  const fuss = (k.look && k.look.fuss) ?? BAUMKRONE.STANDARD.fuss;
+  BAUMKRONE.wurzel(bg, t.branchMeta, H, fuss, k.seed);
+  BAUMKRONE.rinde(bg, F, H, k.look);
+  BAUMKRONE.knoten(bg, t.branchMeta, H, k.look && k.look.knoten);
+  if (k.viertel != null) BAUMARTEN.viertel(lg, k.viertel); // (a quarter of a picture of four: the hedge)
   const om = t.branchesMesh.material,
     ol = t.leavesMesh.material;
   const bark = patchSV(
@@ -109,33 +98,67 @@ export function buildTreeKind(k) {
       roughnessMap: om.roughnessMap || null,
       aoMap: om.aoMap || null,
       roughness: 1,
-      envMapIntensity: 0.7,
+      envMapIntensity: 1.1, // natur-baeume: boughs in a light crown are brown, not black
+      vertexColors: true, // natur-baeume
     })
   );
-  const leaf = patchSV(
-    new THREE.MeshStandardMaterial({
-      color: ol.color,
-      map: ol.map,
-      alphaTest: Math.max(0.35, ol.alphaTest || 0.5),
-      side: THREE.DoubleSide,
-      roughness: 0.8,
-      envMapIntensity: 0.6,
-    })
-  );
-  leaf.userData.leaf = true;
-  if (TREEHOOK.leaf) TREEHOOK.leaf(leaf); // feat/wetter
-  if (!leafDepthMats[k.preset])
-    leafDepthMats[k.preset] = new THREE.MeshDepthMaterial({
+  const art = {
+    test: Math.max(0.35, ol.alphaTest || 0.5),
+    // (the kit's own twigs hold some thirty large leaves a card, the painted sprays some hundred: how far off they are still seen)
+    px:
+      k.viertel != null
+        ? 256
+        : /^laub_/.test(t.options.leaves.type)
+          ? 512
+          : t.options.leaves.type === 'pine'
+            ? 256
+            : 128,
+  };
+  const leaf = blattStoff(ol.map, ol.color, art);
+  // (natur-baeume: one a picture, not one a preset – the kinds of one preset wear different leaves)
+  const bild = t.options.leaves.type;
+  if (!leafDepthMats[bild])
+    leafDepthMats[bild] = new THREE.MeshDepthMaterial({
       depthPacking: THREE.RGBADepthPacking,
       map: ol.map,
       alphaTest: leaf.alphaTest,
     });
+  if (k.viertel != null) {
+    // (the stems in the leaves' mesh throw their shadow too: einNetz)
+    leafDepthMats[bild].onBeforeCompile = sh => {
+      sh.fragmentShader = sh.fragmentShader.replace(
+        '#include <map_fragment>',
+        '#include <map_fragment>\n if ( vMapUv.x > 1.5 ) diffuseColor.a = 1.0;'
+      );
+    };
+    leafDepthMats[bild].customProgramCacheKey = () => 'laub, holz';
+  }
   // V17g: the bark's levels of detail (barkLOD): without the twigs from 30 m, only the stem and the main boughs from 110 m
   const L = t.options.branch.levels,
     meta = t.branchMeta || [],
     bgMid = meta.length ? barkLOD(bg, meta, L >= 2 ? L - 1 : L, 0.5, 0.5) : bg,
     bgFar = meta.length ? barkLOD(bg, meta, Math.min(1, Math.max(0, L - 1)), 0.34, 0.4) : bg;
-  return { bg, bgMid, bgFar, lg, bark, leaf, depth: leafDepthMats[k.preset], H, R: Rr, items: [] };
+  if (meta.length && fuss > 0)
+    for (const [g, kSeg] of [
+      [bgMid, 0.5],
+      [bgFar, 0.4],
+    ])
+      BAUMKRONE.fuss(g, Math.max(3, Math.round(meta[0][2] * kSeg)), fuss);
+  return {
+    bg,
+    bgMid,
+    bgFar,
+    lg,
+    bark,
+    leaf,
+    depth: leafDepthMats[bild],
+    H,
+    R: Rr,
+    items: [],
+    hoch: k.hoch,
+    strauch: k.viertel != null,
+    eigen: () => blattStoff(ol.map, ol.color, art), // natur-baeume: the same leaves in a material of one's own (garden/laub_jahr.js)
+  };
 }
 // V17g: a coarser bark from the rings of the full model, so nothing moves when the level changes: branches up to maxLevel, of each about
 // kSec of its rings and kSeg of its sides (at least 3). The bark was the largest cost of a frame (the alder alone 10 000 triangles, drawn
@@ -143,8 +166,10 @@ export function buildTreeKind(k) {
 export function barkLOD(bg, meta, maxLevel, kSec, kSeg) {
   const P = bg.attributes.position.array,
     N = bg.attributes.normal.array,
+    C = bg.attributes.color ? bg.attributes.color.array : null, // natur-baeume
     pos = [],
     nor = [],
+    col = [],
     uv = [],
     idx = [];
   for (const [off, sec, seg, lv] of meta) {
@@ -158,6 +183,7 @@ export function barkLOD(bg, meta, maxLevel, kSec, kSeg) {
         const v = off + i * (seg + 1) + Math.round((k * seg) / ng);
         pos.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]);
         nor.push(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]);
+        if (C) col.push(C[v * 3], C[v * 3 + 1], C[v * 3 + 2]);
         uv.push(k / ng, m % 2);
       }
     }
@@ -172,16 +198,75 @@ export function barkLOD(bg, meta, maxLevel, kSec, kSeg) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  if (C) g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(idx);
   g.computeBoundingBox();
   g.computeBoundingSphere();
   return g;
 }
-// the leaf cards' levels: all near, a third (enlarged) from 30 m, a sixth (more enlarged) from 110 m – the same cards, a subset each
+// the leaf cards' levels: all near, not half of them (enlarged) from 30 m, a fifth (more enlarged) from 110 m – the same cards, a subset each.
+// natur-baeume: nothing jumps between them. Each card knows what becomes of it at the next level (attribute karte: its corner's way from the
+// card's middle, and 1 grows / −1 goes before 30 m, 2 / −2 before 110 m): the leaf material (garden/baum_licht.js) lets it grow or shrink on
+// the way there, tree by tree – a cell's levels change at the distance of its nearest edge, so each of its trees is there already
+const STUFEN = [
+  [0.45, 1.4],
+  [0.22, 1.96],
+];
 export function treeLeafLevels(K) {
-  if (!K.lgFar) K.lgFar = thinCards(K.lg, 0.35, 1.55);
-  if (!K.lgFar2) K.lgFar2 = thinCards(K.lg, 0.17, 2.1);
+  if (!K.lgFar) K.lgFar = thinCards(K.lg, ...STUFEN[0]);
+  if (!K.lgFar2) K.lgFar2 = thinCards(K.lg, ...STUFEN[1]);
+  // (the same corners in every level: only where they lie differs – the rest is there once)
+  for (const g of [K.lgFar, K.lgFar2])
+    for (const n of ['normal', 'uv', 'color']) if (K.lg.attributes[n]) g.setAttribute(n, K.lg.attributes[n]);
+  if (!K.lg.attributes.karte)
+    [K.lg, K.lgFar].forEach((g, st) => {
+      const P = g.attributes.position,
+        ix = K.lg.index.array,
+        A = new Float32Array(P.count * 4);
+      for (let q = 0; q < ix.length / 6; q++) {
+        const i0 = ix[q * 6],
+          m = [0, 0, 0];
+        for (let k = 0; k < 4; k++)
+          ((m[0] += P.getX(i0 + k) / 4), (m[1] += P.getY(i0 + k) / 4), (m[2] += P.getZ(i0 + k) / 4));
+        for (let k = 0; k < 4; k++)
+          A.set(
+            [
+              P.getX(i0 + k) - m[0],
+              P.getY(i0 + k) - m[1],
+              P.getZ(i0 + k) - m[2],
+              zufallKarte(q) > STUFEN[st][0] ? -1 - st : 1 + st,
+            ],
+            (i0 + k) * 4
+          );
+      }
+      g.setAttribute('karte', new THREE.BufferAttribute(A, 4));
+    });
   return [K.lg, K.lgFar, K.lgFar2];
+}
+// natur-baeume: a shrub's thin stems and its leaves in one mesh – half the draw calls of the hedge, and the stems sway with the leaves. The stems come
+// first in the index (userData.holz entries: garden/laub_jahr.js draws them alone in winter), beside the picture (uv.x + 2: garden/baum_licht.js)
+function einNetz(bg, lg) {
+  const nb = bg.attributes.position.count,
+    nl = lg.attributes.position.count,
+    G = new THREE.BufferGeometry();
+  for (const [n, k] of [
+    ['position', 3],
+    ['normal', 3],
+    ['uv', 2],
+    ['color', 3],
+    ['karte', 4],
+  ]) {
+    const A = new Float32Array((nb + nl) * k);
+    if (bg.attributes[n]) A.set(bg.attributes[n].array);
+    if (lg.attributes[n]) A.set(lg.attributes[n].array, nb * k);
+    if (n === 'uv') for (let i = 0; i < nb; i++) A[i * 2] += 2;
+    G.setAttribute(n, new THREE.BufferAttribute(A, k));
+  }
+  G.setIndex([...bg.index.array, ...Array.from(lg.index.array, v => v + nb)]);
+  G.userData.holz = bg.index.count;
+  G.computeBoundingBox();
+  G.computeBoundingSphere();
+  return G;
 }
 export const TREES = {};
 const treeTrunks = [];
@@ -199,9 +284,12 @@ const baumReg = idx => {
   return BAUMREG.get(idx);
 };
 const GLBT = { fir: [], smalltree: [] };
+// natur-baeume: every tree and shrub of the garden as it was planted, { kind, x, y, h, r, phEnd, idx } – what lies under them follows it
+export const BAUMLISTE = [];
 // phEnd: the tree is there until that construction phase only (a tree of today where the plan builds) – own group, collider until then
 // idx: the index of a tree of today in S0.trees (garten-bestand: BAUMREG)
 function addTreeInst(kind, x, y, h, r, phEnd, idx) {
+  BAUMLISTE.push({ kind, x, y, h, r, phEnd, idx });
   const reg = baumReg(idx);
   if (phEnd != null && TREES[kind]) {
     TREES[kind].items.push([x, y, h, r, phEnd, idx]);
@@ -209,13 +297,21 @@ function addTreeInst(kind, x, y, h, r, phEnd, idx) {
     return;
   }
   if (kind === 'pine' && MODELS.fir) {
-    GLBT.fir.push({ x, y, s: (h / 14.08) * rr(0.95, 1.05), inst: reg && reg.inst });
+    GLBT.fir.push({ x, y, rot: eigenheit(x, y, 4) * 6.283, s: (h / 14.08) * rr(0.95, 1.05), inst: reg && reg.inst });
     treeTrunks.push([x, y, 0.2, undefined, idx]);
     return;
   }
   if (kind === 'apple' && MODELS.smalltree) {
     const s = Math.min(h / 3.4, 1.9) * rr(0.9, 1.05);
-    GLBT.smalltree.push({ x, y, s: [s * rr(0.9, 1.1), s, s * rr(0.9, 1.1)], inst: reg && reg.inst });
+    // natur-baeume: one turn for the whole tree (rot) – without it instanceVariants throws the dice for every part of a model: trunk, boughs and
+    // leaves each stood turned their own way, the boughs never met the trunk
+    GLBT.smalltree.push({
+      x,
+      y,
+      rot: eigenheit(x, y, 4) * 6.283,
+      s: [s * rr(0.9, 1.1), s, s * rr(0.9, 1.1)],
+      inst: reg && reg.inst,
+    });
     treeTrunks.push([x, y, 0.16, undefined, idx]);
     return;
   }
@@ -225,6 +321,10 @@ function addTreeInst(kind, x, y, h, r, phEnd, idx) {
   treeTrunks.push([x, y, Math.min(0.28, 0.06 + h * 0.012), undefined, idx]);
 }
 // distant trees: a third of the leaf cards, each card enlarged (same crown density from afar, a third of the triangles)
+function zufallKarte(q) {
+  const h = Math.sin(q * 12.9898) * 43758.5453;
+  return h - Math.floor(h);
+}
 export function thinCards(geo, keep, grow) {
   const g2 = geo.clone(),
     idx = geo.index.array,
@@ -233,8 +333,7 @@ export function thinCards(geo, keep, grow) {
   const c = new THREE.Vector3(),
     v = new THREE.Vector3();
   for (let q = 0; q < idx.length / 6; q++) {
-    const h = Math.sin(q * 12.9898) * 43758.5453;
-    if (h - Math.floor(h) > keep) continue;
+    if (zufallKarte(q) > keep) continue;
     const i0 = idx[q * 6];
     c.set(0, 0, 0);
     for (let k = 0; k < 4; k++) c.add(v.fromBufferAttribute(P, i0 + k));
@@ -268,6 +367,13 @@ function phaseGroup(phEnd) {
   }
   return g;
 }
+// natur-baeume: a tree's own chance from its place, 0…1 (k: which)
+const eigenheit = (x, y, k) => {
+    const v = Math.sin(x * 12.9898 + y * 78.233 + k * 37.719) * 43758.5453;
+    return v - Math.floor(v);
+  },
+  Q_NEIG = new THREE.Quaternion(),
+  ACHSE = new THREE.Vector3();
 function flushTreeInst() {
   const m4 = new THREE.Matrix4(),
     q = new THREE.Quaternion(),
@@ -277,7 +383,8 @@ function flushTreeInst() {
     const near = [],
       far = [];
     for (const a of K.items) (Math.hypot(a[0] - 2, a[1] - 2) < 55 ? near : far).push({ x: a[0], y: a[1], a });
-    const LG = treeLeafLevels(K);
+    let LG = treeLeafLevels(K);
+    if (K.strauch) LG = K.eins = K.eins || [K.bg, K.bgMid, K.bgFar].map((b, j) => einNetz(b, LG[j])); // natur-baeume
     // one InstancedMesh per 24 m cell in the garden (trees behind the camera are not drawn); the thinned ring outside is one mesh per kind
     const cellKey = it => (it.a[4] ?? '') + ':' + Math.floor(it.x / 24) + ':' + Math.floor(it.y / 24);
     for (const [grp, isFar] of [
@@ -286,31 +393,41 @@ function flushTreeInst() {
     ]) {
       const parent = grp[0].a[4] != null ? phaseGroup(grp[0].a[4]) : isFar ? scene : TREEG;
       const ib = new THREE.InstancedMesh(isFar ? K.bgMid : K.bg, K.bark, grp.length),
-        il = new THREE.InstancedMesh(isFar ? K.lgFar : K.lg, K.leaf, grp.length);
+        il = new THREE.InstancedMesh(LG[isFar ? 1 : 0], K.leaf, grp.length);
       grp.forEach(({ a }, i) => {
         const [x, y, h, r] = a;
         if (a[5] != null && BAUMREG.has(a[5])) BAUMREG.get(a[5]).inst.push([ib, i]); // garten-bestand
         const sy = h / K.H,
           sx = THREE.MathUtils.clamp(r / K.R, sy * 0.75, sy * 1.3);
         q.setFromAxisAngle(up, rnd() * 6.283);
-        m4.compose(V(x, y, 0), q, new THREE.Vector3(sx, sy, sx));
+        // natur-baeume: no tree stands like a post, none is as green as the next (both from where it stands: the random numbers stay in step)
+        const w0 = eigenheit(x, y, 1) * 6.283,
+          neig = (0.2 + 0.8 * eigenheit(x, y, 2)) * (h > 9 ? 0.05 : 0.085),
+          ton = eigenheit(x, y, 3) * 2 - 1,
+          hell = rr(0.82, 1.06) * 1.04;
+        q.premultiply(Q_NEIG.setFromAxisAngle(ACHSE.set(Math.cos(w0), 0, Math.sin(w0)), neig));
+        m4.compose(V(x, y, -0.03), q, new THREE.Vector3(sx, sy, sx));
         ib.setMatrixAt(i, m4);
-        il.setColorAt(i, new THREE.Color(1, 1, 1).multiplyScalar(rr(0.82, 1.06)));
+        il.setColorAt(i, new THREE.Color(hell * (1 + 0.13 * ton), hell * (1 + 0.03 * ton), hell * (1 - 0.18 * ton)));
       });
       il.instanceMatrix = ib.instanceMatrix; // bark and crown of every level: one set of instance matrices
-      const ms = [ib, il];
+      const ms = K.strauch ? [il] : [ib, il]; // (natur-baeume: a shrub is one mesh)
       // V17g near cells: three levels each for bark and crown (full within 30 m of the camera, mid to 110 m, far beyond); the shadow map is
       // drawn with the mid level
       const lv = isFar
         ? []
         : [1, 2].map(j => [
-            new THREE.InstancedMesh(j === 1 ? K.bgMid : K.bgFar, K.bark, grp.length),
+            K.strauch ? null : new THREE.InstancedMesh(j === 1 ? K.bgMid : K.bgFar, K.bark, grp.length),
             new THREE.InstancedMesh(LG[j], K.leaf, grp.length),
           ]);
       for (const [b, l] of lv) {
-        b.instanceMatrix = l.instanceMatrix = ib.instanceMatrix;
+        l.instanceMatrix = ib.instanceMatrix;
         l.instanceColor = il.instanceColor;
-        ms.push(b, l);
+        if (b) {
+          b.instanceMatrix = ib.instanceMatrix;
+          ms.push(b);
+        }
+        ms.push(l);
       }
       for (const im of ms) {
         im.castShadow = !isFar;
@@ -321,7 +438,7 @@ function flushTreeInst() {
         parent.add(im);
       }
       if (!isFar) {
-        VEG.add({ ms: [ib, lv[0][0], lv[1][0]], d: [30, 110], sh: 1 });
+        if (!K.strauch) VEG.add({ ms: [ib, lv[0][0], lv[1][0]], d: [30, 110], sh: 1 });
         VEG.add({ ms: [il, lv[0][1], lv[1][1]], d: [30, 110], sh: 1 });
       }
     }
@@ -343,8 +460,8 @@ function flushTreeInst() {
     instanceVariants('smalltree', GLBT.smalltree, {
       env: 0.6,
       cell: 24,
-      thin: { match: /leaves/i, keep: 0.42, grow: 1.45 },
-      lod: { match: /leaves/i, keep: 0.45, grow: 1.4, d: 40 },
+      // natur-baeume: its few large leaves are not drawn (garden/laub_jahr.js grows a crown of sprays on its boughs: garden/baum_apfel.js)
+      thin: { match: /leaves/i, keep: 0, grow: 1 },
       partD: [/branches/i, 45],
       parent: TREEG,
     });
@@ -387,7 +504,7 @@ function inPolyM(P, x, y, m) {
   }
   return c || d < m;
 }
-function inBuilding(x, y, m) {
+export function inBuilding(x, y, m) {
   for (const k in BUILD) for (const r of bldRects(BUILD[k])) if (inRectM(r, x, y, m)) return true;
   if ((S0.neigh || []).some(P => inPolyM(P, x, y, m))) return true;
   if (STORE && inPolyM(STORE, x, y, m)) return true;
@@ -444,9 +561,23 @@ function bankBushes() {
       const [x, y] = STREAM.wpt(t + dt, STREAM.cOff(t) + side * a);
       const r = rr(0.8, 1.3);
       if (nearPath(x, y, 1.2) || inBuilding(x, y, r)) continue;
-      addTreeInst(rnd() < 0.5 ? 'bushA' : 'bushB', x, y, rr(1.4, 2.3), r);
+      strauch(rnd(), x, y, rr(1.4, 2.3), r);
     }
   }
+}
+// natur-baeume: what grows there – hazel, elder, hawthorn, dog rose, each in drifts of a few metres as birds and suckers plant a hedge, each as
+// high as its kind grows (w: the place's own chance, one number as before)
+function strauch(w, x, y, h, r) {
+  const v = 0.42 * w + 0.58 * (0.5 + 0.62 * BAUMKRONE.rausch(x / 4.5, 0, y / 4.5, 5)),
+    [kind, f, g] =
+      v < 0.427
+        ? ['bushA', 1.06, 1]
+        : v < 0.53
+          ? ['bushB', 0.94, 1.08]
+          : v < 0.66
+            ? ['bushC', 0.98, 0.98]
+            : ['bushD', 0.62, 1.12];
+  addTreeInst(kind, x, y, h * f, r * g);
 }
 function hedges() {
   bankBushes();
@@ -492,13 +623,14 @@ function hedges() {
         continue;
       const r = rr(1.3, 2.0);
       if (inBuilding(x, y, r * 0.9)) continue; // the crown keeps clear of walls and roofs
-      addTreeInst(rnd() < 0.5 ? 'bushA' : 'bushB', x, y, rr(2.6, 4.2), r);
+      strauch(rnd(), x, y, rr(2.6, 4.2), r);
     }
   }
 }
 // distant ring: cheap crown blobs
 const farBlobs = [];
 function buildTrees() {
+  const t0 = performance.now();
   for (const k of TREE_KINDS) {
     try {
       TREES[k.key] = buildTreeKind(k);
@@ -506,9 +638,10 @@ function buildTrees() {
       console.warn('tree', k.key, e);
     }
   }
+  TREEG.userData.artenMs = Math.round(performance.now() - t0); // (what the kinds cost at the load: viz3/test/natur_baeume.py)
   // the garden's trees as Falko's photos of 26.10.2026 show them carry their kind (site.js: [x, y, crown radius, height, kind]); the
   // others (the measured crowns round the garden) get one from their size
-  const KIND_OF = { alder: 'alder', cherry: 'oakA', apple: 'apple', tree: 'ash', willow: 'bushB' };
+  const KIND_OF = { alder: 'alder', cherry: 'kirsche', apple: 'apple', tree: 'ash', willow: 'weide' }; // natur-baeume
   S0.trees.forEach((t, i) => {
     if (t[4] === 'fehlt') return; // lage: a place holder (garden/site_lage.js)
     const [x, y] = LAGE.nach(t[0], t[1]),
@@ -521,14 +654,16 @@ function buildTrees() {
     let kind = 'ash';
     if (r >= 4.5) kind = 'oakA';
     else if (h <= 8.0) kind = 'apple';
-    else if (r < 2.4 && h > 10.5) kind = i % 2 ? 'pine' : 'aspen';
+    // (natur-baeume: the slender white stems are birches)
+    else if (r < 2.4 && h > 10.5) kind = i % 2 ? 'pine' : 'birke';
     else if (r >= 3.0) kind = i % 2 ? 'oakB' : 'oakA';
-    else kind = i % 3 === 0 ? 'aspen' : 'ash';
+    else kind = i % 3 === 0 ? 'birke' : 'ash';
     addTreeInst(kind, x, y, h, r, undefined, i);
   });
   hedges();
   const keep0 = Object.fromEntries(Object.entries(TREES).map(([k, K]) => [k, K.items.length])),
-    trunks0 = treeTrunks.length;
+    trunks0 = treeTrunks.length,
+    liste0 = BAUMLISTE.length;
   for (let i = 0; i < 260; i++) {
     const a = rnd() * Math.PI * 2,
       r = rr(70, 900);
@@ -553,6 +688,7 @@ function buildTrees() {
   if (GEO_REAL) {
     for (const [k, n] of Object.entries(keep0)) TREES[k].items.length = n;
     treeTrunks.length = trunks0;
+    BAUMLISTE.length = liste0;
     farTrees.length = 0;
     farBlobs.length = 0;
   }

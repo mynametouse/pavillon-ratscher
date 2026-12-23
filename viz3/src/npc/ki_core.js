@@ -8,6 +8,8 @@
 // streamed text to the voice one sentence at a time. The conversation is append-only (thinking blocks and the prompt cache need the history
 // unchanged): the situation goes into each new user turn, never into the system prompt of a running talk. npc/ki.js does the rest.
 import { KI_CHARS, KI_ORTE, KI_PLAYERS, KI_TAETIGKEIT, KI_TUN, KI_WORLD } from './ki_text.js';
+// a place in the large house (o.haus) is only sent to while that house, an idea of the planner, stands (Falko, 23.12.2026)
+const gibtOrt = k => !!KI_ORTE[k] && (!KI_ORTE[k].haus || (typeof window !== 'undefined' && (window.PHASE | 0) > 0));
 
 export const KI_MODEL = 'claude-haiku-5-5'; // Falko: a very fast, very token-efficient model (Haiku)
 export const MEM_KEY = 'pav-ki-v1';
@@ -273,6 +275,7 @@ export function tools(who) {
       description:
         'Gib deinem Gegenüber eine Aufgabe, die er im Spiel erledigen kann. Ein bis drei Schritte; danach kommt er von selbst zu dir zurück. art "ort": hingehen, ziel einer von: ' +
         Object.entries(KI_ORTE)
+          .filter(([k]) => gibtOrt(k))
           .map(([k, o]) => `${k} (${o.label})`)
           .join(', ') +
         '. art "tun": etwas tun, ziel einer von: ' +
@@ -330,14 +333,14 @@ export function buildTask(mem, who, input) {
   const titel = str(input && input.titel, 80);
   if (!titel) return { err: 'titel fehlt' };
   const raw = Array.isArray(input.schritte) ? input.schritte.slice(0, 3) : [];
-  const schritte = raw.map(s => stepCheck(s));
+  const schritte = raw.map(s => (s && s.art === 'ort' && !gibtOrt(s.ziel) ? null : stepCheck(s)));
   const bad = raw.filter((s, i) => !schritte[i]).map(s => (s && s.ziel) || '?');
   if (!schritte.length || bad.length)
     return {
       err:
         (bad.length ? 'unbekanntes ziel: ' + bad.join(', ') + '. ' : 'keine Schritte. ') +
         'Erlaubt sind bei art "ort": ' +
-        Object.keys(KI_ORTE).join(', ') +
+        Object.keys(KI_ORTE).filter(gibtOrt).join(', ') +
         '; bei art "tun": ' +
         Object.keys(KI_TUN).join(', ') +
         '.',

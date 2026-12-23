@@ -576,6 +576,7 @@ export const GGSONNE = (() => {
       morgen: { name: 'Morgen', h: 8 },
       mittag: { name: 'Mittag', h: 13 },
       abend: { name: 'Abend', h: 19.5 },
+      nacht: { name: 'Nacht', h: 22.5 }, // natur-aussen
     };
   // heute: the game's date and clock before the first click ({ e0, t }), zeit / stunde: what was chosen
   const Z = { heute: null, zeit: '', stunde: '', menu: null, offen: false, notiz: '', hinT: 0, menuT: 0 };
@@ -673,7 +674,11 @@ export const GGSONNE = (() => {
         if (!b) return;
         if (b.dataset.zeit) jahreszeit(b.dataset.zeit);
         else if (b.dataset.stunde) tageszeit(b.dataset.stunde);
-        else if ('heute' in b.dataset) heute();
+        else if (b.dataset.licht) {
+          // natur-aussen: the lights of the garden
+          window.GGABEND.alle(!window.GGABEND.an);
+          menu();
+        } else if ('heute' in b.dataset) heute();
         else if ('uhr' in b.dataset) {
           // garten-klar: day and time to the minute – the game's clock, one place for time and light (the bar's own clock chip
           // gives way first when the bar is narrow)
@@ -697,6 +702,9 @@ export const GGSONNE = (() => {
       h += chip('stunde', k, Z.stunde === k, S.name, GPSONNE.hm(S.h) + ' Uhr');
     if ($('clockbtn')) h += chip('uhr', '1', false, 'Uhr stellen …', 'Tag und Uhrzeit genau einstellen');
     h += '</div>';
+    // natur-aussen: all lights of the garden at once (gg/gg_dinge_abend.js) – they come on by themselves at dusk
+    if (window.GGABEND)
+      h += `<div class="gg-sonne-reihe" role="group" aria-label="Lichter im Garten">${chip('licht', '1', window.GGABEND.an, 'Alle Lichter an', 'Lichterketten, Laternen, Kerzen und Feuer – in der Dämmerung gehen sie von selbst an')}</div>`;
     if (Z.notiz) h += `<p class="gg-sonne-notiz">${esc(Z.notiz)}</p>`;
     h += `<div class="gg-sonne-reihe gg-sonne-fuss"><button type="button" class="gg-btn sm" data-heute${Z.heute ? '' : ' disabled'}>Zurück zu heute</button><button type="button" class="gg-btn sm" data-zu>Fertig</button></div>`;
     if (Z.menu.dataset.h !== h) {

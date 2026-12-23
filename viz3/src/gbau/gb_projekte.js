@@ -12,6 +12,7 @@
 //   GBPROJ.text(L, o)                                       the project list as text (copy, print)
 // garten-umbau2 (night of 15./16.12.2026): the jobs of a draft's rebuilding of buildings of today – „Bungalow neu decken“ – stand in
 // the list like the planned things, with year, state, cost and hours (o.umbau of jahre: gbau/gb_umbau_rein.js jobs).
+import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
 import { GBBAU } from './gb_bau.js';
 import { GBLISTE } from './gb_liste.js';
 export const GBPROJ = (() => {
@@ -73,6 +74,9 @@ export const GBPROJ = (() => {
     'beet-frei': 0.7,
     'wiese-frei': 0.15,
     'huegel-frei': 0.35,
+    'teich-frei': 2.8,
+    'platz-frei': 1.6,
+    'rasen-frei': 0.2,
     // per metre
     hecke: 0.6,
     wildhecke: 0.8,
@@ -115,6 +119,7 @@ export const GBPROJ = (() => {
     else if (f.flaeche || typ === 'holzdeck')
       h = (B.foot.form ? f.grund : o.w * o.d) * (STD[typ] || 0.3); // natur-flaechen: a free form's area
     else h = STD[typ] || 6;
+    if (B.list) h += GBBDAT.stunden(B.list); // natur-budget: base, shutters, insulation … take their time
     return Math.max(1, Math.round(h));
   }
   // ---------------- plants: a rough price at the nursery with what protects them – an estimate ----------------

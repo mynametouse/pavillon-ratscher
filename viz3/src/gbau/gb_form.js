@@ -4,12 +4,13 @@
 // a centre line of width b. In that frame x runs along az, y to its left (gb_regeln.js corners, gb_3d.js toSite).
 //   GBFORM.ok(f, art)              such a form cleaned up, or null       art: 'linie' | 'flaeche'
 //   GBFORM.kurve(p, zu, q)         the smooth line (centripetal Catmull–Rom) as points no further apart than q
-//   GBFORM.band(L, b, o)           { l, r, P }: both edges of a path along L and its outline     o: { natur: 0 … 1, k, kappe: 0 … 1 round ends }
+//   GBFORM.band(L, b, o)           { l, r, P }: both edges of a path along L and its outline     o: { natur: 0 … 1, k, kappe: 0 … 1 round ends, or [beginning, end] }
 //   GBFORM.umriss(f, o)            the outline of either kind
 //   GBFORM.strich(roh, tol, zu)    a stroke drawn by hand → few points p
 //   GBFORM.rund(w, d, k, o)        points p of a natural outline in the place of a rectangle w × d       o: { wellig }
 //   GBFORM.schwung(P, o)           a way in straight pieces → a gently swinging one     o: { frei(x, y) → may the way run here, k, weit }
 //   GBFORM.laenge(L, zu) .inhalt(P) .drin(P, x, y) .abstand(P, x, y) (inside positive) .kasten(P) [x0, x1, y0, y1] .mitte(P) .kreuzt(P)
+//   GBFORM.feld(P, q)              (x, y) → abstand, for many places of one outline
 //   GBFORM.dreiecke(P)             triangles [i, j, k …] of an outline
 //   GBFORM.netz(P, q, saum)        { pos: [x, y …], tri, s: [metres from the edge …] } triangles with inner points, a ring of width saum at the edge
 //   GBFORM.streu(P, abst, k, rand) scattered points [x, y, r 0 … 1] at least 0.6 · abst apart, rand metres inside
@@ -127,8 +128,9 @@ export const GBFORM = (() => {
     };
     const li = rein(l),
       re = rein(r),
-      kap = clamp(o.kappe ?? 0, 0, 1),
-      ende = (a, c, e) => {
+      kap2 = [].concat(o.kappe ?? 0, o.kappe ?? 0).slice(0, 2), // natur-wege: [its beginning, its end] may differ (straight before a door)
+      ende = (a, c, e, kap0) => {
+        const kap = clamp(Array.isArray(o.kappe) ? kap0 : (o.kappe ?? 0), 0, 1);
         // from a round to c, bulging out over the end e of the line
         if (kap <= 0) return [];
         const m = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2],
@@ -145,9 +147,9 @@ export const GBFORM = (() => {
       z = n - 1,
       P = [
         ...re,
-        ...ende(re[re.length - 1], li[li.length - 1], [L[z][0] - L[z - 1][0], L[z][1] - L[z - 1][1]]),
+        ...ende(re[re.length - 1], li[li.length - 1], [L[z][0] - L[z - 1][0], L[z][1] - L[z - 1][1]], kap2[1]),
         ...li.slice().reverse(),
-        ...ende(li[0], re[0], [L[0][0] - L[1][0], L[0][1] - L[1][1]]),
+        ...ende(li[0], re[0], [L[0][0] - L[1][0], L[0][1] - L[1][1]], kap2[0]),
       ];
     return { l: li, r: re, P };
   }
@@ -206,10 +208,55 @@ export const GBFORM = (() => {
         c = !c;
     return c;
   }
+  // natur-flaechen: in one go and without a new object per side – a large bed asks for it a hundred thousand times. To the last digit the same as
+  // the shortest Math.hypot over all sides (gardens drawn from a seed hang on it), the root only for the sides that can still be the nearest
   function abstand(P, x, y) {
-    let d = 1e9;
-    for (let i = 0; i < P.length; i++) d = Math.min(d, fuss([x, y], P[i], P[(i + 1) % P.length]).d);
-    return drin(P, x, y) ? d : -d;
+    let d = 1e9,
+      g = 1e18,
+      c = false;
+    const n = P.length;
+    for (let i = 0, j = n - 1; i < n; j = i++) {
+      const ax = P[j][0],
+        ay = P[j][1],
+        bx = P[i][0],
+        by = P[i][1],
+        dx = bx - ax,
+        dy = by - ay,
+        t = ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1e-12),
+        u = t < 0 ? 0 : t > 1 ? 1 : t,
+        ex = ax + dx * u - x,
+        ey = ay + dy * u - y,
+        q = ex * ex + ey * ey;
+      if (q < g * 1.000001) {
+        if (q < g) g = q;
+        d = Math.min(d, Math.hypot(ex, ey));
+      }
+      if (by > y !== ay > y && x < ((ax - bx) * (y - by)) / (ay - by) + bx) c = !c;
+    }
+    return c ? d : -d;
+  }
+  // … and for many places of one outline: a grid of it, read between its points; near the edge it asks exactly
+  function feld(P, q0 = 0.2) {
+    const K = kasten(P),
+      q = Math.max(q0, Math.sqrt(((K[1] - K[0]) * (K[3] - K[2])) / 2600)),
+      x0 = K[0] - q,
+      y0 = K[2] - q,
+      nx = Math.ceil((K[1] - x0) / q) + 2,
+      ny = Math.ceil((K[3] - y0) / q) + 2,
+      H = new Float32Array(nx * ny);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) H[j * nx + i] = abstand(P, x0 + i * q, y0 + j * q);
+    return (x, y) => {
+      const u = (x - x0) / q,
+        v = (y - y0) / q,
+        i = Math.floor(u),
+        j = Math.floor(v);
+      if (i < 0 || j < 0 || i >= nx - 1 || j >= ny - 1) return abstand(P, x, y);
+      const a = u - i,
+        b = v - j,
+        o = j * nx + i,
+        d = (H[o] * (1 - a) + H[o + 1] * a) * (1 - b) + (H[o + nx] * (1 - a) + H[o + nx + 1] * a) * b;
+      return d > -q * 1.5 && d < q * 1.5 ? abstand(P, x, y) : d;
+    };
   }
   function kasten(P) {
     const k = [1e9, -1e9, 1e9, -1e9];
@@ -620,6 +667,7 @@ export const GBFORM = (() => {
     inhalt,
     drin,
     abstand,
+    feld,
     kasten,
     mitte,
     kreuzt,

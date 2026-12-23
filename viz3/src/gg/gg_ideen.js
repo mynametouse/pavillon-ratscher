@@ -139,7 +139,10 @@ export const GGIDEEN = (() => {
         [PLATTE[0], PLATTE[3]],
       ],
     });
-    const reserve = S.buildings.filter(b => b.key === 'pavillon').map(kopie);
+    // (in every phase the same: the place the large house would take stays free – the best seeds were chosen with it)
+    const reserve = inZeichnung(Object.assign({}, GPLAN.site(), { buildings: [GPLAN.pavillon()] })).buildings.map(
+      kopie
+    );
     // the brook's axis, a point every metre
     const line = [];
     for (let t = STREAM.tLim[0]; t <= STREAM.tLim[1]; t += 1) {
@@ -641,6 +644,11 @@ export const GGIDEEN = (() => {
           }),
           pause
         );
+      // natur-ideen: an idea by theme or wish swings as the style gardens do (o.gerade: as the generator drew it)
+      if (idee && !o.gestalt && !o.gerade) {
+        await pause();
+        GBIDEEN.schwinge(idee, site ? { site } : {});
+      }
       if (idee && site) {
         const fort = imWeg(idee, dinge);
         idee.best = Object.fromEntries(weg.map(k => [k, { weg: true }]).concat(fort.map(d => [d.key, { weg: true }])));
@@ -1060,6 +1068,7 @@ export const GGIDEEN = (() => {
     return (
       '<div class="gg-ideen-kopf">' +
       (window.GGNATUR ? window.GGNATUR.kopf() : '') + // natur-ideen
+      (window.GGFERTIG ? window.GGFERTIG.kopf() : '') + // natur-ideen: the gardens to feel at home in, by day or in the evening
       `<div class="gg-row gg-ideen-bestand" role="group" aria-label="Bestand"><button type="button" class="gg-chip sm${R.bestand ? '' : ' on'}" data-ideen-bestand="0" aria-pressed="${!R.bestand}" title="Alles von heute bleibt, wo es ist">Bestand bleibt</button><button type="button" class="gg-chip sm${R.bestand ? ' on' : ''}" data-ideen-bestand="1" aria-pressed="${R.bestand}" title="Garage (ihr Fundament bleibt), Waschhaus oder Gewächshaus dürfen für die Idee weichen – Holzhaus, Bungalow und Carport bleiben; Tisch, Bänke, Tank und junge Bäume werden weggeräumt, wo Neues hinkommt – nur im Entwurf der Idee; was je Gebäude geht, stellst du darunter ein">Bestand darf sich ändern</button></div>` +
       (R.bestand ? falt('ideen:umbau', 'Was darf sich ändern?', 'je Gebäude einstellen', umbauZeilen()) : '') +
       falt(
@@ -1081,6 +1090,7 @@ export const GGIDEEN = (() => {
   }
   function klick(t) {
     if (window.GGNATUR && window.GGNATUR.klick(t)) return; // natur-ideen
+    if (window.GGFERTIG && window.GGFERTIG.klick(t)) return;
     if (t.closest('.gg-ideen-wunsch')) return;
     // a fold opened or closed: remembered at once (the browser moves it after this handler, a shelf drawn anew in between keeps it)
     const su = t.closest('summary'),
@@ -1126,9 +1136,12 @@ export const GGIDEEN = (() => {
     else if (t.closest('.gg-ideen-noch')) start(true);
   }
   function eintraege() {
-    if (!R.stile && !R.stileLaeuft) stileZeichnen();
+    // natur-ordnung: drawn once the library is touched, not while the garden mode starts or a search goes over all shelves
+    if (window.GG && GG.bibliothek.still) {
+    } else if (!R.stile && !R.stileLaeuft) stileZeichnen();
     else if (R.stile && !R.stileLaeuft && !R.kur && !R.kurLaeuft) kuratiere();
-    const out = (R.stile || []).map((c, i) => stilKarte(c, i));
+    const out = window.GGFERTIG ? window.GGFERTIG.karten() : []; // natur-ideen
+    out.push(...(R.stile || []).map((c, i) => stilKarte(c, i)));
     out.push(...R.karten.map((c, i) => karte(c, 'Deine Ideen', i)));
     for (const [i, c] of (R.kur || []).entries())
       out.push(karte(c, 'Ausgesucht – ganze Gärten, angesehen und für gut befunden', i));
@@ -1166,7 +1179,7 @@ export const GGIDEEN = (() => {
     };
   }
   (window.GGQ = window.GGQ || []).push(GG => {
-    GG.bibliothek.regal({ id: 'ideen', name: 'Ideen', order: 5, kopf, klick, eintraege });
+    GG.bibliothek.regal({ id: 'ideen', name: 'Ideen', order: 5, offen: 2, kopf, klick, eintraege });
     // Enter in the wish field starts an idea; leaving the field lets a waiting redraw happen
     document.addEventListener(
       'keydown',
@@ -1193,6 +1206,16 @@ export const GGIDEEN = (() => {
     umfeld, // natur-ideen
     neu,
     zeige,
+    // natur-ideen: a garden that was drawn beforehand (gg/gg_fertig.js), laid into a draft as a card's click does
+    zeigeKarte(idee) {
+      const r = zeigeImRahmen(idee);
+      if (r && r.ok) {
+        gewachsen(idee);
+        R.letzte = null;
+        R.status = `„${idee.name}“ liegt in Entwurf ${r.entwurf}, Pflanzen nach 10 Jahren.`;
+      }
+      return r;
+    },
     // the shelf: the wish understood (tests), a new idea as the button makes it, its state
     verstehe,
     start,

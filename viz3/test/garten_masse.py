@@ -559,13 +559,14 @@ with lib.browser() as b:
         steps(2)
         raf()
         chip = "document.querySelector('#ggwerk [data-w=messen]')"
-        w0 = J(f"{chip} && [{chip}.textContent, {chip}.getAttribute('aria-pressed')]")
-        pg.click('#ggwerk [data-w=messen]')
+        # (natur-ordnung: in the window „Werkzeuge“ until it is on, then a chip under the picture)
+        w0 = J(f"[GG.funktionen().find(f => f.id === 'messen').name, String(GG.werkzeugAn('messen')), !{chip}]")
+        lib.werkzeug(pg, 'messen')
         raf()
         hin = "(document.getElementById('gghin').hidden ? '' : document.getElementById('gghin').textContent)"
         w1 = J(f"[GGMASSE.misst, {chip}.getAttribute('aria-pressed'), {hin}]")
         ck('the frame shows the tool „Messen“ in the plan; a click on it switches measuring on and the hint line says how',
-           w0 == ['Messen', 'false'] and w1[0] and w1[1] == 'true' and w1[2].startswith('Messen:'), json.dumps([w0, w1], ensure_ascii=False))
+           w0 == ['Messen', 'false', True] and w1[0] and w1[1] == 'true' and w1[2].startswith('Messen:'), json.dumps([w0, w1], ensure_ascii=False))
         sel0 = J("GG.sel")
         # (no flight running: the pixels are those of the plan's camera; Alt: nothing catches the tape)
         landen()

@@ -185,6 +185,20 @@ export const GBREGELN = (() => {
     }
     return tre;
   }
+  // natur-szenen: what has a roof or beams on posts and an open floor – loose things stand under it on purpose
+  const DACH = new Set(['pergola', 'sitzpavillon', 'anbau-vordach']);
+  const darunter = (a, b) =>
+    (DACH.has(typeOf(a)) && typeOf(b) === 'ding') ||
+    (DACH.has(typeOf(b)) && typeOf(a) === 'ding') ||
+    offen(a, b) ||
+    offen(b, a);
+  // … and an arch, a string of lights between two posts: another thing may stand between what is solid of it (gb_innen.js offen)
+  const offen = (a, b) => {
+    const F = a.B && a.B.innen && a.B.innen.offen;
+    if (!F || !b.B) return false;
+    const P = grundriss(b, b.B);
+    return !F.some(f => overlap(corners(a, f), P));
+  };
   const HANG = new Set(['lichterkette', 'sonnensegel']); // (V21o) things that hang over the small things of today
   const GRUND_KLEIN = 'Im Entwurf anklicken und verschieben oder entfernen. In echt vorher umräumen.';
   // (garten-berater-kleines, V21o) one hint per planned thing, naming all the small things of today it stands on, and what to do
@@ -470,7 +484,9 @@ export const GBREGELN = (() => {
                   )
                 )
             : null;
-        for (const r of GBLINIE.rat({ ...it, typ: typeOf(it) }, B, { dist })) add(it.id, ...r);
+        const bach = site && site.brook ? L => Math.min(...L.map(p => site.brook(p[0], p[1]))) : null;
+        for (const r of GBLINIE.rat({ ...it, typ: typeOf(it) }, B, { dist, bach, quelle: QUELLE.bach }))
+          add(it.id, ...r);
         continue;
       }
       // ---- areas and beds: nothing of building law, the practice of gardening ----
@@ -552,7 +568,7 @@ export const GBREGELN = (() => {
             'Als Treppe aus flachen Becken bauen, jedes waagerecht mit 5 bis 15 cm Fall zum nächsten – so bleibt Wasser stehen, wenn die Pumpe aus ist, und Vögel können trinken. Die Folie an den Rändern hochziehen (Kapillarsperre), sonst saugt der Rasen den Lauf leer. Pumpe: je 10 cm Bachbreite rund 1000 bis 1500 Liter in der Stunde; ein Solarmodul reicht für ein Rinnsal. Das Becken am Ende muss das Wasser fassen, das im Lauf unterwegs ist. ' +
               (hatQ
                 ? 'Pumpe, Schlauch und Becken stehen beim Quellstein dieses Laufs in der Materialliste – einmal je Lauf.'
-                : 'Pumpe, Schlauch und Becken kommen mit einem Quellstein in die Materialliste (Regal „Flächen & Wege“): ihn an den Anfang des Laufs setzen – einmal je Lauf.')
+                : 'Pumpe, Schlauch und Becken kommen mit einem Quellstein in die Materialliste (Regal „Wege“): ihn an den Anfang des Laufs setzen – einmal je Lauf.')
           );
           // garten-wasser2: this piece ends in a pond
           if (wplan().muendet.has(it.id))
@@ -699,6 +715,9 @@ export const GBREGELN = (() => {
         continue;
       }
       // ---- other buildings ----
+      // natur-aussen: a lamp on a wall, a wreath on a door touch their house on purpose
+      const anWand = q => !!(q.B && q.B.innen && q.B.innen.haengt) || !!(GBKAT.typ(typeOf(q)) || {}).luft; // … a string of lights hangs over everything
+      if (anWand(it)) continue;
       for (const b of (site && site.buildings) || []) {
         if (geraet(it)) break; // natur-waerme: a device stands in a building on purpose
         // garten-anbau (V20x): a lean-to stands at its house on purpose
@@ -734,10 +753,12 @@ export const GBREGELN = (() => {
       for (const other of items) {
         if (other === it || other.id < it.id || other.B.facts.flaeche) continue;
         if ((geraet(it) && !other.B.facts.klein) || (geraet(other) && !f.klein)) continue; // natur-waerme
+        if (anWand(other)) continue; // natur-aussen
         const of = grundriss(other, other.B); // natur-wege
         // garten-anbau (V20x): a lean-to and the planned house it leans on
         if (o.an === 'p:' + other.id || other.B.o.an === 'p:' + it.id) continue;
         if (GBGEL.vertraegt(it, other)) continue; // echt-bauen gelaende: walls meet, steps lead up to a terrace
+        if (darunter(it, other)) continue; // natur-szenen: a bench under a canopy, a table in a pergola
         if (overlap(foot, of))
           add(
             it.id,
@@ -783,7 +804,8 @@ export const GBREGELN = (() => {
       }
       // ---- trees standing in the garden today ----
       const inTree = ((site && site.trees) || []).filter(t => inP([t[0], t[1]], foot)).length;
-      if (inTree)
+      // (natur-szenen: a bench round a trunk has its tree in the middle on purpose)
+      if (inTree && !(o.moebel && o.moebel[0] && o.moebel[0].d === 'baumbank'))
         add(
           it.id,
           'warn',
@@ -982,9 +1004,10 @@ export const GBREGELN = (() => {
             'hint',
             'gruendach',
             `Gründach auf „${nm}“: nass etwa 100 kg je m² – ${de(B.facts.dach * 0.095)} t auf dem Dach.`,
-            'Dafür sind hier Sparren 6/16 statt 6/12 gerechnet. Es hält Regen zurück, kühlt im Sommer und schützt die Dachhaut.'
+            `Dafür sind hier Sparren ${o.qBalken ? '8/16' : '6/16'} statt 6/12 gerechnet. Es hält Regen zurück, kühlt im Sommer und schützt die Dachhaut.` // natur-budget
           );
-        if (o.deck === 'ziegel')
+        if (o.deck === 'ziegel' && !o.qBalken)
+          // (natur-budget: strong rafters bought: nothing to say)
           add(
             it.id,
             'hint',
@@ -1002,6 +1025,17 @@ export const GBREGELN = (() => {
           `Betonplatte unter „${nm}“: ${de(f.grund)} m² versiegelt.`,
           'Große neue Fundamente wolltest du vermeiden. Punkt- oder Schraubfundamente tragen einen leichten Holzbau genauso, lassen den Boden offen und sind rückbaubar.'
         );
+      // natur-budget
+      if (o.fund === 'streifen' && f.geschlossen) {
+        const l = B.list.filter(r => r.bez.startsWith('Streifenfundament')).reduce((s, r) => s + r.m2, 0);
+        add(
+          it.id,
+          'hint',
+          'streifen',
+          `Streifenfundament unter „${nm}“: ${de(l)} m Graben, 80 cm tief, ${de(l * 0.24)} m³ Beton.`,
+          'Es trägt auch einen Sockel aus Stein und hebt sich im Winter nicht. Dafür bleibt es im Boden. Wer den Platz später wieder frei haben will, nimmt Schraubfundamente.'
+        );
+      }
       // ---- fire: the sauna stove ----
       if (f.feuer) {
         add(

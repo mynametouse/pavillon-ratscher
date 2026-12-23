@@ -166,6 +166,7 @@ export const GGHEFT = (() => {
       name: L.B.facts && L.B.facts.klein ? L.B.facts.name : W.name || L.B.facts.name,
       datum: new Date().toLocaleDateString('de-DE'),
       ort: ort(L.B),
+      trupp: window.GGTRUPP ? window.GGTRUPP.wahl() : null, // natur-trupp: for as many as one has chosen
       entwurf: `Entwurf ${k}${safe(() => GBAU.draftName(k), '') ? ' „' + GBAU.draftName(k) + '“' : ''}`,
       fotos: F,
     });

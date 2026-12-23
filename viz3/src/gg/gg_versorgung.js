@@ -757,7 +757,7 @@ export const GGVS = (() => {
         id: 'versorgung',
         order: 7,
         was: 'Versorgung',
-        wie: 'Oben „Versorgung“: Strom, Wasser und Wärme für den Garten, Stufe für Stufe. Eine Leitung anklicken zeigt, was darin fließt.',
+        wie: 'Oben „Werkzeuge“, darin „Versorgung“: Strom, Wasser und Wärme für den Garten, Stufe für Stufe. Eine Leitung anklicken zeigt, was darin fließt.',
       });
     KERN.on('gg:modus', d => {
       if (d && !d.on) zu();

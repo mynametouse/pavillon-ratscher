@@ -1,0 +1,44 @@
+/* natur-verweilen – coming to rest in the garden (viz3/src/gg/gg_verweilen.js): the controls fade away but for one small bar, the picture breathes,
+   the eyes close. .vw-bleibt: what stays while one rests. */
+body[data-verweilt="1"] #p-3d>*{transition:opacity .9s ease}
+body[data-ruhe="1"] #p-3d>:not(#stage):not(.vw-bleibt):not(#clockwin):not(#npcpanel):not(#menu){opacity:0!important;pointer-events:none!important}
+body[data-ruhe="1"] header.top{display:none}
+/* the still view stays as sharp as it was drawn: the page moves it, not the camera – a chest rising and sinking, eleven times a minute */
+body[data-ruhe="1"] #stage canvas{animation:vw-rein 3s ease-out both,vw-atmen 5.4s 3s infinite;will-change:transform}
+@keyframes vw-rein{from{transform:none}to{transform:scale(1.014)}}
+@keyframes vw-atmen{
+0%{transform:scale(1.014);animation-timing-function:cubic-bezier(.33,1,.68,1)}
+22%{transform:scale(1.0148) translate3d(0,.31%,0);animation-timing-function:cubic-bezier(.32,0,.67,0)}
+43%{transform:scale(1.014);animation-timing-function:cubic-bezier(.33,1,.68,1)}
+70%{transform:scale(1.0134) translate3d(0,-.27%,0);animation-timing-function:cubic-bezier(.32,0,.67,0)}
+100%{transform:scale(1.014)}
+}
+/* ---- the bar ---- */
+#vwleiste{position:absolute;z-index:32;left:50%;bottom:max(22px,env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:2px;padding:5px;border-radius:999px;color:#f6f0e2;
+background:linear-gradient(180deg,rgba(52,44,34,.52),rgba(26,21,16,.6));box-shadow:0 10px 34px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,244,220,.14),inset 0 0 0 1px rgba(255,240,212,.08);backdrop-filter:blur(14px) saturate(1.25);
+font:500 12.5px/1 var(--f-body);white-space:nowrap;opacity:0;transform:translate(-50%,14px);transition:opacity 1.1s ease,transform 1.1s cubic-bezier(.2,.7,.2,1)}
+#vwleiste.da{opacity:1;transform:translate(-50%,0)}
+#vwleiste.da.leise{opacity:.26;transition-duration:2.2s}
+#vwleiste button{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 13px 0 10px;border:0;border-radius:999px;background:none;color:inherit;font:inherit;cursor:pointer;transition:background .25s,color .25s}
+#vwleiste button:hover{background:rgba(255,240,212,.13)}
+#vwleiste button:focus-visible{outline:2px solid #ffd58a;outline-offset:1px}
+#vwleiste button svg{flex:none;opacity:.92}
+#vwleiste button.an{background:rgba(255,214,140,.2);color:#ffe2ab}
+#vwleiste button b{font:500 13px/1 var(--f-mono);letter-spacing:.02em}
+#vwleiste button span:empty{display:none}
+#vwleiste button[data-vw$="-"],#vwleiste button[data-vw$="+"]{padding:0 9px}
+#vwleiste .vw-tr{flex:none;width:1px;height:20px;margin:0 4px;background:rgba(255,240,212,.2)}
+/* ---- a quiet line over it: what time it is, that the lights are on ---- */
+#vwzeile{position:absolute;z-index:31;left:50%;bottom:calc(max(22px,env(safe-area-inset-bottom,0px)) + 66px);transform:translateX(-50%);max-width:min(620px,86vw);color:#fbf4e4;font:500 19px/1.4 var(--f-display);text-align:center;
+text-shadow:0 1px 3px rgba(0,0,0,.75),0 2px 18px rgba(0,0,0,.55);opacity:0;transition:opacity .9s ease;pointer-events:none}
+#vwzeile.da{opacity:1}
+/* ---- closed eyes: two lids, by day the sun red through them ---- */
+#vwlider{position:absolute;inset:0;z-index:30;overflow:hidden;cursor:default;--licht:0}
+#vwlider i{position:absolute;left:-12%;right:-12%;height:66%;background:#070303;filter:blur(12px);transition:transform .8s cubic-bezier(.45,0,.35,1)}
+#vwlider::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 66% 74% at 50% 47%,#74200c,#3c120a 42%,rgba(18,5,4,.7) 74%,rgba(7,3,3,0));opacity:0;transition:opacity .45s ease}
+#vwlider.zu::after{opacity:var(--licht);transition:opacity 1.4s .55s ease}
+#vwlider i:first-child{top:-3%;border-radius:0 0 50% 50%/0 0 16% 16%;transform:translateY(-112%)}
+#vwlider i:last-child{bottom:-3%;border-radius:50% 50% 0 0/12% 12% 0 0;transform:translateY(112%)}
+#vwlider.zu i{transform:none}
+@media (max-width:760px){#vwleiste button span{display:none}#vwleiste button{padding:0 11px}#vwleiste button[data-vw="abend"] span{display:inline}}
+@media (prefers-reduced-motion:reduce){body[data-ruhe="1"] #stage canvas{animation:none}}

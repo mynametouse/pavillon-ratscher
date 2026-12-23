@@ -44,7 +44,8 @@ with lib.browser() as b:
 
     gruener = lambda c: bool(c) and c[1] > c[0] * 1.15 and c[1] > c[2] * 1.3
     gelber = lambda c: bool(c) and c[0] > c[1] * 1.05 and c[0] > c[2] * 2
-    ARTEN = ['oakA', 'oakB', 'ash', 'aspen', 'apple', 'alder', 'bushA', 'bushB']
+    # (natur-baeume, 23.12.2026: birch, cherry, willow, hawthorn and dog rose are kinds of their own now)
+    ARTEN = ['oakA', 'oakB', 'ash', 'aspen', 'apple', 'alder', 'birke', 'kirsche', 'weide', 'bushA', 'bushB', 'bushC', 'bushD']
     HIER = []  # the kinds that stand in the garden (set after the first look)
 
     try:
@@ -63,8 +64,9 @@ with lib.browser() as b:
            A['doy'] == 152 and all(k in A['arten'] and A['arten'][k]['phase'] == 'sommer' and A['arten'][k]['sichtbar'] and A['arten'][k]['anteil'] == 1 for k in ARTEN)
            and all(voll(A['blatt'][k]) for k in HIER), json.dumps([A['arten'], {k: [A['blatt'][k]['baeume'], A['blatt'][k]['karten']] for k in ARTEN}]))
         gelbe = [k for k in ARTEN if A['blatt'][k]['gelb']]
-        ck('the kinds that wear the tree kit’s yellow aspen twig (the aspen, a hedge bush) are tinted green in June: the picture is yellow, what shows is green',
-           len(gelbe) >= 2 and 'bushB' in gelbe and all(A['arten'][k]['gruen'] and gelber(A['blatt'][k]['bild']) and gruener(A['blatt'][k]['wirkt']) for k in gelbe),
+        # (natur-baeume: the hedge has green pictures of its own – only the aspen, the village's tree, still wears the yellow twig)
+        ck('the kind that wears the tree kit’s yellow aspen twig (the aspen) is tinted green in June: the picture is yellow, what shows is green; the hedge’s pictures are green themselves',
+           gelbe == ['aspen'] and all(gruener(A['blatt'][k]['bild']) for k in ['bushA', 'bushB', 'bushC', 'bushD']) and all(A['arten'][k]['gruen'] and gelber(A['blatt'][k]['bild']) and gruener(A['blatt'][k]['wirkt']) for k in gelbe),
            json.dumps({k: [A['blatt'][k]['bild'], A['blatt'][k]['wirkt'], A['blatt'][k]['faktor']] for k in gelbe}))
         ck('the other kinds keep their own colours in summer', all(not A['arten'][k]['gruen'] and A['blatt'][k]['faktor'] == [1, 1, 1] for k in ARTEN if k not in gelbe),
            json.dumps({k: A['blatt'][k]['faktor'] for k in ARTEN}))
@@ -79,15 +81,21 @@ with lib.browser() as b:
           for (const im of R.mid) { const c = im.instanceColor; if (!c || seen.has(c) || !im.material.map) continue; const bark = !im.customDepthMaterial && !im.material.alphaTest; if (bark) continue; seen.add(c);
             let r = 0, g = 0, b = 0; for (let i = 0; i < c.count; i++) { r += c.getX(i); g += c.getY(i); b += c.getZ(i); }
             (/aspen_color/i.test(im.material.map.image.src || '') ? nah : andere).push([+(r / c.count).toFixed(2), +(g / c.count).toFixed(2), +(b / c.count).toFixed(2)]); }
-          return { fern, alle, nah, andere: andere.slice(0, 4) }; })()""")
+          // natur-baeume: the yellow picture as the leaf material shows it under the kind's tint
+          const E = LAUBJAHR.kit().aspen.leaf, B = LAUBJAHR.bildMittel(E.map, E.color), bild = [B.roh[0] * E.color.r, B.roh[1] * E.color.g, B.roh[2] * E.color.b];
+          return { fern, alle, nah, bild, andere: andere.slice(0, 4) }; })()""")
         ck('the village’s far aspens are drawn with the pictures of its other broadleaf trees (a card is bark and leaves in one – no tint): none wears the yellow picture',
            D['fern'] > 100 and V['fern'] == 0 and V['alle'] > D['fern'] and D['art'] not in D['ersatz'] and len(D['ersatz']) >= 2, json.dumps([D, V['fern'], V['alle']]))
-        ck('the village’s 3D aspens are tinted to summer green on their leaves, its other trees keep their colours',
-           (D['nah'] == 0 or (len(V['nah']) > 0 and all(c[1] > c[0] * 3 for c in V['nah']))) and all(abs(c[0] - c[1]) < 0.02 and abs(c[1] - c[2]) < 0.02 for c in V['andere']), json.dumps([D['nah'], V['nah'], V['andere']]))
+        # (natur-baeume, 23.12.2026: asked is the colour that shows – picture × factor –, not the factor alone. The leaf material takes part of the yellow out
+        # of the picture itself, so that a smaller factor makes the same green: green over red was 3.3, now it is 2.5)
+        wirkt = [[V['bild'][i] * c[i] for i in range(3)] for c in V['nah']]
+        ck('the village’s 3D aspens are tinted to summer green on their leaves – yellow the picture, green what shows –, its other trees keep their colours',
+           (D['nah'] == 0 or (len(V['nah']) > 0 and V['bild'][0] > V['bild'][1] and all(c[1] > c[0] * 2 for c in V['nah']) and all(w[1] > 1.4 * w[0] and w[1] > 1.4 * w[2] for w in wirkt))) and all(abs(c[0] - c[1]) < 0.02 and abs(c[1] - c[2]) < 0.02 for c in V['andere']), json.dumps([D['nah'], V['nah'], V['bild'], wirkt[:2], V['andere']]))
         # ---- the old apple trees: a crown of leaves over the model's boughs
         Ap = J("LB.aepfel()")
-        ck('every old apple tree has a crown of leaves where its trunk stands, a few metres high',
-           len(Ap) >= 4 and A['kronen'] == len(Ap) and all(t['krone'] and t['ort'] and abs(t['krone'][0] - t['ort'][0]) < 0.05 and abs(t['krone'][1] - t['ort'][1]) < 0.05 and 0.04 < t['krone'][2] < 0.4 and abs(t['krone'][3]) < 0.6 for t in Ap),
+        # (natur-baeume: the crown grows on the model's own boughs – it is as large as the model stands, not a kit tree scaled down)
+        ck('every old apple tree has a crown of leaves where its trunk stands, as large as the model stands',
+           len(Ap) >= 4 and A['kronen'] == len(Ap) and all(t['krone'] and t['ort'] and abs(t['krone'][0] - t['ort'][0]) < 0.05 and abs(t['krone'][1] - t['ort'][1]) < 0.05 and 0.5 < t['krone'][2] < 2.6 and abs(t['krone'][3]) < 0.6 for t in Ap),
            json.dumps(Ap))
         t0 = Ap[0]
         E("GG.waehle(null)")
@@ -117,9 +125,12 @@ with lib.browser() as b:
         # ---- the garden mode's „Jahreszeit“ sets the leaves
         E("GGSONNE.jahreszeit('winter')")
         steps(8)
+        lib.until(pg, "LAUBJAHR.blatt('oakA').reisig", 30)  # (the picture of the bare twig is loaded when winter first asks for it)
+        steps(4)
         W = J("LB.alle()")
-        ck('„Winter“ (15 January): every kind is bare – none of its leaf cards is drawn (in view and in the shadows), the apple model’s own leaves are hidden',
-           W['doy'] == 15 and all(W['arten'][k]['phase'] == 'kahl' and all(q[0] == 0 for q in W['blatt'][k]['karten']) for k in ARTEN)
+        # (natur-baeume, 23.12.2026: a bare crown shows bare twigs on a share of its cards – before it was a few thick limbs; no leaf, no shadow of leaves)
+        ck('„Winter“ (15 January): every kind is bare – its cards show bare twigs instead of leaves and throw no shadow, the apple model’s own leaves are hidden',
+           W['doy'] == 15 and all(W['arten'][k]['phase'] == 'kahl' and not W['arten'][k]['sichtbar'] and W['blatt'][k]['reisig'] and not W['blatt'][k]['schatten'] and all(0 < q[0] < 0.75 * q[1] for q in W['blatt'][k]['karten']) for k in ARTEN)
            and any(k.startswith('apple:') for k in W['arten']) and all(W['blatt'][k]['modell']['sichtbar'] is False for k in W['arten'] if k.startswith('apple:')), json.dumps(W['arten']))
         ck('… and what is shared stays as built: the planner’s plants and the village’s trees keep their leaves', heil(W), json.dumps({k: W['blatt'][k]['geteilt'] for k in ARTEN}))
         E("GAME.shot()")
