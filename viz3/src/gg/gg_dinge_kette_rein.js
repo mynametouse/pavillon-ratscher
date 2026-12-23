@@ -162,8 +162,8 @@ export const GGKETTEREIN = (() => {
           seg: 6,
           kipp,
         });
-        K.kugel('gluehbirne', [p[0], p[1], p[2] - 0.08], 0.03, { s: [1, 1, 1.22], gl: true, seg: [9, 6], kipp });
-        K.hof([p[0], p[1], p[2] - 0.08], 0.3, { stumm: true });
+        K.kugel('birnenglas', [p[0], p[1], p[2] - 0.08], 0.03, { s: [1, 1, 1.22], gl: true, seg: [9, 6], kipp });
+        K.hof([p[0], p[1], p[2] - 0.08], 0.4, { stumm: true, k: 1.25 });
       }
       for (const t of reihe(1.9, 0)) lampe(K, B(t), 0.12, { cd: 3.4, weite: 4.8, gr: 0.5, farbe: 0xffbe70 });
     },
@@ -194,6 +194,8 @@ export const GGKETTEREIN = (() => {
         for (const s of [-1, 1])
           K.ring('bambusring', [c[0], c[1], c[2] + pr[s < 0 ? 0 : 14][1]], pr[0][0], 0.0036, 'z', { seg: 10, rad: 3 });
         K.hof(c, r * 4.2, { farbe: SCHEIN[f], k: 0.5, stumm: true });
+        // the candle behind the paper
+        K.hof([c[0], c[1], c[2] - r * 0.12], r * 2.9, { vor: r * 1.04, k: 0.9, farbe: SCHEIN[f], stumm: true });
         K.lampe(c, { cd: 14 * r, weite: 3.2 + 6 * r, gr: r * 1.5, farbe: SCHEIN[f] });
       }
     },

@@ -169,6 +169,7 @@ export const GGDINGE = (() => {
           fl: p.fl ?? (p.rot ? 0.3 : 0),
           b: Math.max(0, o[2]),
           s: s(),
+          vor: p.vor,
         });
         if (!p.stumm)
           lampen.push({
@@ -207,6 +208,18 @@ export const GGDINGE = (() => {
           fest: true,
         });
     }
+    // an open fire smokes: one plume over its largest flame (an oven keeps its smoke: rauch: false)
+    const gf = T.filter(p => p.t === 'lohe' && p.r >= 0.06 && p.rauch !== false).sort((a, b) => b.r - a.r)[0];
+    if (gf)
+      punkte.push({
+        a: 'rauch',
+        p: ort([gf.c[0], gf.c[1], gf.c[2] + gf.h * 0.6]),
+        w: 0.8 + 3.4 * gf.r,
+        h: 2.4 + 5 * gf.r,
+        k: Math.min(1, 0.45 + 3 * gf.r),
+        fl: 0,
+        s: s(),
+      });
     // a model: the flame at its wick; a lamp of glass
     if (d.docht) {
       const w = d.docht;

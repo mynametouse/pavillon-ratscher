@@ -13,11 +13,12 @@ ck = lib.Checks('natur_trupp_bilder')
 # (what it shows, the step's title, crews, moments: shares of the film, or the art of a grip – then in the middle of it, close to who does it)
 FOLGEN = [
     ('laube', 'pause', 'Rückwand liegend', [4], ['trinken']),
-    ('laube', 'liegend', 'Rückwand liegend', [3, 6], [0.65, 'saegen']),
+    ('laube', 'liegend', 'Rückwand liegend', [3, 6], [0.65]),
+    ('laube', 'saegen', 'Musterpaar', [3], ['saegen']),
     ('laube', 'wand', 'Rückwand aufrichten', [1, 2, 4], [0.1, 0.3, 0.45, 'haemmern', 'schrauben']),
     ('laube', 'dielen', 'Dielen', [2, 4], [0.3, 'schrauben']),
     ('laube', 'sparren', 'Sparrenpaare', [2, 3], [0.6]),
-    ('laube', 'zeichen', 'Traufbretter', [4], ['winken']),
+    ('laube', 'zeichen', 'Vordeckbahn', [4], ['winken']),
     ('pergola', 'pfetten', 'Pfetten', [1, 2], [0.4, 0.62, 'setzen']),
 ]
 PLATZ = """(() => { const f = GGSCHAU.frei(0); let b = null;
@@ -57,7 +58,7 @@ with lib.browser() as b:
         p = J(PLATZ)
         print('place', p, flush=True)
         E(AUS)
-        schlecht = []
+        schlecht, fehlt = [], []
         jetzt, a = None, 0
         for typ, name, titel, leute, wann in FOLGEN:
             if typ != jetzt:
@@ -69,6 +70,9 @@ with lib.browser() as b:
                 E(f"GBAU.select({a}); GG.ansicht('vogel')")
                 steps(20)
                 E(f"GGSCHAU.starte({a}, {{ art: 'zuschauen' }})")
+                steps(2)
+                # (the building site is mown: the vegetation template's map of it worked out at once, not 3 ms a frame)
+                E("(() => { let n = 0; while (window.BWKARTE && BWKARTE.site && BWKARTE.site.job && n < 20000) { BWKARTE.tick(); n++; } return n; })()")
                 steps(2)
                 jetzt = typ
             i = E("GGSCHAU.B.W.schritte.findIndex(s => s.titel.includes(%s))" % json.dumps(titel))
@@ -85,6 +89,8 @@ with lib.browser() as b:
                         q = J(f"{WANN}({json.dumps(k)})")
                         if q:
                             L.append((q[0], k, q[1]))
+                        else:
+                            fehlt.append([titel, n, k])
                     else:
                         L.append((E("GGSCHAU.B.D.dauer") * k, f'{int(k * 100):02d}', None))
                 for z, was, wer in sorted(L, key=lambda e: e[0]):
@@ -118,6 +124,7 @@ with lib.browser() as b:
         ck('the booklet says what it means with so many', 'Dafür fehlt allein eine Hand' in s.text_content(), s.text_content()[:200])
         h.close()
         ck('hands are at the tools in every picture', len(schlecht) == 0, json.dumps(schlecht, ensure_ascii=False)[:900])
+        ck('every scene of the list occurs in the film', not fehlt, json.dumps(fehlt, ensure_ascii=False))
         w = J('window.__TB')
         ck('… and in the film between them the tool lies in the hand', w['n'] > 200 and w['weg'] <= w['n'] * 0.01, json.dumps(w, ensure_ascii=False))
     except Exception as e:
