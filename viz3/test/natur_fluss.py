@@ -249,10 +249,10 @@ if 'entsteht' in WAS:
         pg.wait_for_timeout(1500); L, T = J('__E.L'), J('__E.T'); r = J('__E.r') or {}; n = J('GBAU.state.items.length'); print(f"   the whole garden after {pg.evaluate('__E.s')} s; put up [when, ms, things then]: {L}\n   the line: {T}", flush=True)
         for k, (m, d) in enumerate(J('__E.P')): open(os.path.join(OUT, f'entsteht_{k + 1}_{m}_dinge.jpg'), 'wb').write(base64.b64decode(d.split(',')[1]))
         pg.evaluate('for (let i = 0; i < 10; i++) GAME.step(0.05); 0'); lib.shot(pg, OUT, 'entsteht_4_fertig')
-        ck('a finished garden is laid out, all of it', r.get('ok') and pg.evaluate('GB3D.LIVE.size') == n > 40, f"{r} {pg.evaluate('GB3D.LIVE.size')} of {n}"); ck('a few things a picture', len(L) >= 6 and L[0][2] < n / 3, str([x[2] for x in L]))
+        ck('a finished garden is laid out, all of it', r.get('ok') and pg.evaluate('GB3D.LIVE.size') == n > 40, f"{r} {pg.evaluate('GB3D.LIVE.size')} of {n}"); ck('a few things a picture', len(L) >= 4 and L[0][2] < n / 3, str([x[2] for x in L])) # (v25-erleben: behind the held picture of the garden as it was the bites are 36 ms instead of 8 – gg/gg_ideen.js zeigeLangsam)
         W = J("[...GB3D.LIVE.values()].map(l => Math.hypot(l.it.x - BUILD.bungalow.descs[0].b.c[0], l.it.y - BUILD.bungalow.descs[0].b.c[1]))"); ck('from the house outwards', all(a <= b + 0.01 for a, b in zip(W, W[1:])), str([round(w) for w in W]))
         ck('the line below counts, and says in the end what stands there', sum('entsteht' in t and ' von ' in t for t in T) >= 3 and 'Familiengarten' in T[-1], str(T[-3:]))
-        ck('no step of it holds the page up (nine of ten under 50 ms)', sorted(x[1] for x in L)[int(len(L) * 0.9)] < 50, str(sorted(x[1] for x in L)))
+        ck('no step of it holds the page up (36 ms and the thing it is at: none over 90 ms)', max(x[1] for x in L) < 90, str(sorted(x[1] for x in L)))
         # the same garden in one go
         Z = "(() => { let t = 0; for (const l of GB3D.LIVE.values()) t += l.tris; return [GB3D.LIVE.size, Math.round(t), GAME.COL.filter(c => c[6] === 'gbau' && c[5] > c[4]).length, GAME.WALK.filter(w => w[4] > -49 && w[9]).length]; })()"
         a = J(Z); ms = pg.evaluate("(() => { const I = GBAU.state.items; GB3D.sync([]); const t = performance.now(); GB3D.sync(I); return Math.round(performance.now() - t); })()"); z = J(Z); ck('the same garden as in one go: things, triangles, what one bumps into and walks on', a == z, f'{a} {z}, in one go {ms} ms')
