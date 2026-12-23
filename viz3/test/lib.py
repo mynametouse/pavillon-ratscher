@@ -5,7 +5,7 @@
     lib.shot(pg, out, 'name')                          # renders one full frame (GAME.shot) → out/name.jpg
 Port: first CLI argument of every test (test server: bash tools/csp/start8951.sh → 8951).
 """
-import os, time, base64, contextlib
+import os, time, json, base64, contextlib
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required']
 
@@ -124,3 +124,23 @@ class Checks:
         tail = (' – FAIL: ' + ', '.join(self.fail[:6])) if self.fail else ''
         print(f'RESULT {self.name}: {len(self.ok)}/{n} ok in {round(time.time() - self.t0)} s{tail}', flush=True)
         sys.exit(1 if self.fail or not n else 0)
+
+
+# feat/ruckler: the shader programs now ([name, key] each, without those of things that arrive on their own) and, between two such lists, the new ones
+# with what is different in the key of the nearest one that was there before (three: getProgramCacheKey) – a test that counts says which one came late
+def progs_liste(pg):
+    return json.loads(pg.evaluate("JSON.stringify(GAME.R.info.programs.filter(p => !p.pavAnkunft).map(p => [p.name, String(p.cacheKey)]))"))
+
+
+def progs_neu(vorher, nachher):
+    alt, out = {k for _, k in vorher}, []
+    for n, k in nachher:
+        if k in alt: continue
+        ks, best = k.split(','), None
+        for n0, k0 in vorher:
+            k0s = k0.split(',')
+            if len(k0s) != len(ks): continue
+            d = [f'{i}:{a[:60]}|{b[:60]}' for i, (a, b) in enumerate(zip(k0s, ks)) if a != b]
+            if best is None or len(d) < len(best[1]): best = (n0, d)
+        out.append(f"{n or '?'} (next to {best[0] or '?'}: {' '.join(best[1][:6])})" if best else f"{n or '?'} {k[:160]}")
+    return out

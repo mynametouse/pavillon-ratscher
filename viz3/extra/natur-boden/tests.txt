@@ -1,0 +1,6 @@
+# natur-boden: the garden's ground (garden/boden_*.js, garden/env.js, hooks in bewuchs/bw_halm.js, bw_blume.js) and its neighbours
+natur_boden
+bewuchs
+garten_jahr
+garten_jahr_boden
+garage
