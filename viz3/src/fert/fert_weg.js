@@ -145,8 +145,9 @@ export const FWEG = (() => {
     const E = L[i],
       W = waende(H),
       andere = L.filter((q, j) => j !== i),
-      R = clamp(0.95 + max(E.w * 0.95, E.h * 0.9), 1.9, 3.3),
-      mitte = E.h > 1.5 ? 1.0 : clamp(E.h * 0.72, 0.62, 1.0),
+      R = clamp(0.8 + max(E.w * 0.78, E.h * 0.85), 1.7, 2.9),
+      // (a little low: the strip and the numbers cover the lower fifth of the picture)
+      mitte = E.h > 1.5 ? 0.9 : clamp(E.h * 0.62, 0.55, 0.9),
       z = [...WPREIN.welt(E, 0, 0), mitte],
       Z = [
         [0, 0.5, 0.9],
