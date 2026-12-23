@@ -159,6 +159,27 @@ export const FNETZ = (() => {
         M0 = m ? ecke(g, c[0] + o[0], c[1] + o[1], c[2] + o[2], ...W(0, 0, s), farbe(m)) : E[0];
       for (let i = m ? 0 : 1; i < (m ? n : n - 1); i++) drei(g, M0, E[i], E[(i + 1) % n]);
     }
+    // v27c: a flat face of any convex outline, its corners in order; c: one colour, or one for every corner. It looks to where the order runs counter-clockwise,
+    // or, given a point inside the body, away from that – broken edges on small things, nuts, the flutes of a cutter
+    function flach(P, c, innen) {
+      const g = G(),
+        je = Array.isArray(c) && typeof c[0] !== 'number';
+      let a = 0,
+        b = 0,
+        d = 0;
+      P.forEach((p, i) => {
+        const q = P[(i + 1) % P.length];
+        a += (p[1] - q[1]) * (p[2] + q[2]);
+        b += (p[2] - q[2]) * (p[0] + q[0]);
+        d += (p[0] - q[0]) * (p[1] + q[1]);
+      });
+      const l = hypot(a, b, d);
+      if (l < 1e-13) return;
+      const um = innen && a * (P[0][0] - innen[0]) + b * (P[0][1] - innen[1]) + d * (P[0][2] - innen[2]) < 0,
+        s = (um ? -1 : 1) / l,
+        E = P.map((p, i) => ecke(g, p[0], p[1], p[2], a * s, b * s, d * s, farbe(je ? c[i] : c)));
+      for (let i = 1; i < E.length - 1; i++) drei(g, E[0], E[i], E[i + 1]);
+    }
     // turned about an axis: prof [[r, h] …], every length of it with an edge of its own (o.weich: one smooth skin)
     function dreh(ax, c, prof, col, o = {}) {
       const g = G(),
@@ -376,6 +397,7 @@ export const FNETZ = (() => {
       quader,
       strich,
       scheibe,
+      flach,
       dreh,
       zyl,
       rohr,
