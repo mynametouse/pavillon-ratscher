@@ -140,3 +140,13 @@ body[data-gg="1"][data-ggv="plan"] #p-3d>:is(#ggvs,#ggassi,.gg-fenster[data-plat
 #p-3d>.gg-fenster>header>b{flex:1;font:700 16px/1.2 var(--f-display)}
 #p-3d>.gg-fenster>.gg-inhalt{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:2px 16px 14px}
 body[data-ggfl="1"] #ggbib,body[data-ggfl="1"] .gg-griff-schnell{display:none!important}
+
+/* ---- watching a building go up: at 1280 px the bar ran over its edge and the choice of the tempo was squeezed to a line ---- */
+.gg-schau-tempo{flex:none}
+@media (max-width:1400px){
+.gg-schau-tasten [data-s="kamera"] span,.gg-schau-nr i{display:none}
+}
+@media (min-width:901px) and (max-width:1400px){.gg-schau-nr{margin:0 5px}}
+@media (max-width:1250px){.gg-schau-uhr{display:none}}
+@media (max-width:1180px){.gg-schau-tasten .gle-knopf{display:none!important}}
+@media (min-width:901px) and (max-width:1060px){.gg-schau-tasten{flex-wrap:wrap}}

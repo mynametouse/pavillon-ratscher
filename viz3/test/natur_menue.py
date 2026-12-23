@@ -489,6 +489,12 @@ with lib.browser() as b:
                 E(auf); lib.until(pg, f"!!({da})", 60); settle(12); time.sleep(0.5); settle(8)
                 m = J("MN.mass(true)"); bild('95_' + n); print('from the properties', n, m['zu'], json.dumps(m['t']), flush=True)
                 fremd = [k for k in m['t'] if k.rstrip("'") in ('ggtop', 'ggbib', 'ggeig', 'gghebel', 'ggwerk', 'gghin', 'ggnur', 'ggamding', 'gg-ansicht-mini')]
+                if n == 'zuschauen':
+                    # its bar holds everything: nothing over the edge, the choice of the tempo to be seen (it was squeezed to a line at 1280 px)
+                    LEI = "(() => { const t = document.querySelector('.gg-schau-tasten'), r = t.getBoundingClientRect(), L = [...t.children].map(e => e.getBoundingClientRect()).filter(q => q.width); return [Math.round(Math.max(...L.map(q => q.right)) - r.right), Math.round(document.querySelector('.gg-schau-tempo').getBoundingClientRect().width)]; })()"
+                    le = [J(LEI)]
+                    for q_ in (1100, 960): groesse(q_, 700); le.append(J(LEI))
+                    groesse(W, H); ck('the bar while one watches: every button inside it, the tempo to be chosen, at 1280, 1100 and 960 px', all(a[0] <= 1 and a[1] > 60 for a in le), json.dumps(le))
                 pg.keyboard.press('g'); settle(3); nur = E("GGNUR.an")
                 pg.keyboard.press('Escape'); settle(4); time.sleep(0.4); lande(); settle(4)
                 z = J(f"({{ an: !!({da}), menu: !!HUD.open, sel: GG.sel && GG.sel.id, v: GG.ansichtNow(), t: Object.keys(MN.teile()) }})")
