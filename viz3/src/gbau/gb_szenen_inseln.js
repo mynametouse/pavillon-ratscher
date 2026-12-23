@@ -309,7 +309,7 @@ export const GBSZINSELN = (() => {
         H.stell(['steinbank', 'stammbank', 'bank'], 0.02, 0.15, K.r(-7, 7), { kern: true });
         H.baum('holunder', -3.9 * f, 0.7 * f);
         // (half shade under the alders: no willow, it wants the sun; the brimstone lays its eggs on nothing but this one)
-        if (K.g > 0) H.baum('faulbaum', -6.0, 1.9);
+        if (K.g > 0) H.baum('faulbaum', -6.0, 1.15);
         if (K.g > 1) H.baum('schwarzerle', 6.6, 1.9);
         H.setz('maibeere', 3.6, 0.95);
         H.setz('maibeere', 2.55, -0.45);
