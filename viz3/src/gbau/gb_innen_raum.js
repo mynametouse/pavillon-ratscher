@@ -356,11 +356,13 @@ export const GBINNENRAUM = (() => {
     );
     return [x, y, Math.round((zM - B.zf + 0.03) * 100) / 100];
   }
-  // the steps of „Echt bauen“ for all this (gbau/gb_werk.js: the parts by their names, in this order)
+  // the steps of „Echt bauen“ for all this (gbau/gb_werk.js: the parts by their names, in this order; bahn(p): the axis along which a large part is cut
+  // into strips one can carry)
   const SCHRITTE = [
     {
       id: 'innendecke',
       bt: ['Deckenbretter'],
+      bahn: p => p.ax || 'x',
       worte: {
         titel: 'Decke innen verkleiden',
         was: 'Profilbretter anschrauben: bei offenem Dach zwischen die Sparren auf schmale Leisten, bei flacher Decke quer unter die Balken. An einer Seite beginnen, die Feder zeigt in den Raum.',
@@ -373,6 +375,7 @@ export const GBINNENRAUM = (() => {
     {
       id: 'innenwand',
       bt: ['Innenverkleidung'],
+      bahn: p => (p.bg === 'l' || p.bg === 'r' ? 'y' : 'x'),
       worte: {
         titel: 'Wände innen verkleiden',
         was: 'Bretter oder Putzplatten auf die Ständer schrauben, in einer Ecke beginnen. Wer im Winter heizen will, klemmt vorher Holzfaserdämmung zwischen die Ständer und klebt eine Dampfbremse darüber.',
@@ -384,6 +387,7 @@ export const GBINNENRAUM = (() => {
     {
       id: 'innenboden',
       bt: ['Bodenbelag'],
+      bahn: () => 'y',
       worte: {
         titel: 'Boden verlegen',
         was: 'Von der hinteren Wand zur Tür hin arbeiten. Dielen verdeckt in der Feder verschrauben und zweimal ölen, Fliesen auf einer Trennplatte kleben und verfugen.',

@@ -226,6 +226,9 @@ test('„Echt bauen“: what finishes a room comes in steps of its own words, be
     );
     if (ids.includes('regal')) assert.ok(ids.indexOf('regal') > ids.indexOf('innenwand'), T.id);
     assert.ok(!ids.includes('weiteres-8'), T.id);
+    // ceiling, walls and floor come in strips, not in one piece nobody gets through the door
+    for (const k of ['innendecke', 'innenwand', 'innenboden'])
+      assert.ok(W.schritte[ids.indexOf(k)].setzt.length >= 3, `${T.id}: ${k}`);
   }
   for (const { worte: w } of GBINNENRAUM.SCHRITTE)
     for (const k of ['titel', 'was', 'achten', 'fehler'])
