@@ -16,7 +16,7 @@ SEC = '#ggeig section[data-teil=strom]'
 
 with lib.browser() as b:
     errs = []
-    pg = lib.page(b, 1280, 760, errs, tier=os.environ.get('TIER', 'schnell'))
+    pg = lib.page(b, 1120, 640, errs, tier=os.environ.get('TIER', 'schnell'))  # (small: the picture of a night needs its memory)
     lib.boot(pg, port, '?gg=1&lage=echt&bauphase=0')
     E = pg.evaluate
     J = lambda js: json.loads(E('JSON.stringify(' + js + ')'))
@@ -149,18 +149,13 @@ with lib.browser() as b:
     ck('the wind wheel has turned', E("VSLEBEN.TEIL.get(%d).w" % w) > 0.5)
     E("(z => GAME.orbit(%s, 16, 5, [z.x, z.y, 0.3]))(VSLEBEN.S.maeher[%d]); 0" % ((az + 300) % 360, mm))
     lib.shot(pg, OUT, 'maeht')
-    E("CLOCK.t = 22 * 60 + 15; 0")
+    # (half past six is enough for that; the night with its lamps: natur_strom_anlage.py)
+    E("CLOCK.t = 18 * 60 + 30; 0")
     steps(6)
-    lib.settle_light(pg)
     E("GG.ansicht('fuss', { x: %s, y: %s }); 0" % (x + 3, y - 4))
     steps(10)
     E("(() => { for (let i = 0; i < 2500; i++) VSLEBEN.schritt(0.1); return 0; })()")
-    ck('at dusk it is home, the garden lamp is on', E("VSLEBEN.S.maeher[%d].tut" % mm) == 'laden' and E("[...VSLEBEN.LAMPE.values()].every(l => l.an && l.hof.visible)"), J("VSLEBEN.S.maeher[%d]" % mm))
-    E("GAME.orbit(%s, 14, 6, [%s, %s, 0.5]); 0" % ((az + 290) % 360, x - 9, y))
-    lib.shot(pg, OUT, 'nacht')
-    E("GBAU.remove(%d); 0" % L[3])
-    steps(2)
-    ck('a lamp taken away leaves no light behind', E("VSLEBEN.LAMPE.size") == 0)
+    ck('in the evening it is home', E("VSLEBEN.S.maeher[%d].tut" % mm) == 'laden', J("VSLEBEN.S.maeher[%d]" % mm))
     st = J("GB3D.S || {}")
     print('GB3D', st, 'calls', E("GAME.R.info.render.calls"), 'programs', prog0, prog1, E("GAME.R.info.programs.length"))
     ck.errors(errs)

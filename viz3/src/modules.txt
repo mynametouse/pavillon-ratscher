@@ -408,6 +408,7 @@ vs/vs_strom_leben.js        # natur-strom … alive: the wheels turn, the mower 
 vs/vs_strom_fluss.js        # natur-strom … the current one can see while measuring: beads along the wires of the switchboard, as fast as much flows (VSFLUSS)
 vs/vs_strom_messen.js       # natur-strom … a meter in the hand: two tips on a point, what is there now, one sentence (VSMESSEN)
 gg/gg_bluete.js             # natur-ernte the bloom calendar as a sheet under the garden: a month under the mouse blooms in the 3D picture (GGBLUETE)
+vs/vs_strom_saum.js         # natur-strom … nettles and tufts at the foot of a wall make room for what is set there (VSSAUM)
 # feat/garten-zonen: the place finder below this line
 gbau/gb_zonen.js            # feat/garten-zonen where a thing fits: the adviser asked cell by cell, two layers, coarse first – pure (GBZONEN)
 gg/gg_zonen.js              # feat/garten-zonen the place finder: the field under the plan's outlines and draped over the terrain, follows the mode (GGZONEN)
