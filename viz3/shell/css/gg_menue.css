@@ -2,8 +2,9 @@
    bars in the middle of what is free, the properties on the side where the thing is not (viz3/src/gg/gg_nur.js, gg_fenster.js). Stands after the files of
    the other modules. A window handed in with GG.melde needs nothing from here but a class: see .gg-fenster at the end. */
 
-/* ---- „Nur der Garten“: one rule for everything in the panel of the 3D view, also for what comes later; the action on foot stays, small ---- */
-body[data-ggnur="1"] #p-3d>:not(#stage):not(#ggnur):not(#loading):not(#menu):not(#actrow):not(#npcpanel):not(#npcsub):not(#talkbtn):not(#machwin):not(.vw-bleibt),
+/* ---- „Nur der Garten“: one rule for everything in the panel of the 3D view, also for what comes later; the action on foot stays, small; the plan keeps its
+   drawing, the scale and the line with its sources ---- */
+body[data-ggnur="1"] #p-3d>:not(#stage):not(#ggnur):not(#loading):not(#menu):not(#actrow):not(#npcpanel):not(#npcsub):not(#talkbtn):not(#machwin):not(#topsvg):not(#topscale):not(#geoattr):not(.vw-bleibt),
 body[data-ggnur="1"] #stage>:not(canvas){opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity .16s,visibility 0s .16s}
 body[data-ggnur="1"] #p-3d>#actrow{left:12px;right:12px;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 28px);opacity:.82}
 #ggnur{position:absolute;z-index:9;right:14px;bottom:max(14px,env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:8px;box-sizing:border-box;height:34px;padding:0 9px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:rgba(24,24,22,.62);color:#f1f2ec;font:500 12.5px/1 var(--f-body);cursor:pointer;opacity:.5;transition:opacity .35s}
@@ -41,7 +42,9 @@ body[data-gg="1"] #stage #gggriff.gg-griff-rahmen .gg-griff-schnell{box-sizing:b
 body[data-ggschmal="1"] #gghebel .gg-seg{gap:0;padding:0 12px;font-size:0}
 body[data-ggschmal="1"] #gghin{white-space:normal;border-radius:14px}
 body[data-ggschmal="1"] #gghin .gg-hin-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-@media (max-width:999px){#p-3d>:is(#ggvs,#ggassi,.gg-fenster[data-platz="links"]){width:min(392px,46%)}}
+/* (no room for a window and the properties beside each other: the window, until something else is chosen – gg_fenster.js) */
+@media (max-width:1159px){body[data-ggrechts="1"] #p-3d>#ggeig{display:none}}
+@media (max-width:899px){body[data-gglinks="1"] #p-3d>#ggeig{display:none}}
 
 /* ---- the properties on the other side, when they would lie on the thing ---- */
 body[data-ggeig="links"] #p-3d>#ggeig{right:auto;left:324px}
@@ -76,6 +79,9 @@ body[data-gg="1"][data-ggeig="links"] #p-3d>:is(#ggpop:not([data-k="entwplus"]):
 #p-3d .gg-fx{position:absolute;right:8px;top:8px;border-color:transparent;background:none;color:var(--muted)}
 #p-3d .gg-fx:hover{background:var(--plate);color:var(--ink)}
 :is(.gg-sonne-kopf,.gg-pfade-kopf){padding-right:28px}
+
+/* ---- the plan has its scale and its sources at the lower left: a window at the left ends above them ---- */
+body[data-gg="1"][data-ggv="plan"] #p-3d>:is(#ggvs,#ggassi,.gg-fenster[data-platz="links"]){bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 74px)}
 
 /* ---- a window that wants its place from here: class gg-fenster and data-platz (docs/features/natur-menue.md) ---- */
 #p-3d>.gg-fenster{position:absolute;z-index:6;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;background:var(--paper);background:color-mix(in srgb,var(--paper) 97%,transparent);color:var(--ink);border:1px solid rgba(0,0,0,.10);border-radius:14px;box-shadow:var(--gg-schatten);font:400 13px/1.45 var(--f-body)}

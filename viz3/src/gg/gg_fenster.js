@@ -129,6 +129,10 @@ export const GGFENSTER = (() => {
     return r.width > 4 && r.height > 4 ? [r.left - H.left, r.top - H.top, r.right - H.left, r.bottom - H.top] : null;
   }
   // ---------------- room for the garden ----------------
+  const merkeAn = (k, v) => {
+    const t = v ? '1' : '';
+    if ((document.body.dataset[k] || '') !== t) document.body.dataset[k] = t;
+  };
   function ordne() {
     if (!GG || !GG.on || !GG.el.bib) return;
     merke();
@@ -142,10 +146,13 @@ export const GGFENSTER = (() => {
       zu = bib.classList.contains('zu'),
       b = kasten(bib, H);
     if (b && !zu) S.bib = b;
-    // a window at the left stands where the library was: that one is away anyway (the older windows say so in their own style sheets)
+    // what stands where, for the style sheet: a window at the left has the library's place, in a narrow picture a window at the right the properties' place
+    // (gg_menue.css)
     const links = W.some(w => w.platz === 'links'),
-      fl = links && W.some(w => w.platz === 'links' && w.zu) ? '1' : '';
-    if ((document.body.dataset.ggfl || '') !== fl) document.body.dataset.ggfl = fl;
+      rechts = W.some(w => w.platz === 'rechts');
+    merkeAn('ggfl', links && W.some(w => w.platz === 'links' && w.zu));
+    merkeAn('gglinks', links);
+    merkeAn('ggrechts', rechts);
     const neben = eig && S.seite === 'links', // (the properties stand at the left, beside the library)
       e = !links && F.eng(H.width, S.bib, eig && !neben ? [...B, eig] : B, neben ? eig[2] - eig[0] + 12 : 0);
     if (e !== S.eng) {
@@ -163,8 +170,7 @@ export const GGFENSTER = (() => {
     }
     if (H.width - l - r < 200) l = r = 12;
     // (signs instead of words in the lever, two lines for the hint)
-    const eng = H.width - l - r < 470 ? '1' : '';
-    if ((document.body.dataset.ggschmal || '') !== eng) document.body.dataset.ggschmal = eng;
+    merkeAn('ggschmal', H.width - l - r < 470);
     l = Math.round(l);
     r = Math.round(r);
     if (l !== S.l || r !== S.r) {
@@ -178,6 +184,8 @@ export const GGFENSTER = (() => {
       S.sel = s;
       S.frag = !!s;
       if (!s) stelle('rechts');
+      // no room for both: what was just chosen in the garden wins over the window at its place
+      else if (rechts && H.width < 1160) for (const w of W) if (w.platz === 'rechts') schliesse(w);
     }
   }
   // ---------------- the properties make room for the thing ----------------
@@ -263,9 +271,7 @@ export const GGFENSTER = (() => {
       S.sel = '';
       S.eng = false;
       if (!(d && d.on)) S.seite = 'rechts';
-      document.body.dataset.ggeig = '';
-      document.body.dataset.ggfl = '';
-      document.body.dataset.ggschmal = '';
+      for (const k of ['ggeig', 'ggfl', 'gglinks', 'ggrechts', 'ggschmal']) document.body.dataset[k] = '';
     });
     KERN.on('gg:ansicht', () => (S.frag = !!(GG.on && GG.sel)));
   });

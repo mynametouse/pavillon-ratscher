@@ -151,6 +151,11 @@ with lib.browser() as b:
             e = J("({ an: GGNUR.an, sel: GG.sel && GG.sel.art, menu: !!HUD.open })")
             ck('the eye at the lever and the button do the same; Esc brings the menus back and does nothing else', an1 and not an2 and e == {'an': False, 'sel': 'bau', 'menu': False}, json.dumps([an1, an2, e]))
             print('with menus covered', m0['zu'], flush=True)
+            # in the plan: the plan as a drawing, with its scale and its sources
+            E("GG.waehle(null); GG.ansicht('plan', { ganz: true })"); lande()
+            pg.keyboard.press('g'); settle(4); time.sleep(0.3); pl = J("Object.keys(MN.teile())"); bild('13_plan_nur')
+            pg.keyboard.press('g'); settle(3); E("GG.ansicht('vogel', { ganz: true })"); lande(); E("GG.waehle('bau', GBAU.state.items[0].id)"); lande()
+            ck('G in the plan: the drawing, its scale and the line with its sources stay, nothing else', set(pl) <= {'ggnur', 'topsvg', 'topscale', 'geoattr'} and 'geoattr' in pl, json.dumps(pl))
             # the properties fold to their name, and stay so for the next thing
             h0 = J("MN.teile().ggeig"); pg.click('#ggeig .gg-eh > div'); settle(4)
             h1 = J("MN.teile().ggeig"); bild('12_eigenschaften_klein'); E("GG.waehle('bau', GBAU.state.items[1].id)"); lande()
