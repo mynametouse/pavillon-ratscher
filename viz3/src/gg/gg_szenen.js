@@ -19,6 +19,7 @@ import { cv } from '../game/input.js';
 import { PLAN } from '../pavilion/plan.js';
 import { worldOf } from '../garden/site_base.js';
 import { GSEATS } from '../garden/garten_kit.js';
+import { BAUMLISTE } from '../garden/trees.js';
 import { GARAGE } from '../garden/garage.js';
 import { PLAY } from '../game/play.js';
 import { HUD } from '../game/hud.js';
@@ -121,13 +122,30 @@ export const GGSZENEN = (() => {
     }
     return L;
   }
+  // the shrubs that grew by themselves on the plot (bewuchs/bw_strauch.js, as far as its cells are there: x, y, kind, height, breadth, turn)
+  function wildwuchs(P) {
+    const L = [];
+    try {
+      const B = window.BWKARTE,
+        K = GBFORM.kasten(P);
+      if (B && B.cells)
+        for (const c of B.cells.values()) {
+          const A = c && c.shrubs;
+          for (let i = 0; A && i + 5 < A.length; i += 6)
+            if (A[i + 3] >= 1.1 && A[i] > K[0] && A[i] < K[1] && A[i + 1] > K[2] && A[i + 1] < K[3])
+              L.push({ x: A[i], y: A[i + 1], h: A[i + 3], r: A[i + 4] / 2, wild: true });
+        }
+    } catch (e) {}
+    return L;
+  }
   function umfeld() {
     const s = GPLAN.site ? GPLAN.site() : null;
     if (!s) return {};
     const k = GBAU.state.items
         .map(it => it.id + ':' + it.x + ',' + it.y + ',' + it.az + ',' + JSON.stringify(it.o).length)
         .join(';'),
-      key = k + '|' + (GBAU.state.entw && GBAU.state.entw.cur);
+      wild = wildwuchs(s.boundary),
+      key = k + '|' + (GBAU.state.entw && GBAU.state.entw.cur) + '|' + wild.length;
     if (UM && UM.s === s && UK === key) return UM.U;
     UK = key;
     const rP = r => GBREGELN.corners({ x: r.c[0], y: r.c[1], az: r.az }, [-r.hx, r.hx, -r.hy, r.hy]);
@@ -188,6 +206,10 @@ export const GGSZENEN = (() => {
         bauten,
         waende: waende(bauten),
         baeume,
+        // today's shrubs: the hedge along the fences, the bushes on the brook's banks (garden/trees.js), and what grew by itself
+        straeucher: BAUMLISTE.filter(t => /^bush/.test(t.kind) && (t.phEnd == null || (window.PHASE | 0) < t.phEnd))
+          .map(t => ({ x: t.x, y: t.y, r: t.r, h: t.h }))
+          .concat(wild),
         dinge,
         geplant,
         wege: (s.paths || []).map(p => p.pts || p).filter(p => Array.isArray(p) && Array.isArray(p[0])),
