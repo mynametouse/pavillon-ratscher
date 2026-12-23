@@ -1,5 +1,2 @@
-# V24, follow-up to run 51257405367: the supply in the garden of today (bauphase=0), the news cards, the diary inside „Wann“; the rest was green there
-garten_versorgung
+# V24: the last red point of run 51259206563 (its places carried into the real garden)
 natur_wasser
-natur_ordnung
-natur_tagebuch
