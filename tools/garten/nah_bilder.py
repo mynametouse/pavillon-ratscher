@@ -176,7 +176,7 @@ def hirn():
     # drying cracks from the pith outward
     dun = np.zeros((h, w)); b0 = rng.uniform(0, 6.28)
     for k in range(6):
-        b = b0 + k * 2 * np.pi / 6 + rng.uniform(-0.35, 0.35); l = rng.uniform(26, 118) if k else 124; s = rng.uniform(0, 14); br = rng.uniform(1.1, 2.4) if k else 3.0
+        b = b0 + k * 2 * np.pi / 6 + rng.uniform(-0.35, 0.35); l = rng.uniform(18, 52) if k else 66; s = rng.uniform(0, 14); br = rng.uniform(1.1, 2.4) if k else 3.0
         db = (a - b - 0.05 * np.sin(r / 11 + k) + np.pi) % (2 * np.pi) - np.pi; quer = abs(db) * r; breit = br * (1 - st(s, l, r)) * st(s - 2, s + 8, r)
         dun = np.maximum(dun, st(breit + 0.55, breit - 0.35, quer) * (breit > 0.12))
     C = C * (1 - 0.86 * dun[..., None]); H -= 6 * dun; m = st(3.4, 1.8, r); C = C * (1 - 0.45 * m[..., None])

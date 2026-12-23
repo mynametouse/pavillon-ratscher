@@ -949,20 +949,24 @@ const NFM_NAH = THREE.ShaderChunk.normal_fragment_maps.replace(
 );
 const NAH_GLSL = `
        #ifdef USE_MAP
-       { float nahD = length( vViewPosition );
+       { float nahD = length( vViewPosition ); vec2 nahG = fwidth( vMapUv ) * uNahK.xy;   // metres one pixel covers on the surface
          if ( uNahAn > 0.0 && nahD < 2.4 && uNahK.z > 0.5 ) {
+           // each size of grain only while a pixel is finer than it: a fibre between two pixels flickers and draws patterns over the wall
            float nk = ( 1.0 - smoothstep( 0.7, 2.4, nahD ) ) * uNahK.w * uNahAn; vec2 np = vMapUv * uNahK.xy;
            if ( uNahK.z < 2.5 ) {
              vec2 q = uNahK.z < 1.5 ? np : np.yx;   // q.x across the fibres, q.y along them, metres
+             vec4 da = 1.0 - smoothstep( vec4( 0.35 ), vec4( 0.9 ), ( uNahK.z < 1.5 ? nahG.x : nahG.y ) * vec4( 210.0, 640.0, 1750.0, 1100.0 ) );
+             float c = gNoise( vec2( q.x * 210.0 + 11.0, q.y * 3.0 ) );
              float a = gNoise( vec2( q.x * 640.0, q.y * 9.0 ) ), a2 = gNoise( vec2( q.x * 640.0 + 0.45, q.y * 9.0 ) ), b = gNoise( vec2( q.x * 1750.0 + 7.0, q.y * 52.0 ) );
-             float po = smoothstep( 0.74, 0.95, gNoise( vec2( q.x * 1100.0 + 3.0, q.y * 31.0 ) ) );
-             diffuseColor.rgb *= ( 1.0 + nk * ( 0.30 * ( a - 0.5 ) + 0.26 * ( b - 0.5 ) ) ) * ( 1.0 - nk * 0.34 * po );
-             nahS = ( uNahK.z < 1.5 ? vec2( 1.0, 0.0 ) : vec2( 0.0, 1.0 ) ) * ( a - a2 ) * nk * 0.85;
+             float po = smoothstep( 0.74, 0.95, gNoise( vec2( q.x * 1100.0 + 3.0, q.y * 31.0 ) ) ) * da.w;
+             diffuseColor.rgb *= ( 1.0 + nk * ( 0.17 * ( c - 0.5 ) * da.x + 0.30 * ( a - 0.5 ) * da.y + 0.26 * ( b - 0.5 ) * da.z ) ) * ( 1.0 - nk * 0.34 * po );
+             nahS = ( uNahK.z < 1.5 ? vec2( 1.0, 0.0 ) : vec2( 0.0, 1.0 ) ) * ( a - a2 ) * nk * da.y * 0.85;
            } else {
+             vec3 da = 1.0 - smoothstep( vec3( 0.35 ), vec3( 0.9 ), max( nahG.x, nahG.y ) * vec3( 170.0, 430.0, 1250.0 ) );
              float a = gNoise( np * 430.0 ), a2 = gNoise( np * 430.0 + vec2( 0.5, 0.0 ) ), a3 = gNoise( np * 430.0 + vec2( 0.0, 0.5 ) ), b = gNoise( np * 1250.0 + 5.0 );
-             float pit = smoothstep( 0.8, 0.96, gNoise( np * 170.0 + 9.0 ) );
-             diffuseColor.rgb *= ( 1.0 + nk * ( 0.24 * ( a - 0.5 ) + 0.3 * ( b - 0.5 ) ) ) * ( 1.0 - nk * 0.4 * pit );
-             nahS = vec2( a - a2, a - a3 ) * nk * 0.9;
+             float pit = smoothstep( 0.8, 0.96, gNoise( np * 170.0 + 9.0 ) ) * da.x;
+             diffuseColor.rgb *= ( 1.0 + nk * ( 0.24 * ( a - 0.5 ) * da.y + 0.3 * ( b - 0.5 ) * da.z ) ) * ( 1.0 - nk * 0.4 * pit );
+             nahS = vec2( a - a2, a - a3 ) * nk * da.y * 0.9;
            }
          } }
        #endif`;

@@ -42,7 +42,7 @@ Brettbild stand quer. Sie liegen jetzt waagerecht. Die gestrichene Schalung gepl
 | `render/nah_tuer.js` (neu) | `NAHTUER.beschlag(D)`: Bänder, Riegel und Griffhalter einer Tür als ein kleines Netz in `MAT.blacksteel`, Kind des Türblatts (schwenkt mit); was wohin gehört, rechnet `GBNAH.tuer` |
 | `render/nah.js` (neu) | die Schicht: zwei Instanz-Netze mit **einem** Material und **einem** Shader-Programm (`nah`), beim Laden vorgewärmt; was flach liegt, Fäden und Tropfen in einem Aufruf, Pflanzen (schreiben Tiefe) im zweiten; dazu je nahem Bau ein kleines Netz Beschläge in `MAT.galv` |
 | `render/nah_zellen.js`, `viz3/extra/natur-nah/dist/nah/*.webp` | die Bildtafel (1024², Farbe + Neigung/Rauheit, zusammen 0,57 MB), selbst gerechnet mit `tools/garten/nah_bilder.py`; die Tabelle ihrer Felder |
-| `core/assets.js` (Haken `natur-nah`) | feine Maserung in den Materialien mit `grime`, nur näher als 2,4 m; kein neues Programm, keine Textur |
+| `core/assets.js` (Haken `natur-nah`) | feine Maserung in den Materialien mit `grime`, nur näher als 2,4 m; jede Korngröße blendet aus, bevor sie feiner als ein Bildpunkt wird (sonst Strickmuster am Zaun); kein neues Programm, keine Textur |
 | `gbau/gb_3d.js` (Haken `natur-nah`) | waagerechte Bretter; geplante Schalung mit der Verwitterung von `MAT.larch` (gleiche Zahlen, gleiches Programm) |
 
 - **Je Bild:** ein Budget von 1,6 ms, nur wenn ein neues Ding in die Nähe kommt. Es wird nach jedem Schritt geprüft, ein einzelner Schritt kann es also
@@ -83,14 +83,18 @@ Gemessen im Testlauf 51210061212 (Stand 8cc894a, Stufe „mittel“, 28 Ansichte
 
 ## Tests
 
-- `viz3/test/unit/natur_nah.test.mjs` (17): Schrauben nur, wo Holz auf Holz liegt, und offen an der Luft; eine gerade Reihe über dem Ständer; keine zwei Reihen
+- `viz3/test/unit/natur_nah.test.mjs` (18): Schrauben nur, wo Holz auf Holz liegt, und offen an der Luft; eine gerade Reihe über dem Ständer; keine zwei Reihen
   dicht untereinander, eine Art je Bau; Moos nach der Himmelsrichtung; kein Netz in der Tür; Hirnholz nur, wo man es sieht; gleiche Dinge, gleiche Details; Tau;
   Bretter der Bilder; Beschläge; Türbänder auf der richtigen Seite; Äste nur in der Innenschalung; Boden nah dicht, fern dünn, nichts auf Kies; Puffer groß genug bei Tau;
-  keine Schrauben auf der Tischplatte; Spritzer laufen oben weich aus; kein Winkel neben einem Kopfband.
+  keine Schrauben auf der Tischplatte; Spritzer laufen oben weich aus; kein Winkel neben einem Kopfband; Brettenden zeigen die äußeren Ringe,
+  nicht den gerissenen Kern.
 - `viz3/test/natur_nah.py` (`?bauphase=0`): dieselben Ansichten aus 30 cm bis 1 m ohne und mit der Schicht (`viz3/extra/natur-nah/views.json`), Kosten, Zeit je Bild, Texturen
   je Programm; nichts hängt an der Garage späterer Phasen.
 
 ## Für den Lead
+
+- **Vor dem Veröffentlichen im Browser ansehen:** Im Browser geprüft ist der Stand 8cc894a (Lauf 51210061212). Alles danach ist nur mit Unit-Tests, Lint und Vorschau
+  geprüft. Das wichtigste davon ist der Shader-Text in `core/assets.js` (`NAH_GLSL`): Er gilt für alle Holz- und Steinflächen mit `grime`.
 
 - Neuer Name auf `window`: `NAH`. Block `# natur-nah` in `modules.txt` nach `bewuchs/bewuchs.js` (7 Dateien). Neuer Ordner `nah/` in `dist` (zwei Bilder).
 - Haken in fremden Dateien, alle mit `natur-nah` markiert: `core/assets.js` (feine Maserung, Schalter `NAHAN`), `gbau/gb_3d.js` (waagerechte Bretter, Verwitterung).
