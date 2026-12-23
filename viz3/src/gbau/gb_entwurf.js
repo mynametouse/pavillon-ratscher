@@ -19,6 +19,7 @@ export const GBENTWURF = (() => {
     daten = null, // what it has: the plants …
     gemalt = false,
     site = null, // … and the plot
+    fragt = 0, // gardens somebody waits for
     ruhe = 0;
   const OFFEN = new Map(); // nr → answer
   const VOR = new Map(); // what is drawn ahead: key → { site, p }
@@ -117,33 +118,39 @@ export const GBENTWURF = (() => {
     bald();
     const v = VOR.get(key);
     VOR.delete(key);
-    let r = v && antwort(await v);
-    if (!r && W) {
-      const a = await frag({ opt, zeig });
-      if (a.fehler) console.warn('GBENTWURF', (S.fehler = a.fehler));
-      r = antwort(a);
+    fragt++;
+    try {
+      let r = v && antwort(await v);
+      if (!r && W) {
+        const a = await frag({ opt, zeig });
+        if (a.fehler) console.warn('GBENTWURF', (S.fehler = a.fehler));
+        r = antwort(a);
+      }
+      return r ? r.idee : undefined;
+    } finally {
+      fragt--;
     }
-    return r ? r.idee : undefined;
   }
   function warm() {
-    if (W === false || window.PHASE | 0) return;
-    GPLAN.loadData()
+    if (W === false || window.PHASE | 0) return Promise.resolve(false);
+    return GPLAN.loadData()
       .then(() => {
         const q = GBIDEEN.quelle();
-        if (q.site && bereit(q.site)) bald();
+        if (!q.site || !bereit(q.site)) return false;
+        bald();
+        return true;
       })
-      .catch(() => 0);
+      .catch(() => false);
   }
-  function ahne(o) {
-    if (!W || OFFEN.size || window.PHASE | 0) return;
-    const q = GBIDEEN.quelle();
-    if (!q.site || !bereit(q.site)) return;
-    const a = auftrag(Object.assign({ _q: q }, o));
+  async function ahne(o) {
+    if (!(await warm()) || fragt) return; // (a click waits for one: that one first)
+    const a = auftrag(Object.assign({ _q: GBIDEEN.quelle() }, o));
     if (VOR.has(a.key)) return;
     S.vorab++;
     if (VOR.size > 3) VOR.delete(VOR.keys().next().value);
-    VOR.set(a.key, frag({ opt: a.opt, zeig: a.zeig, vorab: true }));
-    bald();
+    const p = frag({ opt: a.opt, zeig: a.zeig, vorab: true });
+    VOR.set(a.key, p);
+    if ((await p).weg && VOR.get(a.key) === p) VOR.delete(a.key); // (given up: the pointer moved on)
   }
   const packAus = B => {
     for (const q of [B, B.extra])

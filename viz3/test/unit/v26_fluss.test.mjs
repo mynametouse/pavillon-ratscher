@@ -62,6 +62,12 @@ test('the garden a click waits for goes first: one drawn ahead gives way', async
   ]);
   assert.deepEqual(a, { nr: 5, weg: true });
   assert.equal(b.idee.gestalt, 'sternengarten');
+  // … and of two drawn ahead the one the pointer rests on now
+  const [c, d] = await Promise.all([
+    mach({ nr: 8, ...garten('tafelgarten'), vorab: true }),
+    mach({ nr: 9, ...garten('sternengarten'), vorab: true }),
+  ]);
+  assert.ok(c.weg && d.idee);
 });
 test('houses with a sentence of their own can be sent', async () => {
   const da = [];

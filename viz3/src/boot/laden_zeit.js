@@ -34,7 +34,9 @@ export const LADEZEIT = (() => {
   const beginne = name => {
     if (S.ende) return;
     const L = S.abschnitt;
-    if (!L.some(a => a[0] === name)) L.push([name, jetzt()]);
+    if (L.some(a => a[0] === name)) return;
+    L.push([name, jetzt()]);
+    if (S.hoert) S.hoert(name);
   };
   beginne('Module');
   // build.py: called behind each module with its name
@@ -151,6 +153,11 @@ export const LADEZEIT = (() => {
   return {
     schritt,
     beginne,
+    // who wants to know when a section begins (boot/laden_bild.js) – told at once about the one that runs
+    bei: f => {
+      S.hoert = f;
+      f(S.abschnitt[S.abschnitt.length - 1][0]);
+    },
     // a whenLoaded callback: which module it belongs to is known at the module's mark
     merke: f => void S.offen.push(f),
     bau: (f, ms) => void S.bau.push([S.von.get(f) || '?', ms]),

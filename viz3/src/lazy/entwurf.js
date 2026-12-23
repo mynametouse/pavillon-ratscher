@@ -22,6 +22,7 @@ let db = null,
   site = null;
 const LAUF = new Map(), // nr → rank: 3 a click waits for it, 2 drawn ahead (the pointer is on its card), 1 a picture for the shelf
   luft = ms => new Promise(r => setTimeout(r, ms));
+let zeiger = 0; // the last one drawn ahead: where the pointer has moved on, the one before is given up
 // a sentence that is asked for comes along as it is; anything else that cannot be sent stays on the page
 function packe(B) {
   for (const q of [B, B.extra])
@@ -81,6 +82,7 @@ export async function mach(o, sende) {
   if (!o.opt) return { nr: o.nr, ms: performance.now() - t };
   const rang = o.vorab ? 2 : o.zeig ? 3 : 1;
   LAUF.set(o.nr, rang);
+  if (o.vorab) zeiger = o.nr;
   try {
     const S = o.opt.site || site,
       D = db;
@@ -93,6 +95,7 @@ export async function mach(o, sende) {
     const idee = await GBIDEEN.erzeugeLangsam(opt, async () => {
       const w = performance.now();
       await luft(0);
+      if (o.vorab && zeiger !== o.nr) throw (weg = true);
       while (Math.max(...LAUF.values()) > rang) {
         if (o.vorab) throw (weg = true);
         await luft(15);

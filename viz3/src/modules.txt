@@ -4,6 +4,7 @@
 # lights are created in pavilion/interior.js, garden/workshop_lamp.js and garden/garten_in.js (one shared). A new module goes below everything it imports – usually before boot/boot.js.
 
 boot/laden_zeit.js          # natur-laden where the time of the start goes: sums per section, module, callback, files – imports nothing (LADEZEIT)
+boot/laden_bild.js          # natur-laden the calm loading screen: picture, bar, one sentence; follows the sections of the start (LADEBILD)
 core/late.js                # LATE: what a module needs from a module further down (handed over when that one loads)
 core/save.js                # SAVE: every value kept in this browser (registry, safe reads/writes, migrations, test hooks)
 boot/laden_takt.js          # natur-fluss the start's waits go on at full speed while the page is not seen (another tab, a dark screen): a worker's clock (LADETAKT)

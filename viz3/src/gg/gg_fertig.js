@@ -55,7 +55,7 @@ export const GGFERTIG = (() => {
       { zeig: g.zeig[1], sicht: '' },
     ],
   });
-  // v26-fluss: the pointer comes to a card: the worker gets ready; it rests there for a moment: this garden is drawn ahead – the click finds it done
+  // v26-fluss: the pointer rests on a card for a moment: the worker gets ready and draws this garden ahead – the click finds it done, or half done
   let ueber = '',
     gleich = 0;
   if (typeof document !== 'undefined')
@@ -70,8 +70,7 @@ export const GGFERTIG = (() => {
         clearTimeout(gleich);
         const g = finde(id);
         if (!g || DA.has(id)) return;
-        GBENTWURF.warm();
-        gleich = setTimeout(() => GBENTWURF.ahne(auftrag(g)), 140);
+        gleich = setTimeout(() => GBENTWURF.ahne(auftrag(g)), 120);
       },
       { passive: true }
     );
