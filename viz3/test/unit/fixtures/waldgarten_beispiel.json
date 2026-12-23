@@ -224,60 +224,36 @@
     "b": "baerlauch1",
     "wirkung": "hilft",
     "wodurch": "boden",
-    "staerke": 0.65,
+    "staerke": 0.26,
     "abstand_m": 1.1,
     "satz": "Das Laub der Haselnuss bleibt liegen: Es hält den Boden feucht und düngt den Bärlauch.",
     "beleg": "gut",
     "zaehlt": true,
-    "gruppe": 2
+    "gruppe": 3
    },
    {
     "a": "hasel1",
     "b": "baerlauch2",
     "wirkung": "hilft",
     "wodurch": "boden",
-    "staerke": 0.65,
+    "staerke": 0.26,
     "abstand_m": 1,
     "satz": "Das Laub der Haselnuss bleibt liegen: Es hält den Boden feucht und düngt den Bärlauch.",
     "beleg": "gut",
     "zaehlt": true,
-    "gruppe": 2
+    "gruppe": 3
    },
    {
     "a": "apfel1",
     "b": "erdbeere2",
     "wirkung": "hilft",
     "wodurch": "boden",
-    "staerke": 0.51,
+    "staerke": 0.26,
     "abstand_m": 1.2,
     "satz": "Das Laub des Apfels bleibt liegen: Es hält den Boden feucht und düngt die Walderdbeere.",
     "beleg": "gut",
     "zaehlt": true,
-    "gruppe": 3
-   },
-   {
-    "a": "apfel1",
-    "b": "erdbeere1",
-    "wirkung": "hilft",
-    "wodurch": "boden",
-    "staerke": 0.4,
-    "abstand_m": 1.2,
-    "satz": "Das Laub des Apfels bleibt liegen: Es hält den Boden feucht und düngt die Walderdbeere.",
-    "beleg": "gut",
-    "zaehlt": true,
-    "gruppe": 3
-   },
-   {
-    "a": "apfel1",
-    "b": "erdbeere3",
-    "wirkung": "hilft",
-    "wodurch": "boden",
-    "staerke": 0.27,
-    "abstand_m": 1,
-    "satz": "Das Laub des Apfels bleibt liegen: Es hält den Boden feucht und düngt die Walderdbeere.",
-    "beleg": "gut",
-    "zaehlt": true,
-    "gruppe": 3
+    "gruppe": 2
    },
    {
     "a": "beinwell1",
@@ -293,17 +269,16 @@
     "gruppe": 4
    },
    {
-    "a": "erbse1",
-    "b": "baerlauch1",
+    "a": "apfel1",
+    "b": "erdbeere1",
     "wirkung": "hilft",
-    "wodurch": "stickstoff",
-    "staerke": 0.18,
-    "abstand_m": 3,
-    "satz": "Der Erbsenstrauch gibt dem Bärlauch Stickstoff: 6 % dessen, was er braucht.",
+    "wodurch": "boden",
+    "staerke": 0.21,
+    "abstand_m": 1.2,
+    "satz": "Das Laub des Apfels bleibt liegen: Es hält den Boden feucht und düngt die Walderdbeere.",
     "beleg": "gut",
     "zaehlt": true,
-    "menge": 0.02,
-    "gruppe": 5
+    "gruppe": 2
    },
    {
     "a": "erbse1",
@@ -316,6 +291,31 @@
     "beleg": "gut",
     "zaehlt": true,
     "menge": 0.8,
+    "gruppe": 5
+   },
+   {
+    "a": "apfel1",
+    "b": "erdbeere3",
+    "wirkung": "hilft",
+    "wodurch": "boden",
+    "staerke": 0.13,
+    "abstand_m": 1,
+    "satz": "Das Laub des Apfels bleibt liegen: Es hält den Boden feucht und düngt die Walderdbeere.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "gruppe": 2
+   },
+   {
+    "a": "erbse1",
+    "b": "baerlauch1",
+    "wirkung": "hilft",
+    "wodurch": "stickstoff",
+    "staerke": 0.07,
+    "abstand_m": 3,
+    "satz": "Der Erbsenstrauch gibt dem Bärlauch Stickstoff: 6 % dessen, was er braucht.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "menge": 0.02,
     "gruppe": 6
    },
    {
@@ -334,20 +334,6 @@
    },
    {
     "a": "erbse1",
-    "b": "erdbeere3",
-    "wirkung": "hilft",
-    "wodurch": "stickstoff",
-    "staerke": 0.06,
-    "abstand_m": 2.9,
-    "satz": "Der Erbsenstrauch gibt der Walderdbeere Stickstoff: 2 % dessen, was sie braucht.",
-    "beleg": "gut",
-    "zaehlt": true,
-    "menge": 0.01,
-    "klein": true,
-    "gruppe": 8
-   },
-   {
-    "a": "erbse1",
     "b": "apfel1",
     "wirkung": "hilft",
     "wodurch": "stickstoff",
@@ -358,7 +344,7 @@
     "zaehlt": true,
     "menge": 0.83,
     "klein": true,
-    "gruppe": 9
+    "gruppe": 8
    },
    {
     "a": "klee2",
@@ -386,7 +372,7 @@
     "zaehlt": true,
     "menge": 0.36,
     "klein": true,
-    "gruppe": 10
+    "gruppe": 9
    },
    {
     "a": "erbse1",
@@ -399,6 +385,20 @@
     "beleg": "gut",
     "zaehlt": true,
     "menge": 0.15,
+    "klein": true,
+    "gruppe": 10
+   },
+   {
+    "a": "erbse1",
+    "b": "erdbeere3",
+    "wirkung": "hilft",
+    "wodurch": "stickstoff",
+    "staerke": 0.04,
+    "abstand_m": 2.9,
+    "satz": "Der Erbsenstrauch gibt der Walderdbeere Stickstoff: 2 % dessen, was sie braucht.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "menge": 0.01,
     "klein": true,
     "gruppe": 11
    }
@@ -436,21 +436,6 @@
    },
    {
     "a": [
-     "hasel1"
-    ],
-    "b": [
-     "baerlauch1",
-     "baerlauch2"
-    ],
-    "wirkung": "hilft",
-    "wodurch": "boden",
-    "staerke": 0.7,
-    "satz": "Das Laub der Haselnuss bleibt liegen: Es hält den Boden feucht und düngt zwei Pflanzen Bärlauch.",
-    "beleg": "gut",
-    "zaehlt": true
-   },
-   {
-    "a": [
      "apfel1"
     ],
     "b": [
@@ -460,8 +445,23 @@
     ],
     "wirkung": "hilft",
     "wodurch": "boden",
-    "staerke": 0.59,
+    "staerke": 0.3,
     "satz": "Das Laub des Apfels bleibt liegen: Es hält den Boden feucht und düngt drei Walderdbeeren.",
+    "beleg": "gut",
+    "zaehlt": true
+   },
+   {
+    "a": [
+     "hasel1"
+    ],
+    "b": [
+     "baerlauch1",
+     "baerlauch2"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "boden",
+    "staerke": 0.28,
+    "satz": "Das Laub der Haselnuss bleibt liegen: Es hält den Boden feucht und düngt zwei Pflanzen Bärlauch.",
     "beleg": "gut",
     "zaehlt": true
    },
@@ -484,12 +484,12 @@
      "erbse1"
     ],
     "b": [
-     "baerlauch1"
+     "baerlauch2"
     ],
     "wirkung": "hilft",
-    "wodurch": "stickstoff",
-    "staerke": 0.18,
-    "satz": "Der Erbsenstrauch gibt dem Bärlauch Stickstoff.",
+    "wodurch": "schatten",
+    "staerke": 0.14,
+    "satz": "Der Erbsenstrauch gibt dem Bärlauch den Schatten, den er mag.",
     "beleg": "gut",
     "zaehlt": true
    },
@@ -498,12 +498,12 @@
      "erbse1"
     ],
     "b": [
-     "baerlauch2"
+     "baerlauch1"
     ],
     "wirkung": "hilft",
-    "wodurch": "schatten",
-    "staerke": 0.14,
-    "satz": "Der Erbsenstrauch gibt dem Bärlauch den Schatten, den er mag.",
+    "wodurch": "stickstoff",
+    "staerke": 0.07,
+    "satz": "Der Erbsenstrauch gibt dem Bärlauch Stickstoff.",
     "beleg": "gut",
     "zaehlt": true
    },
@@ -519,21 +519,6 @@
     "wodurch": "stickstoff",
     "staerke": 0.06,
     "satz": "Zwei Pflanzen Weißklee geben dem Apfel Stickstoff: rund 1,7 g im Jahr.",
-    "beleg": "gut",
-    "zaehlt": true,
-    "klein": true
-   },
-   {
-    "a": [
-     "erbse1"
-    ],
-    "b": [
-     "erdbeere3"
-    ],
-    "wirkung": "hilft",
-    "wodurch": "stickstoff",
-    "staerke": 0.06,
-    "satz": "Der Erbsenstrauch gibt der Walderdbeere Stickstoff.",
     "beleg": "gut",
     "zaehlt": true,
     "klein": true
@@ -579,6 +564,21 @@
     "wodurch": "stickstoff",
     "staerke": 0.04,
     "satz": "Der Erbsenstrauch gibt der Haselnuss Stickstoff: rund 0,1 g im Jahr.",
+    "beleg": "gut",
+    "zaehlt": true,
+    "klein": true
+   },
+   {
+    "a": [
+     "erbse1"
+    ],
+    "b": [
+     "erdbeere3"
+    ],
+    "wirkung": "hilft",
+    "wodurch": "stickstoff",
+    "staerke": 0.04,
+    "satz": "Der Erbsenstrauch gibt der Walderdbeere Stickstoff.",
     "beleg": "gut",
     "zaehlt": true,
     "klein": true
@@ -1103,7 +1103,7 @@
     "id": "stickstoff",
     "wichtig": 2,
     "titel": "Zu wenige Stickstoffsammler",
-    "satz": "Die Stickstoffsammler decken erst 2 % dessen, was Bäume und Beeren brauchen. Zwei Pflanzen sind knapp versorgt. Stickstoffsammler düngen ihre Nachbarn, Jahr für Jahr und von selbst.",
+    "satz": "Die Stickstoffsammler decken erst 2 % dessen, was Bäume und Beeren brauchen. Zwei Bäume und Sträucher sind knapp versorgt. Stickstoffsammler düngen ihre Nachbarn, Jahr für Jahr und von selbst.",
     "fuellt": [
      {
       "id": "sanddorn-weiblich",
@@ -1157,8 +1157,8 @@
    {
     "id": "boden",
     "wichtig": 2,
-    "titel": "Offener Boden",
-    "satz": "Unter Bäumen und Sträuchern sind rund 23 von 32 m² offen. Dort wächst Gras, das jungen Pflanzen Wasser und Stickstoff nimmt. Bodendecker oder eine Lage Laub helfen.",
+    "titel": "Nur Gras unter den Bäumen",
+    "satz": "Unter Bäumen und Sträuchern wächst auf 23 von 32 m² nur Gras. Es nimmt jungen Pflanzen Wasser und Stickstoff. Bodendecker oder eine Lage Laub helfen.",
     "fuellt": [
      {
       "id": "walderdbeere",
@@ -2153,7 +2153,7 @@
   "boden": {
    "bedeckt": 0.29,
    "offen_m2": 22.8,
-   "satz": "Unter Bäumen und Sträuchern sind rund 23 von 32 m² offen. Dort wächst Gras, das jungen Pflanzen Wasser und Stickstoff nimmt. Bodendecker oder eine Lage Laub helfen.",
+   "satz": "Unter Bäumen und Sträuchern wächst auf 23 von 32 m² nur Gras. Es nimmt jungen Pflanzen Wasser und Stickstoff. Bodendecker oder eine Lage Laub helfen.",
    "kompost_l": 0
   },
   "arbeit": {
@@ -2228,7 +2228,7 @@
      "luecke": "kompost"
     },
     {
-     "satz": "Die Stickstoffsammler decken erst 2 % dessen, was Bäume und Beeren brauchen. Zwei Pflanzen sind knapp versorgt. Stickstoffsammler düngen ihre Nachbarn, Jahr für Jahr und von selbst.",
+     "satz": "Die Stickstoffsammler decken erst 2 % dessen, was Bäume und Beeren brauchen. Zwei Bäume und Sträucher sind knapp versorgt. Stickstoffsammler düngen ihre Nachbarn, Jahr für Jahr und von selbst.",
      "keys": [
       "johannis1",
       "johannis2"

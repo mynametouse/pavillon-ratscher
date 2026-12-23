@@ -607,7 +607,7 @@ test('Schnell genug: achtzig Pflanzen, wenn die Seite warmgelaufen ist', () => {
     GPWALD.rechne({ daten: D, site: SITE, pflanzen, bauten: [], jahr: 5 });
     ms.push(cpu() - c);
   }
-  const m = ms.slice(6).sort((a, b) => a - b)[5];
-  // (fifty on a laptop; the machine that tests is slower and busy)
-  assert.ok(m < 110, `Mitte ${m.toFixed(0)} ms`);
+  // the second best of ten: what the code needs – the rest is what else runs on the machine (fifty on a laptop; the one that tests is slower)
+  const m = ms.slice(6).sort((a, b) => a - b)[1];
+  assert.ok(m < 90, `${m.toFixed(0)} ms; alle: ${ms.map(v => v.toFixed(0)).join(' ')}`);
 });

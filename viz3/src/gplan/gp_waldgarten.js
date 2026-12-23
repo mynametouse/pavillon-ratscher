@@ -632,7 +632,9 @@ export const GPWALD = (() => {
       };
     for (let i = 0; i < nP; i++) {
       const b = K[i],
-        [, gut] = (b.w.licht && b.w.licht.braucht_h) || [0, 0];
+        [, gut] = (b.w.licht && b.w.licht.braucht_h) || [0, 0],
+        // (a handful of chives is soon fed: what a tree gets counts more)
+        gross = 0.25 + 0.75 * sqrt(min(1, b.eigen));
       // food for the roots
       for (const [a, was, g] of b.von) {
         const q = g / b.bedarf;
@@ -642,7 +644,7 @@ export const GPWALD = (() => {
             b,
             'hilft',
             'stickstoff',
-            max(0.04, q * 3),
+            max(0.04, min(1, q * 3) * gross),
             `${T.gross(T.der(name(a, b)))} gibt ${T.dem(name(b, a))} Stickstoff: ${g >= 0.1 ? viel(g) + ' g im Jahr, ' : ''}${T.prozent(min(1, q))} dessen, was ${T.er(b.e.name)} braucht.`,
             // (too little: a thin line, no sentence of its own)
             Object.assign({ art: 'stickstoff', menge: r2(g) }, q < KLEIN ? { klein: true } : {})
@@ -653,7 +655,7 @@ export const GPWALD = (() => {
             b,
             'hilft',
             'mulch',
-            min(a.holz ? 0.4 : 0.8, q * 3),
+            min(a.holz ? 0.4 : 0.8, q * 3) * gross,
             a.holz
               ? `Was man ${T.dem(name(a, b))} abschneidet, unter ${T.den(name(b, a))} gelegt, hält den Boden feucht und gibt ${viel(g)} g Stickstoff im Jahr.`
               : `Zwei- bis dreimal im Jahr geschnitten und unter ${T.den(name(b, a))} gelegt, hält ${T.der(name(a, b))} den Boden feucht und gibt ${viel(g)} g Stickstoff im Jahr.`,
@@ -665,7 +667,7 @@ export const GPWALD = (() => {
             b,
             'hilft',
             'boden',
-            0.15 + min(0.5, q),
+            (0.15 + min(0.5, q)) * gross,
             `Das Laub ${T.des(name(a, b))} bleibt liegen: Es hält den Boden feucht und düngt ${T.den(name(b, a))}.`,
             { art: 'boden' }
           );
@@ -1160,7 +1162,7 @@ export const GPWALD = (() => {
     }
     if (!ganz)
       return {
-        satz: 'Noch steht kein Baum oder Strauch, unter dem der Boden bewachsen sein könnte.',
+        satz: 'Noch steht kein Baum oder Strauch, unter dem etwas wachsen könnte.',
         bedeckt: null,
         offen_m2: 0,
       };
@@ -1171,8 +1173,8 @@ export const GPWALD = (() => {
       offen_m2: r1(m2),
       satz:
         q > 0.6
-          ? `Unter Bäumen und Sträuchern ist der Boden zu ${T.prozent(q)} bewachsen: Er bleibt feucht, und Unkraut findet ${q > 0.8 ? 'kaum' : 'wenig'} Platz.`
-          : `Unter Bäumen und Sträuchern ${q < 0.05 ? `ist der Boden überall offen, rund ${T.zahl(m2, 0)} m²` : `sind rund ${T.zahl(m2, 0)} von ${T.zahl(ganz, 0)} m² offen`}. Dort wächst Gras, das jungen Pflanzen Wasser und Stickstoff nimmt. Bodendecker oder eine Lage Laub helfen.`,
+          ? `Unter Bäumen und Sträuchern ist der Boden zu ${T.prozent(q)} bedeckt: Er bleibt feucht, und Unkraut findet ${q > 0.8 ? 'kaum' : 'wenig'} Platz.`
+          : `Unter Bäumen und Sträuchern wächst ${q < 0.05 ? `nur Gras, rund ${T.zahl(m2, 0)} m²` : `auf ${T.zahl(m2, 0)} von ${T.zahl(ganz, 0)} m² nur Gras`}. Es nimmt jungen Pflanzen Wasser und Stickstoff. Bodendecker oder eine Lage Laub helfen.`,
     };
   }
   const inP = (P, x, y) => {
@@ -1687,7 +1689,7 @@ export const GPWALD = (() => {
     if (a.boden.bedeckt !== null && b.boden.bedeckt !== null && b.boden.bedeckt - a.boden.bedeckt > 0.08)
       dazu(
         'boden',
-        `${round((b.boden.bedeckt - a.boden.bedeckt) * 100)} Prozentpunkte mehr bewachsener Boden`,
+        `${T.prozent(b.boden.bedeckt)} statt ${T.prozent(a.boden.bedeckt)} des Bodens unter Bäumen und Sträuchern bedeckt`,
         true,
         1.6
       );

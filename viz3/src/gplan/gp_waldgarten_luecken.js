@@ -78,7 +78,7 @@ export const GPWALDLUECKEN = (() => {
     const A = [],
       f = p.funktionen || [],
       s = w.isst && w.isst[0];
-    if (s && ohne !== 'essen') A.push(`gibt ${teil(s)}`);
+    if (s && ohne !== 'essen') A.push(/^Kraut\b/.test(s.teil) ? 'ist ein Gewürz' : `gibt ${teil(s)}`);
     else if (!s && w.geschaetzt && f.includes('ertrag') && ohne !== 'essen') A.push('ist essbar');
     if (ohne !== 'stickstoff' && w.gibt && w.gibt.stickstoff_g_m2) A.push('sammelt Stickstoff');
     if (ohne !== 'bienen' && w.bienen && (w.bienen.pollen || 0) + (w.bienen.nektar || 0) >= 5 && p.bluete)
@@ -215,7 +215,7 @@ export const GPWALDLUECKEN = (() => {
         'stickstoff',
         durst.length >= 3 ? 3 : durst.length ? 2 : 1,
         da.length ? 'Zu wenige Stickstoffsammler' : 'Stickstoffsammler fehlen',
-        `${bringt > 0.005 * not ? `Die Stickstoffsammler decken erst ${T.prozent(bringt / not)} dessen, was Bäume und Beeren brauchen` : da.length ? `${T.gross(T.liste(namen.slice(0, 2).map(T.der)))} ${namen.length > 1 ? 'stehen' : 'steht'} zu weit weg von den Bäumen und Beeren` : 'Keine Pflanze holt hier Stickstoff aus der Luft'}. ${durst.length ? `${T.gross(T.anzahl(durst.length))}${durst.length === 1 ? 'e Pflanze ist' : ' Pflanzen sind'} knapp versorgt. ` : ''}Stickstoffsammler düngen ihre Nachbarn, Jahr für Jahr und von selbst.`,
+        `${bringt > 0.005 * not ? `Die Stickstoffsammler decken erst ${T.prozent(bringt / not)} dessen, was Bäume und Beeren brauchen` : da.length ? `${T.gross(T.liste(namen.slice(0, 2).map(T.der)))} ${namen.length > 1 ? 'stehen' : 'steht'} zu weit weg von den Bäumen und Beeren` : 'Keine Pflanze holt hier Stickstoff aus der Luft'}. ${durst.length ? `${durst.length === 1 ? 'Ein Baum oder Strauch ist' : T.gross(T.anzahl(durst.length)) + ' Bäume und Sträucher sind'} knapp versorgt. ` : ''}Stickstoffsammler düngen ihre Nachbarn, Jahr für Jahr und von selbst.`,
         suche(
           Z,
           G,
@@ -263,7 +263,7 @@ export const GPWALDLUECKEN = (() => {
         dazu(
           'boden',
           leidet > 2 ? 3 : leidet || obst > 2 ? 2 : 1,
-          'Offener Boden',
+          'Nur Gras unter den Bäumen',
           R.boden.satz,
           teppich.flatMap(([was, wort, ohne]) =>
             suche(
