@@ -223,6 +223,31 @@ test('every kind has its page in the book: a name, one plain sentence, where and
   }
 });
 
+test("a plant's picture is looked for where the flowers' own program has it on the sheet, in every layout of it", () => {
+  // (the program's lines themselves, bewuchs/bw_blume.js flBlatt, read as they stand: once the sheet was laid out anew and the insects found no flower)
+  const T = fs.readFileSync(new URL('../../src/bewuchs/bw_blume.js', import.meta.url), 'utf8'),
+    i = T.indexOf('vec2 flBlatt( float cell, vec2 c ) {'),
+    k = T.slice(T.indexOf('{', i) + 1, T.indexOf('\n}', i)).replace(/\bfloat (\w+) =/g, 'const $1 =');
+  assert.ok(i > 0, 'the program says where a cell lies');
+  const flBlatt = new Function('cell', 'c', 'uFlRows', 'vec2', 'step', k),
+    vec2 = (x, y) => ({ x, y }),
+    step = (e, x) => (x < e ? 0 : 1);
+  for (const rows of [0, 16, 24])
+    for (let c = 0; c < (rows === 16 ? 128 : 192); c++) {
+      const [sp, ze, s, z] = INSREIN.zelle(c, rows);
+      for (const [x, y] of [
+        [0.5, 0.5],
+        [0.1, 0.9],
+      ]) {
+        const q = flBlatt(c, vec2((c % 8) + x, (c >> 3) + y), rows, vec2, step);
+        assert.ok(
+          Math.abs(q.x - (s + x) / sp) < 1e-9 && Math.abs(1 - q.y - (z + y) / ze) < 1e-9,
+          `cell ${c}, ${rows} rows: ${q.x} ${1 - q.y}`
+        );
+      }
+    }
+});
+
 test("the two cards of a lawn flower: the picture runs on each of them as the flowers' own program turns it", () => {
   // bewuchs/bw_blume.js: a = ( aQ.z + th ) · π, dir = ( cos a, sin a ); aQ.z >= 1: dir = ( − dir.y, dir.x ); aQ.z = card (0, 1) + rot / 2
   const dir = (z, th) => {
