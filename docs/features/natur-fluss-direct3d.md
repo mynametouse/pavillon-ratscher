@@ -23,4 +23,5 @@ was=besuche
   Garten nach 66,1 → 45,6 s und 43,7 → 33,7 s. Dasselbe Programm ein zweites Mal: 11 bis 16 ms, mit oder ohne die abgeschalteten Textteile – den Text zu kürzen lohnt also nicht.
 - Lauf 6: 147 statt 189 Programme (Zahlen als Uniforms, ein Programm für ein- und zweiseitige Flächen); Zeit eines Bildes am Tag und am Abend. Ergebnis: Shader-Schritt erster Besuch 32,9 und 38,4 s → 9,7 und 9,8 s, zweiter
   21,2 und 18,2 s → 8,1 und 7,1 s; Garten nach 66 → 38 s und 44 → 31 s; ein Bild 508 bis 532 ms → 440 bis 461 ms. Der zweite Besuch spart kaum: Die 45 Programme des ersten Bildes sind dann schon wieder verdrängt.
-- Lauf 7: diese 45 werden zum Schluss noch einmal gemacht (`render/programme.js`), daneben dieselbe Seite ohne das; je drei Besuche.
+- Lauf 7: diese 45 werden zum Schluss noch einmal gemacht (`render/programme.js`), daneben dieselbe Seite ohne das; je drei Besuche. Ergebnis: Es bringt nichts (zweiter Besuch 4,6 s mit, 3,4 s ohne;
+  dritter 3,2 und 2,8 s), wieder ausgebaut. Der erste Besuch braucht 7,8 und 11,1 s für die Shader, es sind noch 139 Programme.

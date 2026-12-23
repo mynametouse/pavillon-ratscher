@@ -64,6 +64,9 @@ derselbe Übersetzer, vier Kerne). Lauf 51280473169, die Seite live (V24) und di
 | zweiter Besuch, Garten da nach | 44,3 und 44,4 s | 30,3 und 31,1 s |
 | ein Bild, von der Software-Grafik gezeichnet | 508 bis 532 ms | 440 bis 461 ms |
 
+Danach fielen noch zehn Programme weg (gleicher Text unter eigenem Schlüssel). Im Lauf 51283001088 dauerte der Shader-Schritt damit beim zweiten Besuch 3,4 s und beim dritten 2,8 s, der Garten war nach 22 und 20 s da.
+Vermutlich passen jetzt fast alle in den Programmspeicher von Chrome; bewiesen ist das nicht (anderer Rechner als bei der Tabelle).
+
 Die letzte Zeile sagt nichts über Falkos Laptop in Millisekunden, aber die Software arbeitet dieselben Befehle ab, die eine Grafikkarte bekäme: Je Bild sind es rund 13 % weniger.
 
 Ein übliches beleuchtetes Programm brauchte dort 450 ms, alle 191 nacheinander 67,5 s, zu viert nebeneinander 32 s. Woran das lag (Lauf 51268850250):
@@ -78,8 +81,9 @@ Ein übliches beleuchtetes Programm brauchte dort 450 ms, alle 191 nacheinander 
 | Schatten der Figuren | 9 % |
 | Vertex-Teil | 1 % |
 
-Drei Vermutungen haben sich dabei **nicht** bestätigt: Die Hinweise „X3595“ des Übersetzers kosteten keine Zeit (67,5 s mit und ohne sie). Eine Lampenzahl, die erst zur Laufzeit feststeht, bringt dem Übersetzer nichts.
+Vier Vermutungen haben sich dabei **nicht** bestätigt: Die Hinweise „X3595“ des Übersetzers kosteten keine Zeit (67,5 s mit und ohne sie). Eine Lampenzahl, die erst zur Laufzeit feststeht, bringt dem Übersetzer nichts.
 Und den Text um die abgeschalteten Zweige zu kürzen (55 % davon) lohnt nicht: Ein schon bekanntes Programm braucht mit und ohne sie 11 bis 16 ms.
+Und die 45 ersten Programme zum Schluss noch einmal zu machen, damit der Browser sie sicher behält, brachte nichts (zweiter Besuch 4,6 s mit, 3,4 s ohne) – wieder ausgebaut.
 
 Woher 189 → 137 Programme kommen: 13 verwitterte Hölzer, Bleche und Steine unterschieden sich nur in Zahlen, die im Text standen (jetzt Uniforms: `uGrime`, `uSvDim` in `core/assets.js`); ein Zehntel waren Zwillinge für ein- und
 zweiseitige Flächen; 15 hatten denselben Text unter eigenem Schlüssel. Was jetzt noch getrennt ist, unterscheidet sich wirklich (Farben je Eckpunkt, Instanzen, Bilder).
@@ -108,7 +112,7 @@ Zeichnen, Zeit der Grafikkarte (wo der Browser sie nennt), Zeichenaufrufe, Dreie
 
 ## Für den Lead
 
-- Schalter, falls etwas auffällt: `?noprogramme` (alle Programme vor dem ersten Bild, wie früher), `?noladetakt`, `?noauffrischen`, `?nowerte`, `?nobuendelplan`.
+- Schalter, falls etwas auffällt: `?noprogramme` (alle Programme vor dem ersten Bild, wie früher), `?noladetakt`, `?nowerte`, `?nobuendelplan`.
 - Fremde Dateien mit kleinen Eingriffen (Marke `v25-fluss`): `bewuchs/bw_halm.js`, `bewuchs/bw_blume.js`, `bewuchs/bw_ferne.js`, `core/head.js`, `core/assets.js`, `core/detail.js`, `core/matrizen.js`, `foto/schatten_glsl.js`, `garden/baum_licht.js`, `garden/grass.js`, `gbau/gb_3d.js`,
   `gbau/gb_buendel.js`, `gbau/gb_modus.js`, `gbau/gb_staude.js`, `gg/gg_dinge.js`, `gg/gg_fertig.js`, `gg/gg_ideen.js`, `gg/gg_rahmen.js`, `gplan/gplan_3d.js`, `render/farb_buendel.js`, `render/render.js`, `render/werte.js`,
   `render/zmerge.js`, `boot/boot.js`, `boot/laden_shader.js`, `build.py`.
