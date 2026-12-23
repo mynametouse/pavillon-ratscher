@@ -299,7 +299,9 @@ export const GPWALDSCHEMA = (() => {
     if (json.boden !== undefined && obj(json.boden) && json.boden.stickstoff_g_m2 !== undefined)
       zahl('boden.stickstoff_g_m2', json.boden.stickstoff_g_m2, 0, 40);
     for (const k of Object.keys(json))
-      if (!['version', 'stand', '_hinweis', 'quellen', 'arten', 'beziehungen', 'tiere', 'boden'].includes(k))
+      if (
+        !['version', 'stand', '_hinweis', 'quellen', 'arten', 'beziehungen', 'tiere', 'boden', 'warnungen'].includes(k)
+      )
         warn(k, 'unbekanntes Feld');
     return fertig();
   }

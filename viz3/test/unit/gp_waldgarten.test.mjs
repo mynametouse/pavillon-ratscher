@@ -401,6 +401,29 @@ test('Der beste Platz: der Pflanzenberater hat nichts dagegen, das Licht reicht'
   assert.equal(n, 7);
   assert.ok(GPWALD.platz(ein, 'bau:laubhaufen') && GPWALD.platz(ein, 'gibt-es-nicht') === null);
 });
+test('Viele auf einmal: Walderdbeeren breiten sich unter den Bäumen aus, keine auf der anderen, der Boden schließt sich', () => {
+  const ein = { ...EIN, site: SITE, daten: D },
+    L2 = GPWALD.plaetze(ein, 'walderdbeere', 24),
+    neu = L2.map((q, i) => ({ key: 'neu' + i, id: 'walderdbeere', x: q.x, y: q.y, alter: 0 })),
+    S = LU.berater(SITE);
+  assert.ok(L2.length >= 18, L2.length + ' Plätze');
+  L2.forEach((a, i) => L2.slice(i + 1).forEach(b => assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 0.3)));
+  const W = GPRULES.check(
+    { items: [...EIN.pflanzen, ...neu].map(e => ({ id: e.id, x: e.x, y: e.y, jahr: 2026 })) },
+    D.db,
+    S,
+    { year: 2026, age: 5, light: false }
+  ).filter(w => w.level === 'warn' && w.items.some(i => i >= EIN.pflanzen.length));
+  assert.deepEqual(
+    W.map(w => w.text),
+    []
+  );
+  const vor = GPWALD.rechne(ein),
+    nach = GPWALD.rechne({ ...ein, pflanzen: [...EIN.pflanzen, ...neu] });
+  assert.ok(nach.boden.bedeckt > vor.boden.bedeckt + 0.08, `${vor.boden.bedeckt} ${nach.boden.bedeckt}`);
+  assert.equal(GPWALD.plaetze(ein, 'hasel', 2).length, 2);
+  assert.deepEqual(GPWALD.plaetze({ daten: D, pflanzen: [] }, 'walderdbeere', 5), []);
+});
 test('Lücken: jede sagt einen ganzen Satz und hat etwas, das sie füllt; das Wichtigste steht vorn', () => {
   const R = rechne();
   assert.ok(R.luecken.length >= 4);

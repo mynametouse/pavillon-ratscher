@@ -128,14 +128,15 @@ export const GPWALDTIERE = (() => {
           };
         }
         if (q.startsWith('pflanze:')) {
-          const S = [...Z.D.wer(q.slice(8))],
+          const id = q.slice(8),
+            S = [...Z.D.wer(id)],
             hier = S.find(i => da.has(i)),
-            p = Z.D.db.byId.get(hier || S[0]);
-          return {
-            ja: !!hier,
-            was: p ? [p.name.replace(/\s*\(.*?\)/g, ''), T.der(p.name)] : null,
-            fehlt: p ? [T.der(p.name), p.id] : null,
-          };
+            p = Z.D.db.byId.get(hier || S[0]),
+            // (a plant the planner cannot set yet, a nettle: named, without a place to click)
+            n = p
+              ? p.name
+              : (Z.D.W(id) || {}).name || T.gross(id).replace(/ue/g, 'ü').replace(/ae/g, 'ä').replace(/oe/g, 'ö');
+          return { ja: !!hier, was: [n.replace(/\s*\(.*?\)/g, ''), T.der(n)], fehlt: [T.der(n), p ? p.id : null] };
         }
         return { ja: !!H[q], was: H[q] || null, fehlt: HILFE[q] || null };
       };

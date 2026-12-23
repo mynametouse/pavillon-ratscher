@@ -643,7 +643,7 @@
      "bekommt": 2.6
     },
     "traegt": 1,
-    "kg": 1.7,
+    "kg": 0.3,
     "saetze": [
      "Der Erbsenstrauch steht richtig: 14 Stunden Sonne am Tag im Juni, und der Boden reicht ihm."
     ]
@@ -959,7 +959,7 @@
     "licht": "gut",
     "traegt": 1,
     "h": 5.4,
-    "kg": 41.05,
+    "kg": 28.74,
     "saetze": [
      "Der Apfelbaum steht heute schon da, 5 m hoch."
     ]
@@ -1319,15 +1319,15 @@
   ],
   "essen": {
    "jahr": 5,
-   "kg": 84.54,
-   "gegessen": 84.54,
+   "kg": 70.82,
+   "gegessen": 70.82,
    "uebrig": 0,
    "anteil": {
-    "energie": 0.0273,
-    "eiweiss": 0.0292,
-    "vitc": 0.2124
+    "energie": 0.0213,
+    "eiweiss": 0.0192,
+    "vitc": 0.1987
    },
-   "tage": 10,
+   "tage": 8,
    "monate": [
     {
      "frisch": [
@@ -1341,7 +1341,7 @@
       {
        "id": "apfel-rebella",
        "name": "Apfel",
-       "kg": 8.98
+       "kg": 6.93
       },
       {
        "id": "kartoffel",
@@ -1354,22 +1354,22 @@
        "kg": 0.27
       },
       {
-       "id": "erbsenstrauch",
-       "name": "Erbsenstrauch",
-       "kg": 0.13
-      },
-      {
        "id": "hasel",
        "name": "Haselnuss",
        "kg": 0.08
+      },
+      {
+       "id": "erbsenstrauch",
+       "name": "Erbsenstrauch",
+       "kg": 0.02
       }
      ],
-     "kg": 13.49,
-     "teller": 57,
+     "kg": 11.33,
+     "teller": 47,
      "anteil": {
-      "energie": 0.0461,
-      "eiweiss": 0.0453,
-      "vitc": 0.3943
+      "energie": 0.037,
+      "eiweiss": 0.0353,
+      "vitc": 0.3699
      }
     },
     {
@@ -1384,7 +1384,7 @@
       {
        "id": "apfel-rebella",
        "name": "Apfel",
-       "kg": 8.98
+       "kg": 6.93
       },
       {
        "id": "kartoffel",
@@ -1397,22 +1397,22 @@
        "kg": 0.27
       },
       {
-       "id": "erbsenstrauch",
-       "name": "Erbsenstrauch",
-       "kg": 0.13
-      },
-      {
        "id": "hasel",
        "name": "Haselnuss",
        "kg": 0.08
+      },
+      {
+       "id": "erbsenstrauch",
+       "name": "Erbsenstrauch",
+       "kg": 0.02
       }
      ],
-     "kg": 13.49,
-     "teller": 57,
+     "kg": 11.33,
+     "teller": 47,
      "anteil": {
-      "energie": 0.0506,
-      "eiweiss": 0.0497,
-      "vitc": 0.4327
+      "energie": 0.0407,
+      "eiweiss": 0.0387,
+      "vitc": 0.4059
      }
     },
     {
@@ -1427,7 +1427,7 @@
       {
        "id": "apfel-rebella",
        "name": "Apfel",
-       "kg": 4.49
+       "kg": 3.47
       },
       {
        "id": "kartoffel",
@@ -1440,22 +1440,22 @@
        "kg": 0.27
       },
       {
-       "id": "erbsenstrauch",
-       "name": "Erbsenstrauch",
-       "kg": 0.13
-      },
-      {
        "id": "hasel",
        "name": "Haselnuss",
        "kg": 0.08
+      },
+      {
+       "id": "erbsenstrauch",
+       "name": "Erbsenstrauch",
+       "kg": 0.02
       }
      ],
-     "kg": 6.02,
-     "teller": 28,
+     "kg": 4.89,
+     "teller": 22,
      "anteil": {
-      "energie": 0.0242,
-      "eiweiss": 0.0214,
-      "vitc": 0.1359
+      "energie": 0.0184,
+      "eiweiss": 0.0123,
+      "vitc": 0.1237
      }
     },
     {
@@ -1473,21 +1473,21 @@
        "kg": 0.27
       },
       {
-       "id": "erbsenstrauch",
-       "name": "Erbsenstrauch",
-       "kg": 0.13
-      },
-      {
        "id": "hasel",
        "name": "Haselnuss",
        "kg": 0.08
+      },
+      {
+       "id": "erbsenstrauch",
+       "name": "Erbsenstrauch",
+       "kg": 0.02
       }
      ],
-     "kg": 0.55,
-     "teller": 4,
+     "kg": 0.44,
+     "teller": 3,
      "anteil": {
-      "energie": 0.0056,
-      "eiweiss": 0.013,
+      "energie": 0.0031,
+      "eiweiss": 0.0044,
       "vitc": 0.0691
      }
     },
@@ -1506,21 +1506,21 @@
        "kg": 0.27
       },
       {
-       "id": "erbsenstrauch",
-       "name": "Erbsenstrauch",
-       "kg": 0.13
-      },
-      {
        "id": "hasel",
        "name": "Haselnuss",
        "kg": 0.08
+      },
+      {
+       "id": "erbsenstrauch",
+       "name": "Erbsenstrauch",
+       "kg": 0.02
       }
      ],
-     "kg": 0.55,
-     "teller": 4,
+     "kg": 0.44,
+     "teller": 3,
      "anteil": {
-      "energie": 0.0054,
-      "eiweiss": 0.0126,
+      "energie": 0.003,
+      "eiweiss": 0.0043,
       "vitc": 0.0669
      }
     },
@@ -1539,21 +1539,21 @@
        "kg": 0.27
       },
       {
-       "id": "erbsenstrauch",
-       "name": "Erbsenstrauch",
-       "kg": 0.13
-      },
-      {
        "id": "hasel",
        "name": "Haselnuss",
        "kg": 0.08
+      },
+      {
+       "id": "erbsenstrauch",
+       "name": "Erbsenstrauch",
+       "kg": 0.02
       }
      ],
-     "kg": 0.61,
-     "teller": 5,
+     "kg": 0.5,
+     "teller": 3,
      "anteil": {
-      "energie": 0.0058,
-      "eiweiss": 0.0131,
+      "energie": 0.0033,
+      "eiweiss": 0.0045,
       "vitc": 0.0428
      }
     },
@@ -1577,21 +1577,21 @@
      ],
      "lager": [
       {
-       "id": "erbsenstrauch",
-       "name": "Erbsenstrauch",
-       "kg": 0.13
-      },
-      {
        "id": "hasel",
        "name": "Haselnuss",
        "kg": 0.08
+      },
+      {
+       "id": "erbsenstrauch",
+       "name": "Erbsenstrauch",
+       "kg": 0.02
       }
      ],
-     "kg": 2.91,
-     "teller": 14,
+     "kg": 2.8,
+     "teller": 13,
      "anteil": {
-      "energie": 0.0135,
-      "eiweiss": 0.0198,
+      "energie": 0.0111,
+      "eiweiss": 0.0116,
       "vitc": 0.1319
      }
     },
@@ -1605,7 +1605,7 @@
       {
        "id": "erbsenstrauch",
        "name": "Erbsenstrauch",
-       "kg": 0.26
+       "kg": 0.05
       }
      ],
      "lager": [
@@ -1620,11 +1620,11 @@
        "kg": 0.08
       }
      ],
-     "kg": 1.59,
-     "teller": 9,
+     "kg": 1.38,
+     "teller": 6,
      "anteil": {
-      "energie": 0.0123,
-      "eiweiss": 0.0275,
+      "energie": 0.0075,
+      "eiweiss": 0.011,
       "vitc": 0.0742
      }
     },
@@ -1633,7 +1633,7 @@
       {
        "id": "apfel-rebella",
        "name": "Apfel",
-       "kg": 4.49
+       "kg": 3.47
       },
       {
        "id": "kartoffel",
@@ -1655,15 +1655,15 @@
       {
        "id": "erbsenstrauch",
        "name": "Erbsenstrauch",
-       "kg": 0.13
+       "kg": 0.02
       }
      ],
-     "kg": 6.94,
-     "teller": 31,
+     "kg": 5.8,
+     "teller": 25,
      "anteil": {
-      "energie": 0.0291,
-      "eiweiss": 0.0272,
-      "vitc": 0.1787
+      "energie": 0.0232,
+      "eiweiss": 0.0178,
+      "vitc": 0.1607
      }
     },
     {
@@ -1671,7 +1671,7 @@
       {
        "id": "apfel-rebella",
        "name": "Apfel",
-       "kg": 8.98
+       "kg": 6.93
       }
      ],
      "lager": [
@@ -1686,65 +1686,22 @@
        "kg": 0.27
       },
       {
-       "id": "erbsenstrauch",
-       "name": "Erbsenstrauch",
-       "kg": 0.13
-      },
-      {
        "id": "hasel",
        "name": "Haselnuss",
        "kg": 0.08
-      }
-     ],
-     "kg": 11.43,
-     "teller": 51,
-     "anteil": {
-      "energie": 0.0428,
-      "eiweiss": 0.0301,
-      "vitc": 0.2358
-     }
-    },
-    {
-     "frisch": [
-      {
-       "id": "gruenkohl",
-       "name": "Grünkohl",
-       "kg": 2.06
-      }
-     ],
-     "lager": [
-      {
-       "id": "apfel-rebella",
-       "name": "Apfel",
-       "kg": 8.98
-      },
-      {
-       "id": "kartoffel",
-       "name": "Kartoffel",
-       "kg": 1.96
-      },
-      {
-       "id": "johannisbeere-schwarz",
-       "name": "Schwarze Johannisbeere",
-       "kg": 0.27
       },
       {
        "id": "erbsenstrauch",
        "name": "Erbsenstrauch",
-       "kg": 0.13
-      },
-      {
-       "id": "hasel",
-       "name": "Haselnuss",
-       "kg": 0.08
+       "kg": 0.02
       }
      ],
-     "kg": 13.49,
-     "teller": 57,
+     "kg": 9.27,
+     "teller": 41,
      "anteil": {
-      "energie": 0.0477,
-      "eiweiss": 0.0468,
-      "vitc": 0.4074
+      "energie": 0.0337,
+      "eiweiss": 0.0201,
+      "vitc": 0.201
      }
     },
     {
@@ -1759,7 +1716,7 @@
       {
        "id": "apfel-rebella",
        "name": "Apfel",
-       "kg": 8.98
+       "kg": 6.93
       },
       {
        "id": "kartoffel",
@@ -1772,167 +1729,210 @@
        "kg": 0.27
       },
       {
+       "id": "hasel",
+       "name": "Haselnuss",
+       "kg": 0.08
+      },
+      {
        "id": "erbsenstrauch",
        "name": "Erbsenstrauch",
-       "kg": 0.13
+       "kg": 0.02
+      }
+     ],
+     "kg": 11.33,
+     "teller": 47,
+     "anteil": {
+      "energie": 0.0383,
+      "eiweiss": 0.0365,
+      "vitc": 0.3822
+     }
+    },
+    {
+     "frisch": [
+      {
+       "id": "gruenkohl",
+       "name": "Grünkohl",
+       "kg": 2.06
+      }
+     ],
+     "lager": [
+      {
+       "id": "apfel-rebella",
+       "name": "Apfel",
+       "kg": 6.93
+      },
+      {
+       "id": "kartoffel",
+       "name": "Kartoffel",
+       "kg": 1.96
+      },
+      {
+       "id": "johannisbeere-schwarz",
+       "name": "Schwarze Johannisbeere",
+       "kg": 0.27
       },
       {
        "id": "hasel",
        "name": "Haselnuss",
        "kg": 0.08
+      },
+      {
+       "id": "erbsenstrauch",
+       "name": "Erbsenstrauch",
+       "kg": 0.02
       }
      ],
-     "kg": 13.49,
-     "teller": 57,
+     "kg": 11.33,
+     "teller": 47,
      "anteil": {
-      "energie": 0.0461,
-      "eiweiss": 0.0453,
-      "vitc": 0.3943
+      "energie": 0.037,
+      "eiweiss": 0.0353,
+      "vitc": 0.3699
      }
     }
    ],
-   "alt_kg": 41.1,
+   "alt_kg": 28.7,
    "ohne": [],
    "verlauf": [
     {
      "jahr": 1,
-     "kg": 63,
-     "energie": 0.0173,
-     "eiweiss": 0.0137,
-     "vitc": 0.1341
+     "kg": 50,
+     "energie": 0.0139,
+     "eiweiss": 0.0128,
+     "vitc": 0.1204
     },
     {
      "jahr": 2,
-     "kg": 66,
-     "energie": 0.0197,
-     "eiweiss": 0.0192,
-     "vitc": 0.1579
+     "kg": 53,
+     "energie": 0.0153,
+     "eiweiss": 0.0151,
+     "vitc": 0.1441
     },
     {
      "jahr": 3,
-     "kg": 68,
-     "energie": 0.0206,
-     "eiweiss": 0.0211,
-     "vitc": 0.1758
+     "kg": 55,
+     "energie": 0.0159,
+     "eiweiss": 0.0156,
+     "vitc": 0.162
     },
     {
      "jahr": 4,
-     "kg": 83,
-     "energie": 0.0258,
-     "eiweiss": 0.0255,
-     "vitc": 0.2094
+     "kg": 70,
+     "energie": 0.0206,
+     "eiweiss": 0.0181,
+     "vitc": 0.1956
     },
     {
      "jahr": 5,
-     "kg": 85,
-     "energie": 0.0273,
-     "eiweiss": 0.0292,
-     "vitc": 0.2124
+     "kg": 71,
+     "energie": 0.0213,
+     "eiweiss": 0.0192,
+     "vitc": 0.1987
     },
     {
      "jahr": 6,
-     "kg": 86,
-     "energie": 0.0287,
-     "eiweiss": 0.0324,
-     "vitc": 0.2157
+     "kg": 72,
+     "energie": 0.0219,
+     "eiweiss": 0.0198,
+     "vitc": 0.2019
     },
     {
      "jahr": 7,
-     "kg": 89,
-     "energie": 0.0305,
-     "eiweiss": 0.0355,
-     "vitc": 0.2204
+     "kg": 75,
+     "energie": 0.0231,
+     "eiweiss": 0.0209,
+     "vitc": 0.2067
     },
     {
      "jahr": 8,
-     "kg": 94,
-     "energie": 0.0327,
-     "eiweiss": 0.0388,
-     "vitc": 0.2269
+     "kg": 79,
+     "energie": 0.0248,
+     "eiweiss": 0.0223,
+     "vitc": 0.2132
     },
     {
      "jahr": 9,
-     "kg": 98,
-     "energie": 0.0342,
-     "eiweiss": 0.0394,
-     "vitc": 0.2337
+     "kg": 84,
+     "energie": 0.0263,
+     "eiweiss": 0.0229,
+     "vitc": 0.2199
     },
     {
      "jahr": 10,
-     "kg": 103,
-     "energie": 0.0358,
-     "eiweiss": 0.0401,
-     "vitc": 0.2404
+     "kg": 88,
+     "energie": 0.0279,
+     "eiweiss": 0.0236,
+     "vitc": 0.2267
     },
     {
      "jahr": 11,
-     "kg": 107,
-     "energie": 0.0369,
-     "eiweiss": 0.0404,
-     "vitc": 0.2446
+     "kg": 92,
+     "energie": 0.029,
+     "eiweiss": 0.0239,
+     "vitc": 0.2308
     },
     {
      "jahr": 12,
-     "kg": 111,
-     "energie": 0.038,
-     "eiweiss": 0.0406,
-     "vitc": 0.2488
+     "kg": 96,
+     "energie": 0.0301,
+     "eiweiss": 0.0241,
+     "vitc": 0.235
     },
     {
      "jahr": 13,
-     "kg": 115,
-     "energie": 0.0391,
-     "eiweiss": 0.0409,
-     "vitc": 0.2531
+     "kg": 100,
+     "energie": 0.0312,
+     "eiweiss": 0.0244,
+     "vitc": 0.2393
     },
     {
      "jahr": 14,
-     "kg": 119,
-     "energie": 0.0402,
-     "eiweiss": 0.0411,
-     "vitc": 0.2573
+     "kg": 104,
+     "energie": 0.0322,
+     "eiweiss": 0.0246,
+     "vitc": 0.2435
     },
     {
      "jahr": 15,
-     "kg": 122,
-     "energie": 0.0412,
-     "eiweiss": 0.0414,
-     "vitc": 0.2614
+     "kg": 108,
+     "energie": 0.0333,
+     "eiweiss": 0.0249,
+     "vitc": 0.2477
     },
     {
      "jahr": 16,
-     "kg": 126,
-     "energie": 0.0423,
-     "eiweiss": 0.0417,
-     "vitc": 0.2656
+     "kg": 112,
+     "energie": 0.0344,
+     "eiweiss": 0.0252,
+     "vitc": 0.2518
     },
     {
      "jahr": 17,
-     "kg": 130,
-     "energie": 0.0434,
-     "eiweiss": 0.042,
-     "vitc": 0.2699
+     "kg": 116,
+     "energie": 0.0355,
+     "eiweiss": 0.0254,
+     "vitc": 0.2561
     },
     {
      "jahr": 18,
-     "kg": 134,
-     "energie": 0.0445,
-     "eiweiss": 0.0422,
-     "vitc": 0.274
+     "kg": 119,
+     "energie": 0.0366,
+     "eiweiss": 0.0257,
+     "vitc": 0.2603
     },
     {
      "jahr": 19,
-     "kg": 138,
-     "energie": 0.0456,
-     "eiweiss": 0.0425,
-     "vitc": 0.2782
+     "kg": 123,
+     "energie": 0.0376,
+     "eiweiss": 0.026,
+     "vitc": 0.2644
     },
     {
      "jahr": 20,
-     "kg": 142,
-     "energie": 0.0467,
-     "eiweiss": 0.0427,
-     "vitc": 0.2824
+     "kg": 127,
+     "energie": 0.0387,
+     "eiweiss": 0.0262,
+     "vitc": 0.2686
     }
    ],
    "mehr": [
@@ -1957,7 +1957,7 @@
      "satz": "Vitamin C im Winter: die Schwarze Johannisbeere, 177 mg in 100 g, eingemacht oder getrocknet."
     }
    ],
-   "satz": "Nach fünf Jahren kommen rund 85 kg im Jahr zusammen, davon 41 kg von den alten Obstbäumen. Für zwei Menschen sind das 3 % der Energie (10 Tage satt), 3 % des Eiweißes und 21 % des Vitamin C."
+   "satz": "Nach fünf Jahren kommen rund 71 kg im Jahr zusammen, davon 29 kg von den alten Obstbäumen. Für zwei Menschen sind das 2 % der Energie (8 Tage satt), 2 % des Eiweißes und 20 % des Vitamin C."
   },
   "tiere": [
    {
@@ -2155,8 +2155,8 @@
    "kompost_l": 0
   },
   "arbeit": {
-   "std_jahr": 16.3,
-   "std_woche": 0.6,
+   "std_jahr": 15.9,
+   "std_woche": 0.5,
    "erst": 5.5,
    "pflanzen": {
     "jung": 3.1,
@@ -2169,9 +2169,9 @@
     0.8,
     1.4,
     1.7,
-    4.1,
-    2.6,
-    2.3,
+    3.9,
+    2.4,
+    2.1,
     1,
     0.2,
     0.1
@@ -2179,7 +2179,7 @@
    "groesste": [
     {
      "name": "Ernten",
-     "h": 6.7
+     "h": 6.3
     },
     {
      "name": "Gemüse säen, pflanzen, jäten",

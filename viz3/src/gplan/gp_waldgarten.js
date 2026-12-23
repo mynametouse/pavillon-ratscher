@@ -28,6 +28,7 @@
 //   GPWALD.essen(ein, jahr)          → essen of another year, without the pairs again (the slider)
 //   GPWALD.luecken(ein)              → as in rechne, each with a place already
 //   GPWALD.platz(ein, id)            → { x, y, sonne_h, satz } the best place for this plant or thing, or null: the plants' adviser has nothing against it
+//   GPWALD.plaetze(ein, id, n, o)    → [{ x, y }] for n of them: ground cover spreads under the trees whose soil is open (o: { nahe: [x, y] })
 //   GPWALD.vergleiche(vorher, nachher)   two results of rechne → { satz, teile: [{ was, satz, gut }] }
 //   GPWALD.pruefe(json, pflanzen)    → { ok, errors, warnings } of waldgarten.json
 import { GPMODEL as M } from './gplan_model.js';
@@ -1604,6 +1605,7 @@ export const GPWALD = (() => {
       return LU.mitPlatz(Z, R, inn);
     },
     platz: (ein, id, o) => LU.platz(stand(ein), id, inn, o),
+    plaetze: (ein, id, n, o) => LU.plaetze(stand(ein), id, n, inn, o),
     vergleiche,
     pruefe: SCH.pruefe,
     N,

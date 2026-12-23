@@ -10,9 +10,13 @@ const T = await starte({ suche: '?modus=garten&gg=1&bauphase=0' }),
 if (!E('!!window.GPWALD')) FUND.push('GPWALD fehlt in der Seite');
 await E('GPLAN.loadData()');
 E('window.WALDJSON = null; 0');
-await E(`fetch(new URL('gartenplaner/waldgarten.json', document.baseURI)).then(r => r.ok ? r.json() : null).then(j => { window.WALDJSON = j; }).catch(() => {})`);
+await E(
+  `fetch(new URL('gartenplaner/waldgarten.json', document.baseURI)).then(r => r.ok ? r.json() : null).then(j => { window.WALDJSON = j; }).catch(() => {})`
+);
 console.log('waldgarten.json', E('window.WALDJSON ? Object.keys(WALDJSON.arten).length + " Arten" : "nicht da"'));
-E(`window.WD = GPWALD.daten({ db: GPLAN.data.db, wald: WALDJSON }); GPWALD.arten = window.GBBESTREIN ? GBBESTREIN.ARTEN : null; 0`);
+E(
+  `window.WD = GPWALD.daten({ db: GPLAN.data.db, wald: WALDJSON }); GPWALD.arten = window.GBBESTREIN ? GBBESTREIN.ARTEN : null; 0`
+);
 const zeile = (n, R, ms) => {
   const K = Object.values(R.je).filter(k => !k.heute);
   console.log(
@@ -30,11 +34,15 @@ const rechne = (n, plan) => {
   zeile(n, J('WR'), ms);
   const t2 = performance.now(),
     p = J(`GPWALD.platz(WE, 'goumi')`);
-  console.log(`   Goumi: ${p ? `${p.x}/${p.y} – ${p.satz}` : 'kein Platz'} (${(performance.now() - t2).toFixed(0)} ms)`);
+  console.log(
+    `   Goumi: ${p ? `${p.x}/${p.y} – ${p.satz}` : 'kein Platz'} (${(performance.now() - t2).toFixed(0)} ms)`
+  );
 };
 rechne('Heute', '({ pflanzen: [], items: [] })');
 for (const n of namen) {
-  E(`window.WI = GBIDEEN.erzeuge(Object.assign({ gestalt: '${n}', zeit: 1e9, seed: ((GBIDEEN.D.GAERTEN.find(g => g.id === '${n}') || {}).beste || [1])[0] }, GBIDEEN.quelle())); 0`);
+  E(
+    `window.WI = GBIDEEN.erzeuge(Object.assign({ gestalt: '${n}', zeit: 1e9, seed: ((GBIDEEN.D.GAERTEN.find(g => g.id === '${n}') || {}).beste || [1])[0] }, GBIDEEN.quelle())); 0`
+  );
   if (!E('!!window.WI')) FUND.push(n + ': kein Garten');
   else rechne(n, 'WI');
 }
