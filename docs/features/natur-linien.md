@@ -43,13 +43,14 @@ Linie von 11,7 m. Zeichenaufrufe aus dem Lauf 51207785190 (Stufe „mittel“, e
 
 | | Zeichenaufrufe | Dreiecke | Rechenzeit |
 |---|---|---|---|
-| Zäune | 1–2 | 800 (Maschendraht) bis 21 000 (Astzaun) | 2–45 ms |
+| Zäune | 1–2, dazu 1 für das Gras am Fuß | 800 (Maschendraht) bis 21 000 (Astzaun), dazu Gras 8 000 | 5–70 ms |
 | Rosen, Clematis dazu | 3 | 6 500–8 000 | 10–30 ms |
-| Schnitthecke, Wolke, Buchs | 2, dazu 2 für den Mulch | 8 000–15 000 | 85–120 ms |
-| Blütenhecke | bis 9, was in einem Monat blüht ist einer | 33 000 | 100 ms |
-| Benjeshecke | 6 | 35 000 | 75 ms |
-| Lavendelband | 3 | 2 300, dazu Pflanzen 21 000 | 20 ms |
-| Mauern | 1–2, dazu 1 für die Pflanzen | 22 000–41 000, dazu Pflanzen 21 000–86 000 (Hangbeet) | 75–150 ms |
+| Efeu am Zaun | 1 | 4 000 | 40 ms |
+| Schnitthecke, Wolke, Buchs | 2, dazu 2 für den Mulch | 8 000–15 000 | 100–160 ms |
+| Blütenhecke | bis 9, was in einem Monat blüht ist einer | 30 000 | 180 ms |
+| Benjeshecke | 6 | 35 000 | 150 ms |
+| Lavendelband | 3 | 2 300, dazu Pflanzen 20 000 | 25 ms |
+| Mauern | 2–3 (Stein, Farne und Efeu, Eichensitz), dazu 1 für die Pflanzen | 24 000–51 000, dazu Pflanzen 18 000–40 000 (Hangbeet, Friesenwall) | 90–200 ms |
 
 Alle Sorten nacheinander gesetzt: acht Shader-Programme mehr (187 → 195), darin auch die für Maschendraht, Mulchstreifen (`natur-wege`) und Pflanzen (`natur-flaechen`).
 Eigene sind nach Bauart zwei: eines für Holz, Rinde und Stein, eines für Blätter, Blüten und Beeren. Hecken erscheinen erst, wenn ihre Blattbilder geladen sind.

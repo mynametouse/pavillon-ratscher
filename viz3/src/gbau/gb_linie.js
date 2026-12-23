@@ -1085,7 +1085,11 @@ export const GBLINIE = (() => {
         const q = W.at(s);
         L.push({ art, x: q.x + q.nx * quer, y: q.y + q.ny * quer, z: 0, h, k: k * 10 + 7 });
       };
+    let zuletzt = -9;
     P.forEach((p, i) => {
+      // (stakes that stand close: every second or third)
+      if (p.s - zuletzt < 0.8 && p.art !== 'tor') return;
+      zuletzt = p.s;
       const k = 5200 + i * 7;
       for (let j = 0; j < 3; j++)
         if (rnd(k + j, 3) < 0.85)
@@ -1187,7 +1191,7 @@ export const GBLINIE = (() => {
           t: 'gruen',
           m: 'gruen',
           ph: 3,
-          fein: clamp(Math.sqrt(64 / L.length), 0.35, 1),
+          fein: clamp(Math.sqrt(36 / L.length), 0.3, 0.85),
           liste: L,
           bt: 'Gras',
         });
