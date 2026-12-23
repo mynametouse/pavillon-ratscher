@@ -205,6 +205,7 @@ gbau/gb_gelaende_werk.js    # echt-bauen gelaende how they and the ponds, beds a
 gbau/gb_form.js            # natur free forms: smooth lines and outlines, triangles, strokes by hand, drifts – pure (GBFORM)
 gbau/gb_linie_zaeune.js     # natur-linien more kinds of fence for a curve: pales on rails, a paddock's poles, grown branches, lattice, slats, wire – pure, imports nothing (LINIENZAEUNE)
 gbau/gb_linie.js            # natur-linien hedges, fences and walls along a curve: posts, pales, rods, leaves, stones as nets – pure (GBLINIE)
+gbau/gb_weg_gruen.js       # natur-wege what grows along a way: tufts at its edge, plantain, clover, daisies, moss, thyme in the joints – pure (GBWEGGRUEN)
 gbau/gb_weg.js             # natur-wege ways along a hand-drawn line: gravel, bark, slabs, stepping stones, boards; edgings; coverings for any outline – pure (GBWEG)
 gbau/gb_gruen_arten.js      # natur-flaechen the kinds of plants: size, colours, build, their year – data (GBARTEN)
 gbau/gb_gruen.js            # natur-flaechen perennials, grasses, meadow flowers built from leaves, stems and heads, through the year – pure (GBGRUEN)
