@@ -1,7 +1,8 @@
 # altlasten (23.12.2026): the red topics of the full run on src (V26) – what a frame costs at three places, by name (leistung), the hint without a graphics card
-# (softgl), the colour nets against the same picture without them (farb_buendel), programs made with the page's others (garten_huelle), Gerhard's bell (amt)
+# (softgl), the colour nets against the same picture without them (farb_buendel), programs made with the page's others (garten_huelle), the tractor out of the
+# gate and back (lage_modi)
 leistung
 softgl
 farb_buendel
 garten_huelle
-amt
+lage_modi
