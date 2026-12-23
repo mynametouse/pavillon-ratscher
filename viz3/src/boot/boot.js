@@ -3,6 +3,7 @@
 // V16b4: every start step on its own – one that throws (a saved setting this version does not expect, a driver quirk) is logged and shown
 // under the loading text, the others and the GPU preparation still run (before, the rest of the start was skipped and the page stayed at
 // „Modell wird aufgebaut …“ for ever)
+import { LADEZEIT } from './laden_zeit.js';
 import { SAVE } from '../core/save.js';
 import { $, cam, OFFLINE, QS, R, scene, VARIANT } from '../core/head.js';
 import { KERN } from '../core/kern.js';
@@ -201,6 +202,7 @@ const sayLoading = t => {
       if (diag || all || s > 25) {
         const st = all ? LOADLOG.steps : LOADLOG.steps.slice(-6);
         for (const x of st) line((x[0] / 1000).toFixed(1) + ' s  ' + x[1]);
+        if (all) for (const z of LADEZEIT.zeilen()) line(z); // laden: the sums per section
         if (all) {
           line(String(window.GLINFO ? GLINFO.renderer : '') + ' · ' + navigator.userAgent.slice(0, 110));
         }

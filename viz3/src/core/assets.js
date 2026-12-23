@@ -4,6 +4,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { LADEZEIT } from '../boot/laden_zeit.js';
 import { LATE } from './late.js';
 import { SAVE } from './save.js';
 import { LAGE } from './gartenrahmen.js';
@@ -28,6 +29,7 @@ export const LOADLOG = (() => {
           t: Math.round(performance.now() - L.t0),
           steps: L.steps.slice(-40),
           errs: L.errs.slice(-6),
+          z: LADEZEIT.kurz(), // laden: the sums per section
           tex: window.TEXHALF ? window.TEXHALF.level : 0,
           gl: window.GLINFO ? LATE.GLINFO.renderer.slice(0, 90) : '',
           ua: navigator.userAgent.slice(0, 140),
@@ -38,6 +40,7 @@ export const LOADLOG = (() => {
   };
   // a step: kept when it is a new kind of step (text before the numbers) or a second has passed since the last one
   L.note = (txt, force) => {
+    LADEZEIT.schritt(String(txt)); // laden: the section it begins
     const now = performance.now(),
       kind = String(txt)
         .replace(/[\d\s.,%()]+/g, ' ')
@@ -176,6 +179,7 @@ async function flushLoaded() {
       console.error(e);
       LOADLOG.err(e);
     }
+    LADEZEIT.bau(f, performance.now() - a); // laden
     LOAD.alive = performance.now();
     if (performance.now() - a > 400)
       LOADLOG.note('Aufbau ' + k + ' fertig nach ' + Math.round(performance.now() - a) + ' ms', true);
@@ -189,7 +193,10 @@ LM.onError = u => {
 };
 export function whenLoaded(f) {
   if (LOAD.finished) f();
-  else LOAD.cbs.push(f);
+  else {
+    LOAD.cbs.push(f);
+    LADEZEIT.merke(f); // laden: which module it belongs to
+  }
 }
 // standalone single-file version: assets come from blob URLs built from the embedded data
 if (window.EMBED_URL) {
