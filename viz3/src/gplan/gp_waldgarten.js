@@ -937,7 +937,7 @@ export const GPWALD = (() => {
           saetze: [
             `${T.gross(T.der(n))} steht heute schon da, ${T.zahl(k.h, 0)} m hoch.`,
             kg >= 1 &&
-              (leiter(k.e) < 0.95
+              (leiter(k.e)
                 ? `Rund ${T.kg(kg)} im Jahr erreicht man mit der Leiter, den Rest holen die Vögel.`
                 : `Rund ${T.kg(kg)} im Jahr kann man davon ernten.`),
           ].filter(Boolean),
@@ -1259,7 +1259,9 @@ export const GPWALD = (() => {
       const m = s.kg_reif ? (s.kg_reif[0] + s.kg_reif[1]) / 2 : 0,
         ein = p.form === 'einjaehrig' || p.schicht === 'wurzel';
       let kg;
-      if (i === 0 && p.ernte) kg = ein ? M.kgFull(p) : M.harvestKg(p, Math.floor(a + 1e-6), seed);
+      // (a service tree takes fifteen years, longer than the planner's rule of thumb: waldgarten.json ab_jahr)
+      if (i === 0 && p.ernte)
+        kg = ein ? M.kgFull(p) : a + 1e-6 < (s.ab_jahr || 0) ? 0 : M.harvestKg(p, Math.floor(a + 1e-6), seed);
       else {
         const ab = s.ab_jahr ?? M.bearingAge(p),
           voll2 = max(ab + 1, p.jahre_bis_endgroesse || 3);
@@ -1296,9 +1298,8 @@ export const GPWALD = (() => {
       ])
       .filter(q => q[3] > 0);
   }
-  // what of an old tree one gets at: apples, pears and nuts fall and are picked up, cherries and plums want a ladder of four metres
-  const FAELLT = /apfel|birne|quitte|nuss|kastanie|eiche|buche/i,
-    leiter = e => (FAELLT.test(e.name + e.p.name) ? 1 : clamp(3.5 / max(3.5, e.h - 2), 0.15, 1));
+  // of a high old tree one gets what the ladder reaches (waldgarten.json counts no more than that); apples, pears and nuts fall and are picked up
+  const leiter = e => e.h > 7 && !/apfel|birne|quitte|nuss|kastanie|eiche|buche/i.test(e.name + e.p.name);
   // a small thing of the library (gg/gg_dinge_daten.js) by its name
   const dingVon = e => (e.typ === 'ding' && ((e.o.moebel || [])[0] || {}).d) || '';
   function posten(Z, t) {
@@ -1345,8 +1346,7 @@ export const GPWALD = (() => {
     for (const e of Z.B) {
       if (!e.p || !e.w.isst || !(e.p.funktionen || []).includes('ertrag')) continue;
       const s = e.w.isst[0],
-        kg =
-          M.kgFull(Object.assign({}, e.p, { form: 'hochstamm' })) * clamp((PI * e.r * e.r) / 30, 0.1, 1.6) * leiter(e);
+        kg = M.kgFull(Object.assign({}, e.p, { form: 'hochstamm' })) * clamp((PI * e.r * e.r) / 30, 0.1, 1.6);
       if (s && s.monate) dazu(e.p, e.w, s, kg, e.key);
     }
     // the beds: vegetables as many kilos as „Jahre“ says, spread over what stands in them; herbs and strawberries by their number
@@ -1414,7 +1414,7 @@ export const GPWALD = (() => {
     [/bärlauch/i, /^baerlauch/],
     [/narziss/i, /^narzisse/],
     [/^farn/i, /farn$/],
-    [/dolden/i, /^(suessdolde|kuemmel|giersch|fenchel)/],
+    [/dolden/i, /^(suessdolde|kuemmel|giersch|fenchel|petersilie)/],
     [/bohne/i, /bohne/],
     [/pilz/i, /pilz|^shiitake|^austernseitling/],
     [/eibe|efeu/i, /^(eibe|goldregen|efeu|pfaffenhuetchen|liguster)/],
