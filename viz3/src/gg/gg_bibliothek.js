@@ -10,6 +10,7 @@
 // and finds the tools and windows too.
 //   GG.bibliothek.zeige(id)   a shelf by its own name or by the one handed in („hecken“ opens „Wege“ at „Zäune und Tore“)
 //   GG.bibliothek.suche(q)    the search, with a word in it if one is given
+import { KERN } from '../core/kern.js';
 import { SAVE } from '../core/save.js';
 import { GG } from './gg_rahmen.js';
 import { GGORD } from './gg_ordnung.js';
@@ -657,8 +658,8 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
         if (bb.dataset.bib === 'zu') B.zuIn[welt()] = true;
         else auf();
         GG.neu();
-        // the plan uses the room that became free (or gives it back)
-        if (GG.ansichtNow() === 'plan') requestAnimationFrame(() => requestAnimationFrame(GG.planRahmen));
+        // the plan uses the room that became free, or gives it back (v25-menue: only the plan that shows the whole garden – gg/gg_rueck.js)
+        KERN.emit('gg:seiten', { seiten: 'bibliothek' });
         return;
       }
       const rb = t.closest('.gg-regale [data-fach]');

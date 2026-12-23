@@ -261,7 +261,9 @@ export const GGNEU = (() => {
       let n = 0;
       const t = setInterval(() => {
         if (!GG.on || ++n > 60) return clearInterval(t);
-        if (document.body.dataset.ggFlug || !(window.GBBILD && window.GBBILD.url('bau', 'laube'))) return;
+        // (v25-menue: nor while one comes in by the gate – it would open unseen, and the key that ends the walk would close it for good)
+        const D = document.body.dataset;
+        if (D.ggFlug || D.ankommen || !(window.GBBILD && window.GBBILD.url('bau', 'laube'))) return;
         clearInterval(t);
         if (!alles()) zeige();
       }, 400);

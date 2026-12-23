@@ -365,7 +365,7 @@ export function pruefeGarten(G, site, M) {
     }
     for (const q of L.ding) {
       const d = polD(p, q.P);
-      if (q.i !== f.i && STOFF.test(q.d.id) && d < 1.5)
+      if (q.i !== f.i && STOFF.test(q.d.id) && d < 1.3)
         add('feuer', d < 1.2 ? 1 : 2, `${q.d.name} ist ${de(d)} m neben ${f.name}`, [q.x, q.y], d);
       else if (q.i !== f.i && steht(q) && q.d.kat === 'sitzen' && f.gross && d < 0.75)
         add('feuer', d < 0.5 ? 1 : 2, `${q.d.name} steht ${de(d)} m vor ${f.name} – zu heiß zum Sitzen`, [q.x, q.y], d);
@@ -557,7 +557,7 @@ export function sonne(G, site, M, L) {
         if (!l) break;
       }
       for (const t of T) {
-        if (!l || t.q === selbst) continue;
+        if (!l || (selbst && t.q === selbst)) continue;
         const vx = t.x - x,
           vy = t.y - y,
           v = vx * dx + vy * dy,

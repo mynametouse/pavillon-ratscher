@@ -4,7 +4,7 @@
 //   node --test viz3/test/unit/v25_sinn.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bauten, dinge, ecken, garten, module, ordne, raeume } from '../../../tools/pruef/sinn.mjs';
+import { bauten, dinge, ecken, garten, module, ordne, raeume, wahlen } from '../../../tools/pruef/sinn.mjs';
 import { pruefeBau } from '../../../tools/pruef/stueck.mjs';
 import { pruefeGarten } from '../../../tools/pruef/garten.mjs';
 import { koerperDing, oben } from '../../../tools/pruef/ding.mjs';
@@ -18,6 +18,33 @@ test('no planned building has a fault that disturbs at once', () => {
   assert.equal(zeig(L.filter(f => f.lv === 1)), '');
   // gutters, steps, chimneys: solved everywhere, whatever their severity
   assert.equal(zeig(L.filter(f => ['rinne', 'stufe', 'schornstein', 'tuer', 'durchgang'].includes(f.k))), '');
+});
+test('a house with every roof, small, usual and large: its door opens under the gutter, its flue stands over the ridge, its porch holds', () => {
+  const H = [
+      'laube',
+      'pulthaus',
+      'blockhaus',
+      'schuppen',
+      'sauna',
+      'sauna-veranda',
+      'gewaechshaus',
+      'orangerie',
+      'anbau-raum',
+      'werkschuppen',
+    ],
+    L = offen(wahlen(m, H, /giebel|traufe|klein|groß|veranda/));
+  assert.equal(zeig(L.filter(f => f.lv === 1 || f.k === 'schornstein' || f.k === 'rinne')), '');
+  // the eave over the door: a lower door, not one that knocks against the gutter
+  const D = o => m.GBBAU.build('laube', o).doors[0];
+  assert.ok(D({ first: 'traufe' }).z1 < D({}).z1 - 0.05 && D({ first: 'traufe' }).z1 > D({}).z0 + 1.8);
+});
+test('every machine of workshop and production tells what it draws and costs when one chooses it', () => {
+  const L = m.GBKAT.TYPEN.filter(T => T.masch);
+  assert.ok(L.length >= 20, 'machines ' + L.length);
+  for (const T of L) {
+    const z = T.masch.zeile(m.GBKAT.opts(T.id, {}));
+    assert.ok(/ kg · neu .* €$/.test(z.text) && z.quelle.length > 8, `${T.id}: ${JSON.stringify(z)}`);
+  }
 });
 test('no loose thing hangs in the air', () => {
   assert.equal(zeig(offen(dinge(m)).filter(f => f.lv === 1)), '');

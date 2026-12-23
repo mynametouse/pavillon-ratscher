@@ -256,7 +256,23 @@ export const PFWEGE = (() => {
       satz: () =>
         'Ein Zylinder mit Wachs drückt das Dachfenster auf, sobald es warm wird, und lässt es abends wieder zu.',
       preis: R => [30 * Math.max(1, R.ctx.n.glashaus || 1), 80 * Math.max(1, R.ctx.n.glashaus || 1)],
-      ops: (E, R, K) => (std(R, 'lueften') > 0.5 && !geraet(K, 'lueften') ? { gewohnt: 'oeffner' } : null),
+      ops(E, R, K) {
+        if (std(R, 'lueften') < 0.5) return null;
+        // a planned glasshouse gets sashes that open by themselves, one sees them do it; today's gets the opener as well
+        const G =
+          K.kann && K.kann('gewaechshaus', 'klima', 'wachs')
+            ? E.items.filter(it => it.typ === 'gewaechshaus' && it.o.klima !== 'wachs')
+            : [];
+        const O = {},
+          heute = !G.length || (E.heute && E.heute.glas),
+          P = (PFGERAET.glashausluft || {}).preis || [30, 80];
+        if (heute) O.gewohnt = 'oeffner';
+        if (G.length) {
+          O.setz = G.map(it => ({ id: it.id, k: 'klima', v: 'wachs' }));
+          O.preis = [P[0] * G.length + (heute ? 30 : 0), P[1] * G.length + (heute ? 80 : 0)];
+        }
+        return O;
+      },
     },
     {
       id: 'grau',
@@ -337,9 +353,6 @@ export const PFWEGE = (() => {
       },
     },
   ];
-  // a device of pf_geraete.js the catalogue knows, for a kind of work
-  const geraet = (K, tut) =>
-    Object.entries(PFGERAET).find(([k, g]) => g.tut.includes(tut) && !EIGEN.has(k) && K.kennt([].concat(g.typ)[0]));
   // (micro sprinklers do what „Tropfrohr mit Uhr“ does, only wetter; a glasshouse's own sashes are an option of that house – the opener is offered for it)
   const EIGEN = new Set(['maehroboter', 'giessuhr', 'tropfrohr', 'sprenger', 'mikrosprueher', 'glashausluft']),
     // some are of use only beside others
@@ -438,7 +451,14 @@ export const PFWEGE = (() => {
   // ---------------- as it would be ----------------
   function nach(E, O, K) {
     const weg = new Set(O.weg || []),
-      items = E.items.filter(it => !weg.has(it.id)),
+      items = E.items
+        .filter(it => !weg.has(it.id))
+        .map(it => {
+          const s = (O.setz || []).filter(q => q.id === it.id);
+          return s.length
+            ? s.reduce((e, q) => Object.assign(e, { o: Object.assign({}, e.o, { [q.k]: q.v }) }), Object.assign({}, it))
+            : it;
+        }),
       heute = E.heute ? Object.assign({}, E.heute) : null,
       gewohnt = new Set(E.gewohnt || []);
     let id = items.reduce((m, it) => Math.max(m, it.id || 0), 0) + 1e5;
@@ -452,6 +472,7 @@ export const PFWEGE = (() => {
     return Object.assign({}, E, { items, heute, gewohnt: [...gewohnt], geraete: K.team(items) });
   }
   function kosten(w, O, E, R, K) {
+    if (O.preis) return O.preis;
     if (w.preis) return w.preis(R, E);
     if (!O.dazu) return [0, 0];
     // free forms by the square metre and the metre (their sample is quickly built), everything else as it stands in the list

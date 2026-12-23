@@ -190,8 +190,9 @@ with lib.browser() as b:
         ck('„Geld verteilen“: both buildings get their share, together no more than there is', all(o.get('budget') for o in v1) and both <= knapp, json.dumps([both, [o.get('budget', {}).get('e') for o in v1]]))
         # (its place, whether or not its four seconds are over on a slow machine)
         t6 = J("""(() => { const t = document.getElementById('toast'), z = t.hidden; t.hidden = false;
-          const a = t.getBoundingClientRect(), b = document.getElementById('ggpop').getBoundingClientRect(); t.hidden = z; return [a.left, a.right, b.left, t.textContent]; })()""")
-        ck('the message says who got what, beside the window and not under it', 324 <= t6[0] < t6[1] <= t6[2] and 'Geräteschuppen: ' in t6[3], json.dumps(t6, ensure_ascii=False))
+          const a = t.getBoundingClientRect(), b = document.getElementById('ggpop').getBoundingClientRect(), g = document.getElementById('ggbib').getBoundingClientRect(); t.hidden = z; return [a.left, a.right, b.left, t.textContent, g.right]; })()""")
+        # (natur-menue: beside a window as wide as this one the library is folded, the message stands in the middle of what is free)
+        ck('the message says who got what, beside the window and not under it', t6[4] <= t6[0] < t6[1] <= t6[2] and 'Geräteschuppen: ' in t6[3], json.dumps(t6, ensure_ascii=False))
         page_shot('06_verteilt')
         pg.keyboard.press('Control+z')
         settle(4)
