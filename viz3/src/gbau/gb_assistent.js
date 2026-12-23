@@ -21,6 +21,7 @@ import { GPSUN } from '../gplan/gplan_sun.js';
 import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
 import { GBLISTE } from './gb_liste.js';
+import { GBBUDGET } from './gb_budget.js'; // natur-budget
 import { GBREGELN } from './gb_regeln.js';
 import { GBPASSREIN as PR } from './gb_passung_rein.js';
 import { GBIDAT } from './gb_ideen_daten.js';
@@ -917,6 +918,22 @@ export const GBASSI = (() => {
     p.aber = c.idee.aber(c) + (p.bogen ? BOGEN : '');
     return p;
   }
+  // natur-budget: as it will stand when it is set – in the level „Solide“: the same look, but it bears snow and storm. Its price, hours and words are those
+  function solide(p) {
+    if (p.solide || !GBBUDGET.geht(p.typ)) return p;
+    p.solide = true;
+    const B = GBBAU.build(p.typ, GBBUDGET.solide(p.typ, p.voll));
+    if (!B) return p;
+    const s = GBLISTE.summe(B),
+      c = p.c;
+    p.preis = c.S = Object.assign({}, p.preis, { v: p.preis.holz ? s.eigen : s.alles, alles: s.alles, eigen: s.eigen });
+    p.B = c.B = B;
+    p.arbeit = c.T = schnell(B);
+    p.schwer = schwer(B, p.F, c.T);
+    p.warum = c.idee.warum(c);
+    p.aber = c.idee.aber(c) + (p.bogen ? BOGEN : '');
+    return p;
+  }
   const BOGEN = ' Der Weg davor macht dann einen Bogen.';
   const zahl = T => (T.tage >= 6 ? String(Math.round(T.tage)) : de(T.tage).replace(',0', '')),
     inTagen = T => (T.tage < 1 ? 'einem halben Tag' : T.tage === 1 ? 'einem Tag' : zahl(T) + ' Tagen'),
@@ -1603,6 +1620,7 @@ export const GBASSI = (() => {
     drei,
     arbeit,
     genau,
+    solide,
     tageZeile,
     schwer,
     wunsch,

@@ -508,6 +508,7 @@ gg/gg_ernte_bild.js        # natur-ernte the harvest drawn: many small models in
 gg/gg_ernte.js             # natur-ernte harvesting by hand, ripe fruit on the plants, the basket, the sheet „Vom Beet auf den Teller“ (GGERNTE)
 gg/gg_ernte_kueche.js      # natur-ernte the drying rack under the porch, jars with labels, cooking over the fire, the laid table (GGERNTEKUECHE)
 gg/gg_projekte.js           # feat/garten-listen the window „Projekte“ under the bar, year and state in the properties (GGPROJEKTE)
+gbau/gb_budget_solide.js    # natur-budget … the buildings of the catalogue in the level „Solide“, as the library sets them (written by tools/garten/solide.mjs) – pure, imports nothing (GBBSOLIDE)
 gbau/gb_budget.js           # natur-budget a sum of money becomes the best building it can pay for: the ladder, the four levels, what one gets, the whole garden – pure (GBBUDGET)
 gg/gg_budget.js             # natur-budget „Budget“ in the properties: four levels, a slider, any sum; the building follows while it is drawn (GGBUDGET)
 gg/gg_gartenplan.js         # feat/garten-listen the garden plan as a page to print: plan with measures, pictures of the views, years, lists, hints (GGGARTENPLAN)

@@ -27,6 +27,7 @@ import { GBLAGE } from './gb_lage.js';
 import { GBRAHMEN } from './gb_rahmen.js';
 import { GBREGELN } from './gb_regeln.js';
 import { GBLISTE } from './gb_liste.js';
+import { GBBUDGET } from './gb_budget.js'; // natur-budget
 import { GBBEST } from './gb_bestand.js';
 import { GBANBAU } from './gb_anbau.js';
 import { GBUFER } from './gb_bachufer.js'; // natur-bach
@@ -393,9 +394,17 @@ export const GBAU = (() => {
         it.y = r.y;
         it.az = r.az;
       }
-      const full = GBKAT.opts(it.typ, o);
+      const full = GBKAT.opts(it.typ, o),
+        vor = it.o.budget ? GBKAT.opts(it.typ, it.o) : null;
       it.o = {};
       for (const q of Object.keys(full)) if (full[q] !== T.def[q]) it.o[q] = full[q];
+      // natur-budget: the wall gave it another measure
+      if (vor)
+        it.o = GBBUDGET.bleibt(
+          it.typ,
+          it.o,
+          Object.keys(full).filter(q => JSON.stringify(full[q]) !== JSON.stringify(vor[q]))
+        );
     }
   }
   function changed(o = {}) {
@@ -422,6 +431,14 @@ export const GBAU = (() => {
     if (P.mode === 'top' && SITEPLAN.S.on) SITEPLAN.drawOverlay();
     markDirty();
   };
+  // natur-budget: what comes out of the library stands in the level „Solide“: it looks as on its card and bears the snow and the storm of the place from the
+  // start (Falko, 23.12.2026). A lean-to takes its measure from the wall first. What was there already, a copy, a loaded plan: as they are.
+  function solide(it) {
+    if (!GBBUDGET.geht(it.typ)) return;
+    if (GBKAT.typ(it.typ).anbau) anbauten();
+    it.o = GBBUDGET.solide(it.typ, it.o);
+  }
+  // o.stufe: from the library
   function add(typ, x, y, o = {}) {
     const T = GBKAT.typ(typ);
     if (!T) return 0;
@@ -440,6 +457,7 @@ export const GBAU = (() => {
     // echt-bauen passung: set down without a width it chooses the one that fits best at a gable
     if (typ === 'anbau-wintergarten' && !Number.isFinite(it.o.w)) it.o.wa = true;
     ST.items.push(it);
+    if (o.stufe) solide(it); // natur-budget
     U.sel = it.id;
     U.tab = 'bau';
     changed();
@@ -475,6 +493,7 @@ export const GBAU = (() => {
     for (const e of vorItems(V, x, y, az1)) {
       const it = Object.assign({ id: ST.nid++ }, e);
       ST.items.push(it);
+      solide(it); // natur-budget
       ids.push(it.id);
     }
     U.sel = 0;
@@ -532,6 +551,7 @@ export const GBAU = (() => {
         def = GBKAT.typ(it.typ).def;
       it.o = {};
       for (const q of Object.keys(full)) if (full[q] !== def[q]) it.o[q] = full[q];
+      it.o = GBBUDGET.bleibt(it.typ, it.o, [k]); // natur-budget: what stands in „Solide“ stays solid
     }
     changed();
     return true;
@@ -597,6 +617,7 @@ export const GBAU = (() => {
       def = GBKAT.typ(it.typ).def;
     it.o = {};
     for (const q of Object.keys(full)) if (full[q] !== def[q]) it.o[q] = full[q];
+    it.o = GBBUDGET.bleibt(it.typ, it.o, Object.keys(vals)); // natur-budget: what stands in „Solide“ stays solid
     changed();
     return true;
   }
@@ -911,7 +932,7 @@ export const GBAU = (() => {
         } else {
           // garten-griff3: a gate set onto a fence takes its place in the line (Alt: it stands free)
           if (!(window.GGGRIFF && GGGRIFF.torSetzen && GGGRIFF.torSetzen(typ, gp[0], gp[1], e.altKey)))
-            add(typ, gp[0], gp[1]);
+            add(typ, gp[0], gp[1], { stufe: true });
           toast(GBKAT.typ(typ).name + ' gesetzt – ziehen verschiebt, der runde Griff dreht.', 3200);
         }
         return true;
@@ -1902,6 +1923,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
       it.o.w = w;
       if (hh) it.o.h = hh;
       setOptQuiet(it, 'd', dd);
+      it.o = GBBUDGET.bleibt(it.typ, it.o, ['w', 'd', 'h']); // natur-budget
       changed();
     } else if (d.rot && it) setOpt(it.id, 'az', it.az + +d.rot);
     else if (d.tog && it) {
@@ -1973,7 +1995,10 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
       d = T.def.d / 2 + (T.def.veranda || 0) + 3,
       typ = U.arm;
     arm(null);
-    return add(typ, P.x + Math.sin(a) * d, P.y + Math.cos(a) * d, { az: (((P.yaw + 180 + 90) % 360) + 360) % 360 });
+    return add(typ, P.x + Math.sin(a) * d, P.y + Math.cos(a) * d, {
+      az: (((P.yaw + 180 + 90) % 360) + 360) % 360,
+      stufe: true,
+    });
   }
   // ---------------- start and end of the mode ----------------
   function enter() {
