@@ -536,7 +536,7 @@ export const GBIDAT = (() => {
     },
     {
       id: 'naturgarten',
-      beste: [9, 4, 6], // (natur-ideen, 23.12.) the swinging gardens looked at as plans, the best of seeds 1–9
+      beste: [9, 4, 5], // (natur-ideen, 23.12.) the swinging gardens looked at as plans, the best of seeds 1–9
       name: 'Naturgarten',
       kurz: 'Teich, Wiese, Wildhecke',
       text: 'Ein Naturgarten: Blumenwiesen statt Rasen, ein Teich, heimische Bäume und Sträucher, eine Wildobst-Hecke und ein Platz für Insekten – wenig Arbeit, viel Leben.',
