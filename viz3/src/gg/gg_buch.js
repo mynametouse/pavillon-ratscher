@@ -513,6 +513,7 @@ export const GGBUCH = (() => {
   function zieht(e) {
     if (!zug || e.pointerId !== zug.id) return;
     e.stopPropagation();
+    if (!S.offen || S.geht) return;
     const p = trifft(e);
     if (!p) return;
     const weg = (zug.x0 - p[0]) * zug.r;
@@ -541,7 +542,7 @@ export const GGBUCH = (() => {
       w.hand = false;
       w.t = 0;
       w.T = 0.25 + 0.6 * Math.abs(w.nach - w.p);
-    } else if (z.weit < 0.007 && kurz) blaettern(z.r);
+    } else if (z.weit < 0.007 && kurz) blaettern(z.r); // (does nothing any more once it is put away)
   }
   stage.addEventListener('pointerdown', runter, { capture: true });
   window.addEventListener('pointermove', zieht, { capture: true });
@@ -628,8 +629,8 @@ export const GGBUCH = (() => {
   }
   function zu() {
     if (!S.offen || S.geht) return;
-    if (S.w) fertig(S.w.p > 0.5 ? 1 : 0);
     S.mehr = 0;
+    if (S.w) fertig(S.w.p > 0.5 ? 1 : 0);
     S.geht = true;
     VW.ton('zuklapp', 0.4);
     S.blickT = 0;
