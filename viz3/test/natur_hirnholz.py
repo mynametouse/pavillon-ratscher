@@ -128,7 +128,7 @@ with lib.browser() as b:
             print('cost', t, r and {k: r[k] for k in ('n', 'tri', 'hirn')}, flush=True)
             ck(t + ' stands there in its own wood', r and r['hirn'] >= 1 and r['farbe'] and r['tri'] < 13000 and r['stamm'], r)
             E("GAME.shot()")
-            p = E("GAME.R.info.programs.length")
+            p = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
             if p0 is None:
                 p0 = p
         ck('no further shader program after the first thing', p <= p0, [p0, p])

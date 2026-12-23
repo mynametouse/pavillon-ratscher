@@ -206,7 +206,7 @@ test('nothing is invisible: a kind built only by its own kit has one, every othe
 });
 
 test('who hangs up fruit to pick gets the plants without theirs; the seed heads of the others stay', () => {
-  for (const [a, tag] of [['tomate', 240], ['kuerbis', 250], ['erdbeere', 170], ['bohne', 235]]) {
+  for (const [a, tag] of [['tomate', 240], ['kuerbis', 250], ['erdbeere', 170], ['bohne', 235], ['zucchini', 230], ['buschbohne', 225], ['erbse', 185]]) {
     const mit = SB.modell(a, 0, { tag }, 1),
       ohne = SB.modell(a, 0, { tag, ohne: true }, 1);
     assert.ok(ohne.tris < mit.tris - 20, `${a}: ${mit.tris} → ${ohne.tris}`);

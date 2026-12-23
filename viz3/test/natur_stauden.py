@@ -17,7 +17,7 @@ HELP = r"""window.NS = {
       let n = geometry.index ? geometry.index.count : geometry.attributes.position ? geometry.attributes.position.count : 0; if (geometry.drawRange.count !== Infinity) n = Math.min(n, geometry.drawRange.count);
       const r = I[scene ? 'M' : 'S']; r[0]++; r[1] += Math.round((group ? group.count : n) / 3) * (object.isInstancedMesh ? object.count : 1); return rbd.call(this, camera, scene, geometry, material, object, group); };
     try { R.shadowMap.needsUpdate = true; GAME.shot(); } finally { R.renderBufferDirect = rbd; }
-    return { calls: I.M[0], tris: I.M[1], shCalls: I.S[0], shTris: I.S[1], programs: R.info.programs.length }; },
+    return { calls: I.M[0], tris: I.M[1], shCalls: I.S[0], shTris: I.S[1], programs: R.info.programs.filter(p => !p.pavAnkunft).length }; },
   // a frame, drawn to its end (a pixel read back), the middle of n
   ms(n = 7) { const gl = GAME.R.getContext(), px = new Uint8Array(4), L = []; for (let i = 0; i < n; i++) { const a = performance.now(); GAME.shot(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); L.push(performance.now() - a); } return +L.sort((a, b) => a - b)[n >> 1].toFixed(1); },
   // plants of our own in a row on the lawn round (x, y), every kind on its best day (in bloom, else in fruit, else in full leaf)

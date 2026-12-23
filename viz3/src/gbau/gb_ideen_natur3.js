@@ -578,15 +578,58 @@ export const GBIDNATUR3 = X => {
     }
     if (out.length < 2) return false;
     const baeume = out.slice(),
-      str = [];
+      str = [],
+      aus = seite > 0 ? 270 : 90,
+      // how open it lies before a bench at z that looks to `aus`: ground in its view that no house and no crown takes
+      E = umwelt(W),
+      offen = z => {
+        let v = 0;
+        for (const a of [-34, -17, 0, 17, 34])
+          for (const d of [2.5, 4, 5.5, 7, 9]) {
+            const p = ring(z, aus + a, d);
+            if (
+              E.innen(p[0], p[1]) > 0.4 &&
+              E.klar(p[0], p[1]) > 0.5 &&
+              !baeume.some(t => weit([t.x, t.y], p) < t.r * 0.9)
+            )
+              v++;
+            else if (d < 5) v -= 1.5;
+          }
+        return v;
+      };
+    // the bench at the edge, under a crown, looking out over the garden – set before the shrubs, they keep out of its view
+    let T = baeume[0],
+      bank = null;
+    for (const c of baeume
+      .map(t => ({ t, z: ring([t.x, t.y], aus, Math.max(1.6, t.r * 0.75)) }))
+      .map(c => Object.assign(c, { v: offen(c.z) }))
+      .sort((a, b) => b.v - a.v)) {
+      bank = ding(W, ['stammbank', 'baumbank', 'bank'], c.z[0], c.z[1], aus, {
+        st,
+        spiel: 1.5,
+        luft: 0.3,
+        auf: [[['kissen-decke'], 0.4, 0, 0, 'sitz']],
+      });
+      if (!bank) continue;
+      T = c.t;
+      break;
+    }
+    const imBlick = (x, y, r) => {
+      if (!bank) return false;
+      const d = weit([bank.cx, bank.cy], [x, y]),
+        w = Math.abs(((kompass([bank.cx, bank.cy], [x, y]) - aus + 540) % 360) - 180);
+      return d < r + 1.3 || (d < 9 && w < 38 + (60 * r) / Math.max(1, d));
+    };
     for (let i = 0; i < strauch.length * 2 && str.length < n + 2; i++) {
       const id = strauch[i % strauch.length],
         t = baeume[i % baeume.length],
+        rs = endBreite(W.db.byId.get(id)) / 2,
         c = suchePfl(W, id, {
           box: [t.x - 6.5, t.x + 6.5, t.y - 6.5, t.y + 6.5],
           schritt: 0.5,
           max: 260,
           wert: (x, y) => {
+            if (imBlick(x, y, rs)) return -Infinity;
             let v = -0.8 * Math.abs(weit([x, y], [t.x, t.y]) - (t.r * 0.72 + 0.9)) - 0.12 * seite * (x - t.x);
             for (const u of str) if (weit([u.x, u.y], [x, y]) < 0.8 * (u.r + 1)) v -= 3;
             return v;
@@ -594,22 +637,12 @@ export const GBIDNATUR3 = X => {
         });
       if (c) str.push(pflanz(W, id, c.x, c.y, st));
     }
-    // the bench at the edge, looking out over the garden
-    const T = baeume.slice().sort((a, b) => a.y - b.y)[Math.floor(baeume.length / 2)],
-      aus = seite > 0 ? 270 : 90,
-      z = ring([T.x, T.y], aus, Math.max(1.6, T.r * 0.75));
-    const bank = ding(W, ['stammbank', 'baumbank', 'bank'], z[0], z[1], aus, {
-      st,
-      spiel: 1.5,
-      luft: 0.3,
-      auf: [[['kissen-decke'], 0.4, 0, 0, 'sitz']],
-    });
     const e = { cx: T.x, cy: T.y, rad: T.r, poly: kreis(T.x, T.y, T.r) };
     merk(W, 'waldrand', e, 90);
     if (bank) {
       ding(W, ['laternen-gruppe', 'laterne'], ...ort(bank.it, 1.35, 0.2), aus, { st, spiel: 0.6 });
       ziel(W, ort(bank.it, 0, 1.1), 2, 1.6);
-    } else ziel(W, z, 2, 2);
+    } else ziel(W, ring([T.x, T.y], aus, Math.max(1.6, T.r * 0.75)), 2, 2);
     W.waldE = { baeume, str, seite, aus };
     satz(
       W,

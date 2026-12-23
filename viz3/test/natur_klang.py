@@ -166,8 +166,8 @@ with lib.browser() as b:
         ck('on an October day a flock of cranes passes over, and one sees it', len(Kr) >= 1 and st['zug'] is not None and st['zugSichtbar'], json.dumps([Kr[:2], st['zug'], st['zugSichtbar']]))
         lauf(26); z = stand()['zug']
         if z:
-            n0 = E("GAME.R.info.programs.length"); e = J("[GAME.P.x, GAME.P.y]"); dx, dy = z[0] - e[0], z[1] - e[1]; import math
-            yaw = math.degrees(math.atan2(dx, dy)); pitch = min(85, math.degrees(math.atan2(z[2], math.hypot(dx, dy)))); E(f"GAME.view({e[0]}, {e[1]}, KERN.ground({e[0]}, {e[1]}) + 1.6, {yaw}, {pitch}, 40)"); E("document.querySelector('#viewseg [data-view=\"1\"]').click(); GAME.step(0.4); 0"); lib.shot(pg, OUT, 'kraniche'); E("document.querySelector('#viewseg [data-view=\"3\"]').click(); 0"); print('      picture, programs', n0, E("GAME.R.info.programs.length"), 'flock at', z, flush=True)
+            n0 = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length"); e = J("[GAME.P.x, GAME.P.y]"); dx, dy = z[0] - e[0], z[1] - e[1]; import math
+            yaw = math.degrees(math.atan2(dx, dy)); pitch = min(85, math.degrees(math.atan2(z[2], math.hypot(dx, dy)))); E(f"GAME.view({e[0]}, {e[1]}, KERN.ground({e[0]}, {e[1]}) + 1.6, {yaw}, {pitch}, 40)"); E("document.querySelector('#viewseg [data-view=\"1\"]').click(); GAME.step(0.4); 0"); lib.shot(pg, OUT, 'kraniche'); E("document.querySelector('#viewseg [data-view=\"3\"]').click(); 0"); print('      picture, programs', n0, E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length"), 'flock at', z, flush=True)
         E('KLANG.probe(null); 0'); ck('… and is gone when the hour changes', not stand()['zugSichtbar'], '')
 
     def teich():

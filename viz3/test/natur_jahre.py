@@ -51,7 +51,7 @@ with lib.browser() as b:
           const L = GB3D.LIVE.get({R['hecke']}), m = L.group.children.filter(c => c.material === GBKARTEN.laubMaterial())[0], k = L.group.children.filter(c => c.material === GBKARTEN.kernMaterial())[0];
           const p = m.geometry.attributes.position, n = Math.min(p.count, m.geometry.drawRange.count); let hi = -1e9, lo = 1e9; for (let i = 0; i < n; i++) {{ hi = Math.max(hi, p.getY(i)); lo = Math.min(lo, p.getY(i)); }}
           return {{ apfel: h({R['apfel']}), hecke: +(m.scale.y * (hi - lo)).toFixed(2), voll: m.geometry.drawRange.count === Infinity ? 1 : m.geometry.drawRange.count / m.geometry.attributes.position.count, kern: k.visible,
-            hoch: GB3D.LIVE.get({R['hoch']}).group.visible, e0: DN.e0, t: CLOCK.t, age: GPLAN.state.age, prog: GAME.R.info.programs.length, z: GGJAHRE.zustand(),
+            hoch: GB3D.LIVE.get({R['hoch']}).group.visible, e0: DN.e0, t: CLOCK.t, age: GPLAN.state.age, prog: GAME.R.info.programs.filter(p => !p.pavAnkunft).length, z: GGJAHRE.zustand(),
             grau: [...GB3D.LIVE.values()].reduce((n, q) => n + q.group.children.filter(c => c.userData && c.userData.ggGrau0).length, 0) }}; }})()"""
         E("GAME.shot()")
         a = J(SZ)

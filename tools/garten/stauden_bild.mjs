@@ -1,7 +1,7 @@
 // natur-stauden: a look at the near plants without a browser – a small renderer of triangles on the processor (sun with its shadow, sky light, light
 // through the leaves, the shade of the place), for judging shapes and pictures while building them. No three, no page.
 //   node tools/garten/stauden_bild.mjs out.png art[:stufe] …            [--nah 0.6] [--hoch 0.35] [--winkel 20] [--b 1100] [--h 760] [--tag 200] [--fein 1] [--reihe] [--atlas]
-//   --atlas writes the painted cells of these kinds instead; several kinds stand side by side, with --beet they form a planted group
+//   --passend 0.84 --el 27: the camera finds its own distance · --atlas writes the painted cells of these kinds instead; several kinds stand side by side, with --beet they form a planted group
 import { deflateSync } from 'node:zlib';
 import { writeFileSync } from 'node:fs';
 import { GBSTAUDEKIT as K } from '../../viz3/src/gbau/gb_staude_kit.js';
@@ -33,6 +33,8 @@ const nah = opt('nah', 1),
   ziel = opt('ziel', -1),
   SS = opt('ss', 2),
   schritt = opt('abstand', 0),
+  passend = opt('passend', 0), // the group fills this share of the picture, seen from --el degrees above (--nah, --hoch, --ziel do nothing then)
+  el = (opt('el', 27) * Math.PI) / 180,
   nurAtlas = flag('atlas'),
   beet = flag('beet');
 export function png(w, h, rgba) {
@@ -260,7 +262,7 @@ const uvAt = (m, a, b, d, w0, w1, w2) => [m.uv[a * 2] * w0 + m.uv[b * 2] * w1 + 
 // ---- the sun's shadow ----
 const sonne = norm([Math.cos(sonneW) * Math.cos(sonneH), Math.sin(sonneH), Math.sin(sonneW) * Math.cos(sonneH)]),
   mitte = [0, 0.3, 0],
-  RS = 1.1 + (beet ? 0.6 : xx / 2),
+  RS = Math.max(1.1 + (beet ? 0.6 : xx / 2), ...PFL.map(p => Math.hypot(p.x, p.z) + p.m.breit + 0.3 + p.m.hoch * 0.6)),
   SM = 1600,
   sr = norm(kreuz([0, 1, 0], sonne)),
   scam = { e: [mitte[0] + sonne[0] * 5, mitte[1] + sonne[1] * 5, mitte[2] + sonne[2] * 5], r: sr, u: norm(kreuz(sonne, sr)), f: [-sonne[0], -sonne[1], -sonne[2]], persp: 0, s: SM / 2 / RS },
@@ -285,13 +287,51 @@ function schatten(p) {
     }
   return s / 9;
 }
+// the camera of --passend: its direction is given; its place, so that what it sees of the plants lies in the middle and fills the picture
+function einpassen() {
+  const f = [-Math.sin(winkel) * Math.cos(el), -Math.sin(el), -Math.cos(winkel) * Math.cos(el)],
+    r = norm(kreuz(f, [0, 1, 0])),
+    u = kreuz(r, f),
+    ty = Math.tan((fov * Math.PI) / 360) * passend,
+    tx = (ty * W) / H,
+    L = [];
+  for (const p of PFL) {
+    const c = Math.cos(p.w),
+      s = Math.sin(p.w);
+    for (let i = 0; i < p.m.n; i += 3) L.push([p.x + p.m.pos[i * 3] * c - p.m.pos[i * 3 + 2] * s, p.m.pos[i * 3 + 1], p.z + p.m.pos[i * 3] * s + p.m.pos[i * 3 + 2] * c]);
+  }
+  let m = [0, hm() * 0.5, 0],
+    d = 3;
+  for (let k = 0; k < 12; k++) {
+    let x0 = 9,
+      x1 = -9,
+      y0 = 9,
+      y1 = -9;
+    for (const P of L) {
+      const q = sub(P, m),
+        z = d + dot(q, f),
+        X = dot(q, r) / z,
+        Y = dot(q, u) / z;
+      x0 = Math.min(x0, X);
+      x1 = Math.max(x1, X);
+      y0 = Math.min(y0, Y);
+      y1 = Math.max(y1, Y);
+    }
+    const mx = ((x0 + x1) / 2) * d,
+      my = ((y0 + y1) / 2) * d;
+    m = m.map((v, j) => v + r[j] * mx + u[j] * my);
+    d *= Math.max((x1 - x0) / 2 / tx, (y1 - y0) / 2 / ty) ** 0.9;
+  }
+  return [m.map((v, j) => v - f[j] * d), f];
+}
+function hm() {
+  return Math.max(...PFL.map(p => p.m.hoch));
+}
 // ---- the picture ----
 const w = W * SS,
   h = H * SS,
-  hm = Math.max(...PFL.map(p => p.m.hoch)),
-  zy = ziel >= 0 ? ziel : hm * 0.52,
-  e = [Math.sin(winkel) * (nah + 0.2), auge, Math.cos(winkel) * (nah + 0.2)],
-  f = norm(sub([0, zy, 0], e)),
+  zy = ziel >= 0 ? ziel : hm() * 0.52,
+  [e, f] = passend ? einpassen() : [[Math.sin(winkel) * (nah + 0.2), auge, Math.cos(winkel) * (nah + 0.2)], null].map((q, i, L) => (i ? norm(sub([0, zy, 0], L[0])) : q)),
   r = norm(kreuz(f, [0, 1, 0])),
   cam = { e, r, u: kreuz(r, f), f, persp: h / 2 / Math.tan((fov * Math.PI) / 360) },
   Z = new Float32Array(w * h).fill(1e9),
@@ -307,7 +347,7 @@ for (let y = 0; y < h; y++)
     if (d[1] < -0.01) {
       const t = -e[1] / d[1],
         p = [e[0] + d[0] * t, 0, e[2] + d[2] * t];
-      if (t < 14) {
+      if (t < (passend ? 80 : 14)) {
         const n = K.rausch(p[0] * 60, p[2] * 60) * 0.5 + K.rausch(p[0] * 190 + 9, p[2] * 190) * 0.5,
           q = 0.5 + n,
           s = Math.hypot(p[0], p[2]) < RS + 1 ? schatten([p[0], 0.004, p[2]]) : 1;

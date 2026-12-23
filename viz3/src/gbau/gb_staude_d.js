@@ -1741,7 +1741,7 @@ export function minze(B, s, h, sc, n = 15) {
   });
 }
 // flowers hanging along bare stalks (plantain lily)
-function glockenstiele(B, s, o) {
+export function glockenstiele(B, s, o) {
   const { R, fein } = s,
     n = round(o.n * anteil(s) * misch(1, fein, 0.3));
   for (let i = 0; i < n; i++) {

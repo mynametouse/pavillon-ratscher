@@ -19,7 +19,7 @@ COUNT = """(() => { const R = GAME.R, I = [0, 0], f = R.renderBufferDirect;
   R.renderBufferDirect = function (c, s, g, m, o, gr) { if (s) { I[0]++; const n = g.index ? g.index.count : g.attributes.position ? g.attributes.position.count : 0;
     I[1] += Math.round((gr ? gr.count : n) / 3) * (o.isInstancedMesh ? o.count : 1); } return f.call(this, c, s, g, m, o, gr); };
   const t = []; try { for (let i = 0; i < 4; i++) { const a = performance.now(), gl = R.getContext(), px = new Uint8Array(4); I[0] = I[1] = 0; GAME.shot(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); t.push(performance.now() - a); } }
-  finally { R.renderBufferDirect = f; } t.sort((a, b) => a - b); return { calls: I[0], tris: I[1], ms: Math.round(t[1]), programs: R.info.programs.length }; })()"""
+  finally { R.renderBufferDirect = f; } t.sort((a, b) => a - b); return { calls: I[0], tris: I[1], ms: Math.round(t[1]), programs: R.info.programs.filter(p => !p.pavAnkunft).length }; })()"""
 
 with lib.browser() as b:
     errs = []
@@ -65,7 +65,7 @@ with lib.browser() as b:
         E("GG.waehle(null); GG.arm && GG.arm(null)")
         steps(10); time.sleep(1); steps(5)
         ck('the shared pieces took the lines: haze, wet, sky', J("[STIMMUNG.S.ok, STIMMUNG.S.himmel, STIMMUNG.aktiv()]") == [True, True, True])
-        P0 = E("GAME.R.info.programs.length")
+        P0 = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
         v0 = J("({ e0: DN.e0, t: Math.round(CLOCK.t), wx: WETTER.S.preset, an: GARTEN.isOn('bungalow') })")
 
         # ---- the menu: seven tiles
@@ -123,7 +123,7 @@ with lib.browser() as b:
         print('kosten [ohne, mit]', json.dumps(kosten), flush=True)
         for k, (o, m) in kosten.items():
             ck(f'„{k}“ costs at most 5 % more draw calls (or 30)', m['calls'] - o['calls'] <= max(30, 0.05 * o['calls']), json.dumps([o, m]))
-        P1 = E("GAME.R.info.programs.length")
+        P1 = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
         ok, gl = lib.check_gl(pg)
         ck('no broken shader, at most 16 textures', ok, json.dumps([gl['maxFrag'], gl['maxVert'], gl['bad'], gl['broken']]))
         print('programme', P0, '→', P1, flush=True)

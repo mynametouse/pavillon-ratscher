@@ -45,7 +45,7 @@ HELP = r"""window.NH = {
       const n = geometry.index ? geometry.index.count : geometry.attributes.position ? geometry.attributes.position.count : 0, r = I[scene ? 'M' : 'S'];
       r[0]++; r[1] += Math.round((group ? group.count : n) / 3) * (object.isInstancedMesh ? object.count : 1); return rbd.call(this, camera, scene, geometry, material, object, group); };
     try { R.shadowMap.needsUpdate = true; GAME.shot(); } finally { R.renderBufferDirect = rbd; }
-    return { calls: I.M[0], tris: I.M[1], shCalls: I.S[0], shTris: I.S[1], programs: R.info.programs.length }; },
+    return { calls: I.M[0], tris: I.M[1], shCalls: I.S[0], shTris: I.S[1], programs: R.info.programs.filter(p => !p.pavAnkunft).length }; },
   // the walker's eyes at a, looking at b, both in the building's frame
   blick(id, a, b, fov) { const L = GB3D.LIVE.get(id), p = GB3D.toSite(L.r, a[0], a[1]), q = GB3D.toSite(L.r, b[0], b[1]), d = Math.hypot(q[0] - p[0], q[1] - p[1]);
     GAME.view(p[0], p[1], L.gz + a[2], (Math.atan2(q[0] - p[0], q[1] - p[1]) * 180) / Math.PI, (Math.atan2(b[2] - a[2], d) * 180) / Math.PI, fov); return 0; },

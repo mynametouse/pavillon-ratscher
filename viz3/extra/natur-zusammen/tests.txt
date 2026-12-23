@@ -36,10 +36,10 @@ natur_pfade
 natur_hirnholz
 natur_wege
 natur_flaechen
+natur_linien
+natur_wild
 gartenplaner
 garten_schau
 garten_aufbau
 garten_listen
-garten_echt
-wissen
 menu

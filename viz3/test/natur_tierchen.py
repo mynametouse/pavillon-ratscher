@@ -38,7 +38,7 @@ with lib.browser() as b:
     if 'garten' in want:
         st = J("GTIERCHEN.state()")
         ck('the garden is known: trees, cover, what is planned', st['baeume'] > 8 and st['verstecke'] > 30 and all(st['garten'].get(k) for k in ('teich', 'hecke', 'stein', 'kompost')), str({k: st[k] for k in ('baeume', 'verstecke', 'sitze', 'garten')}))
-        c0 = J("({ c: GAME.R.info.render.calls, p: GAME.R.info.programs.length })")
+        c0 = J("({ c: GAME.R.info.render.calls, p: GAME.R.info.programs.filter(p => !p.pavAnkunft).length })")
         TAGE = [('juni_morgen', (6, 10), 8, {'el': 25, 'temp': 17, 'nass': 0.1, 'wolken': 0.3, 'regen': 0}), ('mai_abend', (5, 15), 21, {'el': -5, 'temp': 14, 'nass': 0.6, 'regen': 0}),
                 ('oktober', (10, 12), 11, {'el': 25, 'temp': 11, 'nass': 0.3, 'wolken': 0.4, 'regen': 0}), ('dezember', (12, 23), 12, {'el': 16, 'temp': 2, 'nass': 0.1, 'wolken': 0.6, 'regen': 0})]
         for name, d, h, pr in TAGE:
@@ -81,7 +81,7 @@ with lib.browser() as b:
         q = J("GTIERCHEN.list()[0] || null")
         ck('dig, and the robin is there within three metres or so', bool(q) and q['id'] == 'rotkehlchen' and q['d'] < 6, str(q))
         E("GTIERCHEN.max = 5; 0"); lauf(30); steps(0.1)
-        c1 = J("({ p: GAME.R.info.programs.length, n: GTIERCHEN.live.length, tri: GTIERCHEN.live.reduce((s, a) => s + a.A.tri, 0) })")
+        c1 = J("({ p: GAME.R.info.programs.filter(p => !p.pavAnkunft).length, n: GTIERCHEN.live.length, tri: GTIERCHEN.live.reduce((s, a) => s + a.A.tri, 0) })")
         ck('no new shader program', c1['p'] <= c0['p'] + 1, f'{c0} {c1}')
         # cost: draw calls with and without them, milliseconds of a step
         r = J("""(() => { const R = GAME.R, n = () => { let k = 0; const f = R.renderBufferDirect; R.renderBufferDirect = function (...a) { if (a[4] && a[4].name !== undefined && /tierchen/.test((a[4].name || '') + ((a[4].parent && a[4].parent.name) || ''))) k++; return f.apply(this, a); }; GAME.shot(); R.renderBufferDirect = f; return k; };

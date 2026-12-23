@@ -17,7 +17,8 @@
 //   decke   it hangs from the ceiling: the origin is at its top, the thing below it
 //   klein   it stands on a table, bench or shelf rather than on the floor
 //   leucht  a lamp's model: part of the name of the material that glows when it is on (a material that glows by itself is found
-//           without it);  flamme: … of the material that is only there while it burns;  docht: [x, y, z] where a small flame burns
+//           without it);  schirm: which of its meshes is the milky glass round the bulb (0: the first);
+//           flamme: … of the material that is only there while it burns;  docht: [x, y, z] where a small flame burns
 //           while the lamp is on (lanterns, candles – models without a flame of their own)
 //   passt   where it belongs: 'laube' | 'sauna' | 'schuppen' | 'glas' | 'draussen'
 //   nutzen  what one does with it: [{ art, at, … }] – art 'sitzen' | 'liegen': at [x, y] the seat, eye the eyes above the thing's
@@ -374,6 +375,7 @@ export const GGDATEN = (() => {
       mass: [0.43, 0.95, 0.43],
       decke: true,
       leucht: 'globe',
+      schirm: 0,
       passt: [L, G, U],
       nutzen: [{ art: 'licht', at: [0, 0, -0.75], farbe: 0xffe2b8, weite: 6, staerke: 1.6 }],
       preis: 70,

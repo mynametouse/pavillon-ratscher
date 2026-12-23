@@ -7,6 +7,7 @@
 //   organ.licht { weg: what stands along the ways, abstand (m), max, kugeln: how many meadows get lights, wiese: which ones }
 //   beste       the seeds looked at and found good at the garden's real place (test/unit/fixtures/garten_site_echt.json); the first one is on the card
 //   zeig        the piece one looks at from the place to stand, and the one from the second place (gb_ideen_blick.js)
+//   sicht       how one looks at a piece with one seat: 'vorn' at the seat, 'hinten' over it onto what it looks at
 //   etwa        [€, lights] as it comes out there – what the card says before the garden is drawn
 //   bild        the photos of the card are there: viz3/extra/natur-ideen/dist/gaerten/<id>-tag.jpg, <id>-abend.jpg
 // The recipes: gb_ideen_natur3.js.
@@ -171,6 +172,7 @@ export const GBGAERTEN = [
     id: 'bachgarten',
     beste: [3, 2, 1],
     zeig: ['teichplatz', 'tafelrund'],
+    sicht: 'hinten',
     etwa: [7800, 11],
     name: 'Bachgarten',
     kurz: 'Uferwiese, Teich, Plätze am Wasser',
@@ -220,9 +222,10 @@ export const GBGAERTEN = [
   },
   {
     id: 'waldrandgarten',
-    beste: [3, 2, 4],
+    beste: [5, 1, 3],
     zeig: ['waldrand', 'tafelrund'],
-    etwa: [5100, 13],
+    sicht: 'vorn',
+    etwa: [4800, 12],
     name: 'Waldrandgarten',
     kurz: 'Bäume, Sträucher, Blumensaum, Bank darunter',
     charakter: 'Bach und Waldrand',
@@ -279,9 +282,9 @@ export const GBGAERTEN = [
   },
   {
     id: 'rosenbogen',
-    beste: [2, 4, 3],
+    beste: [7, 3, 5],
     zeig: ['bogenweg', 'tafelrund'],
-    etwa: [8400, 13],
+    etwa: [8900, 14],
     name: 'Bauerngarten mit Rosenbögen',
     kurz: 'Drei Bögen, Staudenbeete, Obst und Beeren',
     charakter: 'Üppiger Bauerngarten',

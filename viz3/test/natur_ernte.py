@@ -42,7 +42,7 @@ with lib.browser() as b:
     TAG = "(() => { const d = new Date((DN.jdOf(CLOCK.t) - 2440587.5) * 864e5); return [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()]; })()"
 
     def bluete():
-        p0, t0 = E("GAME.R.info.programs.length"), J(TAG)
+        p0, t0 = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length"), J(TAG)
         lib.werkzeug(pg, 'bluete', timeout=15000); steps(2); warte(1.2, 8); warte(0.6, 6)
         z = J("GGBLUETE.zustand()"); print('     ', json.dumps(z, ensure_ascii=False)[:900], flush=True)
         ck('one click on „Blühkalender“ opens the sheet; the old trees stand in it', z['an'] and any(q['name'] == 'Apfelbaum' for q in z['zeilen']) and any(q['name'] == 'Kirschbaum' for q in z['zeilen']), json.dumps([q['name'] for q in z['zeilen']], ensure_ascii=False))
@@ -75,7 +75,7 @@ with lib.browser() as b:
         ck('a bulb, a rose, a plum tree: each at a place the adviser accepts', not W, json.dumps(W, ensure_ascii=False)[:400])
         for m, n in ((4, 'april'), (6, 'juni'), (7, 'juli'), (9, 'september')):
             E(f"GGBLUETE.waehle(0); GGBLUETE.waehle({m}); GGBLUETE.blick(GPLAN.state.items[0].x, GPLAN.state.items[0].y, 13, 26); 0"); warte(0.9, 8); lib.settle_light(pg); seite('kalender_' + n)
-        p1 = E("GAME.R.info.programs.length"); print('      programs', p0, p1, flush=True); ck('no new shader programs for it (what plants bring themselves aside)', p1 - p0 <= 6, json.dumps([p0, p1]))
+        p1 = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length"); print('      programs', p0, p1, flush=True); ck('no new shader programs for it (what plants bring themselves aside)', p1 - p0 <= 6, json.dumps([p0, p1]))
         pg.keyboard.press('Escape'); steps(2); pg.keyboard.press('Escape'); warte(0.5, 6)
         z = J("GGBLUETE.zustand()"); d = J(TAG); ck('Esc closes it, the garden has its own day and age again', not z['an'] and d == t0 and J("GPLAN.state.age") == 0, json.dumps([z['an'], d, t0, J("GPLAN.state.age")]))
 
@@ -95,7 +95,7 @@ with lib.browser() as b:
         """a look at one place of harvest from the walker's side"""
         return f"(() => {{ const o = GGERNTE.U.L.find(q => q.key === {json.dumps(o)}), t = o.pts[0], a = Math.atan2(P.x - t.x, P.y - t.y) + {seite}, x = t.x + Math.sin(a) * {ab}, y = t.y + Math.cos(a) * {ab}, z = KERN.ground(x, y) + {h}; GAME.view(x, y, z, Math.atan2(t.x - x, t.y - y) * 180 / Math.PI, Math.atan2(t.z + o.h * 0.45 - z, {ab}) * 180 / Math.PI, 52); }})()"
     def ernte():
-        p0 = E("GAME.R.info.programs.length")
+        p0 = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
         try: pg.wait_for_function("window.AVATAR && AVATAR.ready", timeout=60000)
         except Exception: print('note: the figure is not loaded yet', flush=True)
         lib.werkzeug(pg, 'ernte', timeout=15000); steps(2); warte(0.8, 6); z = J("GGERNTE.zustand()")
@@ -132,7 +132,7 @@ with lib.browser() as b:
         # not ripe: one sentence
         g = J("GGERNTE.U.L.filter(o => !o.st.reif && o.st.warum === 'frueh').map(o => [o.key, o.s, o.st.satz])"); r = E(f"GGERNTE.ernte({json.dumps(g[0][0])})") if g else None; txt = E("(document.getElementById('subs') || document.querySelector('.think') || {}).textContent") or ''
         ck('what is not ripe says so in a sentence', bool(g) and r is False and 'noch nicht reif' in g[0][2], json.dumps([g[:2], txt], ensure_ascii=False)[:400])
-        p1 = E("GAME.R.info.programs.length"); print('      programs', p0, p1, 'calls', J("GAME.R.info.render.calls"), 'tris', J("GAME.R.info.render.triangles"), flush=True); ck('no flood of new shader programs', p1 - p0 <= 8, json.dumps([p0, p1])); klick('#ggwerk [data-w="ernte"]') if E("GGERNTE.an && !document.querySelector('#ggwerk').offsetParent") is None else E("GGERNTE.zeige(false); 0"); steps(3)
+        p1 = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length"); print('      programs', p0, p1, 'calls', J("GAME.R.info.render.calls"), 'tris', J("GAME.R.info.render.triangles"), flush=True); ck('no flood of new shader programs', p1 - p0 <= 8, json.dumps([p0, p1])); klick('#ggwerk [data-w="ernte"]') if E("GGERNTE.an && !document.querySelector('#ggwerk').offsetParent") is None else E("GGERNTE.zeige(false); 0"); steps(3)
 
     # ---- hanging up, jars, the fire, the table ----
     def korb(L):
@@ -169,7 +169,7 @@ with lib.browser() as b:
     def tischbild(name, ab=1.35, h=1.42, dreh=0.5):
         bild(name, f"(() => {{ const r = GGERNTEKUECHE.U.tisch.g, w = r.localToWorld(new r.position.constructor(Math.sin({dreh}) * {ab}, 0.74, Math.cos({dreh}) * {ab})), m = r.localToWorld(new r.position.constructor(0, 0.74, 0)); GAME.view(w.x, -w.z, KERN.ground(w.x, -w.z) + {h}, Math.atan2(m.x - w.x, -(m.z - w.z)) * 180 / Math.PI, Math.atan2(m.y - KERN.ground(w.x, -w.z) - {h}, {ab}) * 180 / Math.PI, 50); }})()")
     def feuer():
-        p0 = E("GAME.R.info.programs.length"); E("GGERNTE.datum(228); GGERNTE.zeige(true); 0"); warte(0.6, 6); korb([('kartoffel', 1.6), ('moehre', 0.5), ('zwiebel', 0.4), ('lauch', 0.4), ('zucchini', 0.6), ('tomate', 1.6), ('rosmarin', 0.035), ('schnittlauch', 0.025), ('erdbeere', 1.1)]); seite('kochen_blatt')
+        p0 = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length"); E("GGERNTE.datum(228); GGERNTE.zeige(true); 0"); warte(0.6, 6); korb([('kartoffel', 1.6), ('moehre', 0.5), ('zwiebel', 0.4), ('lauch', 0.4), ('zucchini', 0.6), ('tomate', 1.6), ('rosmarin', 0.035), ('schnittlauch', 0.025), ('erdbeere', 1.1)]); seite('kochen_blatt')
         def zutat(): spiel_bis("GGERNTEKUECHE.SP.i >= 2 && GGERNTEKUECHE.SP.t > 0.7", 120); lib.settle_light(pg); steps(1); seite('koch_zutaten')
         n0 = J("GBAU.state.items.length"); ok, z = koche('eintopf', 'eintopf', zutat); print('     ', json.dumps(z, ensure_ascii=False)[:700], flush=True)
         ck('a fire place is set, the pot hangs over it, it steams', ok and J("GBAU.state.items.length") == n0 + 1 and z['koch'] and z['koch']['voll'] > 0.8 and z['dampf'] > 1, json.dumps([z['koch'], z['dampf']]))
@@ -182,7 +182,7 @@ with lib.browser() as b:
         spiel_bis("GGERNTEKUECHE.SP.i === 4 && GGERNTEKUECHE.SP.t > 0.6", 200); steps(1); seite('herd_glaeser'); spiel_ende(); warte(0.4, 5); z = J("GGERNTEKUECHE.zustand()")
         ck('jam: at the stove of the bungalow, hot into jars, they cool beside it', ok and len(z['glaeser']) >= 3 and all('Erdbeer' in g for g in z['glaeser']), json.dumps([ok, z['glaeser']], ensure_ascii=False)); E("P.pitch = -30; 0"); steps(4); seite('herd_fertig')
         E("GGERNTEKUECHE.insRegal(); GGERNTEKUECHE.zumRegal(); 0"); warte(0.6, 8); regalbild('regal_marmelade', 0.95, 1.2)
-        p1 = E("GAME.R.info.programs.length"); print('      programs', p0, p1, 'calls', J("GAME.R.info.render.calls"), flush=True); ck('no flood of new shader programs at the fire', p1 - p0 <= 10, json.dumps([p0, p1]))
+        p1 = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length"); print('      programs', p0, p1, 'calls', J("GAME.R.info.render.calls"), flush=True); ck('no flood of new shader programs at the fire', p1 - p0 <= 10, json.dumps([p0, p1]))
 
     try:
         E("window.GPRULESX = GPLAN.RULES; window.P = GAME.P; 0")

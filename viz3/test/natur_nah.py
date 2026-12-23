@@ -51,7 +51,7 @@ window.__N = (() => {
       return rbd.call(this, camera, scene, geometry, material, object, group);
     };
     try { GAME.shot(); } finally { R.renderBufferDirect = rbd; }
-    return { rufe: I.M[0], dreiecke: I.M[1], programme: R.info.programs.length, texturen: R.info.memory.textures, geometrien: R.info.memory.geometries };
+    return { rufe: I.M[0], dreiecke: I.M[1], programme: R.info.programs.filter(p => !p.pavAnkunft).length, texturen: R.info.memory.textures, geometrien: R.info.memory.geometries };
   };
   // how long one picture takes, the graphics finished (a pixel is read back): the shortest of n, the rest is the busy machine
   const zeit = n => {

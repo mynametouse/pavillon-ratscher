@@ -39,7 +39,7 @@ HELP = """window.NB = {
         mitte = Math.min(mitte, S.across(q[0], q[1])); if (F && F[i * 2] > 5e5) continue; /* (on the water) */ const k = F ? F[i * 2].toFixed(2) + ',' + F[i * 2 + 1].toFixed(2) : 'x', t = teile.get(k) || [1e9, -1e9]; t[0] = Math.min(t[0], z - g); t[1] = Math.max(t[1], z - g); teile.set(k, t); }
       R[e.m] = { punkte: p.count, teile: teile.size, schweben: [...teile.values()].filter(t => t[0] > 0.08).length, hoch: +Math.max(...[...teile.values()].map(t => t[1])).toFixed(2), mitte: +mitte.toFixed(2) }; }
     return R; },
-  kosten() { const I = GAME.R.info; GAME.shot(); I.autoReset = false; I.reset(); const a = performance.now(); GAME.shot(); const o = { calls: I.render.calls, tris: I.render.triangles, progs: I.programs.length, ms: Math.round(performance.now() - a) }; I.autoReset = true; return o; },
+  kosten() { const I = GAME.R.info; GAME.shot(); I.autoReset = false; I.reset(); const a = performance.now(); GAME.shot(); const o = { calls: I.render.calls, tris: I.render.triangles, progs: I.programs.filter(p => !p.pavAnkunft).length, ms: Math.round(performance.now() - a) }; I.autoReset = true; return o; },
   ruhig() { GAME.setView3 && GAME.setView3(false); window.GGZONEN && GGZONEN.schalte(false); window.GG && GG.waehle && GG.waehle(null); GBAU.select && GBAU.select(0); },
   // a card: the canvas in 4 : 3 round its middle, 400 × 300
   karte() { GAME.shot(); const c = document.querySelector('#stage canvas'), h = c.height, w = Math.min(c.width, h * 4 / 3), k = document.createElement('canvas'); k.width = 400; k.height = 300; const q = k.getContext('2d'); q.imageSmoothingQuality = 'high';
