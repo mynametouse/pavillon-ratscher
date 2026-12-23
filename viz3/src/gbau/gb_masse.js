@@ -35,7 +35,7 @@ export const GBMASSE = (() => {
     return { u: [Math.sin(a), Math.cos(a)], v: [-Math.cos(a), Math.sin(a)] };
   };
   // the footprint with its veranda, in site coordinates: back left, back right, front right, front left
-  const ecken = (item, B = bau(item)) => (B ? GBREGELN.corners(item, GBREGELN.wallRect(B)) : []);
+  const ecken = (item, B = bau(item)) => (B ? GBREGELN.grundriss(item, B) : []); // natur-wege: a free form by its outline
   // ---------------- nearest points ----------------
   // the point of the segment a–b nearest to p: [distance, point] (the same arithmetic as GBREGELN.polyDist)
   function lot(p, a, b) {

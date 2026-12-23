@@ -1,0 +1,51 @@
+# Wege mit der Hand zeichnen (`feat/natur-wege`)
+
+Hilfs-Agent `wege` des Straßen-Chats, Nacht 22./23.12.2026 (gemeinsamer Auftrag `docs/plans/auftraege/natur-gemeinsam.md`). Falko, 22.12., 22:54: „die Kieswege
+sollen rund sein können … Rundungen sollen integriert werden, beziehungsweise sich ergeben, auch beim Ziehen der Wege“.
+
+## Was neu ist
+
+- **Zeichnen statt abstecken.** Karte wählen, Maus gedrückt halten, ziehen: die Linie beruhigt sich beim Zeichnen von selbst, beim Loslassen steht der Weg da –
+  ein Schritt „Rückgängig“. Es geht im Plan und im Vogelblick; zu Fuß Klick für Klick.
+- **Oder Punkt für Punkt:** jeder Klick ein Punkt, Doppelklick oder Eingabe beendet, Rücktaste nimmt den letzten zurück, Esc verwirft. Beides lässt sich mischen.
+- **Danach ändern:** Punkte ziehen; der kleine Punkt dazwischen (oder die Linie selbst) gibt einen neuen Punkt; `Entf` nimmt den gewählten weg; Alt + Klick macht eine
+  Ecke spitz oder wieder rund; die zwei Quadrate am Rand ändern die Breite; Pfeiltasten schieben den gewählten Punkt um 10 cm. Neben der Linie gegriffen, wandert der ganze Weg.
+- **Rechts** stehen Breite, „ruhiger“, „geschwungener“, Belag, Rand, Einmündung und „Noch einen zeichnen“.
+- **Gabelungen:** beginnt oder endet ein Weg auf einem anderen, fasst er dessen Mitte und weitet sich dort wie ein Trichter (Alt: frei). Wo Wege sich treffen, steht kein
+  Randstein und kein Grashalm des einen auf dem anderen.
+- **Sieben Beläge:** Kies, Splitt, Rindenmulch, Naturstein (unregelmäßige Platten, der Kurve angepasst), Trittsteine (62 cm Schritt, jeder anders), Holzbohlen (in der Kurve
+  als Keile geschnitten), gemähter Pfad durch die hohe Wiese. **Fünf Ränder:** verläuft in den Rasen, Feldsteine, gebogene Robinie, Stahl, Klinker.
+- **In der Bibliothek** steht unter „Flächen & Wege“ zuerst eine Karte je Belag; die geraden Stücke von früher stehen darunter unter „In festen Maßen“ und bleiben in alten Plänen.
+- **Liste:** Kubikmeter Kies und Schotter, Meter Rand, Vlies, Stückzahl der Platten; der Preis je Meter steht auf der Karte.
+
+## Entscheidungen
+
+- Nach dem Zeichnen ist der Weg gewählt und das Werkzeug weggelegt (wie im Plan bisher bei einzelnen Dingen); Umschalt beim Loslassen oder „Noch einen zeichnen“ macht weiter.
+- Die Punkte liegen gleichmäßig auf der Linie und dichter in engen Kurven – so lassen sie sich greifen. Eine Linie von 14 m hat etwa neun.
+- Einfassungen enden gerade, weiche Wege rund. Bohlen, Trittsteine und der gemähte Pfad haben keinen Rand.
+
+## Technik
+
+| Datei | Was |
+|---|---|
+| `gg/gg_zeichnen.js` (`GGZEICHNEN`) | Werkzeug, Griffe, Abschnitt „Form“, Karten der Bibliothek; Schnittstelle steht oben in der Datei |
+| `gg/gg_zeichnen_rein.js` (`GGZREIN`, rein) | der Strich der Hand beruhigt, wenige Punkte, Mitten, ruhiger / geschwungener, Fangen |
+| `gbau/gb_weg.js` (`GBWEG`, rein) | Beläge, Ränder, Platten, Trittsteine, Bohlen, Liste, Wort des Beraters; `belag` und `rand` für jeden Umriss |
+| `gbau/gb_weg3d.js` (`GBWEG3D`) | Körnung mit Höhe im Alphakanal, Töne des Ortes, Treffen von Wegen |
+| `extra/natur-wege` | Körnung aus CC0-Scans (Poly Haven, `QUELLE.md`), gerechnet mit `tools/garten/weg_bilder.py` |
+
+- **Der weiche Rand** ist ausgeschnitten, nicht durchsichtig: je dünner die Deckung, desto höher muss ein Korn stehen, um zu bleiben – übrig bleiben einzelne Steine im Rasen.
+- Das Korn liegt in Metern des Gartens, nicht des Weges: zwei Kieswege laufen ohne Naht ineinander.
+- Während des Zeichnens wird die 3D-Szene nicht neu gerechnet; das Band ist eine Linie über dem Bild.
+
+## Gemeinsame Teile für alle freien Formen (mit `// natur-wege` markiert)
+
+`gb_mehr_formen.js` in drei Blöcken · `gb_bau.js` `K.netz`, `foot.form`, `foot.bareForm`, `foot.rang` · `gb_3d.js`, `grass.js`, `bw_karte.js`: kein Rasen im Umriss statt im Kasten ·
+`gb_modus.js`, `gg_griff.js`, `gg_masse.js`, `gb_masse.js`, `gb_regeln.js`, `gb_liste.js`: Plan, Treffer, Maße, Berater, Liste nach dem Umriss · `gb_form.js` `band({ weite })` ·
+`gb_bilder.js`, `tools/garten/bilder.py`: ein Bild je Karte (`karten`).
+
+## Geänderte Tests
+
+- `gbau.test.mjs`: zählte einzelne Bauteile und suchte eine Fläche `plane`. Eine freie Form steckt in zwei, drei Teilen mit vielen Dreiecken. Für Sorten mit `frei` werden
+  jetzt die Dreiecke gezählt (über 300), jeder Punkt muss im Umkreis und unter der Höhe bleiben, und keine Kante der Fläche darf länger als 0,9 m sein (sie muss dem Boden folgen).
+- `garten_bilder.test.mjs`: kennt zusätzlich die Bilder der Karten.

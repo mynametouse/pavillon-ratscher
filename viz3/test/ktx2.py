@@ -26,7 +26,7 @@ STATE = """JSON.stringify((() => { const T = window.TEX2 || {}, f = T.files ? T.
         else { ni++; i += im.width * im.height * (im.depth || 1) * 4 * (t.generateMipmaps === false ? 1 : 4 / 3); } };
       GAME.scene.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) { for (const k in m) add(m[k]); if (m.uniforms) for (const k in m.uniforms) { const u = m.uniforms[k]; if (u && u.value) [].concat(u.value).forEach(add); } } });
       return { compressed: nc, compressedMB: Math.round(c / 1e5) / 10, images: ni, imagesMB: Math.round(i / 1e5) / 10, totalMB: Math.round((c + i) / 1e5) / 10 }; })(),
-    programs: (GAME.R.info.programs || []).length, keys: (GAME.R.info.programs || []).map(p => p.cacheKey).sort(),
+    programs: GAME.R.info.programs.filter(p => !p.pavAnkunft).length, keys: GAME.R.info.programs.filter(p => !p.pavAnkunft).map(p => p.cacheKey).sort(),
     tex: GAME.R.info.memory.textures, prep: GAME.RENDER ? GAME.RENDER.prepMs : null,
     log: (JSON.parse(localStorage.getItem('pav-loadlog') || '{}').steps || []).filter(s => /KTX2|Textur/.test(s[1])).map(s => s[1]) }; })())"""
 def visit(query, ctx=None, views=True):

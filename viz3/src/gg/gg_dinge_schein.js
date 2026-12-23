@@ -77,7 +77,7 @@ export const GGSCHEIN = (() => {
             float q = ( 1.0 - a * a ) * ( 0.26 + 1.04 * n ) - v * 0.92 + ( m - 0.5 ) * ( 0.4 + 0.25 * v );
             f = smoothstep( 0.0, 0.34, q ) * smoothstep( 0.0, 0.16, v + 0.1 * ( m - 0.5 ) ) * ( 1.0 - smoothstep( 0.84, 1.0, v ) ) * ( 1.0 - smoothstep( 0.8, 1.0, abs( vUv.x - 0.5 ) * 2.0 ) );
             h = smoothstep( 0.2, 0.62, q ) * smoothstep( 0.02, 0.26, v ) * ( 1.0 - 0.75 * v ) * ( 0.25 + 1.25 * m );
-            c = vec3( 1.0, 0.17 + 0.16 * f + 0.33 * h, 0.012 + 0.022 * f + 0.17 * h * h ) * ( 0.26 + 0.62 * f + 1.7 * h ) * f * 0.5 * uK;
+            c = vec3( 1.0, 0.17 + 0.16 * f + 0.33 * h, 0.012 + 0.022 * f + 0.17 * h * h ) * ( 0.26 + 0.62 * f + 1.7 * h ) * f * 0.85 * uK;
           } else if ( vA.x < 1.5 ) {
             // a candle: a drop, its tip leaning a little in the air, dark round the wick, blue at the foot
             float t = uT * 1.2 + s * 23.0, e;

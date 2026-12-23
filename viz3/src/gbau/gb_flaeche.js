@@ -6,6 +6,7 @@
 //   GBFLAECHE.SORTEN      { typen, klein } for gb_mehr_formen.js
 //   GBFLAECHE.boden(D)    how high a bed's soil stands d metres inside its outline (a bed is never flat: it is filled up and settles at the edge)
 import { GBFORM } from './gb_form.js';
+import { GBHUEGEL } from './gb_huegel.js';
 import { GBPFLANZUNG } from './gb_pflanzung.js';
 import { GBWEG } from './gb_weg.js';
 export const GBFLAECHE = (() => {
@@ -80,6 +81,8 @@ export const GBFLAECHE = (() => {
         t: 'gruen',
         m: 'gruen',
         ph: 0,
+        c: [0, 0, 0.3],
+        r: hypot(o.w, o.d) / 2,
         // a large bed takes fewer leaves to the plant: about 60 000 triangles, whatever its size
         fein: clamp(Math.sqrt(95 / Q.pflanzen.length), 0.4, 1),
         liste: Q.pflanzen.map(p => ({ art: p.art, x: p.x, y: p.y, z: 0.03 + hoch(p.d), h: p.h, k: p.k })),
@@ -120,15 +123,54 @@ export const GBFLAECHE = (() => {
       t: 'gruen',
       m: 'gruen',
       ph: 0,
+      c: [0, 0, 0.3],
+      r: hypot(o.w, o.d) / 2,
       schnitt: SCHNITT,
       liste: [...Q.boden, ...Q.pflanzen].map(p => ({ art: p.art, x: p.x, y: p.y, z: 0, h: p.h, k: p.k })),
     });
     K.fl('Garten', 'Blumenwiesen-Saatgut aus der Region (4 g je m²)', r1(A));
     B.drape = true;
-    B.bare = false;
+    B.bareForm = []; // the sward stays – as a meadow
     B.klasse = KLASSE;
     B.top = 0.7;
     B.info = { pflanzen: Q.pflanzen.length, arten: zaehle(Q.pflanzen) };
+    return B;
+  }
+
+  // ---------------- a gentle mound (gb_huegel.js): the lawn itself rises; what covers it lies on it ----------------
+  const DECKEN = [
+    { id: 'rasen', name: 'Rasen', text: 'der Rasen läuft ohne Kante darüber' },
+    { id: 'wiese', name: 'Blumenwiese', text: 'oben hohe Gräser, Margeriten, Mohn' },
+    { id: 'beet', name: 'Stauden', text: 'rundum bepflanzt, das Hohe oben' },
+  ];
+  const HNAME = { rasen: 'Rasenhügel', wiese: 'Blütenhügel', beet: 'Staudenhügel' };
+  function huegel(K, T0, o, B) {
+    const P = GBFORM.umriss(o.f),
+      F = GBHUEGEL.feld(o.f, o.h),
+      N = GBFORM.netz(P, 0.4, 0.2),
+      A = GBFORM.inhalt(P);
+    K.P.push({
+      t: 'haut',
+      m: 'hg_haut',
+      ph: 0,
+      c: [0, 0, 0],
+      r: hypot(o.w, o.d) / 2,
+      pos: N.pos,
+      tri: N.tri,
+      z: 0.003,
+    });
+    if (o.decke === 'beet') beet(K, T0, Object.assign({}, o, { pflanzung: 'stauden', rand: 'weich' }), B);
+    else if (o.decke === 'wiese') wiese(K, T0, Object.assign({}, o, { wiese: 'bunt' }), B);
+    else {
+      K.fl('Garten', 'Rasensaat (Kräuter- oder Gebrauchsrasen, 25 g je m²)', r1(A));
+      B.bareForm = [];
+      B.klasse = 1;
+    }
+    K.fl('Garten', 'Hügelerde, in Lagen geschüttet und angetreten', r1(F.m3 * 1.1), 'm³');
+    B.drape = true;
+    B.name = HNAME[o.decke];
+    B.top = max(o.h, F.hoch + (o.decke === 'rasen' ? 0.05 : 0.2));
+    B.info = Object.assign(B.info || {}, { hoch: r2(F.hoch), m3: r1(F.m3), steil: r2(F.steil) });
     return B;
   }
 
@@ -186,16 +228,45 @@ export const GBFLAECHE = (() => {
         })),
         zeichen: { fuell: '#a9cf7c' },
       },
+      {
+        id: 'huegel-frei',
+        name: 'Sanfter Hügel',
+        gruppe: 'Gelände',
+        text: 'Flacher Erdhügel in jeder Form, ohne Kante aus dem Rasen heraus: man geht darüber, Bänke, Beete und Wege liegen darauf. Der Aushub vom Teich findet hier seinen Platz.',
+        w: 6.6,
+        d: 4.8,
+        h: 0.55,
+        k: 9,
+        wellig: 0.14,
+        lim: { w: [2, 40], d: [2, 40], h: [0.2, 1.2] },
+        // (hoch: another word for its height, for those who set one from outside)
+        passe(r, o) {
+          if (!Number.isFinite(o.h) && Number.isFinite(o.hoch)) r.h = Math.round(clamp(o.hoch, 0.2, 1.2) * 20) / 20;
+        },
+        wahl: [wahl('decke', 'Darauf', 'rasen', DECKEN)],
+        karten: DECKEN.map(e => ({ id: e.id, name: HNAME[e.id], text: e.text, o: { decke: e.id } })),
+        zeichen: { fuell: '#8fb466' },
+      },
     ].map(T => ({
       id: T.id,
       name: T.name,
-      gruppe: 'Flächen und Beete',
+      gruppe: T.gruppe || 'Flächen und Beete',
       kind: 'klein',
       fl: true,
       frei: 'flaeche',
       text: T.text,
       def: Object.assign(
-        H({ w: T.w, d: T.d, h: 0.1, dach: 'pergola', neig: 0, ueb: 0, farbe: 'natur', innen: T.id, regen: false }),
+        H({
+          w: T.w,
+          d: T.d,
+          h: T.h || 0.1,
+          dach: 'pergola',
+          neig: 0,
+          ueb: 0,
+          farbe: 'natur',
+          innen: T.id,
+          regen: false,
+        }),
         Object.fromEntries(T.wahl.map(e => [e.k, e.def]))
       ),
       gr: [],
@@ -204,6 +275,7 @@ export const GBFLAECHE = (() => {
       wahl: T.wahl,
       karten: T.karten,
       zeichen: T.zeichen,
+      passe: T.passe,
       form: form(T.k, T.wellig),
     }));
   // ---------------- the adviser's words (gb_regeln.js asks for them): [level, id, text, more] ----------------
@@ -237,6 +309,28 @@ export const GBFLAECHE = (() => {
           `Leeres Beet ${de(A)} m²: Platz für etwa ${round(A * 7)} Stauden.`,
           'Den Rasen abstechen und kopfüber einbauen, 5 cm Kompost darüber, mulchen. Pflanzen aus der Bibliothek hineinsetzen oder oben eine Bepflanzung wählen.',
         ]);
+    } else if (typ === 'huegel-frei') {
+      const h = Math.round(I.hoch * 100);
+      if (o.h > I.hoch + 0.07)
+        out.push([
+          'hint',
+          'huegel-schmal',
+          `Für ${de(o.h)} m Höhe ist der Hügel zu schmal: so wird er ${h} cm hoch.`,
+          'Steiler als 1 : 2 rutscht die Erde, und der Mäher kippt. Breiter ziehen, dann wächst er mit.',
+        ]);
+      if (schatten.length)
+        out.push([
+          'hint',
+          'huegel-baum',
+          `Der Hügel liegt unter ${schatten[0]}: Erde über den Wurzeln schadet dem Baum.`,
+          'Schon 10 cm Auftrag nehmen den Wurzeln die Luft. Mit dem Fuß des Hügels außerhalb der Krone bleiben.',
+        ]);
+      out.push([
+        'tipp',
+        'huegel',
+        `${B.facts.name} ${h} cm hoch: ${de(I.m3)} m³ Erde – etwa ${Math.round((I.m3 * 1000) / 70 / 5) * 5} Schubkarren.`,
+        'Die Grasnarbe vorher abstechen und beiseitelegen, sonst verrottet sie darunter. Unten Aushub vom Teich, in Lagen von 20 cm antreten, oben 15 cm Mutterboden; er setzt sich im ersten Jahr um ein Zehntel. Flacher als 1 : 3 lässt er sich gut mähen. Das Wasser läuft an seinem Fuß zusammen – ihn nicht an eine Hauswand schieben.',
+      ]);
     } else if (typ === 'wiese-frei')
       out.push([
         'tipp',
@@ -246,7 +340,7 @@ export const GBFLAECHE = (() => {
       ]);
     return out;
   }
-  const SORTEN = { typen, klein: { 'beet-frei': beet, 'wiese-frei': wiese }, ganz: {} };
+  const SORTEN = { typen, klein: { 'beet-frei': beet, 'wiese-frei': wiese, 'huegel-frei': huegel }, ganz: {} };
   return { SORTEN, rat, boden, saat, aussen, woelbe, PFLANZUNG, WIESEN, zaehle, glatt, rnd };
 })();
 if (typeof window !== 'undefined') window.GBFLAECHE = GBFLAECHE;

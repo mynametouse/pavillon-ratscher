@@ -31,6 +31,7 @@ function kegel(K, c, r, h, n, R, o = {}) {
       m = H.mix(u, s, 0.5);
     H.scheit(K, m, H.minus(s, u), (o.dick ?? 0.05) * R.r(0.85, 1.15), Math.hypot(...H.minus(s, u)), R, {
       dreh: a + Math.PI / 2 + R.r(-0.6, 0.6),
+      ...(o.holz ? { holz: o.holz } : {}),
     });
   }
 }
@@ -49,7 +50,22 @@ export const GGD_FEUER = {
   },
   dinge: [
     {
+      id: 'lagerfeuer',
+      kahl: true,
+      name: 'Lagerfeuer',
+      text: 'Feldsteine im Kreis, Scheite aufgestellt wie ein Zelt, darunter Glut. Fünf Meter Abstand zu Holz und Hecke.',
+      kat: 'feuer',
+      bau: 'lagerfeuer',
+      gross: true,
+      mass: [1.49, 0.57, 1.4],
+      passt: [D],
+      nutzen: [{ art: 'feuer', at: [0, 0, 0.22] }],
+      such: 'Feuerstelle Feuer Lager Glut Abend Funken Stockbrot',
+      preis: 25,
+    },
+    {
       id: 'schwedenfeuer',
+      kahl: true,
       name: 'Schwedenfeuer',
       text: 'Ein eingesägter Baumstamm, der von innen brennt – Fackel und Kochstelle in einem.',
       kat: 'feuer',
@@ -74,6 +90,7 @@ export const GGD_FEUER = {
     },
     {
       id: 'kesselfeuer',
+      kahl: true,
       name: 'Kessel am Dreibein',
       text: 'Drei geschälte Stangen, eine Kette, der schwarze Kessel über dem Feuer – für Suppe, Punsch und Kartoffeln.',
       kat: 'feuer',
@@ -86,6 +103,7 @@ export const GGD_FEUER = {
     },
     {
       id: 'steingrill',
+      kahl: true,
       name: 'Grillplatz aus Naturstein',
       text: 'Aufgeschichtet aus Bruchsteinen: Rost über der Glut, daneben eine Platte zum Arbeiten, darunter das Holz.',
       kat: 'feuer',
@@ -98,6 +116,7 @@ export const GGD_FEUER = {
     },
     {
       id: 'pizzaofen',
+      kahl: true,
       name: 'Lehmofen für Brot und Pizza',
       text: 'Eine Kuppel aus Lehm auf einem Sockel aus Feldsteinen. Zwei Stunden heizen, dann in neunzig Sekunden backen.',
       kat: 'feuer',
@@ -110,6 +129,94 @@ export const GGD_FEUER = {
     },
   ],
   bau: {
+    // a ring of field stones pushed together by hand, black inside; ash and embers in the hollow, split logs leaning over them, two burnt through and
+    // fallen aside; what is still to burn lies ready, a stick for the bread
+    lagerfeuer: (K, par, { zufall }) => {
+      const R = zufall(33);
+      K.dreh(
+        'erde',
+        [0, 0, 0],
+        [
+          [0.68, 0],
+          [0.56, 0.012],
+          [0.4, 0.016],
+          [0, 0.012],
+        ],
+        { seg: 22, s: [1, 0.96] }
+      );
+      K.dreh(
+        'asche',
+        [0, 0, 0.012],
+        [
+          [0.42, 0.002],
+          [0.33, 0.018],
+          [0.18, 0.034],
+          [0, 0.042],
+        ],
+        { seg: 18, s: [1.05, 0.95] }
+      );
+      let a = 0.2,
+        i = 0;
+      while (a < TAU - 0.14) {
+        const w = R.r(0.15, 0.25),
+          t = R.r(0.12, 0.19),
+          h = R.r(0.1, 0.19),
+          m = a + w / 1.0,
+          c = [Math.cos(m) * 0.5, Math.sin(m) * 0.48];
+        H.brocken(
+          K,
+          i % 3 === 1 ? 'stein_b' : 'stein_a',
+          [c[0] - t / 2, c[0] + t / 2, c[1] - w / 2, c[1] + w / 2, -0.012, h],
+          R,
+          {
+            f: 0.42,
+            fase: 0.34,
+            kipp: [['z', (-m * 180) / Math.PI + R.r(-12, 12), [c[0], c[1], 0]]],
+          }
+        );
+        // soot on the side of the fire
+        a += w * 2.02 + 0.015;
+        i++;
+      }
+      glut(K, [0, 0, 0.045], 0.26, 34, R);
+      for (let k = 0; k < 16; k++) {
+        const q = R() * TAU,
+          r = R.r(0.2, 0.36);
+        K.fels('kohle', [Math.cos(q) * r, Math.sin(q) * r, 0.03], R.r(0.014, 0.03), k + 9, {
+          det: 0,
+          s: [1.3, 1, 0.7],
+        });
+      }
+      kegel(K, [0, 0, 0.05], 0.27, 0.46, 7, R, { dick: 0.052, holz: 'spaltholzhell' });
+      for (const [q, r, l] of [
+        [0.7, 0.3, 0.3],
+        [3.6, 0.27, 0.26],
+      ])
+        H.scheit(
+          K,
+          [Math.cos(q) * r, Math.sin(q) * r, 0.062],
+          [Math.cos(q + 1.9), Math.sin(q + 1.9), 0.06],
+          0.042,
+          l,
+          R,
+          { rinde: 'angekohlt', holz: 'kohle' }
+        );
+      // the wood for later, a stick with its bark peeled at the tip
+      for (const [x, y, z, d] of [
+        [-0.6, -0.5, 0.045, 0.5],
+        [-0.52, -0.58, 0.042, 0.62],
+        [-0.57, -0.535, 0.118, 0.44],
+      ])
+        H.scheit(K, [x, y, z], [Math.cos(d), Math.sin(d), 0], 0.05, 0.34, R, { holz: 'spaltholzhell' });
+      H.stamm(K, 'rinde', [0.56, -0.56, 0.012], [0.3, 0.02, 0.27], 0.0095, 0.0065, R, { seg: 6, n: 5, krumm: 0.02 });
+      for (let k = 0; k < 9; k++) {
+        const q = k * 0.7 + 0.2;
+        H.halme(K, 'halmgruen', [Math.cos(q) * 0.66, Math.sin(q) * 0.63, 0], 0.05, 6, 0.06, 0.15, R);
+      }
+      K.lohe([0, 0, 0.07], 0.33, 0.86);
+      K.hof([0, 0, 0.45], 2.0, { rot: true, k: 0.4, stumm: true });
+      K.funken([0, 0, 0.34], 0.14, 20);
+    },
     // the log: six wedges between saw cuts, charred inside, glowing in the cuts; beside it one that waits, its cuts still bright
     schwedenfeuer: (K, par, { zufall }) => {
       const R = zufall(301);

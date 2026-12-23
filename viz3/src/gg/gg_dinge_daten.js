@@ -25,7 +25,8 @@
 //           bulb, farbe, weite (m), staerke; 'feuer': at [x, y, z]; 'wasser': at [x, y, z], liter; 'nehmen': to be taken in the hand
 //   preis   rough price in € (2026, bought new; 0: made oneself)
 //   (natur-aussen, 22.12.2026) such: words the library's search finds it by;  boden: a small thing that may also stand on free ground;
-//   daemmer: a lamp that comes on by itself at dusk (solar, a sensor);  neu: true – came with natur-aussen
+//   daemmer: a lamp that comes on by itself at dusk (solar, a sensor);  neu: true – came with natur-aussen;  gross: a centre piece (more triangles);
+//   kahl: no grass grows under it
 // Local frame of a thing (as a building's in gbau/gb_bau.js): x across, y deep with the front at +y, z up, the origin at the base centre.
 // natur-aussen: the things of 22.12.2026 and later live in files of their own (gg_dinge_licht.js, _feuer, _sitz …: { stoff, dinge, bau }, made
 // with the helpers of gg_dinge_hilf.js) and are only gathered here.
@@ -34,7 +35,8 @@ import { GGD_LICHT } from './gg_dinge_licht.js';
 import { GGD_FEUER } from './gg_dinge_feuer.js';
 import { GGD_SITZ } from './gg_dinge_sitz.js';
 import { GGD_WASSER } from './gg_dinge_wasser.js';
-const MEHR = [GGD_LICHT, GGD_FEUER, GGD_SITZ, GGD_WASSER]; // (gg_dinge_topf.js: its leaves are still too heavy)
+import { GGD_DEKO } from './gg_dinge_deko.js';
+const MEHR = [GGD_LICHT, GGD_FEUER, GGD_SITZ, GGD_WASSER, GGD_DEKO]; // (gg_dinge_topf.js: its leaves are still too heavy)
 export const GGDATEN = (() => {
   const KAT = [
     ['sitzen', 'Sitzen'],
@@ -1486,6 +1488,9 @@ export const GGDATEN = (() => {
       lohe: (c, r, h, o) => add({ t: 'lohe', m: 'lohe', c, r, h, an: true }, o),
       hof: (c, s, o) => add({ t: 'hof', m: 'schein', c, s, an: true }, o),
       lache: (x, y, r, o) => add({ t: 'lache', m: 'schein', c: [x, y, 0.05], r, an: true }, o),
+      // … sparks that rise from c (n of them within the radius r); a lamp said outright: cd its strength, weite how far it reaches (gg_dinge.js lichter)
+      funken: (c, r, n) => add({ t: 'funken', m: 'schein', c, r, n, an: true }),
+      lampe: (c, o) => add({ t: 'lampe', m: 'schein', c, an: true }, o),
     };
   }
   // random numbers of a thing: its own stream, so that a thing looks the same every time
@@ -3524,42 +3529,15 @@ export const GGDATEN = (() => {
         }
         g.setAttribute('uv', new T.BufferAttribute(uv, 2));
       }
-    } else if (p.t === 'lohe' || p.t === 'hof' || p.t === 'lache') {
-      // natur-aussen: sheets with one picture over each: a flame's stand crossed on their foot, a halo's cross in its middle, a pool lies
-      const Q = [],
-        pos = [],
-        uv = [];
-      if (p.t === 'lohe') {
-        const n = p.n || 3;
-        for (let k = 0; k < n; k++) {
-          const a = (k / n) * Math.PI + (p.dreh || 0.3),
-            c = Math.cos(a) * p.r,
-            s = Math.sin(a) * p.r;
-          Q.push([-c, 0, -s, c, 0, s, c, p.h, s, -c, p.h, -s]);
-        }
-      } else if (p.t === 'hof') {
-        const s = p.s / 2;
-        Q.push([-s, -s, 0, s, -s, 0, s, s, 0, -s, s, 0], [0, -s, -s, 0, -s, s, 0, s, s, 0, s, -s]);
-        if (!p.flach) Q.push([-s, 0, s, s, 0, s, s, 0, -s, -s, 0, -s]);
-      } else Q.push([-p.r, 0, p.r, p.r, 0, p.r, p.r, 0, -p.r, -p.r, 0, -p.r]);
-      // a flame's coordinates carry which flame it is (whole part of u) and that it is a candle's (whole part of v) – the shader reads them
-      const [cx, cy, cz] = V(p.c).toArray(),
-        lohe = p.t === 'lohe',
-        saat = lohe ? Math.floor(Math.abs(Math.sin(p.c[0] * 91.7 + p.c[1] * 57.3 + p.h * 33) * 40)) : 0,
-        art = lohe && p.h < 0.12 ? 1 : 0;
-      Q.forEach((q, n) => {
-        // (a halo is seen from both sides: its sheets twice, turned over)
-        for (const k of p.t === 'hof' ? [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]) {
-          pos.push(q[k * 3] + cx, q[k * 3 + 1] + cy, q[k * 3 + 2] + cz);
-          const u = k === 1 || k === 2 ? 1 : 0,
-            w = k > 1 ? 1 : 0;
-          uv.push(lohe ? saat + n * 3 + (u ? 0.999 : 0.001) : u, lohe ? art + (w ? 0.999 : 0.001) : w);
-        }
-      });
+    } else if (p.t === 'lohe' || p.t === 'hof' || p.t === 'lache' || p.t === 'funken' || p.t === 'lampe') {
+      // natur-aussen: what burns and shines is no geometry of the thing (gg_dinge_schein.js draws it, gg_dinge_abend.js lets it light)
       g = new T.BufferGeometry();
-      g.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3));
-      g.setAttribute('uv', new T.BufferAttribute(new Float32Array(uv), 2));
-      g.computeVertexNormals();
+      for (const [k, n] of [
+        ['position', 3],
+        ['normal', 3],
+        ['uv', 2],
+      ])
+        g.setAttribute(k, new T.BufferAttribute(new Float32Array(0), n));
     } else return null;
     for (const [ax, deg, at] of p.kipp || []) {
       const c = V(at || [0, 0, 0]);

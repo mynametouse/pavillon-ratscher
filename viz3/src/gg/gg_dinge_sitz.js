@@ -185,6 +185,7 @@ export const GGD_SITZ = {
     },
     {
       id: 'strohsofa',
+      kahl: true,
       name: 'Sofa aus Strohballen',
       text: 'Fünf Ballen, eine Decke, drei Kissen. Für ein Fest – und danach Mulch für die Beete.',
       kat: 'sitzen',

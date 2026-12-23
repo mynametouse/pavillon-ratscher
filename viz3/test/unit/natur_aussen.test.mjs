@@ -46,11 +46,12 @@ test('each new thing: its parts are sound, its size is the data\'s, it stands on
     const s = box.getSize(new THREE.Vector3());
     [s.x, s.y, s.z].forEach((w, i) => assert.ok(Math.abs(w - d.mass[i]) <= Math.max(0.02, d.mass[i] * 0.03), `${d.id}: mass ${d.mass} but ${[s.x, s.y, s.z].map(q => q.toFixed(2))}`));
     if (!d.decke) assert.ok(Math.abs(box.min.y) <= 0.03, `${d.id}: base at ${box.min.y.toFixed(3)}`);
-    assert.ok(tris <= 4400, `${d.id}: ${tris} triangles`);
-    assert.ok(netze.size <= 6, `${d.id}: ${netze.size} meshes by day (${[...netze].join(' ')})`);
+    // (gross: a laid table, an arch full of roses – one of them stands in a garden, not ten)
+    assert.ok(tris <= (d.gross ? 8200 : 4400), `${d.id}: ${tris} triangles`);
+    assert.ok(netze.size <= (d.gross ? 7 : 6), `${d.id}: ${netze.size} meshes by day (${[...netze].join(' ')})`);
     summe += tris;
   }
-  assert.ok(summe / NEU.length <= 3200, 'mean triangles ' + Math.round(summe / NEU.length));
+  assert.ok(summe / NEU.length <= 3300, 'mean triangles ' + Math.round(summe / NEU.length));
 });
 
 test('what one does with them: seats at a seat\'s height with a way in, lamps that come on at dusk have a light, fires a place to burn', () => {

@@ -403,6 +403,24 @@ export const GGNUTZEN = (() => {
     });
     return aid;
   }
+  // natur-aussen: what a thing does when one takes it in the hand (gg_dinge_tun.js): a pump's handle
+  function dingAct(id, n, k) {
+    const aid = 'gginnen:' + id + ':' + k;
+    KERN.act({
+      id: aid,
+      r: 1.5,
+      get prio() {
+        return 0 + vorGriff();
+      },
+      label: () => (PLAY.seat || !lebt(id) || !seite(id, n) ? null : n.label),
+      pos: posOf(id, n),
+      run: () => {
+        if (window.GGTUN && GGTUN.tue(id, n.i, n.was) && n.was === 'pumpen')
+          denke('Kaltes Wasser aus dem Brunnenrohr – nach ein paar Hüben läuft es von selbst weiter in den Trog.');
+      },
+    });
+    return aid;
+  }
   // ---------------- lamps ----------------
   function lampe(id, L, n, k) {
     const d = GBINNEN.ding(n.d),
@@ -552,6 +570,8 @@ export const GGNUTZEN = (() => {
             k
           )
         );
+      else if (n.art === 'tun')
+        E.acts.push(dingAct(id, n, k)); // natur-aussen
       else if (n.art === 'licht') {
         E.acts.push(lampe(id, L, n, k));
         const lp = LAMPEN.get('gginnen:' + id + ':' + n.i + ':' + n.k),

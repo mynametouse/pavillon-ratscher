@@ -94,8 +94,8 @@ export const GBECHTREIN = (() => {
         z0 = 0,
         h = 0;
       // natur-linien: a hedge, a fence, a wall along a curve says itself where it stands: discs [x, y, radius, how dark]
-      if (p.t === 'linie') {
-        for (const e of p.boden || []) {
+      if (p.boden) {
+        for (const e of p.boden) {
           nah.push([1, ...e]);
           if (p.hoch) dach.push([1, e[0], e[1], e[2] * 1.25, 0.5]);
         }

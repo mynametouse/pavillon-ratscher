@@ -143,7 +143,7 @@ export const GGABEND = (() => {
       V[o + 2] = f.p[2] + q.z;
       V[o + 3] = f.w;
       for (let j = 0; j < 3; j++) V[o + 4 + j] = f.c[j] * f.k * q.k;
-      V[o + 7] = f.gr * f.gr + 0.012;
+      V[o + 7] = f.gr * f.gr + 0.07; // (never a point: what stands a hand away would burn out)
     }
     S.geschrieben++;
     return unruhig;
