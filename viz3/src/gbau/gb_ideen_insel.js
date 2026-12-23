@@ -120,6 +120,8 @@ export const GBIDINSEL = X => {
       e.U = N.umriss(e.b.art, e.P);
       if (e.b.art === 'platz') continue;
       if (!passtForm(W, RULE[e.b.art], e.U, { fuge: 0.35, luft: 0.35, rand: 0.75, stammOk: !!q.baum })) return null;
+      // (the hedge of today stays: a bed may lie at a shrub's foot, not where it stands – as gb_strauch_rein.js weicht())
+      if ((W.L.site.busch || []).some(b => inP([b[0], b[1]], e.U) && edgeDist(b[0], b[1], e.U) > 0.15)) return null;
     }
     // one comes in from ahead: that ground is free
     const tor = L.wege.length ? L.wege[0].P : null,
@@ -184,6 +186,7 @@ export const GBIDINSEL = X => {
         auf: d.q.auf,
         luft: 0.05,
         amHaus: !!q.baum,
+        hecke: true,
       });
     }
     for (const d of L.bauten) {
@@ -673,7 +676,13 @@ export const GBIDINSEL = X => {
           box: [m[0] - 5, m[0] + 5, m[1] - 5, m[1] + 5],
           schritt: 0.5,
           max: 260,
-          wert: (x, y) => -abs(weit(m, [x, y]) - (i < 3 ? 2.1 : 3)) + 0.4 * F.rnd(x * 3 + y, W.seed + i),
+          wert: (x, y) => {
+            // (no nettle where one picks berries or sits)
+            if (i < 2 && W.flaechen.some(q => q.art === 'beet' && weit([q.cx, q.cy], [x, y]) < q.rad + 1.6))
+              return -Infinity;
+            if (i < 2 && S.some(s => weit([s.cx, s.cy], [x, y]) < 4)) return -Infinity;
+            return -abs(weit(m, [x, y]) - (i < 3 ? 2.1 : 3)) + 0.4 * F.rnd(x * 3 + y, W.seed + i);
+          },
         });
       if (e) pflanz(W, id, e.x, e.y, st);
     }
