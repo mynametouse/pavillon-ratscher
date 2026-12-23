@@ -95,3 +95,5 @@ Reihenfolge in `modules.txt`: `vs/`-Dateien vor dem Katalog, nur `vs_waerme_ort.
 `viz3/test/unit/natur_waerme.test.mjs` (15), `viz3/test/natur_waerme.py` (18 Prüfungen: Ofen und Dämmung mit einem Klick, Rohr zwischen den Sparren, Feuer, Zuschauen im
 geplanten Haus und im Holzhaus, alles wieder zu).
 
+Stand 23.12.2026, 06:40, auf `feat/natur-v24` 27663aa45: Einzeltests 1709 von 1710 (der rote, `natur_klang_motor`, ist mit dem neuesten V24 grün), `natur_waerme` 18 von 18, `garten_versorgung` 33 von 33
+(mit `nogeo=1`: Mit der weiten Landschaft braucht die Seite im Software-Renderer über 7 GB, dann beendet der 8-GB-Rechner den Grafikprozess, und Tests werden aus diesem Grund rot).
