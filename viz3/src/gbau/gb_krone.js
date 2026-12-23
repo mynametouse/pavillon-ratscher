@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { TREES } from '../garden/trees.js';
 import { LAUBJAHR } from '../garden/laub_jahr.js';
+import { LAUBREIN } from '../garden/laub_jahr_rein.js';
 import { markDirty } from '../core/assets.js';
 import { GBKARTEN } from './gb_karten.js';
 export const GBKRONE = (() => {
@@ -92,6 +93,7 @@ export const GBKRONE = (() => {
       me.customDepthMaterial = K.depth;
       LEBT.add(me);
       jahr();
+      setTimeout(jahr, 0); // (whoever asked for it settles its shadow first)
     }
     return me;
   }
@@ -103,19 +105,23 @@ export const GBKRONE = (() => {
       J = LAUBJAHR.jetzt();
       B = LAUBJAHR.blatt(ART);
     } catch (e) {}
+    // (bare: a share of the cards shows the twigs' picture the kit wears then – without them the boughs ended in spikes)
     const Z = J && !J.aus && J.arten && J.arten[ART],
-      f = B && Array.isArray(B.faktor) ? B.faktor : [1, 1, 1];
+      zweige = !!(Z && !Z.sichtbar && B && B.reisig),
+      f = (B && (zweige ? B.zeigt : B.faktor)) || [1, 1, 1],
+      // the material the garden's own oaks wear: it changes its picture with the season, the kit's never does (in January the crown stood there in summer leaves)
+      M = kit(ART) && ((LAUBJAHR.stoff && LAUBJAHR.stoff(ART)) || kit(ART).leaf),
+      anteil = !Z ? 1 : zweige ? LAUBREIN.KAHLREIS.anteil : Z.sichtbar ? Z.anteil : 0;
     for (const me of LEBT) {
       if (me.parent && !me.parent.parent) {
         LEBT.delete(me); // (its building was taken down)
         continue;
       }
+      if (M && me.material !== M) me.material = M;
+      me.castShadow = !zweige; // (bare twigs throw none worth drawing, as in the garden)
       const n = me.geometry.userData.karten | 0;
       if (Z && n)
-        me.geometry.setDrawRange(
-          0,
-          !Z.sichtbar ? 0 : Z.anteil >= 1 ? Infinity : Math.max(1, Math.round(n * Z.anteil)) * 6
-        );
+        me.geometry.setDrawRange(0, !anteil ? 0 : anteil >= 1 ? Infinity : Math.max(1, Math.round(n * anteil)) * 6);
       me.instanceColor.setXYZ(0, HELL * f[0], HELL * f[1], HELL * f[2]);
       me.instanceColor.needsUpdate = true;
     }

@@ -47,3 +47,18 @@ Grundlage: V24 (live seit 23.12.2026, 07:15). Hier steht nur, was beim Zusammenf
 
 - 51270167373 (e6cb9f0c): der erste Prüfstand. 51274110663 (b1122d6c): 43 Themen, 32 ganz grün, elf mit zusammen 15 roten Punkten, davon acht nur im Test. Was im Programm lag: „Andere Ausführung“ einer Maschine, Esc in
   „Pflege“ öffnete das Spielmenü, Knöpfe hinter Fenstern, abends zu dunkle Räume. Alles im Folgelauf (Liste in `viz3/extra/natur-v25/tests.txt`).
+- 51280323948 (bd44c42a): der Folgelauf, 13 von 15 Themen ganz grün. 51284968533 (6b1bca0a, **V25a**): alles grün.
+
+## V25b – die zweite Fuhre
+
+Auf V25a (6b1bca0a) liegen die neueren Stände aller Themen; dazu `gaeste` ec337b38 (Gesichter) und `fluss` (Start unter Windows halb so lang).
+
+- **Ein Garten entsteht** (`gg_ideen.js` `zeigeLangsam`): `fluss` baut die Dinge vorab in Häppchen und setzt sie vom Haus nach außen; `erleben` hält dabei das Bild von vorher und blendet über, sobald alles steht. Beides zusammen:
+  kein Stillstand und kein halbfertiges Bild. Der Satz unter dem Bild zählt mit und sagt am Ende, wo der Garten liegt (`stimmig`).
+- **Raumlicht und gemeinsame Programme** (`core/assets.js` `patchSV`): Die Zahlen eines Materials (Innenlicht, Verwitterung) sind Uniforms (`fluss`), das Raumlicht (`drinnen`) rechnet mit ihnen weiter. Ein Programm gilt jetzt für ein- und
+  zweiseitige Flächen, `DOUBLE_SIDED` sagt also nichts mehr über das Material: Was dünn ist und Licht durchlässt (Vorhang, Blatt, Schirm), steht in `uSvDim.z`.
+- **`GG.kommt`** hatten `menue` und `fluss` zugleich gebaut; es gibt die Frage nur noch einmal.
+- **Pflegerechnung:** `beet` im Vertrag eines Geräts heißt in der Rechnung `stauden` (`pf_aufwand.js` übersetzt), damit zählt, was Hühner und Schubkarre in den Beeten abnehmen.
+- **„Was ist neu?“** hat eine eigene Liste „V25b“ mit sechs Karten; wer V25a schon gesehen hat, bekommt nur diese.
+- **Kartenbilder:** alle zusammen 16.265 kB von erlaubten 16.384 kB. Wer noch ein Bild bringt, muss eines verkleinern.
+

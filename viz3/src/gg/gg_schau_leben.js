@@ -100,6 +100,7 @@ export const GGLEBEN = (() => {
     hoch: null, // the highest point worked on
     mitte: null,
     first: null, // where the wreath hangs
+    geraet: false, // a machine or a device: no topping-out
     gerichtet: false,
     geschafft: new Set(), // the phases finished by hand
     feier: null,
@@ -544,7 +545,8 @@ export const GGLEBEN = (() => {
     return S.n && S.n < 14 ? [V[0], V[V.length - 1]] : V;
   }
   function richtfest(ort) {
-    if (S.gerichtet) return false;
+    // v25-maschinen: „Tisch ausrichten“ at a saw is no roof – a machine, a stove, a pump gets no wreath
+    if (S.gerichtet || S.geraet) return false;
     S.gerichtet = true;
     const p = ort || S.first || (S.hoch && [S.hoch[0], S.hoch[1], S.hoch[2] + 0.12]);
     if (!p) return false;
@@ -965,6 +967,7 @@ export const GGLEBEN = (() => {
     S.typ = (d && d.typ) || Q.typ || (S.plan && S.plan.typ) || '';
     S.mitte = (d && d.an) || (Q.mitte && Q.mitte.slice()) || null;
     S.first = Q.first || null;
+    S.geraet = !!Q.geraet;
     // what was said in the last buildings is not said again so soon
     S.gesagt = new Set(K.alt);
     ticke();
@@ -994,6 +997,7 @@ export const GGLEBEN = (() => {
         typ: S.typ,
         mitte: S.mitte,
         first: S.first,
+        geraet: S.geraet,
         gesagt: S.gesagt,
       };
       ruhe();

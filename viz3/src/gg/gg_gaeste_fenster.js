@@ -39,7 +39,7 @@ export const GGGAFEN = (() => {
       for (const k in FE.FESTE) {
         const f = FE.FESTE[k];
         if ((f.gruppe === 'tag') !== (g === 'tag')) continue;
-        h += `<button type="button" class="gg-gaeste-f${S.fest === k ? ' on' : ''}" data-ga="fest" data-k="${k}" aria-pressed="${S.fest === k}">${svg(BILD[k], 22, 'gg-gaeste-b')}<span>${esc(f.name)}</span></button>`;
+        h += `<button type="button" class="gg-gaeste-f${S.fest === k ? ' on' : ''}" data-ga="fest" data-k="${k}" aria-pressed="${S.fest === k}">${svg(BILD[k], 22, 'gg-gaeste-b')}<span>${esc(f.name).replace('rgeb', 'r&shy;geb')}</span></button>`;
       }
       h += '</div>';
     }

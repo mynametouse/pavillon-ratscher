@@ -141,21 +141,24 @@ export const GGTEILREIN = (() => {
     }
     return { j: out, weg: D.length - items.length + P.length - pflanzen.length };
   }
-  // the draft as the catalogue knows it: an unknown kind of thing is left out, of the choices only those that exist; KAT: GBKAT, pflanzen: ids that are known (none: all)
+  // the draft as the catalogue knows it: an unknown kind of thing is left out, of its choices only those that exist and that were made, each inside its limits;
+  // KAT: GBKAT, pflanzen: ids that are known (none: all)
   function fein(e, KAT, pflanzen) {
     let weg = 0;
     const items = [];
     for (const q of e.items) {
-      let o = null;
+      let n = null;
       try {
-        o = KAT.typ(q.typ) ? KAT.opts(q.typ, q.o) : null;
+        n = KAT.typ(q.typ) ? KAT.opts(q.typ, q.o) : null;
       } catch (err) {
-        o = null;
+        n = null;
       }
-      if (!o) {
+      if (!n) {
         weg++;
         continue;
       }
+      const o = {};
+      for (const k of Object.keys(q.o)) if (Object.hasOwn(n, k)) o[k] = n[k];
       if (typeof o.name === 'string') o.name = wort(o.name, 40);
       items.push({ ...q, o });
     }

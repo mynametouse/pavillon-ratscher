@@ -419,7 +419,11 @@ varying vec2 vNu; varying vec4 vNt, vNm; varying vec3 vNx, vNy;
   function* zelleBau(i, j, o) {
     const Z = NAHBODEN.zelle(i, j, o);
     yield;
-    return { D: Z.D, F: [], P: Z.P };
+    // v25-drinnen: no pebbles, twigs and leaves on the floor of a room
+    const C = NAHBODEN.CELL,
+      drin = window.RAUMLICHT && window.RAUMLICHT.boden((i + 0.5) * C, (j + 0.5) * C, C * 0.75),
+      frei = d => !drin || !drin(d.p[0], d.p[1]);
+    return { D: Z.D.filter(frei), F: [], P: Z.P.filter(frei) };
   }
   function* dingBau(L) {
     const g = GBNAH.erzeuge(L.B, { az: L.it.az, key: String(L.it.id) + L.it.typ, monat: monat() });

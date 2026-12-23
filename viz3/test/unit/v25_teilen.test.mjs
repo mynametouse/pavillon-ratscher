@@ -51,6 +51,13 @@ test('there and back: every ready-made garden is the same draft again, and its l
     const e = await her(T.ausAdresse(new URL(l).hash));
     gleich(p.entwuerfe[0], e, S.id);
     assert.equal(e.weg, 0);
+    // as it lies in the draft: only the choices that were made, none added
+    const roh = paket(S.name, g.items.map((it, i) => JSON.parse(JSON.stringify({ id: i + 1, typ: it.typ, x: it.x, y: it.y, az: it.az, o: it.o || {} })))),
+      r = await her(await hin(roh));
+    roh.entwuerfe[0].items.forEach((it, i) => {
+      assert.deepEqual(Object.keys(r.items[i].o).sort(), Object.keys(it.o).sort(), `${S.id}: ${it.typ}`);
+      assert.deepEqual(GBKAT.opts(it.typ, r.items[i].o), GBKAT.opts(it.typ, it.o), `${S.id}: ${it.typ}`);
+    });
   }
 });
 

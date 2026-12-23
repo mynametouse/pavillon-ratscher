@@ -116,12 +116,15 @@ export const GBMASSE = (() => {
     String(name)
       .split(' mit ')[0]
       .replace(/^Offener? /, '');
-  // a type not in the table: by the ending of its name
+  // a type not in the table: by the ending of its name (v25-menue: of the noun itself – „Bank aus einem halben Stamm“ is a bench, no trunk)
+  const kopf = name => kurz(name).split(/ (?:am|an|auf|aus|für|im|in|nach|um|unter|vom|von|vor|zum|zur) /)[0];
   const genus = (typ, name) =>
     GEN.get(typ) ||
-    (/(haus|beet|lager|hotel)$/i.test(kurz(name))
+    (/(haus|beet|lager|hotel)$/i.test(kopf(name))
       ? 'n'
-      : /(e|ung|wand|bank|sauna|pergola)$/i.test(kurz(name))
+      : /(e|ung|wand|bank|sauna|pergola|tür|leiter|uhr|schaukel|schnur|skulptur|figur|box|station|insel|mauer|fackel|kugel|tafel)$/i.test(
+            kopf(name)
+          )
         ? 'f'
         : 'm');
   // v25-menue: „Breiter Holzsessel“ → „zum Breiten Holzsessel“, „Alte Gartenbank“ → „zur Alten Gartenbank“ (not „Reihe Bücher“: only what is an adjective)

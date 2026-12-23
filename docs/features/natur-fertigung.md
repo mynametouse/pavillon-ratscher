@@ -20,7 +20,11 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
 - **Mit Magazin und Greifarm** (Stufe Zelle oder Linie eingerichtet) legt niemand mehr ein: Der Arm hebt den obersten Rohling vom Stapel, schwenkt, legt ein, wendet und stellt das fertige Brett ab.
 - **Das Brett entwerfen:** Größe, Holz, Muster, Saftrille (Radius, Abstand), Kanten, Schweizer Kante (Winkel, Höhe), Ecken. Das Brett hängt dabei im Bild und dreht sich zu dem, was man gerade ändert.
   Was hier steht, fräst die Fräse. **Rüstblatt** zum Drucken: Rohling, Maßbild, Werkzeugplätze, Ablauf mit Zeiten, Punkte vor dem Start.
-- **Einrichten:** stellt eine Stufe in einem Schritt in den Garten: Dach, Maschinen in der Reihenfolge des Holzes, Pfeile am Boden für seinen Weg. Eine andere Stufe ersetzt die vorige, „Rückgängig“ nimmt alles zurück.
+- **Einrichten:** stellt eine Stufe in einem Schritt in den Garten: eine Halle, die Schnee und Sturm am Ort trägt, die Maschinen in der Reihenfolge des Holzes, Pfeile am Boden für seinen Weg. Das Dach ist offen,
+  solange das Blatt offen ist, und der Blick kommt von dort, wo keine Baumkrone davorsteht. Eine andere Stufe ersetzt die vorige, „Rückgängig“ nimmt alles zurück.
+- **Dem Holz folgen:** Steht eine Stufe, geht man mit einem Klick auf Augenhöhe durch die Halle, von der Säge bis zum Packtisch. An jeder Maschine steht, was dort geschieht, wie viele Minuten Arbeit, wie viele die Maschine
+  allein, wie lange das Brett wartet und worauf es ankommt; ein kleines Bild zeigt, wie das Stück jetzt aussieht (Leisten, verleimt, gefräst, geölt, mit Zeichen, im Karton). Kappsäge und
+  Trockenkammer laufen, solange man davorsteht, an der Fräse geht es mit einem Klick zum Zusehen und danach hier weiter. Ziehen schaut sich um. Am Ende steht die Zahl des Blatts.
 - **Acht neue Typen** in „Technik“ → Werkstatt: Tisch-CNC mit Werkzeugwechsler, Magazin, Greifarm auf Säule, Tauchbad, Trockenwagen, Laser (ein Brett oder vier), Leimstation (Zukunft), Prüfplatz mit
   Kamera (Zukunft). Jeder mit Kartenbild, Preis, Strom, freier Fläche und Aufbau in Schritten.
 
@@ -34,27 +38,34 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
 | `fert/fert_feld.js` (FFELD), `fert_bahn.js` (FBAHN) | Höhenfeld aus zwei Blättern, in das die Werkzeuge schneiden; das Fräsprogramm mit Vorschüben und Zeiten |
 | `fert/fert_ablauf.js` (FABLAUF) | die Kette: Schritte, Wege, Stufen, Engpass, Kosten, ab wie vielen Brettern sich etwas lohnt |
 | `fert/fert_platz.js` (FPLATZ) | Aufstellungen der Stufen, Suche nach einem freien Platz (Grenze 3 m, Gebäude, Stämme, Geplantes) |
+| `fert/fert_weg.js` (FWEG) | der Gang durch die Halle: welcher Schritt an welcher Maschine, wo man steht (freie Sicht), der Weg dazwischen |
 | `fert/fert_typen.js` (FERTIGUNG), `fert_stoff.js`, `fert_ton.js` | Typen für den Katalog, Stoffe, Ton |
 | `gg/gg_fertigung.js` | Werkzeug und Fenster `#ggfertigung` (Regel von `natur-menue`: `GG.melde`), Aktionen zu Fuß |
-| `gg/gg_fertigung_kette.js`, `_platz.js`, `_brett.js`, `_fraese.js`, `_arm.js` | Blatt, Einrichten, Entwurf, Fräse bei der Arbeit, Greifarm |
+| `gg/gg_fertigung_kette.js`, `_platz.js`, `_weg.js`, `_brett.js`, `_fraese.js`, `_arm.js` | Blatt, Einrichten, Dem Holz folgen, Entwurf, Fräse bei der Arbeit, Greifarm |
 
 - Gerechnet ist die Fräszeit: jede Bahn mit ihrem Vorschub, Eilgang höchstens 3 m/min. **Alle anderen Minuten, Wartezeiten und Preise sind angenommen** (23.12.2026) und heißen im Blatt auch so. Die Websuche gab in
   dieser Nacht nur Titel ohne Text, damit ließ sich nichts belegen. Die Daten der Fräse (Arbeitsraum, Spindel, Vorschub, etwa 3.700 €) stammen aus dem Auftrag, Stand September 2026; Schrank, Haube und Spannzeug sind dazu angenommen.
 - Der Platz unter der Fräse, das Dach und die Maschinen kommen über `WPLATZ.setzeAlle` in einem Schritt. Hat der Katalog den Typ `werkschuppen` (natur-werkstatt), steht alles darunter, sonst auf einem gepflasterten Platz.
+- Der Platz: 3 m zur Grenze, 0,8 m zu Gebäuden, nichts auf Stämmen, junge Bäume, Pflanzlöcher und Bänke von heute werden gemieden. Die Sparren und Kopfbänder jeder Halle sind mit `GBLASTHILF` gerechnet und stehen
+  in `FPLATZ.AUF` (`stark`), ein Einheitentest hält sie fest. Das Dach öffnet `GGWERK.oeffneDach` (natur-werkstatt).
+- Solange das Blatt offen ist, baut es in den Pausen vor, was die gewählte Stufe braucht (eine Maschine alle halbe Sekunde). Das erste „Einrichten“ und das erste Zusehen gehen dann ohne Warten.
 - Der Arm arbeitet nur, wenn Arm und Magazin so zur Fräse stehen, wie „Einrichten“ sie setzt (30 cm Spiel). Sonst legen die eigenen Hände ein.
 
 ## Kosten
 
 - Vor dem Öffnen läuft nichts. `KERN.tick` nur für Kamerafahrt und Entwurf, beides kehrt sofort um, wenn nichts offen ist.
 - Fräse bei der Arbeit: 35.600 Dreiecke für das Brett, rund 23.000 für die Maschine, ein Netz für alle Späne; 0,2 ms je Bild im Mittel. Sechs neue Shader-Programme beim ersten Zusehen (Lack, Metall, matt, Glas, Licht, Holz mit Maserung).
-- Licht: zwei Lampen aus dem Vorrat (`KERN.lights.borrow`), keine neuen.
+- Licht: zwei Lampen aus dem Vorrat (`KERN.lights.borrow`), keine neuen. Solange die Fräse läuft oder man durch die Halle geht, liegt der Schattenkasten der Sonne nur um die Halle (`CAMSET.schatten`, 16 × 16 m): feinere
+  Schatten, weniger zu zeichnen.
+- Einrichten: 0,5 s auf der langsamen Testmaschine (vorher 4,5 s beim ersten Mal). Halle mit Linie: rund 310 Zeichenaufrufe im ganzen Bild. Der Gang braucht keine neuen Programme, je Halt einmal 5 bis 10 ms.
 
 ## Noch offen
 
 - Eigene Zahlen von Falko: eine Woche mitmessen, dann stimmt die Rechnung für ihn.
 - Frage an Falko: Werden die Leisten aus einer vorher verleimten Platte gesägt? Dann kommt eine zweite Leimzeit dazu, sie ist nicht eingerechnet.
 - Ein Maschinenprogramm (Datei für die Fräse) gibt es bewusst noch nicht.
-- Gravur und Tauchen sind Schritte der Rechnung, zu sehen sind Laser und Tauchbad nur als Maschinen.
+- Gravur und Tauchen sind Schritte der Rechnung, zu sehen sind Laser und Tauchbad nur als Maschinen. In Bewegung sind bisher Fräse und Greifarm.
+- Der Ton der Fräse ist gerechnet und noch von niemandem gehört (im Prüfstand gibt es keinen).
 
 ## Tests
 

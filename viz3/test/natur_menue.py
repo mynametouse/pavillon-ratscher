@@ -67,6 +67,8 @@ with lib.browser() as b:
     pg = lib.page(b, W, H, errs, tier='mittel')
     pg.set_default_timeout(120000)  # (a slow runner holds the page's frames back, above all right after the start)
     pg.add_init_script("if (!localStorage.getItem('mn-da')) { localStorage.setItem('mn-da', '1'); localStorage.setItem('pav-gbau-v1', " + json.dumps(json.dumps(PLAN)) + "); }")
+    # (what a tick throws is caught by the kernel and only written to the console: it counts here as well)
+    pg.add_init_script("(() => { const e = console.error; window.MNF = []; console.error = (...a) => { if (window.MNF.length < 40) window.MNF.push(a.map(q => (q && q.stack) || String(q)).join(' ').slice(0, 220)); e.apply(console, a); }; })()")
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 
@@ -230,6 +232,9 @@ with lib.browser() as b:
             ruhe = J("MN.mass()")
             print('at rest covered', ruhe['zu'], json.dumps(ruhe['auf']), flush=True)
             ck('at rest nothing lies on anything else', not schlecht(ruhe), json.dumps(schlecht(ruhe)))
+            # what the measuring costs, six times a second: the layout made dirty before each time, as labels and signs do
+            ms = J("(() => { const e = GG.el.hin, f = t0 => (performance.now() - t0) / 200; let t = performance.now(); for (let i = 0; i < 200; i++) GGFENSTER.ordne(); const a = f(t); t = performance.now(); for (let i = 0; i < 200; i++) { e.style.paddingRight = 12 + (i % 2) + 'px'; GGFENSTER.ordne(); } const b = f(t); e.style.paddingRight = ''; return [a, b].map(v => +v.toFixed(3)); })()")
+            ck('looking after the windows costs less than a millisecond a time', ms[1] < 1, json.dumps(ms))
             werk = J("GG.funktionen().map(w => ({ id: w.id, art: w.art, wo: w.wo || null, name: w.name }))")
             print('tools', json.dumps([w['id'] for w in werk]), flush=True)
             tafel, rot, escrot, ohne = [], [], [], []
@@ -292,6 +297,17 @@ with lib.browser() as b:
             ck('Esc closes one window at a time, the one opened last first', [len(r) for r in R] in ([2, 1, 0, 0], [1, 0, 0, 0]) and not (len(R[0]) == 2 and R[1] != R[0][:1]), json.dumps(R))
             E("HUD.setMenu(false)")
 
+            # two windows at once, one at the top and one at a side: they stand beside each other
+            rot, paare = [], 0
+            for o_ in ('sonne', 'pfade', 'jahre', 'luftbild'):
+                for s_ in ('versorgung', 'pflege', 'gaeste', 'projekte', 'listen'):
+                    frei()
+                    for i_ in (o_, s_): E(f"GG.funktionen().find(f => f.id === '{i_}').tu(); 0"); settle(5); lande()
+                    settle(4); time.sleep(0.2); m = J("({ ...MN.mass(), offen: MN.offen() })"); paare += len(m['offen']) == 2
+                    if schlecht(m): rot.append([o_, s_, schlecht(m)])
+                    if (o_, s_) in (('luftbild', 'gaeste'), ('sonne', 'versorgung')): bild(f'32_{o_}_{s_}')
+            frei(); E("GG.ansicht('vogel', { ganz: true })"); lande()
+            ck('a window at the top and one at a side stand beside each other', not rot and paare >= 16, json.dumps([paare, rot])[:900])
             # the plan with the whole garden slides beside the window and back; one moved by hand stays where it is
             GR = """(() => { const P = GAME.P, st = document.getElementById('stage'), H = st.clientHeight, W = st.clientWidth, m = P.th / H, h = MN.host().getBoundingClientRect(), r = st.getBoundingClientRect(), o = [r.left - h.left, r.top - h.top];
               const L = GPLAN.site().boundary.map(q => SITEPLAN.topBild(q[0] - P.tx, q[1] - P.ty)).map(q => [o[0] + W / 2 + q[0] / m, o[1] + H / 2 - q[1] / m]), X = L.map(q => q[0]), Y = L.map(q => q[1]); return [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)].map(Math.round); })()"""
@@ -310,7 +326,7 @@ with lib.browser() as b:
                 for q in werk:
                     if q['id'] in ('messen', 'zonen', 'musik', 'rundgang', 'tagebuch', 'verweilen', 'neu', 'schau', 'selbst'): continue
                     frei()
-                    try: oeffne(q['id']); settle(5)
+                    try: oeffne(q['id']); settle(5); lande()  # (the aerial photo flies to the plan first and opens there)
                     except Exception as ex: rot.append([q['id'], repr(ex)[:60]]); continue
                     m = J("MN.mass()")
                     if schlecht(m): rot.append([q['id'], schlecht(m)])
@@ -465,7 +481,9 @@ with lib.browser() as b:
                 if not i: fehlt.append(T['id']); continue
                 steps(2); raf(2); steps(1)
                 m = J("""(() => { const e = document.getElementById('ggeig'), b = MN.teile().ggeig; if (!b) return null;
-                  const R = e.getBoundingClientRect(), hin = [...e.querySelectorAll('button, b, small, span, p, em')].filter(q => { const r = q.getBoundingClientRect(); return r.width > 2 && r.height > 2 && (r.right > R.right + 1 || r.left < R.left - 1) && !q.closest('.gg-reihe-roll'); });
+                  // (what lies in a fold that is closed has a box as well, squeezed into half the width: not to be seen. All folds are opened once and looked at likewise)
+                  const R = e.getBoundingClientRect(), aus = () => [...e.querySelectorAll('button, b, small, span, p, em')].filter(q => { if (q.checkVisibility && !q.checkVisibility()) return false; const r = q.getBoundingClientRect(); return r.width > 2 && r.height > 2 && (r.right > R.right + 1 || r.left < R.left - 1); }),
+                    hin = aus(), zu = [...e.querySelectorAll('details:not([open])')]; for (const d of zu) d.setAttribute('open', ''); for (const q of aus()) if (!hin.includes(q)) hin.push(q); for (const d of zu) d.removeAttribute('open');
                   let S = e; for (const q of e.querySelectorAll('*')) if (q.scrollHeight > q.clientHeight + 3 && /auto|scroll/.test(getComputedStyle(q).overflowY)) { S = q; break; }
                   return { b, roll: S.scrollHeight - S.clientHeight, aus: hin.slice(0, 2).map(q => q.textContent.trim().slice(0, 40)), name: (e.querySelector('.gg-eh') || e).textContent.trim().slice(0, 60) }; })()""")
                 if not m: rot.append([T['id'], 'no properties'])
@@ -506,9 +524,9 @@ with lib.browser() as b:
             frei()
             k = J("GBAU.addGroup('frei-podest', -3, -14, 270)")[0]; settle(4)
             E("GG.ansicht('vogel', { x: -3, y: -14, r: 14, fokus: null })"); lande(); E(f"GG.waehle('bau', {k})"); lande(); E(f"void GGFREI.oeffne({k})"); settle(8); lande()
-            m = J("MN.mass(true)"); bild('96_baukasten')
-            pg.keyboard.press('Escape'); settle(4); offen = E("GGFREI.id || 0"); pg.keyboard.press('Escape'); settle(3)
-            ck('the kit: its bar stands between the library and the properties, Esc closes it', 'ggfrei' in m['t'] and not schlecht(m) and not offen and not E("!!HUD.open"), json.dumps([schlecht(m), m['zu'], m['t'].get('ggfrei'), offen]))
+            m = J("({ ...MN.mass(true), bib: GG.bibliothek.offen })"); bild('96_baukasten')
+            pg.keyboard.press('Escape'); settle(4); offen = E("GGFREI.id || 0"); pg.keyboard.press('Escape'); settle(5); b3 = E("GG.bibliothek.offen")
+            ck('the kit: its bar stands beside the properties, the library is folded and back afterwards, Esc closes it', 'ggfrei' in m['t'] and not m['bib'] and b3 and m['zu'] < 0.5 and not schlecht(m) and not offen and not E("!!HUD.open"), json.dumps([schlecht(m), m['zu'], m['bib'], b3, m['t'].get('ggfrei'), offen]))
             E(f"GBAU.remove && GBAU.remove({k}); HUD.setMenu(false); 0"); settle(3)
 
         if teil('schmal'):
@@ -523,6 +541,8 @@ with lib.browser() as b:
                 ck(f'{w} x {h}: the bar and the lever fit, nothing lies on anything, the library ' + ('waits folded' if w < 900 else 'is open'), ok and a['bib'] == (w >= 900),
                    json.dumps([a['bib'], a['leiste'], a['hebel'], schlecht(a), s['leiste'], s['hebel'], schlecht(s), a['zu'], s['zu']]))
             groesse(W, H)
+        f = J("window.MNF.filter(t => /TypeError|ReferenceError|RangeError/.test(t))")
+        ck('nothing in the workplace throws, not even inside a tick', not f, json.dumps([len(f), f[:2]]))
     except Exception as ex:
         import traceback; traceback.print_exc()
         ck('section ran: natur_menue', False, repr(ex)[:400])

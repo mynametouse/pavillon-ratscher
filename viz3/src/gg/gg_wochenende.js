@@ -38,6 +38,7 @@ export const GGWOCHE = (() => {
     heute: '', // tests: another day than today
     was: [], // the keys of what is built, the most important first
     ab: {}, // key → { i (index of the step), rest, vorab, bereit }
+    bis: 0, // the last day that stands in the diary (days since 1970): what comes begins after it
     eigen: true, // timber from one's own saw
     falt: { klaeren: true, kaufen: false },
     H: null, // the hours of the forecast
@@ -70,7 +71,8 @@ export const GGWOCHE = (() => {
     for (const it of GBAU.state.items) {
       const B = safe(() => GBAU.built(it), null),
         st = GBPROJ.standOf(it);
-      if (!B || !B.facts || st === 'gebaut') continue;
+      // (a chair, a lantern, a cushion is set down, not built)
+      if (!B || !B.facts || st === 'gebaut' || it.typ === 'ding') continue;
       const T = safe(() => GGTAGEBUCH.fuerBau({ art: 'bau', id: it.id }), null);
       L.push({
         key: E + ':' + it.id,
@@ -80,7 +82,8 @@ export const GGWOCHE = (() => {
         B,
         jahr: GBPROJ.jahrOf(it, J),
         idee: st === 'idee',
-        std: GBPROJ.arbeit(B),
+        // (only to sort them: the hours of fifty things would be fifty work plans)
+        gross: (B.facts.geschlossen ? 100 : B.facts.kind === 'offen' ? 50 : 0) + (B.facts.grund || B.o.w * B.o.d || 0),
         war: (T && T.S && T.S.stunden) || 0, // hours in the diary
       });
     }
@@ -90,7 +93,7 @@ export const GGWOCHE = (() => {
       if (G.length > 1) q.name = `${q.B.facts.name} ${G.indexOf(q) + 1}`;
     }
     // what was begun first, then what stands next in the years, the larger ones before the small
-    return L.sort((a, b) => (b.war > 0) - (a.war > 0) || a.idee - b.idee || a.jahr - b.jahr || b.std - a.std);
+    return L.sort((a, b) => (b.war > 0) - (a.war > 0) || a.idee - b.idee || a.jahr - b.jahr || b.gross - a.gross);
   }
   // steps and shopping list of a thing: its work plan, or a few honest steps where it has none (kept as long as the thing stays as it is)
   const PL = new WeakMap();
@@ -102,7 +105,7 @@ export const GGWOCHE = (() => {
       const P = GBHEFT.positionen(W);
       p = { W, E: safe(() => GBHEFT.einkauf(q.B, W, P, GBHEFT.saege(P)), null) };
     } else {
-      const A = R.ohnePlan(q.typ, q.name, q.std),
+      const A = R.ohnePlan(q.typ, q.name, GBPROJ.arbeit(q.B), q.B),
         L = safe(() => GBLISTE.rows(q.B), null),
         z = (r, holz) => ({
           was: r.bez.replace(/ \(.*?\)$/, ''),
@@ -135,6 +138,7 @@ export const GGWOCHE = (() => {
     if (!v) return;
     U.was = Array.isArray(v.was) ? v.was.filter(k => typeof k === 'string').slice(0, 5) : [];
     U.eigen = v.eigen !== false;
+    U.bis = Number.isInteger(v.bis) ? v.bis : 0;
     for (const [k, a] of Object.entries(v.ab || {})) if (a && Number.isInteger(a.i) && a.i >= 0) U.ab[k] = a;
   }
   function merke() {
@@ -143,11 +147,11 @@ export const GGWOCHE = (() => {
     // (steps of things that are gone are forgotten, those of other drafts stay)
     for (const [k, a] of Object.entries(U.ab)) if (da.has(k) || !k.startsWith(GBAU.state.entw.cur + ':')) ab[k] = a;
     U.ab = ab;
-    SAVE.set(KEY, { v: 1, was: U.was, eigen: U.eigen, ab });
+    SAVE.set(KEY, { v: 1, was: U.was, eigen: U.eigen, bis: U.bis, ab });
   }
   // ---------------- the weather of these days ----------------
   function lade() {
-    const we = R.wochenenden(heute(), U.i + 1)[U.i],
+    const we = R.wochenenden(heute(), U.i + 1, U.bis)[U.i],
       h = R.zahl(heute()),
       a = we.tage[0].n - 1,
       b = we.tage[we.tage.length - 1].n + 1;
@@ -192,7 +196,7 @@ export const GGWOCHE = (() => {
       U.was = [alle[0].key];
     }
     const c = GGTRUPP.wahl(),
-      WE = R.wochenenden(heute(), U.i + JAHR),
+      WE = R.wochenenden(heute(), U.i + JAHR, U.bis),
       we = WE[U.i],
       kalender = GPLAN.ready ? safe(() => GPKALENDER.monat(GPLAN.entries(), we.tage[0].m), null) : null,
       vor = L.map(q => {
@@ -206,12 +210,14 @@ export const GGWOCHE = (() => {
       k = K[U.i],
       D = R.blatt({ ...o, we, eigen: U.eigen, kalender, heute: R.zahl(heute()), vor: k ? k.vor : [] });
     D.vor0 = vor;
+    D.vor = k ? k.vor : [];
+    D.o = o;
     D.dinge = k ? k.vor.map(v => v.q) : [];
     D.fertigSchon = !!vor.length && !k;
     D.fertig = '';
     if (F && k && F.we.id !== we.id) {
       const a = F.we.tage[0];
-      D.fertig = `Nur an Wochenenden gebaut, steht „${vor[0].name}“ am Wochenende ab ${a.d}. ${R.MO[a.m - 1]}${a.y !== we.tage[0].y ? ' ' + a.y : ''}${F.ruht > 1 && F.grund ? `. Dazwischen ruht es an ${F.ruht} Wochenenden: ${F.grund}` : ', wenn es trocken bleibt.'}`;
+      D.fertig = `Nur an Wochenenden gebaut, ist „${vor[0].name}“ am Wochenende ab ${a.d}. ${R.MO[a.m - 1]}${a.y !== we.tage[0].y ? ' ' + a.y : ''} fertig${F.ruht > 1 && F.grund ? `. Dazwischen ruht es an ${F.ruht} Wochenenden: ${F.grund}` : ', wenn es trocken bleibt.'}`;
     } else if (!F && k) D.fertig = `Nur an Wochenenden gebaut, dauert „${vor[0].name}“ länger als ein Jahr.`;
     U.ms = performance.now() - t0;
     return (U.D = D);
@@ -223,7 +229,9 @@ export const GGWOCHE = (() => {
       `<svg class="gg-ic" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d < 0 ? 'M9.8 3 4.8 8l5 5' : 'M6.2 3l5 5-5 5'}"/></svg>`;
   function wasHtml(D) {
     const viele = D.vor0.length > 1,
-      rest = U.alle.filter(q => !D.vor0.some(v => v.q.key === q.key));
+      rest = U.alle
+        .filter(q => !D.vor0.some(v => v.q.key === q.key))
+        .sort((a, b) => a.name.localeCompare(b.name, 'de', { numeric: true }));
     return (
       D.vor0
         .map((v, k) => {
@@ -255,7 +263,7 @@ export const GGWOCHE = (() => {
         `<details class="gg-wo-falt" data-wo-falt="${k.id}"${U.falt[k.id] ? ' open' : ''}><summary><span>${esc(k.titel)}</span>${k.wert ? `<i>${esc(k.wert)}</i>` : ''}</summary>${BL.kasten(k)}</details>`;
     let h =
       `<div class="gg-wo-wann"><button type="button" class="gg-sq sm" data-wo="frueher" aria-label="Ein Wochenende früher" title="Ein Wochenende früher"${U.i ? '' : ' disabled'}>${PFEIL(-1)}</button>` +
-      `<div><b>${esc(we.text)}</b><small>${esc([U.i === 1 ? 'Nächstes Wochenende' : '', we.fest].filter(Boolean).join(' · '))}</small></div>` +
+      `<div><b>${esc(we.text)}</b><small>${esc(we.fest)}</small></div>` +
       `<button type="button" class="gg-sq sm" data-wo="spaeter" aria-label="Ein Wochenende später" title="Ein Wochenende später"${U.i < 40 ? '' : ' disabled'}>${PFEIL(1)}</button></div>`;
     if (!D.vor0.length)
       return (
@@ -296,8 +304,9 @@ export const GGWOCHE = (() => {
     U.html = h + f;
     const I = U.el.querySelector('.gg-inhalt'),
       y = I.scrollTop;
-    U.el.querySelector('header>b').textContent =
-      U.i === 0 ? 'Dieses Wochenende' : U.i === 1 ? 'Nächstes Wochenende' : 'Ein späteres Wochenende';
+    U.el.querySelector('header>b').textContent = /^(Dieses|Nächstes)/.test(D.we.name)
+      ? D.we.name
+      : 'Ein späteres Wochenende';
     I.innerHTML = h;
     I.scrollTop = y;
     U.el.querySelector('footer').innerHTML = f;
@@ -427,14 +436,18 @@ export const GGWOCHE = (() => {
       grad: Math.round(t.wetter.tmax),
     };
   }
-  // Sunday evening: a page of the diary per building with its steps and hours; what comes next begins after them
+  // in the evening: a page of the diary per building with its steps and hours; what comes next begins after them. On Saturday evening only Saturday is done
   async function insBuch() {
     const D = U.D;
     if (!D || !D.P) return;
     const h = R.zahl(heute()),
-      T = D.tage.map(t => t.n).filter(n => n <= h),
-      tag = R.tagVon(T.length ? T[T.length - 1] : D.tage[0].n).iso,
-      L = D.P.vor.map((v, i) => ({ v, q: D.dinge[i] })).filter(e => e.v.nrn.length);
+      T = D.tage.filter(t => t.n <= h);
+    if (!T.length) return;
+    const V = T.length < D.tage.length ? R.bisTag(D.P, D.vor, T[T.length - 1].n) : D.P.vor,
+      tag = T[T.length - 1].iso,
+      L = V.map((v, i) => ({ v, q: D.dinge[i] })).filter(e => e.v.nrn.length);
+    U.bis = T[T.length - 1].n;
+    U.i = 0;
     for (const { v, q } of L)
       U.ab[q.key] = {
         i: v.bis,

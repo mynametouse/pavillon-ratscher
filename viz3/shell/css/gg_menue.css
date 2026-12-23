@@ -101,9 +101,12 @@ body[data-gg="1"]:not([data-ggschnell="1"]) #p-3d:has(>#ggpop:not([hidden])):has
 
 /* ---- a click on the name folds the properties to this one line ---- */
 #ggeig .gg-eh>div{cursor:pointer}
-#ggeig .gg-eh>div>b::after{content:"";display:inline-block;width:6px;height:6px;margin:0 3px 3px 9px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg)}
+#ggeig .gg-eh>div{row-gap:2px}
+/* (out of the line, in a place kept free at its end: after a long name it stood alone on a line of its own) */
+#ggeig .gg-eh>div>b{padding-right:20px}
+#ggeig .gg-eh>div>b::after{content:"";position:absolute;width:6px;height:6px;margin:4px 0 0 9px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg)}
 #ggeig .gg-eh>div:hover>b::after{border-color:var(--ink)}
-#ggeig.klein .gg-eh>div>b::after{margin-bottom:1px;transform:rotate(-45deg)}
+#ggeig.klein .gg-eh>div>b::after{margin-top:6px;transform:rotate(-45deg)}
 #ggeig.klein .gg-eb>.gg-teil:not(:has(>.gg-eh)),#ggeig.klein .gg-teil>:not(.gg-eh){display:none}
 #ggeig.klein .gg-eh{margin:0}
 
@@ -150,3 +153,7 @@ body[data-ggfl="1"] #ggbib,body[data-ggfl="1"] .gg-griff-schnell{display:none!im
 @media (max-width:1250px){.gg-schau-uhr{display:none}}
 @media (max-width:1180px){.gg-schau-tasten .gle-knopf{display:none!important}}
 @media (min-width:901px) and (max-width:1060px){.gg-schau-tasten{flex-wrap:wrap}}
+
+/* ---- the windows at the top stand between the panels at the sides, however wide these are (gg_fenster.js measures them: --gg-lw, --gg-rw) ---- */
+body[data-gg="1"] #p-3d#p-3d>:is(.gg-sonne-pan,.gg-pfade-pan,#ggjahr){left:var(--gg-lw,324px);top:72px}
+body[data-gg="1"] #p-3d#p-3d>:is(.gg-luft-pan,#ggjahre){left:var(--gg-lw,324px);right:var(--gg-rw,12px);top:72px;margin-inline:auto;transform:none;max-width:calc(100% - var(--gg-lw,324px) - var(--gg-rw,12px))}

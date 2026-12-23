@@ -5,7 +5,7 @@
 //   typ      the catalogue's type, or a list of them; wenn(o): only with these options of the thing (o with its defaults)
 //   name     as people call it
 //   tut      what it does: 'rasen' | 'giessen' | 'jaeten' | 'ernten' | 'laub' | 'lueften' | 'tiere' – the first one gives the hours in the week's plan
-//   spart(c) → { <work>: hours a year } less than without it, by the works of pf_aufwand.js (rasen, kanten, giessen, beet, gemuese, ernten, laub, lueften,
+//   spart(c) → { <work>: hours a year } less than without it, by the works of pf_werte.js ARBEIT (rasen, kanten, giessen, stauden, gemuese, ernten, laub, lueften,
 //            tiere …); a minus is work that comes with it.   c = { h: { rasen: 24 … } hours a year as the garden stands, m2: { rasen, beet, gemuese, laub … },
 //            n: { obst … }, hat('giessuhr'): is there such a device too, o: the device's options, fl: the m² it looks after when the plan knows them, zahl: how many of them there are }
 //   wh       watt hours on a day it works, a number or o => number         liter   litres on such a day, the same way

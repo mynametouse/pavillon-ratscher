@@ -122,7 +122,7 @@ test('devices take their share, never all of it, and are work themselves', () =>
     );
     assert.ok(G.preis[0] <= G.preis[1] && (G.quelle === 'angenommen' || G.quelle.length), key);
     const S = G.spart({
-      h: { rasen: 20, giessen: 10, stauden: 8, gemuese: 8, ernten: 6, laub: 5, lueften: 4 },
+      h: { rasen: 20, giessen: 10, stauden: 8, beet: 8, gemuese: 8, ernten: 6, laub: 5, lueften: 4 },
       m2: { rasen: 500, giessen: 20 },
       n: {},
       hat: () => false,
@@ -131,7 +131,9 @@ test('devices take their share, never all of it, and are work themselves', () =>
       zahl: 1,
       wer: 'wochenende',
     });
-    for (const [k, v] of Object.entries(S)) assert.ok(PFWERT.ARBEIT[k] && Number.isFinite(v), `${key}: ${k}`);
+    // („beet“ is the contract's word for „stauden“)
+    for (const [k, v] of Object.entries(S))
+      assert.ok((k === 'beet' || PFWERT.ARBEIT[k]) && Number.isFinite(v), `${key}: ${k}`);
   }
 });
 
@@ -171,6 +173,9 @@ test('the week: the mower never at dusk, in the rain or on a Sunday, the sprinkl
       c = J(3)[3];
     assert.ok(a[1] <= b1[0] && c[0] === a[0] && c[1] === b1[1], JSON.stringify([a, b1, c]));
     assert.deepEqual(J(3)[1], J(2)[1], 'without the sprinkler only for the drip line');
+    // the list is one's own: what a page adds to it is gone the next time
+    PFPLAN.woche(7).push({ id: 0, name: 'Fensteröffner' });
+    assert.equal(PFPLAN.woche(7).length, 4);
     const di = new Date(Date.UTC(2026, 6, 7)); // a Tuesday in July
     assert.ok(PFPLAN.fuer(1, di, 11).an);
     assert.match(PFPLAN.fuer(1, di, 22).warum, /Igel/);

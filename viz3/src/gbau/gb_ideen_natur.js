@@ -685,6 +685,8 @@ export const GBIDNATUR = X => {
           c = Math.min(c, N.randD(g.L, x, y, true) - g.b);
         }
         for (const o of site.orte || []) c = Math.min(c, Math.hypot(x - o.x, y - o.y) - o.r - 0.4);
+        // (v25-stimmig: a lawn stops before the hazel and elder of today, a meadow grows on under them)
+        if (typ === 'rasen') for (const b of site.busch || []) c = Math.min(c, Math.hypot(x - b[0], y - b[1]) - 0.8);
         A[j * nx + i] = c;
       }
     const lies = (x, y) => {
@@ -873,6 +875,8 @@ export const GBIDNATUR = X => {
       n = B.length - 1,
       ok = p => {
         const k = L.idx(p[0], p[1]);
+        // (v25-stimmig, o.busch: where shrubs of today stand the hedge is there already)
+        if (o.busch && (L.site.busch || []).some(b => Math.hypot(b[0] - p[0], b[1] - p[1]) < o.b / 2 + 1)) return false;
         return E.klar(p[0], p[1]) >= o.b / 2 + 0.25 && k >= 0 && !(W.gang && W.gang[k]) && !(L.blk[k] & BIT.STAMM);
       },
       pkt = [];
@@ -988,7 +992,7 @@ export const GBIDNATUR = X => {
         const d = Math.min(...S.map(s => Math.hypot(s.x - p[0], s.y - p[1])));
         return d > 18 ? -Infinity : -d + 6 * (1 - feld(W, 'ruhe', p[0], p[1]));
       },
-      { innen: 1.1, welle: 0.45, b: 0.7, minL: 4, maxL: 12, luecke: 3 }
+      { innen: 1.1, welle: 0.45, b: 0.7, minL: 4, maxL: 12, luecke: 3, busch: true }
     );
     let lang = 0;
     for (const t of T) {

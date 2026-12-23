@@ -17,7 +17,7 @@ import { GBKARTEN } from '../gbau/gb_karten.js';
 import { GBSTAUDE } from '../gbau/gb_staude.js';
 import { GB3D } from '../gbau/gb_3d.js';
 export const GGPFBILD = (() => {
-  const U = { an: false, alt: null, m: 0, gras: '', cm: 0, mahd: 0, nah: true };
+  const U = { an: false, alt: null, m: 0, gras: '', cm: 0, mahd: 0, nah: true, beete: null };
   const safe = (f, d) => {
     try {
       return f();
@@ -225,6 +225,12 @@ export const GGPFBILD = (() => {
     W2.zeile = null;
     markDirty(true);
   }
+  // the beds as they are on the day shown. Asked for again now and then: the season builds them anew some frames later
+  function beete() {
+    if (!U.beete) return;
+    for (const [id, w] of U.beete) if (typeof id === 'number') welk(id, w);
+    for (const id of [...WELK.keys()]) if (!U.beete.has(id)) frisch(id);
+  }
   // ---------------- on, off ----------------
   function zeig(Z, o) {
     if (!Z) return weg();
@@ -236,15 +242,14 @@ export const GGPFBILD = (() => {
     }
     safe(() => monat(o.m));
     safe(() => gras(Z.gras, Z.robo, o.gebiete));
-    safe(() => {
-      for (const [id, w] of Z.beete) if (typeof id === 'number') welk(id, w);
-      for (const id of [...WELK.keys()]) if (!Z.beete.has(id)) frisch(id);
-    });
+    U.beete = Z.beete;
+    safe(beete);
     markDirty();
   }
   function weg() {
     if (!U.an) return false;
     U.an = false;
+    U.beete = null;
     for (const id of [...WELK.keys()]) safe(() => frisch(id));
     WELK.clear();
     for (const m of STOFF.values()) m.dispose();
@@ -274,8 +279,12 @@ export const GGPFBILD = (() => {
     return true;
   }
   // (the table is written anew when the calendar turns)
+  let bild = 0;
   KERN.tick(() => {
-    if (U.an) halm();
+    if (U.an) {
+      halm();
+      if (++bild % 15 === 0) safe(beete);
+    }
     if (W2.L.length) safe(wachsen);
   }, 'gg_pflege_bild');
   window.addEventListener('pagehide', () => {

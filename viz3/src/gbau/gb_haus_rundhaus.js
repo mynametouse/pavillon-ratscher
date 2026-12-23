@@ -1270,8 +1270,9 @@ export const HRUNDHAUS = (() => {
         'bunt',
         'nuss',
         [
-          [-ro, ty * 0.6, zR - 0.1],
-          [ro, ty * 0.6, zR - 0.1],
+          // (v25-sinn: right above the lamp, from rim to rim)
+          [-Math.sqrt(ro * ro - ty * ty), ty, zR - 0.115],
+          [Math.sqrt(ro * ro - ty * ty), ty, zR - 0.115],
         ],
         0.014,
         7
@@ -1715,7 +1716,7 @@ export const HRUNDHAUS = (() => {
           fehler: 'Eine Seite zuerst fertig machen. Der Ring wandert und die letzten Stangen passen nicht mehr.',
           sicher: 'Unter dem Kegel steht niemand, solange das Gerüst abgesenkt wird.',
           werkzeug: ['Stechbeitel', AS, 'Leiter', 'Gerüst'],
-          material: [`${q.nS} Stangen Ø 14 cm`, 'Holzbauschrauben'],
+          material: [`${q.nS} Stangen Ø 14 cm`, `${q.nS * 2} Holzbauschrauben 8 × 200`],
           min: 600,
           leute: 4,
           aus: [['Rundholzsparren', 'Sparren', { je: 2 }]],

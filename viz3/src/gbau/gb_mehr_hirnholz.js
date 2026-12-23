@@ -1218,7 +1218,7 @@ export const HIRNHOLZ = (() => {
           st: [
             [0, 1.06],
             [1.1, 0.98],
-            [2.33, 0.9],
+            [Math.hypot(sp - 0.06, zb + 0.1), 0.9], // (v25-sinn: up to the beam, however wide the legs stand)
           ],
           k: 180 + s * 2 + t,
         });
@@ -1727,9 +1727,11 @@ export const HIRNHOLZ = (() => {
       // a hearth of brick: two cheeks and a back, a slab of steel on top
       K.phase(1);
       const t = 0.115,
-        m = 'klinker';
+        m = 'klinker',
+        // v25-sinn: in a curve only as wide as its narrower end – plate and brick stood in the wooden post of the neighbour
+        hs = hw * Math.min(1, vf, hf);
       for (const q of [-1, 1])
-        bt(m, [q * (hw - t / 2 - 0.01), yh + 0.04, zk / 2], [q * (hw - t / 2 - 0.01), yv - 0.04, zk / 2], [t, zk], {
+        bt(m, [q * (hs - t / 2 - 0.01), yh + 0.04, zk / 2], [q * (hs - t / 2 - 0.01), yv - 0.04, zk / 2], [t, zk], {
           bt: 'Herdmauer',
           ph: 1,
         });
@@ -1789,7 +1791,7 @@ export const HIRNHOLZ = (() => {
       }
       H.fertig();
       // the plate with its two rings, a grate beside; the pipe behind
-      bt('ofen', [-hw + 0.01, 0, zk + 0.012], [hw - 0.01, 0, zk + 0.012], [TIEF - 0.03, 0.024], {
+      bt('ofen', [-hs + 0.01, 0, zk + 0.012], [hs - 0.01, 0, zk + 0.012], [TIEF - 0.03, 0.024], {
         bt: 'Herdplatte',
         ph: 2,
       });
@@ -1799,12 +1801,22 @@ export const HIRNHOLZ = (() => {
       ])
         for (const f of [1, 0.66, 0.33])
           hoch('stahl', r * f, x, y, zk + 0.024, zk + 0.0255 + (1 - f) * 0.001, 2, 'Herdplatte', { seg: 18 });
-      hoch('ofen', 0.065, 0, yh + 0.1, zk + 0.02, 2.35, 3, 'Rauchrohr', { seg: 16 });
-      hoch('ofen', 0.12, 0, yh + 0.1, 2.4, 2.44, 3, 'Rauchrohr', { seg: 16, r2: 0.13 });
+      // v25-sinn: under the little roof the pipe goes through it and 50 cm on – it ended a hand's breadth below the boards –, in a sleeve, a sheet of steel
+      // below the boards
+      const D = o.dachUeber,
+        [rx, ry] = P3(0, yh + 0.1, 0),
+        zd = D && rx > D.x0 - 0.2 && rx < D.x1 + 0.2 && ry > D.yh - 0.2 && ry < D.yv + 0.2 ? D.z(ry) + 0.27 : 0,
+        ze = zd ? zd + 0.5 : 2.35;
+      hoch('ofen', 0.065, 0, yh + 0.1, zk + 0.02, ze, 3, 'Rauchrohr', { seg: 16 });
+      hoch('ofen', 0.12, 0, yh + 0.1, ze + 0.05, ze + 0.09, 3, 'Rauchrohr', { seg: 16, r2: 0.13 });
+      if (zd) {
+        hoch('zink', 0.17, 0, yh + 0.1, zd - 0.01, zd + 0.05, 3, 'Dachdurchführung', { seg: 16, r2: 0.09 });
+        hoch('zink', 0.19, 0, yh + 0.1, zd - 0.048, zd - 0.042, 3, 'Dachdurchführung', { seg: 16 });
+      }
       for (const q of [0, 1, 2]) {
         const w = (q / 3) * 6.283;
         const p = [0.06 * Math.cos(w), yh + 0.1 + 0.06 * Math.sin(w)];
-        bt('ofen', [p[0], p[1], 2.33], [p[0] * 1.2, p[1] + 0.012 * Math.sin(w), 2.41], [0.008, 0.008], {
+        bt('ofen', [p[0], p[1], ze - 0.02], [p[0] * 1.2, p[1] + 0.012 * Math.sin(w), ze + 0.06], [0.008, 0.008], {
           bt: 'Rauchrohr',
           ph: 3,
           bg: N,
@@ -2302,28 +2314,49 @@ export const HIRNHOLZ = (() => {
     }
     return { L, A: Ar };
   }
+  // the roof on two posts behind the kitchen: its edges and how high its beams lie at y
+  function dachMass(T0, L) {
+    const G = L.filter(C => Math.abs(C.w) < 1e-6 || C.bogen),
+      x0 = Math.min(...G.map(C => C.x - C.b / 2)) - 0.25,
+      x1 = Math.max(...G.map(C => C.x + C.b / 2)) + 0.25,
+      yk = Math.min(...G.map(C => C.y)) - TIEF / 2,
+      yp = yk - 0.12,
+      tan = Math.tan((9 * Math.PI) / 180),
+      zP = 2.3;
+    return {
+      x0,
+      x1,
+      yp,
+      yv: yp + (T0.form2 === 'bogen' ? 2.1 : 1.75),
+      yh: yp - 0.55,
+      tan,
+      zP,
+      z: y => zP + (y - yp) * tan,
+    };
+  }
   function kueche(K, T0, o, B) {
     const { L, A: Ar } = reihe(T0, o),
-      H = kk(K, o, 47);
-    L.forEach((C, i) => modul(K, H, C, Ar[i], o, i + 1));
+      H = kk(K, o, 47),
+      // v25-sinn: the little roof over it, known before the stove gets its pipe
+      D = o.dach2 === 'mit' ? dachMass(T0, L) : null,
+      R = Ar.flatMap((a, i) => {
+        const C = L[i];
+        return a === 'holz' && D
+          ? [[C.x + Math.sin(C.w) * (TIEF / 2 - 0.1), C.y - Math.cos(C.w) * (TIEF / 2 - 0.1)]]
+          : [];
+      });
+    L.forEach((C, i) => modul(K, H, C, Ar[i], D ? { ...o, dachUeber: D } : o, i + 1));
     H.fertig();
     B.top = o.regal !== 'ohne' && Ar.some(a => a === 'arbeit' || a === 'spuele') ? 1.86 : ZA;
     if (Ar.includes('holz')) B.top = 2.44;
     const nH = Ar.filter(a => a !== 'holz').length,
       lauf = r1(L.reduce((s, C, i) => s + (Ar[i] === 'holz' ? 0 : C.b), 0));
     // ---- a roof on two posts: they stand behind the kitchen, the beams reach forward, braces hold them ----
-    if (o.dach2 === 'mit') {
-      const G = L.filter(C => Math.abs(C.w) < 1e-6 || C.bogen),
-        x0 = Math.min(...G.map(C => C.x - C.b / 2)) - 0.25,
-        x1 = Math.max(...G.map(C => C.x + C.b / 2)) + 0.25,
-        yk = Math.min(...G.map(C => C.y)) - TIEF / 2,
-        yp = yk - 0.12,
-        yv = yp + (T0.form2 === 'bogen' ? 2.1 : 1.75),
-        yh = yp - 0.55,
-        tan = Math.tan((9 * Math.PI) / 180),
-        zP = 2.3,
-        zB = y => zP + (y - yp) * tan;
-      const px = [x0 + 0.45, x1 - 0.45];
+    if (D) {
+      const { x0, x1, yp, yv, yh, tan, zP, z: zB } = D,
+        // (posts, beams and purlins keep a hand's breadth from the hot pipe)
+        weg = (v, k, m) => R.reduce((q, p) => (Math.abs(q - p[k]) < m ? p[k] + (q < p[k] ? -m : m) : q), v);
+      const px = [weg(x0 + 0.45, 0, 0.26), weg(x1 - 0.45, 0, 0.26)];
       for (const [i, x] of px.entries()) {
         K.phase(2);
         K.teil('Dachpfosten', i);
@@ -2356,7 +2389,7 @@ export const HIRNHOLZ = (() => {
       }
       const np = 5;
       for (let i = 0; i < np; i++) {
-        const y = mix(yh + 0.06, yv - 0.06, i / (np - 1)),
+        const y = weg(mix(yh + 0.06, yv - 0.06, i / (np - 1)), 1, 0.23),
           z = zB(y) + 0.16;
         K.stab('holz', [x0, y, z + 0.04], [x1, y, z + 0.04], [0.06, 0.08], { ph: 2, bt: 'Pfette', bg: String(i) });
       }
@@ -2392,6 +2425,7 @@ export const HIRNHOLZ = (() => {
       K.phase(3);
       K.fl('Garten', 'Dielen Lärche 2,4 cm für das Küchendach', r1((x1 - x0) * (yv - yh)), 'm²');
       K.fl('Garten', 'Stehfalzblech für das Küchendach', r1((x1 - x0) * (yv - yh)), 'm²');
+      if (R.length) K.fl('Garten', 'Ofenrohr doppelwandig mit Dachdurchführung und Regenhaube', 1.2, 'm'); // v25-sinn
     }
     // ---- the list ----
     K.phase(1);

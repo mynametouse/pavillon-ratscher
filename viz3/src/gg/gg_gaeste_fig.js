@@ -15,6 +15,8 @@ import { canonBone, decodeClip } from '../core/rig.js';
 import { BLOBS } from '../npc/npc.js';
 import { boneTurn, CHL, fsAdd, prepModel } from '../npc/npc_real.js';
 import { GGGADING as DING } from './gg_gaeste_dinge.js';
+import { GGGAGESICHT as GESICHT } from './gg_gaeste_gesicht.js';
+import { GBGAMIENE as MIENE } from '../gbau/gb_gaeste_miene.js';
 export const GGGAFIG = (() => {
   const S = { da: 0, geladen: 0, posen: 0, err: '' };
   const CH = window.CHARMAN || {},
@@ -574,6 +576,7 @@ export const GGGAFIG = (() => {
     model.traverse(o => {
       if (o.isSkinnedMesh) o.frustumCulled = true;
     });
+    const gesicht = GESICHT.neu(model);
     const sv = new Map(),
       geh = (set.walk && set.walk.speed ? set.walk.speed : 1.25) * s,
       renn = (set.jog && set.jog.speed ? set.jog.speed : 2.6) * s;
@@ -651,6 +654,9 @@ export const GGGAFIG = (() => {
       fsOn: false,
       walker: {},
       naehe: 1e9,
+      gesicht,
+      spricht: 0, // until when he says something, laughs (F.s): the face goes with it
+      lacht: 0,
       // a: the guest as gbau/gb_gaeste_rein.js has him; z: the ground under him
       zeige(a, z, dt, F) {
         const da = !a.drin && a.zust !== 'draussen' && a.zust !== 'weg';
@@ -739,6 +745,7 @@ export const GGGAFIG = (() => {
         sv.clear();
         mixer.update(t);
         const haelt = a.traegt && !faehrt && !sitzt && p !== 'kniet';
+        if (gesicht && d > 14) gesicht.ruhe();
         if (d > 40 || (d > 22 && !p && !haelt)) {
           for (const e in HAT) HAT[e].o.visible = false;
           hoch *= 0.5;
@@ -850,6 +857,11 @@ export const GGGAFIG = (() => {
         boneTurn(sv, _q, B.Neck, 0, 1, 0, -kopf * 0.4);
         boneTurn(sv, _q, B.Head, 0, 1, 0, -kopf * 0.6);
         if (essen > 0.3 && !p) boneTurn(sv, _q, B.Head, 1, 0, 0, essen * 0.12);
+        // ---- the face, for whoever is near enough to be seen
+        if (!gesicht || d > 14) return;
+        const redet = a.redet || p === 'redet' || F.s < fig.spricht;
+        const W1 = MIENE.wunsch(a, F, p, { spricht: redet, lacht: F.s < fig.lacht, isst, essen });
+        gesicht.zeige(W1, t, sv, d < 4 && !laeuft ? 0 : MIENE.blick(F.s, a.i));
       },
     };
     g.visible = false;

@@ -68,6 +68,7 @@ with lib.browser() as b:
         # from the workshop's own book into the garden mode: the workshop is chosen there
         E("WUI.book(true)")
         raf(2)
+        lib.page_shot(pg, OUT, 'a_buch')
         click('#werkbuch .um')
         steps(6)
         raf(2)
@@ -199,6 +200,9 @@ with lib.browser() as b:
         lib.shot(pg, OUT, 'b3_umgestellt')
         c1 = J("WST.calls()")
         print('note Zeichenaufrufe', c0, c1, flush=True)
+        # what draws copies of the nets (render/farb_buendel.js) has let go of the machines that were taken out: none is drawn in both places
+        d = J("(() => { const L = []; BUILD.werkstatt.root.traverse(o => { const g = o.isMesh && o.userData.wsOrt && o.geometry, t = g && window.FARBBUENDEL && FARBBUENDEL.teil(o); const n = g && (g.index || g.attributes.position).count; if (t && t.ni !== n) L.push([o.name, t.ni, n]); }); return L; })()")
+        ck('a machine that was moved is not drawn where it stood any more', d == [], json.dumps(d))
         ck('taken apart it costs at most 130 calls more', c1[0] - c0[0] <= 130, json.dumps([c0, c1]))
         n = J("GBAU.state.best")
         E("GG.verlauf.zurueck()")
@@ -300,6 +304,13 @@ with lib.browser() as b:
         steps(2)
         lib.page_shot(pg, OUT, 'f1_halle_offen')
         ck('it stays open while the pieces are set anew', J(DACH) == [True, True], json.dumps(J(DACH)))
+        # the hall moved and turned: what stands in it goes along
+        r = J("""(() => { const H = () => GBAU.state.items.find(WPLATZ.istBau),
+          K = WPLATZ.liste().filter(E => !E.weg && WPREIN.innen([E.x, E.y], WPLATZ.gebaeude().innen[0])).map(E => E.key),
+          rel = () => K.map(k => { const E = WPLATZ.eintrag(k); return WPREIN.lokal(H(), E.x, E.y); }), weit = (a, b) => Math.max(...a.map((q, i) => Math.hypot(q[0] - b[i][0], q[1] - b[i][1])));
+          const a = rel(), it = H(); GBAU.setze(it.id, { x: it.x + 1.2, y: it.y + 0.6, az: it.az + 15 }); const b = rel(); GG.verlauf.zurueck(); const c = rel();
+          return { n: K.length, mit: weit(a, b), zurueck: weit(a, c) }; })()""")
+        ck('the hall moved and turned: the machines in it go along, one step brings all back', r['n'] >= 7 and r['mit'] < 0.03 and r['zurueck'] < 1e-6, json.dumps(r))
         E("GG.waehle(null)")
         steps(3)
         ck('… and closed again when nothing is chosen', J(DACH) == [True, False], json.dumps(J(DACH)))

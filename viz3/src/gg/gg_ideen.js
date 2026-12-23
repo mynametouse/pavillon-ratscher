@@ -6,6 +6,7 @@
 import { KERN } from '../core/kern.js';
 import { COL, BUILD, DOORS } from '../core/geo.js';
 import { markDirty } from '../core/assets.js';
+import { BASE } from '../core/head.js';
 import { STREAM } from '../garden/stream_geo.js';
 import { FENCES } from '../garden/fences.js';
 import { setPhase } from '../game/walkable.js';
@@ -13,6 +14,8 @@ import { toast } from '../audio/audio.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { GBLAGE } from '../gbau/gb_lage.js';
 import { GPLAN } from '../gplan/gplan.js';
+import { GP3D } from '../gplan/gplan_3d.js'; // v25-fluss
+import { GB3D } from '../gbau/gb_3d.js'; // v25-fluss
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBIDEEN } from '../gbau/gb_ideen.js';
 import { GBIDBLICK } from '../gbau/gb_ideen_blick.js'; // v25-stimmig
@@ -845,6 +848,78 @@ export const GGIDEEN = (() => {
     const ST = GBAU.state;
     return k === ST.entw.cur ? ST.items : (ST.entw.rest[k] && ST.entw.rest[k].items) || [];
   };
+  // v25-fluss: what a garden is about to bring – buildings, beds, trees – made ahead in small bites; laid out in one go it held the page up for two seconds
+  async function vorlegen(idee, sagt) {
+    let zuletzt = performance.now();
+    const luft = async () => {
+      if (sagt && performance.now() - zuletzt > 800) {
+        zuletzt = performance.now(); // (the line stays while it goes on)
+        sagt();
+      }
+      await pause();
+    };
+    await GB3D.vorbau(idee.items, luft);
+    for (const q of idee.pflanzen || []) {
+      GP3D.vorrat(GPLAN.data.db.byId.get(q.id));
+      await luft();
+    }
+  }
+  // … and then put up a few things a picture, from the house outwards
+  // (blende, v25-erleben: all that behind the picture of the garden as it was, which dissolves when the new one stands – the options of render/blende.js bald)
+  // (v25-erleben: one garden after the other – a card clicked while a finished one still rises waits for it)
+  let zuvor = Promise.resolve();
+  const zeigeLangsam = (...a) => (zuvor = zuvor.catch(() => 0).then(() => einen(...a)));
+  async function einen(idee, wie = zeigeImRahmen, blende = null) {
+    const sagt = (n, von) => toast(von ? `Der Garten entsteht … ${n} von ${von}` : 'Der Garten entsteht …', 1500),
+      H = BUILD.bungalow && BUILD.bungalow.descs && BUILD.bungalow.descs[0] && BUILD.bungalow.descs[0].b;
+    sagt();
+    await vorlegen(idee, sagt);
+    const B = blende && window.BLENDE && window.BLENDE.halte() ? window.BLENDE : null;
+    GB3D.langsam(H ? H.c : LAGE.C);
+    let r;
+    try {
+      r = wie(idee);
+    } finally {
+      await GB3D.steige(sagt, B ? 36 : 8);
+      if (B) B.bald(blende);
+    }
+    if (R.satz) toast(R.satz, 5200);
+    R.satz = '';
+    return r;
+  }
+  // v25-erleben: … and so does a card's garden, one in a style, the next idea. dann(): what goes with it, under the same held picture. On a frozen page (tests)
+  // a card's garden is there at once, as before.
+  const WEICH = { ms: 1400, min: 0.7, max: 2.6, fertig: () => window.GGHINEIN && window.GGHINEIN.senken() },
+    KOMMT = { jetzt: null, danach: null };
+  const weich = (idee, dann) =>
+    zeigeLangsam(
+      idee,
+      i => {
+        const r = zeigeImRahmen(i);
+        if (dann && r.ok && r.entwurf) dann(); // (all eight drafts taken: the line about that stays)
+        return r;
+      },
+      WEICH
+    );
+  async function karteKommt(idee, dann, immer) {
+    if (window.FREEZE && !immer) {
+      const r = zeigeImRahmen(idee);
+      if (dann && r.ok && r.entwurf) dann();
+      return neuZeichnen();
+    }
+    KOMMT.danach = { idee, dann };
+    if (KOMMT.jetzt) return; // (one is rising: the card clicked last comes after it)
+    while ((KOMMT.jetzt = KOMMT.danach)) {
+      KOMMT.danach = null;
+      try {
+        await weich(KOMMT.jetzt.idee, KOMMT.jetzt.dann);
+      } catch (e) {
+        console.error('GGIDEEN', e);
+        R.status = 'Der Garten ist nicht gelungen – bitte noch einmal antippen.';
+      }
+      neuZeichnen();
+    }
+  }
   // show an idea in the frame: a new draft (an untouched idea shown before gives its draft back), construction phase 0, the whole
   // garden from above
   function zeigeImRahmen(idee) {
@@ -855,6 +930,7 @@ export const GGIDEEN = (() => {
     if (!r.ok || !r.entwurf) {
       R.status =
         'Alle acht Entwürfe sind belegt – einen leeren (oben auf den Buchstaben, dann „leeren“), dann legt sich die Idee hinein.';
+      GB3D.vorbauWeg(); // v25-fluss
       return r;
     }
     if (unberuehrt && alt.k !== r.entwurf && GBAU.draftClear) GBAU.draftClear(alt.k);
@@ -863,6 +939,7 @@ export const GGIDEEN = (() => {
     try {
       if (GG && GG.ansicht) GG.ansicht('vogel', { ganz: true });
     } catch (e) {}
+    if (!GB3D.steigt()) GB3D.vorbauWeg(); // v25-fluss
     // (garten-bestand V20t: the buildings by name, the small things cleared away counted)
     const K = idee.best ? Object.keys(idee.best).filter(k => !['umbau', 'oeff', 'baeume'].includes(k)) : [],
       // (garten-umbau V21u: a building moved is named so, not as gone)
@@ -878,10 +955,11 @@ export const GGIDEEN = (() => {
         ...(um.some(c => c.dach) ? ['Dächer neu gedeckt'] : []),
         ...(klein ? [klein === 1 ? 'ein kleines Ding weggeräumt' : klein + ' kleine Dinge weggeräumt'] : []),
       ];
-    toast(
-      `Idee „${idee.name}“ in Entwurf ${r.entwurf} – auf dem Garten von heute${was.length ? ', ' + undListe(was) : ''} (Bauphase 0: ${idee.best && idee.best.garage ? 'die Platte der Garage bleibt' : 'die alte Garage steht auf der Platte'}).`,
-      5200
-    );
+    // (v25-stimmig: said plainly)
+    const satz = `„${idee.name}“ liegt jetzt in Entwurf ${r.entwurf}, auf dem Garten von heute${was.length ? ': ' + undListe(was) : ''}. ${idee.best && idee.best.garage ? 'Die Platte der Garage bleibt.' : 'Die Garage bleibt auf ihrer Platte.'}`;
+    // (v25-fluss: while it rises the line below the picture counts; this one comes when it stands)
+    if (GB3D.steigt()) R.satz = satz;
+    else toast(satz, 5200);
     return r;
   }
   const neuZeichnen = () => {
@@ -942,8 +1020,7 @@ export const GGIDEEN = (() => {
         6
       );
       R.status = `${nm}: „${idee.name}“. So sieht der Garten in zehn Jahren aus.`; // (v25-stimmig)
-      zeigeImRahmen(idee);
-      gewachsen(idee);
+      await weich(idee, () => gewachsen(idee)); // v25-fluss, v25-erleben
     } catch (e) {
       console.error('GGIDEEN', e);
       R.status = 'Der Vorschlag ist nicht gelungen – noch einmal versuchen.';
@@ -991,7 +1068,7 @@ export const GGIDEEN = (() => {
         6
       );
       R.status = w.zeile || '';
-      zeigeImRahmen(idee);
+      await weich(idee); // v25-fluss, v25-erleben
     } catch (e) {
       console.error('GGIDEEN', e);
       R.status = 'Die Idee ist nicht gelungen – noch einmal versuchen.';
@@ -1060,19 +1137,27 @@ export const GGIDEEN = (() => {
   const stilKarte = (c, i) => ({
     id: 'stil' + i + '-' + c.G.id,
     name: c.G.name,
-    bild: c.svg,
+    // (v25-stimmig: a photo as the ten gardens have one, the plan under it – shown while one points at the card; with „Bestand darf sich ändern“ the garden is
+    // another one: only its plan)
+    bild:
+      c.G.bild && !R.bestand
+        ? `<span class="gg-fertig-bild gg-stil-bild">${c.svg}<img class="gg-fertig-t" src="${BASE}gaerten/stil-${esc(c.G.id)}.jpg" alt="" loading="lazy" decoding="async"></span>`
+        : c.svg,
     zeile: zeile(c.idee),
     text: `${c.G.idee || c.G.kurz + '.'} ${(c.idee.umbau || []).length ? undListe(c.idee.umbau) + '. ' : ''}${c.G.text}`, // (v25-stimmig)
     gruppe: R.bestand ? 'Acht Stile – mit Umbau' : 'Acht Stile – ganze Gärten',
     such: 'stil gestaltung ganzer garten vorschlag ' + c.G.name + ' ' + c.G.kurz,
     an: () => R.gezeigt === c.idee,
-    klick: () => {
-      zeigeImRahmen(c.idee);
-      gewachsen(c.idee);
-      R.letzte = { gestalt: c.G.id, seed: c.idee.seed };
-      R.status = `${c.G.idee || c.G.name + '.'} So sieht der Garten in zehn Jahren aus.`; // (v25-stimmig)
-      neuZeichnen();
-    },
+    klick: immer =>
+      karteKommt(
+        c.idee,
+        () => {
+          gewachsen(c.idee);
+          R.letzte = { gestalt: c.G.id, seed: c.idee.seed };
+          R.status = `${c.G.idee || c.G.name + '.'} So sieht der Garten in zehn Jahren aus.`; // (v25-stimmig)
+        },
+        immer === true
+      ),
   });
   const zeile = i =>
     `${eur(i.kosten.alles)} · ${i.items.length} Teile${i.pflanzen.length ? ' · ' + i.pflanzen.length + ' Pflanzen' : ''}`;
@@ -1089,10 +1174,7 @@ export const GGIDEEN = (() => {
         .map(k => (D.THEMEN.find(t => t.id === k) || {}).name || k)
         .join(' '),
     an: () => R.gezeigt === c.idee,
-    klick: () => {
-      zeigeImRahmen(c.idee);
-      neuZeichnen();
-    },
+    klick: () => karteKommt(c.idee),
   });
   // (22.12.2026, Falko, 20.12.: „Wo finde ich im Menü die vorgefertigten Gärten?“ – the wish, the themes and the rows of settings had
   // pushed the cards out of sight: now the switch comes first, the settings and an idea of one's own are folded away – GG.falt keeps what
@@ -1100,6 +1182,12 @@ export const GGIDEEN = (() => {
   function kopf() {
     const ki = kiDa(),
       lauf = R.zeichnet,
+      // v25-erleben: the garden that lies there shows itself – one in a style or after a wish too (the finished ones have a row of their own: gg/gg_fertig.js)
+      zeigtSich =
+        R.gezeigt &&
+        !lauf &&
+        window.GGRUNDGANG &&
+        !(window.GGFERTIG && window.GGFERTIG.liste.some(g => g.name === R.gezeigt.name)),
       offen = id => !!(window.GG && GG.falt && GG.falt.offen(id)),
       falt = (id, name, wert, inhalt) =>
         `<details class="gg-mehr gg-falt" data-falt="${id}"${offen(id) ? ' open' : ''}><summary><span class="gg-falt-n">${name}</span><span class="gg-falt-w">${wert}</span></summary><div class="gg-ideen-falt">${inhalt}</div></details>`;
@@ -1120,8 +1208,15 @@ export const GGIDEEN = (() => {
           `<div class="gg-row gg-ideen-knoepfe"><button type="button" class="gg-btn pri gg-ideen-neu"${lauf ? ' disabled' : ''}>Neue Idee</button></div>`
       ) +
       (R.status ? `<p class="gg-note gg-ideen-status"><span>${esc(R.status)}</span></p>` : '') +
-      (R.letzte
-        ? `<div class="gg-row gg-ideen-knoepfe"><button type="button" class="gg-btn sm gg-ideen-noch"${lauf ? ' disabled' : ''}>${R.letzte.gestalt ? 'Noch eine in diesem Stil' : 'Noch eine'}</button></div>`
+      (R.letzte || zeigtSich
+        ? '<div class="gg-row gg-ideen-knoepfe">' +
+          (zeigtSich
+            ? '<button type="button" class="gg-btn pri sm" data-ideen-rundgang title="Ein ganzer Tag in einer Minute: vom Tor bis in die Nacht">Rundgang</button>'
+            : '') +
+          (R.letzte
+            ? `<button type="button" class="gg-btn sm gg-ideen-noch"${lauf ? ' disabled' : ''}>${R.letzte.gestalt ? 'Noch eine in diesem Stil' : 'Noch eine'}</button>`
+            : '') +
+          '</div>'
         : '') +
       '</div>'
     );
@@ -1170,7 +1265,8 @@ export const GGIDEEN = (() => {
       neuZeichnen();
       return;
     }
-    if (t.closest('.gg-ideen-neu')) start(false);
+    if (t.closest('[data-ideen-rundgang]')) window.GGRUNDGANG.start();
+    else if (t.closest('.gg-ideen-neu')) start(false);
     else if (t.closest('.gg-ideen-noch')) start(true);
   }
   function eintraege() {
@@ -1245,6 +1341,7 @@ export const GGIDEEN = (() => {
     neu,
     zeige,
     // natur-ideen: a garden that was drawn beforehand (gg/gg_fertig.js), laid into a draft as a card's click does
+    zeigeLangsam, // v25-fluss
     zeigeKarte(idee) {
       const r = zeigeImRahmen(idee);
       if (r && r.ok) {
@@ -1261,10 +1358,11 @@ export const GGIDEEN = (() => {
     probe: (o, seed, { weg = [], versetzen = [] } = {}) =>
       mitUmbau(o, seed, [{ weg, versetzen: versetzen.map(k => versatz(k, site0())), anbau: [], straf: 0 }]),
     // feat/garten-gestalt: a style's card as a click on it does (tests), → was there one
-    stilKarte: i => {
-      const c = R.stile && R.stile[i];
-      if (c) stilKarte(c, i).klick();
-      return !!c;
+    // (langsam: as on a page that runs, behind the held picture → a promise)
+    stilKarte: (i, langsam) => {
+      const c = R.stile && R.stile[i],
+        r = c && stilKarte(c, i).klick(langsam);
+      return langsam ? r : !!c;
     },
     get regal() {
       return {

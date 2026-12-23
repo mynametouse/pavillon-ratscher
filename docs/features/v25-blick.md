@@ -1,6 +1,6 @@
 # Realismus draußen: der Blick eines Fotografen (`v25-blick`)
 
-23.12.2026, Prüfer `blick` der Runde V25, Zweig `feat/natur-blick` (auf V24, 807da836). Falko, 23.12., 05:44: „Detailverliebtheit ist wirklich enorm wichtig. Natürlich muss es
+23.12.2026, Prüfer `blick` der Runde V25, Zweig `feat/natur-blick` (auf V24, b45fbbe4). Falko, 23.12., 05:44: „Detailverliebtheit ist wirklich enorm wichtig. Natürlich muss es
 immer noch flüssig laufen.“ Auftrag: die Stellen finden, an denen man sofort „Computer“ denkt, und ihre Ursache beheben.
 
 Angesehen: der Garten von heute, Abendgarten, Bienenwiese (zwei der zehn fertigen Gärten), der japanische Stil-Garten, Rundhaus, Teehaus, Baumhaus, Solarmodule, Schaltkasten und
@@ -25,18 +25,110 @@ Mähroboter, bei Tag, im Abendlicht, mit Lampen und im Schnee; dazu die Bilder d
 | Abendlicht | Kies, Blech und Rinde violett | grau bleibt grau, Blüten behalten ihre Farbe | warme Sonne und blauer Himmel addieren sich zu Violett |
 | Schnee | nur über 2,35 m und auf dem Rasen; Terrasse, Bank, Hecke, Steine kahl; Boden unterm Carport weiß | liegt auf allem, was offen steht, nichts unterm Dach | der Schnee kannte keine Dächer |
 | Wiese im Winter | im Januar so hoch wie im Juni, ocker | kurz und blass bis Ende März | der Schnitt vom September war am 1. Januar vergessen |
+| Wald in der Ferne | Bäume wie Papier: senkrecht verschmiert, olivgrün, dunkler Rand, alle gleich | einzelne Kronen mit Sonnen- und Schattenseite, jede in ihrem eigenen Grün | zwei gekreuzte Scheiben je Baum, schräg gesehen auf wenige Bildpunkte gestaucht; der Rand kam aus der Löschfarbe des Bildes |
+| Bäume im Dezember | lila, als blühten sie | graubraune Zweige | das Zweigbild (braun) wurde mit dem Faktor gefärbt, der grünes Laub grau macht |
+| Werkstatt von oben | zwei Meter breiter schwarzgrüner Hof im Rasen, auch auf der Sonnenseite | Schatten nur unter dem Dach, das heute steht | gerechnet wurde mit der geplanten Halle (11,8 × 4,6 m) statt mit dem Schuppen (5,6 × 3,3 m) |
+| Nachbarwiese von oben | schwarze Punkte | ruhige Wiese | Wildblumen und Halme, feiner als ein Bildpunkt, wurden auch aus 50 m Höhe gezeichnet |
+| Westseite des Gartens | Brennnesseln und Wiesenkerbel im Gänsemarsch quer über den gemähten Rasen | Rasen; hohes Gras nur an der echten Grenze | ein halber Meter Saum an der Grenze der alten Zeichnung |
+| Schafgarbe und Zierlauch | gelber Pfannkuchen, glatte lila Kugel | gewölbte Dolden aus kleinen Bündeln in zwei Gelbtönen, verschieden groß; Kugel aus Sternen mit Luft dazwischen | eine Scheibe je Dolde, zwei Kuppeln mit aufgemaltem Bild |
+| Baumhaus-Eiche im Winter | Äste enden in Stacheln | feine Zweige wie an den Bäumen im Garten | sie trug den Stoff aus dem Baukasten, der die Jahreszeit nicht kennt |
+| Hohes Gras im Gegenlicht | schwarze Stäbe vor der Sonne | grüne Halme, durch die das Licht scheint | jeder Halm wurde nur von einer Seite beleuchtet |
+| Bretterstapel unter der Plane | weißer Kasten | Tuch mit Falten, Schnüren, Staub und ein paar Blättern | ein Quader mit einer Farbe |
+| Felder neben dem Garten von oben | eine grüne oder gelbe Fläche | Fahrgassen: alle 18 m zwei Radspuren, in der Richtung, in der auf dem Luftbild gedrillt ist | auf dem Foto sind die Felder frisch gesät und kahl |
+| Dorf und Felder von oben | blaugraues Gras neben dem warmen Grün des Gartens | ein Grün | Luftbild vom April, aus dem Flugzeug bläulich |
+| Wiesen und Beete im Schnee | Grasnarbe geplanter Wiesen und Seggen sattgrün auf dem Schnee | Narbe unter dem Schnee, Seggen stumpf und bestäubt | Schnee lag nur auf dem Rasen |
+| Kieswege im Schnee | ein im Winter gelegter Weg blieb sechs Sekunden dunkel; ein im Winter entfernter kam im Sommer weiß wieder | sofort weiß, im Sommer kiesfarben | neue Flächen wurden nur alle sechs Sekunden gesucht, alte nicht zurückgestellt (Fund von `sinn`) |
+| Stufen und Terrasse am Bach | fünf scharfe Quader, die über der Böschung schweben; daneben blanke Fliesen | abgetretene Platten mit gebrochenen Kanten und Moos, die Stufen auf etwas Erde, die ins Gras ausläuft | unter jeder Vorderkante fehlten 8 cm Boden, jede Platte hatte eine Farbe |
+| Herbst | die Luft leer | im Oktober und November fällt bei Wind ab und zu ein Blatt | gab es nicht |
 
-Bilder (links vorher, rechts nachher): `v25-blick/*.jpg`.
+Bilder (links vorher, rechts jetzt): [von oben](v25-blick/oben.jpg) · [Rasen](v25-blick/rasen.jpg) · [Wiesen und Stauden](v25-blick/wiese.jpg) · [Bach, Straße, Dorf](v25-blick/bach.jpg) ·
+[Wald](v25-blick/wald.jpg) · [Werkstatt von oben](v25-blick/werkstatt_oben.jpg) · [Baumhaus](v25-blick/baumhaus.jpg) · [Schnee](v25-blick/schnee.jpg). Beim Schnee ist das untere linke Bild von `sinn`, der
+Garten daneben schon der neu angelegte aus V25a.
 
 ## Technik
 
 - **Rasennarbe** (`bewuchs/bw_halm.js`, `bewuchs.js`): ein vierter Ring `rasen` um die Kamera, je m² 1.700 Blätter aus einem Dreieck („hoch“ 2.200, „schnell“ 1.000), Radius 5,6 m (7 / 4), ab
   der Hälfte dünner. Derselbe Shader wie die anderen Halme – alle Ringe teilen sich jetzt **ein** Programm statt drei. Halme, die der Abstand ausblendet, steigen aus, bevor eine Karte gelesen
-  wird. Ab 3–6 m Kamerahöhe verschwindet die Narbe, ab 10–18 m auch die beiden nahen Ringe. Der Boden darunter liegt in ihrem Schatten (`BODENGLSL.U.uBoR`).
+  wird. Ab 3–6 m Kamerahöhe verschwindet die Narbe, ab 10–18 m auch die beiden nahen Ringe, ab 12–22 m der äußere, ab 9–18 m die Wildblumen darauf. Der Boden darunter liegt in ihrem Schatten (`BODENGLSL.U.uBoR`).
 - **Boden** (`garden/boden_glsl.js`, `env.js`): `boKorn` mischt das Grasfoto in einem Maß mit sich selbst, gedreht; `boKlee` zeichnet Blätter zu dritt.
 - **Baumkrone am Bau** (`gbau/gb_krone.js`, neu): `GBKRONE` holt Äste und Laub der Garten-Eiche (`TREES.oakA`) in das Haus; Teile `eichenrinde`, `eichenlaub`. Die alten Klumpen bleiben in der
   Teileliste (`p.krone = 0`): Bauheft, Gewicht und Schritte rechnen weiter mit ihnen, gezeichnet werden sie nicht.
 - **Schnee** (`render/stimmung.js`): Feld `stimR` mit dem Rechteck des Gartens und den sechs nächsten Dächern (aus `KLANGHAUS.daecher()`), viermal je Sekunde und nur bei Schnee.
+- **Ferne Bäume** (`garden/baum_karte.js`, neu): `BAUMKARTE` hält die Zeilen für alle Baumkarten – Dorf, Weltwald, Kleinstadtgrün, Suhl, Grenzland, Zukunft (Material `geotree`) und
+  der Fichtenwald an der Klinge (`forest_far`). Ab 34 bis 50 m dreht sich die erste Scheibe zum Betrachter, die zweite klappt zusammen; näher bleibt das Kreuz. Von oben gesehen lehnt sie sich
+  zurück. Umgefahrene Bäume bleiben liegen. Der Atlas hat 512 statt 256 Punkte je Baum (Handy: 256), 7 statt 1,7 MB Grafikspeicher, kein Programm mehr.
+- **Dächer der Werkstatt** (`garden/workshop.js` `WORKS.daecher()`): was heute überdacht ist. Bodenschatten (`gb_echt.js`), Regengeräusch (`klang_haus.js`) und Schnee fragen danach. Die Umrisse in
+  `BUILD.werkstatt` bleiben, was sie sind: der Platz, den sie einnimmt.
+- **Durchscheinende Halme** (`bewuchs/bw_halm.js`, Uniform `uBwL`): hohes Gras bekommt das Licht von der Seite, auf der die Sonne steht; wer von der anderen Seite schaut, sieht das
+  Durchscheinende, etwas dunkler und gelber. Kurzer Rasen und Feldfrüchte bleiben, wie sie waren.
+- **Luftbild** (`world/ratscher.js` `geoWarm`, `garden/env.js` `geoAlbN`): nur die grünen Bildpunkte werden rund ums Dorf etwas wärmer, zwischen 500 und 1.000 m läuft das aus. Der Plan zeigt das
+  Foto unverändert.
+- **Fallende Blätter** (`garden/laubfall.js`, neu, `LAUBFALL`): höchstens 28 Blätter in einem Zeichenaufruf, mit dem Stoff der Blätter, die schon am Boden liegen. Nur von Mitte Oktober bis Ende
+  November, bei Wind mehr, unter kahlen Bäumen keine; fordert nie von sich aus ein Bild an. Aus mit `?nolaubfall`.
 - **Farbabgleich** (`render/render.js`): in schwach gesättigten Tönen wird Violett zurückgenommen.
-- **Worn ground** (`garden/hof_hubert.js` `decal`): Netz mit ausgefranstem Rand, die Farbe geht am Rand in die des Rasens über.
+- **Ausgetretener Boden** (`garden/hof_hubert.js` `decal`): Netz mit ausgefranstem Rand, die Farbe geht am Rand in die des Rasens über.
 
+
+## Was es kostet
+
+Dieselben 32 Ansichten vorher (Lauf 51254192650) und jetzt (Lauf 51278346091), 1280 × 760, Stufe „mittel“:
+
+| je Bild im Mittel | vorher | jetzt |
+|---|---|---|
+| Zeichenaufrufe | 509 | 514 |
+| Dreiecke | 2,30 Mio. | 2,38 Mio. |
+| Shader-Programme | 193 | 191 |
+
+Auf V25a gemischt (Lauf 51285946318) sind es im Garten von heute 453 statt 476 Aufrufe, das Bündeln von `fluss` macht sich bemerkbar.
+
+Zu Fuß im Rasen kommen bis zu 0,18 Mio. Dreiecke dazu (die Narbe um die Füße), von oben sind es bis zu 0,14 Mio. weniger. Grafikspeicher: 5 MB mehr für die fernen Bäume. Rechenzeit der Seite: Blätterfall
+0,14 ms je Takt, nur im Herbst. Bildraten auf echter Grafik habe ich nicht gemessen, die Prüfrechner zeichnen auf dem Prozessor.
+
+Neue Shader-Programme: keines. Zwei sind weggefallen: Die Halmringe teilen sich jetzt eines statt drei.
+
+## Läufe
+
+| Lauf | Stand | Ergebnis |
+|---|---|---|
+| 51262357855 | 1b034e8f | v25_blick und bewuchs grün; Unit „dug earth“ rot, an der Erde behoben |
+| 51269048826 | e1e5a96d | v25_blick und garten_jahr grün; Unit `natur_klang_motor` rot, Attrappe ergänzt |
+| 51278346091 | ad5fc10a | Rauchtest grün, bewuchs 27/27, Gärten und Bauten 3/3; „heute“ rot durch einen Schreibfehler im Test selbst |
+| 51285946318 | 8417fcdc, mit V25a bd44c42a | v25_blick 4/4 und 3/3, natur_stimmung 23/23; Unit `natur_ernte_ablauf` rot wie in bd44c42a, in 6b1bca0a behoben und hier eingemischt |
+
+Nach dem letzten Lauf kamen noch dazu: der Endstand von V25a (6b1bca0a, dort grün) und zwei hellere Farbwerte für die Solarzellen (`gbau/gb_3d.js`), im Browser nicht mehr angesehen.
+
+## Geänderte Tests
+
+| Test | Änderung | Warum |
+|---|---|---|
+| `v25_blick` (neu) | 48 Ansichten in drei Teilen (`heute`, `gaerten`, `bauten`), mit Aufrufen, Dreiecken und Programmen je Bild | die Bilder dieser Runde |
+| `bewuchs` | mindestens drei Ringe statt genau drei | es gibt einen vierten |
+| `garten_jahr` | Atlas 1920 × 384 statt 960 × 192, gemalt 4- oder 5-mal | die Bäume sind doppelt so fein gemalt; einmal mehr, wenn das Zweigbild eintrifft |
+| `natur_haeuser` (Unit) | „Laub“ heißt am Baumhaus `eichenlaub`, die Rinde `eichenrinde` | neue Teile |
+| `natur_klang_motor` (Unit) | Attrappe kennt `WORKS.daecher` | der Regen fragt jetzt nach den Dächern der Werkstatt |
+
+## Entscheidungen
+
+- **Die geplante Halle der Werkstatt bleibt für den Planer, wo sie ist.** Schatten, Schnee und Regen richten sich nach dem Schuppen von heute, der freie Platz für Neues weiter nach dem Umriss des Plans.
+- **Lieber die Ursache als die Stelle:** Ferne Bäume, Schnee und Wiesen gelten überall in der Welt, nicht nur in Falkos Blick. Dorf, Weltwald, Suhl, Grenzland und Zukunft bekommen dieselben Bäume.
+- **Plan und Karte bleiben, wie sie waren** (Kronen von oben, Luftbild).
+- **Blätter fallen selten.** Im Schnitt ein Dutzend in der Luft oder eben gelandet, nur nahe am Betrachter, nur im Herbst, nie im Vogelblick.
+
+## Offen
+
+- `BUILD.werkstatt` beschreibt weiter die geplante Halle (11,8 × 4,6 m). Platzregeln und Gras richten sich danach.
+- Von hoch oben ist das Luftbild unter den Häusern des Dorfs verwischt (dort standen im Foto die Dächer).
+
+## Drei Dinge, an die Falko noch nicht gedacht hat
+
+1. **Es fällt etwas herunter.** Im Herbst wurden die Kronen dünner und am Boden lag Laub, aber dazwischen geschah nichts. Gebaut (`LAUBFALL`).
+2. **Der Garten vom Sofa aus.** Den größten Teil des Jahres sieht man seinen Garten durchs Fenster. Vorschlag: im Plan auf ein Fenster von Bungalow, Holzhaus oder Wohnwagen klicken und
+   sehen, was man von dort sieht, im Juni und im Januar. Dann zeigt sich, wohin die Hecke darf und wo ein Strauch stehen sollte, der im Winter blüht.
+3. **Das eigene Foto neben dem Modell.** Ein Foto vom Handy laden, das Modell stellt sich auf denselben Standpunkt, ein Schieber blendet zwischen beiden. So sieht man in einer Minute, was im Modell
+   noch fehlt. Das Foto bleibt im Browser.
+
+## Für den Lead
+
+- Der Zweig enthält V25a (bd44c42a). Mischen geht darum ohne Konflikt, die eine doppelte Stelle in `bewuchs/bw_ferne.js` (auch von `fluss` geändert) ist hier schon aufgelöst.
+- Einmal selbst ansehen: Startbild des Planers, zu Fuß über den Rasen, die Stufen am Bach, Stimmung „Schnee“ in einem fertigen Garten.
+- Karte „Was ist neu?“, falls ihr eine wollt: „Der Garten sieht echter aus: Rasen aus Halmen, Wald aus Bäumen, Schnee auf Bank und Hecke.“
