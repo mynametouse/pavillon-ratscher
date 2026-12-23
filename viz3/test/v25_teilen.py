@@ -90,15 +90,18 @@ with lib.browser() as b:
         ck('every thing and every plant is where it was, with all its choices', not fehlt and dann['n'] == erst['n'] and sorted(dann['pf']) == sorted(erst['pf']), json.dumps([len(fehlt), fehlt[:1]], ensure_ascii=False)[:400])
         ck('the address is clean again; no server ever saw the draft', E("location.hash") == '' and 'modus=garten' in E("location.search") and not [u for u in netz if 'entwurf=' in u], E("location.href"))
         mittag(); steps(20); ruhe(6)
-        toast = E("document.getElementById('toast').textContent")
-        ck('it says what came and that his own drafts are as they were', 'dazugekommen' in toast and 'Deine eigenen Entwürfe' in toast, toast)
+        ka = J("(() => { const e = document.getElementById('ggteil'), r = e.getBoundingClientRect(), b = document.getElementById('ggbib').getBoundingClientRect(); return { zu: e.hidden, t: e.textContent, html: e.innerHTML, l: r.left, r: r.right, o: r.top, u: r.bottom, bib: b.right }; })()")
+        ck('a small card says what came and that his own drafts are as they were, beside the library and under the bar', not ka['zu'] and f"{erst['n']} Dinge" in ka['t'] and 'wie sie waren' in ka['t'] and '<mehr>' not in ka['html'] and ka['l'] >= ka['bib'] and ka['r'] <= W and ka['o'] >= 60 and ka['u'] < 230, json.dumps(ka, ensure_ascii=False)[:500])
         lib.page_shot(p2, OUT, 't2_geoeffnet')
+        # closed with Esc; the card's other button goes in
+        p2.keyboard.press('Escape'); ruhe()
+        ck('Esc closes the card', E("document.getElementById('ggteil').hidden") and E("GG.on"), '')
         # the same link once more
         E(f"location.hash = '{code}'");
         E("GGTEILEN.U.auf = ''; GG.entwurf.zeige('A'); 0"); steps(4)
         E("GGTEILEN.oeffne('#" + code + "').then(k => { window.NOCH = k; }); 0")
         lib.until(p2, "window.NOCH", 30); ruhe()
-        ck('the same link once more: no second copy, he is led to the one he has', E("window.NOCH") == cur and E("GBAU.ALLE.filter(k => GBAU.draftUsed(k)).length") == 2 and 'hast du schon' in E("document.getElementById('toast').textContent"), E("document.getElementById('toast').textContent"))
+        ck('the same link once more: no second copy, he is led to the one he has', E("window.NOCH") == cur and E("GBAU.ALLE.filter(k => GBAU.draftUsed(k) && (GBAU.draftName(k) || '').startsWith('Geteilt')).length") == 1 and 'hast du schon' in E("document.getElementById('toast').textContent"), E("document.getElementById('toast').textContent"))
         # cut off on its way
         vor = J("GBAU.ALLE.filter(k => GBAU.draftUsed(k))")
         E("GGTEILEN.oeffne('#" + code[:len(code) // 2] + "').then(k => { window.HALB = [k]; }); 0")
