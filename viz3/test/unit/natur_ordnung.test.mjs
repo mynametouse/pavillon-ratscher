@@ -184,6 +184,21 @@ test('plants by what they are for', t => {
   );
 });
 
+test('the picture on a tile is a card of that very group', () => {
+  const L = karten(),
+    P = pflanzen(),
+    G = GGORD.GRUPPE.pflanzen;
+  for (const [g, id] of Object.entries(GGORD.TITEL)) {
+    const p = P.find(q => q.id === id);
+    if (Object.values(G).includes(g)) assert.ok(!P.length || (p && G[GGORD.pflanze(p)] === g), g + ' ' + id);
+    else
+      assert.ok(
+        L.some(e => e.id === id && e.platz.gruppe === g),
+        g + ' ' + id
+      );
+  }
+});
+
 test('the search: everyday words, plurals, umlauts typed without, a slip of the finger', () => {
   const L = karten(),
     f = q => GGORD.finde(q, L).treffer.map(i => L[i].name);

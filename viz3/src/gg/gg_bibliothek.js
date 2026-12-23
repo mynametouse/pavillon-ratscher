@@ -440,16 +440,18 @@ import { GBLISTE } from '../gbau/gb_liste.js';
       .join('')}</div>`;
   // the heading of a group; with a picture it is a tile of the table of contents
   const ueber = (g, auf, kachel, zurueck) => {
-    const e = kachel ? g.karten.find(k => k.bild) : null;
+    const t = GGORD.TITEL[g.name],
+      e = kachel ? (t && g.karten.find(k => k.id === t && k.bild)) || g.karten.find(k => k.bild) : null;
     return (
       `<h5 class="gg-mono gg-gr${auf ? '' : ' zu'}" data-gruppe="${esc(g.name)}" data-n="${g.karten.length}" role="button" tabindex="0" aria-expanded="${auf}" title="${auf ? (zurueck ? 'Zurück zu allen Gruppen' : 'Einklappen') : 'Aufklappen'}">` +
       (kachel ? `<span class="gg-gb">${bildchen((e && e.bild) || '')}</span>` : '') +
-      `<b>${esc(g.name)}</b></h5>`
+      // (a long word may break where it is put together)
+      `<b>${esc(g.name).replace('Kletterpfl', 'Kletter&shy;pfl')}</b></h5>`
     );
   };
   const leer = () => !GBAU.state.items.length && !(GPLAN.state.items || []).length && !GG.armiert;
   const start = t => `<p class="gg-note gg-start"><span>${t}</span></p>`;
-  // → { html, art: 'kacheln' (all groups as tiles) | 'eine' (one group open) | '' (one under the other), n: groups, kopf: rows above the tiles }
+  // → { html, art: 'kacheln' (all groups as tiles) | 'eine' (one group open) | '' (one under the other), n: groups }
   function body(F) {
     const G = gruppen(F),
       n = G.reduce((s, g) => s + g.karten.length, 0),
@@ -542,8 +544,13 @@ import { GBLISTE } from '../gbau/gb_liste.js';
     // the tiles fill the shelf without scrolling: two beside each other as long as they stay large enough, else three
     const sp = K.n > 8 ? 3 : 2;
     l.style.setProperty('--sp', sp);
-    l.style.setProperty('--z', Math.ceil(K.n / sp));
     fill(l, 'bib-l', K.html);
+    // (the rows above the tiles as high as they are, the tiles share what is left: none has to be scrolled to)
+    const oben = K.art === 'kacheln' ? [...l.children].filter(c => c.tagName !== 'H5' && !c.hidden).length : 0;
+    l.style.gridTemplateRows =
+      K.art === 'kacheln'
+        ? (oben ? `repeat(${oben},auto) ` : '') + `repeat(${Math.ceil(K.n / sp)},minmax(54px,116px))`
+        : '';
   }
   function zuOberst() {
     const l = B.el && B.el.querySelector('.gg-liste');
