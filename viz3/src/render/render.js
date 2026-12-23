@@ -329,6 +329,9 @@ async function compileShown(say, vorBild) {
     if (o.isLight) lampen.push(o);
   });
   const buehne = Object.create(scene, { traverseVisible: { value: f => lampen.forEach(f) } });
+  // laden: without the extension (a software renderer) there is no asking without waiting. Asked one by one, each program held up the page, and the first
+  // picture still had to wait 13 s for the graphics (GitHub, 23.12.2026); nobody asking, with the pictures going up meanwhile, the whole start took 24 s
+  // instead of 41. So there a program counts as done 40 ms after it was asked for, and the first picture waits for what is not
   const progs = () => R.info.programs || [],
     ready = p => {
       if (p._pavReady) return true;
@@ -336,7 +339,7 @@ async function compileShown(say, vorBild) {
         if (
           ext
             ? gl.getProgramParameter(p.program, ext.COMPLETION_STATUS_KHR)
-            : (gl.getProgramParameter(p.program, gl.LINK_STATUS), true)
+            : performance.now() - (p._pavT ??= performance.now()) > 40
         )
           p._pavReady = true;
       } catch (e) {
@@ -348,28 +351,18 @@ async function compileShown(say, vorBild) {
     LOAD.alive = performance.now();
     say && say('Grafik wird vorbereitet … Shader ' + Math.min(i, objs.length) + ' von ' + objs.length);
   }; // counted by material
-  // the new programs: with the extension ask without waiting until they are done; without it the driver finishes each one when asked
+  // the new programs: ask without waiting until they are done
   const settle = async (fresh, i) => {
-    if (ext) {
-      const w0 = performance.now();
-      while (fresh.some(p => !ready(p))) {
-        tell(i);
-        await nebenher(30);
-        if (performance.now() - w0 > 30000) {
-          console.warn('compile: a program takes > 30 s');
-          break;
-        }
+    const w0 = performance.now();
+    while (fresh.some(p => !ready(p))) {
+      tell(i);
+      await nebenher(30);
+      if (performance.now() - w0 > 30000) {
+        console.warn('compile: a program takes > 30 s');
+        break;
       }
-    } else
-      for (const p of fresh) {
-        const a = performance.now();
-        ready(p);
-        if (performance.now() - a > 40) {
-          tell(i);
-          await sleep(0);
-        }
-      }
-  }; // one at a time, a breath after a slow one
+    }
+  };
   // farb-buendel (22.12.2026): with the extension the driver compiles on several cores at once – always as many programs under way as it can
   // work on (three quarters of the cores, 3 to 8), a new one as soon as one is done. Before, three were handed over and all three waited
   // for: 195 s for 160 programs on a laptop with four cores. (Phones keep three: memory.)
@@ -377,8 +370,8 @@ async function compileShown(say, vorBild) {
   let i = 0,
     unterwegs = [];
   // laden: while the driver works on its own cores the page has nothing to do but wait – the pictures of the first view go up meanwhile, not after it
-  // (what is missing then goes up afterwards as before; without the extension the page itself waits for each program, there is no such time)
-  const bilder = ext && !COARSE ? texturesOf(true) : [],
+  // (what is missing then goes up afterwards as before)
+  const bilder = !COARSE ? texturesOf(true) : [],
     hoch = LADEBILDER.reihe(bilder);
   let nb = 0,
     luft = performance.now();
@@ -410,7 +403,7 @@ async function compileShown(say, vorBild) {
   while (i < objs.length) {
     // a portion: objects until as many new programs were made as there is room for, or 30 ms have passed
     const n0 = progs().length,
-      frei = ext ? Math.max(1, zugleich - unterwegs.length) : 1,
+      frei = Math.max(1, zugleich - unterwegs.length),
       t0 = performance.now();
     try {
       R.setRenderTarget(rt);
@@ -424,14 +417,12 @@ async function compileShown(say, vorBild) {
     } finally {
       R.setRenderTarget(null);
     }
-    if (ext) {
-      unterwegs.push(...progs().slice(n0));
-      await platz(i);
-    } else await settle(progs().slice(n0), i);
+    unterwegs.push(...progs().slice(n0));
+    await platz(i);
     tell(i);
     await sleep(0);
   }
-  if (ext) await settle(unterwegs, objs.length);
+  await settle(unterwegs, objs.length);
   {
     // (laden: one thing for every way a material is drawn – plain, instanced, skinned … – not all ten thousand)
     const da = new Set(),

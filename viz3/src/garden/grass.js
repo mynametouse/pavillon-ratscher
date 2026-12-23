@@ -516,13 +516,15 @@ function buildGrass() {
     if (gravelAt(x, y) > 0.08) return false;
     if (!inPoly(x, y, STREAM.GARTEN) && Math.hypot(x - LAGE.C[0], y - LAGE.C[1]) > 9) return false;
     const [u, v] = LAGE.zurueck(x, y); // the trees' list is in the drawing's coordinates
-    for (const t of S0.trees) if (Math.hypot(t[0] - u, t[1] - v) < 0.35) return false;
+    for (const t of S0.trees)
+      if (Math.abs(t[0] - u) < 0.35 && Math.abs(t[1] - v) < 0.35 && Math.hypot(t[0] - u, t[1] - v) < 0.35) return false;
     return true;
   };
   const N = OFFLINE ? 22000 : HQ0 ? 22000 : 6000;
   const pts = slots(N, 26, (x, y, r) => okLawn(x, y) && rnd() < 1.25 - r / 22);
   // the rest of the garden (north end, workshop, wooden house): a thinner second ring, own random numbers so the rest of the garden keeps its look
-  {
+  // (laden: with feat/bewuchs nobody plants these tufts, see below – only the first ring has to be drawn for its random numbers)
+  if (!BW) {
     const R2 = mulberry(4711),
       N2 = OFFLINE ? 18000 : HQ0 ? 18000 : 5000;
     let tries = 0,

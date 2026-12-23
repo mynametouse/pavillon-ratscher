@@ -153,7 +153,16 @@ export const BAUMKRONE = (() => {
             by = 0,
             bz = 0;
           const q0 = at(i, j, k);
-          for (const [dx, dy, dz, l, ex, ey, ez] of RI) {
+          // (laden: taken out one by one – [dx, dy …] of RI made 600 MB of rubbish while the trees were built, a quarter of all their time)
+          for (let r = 0; r < RI.length; r++) {
+            const ri = RI[r],
+              dx = ri[0],
+              dy = ri[1],
+              dz = ri[2],
+              l = ri[3],
+              ex = ri[4],
+              ey = ri[5],
+              ez = ri[6];
             // from cell to cell along the direction, to the edge of the grid
             const schritt = (ez * ny + ey) * nx + ex,
               weit = Math.min(

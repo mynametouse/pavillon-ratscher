@@ -11,10 +11,16 @@ port = int(sys.argv[1]); WAS = (sys.argv[2] if len(sys.argv) > 2 and sys.argv[2]
 ck = lib.Checks('natur_laden'); OUT = lib.out('natur_laden'); ROOT = lib.ROOT; V3 = os.path.join(ROOT, 'viz3')
 WEB = '?bauphase=0&lage=echt&tex2=0&vorladen=1'   # what the website does (localhost has other defaults: finished pavilion, drawn place, KTX2, no files fetched ahead)
 
-PARALLEL = """(() => { const P = WebGL2RenderingContext.prototype, ge = P.getExtension, gp = P.getProgramParameter, lp = P.linkProgram, T = new WeakMap();
+PARALLEL = """(() => { const P = WebGL2RenderingContext.prototype, ge = P.getExtension, gp = P.getProgramParameter, lp = P.linkProgram, T = new WeakMap(); let n = 0;
   P.getExtension = function (n) { return n === 'KHR_parallel_shader_compile' ? { COMPLETION_STATUS_KHR: 0x91B1 } : ge.call(this, n); };
-  P.linkProgram = function (p) { T.set(p, performance.now()); return lp.call(this, p); };
-  P.getProgramParameter = function (p, k) { return k === 0x91B1 ? performance.now() - (T.get(p) || 0) > 60 : gp.call(this, p, k); }; })()"""
+  P.linkProgram = function (p) { T.set(p, performance.now() + (n++ < 40 ? 15 : 60)); return lp.call(this, p); };
+  P.getProgramParameter = function (p, k) { return k === 0x91B1 ? performance.now() > (T.get(p) || 0) : gp.call(this, p, k); }; })()"""
+
+# when the garden is really on the screen: „open“ only says that the loading screen went – the graphics may still work on the first picture for seconds.
+# Three pictures after it opened everything drawn so far is waited for (reading one pixel waits); the same for a build before and after
+BILD = """(() => { let n = 0; const f = () => { try { if (window.GAME && GAME.loaded && GAME.loaded() && ++n > 3) { const gl = GAME.R.getContext(), fb = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING);
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb); window.__BILD = performance.now(); return; } } catch (e) {} requestAnimationFrame(f); };
+  requestAnimationFrame(f); })()"""
 
 def warte(p):
     for _ in range(100):
@@ -79,6 +85,7 @@ def lade(p, query=WEB, bremse=None, prof=False, tier=None, warm=False, nach=0, d
         errs = []; pg = lib.page(b, 1280, 631, errs, tier=tier)
         pg.add_init_script("try { performance.setResourceTimingBufferSize(4000); window.__LT = []; new PerformanceObserver(l => { for (const e of l.getEntries()) __LT.push([Math.round(e.startTime), Math.round(e.duration)]); }).observe({ type: 'longtask', buffered: true }); } catch (e) {}")
         if init: pg.add_init_script(init)
+        pg.add_init_script(BILD)
         cdp = pg.context.new_cdp_session(pg)
         if warm:   # a second visit: the files come from the browser's own store
             pg.goto(f'http://localhost:{p}/index.html{query}', timeout=300000, wait_until='domcontentloaded')
@@ -92,7 +99,9 @@ def lade(p, query=WEB, bremse=None, prof=False, tier=None, warm=False, nach=0, d
         fertig = True; da = dabei(pg) if dabei else None
         try: pg.wait_for_function("window.GAME && GAME.loaded && GAME.loaded()", timeout=1200000, polling=500)
         except Exception as e: fertig = False; errs.append('PAGEERR not loaded: ' + str(e)[:200])
-        wand = time.time() - t0; r = {'wand': round(wand, 1), 'fertig': fertig, 'dabei': da}
+        try: bild = pg.wait_for_function("window.__BILD", timeout=240000, polling=200).json_value() / 1000 if fertig else 0
+        except Exception as e: bild = 0; errs.append('PAGEERR no picture: ' + str(e)[:200])
+        wand = time.time() - t0; r = {'wand': round(wand, 1), 'fertig': fertig, 'dabei': da, 'bild': round(bild, 1)}
         if prof:
             r['profil'] = cdp.send('Profiler.stop')['profile']
             m = {x['name']: x['value'] for x in cdp.send('Performance.getMetrics')['metrics']}; r['nav'] = m.get('NavigationStart')
@@ -139,7 +148,7 @@ def abschnitte(r):
             if n not in seen and re.search(p, x): seen[n] = (t0 + t) / 1000
     o = {'Seite und Code': t0 / 1000}; k = [('Module und Dateien', t0 / 1000)] + [(n, seen[n]) for n, _ in ARTEN[1:] if n in seen]
     for i in range(len(k) - 1): o[k[i][0]] = k[i + 1][1] - k[i][1]
-    o['gesamt'] = seen.get('fertig', r['wand']); return {a: round(b, 1) for a, b in o.items()}
+    o['gesamt'] = seen.get('fertig', r['wand']); o['Bild steht'] = r.get('bild') or o['gesamt']; return {a: round(b, 1) for a, b in o.items()}
 
 def dateien(r, bis=None):
     g = collections.defaultdict(lambda: [0, 0, 0, 0])
@@ -223,8 +232,8 @@ if 'start' in WAS:
     ck('pictures unpacked beside the page: the same pixels', len(d['pixel']) >= 9 and all(m <= 1 and z and n == 1 and i for _, _, _, m, z, n, i in d['pixel']), str([p for p in d['pixel'] if p[3] > 1 or p[5] != 1][:3]) or f"{len(d['pixel'])} compared")
     ck('… and used for the textures of the start', d['bi']['n'] >= 40 and d['bi']['fehler'] == 0, str(d['bi']))
     ck('the programs of shadow and passes are made before the first picture', d['sh']['schatten'] + d['sh']['bild'] >= 6 and not d['sh']['fehler'], str(d['sh']))
-    # as with a graphics card: the driver makes the programs beside the page (KHR_parallel_shader_compile, played here: each one done 60 ms after it was
-    # asked for). Asked for while the files come: the same programs in the end, none for nothing; the pictures go up meanwhile; the garden looks the same
+    # as with a graphics card: the driver makes the programs beside the page (KHR_parallel_shader_compile, played here: done 15 ms after it was asked for,
+    # from the 41st on 60 ms). Asked for while the files come: the same programs in the end, none for nothing; the pictures go up meanwhile; the garden looks the same
     f = lade(port, WEB + '&frueh=1', nach=3, init=PARALLEL, dann=lambda pg: {'sh': json.loads(pg.evaluate("JSON.stringify(LADESHADER.S)")), 'bi': json.loads(pg.evaluate("JSON.stringify(LADEBILDER.S)")),
         'tot': pg.evaluate("GAME.R.info.programs.filter(p => p.usedTimes < 1).length"), 'b': bilder('parallel')(pg)})
     ck('programs asked for early: many, and none too many', f['dann']['sh']['frueh'] >= 15 and not f['dann']['sh']['fehler'] and abs(f['info']['prog'] - r['info']['prog']) <= 3, f"{f['dann']['sh']} unused {f['dann']['tot']} {f['info']['prog']} programs, without {r['info']['prog']}")
@@ -279,8 +288,8 @@ if 'vergleich' in WAS:
                 print(f"   {x:22s} vorher {v['vorher']:6.1f}   nachher {v['nachher']:6.1f}   {v['nachher'] - v['vorher']:+6.1f}")
             for x in ('n', 'ms', 'max'):
                 v = {k: statistics.median([r['danach'][x] for _, r in R[k]]) for k in ZU}; print(f"   the 12 s after it opened, long tasks {x:4s} vorher {v['vorher']:6.0f}   nachher {v['nachher']:6.0f}")
-            # (the numbers must say it too: on 23.12. a loading picture that moved sixty times a second passed every check and cost 22 seconds)
-            g = {k: statistics.median([a['gesamt'] for a, _ in R[k]]) for k in ZU}
+            # (the numbers must say it too: on 23.12. a run passed every check and its start was 22 seconds longer)
+            g = {k: statistics.median([a['Bild steht'] for a, _ in R[k]]) for k in ZU}   # until the garden is on the screen, not only until the page says so
             ck(f'{lage}: the start is not slower than before', g['nachher'] <= g['vorher'] * 1.03 + 0.3, f"{g['vorher']:.1f} s before, {g['nachher']:.1f} s now")
             ck(f'{lage}: no longer stall when the garden is open', v['nachher'] <= v['vorher'] * 1.5 + 300, f"longest {v['vorher']:.0f} ms before, {v['nachher']:.0f} ms now")
             mb = {k: sum(f[3] for f in R[k][0][1]['files'] if f[1] < R[k][0][0]['gesamt'] * 1000) / 1e6 for k in ZU}
