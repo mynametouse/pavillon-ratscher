@@ -281,12 +281,13 @@ export const FERTIGUNG = (() => {
       ),
     }
   );
-  const ARMP = [0.72, 0.16, 1.1];
+  // (at rest it waits over the magazine behind it, its yoke out of everybody's way)
+  const ARMP = [0.02, -0.74, 1.4];
   mach(
     'fert-arm',
     'Greifarm auf Säule',
     'fraes',
-    'Sechs Gelenke, eine Klemme mit zwei Fingern: nimmt den Rohling aus dem Magazin, legt ihn ein, wendet ihn und stellt das fertige Brett ab.',
+    'Ein Bügel fasst das Brett an beiden Schmalseiten: Der Arm nimmt den Rohling vom Stapel, legt ihn in die Ecke, wendet ihn in der Luft und stellt das fertige Brett ab. Trägt 7 kg mit Greifer.',
     {
       masse: () => ({ w: 0.44, d: 0.44, h: 1.5 }),
       frei: () => ({ flaechen: [f('person', -0.6, 0.6, 0.22, 0.82)], op: [0, 0.6], lang: 0.6 }),
@@ -302,7 +303,7 @@ export const FERTIGUNG = (() => {
       netze: () =>
         ruhe('arm', () => {
           const R = FZELLE.arm(),
-            P = FZELLE.pose(FZELLE.winkel(ARMP, 0.5), 0);
+            P = FZELLE.pose(FZELLE.winkel(ARMP, -Math.PI / 2), FZELLE.ARM.auf);
           return stelle(R, P);
         }),
       cols: [[-0.2, 0.2, -0.2, 0.2, 0, 1.0]],
@@ -322,10 +323,10 @@ export const FERTIGUNG = (() => {
           f2: 'Den Greifer schwerer bauen als nötig. Jedes Kilo fehlt beim Tragen.',
           t3: 'Wege lehren, langsam fahren',
           w3: 'Den Arm von Hand an jede Stelle führen und merken lassen. Dann alles mit einem Zehntel der Geschwindigkeit abfahren.',
-          a3: 'Der Weg führt nirgends durch Haube, Magazin oder Menschen.',
+          a3: 'Der Weg führt nirgends durch Portal, Magazin oder Menschen. Solange der Arm arbeitet, wartet das Portal hinten.',
           f3: 'Gleich schnell fahren lassen.',
           m3: 180,
-          s3: 'Um den Arm gehört ein Bereich, in dem niemand steht, oder ein Arm, der bei Berührung anhält.',
+          s3: 'Um Arm und offene Fräse gehört ein Zaun oder ein Lichtvorhang. Wer hineingeht, hält beide an.',
         }
       ),
     }

@@ -245,7 +245,9 @@ test('the machines of the cell: finite, inside their boxes, light enough, each w
           if (id !== 'fert-arm')
             assert.ok(
               Math.abs(q[0]) <= m.w / 2 + (id === 'fert-fraese' ? 0.17 : 0.03) &&
-                Math.abs(q[1]) <= m.d / 2 + 0.12 &&
+                q[1] <= m.d / 2 + 0.12 &&
+                // (the router's hose swings behind it, that room the layouts keep free)
+                q[1] >= -m.d / 2 - (id === 'fert-fraese' ? 0.35 : 0.12) &&
                 q[2] > -0.01 &&
                 q[2] < m.h + 0.04,
               id + ' ' + JSON.stringify([o, m, q])
@@ -304,6 +306,16 @@ test('every layout: what the stage needs to buy stands in it once, under the roo
         assert.ok(Math.abs(q[0]) < A.w / 2 && Math.abs(q[1]) < A.d / 2 + 0.05, id + ' ' + e.typ + ' sticks out ' + q);
       }
     }
+    // the router: 35 cm between its back and the wall (there its hose swings), and nobody and nothing where one stands before it – not even the arm
+    const f = L.find(e => e.typ === 'fert-fraese'),
+      m = FABLAUF.masch('fert-fraese').masse({}),
+      hinten = WPREIN.lokal({ x: 0, y: 0, az: 270 }, f.x, f.y)[1] - m.d / 2;
+    assert.ok(hinten + A.d / 2 - 0.14 >= 0.345, `${id}: ${hinten + A.d / 2} behind the router`);
+    const davor = FABLAUF.masch('fert-fraese').frei({}).flaechen.find(q => q.art === 'person'),
+      steh = WPREIN.viereck(f, davor.r);
+    for (const e of E)
+      if (e.typ !== 'fert-fraese')
+        assert.ok(WPREIN.schnitt(steh, WPREIN.viereck(e, [-e.w / 2, e.w / 2, -e.d / 2, e.d / 2])) < 0.02, `${id}: ${e.typ} stands in the way`);
     // only the arm stands where a person would – that is what it is for
     const eng = WPREIN.eng(E).filter(w => !/Greifarm/.test(w.text));
     assert.deepEqual(

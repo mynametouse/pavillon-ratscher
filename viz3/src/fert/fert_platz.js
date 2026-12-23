@@ -194,19 +194,21 @@ export const FPLATZ = (() => {
   }
   // ---------------------------------------------------------------- the layouts ----------------------------------------------------------------
   // turn 0: the machine's front looks to the open side, 90: to +x (the left of the one who looks in), 270: to −x
-  // how arm and magazine stand to the router, in its frame: near enough to reach both places under the hood (gg/gg_fertigung_arm.js looks for just this)
-  const ZELLE = { arm: [-0.55, 1.055], magazin: [-1.75, 1.055] };
+  // How arm and magazine stand to the router, in the frame of its box (gg/gg_fertigung_arm.js looks for just this). The router is open and small: the arm's column stands
+  // right of the one who works at it, the magazine behind the arm at the wall. The arm comes in over the table from the right and the front; the gantry waits at the
+  // back. tisch: where the finished board comes to lie. Behind the router 35 cm stay free: there its hose swings.
+  const ZELLE = { arm: [-0.9, 0.5], magazin: [-1.25, -0.25], tisch: [-1.7, 0.6] };
   const AUF = {
     // stark: what the hall needs to bear the snow and the gusts of the place (rafters in cm, braces across), as the adviser's sums say (gbau/gb_last_hilf.js)
     halb: {
       w: 9.4,
       d: 5,
       stark: { q: 1, s: [8, 18] },
-      fraese: [-0.9, -1.62],
+      fraese: [-0.9, -1.45],
       L: [
         ['ws-kappsaege', 2.55, -1.92, 0, {}],
         ['ws-leimtisch', 2.9, 0.85, 0, { zwingen: 9 }],
-        ['fert-fraese', -0.9, -1.62, 0, {}],
+        ['fert-fraese', -0.9, -1.45, 0, {}],
         ['ws-trockenregal', -4.25, -1.55, 90, {}],
         ['ws-trockenregal', -4.25, -0.25, 90, {}],
         ['fert-laser', -2.75, -1.9, 0, {}],
@@ -217,13 +219,13 @@ export const FPLATZ = (() => {
       w: 11,
       d: 5.4,
       stark: { q: 1, s: [8, 20] },
-      fraese: [-0.35, -1.8],
+      fraese: [-0.35, -1.65],
       L: [
         ['ws-kappsaege', 3.35, -2.1, 0, {}],
         ['ws-presse', 3.55, 0.75, 0, { l: 2.5 }],
-        ['fert-fraese', -0.35, -1.8, 0, {}],
-        ['fert-magazin', -0.35 + ZELLE.magazin[0], -1.8 + ZELLE.magazin[1], 0, {}],
-        ['fert-arm', -0.35 + ZELLE.arm[0], -1.8 + ZELLE.arm[1], 0, {}],
+        ['fert-fraese', -0.35, -1.65, 0, {}],
+        ['fert-magazin', -0.35 + ZELLE.magazin[0], -1.65 + ZELLE.magazin[1], 0, {}],
+        ['fert-arm', -0.35 + ZELLE.arm[0], -1.65 + ZELLE.arm[1], 0, {}],
         ['fert-tauchbad', -3.35, -2.25, 0, {}],
         ['fert-wagen', -4.95, -1.55, 90, {}],
         ['ws-trockenregal', -5.05, 0.1, 90, {}],
@@ -235,13 +237,13 @@ export const FPLATZ = (() => {
       w: 12,
       d: 5.5,
       stark: { q: 1, s: [8, 20] },
-      fraese: [0.75, -1.85],
+      fraese: [0.75, -1.7],
       L: [
         ['ws-kappsaege', 3.95, -2.15, 0, {}],
         ['fert-leimstation', 4.1, 0.55, 0, {}],
-        ['fert-fraese', 0.75, -1.85, 0, {}],
-        ['fert-magazin', 0.75 + ZELLE.magazin[0], -1.85 + ZELLE.magazin[1], 0, {}],
-        ['fert-arm', 0.75 + ZELLE.arm[0], -1.85 + ZELLE.arm[1], 0, {}],
+        ['fert-fraese', 0.75, -1.7, 0, {}],
+        ['fert-magazin', 0.75 + ZELLE.magazin[0], -1.7 + ZELLE.magazin[1], 0, {}],
+        ['fert-arm', 0.75 + ZELLE.arm[0], -1.7 + ZELLE.arm[1], 0, {}],
         ['ws-trockenkammer', -3.15, -1.98, 0, {}],
         ['fert-tauchbad', -5.5, -1.95, 90, {}],
         ['fert-wagen', -5.45, -0.35, 90, {}],
@@ -255,8 +257,8 @@ export const FPLATZ = (() => {
       w: 3.6,
       d: 3.2,
       stark: { q: 1 },
-      fraese: [-0.35, -0.6],
-      L: [['fert-fraese', -0.35, -0.6, 0, {}]],
+      fraese: [-0.35, -0.55],
+      L: [['fert-fraese', -0.35, -0.55, 0, {}]],
     },
   };
   const aufstellung = id => AUF[id] || null;

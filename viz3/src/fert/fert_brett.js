@@ -25,7 +25,7 @@ export const FBRETT = (() => {
     rr: 6,
     ra: 22,
     rt: 5,
-    kante: 'rund',
+    kante: 'fase', // (Falko, 23.12.2026: „Planfräsen, Saftrille, Schweizer Kante und Anfasen“)
     unten: 'schweizer',
     winkel: 45,
     tief: 14,
