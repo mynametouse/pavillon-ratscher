@@ -657,6 +657,8 @@ export const GBAU = (() => {
       if (!B.facts.klein)
         h += `<polygon class="gb-roof${on ? ' on' : ''}" points="${pts(GBREGELN.corners(it, f.roof))}"/>`;
       h += `<polygon class="${cls}${f.form ? ' frei' : ''}" points="${pts(f.form ? GBREGELN.grundriss(it, B) : GBREGELN.corners(it, [-f.hx, f.hx, -f.hy, f.hy]))}"/>`; // natur-wege: a free form's own outline
+      // natur-spass: the rope of a zip line, the arm and the direction of a trebuchet … over the outline
+      if (B.spass && window.GBSPASS) h += window.GBSPASS.planbild(B, (lx, ly) => pr(...GB3D.toSite(r, lx, ly), 0.06));
       if (f.ver > 0)
         h += `<polygon class="gb-ver" points="${pts(GBREGELN.corners(it, [-f.hx, f.hx, f.hy, f.hy + f.ver]))}"/>`;
       if (f.door) {

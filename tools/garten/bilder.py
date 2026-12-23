@@ -92,6 +92,9 @@ def rezept(e):
         return dict(dreh=18, el=7, fov=30)        # natur-aussen: one looks up to them
     if e['id'].startswith(('beet-frei', 'wiese-frei', 'huegel-frei', 'teich-frei')):
         return dict(dreh=30, el=30 if e['id'].startswith('teich') else 25, fov=30)       # natur-flaechen: what grows and rises, seen from lower
+    if e['gruppe'] == 'Verrücktes':               # natur-spass: what is long is seen from its beginning, along its length
+        return {'seilbahn': dict(dreh=-66, el=12, fov=34), 'wackelbruecke': dict(dreh=48, el=16, fov=32), 'boulebahn': dict(dreh=205, el=27, fov=34),
+                'freiluftkino': dict(dreh=30, el=19, fov=34), 'katapult': dict(dreh=146, el=14, fov=32)}.get(e['id'], dict(dreh=30, el=15, fov=30))
     if e['id'] == 'wiese':
         return dict(dreh=35, el=24, fov=30)       # the flower meadow: its flowers seen from lower, else they are dots
     if e['fl']:

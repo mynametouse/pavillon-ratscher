@@ -26,6 +26,9 @@ import { GBHUEGEL3D } from './gb_huegel_3d.js'; // natur-flaechen: gentle mounds
 import { GBTEICH3D } from './gb_teich_3d.js'; // natur-flaechen: … and a pond lies in it
 import { GBWIESE3D } from './gb_wiese_3d.js'; // natur-flaechen: meadows, beds, pond plants from ready-made pieces
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: the triangles of a stone
+import { GBSPASS } from './gb_spass.js'; // natur-spass: shapes of its own (a pumpkin, a sail)
+import { GBSPFORM } from './gb_spass_form.js'; // natur-spass: timber with broken edges, peeled trunks
+import { GBSPSTOFF } from './gb_spass_stoff.js'; // natur-spass
 import { LAUBJAHR } from '../garden/laub_jahr.js'; // … its lawns follow the year as the garden's ground does
 import { LAUBREIN } from '../garden/laub_jahr_rein.js';
 import { GBLINBILD } from './gb_linie_bild.js'; // natur-linien: hedges, fences, walls along a curve
@@ -518,6 +521,8 @@ export const GB3D = (() => {
   FLAT.add('u_kies').add('u_erde').add('u_wasser').add('u_strahl'); // natur-bach
   function mat(key, o) {
     if (key.startsWith('ln_')) return GBLINBILD.mat(key); // natur-linien
+    if (key.startsWith('sp:')) return mat(key.slice(key.lastIndexOf(':') + 1), o); // natur-spass: a part that moves – a mesh of its own, no material of its own
+    if (key.startsWith('fun_')) return MC[key] || (MC[key] = GBSPSTOFF.mat(key) || MAT.kvh); // natur-spass
     // garten-stile: an aged thing (o.alter 'grau' | 'moos'): the same material's tinted twin, made once (alt below)
     if (o && (o.alter === 'grau' || o.alter === 'moos'))
       return alt(key, mat(key, Object.assign({}, o, { alter: 'neu' })), o);
@@ -627,7 +632,13 @@ export const GB3D = (() => {
     if (p.t === 'haut') return GBHUEGEL3D.haut(p); // natur-flaechen
     if (p.t === 'seerosen') return GBTEICH3D.geo(p); // natur-flaechen
     let g;
-    if (p.t === 'box') {
+    const nah = p.t === 'form' ? GBSPASS.netz(p) : p.fase ? GBSPFORM.holz(p) : null; // natur-spass: a shape of its own, timber seen from near
+    if (nah) {
+      g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(nah.pos, 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(nah.nor, 3));
+      g.setAttribute('uv', new THREE.BufferAttribute(nah.uv, 2));
+    } else if (p.t === 'box') {
       const [x0, x1, y0, y1, z0, z1] = p.a,
         w = x1 - x0,
         d = y1 - y0,
@@ -1275,6 +1286,7 @@ export const GB3D = (() => {
       if (glass) m.renderOrder = 2;
       else if (wire) m.renderOrder = 1;
       m.userData.gbau = it.id;
+      if (e.m.startsWith('sp:')) m.userData.sp = e.m; // natur-spass: gg/gg_spass.js finds what moves
       group.add(m);
     }
     if (window.GBECHT && window.GBECHT.sitz) window.GBECHT.sitz(group, B); // garten-echt: the thing's soft shade on the ground

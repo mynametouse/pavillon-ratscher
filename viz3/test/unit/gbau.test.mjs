@@ -30,7 +30,9 @@ const kanteMax = p => {
 test('every type builds: finite parts inside its envelope, colliders, a list, facts', () => {
   assert.ok(GBKAT.TYPEN.length >= 40);
   assert.equal(new Set(GBKAT.TYPEN.map(T => T.id)).size, GBKAT.TYPEN.length);
-  for (const T of GBKAT.TYPEN) {
+  // (natur-spass: zip line, trebuchet … are put together from the kit's parts – footings that reach into the ground, masts of four metres:
+  // natur_spass.test.mjs looks at those)
+  for (const T of GBKAT.TYPEN.filter(T => !T.spass)) {
     const B = GBBAU.build(T.id, {}),
       o = B.o,
       f = B.facts;

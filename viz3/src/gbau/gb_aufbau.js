@@ -527,7 +527,7 @@ export const GBAUFBAU = (() => {
               : b.startsWith('Dielen')
                 ? 0.027
                 : 0
-            : r.kat === 'Veranda' || (r.kat === 'Boden' && /^(Terrassend|D)ielen/.test(b))
+            : r.kat === 'Veranda' || (/^(Boden|Material)$/.test(r.kat) && /^(Terrassend|D)ielen/.test(b)) // (natur-spass: the kit's decks too)
               ? 0.027
               : r.kat === 'Wände' || (r.kat === 'Dach' && b.startsWith('Dachschalung'))
                 ? 0.02

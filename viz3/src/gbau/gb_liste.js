@@ -8,6 +8,7 @@ import { GBKAT } from './gb_katalog.js';
 import { GBKETTE } from './gb_kette.js'; // natur-aussen
 import { GBUFER } from './gb_bachufer.js'; // natur-bach
 import { GBLASTBAU } from './gb_last_bau.js'; // natur-last
+import { GBSPASS } from './gb_spass.js'; // natur-spass
 export const GBLISTE = (() => {
   const de = (v, n = 1) => v.toFixed(n).replace('.', ',');
   const eur = v => Math.round(v / 10) * 10;
@@ -46,6 +47,7 @@ export const GBLISTE = (() => {
     'Ausstattung',
     'Wintergarten',
     'Material', // echt-bauen baukasten
+    'Spiel', // natur-spass
   ];
   // the list of one building: timber rows summed by (kat, bez, q, len), area rows by (kat, bez)
   function rows(B) {
@@ -120,6 +122,7 @@ export const GBLISTE = (() => {
           : b.startsWith('Hitzeschutz')
             ? [160, false]
             : [r.m2 * PREIS.sauna_m2, false];
+    if (r.kat === 'Spiel') return [GBSPASS.preis(r), false]; // natur-spass
     // echt-bauen baukasten: what a free building is made of beside its timber (gbau/gb_frei.js) – rough prices of 2026, assumed
     if (r.kat === 'Material') {
       const P = [

@@ -56,6 +56,10 @@ body[data-ggschnell="1"] #gghin{bottom:calc(max(14px,env(safe-area-inset-bottom,
 body[data-ggschnell="1"] #ggwerk{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 136px)}
 body[data-ggschnell="1"] #ggwerk:not([hidden])~#gghin{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 172px)}
 body[data-gg="1"][data-ggschnell="1"] #actrow{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 184px)}
+/* natur-spass: … also while the tools are shown (their rule in gestalten.css weighs more: the button „Schaukeln E“ was hidden behind them), and above
+   the hint */
+body[data-ggschnell="1"] #p-3d:has(#ggwerk:not([hidden])) #actrow{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 184px)}
+body[data-ggschnell="1"] #p-3d:has(#gghin:not([hidden])) #actrow{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 212px)}
 /* the old windows (no frame): the bar keeps left of the mode's window at the right, the game's action row goes above it */
 body:not([data-gg="1"]) #gggriff:not(.gg-griff-rahmen) .gg-griff-schnell{left:calc(50% - 48px)}
 body[data-ggschnell="1"]:not([data-gg="1"]) #actrow{margin-bottom:80px}
