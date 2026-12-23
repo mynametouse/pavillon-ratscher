@@ -961,7 +961,15 @@ export const GGTBBLICK = (() => {
   function ergText() {
     const E = S.erg;
     if (!E) return '';
-    if (E.guete === 'gut') return 'Das passt.';
+    if (E.guete === 'gut') {
+      // two things far away say well which way one looked, but not to half a metre where one stood: what is near may still lie beside itself
+      const k = E.k || S.k,
+        fern = S.paare.every(q => Math.hypot(q.p[0] - k.x, q.p[1] - k.y) > 12);
+      return (
+        '<b>Das passt.</b>' +
+        (fern && S.paare.length < 4 ? ' Liegt etwas in der Nähe daneben, nimm es als weitere Stelle dazu.' : '')
+      );
+    }
     if (E.guete === 'hand') return 'Von Hand verschoben. Ziehst du eine Stelle zurecht, rechnet der Garten neu.';
     if (E.zweifel >= 0)
       return `Stelle ${E.zweifel + 1} passt nicht zu den anderen. Nimm sie heraus oder zieh sie zurecht.`;

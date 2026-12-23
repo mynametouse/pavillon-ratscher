@@ -153,7 +153,7 @@ with lib.browser() as b:
             Z['ecken'] = [best[0]['p'], best[1]['p']]; Z['alleEcken'] = L; ck('corners of today’s things to hold on to', len(L) >= 4 and math.hypot((best[0]['u'] - best[1]['u']) * 4 / 3, best[0]['v'] - best[1]['v']) > 0.3, json.dumps(best)[:300])
         if stueck:
             # the small plan: a click a metre beside where one really stood, drawn into the direction one looked
-            m = J(f"(() => {{ const s = document.querySelector('.gg-tbk-mini'), r = s.getBoundingClientRect(), M = GGTBBLICK.S.mini, a = M.zu({W['x']} + 0.8, {W['y']} - 0.7), y = {W['yaw'] + 5} * Math.PI / 180, b = M.zu({W['x']} + 0.8 + Math.sin(y) * 14, {W['y']} - 0.7 + Math.cos(y) * 14); return [[r.left + a[0], r.top + a[1]], [r.left + b[0], r.top + b[1]]]; }})()")
+            m = J(f"(() => {{ const s = document.querySelector('.gg-tbk-mini'), r = s.getBoundingClientRect(), M = GGTBBLICK.S.mini, f = r.width / s.viewBox.baseVal.width, a = M.zu({W['x']} + 0.8, {W['y']} - 0.7), y = {W['yaw'] + 5} * Math.PI / 180, b = M.zu({W['x']} + 0.8 + Math.sin(y) * 14, {W['y']} - 0.7 + Math.cos(y) * 14); return [[r.left + a[0] * f, r.top + a[1] * f], [r.left + b[0] * f, r.top + b[1] * f]]; }})()")
             pg.mouse.move(*m[0]); pg.mouse.down(); pg.mouse.move((m[0][0] + m[1][0]) / 2, (m[0][1] + m[1][1]) / 2); pg.mouse.move(*m[1]); pg.mouse.up(); steps(2)
             k0 = J("GGTBBLICK.S.k"); ck('a click and a drag in the small plan put one there', math.hypot(k0['x'] - W['x'], k0['y'] - W['y']) < 1.7 and abs((k0['yaw'] - W['yaw'] + 540) % 360 - 180) < 9, json.dumps(k0)); bild(name + '_a')
         v0 = E(f"TB.versatz(GGTBBLICK.S.k, {json.dumps(W)}, 4 / 3)")
