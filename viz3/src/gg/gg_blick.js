@@ -9,7 +9,6 @@ import { GPSUN } from '../gplan/gplan_sun.js';
 import { GBLAGE } from '../gbau/gb_lage.js';
 import { GBFORM } from '../gbau/gb_form.js';
 import { GBAU } from '../gbau/gb_modus.js';
-import { GBBAU } from '../gbau/gb_bau.js';
 import { GBREGELN } from '../gbau/gb_regeln.js';
 import { GBBLICKRAT } from '../gbau/gb_blickrat.js';
 import { GGIDEEN } from './gg_ideen.js';
@@ -70,7 +69,7 @@ export const GGBLICK = (() => {
       if (art) W.ziele.push(P ? { art, P } : { art, x, y, r: 1 });
       else if (it.typ === 'hecke-frei' && (it.o.h ?? 1.5) >= 1.2) W.hecken.push(P);
       else if (!frei && it.typ !== 'ding') {
-        const B = GBBAU.build(it.typ, it.o);
+        const B = GBAU.built(it); // (v26-haerte: built already)
         if (B && B.facts && B.facts.geschlossen)
           W.bauten.push({
             key: it.typ,

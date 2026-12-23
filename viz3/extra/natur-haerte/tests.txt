@@ -1,7 +1,7 @@
-# v26-haerte: what was broken stays whole (the good arrangement and „Rückgängig“, the herb bed, large meadows, the tree house), every old plan touched thing by
-# thing; the older garden tests in the garden of today, first those that say something about the pavilion themselves
-v25_haerte:nachbau=heil+schutz
-garten_rahmen
-garten_klar
-natur_ernte
-garten_masse
+# v26-haerte, second run: the library with one card per kind (menue) and the ten tools (praxis) merged in – every old plan touched thing by thing, every card
+# and every kind on it with every button, chance; what was broken stays whole; saved and loaded again in a real browser
+v25_haerte:nachbau=schutz
+v25_haerte:nachbau=karten
+v25_haerte:nachbau=zufall
+v25_haerte:nachbau=heil+wechsel+speichern+fremd+zwei
+v25_haerte:speichern+wechsel

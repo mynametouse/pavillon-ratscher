@@ -396,9 +396,9 @@ window.HAERTE = (() => {
   // ---------------------------------------------------------------- the shelves ----------------------------------------------------------------
   // every card of every shelf: { fach, ort, gruppe, i, name, auch, art }
   // (v26: one card stands for a kind of thing – „8 Arten“ on it opens the strip with all of them; here every one of them is listed for itself)
-  async function regale() {
+  async function regale(nur) {
     const L = [];
-    for (const F of GGORD.FACH)
+    for (const F of GGORD.FACH.filter(f => !nur || nur === f.id))
       for (const ort of F.id === 'dinge' ? ['draussen', 'drinnen'] : ['']) {
         await regal(F.id, ort);
         const lang = q('#ggbib .gg-liste').classList.contains('kacheln'),

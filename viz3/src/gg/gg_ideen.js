@@ -849,9 +849,10 @@ export const GGIDEEN = (() => {
     return k === ST.entw.cur ? ST.items : (ST.entw.rest[k] && ST.entw.rest[k].items) || [];
   };
   // v25-fluss: what a garden is about to bring – buildings, beds, trees – made ahead in small bites; laid out in one go it held the page up for two seconds
-  async function vorlegen(idee, sagt) {
+  async function vorlegen(idee, sagt, K = { halt: false }) {
     let zuletzt = performance.now();
     const luft = async () => {
+      if (K.halt) throw Object.assign(new Error('angehalten'), { halt: true }); // v26-haerte
       if (sagt && performance.now() - zuletzt > 800) {
         zuletzt = performance.now(); // (the line stays while it goes on)
         sagt();
@@ -870,24 +871,30 @@ export const GGIDEEN = (() => {
   let zuvor = Promise.resolve();
   const zeigeLangsam = (...a) => (zuvor = zuvor.catch(() => 0).then(() => einen(...a)));
   // v26-haerte: a garden is on its way – „Rückgängig“ now stops it (it took back what was done before, and the garden came all the same).
-  // → a function that ends the watch and says whether it was stopped
-  function kommt(name) {
-    const V = window.GG && window.GG.verlauf;
-    let halt = false;
-    const da = V && V.rechnet ? V.rechnet(name, () => (halt = true)) : () => 0;
-    return () => (da(), halt);
+  // → { halt: was it stopped?, ende(): the watch is over }
+  function kommt(name, dann) {
+    const V = window.GG && window.GG.verlauf,
+      K = { halt: false, ende: () => 0 };
+    if (V && V.rechnet)
+      K.ende = V.rechnet(name, () => {
+        K.halt = true;
+        if (dann) dann();
+      });
+    return K;
   }
   async function einen(idee, wie = zeigeImRahmen, blende = null) {
     const sagt = (n, von) => toast(von ? `Der Garten entsteht … ${n} von ${von}` : 'Der Garten entsteht …', 1500),
       H = BUILD.bungalow && BUILD.bungalow.descs && BUILD.bungalow.descs[0] && BUILD.bungalow.descs[0].b,
-      halt = kommt(idee.name);
+      K = kommt(idee.name, () => (KOMMT.danach = null));
     sagt();
     try {
-      await vorlegen(idee, sagt);
+      await vorlegen(idee, sagt, K);
+    } catch (e) {
+      if (!K.halt) throw e;
     } finally {
-      if (halt()) GB3D.vorbauWeg();
+      K.ende();
     }
-    if (halt()) return { ok: false };
+    if (K.halt) return (GB3D.vorbauWeg(), { ok: false });
     const B = blende && window.BLENDE && window.BLENDE.halte() ? window.BLENDE : null;
     GB3D.langsam(H ? H.c : LAGE.C);
     let r;
