@@ -306,3 +306,13 @@ test('the adviser measures a hedge along its whole curve (ThürNRG § 45): the b
   assert.equal(rat({ f: bauch, h: 1.8 }, 2.5).find(q => q.k === 'hecke-grenze'), undefined);
   assert.equal(rat({ f: bauch, h: 1.2 }).find(q => q.k === 'hecke-grenze').lvl, 'hint');
 });
+test('the adviser about a wall: what it weighs and how it is set; near the border and at the brook a word more, none in the middle', () => {
+  const site = { boundary: [[-10, -2], [10, -2], [10, 20], [-10, 20]], buildings: [], paths: [], trees: [], brook: (x, y) => Math.abs(y - 18) },
+    rat = (typ, o, y) => GBREGELN.check([{ id: 1, typ, x: 0, y, az: 90, B: GBBAU.build(typ, o), o }], site, { plants: [] }).map(w => w.k).sort();
+  const o = { f: { p: [[-4, 0], [0, 0.4], [4, 0]] }, h: 0.9 };
+  assert.deepEqual(rat('mauer-frei', o, 8), ['mauer']);
+  assert.deepEqual(rat('mauer-frei', o, -1.4), ['mauer', 'mauer-grenze']);
+  assert.deepEqual(rat('mauer-frei', o, 15), ['bach', 'mauer']);
+  assert.deepEqual(rat('zaun-frei', { ...o, zaun: 'zaun' }, 15), ['bach', 'zaun']);
+  assert.ok(!rat('hecke-frei', { ...o, hecke: 'wild', h: 1.8 }, 15).includes('bach'));
+});

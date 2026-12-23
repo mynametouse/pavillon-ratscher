@@ -2164,6 +2164,36 @@ export const GBLINIE = (() => {
           `Tor im Zaun: lichte Weite ${komma(B.extra.licht, 2)} m – die Schubkarre braucht 0,80 m, der Aufsitzmäher 1,10 m.`,
           'Beide Torpfosten 80 cm tief setzen, sie tragen den Flügel. Die Strebe läuft vom unteren Band hinauf zur Riegelseite – anders herum sackt der Flügel ab.',
         ]);
+    } else if (it.typ === 'mauer-frei' && B.extra) {
+      const E = B.extra,
+        Lw = GBFORM.welt({ x: it.x, y: it.y, az: it.az }, W.L),
+        dg = X.dist ? X.dist(Lw) - E.dick / 2 : 99;
+      out.push([
+        'tipp',
+        'mauer',
+        `${(MAUERN[o.mauer] || MAUERN.trocken).name}: am Fuß ${Math.round(E.dick * 100)} cm dick, ${E.lagen} Schichten, rund ${komma(E.t, 1)} t Stein.`,
+        o.mauer === 'friesen'
+          ? 'Die größten Steine nach unten, eine Handbreit in den Boden; dazwischen und dahinter Erde stampfen und gleich bepflanzen – die Wurzeln halten den Wall zusammen.'
+          : `Sie steht durch ihr Gewicht, ohne Mörtel: 30 cm gestampfter Schotter darunter, beide Seiten ${Math.round(E.an * 100)} cm je Meter nach innen geneigt, jede Fuge über einem Stein, je Meter ein langer Binder quer. Regen läuft durch, und in den Fugen leben Eidechsen und Wildbienen. Höher als 1 m lieber mit jemandem setzen, der es gelernt hat.`,
+      ]);
+      if (dg < Math.max(0.5, o.h))
+        out.push([
+          'hint',
+          'mauer-grenze',
+          `Nur ${komma(Math.max(0, dg), 1)} m bis zur Grenze: vorher mit dem Nachbarn sprechen.`,
+          'Das Fundament bleibt auf dem eigenen Grund, und Wasser darf nicht hinüberlaufen. Ob eine Mauer direkt an der Grenze erlaubt ist, sagt das Bauamt.',
+        ]);
+    }
+    // near the brook: what stands across the water holds back a flood and what it carries
+    if (it.typ !== 'hecke-frei' && X.bach) {
+      const db = X.bach(GBFORM.welt({ x: it.x, y: it.y, az: it.az }, W.L));
+      if (db < 5)
+        out.push([
+          'hint',
+          'bach',
+          `${B.facts.name}: ${komma(Math.max(0, db), 1)} m vom Bach – im Gewässerrandstreifen.`,
+          `Bei Hochwasser staut ein Zaun oder eine Mauer das Wasser und fängt Äste: längs zum Bach setzen, nie quer, Zäune mit weiten Feldern. Vorher die untere Wasserbehörde fragen${X.quelle ? ' (' + X.quelle + ')' : ''}.`,
+        ]);
     }
     return out;
   }
@@ -2272,7 +2302,7 @@ export const GBLINIE = (() => {
           { id: 'tor', name: 'Tor', text: 'ein Flügel, geht auf' },
           { id: 'luecke', name: 'Lücke', text: 'offen' },
         ],
-        wenn: o => Number.isFinite(o.tor),
+        wenn: () => false, // (not among the chips: „Durchgang“ is a section of its own – gg/gg_linien.js)
       };
       return [
         mk(

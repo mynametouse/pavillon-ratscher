@@ -9,7 +9,7 @@ Im Regal „Hecken und Zäune“ stehen drei Dinge, die man mit der Maus zieht s
 
 - **Zaun** (`zaun-frei`): Kastanienstaketen am Draht, Staketenzaun, Flechtzaun, alter Spaltzaun, Astzaun, Lattenzaun, Koppelzaun, Jägerzaun, Sichtschutz aus Leisten,
   Maschendraht. Holz frisch, vergraut oder bemoost. Ein Tor (geht auf, in der Machart des Zauns: Weidetor, Gitter, Äste, Leisten, Stahlrohr mit Draht) oder eine
-  Lücke an jeder Stelle. Am Zaun auf Wunsch Kletterrosen oder Clematis.
+  Lücke an jeder Stelle: Abschnitt „Durchgang“ in den Eigenschaften (`gg/gg_linien.js`), Stelle und Weite mit dem Regler. Am Zaun auf Wunsch Kletterrosen oder Clematis.
 - **Hecke** (`hecke-frei`): Schnitthecke, Wolkenhecke, Buchs-Einfassung; **Blütenhecke** aus einzelnen Sträuchern (Holunder, Hundsrose, Flieder, Hasel, Schneeball,
   Weigelie, Spierstrauch, Felsenbirne, Kornelkirsche, Falscher Jasmin – jeder mit eigener Größe, Haltung, Blütezeit und Beeren); **Benjeshecke** aus Schnittgut zwischen
   zwei Reihen Pfählen; **Lavendelband**.
@@ -34,7 +34,7 @@ Alles folgt dem Boden, Pfosten stehen senkrecht. Pfosten sitzen in den Abstände
 
 ## Tests
 
-- `viz3/test/unit/natur_linien.test.mjs` (14 Tests): Pfosten, Netze, Außenseiten, Höhen, Dreiecke, Gehen, Tore, Hecken, Mauern, Sträucher, Rosen, Grenzabstand.
+- `viz3/test/unit/natur_linien.test.mjs` (15 Tests): Pfosten, Netze, Außenseiten, Höhen, Dreiecke, Gehen, Tore, Hecken, Mauern, Sträucher, Rosen, Grenzabstand.
 - `viz3/test/natur_linien.py` (Browser): jede Sorte steht, Zeichenaufrufe, Programme, der Gehende hält an und kommt durchs Tor, Rasen, Berater, Bilder nah und fern.
 - `viz3/test/natur_linien_bilder.py`: die Kartenbilder, gerechnet auf GitHub Actions.
 - Geänderte Erwartungen: `garten_zaeune` (drei Sorten mehr im Regal), `garten_aufbau` (liegende Linien dürfen eigene Schritte mitbringen und halten dann dieselben

@@ -454,7 +454,9 @@ export const GBREGELN = (() => {
                   )
                 )
             : null;
-        for (const r of GBLINIE.rat({ ...it, typ: typeOf(it) }, B, { dist })) add(it.id, ...r);
+        const bach = site && site.brook ? L => Math.min(...L.map(p => site.brook(p[0], p[1]))) : null;
+        for (const r of GBLINIE.rat({ ...it, typ: typeOf(it) }, B, { dist, bach, quelle: QUELLE.bach }))
+          add(it.id, ...r);
         continue;
       }
       // ---- areas and beds: nothing of building law, the practice of gardening ----
