@@ -10,13 +10,15 @@ Im Regal „Hecken und Zäune“ stehen drei Dinge, die man mit der Maus zieht s
 - **Zaun** (`zaun-frei`): Kastanienstaketen am Draht, Staketenzaun, Flechtzaun aus Weide oder Hasel, alter Spaltzaun, Astzaun, Lattenzaun, Koppelzaun, Jägerzaun, Sichtschutz aus Leisten,
   Maschendraht. Holz frisch, vergraut oder bemoost. Ein Tor (geht auf, in der Machart des Zauns: Weidetor, Gitter, Äste, Leisten, Stahlrohr mit Draht) oder eine
   Lücke an jeder Stelle: Abschnitt „Durchgang“ in den Eigenschaften (`gg/gg_linien.js`), Stelle und Weite mit dem Regler. Am Zaun auf Wunsch Kletterrosen (gefüllte
-  Blüten) oder Clematis: Sie steigen am Pfosten auf, liegen am Zaun entlang und hängen zum Teil darüber; nichts wächst durch die Bretter.
+  Blüten) oder Clematis: Sie steigen am Pfosten auf, liegen am Zaun entlang und hängen zum Teil darüber; nichts wächst durch die Bretter. Oder Efeu: eine grüne Wand, auch
+  im Winter. Am Fuß bleibt etwas Gras stehen, wo der Mäher nicht hinkommt (abwählbar, für Kies und Pflaster).
 - **Hecke** (`hecke-frei`): Schnitthecke, Wolkenhecke, Buchs-Einfassung; **Blütenhecke** aus einzelnen Sträuchern (Holunder, Hundsrose, Flieder, Hasel, Schneeball,
   Weigelie, Spierstrauch, Felsenbirne, Kornelkirsche, Falscher Jasmin – jeder mit eigener Größe, Haltung, Blütezeit und Beeren); **Benjeshecke** aus Schnittgut zwischen
   zwei Reihen Pfählen; **Lavendelband**.
 - **Trockenmauer** (`mauer-frei`): Trockenmauer, Sitzmauer, Weinbergmauer, Friesenwall und **Mauer mit Hangbeet** (vorn Stein, 13 cm je Meter
   zum Hang geneigt, dahinter Erde mit Beet und Wiese, an beiden Enden auslaufend); Sandstein, roter Sandstein, Kalkstein, Schiefer, Feldsteine; nur Stein, etwas Grün
-  oder reich bewachsen (Thymian, Mauerpfeffer, Polster-Glockenblume, Steinkraut, Farn, Moos in den Fugen). Eine Lücke bekommt auf beiden Seiten Kopfsteine.
+  oder reich bewachsen (Thymian, Mauerpfeffer, Polster-Glockenblume, Steinkraut, Streifenfarn und Moos in den Fugen, Wurmfarn am Fuß) oder von Efeu überwachsen. Die
+  Sitzmauer trägt Sitze aus Eichenbrettern, etwa alle fünf Meter einen, dort wo sie am geradesten läuft (abwählbar). Eine Lücke bekommt auf beiden Seiten Kopfsteine.
 
 Alles folgt dem Boden, Pfosten stehen senkrecht. Pfosten sitzen in den Abständen des Handwerks, in der Kurve enger, damit gerade Riegel aufliegen.
 
@@ -26,9 +28,9 @@ Alles folgt dem Boden, Pfosten stehen senkrecht. Pfosten sitzen in den Abstände
   `latte`, `karte`), Schnitthecken (`koerper`, `belaubt`), Tore (`torblatt`), Berater (`rat`), Sorten für den Katalog.
 - `gb_linie_zaeune.js` sechs der Zaunarten · `gb_linie_mauer.js` (LINIENMAUER) die Mauern: Schichten und Fugen aus `GBGEL.lagen` (nie Fuge auf Fuge), jeder Stein ein eigener
   Körper mit unebener Ansicht, eigenem Ton, dunklen Fugen; beide Seiten neigen sich nach innen (10 cm je Meter), Binder, Kopfsteine, Decksteine; lange Mauern in verzahnten
-  Stücken von 7 m · `gb_linie_busch.js` (LINIENBUSCH) Sträucher, Benjeshecke, Kletterpflanzen.
+  Stücken von 7 m · `gb_linie_busch.js` (LINIENBUSCH) Sträucher, Benjeshecke, Kletterpflanzen · `gb_linie_farn.js` (LINIENFARN) Farne und Efeu.
 - Alles sind Teile `K.netz` mit Farbe je Ecke, nach Material zusammengefasst: ein Zaun 1–3, eine Mauer 1 (dazu die Pflanzen), eine Blütenhecke 5–8 Zeichenaufrufe.
-- `gb_linie_bild.js` (GBLINBILD): zwei neue Shader-Programme (Holz/Rinde/Stein und Blätter). Bilder `hecke.webp`, `wild.webp` (je 512 px, unter 80 kB) aus CC0-Fotos,
+- `gb_linie_bild.js` (GBLINBILD): zwei neue Shader-Programme (Holz/Rinde/Stein und Blätter). Bilder `hecke.webp`, `wild.webp`, `mauer.webp` (je 512 px, unter 85 kB, erst geladen, wenn sie jemand braucht) aus CC0-Fotos,
   zusammengesetzt mit `tools/garten/linien_laub.py`. Was in den Fugen wächst, sind Pflanzen von `natur-flaechen` (`gruen`), vier Arten kommen dazu (`ln_…`).
 - Jahreszeit: Blätter kommen und gehen über die Alpha-Schwelle, Blüten und Beeren sind je Monat ein Material, das nur in seiner Zeit sichtbar ist.
 - Haken in fremden Dateien (mit `natur-linien` markiert): `gb_3d.js` (Material, Torflügel, Schatten), `gb_echt_rein.js` (weicher Schatten am Boden), `gb_regeln.js`,
@@ -56,11 +58,11 @@ Eigene sind nach Bauart zwei: eines für Holz, Rinde und Stein, eines für Blät
 - Die Kartenbilder rechnet `natur_linien_bilder` bei jedem Lauf neu; ins Repo kommen sie von Hand (Artefakt → `viz3/extra/garten-bilder/dist/gbau/bilder/`, dann
   `python3 tools/garten/bilder.py --index`).
 - Zwei Linien, die sich treffen (Zaun an Mauer, Hecke um die Ecke), werden nicht verbunden: jede hat ihr eigenes Ende.
-- Efeu auf der Mauer, Winterzustand der Kletterrosen (nur das Laub geht, die Triebe bleiben) sind einfach gehalten.
+- Kletterrosen im Winter: nur das Laub geht, die Triebe bleiben – mehr nicht.
 
 ## Tests
 
-- `viz3/test/unit/natur_linien.test.mjs` (16 Tests): Pfosten, Netze, Außenseiten, Höhen, Dreiecke, Gehen, Tore, Hecken, Mauern, Sträucher, Rosen, Grenzabstand.
+- `viz3/test/unit/natur_linien.test.mjs` (20 Tests): Pfosten, Netze, Außenseiten, Höhen, Dreiecke, Gehen, Tore, Hecken, Mauern, Sträucher, Rosen, Efeu, Gras, Sitz, Grenzabstand.
 - `viz3/test/natur_linien.py` (Browser): jede Sorte steht, Zeichenaufrufe, Programme, der Gehende hält an und kommt durchs Tor, Rasen, Berater, Bilder nah und fern.
 - `viz3/test/natur_linien_bilder.py`: die Kartenbilder, gerechnet auf GitHub Actions.
 - Geänderte Erwartungen: `garten_zaeune` (drei Sorten mehr im Regal), `garten_aufbau` (liegende Linien dürfen eigene Schritte mitbringen und halten dann dieselben

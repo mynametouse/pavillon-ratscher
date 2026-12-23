@@ -4,10 +4,10 @@
 // together from CC0 photos of single leaves, viz3/extra/natur-linien/QUELLE.md, with a colour at every corner). Nothing is loaded and nothing
 // compiled before the first line stands; then both programs are warmed up at once.
 //   GBLINBILD.mat(key)       the material of a part of gb_linie*.js: ln_holz, ln_rinde, ln_stein, ln_laub:<art>, ln_kern:<art>, ln_bluet:<time>, ln_beere:<time>
-//                            art: how its leaves go through the year – hb hornbeam (keeps its dry leaves), ig evergreen, so and sk bare in winter
+//                            art: how its leaves go through the year – hb hornbeam (keeps its dry leaves), ig evergreen, so and sk bare in winter, ef ivy and ferns
 //   GBLINBILD.torblatt(d, holen)   a gate's leaf (gb_linie.js torblatt) as a group for core/geo.js hingeDoor
 //   GBLINBILD.jahr(doy)      the leaves in the colours of that day
-//   GBLINBILD.lade()         a promise: both leaf pictures are there
+//   GBLINBILD.lade()         a promise: the leaf pictures are there
 import * as THREE from 'three';
 import { BASE } from '../core/head.js';
 import { grime, markDirty, patchSV, pbrMat, TXL } from '../core/assets.js';
@@ -42,7 +42,7 @@ export const GBLINBILD = (() => {
   // both pictures loaded (tools/garten/bilder.py asks for them before it takes the cards' pictures)
   const WARTET = [];
   function lade() {
-    const N = ['hecke', 'wild'];
+    const N = ['hecke', 'wild', 'mauer'];
     N.forEach(bild);
     return new Promise(ok => {
       const pruefe = () => (N.every(n => DA.has(n)) ? ok(true) : WARTET.push(pruefe));
@@ -50,7 +50,7 @@ export const GBLINBILD = (() => {
       setTimeout(() => ok(false), 20000);
     });
   }
-  const BILDER = { hb: 'hecke', ig: 'hecke', sk: 'hecke' }, // (else 'wild')
+  const BILDER = { hb: 'hecke', ig: 'hecke', sk: 'hecke', ef: 'mauer' }, // (else 'wild')
     // from which day to which flowers and berries are seen: March/April, May, June, roses, autumn
     ZEIT = { fr: [96, 128], ma: [122, 158], ju: [146, 188], ro: [150, 288], he: [232, 345] };
   function blattwerk(art, dicht) {
@@ -59,7 +59,7 @@ export const GBLINBILD = (() => {
         map: bild(BILDER[art] || 'wild'),
         alphaTest: 0.42,
         vertexColors: true,
-        roughness: 0.78,
+        roughness: 0.92, // (a sheen of the sky would turn the greens grey)
         metalness: 0,
         envMapIntensity: 0.55,
       })

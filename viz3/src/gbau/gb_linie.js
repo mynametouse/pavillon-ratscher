@@ -13,6 +13,7 @@ import { GBWEG } from './gb_weg.js';
 import { LINIENZAEUNE } from './gb_linie_zaeune.js';
 import { LINIENMAUER } from './gb_linie_mauer.js';
 import { LINIENBUSCH } from './gb_linie_busch.js';
+import { LINIENFARN } from './gb_linie_farn.js';
 export const GBLINIE = (() => {
   const TAU = Math.PI * 2,
     rnd = GBFORM.rnd,
@@ -1075,6 +1076,39 @@ export const GBLINIE = (() => {
       ],
     }),
   };
+  // the grass round a fence's feet, where no mower gets to: long tufts at every post, lower ones between them, here and there a flower
+  function saum(W, P) {
+    const L = [],
+      frei = s => P.tor && s > P.tor[0] + 0.12 && s < P.tor[1] - 0.12,
+      setz = (art, s, quer, k, h) => {
+        if (s < 0 || s > W.G || frei(s)) return;
+        const q = W.at(s);
+        L.push({ art, x: q.x + q.nx * quer, y: q.y + q.ny * quer, z: 0, h, k: k * 10 + 7 });
+      };
+    P.forEach((p, i) => {
+      const k = 5200 + i * 7;
+      for (let j = 0; j < 3; j++)
+        if (rnd(k + j, 3) < 0.85)
+          setz('ln_saum', p.s + pm(k + j, 4) * 0.13, pm(k + j, 5) * 0.13, k + j, 0.8 + 0.45 * rnd(k + j, 2));
+    });
+    for (let s = 0.12, i = 0; s < W.G; i++) {
+      const k = 6100 + i * 3,
+        z = rnd(k, 1),
+        h = 0.62 + 0.3 * GBFORM.welle(s * 0.8, 6) + 0.2 * pm(k, 2);
+      if (z < 0.62) setz('ln_saum', s, pm(k, 5) * 0.08, k, Math.max(0.34, h));
+      else if (z < 0.86) setz('ln_gras', s, pm(k, 5) * 0.09, k, 1.5 * h + 0.2);
+      else
+        setz(
+          ['w_rispe', 'w_glockenblume', 'w_margerite'][Math.floor(rnd(k, 8) * 3)],
+          s,
+          pm(k, 5) * 0.08,
+          k,
+          0.5 + 0.2 * rnd(k, 3)
+        );
+      s += 0.13 + 0.3 * rnd(k, 7);
+    }
+    return L;
+  }
   // the whole fence: the way, its posts and fields, the nets into the list of parts, what stops the walker, the gate
   function zaun(K, T0, o, B) {
     const Z = ZAEUNE[o.zaun] || ZAEUNE.kastanie,
@@ -1117,10 +1151,46 @@ export const GBLINIE = (() => {
       },
       x = Z.bau(K, X) || {},
       ranken = BW.ranke(X, o.ranke, 0.055);
+    // ivy: leaf over leaf on both sides, over its top, never across the gate
+    if (o.ranke === 'efeu') {
+      for (const [a, e] of P.tor
+        ? [
+            [0, P.tor[0]],
+            [P.tor[1], W.G],
+          ]
+        : [[0, W.G]])
+        if (e - a > 0.4)
+          LF.efeu(X.N('ln_laub:ef', 3), {
+            at: W.at,
+            a,
+            e,
+            h: o.h,
+            halb: () => 0.045,
+            k: 90 + Math.round(a),
+            deckung: 0.78,
+            dichte: 40,
+            durch: true,
+          });
+      x.ranken = Math.ceil(X.lang / 0.8);
+      K.phase(3);
+      K.fl('Garten', 'Efeu im 9-cm-Topf', x.ranken, 'Stück');
+    }
     if (ranken) {
       x.ranken = ranken;
       K.phase(3);
       K.fl('Garten', `${BW.RANKEN[o.ranke].name} im Container`, ranken, 'Stück');
+    }
+    if (o.saum !== 'kahl') {
+      const L = saum(W, P);
+      if (L.length)
+        K.P.push({
+          t: 'gruen',
+          m: 'gruen',
+          ph: 3,
+          fein: clamp(Math.sqrt(64 / L.length), 0.35, 1),
+          liste: L,
+          bt: 'Gras',
+        });
     }
     for (const [k, N] of NN) {
       const [m, ph] = k.split('|');
@@ -1516,8 +1586,8 @@ export const GBLINIE = (() => {
   // the leaves of a hedge in the picture 'hecke': [column, row] of its four cells (gb_linie_bild.js ZELLEN)
   const zelle = (c, r, n = 2) => [(c + 0.012) / n, 1 - (r + 0.988) / n, (c + 0.988) / n, 1 - (r + 0.012) / n];
   const LAUB = {
-    hainbuche: { bild: 'hecke', dicht: zelle(0, 0), trieb: zelle(1, 0), mass: 0.3, ton: [1.45, 1.22, 1.5], art: 'hb' },
-    buchs: { bild: 'hecke', dicht: zelle(0, 1), trieb: zelle(1, 1), mass: 0.2, ton: [1.45, 1.45, 1.5], art: 'ig' },
+    hainbuche: { bild: 'hecke', dicht: zelle(0, 0), trieb: zelle(1, 0), mass: 0.3, ton: [1.24, 1.42, 1], art: 'hb' },
+    buchs: { bild: 'hecke', dicht: zelle(0, 1), trieb: zelle(1, 1), mass: 0.2, ton: [1.0, 1.62, 1.08], art: 'ig' },
   };
   // a leaf card round c: its axes a (across) and b (up) with half their sizes, the normal its light uses, a cell of the picture, the colours below
   // and above; beide: seen from behind too
@@ -1687,7 +1757,9 @@ export const GBLINIE = (() => {
             kq = pm(k, 7) * 0.5 * flach,
             b2 = eins([0, 1, 2].map(x => e2[x] * Math.cos(ki) + n[x] * Math.sin(ki))),
             a2 = eins([0, 1, 2].map(x => e1[x] * Math.cos(kq) + n[x] * Math.sin(kq))),
-            licht = eins([n[0] * 0.8 + b2[0] * 0.12, n[1] * 0.8 + b2[1] * 0.12, n[2] * 0.8 + 0.32]),
+            // (each spray catches the light its own way)
+            nk = kreuz(a2, b2),
+            licht = eins([0, 1, 2].map(x => n[x] * 0.55 + nk[x] * 0.62 + b2[x] * 0.16 + (x === 2 ? 0.24 : 0))),
             f = q(hell) * (0.66 + 0.42 * tief) * (0.88 + 0.24 * rnd(k, 8)),
             wa = pm(k, 9) * 0.09,
             c0 = (o.ton || L.ton).map((z, x) => z * f * (x === 0 ? 1 + wa : x === 2 ? 1 - wa : 1));
@@ -1889,6 +1961,7 @@ export const GBLINIE = (() => {
     },
   };
   // shrubs that grow as they like, a hedge of cut wood, a band of lavender (gb_linie_busch.js)
+  const LF = LINIENFARN({ ecke, karte, zelle, rnd, pm, mix, mal, clamp, eins, kreuz, TAU });
   const BW = LINIENBUSCH({
     ecke,
     karte,
@@ -2077,6 +2150,10 @@ export const GBLINIE = (() => {
       teil,
       linie,
       stuecke,
+      riegel,
+      holzTon: ton,
+      farn: LF.farn,
+      efeu: LF.efeu,
       rnd,
       pm,
       mix,
@@ -2397,6 +2474,16 @@ export const GBLINIE = (() => {
                 { id: 'ohne', name: 'nichts', text: 'nur der Zaun' },
                 { id: 'rosen', name: 'Kletterrosen', text: 'blühen von Juni bis in den Herbst' },
                 { id: 'waldrebe', name: 'Clematis', text: 'große Blüten in Blau und Rosa' },
+                { id: 'efeu', name: 'Efeu', text: 'eine grüne Wand, auch im Winter' },
+              ],
+            },
+            {
+              k: 'saum',
+              name: 'Am Boden',
+              def: 'gras',
+              opt: [
+                { id: 'gras', name: 'etwas Gras', text: 'bleibt stehen, wo der Mäher nicht hinkommt' },
+                { id: 'kahl', name: 'gemäht', text: 'sauber bis an den Zaun, auch für Kies und Pflaster' },
               ],
             },
           ],
@@ -2417,6 +2504,16 @@ export const GBLINIE = (() => {
             { k: 'mauer', name: 'Art', def: 'trocken', opt: wahlVon(MAUERN) },
             { k: 'stein', name: 'Stein', def: 'sand', opt: wahlVon(MW.STEINE) },
             { k: 'wuchs', name: 'Bewuchs', def: 'etwas', opt: MW.BEWUCHS },
+            {
+              k: 'sitz',
+              name: 'Sitzfläche',
+              def: 'holz',
+              opt: [
+                { id: 'holz', name: 'Eichenbretter', text: 'trocken und warm, auch im Frühjahr' },
+                { id: 'stein', name: 'nur Stein', text: 'breite Platten' },
+              ],
+              wenn: o => o.mauer === 'sitz',
+            },
             {
               k: 'hang',
               name: 'Hang',

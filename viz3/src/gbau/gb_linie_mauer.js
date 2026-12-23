@@ -8,7 +8,29 @@ import { GBGEL } from './gb_gelaende.js';
 import { GBFORM } from './gb_form.js';
 import { GBGRUEN } from './gb_gruen.js';
 export const LINIENMAUER = W => {
-  const { netz, ecke, teil, linie, stuecke, rnd, pm, mix, mix3, mal, clamp, eins, kreuz, minus, TAU, r1, r2 } = W;
+  const {
+    netz,
+    ecke,
+    teil,
+    linie,
+    stuecke,
+    riegel,
+    holzTon,
+    farn,
+    efeu,
+    rnd,
+    pm,
+    mix,
+    mix3,
+    mal,
+    clamp,
+    eins,
+    kreuz,
+    minus,
+    TAU,
+    r1,
+    r2,
+  } = W;
   // sRGB '#rrggbb' as a factor on the picture of ln_stein (flagstone, CC0; its mean, linear)
   const MITTEL = [0.274, 0.207, 0.132],
     KORN = 1.7; // … drawn finer than a floor slab: a stone is small
@@ -323,6 +345,7 @@ export const LINIENMAUER = W => {
       ueber: 0.045,
       std: 4.5,
       stein: 'sand',
+      sitz: true,
     },
     kalk: {
       name: 'Weinbergmauer',
@@ -359,6 +382,7 @@ export const LINIENMAUER = W => {
   const BEWUCHS = [
     { id: 'etwas', name: 'etwas Grün', text: 'Thymian, Mauerpfeffer und kleine Farne in den Fugen' },
     { id: 'viel', name: 'reich bewachsen', text: 'Polster hängen über die Steine' },
+    { id: 'efeu', name: 'Efeu', text: 'alt und eingewachsen, auch im Winter grün' },
     { id: 'ohne', name: 'nur Stein', text: 'frisch gesetzt' },
   ];
   // what grows in a dry wall and stands in no bed: kinds of gb_gruen.js, added to its list
@@ -439,6 +463,22 @@ export const LINIENMAUER = W => {
       spitzen: '#8da04e',
       zeit: { auf: [62, 120], bl: [], ab: [400, 401], wi: 'gruen' },
       weich: 0.5,
+    },
+    // … and what the mower leaves standing along a fence: longer, broader blades, falling over
+    ln_saum: {
+      h: 0.3,
+      b: 0.34,
+      bau: 'gras',
+      halme: 27,
+      fuss: 0.075,
+      breit: 0.0072,
+      lang: 1,
+      steil: 1.05,
+      bogen: 1.05,
+      gruen: '#587a33',
+      spitzen: '#a0b25c',
+      zeit: { auf: [62, 125], bl: [], ab: [400, 401], wi: 'gruen' },
+      weich: 0.6,
     },
     ln_moos: {
       h: 0.022,
@@ -536,8 +576,8 @@ export const LINIENMAUER = W => {
               a = s * (halb(v) - 0.015),
               z = rnd(q.k, 142),
               art =
-                v < 0.3 && z < 0.55
-                  ? 'ln_farn'
+                v < H * 0.72 && z < 0.36
+                  ? 'farn'
                   : z < 0.3
                     ? 'ln_mauerpfeffer'
                     : z < 0.52
@@ -547,6 +587,19 @@ export const LINIENMAUER = W => {
                         : z < 0.8
                           ? 'steinkraut'
                           : 'ln_moos';
+            // (the maidenhair spleenwort: the fern of the old walls)
+            if (art === 'farn') {
+              farn(
+                X.NF,
+                ort(u, v + 0.012, 0.004),
+                [p.nx * s, p.ny * s],
+                q.k * 10 + s,
+                'streif',
+                0.85 + 0.5 * rnd(q.k, 143)
+              );
+              X.farne++;
+              continue;
+            }
             gruen.push({
               art,
               x: p.x + p.nx * a,
@@ -815,24 +868,28 @@ export const LINIENMAUER = W => {
             q = Wg.at(u),
             a = s * (T / 2 + 0.03 + 0.05 * rnd(k, 1)),
             z = rnd(k, 2);
+          u += (0.34 + 0.5 * rnd(k, 4)) / (wuchs > 2 ? 1.6 : 1);
+          if (X.hang && s === X.hang.s) continue; // (there lies the earth)
+          if (z >= 0.62 && z < 0.8) {
+            farn(
+              X.NF,
+              [q.x + q.nx * a, q.y + q.ny * a, 0.01],
+              [q.nx * s, q.ny * s],
+              k * 10 + 3,
+              'wurm',
+              0.72 + 0.4 * rnd(k, 3)
+            );
+            X.farne++;
+            continue;
+          }
           gruen.push({
-            art:
-              z < 0.4
-                ? 'ln_gras'
-                : z < 0.62
-                  ? 'w_rispe'
-                  : z < 0.8
-                    ? 'ln_farn'
-                    : z < 0.9
-                      ? 'frauenmantel'
-                      : 'w_glockenblume',
+            art: z < 0.4 ? 'ln_gras' : z < 0.62 ? 'w_rispe' : z < 0.9 ? 'frauenmantel' : 'w_glockenblume',
             x: q.x + q.nx * a,
             y: q.y + q.ny * a,
             z: 0,
             h: (z < 0.4 ? 0.9 : z < 0.62 ? 0.38 : 0.7) * (0.8 + 0.5 * rnd(k, 3)),
             k: k * 10 + 3,
           });
-          u += (0.34 + 0.5 * rnd(k, 4)) / (wuchs > 2 ? 1.6 : 1);
         }
     // ---- the bed of ballast it stands on (seen while it is built) ----
     const gb = T / 2 - 0.02;
@@ -950,6 +1007,80 @@ export const LINIENMAUER = W => {
       u += (0.29 + 0.1 * rnd(k, 182)) / dicht;
     }
   }
+  // a seat of oak on a sitting wall: three boards on two battens, a finger's breadth above the slabs, where the wall runs straightest; one every five metres.
+  // From a to e of the way into the net N; → how long they are, one after the other
+  function baenke(X, N, a, e) {
+    const { W: Wg, T, an, M, o } = X,
+      G = e - a,
+      breit = T - 2 * an * (o.h - M.deck) + 2 * M.ueber - 0.07, // (a strip of stone stays free on both sides)
+      n = Math.round(G / 5.5) || (G > 1.7 ? 1 : 0),
+      out = [];
+    for (let i = 0; i < n; i++) {
+      const u0 = a + (G * i) / n,
+        u1 = a + (G * (i + 1)) / n,
+        l = Math.min(1.65, u1 - u0 - 0.5),
+        k = X.seed + 2300 + i * 17;
+      let best = null;
+      for (let j = 0; j <= 10; j++) {
+        const s = mix(u0 + l / 2 + 0.25, u1 - l / 2 - 0.25, j / 10),
+          p = Wg.at(s - l / 2),
+          q = Wg.at(s + l / 2),
+          m = Wg.at(s),
+          stich = Math.hypot(m.x - (p.x + q.x) / 2, m.y - (p.y + q.y) / 2) + Math.abs(j - 5) * 0.002;
+        if (!best || stich < best.stich) best = { stich, p, q, m };
+      }
+      const { p, q, m } = best,
+        L = Math.hypot(q.x - p.x, q.y - p.y),
+        t = [(q.x - p.x) / L, (q.y - p.y) / L],
+        // its middle between the chord and the bend
+        mx = ((p.x + q.x) / 2 + m.x) / 2,
+        my = ((p.y + q.y) / 2 + m.y) / 2,
+        ort = (u, y, z) => [mx + t[0] * u - t[1] * y, my + t[1] * u + t[0] * y, o.h + z],
+        nb = Math.max(2, Math.round(breit / 0.135)),
+        b = (breit - (nb - 1) * 0.012) / nb,
+        eiche = x => mix3(holzTon(x, 'neu'), holzTon(x + 3, 'grau'), 0.42);
+      for (const s of [-1, 1])
+        riegel(N, ort(s * L * 0.34, -breit * 0.46, 0.013), ort(s * L * 0.34, breit * 0.46, 0.013), k + s, {
+          b: 0.07,
+          h: 0.03,
+          ton: mal(holzTon(k + s, 'grau'), 0.6),
+        });
+      for (let j = 0; j < nb; j++) {
+        const y = -breit / 2 + b / 2 + j * (b + 0.012),
+          x = k + 5 + j * 2.3,
+          h = 0.019,
+          f = 0.005;
+        riegel(N, ort(-L / 2 + 0.012 * pm(x, 1), y, 0.028 + h), ort(L / 2 + 0.012 * pm(x, 2), y, 0.028 + h), x, {
+          b,
+          h: 2 * h,
+          Q: [
+            [-b / 2, -h],
+            [b / 2, -h],
+            [b / 2, h - f],
+            [b / 2 - f, h],
+            [-b / 2 + f, h],
+            [-b / 2, h - f],
+          ],
+          ton: mal(eiche(x), 0.94 + 0.12 * rnd(x, 3)),
+        });
+        // two screws on each batten
+        for (const s of [-1, 1])
+          for (const e of [-1, 1]) {
+            const c = ort(s * L * 0.34 + 0.006 * pm(x + s, 4), y + e * b * 0.27, 0.0285 + 2 * h),
+              r = 0.0046;
+            for (const w of [0, 1, 2, 3])
+              for (const [cu, cv] of [
+                [0, 0],
+                [Math.cos((w * TAU) / 4) * r, Math.sin((w * TAU) / 4) * r],
+                [Math.cos(((w + 1) * TAU) / 4) * r, Math.sin(((w + 1) * TAU) / 4) * r],
+              ])
+                ecke(N, [c[0] + cu, c[1] + cv, c[2]], [0, 0, 1], [0.18, 0.5], [0.7, 0.72, 0.8]);
+          }
+      }
+      out.push({ l: L, b, n: nb });
+    }
+    return out;
+  }
   function mauer(K, T0, o, B) {
     const M = MAUERN[o.mauer] || MAUERN.trocken,
       S = STEINE[o.stein] || STEINE[M.stein],
@@ -986,11 +1117,13 @@ export const LINIENMAUER = W => {
         gruen,
         EIN: GBGEL.MASS.EIN,
         viel: (2 * G * H) / (F.lage * F.lage * 2.3),
-        wuchs: { ohne: 0, etwas: 1, viel: 2.6 }[o.wuchs] ?? 1,
+        wuchs: { ohne: 0, etwas: 1, viel: 2.6, efeu: 0.8 }[o.wuchs] ?? 1,
         NS: netz(),
         ND: netz(),
         NG: netz(),
         N0: netz(),
+        NF: netz(),
+        farne: 0,
         steine: 0,
       };
     let n = 0;
@@ -1004,6 +1137,26 @@ export const LINIENMAUER = W => {
     teil(K, 'ln_stein', X.NS, { ph: 2, bt: 'Mauerstein' });
     teil(K, 'ln_stein', X.ND, { ph: 3, bt: 'Deckstein' });
     teil(K, 'ln_stein', X.NG, { ph: 3, bt: 'Erde' });
+    // ivy that has climbed it for years: from the foot up, here and there over the top
+    let ranken = 0;
+    if (o.wuchs === 'efeu')
+      for (const [a, e] of ST) {
+        efeu(X.NF, {
+          at: Wg.at,
+          a,
+          e,
+          h: o.h,
+          halb: v => T / 2 - an * v + (v > H ? 0.03 : 0),
+          k: seed + Math.round(a),
+          deckung: 0.7,
+          seiten: M.hang ? [-hang(X, e - a).s] : null,
+        });
+        ranken += Math.ceil((e - a) / 0.9);
+      }
+    if (X.NF.p.length) teil(K, 'ln_laub:ef', X.NF, { ph: 3, bt: 'Bewuchs' });
+    const NH = netz(),
+      SB = M.sitz && o.sitz !== 'stein' ? ST.flatMap(q => baenke(X, NH, q[0], q[1])) : [];
+    if (SB.length) teil(K, 'ln_holz', NH, { ph: 3, bt: 'Sitzbrett' });
     if (gruen.length)
       K.P.push({
         t: 'gruen',
@@ -1075,6 +1228,10 @@ export const LINIENMAUER = W => {
     }
     K.phase(3);
     if (M.deck) K.fl('Garten', `Decksteine Naturstein (${S.name}), ${Math.round(M.deck * 100)} cm stark`, r1(G), 'm');
+    if (SB.length) {
+      K.holz('Garten', 'Sitzbretter Eiche, gehobelt', [r1(SB[0].b * 100), 3.8], r2(SB[0].l), SB.length * SB[0].n);
+      K.holz('Garten', 'Auflageleisten Eiche', [7, 3], 0.4, SB.length * 2);
+    }
     const st = gruen.filter(g => !/^w_|moos/.test(g.art)).length;
     if (st)
       K.fl(
@@ -1083,6 +1240,8 @@ export const LINIENMAUER = W => {
         st,
         'Stück'
       );
+    if (X.farne) K.fl('Garten', 'Farne für Fugen und Mauerfuß im 9-cm-Topf', X.farne, 'Stück');
+    if (ranken) K.fl('Garten', 'Efeu im 9-cm-Topf', ranken, 'Stück');
     B.top = o.h;
     B.drape = true;
     B.name = M.name;
@@ -1109,7 +1268,10 @@ export const LINIENMAUER = W => {
         wall ? 'Krone bepflanzen' : 'Decksteine auflegen',
         wall
           ? 'Oben eine Handbreit magere Erde aufwölben, bepflanzen und den ersten Sommer gießen.'
-          : 'Die breitesten und schwersten Platten zuletzt quer über die Mauer legen, damit kein Wasser in den Kern läuft. Polsterstauden mit etwas Lehm in die Fugen drücken.',
+          : 'Die breitesten und schwersten Platten zuletzt quer über die Mauer legen, damit kein Wasser in den Kern läuft. Polsterstauden mit etwas Lehm in die Fugen drücken.' +
+            (SB.length
+              ? ' Die Eichenbretter mit einem Finger Luft auf zwei Leisten schrauben: So trocknen sie nach jedem Regen.'
+              : ''),
       ],
     };
     B.info = {
@@ -1119,7 +1281,7 @@ export const LINIENMAUER = W => {
       steine: X.steine,
       t: r1(t),
       an,
-      pflanzen: st,
+      pflanzen: st + X.farne + ranken,
       std: r1(G * M.std * (o.h / M.h[1])),
     };
     return B;

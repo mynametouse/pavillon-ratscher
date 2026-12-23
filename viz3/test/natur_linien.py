@@ -31,7 +31,7 @@ HELP = r"""window.LT = {
   bei(id, s, quer = 0) { const L = GB3D.LIVE.get(id), W = GBLINIE.linie(L.B.o.f), q = W.at(s); return GB3D.toSite(GB3D.rotOf(L.it), q.x + q.nx * quer, q.y + q.ny * quer); },
   tor(id) { const k = Object.keys(DOORS).find(k => DOORS[k].gbau === id); if (!k) return null; const D = DOORS[k]; let t = 0; D.group.traverse(x => { if (x.isMesh) t += x.geometry.attributes.position.count / 3; }); return { label: D.label, t: +D.t.toFixed(2), tris: t, w: +D.w.toFixed(2) }; },
 }"""
-# (site metres at the garden's real place: the open lawn south of the wooden house, between the apple tree and the border)
+# (site metres at the garden's real place: the open lawn between the apple trees, 4 m from the next tree or house and well inside the border)
 SCHWUNG = [[-5, -0.9], [-2.6, 0.7], [0.4, -0.2], [3, -1], [5.2, 0.8]]
 
 with lib.browser() as b:
@@ -67,7 +67,7 @@ with lib.browser() as b:
         E("document.querySelectorAll('#toast').forEach(e => (e.style.visibility = 'hidden'))")
         k0 = J("LT.zaehl()")
         # ---- one line of every kind, one after the other at the same place, a picture far and near
-        ZX, ZY = -2.0, -19.0
+        ZX, ZY = -6.5, -18.5
         f = lambda b: json.dumps({'p': SCHWUNG, 'b': b})
         ALLE = [('zaun-frei', z, {'zaun': z, 'tor': 7}, h) for z, h in J("Object.keys(GBLINIE.ZAEUNE).map(z => [z, 1.05])")] + \
                [('zaun-frei', 'rosen', {'zaun': 'lattenzaun', 'ranke': 'rosen', 'tor': 7}, 1.1)] + \
@@ -111,6 +111,8 @@ with lib.browser() as b:
         E(f"Object.values(DOORS).filter(D => D.gbau === {i}).forEach(D => {{ D.target = 1; }})")
         steps(50)
         auf, t1 = E(f"LT.geh({a[0]}, {a[1]}, {z[0]}, {z[1]})"), J(f"LT.tor({i})")
+        E("GG.waehle(null)")
+        steps(3)
         bild('tor_offen', *J(f"LT.bei({i}, 5.2, -3.0)"), *J(f"LT.bei({i}, 7, 0)"), zh=0.5)
         ck('the closed gate stops him, the open one lets him through', zu < 1.55 and auf > 2.2 and t0['t'] == 0 and t1['t'] == 1 and t0['label'] == 'Tor', json.dumps([zu, auf, t0, t1]))
         E(f"GBAU.remove({i})")
@@ -159,6 +161,8 @@ with lib.browser() as b:
         a, z = J(f"LT.bei({i}, 6, -1.9)"), J(f"LT.bei({i}, 6, 1.9)")
         durch = E(f"LT.geh({a[0]}, {a[1]}, {z[0]}, {z[1]})")
         ck('the wall stops the walker, its gap lets him through', all(0.8 < v < 1.75 for v in halt) and durch > 2.4, json.dumps([halt, durch]))
+        E("GG.waehle(null)")
+        steps(3)
         bild('mauer_luecke', *J(f"LT.bei({i}, 4.6, -3.0)"), *J(f"LT.bei({i}, 6, 0)"), zh=0.4)
         E(f"GBAU.remove({i})")
         steps(4)

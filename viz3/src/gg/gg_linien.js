@@ -92,9 +92,9 @@ export const GGLINIEN = (() => {
 
   (window.GGQ = window.GGQ || []).push(GG => {
     const { de } = GG;
-    const zeile = (name, k, v, a, b, st, text) =>
-      `<div class="gb-row gb-num"><label>${name}</label><span><input type="range" data-lin="${k}" min="${a}" max="${b}" step="${st}" value="${v}" aria-label="${name} in Metern"> <output>${text}</output></span></div>`;
-    const wo = (Z, s) => `nach ${de(s, 1)} m`,
+    const zeile = (name, k, v, a, b, st, text, title) =>
+      `<div class="gb-row gb-num" title="${title}"><label>${name}</label><span><input type="range" data-lin="${k}" min="${a}" max="${b}" step="${st}" value="${v}" aria-label="${name} in Metern"> <output>${text}</output></span></div>`;
+    const wo = s => `${de(s, 1)} m`,
       weit = w => `${de(w, 2).replace(/0$/, '')} m`;
     GG.eigenschaften.teil({
       id: 'linien',
@@ -107,8 +107,26 @@ export const GGLINIEN = (() => {
         let h = `<div class="gb-row"><label>Durchgang</label><div class="gb-chips">${knopf('', 'keiner', 'Die Linie ist geschlossen')}${Z.tor ? knopf('tor', 'Tor', 'Ein Flügel, passend zum Zaun – geht mit einem Klick auf') : ''}${knopf('luecke', 'Lücke', 'Offen, zum Durchgehen')}</div></div>`;
         if (Z.art)
           h +=
-            zeile('Stelle', 's', de2(Z.s), RAND, de2(Z.lang - RAND), 0.1, wo(Z, Z.s)) +
-            zeile('Weite', 'w', Z.w, WEITE[0], WEITE[1], 0.05, weit(Z.w));
+            zeile(
+              'Stelle',
+              's',
+              de2(Z.s),
+              RAND,
+              de2(Z.lang - RAND),
+              0.1,
+              wo(Z.s),
+              'So viele Meter vom Anfang der Linie'
+            ) +
+            zeile(
+              'Weite',
+              'w',
+              Z.w,
+              WEITE[0],
+              WEITE[1],
+              0.05,
+              weit(Z.w),
+              'Die Schubkarre braucht 0,80 m, der Aufsitzmäher 1,10 m'
+            );
         return h;
       },
       klick(t, s) {
@@ -123,7 +141,7 @@ export const GGLINIEN = (() => {
           v = +t.value,
           o = t.parentElement.querySelector('output');
         if (!Z) return;
-        if (o) o.textContent = k === 's' ? wo(Z, v) : weit(v);
+        if (o) o.textContent = k === 's' ? wo(v) : weit(v);
         zeige(Z, k === 's' ? v : Z.s, k === 'w' ? v : Z.w);
       },
       eingabe(t, s) {
