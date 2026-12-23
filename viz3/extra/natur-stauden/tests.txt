@@ -2,5 +2,6 @@
 natur_stauden:beet
 natur_stauden:arten
 natur_stauden:alt,jahr
-# neighbours that draw plants of their own beds
+# neighbours that draw plants of their own beds, and the years (its beds show the same plants month by month)
 gartenbau
+natur_jahre

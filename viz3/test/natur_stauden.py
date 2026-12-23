@@ -20,10 +20,11 @@ HELP = r"""window.NS = {
     return { calls: I.M[0], tris: I.M[1], shCalls: I.S[0], shTris: I.S[1], programs: R.info.programs.length }; },
   // a frame, drawn to its end (a pixel read back), the middle of n
   ms(n = 7) { const gl = GAME.R.getContext(), px = new Uint8Array(4), L = []; for (let i = 0; i < n; i++) { const a = performance.now(); GAME.shot(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); L.push(performance.now() - a); } return +L.sort((a, b) => a - b)[n >> 1].toFixed(1); },
-  // plants of our own beside each other: rows of kinds on the lawn round (x, y)
-  schau(x, y, arten, je, ab, tag) { NS.weg(); const L = []; arten.forEach((a, i) => { const r = Math.floor(i / je), c = i % je; L.push({ art: a, c: [x + (c - (je - 1) / 2) * ab, y + r * ab, 0], s: 1, k: 11 + i * 7 }); });
-    const g = GBSTAUDE.geo(L, tag || GBKARTEN.doy(), !!tag), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + KERN.ground(p.getX(i), -p.getZ(i)));
-    const m = GBSTAUDE.netz(new THREE.Mesh(g, GBSTAUDE.material())); m.frustumCulled = false; GAME.scene.add(m); m.updateMatrixWorld(true); GBSTAUDE.dazu(m); NS.m = m; return L.map(p => p.c); },
+  // plants of our own in a row on the lawn round (x, y), every kind on its best day (in bloom, else in fruit, else in full leaf)
+  tag(a) { let b = 160, w = -1; for (let t = 60; t < 330; t += 5) { const z = GBSTAUDEBAU.zustand(a, 1, t); if (!z) continue; const v = 2 * z.bl + 1.6 * z.sa * (z.tr < 0.3) + z.g - z.tr; if (v > w + 0.02) { w = v; b = t; } } return b; },
+  schau(x, y, arten, ab) { NS.weg(); const G = arten.map((a, i) => GBSTAUDE.geo([{ art: a, c: [x + (i - (arten.length - 1) / 2) * ab, y, 0], s: 1, k: 11 + i * 7 }], NS.tag(a), true)), g = GBSTAUDE.fuege(G);
+    const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + KERN.ground(p.getX(i), -p.getZ(i)));
+    const m = GBSTAUDE.netz(new THREE.Mesh(g, GBSTAUDE.material())); m.frustumCulled = false; GAME.scene.add(m); m.updateMatrixWorld(true); GBSTAUDE.dazu(m); NS.m = m; return arten.map(a => a + ' ' + NS.tag(a)); },
   weg() { if (NS.m) { GBSTAUDE.weg(NS.m); NS.m.parent.remove(NS.m); NS.m.geometry.dispose(); NS.m = null; } },
 }; 0"""
 with lib.browser() as b:
@@ -82,12 +83,18 @@ with lib.browser() as b:
         bild('beet_gegenlicht', fuss(x + 2.6, y - 0.4, -88, -12, 50, 0.85)); E("CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 15 * 60; DN.update(true); 0"); steps(6); lib.settle_light(pg); leer()
 
     def arten():
-        # the kinds one by one, from half a metre to two
-        L = J("Object.keys(GBSTAUDEBAU.ARTEN)"); print('     ', len(L), 'kinds', flush=True)
-        eigene = J("Object.keys(GBSTAUDEBAU.ARTEN).filter(a => !GBSTAUDEBAU.ARTEN[a].gruen)")
-        for i in range(0, len(eigene), 3):
-            q = eigene[i:i + 3]; P = J(f"NS.schau({x}, {y}, {json.dumps(q)}, 3, 0.75)"); warte(); E("GBSTAUDE.waehle(true); 0")
-            bild('arten_' + '_'.join(q)[:60], fuss(x, y - 1.75, 0, -24, 58, 1.15))
+        # every kind with a kit of its own beside others of its height, on its best day, from as near as one stands before it
+        L = J("Object.entries(GBSTAUDEBAU.ARTEN).filter(([a, A]) => !A.gruen).sort((a, b) => a[1].hoch - b[1].hoch).map(([a, A]) => [a, A.hoch, A.breit])"); print('     ', len(L), 'kinds with a kit of their own', flush=True)
+        ck('at least sixty kinds with a kit of their own', len(L) >= 60, str(len(L)))
+        voll = J("GBSTAUDE.S.voll")
+        for i in range(0, len(L), 5):
+            q = L[i:i + 5]; ab = max(0.24, max(e[2] for e in q) * 0.78); h = max(e[1] for e in q); d = max(0.62, h * 0.95 + 0.3, ab * len(q) * 0.62); hc = h * 0.72 + 0.3
+            print('     ', J(f"NS.schau({x}, {y}, {json.dumps([e[0] for e in q])}, {ab})"), flush=True); ok = warte(); E("GBSTAUDE.waehle(true); 0")
+            import math
+            bild('arten_%02d_' % (i // 5) + '_'.join(e[0] for e in q)[:70], fuss(x, y - d, 0, -math.degrees(math.atan2(hc - h * 0.42, d)), 62, hc))
+            if not ok: ck('the worker keeps up', False, str(q))
+        S = J("GBSTAUDE.S"); print('     ', json.dumps(S), flush=True)
+        ck('a place on the sheet for every kind, no fault in the worker', S['voll'] == voll and not S['fehler'], json.dumps(S))
         E("NS.weg(); 0"); steps(2)
 
     def alt():

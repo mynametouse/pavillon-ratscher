@@ -593,6 +593,7 @@ export const GBKARTEN = (() => {
   }
   // how tall a species of the bed atlas grows (m) – the planner scales its pictures to its plants (gplan/gplan_3d.js)
   const hoehe = art => {
+    if (!BWARTEN.beet[art] && GBSTAUDE.kennt(art)) return GBSTAUDEBAU.ARTEN[GBSTAUDEBAU.kennt(art)].hoch; // natur-stauden
     const h = BWARTEN.beet[art] && BWARTEN.beet[art].hoehe_m;
     return Array.isArray(h) ? (h[0] + h[1]) / 2 : +h || 0;
   };

@@ -19,6 +19,8 @@ export const wie = (R, d = 0.1, ao = 1) => {
   return [f * (1 + w), f, f * (1 - w), ao];
 };
 export const mal = (f, k, ao = null) => [f[0] * k, f[1] * k, f[2] * k, ao ?? f[3]];
+// silver leaves under a blue sky: a little more green than a photo's values, or they look like stone
+const gruener = f => [f[0] * 0.94, f[1] * 1.03, f[2] * 0.78, f[3]];
 export const add3 = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 // a direction bent towards the ground or the sky: a stalk from p, in direction d, long l, in n pieces, bog its bend (rad, + down)
 export function bogen(p, d, l, n, bog) {
@@ -283,8 +285,8 @@ function lavendel(B, s) {
       l,
       b: 0.0265 * gr,
       zelle: 'lav_zweig',
-      f: wie(R, 0.1, 0.8),
-      f1: wie(R, 0.12, 1.05),
+      f: gruener(wie(R, 0.1, 0.8)),
+      f1: gruener(wie(R, 0.12, 1.05)),
       seg: 1,
       bog: -0.3,
       drall: R.um(0, 1.2),

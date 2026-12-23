@@ -104,8 +104,8 @@ ATLAS.melde('nep_zweig', 128, 256, (Z, R) => {
       prof: PROF.herz,
       zahn: zahn(7, 0.16, false),
       far: laub({
-        c0: t < 0.4 ? '#6c7e5a' : '#7c8f68',
-        c1: '#93a57e',
+        c0: t < 0.4 ? '#647d4a' : '#738f58',
+        c1: '#8ba56c',
         ader: '#5f7050',
         n: 5,
         k: 0.42,

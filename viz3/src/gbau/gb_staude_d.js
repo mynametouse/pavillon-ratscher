@@ -1689,9 +1689,9 @@ const D = {
   },
 };
 // mint: shoots with crossed pairs of broad toothed leaves, lilac balls in the axils and at the end
-export function minze(B, s, h, sc) {
+export function minze(B, s, h, sc, n = 15) {
   triebe(B, s, {
-    n: 15,
+    n,
     grob: 0.45,
     h,
     fuss: 0.12,

@@ -772,7 +772,9 @@ export const GGJAHRE = (() => {
     }
     // natur-stauden: a free bed
     for (const p of D.frei) {
-      const liste = p.liste.filter(e => !weg || h01(e.k, 41) >= weg * 0.75).map(e => Object.assign({}, e, { h: (e.h || 1) * s }));
+      const liste = p.liste
+        .filter(e => !weg || h01(e.k, 41) >= weg * 0.75)
+        .map(e => Object.assign({}, e, { h: (e.h || 1) * s }));
       if (liste.length) L.push(GBKARTEN.beet({ liste }, doy));
     }
     g = zusammen(L);

@@ -87,7 +87,7 @@ export const GBARTEN = {
   bohne: { h: 2.1, b: 0.45, bau: 'eigen', zeit: { auf: [134, 196], bl: [[184, 244, 0.8]], sa: [198, 290], ab: [276, 300], wi: 'weg' } },
   tomate: { h: 1.5, b: 0.6, bau: 'eigen', zeit: { auf: [134, 206], bl: [[172, 210]], sa: [200, 296], ab: [284, 298], wi: 'weg' } },
   kuerbis: { h: 0.55, b: 1.05, bau: 'eigen', zeit: { auf: [138, 196], bl: [[182, 246, 0.8]], sa: [206, 292], ab: [274, 292], wi: 'weg' } },
-  rhabarber: { h: 0.75, b: 1.1, bau: 'eigen', zeit: { auf: [78, 124], bl: [], ab: [276, 292], wi: 'weg' } },
+  rhabarber: { h: 0.65, b: 1.1, bau: 'eigen', zeit: { auf: [78, 124], bl: [], ab: [276, 292], wi: 'weg' } },
   erdbeere: { h: 0.2, b: 0.36, bau: 'eigen', zeit: { auf: [76, 116], bl: [[124, 154]], sa: [156, 188], ab: [400, 401], wi: 'gruen' } },
   // the herbs
   schnittlauch: { h: 0.3, b: 0.22, bau: 'eigen', zeit: { auf: [72, 108], bl: [[136, 166], [212, 232, 0.3]], sa: [166, 184], ab: [298, 322], wi: 'weg' } },

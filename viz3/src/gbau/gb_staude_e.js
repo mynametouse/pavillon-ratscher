@@ -414,7 +414,7 @@ ATLAS.melde('zla_kugel', 208, 208, (Z, R) => {
       r = 88 * sin(e),
       x = 104 + cos(a) * r,
       y = 104 + sin(a) * r,
-      k = misch(0.55, 1, cos(e)),
+      k = misch(0.74, 1.04, cos(e)),
       w0 = R() * 6,
       l = 14.5 * R.v(0.9, 1.1);
     for (let j = 0; j < 6; j++) {
@@ -950,7 +950,7 @@ const E = {
           r: r * 0.86,
           h: r * 0.86,
           zelle: 'zla_kugel',
-          f: mal(f, 0.82, 0.8),
+          f: mal(f, 1.05, 0.95),
           seg: fein > 0.7 ? 9 : 6,
           ringe: 2,
           w0: q,
