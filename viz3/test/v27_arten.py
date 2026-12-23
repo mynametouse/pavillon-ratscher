@@ -13,7 +13,7 @@ TEILE = ['setzen', 'bogen', 'reihe']
 WAS = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 and sys.argv[2] else TEILE) if a in TEILE] or TEILE
 OUT = lib.out('v27_arten')
 ck = lib.Checks('v27_arten' + ('' if WAS == TEILE else '_' + '_'.join(WAS)))
-TAGE = [('januar', 20), ('mai', 138), ('juni', 172), ('oktober', 290)]
+TAGE = [('januar', 20), ('april', 110), ('bluete', 121), ('mai', 138), ('juni', 172), ('oktober', 290)]   # the three spring days: only what blooms then
 REIHEN = [['birch', 'kopfweide', 'kastanie', 'saeulenpappel', 'kiefer'], ['trauerweide', 'linde', 'eiche', 'spruce'], ['apple', 'cherry', 'birne', 'pflaume', 'walnuss'], ['hasel', 'holunder', 'flieder', 'forsythie', 'weissdorn', 'hundsrose', 'brombeere']]
 T0 = time.time()
 HELP = r"""window.VA = {
@@ -121,7 +121,7 @@ with lib.browser() as b:
             E(f'LAUBJAHR.setze({tag}); 0'); steps(8); lib.settle_light(pg)
             for a, h, r, gr in A:
                 try:
-                    if monat == 'mai' and not E(f"!!(GBBAUMREIN.LOOK['{a}'] || {{}}).bl"): continue
+                    if monat in ('april', 'bluete', 'mai') and not E(f"(b => !!b && b.von <= {tag} && {tag} < b.bis)((GBBAUMREIN.LOOK['{a}'] || {{}}).bl)"): continue
                     d = max(10 if h > 6 else 5, h * 1.2)
                     E(f"GBBEST.grund([['neu', 0, {o[0]}, {o[1]}, '{a}', {h}, {r}]]); VA.blick([{o[0] + d * 0.5}, {o[1] - d * 0.86}, 1.62], [{o[0]}, {o[1]}, {h * 0.47}], 52); GBBAUMART.jetzt(); 0")
                     steps(3); lib.shot(pg, OUT, f'{a}_{monat}', 0.85); n += 1
@@ -134,7 +134,7 @@ with lib.browser() as b:
 
     def reihe():
         o = J('VA.wiese(40)') or J('VA.wiese(30)')
-        for monat, tag in TAGE:
+        for monat, tag in [t for t in TAGE if t[0] not in ('april', 'bluete')]:
             E(f'LAUBJAHR.setze({tag}); 0'); steps(8); lib.settle_light(pg)
             for i, L in enumerate(REIHEN):
                 G = J(f"{json.dumps(L)}.map(a => [a, ...GBBESTREIN.groesse(a, 2)])"); x, S = 0, []

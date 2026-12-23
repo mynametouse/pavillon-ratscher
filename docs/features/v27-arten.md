@@ -16,7 +16,7 @@ Falko, 23.12.2026: „Bäume aller Couleur möchte ich setzen können, um erstma
 | Datei | Inhalt |
 |---|---|
 | `gbau/gb_bestand_rein.js` | `ARTEN` (Name, Gruppe, Maße, alte Maße, Pflanze), `GROESSEN`, `groesse(art, 0…3)`, Grenzen |
-| `gbau/gb_baumart_rein.js` | `LOOK` (Form, Blattbild, Laubfarbe, Rinde, Jahr, Blüte, Frucht, Bildtag), `BAU` (19 eigene Formen) |
+| `gbau/gb_baumart_rein.js` | `LOOK` (Form, Blattbild, Laubfarbe, Rinde, Jahr, Blüte, Frucht, Bildtag), `BAU` (22 eigene Formen; Linde, Pflaume und Schwarzpappel sind Verwandte mit eigener Saat. Die Saaten sind nach Maß gewählt: Keine Seite einer Krone bleibt weit hinter den anderen zurück) |
 | `gbau/gb_baumschmuck_rein.js` | Blüten und Früchte einer Krone als ein Netz kleiner Flächen (Kerze, Traube, Dolde, Wolke, Stern, Kugel, Beeren) |
 | `gbau/gb_baumart.js` | zeichnet: je Art ein Satz Netze für alle ihre Bäume, nah, mittel, fern |
 | `gg/gg_bestand.js` | setzen, Größe, Verbote, „Noch einer“, „Art“, Regaleinträge |
@@ -33,12 +33,13 @@ tut es dort wie bei jedem anderen; `gb_baumart.js` verteilt die Bäume danach au
 
 ## Wer sie kennt
 
-Sonnenkarte und Berater (Schatten; „unter der Krone der Walnuss – dort wächst wenig“, mit dem Hinweis, was daran umstritten ist), Blütenkalender, Ernte (Birne, Pflaume, Walnuss, Hasel, nur im eigenen Garten), Pflege der Obstbäume.
+Das Fenster „Waldgarten“ rechnet sie mit (eine gesetzte Walnuss hemmt, eine Linde nährt Bienen). Sonnenkarte und Berater (Schatten; „unter der Krone der Walnuss – dort wächst wenig“, mit dem Hinweis, was daran umstritten ist), Blütenkalender, Ernte (Birne, Pflaume, Walnuss, Hasel, nur im eigenen Garten), Pflege der Obstbäume.
 Nur Bäume im Garten oder bis acht Meter daneben zählen dort mit.
 
 ## Prüfen
 
 - Ohne Browser: `viz3/test/nachbau/arten.mjs`, `viz3/test/unit/v27_baumart.test.mjs`, `viz3/test/unit/garten_bestand2.test.mjs`.
 - Im Browser: `v27_arten` (`setzen`, `bogen`, `reihe`: jede Art im Januar, Mai, Juni und Oktober), `garten_bestand2`.
-- Kartenbilder: `garten_bilder_rechnen:--art+heutebaum`. Jede Art steht am Tag, an dem man sie kennt (`LOOK[art].tag`), mittags mit Licht von der Seite, vor weicher Wiese.
+- Kartenbilder: aus den Bildern von `v27_arten:bogen` geschnitten (`tools/garten/baum_karten.py ORDNER`, danach `tools/garten/bilder.py --index`): vom Boden aus, vor dem Himmel, im Juni oder in dem Monat, an dem man die Art erkennt
+  (Kastanie, Flieder, Weißdorn in Blüte, Spitzahorn, Eberesche, Hartriegel im Herbst). `garten_bilder_rechnen:--art+heutebaum` rechnet sie auch, von oben vor einem Feld (`LOOK[art].tag`); davon stammen heute nur noch Schlehe und Forsythie.
 - Die Karten der Beerensträucher, Kletterpflanzen und Wildobst im Regal „Pflanzen“: `tools/garten/obst_karten.mjs` (ohne Browser, siehe `natur-baeume.md`).
