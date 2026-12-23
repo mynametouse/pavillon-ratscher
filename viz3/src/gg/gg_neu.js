@@ -119,13 +119,13 @@ export const GGNEU = (() => {
     },
     {
       name: 'Ein dunkler Januartag',
-      satz: 'Stunde für Stunde zusehen, ob der Akku bis abends reicht',
+      satz: 'Stunde für Stunde zusehen, ob der Strom bis abends reicht',
       bild: () => karte('bau', 'vs-station'),
       hin: () => window.GGVS.auf('tag'),
     },
     {
       name: 'Mähroboter',
-      satz: 'In den Rasen klicken: Er mäht seine Bahnen und lädt an der Station',
+      satz: 'In den Rasen klicken, dann zu Fuß zusehen, wie er mäht',
       bild: () => karte('bau', 'vs-maeher'),
       hin: GG => GG.arm('bau', 'vs-maeher'),
     },

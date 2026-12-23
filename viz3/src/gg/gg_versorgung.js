@@ -702,7 +702,7 @@ export const GGVS = (() => {
   function zu() {
     if (!U.an) return false;
     U.an = false;
-    U.tag = false;
+    U.tag = U.wunsch = false;
     U.linie = 0;
     GGVSTAG.zu();
     clearTimeout(U.t);
