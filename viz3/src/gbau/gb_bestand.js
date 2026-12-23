@@ -43,6 +43,8 @@
 //   GBBEST.ding(key)                  one of them, the workshop's too, or null
 //   GBBEST.schluessel()               every key a draft may change: the buildings, then the small things
 //   GBBEST.fest(key)                  can only be taken away
+//   GBBEST.nachbar(key)               v27-nachbarn: a building of the neighbours ('h:nb-…', 'h:haus:…'): only put right, never changed by a draft – dinge() has
+//                                     them with { nachbar: true } only, schluessel() never
 // garten-richtig (V20v): a tree of today put right – Falko, 10.12.2026: „die großen Bäume … stehen ja teilweise nicht an der echten
 // Position, aber könnte ich mit ein paar Klicks an die richtige schieben und dann eben muss ich auch speichern können“ – everywhere and
 // for good: the planner, every draft, the game, other devices. A grown tree is not moved in a plan (it is felled and planted anew), so
@@ -81,6 +83,10 @@
 //   a building      site.heute.ding['bau:' + key]    does not stand: away like one a draft took away (not the workshop)
 //                   GBBEST.fehlt(key)                does not stand in reality ('b:' + idx, 'h:' + key, a building's key)
 //                   GBBEST.korrekturen()             everything put right, for the workplace's list
+// v27-ferne: every tree one sees, not only the garden's – the numbers 1 000 000 + i (a measured tree of the surroundings) and 2 000 000 + i (a shrub of today) go
+// through the same functions (gbau/gb_fernbaum.js does the work, gbau/gb_fernbaum_rein.js has the format): baum (with wo: 'garten' | 'nachbar' | 'umgebung'; those
+// also t: 'fern' | 'strauch' and woher, where the model has them from), baumOrt, baumGroesse, baumFehlt, baumBand, baumProbe, baumWeg, grundVon, fehlt, korrekturen.
+//                   GBBEST.baumStufe(idx, 'h' | 'r', ±1)   the height or crown radius one push further
 // Events: gbbest:geaendert { keys } after a change was applied.
 import * as THREE from 'three';
 import { V } from '../core/head.js';
@@ -95,6 +101,9 @@ import { GARAGE } from '../garden/garage.js'; // garten-umbau (V21u): the old ga
 import { GBUMBAU } from './gb_umbau.js';
 import { GBHUELLE } from './gb_huelle.js'; // echt-bauen umbau
 import { GBBESTREIN } from './gb_bestand_rein.js';
+import { GBFERN } from './gb_fernbaum.js'; // v27-ferne: the trees round the garden and today's shrubs
+import { GBFERNREIN } from './gb_fernbaum_rein.js';
+import { GBHAUS } from './gb_fernhaus.js'; // v27-nachbarn: the neighbours' buildings and the houses round the garden
 export const GBBEST = (() => {
   const NAMEN = {
     bungalow: 'Bungalow',
@@ -111,10 +120,13 @@ export const GBBEST = (() => {
   const hDing = k =>
     typeof k === 'string' && k.startsWith('h:') && window.HEUTE ? window.HEUTE.get(k.slice(2)) || null : null;
   const HKEYS = () => (window.HEUTE ? [...window.HEUTE.keys()].map(k => 'h:' + k) : []);
+  // v27-nachbarn: a building of the neighbours – never a draft's to change, only to be put right
+  const nachbar = k => !!(hDing(k) && hDing(k).nachbar);
   // garten-richtig (V20v): a tree of today by its key in the workplace ('b:12' → the site's tree 12), null for anything else
   const bIdx = k => {
     if (typeof k !== 'string' || !k.startsWith('b:') || !/^\d+$/.test(k.slice(2))) return null;
     const i = +k.slice(2);
+    if (GBFERN.art(i)) return GBFERN.da(i) ? i : null; // v27-ferne
     return window.BAUMREG && window.BAUMREG.has(i) ? i : null;
   };
   // never: a phase from that no game reaches (core/geo.js: colliders [7], walk surfaces [6], doors .ph)
@@ -329,6 +341,8 @@ export const GBBEST = (() => {
     R.position.set(H.c[0] - QV.x + t.dx, dz, -H.c[1] - QV.z - t.dy);
     R.updateMatrixWorld(true);
     R.visible = !aus;
+    if (H.mit) H.mit(t, L, dz, aus); // v27-nachbarn: its corners lie in nets it shares (gbau/gb_fernhaus.js)
+    for (const it of (H.mit && H.glb) || []) if (it.colIdx != null && COL[it.colIdx]) sperre(COL[it.colIdx], 7, aus);
     for (let i = H.col[0]; i < H.col[1]; i++) {
       if (!COL[i]) continue;
       lege(COL[i], bewegt, L, dz, true);
@@ -361,6 +375,7 @@ export const GBBEST = (() => {
     return HKEYS()
       .filter(k => o.alle || !HFEHLT.has(k))
       .filter(k => !hDing(k).werk || (o.werk && window.WSTUECK && window.WSTUECK.da()))
+      .filter(k => o.nachbar || !nachbar(k)) // v27-nachbarn: what is the neighbours' only when asked for – no draft, no adviser clears it away
       .map(k => {
         const H = hDing(k),
           c = AKT[k] || null;
@@ -373,11 +388,12 @@ export const GBBEST = (() => {
           fehlt: HFEHLT.has(k),
           r: dingRecht(H, EFF[k] || null),
           ...(H.werk && { werk: true, typ: H.typ, o: H.S.o }),
+          ...(H.nachbar && { nachbar: true, haus: !!H.haus }), // v27-nachbarn (haus: one of the houses round the garden)
         };
       });
   }
   // v25-werkstatt: one small thing of today by its key ('h:…'), the workshop's too, or null
-  const ding = k => (hDing(k) && dinge({ werk: true }).find(q => q.key === k)) || null;
+  const ding = k => (hDing(k) && dinge({ werk: true, nachbar: true }).find(q => q.key === k)) || null;
   // ---------------- the trees of today (garden/trees.js BAUMREG, by their index in the site's list): felled in a draft, put right for good ----------------
   // A felled tree: its instances (bark, crown, every level) get an empty matrix, its trunk's collider is off. One put right (V20v):
   // its instances are shifted, its collider too. Both start from the matrix and the collider as they were built (kept at the first touch).
@@ -532,6 +548,7 @@ export const GBBEST = (() => {
   const BAUMNAME = { alder: 'Erle', cherry: 'Kirschbaum', apple: 'Apfelbaum', willow: 'Weide', tree: 'Laubbaum' };
   for (const [k, A] of Object.entries(GBBESTREIN.ARTEN)) BAUMNAME[k] = BAUMNAME[k] || A.name;
   function baum(idx) {
+    if (GBFERN.art(idx)) return GBFERN.baum(idx); // v27-ferne
     const t = window.SITE && window.SITE.trees && window.SITE.trees[idx];
     if (!t || !(window.BAUMREG && window.BAUMREG.has(idx))) return null;
     const o = BAUM0[idx] || [t[0], t[1]],
@@ -554,6 +571,7 @@ export const GBBEST = (() => {
       gross: GROSS.has(idx),
       fehlt: GFEHLT.has(idx),
       neu: NEUB.has(idx),
+      wo: GBFERN.wo(o[0] + (d ? d[0] : 0), o[1] + (d ? d[1] : 0)), // v27-ferne: 'garten' | 'nachbar' | 'umgebung'
     };
   }
   // ---------------- garten-bestand2: trees the model lacks – built like a near tree of garden/trees.js, one set of meshes each ----------------
@@ -787,9 +805,10 @@ export const GBBEST = (() => {
     });
   }
   function grund(L, o = {}) {
-    const nurOrte = L instanceof Map,
+    const nurOrte = L instanceof Map, // (v27-ferne: such a map says nothing about the trees round the garden)
       Z = nurOrte ? Object.assign(baumZ(), { M: new Map(L) }) : GBBESTREIN.baumLies(namen(L), BAUM0),
       vorher = JSON.stringify(grundState());
+    if (!nurOrte && !o.probe) GBFERN.setze(L); // v27-ferne: the list names them too
     for (const [i, d] of [...Z.M]) if (!steht(i) || !(d[0] || d[1]) || Math.hypot(d[0], d[1]) > 80) Z.M.delete(i);
     const anders = !gleichM(Z.M, RUECK);
     if (anders) {
@@ -879,44 +898,57 @@ export const GBBEST = (() => {
     KERN.emit('gbbest:geaendert', { keys: ['heute'] });
     return true;
   }
-  const grundState = () => GBBESTREIN.baumListe(baumZ(), BAUM0);
-  const grundVon = idx => (GRUND.has(idx) ? { dx: GRUND.get(idx)[0], dy: GRUND.get(idx)[1] } : null);
+  const grundState = () => GBBESTREIN.baumListe(baumZ(), BAUM0).concat(GBFERN.liste());
+  const grundVon = idx =>
+    GBFERN.art(idx)
+      ? GBFERN.ort(idx) // v27-ferne
+      : GRUND.has(idx)
+        ? { dx: GRUND.get(idx)[0], dy: GRUND.get(idx)[1] }
+        : null;
   // ---------------- garten-bestand2: one tree put right – through the stored list, so one path checks and applies everything ----------------
   function baumAend(fn) {
     const Z = baumZ();
     fn(Z);
-    return grund(GBBESTREIN.baumListe(Z, BAUM0));
+    return grund(GBBESTREIN.baumListe(Z, BAUM0).concat(GBFERN.liste()));
   }
+  // v27-ferne: the same for a measured tree of the surroundings or a shrub of today (c: { dx, dy }, { h, r } or { weg })
+  const fernAend = (idx, c) => GBFERN.da(idx) && grund(GBBESTREIN.baumListe(baumZ(), BAUM0).concat(GBFERN.mit(idx, c)));
   // where it stands: a tree of the site { dx, dy } from where the site has it (null: there); an added tree is moved by { dx, dy }
   const baumOrt = (idx, c) =>
-    baumAend(Z => {
-      if (idx < N0) {
-        if (c && (c.dx || c.dy)) Z.M.set(idx, [r2(c.dx), r2(c.dy)]);
-        else Z.M.delete(idx);
-      } else {
-        const t = Z.N.get(idx);
-        if (t && c && (c.dx || c.dy)) Z.N.set(idx, Object.assign({}, t, { x: r2(t.x + c.dx), y: r2(t.y + c.dy) }));
-      }
-    });
+    GBFERN.art(idx)
+      ? fernAend(idx, { dx: (c && c.dx) || 0, dy: (c && c.dy) || 0 })
+      : baumAend(Z => {
+          if (idx < N0) {
+            if (c && (c.dx || c.dy)) Z.M.set(idx, [r2(c.dx), r2(c.dy)]);
+            else Z.M.delete(idx);
+          } else {
+            const t = Z.N.get(idx);
+            if (t && c && (c.dx || c.dy)) Z.N.set(idx, Object.assign({}, t, { x: r2(t.x + c.dx), y: r2(t.y + c.dy) }));
+          }
+        });
   // its height and crown radius (h or r null: as it is; both null for a tree of the site: as the site has it)
   const baumGroesse = (idx, h, r) =>
-    baumAend(Z => {
-      if (idx < N0) {
-        const b = baum(idx);
-        if (!b) return;
-        if (h == null && r == null) Z.G.delete(idx);
-        else Z.G.set(idx, [h == null ? b.h : h, r == null ? b.r : r]);
-      } else {
-        const t = Z.N.get(idx);
-        if (t) Z.N.set(idx, Object.assign({}, t, { h: h == null ? t.h : h, r: r == null ? t.r : r }));
-      }
-    });
+    GBFERN.art(idx)
+      ? fernAend(idx, h == null && r == null ? { h: 0, r: 0 } : (b => b && { h: h ?? b.h, r: r ?? b.r })(baum(idx)))
+      : baumAend(Z => {
+          if (idx < N0) {
+            const b = baum(idx);
+            if (!b) return;
+            if (h == null && r == null) Z.G.delete(idx);
+            else Z.G.set(idx, [h == null ? b.h : h, r == null ? b.r : r]);
+          } else {
+            const t = Z.N.get(idx);
+            if (t) Z.N.set(idx, Object.assign({}, t, { h: h == null ? t.h : h, r: r == null ? t.r : r }));
+          }
+        });
   const baumFehlt = (idx, on) =>
-    baumAend(Z => {
-      if (idx >= N0) return;
-      if (on) Z.F.add(idx);
-      else Z.F.delete(idx);
-    });
+    GBFERN.art(idx)
+      ? fernAend(idx, { weg: !!on })
+      : baumAend(Z => {
+          if (idx >= N0) return;
+          if (on) Z.F.add(idx);
+          else Z.F.delete(idx);
+        });
   // a tree the model lacks → its index in the site's list, or -1
   function baumNeu(art, x, y, h, r) {
     const A = GBBESTREIN.ARTEN[art],
@@ -941,6 +973,7 @@ export const GBBEST = (() => {
   // shown only, away from where it is kept (a drag on its way): d = [dx, dy] from where the site has a tree of the site, from where
   // it stands for an added one – null: where it is kept
   function baumProbe(idx, d, o = {}) {
+    if (GBFERN.art(idx)) return GBFERN.probe(idx, d) && (markDirty(o.schatten !== false), true); // v27-ferne
     if (!(window.BAUMREG && window.BAUMREG.has(idx))) return false;
     const a = RUECK.get(idx) || null,
       b = d && (d[0] || d[1]) ? [d[0], d[1]] : null;
@@ -954,11 +987,20 @@ export const GBBEST = (() => {
   }
   // the limits of its size: { h: [least, most], r: [least, widest crown radius at the height it has] }
   function baumBand(idx) {
+    if (GBFERN.art(idx)) return GBFERN.band(idx); // v27-ferne
     const b = baum(idx);
     if (!b) return null;
     const K = b.neu ? kitOf(NEUB.get(idx).art) : null,
       q = K ? K.R / K.H : b.r0 / b.h0;
     return { h: [GBBESTREIN.H_MIN, GBBESTREIN.H_MAX], r: GBBESTREIN.kroneBand(b.h, q), q };
+  }
+  // v27-ferne: one push of − / +: the height ('h') or crown radius ('r') it asks for
+  function baumStufe(idx, was, d) {
+    const b = baum(idx),
+      B = baumBand(idx);
+    if (!b || !B) return null;
+    if (b.t) return was === 'h' ? GBFERNREIN.hoeheSchritt(b.t, b.h, d) : GBFERNREIN.kroneSchritt(b.t, b.r, d, b.h, B.q);
+    return was === 'h' ? GBBESTREIN.hoeheSchritt(b.h, d) : GBBESTREIN.kroneSchritt(b.r, d, b.h, B.q);
   }
   // how far a pointer may be from the trunk to take a chosen tree (its crown's inner part, at least a metre)
   const baumGriff = t => Math.max(1, (t[2] || 0) * 0.6);
@@ -998,6 +1040,7 @@ export const GBBEST = (() => {
   // o.leicht: only the buildings themselves (a drag: gg/gg_bestand.js) – colliders, floors and grass follow at the next full call
   function setze(best, o = {}) {
     LAST = JSON.parse(JSON.stringify(best && typeof best === 'object' ? best : {}));
+    for (const k of Object.keys(LAST)) if (nachbar(k)) delete LAST[k]; // v27-nachbarn
     return anwenden(VOR ? {} : LAST, o);
   }
   // luftbild: one building or small thing at c on its way (a drag), nothing kept – against the garden shown now (in „Vorher“ today's)
@@ -1150,7 +1193,7 @@ export const GBBEST = (() => {
   }
   // the trees of the site that stand (gplan/gplan.js site() leaves the felled ones out – garten-bestand2: and those that do not
   // stand in reality)
-  const baumWeg = idx => FELL.has(idx) || GFEHLT.has(idx);
+  const baumWeg = idx => (GBFERN.art(idx) ? GBFERN.fehlt(idx) : FELL.has(idx) || GFEHLT.has(idx));
   // inside something that is away – taken away in the draft or not standing in reality (garten-bestand2)
   const inWeg = (x, y, pad = 0.15) => {
     // garten-bestand (V20t): a small thing taken away – nothing to do on it (its seat)
@@ -1177,7 +1220,7 @@ export const GBBEST = (() => {
     const bi = bIdx(k);
     if (bi != null) {
       const b = baum(bi),
-        g = baumGriff(window.SITE.trees[bi]);
+        g = baumGriff([0, 0, b ? b.r : 0]);
       return b ? [{ c: [b.x, b.y], az: 0, hx: g, hy: g }] : [];
     }
     const H = hDing(k);
@@ -1214,6 +1257,7 @@ export const GBBEST = (() => {
   // garten-bestand2: and those that do not stand in reality – small things and buildings (site.heute.ding, gbau/gb_bestand_rein.js)
   function grundDing(obj) {
     grundDa = true;
+    GBHAUS.lade(obj); // v27-nachbarn: the houses round the garden it names are things of today from here on
     const hk = HKEYS(),
       Z = GBBESTREIN.dingLies(obj, {
         dinge: hk.map(k => k.slice(2)),
@@ -1246,7 +1290,14 @@ export const GBBEST = (() => {
       bau: [...BFEHLT],
     });
   // garten-bestand2: does not stand in reality – a tree ('b:' + index), a small thing ('h:' + key), a building
-  const fehlt = k => (bIdx(k) != null ? GFEHLT.has(bIdx(k)) : hDing(k) ? HFEHLT.has(k) : BFEHLT.has(k));
+  const fehlt = k =>
+    bIdx(k) != null
+      ? GBFERN.art(bIdx(k))
+        ? GBFERN.fehlt(bIdx(k)) // v27-ferne
+        : GFEHLT.has(bIdx(k))
+      : hDing(k)
+        ? HFEHLT.has(k)
+        : BFEHLT.has(k);
   // … and everything that was put right, for the list of the workplace: { key, art: 'bau' | 'ding' | 'baum', name, lage: { dx,
   // dy, da } | null, gross: [h, r] | null, fehlt, neu }
   function korrekturen() {
@@ -1270,6 +1321,7 @@ export const GBBEST = (() => {
           lage: g ? { dx: g.dx, dy: g.dy, da: g.da } : null,
           gross: null,
           groesse: !!(g && g.o), // v25-werkstatt: another size than the model's
+          ...(nachbar(k) && { nachbar: true }), // v27-nachbarn
           fehlt: HFEHLT.has(k),
           neu: false,
         });
@@ -1287,6 +1339,21 @@ export const GBBEST = (() => {
         fehlt: b.fehlt,
         neu: b.neu,
       });
+    }
+    // v27-ferne
+    for (const q of GBFERN.korrekturen()) {
+      const b = GBFERN.baum(q.idx);
+      if (b)
+        out.push({
+          key: 'b:' + q.idx,
+          art: 'baum',
+          name: b.name,
+          lage: q.lage,
+          gross: q.gross ? [b.h, b.r] : null,
+          fehlt: q.fehlt,
+          neu: false,
+          wo: b.wo,
+        });
     }
     return out;
   }
@@ -1334,8 +1401,9 @@ export const GBBEST = (() => {
     baumArt,
     baumProbe,
     baumBand,
+    baumStufe, // v27-ferne
     fehlt,
-    fehltOk: k => (bIdx(k) != null ? bIdx(k) < N0 : !!hDing(k) || WEG_OK.has(k)),
+    fehltOk: k => (bIdx(k) != null ? bIdx(k) < N0 || !!GBFERN.art(bIdx(k)) : !!hDing(k) || WEG_OK.has(k)),
     korrekturen,
     baeumeOf,
     get baeume() {
@@ -1353,7 +1421,8 @@ export const GBBEST = (() => {
         // garten-bestand2: sizes, trees that do not stand, added trees
         (GROSS.size || GFEHLT.size || NEUB.size
           ? ';' + JSON.stringify(GBBESTREIN.baumListe({ M: new Map(), G: GROSS, F: GFEHLT, N: NEUB, nr: 0 }, BAUM0))
-          : '')
+          : '') +
+        GBFERN.key // v27-ferne
       );
     },
     name: k =>
@@ -1362,11 +1431,12 @@ export const GBBEST = (() => {
       (bIdx(k) != null && baum(bIdx(k)) && baum(bIdx(k)).name) ||
       (BUILD[k] && BUILD[k].short) ||
       k,
-    wegOk: k => WEG_OK.has(k) || !!hDing(k),
+    wegOk: k => WEG_OK.has(k) || (!!hDing(k) && !nachbar(k)),
+    nachbar, // v27-nachbarn
     fest: k => !!(hDing(k) && hDing(k).fest),
     dinge,
     ding, // v25-werkstatt
-    schluessel: () => KEYS.concat(HKEYS()),
+    schluessel: () => KEYS.concat(HKEYS().filter(k => !nachbar(k))),
     terrasseVerlegt,
     setze,
     // (garten-bestand2: a building that does not stand in reality is not the plan of the site's to move either – world/siteplan.js

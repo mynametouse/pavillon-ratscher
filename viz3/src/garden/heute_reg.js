@@ -10,6 +10,10 @@
 //   o: { az: the heading the footprint is measured along (default 0: north–south), art: a word for the kind, fest, c: the turning point,
 //        ort: lage – the thing is written down where the drawing had it and really stands elsewhere: the motion there (garden/site_base.js
 //        ortBei / ortVon; null without ?lage=echt) – its meshes, colliders, floors, seats, turning point and footprint go along }
+//   v27-nachbarn: o.nachbar – a building of the neighbours (fuss: its outline [back N, front N, front S, back S]). What the block made stays where it is and goes into the
+//        nets all things share (a group for each of them were eighty draw calls more); every mesh carries its key (userData.nb), render/zmerge.js writes down which corners
+//        of a net are its own (userData.nbT), and gbau/gb_fernhaus.js moves those. root: a group for the ray alone; teile: what the block put into the scene; hoch: its
+//        lowest and highest corner; glb: the models that stand in it (heuteDazu). It never changes a draft (gg/gg_bestand.js)
 import * as THREE from 'three';
 import { scene } from '../core/head.js';
 import { COL, WALK } from '../core/geo.js';
@@ -61,30 +65,38 @@ export function heuteAus() {
   const a = A;
   A = null;
   if (!a || HEUTE.has(a.key)) return null;
-  const root = new THREE.Group();
+  const root = new THREE.Group(),
+    nb = !!a.o.nachbar, // v27-nachbarn
+    teile = nb ? scene.children.slice(a.n0) : null;
   root.name = 'heute:' + a.key;
-  root.userData.mergeRoot = 'heute:' + a.key;
+  if (!nb) root.userData.mergeRoot = 'heute:' + a.key;
   root.userData.heute = a.key;
   const O = a.o.ort || null; // lage
   if (O) hin(a, O);
   // the root stands at the origin: what the block made keeps its place in the world
-  for (const k of scene.children.slice(a.n0)) root.add(k);
+  if (!nb) for (const k of scene.children.slice(a.n0)) root.add(k);
   scene.add(root);
   root.updateMatrixWorld(true);
   // the footprint along the heading o.az: every vertex of the thing in its local axes (x along the heading, y across, as rectCorners)
-  const az = (a.o.az || 0) - (O ? O.da : 0),
+  const F = (nb && a.o.fuss) || null,
+    az = F ? (Math.atan2(F[1][0] - F[0][0], F[1][1] - F[0][1]) * 180) / Math.PI : (a.o.az || 0) - (O ? O.da : 0),
     rad = (az * Math.PI) / 180,
     ux = [Math.sin(rad), Math.cos(rad)],
     vy = [-Math.cos(rad), Math.sin(rad)];
   let u0 = 1e9,
     u1 = -1e9,
     v0 = 1e9,
-    v1 = -1e9;
-  root.traverse(o => {
+    v1 = -1e9,
+    z0 = 1e9,
+    z1 = -1e9;
+  const miss = o => {
     if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
+    if (nb) o.userData.nb = a.key;
     const p = o.geometry.attributes.position;
     for (let i = 0; i < p.count; i++) {
       V.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
+      if (V.y < z0) z0 = V.y;
+      if (V.y > z1) z1 = V.y;
       const x = V.x,
         y = -V.z,
         u = x * ux[0] + y * ux[1],
@@ -94,8 +106,20 @@ export function heuteAus() {
       if (v < v0) v0 = v;
       if (v > v1) v1 = v;
     }
-  });
+  };
+  for (const k of teile || [root]) {
+    if (nb) k.updateMatrixWorld(true);
+    k.traverse(miss);
+  }
   if (!(u1 > u0)) return null;
+  if (F) {
+    // (its walls, not its eaves)
+    const uv = F.map(p => [p[0] * ux[0] + p[1] * ux[1], p[0] * vy[0] + p[1] * vy[1]]);
+    u0 = Math.min(...uv.map(q => q[0]));
+    u1 = Math.max(...uv.map(q => q[0]));
+    v0 = Math.min(...uv.map(q => q[1]));
+    v1 = Math.max(...uv.map(q => q[1]));
+  }
   const um = (u0 + u1) / 2,
     vm = (v0 + v1) / 2,
     c = [ux[0] * um + vy[0] * vm, ux[1] * um + vy[1] * vm],
@@ -112,6 +136,16 @@ export function heuteAus() {
     seats: GSEATS.slice(a.s0).map(s => ({ s, c0: s.b.c.slice(), az0: s.b.az })),
     fest: !!a.o.fest,
   };
+  if (nb)
+    Object.assign(H, { nachbar: true, teile, hoch: [z0, z1], glb: [], neigh: a.o.neigh || [], kahl: a.o.kahl || null }); // v27-nachbarn
   HEUTE.set(a.key, H);
   return H;
+}
+// v27-nachbarn: models put into a building of the neighbours after it was built (pavilion/interior.js placeGLB): they go with it
+export function heuteDazu(key, fn) {
+  const L = () => window.GLB_PLACED || [],
+    n = L().length;
+  fn();
+  const H = HEUTE.get(key);
+  if (H && H.glb) H.glb.push(...L().slice(n));
 }
