@@ -1,3 +1,3 @@
-# natur-laden: the time of the start (docs/features/natur-laden.md) – the start with its checks and the loading screen, before and after side by side
+# natur-laden: the time of the start (docs/features/natur-laden.md) – the start with its checks and the loading screen; natur_laden:vergleich (28 min,
+# three states side by side) only when the start itself has changed
 natur_laden:start
-natur_laden:vergleich

@@ -62,7 +62,27 @@ steckt im Garten selbst: Häuser, Bäume, ihre Einrichtung.
 ## Messen
 
 **Gezählt wird, bis der Garten auf dem Bildschirm steht** („Bild steht“), nicht nur, bis der Ladebildschirm weggeht: Drei Bilder nach dem Öffnen wartet der Test, bis die
-Grafik alles gezeichnet hat. Der erste Vergleich (Lauf 51228904007, 72,9 → 55,4 s) zählte nur bis zum Weggehen des Ladebildschirms und ist darum zu günstig.
+Grafik alles gezeichnet hat. Der erste Vergleich (Lauf 51228904007, 72,9 → 55,4 s) zählte nur bis zum Weggehen des Ladebildschirms und hat sich nicht bestätigt.
+
+Lauf 51240684249 (GitHub, Software-Grafik, je zwei Starts, Sekunden, Mitte):
+
+| | V23a | V23b (mit 63be1f55) | 38cbe998 |
+|---|---|---|---|
+| ungebremst, bis das Bild steht | 68,2 | 60,0 | 58,4 |
+| „wie zu Hause“, bis das Bild steht | 88,0 | 84,2 | 88,9 |
+| „wie zu Hause“: Module und Dateien | 20,0 | 25,1 | 18,1 |
+| „wie zu Hause“: Aufbau | 9,4 | 4,7 | 4,5 |
+
+**Eine halbierte Startzeit ist damit nicht belegt.** Kürzer sind Aufbau und Module; die Grafik kostet dort 50 bis 60 s Software-Rechnen und überdeckt es. Was es am Laptop
+bringt, zeigt erst die Zeile „Startzeit“ in dessen Fehlerbericht.
+
+## Offen
+
+- „Wie zu Hause“ ist 38cbe998 beim Zeichnen 7 bis 12 s langsamer als die anderen. Vermutung, nicht geprüft: Das Warten auf das fertige erste Bild lässt Seite und Grafik
+  nacheinander statt nebeneinander arbeiten.
+- Das erste Standbild kostet die Seite selbst 3 s (ungebremst), das Bild in Bewegung danach 0,14 s. Vermutlich fragt three.js dort jedes Programm nach seinen Eingängen;
+  mit einer echten Grafikkarte ginge das schon, während andere Programme noch übersetzt werden (`getUniforms()`, sobald eines fertig ist).
+- Zwischen dem Ende der Module und der ersten Datei rechnet der Browser auf GitHub etwa 5 s selbst, vermutlich an den gemalten Texturen. Nicht gemessen.
 
 
 - `python3 viz3/test/run.py --serve natur_laden:start` – ein Start wie auf der Website, Prüfungen.
