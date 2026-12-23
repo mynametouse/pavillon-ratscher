@@ -1,8 +1,7 @@
 # natur-fluss for V26 (23.12., 14:05, with menue, praxis, blick and haerte merged in): the first click on a finished garden – does the picture go on, is it the same garden (stehen); how it comes up (entsteht);
 # who makes the draw calls there, against the budget (wer); beside V25b on one machine: calls, triangles, the page's time (vergleich) and the pictures (bilder)
 # (docs/features/natur-fluss.md)
+natur_fluss:oben
+natur_fluss:wer
 natur_fluss:stehen
 natur_fluss:entsteht
-natur_fluss:wer
-natur_fluss:vergleich
-natur_fluss:bilder

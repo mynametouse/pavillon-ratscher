@@ -6,6 +6,7 @@
 #             fourteen situations; the budget: 450 calls, 2.2 million triangles in the usual view, nothing over 50 ms once the garden is open
 # vergleich   the same for the states in viz3/extra/natur-fluss/basis.txt („name commit“ a line) and this one, side by side on one machine
 # profil      a readable build under Chrome's CPU profiler: which functions a picture's time goes to, and what the pieces over 50 ms were
+# oben        … only from above, on the tier „mittel“: does every house still have its walls?
 # bilder      the same moments drawn by the state named last in basis.txt and by this one, on the tiers „schnell“ and „mittel“: what is made cheaper must not
 #             be seen – the pictures side by side in out/natur_fluss, and how many of their points differ
 # programme   render/programme.js: the page opens with the first view's shader programs, makes the others behind the start screen, and none holds up a picture
@@ -387,7 +388,8 @@ if 'vergleich' in WAS:
     finally:
         for q in Q: q.terminate()
 
-if 'bilder' in WAS:
+if 'bilder' in WAS or 'oben' in WAS:
+    NUR = 'bilder' not in WAS # (oben: only the view from above, only „mittel“ – ten minutes instead of thirty)
     name, sha = [z.split()[:2] for z in open(os.path.join(V3, 'extra', 'natur-fluss', 'basis.txt')) if z.strip() and not z.startswith('#')][-1]; W = '/tmp/fluss_' + sha[:9]
     if not os.path.isdir(os.path.join(W, 'viz3')):
         subprocess.run(['git', '-C', ROOT, 'fetch', '-q', '--depth', '1', 'origin', sha], check=False); subprocess.run(['git', '-C', ROOT, 'worktree', 'add', '-q', '--detach', W, sha], check=True)
@@ -398,8 +400,9 @@ if 'bilder' in WAS:
     WUERFEL = "(() => { let s = 7; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })(); 0"
     ORTE_B = (('garten', "GAME.view(6.5, 9.5, KERN.ground(6.5, 9.5) + 1.62, 215, -4)"), ('wiese', "GAME.view(-6, -12, KERN.ground(-6, -12) + 1.62, 40, -4)"), ('bungalow', "GAME.go('bungalow')"), ('abend', "CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 1300; DN.update(true); GAME.view(6.5, 9.5, KERN.ground(6.5, 9.5) + 1.62, 215, -4)"),
               ('vogel', "CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 840; DN.update(true); KERN.scenario('gartenbau').run(); GG.ansicht('vogel', { ganz: true })"))
+    STUFEN = ('mittel',) if NUR else ('schnell', 'mittel'); ORTE_B = ORTE_B[-1:] if NUR else ORTE_B
     try:
-        for tier in ('schnell', 'mittel'):
+        for tier in STUFEN:
             for st, p in ((name, port + 2), ('jetzt', port)):
                 errs = []
                 with lib.browser() as b:
@@ -410,14 +413,18 @@ if 'bilder' in WAS:
                 ck(f'{st}, {tier}: no uncaught page errors', not [x for x in errs if x.startswith('PAGEERR')], str(errs[:2])[:300])
         with lib.browser() as b:
             pg = b.new_page()
-            for tier in ('schnell', 'mittel'):
+            for tier in STUFEN:
                 for ort, _ in ORTE_B:
                     z = pg.evaluate("""async ([a, b]) => { const L = async u => { const i = new Image(); i.src = u; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return [c, x.getImageData(0, 0, i.width, i.height)]; };
                       const [ca, A] = await L(a), [, C] = await L(b); if (A.width !== C.width || A.height !== C.height) return null; let n = 0, m = 0, su = 0; const D = new ImageData(A.width, A.height); for (let i = 0; i < A.data.length; i += 4) { const d = Math.max(Math.abs(A.data[i] - C.data[i]), Math.abs(A.data[i + 1] - C.data[i + 1]), Math.abs(A.data[i + 2] - C.data[i + 2]));
-                      if (d > 12) n++; m = Math.max(m, d); su += A.data[i + 1] - C.data[i + 1]; D.data[i] = D.data[i + 1] = D.data[i + 2] = Math.min(255, d * 4); D.data[i + 3] = 255; } ca.getContext('2d').putImageData(D, 0, 0); return [n / (A.data.length / 4), m, su / (A.data.length / 4), ca.toDataURL('image/jpeg', 0.8)]; }""", [B[(tier, ort, name)], B[(tier, ort, 'jetzt')]])
+                      if (d > 12) n++; m = Math.max(m, d); su += A.data[i + 1] - C.data[i + 1]; D.data[i] = D.data[i + 1] = D.data[i + 2] = Math.min(255, d * 4); D.data[i + 3] = 255; } ca.getContext('2d').putImageData(D, 0, 0);
+                      let fleck = [0, 0, 0]; const K = 24, W = A.width, H = A.height; for (let y = 0; y + K <= H; y += K / 2) for (let x = 0; x + K <= W; x += K / 2) { const s = [0, 0, 0]; for (let j = 0; j < K; j++) for (let i = 0; i < K; i++) for (let c = 0; c < 3; c++) { const q = 4 * ((y + j) * W + x + i) + c; s[c] += A.data[q] - C.data[q]; } const d = Math.max(...s.map(Math.abs)) / (K * K); if (d > fleck[0]) fleck = [Math.round(d), x, y]; }
+                      return [n / (A.data.length / 4), m, su / (A.data.length / 4), ca.toDataURL('image/jpeg', 0.8), fleck]; }""", [B[(tier, ort, name)], B[(tier, ort, 'jetzt')]])
                     if z is None: ck(f'{tier}, {ort}: the same size', False); continue
                     import base64; open(os.path.join(OUT, f'{tier}_{ort}_unterschied.jpg'), 'wb').write(base64.b64decode(z[3].split(',')[1]))
                     # (wind, water, birds and clouds never stand in quite the same place: a few hundredths; the light over all must be the same)
+                    # (V26: from above two houses had lost their walls – a quarter of a percent of the points, but 30 to 50 of 255 in one spot; whatever moves stays under 15)
+                    if ort == 'vogel': ck(f'{tier}, {ort}: no spot of it has another colour, every house its walls', z[4][0] <= 20, f'at most {z[4][0]} of 255 over 24 x 24 points, at {z[4][1:]}')
                     ck(f'{tier}, {ort}: the same picture', z[0] < 0.08 and abs(z[2]) < 1.0, f'{z[0] * 100:.2f} % of the points differ by more than 12 of 255 (most {z[1]}), mean brightness {z[2]:+.2f}')
     finally: q.terminate()
 
