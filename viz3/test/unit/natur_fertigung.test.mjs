@@ -9,6 +9,9 @@ import { FNETZ } from '../../src/fert/fert_netz.js';
 import { FERTIGUNG } from '../../src/fert/fert_typen.js';
 import { FZELLE } from '../../src/fert/fert_mod_zelle.js';
 import { FABLAUF } from '../../src/fert/fert_ablauf.js';
+import { FPLATZ } from '../../src/fert/fert_platz.js';
+import { WPREIN } from '../../src/werk/platz_rein.js';
+import fs from 'node:fs';
 import { GBKAT } from '../../src/gbau/gb_katalog.js';
 import { GBBAU } from '../../src/gbau/gb_bau.js';
 const fraes = (B, bis) => {
@@ -212,7 +215,10 @@ test('the machines of the cell: finite, inside their boxes, light enough, each w
           // (the arm reaches over its column's plate: its circle is kept free, not filled)
           if (id !== 'fert-arm')
             assert.ok(
-              Math.abs(q[0]) <= m.w / 2 + (id === 'fert-fraese' ? 0.17 : 0.03) && Math.abs(q[1]) <= m.d / 2 + 0.12 && q[2] > -0.01 && q[2] < m.h + 0.04,
+              Math.abs(q[0]) <= m.w / 2 + (id === 'fert-fraese' ? 0.17 : 0.03) &&
+                Math.abs(q[1]) <= m.d / 2 + 0.12 &&
+                q[2] > -0.01 &&
+                q[2] < m.h + 0.04,
               id + ' ' + JSON.stringify([o, m, q])
             );
         }
@@ -236,5 +242,62 @@ test('the arm reaches where it shall, its last link level', () => {
       q = [0, 3, 6].map((r, j) => M[r] * L + M[9 + j]);
     assert.ok(Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < 1e-9, JSON.stringify([p, q]));
     assert.ok(Math.abs(M[6]) < 1e-9);
+  }
+});
+
+// ---- set up: the layouts and the search for their place on the real plot of today ----
+const SITE = JSON.parse(fs.readFileSync(new URL('./fixtures/garten_site0.json', import.meta.url), 'utf8'));
+const alsListe = L =>
+  L.map((q, i) => {
+    const M = FABLAUF.masch(q.typ),
+      m = M.masse(q.o),
+      f = M.frei(q.o);
+    return Object.assign({ key: 'n' + i, name: M.name, w: m.w, d: m.d, h: m.h, freiR: f.flaechen, rang: M.rang }, q);
+  });
+test('every layout: what the stage needs to buy stands in it once, under the roof, nothing in the way of anything', () => {
+  const heute = FABLAUF.stufe('heute');
+  for (const id of ['halb', 'zelle', 'linie']) {
+    const A = FPLATZ.aufstellung(id),
+      L = FPLATZ.setze(id, { x: 0, y: 0, az: 270 }),
+      E = alsListe(L);
+    // (a machine the shop has today already is not bought again)
+    for (const q of FABLAUF.dazu(heute, FABLAUF.stufe(id)).L)
+      if (q.typ)
+        assert.ok(
+          L.some(e => e.typ === q.typ),
+          id + ' misses ' + q.typ
+        );
+    for (const e of E) {
+      const [x, y] = WPREIN.lokal({ x: 0, y: 0, az: 270 }, e.x, e.y);
+      assert.ok(Math.abs(x) < A.w / 2 && Math.abs(y) < A.d / 2, id + ' ' + e.typ + ' stands outside');
+      for (const p of WPREIN.viereck(e, [-e.w / 2, e.w / 2, -e.d / 2, e.d / 2])) {
+        const q = WPREIN.lokal({ x: 0, y: 0, az: 270 }, p[0], p[1]);
+        assert.ok(Math.abs(q[0]) < A.w / 2 && Math.abs(q[1]) < A.d / 2 + 0.05, id + ' ' + e.typ + ' sticks out ' + q);
+      }
+    }
+    // only the arm stands where a person would – that is what it is for
+    const eng = WPREIN.eng(E).filter(w => !/Greifarm/.test(w.text));
+    assert.deepEqual(
+      eng.map(w => w.text),
+      [],
+      id
+    );
+  }
+});
+test('the place: free of buildings, trunks and planned things, three metres from the neighbour, found in a moment', () => {
+  const S = { boundary: SITE.boundary, buildings: SITE.buildings, paths: SITE.paths, trees: SITE.trees };
+  for (const id of ['fraese', 'halb', 'zelle', 'linie']) {
+    const A = FPLATZ.aufstellung(id),
+      t0 = performance.now(),
+      P = FPLATZ.finde(S, { w: A.w, d: A.d, nahe: [-2.2, -37.5] });
+    assert.ok(P, id + ' finds a place');
+    assert.ok(performance.now() - t0 < 6000, id + ' in time');
+    const K = WPREIN.viereck(P, [-A.w / 2, A.w / 2, -A.d / 2, A.d / 2]);
+    for (const p of K) assert.ok(FPLATZ.drin(p, S.boundary), id);
+    for (const b of S.buildings) assert.ok(FPLATZ.abstand(K, b.foot) > 0.7, id + ' ' + b.name);
+    for (const t of S.trees) assert.ok(!FPLATZ.drin(t, K), id + ' a trunk');
+    // something planned there: the next place
+    const Q = FPLATZ.finde(S, { w: A.w, d: A.d, nahe: [-2.2, -37.5], items: [K] });
+    if (Q) assert.ok(FPLATZ.abstand(WPREIN.viereck(Q, [-A.w / 2, A.w / 2, -A.d / 2, A.d / 2]), K) > 0.3, id);
   }
 });

@@ -40,33 +40,72 @@ with lib.browser() as b:
     def zu(sid, u=0.5, n=14, tempo=1, dt=0.05):
         """to a share of a step, then a little of real running, so that chips fly and the camera is there"""
         E(f"(() => {{ const s = GGFRAESE.S.prog.schritte.find(q => q.id === {json.dumps(sid)}); GGFRAESE.springe(s.t0 + s.t * {u}); GGFRAESE.tempo({tempo}); GGFRAESE.lauf(true); }})()"); steps(n, dt)
+    def oeffne():
+        if not J("GGFERTIGUNG.zustand().an"): lib.werkzeug(pg, 'fertigung', timeout=120000); steps(2); warte(0.3, 4)
     def fraese():
-        p0 = E("GAME.R.info.programs.length"); c0 = J("(GAME.shot(), [GAME.R.info.render.calls, GAME.R.info.render.triangles])"); n0 = J("GBAU.state.items.length")
+        p0 = E("GAME.R.info.programs.length"); n0 = J("GBAU.state.items.length")
         try: pg.wait_for_function("window.AVATAR && AVATAR.ready", timeout=60000)
         except Exception: print('note: the figure is not loaded yet', flush=True)
-        lib.werkzeug(pg, 'fertigung', timeout=120000); steps(2); warte(0.4, 4); ck('one click on „Fertigung“ opens the sheet', J("GGFERTIGUNG.zustand().an") and E("document.getElementById('ggfertigung').getClientRects().length > 0")); seite('blatt')
+        oeffne(); ck('one click on „Fertigung“ opens the sheet', J("GGFERTIGUNG.zustand().an") and E("document.getElementById('ggfertigung').getClientRects().length > 0")); seite('blatt')
         klick('#ggfertigung [data-akt="fraese"]'); warte(0.8, 8)
-        z = J("({ an: GGFRAESE.S.an, n: GBAU.state.items.length, typ: (GBAU.state.items.find(q => q.typ === 'fert-fraese') || {}).typ, bau: GGFRAESE.S.msBau, t: GGFRAESE.S.prog.t, s: GGFRAESE.S.prog.schritte.length })"); print('     ', json.dumps(z), flush=True)
-        ck('the router stands in the draft and comes alive', z['an'] and z['typ'] == 'fert-fraese' and z['n'] == n0 + 1, json.dumps(z))
+        z = J("({ an: GGFRAESE.S.an, typ: (GBAU.state.items.find(q => q.typ === 'fert-fraese') || {}).typ, bau: GGFRAESE.S.msBau, t: GGFRAESE.S.prog.t, s: GGFRAESE.S.prog.schritte.length })"); print('     ', json.dumps(z), flush=True)
+        ck('the router stands in the draft and comes alive', z['an'] and z['typ'] == 'fert-fraese', json.dumps(z))
+        eng = J("WPLATZ.pruefe('g:' + GGFRAESE.S.id).map(w => w.text)"); ck('it stands free: nothing in the way, nothing overlapped', eng == [], json.dumps(eng)[:300])
         weg = J("['ggtop', 'ggbib', 'ggeig', 'ggwerk', 'gghebel'].filter(i => { const e = document.getElementById(i); return e && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden'; })"); ck('nothing else stands over the picture', weg == [], json.dumps(weg))
         for _ in range(60):
             if E("GGFRAESE.netz.bild.fertig"): break
             steps(2)
-        zu('einlegen', 0.45, 16); seite('einlegen'); ck('one’s own hands carry the blank', E("!!(window.GGERNTEHAND && GGERNTEHAND.S.an)"), '')
-        h0 = J("GGFRAESE.S.feld.hoehe('A', 60, 0)"); zu('planen-A', 0.36, 26); seite('planen'); s = J("({ t: GGFRAESE.S.t, weg: GGFRAESE.S.feld.weg, da: GGFRAESE.SP.da, ms: +GGFRAESE.S.ms.toFixed(1), max: +GGFRAESE.S.msMax.toFixed(1) })"); print('     ', json.dumps(s), flush=True)
-        h = J("[GGFRAESE.S.feld.hoehe('A', 60, -120), GGFRAESE.S.feld.hoehe('A', 60, 120)]"); ck('the cutter really takes the wood: planed on one side, still rough on the other', h[0] < 37.6 < h[1] and s['weg'] > 20000, json.dumps([h0, h, s])); ck('chips fly', s['da'] > 5, str(s['da'])); bild('planen_nah')
+        zu('einlegen', 0.3, 12); seite('einlegen_1'); steps(10); seite('einlegen'); ck('one’s own hands carry the blank', E("!!(window.GGERNTEHAND && GGERNTEHAND.S.an)"), '')
+        h0 = J("GGFRAESE.S.feld.hoehe('A', 60, 0)"); zu('planen-A', 0.36, 26); seite('planen'); s = J("({ t: GGFRAESE.S.t, weg: GGFRAESE.S.feld.weg, da: GGFRAESE.SP.da, liegt: GGFRAESE.SP.z.reduce((n, v) => n + (v === 2), 0), ms: +GGFRAESE.S.ms.toFixed(1), max: +GGFRAESE.S.msMax.toFixed(1), blick: GGFRAESE.S.blick, licht: KERN.lights.status().find(l => l.id === 'fert-fraese') })"); print('     ', json.dumps(s), flush=True)
+        h = J("[GGFRAESE.S.feld.hoehe('A', 60, -120), GGFRAESE.S.feld.hoehe('A', 60, 120)]"); ck('the cutter really takes the wood: planed on one side, still rough on the other', h[0] < 37.6 < h[1] and s['weg'] > 20000, json.dumps([h0, h, s])); ck('chips fly and lie', s['da'] > 5 and s['liegt'] > 10, json.dumps(s)); bild('planen_nah')
+        ck('no pane between the eye and the tool', E("GGFRAESE.rig.glas.length > 1 && GGFRAESE.rig.glas.every(m => !m.visible) && (() => { const p = GGFRAESE.K.pos; return -p.z < FFRAESE.HAUBE.y1; })()"))
+        ck('lamps of the store light it', (s['licht'] or {}).get('has', 0) > 0, json.dumps(s['licht']))
         zu('wechsel-kehl', 0.62, 20); seite('wechsel')
         zu('rille', 0.45, 24); seite('rille'); g = J("GGFRAESE.S.feld.hoehe('A', 0, 150 - GGFRAESE.S.B.ra)"); print('      groove', g, flush=True)
         zu('kontur-A', 0.55, 24); seite('kontur'); zu('kante-A', 0.6, 24); seite('kante')
-        zu('wenden', 0.5, 16); seite('wenden'); zu('schweizer', 0.62, 26); seite('schweizer'); bild('schweizer_nah')
-        E("GGFRAESE.kamera('ganz'); 0"); steps(40); seite('ganz'); c1 = J("(GAME.shot(), [GAME.R.info.render.calls, GAME.R.info.render.triangles])"); E("GGFRAESE.kamera('auto'); 0")
-        E("GGFRAESE.springe(GGFRAESE.S.prog.t - 0.2); GGFRAESE.tempo(10); GGFRAESE.lauf(true); 0"); steps(30); seite('fertig')
+        zu('wenden', 0.42, 14); seite('wenden'); zu('schweizer', 0.62, 26); seite('schweizer'); bild('schweizer_nah')
+        E("GGFRAESE.kamera('ganz'); 0"); steps(50); seite('ganz'); ck('the whole machine: nothing stands between', J("GGFRAESE.S.verdeckt") == 0, str(J("GGFRAESE.S.verdeckt"))); E("GGFRAESE.kamera('auto'); 0")
+        E("GGFRAESE.springe(GGFRAESE.S.prog.t - 0.2); GGFRAESE.tempo(10); GGFRAESE.lauf(true); 0"); steps(62); seite('fertig')
         F = J("({ fertig: GGFRAESE.S.fertig, t: GGFRAESE.S.prog.t / 60, mitte: GGFRAESE.S.feld.hoehe('B', 0, 0), rille: GGFRAESE.S.feld.T - GGFRAESE.S.feld.hoehe('A', 0, 150 - GGFRAESE.S.B.ra), kante: GGFRAESE.S.B.h - GGFRAESE.S.feld.hoehe('B', 0, 149.5), h: GGFRAESE.S.B.h })"); print('     ', json.dumps(F), flush=True)
         ck('the finished board has its measures: thickness, groove, bevel', F['fertig'] and abs(F['mitte'] - F['h']) < 0.05 and 4.6 < F['rille'] < 5.4 and F['kante'] > 11, json.dumps(F)); ck('it takes as long as such a machine needs: 20 to 45 minutes', 20 < F['t'] < 45, str(F['t']))
-        p1 = E("GAME.R.info.programs.length"); print('      programs', p0, p1, 'calls and triangles', c0, c1, flush=True); ck('hardly any new shader programs', p1 - p0 <= 8, json.dumps([p0, p1]))
-        pg.keyboard.press('Escape'); steps(4); warte(0.4, 4); ck('Esc closes it, the machine stands there still', not J("GGFRAESE.S.an") and E("(() => { const L = GB3D.LIVE.get(GBAU.state.items.find(q => q.typ === 'fert-fraese').id); let v = 0; L.group.traverse(m => { if (m.isMesh && m.visible) v++; }); return v; })()") >= 3, ''); seite('steht_da')
+        k = J("(document.querySelector('#ggfraese .ggf-schluss') || {}).innerText"); ck('the numbers stand under it, the days too', bool(k) and 'Maschine' in k and 'Tage warten' in k, str(k)); steps(120); seite('fertig_kante')
+        p1 = E("GAME.R.info.programs.length"); print('      programs', p0, p1, flush=True); ck('hardly any new shader programs', p1 - p0 <= 8, json.dumps([p0, p1]))
+        pg.keyboard.press('Escape'); steps(4); warte(0.4, 4); ck('Esc closes it, the machine stands there still', not J("GGFRAESE.S.an") and E("(() => { const L = GB3D.LIVE.get(GBAU.state.items.find(q => q.typ === 'fert-fraese').id); let v = 0; L.group.traverse(m => { if (m.isMesh && m.visible) v++; }); return v; })()") >= 3, '')
+        E("(() => { const q = GBAU.state.items.find(q => q.typ === 'fert-fraese'); GG.schau(q.x, q.y, KERN.ground(q.x, q.y) + 0.7, 8, 24, (q.az - 90 + 26 + 360) % 360); })()"); steps(14); warte(0.4, 6); seite('steht_da'); ck('taken back in one step', E("GG.verlauf.zurueck(), GBAU.state.items.length") == n0, '')
 
-    try: teil('fraese', fraese)
+    # ---- the chain: one number, where it jams, the ways, one’s own numbers ----
+    def kette():
+        oeffne(); T = lambda: E("document.querySelector('#ggfertigung .gg-inhalt').innerText")
+        zahl = lambda: J("[...document.querySelectorAll('#ggfertigung .ff-gross b')].map(b => b.textContent)")
+        werte = {}
+        for st in ('heute', 'halb', 'zelle', 'linie'):
+            klick(f'#ggfertigung [data-stufe="{st}"]'); warte(0.2, 3); werte[st] = zahl(); seite('kette_' + st)
+        print('     ', json.dumps(werte), flush=True); m = [int(werte[k][0]) for k in ('heute', 'halb', 'zelle', 'linie')]; ck('less work from stage to stage', m == sorted(m, reverse=True) and m[0] > 2 * m[1], json.dumps(m))
+        klick('#ggfertigung [data-stufe="halb"]'); t = T(); ck('it says where it jams, and that it is not the router', 'Es klemmt' in t and 'Die Fräse bremst nicht' in t, t[:500])
+        q = J("(() => { const e = document.querySelector('#ggfertigung .gg-inhalt'); return [e.scrollWidth, e.clientWidth, [...e.querySelectorAll('.ff-stufen button')].map(b => [b.scrollWidth, b.clientWidth])]; })()"); ck('nothing is cut off at the side', q[0] <= q[1] and all(a <= b for a, b in q[2]), json.dumps(q))
+        klick('#ggfertigung [data-gr="leim"]'); klick('#ggfertigung [data-schritt="leimen"]'); warte(0.2, 3); seite('kette_schritt'); n0 = zahl()
+        klick('#ggfertigung input[data-weg="leimen"][value="drei"]'); warte(0.2, 3); n1 = zahl(); ck('another way: more work, fewer boards', int(n1[0]) > int(n0[0]) and J("GGFKETTE.Z.stufe") == 'eigen', json.dumps([n0, n1]))
+        pg.fill('#ggfertigung input[data-zahl="leimen.drei.m"]', '40'); pg.keyboard.press('Tab'); warte(0.2, 3); n2 = zahl(); ck('one’s own number counts', int(n2[0]) >= int(n1[0]) + 20, json.dumps([n1, n2]))
+        klick('#ggfertigung [data-akt="zahl-weg"]'); klick('#ggfertigung [data-stufe="halb"]')
+        for f in ('geld', 'zahlen', 'quelle'): klick(f'#ggfertigung [data-falt="{f}"]')
+        E("document.querySelector('#ggfertigung .gg-inhalt').scrollTop = 1e6"); warte(0.2, 3); seite('kette_geld'); t = T(); ck('money, own numbers, where the numbers are from', 'Dazu zu kaufen' in t and 'Angenommen' in t and 'Arbeitstag' in t, t[-600:])
+        for f in ('geld', 'zahlen', 'quelle'): klick(f'#ggfertigung [data-falt="{f}"]')
+        pg.keyboard.press('Escape'); steps(3); ck('Esc closes the sheet', not J("GGFERTIGUNG.zustand().an"))
+
+    # ---- set up: a stage under its roof in one step ----
+    def einrichten():
+        n0 = J("GBAU.state.items.length")
+        for st in ('halb', 'zelle', 'linie'):
+            oeffne(); klick(f'#ggfertigung [data-stufe="{st}"]'); t0 = time.time(); klick('#ggfertigung [data-akt="einrichten"]'); print('      set in', round(time.time() - t0, 1), 's', flush=True)
+            for _ in range(8): steps(8); time.sleep(0.15)
+            s = J("GGFPLATZ.steht()"); n = J("GBAU.state.items.length"); print('     ', st, json.dumps(s), n - n0, flush=True); ck(f'{st}: it stands, the one before is gone', bool(s) and s['stufe'] == st and n - n0 == len(s['keys']), json.dumps([s, n0, n])); ck(f'{st}: the way of the wood lies on the floor', E("!!GGFPLATZ.band"))
+            eng = J("WPLATZ.pruefe().filter(w => w.key.startsWith('g:')).map(w => w.text)"); print('      eng', json.dumps(eng, ensure_ascii=False)[:600], flush=True); seite('ein_' + st)
+            E("(() => { GG.schau(P.tgt[0], P.tgt[1], P.tgt[2] - 0.1, 6.6, 15); })()"); steps(10); warte(0.3, 5); bild('ein_' + st + '_nah')
+        c = J("(() => { const i = GAME.R.info; i.autoReset = false; i.reset(); GAME.shot(); const a = [i.render.calls, i.render.triangles]; i.autoReset = true; return a; })()"); print('      calls and triangles', c, flush=True)
+        klick('#ggfertigung [data-akt="weg"]'); warte(0.3, 5); ck('put away again', J("GBAU.state.items.length") == n0 and not E("!!GGFPLATZ.band"), str(J("GBAU.state.items.length")))
+
+    try:
+        teil('kette', kette); teil('einrichten', einrichten); teil('fraese', fraese)
     except Exception as ex:
         import traceback; traceback.print_exc(); ck('ran through', False, repr(ex)[:400])
     ck.errors([e for e in errs if '404' not in e]); ck.done()
