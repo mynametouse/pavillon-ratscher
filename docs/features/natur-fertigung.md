@@ -53,11 +53,16 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
 | `fert/fert_platz.js` (FPLATZ) | Aufstellungen der Stufen, Suche nach einem freien Platz (Grenze 3 m, Gebäude, Stämme, Geplantes) |
 | `fert/fert_weg.js` (FWEG) | der Gang durch die Halle: welcher Schritt an welcher Maschine, wo man steht (freie Sicht), der Weg dazwischen |
 | `fert/fert_typen.js` (FERTIGUNG), `fert_stoff.js`, `fert_ton.js` | Typen für den Katalog, Stoffe, Ton |
+| `fert/fert_blick.js` (FBLICK), `fert_wort.js` (FWORT), `fert_spaene.js` (FSPAENE) | von wo man der Fräse zusieht (nie durch ihren Bildschirm, ein Einheitentest hält es fest); was sie gerade tut, in einem Satz; Späne im Wirbel der Bürste |
+| `gg/gg_fertigung_haende.js` (GGFHAND), `gg_fertigung_schirm.js` (GGFSCHIRM) | die eigenen Hände: tragen, Spanner mit dem Schlüssel drehen, tippen; der Bildschirm mit Achsen, Schritt, Weg auf dem Brett und den Feldern zum Eintippen |
 | `gg/gg_fertigung.js` | Werkzeug und Fenster `#ggfertigung` (Regel von `natur-menue`: `GG.melde`), Aktionen zu Fuß |
 | `gg/gg_fertigung_kette.js`, `_platz.js`, `_weg.js`, `_brett.js`, `_fraese.js`, `_arm.js` | Blatt, Einrichten, Dem Holz folgen, Entwurf, Fräse bei der Arbeit, Greifarm |
 
 - Gerechnet ist die Fräszeit: jede Bahn mit ihrem Vorschub, jeder Werkzeugwechsel mit Längenmessung, Eilgang 5 m/min. **Alle anderen Minuten, Wartezeiten und Preise sind angenommen** (23.12.2026) und heißen im Blatt auch so. Die Websuche gab in
   dieser Nacht nur Titel ohne Text, damit ließ sich nichts belegen. Die Maße der Fräse stehen in `FMASS`; ihr Preis ist mit allem Zubehör aus Listenpreisen angenommen (Dezember 2026).
+- **Die Leistung reicht.** Ein Schnitt braucht Querschnitt × Vorschub × Schnittkraft; für Stirnholz Eiche sind 120 N/mm² angenommen, auf der sicheren Seite (`FBAHN.KC`). Planen: 18 mm breit, 1 mm tief, 3 m/min ergibt 108 Watt an der Spindel, die Saftrille 79,
+  die Schweizer Kante höchstens 158. Wo eine Leiste 1,5 mm zu hoch steht, sind es kurz rund 215. Der Motor gibt 750 Watt ab (`FBAHN.leistung`, im Einheitentest gegen das wirklich weggenommene Holz gerechnet).
+- Ein Werkzeugwechsel dauert rund 25 Sekunden: Motor aus, heben, Absaugung hoch, Halter in seinen Block, Luft, zum neuen Platz, Luft weg, zweimal am Längensensor tasten, Absaugung herunter.
 - Auf dem Tisch ist **ein** Platz: Solange Hände am Brett sind, steht die Fräse. Mit dem Arm läuft sie nach Feierabend weiter, bis das Magazin leer ist, höchstens bis zehn Uhr abends (`FABLAUF.VOR.bis`).
 - Runde Ecken (über 3 mm) schleift man vor dem Fräsen am Tellerschleifer: 2,5 Minuten mehr beim Sägen auf Maß.
 - Der Platz unter der Fräse, das Dach und die Maschinen kommen über `WPLATZ.setzeAlle` in einem Schritt. Hat der Katalog den Typ `werkschuppen` (natur-werkstatt), steht alles darunter, sonst auf einem gepflasterten Platz.

@@ -10,11 +10,7 @@ export const FBLICK = (() => {
     W = FMASS,
     Z0 = W.Z0,
     BOX = FTEILE.GESTELL.schirm, // [x0, x1, y0, y1, z0, z1]
-    LINKS = BOX[0] - 0.27, // further to the left the eye never goes before the machine
-    glatt = t => {
-      t = max(0, min(1, t));
-      return t * t * (3 - 2 * t);
-    };
+    LINKS = BOX[0] - 0.27; // further to the left the eye never goes before the machine
   const art = (s, { arm = false, fertig = false } = {}) =>
     fertig
       ? 'schluss'

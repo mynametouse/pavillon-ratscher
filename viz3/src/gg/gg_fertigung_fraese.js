@@ -36,7 +36,7 @@ export const FBLENDE = fn =>
     ? window.BLENDE.ueber(fn, { kind: 'motion', min: 0.05, max: 0.6, ms: 650 })
     : fn();
 export const GGFRAESE = (() => {
-  const { min, max, sin, cos, PI, hypot, abs, floor, random, atan2 } = Math,
+  const { min, max, sin, cos, PI, abs, floor, random, atan2 } = Math,
     clamp = (v, a, b) => max(a, min(b, v)),
     glatt = t => {
       t = clamp(t, 0, 1);
@@ -266,8 +266,6 @@ export const GGFRAESE = (() => {
   const _c = v3(),
     _d = v3();
   // ---------------------------------------------------------------- everything to its place ----------------------------------------------------------------
-  const PV = v3(),
-    PN = v3();
   function stelle(dt) {
     const P = S.prog,
       w = FBAHN.stelle(P, S.t, WO);
@@ -1049,7 +1047,6 @@ export const GGFRAESE = (() => {
     get netz() {
       return N;
     },
-    PN,
     get liegt() {
       return LIEGT;
     },
