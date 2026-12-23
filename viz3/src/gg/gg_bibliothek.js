@@ -258,22 +258,30 @@ import { GBLISTE } from '../gbau/gb_liste.js';
       for (const b of S ? S.buildings : []) {
         if (seen.has(b.key)) continue;
         seen.add(b.key);
-        const pav = b.key === 'pavillon';
+        // what stands on the slab: today the old tin garage; the pavilion is an idea of the shelf „Ideen“ (Falko, 23.12.2026) and shows here only
+        // while a draft tries it out
+        const pav = b.key === 'pavillon',
+          heute = pav && !(window.PHASE | 0);
+        if (heute && window.GBBEST && GBBEST.aend('garage')) continue; // (moved or taken away in the draft: its own entry below)
         out.push({
           id: b.key,
           sel: [pav ? 'pavillon' : 'bestand', b.key],
-          name: b.name,
+          name: heute ? 'Garage' : b.name,
           bild:
-            bild('bestand', b.key) ||
+            bild('bestand', heute ? 'garage' : b.key) ||
             `<svg viewBox="0 0 64 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".7">${pav ? '<path d="M22 39V13h20v26M19 13h26M25 13V7h14v6M27 39V28h10v11M26 19h4M34 19h4"/>' : '<path d="M14 23 32 9l18 14M18 21v18h28V21M28 39V28h8v11"/>'}<line x1="6" y1="39.6" x2="58" y2="39.6" stroke-width="1.2"/></svg>`,
-          zeile: pav
-            ? 'Bauphasen, Variante, Fassade, innen'
-            : window.GBBEST && GBBEST.aend(b.key)
-              ? 'im Entwurf verändert'
-              : 'steht heute im Garten',
-          text: pav
-            ? 'Das Aussichtshaus auf der alten Garagenplatte.'
-            : b.name + ' – im Entwurf verschieben, drehen, abreißen oder ersetzen.',
+          zeile: heute
+            ? 'steht heute auf der Betonplatte'
+            : pav
+              ? 'Zukunftsidee, zum Ausprobieren'
+              : window.GBBEST && GBBEST.aend(b.key)
+                ? 'im Entwurf verändert'
+                : 'steht heute im Garten',
+          text: heute
+            ? 'Die alte Blechgarage, 4 × 4 m.'
+            : pav
+              ? 'Das Aussichtshaus auf der alten Garagenplatte – nur eine Idee.'
+              : b.name + ' – im Entwurf verschieben, drehen, abreißen oder ersetzen.',
           klick: () => {
             GG.waehle(pav ? 'pavillon' : 'bestand', b.key);
             if (GG.ansichtNow() !== 'fuss') GG.ansicht('vogel');
