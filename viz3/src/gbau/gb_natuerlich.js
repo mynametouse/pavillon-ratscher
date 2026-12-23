@@ -1345,7 +1345,8 @@ export const GBNATUR = (() => {
       if (l < 0.7) return;
       // where it ends: a door gets the last steps straight up to it
       const e = c.P[c.P.length - 1],
-        t = c.zu ? null : (o.tueren || []).find(q => weit([q.ax, q.ay], e) < 1.9);
+        // (not a door whose step lies in the next house: the glass house stands a metre from the wash house)
+        t = c.zu ? null : (o.tueren || []).find(q => weit([q.ax, q.ay], e) < 1.9 && E.klar(q.ax, q.ay) >= 0.2);
       let P = c.P.map(p => [p[0], p[1]]),
         ende = null;
       if (t) {
@@ -1368,6 +1369,13 @@ export const GBNATUR = (() => {
             e[1] + ((m[1] - e[1]) / d) * (randD(h, e[0], e[1]) + 0.35),
           ]);
         }
+      }
+      // (a straight piece two metres wide may reach under a roof: the way ends before the wall)
+      if (!ende) {
+        const Q = gleich(P, 0.25);
+        let n = Q.length;
+        while (n > 3 && E.klar(Q[n - 1][0], Q[n - 1][1]) < 0.3) n--;
+        if (n < Q.length) P = Q.slice(0, n);
       }
       const wo = { k: k0 * 31 + i * 7, welle: sp.welle, ende };
       let K = null;

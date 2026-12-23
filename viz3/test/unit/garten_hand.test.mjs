@@ -45,8 +45,11 @@ const winkel = (a, b) => (2 * Math.acos(Math.min(1, Math.abs(a.dot(b)))) * 180) 
 
 test('every art of the contract has its own movement', () => {
   for (const a of VERTRAG) assert.ok(GGGRIFFE.ART[a], a);
-  assert.equal(new Set(VERTRAG.map(a => GGGRIFFE.ART[a].bewege)).size, VERTRAG.length);
-  assert.deepEqual(GGHAND.ARTEN.slice().sort(), VERTRAG.slice().sort());
+  // natur-trupp: on top of them what people do between two grips (gg/gg_hand_gesten.js) – in no plan, each a movement of its own as well
+  const ZEICHEN = ['trinken', 'winken', 'halt', 'daumen', 'stirn'],
+    alle = [...VERTRAG, ...ZEICHEN];
+  assert.equal(new Set(alle.map(a => GGGRIFFE.ART[a].bewege)).size, alle.length);
+  assert.deepEqual(GGHAND.ARTEN.slice().sort(), alle.sort());
 });
 
 test('the skeleton worked out here is the one three.js draws', () => {

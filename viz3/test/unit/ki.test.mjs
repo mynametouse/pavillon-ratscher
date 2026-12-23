@@ -107,7 +107,9 @@ test('tools: definitions per neighbour', () => {
     Object.keys(KI_TAETIGKEIT.ronald)
   );
   const d = h.find(t => t.name === 'aufgabe_geben').description;
-  for (const k of [...Object.keys(KI_ORTE), ...Object.keys(KI_TUN)])
+  // (a place in the large house only while that stands: it is an idea of the planner)
+  assert.ok(!d.includes('dachterrasse'));
+  for (const k of [...Object.keys(KI_ORTE).filter(q => !KI_ORTE[q].haus), ...Object.keys(KI_TUN)])
     assert.ok(d.includes(k), 'named in the description: ' + k);
 });
 

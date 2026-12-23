@@ -1191,6 +1191,8 @@ export const LIFE = (() => {
   // ================= the two at the table: conversations about the village =================
   // [speaker, line] – Hubert says little and expects rain, Ronald talks (village life after docs/plans/plan_leben.md section 2; the
   // villagers named are those of the evenings in the old school, viz3/src/dorf/dorf_text.js)
+  // (the talk about the house with the roof terrace only while it stands: it is an idea of the planner – Falko, 23.12.2026)
+  const traum = i => !((window.PHASE | 0) > 0) && TALKS[i].some(z => /Dachterrasse/.test(z[1]));
   const TALKS = [
     [
       ['r', 'Freitag ist wieder Skat in der alten Schule. Kommst du?'],
@@ -1329,6 +1331,7 @@ export const LIFE = (() => {
       TALK.t = 0;
       TALK.gap = 2.5;
       TALK.i = (CLOCK.day() * 3 + TALK.n++) % TALKS.length;
+      if (traum(TALK.i)) TALK.i = (TALK.i + 1) % TALKS.length;
     }
     TALK.t += dt;
     if (TALK.t < TALK.gap) return;
@@ -1342,7 +1345,10 @@ export const LIFE = (() => {
       if (X) {
         TALK.extra = null;
         if (X.done) X.done();
-      } else TALK.i = (TALK.i + 1) % TALKS.length;
+      } else {
+        TALK.i = (TALK.i + 1) % TALKS.length;
+        if (traum(TALK.i)) TALK.i = (TALK.i + 1) % TALKS.length;
+      }
       TALK.line = -1;
       TALK.gap = 14 + Math.random() * 10;
       H.fig.speak = R.fig.speak = false;

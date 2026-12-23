@@ -1,5 +1,6 @@
 # natur-flaechen: beds, meadows, places, ponds, mounds in free forms (_bilder: the pictures of the library, tools/garten/bilder.py)
 natur_flaechen
 natur_flaechen:jahr
-natur_flaechen:huegel
+natur_flaechen:teich
+natur_flaechen:huegel+platz
 natur_flaechen_bilder

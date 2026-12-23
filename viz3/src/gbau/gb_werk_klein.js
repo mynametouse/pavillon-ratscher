@@ -428,7 +428,7 @@ export const GBWKLEIN = (() => {
       Ki = W.nimm('Kiesbett'),
       St = W.nimm('Stein'),
       As = W.nimm('Asche'),
-      Sc = W.nimm('Scheit'),
+      Sc = K.gruppen(W.nimm('Scheit')), // natur-aussen: a log is wood, bark and its charred head
       Gl = W.nimm('Glut'),
       Kl = W.nimm('Sitzklotz'),
       Hs = W.nimm('Holzstapel'),
@@ -590,7 +590,7 @@ export const GBWKLEIN = (() => {
       (X, T) => {
         const L = [
           W.teil('asche', 'Aschebett', As, { kg: 8, mass: null, lager: 'schuett' }),
-          ...einzeln(W, Sc, 'scheit', 'Scheit'),
+          ...Sc.map(([, p], i) => W.teil('scheit-' + (i + 1), 'Scheit ' + (i + 1), p)),
           W.teil('glut', 'Feuer', Gl, { kg: 0.5, mass: null, lager: 'klein' }),
         ];
         L.forEach((t, i) =>

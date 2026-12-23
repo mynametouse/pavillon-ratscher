@@ -45,10 +45,21 @@ function welt(seed, n = 50) {
   };
 }
 
-test('nobody in winter, nobody in the rain, no day insect at night', () => {
-  for (const id of Object.keys(ARTEN))
-    for (const d of [1, 20, 40, 325, 345, 365])
-      for (const el of [50, 0, -20]) assert.equal(aktiv(id, L(d, { T: 12, el })), 0, id + ' day ' + d);
+test('nobody in winter but the winter gnats on a mild, sunny, still day; nobody in the rain, no day insect at night', () => {
+  for (const d of [1, 20, 40, 325, 345, 365]) {
+    for (const id of Object.keys(ARTEN))
+      for (const el of [50, 14, 0, -20])
+        if (id !== 'wintermuecke' || el !== 14)
+          assert.equal(aktiv(id, L(d, { T: 12, el })), 0, id + ' day ' + d + ', sun ' + el);
+    const m = o => aktiv('wintermuecke', L(d, { T: 7, el: 14, wind: 0.5, wolken: 0, ...o }));
+    assert.ok(m() > 0.9, 'day ' + d);
+    assert.ok(m({ T: 4.5 }) > 0.1 && m({ T: 4.5 }) < 0.7);
+    assert.equal(m({ T: 3.4 }), 0, 'a cold day stays a still one');
+    assert.equal(m({ regen: 0.6 }), 0);
+    assert.equal(m({ wind: 4 }), 0);
+    assert.equal(m({ wolken: 1 }), 0, 'they want the sun');
+  }
+  assert.equal(aktiv('wintermuecke', L(170, { T: 6, el: 14 })), 0, 'not in summer');
   for (const id of TAGS) {
     assert.equal(aktiv(id, L(175, { regen: 0.8 })), 0, id + ' in the rain');
     assert.equal(aktiv(id, L(175, { el: -8 })), 0, id + ' at night');
@@ -208,4 +219,24 @@ test('every kind has its page in the book: a name, one plain sentence, where and
       assert.ok(typeof A[k] === 'string' && A[k].length > 3, id + '.' + k);
     assert.ok(A.text.length < 130 && /[.!]$/.test(A.text), id + ': ' + A.text);
   }
+});
+
+test("the two cards of a lawn flower: the picture runs on each of them as the flowers' own program turns it", () => {
+  // bewuchs/bw_blume.js: a = ( aQ.z + th ) · π, dir = ( cos a, sin a ); aQ.z >= 1: dir = ( − dir.y, dir.x ); aQ.z = card (0, 1) + rot / 2
+  const dir = (z, th) => {
+    const a = (z + th) * Math.PI,
+      d = [Math.cos(a), Math.sin(a)];
+    return z >= 1 ? [-d[1], d[0]] : d;
+  };
+  for (const [rot, th] of [
+    [0.1, 0.3],
+    [0.9, 0.77],
+    [0.45, 0.02],
+  ])
+    for (const s of [0, 1]) {
+      const u = dir(rot * 0.5, th),
+        soll = dir(s + rot * 0.5, th),
+        ist = INSREIN.karte(u[0], u[1], s);
+      assert.ok(Math.hypot(soll[0] - ist[0], soll[1] - ist[1]) < 1e-9, 'card ' + s + ': ' + ist + ' for ' + soll);
+    }
 });

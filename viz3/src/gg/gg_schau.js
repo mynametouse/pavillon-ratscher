@@ -30,6 +30,9 @@ import { GGLOCH } from './gg_loch.js';
 import { GGSCHBUCH } from './gg_schau_buch.js';
 import { GGSCHKERN } from './gg_schau_kern.js';
 import { GGSCHUI } from './gg_schau_ui.js';
+import { GBTRUPP } from '../gbau/gb_trupp.js';
+import { GGTRUPP } from './gg_schau_trupp.js'; // natur-trupp
+import { GGMAHD } from './gg_schau_mahd.js'; // natur-trupp
 export const GGSCHAU = (() => {
   const S = {
     an: false,
@@ -76,6 +79,8 @@ export const GGSCHAU = (() => {
     player_christoph: ['PLAYERMAN', 'player_c'],
     player_sarah: ['PLAYERMAN', 'player_f'],
     ronald_rb: ['CHARMAN', 'ronald_rb'],
+    vk_m16: ['CHARMAN', 'vk_m16'], // natur-trupp: the two helpers
+    vk_f12: ['CHARMAN', 'vk_f12'],
     pclips_m: ['PLAYERMAN', 'pclips_m'],
     pclips_f: ['PLAYERMAN', 'pclips_f'],
   };
@@ -208,6 +213,7 @@ export const GGSCHAU = (() => {
       blick: () => (window.GGLEBEN ? window.GGLEBEN.blick() : null), // echt-bauen spiel
       auge: () => [cam.position.x, -cam.position.z, cam.position.y],
       boden,
+      leute: GGTRUPP.da(), // natur-trupp: who is there
       frei: frei(id),
       hindernis: () => hindernis(id),
       dirty: s => markDirty(s),
@@ -310,6 +316,7 @@ export const GGSCHAU = (() => {
     S.min = 0;
     S.t0 = performance.now();
     document.body.dataset.ggschau = S.art === 'selbst' ? 'mit' : 'zu';
+    const kahl = GGMAHD.kahl(); // natur-trupp
     verbirg(id);
     if (S.art === 'zuschauen' && P.mode !== 'orbit') {
       if (window.GGANSICHT)
@@ -324,6 +331,7 @@ export const GGSCHAU = (() => {
       az: it.az,
       z: L2.gz,
     });
+    safe(() => GGMAHD.an(S.B, (GPLAN.site() || {}).boundary, kahl)); // natur-trupp: nobody builds knee-deep in the meadow
     S.name = L2.B.facts.name || W.name;
     S.host = host;
     if (S.art === 'zuschauen') {
@@ -332,6 +340,7 @@ export const GGSCHAU = (() => {
         punkt,
         ende: () => ende(),
         selbst: window.GGMIT ? () => wechsle('selbst') : null,
+        trupp: truppVon(W),
       });
       S.B.zu(o.schritt | 0);
     }
@@ -346,11 +355,34 @@ export const GGSCHAU = (() => {
       KERN.on('gbau:modus', d => d && !d.on && ende()),
     ];
     KERN.emit('schau:start', { id, name: S.name, art: S.art });
-    if (S.art === 'selbst') window.GGMIT.starte(S, { schritt: o.schritt | 0, host, punkt });
+    if (S.art === 'selbst') window.GGMIT.starte(S, { schritt: o.schritt | 0, host, punkt, trupp: truppVon(W) });
     else S.B.spiel(o.spiel !== false);
     markDirty(true);
     return true;
   }
+  // natur-trupp: what the panels ask about the crew: the row of heads, the timetable, this step with these people
+  function truppVon(W) {
+    return {
+      zeile: () => GGTRUPP.zeile(W),
+      plan: () => GGTRUPP.plan(W),
+      klick: t => GGTRUPP.klick(t),
+      schritt(i) {
+        const E = GGTRUPP.plan(W),
+          s = W.schritte[i],
+          n = GGTRUPP.wahl().n;
+        if (!E || !s) return null;
+        const r = GBTRUPP.rat(W, s, n);
+        return { min: E.schritte[i].min, wann: E.uhr(i, 0).text, rat: r, kopf: GGSCHUI.ZU[n] };
+      },
+    };
+  }
+  KERN.on('trupp:neu', () => {
+    if (S.an && S.B) {
+      const da = GGTRUPP.da();
+      if (S.art === 'selbst') window.GGMIT.leute(da);
+      else if (!S.B.besetze(da) && S.ui) S.ui.trupp();
+    } else if (window.GG && GG.on) GG.neu();
+  });
   // from watching to building along and back, at the same step
   function wechsle(art) {
     const id = S.id,
@@ -374,6 +406,7 @@ export const GGSCHAU = (() => {
     if (S.ui) S.ui.weg();
     S.ui = null;
     if (B) safe(() => B.ende());
+    safe(() => GGMAHD.aus()); // natur-trupp
     S.B = null;
     if (S.L && S.L.zeig) safe(() => S.L.zeig(false)); // echt-bauen umbau
     S.L = null;
@@ -480,8 +513,18 @@ export const GGSCHAU = (() => {
       (window.GGHEFT
         ? '<button type="button" class="gg-btn" data-schau="heft" title="Alle Schritte mit Bildern, Maßen und Material zum Drucken">Bauheft</button>'
         : '') +
-      '</div></div>'
+      '</div>' +
+      trupp(W) +
+      '</div>'
     );
+  }
+  // who builds along: in the workplace one line until it is asked for (natur-ordnung, 23.12.2026 – a house without scrolling), in the phone's window the row
+  function trupp(W) {
+    const G = window.GG && window.GG.on ? window.GG : null,
+      E = G && GGTRUPP.plan(W);
+    if (!E) return GGTRUPP.zeile(W);
+    const kurz = E.satz.split(/ fertig|[.,] /)[0].replace(' in ', ' · in ');
+    return `<details class="gg-falt gg-trupp-falt" data-falt="eig:schau-trupp"${G.falt.offen('eig:schau-trupp') ? ' open' : ''}><summary><span class="gg-falt-n">Wer baut mit?</span><span class="gg-falt-w">${GGSCHUI.esc(kurz)}</span></summary>${GGTRUPP.zeile(W)}</details>`;
   }
   // one of the section's buttons, here and in the phone's window (gbau/gb_modus.js)
   function klick(k, id) {
@@ -496,6 +539,7 @@ export const GGSCHAU = (() => {
       fuer: sel => !!sel && sel.art === 'bau' && !!GB3D.LIVE.get(sel.id) && !!plan(GB3D.LIVE.get(sel.id).B),
       html: sel => html(sel.id),
       klick(t, sel) {
+        if (GGTRUPP.klick(t)) return;
         const b = t.closest('[data-schau]');
         if (b) klick(b.dataset.schau, sel.id);
       },
@@ -592,6 +636,7 @@ export const GGSCHAU = (() => {
   return {
     S,
     plan,
+    truppVon,
     starte,
     ende: () => ende(),
     wechsle,

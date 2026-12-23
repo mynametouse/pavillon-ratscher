@@ -184,8 +184,9 @@ with lib.browser() as b:
            and abs(WB['pine']['deckung'] - HB['pine']['deckung']) < 0.01 and all(abs(WB['pine']['farbe'][i] - HB['pine']['farbe'][i]) <= 2 for i in range(3)), json.dumps([WB, HB]))
         blick('dach_n')
         K_W = J("JA.kosten()")
-        ck('a frame in winter draws far fewer triangles than the same view in summer (bare crowns are not drawn; the draw calls of the two days differ by more than the trees)',
-           K_W['tris'] < 0.9 * K_S['tris'], json.dumps([K_S, K_W]))
+        # (natur-baeume, 23.12.2026: the garden’s own trees show their bare twigs now – fewer triangles still, no longer a tenth)
+        ck('a frame in winter draws fewer triangles than the same view in summer (bare crowns are not drawn, the garden’s own show their twigs; the draw calls of the two days differ by more than the trees)',
+           K_W['tris'] < 0.95 * K_S['tris'], json.dumps([K_S, K_W]))
         # another world dresses the cards' material itself (the border flashback's November): the built atlas is back for it
         E("(() => { const m = RATSCHER.trees[0].material; window.JA_AT = m.alphaTest; m.alphaTest = 0.58; })()")
         steps(3)

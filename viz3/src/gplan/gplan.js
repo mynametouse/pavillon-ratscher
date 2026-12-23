@@ -171,9 +171,19 @@ export const GPLAN = (() => {
   // the site changes when a building is moved in the plan view or the construction phase changes: cached by both. What stands is what
   // the phase shows: the pavilion's slab is always taken (the old garage stands on it in phase 0, the pavilion later); the garage at the
   // south end only from phase 1 (garden/garage.js) – in phase 0 its place is free and the two cherry trees there stand (Garten gestalten:
-  // the ideas start from the garden of today, Falko 3.12.2026)
+  // the ideas start from the garden of today, Falko 3.12.2026). natur-haus2: 'garage' is the old one in phase 0, 4 × 4 m, on its slab or where a
+  // draft put it (core/geo.js bldRects, gbau/gb_bestand.js)
   let siteC = null,
     siteK = '';
+  // the large house that may stand on the slab some day (an idea: phase 1 and later) – the style gardens keep its place free (gg/gg_ideen.js)
+  const pavillon = () => ({
+    key: 'pavillon',
+    name: 'Pavillon',
+    g: 'm',
+    h: 7.2,
+    gen: 'des Pavillons',
+    foot: rectCorners(pavNow()),
+  });
   function site() {
     const ph = window.PHASE | 0,
       k =
@@ -187,17 +197,24 @@ export const GPLAN = (() => {
           .join('|');
     if (siteC && k === siteK) return siteC;
     siteK = k;
-    const buildings = [
-      { key: 'pavillon', name: 'Pavillon', g: 'm', h: 7.2, gen: 'des Pavillons', foot: rectCorners(pavNow()) },
-    ];
-    // lage: the slab where it really lies (gplan/gp_sonnenkarte.js: the old garage on it in phase 0)
-    if (LAGE.an)
-      buildings[0].platte = GBLAGE.poly([
+    // heute (Falko, 23.12.2026: the large pavilion „existiert noch nicht“): in phase 0 it is the old garage that stands on the slab – or
+    // nothing, where a draft moved it (it is among the buildings below then) or took it away: the slab may be built on
+    const slab = [
         [0, 0],
         [4, 0],
         [4, 4],
         [0, 4],
-      ]);
+      ],
+      platte = LAGE.an ? GBLAGE.poly(slab) : slab,
+      buildings = [];
+    if (ph >= PHN.garage) {
+      buildings.push(pavillon());
+      // lage: the slab where it really lies (gplan/gp_sonnenkarte.js)
+      if (LAGE.an) buildings[0].platte = platte;
+    } else if (!(BUILD.garage && BUILD.garage.weg) && !(window.GBBEST && GBBEST.aend('garage'))) {
+      const [name, g, h, gen] = BLD.garage;
+      buildings.push({ key: 'garage', name, g, h, gen, foot: platte });
+    }
     // (lage: the site's border and trees are the drawing's – window.SITE –, here they are where they stand)
     const garten = GBLAGE.garten;
     for (const [k, [name, g, h, gen]] of Object.entries(BLD))
@@ -1588,6 +1605,7 @@ export const GPLAN = (() => {
     shop: false,
     frameGarden,
     site,
+    pavillon,
     shadows,
     arm,
     get state() {
