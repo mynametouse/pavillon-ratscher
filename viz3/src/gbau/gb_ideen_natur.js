@@ -516,6 +516,13 @@ export const GBIDNATUR = X => {
       for (let q = 4, i = 0; q < G - 4; q += 4.2, i++)
         for (const v of [1, -1]) cand.push({ k: W.wege[0], s: q, v, w: 0.2 + 0.1 * rnd(i, W.seed + v), rab: true });
     }
+    // most of them where one sits or arrives: a bed is there to be looked at (the gardens to feel at home in; the eight styles stay as they were looked at)
+    for (const c of O.licht ? cand : []) {
+      const p = N.bei(c.k.L, c.s).p;
+      let d = 99;
+      for (const z of W.ziele) if (z.g > 1) d = Math.min(d, weit(z.p, p));
+      c.w += d < 9 ? 0.3 : d < 14 ? 0.12 : 0;
+    }
     cand.sort((a, b) => b.w - a.w);
     const gelegt = [];
     let m2 = 0;
