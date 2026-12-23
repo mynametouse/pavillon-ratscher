@@ -184,6 +184,27 @@ export const LADESHADER = (() => {
     S.bild += zahl() - n0;
     return zahl() - n0;
   }
-  return { frueh, schatten, bild, art, S };
+  // natur-fluss: what the first pictures show of the garden itself – [object, material, geometry] once per material and way of drawing it. Nothing is drawn.
+  function sicht(zeichne) {
+    const L = new Map(),
+      rbd = R.renderBufferDirect,
+      smr = R.shadowMap.render;
+    try {
+      R.shadowMap.render = () => {};
+      R.renderBufferDirect = (camera, sc, g, m, o) => {
+        const k = m.uuid + '|' + art(o, g);
+        if (sc === scene && !L.has(k)) L.set(k, [o, m, g]);
+      };
+      zeichne();
+    } catch (e) {
+      S.fehler = 'Sicht: ' + ((e && e.message) || e);
+      console.warn('laden: was zu sehen ist', e);
+    } finally {
+      R.renderBufferDirect = rbd;
+      R.shadowMap.render = smr;
+    }
+    return L;
+  }
+  return { frueh, schatten, bild, sicht, uebersetze, art, S };
 })();
 window.LADESHADER = LADESHADER; // tests

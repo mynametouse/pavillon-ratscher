@@ -7,6 +7,7 @@ import { GBINNEN } from '../../src/gbau/gb_innen.js';
 import { GBRAEUME } from '../../src/gbau/gb_innen_saetze.js';
 import { GBINNENRAUM } from '../../src/gbau/gb_innen_raum.js';
 import { GBINNENLICHT } from '../../src/gbau/gb_innen_licht.js';
+import { GBWERK } from '../../src/gbau/gb_werk.js';
 import { GGDATEN } from '../../src/gg/gg_dinge_daten.js';
 import { INNEN2 } from '../../src/gg/gg_dinge_innen.js';
 
@@ -150,20 +151,36 @@ test('a lit room from outside: the light lies before its windows, never in the h
       hy = R.d / 2,
       drin = (x, y) => Math.abs(x) < hx - 0.001 && Math.abs(y) < hy - 0.001;
     for (const f of [...R.fenster, GBINNENLICHT.tuer(R)]) {
-      const N = GBINNENLICHT.fleck(R, f),
-        L = N.flat(2);
-      assert.ok(L.length >= 20 && L.every(q => Number.isFinite(q.x + q.y + q.u + q.v)), T.id);
-      assert.ok(!L.some(q => drin(q.x, q.y)), T.id + ': light in the house');
-      assert.ok(
-        L.every(q => q.v >= -1e-9 && q.v <= 1 + 1e-9 && q.u >= 0 && q.u <= 1),
-        T.id
-      );
-      const w = GBINNENLICHT.weite(f);
+      const hell = (u, v) => (u > 0 && u < 1 ? 1 - v : NaN),
+        q = GBINNENLICHT.licht(R, f, hell),
+        w = GBINNENLICHT.weite(f),
+        E = GBINNENLICHT.feld([q]);
       assert.ok(w >= 1.7 && w <= 4.2);
-      // on the porch's boards as far as they go, then on the ground
-      if (f.wand === 'v' && R.veranda)
-        assert.ok(L.some(q => q.dielen) && L.every(q => !q.dielen || q.y <= R.veranda[3] + 1e-6), T.id);
-      else assert.ok(!L.some(q => q.dielen), T.id);
+      let da = 0;
+      for (let x = E[0] - 0.5; x <= E[1] + 0.5; x += 0.13)
+        for (let y = E[2] - 0.5; y <= E[3] + 0.5; y += 0.13) {
+          const k = q.p(x, y);
+          assert.ok(k >= 0 && k <= 1, `${T.id}: ${k}`);
+          if (drin(x, y)) assert.equal(k, 0, T.id + ': light in the house');
+          if (k > 0.3) da++;
+          if (k > 0) assert.ok(x > E[0] && x < E[1] && y > E[2] && y < E[3], T.id + ': outside its field');
+        }
+      assert.ok(da > 20, `${T.id}: hardly any light (${da})`);
+      // the net that carries it lies on the porch's boards and on the step where they are, on the lawn everywhere else
+      const B0 = GBBAU.build(T.id, {}),
+        N = GBINNENLICHT.netz(R, E, B0.walks);
+      assert.ok(
+        N.length > 2 && N.every(r => r.length === N[0].length && r.every(p => Number.isFinite(p.x + p.y + p.u + p.v)))
+      );
+      for (const p of N.flat()) {
+        const auf = B0.walks.filter(s => p.x > s[0] && p.x < s[1] && p.y > s[2] && p.y < s[3]);
+        if (p.z !== null)
+          assert.ok(
+            auf.some(s => s[4] === p.z),
+            T.id
+          );
+        else if (!drin(p.x, p.y)) assert.ok(!auf.some(s => s[3] > hy + 0.05), T.id + ': the porch is passed over');
+      }
       // seen from outside the corners go round against the clock: its front looks away from the house
       const [a, b, c] = GBINNENLICHT.scheibe(R, f),
         u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
@@ -185,4 +202,57 @@ test('a lit room from outside: the light lies before its windows, never in the h
       assert.ok(Math.hypot(Math.min(hx, hy), q.z + R.zf) > q.reicht, T.id + ': onto the lawn');
     }
   }
+});
+
+test('a stove in a room: its flue goes on through ceiling and roof, high enough, with a price; the smoke comes out at its mouth', () => {
+  let n = 0;
+  for (const T of TYPEN.filter(q => GBINNEN.raeume(q.id).some(r => r.id === 'winterabend')))
+    for (const ik of ['roh', 'flach']) {
+      const B = GBBAU.build(T.id, { einr: 'winterabend', ik }),
+        I = B.innen,
+        P = b => B.parts.filter(p => p.bt === b);
+      I.liste.forEach((e, i) => {
+        const q = GBINNEN.ding(e.d).rohr;
+        if (!q) return assert.ok(!(i in I.rohre));
+        n++;
+        const [x, y, z] = I.rohre[i],
+          innen = P('Ofenrohr')[0],
+          oben = Math.max(
+            ...P('Dachdurchführung')
+              .filter(p => p.t === 'prism' && p.m === 'zink')
+              .flatMap(p => p.poly.map(v => v[1]))
+          );
+        // it slips over the stove's own pipe …
+        assert.ok(innen.c[2] - innen.len / 2 < I.raum.zf + q.z && innen.r > q.r, T.id);
+        // … and ends well over the covering, not as a mast
+        assert.ok(z + I.raum.zf > oben + 0.4 && z + I.raum.zf < B.facts.first + 1.1, `${T.id}: ${z}`);
+        assert.ok(Math.abs(x) < I.raum.hw && Math.abs(y) < I.raum.hd);
+        assert.equal(P('Regenhaube').length, 4);
+        assert.ok(B.facts.ofen && B.list.some(r => r.bez.startsWith('Ofenrohr') && r.m2 > 0.6 && r.m2 < 3), T.id);
+      });
+    }
+  assert.ok(n >= 8, String(n));
+  assert.ok(!GBBAU.build('laube', { einr: 'leseecke' }).facts.ofen);
+});
+
+test('„Echt bauen“: what finishes a room comes in steps of its own words, before the shelves; nothing is left over', () => {
+  for (const T of TYPEN.filter(q => GBINNEN.raeume(q.id).some(r => r.id === 'winterabend'))) {
+    const B = GBBAU.build(T.id, { einr: 'winterabend' }),
+      W = GBWERK.planVon(B),
+      ids = W.schritte.map(s => s.id);
+    assert.deepEqual(GBWERK.pruefe(B, W), [], T.id);
+    const an = GBINNENRAUM.SCHRITTE.map(q => ids.indexOf(q.id));
+    assert.ok(
+      an.every((v, i) => v >= 0 && (!i || v > an[i - 1])),
+      `${T.id}: ${ids.slice(-10)}`
+    );
+    if (ids.includes('regal')) assert.ok(ids.indexOf('regal') > ids.indexOf('innenwand'), T.id);
+    assert.ok(!ids.includes('weiteres-8'), T.id);
+    // ceiling, walls and floor come in strips, not in one piece nobody gets through the door
+    for (const k of ['innendecke', 'innenwand', 'innenboden'])
+      assert.ok(W.schritte[ids.indexOf(k)].setzt.length >= 3, `${T.id}: ${k}`);
+  }
+  for (const { worte: w } of GBINNENRAUM.SCHRITTE)
+    for (const k of ['titel', 'was', 'achten', 'fehler'])
+      assert.ok(w[k] && w[k].length < 300 && /[.a-zäöü]$/.test(w[k]), w.titel + ' ' + k);
 });

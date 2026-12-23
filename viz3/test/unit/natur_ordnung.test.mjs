@@ -199,6 +199,12 @@ test('the picture on a tile is a card of that very group', () => {
     P = pflanzen(),
     G = GGORD.GRUPPE.pflanzen;
   for (const [g, id] of Object.entries(GGORD.TITEL)) {
+    // (natur-menue: „Bäume von heute“ have no picture of their own, their tile borrows one: 'art/id' – a plant of the data)
+    if (id.includes('/')) {
+      const [art, p] = id.split('/');
+      assert.ok(art === 'pflanze' && (!P.length || P.some(q => q.id === p)), g + ': ' + id);
+      continue;
+    }
     const p = P.find(q => q.id === id);
     if (Object.values(G).includes(g)) assert.ok(!P.length || (p && G[GGORD.pflanze(p)] === g), g + ' ' + id);
     else

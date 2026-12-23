@@ -334,16 +334,35 @@ export const HDEKO = (() => {
           ],
           12
         );
+        // (v25-sinn: the cord goes down to the bulb, a cross of wire carries the shade – both hung free in the air)
         draht(
           'bunt',
           'schwarz',
           [
             [0, 0, -0.01],
-            [0, 0, -l + 0.02],
+            [0, 0, art === 'ball' ? -l - 0.006 : -l - r * (art === 'korb' ? 0.6 : 0.36) + 0.034],
           ],
           0.0035,
           5
         );
+        {
+          const b = art === 'ball' ? 0.024 : art === 'korb' ? r * 0.24 : r * 0.205,
+            z = art === 'ball' ? -l - 0.002 : art === 'korb' ? -l + 0.03 : -l + r * 0.055;
+          for (const [x, y] of [
+            [b, 0],
+            [0, b],
+          ])
+            draht(
+              'bunt',
+              'schwarz',
+              [
+                [-x, -y, z],
+                [x, y, z],
+              ],
+              0.0022,
+              4
+            );
+        }
         if (art === 'ball') {
           // a globe of paper on wire hoops
           const n = 9;
@@ -432,6 +451,8 @@ export const HDEKO = (() => {
       }
       Q.push(P[P.length - 1]);
       draht('bunt', o.kabel || 'eisen', Q, 0.003, 4);
+      // v25-sinn: the little hooks it hangs on, up into the wood above
+      for (const p of P) draht('bunt', 'eisen', [p, add(p, [0, 0, o.haken ?? 0.05])], 0.0022, 3);
       const je = Math.max(2, Math.round((o.je || 0.3) / 0.09));
       let z = 0;
       for (let i = Math.floor(je / 2); i < Q.length; i += je) {

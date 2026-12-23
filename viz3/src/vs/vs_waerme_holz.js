@@ -1,6 +1,6 @@
 // ===================== versorgung waerme 2: firewood from the family's own forest (VSWHOLZ, pure) =====================
 // How much wood a heat demand needs, how long it dries, how many hours it takes, what the forest gives year after year.
-// Densities and heating values: LfL Bayern/C.A.R.M.E.N., Merkblatt 12 „Der Energiegehalt von Holz“ (2024; densities from Kollmann 1982): dry matter per
+// Densities and heating values: LWF Bayern/C.A.R.M.E.N., Merkblatt 12 „Der Energiegehalt von Holz“ (2024; densities from Kollmann 1982): dry matter per
 // Festmeter spruce 379, pine 431, beech 558, oak 571 kg; larch 487 kg from the same source book (Annahme: not in the leaflet). 0.7 fm per Raummeter,
 // 0.45–0.5 fm per Schüttraummeter of split logs. Fuel at most 20 % water, i.e. 25 % moisture of the dry wood (1. BImSchV § 3 Abs. 3).
 // Drying and working hours: LWF Merkblatt 20 „Scheitholz“ (2025: split and well stored under 20 % within a year, whole up to two), the month's pace and

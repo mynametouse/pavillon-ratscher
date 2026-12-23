@@ -504,6 +504,8 @@ export const GGD_SITZ = {
         },
         { uv: [4.1, 0.13], um: false }
       );
+      // (v25-sinn: its underside – the slab was an open lid over its two supports)
+      H.flaeche(K, 'stein_a', 2, 1, (i, j) => [(1 - 2 * i) * 0.765, (2 * j - 1) * 0.236, 0.3335], { uv: [1.5, 0.5] });
       for (let i = 0; i < 26; i++) {
         const s = i % 2 ? 1 : -1;
         K.kugel('moos', [s * R.r(0.3, 0.63), R.r(0.15, 0.185), 0.332], R.r(0.01, 0.024), {

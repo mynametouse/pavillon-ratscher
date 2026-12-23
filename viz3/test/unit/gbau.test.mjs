@@ -43,7 +43,11 @@ const VORLAGE = ['rasen', 'wiese'];
 // natur-wege: a free form (T.frei) packs what it is made of into a few parts with many triangles (gb_bau.js K.netz). Counted are its triangles, not
 // its parts; its surface must be cut finely enough to follow the ground, as the cells of a 'plane' are
 const dreiecke = B =>
-  B.parts.reduce((s, p) => s + (p.t === 'netz' ? p.tri.length / 3 : p.t === 'linie' ? p.pos.length / 9 : 12), 0);
+  B.parts.reduce(
+    (s, p) =>
+      s + (p.mw ? p.mw.pos.length / 9 : p.t === 'netz' ? p.tri.length / 3 : p.t === 'linie' ? p.pos.length / 9 : 12),
+    0
+  ); // (v25-maschinen: mw – a named piece of many faces)
 const kanteMax = p => {
   let m = 0;
   for (let i = 0; i < p.tri.length; i += 3)
@@ -93,7 +97,7 @@ test('every type builds: finite parts inside its envelope, colliders, a list, fa
           ? B.foot.klasse > 0
           : T.id === 'wildhecke'
             ? B.foot.straeucher.length > 2
-            : B.parts.length > (T.fl ? 7 : T.vs ? 2 : T.hirn ? 1 : klein ? 9 : 30),
+            : B.parts.length > (T.fl ? 7 : T.vs || T.masch ? 2 : T.hirn ? 1 : klein ? 9 : 30), // (v25-maschinen: a machine's named pieces are meshes of hundreds of faces)
         T.id + ' parts'
       ); // (natur-hirnholz: a piece of a trunk is one part)
     for (const p of B.parts)
@@ -120,7 +124,8 @@ test('every type builds: finite parts inside its envelope, colliders, a list, fa
         f.grund > (T.vs ? 0 : T.hirn ? 0.08 : klein ? 0.15 : 0.9),
       T.id + ' facts ' + JSON.stringify(f)
     );
-    assert.ok(B.list.length > (T.fl || T.vs ? 0 : klein ? 1 : 4), T.id + ' list');
+    // (v25-maschinen: a machine is bought whole, as a device is – one row)
+    assert.ok(B.list.length > (T.fl || T.vs || T.masch ? 0 : klein ? 1 : 4), T.id + ' list');
     // (natur-wege: … and what is drawn along the ground as a free form: a hedge, a fence on a curve goes up and down with it; a pipe lies in it)
     assert.equal(
       !!B.foot.drape,

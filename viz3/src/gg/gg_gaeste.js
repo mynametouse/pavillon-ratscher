@@ -800,7 +800,10 @@ export const GGGAESTE = (() => {
         an: () => S.offen,
       });
     if (GG.taste) {
-      GG.taste('escape', () => (S.stand === 'laeuft' ? false : (schalte(false), true)), { wenn: () => S.offen });
+      GG.taste('escape', () => (S.stand === 'laeuft' ? false : (schalte(false), true)), {
+        wenn: () => S.offen,
+        fenster: 'gggaeste', // natur-menue
+      });
       // on foot among them: 1 to 6 start something
       for (const [z, id] of SPIEL.TASTEN) GG.taste(z, e => (e && e.repeat ? true : (mach(id), true)), { ansicht: 'fuss', wenn: () => S.stand === 'laeuft' }); // prettier-ignore
     }

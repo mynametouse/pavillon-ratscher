@@ -212,6 +212,7 @@ with lib.browser() as b:
         vor(m + 90)
         ck('and is over', warte("!GGGAESTE.S.F.regen && WETTER.state().preset === 'heiter'", 120, 0.25), E('WETTER.state().preset'))
         vor(22 * 60 + 40)
+        # (asked when the meal is over: the kettle is ready at about seven and stands there until nine, at twenty to eight two were still on their way to it)
         ck('everybody had a bowl of it', E('GGGAESTE.S.F.mess.grill.wer.size') >= E('GGGAESTE.S.F.G.length') - 1, E('GGGAESTE.S.F.mess.grill.wer.size'))
         s = J('({ zelte: GGGASZENE.S.zelte, auf: GGGAESTE.S.F.zelte.filter(z => z.auf >= 1).length })')
         ck('the tents stand', s['zelte'] >= 1 and s['auf'] >= 1, json.dumps(s))

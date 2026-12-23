@@ -769,6 +769,18 @@ export const WETTER = (() => {
       tick(0.016);
     },
     refresh: () => fetchNow(true),
+    // v25-praxis: the hours of some days for a sheet of paper (gg/gg_wochenende.js), not for the sky: Promise of the Map of unix hours. The same requests, the same
+    // rule for test browsers; asked again after half an hour
+    tage(d0, d1) {
+      const k = 't:' + d0 + ':' + d1,
+        r = S.req.get(k);
+      if (r && r.st === 'ok' && Date.now() - r.t < 30 * 60e3) return Promise.resolve(S.store.hours);
+      return get(WXDATA.url('range', d0, d1)).then(j => {
+        WXDATA.parse(j, S.store);
+        S.req.set(k, { st: 'ok', t: Date.now() });
+        return S.store.hours;
+      });
+    },
     // tests: showers – the place in the series forced (0 between the cells with one close by, 1 under one), null: as it comes
     shower(v) {
       S.sh.force = v === null || v === undefined ? null : clamp(+v, 0, 1);

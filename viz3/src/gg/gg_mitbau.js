@@ -943,9 +943,11 @@ export const GGMIT = (() => {
       const h = window.PLAY && window.PLAY.hold,
         z0 = u.Z[0].von || u.Z[0],
         w = M.B.zuOrt(z0.x, z0.y);
-      if (h && Math.hypot(w[0] - ICH.x, w[1] - ICH.y) < AKT.rMove - 0.2) {
-        h.x = w[0];
-        h.y = w[1];
+      if (h) {
+        // (natur-strom: further off, half way counts – near enough from both ends, so one press does it)
+        const nah = Math.hypot(w[0] - ICH.x, w[1] - ICH.y) < AKT.rMove - 0.2;
+        h.x = nah ? w[0] : (w[0] + ICH.x) / 2;
+        h.y = nah ? w[1] : (w[1] + ICH.y) / 2;
       }
     },
     work(k) {

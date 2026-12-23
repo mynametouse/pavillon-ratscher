@@ -1818,16 +1818,25 @@ export const GGSCHBUCH = (() => {
     function rast() {
       const q = P.tisch,
         m = q.stell0(0, 0.95),
-        r = 0.42 + DA.length * 0.1;
+        r = 0.42 + DA.length * 0.1,
+        da = [],
+        frei = (x, y) => freiBei(F, x, y) && da.every(e => Math.hypot(e[0] - x, e[1] - y) > 0.55);
       let ende = 0;
       DA.forEach((w, k) => {
         // (alone: beside the table, looking at what one has done)
         const v = (q.az + 180 + (DA.length > 1 ? -105 + (210 * k) / (DA.length - 1) : 40)) * RAD,
           x0 = m[0] + Math.sin(v) * r,
-          y0 = m[1] + Math.cos(v) * r,
-          z = freiBei(F, x0, y0) ? -1 : freieZelle(F, x0, y0, 6),
-          p = z >= 0 ? mitteVon(F.G, z) : [x0, y0],
-          an = DA.length > 1 ? [m[0], m[1], 1.45] : [(P.bau[0] + P.bau[1]) / 2, (P.bau[2] + P.bau[3]) / 2, 1.2];
+          y0 = m[1] + Math.cos(v) * r;
+        // (v25-sinn: where something is stored beside the table – a second rain butt – two were sent to the same free spot: each looks for one of his own)
+        let p = [x0, y0];
+        for (let j = 1; j < 50 && !frei(p[0], p[1]); j++) {
+          const l = 0.3 * Math.sqrt(j);
+          p = [x0 + Math.sin(v + j * 2.4) * l, y0 + Math.cos(v + j * 2.4) * l];
+        }
+        const z = freiBei(F, p[0], p[1]) ? -1 : freieZelle(F, x0, y0, 6);
+        if (z >= 0) p = mitteVon(F.G, z);
+        da.push(p);
+        const an = DA.length > 1 ? [m[0], m[1], 1.45] : [(P.bau[0] + P.bau[1]) / 2, (P.bau[2] + P.bau[3]) / 2, 1.2];
         const a = Math.max(geh(w, { x: p[0], y: p[1], az: azVon(an[0] - p[0], an[1] - p[1]) }), cur[w].t);
         ende = Math.max(ende, a);
       });
@@ -3254,6 +3263,9 @@ export const GGSCHBUCH = (() => {
       e.m = Math.max(e.m, Math.min(0.5, (NAH - Math.abs(quer)) * (beide ? 0.58 : 1)));
       if (d >= e.d) continue;
       e.d = d;
+      // (v25-sinn: aside of the way as it goes where they meet – not of the way one looks at the moment: who turns round with a lath jumped to the other side)
+      e.rx = Math.cos(_va.az * RAD);
+      e.ry = -Math.sin(_va.az * RAD);
       e.s =
         Math.abs(quer) < 0.12 && beide && Math.cos((_va.az - _vb.az) * RAD) > 0.3
           ? a < b
@@ -3329,17 +3341,15 @@ export const GGSCHBUCH = (() => {
         continue;
       }
       if (A.tut !== 'geh') continue;
-      const rx = Math.cos(A.az * RAD),
-        ry = -Math.sin(A.az * RAD),
-        e = glatt(Math.min(t - A.seg.a, A.seg.b - t) / 0.55);
+      const e = glatt(Math.min(t - A.seg.a, A.seg.b - t) / 0.55);
       for (let b = 0; b < S.leute.length; b++) {
         const B = S.leute[b];
         if (a === b || (A.trag && B.trag && A.trag[0] === B.trag[0])) continue;
         for (const q of vorbei(D, a, A.seg, b)) {
           if (t < q.a - 0.9 || t > q.b + 0.9) continue;
           const k = glatt((t - q.a + 0.9) / 0.9) * glatt((q.b + 0.9 - t) / 0.9) * e * q.m * q.s;
-          A._x += rx * k;
-          A._y += ry * k;
+          A._x += q.rx * k;
+          A._y += q.ry * k;
         }
       }
       hoechstens(A, 0.5);

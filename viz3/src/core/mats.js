@@ -149,6 +149,7 @@ grime(MAT.barnDoor, 0.4, 0.5, 0.08);
 grime(MAT.weather, 0.4, 0.45, 0.08);
 grime(MAT.fibre, 0, 0.1, 0.14);
 grime(MAT.boxRed, 0, 0.1, 0.12);
+MAT.boxRed.color.setRGB(0.74, 1.35, 1.4); // v25-blick: red sheeting pales in the sun (from above it shone like a toy's roof)
 grime(MAT.conc, 0.3, 0.3, 0.12);
 grime(MAT.plank, 0.42, 0.45, 0.09);
 grime(MAT.wood2, 0.4, 0.45, 0.08);

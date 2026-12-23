@@ -567,6 +567,12 @@ export const VSSWERK = (() => {
         'Mäher',
         'Erst wird die Grenze festgelegt, dann fährt er sie einmal unter Aufsicht ab. Danach mäht er jeden Tag ein paar Millimeter, das Gras bleibt als Dünger liegen.',
       ],
+      // v25-roboter: (built with it only: gbau/gb_mehr_pflege.js leaves the phase out)
+      [
+        'Kleines Gründach',
+        'Dach',
+        'Vier Pfosten auf Schuhen, ein Deck mit etwas Gefälle nach hinten, darauf Folie, Drainmatte, Substrat und Fetthenne. Regen und Sonne bleiben vom Akku weg, und die Station verschwindet im Garten.',
+      ],
     ],
     schritte: o => [
       s(
@@ -603,6 +609,37 @@ export const VSSWERK = (() => {
         'Nachts fahren lassen. Igel rollen sich ein, statt wegzulaufen.',
         { minuten: 60, werkzeug: ['Hände'], teile: ['Mäher'], fest: null, leute: 1 }
       ),
+      // v25-roboter
+      ...(o.haus === 'ohne'
+        ? []
+        : [
+            s(
+              3,
+              'Pfosten und Rahmen stellen',
+              'Die vier Pfosten in ihre Schuhe schrauben, die beiden Längshölzer auflegen und verschrauben. Hinten steht alles gut fünf Zentimeter tiefer.',
+              'Über dem Mäher bleiben gut zehn Zentimeter Luft, vorn ist die ganze Breite frei.',
+              'Die Pfosten direkt in den Rasen stellen. Sie ziehen Wasser und faulen von unten.',
+              {
+                minuten: 60,
+                werkzeug: ['Säge', 'Akkuschrauber', 'Wasserwaage'],
+                teile: ['Pfosten', 'Rahmen', 'Wetterseite'],
+                leute: 1,
+              }
+            ),
+            s(
+              3,
+              'Dach decken und bepflanzen',
+              'Bretter quer aufschrauben, den Rand rundherum hochziehen. Folie ohne Falten einlegen, Drainmatte und vier Zentimeter Substrat darauf, dann die Matte mit Fetthenne andrücken und einmal kräftig gießen.',
+              'Der Ablauf hinten sitzt an der tiefsten Stelle und bleibt frei.',
+              'Gartenerde nehmen. Sie wird schwer, und die Fetthenne mag es mager.',
+              {
+                minuten: 90,
+                werkzeug: ['Akkuschrauber', 'Tacker', 'Schere'],
+                teile: ['Dach', 'Dachbegrünung'],
+                leute: 1,
+              }
+            ),
+          ]),
     ],
   };
   const wind = {

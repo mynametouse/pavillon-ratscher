@@ -23,6 +23,7 @@ import { BASE, cam, COARSE, QS, R, scene } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { GI, markDirty, SV, whenLoaded } from '../core/assets.js';
 import { treeLeafLevels, TREES } from '../garden/trees.js';
+import { BAUMKARTE } from '../garden/baum_karte.js'; // v25-blick
 import { RENDER } from '../render/render.js';
 import { P } from '../game/walkable.js';
 import { RATSCHER } from '../world/ratscher.js';
@@ -335,7 +336,7 @@ export const WWALD = (() => {
   const TOP_A = 0.28;
   function dimTops(rt, C) {
     if (!CARD.dim) {
-      // the alpha of the upper third times TOP_A, the colour kept (blending only: no new program of the trees)
+      // the upper third times TOP_A, colour and alpha alike: the card material divides one by the other (blending only: no new program of the trees)
       const m = new THREE.MeshBasicMaterial({
         color: 0xffffff,
         opacity: TOP_A,
@@ -345,7 +346,7 @@ export const WWALD = (() => {
         blending: THREE.CustomBlending,
         blendEquation: THREE.AddEquation,
         blendSrc: THREE.ZeroFactor,
-        blendDst: THREE.OneFactor,
+        blendDst: THREE.SrcAlphaFactor,
         blendEquationAlpha: THREE.AddEquation,
         blendSrcAlpha: THREE.ZeroFactor,
         blendDstAlpha: THREE.SrcAlphaFactor,
@@ -365,12 +366,7 @@ export const WWALD = (() => {
     const cols = atlasModels();
     if (!cols) return false;
     const C = COARSE ? 192 : 256;
-    if (!CARD.rt)
-      CARD.rt = new THREE.WebGLRenderTarget(C * CK, C * 3, {
-        generateMipmaps: true,
-        minFilter: THREE.LinearMipmapLinearFilter,
-        magFilter: THREE.LinearFilter,
-      });
+    if (!CARD.rt) CARD.rt = BAUMKARTE.ziel(C * CK, C * 3); // v25-blick: no rim, lit from above (garden/baum_karte.js)
     const rt = CARD.rt,
       sv = SV.on.value,
       gi = GI.on.value,
@@ -380,12 +376,12 @@ export const WWALD = (() => {
     SV.on.value = 0;
     GI.on.value = 0;
     R.setRenderTarget(rt);
-    R.setClearColor(0x3f4b30, 0);
+    R.setClearColor(BAUMKARTE.GRUND, 0);
     R.clear();
     const info = [];
     cols.forEach((c, i) => {
       const sc = new THREE.Scene();
-      sc.add(new THREE.AmbientLight(0xffffff, Math.PI));
+      sc.add(BAUMKARTE.licht());
       let crown;
       if (c.ez) {
         const K = TREES[c.ez];
