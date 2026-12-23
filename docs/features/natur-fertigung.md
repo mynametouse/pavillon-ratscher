@@ -54,14 +54,17 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
 
 - Vor dem Öffnen läuft nichts. `KERN.tick` nur für Kamerafahrt und Entwurf, beides kehrt sofort um, wenn nichts offen ist.
 - Fräse bei der Arbeit: 35.600 Dreiecke für das Brett, rund 23.000 für die Maschine, ein Netz für alle Späne; 0,2 ms je Bild im Mittel. Sechs neue Shader-Programme beim ersten Zusehen (Lack, Metall, matt, Glas, Licht, Holz mit Maserung).
-- Licht: zwei Lampen aus dem Vorrat (`KERN.lights.borrow`), keine neuen.
+- Licht: zwei Lampen aus dem Vorrat (`KERN.lights.borrow`), keine neuen. Solange die Fräse läuft oder man durch die Halle geht, liegt der Schattenkasten der Sonne nur um die Halle (`CAMSET.schatten`, 16 × 16 m): feinere
+  Schatten, weniger zu zeichnen.
+- Einrichten: 0,5 s auf der langsamen Testmaschine (vorher 4,5 s beim ersten Mal). Halle mit Linie: rund 310 Zeichenaufrufe im ganzen Bild. Der Gang braucht keine neuen Programme, je Halt einmal 5 bis 10 ms.
 
 ## Noch offen
 
 - Eigene Zahlen von Falko: eine Woche mitmessen, dann stimmt die Rechnung für ihn.
 - Frage an Falko: Werden die Leisten aus einer vorher verleimten Platte gesägt? Dann kommt eine zweite Leimzeit dazu, sie ist nicht eingerechnet.
 - Ein Maschinenprogramm (Datei für die Fräse) gibt es bewusst noch nicht.
-- Gravur und Tauchen sind Schritte der Rechnung, zu sehen sind Laser und Tauchbad nur als Maschinen.
+- Gravur und Tauchen sind Schritte der Rechnung, zu sehen sind Laser und Tauchbad nur als Maschinen. In Bewegung sind bisher Fräse und Greifarm.
+- Der Ton der Fräse ist gerechnet und noch von niemandem gehört (im Prüfstand gibt es keinen).
 
 ## Tests
 

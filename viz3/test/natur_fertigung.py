@@ -109,6 +109,8 @@ with lib.browser() as b:
             for i, h in enumerate(W['L']):
                 E(f"GGFWEG.geh({i}); 0"); steps(40, 0.1); o = J(f"GGFWEG.S.O[{i}].zu"); t = E("document.querySelector('#ggfweg .ggf-schluss').innerText"); zuviel += [h[0]] if o > 0.2 or not t.strip() else []; seite(f'weg_{st}_{i + 1:02d}') if st == 'zelle' or i in (1, 3, 5) else None
             ck(f'{st}: every machine is seen, every stop has its numbers', not zuviel, json.dumps(zuviel)); E("(() => { GGFWEG.S.lauf = true; })()"); steps(90, 0.1); s = J("({ ende: GGFWEG.S.ende, t: document.querySelector('#ggfweg .ggf-schluss').innerText, was: document.querySelector('#ggfweg .ggf-was').innerText })"); seite(f'weg_{st}_ende'); ck(f'{st}: it ends with the number of the sheet', s['ende'] and m0 in s['t'], json.dumps([m0, s], ensure_ascii=False))
+            if st == 'halb':
+                j = next(i for i, h in enumerate(W['L']) if h[0] == 'fert-fraese'); E(f"GGFWEG.geh({j}); 0"); steps(30, 0.1); klick('#ggfweg [data-w="fraese"]'); warte(0.5, 6); a1 = J("[GGFRAESE.S.an, GGFWEG.S.an]"); pg.keyboard.press('Escape'); warte(0.4, 6); a2 = J("[GGFRAESE.S.an, GGFWEG.S.an, GGFWEG.S.i]"); ck('from the walk to the router at work and back to the same stop', a1 == [True, False] and a2 == [False, True, j], json.dumps([a1, a2, j]))
             pg.keyboard.press('Escape'); steps(6); ck(f'{st}: Esc leads back to the sheet', not E("GGFWEG.S.an") and J("GGFERTIGUNG.zustand().an") and not E("document.body.dataset.ggfweg"), '')
             if st != 'zelle': continue
             # nobody lays it in here: the arm takes it off the magazine

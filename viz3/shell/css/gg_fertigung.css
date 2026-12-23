@@ -125,7 +125,7 @@ button.ff-z:hover { background: var(--plate); }
 .ffb-w { width: 44px; font-size: 12px; color: var(--muted); }
 .ffb .ff-regler { grid-template-columns: 88px 1fr 52px; padding-bottom: 0; }
 /* ---- following the wood: the stops in the strip, the numbers over it, the piece as it is now ---- */
-#ggfweg .ggf-buehne, #ggfweg .ggf-buehne:active { cursor: default; }
+#ggfweg .ggf-was { flex-basis: 290px; }
 .ggw-halte { flex: 1 1 auto; display: flex; gap: 4px; align-items: center; min-width: 0; }
 .ggw-halte button { flex: 1 1 0; min-width: 14px; height: 26px; padding: 0; border: 0; background: none; cursor: pointer; }
 .ggw-halte button::before { content: ''; display: block; height: 8px; border-radius: 4px; background: rgb(0 0 0 / .13); transition: background .3s; }
@@ -134,10 +134,10 @@ button.ff-z:hover { background: var(--plate); }
 .ggw-halte button.an::before { background: var(--ink); height: 10px; }
 #ggfweg .ggf-uhr { max-width: 250px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #ggfweg .ggf-schluss { align-items: center; max-width: calc(100% - 40px); box-sizing: border-box; }
-#ggfweg .ggf-schluss p { margin: 0; max-width: 210px; padding-left: 22px; border-left: 1px solid var(--line); font-size: 12px; line-height: 1.35; color: var(--muted); }
+#ggfweg .ggf-schluss p { margin: 0; max-width: 240px; padding-left: 22px; border-left: 1px solid var(--line); font-size: 12px; line-height: 1.35; color: var(--muted); }
 .ggw-fraese { flex: none; padding: 7px 12px; border: 0; border-radius: 9px; background: #9a6a3a; color: #fff; font: 600 12.5px/1.2 var(--f-body); cursor: pointer; }
 .ggw-fraese[hidden] { display: none; }
 .ggw-jetzt { position: absolute; left: 12px; top: 12px; margin: 0; padding: 6px 6px 8px; background: color-mix(in srgb, var(--paper) 94%, transparent); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 6px 24px rgb(0 0 0 / .22); color: var(--ink); text-align: center; }
 .ggw-jetzt canvas { display: block; width: 156px; height: 100px; }
 .ggw-jetzt figcaption { font: 600 12px/1.2 var(--f-body); }
-@media (max-width: 1100px) { #ggfweg .ggf-uhr { display: none; } }
+@media (max-width: 1100px) { #ggfweg .ggf-uhr { display: none; } #ggfweg .ggf-was { flex-basis: 200px; } }

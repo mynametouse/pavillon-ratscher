@@ -12,7 +12,7 @@ import { GBAU } from '../gbau/gb_modus.js';
 import { WPREIN } from '../werk/platz_rein.js';
 import { WPLATZ } from '../werk/platz.js';
 import { FPLATZ } from '../fert/fert_platz.js';
-import { GGFRAESE } from './gg_fertigung_fraese.js';
+import { FBLENDE, GGFRAESE } from './gg_fertigung_fraese.js';
 import { GGFKETTE } from './gg_fertigung_kette.js';
 import { GGFPLATZ } from './gg_fertigung_platz.js';
 import { GGFBRETT } from './gg_fertigung_brett.js';
@@ -47,7 +47,7 @@ export const GGFERTIGUNG = (() => {
     if (U.an) zeige(false);
     const R = rahmen();
     if (R && R.waehle) R.waehle(null);
-    return imBild(it, () => GGFRAESE.zeig(it.id, Object.assign({ B: K.Z.B }, o)));
+    return imBild(it, () => FBLENDE(() => GGFRAESE.zeig(it.id, Object.assign({ B: K.Z.B }, o))));
   }
   // „Einrichten“, or away with it
   function einrichten() {
@@ -66,7 +66,7 @@ export const GGFERTIGUNG = (() => {
     const s = GGFPLATZ.steht(),
       it = s && GBAU.state.items.find(q => 'g:' + q.id === s.keys[0]);
     if (!it) return void zeige(true);
-    imBild(it, () => GGFWEG.zeig(0) || zeige(true));
+    imBild(it, () => FBLENDE(() => GGFWEG.zeig(0)) || zeige(true));
   }
   function mache() {
     if (U.el) return U.el;
