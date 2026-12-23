@@ -630,7 +630,8 @@ export const GGPFLEGE = (() => {
         : `„${w.name}“${spart || ' ist notiert'}.`,
       3400
     );
-    zeigDinge(ids);
+    // (a habit alone moves nothing, the camera neither)
+    if (ids.length) zeigDinge(ids);
     rechne();
     return ids;
   }
