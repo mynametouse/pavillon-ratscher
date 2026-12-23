@@ -41,9 +41,7 @@ export const GGFPLATZ = (() => {
     window.GBBEST && GBBEST.dinge
       ? GBBEST.dinge()
           .filter(d => !d.weg && !d.fehlt && d.r)
-          .map(d =>
-            WPREIN.viereck({ x: d.r.c[0], y: d.r.c[1], az: d.r.az }, [-d.r.hx, d.r.hx, -d.r.hy, d.r.hy])
-          )
+          .map(d => WPREIN.viereck({ x: d.r.c[0], y: d.r.c[1], az: d.r.az }, [-d.r.hx, d.r.hx, -d.r.hy, d.r.hy]))
       : [];
   function nahe() {
     const G = WPLATZ.gebaeude();
