@@ -122,10 +122,11 @@ test('every level stands: a covering its pitch can bear, snow and storm of Ratsc
           `${T.id} ${s.id}: years`
         );
         // (screws in the ground are turned in within minutes: with them a house takes a few hours less than on blocks – so it is)
-        // (… and corrugated sheets are up sooner than felt with its underlay and battens, by the steps of the plan: six hours on the workshop's 13 m²)
-        const schraub = o.fund === 'schraub' && vor.fund !== 'schraub' ? 3 : 0,
-          bleche = o.deck === 'well' && vor.deck === 'pappe' ? 6 : 0;
-        assert.ok(w.eur >= vor.eur && w.std >= vor.std - 1 - schraub - bleche, `${T.id} ${s.id}: money and hours`);
+        // (v25-praxis: … and sheets of corrugated steel lie sooner than underlay and felt glued strip by strip: the hours are those of the steps now)
+        const schraub =
+          (o.fund === 'schraub' && vor.fund !== 'schraub' ? 3 : 0) +
+          (o.deck === 'well' && vor.deck === 'pappe' ? 6 : 0);
+        assert.ok(w.eur >= vor.eur && w.std >= vor.std - 1 - schraub, `${T.id} ${s.id}: money and hours`);
         // (over 150 km/h a bigger roof may cost a little of it)
         assert.ok(
           w.sturm.kmh >= Math.min(150, vor.sturm.kmh),

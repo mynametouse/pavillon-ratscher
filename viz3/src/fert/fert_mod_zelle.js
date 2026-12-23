@@ -620,12 +620,13 @@ export const FZELLE = (() => {
     N.stoff('metall');
     rohr(
       [
-        [0.615, -0.2, 1.02],
-        [0.665, -0.19, 1.02],
-        [0.672, -0.15, 1.02],
-        [0.672, 0.15, 1.02],
-        [0.665, 0.19, 1.02],
-        [0.615, 0.2, 1.02],
+        // (v25-sinn: from post to post)
+        [0.612, -0.3, 1.02],
+        [0.665, -0.29, 1.02],
+        [0.672, -0.25, 1.02],
+        [0.672, 0.25, 1.02],
+        [0.665, 0.29, 1.02],
+        [0.612, 0.3, 1.02],
       ],
       0.011,
       F.edel,
@@ -844,7 +845,10 @@ export const FZELLE = (() => {
         f: 0.0008,
       });
     N.stoff('metall');
-    for (const z of [0.9, 0.965]) zyl('y', [0.42, 0, z], 0.03, -0.17, 0.17, z > 0.93 ? '#d9d3c0' : F.edel, { seg: 22 });
+    for (const z of [0.9, 0.965]) {
+      zyl('y', [0.42, 0, z], 0.03, -0.17, 0.17, z > 0.93 ? '#d9d3c0' : F.edel, { seg: 22 });
+      zyl('y', [0.42, 0, z], 0.009, -0.19, 0.19, F.edel, { seg: 10 }); // v25-sinn: its axle, in the cheeks
+    }
     N.stoff('lack');
     for (const y of [-0.2, 0.2]) quader(0.36, 0.48, y - 0.014, y + 0.014, 0.825, 1.06, '#5b6368', { f: 0.004 });
     quader(0.35, 0.49, -0.17, 0.17, 1.02, 1.08, '#e4e6e3', { f: 0.006 });
@@ -905,7 +909,12 @@ export const FZELLE = (() => {
     brett(N, 0, 0, 0.774, { n: 20, oel: true, zz: FNETZ.zufall(9) });
     N.stoff('lack');
     quader(-0.045, 0.045, -0.045, 0.045, 1.36, 1.47, '#24282b', { f: 0.004 });
+    // v25-sinn: what holds it all – a beam across over the eye, an angle at each end of the light bars, a plate behind the screen
+    for (const x of [-0.405, 0.405])
+      for (const y of [-0.246, 0.246]) quader(x - 0.022, x + 0.022, y - 0.01, y + 0.01, 1.086, 1.104, F.rahmen);
+    quader(0.38, 0.45, 0.276, 0.288, 1.2, 1.28, F.rahmen);
     N.stoff('metall');
+    profil('y', -0.24, 0.24, 0, 1.485, 0.04, 0.04);
     dreh(
       'z',
       [0, 0, 0],
