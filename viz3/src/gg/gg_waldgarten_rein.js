@@ -2,8 +2,8 @@
 // Falko, 23.12.2026: „wie die Pflanzen untereinander interagieren, ein Ökosystem bilden können, sich nicht gegenseitig irgendwie Nährstoffe wegnehmen, sondern im
 // Gegenteil Nährstoffe zuführen, gegebenenfalls Schatten spenden, Sonne erreichen … sich gegenseitig fördern“. The reckoning is GPWALD's (gplan/gp_waldgarten.js);
 // here is only what a person sees of it: which lines, in which order, how a line bends, what lies on a plate, a share in words.
-//   linien(paare, wahl, n)   the lines to draw: of the chosen one all, without a choice the strongest n; two ways between the same two are one line
-//   gruppen(paare, wahl)     { bekommt, gibt, leidet, stoert } – the pairs of the chosen one, the strongest first
+//   linien(paare, wahl, n, wer)   the lines to draw: of the chosen one all, without a choice the strongest n of every kind; two ways between the same two are one
+//   gruppen(paare, wahl, wer)     { bekommt, gibt, leidet, stoert } – the pairs of the chosen one, the strongest first
 //   bogen(a, b, o)           a line from a to b as points { x, y, z }: it rises a little and leans to one side, so that there and back lie apart
 //   teller(L, o) → svg       a plate with what one eats in a month; the rim fills with the share of what two people need
 //   anteil(v), kilo(v), satt(days), jahre(n), liste(L)   numbers in plain words
@@ -32,7 +32,8 @@ export const GGWALDREIN = (() => {
     SCHLECHT = 'stoert';
   // (a gram of nitrogen among twenty is true and helps nobody: too little to be told)
   const zaehlt = p => (p.wirkung === GUT || p.wirkung === SCHLECHT) && !(p.staerke < 0.08);
-  function linien(paare, wahl = '', n = 26) {
+  // wer(key): what kind a plant is – without a choice every kind of help is to be seen, not the same one twenty times
+  function linien(paare, wahl = '', n = 22, wer = k => k) {
     const L = (paare || []).filter(p => zaehlt(p) && p.a !== p.b && (!wahl || p.a === wahl || p.b === wahl)),
       Z = new Map();
     for (const p of L) {
@@ -50,9 +51,17 @@ export const GGWALDREIN = (() => {
     }
     const O = [...Z.values()].sort((x, y) => y.kraft - x.kraft || (x.k < y.k ? -1 : 1));
     for (const q of O) q.paare.sort((x, y) => (y.staerke || 0) - (x.staerke || 0));
-    return O.slice(0, wahl ? 40 : n);
+    if (wahl) return O.slice(0, 40);
+    const zahl = new Map(),
+      noch = (k, m) => (zahl.get(k) || 0) < m && zahl.set(k, (zahl.get(k) || 0) + 1);
+    const V = O.filter(q => {
+      const p = q.paare[0],
+        w = wer(p.a) + '|' + p.wodurch;
+      return noch(w, 4) && noch(w + '|' + wer(p.b), 2);
+    });
+    return V.slice(0, n);
   }
-  function gruppen(paare, wahl) {
+  function gruppen(paare, wahl, wer = k => k) {
     const G = { bekommt: [], gibt: [], leidet: [], stoert: [] };
     for (const p of paare || []) {
       if (!zaehlt(p) || (p.a !== wahl && p.b !== wahl)) continue;
@@ -63,12 +72,10 @@ export const GGWALDREIN = (() => {
     }
     for (const k in G) {
       G[k].sort((x, y) => (y.staerke || 0) - (x.staerke || 0));
-      // three goumis beside one apple are one sentence
-      const da = new Set();
-      G[k] = G[k].filter(p => {
-        const s = p.satz + (p.beleg || '');
-        return !da.has(s) && da.add(s);
-      });
+      // three goumis beside one apple are one sentence, and what a neighbour does in one way is said once
+      const da = new Set(),
+        neu = q => !da.has(q) && da.add(q);
+      G[k] = G[k].filter(p => neu(p.satz) && neu(p.wodurch + '|' + wer(p.a === wahl ? p.b : p.a)));
     }
     return G;
   }

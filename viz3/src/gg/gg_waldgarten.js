@@ -224,6 +224,11 @@ export const GGWALD = (() => {
     if (!o) return void G.waehle(null);
     G.waehle(o.art === 'pflanze' ? 'pflanze' : o.art === 'baum' ? 'baum' : 'bau', o.nr);
   }
+  // what kind something is: two Beinwell are one kind, a tree of today and a planned one of the same name as well
+  const sorte = k => {
+    const o = U.orte.get(k);
+    return o ? o.id || o.name || k : k;
+  };
   // ---------------- pictures ----------------
   const bildVon = o =>
       o
@@ -272,7 +277,7 @@ export const GGWALD = (() => {
         ding: t[2] || '',
         name: HECKE[h] || (dg ? dg.name : T.name),
         bild: (h && B.bau(t[1] + '-' + h)) || B.bau(t[2] || t[1]),
-        tu: TU.find(q => q[0].test(h || t[1]))[1],
+        tu: TU.find(q => q[0].test(t[1] + ' ' + h))[1],
       };
     }
     const p = art(id);
@@ -321,7 +326,7 @@ export const GGWALD = (() => {
             : `<li class="gg-wald-z fehlt" data-keys="${esc((s.keys || []).join(' '))}" tabindex="0">${paarBild(s.keys)}<p>${esc(s.satz)}</p></li>`;
         })
         .join('')}</ul>`;
-    const n = R.linien(D.paare).length;
+    const n = R.linien(D.paare, '', 22, sorte).length;
     h += `<p class="gg-wald-tipp">${n ? 'Klick im Bild auf eine Pflanze, dann siehst du, wer ihr hilft. <i class="gut"></i> gibt etwas, <i class="schlecht"></i> nimmt etwas weg.' : 'Sobald Pflanzen beieinanderstehen, siehst du hier und im Bild, wer wem hilft.'}</p>`;
     return h;
   }
@@ -330,7 +335,7 @@ export const GGWALD = (() => {
     const D = U.D,
       o = U.orte.get(k),
       J = (D.je && D.je[k]) || {},
-      G = R.gruppen(D.paare, k),
+      G = R.gruppen(D.paare, k, sorte),
       drin = new Set([...G.bekommt, ...G.leidet, ...G.gibt, ...G.stoert].map(p => p.satz)),
       name = o.p && o.art === 'pflanze' ? M.fullName(o.p) : o.name;
     // (what a line below says is not said twice)
@@ -364,12 +369,12 @@ export const GGWALD = (() => {
         `<div><b>${R.anteil(v)}</b><span>${n}</span><i style="--v:${Math.round(R.klemm(v || 0, 0, 1) * 1000) / 10}%"></i></div>`;
     let h = `<p class="gg-wald-satz">${R.jahre(U.jahr)} ${E.kg >= 1 ? `etwa ${R.kilo(E.kg)} im Jahr.` : 'gibt der Garten noch nichts her.'}</p>`;
     if (E.kg >= 1)
-      h += `<p class="gg-wald-klein">${R.satt(E.tage)}${E.uebrig > 5 && E.uebrig > E.kg * 0.12 ? ` Etwa ${R.kilo(E.uebrig)} kommen auf einmal: mehr, als zwei essen können.` : ''} So viel ist das von dem, was beide im Jahr brauchen:</p><div class="gg-wald-anteil">${balken('Energie', a.energie)}${balken('Eiweiß', a.eiweiss)}${balken('Vitamin C', a.vitc)}</div>`;
+      h += `<p class="gg-wald-klein">${R.satt(E.tage)}${E.uebrig > 5 && E.uebrig > E.kg * 0.12 ? ` Etwa ${R.kilo(E.uebrig)} kommen auf einmal, das ist mehr, als zwei essen können.` : ''} So viel ist das von dem, was beide im Jahr brauchen:</p><div class="gg-wald-anteil">${balken('Energie', a.energie)}${balken('Eiweiß', a.eiweiss)}${balken('Vitamin C', a.vitc)}</div>`;
     const jetzt = U.mon || new Date(GPLAN.gday() * 864e5).getUTCMonth() + 1;
     h += `<div class="gg-wald-teller">${(E.monate || [])
       .map((m, i) => {
         const L = R.belegt(m)
-          .map(q => Object.assign({ matt: !q.frisch }, B.ernte(art(q.id))))
+          .map(q => Object.assign({ matt: !q.frisch }, B.ernte(q.id === 'ei' ? 'ei' : art(q.id))))
           .filter(q => q.bild);
         return `<button type="button" data-mon="${i + 1}" aria-pressed="${jetzt === i + 1}" title="${esc(R.monatSatz(m, i))}">${R.teller(L, { anteil: R.satz1(m.anteil), id: 'ggwt' + i })}<span>${R.KURZ[i]}</span></button>`;
       })
@@ -606,7 +611,14 @@ export const GGWALD = (() => {
   function linien() {
     if (!U.an || U.seite !== 'miteinander' || !U.D) return NETZ.zeig(null);
     const w = wahl();
-    NETZ.zeig({ linien: R.linien(U.D.paare, w), orte: U.orte, wahl: w, hell: [], zeige: vomBild, klick: waehle });
+    NETZ.zeig({
+      linien: R.linien(U.D.paare, w, 22, sorte),
+      orte: U.orte,
+      wahl: w,
+      hell: [],
+      zeige: vomBild,
+      klick: waehle,
+    });
   }
   // the mouse is on a line in the picture: its sentence here is marked as well
   function vomBild(l) {

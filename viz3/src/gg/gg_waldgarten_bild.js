@@ -21,8 +21,11 @@ export const GGWALDBILD = (() => {
   const pflanze = id => (window.GBBILD && window.GBBILD.url ? window.GBBILD.url('pflanze', id) : ''),
     bau = id =>
       window.GBBILD && window.GBBILD.url ? window.GBBILD.url('bau', id) || window.GBBILD.url('moebel', id) : '';
+  // three eggs, for those who keep hens
+  const EIER = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g stroke="#8d6748" stroke-width="1"><path d="M23 14c7 0 13 11 13 19s-6 13-13 13-13-5-13-13 6-19 13-19z" fill="#d9ab82" transform="rotate(-14 23 32)"/><path d="M42 16c7 0 12 10 12 18s-5 12-12 12-12-4-12-12 5-18 12-18z" fill="#ecd6bb" transform="rotate(12 42 32)"/><path d="M32 26c7 0 13 10 13 17s-6 12-13 12-13-5-13-12 6-17 13-17z" fill="#e3bb94"/></g><path d="M25 36c1-4 3-6 5-7" stroke="#fff" stroke-width="2.200" stroke-linecap="round" fill="none" opacity=".7"/></svg>'); // prettier-ignore
   // what one eats of a plant: painted from its own model – else its photo
   function ernte(p) {
+    if (p === 'ei') return { bild: EIER, rund: false };
     if (!p) return null;
     const s = safe(() => GPERNTE.sorte(p), ''),
       q = s && GPERNTE.SORTEN[s],
@@ -132,7 +135,7 @@ export const GGWALDBILD = (() => {
     [/eidechse/, 'eidechse'],
     [/schnecke/, 'schnecke'],
     [/hummel/, 'hummel'],
-    [/honigbiene/, 'honigbiene'],
+    [/honigbiene|^biene$/, 'honigbiene'],
     [/mauerbiene/, 'mauerbiene'],
     [/holzbiene/, 'holzbiene'],
     [/sandbiene|wildbiene|biene/, 'sandbiene'],
@@ -143,6 +146,9 @@ export const GGWALDBILD = (() => {
     [/zitronenf/, 'zitronenfalter'],
     [/pfauenaug/, 'pfauenauge'],
     [/fuchs/, 'fuchs'],
+    [/schwalbenschw/, 'schwalbenschwanz'],
+    [/bl(ae|ä)uling/, 'blaeuling'],
+    [/gl(ue|ü)hw|leucht/, 'gluehwuermchen'],
     [/falter|schmetterling|admiral/, 'pfauenauge'],
     [/wurm(?!farn)|wuermer|würmer/, 'regenwurm'],
     [/libelle/, 'libelle'],
@@ -315,6 +321,21 @@ export const GGWALDBILD = (() => {
     zitronenfalter: () => falter({ f: '#ead94a', unten: '#e4d244', rand: '#c3b232', spitz: true, leib: '#7d7448' }),
     pfauenauge: () => falter({ f: '#b5402a', unten: '#a53a27', rand: '#4f3527', punkt: '#7f9fd6' }),
     fuchs: () => falter({ f: '#de7a2a', unten: '#cf6c26', rand: '#3a2a20' }),
+    blaeuling: () => falter({ f: '#7fa3dc', unten: '#7398d4', rand: '#e9edf5', leib: '#4a4f66' }),
+    // yellow with black borders, a blue band and the red eye on the hind wing, and its tails
+    schwalbenschwanz: () =>
+      [-1, 1]
+        .map(
+          v =>
+            `<path d="M${v * 9} 17L${v * 12} 28L${v * 14.5} 16z" fill="#26211c"/><path d="M0 -2C${v * 5} -22 ${v * 20} -28 ${v * 26} -24C${v * 26} -12 ${v * 15} 1 0 2z" fill="#f0da6a" stroke="#26211c" stroke-width="1.4"/><path d="M${v * 26} -24C${v * 26} -13 ${v * 17} -2 ${v * 6} 1.500L${v * 9} -3C${v * 17} -7 ${v * 21} -14 ${v * 21.5} -24.500z" fill="#26211c"/><path d="M${v * 9} -17L${v * 12} -8M${v * 14} -21L${v * 17} -13" stroke="#26211c" stroke-width="2"/><path d="M0 1C${v * 9} 0 ${v * 19} 4 ${v * 18} 12C${v * 15} 21 ${v * 5} 21 0 9z" fill="#f0da6a" stroke="#26211c" stroke-width="1.400"/><path d="M${v * 17.5} 12Q${v * 13} 17 ${v * 6} 16" stroke="#4f78b8" stroke-width="3.400" fill="none"/><circle cx="${v * 5.5}" cy="15" r="2" fill="#c8452e"/>`
+        )
+        .join('') +
+      '<path d="M0 -10V13" stroke="#2a241d" stroke-width="3.200" stroke-linecap="round"/><path d="M-1 -11Q-3 -19 -7 -22M1 -11Q3 -19 7 -22" stroke="#2a241d" stroke-width="1" fill="none"/>',
+    // the female without wings, her light at the end
+    gluehwuermchen: () =>
+      '<circle cy="17" r="13" fill="#d8f27a" opacity=".35"/><circle cy="17" r="8" fill="#e6fa8c" opacity=".55"/>' +
+      beine(8, -8, '#4a3a2c') +
+      '<path d="M0 -15V17" stroke="#6b5140" stroke-width="11" stroke-linecap="round"/><path d="M-5 -9q5 2.400 10 0M-5.400 -4q5.400 2.400 10.800 0M-5.400 1q5.400 2.400 10.800 0M-5.200 6q5.200 2.400 10.400 0" stroke="#b98d6f" stroke-width="1.300" fill="none"/><path d="M-4.800 11.500h9.600M-4.400 16h8.800" stroke="#e4fb6e" stroke-width="3.600" stroke-linecap="round"/><ellipse cy="-17" rx="5" ry="4" fill="#4a382c"/>',
     regenwurm: () =>
       '<path d="M-20 8C-12 -6 -4 16 4 3S18 -12 21 -3" stroke="#a9695a" stroke-width="6.400" stroke-linecap="round" fill="none"/><path d="M-20 7C-12 -7 -4 15 4 2S18 -13 21 -4" stroke="#d59a8a" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M-3 7L2 5" stroke="#c98474" stroke-width="7.200"/>',
     libelle: () =>

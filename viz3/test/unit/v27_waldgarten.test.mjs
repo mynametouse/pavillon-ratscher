@@ -27,6 +27,10 @@ test('the lines: what is neutral has none, there and back between two is one, th
   assert.deepEqual(R.linien(P, 'p:3').map(q => q.paare[0].satz), ['Der Apfel gibt dem Bärlauch Schatten.']);
   assert.equal(R.linien(P, '', 2).length, 2);
   assert.deepEqual(R.linien(null), []);
+  // a comfrey that is good for nine berries does not fill the picture alone, and what hardly matters is no line
+  const V = Array.from({ length: 9 }, (_, i) => paar('b:' + (i % 2), 'x:' + i, 'hilft', 0.5, 'Hummeln', { wodurch: 'bestaeubung' })).concat(paar('g:1', 'x:1', 'hilft', 0.3, 'N'), paar('g:1', 'x:2', 'hilft', 0.02, 'fast nichts')), // prettier-ignore
+    art = k => (k[0] === 'b' ? 'beinwell' : k);
+  assert.deepEqual(R.linien(V, '', 22, art).map(q => q.a[0]), ['b', 'b', 'b', 'b', 'g']); // prettier-ignore
 });
 
 test('the chosen one: what it gets, what it gives, what takes something away – nothing told twice', () => {
@@ -112,6 +116,10 @@ test('every animal has a picture: a body of the garden’s own, or drawn; an unk
     ['', 'Waldmaus', 'maus'],
     ['', 'Buntspecht', 'vogel'],
     ['', 'Regenwürmer', 'regenwurm'],
+    ['biene', 'Honigbiene', 'honigbiene'],
+    ['schwalbenschwanz', 'Schwalbenschwanz', 'schwalbenschwanz'],
+    ['blaeuling', 'Hauhechel-Bläuling', 'blaeuling'],
+    ['leucht', 'Glühwürmchen', 'gluehwuermchen'],
     ['einhorn', 'Einhorn', 'blatt'],
   ])
     assert.equal(B.wer(id, name), soll, id + name);
