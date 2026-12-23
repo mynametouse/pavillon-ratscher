@@ -46,7 +46,7 @@ test('every type builds: finite parts inside its envelope, colliders, a list, fa
         for (let i = 0; i < p.pos.length; i += 3)
           assert.ok(Math.abs(p.pos[i]) <= L && Math.abs(p.pos[i + 1]) <= L && p.pos[i + 2] > (T.wasser ? -1.6 : -0.7) && p.pos[i + 2] <= f.first + 0.25, T.id + ' inside ' + p.m);
       }
-    } else assert.ok(VORLAGE.includes(T.id) ? B.foot.klasse > 0 : T.id === 'wildhecke' ? B.foot.straeucher.length > 2 : B.parts.length > (T.fl ? 7 : klein ? 9 : 30), T.id + ' parts');
+    } else assert.ok(VORLAGE.includes(T.id) ? B.foot.klasse > 0 : T.id === 'wildhecke' ? B.foot.straeucher.length > 2 : B.parts.length > (T.fl ? 7 : T.hirn ? 1 : klein ? 9 : 30), T.id + ' parts'); // (natur-hirnholz: a piece of a trunk is one part)
     for (const p of B.parts) assert.ok(nums(p).length && nums(p).every(Number.isFinite), T.id + ' finite ' + JSON.stringify(p).slice(0, 120));
     if (T.ganz) continue; // (natur-haeuser: a wagon, a yurt, a tree house have an envelope of their own – natur_haeuser.test.mjs holds it)
     // nothing far outside: footprint plus overhang, porch and the rain barrel; nothing above the ridge but the sauna's flue
@@ -57,7 +57,7 @@ test('every type builds: finite parts inside its envelope, colliders, a list, fa
         assert.ok(p.a[5] <= f.first + 0.25 && p.a[4] >= -0.06, T.id + ' height ' + p.m + ' ' + p.a);
       }
     assert.ok(B.cols.length >= (T.fl || T.id === 'holzdeck' ? 0 : klein ? 1 : 4) && B.cols.every(c => c[1] > c[0] && c[3] > c[2] && c[5] > c[4]), T.id + ' colliders');
-    assert.ok(f.first > f.wand - 0.01 && f.first < 4.5 && f.grund > (klein ? 0.15 : 0.9), T.id + ' facts ' + JSON.stringify(f));
+    assert.ok(f.first > f.wand - 0.01 && f.first < 4.5 && f.grund > (T.hirn ? 0.08 : klein ? 0.15 : 0.9), T.id + ' facts ' + JSON.stringify(f));
     assert.ok(B.list.length > (T.fl ? 0 : klein ? 1 : 4), T.id + ' list');
     // (natur-wege: … and what is drawn along the ground as a free form: a hedge, a fence on a curve goes up and down with it)
     assert.equal(!!B.foot.drape, !!(T.fl || T.frei), T.id + ' areas follow the ground, nothing else does');

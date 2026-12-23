@@ -37,6 +37,7 @@ import { GBLINBILD } from './gb_linie_bild.js'; // natur-linien: hedges, fences,
 import { GBFORM } from './gb_form.js'; // natur-wege
 import { GBWEG } from './gb_weg.js'; // natur-wege
 import { GBWEG3D } from './gb_weg3d.js'; // natur-wege: gravel, mulch, slabs … of free forms
+import { GBHIRN3D } from './gb_hirn3d.js'; // natur-hirnholz: wood cut across and along
 export const GB3D = (() => {
   const S = { n: 0, tris: 0, ms: 0, builds: 0, drape: 0 };
   // ---------------- materials: made on first use, shared by all buildings ----------------
@@ -541,6 +542,8 @@ export const GB3D = (() => {
     if (key === 'fassV') m = grime(boardMat(F.hex, 0.14, true, { wear: 0.08 }), 0.42, 0.45, 0.07);
     else if (key === 'fassH') m = grime(boardMat(F.hex, 0.14, false, { wear: 0.08 }), 0.42, 0.45, 0.07);
     else if (key === 'trim') m = P(F.trim, { roughness: 0.7 });
+    else if (key.startsWith('hirn_'))
+      m = GBHIRN3D.mat(key); // natur-hirnholz
     else if (key.startsWith('weg_'))
       m = GBWEG3D.mat(key, k => mat(k, {})); // natur-wege
     else if (key === 'teich_pflanze')
@@ -1081,6 +1084,15 @@ export const GB3D = (() => {
   ]);
   for (const T of GBKAT.TYPEN) if (T.flora) PFL.add(T.id); // natur-bach
   PFL.add('rundhaus'); // natur-haeuser: herbs on its roof
+  for (const id of [
+    'hohlstamm',
+    'schwellenstufen',
+    'hirnkueche',
+    'hirnkueche-ecke',
+    'hirnkueche-bogen',
+    'kuechenmodul',
+  ])
+    PFL.add(id); // natur-hirnholz: planters, pots of herbs
   const keyOf = it =>
     it.typ +
     (it.o && it.o.qLaden ? '|w' + GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-') : '') + // natur-budget: a house with flower boxes
@@ -1339,6 +1351,7 @@ export const GB3D = (() => {
       if (e.m.startsWith('teich_')) GBTEICH3D.mesh(m, e.m); // natur-flaechen: drawn before the ground
       if (e.m === 'wiese') m.castShadow = false; // natur-flaechen: fine grass – its shadows would close the meadow into a dark mat
       if (/pflanze$/.test(e.m)) GBSTAUDE.netz(m); // natur-stauden: plants throw their own shadow
+      if (e.m === 'hirn_wort_x_x' || e.m === 'hirn_licht_x_x') m.castShadow = false; // natur-hirnholz: a word burnt in, light
       if (glass) m.renderOrder = 2;
       else if (wire) m.renderOrder = 1;
       m.userData.gbau = it.id;

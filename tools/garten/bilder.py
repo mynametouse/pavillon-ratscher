@@ -101,6 +101,8 @@ def rezept(e):
         return dict(dreh=30, el=30, fov=30)       # natur-flaechen: one looks over its plants into the water
     if e['fl']:
         return dict(dreh=35, el=40, fov=30)       # areas, pond, paths: from above
+    if e['gruppe'] == 'Aus dem eigenen Stamm' and not e['fl']:
+        return dict(dreh=28, el=30 if e['h'] < 0.8 else 24 if e['h'] < 1.6 else 18, fov=30, frei=True)   # natur-hirnholz: low seats and tables would drown in the meadow
     if e['kind'] == 'klein':
         return dict(dreh=28, el=30 if e['h'] < 0.8 else 24 if e['h'] < 1.6 else 20, fov=30)
     return dict(dreh=28, el=20, fov=30)           # buildings: from the front right, slightly above
@@ -541,7 +543,8 @@ window.BT = (() => {
     try {
       // on the floor of the furniture the box starts at the floor (no grass there); a small thing's box is at least 15 cm high
       // (a thing 2 cm deep on the wall keeps its own depth: a box of at least 30 cm would reach into the wall)
-      const cs = e.art === 'moebel' ? kasten(pts, K, true, BODEN_HOCH + 0.005, BODEN_HOCH + 0.15, front, 0.02) : kasten(pts, K, true);
+      const cs = e.art === 'moebel' ? kasten(pts, K, true, BODEN_HOCH + 0.005, BODEN_HOCH + 0.15, front, 0.02) : e.art === 'bau' && rz.frei ? kasten(pts, K, true, 0.02, 0.12) : kasten(pts, K, true); // (natur-hirnholz: a low thing on cleared lawn – its own box)
+      if (K.C[2] < 2.4) step(10); // (natur-hirnholz: the camera stands lower than the walker's eyes – without a step the second picture in a row comes from higher up)
       bild('kasten', K);
       const hull = huelle(cs), mk = maske('kasten', 'ohne', 60);
       let n = 0;
@@ -762,8 +765,9 @@ def urteil(R, e, rz):
     if R['mitte'] < 0.3 and R['imRahmen'] < (0.02 if duenn else 0.07):
         bad.append(f"nichts zu sehen (Mitte {R['mitte']}, im Rahmen {R['imRahmen']})")
     # nothing in front of the box that stands in its place
-    # (natur-aussen: a thing on the lawn stage stands clear by itself; its frame is laid tight round what is low, so the box reaches out of the picture)
-    if R.get('kasten') is not None and R['kasten'] < 0.965 and not e.get('rasen'):
+    # (natur-aussen: a thing on the lawn stage stands clear by itself; its frame is laid tight round what is low, so the box reaches out of the picture;
+    #  natur-hirnholz: on cleared lawn nothing can stand before it – only that the box is there)
+    if R.get('kasten') is not None and R['kasten'] < (0.4 if rz.get('frei') and e['art'] == 'bau' else 0.965) and not e.get('rasen'):
         bad.append(f"etwas steht davor (Kasten nur zu {round(R['kasten'] * 100)} % frei)")
     # framed as asked (the fit and the page's camera agree)
     fw, fh = R['fuell']
@@ -921,6 +925,8 @@ def main(argv):
             # natur-aussen: so is the photo of the lawn on the stage – the first things for outside stood on black
             if any(e.get('rasen') for e in todo):
                 E("(async () => { const m = GB3D.mat('gel_rasen', {}); for (let i = 0; i < 250 && !(m.map && m.map.image && m.map.image.width); i++) await new Promise(r => setTimeout(r, 100)); BT.step(4); return !!(m.map && m.map.image); })()")
+            # natur-hirnholz: the pictures of cut wood are painted between frames – all of them before the first picture is taken
+            E('''(async L => { if (!window.GBHIRN3D) return false; for (const [t, o] of L) { const B = GBBAU.build(t, o); if (B) for (const p of B.parts) if (p.m.startsWith('hirn_')) GB3D.mat(p.m, {}); } await GBHIRN3D.bereit; return true; })(''' + json.dumps([[e.get('typ') or e['id'], e.get('o') or {}] for e in todo if e['art'] == 'bau']) + ')')
             def versuche_ding(e, rz, key):
                 # a catalogue thing, a group, a plant, a guild: set on the meadow; turned to other azimuths until nothing hides it
                 R, bad, used = None, ['nicht versucht'], None

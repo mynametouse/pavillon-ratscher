@@ -103,6 +103,9 @@ export const GBMASSE = (() => {
   GENUS.p += ' holzstufen findlinge';
   GENUS.f += ' seilbahn riesenschaukel murmelbahn boulebahn wackelbruecke'; // natur-spass
   GENUS.n += ' katapult freiluftkino glockenrad';
+  GENUS.f += ' hirnkueche hirnkueche-ecke hirnkueche-bogen halbstammbank schwebebank'; // natur-hirnholz
+  GENUS.n += ' kuechenmodul';
+  GENUS.p += ' schwellenstufen';
   const GEN = new Map();
   for (const g of Object.keys(GENUS)) for (const t of GENUS[g].split(' ')) GEN.set(t, g);
   // „Laube mit Veranda“ → „Laube“, „Offener Sitzpavillon“ → „Sitzpavillon“

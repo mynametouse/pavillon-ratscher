@@ -1079,7 +1079,7 @@ export const GBWEG = (() => {
         return Math.asin(clamp(a.u[0] * c.u[1] - a.u[1] * c.u[0], -1, 1)) / l;
       },
       T = [];
-    for (let s = 0; s < Z.L - 0.04 && T.length < 1200;) {
+    for (let s = 0; s < Z.L - 0.04 && T.length < 1200; ) {
       const f = clamp(Math.abs(bug(s)) * b * 0.5, 0, 0.6),
         st = (D + FUGE) / (1 + f);
       T.push([s, st]);
@@ -1169,6 +1169,9 @@ export const GBWEG = (() => {
     bohlen: 'Bohlenweg',
   };
   // (which edgings make sense: stepping stones, a mown path and boards have none)
+  // natur-hirnholz: coverings that live in files of their own (gb_mehr_hirnholz.js adds 'hirnholz'): id → (K, T0, o, B, { L, G, b, k, band }) => B
+  const MEHR = {},
+    MEHR_WAHL = []; // … and their choices, shown only for them (wenn)
   const MIT_RAND = new Set(['kies', 'splitt', 'mulch', 'platten']),
     MIT_TUER = new Set(['kies', 'splitt', 'mulch', 'platten', 'tritt']);
   function weg(K, T0, o, B) {
@@ -1205,6 +1208,7 @@ export const GBWEG = (() => {
     B.top = 0.1;
     B.name = NAME[art] || T0.name;
     B.bare = true;
+    if (MEHR[art]) return MEHR[art](K, T0, o, B, { L, G, b, k, weite, band }); // natur-hirnholz
     // the step before a door: one broad slab, laid straight, its back a hand's breadth from the wall. What is laid stone by stone ends before it
     const stufen = [],
       S0 = platten3(),
@@ -1381,6 +1385,11 @@ export const GBWEG = (() => {
   // ---------------- the adviser's word (gb_regeln.js) ----------------
   // x: { P: its outline in site metres, site, inP, overlap } → through add(id, level, key, text, why)
   const TIPP = {
+    // natur-hirnholz
+    hirnholz: [
+      'Hirnholz ist bei Nässe glatt: im Frühjahr mit dem Stahlbesen bürsten, Quarzsand einkehren.',
+      'Auf Schotter und 5 cm Splitt legen, nie auf Erde: So trocknet es von unten ab. Robinie hält 15 bis 20 Jahre, Eiche 8 bis 12, Lärche 5 bis 8. Am Hang und an der Haustür lieber Stein.',
+    ],
     kies: [
       'Kiesweg: 12 cm Schotter, Vlies, darüber höchstens 5 cm Kies.',
       'Dickere Lagen gehen sich wie Sand, und die Schubkarre sinkt ein. Rundkorn 8/16 sieht schön aus; Splitt 5/8 verkeilt sich und liegt fester. Ohne Rand einmal im Jahr nachharken.',
@@ -1454,6 +1463,8 @@ export const GBWEG = (() => {
       );
     if (T) add(it.id, 'tipp', 'weg-art', T[0], T[1]);
   }
+
+  const ratHirn = (add, it) => add(it.id, 'tipp', 'weg-art', ...TIPP.hirnholz); // natur-hirnholz
 
   // ---------------- the type in the catalogue ----------------
   // a gentle bend for the card, the preview and whoever asks for a way without a line
@@ -1560,6 +1571,7 @@ export const GBWEG = (() => {
             ],
             wenn: o => MIT_RAND.has(o.belag),
           },
+          ...MEHR_WAHL, // natur-hirnholz
           {
             k: 'tuer',
             name: 'Vor der Tür',
@@ -1580,6 +1592,9 @@ export const GBWEG = (() => {
     ganz: {},
   };
   return Object.assign(SELBST, {
+    MEHR, // natur-hirnholz
+    MEHR_WAHL,
+    ratHirn,
     SORTEN,
     BELAEGE,
     RAENDER,
