@@ -212,11 +212,12 @@ export const GGWALDREIN = (() => {
   }
   // one sentence about a month; `genau`: with how much that is
   function monatSatz(m, i, genau) {
-    const F = belegt({ frisch: m.frisch }, 4).map(q => q.name),
-      V = belegt({ lager: m.lager }, 3).map(q => q.name);
+    const F = belegt({ frisch: m.frisch }, genau ? 3 : 4).map(q => q.name),
+      V = belegt({ lager: m.lager }, genau ? 2 : 3).map(q => q.name);
     if (!F.length && !V.length) return `${MON[i]}: noch nichts.`;
-    const kg = m.kg ?? [...(m.frisch || []), ...(m.lager || [])].reduce((s, q) => s + (q.kg || 0), 0);
-    return `${MON[i]}: ${F.length ? liste(F) + (V.length ? ', ' : ' frisch') : ''}${V.length ? 'aus dem Vorrat ' + liste(V) : ''}.${genau && kg >= 0.1 ? ` Das sind ${kilo(kg)}${m.teller > 1 ? `, genug für ${rund(m.teller)} Portionen` : ''}.` : ''}`;
+    const kg = m.kg ?? [...(m.frisch || []), ...(m.lager || [])].reduce((s, q) => s + (q.kg || 0), 0),
+      viel = genau && kg >= 0.1 ? `, ${kilo(kg)}${m.teller > 1 ? ` für ${rund(m.teller)} Portionen` : ''}` : '';
+    return `${MON[i]}${viel}: ${F.length ? liste(F) + (V.length ? ', ' : ' frisch') : ''}${V.length ? 'aus dem Vorrat ' + liste(V) : ''}.`;
   }
   const rund = n => (n < 12 ? Math.round(n) : n < 60 ? Math.round(n / 5) * 5 : Math.round(n / 10) * 10);
   // how long two people live on it

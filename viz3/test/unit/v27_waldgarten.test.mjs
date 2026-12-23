@@ -89,6 +89,7 @@ test('a plate: the most of what is fresh first, then the store, each kind once; 
   assert.deepEqual(R.belegt(m).map(q => [q.name, q.frisch]), [['Erdbeeren', true], ['Salat', true], ['Äpfel', false]]); // prettier-ignore
   assert.equal(R.monatSatz(m, 5), 'Juni: Erdbeeren und Salat, aus dem Vorrat Äpfel.');
   assert.equal(R.monatSatz({ frisch: m.frisch, lager: [] }, 5), 'Juni: Erdbeeren und Salat frisch.');
+  assert.equal(R.monatSatz({ ...m, kg: 13.4, teller: 62 }, 5, true), 'Juni, 13 kg für 60 Portionen: Erdbeeren und Salat, aus dem Vorrat Äpfel.');
   assert.equal(R.monatSatz({ frisch: [], lager: [] }, 0), 'Januar: noch nichts.');
   for (let n = 0; n <= 6; n++) {
     const s = R.teller(Array.from({ length: n }, () => ({ bild: 'x.png' })), { anteil: n / 6, id: 't' });

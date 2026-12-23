@@ -445,7 +445,7 @@ export const GGWALD = (() => {
         `<div><b>${R.anteil(v)}</b><span>${n}</span><i style="--v:${Math.round(R.klemm(v || 0, 0, 1) * 1000) / 10}%"></i></div>`;
     let h = `<p class="gg-wald-satz">${R.jahre(U.jahr)} ${E.kg >= 1 ? `etwa ${R.kilo(E.kg)} im Jahr.` : 'gibt der Garten noch nichts her.'}</p>`;
     if (E.kg >= 1)
-      h += `<p class="gg-wald-klein">${R.satt(E.tage)} Von dem, was beide im Jahr brauchen, sind das:</p><div class="gg-wald-anteil">${balken('Energie', a.energie)}${balken('Eiweiß', a.eiweiss)}${balken('Vitamin C', a.vitc)}</div>`;
+      h += `<p class="gg-wald-klein">${R.satt(E.tage)} Vom Jahresbedarf:</p><div class="gg-wald-anteil">${balken('Energie', a.energie)}${balken('Eiweiß', a.eiweiss)}${balken('Vitamin C', a.vitc)}</div>`;
     const jetzt = U.mon || new Date(GPLAN.gday() * 864e5).getUTCMonth() + 1;
     h += `<div class="gg-wald-teller">${(E.monate || [])
       .map((m, i) => {
