@@ -403,7 +403,7 @@ export const WERKBAU2 = (() => {
                 Object.assign({}, p, {
                   a0: u,
                   a1: v,
-                  m: 'holz',
+                  m: 'schal', // (with the boards: they open together)
                   bt: 'Dachlatte',
                   poly: [auf(t0, 0), auf(t1, 0), auf(t1, 1), auf(t0, 1)],
                 })

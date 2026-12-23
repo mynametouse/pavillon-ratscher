@@ -3,6 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WPREIN } from '../../src/werk/platz_rein.js';
+import { GBBAU } from '../../src/gbau/gb_bau.js';
+import { GBWERK } from '../../src/gbau/gb_werk.js';
 import { lade } from './fixtures/garten_bauten.mjs';
 
 const nah = (a, b, t, was) => assert.ok(Math.abs(a - b) <= t, `${was}: ${a} statt ${b}`);
@@ -73,6 +75,120 @@ test('zu eng: ein Satz je Fall, frei bleibt still', () => {
       .filter(q => q.was === 'koerper' || q.was === 'person').length,
     0
   );
+});
+test('Gute Aufstellung: alles steht in der Halle, vor dem Tor bleibt frei, niemand steht im Weg, das Holz läuft in einer Richtung', () => {
+  const T = WPREIN.TYP,
+    G = { x: 0, y: 0, az: 90, l: 8, d: 5, offen: [], tore: [[-1.2, 1.2, 1, 4]] },
+    mach = (key, typ, rang, x, y) => {
+      const m = T[typ].masse({});
+      return {
+        key,
+        typ,
+        rang,
+        name: key,
+        x,
+        y,
+        az: 90,
+        w: m.w,
+        d: m.d,
+        freiR: T[typ].frei({}).flaechen,
+        technik: { volt: 230 },
+      };
+    };
+  // everything in one heap in the middle, as nobody would leave it
+  const L = [
+    mach('lager', 'ws-lager', 'lager', 0, 0),
+    mach('saege', 'ws-tischkreissaege', 'zuschnitt', 0.2, 0),
+    mach('leim', 'ws-werkbank', 'leim', 0, 0.3),
+    mach('schleifer', 'ws-trommelschleifer', 'schleif', -0.2, 0),
+    mach('schrank', 'ws-schrank', 'neben', 0.4, 0.2),
+  ].filter(E => E.typ !== 'ws-lager'); // (the wood lies outside and stays there)
+  const vorher = WPREIN.eng(L).filter(q => q.was === 'koerper').length;
+  assert.ok(vorher > 3, 'vorher steht alles ineinander');
+  const g = WPREIN.ordne(L, G);
+  let r,
+    n = 0,
+    lang = 0;
+  do {
+    const t = performance.now();
+    r = g.next();
+    if (n++ > 3) lang = Math.max(lang, performance.now() - t);
+  } while (!r.done);
+  const neu = L.map(E => Object.assign({}, E, r.value.find ? r.value.find(q => q.key === E.key) : r.value[E.key]));
+  const w = WPREIN.eng(neu).filter(q => q.was === 'koerper' || q.was === 'person' || q.was === 'tuer');
+  assert.deepEqual(
+    w.map(q => q.text),
+    []
+  );
+  for (const E of neu) {
+    const [u, v] = WPREIN.lokal(G, E.x, E.y),
+      quer = Math.abs(Math.sin(((E.az - G.az) * Math.PI) / 180)) > 0.5,
+      [a, b] = quer ? [E.d / 2, E.w / 2] : [E.w / 2, E.d / 2];
+    assert.ok(Math.abs(u) + a <= 4.01 && Math.abs(v) + b <= 2.51, `${E.key} steht in der Halle`);
+    assert.ok(!(u + a > -1.2 && u - a < 1.2 && v + b > 1.05), `${E.key} steht nicht vor dem Tor`);
+  }
+  const ort = k => WPREIN.lokal(G, neu.find(E => E.key === k).x, neu.find(E => E.key === k).y)[0],
+    [a, b, c] = ['saege', 'leim', 'schleifer'].map(ort);
+  assert.ok((a < b && b < c) || (a > b && b > c), `Zuschnitt, Leimen, Schleifen in einer Richtung: ${a}, ${b}, ${c}`);
+});
+test('Strom und Staub: sagt nur, was nicht reicht', () => {
+  const M = (name, technik) => ({ name, technik }),
+    A = M('Stromaggregat', { gibt: 3.5 }),
+    K = M('Tischkreissäge', { kw: 2, volt: 230, anlauf: 2, luft: 600 }),
+    S = M('Trommelschleifer', { kw: 1.8, volt: 230, anlauf: 2, luft: 800 }),
+    H = M('Abrichte', { kw: 3, volt: 400, luft: 900 });
+  const s = L => WPREIN.strom(L).saetze.join(' ');
+  assert.match(s([A, K]), /3,5 kW, das reicht für alle Maschinen mit 230 Volt/);
+  assert.match(s([A, K, S]), /zusammen 3,8 kW – nacheinander einschalten/);
+  assert.match(s([A, H]), /Abrichte braucht Drehstrom \(400 Volt\)/);
+  assert.match(s([K]), /Kein Aggregat in der Werkstatt: Tischkreissäge braucht einen Anschluss/);
+  assert.match(
+    s([A, K, M('Absaugung', { kw: 0.5, volt: 230, foerdert: 900 })]),
+    /Absaugung ist für Tischkreissäge zu klein/
+  );
+  assert.equal(s([Object.assign({ weg: true }, K), A]), '', 'was weggestellt ist, braucht keinen Strom');
+});
+test('Bänke: die Maße von heute sind immer dabei', () => {
+  const w = WPREIN.bankWahl({ w: 1.82, d: 0.63, h: 0.82 });
+  for (const [k, v] of [
+    ['w', 1.82],
+    ['d', 0.63],
+    ['h', 0.82],
+  ]) {
+    assert.ok(w[k].werte.includes(v), k);
+    assert.deepEqual(
+      w[k].werte,
+      w[k].werte.slice().sort((a, b) => a - b)
+    );
+  }
+});
+test('Werkstatt als Bauwerk: jede Größe und jede Seite baut sich, mit Aufbauplan; das Lichtdach liegt auf den Brettern auf', () => {
+  for (const o of [
+    {},
+    { zu: 'drei' },
+    { w: 8, d: 5, h: 2.6, zu: 'rund', licht: 'halb', boden: 'beton' },
+    { w: 12, d: 5.5, h: 3, zu: 'rund', dach: 'sattel', neig: 25, licht: 'eins' },
+    { w: 2.5, d: 2, h: 1.9, zu: 'dach' },
+    { w: 8, d: 5, h: 2.6, zu: 'rund', licht: 'halb', stark: { s: [8, 20] } },
+  ]) {
+    const was = JSON.stringify(o),
+      B = GBBAU.build('werkschuppen', o),
+      hoch = n =>
+        B.parts
+          .filter(p => p.bt === n && p.t === 'prism')
+          .map(p => Math.min(...p.poly.map(q => q[1])))
+          .sort((a, b) => a - b)[0];
+    assert.ok(B.parts.length > 20, was);
+    for (const p of B.parts)
+      for (const v of (p.a || []).concat(...(p.poly || []))) assert.ok(Number.isFinite(v), `${was}: ${p.bt}`);
+    const W = GBWERK.planVon(B);
+    assert.deepEqual(GBWERK.pruefe(B, W), [], was + ': Aufbauplan');
+    if (o.zu === 'rund') assert.ok(B.doors.length && B.parts.some(p => p.bt === 'Laufschiene'), was + ': Schiebetor');
+    if (o.licht) {
+      nah(hoch('Lichtplatte'), hoch('Deckung'), 0.002, was + ': Lichtplatten in der Höhe der Deckung');
+      nah(hoch('Dachlatte'), hoch('Dachschalung'), 0.002, was + ': Latten in der Höhe der Bretter');
+    }
+  }
 });
 
 let X = null;
@@ -233,6 +349,51 @@ test('die Plätze des Spiels gehen mit: wer an der Kreissäge steht, steht an de
   assert.equal(WORKS.fehlt('tablesaw'), true);
   GBBEST.setze({});
   assert.deepEqual(WORKS.mpos('tablesaw'), p0);
+});
+test('das Kabel geht mit dem Aggregat: von seiner Dose zum selben Pfosten, ohne Aggregat keins', async () => {
+  await werkstatt();
+  const { GBBEST, WORKS, BUILD } = globalThis,
+    B = BUILD.werkstatt,
+    S = WORKS.stk.get('aggregat'),
+    // the cables that lie there now: [x, y] of both ends, in the workshop as built
+    kabel = () => {
+      B.root.updateMatrixWorld(true);
+      const inv = B.root.matrixWorld.clone().invert(),
+        out = [];
+      for (const g of B.root.children) {
+        if (g.isMesh || !g.visible || !g.children.length || !g.children.every(m => m.isMesh)) continue;
+        const P = [];
+        for (const m of g.children) {
+          const p = m.geometry.attributes.position,
+            I = m.geometry.index;
+          for (let i = 0; i < (I ? I.count : p.count); i++)
+            P.push(
+              m.position
+                .clone()
+                .fromBufferAttribute(p, I ? I.getX(i) : i)
+                .applyMatrix4(inv.clone().multiply(m.matrixWorld))
+            );
+        }
+        if (P.some(v => v.y > 0.05 || v.y < 0)) continue;
+        const X = P.map(v => v.x + B.pivot[0]),
+          Y = P.map(v => -v.z + B.pivot[1]);
+        out.push([Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y)]);
+      }
+      return out;
+    };
+  GBBEST.setze({ 'h:ws-aggregat': { dx: -2, dy: -1.5, da: 0 } });
+  WORKS.layout('platz');
+  const K = kabel(),
+    a = S.tf(-6.95, -39.2);
+  assert.equal(K.length, 1, 'ein Kabel');
+  nah(K[0][0], Math.min(a[0], -4.4), 0.03, 'beginnt an der Dose');
+  nah(K[0][1], Math.max(a[0], -4.4), 0.03, 'endet am Pfosten');
+  GBBEST.setze({ 'h:ws-aggregat': { weg: true } });
+  WORKS.layout('platz');
+  assert.equal(kabel().length, 0, 'ohne Aggregat kein Kabel');
+  GBBEST.setze({});
+  WORKS.layout('platz');
+  nah(kabel()[0][0], -6.95, 0.03, 'wie heute');
 });
 test('Stamm auf der Säge: die Zone folgt der Länge der Schienen', async () => {
   await werkstatt();

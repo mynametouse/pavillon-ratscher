@@ -259,6 +259,8 @@ with lib.browser() as b:
         click('#ggeig [data-gw="halle"]')
         steps(6)
         raf(3)
+        DACH = "(() => { const L = GB3D.LIVE.get(GBAU.state.items.find(WPLATZ.istBau).id), D = L.group.children.filter(m => m.userData.dachhaut); return [D.length > 1, D.every(m => !m.layers.mask)]; })()"
+        ck('the roof of the new hall is open while one furnishes it', J(DACH) == [True, True], json.dumps(J(DACH)))
         click('#ggeig [data-gw="gut"]')
         for _ in range(60):
             time.sleep(0.25)
@@ -273,6 +275,7 @@ with lib.browser() as b:
         lib.page_shot(pg, OUT, 'f1_halle_offen')
         E("GG.waehle(null)")
         steps(3)
+        ck('… and closed again when nothing is chosen', J(DACH) == [True, False], json.dumps(J(DACH)))
         E("WST.blick(28, 13, 15, -2.2, -37.2, 1.2)")
         steps(4)
         lib.shot(pg, OUT, 'f2_halle')

@@ -108,7 +108,11 @@ export const GBLASTBAU = (() => {
         }
         if (abs(d) > 1e-6) {
           for (const p of P)
-            if (['Dachschalung', 'Deckung', 'Firstabdeckung', 'Wandanschluss', 'Querholz'].includes(p.bt)) heb(p, d);
+            if (
+              ['Dachschalung', 'Deckung', 'Firstabdeckung', 'Wandanschluss', 'Querholz'].includes(p.bt) ||
+              ['Lichtplatte', 'Dachlatte'].includes(p.bt) // v25-werkstatt
+            )
+              heb(p, d);
             else if (p.bt === 'Ortgangbrett' && p.t === 'prism')
               p.poly = p.poly.map(([x, z], i) => [x, i > 1 ? z + d : z]);
             else if ((p.bt === 'Traufbrett' || p.bt === 'Firstpfette') && p.t === 'box') p.a[5] += d;

@@ -4,7 +4,8 @@
 // in memory (both nets share the attributes), only the lists of triangles are divided. A triangle belongs to a piece when its middle lies in one of the piece's
 // boxes [x0, x1, y0, y1, z0, z1] (the workshop as built, garden/workshop.js) and its corners not far outside – a box ends just above the floor and before the
 // wall, so sawdust, pavers, posts and what hangs on the wall stay with the building.
-//   WLOESEN.heraus(root, S, V0)   the piece S { kasten: [box …], P } out of the nets under root (its frame: the workshop as built minus V0 = its pivot)
+//   WLOESEN.heraus(root, S, V0)   the piece S { kasten: [box …], P, stoff: only from the nets of this material } out of the nets under root (its frame: the
+//                                 workshop as built minus V0 = its pivot)
 //                                 → a group (child of root) with the nets, standing where they stood; null when nothing of it is there
 //   WLOESEN.n                     triangles taken out so far, .ms the longest it took
 import * as THREE from 'three';
@@ -73,6 +74,7 @@ export const WLOESEN = (() => {
     const K = S.kasten,
       G = [0, 2, 4].flatMap(i => [Math.min(...K.map(k => k[i])), Math.max(...K.map(k => k[i + 1]))]);
     for (const me of netze(root)) {
+      if (S.stoff && me.material !== S.stoff) continue;
       const geo = me.geometry,
         ix = geo.index ? geo.index.array : null,
         n = ix ? ix.length : geo.attributes.position.count,

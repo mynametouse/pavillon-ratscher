@@ -1747,6 +1747,45 @@ const C0 = COL.length,
     // --- the cable from the generator to the lean-to ---
     beam([-6.95, -39.2, 0.02], [-5.6, -38.7, 0.02], 0.012, 0.012, M.black, { cast: false });
     beam([-5.6, -38.7, 0.02], [-4.4, -38.55, 0.02], 0.012, 0.012, M.black, { cast: false });
+    // v25-werkstatt: a draft that moves the generator lays the cable anew, from its socket to the same post; without the generator or the lean-to there is none
+    {
+      const K = {
+        kasten: [[-6.98, -4.37, -39.23, -38.52, 0.005, 0.035]],
+        stoff: M.black,
+        war: null,
+        neu: null,
+        sig: '',
+      };
+      WORKS.kabel = () => {
+        const S = GEN.stk,
+          Bw = BUILD.werkstatt,
+          sig = phNow() === 0 && Bw && (S.ch || S.weg || Bw.weg) ? JSON.stringify([S.ch, S.weg, !!Bw.weg]) : '';
+        if (sig === K.sig || !window.WLOESEN) return;
+        K.sig = sig;
+        K.war = K.war || window.WLOESEN.heraus(Bw.root, K, Bw.pivot);
+        if (K.war) K.war.visible = !sig;
+        if (K.neu) {
+          K.neu.parent?.remove(K.neu);
+          K.neu.traverse(q => q.isMesh && q.geometry.dispose());
+          K.neu = null;
+        }
+        if (!sig || S.weg || Bw.weg) return;
+        const a = S.tf(-6.95, -39.2),
+          c = [-4.4, -38.55],
+          m = [a[0] + (c[0] - a[0]) * 0.53, a[1] + (c[1] - a[1]) * 0.53 + 0.12],
+          g = (K.neu = new THREE.Group());
+        g.position.copy(V(-Bw.pivot[0], -Bw.pivot[1], 0));
+        phase(0, SAW_PH);
+        for (const [p, q] of [
+          [a, m],
+          [m, c],
+        ])
+          beam([p[0], p[1], 0.02], [q[0], q[1], 0.02], 0.012, 0.012, M.black, { cast: false, parent: g });
+        phase(null);
+        netzeJeStoff(g);
+        Bw.root.add(g);
+      };
+    }
     // --- west of the lean-to: a worktable, the table top over the generator, the offcuts under a tarpaulin on a frame, the wheelbarrow ---
     {
       const x0 = -6.75,
@@ -2168,6 +2207,7 @@ const C0 = COL.length,
         if (!aus) e.fort = null;
       }
     }
+    WORKS.kabel();
   };
   WORKS.layout = force => {
     const ph = phNow(),
