@@ -12,17 +12,25 @@ Eingang: Regal **„Technik“ → Gruppe „Pflege“**. Jedes Ding hat Karte, 
 | Ventilkasten mit Gießuhr | `pf-ventile` | Deckel mit E, vier oder sechs Ventile mit Schild, das grüne Licht wandert; E noch einmal: alle Kreise laufen kurz |
 | Fühlermast | `pf-fuehler` | Schalen und Fahne im Wind, der gerade weht; Regenmesser, Bodenfühler, Anzeige |
 | Mikrosprüher | `pf-mikro` | feiner Regen über dem Beet, die Erde wird dunkel; auch unter dem Tropfrohr (`vs-tropf`) |
-| Gewächshaus, Wahl „Lüftung: von selbst“ | `gewaechshaus`, `klima: 'wachs'` | Dachfenster gehen mit der Wärme auf und zu (Wachszylinder, ohne Strom), Schattentuch, Umluft |
+| Gewächshaus, Wahl „Lüftung: von selbst“ | `gewaechshaus`, `klima: 'wachs'` | Dachfenster gehen mit der Wärme auf und zu (Wachszylinder, ohne Strom), Schattentuch, Umluft, Tropfrohr an jeder Pflanze. Vorgabe ist „von Hand“, damit alte Pläne bleiben, wie sie waren |
 | Erntenetz | `pf-netz` | ein Apfel fällt, rollt um den Stamm, durch die Rinne in die Kiste; „Am Ast rütteln“, „Volle Kiste wegtragen“; dazu Rollsammler und Beerenkamm |
 | Hühnerstall | `pf-huehner` | die Klappe geht mit der Sonne; vier Hühner scharren, trinken, baden im Sand, kommen an den Zaun, rennen zu gestreuten Körnern, gehen abends die Rampe hinauf; Eier nach Jahreszeit |
+| Erntearm (Versuch) | `pf-erntearm` | fährt vor fünf Tomatenpflanzen hin und her, schaut, greift, dreht die Frucht ab und legt sie in die Kiste, die mitfährt; roter Knopf, Tomaten mitnehmen; ruht nachts und im Winter |
+| Schubkarre, die mitkommt (Versuch) | `pf-karre` | „Karre mitnehmen“: Sie fährt den Weg nach, den man gegangen ist, einen guten Meter dahinter, neigt sich mit dem Boden; im Plan steht sie wieder an ihrem Platz |
+
+Was es für den Garten nicht zu kaufen gibt, heißt im Namen und in `PFGERAET.stand` „Versuch“.
 
 ## Wo was steht
 
 - `viz3/src/pflege/rob_form.js` (`ROBFORM`): die Formen (Hauben, gezogene Profile, Reifenstollen, Grasspitzen, Fetthenne, Erdbett, Ketten, Netz, Tuch …). `ROBFORM.kit(K, name)` baut in den Bausatz `K`; mit `name` entsteht ein eigenes Mesh
   (`userData.vsb`), das die Laufzeit bewegt. `huelle(v)` gibt die Maße einer Form ohne ihre Dreiecke, sonst dauert das Bauen zehnmal so lang.
 - `rob_bild_rein.js`, `rob_bild.js`, `lazy/roboter.js` (`ROBBILD`): **ein** Stoff `rob` für alle Geräte, ein gerechnetes Bild von 1024² Punkten, gemalt in einem Arbeiter neben der Seite (im Browser 1,3 s); `ROBBILD.bereit` wartet darauf.
-- Körper: `rob_maeher.js`, `rob_beet.js`, `rob_wasser.js`, `rob_glas.js`, `rob_ernte.js`, `rob_huehner.js` – rein, ohne Browser prüfbar. Laufzeit: `rob_leben*.js`, je Gerät ein Modul; `rob_plan.js` rechnet Rasen, Bahnen und Tagwerk des Mähers.
+- Körper: `rob_maeher.js`, `rob_beet.js`, `rob_wasser.js`, `rob_glas.js`, `rob_ernte.js`, `rob_huehner.js`, `rob_arm.js`, `rob_karre.js` – rein, ohne Browser prüfbar. Laufzeit: `rob_leben*.js`, je Gerät ein Modul; `rob_plan.js` rechnet Rasen, Bahnen und Tagwerk des Mähers.
 - `gbau/gb_mehr_pflege.js` (`PFLEGEDING`): Katalog und Listen. `rob_werk.js`: Worte für Bauheft und Aufbau. `rob_produkte.js`: Preise. Zeilen im Vertrag mit `pflege`: `pf_geraete.js` (mit `// v25-roboter`).
+- `rob_schatten.js` (`ROBSCHATTEN`): Was sich bewegt, wirft seinen Schatten über die kleine Karte der Figuren (`npc/npc_real.js` `fsAdd`, neu `fsWeg`). Die Karte der Sonne wird nur alle zwei Sekunden neu gezeichnet, ein Mäher fuhr sonst
+  seinem Schatten davon.
+- Das Huhn (`tiere/tiere_koerper.js`) hat seit hier Kragen, Flügel und Schwanzfedern und kippt beim Picken nach vorn.
+- E am Gerät geht vor „anfassen“ (`prio: 2.3`, `gg/gg_griff.js` hat 2).
 - `GRASS.robot([{ z, von, bis, t, w }], t)`: gemähte Zellen mit Zeit und Fahrtrichtung; Halme und Blumen lesen denselben Kanal wie der Rasenmäher von Hand.
 
 ## Kosten
@@ -33,8 +41,8 @@ Eingang: Regal **„Technik“ → Gruppe „Pflege“**. Jedes Ding hat Karte, 
 
 ## Tests
 
-- `node --test viz3/test/unit/natur_roboter.test.mjs`: Rasen und Bahnen, ganzer Tag ohne Sprung, Formen (Dreiecke, Normalen, Maße), Preis und Bauschritt zu jedem Teil, Runden des Beetroboters, Weg der Äpfel, Dachfenster in jeder Größe, Wege der Hühner.
-- `natur_roboter:maeher|beet|wasser|ernte|glas|huehner` im Browser (Garten von heute, Bauphase 0), Bilder in `out/natur_roboter/`. `natur_roboter_bilder` rechnet die Karten (`tools/garten/bilder.py`, Regeln mit `v25-roboter`).
+- `node --test viz3/test/unit/natur_roboter.test.mjs`: Rasen und Bahnen, ganzer Tag ohne Sprung, Formen (Dreiecke, Normalen, Maße), Preis und Bauschritt zu jedem Teil, Runden des Beetroboters, Weg der Äpfel, Dachfenster in jeder Größe, Tropfer an jeder Tomate, Wege der Hühner, der Arm erreicht jede Frucht ohne Sprung, die Karre hält Abstand.
+- `natur_roboter:maeher|beet|wasser|ernte|glas|huehner|arm|karre` im Browser (Garten von heute, Bauphase 0), Bilder in `out/natur_roboter/`. `natur_roboter_bilder` rechnet die Karten (`tools/garten/bilder.py`, Regeln mit `v25-roboter`).
 
 ## Angenommen
 
@@ -43,4 +51,5 @@ Eier: im Mai fast eins je Huhn und Tag, im Dezember selten eins.
 
 ## Offen
 
-- Elektrische Schubkarre und Trommelkompost sind nicht gebaut; Laufenten auch nicht (es gibt keinen Entenkörper in `tiere_koerper.js`).
+- Trommelkompost und Laufenten sind nicht gebaut (für Enten gibt es keinen Körper in `tiere_koerper.js`).
+- Die Karre weicht nichts aus: Sie folgt genau dem gegangenen Weg und wartet vor Stufen, Decks und Türen.
