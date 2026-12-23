@@ -1,4 +1,4 @@
-# natur-fluss: does it run smoothly (docs/features/natur-fluss.md) – a finished garden that rises from the house outwards and the shader programs behind the start screen; the
+# natur-fluss (state of 23.12., 08:54): does it run smoothly (docs/features/natur-fluss.md) – a finished garden that rises from the house outwards and the shader programs behind the start screen; the
 # same pictures as V24 on two tiers (the lamps, the sun and its shadows stand in the shader once now: core/head.js, foto/schatten_glsl.js), the cascades' and the hills' own
 # test, the batches of the planned things (the free things' models are in them now), the nets of small meshes (their key holds the numbers that left the shaders)
 natur_fluss:entsteht,programme
