@@ -2,7 +2,7 @@
 // What grows and lies at the water's edge along the garden before anybody plans anything: never evenly – here it is stony, there the grass
 // reaches the water, now and then a clump of sedge, a fern, brooklime; where a tree stands near, its roots come down to the water. Given as parts of the
 // kit of gb_bachufer.js in the frame of a stretch (x upstream, y to the left of it), drawn by gg/gg_bachrand.js.
-//   GBBACHRAND.stueck({ S: STREAM, t0, t1, frei(t, side), baeume: [[x, y] …], ort(t, a) → [x, y] in the stretch's frame }) → parts
+//   GBBACHRAND.stueck({ S: STREAM, t0, t1, frei(t, side, a), baeume: [[x, y] …], ort(t, a) → [x, y] in the stretch's frame }) → parts
 import { GBFORM } from './gb_form.js';
 import { GBUFER } from './gb_bachufer.js';
 export const GBBACHRAND = (() => {
@@ -29,7 +29,7 @@ export const GBBACHRAND = (() => {
           steinig = welle(t * 0.62 + (sd > 0 ? 0 : 60), 11) + (rnd(k, 2) - 0.5) * 0.7,
           q = rand(t2);
         t += 0.17 + 0.12 * rnd(k, 3);
-        if (!frei(t2, sd)) continue;
+        if (!frei(t2, sd, q)) continue;
         if (steinig > 0.24) {
           // a stone half in the water, small ones at its side
           const r = 0.045 + 0.1 * Math.pow(rnd(k, 4), 2.2),
@@ -74,7 +74,7 @@ export const GBBACHRAND = (() => {
           a = 0.82 + 1.62 * Math.pow(rnd(k, 2), 0.85),
           dicht = welle(t * 0.9 + a * 1.4 + (sd > 0 ? 0 : 33), 17);
         t += 0.15 + 0.1 * rnd(k, 3);
-        if (dicht < -0.18 || !frei(t2, sd)) continue;
+        if (dicht < -0.18 || !frei(t2, sd, a)) continue;
         const w = rnd(k, 4),
           sh = schatten(t2);
         if (w < 0.7) setz('randgras', t2, a, 0.75 + 0.7 * rnd(k, 5), k);
@@ -89,7 +89,7 @@ export const GBBACHRAND = (() => {
     (o.baeume || []).forEach(([t, a], b) => {
       const sd = a > 0 ? 1 : -1,
         weg = Math.abs(a);
-      if (t < t0 || t >= t1 || weg < 0.95 || weg > 3.6 || !frei(t, sd)) return;
+      if (t < t0 || t >= t1 || weg < 0.95 || weg > 3.6 || !frei(t, sd, 1.6)) return;
       const n = 3 + Math.floor(rnd(b, 31) * 2);
       for (let i = 0; i < n; i++) {
         const k = b * 17 + i,

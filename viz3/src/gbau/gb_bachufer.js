@@ -658,6 +658,7 @@ export const GBUFER = (() => {
     rosmarin: { name: 'Rosmarin', h: 0.55, r: 0.26, wo: [1.8, 9], eur: 6 },
     salbei: { name: 'Salbei', h: 0.42, r: 0.27, wo: [1.6, 9], eur: 4.5 },
     schnittlauch: { name: 'Schnittlauch', h: 0.3, r: 0.12, wo: [1.1, 9], eur: 3 },
+    kresse: { name: 'Kapuzinerkresse', h: 0.16, r: 0.2, wo: [1.1, 9], eur: 2.5 },
     minze: { name: 'Minze', h: 0.35, r: 0.17, wo: [0.9, 9], eur: 3.5 },
     dotterblume: { name: 'Sumpfdotterblume', h: 0.28, r: 0.2, wo: [0.5, 1.15], eur: 4.5 },
     weiderich: { name: 'Blutweiderich', h: 1.05, r: 0.25, wo: [0.62, 1.7], eur: 4.5 },
@@ -1024,6 +1025,57 @@ export const GBUFER = (() => {
               0.95
             );
           kreuz(M, [t[0], t[1], t[2] - 0.018], 0.036 * s, 0.036 * s, 'kugelbluete', k + j);
+        }
+    },
+    // nasturtium: round leaves on thin stalks, trailing over an edge towards o.hin, orange trumpets; gone with the first frost
+    kresse(M, x, y, s, k, d, o = {}) {
+      const g = Math.min(ss(132, 178, d), 1 - ss(292, 304, d));
+      if (g < 0.1) return;
+      M.fuss(x, y);
+      const hin = o.hin ?? PI / 2,
+        n = Math.round(30 * g);
+      // out along a shoot: level first, then over the edge and down
+      const ort = (q, w) => {
+        const l = 0.36 * s * q,
+          vor = l * Math.cos(w);
+        return [
+          x + Math.cos(hin) * Math.min(vor, 0.2) - Math.sin(hin) * l * Math.sin(w),
+          y + Math.sin(hin) * Math.min(vor, 0.2) + Math.cos(hin) * l * Math.sin(w),
+          0.05 + 0.05 * Math.sin(q * PI) - 1.35 * Math.max(0, vor - 0.12),
+        ];
+      };
+      for (let j = 0; j < n; j++) {
+        const q = Math.sqrt((j + 0.5) / 30),
+          w = (rnd(k + j, 261) - 0.5) * 2.7 * (1.15 - 0.5 * q),
+          [px, py, pz] = ort(q, w),
+          b = (0.05 + 0.028 * rnd(k + j, 262)) * s,
+          a = hin + w + (rnd(k + j, 263) - 0.5) * 1.6,
+          f = 0.82 + 0.34 * rnd(k + j, 264);
+        karte(
+          M,
+          [px - Math.cos(a) * b * 0.5, py - Math.sin(a) * b * 0.5, pz + 0.02 * rnd(k + j, 265)],
+          a,
+          1.05 + 0.4 * rnd(k + j, 266) + (pz < 0 ? 0.5 : 0),
+          b,
+          b,
+          'dotterblatt',
+          {
+            f0: 0.84 * f,
+            f1: 1.12 * f,
+            auf: 0.85,
+            t: [1.18, 1.16, 0.95],
+          }
+        );
+      }
+      if (im(d, 160, 293))
+        for (let j = 0; j < 8; j++) {
+          const w = (rnd(k + j, 267) - 0.5) * 2.3,
+            [px, py, pz] = ort(0.25 + 0.75 * rnd(k + j, 268), w),
+            r = rnd(k + j, 269);
+          kreuz(M, [px, py, pz + 0.025], 0.052 * s, 0.056 * s, 'dotterbluete', k + j, {
+            w: 0.5,
+            t: r < 0.5 ? [1.12, 0.5, 0.35] : r < 0.8 ? [1.15, 0.78, 0.5] : [0.95, 0.2, 0.3],
+          });
         }
     },
     minze(M, x, y, s, k, d) {

@@ -35,7 +35,7 @@ export const GGBACHRAND = (() => {
     }).filter(q => Math.abs(q[1]) < 4);
     return BAEUME;
   }
-  // what is planned at the brook: [from, to, side (1, −1, 0: both)]
+  // what is planned at the brook: [from, to, side (1, −1, 0: both), from this distance on] – a bench up on the bank leaves the water's edge as it is
   function belegt() {
     const L = [];
     for (const l of GB3D.LIVE.values()) {
@@ -46,7 +46,8 @@ export const GGBACHRAND = (() => {
       const h = l.B.o.w / 2;
       // (lights and a step leave the edge as it is, only their middle is kept free)
       const f = T.ufer.quer ? (T.ufer.rand ?? 0.8) : 0.97;
-      L.push([+(r.t - h * f).toFixed(1), +(r.t + h * f).toFixed(1), T.ufer.quer ? 0 : 1]);
+      const vorn = T.ufer.quer ? 0 : GBUFER.mitteVon(T, l.B.o) - l.B.o.d / 2;
+      L.push([+(r.t - h * f).toFixed(1), +(r.t + h * f).toFixed(1), T.ufer.quer ? 0 : 1, +vorn.toFixed(2)]);
     }
     return L;
   }
@@ -76,9 +77,9 @@ export const GGBACHRAND = (() => {
       },
       // y runs to the left of upstream: is that away from the garden?
       links = ort(tm, 1)[1] < 0,
-      frei = (t, sd) =>
+      frei = (t, sd, a) =>
         A.frei.some(q => t > q[0] + 0.1 && t < q[1] - 0.1) &&
-        !zu.some(q => t > q[0] && t < q[1] && (!q[2] || q[2] === sd));
+        !zu.some(q => t > q[0] && t < q[1] && (!q[2] || q[2] === sd) && a > q[3] - 0.12);
     const P = GBBACHRAND.stueck({ S: B, t0, t1, frei, baeume: baeume(), ort });
     if (!links) for (const p of P) if (p.u && p.u.hin != null) p.u.hin = -p.u.hin;
     const by = new Map();

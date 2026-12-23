@@ -269,7 +269,7 @@ export const BACH2 = (() => {
                   f: 'fels',
                   k: j,
                   block: true,
-                  weg: { d: [Math.sin(m.w), -Math.cos(m.w)], oben: c > 0 },
+                  weg: c ? { d: [Math.sin(m.w), -Math.cos(m.w)], oben: true } : null, // (the top course is seen from behind too)
                   hart: 11,
                   moos: 0.32 + 0.5 * rnd(j, 74) * (c ? 1 : 0.7),
                   ton: U.ton(o.stein, j),
@@ -304,7 +304,7 @@ export const BACH2 = (() => {
         reihe = oben
           ? ['rosmarin', 'thymian', 'salbei', 'lavendel', 'thymian', 'rosmarin', 'salbei', 'lavendel']
           : ['schnittlauch', 'topf', 'schnittlauch', 'thymian', 'topf', 'schnittlauch', 'salbei'],
-        ab = oben ? 0.56 : 0.44,
+        ab = oben ? 0.48 : 0.42,
         m = Math.max(2, Math.floor((s.w * 0.84) / ab));
       for (let j = 0; j < m; j++) {
         const x = vers + ((j + 0.5) / m - 0.5) * s.w * 0.84 + (rnd(j, k + 50 + i) - 0.5) * 0.12,
@@ -320,6 +320,39 @@ export const BACH2 = (() => {
           topf(K, x, y, s.z - 0.015, 0.14, 0.23, rim, kk);
           Z.pflanze('minze', x, y, 0.92 * gr, kk, { auf: s.z + 0.19, fuss: rim });
         } else Z.pflanze(id, x, y, rand ? 1.02 * gr : gr, kk, { auf: s.z - 0.01, fuss: rim });
+        // between them, at the edge: nasturtium trailing down over the wall, a cushion
+        if (j < m - 1 && (j + i) % 2 === 0) {
+          const xz = x + ((s.w * 0.84) / m) * 0.5;
+          Z.pflanze(
+            j % 4 === (i ? 0 : 2) ? 'kresse' : 'thymian',
+            xz,
+            linie(xz) - 0.09,
+            0.82 + 0.3 * rnd(j, k + 54),
+            kk + 40,
+            {
+              auf: s.z - 0.01,
+              fuss: rim,
+              hin: Math.PI / 2,
+            }
+          );
+        }
+        // the deep bed at the top has a second row behind, of the tall ones
+        if (oben && bett > 0.7) {
+          const xz = x + ((s.w * 0.84) / m) * 0.46,
+            hinten = ['salbei', 'rosmarin', 'lavendel', 'fetthenne'][(j + i) % 4];
+          if (Math.abs(xz - vers) < s.w * 0.4)
+            Z.pflanze(
+              hinten,
+              xz,
+              y0 - Math.min(bett * 0.86, 0.82) + 0.05 * (rnd(j, k + 55) - 0.5),
+              0.84 + 0.3 * rnd(j, k + 56),
+              kk + 60,
+              {
+                auf: s.z - 0.01,
+                fuss: rim,
+              }
+            );
+        }
         // the thyme hangs over the edge, a second cushion behind
         if (rand && oben) Z.pflanze('thymian', x + 0.2, y - 0.16, 0.8 * gr, kk + 3, { auf: s.z - 0.01, fuss: rim });
         const nm = { rosmarin: 0, salbei: 1, schnittlauch: 2, topf: 3, thymian: 4, lavendel: 5 }[id];
@@ -469,7 +502,7 @@ export const BACH2 = (() => {
     {
       id: 'ufer-kraeuter',
       name: 'Kräuterufer in Stufen',
-      text: 'Kleine Trockenmauern in der Böschung, dahinter ebene Beete: oben Rosmarin, Salbei und Lavendel, unten Schnittlauch und Minze im Topf, kleine Schiefertafeln mit den Namen.',
+      text: 'Kleine Trockenmauern in der Böschung, dahinter ebene Beete: oben Rosmarin, Salbei und Lavendel, unten Schnittlauch und Minze im Topf, Kapuzinerkresse hängt über die Mauer; kleine Schiefertafeln mit den Namen.',
       w: 4,
       d: 2.8,
       gr: [
@@ -528,5 +561,68 @@ export const BACH2 = (() => {
       ufer: Object.assign({ vorn: VORN, rat: e.rat }, e.ufer),
       flora: true, // plants that change with the season (gb_3d.js builds it anew when the week changes)
     }));
-  return { typen, klein: Object.fromEntries(DATEN.map(e => [e.id, e.bau])), ganz: {}, DATEN };
+  // ---------------------------------------------------------------- ready-made corners at the brook ----------------------------------------------------------------
+  // Falko, 23.12.2026: „noch mehr vorgefertigte Designs“ – one click, several things side by side along the bank, each its own afterwards.
+  // [type, its middle along the brook, options …]; the frame of a corner lies two metres beside the brook's middle, x along it, y to the water
+  const gruppe = (id, name, text, breit, L) => ({
+    id: 'bach-' + id,
+    name,
+    text,
+    az: 270,
+    ufer: { vorn: 0, breit },
+    items: L.map(([typ, x, o]) => {
+      const T = DATEN.find(e => e.id === 'ufer-' + typ),
+        d = (o && o.d) || T.d,
+        U0 = Object.assign({ vorn: VORN }, T.ufer);
+      return [T.id, x, 2 - (U0.quer ? U0.versatz || 0 : U0.vorn + d / 2), 0, o || {}];
+    }),
+  });
+  const gruppen = [
+    gruppe(
+      'abend',
+      'Abend am Bach',
+      'Bank mit Decke und Laterne, davor plätschert eine kleine Stufe, daneben Kerzen im Wasser: hinsetzen, zuhören, dem Licht auf dem Bach zusehen.',
+      8.4,
+      [
+        ['bank', -2.6, { w: 3.2 }],
+        ['stufe', 0.55, { w: 2.8 }],
+        ['lichter', 3.0, { w: 2.4 }],
+      ]
+    ),
+    gruppe(
+      'kinder',
+      'Spielbach',
+      'Ein Wasserrad, das der Bach dreht, Trittsteine zum Hinüberhüpfen, eine Stufe, an der man Schiffchen fahren lässt, und eine Vogeltränke.',
+      7.9,
+      [
+        ['rad', -3.1, { w: 1.6 }],
+        ['tritte', -1.35, { w: 1.4 }],
+        ['stufe', 0.9, { w: 2.8 }],
+        ['traenke', 3.15, { w: 1.5 }],
+      ]
+    ),
+    gruppe(
+      'bluete',
+      'Blühendes Ufer',
+      'Steingarten mit Polstern, ein bemooster Wurzelstock mit Farn, daneben Mädesüß, Weiderich und Vergissmeinnicht – von April bis Oktober blüht etwas.',
+      8.5,
+      [
+        ['steingarten', -2.55, { w: 3.3 }],
+        ['wurzel', 0.6, { w: 2.8 }],
+        ['wild', 3.15, { w: 2.2 }],
+      ]
+    ),
+    gruppe(
+      'steg',
+      'Über den Bach',
+      'Die Bohlenbrücke mit Laternen, links Steine und Thymian, rechts Kräuter bis ans Wasser.',
+      6.9,
+      [
+        ['steingarten', -2.15, { w: 2.6 }],
+        ['bruecke', 0, {}],
+        ['wild', 2.15, { w: 2.6 }],
+      ]
+    ),
+  ];
+  return { typen, klein: Object.fromEntries(DATEN.map(e => [e.id, e.bau])), ganz: {}, DATEN, gruppen };
 })();

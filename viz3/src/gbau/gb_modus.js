@@ -454,11 +454,21 @@ export const GBAU = (() => {
       return { typ, x: px, y: py, az: (((az + daz) % 360) + 360) % 360, o: Object.assign({}, o) };
     });
   }
+  // natur-bach: where a thing of the brook, or a whole corner of them (GBKAT.vorlage with ufer), takes its place at the bank – or null
+  function uferOrt(typ, o, x, y) {
+    const T = GBKAT.typ(typ);
+    if (T) return GBUFER.ort(T, GBKAT.opts(typ, o || {}), x, y);
+    const V = GBKAT.vorlage(String(typ).replace(/^v:/, ''));
+    return V && V.ufer ? GBUFER.ort(V, { w: V.ufer.breit, d: 4 }, x, y) : null;
+  }
   function addGroup(vid, x, y, az) {
     const V = GBKAT.vorlage(vid);
     if (!V) return [];
     snap();
     const ids = [];
+    // natur-bach: a corner at the brook lies along its bank
+    const uf = V.ufer ? uferOrt(vid, null, x, y) : null;
+    if (uf) [x, y, az] = [uf.x, uf.y, uf.az];
     const az1 = Number.isFinite(az) ? az : GBLAGE.lies(V.az); // lage: along the garden
     for (const e of vorItems(V, x, y, az1)) {
       const it = Object.assign({ id: ST.nid++ }, e);
@@ -2110,7 +2120,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     treffer: gp => hit(gp),
     // garten-anbau (V20x): where a lean-to of this type would stand when set at (x, y) – at the wall within reach, or null
     anbauOrt: (typ, o, x, y, id = 0) => GBANBAU.ort({ typ, o: o || {}, id }, x, y, ST.items, built),
-    uferOrt: (typ, o, x, y) => GBUFER.ort(GBKAT.typ(typ), GBKAT.opts(typ, o || {}), x, y), // natur-bach
+    uferOrt, // natur-bach
     get on() {
       return U.on;
     },

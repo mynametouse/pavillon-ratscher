@@ -73,6 +73,11 @@ with lib.browser() as b:
                 i = E(f"NB.setze('{T['id']}', {t2}, {{}}, 1.6)"); warte(); q = J(f'NB.lage({i})')
                 blick_auf(T, q['t'], 'gross-' + T['id']); d = E('NB.karte()'); open(os.path.join(OUT, 'bau-' + T['id'] + '.jpg'), 'wb').write(base64.b64decode(d.split(',')[1])); print('karte', T['id'], len(d), json.dumps(q), flush=True)
                 E(f'GBAU.remove({i})'); warte(0.2)
+            for V in J("GGBACH.gruppen().map(V => ({ id: V.id, breit: V.ufer.breit }))") if not NUR else []:
+                ids = J(f"GBAU.addGroup('{V['id']}', ...STREAM.wpt({t2}, STREAM.cOff({t2}) + 3))"); warte(); steps(6); m = sum(J(f'NB.lage({i})')['t'] for i in ids) / len(ids)
+                bild('gross-' + V['id'], m - 4.3, -1.45, 1.0, 4.6, 1.15, -0.3, 54); d = E('NB.karte()'); open(os.path.join(OUT, 'vorlage-' + V['id'] + '.jpg'), 'wb').write(base64.b64decode(d.split(',')[1])); print('karte', V['id'], len(d), flush=True)
+                for i in ids: E(f'GBAU.remove({i})')
+                warte(0.2)
             ck('a card for every type', all(os.path.getsize(os.path.join(OUT, 'bau-' + T['id'] + '.jpg')) > 6000 for T in TYP if not NUR or T['id'] in NUR), str(len(TYP)))
         elif ABEND:
             ID = {T['id']: T for T in TYP}
@@ -99,10 +104,15 @@ with lib.browser() as b:
                     if id not in ID or (name == 'daemmerung' and id != 'ufer-bank'): continue
                     i = setz(id, t2); steps(12); blick_auf(ID[id], J(f'NB.lage({i})')['t'], '7_' + id[5:] + '_' + name); E(f'GBAU.remove({i})'); warte(0.2)
             k1 = J('NB.kosten()'); print('KOSTEN nachts', json.dumps(k1), flush=True)
-            # ---------------- several things together, as one would live there: from the far bank, along the brook, from the meadow ----------------
-            B = [setz('ufer-bank', t2 - 1.6), setz('ufer-stufe', t2 + 2.2), setz('ufer-lichter', t1 - 1.6, {'w': 2.4}), setz('ufer-tritte', t1 + 1.6)]; steps(20); T0 = [J(f'NB.lage({i})')['t'] for i in B]; print('ZUSAMMEN', T0, flush=True)
+            # ---------------- a whole corner with one click: from the far bank, along the brook, from the meadow, at night and in the evening sun ----------------
             for name, h in (('nacht', 22.6), ('abendsonne', 19.9)):
-                uhr(h); steps(6); bild('8_zusammen_ufer_' + name, t2 - 4.4, -1.35, 0.9, 5.2, 1.0, -0.3, 56); bild('8_zusammen_laengs_' + name, t2 - 5.6, 0.7, 0.95, 6.5, 0.3, -0.5, 54); bild('8_zusammen_zurueck_' + name, t1 + 5.0, 0.9, 1.0, -6.0, 0.2, -0.5, 54)
+                uhr(h)
+                for v in ('bach-abend', 'bach-kinder'):
+                    n0 = E('GBAU.state.items.length'); ids = J(f"GBAU.addGroup('{v}', ...STREAM.wpt({t2}, STREAM.cOff({t2}) + 3))"); warte(); steps(20); T0 = [J(f'NB.lage({i})') for i in ids]
+                    if name == 'nacht': ck(v + ': one click sets the whole corner at the bank, side by side', len(ids) == len(J(f"GBKAT.vorlage('{v}').items")) and all(abs(q['a'] - q['soll']) < 0.06 and q['weiter'] < 0.02 for q in T0) and all(T0[k + 1]['t'] - T0[k]['t'] > 1 for k in range(len(T0) - 1)), json.dumps(T0))
+                    m = sum(q['t'] for q in T0) / len(T0); bild('8_' + v[5:] + '_ufer_' + name, m - 4.6, -1.35, 0.9, 5.2, 1.0, -0.3, 56); bild('8_' + v[5:] + '_laengs_' + name, m - 5.4, 0.75, 0.95, 6.5, 0.3, -0.5, 54)
+                    for i in ids: E(f'GBAU.remove({i})')
+                    warte(0.2)
         else:
             # ---------------- the brook's own edge along the garden ----------------
             for _ in range(24): E('GAME.step(0.3)')

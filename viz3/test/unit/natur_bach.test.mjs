@@ -8,6 +8,7 @@ import { GBLISTE } from '../../src/gbau/gb_liste.js';
 import { GBREGELN } from '../../src/gbau/gb_regeln.js';
 import { GBUFER } from '../../src/gbau/gb_bachufer.js';
 import { GBUFERBILD } from '../../src/gbau/gb_bachufer_bild.js';
+import { GBMEHR } from '../../src/gbau/gb_mehr.js';
 import { GBBACHRAND } from '../../src/gbau/gb_bachrand.js';
 
 const TYPEN = GBKAT.TYPEN.filter(T => T.ufer);
@@ -228,4 +229,34 @@ test("the brook's own edge: stones, grass and roots on both sides, uneven, clear
     assert.ok(arten.has(a), a + ' is missing: ' + [...arten]);
   assert.equal(P.filter(p => p.u.f === 'rohr').length >= 6, true, 'roots of the two free trees');
   assert.deepEqual(JSON.stringify(GBBACHRAND.stueck(o)), JSON.stringify(P));
+});
+
+test('ready-made corners at the brook: known things side by side, each at its own distance from the water, inside the length the corner asks for', () => {
+  const G = GBMEHR.gruppen.filter(V => V.ufer);
+  assert.ok(G.length >= 4);
+  for (const V of G) {
+    assert.equal(GBKAT.vorlage(V.id), V);
+    assert.ok(V.name.length > 5 && V.text.length > 50 && !/§|EUR/.test(V.text), V.id);
+    let vor = -1e9;
+    const R = V.items.map(([typ, x, y, daz, o]) => {
+      const T = GBKAT.typ(typ),
+        f = GBKAT.opts(typ, o);
+      assert.ok(T && T.ufer, V.id + ' ' + typ);
+      assert.equal(daz, 0);
+      for (const k of Object.keys(o)) assert.equal(f[k], o[k], `${V.id} ${typ}.${k}: inside its limits`);
+      assert.ok(Math.abs(2 - y - GBUFER.mitteVon(T, f)) < 1e-9, `${V.id} ${typ}: ${2 - y} from the middle`);
+      return [x - f.w / 2, x + f.w / 2, typ];
+    });
+    for (const [a, b, typ] of R) {
+      // (they may touch: grass runs into grass)
+      assert.ok(a > vor - 0.25, `${V.id}: ${typ} begins at ${a}, the one before ends at ${vor}`);
+      vor = b;
+    }
+    const breit = Math.max(R[R.length - 1][1], -R[0][0]) * 2;
+    assert.ok(
+      breit <= V.ufer.breit + 0.45 && breit > V.ufer.breit - 1.2,
+      `${V.id}: ${breit} m long, asks for ${V.ufer.breit}`
+    );
+    assert.ok(V.ufer.breit <= 8.6, V.id + ' fits between the crossings');
+  }
 });

@@ -234,6 +234,22 @@ uniform float uUW; float uMoos, uNass;
       p.setY(i, b[i * 3 + 1] + h - gz);
     }
   }
+  // the preview at the pointer (gg/gg_geist.js) lays every point on its own ground: what stands in one piece on its foot is bent the other way
+  // beforehand – so a bridge spans the ditch while it is still held. → the points for the preview
+  function vorschau(e, T, o) {
+    const p = e.g.attributes.position.array,
+      F = e.fuss,
+      q = p.slice(),
+      a0 = GBUFER.mitteVon(T, o),
+      WZ = GBUFER.mass().WZ;
+    for (let i = 0, j = 0; j < p.length; i += 2, j += 3) {
+      const x = F[i];
+      if (x !== x) continue;
+      const z = x > GBUFER.WASSER / 2 ? WZ : GBUFER.prof(a0 - F[i + 1]);
+      q[j + 1] = p[j + 1] + z - GBUFER.prof(a0 + p[j + 2]); // (three's z is −y)
+    }
+    return q;
+  }
   // both programs compiled before the first thing stands (when one of the types is chosen)
   let warm = false;
   function vorbereiten() {
@@ -254,9 +270,10 @@ uniform float uUW; float uMoos, uNass;
     box.dispose();
   }
   KERN.on('gg:arm', a => {
-    const T = a && a.art === 'bau' && window.GBKAT ? window.GBKAT.typ(a.id) : null;
+    const K = a && a.art === 'bau' && window.GBKAT,
+      T = K ? K.typ(a.id) || K.vorlage(String(a.id).replace(/^v:/, '')) : null;
     if (T && T.ufer) vorbereiten();
   });
-  return { S, stein, gruen, kies, holz, geo, fest, fuss, stelle, vorbereiten };
+  return { S, stein, gruen, kies, holz, geo, fest, fuss, stelle, vorschau, vorbereiten };
 })();
 window.GBUFERMAT = GBUFERMAT;

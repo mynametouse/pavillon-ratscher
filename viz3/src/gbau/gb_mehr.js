@@ -17,5 +17,6 @@ export const GBMEHR = (() => {
     typen: (H, KLEIN) => L.flatMap(m => (m.typen ? m.typen(H, KLEIN) : [])),
     klein: alle('klein'),
     ganz: alle('ganz'),
+    gruppen: L.flatMap(m => m.gruppen || []), // natur-bach: ready-made corners of a file's own things, as GBKAT.VORLAGEN
   };
 })();

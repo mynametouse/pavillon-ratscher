@@ -4,18 +4,20 @@ import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBBAU } from '../gbau/gb_bau.js';
 import { GBLISTE } from '../gbau/gb_liste.js';
 import { GBAU } from '../gbau/gb_modus.js';
+import { GBMEHR } from '../gbau/gb_mehr.js';
 export const GGBACH = (() => {
   const de = v => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',').replace(',0', '');
   const PREIS = new Map();
-  function preis(id) {
-    if (!PREIS.has(id)) {
+  function preis(id, o = {}) {
+    const k = id + JSON.stringify(o);
+    if (!PREIS.has(k)) {
       let v = 0;
       try {
-        v = GBLISTE.summe(GBBAU.build(id, {})).alles;
+        v = GBLISTE.summe(GBBAU.build(id, o)).alles;
       } catch (e) {}
-      PREIS.set(id, v);
+      PREIS.set(k, v);
     }
-    return PREIS.get(id);
+    return PREIS.get(k);
   }
   const bild = T => {
     const b = window.GBBILD && window.GBBILD.url ? window.GBBILD.url('bau', T.id) : '';
@@ -28,19 +30,33 @@ export const GGBACH = (() => {
       name: 'Am Bach',
       order: 44,
       art: 'bau',
-      eintraege: () =>
-        typen().map(T => ({
+      eintraege: () => [
+        // whole corners first: several things side by side with one click
+        ...GBMEHR.gruppen
+          .filter(V => V.ufer)
+          .map(V => ({
+            id: 'v:' + V.id,
+            art: 'bau',
+            name: V.name,
+            gruppe: 'Fertige Ecken am Bach',
+            bild: (window.GBBILD && window.GBBILD.url && window.GBBILD.url('vorlage', V.id)) || GBAU.picVor(V),
+            zeile: `${V.items.length} Teile · ${V.items.reduce((s, q) => s + preis(q[0], q[4]), 0)} €`,
+            text: V.text,
+            such: 'bach ufer wasser ecke ' + V.id,
+          })),
+        ...typen().map(T => ({
           id: T.id,
           art: 'bau',
           name: T.name,
-          gruppe: '',
+          gruppe: 'Einzelne Dinge',
           bild: bild(T),
           zeile: `${de(T.def.w)} × ${de(T.def.d)} m · ${preis(T.id)} €`,
           text: T.text,
           such: 'bach ufer wasser ' + T.id,
         })),
+      ],
     });
   });
-  return { typen };
+  return { typen, gruppen: () => GBMEHR.gruppen.filter(V => V.ufer) };
 })();
 window.GGBACH = GGBACH;
