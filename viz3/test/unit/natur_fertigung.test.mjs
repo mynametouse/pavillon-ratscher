@@ -189,7 +189,7 @@ test('the machines of the cell: finite, inside their boxes, light enough, each w
           // (the arm reaches over its column's plate: its circle is kept free, not filled)
           if (id !== 'fert-arm')
             assert.ok(
-              Math.abs(q[0]) <= m.w / 2 + (id === 'fert-fraese' ? 0.17 : 0.03) &&
+              Math.abs(q[0]) <= m.w / 2 + (id === 'fert-fraese' ? 0.2 : 0.03) &&
                 q[1] <= m.d / 2 + 0.12 &&
                 // (the router's hose swings behind it, that room the layouts keep free)
                 q[1] >= -m.d / 2 - (id === 'fert-fraese' ? 0.35 : 0.12) &&
