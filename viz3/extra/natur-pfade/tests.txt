@@ -2,4 +2,5 @@
 natur_pfade
 natur_wege
 bewuchs
+natur_boden
 garten_rahmen

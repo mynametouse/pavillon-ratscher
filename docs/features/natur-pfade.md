@@ -18,6 +18,8 @@ Der Planer schlägt genau dort einen Weg vor.“
   „Einen Sommer laufen“ zeigt im Garten, wie die Wiese danach aussähe.
 - „Wiese neu beginnen“ lässt alles zuwachsen, „Pfade zurückholen“ nimmt das zurück.
 
+Bilder: `natur-pfade/gaenge_020.jpg`, `gaenge_150.jpg`, `sommer_fuss.jpg`, `sommer_vogel.jpg`, `im_schnee.jpg`.
+
 ## Technik
 
 | Datei | Inhalt |
@@ -44,6 +46,7 @@ je Pfad, nie über 40 KB.
 
 ## Entscheidungen
 
+- `?bauphase=0` (der Garten von heute): gezählt wird bis an die Platte der alten Garage.
 - 60 Gänge bis zur Erde (in Wirklichkeit eher 100–200), damit man es im Spiel erlebt.
 - „Lieber woanders“ setzt Pflanzen statt Steine: Im Katalog gibt es keinen einzelnen Findling.
 - Das alte Gras (`?nobewuchs`) wird nicht dünner; Tönung und Erde gelten auch dort.
@@ -58,7 +61,11 @@ je Pfad, nie über 40 KB.
 
 ## Für den Lead
 
-- Enthält `feat/natur-wege` bis 6827ece (Wege, Flächen, Linien, Ideen) – zuerst jene Zweige, dann diesen.
+- Enthält `feat/natur-wege` bis 5bdafe2 (Wege, Flächen, Linien, Ideen) und `feat/natur-boden` bis 17016a8 – zuerst jene Zweige, dann diesen. Die Überschneidungen
+  mit `boden` in `bw_halm.js`, `bw_blume.js`, `bw_karte.js`, `grass.js` sind hier gelöst (`imFleck` und `pad` gelten beide). **Ohne `boden`: Stand bc36979.**
+- `boden` malt die Pfade von heute (geschätzt, fest); diese hier entstehen durch Gehen und liegen darüber. „So würde man laufen“ geht lieber auf den Pfaden von heute.
+- Rot im Prüfpaket (13 Unit-Tests in `garten_bilder`, `garten_gestalt`, `garten_heft`, `garten_listen`, `garten_masse`, `garten_werk`, `garten_zaeune`, `natur_ideen` …) sind auch auf
+  `feat/natur-wege` 6827ece allein rot: dieselbe Liste, nicht von diesem Zweig. In `modules.txt` stehen `gb_weg_gruen.js` und `gb_weg.js` jetzt vor `gb_linie.js`.
 - Schlüssel `pav-pfade-v1` meldet das Modul selbst an; Zeile für `core/save.js`, wenn gewünscht:
   `K('pav-pfade-v1', 'Pfade im Garten: wo oft gegangen wird', 'json', null, v => v === null || (obj(v) && v.v === 1 && typeof v.d === 'string'));`
 - Neue Namen: `GGPFREIN`, `GGPFADE`, `GGPFADEPLAN`. Aus: `?nopfade`.

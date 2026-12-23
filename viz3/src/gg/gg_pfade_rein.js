@@ -467,7 +467,7 @@ export const GGPFREIN = (() => {
 
   // ---------------- the ways one would take ----------------
   // S: { grenze: [[x, y] …], fest: [outline …] (one cannot go through), klein: [outline …] (a bench, a tank: one squeezes past), beete: [outline …] (one does not like to), baeume: [[x, y, crown radius, height] …],
-  //      nass(x, y) → 0 … 1, hang(x, y) → rise per metre, bach(x, y) → true in its ditch, wege: [[[x, y] …] …] ways that are there,
+  //      nass(x, y) → 0 … 1, hang(x, y) → rise per metre, bach(x, y) → true in its ditch, wege: [[[x, y] …] …] ways that are there, tritt(x, y) → 0 … 1 trodden,
   //      ziele: [{ id, name, art, x, y }] }        art: 'tor' | 'haus' | 'platz' | 'beet' | 'bach' | 'holz' | 'werk' | 'tier'
   // how often a week one goes from the one to the other
   const OFT = {
@@ -554,6 +554,7 @@ export const GGPFREIN = (() => {
         if (S.nass) k += 1.4 * clamp(S.nass(x, y) || 0, 0, 1);
         if (S.hang) k += 5 * Math.min(1, Math.abs(S.hang(x, y) || 0));
         for (const q of wege) if (nah(q, x, y, 0.5) && abst(q.P, x, y, false) < 0.5) k *= 0.62;
+        if (S.tritt) k *= 1 - 0.35 * clamp(S.tritt(x, y) || 0, 0, 1); // where a trail lies already one goes on it
         K[j * nx + i] = k;
       }
     // each aim onto the next cell one can stand on

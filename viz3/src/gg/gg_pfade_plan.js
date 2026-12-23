@@ -174,6 +174,8 @@ export const GGPFADEPLAN = (() => {
       baeume,
       ziele,
       bach: (x, y) => STREAM.inDitch(x, y, 0.1) && !STREAM.onBridge(x, y),
+      // (the trails of today: garden/boden_echt.js)
+      tritt: (x, y) => (window.BODENECHT && BODENECHT.an && (BODENECHT.an(x, y) || [])[1]) || 0,
       nass: (x, y) => Math.max(0, 1 - Math.abs(STREAM.across(x, y)) / 3.5),
     };
   }

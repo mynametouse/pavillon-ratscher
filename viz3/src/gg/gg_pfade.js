@@ -110,7 +110,8 @@ export const GGPFADE = (() => {
   };
   const pavillonDa = (x, y) => {
     const [u, v] = LAGE.zurueck(x, y);
-    return u > -1 && u < 6.8 && v > -1 && v < 5;
+    // today the slab with the old garage, later the pavilion in its bed of gravel
+    return NOPATH.value ? u > 0 && u < 4 && v > 0 && v < 4 : u > -1 && u < 6.8 && v > -1 && v < 5;
   };
   const aufGras = (x, y) =>
     inPoly(x, y, STREAM.GARTEN) &&
@@ -207,7 +208,7 @@ export const GGPFADE = (() => {
   tonTex.colorSpace = THREE.SRGBColorSpace;
   tonTex.anisotropy = ANISO;
   // straw where the grass is thin, earth where it is gone (sRGB)
-  const STROH = [138, 131, 70],
+  const STROH = [122, 114, 62],
     ERDE = [122, 101, 74];
   const O = { mat: null, tint: null, erde: null, eMat: null, stein: null, sohle: null };
   // Trodden earth: the scan of a field soil that the ways use too (extra/natur-wege, CC0), its height in the alpha channel. Where the cover of a point falls,
@@ -352,7 +353,7 @@ export const GGPFADE = (() => {
         const i = z % G.nx,
           j = (z - i) / G.nx,
           r = 0.55 * rausch(i * 0.42, j * 0.42 + 9.1) + 0.45 * h2(i, j);
-        ton[o + 3] = 255 * clamp(0.56 * glatt(0.02, 0.42, t * (0.4 + 1.2 * r)) + 0.3 * e, 0, 0.9);
+        ton[o + 3] = 255 * clamp(0.46 * glatt(0.02, 0.42, t * (0.4 + 1.2 * r)) + 0.3 * e, 0, 0.9);
       } else ton[o + 3] = 0;
       // the dew lies grey on the lawn; where somebody went it is off, and the green comes out dark
       const ta = T.tau * G.tau[z];

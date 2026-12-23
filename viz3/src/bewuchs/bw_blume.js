@@ -20,6 +20,7 @@ import { WXWIND } from '../wetter/wx_wind.js';
 import { BWKARTE } from './bw_karte.js';
 import { BWHALM } from './bw_halm.js';
 import { BWPHAENO } from './bw_phaeno.js';
+import { BODENGLSL } from '../garden/boden_glsl.js'; // natur-boden
 export const BWBLUME = (() => {
   const S = { meshes: [], err: '', standin: true, doy: NaN, ver: 0 };
   // ---------- species: height (m), colour, the calendar of one plant (frames of the atlas by day of year) ----------
@@ -664,6 +665,7 @@ float flHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 4
 ${BWHALM.cropGlsl('flHash')}
 ${BWHALM.woodGlsl('flHash')}
 ${BWHALM.trittGlsl}
+${BODENGLSL.TEXT}
 // feat/fotorealismus (foto-wald): does a plant of a wood's floor stand at q? pm: its patches (the mix texture's columns ${NMX} …) –
 // the values of its soft field it stands between, which field, their size; s: the size of the class's patches (m); jit: its own
 // small offset (the patches thin out towards their edge)
@@ -738,6 +740,13 @@ void flPlant( out vec3 P ) {
   vec3 wl = bwLight( q, k7.xy, iU.w );
   float wood = m0.z > 0.0 && k7.z > 0.0 ? 1.0 : 0.0, jit = ( fract( rS * 143.7 + th * 1.9 ) - 0.5 ) * 0.1;
   int k0 = 0, ke = 0;
+  // natur-boden: in the garden's own lawn the flowers stand in drifts – here daisies, there dandelions, elsewhere hardly any –, and none on
+  // the ways where one walks
+  if ( cls == 18 || cls == 1 ) {
+    vec2 qw = q + 0.9 * vec2( boN( q * 0.9 ), boN( q * 0.9 + 31.0 ) );
+    use *= mix( 0.2, 1.9, smoothstep( 0.3, 0.72, boN( q * 0.42 + 13.0 ) ) ) * ( 1.0 - smoothstep( 0.1, 0.45, boKarte( q ).g ) );
+    if ( fract( rS * 57.3 + th ) < 0.65 ) rP = flHash( floor( qw / 1.7 ) + 5.1 );
+  }
   use *= 1.0 - 0.5 * smoothstep( 0.72, 1.0, wl.z );
   if ( wood > 0.5 ) {
     use *= m0.z;
@@ -777,6 +786,9 @@ void flPlant( out vec3 P ) {
   // (by the crowns over it, not by wl.x: that changes where the sun's shadow box ends, which follows the walker)
   float hf = mix( s2.x, s2.y, mix( rh, rh * rh, wood ) ) * hk * mix( 0.62, 1.0, min( 1.0, ( iU.w > 0.5 ? 1.0 - 0.86 * wl.z : k7.x ) * 1.5 ) ), zb = 0.0;
   // a grass head: the card's upper part (the head, ~45 % of the drawing) over the sward, its stem down into it
+  // (natur-boden: in the garden's lawn small and fine – as broad as they are drawn they stood there like little red trees)
+  bool fein = s2.z > 0.5 && ( cls == 18 || cls == 1 );
+  if ( fein ) { if ( fract( rS * 91.3 + th ) < 0.7 ) return; hf *= 0.72; }
   if ( s2.z > 0.5 ) { zb = max( 0.0, hc - 0.5 * hf ); hf = hc + hf - zb; }
   else if ( hc > 0.02 ) hf = min( hf, max( hc * 2.2, 0.08 ) );
   if ( hf < 0.012 ) return;
@@ -793,7 +805,7 @@ void flPlant( out vec3 P ) {
   vFlL = vec3( wl.xy, wood * uFlMip );
   // the card: as tall as the plant over how high the drawing reaches in its cell, as wide as the drawing (the cell's middle only)
   vec4 cd = texelFetch( tBwSp, ivec2( int( mod( cell, 8.0 ) ), ${NS} + int( cell / 8.0 ) ), 0 );
-  float H = hf / max( cd.x, 0.3 ), hw = 0.5 * cd.y * H;
+  float H = hf / max( cd.x, 0.3 ), hw = 0.5 * cd.y * H * ( fein ? 0.55 : 1.0 );
   // the two quads, turned; the head sways with the wind
   float a = ( aQ.z + th ) * 3.1416;
   vec2 dir = vec2( cos( a ), sin( a ) );
@@ -828,7 +840,7 @@ void flPlant( out vec3 P ) {
     m.userData.leak = true;
     const ringU = { uBwFr: { value: new THREE.Vector4(10, 14, F, 0) } };
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, BWHALM.U, BWKARTE.U, BWHALM.WU, U, ringU, {
+      Object.assign(sh.uniforms, BWHALM.U, BWKARTE.U, BWHALM.WU, BODENGLSL.U, U, ringU, {
         wxSw: WXWIND.U.wxSw,
         wxSwD: WXWIND.U.wxSwD,
         wxGr: WXWIND.UG.wxGr,
