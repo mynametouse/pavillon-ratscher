@@ -579,13 +579,16 @@ export const GPWALD = (() => {
   function befruchtet(K, k) {
     const b = k.p.befruchtung;
     if (!b || b.selbstfruchtbar === 'ja') return null;
-    const selbst = !k.p.sorte || (b.befruchter || []).includes(k.p.id);
+    // (of a kind with male and female plants only the one the list names will do)
+    const B = b.befruchter || [],
+      getrennt = /weiblich|männlich/.test(k.p.name),
+      selbst = !k.p.sorte || B.includes(k.p.id);
     let best = null,
       bd = FLUG;
     for (const q of K) {
       if (q === k || !q.p) continue;
       const passt =
-        (b.befruchter || []).includes(q.p.id) || (q.p.art === k.p.art && (q.heute || q.p.id !== k.p.id || selbst));
+        B.includes(q.p.id) || (!getrennt && q.p.art === k.p.art && (q.heute || q.p.id !== k.p.id || selbst));
       if (!passt || (q.a < 3 && !q.heute && k.a >= 3)) continue;
       const d = hypot(q.x - k.x, q.y - k.y);
       if (d <= bd) [best, bd] = [q, d];
@@ -1300,7 +1303,7 @@ export const GPWALD = (() => {
       ])
       .filter(q => q[3] > 0);
   }
-  // of a high old tree one gets what the ladder reaches (waldgarten.json counts no more than that); apples, pears and nuts fall and are picked up
+  // of a high old tree one gets what the ladder reaches (of the wild cherry waldgarten.json counts no more than that); apples, pears and nuts fall and are picked up
   const leiter = e => e.h > 7 && !/apfel|birne|quitte|nuss|kastanie|eiche|buche/i.test(e.name + e.p.name);
   // a small thing of the library (gg/gg_dinge_daten.js) by its name
   const dingVon = e => (e.typ === 'ding' && ((e.o.moebel || [])[0] || {}).d) || '';
@@ -1348,7 +1351,10 @@ export const GPWALD = (() => {
     for (const e of Z.B) {
       if (!e.p || !e.w.isst || !(e.p.funktionen || []).includes('ertrag')) continue;
       const s = e.w.isst[0],
-        kg = M.kgFull(Object.assign({}, e.p, { form: 'hochstamm' })) * clamp((PI * e.r * e.r) / 30, 0.1, 1.6);
+        kg =
+          M.kgFull(Object.assign({}, e.p, { form: 'hochstamm' })) *
+          clamp((PI * e.r * e.r) / 30, 0.1, 1.6) *
+          (leiter(e) && e.p.id !== 'vogelkirsche' ? min(1, 5 / (e.h - 2)) : 1);
       if (s && s.monate) dazu(e.p, e.w, s, kg, e.key);
     }
     // the beds: vegetables as many kilos as „Jahre“ says, spread over what stands in them; herbs and strawberries by their number
@@ -1678,6 +1684,10 @@ export const GPWALD = (() => {
       weg = a.tiere.filter(q => q.stand === 'wohnt' && (!B.has(q.id) || B.get(q.id).stand !== 'wohnt'));
     if (neu.length) dazu('tiere', `neu zu Hause: ${T.liste(neu.slice(0, 3).map(q => q.name))}`, true, 1.8);
     if (weg.length) dazu('tiere', `nicht mehr zu Hause: ${T.liste(weg.slice(0, 3).map(q => q.name))}`, false, 2);
+    const stick = R => R.paare.reduce((s, q) => s + (q.wodurch === 'stickstoff' ? q.menge || 0 : 0), 0),
+      dn = stick(b) - stick(a);
+    if (dn > 4)
+      dazu('stickstoff', `${T.zahl(dn, 0)} g mehr Stickstoff im Jahr aus der Luft für die Nachbarn`, true, 1.7);
     const h = b.arbeit.std_jahr - a.arbeit.std_jahr;
     if (Math.abs(h) >= 0.4)
       dazu(

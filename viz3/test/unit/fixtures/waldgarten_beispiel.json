@@ -940,7 +940,7 @@
    },
    "b:0": {
     "name": "Weide",
-    "stockwerk": "unterkrone",
+    "stockwerk": "strauch",
     "heute": true,
     "naehr": "satt",
     "licht": "gut",
@@ -1000,11 +1000,10 @@
     "keys": [
      "apfel1",
      "apfel2",
-     "b:0",
      "b:1"
     ],
-    "m2": 74.3,
-    "satz": "Zwei Apfelbäume, dazu zwei Bäume von heute."
+    "m2": 43.4,
+    "satz": "Zwei Apfelbäume, dazu ein Baum von heute."
    },
    {
     "id": "strauch",
@@ -1015,10 +1014,11 @@
      "goumi1",
      "johannis1",
      "johannis2",
-     "hasel1"
+     "hasel1",
+     "b:0"
     ],
-    "m2": 14.8,
-    "satz": "Zwei Schwarze Johannisbeeren, Erbsenstrauch, Goumi und eine weitere Art."
+    "m2": 45.8,
+    "satz": "Zwei Schwarze Johannisbeeren, Erbsenstrauch, Goumi und eine weitere Art, dazu ein Baum von heute."
    },
    {
     "id": "staude",
@@ -1106,10 +1106,10 @@
     "satz": "Die Stickstoffsammler decken erst 2 % dessen, was Bäume und Beeren brauchen. Zwei Bäume und Sträucher sind knapp versorgt. Stickstoffsammler düngen ihre Nachbarn, Jahr für Jahr und von selbst.",
     "fuellt": [
      {
-      "id": "sanddorn-weiblich",
-      "name": "Sanddorn (weiblich)",
+      "id": "erbsenstrauch",
+      "name": "Erbsenstrauch",
       "n": 2,
-      "warum": "Holt Stickstoff aus der Luft, ist essbar und füttert Vögel im Winter. Trägt nur, wenn Sanddorn (männlich) in der Nähe steht.",
+      "warum": "Holt Stickstoff aus der Luft, gibt Samen und nährt Bienen (Mai).",
       "platz": null
      },
      {
@@ -1120,10 +1120,10 @@
       "platz": null
      },
      {
-      "id": "erbsenstrauch",
-      "name": "Erbsenstrauch",
+      "id": "sanddorn-weiblich",
+      "name": "Sanddorn (weiblich)",
       "n": 2,
-      "warum": "Holt Stickstoff aus der Luft, gibt Samen und nährt Bienen (Mai).",
+      "warum": "Holt Stickstoff aus der Luft, ist essbar und füttert Vögel im Winter. Trägt nur, wenn Sanddorn (männlich) in der Nähe steht.",
       "platz": null
      }
     ],
@@ -1146,15 +1146,15 @@
       "platz": null
      },
      {
-      "id": "ringelblume",
-      "name": "Ringelblume",
-      "n": 24,
-      "warum": "Blüht im Oktober und verträgt Halbschatten.",
+      "id": "topinambur",
+      "name": "Topinambur",
+      "n": 13,
+      "warum": "Blüht im Oktober, ist essbar und verträgt Halbschatten.",
       "platz": null
      },
      {
-      "id": "schafgarbe",
-      "name": "Schafgarbe",
+      "id": "taubnessel",
+      "name": "Weiße Taubnessel",
       "n": 16,
       "warum": "Blüht im Oktober und verträgt Halbschatten.",
       "platz": null
@@ -1175,15 +1175,15 @@
       "platz": null
      },
      {
-      "id": "weissklee",
-      "name": "Weißklee",
+      "id": "rotklee",
+      "name": "Rotklee",
       "n": 15,
-      "warum": "Deckt den Boden, sammelt Stickstoff und nährt Bienen (Juni–September).",
+      "warum": "Deckt den Boden und sammelt Stickstoff.",
       "platz": null
      },
      {
-      "id": "waldmeister",
-      "name": "Waldmeister",
+      "id": "giersch",
+      "name": "Giersch",
       "n": 15,
       "warum": "Wächst auch im tiefen Schatten.",
       "platz": null

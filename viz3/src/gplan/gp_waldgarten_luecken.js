@@ -28,6 +28,24 @@ export const GPWALDLUECKEN = (() => {
   // (what waldgarten.json knows is eaten or not; a basket willow bears rods)
   const essbar = (p, w) =>
     w.geschaetzt ? (p.funktionen || []).includes('ertrag') || !!p.ernte : !!(w.isst && w.isst.length);
+  // how gladly one eats of it: fruit from the hand before what has to be cooked, a pinch of herbs not at all; and how much there is of it
+  function tisch(p, w) {
+    const s = w.isst && w.isst[0];
+    if (!s || EB.gruppe(p, w, s) === 'kraut') return 0;
+    const kg = s.kg_reif ? (s.kg_reif[0] + s.kg_reif[1]) / 2 : M.kgFull(p);
+    return (
+      (/^frisch/.test(s.wie || '') ? 0.8 : 0.4) +
+      min(0.8, kg / (p.schicht === 'baum' ? 20 : p.schicht === 'strauch' ? 5 : 1.5))
+    );
+  }
+  // does it need somebody for its fruit who does not grow here?
+  const einsam = (p, G) => {
+    const b = p.befruchtung,
+      B = (b && b.befruchter) || [];
+    return (
+      !!b && b.selbstfruchtbar === 'nein' && !G.K.some(k => k.p && (k.heute ? k.p.art === p.art : B.includes(k.p.id)))
+    );
+  };
   // the plants of the list that do what is asked, the best first
   function suche(Z, G, was, note, n = 3) {
     const hier = new Map();
@@ -45,6 +63,8 @@ export const GPWALDLUECKEN = (() => {
           ((note ? note(p, w) : 0) -
             (p.form === 'einjaehrig' ? 0.4 : 0) +
             (essbar(p, w) ? 1 : 0) -
+            // (what bears only with a second kind is two purchases)
+            (einsam(p, G) ? 0.6 : 0) -
             min(1.5, (hier.get(p.id) || 0) * 0.3)),
       ]);
     }
@@ -128,10 +148,8 @@ export const GPWALDLUECKEN = (() => {
       zuzweit = f => {
         const p = Z.D.db.byId.get(f.id),
           b = p && p.befruchtung;
-        if (!b || b.selbstfruchtbar !== 'nein') return f;
-        const B = b.befruchter || [];
-        if (G.K.some(k => k.p && (k.heute ? k.p.art === p.art : B.includes(k.p.id)))) return f;
-        const q = B.map(id => Z.D.db.byId.get(id)).find(Boolean);
+        if (!b || !einsam(p, G)) return f;
+        const q = (b.befruchter || []).map(id => Z.D.db.byId.get(id)).find(Boolean);
         return q
           ? Object.assign({}, f, {
               warum: `${f.warum} Trägt nur, wenn ${q.id === p.id ? 'eine zweite' : M.fullName(q)} in der Nähe steht.`,
@@ -234,7 +252,8 @@ export const GPWALDLUECKEN = (() => {
           Z,
           G,
           (p, w) => w.gibt && w.gibt.stickstoff_g_m2 > 0 && p.form !== 'einjaehrig' && w.stockwerk !== 'krone',
-          (p, w) => w.gibt.stickstoff_g_m2 / 8
+          // (what so many of them bring in a year, g: a shrub feeds a tree, a clover its own foot)
+          (p, w) => min(1.5, (w.gibt.stickstoff_g_m2 * PI * (M.finalSize(p).w / 2) ** 2 * (N[w.stockwerk] || 2)) / 60)
         ).map(([p, w]) => vorschlag(p, w, grund(p, w, 'holt Stickstoff aus der Luft', 'stickstoff'))),
         { keys: durst.map(k => k.key) }
       );
@@ -323,14 +342,14 @@ export const GPWALDLUECKEN = (() => {
         3,
         'Sträucher fehlen',
         'Zwischen Bäumen und Boden fehlt das Stockwerk der Sträucher: Beeren, Nüsse und Verstecke für Vögel.',
-        (p, w) => bienen(w) * 0.15
+        (p, w) => tisch(p, w) + bienen(w) * 0.08
       );
       schicht(
         'unterkrone',
         2,
         'Kleine Bäume fehlen',
         'Es fehlen kleine Obstbäume: Sie tragen am meisten, und man erntet sie ohne lange Leiter.',
-        () => 0
+        tisch
       );
       if (S.staude !== 'da')
         schicht(
@@ -338,14 +357,14 @@ export const GPWALDLUECKEN = (() => {
           2,
           'Stauden fehlen',
           'Mehrjährige Kräuter und Dauergemüse fehlen: einmal gepflanzt, jedes Jahr geerntet.',
-          (p, w) => bienen(w) * 0.1 + min(1, M.kgFull(p) / 2)
+          (p, w) => tisch(p, w) + bienen(w) * 0.05
         );
       schicht(
         'kletter',
         1,
         'Nichts klettert',
         'An Wänden, Zäunen und alten Bäumen ist noch Platz nach oben: Trauben oder Kiwibeeren brauchen dort kaum Boden.',
-        () => 0
+        tisch
       );
       if (S.pilz === 'fehlt')
         dazu(
@@ -728,12 +747,12 @@ export const GPWALDLUECKEN = (() => {
         const dx = q.x - c.x,
           dy = q.y - c.y,
           d = hypot(dx, dy);
-        // (under the crown, or north of it as far as the shade falls; Z.nord: how the plan lies)
+        // (under the crown, or north of it as far as the shade falls, a little on every side: morning and evening; Z.nord: how the plan lies)
         return d > weit
           ? 0
           : d < R + 0.2
             ? 1
-            : max(0, Math.cos(Math.atan2(dx, dy) - (Z.nord * PI) / 180)) * (1 - d / weit);
+            : max(0.2, Math.cos(Math.atan2(dx, dy) - (Z.nord * PI) / 180)) * (1 - d / weit);
       },
       A = [];
     F.C.forEach((c, i) => {
