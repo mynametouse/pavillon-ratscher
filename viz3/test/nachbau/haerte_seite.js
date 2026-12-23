@@ -461,7 +461,8 @@ window.HAERTE = (() => {
       e => !e.disabled && !e.closest('[hidden]') && e.type !== 'file'
     );
   // which buttons of a panel lead somewhere else or end the thing: they are pressed last, each with a way back
-  const WEG = /data-gb=del|data-eig=zu|data-gb=desel/;
+  const WEG = /data-gb=del|data-eig=zu|data-gb=desel/,
+    JE = new Map(); // how many things a button was pressed on
   async function knoepfe(ort, wo, opt = {}) {
     const sel = GG.sel && { ...GG.sel };
     if (!sel) return 0;
@@ -475,13 +476,15 @@ window.HAERTE = (() => {
       }
       const box = q('#ggeig');
       if (!box || box.hidden) break;
+      // (a button that did its work on `je` other things already – the sixth house painted red – is passed over)
       const e = schalterVon(box).find(x => {
         const k = schluessel(x);
-        return !getan.has(k) && !WEG.test(k);
+        return !getan.has(k) && !WEG.test(k) && (JE.get(k) || 0) < (opt.je || 4);
       });
       if (!e) break;
       const k = schluessel(e);
       getan.add(k);
+      JE.set(k, (JE.get(k) || 0) + 1);
       const vor = stand(),
         an0 = GG.ansichtNow(),
         u0 = GBAU.ui.undo.length;
