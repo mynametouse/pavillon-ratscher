@@ -17,6 +17,7 @@ import { GARTEN } from '../garden/garten_in.js';
 import { worldOf } from '../garden/site_base.js';
 import { FENSTERLICHT } from '../garden/details_haus1_licht.js';
 import { GB3D } from '../gbau/gb_3d.js';
+import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBINNEN } from '../gbau/gb_innen.js';
 import { GBINNENLICHT } from '../gbau/gb_innen_licht.js';
 import { GGABEND } from './gg_dinge_abend.js';
@@ -356,18 +357,12 @@ export const GGINNENFENSTER = (() => {
   };
   let acc = 0,
     laeuft = false;
-  // which houses are lit here: furnished ones with a door – not the wagon, the yurt, the round house … with lamps of their own (B.licht: their rooms and
-  // panes are lit by gbau/gb_haus_schein.js, natur-haeuser); a bare one only gets the warm panes of render/stimmung_lampen.js (natur-stimmung)
+  // the wagon, the yurt, the round house … (natur-haeuser): their rooms are lit by their own lamps (gbau/gb_haus_schein.js)
+  const eigen = L => !!(GBKAT.typ(L.it.typ) || {}).ganz;
+  // which houses are lit here: furnished ones with a door; a bare one only gets the warm panes of render/stimmung_lampen.js (natur-stimmung)
   function nimmt(L) {
     const I = L.B && L.B.innen;
-    return !!(
-      I &&
-      I.raum &&
-      I.raum.tuer &&
-      !L.own &&
-      !L.B.licht &&
-      (I.liste.length || (I.raum.eingebaut || []).length)
-    );
+    return !!(I && I.raum && I.raum.tuer && !L.own && !eigen(L) && (I.liste.length || (I.raum.eingebaut || []).length));
   }
   function schau() {
     for (const [id, h] of H)
@@ -460,6 +455,6 @@ export const GGINNENFENSTER = (() => {
     }
     if (laeuft) gleite(dt);
   }, 'gg/gg_innen_fenster');
-  return { S, H, ROOT, aussen, schau, gleite, nimmt };
+  return { S, H, ROOT, aussen, schau, gleite, nimmt, eigen };
 })();
 window.GGINNENFENSTER = GGINNENFENSTER;

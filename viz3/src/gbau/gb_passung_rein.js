@@ -674,6 +674,8 @@ export const GBPASSREIN = (() => {
   // a planned house: its walls in its own frame (gbau/gb_bau.js haus: v front, h back, l and r), kept with its construction
   const PLAN = new WeakMap();
   function geplant(it, B) {
+    // (natur-haeuser: a wagon, a yurt, a round house, a tree house has no straight wall something could lean on: their outline is only a box round them)
+    if ((GBKAT.typ(it.typ) || {}).ganz) return [];
     let P = PLAN.get(B);
     if (!P) {
       const { hx, hy } = B.foot,

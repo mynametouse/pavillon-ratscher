@@ -44,7 +44,7 @@ export const STIMLAMPEN = (() => {
     for (const l of GB3D.LIVE.values()) {
       if (!l.B || !l.B.innen || !l.B.innen.raum || (l.B.facts && l.B.facts.glas)) continue;
       // (a furnished one shines by the lamps that burn in it, one with lamps of its own by those: natur-innen, natur-haeuser)
-      if (l.B.licht || GGINNENFENSTER.nimmt(l)) continue;
+      if (GGINNENFENSTER.eigen(l) || GGINNENFENSTER.nimmt(l)) continue;
       l.group.traverse(o => {
         if (o.isMesh && o.material === MAT.glass && o.geometry.attributes.position) glas.push(o);
       });
