@@ -69,6 +69,7 @@ with lib.browser() as b:
         F = sorted([q for q in A['frei'] if q[1] - q[0] > 4.4], key=lambda q: q[0]); t1, t2 = (F[0][0] + F[0][1]) / 2, (F[-1][0] + F[-1][1]) / 2
         TYP = J("GBKAT.TYPEN.filter(T => T.ufer).map(T => ({ id: T.id, w: T.def.w, d: T.def.d, quer: T.ufer.quer || '', karte: T.ufer.karte || null }))")
         if BILDER:
+            for _ in range(24): E('GAME.step(0.3)')   # the brook's own edge first: it is on every card
             for T in [q for q in TYP if not NUR or q['id'] in NUR]:
                 i = E(f"NB.setze('{T['id']}', {t2}, {{}}, 1.6)"); warte(); q = J(f'NB.lage({i})')
                 blick_auf(T, q['t'], 'gross-' + T['id']); d = E('NB.karte()'); open(os.path.join(OUT, 'bau-' + T['id'] + '.jpg'), 'wb').write(base64.b64decode(d.split(',')[1])); print('karte', T['id'], len(d), json.dumps(q), flush=True)
