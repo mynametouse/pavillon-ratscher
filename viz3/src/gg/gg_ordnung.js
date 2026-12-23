@@ -717,7 +717,6 @@ export const GGORD = (() => {
   // ---------------------------------------------------------------- the properties ----------------------------------------------------------------
   // sections of other modules that bring no line of their own (`falt`) and are not what one looks for first: one line until it is clicked
   const TEIL = {
-    'last-gut': { name: 'Schnee und Sturm', wert: 'hält' }, // (what does not hold has its own section, high up and open)
     tierchen: { name: 'Wen das anlockt' },
     tagebuch: { name: 'Bautagebuch' },
   };

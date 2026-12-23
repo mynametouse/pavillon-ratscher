@@ -31,6 +31,9 @@ export const KLANGHAUS = (() => {
   let L = [],
     wann = -9,
     stand = '';
+  // what is planned has changed or is hidden („Vorher“): the roofs are read anew at the next question, not up to 2.5 s later (the drops one sees fall
+  // from them are set by this list: render/stimmung_dinge.js)
+  for (const e of ['gbau:geaendert', 'gg:vorher']) KERN.on(e, () => (stand = ''));
   const ecke = (r, i, j) => {
     const a = (r.az * Math.PI) / 180;
     return [

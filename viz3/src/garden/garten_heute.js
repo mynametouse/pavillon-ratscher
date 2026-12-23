@@ -630,6 +630,7 @@ heuteAus(); // garten-bestand (V20t)
     laub = plain({ color: 0xffffff, roughness: 0.75, vertexColors: true, side: THREE.DoubleSide }),
     berry = plain({ color: 0x24161c, roughness: 0.4 }),
     LAUB = [];
+  soil.name = 'erde_jung'; // (under snow it is white like the lawn round it: wetter/wx_boden.js)
   const stelle = (g, m, x, y, wirft) => {
     const me = new THREE.Mesh(g, m);
     me.position.set(x, 0, -y);

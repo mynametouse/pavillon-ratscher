@@ -774,6 +774,14 @@ export const GGLAST = (() => {
     }
     return null;
   }
+  // the line of the folded section: the result in two or three words
+  function wort(id) {
+    const R = pruefe(id);
+    if (!R) return '';
+    const n = R.alle.filter(e => e.stufe > 1).length;
+    if (n) return n === 1 ? '1 schwache Stelle' : n + ' schwache Stellen';
+    return R.stufe ? 'hält, aber knapp' : 'hält';
+  }
   function html(id) {
     const L = live(id),
       R = pruefe(id),
@@ -781,9 +789,9 @@ export const GGLAST = (() => {
     if (!L || !R || !it) return '';
     const n = R.alle.filter(e => e.stufe > 1).length,
       PL = R.stufe ? preis(it) : null,
-      wort = n ? (n === 1 ? 'eine schwache Stelle' : n + ' schwache Stellen') : R.stufe ? 'hält, aber knapp' : 'hält';
+      was = H.befund(R); // (what the adviser says of it – in the workplace it stands here and not a second time above)
     return (
-      `<div class="gg-last-ein"><p><b>Schnee und Sturm</b><span class="gg-last-chip ${n ? 'nein' : R.stufe ? 'knapp' : 'gut'}">${wort}</span></p>` +
+      `<div class="gg-last-ein">${was ? `<p>${esc(was.charAt(0).toUpperCase() + was.slice(1))}.</p>` : ''}` +
       `<div class="gg-akt"><button type="button" class="gg-btn${n ? ' acc' : ''}" data-last="start" title="${Math.round(R.last.hoch * 100)} cm Schnee und Böen von ${H.kmh(R.last.boe)} km/h: zusehen, wo es sich biegt">Härtetest</button>` +
       (PL && PL.L.length
         ? `<button type="button" class="gg-btn" data-last="stark" title="${esc(H.reihe(PL.L))}">Verstärken ${eur(PL.eur)}</button>`
@@ -792,10 +800,12 @@ export const GGLAST = (() => {
     );
   }
   (window.GGQ = window.GGQ || []).push(GG => {
-    // where something is weak: high up, before the sizes; else below, with „Echt bauen“
+    // where something is weak: high up, before the sizes, and red; else below, with „Echt bauen“. One line until it is clicked, like the others (a house's
+    // properties fit the window without scrolling: natur-ordnung)
     const teil = (id, order, schwach) => ({
       id,
       order,
+      falt: { name: 'Schnee und Sturm', wert: sel => wort(sel.id) },
       fuer(sel) {
         const R = sel && sel.art === 'bau' ? pruefe(sel.id) : null;
         return !!R && R.stufe > 1 === schwach;

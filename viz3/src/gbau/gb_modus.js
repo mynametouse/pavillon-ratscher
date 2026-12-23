@@ -1563,9 +1563,10 @@ export const GBAU = (() => {
       h += `<div class="gb-row"><label>Dazu</label><div class="gb-chips">${fest.has('regen') ? '' : `<button type="button" data-tog="regen" aria-pressed="${!!o.regen}" title="Dachrinne und Regentonne">Regentonne</button>`}${fest.has('innen') ? '' : `<button type="button" data-tog="innen" aria-pressed="${o.innen !== 'leer'}">eingerichtet</button>`}</div></div>`;
     cut('dazu');
     const S = GBLISTE.summe(B);
-    h += `<p class="gb-cost">${S.m3 >= 0.005 ? 'Holz ' + de(S.m3, 2) + ' m³ · ' : ''}etwa ${S.alles} € gekauft${S.eigen < S.alles ? ', ' + S.eigen + ' € mit eigenem Holz' : ''}</p>`;
+    h += `<p class="gb-cost">${S.m3 >= 0.005 ? '<span>Holz ' + de(S.m3, 2) + ' m³ · </span>' : ''}etwa ${S.alles} € gekauft${S.eigen < S.alles ? ', ' + S.eigen + ' € mit eigenem Holz' : ''}</p>`;
     cut('kosten');
-    const ws = U.warns.filter(w => w.id === it.id);
+    // (natur-last: in the workplace the section „Schnee und Sturm“ right below says what does not hold)
+    const ws = U.warns.filter(w => w.id === it.id && !(w.k === 'last' && window.GG && window.GG.on));
     if (ws.length) h += '<ul class="gb-warns">' + ws.map(warnLi).join('') + '</ul>';
     cut('warn');
     h += `<div class="gb-row"><div class="gb-chips"><button type="button" class="acc" data-view="3d">Von außen ansehen</button><button type="button" class="acc" data-view="walk">Hingehen</button>${U.view === 'plan' ? '<button type="button" data-gb="zoom" title="Den Plan nah an dieses Teil holen – „Plan“ unten zeigt wieder den ganzen Garten">Heranholen</button>' : ''}</div></div>`;

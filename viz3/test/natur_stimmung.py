@@ -167,6 +167,12 @@ with lib.browser() as b:
                and not r['l']['an'] and r['an'] == v0['an'] and r['wx'] == v0['wx'] and r['e0'] == v0['e0'], json.dumps(r))
         else:
             ck('the mode can be ended', False, json.dumps(r)[:200])
+        # the falling rain itself (wetter/wx_fall.js), to be looked at: faint thin streaks, none like a white stick before the eye; and the young trees in the snow
+        for w, x, y, az in (('regen', -3.5, -8.6, 200), ('schnee', -1.2, -10.2, 285)):
+            E(f"WETTER.preset('{w}'); WETTER.snap(); 0")
+            fuss(x, y, az)
+            ruhe(12)
+            bild(w + '_faellt')
     except Exception as ex:
         ck('the run came to its end', False, repr(ex)[:400])
     ck.errors(errs, ignore=('Texture marked for update', 'Failed to load resource'))
