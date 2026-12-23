@@ -10,8 +10,8 @@
 // The geometry is the thing's own – gbau/gb_3d.js merges a thing's parts by material, so a bed is one draw call more. A thing with
 // plants is built anew when the week of the year changes (gbau/gb_3d.js keyOf) and when the pictures have come.
 // natur-stauden (23.12.2026): kinds with a model of their own (gb_staude_bau.js: all perennials, grasses, roses …) are drawn by GBSTAUDE – small models near,
-// their own pictures far; what has none yet stands on cards with the old drawings. Both in one picture and one material (gb_staude.js, its upper left
-// quarter: the drawings of beete.png), so a bed stays one draw call.
+// their own pictures far; what has none yet stands on cards with the old drawings. Both on one sheet and in one material (gb_staude.js), so a bed stays
+// one draw call.
 //   GBKARTEN.lade()            → Promise (once; the pictures and their measures)
 //   GBKARTEN.bereit            the pictures are there (before: no cards)
 //   GBKARTEN.material()        the shared material
@@ -71,53 +71,39 @@ export const GBKARTEN = (() => {
         S.err = 'beete.png nicht geladen';
         return false;
       }
-      altesBild(t.image);
-      t.dispose();
+      ALTBILD = t.image;
+      GBSTAUDE.netzBereit();
       S.bereit = true;
       markDirty(true);
       return true;
     });
     return S.laed;
   }
-  // the old drawings into the shared picture: 1024 px at its upper left, and beside them – three more drawn in code (below); their light: leaning up,
-  // as the cards' normals did
-  const ALT = { x: 0, y: 1024 },
-    CODE_X = 1032;
-  function altesBild(img) {
-    GBSTAUDE.netzBereit();
-    const T = GBSTAUDE.bilder(),
-      kippe = (q, b, h) => {
-        // a picture's rows from the bottom up, as the shared one counts them
-        const c = document.createElement('canvas');
-        c.width = b;
-        c.height = h;
-        const g = c.getContext('2d', { willReadFrequently: true });
-        g.translate(0, h);
-        g.scale(1, -1);
-        g.drawImage(q, 0, 0, b, h);
-        return new Uint8Array(g.getImageData(0, 0, b, h).data.buffer);
-      };
-    GBSTAUDE.lade(T.karte, ALT.x, ALT.y, 1024, 1024, kippe(img, 1024, 1024));
-    const n = new Uint8Array(512 * 512 * 4);
-    for (let i = 0; i < n.length; i += 4) {
-      n[i] = 128;
-      n[i + 1] = 222;
-      n[i + 2] = 70;
-      n[i + 3] = 235;
+  // the old drawings stand on the sheet of all cards one by one, when they are first needed (128 px each); their light: leaning up, as the cards'
+  // normals did
+  let ALTBILD = null,
+    LICHT = null;
+  function ausschnitt(q, x, y, w, h) {
+    // a picture's rows from the bottom up, as the sheet counts them
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.translate(0, h);
+    g.scale(1, -1);
+    g.drawImage(q, x, y, w, h, 0, 0, w, h);
+    if (!LICHT) {
+      LICHT = new Uint8Array(64 * 64 * 4);
+      for (let i = 0; i < LICHT.length; i += 4) LICHT.set([128, 222, 70, 235], i);
     }
-    GBSTAUDE.lade(T.karteN, 0, 512, 512, 512, n);
-    const cv = codeBild();
-    GBSTAUDE.lade(T.karte, CODE_X, 1912, cv.width, cv.height, kippe(cv, cv.width, cv.height));
-    GBSTAUDE.lade(
-      T.karteN,
-      CODE_X >> 1,
-      956,
-      cv.width >> 1,
-      cv.height >> 1,
-      n.subarray(0, (cv.width >> 1) * (cv.height >> 1) * 4)
-    );
-    GBSTAUDE.mips();
+    return [new Uint8Array(g.getImageData(0, 0, w, h).data.buffer), LICHT];
   }
+  const altePlatz = (b, art) =>
+    b.code
+      ? GBSTAUDE.altesBild('code:' + art, 128, 128, () => ausschnitt(codeBild(), CODE[art] * 128, 0, 128, 128))
+      : GBSTAUDE.altesBild('alt:' + b.zelle, 128, 128, () =>
+          ausschnitt(ALTBILD, b.zelle[0] * 128, b.zelle[1] * 128, 128, 128)
+        );
   function material() {
     lade();
     return GBSTAUDE.material();
@@ -262,23 +248,13 @@ export const GBKARTEN = (() => {
         andererTag(d)
       );
     const P = BWARTEN.beet[p.art];
-    let oben, breite, u0, u1, v0, v1;
-    if (b.code) {
-      oben = 1;
-      breite = 1;
-      const i = CODE[p.art] !== undefined ? CODE[p.art] : 0;
-      u0 = (CODE_X + i * 128 + 1) / 2048;
-      u1 = (CODE_X + i * 128 + 127) / 2048;
-      v0 = 1912 / 2048;
-      v1 = 2040 / 2048;
-    } else {
-      const [col, row] = b.zelle;
-      [oben, breite] = ZELLE.get(col + ',' + row) || [0.97, 1];
-      u0 = (col + 0.5 - breite / 2) / 16;
-      u1 = (col + 0.5 + breite / 2) / 16;
-      v1 = 1 - row / 16;
-      v0 = 1 - (row + 1) / 16;
-    }
+    const q0 = altePlatz(b, p.art);
+    if (!q0) return null;
+    const [oben, breite] = b.code ? [1, 1] : ZELLE.get(b.zelle[0] + ',' + b.zelle[1]) || [0.97, 1],
+      u0 = (q0.x + 64 - 63.5 * breite) / 2048,
+      u1 = (q0.x + 64 + 63.5 * breite) / 2048,
+      v0 = q0.y / 2048,
+      v1 = (q0.y + 128) / 2048;
     const hm = P.hoehe_m || [0.3, 0.5],
       hp = (hm[0] + (hm[1] - hm[0]) * h01(p.k, 3)) * b.hoehe * (p.h || 1),
       H = hp / oben,

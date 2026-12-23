@@ -4,22 +4,36 @@
 // picture as one cell of the big one. Either way the same plant is drawn near (three variants, two finenesses) and on the cards of the distance.
 //   GBSTAUDEBAU.ARTEN                          the kinds that have a model: { hoch, breit, rahmen, bau? }
 //   GBSTAUDEBAU.kennt(art)                     the name of its model, or null ('beetrose' → 'rose')
+//   GBSTAUDEBAU.stiel(art, k, l)               a cut stalk with its flower (gb_staude_stiel.js), or null
 //   GBSTAUDEBAU.zustand(art, v, tag)           { g, bl, kn, vb, sa, tr, gelb } or null (nothing above the ground)
 //   GBSTAUDEBAU.modell(art, v, { tag } | { stufe }, fein)  → { n, tris, pos, nor, uv, far, zus, idx, blueten, zellen, hoch, breit } or null
 import { GBSTAUDEKIT as K } from './gb_staude_kit.js';
 import { GBGRUEN } from './gb_gruen.js';
 import { STAUDEN_A } from './gb_staude_a.js';
+import { STAUDEN_B } from './gb_staude_b.js';
+import { STAUDEN_C } from './gb_staude_c.js';
+import { STAUDEN_D } from './gb_staude_d.js';
+import { STAUDEN_E } from './gb_staude_e.js';
+import { STAUDEN_STIELE } from './gb_staude_stiel.js';
 import { RAHMEN } from './gb_staude_rahmen.js';
 export const GBSTAUDEBAU = (() => {
   const { min, max, hypot } = Math,
     { glatt, clamp } = K;
   // names of the older beds and of the planner that mean a kind of gb_gruen_arten.js
-  const ALIAS = { lampenputzergras: 'lampenputzer', beetrose: 'rose', bodendeckerrose: 'rose' };
+  const ALIAS = {
+    lampenputzergras: 'lampenputzer',
+    beetrose: 'rose',
+    bodendeckerrose: 'rose',
+    vergissmeinnicht: 't_vergiss',
+  };
   const ARTEN = {};
   for (const [id, A] of Object.entries(GBGRUEN.ARTEN))
     if (id !== 'w_boden') ARTEN[id] = { hoch: A.h, breit: A.b, gruen: true, zellen: ['gruen'] };
-  for (const [id, A] of Object.entries(STAUDEN_A))
+  for (const [id, A] of Object.entries(Object.assign({}, STAUDEN_A, STAUDEN_B, STAUDEN_C, STAUDEN_D, STAUDEN_E)))
     ARTEN[id] = Object.assign({ hoch: 0.5, breit: 0.5 }, ARTEN[id], A, { gruen: false });
+  // the variants of these differ in the colour of their flowers
+  for (const id of ['rose', 'aster', 'rittersporn', 'astilbe', 'tulpe', 'phlox', 'pfingstrose', 'taglilie'])
+    if (ARTEN[id]) ARTEN[id].bunt = true;
   for (const [id, A] of Object.entries(ARTEN)) A.rahmen = RAHMEN[id] || [A.breit * 0.9, A.hoch * 1.35];
   const kennt = art => (ARTEN[art] ? art : ALIAS[art] || null);
   // the picture of gb_gruen.js as one cell of the big one
@@ -82,6 +96,14 @@ export const GBSTAUDEBAU = (() => {
     A.bau(B, Object.assign({ R: K.zufall(saat(id, v)), fein, v }, S));
     return B.fertig();
   }
+  function stiel(art, k = 0, l = 0) {
+    const id = STAUDEN_STIELE[art] ? art : kennt(art),
+      f = STAUDEN_STIELE[id];
+    if (!f) return null;
+    const B = new K.Bau();
+    f(B, { R: K.zufall(saat(id, 3) + k * 7919), l, v: Math.abs(k | 0) });
+    return B.fertig();
+  }
   // a plant of gb_gruen.js in the form of the kits: its shade taken out of its colours again
   const TAGE = { blatt: 0, knospe: -14, bluete: 12, samen: 0 };
   function ausGruen(id, A, v, z, fein) {
@@ -137,5 +159,5 @@ export const GBSTAUDEBAU = (() => {
       breit,
     };
   }
-  return { ARTEN, STUFEN, ALIAS, kennt, zustand, modell };
+  return { ARTEN, STUFEN, ALIAS, STIELE: Object.keys(STAUDEN_STIELE), kennt, zustand, modell, stiel };
 })();

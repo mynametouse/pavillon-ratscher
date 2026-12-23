@@ -255,20 +255,27 @@ function lavendel(B, s) {
     B.band({ P, r: [0.005, 0.003], zelle: 'holz', f: ton('#8a7a66') });
   }
   // the shoots: their tips lie on a flat dome
-  const n = round(104 * fein),
+  const n = round(150 * fein),
     gr = 1 / sqrt(fein);
   for (let i = 0; i < n; i++) {
     const a = i * 2.39996 + R.um(0, 0.4),
       u = (i + 0.5) / n,
       el = misch(1.5, 0.12, pow(u, 0.62)) + R.um(0, 0.1),
       d = richt(a, el),
-      l = R.v(0.105, 0.135) * misch(1, gr, 0.6),
+      l = R.v(0.1, 0.13) * misch(1, gr, 0.6),
       rr = R.v(0.88, 1.08),
       tip = [d[0] * r * rr, 0.02 + d[1] * h * rr, d[2] * r * rr],
       // a shoot grows out and turns up to the light
       dd = norm(add3(d, [0, 0.42, 0])),
       p = add3(tip, dd, -l);
     p[1] = max(p[1], 0.005);
+    if (i % 3 === 0)
+      B.band({
+        P: [[d[0] * 0.03, 0, d[2] * 0.03], add3(p, dd, l * 0.1)],
+        r: 0.0018,
+        zelle: 'stiel',
+        f: ton('#75715c', 0.6),
+      });
     B.blatt({
       p,
       d: norm(add3(dd, [0, -0.12, 0])),
@@ -278,13 +285,13 @@ function lavendel(B, s) {
       zelle: 'lav_zweig',
       f: wie(R, 0.1, 0.8),
       f1: wie(R, 0.12, 1.05),
-      seg: fein > 0.7 ? 2 : 1,
+      seg: 1,
       bog: -0.3,
       drall: R.um(0, 1.2),
     });
   }
   // the spikes on their bare stalks, leaning out
-  const ns = round(58 * (s.bl + s.kn + s.vb + s.sa) * misch(1, fein, 0.55));
+  const ns = round(88 * min(1, s.bl + s.kn + s.vb + s.sa) * misch(1, fein, 0.6));
   for (let i = 0; i < ns; i++) {
     const a = i * 2.39996 + R.um(0, 0.5),
       u = sqrt((i + 0.5) / ns),
@@ -480,7 +487,7 @@ function korbblume(B, o) {
         zelle,
         f: mal(f, R.v(0.9, 1.08), 0.86),
         f1: mal(f, R.v(0.94, 1.1), 1),
-        seg: fein > 0.7 ? 2 : 1,
+        seg: fein > 0.7 ? (o.seg ?? 2) : 1,
         falte: 0,
         bog: bog * R.v(0.7, 1.3),
         drall: R.um(0, 0.25),

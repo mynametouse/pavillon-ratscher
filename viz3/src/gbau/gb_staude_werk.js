@@ -3,6 +3,7 @@
 // picture its models use that were not handed out yet. Runs in the worker lazy/stauden.js – nothing of it holds up a frame –, or, where there is no
 // worker, piece by piece on the page.
 //   GBSTAUDEWERK.mach({ nr, art, tag, w, h, ob, nah })   → { nr, art, tag, leer } | { …, zellen, modelle, karten }
+//   GBSTAUDEWERK.mach({ nur: [cells] })                  → { zellen } only pictures
 //   GBSTAUDEWERK.last(r)                                 the buffers of an answer (to hand over instead of copying)
 import { GBSTAUDEKIT as K } from './gb_staude_kit.js';
 import { GBSTAUDEBAU as SB } from './gb_staude_bau.js';
@@ -29,6 +30,15 @@ export const GBSTAUDEWERK = (() => {
   }
   const GAB = new Set();
   function mach(o) {
+    // only pictures: the cells a cut stalk needs (GBSTAUDE.stiel)
+    if (o.nur) {
+      const zellen = o.nur.filter(z => !GAB.has(z));
+      for (const z of zellen) {
+        ATLAS.male(z);
+        GAB.add(z);
+      }
+      return { nr: o.nr, zellen: zellen.map(stueck) };
+    }
     const A = SB.ARTEN[SB.kennt(o.art)],
       r = { nr: o.nr, art: o.art, tag: o.tag, leer: true };
     if (!A) return r;
@@ -61,8 +71,9 @@ export const GBSTAUDEWERK = (() => {
           { w: o.w, h: o.h },
           { w: o.ob, h: o.ob, oben: true },
         ]) {
+          if (q.oben && !o.bunt && v !== 1) continue; // one look from above for all, unless their flowers differ in colour
           const m = M[v] || M.find(Boolean);
-          r.karten.push(Object.assign({ w: q.w, h: q.h }, SK.bild(m, Object.assign({ mx, my }, q))));
+          r.karten.push(Object.assign({ v, oben: !!q.oben, w: q.w, h: q.h }, SK.bild(m, Object.assign({ mx, my }, q))));
         }
     }
     return r;

@@ -43,7 +43,7 @@ export const GBSTAUDE = (() => {
   };
   const { min, max, floor, hypot, sin, cos, sqrt, round, abs } = Math;
   // metres from the eye: [fine … coarse] a band, [near … cards] a band – by the render tier; „schnell“ has cards only
-  const WEITE = { hoch: [2.6, 3.2, 8, 9.6], mittel: [2.0, 2.6, 7, 8.4], schnell: null };
+  const WEITE = { hoch: [2.5, 2.9, 8, 9.2], mittel: [2.1, 2.5, 7, 8.2], schnell: null };
   const TRIS = 60000,
     NV = 90000, // corners and indices of the near net
     NI = 270000,
@@ -59,8 +59,8 @@ export const GBSTAUDE = (() => {
   // ------------------------------------------------ pictures ------------------------------------------------
   const TX = {};
   // an empty picture on the graphics chip that is filled piece by piece
-  function leer(n, srgb, name) {
-    const t = new THREE.DataTexture(null, n, n, THREE.RGBAFormat, THREE.UnsignedByteType);
+  function leer(w, h, srgb, name) {
+    const t = new THREE.DataTexture(null, w, h, THREE.RGBAFormat, THREE.UnsignedByteType);
     t.source.dataReady = false;
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     t.magFilter = THREE.LinearFilter;
@@ -73,10 +73,10 @@ export const GBSTAUDE = (() => {
   }
   function bilder() {
     if (TX.blatt) return TX;
-    TX.blatt = leer(KIT.ATLAS.n, true, 'stauden-blatt');
-    TX.blattN = leer(KIT.ATLAS.n / 2, false, 'stauden-blatt-n');
-    TX.karte = leer(2048, true, 'stauden-karte');
-    TX.karteN = leer(1024, false, 'stauden-karte-n');
+    TX.blatt = leer(KIT.ATLAS.n, KIT.ATLAS.m, true, 'stauden-blatt');
+    TX.blattN = leer(KIT.ATLAS.n / 2, KIT.ATLAS.m / 2, false, 'stauden-blatt-n');
+    TX.karte = leer(2048, 2048, true, 'stauden-karte');
+    TX.karteN = leer(1024, 1024, false, 'stauden-karte-n');
     return TX;
   }
   function lade(t, x, y, w, h, px) {
@@ -100,10 +100,21 @@ export const GBSTAUDE = (() => {
       }
   }
 
+  let mipsUm = 0;
+  function mipsBald() {
+    if (mipsUm) return;
+    mipsUm = 1;
+    Promise.resolve().then(() => {
+      mipsUm = 0;
+      mips();
+      markDirty();
+    });
+  }
+
   // ------------------------------------------------ the shader ------------------------------------------------
   const U = {
     uAuge: { value: new THREE.Vector3(0, 1e6, 0) },
-    uNah: { value: new THREE.Vector4(2, 2.6, 7, 8.4) },
+    uNah: { value: new THREE.Vector4(2, 2.4, 7, 8) },
     uBereit: { value: new Array(NA).fill(0) },
   };
   // the garden's wind (wetter/wx_wind.js stands further down in the load order: asked for when the shader is made, as gb_gruen_3d.js does)
@@ -129,7 +140,7 @@ export const GBSTAUDE = (() => {
   #else
     mat4 stM = modelViewMatrix, stW = modelMatrix;
   #endif
-  if ( zusatz.y != 0.0 ) {
+  if ( uKarte < 0.5 && zusatz.y != 0.0 ) {
     float s2 = dot( stM[ 0 ].xyz, stM[ 0 ].xyz );
     mat3 zur = transpose( mat3( stM ) );
     vec3 vd = isPerspectiveMatrix( projectionMatrix ) ? normalize( - ( zur * stM[ 3 ].xyz ) / s2 - position ) : normalize( zur * vec3( 0.0, 0.0, 1.0 ) );
@@ -139,32 +150,33 @@ export const GBSTAUDE = (() => {
     stSeite = sd * zusatz.y * 0.1;
     STNORMAL
   }`;
-  const KOPF_V = `attribute vec4 farbe; attribute vec4 zusatz;
+  const KOPF_V = `attribute vec4 farbe; attribute vec4 zusatz; attribute vec4 fuss;
 uniform float uKarte; uniform float uBereit[ ${NA} ];
-varying vec4 vFa; varying vec4 vZu; varying vec3 vOrt; varying vec3 vNo;
+varying vec4 vFa; varying vec4 vZu; varying vec3 vOrt; varying vec3 vNo; varying vec3 vFu;
 `;
   const ORT = `
   vOrt = ( stW * vec4( transformed, 1.0 ) ).xyz; vNo = mat3( stW ) * normal;
+  vFu = ( stW * vec4( position, 1.0 ) ).xyz + fuss.xyz * 2.0; // (the foot of the plant this corner belongs to: a plant changes as a whole)
   vFa = vec4( farbe.rgb * 2.0, farbe.a ); vZu = zusatz;
   if ( uKarte > 0.5 ) vZu.z = uBereit[ int( zusatz.z + 0.5 ) ];`;
   const WAHL = `uniform float uKarte; uniform vec3 uAuge; uniform vec4 uNah;
-varying vec4 vFa; varying vec4 vZu; varying vec3 vOrt; varying vec3 vNo;
+varying vec4 vFa; varying vec4 vZu; varying vec3 vOrt; varying vec3 vNo; varying vec3 vFu;
 `;
   // which of the two pictures of a plant this pixel shows: the near net and the cards ask the same noise
   const WAHL_BILD = `
   { vec3 stQ = uAuge - vOrt;
-    float stD = length( stQ ), stR = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ), stNah = 1.0 - smoothstep( uNah.z, uNah.w, stD );
+    float stD = uKarte < 0.5 ? distance( uAuge, vFu ) : length( stQ ) + 0.3, stR = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ), stNah = 1.0 - smoothstep( uNah.z, uNah.w, stD );
     if ( uKarte < 0.5 ) {
       float stF = 1.0 - smoothstep( uNah.x, uNah.y, stD );
-      if ( stR >= stNah || ( vZu.w >= 0.0 && ( vZu.z >= 0.0 ? stR >= stF : stR < stF ) ) ) discard;
+      if ( abs( vZu.w ) < 1.5 && ( stR >= stNah || ( vZu.w >= 0.0 && ( vZu.z >= 0.0 ? stR >= stF : stR < stF ) ) ) ) discard;
     } else {
-      float stS = abs( dot( stQ, normalize( vNo ) ) ) / stD;
+      float stS = abs( dot( stQ, normalize( vNo ) ) ) / length( stQ );
       if ( stR < stNah * vZu.z || stR >= ( vZu.w > 0.5 ? smoothstep( 0.3, 0.62, stS ) : smoothstep( 0.08, 0.34, stS ) ) ) discard;
     } }`;
   const WAHL_TIEFE = `
-  { float stD = distance( uAuge, vOrt );
+  { float stD = uKarte < 0.5 ? distance( uAuge, vFu ) : distance( uAuge, vOrt ) + 0.3;
     bool stN = stD < 0.5 * ( uNah.z + uNah.w );
-    if ( uKarte < 0.5 ? ( ! stN || ( vZu.w >= 0.0 && ( vZu.z >= 0.0 ) != ( stD < 0.5 * ( uNah.x + uNah.y ) ) ) ) : ( stN && vZu.z > 0.5 ) ) discard; }`;
+    if ( uKarte < 0.5 ? ( abs( vZu.w ) < 1.5 && ( ! stN || ( vZu.w >= 0.0 && ( vZu.z >= 0.0 ) != ( stD < 0.5 * ( uNah.x + uNah.y ) ) ) ) ) : ( stN && vZu.z > 0.5 ) ) discard; }`;
   // the leaves' own light: what falls on their other side comes through, warmer and greener than it went in; deep in the plant little sky
   const LICHT = `
 float stAO = 1.0, stGl = 0.4; vec3 stDurch = vec3( 0.0 );
@@ -225,7 +237,7 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
   vec4 stN = texture2D( normalMap, vNormalMapUv );
   stAO = uKarte > 0.5 ? stN.a : vFa.a; stGl = uKarte > 0.5 ? 0.3 : stN.a * min( 1.0, abs( vZu.z ) );
   diffuseColor.rgb *= vFa.rgb;
-  stDurch = pow( diffuseColor.rgb, vec3( 0.82 ) ) * vec3( 0.95, 1.05, 0.5 ) * stN.b * ( uKarte > 0.5 ? 0.6 : 0.75 * min( 1.0, abs( vZu.w ) ) );`
+  stDurch = pow( diffuseColor.rgb, vec3( 0.82 ) ) * vec3( 0.95, 1.05, 0.5 ) * stN.b * ( uKarte > 0.5 ? 0.6 : 0.75 * min( 1.0, abs( vZu.w ) > 1.5 ? vZu.w - 2.0 : abs( vZu.w ) ) );`
           )
           // small in the distance the pictures' cover thins out: it is kept
           .replace(
@@ -288,77 +300,98 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
   // key (kind, and whether for today or for another day the planner shows) → { i: its number, art, soll: the day asked for, ist: the day it shows,
   // P: [{ s: place of the side picture, o: of the one from above } × 3], M: { v: { f: fine, g: coarse } }, bereit, ver }
   const ART = new Map();
-  let nr = 1;
   const woche = tag => max(1, min(365, floor((tag - 1) / 7) * 7 + 4));
   const kennt = art => !!SB.kennt(art);
-  // places in the picture of the cards: rows of about the same height (64 … 1024 px of the lower half first, then right of the old atlas)
-  const REIHEN = [];
+  // places in the picture of the cards: rows of about the same height; what a kind no longer in the garden gave back is taken first
+  const REIHEN = [],
+    LEER = [];
   let frei = 0;
   function platz(w, h) {
+    let b = -1;
+    LEER.forEach((l, i) => {
+      if (l.w >= w && l.h >= h && l.w * l.h <= w * h * 1.7 && (b < 0 || l.w * l.h < LEER[b].w * LEER[b].h)) b = i;
+    });
+    if (b >= 0) {
+      const l = LEER.splice(b, 1)[0];
+      return { x: l.x, y: l.y, w, h, von: l };
+    }
     const B = w + 16,
       H = h + 16;
     let q = null;
-    for (const r of REIHEN) if (r.h >= H && r.h <= H * 1.45 && r.x + B <= r.x1 && (!q || r.h < q.h)) q = r;
-    if (!q) {
-      // a new row
-      if (frei + H <= 1024) {
-        q = { x: 0, x1: 2048, y: frei, h: H };
+    for (const eng of [1.25, 9]) {
+      for (const r of REIHEN) if (r.h >= H && r.h <= H * eng && r.x + B <= 2048 && (!q || r.h < q.h)) q = r;
+      if (q) break;
+      if (frei + H <= 2048) {
+        REIHEN.push((q = { x: 0, y: frei, h: H }));
         frei += H;
-      } else if (frei < 1024) {
-        frei = 1024;
-        return platz(w, h);
-      } else if (frei + H <= 2048) {
-        q = { x: 1024, x1: 2048, y: frei, h: H };
-        frei += H;
-      } else {
-        for (const r of REIHEN) if (r.h >= H && r.x + B <= r.x1 && (!q || r.h < q.h)) q = r;
-        if (!q) return null;
-        const p2 = { x: q.x + 8, y: q.y + 8, w, h };
-        q.x += B;
-        return p2;
+        break;
       }
-      REIHEN.push(q);
     }
+    if (!q) return null;
     const p = { x: q.x + 8, y: q.y + 8, w, h };
     q.x += B;
     return p;
   }
+  // the places of kinds nobody shows any more
+  function raeume() {
+    const da = new Set(),
+      jetzt = performance.now();
+    for (const me of quellen()) for (const e of me.geometry.userData.stauden) da.add(e.E);
+    let n = 0;
+    for (const [k, E] of [...ART])
+      if (!da.has(E) && jetzt - E.zuletzt > 4000 && E !== laeuft && !WARTET.includes(E)) {
+        for (const p of new Set(E.P.flatMap(q => [q.s, q.o]))) LEER.push(p.von || p);
+        ART.delete(k);
+        U.uBereit.value[E.i] = 0;
+        NUMMERN.push(E.i);
+        n++;
+      }
+    return n;
+  }
+  const NUMMERN = Array.from({ length: NA - 1 }, (_, i) => NA - 1 - i);
+  function plaetze(A, mx, my) {
+    for (const dichte of [1, 0.75, 0.55, 0.4]) {
+      // pixels: at eight metres a plant one metre tall is a hundred of them on the screen; „schnell“ sees its cards from close by
+      const k = min(288 / (2 * mx), 320 / my, RENDER.tier === 'schnell' ? 400 : 270) * dichte,
+        w = max(16, round((2 * mx * k) / 8) * 8),
+        h = max(16, round((my * k) / 8) * 8),
+        o = max(24, min(144, round((2 * mx * k * 0.7) / 8) * 8)),
+        P = [];
+      let ob = null;
+      for (let v = 0; v < 3; v++) {
+        const a = platz(w, h);
+        // (from above the variants differ only where their flowers differ in colour)
+        if (!ob || A.bunt) ob = platz(o, o);
+        if (!a || !ob) {
+          if (a) LEER.push(a.von || a);
+          for (const p of new Set(P.flatMap(q => [q.s, q.o]))) LEER.push(p.von || p);
+          P.length = 0;
+          break;
+        }
+        P.push({ s: a, o: ob });
+      }
+      if (P.length) return P;
+    }
+    return null;
+  }
   function art(id, tag, andere) {
-    const key = SB.kennt(id) + (andere ? '#' : '');
+    const kn = SB.kennt(id),
+      key = kn + (andere ? '#' : '');
     let E = ART.get(key);
     if (!E) {
-      if (nr >= NA) return null;
-      const A = SB.ARTEN[SB.kennt(id)],
+      const A = SB.ARTEN[kn],
         [mx, my] = A.rahmen;
-      let P = null;
-      for (const dichte of [1, 0.72, 0.5]) {
-        // pixels: as many to the metre as fit into 288 × 320
-        const k = min(288 / (2 * mx), 320 / my, 900) * dichte * (RENDER.tier === 'schnell' ? 1.25 : 1),
-          w = max(16, round((2 * mx * k) / 8) * 8),
-          h = max(16, round((my * k) / 8) * 8),
-          o = max(32, min(144, round((2 * mx * k * 0.7) / 8) * 8)),
-          m = [frei, REIHEN.map(r => r.x), REIHEN.length];
-        P = [];
-        for (let v = 0; v < 3 && P; v++) {
-          const a = platz(w, h),
-            b = a && platz(o, o);
-          if (b) P.push({ s: a, o: b });
-          else P = null;
-        }
-        if (P) break;
-        // taken back, tried again smaller
-        frei = m[0];
-        REIHEN.length = m[2];
-        m[1].forEach((x, i) => (REIHEN[i].x = x));
-      }
+      let P = NUMMERN.length ? plaetze(A, mx, my) : null;
+      if (!P && raeume()) P = plaetze(A, mx, my);
       if (!P) {
         S.voll++;
         return null;
       }
-      E = { key, i: nr++, art: SB.kennt(id), A, mx, my, P, soll: 0, ist: 0, M: {}, bereit: false, ver: 0 };
+      E = { key, i: NUMMERN.pop(), art: kn, A, mx, my, P, soll: 0, ist: 0, M: {}, bereit: false, ver: 0, zuletzt: 0 };
       ART.set(key, E);
       S.arten = ART.size;
     }
+    E.zuletzt = performance.now();
     const w = woche(tag);
     if (E.soll !== w) {
       E.soll = w;
@@ -366,12 +399,30 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
     }
     return E;
   }
+  // a picture of the older kind (gb_karten.js: a drawing of beete.png) on the same sheet: its place, filled once
+  const ALTE = new Map();
+  function altesBild(key, w, h, mache) {
+    let p = ALTE.get(key);
+    if (p) return p;
+    p = platz(w, h);
+    if (!p) {
+      S.voll++;
+      return null;
+    }
+    const [px, nx] = mache();
+    lade(bilder().karte, p.x, p.y, w, h, px);
+    lade(TX.karteN, p.x >> 1, p.y >> 1, w >> 1, h >> 1, nx);
+    mipsBald();
+    ALTE.set(key, p);
+    return p;
+  }
 
   // ------------------------------------------------ the worker ------------------------------------------------
   let W = null,
     laeuft = null;
   const WARTET = [],
-    HORCHT = [];
+    HORCHT = [],
+    DA = new Set(); // cells of the leaves' picture that are on the graphics chip
   function werk() {
     if (W !== null) return W;
     W = false;
@@ -401,8 +452,10 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
   function weiter() {
     if (laeuft || !WARTET.length) return;
     const E = (laeuft = WARTET.shift()),
-      p = E.P[0],
-      o = { nr: E.i, key: E.key, art: E.art, tag: E.soll, w: p.s.w, h: p.s.h, ob: p.o.w };
+      p = E.P && E.P[0],
+      o = E.nur
+        ? { nur: E.nur }
+        : { nr: E.i, key: E.key, art: E.art, tag: E.soll, w: p.s.w, h: p.s.h, ob: p.o.w, bunt: E.P[1].o !== p.o };
     if (werk()) W.postMessage(o);
     else
       setTimeout(() => {
@@ -418,17 +471,33 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
     laeuft = null;
     if (E && r.fehler) {
       S.fehler = r.fehler;
-      console.warn('Stauden:', E.art, r.fehler);
+      console.warn('Stauden:', E.art || E.nur, r.fehler);
     } else if (E) {
       const T = bilder();
       S.werkMs += r.ms || 0;
       for (const z of r.zellen || []) {
         lade(T.blatt, z.x, z.y, z.w, z.h, z.px);
         lade(T.blattN, z.x >> 1, z.y >> 1, z.w >> 1, z.h >> 1, z.nx);
+        DA.add(z.name);
       }
+      if (E.nur) mips();
+      else nimm(E, r, T);
+      neuGewaehlt = true;
+      markDirty(true);
+    }
+    S.offen = WARTET.length + (laeuft ? 1 : 0);
+    weiter();
+    if (!laeuft && !WARTET.length) {
+      waehle(true);
+      for (const f of HORCHT.splice(0)) f(true);
+    }
+  }
+  // the models and pictures of a kind have come
+  function nimm(E, r, T) {
+    {
       if (r.karten)
-        r.karten.forEach((b, j) => {
-          const p = E.P[floor(j / 2)][j % 2 ? 'o' : 's'];
+        r.karten.forEach(b => {
+          const p = E.P[b.v][b.oben ? 'o' : 's'];
           lade(T.karte, p.x, p.y, b.w, b.h, b.px);
           lade(T.karteN, p.x >> 1, p.y >> 1, b.w >> 1, b.h >> 1, b.nx);
         });
@@ -441,14 +510,6 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
       if (!E.bereit) S.bereit++;
       E.bereit = true;
       if (E.soll !== E.ist && !WARTET.includes(E)) WARTET.push(E);
-      neuGewaehlt = true;
-      markDirty(true);
-    }
-    S.offen = WARTET.length + (laeuft ? 1 : 0);
-    weiter();
-    if (!laeuft && !WARTET.length) {
-      waehle(true);
-      for (const f of HORCHT.splice(0)) f(true);
     }
   }
   const fertig = () => (laeuft || WARTET.length ? new Promise(f => HORCHT.push(f)) : Promise.resolve(true));
@@ -567,6 +628,7 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
     PUF.uv = new Uint16Array(NV * 2);
     PUF.far = new Uint8Array(NV * 4);
     PUF.zus = new Int16Array(NV * 4);
+    PUF.fuss = new Int8Array(NV * 4);
     PUF.idx = new Uint32Array(NI);
     // one speck under the ground keeps the programs warm (compiled with everything else while the page loads)
     PUF.pos.set([0, -60, 0, 0.01, -60, 0, 0, -60, 0.01]);
@@ -577,6 +639,7 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
     g.setAttribute('uv', new THREE.BufferAttribute(PUF.uv, 2, true));
     g.setAttribute('farbe', new THREE.BufferAttribute(PUF.far, 4, true));
     g.setAttribute('zusatz', new THREE.BufferAttribute(PUF.zus, 4, true));
+    g.setAttribute('fuss', new THREE.BufferAttribute(PUF.fuss, 4, true));
     g.setIndex(new THREE.BufferAttribute(PUF.idx, 1));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
     g.setDrawRange(0, 3);
@@ -729,7 +792,8 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
   }
   // one plant's corners at its place; art3: 0 the fine model, 1 the coarse one, 2 either (the other is missing)
   function schreib(q, p, M, art3) {
-    const { pos, nor, uv, far, zus, idx } = PUF,
+    const { pos, nor, uv, far, zus, fuss, idx } = PUF,
+      f8 = v => max(-127, min(127, round(v * 63.5))),
       { X, Y, Z, s, t } = p,
       n = M.n;
     for (let i = 0, o = q.v0; i < n; i++, o++) {
@@ -742,6 +806,9 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
       pos[o * 3] = p.x + X[0] * a + Y[0] * b + Z[0] * c;
       pos[o * 3 + 1] = p.y + X[1] * a + Y[1] * b + Z[1] * c;
       pos[o * 3 + 2] = p.z + X[2] * a + Y[2] * b + Z[2] * c;
+      fuss[o * 4] = f8(p.x - pos[o * 3]);
+      fuss[o * 4 + 1] = f8(p.y - pos[o * 3 + 1]);
+      fuss[o * 4 + 2] = f8(p.z - pos[o * 3 + 2]);
       nor[o * 4] = X[0] * e + Y[0] * f + Z[0] * g;
       nor[o * 4 + 1] = X[1] * e + Y[1] * f + Z[1] * g;
       nor[o * 4 + 2] = X[2] * e + Y[2] * f + Z[2] * g;
@@ -759,13 +826,26 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
     for (let i = 0; i < ni; i++) idx[q.i0 + i] = ix[i] + q.v0;
     if (q.ni > ni) idx.fill(0, q.i0 + ni, q.i0 + q.ni);
     const G = NETZ.geometry;
-    for (const k of ['position', 'normal', 'uv', 'farbe', 'zusatz']) {
+    for (const k of ['position', 'normal', 'uv', 'farbe', 'zusatz', 'fuss']) {
       const at = G.attributes[k];
       at.addUpdateRange(q.v0 * at.itemSize, n * at.itemSize);
       at.needsUpdate = true;
     }
     G.index.addUpdateRange(q.i0, q.ni);
     G.index.needsUpdate = true;
+  }
+  // the two bands of noise: open while the eye moves (a plant changes softly), closed while it rests (no dots in the still picture)
+  let BAND4 = [0, 0.001, 0, 0.001],
+    offenK = 0;
+  function baender() {
+    const [a, b, c, d] = BAND4,
+      k = max(0.004, offenK);
+    U.uNah.value.set(
+      (a + b) / 2 - ((b - a) / 2) * k,
+      (a + b) / 2 + ((b - a) / 2) * k,
+      (c + d) / 2 - ((d - c) / 2) * k,
+      (c + d) / 2 + ((d - c) / 2) * k
+    );
   }
   const ORT0 = new THREE.Vector3(1e9, 0, 0);
   let tierWar = '',
@@ -793,7 +873,7 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
           const p = Q.P[i];
           if (!p.E.bereit) continue;
           const dx = p.x - c.x,
-            dy = p.y + 0.3 - c.y,
+            dy = p.y - c.y,
             dz = p.z - c.z,
             d = sqrt(dx * dx + dy * dy + dz * dz);
           if (d < w[3] + 1) L.push([d, p, Q.uid + ':' + i + ':' + p.E.ver]);
@@ -844,12 +924,10 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
         anders++;
       }
     NETZ.geometry.setDrawRange(0, endeI);
-    U.uNah.value.set(
-      w ? min(w[0], grenze) : 0,
-      w ? min(w[1], grenze) : 0.001,
-      w ? max(0.6, min(w[2], grenze - 1)) : 0,
-      w ? grenze : 0.001
-    );
+    BAND4 = w
+      ? [min(w[0], grenze - 0.2), min(w[1], grenze), max(0.6, min(w[2], grenze - 1)), grenze]
+      : [0, 0.001, 0, 0.001];
+    baender();
     for (const E of ART.values()) U.uBereit.value[E.i] = w && E.bereit ? 1 : 0;
     S.nah = L.length;
     S.tris = tris;
@@ -885,13 +963,22 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
   };
   // the sun's shadow of the near plants once the eye rests (a new map costs a frame: never while walking)
   const RUHE = new THREE.Vector3();
-  KERN.tick(() => {
-    if (!schattenUm) return;
+  let bewegt = -1e9;
+  KERN.tick(dt => {
+    if (!ART.size) return;
     const jetzt = performance.now();
     if (cam.position.distanceToSquared(RUHE) > 1e-4) {
       RUHE.copy(cam.position);
-      schattenUm = max(schattenUm, jetzt + 250);
+      bewegt = jetzt;
     }
+    const auf = jetzt - bewegt < 180;
+    if (offenK !== (auf ? 1 : 0)) {
+      offenK = auf ? 1 : max(0, offenK - (dt || 0.016) / 0.3);
+      baender();
+      if (S.nah) markDirty();
+    }
+    if (!schattenUm) return;
+    if (auf) schattenUm = max(schattenUm, jetzt + 250);
     if (jetzt > schattenUm) {
       schattenUm = 0;
       markDirty(true);
@@ -910,7 +997,7 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
       far[i * 4 + 3] = M.far[i * 4 + 3];
       zus[i * 4 + 1] = M.zus[i * 4 + 1] * 10;
       zus[i * 4 + 2] = 0.02 + 0.98 * min(1, M.zus[i * 4 + 2]);
-      zus[i * 4 + 3] = -(0.02 + 0.98 * min(1, M.zus[i * 4 + 3]));
+      zus[i * 4 + 3] = 2 + min(1, M.zus[i * 4 + 3]); // (2 …: always drawn, wherever the eye is)
     }
     g.setAttribute('position', new THREE.BufferAttribute(M.pos.slice(), 3));
     g.setAttribute('normal', new THREE.BufferAttribute(M.nor.slice(), 3));
@@ -921,10 +1008,23 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
     g.userData.blueten = M.blueten.map(b => Object.assign({}, b));
     return g;
   }
+  // a cut stalk; its pictures come with the next answer of the worker if they are not there yet
+  function stiel(art, k = 0, o = {}) {
+    const M = SB.stiel(art, k, o.l || 0);
+    if (!M) return null;
+    nahNetz();
+    const fehlt = M.zellen.filter(z => !DA.has(z));
+    if (fehlt.length) auftrag({ nur: fehlt });
+    const geo = alsGeo(M);
+    for (const b of geo.userData.blueten) b.art = art;
+    return { geo, mat: nahMaterial(), l: M.hoch, blueten: geo.userData.blueten };
+  }
   return {
     S,
     U,
     kennt,
+    stiel,
+    STIELE: SB.STIELE,
     geo,
     fuege,
     netz,
@@ -942,6 +1042,7 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
     lade,
     mips,
     bilder,
+    altesBild,
     netzBereit: nahNetz,
     get netzNah() {
       return NETZ;

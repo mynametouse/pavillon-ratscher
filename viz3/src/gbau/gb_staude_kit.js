@@ -272,7 +272,8 @@ export const GBSTAUDEKIT = (() => {
     lineal: t => min(1, pow(t * 9, 0.6)) * pow(max(0, 1 - pow(t, 5)), 0.6), // a strap with a blunt tip
     halm: t => min(1, 0.72 + t * 1.2) * pow(max(0, 1 - pow(t, 2.6)), 0.75), // a blade of grass
     zunge: t => min(1, 0.32 + pow(t, 0.8) * 1.05) * pow(max(0, 1 - pow(t, 7)), 0.5), // a petal: narrow foot, broad blunt tip
-    herz: t => (t < 0.1 ? 0.5 + t * 5 : pow(max(0, 1 - pow((t - 0.1) / 0.9, 1.55)), 0.72)),
+    herz: t => (t < 0.15 ? pow(t / 0.15, 0.5) : pow(max(0, 1 - pow((t - 0.15) / 0.85, 1.6)), 0.72)), // a heart: broadest just above its round foot
+    bluete: t => pow(sin(PI * pow(0.06 + 0.94 * t, 1.4) * 0.95), 0.6) * pow(max(0, 1 - pow(t, 9)), 0.5), // a petal of a dish: narrow foot, round end
   };
   // teeth along the margin: n on a side, tief how deep; haken: leaning to the tip
   const zahn =
@@ -360,12 +361,14 @@ export const GBSTAUDEKIT = (() => {
   };
 
   // ------------------------------------------------ the big picture ------------------------------------------------
-  const NX = 2048,
+  const NX = 2048, // the big picture: width, height
+    NY = 3072,
     RAND = 8, // clear pixels round a cell (cells lie on a grid of 8): the smaller pictures of the distance do not mix neighbours
     CELLS = new Map(); // name → { w, h, mal, x, y, ok, st }
   let gepackt = false;
   const ATLAS = {
     n: NX,
+    m: NY,
     px: null,
     nx: null,
     klein: null, // px at a half, a quarter, an eighth – for the pictures of the distance (gb_staude_karte.js)
@@ -397,7 +400,7 @@ export const GBSTAUDEKIT = (() => {
         x += w;
         zh = max(zh, h);
       }
-      ATLAS.voll = (y + zh) / NX;
+      ATLAS.voll = (y + zh) / NY;
       gepackt = true;
     },
     voll: 0,
@@ -410,7 +413,7 @@ export const GBSTAUDEKIT = (() => {
     // u0, v0, u1, v1 of a cell
     uv(name) {
       const c = ATLAS.zelle(name);
-      return [c.x / NX, c.y / NX, (c.x + c.w) / NX, (c.y + c.h) / NX];
+      return [c.x / NX, c.y / NY, (c.x + c.w) / NX, (c.y + c.h) / NY];
     },
     fehlt: names => names.filter(n => !ATLAS.zelle(n).ok),
     // paints one cell (a few milliseconds)
@@ -418,9 +421,9 @@ export const GBSTAUDEKIT = (() => {
       const c = ATLAS.zelle(name);
       if (c.ok) return false;
       if (!ATLAS.px) {
-        ATLAS.px = new Uint8Array(NX * NX * 4);
-        ATLAS.nx = new Uint8Array((NX / 2) * (NX / 2) * 4);
-        ATLAS.klein = [1, 2, 3].map(l => new Uint8Array((NX >> l) * (NX >> l) * 4));
+        ATLAS.px = new Uint8Array(NX * NY * 4);
+        ATLAS.nx = new Uint8Array((NX / 2) * (NY / 2) * 4);
+        ATLAS.klein = [1, 2, 3].map(l => new Uint8Array((NX >> l) * (NY >> l) * 4));
         for (let i = 0; i < ATLAS.nx.length; i += 4) {
           ATLAS.nx[i] = ATLAS.nx[i + 1] = 128;
           ATLAS.nx[i + 2] = 90;

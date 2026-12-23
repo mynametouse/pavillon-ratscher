@@ -72,7 +72,7 @@ const t0 = Date.now();
 // ---- the plants ----
 const PFL = [];
 if (nurAtlas) {
-  const L = [...new Set(arten.flatMap(([a]) => SB.ARTEN[a].zellen))].map(n => {
+  const L = [...new Set(arten.flatMap(([a]) => (SB.ARTEN[a] ? ['bluete', 'samen', 'knospe'].flatMap(st => SB.modell(a, 0, { stufe: st }, 1).zellen) : [a])))].map(n => {
     const t = Date.now();
     ATLAS.male(n);
     const c = ATLAS.zelle(n);
@@ -133,17 +133,18 @@ const zellen = new Set(PFL.flatMap(p => p.m.zellen));
 for (const z of zellen) ATLAS.male(z);
 console.log('gemalt', zellen.size, 'Zellen', Date.now() - t0, 'ms');
 // ---- the pictures in all sizes ----
-const MIP = [{ n: N, px: ATLAS.px }],
-  NIP = [{ n: N / 2, px: ATLAS.nx }],
-  halb = ({ n, px }) => {
+const MIP = [{ n: N, h: ATLAS.m, px: ATLAS.px }],
+  NIP = [{ n: N / 2, h: ATLAS.m / 2, px: ATLAS.nx }],
+  halb = ({ n, h, px }) => {
     const m = n >> 1,
-      o = new Uint8Array(m * m * 4);
-    for (let y = 0; y < m; y++)
+      hh = h >> 1,
+      o = new Uint8Array(m * hh * 4);
+    for (let y = 0; y < hh; y++)
       for (let x = 0; x < m; x++) {
         const i = (y * 2 * n + x * 2) * 4;
         for (let j = 0; j < 4; j++) o[(y * m + x) * 4 + j] = (px[i + j] + px[i + 4 + j] + px[i + n * 4 + j] + px[i + n * 4 + 4 + j] + 2) >> 2;
       }
-    return { n: m, px: o };
+    return { n: m, h: hh, px: o };
   };
 for (let i = 0; i < 7; i++) MIP.push(halb(MIP[i]));
 for (let i = 0; i < 6; i++) NIP.push(halb(NIP[i]));
@@ -153,7 +154,7 @@ function tex(M, lod, u, v, srgb) {
   const L = M[Math.max(0, Math.min(M.length - 1, Math.round(lod)))],
     n = L.n,
     x = u * n - 0.5,
-    y = v * n - 0.5,
+    y = v * L.h - 0.5,
     x0 = Math.floor(x),
     y0 = Math.floor(y),
     fx = x - x0,
@@ -161,7 +162,7 @@ function tex(M, lod, u, v, srgb) {
   T4[0] = T4[1] = T4[2] = T4[3] = 0;
   for (let k = 0; k < 4; k++) {
     const X = (x0 + (k & 1)) & (n - 1),
-      Y = (y0 + (k >> 1)) & (n - 1),
+      Y = Math.min(L.h - 1, Math.max(0, y0 + (k >> 1))),
       w = (k & 1 ? fx : 1 - fx) * (k >> 1 ? fy : 1 - fy),
       i = (Y * n + X) * 4;
     for (let j = 0; j < 3; j++) T4[j] += (srgb ? LIN[L.px[i + j]] : L.px[i + j] / 255) * w;
@@ -235,8 +236,8 @@ function szene(cam, w, h, fn) {
       if (x1 < x0 || y1 < y0) continue;
       // the picture's size on the screen → which of its smaller copies
       const ua = m.uv[a * 2] * N,
-        va = m.uv[a * 2 + 1] * N,
-        tA = Math.abs((m.uv[b * 2] * N - ua) * (m.uv[d * 2 + 1] * N - va) - (m.uv[d * 2] * N - ua) * (m.uv[b * 2 + 1] * N - va)),
+        va = m.uv[a * 2 + 1] * ATLAS.m,
+        tA = Math.abs((m.uv[b * 2] * N - ua) * (m.uv[d * 2 + 1] * ATLAS.m - va) - (m.uv[d * 2] * N - ua) * (m.uv[b * 2 + 1] * ATLAS.m - va)),
         lod = 0.5 * Math.log2(Math.max(1e-6, tA / Math.abs(A))) + 0.0;
       for (let y = y0; y <= y1; y++)
         for (let x = x0; x <= x1; x++) {

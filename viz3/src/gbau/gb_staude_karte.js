@@ -24,6 +24,7 @@ export const GBSTAUDEKARTE = (() => {
       Z = new Float32Array(W * H).fill(-1e9),
       C = new Uint8Array(W * H * 8), // r g b set, nx ny through shade
       NXA = ATLAS.n,
+      NYA = ATLAS.m,
       { px, nx, klein } = ATLAS,
       bilder = [px, ...klein];
     // corners: X to the right, Y up in the picture, Z towards the eye
@@ -83,11 +84,11 @@ export const GBSTAUDEKARTE = (() => {
         y1 = min(H - 1, ceil(max(ay, by, dy)));
       if (x1 < x0 || y1 < y0) continue;
       const ua = M.uv[a * 2] * NXA,
-        va = M.uv[a * 2 + 1] * NXA,
+        va = M.uv[a * 2 + 1] * NYA,
         ub = M.uv[b * 2] * NXA,
-        vb = M.uv[b * 2 + 1] * NXA,
+        vb = M.uv[b * 2 + 1] * NYA,
         ud = M.uv[d * 2] * NXA,
-        vd = M.uv[d * 2 + 1] * NXA,
+        vd = M.uv[d * 2 + 1] * NYA,
         tA = abs((ub - ua) * (vd - va) - (ud - ua) * (vb - va)),
         lod = min(3, max(0, round(0.5 * log2(max(1e-6, tA / abs(A))) - 0.3))),
         T = bilder[lod],

@@ -49,4 +49,30 @@ export const GBARTEN = {
   w_boden: { h: 0.14, b: 0.6, bau: 'teppich', gruen: '#7b9148', spitzen: '#97ad57', zeit: { auf: [60, 110], bl: [], ab: [400, 401], wi: 'gruen' }, weich: 0.3 },
   w_rispe: { flach: true, h: 0.72, b: 0.26, bau: 'gras', halme: 16, fuss: 0.03, breit: 0.0042, lang: 0.55, steil: 1.2, bogen: 0.9, gruen: '#5b7d38', spitzen: '#86a052', kopf: 'feder', rispig: true, n: 5, kl: 0.13, kr: 0.026, ueber: 1, neig: 0.34, fb: '#97996a', sc: '#c4ae7c', zeit: { auf: [80, 140], bl: [[140, 185]], sa: [176, 366], ab: [205, 300], wi: 'steht' }, weich: 1.9, dicht: 0.35 },
   w_knaul: { flach: true, h: 0.85, b: 0.3, bau: 'gras', halme: 18, fuss: 0.035, breit: 0.0065, lang: 0.6, steil: 1.12, bogen: 1.1, gruen: '#56783a', spitzen: '#7d9850', kopf: 'feder', aehrig: true, n: 4, kl: 0.07, kr: 0.012, ueber: 1, neig: 0.25, fb: '#8f9a62', sc: '#bfa777', zeit: { auf: [78, 138], bl: [[142, 185]], sa: [176, 366], ab: [205, 300], wi: 'steht' }, weich: 1.7, dicht: 0.35 },
+  // ---- natur-stauden: kinds that are built only by their own kit (gb_staude_d.js, gb_staude_e.js; bau 'eigen'): size and year stand here for the planting ----
+  // at the pond
+  t_iris: { h: 0.95, b: 0.45, bau: 'eigen', zeit: { auf: [85, 140], bl: [[146, 172]], sa: [176, 245], ab: [285, 315], wi: 'weg' } },
+  t_sumpfdotter: { h: 0.3, b: 0.4, bau: 'eigen', zeit: { auf: [66, 104], bl: [[96, 138]], ab: [250, 295], wi: 'weg' } },
+  t_segge: { h: 0.55, b: 0.6, bau: 'eigen', zeit: { auf: [75, 130], bl: [[125, 165]], sa: [165, 230], ab: [400, 401], wi: 'gruen' } },
+  t_kolben: { h: 1.7, b: 0.45, bau: 'eigen', zeit: { auf: [105, 180], bl: [[178, 212]], sa: [206, 366], ab: [285, 325], wi: 'steht' } },
+  t_schilf: { h: 1.9, b: 0.5, bau: 'eigen', zeit: { auf: [108, 192], bl: [[212, 255]], sa: [250, 366], ab: [288, 325], wi: 'steht' } },
+  t_weiderich: { h: 1.1, b: 0.45, bau: 'eigen', zeit: { auf: [105, 170], bl: [[178, 245]], sa: [246, 290], ab: [285, 315], wi: 'weg' } },
+  t_vergiss: { h: 0.25, b: 0.35, bau: 'eigen', zeit: { auf: [88, 125], bl: [[128, 238]], ab: [285, 312], wi: 'weg' } },
+  t_minze: { h: 0.35, b: 0.4, bau: 'eigen', zeit: { auf: [98, 150], bl: [[188, 264]], sa: [264, 290], ab: [285, 312], wi: 'weg' } },
+  t_hechtkraut: { h: 0.6, b: 0.4, bau: 'eigen', zeit: { auf: [118, 162], bl: [[158, 242]], ab: [272, 300], wi: 'weg' } },
+  t_tannenwedel: { h: 0.3, b: 0.3, bau: 'eigen', zeit: { auf: [108, 150], bl: [], ab: [282, 310], wi: 'weg' } },
+  t_pfennig: { h: 0.05, b: 0.45, bau: 'polster', zeit: { auf: [72, 112], bl: [[152, 208]], ab: [400, 401], wi: 'gruen' } },
+  // in the shade
+  farn: { h: 0.7, b: 0.8, bau: 'eigen', zeit: { auf: [108, 158], bl: [], ab: [292, 322], wi: 'weg' } },
+  funkie: { h: 0.5, b: 0.65, bau: 'eigen', zeit: { auf: [115, 158], bl: [[188, 230]], sa: [230, 262], ab: [282, 308], wi: 'weg' } },
+  elfenblume: { h: 0.3, b: 0.45, bau: 'eigen', zeit: { auf: [88, 122], bl: [[106, 138]], ab: [400, 401], wi: 'gruen' } },
+  astilbe: { h: 0.75, b: 0.5, bau: 'eigen', zeit: { auf: [104, 158], bl: [[176, 222]], sa: [222, 366], ab: [285, 315], wi: 'steht' } },
+  salomonssiegel: { h: 0.55, b: 0.5, bau: 'eigen', zeit: { auf: [100, 134], bl: [[130, 160]], ab: [262, 295], wi: 'weg' } },
+  // of the field's edge and the meadow, as single plants (in a meadow the w_… stand)
+  klatschmohn: { h: 0.58, b: 0.25, bau: 'eigen', zeit: { auf: [88, 140], bl: [[142, 206, 0.9]], sa: [186, 236], ab: [222, 252], wi: 'weg' } },
+  kornblume: { h: 0.6, b: 0.25, bau: 'eigen', zeit: { auf: [88, 146], bl: [[146, 226, 0.9]], sa: [212, 252], ab: [236, 264], wi: 'weg' } },
+  rotklee: { h: 0.3, b: 0.3, bau: 'eigen', zeit: { auf: [80, 128], bl: [[136, 264, 0.85]], sa: [240, 285], ab: [286, 314], wi: 'weg' } },
+  // in spring
+  tulpe: { h: 0.4, b: 0.2, bau: 'eigen', zeit: { auf: [74, 106], bl: [[108, 136]], sa: [138, 158], ab: [142, 166], wi: 'weg' } },
+  narzisse: { h: 0.38, b: 0.2, bau: 'eigen', zeit: { auf: [62, 92], bl: [[90, 118]], ab: [138, 166], wi: 'weg' } },
 };
