@@ -250,6 +250,42 @@ export const INSTON = (() => {
       }
     }
   }
+  // ---------------- a moth knocks against the glass of the lamp ----------------
+  function klopfen(r, tiere) {
+    for (const a of tiere) {
+      if (a.id !== 'motte' || !a.stoss || a.stoss === a.stossT) continue;
+      a.stossT = a.stoss;
+      const dx = a.x - ohr.x,
+        dy = a.y - ohr.y,
+        d = Math.hypot(dx, dy, a.z - ohr.z);
+      if (d > 5) continue;
+      const c = r.ctx;
+      if (!S.klopf) {
+        const n = Math.floor(c.sampleRate * 0.05),
+          b = c.createBuffer(1, n, c.sampleRate),
+          q = b.getChannelData(0);
+        for (let i = 0; i < n; i++) {
+          const t = i / c.sampleRate;
+          q[i] =
+            (Math.random() * 2 - 1) * 0.5 * Math.exp(-t * 420) + Math.sin(t * 6.2832 * 1450) * Math.exp(-t * 170) * 0.6;
+        }
+        S.klopf = b;
+      }
+      const s = c.createBufferSource(),
+        g = c.createGain(),
+        p = c.createStereoPanner ? c.createStereoPanner() : null;
+      s.buffer = S.klopf;
+      s.playbackRate.value = 0.85 + Math.random() * 0.5;
+      g.gain.value = 0.028 / (1 + d * d * 0.5);
+      s.connect(g);
+      if (p) {
+        p.pan.value = clamp((dx * ohr.rx + dy * ohr.ry) / (d || 1), -0.9, 0.9);
+        g.connect(p);
+        p.connect(r.amb);
+      } else g.connect(r.amb);
+      s.start();
+    }
+  }
   function schritt(dt, tiere, L, zieht) {
     const r = roh();
     S.an = !!r;
@@ -274,6 +310,7 @@ export const INSTON = (() => {
     S.t += dt;
     hoere();
     stimmen(r, dt, tiere);
+    klopfen(r, tiere);
     summen(r, L, zieht);
   }
   return {

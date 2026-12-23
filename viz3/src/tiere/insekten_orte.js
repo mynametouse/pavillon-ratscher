@@ -15,6 +15,7 @@
 //   INSORTE.blueten(key, im, sp, ze, c, r, farbe)   where the heads of a flower are in its picture (column c, row r of an atlas of sp × ze cells):
 //                                  [{ u, v (0–1, up), b (how wide, share of the cell), oben: 1 the upper edge of a head · 0 its side }]
 //   INSORTE.nester(x, y, r)        [{ x, y, z, n, r, art: 'nest' }] the holes of an insect hotel, the front of a hive
+//   INSORTE.baeume(x, y, r)        places on the crowns of today's trees and shrubs that are in blossom now (garden/laub_jahr.js says which)
 //   INSORTE.ameisen(H, x, y)       a road along the foot of a wall near by: [[x, y], …], or null
 import * as THREE from 'three';
 import { scene } from '../core/head.js';
@@ -482,6 +483,43 @@ export const INSORTE = (() => {
     return L;
   }
 
+  // ---------------- a tree in blossom ----------------
+  // (window.BAUMLISTE: { kind, x, y, h, r, phEnd } as planted, garden/trees.js; LAUBJAHR.jetzt().traegt: what each kind wears today)
+  const BLUETE = { kirsche: 'kirsche', apple: 'apfel', bushB: 'weissdorn', bushC: 'schlehe', bushD: 'liguster' };
+  function baeume(x, y, r) {
+    const L = [],
+      T = window.BAUMLISTE,
+      J = T && window.LAUBJAHR && window.LAUBJAHR.jetzt ? window.LAUBJAHR.jetzt().traegt : null;
+    if (!J) return L;
+    for (const t of T) {
+      if (J[t.kind] !== 'bluete' || (t.phEnd != null && (window.PHASE | 0) >= t.phEnd)) continue;
+      if (hyp(t.x - x, t.y - y) > r + t.r) continue;
+      const g = grund(t.x, t.y),
+        n = t.h > 2.5 ? 42 : 18;
+      for (let i = 0; i < n; i++) {
+        // on the outside of the crown, where one can still see them
+        const a = h01(i, t.x) * 6.283,
+          v = h01(i, t.y, 1),
+          z = t.h > 2.5 ? Math.min(t.h * 0.75, 1.5 + v * 2.6) : t.h * (0.35 + 0.55 * v),
+          q =
+            t.r *
+            (0.7 + 0.24 * h01(i, t.x, 2)) *
+            Math.sqrt(Math.max(0.15, 1 - Math.pow(Math.abs(z / t.h - 0.55) * 1.5, 2)));
+        L.push({
+          x: t.x + Math.cos(a) * q,
+          y: t.y + Math.sin(a) * q,
+          z: g + z,
+          n: [Math.cos(a) * 0.7, Math.sin(a) * 0.7, 0.5],
+          r: 0.008,
+          art: BLUETE[t.kind] || 'apfel',
+          frei: 0,
+        });
+      }
+      if (L.length > 160) break;
+    }
+    return L;
+  }
+
   // ---------------- the foot of a wall ----------------
   function ameisen(H, x, y) {
     let best = null,
@@ -521,6 +559,7 @@ export const INSORTE = (() => {
     busch,
     blueten,
     nester,
+    baeume,
     ameisen,
     spitzen,
     buesche,

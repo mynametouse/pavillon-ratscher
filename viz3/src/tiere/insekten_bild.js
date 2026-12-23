@@ -65,7 +65,7 @@ export const INSBILD = (() => {
       'M0 .48C.3 .5 .6 .54 .74 .62C.78 .74 .66 .9 .46 .94C.24 .95 .08 .8 0 .58Z',
     ],
   };
-  function male(cv) {
+  function* malen(cv) {
     cv.width = cv.height = N;
     const x = cv.getContext('2d', { willReadFrequently: true });
     x.clearRect(0, 0, N, N);
@@ -174,6 +174,7 @@ export const INSBILD = (() => {
       x.lineWidth = lw;
       x.stroke(path(FORM[form][i], w));
     };
+    yield;
     // ---- brimstone: sulphur yellow, an orange dot on each wing; from below a pale green leaf with ribs ----
     falter(
       'zitrone',
@@ -204,6 +205,7 @@ export const INSBILD = (() => {
       },
       'rgba(120,140,60,.55)'
     );
+    yield;
     // ---- peacock: rust red with four eyes; from below nearly black ----
     falter(
       'pfau',
@@ -269,6 +271,7 @@ export const INSBILD = (() => {
       },
       'rgba(0,0,0,.35)'
     );
+    yield;
     // ---- small tortoiseshell: orange, black and yellow patches along the front, a row of blue moons round the edge ----
     const monde = (w, P) => {
       for (const [a, b] of P) {
@@ -339,6 +342,7 @@ export const INSBILD = (() => {
       },
       'rgba(20,12,8,.4)'
     );
+    yield;
     // ---- small white: cream white, a grey tip, black dots; the hind wing yellowish from below ----
     falter(
       'weiss',
@@ -373,6 +377,7 @@ export const INSBILD = (() => {
       },
       'rgba(120,120,80,.45)'
     );
+    yield;
     // ---- common blue: the male from above; from below grey-brown with ringed dots and orange moons ----
     falter(
       'blau',
@@ -445,6 +450,7 @@ export const INSBILD = (() => {
       },
       'rgba(70,60,50,.3)'
     );
+    yield;
     // ---- a moth: brown-grey, two pale wavy lines and a kidney spot ----
     inCell('motte', w => {
       for (const i of [1, 0]) {
@@ -467,6 +473,7 @@ export const INSBILD = (() => {
       }
       schuppen(w, w, 22);
     });
+    yield;
     // ---- the clear wings: a membrane one hardly sees, brown veins ----
     const haut = (r, f, v, mem, vein) =>
       inCell(r, (w, h) => {
@@ -518,6 +525,7 @@ export const INSBILD = (() => {
       'rgba(206,210,210,.22)',
       'rgba(52,46,40,.75)'
     );
+    yield;
     // the smear of a wing too quick to see: a soft fan, denser where the stroke turns round (top and bottom edge)
     inCell('schlag', (w, h) => {
       const im = x.createImageData(w, h);
@@ -539,6 +547,7 @@ export const INSBILD = (() => {
       const [x0, y0] = RECT.schlag;
       x.putImageData(im, x0, y0);
     });
+    yield;
     // ---- dragonflies: long, a net of fine cells, the dark mark near the tip ----
     const libelle = (r, breit, mem, vein, mal, netz) =>
       inCell(r, (w, h) => {
@@ -579,11 +588,18 @@ export const INSBILD = (() => {
       });
     libelle('mosaik', false, 'rgba(206,214,206,.2)', 'rgba(34,28,20,.5)', 'rgba(40,26,16,.95)', 0.5);
     libelle('mosaik_h', true, 'rgba(206,214,206,.2)', 'rgba(34,28,20,.5)', 'rgba(40,26,16,.95)', 0.5);
+    yield;
     libelle('azur', false, 'rgba(214,222,226,.18)', 'rgba(40,40,44,.45)', 'rgba(30,30,34,.9)', 0.4);
     libelle('pracht', true, 'rgba(24,44,92,.93)', 'rgba(70,120,190,.45)', null, 0.5);
 
     // ---------------- the bodies: a strip of 256 × 10 px per kind – along it head (48 px), thorax (64), abdomen (144); down from the back to the belly
-    const col = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)],
+    // (asked for sixty thousand pixels: each colour is taken apart once)
+    const COL = new Map(),
+      col = h => {
+        let c = COL.get(h);
+        if (!c) COL.set(h, (c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))));
+        return c;
+      },
       mix = (a, b, k) => [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * Math.max(0, Math.min(1, k))),
       ss = (a, b, v) => {
         const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
@@ -828,8 +844,9 @@ export const INSBILD = (() => {
       },
     };
     const im = x.createImageData(256, ZH);
-    KOERPER.forEach((k, r) => {
-      const f = K[k];
+    for (let r = 0; r < KOERPER.length; r++) {
+      yield;
+      const f = K[KOERPER[r]];
       for (let j = 0; j < ZH; j++)
         for (let i = 0; i < 256; i++) {
           const p = i < 48 ? 0 : i < 112 ? 1 : 2,
@@ -840,9 +857,16 @@ export const INSBILD = (() => {
           im.data[o + 3] = 255;
         }
       x.putImageData(im, (r % 2) * 256, 384 + (r >> 1) * ZH);
-    });
+    }
     return cv;
   }
+  const ganz = g => {
+      for (;;) {
+        const q = g.next();
+        if (q.done) return q.value;
+      }
+    },
+    male = cv => ganz(malen(cv));
   const ZH = 10; // how high a strip is (px)
   const KOERPER = [
     'biene',
@@ -1528,10 +1552,11 @@ void main() {
 
   // the picture as data, its colours not multiplied by their cover (a browser does that before the screen's curve is taken off: a clear wing
   // came out five times too dark), and under the clear pixels the mean colour of their wing, so that no edge turns dark in the smaller pictures
-  function daten(cv) {
+  function* daten(cv) {
     const im = cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, N, N),
       d = new Uint8Array(im.data.buffer.slice(0));
     for (const [x0, y0, x1, y1] of Object.values(RECT)) {
+      yield;
       let r = 0,
         g = 0,
         b = 0,
@@ -1558,9 +1583,13 @@ void main() {
     return d;
   }
 
-  function neu({ nah = 48, fern = 260 } = {}) {
-    const cv = male(document.createElement('canvas')),
-      tB = new THREE.DataTexture(daten(cv), N, N, THREE.RGBAFormat, THREE.UnsignedByteType);
+  // everything made piece by piece: each next() a millisecond or two, the finished thing as its return value (whoever is in no hurry spreads it over some
+  // frames); neu(o) the same at once
+  function* bauen({ nah = 48, fern = 260 } = {}) {
+    const cv = yield* malen(document.createElement('canvas'));
+    yield;
+    const tB = new THREE.DataTexture(yield* daten(cv), N, N, THREE.RGBAFormat, THREE.UnsignedByteType);
+    yield;
     tB.colorSpace = THREE.SRGBColorSpace;
     tB.generateMipmaps = true;
     tB.minFilter = THREE.LinearMipmapLinearFilter;
@@ -1713,6 +1742,7 @@ void main() {
       },
     };
   }
-  return { KIND, T, RECT, KOERPER, male, neu };
+  const neu = o => ganz(bauen(o));
+  return { KIND, T, RECT, KOERPER, male, bauen, neu };
 })();
 if (typeof window !== 'undefined') window.INSBILD = INSBILD;

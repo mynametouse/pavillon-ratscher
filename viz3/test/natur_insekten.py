@@ -73,6 +73,7 @@ with lib.browser() as b:
     prog1 = E('GAME.R.info.programs.length')
     print('programs', prog0, '->', prog1, flush=True)
     st = J('INSEKTEN.stand()')
+    print('made in', st['baute'], 'ms (all, the longest piece)', flush=True)
     ck('cheap to work out', st['ms'] < 1.5, f"{st['ms']} ms a frame here (software, a busy machine)")
 
     lib.shot(pg, OUT, '10_beet_stehend')

@@ -20,7 +20,7 @@
 //   INSEKTEN.besuch(fn)     where a butterfly may sit down on somebody who rests: fn() → { x, y, z, n } (site metres, may move) or null
 //   INSEKTEN.debug          zwinge(id, n) a number of a kind whatever the hour · setze(id, x, y, z) · leer() · orte() · tiere() · lage(o)
 import * as THREE from 'three';
-import { cam, COARSE, QS, scene, stage } from '../core/head.js';
+import { cam, COARSE, QS, R as GL, scene, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { SAVE } from '../core/save.js';
 import { LAGE } from '../core/gartenrahmen.js';
@@ -102,6 +102,8 @@ export const INSEKTEN = (() => {
       blaeuling: { n: 1.6, halb: 12 },
       marienkaefer: { n: 1.2, halb: 30 },
       mauerbiene: { n: 4, halb: 9 },
+      // (never more than one)
+      wespe: { n: 1, halb: 0.05 },
     },
     BLUETIG = Object.keys(VIEL),
     // the others: how many belong here now, by what is round one
@@ -134,6 +136,7 @@ export const INSEKTEN = (() => {
       leucht: ['leucht'],
       marienkaefer: ['kaefer'],
       mauerbiene: ['mauer'],
+      wespe: ['wespe'],
       heuschrecke: ['hopper'],
       ameise: ['ameise'],
     },
@@ -157,6 +160,7 @@ export const INSEKTEN = (() => {
       leucht: [0.5, 1, 0.16],
       marienkaefer: [0.5, 0.05, 0.02],
       mauerbiene: [0.16, 0.075, 0.025],
+      wespe: [0.3, 0.2, 0.02],
       heuschrecke: [0.12, 0.2, 0.05],
       ameise: [0.012, 0.01, 0.009],
     };
@@ -539,6 +543,8 @@ export const INSEKTEN = (() => {
     ausNetzen(L, x, y, 9);
     ausRasen(L, x, y, 8, doy);
     for (const o of INSORTE.nester(x, y, 9)) L.push(o);
+    for (const o of INSORTE.baeume(x, y, 8)) L.push(o);
+    if (I.aktiv('wespe', S.L)) for (const o of INSORTE.dung(x, y, 8)) if (o.art === 'tisch') L.push(o);
     for (const f of S.quellen)
       try {
         for (const o of f(x, y, 9, doy) || [])
@@ -934,16 +940,45 @@ export const INSEKTEN = (() => {
   }
 
   // ---------------- the picture ----------------
+  // made when the first of them is there, without a hitch: painted piece by piece, three milliseconds a frame, then the two programs – translated in the
+  // background where the browser can –, and drawn from the moment they are ready
   function bild() {
     if (S.bild) return S.bild;
-    const B = (S.bild = INSBILD.neu({ nah: 72, fern: 460 }));
-    scene.add(B.nah);
-    scene.add(B.fern);
-    B.nah.visible = B.fern.visible = true;
-    warmUp(B.nah);
-    warmUp(B.fern);
-    B.nah.visible = B.fern.visible = false;
-    return B;
+    const t0 = performance.now(),
+      Q = S.bau || (S.bau = { g: INSBILD.bauen({ nah: 72, fern: 460 }), B: null, stufe: 0, ms: 0, max: 0 });
+    let zu = false;
+    if (!Q.B) {
+      do {
+        const q = Q.g.next();
+        if (q.done) {
+          Q.B = q.value;
+          for (const m of [Q.B.nah, Q.B.fern]) {
+            scene.add(m);
+            m.visible = false;
+          }
+        }
+      } while (!Q.B && performance.now() - t0 < 3);
+    } else if (Q.stufe < 2) {
+      const m = Q.stufe++ ? Q.B.fern : Q.B.nah;
+      m.visible = true;
+      warmUp(m);
+      m.visible = false;
+      Q.wart = 0;
+    } else {
+      const fertig = m => {
+        const p = GL.properties.get(m.material).currentProgram;
+        return !p || !p.isReady || p.isReady();
+      };
+      // (after three seconds whatever the browser says)
+      zu = ++Q.wart > 180 || (fertig(Q.B.nah) && fertig(Q.B.fern));
+    }
+    const ms = performance.now() - t0;
+    Q.ms += ms;
+    Q.max = Math.max(Q.max, ms);
+    if (!zu) return null;
+    S.bau = null;
+    S.baute = [+Q.ms.toFixed(1), +Q.max.toFixed(1)];
+    return (S.bild = Q.B);
   }
   function licht(B) {
     const U = B.U,
@@ -975,8 +1010,9 @@ export const INSEKTEN = (() => {
   function zeichne(dt) {
     // (nothing is painted or compiled before the first of them is there)
     if (!S.bild && !S.tiere.length && !S.schwarm.length && !S.strasse && !S.um.lampe.length) return 0;
-    const B = bild(),
-      px = (stage.clientHeight || 700) / (2 * Math.tan((cam.fov * Math.PI) / 360));
+    const B = bild();
+    if (!B) return 0;
+    const px = (stage.clientHeight || 700) / (2 * Math.tan((cam.fov * Math.PI) / 360));
     licht(B);
     _pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     _fr.setFromProjectionMatrix(_pm);
@@ -1150,6 +1186,7 @@ export const INSEKTEN = (() => {
       leucht: ['Kleiner Leuchtkäfer', 'Kleiner_Leuchtk%C3%A4fer'],
       marienkaefer: ['Siebenpunkt-Marienkäfer', 'Siebenpunkt-Marienk%C3%A4fer'],
       mauerbiene: ['Rote Mauerbiene', 'Rote_Mauerbiene'],
+      wespe: ['Gemeine Wespe', 'Gemeine_Wespe'],
       ameise: ['Schwarze Wegameise', 'Schwarze_Wegameise'],
       heuschrecke: ['Gemeiner Grashüpfer', 'Gemeiner_Grash%C3%BCpfer'],
       grille: ['Feldgrille', 'Feldgrille'],
@@ -1401,6 +1438,7 @@ export const INSEKTEN = (() => {
       fern: S.bild ? S.bild.n[1] : 0,
       tris: S.bild ? S.bild.n[0] * S.bild.tris : 0,
       ms: +S.ms.toFixed(3),
+      baute: S.baute || null,
       wiese: INSWIESE.stand(),
       ton: INSTON.stand(),
       sang: INSSANG.stand(),

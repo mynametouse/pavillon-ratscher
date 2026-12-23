@@ -82,6 +82,22 @@ export const INSREIN = (() => {
         wo: 'Am Insektenhotel und an der Obstblüte, die sie besser bestäubt als die Honigbiene.',
         wann: 'Ende März bis Anfang Juni, wenn die Sonne auf ihr Haus scheint.',
       },
+      wespe: {
+        name: 'Gemeine Wespe',
+        latin: 'Vespula vulgaris',
+        jahr: [[204, 222, 262, 284, 1]],
+        el: [6, 14, 91, 92],
+        T: [13, 17],
+        wind: [5, 9],
+        sonne: 0.2,
+        lang: 0.014,
+        spann: 0.025,
+        v: 2.4,
+        hz: 215,
+        text: 'Im Spätsommer hat die Wespe keine Larven mehr zu füttern und sucht Süßes. Nicht pusten: Atem macht sie wild.',
+        wo: 'Am gedeckten Tisch und am Fallobst.',
+        wann: 'August und September.',
+      },
       schwebfliege: {
         name: 'Schwebfliege',
         latin: 'Episyrphus balteatus',
@@ -529,6 +545,8 @@ export const INSREIN = (() => {
     // the holes of an insect hotel, the front of a hive: only for those who live there
     if (art === 'nest') return id === 'mauerbiene' ? 1 : 0;
     if (art === 'stock') return id === 'biene' ? 1 : 0;
+    // the laid table: only for the wasp, and she comes for nothing else
+    if (art === 'tisch' || id === 'wespe') return art === 'tisch' && id === 'wespe' ? 1 : 0;
     if (id === 'mauerbiene') return OBST.test(art) ? 0.6 : 0.12 * lockt(art, 'biene');
     const i = istFalter(id) ? 1 : id === 'schwebfliege' ? 2 : 0,
       L = LOCKT[art] || LOCKT[String(art).split('-')[0]];
@@ -1984,6 +2002,7 @@ export const INSREIN = (() => {
     biene: immen,
     hummel: immen,
     mauerbiene: immen,
+    wespe: immen,
     schwebfliege: schweb,
     mosaik: libelle,
     pracht: jungfer,
@@ -2028,6 +2047,7 @@ export const INSREIN = (() => {
       takt: 5,
     },
     mauerbiene: { o: [1, 0.8, 0.5, 0.34, 0.2, 0.15, 0.09, 0.06], laut: 0.7, zittern: 0.014, takt: 8 },
+    wespe: { o: [1, 0.9, 0.7, 0.4, 0.3, 0.18, 0.12, 0.08, 0.05, 0.03], laut: 0.9, zittern: 0.02, takt: 8 },
     schwebfliege: { o: [0.9, 1, 0.34, 0.3, 0.12, 0.09, 0.05, 0.03], laut: 0.5, zittern: 0.006, takt: 9 },
     fliege: {
       o: [0.75, 1, 0.7, 0.52, 0.4, 0.28, 0.22, 0.14, 0.1, 0.08, 0.05, 0.04],

@@ -69,6 +69,17 @@ with lib.browser() as b:
     nah('42_mosaikjungfer', "t.id === 'mosaik'", 0.4, 26, 0.35)
     E("INSEKTEN.debug.zwinge('mosaik', null); 0")
 
+    # ---- a planned pond: azure damselflies on its reeds ----
+    t = J("LAGE.nach(4.2, -15)")
+    E(f"window.NIT = GBAU.add('teich', {t[0]}, {t[1]}, {{ az: 90 }}); GBAU.select(0); 0")
+    lib.until(pg, "[...GB3D.LIVE.values()].some(e => e.it.typ === 'teich')", 20)
+    stehe(t[0], t[1] - 2.9, 0, -26, 50)
+    st = J('INSEKTEN.stand()')
+    ck('azure damselflies at the pond', st['zahl'].get('azur', 0) >= 1, json.dumps([st['zahl'], st['um']]))
+    a = nah('45_azurjungfer', "t.id === 'azur' && t.st === 'sitz'", 0.2, 26, 0.3, 400)
+    ck('one sits on a reed', bool(a) and a['d'] < 0.03, json.dumps(a))
+    E("GBAU.undo && GBAU.undo(); 0")
+
     # ---- flies, a ladybird, grasshoppers, ants: small finds of a day in August ----
     E('NI.tag(8, 6, 13, 10)')
     lib.settle_light(pg)
@@ -81,6 +92,14 @@ with lib.browser() as b:
         ck('flies at the compost', st['zahl'].get('fliege', 0) >= 2, json.dumps([st['zahl'], st['um']]))
         nah('43_fliege', "t.id === 'fliege' && t.st === 'sitz'", 0.1, 26, 0.6)
         E("GBAU.undo && GBAU.undo(); 0")
+    q = J("INSORTE.dung(LAGE.C[0], LAGE.C[1], 80).filter(o => o.art === 'tisch').map(o => [o.x, o.y, o.z])[0] || null")
+    if q:
+        E('NI.tag(8, 28, 13, 20)')
+        lib.settle_light(pg)
+        stehe(q[0], q[1] - 1.7, 0, -30, 60)
+        st = J('INSEKTEN.stand()')
+        ck('one wasp at the laid table, no more', st['zahl'].get('wespe', 0) == 1, json.dumps([st['zahl'], st['um']]))
+        nah('46_wespe_am_tisch', "t.id === 'wespe' && t.st === 'sitz'", 0.13, 26, 0.6, 300)
     h = J('NI.hauswand()')
     if h:
         stehe(h[0], h[1], h[2], -35, 20)

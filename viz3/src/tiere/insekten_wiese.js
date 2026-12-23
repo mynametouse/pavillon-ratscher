@@ -113,6 +113,7 @@ void main() {
       F,
       iT,
       iU,
+      mat: m,
       von: M.mesh,
     };
   }
@@ -151,6 +152,17 @@ void main() {
       const rt0 = R.getRenderTarget(),
         ac = R.autoClear;
       R.setRenderTarget(A.rt);
+      if (!A.bereit) {
+        // the program first, in the background where the browser can; asked again a moment later
+        if (!A.warm) R.compile(A.scene, A.cam);
+        A.warm = (A.warm || 0) + 1;
+        const p = R.properties.get(A.mat).currentProgram;
+        if (p && p.isReady && !p.isReady() && A.warm < 6) {
+          R.setRenderTarget(rt0);
+          return false;
+        }
+        A.bereit = true;
+      }
       R.autoClear = true;
       R.render(A.scene, A.cam);
       R.setRenderTarget(rt0);
