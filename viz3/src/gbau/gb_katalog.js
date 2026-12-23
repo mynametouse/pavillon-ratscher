@@ -1513,6 +1513,7 @@ export const GBKAT = (() => {
     if (T.frei) {
       const f = GBFORM.ok(o.f, T.frei) || GBFORM.ok(T.form ? T.form(r) : null, T.frei);
       if (f) Object.assign(r, { f }, GBFORM.mass(f));
+      if (o.skizze === true) r.skizze = true; // natur-flaechen: its outline is being drawn at this moment – never kept (gg/gg_zeichnen.js)
     }
     r.w = r1(r.w);
     r.d = r1(r.d);

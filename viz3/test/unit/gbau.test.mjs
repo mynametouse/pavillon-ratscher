@@ -40,8 +40,9 @@ test('every type builds: finite parts inside its envelope, colliders, a list, fa
       assert.ok(B.foot.form && B.foot.form.length > 8 && (B.foot.klasse > 0 || dreiecke(B) > 300), T.id + ' triangles ' + dreiecke(B));
       for (const p of B.parts.filter(q => q.t === 'netz')) {
         const L = Math.max(o.w, o.d) / 2 + 1.2;
+        // (natur-flaechen: a pond is dug – deep enough for frogs and newts to winter in it, 80 cm and more)
         for (let i = 0; i < p.pos.length; i += 3)
-          assert.ok(Math.abs(p.pos[i]) <= L && Math.abs(p.pos[i + 1]) <= L && p.pos[i + 2] > -0.7 && p.pos[i + 2] <= f.first + 0.25, T.id + ' inside ' + p.m);
+          assert.ok(Math.abs(p.pos[i]) <= L && Math.abs(p.pos[i + 1]) <= L && p.pos[i + 2] > (T.wasser ? -1.6 : -0.7) && p.pos[i + 2] <= f.first + 0.25, T.id + ' inside ' + p.m);
       }
     } else assert.ok(VORLAGE.includes(T.id) ? B.foot.klasse > 0 : T.id === 'wildhecke' ? B.foot.straeucher.length > 2 : B.parts.length > (T.fl ? 7 : klein ? 9 : 30), T.id + ' parts');
     for (const p of B.parts) assert.ok(nums(p).length && nums(p).every(Number.isFinite), T.id + ' finite ' + JSON.stringify(p).slice(0, 120));

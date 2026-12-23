@@ -74,6 +74,9 @@ export const GBPROJ = (() => {
     'beet-frei': 0.7,
     'wiese-frei': 0.15,
     'huegel-frei': 0.35,
+    'teich-frei': 2.8,
+    'platz-frei': 1.6,
+    'rasen-frei': 0.2,
     // per metre
     hecke: 0.6,
     wildhecke: 0.8,
