@@ -573,6 +573,15 @@ export const GGORD = (() => {
   ];
   // id of the button or tool → column, place in it, name, one sentence, words it is found by, its sign
   const WERKZEUG = {
+    // v25-erleben: the finished garden shows itself (gg/gg_rundgang.js)
+    rundgang: {
+      s: 'ansehen',
+      r: 5,
+      name: 'Rundgang',
+      satz: 'Ein ganzer Tag in einer Minute',
+      such: 'film tour zeigen vorfuehren ansehen durchgehen tag kamera',
+      bild: '<path d="M2.5 13.5c0-4 4-2.5 4-6S3 4.8 4.4 2.5"/><path d="M7.8 13.5c0-3.4 4.6-2.8 4.6-6.2"/><circle cx="12.3" cy="4.2" r="2"/>',
+    },
     vorher: {
       s: 'ansehen',
       r: 10,

@@ -1,0 +1,48 @@
+# Erleben: ein Tag im Garten (natur-erleben)
+
+Falko, 23.12.2026: „… für ein absolut großartiges Erlebnis aus allen erdenklichen Perspektiven … der aber insgesamt immer noch stimmig, harmonisch und funktional ist.“
+Auftrag des Leads (V25, Abschnitt `erleben`): vom Tor bis in die Nacht durchgehen, was herausreißt beheben; der Wechsel zwischen Planen und Gehen soll sich anfühlen wie Hineingehen; der
+fertige Garten verdient einen Moment, in dem er sich zeigt.
+
+## Was neu ist
+- **„Rundgang“:** der fertige Garten zeigt sich. Ein Klick unter dem gewählten Garten (Regal „Gärten“) oder im Fenster „Werkzeuge“, Gruppe „Ansehen“: Das Bild geht über in einen klaren Morgen am
+  Tor, man geht hinein, bückt sich zu dem, was blüht, sieht das Stück, das den Garten trägt, das Ganze von oben, die tiefe Sonne, die Lichter, die angehen, und die Nacht darüber – ein Tag in
+  rund einer Minute, mit den Geräuschen der Stunde und der leisen Gitarre. Er geht für jeden Entwurf und ohne Entwurf für den Garten von heute. Alle Bedienteile sind weg; eine kleine Leiste kommt mit
+  der Maus. Leertaste hält an, Pfeile gehen vor und zurück, Esc beendet ihn: Ansicht, Uhr, Wetter und Musik sind wieder wie vorher.
+- Am Ende steht das letzte Bild und fragt: **Hier bleiben** (man sitzt abends am schönsten Platz, die Bedienteile bleiben weg) · **Ein Jahr hier** · **Noch einmal** · **Zurück**.
+- **„Ein Jahr hier“:** derselbe Platz an acht Tagen von April bis in den Januarschnee, die Kamera steht fast, nur das Jahr geht weiter – eine halbe Minute.
+- **Hineingehen:** Der Weg hinunter in den Garten dauert 1,65 s statt 0,6 s (gleich danach noch einmal: 0,95 s), führt über die Kronen statt hindurch, die Figur geht die letzten Schritte zu ihrem
+  Platz, man hört sie auf dem Belag, der dort liegt, und der Klang des Gartens öffnet sich. Ein Klick oder eine Taste beendet es sofort.
+- **Ankommen:** Wer auf der Startseite „Garten planen“ wählt, geht beim ersten Mal drei Sekunden durchs Tor herein, dann erscheint der ganze Garten von oben und die Werkzeuge kommen dazu.
+- **Das Licht, in dem man plant:** Der Planer öffnet im schönsten Licht des Tages statt um 07:30 (flache Sonne, der Rasen ganz im Schatten): Sonne halb hoch und seitlich, am 1. Juni 16:10. Die Uhr des
+  Spiels wartet so lange und ist beim Verlassen wie vorher, gespeichert wird sie nicht. Zu Fuß läuft die Zeit im Planer so langsam wie draußen, damit das gewählte Licht bleibt (vorher war es nach
+  wenigen Minuten Nacht). Eine selbst gewählte Zeit oder Stimmung gilt, bis man geht; „Zurück zu heute“ führt in dieses Licht zurück.
+- **Weiche Übergänge:** Plan und Garten (der Plan hat immer Mittagslicht), Stimmung, Jahres- und Tageszeit, „Bei Tag“ und „Am Abend“ und ein neu gewählter fertiger Garten blenden ineinander. Vorher
+  sprang das Bild und zeigte halbfertigen Himmel.
+- **Ton von oben:** Im Vogelblick und im Plan war es so laut wie auf der Wiese, und das Ohr saß fest neben dem Pavillon. Jetzt geht es mit der Kamera mit: von oben leiser und dumpfer.
+- **Lichter am Abend** gehen nacheinander an, von nah nach fern, das letzte nach rund vier Sekunden (von Hand geschaltet schneller).
+
+## Technik
+- `gg/gg_rundgang_rein.js` (GGRUNDREIN, rein, ohne Seite prüfbar): was für den Film was wert ist (`WERT`, `art`), was zusammensteht (`gruppen`), von wo man es am besten sieht (`stand`: Ringe um den
+  Platz, freie Sicht, nichts vor der Linse, Gesicht des Hauses, Sonnenstand), wie die Kamera geht (`bogen`, `ankommen`, `oben`), welche Stunde (`stunden`, `schoenste`), der ganze Tag (`film`),
+  das Jahr (`jahr`).
+- `gg/gg_rundgang.js` (GGRUNDGANG) liest Häuser, Bäume, kleine Dinge, Entwurf und Pflanzen, fährt die Kamera über `CAMSET.fn`, leiht sich Uhr, Tag, Wetter, Musik und Ansicht und gibt sie zurück.
+  Die Figur geht unsichtbar mit, damit Gras, Tiere, Tropfen und Töne dort entstehen, wo man ist. `body[data-rundgang="1"]` blendet alles außer dem Garten aus. Während des Gangs passt die
+  Seite die Feinheit des Bildes nur unter dem Übergang an und zielt auf 30 statt 50 Bilder je Sekunde: das Bild ist feiner, die Bewegung langsam.
+- `render/blende.js` (BLENDE): hält das jetzige Bild auf einer Zeichenfläche über der Ansicht, darunter ändert sich Licht oder Ort, dann blendet es aus, sobald Himmel und Licht fertig sind
+  (`DN.ready`). `BLENDE.ueber(fn, { ms, min, max, fertig })` für alle, die etwas auf einmal ändern.
+- `gg/gg_hinein.js` (GGHINEIN): Landung (hört auf `gg:flug`, verlängert den Flug, `flug(…, steil)` sucht den Weg ohne Kronen und Häuser), Übergang beim Plan (`vor`), Ankommen am Tor, `senken()` (der
+  Vogelblick setzt sich).
+- `gg/gg_tageslicht.js` (GGTAGLICHT): das geliehene Licht des Planers; `CLOCK.leihe(true)` in `time/clock.js` hält das Speichern an und lässt die Uhr in Echtzeit gehen.
+- Geänderte gemeinsame Dateien, je wenige Zeilen, markiert `v25-erleben`: `audio/audio.js` und `audio/klang.js` (Ohr mit der Kamera, `audio.ohr()`), `game/camera.js` (`CAMSET.schatten`), `game/game.js`
+  (Sonnenschatten folgt der Filmkamera), `time/clock.js` (`leihe`), `gg/gg_ansicht.js` (`vor`, `steht()`, `eigeneKamera`, `steil`), `gg/gg_ansicht_rein.js` (`flug`: fünfter Wert), `gg/gg_rahmen.js`
+  (eine Zeile im Start), `gg/gg_sonne.js`, `gg/gg_fertig.js`, `gg/gg_ordnung.js` (Zeile „Rundgang“), `gg/gg_dinge_abend.js` (`dran`), `gg/gg_nutzen.js`, `gg/gg_dinge_kette.js`.
+- Auf einer angehaltenen Seite (`window.FREEZE`, alle Browser-Tests) sind Übergänge, Landung und Ankommen aus, damit andere Tests messen wie bisher; der eigene Test schaltet sie ein
+  (`BLENDE.S.immer`, `GGHINEIN.S.immer`).
+
+## Tests
+- `viz3/test/unit/natur_erleben.test.mjs`: der Tag und das Jahr für alle zehn fertigen Gärten und den Garten von heute – keine Kamera in Haus oder Krone, nie über den Zaun, höchstens 1,7 m je Sekunde
+  zu Fuß, die Stunden in ihrer Reihenfolge; der steilere Weg hinunter; das Licht, in dem man plant.
+- `viz3/test/natur_erleben.py`: `rundgang` (echte Klicks, Bild von jedem Platz, Ende, Zurück, Hierbleiben, Jahr), `heute`, `wechsel`, `licht`, `ton` (Pegel an Plan, Vogelblick, Wiese, auf dem Weg
+  hinunter), `tag` (Tor am Morgen, Mittag, Abend, Nacht, Regen, Schnee, acht Gäste – Bild und Pegel), `weg` (vom Tor über jeden Weg, bleibt jemand hängen?).
+- Geänderte Erwartung: `viz3/test/garten_sonne.py`, „Beenden“ mit gesetzter Jahreszeit – zurück kommt jetzt die Stunde des Spiels, nicht die des Planers.

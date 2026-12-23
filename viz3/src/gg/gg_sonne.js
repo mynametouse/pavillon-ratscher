@@ -686,6 +686,10 @@ export const GGSONNE = (() => {
       el.addEventListener('click', e => {
         const b = e.target.closest('button');
         if (!b) return;
+        // v25-erleben: another hour, season or mood dissolves into the picture instead of switching (render/blende.js; the plan keeps its noon)
+        const d = b.dataset;
+        if (window.BLENDE && P.mode !== 'top' && (d.zeit || d.stunde || d.stim || 'heute' in d))
+          window.BLENDE.ueber(null, { ms: 900 });
         if (ZUSATZ && ZUSATZ.klick(b))
           menu(); // natur-stimmung
         else if (b.dataset.zeit) jahreszeit(b.dataset.zeit);

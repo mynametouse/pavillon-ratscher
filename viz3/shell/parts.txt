@@ -55,6 +55,7 @@ css/gg_pflege.css
 css/gg_leben.css
 css/gg_waerme.css
 css/gg_verweilen.css
+css/gg_rundgang.css
 css/gg_jahre.css
 css/gg_tagebuch.css
 css/gg_wochenende.css
