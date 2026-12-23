@@ -7,6 +7,7 @@
 //  - At every start a screen of tiles (already while the model loads – a choice made early starts once it stands): three large ones (Offene
 //    Welt, Grenzland, Garten planen) and four more (Zombie-Nacht, Ratscher von oben, Zukünfte erproben, Werkstatt Klingenholz);
 //    „Weiter“ at the top starts the mode used last. Saved: pav-modus-v1 { last, n }.
+//  - v25-menue: whoever has begun a garden finds it at the top with its own picture („Weitermachen“, modus/modus_garten.js); „Garten planen“ is the first tile.
 //  - The modes are the features' own start situations (KERN.scenario) – nothing of them is rebuilt here. Changing the mode ends the one
 //    that runs (its own stop/exit) and starts the new one; a mode a feature resumes after a reload (Grenzland, Zombie-Nacht) counts as the
 //    one running. A mode left by its own button falls back to the open world.
@@ -22,6 +23,7 @@ import { P } from '../game/walkable.js';
 import { go } from '../game/player.js';
 import { HUD } from '../game/hud.js';
 import { toast } from '../audio/audio.js';
+import { MODGARTEN } from './modus_garten.js';
 
 export const MODUS = (() => {
   const KS = SAVE.key('pav-modus-v1', {
@@ -34,6 +36,30 @@ export const MODUS = (() => {
   const W = window;
   // ---------------- the modes: what they are, how they start, whether they run, how they end ----------------
   const MODES = [
+    // (v25-menue: the garden planner stands first – it is what Falko works in, 23.12.2026)
+    {
+      id: 'garten',
+      // (Falko, 23.12.2026: der große Pavillon „existiert noch nicht und soll in der Standardvariante auch nicht angezeigt werden, sondern nur optional
+      // hinzugefügt werden können … grundsätzlich wollen wir vom jetzigen Heute-Stand ausgehen, wo die Garage noch da steht“)
+      name: 'Garten planen',
+      text: 'Den Garten von heute umgestalten: runde Wege, Beete, Wiesen, Lauben, Sauna, Teich und Bäume – mit Berater, Plan und Kosten.',
+      big: true,
+      run: () => {
+        // it begins with today's garden, the old garage on its slab, as the open world does (Falko, 22.12.2026: the pavilion „ist nur eine
+        // Zukunftsvision und soll in der Standardvariante bei Start nicht stehen, sondern die Garage“); the pavilion grows in the library
+        // under „Ideen“ – v25-menue: its tab in the old windows never opens by itself either
+        W.GBAU.enter(W.GG && W.GG.kommt && W.GG.kommt() ? '3d' : 'plan');
+        // the draft the start page offered, if it is not the one shown last
+        const k = U.entwurf;
+        U.entwurf = '';
+        if (k && k !== W.GBAU.state.entw.cur) W.GBAU.draft(k);
+      },
+      on: () => !!(W.GBAU && W.GBAU.on),
+      stop: () => {
+        if (W.GBAU && W.GBAU.on) W.GBAU.exit();
+        if (W.GPLAN && W.GPLAN.ui && W.GPLAN.ui.open) W.GPLAN.close();
+      },
+    },
     {
       id: 'welt',
       name: 'Offene Welt',
@@ -53,26 +79,6 @@ export const MODUS = (() => {
       scen: 'grenzland',
       on: () => !!(W.GLSTATE && W.GLSTATE.on),
       stop: () => W.GRENZLAND && W.GRENZLAND.stop && W.GRENZLAND.stop(true),
-    },
-    {
-      id: 'garten',
-      // (Falko, 23.12.2026: der große Pavillon „existiert noch nicht und soll in der Standardvariante auch nicht angezeigt werden, sondern nur optional
-      // hinzugefügt werden können … grundsätzlich wollen wir vom jetzigen Heute-Stand ausgehen, wo die Garage noch da steht“)
-      name: 'Garten planen',
-      text: 'Den Garten von heute umgestalten: runde Wege, Beete, Wiesen, Lauben, Sauna, Teich und Bäume – mit Berater, Plan und Kosten.',
-      big: true,
-      run: () => {
-        W.GBAU.setKat('pavillon'); // first the tab, then the mode: it begins in 3D at the pavilion, not in the plan view
-        // it begins with today's garden, the old garage on its slab, as the open world does (Falko, 22.12.2026: the pavilion „ist nur eine
-        // Zukunftsvision und soll in der Standardvariante bei Start nicht stehen, sondern die Garage“); the pavilion grows in the library
-        // under „Ideen“
-        W.GBAU.enter();
-      },
-      on: () => !!(W.GBAU && W.GBAU.on),
-      stop: () => {
-        if (W.GBAU && W.GBAU.on) W.GBAU.exit();
-        if (W.GPLAN && W.GPLAN.ui && W.GPLAN.ui.open) W.GPLAN.close();
-      },
     },
     {
       id: 'zombie',
@@ -132,7 +138,16 @@ export const MODUS = (() => {
   function hideScenes() {
     for (const n of SCEN_OUT) if (KERN.scenario(n)) KERN.scenario(n, { menu: false });
   }
-  const U = { cur: null, open: false, early: !LOAD.ready, queued: null, el: null, ingame: false, busy: false };
+  const U = {
+    cur: null,
+    open: false,
+    early: !LOAD.ready,
+    queued: null,
+    el: null,
+    ingame: false,
+    busy: false,
+    entwurf: '',
+  };
   // the mode running now: a feature's own flag first, else the open world (or the workshop, which is the open world started there)
   function running() {
     for (const m of MODES) if (m.on && m.on()) return m.id;
@@ -170,7 +185,7 @@ export const MODUS = (() => {
             KERN.emit('scenario', { name: scen, modus: true });
           }
         } else if (m.run) m.run();
-      } else if (m.id === 'garten') W.GBAU.setKat('pavillon');
+      }
     } catch (e) {
       console.warn('modus: start', m.id, e);
       toast('Dieser Modus ließ sich nicht starten.', 4000);
@@ -278,11 +293,21 @@ export const MODUS = (() => {
       cont = U.ingame ? (U.cur && BY[U.cur]) || null : st.n > 0 && last ? last : null;
     let h = '<div class="md-in" role="dialog" aria-modal="true" aria-labelledby="md-h">';
     h += `<header class="md-head"><div><h1 id="md-h">Pavillon Ratscher</h1><p>${U.ingame ? 'Wähle einen anderen Modus – der jetzige wird dabei beendet, Spielstände bleiben erhalten.' : 'Garten, Dorf und Umgebung bei Ratscher im Thüringer Wald. Was möchtest du tun?'}</p></div>${U.ingame ? '<button type="button" class="md-x" data-x aria-label="Schließen">×</button>' : ''}</header>`;
-    if (cont)
-      h += `<button type="button" class="md-cont" data-go="${cont.id}" data-cont="1"><span class="md-pic" style="--pic:url('modus/${cont.id}.jpg')"></span><span><small>${U.ingame ? 'Zurück zu' : 'Weiter'}</small><b>${esc(cont.name)}</b></span><i aria-hidden="true">→</i></button>`;
+    // v25-menue (lead, 23.12.2026: „wer schon einen Entwurf hat, soll mit einem Klick darin weitermachen können“): one's own garden first, then the mode used
+    // last, if that was another one
+    const g = U.ingame ? null : MODGARTEN.karte(),
+      warte = g && U.queued && U.queued.id === 'garten' && U.entwurf === g.k,
+      W1 = g
+        ? `<button type="button" class="md-garten" data-go="garten" data-entw="${esc(g.k)}"><span class="md-pic" style="--pic:url('${g.bild || 'modus/garten.jpg'}')"></span><span><small>Weitermachen</small><b>${esc(g.name || 'Dein Garten')}</b><em>${esc(warte ? 'startet, sobald geladen' : g.satz)}</em></span><i aria-hidden="true">→</i></button>`
+        : '',
+      W2 =
+        cont && !(g && cont.id === 'garten')
+          ? `<button type="button" class="md-cont" data-go="${cont.id}" data-cont="1"><span class="md-pic" style="--pic:url('modus/${cont.id}.jpg')"></span><span><small>${U.ingame ? 'Zurück zu' : 'Weiter'}</small><b>${esc(cont.name)}</b></span><i aria-hidden="true">→</i></button>`
+          : '';
+    if (W1 || W2) h += W1 && W2 ? `<div class="md-weiter">${W1}${W2}</div>` : W1 + W2;
     else if (!U.ingame)
       h +=
-        '<p class="md-new">Neu hier? Am besten mit <b>Offene Welt</b> beginnen – eine kurze Einführung zeigt dir, wie es geht.</p>';
+        '<p class="md-new">Neu hier? Am besten mit <b>Garten planen</b> beginnen: Der Garten von heute steht schon da, du stellst dazu, was dir gefällt. Nur umsehen: <b>Offene Welt</b>.</p>';
     h +=
       '<div class="md-grid">' +
       MODES.filter(m => m.big)
@@ -327,6 +352,7 @@ export const MODUS = (() => {
       if (b.hasAttribute('data-x')) return close();
       if (b.dataset.go) {
         if (U.ingame && b.dataset.cont) return close();
+        U.entwurf = b.dataset.entw || '';
         start(b.dataset.go, b.dataset.how);
       }
     });
@@ -344,7 +370,7 @@ export const MODUS = (() => {
       if (HUD.unlock) HUD.unlock();
     } catch (e) {}
     setTimeout(() => {
-      const f = U.el.querySelector('.md-cont') || U.el.querySelector('.md-go');
+      const f = U.el.querySelector('.md-garten, .md-cont') || U.el.querySelector('.md-go');
       if (f)
         try {
           f.focus({ preventScroll: true });

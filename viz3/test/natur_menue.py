@@ -1,0 +1,304 @@
+# natur-menue (docs/features/natur-menue.md; Falko, 23.12.2026: „Achte auch auf die Menüführung, dass keine Menüs im Weg sind oder im Zweifel ausgeblendet
+# werden können“): every window of the garden workplace is opened with real clicks and measured, in the window of his laptop (1280 × 631) and two larger ones.
+#   start      the start page: „Garten planen“ first, the draft one has begun with one click; it begins with today's garden, never with the pavilion
+#   nur        „Nur der Garten“: key G, the eye, the small button, Esc – everything goes, everything comes back where it was
+#   fenster    every window: nothing lies on anything else, how much of the garden is left, Esc closes it – one at a time; one window at one place
+#   weg        dragging, setting, a slider: the windows step back and are there again; the properties give way to the thing
+#   fuss       on foot: the library waits folded, the small plan folds, G there as well (remembered for the next visit)
+#   schmal     a laptop window pulled narrow: 712 × 1182, 900 × 700, 1100 × 631
+# Pictures in out/natur_menue/ (page_shot: optional on machines without a graphics card).
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9231 --serve natur_menue
+import sys, os, json, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lib
+
+port = sys.argv[1]
+only = set((sys.argv[2] if len(sys.argv) > 2 else '').replace('+', ',').split(',')) - {''}
+OUT = lib.out('natur_menue')
+ck = lib.Checks('natur_menue')
+W, H = 1280, 631
+
+# a plan as somebody left it: the draft shown last is empty, the one worked on has a name, three things and two plants
+PLAN = {'v': 1, 'nid': 1, 'items': [], 'best': {}, 'entw': {'cur': 'A', 'namen': {'B': 'Abendplatz'}, 'rest': {'B': {'nid': 4, 'best': {}, 'items': [
+    {'id': 1, 'typ': 'laube', 'x': 1.4, 'y': -15.6, 'az': 270, 'o': {}}, {'id': 2, 'typ': 'gartenbank', 'x': -3, 'y': -12, 'az': 270, 'o': {}},
+    {'id': 3, 'typ': 'gartenbank', 'x': -6, 'y': -20, 'az': 180, 'o': {}}], 'pfl': [{'id': 'apfel', 'x': -4, 'y': -26, 'jahr': 2026}, {'id': 'apfel', 'x': 4, 'y': -26, 'jahr': 2026}]}}}}
+
+HELF = """window.MN = {
+  host: () => document.getElementById('npcpanel').parentNode,
+  // everything one sees over the picture: the children of the 3D view's panel, the handles' quick bar, the guests' window
+  teile: (alles) => {
+    const h = MN.host(), H = h.getBoundingClientRect(), o = {};
+    const nimm = (e, n) => {
+      const c = getComputedStyle(e), r = e.getBoundingClientRect();
+      if (e.hidden || c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.03 || r.width < 3 || r.height < 3) return;
+      const b = [r.left - H.left, r.top - H.top, r.right - H.left, r.bottom - H.top].map(v => Math.round(v));
+      // (a layer for drawing over the whole picture, through which every click goes)
+      if (!alles && c.pointerEvents === 'none' && r.width >= H.width * 0.95 && r.height >= H.height * 0.95) return;
+      // (a row that is only a frame for buttons that are not there)
+      if (!alles && c.pointerEvents === 'none' && ![...e.children].some(k => k.getClientRects().length)) return;
+      while (o[n]) n += "'";
+      o[n] = b;
+    };
+    for (const e of h.children) if (!['SCRIPT', 'STYLE', 'CANVAS'].includes(e.tagName) && !['stage', 'loading'].includes(e.id)) nimm(e, e.id || String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className).split(' ')[0] || e.tagName);
+    for (const e of document.querySelectorAll('#stage .gg-griff-schnell')) nimm(e, 'schnellleiste');
+    const g = document.querySelector('#stage #gggaeste'); if (g) nimm(g, 'gggaeste');
+    return o;
+  },
+  bild: () => { const r = MN.host().getBoundingClientRect(); return [0, 0, r.width, r.height]; },
+  // pairs that lie on each other, the share of the picture that is covered
+  mass: () => { const t = MN.teile(); return { auf: GGFREIN.ueberlappt(t, 3), zu: Math.round(GGFREIN.bedeckt(MN.bild(), t) * 100) / 100, t }; },
+  offen: () => GGFENSTER.offen().map(w => w.id),
+};"""
+# what may lie on something else: a list that drops from the bar and the „?“ (they go with the next click), the toast
+DARF = {'ggpop', 'toast', 'ggzeit', 'hint', 'where'}
+
+with lib.browser() as b:
+    errs = []
+    pg = lib.page(b, W, H, errs, tier='mittel')
+    pg.set_default_timeout(120000)  # (a slow runner holds the page's frames back, above all right after the start)
+    pg.add_init_script("if (!localStorage.getItem('mn-da')) { localStorage.setItem('mn-da', '1'); localStorage.setItem('pav-gbau-v1', " + json.dumps(json.dumps(PLAN)) + "); }")
+    E = pg.evaluate
+    J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
+
+    def steps(n=4, dt=0.05):
+        for _ in range(n):
+            E(f"GAME.step({dt})")
+
+    def raf(n=2):
+        for _ in range(n):
+            E("new Promise(r => requestAnimationFrame(() => r()))")
+
+    def settle(n=5):
+        steps(n); raf(); time.sleep(0.2)
+
+    def lande():
+        settle(4)
+        for _ in range(60):
+            if not E("!!(window.GGANSICHT && GGANSICHT.fliegt) || !!document.body.dataset.ggFlug"): break
+            settle(2)
+
+    def bild(name):
+        steps(3); raf(3); time.sleep(0.35); raf()
+        lib.page_shot(pg, OUT, name)
+
+    def teil(name):
+        ok = not only or name in only
+        if ok: print('---', name, flush=True)
+        return ok
+
+    def groesse(w, h):
+        pg.set_viewport_size({'width': w, 'height': h}); raf(3); settle(6)
+
+    def frei():
+        """back to the picture without anything open: every window closed, nothing chosen, nothing in the hand"""
+        E("GGNUR.setze(false); GG.arm(null); GG.waehle(null)")
+        for _ in range(8):
+            if not J("MN.offen()"): break
+            E("GGFENSTER.esc()"); settle(2)
+        settle(3)
+
+    def schlecht(m):
+        """overlaps that are none of the allowed ones"""
+        return [q for q in m['auf'] if not (set(x.rstrip("'") for x in q[:2]) & DARF)]
+
+    try:
+        # ---- the start page with a draft of one's own; the click waits until the model stands ----
+        pg.goto(f'http://localhost:{port}/index.html?modus=wahl&gg=1&bauphase=0', timeout=300000, wait_until='domcontentloaded')
+        pg.wait_for_function("document.getElementById('modus') && !document.getElementById('modus').hidden", timeout=300000, polling=500)
+        s = J("""(() => { const m = document.getElementById('modus'), g = m.querySelector('.md-garten'); return { erste: m.querySelector('.md-tile').dataset.m, alle: m.querySelectorAll('.md-tile').length,
+          karte: g ? [g.querySelector('small').textContent, g.querySelector('b').textContent, g.querySelector('em').textContent, g.dataset.entw] : null, box: g ? g.getBoundingClientRect().bottom : 0, h: innerHeight }; })()""")
+        try: pg.screenshot(path=os.path.join(OUT, '00_start.png'), timeout=40000)
+        except Exception as ex: print('note no picture 00_start', repr(ex)[:80])
+        ck('the start page: „Garten planen“ is the first tile, and the garden one has begun stands at the top with its name and what is in it',
+           s['erste'] == 'garten' and s['alle'] == 7 and s['karte'] == ['Weitermachen', 'Abendplatz', '3 Dinge und 2 Pflanzen geplant', 'B'] and s['box'] < s['h'], json.dumps(s, ensure_ascii=False))
+        pg.click('#modus .md-garten', no_wait_after=True)
+        pg.wait_for_function("window.GAME && GAME.loaded && GAME.loaded()", timeout=1500000, polling=2000)
+        time.sleep(3); E("window.FREEZE = true")
+        for i in range(40):
+            steps(3)
+            if E("!!(window.GG && GG.on)"): break
+            time.sleep(0.3)
+        E(HELF)
+        settle(8)
+        pg.wait_for_function("GPLAN.ready", timeout=120000)
+        lande()
+        a = J("({ an: GG.on, k: GBAU.state.entw.cur, n: GBAU.state.items.length, kat: GBAU.ui.kat, v: GG.ansichtNow(), phase: window.PHASE | 0, alt: ['gbau', 'gbbar', 'gplan'].filter(i => { const e = document.getElementById(i); return e && e.getClientRects().length; }), modus: document.getElementById('modus').hidden })")
+        bild('01_weiter')
+        ck('one click leads into it: the draft with its three things, the Vogelblick of today\'s garden (phase 0), no old window, not the pavilion',
+           a == {'an': True, 'k': 'B', 'n': 3, 'kat': 'bauten', 'v': 'vogel', 'phase': 0, 'alt': [], 'modus': True}, json.dumps(a))
+        E("CLOCK.setRate && CLOCK.setRate('stop')")
+        # the picture for the next time
+        f = J("(() => { const ok = MODGARTEN.nimm(), k = MODGARTEN.karte(); return { ok, n: k && k.bild.length, satz: k && k.satz }; })()")
+        ck('the garden as one sees it is kept as a small picture for the start page', f['ok'] and 5000 < (f['n'] or 0) < 120000 and f['satz'].endswith('zuletzt heute'), json.dumps(f, ensure_ascii=False))
+
+        if teil('nur'):
+            frei()
+            E("GG.waehle('bau', GBAU.state.items[0].id)"); lande(); E("GG.bibliothek.zeige('dinge')"); settle(5)
+            vor = J("MN.teile()"); m0 = J("MN.mass()")
+            bild('10_mit_menues')
+            pg.keyboard.press('g'); settle(5); time.sleep(0.4)
+            n = J("({ t: Object.keys(MN.teile()), zu: MN.mass().zu, an: GGNUR.an, griffe: [...document.querySelectorAll('#stage > *')].filter(e => e.tagName !== 'CANVAS' && getComputedStyle(e).visibility !== 'hidden' && e.getClientRects().length).map(e => e.id || e.className) })")
+            bild('11_nur_der_garten')
+            ck('G: only the garden is left, and the one small button', n['an'] and set(n['t']) <= {'ggnur', 'actrow'} and n['zu'] < 0.02 and n['griffe'] == [], json.dumps(n))
+            pg.keyboard.press('g'); settle(5); time.sleep(0.4)
+            nach = J("MN.teile()")
+            ck('G again: every window is back where it was, the same thing is chosen', nach == vor and J("GG.sel") is not None, json.dumps([vor, nach]))
+            pg.click('#gghebel [data-nur]'); settle(4)
+            an1 = E("GGNUR.an"); pg.mouse.move(640, 300); pg.mouse.move(660, 310)
+            pg.click('#ggnur'); settle(4)
+            an2 = E("GGNUR.an")
+            pg.keyboard.press('g'); settle(3); pg.keyboard.press('Escape'); settle(4)
+            e = J("({ an: GGNUR.an, sel: GG.sel && GG.sel.art, menu: !!HUD.open })")
+            ck('the eye at the lever and the button do the same; Esc brings the menus back and does nothing else', an1 and not an2 and e == {'an': False, 'sel': 'bau', 'menu': False}, json.dumps([an1, an2, e]))
+            print('with menus covered', m0['zu'], flush=True)
+
+        if teil('fenster'):
+            frei()
+            ruhe = J("MN.mass()")
+            print('at rest covered', ruhe['zu'], json.dumps(ruhe['auf']), flush=True)
+            ck('at rest nothing lies on anything else', not schlecht(ruhe), json.dumps(schlecht(ruhe)))
+            werk = J("GG.funktionen().map(w => ({ id: w.id, art: w.art, wo: w.wo || null, name: w.name }))")
+            print('tools', json.dumps([w['id'] for w in werk]), flush=True)
+            tafel, rot, escrot, ohne = [], [], [], []
+            for w in werk:
+                frei()
+                if w['id'] in ('messen', 'zonen', 'musik'):  # (no window: a tool in the picture, a sound)
+                    continue
+                try:
+                    vorher = J("MN.offen()")
+                    lib.werkzeug(pg, w['id']); settle(8); lande()
+                except Exception as ex:
+                    rot.append([w['id'], 'does not open', repr(ex)[:80]]); continue
+                auf = [i for i in J("MN.offen()") if i not in vorher]
+                ganz = E("!!(document.body.dataset.ggschau || document.body.dataset.ggtb || document.body.dataset.ruhe || document.body.dataset.ggselbst)")
+                m = J("MN.mass()")
+                bild('2_' + w['id'])
+                tafel.append([w['id'], auf, m['zu']])
+                if schlecht(m) and not ganz: rot.append([w['id'], schlecht(m)])
+                if m['zu'] > 0.62 and not ganz and 'ggneu' not in auf: rot.append([w['id'], 'covers', m['zu']])
+                # Esc: as often as it takes to close what was opened (a window may have a step of its own first), never the menu of the game
+                n = 0
+                while n < 4 and (set(J("MN.offen()")) & set(auf) or E("!!(document.body.dataset.ggschau || document.body.dataset.ggtb || document.body.dataset.ruhe)")):
+                    pg.keyboard.press('Escape'); n += 1; settle(4); lande()
+                z = J("({ offen: MN.offen(), menu: !!HUD.open, ganz: !!(document.body.dataset.ggschau || document.body.dataset.ggtb || document.body.dataset.ruhe) })")
+                if z['offen'] or z['menu'] or z['ganz'] or (auf and n > 2): escrot.append([w['id'], auf, n, z])
+                if z['menu']: E("HUD.setMenu(false)")
+                if not auf and not ganz: ohne.append(w['id'])
+            for t in tafel: print('window', json.dumps(t, ensure_ascii=False), flush=True)
+            ck('every window opens without lying on another, and leaves at least two fifths of the picture to the garden', not rot, json.dumps(rot, ensure_ascii=False)[:900])
+            ck('Esc closes every one of them and never opens the game\'s menu', not escrot, json.dumps(escrot, ensure_ascii=False)[:900])
+            print('tools without a window', json.dumps(ohne), flush=True)
+
+            # two windows at one place, windows at different places, a list of the bar
+            frei()
+            lib.werkzeug(pg, 'projekte'); settle(5); eins = J("MN.offen()")
+            lib.werkzeug(pg, 'gaeste'); settle(5); zwei = J("MN.offen()")
+            ck('one place holds one window: „Gäste“ takes the place of „Projekte“', eins == ['ggproj'] and zwei == ['gggaeste'], json.dumps([eins, zwei]))
+            E("GG.waehle('bau', GBAU.state.items[0].id)"); lande()
+            m = J("({ ...MN.mass(), bib: GG.bibliothek.offen() })"); bild('30_gaeste_eigenschaften')
+            ck('with the properties beside them the library folds by itself, and nothing lies on anything', not m['bib'] and not schlecht(m), json.dumps([m['bib'], schlecht(m), m['zu']]))
+            frei()
+            ck('… and is there again when they are closed', E("GG.bibliothek.offen()"), '')
+            pg.click('#ggtop [data-gg=listen]'); settle(5); lib.werkzeug(pg, 'bluete'); settle(5)
+            R = [J("MN.offen()")]
+            for _ in range(3): pg.keyboard.press('Escape'); settle(4); R.append(J("MN.offen()"))
+            ck('Esc closes one window at a time, the one opened last first', [len(r) for r in R] in ([2, 1, 0, 0], [1, 0, 0, 0]) and not (len(R[0]) == 2 and R[1] != R[0][:1]), json.dumps(R))
+            E("HUD.setMenu(false)")
+
+            # the same windows on larger screens: only measured
+            for (w, h) in ((1536, 730), (1920, 950)):
+                groesse(w, h); rot = []
+                for q in werk:
+                    if q['id'] in ('messen', 'zonen', 'musik', 'tagebuch', 'verweilen', 'neu', 'schau', 'selbst'): continue
+                    frei()
+                    try: lib.werkzeug(pg, q['id']); settle(5)
+                    except Exception as ex: rot.append([q['id'], repr(ex)[:60]]); continue
+                    m = J("MN.mass()")
+                    if schlecht(m): rot.append([q['id'], schlecht(m)])
+                frei(); E("GG.waehle('bau', GBAU.state.items[0].id)"); lande(); bild(f'40_{w}')
+                ck(f'the same windows at {w} x {h}: nothing lies on anything else', not rot, json.dumps(rot)[:700])
+            groesse(W, H)
+
+        if teil('weg'):
+            frei()
+            iid = E("GBAU.state.items[1].id")
+            E(f"GG.waehle('bau', {iid})"); lande()
+            E(f"GG.ansicht('vogel', {{ x: GBAU.state.items[1].x, y: GBAU.state.items[1].y, r: 16, fokus: null }})"); lande()
+            k = J("GGFENSTER.dingKasten()"); o = J("(() => { const r = MN.host().getBoundingClientRect(); return [r.left, r.top]; })()")
+            x, y = o[0] + (k[0] + k[2]) / 2, o[1] + (k[1] + k[3]) / 2
+            t0 = J("Object.keys(MN.teile())")
+            pg.mouse.move(x, y); settle(3); pg.mouse.down(); pg.mouse.move(x + 14, y + 4, steps=3); settle(2); pg.mouse.move(x + 60, y + 14, steps=5); settle(2); time.sleep(0.35)
+            z = J("({ weg: GGNUR.weg, t: Object.keys(MN.teile()) })"); bild('50_ziehen')
+            pg.mouse.up(); settle(3); time.sleep(0.4)
+            n = J("({ weg: GGNUR.weg, t: Object.keys(MN.teile()) })")
+            ck('while a thing is dragged the library and the properties are gone, and there again when it is let go',
+               z['weg'] == 'zieht' and not ({'ggbib', 'ggeig'} & set(z['t'])) and n['weg'] == '' and {'ggbib', 'ggeig'} <= set(n['t']), json.dumps([t0, z, n]))
+            pg.keyboard.press('Control+z'); settle(3)
+            # turning the view is no work on a thing: the windows stay
+            frei()
+            pg.mouse.move(700, 180); settle(1); pg.mouse.down(); pg.mouse.move(760, 190, steps=4); settle(2); pg.mouse.move(800, 200, steps=4); settle(2)
+            d = J("({ weg: GGNUR.weg, bib: +getComputedStyle(document.getElementById('ggbib')).opacity })"); pg.mouse.up(); settle(2)
+            ck('turning the view leaves them where they are', d['weg'] == '' and d['bib'] > 0.9, json.dumps(d))
+            # something in the hand
+            E("GG.arm('bau', 'gartenbank')"); settle(3)
+            pg.mouse.move(690, 330); pg.mouse.move(700, 340); settle(3); time.sleep(0.4)
+            a1 = J("({ weg: GGNUR.weg, bib: +getComputedStyle(document.getElementById('ggbib')).opacity })"); bild('51_setzen')
+            q = J("(() => { const r = document.getElementById('ggbib').getBoundingClientRect(); return [r.left + 60, r.top + 200]; })()")
+            pg.mouse.move(q[0], q[1]); pg.mouse.move(q[0] + 4, q[1] + 3); settle(3); time.sleep(0.4)
+            a2 = J("({ weg: GGNUR.weg, bib: +getComputedStyle(document.getElementById('ggbib')).opacity })")
+            E("GG.arm(null)"); settle(3)
+            ck('something in the hand: the library is a breath of itself over the garden and there again when the pointer comes back', a1['weg'] == 'setzt' and a1['bib'] < 0.3 and a2['weg'] == '' and a2['bib'] > 0.9, json.dumps([a1, a2]))
+            # the thing lies where the properties would stand: they change to the other side, and come back with the next thing
+            frei()
+            E("(() => { const i = GBAU.state.items[1]; GG.ansicht('vogel', { x: i.x, y: i.y, r: 14, fokus: null }); })()"); lande()
+            # (the camera's target a few metres beside the thing, so that it stands near the right edge)
+            links = J("""(() => { const i = GBAU.state.items[1], t0 = GAME.P.tgt.slice(); let gut = null;
+              for (let g = 0; g < 360 && !gut; g += 15) { GAME.P.tgt = [i.x + Math.cos(g * Math.PI / 180) * 6, i.y + Math.sin(g * Math.PI / 180) * 6, t0[2]]; GAME.step(0.001); GG.waehle('bau', i.id); GAME.P.tgt = [i.x + Math.cos(g * Math.PI / 180) * 6, i.y + Math.sin(g * Math.PI / 180) * 6, t0[2]]; GAME.step(0.001);
+                const k = GGFENSTER.dingKasten(), b = MN.bild(); if (k && k[0] > b[2] - 330 && k[2] < b[2] - 6 && k[1] > 80 && k[3] < 420) gut = [g, k]; }
+              return gut; })()""")
+            settle(8); time.sleep(0.2); settle(6)
+            s1 = J("({ seite: GGFENSTER.seite, k: GGFENSTER.dingKasten(), eig: MN.teile().ggeig })"); bild('52_weicht')
+            frei(); E("GG.waehle('bau', GBAU.state.items[0].id)"); lande(); settle(6)
+            s2 = J("GGFENSTER.seite")
+            if links: ck('the properties give way to the thing they belong to', s1['seite'] == 'links' and s1['eig'] and s1['eig'][2] < s1['k'][0] and s2 in ('rechts', 'links'), json.dumps([links, s1, s2]))
+            else: print('note: no camera found with the thing under the properties', json.dumps(s1), flush=True)
+
+        if teil('fuss'):
+            frei()
+            E("GG.ansicht('fuss', { x: -3, y: -9, yaw: 180, fokus: null })"); lande(); settle(6)
+            m = J("({ ...MN.mass(), bib: GG.bibliothek.offen() })"); bild('60_fuss')
+            ck('on foot the library waits folded, and nothing lies on anything', not m['bib'] and not schlecht(m) and m['zu'] < 0.3, json.dumps([m['bib'], schlecht(m), m['zu']]))
+            pg.click('.gg-ansicht-m-zu'); settle(3)
+            kl = J("(() => { const r = document.getElementById('gg-ansicht-mini').getBoundingClientRect(); return [r.width, r.height, GG.falt.offen('fuss:plan', true)]; })()")
+            pg.click('.gg-ansicht-m-zu'); settle(3)
+            ck('the small plan folds to one line and is remembered', kl[1] < 40 and kl[2] is False, json.dumps(kl))
+            pg.keyboard.press('g'); settle(4); time.sleep(0.4)
+            g = J("({ t: Object.keys(MN.teile()), key: SAVE.get('pav-gg-nur-v1') })"); bild('61_fuss_nur')
+            ck('G on foot: only the garden and what one can do here; kept for the next visit', set(g['t']) <= {'ggnur', 'actrow'} and g['key'] == {'v': 1, 'fuss': True}, json.dumps(g))
+            pg.keyboard.press('Tab'); lande()
+            ck('back in the plan the menus are there (planning remembers for itself)', not E("GGNUR.an") and 'ggtop' in J("MN.teile()"), '')
+            E("GG.ansicht('fuss')"); lande()
+            pg.keyboard.press('g'); settle(3)
+            ck('G on foot again: the menus, remembered', J("SAVE.get('pav-gg-nur-v1')") == {'v': 1, 'fuss': False} and not E("GGNUR.an"), '')
+            pg.keyboard.press('b'); settle(3); auf = E("GG.bibliothek.offen()")
+            pg.keyboard.press('Escape'); settle(2)
+            ck('B opens the library on foot', auf, '')
+            E("GG.ansicht('vogel', { ganz: true })"); lande()
+
+        if teil('schmal'):
+            for (w, h) in ((712, 1182), (900, 700), (1100, 631)):
+                groesse(w, h); frei(); lande()
+                a = J("({ ...MN.mass(), bib: GG.bibliothek.offen(), leiste: [document.getElementById('ggtop').scrollWidth, document.getElementById('ggtop').clientWidth], hebel: [document.getElementById('gghebel').scrollWidth, document.getElementById('gghebel').clientWidth] })")
+                bild(f'70_{w}')
+                E("GG.waehle('bau', GBAU.state.items[0].id)"); lande(); settle(4)
+                s = J("({ ...MN.mass(), leiste: [document.getElementById('ggtop').scrollWidth, document.getElementById('ggtop').clientWidth], hebel: [document.getElementById('gghebel').scrollWidth, document.getElementById('gghebel').clientWidth] })")
+                bild(f'71_{w}_gewaehlt')
+                ok = all(q['leiste'][0] <= q['leiste'][1] + 1 and q['hebel'][0] <= q['hebel'][1] + 1 and not schlecht(q) for q in (a, s))
+                ck(f'{w} x {h}: the bar and the lever fit, nothing lies on anything, the library ' + ('waits folded' if w < 900 else 'is open'), ok and a['bib'] == (w >= 900),
+                   json.dumps([a['bib'], a['leiste'], a['hebel'], schlecht(a), s['leiste'], s['hebel'], schlecht(s), a['zu'], s['zu']]))
+            groesse(W, H)
+    except Exception as ex:
+        import traceback; traceback.print_exc()
+        ck('section ran: natur_menue', False, repr(ex)[:400])
+    ck.errors(errs)
+ck.done()

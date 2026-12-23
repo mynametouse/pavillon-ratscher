@@ -174,7 +174,7 @@ export const GGNEU = (() => {
     return true;
   }
   (window.GGQ = window.GGQ || []).push(GG => {
-    GG.taste('escape', () => zu(), { wenn: () => offen });
+    GG.taste('escape', () => zu(), { wenn: () => offen, fenster: 'ggneu' });
     const alles = () => gesehen() === LISTEN[NEUESTE].v;
     const los = () => {
       if (alles() || (navigator.webdriver && !QS.has('neu'))) return;

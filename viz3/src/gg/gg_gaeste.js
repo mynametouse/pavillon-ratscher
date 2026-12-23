@@ -884,7 +884,10 @@ export const GGGAESTE = (() => {
         an: () => S.offen,
       });
     if (GG.taste)
-      GG.taste('escape', () => (S.stand === 'laeuft' ? false : (schalte(false), true)), { wenn: () => S.offen });
+      GG.taste('escape', () => (S.stand === 'laeuft' ? false : (schalte(false), true)), {
+        wenn: () => S.offen,
+        fenster: 'gggaeste',
+      });
   });
   KERN.on('gg:modus', d => {
     if (!(d && d.on) && (S.offen || S.F)) schalte(false);

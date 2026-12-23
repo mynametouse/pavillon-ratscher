@@ -789,7 +789,8 @@ export const GGSONNE = (() => {
         klick: () => zeitMenu(),
         an: () => Z.offen || !!Z.heute,
       });
-    if (GG && GG.taste) GG.taste('Escape', () => (Z.offen ? (zeitMenu(false), true) : false), { wenn: () => Z.offen });
+    if (GG && GG.taste)
+      GG.taste('Escape', () => (Z.offen ? (zeitMenu(false), true) : false), { wenn: () => Z.offen, fenster: 'ggzeit' });
   });
   function zustand() {
     const K = U.K;

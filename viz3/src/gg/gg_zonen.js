@@ -137,7 +137,7 @@ export const GGZONEN = (() => {
     // (echt-bauen assistent: while it is open it has found the place already – the ground stays green)
     if (!U.an || (window.GGASSI && window.GGASSI.U.an)) return null;
     // natur-verweilen: on foot the ground takes its colours only while something is set or moved – whoever walks through the garden sees the garden
-    if (P.mode === 'walk') return null;
+    if (P.mode === 'walk' || document.body.dataset.ggnur) return null; // (natur-menue: „Nur der Garten“)
     const gs = G && G.sel && G.sel.art === 'bau' ? G.sel.id : null,
       wahl = ding(ui.sel) || (gs !== null ? ding(gs) : null);
     return wahl && !geraet(wahl.typ) && !frei(wahl.typ)

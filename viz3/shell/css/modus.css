@@ -10,14 +10,22 @@ body[data-modwahl="1"] #menubtn,body[data-modwahl="1"] .hint{visibility:hidden}
 #modus button{font:inherit;color:inherit;cursor:pointer}
 #modus button:focus-visible{outline:2px solid var(--larch);outline-offset:3px}
 /* „Weiter“: the mode used last */
-#modus .md-cont{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--ink);color:var(--paper);border:0;border-radius:16px;padding:10px 18px 10px 10px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
-#modus .md-cont .md-pic{width:112px;aspect-ratio:16/10;border-radius:10px;flex:none}
-#modus .md-cont small{display:block;font:500 11px/1.2 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;opacity:.7}
-#modus .md-cont b{display:block;font:700 21px/1.2 var(--f-display)}
-#modus .md-cont>span:nth-child(2){flex:1;min-width:0}
-#modus .md-cont i{font:400 26px/1 var(--f-body);font-style:normal;opacity:.8}
-#modus .md-cont:hover{filter:brightness(1.08)}
+#modus :is(.md-cont,.md-garten){display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--ink);color:var(--paper);border:0;border-radius:16px;padding:10px 18px 10px 10px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+#modus :is(.md-cont,.md-garten) .md-pic{width:112px;aspect-ratio:16/10;border-radius:10px;flex:none}
+#modus :is(.md-cont,.md-garten) small{display:block;font:500 11px/1.2 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+#modus :is(.md-cont,.md-garten) b{display:block;font:700 21px/1.2 var(--f-display)}
+#modus :is(.md-cont,.md-garten)>span:nth-child(2){flex:1;min-width:0}
+#modus :is(.md-cont,.md-garten) i{font:400 26px/1 var(--f-body);font-style:normal;opacity:.8}
+#modus :is(.md-cont,.md-garten):hover{filter:brightness(1.08)}
 #modus .md-new{margin:0;padding:10px 14px;border-left:3px solid var(--larch);background:var(--plate);border-radius:8px;max-width:70ch}
+/* v25-menue: one's own garden with its picture, the mode used last beside it, smaller */
+#modus .md-garten .md-pic{width:176px}
+#modus .md-garten b{font-size:24px}
+#modus .md-garten em{display:block;margin-top:4px;font:400 13.5px/1.35 var(--f-body);font-style:normal;opacity:.82}
+#modus .md-weiter{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:14px}
+#modus .md-weiter .md-cont{background:var(--paper);color:var(--ink);border:1px solid var(--line);box-shadow:0 6px 22px rgba(0,0,0,.08)}
+#modus .md-weiter .md-cont .md-pic{width:84px}
+#modus .md-weiter .md-cont b{font-size:17px}
 /* the tiles */
 #modus .md-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 #modus .md-grid.sm{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
@@ -57,7 +65,8 @@ body[data-modwahl="1"] #menubtn,body[data-modwahl="1"] .hint{visibility:hidden}
   #modus .md-grid .md-go{flex-direction:row}
   #modus .md-grid .md-pic{width:38%;flex:none;aspect-ratio:auto;min-height:96px}
   #modus .md-grid.sm{grid-template-columns:1fr}
-  #modus .md-cont .md-pic{width:84px}
+  #modus :is(.md-cont,.md-garten) .md-pic{width:84px}
+  #modus .md-weiter{grid-template-columns:1fr;gap:10px}
   #modus .md-load i{width:90px}
 }
 /* the menu: the mode now on top of the start page; what does not belong to the mode is out */

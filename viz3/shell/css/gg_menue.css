@@ -1,0 +1,78 @@
+/* natur-menue (23.12.2026, Falko: „dass keine Menüs im Weg sind oder im Zweifel ausgeblendet werden können“): „Nur der Garten“, windows that step back, the
+   bars in the middle of what is free, the properties on the side where the thing is not (viz3/src/gg/gg_nur.js, gg_fenster.js). Stands after the files of
+   the other modules. A window handed in with GG.melde needs nothing from here but a class: see .gg-fenster at the end. */
+
+/* ---- „Nur der Garten“: one rule for everything in the panel of the 3D view, also for what comes later; the action on foot stays, small ---- */
+body[data-ggnur="1"] #p-3d>:not(#stage):not(#ggnur):not(#loading):not(#menu):not(#actrow):not(#npcpanel):not(#npcsub):not(#talkbtn):not(#machwin):not(.vw-bleibt),
+body[data-ggnur="1"] #stage>:not(canvas){opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity .16s,visibility 0s .16s}
+body[data-ggnur="1"] #p-3d>#actrow{left:12px;right:12px;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 28px);opacity:.82}
+#ggnur{position:absolute;z-index:9;right:14px;bottom:max(14px,env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:8px;box-sizing:border-box;height:34px;padding:0 9px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:rgba(24,24,22,.62);color:#f1f2ec;font:500 12.5px/1 var(--f-body);cursor:pointer;opacity:.5;transition:opacity .35s}
+#ggnur[hidden]{display:none}
+#ggnur span{display:none}
+#ggnur .gg-key{border-color:rgba(255,255,255,.4)}
+#ggnur:is(.wort,:hover,:focus-visible){opacity:1;background:rgba(24,24,22,.8);padding:0 9px 0 11px}
+#ggnur:is(.wort,:hover,:focus-visible) span{display:inline-flex}
+#ggnur.still:not(:hover):not(:focus-visible){opacity:0}
+#ggnur:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
+
+/* ---- something is dragged, turned, drawn: the windows are gone; something is in the hand: they only breathe ---- */
+body[data-gg="1"] #p-3d>:is(aside,.gg-pan,#ggpop,.gg-sonne-pan,.gg-luft-pan,.gg-pfade-pan,.gg-fenster){transition:opacity .16s}
+body[data-ggweg="zieht"] #p-3d>:is(aside,.gg-pan,#ggpop,.gg-sonne-pan,.gg-luft-pan,.gg-pfade-pan,.gg-fenster,.gg-ansicht-mini){opacity:0!important;pointer-events:none!important}
+body[data-ggweg="setzt"] #p-3d>:is(aside,.gg-pan,#ggpop,.gg-sonne-pan,.gg-luft-pan,.gg-pfade-pan,.gg-fenster){opacity:.13!important}
+body[data-ggweg="regelt"] #p-3d>#ggbib{opacity:.13}
+@media (prefers-reduced-motion:reduce){body[data-gg="1"] #p-3d>*,#ggnur{transition:none!important}}
+
+/* ---- the lever, the hint, the tools, the action stand in the middle of what is free (gg_fenster.js measures it) ---- */
+body[data-gg="1"]:not([data-ggnur="1"]) #p-3d>:is(#gghebel,#ggwerk,#gghin,#ggfrei,#actrow){left:var(--gg-l,324px);right:var(--gg-r,12px);max-width:calc(100% - var(--gg-l,324px) - var(--gg-r,12px))}
+body[data-gg="1"] #p-3d>#ggfrei{max-width:min(calc(100% - var(--gg-l,324px) - var(--gg-r,12px)),760px)}
+body[data-gg="1"] #p-3d>.toast.toast{left:var(--gg-l,324px);right:var(--gg-r,12px);max-width:min(440px,calc(100% - var(--gg-l,324px) - var(--gg-r,12px)))}
+body[data-gg="1"] #p-3d>#ggpop[data-k="hilfe"]{left:var(--gg-l,324px);right:var(--gg-r,12px);width:min(680px,calc(100% - var(--gg-l,324px) - var(--gg-r,12px)))}
+body[data-gg="1"] #p-3d>.gg-zonen-leg{right:var(--gg-r,12px)}
+body[data-gg="1"]:not([data-ggschnell="1"]) #p-3d:has(>.gg-zonen-leg:not([hidden]))>#gghin{right:calc(var(--gg-r,12px) + 162px);max-width:calc(100% - var(--gg-l,324px) - var(--gg-r,12px) - 162px)}
+body[data-gg="1"] #stage #gggriff.gg-griff-rahmen .gg-griff-schnell{left:calc((100% + var(--gg-l,12px) - var(--gg-r,12px))/2)}
+
+body[data-gg="1"] #stage #gggriff.gg-griff-rahmen .gg-griff-schnell{box-sizing:border-box;max-width:calc(100% - var(--gg-l,12px) - var(--gg-r,12px))}
+#gggriff.gg-griff-rahmen .gg-griff-sl{flex:0 1 58px;min-width:0}
+#gggriff.gg-griff-rahmen .gg-griff-bild{width:100%;max-width:50px}
+
+/* ---- a narrow window, or little room between two of them: signs instead of words ---- */
+#ggtop.e6 .gg-nh4{display:none}
+#ggtop.e7 .gg-nh3{display:none}
+body[data-ggschmal="1"] #gghebel .gg-seg{gap:0;padding:0 12px;font-size:0}
+body[data-ggschmal="1"] #gghin{white-space:normal;border-radius:14px}
+body[data-ggschmal="1"] #gghin .gg-hin-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+@media (max-width:999px){#p-3d>:is(#ggvs,#ggassi,.gg-fenster[data-platz="links"]){width:min(392px,46%)}}
+
+/* ---- the properties on the other side, when they would lie on the thing ---- */
+body[data-ggeig="links"] #p-3d>#ggeig{right:auto;left:324px}
+body[data-ggeig="links"] #p-3d>#ggbib.zu~#ggeig{left:12px;top:120px;max-height:calc(100% - 132px)}
+body[data-gg="1"][data-ggeig="links"] #p-3d>:is(#ggpop:not([data-k="entwplus"]):not([data-k="hilfe"]),#ggproj,#gggaeste){right:12px}
+
+/* ---- guests and the properties stand beside each other, as „Projekte“ and „Plan & Listen“ do ---- */
+@media (min-width:1160px){body[data-gg="1"]:not([data-ggsel=""]):not([data-ggeig="links"]) #p-3d>#gggaeste{right:336px}}
+
+/* ---- the small plan on foot: smaller where the window is low, and folded to its foot line when it is in the way ---- */
+.gg-ansicht-mini{padding-bottom:5px}
+.gg-ansicht-mini svg{width:126px;height:auto}
+@media (max-height:700px){.gg-ansicht-mini svg{width:104px}}
+.gg-ansicht-m-fuss{width:calc(100% - 24px)}
+.gg-ansicht-m-zu{position:absolute;right:5px;bottom:4px;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:none;color:#b9bcb1;cursor:pointer}
+.gg-ansicht-m-zu::before{content:"";position:absolute;left:7px;top:9px;width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-135deg)}
+.gg-ansicht-m-zu:hover{color:#f1f2ec;background:rgba(255,255,255,.12)}
+.gg-ansicht-m-zu:focus-visible{outline:2px solid var(--larch)}
+.gg-ansicht-mini.klein{width:112px;box-sizing:border-box;padding:3px 8px 5px}
+.gg-ansicht-mini.klein svg{display:none}
+.gg-ansicht-mini.klein .gg-ansicht-m-zu::before{top:6px;transform:rotate(45deg)}
+
+/* ---- a window that wants its place from here: class gg-fenster and data-platz (docs/features/natur-menue.md) ---- */
+#p-3d>.gg-fenster{position:absolute;z-index:6;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;background:var(--paper);background:color-mix(in srgb,var(--paper) 97%,transparent);color:var(--ink);border:1px solid rgba(0,0,0,.10);border-radius:14px;box-shadow:var(--gg-schatten);font:400 13px/1.45 var(--f-body)}
+#p-3d>.gg-fenster[hidden]{display:none}
+#p-3d>.gg-fenster[data-platz="links"]{left:12px;top:72px;bottom:max(14px,env(safe-area-inset-bottom,0px));width:392px}
+#p-3d>.gg-fenster[data-platz="rechts"]{right:12px;top:72px;max-height:calc(100% - 86px);width:372px}
+#p-3d>.gg-fenster[data-platz="unten"]{left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom,0px));max-height:min(46%,320px)}
+#p-3d>.gg-fenster[data-platz="oben"]{left:var(--gg-l,324px);right:var(--gg-r,12px);margin-inline:auto;top:72px;width:max-content;max-width:min(720px,calc(100% - var(--gg-l,324px) - var(--gg-r,12px)))}
+#p-3d>.gg-fenster[data-platz="ganz"]{left:12px;right:12px;top:12px;bottom:12px;z-index:30}
+#p-3d>.gg-fenster>header{display:flex;align-items:center;gap:8px;flex:none;padding:11px 12px 9px 16px}
+#p-3d>.gg-fenster>header>b{flex:1;font:700 16px/1.2 var(--f-display)}
+#p-3d>.gg-fenster>.gg-inhalt{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:2px 16px 14px}
+body[data-ggfl="1"] #ggbib,body[data-ggfl="1"] .gg-griff-schnell{display:none!important}

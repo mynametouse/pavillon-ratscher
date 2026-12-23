@@ -1,0 +1,4 @@
+# natur-menue / v25: windows that keep out of the way, „Nur der Garten“, the start page, the workplace in a narrow window
+natur_menue
+modus
+garten_klar
