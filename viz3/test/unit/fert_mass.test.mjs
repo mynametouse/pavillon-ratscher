@@ -14,6 +14,8 @@ test('all ten places and the length sensor are within reach, 47 mm apart', () =>
   for (const x of [...M.MAG.x, M.MAG.sensor[0]]) assert.ok(in_(x, M.WEG.x), 'x ' + x);
   assert.ok(in_(M.MAG.y, M.WEG.y) && in_(M.GREIF, M.WEG.z));
   for (const [w, l] of Object.entries(M.LAENGE)) assert.ok(in_(M.MAG.sensor[2] + l, M.WEG.z), 'sensor ' + w);
+  // a collar lies over its hole (31 mm) and keeps clear of its neighbour
+  assert.ok(M.HALTER.d > 0.031 && M.HALTER.d < 0.047 - 0.01);
   // place 1 is the left one, the sensor stands right of place 10
   assert.ok(M.MAG.x.every((x, i) => !i || Math.abs(M.MAG.x[i - 1] - x - 0.047) < 1e-9));
   assert.ok(Math.abs(M.MAG.x[9] - M.MAG.sensor[0] - 0.047) < 1e-9);

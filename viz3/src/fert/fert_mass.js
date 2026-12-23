@@ -8,7 +8,15 @@ export const FMASS = (() => {
   const HB = 0.735, // top of the stand
     Z0 = 0.84, // top of the table: z = 0 of the program
     RAHMEN = { b: 0.713, t: 0.926, h: 0.646 }, // outside; the height with z all the way up, over the stand
-    TAFEL = { b: 0.643, t: 0.85, d: 0.019, raster: 0.1 }, // the table: coated boards 100 wide, an aluminium slot (M6) between them, along x
+    // the table: coated boards 100 wide, an aluminium slot (M6) between them, along x; nuten: the middles of the slots in y, nut: how wide they are open
+    TAFEL = {
+      b: 0.643,
+      t: 0.85,
+      d: 0.019,
+      raster: 0.1,
+      nuten: [-0.225, -0.125, -0.025, 0.075, 0.175, 0.275, 0.375],
+      nut: 0.0064,
+    },
     DURCHLASS = 0.135, // from the table to the underside of the gantry's beam
     // where the spindle's axis can go (479 × 743 mm), and its nose: the underside of the changer, a holder's collar lies against it (194 mm)
     WEG = { x: [-0.2395, 0.2395], y: [-0.385, 0.358], z: [Z0 - 0.036, Z0 + 0.158] },
@@ -27,7 +35,8 @@ export const FMASS = (() => {
     },
     NR = { plan: 1, kehl: 2, fase: 3, rund: 4, taster: 10 }, // who hangs where; the other places are plugged
     // ---- a holder: cone up, collar, nut; the shank is never thicker than 8 mm ----
-    HALTER = { kegel: 0.032, bolzen: 0.012, kragen: 0.006, d: 0.026, mutter: 0.02, dm: 0.019, schaft: 0.008 },
+    // (the collar, d, is wider than the block's hole of 31 mm: the facing cutter, 30 mm, hangs down through it)
+    HALTER = { kegel: 0.032, bolzen: 0.012, kragen: 0.006, d: 0.034, mutter: 0.02, dm: 0.019, schaft: 0.008 },
     LAENGE = { plan: 0.058, kehl: 0.06, fase: 0.058, rund: 0.058, taster: 0.08 }, // from the nose to the tip
     // the nose when it takes a tool from the magazine or lets it go
     GREIF = MAG.z + HALTER.kragen,
