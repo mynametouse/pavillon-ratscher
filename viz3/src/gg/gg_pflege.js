@@ -783,6 +783,12 @@ export const GGPFLEGE = (() => {
     }
     if (neu) safe(() => GGPFBILD.wachse(L.map(e => e.q.id)));
   }
+  // … or to one point of the garden: where something is by now that has left its place
+  function zeigOrt(p) {
+    if (!G || !G.on || !window.GGANSICHT || G.ansichtNow() !== 'vogel') return;
+    const F = safe(() => blickAuf([p], 7), null);
+    if (F) safe(() => G.ansicht('vogel', { fokus: F }));
+  }
   // ---------------- the pages ----------------
   const SEITEN = [
     ['arbeit', 'Arbeit'],
@@ -827,6 +833,7 @@ export const GGPFLEGE = (() => {
     finde: findeWeg,
     blickAuf,
     zeig: ids => zeigDinge(ids, false),
+    zeigOrt,
     druckPreis: () => Math.round((PFKIT.preis('vs-druck', {}) + 90) / 10) * 10,
     neu: () => {
       U.html = '';
