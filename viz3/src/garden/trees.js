@@ -286,6 +286,7 @@ const baumReg = idx => {
 const GLBT = { fir: [], smalltree: [] };
 // natur-baeume: every tree and shrub of the garden as it was planted, { kind, x, y, h, r, phEnd, idx } – what lies under them follows it
 export const BAUMLISTE = [];
+window.BAUMLISTE = BAUMLISTE; // natur-insekten: the bees look here which of today's trees are in blossom (tiere/insekten_orte.js baeume)
 // phEnd: the tree is there until that construction phase only (a tree of today where the plan builds) – own group, collider until then
 // idx: the index of a tree of today in S0.trees (garten-bestand: BAUMREG)
 function addTreeInst(kind, x, y, h, r, phEnd, idx) {

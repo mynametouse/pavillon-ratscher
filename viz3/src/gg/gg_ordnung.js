@@ -253,11 +253,13 @@ export const GGORD = (() => {
     'zaun-frei:sichtschutz': ['sichtschutz', 'gerade'],
     'zaun-frei:maschendraht': ['maschendraht', 'gerade'],
     'mauer-frei:trocken': ['trockenmauer', 'gerade'],
+    insektenhaus: ['insektenhotel', 'selbst bauen'], // natur-insekten: one insect hotel on the shelf
   };
   const GERADE_SAGT = {
     gerade: 'In geraden Stücken abstecken',
     eckig: 'Rechteckig, in festen Maßen',
     abstecken: 'Ecke für Ecke abstecken',
+    'selbst bauen': 'Schlichter, dafür mit Holzliste und Anleitung',
   };
   // the same thing twice in two catalogues: outside only the one built of real timber (with its wood list) is shown
   const DOPPELT_DRAUSSEN = new Set(['bank']);
