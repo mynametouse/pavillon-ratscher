@@ -176,6 +176,45 @@ export const GBSPSTOFF = (() => {
         q.fill();
       }
     });
+  // ---- a boule of steel: once round it, the grooves of the turner's tool ----
+  const kugel = () =>
+    bild('kugel', 128, 64, (q, w, h) => {
+      q.fillStyle = '#ffffff';
+      q.fillRect(0, 0, w, h);
+      const rille = (x, y, b, l) => {
+        q.fillStyle = '#5d6165';
+        q.fillRect(x, y, b, l);
+        q.fillStyle = '#c4c9cd';
+        q.fillRect(x + b, y, l > b ? 1 : b, l > b ? l : 1);
+      };
+      for (const y of [h * 0.3, h * 0.5, h * 0.7]) {
+        q.fillStyle = '#5d6165';
+        q.fillRect(0, y - 0.8, w, 1.6);
+      }
+      for (const x of [w * 0.12, w * 0.62]) rille(x, 0, 1.6, h);
+    });
+  // ---- crushed stone 0–5 mm, rolled and raked: fine, pale, no pebble larger than a pea ----
+  const splitt = () =>
+    bild('splitt', 256, 256, (q, w, h, rnd) => {
+      q.fillStyle = '#a79c88';
+      q.fillRect(0, 0, w, h);
+      for (let i = 0; i < 9000; i++) {
+        const x = rnd() * w,
+          y = rnd() * h,
+          r = 0.5 + rnd() * rnd() * 1.5,
+          f = 0.74 + rnd() * 0.44,
+          k = rnd();
+        q.fillStyle = rgb(70, 62, 50, 0.32);
+        q.fillRect(x + 0.5, y + 0.6, r * 1.5, r * 1.3);
+        q.fillStyle =
+          k < 0.2
+            ? rgb(168 * f, 150 * f, 128 * f)
+            : k < 0.3
+              ? rgb(142 * f, 140 * f, 136 * f)
+              : rgb(196 * f, 184 * f, 160 * f);
+        q.fillRect(x, y, r * 1.5, r * 1.3);
+      }
+    });
   // ---- an old sail, once over the whole of it: strips of cloth sewn together, a hem with its eyelets, folds, rust below the eyelets ----
   const segel = () =>
     bild(
@@ -297,6 +336,19 @@ export const GBSPSTOFF = (() => {
     fun_stroh: () => plain({ color: 0xffffff, map: stroh(), roughness: 1 }),
     fun_segel: () => plain({ color: 0xffffff, map: segel(), roughness: 0.95 }),
     fun_schnur: () => plain({ color: 0xb08a4e, roughness: 1 }),
+    // fruit crates: thin boards that have stood outside for years
+    fun_kiste: () =>
+      grime(pbrMat('larch', { fallback: 0xb9a688, color: 0xd9cbb0, nrm: 0.8, rough: 0.96, env: 0.45 }), 0.5, 0.5, 0.12),
+    // hammered enamel on a housing of sheet metal
+    fun_lack: () => plain({ color: 0x66736a, roughness: 0.42, metalness: 0.25 }),
+    // the boules: turned steel, three bright ones, three burnished ones
+    fun_kugel: () => plain({ color: 0xd9dde0, map: kugel(), metalness: 1, roughness: 0.24 }),
+    fun_kugel2: () => plain({ color: 0x7b7f86, map: kugel(), metalness: 1, roughness: 0.3 }),
+    fun_splitt: () => {
+      const t = splitt();
+      t.repeat.set(2.2, 2.2);
+      return plain({ color: 0xffffff, map: t, roughness: 1 });
+    },
     fun_kupfer: () => plain({ color: 0xc07a4c, metalness: 0.85, roughness: 0.38 }),
     fun_messing: () => plain({ color: 0xc9a157, metalness: 0.9, roughness: 0.34 }),
   };

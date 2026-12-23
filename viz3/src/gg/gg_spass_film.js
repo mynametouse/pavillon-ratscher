@@ -738,7 +738,8 @@ export const GGSPFILM = (() => {
     for (let i = 0; i < p.count; i++) {
       const u = (i % (NX + 1)) / NX,
         v = 1 - Math.floor(i / (NX + 1)) / NZ,
-        q = tuch(0.035 + u * 0.93, 0.04 + v * 0.92, c, b, h, t);
+        // (whoever sits on the straw looks along the thing's −y: the left of the picture lies towards its +x)
+        q = tuch(0.965 - u * 0.93, 0.04 + v * 0.92, c, b, h, t);
       p.setXYZ(i, q[0], q[2], -(q[1] + 0.012));
     }
     p.needsUpdate = true;
@@ -788,7 +789,7 @@ export const GGSPFILM = (() => {
         an = weich(0, 0.7, S.lampe);
       F.m.material.opacity = an * (0.1 + 0.9 * n);
       F.m.material.color.setScalar(0.5 + 0.35 * n);
-      F.st.material.opacity = an * n * (0.03 + 0.05 * hell);
+      F.st.material.opacity = an * n * (0.014 + 0.03 * hell);
       S.hell = hell * an;
       weht(X, performance.now() / 1000);
       dreh += d * 1.9;
@@ -838,7 +839,8 @@ export const GGSPFILM = (() => {
       const X = S.laeuft;
       if (!X) return;
       const s = X.sp.segel,
-        q = X.welt(s[0], s[1] + 1.1);
+        // (a hand's breadth behind the cloth: it lights the grass and the faces from there, and not the picture itself)
+        q = X.welt(s[0], s[1] - 0.3);
       ls[0].position.copy(V(q[0], q[1], X.hoch(s[2])));
       ls[0].intensity = 7 * S.hell * dunkel();
     },

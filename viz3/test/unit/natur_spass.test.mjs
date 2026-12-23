@@ -427,6 +427,35 @@ test('seen from near: timber and trunks keep the place the kit gave them, every 
     }
 });
 
+test('no shape is inside out: its triangles look the way their normals do, and closed bodies turn their outside to one', () => {
+  const GANZ = new Set(['kugel', 'kuerbis', 'kuerbisstiel', 'ballen', 'rundbox', 'schale', 'kuppel', 'kissen']),
+    da = new Set();
+  for (const T of TYPEN)
+    for (const p of GBBAU.build(T.id, formen(T)[0]).parts) {
+      const q = p.t === 'form' ? GBSPASS.netz(p) : p.fase ? GBSPFORM.holz(p) : null;
+      if (!q) continue;
+      const P = q.pos,
+        N = q.nor,
+        m = [0, 1, 2].map(k => P.reduce((s, v, i) => s + (i % 3 === k ? v : 0), 0) / (P.length / 3));
+      let V = 0;
+      for (let i = 0; i < P.length; i += 9) {
+        const [a, b, c] = [0, 3, 6].map(j => [0, 1, 2].map(k => P[i + j + k] - m[k])),
+          u = b.map((v, k) => v - a[k]),
+          w = c.map((v, k) => v - a[k]),
+          x = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]],
+          s = x.reduce((r, v, k) => r + v * (N[i + k] + N[i + 3 + k] + N[i + 6 + k]), 0);
+        assert.ok(s >= -1e-9, `${T.id}: ${p.m} ${p.art || p.t}: a triangle looks against its normals`);
+        V += (a[0] * x[0] + a[1] * x[1] + a[2] * x[2]) / 6;
+      }
+      if (p.t !== 'form' || GANZ.has(p.art)) {
+        // (a sawn end alone is two flat faces looking away from each other)
+        assert.ok(V > 0, `${T.id}: ${p.m} ${p.art || p.t} is inside out`);
+        da.add(p.art || p.t);
+      }
+    }
+  for (const a of GANZ) assert.ok(da.has(a), a + ' was looked at');
+});
+
 test('every thing: on its own shelf, it holds with somebody in it, one reaches every floor, the numbers fit its size', () => {
   assert.ok(TYPEN.length >= 2);
   for (const T of TYPEN) {

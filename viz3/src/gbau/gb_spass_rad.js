@@ -562,7 +562,6 @@ export const GBSPRAD = (() => {
       spass: { art: 'glockenrad', h: o.h, plan: P, hahn: [xw, yr, zh] },
       info: { toene: REIHE.length, d: Math.round(200 * R) / 100, liter: Math.round((QN * 3600) / 50) * 50 },
       hoch: hoch + 0.05,
-      foot: {},
       liste: [
         ['Lärchenbretter für Rad, Rinne und Trog', Math.round(26 * R * 2) / 2, 'm²'],
         ['Stahlwelle, Eisenringe, Lager', 1, 'Satz'],

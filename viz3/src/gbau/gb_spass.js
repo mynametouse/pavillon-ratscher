@@ -49,7 +49,9 @@ export const GBSPASS = (() => {
     for (const [bez, n, einheit = 'Stück'] of X.liste || []) B.list.push({ kat: 'Spiel', bez, m2: n, einheit, ph: 3 });
     for (const c of X.cols || []) B.cols.push(c);
     for (const w of X.walks || []) B.walks.push(w);
-    B.foot = Object.assign(B.foot, { hx: hw, hy: hd, roof: [-hw, hw, -hd, hd] }, X.foot || {});
+    // (round what one uses the meadow is kept short; under a rope or a bridge it grows as it likes)
+    const kurz = T0.id !== 'seilbahn' && T0.id !== 'wackelbruecke';
+    B.foot = Object.assign(B.foot, { hx: hw, hy: hd, roof: [-hw, hw, -hd, hd], bare: kurz }, X.foot || {});
     if (X.hoch) B.facts.first = r2(X.hoch);
     B.facts.name = T0.name;
     B.facts.spass = T0.id;
@@ -76,7 +78,7 @@ export const GBSPASS = (() => {
   }
   // how it looks from half a metre (gb_spass_form.js): timber with broken edges and its grain running along it, trunks peeled, tapering, their
   // sawn ends with rings. Place and size of a part stay what they are – only its picture changes (gb_3d.js reads fase)
-  const HOLZ = new Set(['holz', 'moebel', 'kiste', 'boden', 'fun_esche', 'fun_nass']);
+  const HOLZ = new Set(['holz', 'moebel', 'boden', 'fun_esche', 'fun_nass', 'fun_kiste']);
   function vonNah(P) {
     for (const p of P.slice()) {
       const i = p.m.lastIndexOf(':') + 1,
@@ -600,13 +602,13 @@ export const GBSPASS = (() => {
       for (const z of [0.02, 0.13]) {
         kiste.push({
           t: 'box',
-          m: 'kiste',
+          m: 'fun_kiste',
           a: [kx - 0.26, kx + 0.26, ky + t * 0.18 - 0.008, ky + t * 0.18 + 0.008, z, z + 0.09],
           g: 'x',
         });
         kiste.push({
           t: 'box',
-          m: 'kiste',
+          m: 'fun_kiste',
           a: [kx + t * 0.252 - 0.008, kx + t * 0.252 + 0.008, ky - 0.17, ky + 0.17, z, z + 0.09],
           g: 'y',
         });
@@ -925,6 +927,23 @@ export const GBSPASS = (() => {
           sz: 1,
           k: k * 5 + i,
         });
+        // its two strings, drawn into the straw
+        for (const u of [-0.216, 0.216]) {
+          const ring = [];
+          for (let j = 0; j <= 16; j++) {
+            const a = (j / 16) * Math.PI * 2,
+              e = q => Math.sign(q) * Math.pow(Math.abs(q), 0.34) * 0.974,
+              y = e(Math.cos(a)) * 0.23,
+              c = Math.cos(w),
+              sn = Math.sin(w);
+            ring.push([
+              x + u * 0.94 * c - y * sn,
+              yy + Math.abs(x) * 0.06 + u * 0.94 * sn + y * c,
+              0.2 + e(Math.sin(a)) * 0.2,
+            ]);
+          }
+          schnur.push({ t: 'form', art: 'schnur', m: 'fun_schnur', c: ring[0], r: 0.0038, nw: 4, p: ring });
+        }
         cols.push([x - 0.42, x + 0.42, yy + Math.abs(x) * 0.06 - 0.2, yy + Math.abs(x) * 0.06 + 0.2, 0, 0.38]);
         for (const q of [-0.22, 0.22]) plaetze.push([x + q, yy + Math.abs(x) * 0.06, 0.4]);
       });
@@ -939,84 +958,112 @@ export const GBSPASS = (() => {
         a: [xP + x0, xP + x1, yP + y0, yP + y1, z0, z1],
         g: g || null,
       });
+    // two fruit crates on their ends of each other: thin boards nailed to a post in every corner
     const kiste = [];
-    for (let i = 0; i < 2; i++)
-      for (const t of [-1, 1])
+    for (let i = 0; i < 2; i++) {
+      const z0 = i * 0.42;
+      for (const t of [-1, 1]) {
         for (let j = 0; j < 3; j++) {
-          const z = i * 0.42 + 0.02 + j * 0.13;
-          kiste.push(B('kiste', -0.25, 0.25, t * 0.19 - 0.008, t * 0.19 + 0.008, z, z + 0.11, 'x'));
-          kiste.push(B('kiste', t * 0.242 - 0.008, t * 0.242 + 0.008, -0.18, 0.18, z, z + 0.11, 'y'));
+          const z = z0 + 0.02 + j * 0.13;
+          kiste.push(B('fun_kiste', -0.25, 0.25, t * 0.19 - 0.006, t * 0.19 + 0.006, z, z + 0.112, 'x'));
+          kiste.push(B('fun_kiste', t * 0.243 - 0.006, t * 0.243 + 0.006, -0.183, 0.183, z, z + 0.112, 'y'));
         }
-    kiste.push(B('kiste', -0.26, 0.26, -0.21, 0.21, zP - 0.03, zP, 'x'));
-    // a small-gauge projector: housing, lamp house, lens towards the sail, two reels on their arms
-    const pro = [
-      B('ofen', -0.055, 0.055, -0.15, 0.13, zP + 0.02, zP + 0.23),
-      B('stahl', 0.056, 0.062, -0.12, 0.1, zP + 0.04, zP + 0.21),
-      B('ofen', -0.12, -0.056, -0.05, 0.12, zP + 0.05, zP + 0.19),
-      { t: 'pipe', m: 'stahl', ax: 'y', c: [xP + 0.02, yP - 0.2, zP + 0.14], len: 0.12, r: 0.026, seg: 14, cap: true },
-      {
-        t: 'pipe',
-        m: 'sp:linse:lampe',
-        ax: 'y',
-        c: [xP + 0.02, yP - 0.262, zP + 0.14],
-        len: 0.006,
-        r: 0.02,
-        seg: 14,
-        cap: true,
-      },
-      {
-        t: 'stab',
-        m: 'ofen',
-        von: [xP + 0.03, yP - 0.1, zP + 0.2],
-        bis: [xP + 0.03, yP - 0.2, zP + 0.4],
-        q: [0.018, 0.018],
-      },
-      {
-        t: 'stab',
-        m: 'ofen',
-        von: [xP + 0.03, yP + 0.1, zP + 0.2],
-        bis: [xP + 0.03, yP + 0.2, zP + 0.36],
-        q: [0.018, 0.018],
-      },
-      ...[-1, 1].flatMap(t => {
-        const c = [xP + 0.055, yP + t * 0.2, zP + (t < 0 ? 0.4 : 0.36)];
-        return [
-          {
-            t: 'pipe',
-            m: t < 0 ? 'sp:spule1:stahl' : 'sp:spule2:stahl',
-            ax: 'x',
-            c,
-            len: 0.004,
-            r: 0.098,
-            seg: 20,
-            cap: true,
-          },
-          {
-            t: 'pipe',
-            m: t < 0 ? 'sp:spule1:ofen' : 'sp:spule2:ofen',
-            ax: 'x',
-            c: [c[0] + 0.01, c[1], c[2]],
-            len: 0.018,
-            r: t < 0 ? 0.075 : 0.04,
-            seg: 18,
-            cap: true,
-          },
-          ...[0, 1, 2].map(i => ({
-            t: 'box',
-            m: t < 0 ? 'sp:spule1:stahl' : 'sp:spule2:stahl',
-            a: [
-              c[0] + 0.018,
-              c[0] + 0.022,
-              c[1] + Math.cos(i * 2.094) * 0.06 - 0.017,
-              c[1] + Math.cos(i * 2.094) * 0.06 + 0.017,
-              c[2] + Math.sin(i * 2.094) * 0.06 - 0.017,
-              c[2] + Math.sin(i * 2.094) * 0.06 + 0.017,
-            ],
-            g: null,
-          })),
-        ];
+        for (const s of [-1, 1])
+          kiste.push(
+            B(
+              'fun_kiste',
+              s * 0.22 - 0.016,
+              s * 0.22 + 0.016,
+              t * 0.167 - 0.016,
+              t * 0.167 + 0.016,
+              z0 + 0.015,
+              z0 + 0.4,
+              'z'
+            )
+          );
+      }
+      for (let j = 0; j < 4; j++)
+        kiste.push(B('fun_kiste', -0.236, 0.236, -0.176 + j * 0.09, -0.094 + j * 0.09, z0 + 0.012, z0 + 0.022, 'x'));
+    }
+    for (let j = 0; j < 3; j++)
+      kiste.push(B('fun_kiste', -0.27, 0.27, -0.215 + j * 0.145, -0.075 + j * 0.145, zP - 0.022, zP, 'x'));
+    // a small-gauge projector of the fifties: enamelled housing with rounded edges, the lamp house with its slots, lens towards the sail, two
+    // reels on their arms, the film running from one to the other through the gate, a cable into the grass
+    const R = (m, c, mass, kr) => ({
+        t: 'form',
+        art: 'rundbox',
+        m,
+        c: [xP + c[0], yP + c[1], zP + c[2]],
+        r: Math.max(...mass) / 2,
+        mass,
+        kr,
       }),
-    ];
+      rohr = (m, ax, c, len, r, seg = 14) => ({
+        t: 'pipe',
+        m,
+        ax,
+        c: [xP + c[0], yP + c[1], zP + c[2]],
+        len,
+        r,
+        seg,
+        cap: true,
+      }),
+      stab = (m, von, bis, q) => ({
+        t: 'stab',
+        m,
+        von: [xP + von[0], yP + von[1], zP + von[2]],
+        bis: [xP + bis[0], yP + bis[1], zP + bis[2]],
+        q,
+      }),
+      SP = [
+        [0.055, -0.2, 0.4],
+        [0.055, 0.2, 0.36],
+      ],
+      pro = [
+        R('fun_lack', [-0.015, 0, 0.026], [0.19, 0.3, 0.03], 0.012), // its foot
+        R('fun_lack', [0.004, -0.01, 0.135], [0.094, 0.27, 0.2], 0.02),
+        R('fun_lack', [-0.084, 0.05, 0.128], [0.082, 0.15, 0.156], 0.022), // the lamp house
+        R('stahl', [0.052, -0.03, 0.135], [0.012, 0.2, 0.15], 0.0055), // the door of the gate, its two knobs
+        rohr('ofen', 'x', [0.064, -0.09, 0.085], 0.016, 0.013),
+        rohr('ofen', 'x', [0.064, 0.04, 0.085], 0.016, 0.018),
+        rohr('stahl', 'y', [0.02, -0.19, 0.14], 0.11, 0.021, 16), // the lens in its mount
+        rohr('ofen', 'y', [0.02, -0.158, 0.14], 0.03, 0.029, 16),
+        rohr('ofen', 'y', [0.02, -0.243, 0.14], 0.014, 0.0245, 16),
+        rohr('sp:linse:lampe', 'y', [0.02, -0.2505, 0.14], 0.004, 0.018, 16),
+        stab('fun_lack', [0.03, -0.09, 0.2], [0.03, -0.2, 0.4], [0.02, 0.012]),
+        stab('fun_lack', [0.03, 0.09, 0.2], [0.03, 0.2, 0.36], [0.02, 0.012]),
+        // the film: from the full reel into the housing, out of it to the other one
+        stab('ofen', [0.055, -0.125, 0.4], [0.055, -0.075, 0.235], [0.013, 0.0015]),
+        stab('ofen', [0.055, 0.07, 0.235], [0.055, 0.162, 0.345], [0.013, 0.0015]),
+        ...[0, 1, 2, 3].map(i => R('ofen', [-0.1255, 0.02 + i * 0.022, 0.15], [0.002, 0.008, 0.07], 0.0009)),
+        ...[0, 1, 2, 3].map(i => R('ofen', [-0.084, 0.02 + i * 0.022, 0.2065], [0.046, 0.008, 0.002], 0.0009)),
+        {
+          t: 'form',
+          art: 'schnur',
+          m: 'ofen',
+          c: [xP - 0.1, yP + 0.3, 0.4],
+          r: 0.0045,
+          nw: 5,
+          p: [
+            [xP - 0.06, yP + 0.12, zP + 0.05],
+            [xP - 0.08, yP + 0.19, zP + 0.045],
+            [xP - 0.1, yP + 0.235, zP - 0.03],
+            [xP - 0.11, yP + 0.23, zP - 0.4],
+            [xP - 0.14, yP + 0.245, 0.06],
+            [xP - 0.24, yP + 0.29, 0.012],
+            [xP - 0.5, yP + 0.24, 0.008],
+            [xP - 0.86, yP + 0.3, 0.004],
+          ],
+        },
+        ...SP.flatMap((q, i) => {
+          const c = [xP + q[0], yP + q[1], zP + q[2]],
+            n = `sp:spule${i + 1}:`;
+          return [
+            { t: 'form', art: 'spule', m: n + 'stahl', c, r: 0.098, b: 0.017 },
+            { t: 'pipe', m: n + 'ofen', ax: 'x', c, len: 0.0145, r: i ? 0.045 : 0.078, seg: 20, cap: true },
+          ];
+        }),
+      ];
     cols.push([xP - 0.26, xP + 0.26, yP - 0.2, yP + 0.2, 0, 1.1]);
     return bau(K, T0, o, L, {
       last,
@@ -1071,10 +1118,7 @@ export const GBSPASS = (() => {
         segel: [0, yS + 0.05, (zO + zU) / 2, bs, hs],
         plaetze,
         projektor: [xP, yP, zP + 0.14],
-        spulen: [
-          [xP + 0.055, yP - 0.2, zP + 0.4],
-          [xP + 0.055, yP + 0.2, zP + 0.36],
-        ],
+        spulen: SP.map(q => [xP + q[0], yP + q[1], zP + q[2]]),
       },
       info: { plaetze: plaetze.length },
       hoch: H + 0.1,
@@ -1106,7 +1150,7 @@ export const GBSPASS = (() => {
     L.push(teil('brett', [-hx + 0.12, hy - 0.11, 0.3], [hx - 0.12, hy - 0.11, 0.3], { q: [2.8, 24] }));
     const kx = -hx - 0.02,
       ky = -hy + 1.1,
-      flaeche = [{ t: 'box', m: 'kies', a: [-hx + 0.1, hx - 0.1, -hy + 0.1, hy - 0.1, 0.0, 0.055], g: 'x' }],
+      flaeche = [{ t: 'box', m: 'fun_splitt', a: [-hx + 0.1, hx - 0.1, -hy + 0.1, hy - 0.1, 0.0, 0.055], g: 'x' }],
       // the circle one stands in, scratched into the gravel
       kreis = [];
     for (let i = 0; i < 22; i++) {
@@ -1140,12 +1184,14 @@ export const GBSPASS = (() => {
     const kugeln = [];
     for (let i = 0; i < 6; i++)
       kugeln.push({
-        t: 'ball',
-        m: `sp:kugel${i}:${i < 3 ? 'stahl' : 'zink'}`,
+        t: 'form',
+        art: 'kugel',
+        m: `sp:kugel${i}:${i < 3 ? 'fun_kugel' : 'fun_kugel2'}`,
         c: [kx - 0.02, ky - 0.29 + i * 0.115, 0.36],
         r: 0.037,
         sz: 1,
-        det: 2,
+        nu: 10,
+        nw: 18,
       });
     // a rake leans on the board at the far end: the gravel is drawn smooth after a game
     const re = [];
@@ -1475,35 +1521,40 @@ export const GBSPASS = (() => {
             x = (u - 0.5) * p.b;
           return [p.c[0] + x * c - y * f * sn, p.c[2] + z * f, -(p.c[1] + x * sn + y * f * c)];
         },
-        flach = (A, Bq, Cq) => {
-          const u = [Bq[0] - A[0], Bq[1] - A[1], Bq[2] - A[2]],
-            v = [Cq[0] - A[0], Cq[1] - A[1], Cq[2] - A[2]],
-            n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]],
-            l = Math.hypot(...n) || 1;
-          return n.map(q => q / l);
+        // the way its side looks there: round over the edges, flat between them
+        nr = j => {
+          const w = (j / profil) * Math.PI * 2,
+            y = (Math.sign(Math.cos(w)) * Math.pow(Math.abs(Math.cos(w)), 1.66)) / p.d,
+            z = (Math.sign(Math.sin(w)) * Math.pow(Math.abs(Math.sin(w)), 1.66)) / p.h,
+            l = Math.hypot(y, z) || 1;
+          return [(-y * sn) / l, z / l, (-y * c) / l];
         },
-        drei = (A, Bq, Cq) => {
-          const n = flach(A, Bq, Cq);
-          for (const q of [A, Bq, Cq]) {
+        // the straw's picture in metres, over the face it lies in
+        uv = (q, oben) => [q[0] * 1.4 + (oben ? 0 : q[2] * 0.6), oben ? q[2] * 1.4 : q[1] * 1.4],
+        drei = (e, n, oben) =>
+          e.forEach((q, i) => {
             P.push(...q);
-            N.push(...n);
-            // the straw's picture in metres, over the face it lies in
-            const h = Math.abs(n[1]) > 0.7;
-            U.push(q[0] * 1.4 + (h ? 0 : q[2] * 0.6), h ? q[2] * 1.4 : q[1] * 1.4);
-          }
-        };
+            N.push(...n[i]);
+            U.push(...uv(q, oben));
+          });
       for (let i = 0; i < nz; i++)
         for (let j = 0; j < profil; j++) {
           const A = at(i, j),
             Bq = at(i, j + 1),
             Cq = at(i + 1, j + 1),
-            D = at(i + 1, j);
-          drei(A, Cq, Bq);
-          drei(A, D, Cq);
+            D = at(i + 1, j),
+            n0 = nr(j),
+            n1 = nr(j + 1),
+            oben = Math.abs(n0[1] + n1[1]) > 1.4;
+          drei([A, Bq, Cq], [n0, n1, n1], oben);
+          drei([A, Cq, D], [n0, n1, n0], oben);
         }
       for (const i of [0, nz]) {
-        const m = [p.c[0] + (i ? 0.5 : -0.5) * p.b * c * 1.01, p.c[2], -(p.c[1] + (i ? 0.5 : -0.5) * p.b * sn * 1.01)];
-        for (let j = 0; j < profil; j++) i ? drei(m, at(i, j + 1), at(i, j)) : drei(m, at(i, j), at(i, j + 1));
+        const g = i ? 1 : -1,
+          m = [p.c[0] + g * 0.5 * p.b * c * 1.01, p.c[2], -(p.c[1] + g * 0.5 * p.b * sn * 1.01)],
+          n = [g * c, 0, -g * sn];
+        for (let j = 0; j < profil; j++)
+          drei(i ? [m, at(i, j), at(i, j + 1)] : [m, at(i, j + 1), at(i, j)], [n, n, n], false);
       }
     }
     return { pos: new Float32Array(P), nor: new Float32Array(N), uv: new Float32Array(U) };

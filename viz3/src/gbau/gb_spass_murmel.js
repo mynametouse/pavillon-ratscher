@@ -468,6 +468,9 @@ export const GBSPMURMEL = (() => {
         { t: 'form', art: 'kuppel', m: 'sp:glocke:fun_messing', c: [xE + 0.052, yT, P.zE - 0.115], r: 0.05 },
         stange([xE + 0.052, yT, -0.1], [xE + 0.052, yT, P.zE - 0.085], 0.018),
         { t: 'form', art: 'eimer', m: 'zink', c: [ex[0], ex[1], 0.02], r: 0.15, h: 0.27 },
+        // straw in it, so that nothing rattles; a flat stone below, so that it stands level
+        { t: 'form', art: 'kissen', m: 'fun_stroh', c: [ex[0], ex[1], 0.024], r: 0.099, h: 0.03 },
+        { t: 'box', m: 'beton', a: [ex[0] - 0.17, ex[0] + 0.17, ex[1] - 0.16, ex[1] + 0.16, -0.12, 0.02], g: null },
       ];
     return H.bau(K, T0, o, L, {
       extra: [

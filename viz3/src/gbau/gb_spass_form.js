@@ -676,6 +676,77 @@ export const GBSPFORM = (() => {
           6
         );
     },
+    // a box with rounded edges – sheet metal, cast housings: c its middle, mass [x, y, z], kr the rounding; the picture in metres
+    rundbox(S, p) {
+      const h = p.mass.map(q => q / 2),
+        r = p.kr,
+        K = q => [-q, -(q - r), q - r, q];
+      for (let ax = 0; ax < 3; ax++)
+        for (const s of [-1, 1]) {
+          const u = (ax + 1) % 3,
+            v = (ax + 2) % 3,
+            at = (i, j) => {
+              const q = [0, 0, 0];
+              q[ax] = s * h[ax];
+              q[u] = K(h[u])[i];
+              q[v] = K(h[v])[j];
+              const kern = q.map((w, k) => Math.max(r - h[k], Math.min(h[k] - r, w))),
+                n = eins(sub(q, kern));
+              return [add(p.c, add(kern, mul(n, r))), n, [q[u], q[v]]];
+            };
+          for (let i = 0; i < 3; i++)
+            for (let j = 0; j < 3; j++) {
+              const [a, b, c, d] = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
+              S.glatt(a[0], b[0], c[0], d[0], a[1], b[1], c[1], d[1], a[2], b[2], c[2], d[2]);
+            }
+        }
+    },
+    // a film reel, its axle along x: two flanges of sheet metal with three openings each (one sees the film between them); c, r, b their distance
+    spule(S, p) {
+      const { c, r, b } = p,
+        at = (x, q, a) => [c[0] + x, c[1] + Math.cos(a) * q, c[2] + Math.sin(a) * q],
+        uv = (q, a) => [Math.cos(a) * q, Math.sin(a) * q],
+        blech = (x, r0, r1, a0, a1, n) => {
+          for (let i = 0; i < n; i++) {
+            const A = a0 + ((a1 - a0) * i) / n,
+              E = a0 + ((a1 - a0) * (i + 1)) / n;
+            for (const s of [-1, 1]) {
+              const X = x + s * 0.0006;
+              S.viereck(
+                at(X, r0, A),
+                at(X, r1, A),
+                at(X, r1, E),
+                at(X, r0, E),
+                [s, 0, 0],
+                uv(r0, A),
+                uv(r1, A),
+                uv(r1, E),
+                uv(r0, E)
+              );
+            }
+          }
+        };
+      for (const x of [-b / 2, b / 2]) {
+        blech(x, r * 0.84, r, 0, 6.28319, 24);
+        blech(x, 0.0004, r * 0.36, 0, 6.28319, 12);
+        for (let k = 0; k < 3; k++) blech(x, r * 0.36, r * 0.84, k * 2.0944 - 0.3, k * 2.0944 + 0.3, 2);
+      }
+    },
+    // a handful of straw at the bottom of a pail, so that nothing rattles: a low cushion
+    kissen(S, p) {
+      gedreht(
+        S,
+        [
+          [0.0005, p.h],
+          [p.r * 0.5, p.h * 0.94],
+          [p.r * 0.85, p.h * 0.62],
+          [p.r, 0],
+        ],
+        p.c,
+        16,
+        2.4
+      );
+    },
     // a pumpkin: twelve ribs, flat, sunk in at the stalk; the picture runs once round it (u) and from the blossom to the stalk (v)
     kuerbis(S, p) {
       const n = 12,

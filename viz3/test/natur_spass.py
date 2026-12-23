@@ -51,6 +51,9 @@ HELP = """window.TS = {
     }
     return b.a; },
   uhr(h) { CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + h * 60; DN.update(true); },
+  // what a thing costs in this view: draw calls and triangles with it less those without it
+  kosten(id) { const L = GB3D.LIVE.get(id), R = GAME.R, mess = () => { GAME.shot(); const ar = R.info.autoReset; R.info.autoReset = false; R.info.reset(); GAME.shot(); const o = [R.info.render.calls, R.info.render.triangles]; R.info.autoReset = ar; return o; };
+    const a = mess(); L.group.visible = false; GAME.step(0.025); const b = mess(); L.group.visible = true; GAME.step(0.025); return [a[0] - b[0], a[1] - b[1]]; },
   taste: () => (PLAY.best ? PLAY.best.label() : null),
   leer() { GBAU.state.items.slice().forEach(i => GBAU.remove(i.id)); GG.waehle(null); },
 };"""
@@ -75,10 +78,16 @@ with lib.browser() as b:
     def seite(name):
         lib.page_shot(pg, OUT, name) or lib.shot(pg, OUT, name)
 
+    # in these pictures the thing's draw calls are counted, standing still and in use (docs/features/natur-spass.md)
+    KOSTEN = {'70_murmel', '78_murmel_kanon', '80_rad', '84_rad_laeuft_12', '10_seilbahn_ganz', '18_seilbahn_faehrt_aussen', '20_katapult', '25_katapult_wurf_1', '30_schaukel', '34_schaukel_folge_1',
+              '41_kino_tag', '45_kino_abend', '50_boule', '54_boule_fliegt', '60_bruecke', '62_bruecke_geht'}
+
     # a picture from outside while somebody uses the thing (the camera goes back afterwards)
     def von_aussen(i, a, z, name, fov=55):
         E(f"TS.kam({i}, {json.dumps(a)}, {json.dumps(z)}, {fov})")
         lib.shot(pg, OUT, name)
+        if name in KOSTEN:
+            print('kosten', name, json.dumps(J(f"TS.kosten({i})")), flush=True)
         E("TS.zurueck()")
 
     def teil(name):
@@ -218,7 +227,8 @@ with lib.browser() as b:
             bild('33_schaukel_sitzt')
             # in rhythm with the real keys: W forward, S back
             taste, k, hoch, bilder = None, 0, 0, 0
-            for n in range(420):
+            # (from a standstill to 40° it takes a grown-up about ten times to and fro, half a minute)
+            for n in range(600):
                 r = J(f"(() => {{ const S = TS.X({i}).z.S; return {{ phi: S.phi, w: S.w, hoch: S.hoch }}; }})()")
                 hoch = max(hoch, r['hoch'])
                 want = 'w' if r['w'] > 0.03 else 's' if r['w'] < -0.03 else taste
@@ -227,7 +237,7 @@ with lib.browser() as b:
                     if want: pg.keyboard.down(want)
                     taste = want
                 steps(1, 0.05)
-                if r['hoch'] > 0.75 and bilder < 6 and (n % 9 == 0):
+                if r['hoch'] > 0.6 and bilder < 6 and (n % 9 == 0):
                     von_aussen(i, [7.4, 0.6, 1.6], [0, 0, 1.9], f'34_schaukel_folge_{bilder + 1}', 56)
                     if bilder == 3: bild('35_schaukel_ich')
                     bilder += 1
@@ -242,7 +252,10 @@ with lib.browser() as b:
             steps(4)
             sp1 = J("[GGSPSCHWUNG.LETZTE, GAME.P.feet, KERN.ground(GAME.P.x, GAME.P.y), !!PLAY.seat]")
             ck('Q in full swing: one flies on and lands on the grass', sp1[0]['sprung'] > 0.5 and abs(sp1[1] - sp1[2]) < 0.12 and not sp1[3], json.dumps(sp1))
-            warte('GGSPASS.LAUF.size === 0', 60)
+            for _ in range(60):
+                E("GAME.step(1)")
+                if E("GGSPASS.LAUF.size") == 0:
+                    break
             ck('the empty board swings itself out, then nothing runs', E("GGSPASS.LAUF.size") == 0, '')
             E("TS.leer()")
             steps(6)
@@ -276,12 +289,17 @@ with lib.browser() as b:
             steps(4)
             lauf = J("({ sitzt: !!PLAY.seat, laeuft: !!GGSPFILM.S.laeuft, n: GGSPFILM.dunkel() })")
             ck('sit down on the straw, E starts the film from there', l0 == 'Auf den Strohballen setzen' and lauf['sitzt'] and lauf['laeuft'], json.dumps([l0, lauf]))
+            # the picture looks at the audience, its left at their left
+            seite_ = J(f'''(() => {{ const X = TS.X({i}), s = X.sp.segel, F = X.z.film, v = p => {{ const q = GB3D.toSite(X.L.r, p[0], p[1]); return new THREE.Vector3(q[0], X.L.gz + p[2], -q[1]); }}, A = v([0, X.sp.plaetze[0][1], 1.2]);
+              return [0.6, 0, -0.6].map(d => {{ const r = new THREE.Raycaster(A, v([s[0] + d, s[1], s[2]]).sub(A).normalize()); r.camera = GAME.cam; F.m.updateMatrixWorld(true); const h = r.intersectObject(F.m)[0]; return h ? +h.uv.x.toFixed(2) : null; }}); }})()''')
+            ck('the film lies on the sail towards the audience, not mirrored', None not in seite_ and seite_[0] < 0.4 < seite_[1] < 0.6 < seite_[2], json.dumps(seite_))
             for t in [2.6, 6.8, 13, 31, 38.8, 55]:
                 E(f"TS.X({i}).z.stelle = {t}; GGSPFILM.stopp(TS.X({i})); GGSPFILM.start(TS.X({i}))")
                 steps(24)
                 if t in (13, 31, 55):
                     bild(f'44_kino_film_{int(t)}')
                 if t == 31:
+                    von_aussen(i, [0.5, sg[1] + 2.5, 1.45], [0, sg[1], sg[2]], '48_kino_leinwand', 58)
                     von_aussen(i, [2.9, pj[1] + 1.6, 1.9], [0, sg[1] + 1, 1.35], '45_kino_abend', 60)
                     von_aussen(i, [-3.4, sg[1] + 1.4, 1.5], [0.4, pj[1] - 1.4, 0.8], '46_kino_publikum', 60)
             n1 = J("GAME.R.info.programs.length")
@@ -356,16 +374,15 @@ with lib.browser() as b:
             E(f"TS.hin({i}, {a[0] - 0.7}, 0, {a[0] + l}, 0, {a[2]})")
             steps(6)
             hub = []
-            pg.keyboard.down('w')
-            for n in range(130):
-                steps(1, 0.05)
+            for n in range(150):
+                E("GAME.step(0.05, 1)")
                 r = J(f"(() => {{ const X = TS.X({i}), B = X.z.B, u = GGSPSTEG.drauf(X); return [u === null ? null : +u.toFixed(2), +(GAME.P.feet - X.L.gz).toFixed(3), +B.unruhe.toFixed(3)]; }})()")
                 hub.append(r)
-                if r[0] is not None and len([h for h in hub if h[0] is not None]) in (18, 22, 26, 30):
-                    von_aussen(i, [1.2, -6.4, 1.9], [0, 0, 1.3], f'62_bruecke_geht_{len(hub)}', 52)
+                auf = len([h for h in hub if h[0] is not None])
+                if r[0] is not None and auf in (18, 22, 26, 30):
+                    von_aussen(i, [1.2, -6.4, 1.9], [0, 0, 1.3], '62_bruecke_geht' + ('' if auf == 18 else f'_{auf}'), 52)
                 if r[0] is not None and r[0] > l * 0.62:
                     break
-            pg.keyboard.up('w')
             drauf = [h for h in hub if h[0] is not None]
             ck('on the walkway every step moves it, the floor goes along', len(drauf) > 10 and max(h[2] for h in drauf) > 0.03 and E("GGSPSTEG.S.max") > 0.02, json.dumps(drauf[::6]))
             bild('63_bruecke_ich')
@@ -416,7 +433,7 @@ with lib.browser() as b:
             z = J(f"({{ K: TS.X({i}).z.K.map(k => k.st), S: GGSPMURMEL.S, ton: GGSPKLANG.S.gespielt.slice(-12) }})")
             ck('the second one follows as a canon; every bar sounds for each of them, the bell, the pail – then nothing runs',
                l1 == 'Noch eine hinterher' and z['S']['toene'] == 2 * pl['n'] and z['S']['angekommen'] == 2 and z['S']['kanon'] == 1 and z['K'].count('liegt') == 2 and 'glocke' in z['ton'] and 'eimer' in z['ton'], json.dumps([l1, z]))
-            von_aussen(i, [sp['eimer'][0] + 0.35, sp['eimer'][1] + 0.5, 0.95], [sp['eimer'][0], sp['eimer'][1], 0.15], '79_murmel_eimer', 45)
+            von_aussen(i, [sp['eimer'][0] + 0.2, sp['eimer'][1] + 0.3, 1.0], [sp['eimer'][0], sp['eimer'][1], 0.12], '79_murmel_eimer', 36)
             n1 = J("GAME.R.info.programs.length")
             ck('no new shader program while they run', n1 - n0 <= 1, json.dumps([n0, n1]))
             E(f"TS.hin({i}, {sp['eimer'][0]}, {sp['eimer'][1] + 0.8}, {sp['eimer'][0]}, {sp['eimer'][1]}, 0)")
