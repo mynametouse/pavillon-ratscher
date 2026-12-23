@@ -49,6 +49,9 @@ Glashäuser scheinen rundum. Auch von weitem und im Vogelblick sind die Fenster 
 **Der Ofen hat ein Rohr durchs Dach:** Blech an der Decke, Manschette auf der Deckung, doppelwandiges Rohr, Regenhaube; die Mündung steht 40 cm über dem First oder einen Meter von der
 Dachhaut, dort kommt auch der Rauch heraus. Der Preis steht in der Liste, der Berater erinnert an den Schornsteinfeger. Vorher endete das Rohr an der Decke.
 
+**„Echt bauen“ kennt den Ausbau:** Decke, Wände, Boden, Leisten und Rahmen, Schalter und Steckdose, Ofenrohr sind eigene Schritte mit dem, worauf man achten muss (Holz ruhen lassen,
+FI-Schutzschalter und Elektrofachkraft, Leinöl-Lappen, Schornsteinfeger). Vorher stand alles in einem Sammelschritt.
+
 **Zum Tun (E):** eine Seite lesen, die Katze streicheln, Gitarre, Platte auflegen, Mühle, stricken, malen, Tee eingießen, hobeln … – kurze Sätze, erzeugte Klänge.
 
 ## Innen und außen verglichen
@@ -142,7 +145,7 @@ Gemessen im Test (`out/natur_innen/kosten.json`), Stufe „mittel“:
   `garden/bungalow.js`, `details_haus1_bungalow.js` (Kabel, Leisten und Schatten unter der alten Decke), `stil_bauten.js` (Farbe der Balken je Stil), `tools/garten/bilder.py`, `modules.txt`;
   für das Licht von außen je eine Stelle in `garden/garten_in.js` (`decay`), `gg/gg_dinge_abend.js` (`hinterWand`), `garden/details_haus1_licht.js` (`stoff` nach außen gegeben);
   für den freien Blick beim Einrichten `gbau/gb_bestand.js` (`luft`: Bäume eine Weile nicht zeichnen), `gg/gg_griff.js`, `gg_masse.js`, `gg_zonen.js` (je eine Abfrage `GGEINR.id`);
-  für das Ofenrohr `gbau/gb_bau.js` (`facts.ofen`), `gb_regeln.js` (Hinweis), `gb_liste.js` (Preis).
+  für das Ofenrohr `gbau/gb_bau.js` (`facts.ofen`), `gb_regeln.js` (Hinweis), `gb_liste.js` (Preis); für die Bauschritte `gb_werk.js` (`GBINNENRAUM.SCHRITTE`).
 - Vorschlag für „Was ist neu?“ (`gg/gg_neu.js`): „Fertige Räume – ein Klick richtet die Laube ein, dazu Stoffe und Abendlicht wählen.“
 - Neue Fenster-Namen: `GGINNENRAUM`, `GGINNENBUENDEL`, `GGINNENSCHATTEN`, `GGINNENTUN`, `GGINNENFENSTER`. Kein neuer Speicher-Schlüssel.
 - Beim Pulthaus sieht man außen unter dem Dachrand der Seitenwand eine feine helle Fuge (`gbau/gb_bau.js`, nicht angefasst).

@@ -356,5 +356,81 @@ export const GBINNENRAUM = (() => {
     );
     return [x, y, Math.round((zM - B.zf + 0.03) * 100) / 100];
   }
-  return { WAND, DECKE, BODEN, look, kann, baue, rohr, istFlach, D };
+  // the steps of „Echt bauen“ for all this (gbau/gb_werk.js: the parts by their names, in this order)
+  const SCHRITTE = [
+    {
+      id: 'innendecke',
+      bt: ['Deckenbretter'],
+      worte: {
+        titel: 'Decke innen verkleiden',
+        was: 'Profilbretter anschrauben: bei offenem Dach zwischen die Sparren auf schmale Leisten, bei flacher Decke quer unter die Balken. An einer Seite beginnen, die Feder zeigt in den Raum.',
+        achten: 'Jedes Brett sitzt bis zum Anschlag in der Nut. Alle paar Reihen mit der Wasserwaage prüfen.',
+        fehler:
+          'Die Bretter gleich nach dem Kauf anschrauben. Erst ein paar Tage im Raum liegen lassen, sonst klaffen im Winter die Fugen.',
+        werkzeug: ['Akkuschrauber', 'Säge', 'Leiter', 'Klopfholz'],
+      },
+    },
+    {
+      id: 'innenwand',
+      bt: ['Innenverkleidung'],
+      worte: {
+        titel: 'Wände innen verkleiden',
+        was: 'Bretter oder Putzplatten auf die Ständer schrauben, in einer Ecke beginnen. Wer im Winter heizen will, klemmt vorher Holzfaserdämmung zwischen die Ständer und klebt eine Dampfbremse darüber.',
+        achten: 'Die Kabel für Licht und Steckdose liegen, bevor das erste Brett sitzt.',
+        fehler: 'Die Bretter dicht auf den Boden stoßen. Ein Zentimeter Luft bleibt, die Fußleiste deckt ihn ab.',
+        werkzeug: ['Akkuschrauber', 'Säge', 'Wasserwaage', 'Tacker'],
+      },
+    },
+    {
+      id: 'innenboden',
+      bt: ['Bodenbelag'],
+      worte: {
+        titel: 'Boden verlegen',
+        was: 'Von der hinteren Wand zur Tür hin arbeiten. Dielen verdeckt in der Feder verschrauben und zweimal ölen, Fliesen auf einer Trennplatte kleben und verfugen.',
+        achten: 'Rundum bleibt ein Zentimeter Fuge zur Wand.',
+        fehler:
+          'Lappen mit Leinöl zusammenknüllen. Sie können sich von selbst entzünden. Ausgebreitet im Freien trocknen lassen.',
+        werkzeug: ['Akkuschrauber', 'Säge', 'Zugeisen', 'Pinsel'],
+      },
+    },
+    {
+      id: 'innenleisten',
+      bt: ['Bekleidung', 'Eckleiste', 'Sockelleiste'],
+      worte: {
+        titel: 'Leisten und Rahmen',
+        was: 'Rahmen um Fenster und Tür, Leisten in die Ecken, zuletzt die Fußleisten. Die Ecken auf Gehrung sägen, mit feinen Stiften heften.',
+        achten: 'Die Fußleiste sitzt an der Wand fest, nicht am Boden. Der darf sich darunter bewegen.',
+        fehler: 'Fugen mit Silikon füllen. Darauf hält keine Farbe. Acryl lässt sich überstreichen.',
+        werkzeug: ['Gehrungssäge', 'Hammer', 'Zollstock'],
+      },
+    },
+    {
+      id: 'innenstrom',
+      bt: ['Schalter', 'Steckdose'],
+      worte: {
+        titel: 'Lichtschalter und Steckdose',
+        was: 'Die Leitung in einem Rohr auf der Wand vom Verteiler zu Schalter, Lampe und Steckdose führen.',
+        achten: 'Der Stromkreis hängt an einem FI-Schutzschalter mit 30 mA.',
+        fehler: 'Ein Verlängerungskabel als feste Leitung benutzen.',
+        sicher: 'Anschließen darf nur eine Elektrofachkraft. Rohr und Dosen kann man selbst anschrauben.',
+        werkzeug: ['Akkuschrauber', 'Wasserwaage', 'Säge'],
+      },
+    },
+    {
+      id: 'ofenrohr',
+      bt: ['Ofenrohr', 'Dachdurchführung', 'Regenhaube'],
+      worte: {
+        titel: 'Ofenrohr durch das Dach',
+        was: 'Das Rohr geht vom Ofen senkrecht durch Decke und Dach und endet 40 cm über dem First oder einen Meter von der Dachhaut. Ab der Decke ist es doppelwandig. Auf dem Dach dichtet eine Manschette, obenauf sitzt die Regenhaube.',
+        achten:
+          'Jedes Rohr steckt in dem darunter. Kondenswasser läuft dann innen zurück in den Ofen und nicht außen herunter.',
+        fehler: 'Holz oder Dämmung ans Rohr lassen. Den Abstand vom Typenschild einhalten und mit Steinwolle füllen.',
+        sicher:
+          'Vor dem ersten Feuer nimmt der Schornsteinfeger alles ab. Am besten schon vor dem Kauf des Ofens anrufen.',
+        werkzeug: ['Stichsäge', 'Blechschere', 'Akkuschrauber', 'Leiter'],
+        material: ['Ofenrohr', 'Dachdurchführung', 'Regenhaube'],
+      },
+    },
+  ].map(q => Object.assign({ ph: 8 }, q));
+  return { WAND, DECKE, BODEN, look, kann, baue, rohr, istFlach, SCHRITTE, D };
 })();

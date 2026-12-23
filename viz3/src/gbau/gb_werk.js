@@ -15,6 +15,7 @@ import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
 import { GBLISTE } from './gb_liste.js';
 import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
+import { GBINNENRAUM } from './gb_innen_raum.js'; // natur-innen
 import { GBAUFBAU } from './gb_aufbau.js';
 import { GBWTEXT } from './gb_werk_texte.js';
 import { GBWKLEIN } from './gb_werk_klein.js';
@@ -3500,6 +3501,8 @@ export const GBWERK = (() => {
     const { B, o } = W,
       art = o.innen;
     if (art === 'sauna') sauna(W);
+    // natur-innen: ceiling, walls, floor, strips, switches, a stove's flue – before anything hangs on the walls
+    for (const g of GBINNENRAUM.SCHRITTE) restVon(W, g.ph, g);
     // ---- what is screwed to the walls
     const Rb = W.nimm('Regalbrett'),
       Ko = W.nimm('Konsole'),

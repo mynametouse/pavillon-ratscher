@@ -7,6 +7,7 @@ import { GBINNEN } from '../../src/gbau/gb_innen.js';
 import { GBRAEUME } from '../../src/gbau/gb_innen_saetze.js';
 import { GBINNENRAUM } from '../../src/gbau/gb_innen_raum.js';
 import { GBINNENLICHT } from '../../src/gbau/gb_innen_licht.js';
+import { GBWERK } from '../../src/gbau/gb_werk.js';
 import { GGDATEN } from '../../src/gg/gg_dinge_daten.js';
 import { INNEN2 } from '../../src/gg/gg_dinge_innen.js';
 
@@ -210,4 +211,23 @@ test('a stove in a room: its flue goes on through ceiling and roof, high enough,
     }
   assert.ok(n >= 8, String(n));
   assert.ok(!GBBAU.build('laube', { einr: 'leseecke' }).facts.ofen);
+});
+
+test('„Echt bauen“: what finishes a room comes in steps of its own words, before the shelves; nothing is left over', () => {
+  for (const T of TYPEN.filter(q => GBINNEN.raeume(q.id).some(r => r.id === 'winterabend'))) {
+    const B = GBBAU.build(T.id, { einr: 'winterabend' }),
+      W = GBWERK.planVon(B),
+      ids = W.schritte.map(s => s.id);
+    assert.deepEqual(GBWERK.pruefe(B, W), [], T.id);
+    const an = GBINNENRAUM.SCHRITTE.map(q => ids.indexOf(q.id));
+    assert.ok(
+      an.every((v, i) => v >= 0 && (!i || v > an[i - 1])),
+      `${T.id}: ${ids.slice(-10)}`
+    );
+    if (ids.includes('regal')) assert.ok(ids.indexOf('regal') > ids.indexOf('innenwand'), T.id);
+    assert.ok(!ids.includes('weiteres-8'), T.id);
+  }
+  for (const { worte: w } of GBINNENRAUM.SCHRITTE)
+    for (const k of ['titel', 'was', 'achten', 'fehler'])
+      assert.ok(w[k] && w[k].length < 300 && /[.a-zäöü]$/.test(w[k]), w.titel + ' ' + k);
 });
