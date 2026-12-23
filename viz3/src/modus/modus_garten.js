@@ -36,8 +36,9 @@ export const MODGARTEN = (() => {
     const G = W.GAME;
     if (!G || !G.shot || !G.R || !W.GBAU) return false;
     try {
-      if (W.GGZONEN) W.GGZONEN.zeige(null); // (not with the place finder's colours on the ground)
-      G.shot();
+      // (not with the place finder's colours on the ground)
+      if (W.GGZONEN) W.GGZONEN.ohne(() => G.shot());
+      else G.shot();
       const cv = G.R.domElement,
         k = Math.min(cv.width / B, cv.height / H),
         c = document.createElement('canvas');

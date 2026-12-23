@@ -251,11 +251,22 @@ with lib.browser() as b:
             lib.werkzeug(pg, 'projekte'); settle(5); eins = J("MN.offen()")
             lib.werkzeug(pg, 'gaeste'); settle(5); zwei = J("MN.offen()")
             ck('one place holds one window: „Gäste“ takes the place of „Projekte“', eins == ['ggproj'] and zwei == ['gggaeste'], json.dumps([eins, zwei]))
-            E("GG.waehle('bau', GBAU.state.items[0].id)"); lande()
-            m = J("({ ...MN.mass(), bib: GG.bibliothek.offen })"); bild('30_gaeste_eigenschaften')
-            ck('with the properties beside them the library folds by itself, and nothing lies on anything', not m['bib'] and not schlecht(m), json.dumps([m['bib'], schlecht(m), m['zu']]))
+            # something chosen while a window of a tool is open (lead, 23.12.2026): of the properties only the name, the window under it
+            E("GG.waehle('bau', GBAU.state.items[0].id)"); lande(); settle(4)
+            m = J("MN.mass()"); bild('30_gaeste_eigenschaften'); e_, g_ = m['t'].get('ggeig'), m['t'].get('gggaeste')
+            ck('a window at the right and something chosen: of the properties only their name, the window under it, nothing lies on anything',
+               e_ and g_ and e_[3] - e_[1] < 100 and g_[1] >= e_[3] and not schlecht(m) and m['zu'] < 0.6, json.dumps([e_, g_, schlecht(m), m['zu']]))
+            pg.click('#ggeig .gg-eh > div'); settle(6)
+            m = J("({ offen: MN.offen(), eig: MN.teile().ggeig })")
+            ck('a click on that name brings the properties back, the window goes', m['offen'] == [] and m['eig'][3] - m['eig'][1] > 200, json.dumps(m))
+            # a tool that needs little room opens: the properties are folded as well, until the next thing is chosen
+            lib.werkzeug(pg, 'sonne'); settle(6); a_ = J("MN.teile().ggeig"); E("GG.waehle('bau', GBAU.state.items[1].id)"); lande(); settle(4); b__ = J("MN.teile().ggeig")
+            ck('a tool opens: only the name of what is chosen stays; the next thing chosen shows its properties again', a_[3] - a_[1] < 100 and b__[3] - b__[1] > 150, json.dumps([a_, b__]))
             frei()
-            ck('… and is there again when they are closed', E("GG.bibliothek.offen"), '')
+            pg.click('#ggtop [data-gg=listen]'); settle(6); m = J("({ ...MN.mass(), bib: GG.bibliothek.offen })")
+            ck('beside a wide window the library folds by itself, nothing lies on anything', not m['bib'] and not schlecht(m), json.dumps([m['bib'], schlecht(m), m['zu']]))
+            frei()
+            ck('… and is there again when it is closed', E("GG.bibliothek.offen"), '')
             pg.click('#ggtop [data-gg=listen]'); settle(5); lib.werkzeug(pg, 'bluete'); settle(5)
             R = [J("MN.offen()")]
             for _ in range(3): pg.keyboard.press('Escape'); settle(4); R.append(J("MN.offen()"))
@@ -286,11 +297,20 @@ with lib.browser() as b:
             t0 = J("Object.keys(MN.teile())")
             pg.mouse.move(x, y); settle(3); pg.mouse.down(); pg.mouse.move(x + 14, y + 4, steps=3); settle(2); pg.mouse.move(x + 60, y + 14, steps=5); settle(2); time.sleep(0.35)
             z = J("({ weg: GGNUR.weg, t: Object.keys(MN.teile()) })"); bild('50_ziehen')
+            zo = [J("GGZONEN.zustand()")]
             pg.mouse.up(); settle(3); time.sleep(0.4)
             n = J("({ weg: GGNUR.weg, t: Object.keys(MN.teile()) })")
+            for _ in range(12): steps(1); time.sleep(0.15)
+            zo.append(J("GGZONEN.zustand()"))
+            E("GBAU.setOpt(GG.sel.id, 'farbe', 'rot')"); steps(4); zo.append(J("GGZONEN.zustand()"))
+            E("GBAU.setOpt(GG.sel.id, 'az', GBAU.state.items[1].az + 15)"); steps(3); zo.append(J("GGZONEN.zustand()"))
+            for _ in range(12): steps(1); time.sleep(0.15)
+            zo.append(J("GGZONEN.zustand()"))
+            ck('the ground takes its colours while a thing is dragged, and a moment when it is turned; then they fade with the legend – none for another colour, none for a thing merely chosen',
+               [z_['sichtbar'] for z_ in zo] == [True, False, False, True, False] and not zo[1]['netz'] and not zo[1]['legende'] and not zo[4]['netz'] and not zo[0]['an'], json.dumps([[z_['sichtbar'], z_['grund'], z_['netz'], z_['legende'], z_['blasst']] for z_ in zo]))
             ck('while a thing is dragged the library and the properties are gone, and there again when it is let go',
                z['weg'] == 'zieht' and not ({'ggbib', 'ggeig'} & set(z['t'])) and n['weg'] == '' and {'ggbib', 'ggeig'} <= set(n['t']), json.dumps([t0, z, n]))
-            pg.keyboard.press('Control+z'); settle(3)
+            for _ in range(3): pg.keyboard.press('Control+z'); settle(2)
             # turning the view is no work on a thing: the windows stay
             frei()
             pg.mouse.move(700, 180); settle(1); pg.mouse.down(); pg.mouse.move(760, 190, steps=4); settle(2); pg.mouse.move(800, 200, steps=4); settle(2)

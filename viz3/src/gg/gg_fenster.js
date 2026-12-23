@@ -5,7 +5,8 @@
 //   a place  holds one window: a new one at the right closes the old one at the right; a list that drops from the bar goes with every window
 //   garden   when windows at both sides leave less than two fifths of the width, the library folds itself and comes back when there is room again
 //   bars     the lever of the views, the hint, the tools stand in the middle of what is free (--gg-l, --gg-r on the panel of the 3D view)
-//   thing    the properties change to the other side when they lie on what is being worked on
+//   thing    the properties change to the other side when they lie on what is being worked on; a tool's window opens, and only their name stays (lead,
+//            23.12.2026) – a window at the right stands under it. They unfold with the next thing chosen, with a click on the name, and when the window goes
 // A new window hands itself in (the contract stands in docs/features/natur-menue.md):
 //   GG.melde({ id: 'ggpflege', name: 'Pflege', platz: 'links', el: () => element, offen: () => true | false, zu: () => close it })
 // The rules are pure: gg/gg_fenster_rein.js.
@@ -18,7 +19,20 @@ import { GBBEST } from '../gbau/gb_bestand.js';
 import { GGFREIN as F } from './gg_fenster_rein.js';
 export const GGFENSTER = (() => {
   let GG = null;
-  const S = { reihe: [], da: new Map(), bib: null, seite: 'rechts', sel: '', frag: false, l: -1, r: -1, eng: false };
+  const S = {
+    reihe: [],
+    da: new Map(),
+    bib: null,
+    seite: 'rechts',
+    sel: '',
+    frag: false,
+    l: -1,
+    r: -1,
+    eng: false,
+    falt: null, // the thing whose properties a window has folded ('' nothing was chosen then)
+    klein: false, // the properties are folded because of a window
+    oben: 0,
+  };
   const $ = id => document.getElementById(id);
   const safe = (f, d) => {
     try {
@@ -81,6 +95,9 @@ export const GGFENSTER = (() => {
     }
     return false;
   }
+  // a window of a tool: not a list of the bar, not one that has the whole screen
+  const werkzeug = w => w.platz !== 'menue' && w.platz !== 'ganz',
+    wahl = () => (GG.sel ? GG.sel.art + ':' + GG.sel.id : '');
   // look who is open; who has just opened takes his place
   function merke() {
     const W = offen(),
@@ -91,6 +108,8 @@ export const GGFENSTER = (() => {
       W.map(w => w.id)
     );
     const neu = S.reihe.filter(id => !alt.includes(id)).map(id => S.da.get(id));
+    if (!W.some(werkzeug)) S.falt = null;
+    if (neu.some(werkzeug)) S.falt = wahl();
     if (!neu.length) return;
     const n = neu[neu.length - 1];
     let weg = false;
@@ -151,6 +170,20 @@ export const GGFENSTER = (() => {
     // (gg_menue.css)
     const links = W.some(w => w.platz === 'links'),
       rechts = W.some(w => w.platz === 'rechts');
+    // the properties: only their name while a window stands at their side (or takes half of a narrow picture), and for the thing that was chosen when the
+    // window opened
+    const klein = rechts || (links && H.width < 900) || (S.falt !== null && S.falt === wahl());
+    if (klein !== S.klein) {
+      S.klein = klein;
+      GG.neu();
+    }
+    // … a window at the right begins under that name
+    const oben = rechts && eig && S.seite === 'rechts' && eig[3] - eig[1] < 120 ? Math.round(eig[3] + 8) : 0;
+    if (oben !== S.oben) {
+      S.oben = oben;
+      if (oben) host.style.setProperty('--gg-ro', oben + 'px');
+      else host.style.removeProperty('--gg-ro');
+    }
     merkeAn('ggfl', links && W.some(w => w.platz === 'links' && w.zu));
     merkeAn('gglinks', links);
     merkeAn('ggrechts', rechts);
@@ -189,8 +222,6 @@ export const GGFENSTER = (() => {
       S.sel = s;
       S.frag = !!s;
       if (!s) stelle('rechts');
-      // no room for both: what was just chosen in the garden wins over the window at its place
-      else if (rechts && H.width < 1160) for (const w of W) if (w.platz === 'rechts') schliesse(w);
     }
   }
   // ---------------- the properties make room for the thing ----------------
@@ -290,13 +321,24 @@ export const GGFENSTER = (() => {
     KERN.on('gg:modus', d => {
       S.reihe = [];
       S.sel = '';
-      S.eng = false;
+      S.eng = S.klein = false;
+      S.falt = null;
       if (!(d && d.on)) S.seite = 'rechts';
       for (const k of ['ggeig', 'ggfl', 'gglinks', 'ggrechts', 'ggschmal', 'ggleg']) document.body.dataset[k] = '';
     });
     KERN.on('gg:ansicht', () => (S.frag = !!(GG.on && GG.sel)));
   });
   return {
+    // the properties are folded because of a window; a click on their name: they come back, and what stands at their place goes
+    get faltet() {
+      return S.klein;
+    },
+    entfalte() {
+      S.falt = null;
+      for (const w of [...S.da.values()])
+        if (w.platz === 'rechts' || (w.platz === 'links' && feld().clientWidth < 900)) schliesse(w);
+      GG.neu();
+    },
     esc,
     ordne,
     merke,
