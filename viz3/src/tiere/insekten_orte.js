@@ -669,23 +669,8 @@ export const INSORTE = (() => {
       const g = grund(t.x, t.y),
         n = t.h > 2.5 ? 42 : 18;
       for (let i = 0; i < n; i++) {
-        // on the outside of the crown, where one can still see them
-        const a = h01(i, t.x) * 6.283,
-          v = h01(i, t.y, 1),
-          z = t.h > 2.5 ? Math.min(t.h * 0.75, 1.5 + v * 2.6) : t.h * (0.35 + 0.55 * v),
-          q =
-            t.r *
-            (0.7 + 0.24 * h01(i, t.x, 2)) *
-            Math.sqrt(Math.max(0.15, 1 - Math.pow(Math.abs(z / t.h - 0.55) * 1.5, 2)));
-        L.push({
-          x: t.x + Math.cos(a) * q,
-          y: t.y + Math.sin(a) * q,
-          z: g + z,
-          n: [Math.cos(a) * 0.7, Math.sin(a) * 0.7, 0.5],
-          r: 0.008,
-          art: BLUETE[t.kind] || 'apfel',
-          frei: 0,
-        });
+        const [px, py, z, nn] = INSREIN.krone(t, i);
+        L.push({ x: px, y: py, z: g + z, n: nn, r: 0.008, art: BLUETE[t.kind] || 'apfel', frei: 0 });
       }
       if (L.length > 160) break;
     }
