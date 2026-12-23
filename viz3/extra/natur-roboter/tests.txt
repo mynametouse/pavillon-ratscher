@@ -1,3 +1,5 @@
 # feat/natur-roboter (23.12.2026): devices that mow, water, weed, air, harvest, carry, and hens (pflege/rob_*.js, gbau/gb_mehr_pflege.js): pictures of them at
 # work, their cards for the library (rendered on Actions)
-natur_roboter:beet+wasser+karre
+natur_roboter:beet+wasser+maeher
+natur_roboter:arm+karre+trommel+huehner+ernte+glas
+natur_roboter_bilder
