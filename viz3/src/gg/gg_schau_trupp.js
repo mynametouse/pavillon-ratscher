@@ -3,7 +3,8 @@
 // for all buildings, made where it is needed: in the section „Echt bauen“, on the card while one watches or builds along. The arithmetic is
 // gbau/gb_trupp.js, who does what then gg/gg_schau_buch.js; the row itself is drawn by gg/gg_schau_ui.js (koepfe).
 //   GGTRUPP.wahl() → { n, tempo, werkzeug, wetter }   setze({ n: 2 })   da() → the persons of R.LEUTE, the one one plays first
-//   GGTRUPP.plan(W) → the timetable (kept as long as nothing changes)   zeile(W) → the row and its sentence   klick(t) → was it for us?
+//   GGTRUPP.plan(W) → the timetable (kept as long as nothing changes)   zeile(W) → the row of heads and one line   klick(t) → was it for us?
+//   GGTRUPP.kurz(W) → „Zu viert etwa 9 Tage“, for a folded line
 //   GGTRUPP.jetzt() → who builds what at this moment, whether one watches or builds along oneself; null while nobody builds:
 //     { art: 'zuschauen' | 'selbst', i, n, titel, phase, k (0 … 1 of the step), uhr: 'Do 10:45', tag,
 //       leute: [{ w, id, name, ich, tut, k (0 … 1 of what he does), teil, mit: [w …], an: [x, y, z] | null, x, y, z, az, frei }] }
@@ -44,25 +45,26 @@ export const GGTRUPP = (() => {
     if (!e || e.k !== k) PLAENE.set(W, (e = { k, E: GBTRUPP.plan(W, c) }));
     return e.E;
   }
-  // the row of heads with what it means for this building
+  // the row of heads and one line under it: what the choice means for this building – while one points at a head, what that one would mean
   function zeile(W) {
     const E = plan(W);
-    return `<div class="gg-trupp mit">${GGSCHUI.koepfe(wahl().n, GGSCHREIN.trupp(6, ich()), werte(W))}<p title="Angenommen: Faustwerte für Leute, die nicht jeden Tag bauen">${E ? GGSCHUI.esc(E.satz) : ''}</p></div>`;
+    return `<div class="gg-trupp">${GGSCHUI.koepfe(wahl().n, GGSCHREIN.trupp(6, ich()), werte(W))}<p title="${E ? GGSCHUI.esc(E.satz) + ' ' : ''}Angenommen: Faustwerte für Leute, die nicht jeden Tag bauen.">${GGSCHUI.esc(kurz(W))}</p></div>`;
   }
-  // under every head: how long with so many – days, for something small hours
+  // „Zu viert etwa 9 Tage“ – for a folded line too
+  function kurz(W) {
+    const V = werte(W),
+      n = wahl().n;
+    return V ? `${GGSCHUI.ZU[n]} etwa ${V[n - 1].lang}` : '';
+  }
+  // for every head: how long with so many – days, for something small hours
   function werte(W) {
     if (!W || !W.schritte) return null;
     const L = GBTRUPP.vergleich(W, wahl()),
-      tage = L[0].tage > 2,
-      V = L.map(e => {
-        const v = tage ? e.tage : Math.max(1, Math.round(e.stunden));
-        return {
-          kurz: String(v),
-          lang: v + (tage ? (v === 1 ? ' Tag' : ' Tage') : v === 1 ? ' Stunde' : ' Stunden'),
-        };
-      });
-    V.einheit = tage ? 'Tage' : 'Std.';
-    return V;
+      tage = L[0].tage > 2;
+    return L.map(e => {
+      const v = tage ? e.tage : Math.max(1, Math.round(e.stunden));
+      return { lang: v + (tage ? (v === 1 ? ' Tag' : ' Tage') : v === 1 ? ' Stunde' : ' Stunden') };
+    });
   }
   // a click somewhere: on one of the heads?
   function klick(t) {
@@ -161,6 +163,6 @@ export const GGTRUPP = (() => {
     });
     return J;
   }
-  return { wahl, setze, da, ich, plan, zeile, klick, jetzt };
+  return { wahl, setze, da, ich, plan, zeile, kurz, klick, jetzt };
 })();
 window.GGTRUPP = GGTRUPP;

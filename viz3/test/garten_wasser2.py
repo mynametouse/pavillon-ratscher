@@ -125,13 +125,14 @@ with lib.browser() as b:
         time.sleep(1.0)
         E("CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 13 * 60; DN.update(true)")
         # ---- the shelf
-        druck('#ggbib .gg-regale [data-regal=flaechen]')
+        # (natur-ordnung: the waters are one group of the shelf „Wege“)
+        lib.regal(pg, 'wege', 'Teich und Wasser')
         raf()
         time.sleep(1.5)
         cards = J("[...document.querySelectorAll('#ggbib .gg-card')].map(c => [c.querySelector('b').textContent, !!c.querySelector('.gg-bild img'), (c.querySelector('.gg-bild img') || {}).naturalWidth || 0, c.innerText.replace(/\\s+/g, ' ').slice(0, 90)])")
         namen = [c[0] for c in cards]
         got = [c for c in cards if c[0] == 'Quellstein']
-        ck('the shelf „Flächen & Wege“ shows the spring stone after the brook, with its picture from the model and its price',
+        ck('„Teich und Wasser“ shows the spring stone after the brook, with its picture from the model and its price',
            len(got) == 1 and got[0][1] and got[0][2] == 400 and '€' in got[0][3] and 'Bachlauf' in namen and namen.index('Quellstein') > namen.index('Bachlauf'),
            json.dumps(got, ensure_ascii=False) + ' ' + json.dumps(namen, ensure_ascii=False)[:300])
         lib.page_shot(pg, OUT, 'a_regal')

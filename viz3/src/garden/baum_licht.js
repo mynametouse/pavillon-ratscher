@@ -114,7 +114,7 @@ void lbHimmel( const in vec3 g, const in vec3 e, const in vec3 k, const in vec3 
   const DURCH = `#include <lights_fragment_end>
 #ifdef USE_ENVMAP
   // (the page's picture of the sky stands on brown ground: from below it lit the leaves olive and the blossom salmon; here it is a lawn)
-  reflectedLight.indirectDiffuse *= mix( vec3( 1.35, 1.9, 2.1 ), vec3( 1.7, 1.72, 1.64 ), smoothstep( - 0.9, 0.5, dot( normal, viewMatrix[ 1 ].xyz ) ) );
+  reflectedLight.indirectDiffuse *= mix( vec3( 1.4, 1.85, 1.5 ), vec3( 1.72, 1.7, 1.35 ), smoothstep( - 0.9, 0.5, dot( normal, viewMatrix[ 1 ].xyz ) ) );
 #endif
 #if NUM_DIR_LIGHTS > 0
   { // the sun is the last light three goes through: directLight holds its direction and what the shadows leave of it

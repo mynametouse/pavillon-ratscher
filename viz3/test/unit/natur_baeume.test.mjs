@@ -345,6 +345,8 @@ test('the leaf material: every line of it finds its place in three’s shader; t
     ao = lies('../../node_modules/n8ao/dist/N8AO.js'),
     zeile = /ORT = '([^']+)'/.exec(lies('../../src/garden/baum_ao.js'))[1];
   assert.ok(ao.includes(zeile) && ao.includes('vec4 sceneTexel = texture2D(sceneDiffuse, vUv);'), zeile);
+  // … and the mark does not leave that pass (the canvas would take it for how solid a leaf is)
+  assert.match(lies('../../src/garden/baum_ao.js'), /sceneTexel\.a = 1\.0;/);
 });
 
 test('a picture’s mean colour as the leaf material shows it: grey stays grey, a green is less of a poster’s, the tint comes out again', () => {

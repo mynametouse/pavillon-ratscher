@@ -98,7 +98,7 @@ export function buildTreeKind(k) {
       roughnessMap: om.roughnessMap || null,
       aoMap: om.aoMap || null,
       roughness: 1,
-      envMapIntensity: 0.7,
+      envMapIntensity: 1.1, // natur-baeume: boughs in a light crown are brown, not black
       vertexColors: true, // natur-baeume
     })
   );

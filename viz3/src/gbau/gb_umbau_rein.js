@@ -31,7 +31,8 @@ export const GBUMBAUREIN = (() => {
   const DACH = ['schindel', 'pappe', 'blech', 'well', 'ziegel', 'gruen'];
   // garten-umbau2: what there is to rebuild on a building – its skin and whether its roof takes a covering of the catalogue.
   //   fass  'bretter' painted boards (the four buildings of V20z)
-  //         'blech'   corrugated sheet: the garage – paint only (its flat roof of sheet carries the solar modules)
+  //         'blech'   corrugated sheet: the garage – paint only (the gable roof of today's stays as it is, the flat roof of the later one
+  //                   carries the solar modules)
   //         'gebaelk' the carport's white timber frame; its roof of sheet lies on the rafters without boarding (schalung false)
   // The greenhouse – glass in aluminium – has nothing to paint and nothing to cover (OHNE: said in its properties).
   const ART = { garage: { fass: 'blech', dach: false }, carport: { fass: 'gebaelk', schalung: false } };

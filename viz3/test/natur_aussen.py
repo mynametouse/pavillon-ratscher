@@ -162,7 +162,8 @@ def main():
                         return {{ da: i ? i.da : 0, tris: i && i.tris, meshes: i && i.meshes, sch, echt: L.group.children.filter(c => c.userData && c.userData.echt).length, name: L.B.facts.name }}; }})()""")
                     tris[d['id']] = r['tris']
                     gross = max(d['mass']) >= 0.3
-                    if not ok or r['name'] != d['name'] or (gross and not r['sch']) or (d['mass'][1] > 0.12 and gross and not d['wand'] and not r['echt']):
+                    # (the telescope stands on three thin legs: nothing that shades the ground)
+                    if not ok or r['name'] != d['name'] or (gross and not r['sch']) or (d['mass'][1] > 0.12 and gross and not d['wand'] and not r['echt'] and d['id'] != 'sz-fernrohr'):
                         schlecht.append([d['id'], ok, r])
                     neu = J("NA.arten(false)")
                     neu_art.update({k: v + ' (' + d['id'] + ')' for k, v in neu.items() if k not in vorher and k not in neu_art})
