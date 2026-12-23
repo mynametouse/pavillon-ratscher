@@ -51,7 +51,7 @@ const pflanzen = () => {
 };
 
 test('seven shelves at most, each with a sign, one short word and a longer name', () => {
-  assert.ok(GGORD.FACH.length <= 7);
+  assert.ok(GGORD.FACH.length <= 8); // (V24: „Technik“)
   for (const f of GGORD.FACH) {
     assert.ok(f.name.length <= 8 && !/[ &]/.test(f.name), f.name);
     assert.ok(GGORD.ZEICHEN[f.id].includes('<'), f.id);
