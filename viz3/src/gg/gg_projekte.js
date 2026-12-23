@@ -30,7 +30,7 @@ import { GBPROJ } from '../gbau/gb_projekte.js';
 import { GBUMBAUREIN } from '../gbau/gb_umbau_rein.js';
 import { GBUMBAU } from '../gbau/gb_umbau.js';
 export const GGPROJEKTE = (() => {
-  const U = { auf: false, el: null, html: '', n: 0 };
+  const U = { auf: false, el: null, html: '', n: 0, wer: '', dran: 0 };
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const safe = (f, d) => {
     try {
@@ -141,6 +141,13 @@ export const GGPROJEKTE = (() => {
     const it = item(id);
     return !!it && setze(id, { stand: GBPROJ.weiter(GBPROJ.standOf(it)) });
   };
+  // v25-stimmig: a line that stands for several of the same – one click, one step of „Rückgängig“
+  function alle(ids, k) {
+    if (k[0] === 'p') return GPLAN.alsEins(() => ids.map(i => pflanzJahr(i, k === 'p+' ? 1 : -1)).some(Boolean));
+    return GBAU.alsEins(() =>
+      ids.map(id => (k === 'stand' ? weiter(id) : schiebe(id, k === 'j+' ? 1 : -1))).some(Boolean)
+    );
+  }
   // a plant of the plan: its planting year (not of one in the ground), inside VON … BIS
   function pflanzJahr(i, d) {
     const it = GPLAN.state && GPLAN.state.items ? GPLAN.state.items[i] : null;
@@ -157,7 +164,27 @@ export const GGPROJEKTE = (() => {
     frei
       ? `<span class="gg-projekte-j"><button type="button" data-proj="${k}-" aria-label="ein Jahr früher" title="ein Jahr früher"${j <= VON ? ' disabled' : ''}>−</button><b>${j}</b><button type="button" data-proj="${k}+" aria-label="ein Jahr später" title="ein Jahr später"${j >= BIS ? ' disabled' : ''}>+</button></span>`
       : `<span class="gg-projekte-j"><b>${j}</b></span>`;
-  function zeile(r, R, frisch) {
+  // v25-stimmig: a line may stand for several of the same (GBPROJ.gleiche); a click on its count shows them one by one
+  const einzeln = new Set();
+  const liste = (rows, R, frisch) =>
+    GBPROJ.gleiche(rows)
+      .map(g =>
+        g.mehr.length < 2
+          ? zeile(g, R, frisch)
+          : zeile(g, R, frisch, g.mehr) +
+            (einzeln.has(g.art + g.name) ? g.mehr.map(r => zeile(r, R, frisch, null, ' teil')).join('') : '')
+      )
+      .join('');
+  // the name (a click shows the thing; of several one after the other), before it the count
+  function nameHtml(r, R, frisch, mehr) {
+    const art = r.art === 'bau' ? 'bau' : 'pflanze',
+      von = q => (art === 'bau' ? q.id : q.i),
+      knopf = `<button type="button" class="gg-projekte-n" data-zeig="${art}:${mehr ? mehr.map(von).join(',') : von(r)}" title="${mehr ? 'Zeigen, eins nach dem anderen' : 'Zeigen'}">${esc(r.name)}${frisch && r.jahr < R.heute ? `<small>seit ${r.jahr}</small>` : ''}</button>`;
+    if (!mehr) return knopf;
+    const auf = einzeln.has(r.art + r.name);
+    return `<span class="gg-projekte-g"><button type="button" class="gg-projekte-zahl" data-proj="einzeln" data-g="${esc(r.art + r.name)}" aria-expanded="${auf}" title="${auf ? 'Wieder in eine Zeile' : 'Jedes für sich zeigen'}">${mehr.length} ×</button>${knopf}</span>`;
+  }
+  function zeile(r, R, frisch, mehr, kl = '') {
     // garten-umbau2: a job of the rebuilding – the building is shown by a click on its name
     if (r.art === 'umbau')
       return (
@@ -168,13 +195,13 @@ export const GGPROJEKTE = (() => {
       );
     if (r.art === 'bau')
       return (
-        `<li class="gg-projekte-z st-${r.stand}" data-id="${r.id}"><button type="button" class="gg-projekte-n" data-zeig="bau:${r.id}" title="Zeigen">${esc(r.name)}${frisch && r.jahr < R.heute ? `<small>seit ${r.jahr}</small>` : ''}</button>` +
+        `<li class="gg-projekte-z st-${r.stand}${kl}" ${mehr ? `data-mehr="${mehr.map(q => q.id)}"` : `data-id="${r.id}"`}>${nameHtml(r, R, frisch, mehr)}` +
         chip(r.stand) +
         jahrKnoepfe(r.jahr, 'j') +
         `<span class="gg-projekte-k" title="alles gekauft · mit eigenem Holz ${eur(r.eigen)} · etwa ${r.std} Stunden Arbeit">${eur(r.alles)}</span></li>`
       );
     return (
-      `<li class="gg-projekte-z pf${r.fest ? ' fest' : ''}" data-i="${r.i}"><button type="button" class="gg-projekte-n" data-zeig="pflanze:${r.i}" title="Zeigen">${esc(r.name)}${frisch && r.jahr < R.heute ? `<small>seit ${r.jahr}</small>` : ''}</button>` +
+      `<li class="gg-projekte-z pf${r.fest ? ' fest' : ''}${kl}" ${mehr ? `data-mehr="${mehr.map(q => q.i)}"` : `data-i="${r.i}"`}>${nameHtml(r, R, frisch, mehr)}` +
       `<span class="gg-chip sm gg-projekte-pf${r.fest ? ' ok' : ''}">${r.fest ? 'gepflanzt' : 'pflanzen'}</span>` +
       jahrKnoepfe(r.jahr, 'p', !r.fest) +
       `<span class="gg-projekte-k" title="grober Preis mit Schutz – geschätzt">≈ ${eur(r.eur)}</span></li>`
@@ -203,14 +230,13 @@ export const GGPROJEKTE = (() => {
     const auf = GBPROJ.raeumen(GBAU.state.best); // v25-stimmig: what is to be cleared away comes before everything else
     h += `<section class="gg-projekte-jetzt"><h5>Steht ${R.heute} an</h5>${auf ? `<p class="gg-leise gg-projekte-raeum">${esc(auf.satz)}</p>` : ''}`;
     h += R.ansteht.length
-      ? `<ul>${R.ansteht.map(r => zeile(r, R, true)).join('')}</ul>`
+      ? `<ul>${liste(R.ansteht, R, true)}</ul>`
       : `<p class="gg-leise">Für ${R.heute} ist nichts mehr offen.</p>`;
     h += '</section>';
     for (const F of GBPROJ.belegt(R)) {
       const ist = F.jahr === R.heute && F !== R.frueher && F !== R.spaeter;
       h += `<section class="gg-projekte-jahr${ist ? ' heute' : ''}" data-jahr="${F.jahr}"><header><b>${esc(GBPROJ.fachName(R, F))}</b><span>${summe(F)}</span></header>`;
-      if (F.dinge.length || F.pflanzen.length)
-        h += `<ul>${F.dinge.map(r => zeile(r, R)).join('')}${F.pflanzen.map(r => zeile(r, R)).join('')}</ul>`;
+      if (F.dinge.length || F.pflanzen.length) h += `<ul>${liste(F.dinge, R)}${liste(F.pflanzen, R)}</ul>`;
       else h += '<p class="gg-leise">nichts geplant</p>';
       if (F.summe.n)
         h += `<p class="gg-projekte-s">${GBPROJ.de(F.summe.m3, 2)} m³ Holz · etwa ${Math.round(F.summe.std)} Std. Arbeit${F.ideen.n ? ` · davon Ideen ${eur(F.ideen.alles)}` : ''}${F.gebaut.n ? ` · gebaut ${eur(F.gebaut.alles)}` : ''}</p>`;
@@ -296,7 +322,11 @@ export const GGPROJEKTE = (() => {
     const t = e.target;
     const z = t.closest('[data-zeig]');
     if (z) {
-      const [art, id] = z.dataset.zeig.split(':'),
+      const [art, wer] = z.dataset.zeig.split(':'),
+        L = wer.split(','); // v25-stimmig: of several the first, with the next click the next
+      U.dran = U.wer === wer ? U.dran + 1 : 0;
+      U.wer = wer;
+      const id = L[U.dran % L.length],
         G = window.GG;
       // garten-umbau2: a building of today (its key is a word) – chosen, and looked at in the Vogelblick
       if (art === 'bestand') {
@@ -329,7 +359,12 @@ export const GGPROJEKTE = (() => {
         );
       return;
     }
-    if (k === 'zu') zu();
+    if (k === 'einzeln') {
+      const g = b.dataset.g;
+      if (!einzeln.delete(g)) einzeln.add(g);
+      neu();
+    } else if (li && li.dataset.mehr) alle(li.dataset.mehr.split(',').map(Number), k);
+    else if (k === 'zu') zu();
     else if (k === 'text') textFenster();
     else if (k === 'etappen') etappen();
     else if (k === 'plan') {

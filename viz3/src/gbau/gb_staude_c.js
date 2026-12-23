@@ -821,7 +821,7 @@ const GRAS = {
     kl: 0.25,
     kr: 0.017,
     nick: 0.12,
-    dick: 0.0018,
+    dick: 0.0032, // (v25-stimmig: at 1.8 mm the culms were thinner than a pixel from three metres on, their spikes floated over the lawn)
     bluete: '#b49a80',
     reif: '#d5b878',
   },

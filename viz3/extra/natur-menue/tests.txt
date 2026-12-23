@@ -1,7 +1,5 @@
-# menus that are not in the way (natur-menue): the fifth state, on feat/natur-v25 – the properties of every thing, the kit that folds the library, watching;
-# (natur_menue:fenster, nur, weg, fuss, einstieg, schau, schmal ran on feat/natur-v25 at 09:00)
-natur_menue:ding,fenster
+# menus that are not in the way (natur-menue): the sixth state – every window, two at once, the properties of every thing, what opens from them
+# (natur_menue:nur, weg, fuss, einstieg, schau, schmal were green on feat/natur-v25 at 09:05, garten_frei and garten_sonne in run 51284438362)
+natur_menue:fenster
+natur_menue:nur,weg,ding
 natur_menue:eig
-garten_frei
-garten_schau
-natur_strom

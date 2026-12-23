@@ -25,6 +25,12 @@ HELP = r"""window.ND = (() => {
     uhr(h) { if (window.DN && !DN.active) GAME.setMode('auto'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + h * 60; CLOCK.setRate && CLOCK.setRate('stop'); DN.update(true); return 0; },
     // the light on a small white face at p that looks along n, in the room's own frame, as the materials read it
     lies: (p, n) => RAUMLICHT.lies(p, n),
+    // how many of the lawn's small things (render/nah.js: leaves, pebbles, raindrops, a snail's trail) lie on the floor of the bungalow
+    boden() { if (!window.NAH || !NAH.fertig().bereit) return null; const g = NAH.mesh.geometry, b = Object.values(g.attributes).find(a => a.data).data, F = RAUMLICHT.ALL.get('bungalow').rahmen(), drin = RAUMLICHT.boden(F.cx, F.cy, 1); A = b.array, liegt = k => { const l = Math.hypot(A[k], A[k + 1], A[k + 2]); return l > 0.012 && Math.abs(A[k + 1]) < 0.35 * l; }; let n = 0;
+      // (lying flat, both edges of the card level – and larger than the head of a screw: those belong into the boards)
+      for (let i = 0; i < g.instanceCount; i++) { const k = i * b.stride; if (A[k + 1] > 0.13 && A[k + 1] < 0.17 && liegt(k + 4) && liegt(k + 8) && drin(A[k], -A[k + 2])) n++; } return { aufDemBoden: n, alle: g.instanceCount }; },
+    // the walker himself into the room (else the weather takes him to stand in the rain, and it rains in the room)
+    stelle(id, x, y) { const F = RAUMLICHT.ALL.get(id).rahmen(), z = RAUMLICHT.ALL.get(id).raum().teile[0].box[4]; Object.assign(GAME.P, { x: F.cx + x * F.c - y * F.s, y: F.cy + x * F.s + y * F.c, feet: z }); return KERN.inside(GAME.P.x, GAME.P.y, GAME.P.feet); },
     // the picture as numbers: how bright on the whole (0 … 255), how much of it is next to black
     werte() { GAME.shot(); const c = document.createElement('canvas'); c.width = 240; c.height = 150; const q = c.getContext('2d'); q.drawImage(document.querySelector('#stage canvas'), 0, 0, 240, 150); const d = q.getImageData(0, 0, 240, 150).data;
       let m = 0, s = 0; for (let i = 0; i < d.length; i += 4) { const y = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; m += y; if (y < 13) s++; } return { hell: +(m / 36000).toFixed(1), schwarz: +(s / 36000).toFixed(4) }; },
@@ -47,10 +53,12 @@ with lib.browser() as b:
     def ohne(js, name):
         # (a few steps each: the painted light of the new houses – gbau/gb_haus_schein.js – takes its place again, and the eye gets used to it)
         E('RAUMLICHT.schalte(false)'); E(js); steps(30); E(js); lib.shot(pg, OUT, name + '_ohne'); o = J('ND.werte()'); E('RAUMLICHT.schalte(true)'); E(js); steps(30); E(js); return o
-    # the lead's rule (23.12.2026): in the evening a room is never darker than without it, and no part of it black that was not; by day not much more of it dark
+    # the lead's rule (23.12.2026): in the evening a room is never darker than without it, and no part of it black that was not; by day not much more of it dark.
+    # (The new houses had a painted light, even and very bright – 159 of 255 in the shepherd's hut, „überstrahlt“ the lead called the sauna's. Their own light
+    # takes its place: there it is enough that a room is as bright in the evening as the bungalow by day, 110.)
     def vergleich(name, o, abend):
         m = J('ND.werte()'); print('BILD', name, json.dumps({'mit': m, 'ohne': o}), flush=True)
-        ck(name + (': in the evening not darker than without its own light, nothing falls into black' if abend else ': by day no black corners'), (m['hell'] >= 0.92 * o['hell'] if abend else True) and m['schwarz'] <= o['schwarz'] + (0.03 if abend else 0.06), json.dumps([m, o]))
+        ck(name + (': in the evening not darker than without its own light, nothing falls into black' if abend else ': by day no black corners'), (m['hell'] >= min(0.92 * o['hell'], 110) if abend else True) and m['schwarz'] <= o['schwarz'] + (0.03 if abend else 0.06), json.dumps([m, o]))
     # ---- the houses of today ----
     if TEIL[0] == 'heute':
         E('GAME.setPhase(0)'); steps(3); uhr(14.5)
@@ -64,6 +72,8 @@ with lib.browser() as b:
             if o: vergleich(name, o, 'abend' in name)
             return wo
         wo = bild('bungalow_1430', 'bungalow', [2.15, 0.0, 1.62], [-1.6, 0.1, 1.25], 76, True)
+        # what lies on the lawn (render/nah.js: leaves, pebbles, twigs) does not lie on the floor of the room
+        n = J('ND.boden()'); ck('nothing of the lawn lies on the floor of the bungalow', n is None or n['aufDemBoden'] == 0, json.dumps(n))
         ck('in the room its own light is on, far away on the lawn none', wo == 'bungalow' and fern == '', json.dumps([wo, fern]))
         l = J("({ neben: ND.lies([-0.15, 2.4, 1.4], [0, -1, 0]), gegenueber: ND.lies([1.9, -2.4, 1.4], [0, 1, 0]), tisch: ND.lies([0.75, -1.46, 0.89], [0, 0, 1]), drunter: ND.lies([0.75, -1.46, 0.8], [0, 0, -1]), ecke: ND.lies([-2.35, 2.3, 0.4], [1, 0, 0]), draussen: ND.lies([2.6, 0.9, 1.2], [1, 0, 0]) })")
         ck('the wall beside the window is darker than the one across, the table’s underside darker than its top, the corner darkest; outside the room nothing changes', l['neben'] < 0.8 * l['gegenueber'] and l['drunter'] < l['tisch'] and l['ecke'] < l['neben'] * 1.1 and l['draussen'] is None, json.dumps(l))
@@ -106,13 +116,13 @@ with lib.browser() as b:
         E('ND.tor(0)'); raum('garage_zu', 'garage', [2.35, 3.5, z + 1.6], [1.7, 0.2, z + 1.0], 78); g0 = J(f"ND.lies([2, 2, {z}], [0, 0, 1])")
         ck('the garage: bright before the open gate, less with every step; dusky when it is shut', w1 == 'garage' and g1[0] > g1[1] > g1[2] and g0 < 0.42 * g1[1], json.dumps([w1, g1, g0]))
         E('ND.tor(1)')
-        w2 = raum('werkstatt', 'werkstatt', [-0.95, 0.4, 1.62], [-3.7, -1.55, 0.95], 76, True); raum('werkstatt_ost', 'werkstatt', [-3.3, 0.45, 1.62], [1.0, -1.6, 1.0], 76); raum('werkstatt_aussen', 'werkstatt', [-0.8, 5.2, 1.65], [-0.8, -1.5, 1.15], 58)
+        w2 = raum('werkstatt', 'werkstatt', [-0.7, -0.45, 1.62], [-3.7, -1.35, 1.0], 76, True); raum('werkstatt_ost', 'werkstatt', [-3.3, 0.45, 1.62], [1.0, -1.6, 1.0], 76); raum('werkstatt_aussen', 'werkstatt', [-0.8, 5.2, 1.65], [-0.8, -1.5, 1.15], 58)
         ck('the workshop has its own light', w2 == 'werkstatt', w2)
         # the sun at other hours: in the morning over the bed, in the evening through the kitchen and over the sofa
         uhr(8.4); bild('bungalow_0824_bett', 'bungalow', [0.25, -1.3, 1.55], [-1.7, -3.0, 0.72], 66); bild('bungalow_0824', 'bungalow', [2.15, 0.0, 1.62], [-1.6, 0.1, 1.25], 76)
         uhr(18.6); bild('bungalow_1836', 'bungalow', [-1.5, -0.35, 1.6], [1.7, 1.5, 0.95], 76); bild('holzhaus_1836', 'holzhaus', [1.0, -1.0, 1.95], [-1.1, 0.7, 1.45], 78)
-        uhr(22.2); E("GARTEN.set('bungalow', true, true); 0"); steps(6); raum('werkstatt_abend', 'werkstatt', [-0.95, 0.4, 1.62], [-3.7, -1.55, 0.95], 76); steps(20)
-        raum('werkstatt_abend', 'werkstatt', [-0.95, 0.4, 1.62], [-3.7, -1.55, 0.95], 76); raum('garage_abend', 'garage', [2.35, 3.7, z + 1.6], [1.7, 0.2, z + 1.0], 78)
+        uhr(22.2); E("GARTEN.set('bungalow', true, true); 0"); steps(6); raum('werkstatt_abend', 'werkstatt', [-0.7, -0.45, 1.62], [-3.7, -1.35, 1.0], 76); steps(20)
+        raum('werkstatt_abend', 'werkstatt', [-0.7, -0.45, 1.62], [-3.7, -1.35, 1.0], 76); raum('garage_abend', 'garage', [2.35, 3.7, z + 1.6], [1.7, 0.2, z + 1.0], 78)
         bild('bungalow_abend', 'bungalow', [2.15, 0.0, 1.62], [-1.6, 0.1, 1.25], 76, True)
         E("GARTEN.set('nachttisch', true, true); GARTEN.set('leselampe', true, true); GARTEN.set('bungalow', false, true); 0"); steps(6); bild('bungalow_abend_lampen', 'bungalow', [0.25, -1.3, 1.55], [-1.7, -3.0, 0.72], 70)
     # ---- winter: snow in the garden, ice on the panes; a stove is lit, they mist over; two of the ready gardens and one style garden, a room in each ----
@@ -130,6 +140,16 @@ with lib.browser() as b:
             return wo
         B = lambda e, t, f=62: f"ND.blick('bungalow', {json.dumps(e)}, {json.dumps(t)}, {f})"
         E("GGANSICHT.geh('fuss', { sofort: true, x: 9, y: 8, ganz: true }); GAME.setView3 && GAME.setView3(false); 0"); steps(6)
+        # first a rainy day: drops on the panes, some of them on their way; none on the caravan's under its roof
+        E("GGSONNE.jahreszeit('herbst'); WETTER.preset('regen'); WETTER.snap(); DN.update(true); 0"); uhr(14.0); print('im Haus', E("ND.stelle('bungalow', 0.6, 0)"), flush=True); warm(12)
+        bild('regen_bungalow', B([2.15, 0.0, 1.62], [-1.6, 0.1, 1.25], 76)); bild('regen_fenster', B([-0.95, 1.45, 1.5], [-0.95, 2.45, 1.4], 50)); r0 = J('RAUMSCHEIBEN.S')
+        t0 = J("(() => { const m = GAME.scene.getObjectByName('raum-regen'); return m && m.visible ? Array.from(m.geometry.attributes.position.array.slice(0, 240)) : null; })()"); steps(12)
+        t1 = J("(() => { const m = GAME.scene.getObjectByName('raum-regen'); return m && m.visible ? Array.from(m.geometry.attributes.position.array.slice(0, 240)) : null; })()")
+        zahl = sum(1 for a, b in zip(t0 or [], t1 or []) if abs(a - b) > 1e-4)
+        n = J('ND.boden()'); ck('nor do autumn leaves and raindrops lie on the floor', n is None or n['aufDemBoden'] == 0, json.dumps(n))
+        ck('rain: drops stand on the panes, some of them run', r0['art'] == 'regen' and r0['n'] >= 8 and r0['laeufer'] > 20 and zahl > 4, json.dumps([r0, zahl]))
+        E("ND.blick('carport', [1.2, -0.35, 1.95], [-1.9, -0.35, 1.35], 74)"); steps(4); E('RAUMSCHEIBEN.schau(true)'); r1 = J('[RAUMLICHT.in, RAUMSCHEIBEN.S.art]'); ck('none on the caravan under its roof', r1[0] == 'wohnwagen' and r1[1] != 'regen', json.dumps(r1))
+        E("GGSONNE.jahreszeit('winter'); WETTER.preset('verschneit'); WETTER.snap(); DN.update(true); 0"); uhr(13.2); warm()
         bild('winter_bungalow', B([2.15, 0.0, 1.62], [-1.6, 0.1, 1.25], 76), True); s0 = J('RAUMSCHEIBEN.S')
         bild('winter_fenster_eis', B([-0.95, 1.35, 1.5], [-0.95, 2.45, 1.38], 56))
         ck('at five below zero ice flowers grow on every pane of the cold bungalow', s0['art'] == 'eis' and s0['n'] >= 8 and s0['k'] > 0.5, json.dumps(s0))

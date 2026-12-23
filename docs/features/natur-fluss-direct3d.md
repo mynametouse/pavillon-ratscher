@@ -4,12 +4,12 @@ Eine Änderung an dieser Datei lässt `.github/workflows/fluss-direct3d.yml` auf
 Direct3D 11 mit der Software-Grafik von Windows, die Seite, wie sie live ist, und die dieses Zweigs. Was gemessen wird, steht in `viz3/test/natur_direct3d.py`; die Ergebnisse in `natur-fluss.md`.
 
 ```
-lauf=7
+lauf=9
 nur=jetzt,ohne
-zusatz=&noauffrischen
-runden=1
-besuche=3
-was=besuche
+zusatz=&noraumlicht
+runden=2
+besuche=2
+was=besuche,bildzeit
 ```
 
 - Lauf 1 (51263324512): live gegen diesen Zweig, jedes Programm einzeln gestoppt.
@@ -23,4 +23,8 @@ was=besuche
   Garten nach 66,1 → 45,6 s und 43,7 → 33,7 s. Dasselbe Programm ein zweites Mal: 11 bis 16 ms, mit oder ohne die abgeschalteten Textteile – den Text zu kürzen lohnt also nicht.
 - Lauf 6: 147 statt 189 Programme (Zahlen als Uniforms, ein Programm für ein- und zweiseitige Flächen); Zeit eines Bildes am Tag und am Abend. Ergebnis: Shader-Schritt erster Besuch 32,9 und 38,4 s → 9,7 und 9,8 s, zweiter
   21,2 und 18,2 s → 8,1 und 7,1 s; Garten nach 66 → 38 s und 44 → 31 s; ein Bild 508 bis 532 ms → 440 bis 461 ms. Der zweite Besuch spart kaum: Die 45 Programme des ersten Bildes sind dann schon wieder verdrängt.
-- Lauf 7: diese 45 werden zum Schluss noch einmal gemacht (`render/programme.js`), daneben dieselbe Seite ohne das; je drei Besuche.
+- Lauf 7: diese 45 werden zum Schluss noch einmal gemacht (`render/programme.js`), daneben dieselbe Seite ohne das; je drei Besuche. Ergebnis: Es bringt nichts (zweiter Besuch 4,6 s mit, 3,4 s ohne;
+  dritter 3,2 und 2,8 s), wieder ausgebaut. Der erste Besuch braucht 7,8 und 11,1 s für die Shader, es sind noch 139 Programme.
+- Lauf 8: der gemischte Stand V25b (a8b81c0e mit diesem Zweig) neben der Seite live; was das neue Raumlicht (`uRLK`) je Programm kostet. Ergebnis: keine Übersetzungsfehler, 139 Programme; Shader-Schritt
+  27,8 → 10,6 s und 16,2 → 6,8 s; ein Bild 473 bis 480 ms (live 481 bis 493). Das Raumlicht kostet je Programm rund 4 bis 8 %.
+- Lauf 9: V25b mit und ohne das neue Raumlicht – was kostet es je Bild.

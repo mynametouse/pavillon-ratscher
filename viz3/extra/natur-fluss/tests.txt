@@ -1,8 +1,5 @@
-# natur-fluss (state of 23.12., 08:54): does it run smoothly (docs/features/natur-fluss.md) – a finished garden that rises from the house outwards and the shader programs behind the start screen; the
-# same pictures as V24 on two tiers (the lamps, the sun and its shadows stand in the shader once now: core/head.js, foto/schatten_glsl.js), the cascades' and the hills' own
-# test, the batches of the planned things (the free things' models are in them now), the nets of small meshes (their key holds the numbers that left the shaders)
-natur_fluss:entsteht,programme
-natur_fluss:bilder
-fotorealismus:schatten,land
+# natur-fluss (V25b merged in, 23.12., 09:25): a garden that rises from the house outwards and the start in a tab nobody sees; what a picture costs beside V24;
+# the batches of the planned things (docs/features/natur-fluss.md)
+natur_fluss:entsteht,verdeckt
+natur_fluss:vergleich
 garten_buendel_plan
-farb_buendel

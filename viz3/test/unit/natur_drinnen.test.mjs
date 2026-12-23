@@ -120,7 +120,7 @@ test('turned: the way of the light turns with the house', () => {
 });
 
 // ---------------- the rooms as the garden has them ----------------
-await lade(
+const { NAHHEUTE } = await lade(
   'pavilion/interior.js',
   'garden/site_base.js',
   'garden/garten_kit.js',
@@ -131,7 +131,8 @@ await lade(
   'garden/washhouse.js',
   'drinnen/raeume_neu.js',
   'drinnen/scheiben.js',
-  'drinnen/katze.js'
+  'drinnen/katze.js',
+  'render/nah_heute.js'
 );
 const { RAUMLICHT, RAEUMENEU } = globalThis,
   { HAEUSER2 } = await import('../../src/gbau/gb_mehr_haeuser.js'),
@@ -329,6 +330,79 @@ test('in the evening without a lamp no room falls below an even dusk; its corner
   }
 });
 
+test('the floors: a place in a closed room is on one, before the door and in the open workshop not; far from every house nobody is asked', () => {
+  let n = 0;
+  for (const [id, E] of RAUMLICHT.ALL) {
+    // (what is not there in this phase of the building has no floor either)
+    if (E.da && !E.da()) continue;
+    n++;
+    const F = E.rahmen(),
+      T = E.raum().teile[0].box,
+      m = [(T[0] + T[1]) / 2, (T[2] + T[3]) / 2],
+      W = (x, y) => [F.cx + x * F.c - y * F.s, F.cy + x * F.s + y * F.c],
+      f = RAUMLICHT.boden(...W(...m), 1);
+    if (id === 'werkstatt') {
+      assert.ok(!f || !f(...W(...m)), id);
+      continue;
+    }
+    assert.ok(f, id);
+    for (const [u, v] of [
+      [0.5, 0.5],
+      [0.04, 0.04],
+      [0.96, 0.04],
+      [0.04, 0.96],
+    ])
+      assert.ok(f(...W(T[0] + (T[1] - T[0]) * u, T[2] + (T[3] - T[2]) * v)), id + ' ' + u + ' ' + v);
+    // half a metre before each of its walls (the bungalow's second box aside)
+    for (const p of [
+      [T[0] - 0.5, m[1]],
+      [m[0], T[2] - 0.5],
+      [m[0], T[3] + 0.5],
+    ])
+      if (E.raum().teile.every(({ box: B }) => p[0] < B[0] || p[0] > B[1] || p[1] < B[2] || p[1] > B[3]))
+        assert.ok(!f(...W(...p)), id + ' outside ' + p);
+  }
+  assert.ok(n >= 4, n + ' houses stand');
+  assert.equal(RAUMLICHT.boden(400, 400, 2), null);
+});
+
+test('the small things on today’s houses know their rooms: the low floors and the inner side of every wall are indoors, its outer side and the plinth are not', () => {
+  let n = 0;
+  for (const h of NAHHEUTE.haeuser()) {
+    if (!['bungalow', 'holzhaus', 'washhouse'].includes(h.key)) continue;
+    n++;
+    const E = RAUMLICHT.ALL.get(h.key),
+      R = E.raum(),
+      F = E.rahmen(),
+      B = R.teile[0].box,
+      m = [(B[0] + B[1]) / 2, (B[2] + B[3]) / 2],
+      drin = NAHHEUTE.innen(h),
+      // (nothing is moved here: the house's own frame is the site's, counted from its pivot)
+      ist = (x, y, z) => {
+        const g = [F.cx + x * F.c - y * F.s, F.cy + x * F.s + y * F.c],
+          o = h.B.tf(h.B.pivot[0], h.B.pivot[1]);
+        assert.ok(Math.hypot(o[0] - h.B.pivot[0], o[1] - h.B.pivot[1]) < 1e-6);
+        return drin([g[0] - h.B.pivot[0], g[1] - h.B.pivot[1], z]);
+      };
+    assert.ok(ist(...m, B[4] + 0.05), h.key + ': its floor');
+    for (const [x, y] of [
+      [B[0] + 0.05, m[1]],
+      [m[0], B[2] + 0.05],
+      [m[0], B[3] - 0.05],
+    ]) {
+      assert.ok(ist(x, y, B[4] + 0.05) && ist(x, y, 1.2), h.key + ': before the wall ' + x + ' ' + y);
+    }
+    for (const [x, y] of [
+      [B[0] - 0.5, m[1]],
+      [m[0], B[2] - 0.5],
+    ])
+      // (the bungalow is two boxes: beside one of them may be the other)
+      if (RR.tiefe(R, x, y, 1.2) < -0.3)
+        assert.ok(!ist(x, y, 0.1) && !ist(x, y, 1.2), h.key + ': outside ' + x + ' ' + y);
+  }
+  assert.equal(n, 3);
+});
+
 test('ice and mist: every pane of a room gets its face, on the inner side, between frame and bars; open sheds have none', () => {
   const { RAUMSCHEIBEN } = globalThis,
     soll = { bungalow: 16, holzhaus: 4, washhouse: 1, wohnwagen: 6, garage: 0, werkstatt: 0 };
@@ -346,6 +420,49 @@ test('ice and mist: every pane of a room gets its face, on the inner side, betwe
         assert.ok(u >= 0 && u <= 1 && v >= 0 && v <= 1);
       }
     }
+  }
+});
+
+test('rain: drops of one size on every pane, small or large; those that run stay on their pane, halt, go on and only ever run down', () => {
+  const { RAUMSCHEIBEN } = globalThis,
+    E = RAUMLICHT.ALL.get('bungalow'),
+    { out } = RAUMSCHEIBEN.felder({ id: 'bungalow', rahmen: E.rahmen, sol: { R: E.raum() } }),
+    F = RAUMSCHEIBEN.teile(out),
+    flaeche = L =>
+      L.reduce(
+        (s, { V }) => s + Math.hypot(V[1][0][0] - V[0][0][0], V[1][0][1] - V[0][0][1]) * (V[3][0][2] - V[0][0][2]),
+        0
+      );
+  assert.ok(F.length >= out.length && Math.abs(flaeche(F) - flaeche(out)) < 1e-6, 'the fields cover the panes');
+  for (const { V } of F) {
+    const b = Math.hypot(V[1][0][0] - V[0][0][0], V[1][0][1] - V[0][0][1]),
+      h = V[3][0][2] - V[0][0][2];
+    assert.ok(b <= 0.5 && h <= 0.5 && b > 0 && h > 0, b + ' ' + h);
+  }
+  assert.ok(RAUMLICHT.ALL.get('wohnwagen').trocken && !E.trocken, 'the caravan stands under a roof');
+  for (let i = 0; i < 24; i++) {
+    let halt = 0,
+      lauf = 0,
+      v = null;
+    for (let t = 0; t < 120; t += 0.1) {
+      const q = RAUMSCHEIBEN.tropf(i, 1.1, t);
+      assert.ok(
+        q.unten >= 0 && q.oben >= q.unten && q.oben <= 1.1 && q.u > 0.02 && q.u < 0.98,
+        i + ' ' + JSON.stringify(q)
+      );
+      if (v && q.unten <= v.unten) {
+        const d = v.unten - q.unten;
+        assert.ok(d < 0.2, 'no jump: ' + d);
+        if (d < 2e-4) halt++;
+        else lauf++;
+      } else if (v)
+        assert.ok(
+          v.oben < 0.06 && q.oben > 1.0,
+          'a new one comes only when the last has gone ' + v.oben + ' ' + q.oben
+        );
+      v = q;
+    }
+    assert.ok(halt > 200 && lauf > 60, i + ' halts and runs ' + halt + ' ' + lauf);
   }
 });
 

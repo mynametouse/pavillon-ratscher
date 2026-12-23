@@ -18,7 +18,8 @@ was muss ins Auto?
   - Frost: kein Beton, keine Farbe. Der Satz sagt, warum es wartet.
   - Sonn- und Feiertage in Thüringen: keine Säge, kein Rasenmäher. Was der stille Tag braucht, wird am Werktag davor zugeschnitten.
   - Wartet das eine, kommt das nächste Vorhaben dran, sonst eine Gartenarbeit des Monats.
-- Eingeklappt darunter: Vorher klären · Einkaufen bis zum letzten offenen Ladentag, mit Preis, Gewicht und Fahrten · Eigenes Holz bereitlegen ·
+- Eingeklappt darunter: Vorher klären · Einkaufen bis zum letzten offenen Ladentag, mit Preis, Gewicht und Fahrten (auch, woraus ein Fundament
+  ist und wie viele Tonnen der Kies wiegt) · Eigenes Holz bereitlegen ·
   Einpacken · Wenn es regnet · Im Garten.
 - **Drucken:** immer genau eine Seite A4, die Schrift passt sich an. **Nachricht an Helfer:** wann, was, Wetter, was mitbringen, fertig zum
   Verschicken. **Geschafft** (ab Samstag): schreibt Schritte, Stunden und Wetter auf eine Seite im Tagebuch, und es geht dort weiter, wo ihr
@@ -33,18 +34,23 @@ Ist ein Entwurf zu groß für einen Link (über 8.000 Zeichen), sagt es das Fens
 
 | Fund | Schwere | jetzt |
 |---|---|---|
-| Schrauben, Schotter, Winkel, Bahnen, Farbe standen mit pauschal 8 % im Preis; beim Schuppen sind es 430 statt 100 € | 1 | je Bauart aus den Schritten gezählt (`gbau/gb_kauf.js`). Schuppen 1.470 → 1.870 €, Laube 2.670 → 3.270 €, Hochbeet 280 → 360 €, Bank 30 → 80 € |
+| Schrauben, Schotter, Winkel, Bahnen, Farbe standen mit pauschal 8 % im Preis; beim Schuppen sind es 430 statt 100 € | 1 | je Bauart aus den Schritten gezählt (`gbau/gb_kauf.js`). Schuppen 1.470 → 1.870 €, Laube 2.670 → 3.340 €, Hochbeet 280 → 360 €, Bank 30 → 80 €, Holzdeck 820 → 1.110 € |
 | Projektliste „43 Std.“, Bauheft „allein 15 Tage“ für denselben Schuppen; jedes Gerät der Versorgung „6 Std.“, auch der Rauchmelder | 1 | überall die Stunden des Werkplans (`GBPROJ.arbeit`) |
 | Einkaufsliste: Holz doppelt, Türen und Stufen als „Balken 5 × 75 cm“, Spaten und Vase als Einkauf, Bahnen ohne Überlappung, ein 4-m-Brett je schmaler Leiste | 1 | bereinigt, dazu Gewicht, Fahrten mit dem Anhänger, was von daheim kommt |
 | Tropfrohr oder Regner am Regenspeicher ohne Pumpe: Es kommt kein Tropfen | 1 | wird gemeldet (`vs/vs_wasser.js`) |
 | „Klein, bis etwa 800 €“ schlug im Assistenten auch etwas für 2.100 € vor | 2 | was die Grenze reißt, steht hinten; seine Bautage kommen aus dem Werkplan |
 | Ein Weg aus Naturstein stand mit derselben Arbeit da wie einer aus Gras: 2 Stunden für 8 m² | 1 | Stunden nach Belag (`GBPROJ.arbeit`): Gras 0,1, Rinde 0,3, Splitt 0,7, Naturstein 1,6, Holz 2 bis 2,2 je m² |
 | Ein Gartenweg von 40 m braucht 14 t Schotter und Splitt und wirft 10 m³ Aushub auf. Das stand nirgends | 1 | Gewicht und Bestelltag in der Einkaufsliste, „Aushub: wohin damit?“ unter „Vorher klären“ |
+| Im Einkaufszettel fehlten Bretter: Tisch und Bänke von Sitzplatz und Pergola, Kasten des Insektenhotels, Frühbeet, Sitz am Sandkasten. In der Liste standen sie mit 0 € | 1 | jedes Brett steht mit Preis da oder mit „im Preis von …“ |
+| Doppelt in Liste und Preis: Kies der Kiesplätze (m² und Tonnen), Zement und Kies unter „Punktfundamente“, Blendbretter, Tisch als fertiger Satz und als Bretter | 1 | einmal; Gewicht und Inhalt stehen bei der Zeile („Punktfundamente, aus 11 Sack Zement, 1,5 t Kies“). Sitzplatz 610 → 440 € |
+| Grill: Die Liste kaufte 166 Klinker, die Schritte mauerten 220. Bei der Pergola hatte nur der erste Pfosten Schlossschrauben | 2 | beide 220; zwölf Schlossschrauben M10 × 160 |
 | Hochbeet: lange Seite ohne Mittelpfosten, Tomaten eine Handbreit auseinander, doppelt so viel Erde wie hineinpasst | 2 | Mittelpfosten höchstens alle 1,25 m, halber Meter, 0,8 m³ |
 | Gartenbank aus fünf Querschnitten | 2 | zwei (6 × 6 und 9 × 2,8) |
+| Balken „9 × 9,1 cm“ und „5 × 8,2 cm“ in der Liste | 3 | Maße, die es zu kaufen gibt |
 | „Edelstahlschrauben“, „Nägel“, „Winkel“ ohne Zahl und Größe in rund 30 Schritten | 2 | Zahl und Größe stehen da (Rest siehe „Noch offen“) |
 | Bauabschnitte rechneten die Kleinteile noch mit 8 %, ihre Summe passte nicht zur Liste | 2 | dieselbe Rechnung (`gb_aufbau.js`) |
 | Wer hilft, muss versichert sein. Stand nirgends | 2 | „Vorher klären“ beim ersten Wochenende eines größeren Baus |
+| Die Stufen der Versorgung rechneten jede Leitung mit 90 €, ob zwei Meter Kabel oder zwanzig Meter Rohr | 2 | nach Art und Länge (`vs/vs_stufen.js`) |
 | Brunnenrohr, Filterrohr, Unterwasserkabel, Leitungsrohr und Wasserprobe ohne Preis: Der Brunnen war 220 € zu billig | 2 | Preise da, Brunnen 980 → 1.200 €, Zapfstelle 90 → 140 € |
 
 ## Technik
@@ -94,14 +100,14 @@ Ist ein Entwurf zu groß für einen Link (über 8.000 Zeichen), sagt es das Fens
 ## Noch offen
 
 - Preise gegen echte Läden prüfen, am besten mit Falkos Händlern vor Ort.
-- `VSSTUFEN.plan` rechnet jede Leitung pauschal mit 90 €.
 - „Fertig am“ kennt keine verregneten Wochenenden.
+- Tisch und zwei Bänke sind mit 190 € Lärche angenommen, gleich wie groß der Tisch ist.
 - Bei Schäferwagen, Rundhaus, Teehaus, Baumhaus, Fass-Sauna und Außenküche stehen einige Schrauben und Winkel noch ohne Zahl.
 
 ## Tests
 
-- `test/unit/v25_woche.test.mjs` (24, darunter 24 zufällige Wetterlagen: kein Schritt steht je in einer Stunde, die ihn verbietet),
-  `v25_praxis.test.mjs` (7), `v25_teilen.test.mjs` (7: alle zehn fertigen Gärten und jede Bauart hin und zurück, abgeschnittene und böse Links).
+- `test/unit/v25_woche.test.mjs` (25, darunter 24 zufällige Wetterlagen: kein Schritt steht je in einer Stunde, die ihn verbietet),
+  `v25_praxis.test.mjs` (8), `v25_teilen.test.mjs` (7: alle zehn fertigen Gärten und jede Bauart hin und zurück, abgeschnittene und böse Links).
 - `test/v25_praxis.py`: das Fenster mit der Maus bei 1280 × 631, Druckseite als PDF (eine Seite), Nachricht, Tagebuch.
 - `test/v25_teilen.py`: zwei Browser, die nichts voneinander wissen; der zweite bekommt genau den Garten des ersten.
 - Erwartungen geändert, weil die Preise jetzt stimmen: `natur_budget` (Beträge werden aus der Preisliste abgeleitet), `garten_listen`, `garten_heft`
@@ -109,8 +115,7 @@ Ist ein Entwurf zu groß für einen Link (über 8.000 Zeichen), sagt es das Fens
 
 ## Für den Lead
 
-- **Mischen:** Konflikt nur in `gbau/gb_liste.js`, eine Zeile, mit den Zweigen, die Maschinen mitbringen. Richtig ist beides zusammen:
-  `const klein = (holzEur + restEur - fertig) * GBKAUF.anteil(B.typ),`. In `feat/natur-v25` steht es schon so.
+- **Mischen:** ohne Konflikt in `feat/natur-v25` (6b1bca0a) und in den Stand von V25b (c4997a90, geprüft am 23.12.2026 um 09:27).
 - **Preise sind gestiegen.** Wer Beträge fest in Tests oder Texte schreibt, wird rot. Bitte aus `GBLISTE.summe` oder `GBBUDGET.stufen` ableiten.
 - **Für „Was ist neu?“** ein Vorschlag: „Dieses Wochenende: Wer kommt, was schafft ihr, was muss ins Auto?“ (Werkzeuge) und „Zeig deinen Garten: Link
   kopieren und verschicken“ (Klick auf den Buchstaben des Entwurfs).

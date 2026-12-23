@@ -158,7 +158,7 @@ export const ROBHUEHNER = (() => {
     const E = ROBFORM.kit(K, 'eier');
     for (let i = 0; i < 4; i++) {
       const r = 0.0215;
-      E.F.dreh(i % 3 ? 'ei' : 'weiss', [nx0 + 0.15 + 0.062 * i + 0.01 * w01(i, 9), y1 + 0.13 + 0.05 * w01(i, 10), nz + 0.056], [[0, -r * 1.22], [r * 0.62, -r * 1.02], [r * 0.96, -r * 0.4], [r * 0.98, r * 0.1], [r * 0.8, r * 0.75], [r * 0.4, r * 1.22], [0, r * 1.34]], { ax: [cos(i * 2.1), sin(i * 2.1), 0.15], seg: 14 }); // prettier-ignore
+      E.F.dreh(i % 3 ? 'ei' : 'weiss', [nx0 + 0.15 + 0.062 * i + 0.01 * w01(i, 9), y1 + 0.05 + 0.05 * w01(i, 10), nz + 0.056], [[0, -r * 1.22], [r * 0.62, -r * 1.02], [r * 0.96, -r * 0.4], [r * 0.98, r * 0.1], [r * 0.8, r * 0.75], [r * 0.4, r * 1.22], [0, r * 1.34]], { ax: [cos(i * 2.1), sin(i * 2.1), 0.15], seg: 14 }); // prettier-ignore
     }
     const D = ROBFORM.kit(K, 'nest'),
       um = [0, y1 + 0.004, nz + 0.372];

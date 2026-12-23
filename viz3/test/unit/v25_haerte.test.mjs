@@ -8,6 +8,7 @@ import { GBKAT } from '../../src/gbau/gb_katalog.js';
 import { GBBAU } from '../../src/gbau/gb_bau.js';
 import { GBLISTE } from '../../src/gbau/gb_liste.js';
 import { GBREGELN } from '../../src/gbau/gb_regeln.js';
+import { GBFREIRAST } from '../../src/gbau/gb_frei_rast.js';
 const ALT = JSON.parse(fs.readFileSync(new URL('./fixtures/entwuerfe_alt.json', import.meta.url), 'utf8')),
   SITE = JSON.parse(fs.readFileSync(new URL('./fixtures/garten_site_echt.json', import.meta.url), 'utf8'));
 // what GBAU keeps of a thing: only the options that differ from the type's own – and as text in the browser's store
@@ -75,8 +76,8 @@ test('every type at the ends of its sizes and with any choices comes back from t
   }
 });
 
-test('plans of V21, V22 and V23 open: every thing, every option as it was, and it can be built', () => {
-  assert.deepEqual(Object.keys(ALT), ['V21q', 'V22h', 'V23a', 'V23b']);
+test('plans of V21, V22, V23 and V24 open: every thing, every option as it was, and it can be built', () => {
+  assert.deepEqual(Object.keys(ALT), ['V21q', 'V22h', 'V23a', 'V23b', 'V24']);
   for (const [v, e] of Object.entries(ALT)) {
     const P = e.plan;
     for (const L of [P.items, ...Object.values(P.entw.rest).map(r => r.items)])
@@ -87,7 +88,7 @@ test('plans of V21, V22 and V23 open: every thing, every option as it was, and i
         for (const k of Object.keys(it.o)) assert.deepEqual(full[k], it.o[k], `${wo}: ${k} is another one now`);
       }
     // (one built of every type with its choices, the oldest and the newest: that is enough to notice a door that no longer exists)
-    if (v === 'V21q' || v === 'V23b')
+    if (v === 'V21q' || v === 'V24')
       for (const it of P.items.filter((q, i) => i % 2)) {
         const B = GBBAU.build(it.typ, it.o);
         assert.ok(B.parts.length || B.foot, `${v} ${it.typ}`);
@@ -111,6 +112,16 @@ test('what the adviser and the lists say about a thing has no hole in it', () =>
 });
 
 test('what the test found by chance stays mended', () => {
+  // a free building on a slope: where the ground lies more than three metres below its middle no footing can stand, so there is nothing to suggest – the
+  // pointer had only to pass over such a place with a post in the hand
+  for (const k of ['pfosten', 'rund', 'fundament', 'balken', 'dielen', 'platte'])
+    for (const tief of [-2, -3.2, -9, 20])
+      assert.doesNotThrow(
+        () => GBFREIRAST.vorschlag([], k, { q: [6, 2, tief], n: [0, 0, 1] }, { boden: () => tief }),
+        k + ' on ground at ' + tief + ' m'
+      );
+  assert.equal(GBFREIRAST.vorschlag([], 'pfosten', { q: [6, 2, -9], n: [0, 0, 1] }, { boden: () => -9 }), null);
+  assert.equal(GBFREIRAST.vorschlag([], 'pfosten', { q: [6, 2, -2], n: [0, 0, 1] }, { boden: () => -2 }).teile.length, 2);
   // the type's own pitch on another roof, the type's own height with another kind of fence: dropped as „the usual“ and back as something else
   for (const [typ, o, k] of [
     ['laube', { dach: 'pult', neig: 25 }, 'neig'],

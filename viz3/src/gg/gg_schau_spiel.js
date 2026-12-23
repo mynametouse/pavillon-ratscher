@@ -61,6 +61,7 @@ export const GGSPIEL = (() => {
                 ? L.B.werk()
                 : null,
         F = L.B.facts || {},
+        T = (window.GBKAT && window.GBKAT.typ(L.it.typ)) || {},
         welt = (x, y, z) => [...GB3D.toSite(L.r, x, y), (L.gz || 0) + z],
         f = first(L.B.parts || []);
       BAU = {
@@ -70,6 +71,7 @@ export const GGSPIEL = (() => {
         name: F.name || (W && W.name) || '',
         mitte: welt(0, 0, 0),
         first: f ? welt(...f) : null,
+        geraet: !!(T.masch || T.auf || T.vs), // v25-maschinen: set up, not raised
       };
     } catch (e) {
       console.warn('gg_schau_spiel', e);

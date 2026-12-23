@@ -32,9 +32,12 @@ Material und Farbe, Ruheflächen, Wege mit Ziel, Blüte übers Jahr, Winterbild,
 
 - **Regeln statt Zufall.** Jeder Platz hat einen Rücken aus Beet oder niedriger Mauer und bleibt zum Weg und zum Blick offen. Gehölze stehen in Gruppen immer derselben Arten dort, wo man von einem Sitz sonst auf den
   Nachbarhof schaute. Die jungen Bäume von heute stehen in einer Insel aus hohem Gras. Eine Pflanzung kehrt im ganzen Garten wieder, eine zweite steht nur am Hauptstück. Am Tisch steht eine Art Stuhl. Fünf Arten Tisch und
-  drei Arten Feuer machen die Gärten unterscheidbar.
+  drei Arten Feuer machen die Gärten unterscheidbar. Sträucher halten so viel Abstand zu Sitzen und Tischen, dass sie auch ausgewachsen nicht hineinragen.
+  Hasel, Holunder und Weißdorn von heute bleiben stehen: Wo sie wachsen, kommt keine zweite Hecke hin, und der Rasen hört davor auf.
 - **Aufgeräumt.** In einem fertigen Garten sind die zwei Pflanzlöcher von heute verfüllt. Wäschestange, Plastikstuhl, Wassertank, Bretterstapel und die alte Feuerstelle weichen im Entwurf nur dort, wo man hinschaut.
   Holzhaus, Bungalow, Wohnwagen mit Carport, Garage und Platte bleiben. Die Projektliste nennt zuerst, was aufzuräumen ist, mit Minuten.
+- **Eine Zeile für Gleiches.** Acht gemähte Pfade sind in der Projektliste eine Zeile („8 ×“) mit der Summe. Ein Klick auf Stand oder Jahr gilt für alle und ist ein Schritt mit „Rückgängig“, ein Klick auf die Zahl zeigt
+  sie einzeln. Text und gedruckter Plan fassen genauso zusammen.
 - **Winter.** In jeder Pflanzung steht im Januar mehr als ein Drittel: Gräser, die Samenstände von Salbei, Phlox und Fetthenne, graues Laub, die Triebe der Rosen mit Hagebutten. So hält es auch ein
   Naturgarten: geschnitten wird erst im Frühjahr. Lavendel am Weg blüht nicht mehr im Januar. Der Text sagt, was als Erstes
   blüht und was im Winter bleibt.
@@ -48,11 +51,11 @@ Material und Farbe, Ruheflächen, Wege mit Ziel, Blüte übers Jahr, Winterbild,
 | Datei | Inhalt |
 |---|---|
 | `gbau/gb_ideen_raum.js` (`GBIDRAUM`, rein) | Regeln für alle 18 Gärten: `sitzbeet` (Rücken), `gehoelz` (Gruppen im Blick), `jungwuchs`, `ruhebaum`, `jahr`/`jahrSatz` |
-| `gbau/gb_ideen_blick.js` (`GBIDBLICK`, rein) | von wo ein Garten am schönsten aussieht; `davor`: nichts Aufrechtes näher als 2,5 m im Bildfeld (Stämme, Pfosten, Wände mit Treppen, Öfen), Wände und Laub kosten nach Anteil am Bild; `reste`: was von heute weicht |
+| `gbau/gb_ideen_blick.js` (`GBIDBLICK`, rein) | von wo ein Garten am schönsten aussieht; `davor`: nichts Aufrechtes näher als 2,5 m im Bildfeld (Stämme, Pfosten, Wände mit Treppen, Öfen), Wände und Laub kosten nach Anteil am Bild; `verdeckt`: kein Ofen und kein Topf vor dem, worum es geht; `reste`: was von heute weicht |
 | `gbau/gb_blickrat.js` (`GBBLICKRAT`, rein), `gg/gg_blick.js` (`GGBLICK`) | fünf Strahlen vom Sitz, Ziel und Hintergrund, bessere Richtung; Abschnitt „Blick“ in den Eigenschaften |
 | `gbau/gb_ideen_natur2.js` | Kiesgarten: `O.kies` (wie viele Flächen), `O.kiesMitte: 'feuer'` (Feuerkorb und zwei Liegestühle darauf, das Beet im Rücken) |
 | `gbau/gb_ideen_natur3.js` | drei Feuer (`O.feuer`), fünf Tische (`O.tisch`), Lichterkette am Waldrand (`O.waldlicht`), Sitze am Bach nicht in der Hecke von heute |
-| `gbau/gb_projekte.js`, `gg/gg_projekte.js` | `raeumen(best)` (eine Zeile „Zuerst aufräumen: …“), `etappen(items)` (drei Jahre) |
+| `gbau/gb_projekte.js`, `gg/gg_projekte.js` | `raeumen(best)` (eine Zeile „Zuerst aufräumen: …“), `etappen(items)` (drei Jahre), `gleiche(rows)` (gleiche Dinge in einer Zeile) |
 | `gbau/gb_3d.js` | `hecke-frei` mit Lavendel und `mauer-frei` werden mit der Woche des Jahres neu gezeichnet wie die Beete |
 | `gbau/gb_weg3d.js` | Das Erdbett zwischen Platten wird nicht mehr nach der Neigung zum Auge gezogen: ab zehn Metern verdeckte es die Steine, ein Plattenweg sah von oben aus wie Rindenmulch |
 | `gbau/gb_gruen.js`, `gb_gruen_arten.js`, `gb_pflanzung.js` | `wi: 'holz'` (Triebe stehen, bis neues Laub kommt; die Rosen), Salbei, Phlox und Oregano stehen trocken bis Ende Februar, Mischungen mit Winterstand, neue Pflanzung `feucht` |
@@ -73,11 +76,15 @@ Material und Farbe, Ruheflächen, Wege mit Ziel, Blüte übers Jahr, Winterbild,
 - Die blauen Planen am Unterstand der Werkstatt liegen in der Achse jedes Hauptwegs. Dort ist kein Platz für einen Strauch (links die Krone der Kirsche, rechts der Flügel der Werkstatt). Eine olivgrüne Plane nähme sie aus dem Bild.
 - Am Bach findet der Generator zwischen Hecke, Weide, Brücke und Terrasse keinen Platz mehr für eine Uferbank; der Bachgarten hat dort Trittsteine und Lichter, gesessen wird auf der Terrasse von heute, am Teich und auf
   dem Deck am Teichweg (der zweite Platz auf der Karte).
+- Abends sind die acht Stile bis auf den Feuerkorb im Mediterran dunkel, die zehn Gärten haben Laternen am Weg. Vorschlag: je Stil `licht: { weg: ['laterne-haken', 'laterne'], abstand: 9, max: 7 }` in `organ` und
+  `['lichterweg', 1, 0]` ans Ende von `stuecke`. Probeweise gerechnet: Im Landhausgarten verschieben sich dabei fünf Teile, `beste` und Fotos sind danach neu anzusehen; mit `wegleuchten` finden Modern und Japanisch nur
+  zwei Plätze, dort lieber `laterne-haken`.
+- Vorschlag für später: ein Rankgitter mit Wein oder Rosen vor den Wänden der Garage. Sie steht mitten im Garten und ist von fast jedem Weg aus die größte helle Fläche.
 
 ## Tests
 
-- `node --test viz3/test/unit/v25_stimmig.test.mjs` – 16 Prüfungen über alle 18 Gärten: Idee, Pflanzung, Stühle, Rücken, Gehölze, Laternen, nichts Giftiges neben der Ziegenweide, das Jahr, was die Sätze versprechen, freie
-  Sicht (Strahlen über das ganze Bildfeld, unabhängig von der Regel gerechnet), Reste, Winter, Bach, drei Jahre, Blick.
+- `node --test viz3/test/unit/v25_stimmig.test.mjs` – 19 Prüfungen über alle 18 Gärten: Idee, Pflanzung, Stühle, Rücken, Gehölze, Laternen, nichts Giftiges neben der Ziegenweide, das Jahr, was die Sätze versprechen, freie
+  Sicht (Strahlen über das ganze Bildfeld, unabhängig von der Regel gerechnet), Reste, Winter, Bach, Projektliste, drei Jahre, Blick.
 - Browser: `v25_stimmig:<Kennungen>` (je Garten von oben, am Standpunkt, auf dem Weg, am zweiten Platz, abends, vom Sitz, im Winter, mit einem Anstrich), `v25_stimmig:regal,blick`.
 
 ## Für den Lead

@@ -331,7 +331,8 @@
       [5, 'gehen'],
       [4, 'heute'],
     ];
-    const Z0 = H.zaehl();
+    const Z0 = H.zaehl(),
+      W0 = H.wovon();
     let n = 0,
       zuletzt = Date.now();
     while (reicht()) {
@@ -351,23 +352,31 @@
         await H.neuAnfang();
       }
       // now and then one step back and forth: the plan is what it was
-      if (n % 6 === 0 && H.stand() !== vor && H.q('#ggtop [data-gg=undo]') && !H.q('#ggtop [data-gg=undo]').disabled) {
+      // (not while a ready garden is being laid out: it comes when it is worked out, as a draft of its own, and begins the history anew)
+      if (
+        n % 6 === 0 &&
+        H.stand() !== vor &&
+        H.q('#ggtop [data-gg=undo]') &&
+        !H.q('#ggtop [data-gg=undo]').disabled &&
+        !(window.GGFERTIG && GGFERTIG.stand.laeuft)
+      ) {
         const jetzt = H.stand(),
           k = GBAU.state.entw.cur;
         GG.verlauf.zurueck();
         await H.ruhe(1);
         const da = H.stand(),
           k2 = GBAU.state.entw.cur;
-        GG.verlauf.vor();
-        await H.ruhe(1);
-        if (H.stand() !== jetzt)
-          H.fund(
-            'zurück und wieder vor ergibt einen anderen Plan',
-            'Schritt ' + n + ' (' + a + ')',
-            JSON.stringify([k, k2, GBAU.state.entw.cur, da === jetzt, GBAU.ui.undo.length]) +
-              ' ' +
-              H.erst(jetzt, H.stand())
-          );
+        // (there was nothing left to take back: then „Wiederholen“ goes on from here)
+        if (da !== jetzt) {
+          GG.verlauf.vor();
+          await H.ruhe(1);
+          if (H.stand() !== jetzt)
+            H.fund(
+              'zurück und wieder vor ergibt einen anderen Plan',
+              'Schritt ' + n + ' (' + a + ')',
+              JSON.stringify([k, k2, GBAU.state.entw.cur, GBAU.ui.undo.length]) + ' ' + H.erst(jetzt, H.stand())
+            );
+        }
       }
       // every fiftieth: does Esc clear the table?
       if (n % 50 === 0) await H.esc('Zufall, Schritt ' + n);
@@ -386,8 +395,19 @@
     }
     await H.neuAnfang();
     await H.ruhe(4);
-    const Z1 = H.zaehl();
+    const Z1 = H.zaehl(),
+      W1 = H.wovon();
     zeile(`Saat ${saat}: ${n} Schritte ${JSON.stringify(zaehler)}`);
+    zeile(
+      'dazugekommen: ' +
+        Object.entries(W1)
+          .map(([k, v]) => [k, v - (W0[k] || 0)])
+          .filter(e => e[1] > 5)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 16)
+          .map(e => e.join(' +'))
+          .join(' · ')
+    );
     zeile('lebt vorher  ' + JSON.stringify(Z0) + '\nlebt nachher ' + JSON.stringify(Z1));
     return { saat, schritte: n, vorher: Z0, nachher: Z1 };
   };
@@ -821,6 +841,43 @@
       zeile('zurück als Entwurf ' + GBAU.state.entw.cur + ' „' + GBAU.draftName(GBAU.state.entw.cur) + '“');
       if (GGSTAENDE.merke()) H.fund('Derselbe Stand wird zweimal aufgehoben', GGSTAENDE.liste().length);
     }
+    // an old tab, open since before an update: it knows nothing of what was planned here and writes its old plan over the new one
+    await H.neuAnfang();
+    localStorage.removeItem(GGSTAENDE.KEY);
+    SAVE.del(GGSTAENDE.KEY);
+    GBAU.add('gartenbank', O[0][0], O[0][1], {});
+    await H.warte(400);
+    const damals = text(K);
+    H.tu('hier fünf Dinge und ein zweiter Entwurf, dann schreibt ein alter Tab seinen Plan');
+    for (let i = 0; i < 5; i++) GBAU.add('gartenbank', O[1][0] + i * 1.7, O[1][1], {});
+    GG.entwurf.zeige('B');
+    for (let i = 0; i < 4; i++) GBAU.add('gartenbank', O[2][0] + i * 1.7, O[2][1], {});
+    await H.warte(400);
+    await H.ruhe(2);
+    H.gesagt().length = 0;
+    await dort(K, damals);
+    await H.warte(900);
+    await H.ruhe(3);
+    H.pruefe('ein alter Tab');
+    const auf = GGSTAENDE.liste().map(e => e.inhalt);
+    zeile('ein alter Tab schreibt: hier ' + GBAU.state.items.length + ' Ding, aufgehoben ' + auf.join(' | '));
+    if (GBAU.state.items.length !== 1) H.fund('Der Plan des alten Tabs kommt nicht an', GBAU.state.items.length);
+    if (!(auf.includes('6 Dinge') && auf.includes('4 Dinge')))
+      H.fund('Was hier geplant war, ist weg', auf.join(' | ') || 'nichts aufgehoben');
+    if (!H.gesagt().some(t => /Frühere Stände/.test(t)))
+      H.fund('Niemand sagt, wo es liegt', H.gesagt().slice(-2).join(' | '));
+    // … and a window that goes on with the same plan leaves nothing behind
+    const n1 = GGSTAENDE.liste().length,
+      P2 = JSON.parse(text(K));
+    GBAU.add('gartenbank', O[0][0], O[0][1] + 3, {});
+    await H.warte(400);
+    const P3 = JSON.parse(text(K));
+    P3.items.push({ ...P2.items[0], id: P3.nid++, x: P2.items[0].x + 4 });
+    await dort(K, JSON.stringify(P3));
+    await H.warte(900);
+    await H.ruhe(2);
+    if (GGSTAENDE.liste().length !== n1)
+      H.fund('Ein Schritt im anderen Fenster hebt einen Stand auf', GGSTAENDE.liste().length + ' statt ' + n1);
     // two quick pushes on one tree of today are one step – not when a draft was changed in between (chance 3, step 678)
     await H.neuAnfang();
     if (window.GGBEST && GGBEST.groesse && GGBEST.groesse(1, 'h', -1)) {

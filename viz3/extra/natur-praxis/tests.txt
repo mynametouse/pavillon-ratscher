@@ -1,4 +1,4 @@
-# v25-praxis: das Fenster „Dieses Wochenende“, dazu die Themen, deren Stunden und Preise sich geändert haben
+# v25-praxis: das Fenster „Dieses Wochenende“ und die Listen, deren Zeilen und Preise sich geändert haben (Bauheft, Einkaufszettel)
 v25_praxis
-natur_tagebuch
-garten_aufbau
+garten_listen
+garten_heft

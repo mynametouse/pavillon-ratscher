@@ -42,7 +42,7 @@ export const VSSAUM = (() => {
       }
     return { index: out || I, n: weg };
   }
-  const WAR = new Map(); // mesh → its index as it was
+  const WAR = new Map(); // the index of a mesh → as it was (v25-haerte: not the mesh – a house built anew has another index, often a shorter one)
   let sig = '';
   // what stands at a wall, with the body it needs
   function koerper() {
@@ -66,9 +66,9 @@ export const VSSAUM = (() => {
         L.map(q => [q.k.it.id, q.k.it.x, q.k.it.y, q.k.it.az, q.hw, q.hd].join()).join('|') + '|' + (window.PHASE | 0);
     if (s === sig) return;
     sig = s;
-    for (const [m, i] of WAR) {
-      m.geometry.index.array.set(i);
-      m.geometry.index.needsUpdate = true;
+    for (const [x, i] of WAR) {
+      x.array.set(i);
+      x.needsUpdate = true;
     }
     WAR.clear();
     S.weg = 0;
@@ -106,7 +106,7 @@ export const VSSAUM = (() => {
               [q.hw, q.hd, -0.3, q.h]
             );
           if (!e.n) continue;
-          if (!WAR.has(m)) WAR.set(m, alt.slice());
+          if (!WAR.has(G.index)) WAR.set(G.index, alt.slice());
           alt.set(e.index);
           G.index.needsUpdate = true;
           S.weg += e.n;

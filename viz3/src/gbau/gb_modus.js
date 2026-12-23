@@ -29,6 +29,7 @@ import { GBFREMD } from './gb_fremd.js'; // v25-haerte
 import { GBREGELN } from './gb_regeln.js';
 import { GBFORM } from './gb_form.js';
 import { GBSPATEN } from './gb_spaten_rein.js'; // v25-sinn
+import { GBTRAUFE } from './gb_traufe_rein.js'; // v25-sinn
 import { GBSTRAUCHREIN } from './gb_strauch_rein.js'; // v25-sinn
 import { VSKERN } from '../vs/vs_kern.js'; // natur-versorgung
 import { VSWORT } from '../vs/vs_waerme_ort.js'; // natur-waerme
@@ -297,6 +298,16 @@ export const GBAU = (() => {
       eins = null;
     }
   }
+  // v25-werkstatt: what follows from the change before (the machines of a hall that was moved) belongs to its step: taken back with it
+  function dazu(fn) {
+    if (eins) return fn();
+    eins = { da: true };
+    try {
+      return fn();
+    } finally {
+      eins = null;
+    }
+  }
   function snap(vor) {
     if (eins && eins.da) return;
     if (eins) eins.da = true;
@@ -423,6 +434,27 @@ export const GBAU = (() => {
           plants
         )
       );
+    // v25-sinn: what the snow slides onto from a smooth roof
+    U.warns.push(
+      ...GBTRAUFE.pruefe(
+        ST.items.flatMap(it => {
+          const B = it.typ === 'leitung' ? null : built(it),
+            m = it.o && it.o.moebel && it.o.moebel[0],
+            d = m && window.GGDATEN ? window.GGDATEN.byId.get(m.d) : null;
+          if (!B || !B.facts || !B.foot) return [];
+          const sitz = (d && d.kat === 'sitzen') || /bank|sitzpav|platz|terrasse/.test(it.typ);
+          return [
+            {
+              ...it,
+              B,
+              name: d ? d.name : B.facts.name,
+              P: GBREGELN.grundriss(it, B),
+              art: sitz ? 'sitz' : /^weg/.test(it.typ) ? 'weg' : null,
+            },
+          ];
+        })
+      )
+    );
     // v25-sinn: the shrubs of today that go for it, and when one may dig them out
     for (const it of ST.items) {
       const L = window.GBSTRAUCH ? window.GBSTRAUCH.weg(it.id) : [];
@@ -639,8 +671,12 @@ export const GBAU = (() => {
   }
   // v25-haerte: a thing as one text, whatever the order of its options. The same choice once more, a width beyond the limit it already has: nothing changes,
   // so it is no step of „Rückgängig“ either (one pressed Strg+Z and nothing happened)
-  const wieEs = it =>
-    JSON.stringify([it.x, it.y, it.az, ...Object.entries(it.o).sort((a, b) => (a[0] < b[0] ? -1 : 1))]);
+  // (sorted all the way down: what „Solide“ has chosen, o.budget.v, is worked out anew each time and in another order)
+  const geordnet = (k, v) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort((a, b) => (a[0] < b[0] ? -1 : 1)))
+      : v;
+  const wieEs = it => JSON.stringify([it.x, it.y, it.az, it.o], geordnet);
   const merke = it => ({ t: wieEs(it), o: JSON.parse(JSON.stringify(it.o)) });
   // (a lean-to takes measures from its wall, what belongs to the brook its turn from the bank: only after that it is clear whether anything changed)
   function anders(it, war) {
@@ -2351,6 +2387,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     ersetze, // natur-ideen
     undo,
     alsEins, // v25-haerte
+    dazu, // v25-werkstatt
     arm,
     view,
     setKat,

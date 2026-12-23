@@ -280,7 +280,7 @@ export const GB3D = (() => {
     c.width = 512;
     c.height = 320;
     const q = c.getContext('2d');
-    q.fillStyle = '#07090c';
+    q.fillStyle = '#0b0e13';
     q.fillRect(0, 0, 512, 320);
     const cw = 27,
       ch = 50.5;
@@ -291,7 +291,8 @@ export const GB3D = (() => {
         const x = 9 + i * cw + (i > 8 ? 8 : 0),
           y = 8.5 + j * ch,
           a = z() * 7;
-        q.fillStyle = `rgb(${17 + a * 0.5},${20 + a * 0.7},${29 + a * 1.4})`;
+        // (v25-blick: a cell is blue-black glass, not a hole: at 20 of 255 the page's tone curve left nothing of it)
+        q.fillStyle = `rgb(${30 + a * 0.8},${34 + a},${52 + a * 1.9})`;
         q.fillRect(x + 0.8, y + 0.8, cw - 1.6, ch - 1.6);
         q.fillStyle = 'rgba(175,182,194,0.30)';
         for (let k = 0; k < 10; k++) q.fillRect(x, y + 3 + k * 4.9, cw, 0.7);
@@ -342,13 +343,13 @@ export const GB3D = (() => {
           for (let k = -1; k < 5; k++) {
             const x = k * w + (r & 1 ? w / 2 : 0),
               y = r * w;
-            q.lineWidth = 1.5;
+            q.lineWidth = 1.1;
             q.beginPath();
             q.moveTo(x, y + w * 0.68);
             q.lineTo(x + w / 2, y + w);
             q.lineTo(x + w, y + w * 0.68);
             q.stroke();
-            q.lineWidth = 2.6;
+            q.lineWidth = 1.9;
             q.beginPath();
             q.moveTo(x, y);
             q.lineTo(x, y + w * 0.68);
@@ -1726,7 +1727,8 @@ export const GB3D = (() => {
   function langsam(mitte) {
     NACH = { mitte, reihe: [] };
   }
-  async function steige(sagt) {
+  // (ms: how much of a picture's time it may take – more while a held picture covers it, render/blende.js)
+  async function steige(sagt, ms = 8) {
     const N = NACH,
       bild = () =>
         new Promise(r => {
@@ -1740,7 +1742,7 @@ export const GB3D = (() => {
       const t0 = performance.now();
       const einige = () => {
         do add(N.reihe.shift());
-        while (N.reihe.length && performance.now() - t0 < 8);
+        while (N.reihe.length && performance.now() - t0 < ms);
       };
       if (window.GRASS && GRASS.bareBuendel) GRASS.bareBuendel(einige);
       else einige();

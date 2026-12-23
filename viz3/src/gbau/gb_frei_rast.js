@@ -297,6 +297,7 @@ export const GBFREIRAST = (() => {
         const s = flucht(L, z.q[0], z.q[1]),
           g = bod(o, s.x, s.y);
         neuF = FUND(s.x, s.y, g);
+        if (!neuF) return null; // v25-haerte: the ground there lies more than three metres below the building (a slope under the pointer)
         c = neuF.b.slice();
         fang = 'mit Fundament';
       }
@@ -430,6 +431,7 @@ export const GBFREIRAST = (() => {
         return c;
       };
       const p = F.neu(k, P(s0), P(s1), Object.assign(an(o), { q: [Math.round((t1 - t0) * 100), o.q[1]] }));
+      if (!p) return null; // v25-haerte
       // (already covered)
       const B = F.kaesten(p)[0];
       if (decks(L).some(d => len(sub(F.kaesten(d)[0].c, B.c)) < 0.2)) return null;

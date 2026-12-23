@@ -272,6 +272,37 @@ export const WPLATZ = (() => {
       GBKAT.typ(typ).name + ' statt ' + E.name
     )[1];
   }
+  // ---------------- a planned workshop that is moved or turned takes along what stands in it (made larger or smaller, everything stays) ----------------
+  const POSE = new Map(); // its id → { x, y, az, w, d } as it stood last
+  let echt = false; // something was changed by hand – not taken back, not another draft
+  function mit() {
+    const war = echt,
+      alt = new Map(POSE),
+      T = new Map();
+    echt = false;
+    POSE.clear();
+    for (const it of GBAU.state.items)
+      if (istBau(it)) {
+        const o = GBKAT.opts(it.typ, it.o);
+        POSE.set(it.id, { x: it.x, y: it.y, az: it.az, w: o.w, d: o.d });
+      }
+    if (!war || !alt.size) return;
+    let L = null;
+    for (const [id, a] of alt) {
+      const b = POSE.get(id);
+      if (!b || b.w !== a.w || b.d !== a.d || (b.x === a.x && b.y === a.y && b.az === a.az)) continue;
+      for (const E of (L = L || liste())) {
+        if (E.weg || T.has(E.key)) continue;
+        const p = WPREIN.lokal(a, E.x, E.y);
+        if (Math.abs(p[0]) > a.w / 2 || Math.abs(p[1]) > a.d / 2) continue;
+        const q = welt(b, p[0], p[1]);
+        T.set(E.key, { key: E.key, x: q[0], y: q[1], az: n360(E.az + b.az - a.az) });
+      }
+    }
+    if (T.size) GBAU.dazu(() => setzeAlle([...T.values()], 'Werkstatt'));
+  }
+  KERN.on('gbau:schritt', () => (echt = true));
+  for (const e of ['gbau:geaendert', 'gbau:entwurf', 'gbau:modus']) KERN.on(e, mit);
   // the lamp of today's lean-to moves into the workshop planned in its place (garden/workshop_lamp.js)
   function lampe() {
     const L = window.WLAMP;

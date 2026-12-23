@@ -34,6 +34,7 @@ export const GGFENSTER = (() => {
     klein: false, // the properties are folded because of a window
     oben: 0,
     seiten: '', // the windows at the sides
+    nb: '', // … how far they, the library and the properties reach into the picture
   };
   const $ = id => document.getElementById(id);
   const safe = (f, d) => {
@@ -152,12 +153,13 @@ export const GGFENSTER = (() => {
     return r.width > 4 && r.height > 4 ? [r.left - H.left, r.top - H.top, r.right - H.left, r.bottom - H.top] : null;
   }
   const seitlich = w => w.platz === 'links' || w.platz === 'rechts';
-  // how far the panels at both sides reach into the picture, with a gap at each side of them: the library, the properties, the windows (GG.planRahmen)
+  // how far the panels at both sides reach into the picture, with a gap at each side of them: the library, the properties, the windows (GG.planRahmen), on
+  // foot the small plan
   function neben() {
     const H = feld().getBoundingClientRect();
     let l = 0,
       r = 0;
-    for (const el of [GG.el.bib, GG.el.eig, ...[...S.da.values()].filter(seitlich).map(elVon)]) {
+    for (const el of [GG.el.bib, GG.el.eig, $('gg-ansicht-mini'), ...[...S.da.values()].filter(seitlich).map(elVon)]) {
       const q = kasten(el, H);
       if (!q || q[2] - q[0] > H.width * 0.6) continue;
       if (q[0] + q[2] < H.width) l = Math.max(l, q[2] + 12);
@@ -204,10 +206,11 @@ export const GGFENSTER = (() => {
     merkeAn('ggfl', links && W.some(w => w.platz === 'links' && w.zu));
     merkeAn('gglinks', links);
     merkeAn('ggrechts', rechts);
-    const neben = eig && S.seite === 'links', // (the properties stand at the left, beside the library)
+    const daneben = eig && S.seite === 'links', // (the properties stand at the left, beside the library)
       // (the kit has its parts in a bar of its own and needs the room: the library folds while a building is open in it)
       kit = !!(window.GGFREI && window.GGFREI.id),
-      e = kit || (!links && F.eng(H.width, S.bib, eig && !neben ? [...B, eig] : B, neben ? eig[2] - eig[0] + 12 : 0));
+      e =
+        kit || (!links && F.eng(H.width, S.bib, eig && !daneben ? [...B, eig] : B, daneben ? eig[2] - eig[0] + 12 : 0));
     if (e !== S.eng) {
       S.eng = e;
       GG.bibliothek.eng(e);
@@ -236,6 +239,15 @@ export const GGFENSTER = (() => {
     merkeAn('ggschmal', H.width - l - r < 470);
     // (half of the lever, the legend of the place finder and a gap at each side of the middle)
     merkeAn('ggleg', H.width - l - r < 648);
+    // (what stands at the top – the sun's map, the aerial photo, the years – stands between the panels at the sides, not on them)
+    const nb = neben()
+      .map(v => Math.max(12, Math.round(v)) + 'px')
+      .join(' ');
+    if (nb !== S.nb) {
+      S.nb = nb;
+      host.style.setProperty('--gg-lw', nb.split(' ')[0]);
+      host.style.setProperty('--gg-rw', nb.split(' ')[1]);
+    }
     l = Math.round(l);
     r = Math.round(r);
     if (l !== S.l || r !== S.r) {

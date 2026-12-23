@@ -168,11 +168,50 @@ export const GGNEU = (() => {
       hin: GG => GG.tue('rundgang'),
     },
   ];
+  const V25B = [
+    {
+      name: 'Der Rundgang als Film',
+      satz: 'Einen Tag im eigenen Garten ansehen und zum Verschicken sichern',
+      bild: () => GGSZBILD.url('laternenweg', 'abend'),
+      hin: GG => GG.tue('rundgang'),
+    },
+    {
+      name: 'Hühner im Garten',
+      satz: 'Körner streuen, Eier holen; abends geht die Klappe von selbst zu',
+      bild: () => karte('bau', 'pf-huehner'),
+      hin: GG => GG.arm('bau', 'pf-huehner'),
+    },
+    {
+      name: 'Dem Holz folgen',
+      satz: 'Auf Augenhöhe durch die eingerichtete Halle, vom Stamm zum Brett',
+      bild: () => karte('bau', 'ws-blockbandsaege'),
+      hin: GG => GG.tue('fertigung'),
+    },
+    {
+      name: 'Maschinen einschalten',
+      satz: 'Zu Fuß davorstellen und E drücken: Das Blatt läuft an',
+      bild: () => karte('bau', 'ws-tischkreissaege'),
+      hin: regal('technik', 'Werkstatt'),
+    },
+    {
+      name: 'Entwurf verschicken',
+      satz: 'Ein Link genügt, und andere gehen in eurem Garten herum',
+      bild: () => GGSZBILD.url('kerzentisch', 'tag'),
+      hin: GG => GG.zeigeFenster('entwplus'),
+    },
+    {
+      name: 'Gäste mit Gesichtern',
+      satz: 'Sie lachen, singen und dösen, und das Gruppenfoto wartet auf alle',
+      bild: () => GGSZBILD.url('feuerplatz', 'abend'),
+      hin: GG => GG.tue('gaeste'),
+    },
+  ];
   const LISTEN = [
       { v: 'V23b', L: V23B },
       { v: 'V23c', L: V23C },
       { v: 'V24', L: V24 },
       { v: 'V25', L: V25 },
+      { v: 'V25b', L: V25B },
     ],
     NEUESTE = LISTEN.length - 1;
   let nr = NEUESTE; // the list shown

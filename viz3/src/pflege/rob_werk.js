@@ -382,6 +382,54 @@ export const ROBWERK = (() => {
       ),
     ],
   };
+  const trommel = {
+    phasen: [
+      [
+        'Bock',
+        'Bock',
+        'Zwei gespreizte Beinpaare, unten verbunden, oben je ein Klotz aus Eiche als Lager. Er steht auf vier Platten. Die Achse liegt so hoch, dass unter der Trommel eine Kiste Platz hat.',
+      ],
+      [
+        'Trommel und Kiste',
+        'Trommel',
+        'Die Trommel hängt an einer durchgehenden Achse und dreht sich mit einer Kurbel. Die Klappe gleitet in zwei Schienen. An beiden Enden sind Löcher, denn was darin arbeitet, braucht Luft. Darunter steht die Kiste für die Erde.',
+      ],
+    ],
+    schritte: () => [
+      s(
+        1,
+        'Beine zuschneiden',
+        'Vier gleiche Hölzer, unten und oben im gleichen Winkel gesägt. Je zwei mit einer Querlatte verschrauben.',
+        'Beide Böcke stehen von selbst und sind gleich hoch.',
+        'Den Winkel nach Augenmaß sägen. Dann läuft die Trommel zur Seite.',
+        { minuten: 70, leute: 1, werkzeug: ['Säge', 'Schmiege', 'Akkuschrauber'], teile: ['Bock'] }
+      ),
+      s(
+        2,
+        'Achse durch die Trommel',
+        'Genau in der Mitte beider Deckel bohren, das Rohr hindurchschieben und innen mit zwei Flanschen festschrauben.',
+        'Frei gedreht eiert sie nicht.',
+        'Die Achse nur durchstecken. Voll wiegt sie so viel wie ein Mensch, dann dreht sich das Rohr und nicht die Trommel.',
+        { minuten: 60, leute: 1, werkzeug: ['Bohrmaschine', 'Lochsäge', 'Ringschlüssel'], teile: ['Trommel'] }
+      ),
+      s(
+        2,
+        'Einhängen',
+        'Zu zweit in die Lager heben, die Bügel darüberschrauben, einen Tropfen Öl hinein. Zuletzt die Kurbel.',
+        'Sie bleibt mit der Klappe nach oben stehen, wenn man loslässt.',
+        'Die Finger zwischen Trommel und Bock lassen.',
+        { minuten: 20, leute: 2, werkzeug: ['Akkuschrauber', 'Öl'] }
+      ),
+      s(
+        2,
+        'Füllen und drehen',
+        'Zwei Teile Trockenes auf einen Teil Küchenabfälle, halb voll genügt. Nach jedem Füllen drei Umdrehungen.',
+        'Es riecht nach Waldboden und ist feucht wie ein ausgedrückter Schwamm.',
+        'Gekochtes und Fleisch hineinwerfen. Das zieht an, was man nicht haben will.',
+        { minuten: 10, leute: 1, werkzeug: ['Eimer'], teile: ['Kiste'] }
+      ),
+    ],
+  };
   const karre = {
     phasen: [
       [
@@ -530,6 +578,7 @@ export const ROBWERK = (() => {
     'pf-erntearm': erntearm,
     'pf-huehner': huehner,
     'pf-karre': karre,
+    'pf-trommel': trommel,
   };
 })();
 if (typeof window !== 'undefined') window.ROBWERK = ROBWERK;

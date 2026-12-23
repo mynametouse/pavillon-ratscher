@@ -41,7 +41,9 @@ Mähroboter, bei Tag, im Abendlicht, mit Lampen und im Schnee; dazu die Bilder d
 | Stufen und Terrasse am Bach | fünf scharfe Quader, die über der Böschung schweben; daneben blanke Fliesen | abgetretene Platten mit gebrochenen Kanten und Moos, die Stufen auf etwas Erde, die ins Gras ausläuft | unter jeder Vorderkante fehlten 8 cm Boden, jede Platte hatte eine Farbe |
 | Herbst | die Luft leer | im Oktober und November fällt bei Wind ab und zu ein Blatt | gab es nicht |
 
-Bilder (links vorher, rechts nachher): `v25-blick/*.jpg`.
+Bilder (links vorher, rechts jetzt): [von oben](v25-blick/oben.jpg) · [Rasen](v25-blick/rasen.jpg) · [Wiesen und Stauden](v25-blick/wiese.jpg) · [Bach, Straße, Dorf](v25-blick/bach.jpg) ·
+[Wald](v25-blick/wald.jpg) · [Werkstatt von oben](v25-blick/werkstatt_oben.jpg) · [Baumhaus](v25-blick/baumhaus.jpg) · [Schnee](v25-blick/schnee.jpg). Beim Schnee ist das untere linke Bild von `sinn`, der
+Garten daneben schon der neu angelegte aus V25a.
 
 ## Technik
 
@@ -77,16 +79,29 @@ Dieselben 32 Ansichten vorher (Lauf 51254192650) und jetzt (Lauf 51278346091), 1
 | Dreiecke | 2,30 Mio. | 2,38 Mio. |
 | Shader-Programme | 193 | 191 |
 
+Auf V25a gemischt (Lauf 51285946318) sind es im Garten von heute 453 statt 476 Aufrufe, das Bündeln von `fluss` macht sich bemerkbar.
+
 Zu Fuß im Rasen kommen bis zu 0,18 Mio. Dreiecke dazu (die Narbe um die Füße), von oben sind es bis zu 0,14 Mio. weniger. Grafikspeicher: 5 MB mehr für die fernen Bäume. Rechenzeit der Seite: Blätterfall
 0,14 ms je Takt, nur im Herbst. Bildraten auf echter Grafik habe ich nicht gemessen, die Prüfrechner zeichnen auf dem Prozessor.
 
 Neue Shader-Programme: keines. Zwei sind weggefallen: Die Halmringe teilen sich jetzt eines statt drei.
 
+## Läufe
+
+| Lauf | Stand | Ergebnis |
+|---|---|---|
+| 51262357855 | 1b034e8f | v25_blick und bewuchs grün; Unit „dug earth“ rot, an der Erde behoben |
+| 51269048826 | e1e5a96d | v25_blick und garten_jahr grün; Unit `natur_klang_motor` rot, Attrappe ergänzt |
+| 51278346091 | ad5fc10a | Rauchtest grün, bewuchs 27/27, Gärten und Bauten 3/3; „heute“ rot durch einen Schreibfehler im Test selbst |
+| 51285946318 | 8417fcdc, mit V25a bd44c42a | v25_blick 4/4 und 3/3, natur_stimmung 23/23; Unit `natur_ernte_ablauf` rot wie in bd44c42a, in 6b1bca0a behoben und hier eingemischt |
+
+Nach dem letzten Lauf kamen noch dazu: der Endstand von V25a (6b1bca0a, dort grün) und zwei hellere Farbwerte für die Solarzellen (`gbau/gb_3d.js`), im Browser nicht mehr angesehen.
+
 ## Geänderte Tests
 
 | Test | Änderung | Warum |
 |---|---|---|
-| `v25_blick` (neu) | 50 Ansichten in drei Teilen (`heute`, `gaerten`, `bauten`), mit Aufrufen, Dreiecken und Programmen je Bild | die Bilder dieser Runde |
+| `v25_blick` (neu) | 48 Ansichten in drei Teilen (`heute`, `gaerten`, `bauten`), mit Aufrufen, Dreiecken und Programmen je Bild | die Bilder dieser Runde |
 | `bewuchs` | mindestens drei Ringe statt genau drei | es gibt einen vierten |
 | `garten_jahr` | Atlas 1920 × 384 statt 960 × 192, gemalt 4- oder 5-mal | die Bäume sind doppelt so fein gemalt; einmal mehr, wenn das Zweigbild eintrifft |
 | `natur_haeuser` (Unit) | „Laub“ heißt am Baumhaus `eichenlaub`, die Rinde `eichenrinde` | neue Teile |
@@ -111,3 +126,9 @@ Neue Shader-Programme: keines. Zwei sind weggefallen: Die Halmringe teilen sich 
    sehen, was man von dort sieht, im Juni und im Januar. Dann zeigt sich, wohin die Hecke darf und wo ein Strauch stehen sollte, der im Winter blüht.
 3. **Das eigene Foto neben dem Modell.** Ein Foto vom Handy laden, das Modell stellt sich auf denselben Standpunkt, ein Schieber blendet zwischen beiden. So sieht man in einer Minute, was im Modell
    noch fehlt. Das Foto bleibt im Browser.
+
+## Für den Lead
+
+- Der Zweig enthält V25a (bd44c42a). Mischen geht darum ohne Konflikt, die eine doppelte Stelle in `bewuchs/bw_ferne.js` (auch von `fluss` geändert) ist hier schon aufgelöst.
+- Einmal selbst ansehen: Startbild des Planers, zu Fuß über den Rasen, die Stufen am Bach, Stimmung „Schnee“ in einem fertigen Garten.
+- Karte „Was ist neu?“, falls ihr eine wollt: „Der Garten sieht echter aus: Rasen aus Halmen, Wald aus Bäumen, Schnee auf Bank und Hecke.“
