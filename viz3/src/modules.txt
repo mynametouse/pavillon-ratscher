@@ -555,6 +555,8 @@ gg/gg_bachufer.js          # natur-bach „Am Bach“: the shelf of what belongs
 gg/gg_hirnholz.js           # natur-hirnholz the shelf „Stamm“, the cutting plan of a trunk, what a thing takes from which log (GGHIRN)
 gg/gg_neu.js                # natur-ordnung „Was ist neu?“: six pictures at the first start of a new version (GGNEU)
 gg/gg_datei.js              # garten-richtig drafts as files: one or all saved as a download, loaded into free drafts (GGDATEI)
+gg/gg_teilen_rein.js        # v25-praxis a draft as a link: packed into the address, checked hard when it comes back – pure, imports nothing (GGTEILREIN)
+gg/gg_teilen.js             # v25-praxis „Link kopieren“ in the window of the drafts; a link that was opened becomes a draft of its own (GGTEILEN)
 gg/gg_anbau.js              # garten-anbau a lean-to in the properties: where it leans, how it was fitted; the veranda's railings (GGANBAU)
 gg/gg_umbau.js              # garten-umbau a building of today in the properties: paint the façade, cover the roof anew, what it takes (GGUMBAU)
 gg/gg_huelle_schau.js       # echt-bauen umbau watch an opening being made in a wall of today, step by step: the plan of gbau/gb_huelle_plan.js on the stage of gg/gg_schau.js (GGHUSCHAU)

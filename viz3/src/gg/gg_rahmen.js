@@ -1091,6 +1091,7 @@ export const GG = (() => {
         `<h4>Entwurf ${cur}</h4><label class="gg-name">Name<input type="text" maxlength="40" data-entwname value="${esc(GBAU.draftName(cur))}" placeholder="z. B. Laube am Teich"></label>` +
         `<div class="gg-akt"><button type="button" class="gg-btn" data-akt="entwkopie"${voll || leer ? ' disabled' : ''} title="Dieselben Dinge noch einmal, zum Verändern">Als neuen Entwurf kopieren</button><button type="button" class="gg-btn" data-akt="entwleer"${voll ? ' disabled' : ''}>Neuer leerer Entwurf</button><button type="button" class="gg-btn" data-akt="entwweg"${leer ? ' disabled' : ''} title="Alles Geplante dieses Entwurfs entfernen (Rückgängig holt es zurück)">Diesen Entwurf leeren</button></div>` +
         '<p class="gg-fein">Bis zu acht Entwürfe (A–H), jeder mit seinen Bauten und geplanten Pflanzen. Was schon in der Erde steht, bleibt in jedem Entwurf.</p>' +
+        (window.GGTEILEN ? safe(() => window.GGTEILEN.html(leer), '') : '') + // v25-praxis: the draft as a link
         // garten-richtig (V20v): drafts as files (gg/gg_datei.js)
         (window.GGDATEI
           ? `<h4>Als Datei</h4><div class="gg-akt"><button type="button" class="gg-btn" data-akt="dateieiner"${leer ? ' disabled' : ''} title="Diesen Entwurf als Datei herunterladen">Diesen Entwurf sichern</button><button type="button" class="gg-btn" data-akt="dateialle" title="Alle belegten Entwürfe in einer Datei herunterladen">Alle sichern</button><button type="button" class="gg-btn" data-akt="dateiladen"${voll ? ' disabled' : ''} title="Eine gesicherte Datei in einen freien Entwurf laden">Aus Datei laden …</button></div><p class="gg-fein">Die Datei enthält Bauten, geplante Pflanzen und was der Entwurf am Bestand ändert – zum Aufheben oder für ein anderes Gerät. Geladen wird in einen freien Entwurf, nichts wird ersetzt.</p>`
@@ -1204,7 +1205,9 @@ export const GG = (() => {
       )
         toast('Entwurf geleert – Strg+Z holt alles zurück.', 3200);
       syncSel();
-    } else if (a === 'dateieiner' || a === 'dateialle') safe(() => window.GGDATEI.sichere(a === 'dateialle'));
+    } else if (a === 'teilen')
+      safe(() => window.GGTEILEN.klick(b)); // v25-praxis
+    else if (a === 'dateieiner' || a === 'dateialle') safe(() => window.GGDATEI.sichere(a === 'dateialle'));
     else if (a === 'dateiladen')
       safe(() =>
         window.GGDATEI.waehleDatei().then(r => {

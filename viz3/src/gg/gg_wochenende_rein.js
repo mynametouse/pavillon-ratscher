@@ -13,7 +13,7 @@
 //     ahead for the quiet Sunday) · ende (tidying up)
 //   GGWOREIN.blatt({ we, H, n, tempo, werkzeug, eigen, kalender, heute, vor: [{ W, B, E, ab, name }] })   all of it for the window and the sheet of paper
 //   GGWOREIN.kette({ vor, n, tempo, werkzeug, H }, weekends)   one weekend after the other, each begins where the last one ended      GGWOREIN.fertigAm(kette)   when it stands
-//   GGWOREIN.text(D)   the same as plain text      GGWOREIN.zeileText(zeile, TAG)   one line of a day in words
+//   GGWOREIN.text(D)   the same as plain text      GGWOREIN.helfer(D)   a short message to those who come along      GGWOREIN.zeileText(zeile, TAG)   one line of a day in words
 //   GGWOREIN.garten(tage, { kalender })     what the garden asks for in these days, the urgent first      GGWOREIN.ohnePlan(typ, name, std)   steps for what has no work plan
 //   GGWOREIN.abNach(W, stunden)             the step to go on with after so many hours in the diary
 // Every number is an estimate and is called so where it is shown.
@@ -535,21 +535,27 @@ export const GGWOREIN = (() => {
             l = 0;
           }
           if (!q.nrn.includes(s.nr)) q.nrn.push(s.nr);
-          Z.push({
-            art: 'schritt',
-            p,
-            i: j,
-            von: a,
-            bis: h,
-            nr: s.nr,
-            titel: s.titel,
-            s,
-            vorab,
-            weiter: r0 != null,
-            offen: l > 1e-3,
-            min: m,
-            leise: t.ruhe && sg(p, j) > 0.06 && !leise.has(key),
-          });
+          // (the same step again after the break at noon is one line)
+          const vz = Z[Z.length - 1];
+          if (vz && vz.art === 'schritt' && vz.p === p && vz.i === j && a - vz.bis < 1.05) {
+            vz.bis = h;
+            vz.offen = l > 1e-3;
+          } else
+            Z.push({
+              art: 'schritt',
+              p,
+              i: j,
+              von: a,
+              bis: h,
+              nr: s.nr,
+              titel: s.titel,
+              s,
+              vorab,
+              weiter: r0 != null,
+              offen: l > 1e-3,
+              min: m,
+              leise: t.ruhe && sg(p, j) > 0.06 && !leise.has(key),
+            });
           if (vorab) {
             if (l > 1e-3) q.vrest.set(j, l * 60);
             else {
@@ -677,18 +683,33 @@ export const GGWOREIN = (() => {
       a = S[P.ab];
     if (!a) return `„${P.name}“ ist fertig.`;
     if (!P.nrn.length) return `An „${P.name}“ geht an diesen Tagen nichts voran.`;
-    if (P.fertig) return `${wannText(P.wann.get(S.length - 1))} ist „${P.name}“ fertig.`;
+    // what got done in these days, those pulled ahead too
+    const G = [...P.wann.keys()].sort((x, y) => x - y),
+      getan = `Schritt ${reihe(G.map(i => S[i].nr))} von ${S.length} sind getan.`,
+      zuletzt = P.wann.get(P.bis - 1) || P.wann.get(G[G.length - 1]);
+    if (P.fertig && zuletzt) return `${wannText(zuletzt)} ist „${P.name}“ fertig.`;
     if (S.length > 8 && !P.W.ohne)
       for (const p of [7, 6, 5, 4, 3, 2, 1]) {
         const l = S.reduce((k, s, i) => (s.ph === p ? i : k), -1);
-        if (l >= 0 && l < P.bis && l >= P.ab)
-          return `${wannText(P.wann.get(l))} ${STEHT[p]}. Schritt ${a.nr} bis ${S[P.bis - 1].nr} von ${S.length} sind getan.`;
+        if (l >= 0 && l < P.bis && l >= P.ab && zuletzt)
+          return `${wannText(P.wann.get(l) || zuletzt)} ${STEHT[p]}.${G.length > 1 ? ' ' + getan : ''}`;
       }
-    if (!P.geschafft) return `Schritt ${a.nr}, „${a.titel}“, wird angefangen.`;
-    const b = S[P.bis - 1];
-    return P.geschafft === 1
-      ? `Schritt ${b.nr} von ${S.length} ist getan: „${b.titel}“.`
-      : `Schritt ${a.nr} bis ${b.nr} von ${S.length} sind getan.`;
+    if (!G.length) {
+      const s = S.find(q => q.nr === P.nrn[0]);
+      return `Schritt ${s.nr}, „${s.titel}“, wird angefangen.`;
+    }
+    return G.length === 1 ? `Schritt ${S[G[0]].nr} von ${S.length} ist getan: „${S[G[0]].titel}“.` : getan;
+  }
+  // 1, 2, 3, 4, 9, 11 → „1 bis 4, 9 und 11“
+  function reihe(N) {
+    const L = [];
+    for (const n of N) {
+      const l = L[L.length - 1];
+      if (l && n === l[1] + 1) l[1] = n;
+      else L.push([n, n]);
+    }
+    const T = L.flatMap(([a, b]) => (b - a > 1 ? [`${a} bis ${b}`] : b > a ? [a, b] : [a]));
+    return T.length > 1 ? `${T.slice(0, -1).join(', ')} und ${T[T.length - 1]}` : String(T[0] || '');
   }
   // … for all of them: what gets done in one sentence, then the others
   function saetze(P) {
@@ -812,6 +833,12 @@ export const GGWOREIN = (() => {
       if (S.some(s => /schornsteinfeger/i.test(`${s.was} ${s.sicher} ${s.achten}`)))
         L.push('Schornsteinfeger anrufen, bevor der Ofen steht.');
       for (const s of S) if (/^Vorher /.test(s.sicher || '') && !/leitung/i.test(s.sicher)) L.push(s.sicher);
+      // (who helps with more than a small favour is insured by law, and the owner has to register him: Sozialgesetzbuch VII § 2, § 129, § 192 – from memory, the
+      // bound of some 40 hours of work is assumed: more than a favour, a week of work)
+      if (o.n > 1 && !P.ab && bau && GBTRUPP.arbeit(W) > 40)
+        L.push(
+          'Helfer versichern: Wer bei einem größeren Bau mithilft, wird bei der Berufsgenossenschaft Bau gemeldet. Vorher dort anrufen.'
+        );
       if (o.eigen && EK.holz.length && bau)
         L.push('Holzfeuchte messen: Was trägt, hat unter 20 %. Frisches Holz verdreht sich.');
     }
@@ -952,81 +979,108 @@ export const GGWOREIN = (() => {
     return { eilig, liste: L };
   }
   // ---------------------------------------------------------------- things without a work plan ----------------------------------------------------------------
-  // beds, hedges, fences, paths: a few steps of their usual kind over the hours of the project list. [title, share of the time, material, wait in hours]
+  // beds, hedges, fences, paths: a few steps of their usual kind over the hours of the project list. S: [title, share of the time, material, wait in hours],
+  // wz: what one takes along, monate: when one does it
   const OHNE = [
-    [
-      /hecke/,
-      [
+    {
+      re: /hecke/,
+      S: [
         ['Flucht spannen, Graben ausheben', 0.35],
         ['Pflanzen in den Graben stellen, füllen, antreten', 0.4],
         ['Angießen, mulchen, um ein Drittel zurückschneiden', 0.25],
       ],
-      [10, 11, 12, 1, 2, 3],
-      'Hecken ohne Topf pflanzt man von Oktober bis März, solange der Boden offen ist.',
-    ],
-    [
-      /tor$/,
-      [
+      wz: ['Schnur', 'Spaten', 'Schubkarre', 'Gießkanne', 'Astschere'],
+      monate: [10, 11, 12, 1, 2, 3],
+      wann: 'Hecken ohne Topf pflanzt man von Oktober bis März, solange der Boden offen ist.',
+    },
+    {
+      re: /tor$/,
+      S: [
         ['Torpfosten einbetonieren', 0.4, 'Zement', 72],
         ['Flügel bauen', 0.35],
         ['Flügel einhängen, Riegel anpassen', 0.25],
       ],
-    ],
-    [
-      /zaun|sichtschutz|stabmatte|maschendraht/,
-      [
+      wz: ['Spaten', 'Eimer', 'Wasserwaage', 'Akkuschrauber', 'Akku-Kreissäge', 'Schraubzwingen'],
+    },
+    {
+      re: /zaun|sichtschutz|stabmatte|maschendraht/,
+      S: [
         ['Flucht spannen, Pfosten setzen', 0.45],
         ['Riegel anschrauben', 0.2],
         ['Latten und Felder befestigen', 0.35],
       ],
-    ],
-    [
-      /rasen|wiese/,
-      [
+      wz: ['Schnur', 'Erdbohrer', 'Wasserwaage', 'Akkuschrauber', 'Zollstock'],
+    },
+    {
+      re: /mauer/,
+      S: [
+        ['Flucht spannen, Graben ausheben', 0.2],
+        ['Schotter einstampfen', 0.15],
+        ['Steine Schicht für Schicht setzen', 0.5],
+        ['Fugen füllen und bepflanzen', 0.15],
+      ],
+      wz: ['Schnur', 'Spaten', 'Schubkarre', 'Handstampfer', 'Fäustel', 'Wasserwaage'],
+    },
+    {
+      re: /rasen|wiese/,
+      S: [
         ['Boden lockern, Steine absammeln, glatt harken', 0.5],
         ['Säen, einharken, walzen', 0.3],
         ['Angießen, drei Wochen feucht halten', 0.2],
       ],
-      [4, 5, 9],
-      'Rasen und Wiese sät man im April und Mai oder im September.',
-    ],
-    [
-      /beet|stauden|gemuese|ufer/,
-      [
+      wz: ['Spaten', 'Rechen', 'Walze oder Trittbretter', 'Gießkanne'],
+      monate: [4, 5, 9],
+      wann: 'Rasen und Wiese sät man im April und Mai oder im September.',
+    },
+    {
+      re: /beet|stauden|gemuese|ufer-(kraeuter|wild)/,
+      S: [
         ['Umriss legen, Grasnarbe abstechen', 0.4],
         ['Boden lockern, Kompost einarbeiten', 0.25],
         ['Pflanzen auslegen und setzen', 0.25],
         ['Mulchen und angießen', 0.1],
       ],
-      [3, 4, 5, 6, 9, 10],
-      'Stauden pflanzt man im Frühling oder im September und Oktober.',
-    ],
-    [
-      /weg|platz|kies|platten/,
-      [
+      wz: ['Schnur', 'Spaten', 'Rechen', 'Schubkarre', 'Gießkanne', 'Pflanzkelle'],
+      monate: [3, 4, 5, 6, 9, 10],
+      wann: 'Stauden pflanzt man im Frühling oder im September und Oktober.',
+    },
+    {
+      re: /ufer|bach|quell|stufe|steg|trittstein/,
+      S: [
+        ['Platz am Wasser herrichten', 0.3],
+        ['Unterbau und Aufbau', 0.5],
+        ['Rand schließen, bepflanzen', 0.2],
+      ],
+      wz: ['Spaten', 'Schubkarre', 'Wasserwaage', 'Gummihammer', 'Gummistiefel'],
+    },
+    {
+      re: /weg|platz|kies|platten/,
+      S: [
         ['Abstecken, 20 cm tief ausheben', 0.45],
         ['Vlies legen, Schotter einstampfen', 0.3],
         ['Belag einbringen, Rand schließen', 0.25],
       ],
-    ],
-    [
-      /teich|huegel|bach|quell|stufe|steg/,
-      [
+      wz: ['Schnur', 'Spaten', 'Schubkarre', 'Handstampfer', 'Rechen', 'Wasserwaage'],
+    },
+    {
+      re: /teich|huegel/,
+      S: [
         ['Abstecken und ausheben', 0.45],
         ['Vlies, Folie oder Unterbau', 0.25],
         ['Rand, Steine, Pflanzen', 0.3],
       ],
-    ],
+      wz: ['Schnur', 'Spaten', 'Schubkarre', 'Wasserwaage', 'Rechen'],
+    },
   ];
   function ohnePlan(typ, name, std) {
-    const e = OHNE.find(q => q[0].test(typ)),
-      L = e ? e[1] : [[`${name} bauen`, 1]];
+    const e = OHNE.find(q => q.re.test(typ)) || {},
+      L = e.S || [[`${name} bauen`, 1]];
     return {
       typ,
       name,
       ohne: true,
-      monate: e && e[2],
-      wann: e && e[3],
+      monate: e.monate,
+      wann: e.wann,
       teile: [],
       annahmen: [],
       schritte: L.map(([titel, k, mat, warten], i) => ({
@@ -1041,7 +1095,7 @@ export const GGWOREIN = (() => {
         minuten: max(10, std * 60 * k),
         leute: 1,
         warten: warten || 0,
-        werkzeug: [],
+        werkzeug: i ? [] : e.wz || [],
         material: mat ? [mat] : [],
         setzt: [],
         nimmt: [],
@@ -1118,6 +1172,8 @@ export const GGWOREIN = (() => {
         .slice(0, 1)
         .map(q => ({ text: q.text + ' (geht auch bei leichtem Regen)', min: q.min / je })),
     ].slice(0, 4);
+    // (and not a second time below)
+    D.garten = D.garten.filter(q => !D.planB.some(e => e.text.startsWith(q.text)));
     return D;
   }
   // ---------------------------------------------------------------- in words ----------------------------------------------------------------
@@ -1134,7 +1190,7 @@ export const GGWOREIN = (() => {
         p: z.p,
         nr: z.nr,
         titel: z.titel + (z.weiter ? ' (weiter)' : z.offen ? ' (anfangen)' : ''),
-        klein: z.vorab ? 'Vorgezogen, unter dem Dach der Werkstatt.' : z.leise ? 'Heute leise: mit der Handsäge.' : '',
+        klein: z.vorab ? 'Vorgezogen, unter Dach.' : z.leise ? 'Heute leise: mit der Handsäge.' : '',
       };
     if (z.art === 'vor')
       return {
@@ -1225,7 +1281,38 @@ export const GGWOREIN = (() => {
     L.push('Zeiten, Mengen und Preise sind geschätzt.');
     return L.join('\n');
   }
+  // a message to those who come along: when, what, the weather, what to bring – short enough to be read on a phone
+  function helfer(D) {
+    if (!D.P) return '';
+    const dran = D.P.vor.filter(v => v.nrn.length).map(v => `„${v.name}“`),
+      T = D.P.tage
+        .map((t, i) => {
+          const S = t.zeilen.filter(z => z.art === 'schritt'),
+            e = t.zeilen.find(z => z.art === 'ende');
+          if (!S.length) return '';
+          // (what goes on over noon or for a second time is named once)
+          const N = [...new Set(S.map(z => z.titel))];
+          return `${t.tag.name}, ${t.tag.d}. ${MO[t.tag.m - 1]}, ${uhr(S[0].von)} bis etwa ${uhr(e ? e.bis : S[S.length - 1].bis)} Uhr: ${N.join(', ')}. Wetter: ${D.wetter[i].text}.`;
+        })
+        .filter(Boolean),
+      // what several can use at the same time: whoever has one brings it
+      da = D.werkzeug.gruppen.flatMap(g => g.liste.map(q => q.name)),
+      eigen = ['Akkuschrauber', 'Spaten', 'Schaufel', 'Hammer', 'Schraubzwingen', 'Leiter', 'Pinsel', 'Schubkarre']
+        .filter(w => da.includes(w))
+        .slice(0, 4);
+    if (!T.length) return `Am Wochenende ${D.we.text} bauen wir nicht: Es passt nicht zum Wetter oder zur Jahreszeit.`;
+    return [
+      `Am Wochenende ${D.we.text} bauen wir: ${dran.length > 1 ? dran.slice(0, -1).join(', ') + ' und ' + dran[dran.length - 1] : dran[0]}.`,
+      '',
+      ...T,
+      '',
+      `Bitte mitbringen: feste Schuhe und Handschuhe${eigen.length ? `, wer hat: ${eigen.join(', ')}` : ''}.`,
+      ...(D.planB.length ? ['Wenn es regnet, geht es unter Dach weiter.'] : []),
+    ].join('\n');
+  }
   return {
+    reihe,
+    helfer,
     wochenenden,
     feiertag,
     ostern,

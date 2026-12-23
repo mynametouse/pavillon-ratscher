@@ -57,3 +57,5 @@
 .gg-wo-falt>.gg-wo-liste{margin-bottom:8px}
 .gg-wo-liste li.haken span{position:relative;padding-left:12px}
 .gg-wo-liste li.haken span::before{content:"";position:absolute;left:1px;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--muted)}
+/* v25-praxis: the link of a draft to copy by hand where there is no clipboard (gg/gg_teilen.js) */
+#ggpop .gg-teil-link{flex:1 1 100%;min-width:0;height:30px;padding:0 9px;border:1px solid var(--line);border-radius:8px;background:var(--gg-feld);color:var(--ink);font:400 12px/1 var(--f-mono)}
