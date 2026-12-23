@@ -193,8 +193,8 @@ with lib.browser() as b:
             ck(f'{v}: the planned things cost at most 60 draw calls in the picture (without the batches {ohne["plan"][0]} and {ohne["innen"]} for furniture, with them {mit["plan"][0]} and {mit["innen"]})',
                mit['plan'][0] + mit['innen'] <= 60 and mit['plan'][0] + mit['innen'] < 0.5 * (ohne['plan'][0] + ohne['innen']) and abs(mit2['plan'][0] - mit['plan'][0]) <= 2,
                json.dumps([ohne['plan'], mit['plan'], mit2['plan'], ohne['innen'], mit['innen']]))
-            ck(f'{v}: the closed door leaves rest in the batches (E5.1) - at least 8 fewer door calls ({ohne["tuer"]} without, {mit["tuer"]} with)',
-               ohne['tuer'] - mit['tuer'] >= 8 and mit['tuer'] < ohne['tuer'],
+            ck(f'{v}: the closed door leaves rest in the batches (E5.1) - every door call in the batches ({ohne["tuer"]} without, {mit["tuer"]} with)',
+               ohne['tuer'] > 0 and mit['tuer'] == 0,
                json.dumps([ohne['tuer'], mit['tuer']]))
             ck(f'{v}: … in the shadow pass about halved ({ohne["planS"][0]} → {mit["planS"][0]}), the triangles of the planned things as before (furniture aside)',
                mit['planS'][0] <= 0.6 * ohne['planS'][0] and abs(mit['planS'][1] - ohne['planS'][1]) <= 0.02 * ohne['planS'][1] + 50 + ohne['tuerT'] and mit['plan'][1] <= ohne['plan'][1] + ohne['tuerT'] + 50,
