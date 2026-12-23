@@ -985,13 +985,15 @@ export const GBHEFT = (() => {
           neben: true,
         });
     }
-    // v25-praxis: boards that have no price of their own: they are in the price of a set (an insect hotel, the steps of a bathing tub), or by their volume
-    const imSatz = R.fl.find(r => /^(insektenhotel|rosenbogen|treppe)/i.test(r.bez));
-    for (const z of HOLZ_)
-      if (z.m3 && !(z.eur > 0.5)) {
-        if (imSatz) z.genau += `, im Preis von „${imSatz.bez.split(/[:,(]/)[0].trim()}“`;
-        else z.eur = GBLISTE.preis({ kat: 'Garten', bez: z.was, q: [1, 1], m3: z.m3 }, B.o)[0];
-      }
+    // v25-praxis: boards that have no price of their own: they are in the price of a set (an insect hotel, the steps of a bathing tub), or by their volume as far
+    // as the list has something left for them, else in the price of the whole (a barrel sauna)
+    const imSatz = R.fl.find(r => /^(insektenhotel|rosenbogen|treppe)/i.test(r.bez)),
+      offen = HOLZ_.filter(z => z.m3 && !(z.eur > 0.5)),
+      nachMass = z => GBLISTE.preis({ kat: 'Garten', bez: z.was, q: [1, 1], m3: z.m3 }, B.o)[0],
+      frei = S ? S.alles - summe([...G.values()].flatMap(g => g.zeilen).map(z => z.eur || 0)) : 0;
+    for (const z of offen)
+      if (!imSatz && summe(offen.map(nachMass)) <= frei) z.eur = nachMass(z);
+      else z.genau += imSatz ? `, im Preis von „${imSatz.bez.split(/[:,(]/)[0].trim()}“` : ', in der Summe enthalten';
     // v25-praxis: the small things have their price now; what the list allows beyond them is a reserve. Should they come to more than it allows (an unusual
     // size), they share what there is, so that the sum stays the list's
     const neben = [...G.values()].flatMap(g => g.zeilen).filter(z => z.neben && z.eur > 0),
