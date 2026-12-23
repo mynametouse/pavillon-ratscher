@@ -4,7 +4,7 @@
 // at the back, one turns the board over in the same corner – face the lower side to measure, the bevel below. No outline is cut: length and width come from
 // the saw. Every number of the machine stands in fert_mass.js.
 //   FBAHN.WZ              the tools with their numbers (feeds and speeds: usual values for hard wood, assumed)
-//   FBAHN.programm(B, { mass: 'tippen' | 'taster' })     { B, R, schritte: [...], t, mensch, maschine, einmal (s), … }
+//   FBAHN.programm(B, { mass: 'tippen' | 'taster', arm })     { B, R, schritte: [...], t, mensch, maschine, einmal (s), … }   arm: an arm serves it, no hands
 //      schritt: { art: 'start' | 'mensch' | 'eingeben' | 'spannen' | 'loesen' | 'wechsel' | 'bahn' | 'heim', id, text, tun, t0, t, seite, wz, P: [[x, y, z, v, cut, mark, wood]], T: […] }
 //      P of a 'bahn' in millimetres from the middle of the board (x along it, to the front; y across it, to the right of the one who stands before it), z of the tip
 //      over the table; else in millimetres of the machine, z the spindle's nose. hand: true – done by one's own hands. mark: 'heb' 'los' 'fest' 'tast' 'senk' 'ref'
@@ -291,6 +291,18 @@ export const FBAHN = (() => {
     return P;
   }
   const komma = v => String(v).replace('.', ',');
+  // the same steps where the arm does them: seconds, what stands in the strip
+  const ZU = [1.6, 'Spanner schließen', 'Druckluft drückt sie an.'],
+    AUF = [1.2, 'Spanner öffnen', 'Die Druckluft lässt nach.'],
+    ARM = {
+      einlegen: [30, 'Der Arm legt den Rohling ein', 'Er nimmt den obersten vom Stapel.'],
+      'spannen-A': ZU,
+      'loesen-A': AUF,
+      wenden: [34, 'Der Arm wendet das Brett', 'Herausheben, über die lange Seite drehen, zurück in die Ecke.'],
+      'spannen-B': ZU,
+      'loesen-B': AUF,
+      entnehmen: [20, 'Der Arm nimmt das Brett heraus', 'Fertig gefräst. Danach schleifen und ölen.'],
+    };
   function programm(B, o = {}) {
     const R = FBRETT.roh(B),
       T = R.dicke,
@@ -357,7 +369,12 @@ export const FBAHN = (() => {
       dazu({ art: 'heim', id, wz, P, T: t, t: max(AUSLAUF, t[t.length - 1]), text: 'Spindel fährt nach hinten' });
       wo = [...HEIM];
     };
-    const hand = (art, id, t, text, tun, x) => dazu(Object.assign({ art, id, t, text, tun, hand: true }, x));
+    const hand = (art, id, t, text, tun, x) => {
+      if (!o.arm) return dazu(Object.assign({ art, id, t, text, tun, hand: true }, x));
+      // where an arm serves the router its clamps work with compressed air too; the measures of a stack are typed in once
+      const [t1, text1, tun1] = ARM[id] || [];
+      if (t1) dazu(Object.assign({ art, id, t: t1, text: text1, tun: tun1, arm: true }, x));
+    };
     // ---- once a day: switch on, find zero
     {
       const P = referenz(),
@@ -470,6 +487,7 @@ export const FBAHN = (() => {
       einmal,
       maschine: t - mensch - einmal,
       mass: taster ? 'taster' : 'tippen',
+      arm: !!o.arm,
     };
   }
   // ---- where everything is at a second ----

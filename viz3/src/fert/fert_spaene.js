@@ -1,8 +1,7 @@
-// ===================== V27c: chips of the router and its hose (FSPAENE) =====================
+// ===================== V27c: chips of the router (FSPAENE) =====================
 // Chips are crumbs of end grain in one instanced mesh: most of them whirl inside the ring of bristles and go up the hose, some slip out at the edges, fly and lie
-// where they fall. The hose is one net that is bent anew whenever the machine moves. Everything in the rig's frame (three's axes).
+// where they fall. Everything in the rig's frame (three's axes).
 //   FSPAENE.neu(B)    { m, streue(n, x, y, z, wz, raus), lauf(dt, sog, boden), weg(nur), z, da }   raus: the share that slips out; sog: [x, y, z] of the stub or null
-//   FSPAENE.schlauch(r, n)    { m, biege(points) }   a soft tube through the points (THREE.Vector3)
 import * as THREE from 'three';
 import { FBRETT } from './fert_brett.js';
 import { FSTOFF } from './fert_stoff.js';
@@ -165,78 +164,5 @@ export const FSPAENE = (() => {
     S.weg();
     return S;
   }
-  // ---------------------------------------------------------------- the hose ----------------------------------------------------------------
-  const _t = new THREE.Vector3(),
-    _n1 = new THREE.Vector3(),
-    _n2 = new THREE.Vector3(),
-    _c = new THREE.Vector3();
-  function schlauch(r, n = 64) {
-    const k = 10,
-      pos = new Float32Array((n + 1) * (k + 1) * 3),
-      nor = new Float32Array(pos.length),
-      col = new Float32Array(pos.length),
-      idx = [];
-    for (let j = 0; j <= n; j++)
-      for (let i = 0; i <= k; i++) {
-        const o = (j * (k + 1) + i) * 3,
-          c = j % 2 ? 0.2 : 0.4; // clear plastic with a wire wound round it
-        col[o] = c;
-        col[o + 1] = c * 1.04;
-        col[o + 2] = c * 1.05;
-        if (j < n && i < k) {
-          const a = j * (k + 1) + i;
-          idx.push(a, a + 1, a + k + 1, a + 1, a + k + 2, a + k + 1);
-        }
-      }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
-    g.setAttribute('normal', new THREE.BufferAttribute(nor, 3).setUsage(THREE.DynamicDrawUsage));
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    g.setIndex(idx);
-    const m = new THREE.Mesh(g, FSTOFF.mat('matt'));
-    m.name = 'fert:schlauch';
-    m.frustumCulled = false;
-    m.castShadow = true;
-    m.userData.noMerge = true;
-    const kurve = new THREE.CatmullRomCurve3([], false, 'centripetal');
-    let alt = '';
-    function biege(P) {
-      // (nothing moved: nothing to do)
-      const key = P.map(p => p.x.toFixed(4) + p.y.toFixed(4) + p.z.toFixed(4)).join();
-      if (key === alt) return;
-      alt = key;
-      kurve.points = P;
-      let first = true;
-      for (let j = 0; j <= n; j++) {
-        kurve.getPoint(j / n, _c);
-        kurve.getTangent(j / n, _t);
-        if (first) {
-          _n1.set(1, 0, 0);
-          if (Math.abs(_t.x) > 0.9) _n1.set(0, 0, 1);
-          first = false;
-        }
-        // the ring goes on turning with the last one: no twist where the hose stands upright
-        _n1.addScaledVector(_t, -_n1.dot(_t)).normalize();
-        _n2.crossVectors(_t, _n1);
-        const q = r * (j % 2 ? 0.955 : 1.03);
-        for (let i = 0; i <= k; i++) {
-          const w = (i / k) * 2 * PI,
-            o = (j * (k + 1) + i) * 3,
-            c = cos(w),
-            s = sin(w);
-          for (const [e, a, b, p] of [
-            [0, _n1.x, _n2.x, _c.x],
-            [1, _n1.y, _n2.y, _c.y],
-            [2, _n1.z, _n2.z, _c.z],
-          ]) {
-            nor[o + e] = a * c + b * s;
-            pos[o + e] = p + nor[o + e] * q;
-          }
-        }
-      }
-      g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true;
-    }
-    return { m, biege };
-  }
-  return { neu, schlauch };
+  return { neu };
 })();

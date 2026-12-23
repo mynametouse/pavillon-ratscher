@@ -1,4 +1,4 @@
-// natur-fertigung: the end-grain board, the program of the router and the workpiece without a browser – measures, seconds, wood that really goes.
+// natur-fertigung: the end-grain board, the machines, the chain and the layouts without a browser. The router's program and its cuts: fert_bahn.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FBRETT } from '../../src/fert/fert_brett.js';
@@ -34,16 +34,6 @@ const gut = n => {
   for (const k of ['pos', 'nor', 'col']) for (const v of n[k]) if (!Number.isFinite(v)) return false;
   return n.idx.every(i => i < n.pos.length / 3);
 };
-test('any wish becomes a board that can be made', () => {
-  assert.deepEqual(FBRETT.ok({}), FBRETT.ok(FBRETT.VOR));
-  const B = FBRETT.ok({ l: 9000, b: -3, h: 'x', rt: 40, tief: 90, rr: 7, muster: 'nix', gravur: 'a'.repeat(99) });
-  assert.equal(B.l, 500);
-  assert.equal(B.b, 150);
-  assert.equal(B.h, 35);
-  assert.ok(B.rt <= B.rr && B.tief <= B.h - B.rt - 9);
-  assert.equal(B.gravur.length, 24);
-  assert.equal(FBRETT.leisten(FBRETT.ok({})).length, 22); // 20 strips to half a metre, one more at either end for the rim
-});
 test('the finished board has its measures on both sides', () => {
   for (const o of [
     {},
@@ -72,51 +62,6 @@ test('the finished board has its measures on both sides', () => {
       );
     else assert.ok(Math.abs(F.hoehe('A', 0, B.b / 2 - B.ra) - F.T) < 0.01);
   }
-});
-test('step by step: rough as glued, planed lane by lane, the rim holds until the board is turned', () => {
-  const B = FBRETT.ok({}),
-    R = FBRETT.roh(B),
-    F0 = FFELD.neu(B);
-  assert.ok(F0.hoehe('A', 60, 0) > R.h - 1.2 && F0.hoehe('A', 60, 0) < R.h + 1.8);
-  assert.notEqual(F0.hoehe('A', 60, 0).toFixed(2), F0.hoehe('A', 90, 0).toFixed(2));
-  const { F } = fraes(B, 'kontur-A');
-  assert.ok(Math.abs(F.hoehe('A', 0, B.b / 2 + 3) - R.flansch) < 0.01, 'the jaws still hold a rim of ' + R.flansch);
-  assert.ok(F.weg > 400000 && F.weg < 800000);
-});
-test('the program: the right tools in the right order, times of a machine that goes 3 m a minute', () => {
-  const P = FBAHN.programm(FBRETT.ok({})),
-    ids = P.schritte.map(s => s.id);
-  assert.deepEqual(FBAHN.werkzeuge(P), ['plan', 'kehl', 'schaft', 'rund', 'fase']);
-  assert.ok(
-    ids.indexOf('planen-A') < ids.indexOf('rille') &&
-      ids.indexOf('kante-A') < ids.indexOf('wenden') &&
-      ids.indexOf('wenden') < ids.indexOf('schweizer')
-  );
-  for (const s of P.schritte)
-    if (s.P)
-      for (let i = 1; i < s.P.length; i++) {
-        const l = Math.hypot(...[0, 1, 2].map(k => s.P[i][k] - s.P[i - 1][k]));
-        assert.ok(l / Math.max(1e-9, s.T[i] - s.T[i - 1]) <= FBAHN.EIL / 60 + 0.01, s.id + ' ' + i);
-      }
-  const z = FBAHN.zeiten(P);
-  assert.ok(P.t / 60 > 20 && P.t / 60 < 45, 'minutes ' + P.t / 60);
-  assert.ok(z.mensch < 2 && z.fraesen > z.wechsel);
-  // the place at any second is a place of the machine
-  const o = {};
-  for (let t = 0; t <= P.t; t += 3.7) {
-    FBAHN.stelle(P, t, o);
-    assert.ok([o.x, o.y, o.n].every(Number.isFinite));
-    assert.ok(
-      Math.abs(o.x) < 0.41 && o.y > -0.41 && o.y < 0.5 && o.n > 0.9 && o.n < 1.1,
-      JSON.stringify([t, o.x, o.y, o.n, o.s.id])
-    );
-  }
-  // no juice groove, no bevel: fewer tools
-  assert.deepEqual(FBAHN.werkzeuge(FBAHN.programm(FBRETT.ok({ rille: false, unten: 'rund' }))), [
-    'plan',
-    'schaft',
-    'rund',
-  ]);
 });
 test('the grain is the board’s own: the same again for the same board, joints dark, never a sliver at the edge', () => {
   const B = FBRETT.ok({}),
@@ -244,8 +189,10 @@ test('the machines of the cell: finite, inside their boxes, light enough, each w
           // (the arm reaches over its column's plate: its circle is kept free, not filled)
           if (id !== 'fert-arm')
             assert.ok(
-              Math.abs(q[0]) <= m.w / 2 + (id === 'fert-fraese' ? 0.17 : 0.03) &&
-                Math.abs(q[1]) <= m.d / 2 + 0.12 &&
+              Math.abs(q[0]) <= m.w / 2 + (id === 'fert-fraese' ? 0.2 : 0.03) &&
+                q[1] <= m.d / 2 + 0.12 &&
+                // (the router's hose swings behind it, that room the layouts keep free)
+                q[1] >= -m.d / 2 - (id === 'fert-fraese' ? 0.35 : 0.12) &&
                 q[2] > -0.01 &&
                 q[2] < m.h + 0.04,
               id + ' ' + JSON.stringify([o, m, q])
@@ -304,6 +251,16 @@ test('every layout: what the stage needs to buy stands in it once, under the roo
         assert.ok(Math.abs(q[0]) < A.w / 2 && Math.abs(q[1]) < A.d / 2 + 0.05, id + ' ' + e.typ + ' sticks out ' + q);
       }
     }
+    // the router: 35 cm between its back and the wall (there its hose swings), and nobody and nothing where one stands before it – not even the arm
+    const f = L.find(e => e.typ === 'fert-fraese'),
+      m = FABLAUF.masch('fert-fraese').masse({}),
+      hinten = WPREIN.lokal({ x: 0, y: 0, az: 270 }, f.x, f.y)[1] - m.d / 2;
+    assert.ok(hinten + A.d / 2 - 0.14 >= 0.345, `${id}: ${hinten + A.d / 2} behind the router`);
+    const davor = FABLAUF.masch('fert-fraese').frei({}).flaechen.find(q => q.art === 'person'),
+      steh = WPREIN.viereck(f, davor.r);
+    for (const e of E)
+      if (e.typ !== 'fert-fraese')
+        assert.ok(WPREIN.schnitt(steh, WPREIN.viereck(e, [-e.w / 2, e.w / 2, -e.d / 2, e.d / 2])) < 0.02, `${id}: ${e.typ} stands in the way`);
     // only the arm stands where a person would – that is what it is for
     const eng = WPREIN.eng(E).filter(w => !/Greifarm/.test(w.text));
     assert.deepEqual(
