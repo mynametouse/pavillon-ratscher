@@ -1094,7 +1094,7 @@ export const GG = (() => {
         (window.GGTEILEN ? safe(() => window.GGTEILEN.html(leer), '') : '') + // v25-praxis: the draft as a link
         // garten-richtig (V20v): drafts as files (gg/gg_datei.js)
         (window.GGDATEI
-          ? `<h4>Als Datei</h4><div class="gg-akt"><button type="button" class="gg-btn" data-akt="dateieiner"${leer ? ' disabled' : ''} title="Diesen Entwurf als Datei herunterladen">Diesen Entwurf sichern</button><button type="button" class="gg-btn" data-akt="dateialle" title="Alle belegten Entwürfe in einer Datei herunterladen">Alle sichern</button><button type="button" class="gg-btn" data-akt="dateiladen"${voll ? ' disabled' : ''} title="Eine gesicherte Datei in einen freien Entwurf laden">Aus Datei laden …</button></div><p class="gg-fein">Die Datei enthält Bauten, geplante Pflanzen und was der Entwurf am Bestand ändert – zum Aufheben oder für ein anderes Gerät. Geladen wird in einen freien Entwurf, nichts wird ersetzt.</p>`
+          ? `<h4>Als Datei</h4><div class="gg-akt"><button type="button" class="gg-btn" data-akt="dateieiner"${leer ? ' disabled' : ''} title="Diesen Entwurf als Datei herunterladen">Diesen Entwurf sichern</button><button type="button" class="gg-btn" data-akt="dateialle" title="Alle belegten Entwürfe in einer Datei herunterladen">Alle sichern</button><button type="button" class="gg-btn" data-akt="dateiladen"${voll ? ' disabled' : ''} title="Eine gesicherte Datei in einen freien Entwurf laden">Aus Datei laden …</button></div><p class="gg-fein">${safe(() => window.GGDATEI.gesichert(), '')} Die Datei enthält Bauten, geplante Pflanzen und was der Entwurf am Bestand ändert – zum Aufheben oder für ein anderes Gerät. Geladen wird in einen freien Entwurf, nichts wird ersetzt.</p>`
           : '') +
         (window.GGSTAENDE ? safe(() => window.GGSTAENDE.html(), '') : ''); // v25-haerte
     }
@@ -1658,7 +1658,8 @@ export const GG = (() => {
     get bewegtSeit() {
       return performance.now() - MOTION.lastMove;
     },
-    verlauf: { schritt, zurueck, vor, gruppe },
+    // (oben: is this step the one „Rückgängig“ takes back next – v25-haerte)
+    verlauf: { schritt, zurueck, vor, gruppe, oben: s => G.hist[G.hist.length - 1] === s },
     entwurf: { neu: entwurfNeu, zeige: entwurf },
     start,
     stop,

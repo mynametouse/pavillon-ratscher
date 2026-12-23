@@ -1625,7 +1625,9 @@ export const GBAU = (() => {
           ? `<p class="gb-facts">${de(o.w)} × ${de(o.d)} m · ${de(f.first, 2)} m hoch</p>`
           : `<p class="gb-facts" title="Grundfläche${f.innen ? ', Fläche innen' : ''}, Höhe des Firsts${f.raum ? ', umbauter Raum' : ''}">${de(f.grund)} m²${f.innen ? ' · innen ' + de(f.innen) + ' m²' : ''} · First ${de(f.first, 2)} m${f.raum ? ' · ' + de(f.raum, 0) + ' m³' : ''}</p>`;
     // v25-maschinen: what it draws, blows, weighs, costs – where the numbers are from stands in the tip
-    if (T.masch) h += `<p class="gb-facts" title="${esc(T.masch.zeile(o).quelle)}">${esc(T.masch.zeile(o).text)}</p>`;
+    // (v25-haerte: a machine without such a line must not keep the properties from opening)
+    if (T.masch && T.masch.zeile)
+      h += `<p class="gb-facts" title="${esc(T.masch.zeile(o).quelle)}">${esc(T.masch.zeile(o).text)}</p>`;
     cut('fakten');
     h += `<p class="gb-pos">${pos(it, dB)}</p>`;
     cut('lage');
@@ -1641,9 +1643,17 @@ export const GBAU = (() => {
     // natur-wege: a free form (a hedge, a fence, a wall): only its height
     if (T.frei && T.lim.h[0] !== T.lim.h[1])
       h += `<div class="gb-row gb-num"><label>Höhe</label><span><input type="number" data-num="h" min="${T.lim.h[0]}" max="${T.lim.h[1]}" step="0.05" value="${o.h}" aria-label="Höhe in Metern"> m</span></div>`;
+    // v25-haerte: a measure that is fixed is written there instead of asked for (some fifty kinds showed fields in which nothing one typed held), and the
+    // limits lie on the grid of the value: 0,86 m at most, 0,9 m shown was „too large“
+    const mass = (k, n, name) => {
+      const [a, b] = T.lim[k].map(v => Math.round(v * n) / n);
+      return a === b
+        ? de(o[k], n > 10 ? 2 : 1)
+        : `<input type="number" data-num="${k}" min="${a}" max="${b}" step="${1 / n}" value="${o[k]}" aria-label="${name} in Metern">`;
+    };
     if (T.id !== 'frei' && !T.frei && !T.masch)
       // (v25-maschinen: a machine is as large as its choices make it)
-      h += `<div class="gb-row gb-num"><label>Maße</label><span><input type="number" data-num="w" min="${T.lim.w[0]}" max="${T.lim.w[1]}" step="0.1" value="${o.w}" aria-label="Breite in Metern"> × <input type="number" data-num="d" min="${T.lim.d[0]}" max="${T.lim.d[1]}" step="0.1" value="${o.d}" aria-label="Tiefe in Metern"> m${T.lim.h[0] === T.lim.h[1] ? '' : `, ${f.klein ? 'Höhe' : 'Wand'} <input type="number" data-num="h" min="${T.lim.h[0]}" max="${T.lim.h[1]}" step="0.05" value="${o.h}" aria-label="${f.klein ? 'Höhe' : 'Wandhöhe'} in Metern"> m`}</span></div>`;
+      h += `<div class="gb-row gb-num"><label>Maße</label><span>${mass('w', 10, 'Breite')} × ${mass('d', 10, 'Tiefe')} m${T.lim.h[0] === T.lim.h[1] ? '' : `, ${f.klein ? 'Höhe' : 'Wand'} ${mass('h', 20, f.klein ? 'Höhe' : 'Wandhöhe')} m`}</span></div>`;
     cut('masse');
     h += `<div class="gb-row"><label>Drehen</label><div class="gb-chips"><button type="button" data-rot="-15" title="15° nach links">↺</button><button type="button" data-rot="15" title="15° nach rechts (R)">↻</button><button type="button" data-rot="90">90°</button><span class="gb-az">${f.flaeche ? '' : (T.kind === 'haus' ? 'Tür' : 'Front') + ' nach ' + GBREGELN.dirName(GBREGELN.frontDeg(it))}</span></div></div>`;
     cut('drehen');

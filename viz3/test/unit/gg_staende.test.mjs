@@ -29,6 +29,16 @@ test('the same plan is not kept twice, an empty one not at all', () => {
   const L = [q(3, 4)];
   assert.ok(R.schon(L, { ...p(4, 'anders genannt'), ts: 99 }));
   assert.ok(!R.schon(L, p(5)));
+  // taken back: new numbers, the fifth decimal rounded – the same plan; a bench moved by five centimetres or painted is another one
+  const zurueck = p(4),
+    anders = p(4);
+  zurueck.entwuerfe[0].items = zurueck.entwuerfe[0].items.map(it => ({ ...it, id: it.id + 7, x: it.x + 0.00004 }));
+  assert.ok(R.schon(L, zurueck));
+  anders.entwuerfe[0].items[1].x += 0.05;
+  assert.ok(!R.schon(L, anders));
+  const rot = p(4);
+  rot.entwuerfe[0].items[0].o = { farbe: 'rot' };
+  assert.ok(!R.schon(L, rot));
   assert.ok(R.leer(p(0)) && R.leer(null) && R.leer({ entwuerfe: [] }) && !R.leer(p(1)));
   const nurHeute = p(0);
   nurHeute.entwuerfe[0].best = { garage: { weg: true } };
