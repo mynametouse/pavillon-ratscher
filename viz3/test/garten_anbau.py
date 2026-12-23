@@ -115,6 +115,8 @@ with lib.browser() as b:
             if E("window.GBBILD && GBBILD.url('bau', 'anbau-vordach') !== ''"):
                 break
             time.sleep(0.25)
+        # (natur-ordnung: the garden mode opens on „Gärten“; the lean-tos are a group of „Bauten“)
+        E("window.GG && GG.on && GG.bibliothek.zeige('bauten')"); raf()
         bib = J("""(() => { const T = GBKAT.TYPEN.filter(t => t.anbau).map(t => [t.id, t.gruppe, GBBILD.url('bau', t.id)]);
           const el = document.querySelector('#ggbib'); return { T, kopf: !!el && [...el.querySelectorAll('h4, h5, .gg-kopf, .gg-mono')].some(h => /Anbauten/i.test(h.textContent)), karten: !!el && ['Vordach am Haus', 'Veranda am Haus', 'Raum am Haus', 'Wintergarten am Haus'].every(n => el.textContent.includes(n)) }; })()""")
         ck('the library has „Anbauten“ right after the houses: the canopy, the veranda, the room and the conservatory, each with a picture rendered from the model',

@@ -136,7 +136,10 @@ with lib.browser() as b:
 
     def karte(text):
         # the real card of the library
+        # (natur-ordnung: ways, beds, lawns, water … are the groups of the shelf „Wege“, each a tile until it is opened)
         E("GG.bibliothek.zeige('flaechen')")
+        raf(2)
+        E(f"(() => {{ const c = [...document.querySelectorAll('#ggbib .gg-card')].find(c => c.querySelector('b').textContent === {json.dumps(text)}), h = c && c.closest('.gg-grid').previousElementSibling; if (h && h.dataset.gruppe) GG.bibliothek.zeige('wege', h.dataset.gruppe); }})()")
         steps(1)
         raf(3)
         i = E(f"(() => {{ const L = [...document.querySelectorAll('#ggbib .gg-card')]; return L.findIndex(c => c.querySelector('b').textContent === {json.dumps(text)}); }})()")
