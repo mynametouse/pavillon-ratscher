@@ -3,8 +3,13 @@
 #blende.da{opacity:1;visibility:visible;animation:gr-naeher 4s linear both;will-change:opacity,transform}
 #blende.da.weg{opacity:0}
 @keyframes gr-naeher{from{transform:none}to{transform:scale(1.022)}}
-body[data-rundgang="1"] #p-3d>*{transition:opacity .5s ease}
-body[data-rundgang="1"] #p-3d>:not(#stage):not(#ggrund):not(#menu){opacity:0!important;pointer-events:none!important}
+/* down into the garden (gg_hinein.js): the picture held comes nearer as fast as one sinks */
+#blende.da.hinein{animation:gr-hinein .62s cubic-bezier(.45,0,.9,.7) both}
+@keyframes gr-hinein{from{transform:none}to{transform:scale(1.5)}}
+/* the walk and the first way in belong to the garden alone; the tools come back softly (…="2") */
+body[data-rundgang="1"] #p-3d>*,body[data-rundgang="2"] #p-3d>*,body[data-ankommen="2"] #p-3d>*{transition:opacity .5s ease}
+body[data-ankommen="2"] #p-3d>*{transition-duration:.85s}
+body[data-rundgang="1"] #p-3d>:not(#stage):not(#ggrund):not(#menu),body[data-ankommen="1"] #p-3d>:not(#stage):not(#menu){opacity:0!important;pointer-events:none!important}
 body[data-rundgang="1"] header.top{display:none}
 #ggrund{position:absolute;inset:0;z-index:40;color:#fbf4e4;font:500 13px/1.3 var(--f-body);cursor:none;overflow:hidden}
 #ggrund.wach,#ggrund.ende{cursor:default}

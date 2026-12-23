@@ -1466,8 +1466,9 @@ export const GG = (() => {
     G.armiert = null;
     KERN.emit('gg:modus', { on: true });
     render();
-    // the whole garden from above at first
+    // the whole garden from above at first – v25-erleben: chosen on the start page, one comes in by the gate and rises over it (gg/gg_hinein.js)
     if (P.mode !== 'walk') safe(() => ansicht('vogel', { ganz: true }));
+    safe(() => window.GGHINEIN && window.GGHINEIN.ankommen());
     markDirty(true);
   }
   function stop() {

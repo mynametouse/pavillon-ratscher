@@ -2,13 +2,12 @@
 // Where the light, the hour or the place changes at once, the page used to jump – and showed the half-finished picture while sky, light and shadows were
 // worked out anew. Here the picture of now is laid over the view, whatever is to change changes under it, and only when that is done it dissolves.
 // It moves a breath nearer meanwhile (the page's compositor does that, also while the processor is busy), so that the wait does not look like a halt.
-//   BLENDE.halte()              keeps the picture of now over the view
+//   BLENDE.halte(kind, art)     keeps the picture of now over the view; art 'hinein': it comes nearer quickly, as one goes down into it
 //   BLENDE.los(ms)              lets it dissolve
 //   BLENDE.bald(o)              … by itself, as soon as the light under it is ready; o as below
 //   BLENDE.ueber(fn, o)         both: fn() changes something under it; o: { ms: how long it dissolves, min: at least held (s), max: at most (s) }
 //   BLENDE.an                   is one shown?
 // One small canvas, made at first use; nothing runs while none is shown.
-import { stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
 import { cv } from '../game/input.js';
@@ -16,17 +15,19 @@ import { applyCam } from '../game/camera.js';
 import { DN } from '../time/daynight.js';
 import { renderFrame } from './render.js';
 export const BLENDE = (() => {
-  const S = { an: false, n: 0, ms: 0, wartet: null };
+  const S = { an: false, n: 0, ms: 0, wartet: null, immer: false };
   let el = null,
     uhr = 0;
-  function halte(kind = 'still') {
+  function halte(kind = 'still', art = '') {
+    // (a frozen page draws nothing by itself: there is no picture to go on from – its test asks for it)
+    if (window.FREEZE && !S.immer) return false;
     try {
       const t0 = performance.now();
       if (!el) {
         el = document.createElement('canvas');
         el.id = 'blende';
         el.setAttribute('aria-hidden', 'true');
-        stage.appendChild(el);
+        cv.after(el); // (over the picture, under the plan's drawing)
       }
       clearTimeout(uhr);
       const k = Math.min(1, 1600 / Math.max(1, cv.width)),
@@ -43,7 +44,7 @@ export const BLENDE = (() => {
       el.style.transition = '';
       el.className = '';
       void el.offsetWidth; // (its slow way nearer begins anew)
-      el.className = 'da';
+      el.className = 'da ' + art;
       S.an = true;
       S.n++;
       S.ms = Math.round(performance.now() - t0);

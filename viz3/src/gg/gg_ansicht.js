@@ -477,6 +477,8 @@ export const GGANSICHT = (() => {
     if (von === 'top' && mode !== 'top') S.planAlt = { tx: P.tx, ty: P.ty, th: P.th };
     const K = kontext(o),
       Z = v === 'plan' ? GGAR.zielPlan(K.c) : v === 'vogel' ? GGAR.zielVogel(K.c, K.wahl) : GGAR.zielFuss(K.c, K.platz);
+    // v25-erleben: the plan's noon light and the light of the hour dissolve into each other (gg/gg_hinein.js)
+    if (S.on && !o.sofort && window.GGHINEIN) window.GGHINEIN.vor(von, mode);
     setze(Z);
     S.gesetzt = null;
     S.merke = true;

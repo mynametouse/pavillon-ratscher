@@ -60,6 +60,8 @@ with lib.browser() as b:
     if not E("!!(window.GG && GG.on)"): E("KERN.scenario('gartenbau').run()"); warte('window.GG && GG.on')
     E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-gplan-v1'); document.querySelectorAll('#toast').forEach(e => e.style.visibility = 'hidden'); 0")
     E('GAME.setView3(false); 0')
+    # (a frozen page skips dissolves and ways in – here they are what is looked at)
+    E('BLENDE.S.immer = true; window.GGHINEIN && (GGHINEIN.S.immer = true); 0')
     steps(20); lib.settle_light(pg)
     print('modules', E("[!!window.GGRUNDGANG, !!window.BLENDE, !!window.GGVERWEILEN]"), flush=True)
 
@@ -167,6 +169,34 @@ with lib.browser() as b:
             hoch = max(K[0]['p'][2], K[-1]['p'][2])
             ck(f'{name}: starts and lands softly, no jump on the way', D[0] < 0.25 * max(D) + 0.02 and D[-1] < 0.12 * max(D) + 0.05 and max(D) < 0.34 * hoch, json.dumps([round(max(D), 2), round(hoch, 1)]))
         lib.page_shot(pg, OUT, 'w_zu_fuss')
+        # coming down: the first time slowly, the figure walks the last steps to its place; right after that quickly
+        E("GGHINEIN.S.zuletzt = -99; GGANSICHT.geh('vogel', { ganz: true, sofort: true }); GAME.setView3(true); 0"); steps(6)
+        E("GGHINEIN.S.zuletzt = -99; GGANSICHT.geh('fuss', { x: 3, y: 12, yaw: 200 }); 0"); g = J("GGHINEIN.S.geht && { L: GGHINEIN.S.geht.L, x: GAME.P.x, y: GAME.P.y, T: GGANSICHT.S.fl.T }"); n = 0; V = []
+        while E('GGANSICHT.fliegt') and n < 60:
+            steps(1); n += 1; V.append([round(v, 2) for v in J('[GAME.P.x, GAME.P.y, GAME.P.speed]')])
+            if n in (16, 26): bild(f'w_hinein_{n}')
+        steps(4); z = J('[GAME.P.x, GAME.P.y, GGHINEIN.S.geht]')
+        ck('coming down on foot takes its time; the figure walks the last steps and stands exactly where one wanted to', bool(g) and g['L'] > 0.8 and 1.5 < g['T'] < 1.9 and 28 < n < 38 and max(v[2] for v in V) > 0.7 and abs(z[0] - 3) < 0.02 and abs(z[1] - 12) < 0.02 and z[2] is None, json.dumps([g, n, V[::4], z]))
+        bild('w_hinein_da')
+        E("GGANSICHT.geh('vogel', { ganz: true }); 0"); steps(30); E("GGANSICHT.geh('fuss', { x: 3, y: 12, yaw: 200 }); 0"); T = E('GGANSICHT.S.fl.T'); ck('up and down again right away is quick', T < 1.1, str(T)); steps(40)
+        E('GAME.setView3(false); 0'); steps(4)
+        n0 = E('BLENDE.S.n'); E("GGANSICHT.geh('plan'); 0"); n1 = E('BLENDE.S.n'); steps(30); time.sleep(0.8); steps(4)
+        ck('into the plan its noon light dissolves in, and nothing stays over it', n1 == n0 + 1 and not E('BLENDE.an'), json.dumps(J('BLENDE.S')))
+        # another season with a real click dissolves too
+        E("GGANSICHT.geh('vogel', { ganz: true, sofort: true }); 0"); steps(6); pg.click('#ggtop [data-knopf=jahreszeit]', timeout=60000); steps(2); raf(2); n0 = E('BLENDE.S.n'); pg.click('#ggzeit [data-stim]', timeout=60000); da = E('BLENDE.an')
+        warte('!BLENDE.S.wartet', 60); time.sleep(1.2); steps(2); ck('a mood dissolves into the picture', da and E('BLENDE.S.n') == n0 + 1 and not E('BLENDE.an'), json.dumps(J('BLENDE.S')))
+        E("GGSONNE.heute(); GGSONNE.jahreszeit('sommer'); EL.uhr(6, 20, 1080); 0"); steps(6); lib.settle_light(pg)
+        # the first time: in by the gate, then up over the garden
+        E("GGANSICHT.geh('vogel', { ganz: true, sofort: true }); 0"); steps(4); ref = J('EL.kam()'); E("GGANSICHT.geh('plan', { ganz: true, sofort: true }); 0"); steps(4)
+        E("GGHINEIN.S.da = false; GGANSICHT.geh('vogel', { ganz: true }); window.__a = GGHINEIN.ankommen(true); 0"); K = [J('EL.kam()')]; n = 0; zu = []
+        while E('GGANSICHT.fliegt') and n < 140:
+            steps(1); n += 1; K.append(J('EL.kam()'))
+            if n in (10, 44, 66, 80): bild(f'w_ankommen_{n}')
+            if n == 20: time.sleep(0.7); zu = J('EL.drueber()')
+        steps(4); time.sleep(1.4); steps(2); end = J('EL.kam()'); D = [math.dist(K[i]['p'], K[i + 1]['p']) for i in range(len(K) - 1)]
+        ck('the first time one comes in by the gate at eye height, then rises over the garden', E('window.__a') is True and K[1]['p'][2] < 4 and 70 < n < 120 and max(D) < 3.5 and math.dist(end['p'], ref['p']) < 0.05, json.dumps([n * 0.05, K[1]['p'], round(max(D), 2), end['p'], ref['p']]))
+        ck('… the tools come to hand only up there', bool(zu) and zu['anteil'] == 0 and J('EL.drueber()')['anteil'] > 0.05 and not E('document.body.dataset.ankommen'), json.dumps([zu, J('EL.drueber()')]))
+        lib.page_shot(pg, OUT, 'w_da')
 
     # ---------------- the sound ----------------
     def ton():

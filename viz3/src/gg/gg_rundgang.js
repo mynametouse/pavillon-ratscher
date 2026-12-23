@@ -498,7 +498,8 @@ export const GGRUNDGANG = (() => {
     GGVTASTEN.runter = V.tasten;
     CAM3.want = V.want;
     CAM3.cur = CAM3.d;
-    document.body.dataset.rundgang = '';
+    document.body.dataset.rundgang = '2';
+    setTimeout(() => document.body.dataset.rundgang === '2' && (document.body.dataset.rundgang = ''), 600);
     el.wand.hidden = true;
     el.wand.classList.remove('ende', 'wach');
     safe(() => GGABEND.alle(null));
