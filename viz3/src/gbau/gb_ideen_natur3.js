@@ -234,10 +234,12 @@ export const GBIDNATUR3 = X => {
     },
     korb: {
       r: [2.7, 2.5],
+      wand: 0.72, // (room for the deck chairs before it)
       feuer: ['feuerkorb', 'feuerschale', 'lagerfeuer'],
       sitze: [
-        [150, ['liegestuhl', 'gartenstuhl']],
-        [210, ['liegestuhl', 'gartenstuhl']],
+        // (v25-sinn: a deck chair is 1.3 m long and of cloth – its foot end stood 90 cm beside the flames)
+        [150, ['liegestuhl', 'gartenstuhl'], { weiter: 0.45, spiel: 0.2 }],
+        [210, ['liegestuhl', 'gartenstuhl'], { weiter: 0.45, spiel: 0.2 }],
         [90, ['stammbank', 'bank'], { auf: [[['kissen-decke'], -0.45, 0, 0, 'sitz']] }],
         [270, ['stammbank', 'bank']],
       ],
@@ -289,13 +291,13 @@ export const GBIDNATUR3 = X => {
         m,
         her + 118,
         her + 242,
-        r + 0.42,
+        r + (ART.wand || 0.42),
         { mauer: 'sitz', stein: 'sand', wuchs: 'etwas', h: 0.45 },
         st
       );
       const S = [];
       for (const [a, ids, q] of ART.sitze) {
-        const z = ring(m, her + a, rs),
+        const z = ring(m, her + a, rs + ((q && q.weiter) || 0)),
           s = ding(W, ids, z[0], z[1], m, Object.assign({ st, spiel: 0.4 }, q));
         if (s) S.push(s);
       }

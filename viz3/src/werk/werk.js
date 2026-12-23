@@ -3576,10 +3576,11 @@ export const WERK = (() => {
   function applyPhase(ph, platz) {
     for (const S of Object.values(ST)) {
       const k = ph === 0 ? STUECK[S.key] : null,
-        fort = !!k && !!WORKS.stk.get(k)?.weg;
+        P = k ? WORKS.stk.get(k) : null,
+        fort = !!P && P.weg && !P.ers; // (put away, and no other of its kind in the draft)
       S.at = beim(S.AT[ph], k);
       if (k) S.at[2] += WORKS.ort(0, 0, k).dz; // (a bench of another height)
-      S.op = fort ? null : beim(S.OP[ph], k);
+      S.op = fort ? null : P && P.ers && P.ers.op ? [...P.ers.op, S.OP[ph][2]] : beim(S.OP[ph], k);
       S.name = S.NAME[ph];
       S.hold.position.copy(V(S.at[0], S.at[1], S.at[2]));
       S.base = S.hold.position.clone();
@@ -3589,8 +3590,18 @@ export const WERK = (() => {
     // (the stock lies on the lower shelf of the white bench, the finished boards on the shelf on the wall)
     RACK.op = beim(RACK.OP[ph], ph === 0 ? 'bank-weiss' : null);
     WORKS.mit(RACK.hold, 'bank-weiss');
-    SHELF.op = SHELF.OP[ph];
-    PSA.op = PSA.OP[ph];
+    // … without the lean-to there is no wall: the boards stand on the bench, the gear lies in the chest of drawers
+    const wand = ph !== 0 || !BUILD.werkstatt?.weg;
+    SHELF.op = wand ? SHELF.OP[ph] : beim([-2.45, -39.5, 1.1], 'bank-weiss');
+    PSA.op = wand ? PSA.OP[ph] : beim([-1.17, -39.5, 1], 'schubladen');
+    if (wand) {
+      SHELF.hold.position.set(0, 0, 0);
+      SHELF.hold.rotation.y = 0;
+      SHELF.hold.visible = true;
+    } else {
+      WORKS.mit(SHELF.hold, 'bank-weiss');
+      SHELF.hold.position.y += WORKS.ort(0, 0, 'bank-weiss').dz - 0.66;
+    }
     GL.hold.position.copy(ST.glue.hold.position);
     GL.hold.rotation.y = ST.glue.hold.rotation.y;
     TENT.dish.visible = !!ST.tent.op && TENT.amm > 0.02;

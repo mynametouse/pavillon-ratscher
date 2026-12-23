@@ -27,6 +27,8 @@ Falko: „Achte auch auf die Menüführung, dass keine Menüs im Weg sind oder i
    dann Zeichen statt Wörter, und ein Fenster und die Eigenschaften teilen sich einen Platz. Am Handy ist nichts anders.
 
 9. **Im Plan** weichen die Namen der Häuser den Maßschildern des gewählten Dings; ist es im Bild klein, trägt es nicht mehr Name und Maße übereinander.
+   Zeigt der Plan den ganzen Garten, rückt er neben ein Fenster, das aufgeht („Plan & Listen“, Projekte, Versorgung …), und wieder zurück. Ein Plan, den man selbst
+   verschoben oder vergrößert hat, bleibt stehen, und beim Auswählen rückt nie etwas unter dem Zeiger weg.
 10. Beim ersten Gang zu Fuß sagt eine Zeile, welche Tasten man braucht; die Einführung des Spiels („Menü oben rechts …“) bleibt aus dem Gartenplaner.
 
 ## Technik
@@ -38,6 +40,7 @@ Falko: „Achte auch auf die Menüführung, dass keine Menüs im Weg sind oder i
 | `gg/gg_nur.js` (GGNUR) | „Nur der Garten“ und das Zurücktreten (`body[data-ggnur]`, `body[data-ggweg]` = `zieht`, `setzt`, `regelt`) |
 | `gg/gg_schild.js` (GGSCHILD) | das Schild im freien Blick: ein Strahl, wenn der Zeiger 0,2 s ruht, sonst nichts |
 | `gg/gg_amding.js` (GGAMDING) | die vier Knöpfe am gewählten Ding, nur solange die Eigenschaften nicht zu sehen sind |
+| `gg/gg_rueck.js` (GGRUECK) | der Plan mit dem ganzen Garten rückt in die freie Mitte (Ereignis `gg:seiten`; Ränder aus `GGFENSTER.neben()`, auch für `GG.planRahmen`) |
 | `modus/modus_garten_rein.js`, `modus/modus_garten.js` (MODGARTEN) | „Weitermachen“: liest die gespeicherten Pläne, bevor das Modell steht; macht das kleine Bild 6 s nach der letzten Änderung, höchstens alle 45 s |
 | `shell/css/gg_menue.css` | eine Regel blendet alles aus, auch was später dazukommt; Klasse `gg-fenster` für neue Fenster |
 
@@ -64,6 +67,7 @@ Bild für die Startseite ist ein zusätzlich gezeichnetes Bild, höchstens alle 
 
 - `viz3/test/unit/natur_menue.test.mjs`: die Regeln.
 - `viz3/test/natur_menue.py`: Startseite mit eigenem Entwurf (`start`), „Nur der Garten“ (`nur`), jedes Fenster geöffnet, gemessen und mit Esc geschlossen
-  (`fenster`), Zurücktreten und Ausweichen (`weg`), zu Fuß (`fuss`), schmale Fenster (`schmal`).
+  (`fenster`), Zurücktreten und Ausweichen (`weg`), zu Fuß (`fuss`), schmale Fenster (`schmal`), was aus den Eigenschaften aufgeht (`ding`: Härtetest, Zuschauen,
+  Selbst bauen, Baukasten), die ersten zwei Minuten (`einstieg`), drei fertige Gärten bei Tag, am Abend und im Winter (`schau`).
 - Geändert, weil sich das Verhalten bewusst ändert: `modus.py` (der Modus beginnt nicht mehr beim Pavillon), `garten_rahmen.py` (G gehört dem Rahmen, acht Regale),
   `garten_ansicht_gg.py` (der kleine Plan ist kleiner), `lib.regal` (öffnet eine eingeklappte Bibliothek zuerst).

@@ -148,7 +148,7 @@ export function tueren(B, K) {
     if (zw !== m && d !== B.doors[0]) continue;
     for (const [name, y0, y1] of [
       ['vor', d.y + 0.08, d.y + 1.1],
-      ['hinter', d.y - 0.62, d.y - 0.12],
+      ['hinter', d.y - 0.52, d.y - 0.12],
     ]) {
       const T = quader(zw - br, zw + br, y0, y1, d.z0 + 0.28, d.z0 + 1.8),
         im = K.filter(k => !RAHMEN.test(k.p.bt || '') && !weich(k) && kreuzt(k.box, T.box, 0) && nah(k, T, 0)).filter(
@@ -179,7 +179,8 @@ export function tueren(B, K) {
 }
 // ---------------------------------------------------------------- gutters ----------------------------------------------------------------
 export function rinnen(K) {
-  const R = K.filter(k => /Dachrinne|^Rinne/.test(k.p.bt || '') && groesse(k.box) > 0.5),
+  // (one at a roof – not the chute the apples roll down)
+  const R = K.filter(k => /Dachrinne|^Rinne/.test(k.p.bt || '') && groesse(k.box) > 0.5 && k.box[5] > 1.2),
     F = K.filter(k => /Fallrohr/.test(k.p.bt || '') || (/Regentonne/.test(k.p.bt || '') && k.p.m === 'zink')),
     T = K.filter(
       k =>
@@ -310,9 +311,12 @@ export function stufen(B, K) {
     m = d.x + (d.dir * d.w) / 2,
     // what one may step on before the door – or anywhere, when stairs lead up to a deck first: flat tops, wide enough for a foot
     treppe = K.some(k => /Treppe|Leiter|Sprosse|Tritt$/.test(k.p.bt || '')),
+    vor = (B.o || {}).veranda > 0, // a porch has its step where it likes
     S = K.filter(
       k =>
-        (treppe || (k.box[3] > d.y - 0.1 && k.box[2] < d.y + 2.6 && k.box[0] < m + 0.35 && k.box[1] > m - 0.35)) &&
+        (treppe ||
+          vor ||
+          (k.box[3] > d.y - 0.1 && k.box[2] < d.y + 2.6 && k.box[0] < m + 0.35 && k.box[1] > m - 0.35)) &&
         k.box[5] < zf + 0.05 &&
         (/Treppe|Sprosse|Leiter/.test(k.p.bt || '') || (k.box[3] - k.box[2] > 0.16 && k.box[1] - k.box[0] > 0.3))
     )
