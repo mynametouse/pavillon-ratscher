@@ -109,26 +109,34 @@ export const GBHIRN3D = (() => {
     return true;
   }
   // words burnt into a board: dark brown, scorched at their edges, nothing round them
-  function worte() {
-    const c = document.createElement('canvas');
-    c.width = 512;
-    c.height = 256;
+  let gemalt = 0;
+  function worte(alt) {
+    if (alt && gemalt === GBHIRN.WORTE.length) return null;
+    const c = alt ? alt.image : document.createElement('canvas');
+    if (!alt) c.width = c.height = 1024;
     const q = c.getContext('2d');
     q.textAlign = 'center';
     q.textBaseline = 'middle';
     q.font = '600 50px Georgia, "Times New Roman", serif';
     GBHIRN.WORTE.forEach((t, i) => {
+      if (alt && i < gemalt) return;
       q.shadowColor = 'rgba(60,30,10,0.8)';
       q.shadowBlur = 5;
       q.fillStyle = '#23150c';
-      q.fillText(t, 256, i * 64 + 33);
+      q.fillText(t, i % 2 ? 768 : 256, (i >> 1) * 64 + 33, 490);
     });
+    gemalt = GBHIRN.WORTE.length;
+    if (alt) {
+      alt.needsUpdate = true;
+      return null;
+    }
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = ANISO;
     // (settings as gb_karten.js material(): the same program)
     return plain({ map: t, alphaTest: 0.45, roughness: 0.95, metalness: 0, envMapIntensity: 0.6 });
   }
+  GBHIRN.beiWort(() => MAT.has('hirn_wort_x_x') && worte(MAT.get('hirn_wort_x_x').map));
   function bild(blick, art, grau = false, n = 192) {
     const c = document.createElement('canvas');
     c.width = c.height = n;

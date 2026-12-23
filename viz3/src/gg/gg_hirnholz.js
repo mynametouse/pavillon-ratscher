@@ -10,6 +10,8 @@ import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBAU } from '../gbau/gb_modus.js';
+import { GBMASSE } from '../gbau/gb_masse.js';
+import { GPLAN } from '../gplan/gplan.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBBAU } from '../gbau/gb_bau.js';
 import { GBHIRNBILD } from '../gbau/gb_hirn_bild.js';
@@ -117,6 +119,89 @@ export const GGHIRN = (() => {
       (hof ? `<p class="gg-note ok"><span>Im Holzlager liegt ein passender Stamm, ${de(hof.L)} m lang.</span></p>` : '')
     );
   }
+  // ---------------- the signpost: its words and where its boards point ----------------
+  const RICHTUNG = ['Osten', 'Nordosten', 'Norden', 'Nordwesten', 'Westen', 'Südwesten', 'Süden', 'Südosten'],
+    wegw = s => {
+      const it = item(s);
+      return it && it.typ === 'wegweiser' ? it : null;
+    },
+    schilder = it => (GBKAT.opts(it.typ, it.o).schilder || HIRNHOLZ.SCHILDER).map(e => Object.assign({}, e));
+  // what stands in the garden, the nearest first: a building of today, a planned thing → { key, name, x, y }
+  function ziele(it) {
+    const L = [],
+      mitte = P => [P.reduce((s, p) => s + p[0], 0) / P.length, P.reduce((s, p) => s + p[1], 0) / P.length],
+      st = GPLAN.site ? GPLAN.site() : null;
+    // (a building may consist of several bodies: one goal, in the middle of them)
+    const H = new Map();
+    for (const b of (st && st.buildings) || [])
+      if (b.foot && b.foot.length > 2) H.set(b.name, { P: [...((H.get(b.name) || {}).P || []), ...b.foot], g: b.g });
+    for (const [name, { P, g }] of H) {
+      const m = mitte(P);
+      L.push({ key: 'h:' + name, name, zu: GBMASSE.zu(name, g || GBMASSE.genus('', name)), x: m[0], y: m[1] });
+    }
+    for (const q of GBAU.state.items) {
+      const B = q.id !== it.id && GBAU.built(q);
+      if (!B) continue;
+      const name = GBMASSE.kurz(B.facts.name);
+      L.push({ key: 'i:' + q.id, name, zu: GBMASSE.zu(name, GBMASSE.genus(q.typ, B.facts.name)), x: q.x, y: q.y });
+    }
+    const weit = z => Math.hypot(z.x - it.x, z.y - it.y);
+    return L.filter(z => weit(z) > 1)
+      .sort((a, b) => weit(a) - weit(b))
+      .slice(0, 24);
+  }
+  // the thing is turned by az (gb_3d.js: az 90 as built), so its own angle is the one on the ground plus az − 90
+  const eigen = (it, w) => ((Math.round(w + it.az - 90) % 360) + 360) % 360,
+    amBoden = (it, w) => (((w - it.az + 90) % 360) + 360) % 360;
+  function wegTeil(s) {
+    const it = wegw(s);
+    if (!it) return '';
+    const { esc } = GG,
+      S6 = schilder(it),
+      Z = ziele(it);
+    return (
+      S6.map((e, i) => {
+        const w = amBoden(it, e.w),
+          hin = Z.find(
+            z => Math.abs((((((Math.atan2(z.y - it.y, z.x - it.x) * 180) / Math.PI - w) % 360) + 540) % 360) - 180) < 1
+          );
+        return (
+          `<div class="gg-weg"><input type="text" maxlength="14" data-weg="${i}" value="${esc(e.t)}" placeholder="Wort" aria-label="Wort auf Schild ${i + 1}" autocomplete="off">` +
+          `<select data-wegz="${i}" aria-label="Schild ${i + 1} zeigt zu"><option value="">${hin ? 'woandershin' : 'nach ' + RICHTUNG[Math.round(w / 45) % 8]}</option>${Z.map(z => `<option value="${esc(z.key)}"${z === hin ? ' selected' : ''}>${esc(z.zu)}</option>`).join('')}</select>` +
+          `<button type="button" class="gg-sq sm" data-wegd="${i}" title="Ein Stück weiter drehen" aria-label="Schild ${i + 1} drehen">↺</button>` +
+          `<button type="button" class="gg-sq sm" data-wegx="${i}" title="Schild abnehmen" aria-label="Schild ${i + 1} abnehmen"${S6.length < 2 ? ' disabled' : ''}>×</button></div>`
+        );
+      }).join('') +
+      (S6.length < 6 ? '<button type="button" class="gg-btn sm" data-wegn="1">Noch ein Schild</button>' : '')
+    );
+  }
+  function wegKlick(t, s) {
+    const it = wegw(s),
+      b = t.closest('button');
+    if (!it || !b) return;
+    const L = schilder(it),
+      d = b.dataset;
+    if (d.wegd != null) L[+d.wegd].w += 15;
+    else if (d.wegx != null) L.splice(+d.wegx, 1);
+    else if (d.wegn != null) L.push({ t: '', w: L[L.length - 1].w + 75 });
+    else return;
+    GBAU.setze(it.id, { schilder: L });
+    GG.neu();
+  }
+  function wegEin(t, s) {
+    const it = wegw(s);
+    if (!it) return;
+    const L = schilder(it);
+    if (t.dataset.weg != null) L[+t.dataset.weg].t = t.value;
+    else if (t.dataset.wegz != null) {
+      const z = ziele(it).find(q => q.key === t.value);
+      if (!z) return;
+      const e = L[+t.dataset.wegz];
+      e.w = eigen(it, (Math.atan2(z.y - it.y, z.x - it.x) * 180) / Math.PI);
+      if (!e.t && z.name.length <= 14) e.t = z.name; // an empty board gets the name at once
+    } else return;
+    GBAU.setze(it.id, { schilder: L });
+  }
   // ---------------- the glowing trunk after sunset: its slits warm, the nearest one with one of the garden's lent lights ----------------
   const dunkel = () => {
     const N = window.DN;
@@ -189,7 +274,25 @@ export const GGHIRN = (() => {
           };
         }),
     });
-    if (G.eigenschaften && G.eigenschaften.teil)
+    if (G.eigenschaften && G.eigenschaften.teil) {
+      G.eigenschaften.teil({
+        id: 'wegweiser',
+        order: 14,
+        fuer: s => !!wegw(s),
+        falt: {
+          name: 'Schilder',
+          wert: s =>
+            wegw(s)
+              ? schilder(wegw(s))
+                  .map(e => e.t || '…')
+                  .join(', ')
+              : '',
+          offen: true,
+        },
+        html: wegTeil,
+        klick: wegKlick,
+        eingabe: wegEin,
+      });
       G.eigenschaften.teil({
         id: 'stamm',
         order: 27,
@@ -204,6 +307,7 @@ export const GGHIRN = (() => {
         },
         html: teil,
       });
+    }
   });
   return { S, setze, reicht, kopf: () => (GG ? kopf() : ''), D, L };
 })();

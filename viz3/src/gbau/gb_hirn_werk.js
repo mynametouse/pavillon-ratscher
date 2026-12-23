@@ -759,18 +759,22 @@ export const GBHIRNWERK = (() => {
       ],
       annahmen: ['Kabel, Netzteil und Gewindestange sind nicht gezeichnet.'],
     }),
-    wegweiser: (o, I) => ({
+    wegweiser: (
+      o,
+      I,
+      bretter = q => ((q = q.schilder ? q.schilder.length : 4), q === 1 ? '1 Brett' : q + ' Bretter')
+    ) => ({
       platz: S(
         'Schälen, Bretter sägen, Worte brennen',
         holen(
           I,
-          `Das Stämmchen schälen und ${m(o.h + 0.7)} lang lassen. Aus einem Ast vier Bretter mit Baumkante sägen, vorn spitz zuschneiden und die Worte mit dem Brennkolben einbrennen.`
+          `Das Stämmchen schälen und ${m(o.h + 0.7)} lang lassen. Aus einem Ast ${bretter(o)} mit Baumkante sägen, vorn spitz zuschneiden und die Worte mit dem Brennkolben einbrennen.`
         ),
         'Die Buchstaben sind aus fünf Schritten zu lesen.',
         'Die Worte aufmalen. Nach drei Sommern steht dort nichts mehr.',
         'Beim Brennen draußen arbeiten, der Rauch beißt.',
         ['Zieheisen', 'Handsäge', 'Brennkolben', BAND],
-        ['4 Bretter 2,6 cm']
+        [`${bretter(o)}, 2,6 cm stark`]
       ),
       schritte: [
         {
@@ -817,11 +821,11 @@ export const GBHIRNWERK = (() => {
           text: S(
             'Die Schilder ausrichten',
             'An den richtigen Stellen den Pfosten flach anstemmen, damit das Brett anliegt. Jedes in die Richtung drehen, in die es zeigt, und mit zwei Schrauben aus Edelstahl befestigen.',
-            'Losgehen, wohin „Bach“ zeigt. Man kommt am Bach an.',
+            'Losgehen, wohin ein Schild zeigt. Man kommt dort an.',
             'Nur eine Schraube nehmen. Der Wind stellt die Schilder jeden Herbst um.',
             '',
             [AS, 'Stechbeitel'],
-            ['8 Schrauben 6 × 120, Edelstahl']
+            [`${2 * (o.schilder ? o.schilder.length : 4)} Schrauben 6 × 120, Edelstahl`]
           ),
         },
       ],

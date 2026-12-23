@@ -4,6 +4,7 @@
 #   dinge    every thing stands there: built without an error, wood in its own materials, no new shader program after the first one, what it costs
 #   boden    a way of slices and one of wooden paving, the place with split robinia; no lawn inside
 #   bauen    „Zuschauen“ at the bench runs to its end
+#   schild   the signpost: own words, a board turned towards a building
 #   nacht    the glowing trunk after sunset
 #   bilder   pictures to look at, out/natur_hirnholz/
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9215 --serve natur_hirnholz            (some: natur_hirnholz:regal+dinge)
@@ -172,6 +173,29 @@ with lib.browser() as b:
         steps(3)
         E("leer()")
 
+    def schild():
+        E("leer()")
+        i = setz('wegweiser')
+        E(f"GG.waehle('bau', {i})")
+        steps(2)
+        raf(3)
+        Z = J("[...document.querySelector('[data-wegz=\"0\"]').options].map(o => o.textContent)")
+        ck('a board can point to every building, each once', 'zum Bungalow' in Z and len(set(Z)) == len(Z), Z)
+        pg.select_option('[data-wegz="0"]', label='zum Bungalow')
+        steps(2)
+        raf(3)
+        w = J("(() => { const it = GBAU.state.items[0], P = GPLAN.site().buildings.filter(b => b.name === 'Bungalow').flatMap(b => b.foot), x = P.reduce((s, p) => s + p[0], 0) / P.length, y = P.reduce((s, p) => s + p[1], 0) / P.length; return ((it.o.schilder[0].w - it.az + 90 - Math.atan2(y - it.y, x - it.x) * 180 / Math.PI) % 360 + 540) % 360 - 180; })()")
+        ck('and then does', abs(w) < 1, w)
+        dunkel = lambda: J("(() => { const c = GBHIRN3D.mat('hirn_wort_x_x').map.image, d = c.getContext('2d').getImageData(0, 0, 1024, 1024).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++; return n; })()")
+        a = dunkel()
+        pg.fill('[data-weg="1"]', 'Süße Ecke')
+        pg.keyboard.press('Tab')
+        steps(2)
+        raf(3)
+        ck('an own word is burnt in', J("GBAU.state.items[0].o.schilder[1].t") == 'Süße Ecke' and dunkel() > a, [a, dunkel()])
+        E("GG.waehle(null)")
+        schau('schilder', 2.4, 1.75, 185, 1.4)
+
     def nacht():
         E("leer()")
         setz('stammlampe')
@@ -196,7 +220,7 @@ with lib.browser() as b:
             schau('ding_' + t, d, h, 185, z)
         E("leer()")
 
-    for name, fn in [('regal', regal), ('dinge', dinge), ('boden', boden), ('bauen', bauen), ('nacht', nacht), ('bilder', bilder)]:
+    for name, fn in [('regal', regal), ('dinge', dinge), ('boden', boden), ('bauen', bauen), ('schild', schild), ('nacht', nacht), ('bilder', bilder)]:
         teil(name, fn)
     ck.errors(errs)
     ck.done()

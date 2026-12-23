@@ -948,11 +948,36 @@ export const GBHIRN = (() => {
 
   // the words of a signpost: where each stands in the picture painted by gb_hirn3d.js (four rows of 512 × 64, breit: width by height)
   const WORTE = ['Bach', 'Wald', 'Werkstatt', 'Feuer'];
+  // … each a strip of 512 × 64 of one picture of 1024 × 1024 (gb_hirn3d.js paints it, and again when a word came in); no room left: null
+  let gemerkt = null; // told when a word is new
   function wort(t) {
-    const i = Math.max(0, WORTE.indexOf(t)),
-      b = Math.min(1, (t.length * 34 + 30) / 512);
-    return { u0: 0.5 - b / 2, u1: 0.5 + b / 2, v0: 1 - (i + 1) / 4, v1: 1 - i / 4, breit: (b * 512) / 64 };
+    let i = WORTE.indexOf(t);
+    if (i < 0 && WORTE.length < 32) {
+      i = WORTE.push(t) - 1;
+      if (gemerkt) gemerkt();
+    }
+    if (i < 0) return null;
+    const b = Math.min(1, (t.length * 34 + 30) / 512) / 2,
+      u = i % 2 ? 0.75 : 0.25,
+      z = i >> 1;
+    return { u0: u - b / 2, u1: u + b / 2, v0: 1 - (z + 1) / 16, v1: 1 - z / 16, breit: (b * 1024) / 64 };
   }
-  return { WORTE, wort, bunt, kit, sec, rahmen, von, beule, key, belag, palisade, puzzle, inhalt, pt };
+  return {
+    WORTE,
+    wort,
+    beiWort: f => (gemerkt = f),
+    bunt,
+    kit,
+    sec,
+    rahmen,
+    von,
+    beule,
+    key,
+    belag,
+    palisade,
+    puzzle,
+    inhalt,
+    pt,
+  };
 })();
 if (typeof window !== 'undefined') window.GBHIRN = GBHIRN;

@@ -1353,6 +1353,26 @@ export const HIRNHOLZ = (() => {
     return B;
   };
   // ---- a signpost ----
+  // the signpost's boards: { t: the word burnt in, w: where it points, degrees anticlockwise in the thing's own frame } (gg/gg_hirnholz.js changes them)
+  const SCHILDER = [
+      { t: 'Bach', w: 28 },
+      { t: 'Wald', w: 205 },
+      { t: 'Werkstatt', w: 318 },
+      { t: 'Feuer', w: 118 },
+    ],
+    ZAHLWORT = ['keine', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs'];
+  // from a saved plan: at most six boards, plain letters, whole degrees
+  const schilderOk = L =>
+    L.filter(e => e && typeof e.t === 'string' && Number.isFinite(e.w))
+      .slice(0, 6)
+      .map(e => ({
+        t: e.t
+          .replace(/[^\p{L}\p{N} .,!?&’'–-]/gu, '')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 14),
+        w: ((Math.round(e.w) % 360) + 360) % 360,
+      }));
   KLEIN.wegweiser = (K, T0, o, B) => {
     const H = kk(K, o, 37),
       h = o.h;
@@ -1368,15 +1388,12 @@ export const HIRNHOLZ = (() => {
       ]),
       k: 7,
     });
-    const BR = [
-      ['Bach', 28, 0.72],
-      ['Wald', 205, 0.66],
-      ['Werkstatt', 318, 0.82],
-      ['Feuer', 118, 0.62],
-    ];
-    BR.forEach(([text, w, l], i) => {
-      const z = h - 0.2 - i * 0.23;
-      if (z < 0.5) return;
+    const BR = o.schilder || SCHILDER;
+    BR.forEach(({ t: text, w }, i) => {
+      // (as long as its word asks)
+      const l = 0.5 + 0.036 * Math.max(3, text.length);
+      const z = h - 0.2 - i * (BR.length > 4 ? 0.19 : 0.23);
+      if (z < 0.4) return;
       H.teil('Schild', i, 2);
       const a = (w * Math.PI) / 180,
         u = [Math.cos(a), Math.sin(a), 0],
@@ -1408,8 +1425,9 @@ export const HIRNHOLZ = (() => {
       });
       H.fertig();
       // the word, burnt into both sides (its picture: gb_hirn3d.js)
-      const T = GBHIRN.wort(text),
-        hh = 0.075,
+      const T = text ? GBHIRN.wort(text) : null;
+      if (!T) return;
+      const hh = 0.075,
         ww = hh * T.breit;
       for (const q of [1, -1]) {
         const pos = [],
@@ -1454,7 +1472,11 @@ export const HIRNHOLZ = (() => {
       o.holzart,
       [
         { d: 14, l: r1(h + 0.7), was: 'ein Stämmchen, 70 cm davon im Boden' },
-        { d: 25, l: 0.9, was: 'vier Bretter mit Baumkante' },
+        {
+          d: 25,
+          l: 0.9,
+          was: BR.length === 1 ? 'ein Brett mit Baumkante' : ZAHLWORT[BR.length] + ' Bretter mit Baumkante',
+        },
       ],
       {
         cm: 2.6,
@@ -2759,7 +2781,7 @@ export const HIRNHOLZ = (() => {
       T(
         'wegweiser',
         'Wegweiser',
-        'Ein geschältes Stämmchen mit vier Brettern, die Worte eingebrannt.',
+        'Ein geschältes Stämmchen mit bis zu sechs Brettern, deine eigenen Worte eingebrannt.',
         1.3,
         1.3,
         1.9,
@@ -2769,7 +2791,12 @@ export const HIRNHOLZ = (() => {
           ['niedrig', 1.3, 1.3, 1.5],
           ['mittel', 1.3, 1.3, 1.9],
           ['hoch', 1.3, 1.3, 2.3],
-        ]
+        ],
+        {
+          rein: (o, r) => {
+            if (Array.isArray(o.schilder)) r.schilder = schilderOk(o.schilder);
+          },
+        }
       ),
       {
         id: 'hirnplatz',
@@ -2826,6 +2853,7 @@ export const HIRNHOLZ = (() => {
     reihe,
     TYPEN: ['hirnkueche', 'hirnkueche-ecke', 'hirnkueche-bogen', 'kuechenmodul', ...Object.keys(KLEIN)],
     GRUPPE: G,
+    SCHILDER,
   };
 })();
 if (typeof window !== 'undefined') window.HIRNHOLZ = HIRNHOLZ;

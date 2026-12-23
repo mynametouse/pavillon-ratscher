@@ -194,3 +194,20 @@ test('kitchen modules set beside each other close up by themselves', async () =>
   const r = GBMASSE.raste(b, b.x, b.y, [a, b], null, {});
   assert.ok(Math.abs(r.x - 0.9) < 0.011 && Math.abs(r.y) < 0.011, JSON.stringify([r.x, r.y]));
 });
+
+test('the signpost: own words, up to six boards, only plain letters', () => {
+  const o = { schilder: [{ t: ' Omas  <b>Bank</b> ', w: -30 }, { t: 'Süße Ecke', w: 400.4 }, { t: 'x', w: NaN }, null, { t: '', w: 1 }] },
+    B = GBBAU.build('wegweiser', o),
+    S = GBKAT.opts('wegweiser', o).schilder;
+  assert.deepEqual(S, [{ t: 'Omas bBankb', w: 330 }, { t: 'Süße Ecke', w: 40 }, { t: '', w: 1 }]);
+  const worte = B.parts.filter(p => p.m === 'hirn_wort_x_x').reduce((s, p) => s + p.tri.length / 3, 0);
+  assert.equal(worte, 2 * 2 * 2, 'two words, each on both sides; an empty board stays empty');
+  assert.ok(GBHIRN.WORTE.includes('Süße Ecke'));
+  const u = GBHIRN.WORTE.map(t => GBHIRN.wort(t));
+  for (const [i, a] of u.entries()) {
+    assert.ok(a.u0 >= 0 && a.u1 <= 1 && a.v0 >= 0 && a.v1 <= 1);
+    for (const b of u.slice(0, i)) assert.ok(a.v0 >= b.v1 || a.v1 <= b.v0 || a.u0 >= b.u1 || a.u1 <= b.u0, 'no word over another');
+  }
+  assert.equal(GBKAT.opts('wegweiser', { schilder: Array(9).fill({ t: 'A', w: 0 }) }).schilder.length, 6);
+  assert.equal(GBBAU.build('wegweiser', {}).extra.stamm[1].was, 'vier Bretter mit Baumkante');
+});

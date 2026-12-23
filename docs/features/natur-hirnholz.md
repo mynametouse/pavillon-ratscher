@@ -60,6 +60,7 @@ Eigener Chat `hirnholz`, Nacht 22./23.12.2026 (Auftrag `docs/plans/auftraege/nat
 
 - **Kein neues Shader-Programm.** Schnittholz benutzt das vorhandene Programm „Bild mit Farbe je Punkt“, Rinde das der Rinde, die eingebrannten Worte das der Pflanzenkarten.
 - Küchenmodule rasten beim Anreihen von selbst aneinander ein (gemessen im Test).
+- Wegweiser: bis zu sechs Schilder mit eigenen Worten (14 Zeichen); jedes lässt sich auf ein Gebäude oder ein geplantes Ding richten. Gespeichert als `schilder: [{ t, w }]`, geprüft in `rein` des Typs.
 - Der Tisch mit Hirnholzfeld hat mit dem Bild „Schach“ immer acht mal acht Felder.
 - Bilder: 512 × 512 je Blick, Holz und Zustand, erst wenn das erste Stück davon gebaut wird; 100 bis 330 ms Rechenzeit je Bild, in Stücken von 7 ms zwischen den Bildern.
 - Das Licht der Lampe ist eines der geliehenen Lichter (`KERN.lights.borrow`), nur für die nächste Lampe unter 26 m, nur nach Sonnenuntergang.
@@ -72,7 +73,8 @@ Eigener Chat `hirnholz`, Nacht 22./23.12.2026 (Auftrag `docs/plans/auftraege/nat
 
 ## Noch offen
 
-- Der Wegweiser hat vier feste Worte. Eigene Worte brauchen ein Textfeld.
+- Der Wegweiser zeigt auf die Stelle, an der ein Ziel beim Auswählen stand. Wird es danach verschoben, muss man es neu auswählen.
+- Höchstens 32 verschiedene Worte je Sitzung (sie teilen sich ein Bild), danach bleibt ein Brett leer.
 - „Platz aus Hirnholz“ steht als eigenes Ding im Regal „Stamm“. Kommt `platz-frei` dazu, kann er den Belag mit einem Aufruf von `GBHIRN.belag` anbieten.
 - Stämme im Holzlager des Spiels werden erkannt, aber nicht verbraucht, wenn man ein Möbel baut.
 
