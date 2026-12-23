@@ -4,6 +4,7 @@
 // drafts’ menu (the „+“ beside the letters). One taken back is a new draft: nothing that is there is replaced. Kept as a draft’s file is (gg/gg_datei.js), so
 // that reading one is the same as loading a file – with the garden at its other place, with things only another version knows.
 //   GGSTAENDE.merke()    keep the draft shown → true if it was not kept yet      GGSTAENDE.liste() → [{ t, wann, name, inhalt }], the youngest first
+//   GGSTAENDE.weniger()  the store is full: all but the youngest go → true if there was something to give
 //   GGSTAENDE.hole(t)    → the letter of the new draft or null                    GGSTAENDE.html()  the fold-out for the drafts’ menu
 import { KERN } from '../core/kern.js';
 import { SAVE } from '../core/save.js';
@@ -60,6 +61,14 @@ export const GGSTAENDE = (() => {
     );
     return r.ok ? r.namen[0] : null;
   }
+  // the store is full: only the youngest state stays, or none → true if that made room
+  function weniger() {
+    const L = alle();
+    if (!L.length) return false;
+    if (L.length > 1) return SAVE.set(K, { v: 1, L: L.slice(-1) });
+    SAVE.del(K);
+    return true;
+  }
   function html() {
     const L = liste(),
       voll = !GBAU.ALLE.some(k => !GBAU.draftUsed(k));
@@ -96,6 +105,6 @@ export const GGSTAENDE = (() => {
       true
     );
   });
-  return { merke, liste, hole, html, KEY: K };
+  return { merke, liste, hole, html, weniger, KEY: K };
 })();
 window.GGSTAENDE = GGSTAENDE;

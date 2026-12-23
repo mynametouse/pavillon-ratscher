@@ -704,13 +704,23 @@
       G = 'pav-gplan-v1',
       O = H.plaetze(4),
       text = k => localStorage.getItem(k),
-      // the other window writes: into the store, and this one is told
-      dort =
-        H.dort ||
-        (async (k, s) => {
+      // the other window writes into the store, and this one is told – in a real browser by the browser itself: a frame is a window, too
+      dort = async (k, s) => {
+        if (window.NACHBAU) {
           localStorage.setItem(k, s);
           window.dispatchEvent(Object.assign(new Event('storage'), { key: k, newValue: s, storageArea: localStorage }));
-        }),
+          return;
+        }
+        let f = H.q('#haerte-fenster');
+        if (!f) {
+          f = document.createElement('iframe');
+          f.id = 'haerte-fenster';
+          f.hidden = true;
+          document.body.appendChild(f);
+          await H.warte(100);
+        }
+        f.contentWindow.localStorage.setItem(k, s);
+      },
       ids = () => GBAU.state.items.map(it => it.typ + it.id).join(' ');
     await H.neuAnfang();
     H.tu('eine Laube und eine Bank hier');
@@ -801,6 +811,27 @@
       zeile('zurück als Entwurf ' + GBAU.state.entw.cur + ' „' + GBAU.draftName(GBAU.state.entw.cur) + '“');
       if (GGSTAENDE.merke()) H.fund('Derselbe Stand wird zweimal aufgehoben', GGSTAENDE.liste().length);
     }
+    // the store is full: the earlier states give way, then it is said – once
+    H.tu('der Speicher ist voll');
+    const wo = Object.prototype.hasOwnProperty.call(localStorage, 'setItem') ? localStorage : Storage.prototype,
+      setItem = wo.setItem,
+      n0 = H.KONS.length;
+    H.gesagt().length = 0;
+    wo.setItem = function () {
+      throw new Error('QuotaExceededError');
+    };
+    GBAU.add('gartenbank', O[3][0], O[3][1], {});
+    await H.ruhe(2);
+    const satz = H.gesagt().filter(t => /hebt den Plan gerade nicht auf/.test(t));
+    if (!satz.length) H.fund('Der Speicher ist voll, und niemand sagt es', H.gesagt().join(' | '));
+    wo.setItem = setItem;
+    GBAU.add('gartenbank', O[3][0] + 2, O[3][1], {});
+    await H.ruhe(2);
+    if (JSON.parse(text(K)).items.length !== GBAU.state.items.length)
+      H.fund('Danach wird nicht mehr gespeichert', text(K).length);
+    zeile('voller Speicher: ' + (satz[0] || '–'));
+    H.KONS.length = Math.min(H.KONS.length, n0); // (that the store refused is what was asked for)
+    H.extern();
     await H.neuAnfang();
   };
   TEILE.alt = async ({ wahl, zeile }) => {
