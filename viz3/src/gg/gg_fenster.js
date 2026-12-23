@@ -41,6 +41,7 @@ export const GGFENSTER = (() => {
     { id: 'ggsonne', name: 'Sonnenkarte', platz: 'oben', werk: 'sonne' },
     { id: 'ggluft', name: 'Luftbild', platz: 'oben', werk: 'luftbild' },
     { id: 'ggpfade', name: 'Laufwege', platz: 'oben', werk: 'pfade' },
+    { id: 'ggjahr', name: 'Jahr', platz: 'oben', werk: 'jahr' },
   ];
   const POPNAME = {
     listen: 'Plan & Listen',
