@@ -76,6 +76,7 @@ test('sentences: whole, short, plain; what is disputed says it in words', () => 
   const S = [
     ...W.beziehungen.map(b => [b.a + ' → ' + b.b, b.satz]),
     ...alle.filter(q => q[1].satz).map(q => [q[0], q[1].satz]),
+    ...alle.flatMap(([id, w]) => (w.isst || []).filter(q => q.satz).map(q => [id, q.satz])),
     ...Object.entries(W.tiere).flatMap(([k, t]) => [
       [k, t.nuetzt],
       [k, t.satz],
@@ -85,7 +86,7 @@ test('sentences: whole, short, plain; what is disputed says it in words', () => 
   for (const [wo, s] of S) {
     assert.match(s, /^[A-ZÄÖÜ].*[.!]$/, wo + ': ' + s);
     assert.ok(s.length <= 260, `${wo}: ${s.length} characters`);
-    assert.doesNotMatch(s, /undefined|NaN|\bheilt\b|gegen Krebs|™|®/, wo);
+    assert.doesNotMatch(s, /undefined|NaN|\bheilt\b|gegen Krebs|™|®| {2}|den es gibt|garantiert/, wo);
   }
   for (const b of W.beziehungen)
     if (b.beleg === 'umstritten') assert.match(b.satz, /umstritten|nicht belegt/, b.a + ' → ' + b.b);
