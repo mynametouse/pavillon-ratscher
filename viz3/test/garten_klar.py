@@ -7,7 +7,7 @@
 #   garten_klar          the checks – an upper bound of what is visible, every function still reachable, fold-outs remember, the „?“ of
 #                        every view, the panels cover no more of the picture than before
 #   natur-ordnung (23.12.2026; Falko, 22.12.: „versuche aber das Spiel nicht zu überladen“; with V23 two hundred cards, nine buttons and a dozen sections come): the
-#   bounds are tighter than before – seven shelves in one row, the groups of a long one as tiles that are all in sight, one window „Werkzeuge“ for the buttons and
+#   bounds are tighter than before – eight shelves in one row, the groups of a long one as tiles that are all in sight, one window „Werkzeuge“ for the buttons and
 #   tools of the modules, the folded sections of the properties two beside each other. What was reachable stays reachable; the ways changed are named below.
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9082 --serve garten_klar
 import sys, os, time, json
@@ -275,7 +275,7 @@ with lib.browser() as b:
             for f in J("GGORD.FACH.map(f => f.id)"):
                 rest[f'#ggbib .gg-regale [data-fach={f}]'] = 0
             r2 = {q: (0 if E(f"KL.sicht(document.querySelector({json.dumps(q)}))") else -1) for q in rest}
-            ck('bar, library and lever: every button in sight, all seven shelves, and the „?“', all(v == 0 for v in r2.values()), json.dumps({k: v for k, v in r2.items() if v != 0}))
+            ck('bar, library and lever: every button in sight, all eight shelves, and the „?“', all(v == 0 for v in r2.values()), json.dumps({k: v for k, v in r2.items() if v != 0}))
             # natur-ordnung: the buttons and tools that stood in the bar and in a row under the picture (Projekte, Jahre, Vorher | Nachher, Messen, Sonnenkarte, Platz-Finder,
             # Luftbild …) are one click away in the window „Werkzeuge“, each with a sign, its name and one sentence – none is lost, whoever hands one in
             druck('#ggtop [data-gg=werkzeuge]')

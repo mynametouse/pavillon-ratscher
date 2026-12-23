@@ -177,8 +177,8 @@ export const GBLISTE = (() => {
       ].find(e => b.startsWith(e[0]));
       return P ? [r.m2 * P[1], P[2]] : [0, false];
     }
-    if (r.kat === 'Versorgung') return [r.m2 * VSPROD.preis(b), false]; // natur-versorgung
     if (r.kat === 'Garten' && GBUFER.preis(r.bez) != null) return [r.m2 * GBUFER.preis(r.bez), false]; // natur-bach
+    if (r.kat === 'Versorgung') return [r.m2 * VSPROD.preis(b), false]; // natur-versorgung
     if (r.kat === 'Garten') {
       // small things of the garden: [price per unit, is it wood one can saw oneself]
       const P = [

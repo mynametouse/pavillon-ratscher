@@ -4,8 +4,8 @@
 // calls GBWKLEIN.plan(W, K). What the model does not draw (ground sleeves, fleece, a foundation) is said in the text („nicht gezeichnet“).
 import { TIERWERK } from './gb_werk_tierchen.js'; // natur-tierchen
 import { GBWTEXT } from './gb_werk_texte.js';
-import { VSWERK } from '../vs/vs_werk.js'; // natur-versorgung
 import { GBHIRNWERK } from './gb_hirn_werk.js'; // natur-hirnholz
+import { VSWERK } from '../vs/vs_werk.js'; // natur-versorgung
 export const GBWKLEIN = (() => {
   const { S, de, m, cm, zahl, Zahl, kg, m3 } = GBWTEXT;
   const BAND = 'Maßband',
