@@ -91,6 +91,8 @@ export const GB3D = (() => {
     vsw_band: () => P(0x2f5f8a, { roughness: 0.5 }),
     vsw_scheibe: () =>
       P(0x15110d, { roughness: 0.12, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false }), // the pane of a stove
+    vsw_russ: () => P(0x3d342c, { roughness: 1 }), // the lining of a stove that has been burning: sooty, so the flames stand out
+    vsw_kohle: () => P(0x33251b, { roughness: 1 }), // a log in the fire
     vsw_flamme: () => P(0x401a06, { emissive: 0xffa23a, emissiveIntensity: 1.7, roughness: 1 }),
     // natur-waerme end
     ofenstein: () => P(0x7b766f, { roughness: 1 }),
