@@ -103,8 +103,8 @@ export const GGREITER = (() => {
   const TAFEL = {
     entwurf: `Der Garten, wie er geplant ist. ${TASTE} zeigt ihn, wie er heute ist.`,
     vorher: `Der Garten, wie er heute ist. ${TASTE} zeigt wieder deinen Entwurf.`,
-    zonen:
-      '<i class="gg-zonen-f lv1"></i>passt <i class="gg-zonen-f lv2"></i>mit Hinweis <i class="gg-zonen-f lv3"></i>geht nicht. Wähle ein Ding im Garten oder nimm eines aus der Bibliothek.',
+    // (what the colours mean says the legend, as soon as there are any)
+    zonen: 'Wähle ein Ding im Garten oder nimm eines aus der Bibliothek. Der Boden zeigt, wo es passt.',
   };
   function tafel(id) {
     U.tafel = id;
