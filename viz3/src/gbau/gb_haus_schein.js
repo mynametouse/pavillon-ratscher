@@ -4,7 +4,8 @@
 // own lamps and candles (B.licht: { c, k, r } in the building's frame) is worked out once per house, at dusk: every inside face – boards, beds, books –
 // gets at its corners what reaches it (how far, at which slant, what stands before it), and that is laid over the picture as a factor: what is there
 // already – the wood, the cloth, by the little light of the night – times one plus the lamp's light. One draw call per house, a plain material with
-// corner colours; by day it is not drawn at all. B.lichtRaum: { box: [x0, x1, y0, y1, z0, z1] } or { rund: [x, y, r, z0, z1] } – inside it a lamp in
+// corner colours; by day it is not drawn at all. B.lichtRaum: { box: [x0, x1, y0, y1, z0, z1] }, { rund: [x, y, r, z0, z1] } or, for a barrel that lies
+// along y, { tonne: [x, z, r, y0, y1] } – inside it a lamp in
 // the room counts, outside it those outside.
 import * as THREE from 'three';
 import { cam } from '../core/head.js';
@@ -20,6 +21,8 @@ export const HSCHEIN = (() => {
   const FERN = 34; // from here on the small things indoors are left out (metres)
   const KANTE = 0.3; // no edge of a lit triangle longer than this
   const AUS = new Set(['glas', 'leucht', 'papierwand', 'glut', 'dach_glas', 'pflanze', 'heckelaub', 'maschen']);
+  // cloth lets a part of the light through: a tent glows from inside
+  const DURCH = { tuch_natur: 0.3, tuch_sand: 0.22, tuch_oliv: 0.14 };
   let MIT = null,
     OHNE = null;
   function stoffe() {
@@ -55,6 +58,8 @@ export const HSCHEIN = (() => {
     if (!R) return true;
     if (R.rund)
       return Math.hypot(x - R.rund[0], y - R.rund[1]) < R.rund[2] + e && z > R.rund[3] - e && z < R.rund[4] + e;
+    if (R.tonne)
+      return Math.hypot(x - R.tonne[0], z - R.tonne[1]) < R.tonne[2] + e && y > R.tonne[3] - e && y < R.tonne[4] + e;
     const b = R.box;
     return x > b[0] - e && x < b[1] + e && y > b[2] - e && y < b[3] + e && z > b[4] - e && z < b[5] + e;
   };
@@ -109,7 +114,8 @@ export const HSCHEIN = (() => {
         ',' +
         Math.round(n[0] * 4) +
         Math.round(n[1] * 4) +
-        Math.round(n[2] * 4);
+        Math.round(n[2] * 4) +
+        (L === IN ? 'i' : 'o');
       let e = WEISS.get(k);
       if (e !== undefined) return e;
       e = 0;
@@ -129,7 +135,7 @@ export const HSCHEIN = (() => {
       WEISS.set(k, e);
       return e;
     };
-    const setze = (A, n, L) => {
+    const setze = (A, n, L, durch) => {
       // A: three corners; halved at the longest edge until it is short – more finely near a lamp only by this one measure
       const kante = (i, j) => (A[i][0] - A[j][0]) ** 2 + (A[i][1] - A[j][1]) ** 2 + (A[i][2] - A[j][2]) ** 2,
         l = [kante(0, 1), kante(1, 2), kante(2, 0)],
@@ -139,11 +145,12 @@ export const HSCHEIN = (() => {
           b = A[(m + 1) % 3],
           c = A[(m + 2) % 3],
           h = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
-        setze([a, h, c], n, L);
-        setze([h, b, c], n, L);
+        setze([a, h, c], n, L, durch);
+        setze([h, b, c], n, L, durch);
         return;
       }
       const e = A.map(p => licht(p, n, L));
+      if (durch) A.forEach((p, i) => (e[i] += durch * licht(p, [-n[0], -n[1], -n[2]], IN)));
       if (e[0] + e[1] + e[2] < 0.02) return;
       for (let i = 0; i < 3; i++) {
         pos.push(A[i][0], A[i][2], -A[i][1]);
@@ -167,9 +174,11 @@ export const HSCHEIN = (() => {
             (N[i + 1] + N[i + 4] + N[i + 7]) / 3,
           ],
           innen = drin(R, x + n[0] * 0.03, y + n[1] * 0.03, z + n[2] * 0.03, 0),
-          L = innen ? IN : OUT;
-        if (!L.length || !L.some(l => Math.hypot(l.c[0] - x, l.c[1] - y, l.c[2] - z) < l.r + 1)) continue;
-        setze(A, n, L);
+          L = innen ? IN : OUT,
+          nah = Q => Q.some(l => Math.hypot(l.c[0] - x, l.c[1] - y, l.c[2] - z) < l.r + 1),
+          durch = !innen && DURCH[p.m] && nah(IN) ? DURCH[p.m] : 0;
+        if (!durch && !nah(L)) continue;
+        setze(A, n, L, durch);
       }
       g.dispose();
     }

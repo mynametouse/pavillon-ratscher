@@ -124,7 +124,8 @@ export const HTEE = (() => {
       HR = b * Math.tan(o.neig * (Math.PI / 180)),
       prof = t => 0.66 * t + 0.34 * t * t, // the slope: flat at the eaves, steeper towards the ridge
       // a point of the roof: face v | h | l | r, u −1 … 1 along the eaves, t 0 … 1 up to the ridge
-      dach = (f, u, t, dz = 0) => {
+      dach = (f, u, t0, dz = 0) => {
+        const t = Math.min(f === 'l' || f === 'r' ? 0.975 : 1, t0); // (the hips' last hand's breadth lies under the ridge)
         const z = ze + HR * prof(t) + 0.15 * Math.abs(u) ** 5 * (1 - t) ** 3 + dz;
         if (f === 'v' || f === 'h') return [u * (ax + (rl - ax) * t), yc + (f === 'v' ? 1 : -1) * b * (1 - t), z];
         return [(f === 'r' ? 1 : -1) * (ax + (rl - ax) * t), yc + u * b * (1 - t), z];
@@ -289,7 +290,7 @@ export const HTEE = (() => {
     let mD = 0;
     for (const f of ['v', 'h', 'l', 'r']) {
       const l = f === 'v' || f === 'h' ? ax + rl : b,
-        um = f === 'v' || f === 'r'; // (which way ∂u × ∂t points)
+        um = f === 'v' || f === 'l'; // (which way ∂u × ∂t points)
       mD += l * Math.hypot(f === 'v' || f === 'h' ? b : ax - rl, HR);
       H.flaeche('schal', (u, v) => dach(f, u * 2 - 1, v, -0.028), 12, 6, { um, dick: 0.02, uv: (s, t) => [t, s] });
     }
@@ -298,7 +299,7 @@ export const HTEE = (() => {
     const nR = Math.round(Math.hypot(b, HR) / 0.17);
     for (const f of ['v', 'h', 'l', 'r']) {
       const S = H.sammler(),
-        um = f === 'v' || f === 'r';
+        um = f === 'v' || f === 'l';
       for (let k = 0; k < nR; k++)
         // course over course: each lies on the one below and stands a finger's breadth off at its foot
         H.flaeche(

@@ -8,7 +8,7 @@ import { GBLISTE } from '../../src/gbau/gb_liste.js';
 
 // garten-pflanzen (V20s): a plant of a bed (a picture of the bed atlas: middle, height factor, seed) and a hedge's skin of leaf tufts
 const nums = p =>
-  p.t === 'box' ? p.a : p.t === 'plane' ? [...p.a, p.z, p.cell] : p.t === 'prism' ? [p.a0, p.a1, ...p.poly.flat()] : p.t === 'pflanze' ? [...p.c, p.h, p.k] : p.t === 'huelle' ? [...p.a, p.dichte ?? 64, p.k ?? 0] : p.t === 'stein' ? [...p.P.flat(), p.a0, p.a1, ...p.a] : [...p.c, p.r, p.len ?? 1]; // (echt-bauen gelaende: 'stein')
+  p.t === 'box' ? p.a : p.t === 'plane' ? [...p.a, p.z, p.cell] : p.t === 'prism' ? [p.a0, p.a1, ...p.poly.flat()] : p.t === 'pflanze' ? [...p.c, p.h, p.k] : p.t === 'huelle' ? [...p.a, p.dichte ?? 64, p.k ?? 0] : p.t === 'stein' ? [...p.P.flat(), p.a0, p.a1, ...p.a] : p.t === 'stab' ? [...p.von, ...p.bis, ...p.q] : [...p.c, p.r, p.len ?? 1]; // (echt-bauen gelaende: 'stein')
 // lawn and meadow are the vegetation template's (the class under them, gbau/gb_3d.js) – no parts of their own
 const VORLAGE = ['rasen', 'wiese'];
 
@@ -23,6 +23,7 @@ test('every type builds: finite parts inside its envelope, colliders, a list, fa
     // (the wild hedge's shrubs are the template's too: B.foot.straeucher, drawn by bewuchs/bw_strauch.js)
     assert.ok(VORLAGE.includes(T.id) ? B.foot.klasse > 0 : T.id === 'wildhecke' ? B.foot.straeucher.length > 2 : B.parts.length > (T.fl ? 7 : klein ? 9 : 30), T.id + ' parts');
     for (const p of B.parts) assert.ok(nums(p).every(Number.isFinite), T.id + ' finite ' + JSON.stringify(p).slice(0, 120));
+    if (T.ganz) continue; // (natur-haeuser: a wagon, a yurt, a tree house have an envelope of their own – natur_haeuser.test.mjs holds it)
     // nothing far outside: footprint plus overhang, porch and the rain barrel; nothing above the ridge but the sauna's flue
     const lim = Math.max(o.w, o.d) / 2 + (o.veranda || 0) + o.ueb + 1.2;
     for (const p of B.parts)

@@ -173,7 +173,7 @@ export const GGNUTZEN = (() => {
       y: n.y,
       z: n.z,
       flue,
-      sauna: !!R.baenke && n.fest === 'ofen',
+      sauna: (!!R.baenke || !!n.sauna) && n.fest === 'ofen', // natur-haeuser: a barrel's stove (n.sauna)
       zuber: !!n.zuber,
       i: n.d ? n.i : -1,
     });

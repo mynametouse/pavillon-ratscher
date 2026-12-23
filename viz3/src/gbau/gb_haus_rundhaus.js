@@ -578,7 +578,7 @@ export const HRUNDHAUS = (() => {
       for (const [r0, r1, n] of [
         [0.064, 0.092, 560],
         [0.044, 0.062, 900],
-        [0.029, 0.04, 700],
+        [0.029, 0.04, 430],
       ])
         for (let k = 0; k < Math.round((n * R) / 2.8); k++) {
           i++;
@@ -595,48 +595,40 @@ export const HRUNDHAUS = (() => {
             continue;
           L.push([w, z, r]);
         }
-      const flaschen = ['tanne', 'petrol', 'honig'];
+      // all of them in one go: for every field of the picture one heap of triangles (a call for each log's each side took longer than the rest of the house)
+      const HAUFEN = { borke: H.sammler(), rinde: H.sammler(), ringe: H.sammler() },
+        FL = { tanne: H.sammler(), petrol: H.sammler(), honig: H.sammler() },
+        flaschen = Object.keys(FL);
       L.forEach(([w, z, r], k) => {
-        const a = aussen(w, z),
-          fl = r < 0.04 && k % 9 === 0; // here and there the bottom of a bottle lets some light in
-        D.bei(pol(w, a - 0.03, z), w - 90, () => {
-          const n = r > 0.06 ? 9 : r > 0.042 ? 8 : 6,
-            P = Array.from({ length: n }, (_, e) => {
-              const q = r * (1 + zit(e, k) * 0.07);
-              return [Math.cos((e / n) * TAU) * q, Math.sin((e / n) * TAU) * q];
-            }),
-            v = 0.045 + rnd(k, 31) * 0.012;
-          if (fl)
-            D.platte('glanz', flaschen[k % 3], P, { o: [0, 0, 0], eu: [-1, 0, 0], ev: [0, 0, 1] }, v - 0.012, {
-              mitte: [0, 0],
-            });
-          else {
-            // its bark first, then the sawn end
-            P.forEach((p, e) => {
-              const q = P[(e + 1) % n];
-              D.mach('bunt', k % 3 ? 'borke' : 'rinde', Q =>
-                Q.eck4(
-                  [-q[0], v, q[1]],
-                  [-p[0], v, p[1]],
-                  [-p[0], 0, p[1]],
-                  [-q[0], 0, q[1]],
-                  ein([-(p[0] + q[0]), 0, p[1] + q[1]]),
-                  [0, 0],
-                  [1, 0],
-                  [1, 1],
-                  [0, 1]
-                )
-              );
-            });
-            D.mach('bunt', 'ringe', Q =>
-              P.forEach((p, e) => {
-                const q = P[(e + 1) % n];
-                Q.tri([0, v, 0], [-p[0], v, p[1]], [-q[0], v, q[1]], [0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 0], p, q);
-              })
-            );
-          }
+        const co = Math.cos(w * RAD),
+          si = Math.sin(w * RAD),
+          a = aussen(w, z) - 0.03,
+          fl = r < 0.04 && k % 9 === 0, // here and there the bottom of a bottle lets some light in
+          m = r > 0.06 ? 9 : r > 0.042 ? 7 : 6,
+          v = 0.045 + rnd(k, 31) * 0.012 - (fl ? 0.012 : 0),
+          // a point of the log: q across (to the right seen from outside, up), d out of the wall
+          P = (q, d) => [co * (a + d) + si * -q[0], si * (a + d) + co * q[0], z + q[1]],
+          R0 = Array.from({ length: m }, (_, e) => {
+            const q = r * (1 + zit(e, k) * 0.07);
+            return [Math.cos((e / m) * TAU) * q, Math.sin((e / m) * TAU) * q];
+          }),
+          n0 = [co, si, 0],
+          rand0 = fl ? FL[flaschen[k % 3]] : HAUFEN[k % 3 ? 'borke' : 'rinde'],
+          ende = fl ? rand0 : HAUFEN.ringe;
+        R0.forEach((p, e) => {
+          const q = R0[(e + 1) % m],
+            nn = ein([si * -(p[0] + q[0]), co * (p[0] + q[0]), p[1] + q[1]]);
+          rand0.eck4(P(p, 0), P(q, 0), P(q, v), P(p, v), nn, [-1, -1], [1, -1], [1, 1], [-1, 1]);
+          ende.tri(P([0, 0], v), P(p, v), P(q, v), n0, n0, n0, [0, 0], [p[0] / r / 1.08, p[1] / r / 1.08], [q[0] / r / 1.08, q[1] / r / 1.08]);
         });
       });
+      const hin = Q => S0 => {
+        S0.P = Q.P;
+        S0.N = Q.N;
+        S0.U = Q.U;
+      };
+      for (const [k, Q] of Object.entries(HAUFEN)) D.mach('bunt', k, hin(Q));
+      for (const [k, Q] of Object.entries(FL)) D.mach('glanz', k, hin(Q));
       D.fertig('Hirnholz', { aussen: true });
       K.fl('Wände', 'Holzscheite 30 cm, trocken, zum Einmauern', L.length, 'Stück');
     }

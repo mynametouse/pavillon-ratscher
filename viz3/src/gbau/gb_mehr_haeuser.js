@@ -8,7 +8,8 @@ import { HJURTE } from './gb_haus_jurte.js';
 import { HRUNDHAUS } from './gb_haus_rundhaus.js';
 import { HTEE } from './gb_haus_tee.js';
 import { HBAUM } from './gb_haus_baum.js';
-const HAEUSER = [HSCHAEFER, HJURTE, HRUNDHAUS, HTEE, HBAUM];
+import { HFASS } from './gb_haus_fass.js';
+const HAEUSER = [HSCHAEFER, HJURTE, HRUNDHAUS, HTEE, HBAUM, HFASS];
 // the last few houses stay as they were built: list, adviser, plan and picture ask for the same one one after the other
 const LAGER = new Map();
 function ausLager(id, baue) {
@@ -112,6 +113,20 @@ const PREISE = [
   ['Klapptisch und Wandbord', 110, true],
   ['Textilien, Lampen', 480, false],
   ['Schaukel, Flaschenzug', 210, false],
+  // barrel sauna
+  ['Auflager, nach dem Fass', 48, true],
+  ['Dauben Lärche', 78, true],
+  ['Stirnwände', 74, true],
+  ['Spannreifen', 34, false],
+  ['Blech, rund gebogen', 32, false],
+  ['Saunatür', 390, false],
+  ['Laufrost', 44, true],
+  ['Sitzbretter', 40, true],
+  ['Trittstein', 60, false],
+  ['Schwalleimer', 190, false],
+  ['Saunabänke', 95, true],
+  ['Saunaofen für Holz', 1250, false],
+  ['Tücher, Kübel', 220, false],
   // yurt
   ['Wandbank mit Polster', 760, true],
   ['Blendbretter, gebogen', 9, true],

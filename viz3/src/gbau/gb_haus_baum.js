@@ -227,19 +227,20 @@ export const HBAUM = (() => {
         r: [WR],
       };
     let nPf = 0;
+    const LU = 0.006; // a finger's play between the frame and what is set into it
     for (const w of ['v', 'h', 'l', 'r']) {
       const lang = w === 'l' || w === 'r',
         A0 = lang ? -hd : cx - hw,
         A1 = lang ? hd : cx + hw,
         xs2 = new Set([A0 + CLD + F / 2, A1 - CLD - F / 2]);
-      for (const [a, b] of frei(A0 + CLD, A1 - CLD, w === 'v' ? [[door.a0, door.a1]] : []))
+      for (const [a, b] of frei(A0 + CLD, A1 - CLD, w === 'v' ? [[door.a0 - LU, door.a1 + LU]] : []))
         kasten(w, a, b, CLD, CLD + F, ZP, ZP + F, lang ? 'y' : 'x');
       kasten(w, A0 + CLD, A1 - CLD, CLD, CLD + F, zE - F, zE, lang ? 'y' : 'x');
       for (const q of OPS[w]) {
-        xs2.add(q.a0 - F / 2);
-        xs2.add(q.a1 + F / 2);
-        kasten(w, q.a0, q.a1, CLD, CLD + F, q.h, q.h + F, lang ? 'y' : 'x');
-        if (q !== door) kasten(w, q.a0, q.a1, CLD, CLD + F, q.s - F, q.s, lang ? 'y' : 'x');
+        xs2.add(q.a0 - LU - F / 2);
+        xs2.add(q.a1 + LU + F / 2);
+        kasten(w, q.a0 - LU, q.a1 + LU, CLD, CLD + F, q.h + LU, q.h + LU + F, lang ? 'y' : 'x');
+        if (q !== door) kasten(w, q.a0 - LU, q.a1 + LU, CLD, CLD + F, q.s - LU - F, q.s - LU, lang ? 'y' : 'x');
       }
       for (const x of xs2) {
         if (x < A0 || x > A1) continue;
@@ -257,13 +258,27 @@ export const HBAUM = (() => {
       ze = zE - 0.16,
       HR = (ax - 0.02) * Math.tan((o.neig * Math.PI) / 180),
       prof = t => 0.7 * t + 0.3 * t * t,
-      dach = (s, v, t, dz = 0) => [
+      dach = (s, v, t0, dz = 0, t = Math.min(1, t0)) => [
         cx + s * ax * (1 - t),
         yc + v * by,
         ze + HR * prof(t) + (0.05 + 0.11 * t) * v * v * Math.abs(v) - 0.03 * t * (1 - v * v) + dz,
       ],
       zR = v => dach(1, v, 1)[2],
-      zUnter = x => ze + HR * prof(klemm(1 - Math.abs(x - cx) / ax, 0, 1)) - 0.12;
+      // the underside of the roof's boards over a place – there the gables' boards end
+      zUnter = (x, y) => dach(1, (y - yc) / by, klemm(1 - Math.abs(x - cx) / ax, 0, 1), -0.05)[2],
+      // … and how far from the middle a gable is still that high
+      halbB = (z, y) => {
+        let u = 0,
+          o1 = hw + 0.02;
+        if (zUnter(cx + o1, y) >= z) return o1;
+        if (zUnter(cx, y) <= z) return 0;
+        for (let i = 0; i < 18; i++) {
+          const m = (u + o1) / 2;
+          if (zUnter(cx + m, y) >= z) u = m;
+          else o1 = m;
+        }
+        return u;
+      };
     K.teil('Sparren');
     const vs = stellen(-0.9, 0.9, 0.42);
     for (const v of vs)
@@ -330,7 +345,8 @@ export const HBAUM = (() => {
       const lang = w === 'l' || w === 'r',
         A0 = lang ? -hd - 0.02 : cx - hw - 0.02,
         A1 = lang ? hd + 0.02 : cx + hw + 0.02,
-        zt = lang ? zE - 0.02 : zUnter(cx) + 0.02,
+        yw = w === 'v' ? hd : -hd,
+        zt = lang ? zE - 0.02 : zUnter(cx, yw),
         z0 = ZP - 0.19,
         nB = Math.round((zt - z0) / 0.185),
         dz = (zt - z0) / nB,
@@ -344,39 +360,35 @@ export const HBAUM = (() => {
       for (let k = 0; k < nB; k++) {
         const lo = z0 + k * dz,
           hi = lo + dz + 0.03;
-        let a0 = A0,
-          a1 = A1;
-        if (!lang) {
-          // under the roof's slope: as long as the slope is wide there
-          const h = Math.max(0, hw + 0.02);
-          let b = h;
-          while (b > 0.04 && zUnter(cx + b) < hi - 0.02) b -= 0.02;
-          a0 = cx - b;
-          a1 = cx + b;
-          if (b <= 0.05) continue;
-        }
+        // under the roof's slope a board is cut to it: longer at its foot than at its head
+        const bu = lang ? 0 : halbB(lo, yw),
+          bo = lang ? 0 : halbB(hi, yw),
+          a0 = lang ? A0 : cx - bu,
+          a1 = lang ? A1 : cx + bu;
+        if (!lang && bu <= 0.03) continue;
         const zu = OPS[w].filter(q => q.s < hi - 0.03 && q.h > lo + 0.02).map(q => [q.a0 - 0.004, q.a1 + 0.004]);
         for (const [a, b] of frei(a0, a1, zu)) {
           if (b - a < 0.03) continue;
-          const m = Math.max(2, Math.ceil((b - a) / 0.16)),
-            U = Array.from({ length: m + 1 }, (_, i) => a + ((b - a) * i) / m),
-            // (over an opening's head and under its sill the edge is cut straight)
-            Q = [
-              ...U.map(q => [P.f(q), lo + (k ? welle(k, q) : 0)]),
-              ...U.slice()
-                .reverse()
-                .map(q => [P.f(q), hi]),
-            ];
-          H.tafel(
+          // its foot stands off the wall, its head lies against it: the next one covers it by three fingers
+          const s0 = Math.min(P.f(a), P.f(b)),
+            s1 = Math.max(P.f(a), P.f(b));
+          // how much shorter its head is, at the ends that meet the roof
+          const l = P.f(a) < P.f(b) ? a : b,
+            r = l === a ? b : a,
+            kurz = e => (!lang && (e === a0 || e === a1) ? bu - bo : 0),
+            k0 = kurz(l),
+            k1 = kurz(r);
+          H.flaeche(
             'fassH',
-            Q,
-            {
-              o: add(P.o, [P.n[0] * -0.004, P.n[1] * -0.004, 0]),
-              eu: P.eu,
-              ev: HKIT.ein([P.n[0] * -0.075, P.n[1] * -0.075, 1]),
+            (u, v) => {
+              const q = klemm(s0 + (s1 - s0) * u + (v < 0.5 ? 0 : k0 * (1 - u) - k1 * u), s0, s1),
+                z = v < 0.5 ? lo + (k ? welle(k, P.f(q)) : 0) : hi,
+                e = 0.024 - 0.09 * (z - lo);
+              return [P.o[0] + P.eu[0] * q + P.n[0] * e, P.o[1] + P.eu[1] * q + P.n[1] * e, z];
             },
-            0.022,
-            { mitte: [P.f((a + b) / 2), (lo + hi) / 2] }
+            Math.max(1, Math.ceil((b - a) / 0.16)),
+            1,
+            { dick: 0.022, uv: (l, t) => [s0 + l + k * 0.7, lo + t + k * 0.13] }
           );
           klad += (b - a) * dz;
         }
@@ -387,15 +399,25 @@ export const HBAUM = (() => {
         i1 = lang ? hd - CLD - F : cx + hw - CLD - F;
       for (const [a, b, i] of bretter(i0, i1, 0.13, 0.001, 30 + w.charCodeAt(0))) {
         const q = OPS[w].find(e => (a + b) / 2 > e.a0 && (a + b) / 2 < e.a1),
-          top = lang ? zE : Math.min(zUnter(a), zUnter(b)) + 0.03,
+          yi = w === 'v' ? hd - CLD - F : -hd + CLD + F,
+          // along the eaves they go up between the rafters
+          xi0 = cx + hw - CLD - F,
+          za = lang ? zUnter(xi0, a) - 0.004 : zUnter(a, yi),
+          zb = lang ? zUnter(xi0, b) - 0.004 : zUnter(b, yi),
+          top = Math.min(za, zb),
           t = 0.014 - rnd(i, 3) * 0.002;
         for (const [u, v] of q
           ? [
-              [ZP, q.s],
-              [q.h, top],
+              [ZP, q.s - 0.01],
+              [q.h + 0.01, top],
             ]
           : [[ZP, top]])
           if (v - u > 0.04) kasten(w, a, b, CLD + F, CLD + F + t, u, v, 'z', 'schal', { cast: false });
+        // … cut to the slope of the roof
+        if (!lang) {
+          const T = [[a, top], [b, top], [b, zb], ...(a < cx - 0.004 && b > cx + 0.004 ? [[cx, zUnter(cx, yi)]] : []), [a, za]].filter((p, j, L) => Math.hypot(p[0] - L[(j + L.length - 1) % L.length][0], p[1] - L[(j + L.length - 1) % L.length][1]) > 0.001);
+          if (T.length > 2) K.prism('schal', 'y', w === 'v' ? yi - t : yi, w === 'v' ? yi : yi + t, T, { cast: false });
+        }
       }
     }
     K.fl('Wände', 'Schwartenbretter mit Baumkante', r2(klad * 1.15));
@@ -582,9 +604,10 @@ export const HBAUM = (() => {
             H.stange('rundholz', at(k / nP, -0.16), at(k / nP, 1.03 + rnd(k + i * 5, 3) * 0.04), 0.034, 8);
         H.schlauch(
           'rundholz',
-          Array.from({ length: 7 }, (_, k) => {
-            const q = at(-0.02 + (1.04 * k) / 6, 0.98);
-            return [q[0] + zit(k, i + 4) * 0.01, q[1] + zit(k, i + 5) * 0.01, q[2] + zit(k, i + 6) * 0.012];
+          Array.from({ length: l > 0.6 ? 7 : 3 }, (_, k, L = l > 0.6 ? 6 : 2) => {
+            const q = at(-0.02 + (1.04 * k) / L, 0.98),
+              e = l > 0.6 ? 0.01 : 0.004;
+            return [q[0] + zit(k, i + 4) * e, q[1] + zit(k, i + 5) * e, q[2] + zit(k, i + 6) * e];
           }),
           0.031,
           { seg: 8 }
@@ -972,9 +995,9 @@ export const HBAUM = (() => {
       D.lichterkette(
         [
           [L + 0.02, -yi + 0.05, zE - 0.12],
-          [cx - xi * 0.4, -yi + 0.05, zUnter(cx - xi * 0.4) - 0.1],
-          [cx, -yi + 0.05, zUnter(cx) - 0.2],
-          [cx + xi * 0.4, -yi + 0.05, zUnter(cx + xi * 0.4) - 0.1],
+          [cx - xi * 0.4, -yi + 0.05, zUnter(cx - xi * 0.4, -yi) - 0.17],
+          [cx, -yi + 0.05, zUnter(cx, -yi) - 0.27],
+          [cx + xi * 0.4, -yi + 0.05, zUnter(cx + xi * 0.4, -yi) - 0.17],
           [Q - 0.02, -yi + 0.05, zE - 0.12],
         ],
         { je: 0.2, k: 0.24, durchhang: 0.1 }
@@ -1421,7 +1444,7 @@ export const HBAUM = (() => {
     ],
     7: [
       'steg',
-      'Hängesteg, Treppe, Geländer',
+      'Steg, Treppe, Geländer',
       'Steg',
       `Zwei Seile zwischen Deck und Podest spannen, darauf ${q.nB} Bohlen verschrauben. Die Treppe hat ${q.n} gleich hohe Schritte. Das Geländer aus Ästen und Seilnetz ist überall einen Meter hoch.`,
     ],

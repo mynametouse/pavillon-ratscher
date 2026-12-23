@@ -362,6 +362,7 @@ export const HSCHAEFER = (() => {
     K.phase(3);
     let pfosten = 0,
       klad = 0;
+    const LU = 0.006; // a finger's play between the frame and what is set into it
     for (const w of ['l', 'r']) {
       const ops = WIN.filter(q => q.wall === w),
         i0 = y0 + CL,
@@ -373,40 +374,40 @@ export const HSCHAEFER = (() => {
       K.teil('Pfosten', w);
       const xs = new Set([r3(i0 + F / 2), r3(i1 - F / 2)]);
       for (const q of ops) {
-        xs.add(r3(q.a0 - F / 2));
-        xs.add(r3(q.a1 + F / 2));
+        xs.add(r3(q.a0 - LU - F / 2));
+        xs.add(r3(q.a1 + LU + F / 2));
       }
       for (const [a, b] of frei(
         i0 + F,
         i1 - F,
-        ops.map(q => [q.a0 - F, q.a1 + F])
+        ops.map(q => [q.a0 - LU - F, q.a1 + LU + F])
       ))
         if (b - a > 0.75) for (const y of stellen(a, b, 0.68).slice(1, -1)) xs.add(r3(y));
       for (const y of xs) wb('holz', w, y - F / 2, y + F / 2, CL, CL + F, zf + F, zE - F, 'z');
       pfosten += xs.size;
       K.teil('Riegel', w);
       for (const q of ops) {
-        wb('holz', w, q.a0, q.a1, CL, CL + F, q.s - F, q.s, 'y');
-        wb('holz', w, q.a0, q.a1, CL, CL + F, q.h, q.h + F, 'y');
+        wb('holz', w, q.a0 - LU, q.a1 + LU, CL, CL + F, q.s - LU - F, q.s - LU, 'y');
+        wb('holz', w, q.a0 - LU, q.a1 + LU, CL, CL + F, q.h + LU, q.h + LU + F, 'y');
       }
     }
     for (const w of ['v', 'h']) {
       K.teil('Pfosten', w);
       const ops = w === 'v' ? [door] : WIN.filter(q => q.wall === w),
-        xs = [-hw + CL + F / 2, hw - CL - F / 2, ...ops.flatMap(q => [q.a0 - F / 2, q.a1 + F / 2])];
+        xs = [-hw + CL + F / 2, hw - CL - F / 2, ...ops.flatMap(q => [q.a0 - LU - F / 2, q.a1 + LU + F / 2])];
       if (w === 'h' && !ops.length) xs.push(0);
       for (const x of xs)
         wb('holz', w, x - F / 2, x + F / 2, CL, CL + F, zf, hoehe(Ru, Math.abs(x) + F / 2) - 0.002, 'z');
       pfosten += xs.length;
       K.teil('Riegel', w);
       for (const q of ops) {
-        wb('holz', w, q.a0, q.a1, CL, CL + F, q.h, q.h + F, 'x');
-        if (w === 'h') wb('holz', w, q.a0, q.a1, CL, CL + F, q.s - F, q.s, 'x');
+        wb('holz', w, q.a0 - LU, q.a1 + LU, CL, CL + F, q.h + LU, q.h + LU + F, 'x');
+        if (w === 'h') wb('holz', w, q.a0 - LU, q.a1 + LU, CL, CL + F, q.s - LU - F, q.s - LU, 'x');
       }
       for (const [a, b] of frei(
         -hw + CL + F,
         hw - CL - F,
-        ops.map(q => [q.a0 - F, q.a1 + F])
+        ops.map(q => [q.a0 - LU - F, q.a1 + LU + F])
       )) {
         if (w === 'h' && !ops.length) {
           wb('holz', w, a, -F / 2, CL, CL + F, zf + 0.95, zf + 0.95 + F, 'x');

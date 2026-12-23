@@ -1309,14 +1309,15 @@ export const HDEKO = (() => {
           },
           -68
         ),
-      jacke: k => {
-        const sw = k % 2 ? 'senf' : 'jeans';
+      mantel: () => DING.jacke(0, 'creme', 1.42),
+      jacke: (k, farbe, lang = 1) => {
+        const sw = farbe || (k % 2 ? 'senf' : 'jeans');
         mach('bunt', sw, Q =>
           H.flaeche(
             null,
             (u, v) => {
               const a = (u - 0.5) * Math.PI * 1.06,
-                z = -0.72 * v,
+                z = -0.72 * lang * v,
                 b = 0.05 + 0.15 * Math.min(1, v * 3.4) ** 0.6 + 0.02 * v;
               return [
                 Math.sin(a) * b * (1 + 0.05 * Math.sin(v * 9)),

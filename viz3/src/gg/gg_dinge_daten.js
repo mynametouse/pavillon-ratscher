@@ -76,6 +76,13 @@ export const GGDATEN = (() => {
     terrasse: 'draussen',
     garten: 'draussen',
     ding: 'draussen', // feat/einrichtung-draussen: a thing for outdoors on its own (gbau/gb_katalog.js)
+    // natur-haeuser: the round and the small houses (gbau/gb_mehr_haeuser.js)
+    schaeferwagen: 'laube',
+    jurte: 'laube',
+    rundhaus: 'laube',
+    teehaus: 'laube',
+    baumhaus: 'laube',
+    'fass-sauna': 'sauna',
   };
   const L = 'laube',
     S = 'sauna',

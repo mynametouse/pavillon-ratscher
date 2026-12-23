@@ -213,6 +213,7 @@ gbau/gb_haus_jurte.js      # natur-haeuser the yurt – pure (HJURTE)
 gbau/gb_haus_rundhaus.js   # natur-haeuser the round house of clay and round timber under a green roof – pure (HRUNDHAUS)
 gbau/gb_haus_tee.js        # natur-haeuser the tea house with sliding screens – pure (HTEE)
 gbau/gb_haus_baum.js       # natur-haeuser the tree house with its bridge of planks and rope – pure (HBAUM)
+gbau/gb_haus_fass.js       # natur-haeuser the barrel sauna – pure (HFASS)
 gbau/gb_mehr_haeuser.js    # natur more buildings for the library – pure
 gbau/gb_mehr_aussen.js     # natur more things for outside – pure
 gbau/gb_mehr_bach.js       # natur what makes the banks of the brook beautiful – pure
