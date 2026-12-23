@@ -95,6 +95,8 @@ body[data-gg="1"]:not([data-ggv="plan"]) #ggbib:not(.zu){bottom:max(14px,env(saf
 .gg-bild:has(>.gg-da){position:relative}
 .gg-da{position:absolute;left:6px;bottom:6px;padding:3px 7px;border-radius:999px;background:var(--paper);color:var(--ink);font:500 10.5px/1.1 var(--f-body);box-shadow:0 0 0 1px var(--line)}
 .gg-rest{grid-column:1/-1;margin:0}
+/* (the neighbours' buildings have longer names: two lines) */
+.gg-card.nb b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;hyphens:auto}
 #ggeig .gg-aus{display:flex;align-items:center;justify-content:space-between;margin:0 0 4px}
 #ggeig .gg-aus h5{margin:0}
 .gg-aus-n{display:inline-flex;align-items:center;gap:5px;min-height:20px;padding:0 8px;border:1px solid var(--line);border-radius:999px;background:var(--gg-feld);color:var(--ink);font:500 11px/1 var(--f-body);cursor:pointer}

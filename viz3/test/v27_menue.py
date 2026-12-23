@@ -4,6 +4,7 @@
 #   suche   „Baum setzen“, „Bestand“, a kind of tree (the plant first, beside it the one that stands already), the neighbours
 #   luft    a click on the photo's card: plan, photo, „Bäume“, the kinds open; a crown dragged without choosing it first, undone; a kind set with a click, the photo
 #           off and on; a tree outside the garden, a neighbour's building; kept after loading anew
+#   nachbarn  a card for every building next door, with its piece of the aerial photo; chosen there, looked at on the photo, dragged, undone
 #   neu     „Was ist neu?“ leads there
 # Pictures in out/v27_menue/ (page_shot: optional on machines without a graphics card).
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9231 --serve v27_menue
@@ -185,6 +186,26 @@ with lib.browser() as b:
             pg.reload(); pg.wait_for_function("window.GAME && window.GBBEST && window.GG && GPLAN.ready", timeout=300000); settle(8); lande()
             da = J("GGBEST.baeume().map(b => [b.name, +b.x.toFixed(1), +b.y.toFixed(1)])")
             ck('loaded anew: the birch stands where it was put' + (' – and the neighbours’ tree too' if j is not None else ''), any(q[0] == 'Birke' and abs(q[1] - b1['x']) < 0.11 and abs(q[2] - b1['y']) < 0.11 for q in da) and (j is None or BAUM(j) == c1), json.dumps([b1, da[-3:], j is not None and BAUM(j)], ensure_ascii=False))
+
+        @teil
+        def nachbarn():
+            HAUS = lambda k: J(f"(d => d && {{ c: d.r.c.map(v => +v.toFixed(2)), az: d.r.az }})(GBBEST.dinge({{ nachbar: true }}).find(d => d.key === {json.dumps(k)}))")
+            E("GGLUFT.zeige(false); GG.waehle(null); GG.ansicht('vogel')"); lande()
+            lib.regal(pg, 'heute', 'Nachbarn'); settle(3); time.sleep(0.6); raf()
+            k = J("[...document.querySelectorAll('#ggbib .gg-card.nb')].filter(c => c.getClientRects().length).map(c => { const b = c.querySelector('b'); return [b.textContent, b.scrollHeight <= b.clientHeight + 1, !!c.querySelector('.gg-bild svg'), !!c.querySelector('.gg-bild svg image')]; })"); bild('10_nachbarn')
+            ck('every building next door has its card: its name in full, nearly all with their piece of the photo', len(k) >= 10 and all(q[1] and q[2] for q in k) and sum(1 for q in k if q[3]) >= len(k) - 3, json.dumps(k, ensure_ascii=False))
+            pg.click('#ggbib .gg-card.nb:has(b:text-is("Huberts Werkstatt"))'); lande(); bild('11_huberts_werkstatt')
+            s = J("[GG.sel, GG.ansichtNow()]"); ck('a click flies there and has it chosen', s == [{'art': 'heute', 'id': 'nb-werkstatt'}, 'vogel'], json.dumps(s))
+            best = J("GBAU.state.best || {}"); pg.click('#ggeig [data-luft-hin]')
+            for _ in range(90):
+                settle(2); time.sleep(0.12)
+                if E("GGLUFT.richtig && GGLUFT.zustand().zeigt && !(window.GGANSICHT && GGANSICHT.fliegt)"): break
+            z = J("[GGLUFT.zustand().was, GG.sel]"); bild('12_auf_dem_luftbild')
+            ck('„Im Luftbild ansehen“: there it lies on the photo, still chosen, „Häuser und Dinge“ can be dragged', z == ['dinge', {'art': 'heute', 'id': 'nb-werkstatt'}], json.dumps(z))
+            h0 = HAUS('h:nb-werkstatt'); ziehe(h0['c'], [h0['c'][0] + 2, h0['c'][1] - 1]); h1 = HAUS('h:nb-werkstatt'); bild('13_gerueckt')
+            ck('dragged it stands two metres further on, everywhere, and the draft knows nothing of it', abs(h1['c'][0] - h0['c'][0] - 2) < 0.3 and abs(h1['c'][1] - h0['c'][1] + 1) < 0.3 and J("GBAU.state.best || {}") == best, json.dumps([h0, h1]))
+            E("GG.verlauf.zurueck()"); settle(4); ck('one step of „Rückgängig“ takes it back', HAUS('h:nb-werkstatt') == h0, json.dumps([h0, HAUS('h:nb-werkstatt')]))
+            E("GG.waehle(null); GGLUFT.zeige(false)"); settle(2)
 
         @teil
         def neu():
