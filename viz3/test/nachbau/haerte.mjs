@@ -6,6 +6,7 @@
 //   node viz3/test/nachbau/haerte.mjs speichern               a plan with one of everything, saved, the page started anew with that store, the same again
 //   node viz3/test/nachbau/haerte.mjs alt V21q                a plan as V21q, V22h, V23a, V23b saved it
 //   node viz3/test/nachbau/haerte.mjs laden                   the window at the till closes
+//   node viz3/test/nachbau/haerte.mjs lecks                   the same again and again: what grows and never goes
 // MINUTEN: how long it may take (14), SUCHE: the page's address, AUS: a file for the result as JSON. Exit code 1 when something was found.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -39,6 +40,7 @@ for (const f of ['haerte_seite.js', 'haerte_teile.js'])
 const H = window.HAERTE;
 H.extern = () => T.FEHLER.splice(0);
 H.speicher = () => Math.round(process.memoryUsage().rss / 1e6) + ' MB';
+H.hoerer = () => T.HOERER.an - T.HOERER.ab;
 // (what was said while the page started counts too when a plan was loaded with it)
 const beimStart = Object.keys(speicher).length ? [...T.KONSOLE.map(e => e.art + ': ' + e.t), ...T.FEHLER] : [];
 await T.ruhe(800);

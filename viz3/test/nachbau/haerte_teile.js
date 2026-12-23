@@ -709,6 +709,156 @@
     LKAUF.zurueck(true);
   };
 
+  // ---------------------------------------------------------------- what grows and never goes ----------------------------------------------------------------
+  // the same thing done again and again: after the third time nothing may be more than after the time before – objects of the scene, geometries, textures,
+  // elements of the page, listeners
+  TEILE.lecks = async ({ zeile, reicht }) => {
+    const O = H.plaetze(6),
+      misst = () => ({ ...H.zaehl(), hoerer: H.hoerer ? H.hoerer() : 0 }),
+      EGAL = { objekte: 2, netze: 2, geometrien: 2, texturen: 1, programme: 0, elemente: 6, hoerer: 1 };
+    async function oft(was, tun, n = 6) {
+      if (!reicht()) return void zeile('Zeit um vor: ' + was);
+      H.tu(was + ` (${n}-mal)`);
+      const M = [];
+      for (let i = 0; i < n; i++) {
+        try {
+          await tun(i);
+        } catch (e) {
+          H.fund('Der Test selbst ist gestolpert', was + ' ' + String(e.stack || e).slice(0, 400));
+          return;
+        }
+        await H.ruhe(2);
+        GAME.shot();
+        H.pruefe(was);
+        M.push(misst());
+      }
+      const a = M[2],
+        b = M[n - 1],
+        mehr = Object.keys(a)
+          .map(k => [k, (b[k] - a[k]) / (n - 3)])
+          .filter(([k, d]) => d > EGAL[k]);
+      zeile(
+        `${was}: ${Object.keys(a)
+          .map(k => `${k} ${M.map(m => m[k]).join(' ')}`)
+          .join(' · ')}`
+      );
+      if (mehr.length)
+        H.fund(
+          'wird jedes Mal mehr: ' + mehr.map(e => e[0]).join(', '),
+          was,
+          mehr.map(([k, d]) => `${k} +${d.toFixed(1)} je Mal`).join(', ')
+        );
+    }
+    // things set and taken away, one of every kind of building
+    for (const typ of [
+      'laube',
+      'weg-frei',
+      'beet-frei',
+      'teich-frei',
+      'zaun-frei',
+      'hecke-frei',
+      'huegel-frei',
+      'gartenbank',
+      'jurte',
+      'vs-modul',
+      'ufer-bruecke',
+      'kissen-decke',
+      'feuerstelle',
+    ])
+      if (GBKAT.typ(typ))
+        await oft('setzen und löschen: ' + typ, async () => {
+          const id = GBAU.add(typ, O[0][0], O[0][1], { stufe: true });
+          await H.ruhe(2);
+          GAME.shot();
+          GBAU.remove(id);
+        });
+    await oft('Pflanzen setzen und nehmen', async () => {
+      for (const p of GPLAN.data.db.list.filter((q, i) => i % 20 === 3)) GPLAN.add(p.id, O[1][0], O[1][1]);
+      await H.ruhe(2);
+      GAME.shot();
+      GPLAN.plannedClear();
+    });
+    const id = GBAU.add('laube', O[0][0], O[0][1], { stufe: true });
+    GBAU.add('beet-frei', O[2][0], O[2][1], {});
+    await H.ruhe(2);
+    await oft('wählen und abwählen', async () => {
+      GG.waehle('bau', id);
+      await H.ruhe(1);
+      GG.waehle(null);
+    });
+    await oft(
+      'umbauen: Farbe, Dach, Größe',
+      async i => {
+        GBAU.setOpt(id, 'farbe', ['rot', 'blau', 'natur'][i % 3]);
+        GBAU.setOpt(id, 'dach', ['pult', 'flach', 'sattel'][i % 3]);
+        GBAU.setOpt(id, 'w', [3, 4, 5][i % 3]);
+        await H.ruhe(2);
+      },
+      9
+    );
+    await oft('eine Karte in die Hand und weg', async () => {
+      GG.arm('bau', 'blockhaus');
+      H.zeiger('pointermove', H.pix(O[1][0], O[1][1]));
+      await H.ruhe(3);
+      GAME.shot();
+      GG.arm(null);
+    });
+    for (const f of GG.funktionen())
+      await oft(
+        'Fenster ' + f.name,
+        async () => {
+          const g = GG.funktionen().find(q => q.id === f.id);
+          if (!g) return;
+          g.tu();
+          await H.ruhe(2);
+          await H.lande();
+          GAME.shot();
+          for (let k = 0; k < 4 && (H.fensterDa().length || GG.fenster); k++) {
+            H.taste('Escape');
+            await H.ruhe(1);
+            if (HUD.open) HUD.setMenu(false);
+          }
+          if (GG.werkzeugAn(f.id)) GG.tue(f.id);
+          GG.waehle(null);
+          if (GG.ansichtNow() !== 'vogel') GG.ansicht('vogel');
+          await H.lande();
+        },
+        5
+      );
+    await oft('zu Fuß und zurück', async () => {
+      GG.ansicht('fuss');
+      await H.lande();
+      for (let i = 0; i < 6; i++) GAME.step(0.05, 1);
+      GAME.shot();
+      GG.ansicht('vogel');
+      await H.lande();
+    });
+    await oft('Plan und zurück', async () => {
+      GG.ansicht('plan');
+      await H.lande();
+      GAME.shot();
+      GG.ansicht('vogel');
+      await H.lande();
+    });
+    await oft(
+      'Entwurf wechseln',
+      async i => {
+        GG.entwurf.zeige(i % 2 ? 'A' : 'B');
+        await H.ruhe(2);
+      },
+      8
+    );
+    await oft('Planer verlassen und wieder hinein', async () => {
+      GBAU.exit();
+      await H.ruhe(3);
+      GAME.shot();
+      KERN.scenario('gartenbau').run();
+      await H.ruhe(4);
+      await H.lande();
+      if (window.GGNEU) GGNEU.zu();
+    });
+  };
+
   H.speicher = () => (performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) + ' MB' : '');
   H.zeilen = [];
   H.lauf = async (teil, wahl = '1/1', minuten = 14, sag = null) => {

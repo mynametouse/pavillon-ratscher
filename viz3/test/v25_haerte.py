@@ -7,7 +7,7 @@
 #   nachbau=…   the whole model in node, without a browser and without a picture – a click takes milliseconds, so everything is tried, several at a time
 #   the others  a real browser: fewer steps, but real pointers, real CSS, real shaders, every thing drawn
 #   python3 viz3/test/v25_haerte.py 8951 karten,1          one part (the number: which slice)
-# Parts: nachbau=karten · nachbau=zufall · nachbau=wechsel · nachbau=speichern+alt+laden · nachbau=rein (the catalogue alone, without the page) ·
+# Parts: nachbau=karten · nachbau=zufall · nachbau=wechsel · nachbau=speichern+alt+laden+lecks · nachbau=rein (the catalogue alone, without the page) ·
 #   karten,1 … karten,4 · speichern · wechsel · zufall · laden
 import sys, os, json, time, subprocess, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
