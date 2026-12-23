@@ -23,6 +23,9 @@ seiner Familie wirklich bauen. Zweig `feat/natur-last`, Basis `0a8e495`.
   „Zuschauen“, Bauheft), der Test läuft gleich noch einmal: Was neu ist, leuchtet und trägt seinen Namen, am Ende steht vorher und jetzt in einer Zeile.
   Strg+Z nimmt es zurück.
 - **Der Berater** sagt schon beim Planen in einem Satz, wenn etwas Schnee oder Sturm nicht schafft.
+- **Eigene Bauten aus dem Baukasten** haben den Knopf auch. Dort rechnet der Baukasten selbst (Menschen, Schnee und Sturm zugleich, dieselben Lasten);
+  der Film zeigt seine Antwort: Schnee auf allem, was frei liegt, jedes Holz in der Farbe seiner Auslastung, den Sturm und am Ende seine Worte.
+  Verbiegen sieht man dort nicht, weil der Baukasten keine Biegelinien herausgibt; zum Ausbessern verweist das Urteil auf „Reparieren“.
 
 ## Angenommene Lasten
 
@@ -84,6 +87,7 @@ Satteldächern aus Holz fehlt ein Firstbalken, offenen Bauten jeder Halt von vor
 | `gbau/gb_last.js` (GBLAST) | Lasten, Holz, Rechnung; `pruefe(B)`, `von(B)` (gemerkt) |
 | `gbau/gb_last_bau.js` (GBLASTBAU) | die Option `stark` { s, f, p, m, q, a, b, j, z }: geprüft, in Teile und Holzliste eingearbeitet, Preis, Bauschritte |
 | `gbau/gb_last_hilf.js` (GBLASTHILF) | je Schwachstelle die kleinste Verstärkung, die sie heilt (gebaut und nachgerechnet, nebenher ein paar Millisekunden je Bild), Preis, Aufwand, alle Worte |
+| `gbau/gb_last_frei.js` (GBLASTFREI) | die Antwort des Baukastens (`gb_frei_statik.js`) in der Form, die der Film versteht; wo Schnee frei liegt |
 | `gg/gg_last_rein.js` (GGLASTREIN) | wie weit sich jeder Punkt bewegt, Überhöhung, Schneedecke, Farben, Böen, Film |
 | `gg/gg_last_3d.js` (GGLAST3D) | Stellvertreter des Baus, die sich biegen; Schnee, Windsack, Laub, Plane |
 | `gg/gg_last.js` (GGLAST), `shell/css/gg_last.css` | Knopf, Karte, Marken, Kamera, Wetter, Ton, Übernehmen und neu testen |
@@ -100,14 +104,13 @@ inzwischen sind es noch 32 000. Der Aufbau beim Start dauert einmal 50 bis 200 m
 
 ## Noch offen
 
-- Eigene Bauten aus dem Baukasten: Der hat seine eigene Rechnung mit denselben Lasten und „Reparieren“, den Film zeigt der Härtetest dort noch nicht.
 - Wintergarten und Raum am Giebel werden gerechnet und gezeigt, verstärken lassen sie sich noch nicht (`gb_wg.js` wählt seine Hölzer selbst). Mit
   3,6 × 3,1 m halten sie, ab etwa 4 × 4 m wird der Firstbalken zu schwach.
 - Angenommen, nicht gemessen: Bodenreibung, Haltekraft eines Ankers (2,5 kN), Pfostenschuhe, Schrauben der Latten.
 
 ## Tests
 
-Unit: `viz3/test/unit/natur_last.test.mjs` (22). Browser: `viz3/test/natur_last.py`, Bilder in `out/natur_last/`.
+Unit: `viz3/test/unit/natur_last.test.mjs` (23). Browser: `viz3/test/natur_last.py`, Bilder in `out/natur_last/`.
 
 ## Für den Lead
 

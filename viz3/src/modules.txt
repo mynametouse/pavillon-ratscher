@@ -224,6 +224,7 @@ gbau/gb_bau.js              # feat/gartenbau the construction of a building from
 gbau/gb_liste.js            # feat/gartenbau timber and material list, rough cost – pure (GBLISTE)
 gbau/gb_last.js             # natur-last snow and storm: the loads of the place, every timber as beam or post, thrust, tipping, lifting, swaying – pure (GBLAST)
 gbau/gb_last_hilf.js        # natur-last … what helps: the smallest strengthening for every weak spot, with its price and its effort – pure (GBLASTHILF)
+gbau/gb_last_frei.js        # natur-last … a building from the kit: its own answer read for the same film – pure (GBLASTFREI)
 gbau/gb_heft_bild.js        # echt-bauen heft the booklet's drawings: flat fills and vector edges from the parts, numbers at the pieces, no WebGL – pure (GBHEFTBILD)
 gbau/gb_heft.js             # echt-bauen heft what stands in the building booklet: positions, saw plan, tools, shopping, care – pure (GBHEFT)
 gbau/gb_heft_szene.js       # echt-bauen heft … what each of its pictures shows: view, nearness, the house behind, front, side, footings – pure (GBHEFTSZENE)

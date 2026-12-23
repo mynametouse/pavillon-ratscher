@@ -19,6 +19,7 @@ import { GPLAN } from '../gplan/gplan.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBLAST } from '../gbau/gb_last.js';
 import { GBLASTHILF as H } from '../gbau/gb_last_hilf.js';
+import { GBLASTFREI } from '../gbau/gb_last_frei.js';
 import { GGLASTREIN as R0 } from './gg_last_rein.js';
 import { GGLAST3D } from './gg_last_3d.js';
 export const GGLAST = (() => {
@@ -61,8 +62,18 @@ export const GGLAST = (() => {
   const live = id => GB3D.LIVE.get(id) || null;
   const pruefe = id => {
     const L = live(id);
-    return L ? safe(() => GBLAST.von(L.B), null) : null;
+    if (!L) return null;
+    return L.it.typ === 'frei' ? eigen(L) : safe(() => GBLAST.von(L.B), null);
   };
+  // a building of one's own from the kit: the kit's own answer (gg/gg_frei.js has it a moment after it was first asked), read for the film
+  const EIGEN = new WeakMap();
+  function eigen(L) {
+    const E = window.GGFREI ? safe(() => window.GGFREI.ergebnis(L.it.id), null) : null;
+    if (!E) return null;
+    if (!EIGEN.has(E)) EIGEN.set(E, { B: L.B, R: safe(() => GBLASTFREI.aus(L.B, E), null) });
+    const M = EIGEN.get(E);
+    return M.B === L.B ? M.R : null;
+  }
   // ---------------------------------------------------------------- weather ----------------------------------------------------------------
   // a winter storm of its own (a weather to try, wetter/wx_data.js, while the film runs): snow driven flat, the way the test blows
   function schneesturm() {
@@ -221,17 +232,23 @@ export const GGLAST = (() => {
       key += c;
       h = zeile(
         c + ' cm',
-        `gesetzter Schnee auf ${L.offen ? 'den Balken' : 'dem Dach'}`,
+        `gesetzter Schnee auf ${R.frei ? 'dem Bau' : L.offen ? 'den Balken' : 'dem Dach'}`,
         S.vorher
           ? `Neu eingebaut: ${esc(S.vorher.name)}.`
-          : `Das sind ${Math.round(kg(L.s * s))} kg auf jeden m², ${L.offen ? 'zusammen' : 'auf dem ganzen Dach'} ${rund(kg(L.gesamt * s))}${s > 0.97 ? ', ' + H.vergleich(L.gesamt) : ''}.`
+          : `Das sind ${Math.round(kg(L.s * s))} kg auf jeden m², ${L.offen || R.frei ? 'zusammen' : 'auf dem ganzen Dach'} ${rund(kg(L.gesamt * s))}${s > 0.97 ? ', ' + H.vergleich(L.gesamt) : ''}.`
       );
     } else if (st.ph === 'holz') {
       const f = S.B.U,
+        m = R.frei ? R.teile[0] : null,
         e = R.teile.filter(q => !q.menschen && q.w > 0.0004).sort((a, b) => b.w - a.w)[0],
         sch = R.ganz.find(q => q.id === 'schub');
-      h =
-        (sch && sch.stufe) || (e && e.w >= 0.0012) || f.zuviel
+      h = m
+        ? zeile(
+            GBLAST.pro(m.eta),
+            m.stufe > 1 ? 'das ist zu viel' : 'hat das Holz höchstens zu tragen',
+            `Am meisten: ${esc(m.name)}. ${m.stufe > 1 ? esc(m.text) : 'Gerechnet mit Menschen, Schnee und Sturm zugleich.'}`
+          )
+        : (sch && sch.stufe) || (e && e.w >= 0.0012) || f.zuviel
           ? zeile(
               f.zuviel ? 'gibt nach' : f.f > 1 ? de(f.f, 0) + '-fach' : 'in echt',
               f.zuviel
@@ -261,10 +278,14 @@ export const GGLAST = (() => {
         los
           ? `<b class="gg-last-rot">${{ kippen: 'Er kippt!', abheben: 'Er hebt ab!', rutschen: 'Er rutscht von den Steinen!' }[ha.wie]}</b> Nichts hält ihn am Boden.`
           : qu && v > 0.7
-            ? `<b class="gg-last-rot">Er wackelt.</b> ${esc(H.warum(qu, R))}.`
+            ? `<b class="gg-last-rot">Er wackelt.</b> ${esc(qu.text || H.warum(qu, R) + '.')}`
             : ha && ha.anker
               ? `${ha.anker} Anker ziehen am Boden, der Bau zerrt und bleibt.`
-              : `Er drückt mit ${rund(kg(ha.kraft * v * v))} gegen den Bau und zieht mit ${rund(kg(ha.sog * v * v))} am Dach.`
+              : ha && ha.kraft
+                ? `Er drückt mit ${rund(kg(ha.kraft * v * v))} gegen den Bau und zieht mit ${rund(kg(ha.sog * v * v))} am Dach.`
+                : R.stufe > 1
+                  ? 'Er zerrt am Bau.'
+                  : 'Er zerrt am Bau, und der steht.'
       );
     } else {
       key += (S.PL ? S.PL.eur : '') + '|' + S.n + (S.vorher ? 'v' : '');
@@ -298,9 +319,33 @@ export const GGLAST = (() => {
       ? `<div class="gg-last-latten">${T}<p><em></em>so viel verlangt der Ort: ${de(cm, 0)} cm, ${H.kmh(R.last.boe)} km/h</p></div>`
       : '';
   }
+  // a building from the kit: its own findings with what helps, and where the kit mends them by itself
+  function urteilEigen(R) {
+    const L = R.alle.filter(e => e.stufe > 1),
+      m = R.teile[0],
+      cm = Math.round(R.last.hoch * 100);
+    return L.length
+      ? {
+          gut: false,
+          t: L.length > 1 ? `Hält nicht: ${L.length} schwache Stellen.` : 'Hält nicht: eine schwache Stelle.',
+          s:
+            [
+              ...new Set(
+                L.slice(0, 3)
+                  .map(e => e.text)
+                  .filter(Boolean)
+              ),
+            ].join(' ') + ' Im Baukasten setzt „Reparieren“ ein, was fehlt.',
+        }
+      : {
+          gut: true,
+          t: R.stufe ? 'Hält, aber knapp.' : 'Hält.',
+          s: `${cm ? cm + ' cm Schnee und ' : ''}Böen von ${H.kmh(R.last.boe)} km/h steckt der Bau weg, auch mit Leuten darauf. Am meisten zu tragen hat: ${m.name}, zu ${GBLAST.pro(m.eta)} ausgelastet.`,
+        };
+  }
   function ergebnis() {
     const R = S.R,
-      u = H.urteil(R),
+      u = R.frei ? urteilEigen(R) : H.urteil(R),
       PL = S.PL || null;
     let h = `<p class="gg-last-urteil ${u.gut ? (R.stufe ? 'knapp' : 'gut') : 'nein'}">${esc(u.t)}</p><p class="gg-last-text">${esc(u.s)}</p>${messlatten(R, S.vorher && S.vorher.R)}`;
     if (S.vorher) {
@@ -341,9 +386,12 @@ export const GGLAST = (() => {
       O = GBLAST.ORT;
     return (
       '<details class="gg-last-rech"><summary>So ist gerechnet</summary>' +
-      `<p>Schneelastzone ${O.zone}, gerechnet für ${O.A} m Höhe (der Garten liegt auf ${O.hoehe} m): ${de(L.sk, 2)} kN/m² am Boden, ${de(L.s, 2)} auf dem Dach${L.sprung ? ', mit dem Schnee, der vom Haus herüberweht' : ''}. Windzone ${O.wind}, Böe ${de(L.qp, 2)} kN/m². Dach ${de(L.g, 2)} kN/m². Nadelholz C24, Sicherheiten 1,35 und 1,5.</p>` +
+      (R.frei
+        ? `<p>Der Baukasten rechnet den ganzen Bau als Rahmen im Raum, mit Eigengewicht, Menschen, Schnee (${de(L.s, 2)} kN/m²) und Böen (${de(L.qp, 2)} kN/m²) zugleich. Nadelholz C24.</p>`
+        : `<p>Schneelastzone ${O.zone}, gerechnet für ${O.A} m Höhe (der Garten liegt auf ${O.hoehe} m): ${de(L.sk, 2)} kN/m² am Boden, ${de(L.s, 2)} auf dem Dach${L.sprung ? ', mit dem Schnee, der vom Haus herüberweht' : ''}. Windzone ${O.wind}, Böe ${de(L.qp, 2)} kN/m². Dach ${de(L.g, 2)} kN/m². Nadelholz C24, Sicherheiten 1,35 und 1,5.</p>`) +
       R.alle
-        .filter(e => e.rechnung && e.rechnung.length)
+        // (of a building from the kit: the worst of each kind)
+        .filter((e, i, A) => e.rechnung && e.rechnung.length && (!R.frei || A.findIndex(q => q.name === e.name) === i))
         .map(
           e =>
             `<h4 class="${['gut', 'knapp', 'nein'][e.stufe]}"><span>${esc(e.name)}</span><b>${GBLAST.pro(e.eta)}</b></h4><ul>${e.rechnung.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`
@@ -381,7 +429,7 @@ export const GGLAST = (() => {
   // in the timber: what is weak and what bends visibly; when nothing does, the one that has most to bear
   const gebogen = R => {
     const L = R.alle.filter(e => !e.wind && !e.menschen && e.id !== 'pfosten'),
-      E = L.filter(e => e.stufe || e.w >= 0.002);
+      E = L.filter(e => e.stufe || e.w >= 0.002 || (R.frei && e === R.teile[0]));
     return (E.length ? E : L).slice(0, E.length ? 3 : 1);
   };
   // in the storm: what gives way; when nothing does, how it stands on the ground
@@ -463,7 +511,7 @@ export const GGLAST = (() => {
   }
   // ---------------------------------------------------------------- start, end ----------------------------------------------------------------
   function aufbau(L) {
-    const R = safe(() => GBLAST.von(L.B), null);
+    const R = pruefe(L.it.id);
     if (!R) return false;
     S.L = L;
     S.R = R;
@@ -509,6 +557,7 @@ export const GGLAST = (() => {
       toast('Für dieses Teil gibt es keinen Härtetest.', 2600);
       return false;
     }
+    if (window.GGFREI && window.GGFREI.id) safe(() => window.GGFREI.schliesse());
     if (window.GGAUFBAU) safe(() => window.GGAUFBAU.ende());
     if (window.GGSCHAU && window.GGSCHAU.ende) safe(() => window.GGSCHAU.ende());
     S.an = true;
@@ -602,7 +651,7 @@ export const GGLAST = (() => {
       return;
     }
     const B = S.L.B,
-      gr = Math.max(B.o.w, B.o.d + (B.foot.ver || 0)),
+      gr = Math.max(B.o.w, B.o.d + (B.foot.ver || 0), 1.2 * (B.facts.first || 0)), // (a tower wants room upwards)
       zielR = Math.max(6.4, 3.4 + gr * 1.75) * (ph === 'holz' ? 0.86 : 1),
       zielEl = { schnee: 17, holz: 9, sturm: 11, ergebnis: 14 }[ph] || 14,
       f = 1 - Math.exp(-dt * 0.9),

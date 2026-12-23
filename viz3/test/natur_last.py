@@ -233,6 +233,24 @@ with lib.browser() as b:
         lib.shot(pg, OUT, 'p_' + name + '_verstaerkt')
         ck(name + ': strengthened it holds', P['st'] == 0, json.dumps(P, ensure_ascii=False))
 
+    # ---- one's own from the kit: a room on stilts, a tower of two decks – the kit's own answer, the same film
+    def eigener(art):
+        i = E(f"GBAU.add('frei', {ZX}, {ZY}, {{ az: {AZ}, o: {{ teile: GBFREIBSP.baue('{art}') }} }})")
+        steps(5)
+        nahe(i, 32, 15, 2.5)
+        # (the kit works it out a moment after it was first asked)
+        ck(art + ': the kit has its answer', lib.until(pg, f"GGLAST.pruefe({i})", 30))
+        E(f"GGLAST.start({i}); 0")
+        steps(44)
+        a = bild('q_' + art + '_schnee', 8.6, hold=50)
+        txt = E("document.querySelector('#gglast .gg-last-inhalt').innerText")
+        bild('r_' + art + '_holz', 12.5, hold=40)
+        b = bild('s_' + art + '_ergebnis', 34, hold=60)
+        res = E("document.querySelector('#gglast .gg-last-inhalt').innerText")
+        ck(art + ': snow, timber, storm, a verdict in the kit\'s own words', a['s'] > 0.97 and 'auf dem Bau' in txt and b['ph'] == 'ergebnis' and 'Hält' in res and 'ausgelastet' in res, res.replace('\n', ' ')[:300])
+        E("GGLAST.ende(); 0")
+        steps(2)
+
     # ---- leaving the mode in the middle of it leaves nothing behind
     def mittendrin():
         i = E(f"GBAU.add('laube', {ZX}, {ZY}, {{ az: {AZ} }})")
@@ -253,6 +271,9 @@ with lib.browser() as b:
         for typ, o, name in [('schuppen', {}, 'schuppen'), ('sitzpavillon', {}, 'pavillon'), ('gewaechshaus', {'w': 3.2, 'd': 4.4}, 'glashaus'), ('holzlager', {}, 'holzlager'), ('pergola', {}, 'pergola')]:
             teil('raeumen_' + name, raeume)
             teil(name, lambda: anderer(typ, o, name))
+        for art in ('stelzenhaus', 'turm'):
+            teil('raeumen_' + art, raeume)
+            teil(art, lambda: eigener(art))
         teil('raeumen', raeume)
         teil('mittendrin', mittendrin)
         ok, r = lib.check_gl(pg)

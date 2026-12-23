@@ -7,7 +7,9 @@ import { GBBAU } from '../../src/gbau/gb_bau.js';
 import { GBLISTE } from '../../src/gbau/gb_liste.js';
 import { GBLAST as L } from '../../src/gbau/gb_last.js';
 import { GBLASTBAU as LB } from '../../src/gbau/gb_last_bau.js';
+import { GBFREIBSP } from '../../src/gbau/gb_frei_beispiele.js';
 import { GBFREISTATIK } from '../../src/gbau/gb_frei_statik.js';
+import { GBLASTFREI } from '../../src/gbau/gb_last_frei.js';
 import { GBLASTHILF as H } from '../../src/gbau/gb_last_hilf.js';
 import { GBREGELN } from '../../src/gbau/gb_regeln.js';
 import { GBWERK } from '../../src/gbau/gb_werk.js';
@@ -393,6 +395,33 @@ test('the snow: a rounded slab, full height in the middle, all its faces outward
     V += A * h;
   }
   assert.ok(Math.abs(V) > 3 * 1.8 * 0.82 && Math.abs(V) < 3 * 1.8 * 1.05, 'volume ' + V);
+});
+
+test('a building from the kit: its own answer read for the film, snow only where nothing roofs it over', () => {
+  const bau = (id, f = t => t) => {
+      const q = GBFREIBSP.baue(id),
+        B = GBBAU.build('frei', { teile: (Array.isArray(q) ? q : q.teile).map(f).filter(Boolean) });
+      return [B, GBFREISTATIK.pruefe(B.o.teile, { boden: () => 0, nutz: B.o.nutz })];
+    },
+    R = id => GBLASTFREI.aus(...bau(id));
+  for (const id of ['podest', 'stelzenhaus', 'turm', 'bruecke']) {
+    const r = R(id);
+    assert.equal(r.stufe, 0, id);
+    assert.ok(r.frei && r.last.hoch > 0.4 && r.form.schnee.length > 0, id);
+    assert.ok(r.ganz.some(e => e.id === 'halt') && r.teile[0].eta > 0.3 && r.teile[0].eta <= 1, id);
+    assert.ok(r.B.parts.some(p => p.bt === 'Fundament') && r.form.teil.size > 10, id);
+  }
+  // the lower deck of the tower lies under the upper one, the room on stilts under its roof
+  const T = R('turm').form.schnee,
+    hoch = Math.max(...T.map(k => k.o[2]));
+  assert.ok(T.every(k => k.o[2] > hoch - 0.1));
+  // a beam nothing carries is found here as in the kit
+  const [B, P] = bau('podest', t => (t.k === 'pfosten' ? null : t));
+  assert.equal(GBLASTFREI.aus(B, P).stufe, 2);
+  assert.equal(R('leer'), null); // four footings are nothing to test yet
+  // colours: all loads are in one number, so the snow and the gust both bring it up
+  const e = R('podest').teile[0];
+  assert.ok(R0.genutzt([e], 1, 0) === e.eta && R0.genutzt([e], 0, 1) === e.eta && R0.genutzt([e], 0, 0) < 0.3 * e.eta);
 });
 
 test('icicles hang from the eave, a cap of snow sits on the barrel', () => {

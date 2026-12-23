@@ -343,6 +343,8 @@ export const GGLASTREIN = (() => {
     for (const e of L) {
       if (e.menschen) continue;
       if (e.wind) n = max(n, e.eta * boe * boe);
+      else if (e.id === 'frei')
+        n = max(n, e.eta * (0.25 + 0.75 * max(schnee, boe * boe))); // (from the kit: all loads in one number)
       else {
         const g = Number.isFinite(e.etaG) ? e.etaG : e.eta * 0.25;
         n = max(n, g + (e.eta - g) * schnee);

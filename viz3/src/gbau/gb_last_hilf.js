@@ -261,6 +261,7 @@ export const GBLASTHILF = (() => {
   }
   // one line for an entry of the list
   function kurz(e) {
+    if (e.id === 'frei') return e.stufe > 1 ? 'zu schwach' : `${GBLAST.pro(e.eta)} ausgelastet`; // (from the kit)
     if (e.id === 'halt')
       return e.stufe ? { kippen: 'kippt', abheben: 'hebt ab', rutschen: 'rutscht' }[e.wie] : 'steht fest';
     if (e.id.startsWith('steif')) return e.stufe ? 'wackelt' : 'bleibt im Winkel';

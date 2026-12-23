@@ -206,15 +206,14 @@ export const GGLAST3D = (() => {
       OBEN = [], // where snow lies: { a0, a1, b0, b1, zo }
       ax = R.form.ax,
       // st: it lies on something on the ground (a barrel, a step) – that does not move, a and b are x and y; f: how high there
-      leg = (E, bg, { st = false, f = 1 } = {}) => {
+      // auf(a, b): a place on a plane of any slope and turn (a building from the kit)
+      leg = (E, bg, { st = false, f = 1, auf = null } = {}) => {
         const T = topf(),
           up = [];
         for (let i = 0; i < E.P.length; i += 3) {
           const a = E.P[i],
             b = E.P[i + 1],
-            z = E.P[i + 2],
-            x = st || ax === 'x' ? a : b,
-            y = st || ax === 'x' ? b : a;
+            [x, y, z] = auf ? auf(a, b) : st || ax === 'x' ? [a, b, E.P[i + 2]] : [b, a, E.P[i + 2]];
           T.P.push(x, z, -y);
           if (st) out[0] = out[1] = out[2] = 0;
           else F({ ph: 5, bt: 'Deckung', bg }, x, y, z, out);
@@ -288,7 +287,28 @@ export const GGLAST3D = (() => {
           eis: true,
         });
       };
-    if (R.last.hoch > 0.01) {
+    // a building from the kit: its areas lie anyhow, and a deck may be half under a roof
+    if (R.last.hoch > 0.01 && R.frei)
+      R.form.schnee.forEach((k, n) => {
+        const auf = (a, b) => [0, 1, 2].map(i => k.o[i] + k.u[i] * a + k.v[i] * b),
+          E = R0.decke({ a0: -k.hu, a1: k.hu, b0: -k.hv, b1: k.hv, zo: () => 0, k: n + 1 });
+        E.H = E.H.map((h, i) => {
+          const q = auf(E.P[3 * i], E.P[3 * i + 1]);
+          let da = 0;
+          for (const [p, r] of [
+            [0, 0],
+            [0.14, 0],
+            [-0.14, 0],
+            [0, 0.14],
+            [0, -0.14],
+          ])
+            da += k.frei(q[0] + p, q[1] + r, q[2]) ? 0.2 : 0;
+          return h * da;
+        });
+        leg(E, '', { auf });
+        OBEN.push({ a0: -k.hu, a1: k.hu, b0: -k.hv, b1: k.hv, auf });
+      });
+    else if (R.last.hoch > 0.01) {
       const D = B.parts.filter(p => p.bt === 'Deckung' && p.t === 'prism');
       for (const p of D) {
         const Q = p.poly,
@@ -345,7 +365,7 @@ export const GGLAST3D = (() => {
     const STAUB = OBEN.length ? staub(R, OBEN, ax, W.d) : null;
     if (STAUB) kipp.add(STAUB.mesh);
     // … and a tarpaulin hung between the posts of an open roof beats in the gusts
-    const PLANE = B.facts.geschlossen ? null : plane(B, W.d);
+    const PLANE = B.facts.geschlossen || R.frei ? null : plane(B, W.d);
     if (PLANE) kipp.add(PLANE.mesh);
     // ---- in place: the building's own meshes rest ----
     const war = new Map(),
@@ -690,9 +710,9 @@ export const GGLAST3D = (() => {
         const O = OBEN[Math.floor(Z(i, 1) * OBEN.length)],
           a = O.a0 + (O.a1 - O.a0) * Z(i, 2),
           b = O.b0 + (O.b1 - O.b0) * Z(i, 3),
-          z = O.zo(b) + R.last.hoch * (0.4 + 0.6 * Z(i, 4));
+          q = O.auf ? O.auf(a, b) : ax === 'x' ? [a, b, O.zo(b)] : [b, a, O.zo(b)];
         return {
-          p: ax === 'x' ? [a, z, -b] : [b, z, -a],
+          p: [q[0], q[2] + R.last.hoch * (0.4 + 0.6 * Z(i, 4)), -q[1]],
           ab: 0.35 + 2.3 * Z(i, 5),
           v: 4 + 5 * Z(i, 6),
           r: 0.03 + 0.05 * Z(i, 7),
