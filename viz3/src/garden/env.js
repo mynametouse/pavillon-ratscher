@@ -793,7 +793,23 @@ vec3 fieldCol( vec2 w ) {
   float e = min( min( lc.x, SZ.x - lc.x ), min( lc.y, SZ.y - lc.y ) );
   return mix( vec3( 0.12, 0.19, 0.055 ), c, smoothstep( 1.2, 3.5 + aa, e ) ); }
 `;
-{
+// laden (23.12.2026): with the geodata package (GEO_REAL) this land was worked out at every start – 58 000 corners of noise, five thousand blobs of
+// forest – and thrown away unseen when the real terrain stood. Now it is made only where there is no package, or late when its files are missing
+// (world/ratscher.js calls landErsatz). The shared random numbers go on exactly as before: what comes after them stands where it stood.
+function ersatzWald() {
+  const pts = [];
+  for (let i = 0; i < 14000; i++) {
+    const a = rnd() * 6.283,
+      rr2 = 450 + Math.pow(rnd(), 1.3) * 3800;
+    const x = Math.sin(a) * rr2,
+      y = Math.cos(a) * rr2;
+    const h = terrainH(x, y);
+    if (!forestAt(x, y, h) || inLake(x, y) < 1.3) continue;
+    pts.push([x, y, h]);
+  }
+  return pts;
+}
+export function landErsatz(pts = ersatzWald()) {
   const N = 240,
     SZ = 14000;
   const g = new THREE.PlaneGeometry(SZ, SZ, N, N);
@@ -855,16 +871,6 @@ vec3 fieldCol( vec2 w ) {
   tm.userData.noMerge = true;
   scene.add(tm);
   FAKEENV.push(tm);
-  const pts = [];
-  for (let i = 0; i < 14000; i++) {
-    const a = rnd() * 6.283,
-      rr2 = 450 + Math.pow(rnd(), 1.3) * 3800;
-    const x = Math.sin(a) * rr2,
-      y = Math.cos(a) * rr2;
-    const h = terrainH(x, y);
-    if (!forestAt(x, y, h) || inLake(x, y) < 1.3) continue;
-    pts.push([x, y, h]);
-  }
   // forest belts 0.45–4 km away: 20-triangle blobs in 8 sectors (frustum culled; at that distance a blob is a few pixels)
   const geo = new THREE.IcosahedronGeometry(1, 0),
     mat = new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.5 }),
@@ -890,6 +896,8 @@ vec3 fieldCol( vec2 w ) {
     FAKEENV.push(im);
   }
 }
+if (!GEO_REAL) landErsatz();
+else for (let i = ersatzWald().length * 3; i > 0; i--) rnd(); // (three numbers a blob)
 {
   const lg = new THREE.CircleGeometry(1, 64);
   const lm = new THREE.Mesh(
