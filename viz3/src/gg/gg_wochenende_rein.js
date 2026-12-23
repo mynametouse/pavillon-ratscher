@@ -979,81 +979,108 @@ export const GGWOREIN = (() => {
     return { eilig, liste: L };
   }
   // ---------------------------------------------------------------- things without a work plan ----------------------------------------------------------------
-  // beds, hedges, fences, paths: a few steps of their usual kind over the hours of the project list. [title, share of the time, material, wait in hours]
+  // beds, hedges, fences, paths: a few steps of their usual kind over the hours of the project list. S: [title, share of the time, material, wait in hours],
+  // wz: what one takes along, monate: when one does it
   const OHNE = [
-    [
-      /hecke/,
-      [
+    {
+      re: /hecke/,
+      S: [
         ['Flucht spannen, Graben ausheben', 0.35],
         ['Pflanzen in den Graben stellen, füllen, antreten', 0.4],
         ['Angießen, mulchen, um ein Drittel zurückschneiden', 0.25],
       ],
-      [10, 11, 12, 1, 2, 3],
-      'Hecken ohne Topf pflanzt man von Oktober bis März, solange der Boden offen ist.',
-    ],
-    [
-      /tor$/,
-      [
+      wz: ['Schnur', 'Spaten', 'Schubkarre', 'Gießkanne', 'Astschere'],
+      monate: [10, 11, 12, 1, 2, 3],
+      wann: 'Hecken ohne Topf pflanzt man von Oktober bis März, solange der Boden offen ist.',
+    },
+    {
+      re: /tor$/,
+      S: [
         ['Torpfosten einbetonieren', 0.4, 'Zement', 72],
         ['Flügel bauen', 0.35],
         ['Flügel einhängen, Riegel anpassen', 0.25],
       ],
-    ],
-    [
-      /zaun|sichtschutz|stabmatte|maschendraht/,
-      [
+      wz: ['Spaten', 'Eimer', 'Wasserwaage', 'Akkuschrauber', 'Akku-Kreissäge', 'Schraubzwingen'],
+    },
+    {
+      re: /zaun|sichtschutz|stabmatte|maschendraht/,
+      S: [
         ['Flucht spannen, Pfosten setzen', 0.45],
         ['Riegel anschrauben', 0.2],
         ['Latten und Felder befestigen', 0.35],
       ],
-    ],
-    [
-      /rasen|wiese/,
-      [
+      wz: ['Schnur', 'Erdbohrer', 'Wasserwaage', 'Akkuschrauber', 'Zollstock'],
+    },
+    {
+      re: /mauer/,
+      S: [
+        ['Flucht spannen, Graben ausheben', 0.2],
+        ['Schotter einstampfen', 0.15],
+        ['Steine Schicht für Schicht setzen', 0.5],
+        ['Fugen füllen und bepflanzen', 0.15],
+      ],
+      wz: ['Schnur', 'Spaten', 'Schubkarre', 'Handstampfer', 'Fäustel', 'Wasserwaage'],
+    },
+    {
+      re: /rasen|wiese/,
+      S: [
         ['Boden lockern, Steine absammeln, glatt harken', 0.5],
         ['Säen, einharken, walzen', 0.3],
         ['Angießen, drei Wochen feucht halten', 0.2],
       ],
-      [4, 5, 9],
-      'Rasen und Wiese sät man im April und Mai oder im September.',
-    ],
-    [
-      /beet|stauden|gemuese|ufer/,
-      [
+      wz: ['Spaten', 'Rechen', 'Walze oder Trittbretter', 'Gießkanne'],
+      monate: [4, 5, 9],
+      wann: 'Rasen und Wiese sät man im April und Mai oder im September.',
+    },
+    {
+      re: /beet|stauden|gemuese|ufer-(kraeuter|wild)/,
+      S: [
         ['Umriss legen, Grasnarbe abstechen', 0.4],
         ['Boden lockern, Kompost einarbeiten', 0.25],
         ['Pflanzen auslegen und setzen', 0.25],
         ['Mulchen und angießen', 0.1],
       ],
-      [3, 4, 5, 6, 9, 10],
-      'Stauden pflanzt man im Frühling oder im September und Oktober.',
-    ],
-    [
-      /weg|platz|kies|platten/,
-      [
+      wz: ['Schnur', 'Spaten', 'Rechen', 'Schubkarre', 'Gießkanne', 'Pflanzkelle'],
+      monate: [3, 4, 5, 6, 9, 10],
+      wann: 'Stauden pflanzt man im Frühling oder im September und Oktober.',
+    },
+    {
+      re: /ufer|bach|quell|stufe|steg|trittstein/,
+      S: [
+        ['Platz am Wasser herrichten', 0.3],
+        ['Unterbau und Aufbau', 0.5],
+        ['Rand schließen, bepflanzen', 0.2],
+      ],
+      wz: ['Spaten', 'Schubkarre', 'Wasserwaage', 'Gummihammer', 'Gummistiefel'],
+    },
+    {
+      re: /weg|platz|kies|platten/,
+      S: [
         ['Abstecken, 20 cm tief ausheben', 0.45],
         ['Vlies legen, Schotter einstampfen', 0.3],
         ['Belag einbringen, Rand schließen', 0.25],
       ],
-    ],
-    [
-      /teich|huegel|bach|quell|stufe|steg/,
-      [
+      wz: ['Schnur', 'Spaten', 'Schubkarre', 'Handstampfer', 'Rechen', 'Wasserwaage'],
+    },
+    {
+      re: /teich|huegel/,
+      S: [
         ['Abstecken und ausheben', 0.45],
         ['Vlies, Folie oder Unterbau', 0.25],
         ['Rand, Steine, Pflanzen', 0.3],
       ],
-    ],
+      wz: ['Schnur', 'Spaten', 'Schubkarre', 'Wasserwaage', 'Rechen'],
+    },
   ];
   function ohnePlan(typ, name, std) {
-    const e = OHNE.find(q => q[0].test(typ)),
-      L = e ? e[1] : [[`${name} bauen`, 1]];
+    const e = OHNE.find(q => q.re.test(typ)) || {},
+      L = e.S || [[`${name} bauen`, 1]];
     return {
       typ,
       name,
       ohne: true,
-      monate: e && e[2],
-      wann: e && e[3],
+      monate: e.monate,
+      wann: e.wann,
       teile: [],
       annahmen: [],
       schritte: L.map(([titel, k, mat, warten], i) => ({
@@ -1068,7 +1095,7 @@ export const GGWOREIN = (() => {
         minuten: max(10, std * 60 * k),
         leute: 1,
         warten: warten || 0,
-        werkzeug: [],
+        werkzeug: i ? [] : e.wz || [],
         material: mat ? [mat] : [],
         setzt: [],
         nimmt: [],

@@ -197,11 +197,12 @@ test('the diary decides where one goes on; things without a work plan get a few 
     vor = i;
   }
   assert.equal(R.abNach(W, 1000), W.schritte.length);
-  for (const typ of ['hecke-liguster', 'zaun-latten', 'staudenbeet', 'kiesweg', 'teich', 'etwas']) {
+  for (const typ of ['hecke-frei', 'lattenzaun', 'stauden', 'weg-frei', 'teich-frei', 'mauer-frei', 'ufer-bank', 'gartentor', 'wiese-frei', 'etwas']) {
     const O = R.ohnePlan(typ, 'Ding', 12);
     assert.ok(Math.abs(O.schritte.reduce((s, q) => s + q.minuten, 0) - 720) < 1, typ);
     const D = blatt([{ W: O, B: null, E: null, ab: 0, name: 'Ding' }], '2027-10-13');
     assert.ok(D.P.vor[0].nrn.length > 0, typ);
+    assert.ok(typ === 'etwas' || D.werkzeug.n >= 4, typ + ': something to work with');
   }
   // a hedge in June: said, not hidden
   const D = blatt([{ W: R.ohnePlan('hecke', 'Hecke', 8), ab: 0, name: 'Hecke' }], '2027-06-09');
