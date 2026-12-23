@@ -3,7 +3,7 @@
 # stays), it swings and dies away, a nudge sets it going, the eyes close and open, the wheel goes nearer; „Bis zum Abend“ runs the day to dusk while the
 # fire and the lanterns come on one after the other; Esc gets one up and everything is as before. Pictures: out/natur_verweilen/*.jpg|png.
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9220 --serve natur_verweilen
-#   … --serve natur_verweilen:matte      only one part: matte, buch, musik, krone, abend
+#   … --serve natur_verweilen:matte      only one part: matte, buch, musik, krone, abend, heute
 import sys, os, time, json, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
@@ -374,6 +374,20 @@ def main():
                 pg.keyboard.press('q')
                 steps(8)
                 ck('Q gets one up', E("!PLAY.seat && !document.body.dataset.ruhe"))
+            # ---------------- a seat of today: the same rest there ----------------
+            if teil('heute'):
+                L = J("GARTEN.seats.filter(s => s.kind !== 'lie').map(s => s.key)")
+                print('seats of today', json.dumps(L), flush=True)
+                E("NV.zeit(16.5)")
+                s0 = next((k for k in L if any(w in k for w in ('holzhaus', 'terrasse', 'bank'))), L[0] if L else None)
+                if s0:
+                    E(f"(() => {{ const a = PLAY.acts().find(q => q.id === 'seat:garten:' + {json.dumps(s0)}); const p = a.pos(); GAME.P.x = p[0]; GAME.P.y = p[1]; GAME.P.feet = p[2] - 0.6; a.run(); }})()")
+                    steps(45, 0.1)
+                    st = J("GGVERWEILEN.stand()")
+                    bild('sitz_heute')
+                    ck('on a seat of today one comes to rest as well', st['an'] and st['ruht'], json.dumps([s0, st]))
+                    pg.keyboard.press('q')
+                    steps(6)
             ok, rep = lib.check_gl(pg)
             ck('every shader program within 16 textures, none broken', ok, json.dumps({k: rep[k] for k in ('programs', 'maxFrag', 'bad', 'broken')})[:300])
             ck('hardly any new shader program', E("NV.progs()") - p0 <= 6, f"{p0} → {E('NV.progs()')}")

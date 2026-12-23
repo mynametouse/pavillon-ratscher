@@ -3,7 +3,7 @@
 // tree of today stands beyond either end (GGVREIN.zwischen: up to 3 m from the hook, near its line) needs no stand: the larch bow goes, two ropes run on
 // to the trunks, a strap round each. Moved away from the trees it stands in its bow again. Lying in it one swings slower: the ropes hold higher up.
 // Looked at twice a second at most, worked out only when a hammock or the trees changed; two meshes, no new material.
-//   GGVBAUM.S  { haengt: how many hang between trees }   .pruefe(): look now
+//   GGVBAUM.S  { haengt: how many hang between trees }   .pruefe(): look now   .wort(id, n): its name there, for the label of gg/gg_nutzen.js
 import * as THREE from 'three';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
@@ -153,6 +153,11 @@ export const GGVBAUM = (() => {
       acc = -20;
     }
   }, 'gg/gg_verweilen_baum');
-  return { S, pruefe };
+  // what it is called while it hangs between trees
+  const wort = (id, n) => {
+    const t = n.d === 'haengematte' && GGINNEN.dinge(id).find(q => q.i === n.i);
+    return t && t.g && t.g.userData.vwBaum ? 'Hängematte zwischen den Bäumen' : '';
+  };
+  return { S, pruefe, wort };
 })();
 window.GGVBAUM = GGVBAUM;

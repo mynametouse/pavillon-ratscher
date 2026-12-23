@@ -85,7 +85,8 @@ export const GGNUTZEN = (() => {
       },
       label: () => {
         if (PLAY.seat || !L() || !seite(id, n)) return null;
-        return n.d ? n.label + ' · ' + name(n) : n.label;
+        // natur-verweilen: between two trees it hangs without its stand (gg/gg_verweilen_baum.js)
+        return n.d ? n.label + ' · ' + ((window.GGVBAUM && window.GGVBAUM.wort(id, n)) || name(n)) : n.label;
       },
       pos: () => {
         const l = L();
