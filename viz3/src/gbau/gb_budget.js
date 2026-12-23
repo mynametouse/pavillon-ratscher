@@ -104,10 +104,11 @@ export const GBBUDGET = (() => {
       o: (T, o) =>
         o.deck !== 'pappe'
           ? null
-          : traegt('schindel', o)
-            ? { deck: 'schindel' }
+          : // (an open building has no boarded walls: with the better roof its boards along the roof are planed and painted)
+            traegt('schindel', o)
+            ? Object.assign({ deck: 'schindel' }, T.kind === 'offen' ? { qHolz: null } : null)
             : traegt('well', o)
-              ? { deck: 'well' }
+              ? Object.assign({ deck: 'well' }, T.kind === 'offen' ? { qHolz: null } : null)
               : null,
     },
     {
@@ -551,7 +552,7 @@ export const GBBUDGET = (() => {
       J = D.JAHRE,
       T = GBKAT.typ(typ),
       dach = q.dach === 'pergola' ? null : (J.dach[q.deck] || [25, 'an'])[0],
-      holz = glas(q) ? 45 : (J.wand[q.qHolz || ''] || J.wand[''])[0],
+      holz = glas(q) ? 45 : T.kind === 'offen' ? J.wand.fichte[0] : (J.wand[q.qHolz || ''] || J.wand[''])[0],
       plus = 1 + (q.ueb >= 0.3 ? 0.1 : q.ueb < 0.15 ? -0.1 : 0) + (q.qBlech ? 0.1 : 0) + (q.qSockel ? 0.1 : 0);
     return {
       dach,
@@ -652,7 +653,8 @@ export const GBBUDGET = (() => {
     return { kmh: Math.round((Math.sqrt((2 * qk) / 0.00125) * 3.6) / 10) * 10, soll: 100, kn };
   }
   // the paint of a wall: [every so many years, € and hours per m², what it is called]; bare spruce wants oil, larch and Douglas fir may go grey
-  const farbeVon = q => D.ANSTRICH[q.farbe] || (q.qHolz === 'fichte' ? [4, 1.2, 0.2, 'ölen'] : null);
+  // (offen: an open building – its spruce frame stands in the weather)
+  const farbeVon = (q, offen) => D.ANSTRICH[q.farbe] || (offen || q.qHolz === 'fichte' ? [4, 1.2, 0.2, 'ölen'] : null);
   // ---- upkeep: what falls due over the years, by the year: paint, the roof and the cladding put by for, gutters cleaned
   function pflege(typ, o) {
     const e = bau(typ, voll(typ, o)),
@@ -662,7 +664,7 @@ export const GBBUDGET = (() => {
         .filter(r => r.kat === 'Wände' && r.einheit === 'm²' && /schalung|Block/i.test(r.bez))
         .reduce((s, r) => s + r.m2, 0),
       m2D = e.B.facts.dach || 0,
-      A = farbeVon(q),
+      A = farbeVon(q, GBKAT.typ(typ).kind === 'offen'),
       dE = q.dach === 'pergola' ? 0 : (GBKAT.DECKUNG.find(x => x.id === q.deck) || { eur: 15 }).eur,
       wE = glas(q) ? 48 : D.FASSADE[q.qHolz] || GBLISTE.PREIS.fassade_m2;
     let eur = 0,
@@ -710,7 +712,7 @@ export const GBBUDGET = (() => {
   }
   function zehn(typ, o) {
     const q = voll(typ, o),
-      A = farbeVon(q),
+      A = farbeVon(q, GBKAT.typ(typ).kind === 'offen'),
       out = [];
     if (A && A[0] <= 10) {
       const n = Math.max(1, Math.round(10 / A[0]));

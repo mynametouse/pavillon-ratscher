@@ -620,6 +620,11 @@ export const GBBBAU = (() => {
     if (dach) for (const p of DECKEN(K)) p.fein = { art: dach, rand: dach === 'sedum' ? RAND : 0 };
     if (first) for (const p of K.P) if (p.bt === 'Firstabdeckung' && p.t === 'box') p.fein = { art: first, tan };
     for (const p of K.P) if (p.bt === 'Pappleiste') p.fein = { art: 'latte' };
+    // the raw boards of the simplest house round doors, windows, corners and the roof
+    if (o.qHolz === 'fichte' && !GBBDAT.ROH.has(o.farbe))
+      for (const p of K.P)
+        if (p.m === 'trim' && !p.fein && (p.t === 'box' || (p.t === 'prism' && p.poly.length === 4)))
+          p.fein = { art: 'bohle' };
   }
   // the weathercock on the ridge: sheet copper cut out by hand, on a rod with two balls; under it the arrow
   const HAHN = [

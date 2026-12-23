@@ -279,6 +279,15 @@ export const GBB3D = (() => {
       );
     return null;
   }
+  // the grain of a small board along it, in metres (three gives every side 0 … 1), out of the middle of one board of the photo
+  function maserung(g, lx, ly) {
+    const p = g.attributes.position,
+      uv = g.attributes.uv,
+      k = 0.05 + 0.3 * (Math.round((lx + ly) * 100) % 5);
+    for (let i = 0; i < p.count; i++)
+      if (lx >= ly) uv.setXY(i, k + p.getY(i) + ly / 2 + p.getZ(i), p.getX(i) + 0.7);
+      else uv.setXY(i, k + p.getX(i) + lx / 2 + p.getZ(i), p.getY(i) + 0.7);
+  }
   // a leaf's frame (core/geo.js): x from the hinge to the latch, y up, z across; its outer face looks to −z when d.sign > 0
   function tuer(leaf, d, h, o, mat) {
     const aus = d.sign > 0 ? -1 : 1,
@@ -287,6 +296,7 @@ export const GBB3D = (() => {
       holz = [],
       box = (L, x0, x1, y0, y1, z0, z1, rot) => {
         const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);
+        maserung(g, x1 - x0, y1 - y0);
         if (rot) g.rotateZ(rot);
         g.translate((x0 + x1) / 2, (y0 + y1) / 2, ((z0 + z1) / 2) * aus);
         L.push(g);
@@ -310,6 +320,7 @@ export const GBB3D = (() => {
       const dx = x1 - x0 - 0.06,
         dy = yo - yu - 0.1,
         g = new THREE.BoxGeometry(Math.hypot(dx, dy) - 0.02, 0.085, 0.018);
+      maserung(g, Math.hypot(dx, dy), 0.085);
       g.rotateZ(Math.atan2(dy, dx));
       g.translate(w / 2, (yu + yo) / 2, 0.039 * aus);
       holz.push(g);

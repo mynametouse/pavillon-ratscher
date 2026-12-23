@@ -34,28 +34,8 @@ with lib.browser() as b:
           const P0 = window.LAGE && LAGE.nach ? LAGE.nach(30, -19) : [30, -19], rad = d => (d * Math.PI) / 180, S = { ids: [] };
           const F = [Math.sin(rad(50)), Math.cos(rad(50))], Q = [F[1], -F[0]]; // where the camera looks, and to its right
           const gnd = (x, y) => { const z = KERN.ground(x, y); return Number.isFinite(z) ? z : 0; };
-          // does something stand within r metres of a point: the boxes of everything drawn that rises over the ground (the neighbour's sheds, a
-          // tractor), the walker's colliders are among them; trunks and walls of the village
-          const K = [], bb = new THREE.Box3();
-          GAME.scene.updateMatrixWorld();
-          GAME.scene.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.geometry || !o.geometry.attributes.position) return;
-            for (let q = o; q; q = q.parent) if (!q.visible) return;
-            if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
-            bb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
-            const w = bb.max.x - bb.min.x, d = bb.max.z - bb.min.z;
-            if (!(w < 60 && d < 60) || bb.max.y < gnd((bb.min.x + bb.max.x) / 2, -(bb.min.z + bb.max.z) / 2) + 0.5) return;
-            K.push([bb.min.x, bb.max.x, -bb.max.z, -bb.min.z]); });
-          const belegt = (x, y, r) => K.some(e => x > e[0] - r && x < e[1] + r && y > e[2] - r && y < e[3] + r) || !!(window.WCOL && WCOL.pushCircle && WCOL.pushCircle([x, y], r));
-          // the free place nearest to P0 for four houses in a row, with a free view of them
-          let P = P0, best = 1e9;
-          for (let a = -44; a <= 30; a += 2) for (let b = -10; b <= 26; b += 2) {
-            const d = Math.hypot(a, b * 1.4); if (d >= best) continue;
-            const pt = (q, f) => [P0[0] + Q[0] * (a + q) + F[0] * (b + f), P0[1] + Q[1] * (a + q) + F[1] * (b + f)];
-            const z = [-10, -5, 0, 5, 10].map(q => KERN.ground(...pt(q, 0)));
-            if (Math.max(...z) - Math.min(...z) > 0.7 || !z.every(Number.isFinite)) continue;
-            if ([-10.5, -7, -3.5, 0, 3.5, 7, 10.5].some(q => belegt(...pt(q, 0), 3.4)) || [-6, -3, 0, 3, 6].some(q => belegt(...pt(q, -7), 2.2)) || [-2, 2].some(q => belegt(...pt(q, -13), 2))) continue;
-            best = d; P = pt(0, 0);
-          }
+          // the open meadow behind the neighbour's sheds: 8 m to the left of the pictures' place, 15 m further on (looked up in the pictures)
+          const P = [P0[0] - Q[0] * 8 + F[0] * 15, P0[1] - Q[1] * 8 + F[1] * 15];
           // the levels of a building in a row across the view, each turned a little so that its front and its side show
           function reihe(typ, o, bl, ab, dreh, nur) {
             weg();
@@ -71,10 +51,16 @@ with lib.browser() as b:
             GAME.orbit((bl + 180) % 360, el, dist, [x, y, gnd(P[0], P[1]) + z]);
           }
           const info = () => S.ids.map(i => { const q = GB3D.info(i); return [q.meshes, q.tris]; });
-          return { reihe, weg, kamera, info, P, weit: best };
+          // standing inside, in the corner beside the door (as viz3/test/garten_innen.py does it)
+          function innen(yaw, pitch) {
+            const L = GB3D.LIVE.get(S.ids[0]), R = L.B.innen.raum, q = GB3D.toSite(L.r, -R.hw + 0.35, R.hd - 0.35), W = GAME.P;
+            GBAU.view('walk'); W.x = q[0]; W.y = q[1]; W.feet = L.gz + R.zf; W.yaw = (((yaw + L.it.az - 90) % 360) + 360) % 360; W.body = W.yaw; W.pitch = pitch; W.vz = 0;
+            GAME.setView3 && GAME.setView3(false);
+          }
+          return { reihe, weg, kamera, info, innen, P };
         })(); 0""")
 
-        print('note place', json.dumps(J('[BUD.P, BUD.weit]')), flush=True)
+        print('note place', json.dumps(J('BUD.P')), flush=True)
 
         def warte():
             steps(3)
@@ -110,7 +96,12 @@ with lib.browser() as b:
         for i, name in [(0, '1_einfach'), (3, '4_besonders')]:
             E(f"BUD.reihe('laube', {{}}, {BLICK}, 5, 32, {i})")
             warte()
-            bild('innen_' + name, BLICK + 148 + 40, 7, 1.35, 1.45)
+            for k, yaw in enumerate([140, 215]):
+                E(f"BUD.innen({yaw}, -9); 0")
+                steps(5)
+                lib.shot(pg, OUT, f'innen_{name}_{k + 1}', 0.9)
+            E("GBAU.view('3d'); GAME.setView3 && GAME.setView3(false); 0")
+            steps(4)
         for typ, i in [('kubus', 2), ('pulthaus', 3)]:
             E(f"BUD.reihe('{typ}', {{}}, {BLICK}, 5, 32, {i})")
             warte()

@@ -367,7 +367,8 @@ export const GBBFEIN = (() => {
       n = flaeche > 40 ? 4 : 5,
       hoch = dick + 0.012, // the tail's upper edge over the boards
       z0 = zelle(0);
-    koerper(M, S, Math.max(0.012, dick - 0.026), (a, s) => z0(0.5, 0.92 + 0.0001 * (a + s)));
+    // (its body reaches over the barge boards' upper edge, half as high as the covering: it shone white under the tiles)
+    koerper(M, S, Math.max(0.012, dick - 0.018), (a, s) => z0(0.5, 0.92 + 0.0001 * (a + s)));
     const nr = Math.max(1, Math.round((L - 0.05) / reihe)),
       st = (L - 0.05) / nr;
     // (r −1: the short course under the first one, half a tile aside, so that no batten shows between the tails at the eaves)
@@ -552,6 +553,22 @@ export const GBBFEIN = (() => {
             [nn(p0, k0), nn(p1, k0), nn(p1, k1), nn(p0, k1)]
           );
         }
+        // over the verge it is folded down too, right where its waves end
+        if (!i || i === na - 1) {
+          const e = i ? a1 : a0;
+          for (let j = 0; j + 1 < T.length; j++)
+            M.vier(
+              P(e, q(e, T[j]), H(e, T[j])),
+              P(e, q(e, T[j + 1]), H(e, T[j + 1])),
+              P(e, q(e, T[j + 1]), -0.03),
+              P(e, q(e, T[j]), -0.03),
+              [T[j] * st, 0.4],
+              [T[j + 1] * st, 0.4],
+              [T[j + 1] * st, 0.45],
+              [T[j] * st, 0.45],
+              R(i ? 1 : -1, 0, 0)
+            );
+        }
         // the lane's lower edge; at the eaves it is folded down over the board
         const tief = r ? dick - 0.004 : -0.035;
         M.vier(
@@ -567,22 +584,73 @@ export const GBBFEIN = (() => {
         );
       }
     }
-    // … and over the verge
-    for (const [a, s] of [
-      [a0 - 0.002, -1],
-      [a1 + 0.002, 1],
+    return M.fertig();
+  }
+  // any single board – a corner board, a casing (a box) or a barge board (a prism of four corners along the slope): its grain along it, all of it out of
+  // one board of the photo, so that no joint runs across
+  function bohle(p) {
+    const M = netz(),
+      sitz = p.t === 'box' ? p.a[0] * 3.1 + p.a[2] * 5.3 + p.a[4] * 7.7 : p.a0 * 3.1 + p.poly[0][0] * 5.3,
+      n = Math.round(sitz * 100),
+      u0 = Math.floor(zuf(n, 97) * 5) * 0.3 + 0.03 + 0.05 * zuf(n, 98),
+      v0 = zuf(n, 99) * 1.5;
+    if (p.t === 'box') {
+      const A = p.a,
+        L = [A[1] - A[0], A[3] - A[2], A[5] - A[4]],
+        l = L.indexOf(Math.max(...L)); // along this axis
+      for (let k = 0; k < 3; k++)
+        for (const s of [0, 1]) {
+          // a side square to the axis k; w: across it
+          const [e, w] = k === l ? [(k + 1) % 3, (k + 2) % 3] : [l, 3 - k - l],
+            ecke = (x, y) => {
+              const q = [0, 0, 0];
+              q[k] = A[2 * k + s];
+              q[e] = A[2 * e + x];
+              q[w] = A[2 * w + y];
+              return q;
+            },
+            uv = (x, y) =>
+              k === l
+                ? [u0 + x * Math.min(0.22, L[e]), v0 + y * Math.min(0.03, L[w])]
+                : [u0 + y * Math.min(0.22, L[w]), v0 + x * L[e]],
+            aus = [0, 0, 0];
+          aus[k] = s ? 1 : -1;
+          M.vier(ecke(0, 0), ecke(1, 0), ecke(1, 1), ecke(0, 1), uv(0, 0), uv(1, 0), uv(1, 1), uv(0, 1), aus);
+        }
+      return M.fertig();
+    }
+    // the four corners: first and last of the lower edge, last and first of the upper one
+    const [a, b, c, d] = p.poly,
+      l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+      h = Math.min(0.22, Math.hypot(d[0] - a[0], d[1] - a[1])),
+      t = p.a1 - p.a0,
+      Q = (q, x) => (p.ax === 'x' ? [x, q[0], q[1]] : [q[0], x, q[1]]),
+      m = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2],
+      seit = s => (p.ax === 'x' ? [s, 0, 0] : [0, s, 0]);
+    for (const [x, s] of [
+      [p.a0, -1],
+      [p.a1, 1],
     ])
+      M.vier(Q(a, x), Q(b, x), Q(c, x), Q(d, x), [u0, v0], [u0, v0 + l], [u0 + h, v0 + l], [u0 + h, v0], seit(s));
+    for (const [q, r, e] of [
+      [a, b, l],
+      [b, c, 0.02],
+      [c, d, l],
+      [d, a, 0.02],
+    ]) {
+      const w = [(q[0] + r[0]) / 2 - m[0], (q[1] + r[1]) / 2 - m[1]];
       M.vier(
-        P(a, 0, -0.03),
-        P(a, L, -0.03),
-        P(a, L, dick + 0.004),
-        P(a, 0, dick + 0.004),
-        [0, 0.4],
-        [L, 0.4],
-        [L, 0.46],
-        [0, 0.46],
-        R(s, 0, 0)
+        Q(q, p.a0),
+        Q(r, p.a0),
+        Q(r, p.a1),
+        Q(q, p.a1),
+        [u0, v0],
+        [u0, v0 + e],
+        [u0 + t, v0 + e],
+        [u0 + t, v0],
+        p.ax === 'x' ? [0, w[0], w[1]] : [w[0], 0, w[1]]
       );
+    }
     return M.fertig();
   }
   // a batten nailed on the slope, its grain along it
@@ -1024,6 +1092,7 @@ export const GBBFEIN = (() => {
     pappe,
     firstpappe,
     latte,
+    bohle,
     schindel,
     firstschindel,
     welle,
