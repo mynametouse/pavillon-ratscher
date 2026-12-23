@@ -994,7 +994,7 @@ export const VSSBAU = (() => {
       'sack'
     );
     K.col(-0.5, 0.5, -w / 2 - 0.1, w / 2 + 0.42, -0.3, za + r);
-    return { top: za + r, b: d, t: 1.6 };
+    return { top: Math.max(za + r, 1.16), b: d, t: 1.6 };
   }
   // ---------------------------------------------------------------- the mower at its station ----------------------------------------------------------------
   function maeher(K, o) {

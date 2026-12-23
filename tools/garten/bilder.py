@@ -414,7 +414,6 @@ window.BT = (() => {
     return all ? n / all : 0;
   };
   // ---- a plain box where the thing stands (from 0.4 m above the ground: grass does not count), seen from the same camera ----
-  if (window.GGZONEN && GGZONEN.zeige) GGZONEN.zeige(null); // (natur-strom: no place finder's colours in a picture taken in the garden)
   function kasten(pts, K, on, lo = 0.4, hi = 1.4, achse, mind = 0.3) {
     if (!on) { if (S.box) S.box.visible = false; return null; }
     // axes: the camera's (default), or the thing's own (achse: compass direction of its front)
@@ -511,7 +510,6 @@ window.BT = (() => {
       let n = 0;
       if (hull) for (let i = 0; i < hull.length; i++) n += hull[i];
       R.kasten = n > 12 ? +anteil(mk, 0, NW, 0, NH, hull).toFixed(3) : null;
-      if (/^vs-/.test(e.id)) R.kasten = null; // natur-strom: a device lower than a knee, on the mown lawn (--platz=-13.4,6.4): the box would stand over it
       R.kastenZellen = n;
     } catch (err) {
       R.kasten = null;
