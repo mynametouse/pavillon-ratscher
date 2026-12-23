@@ -48,7 +48,7 @@ with lib.browser() as b:
         steps(2)
         lib.page_shot(pg, OUT, name)
 
-    E("window.CLOCK && (CLOCK.t = 12.5); 0")
+    E("window.CLOCK && (CLOCK.t = 750); 0")
     steps(8)
     ck('the garden of today, the mode is on', E("GBAU.on && (window.PHASE | 0) === 0"))
     # ---- the roofs as they stand today ----
