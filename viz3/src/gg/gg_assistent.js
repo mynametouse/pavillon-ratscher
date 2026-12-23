@@ -863,12 +863,7 @@ export const GGASSI = (() => {
       },
       { wenn: () => U.an }
     );
-    GG.hilfe.zeile({
-      id: 'assistent',
-      order: 5,
-      was: 'Vorschläge',
-      wie: 'Links oben „Was soll es werden?“: fünf kurze Fragen, dann drei Bauten, die wirklich passen. Ganz frei aus Teilen: Regal „Baukasten“.',
-    });
+    // (natur-ordnung: „Was soll es werden?“ stands on the shelf „Bauten“ and explains itself – the window of the „?“ keeps to the gestures)
     // the plan changed under it: the place is read anew before the next look
     for (const k of ['gbau:geaendert', 'gbau:entwurf', 'phase'])
       KERN.on(k, () => {

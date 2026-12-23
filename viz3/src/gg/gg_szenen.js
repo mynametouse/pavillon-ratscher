@@ -1056,13 +1056,7 @@ export const GGSZENEN = (() => {
     GG.taste('x', () => (mische(), true), { wenn: () => wenn() || frisch() });
     GG.taste('+', () => (groesse(S.g + 1), true), { wenn });
     GG.taste('-', () => (groesse(S.g - 1), true), { wenn });
-    if (GG.hilfe && GG.hilfe.zeile)
-      GG.hilfe.zeile({
-        id: 'szenen',
-        order: 12,
-        was: 'Fertige Ecken',
-        wie: 'Links eine Ecke wählen, in den Garten klicken: alles auf einmal, danach jedes Ding für sich.',
-      });
+    // (natur-ordnung: no line of its own in the help – a corner is set like every other card, „Setzen“ says so)
     // a set table: what stands on it can be taken off piece by piece
     GG.eigenschaften.teil({
       id: 'szene-auf',

@@ -510,9 +510,17 @@ export const GGSCHAU = (() => {
         ? '<button type="button" class="gg-btn" data-schau="heft" title="Alle Schritte mit Bildern, Maßen und Material zum Drucken">Bauheft</button>'
         : '') +
       '</div>' +
-      GGTRUPP.zeile(W) +
+      trupp(W) +
       '</div>'
     );
+  }
+  // who builds along: in the workplace one line until it is asked for (natur-ordnung, 23.12.2026 – a house without scrolling), in the phone's window the row
+  function trupp(W) {
+    const G = window.GG && window.GG.on ? window.GG : null,
+      E = G && GGTRUPP.plan(W);
+    if (!E) return GGTRUPP.zeile(W);
+    const kurz = E.satz.split(/ fertig|[.,] /)[0].replace(' in ', ' · in ');
+    return `<details class="gg-falt gg-trupp-falt" data-falt="eig:schau-trupp"${G.falt.offen('eig:schau-trupp') ? ' open' : ''}><summary><span class="gg-falt-n">Wer baut mit?</span><span class="gg-falt-w">${GGSCHUI.esc(kurz)}</span></summary>${GGTRUPP.zeile(W)}</details>`;
   }
   // one of the section's buttons, here and in the phone's window (gbau/gb_modus.js)
   function klick(k, id) {
