@@ -178,8 +178,8 @@ export const GGWALDREIN = (() => {
       [11, -14, 19],
     ],
   ];
-  // L: [{ bild, rund? }] what lies on it (rund: a photo, cut round), anteil 0…1
-  function teller(L, { anteil: v = 0, id = 't', matt = false } = {}) {
+  // L: [{ bild, rund?, matt? }] what lies on it (rund: a photo, cut round; matt: paler, from the store), anteil 0…1
+  function teller(L, { anteil: v = 0, id = 't' } = {}) {
     const n = Math.min(6, L.length),
       U = 2 * Math.PI * 36.5;
     let s = `<svg viewBox="-42 -42 84 86" aria-hidden="true"><ellipse cx="0" cy="3" rx="39.5" ry="39" fill="#000" opacity=".1"/><circle r="40" fill="#fdfcf8" stroke="#d9d6c9" stroke-width=".8"/><circle r="36.5" fill="none" stroke="#ebe8dc" stroke-width="4"/>`;
@@ -191,7 +191,7 @@ export const GGWALDREIN = (() => {
       if (q.rund)
         s += `<clipPath id="${id}-${i}"><circle cx="${x}" cy="${y}" r="${f1(g * 0.44)}"/></clipPath><image href="${q.bild}" x="${f1(x - g * 0.66)}" y="${f1(y - g * 0.44)}" width="${f1(g * 1.32)}" height="${f1(g * 0.88)}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id}-${i})"/>`;
       else
-        s += `<image href="${q.bild}" x="${f1(x - g / 2)}" y="${f1(y - g / 2)}" width="${g}" height="${g}"${matt ? ' opacity=".55"' : ''}/>`;
+        s += `<image href="${q.bild}" x="${f1(x - g / 2)}" y="${f1(y - g / 2)}" width="${g}" height="${g}"${q.matt ? ' opacity=".62"' : ''}/>`;
     });
     return s + '</svg>';
   }
@@ -218,6 +218,13 @@ export const GGWALDREIN = (() => {
     const kg = m.kg ?? [...(m.frisch || []), ...(m.lager || [])].reduce((s, q) => s + (q.kg || 0), 0),
       viel = genau && kg >= 0.1 ? `, ${kilo(kg)}${m.teller > 1 ? ` für ${rund(m.teller)} Portionen` : ''}` : '';
     return `${MON[i]}${viel}: ${F.length ? liste(F) + (V.length ? ', ' : ' frisch') : ''}${V.length ? 'aus dem Vorrat ' + liste(V) : ''}.`;
+  }
+  // the calculator's sentence about what would bring more, as short as it can be seen in two lines
+  // („Drei Sträucher Haselnuss bringen ausgewachsen rund 9 kg Haselnüsse im Jahr: Energie für zwei Menschen für 5 Tage, bei wenig Arbeit.“)
+  function knapp(s) {
+    const m = /^(.+?) (?:bringen|bringt|geben|gibt|tragen|trägt)(?: ausgewachsen)? rund ([\d,.]+ k?g)\b[^:]*: ([\s\S]+?)(?:, |\. |\.$| – )/.exec(s || ''); // prettier-ignore
+    if (m) return `${m[1]}: ${m[2]} im Jahr, ${m[3].replace(' für zwei Menschen', ' für zwei')}.`;
+    return (/^(.+?[^\d\s][.!?])\s+(?=[A-ZÄÖÜ„])/.exec(s || '') || [, s || ''])[1];
   }
   const rund = n => (n < 12 ? Math.round(n) : n < 60 ? Math.round(n / 5) * 5 : Math.round(n / 10) * 10);
   // how long two people live on it
@@ -248,6 +255,7 @@ export const GGWALDREIN = (() => {
     teller,
     belegt,
     monatSatz,
+    knapp,
     satt,
     satz1,
     klemm,

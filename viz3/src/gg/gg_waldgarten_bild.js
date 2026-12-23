@@ -136,6 +136,13 @@ export const GGWALDBILD = (() => {
   };
   // whom a name means: first word that fits
   const WER = [
+    [/rotschwanz/, 'rotschwanz'],
+    [/stieglitz|distelfink/, 'stieglitz'],
+    [/ohrwurm|ohrw(ue|ü)rm/, 'ohrwurm'],
+    [/schlupfw/, 'schlupfwespe'],
+    [/aurorafalter/, 'aurorafalter'],
+    [/^cfalter|c-falter/, 'cfalter'],
+    [/pelzbiene/, 'pelzbiene'],
     [/igel/, 'igel'],
     [/rotkehl/, 'rotkehlchen'],
     [/blaumeise/, 'blaumeise'],
@@ -288,13 +295,17 @@ export const GGWALDBILD = (() => {
       fuehler(-8 - dick * 1.6)
     );
   }
-  function falter({ f, rand, punkt = '', unten = f, leib = '#4a3a2c', spitz = false }) {
+  function falter({ f, rand, punkt = '', unten = f, leib = '#4a3a2c', spitz = false, tip = '', flecken = '' }) {
     let s = '';
     for (const v of [-1, 1]) {
       s += `<path d="M0 -2C${v * 6} ${spitz ? -24 : -22} ${v * 22} ${spitz ? -27 : -22} ${v * 25} ${spitz ? -19 : -13}C${v * 25} -4 ${v * 13} 2 0 2z" fill="${f}" stroke="${rand}" stroke-width="1.5"/>`;
       s += `<path d="M0 1C${v * 11} 1 ${v * 20} 5 ${v * 18} 14C${v * 15} 24 ${v * 4} 22 0 8z" fill="${unten}" stroke="${rand}" stroke-width="1.4"/>`;
       if (punkt)
         s += `<circle cx="${v * 17}" cy="-14" r="4" fill="${punkt}"/><circle cx="${v * 16.4}" cy="-13.6" r="2" fill="#2a2330"/><circle cx="${v * 12}" cy="13" r="3.6" fill="${punkt}"/><circle cx="${v * 12}" cy="13" r="1.8" fill="#2a2330"/>`;
+      else if (tip)
+        s += `<path d="M${v * 13} -22.500C${v * 21} -24 ${v * 25} -19 ${v * 24.5} -12C${v * 20} -12.500 ${v * 15} -16 ${v * 13} -22.500z" fill="${tip}"/><circle cx="${v * 11}" cy="-12" r="1.300" fill="#3a3a34"/>`;
+      else if (flecken)
+        s += [[8, -14], [14, -17], [19, -13], [13, -9], [6, -7], [9, 7], [14, 11], [8, 15]].map(([x, y]) => `<circle cx="${v * x}" cy="${y}" r="1.900" fill="${flecken}"/>`).join(''); // prettier-ignore
       else if (spitz)
         s += `<circle cx="${v * 13}" cy="-10" r="1.5" fill="#d98a2b"/><circle cx="${v * 10}" cy="9" r="1.5" fill="#d98a2b"/>`;
     }
@@ -303,7 +314,45 @@ export const GGWALDBILD = (() => {
       `<path d="M0 -10V14" stroke="${leib}" stroke-width="3.4" stroke-linecap="round"/><path d="M-1 -11Q-3 -19 -7 -22M1 -11Q3 -19 7 -22" stroke="${leib}" stroke-width="1" fill="none"/>`
     );
   }
+  // a small bird from the side
+  const piep = ({ ruecken, brust, kopf, fluegel, schwanz, gesicht = '', binde = '' }) =>
+    `<path d="M-12 5L-27 13L-24.500 17L-8 12z" fill="${schwanz}"/><path d="M1 13L0 21M6 12L6.500 20" stroke="#5a4636" stroke-width="1.400" stroke-linecap="round"/><path d="M-15 8C-14 -4 -3 -13 7 -13C14 -12 16 -6 15 0C13 10 5 15.500 -4 15C-11 14.500 -15 12 -15 8z" fill="${brust}"/><path d="M-15 8C-14 -4 -3 -13 7 -13C6 -4 -3 5 -15 8z" fill="${ruecken}"/><circle cx="9" cy="-11" r="8.200" fill="${kopf}"/>${gesicht}<path d="M-16 9C-11 -3 0 -7 7 -3C4 5 -5 11 -16 9z" fill="${fluegel}"/>${binde ? `<path d="M-8 5C-4 0 0 -2 5 -2.500" stroke="${binde}" stroke-width="3.400" fill="none"/>` : ''}<path d="M16.200 -13L23.500 -10.500L16.200 -8.600z" fill="#4a4038"/><circle cx="11.600" cy="-12.600" r="1.500" fill="#15110e"/><circle cx="12.100" cy="-13.100" r=".5" fill="#fff"/>`;
   const KLEIN = {
+    rotschwanz: () =>
+      piep({
+        ruecken: '#84909c',
+        brust: '#dc7a30',
+        kopf: '#84909c',
+        fluegel: '#6e5c4c',
+        schwanz: '#c4581f',
+        gesicht:
+          '<path d="M4 -5.500C7 -2 14 -2.500 17 -8L17 -12.500C13 -14.500 8 -13 5 -10z" fill="#221e1b"/><path d="M8 -18.800C12.500 -19.500 16 -17 17 -13C14 -15 11 -15.500 7.500 -15.500z" fill="#f3efe6"/>',
+      }),
+    stieglitz: () =>
+      piep({
+        ruecken: '#a87a50',
+        brust: '#f0e7d9',
+        kopf: '#f6f1e6',
+        fluegel: '#25211e',
+        schwanz: '#25211e',
+        binde: '#f0c92e',
+        gesicht:
+          '<path d="M1.500 -8C1 -15 5 -20 10 -19.200C7.500 -16 6 -12 6.500 -5C4 -4 2 -5.500 1.500 -8z" fill="#25211e"/><path d="M9 -4C7.500 -9 8 -16 12 -18.500C15.500 -17.500 17.500 -14.500 17.200 -10.500C16 -6 12.500 -3 9 -4z" fill="#c9332a"/>',
+      }),
+    ohrwurm: () =>
+      beine(9, -7, '#7a5227') +
+      fuehler(-21, 11, '#6e4522') +
+      '<path d="M-2 19C-9 21 -8 29 -1.500 28M2 19C9 21 8 29 1.500 28" stroke="#8a5526" stroke-width="2.400" stroke-linecap="round" fill="none"/><ellipse cy="8" rx="5.800" ry="12.500" fill="#5e3219"/><path d="M-5 2q5 2.400 10 0M-5.600 7q5.600 2.400 11.200 0M-5.200 12q5.200 2.400 10.400 0M-4 17q4 1.800 8 0" stroke="#8c5a33" stroke-width="1.100" fill="none"/><ellipse cy="-8" rx="5.400" ry="7.500" fill="#a06a35"/><path d="M0 -14V-1" stroke="#6e4522" stroke-width="1"/><ellipse cy="-15" rx="4.600" ry="2.800" fill="#7b4a22"/><circle cy="-20" r="3.800" fill="#4c2814"/>',
+    schlupfwespe: () =>
+      glas(10, -7, 10, 3.6, -20) +
+      glas(8, -1, 7, 2.8, 12) +
+      beine(11, -5, '#c2702c') +
+      fuehler(-20, 12, '#2a241f') +
+      '<path d="M0 18V28" stroke="#2a241f" stroke-width="1" stroke-linecap="round"/><path d="M0 -3V4" stroke="#2a241f" stroke-width="1.800"/><ellipse cy="11" rx="3.200" ry="8.500" fill="#b04e20"/><path d="M-3 9q3 1.500 6 0M-2.800 14q2.800 1.500 5.600 0" stroke="#2a241f" stroke-width="1.300" fill="none"/><ellipse cy="-9" rx="4" ry="6.500" fill="#26211d"/><circle cy="-17.500" r="3.700" fill="#26211d"/>',
+    aurorafalter: () => falter({ f: '#f8f5ea', unten: '#eaeedb', rand: '#a8a792', tip: '#ee8a2a', leib: '#5a594f' }),
+    cfalter: () => falter({ f: '#e18a34', unten: '#cc772b', rand: '#5a3a20', flecken: '#4a2f1b' }),
+    pelzbiene: () =>
+      biene({ dick: 8.6, lang: 10.5, brust: '#a08c68', leib: '#4a3c2c', ringe: '#b3a07c', n: 3, pelz: 1 }),
     hummel: () =>
       biene({
         dick: 10,

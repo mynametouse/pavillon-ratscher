@@ -14,6 +14,8 @@
 .gg-wald-z>p>.kurz{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .gg-wald-z small,.gg-wald-w small{display:block;margin-top:1px;font-size:11.5px;line-height:1.3;color:var(--muted)}
 .gg-wald-z>.gg-btn{flex:none}
+.gg-wald-l.eng .gg-wald-z{min-height:36px;padding-top:2px;padding-bottom:2px;line-height:1.3}
+.gg-wald-l.eng .gg-wald-b{width:36px;height:36px}
 .gg-wald-z[data-zu],.gg-wald-z[data-keys]:not([data-keys=""]){cursor:pointer}
 .gg-wald-z[data-zu]:hover,.gg-wald-z[data-keys]:not([data-keys=""]):hover,.gg-wald-z.an{background:var(--plate)}
 .gg-wald-b{position:relative;flex:none;display:block;width:42px;height:42px;overflow:hidden;box-sizing:border-box;border-radius:50%;background:#dfe5d6}
@@ -70,14 +72,16 @@
 .gg-wald-teller svg{display:block;width:57px;height:58px;margin:0 auto}
 #ggwaldgarten .gg-wald-monat{margin:5px 0 0;font-size:13px}
 /* who lives here */
-.gg-wald-tiere{display:grid;grid-template-columns:repeat(5,1fr);gap:2px 0;margin:0 -6px}
-.gg-wald-tiere button{padding:3px 2px 4px;border:0;border-radius:12px;background:none;color:inherit;font:400 11.5px/1.2 var(--f-body);text-align:center;hyphens:auto;cursor:pointer}
+.gg-wald-tiere{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px 0;margin:0 -6px}
+.gg-wald-tiere button{padding:3px 2px 4px;border:0;border-radius:12px;background:none;color:inherit;font:400 11px/1.2 var(--f-body);text-align:center;hyphens:auto;overflow-wrap:anywhere;cursor:pointer}
 .gg-wald-tiere button:hover,.gg-wald-tiere button[aria-pressed="true"]{background:var(--plate)}
 .gg-wald-tiere button>span{display:block}
 .gg-wald-tier{display:block;width:54px;height:54px;margin:0 auto}
 .gg-wald-tier img,.gg-wald-tier svg{display:block;width:100%;height:100%;margin:0;object-fit:contain}
 .gg-wald-tier svg{box-sizing:border-box;padding:4px}
-.gg-wald-b.tier{padding:3px;background:#eef0e8}
+.gg-wald-z .gg-wald-b.tier{overflow:visible;box-shadow:none;border-radius:0;background:none}
+.gg-wald-bb.zwei .gg-wald-b.tier{width:32px;height:32px}
+.gg-wald-bb.zwei .gg-wald-b.tier+.gg-wald-b.tier{margin:10px 0 -4px -7px}
 .gg-wald-b.tier .gg-wald-tier{width:100%;height:100%}
 .gg-wald-b.tier svg{padding:1px}
 /* the section */

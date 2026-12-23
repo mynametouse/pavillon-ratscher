@@ -460,10 +460,10 @@ export const GGWALD = (() => {
     if (m) h += `<p class="gg-wald-monat">${esc(R.monatSatz(m, jetzt - 1, true))}</p>`;
     const mehr = (E.mehr || []).map(q => [q, sache(Object.assign({}, q, { n: q.n || menge(q) }))]).filter(q => q[1]).slice(0, 3); // prettier-ignore
     if (mehr.length)
-      h += `<h5>So wird mehr daraus</h5><ul class="gg-wald-l">${mehr
+      h += `<h5>So wird mehr daraus</h5><ul class="gg-wald-l eng">${mehr
         .map(
           ([q, s]) =>
-            `<li class="gg-wald-z">${kreis(s.bild)}<p><span class="kurz" title="${esc(q.satz)}">${esc(q.satz)}</span></p>${knopfSetzen(s)}</li>`
+            `<li class="gg-wald-z">${kreis(s.bild)}<p title="${esc(q.satz)}">${esc(R.knapp(q.satz))}</p>${knopfSetzen(s)}</li>`
         )
         .join('')}</ul>`;
     // what grows here and can be mistaken, or is poisonous
@@ -530,7 +530,7 @@ export const GGWALD = (() => {
       h += `<h5>Diese kämen oder blieben</h5><ul class="gg-wald-l">${W.slice(0, 5)
         .map(({ satz: q, s, wer }) => {
           const N = wer.map(t => t.name);
-          return `<li class="gg-wald-z fehlt">${tiere(wer)}<p>${esc(q)}<small>${esc(N.length > 3 ? N.slice(0, 3).join(', ') + ` und ${N.length - 3} weitere` : R.liste(N))}</small></p>${s ? knopfSetzen(s) : ''}</li>`;
+          return `<li class="gg-wald-z fehlt">${tiere(wer)}<p>${esc(q)}<small>${esc(N.length > 4 ? N.slice(0, 3).join(', ') + ` und ${R.zahl(N.length - 3)} weitere` : R.liste(N))}</small></p>${s ? knopfSetzen(s) : ''}</li>`;
         })
         .join('')}</ul>`;
     return (
@@ -562,11 +562,12 @@ export const GGWALD = (() => {
     kletter: 'kletter',
     pilz: 'pilz',
   };
+  const gepflanzt = o => o.art === 'pflanze' || (o.art === 'bau' && Object.keys(o.arten || {}).length > 0);
   function schnittDinge() {
     const D = U.D,
       ganz = laenge(U.ein.site),
       // where something is planned: from there to there (the whole garden, when nothing is)
-      Q = [...U.orte.values()].filter(o => o.art !== 'baum').map(o => ganz(o.x, o.y)), // prettier-ignore
+      Q = [...U.orte.values()].filter(gepflanzt).map(o => ganz(o.x, o.y)), // prettier-ignore
       m = (Math.min(...Q) + Math.max(...Q)) / 2,
       h = Math.max(0.13, (Math.max(...Q) - Math.min(...Q)) / 2 + 0.03),
       q = Q.length ? (x, y) => (ganz(x, y) - m + h) / (2 * h) : ganz,
@@ -613,15 +614,16 @@ export const GGWALD = (() => {
     const S = U.D.schichten || [],
       von = s => (U.D.luecken || []).find(l => l.id === s.id || l.id === 'schicht:' + s.id || l.stockwerk === s.id);
     let h = SCHNITT.bild({ dinge: schnittDinge(), schichten: S, wahl: wahl() });
+    // how much work all this is: „mit wenig Aufwand“ was one of the wishes
+    const a = [...U.orte.values()].some(gepflanzt) && U.D.arbeit && U.D.arbeit.satz;
+    if (a)
+      h += `<p class="gg-wald-klein">${esc(erster(a).split(';')[0].replace(/[.]?$/, '.'))} Wofür, steht in <button type="button" class="gg-wald-link" data-tue="pflege">Pflege und Technik</button>.</p>`;
     // (what is missing is drawn; a line only for what one can do something about)
     let L = S.map(von).filter(Boolean);
     if (!L.length) L = (U.D.luecken || []).filter(l => l.id === 'anfang');
     if (L.length) h += `<h5>Hier ist noch Platz</h5><ul class="gg-wald-l">${L.slice(0, 5).map(luecke).join('')}</ul>`;
     else if (S.every(s => s.stand === 'da'))
       h += '<p class="gg-wald-tipp">Von der Krone bis zur Wurzel ist jedes Stockwerk bewohnt.</p>';
-    const a = U.D.arbeit && U.D.arbeit.std_jahr > 0 && U.D.arbeit.satz;
-    if (a)
-      h += `<h5>So viel Arbeit macht das</h5><p>${esc(erster(a))} <button type="button" class="gg-wald-link" data-tue="pflege">Mehr in Pflege und Technik</button></p>`;
     return h;
   }
   // ---------------- the window ----------------
@@ -783,19 +785,19 @@ export const GGWALD = (() => {
     else U.neuT = setTimeout(f, 180);
   }
   // ---------------- the Vogelblick goes along ----------------
-  // a short flight that ends with (x, y) in the middle of the picture beside the window, r metres away, from the side one looks from now
-  function blick(x, y, r, el = 34) {
+  // a short flight that ends with (x, y) in the middle of the picture beside the window, r metres away, from the side one looks from now (or from az)
+  function blick(x, y, r, el = 34, az = P.az) {
     const G = rahmen();
     if (!G || P.mode !== 'orbit') return;
     const H = Math.max(1, stage.clientHeight),
       [l, re] = (window.GGFENSTER && window.GGFENSTER.frei) || [444, 12],
       px = (l + stage.clientWidth - re) / 2 - stage.clientWidth / 2,
       s = (px / H) * 2 * r * 0.414,
-      a = (P.az * Math.PI) / 180,
+      a = (az * Math.PI) / 180,
       tgt = [x + Math.cos(a) * s, y - Math.sin(a) * s, boden(x, y) + 0.6];
     if (window.GGANSICHT && window.GGANSICHT.S && window.GGANSICHT.S.on)
-      window.GGANSICHT.geh('vogel', { fokus: { x, y, gr: 1, h: 1, fest: { tgt, r, az: P.az, el } } });
-    else G.schau(...tgt, r, el);
+      window.GGANSICHT.geh('vogel', { fokus: { x, y, gr: 1, h: 1, fest: { tgt, r, az, el } } });
+    else G.schau(...tgt, r, el, az);
   }
   // … so near that these points fill it; nothing moves when it is about right already
   function rahme(L, mitte) {
@@ -815,7 +817,7 @@ export const GGWALD = (() => {
   // the planned plants – or the chosen one with those around it that have to do with it
   function nah(k) {
     const o = k && U.orte.get(k);
-    if (!o) return rahme([...U.orte.values()].filter(q => q.art === 'pflanze' || (q.art === 'bau' && Object.keys(q.arten || {}).length))); // prettier-ignore
+    if (!o) return rahme([...U.orte.values()].filter(gepflanzt));
     const L = R.linien(U.D.paare, k)
       .map(q => U.orte.get(q.a === k ? q.b : q.a))
       .filter(q => q && Math.hypot(q.x - o.x, q.y - o.y) < 11);
@@ -959,7 +961,8 @@ export const GGWALD = (() => {
     rechne();
     // on the first page the new one is chosen: its lines are there at once
     const key = (q.bau ? 'g:' : 'p:') + nr;
-    const zuerst = U.seite === 'miteinander' && !q.bau && U.orte.has(key);
+    const zuerst = U.seite === 'miteinander' && !q.bau && U.orte.has(key),
+      q0 = q.bau ? 'bau' : 'pflanze';
     if (zuerst) waehle(key);
     else if (G) G.waehle(null);
     const v =
@@ -970,7 +973,18 @@ export const GGWALD = (() => {
       satz: [traegt(q, n), v && v.teile && v.teile.length ? v.satz : ''].filter(Boolean).join(' '),
       acht: q.p ? warnung(q.id) : '',
     };
-    if (!zuerst) blick(W.x, W.y, n > 6 ? 18 : 14);
+    // what has just been set has to be seen: from the side where no crown and no wall is in the way, nearer when it stands under a tree
+    if (!zuerst) {
+      const weit = n > 6 ? 18 : 13,
+        sicht = r => {
+          const q = window.GGANSICHT && safe(() => window.GGANSICHT.richtung({ art: q0, id: nr }, r), null);
+          return q ? { r, az: q.az, el: q.el, frei: q.frei } : { r, az: P.az, el: 34, frei: 0.5 };
+        },
+        a = sicht(weit),
+        b = a.frei < 0.7 ? sicht(7.5) : a,
+        q = b.frei > a.frei ? b : a;
+      blick(W.x, W.y, q.r, q.el, q.az);
+    }
     render();
     KERN.emit('ggwald:gesetzt', { id: q.id, n, x: W.x, y: W.y });
     return Object.assign(W, { n, name: U.wirkt.name, satz: U.wirkt.satz });
