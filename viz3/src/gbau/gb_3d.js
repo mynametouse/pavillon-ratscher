@@ -17,6 +17,7 @@ import { rebuildGrids } from '../game/walkable.js';
 import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
 import { GBKARTEN } from './gb_karten.js';
+import { INNENRAUMMAT } from './gb_innen_mat.js'; // natur-innen
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: the triangles of a stone
 import { LAUBJAHR } from '../garden/laub_jahr.js'; // … its lawns follow the year as the garden's ground does
 import { LAUBREIN } from '../garden/laub_jahr_rein.js';
@@ -489,7 +490,7 @@ export const GB3D = (() => {
     if (key === 'fassV') m = boardMat(F.hex, 0.14, true, { wear: 0.08 });
     else if (key === 'fassH') m = boardMat(F.hex, 0.14, false, { wear: 0.08 });
     else if (key === 'trim') m = P(F.trim, { roughness: 0.7 });
-    else m = (FIX[key] || (() => MAT.kvh))();
+    else m = (FIX[key] || INNENRAUMMAT[key] || (() => MAT.kvh))(); // natur-innen: INNENRAUMMAT
     return (MC[k] = m);
   }
   // garten-stile: the twin of a material for an aged thing, the colour from GBSTILE.alterFarbe (gbau/gb_stile.js, through window: it loads

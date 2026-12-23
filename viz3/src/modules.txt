@@ -221,6 +221,7 @@ gbau/gb_heft_seiten.js      # echt-bauen heft … laid out as A4 pages, nothing 
 gbau/gb_regeln.js           # feat/gartenbau the adviser for buildings: building law and practice – pure (GBREGELN)
 gbau/gb_platz_rein.js       # echt-bauen the search for a free spot for what stands in a planned building's place – pure (GBPLATZREIN)
 gbau/gb_karten.js           # garten-pflanzen the plants of planned beds as the pictures of Ratscher's beds: crossed cards, the picture of the day (GBKARTEN)
+gbau/gb_innen_mat.js        # natur-innen the materials of walls, ceilings and floors inside (INNENRAUMMAT)
 gbau/gb_3d.js               # feat/gartenbau the planned buildings in the 3D garden: merged by material, colliders, floors, doors (GB3D)
 gbau/gb_pavillon.js         # feat/modus the pavilion's tab in the garden mode: phase, variant, façade, furnishing, rooms (GBPAV)
 gbau/gb_passung.js          # echt-bauen passung … read from the model: walls and openings of the buildings of today, planned houses from their construction, the grids kept (GBPASSUNG)
@@ -258,7 +259,13 @@ gg/gg_geist.js              # feat/garten-griff the translucent preview of a cat
 gg/gg_griff.js              # feat/garten-griff on foot: the preview at the crosshair, wheel, click, Q, Alt, E takes up; Vogelblick: setting, choosing, dragging, the ring; staking out (GGGRIFF)
 gg/gg_schnell.js            # feat/garten-griff the quick bar: eight things at hand on foot and in the Vogelblick, keys 1–8, kept through SAVE (GGSCHNELL)
 # feat/garten-modelle: the things of the garden mode's library – furniture and small things, free models (CC0) and built ones
+gg/gg_dinge_innen_werk.js   # natur-innen the craft of the things for inside: cloth over things, cushions, books, jars, wicker – pure
+gg/gg_dinge_innen_a.js      # natur-innen things for inside: sleeping, sitting, tables, cloth – pure
+gg/gg_dinge_innen_b.js      # natur-innen things for inside: shelves, kitchen, stove, lamps, sauna – pure
+gg/gg_dinge_innen_c.js      # natur-innen things for inside: pictures, plants, workshop, play – pure
+gg/gg_dinge_innen.js        # natur-innen gathers them, their kinds of stuff – pure (INNEN2)
 gg/gg_dinge_daten.js        # feat/garten-modelle the things: kind, size, where they belong, what one does with them – pure (GGDATEN)
+gg/gg_dinge_innen_bild.js   # natur-innen their painted cloths and pictures, dyed twins of the photo materials (INNENBILD, INNENMAT)
 gg/gg_dinge.js              # feat/garten-modelle a thing as a group in metres, loaded or built when first used; lamps, seats' places (GGDINGE)
 # feat/garten-aufbau: „Aufbau zeigen“ – a planned building phase by phase, with a cutting list (after the gbau/ modules it reads)
 gbau/gb_aufbau.js           # feat/garten-aufbau the phases of every planned building: names, texts, parts, rows, cost; the cutting list – pure (GBAUFBAU)
@@ -297,7 +304,11 @@ gg/gg_huelle.js             # echt-bauen umbau „Fenster und Türen“ of a bui
 gbau/gb_oeffnung.js         # garten-oeffnung a house's openings read from and written to the plan; the leaves of doors in side walls (GBOEFF)
 gg/gg_oeffnung.js           # garten-oeffnung „Fenster und Türen“ in the properties: the small plan of the four walls, tap, drag (GGOEFF)
 # feat/garten-innen: furnishing the planned buildings with real things and using them (after the things, the phases and the mode they read)
+gbau/gb_innen_saetze.js     # natur-innen ready rooms: whole furnishings with a character, their walls and floors – pure (GBRAEUME)
+gbau/gb_innen_raum.js       # natur-innen walls, ceiling and floor inside: boards, plaster, colours, casings, skirting – pure (GBINNENRAUM)
 gbau/gb_innen.js            # feat/garten-innen the furnishing as data: sets laid out for the room, rules, use points; registers with GBBAU – pure (GBINNEN)
+gg/gg_innen_raum.js         # natur-innen the ready rooms, walls, ceiling and floor in the properties; cords of hanging things; daylight in a room (GGINNENRAUM)
+gg/gg_innen_buendel.js      # natur-innen the things of a room merged per material, the small ones only from near (GGINNENBUENDEL)
 gg/gg_innen.js              # feat/garten-innen the things in the buildings in 3D, loaded when near or chosen (GGINNEN)
 gg/gg_feuer.js              # feat/garten-innen fire, stoves, the Aufguss, the shower: state, light, glow, flames, smoke, steam, sounds (GGFEUER)
 gg/gg_nutzen.js             # feat/garten-innen using them: sit, lie, lamps with the shared garden light (GGNUTZEN)

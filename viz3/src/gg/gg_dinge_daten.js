@@ -25,6 +25,7 @@
 //           bulb, farbe, weite (m), staerke; 'feuer': at [x, y, z]; 'wasser': at [x, y, z], liter; 'nehmen': to be taken in the hand
 //   preis   rough price in € (2026, bought new; 0: made oneself)
 // Local frame of a thing (as a building's in gbau/gb_bau.js): x across, y deep with the front at +y, z up, the origin at the base centre.
+import { INNEN2 } from './gg_dinge_innen.js'; // natur-innen
 export const GGDATEN = (() => {
   const KAT = [
     ['sitzen', 'Sitzen'],
@@ -1257,6 +1258,8 @@ export const GGDATEN = (() => {
       preis: 45,
     },
   ];
+  const I2 = INNEN2({ sitz, zufall }); // natur-innen: more furniture and small things for inside (gg_dinge_innen*.js)
+  DINGE.push(...I2.DINGE);
   const byId = new Map(DINGE.map(d => [d.id, d]));
   const gruppe = bautyp => (ORTE.includes(bautyp) ? bautyp : GRUPPE[bautyp] || null);
   // the things of a kind that belong into a building (a catalogue type, a building of today, or one of the groups); null = no filter
@@ -3026,6 +3029,8 @@ export const GGDATEN = (() => {
       { uv: [0.47, 1.35] }
     );
   };
+  Object.assign(STOFF, I2.STOFF); // natur-innen
+  Object.assign(BAU, I2.BAU); // natur-innen
   // the parts of a built thing (made once per thing)
   const TEILE = new Map();
   function teile(id) {
@@ -3249,8 +3254,8 @@ export const GGDATEN = (() => {
           pos[k * 3] = p.p[k * 3];
           pos[k * 3 + 1] = p.p[k * 3 + 2];
           pos[k * 3 + 2] = -p.p[k * 3 + 1];
-          uv[k * 2] = (i / (nu - 1)) * su;
-          uv[k * 2 + 1] = (j / (nv - 1)) * sv;
+          uv[k * 2] = p.w ? p.w[k * 2] : (i / (nu - 1)) * su; // natur-innen: w – given point by point
+          uv[k * 2 + 1] = p.w ? p.w[k * 2 + 1] : (j / (nv - 1)) * sv;
           if (i < nu - 1 && j < nv - 1) idx.push(k, k + nu, k + 1, k + 1, k + nu, k + nu + 1);
         }
       g = new T.BufferGeometry();

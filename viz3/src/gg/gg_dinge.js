@@ -16,6 +16,7 @@ import { MAT } from '../core/mats.js';
 import { KM, PAL } from '../garden/garten_kit.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GGDATEN } from './gg_dinge_daten.js';
+import { INNENBILD, INNENMAT } from './gg_dinge_innen_bild.js'; // natur-innen
 
 export const GGDINGE = (() => {
   const D = GGDATEN,
@@ -153,6 +154,7 @@ export const GGDINGE = (() => {
   };
   // pictures drawn here when first used: dials of the sauna's gauges, striped cloth, a towel
   function bild(name) {
+    if (INNENBILD[name]) return INNENBILD[name](); // natur-innen
     const c = document.createElement('canvas'),
       q = c.getContext('2d'),
       rnd = D.zufall(name.length * 7 + 3);
@@ -267,9 +269,14 @@ export const GGDINGE = (() => {
     let m;
     // flames: plain, seen from both sides, always glowing (the program of the garden's curtains); embers and bulbs: dark until lit
     if (art === 'an') m = plain({ color: st.c, emissive: st.glow, emissiveIntensity: 2.4, roughness: 1, side });
-    else if (art === 'gl') m = plain({ color: st.c, roughness: 0.6, emissiveIntensity: 0, side });
+    else if (art === 'gl' && st.bildglut) {
+      // natur-innen: paper or a cloth shade – its picture, and the same picture for the light that comes through
+      const t = INNENBILD[st.bildglut]();
+      m = plain({ map: t, emissiveMap: t, roughness: 0.95, emissiveIntensity: 0, side });
+    } else if (art === 'gl') m = plain({ color: st.c, roughness: 0.6, emissiveIntensity: 0, side });
     else if (art === 'pal') m = st.zwei ? PAL.M.double : PAL.M.front;
-    else if (st.mat) m = (FOTO[st.mat] || (() => MAT.kvh))();
+    else if (st.mat)
+      m = (FOTO[st.mat] || INNENMAT[st.mat] || (() => MAT.kvh))(); // natur-innen: INNENMAT
     else if (st.bild) m = plain({ map: bild(st.bild), roughness: st.r ?? 0.9, side });
     else m = plain({ color: st.c, roughness: st.r ?? 0.85, metalness: st.me || 0, side });
     SMAT.set(key, m);
