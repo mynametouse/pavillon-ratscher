@@ -55,6 +55,7 @@ export const GGERNTE = (() => {
     lauf: null, // a picking under way
     raus: '', // the place whose plants are being pulled right now
     trage: false, // the basket goes along
+    haelt: false, // … and the left hand shows on its handle
     zuletzt: null,
     uhr: 0,
     n: { ernten: 0, griffe: 0, netze: 0, ms: 0 },
@@ -894,12 +895,7 @@ export const GGERNTE = (() => {
     // what the hand holds goes with it
     if (m && t >= TZ[0] && t < TZ[0] + TZ[1] + TZ[2]) {
       m.visible = true;
-      const mitte = (F.MASS[T.ding] || { h: 0.06 }).liegt && !T.M ? 0 : 0;
-      m.matrix.makeTranslation(
-        hp.x - T.x,
-        hp.y - (T.z + (T.neu ? 0 : 0.025)) + mitte - (heraus && t < TZ[0] + TZ[1] ? 0 : 0),
-        hp.z + T.y
-      );
+      m.matrix.makeTranslation(hp.x - T.x, hp.y - T.z - (T.neu ? 0 : 0.025), hp.z + T.y);
       m.matrixWorldNeedsUpdate = true;
     }
     if (L.pfl) {
@@ -982,7 +978,25 @@ export const GGERNTE = (() => {
         war = s;
         korbArm();
       }
-    } else if (K.wo === 'arm') korbWeg();
+      // the own left hand on the handle, when one looks down at it
+      const sicht = !CAM3.on && P.pitch < -10;
+      if (sicht && window.GGERNTEHAND) {
+        richtung();
+        lp.copy(K.g.position);
+        lp.y += 0.385;
+        zL.copy(cam.position).addScaledVector(AUF, -0.3).addScaledVector(_r, -0.24).sub(lp).normalize();
+        U.haelt = GGERNTEHAND.zeig({ L: { p: lp, z: zL, y: _f, pose: 'grip' } }, dt);
+      } else if (U.haelt) {
+        U.haelt = false;
+        GGERNTEHAND.aus();
+      }
+    } else {
+      if (K.wo === 'arm') korbWeg();
+      if (U.haelt) {
+        U.haelt = false;
+        if (window.GGERNTEHAND) GGERNTEHAND.aus();
+      }
+    }
   }, 'gg/gg_ernte');
   // ---------------- the date ----------------
   // the garden on another day of the year, late in the morning; → the day
