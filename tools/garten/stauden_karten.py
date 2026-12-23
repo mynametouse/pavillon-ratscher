@@ -15,10 +15,10 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 ZIEL = os.path.join(ROOT, 'viz3', 'extra', 'garten-bilder', 'dist', 'gbau', 'bilder')
 B, H, MAX = 400, 300, 29500
 # the day (of the year) of the picture: in flower, or as the harvest stands; else the middle of June
-TAG = {'narzisse': 98, 'baerlauch': 172, 'schnittlauch': 156, 'walderdbeere': 166, 'gartenerdbeere': 168, 'pfluecksalat': 150, 'erbse': 192, 'buschbohne': 196, 'lavendel': 188,
+TAG = {'narzisse': 98, 'baerlauch': 126, 'schnittlauch': 156, 'walderdbeere': 166, 'gartenerdbeere': 168, 'pfluecksalat': 150, 'erbse': 180, 'buschbohne': 205, 'lavendel': 188,
        'tomate': 232, 'zucchini': 226, 'kuerbis': 262, 'sonnenblume': 224, 'phlox': 212, 'sonnenhut': 214, 'gruenkohl': 268, 'kartoffel': 172, 'moehre': 200, 'zwiebel': 190, 'lauch': 250,
-       'knoblauch': 170, 'mangold': 200, 'rhabarber': 140, 'rosmarin': 122, 'thymian': 170, 'salbei': 168, 'ringelblume': 200, 'kapuzinerkresse': 210, 'schafgarbe': 190, 'akelei': 160,
-       'minze': 205, 'dill': 196, 'petersilie': 180, 'liebstoeckel': 185, 'beinwell-bocking-14': 160, 'weissklee': 172, 'waldmeister': 124}
+       'knoblauch': 170, 'mangold': 200, 'rhabarber': 140, 'rosmarin': 122, 'thymian': 170, 'salbei': 168, 'ringelblume': 200, 'kapuzinerkresse': 230, 'schafgarbe': 190, 'akelei': 160,
+       'minze': 205, 'dill': 196, 'petersilie': 180, 'liebstoeckel': 185, 'beinwell-bocking-14': 170, 'weissklee': 172, 'waldmeister': 130}
 EL, FOV = 27.0, 30.0
 
 

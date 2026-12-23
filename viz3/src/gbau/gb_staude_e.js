@@ -1296,15 +1296,17 @@ const E = {
       },
     });
   },
-  rotklee(B, s) {
+  // white clover: the same plant, creeping, half as high, its balls white
+  weissklee: (B, s) => E.rotklee(B, s, true),
+  rotklee(B, s, weiss = false) {
     const { R, fein } = s;
     B.ao = aoVon(0.28, 1, 0.3);
     B.wind = wehen(0.35, 0.07);
     krone(B, s, {
-      n: 34,
+      n: weiss ? 62 : 34,
       el: [0.55, 1.45],
-      stiel: [0.1, 0.17],
-      l: [0.036, 0.05],
+      stiel: weiss ? [0.045, 0.1] : [0.1, 0.17],
+      l: weiss ? [0.028, 0.038] : [0.036, 0.05],
       b: 0.5,
       zelle: 'kle_blatt',
       sc: '#8a9a5c',
@@ -1312,20 +1314,20 @@ const E = {
       neig: 0.5,
       ein: 0.45,
       bogen: 0.2,
-      fuss: 0.07,
+      fuss: weiss ? 0.13 : 0.07,
       seg: 1,
     });
     triebe(B, s, {
-      n: 10,
-      h: 0.27,
-      fuss: 0.06,
+      n: weiss ? 13 : 10,
+      h: weiss ? 0.155 : 0.27,
+      fuss: weiss ? 0.12 : 0.06,
       neig: 0.45,
       dick: 0.0013,
       sc: '#8a9a5c',
-      blatt: { n: 2, l: 0.036, b: 0.018, zelle: 'kle_blatt', bis: 0.8, el: 0.4, bog: 0.2, seg: 1 },
+      blatt: weiss ? null : { n: 2, l: 0.036, b: 0.018, zelle: 'kle_blatt', bis: 0.8, el: 0.4, bog: 0.2, seg: 1 },
       kopf: (P, a, i, w) => {
-        const f = w === 'sa' ? [0.6, 0.5, 0.35, 1] : w === 'kn' ? [0.75, 1.1, 0.7, 1] : wie(R, 0.1),
-          r = R.v(0.011, 0.0145);
+        const f = w === 'sa' ? [0.6, 0.5, 0.35, 1] : w === 'kn' ? [0.75, 1.1, 0.7, 1] : weiss ? mal([1.2, 3.1, 1.75, 1], R.v(0.92, 1.05)) : wie(R, 0.1),
+          r = R.v(0.011, 0.0145) * (weiss ? 0.86 : 1);
         B.teller({
           c: add3(P[3], P.t, r * 1.5),
           n: P.t,
@@ -1553,6 +1555,7 @@ const M = {
   klatschmohn: [0.58, 0.25],
   kornblume: [0.6, 0.25],
   rotklee: [0.3, 0.3],
+  weissklee: [0.17, 0.32],
   pfingstrose: [0.8, 0.75],
   taglilie: [0.75, 0.65],
   phlox: [0.95, 0.45],

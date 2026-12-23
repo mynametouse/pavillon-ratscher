@@ -19,27 +19,26 @@ import { GPMODEL as M } from './gplan_model.js';
 export const GP3D = (() => {
   const S = { built: false, G: null, kinds: {}, meshes: {}, ncol: 0, stats: {}, karten: null, kartenCode: null };
   // garten-pflanzen (V20s), natur-stauden: the perennials, herbs, vegetables, bulbs and ground covers of the plan stand as the plants of the planned beds do
-  // (gbau/gb_staude.js: small models near, their pictures far; window.GBKARTEN loads later). The few kinds without a model of their own borrow the nearest
-  // in look: comfrey – sage's broad cushion, columbine – cranesbill, nasturtium – tagetes, wild garlic – lily of the plantain kind, garlic –
-  // the leek, bush bean – the potato's leafy clump, pea – the pole bean, courgette – the pumpkin, white clover – the red one, woodruff – barrenwort. (k_…: the names of the kitchen
+  // (gbau/gb_staude.js: small models near, their pictures far; window.GBKARTEN loads later). Two kinds without a model of their own borrow the
+  // nearest in look: columbine – cranesbill, garlic – the leek. (k_…: the names of the kitchen
   // plants in gplan/gp_ernte_arten.js, known to GBSTAUDE as well)
   const KARTE = {
-    'beinwell-bocking-14': 'kuechensalbei',
+    'beinwell-bocking-14': 'beinwell',
     schnittlauch: 'schnittlauch',
     narzisse: 'narzisse',
-    baerlauch: 'funkie',
-    kapuzinerkresse: 'tagetes',
+    baerlauch: 'baerlauch',
+    kapuzinerkresse: 'kapuzinerkresse',
     schafgarbe: 'schafgarbe',
     rhabarber: 'rhabarber',
     walderdbeere: 'erdbeere',
-    weissklee: 'rotklee',
-    waldmeister: 'elfenblume',
+    weissklee: 'weissklee',
+    waldmeister: 'waldmeister',
     knoblauch: 'lauch',
     gartenerdbeere: 'k_erdbeere',
     tomate: 'tomate',
-    buschbohne: 'kartoffel',
-    erbse: 'bohne',
-    zucchini: 'kuerbis',
+    buschbohne: 'buschbohne',
+    erbse: 'erbse',
+    zucchini: 'zucchini',
     kuerbis: 'kuerbis',
     kartoffel: 'kartoffel',
     moehre: 'moehre',
