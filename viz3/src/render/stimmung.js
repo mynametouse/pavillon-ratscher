@@ -76,30 +76,35 @@ export const STIMMUNG = (() => {
     );
     // wet: what faces the sky most, walls a little – glossier, and darker as far as it soaks up water: gravel, soil and wood (rough, not
     // green) by almost a half, leaves and paint hardly
+    // (v25-drinnen: under a roof it stays dry and free of snow – core/assets.js RAUM_DRIN: in the room that has its own light; the bed of a tree house stands
+    // higher than an eaves. Asked only while it is wet or white; the block between works with what is left)
     C[WET] += `
 #ifdef USE_FOG
+	#ifdef RAUM_DRIN
+		vec4 stDrin = stimN;
+		if ( stimN.x + stimN.y > 0.003 ) stDrin.xy *= 1.0 - RAUM_DRIN;
+		#define stimN stDrin
+	#endif
 	if ( stimN.x + stimN.y > 0.003 ) {
-		// v25-drinnen: under a roof it is dry (core/assets.js: in the room that has its own light) – the bed of a tree house stands higher than an eaves
-		vec2 stN = stimN.xy;
-		#ifdef RAUM_DRIN
-			stN *= 1.0 - RAUM_DRIN;
-		#endif
 		float stO = dot( normal, viewMatrix[ 1 ].xyz );
-		float stU = stN.x * ( 0.25 + 0.75 * smoothstep( 0.05, 0.75, stO ) );
+		float stU = stimN.x * ( 0.25 + 0.75 * smoothstep( 0.05, 0.75, stO ) );
 		float stG = clamp( 4.0 * ( diffuseColor.g - max( diffuseColor.r, diffuseColor.b ) ) / ( diffuseColor.g + 0.001 ), 0.0, 1.0 );
 		diffuseColor.rgb *= 1.0 - stU * ( 0.12 + 0.34 * smoothstep( 0.5, 0.85, roughnessFactor ) * ( 1.0 - stG ) );
 		roughnessFactor = mix( roughnessFactor, min( roughnessFactor, 0.3 ), 0.8 * stU );
 		// snow: wetter/wx_boden.js whitens the ground by letting it glow (an almost even grey) – flat, no shadow on it. Here that glow
 		// becomes the snow's own colour in the light there is; and above the eaves all that faces the sky carries some
-		if ( stN.y > 0.003 ) {
+		if ( stimN.y > 0.003 ) {
 			float stE = emissive.r > 0.02 && emissive.r < 0.99 && abs( emissive.r - emissive.b ) < 0.07 && abs( emissive.r - emissive.g ) < 0.035 ? 1.0 : 0.0;
 			stO = smoothstep( 0.35, 0.7, stO );
-			float stS = stN.y * max( stE * ( 0.35 + 0.65 * stO ), stO * step( stimN.z, cameraPosition.y + vLuft.y ) );
+			float stS = stimN.y * max( stE * ( 0.35 + 0.65 * stO ), stO * step( stimN.z, cameraPosition.y + vLuft.y ) );
 			diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.8, 0.83, 0.88 ), stS );
 			roughnessFactor = mix( roughnessFactor, 0.72, stS );
-			totalEmissiveRadiance *= 1.0 - 0.94 * stE * stN.y;
+			totalEmissiveRadiance *= 1.0 - 0.94 * stE * stimN.y;
 		}
 	}
+	#ifdef RAUM_DRIN
+		#undef stimN
+	#endif
 #endif
 `;
     for (const k of Object.keys(THREE.ShaderLib)) {
