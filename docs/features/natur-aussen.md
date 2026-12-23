@@ -26,6 +26,8 @@ Das Erleben (liegen, lesen, Musik) macht `verweilen`, fertige Ecken macht `szene
   Blumenkasten kommt unter das Fenster; wo gar kein Platz ist, geht es nicht.
 - **Pflanzen in Dingen** (12): Blumenkasten mit Geranien und Blumenampel für die Hauswand, Kräutertreppe aus Weinkisten, Blumenampel am Haken, Spalierbirne, Bohnentipi, Tomaten unter ihrem Dach, Holzkarre voll Blumen,
   bepflanzte Gummistiefel, Tontöpfe, Hortensie im Weinfass, Erdbeerturm.
+- **Alter Boden:** Die Betonplatte am Tor (über dem Bach) ist verwitterter Beton mit Fugen, Moos und bröckelnden Kanten statt einer glatten Fläche, die
+  Pflanzlöcher von heute sind krümelige Erde (`garden/boden_alt.js`).
 - **Der Rasen bleibt Rasen:** unter Fackeln, Lampen und Bögen wächst er weiter, unter Möbeln ist er kurz; nur um eine Feuerstelle ist der Boden getreten.
 
 ## Technik
@@ -67,8 +69,10 @@ Das Erleben (liegen, lesen, Musik) macht `verweilen`, fertige Ecken macht `szene
 
 ## Noch offen
 
-- Lichterketten am Abend und in der Nacht hat noch niemand im Bild gesehen (am Tag ja): Bilder `k_abend_…`, `k_nacht_…` aus `natur_aussen:kette`.
-- Kartenbilder neu rechnen: Liste `viz3/extra/natur-aussen/bilder_neu.txt`, Thema `natur_aussen_bilder`; danach die Liste leeren.
+- Was nach Lauf 51229845399 (Stand e022aa72) dazukam, hat noch kein Browser gezeichnet: Hortensie, Stiefel, Tontöpfe, Laub, Birnen, Leuchtkugeln, Lampions, Rauch,
+  freie Wand für Lampen, weitere Spannweiten, Besteck, Betonplatte.
+- Kartenbilder neu rechnen: Liste `viz3/extra/natur-aussen/bilder_neu.txt`, Thema `natur_aussen_bilder`; danach die Liste leeren. Die sieben Karten der gezeichneten
+  Lichterketten sind Ausschnitte aus den Abendbildern von `natur_aussen:kette` (`k_nacht_…`), nicht aus dem Werkzeug.
 
 ## Für den Lead
 
