@@ -212,6 +212,7 @@ export const GGSCHREIN = (() => {
   };
   const HOLZ = /^(holz|kvh|moebel|stamm|boden|fassV|fassH|schal|trim|liner)/;
   function lagerVon(T) {
+    if (T.p[0] && /^(w_)?wasser$/.test(T.p[0].m)) return 'schuett'; // (natur-trupp: water is let in, not carried)
     if (T.lager) return T.lager;
     const m = (T.p[0] && T.p[0].m) || T.m || 'holz';
     if (/glas/.test(m)) return 'glas';
@@ -884,7 +885,7 @@ export const GGSCHREIN = (() => {
   const verstreut = (T, m) => T.p.length > 2 && m.l[0] > 1.5 && m.hohl && m.lager === 'klein' && m.kg < 5; // little pieces all over the building
   const ohneLager = (T, m) =>
     verstreut(T, m) ||
-    (m.lager === 'schuett' && (T.hilf || /^(erde|sack|fl_)/.test(T.p[0].m))) ||
+    (m.lager === 'schuett' && (T.hilf || /^(erde|sack|fl_|wasser|w_wasser)/.test(T.p[0].m))) ||
     (m.lager === 'klein' && m.kg < 4 && (m.l[1] < 0.03 || (T.p.length > 2 && m.l[0] > 1.2)));
   function lagere(P) {
     const M = P.M,

@@ -56,13 +56,13 @@ export const GGSCHBUCH = (() => {
   function tragart(m, zuZweit) {
     const [a, b, c] = m.l,
       platte = b > 0.32 && c < 0.22 && a * b > 0.22;
-    if (zuZweit) return platte ? 'platte2' : a < 1.5 ? 'kurz2' : 'zwei';
+    if (zuZweit) return platte ? 'platte2' : a < 1.5 || klobig(m) ? 'kurz2' : 'zwei';
     // natur-trupp: alone with what two should carry – a big plate upright at one's side, something long and heavy with one end on the
     // ground behind, something bulky pushed along on round timbers
     if (brauchtZwei(m)) {
       if (platte && a > 1.25) return 'seite';
-      if (a > 1.45 && m.kg > 25) return 'zieh';
-      if (m.kg > 38 && a > 0.45) return 'schieb';
+      if (a > 1.45 && m.kg > 25 && !klobig(m)) return 'zieh';
+      if ((m.kg > 38 || (klobig(m) && m.kg > 25)) && a > 0.45) return 'schieb';
     }
     if (platte && a > 0.55 && !(a > 1.7 && b < 0.5)) return 'platte';
     return a > 1.35 ? 'schulter' : 'arm';
@@ -72,9 +72,12 @@ export const GGSCHBUCH = (() => {
     neigung = m => Math.asin(clamp((ZIEH - m.l[2] / 2 - 0.02) / Math.max(1, m.l[0]), 0.05, 0.7));
   // half of what it measures in the direction f (it is pushed as it will stand)
   const halbIn = (m, fx, fy) => (Math.abs(fx) * (m.box[1] - m.box[0]) + Math.abs(fy) * (m.box[3] - m.box[2])) / 2;
+  // natur-trupp: a barrel, a bench: one stands before it, not in it
+  const klobig = m => m.l[1] > 0.5 && m.l[2] > 0.25;
   const brauchtZwei = m => m.kg > 25 || m.l[0] > 3 || (m.l[1] > 0.32 && m.l[0] * m.l[1] > 1.35);
   // the person's (or the pair's) frame at a moment → the part: its middle and its axes; X: { x, y, z floor, f: forward [x, y] }
-  const halb = (m, art) => (art === 'kurz2' ? Math.max(0.52, m.l[0] / 2 + 0.22) : clamp(m.l[0] / 2 - 0.32, 0.5, 2.2));
+  const halb = (m, art) =>
+    art === 'kurz2' ? Math.max(0.52, m.l[0] / 2 + (klobig(m) ? 0.36 : 0.22)) : clamp(m.l[0] / 2 - 0.32, 0.5, 2.2);
   function trageLage(T, X, o) {
     const m = T.m,
       fx = X.f[0],
@@ -561,6 +564,9 @@ export const GGSCHBUCH = (() => {
               x = x0 + Math.sin(a) * d * k,
               y = y0 + Math.cos(a) * d * k;
             if (!freiBei(F, x, y)) continue;
+            // (natur-trupp: not where the barrel will stand)
+            if (o.raus && x > o.raus[0] - 0.22 && x < o.raus[1] + 0.22 && y > o.raus[2] - 0.22 && y < o.raus[3] + 0.22)
+              continue;
             if (KAR.some(q => o.karre !== q.k && naheKarre(q, x, y, 0.42))) continue;
             // somebody with a barrow needs the room before him too
             if (
@@ -942,7 +948,7 @@ export const GGSCHBUCH = (() => {
           null,
         c = m.c,
         w0 = X.leute[0],
-        ohne = { ohne: X.leute, a: ab, b: bis };
+        ohne = { ohne: X.leute, a: ab, b: bis, raus: klobig(m) ? m.box : null };
       // the plan says where to stand
       if (g && g.stand)
         return X.leute.map((w, k) =>
@@ -968,8 +974,26 @@ export const GGSCHBUCH = (() => {
         e = lh > 0.35 ? [l[0] / lh, l[1] / lh] : null,
         laengs = e ? Math.abs(e[0] * n[0] + e[1] * n[1]) : 0;
       if (X.leute.length === 1) {
-        const d = c[2] < 0.35 ? 0.55 : 0.58 + Math.min(0.3, laengs > 0.7 ? (m.l[0] * lh) / 2 : 0);
+        const d = klobig(m)
+          ? halbIn(m, n[0], n[1]) + 0.42
+          : c[2] < 0.35
+            ? 0.55
+            : 0.58 + Math.min(0.3, laengs > 0.7 ? (m.l[0] * lh) / 2 : 0);
         return [platz(c, n, d, w0, ohne)];
+      }
+      if (klobig(m)) {
+        // natur-trupp: on two sides of the barrel, before it – the first pair of sides where there is room for both
+        const a0 = e ? Math.atan2(e[0], e[1]) : Math.atan2(n[0], n[1]);
+        for (const w of [0, 90, 45, 135, 20, 70, 110, 160]) {
+          const d = [Math.sin(a0 + w * RAD), Math.cos(a0 + w * RAD)],
+            h = halbIn(m, d[0], d[1]) + 0.36,
+            Z = [1, -1].map(k => ({
+              x: c[0] + d[0] * h * k,
+              y: c[1] + d[1] * h * k,
+              az: azVon(-d[0] * k, -d[1] * k),
+            }));
+          if (Z.every(z => freiBei(F, z.x, z.y) && !KAR.some(q => naheKarre(q, z.x, z.y, 0.42)))) return Z;
+        }
       }
       if (e && laengs < 0.75) {
         // one at each end, beside it
@@ -1097,7 +1121,9 @@ export const GGSCHBUCH = (() => {
         paar = T.leute.length > 1,
         [a, b] = T.leute,
         A = amStapel(T),
-        an = P.pose.get(T.id).m;
+        p0 = P.pose.get(T.id).m,
+        // (what is pushed is not lifted: both hands against it, no bending down)
+        an = T.art === 'schieb' ? [p0[0], p0[1], Math.min(p0[2] + T.m.c[2] - T.m.box[4], 0.98)] : p0;
       let kg = 0;
       for (const q of L) kg += q.m.kg;
       const v = paar || kg > 18 ? SCHWER : TRAG,
@@ -2907,6 +2933,11 @@ export const GGSCHBUCH = (() => {
       o.s = glatt(k);
       o.da = k > 0.001;
       setzeAuf(o, m.c, EINS);
+      // natur-trupp: the water in a tub comes up from its bottom
+      if (P.T.get(id).p[0].m === 'wasser') {
+        o.s = 1;
+        o.m[2] -= Math.max(0, m.box[4] - 0.12) * (1 - glatt(k));
+      }
       return o;
     }
     if (q.art === 'schwinden') {
