@@ -6,7 +6,7 @@
 #   zufuss    among them: a key starts a toast, one can talk to a guest, the group picture comes as a card
 #   abend     string of lights, fire, embers
 #   befund    worked out to the end: the findings, five marks in the plan, a remedy sets a thing and „Rückgängig“ takes it back
-#   nacht     tents; the two neighbours are there only once; a shower comes and goes
+#   nacht     a kettle over the fire, tents; the two neighbours are there only once; a shower comes and goes
 #   weg       closed: the garden, the clock, the date, the weather, the neighbours as before
 # Pictures in out/natur_gaeste/. The rules themselves: test/unit/natur_gaeste*.test.mjs.
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9331 --serve natur_gaeste
@@ -199,9 +199,12 @@ with lib.browser() as b:
         ck('Hubert and Ronald are guests, and are there only once', q['G'][-2:] == ['Hubert', 'Ronald'] and not any(J('[NPC.NPCS.hubert, NPC.NPCS.ronald].map(w => w.fig.g.visible)')), json.dumps(q))
         m = E("(GGGAESTE.S.F.programm.find(p => p.id === 'schauer') || {}).min || 0")
         vor(m - 1)
+        k = J("({ zust: GGGAESTE.S.F.kohle.zust, topf: +GGGAESTE.S.F.topf.toFixed(2), da: (() => { let n = 0; GAME.scene.traverse(o => { if (o.name === 'fest dreibein') n++; }); return n; })(), geschnitten: (GGGAESTE.S.F.mess.moment.schnippeln || {}).ging })")
+        ck('the vegetables are cut, the kettle hangs over its fire', k['da'] == 1 and k['zust'] == 'an' and 0 < k['topf'] < 1 and k['geschnitten'], json.dumps(k))
         ck('a shower falls', warte("GGGAESTE.S.F.regen && WETTER.state().cur.rain > 1", 90, 0.2), json.dumps(J('[WETTER.state().preset, WETTER.state().cur.rain]')))
         vor(m + 90)
         ck('and is over', warte("!GGGAESTE.S.F.regen && WETTER.state().preset === 'heiter'", 120, 0.25), E('WETTER.state().preset'))
+        ck('everybody had a bowl of it', E('GGGAESTE.S.F.mess.grill.wer.size') >= E('GGGAESTE.S.F.G.length') - 1, E('GGGAESTE.S.F.mess.grill.wer.size'))
         vor(22 * 60 + 40)
         s = J('({ zelte: GGGASZENE.S.zelte, auf: GGGAESTE.S.F.zelte.filter(z => z.auf >= 1).length })')
         ck('the tents stand', s['zelte'] >= 1 and s['auf'] >= 1, json.dumps(s))
