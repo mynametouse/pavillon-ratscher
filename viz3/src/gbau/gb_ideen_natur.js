@@ -548,8 +548,13 @@ export const GBIDNATUR = X => {
     };
   }
   function pflanzungFuer(W, p, i) {
-    const L = W.organ.beet || ['stauden'];
-    return feld(W, 's6', p[0], p[1]) < 5.5 ? 'schatten' : L[i % L.length];
+    const L = W.organ.beet || ['stauden'],
+      std = feld(W, 's6h', p[0], p[1]), // v25-sinn: the sun of today – the pavilion that is not there made shade beds in full sun
+      art = std < 5.5 ? 'schatten' : L[i % L.length];
+    // (v25-sinn: ferns and hostas scorch in the sun of a whole day; under a crown that is planned they are right)
+    if (art === 'schatten' && std > 8 && !W.baeume.some(t => t.tree && weit([t.x, t.y], p) < t.r))
+      return L.find(q => q !== 'schatten') || 'stauden';
+    return art;
   }
   // clouds of perennials: the back of a bed in soft lobes
   const wolke = (n, k) => t => 0.84 + 0.3 * Math.abs(Math.sin(Math.PI * n * t + rnd(3, k)));

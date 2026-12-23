@@ -1,8 +1,9 @@
 // ===================== natur-sinn: the last look at a finished garden – no trunk on a way, no way into a post (GBIDSINN, pure) =====================
 // Falko, 23.12.2026: „prüfe auch, was physisch Sinn macht“. The generator (gb_ideen.js, gb_ideen_natur.js) sets places, things and trees first and lays the
 // ways last; a way may then brush a trunk by the width of a hand or end at the middle post of a pergola. What a gardener would do with the spade in the hand:
-//   GBIDSINN.nachsehen(items, pflanzen, { bau, baum, grenze })   changes both lists in place → { wege: ways that stop earlier, pflanzen: trees put aside }
+//   GBIDSINN.nachsehen(items, pflanzen, { bau, baum, grenze, gut })   changes both lists in place → { wege: ways that stop earlier, pflanzen: trees put aside }
 //     bau(typ, o)  a built thing (GBBAU.build, remembered) · baum(id)  is it a tree or a shrub with wood? · grenze  the plot's outline
+//     gut()  what the plant adviser says to the lists as they are now: a tree only moves where he has nothing against it
 import { GBFORM } from './gb_form.js';
 import { GBREGELN } from './gb_regeln.js';
 export const GBIDSINN = (() => {
@@ -59,7 +60,7 @@ export const GBIDSINN = (() => {
     it.o = Object.assign({}, it.o, neu.o);
     return true;
   }
-  function nachsehen(items, pflanzen, { bau, baum, grenze }) {
+  function nachsehen(items, pflanzen, { bau, baum, grenze, gut }) {
     const W = items.filter(istWeg),
       S = solide(items, bau),
       aus = { wege: 0, pflanzen: 0 };
@@ -84,11 +85,21 @@ export const GBIDSINN = (() => {
       // (room for the trunk and the hand's breadth beside it; what is soft may lean over the edge)
       const r = baum(q.id) ? 0.35 : 0.12;
       if (L.every(w => linD([q.x, q.y], w.L) - w.b / 2 >= r)) continue;
-      suche: for (let s = 0.3; s < 1.7; s += 0.2)
+      const alt = [q.x, q.y];
+      let versuche = 0;
+      suche: for (let s = 0.3; s < 2.3; s += 0.2)
         for (let i = 0; i < 16; i++) {
           const p = [r2(q.x + cos((i * PI) / 8) * s), r2(q.y + sin((i * PI) / 8) * s)];
           if (!frei(p, r, q)) continue;
           [q.x, q.y] = p;
+          if (gut && versuche++ < 14 && !gut()) {
+            [q.x, q.y] = alt;
+            continue;
+          }
+          if (versuche > 14) {
+            [q.x, q.y] = alt;
+            break suche;
+          }
           aus.pflanzen++;
           break suche;
         }

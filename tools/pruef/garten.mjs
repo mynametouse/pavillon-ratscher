@@ -396,6 +396,7 @@ export function pruefeGarten(G, site, M) {
         add('pflanze', 1, `${q.id} steht in ${n(e)}`, p, 1);
   }
   if (site) F.push(...begehen(G, site, M, L, S));
+  if (site && M.GPSUN) F.push(...licht(G, site, M, L));
   return F;
 }
 // ---------------------------------------------------------------- on foot from the gate ----------------------------------------------------------------
@@ -506,5 +507,121 @@ function begehen(G, site, M, L, S) {
         wo: r1([e.it.x, e.it.y]),
         mass: 1,
       });
+  return F;
+}
+// ---------------------------------------------------------------- light ----------------------------------------------------------------
+// hours of sun on a June day at a point, worked out by itself (not with the generator's map): houses throw a full shadow, crowns let a sixth of it through; the
+// planned trees as they stand after twelve years. GPSUN gives the sun, site.nord the plan's turn.
+export function sonne(G, site, M, L) {
+  const S = [],
+    n = site.nord || 0;
+  for (let h = 4.5; h < 21.5; h += 0.5) {
+    const s = M.GPSUN.sun(2026, 6, 15, h);
+    if (s.el > 6) S.push([((s.az + n) * PI) / 180, Math.tan((s.el * PI) / 180)]);
+  }
+  const B = [
+      ...(site.buildings || []).map(b => ({ P: b.foot, h: b.h || 3 })),
+      ...L.bau.filter(e => e.B.facts.geschlossen).map(e => ({ P: e.P, h: e.B.facts.first || 2.8 })),
+    ],
+    T = [
+      ...(site.trees || []).filter(t => t[2] > 0.6).map(t => ({ x: t[0], y: t[1], R: t[2], h: t[3] })),
+      ...(G.pflanzen || []).flatMap(q => {
+        const p = M.DB && M.DB.byId.get(q.id);
+        if (!p || !M.GPMODEL.isTree(p)) return [];
+        const g = M.GPMODEL.sizeAt(p, 12, 0.5);
+        return g && g.h > 1.8 ? [{ x: q.x, y: q.y, R: g.w / 2, h: g.h, q }] : [];
+      }),
+    ];
+  return (x, y, selbst) => {
+    let std = 0;
+    for (const [a, tan] of S) {
+      const dx = sin(a),
+        dy = cos(a);
+      let l = 1;
+      for (const b of B) {
+        for (let i = 0; i < b.P.length && l; i++) {
+          const p = b.P[i],
+            q = b.P[(i + 1) % b.P.length],
+            ex = q[0] - p[0],
+            ey = q[1] - p[1],
+            D = dx * ey - dy * ex;
+          if (abs(D) < 1e-9) continue;
+          const t = ((p[0] - x) * ey - (p[1] - y) * ex) / D,
+            u = ((p[0] - x) * dy - (p[1] - y) * dx) / D;
+          if (t > 0 && u >= 0 && u <= 1 && t * tan < b.h - 0.3) l = 0;
+        }
+        if (!l) break;
+      }
+      for (const t of T) {
+        if (!l || t.q === selbst) continue;
+        const vx = t.x - x,
+          vy = t.y - y,
+          v = vx * dx + vy * dy,
+          q = abs(vx * dy - vy * dx);
+        if (v < -t.R || q >= t.R) continue;
+        // the ray's height where it is nearest to the trunk, against the crown there
+        const w = Math.sqrt(1 - (q / t.R) ** 2),
+          z = max(0, v) * tan + 0.3,
+          rand = t.R * w * tan;
+        if (z + rand > t.h * (0.62 - 0.38 * w) && z - rand < t.h * (0.62 + 0.38 * w)) l *= 0.17;
+      }
+      std += l * 0.5;
+    }
+    return std;
+  };
+}
+// plants and beds in the wrong light
+export function licht(G, site, M, L) {
+  const F = [],
+    s = sonne(G, site, M, L),
+    r1 = p => p.map(v => Math.round(v * 10) / 10),
+    // a shade planting in full sun scorches, perennials and vegetables in the shade do not flower and do not bear
+    SOLL = { schatten: [0, 8], gemuese: [5, 24], rosen: [4.5, 24], praerie: [4.5, 24], kraeuter: [4.5, 24] };
+  for (const e of L.beet) {
+    const p = e.it.o && e.it.o.pflanzung;
+    if (!p) continue;
+    const [von, bis] = SOLL[p] || [3.5, 24],
+      m = mitteP(e.P),
+      Q = [
+        m,
+        ...e.P.filter((_, i) => i % max(1, floor(e.P.length / 5)) === 0).map(q => [
+          (q[0] + m[0]) / 2,
+          (q[1] + m[1]) / 2,
+        ]),
+      ],
+      h = Q.reduce((a, q) => a + s(q[0], q[1]), 0) / Q.length;
+    if (h < von - 0.5 || h > bis + 0.5)
+      F.push({
+        k: 'licht',
+        lv: h < von - 2 || h > bis + 3 ? 2 : 3,
+        text: `Beet „${p}“ hat ${de(h)} Stunden Sonne im Juni, es braucht ${h < von ? 'mindestens ' + de(von) : 'höchstens ' + de(bis)}`,
+        wo: r1(m),
+        mass: h,
+      });
+  }
+  for (const q of G.pflanzen || []) {
+    const p = M.DB && M.DB.byId.get(q.id);
+    if (!p || !p.licht) continue;
+    const h = s(q.x, q.y, q),
+      sonnig = p.licht.includes('sonne'),
+      halb = p.licht.includes('halbschatten'),
+      dunkel = p.licht.includes('schatten');
+    if (sonnig && !halb && h < 4)
+      F.push({
+        k: 'licht',
+        lv: h < 2.5 ? 2 : 3,
+        text: `${p.name} braucht Sonne, hier sind es ${de(h)} Stunden im Juni`,
+        wo: r1([q.x, q.y]),
+        mass: h,
+      });
+    else if (!sonnig && dunkel && h > 8.5)
+      F.push({
+        k: 'licht',
+        lv: h > 11 ? 2 : 3,
+        text: `${p.name} mag Schatten, hier sind es ${de(h)} Stunden Sonne im Juni`,
+        wo: r1([q.x, q.y]),
+        mass: h,
+      });
+  }
   return F;
 }
