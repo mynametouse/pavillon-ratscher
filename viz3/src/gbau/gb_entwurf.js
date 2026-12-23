@@ -10,11 +10,14 @@
 import { BASE } from '../core/head.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBIDEEN } from './gb_ideen.js';
+import { GBGRUEN } from './gb_gruen.js';
+import { GBWIESENBILD } from './gb_wiesenbild.js';
 export const GBENTWURF = (() => {
   const S = { n: 0, ms: 0, vorab: 0, bauten: 0, fehler: '' };
   let W = null, // the worker; false: none here
     nr = 0,
     daten = null, // what it has: the plants …
+    gemalt = false,
     site = null, // … and the plot
     ruhe = 0;
   const OFFEN = new Map(); // nr → answer
@@ -62,6 +65,14 @@ export const GBENTWURF = (() => {
   function bereit(q) {
     const roh = GPLAN.data.roh;
     if (!roh || !werk()) return false;
+    // … and the leaves and flowers are painted while nobody waits for them
+    if (!gemalt) {
+      gemalt = true;
+      frag({ bilder: true }).then(r => {
+        if (r.blatt) GBGRUEN.atlas(r.blatt);
+        if (r.wiese) GBWIESENBILD.bild(r.wiese);
+      });
+    }
     const gib = o => frag(o).then(r => r.fehler && aus(r.fehler));
     if (daten !== roh) gib({ daten: (daten = roh) });
     if (site !== q) {

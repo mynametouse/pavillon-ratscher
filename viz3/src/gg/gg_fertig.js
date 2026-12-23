@@ -159,6 +159,12 @@ export const GGFERTIG = (() => {
     neu();
     try {
       const i = await idee(id);
+      for (const k of i && !R.gezeigt ? Object.keys(BUILD) : []) {
+        await pause(); // (v26-fluss: what a coat of paint costs reads every house of today once – one a picture, not all of them with the shelf's head)
+        try {
+          GBUMBAU.fakten(k);
+        } catch (e) {}
+      }
       // v25-fluss: made ahead in small bites, then put up a few things a picture – in one go it held the page up for two seconds
       // v25-erleben: … behind the picture of the garden there is, which dissolves when all of it stands: it comes up out of it instead of jumping in piece by piece
       const r = i

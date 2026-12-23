@@ -1745,8 +1745,16 @@ export const GB3D = (() => {
   function langsam(mitte) {
     NACH = { mitte, reihe: [] };
   }
+  // v26-fluss: a garden comes up as one is made: the ground and the ways, what is built, what grows
+  const STUFE = it =>
+    /^(weg|platz|terrasse|rasen|teich|huegel|kies|platten|mulch|tritt|bach|boule)/.test(it.typ)
+      ? 0
+      : /^(beet|wiese|hecke|wildhecke|stauden|gemuese|hochbeet|fruehbeet)/.test(it.typ)
+        ? 2
+        : 1;
   // (ms: how much of a picture's time it may take – more while a held picture covers it, render/blende.js)
-  async function steige(sagt, ms = 8) {
+  // (welle, v26-fluss: awaited between the ground, the buildings and the plants – what is there so far dissolves in, gg/gg_ideen.js)
+  async function steige(sagt, ms = 8, welle = null) {
     const N = NACH,
       bild = () =>
         new Promise(r => {
@@ -1755,12 +1763,18 @@ export const GB3D = (() => {
         });
     if (!N) return;
     const alle = N.reihe.length;
-    let sch = 0;
+    let sch = 0,
+      stufe = N.reihe.length ? STUFE(N.reihe[0]) : 0;
     while (NACH === N && N.reihe.length) {
+      if (STUFE(N.reihe[0]) !== stufe) {
+        stufe = STUFE(N.reihe[0]);
+        if (welle) await welle();
+        if (NACH !== N || !N.reihe.length) break;
+      }
       const t0 = performance.now();
       const einige = () => {
         do add(N.reihe.shift());
-        while (N.reihe.length && performance.now() - t0 < ms);
+        while (N.reihe.length && STUFE(N.reihe[0]) === stufe && performance.now() - t0 < ms);
       };
       if (window.GRASS && GRASS.bareBuendel) GRASS.bareBuendel(einige);
       else einige();
@@ -1806,7 +1820,7 @@ export const GB3D = (() => {
     }
     if (NACH) {
       const w = it => Math.hypot(it.x - NACH.mitte[0], it.y - NACH.mitte[1]);
-      NACH.reihe.sort((a, b) => w(a) - w(b));
+      NACH.reihe.sort((a, b) => STUFE(a) - STUFE(b) || w(a) - w(b));
     }
     if (changed) {
       heben(); // natur-flaechen
@@ -1946,6 +1960,7 @@ export const GB3D = (() => {
     langsam,
     steige,
     steigt,
+    stufe: STUFE, // v26-fluss
   };
 })();
 window.GB3D = GB3D;

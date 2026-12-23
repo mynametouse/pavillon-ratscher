@@ -115,7 +115,8 @@ export const BODENECHT = (() => {
     return { H, T, angelegt, formen, neu };
   }
   // the ways: from the gate to every door, from the slab over the meadow to the workshop, between the houses
-  function plan() {
+  // (v26-fluss: in pieces – a new draft's ways held a picture up for a tenth of a second)
+  function* plan() {
     const { H, T, angelegt, formen, neu: tuerNeu } = sammle(),
       tor = STREAM.bridgeGardenEnd,
       // (as they stand now, also after a draft has felled or moved one; before the planner is there: as at the start)
@@ -137,7 +138,7 @@ export const BODENECHT = (() => {
       for (const t of baeume) d = Math.min(d, Math.hypot(x - t[0], y - t[1]) - 0.35);
       return d;
     };
-    const N = BODENREIN.gaenge({
+    const N = yield* BODENREIN.gaengeLauf({
         kasten: [Math.min(...xs) - 1, Math.min(...ys) - 1, Math.max(...xs) + 1, Math.max(...ys) + 1],
         frei,
         leicht: (x, y) =>
@@ -161,7 +162,11 @@ export const BODENECHT = (() => {
     };
     const haupt = geh(tor, T1('platte'), 0.66);
     for (const [p, k] of T)
-      if (k !== 'platte' && k !== 'werkstatt') geh(k === 'bungalow' || k === 'carport' ? tor : T1('platte'), p, 0.5);
+      if (k !== 'platte' && k !== 'werkstatt') {
+        yield;
+        geh(k === 'bungalow' || k === 'carport' ? tor : T1('platte'), p, 0.5);
+      }
+    yield;
     // the workshop: to the middle of its open side
     const W = H.find(r => r.key === 'werkstatt');
     if (W) geh(T1('platte'), BODENREIN.vorTuer(W, ...T1('platte'), 0.9), 0.46);
@@ -196,7 +201,15 @@ export const BODENECHT = (() => {
       ms += d;
       max = Math.max(max, d);
     };
-    const p = plan();
+    const G0 = plan();
+    let p = G0.next();
+    while (!p.done) {
+      pause();
+      yield;
+      t0 = performance.now();
+      p = G0.next();
+    }
+    p = p.value;
     pause();
     yield;
     t0 = performance.now();

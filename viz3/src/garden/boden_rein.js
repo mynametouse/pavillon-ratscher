@@ -74,13 +74,21 @@ export const BODENREIN = (() => {
   // the buildings, over ground that is a little harder to walk here and there, and a way that is there already is easier than the grass.
   // o: { kasten: [x0, y0, x1, y1], frei(x, y): metres to the next thing in the way (negative: in it), leicht(x, y): 1 on grass, less on a made path, q } → { weg(a, b) → [[x, y] …] | null }
   function gaenge(o) {
+    const L = gaengeLauf(o);
+    let r = L.next();
+    while (!r.done) r = L.next();
+    return r.value;
+  }
+  // (v26-fluss: … a few rows at a time)
+  function* gaengeLauf(o) {
     const q = o.q || 0.6,
       [x0, y0, x1, y1] = o.kasten,
       nx = Math.max(2, Math.ceil((x1 - x0) / q)),
       ny = Math.max(2, Math.ceil((y1 - y0) / q)),
       n = nx * ny,
       K = new Float32Array(n);
-    for (let j = 0; j < ny; j++)
+    for (let j = 0; j < ny; j++) {
+      if (j % 12 === 11) yield;
       for (let i = 0; i < nx; i++) {
         const x = x0 + (i + 0.5) * q,
           y = y0 + (j + 0.5) * q,
@@ -92,6 +100,7 @@ export const BODENREIN = (() => {
               (1 + 1.6 * (1 - ss(0.3, 1.3, d))) *
               (o.leicht ? o.leicht(x, y) : 1);
       }
+    }
     const zelle = p =>
       clamp(Math.floor((p[1] - y0) / q), 0, ny - 1) * nx + clamp(Math.floor((p[0] - x0) / q), 0, nx - 1);
     const D = new Float32Array(n),
@@ -405,5 +414,5 @@ export const BODENREIN = (() => {
     }
     return [glatt(l, 8), glatt(r, 8)];
   }
-  return { karte, stufen, gaenge, glatt, reifen, vorTuer, vomHaus, zurStrecke, rausch };
+  return { karte, stufen, gaenge, gaengeLauf, glatt, reifen, vorTuer, vomHaus, zurStrecke, rausch };
 })();

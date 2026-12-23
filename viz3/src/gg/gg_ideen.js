@@ -867,6 +867,7 @@ export const GGIDEEN = (() => {
   // … and then put up a few things a picture, from the house outwards
   // (blende, v25-erleben: all that behind the picture of the garden as it was, which dissolves when the new one stands – the options of render/blende.js bald)
   // (v25-erleben: one garden after the other – a card clicked while a finished one still rises waits for it)
+  const WELLEN = { immer: false, n: 0 }; // v26-fluss (immer: for the tests' pictures)
   let zuvor = Promise.resolve();
   const zeigeLangsam = (...a) => (zuvor = zuvor.catch(() => 0).then(() => einen(...a)));
   async function einen(idee, wie = zeigeImRahmen, blende = null) {
@@ -875,12 +876,24 @@ export const GGIDEEN = (() => {
     sagt();
     await vorlegen(idee, sagt);
     const B = blende && window.BLENDE && window.BLENDE.halte() ? window.BLENDE : null;
+    // v26-fluss: the ground with its ways, then what is built, then what grows: each dissolves in over the one before, nothing jumps and nothing stands still.
+    // Where one picture takes its time already (a slow graphics chip) it stays at one dissolve for all of it
+    const welle =
+      B && (WELLEN.immer || B.S.ms < 90)
+        ? async () => {
+            WELLEN.n++;
+            B.bald({ ms: 620, min: 0.2, max: 1.1 });
+            const t0 = performance.now();
+            while (B.an && performance.now() - t0 < 2600) await new Promise(q => setTimeout(q, 30));
+            B.halte();
+          }
+        : null;
     GB3D.langsam(H ? H.c : LAGE.C);
     let r;
     try {
       r = wie(idee);
     } finally {
-      await GB3D.steige(sagt, B ? 36 : 8);
+      await GB3D.steige(sagt, B ? 16 : 8, welle);
       if (B) B.bald(blende);
     }
     if (R.satz) toast(R.satz, 5200);
@@ -1337,6 +1350,7 @@ export const GGIDEEN = (() => {
   });
   return {
     site0,
+    wellen: WELLEN, // v26-fluss
     umfeld, // natur-ideen
     neu,
     zeige,

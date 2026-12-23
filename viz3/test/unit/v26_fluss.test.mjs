@@ -1,0 +1,85 @@
+// v26-fluss: what is worked out beside the page is what the page itself would work out (src/lazy/entwurf.js), and what was made faster gives the same.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { GPMODEL } from '../../src/gplan/gplan_model.js';
+import { GBKAT } from '../../src/gbau/gb_katalog.js';
+import { GBBAU } from '../../src/gbau/gb_bau.js';
+import { GBWEG } from '../../src/gbau/gb_weg.js';
+import { GBIDEEN } from '../../src/gbau/gb_ideen.js';
+import { GBIDBLICK } from '../../src/gbau/gb_ideen_blick.js';
+import { mach } from '../../src/lazy/entwurf.js';
+
+const lies = p => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8')),
+  PF = '../../extra/pflanzen/dist/gartenplaner/',
+  daten = { pflanzen: lies(PF + 'pflanzen.json'), regeln: lies(PF + 'regeln.json'), gilden: lies(PF + 'gilden.json') },
+  site = lies('./fixtures/garten_site_echt.json'),
+  // as it goes from one thread to the other
+  drueben = o => structuredClone(o),
+  garten = id => {
+    const g = GBIDEEN.D.GAERTEN.find(q => q.id === id);
+    return {
+      opt: { gestalt: id, seed: g.beste[0] },
+      zeig: [
+        { zeig: g.zeig[0], sicht: g.sicht || '' },
+        { zeig: g.zeig[1], sicht: '' },
+      ],
+    };
+  };
+
+test('a garden drawn beside the page is the page’s own, down to the last shrub, with its places to stand', async () => {
+  await mach(drueben({ nr: 1, daten }));
+  await mach(drueben({ nr: 2, site }));
+  const q = garten('sternengarten'),
+    r = drueben(await mach(drueben({ nr: 3, ...q }))),
+    db = GPMODEL.index(daten),
+    I = GBIDEEN.erzeuge(Object.assign({ site, db, zeit: 1e9 }, q.opt));
+  assert.equal(JSON.stringify(r.idee), JSON.stringify(I));
+  assert.equal(JSON.stringify(r.blicke), JSON.stringify(q.zeig.map(z => GBIDBLICK.platz(I, { site, db, ...z }))));
+  // … and its things: each comes twice, the plan's copy as built, the garden's with the stalks of its meadows
+  const da = [];
+  const ende = await mach(drueben({ nr: 4, bauten: I.items.map(it => ({ typ: it.typ, o: it.o })), tag: 170 }), m =>
+    da.push(drueben(m))
+  );
+  assert.ok(ende.ende && da.length === 2 * I.items.length);
+  for (const m of da) {
+    const it = I.items[m.i];
+    if (!m.B)
+      assert.match(it.typ, /^ufer/); // (what stands at the brook asks the page for the brook)
+    else {
+      const n = m.B.parts.filter(p => p.vorab).length;
+      assert.equal(n, m.k ? 0 : m.B.parts.filter(p => ['halme', 'bausatz', 'gruen'].includes(p.t)).length);
+      for (const p of m.B.parts) delete p.vorab;
+      assert.equal(JSON.stringify(m.B), JSON.stringify(GBBAU.build(it.typ, it.o)), it.typ);
+    }
+  }
+});
+test('the garden a click waits for goes first: one drawn ahead gives way', async () => {
+  const [a, b] = await Promise.all([
+    mach({ nr: 5, ...garten('tafelgarten'), vorab: true }),
+    mach({ nr: 6, ...garten('sternengarten') }),
+  ]);
+  assert.deepEqual(a, { nr: 5, weg: true });
+  assert.equal(b.idee.gestalt, 'sternengarten');
+});
+test('houses with a sentence of their own can be sent', async () => {
+  const da = [];
+  await mach({ nr: 7, bauten: [{ typ: 'schaeferwagen', o: {} }], tag: 170 }, m => da.push(drueben(m)));
+  const B = GBBAU.build('schaeferwagen', {}),
+    f = Object.keys(B).filter(k => typeof B[k] === 'function');
+  assert.ok(da.every(m => m.B) && f.length);
+  for (const k of f) assert.deepEqual(da[0].B[k], { sagt: B[k]() });
+});
+test('the soft noise of the ways is the same picture as before', () => {
+  assert.equal(
+    crypto.createHash('sha1').update(GBWEG.rauschbild().px).digest('hex'),
+    'c5be62e80332541ebd31759e8807570b93cd5cd4'
+  );
+});
+test('no machine of the workshop has more than 12 000 triangles', () => {
+  for (const T of GBKAT.TYPEN.filter(t => /^fert-/.test(t.id))) {
+    const n = GBBAU.build(T.id, {}).parts.reduce((s, p) => s + (p.t === 'netz' ? p.tri.length / 3 : 0), 0);
+    assert.ok(n > 1000 && n <= 12000, T.id + ' ' + n);
+  }
+});
