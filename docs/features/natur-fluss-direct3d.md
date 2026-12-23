@@ -4,11 +4,12 @@ Eine Änderung an dieser Datei lässt `.github/workflows/fluss-direct3d.yml` auf
 Direct3D 11 mit der Software-Grafik von Windows, die Seite, wie sie live ist, und die dieses Zweigs. Was gemessen wird, steht in `viz3/test/natur_direct3d.py`; die Ergebnisse in `natur-fluss.md`.
 
 ```
-lauf=6
-nur=live,jetzt
-runden=2
-was=besuche,bildzeit
-speicher=
+lauf=7
+nur=jetzt,ohne
+zusatz=&noauffrischen
+runden=1
+besuche=3
+was=besuche
 ```
 
 - Lauf 1 (51263324512): live gegen diesen Zweig, jedes Programm einzeln gestoppt.
@@ -20,4 +21,6 @@ speicher=
   zweiter 18,1 und 21,4 s → 10,0 und 11,5 s; der kürzere Text spart je üblichem Programm 20 bis 27 % (am besten mit einem Zweig statt der Schleife beim Schatten der Hügel).
 - Lauf 5: der umgebaute Text in der App; Zeit eines Bildes (die Software-Grafik arbeitet dieselben Befehle ab, die eine Karte bekäme); dasselbe Programm ein zweites Mal, mit und ohne abgeschaltete Textteile. Ergebnis: Shader-Schritt erster Besuch 35,6 → 17,6 s, zweiter 19,4 → 9,5 s,
   Garten nach 66,1 → 45,6 s und 43,7 → 33,7 s. Dasselbe Programm ein zweites Mal: 11 bis 16 ms, mit oder ohne die abgeschalteten Textteile – den Text zu kürzen lohnt also nicht.
-- Lauf 6: 147 statt 189 Programme (Zahlen als Uniforms, ein Programm für ein- und zweiseitige Flächen); Zeit eines Bildes am Tag und am Abend.
+- Lauf 6: 147 statt 189 Programme (Zahlen als Uniforms, ein Programm für ein- und zweiseitige Flächen); Zeit eines Bildes am Tag und am Abend. Ergebnis: Shader-Schritt erster Besuch 32,9 und 38,4 s → 9,7 und 9,8 s, zweiter
+  21,2 und 18,2 s → 8,1 und 7,1 s; Garten nach 66 → 38 s und 44 → 31 s; ein Bild 508 bis 532 ms → 440 bis 461 ms. Der zweite Besuch spart kaum: Die 45 Programme des ersten Bildes sind dann schon wieder verdrängt.
+- Lauf 7: diese 45 werden zum Schluss noch einmal gemacht (`render/programme.js`), daneben dieselbe Seite ohne das; je drei Besuche.
