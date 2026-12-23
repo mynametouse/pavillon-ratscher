@@ -4,8 +4,10 @@
 // strip of earth where the lawn begins. Pictures drawn once in the page, plain materials with a picture (no new program), two meshes.
 //   krume()                 the picture of dug earth, half a metre of it, tileable (the planting holes of garden/garten_heute.js wear it too)
 //   betonplatte(w, l, prof) { platte, rand }: half its width and length (m), prof(a): the ground beside it at the distance a from the brook's middle
-//   trittplatten(L, boden)  { platten, erde }: v25-blick, the steps down to the brook. L [{ x, a, w, t, z, dick, stein }]: the middle (along the brook, away
-//                           from it), half its width and depth, its top, how thick, a natural stone; boden(a): the bank under them
+//   trittplatten(L, boden, o) { platten, erde }: v25-blick, the steps down to the brook and the slabs of the terrace. L [{ x, a, w, t, z, dick, stein, bild,
+//                           um }]: the middle (along the brook, away from it), half its width and depth, its top, how thick, a natural stone, which of the
+//                           pictures it wears (o.bilder: how many are painted; else one each), turned round; boden(a): the bank under them (none: no earth);
+//                           o.n points round each
 import * as THREE from 'three';
 import { ANISO, plain } from '../core/assets.js';
 import { rng } from './garten_kit.js';
@@ -318,7 +320,7 @@ function trittbild(L) {
     // where one steps it is rubbed pale, at the back and in the corners earth and moss
     for (let i = 0; i < 26; i++) fleck(z(-0.14, 0.14), z(-0.1, 0.07), z(0.03, 0.09), ton(1.42), 0.08, 1.5);
     const MOOS = ['#46522a', '#566231', '#66703a', '#3b4724'];
-    for (let i = 0; i < 420; i++) {
+    for (let i = 0; i < 700; i++) {
       const seite = R(),
         tief = 0.13 * R() * R(),
         u = z(-1, 1);
@@ -329,19 +331,21 @@ function trittbild(L) {
             : seite < 0.8
               ? [(k % 2 ? 1 : -1) * (s.w - tief), u * s.t]
               : [u * s.w, tief - s.t],
-        f = R() < 0.3 ? '#3f3627' : MOOS[(R() * 4) | 0];
-      for (let j = 0; j < 4; j++)
-        fleck(x + z(-0.012, 0.012), y + z(-0.01, 0.01), z(0.003, 0.011), f, z(0.3, 0.75), 1.4);
+        f = R() < 0.2 ? '#453c2c' : MOOS[(R() * 4) | 0],
+        m = z(0.006, 0.02);
+      // (a tuft: many small dabs that run into each other, not one leaf-sized spot)
+      for (let j = 0; j < 9; j++) fleck(x + z(-m, m), y + z(-0.7 * m, 0.7 * m), z(0.0012, 0.0045), f, z(0.2, 0.6), 1.3);
     }
-    for (let i = 0; i < 5; i++)
-      fleck(z(-s.w, s.w), z(-s.t, s.t), z(0.007, 0.013), R() < 0.5 ? '#7d5c34' : '#8f7a3c', 0.85, 1.9);
+    for (let i = 0; i < 2; i++)
+      fleck(z(-s.w, s.w), z(-s.t, s.t), z(0.006, 0.011), R() < 0.5 ? '#7d5c34' : '#8f7a3c', 0.85, 1.9);
     q.restore();
   });
   q.setTransform(1, 0, 0, 1, 0, 0);
   return textur(c);
 }
-export function trittplatten(L, boden) {
-  const N = 36,
+export function trittplatten(L, boden, o = {}) {
+  const N = o.n || 36,
+    nb = o.bilder || L.length,
     P = [],
     U = [],
     I = [],
@@ -375,11 +379,12 @@ export function trittplatten(L, boden) {
         return [c * g, d * g];
       }),
       k0 = P.length / 3,
+      dreh = s.um ? -1 : 1,
       dazu = (u, v, h) => {
         P.push(s.x + u * s.w, s.z + h + nx * u + ny * v, s.a + v * s.t);
         U.push(
-          0.5 + 0.496 * Math.max(-1, Math.min(1, u)),
-          1 - (k + 0.5 + 0.49 * Math.max(-1, Math.min(1, v))) / L.length
+          0.5 + 0.496 * dreh * Math.max(-1, Math.min(1, u)),
+          1 - ((s.bild ?? k) + 0.5 + 0.49 * dreh * Math.max(-1, Math.min(1, v))) / nb
         );
       };
     for (const [ein, h] of [
@@ -394,6 +399,7 @@ export function trittplatten(L, boden) {
     haut(I, k0, 6);
     dazu(0, 0, -0.005);
     for (let i = 0; i < N; i++) I.push(k0 + 5 * N + i, k0 + 6 * N, k0 + 5 * N + ((i + 1) % N));
+    if (!boden) return;
     // what it lies on: earth and small stones, from under its edge out into the grass
     const j0 = E.length / 3;
     for (const r of [0, 1, 2])
@@ -412,9 +418,9 @@ export function trittplatten(L, boden) {
   });
   // (outside round: the skins run from below to the top, the earth from the top down)
   for (let i = 0; i < J.length; i += 3) [J[i + 1], J[i + 2]] = [J[i + 2], J[i + 1]];
-  const platten = netz(P, U, I, plain({ color: 0xffffff, roughness: 0.94, map: trittbild(L) })),
+  const platten = netz(P, U, I, plain({ color: 0xffffff, roughness: 0.94, map: trittbild(L.slice(0, nb)) })),
     boeden = plain({ color: 0xffffff, roughness: 1, map: krume() });
   boeden.color.setRGB(1.15, 1.25, 0.95);
   platten.castShadow = true;
-  return { platten, erde: netz(E, F, J, boeden) };
+  return boden ? { platten, erde: netz(E, F, J, boeden) } : { platten };
 }
