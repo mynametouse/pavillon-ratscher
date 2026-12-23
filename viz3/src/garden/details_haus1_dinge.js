@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { V } from '../core/head.js';
 import { MAT } from '../core/mats.js';
 import { gB } from './site_base.js';
-import { KM, leaf, mug, plant, pot, put, rng, soft } from './garten_kit.js';
+import { KM, mug, plant, pot, put, rng, soft } from './garten_kit.js';
 import { HAUS1 } from './details_haus1.js';
 export const HD = (() => {
   const { F, hier, lathe, draht, zyl, kugel, stab, tafel, spur, aufFeld, bild } = HAUS1,

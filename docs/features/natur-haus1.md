@@ -30,7 +30,8 @@ Sofa, taubenblauer Schrank, Bett im Anbau, nackte Glühbirne); neu ist, was dara
   Glocken, Bücher, Wasserglas; eine Wimpelkette am Balken.
 - **Kerzen zum Anzünden** auf Tisch, Sims und Couchtisch („Kerzen anzünden“, abends im Dunkeln am schönsten): Flammen, die leben, und ein warmer Schein auf dem, was darum steht.
 - **Strom:** Glühbirne, Schalter, Kühlschrank und Herd gab es schon, also auch, was dazugehört: Aufputzleitungen mit Schellen, Dosen, Stecker, Mehrfachsteckdose an der Stehlampe.
-- **Wände und Fenster:** Fuß- und Deckenleisten, Türbekleidungen, Vorhangstangen mit Ringen, kleine Bilder in Rahmen, Wanderkarte, Barometer, Küchenuhr (geht nach
+- **Wände und Fenster:** Fuß- und Deckenleisten, Türbekleidungen, Vorhangstangen mit Ringen; die vier großen Bilder Strich für Strich gemalt (Hügel mit Dorf im Abendlicht, Strauß im
+  Krug, Farn wie im Herbarium, der Bungalow unter Bäumen; `stil.js`, `gemalt`), kleine in Rahmen, Wanderkarte, Barometer, Küchenuhr (geht nach
   der Spielzeit), Röhrenradio mit Skala; Teelichter, Steine, bunte Flaschen, Fernglas auf den Fensterbänken; Ofenbesteck.
 - **Weiche Schatten**, wo etwas steht, liegt oder hängt, in Ecken und unter der Decke (`HI.amBoden`, `anWand` …) – ein Bild, ein Netz.
 
@@ -136,14 +137,13 @@ Gemessen im Feature-Lauf (Stufe „mittel“, Blick aus Augenhöhe, `H1.kosten()
 
 ## Noch offen
 
-- Die gemalten Bilder an der Wand (`stil.js`, `ART`) sind einfache Flächen; die kleinen in Rahmen sind neu.
 - Tropfen am Glas des Gewächshauses, Moos auf dem Dach.
 - Die Lampen teilen sich weiter ein echtes Licht: brennt draußen die Laterne und man sieht durchs Fenster, ist das Zimmer nur über das Fensterlicht hell.
 
 ## Für den Lead
 
 - Beim Zusammenführen die markierten Zeilen in fremden Dateien mitnehmen: `render/zmerge.js` (`fernR`), `render/modes.js` (Auge), `garden/stil_bauten.js` (Sofa und Couchtisch),
-  `garden/garten_kit.js` (`KM.ceil`), sieben Zeilen in `modules.txt`.
+  `garden/garten_kit.js` (`KM.ceil`), `garden/stil.js` (vier Bilder), sieben Zeilen in `modules.txt`.
 - `test/unit/fixtures/garten_bauten.json` nach dem Zusammenführen neu rechnen (Firstkappen aus V23a); in `haeuser_heute.json` sind nur Zeilen dieser drei Gebäude neu.
 - `aussen` macht Lichterketten und Laternen für den Garten: am Vordach des Bungalows, im Gewächshaus und im Waschhaus hängen schon welche von hier – bitte nicht doppelt.
 - Holzhaus, Wohnwagen und Garage (`haus2`) bekommen das hellere Zimmer mit einem Eintrag in `RAEUME` (`details_haus1_licht.js`).

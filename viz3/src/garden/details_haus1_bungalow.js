@@ -13,7 +13,7 @@ import { HD } from './details_haus1_dinge.js';
 import { HS } from './details_haus1_stoff.js';
 import { HI } from './details_haus1_innen.js';
 export const WOHNEN = (() => {
-  const { F, nah, hier, lathe, draht, zyl, kugel, stab, spur, merke } = HAUS1,
+  const { F, nah, hier, lathe, draht, zyl, kugel, stab, merke } = HAUS1,
     N = { cast: false },
     D = (c, r = 0.85, m = 0) => F(c, r, m, true),
     da = (k, n) => merke('bungalow', k, n);

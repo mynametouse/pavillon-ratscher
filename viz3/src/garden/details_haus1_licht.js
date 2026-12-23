@@ -206,7 +206,8 @@ export const FENSTERLICHT = (() => {
       ],
       G = GRUND.get(g);
     if (G) {
-      const me = neu(g, netz([scheibe]), lampen, vorhang, 1);
+      // (the lamp itself lights the room behind the pane a little, garden/garten_in.js: the glow only lifts what one sees)
+      const me = neu(g, netz([scheibe]), lampen, vorhang, 0.42);
       G.Q.push({ ...vorFenster(Wd, o, weit), lampen, vorhang, k: 1, me });
       return me;
     }
@@ -305,7 +306,7 @@ export const FENSTERLICHT = (() => {
       if (an === B.an) continue;
       B.an = an;
       B.me.visible = an > 0.01;
-      farbe(B.me.material, an * 1.25);
+      farbe(B.me.material, an);
       neuN = true;
     }
     return neuN;

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { V } from '../core/head.js';
 import { plain } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
-import { beam, bldBegin, bldEnd, boardLeaf, cyl, PH, PH_END, phase, tagPh } from '../core/geo.js';
+import { beam, bldBegin, bldEnd, cyl, PH, PH_END, phase, tagPh } from '../core/geo.js';
 import { placeGLB } from '../pavilion/interior.js';
 import {
   planned,
@@ -16,12 +16,10 @@ import {
   lcol,
   ldoor,
   ljamb,
-  lshut,
   lwalk,
   lwin,
   MATS,
   rotDesc,
-  SINK,
   siteGroup,
   slopeSlab,
   worldOf,
@@ -41,7 +39,6 @@ import {
   garment,
   GLAMPS,
   GSEATS,
-  jar,
   keysEnd,
   KM,
   mergeGroup,
@@ -50,7 +47,6 @@ import {
   paletteize,
   picture,
   plant,
-  pot,
   put,
   rng,
   soft,
