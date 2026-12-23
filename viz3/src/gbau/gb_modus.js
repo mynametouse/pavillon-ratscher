@@ -810,6 +810,18 @@ export const GBAU = (() => {
     changed();
     return true;
   }
+  // v26-menue: another variant of the same kind at the same place, in one step of „Rückgängig“ (gg/gg_familie_tausch.js). The thing keeps its id: its year, its
+  // pages in the diary, who helps with it stay with it
+  function tausche(id, typ, o = {}, ort = null) {
+    const it = item(id);
+    if (!it || !GBKAT.typ(typ)) return false;
+    snap();
+    it.typ = typ;
+    if (ort) [it.x, it.y, it.az] = [ort.x, ort.y, ort.az]; // (a drawn form has its own middle)
+    it.o = GBKAT.knapp(typ, GBKAT.opts(typ, o));
+    changed();
+    return true;
+  }
   // natur-ideen: things of the plan replaced by others in one step of „Rückgängig“ (gg/gg_natuerlich.js) → the new ids
   function ersetze(weg, dazu) {
     const W = new Set(weg);
@@ -1673,7 +1685,10 @@ export const GBAU = (() => {
       h += `<div class="gb-row"><label>Größe</label><div class="gb-chips">${T.gr.map(([n, w, d, hh]) => `<button type="button" data-gr="${w},${d}${hh ? ',' + hh : ''}" aria-pressed="${o.w === w && o.d === d && (!hh || o.h === hh)}">${esc(n)}</button>`).join('')}</div></div>`;
     cut('gr');
     // echt-bauen gelaende: the choices a type brings along (T.wahl: a wall's kind, a terrace's walls, covering, steps …)
-    for (const e of T.wahl || []) if (!e.wenn || e.wenn(o)) h += chips(e.k, e.opt, o[e.k], { label: e.name }); // natur-wege: wenn – only where it makes sense
+    // (v26-menue: what the row „Ausführung“ in the workplace chooses with pictures is not asked a second time)
+    const schon = (window.GG && window.GG.on && window.GGTAUSCH && window.GGTAUSCH.wahl(it)) || '';
+    for (const e of T.wahl || [])
+      if (e.k !== schon && (!e.wenn || e.wenn(o))) h += chips(e.k, e.opt, o[e.k], { label: e.name }); // natur-wege: wenn – only where it makes sense
     cut('wahl');
     // echt-bauen baukasten: a free building has the size of its parts
     // natur-wege: a free form (a hedge, a fence, a wall): only its height
@@ -2385,6 +2400,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     select,
     duplicate,
     ersetze, // natur-ideen
+    tausche, // v26-menue
     undo,
     alsEins, // v25-haerte
     dazu, // v25-werkstatt

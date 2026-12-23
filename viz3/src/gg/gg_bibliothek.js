@@ -8,12 +8,16 @@
 // word. The shelves handed in feed them (gg/gg_ordnung.js says which card stands where, and in which group). A long shelf shows its groups as small
 // pictures first – all of them at once, nothing to scroll at 1280 × 631 –; a click opens one, its heading leads back. The search understands everyday words
 // and finds the tools and windows too.
-//   GG.bibliothek.zeige(id)   a shelf by its own name or by the one handed in („hecken“ opens „Wege“ at „Zäune und Tore“)
+// v26-menue (23.12.2026; „glätten, zusammenführen, Ordnung“): one card per kind of thing. A bench, a fence, a string of lights is one card with „8 Arten“ on it;
+// a click takes the kind used last, resting on „8 Arten“ (or a click on it) opens the variants right under the card – small pictures, arrow keys, Esc. Which
+// cards belong together: gg/gg_familie.js. The search finds every variant by its name and shows the card with exactly that one.
+//   GG.bibliothek.zeige(id)   a shelf by its own name or by the one handed in („hecken“ opens „Wege“ at „Zaun, Hecke, Mauer“)
 //   GG.bibliothek.suche(q)    the search, with a word in it if one is given
 import { KERN } from '../core/kern.js';
 import { SAVE } from '../core/save.js';
 import { GG } from './gg_rahmen.js';
 import { GGORD } from './gg_ordnung.js';
+import { GGFAM } from './gg_familie.js';
 import { GGFREIN } from './gg_fenster_rein.js';
 import { GGDATEN } from './gg_dinge_daten.js';
 import { GPLAN } from '../gplan/gplan.js';
@@ -43,9 +47,48 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
     shown: [],
     tun: [],
     el: null,
+    arten: '', // the family whose variants are open under its card
+    fokus: '', // the variant that gets the keys back after the list was drawn anew
   };
   // garten-klar: a shelf with more cards than this is a long one
   const LANG = 24;
+  // the variant of every kind taken last { family: key }, kept for the next visit
+  const ARTEN_KEY = 'pav-gg-arten-v1',
+    artenOk = v =>
+      v === null ||
+      (!!v && v.v === 1 && !!v.w && typeof v.w === 'object' && Object.values(v.w).every(k => typeof k === 'string'));
+  if (!SAVE.keys().some(k => k.key === ARTEN_KEY))
+    SAVE.key(ARTEN_KEY, {
+      owner: 'Garten gestalten: zuletzt gewählte Art je Karte',
+      kind: 'json',
+      def: null,
+      check: artenOk,
+    });
+  let WAHL = null;
+  function wahlen() {
+    if (!WAHL) {
+      let v = null;
+      try {
+        v = SAVE.get(ARTEN_KEY);
+      } catch (e) {}
+      WAHL = v && artenOk(v) ? Object.assign({}, v.w) : {};
+    }
+    return WAHL;
+  }
+  // which variant the card of a family shows: the one in the hand, else the one taken last
+  const wahl = f => {
+    const a = GG.armiert ? GGFAM.key(GG.armiert) : '';
+    return f.karten.includes(a) ? a : wahlen()[f.id] || '';
+  };
+  function merkeArt(e) {
+    const f = GGFAM.von(e),
+      k = f && GGFAM.key(e);
+    if (!f || wahlen()[f.id] === k) return;
+    wahlen()[f.id] = k;
+    try {
+      SAVE.set(ARTEN_KEY, { v: 1, w: wahlen() });
+    } catch (e2) {}
+  }
   // the shelf and the place looked at last, kept for the next visit
   const REGAL_KEY = 'pav-gg-regal-v1';
   const regalOk = v =>
@@ -410,21 +453,46 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
         : !!(GG.armiert && GG.armiert.art === e.art && GG.armiert.id === e.id);
   const bildchen = b =>
     b.charAt(0) === '<' ? b : b ? `<img src="${esc(b)}" alt="" loading="lazy" decoding="async">` : '';
+  // a card; the one of a family has its name, the variant it holds under it, and how many there are (a click on that opens them)
   function karte(e) {
     const i = B.shown.push(e) - 1,
-      a = e.auch && e.auch.e,
-      da = !!a && an(a),
-      on = an(e) || da;
+      on = an(e),
+      f = e.fam,
+      auf = f && B.arten === f.id,
+      // (found by the name of one variant: that is what it says)
+      name = f && e.gesucht ? e.eigen : e.name,
+      unten = f && !e.gesucht && e.eigen !== e.name ? e.eigen : e.zeile || '';
     return (
-      `<button type="button" class="gg-card${on ? ' on' : ''}" data-e="${i}" aria-pressed="${on}" title="${esc(e.text || e.name)}">` +
+      `<button type="button" class="gg-card${on ? ' on' : ''}${auf ? ' auf' : ''}" data-e="${i}"${f ? ` data-fam="${f.id}"` : ''} aria-pressed="${on}" title="${esc(f && !e.gesucht ? f.satz + ' – ' + e.eigen : e.text || e.name)}">` +
       `<span class="gg-bild">${bildchen(e.bild || '')}</span>` +
-      `<b>${esc(e.name)}</b><small>${esc(e.zeile || '')}</small>` +
-      // the same thing in straight pieces or with fixed measures: a small button on the card of the one drawn by hand
-      (a
-        ? `<span class="gg-auch${da ? ' on' : ''}" data-e="${B.shown.push(a) - 1}" role="button" tabindex="0" aria-pressed="${da}" title="${esc(e.auch.sagt)}">${esc(e.auch.wort)}</span>`
+      `<b>${esc(name)}</b><small>${esc(unten)}</small>` +
+      (f
+        ? `<span class="gg-arten-n${auf ? ' on' : ''}" data-arten="${f.id}" role="button" tabindex="0" aria-expanded="${!!auf}" title="${auf ? 'Zuklappen' : 'Alle Arten zeigen'}">${GGFAM.arten(e.arten.length)}</span>`
         : '') +
       '</button>'
     );
+  }
+  // the variants of a family, right under its card
+  function streifen(e) {
+    const jetzt = GGFAM.key(e.gewaehlt);
+    return (
+      `<div class="gg-arten${e.arten.length > 6 ? ' viele' : ''}" role="listbox" aria-label="${esc(e.name)}: Arten" data-fam="${e.fam.id}">` +
+      e.arten
+        .map(a => {
+          const k = GGFAM.key(a),
+            da = k === jetzt;
+          return `<button type="button" class="gg-art${da ? ' on' : ''}" role="option" aria-selected="${da}" data-e="${B.shown.push(a) - 1}" data-key="${esc(k)}" title="${esc([a.zeile, a.text].filter(Boolean).join(' – '))}"><span class="gg-bild">${bildchen(a.bild || '')}</span><b>${esc(a.name)}</b></button>`;
+        })
+        .join('') +
+      '</div>'
+    );
+  }
+  // the cards of a group; an open strip follows the row its card stands in
+  function gitter(K) {
+    const H = K.map(karte),
+      j = B.arten ? K.findIndex(e => e.fam && e.fam.id === B.arten) : -1;
+    if (j >= 0) H.splice(Math.min(K.length, (j | 1) + 1), 0, streifen(K[j]));
+    return H.join('');
   }
   // ---- the cards of the shelves handed in, each with its place
   let ORT = '',
@@ -465,7 +533,7 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
           if (dinge && B.ort === 'drinnen' && !(drinnen(e) || R.id === 'versorgung')) continue;
           L.push(e);
         }
-    return GGORD.ordne(L, dinge ? B.ort : '');
+    return GGORD.ordne(L, dinge ? B.ort : '', { wahl });
   }
   const kopfVon = R => {
     if (!R || !R.kopf) return '';
@@ -493,7 +561,7 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
       e = fremd
         ? { bild: fremd }
         : kachel
-          ? (t && g.karten.find(k => k.id === t && k.bild)) || g.karten.find(k => k.bild)
+          ? (t && g.karten.flatMap(k => k.arten || [k]).find(k => k.id === t && k.bild)) || g.karten.find(k => k.bild)
           : null;
     return (
       `<h5 class="gg-mono gg-gr${auf ? '' : ' zu'}" data-gruppe="${esc(g.name)}" data-n="${g.karten.length}" role="button" tabindex="0" aria-expanded="${auf}" title="${auf ? (zurueck ? 'Zurück zu allen Gruppen' : 'Einklappen') : 'Aufklappen'}">` +
@@ -530,22 +598,48 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
           GG.falt.offen('bib:' + F.regal + ':' + g.name, !lang || nr < ((regal(F.regal) || {}).offen || 1));
       if (g.name && (G.length > 1 || kachel)) h += ueber(g, auf, kachel, kachel);
       // (cards of a folded group stay in the page)
-      h += `<div class="gg-grid"${auf ? '' : ' hidden'}>${g.karten.map(karte).join('')}</div>`;
+      h += `<div class="gg-grid"${auf ? '' : ' hidden'}>${gitter(g.karten)}</div>`;
       nr++;
     }
     return { html: h, art: eine ? 'eine' : kachel ? 'kacheln' : '', n: G.length };
   }
-  // ---- the search: cards under the name of their shelf, before them the tools and windows
+  // ---- the search: cards under the name of their shelf, before them the tools and windows (every variant for itself, found by its own name too)
   const vorrat = () => {
     const L = [];
     for (const F of GGORD.FACH) {
       const M = [];
       for (const R of GG.regale)
         if (speist(R, F.id)) for (const e of entries(R, 'alle', true)) if (e.platz.fach === F.id) M.push(e);
-      for (const g of GGORD.ordne(M, 'draussen')) L.push(...g.karten);
+      for (const g of GGORD.ordne(M, 'draussen', { einzeln: true })) L.push(...g.karten);
+    }
+    for (const e of L) {
+      const f = GGFAM.von(e);
+      if (f) e.such = [e.such, f.name].filter(Boolean).join(' ');
     }
     return L;
   };
+  // what was found, one card per kind: with the variant that was meant, or – asked for by the kind's name („Bank“) – with the one taken last
+  function zusammen(q, L, treffer) {
+    const w = GGORD.norm(q.trim()),
+      da = new Set(),
+      out = [];
+    for (const i of treffer) {
+      const e = L[i],
+        f = GGFAM.von(e);
+      if (!f) {
+        out.push(e);
+        continue;
+      }
+      if (da.has(f)) continue;
+      da.add(f);
+      const A = L.filter(k => GGFAM.von(k) === f),
+        art = GGORD.norm(f.name).startsWith(w),
+        k = GGFAM.karte(f, A, art ? wahl(f) : GGFAM.key(e));
+      if (k.fam) k.gesucht = !art;
+      out.push(k);
+    }
+    return out;
+  }
   function gefunden(q) {
     const T = (GG.funktionen ? GG.funktionen() : []).filter(f => f.name),
       tt = GGORD.finde(q, T),
@@ -563,14 +657,13 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
       h += '</div>';
     }
     const M = new Map();
-    for (const i of r.treffer) {
-      const e = L[i],
-        f = e.platz.fach;
+    for (const e of zusammen(q, L, r.treffer)) {
+      const f = e.platz.fach;
       if (!M.has(f)) M.set(f, []);
       M.get(f).push(e);
     }
     for (const [f, K] of M)
-      h += `<h5 class="gg-mono">${esc(GGORD.fach(f).titel)}</h5><div class="gg-grid">${K.map(karte).join('')}</div>`;
+      h += `<h5 class="gg-mono">${esc(GGORD.fach(f).titel)}</h5><div class="gg-grid">${gitter(K)}</div>`;
     if (!h) h = `<p class="gg-leise">Nichts gefunden für „${esc(q)}“.</p>`;
     return { html: h, art: '', n: 0 };
   }
@@ -604,6 +697,32 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
       K.art === 'kacheln'
         ? (oben ? `repeat(${oben},auto) ` : '') + `repeat(${Math.ceil(K.n / sp)},minmax(54px,116px))`
         : '';
+    // (the keys stay in the open strip although the list was drawn anew)
+    if (B.fokus) {
+      const a = l.querySelector(`.gg-art[data-key="${CSS.escape(B.fokus)}"]`);
+      B.fokus = '';
+      if (a) a.focus({ preventScroll: true });
+    }
+  }
+  // ---- the strip of variants: open, close, the keys in it
+  const imStreifen = () => {
+    const a = document.activeElement;
+    return a && a.closest && B.el && B.el.contains(a) ? a.closest('.gg-art') : null;
+  };
+  function streifenAuf(id, tasten) {
+    B.arten = id;
+    if (id && tasten) {
+      const f = GGFAM.familie(id);
+      B.fokus = (f && (wahl(f) || f.haupt)) || '';
+    }
+    GG.neu();
+    // (all of it in sight: the lowest card of a group has its strip below the edge)
+    if (id)
+      requestAnimationFrame(() => {
+        const e = B.el && B.el.querySelector('.gg-arten');
+        if (e) e.scrollIntoView({ block: 'nearest' });
+        if (tasten && e && !imStreifen()) (e.querySelector('.gg-art.on') || e.querySelector('.gg-art')).focus();
+      });
   }
   function zuOberst() {
     const l = B.el && B.el.querySelector('.gg-liste');
@@ -613,11 +732,22 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
     B.el = el;
     el.addEventListener('keydown', e => {
       const gr =
-        (e.key === 'Enter' || e.key === ' ') && e.target.closest ? e.target.closest('h5[data-gruppe], .gg-auch') : null;
+        (e.key === 'Enter' || e.key === ' ') && e.target.closest
+          ? e.target.closest('h5[data-gruppe], .gg-arten-n')
+          : null;
       if (!gr) return;
       e.preventDefault();
       e.stopPropagation();
+      if (gr.dataset.arten) return streifenAuf(B.arten === gr.dataset.arten ? '' : gr.dataset.arten, true);
       gr.click();
+    });
+    // the pointer rests on „8 Arten“: they open
+    let rast = 0;
+    el.addEventListener('pointerover', e => {
+      const n = e.pointerType === 'mouse' && e.target.closest ? e.target.closest('.gg-arten-n') : null;
+      clearTimeout(rast);
+      if (n && B.arten !== n.dataset.arten)
+        rast = setTimeout(() => n.isConnected && n.matches(':hover') && streifenAuf(n.dataset.arten), 320);
     });
     // touched: now the style gardens may be drawn
     const wach = () => {
@@ -634,6 +764,7 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
     const inp = el.querySelector('input');
     inp.addEventListener('input', () => {
       B.q = inp.value;
+      B.arten = '';
       zuOberst();
       GG.neu();
     });
@@ -673,6 +804,11 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
         merke();
         return GG.neu();
       }
+      const ar = t.closest('[data-arten]');
+      if (ar) {
+        clearTimeout(rast);
+        return streifenAuf(B.arten === ar.dataset.arten ? '' : ar.dataset.arten);
+      }
       const c = t.closest('[data-e]');
       if (c) return pick(B.shown[+c.dataset.e]);
       const fu = t.closest('[data-fund]');
@@ -687,6 +823,7 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
       if (o) {
         B.ort = o.dataset.ort;
         B.auf.dinge = '';
+        B.arten = '';
         zuOberst();
         merke();
         return GG.neu();
@@ -696,6 +833,7 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
       if (gr) {
         const auf = gr.classList.contains('zu'),
           l = el.querySelector('.gg-liste');
+        B.arten = '';
         if (l.classList.contains('kacheln') || l.classList.contains('eine')) {
           B.auf[B.fach] = auf ? gr.dataset.gruppe : '';
           B.gast = '';
@@ -719,6 +857,9 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
   }
   function pick(e) {
     if (!e) return;
+    if (imStreifen()) B.fokus = GGFAM.key(e);
+    e = e.gewaehlt || e; // (v26-menue: the card of a family stands for the variant it shows)
+    merkeArt(e);
     try {
       if (e.klick) e.klick(e);
       else if (an(e)) GG.arm(null);
@@ -738,6 +879,7 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
   // the search emptied, the list at its top
   function leere() {
     B.q = '';
+    B.arten = '';
     if (B.el) B.el.querySelector('input').value = '';
     zuOberst();
   }
@@ -761,11 +903,15 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
     // a shelf: by its own id, or by the id of a shelf handed in – then the group its things stand in is open; gruppe: a group by its name
     zeige(id, gruppe) {
       const f = GGORD.fach(id) || (GG.regale.some(r => r.id === id) ? GGORD.fach(GGORD.fachVon(id)) : null);
+      const Z = GGORD.ZIEL[id];
+      if (Z && Z.suche && !gruppe) return GG.bibliothek.suche(Z.suche); // v26-menue
       if (f) {
-        const Z = GGORD.ZIEL[id];
         B.fach = f.id;
         B.auf[f.id] =
-          gruppe || (Z && Z.gruppe) || (GGORD.REGAL[id] || GGORD.fach(id) ? '' : (regal(id) || {}).name) || '';
+          GGORD.gruppe(f.id, gruppe) ||
+          (Z && Z.gruppe) ||
+          (GGORD.REGAL[id] || GGORD.fach(id) ? '' : (regal(id) || {}).name) ||
+          '';
         B.gast = B.auf[f.id] ? f.id : '';
         if (Z && Z.ort) B.ort = Z.ort;
         B.wach = true;
@@ -782,6 +928,40 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
       GG.neu();
     },
   });
+  // v26-menue: the keys in an open strip of variants – before what the arrow keys do to a chosen thing
+  for (const [k, d] of [
+    ['arrowleft', () => -1],
+    ['arrowright', () => 1],
+    ['arrowup', n => -n],
+    ['arrowdown', n => n],
+  ])
+    GG.taste(
+      k,
+      () => {
+        const a = imStreifen(),
+          L = [...a.parentNode.children],
+          n = Math.max(1, L.filter(e => e.offsetTop === L[0].offsetTop).length),
+          z = L[L.indexOf(a) + d(n)];
+        if (z) z.focus();
+        return true;
+      },
+      { wenn: () => !!imStreifen() }
+    );
+  GG.taste(
+    'escape',
+    () => {
+      const f = B.arten,
+        war = !!imStreifen();
+      streifenAuf('');
+      if (war)
+        requestAnimationFrame(() => {
+          const n = B.el.querySelector(`.gg-arten-n[data-arten="${f}"]`);
+          if (n) n.focus();
+        });
+      return true;
+    },
+    { wenn: () => !!B.arten && !istZu() && (!!imStreifen() || (!GG.armiert && !GG.sel)) }
+  );
   for (const [k, get] of Object.entries({
     // the shelf shown now, by the name it was handed in with – getters on the object itself (Object.assign above would read a getter once and keep that
     // value; found by feat/garten-innen, 9.12.)
@@ -792,6 +972,7 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
     // while a shelf is asked for its cards: things for 'draussen', 'drinnen' or 'alle' ('' when nobody asked), and whether it should not start to work now
     ort: () => ORT,
     still: () => STILL,
+    arten: () => B.arten,
   }))
     Object.defineProperty(GG.bibliothek, k, { get, configurable: true, enumerable: true });
 })();

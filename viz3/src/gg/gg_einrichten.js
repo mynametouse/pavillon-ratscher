@@ -107,17 +107,22 @@ export const GGEINR = (() => {
   const ort = (d, rc) => (GGWAND.haengt(GBINNEN.ding(d)) ? rc && GGWAND.unter(rc, GBINNEN.ding(d)) : bodenPunkt(rc));
   // its front towards a point (the walker, the camera): compass-like as the planned things turn (90 = front to the north)
   const zuMir = (g, px, py) => ((((Math.atan2(px - g[0], py - g[1]) * 180) / Math.PI + 90) % 360) + 360) % 360;
+  // what a thing on its own is in the plan (gg/gg_familie_tausch.js asks too)
+  function freiO(d) {
+    const m = GBINNEN.ding(d).mass || [0.8, 0.8, 0.8],
+      r1 = v => Math.round(v * 10) / 10;
+    return {
+      w: r1(Math.max(0.3, m[0] + 0.2)),
+      d: r1(Math.max(0.3, m[2] + 0.2)),
+      h: r1(Math.max(0.2, m[1])),
+      moebel: [{ d, x: 0, y: 0, az: 90 }],
+    };
+  }
   function setzeFrei(d, x, y, az, wand) {
     const t = GBINNEN.ding(d);
     if (!t) return 0;
-    const m = t.mass || [0.8, 0.8, 0.8],
-      r1 = v => Math.round(v * 10) / 10,
-      o = {
-        w: r1(Math.max(0.3, m[0] + 0.2)),
-        d: r1(Math.max(0.3, m[2] + 0.2)),
-        h: r1(Math.max(0.2, m[1])),
-        moebel: [{ d, x: 0, y: 0, az: 90 }],
-      };
+    const r1 = v => Math.round(v * 10) / 10,
+      o = freiO(d);
     if (wand) {
       // natur-aussen: exactly on its wall (the garden's grid is 10 cm – the rest stands in the thing's own frame), at its height
       az = Math.round(wand.az);
@@ -1003,15 +1008,17 @@ export const GGEINR = (() => {
           (d.text ? `<p class="gb-hint">${esc(d.text)}</p>` : '') +
           `<div class="gg-akt">${sq('l', 'rotl', 'Nach links drehen (Umschalt+R)')}${sq('r', 'rotr', 'Nach rechts drehen (R)')}` +
           `<button type="button" class="gg-btn sm" data-m="wand">An die Wand</button><button type="button" class="gg-btn sm" data-m="del">${ic('trash', 14)}Entfernen</button></div>` +
-          (aehnlich.length
-            ? `<h5 class="gg-mono">Tauschen gegen</h5><div class="gg-row">${aehnlich
-                .slice(0, 8)
-                .map(
-                  q =>
-                    `<button type="button" class="gg-chip sm" data-tausch="${esc(q.id)}" title="${esc(q.text || '')}">${esc(q.name)}</button>`
-                )
-                .join('')}</div>`
-            : '') +
+          // v26-menue: other variants of the same kind with their pictures; only a thing that has none offers its neighbours on the shelf
+          ((window.GGTAUSCH && window.GGTAUSCH.innen(d, it.typ)) ||
+            (aehnlich.length
+              ? `<h5 class="gg-mono">Tauschen gegen</h5><div class="gg-row">${aehnlich
+                  .slice(0, 8)
+                  .map(
+                    q =>
+                      `<button type="button" class="gg-chip sm" data-tausch="${esc(q.id)}" title="${esc(q.text || '')}">${esc(q.name)}</button>`
+                  )
+                  .join('')}</div>`
+              : '')) +
           (N.length ? '<ul class="gb-warns">' + N.map(notiz).join('') + '</ul>' : '') +
           `<p class="gb-hint">Ziehen verschiebt · Pfeiltasten 10 cm · <span class="gg-key">R</span> dreht · <span class="gg-key">Entf</span> entfernt</p>`
         );
@@ -1122,6 +1129,7 @@ export const GGEINR = (() => {
     start,
     stop,
     setze,
+    freiO, // v26-menue
     setzeFrei, // natur-aussen: a thing on free ground or – with wand of GGWAND.unter – on the wall of a house
     waehle,
     dreh,
