@@ -1,11 +1,11 @@
 # Wärme: Öfen, Brennholz, Dämmung (Versorgung, Teil `waerme`)
 
 Falko, 22.12.2026, 23:32: „Wir haben auch Holz aus dem Wald, oben aus der Klinge, also diese ganze Infrastruktur, um möglichst in eigentlich allen Jahreszeiten sich aufhalten zu können …“
-Auftrag: `docs/plans/auftraege/versorgung-gemeinsam.md`, Teil `waerme`. Branch `feat/natur-waerme`: alle vier Gewerke der Versorgung, zusammengeführt mit V23b und V23c.
+Auftrag: `docs/plans/auftraege/versorgung-gemeinsam.md`, Teil `waerme`. Branch `feat/natur-waerme`: `feat/natur-v24` und was seitdem dazukam.
 
 ## Was neu ist
 
-- **Regal „Dinge“, Gruppe Wärme, elf Dinge:** Kaminofen in vier Modellen (Stahl, klein, Guss, Speicherofen), Speicherofen mit Kachelbank, Holzherd, Badeofen, Ofen mit
+- **Regal „Technik“, Gruppe Wärme, elf Dinge:** Kaminofen in vier Modellen (Stahl, klein, Guss, Speicherofen), Speicherofen mit Kachelbank, Holzherd, Badeofen, Ofen mit
   Wassertasche, Holzkessel, Pufferspeicher, Raketenofen, Holzhausen (runder Brennholzstapel), Dämmung als aufgeschnittenes Wandstück, Kohlenmonoxid-Melder.
 - **Ein Ofen passt sich dem Gebäude an.** Er steht auf dessen Boden, bekommt Funkenschutzplatte, Hitzeschutzblech, Zuluft durch den Boden, Rauchrohr und gedämmten Schornstein durch genau
   dieses Dach. Die Mündung liegt 40 cm über dem First, über einem Zeltdach 80 cm. Der Blechkragen liegt auf der Deckung, die Blende unter der Decke, beide mit der Neigung des Dachs.
@@ -54,8 +54,12 @@ gemeinsamen. Nichts läuft, solange kein Gerät im Entwurf steht.
 
 ## Zusammenführen: was der Zweig enthält
 
-`feat/natur-waerme` enthält V23b wie veröffentlicht (f55192385), V23c (`feat/natur-zusammen` c6f827daf, zweiter Lauf) und Kern, Strom (a2fd638f8), Wasser und Wärme auf ihrem letzten Stand.
-Der Zweig lässt sich ohne Überschneidung in `feat/natur-zusammen` mischen. Ohne V23c: `feat/natur-strom` a2fd638f8 (dort fehlt die Arbeit am Schornstein), auf V23a: 5ce082e6c.
+`feat/natur-waerme` enthält `feat/natur-v24` (Versorgung auf V23c) und lässt sich ohne Überschneidung dorthin zurückmischen. Neu gegenüber V24:
+
+- Der Schornstein sitzt im Dach (oben, erster Punkt unter „Ein Ofen passt sich dem Gebäude an“). Vorher war der Blechkragen waagerecht und kam bei geneigten Dächern innen durch die Bretter.
+- Rundhaus und Jurte: Das eingebaute Ofenrohr endet hoch genug (`gb_haus_rundhaus.js`, `gb_haus_jurte.js`).
+- Der neueste Stand von `feat/natur-strom` (b4df0f07e).
+- `natur_waerme` läuft ohne die weite Landschaft (`nogeo=1`): 50 statt 85 Sekunden, 0,7 GB weniger.
 
 ## Für den Lead
 
@@ -65,14 +69,7 @@ Der Zweig lässt sich ohne Überschneidung in `feat/natur-zusammen` mischen. Ohn
   meldet `garten_werk` „hängt in der Luft“.
 - Die Versorgung öffnet sich über „Werkzeuge“ (natur-ordnung); die Tests klicken mit `lib.werkzeug`.
 
-- `gb_3d.js`, `gb_heft_bild.js`, `gb_heft.js`: erst die Formen der Versorgung (`p.vsw`), dann die von natur-spass, dann der Quader. `gb_werk_klein.js`: Hirnholz, eigene Pläne, dann die der Geräte.
-- `gg_ordnung.js`: Mit der Versorgung hätte „Dinge“ draußen 16 Gruppen, die Kacheln fassen 15. Die Klappkiste stand allein in „Regale und Kisten“ und steht jetzt unter „Werkzeug“.
-- `gg_mitbau.js`: `natur-strom` und `natur-hand` hatten beide behoben, dass ein Griff von weitem sofort abbricht. Es gilt die Fassung von `natur-hand`.
-- `gb_haus_rundhaus.js`, `gb_haus_jurte.js`: Das Ofenrohr endete auf Höhe der Lichtkuppel und 64 cm über dem Zelt. Jetzt 40 cm über der Kuppel und 80 cm über dem Tuch.
-
-**In V23c gesehen, nicht angefasst:** Vier Einzeltests sind auf `feat/natur-zusammen` rot: die vier fehlenden Kartenbilder, `garten_passung` (Anbau am Schäferwagen, wohl `anbau` für `ganz` ausschließen) und
-zwei in `natur_ernte_bluete` (acht Arten ohne Namen, zum Beispiel Erbse und Zucchini). Der Hinweis „Auch was heute im Garten steht, lässt sich verändern …“ liegt beim ersten Öffnen über dem
-Fenster „Werkzeuge“ und verdeckt vier Einträge.
+**Gesehen, nicht angefasst:** Der Hinweis „Auch was heute im Garten steht, lässt sich verändern …“ liegt beim ersten Öffnen über dem Fenster „Werkzeuge“ und verdeckt vier Einträge.
 
 **Kleine Stellen in Dateien anderer:** `gb_3d.js` (Materialien `vsw_*`; `boden()`: ein Ofen im Haus wird nicht zweimal auf den Boden gehoben), `gb_werk.js` (`pruefe`: Boden des Hauses, `o.zb`),
 `gb_bau.js` (`innenhaut` nach der Einrichtung), `gb_katalog.js`, `gb_modus.js` (`VSWORT.passe` in `changed`), `gb_regeln.js`, `gb_mehr_versorgung.js` (Kartenbild je Gerät), `gg_feuer.js` (`raum`),
@@ -80,8 +77,7 @@ Fenster „Werkzeuge“ und verdeckt vier Einträge.
 Reihenfolge in `modules.txt`: `vs/`-Dateien vor dem Katalog, nur `vs_waerme_ort.js` nach `gb_bau`.
 
 **Geänderte Tests:** `garten_masse` (ein Gerät mit fester Größe hat keine Griffe), `gbau` (eine Leitung ist keine freie Fläche), `garten_versorgung` (Knopf unter „Werkzeuge“), `tools/garten/bilder.py`
-(bei kleinen Geräten Gras weg, längere Brennweite, Schwelle 0,9). Mit V23c: `natur_hand` (Geräte zählen nicht zu den Bauten mit Balken), `natur_ordnung` (drinnen zählt, was die Bibliothek
-drinnen zeigt).
+(bei kleinen Geräten Gras weg, längere Brennweite, Schwelle 0,9).
 
 ## Noch offen
 
@@ -90,5 +86,6 @@ drinnen zeigt).
 
 ## Tests
 
-`viz3/test/unit/natur_waerme.test.mjs` (14), `viz3/test/natur_waerme.py` (17 Prüfungen: Ofen und Dämmung mit einem Klick, Feuer, Zuschauen im geplanten Haus und im Holzhaus, alles wieder zu).
+`viz3/test/unit/natur_waerme.test.mjs` (15), `viz3/test/natur_waerme.py` (18 Prüfungen: Ofen und Dämmung mit einem Klick, Rohr zwischen den Sparren, Feuer, Zuschauen im
+geplanten Haus und im Holzhaus, alles wieder zu).
 
