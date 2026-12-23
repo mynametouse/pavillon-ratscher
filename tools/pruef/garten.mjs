@@ -557,7 +557,7 @@ export function sonne(G, site, M, L) {
         if (!l) break;
       }
       for (const t of T) {
-        if (!l || t.q === selbst) continue;
+        if (!l || (selbst && t.q === selbst)) continue;
         const vx = t.x - x,
           vy = t.y - y,
           v = vx * dx + vy * dy,

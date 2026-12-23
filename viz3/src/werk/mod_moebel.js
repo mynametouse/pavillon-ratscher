@@ -157,8 +157,8 @@ export const MODMOEBEL = (() => {
       S.kasten('buche', -W + 0.34, W - 0.38, y - 0.02, y + 0.02, 0.23, 0.37, { k: 0.004, lang: 'x' });
     // two drawers between the feet
     S.teil('Schubladen');
-    const a = -W + 0.36,
-      b = W - 0.4,
+    const a = -W + 0.34, // (v25-sinn: from foot to foot, they hung 2 cm beside them)
+      b = W - 0.38,
       mi = (a + b) / 2;
     S.kasten('fichte', a, b, -D + 0.14, D - 0.21, 0.4, 0.62, { k: 0, lang: 'x' });
     for (const [u, v] of [
@@ -651,12 +651,12 @@ export const MODMOEBEL = (() => {
     for (let k = 0; k < lagen; k++) {
       const z = 0.2 + k * 0.075;
       for (const x of [x0 + 0.08, x0 + l / 2, x0 + l - 0.08])
-        S.kasten('fichte', x - 0.0125, x + 0.0125, -D + 0.18, D - 0.14, z - 0.025, z, { k: 0 });
+        S.kasten('fichte', x - 0.0125, x + 0.0125, -D + 0.18, D - 0.14, k ? z - 0.025 : 0.125, z, { k: 0 }); // (v25-sinn: the first ones from the floor)
       let y = -D + 0.18;
       while (y < D - 0.3) {
         const b = 0.15 + R() * 0.07;
         if (y + b > D - 0.12) break;
-        bohle(S, x0 + R() * 0.03, x0 + l - R() * 0.04, y, y + b, z, 0.032 + 0.0, 'eiche', R);
+        bohle(S, x0 + R() * 0.03, x0 + l - R() * 0.04, y, y + b, z, 0.05, 'eiche', R); // (v25-sinn: planks of 5 cm – between thinner ones the stickers hung in the air)
         y += b + 0.02;
       }
     }
@@ -672,10 +672,16 @@ export const MODMOEBEL = (() => {
       S.zyl('kunst', [x0 + l * 0.5, -D + t + 0.06, hd - 0.28], 0.028, 0.04, { ax: 'y', seg: 14 });
     });
     S.ring('schwarz', [x0 + l * 0.5, -D + t + 0.08, hd - 0.28], 0.12, 0.007, { ax: 'y', seg: 22, seg2: 5 });
+    // v25-sinn: the bracket of the fan at the back wall; gauge and note sit on the door
+    S.kasten('schwarz', x0 + l * 0.5 - 0.125, x0 + l * 0.5 + 0.125, -D + t, -D + t + 0.05, hd - 0.286, hd - 0.274, {
+      k: 0,
+    });
+    for (const s of [-1, 1])
+      S.kasten('schwarz', x0 + l * 0.5 + s * 0.12 - 0.005, x0 + l * 0.5 + s * 0.12 + 0.005, -D + t, -D + t + 0.085, hd - 0.286, hd - 0.274, { k: 0 }); // prettier-ignore
     S.teil('Anzeige');
-    S.kasten('kunstgrau', -W + 0.2, -W + 0.4, D + 0.067, D + 0.1, 1.3, 1.46, { k: 0.008 });
+    S.kasten('kunstgrau', -W + 0.2, -W + 0.4, D + 0.044, D + 0.1, 1.3, 1.46, { k: 0.008 });
     S.bild('anzeige', [-W + 0.3, D + 0.1008, 1.405], 0.13, 0.055);
-    S.bild('zettel', [-W + 0.3, D + 0.0675, 1.6], 0.15, 0.1);
+    S.bild('zettel', [-W + 0.3, D + 0.0458, 1.58], 0.15, 0.1);
     return { cols: [[-W, W, -D, D + 0.05, 0, H]] };
   }
   return { leimtisch, hobelbank, presse, kragarm, plattenwagen, trockenregal, packtisch, kammer };
