@@ -29,7 +29,8 @@ haben beim Bauen.“ Auftrag: `docs/plans/auftraege/natur-gemeinsam.md`, Thema `
 - **Pausen**: ein paarmal im Bau stehen alle am Tisch, trinken aus Bechern und sehen einander an; zwischendurch ein Schluck aus der Flasche oder
   der Ärmel über die Stirn.
 - **Die Baustelle ist gemäht**: Solange gebaut wird, ist die Wiese zwei Meter um den Bau und um die Stapel kurz (3 bis 5 cm statt bis zu einem
-  Meter), auch auf den Wegen dazwischen. Danach steht sie wieder wie vorher; Falkos eigener Rasen wird nicht wirklich gemäht.
+  Meter), auch auf den Wegen dazwischen – bei einer Laube zusammen rund 16 × 17 m. Unter Kies, Platten und Teich wächst gar nichts, sonst stünden
+  Halme hindurch. Danach steht alles wieder wie vorher; Falkos eigener Rasen wird nicht wirklich gemäht.
 - **Die Karte des Schritts** sagt, wann er dran ist (Do 9:55), wie lange er mit diesen Leuten dauert, und was zu tun ist, wo Hände fehlen – oder
   wer im Weg steht, wenn es zu viele sind. In der Leiste läuft die Uhr der Baustelle mit („Tag 4 · Do 10:45“).
 - **Das Bauheft** rechnet mit den gewählten Leuten: auf dem Titel „Zu viert etwa 9 Tage, allein 21, zu zweit 12“, ein Blatt „Mit wie vielen?“ mit
@@ -120,8 +121,9 @@ Mehr braucht es nicht: Wege, Tragen, Setzen, Leute, die mithelfen oder das Näch
   Satz mit den Tagen.
 - `viz3/test/unit/natur_trupp_mit.test.mjs`: Selbstbauen mit jeder Zahl, `GGTRUPP.jetzt()`, `GGMIT.handwerk`.
 - `viz3/test/unit/natur_trupp_baustelle.test.mjs`: gemäht um Bau und Stapel, nicht über die Grenze, die Liste des Bewuchses danach wie vorher.
-- `viz3/test/natur_trupp.py` (Bedienung, eine Zeile unter den Köpfen, Zeigen auf einen Kopf, Wiese gemäht und wieder da), `viz3/test/natur_trupp_bilder.py` (Bildfolgen zum Ansehen, Hände am Werkzeug auch zwischen den Bildern, das
-  Heftblatt). Beide im Garten von heute: `?gg=1&lage=echt&bauphase=0`.
+- `viz3/test/natur_trupp.py`: Bedienung, eine Zeile unter den Köpfen, Zeigen auf einen Kopf, Wiese gemäht und danach wieder da, Platten ohne Gras.
+- `viz3/test/natur_trupp_bilder.py`: Bildfolgen zum Ansehen, Hände am Werkzeug auch zwischen den Bildern, das Heftblatt. Beide im Garten von
+  heute: `?gg=1&lage=echt&bauphase=0`, am freiesten Platz des Grundstücks.
 - Geändert: `garten_hand.test.mjs` erwartete genau die Griffe des Vertrags; dazu kommen jetzt trinken, winken, halt, daumen und stirn.
 - Ansehen ohne Browser: `node tools/werkbank/skizze_bild.mjs schau x="(SCHAU.leute(1), SCHAU.lade('laube', {}), SCHAU.reihe(9, 8, 4))"`; nah an
   einer Person und nur ein Stück des Films: `SCHAU.reihe(9, 12, 4, { von: 19, bis: 24, wer: 0 })`; Hände und Füße messen: `SCHAU.mess(8, 9)`.

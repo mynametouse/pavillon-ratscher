@@ -124,3 +124,37 @@ test('told to the vegetation template and taken back: the list is the same one, 
   assert.equal(globalThis.SITE_KLASSE.length, 1, 'nobody asked for it yet');
   GGMAHD.aus();
 });
+
+test('gravel, slabs, a pond lie on the ground: no blade through them, as with the finished thing; a house on stones needs none of it', () => {
+  const plan = typ => R.plane(GBWERK.planVon(GBBAU.build(typ, {})), { leute: 2 }),
+    FLACH = ['kies', 'platten', 'sitzplatz', 'feuerstelle', 'teich', 'sandkasten', 'gewaechshaus'];
+  for (const t of FLACH) assert.equal(GGMAHD.flach(plan(t)), true, t);
+  for (const t of ['laube', 'pergola', 'holzdeck', 'schuppen']) assert.equal(GGMAHD.flach(plan(t)), false, t);
+  // the finished thing keeps the grass out at two places, a house of today (pad) and another plan at others
+  const L = new Map(),
+    haus = { r: { c: [9, 9] }, pad: -0.1 },
+    fremd = { c: [1, 1] },
+    eins = { c: [4, -30] },
+    zwei = { c: [4, -27] };
+  L.set('gbau:1', fremd).set('gbau:7:0', eins).set('gbau:7:1', zwei);
+  globalThis.SITE_KLASSE = [];
+  globalThis.GRASS = {
+    onFoot() {},
+    footRects: () => [...[...L.values()].map(r => ({ r })), haus],
+    bare: (id, r) => void (r ? L.set(id, r) : L.delete(id)),
+  };
+  const kahl = GGMAHD.kahl();
+  assert.deepEqual(kahl, [fremd, eins, zwei]);
+  // … it is hidden for the film
+  L.delete('gbau:7:0');
+  L.delete('gbau:7:1');
+  GGMAHD.an({ P: plan('platten'), zuOrt }, null, kahl);
+  assert.deepEqual([...L.values()], [fremd, eins, zwei], 'its two places stay bare, nothing else');
+  GGMAHD.aus();
+  assert.deepEqual([...L.values()], [fremd]);
+  GGMAHD.an(B, null, kahl);
+  assert.deepEqual([...L.values()], [fremd], 'a house on stones: the grass is only short');
+  GGMAHD.aus();
+  delete globalThis.GRASS;
+  delete globalThis.SITE_KLASSE;
+});

@@ -5,7 +5,9 @@
 // it stands as before. Paths and beds stay what they are (nur: only lawns and meadows are cut, once bewuchs/bw_karte.js knows it – natur-jahre).
 //   flaeche(P, zuOrt, grenze) → outlines [[[x, y] …] …] in site metres (pure): not beyond the border of the plot – there is the neighbour's
 //                    meadow, there is the road –, unless the building itself stands there
-//   an(B, grenze)    B: the stage (gg/gg_schau_kern.js), grenze: [[x, y] …] | null   aus()
+//   an(B, grenze, vorher)   B: the stage (gg/gg_schau_kern.js), grenze: [[x, y] …] | null   aus()
+//   kahl() → where nothing grows just now for something planned there. Asked before the finished thing is hidden and handed to an(): gravel,
+//                    slabs, a pond lie on the ground itself – there the turf is gone from the beginning, or blades would stand through them
 export const GGMAHD = (() => {
   const ID = 'schau:mahd',
     UM = 2, // m round the building
@@ -80,11 +82,33 @@ export const GGMAHD = (() => {
       raus = um(0).some(p => !drin(grenze, p[0], p[1]));
     return [innen, raus ? huelle(um(UM)) : null].filter(Boolean);
   }
+  const kahl = () => {
+    const G = window.GRASS;
+    // (pad: the houses of today, garden/grass.js)
+    return G && G.footRects
+      ? G.footRects()
+          .filter(q => q.pad == null)
+          .map(q => q.r)
+      : [];
+  };
+  // does more than a quarter of it lie flat on the ground?
+  function flach(P) {
+    const [x0, x1, y0, y1] = P.bau;
+    let m2 = 0;
+    for (const T of P.W.teile) {
+      if (T.hilf || !P.gesetzt.has(T.id)) continue;
+      const b = P.M.get(T.id).box;
+      if (b[5] > 0.005 && b[5] < 0.13) m2 += (b[1] - b[0]) * (b[3] - b[2]);
+    }
+    return m2 > 0.25 * (x1 - x0) * (y1 - y0);
+  }
+  let blank = 0; // how many places are kept bare for it
   const sag = () => {
     const G = window.GRASS;
     if (G && G.onFoot) G.onFoot();
   };
   function aus() {
+    for (; blank > 0; blank--) window.GRASS.bare(ID + ':' + blank, null);
     const K = window.SITE_KLASSE,
       i = K ? K.findIndex(q => q.id === ID) : -1;
     if (i < 0) return false;
@@ -92,8 +116,12 @@ export const GGMAHD = (() => {
     sag();
     return true;
   }
-  function an(B, grenze = null) {
+  function an(B, grenze = null, vorher = []) {
     aus();
+    if (vorher.length && flach(B.P)) {
+      const da = new Set(kahl());
+      for (const r of vorher) if (!da.has(r)) window.GRASS.bare(ID + ':' + ++blank, r);
+    }
     const PP = flaeche(B.P, B.zuOrt, grenze),
       xs = PP.flatMap(P => P.map(p => p[0])),
       ys = PP.flatMap(P => P.map(p => p[1]));
@@ -113,6 +141,6 @@ export const GGMAHD = (() => {
     sag();
     return true;
   }
-  return { an, aus, flaeche, ID };
+  return { an, aus, flaeche, flach, kahl, ID };
 })();
 if (typeof window !== 'undefined') window.GGMAHD = GGMAHD;

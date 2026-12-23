@@ -54,8 +54,9 @@ with lib.browser() as b:
         if name:
             bild(name)
 
-    def da(n):
-        lib.until(pg, "GGSCHAU.B.P.da.every(w => { const e = GGSCHAU.B.LEUTE[w]; return e && e.fig && e.fig.da(); })", 90)
+    # (building along, one of them is the game's own figure: ich)
+    def da(n, ich=-1):
+        lib.until(pg, "GGSCHAU.B.P.da.every(w => { const e = GGSCHAU.B.LEUTE[w]; return w === %d || (e && e.fig && e.fig.da()); })" % ich, 90)
         steps(2)
         return J("({ da: GGSCHAU.B.P.da, zu: GGSCHAU.B.LEUTE.filter(e => e.fig && e.fig.g.visible).map(e => e.w), i: GGSCHAU.B.i, puppen: GGSCHAU.B.LEUTE.filter(e => e.pup).length })")
 
@@ -148,7 +149,7 @@ with lib.browser() as b:
             E("GGMIT.lass()")
         m3 = J("({ da: GGMIT.M.DA.map(a => a.w), fertig: GGMIT.M.J.filter(u => u.stand === 'fertig').length, dran: GGMIT.M.J.filter(u => u.stand === 'dran' && !u.trupp.includes(0)).length, i: GGMIT.M.i })")
         ck('two come along: what was done stays done, they set to work', m3['da'] == [0, 1, 2] and m3['fertig'] >= f1 and m3['dran'] > 0 and m3['i'] == 6, json.dumps([f1, m3]))
-        da(3)
+        da(3, 0)
         for _ in range(20):
             E("GAME.step(0.1)")
         bild('d3_mitbauen')
@@ -158,6 +159,19 @@ with lib.browser() as b:
         ck('the end: nobody stands about, the number is kept', not z['an'] and not z['fig'] and z['n'] == 3, json.dumps(z))
         w2 = J(WIESE + f"([{p[0]}, {p[1]}, 1.5])")
         ck('… and the meadow stands again as before', w2 == w0, json.dumps([w0, w2]))
+        # ---- slabs lie on the ground: no blade through them, short grass beside
+        E(f"GBAU.remove({a})")
+        steps(4)
+        t = E(f"GBAU.add('platten', {p[0]}, {p[1]}, {{ az: 180 }})")
+        steps(8)
+        E(f"GGSCHAU.starte({t}, {{ art: 'zuschauen' }})")
+        steps(2)
+        w3 = J(WIESE + f"([{p[0]}, {p[1]}, 1.5])")
+        E("(() => { const B = GGSCHAU.B; B.zu(B.N - 1); B.spiel(true); B.springe(); for (let n = 0; n < 60; n++) B.takt(0.05); B.springe(); })()")
+        bild('e_platten')
+        E("GGSCHAU.ende()")
+        steps(4)
+        ck('slabs: nothing grows through them, beside them it is mown', w3[0] == 0 and w3[1:3] == [17, 17], json.dumps(w3))
     except Exception as e:
         ck('the test ran to its end', False, repr(e)[:900])
     ck.errors(errs)
