@@ -1,0 +1,4 @@
+# feat/natur-v27, Probelauf 18:20: menue, ferne und nachbarn gemischt (arten fehlt noch), die drei neuen Prüfungen zum ersten Mal auf GitHub
+natur_bestand:vogel
+natur_bestand:setzen,plan,fuss
+v25_haerte:nachbau=bestand

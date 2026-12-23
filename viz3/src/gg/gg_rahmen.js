@@ -452,12 +452,12 @@ export const GG = (() => {
             ? (d => (d ? { c: d.r.c } : null))(window.GBBEST.ding('h:' + s.id)) // (v25-werkstatt: a machine too)
             : // garten-richtig (V20v): a tree of today, where the draft has it
               s && s.art === 'baum' && window.GBBEST && window.GBBEST.baum
-              ? (t => (t ? { c: [t.x, t.y] } : null))(window.GBBEST.baum(s.id))
+              ? (t => (t ? { c: [t.x, t.y], z: t.z } : null))(window.GBBEST.baum(s.id)) // (v27-ferne: z – one on the slope)
               : null;
       if (o.ganz) schau(...GANZ);
       else if (xy) schau(o.x, o.y, 1, o.r || 22, 26);
       else if (pf) schau(pf.x, pf.y, 1, 16, 24);
-      else if (b) schau(b.c[0], b.c[1], 1.4, 26, 22);
+      else if (b) schau(b.c[0], b.c[1], 1.4 + (b.z || 0), 26, 22);
       else if (s && s.art === 'pavillon') schau(...LAGE.nach(3.4, 2.4), 3.2, 24, 14, LAGE.az(225));
     } else {
       const stell = (x, y, yaw) => {

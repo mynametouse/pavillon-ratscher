@@ -175,6 +175,23 @@ export const WCOL = (() => {
   S.revive = t => {
     if (S.ready && t >= 0 && t < S.nTree && TREE[t * 3 + 2] > 0) S.dead[t] = 0; // stood up again (world/treehit.js standUp), not a felled one
   };
+  // v27-ferne: a measured tree put right (gbau/gb_fernbaum.js): the trunk at (x0, y0) stands at (x, y) and is that of a tree h m high – h 0: it does not
+  // stand. Returns its index, -1 when the list has none there
+  S.versetze = (x0, y0, x, y, h) => {
+    if (!S.ready) return -1;
+    const c = G.get(key(Math.floor(Math.fround(x0) / CS), Math.floor(Math.fround(y0) / CS))),
+      k = c
+        ? c.t.findIndex(t => t < S.nR && Math.abs(TREE[t * 3] - x0) < 0.01 && Math.abs(TREE[t * 3 + 1] - y0) < 0.01)
+        : -1;
+    if (k < 0) return -1;
+    const t = c.t.splice(k, 1)[0];
+    TREE[t * 3] = x;
+    TREE[t * 3 + 1] = y;
+    if (h > 0) TREE[t * 3 + 2] = Math.min(0.5, Math.max(0.15, 0.12 + h * 0.012));
+    cell(Math.floor(TREE[t * 3] / CS), Math.floor(TREE[t * 3 + 1] / CS)).t.push(t);
+    S.dead[t] = h > 0 ? 0 : 1;
+    return t;
+  };
   // v27-nachbarn: wall s stands elsewhere (e = [x1, y1, x2, y2]) or not at all (null) – out of the cells it lay in, into those it lies in now
   S.stelleWand = (s, e) => {
     if (!S.ready || !(s >= 0 && s < S.nSeg)) return false;

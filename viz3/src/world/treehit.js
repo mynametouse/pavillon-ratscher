@@ -57,6 +57,7 @@ export const TREEHIT = (() => {
     }
     return RECS.get(Math.round(x * 10) * 1e5 + Math.round(y * 10)) || null;
   }
+  const VERS = new Map(); // v27-ferne: trunk index → the record of a measured tree that was put right (S.versetzt)
   // a tree the forester marked or felling is busy with (world/fell.js) stays as it is – felling has its own state
   const busy = T => {
     const F = T.f && LATE.FELL;
@@ -79,7 +80,7 @@ export const TREEHIT = (() => {
           name: (src.h < 4 ? 'Jung' + (NAME[src.sp] || 'baum').toLowerCase() : NAME[src.sp]) || 'Baum',
         };
     } else if (p && i < WCOL.nR) {
-      const r = recAt(p[0], p[1]);
+      const r = VERS.get(i) || recAt(p[0], p[1]); // (v27-ferne: one put right)
       if (r && r.h > 0)
         T = {
           r,
@@ -733,6 +734,28 @@ export const TREEHIT = (() => {
     }
     S.ready = true;
   });
+  // v27-ferne: the measured tree r was put right (gbau/gb_fernbaum.js has written its upright matrices; i: its trunk in WCOL, -1: none) – what was known
+  // of it is asked anew, and one a vehicle had knocked over stands again
+  S.versetzt = (r, i) => {
+    RECS = null;
+    r.m0 = null;
+    if (!(i >= 0)) return;
+    VERS.set(i, r);
+    const T = INFO[i];
+    INFO[i] = undefined;
+    if (!T) return;
+    ACT.delete(i);
+    if (T.plate != null && PLATES) {
+      PLATES.setMatrixAt(T.plate, _m.makeScale(0, 0, 0));
+      PLATES.instanceMatrix.needsUpdate = true;
+    }
+    if (!T.down) return;
+    const k = LOGS.findIndex(L => L.T === T),
+      n = S.down.length;
+    if (k >= 0) LOGS.splice(k, 1);
+    S.down = S.down.filter(e => Math.hypot(e[0] - T.x, e[1] - T.y) > 0.05);
+    if (S.down.length !== n) SAVE.set(LSK, { v: 1, t: S.down });
+  };
   // ---------------- tests and tools ----------------
   S.info = i => {
     const T = info(i);

@@ -428,6 +428,8 @@ gbau/gb_spaten_rein.js      # natur-sinn does a planned footing, post or tree si
 gbau/gb_traufe_rein.js      # natur-sinn what the snow slides onto from a smooth roof: a door, a seat, a way – pure (GBTRAUFE)
 gbau/gb_strauch_rein.js     # natur-sinn which shrubs of today go for a planned thing, and what the adviser says about it – pure (GBSTRAUCHREIN)
 gbau/gb_strauch.js          # natur-sinn … they are not drawn while it stands there (GBSTRAUCH)
+gbau/gb_fernbaum_rein.js    # v27-ferne the trees round the garden and today's shrubs put right: numbers, format, sizes, what a ray meets – pure (GBFERNREIN)
+gbau/gb_fernbaum.js         # v27-ferne … applied to the world: instance, collider, trunk, record; found under the pointer (GBFERN)
 gbau/gb_krone.js            # v25-blick the garden's own oak as the crown of the tree house: the kit's boughs and leaves, in their season (GBKRONE)
 werk/mod_stoff.js          # v25-maschinen the one material of all machines and its geometry (MODSTOFF)
 werk/platz_saege.js         # v25-werkstatt today's band mill in another size: bed, head and unit from the one model of all mills (WSAEGE)

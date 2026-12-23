@@ -18,6 +18,7 @@
 //   GGBEST.zieht        the drag running: { key, x0, y0, c0 } or null
 //   GGBEST.bewegen(k)   the switch „Verschieben“ for k (null: off)       GGBEST.drehe(k, grad)   GGBEST.ersetze(k, typ) → id of the new thing
 //   GGBEST.baumBei(x, y)  the tree of today whose trunk is near (index) or null     GGBEST.baeume()  the garden's trees of today
+//                         (v27-ferne: o = { krone: true }: in whose crown the point lies)   (o = { kasten: [x0, x1, y0, y1] }: all there, the neighbours' too)
 // garten-bestand (V20t): the small things of today (garden/heute_reg.js: the table with its chairs, the benches, the tank, the terrace at
 // the brook, the young trees …) are chosen as art 'heute' (id: their key; in the draft 'h:' + key) – from the shelf „Bestand“, a tap in
 // the plan, a click in the Vogelblick. Their section „Im Entwurf verändern“: Verschieben (plan and Vogelblick, R turns), ↺ ↻, Entfernen
@@ -54,11 +55,14 @@ import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
 import { BUILD, bldRects, inRect, PHN, rectCorners } from '../core/geo.js';
 import { P } from '../game/walkable.js';
+import { HUD } from '../game/hud.js';
 import { toast } from '../audio/audio.js';
 import { SITEPLAN } from '../world/siteplan.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBBEST } from '../gbau/gb_bestand.js';
 import { GBBESTREIN } from '../gbau/gb_bestand_rein.js';
+import { GBFERN } from '../gbau/gb_fernbaum.js'; // v27-ferne: the trees round the garden and today's shrubs
+import { GBFERNREIN } from '../gbau/gb_fernbaum_rein.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBLAGE } from '../gbau/gb_lage.js';
 export const GGBEST = (() => {
@@ -68,6 +72,7 @@ export const GGBEST = (() => {
   const S = {
     aus: false,
     zieht: null,
+    traegt: null, // v27-ferne: the tree carried along on foot { idx, c0, x0, y0, c }
     ersetzen: null,
     arten: false, // garten-bestand2: „Baum ergänzen …“ open in a tree's properties – the kinds to set
     n: 0,
@@ -144,7 +149,16 @@ export const GGBEST = (() => {
     return { x: ux[0] * um + vy[0] * vm, y: ux[1] * um + vy[1] * vm, az: g.az, w: u1 - u0, d: v1 - v0 };
   }
   // ---------------- the trees of today in the garden (garden/trees.js BAUMREG; site.js [x, y, crown radius, height, kind]) ----------------
-  function baeume() {
+  // v27-ferne: o.kasten = [x0, x1, y0, y1] – every tree and shrub of today standing in that rectangle, the neighbours' too: { idx, x, y, r, h, wo }
+  function baeume(o) {
+    if (o && o.kasten) {
+      const [x0, x1, y0, y1] = o.kasten,
+        im = b => b && !b.fehlt && b.x + b.r > x0 && b.x - b.r < x1 && b.y + b.r > y0 && b.y - b.r < y1;
+      return [...(window.BAUMREG ? window.BAUMREG.keys() : [])]
+        .map(idx => GBBEST.baum(idx))
+        .filter(im)
+        .concat(GBFERN.imBild(x0, y0, x1, y1));
+    }
     const T = (window.SITE && window.SITE.trees) || [],
       bd = GBLAGE.garten, // (lage: where it lies)
       R = window.GPLAN && window.GPLAN.RULES,
@@ -158,8 +172,23 @@ export const GGBEST = (() => {
     }
     return out.sort((a, c) => a.idx - c.idx);
   }
-  // the trunk within reach of a point (the crown's middle third, at least 0.8 m)
-  function baumBei(x, y) {
+  // the trunk within reach of a point (the crown's middle third, at least 0.8 m): the garden's own – v27-ferne: then every other tree and shrub of today (in the
+  // plan seen from far at least eight pixels round it)
+  // o.krone: in whose crown the point lies – with several the one whose trunk is nearest
+  function baumBei(x, y, o = {}) {
+    if (o.krone) {
+      const L = baeume({ kasten: [x, x, y, y] })
+        .map(b => [Math.hypot(b.x - x, b.y - y), b])
+        .filter(([d, b]) => d < b.r && !GBBEST.baumWeg(b.idx))
+        .sort((a, b) => a[0] - b[0]);
+      return L.length ? L[0][1].idx : null;
+    }
+    const b = eigenerBaum(x, y);
+    if (b != null) return b;
+    const q = GBFERN.nah(x, y, P.mode === 'top' ? (P.th / Math.max(1, window.innerHeight)) * 8 : 0);
+    return q ? q.idx : null;
+  }
+  function eigenerBaum(x, y) {
     let best = null,
       bd = 1e9;
     for (const b of baeume()) {
@@ -170,20 +199,6 @@ export const GGBEST = (() => {
       }
     }
     return best;
-  }
-  // the tree an instanced mesh's instance draws (the Vogelblick's click)
-  let RUECK = null;
-  function baumVon(im, i) {
-    if (!RUECK) {
-      RUECK = new Map();
-      for (const [idx, R] of window.BAUMREG || []) for (const [m, j] of R.inst) RUECK.set(m.uuid + ':' + j, idx);
-    }
-    const v = RUECK.get(im.uuid + ':' + i);
-    if (v != null) return v;
-    // a model tree may have come since, or a tree was added (garten-bestand2): looked up anew, once
-    RUECK = null;
-    for (const [idx, R] of window.BAUMREG || []) for (const [m, j] of R.inst) if (m === im && j === i) return idx;
-    return null;
   }
   function faelle(idx, weg = true) {
     const ok = GBAU.baum(idx, weg);
@@ -249,11 +264,10 @@ export const GGBEST = (() => {
   }
   // ---------------- garten-bestand2: a tree's size, a tree that does not stand, a tree the model lacks ----------------
   function groesse(idx, was, d) {
-    const b = GBBEST.baum(idx),
-      B = GBBEST.baumBand(idx);
-    if (!b || !B || b.fehlt) return false;
-    const h = was === 'h' ? GBBESTREIN.hoeheSchritt(b.h, d) : null,
-      r = was === 'r' ? GBBESTREIN.kroneSchritt(b.r, d, b.h, B.q) : null;
+    const b = GBBEST.baum(idx);
+    if (!b || b.fehlt) return false;
+    const h = was === 'h' ? GBBEST.baumStufe(idx, 'h', d) : null,
+      r = was === 'r' ? GBBEST.baumStufe(idx, 'r', d) : null;
     return baumSchritt(idx, b.name + ': Größe richtiggestellt', () => GBBEST.baumGroesse(idx, h, r));
   }
   // a tree of the site back as the site has it: its place and its size
@@ -542,9 +556,10 @@ export const GGBEST = (() => {
   }
   // garten-tempo (V20u): a planned thing standing there goes first (a bench on the terrace of today is taken, not the terrace)
   const frei = gp => !(GBAU.treffer && GBAU.treffer(gp));
-  function start(k, gp, e) {
+  function start(k, gp, e, hoch) {
     S.zieht = {
       key: k,
+      hoch, // v27-ferne: a tree in the Vogelblick – the height it was taken at
       x0: gp[0],
       y0: gp[1],
       c0: aendOf(k),
@@ -556,12 +571,21 @@ export const GGBEST = (() => {
     };
     document.body.dataset.ggBestZieht = '1';
   }
+  // (v27-ferne: a tree the model has is put right by 80 m at most – there it stays on the way)
+  function weitGenug(k, c) {
+    const w = Math.hypot(c.dx, c.dy);
+    if (w <= 79.9 || !istBaum(k) || (GBBEST.baum(+k.slice(2)) || { neu: true }).neu) return c;
+    c.dx = r2((c.dx * 79.9) / w);
+    c.dy = r2((c.dy * 79.9) / w);
+    return c;
+  }
   function lauf(gp) {
     const Z = S.zieht;
     if (!Z || !gp) return;
     const z = zug(Z.key, gp[0] - Z.x0, gp[1] - Z.y0),
       s5 = GBLAGE.schub(Z.c0.dx + z[0], Z.c0.dy + z[1], v => Math.round(v * 20) / 20),
       c = Object.assign({}, Z.c0, { dx: s5[0], dy: s5[1] });
+    weitGenug(Z.key, c);
     if (Z.c && Z.c.dx === c.dx && Z.c.dy === c.dy) return;
     Z.c = c;
     // garten-tempo (V20u): the shadow map (as costly as a frame of everything) follows four times a second, and when it is let go
@@ -650,6 +674,20 @@ export const GGBEST = (() => {
           c = pr(q[0] + q[2], q[1] + q[3], 0.05);
         h += `<line class="gg-best-von" x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${c[0].toFixed(1)}" y2="${c[1].toFixed(1)}"/><circle class="gg-best-von" cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" r="3"/>`;
       }
+      // v27-ferne: a tree or shrub outside the garden's list the same way – and the crown of the one chosen (its card is not drawn in the plan)
+      for (const q of GBFERN.korrekturen()) {
+        const b = q.lage && !q.fehlt ? GBBEST.baum(q.idx) : null;
+        if (!b) continue;
+        const a = pr(b.xs, b.ys, 0.05),
+          c = pr(b.x, b.y, 0.05);
+        h += `<line class="gg-best-von" x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${c[0].toFixed(1)}" y2="${c[1].toFixed(1)}"/><circle class="gg-best-von" cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" r="3"/>`;
+      }
+      if (S.an && istBaum(S.an) && GBFERN.art(+S.an.slice(2))) {
+        const b = GBBEST.baum(+S.an.slice(2)),
+          c = pr(b.x, b.y, 0.05),
+          e = pr(b.x + b.r, b.y, 0.05);
+        h += `<circle class="gg-best-von" fill="none" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${Math.hypot(e[0] - c[0], e[1] - c[1]).toFixed(1)}"/>`;
+      }
       if (S.an && istBaum(S.an)) {
         const r = rechte(S.an)[0],
           c = pr(r.c[0], r.c[1], 0.05),
@@ -693,39 +731,82 @@ export const GGBEST = (() => {
   // a click in the Vogelblick on a building of today chooses it, when the handle of the workplace (gg/gg_griff.js) chose nothing there
   const RC = new THREE.Raycaster(),
     NDC = new THREE.Vector2();
-  function getroffen(e) {
-    const el = e.target && e.target.closest ? e.target.closest('canvas') : null;
-    if (!el) return null;
-    const r = el.getBoundingClientRect();
-    NDC.set(((e.clientX - r.left) / r.width) * 2 - 1, (-(e.clientY - r.top) / r.height) * 2 + 1);
+  // v27-ferne: the pointer's ray; on foot with the mouse caught it is what the middle of the picture shows
+  function strahl(e, ueberall) {
+    const el =
+      e.target && e.target.closest && !ueberall ? e.target.closest('canvas') : document.querySelector('#stage canvas');
+    if (!el) return false;
+    const r = el.getBoundingClientRect(),
+      mitte = P.mode === 'walk' && !!document.pointerLockElement;
+    if (mitte) NDC.set(0, 0);
+    else NDC.set(((e.clientX - r.left) / r.width) * 2 - 1, (-(e.clientY - r.top) / r.height) * 2 + 1);
     cam.updateMatrixWorld();
     RC.setFromCamera(NDC, cam);
+    return true;
+  }
+  // (in the site's axes: x east, y north, z up)
+  const ortS = v => [v.x, -v.z, v.y];
+  // the point of the level plane z metres up that is under the pointer, or null
+  function aufHoehe(e, z) {
+    SITEPLAN.ground(e); // (applies the camera)
+    if (!strahl(e, true)) return null;
+    const o = ortS(RC.ray.origin),
+      d = ortS(RC.ray.direction),
+      t = Math.abs(d[2]) < 0.01 ? -1 : (z - o[2]) / d[2];
+    return t > 0 && t < 1500 ? [o[0] + d[0] * t, o[1] + d[1] * t] : null;
+  }
+  // (a crown about as high as the eye: a small turn of the hand would be a long way there – then the ground it stands on)
+  const hoeheGut = (z, fuss) => (Math.abs(cam.position.y - z) > 4 ? z : fuss);
+  // v27-ferne: the nearest tree of today the ray meets → { idx, t } | null: crown and trunk as simple bodies (gbau/gb_fernbaum_rein.js) – no net of leaves is
+  // searched; the garden's own, then all others within 300 m, none behind a rise of the ground
+  function baumImStrahl() {
+    const o = ortS(RC.ray.origin),
+      d = ortS(RC.ray.direction);
+    let best = GBFERN.treffer(o, d, 300);
+    for (const [idx, R] of window.BAUMREG || []) {
+      // (a tree of today that went with a construction phase: its group is hidden)
+      const m = R.inst.length ? R.inst[0][0] : null;
+      if (!m || (m.parent && !m.parent.visible) || GBBEST.baumWeg(idx)) continue;
+      const b = GBBEST.baum(idx),
+        t = b ? GBFERNREIN.strahl(o, d, { x: b.x, y: b.y, z: 0, h: b.h, r: b.r, con: b.name === 'Fichte' }) : -1;
+      if (t >= 0 && (!best || t < best.t)) best = { idx, t };
+    }
+    if (best && best.t > 60 && KERN.ground)
+      for (let t = 30; t < best.t - 6; t += Math.max(4, t * 0.05))
+        if (KERN.ground(o[0] + d[0] * t, o[1] + d[1] * t) > o[2] + d[2] * t + 0.4) return null;
+    return best;
+  }
+  // what of today is under the pointer, the nearest first – in the Vogelblick and on foot: { art, id } (v27-ferne: and p, the point it was met at, for a
+  // tree or a house of the neighbours')
+  function getroffen(e) {
+    if (!strahl(e)) return null;
     const roots = GBBEST.KEYS.filter(k => BUILD[k] && !BUILD[k].weg && BUILD[k].root.visible).map(k => BUILD[k].root),
-      baumMs = [],
-      // garten-richtig (V20v): the registry knows a tree by its nearest bark mesh; the crown and the further levels draw the same
-      // instances (one set of matrices) – whichever of them shows is what the pointer is on
-      erste = new Map();
+      baum = baumImStrahl();
     // garten-bestand (V20t): the small things of today
     // (v25-werkstatt: the machines of the workshop stand in its group)
     for (const H of (window.HEUTE && window.HEUTE.values()) || []) if (!H.werk && H.root.visible) roots.push(H.root);
     // heute: the old garage on the slab
     const alt = window.GARAGE && window.GARAGE.alt;
     if (alt && alt.visible && heuteGarage('garage')) roots.push(alt);
-    for (const R of (window.BAUMREG && window.BAUMREG.values()) || [])
-      for (const [m] of R.inst) {
-        // (a tree of today that went with a construction phase: its group is hidden)
-        if (erste.has(m.instanceMatrix) || (m.parent && !m.parent.visible)) continue;
-        erste.set(m.instanceMatrix, m);
-        for (const q of m.parent ? m.parent.children : [m])
-          if (q.isInstancedMesh && q.instanceMatrix === m.instanceMatrix && q.visible) baumMs.push(q);
-      }
-    const hits = RC.intersectObjects(roots.concat(baumMs), true).filter(h => h.object.visible);
-    for (const hit of hits) {
-      if (hit.object.isInstancedMesh && hit.instanceId != null) {
-        const idx = baumVon(erste.get(hit.object.instanceMatrix) || hit.object, hit.instanceId);
-        if (idx != null && !GBBEST.baumWeg(idx)) return { art: 'baum', id: idx };
-        continue;
-      }
+    // (nothing beyond the tree counts: what the ray meets before it wins)
+    let weit = baum ? baum.t : Infinity,
+      aus = baum
+        ? {
+            art: 'baum',
+            id: baum.idx,
+            p: ortS(RC.ray.at(baum.t, new THREE.Vector3())),
+          }
+        : null;
+    // v27-nachbarn: a house round the garden (gbau/gb_fernhaus.js)
+    const haus = window.GBHAUS && window.GBHAUS.treffer ? window.GBHAUS.treffer(RC) : null;
+    if (haus && haus.distance < weit) {
+      weit = haus.distance;
+      aus = { art: 'heute', id: haus.id, p: ortS(RC.ray.at(weit, new THREE.Vector3())) };
+    }
+    RC.far = weit;
+    const hits = RC.intersectObjects(roots, true).filter(h => h.object.visible);
+    RC.far = Infinity;
+    for (const hit of hits)
       for (let o = hit.object; o; o = o.parent) {
         // v25-werkstatt: a bench is part of the building's nets until it is moved for the first time – what stands where the ray met them
         if (o.userData && o.userData.bldRoot === 'werkstatt' && hit.point.y < 1.75) {
@@ -736,8 +817,7 @@ export const GGBEST = (() => {
         if (o === alt) return { art: 'bestand', id: 'garage' };
         if (o.userData && o.userData.heute) return { art: 'heute', id: o.userData.heute };
       }
-    }
-    return null;
+    return aus;
   }
   let tipp = null,
     setzt = false; // garten-bestand2: the press that sets a tree of today is held
@@ -792,9 +872,17 @@ export const GGBEST = (() => {
     }
     // garten-richtig (V20v): a tree is taken at its trunk or crown too (the ground under the pointer lies far behind it there)
     let da = trifft(S.an, gp) && frei(gp);
-    if (!da && gp && istBaum(S.an)) {
-      const g = getroffen(e);
-      da = !!g && g.art === 'baum' && 'b:' + g.id === S.an;
+    if (istBaum(S.an)) {
+      const g = getroffen(e),
+        b = GBBEST.baum(+S.an.slice(2)),
+        am = !!g && g.art === 'baum' && 'b:' + g.id === S.an,
+        z = am ? hoeheGut(g.p[2], b.z || 0) : b.z || 0,
+        q = aufHoehe(e, z);
+      // (v27-ferne: at the crown it follows the hand at that height, at its foot on the ground it stands on)
+      if (!q || !(am || (trifft(S.an, q) && frei(q)))) return;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      return void start(S.an, q, e, z);
     }
     // (v25-werkstatt: a machine too – one takes it at its top, the ground under the pointer lies behind it)
     if (!da && gp && (istWerk(S.an) || nachbar(S.an))) {
@@ -815,7 +903,7 @@ export const GGBEST = (() => {
     // a click is not a push: the thing follows once the pointer has gone 5 px
     if (!Z.los && Math.hypot(e.clientX - Z.px, e.clientY - Z.py) < 5) return;
     Z.los = true;
-    lauf(SITEPLAN.ground(e));
+    lauf(Z.hoch != null ? aufHoehe(e, Z.hoch) : SITEPLAN.ground(e));
   }
   function vUp(e) {
     if (!S.zieht) {
@@ -842,6 +930,131 @@ export const GGBEST = (() => {
   window.addEventListener('pointermove', vMove, { capture: true });
   window.addEventListener('pointerup', vUp, { capture: true });
   window.addEventListener('pointercancel', vUp, { capture: true });
+  // ---------------- v27-ferne: on foot – a click on a tree of today chooses it, „Umsetzen“ (or E) takes it along ----------------
+  // The game's click asks here last (game/input.js, game/hud.js): a door, a seat, a person under the pointer goes first. A tree that is carried stands where one
+  // looks on the ground; a click sets it down, Esc or Q leaves it where it was – as with a thing being set (gg/gg_griff.js).
+  const zuFuss = () => P.mode === 'walk' && !!GGr && GGr.on;
+  const maus = { x: 0, y: 0 }; // where the pointer was last
+  function klickFuss(e) {
+    if (!zuFuss() || GGr.armiert || S.traegt) return false;
+    const g = getroffen(e);
+    if (!g || g.art !== 'baum') return false;
+    if (!GGr.sel || GGr.sel.art !== 'baum' || GGr.sel.id !== g.id) GGr.waehle('baum', g.id);
+    return true;
+  }
+  function nimmMit(idx) {
+    const b = GBBEST.baum(idx);
+    if (!b || b.fehlt || b.weg || !zuFuss() || S.traegt) return false;
+    const c0 = aendOf('b:' + idx);
+    S.traegt = { idx, c0, x0: b.x - c0.dx, y0: b.y - c0.dy, c: null, sch: 0, name: b.name };
+    GGr.hinweis(`${b.name}: steht, wohin du schaust · Klick setzt ihn ab · Q lässt ihn, wo er war`);
+    GGr.neu();
+    return true;
+  }
+  // where the walker looks on the ground: under the pointer, with the mouse caught in the middle of the picture (at most 60 m away)
+  function wohin() {
+    if (!strahl({ clientX: maus.x, clientY: maus.y }, true)) return null;
+    const RN = window.GGGRIFFREIN;
+    return RN ? RN.bodenpunkt(ortS(RC.ray.origin), ortS(RC.ray.direction), KERN.ground, { max: 60 }) : null;
+  }
+  function trage() {
+    const T = S.traegt;
+    if (!T) return;
+    if (!zuFuss() || HUD.open || !gibt('b:' + T.idx)) return void lassen();
+    const q = wohin();
+    if (!q || Math.hypot(q[0] - P.x, q[1] - P.y) < 0.8) return;
+    const [x, y] = GBLAGE.rund(q[0], q[1], v => Math.round(v * 20) / 20),
+      c = weitGenug('b:' + T.idx, Object.assign({}, T.c0, { dx: r2(x - T.x0), dy: r2(y - T.y0) }));
+    if (T.c && T.c.dx === c.dx && T.c.dy === c.dy) return;
+    T.c = c;
+    const t = performance.now(),
+      sch = t - T.sch > 250;
+    if (sch) T.sch = t;
+    GBBEST.baumProbe(T.idx, [c.dx, c.dy], { schatten: sch });
+  }
+  // shown again where it is kept, nothing carried any more
+  function abgelegt(T) {
+    S.traegt = null;
+    GBBEST.baumProbe(T.idx, T.c0.dx || T.c0.dy ? [T.c0.dx, T.c0.dy] : null);
+  }
+  function lassen() {
+    const T = S.traegt;
+    if (!T) return false;
+    abgelegt(T);
+    if (GGr) {
+      GGr.hinweis(null);
+      GGr.neu();
+    }
+    return true;
+  }
+  function setzeAb() {
+    const T = S.traegt;
+    if (!T) return false;
+    trage();
+    if (!S.traegt) return false;
+    abgelegt(T);
+    const ok = !!T.c && richte(T.idx, T.c);
+    if (GGr) {
+      GGr.hinweis(null);
+      GGr.neu();
+    }
+    if (ok) toast(T.name + ' steht jetzt hier – das gilt überall. „Rückgängig“ stellt ihn zurück.', 2600);
+    return true;
+  }
+  KERN.tick(() => S.traegt && trage(), 'gg/gg_bestand');
+  // the action button (E, a tap on it): the chosen tree ahead is taken along, the one carried set down
+  KERN.act({
+    id: 'gg:baum',
+    r: 80,
+    get prio() {
+      return S.traegt ? 60 : 3;
+    },
+    label() {
+      if (!zuFuss()) return null;
+      if (S.traegt) return S.traegt.name + ' hier absetzen';
+      const s = GGr.sel,
+        b = s && s.art === 'baum' && !GGr.armiert ? GBBEST.baum(s.id) : null;
+      return b && !b.weg && !b.fehlt ? b.name + ' umsetzen' : null;
+    },
+    pos() {
+      const s = GGr && GGr.sel,
+        b = S.traegt ? GBBEST.baum(S.traegt.idx) : s && s.art === 'baum' ? GBBEST.baum(s.id) : null;
+      return b ? [b.x, b.y, P.feet + 0.4] : null;
+    },
+    run: () => void (S.traegt ? setzeAb() : nimmMit(GGr.sel.id)),
+  });
+  // the pointer while one carries a tree: a click sets it down (with the mouse caught at once; free, a drag still turns the view, and the click that catches the
+  // mouse only does that)
+  let absetz = null;
+  function fDown(e) {
+    absetz = null;
+    if (!S.traegt || !zuFuss() || !e.target || !e.target.closest || !e.target.closest('#stage canvas')) return;
+    if (document.pointerLockElement) {
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      if (e.button === 0) setzeAb();
+      else if (e.button === 2) lassen();
+    } else if (e.button === 0 && !(window.GGGRIFF && window.GGGRIFF.wirdFangen && window.GGGRIFF.wirdFangen()))
+      absetz = { x: e.clientX, y: e.clientY, t: performance.now() };
+  }
+  function fUp(e) {
+    const a = absetz;
+    absetz = null;
+    if (!a || !S.traegt || e.type !== 'pointerup') return;
+    if (Math.hypot(e.clientX - a.x, e.clientY - a.y) > 6 || performance.now() - a.t > 700) return;
+    // (the game's own click does not act on what is there)
+    e.stopImmediatePropagation();
+    try {
+      e.target.dispatchEvent(new PointerEvent('pointercancel', { pointerId: e.pointerId, bubbles: true }));
+    } catch (er) {}
+    setzeAb();
+  }
+  window.addEventListener('pointerdown', fDown, { capture: true });
+  window.addEventListener('pointerup', fUp, { capture: true });
+  window.addEventListener('pointermove', e => ((maus.x = e.clientX), (maus.y = e.clientY)), {
+    capture: true,
+    passive: true,
+  });
   // ---------------- the section of the properties ----------------
   function html(s) {
     const k = s.id,
@@ -965,6 +1178,7 @@ export const GGBEST = (() => {
     if (a === 'doch') return void stehtNicht(k, false);
     if (istBaum(k) && /^[hr][+-]$/.test(a)) return void groesse(+k.slice(2), a[0], a[1] === '+' ? 1 : -1);
     if (istBaum(k) && a === 'entf') return void entferneBaum(+k.slice(2));
+    if (istBaum(k) && a === 'mit') return void (S.traegt ? lassen() : nimmMit(+k.slice(2))); // v27-ferne
     if (istBaum(k) && a === 'zur') return void grundZurueck(k);
     if (a === 'zieh') bewegen(S.an === k ? null : k);
     else if (a === 'l') drehe(k, 15);
@@ -1000,7 +1214,18 @@ export const GGBEST = (() => {
       // garten-bestand2: − value + (the buttons stop where the size ends)
       zeile = (name, was, wert, lo, hi, tief, hoch) =>
         `<div class="gb-row gg-best-gr"><label>${name}</label><div class="gb-chips"><button type="button" data-gbest="${was}-" title="${esc(tief)}" aria-label="${esc(tief)}"${lo ? ' disabled' : ''}>−</button><span class="gb-az"><b data-gbest-wert="${was}">${wert}</b></span><button type="button" data-gbest="${was}+" title="${esc(hoch)}" aria-label="${esc(hoch)}"${hi ? ' disabled' : ''}>+</button></div></div>`,
-      anders = b.gross ? ` Im Luftbild: ${de(b.h0, 0)} m hoch, Krone ${de(b.r0 * 2, 0)} m.` : '';
+      anders = b.gross
+        ? ` ${b.t ? 'Im Modell' : 'Im Luftbild'}: ${de(b.h0, 0)} m hoch, Krone ${de(b.r0 * 2, 0)} m.`
+        : '',
+      // v27-ferne: whose it is, and whether a draft can say anything about it (one fells what is one's own)
+      eigen = !b.t && b.wo === 'garten',
+      steht =
+        b.wo === 'nachbar'
+          ? 'steht heute nebenan'
+          : b.wo === 'umgebung'
+            ? 'steht heute ringsum'
+            : 'steht heute im Garten',
+      fuss = P.mode === 'walk';
     const groesseHtml = () => {
       if (!B || b.weg) return '';
       let q = '';
@@ -1017,28 +1242,42 @@ export const GGBEST = (() => {
       return q;
     };
     let h =
-      `<header class="gg-eh"><div><b>${esc(b.name)}</b><small>${b.weg ? 'im Entwurf gefällt' : b.neu ? 'von dir ergänzt' : 'steht heute im Garten'}</small></div><button type="button" class="gg-sq sm" data-eig="zu" title="Auswahl aufheben (Esc)" aria-label="Auswahl aufheben">${ic('x', 13)}</button></header>` +
+      `<header class="gg-eh"><div><b>${esc(b.name)}</b><small>${b.weg ? 'im Entwurf gefällt' : b.neu ? 'von dir ergänzt' : steht}</small></div><button type="button" class="gg-sq sm" data-eig="zu" title="Auswahl aufheben (Esc)" aria-label="Auswahl aufheben">${ic('x', 13)}</button></header>` +
       `<h4>Richtigstellen</h4>` +
       groesseHtml() +
       `<p class="gg-note">${ic('baum', 14)}<span>${
         b.neu
           ? 'Diesen Baum hast du ergänzt. Ziehen oder die Pfeiltasten verschieben ihn.'
-          : b.richtig
-            ? `Richtiggestellt: ${de(weit)} m neben dem Platz aus dem Luftbild.`
-            : 'Steht er in echt woanders? Ziehen oder die Pfeiltasten stellen ihn richtig.'
+          : (b.t && !b.gross ? b.woher + '. ' : '') +
+            (b.richtig
+              ? `Richtiggestellt: ${de(weit)} m neben dem Platz ${b.t ? 'im Modell' : 'aus dem Luftbild'}.`
+              : 'Steht er in echt woanders? Ziehen oder die Pfeiltasten stellen ihn richtig.')
       }${anders} Das gilt überall – in jedem Entwurf und im Spiel – und bleibt auf diesem Gerät gespeichert.</span></p><div class="gg-akt">`;
     if (!b.weg)
-      h += kn(
-        'data-gbest="zieh"',
-        'zoom',
-        'Verschieben',
-        'An: im Plan oder im Vogelblick ziehen, Pfeiltasten schieben 10 cm. Aus: ein Zug darauf dreht die Ansicht',
-        S.an === k
-      );
+      h += fuss
+        ? kn(
+            'data-gbest="mit"',
+            'zoom',
+            'Umsetzen',
+            'Nimmt ihn mit: Er steht, wohin du auf den Boden schaust. Klick setzt ihn ab, Esc lässt ihn, wo er war (E)',
+            !!S.traegt
+          )
+        : kn(
+            'data-gbest="zieh"',
+            'zoom',
+            'Verschieben',
+            'An: im Plan oder im Vogelblick ziehen, Pfeiltasten schieben 10 cm. Aus: ein Zug darauf dreht die Ansicht',
+            S.an === k
+          );
     if (b.neu)
       h += kn('data-gbest="entf"', 'trash', 'Wieder entfernen', 'Den ergänzten Baum aus dem Garten von heute nehmen');
     else if (b.richtig || b.gross)
-      h += kn('data-gbest="zur"', 'undo', 'Zurück zum Grundstand', 'Platz und Größe wie im Luftbild');
+      h += kn(
+        'data-gbest="zur"',
+        'undo',
+        'Zurück zum Grundstand',
+        `Platz und Größe wie im ${b.t ? 'Modell' : 'Luftbild'}`
+      );
     h += '</div>';
     // garten-bestand2 (G-022): an added tree changes its kind – the other kinds, one click each
     if (b.neu) {
@@ -1051,7 +1290,7 @@ export const GGBEST = (() => {
         )
         .join('')}</div>`;
     }
-    if (!b.neu && !b.weg) h += fehltFrage('den Baum');
+    if (!b.neu && !b.weg) h += fehltFrage(b.t === 'strauch' ? 'den Strauch' : 'den Baum');
     // garten-bestand2: a tree the model lacks – set from here (one button; the kinds behind it), in the plan or the Vogelblick
     const a = GGr.armiert && GGr.armiert.art === 'heutebaum' ? GGr.armiert.id : null;
     h += `<p class="gg-fein">Fehlt im Modell ein Baum? <button type="button" class="gg-btn sm${S.arten ? ' on' : ''}" data-gbest="arten" aria-pressed="${S.arten ? 'true' : 'false'}" title="Art wählen, dann im Plan oder im Vogelblick dorthin klicken, wo er in echt steht">Baum ergänzen …</button></p>`;
@@ -1065,11 +1304,12 @@ export const GGBEST = (() => {
     // what was put right is this device's until the plan is published
     if (stand() !== draussen)
       h += `<p class="gg-fein">Für andere Geräte: den Planstand veröffentlichen. <button type="button" class="gg-btn sm" data-gbest="teilen" title="Öffnet „Teilen“: Planstand für alle veröffentlichen">Teilen …</button></p>`;
-    h += `<h4>In diesem Entwurf</h4><p class="gg-note"><span>${b.weg ? 'Gefällt – kein Schatten, Platz für Neues.' : 'Fällen gilt nur für diesen Entwurf – der Garten von heute bleibt die Ausgangslage.'}</span></p><div class="gg-akt">${
-      b.weg
-        ? kn('data-gbaum="auf"', 'baum', 'Wieder stehen lassen', 'Der Baum steht wieder')
-        : kn('data-gbaum="weg"', 'trash', 'Fällen', 'In diesem Entwurf fällen')
-    }</div>`;
+    if (eigen || b.weg)
+      h += `<h4>In diesem Entwurf</h4><p class="gg-note"><span>${b.weg ? 'Gefällt – kein Schatten, Platz für Neues.' : 'Fällen gilt nur für diesen Entwurf – der Garten von heute bleibt die Ausgangslage.'}</span></p><div class="gg-akt">${
+        b.weg
+          ? kn('data-gbaum="auf"', 'baum', 'Wieder stehen lassen', 'Der Baum steht wieder')
+          : kn('data-gbaum="weg"', 'trash', 'Fällen', 'In diesem Entwurf fällen')
+      }</div>`;
     return h;
   }
   // garten-bestand2: something of today that does not stand in reality (art 'fehlt', id: its key) – what that means, „Steht doch“
@@ -1077,13 +1317,14 @@ export const GGBEST = (() => {
     const k = s.id;
     if (!GGr || !GBBEST.fehlt(k)) return '';
     const { ic } = GGr,
+      strauch = istBaum(k) && (GBBEST.baum(+k.slice(2)) || {}).t === 'strauch', // v27-ferne
       pub = SITEPLAN.S.published,
       ph = (pub && pub.site && pub.site.heute) || {},
       hier = SITEPLAN.siteState().heute || {},
       gleich = JSON.stringify([ph.baum || [], ph.ding || {}]) === JSON.stringify([hier.baum || [], hier.ding || {}]);
     return (
       `<header class="gg-eh"><div><b>${esc(GBBEST.name(k))}</b><small>steht nicht (mehr)</small></div><button type="button" class="gg-sq sm" data-eig="zu" title="Auswahl aufheben (Esc)" aria-label="Auswahl aufheben">${ic('x', 13)}</button></header>` +
-      `<h4>Richtiggestellt</h4><p class="gg-note">${ic(istBaum(k) ? 'baum' : 'haus', 14)}<span>${istBaum(k) ? 'Diesen Baum' : istDing(k) ? 'Das' : 'Dieses Gebäude'} gibt es in echt nicht (mehr): aus dem Garten von heute genommen – in jedem Entwurf, bei „Vergleichen: Heute“ und im Spiel. Gespeichert auf diesem Gerät.</span></p>` +
+      `<h4>Richtiggestellt</h4><p class="gg-note">${ic(istBaum(k) ? 'baum' : 'haus', 14)}<span>${strauch ? 'Diesen Strauch' : istBaum(k) ? 'Diesen Baum' : istDing(k) ? 'Das' : 'Dieses Gebäude'} gibt es in echt nicht (mehr): aus dem Garten von heute genommen – in jedem Entwurf, bei „Vergleichen: Heute“ und im Spiel. Gespeichert auf diesem Gerät.</span></p>` +
       `<div class="gg-akt"><button type="button" class="gg-btn sm" data-gbest="doch" title="Steht wieder im Garten von heute – überall">${ic('undo', 14)}Steht doch</button></div>` +
       (gleich
         ? ''
@@ -1233,6 +1474,16 @@ export const GGBEST = (() => {
       toast(GBBEST.name(f) + ' steht nicht (mehr) – gilt überall. „Rückgängig“ holt es zurück.', 3200);
       return true;
     }
+    // v27-ferne: a tree that is not the garden's is not felled in a draft – it does not stand there in reality
+    if (art === 'baum') {
+      const b = GBBEST.baum(id);
+      if (b && !b.fehlt && (b.t || b.wo !== 'garten')) {
+        if (b.neu) return entferneBaum(id);
+        if (!stehtNicht('b:' + id, true)) return false;
+        toast(b.name + ' steht nicht (mehr) – gilt überall. „Rückgängig“ holt ihn zurück.', 3200);
+        return true;
+      }
+    }
     if (art === 'baum')
       return faelle(id, true) ? (toast(GBBEST.baum(id).name + ' ist in diesem Entwurf gefällt.', 2200), true) : false;
     const k = art === 'heute' ? 'h:' + id : art === 'bestand' ? id : null;
@@ -1269,7 +1520,7 @@ export const GGBEST = (() => {
     }
     // garten-bestand2: under a wide footprint (the fence along the field path is 25 m of it) a tap at a trunk means the tree –
     // the trees at the fence could not be chosen in the plan
-    if (best && best.a > 6 && baumBei(x, y) != null) return null;
+    if (best && best.a > 6 && eigenerBaum(x, y) != null) return null;
     // v27-nachbarn: a building of the neighbours, a house round the garden
     if (!best) return baumBei(x, y) == null && window.GBHAUS ? window.GBHAUS.bei(x, y) : null;
     return best.k;
@@ -1469,6 +1720,9 @@ export const GGBEST = (() => {
     // it is chosen). Esc gives up a drag; without one it is the frame's (the choice goes, and „Verschieben“ with it)
     GG.taste('r', e => (S.an ? (drehe(S.an, e && e.shiftKey ? 5 : 15), true) : false), { wenn: () => !!S.an });
     GG.taste('escape', () => (ende(true), true), { wenn: () => !!S.zieht });
+    // v27-ferne: on foot a tree that is carried stays where it was
+    GG.taste('escape', () => lassen(), { wenn: () => !!S.traegt });
+    GG.taste('q', () => lassen(), { wenn: () => !!S.traegt });
   });
   // garten-bestand2: the line under the bar while a tree of today is being set; on foot nothing can be set – the plan opens
   let hinArm = false;
@@ -1508,6 +1762,7 @@ export const GGBEST = (() => {
   KERN.on('gbau:modus', m => {
     if (m && !m.on) {
       if (S.zieht) ende(true);
+      lassen(); // v27-ferne
       S.an = null;
       S.ersetzen = null;
     }
@@ -1536,6 +1791,7 @@ export const GGBEST = (() => {
     zeigeHinweis();
   });
   return {
+    hand: { nimm: start, lauf, ende, art: armB }, // v27-menue: only trees on the photo – every crown is taken with these (gg/gg_luftbild.js KRONEN)
     S,
     get zieht() {
       return S.zieht;
@@ -1569,6 +1825,11 @@ export const GGBEST = (() => {
     setzeBaum,
     regal, // the entries for the shelf „Bestand“: the groups „Hier steht ein Baum“ and „Richtiggestellt“
     treffer: getroffen, // v25-menue: what of today is under the pointer ({ art, id } or null)
+    // v27-ferne: on foot
+    klickFuss,
+    nimmMit,
+    setzeAb,
+    lassen,
   };
 })();
 window.GGBEST = GGBEST;
