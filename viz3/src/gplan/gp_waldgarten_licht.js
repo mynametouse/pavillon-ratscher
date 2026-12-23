@@ -12,7 +12,7 @@ export const GPWALDLICHT = (() => {
     D2R = Math.PI / 180,
     LAUF = new Map();
   // (the garden may lie turned in its coordinates: site.nord, gplan/gplan_sun.js)
-  function lauf(nord, schritt = 20) {
+  function lauf(nord, schritt = 30) {
     const n0 = GPSUN.nord,
       n = Number.isFinite(nord) ? nord : n0,
       key = n + ':' + schritt;
