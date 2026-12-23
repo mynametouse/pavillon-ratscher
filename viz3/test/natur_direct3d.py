@@ -61,6 +61,10 @@ EINZELN = """(von, bis, marke) => { const c = window.__C || (window.__C = docume
       R.push([q.id, Math.round(ms), ok ? '' : String(gl.getProgramInfoLog(p) || gl.getShaderInfoLog(f) || gl.getShaderInfoLog(v)).slice(0, 200)]); gl.deleteProgram(p); gl.deleteShader(v); gl.deleteShader(f); } return JSON.stringify(R); }"""
 
 
+# all programs with fresh texts, four under way at a time, as the page does it at the start – with nothing else going on
+ZUGLEICH = """(async () => { const gl = window.__C, ext = gl.getExtension('KHR_parallel_shader_compile'), a = performance.now(); let i = 0, L = [], n = 0; const mach = q => { const m = '\\n// z' + ++n + '\\nfloat pavZ' + n + '( ) { return 1.0; }\\n', p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, q.v], [gl.FRAGMENT_SHADER, q.f]]) { const x = gl.createShader(t); gl.shaderSource(x, s + m); gl.compileShader(x); gl.attachShader(p, x); gl.deleteShader(x); } gl.linkProgram(p); return p; };
+  while (i < __Q.length || L.length) { while (i < __Q.length && L.length < 4) L.push(mach(__Q[i++])); await new Promise(r => setTimeout(r, 4)); L = L.filter(p => { const da = ext ? gl.getProgramParameter(p, ext.COMPLETION_STATUS_KHR) : gl.getProgramParameter(p, gl.LINK_STATUS); if (da) gl.deleteProgram(p); return !da; }); } return JSON.stringify([Math.round(performance.now() - a), n]); })()"""
+
 # what makes one program dear: the same text with one part at a time taken out, each made anew and timed; the parts are named as in the sources
 TEILE = r"""(async runden => { const gl = document.createElement('canvas').getContext('webgl2'), med = L => [...L].sort((a, b) => a - b)[L.length >> 1]; let nr = 0;
   const koerper = (t, name, neu) => { const rx = new RegExp('\\b(?:void|float|vec2|vec3|vec4|mat3)\\s+' + name + '\\s*\\([^;{}()]*\\)\\s*\\{', 'g'); let m, out = '', i = 0; while ((m = rx.exec(t))) { let d = 0, j = m.index + m[0].length - 1; for (; j < t.length; j++) { if (t[j] === '{') d++; else if (t[j] === '}' && --d === 0) break; } out += t.slice(i, m.index + m[0].length) + neu; i = j; rx.lastIndex = j; } return out + t.slice(i); };
@@ -71,11 +75,11 @@ TEILE = r"""(async runden => { const gl = document.createElement('canvas').getCo
   const V = [['wie es ist', t => t], ['ohne weite Schattenkacheln (csmTile)', aus.weit], ['ohne nahen Sonnenschatten (getShadow)', aus.nah], ['ohne Hügelschatten (sunLand)', aus.huegel], ['ohne Figurenschatten (figSh)', aus.figuren], ['ohne alle vier Schatten', kette(aus.weit, aus.nah, aus.huegel, aus.figuren)],
     ['ohne Himmelslicht (textureCubeUV)', aus.himmel], ['ohne Lampenschleife', aus.lampen], ['Lampenschleife mit einer Zahl von außen', t => t.replace(LAMPE, 'for ( int i = 0; i < pavN; i ++ ) {$1').replace(/(precision highp int;)/, '$1\nuniform int pavN;')], ['ohne Scheinwerfer', aus.scheinwerfer], ['ohne kleine Lichter (uNahL)', aus.kleineLichter],
     ['ohne gebackenes Licht (uGI, uSV)', aus.gebacken], ['ohne Luft und Dunst (USE_FOG)', aus.luft], ['ohne Nässe und Bodennebel', aus.naesse], ['ohne direkte Beleuchtung (RE_Direct)', aus.glanz], ['ohne alles davon', kette(...Object.values(aus))], ['nur der Vertex-Teil', null]];
-  const lit = __Q.filter(q => q.f.includes('sunShadow(')).sort((a, b) => a.f.length - b.f.length), W = [...new Set([0.05, 0.25, 0.5, 0.75, 0.92, 1].map(x => lit[Math.min(lit.length - 1, Math.floor(x * lit.length))]))];
+  const lit = __Q.filter(q => q.f.includes('sunShadow(')).sort((a, b) => a.f.length - b.f.length), W = [...new Set([0.1, 0.5, 0.8, 1].map(x => lit[Math.min(lit.length - 1, Math.floor(x * lit.length))]))];
   const mach = (v, f) => { const marke = '\n// t' + ++nr + '\nfloat pavT' + nr + '( ) { return 1.0; }\n', p = gl.createProgram(), a = performance.now(), S = [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].map(([t, s]) => { const x = gl.createShader(t); gl.shaderSource(x, s + marke); gl.compileShader(x); gl.attachShader(p, x); return x; }); gl.linkProgram(p); const ok = gl.getProgramParameter(p, gl.LINK_STATUS), ms = performance.now() - a, log = ok ? '' : String(gl.getShaderInfoLog(S[1]) || gl.getShaderInfoLog(S[0]) || gl.getProgramInfoLog(p)).slice(0, 160); gl.deleteProgram(p); S.forEach(x => gl.deleteShader(x)); return [ms, log]; };
   const E = V.map(([n]) => ({ n, ms: W.map(() => []), log: '' })), LEER = '#version 300 es\nprecision highp float;\nout highp vec4 pc_fragColor;\nvoid main() { pc_fragColor = vec4( 1.0 ); }';
   for (let k = 0; k < runden; k++) for (let i = 0; i < V.length; i++) for (let w = 0; w < W.length; w++) { const f = V[i][1] ? V[i][1](W[w].f) : LEER; if (i && V[i][1] && f === W[w].f) { E[i].gleich = (E[i].gleich || 0) + 1; continue; } const [ms, log] = mach(W[w].v, f); if (log) E[i].log = log; else E[i].ms[w].push(ms); await new Promise(r => setTimeout(r, 0)); }
-  return JSON.stringify({ programme: W.map(q => [q.n, q.id, q.f.length, (q.f.match(/#define USE_\w+/g) || []).map(x => x.slice(12)).join(' ').slice(0, 160)]), teile: E.map(e => ({ n: e.n, ms: e.ms.map(L => (L.length ? Math.round(med(L)) : null)), gleich: e.gleich || 0, log: e.log })) }); })(%d)"""
+  return JSON.stringify({ programme: W.map(q => [q.n, q.id, q.f.length, (q.f.match(/#define USE_\w+/g) || []).map(x => x.slice(12)).join(' ').slice(0, 160)]), teile: E.map(e => ({ n: e.n, ms: e.ms.map(L => (L.length ? Math.round(Math.min(...L)) : null)), gleich: e.gleich || 0, log: e.log })) }); })(%d)"""
 
 
 def auf(p, name, port, profil, extra=()):
@@ -107,10 +111,17 @@ with sync_playwright() as p:
     for name, port, ordner in SEITEN:
         s = server(port, ordner); prof = tempfile.mkdtemp(); E = ERG[name] = {}
         try:
-            c, pg, E['erster'] = auf(p, name + ', first visit', port, prof); Q = json.loads(pg.evaluate(QUELLEN)); E['programme'] = Q; print(f'   {len(Q)} programs with their text', flush=True)
+            c, pg, E['erster'] = auf(p, name + ', first visit', port, prof)
+            # the page stands still from here on and the graphics have done all they had: else every question below waits for a picture drawn by the processor (a quarter
+            # of a second each – the first two runs measured that, not the compiler)
+            t0 = time.time()
+            while time.time() - t0 < 90 and pg.evaluate('!!(window.PROGRAMME && PROGRAMME.S.an && (PROGRAMME.S.rest > 0 || PROGRAMME.S.offen > 0))'): pg.wait_for_timeout(500)
+            print('   background: ' + pg.evaluate("window.PROGRAMME ? JSON.stringify(PROGRAMME.S) : '–'") + f', {time.time() - t0:.0f} s after the opening', flush=True)
+            pg.evaluate("window.FREEZE = true; 0"); pg.wait_for_timeout(1500); pg.evaluate("(() => { const g = GAME.R.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); })(); 0"); Q = json.loads(pg.evaluate(QUELLEN)); E['programme'] = Q; print(f'   {len(Q)} programs with their text', flush=True)
             Z = []; marke = 'm%d' % int(time.time())
             for i in range(0, len(Q), 4):
                 Z += json.loads(pg.evaluate(f'({EINZELN})({i}, {i + 4}, {json.dumps(marke)})'))
+            E['zugleich'] = json.loads(pg.evaluate(ZUGLEICH)); print(f"   all of them, four at a time: {E['zugleich'][0] / 1000:.1f} s for {E['zugleich'][1]} programs", flush=True)
             E['einzeln'] = Z; ms = {z[0]: z[1] for z in Z}; schlecht = [z for z in Z if z[2]]
             hin = {k: sum(1 for q in Q if k in q[5]) for k in ('X3595', 'X3570', 'X4000', 'X3557', 'X3571', 'X4121')}
             print(f"   one by one: {sum(ms.values()) / 1000:.1f} s for {len(ms)} programs, the slowest: " + ', '.join(f"{q[0] or q[1]} {ms.get(q[1])}" for q in sorted(Q, key=lambda q: -ms.get(q[1], 0))[:12]), flush=True)
@@ -118,7 +129,7 @@ with sync_playwright() as p:
             gleich_vor = json.loads(pg.evaluate("JSON.stringify(__Q.map(x => x.v + '\\u0000' + x.f))"))
             gzip.open(os.path.join(OUT, f'quellen_{name}.json.gz'), 'wt', encoding='utf-8').write(pg.evaluate('JSON.stringify(__Q.map(x => [x.n, x.id, x.v, x.f]))'))
             if OPT.get('teile') and name == 'jetzt':
-                T = E['teile'] = json.loads(pg.evaluate(TEILE % int(OPT['teile']))); print('\n   what makes a program dear – ms for six lit programs, from the shortest text to the longest: ' + ' | '.join(f'{q[0] or q[1]} {q[2] // 1000}k' for q in T['programme']), flush=True); voll = T['teile'][0]['ms']
+                T = E['teile'] = json.loads(pg.evaluate(TEILE % int(OPT['teile']))); print('\n   what makes a program dear – ms (the shortest of several times) for lit programs, from the shortest text to the longest: ' + ' | '.join(f'{q[0] or q[1]} {q[2] // 1000}k' for q in T['programme']), flush=True); voll = T['teile'][0]['ms']
                 for z in T['teile']:
                     a = [x for x in z['ms'] if x is not None]; b = [v for v, x in zip(voll, z['ms']) if x is not None and v]; print(f"   {z['n']:44s} " + ' '.join('     –' if x is None else f'{x:6d}' for x in z['ms']) + (f'   {(sum(a) / sum(b) - 1) * 100:+5.0f} %' if a and b else '') + ('   ' + z['log'] if z['log'] else ''), flush=True)
             c.close(); c, pg, E['zweiter'] = auf(p, name + ', second visit', port, prof)
