@@ -271,7 +271,14 @@ export const GBB3D = (() => {
     }
     if (key === 'laden') {
       const k = 'laden:' + F.id;
-      return MC[k] || (MC[k] = plain({ color: LADEN[F.id] ?? 0x4a6650, roughness: 0.72 }));
+      // painted boards with their grain; on a burnt house bare larch
+      return (
+        MC[k] ||
+        (MC[k] = brettMat(LADEN[F.id] ?? 0x4a6650, true, F.id === 'schwarz' ? 'larch' : 'paintwood', {
+          wear: 0.05,
+          rauh: 0.7,
+        }))
+      );
     }
     if (key === 'kupfer')
       return (

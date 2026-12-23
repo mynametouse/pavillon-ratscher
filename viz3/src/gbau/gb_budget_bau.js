@@ -358,6 +358,10 @@ export const GBBBAU = (() => {
     for (const x of [-0.055, 0.045]) for (const y of [-0.177, -0.077]) e(x, x + 0.01, y, y + 0.01, -0.078, 0.1);
     w('lampe', Wl, a - 0.043, a + 0.043, -0.165, -0.079, z - 0.075, z + 0.095, null, { cast: false });
     K.fl('Ausstattung', 'Laterne neben der Tür', 1, 'Stück');
+    // in the evening it lights the wall, the door and the step – worked out by gb_haus_schein.js (natur-haeuser) where that is there; its light is
+    // outside, the room (lichtRaum) stays as dark as it is
+    B.licht = [{ c: [a, Wl.t + Wl.out * 0.122, z + 0.02], k: 0.28, r: 2.6 }];
+    B.lichtRaum = { box: [-o.w / 2 + CL, o.w / 2 - CL, -o.d / 2 + CL, o.d / 2 - CL, 0, 9] };
   }
   // ---------------------------------------------------------------- the bench ----------------------------------------------------------------
   // What a small house needs to be liked costs nothing: a bench of a leftover plank on two pieces of a trunk, beside the door where its leaf does
