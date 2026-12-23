@@ -1,29 +1,21 @@
-# feat/natur-v26, erster gemeinsamer Lauf: eine Karte je Art (menue), zehn Werkzeuge (praxis), dazu haerte, blick, Abendlicht und Musik
-# menue
+# feat/natur-v26, zweiter gemeinsamer Lauf: alle sechs zusammen; was im ersten rot war und was stimmig und fluss neu bringen
+# menue, praxis: im ersten Lauf rot, behoben
 natur_ordnung:familie,suche
 natur_ordnung:regale,eig,werkzeuge
-garten_klar
-garten_rahmen
-garten_zaeune
-garten_innen_ein
-garten_wasser
-garten_wasser2
-garten_zonen_gg
-natur_hirnholz
 natur_wege
-natur_menue:einstieg,schmal
-# praxis
-v26_werkzeuge
+garten_innen_ein
 natur_menue:fenster
-natur_menue:nur,weg,ding
+v26_werkzeuge
+garten_rahmen
+garten_zonen_gg
 garten_listen
-garten_kalender
-garten_sonne
-natur_jahre
-natur_ernte:ernte
-natur_gaeste
-# haerte, blick, zusammen
+# fluss: der Rechenfaden, die Bündel
+natur_fluss:stehen
+natur_fluss:entsteht
+# stimmig
+v25_stimmig:kurz,selbstversorger,landhaus,abendgarten,duftgarten
+v25_stimmig:kurz,naturgarten,modern,familiengarten,haengematte
+natur_szenen
+# haerte
 v25_haerte:nachbau=heil+schutz
-natur_sinn:strauch,blueten
-natur_aussen:abend
-natur_innen:kurz
+natur_ernte:ernte
