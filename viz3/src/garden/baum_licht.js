@@ -7,6 +7,9 @@
 //                 it to a smooth patch, the alpha test cuts a hard edge round it – a crown of cabbages. Where the leaves get too small to be seen
 //                 a grain about a pixel and a half large takes their place: here a leaf, there a gap, one in the light, one not. It is fixed to
 //                 the card (it moves with the twig, it does not flicker) and changes its size with the distance by blending two octaves
+//   twigs         a bare twig is a handful of hairlines: from 15 m each is thinner than a pixel, gone or a speck. The further away, the smaller the part of the
+//                 picture a card shows, twice as large at twice the distance (lbZ, round the twig's middle lbA0) – fewer lines, always about a pixel wide,
+//                 covering as much: a bare crown stays a bare crown. No grain on it, and no light comes through
 //   edge-on       a card seen from its edge is a bright streak: it dissolves before it gets there (its twin of the cross stands broadside)
 //   from afar     a crown has three sets of cards (garden/trees.js treeLeafLevels: all near, not half of them but larger from 30 m, a fifth from
 //                 110 m). The cards that go shrink away and those that stay grow before the change comes (attribute karte: how far a corner lies
@@ -44,6 +47,7 @@ export const BAUMLICHT = (() => {
   // (whole numbers in, 0…1 out – three multiplications, no sine)
   const HASH = `uniform float lbPx, lbFlach, lbMarke;
 uniform vec4 lbKorn;
+const vec2 lbA0 = vec2( 0.47, 0.6 );
 float lbHash( vec2 p ) { uvec2 q = uvec2( ivec2( p ) ) * uvec2( 1597334673u, 3812015801u ); return float( ( q.x ^ q.y ) * 1597334673u ) * 2.3283064e-10; }
 `;
   const SATT = 0.62; // how much of the pictures' saturation is left
@@ -51,8 +55,13 @@ float lbHash( vec2 p ) { uvec2 q = uvec2( ivec2( p ) ) * uvec2( 1597334673u, 381
   // lbL: how many texels of the card's picture one pixel covers (log2) – the size of the leaves on the screen, whatever the picture's own size
   const BILD = `float lbG = 0.0, lbT = 0.5, lbE = 1.0;
 #ifdef USE_MAP
-  vec4 sampledDiffuseColor = texture2D( map, vMapUv, - 0.6 );
   vec2 lbX = dFdx( vMapUv ), lbY = dFdy( vMapUv );
+  vec4 sampledDiffuseColor;
+  float lbP = lbKorn.w > 0.5 ? 512.0 : lbPx, lbL = 0.5 * log2( lbP * lbP * max( dot( lbX, lbX ), dot( lbY, lbY ) ) + 1e-6 );
+  if ( lbKorn.w > 0.5 ) {
+    float lbZ = exp2( - floor( max( lbL - 1.3, 0.0 ) ) );
+    sampledDiffuseColor = textureGrad( map, lbA0 + ( vMapUv - lbA0 ) * lbZ, lbX * lbZ * 0.66, lbY * lbZ * 0.66 );
+  } else sampledDiffuseColor = texture2D( map, vMapUv, - 0.6 );
   vec3 lbN = cross( dFdx( vViewPosition ), dFdy( vViewPosition ) );
   if ( vMapUv.x > 1.5 ) {
     diffuseColor = vec4( vec3( 0.142, 0.114, 0.086 ) * ( 0.78 + 0.44 * lbHash( floor( vMapUv * vec2( 26.0, 2.0 ) ) ) ), 1.0 );
@@ -61,13 +70,12 @@ float lbHash( vec2 p ) { uvec2 q = uvec2( ivec2( p ) ) * uvec2( 1597334673u, 381
     diffuseColor *= sampledDiffuseColor;
     diffuseColor.rgb /= max( diffuseColor.a, 0.12 );
     diffuseColor.rgb = mix( vec3( dot( diffuseColor.rgb, vec3( 0.3, 0.6, 0.1 ) ) ), diffuseColor.rgb, ${SATT.toFixed(2)} );
-    float lbW = clamp( 3.0 * ( min( sampledDiffuseColor.r, sampledDiffuseColor.b ) / max( sampledDiffuseColor.g, 0.004 ) - 0.55 ), 0.0, 1.0 );
+    float lbW = ( 1.0 - lbKorn.w ) * clamp( 3.0 * ( min( sampledDiffuseColor.r, sampledDiffuseColor.b ) / max( sampledDiffuseColor.g, 0.004 ) - 0.55 ), 0.0, 1.0 );
     if ( lbW > 0.0 ) {
       vec3 lbC = max( vColor.rgb * diffuse, vec3( 0.02 ) );
       diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( dot( lbC, vec3( 0.3, 0.6, 0.1 ) ) ) / lbC, lbW );
     }
-    float lbL = 0.5 * log2( lbPx * lbPx * max( dot( lbX, lbX ), dot( lbY, lbY ) ) + 1e-6 );
-    lbG = smoothstep( lbKorn.z, lbKorn.w, lbL );
+    lbG = smoothstep( lbKorn.z, lbKorn.z + 1.8, lbL );
     if ( lbG > 0.0 ) {
       float lbK = max( lbL, 0.0 ) + 0.585, lbF = fract( lbK );
       vec2 lbS = vMapUv * lbPx * exp2( - floor( lbK ) );
@@ -80,7 +88,7 @@ float lbHash( vec2 p ) { uvec2 q = uvec2( ivec2( p ) ) * uvec2( 1597334673u, 381
   }
 #endif`;
   const TEST = `#ifdef USE_ALPHATEST
-  if ( diffuseColor.a * lbE < mix( alphaTest, lbKorn.x + lbKorn.y * lbT, lbG ) ) discard;
+  if ( diffuseColor.a * lbE < mix( alphaTest - 0.07 * lbKorn.w, lbKorn.x + lbKorn.y * lbT, lbG ) ) discard;
 #endif`;
   const NORMAL = `#include <normal_fragment_begin>
 #ifndef FLAT_SHADED
@@ -105,7 +113,8 @@ void lbHimmel( const in vec3 g, const in vec3 e, const in vec3 k, const in vec3 
 #define getIBLRadiance( a, b, c ) vec3( 0.0 )`;
   const DURCH = `#include <lights_fragment_end>
 #ifdef USE_ENVMAP
-  reflectedLight.indirectDiffuse *= vec3( 1.7, 1.72, 1.64 );
+  // (the page's picture of the sky stands on brown ground: from below it lit the leaves olive and the blossom salmon – here it is a lawn)
+  reflectedLight.indirectDiffuse *= mix( vec3( 1.0, 2.0, 2.3 ), vec3( 1.7, 1.72, 1.64 ), smoothstep( - 0.9, 0.5, dot( normal, viewMatrix[ 1 ].xyz ) ) );
 #endif
 #if NUM_DIR_LIGHTS > 0
   { // the sun is the last light three goes through: directLight holds its direction and what the shadows leave of it
@@ -114,16 +123,16 @@ void lbHimmel( const in vec3 g, const in vec3 e, const in vec3 k, const in vec3 
     reflectedLight.directDiffuse *= 1.0 - 0.55 * nbV;
     // (a green or a yellow leaf lets yellow-green light through, a white petal white light)
     float lbB = clamp( 1.5 * ( diffuseColor.g - diffuseColor.b ) / max( diffuseColor.g, 0.02 ) - 0.2, 0.0, 1.0 );
-    reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * mix( vec3( 1.0, 0.97, 0.94 ), vec3( 1.22, 1.16, 0.22 ), lbB ) * ( 0.4 * nbV * nbV * nbV + 0.22 * nbN ) * RECIPROCAL_PI;
+    reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * mix( vec3( 1.0, 0.97, 0.94 ), vec3( 1.22, 1.16, 0.22 ), lbB ) * ( 0.4 * nbV * nbV * nbV + 0.22 * nbN ) * ( 1.0 - lbKorn.w ) * RECIPROCAL_PI;
     float nbH = saturate( dot( normal, normalize( directLight.direction + geometryViewDir ) ) );
     reflectedLight.directSpecular += 0.0066 * saturate( nbL ) * nbH * nbH * nbH * nbH * directLight.color;
     // the sun on the other leaves: thrown on from one to the next it lights the crown from within, where no ray of its own arrives
     reflectedLight.indirectDiffuse += directionalLights[ 0 ].color * diffuseColor.rgb * vec3( 0.035, 0.055, 0.02 ) * RECIPROCAL_PI;
   }
 #endif`;
-  // the grain: [least, span] of the threshold that decides whether a leaf is there, [from, to] how small the leaves are when it takes over (log2 of
-  // the texels under a pixel). A bare twig is a few lines on an empty card, litter a few leaves on the lawn: what they cover is what is seen of them, and that much earlier
-  const KORN = { laub: [0.16, 0.66, 2.2, 4.0], reisig: [0.01, 0.8, 0.3, 2.0], streu: [0.01, 0.72, 0.4, 2.2] };
+  // the grain: [least, span] of the threshold that decides whether a leaf is there, from how small the leaves are it takes over (log2 of the texels
+  // under a pixel). Litter is a few leaves on the lawn: what they cover is what is seen of them, and that much earlier. The last number: 1 for twigs
+  const KORN = { laub: [0.16, 0.66, 2.2, 0], reisig: [0, 0, 50, 1], streu: [0.01, 0.72, 0.4, 0] };
   const EINS = { value: 1 },
     MARKE = { value: 1 }; // what the leaves write into the alpha channel (garden/baum_ao.js; 1: solid, like everything)
   // what a leaf picture's mean colour c comes out as under a kind's tint (linear, both): as BILD reckons it, the tint taken out again
