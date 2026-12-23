@@ -85,6 +85,7 @@ garden/baum_krone.js        # natur-baeume a crown's light worked out once: norm
 garden/baum_licht.js        # natur-baeume how leaves take the light: a few lines in the kit's leaf material (BAUMLICHT)
 garden/trees.js             # 
 garden/grass.js             # 
+garden/baum_jung.js         # natur-baeume the young trees of today: stem, twigs, small leaves; the earth they were set into – pure (BAUMJUNG)
 garden/heute_reg.js         # garten-bestand (V20t) the small things of today as things of their own: group, colliders, seats (HEUTE)
 garden/garten_heute.js      # the garden of today: small things on Falko's photos of 26.10.2026 (brush pile, table, parasol, board, stack, logs)
 render/render.js            # render pipeline, quality tiers, HDRI image light, baked GI (and its day/night mixing)
