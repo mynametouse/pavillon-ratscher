@@ -458,7 +458,7 @@ export const VSMESSEN = (() => {
         },
         label: () => {
           const l = GB3D.LIVE.get(id);
-          if (!l || PLAY.seat || !st()) return null;
+          if (!l || PLAY.seat || (window.GGSCHAU && window.GGSCHAU.an) || !st()) return null; // (while it is being built its place is a stage)
           if (l.it.typ === 'vs-zentrale' && l.B.o.schrank && !VSLEBEN.offen(id)) return 'Schrank öffnen';
           return 'Messen · ' + GBKAT.typ(l.it.typ).name;
         },

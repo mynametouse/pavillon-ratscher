@@ -13,6 +13,8 @@ export const GGSBUDGET = (() => {
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
     eur = v => Math.round(v).toLocaleString('de-DE') + ' €',
     proz = v => Math.round(v * 100) + ' %',
+    preis = v => (v < 1 ? Math.round(v * 100) + ' Cent' : v.toFixed(2).replace('.', ',') + ' €'),
+    de1 = v => String(v).replace('.', ','),
     ic = lv => `<i class="gg-wb-p lv${lv}" aria-label="${['geht', 'knapp', 'fehlt'][lv]}"></i>`,
     knopf = (k, x = '') => `type="button" data-vst="strom" data-sb="${k}"${x}`;
   const grenze = St => Math.max(500, Math.ceil((St[St.length - 1].eur * 1.05) / 50) * 50);
@@ -30,11 +32,13 @@ export const GGSBUDGET = (() => {
       )
       .join('')}</div>`;
   const reicht = (B, H) =>
-    (B.dez > 0.9
+    (B.dez > 0.97
       ? 'Damit reicht der Strom das ganze Jahr.'
-      : B.juli > 0.9
-        ? `Von Frühling bis Herbst reicht der Strom, im dunkelsten Monat zu ${proz(B.dez)}.`
-        : `Im Juli reicht es für ${proz(B.juli)}, im dunkelsten Monat für ${proz(B.dez)}.`) +
+      : B.dez > 0.9
+        ? `Damit reicht der Strom fast immer, im dunkelsten Monat zu ${proz(B.dez)}.`
+        : B.juli > 0.9
+          ? `Von Frühling bis Herbst reicht der Strom, im dunkelsten Monat zu ${proz(B.dez)}.`
+          : `Im Juli reicht es für ${proz(B.juli)}, im dunkelsten Monat für ${proz(B.dez)}.`) +
     (H && H.dez < B.dez - 0.02 ? ` Heute sind es dort ${proz(H.dez)}.` : '');
   // what the sum buys: everything under the slider
   function ergebnis(N, nu, St) {
@@ -51,7 +55,7 @@ export const GGSBUDGET = (() => {
     if (F.i >= 0) {
       h += offen.length
         ? `<p>${F.neu < F.eur ? 'Es fehlen noch' : 'Rechne mit'} <b>${eur(F.von)} bis ${eur(F.bis)}</b>${F.std ? ` und etwa ${F.std} Stunden eigener Arbeit. Mit Firma sind es rund ${eur(F.firma)}.` : '.'}</p>` +
-          `<p class="gg-leise">In zehn Jahren zusammen etwa ${eur(F.zehn)}.</p>`
+          `<p class="gg-leise">In zehn Jahren zusammen etwa ${eur(F.zehn)}${B.kwh > 20 ? `, das sind ${preis(F.zehn / (10 * B.kwh))} je verbrauchter Kilowattstunde` : ''}.</p>`
         : '<p>Das steht alles schon im Entwurf.</p>';
       const von = id => F.dinge.concat(F.extras).filter(q => q.von === id),
         zeilen = [...new Set(F.dinge.concat(F.extras).map(q => q.von))].map(id => {
@@ -92,7 +96,7 @@ export const GGSBUDGET = (() => {
         .join('')}</div>` +
       `<div class="gg-wb-r"><input type="range" data-vst="strom" data-sb="regler" min="0" max="${max}" step="10" value="${Math.min(max, S.eur)}" aria-label="Budget für Strom"><label><input type="text" inputmode="numeric" data-vst="strom" data-sb="zahl" value="${Math.round(S.eur)}" aria-label="Budget in Euro"> €</label></div>` +
       `<div class="vs-sb-e">${ergebnis(N, nu, St)}</div>` +
-      `<p class="gg-fein">Zum Vergleich: Ein Anschluss ans Netz kostet laut <a href="${R.NETZ.url}" target="_blank" rel="noopener">Preisblatt 2026</a> ${eur(R.NETZ.bis30)} bis 30 Meter und ${eur(R.NETZ.bis50)} bis 50 Meter, dazu kommen Zählerschrank und Elektriker. Ob er im Garten erlaubt wird, sagt nur der Netzbetreiber. Billiger als aus dem Netz wird eigener Strom hier nicht. Er lohnt sich, weil keines da ist.</p>` +
+      `<p class="gg-fein">Zum Vergleich: Ein Anschluss ans Netz kostet laut <a href="${R.NETZ.url}" target="_blank" rel="noopener">Preisblatt 2026</a> ${eur(R.NETZ.bis30)} bis 30 Meter und ${eur(R.NETZ.bis50)} bis 50 Meter, dazu kommen Zählerschrank und Elektriker. Ob er im Garten erlaubt wird, sagt nur der Netzbetreiber. Aus dem Netz kostet eine Kilowattstunde im Schnitt <a href="${R.NETZ.ct.url}" target="_blank" rel="noopener">${de1(R.NETZ.ct.wert)} Cent</a>.</p>` +
       `<p class="gg-fein">Preise vom Dezember 2026, mit Steuer (Annahme: 10 % weniger bis 25 % mehr). Eine Handwerkerstunde ist mit ${R.STUNDE} € angesetzt, ein Meter Leitung im Boden mit ${R.METER} €. Was heute schon da ist, zählt mit.</p></div>`
     );
   }

@@ -32,6 +32,12 @@ export const VSSBUDGET = (() => {
       bis50: 6414,
       url: 'https://www.thueringer-energienetze.com/content/documents/anschluss/ten_preisblatt_nav.pdf',
       stand: '01.01.2026',
+      // what households pay on average, 3500 kWh a year, with tax (page 10, data of 10/2026)
+      ct: {
+        wert: 37.3,
+        stand: '10/2026',
+        url: 'https://www.bdew.de/media/documents/BDEW_Strompreisanalyse_102026_1.pdf',
+      },
     },
     METER = 8, // a metre of line in the ground, an hour of a craftsman, the range of prices: as for the water
     STUNDE = 70,
@@ -390,7 +396,7 @@ export const VSSBUDGET = (() => {
   const SAEGE = { name: 'Tischkreissäge', w: 1800, motor: 'induktion' };
   const FAELLE = [
     { id: 'juli', name: 'Ein normaler Juli', m: 6, tage: 20, art: d => VSWETTER.folge(6)[d % 30] },
-    { id: 'dezember', name: 'Zwei trübe Wochen im Dezember', m: 11, tage: 14, art: () => 'trueb' },
+    { id: 'dezember', name: 'Zwei trübe Wochen im Dezember, jeden Tag da', m: 11, tage: 14, art: () => 'trueb' },
     { id: 'gaeste', name: 'Vier Gäste übers Wochenende', m: 6, tage: 3, art: d => ['sonne', 'misch', 'misch'][d], dazu: 4, wh: 600, von: 17, bis: 24 },
     { id: 'saege', name: 'Ein Samstag in der Werkstatt', m: 9, tage: 1, art: () => 'misch', wh: 3000, von: 9, bis: 17 },
     { id: 'schnee', name: 'Eine Woche Schnee', m: 0, tage: 7, art: d => (d % 3 ? 'misch' : 'trueb'), schnee: true },
