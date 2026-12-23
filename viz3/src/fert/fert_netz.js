@@ -28,7 +28,8 @@ export const FNETZ = (() => {
     const T = new Map();
     let teil = 'fest',
       stoff = 'lack',
-      M = null;
+      M = null,
+      FEIN = 1; // V27c: how much rounder than usual (N.fein(1.6))
     const G = () => {
       const k = teil + ':' + stoff;
       let g = T.get(k);
@@ -87,7 +88,7 @@ export const FNETZ = (() => {
       const g = G(),
         col = farbe(c),
         f =
-          min(x1 - x0, y1 - y0, z1 - z0) < DUENN
+          !o.k && min(x1 - x0, y1 - y0, z1 - z0) < DUENN // (V27c, o.k: seen from near – its edges are broken all the same)
             ? 0
             : min(o.f ?? 0.0025, (x1 - x0) * 0.45, (y1 - y0) * 0.45, (z1 - z0) * 0.45),
         dunkler = o.unten ? hell(col, o.unten) : col,
@@ -148,7 +149,7 @@ export const FNETZ = (() => {
     // … a round one, h over the point c of the axis: from its rim f into the middle m; s: which way it looks
     function scheibe(ax, c, r, h, f, m, s = 1) {
       const g = G(),
-        n = seiten(r),
+        n = Math.ceil(seiten(r) * FEIN),
         W = (u, v, w) => (ax === 'z' ? [u, v, w] : ax === 'x' ? [w, u, v] : [u, w, v]),
         E = Array.from({ length: n }, (_, i) => {
           const w = (i / n) * TAU,
@@ -159,12 +160,33 @@ export const FNETZ = (() => {
         M0 = m ? ecke(g, c[0] + o[0], c[1] + o[1], c[2] + o[2], ...W(0, 0, s), farbe(m)) : E[0];
       for (let i = m ? 0 : 1; i < (m ? n : n - 1); i++) drei(g, M0, E[i], E[(i + 1) % n]);
     }
+    // v27c: a flat face of any convex outline, its corners in order; c: one colour, or one for every corner. It looks to where the order runs counter-clockwise,
+    // or, given a point inside the body, away from that – broken edges on small things, nuts, the flutes of a cutter
+    function flach(P, c, innen) {
+      const g = G(),
+        je = Array.isArray(c) && typeof c[0] !== 'number';
+      let a = 0,
+        b = 0,
+        d = 0;
+      P.forEach((p, i) => {
+        const q = P[(i + 1) % P.length];
+        a += (p[1] - q[1]) * (p[2] + q[2]);
+        b += (p[2] - q[2]) * (p[0] + q[0]);
+        d += (p[0] - q[0]) * (p[1] + q[1]);
+      });
+      const l = hypot(a, b, d);
+      if (l < 1e-13) return;
+      const um = innen && a * (P[0][0] - innen[0]) + b * (P[0][1] - innen[1]) + d * (P[0][2] - innen[2]) < 0,
+        s = (um ? -1 : 1) / l,
+        E = P.map((p, i) => ecke(g, p[0], p[1], p[2], a * s, b * s, d * s, farbe(je ? c[i] : c)));
+      for (let i = 1; i < E.length - 1; i++) drei(g, E[0], E[i], E[i + 1]);
+    }
     // turned about an axis: prof [[r, h] …], every length of it with an edge of its own (o.weich: one smooth skin)
     function dreh(ax, c, prof, col, o = {}) {
       const g = G(),
         von = o.von || 0,
         bis = o.bis || TAU,
-        n = max(3, min(o.seg || 20, Math.ceil((seiten(max(...prof.map(q => q[0]))) * abs(bis - von)) / TAU))),
+        n = max(3, min(o.seg || 20, Math.ceil((seiten(max(...prof.map(q => q[0]))) * FEIN * abs(bis - von)) / TAU))),
         fa = Array.isArray(col) && typeof col[0] !== 'number' ? col.map(farbe) : null,
         f0 = fa ? null : farbe(col),
         A =
@@ -243,7 +265,7 @@ export const FNETZ = (() => {
     function rohr(P, r, col, o = {}) {
       const g = G(),
         n = P.length,
-        seg = min(o.seg || 8, seiten(typeof r === 'function' ? r(0.5, n >> 1) : r));
+        seg = min(o.seg || 8, Math.ceil(seiten(typeof r === 'function' ? r(0.5, n >> 1) : r) * FEIN));
       let X = null,
         vor = null;
       for (let j = 0; j < n; j++) {
@@ -308,6 +330,126 @@ export const FNETZ = (() => {
         );
       }
     }
+    // V27c: a plate with broken edges (f metres), for what one sees from near
+    function tafel(ax, U, h0, h1, col, f = 0.001) {
+      const g = G(),
+        c = farbe(col),
+        W = ax === 'z' ? (u, v, h) => [u, v, h] : ax === 'x' ? (u, v, h) => [h, u, v] : (u, v, h) => [u, h, v],
+        fl = U.reduce((s, q, i) => s + q[0] * U[(i + 1) % U.length][1] - U[(i + 1) % U.length][0] * q[1], 0),
+        L = fl < 0 ? U.slice().reverse() : U,
+        n = L.length,
+        // the outward normal of every side, the corner drawn in by f along both
+        nr = L.map((a, i) => {
+          const b = L[(i + 1) % n],
+            l = hypot(b[0] - a[0], b[1] - a[1]) || 1;
+          return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l];
+        }),
+        I = L.map((p, i) => {
+          const a = nr[(i + n - 1) % n],
+            b = nr[i],
+            k = f / max(0.35, 1 + a[0] * b[0] + a[1] * b[1]);
+          return [p[0] - (a[0] + b[0]) * k, p[1] - (a[1] + b[1]) * k];
+        }),
+        T3 = ohren(L);
+      for (const [h, s] of [
+        [h0, -1],
+        [h1, 1],
+      ]) {
+        const E = I.map(q => ecke(g, ...W(q[0], q[1], h), ...W(0, 0, s), c));
+        for (const [a, b, d] of T3) drei(g, E[a], E[b], E[d]);
+      }
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n,
+          m = nr[i];
+        for (const [A, ha, B, hb, q] of [
+          [I, h0, L, h0 + f, -0.7],
+          [L, h0 + f, L, h1 - f, 0],
+          [L, h1 - f, I, h1, 0.7],
+        ]) {
+          const w = q ? 0.7 : 1,
+            v = W(m[0] * w, m[1] * w, q);
+          vier(
+            g,
+            ecke(g, ...W(...A[i], ha), ...v, c),
+            ecke(g, ...W(...A[j], ha), ...v, c),
+            ecke(g, ...W(...B[j], hb), ...v, c),
+            ecke(g, ...W(...B[i], hb), ...v, c)
+          );
+        }
+      }
+    }
+    // V27c: a plate with one hole: A its outline, B the hole's, as many points each, in the same order seen from the hole's middle; o.oben: only its upper
+    // face, o.nur: without the outer rim, o.innen: the colour inside the hole
+    function ring(ax, A, B, h0, h1, col, o = {}) {
+      const g = G(),
+        c = farbe(col),
+        ci = o.innen ? farbe(o.innen) : c,
+        n = A.length,
+        W = ax === 'z' ? (u, v, h) => [u, v, h] : ax === 'x' ? (u, v, h) => [h, u, v] : (u, v, h) => [u, h, v],
+        mx = B.reduce((s, q) => s + q[0], 0) / n,
+        my = B.reduce((s, q) => s + q[1], 0) / n,
+        rein = q => {
+          const l = hypot(q[0] - mx, q[1] - my) || 1;
+          return W((mx - q[0]) / l, (my - q[1]) / l, 0);
+        };
+      for (const [h, s] of [
+        [h0, -1],
+        [h1, 1],
+      ]) {
+        if (o.oben && s < 0) continue;
+        const E = A.map(q => ecke(g, ...W(q[0], q[1], h), ...W(0, 0, s), c)),
+          F = B.map(q => ecke(g, ...W(q[0], q[1], h), ...W(0, 0, s), c));
+        for (let i = 0; i < n; i++) vier(g, E[i], E[(i + 1) % n], F[(i + 1) % n], F[i]);
+      }
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n,
+          a = A[i],
+          b = A[j],
+          l = hypot(b[0] - a[0], b[1] - a[1]);
+        if (!o.nur && l > 1e-7) {
+          const s = (b[1] - a[1]) * (a[0] - mx) - (b[0] - a[0]) * (a[1] - my) < 0 ? -1 : 1,
+            m = W((s * (b[1] - a[1])) / l, (-s * (b[0] - a[0])) / l, 0);
+          vier(
+            g,
+            ecke(g, ...W(...a, h0), ...m, c),
+            ecke(g, ...W(...b, h0), ...m, c),
+            ecke(g, ...W(...b, h1), ...m, c),
+            ecke(g, ...W(...a, h1), ...m, c)
+          );
+        }
+        vier(
+          g,
+          ecke(g, ...W(...B[i], h0), ...rein(B[i]), ci),
+          ecke(g, ...W(...B[j], h0), ...rein(B[j]), ci),
+          ecke(g, ...W(...B[j], h1), ...rein(B[j]), ci),
+          ecke(g, ...W(...B[i], h1), ...rein(B[i]), ci)
+        );
+      }
+    }
+    // V27c: a mark on a face that looks along an axis (a line of a scale, a seam, a label): two triangles
+    function blatt(ax, u0, u1, v0, v1, h, c, s = 1) {
+      const g = G(),
+        f = farbe(c),
+        W = ax === 'z' ? (u, v, w) => [u, v, w] : ax === 'x' ? (u, v, w) => [w, u, v] : (u, v, w) => [u, w, v],
+        m = W(0, 0, s);
+      vier(
+        g,
+        ecke(g, ...W(u0, v0, h), ...m, f),
+        ecke(g, ...W(u1, v0, h), ...m, f),
+        ecke(g, ...W(u1, v1, h), ...m, f),
+        ecke(g, ...W(u0, v1, h), ...m, f)
+      );
+    }
+    // V27c: four corners in a plane, in order; it looks where they turn anti-clockwise
+    function eck4(a, b, d, e, col) {
+      const g = G(),
+        c = farbe(col),
+        u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
+        v = [e[0] - a[0], e[1] - a[1], e[2] - a[2]],
+        n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]],
+        l = hypot(...n) || 1;
+      vier(g, ...[a, b, d, e].map(q => ecke(g, ...q, n[0] / l, n[1] / l, n[2] / l, c)));
+    }
     // a bar of extruded aluminium: a block with its slots as dark lines on the long sides
     function profil(ax, a0, a1, u, v, bu, bv, col = '#b9bec1', o = {}) {
       const s = stoff,
@@ -365,6 +507,7 @@ export const FNETZ = (() => {
     const A = {
       teil: t => ((teil = t), A),
       stoff: s => ((stoff = s), A),
+      fein: v => ((FEIN = v), A),
       // everything built inside fn stands turned and shifted by m
       mit(m, fn) {
         const alt = M;
@@ -376,10 +519,15 @@ export const FNETZ = (() => {
       quader,
       strich,
       scheibe,
+      flach,
       dreh,
       zyl,
       rohr,
       platte,
+      tafel,
+      ring,
+      blatt,
+      vier: eck4,
       profil,
       schraube,
       T,
@@ -477,6 +625,24 @@ export const FNETZ = (() => {
     }
     return aus;
   }
+  // V27c: a smooth line through the points P, k pieces between two of them – for hoses and cables
+  function linie(P, k = 4) {
+    const R = [];
+    for (let i = 0; i < P.length - 1; i++) {
+      const a = P[max(0, i - 1)],
+        b = P[i],
+        c = P[i + 1],
+        d = P[min(P.length - 1, i + 2)];
+      for (let j = 0; j < k; j++) {
+        const t = j / k,
+          t2 = t * t,
+          t3 = t2 * t;
+        R.push([0, 1, 2].map(q => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t2 + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t3)));
+      }
+    }
+    R.push(P[P.length - 1]);
+    return R;
+  }
   const dreiecke = R => Object.values(R).reduce((s, g) => s + g.idx.length / 3, 0);
   // a rounded rectangle [[x, y] …] about 0, counter-clockwise
   function rund(b, t, r, n = 6) {
@@ -493,5 +659,5 @@ export const FNETZ = (() => {
       }
     return P;
   }
-  return { neu, inK, schneide, dreiecke, rund, ohren, an, um, reihe, lin, hell, mf, zufall };
+  return { neu, inK, schneide, dreiecke, rund, linie, ohren, an, um, reihe, lin, hell, mf, zufall };
 })();
