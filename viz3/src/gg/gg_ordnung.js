@@ -135,7 +135,14 @@ export const GGORD = (() => {
       werkstatt: 'Werkstatt',
       fertigung: 'Fertigung',
     },
-    heute: { gebaeude: 'Gebäude' },
+    // (v27: the trees first – that is what mostly is not right yet)
+    heute: {
+      baeume: 'Bäume von heute',
+      gebaeude: 'Gebäude',
+      kleines: 'Kleines von heute',
+      nachbarn: 'Nachbarn',
+      richtig: 'Richtiggestellt',
+    },
   };
   // the names groups had before (links, „Was ist neu?“, tests) → where their things stand now; a shelf's own first
   const FRUEHER = {
@@ -157,6 +164,7 @@ export const GGORD = (() => {
     'dinge/Kissen und Betten': 'Betten und Stoffe',
     'dinge/Regale und Kisten': 'Regale und Werkzeug',
     'dinge/Werkzeug': 'Regale und Werkzeug',
+    'heute/Hier steht ein Baum': 'Bäume von heute',
   };
   const gruppe = (f, name) => FRUEHER[f + '/' + name] || name || '';
   // a group with fewer cards than this in what is shown (things for outside, or for inside) joins another
@@ -261,7 +269,13 @@ export const GGORD = (() => {
     if (r === 'ideen') return { fach: 'gaerten', gruppe: e.gruppe || '', rang: 0 };
     if (r === 'ecken') return { fach: 'ecken', gruppe: e.gruppe || 'Fertige Ecken', rang: /^v:/.test(id) ? 95 : 0 };
     if (r === 'selbst') return { fach: 'bauten', gruppe: GRUPPE.bauten.selbst, rang: 50 };
-    if (r === 'bestand') return { fach: 'heute', gruppe: e.gruppe || GRUPPE.heute.gebaeude, rang: e.gruppe ? 1 : 0 };
+    if (r === 'bestand') {
+      const f = GGFAM.von(e);
+      if (f) return stelle(f.platz);
+      const n = gruppe('heute', e.gruppe) || GRUPPE.heute.gebaeude,
+        i = Object.values(GRUPPE.heute).indexOf(n);
+      return { fach: 'heute', gruppe: n, rang: i < 0 ? 90 : i };
+    }
     if (r === 'pflanzen') {
       const f = GGFAM.von(e);
       return stelle(
@@ -450,28 +464,51 @@ export const GGORD = (() => {
     return I;
   }
   // where a word is met: 0 the name begins with it, 1 a word of the name does, 2 inside the name, 3 among its keywords, 5 in its sentence, 9 nowhere
-  const trifft = (I, w) => {
-    // (a short word only at the beginning or the end of another: „Weg“ in „Kiesweg“, not in „bewegt“)
-    const in_ = (h, q) => (q.length < 4 ? new RegExp(`(^|[^a-z0-9])${q}|${q}($|[^a-z0-9])`).test(h) : h.includes(q));
+  // (v27-menue: a tool is meant by a word that begins or ends one of its own – „Eiche“ is not „Vergleichen“, „Baum setzen“ not „Hinsetzen“)
+  const trifftWerk = (I, w) => {
     if (I.n.startsWith(w)) return 0;
     if (I.w.some(q => q.startsWith(w))) return 1;
-    if (in_(I.n, w)) return 2;
-    if (in_(I.s, w)) return 3;
-    if (in_(I.t, w)) return 5;
+    if (I.w.some(q => q.endsWith(w)) || (w.length > 4 && I.n.includes(w))) return 2;
+    if (I.s.split(/[^a-z0-9]+/).some(q => q.startsWith(w)) || (w.length > 4 && I.s.includes(w))) return 3;
+    return w.length > 4 && I.t.includes(w) ? 5 : 9;
+  };
+  // (v: the word to look for inside another, when its stem alone is no word – „Eiche“, not „eich“, which is in every „Teich“)
+  const trifft = (I, w, v = w) => {
+    // (a short word only at the beginning or the end of another: „Weg“ in „Kiesweg“, not in „bewegt“)
+    // (v27-menue: inside a word only behind a syllable – „Eiche“ in „Stieleiche“, not in „Teich“; „Eibe“ not in „Schreibtisch“)
+    const in_ = (h, q) =>
+      h.includes(q) &&
+      (q.length < 4
+        ? new RegExp(`(^|[^a-z0-9])${q}|${q}($|[^a-z0-9])`).test(h)
+        : new RegExp(`(^|[^a-z0-9])([a-z0-9]*[aeiouy][a-z0-9]*)?${q}`).test(h));
+    if (I.n.startsWith(w)) return 0;
+    if (I.w.some(q => q.startsWith(w))) return 1;
+    if (in_(I.n, v)) return 2;
+    if (in_(I.s, v)) return 3;
+    if (in_(I.t, v)) return 5;
     return 9;
   };
-  function suche(W, L) {
-    const T = [];
+  function suche(W, L, werk, ganz_, wie) {
+    const T = [],
+      trifft_ = werk ? trifftWerk : trifft,
+      innen = W.map((w, i) => {
+        const v = wie && wie[i];
+        if (werk || !v || v === w || w.length > 4 || L.some(e => kartei(e).w.includes(w))) return w;
+        return v.startsWith(w + 'e') ? w + 'e' : v;
+      });
     L.forEach((e, i) => {
+      // (v27-menue: a card can say what one asks for in so many words when it is meant – „Baum setzen“, „Bestand“, „Nachbar“)
+      if (ganz_ && e.frage && e.frage.some(f => ganz_.startsWith(f) || (ganz_.length > 5 && f.startsWith(ganz_))))
+        return void T.push({ i, p: -1 });
       const I = kartei(e);
       let p = 0;
-      for (const w of W) {
+      for (const [j, w] of W.entries()) {
         // („Klo“, „WC“: a short everyday word that stands on no card is met as a whole word only, not in „Klotz“)
         const ganz = w.length < 4 && AUCH.has(w) && !AUCH.get(w).includes(w);
-        let b = ganz ? (I.w.includes(w) ? 1 : 9) : trifft(I, w);
+        let b = ganz ? (I.w.includes(w) ? 1 : 9) : trifft_(I, w, innen[j]);
         if (b >= 5)
           for (const z of AUCH.get(w) || []) {
-            const t = trifft(I, z);
+            const t = trifft_(I, z);
             if (t < 5) b = Math.min(b, 4 + t / 10);
           }
         if (b === 9) return;
@@ -482,13 +519,14 @@ export const GGORD = (() => {
     return T;
   }
   // q as typed, L cards or tools { name, zeile, text, gruppe, such } → { treffer: [index …] best first, statt: '' or the word that was meant }
-  function finde(q, L) {
-    const W = norm(q)
-      .split(/[^a-z0-9]+/)
-      .filter(Boolean)
-      .map(stamm);
+  // (o.werk: L are tools; genau: a card was asked for in its own words)
+  function finde(q, L, o = {}) {
+    const wie = norm(q)
+        .split(/[^a-z0-9]+/)
+        .filter(Boolean),
+      W = wie.map(stamm);
     if (!W.length) return { treffer: [], statt: '' };
-    let T = suche(W, L),
+    let T = suche(W, L, o.werk, norm(q).trim().replace(/\s+/g, ' '), wie),
       statt = '';
     if (!T.length) {
       // a slip of the finger: the nearest word that stands on a card, or one of the everyday words
@@ -502,7 +540,7 @@ export const GGORD = (() => {
             if (!gross.has(s)) gross.set(s, w);
           }
       const W2 = W.map(w => {
-        if (w.length < 4 || suche([w], L).length) return w;
+        if (w.length < 4 || suche([w], L, o.werk).length) return w;
         const max = w.length > 7 ? 2 : 1;
         let best = '',
           d0 = max + 1;
@@ -515,13 +553,20 @@ export const GGORD = (() => {
         }
         return best || w;
       });
-      T = suche(W2, L);
+      T = suche(W2, L, o.werk);
       if (T.length) statt = W2.map(w => gross.get(w) || w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
     }
     // enough that is really meant: what only says the word somewhere in its sentence stays away
     const gut = T.filter(t => t.p < 5);
     if (gut.length >= 8) T = gut;
-    return { treffer: T.sort((a, b) => Math.floor(a.p) - Math.floor(b.p) || a.i - b.i).map(t => t.i), statt };
+    // (asked for in so many words: beside it only what has the word in its name)
+    if (T.some(t => t.p < 0)) T = T.filter(t => t.p < 3);
+    return {
+      treffer: T.sort((a, b) => Math.floor(a.p) - Math.floor(b.p) || a.i - b.i).map(t => t.i),
+      statt,
+      ...(T.length && { guete: Math.min(...T.map(t => Math.floor(t.p))) }), // (how well the best one is met, as in trifft)
+      ...(T.some(t => t.p < 0) && { genau: true }),
+    };
   }
   // ---------------------------------------------------------------- the window „Werkzeuge“ ----------------------------------------------------------------
   // v26-praxis (Falko, 23.12.2026: „Schön glätten, zusammenführen, Ordnung reinbringen“): ten tools instead of twenty. A tool is one thing, or up to three
