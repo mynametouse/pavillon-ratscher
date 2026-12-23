@@ -1136,7 +1136,7 @@
     "id": "bluete:10",
     "wichtig": 2,
     "titel": "Blüten im Oktober",
-    "satz": "Im Oktober blüht nichts – für Hummeln und Bienen fehlt etwas.",
+    "satz": "Im Oktober blüht an Bäumen, Sträuchern und Beeten nichts. Hummeln und Bienen finden dann zu wenig.",
     "fuellt": [
      {
       "id": "kapuzinerkresse",
@@ -1148,7 +1148,14 @@
      {
       "id": "ringelblume",
       "name": "Ringelblume",
-      "n": 5,
+      "n": 24,
+      "warum": "Blüht im Oktober und verträgt Halbschatten.",
+      "platz": null
+     },
+     {
+      "id": "schafgarbe",
+      "name": "Schafgarbe",
+      "n": 16,
       "warum": "Blüht im Oktober und verträgt Halbschatten.",
       "platz": null
      }
@@ -1189,6 +1196,35 @@
      "johannis1",
      "johannis2",
      "hasel1"
+    ]
+   },
+   {
+    "id": "essen",
+    "wichtig": 2,
+    "titel": "Mehr zu essen",
+    "satz": "In zehn Jahren deckt der Garten 3 % der Energie und 23 % des Vitamin C für zwei. Am meisten bringen Nüsse, Obstbäume und Wurzelgemüse.",
+    "fuellt": [
+     {
+      "id": "walnuss-nr26",
+      "name": "Walnuss ‚Nr. 26 (Geisenheim)‘",
+      "n": 1,
+      "warum": "Eine ausgewachsene Walnuss bringt rund 30 kg Nüsse im Jahr: Energie für zwei Menschen für 17 Tage, bei wenig Arbeit.",
+      "platz": null
+     },
+     {
+      "id": "kartoffel",
+      "name": "Kartoffel",
+      "n": 24,
+      "warum": "10 m² Kartoffeln (40 Pflanzen) geben rund 36 kg: Energie für zwei Menschen für 5 Tage, und sie lagern 6 Monate.",
+      "platz": null
+     },
+     {
+      "id": "bau:pf-huehner",
+      "name": "Hühnerstall",
+      "n": 1,
+      "warum": "Vier Hühner legen rund 950 Eier im Jahr: 16 % des Eiweißes für zwei Menschen. Rund 180 kg Futter muss man zukaufen.",
+      "platz": null
+     }
     ]
    },
    {
@@ -1933,9 +1969,9 @@
    ],
    "mehr": [
     {
-     "id": "hasel",
-     "satz": "Drei Sträucher Haselnuss bringen ausgewachsen rund 11 kg Nüsse im Jahr: Energie für zwei Menschen für 6 Tage, bei wenig Arbeit.",
-     "n": 3
+     "id": "walnuss-nr26",
+     "satz": "Eine ausgewachsene Walnuss bringt rund 30 kg Nüsse im Jahr: Energie für zwei Menschen für 17 Tage, bei wenig Arbeit.",
+     "n": 1
     },
     {
      "id": "kartoffel",
@@ -2236,7 +2272,7 @@
      "luecke": "stickstoff"
     },
     {
-     "satz": "Im Oktober blüht nichts – für Hummeln und Bienen fehlt etwas.",
+     "satz": "Im Oktober blüht an Bäumen, Sträuchern und Beeten nichts. Hummeln und Bienen finden dann zu wenig.",
      "keys": [],
      "luecke": "bluete:10"
     }
@@ -2266,8 +2302,8 @@
  },
  "platz": {
   "x": 3.5,
-  "y": -6.5,
-  "sonne_h": 12.7,
-  "satz": "12½ Stunden Sonne im Juni, in zehn Jahren noch 7½ Stunden, Platz bis ausgewachsen, nah genug für den Apfel und den Grünkohl."
+  "y": -4.5,
+  "sonne_h": 13.3,
+  "satz": "13½ Stunden Sonne im Juni, Platz bis ausgewachsen, nah genug für den Apfel und den Grünkohl."
  }
 }

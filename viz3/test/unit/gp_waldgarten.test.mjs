@@ -509,7 +509,7 @@ test('Lücken: jede sagt einen ganzen Satz und hat etwas, das sie füllt; das Wi
     assert.ok(l.fuellt.length >= 1 && l.fuellt.length <= 3, l.id);
     assert.match(l.satz, /[.!]$/, l.id);
     for (const f of l.fuellt) {
-      assert.ok(f.platz === null && f.n >= 1 && f.name && /^[A-ZÄÖÜ].*\.$/.test(f.warum), JSON.stringify(f));
+      assert.ok(f.platz === null && f.n >= 1 && f.name && /^[A-ZÄÖÜ0-9].*\.$/.test(f.warum), JSON.stringify(f));
       assert.ok(/^(bau|ding):/.test(f.id) || D.db.byId.has(f.id), f.id);
     }
   }

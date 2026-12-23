@@ -56,7 +56,9 @@ export const GPWALDTIERE = (() => {
     H.hoehle = false;
     H.nistkasten = n.nist ? ['Nistkasten', 'ein Nistkasten'] : false;
     H.totholz =
-      n.holz || Z.X.some(e => /ufer-wurzel|hohlstamm|holzhausen/.test(e.typ)) ? ['altes Holz', 'altes Holz'] : false;
+      n.holz || Z.X.some(e => /ufer-wurzel|hohlstamm|holzhausen/.test(e.typ) || e.o.hecke === 'benjes')
+        ? ['altes Holz', 'altes Holz']
+        : false;
     H.laub = n.laub ? ['Laubhaufen', 'ein Laubhaufen'] : false;
     // (what earthworms live on: the leaves under any tree)
     H.streu =

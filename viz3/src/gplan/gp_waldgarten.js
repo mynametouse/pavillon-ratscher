@@ -1220,7 +1220,7 @@ export const GPWALD = (() => {
         );
     }
     const lu = [];
-    for (let m = 2; m <= 9; m++) if (mo[m].wert < 1.5) lu.push(m + 1);
+    for (let m = 2; m <= 9; m++) if (mo[m].wert < LU.SOLL) lu.push(m + 1);
     return {
       monate: mo.map(z => ({
         wert: r1(z.wert),
@@ -1460,7 +1460,7 @@ export const GPWALD = (() => {
     delete rest.je;
     return Object.assign({ jahr: t }, rest, {
       verlauf,
-      mehr: LU.mehr(Z, E),
+      mehr: LU.mehr(Z),
       vorsicht: Z.vorsicht || (Z.vorsicht = vorsicht(Z)),
       satz: essSatz(E, t),
     });
@@ -1701,7 +1701,7 @@ export const GPWALD = (() => {
       teile: raus,
     };
   }
-  const inn = { N, jahrgang, stand, essenVon, paare, schichten, linse, voll, erntet, inP, traegt };
+  const inn = { N, jahrgang, stand, essenVon, paare, schichten, linse, voll, erntet, inP, traegt, mitte };
   return {
     daten,
     rechne,
