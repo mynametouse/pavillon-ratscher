@@ -23,6 +23,7 @@ import { GGTBKAM } from './gg_tagebuch_kamera.js';
 import { GGTBREIN as R } from './gg_tagebuch_rein.js';
 import { GGTBDATEI } from './gg_tagebuch_datei.js';
 import { GGTBSPEICHER } from './gg_tagebuch_speicher.js';
+import { GGTBHEFT } from './gg_tagebuch_heft.js';
 import { GGTBBLICK } from './gg_tagebuch_blick.js';
 export const GGTAGEBUCH = (() => {
   const L = GGTBSPEICHER.mach();
@@ -276,6 +277,7 @@ export const GGTAGEBUCH = (() => {
       );
     if (!B.length) return [];
     B.sort((a, b) => (a.tag + a.zeit < b.tag + b.zeit ? -1 : 1));
+    await sichere(); // (what was typed meanwhile)
     const ziel = o.id ? L.eintrag(o.id) : U.edit ? L.eintrag(U.edit.id) : null,
       sp = o.sp || null,
       kam = sp && L.standpunkt(sp) ? L.standpunkt(sp).kam : null,
@@ -366,7 +368,7 @@ export const GGTAGEBUCH = (() => {
   function schreibeAn(id, neu, zeitVon) {
     const e = L.eintrag(id);
     if (!e) return;
-    U.edit = { id, neu: !!neu, alt: JSON.parse(JSON.stringify(e)), zeitVon: zeitVon || '', zeitHand: false };
+    U.edit = { id, neu: !!neu, alt: JSON.parse(JSON.stringify(e)), zeitVon: zeitVon || '', zeitHand: false, raus: [] };
     U.seite = 'blatt';
     U.id = id;
   }
@@ -416,6 +418,7 @@ export const GGTAGEBUCH = (() => {
     if (!E) return;
     await sichere();
     U.edit = null;
+    if (E.raus.length) await schreibe({ ohne: E.raus });
     const e = L.eintrag(E.id);
     if (e && istLeer(e)) {
       await schreibe({ eintraege: [{ ...e, weg: Date.now(), geaendert: Date.now() }] });
@@ -607,6 +610,55 @@ export const GGTAGEBUCH = (() => {
         richte(F[k].eid, F[k].i);
       },
     });
+  }
+
+  // ---------------- on paper ----------------
+  // a window on the click (a browser allows it only then); the pictures of the model for the standpoints are drawn now, one at a time
+  async function drucke() {
+    const w = window.open('', '_blank');
+    if (!w) return sage('Der Browser hat das Fenster blockiert. Erlaube es für diese Seite, dann geht der Druck.');
+    const schreib = h => {
+      w.document.open();
+      w.document.write(h);
+      w.document.close();
+    };
+    safe(() =>
+      schreib(
+        '<!doctype html><meta charset="utf-8"><title>Bautagebuch</title><p style="font:17px Georgia,serif;margin:20vh auto;text-align:center">Das Heft wird gesetzt …</p>'
+      )
+    );
+    try {
+      await sichere();
+      const S = SP(),
+        H = GGTBHEFT.plane({ eintraege: alle(), standpunkte: S, plan: plan() }),
+        B = new Map(),
+        soll = new Map();
+      for (const id of H.bilder) {
+        const b = await L.bild(id);
+        if (b) B.set(id, URL.createObjectURL(b)); // (its own: the book lets go of its large pictures after a while)
+      }
+      for (const s of S.filter(q => q.R.length > 1)) {
+        const f = s.R[0].f,
+          u = safe(() => GGTBBLICK.modellbild(f.kam ? zurWelt(f.kam) : s.kam, f.w / f.h), '');
+        if (u) soll.set(s.id, u);
+        await new Promise(r => setTimeout(r, 30));
+      }
+      if (w.closed) return;
+      schreib(GGTBHEFT.html(H, id => B.get(id) || '', { soll, leiste: true }));
+      w.document.addEventListener('click', ev => {
+        if (ev.target && ev.target.closest && ev.target.closest('[data-heft]')) w.print();
+      });
+      U.heft = {
+        n: H.blaetter.length,
+        bilder: B.size,
+        soll: soll.size,
+        html: w.document.documentElement.outerHTML.length,
+      };
+      w.addEventListener('pagehide', () => B.forEach(u => URL.revokeObjectURL(u)));
+    } catch (e) {
+      console.warn('gg_tagebuch', e);
+      sage('Das Heft ist nicht fertig geworden. Bitte noch einmal versuchen.');
+    }
   }
 
   // ---------------- the file ----------------
@@ -811,7 +863,7 @@ export const GGTAGEBUCH = (() => {
               `<button type="button" data-tb-seite="${k}" aria-pressed="${U.seite === k}"${A.length || k === 'blatt' ? '' : ' disabled'}>${n}</button>`
           )
           .join('') +
-        `</span><span class="gg-sp"></span><button type="button" class="gg-tb-l" data-tb="raus"${A.length ? '' : ' disabled'} title="Alles in einer Datei sichern: Fotos und Texte">${ic('raus', 14)}Sichern</button><button type="button" class="gg-tb-l" data-tb="rein" title="Eine gesicherte Datei laden">${ic('rein', 14)}Laden</button>` +
+        `</span><span class="gg-sp"></span><button type="button" class="gg-tb-l" data-tb="druck"${A.length ? '' : ' disabled'} title="Als Heft auf A4 drucken oder als PDF sichern">${ic('druck', 14)}Drucken</button><button type="button" class="gg-tb-l" data-tb="raus"${A.length ? '' : ' disabled'} title="Alles in einer Datei sichern: Fotos und Texte">${ic('raus', 14)}Sichern</button><button type="button" class="gg-tb-l" data-tb="rein" title="Eine gesicherte Datei laden">${ic('rein', 14)}Laden</button>` +
         `<button type="button" class="gg-tb-b" data-tb="neu">${ic('plus', 14)}Neue Seite</button><button type="button" class="gg-tb-x" data-tb="zu" aria-label="Schließen" title="Schließen (Esc)">${ic('x', 16)}</button>`
     );
     const W = warnung();
@@ -1124,9 +1176,9 @@ export const GGTAGEBUCH = (() => {
       const e = jetzt(U.id);
       if (!e) return;
       U.warte = null;
+      if (U.edit) U.edit.raus.push(D.tbFweg); // (its picture goes when the page is finished: „verwerfen“ brings it back)
       await schreibe({
         eintraege: [R.eintrag({ ...e, fotos: e.fotos.filter(f => f.id !== D.tbFweg), geaendert: Date.now() })],
-        ohne: [D.tbFweg],
       });
       U.foto = 0;
       return render();
@@ -1153,6 +1205,7 @@ export const GGTAGEBUCH = (() => {
     else if (a === 'fertig') fertig();
     else if (a === 'verwirf') verwirf();
     else if (a === 'richte') richte(U.id, U.foto);
+    else if (a === 'druck') drucke();
     else if (a === 'raus') dateiRaus();
     else if (a === 'rein') dateiWahl();
     else if (a === 'nochmal') {
@@ -1376,6 +1429,7 @@ export const GGTAGEBUCH = (() => {
     alle,
     plan,
     fuerBau,
+    drucke,
     dateiRaus,
     dateiRein,
     zurWelt,

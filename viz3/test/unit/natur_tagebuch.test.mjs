@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { GGTBREIN as R } from '../../src/gg/gg_tagebuch_rein.js';
 import { GGTBDATEI as D } from '../../src/gg/gg_tagebuch_datei.js';
 import { GGTBSPEICHER } from '../../src/gg/gg_tagebuch_speicher.js';
+import { GGTBHEFT as H } from '../../src/gg/gg_tagebuch_heft.js';
 
 const KAM = { x: 3, y: -12, z: 1.6, yaw: 320, pitch: -3, roll: 0.5, fov: 53 };
 const foto = (id, sp, o = {}) => ({ id, w: 1600, h: 1200, b35: 26, sp, kam: sp ? KAM : null, zeit: '', ...o });
@@ -457,6 +458,7 @@ function falscheIDB({ platz = 1e9, weg = false } = {}) {
           };
           t.objectStore = n => ({
             getAll: () => anfrage(() => [...lager[n].values()]),
+            getAllKeys: () => anfrage(() => [...lager[n].keys()]),
             get: k => anfrage(() => lager[n].get(k)),
             put: v => anfrage(() => lager[n].set(v.id, v), true),
             delete: k => anfrage(() => lager[n].delete(k), true),
@@ -555,4 +557,87 @@ test('thrown away: it is kept for 30 days, then its photos go too', async () => 
   assert.equal(C.eintraege().length, 0);
   await new Promise(r => setTimeout(r, 20));
   assert.equal(idb.lager.eintraege.size + idb.lager.bilder.size, 0);
+});
+
+test('a photo that belongs to no page any more goes after two days, not before', async () => {
+  const idb = falscheIDB(),
+    T = 1.8e12,
+    alt = R.neueId('f', T - 3 * 864e5, 0.5),
+    neu = R.neueId('f', T - 3600e3, 0.5),
+    da = R.neueId('f', T - 90 * 864e5, 0.5);
+  for (const id of [alt, neu, da]) idb.lager.bilder.set(id, { id, blob: bild(1), klein: null });
+  const x = e('e001', '2026-05-09', { fotos: [foto(da, null)] });
+  idb.lager.eintraege.set(x.id, x);
+  const A = GGTBSPEICHER.mach({ idb });
+  await A.oeffne(T);
+  await new Promise(r => setTimeout(r, 40));
+  assert.deepEqual([...idb.lager.bilder.keys()].sort(), [neu, da].sort());
+});
+
+// ---------------- the booklet ----------------
+test('a long text goes on to the next sheet: nothing lost, nothing over the edge', () => {
+  const satz = 'Heute haben wir die Balken aufgelegt und jeden einzeln mit der Wasserwaage geprüft. ',
+    t = (satz.repeat(30) + '\n\n' + satz.repeat(9) + '\nEnde ohne Punkt').trim();
+  for (const [h0, h] of [
+    [12, 41],
+    [3, 20],
+    [41, 41],
+    [1, 10],
+  ]) {
+    const L = H.umbrich(t, 80, h0, h);
+    L.forEach((q, i) => assert.ok(H.zeilen(q, 80) <= (i ? h : h0), `${i}: ${H.zeilen(q, 80)}`));
+    assert.equal(L.join(' ').replace(/\s+/g, ' ').trim(), t.replace(/\s+/g, ' '));
+  }
+  assert.deepEqual(H.umbrich('', 80, 5, 40), []);
+  assert.equal(H.umbrich('x'.repeat(9000), 80, 5, 40).join('').length, 9000); // one endless word
+});
+
+test('the booklet: a cover, a sheet per day with a photo, days without one together, the row of a standpoint, the sums', () => {
+  const plan = [
+      {
+        art: 'bau',
+        id: 3,
+        typ: 'laube',
+        name: 'Gartenlaube',
+        x: 5,
+        y: -20,
+        entw: 'A',
+        std: 96,
+        alles: 1840,
+        eigen: 960,
+      },
+    ],
+    bau = { art: 'bau', id: 3, typ: 'laube', name: 'Laube <alt>', x: 5, y: -20, entw: 'A' },
+    L = [
+      e('e001', '2026-05-09', {
+        titel: 'Fundament & Kies',
+        text: 'Kurz.',
+        stunden: 6,
+        kosten: 80,
+        bau,
+        fotos: [foto('f001', 's001'), foto('f0b1', null)],
+      }),
+      e('e002', '2026-05-12', { text: 'Nur Worte.', stunden: 1 }),
+      e('e003', '2026-05-13', { text: 'Wieder nur Worte.' }),
+      e('e004', '2026-07-18', { text: 'Wort '.repeat(900), fotos: [foto('f004', 's001')] }),
+      e('e005', '2026-10-04', { fotos: [foto('f005', null, { w: 1200, h: 1600 })] }),
+    ],
+    P = H.plane({ eintraege: L, standpunkte: [{ id: 's001', name: 'Am Tor', R: R.reihe(L, 's001') }], plan });
+  assert.deepEqual(
+    P.blaetter.map(b => b.art),
+    ['titel', 'tag', 'worte', 'tag', 'weiter', 'tag', 'reihe', 'summe']
+  );
+  assert.deepEqual([...P.bilder].sort(), ['f001', 'f004', 'f005', 'f0b1']);
+  assert.equal(P.blaetter[0].bild.id, 'f004'); // the newest upright one is left: the cover takes a broad one
+  assert.equal(P.blaetter[2].L.length, 2);
+  assert.ok(P.blaetter[5].bild.hoch <= 122 && P.blaetter[5].bild.hoch * 0.75 <= 178);
+  assert.deepEqual(
+    P.blaetter[6].L.map(q => q.wort),
+    ['Mai', 'Juli', 'So soll es werden']
+  );
+  const h = H.html(P, id => 'blob:' + id, { soll: new Map([['s001', 'blob:soll']]), leiste: true });
+  assert.ok(h.includes('Fundament &amp; Kies') && h.includes('Gartenlaube') && !h.includes('<alt>'));
+  assert.ok(h.includes('blob:soll') && h.includes('Mai bis Oktober 2026') && h.includes('1.840 €'));
+  assert.equal((h.match(/<section class="b /g) || []).length, 8);
+  assert.deepEqual(H.plane({ eintraege: [], standpunkte: [], plan }).blaetter, []);
 });

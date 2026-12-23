@@ -126,20 +126,18 @@ export const GGTBSPEICHER = (() => {
       }
       return { art: S.art, grund: S.grund };
     }
-    // thrown away more than 30 days ago: now for good
+    // thrown away more than 30 days ago: now for good; and photos that belong to no page any more (taken out of a page, the browser closed before the
+    // page was finished) once they are two days old – an id carries the moment it was made (GGTBREIN.neueId)
     async function leereKorb(jetzt) {
       const E = [...S.E.values()].filter(e => e.weg && jetzt - e.weg > FRIST),
         P = [...S.P.values()].filter(p => p.weg && jetzt - p.weg > FRIST);
-      if (!E.length && !P.length) return;
       for (const e of E) S.E.delete(e.id);
       for (const p of P) S.P.delete(p.id);
-      await buche({
-        ohne: {
-          eintraege: E.map(e => e.id),
-          standpunkte: P.map(p => p.id),
-          bilder: E.flatMap(e => e.fotos.map(f => f.id)),
-        },
-      });
+      const da = new Set([...S.E.values()].flatMap(e => e.fotos.map(f => f.id))),
+        alle = await frage('bilder', s => s.getAllKeys()),
+        lose = alle.filter(k => !da.has(k) && !(jetzt - parseInt(String(k).slice(1, 9), 36) < 2 * 864e5));
+      if (!E.length && !P.length && !lose.length) return;
+      await buche({ ohne: { eintraege: E.map(e => e.id), standpunkte: P.map(p => p.id), bilder: lose } });
     }
     async function schreibe(W) {
       for (const e of W.eintraege || []) {

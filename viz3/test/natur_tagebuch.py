@@ -3,7 +3,7 @@
 # a camera's notes put in by hand: time, lens – and a place, which must never turn up anywhere). With the real mouse and real files:
 #   an empty book · a photo chosen: day and lens read, reduced to 1600 px, no notes left in it · a page written, read, turned · the place found with two
 #   spots in the photo and the same two in the model · the next photos „from here“ · slider, blend, time-lapse, „so soll es werden“ · standpoints, hours
-#   and costs beside the plan · the file out (opened with Python's zipfile) and in · the camera points in the garden · a full store: said, nothing lost ·
+#   and costs beside the plan · the booklet on A4 (heft.pdf) · the file out (opened with Python's zipfile) and in · the camera points in the garden · a full store: said, nothing lost ·
 #   nothing leaves the browser · the frame's keys stay away · everything as before afterwards.
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9221 --serve natur_tagebuch
 # Pictures in out/natur_tagebuch/.
@@ -210,6 +210,18 @@ with lib.browser() as b:
         ck('hours and costs per building beside the plan', len(h) == 1 and h[0]['stunden'] == 33 and abs(h[0]['kosten'] - 1227.7) < 0.01 and h[0]['plan']['std'] > 0 and '33' in t and '1.227,70' in t, json.dumps(s['ges']) + json.dumps(h)[:400])
         druck('#ggtb [data-tb-seite="blatt"]'); warte("GGTAGEBUCH.U.seite === 'blatt'"); a = E("GGTAGEBUCH.U.id"); pg.keyboard.press('ArrowLeft'); steps(1); time.sleep(0.4); ck('the arrow keys turn the pages', E("GGTAGEBUCH.U.id") != a, '')
 
+    def heft():
+        # the booklet: a window with A4 sheets, as a PDF to look at; nothing runs over a sheet
+        with pg.expect_popup(timeout=30000) as po: druck('#ggtb [data-tb="druck"]')
+        w = po.value
+        for _ in range(200):
+            steps(1); time.sleep(0.2)
+            if w.evaluate("!!document.querySelector('section.b.titel') && [...document.images].every(m => m.complete && m.naturalWidth > 0)"): break
+        z = json.loads(w.evaluate("JSON.stringify({ art: [...document.querySelectorAll('section.b')].map(b => b.className), ueber: [...document.querySelectorAll('section.b')].map(b => b.scrollHeight - b.clientHeight), img: document.images.length, titel: document.body.innerText.slice(0, 300) })"))
+        ck('the booklet: cover, a sheet per day, the row of the standpoint with „so soll es werden“, the sums', z['art'][0] == 'b titel' and 'b reihe' in z['art'] and 'b summe' in z['art'] and 'Mai bis Oktober 2026' in z['titel'] and J("GGTAGEBUCH.U.heft.soll") == 1, json.dumps(z, ensure_ascii=False)[:500])
+        ck('nothing runs over the edge of a sheet', max(z['ueber']) <= 1, json.dumps(z['ueber'])); w.pdf(path=os.path.join(OUT, 'heft.pdf'), prefer_css_page_size=True, print_background=True); print('heft.pdf', os.path.getsize(os.path.join(OUT, 'heft.pdf')) // 1024, 'kB', flush=True); w.close()
+        ck('the garden behind is as it was', J("[GAME.P.mode, GAME.P.tgt, GGANSICHT.vorherAn, GGTBBLICK.an]") == [Z['vor']['mode'], Z['vor']['tgt'], False, False], '')
+
     def datei():
         with pg.expect_download(timeout=60000) as dl: druck('#ggtb [data-tb="raus"]')
         p = os.path.join(OUT, dl.value.suggested_filename); dl.value.save_as(p); Z['zip'] = open(p, 'rb').read(); z = zipfile.ZipFile(io.BytesIO(Z['zip'])); n = z.namelist(); j = json.loads(z.read('tagebuch.json')); B = [q for q in n if q.startswith('bilder/')]
@@ -240,6 +252,6 @@ with lib.browser() as b:
         ck('no shader program more than before', E("GAME.R.info.programs.length") <= Z['vor']['n'] + 2, str([Z['vor']['n'], E("GAME.R.info.programs.length")]))
 
     teil('szene', szene)
-    for name, f in (('leer', leer), ('schreiben', schreiben), ('finden', finden), ('spaeter', spaeter), ('vergleichen', vergleichen), ('seiten', seiten), ('datei', datei), ('voll', voll), ('garten', garten)): teil(name, f)
+    for name, f in (('leer', leer), ('schreiben', schreiben), ('finden', finden), ('spaeter', spaeter), ('vergleichen', vergleichen), ('seiten', seiten), ('heft', heft), ('datei', datei), ('voll', voll), ('garten', garten)): teil(name, f)
     ck('nothing left this browser: no request to anywhere else, none that carries something', not fremd, json.dumps(fremd[:5]))
     pg.close(); ck.errors(errs); ck.done()

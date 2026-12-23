@@ -18,6 +18,7 @@ import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { STREAM } from '../garden/stream_geo.js';
+import { sunFollow } from '../garden/env.js';
 import { P } from '../game/walkable.js';
 import { CAMSET, FAR0 } from '../game/camera.js';
 import { CLOCK } from '../time/clock.js';
@@ -403,6 +404,59 @@ export const GGTBBLICK = (() => {
     }
     markDirty(true);
     return true;
+  }
+
+  // the model as this camera sees it, with the draft: one frame, the camera and everything else back in the same task (as gg/gg_heft.js does) → data URL
+  function modellbild(k, a, breit = 1200) {
+    const G = window.GAME;
+    if (!G || !G.shot || S.an) return '';
+    const alt = { mode: P.mode, tgt: P.tgt.slice(), r: P.r, fn: CAMSET.fn, k: S.k, rr: S.r, a: S.a },
+      cv = G.R.domElement,
+      H = Math.max(1, stage.clientHeight),
+      h = Math.min(H, stage.clientWidth / a),
+      mass = cv.height / H,
+      war = !!(window.GGANSICHT && window.GGANSICHT.vorherAn);
+    try {
+      vorher(false);
+      S.an = true;
+      S.r = { x: 0, y: 0, w: h * a, h };
+      S.a = a;
+      CAMSET.fn = kamera;
+      P.mode = 'orbit';
+      setze(k);
+      sunFollow(P.tgt[0], P.tgt[1]);
+      markDirty(true);
+      G.shot();
+      const c = document.createElement('canvas'),
+        w = Math.min(breit, Math.round(h * a * mass));
+      c.width = w;
+      c.height = Math.round(w / a);
+      const x = c.getContext('2d');
+      x.imageSmoothingQuality = 'high';
+      x.drawImage(
+        cv,
+        (cv.width - h * a * mass) / 2,
+        (cv.height - h * mass) / 2,
+        h * a * mass,
+        h * mass,
+        0,
+        0,
+        c.width,
+        c.height
+      );
+      return c.toDataURL('image/jpeg', 0.88);
+    } finally {
+      S.an = false;
+      CAMSET.fn = alt.fn;
+      S.k = alt.k;
+      S.r = alt.rr;
+      S.a = alt.a;
+      P.mode = alt.mode;
+      P.tgt = alt.tgt;
+      P.r = alt.r;
+      vorher(war);
+      markDirty(true);
+    }
   }
 
   // ---------------- the page ----------------
@@ -1380,6 +1434,7 @@ export const GGTBBLICK = (() => {
   return {
     finden,
     vergleich,
+    modellbild,
     zu: () => ende(),
     taste,
     treffer,
