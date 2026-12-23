@@ -35,7 +35,8 @@ HELF = """window.MA = {
   info(id) { const L = GB3D.LIVE.get(id), M = []; let tris = 0; L.group.traverse(m => { if (m.isMesh && m.userData.gbau) { const g = m.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3; tris += n; M.push((m.material.name || m.material.type) + ' ' + n + (m.castShadow ? ' S' : '')); } });
     const b = new THREE.Box3(); L.group.traverse(m => { if (m.isMesh && m.userData.gbau && !/klar/.test(m.material.name || '')) b.expandByObject(m); }); const s = b.getSize(new THREE.Vector3());
     return { tris, M, gross: [s.x, s.y, s.z].map(v => +v.toFixed(2)), h: +L.B.o.h, name: L.B.facts.name, echt: L.group.children.filter(c => c.userData && c.userData.echt).length }; },
-  zahl() { GAME.step(0.02); GAME.shot(); const R = GAME.R.info; return { calls: R.render.calls, tris: R.render.triangles, progs: (R.programs || []).length }; },
+  // everything one picture draws, all passes and the shadow map
+  zahl() { GAME.step(0.02); const R = GAME.R.info; R.autoReset = false; R.reset(); DIRTY.shadow = true; DIRTY.frame = true; GAME.shot(); const q = { calls: R.render.calls, tris: R.render.triangles, progs: (R.programs || []).length }; R.autoReset = true; return q; },
 }; 0"""
 
 # the whole workshop: (type, x, y, front looks to 0 … 360 as turned from the row, choices)
@@ -158,7 +159,7 @@ def main():
                     E(f"GB3D.LIVE.get({i}) && (GB3D.LIVE.get({i}).group.visible = true)")
                 steps(6)
                 print('WORKSHOP', json.dumps({'ohne': ohne, 'mit': mit, 'ausgeblendet': ohne2, 'dinge': len(ids)}), flush=True)
-                ck('a whole workshop costs few draw calls', mit['calls'] - ohne2['calls'] <= 40, [mit['calls'], ohne2['calls']])
+                ck('a whole workshop costs few draw calls', 0 < mit['calls'] - ohne2['calls'] <= 90, [mit['calls'], ohne2['calls']])
                 bild('w_links', X - 2.6 * math.cos(a), Y + 2.6 * math.sin(a), GZ + 0.8, A - 34, 10, 6.4, 52)
                 bild('w_rechts', X + 3.0 * math.cos(a), Y - 3.0 * math.sin(a), GZ + 0.8, A + 32, 11, 6.4, 52)
                 bild('w_oben', X, Y, GZ + 0.3, A, 58, 14, 46)
