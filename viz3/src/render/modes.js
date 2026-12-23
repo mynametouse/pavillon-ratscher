@@ -102,7 +102,9 @@ export function adaptExposure(dt, snap, pos) {
   const ins = pos
     ? houseAt(pos[0], pos[1], pos[2])
     : typeof LATE.P !== 'undefined' && LATE.P.mode === 'walk' && houseAt(LATE.P.x, LATE.P.y, LATE.P.feet);
-  const want = ins ? M.expIn || 1 : 1;
+  // natur-haus1: and in the rooms of the garden's houses (garden/details_haus1_licht.js)
+  const q = pos || (typeof LATE.P !== 'undefined' && LATE.P.mode === 'walk' ? [LATE.P.x, LATE.P.y, LATE.P.feet] : null);
+  const want = ins ? M.expIn || 1 : q && window.FENSTERLICHT ? window.FENSTERLICHT.auge(...q, M.expIn || 1) : 1;
   if (snap || Math.abs(ADAPT.k - want) < 0.004) ADAPT.k = want;
   else {
     ADAPT.k += (want - ADAPT.k) * Math.min(1, dt * 1.6);
