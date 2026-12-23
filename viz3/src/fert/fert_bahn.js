@@ -105,6 +105,7 @@ export const FBAHN = (() => {
   // lanes along the board, from the right to the left (there stands the length sensor one comes from), the next pass the same way back
   function planen(B, z0, zs, wz) {
     const P = [],
+      L = [],
       yb = B.b / 2 + 2 - wz.r,
       n = max(2, ceil((2 * yb) / wz.ae - 1e-6) + 1),
       xh = -B.l / 2 - HINTEN,
@@ -121,6 +122,7 @@ export const FBAHN = (() => {
       }
       for (let i = 0; i < n; i++) {
         const y = s * (yb - (2 * yb * i) / (n - 1));
+        L.push(P.length);
         if (i) P.push([hinten ? xh : xv, y, z, wz.vf, 1, '', holz]);
         hinten = !hinten;
         P.push([hinten ? xh : xv, y, z, wz.vf, 1, '', holz]);
@@ -129,10 +131,11 @@ export const FBAHN = (() => {
     });
     const e = P[P.length - 1];
     P.push([e[0], e[1], H, EIL, 0, '', holz]);
-    return P;
+    return Object.assign(P, { runden: L, zuege: zs.length });
   }
   function rille(B, oben, wz) {
     const P = [],
+      L = [],
       U = FBRETT.umriss(B.l - 2 * B.ra, B.b - 2 * B.ra, max(10, B.ecke + 6 - B.ra), 0, 7),
       n = max(2, ceil(B.rt / wz.ap)),
       H = hoch(B);
@@ -142,6 +145,7 @@ export const FBAHN = (() => {
     for (let k = 1; k <= n + 1; k++) {
       const t = min(B.rt, (B.rt * k) / n);
       let weg = 0;
+      if (k <= n) L.push(P.length);
       for (let i = 1; i < U.length; i++) {
         weg += hypot(U[i][0] - U[i - 1][0], U[i][1] - U[i - 1][1]);
         P.push([U[i][0], U[i][1], oben - (weg > 60 ? t : vor + ((t - vor) * weg) / 60), wz.vf, 1]);
@@ -151,24 +155,26 @@ export const FBAHN = (() => {
     }
     const e = P[P.length - 1];
     P.push([e[0], e[1], H, EIL, 0]);
-    return P;
+    return Object.assign(P, { runden: L });
   }
   // round the outside, clockwise seen from above: the cutter runs with the feed, the edge stays clean. It comes and goes at the right, where there is room.
   // Z: [[how far the axis stands outside the outline (negative: over the board), height of the tip] …]
   function aussen(B, Z, v) {
     const P = [],
+      L = [],
       H = hoch(B),
       an = B.b / 2 + 32;
     Z.forEach(([e, z], k) => {
       const U = FBRETT.umriss(B.l, B.b, B.ecke, e, 7).reverse();
       if (!k) P.push([U[0][0] - 24, an, H, EIL, 0]);
+      L.push(P.length);
       P.push([U[0][0] - 24, an, z, k ? EIL : TAUCH, 0]);
       for (const q of U) P.push([q[0], q[1], z, v, 1]);
       P.push([U[0][0] + 24, an, z, v, 0]);
     });
     const q = P[P.length - 1];
     P.push([q[0], q[1], H, EIL, 0]);
-    return P;
+    return Object.assign(P, { runden: L });
   }
   // a bevel of the height `tief` at the upper edge of what lies at h: rounds that take about the same amount of wood each (it grows with the square of the depth),
   // the last one a shaving. Where the bevel is wider than the cutter's edge it is cut in two tracks along the same slope, the upper one first
@@ -332,6 +338,8 @@ export const FBAHN = (() => {
       dazu(
         Object.assign(
           { art: 'bahn', id, seite, platz: seite === 'A' ? 0 : 1, wz: w, P: Q, T: t, t: t[t.length - 1], text },
+          // where a new lane, a new round begins, and how many passes over the face there are: for the strip
+          P.runden && { runden: P.runden.map(i => i + 2), zuege: P.zuege || 1 },
           x
         )
       );
