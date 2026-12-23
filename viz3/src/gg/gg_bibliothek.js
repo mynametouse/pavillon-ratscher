@@ -4,7 +4,16 @@
 // all of it; a card is a picture (gbau/gb_bilder.js when it is there, else the drawing of the old catalogue), a name and one line
 // (size · rough price). A click on a card arms it: the next click in the plan – or „Hier setzen“ on foot – sets it. Other modules add
 // shelves through GG.bibliothek.regal (the ideas, the furniture).
+// natur-ordnung (23.12.2026; Falko: „super einfach … übersichtlich … ohne überladen zu wirken“): one sees seven shelves in one row, each with a sign and one
+// word. The shelves handed in feed them (gg/gg_ordnung.js says which card stands where, and in which group). A long shelf shows its groups as small
+// pictures first – all of them at once, nothing to scroll at 1280 × 631 –; a click opens one, its heading leads back. The search understands everyday words
+// and finds the tools and windows too.
+//   GG.bibliothek.zeige(id)   a shelf by its own name or by the one handed in („hecken“ opens „Wege“ at „Zäune und Tore“)
+//   GG.bibliothek.suche(q)    the search, with a word in it if one is given
+import { SAVE } from '../core/save.js';
 import { GG } from './gg_rahmen.js';
+import { GGORD } from './gg_ordnung.js';
+import { GGDATEN } from './gg_dinge_daten.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
@@ -13,9 +22,38 @@ import { GBLISTE } from '../gbau/gb_liste.js';
 
 (() => {
   const { esc, eur, de, ic } = GG;
-  const B = { regal: 'bauten', q: '', schicht: 'alle', zu: false, shown: [], el: null };
-  // garten-klar: a shelf with more cards than this shows its first group and the headings of the others
+  // fach: the shelf shown; auf: which group is open on a long shelf { fach: name }; ort: things for outside or for inside; wach: the library was touched
+  // (until then nothing is drawn that costs time: the style gardens of the shelf „Gärten“)
+  const B = { fach: '', q: '', ort: 'draussen', auf: {}, wach: false, zu: false, shown: [], tun: [], el: null };
+  // garten-klar: a shelf with more cards than this is a long one
   const LANG = 24;
+  // the shelf and the place looked at last, kept for the next visit
+  const REGAL_KEY = 'pav-gg-regal-v1';
+  const regalOk = v =>
+    v === null || (!!v && v.v === 1 && !!GGORD.fach(v.f) && (v.o === 'draussen' || v.o === 'drinnen'));
+  if (!SAVE.keys().some(k => k.key === REGAL_KEY))
+    SAVE.key(REGAL_KEY, {
+      owner: 'Garten gestalten: zuletzt gezeigtes Regal',
+      kind: 'json',
+      def: null,
+      check: regalOk,
+    });
+  function fach() {
+    if (!B.fach) {
+      let v = null;
+      try {
+        v = SAVE.get(REGAL_KEY);
+      } catch (e) {}
+      B.fach = v && regalOk(v) ? v.f : 'gaerten';
+      B.ort = v && regalOk(v) ? v.o : 'draussen';
+    }
+    return GGORD.fach(B.fach) || GGORD.FACH[0];
+  }
+  const merke = () => {
+    try {
+      SAVE.set(REGAL_KEY, { v: 1, f: B.fach, o: B.ort });
+    } catch (e) {}
+  };
   const bild = (art, id) => {
     try {
       return (window.GBBILD && window.GBBILD.url && window.GBBILD.url(art, id)) || '';
@@ -104,63 +142,47 @@ import { GBLISTE } from '../gbau/gb_liste.js';
     return `<svg viewBox="0 0 64 44" aria-hidden="true">${(SIL[p.schicht] || SIL.strauch)(col)}${dots}${top}<line x1="2" y1="39.6" x2="62" y2="39.6" stroke="#6f8f55" stroke-width="1.2"/></svg>`;
   }
   const LICHT = { sonne: 'Sonne', halbschatten: 'Halbschatten', schatten: 'Schatten' };
-  const SCHICHT = [
-    ['alle', 'Alle'],
-    ['baum', 'Bäume'],
-    ['kleinbaum', 'Kleinbäume'],
-    ['strauch', 'Sträucher'],
-    ['kraut', 'Stauden'],
-    ['boden', 'Bodendecker'],
-    ['wurzel', 'Knollen'],
-    ['kletter', 'Kletterer'],
-    ['gilden', 'Gilden'],
-  ];
   function pflanzen() {
     const db = GPLAN.data && GPLAN.data.db;
     if (!GPLAN.ready || !db) return [];
     const M = GPLAN.M,
-      out = [],
-      s = B.schicht,
-      q = !!B.q;
-    if (s !== 'gilden' || q)
-      for (const layer of M.LAYERS) {
-        if (!q && s !== 'alle' && s !== layer) continue;
-        for (const p of db.list) {
-          if (p.schicht !== layer) continue;
-          const F = M.finalSize(p),
-            ex = [];
-          if ((p.funktionen || []).includes('ertrag')) ex.push('essbar');
-          if ((p.funktionen || []).includes('stickstoff')) ex.push('Stickstoff');
-          out.push({
-            id: p.id,
-            art: 'pflanze',
-            name: M.fullName(p),
-            gruppe: q || s === 'alle' ? M.LAYER[layer] : '',
-            bild: bild('pflanze', p.id) || sil(p),
-            zeile: `${de(F.h)} m · ${(p.licht || []).map(l => LICHT[l] || l).join('/')}${ex.length ? ' · ' + ex.join(' · ') : ''}`,
-            text: [p.art, p.text].filter(Boolean).join(' – '),
-            such: [p.art, p.sorte, (p.funktionen || []).join(' '), M.LAYER[layer]].join(' '),
-          });
-        }
-      }
-    if (s === 'alle' || s === 'gilden' || q)
-      for (const g of db.guilds || []) {
-        let n = 0;
-        try {
-          n = M.guildPlace(g, db, 0, 0).length;
-        } catch (e) {}
+      out = [];
+    for (const layer of M.LAYERS)
+      for (const p of db.list) {
+        if (p.schicht !== layer) continue;
+        const F = M.finalSize(p),
+          ex = [];
+        if ((p.funktionen || []).includes('ertrag')) ex.push('essbar');
+        if ((p.funktionen || []).includes('stickstoff')) ex.push('Stickstoff');
         out.push({
-          id: g.id,
-          art: 'gilde',
-          name: g.name,
-          gruppe: 'Gilden – Pflanzgemeinschaften, fertig zusammengestellt',
-          bild:
-            bild('gilde', g.id) ||
-            `<svg viewBox="0 0 64 44" aria-hidden="true"><circle cx="32" cy="22" r="17" fill="none" stroke="#c9c42b" stroke-width="1.2" stroke-dasharray="2 3"/><circle cx="32" cy="22" r="9" fill="#3f8f2f"/><circle cx="17" cy="24" r="4" fill="#c9c42b"/><circle cx="47" cy="20" r="4" fill="#c9c42b"/><circle cx="26" cy="36" r="2.6" fill="#f0a830"/><circle cx="40" cy="35" r="2.6" fill="#f0a830"/><circle cx="30" cy="7" r="2.6" fill="#ef7b45"/></svg>`,
-          zeile: n ? n + ' Pflanzen' : 'Gilde',
-          text: g.text || '',
+          id: p.id,
+          art: 'pflanze',
+          pflanze: p, // natur-ordnung: grouped by what they are for (gg/gg_ordnung.js), not by how high they grow
+          name: M.fullName(p),
+          gruppe: M.LAYER[layer],
+          bild: bild('pflanze', p.id) || sil(p),
+          zeile: `${de(F.h)} m · ${(p.licht || []).map(l => LICHT[l] || l).join('/')}${ex.length ? ' · ' + ex.join(' · ') : ''}`,
+          text: [p.art, p.text].filter(Boolean).join(' – '),
+          such: [p.art, p.sorte, (p.funktionen || []).join(' '), M.LAYER[layer]].join(' '),
         });
       }
+    for (const g of db.guilds || []) {
+      let n = 0;
+      try {
+        n = M.guildPlace(g, db, 0, 0).length;
+      } catch (e) {}
+      out.push({
+        id: g.id,
+        art: 'gilde',
+        name: g.name,
+        gruppe: 'Gilden – Pflanzgemeinschaften, fertig zusammengestellt',
+        bild:
+          bild('gilde', g.id) ||
+          `<svg viewBox="0 0 64 44" aria-hidden="true"><circle cx="32" cy="22" r="17" fill="none" stroke="#c9c42b" stroke-width="1.2" stroke-dasharray="2 3"/><circle cx="32" cy="22" r="9" fill="#3f8f2f"/><circle cx="17" cy="24" r="4" fill="#c9c42b"/><circle cx="47" cy="20" r="4" fill="#c9c42b"/><circle cx="26" cy="36" r="2.6" fill="#f0a830"/><circle cx="40" cy="35" r="2.6" fill="#f0a830"/><circle cx="30" cy="7" r="2.6" fill="#ef7b45"/></svg>`,
+        zeile: n ? n + ' Pflanzen' : 'Gilde',
+        text: g.text || '',
+      });
+    }
     return out;
   }
   // ---------------- the shelves that come with the workplace ----------------
@@ -230,18 +252,7 @@ import { GBLISTE } from '../gbau/gb_liste.js';
     name: 'Pflanzen',
     order: 60,
     art: 'pflanze',
-    kopf: () =>
-      GPLAN.ready
-        ? `<div class="gg-row gg-sch" role="group" aria-label="Schicht">${SCHICHT.map(([k, n]) => `<button type="button" class="gg-chip sm${B.schicht === k ? ' on' : ''}" data-schicht="${k}" aria-pressed="${B.schicht === k}">${n}</button>`).join('')}</div>`
-        : '<p class="gg-leise">Die Pflanzen werden geladen …</p>',
-    klick: t => {
-      const b = t.closest('[data-schicht]');
-      if (!b) return;
-      B.schicht = b.dataset.schicht;
-      const l = B.el && B.el.querySelector('.gg-liste');
-      if (l) l.scrollTop = 0;
-      GG.neu();
-    },
+    kopf: () => (GPLAN.ready ? '' : '<p class="gg-leise">Die Pflanzen werden geladen …</p>'),
     eintraege: pflanzen,
   });
   GG.bibliothek.regal({
@@ -349,139 +360,230 @@ import { GBLISTE } from '../gbau/gb_liste.js';
       : e.sel
         ? !!(GG.sel && GG.sel.art === e.sel[0] && GG.sel.id === e.sel[1])
         : !!(GG.armiert && GG.armiert.art === e.art && GG.armiert.id === e.id);
-  function karte(e, i) {
-    const on = an(e),
-      b = e.bild || '';
+  const bildchen = b =>
+    b.charAt(0) === '<' ? b : b ? `<img src="${esc(b)}" alt="" loading="lazy" decoding="async">` : '';
+  function karte(e) {
+    const i = B.shown.push(e) - 1,
+      a = e.auch && e.auch.e,
+      da = !!a && an(a),
+      on = an(e) || da;
     return (
       `<button type="button" class="gg-card${on ? ' on' : ''}" data-e="${i}" aria-pressed="${on}" title="${esc(e.text || e.name)}">` +
-      `<span class="gg-bild">${b.charAt(0) === '<' ? b : b ? `<img src="${esc(b)}" alt="" loading="lazy" decoding="async">` : ''}</span>` +
-      `<b>${esc(e.name)}</b><small>${esc(e.zeile || '')}</small></button>`
+      `<span class="gg-bild">${bildchen(e.bild || '')}</span>` +
+      `<b>${esc(e.name)}</b><small>${esc(e.zeile || '')}</small>` +
+      // the same thing in straight pieces or with fixed measures: a small button on the card of the one drawn by hand
+      (a
+        ? `<span class="gg-auch${da ? ' on' : ''}" data-e="${B.shown.push(a) - 1}" role="button" tabindex="0" aria-pressed="${da}" title="${esc(e.auch.sagt)}">${esc(e.auch.wort)}</span>`
+        : '') +
+      '</button>'
     );
   }
-  const entries = R => {
+  // ---- the cards of the shelves handed in, each with its place
+  let ORT = '',
+    STILL = false;
+  const typVon = e => (e.art === 'bau' && !/^v:/.test(e.id) ? GBKAT.typ(String(e.id).split(':')[0]) : null);
+  const dingVon = e =>
+    e.art === 'moebel' ? GGDATEN.byId.get(e.id) || (window.GBINNEN && window.GBINNEN.ding(e.id)) || null : null;
+  function entries(R, ort, still) {
+    ORT = ort || '';
+    STILL = !!still;
     try {
-      return (R.eintraege() || []).map(e => Object.assign({ art: R.art }, e, { regal: R }));
+      return (R.eintraege() || []).map(q => {
+        const e = Object.assign({ art: R.art }, q, { regal: R });
+        e.typ = typVon(e);
+        e.ding = dingVon(e);
+        e.platz = GGORD.platz(Object.assign({}, e, { regal: R.id, regalName: R.name }));
+        return e;
+      });
     } catch (er) {
       console.error('GG.bibliothek', R.id, er);
       return [];
+    } finally {
+      ORT = '';
+      STILL = false;
     }
-  };
-  function body() {
-    const q = B.q.trim().toLowerCase(),
-      words = q ? q.split(/\s+/) : [];
-    B.shown = [];
-    let h = '';
-    // garten-klar: a group of a shelf folds at a click on its heading (remembered: GG.falt 'bib:<shelf>:<group>'). In a long shelf
-    // (more than LANG cards: the furniture, the plants, what stands today) only the first group is open until another is asked
-    // for – the headings with their numbers are the shelf's table of contents. Cards of a folded group stay in the page.
-    const grid = (L, kopf, R) => {
-      let g = null,
-        open = false,
-        nr = 0;
-      const lang = !!R && L.length > LANG,
-        zahl = new Map();
-      for (const e of L) zahl.set(e.gruppe || '', (zahl.get(e.gruppe || '') || 0) + 1);
-      for (const e of L) {
-        if (e.gruppe !== g || !open) {
-          if (open) h += '</div>';
-          g = e.gruppe;
-          const falt = !!R && !!g,
-            auf = !falt || GG.falt.offen('bib:' + R.id + ':' + g, !lang || nr === 0);
-          if (g || kopf)
-            h += falt
-              ? `<h5 class="gg-mono gg-gr${auf ? '' : ' zu'}" data-gruppe="${esc(g)}" data-n="${zahl.get(g)}" role="button" tabindex="0" aria-expanded="${auf}" title="${auf ? 'Einklappen' : 'Aufklappen'}">${esc(g)}</h5>`
-              : `<h5 class="gg-mono">${esc(g || kopf)}</h5>`;
-          kopf = '';
-          h += `<div class="gg-grid"${auf ? '' : ' hidden'}>`;
-          open = true;
-          nr++;
+  }
+  const drinnen = e => !!e.ding && e.ding.passt.some(p => p !== 'draussen');
+  // which shelves handed in can have a card on this one (the others need not be asked)
+  const speist = (R, f) => (GGORD.SPEIST[R.id] || ['dinge']).includes(f);
+  function gruppen(F) {
+    const dinge = F.id === 'dinge',
+      L = [];
+    for (const R of GG.regale)
+      if (speist(R, F.id))
+        for (const e of entries(R, dinge ? B.ort : '', !B.wach)) {
+          if (e.platz.fach !== F.id) continue;
+          // inside: what fits into a building, and the stoves, tanks and sockets of „Versorgung“; outside: everything else
+          if (dinge && B.ort === 'drinnen' && !(drinnen(e) || R.id === 'versorgung')) continue;
+          L.push(e);
         }
-        h += karte(e, B.shown.length);
-        B.shown.push(e);
-      }
-      if (open) h += '</div>';
-    };
-    if (words.length) {
-      let n = 0;
-      for (const R of GG.regale) {
-        const L = entries(R).filter(e => {
-          const hay = [e.name, e.zeile, e.text, e.gruppe, e.such, R.name].join(' ').toLowerCase();
-          return words.every(w => hay.includes(w));
-        });
-        if (!L.length) continue;
-        n += L.length;
-        // found things under their shelf's name (the groups inside a shelf are too fine here)
-        grid(
-          L.map(e => Object.assign(e, { gruppe: R.name })),
-          '',
-          null
-        );
-      }
-      if (!n) h = `<p class="gg-leise">Nichts gefunden für „${esc(B.q.trim())}“.</p>`;
-      return h;
+    return GGORD.ordne(L, dinge ? B.ort : '');
+  }
+  const kopfVon = R => {
+    if (!R || !R.kopf) return '';
+    let k = '';
+    try {
+      k = R.kopf() || '';
+    } catch (er) {}
+    return k ? `<div class="gg-kopf" data-regal="${esc(R.id)}">${k}</div>` : '';
+  };
+  const regal = id => GG.regale.find(r => r.id === id) || null;
+  const ortWahl = () =>
+    `<div class="gg-ort" role="group" aria-label="Wofür">${[
+      ['draussen', 'Draußen'],
+      ['drinnen', 'Drinnen'],
+    ]
+      .map(
+        ([k, n]) =>
+          `<button type="button" class="${B.ort === k ? 'on' : ''}" data-ort="${k}" aria-pressed="${B.ort === k}">${n}</button>`
+      )
+      .join('')}</div>`;
+  // the heading of a group; with a picture it is a tile of the table of contents
+  const ueber = (g, auf, kachel, zurueck) => {
+    const e = kachel ? g.karten.find(k => k.bild) : null;
+    return (
+      `<h5 class="gg-mono gg-gr${auf ? '' : ' zu'}" data-gruppe="${esc(g.name)}" data-n="${g.karten.length}" role="button" tabindex="0" aria-expanded="${auf}" title="${auf ? (zurueck ? 'Zurück zu allen Gruppen' : 'Einklappen') : 'Aufklappen'}">` +
+      (kachel ? `<span class="gg-gb">${bildchen((e && e.bild) || '')}</span>` : '') +
+      `<b>${esc(g.name)}</b></h5>`
+    );
+  };
+  const leer = () => !GBAU.state.items.length && !(GPLAN.state.items || []).length && !GG.armiert;
+  const start = t => `<p class="gg-note gg-start"><span>${t}</span></p>`;
+  // → { html, art: 'kacheln' (all groups as tiles) | 'eine' (one group open) | '' (one under the other), n: groups, kopf: rows above the tiles }
+  function body(F) {
+    const G = gruppen(F),
+      n = G.reduce((s, g) => s + g.karten.length, 0),
+      lang = n > LANG,
+      kachel = !F.offen && lang && G.length > 2,
+      eine = kachel ? G.find(g => g.name === B.auf[F.id]) || null : null;
+    let h = F.id === 'dinge' ? ortWahl() : '';
+    // the head of the shelf itself; one of another shelf handed in only over its own cards
+    if (F.id !== 'dinge' || B.ort === 'drinnen') h += kopfVon(regal(F.regal));
+    if (eine) for (const id of new Set(eine.karten.map(e => e.regal.id))) if (id !== F.regal) h += kopfVon(regal(id));
+    if (leer() && F.id !== 'heute' && (!kachel || eine))
+      h += start(
+        F.id === 'gaerten' ? 'Karte anklicken – schon steht der Garten.' : 'Karte anklicken, dann in den Garten setzen.'
+      );
+    if (!G.length && !h) h += '<p class="gg-leise">Hier ist noch nichts.</p>';
+    let nr = 0;
+    for (const g of G) {
+      const auf = kachel
+        ? g === eine
+        : !g.name || G.length < 2 || GG.falt.offen('bib:' + F.id + ':' + g.name, !lang || nr === 0);
+      if (g.name && (G.length > 1 || kachel)) h += ueber(g, auf, kachel, kachel);
+      // (cards of a folded group stay in the page)
+      h += `<div class="gg-grid"${auf ? '' : ' hidden'}>${g.karten.map(karte).join('')}</div>`;
+      nr++;
     }
-    const R = GG.regale.find(r => r.id === B.regal) || GG.regale[0];
-    if (!R) return '';
-    if (R.kopf) {
-      let k = '';
-      try {
-        k = R.kopf() || '';
-      } catch (er) {}
-      if (k) h += `<div class="gg-kopf" data-regal="${esc(R.id)}">${k}</div>`;
+    return { html: h, art: eine ? 'eine' : kachel ? 'kacheln' : '', n: G.length };
+  }
+  // ---- the search: cards under the name of their shelf, before them the tools and windows
+  const vorrat = () => {
+    const L = [];
+    for (const F of GGORD.FACH) {
+      const M = [];
+      for (const R of GG.regale)
+        if (speist(R, F.id)) for (const e of entries(R, 'alle', true)) if (e.platz.fach === F.id) M.push(e);
+      for (const g of GGORD.ordne(M)) L.push(...g.karten);
     }
-    const L = entries(R);
-    if (!L.length && !R.kopf) h += '<p class="gg-leise">Hier ist noch nichts.</p>';
-    grid(L, '', R);
-    return h;
+    return L;
+  };
+  function gefunden(q) {
+    const T = (GG.funktionen ? GG.funktionen() : []).filter(f => f.name),
+      tt = GGORD.finde(q, T),
+      L = vorrat(),
+      r = GGORD.finde(q, L),
+      // a tool only when it is really meant: one found by a slip of the finger gives way to cards
+      tun = tt.statt && r.treffer.length && !r.statt ? [] : tt.treffer.slice(0, 4).map(i => T[i]);
+    let h = '';
+    if (r.statt || (!r.treffer.length && tt.statt))
+      h += `<p class="gg-leise">Gemeint ist wohl „${esc(r.statt || tt.statt)}“:</p>`;
+    if (tun.length) {
+      h += '<h5 class="gg-mono">Werkzeuge</h5><div class="gg-fund">';
+      for (const t of tun)
+        h += `<button type="button" class="gg-fk" data-fund="${B.tun.push(t) - 1}">${t.bild || ''}<span><b>${esc(t.name)}</b><small>${esc(t.satz || '')}</small></span></button>`;
+      h += '</div>';
+    }
+    const M = new Map();
+    for (const i of r.treffer) {
+      const e = L[i],
+        f = e.platz.fach;
+      if (!M.has(f)) M.set(f, []);
+      M.get(f).push(e);
+    }
+    for (const [f, K] of M)
+      h += `<h5 class="gg-mono">${esc(GGORD.fach(f).titel)}</h5><div class="gg-grid">${K.map(karte).join('')}</div>`;
+    if (!h) h = `<p class="gg-leise">Nichts gefunden für „${esc(q)}“.</p>`;
+    return { html: h, art: '', n: 0 };
   }
   function render(el, fill) {
     if (!B.el) return;
     el.classList.toggle('zu', B.zu);
-    const cur = (GG.regale.find(r => r.id === B.regal) || GG.regale[0] || {}).id;
+    const F = fach(),
+      q = B.q.trim();
+    el.dataset.fach = q ? '' : F.id;
     fill(
       el.querySelector('.gg-regale'),
       'bib-r',
-      GG.regale
-        .map(
-          R =>
-            // (menues-schlank, 22.12.2026: a short word on the tab – kurz –, so that the eleven shelves stand in three rows)
-            `<button type="button" class="gg-chip sm${!B.q && R.id === cur ? ' on' : ''}" role="tab" data-regal="${esc(R.id)}" aria-selected="${!B.q && R.id === cur}"${R.kurz ? ` title="${esc(R.name)}" aria-label="${esc(R.name)}"` : ''}>${esc(R.kurz || R.name)}</button>`
-        )
-        .join('')
+      GGORD.FACH.map(
+        f =>
+          `<button type="button" class="gg-chip gg-fach${!q && f === F ? ' on' : ''}" role="tab" data-regal="${f.regal}" data-fach="${f.id}" aria-selected="${!q && f === F}" title="${esc(f.titel)}"><svg class="gg-ic" width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GGORD.ZEICHEN[f.id]}</svg><span>${esc(f.name)}</span></button>`
+      ).join('')
     );
-    const leer = !GBAU.state.items.length && !(GPLAN.state.items || []).length && !GG.armiert && !B.q;
-    fill(
-      el.querySelector('.gg-liste'),
-      'bib-l',
-      (leer
-        ? // garten-klar: one short line while the plan is empty – the rest is the „?“ at the lever, on demand
-          '<p class="gg-note gg-start"><span>Karte anklicken, dann in den Garten setzen.</span></p>'
-        : '') + body()
-    );
+    B.shown = [];
+    B.tun = [];
+    const K = q ? gefunden(q) : body(F),
+      l = el.querySelector('.gg-liste');
+    l.classList.toggle('kacheln', K.art === 'kacheln');
+    l.classList.toggle('eine', K.art === 'eine');
+    // the tiles fill the shelf without scrolling: two beside each other as long as they stay large enough, else three
+    const sp = K.n > 8 ? 3 : 2;
+    l.style.setProperty('--sp', sp);
+    l.style.setProperty('--z', Math.ceil(K.n / sp));
+    fill(l, 'bib-l', K.html);
   }
-  const cur = () => (GG.regale.find(r => r.id === B.regal) || GG.regale[0] || {}).id;
+  function zuOberst() {
+    const l = B.el && B.el.querySelector('.gg-liste');
+    if (l) l.scrollTop = 0;
+  }
   function bind(el) {
     B.el = el;
     el.addEventListener('keydown', e => {
-      const gr = (e.key === 'Enter' || e.key === ' ') && e.target.closest ? e.target.closest('h5[data-gruppe]') : null;
+      const gr =
+        (e.key === 'Enter' || e.key === ' ') && e.target.closest ? e.target.closest('h5[data-gruppe], .gg-auch') : null;
       if (!gr) return;
       e.preventDefault();
       e.stopPropagation();
       gr.click();
     });
+    // touched: now the style gardens may be drawn
+    const wach = () => {
+      if (B.wach) return;
+      B.wach = true;
+      if (fach().id === 'gaerten') GG.neu();
+    };
+    for (const k of ['pointerdown', 'wheel', 'keydown']) el.addEventListener(k, wach, { capture: true, passive: true });
     el.innerHTML =
-      `<header class="gg-bh"><label class="gg-such">${ic('search')}<input type="search" placeholder="Suchen: Laube, Apfel, Hecke …" aria-label="Bibliothek durchsuchen" autocomplete="off" spellcheck="false"><span class="gg-key" title="B springt in die Suche">B</span></label>` +
+      `<header class="gg-bh"><label class="gg-such">${ic('search')}<input type="search" placeholder="Suchen: Laube, Apfel, Messen …" aria-label="Bibliothek durchsuchen" autocomplete="off" spellcheck="false"><span class="gg-key" title="B springt in die Suche">B</span></label>` +
       `<button type="button" class="gg-sq sm" data-bib="zu" title="Bibliothek einklappen" aria-label="Bibliothek einklappen">${ic('left', 13)}</button></header>` +
       '<div class="gg-regale" role="tablist" aria-label="Regale"></div><div class="gg-liste"></div>' +
       `<button type="button" class="gg-auf" data-bib="auf" title="Bibliothek zeigen (B)" aria-label="Bibliothek zeigen">${ic('right', 13)}<span>Bibliothek</span></button>`;
     const inp = el.querySelector('input');
     inp.addEventListener('input', () => {
       B.q = inp.value;
-      el.querySelector('.gg-liste').scrollTop = 0;
+      zuOberst();
       GG.neu();
     });
     inp.addEventListener('keydown', e => {
-      if (e.key === 'Enter' && B.shown.length) {
+      if (e.key !== 'Enter') return;
+      const t = B.tun[0],
+        w = GGORD.norm(B.q.trim());
+      // a tool typed by its name comes before a card
+      if (t && (!B.shown.length || GGORD.norm(t.name).startsWith(w))) {
+        leere();
+        t.tu();
+        inp.blur();
+      } else if (B.shown.length) {
         pick(B.shown[0]);
         inp.blur();
       }
@@ -496,27 +598,46 @@ import { GBLISTE } from '../gbau/gb_liste.js';
         if (GG.ansichtNow() === 'plan') requestAnimationFrame(() => requestAnimationFrame(GG.planRahmen));
         return;
       }
-      const rb = t.closest('.gg-regale [data-regal]');
+      const rb = t.closest('.gg-regale [data-fach]');
       if (rb) {
-        B.regal = rb.dataset.regal;
-        if (B.q) {
-          B.q = '';
-          inp.value = '';
-        }
-        el.querySelector('.gg-liste').scrollTop = 0;
+        // (the shelf that is shown already: back to all its groups)
+        if (rb.dataset.fach === B.fach && !B.q) B.auf[B.fach] = '';
+        B.fach = rb.dataset.fach;
+        leere();
+        merke();
         return GG.neu();
       }
       const c = t.closest('[data-e]');
       if (c) return pick(B.shown[+c.dataset.e]);
-      // garten-klar: a group's heading folds and unfolds it
+      const fu = t.closest('[data-fund]');
+      if (fu) {
+        const f = B.tun[+fu.dataset.fund];
+        leere();
+        if (f) f.tu();
+        return GG.neu();
+      }
+      const o = t.closest('[data-ort]');
+      if (o) {
+        B.ort = o.dataset.ort;
+        B.auf.dinge = '';
+        zuOberst();
+        merke();
+        return GG.neu();
+      }
+      // garten-klar: a group's heading folds and unfolds it; on a long shelf one group is open at a time
       const gr = t.closest('h5[data-gruppe]');
       if (gr) {
-        GG.falt.setze('bib:' + cur() + ':' + gr.dataset.gruppe, gr.classList.contains('zu'));
+        const auf = gr.classList.contains('zu'),
+          l = el.querySelector('.gg-liste');
+        if (l.classList.contains('kacheln') || l.classList.contains('eine')) {
+          B.auf[B.fach] = auf ? gr.dataset.gruppe : '';
+          zuOberst();
+        } else GG.falt.setze('bib:' + fach().id + ':' + gr.dataset.gruppe, auf);
         return GG.neu();
       }
       const k = t.closest('.gg-kopf');
       if (k) {
-        const R = GG.regale.find(r => r.id === k.dataset.regal);
+        const R = regal(k.dataset.regal);
         if (R && R.klick) {
           try {
             R.klick(t);
@@ -544,29 +665,53 @@ import { GBLISTE } from '../gbau/gb_liste.js';
     }
     GG.neu();
   }
+  // the search emptied, the list at its top
+  function leere() {
+    B.q = '';
+    if (B.el) B.el.querySelector('input').value = '';
+    zuOberst();
+  }
   Object.assign(GG.bibliothek, {
     render,
     bind,
     // B: the search (the library opens if it was folded away)
-    suche() {
+    suche(q) {
       if (!B.el) return;
       B.zu = false;
       B.el.classList.remove('zu');
       const i = B.el.querySelector('input');
       if (i) {
+        if (typeof q === 'string') B.q = i.value = q;
         i.focus();
         i.select();
       }
       GG.neu();
     },
-    zeige(id) {
-      if (GG.regale.some(r => r.id === id)) B.regal = id;
-      B.q = '';
-      if (B.el) B.el.querySelector('input').value = '';
+    // a shelf: by its own id, or by the id of a shelf handed in – then the group its things stand in is open; gruppe: a group by its name
+    zeige(id, gruppe) {
+      const f = GGORD.fach(id) || (GG.regale.some(r => r.id === id) ? GGORD.fach(GGORD.fachVon(id)) : null);
+      if (f) {
+        const Z = GGORD.ZIEL[id];
+        B.fach = f.id;
+        B.auf[f.id] =
+          gruppe || (Z && Z.gruppe) || (GGORD.REGAL[id] || GGORD.fach(id) ? '' : (regal(id) || {}).name) || '';
+        if (Z && Z.ort) B.ort = Z.ort;
+        B.wach = true;
+      }
+      leere();
       GG.neu();
     },
   });
-  // the shelf shown now – a getter on the object itself (Object.assign above would read a getter once and keep that value; found by
-  // feat/garten-innen, 9.12.)
-  Object.defineProperty(GG.bibliothek, 'regalId', { get: () => B.regal, configurable: true, enumerable: true });
+  for (const [k, get] of Object.entries({
+    // the shelf shown now, by the name it was handed in with – getters on the object itself (Object.assign above would read a getter once and keep that
+    // value; found by feat/garten-innen, 9.12.)
+    regalId: () => fach().regal,
+    fachId: () => fach().id,
+    gruppe: () => B.auf[fach().id] || '',
+    offen: () => !B.zu,
+    // while a shelf is asked for its cards: things for 'draussen', 'drinnen' or 'alle' ('' when nobody asked), and whether it should not start to work now
+    ort: () => ORT,
+    still: () => STILL,
+  }))
+    Object.defineProperty(GG.bibliothek, k, { get, configurable: true, enumerable: true });
 })();

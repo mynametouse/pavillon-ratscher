@@ -338,6 +338,14 @@ export const GGBUDGET = (() => {
       id: 'budget',
       order: 12.5, // after the one line of „Stil“ (12), before „Fenster und Türen“ (13) and the sizes
       fuer: s => !!s && s.art === 'bau' && !!item(s.id) && R.geht(item(s.id).typ),
+      // natur-ordnung: one line – what it costs, and the step it stands on – until it is clicked
+      falt: {
+        name: 'Budget',
+        wert(s) {
+          const { b, e, F } = stand(item(s.id));
+          return (b && F.genau && !F.kleiner && !F.fehlt ? F.stufe.name + ' · ' : '') + eur(e);
+        },
+      },
       html: s => html(s.id),
       klick: (t, s) => klick(t, s.id),
       live: (t, s) => live(t, s.id),

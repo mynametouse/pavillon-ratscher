@@ -1,0 +1,116 @@
+/* natur-ordnung (23.12.2026): seven shelves in one row, the groups of a long shelf as small pictures, the window „Werkzeuge“, folded sections of the
+   properties two beside each other, „Was ist neu?“ (viz3/src/gg/gg_bibliothek.js, gg_ordnung.js, gg_rahmen.js, gg_eigenschaften.js, gg_neu.js).
+   Measure: 1280 × 631, everything in sight without scrolling the frame. Stands after the files of the other modules: what it says holds. */
+
+/* ---- the library: down to the edge where nothing stands below it (the plan has its scale and sources there) ---- */
+body[data-gg="1"]:not([data-ggv="plan"]) #ggbib:not(.zu){bottom:max(14px,env(safe-area-inset-bottom,0px))}
+#ggbib{gap:8px}
+#ggbib .gg-regale{order:1;flex:none;flex-wrap:nowrap;gap:0;justify-content:space-between;margin:0 -4px}
+#ggbib .gg-assi-start{order:2;flex:none}
+#ggbib .gg-liste{order:3}
+#ggbib:not([data-fach="bauten"]) .gg-assi-start{display:none}
+#ggbib .gg-regale .gg-fach{flex:1 1 auto;flex-direction:column;justify-content:center;gap:4px;height:46px;min-width:0;padding:0 1px;border:0;border-radius:10px;background:none;color:var(--muted);font:500 10.5px/1 var(--f-body);letter-spacing:-.005em}
+#ggbib .gg-regale .gg-fach .gg-ic{vertical-align:0}
+#ggbib .gg-regale .gg-fach span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#ggbib .gg-regale .gg-fach:hover{background:var(--plate);color:var(--ink)}
+#ggbib .gg-regale .gg-fach.on{background:var(--ink);color:var(--paper)}
+
+/* ---- the groups of a long shelf: small pictures with their names, all of them at once ---- */
+#ggbib .gg-liste{container-type:size}
+#ggbib .gg-liste.kacheln{display:grid;grid-template-columns:repeat(var(--sp,2),minmax(0,1fr));align-content:start;gap:8px;margin-right:0;padding-right:0}
+#ggbib .gg-liste.kacheln>:not(h5){grid-column:1/-1}
+#ggbib .gg-liste.kacheln h5.gg-gr{position:relative;display:block;margin:0;padding:0;height:clamp(66px,calc((100cqh - var(--kopf,0px) - (var(--z,4) - 1)*8px)/var(--z,4)),116px);border-radius:11px;overflow:hidden;background:var(--plate);box-shadow:inset 0 0 0 1px var(--line)}
+#ggbib .gg-liste.kacheln:has(>.gg-ort){--kopf:40px}
+#ggbib .gg-liste.kacheln:has(>.gg-ort):has(>.gg-kopf){--kopf:84px}
+#ggbib .gg-liste.kacheln:not(:has(>.gg-ort)):has(>.gg-kopf){--kopf:64px}
+#ggbib .gg-liste.kacheln h5.gg-gr::before{display:none}
+#ggbib .gg-gb{position:absolute;inset:0;display:block;color:var(--muted)}
+#ggbib .gg-gb>*,#ggbib .gg-gb img{display:block;width:100%;height:100%;object-fit:cover}
+#ggbib .gg-gb::after{content:"";position:absolute;inset:auto 0 0;height:min(100%,58px);background:linear-gradient(to top,rgba(18,20,14,.82),rgba(18,20,14,.5) 45%,transparent)}
+#ggbib .gg-liste.kacheln h5.gg-gr>b{position:absolute;left:9px;right:26px;bottom:7px;color:#fff;font:600 12px/1.18 var(--f-body);letter-spacing:0;text-transform:none;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+#ggbib .gg-liste.kacheln[style*="--sp: 3"] h5.gg-gr>b{left:7px;right:7px;font-size:11.5px}
+#ggbib .gg-liste.kacheln h5.gg-gr::after{position:absolute;right:9px;bottom:8px;color:rgba(255,255,255,.85);font:500 10.5px/1 var(--f-mono)}
+#ggbib .gg-liste.kacheln[style*="--sp: 3"] h5.gg-gr::after{right:6px;top:6px;bottom:auto;padding:3px 5px;border-radius:6px;background:rgba(18,20,14,.55);color:#fff;font-size:9.5px}
+#ggbib .gg-liste.kacheln h5.gg-gr:hover{box-shadow:inset 0 0 0 1px var(--muted)}
+#ggbib .gg-liste.kacheln h5.gg-gr:hover .gg-gb img{transform:scale(1.04)}
+#ggbib .gg-gb img{transition:transform .25s}
+@media (prefers-reduced-motion:reduce){#ggbib .gg-gb img{transition:none}}
+#ggbib h5.gg-gr>b{font:inherit;font-weight:500}
+/* one group open: its heading leads back to all of them, and stays in sight */
+#ggbib .gg-liste.eine h5.gg-gr.zu,#ggbib .gg-liste.eine h5.gg-gr .gg-gb{display:none}
+#ggbib .gg-liste.eine h5.gg-gr{position:sticky;top:0;z-index:2;margin:0;padding:6px 8px 6px 6px;border-radius:9px;background:var(--plate);color:var(--ink)}
+#ggbib .gg-liste.eine h5.gg-gr>b{font:600 12.5px/1.2 var(--f-body);letter-spacing:0;text-transform:none}
+#ggbib .gg-liste.eine h5.gg-gr::before{width:6px;height:6px;margin:0 4px 0 5px;transform:rotate(135deg)}
+#ggbib .gg-liste.eine:has(.gg-sz-an) h5.gg-gr{position:static}
+
+/* ---- things for outside or for inside ---- */
+#ggbib .gg-ort{display:flex;gap:3px;padding:3px;border-radius:10px;background:var(--plate);flex:none}
+#ggbib .gg-ort button{flex:1;height:26px;border:0;border-radius:8px;background:none;color:var(--ink);font:500 12.5px/1 var(--f-body);cursor:pointer}
+#ggbib .gg-ort button:hover:not(.on){background:color-mix(in srgb,var(--paper) 60%,transparent)}
+#ggbib .gg-ort button.on{background:var(--paper);box-shadow:0 1px 3px rgba(0,0,0,.22)}
+
+/* ---- a card: the same thing in straight pieces ---- */
+.gg-card{position:relative}
+.gg-auch{position:absolute;top:6px;right:6px;padding:4px 7px;border-radius:999px;background:rgba(18,20,14,.6);color:#fff;font:500 10.5px/1 var(--f-body);cursor:pointer}
+.gg-auch:hover{background:rgba(18,20,14,.86)}
+.gg-auch.on{background:var(--larch)}
+.gg-auch:focus-visible{outline:2px solid var(--larch);outline-offset:1px}
+
+/* ---- a tool: sign, name, one sentence (the window „Werkzeuge“ and the search) ---- */
+.gg-fk{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:5px 9px 5px 8px;border:1px solid transparent;border-radius:10px;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.gg-fk:hover{background:var(--plate)}
+.gg-fk .gg-ic{flex:none;color:var(--larch)}
+.gg-fk span{min-width:0}
+.gg-fk b{display:block;font:600 12.5px/1.25 var(--f-body)}
+.gg-fk small{display:block;font-size:11.5px;line-height:1.28;color:var(--muted)}
+.gg-fk.on{background:var(--ink);color:var(--paper)}
+.gg-fk.on small,.gg-fk.on .gg-ic{color:inherit;opacity:.85}
+.gg-fk:focus-visible{outline:2px solid var(--larch);outline-offset:1px}
+#ggbib .gg-fund{display:flex;flex-direction:column;gap:4px;margin-bottom:4px}
+#ggbib .gg-fund .gg-fk{border-color:var(--line);background:var(--gg-feld)}
+#ggbib .gg-fund .gg-fk:hover{border-color:var(--muted)}
+#ggpop[data-k="werkzeuge"]{width:min(640px,calc(100% - 24px));right:auto;padding:14px 12px 12px}
+#ggpop .gg-wz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px;padding-right:0}
+#ggpop .gg-wz h5{margin:2px 8px 6px}
+#ggpop .gg-wz-fuss{display:flex;align-items:center;gap:8px;margin:10px 0 0;padding:10px 8px 0;border-top:1px solid var(--line);font-size:12px}
+#ggpop .gg-wz-fuss .gg-leise{margin-left:auto}
+
+/* ---- the bar on top: fewer things, and the season's button carries the clock ---- */
+#ggtop [data-knopf="jahreszeit"]:has(.gg-zeit)>span:not(.gg-zeit){display:none}
+#ggtop .gg-zeit{font-variant-numeric:tabular-nums}
+#ggtop .gg-chip.gg-nur{width:30px;padding:0;justify-content:center}
+#ggtop.e4 [data-gg="werkzeuge"]>span{display:none}
+#ggtop.e5 .gg-zeit{display:none}
+
+/* ---- the tools that are on: a small cross says that a click ends them ---- */
+#ggwerk .gg-chip .gg-ic{opacity:.75}
+
+/* ---- the properties: what is folded stands two beside each other ---- */
+#ggeig .gg-eb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+#ggeig .gg-eb>.gg-teil{grid-column:1/-1;min-width:0}
+#ggeig .gg-teil+.gg-teil{margin-top:0}
+#ggeig .gg-eb>.gg-teil:is(:has(>details.gg-falt:only-child:not([open])),:has(>details.gg-oe-box:only-child:not([open])),:has(>.gg-assi-anbau:only-child),:has(>.gg-aufbau:not(.on):only-child)){grid-column:auto;margin:0;padding:0;border:0}
+#ggeig .gg-eb>.gg-teil>details:only-child:not([open]){margin:0;border:0}
+#ggeig .gg-eb>.gg-teil>details:only-child:not([open])>summary,#ggeig .gg-eb>.gg-teil>.gg-assi-anbau:only-child,#ggeig .gg-eb>.gg-teil>.gg-aufbau:not(.on):only-child>.gg-btn{position:relative;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;width:100%;height:44px;min-height:0;margin:0;padding:0 22px 0 10px;border:1px solid var(--line);border-radius:10px;background:var(--gg-feld);font:500 12.5px/1.25 var(--f-body);text-align:left;white-space:nowrap}
+#ggeig .gg-eb>.gg-teil>details:only-child:not([open])>summary:hover,#ggeig .gg-eb>.gg-teil>.gg-assi-anbau:only-child:hover,#ggeig .gg-eb>.gg-teil>.gg-aufbau:not(.on):only-child>.gg-btn:hover{border-color:var(--muted)}
+#ggeig .gg-eb>.gg-teil>details:only-child:not([open])>summary::after{position:absolute;right:9px;top:50%;margin:-4px 0 0}
+#ggeig .gg-eb>.gg-teil>details:only-child:not([open])>summary>*{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#ggeig .gg-eb>.gg-teil>details:only-child:not([open])>summary>.gg-falt-w,#ggeig .gg-eb>.gg-teil>details.gg-oe-box:not([open])>summary>small{margin:0;font:400 11.5px/1.2 var(--f-body);color:var(--muted)}
+#ggeig .gg-eb>.gg-teil>:is(.gg-assi-anbau,.gg-aufbau) .gg-ic,#ggeig .gg-eb>.gg-teil>.gg-assi-anbau svg{display:none}
+
+/* ---- „Was ist neu?“ ---- */
+#ggneu{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(20,22,16,.42);font:400 13px/1.4 var(--f-body);color:var(--ink)}
+#ggneu[hidden]{display:none}
+#ggneu .gg-neu-k{box-sizing:border-box;width:min(780px,100%);max-height:100%;overflow:auto;padding:18px 20px 16px;border-radius:16px;background:var(--paper);box-shadow:0 24px 70px rgba(0,0,0,.45)}
+#ggneu header{display:flex;align-items:baseline;gap:12px;margin-bottom:12px}
+#ggneu h3{margin:0;font:700 21px/1.15 var(--f-display)}
+#ggneu header .gg-leise{flex:1}
+#ggneu .gg-neu-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#ggneu .gg-neu-e{display:flex;flex-direction:column;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--gg-feld);color:inherit;font:inherit;text-align:left;overflow:hidden;cursor:pointer}
+#ggneu .gg-neu-e:hover{border-color:var(--larch)}
+#ggneu .gg-neu-e img{display:block;width:100%;aspect-ratio:5/3;object-fit:cover;background:var(--plate)}
+#ggneu .gg-neu-e b{padding:8px 11px 0;font:600 13.5px/1.25 var(--f-body)}
+#ggneu .gg-neu-e small{padding:2px 11px 10px;font-size:12px;line-height:1.35;color:var(--muted)}
+#ggneu footer{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:14px}
+#ggneu button:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
+@media (max-width:640px){#ggneu .gg-neu-g{grid-template-columns:1fr 1fr}}
