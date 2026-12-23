@@ -21,8 +21,8 @@
 // Blossom and fruit (LAUBREIN.bild): in their weeks the leaf cards of the garden's fruit trees and hedge shrubs show another picture – the same
 // spray in bloom, with apples, cherries, berries – loaded when it is needed first. Those kinds stand in this garden only.
 // Bare crowns (LAUBREIN.KAHLREIS): in winter the cards show a bare twig instead of leaves and throw no shadow – before, a bare tree was a few thick
-// limbs, the kit's twigs are not drawn beyond 30 m. The village's trees draw with the same materials as the garden's oaks and ashes: these get a
-// leaf material of their own here (the same program), so nothing shared changes.
+// limbs, the kit's twigs are not drawn beyond 30 m. For all this the garden's own meshes wear a leaf material of their own (K.eigen: the same
+// program) – the village, the towns and the planner draw with the kind's, which never changes.
 // Every tree is a few days ahead of its kind or behind it: in October one is gold already, its neighbour still green.
 // The day is read from the clock once a game day and whenever the date jumps (the garden mode's „Jahreszeit“, the clock's months).
 // `?nolaubjahr` keeps the trees as they were built.
@@ -226,7 +226,6 @@ export const LAUBJAHR = (() => {
     S0.kronen = L.length;
     return mesh;
   }
-  const GETEILT = new Set(['oakA', 'oakB', 'ash', 'aspen']); // natur-baeume: kinds that stand outside the garden, too
   // a leaf mesh of the garden taken into its kind: the twin of its cards, its instances' colours as built
   function nimm(A, im) {
     const t = zwilling(im.geometry);
@@ -268,8 +267,7 @@ export const LAUBJAHR = (() => {
           f: null,
           grund: K.leaf.map, // the picture of its leaves alone (natur-baeume)
           bild: null,
-          // the material of the garden's own (natur-baeume: the kinds the village, the towns and the planner draw with, too, get one of their own)
-          stoff: GETEILT.has(k) ? blattStoff(K.leaf.map, K.leaf.color, { test: K.leaf.alphaTest }) : K.leaf,
+          stoff: K.eigen ? K.eigen() : K.leaf, // natur-baeume: the material of the garden's own – the kind's is shared, it never changes
           reisig: false,
         };
       ART.set(k, A);
@@ -353,7 +351,9 @@ export const LAUBJAHR = (() => {
       const Z = LAUBREIN.zustand(d, A.art),
         // (the yellow twig is its own autumn: LAUBREIN.faktor)
         { f, gruen } = LAUBREIN.faktor(Z, A.komp),
-        B = A.K ? LAUBREIN.bild(d, A.art) : null; // natur-baeume: blossom, fruit
+        B = A.K ? LAUBREIN.bild(d, A.art) : null, // natur-baeume: blossom, fruit
+        laub = Z.anteil; // (… what the leaves alone would be: others follow it – gbau/gb_bestand.js)
+      A.laub = f.slice();
       if (B && B.voll && Z.sichtbar) {
         Z.anteil = Math.max(Z.anteil, B.voll);
         // (white petals on cards that are tinted for leaves: the tint is taken out again)
@@ -429,7 +429,7 @@ export const LAUBJAHR = (() => {
       STAND[k] = {
         phase: Z.phase,
         sichtbar: Z.sichtbar,
-        anteil: Math.round(Z.anteil * 100) / 100,
+        anteil: Math.round(laub * 100) / 100,
         gelb: Math.round(Z.gelb * 100) / 100,
         gruen,
       };
@@ -458,7 +458,7 @@ export const LAUBJAHR = (() => {
   function blatt(k) {
     const A = ART.get(k);
     if (!A) return null;
-    const F = A.f || [1, 1, 1],
+    const F = A.laub || A.f || [1, 1, 1],
       r3 = v => Math.round(v * 1000) / 1000,
       srgb = c => [c.r, c.g, c.b].map(v => Math.round(v * 255)),
       K = A.K;
@@ -482,7 +482,15 @@ export const LAUBJAHR = (() => {
         g.userData.laubKarten,
       ]),
       gelb: A.gelb,
-      reisig: !!A.reisig, // natur-baeume: bare twigs instead of leaves
+      // natur-baeume: bare twigs instead of leaves; the factor as shown (blossom, twigs), the picture now
+      reisig: !!A.reisig,
+      zeigt: (A.f || [1, 1, 1]).map(r3),
+      traegt:
+        A.stoff && A.stoff.map && A.stoff.map.image
+          ? String(A.stoff.map.image.src || '')
+              .split('/')
+              .pop()
+          : null,
       schatten: A.netze.some(im => im.castShadow && !im.geometry.userData.holz),
       bild,
       wirkt,

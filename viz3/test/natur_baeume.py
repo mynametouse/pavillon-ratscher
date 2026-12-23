@@ -114,11 +114,14 @@ with lib.browser() as b:
             steps(2)
             time.sleep(1.5)  # (the picture of blossom or fruit is loaded when it is needed)
             steps(2)
-            return J("""({ t: LAUBJAHR.jetzt().traegt, b: Object.fromEntries(Object.entries(LAUBJAHR.kit()).map(([k, K]) => [k, (K.leaf.map.image.src || '').split('/').pop()])), q: Object.fromEntries(Object.entries(LAUBJAHR.jetzt().arten).map(([k, a]) => [k, a.anteil])) })""")
+            return J("""({ t: LAUBJAHR.jetzt().traegt, b: Object.fromEntries(Object.keys(LAUBJAHR.jetzt().arten).filter(k => !/:/.test(k)).map(k => [k, LAUBJAHR.blatt(k).traegt])), q: Object.fromEntries(Object.keys(LAUBJAHR.jetzt().arten).filter(k => !/:/.test(k)).map(k => { const c = LAUBJAHR.blatt(k).karten[0]; return [k, c ? +(c[0] / c[1]).toFixed(2) : 0]; })), g: Object.values(LAUBJAHR.kit()).map(K => (K.leaf.map.image.src || '').split('/').pop()).filter(n => /bluete|apfel|kirsche|beeren|reisig/.test(n)) })""")
         Y = {n: tag(d) for n, d in (('kirschbluete', 116), ('apfelbluete', 126), ('juni', 172), ('september', 262))}
-        ck('blossom and fruit in their weeks: the cherry blooms in April, the apple trees in May, cherries in June, apples and berries in September',
+        ck('blossom and fruit in their weeks: the cherry blooms in April, the apple trees in May, cherries in June, apples and berries in September – on the garden’s own trees only',
            Y['kirschbluete']['b']['kirsche'] == 'laub_bluete.webp' and Y['kirschbluete']['q']['kirsche'] > 0.9 and Y['apfelbluete']['b']['apple'] == 'laub_bluete.webp' and Y['juni']['b']['kirsche'] == 'laub_kirsche.webp'
-           and Y['juni']['b']['bushD'] == 'laub_hecke_bluete.webp' and Y['september']['b']['apple'] == 'laub_apfel.webp' and Y['september']['b']['bushB'] == 'laub_hecke_beeren.webp' and Y['september']['b']['kirsche'] == 'laub_rund.webp', json.dumps(Y))
+           and Y['juni']['b']['bushD'] == 'laub_hecke_bluete.webp' and Y['september']['b']['apple'] == 'laub_apfel.webp' and Y['september']['b']['bushB'] == 'laub_hecke_beeren.webp' and Y['september']['b']['kirsche'] == 'laub_rund.webp' and all(not y['g'] for y in Y.values()), json.dumps(Y))
+        w = tag(15)
+        ck('in winter the garden’s crowns show bare twigs with no shadow; the material a kind shares with the village and the towns never changes',
+           all(w['b'][k] == 'laub_reisig.webp' and 0.4 < w['q'][k] < 0.8 for k in ['ash', 'oakA', 'kirsche', 'birke', 'apple', 'bushA']) and not w['g'] and J("['ash', 'oakA', 'kirsche', 'birke'].every(k => !LAUBJAHR.blatt(k).schatten)"), json.dumps(w))
         tag(291)
         F = J("NB.toene()")
         g = [round(t[0] / max(t[1], 1e-3), 2) for t in F]

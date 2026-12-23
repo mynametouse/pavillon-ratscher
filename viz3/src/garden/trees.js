@@ -102,7 +102,7 @@ export function buildTreeKind(k) {
       vertexColors: true, // natur-baeume
     })
   );
-  const leaf = blattStoff(ol.map, ol.color, {
+  const art = {
     test: Math.max(0.35, ol.alphaTest || 0.5),
     // (the kit's own twigs hold some thirty large leaves a card, the painted sprays some hundred: how far off they are still seen)
     px:
@@ -113,7 +113,8 @@ export function buildTreeKind(k) {
           : t.options.leaves.type === 'pine'
             ? 256
             : 128,
-  });
+  };
+  const leaf = blattStoff(ol.map, ol.color, art);
   // (natur-baeume: one a picture, not one a preset – the kinds of one preset wear different leaves)
   const bild = t.options.leaves.type;
   if (!leafDepthMats[bild])
@@ -156,6 +157,7 @@ export function buildTreeKind(k) {
     items: [],
     hoch: k.hoch,
     strauch: k.viertel != null,
+    eigen: () => blattStoff(ol.map, ol.color, art), // natur-baeume: the same leaves in a material of one's own (garden/laub_jahr.js)
   };
 }
 // V17g: a coarser bark from the rings of the full model, so nothing moves when the level changes: branches up to maxLevel, of each about
