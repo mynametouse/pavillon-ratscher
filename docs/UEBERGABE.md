@@ -12,6 +12,15 @@ Website https://mynametouse.github.io/pavillon-ratscher/ (öffentlich), Stand de
 Der Garten: rund 1.350 m² am Hang, Bach und Weg an der Grenze, kein Strom- und kein Wasseranschluss. Holzhaus, Bungalow, Carport mit Wohnwagen, Waschhaus, Gewächshaus, offene Werkstatt mit Blockbandsäge, alte Garage auf einer Betonplatte.
 Falko nutzt ein **Dell Latitude 7290 mit Onboard-Grafik, Fenster 1280 × 631 bei Faktor 1,5**.
 
+## Stand
+
+- **23.12.2026: V26 – aufgeräumt** (Straßen-Chat): eine Karte je Art in der Bibliothek, höchstens zehn Werkzeuge, fertige Gärten ohne Stehenbleiben. Was wohin gewandert ist: `docs/features/natur-v26.md`.
+- **23.12.2026: V25a und V25b** (Straßen-Chat): der Garten pflegt sich selbst, Werkstatt frei einrichten, Fertigung mit der Fräse, eine Prüfrunde von neun Seiten (`docs/features/natur-v25.md`).
+- **23.12.2026: V23a bis V24** (Straßen-Chat): runde Wege, Beete, Zäune, neue Häuser, Räume, Licht und Leben, Versorgung mit Strom, Wasser und Wärme (`docs/features/natur-zusammen.md`, `natur-versorgung.md`).
+- **22.12.2026: V22a bis V22h** (Straßen-Chat und „Echt bauen“): Handgriff für Handgriff bauen, der Garten an seinem echten Platz, Luftbild und Grenze zum Richtigstellen.
+
+(Oben kommt je Livegang eine Zeile dazu, unten fällt die älteste weg; alles Weitere in `docs/CHANGELOG.md`.)
+
 ## Was Falko will (gilt weiter)
 
 - **Ausgangspunkt ist immer der Garten von heute** mit der Garage auf der Platte. Der große zweistöckige Pavillon ist nur eine Idee, die man dazunehmen kann (22. und 23.12.).
