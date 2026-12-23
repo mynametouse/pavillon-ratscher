@@ -44,7 +44,57 @@ export const GBPFLANZUNG = (() => {
       streu: ['eisenkraut', 'zierlauch', 'federgras'],
       streuJe: 1.6,
     },
+    // under trees, on the north side: leaves of every form, little that blooms
+    schatten: {
+      struktur: ['farn'],
+      hoch: ['astilbe', 'farn'],
+      mitte: ['funkie', 'astilbe', 'farn', 'purpurgloeckchen', 'storchschnabel'],
+      vorn: ['funkie', 'elfenblume', 'storchschnabel', 'purpurgloeckchen'],
+      saum: ['elfenblume', 'frauenmantel', 'storchschnabel', 'purpurgloeckchen'],
+      streu: [],
+      streuJe: 0,
+      stein: 0.12,
+    },
+    // for the kitchen and the bees: what is cut stands in front
+    kraeuter: {
+      struktur: ['rosmarin'],
+      hoch: ['rosmarin', 'lavendel', 'salbei'],
+      mitte: ['salbei', 'oregano', 'ringelblume', 't_minze', 'kamille', 'schafgarbe'],
+      vorn: ['petersilie', 'oregano', 'schnittlauch', 'ringelblume'],
+      saum: ['thymian', 'schnittlauch', 'petersilie', 'thymian'],
+      streu: ['zierlauch'],
+      streuJe: 0.2,
+      stein: 0.1,
+    },
+    // boulders, gravel between them, cushions that creep over the stones: dry and sunny
+    steingarten: {
+      struktur: ['federgras'],
+      hoch: ['lavendel', 'federgras', 'wolfsmilch'],
+      mitte: ['blauschwingel', 'wolfsmilch', 'steinkraut', 'federgras', 'thymian'],
+      vorn: ['steinkraut', 'thymian', 'blauschwingel'],
+      saum: ['thymian', 'steinkraut', 'blauschwingel', 'thymian'],
+      streu: ['zierlauch'],
+      streuJe: 0.35,
+      stein: 0.5,
+      luft: 0.5, // half of the drifts' places stay gravel
+    },
   };
+  // plain versions of the kinds these need, only where the plants' own file (gb_gruen_arten.js) does not know them
+  /* prettier-ignore */
+  const EIGEN = {
+    farn: { h: 0.68, b: 0.9, bau: 'rosette', gruen: '#4a7434', spitzen: '#78a24e', grund: { z: 'farn', n: 14, l: 0.72, b: 0.28, innen: 1.38, aussen: 0.7, mitte: 0.8, bogen: 1.05, r0: 0.04, seg: 4 }, zeit: { auf: [105, 150], bl: [], ab: [285, 320], wi: 'weg' }, weich: 0.8 },
+    funkie: { h: 0.46, b: 0.72, bau: 'rosette', gruen: '#527a50', spitzen: '#83a266', grund: { z: 'herz', n: 26, l: 0.34, b: 0.62, innen: 1.22, aussen: 0.35, stiel: 0.5, haengt: 0.35, bogen: 0.6, r0: 0.05 }, kopf: 'aehre', gross: true, n: 3, fuss: 0.05, ueber: 1.35, neig: 0.15, kr: 0.018, kl: 0.18, fb: '#b9a8d2', sc: '#8a7a5a', dick: 0.0035, zeit: { auf: [110, 155], bl: [[190, 225]], ab: [280, 308], wi: 'weg' }, weich: 0.4 },
+    astilbe: { h: 0.72, b: 0.5, bau: 'staude', n: 12, fuss: 0.09, neig: 0.18, dick: 0.003, gruen: '#3f6630', spitzen: '#5d8440', kopf: 'rispe', kl: 0.26, kr: 0.045, spitz: 0.85, stufen: 5, fein: true, farben: ['#d490ad', '#f0e6e6', '#b85a80'], sc: '#8a6246', blatt: { z: 'fieder', n: 3, l: 0.2, b: 0.14, bis: 0.55, el: 0.4 }, grund: { z: 'fieder', n: 14, l: 0.26, b: 0.6, el: 0.8, bogen: 0.7 }, zeit: { auf: [100, 160], bl: [[172, 214]], sa: [214, 366], ab: [285, 315], wi: 'steht' } },
+    elfenblume: { h: 0.27, b: 0.5, bau: 'staude', n: 8, fuss: 0.12, neig: 0.5, dick: 0.0014, gruen: '#4f7a3c', spitzen: '#7da052', kopf: 'stern', kr: 0.012, fb: '#e8d06a', strauss: 4, grund: { z: 'herz', n: 34, l: 0.2, b: 0.42, el: 0.95, stiel: 0.6, haengt: 0.5, bogen: 0.4, flach: 0.3 }, zeit: { auf: [80, 125], bl: [[105, 140]], ab: [300, 335], wi: 'weg' }, weich: 0.6 },
+    rosmarin: { h: 0.72, b: 0.62, bau: 'busch', gruen: '#4d6648', spitzen: '#74896a', zweige: { z: 'nadel', n: 116, l: 0.2, b: 0.34, tief: 0.3, bogen: 0.1, hoch: 0.72 }, kopf: 'stern', n: 26, stl: 0.02, tief: 0.3, kr: 0.009, fb: '#8f9fd0', zeit: { auf: [80, 130], bl: [[90, 140]], ab: [400, 401], wi: 'gruen' }, weich: 0.6 },
+    oregano: { h: 0.4, b: 0.45, bau: 'staude', n: 21, fuss: 0.12, neig: 0.38, dick: 0.0022, gruen: '#56743c', spitzen: '#7b9650', kopf: 'dolde', kr: 0.021, neben: 2, fb: '#c288ac', kc: '#8a9a60', sc: '#8a6a58', blatt: { z: 'oval', n: 7, l: 0.028, b: 0.019, paar: true, bis: 0.88, el: 0.3 }, zeit: { auf: [92, 160], bl: [[182, 250]], sa: [250, 300], ab: [292, 322], wi: 'weg' } },
+    petersilie: { h: 0.27, b: 0.32, bau: 'busch', gruen: '#3f7a2e', spitzen: '#69a446', zweige: { z: 'fieder', n: 46, l: 0.13, b: 0.8, tief: 0.2, bogen: 0.6, hoch: 0.6 }, n: 0, zeit: { auf: [95, 150], bl: [], ab: [315, 345], wi: 'weg' }, weich: 0.4 },
+    schnittlauch: { h: 0.3, b: 0.26, bau: 'gras', halme: 64, fuss: 0.045, breit: 0.0032, lang: 0.95, steil: 1.3, bogen: 0.4, gruen: '#4f7d3c', spitzen: '#7aa25a', kopf: 'kugel', n: 7, ueber: 1.1, neig: 0.2, kr: 0.016, fb: '#b08ac8', sc: '#b8a888', zeit: { auf: [70, 115], bl: [[136, 178]], ab: [290, 320], wi: 'weg' }, dicht: 0.4 },
+    ringelblume: { h: 0.42, b: 0.36, bau: 'staude', n: 10, fuss: 0.05, neig: 0.36, dick: 0.0034, gruen: '#5a7d3a', spitzen: '#7d9c50', kopf: 'korb', breit: true, kr: 0.029, farben: ['#ef9a1c', '#f0b32a', '#ea8416'], kc: '#a9641c', km: 0.3, kh: 0.15, sc: '#8a7a4a', schau: 0.45, knospen: true, blatt: { z: 'blatt', n: 5, l: 0.1, b: 0.025, bis: 0.8 }, zeit: { auf: [115, 158], bl: [[158, 285, 0.85]], sa: [240, 300], ab: [290, 315], wi: 'weg' } },
+    kamille: { h: 0.42, b: 0.32, bau: 'staude', n: 15, fuss: 0.05, neig: 0.36, dick: 0.0016, gruen: '#5b7d40', spitzen: '#7f9c56', kopf: 'korb', kr: 0.0125, fb: '#f3f1e8', kc: '#e2b022', km: 0.42, kh: 0.42, sc: '#9a8a5a', strauss: 2, schau: 0.4, blatt: { z: 'fieder', n: 5, l: 0.05, b: 0.04, bis: 0.8 }, zeit: { auf: [95, 145], bl: [[149, 218]], ab: [225, 258], wi: 'weg' }, weich: 1.2 },
+    t_minze: { h: 0.38, b: 0.45, bau: 'staude', n: 17, fuss: 0.13, neig: 0.3, dick: 0.0024, gruen: '#4a6a38', spitzen: '#6d8a4e', kopf: 'kugel', kr: 0.015, fb: '#a78ac2', sc: '#7c6a5a', stielc: '#6a4a48', blatt: { z: 'oval', n: 7, l: 0.05, b: 0.026, paar: true, bis: 0.92, el: 0.35 }, zeit: { auf: [98, 165], bl: [[190, 262]], sa: [262, 300], ab: [292, 320], wi: 'weg' }, weich: 0.6 },
+  };
+  for (const [id, a] of Object.entries(EIGEN)) if (!GBGRUEN.ARTEN[id]) GBGRUEN.ARTEN[id] = Object.assign(a, a.farben && !a.fb ? { fb: a.farben[0] } : {});
   const AUS = 0.4; // so far beyond its outline a meadow's last stems stand in the lawn (m)
   // a meadow: shares of its flowers, how many stems to the square metre, grasses that stand above the sward
   const WIESEN = {
@@ -76,6 +126,7 @@ export const GBPFLANZUNG = (() => {
   const A = id => GBGRUEN.ARTEN[id];
   // how far apart plants of a kind stand (m)
   const abstand = id => A(id).b * (A(id).bau === 'polster' ? 0.7 : A(id).b > 0.8 ? 0.78 : 0.66);
+  const abst = (a, b) => sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
 
   // the kinds for this bed: as many as its size bears; from May to October something in bloom, neighbours in the list differ in form
   function wahl(S, F, k) {
@@ -119,46 +170,107 @@ export const GBPFLANZUNG = (() => {
     return W;
   }
 
+  // Falko's laptop builds a bed anew whenever its outline is drawn: 12 × 8 m within a tenth of a second. So what stands already is kept cell by cell,
+  // distances are remembered – and nobody plants a thousand square metres full: from about 60 m² on the drifts are larger and further apart, mulch
+  // shows between them, and about 600 plants are the most (o.leicht: a sketch while the outline is being drawn – the structure and a plant to a drift).
+  const VOLL = 60,
+    HOECHST = 460; // plants in the drifts and gaps, those along the edge and the sprinkled ones not counted
   function beet(P, stil = 'stauden', o = {}) {
     const S = STILE[stil] || STILE.stauden,
       k = o.k || 0,
+      leicht = !!o.leicht,
       F = GBFORM.inhalt(P),
-      fein = clamp(sqrt(F / 2600), 0.1, 0.2),
+      fein = leicht ? max(0.3, sqrt(F / 320)) : F <= 104 ? clamp(sqrt(F / 2600), 0.1, 0.2) : sqrt(F / 2600),
+      gross = max(1, sqrt(F / VOLL)),
       hin = o.hinten || null,
       K = GBFORM.kasten(P),
       span = hin ? (K[1] - K[0]) * Math.abs(hin[0]) + (K[3] - K[2]) * Math.abs(hin[1]) : 0;
     // the places: scattered points with their distance from the edge
-    const O = GBFORM.streu(P, fein, k + 3).map(q => ({ x: q[0], y: q[1], r: q[2], d: GBFORM.abstand(P, q[0], q[1]) }));
+    const O = GBFORM.streu(P, fein, k + 3).map(q => ({ x: q[0], y: q[1], r: q[2], d: GBFORM.abstand(P, q[0], q[1]), w: 1e9 }));
     if (!O.length) return { pflanzen: [], steine: [], arten: [] };
-    const D = max(0.35, ...O.map(q => q.d)),
-      // 0 at the edge … 1 in the middle (or at the back)
-      // … where it is seen from one side only: 0 in front, 1 at the back
-      seite = q => ((q.x - (K[0] + K[1]) / 2) * hin[0] + (q.y - (K[2] + K[3]) / 2) * hin[1]) / (span || 1) + 0.5,
+    let D = 0.35;
+    for (const q of O) if (q.d > D) D = q.d;
+    // 0 at the edge … 1 in the middle (or at the back)
+    // … where it is seen from one side only: 0 in front, 1 at the back
+    const seite = q => ((q.x - (K[0] + K[1]) / 2) * hin[0] + (q.y - (K[2] + K[3]) / 2) * hin[1]) / (span || 1) + 0.5,
       tiefe = q => (hin ? clamp(min(1, seite(q) * 1.15), 0, 1) : clamp(q.d / max(0.55, D * 0.92), 0, 1));
     for (const q of O) q.t = tiefe(q);
+    // boulders first (a rock garden, here and there in the shade): in twos and threes, one big one with smaller ones leaning at it
+    const steine = [],
+      nG = S.stein ? clamp(round((min(F, 90) * S.stein) / 2.2), 1, 18) : 0;
+    for (let i = 0; i < nG; i++) {
+      let b = null,
+        bw = 0.7;
+      for (const q of O) {
+        if (q.d < 0.24) continue;
+        let w = 1e9;
+        for (const s of steine) w = min(w, abst(s, q));
+        w = min(w, 3 * gross) * (0.6 + 0.8 * rnd(q.r * 997, k + 101 + i));
+        if (w > bw) {
+          bw = w;
+          b = q;
+        }
+      }
+      if (!b) break;
+      const g = min(1, 0.55 + D * 0.4),
+        m = 2 + floor(rnd(i, k + 103) * 2.6),
+        a0 = rnd(i, k + 107) * 6.283;
+      let r0 = 0;
+      for (let j = 0; j < m; j++) {
+        const a = (j ? 0.09 + 0.1 * rnd(i * 7 + j, k + 109) : 0.2 + 0.13 * rnd(i, k + 111)) * g,
+          w = a0 + j * 2.2 + rnd(i * 7 + j, k + 113),
+          x = b.x + (j ? Math.cos(w) * (r0 + a) * 0.92 : 0),
+          y = b.y + (j ? Math.sin(w) * (r0 + a) * 0.92 : 0),
+          d = GBFORM.abstand(P, x, y);
+        if (!j) r0 = a;
+        if (d > a * 0.7) steine.push({ x, y, a, k: round(rnd(i * 7 + j, k + 115) * 1e5), d });
+      }
+    }
     const W = wahl(S, F, k),
       out = [],
+      // what stands already, by cells of 90 cm (the largest two plants keep less than that between them)
+      ZE = 0.9,
+      B = new Map(),
+      zelle = (x, y) => floor((x - K[0]) / ZE) * 4096 + floor((y - K[2]) / ZE),
+      // the plants near a place, each once: f(p, the square of its distance) → true: enough
+      nahe = (x, y, f) => {
+        for (let i = -1; i <= 1; i++)
+          for (let j = -1; j <= 1; j++) {
+            const L = B.get(zelle(x + i * ZE, y + j * ZE));
+            if (L) for (const p of L) if (f(p, (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y))) return true;
+          }
+        return false;
+      },
       // a plant's room: plants of different kinds lean into one another a little
       frei = (x, y, id, f = 1) => {
         const a = abstand(id);
-        for (const p of out)
-          if (p.g !== -1 && hypot(p.x - x, p.y - y) < (a + abstand(p.art)) * 0.5 * f * (p.art === id ? 1 : 0.86))
-            return false;
-        return true;
+        // (cushions creep on to a stone, everything else stands beside it)
+        for (const s of steine)
+          if (abst(s, { x, y }) < s.a * 0.9 + (A(id).bau === 'polster' ? 0.02 : a * 0.3)) return false;
+        return !nahe(x, y, (p, d2) => {
+          if (p.g === -1) return false;
+          const r = (a + p.ab) * 0.5 * f * (p.art === id ? 1 : 0.86);
+          return d2 < r * r;
+        });
       };
     let gr = 0,
       nr = 0;
     const setz = (id, x, y, g, h = 1) => {
       nr++;
-      out.push({
-        art: id,
-        x,
-        y,
-        d: GBFORM.abstand(P, x, y),
-        h: h * (0.9 + 0.2 * rnd(nr, k + 5)),
-        k: round(rnd(nr, k + 7) * 1e6),
-        g,
-      });
+      const p = {
+          art: id,
+          x,
+          y,
+          d: GBFORM.abstand(P, x, y),
+          h: h * (0.9 + 0.2 * rnd(nr, k + 5)),
+          k: round(rnd(nr, k + 7) * 1e6),
+          g,
+          ab: abstand(id),
+        },
+        z = zelle(x, y);
+      out.push(p);
+      if (B.has(z)) B.get(z).push(p);
+      else B.set(z, [p]);
     };
     // how tall a plant may be here: a narrow bed bears no reed two metres high
     const hoechst = 0.6 + D * 1.15;
@@ -173,8 +285,8 @@ export const GBPFLANZUNG = (() => {
       for (const q of O) {
         if (q.t < 0.5) continue;
         let w = 1e9;
-        for (const p of SP) w = min(w, hypot(p.x - q.x, p.y - q.y));
-        w = min(w, 4) * (0.75 + 0.5 * q.r) * (0.7 + 0.3 * q.t);
+        for (const p of SP) w = min(w, abst(p, q));
+        w = min(w, 4 * gross) * (0.75 + 0.5 * q.r) * (0.7 + 0.3 * q.t);
         if (w > bw && (!SP.length || w > 1.3)) {
           bw = w;
           b = q;
@@ -186,35 +298,41 @@ export const GBPFLANZUNG = (() => {
     }
     // ---- along the edge: groups of one kind, a few plants each, now and then a gap where the next row comes forward ----
     const L = GBFORM.kurve([...P], true, 0.12),
-      U = GBFORM.laenge(L, true);
+      U = GBFORM.laenge(L, true),
+      // (a long edge is not planted all along: groups with stretches of mulch between them)
+      luecke = max(0, U / 52 - 1) + (leicht ? 3 : 0);
     let s = rnd(1, k + 11) * 0.3,
       i0 = -1,
       rest = 0,
       id = null,
       lauf = 0,
-      li = 0;
+      li = 0,
+      gl = 0;
     while (s < U) {
       if (rest <= 0) {
         i0++;
+        if (i0 && luecke) s += gl * luecke * (0.6 + 0.8 * rnd(i0, k + 14));
         id = W.saum[(i0 + floor(rnd(i0, k + 13) * 2)) % W.saum.length];
         rest = [3, 5, 3, 7, 5][floor(rnd(i0, k + 17) * 5)];
         if (U / (abstand(id) * rest) < 2) rest = 3;
+        gl = rest * abstand(id);
         gr++;
       }
       const a = abstand(id) * (0.9 + 0.2 * rnd(s * 10, k + 19));
-      while (
-        li < L.length &&
-        lauf + hypot(L[(li + 1) % L.length][0] - L[li][0], L[(li + 1) % L.length][1] - L[li][1]) < s
-      ) {
-        lauf += hypot(L[(li + 1) % L.length][0] - L[li][0], L[(li + 1) % L.length][1] - L[li][1]);
+      while (li < L.length) {
+        const p = L[li],
+          z = L[(li + 1) % L.length],
+          l = hypot(z[0] - p[0], z[1] - p[1]);
+        if (lauf + l >= s) break;
+        lauf += l;
         li++;
       }
       if (li >= L.length) break;
       const p = L[li],
         z = L[(li + 1) % L.length],
         l = hypot(z[0] - p[0], z[1] - p[1]) || 1,
-        // inwards: half its spread, a little less – it creeps over the edge
-        ein = A(id).b * (0.36 + 0.2 * rnd(s * 7, k + 23));
+        // inwards: less than half its spread – it leans and creeps a hand's breadth over the edge, here more, there less
+        ein = A(id).b * (0.23 + 0.24 * rnd(s * 7, k + 23));
       let nx = -(z[1] - p[1]) / l,
         ny = (z[0] - p[0]) / l;
       if (!GBFORM.drin(P, p[0] + nx * 0.03, p[1] + ny * 0.03)) {
@@ -235,23 +353,27 @@ export const GBPFLANZUNG = (() => {
     // ---- the drifts: centres as far from one another as they can, each with the kind that suits its place ----
     const platz = clamp(sqrt(F / clamp(F / 0.95, 3, 60)), 0.6, 1.3),
       Z = [];
-    for (let i = 0; i < 70; i++) {
+    let neu = null; // the centre added last: every place remembers how far it is from the nearest
+    for (let i = 0; i < (leicht ? 22 : 70); i++) {
       let b = null,
         bw = platz * 0.62;
       for (const q of O) {
         if (q.d < 0.2) continue;
-        let w = 1e9;
-        for (const z of Z) w = min(w, hypot(z.x - q.x, z.y - q.y));
-        if (!Z.length) w = 1 + q.r;
+        if (neu) {
+          const e = abst(neu, q);
+          if (e < q.w) q.w = e;
+        }
+        const w = Z.length ? q.w : 1 + q.r;
         if (w > bw) {
           bw = w;
           b = q;
         }
       }
       if (!b) break;
+      neu = b;
       const t = b.t + (rnd(i, k + 41) - 0.5) * 0.16,
         r = t > 0.66 ? 'hoch' : t > 0.34 ? 'mitte' : 'vorn',
-        nah = Z.filter(z => hypot(z.x - b.x, z.y - b.y) < platz * 1.45).map(z => z.art),
+        nah = Z.filter(z => abst(z, b) < platz * 1.45 * gross).map(z => z.art),
         zahl = e => Z.filter(z => z.art === e).length,
         M = [...W[r], ...(r === 'hoch' ? W.mitte.slice(0, 2) : r === 'vorn' ? W.mitte.slice(-1) : [])].filter(
           e => A(e).h * 0.8 <= hoechst
@@ -266,65 +388,127 @@ export const GBPFLANZUNG = (() => {
           art = e;
         }
       });
-      Z.push({ x: b.x, y: b.y, art, a: rnd(i, k + 47) * PI, g: gr++ });
+      const a = rnd(i, k + 47) * PI;
+      Z.push({ x: b.x, y: b.y, art, a, co: Math.cos(a), si: Math.sin(a), g: gr++ });
     }
     // every place belongs to the drift nearest to it – measured longer one way than the other, its rim frayed
     const G = Z.map(() => []);
-    for (const q of O) {
-      let b = 0,
-        bd = 1e9;
-      Z.forEach((z, i) => {
-        const dx = q.x - z.x,
-          dy = q.y - z.y,
-          u = dx * Math.cos(z.a) + dy * Math.sin(z.a),
-          v = -dx * Math.sin(z.a) + dy * Math.cos(z.a),
-          d = hypot(u * 0.72, v * 1.3) + 0.1 * Math.sin(q.x * 6.1 + q.y * 4.3 + z.a * 7);
-        if (d < bd) {
-          bd = d;
-          b = i;
+    if (Z.length)
+      for (const q of O) {
+        let b = 0,
+          bd = 1e9;
+        const fr = q.x * 6.1 + q.y * 4.3;
+        for (let i = 0; i < Z.length; i++) {
+          const z = Z[i],
+            dx = q.x - z.x,
+            dy = q.y - z.y,
+            u = (dx * z.co + dy * z.si) * 0.72,
+            v = (dy * z.co - dx * z.si) * 1.3,
+            d = sqrt(u * u + v * v) + 0.1 * Math.sin(fr + z.a * 7);
+          if (d < bd) {
+            bd = d;
+            b = i;
+          }
         }
-      });
-      if (Z.length) G[b].push([bd + q.r * 0.12, q]);
-    }
+        G[b].push([bd + q.r * 0.12, q]);
+      }
+    const n0 = out.length,
+      // … of a large bed the groups are larger, but all together no more than the bed can carry
+      je = min(leicht ? 1 : 99, Z.length ? HOECHST / Z.length : 0);
     Z.forEach((z, i) => {
+      if (S.luft && z.g % 7 > 1 && rnd(i, k + 121) < S.luft) return; // gravel
       const L3 = G[i].sort((a, b) => a[0] - b[0]),
+        ab = abstand(z.art) * 0.94,
+        viel = min(max(1, je), (A(z.art).b > 0.6 ? 3 : 7) * (gross > 1 ? min(1.6, gross) : 1)),
         setze = [];
       for (const [, q] of L3) {
         if (q.d < A(z.art).b * 0.3 || !frei(q.x, q.y, z.art)) continue;
-        if (setze.some(p => hypot(p.x - q.x, p.y - q.y) < abstand(z.art) * 0.94)) continue;
+        if (setze.some(p => abst(p, q) < ab)) continue;
         setze.push(q);
-        if (setze.length >= (A(z.art).b > 0.6 ? 3 : 7)) break;
+        if (setze.length >= viel) break;
       }
       // odd numbers: the last of an even group stays out (two of a big kind may stand together)
       if (setze.length > 2 && setze.length % 2 === 0) setze.pop();
       for (const q of setze) setz(z.art, q.x, q.y, z.g);
     });
-    // ---- gaps: low ones that cover the ground ----
-    const fuell = W.saum.concat(W.vorn).filter(e => A(e).h < 0.45);
+    // ---- gaps: low ones that cover the ground (in a large bed only close to the drifts) ----
+    const fuell = S.luft || leicht ? [] : W.saum.concat(W.vorn).filter(e => A(e).h < 0.45),
+      weit = F > VOLL ? 0.75 : 1e9;
     if (fuell.length)
       for (const q of O) {
         if (q.d < 0.16) continue;
-        let w = 1e9;
-        for (const p of out) w = min(w, hypot(p.x - q.x, p.y - q.y) - A(p.art).b * 0.36);
-        if (w < 0.13) continue;
-        const nahe = out.reduce(
-            (a, p) => (hypot(p.x - q.x, p.y - q.y) < 0.9 && fuell.includes(p.art) ? p.art : a),
-            null
-          ),
-          e = nahe || fuell[floor(q.r * fuell.length) % fuell.length];
-        setz(e, q.x, q.y, gr++, 0.86);
+        if (F > VOLL && out.length - n0 > HOECHST) break;
+        let w = 1e9,
+          nb = 1e9,
+          e = null;
+        nahe(q.x, q.y, (p, d2) => {
+          const d = sqrt(d2);
+          w = min(w, d - A(p.art).b * 0.36);
+          if (d < 0.9 && d < nb && fuell.includes(p.art)) {
+            nb = d;
+            e = p.art;
+          }
+          return w < 0.13;
+        });
+        if (w < 0.13 || w > weit) continue;
+        setz(e || fuell[floor(q.r * fuell.length) % fuell.length], q.x, q.y, gr++, 0.86);
       }
     // ---- sprinkled through all of it: light heads on thin stems, in loose handfuls ----
-    const nT = round(F * S.streuJe);
+    const nT = S.streu.length && !leicht ? min(60, round(F * S.streuJe)) : 0;
     let ti = 0;
     for (let i = 0; i < nT * 3 && ti < nT; i++) {
       const q = O[floor(rnd(i, k + 53) * O.length)],
         e = S.streu[floor(rnd(floor(ti / 4), k + 59) * S.streu.length) % S.streu.length];
       if (q.t < 0.16 || q.d < 0.22) continue;
-      if (out.some(p => hypot(p.x - q.x, p.y - q.y) < (p.g === -1 ? 0.22 : 0.09))) continue;
-      const g = -1;
-      setz(e, q.x, q.y, g);
+      if (nahe(q.x, q.y, (p, d2) => d2 < (p.g === -1 ? 0.0484 : 0.0081))) continue;
+      if (steine.some(s => abst(s, q) < s.a)) continue;
+      setz(e, q.x, q.y, -1);
       ti++;
+    }
+    return { pflanzen: out, steine, arten: [...new Set(out.map(p => p.art))], D };
+  }
+
+  // vegetables in a bed with bends: the rows follow the edge, low ones outside, what climbs and towers in the middle; every few feet another kind,
+  // so that no row is a wall of one thing. The kinds are those of the garden's vegetable beds (K.pflanze, bewuchs/bw_arten.js).
+  const REIHEN = [
+    [['erdbeere', 0.3], ['salat', 0.27], ['zwiebel', 0.13], ['tagetes', 0.24]],
+    [['moehre', 0.09], ['lauch', 0.15], ['mangold', 0.32], ['salat', 0.28]],
+    [['kohl', 0.5], ['gruenkohl', 0.45], ['kartoffel', 0.36], ['mangold', 0.32]],
+    [['tomate', 0.5], ['bohne', 0.34], ['sonnenblume', 0.45], ['rhabarber', 0.9]],
+  ];
+  function gemuese(P, o = {}) {
+    const k = o.k || 0,
+      out = [],
+      D = max(0.3, ...GBFORM.streu(P, 0.2, 1).map(q => GBFORM.abstand(P, q[0], q[1])));
+    let nr = 0;
+    for (let r = 0, d = 0.2; d < D - 0.04; r++) {
+      const art0 = REIHEN[min(3, D < 0.8 ? r + 1 : r)],
+        // the line at that distance from the edge: from the rim inwards, where it really lies so far inside
+        L = [];
+      for (const [x, y, nx, ny] of amRand(P, round(GBFORM.laenge(P, true) / 0.04), k).map(q => q)) {
+        const X = x - nx * d,
+          Y = y - ny * d;
+        if (Math.abs(GBFORM.abstand(P, X, Y) - d) < 0.05) L.push([X, Y]);
+      }
+      // one after the other, every run of 1 to 2 m another kind
+      let j = floor(rnd(r, k + 3) * art0.length),
+        rest = 0,
+        letzt = null;
+      for (const q of L) {
+        if (rest <= 0) {
+          j++;
+          rest = 0.9 + 1.2 * rnd(j + r * 9, k + 5);
+        }
+        const [art, ab] = art0[j % art0.length],
+          l = letzt ? hypot(q[0] - letzt[0], q[1] - letzt[1]) : 9;
+        if (l < ab) continue;
+        if (out.some(p => hypot(p.x - q[0], p.y - q[1]) < min(ab, p.ab) * 0.9)) continue;
+        nr++;
+        out.push({ art, ab, x: q[0] + (rnd(nr, k + 7) - 0.5) * 0.035, y: q[1] + (rnd(nr, k + 11) - 0.5) * 0.035, d, h: 0.9 + 0.2 * rnd(nr, k + 13), k: round(rnd(nr, k + 17) * 1e5), g: r });
+        rest -= min(l, 1);
+        letzt = q;
+      }
+      d += [0.34, 0.42, 0.55, 0.6][min(3, r)];
     }
     return { pflanzen: out, steine: [], arten: [...new Set(out.map(p => p.art))], D };
   }
@@ -439,6 +623,6 @@ export const GBPFLANZUNG = (() => {
     });
     return { pflanzen: out, boden, arten: [...new Set(out.map(p => p.art))] };
   }
-  return { beet, wiese, amRand, STILE, WIESEN, AUS, abstand };
+  return { beet, gemuese, wiese, amRand, STILE, WIESEN, AUS, abstand };
 })();
 if (typeof window !== 'undefined') window.GBPFLANZUNG = GBPFLANZUNG;

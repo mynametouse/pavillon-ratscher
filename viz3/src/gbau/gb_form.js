@@ -10,6 +10,7 @@
 //   GBFORM.rund(w, d, k, o)        points p of a natural outline in the place of a rectangle w × d       o: { wellig }
 //   GBFORM.schwung(P, o)           a way in straight pieces → a gently swinging one     o: { frei(x, y) → may the way run here, k, weit }
 //   GBFORM.laenge(L, zu) .inhalt(P) .drin(P, x, y) .abstand(P, x, y) (inside positive) .kasten(P) [x0, x1, y0, y1] .mitte(P) .kreuzt(P)
+//   GBFORM.feld(P, q)              (x, y) → abstand, for many places of one outline
 //   GBFORM.dreiecke(P)             triangles [i, j, k …] of an outline
 //   GBFORM.netz(P, q, saum)        { pos: [x, y …], tri, s: [metres from the edge …] } triangles with inner points, a ring of width saum at the edge
 //   GBFORM.streu(P, abst, k, rand) scattered points [x, y, r 0 … 1] at least 0.6 · abst apart, rand metres inside
@@ -206,10 +207,51 @@ export const GBFORM = (() => {
         c = !c;
     return c;
   }
+  // natur-flaechen: in one go and without a new object per side – a large bed asks for it a hundred thousand times
   function abstand(P, x, y) {
-    let d = 1e9;
-    for (let i = 0; i < P.length; i++) d = Math.min(d, fuss([x, y], P[i], P[(i + 1) % P.length]).d);
-    return drin(P, x, y) ? d : -d;
+    let d = 1e18,
+      c = false;
+    const n = P.length;
+    for (let i = 0, j = n - 1; i < n; j = i++) {
+      const ax = P[j][0],
+        ay = P[j][1],
+        bx = P[i][0],
+        by = P[i][1],
+        dx = bx - ax,
+        dy = by - ay,
+        t = ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1e-12),
+        u = t < 0 ? 0 : t > 1 ? 1 : t,
+        ex = x - ax - dx * u,
+        ey = y - ay - dy * u,
+        q = ex * ex + ey * ey;
+      if (q < d) d = q;
+      if (by > y !== ay > y && x < ((ax - bx) * (y - by)) / (ay - by) + bx) c = !c;
+    }
+    d = Math.sqrt(d);
+    return c ? d : -d;
+  }
+  // … and for many places of one outline: a grid of it, read between its points; near the edge it asks exactly
+  function feld(P, q0 = 0.2) {
+    const K = kasten(P),
+      q = Math.max(q0, Math.sqrt(((K[1] - K[0]) * (K[3] - K[2])) / 2600)),
+      x0 = K[0] - q,
+      y0 = K[2] - q,
+      nx = Math.ceil((K[1] - x0) / q) + 2,
+      ny = Math.ceil((K[3] - y0) / q) + 2,
+      H = new Float32Array(nx * ny);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) H[j * nx + i] = abstand(P, x0 + i * q, y0 + j * q);
+    return (x, y) => {
+      const u = (x - x0) / q,
+        v = (y - y0) / q,
+        i = Math.floor(u),
+        j = Math.floor(v);
+      if (i < 0 || j < 0 || i >= nx - 1 || j >= ny - 1) return abstand(P, x, y);
+      const a = u - i,
+        b = v - j,
+        o = j * nx + i,
+        d = (H[o] * (1 - a) + H[o + 1] * a) * (1 - b) + (H[o + nx] * (1 - a) + H[o + nx + 1] * a) * b;
+      return d > -q * 1.5 && d < q * 1.5 ? abstand(P, x, y) : d;
+    };
   }
   function kasten(P) {
     const k = [1e9, -1e9, 1e9, -1e9];
@@ -620,6 +662,7 @@ export const GBFORM = (() => {
     inhalt,
     drin,
     abstand,
+    feld,
     kasten,
     mitte,
     kreuzt,

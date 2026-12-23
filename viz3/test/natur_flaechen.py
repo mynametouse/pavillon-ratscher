@@ -82,7 +82,8 @@ with lib.browser() as b:
         p = seite(x - 2.5, y - 2); pg.mouse.move(p[0] - 5, p[1]); steps(1); pg.mouse.dblclick(*p); steps(8)
         L = J("GBAU.state.items.map(i => ({ typ: i.typ, n: i.o.f && i.o.f.p.length, pf: i.o.pflanzung, x: i.x, y: i.y }))")
         ck('a double click sets a finished bed of the chosen card there', len(L) == 1 and L[0]['typ'] == 'beet-frei' and L[0]['n'] >= 7 and L[0]['pf'] == 'praerie' and abs(L[0]['x'] - x + 2.5) < 0.8, json.dumps(L))
-        E("GG.waehle && GG.waehle(null); 0"); steps(3); E("GGZEICHNEN.starte('wiese-frei', { wiese: 'mohn' }, {}); 0"); steps(2); import math
+        # (what was set is chosen, and the view went to it: back over the place)
+        E("GG.waehle && GG.waehle(null); 0"); steps(20); E(f"GAME.orbit(180, 62, 16, [{x}, {y}, 0]); 0"); steps(3); E("GGZEICHNEN.starte('wiese-frei', { wiese: 'mohn' }, {}); 0"); steps(2); import math
         W = [(x + 3 + 2.4 * math.cos(a / 16 * 6.283) * (1.15 if a % 5 else 0.85), y + 1 + 3.0 * math.sin(a / 16 * 6.283)) for a in range(17)]
         q = seite(*W[0]); pg.mouse.move(*q); steps(1); warum = [q, J(f"(() => {{ const e = document.elementFromPoint({q[0]}, {q[1]}); return [e && (e.id || e.className || e.tagName), GGZEICHNEN.S.typ, GGZEICHNEN.S.an]; }})()")]; pg.mouse.down()
         for w in W[1:]: q = seite(*w); pg.mouse.move(q[0], q[1], steps=3); steps(1)

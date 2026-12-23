@@ -210,6 +210,8 @@ gbau/gb_gruen_arten.js      # natur-flaechen the kinds of plants: size, colours,
 gbau/gb_gruen.js            # natur-flaechen perennials, grasses, meadow flowers built from leaves, stems and heads, through the year – pure (GBGRUEN)
 gbau/gb_pflanzung.js        # natur-flaechen what stands where in a bed: drifts, heights, the edge, light ones sprinkled through – pure (GBPFLANZUNG)
 gbau/gb_huegel.js           # natur-flaechen gentle mounds in any outline: their heights on a grid – pure (GBHUEGEL)
+gbau/gb_teich.js            # natur-flaechen a pond in any outline: its depths, its shore of stones, pebbles, plants, water lilies – pure (GBTEICH)
+gbau/gb_flaeche_platz.js    # natur-flaechen places (broken slabs, gravel, a deck sawn in a curve) and lawns in any outline – pure (GBFLPLATZ)
 gbau/gb_flaeche.js          # natur-flaechen beds, meadows, mounds … with a natural outline – pure (GBFLAECHE)
 gbau/gb_mehr_formen.js     # natur paths, beds, meadows, places, mounds, hedges, fences, walls in free forms – pure
 gbau/gb_mehr_haeuser.js    # natur more buildings for the library – pure
@@ -233,6 +235,7 @@ gbau/gb_linie_bild.js       # natur-linien … drawn: wood, bark, stone and leav
 gbau/gb_weg3d.js           # natur-wege … drawn: the grain with its height, soft stony edges, tones of the place, where ways meet (GBWEG3D)
 gbau/gb_gruen_3d.js         # natur-flaechen … drawn: one material with the garden's wind, one geometry per bed (GBGRUEN3D)
 gbau/gb_huegel_3d.js        # natur-flaechen … joined to the garden's ground, drawn with its own material (GBHUEGEL3D)
+gbau/gb_teich_3d.js         # natur-flaechen … laid into the closed ground: drawn before it under a lid, water over pebbles (GBTEICH3D)
 gbau/gb_3d.js               # feat/gartenbau the planned buildings in the 3D garden: merged by material, colliders, floors, doors (GB3D)
 gbau/gb_pavillon.js         # feat/modus the pavilion's tab in the garden mode: phase, variant, façade, furnishing, rooms (GBPAV)
 gbau/gb_passung.js          # echt-bauen passung … read from the model: walls and openings of the buildings of today, planned houses from their construction, the grids kept (GBPASSUNG)

@@ -255,3 +255,63 @@ test('a gentle mound: no edge at its rim, no slope steeper than soil lies, its h
   assert.ok(GBFLAECHE.rat('huegel-frei', B).some(q => q[1] === 'huegel-schmal'));
   assert.ok(GBFLAECHE.rat('huegel-frei', GBBAU.build('huegel-frei', {})).every(q => q[1] !== 'huegel-schmal'));
 });
+
+test('a dug pond: level water below the lawn, a bank all round, a beach in front, reeds at the back, as deep as its width allows', async () => {
+  const { GBTEICH } = await import('../../src/gbau/gb_teich.js');
+  const T = GBKAT.typ('teich-frei');
+  assert.ok(T && T.frei === 'flaeche' && T.wasser === 'teich' && GBKAT.wasser('teich-frei') === 'teich');
+  let last = 0;
+  for (const [w, d] of [
+    [2.2, 1.8],
+    [5.4, 3.8],
+    [11, 6.5],
+  ])
+    for (const c of T.karten) {
+      const B = GBBAU.build('teich-frei', Object.assign({ w, d }, c.o)),
+        F = GBTEICH.feld(B.o.f, B.o.ufer),
+        P = GBFORM.umriss(B.o.f),
+        n = `${c.id} ${w} × ${d}`,
+        teil = m => B.parts.find(p => p.m === m);
+      // nothing sticks out of the ground at the rim, the deepest place lies well inside
+      for (const q of P) assert.ok(Math.abs(F.tiefe(q[0], q[1])) < 0.05, n + ': an edge at the rim');
+      assert.ok(F.tief <= 0.5 * F.D + 0.11 && F.tief >= 0.26, `${n}: ${F.tief} deep at ${F.D}`);
+      assert.ok(B.extra.teich > 0 && B.extra.tief < 1.05, n);
+      // the lid covers no place where the basin's floor may have holes, and never the rim itself
+      const G = teil('teich_grund'),
+        D = teil('teich_deckel');
+      for (const i of D.tri) assert.ok(G.f[i * 4 + 3] === 1 && GBFORM.abstand(P, G.pos[i * 3], G.pos[i * 3 + 1]) > 0, n + ': the lid');
+      // the water is level and covers the more the deeper it is
+      const W = teil('teich_wasser');
+      for (let i = 0; i < W.pos.length; i += 3) assert.equal(W.pos[i + 2], -GBTEICH.WS);
+      for (let i = 0; i < W.pos.length / 3; i++) {
+        const t = F.tiefe(W.pos[i * 3], W.pos[i * 3 + 1]) - GBTEICH.WS;
+        if (t < 0.005) assert.ok(W.f[i * 4 + 3] < 0.15, n + ': clear at its edge');
+        if (t > 0.45) assert.ok(W.f[i * 4 + 3] > 0.9, n + ': dark over the deep');
+      }
+      // a beach at the front, nothing tall there; every stretch of the rim has its kind
+      const vorn = P.reduce((a, q) => (q[1] < a[1] ? q : a));
+      assert.equal(F.bei(F.rand(...vorn)[1]).art, 'strand', n);
+      const Q = teil('teich_gruen').liste;
+      for (const q of Q) {
+        assert.ok(GBFORM.drin(P, q.x, q.y) && GBGRUEN.ARTEN[q.art], `${n}: ${q.art}`);
+        if (q.art === 't_kolben' || q.art === 't_schilf') assert.ok(q.y > (F.K[2] + F.K[3]) / 2 - 0.35 * (F.K[3] - F.K[2]), `${n}: ${q.art} in front`);
+      }
+      // lilies only where it is deep enough
+      const L = teil('teich_blatt');
+      if (L) for (const q of L.liste) assert.ok(F.tiefe(q.x, q.y) > GBTEICH.WS + 0.12, n + ': a lily on the bank');
+      assert.ok(GBLISTE.summe(B).alles > 200, n);
+      if (c.id === 'natur') {
+        assert.ok(B.extra.teich > last, n + ': the larger the more water');
+        last = B.extra.teich;
+      }
+    }
+  // lilies: pads and flowers in summer, nothing in winter
+  const L = [{ x: 0, y: 0, z: 0, h: 1, k: 3 }, { x: 1, y: 0, z: 0, h: 1, k: 4, rosa: true }];
+  assert.ok(GBTEICH.seerosen(L, 200).tri.length > 300 && GBTEICH.seerosen(L, 20).tri.length === 0);
+  const S = GBTEICH.seerosen(L, 200);
+  assert.ok(S.pos.every(Number.isFinite) && S.tri.every(i => i < S.pos.length / 3));
+  // a stone: closed upwards, finite, no higher than asked
+  const X = { pos: [], nor: [], uv: [], tri: [], stk: [], st: 0, n: 0 };
+  GBTEICH.findling(X, 0, 0, 0, 0.2, 0.14, 0.12, 0.4, 5);
+  assert.ok(X.pos.every(Number.isFinite) && X.nor.every(Number.isFinite) && Math.max(...X.pos.filter((_, i) => i % 3 === 2)) <= 0.13);
+});
