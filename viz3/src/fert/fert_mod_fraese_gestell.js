@@ -570,7 +570,7 @@ export const FGESTELL = (() => {
       n = [-sin(d) * cos(k), cos(d) * cos(k), sin(k)],
       o = [sin(d) * sin(k), -cos(d) * sin(k), cos(k)],
       r = [-cos(d), -sin(d), 0];
-    return { p: c.map((v, i) => v + n[i] * 0.0088), w: b, h, dreh: d, kipp: k, n, r, o };
+    return { c, b, p: c.map((v, i) => v + n[i] * 0.0088), w: b, h, dreh: d, kipp: k, n, r, o };
   })();
   function schluessel(N) {
     const [x, y] = [0.06, 0.457];

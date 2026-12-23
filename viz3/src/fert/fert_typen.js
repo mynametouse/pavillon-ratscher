@@ -67,7 +67,7 @@ export const FERTIGUNG = (() => {
       w = { x: 0.03, y: 0.09, n: F.Z0 + 0.135, b: 0 };
     w.b = Math.max(F.Z0, w.n + F.ABS.tief);
     const S = M.stelle(w).map(([t, p]) => [N, t, p]);
-    S.push([FLEIT.netze(w), 'leit']);
+    S.push([FLEIT.netze(w, true), 'leit']);
     for (const [id, nr] of Object.entries(F.NR)) {
       const q = M.werkzeug(id, { r: 6 });
       S.push([q.netze, 'wz', [F.MAG.x[nr - 1], F.MAG.y, F.GREIF - q.L]]);
@@ -84,15 +84,15 @@ export const FERTIGUNG = (() => {
     'fraes',
     'Rohling in die Ecke legen, Maße eintippen: plant beide Seiten, zieht die Saftrille, fast die Kante, fräst die Schweizer Kante. Holt sich jeden Fräser selbst.',
     {
-      masse: () => ({ w: 1.1, d: 1.1, h: 1.5 }),
+      masse: () => ({ w: 1.1, d: 1.1, h: 1.6 }),
       frei: () => ({
-        // (one stands before its middle; at its left the blank comes in, at its right front the screen hangs)
+        // (one stands before its middle; at its right – that is −x – the blank comes in from the little table, at its left front the screen hangs)
         flaechen: [f('person', -0.5, 0.5, 0.55, 1.4)],
         op: [0, 0.95],
-        ein: [0.75, 0.3],
-        aus: [0.75, 0.3],
+        ein: [-0.75, 0.3],
+        aus: [-0.75, 0.3],
         holz: [
-          [0.75, 0.3],
+          [-0.75, 0.3],
           [0.05, 0.1],
         ],
         lang: 0.6,
@@ -110,7 +110,7 @@ export const FERTIGUNG = (() => {
           'Angenommen aus Listenpreisen, Dezember 2026: Fräse mit Wechsler und Magazin, Kompressor, Sauger, Funk-Taster, Fräser und Spannzeug, zusammen rund 7.300 €. Untergestell angenommen',
         ann: ['Untergestell', 'Luftmenge', 'Lautstärke', 'Gewicht mit Zubehör'],
       }),
-      zwei: () => ruhe('fraese', fraeseStill),
+      zwei: () => ruhe('fraese', () => FNETZ.grob(fraeseStill)), // (coarse: one passes by; watched at work it is fine – gg/gg_fertigung_fraese.js)
       auf: aufbau(
         0.735,
         ['Untergestell', 'Fräse'],
