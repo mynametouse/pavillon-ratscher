@@ -442,12 +442,14 @@ export const GBWIESENBILD = (() => {
     w_rispe: ['rispe', 4, 0],
     w_knaul: ['knaul', 3, 0],
   };
+  // how deep a head's bowl is, in half widths
+  const TIEF = { mohn: 0.5, hahnenfuss: 0.42 };
   // what blooms in a mown lawn, close to the ground: height, heads, half a head's width, its colour (over the picture), days in bloom
   const KLEIN = {
-    gaense: { bild: 'gaense', h: 0.062, n: 5, r: 0.0125, b: 0.11, bl: [[88, 305]] },
-    weissklee: { bild: 'klee', h: 0.075, n: 4, r: 0.0125, b: 0.13, ton: [1.12, 1.75, 1.3], bl: [[142, 262]] },
-    ehrenpreis: { bild: 'ehrenpreis', h: 0.05, n: 9, r: 0.0065, b: 0.11, bl: [[108, 176]] },
-    braunelle: { bild: 'klee', h: 0.07, n: 4, r: 0.011, b: 0.1, ton: [0.55, 0.62, 1.05], bl: [[168, 256]] },
+    gaense: { bild: 'gaense', h: 0.075, n: 5, r: 0.0145, b: 0.11, bl: [[88, 305]] },
+    weissklee: { bild: 'klee', h: 0.085, n: 4, r: 0.014, b: 0.13, ton: [1.12, 1.75, 1.3], bl: [[142, 262]] },
+    ehrenpreis: { bild: 'ehrenpreis', h: 0.06, n: 9, r: 0.0078, b: 0.11, bl: [[108, 176]] },
+    braunelle: { bild: 'klee', h: 0.08, n: 4, r: 0.011, b: 0.1, ton: [0.55, 0.62, 1.05], bl: [[168, 256]] },
     loewenzahn: {
       bild: 'loewenzahn',
       h: 0.09,
@@ -483,14 +485,14 @@ export const GBWIESENBILD = (() => {
       jahr = LAUBREIN.boden(tag),
       liste = p.liste || [],
       halme = p.halme || [];
-    // at most: a flower has six heads of three triangles and a leaf card, a tuft three cards
-    const EC = liste.length * (10 * 7 + 4) + halme.length * 12,
+    // at most: a plant has twelve heads of five triangles and two cards of blades, a tuft three cards
+    const EC = liste.length * (12 * 8 + 8) + halme.length * 12,
       pos = new Float32Array(EC * 3),
       nor = new Float32Array(EC * 3),
       uv = new Float32Array(EC * 2),
       col = new Float32Array(EC * 4),
       wind = new Float32Array(EC),
-      idx = new Uint32Array(liste.length * (10 * 9 + 6) + halme.length * 18),
+      idx = new Uint32Array(liste.length * (12 * 15 + 12) + halme.length * 18),
       stiele = new Float32Array((liste.length + halme.length) * 4);
     let v = 0,
       t = 0,
@@ -541,6 +543,54 @@ export const GBWIESENBILD = (() => {
       idx[t++] = i;
       idx[t++] = i + 2;
       idx[t++] = i + 3;
+    };
+    // a bowl of petals: four triangles round a middle that lies deeper
+    const schale = (m, a, b, n, tief, bi, f0, wd) => {
+      const q = ort(bi),
+        i = v,
+        k = 0.62;
+      ecke(
+        m[0] - n[0] * tief,
+        m[1] - n[1] * tief,
+        m[2] - n[2] * tief,
+        n[0] * 0.4,
+        n[1] * 0.4,
+        1,
+        q[0] + q[2] / 2,
+        q[1] + q[2] / 2,
+        EINS,
+        f0 * 0.9,
+        wd
+      );
+      for (const [s, t2] of [
+        [-1, -1],
+        [1, -1],
+        [1, 1],
+        [-1, 1],
+      ]) {
+        // (each corner's light: the bowl opens towards it)
+        const x = m[0] + a[0] * s + b[0] * t2,
+          y = m[1] + a[1] * s + b[1] * t2,
+          z = m[2] + a[2] * s + b[2] * t2;
+        ecke(
+          x,
+          y,
+          z,
+          n[0] * k - (x - m[0]) * 6,
+          n[1] * k - (y - m[1]) * 6,
+          1,
+          q[0] + (q[2] * (s + 1)) / 2,
+          q[1] + (q[2] * (t2 + 1)) / 2,
+          EINS,
+          f0,
+          wd
+        );
+      }
+      for (let j = 0; j < 4; j++) {
+        idx[t++] = i;
+        idx[t++] = i + 1 + j;
+        idx[t++] = i + 1 + ((j + 1) % 4);
+      }
     };
     const EINS = [1, 1, 1],
       VO = ort('voll'),
@@ -658,11 +708,11 @@ export const GBWIESENBILD = (() => {
           wd = wiegen(z, weich),
           zust = h01(e.k, 60 + i);
         // its stem: one thin triangle
-        const sx = -sin(w + 0.8) * 0.0021,
-          sy = cos(w + 0.8) * 0.0021,
+        const sx = -sin(w + 0.8) * 0.0027,
+          sy = cos(w + 0.8) * 0.0027,
           i0 = v;
-        ecke(x0 - sx, y0 - sy, 0, 0, 0, 1, vu, vv, c0, f * 0.85, 0);
-        ecke(x0 + sx, y0 + sy, 0, 0, 0, 1, vu, vv, c0, f * 0.85, 0);
+        ecke(x0 - sx, y0 - sy, 0, 0, 0, 1, vu, vv, c0, f * 0.8, 0);
+        ecke(x0 + sx, y0 + sy, 0, 0, 0, 1, vu, vv, c0, f * 0.8, 0);
         ecke(x, y, z, 0, 0, 1, vu, vv, c1, f, wd);
         idx[t++] = i0;
         idx[t++] = i0 + 1;
@@ -680,19 +730,32 @@ export const GBWIESENBILD = (() => {
             ks = sin(ki),
             dx = cos(w),
             dy = sin(w);
-          karte(
-            [x, y, z + 0.002],
-            [-dy * r, dx * r, 0],
-            [dx * kn * r, dy * kn * r, -ks * r],
-            [dx * ks * 0.4, dy * ks * 0.4, 1],
-            sa ? 'dolde' : bi,
-            c,
-            g,
-            c,
-            g,
-            wd,
-            wd
-          );
+          const tief = sa ? 0 : TIEF[bi] || 0;
+          if (tief)
+            schale(
+              [x, y, z + 0.002],
+              [-dy * r, dx * r, 0],
+              [dx * kn * r, dy * kn * r, -ks * r],
+              [dx * ks, dy * ks, kn],
+              r * tief,
+              bi,
+              g,
+              wd
+            );
+          else
+            karte(
+              [x, y, z + 0.002],
+              [-dy * r, dx * r, 0],
+              [dx * kn * r, dy * kn * r, -ks * r],
+              [dx * ks * 0.4, dy * ks * 0.4, 1],
+              sa ? 'dolde' : bi,
+              c,
+              g,
+              c,
+              g,
+              wd,
+              wd
+            );
         } else {
           const l = (gras ? (A.kl || 0.12) * 1.5 : (A.kl || 0.12) * 1.25) * (e.h || 1),
             b = l * (gras ? (e.art === 'w_knaul' ? 0.34 : 0.42) : 0.36),

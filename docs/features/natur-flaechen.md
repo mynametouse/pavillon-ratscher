@@ -7,16 +7,17 @@ Hilfs-Agent `flaechen` des Straßen-Chats, Nacht 22./23.12.2026 (gemeinsamer Auf
 
 Alle sechs Sorten haben einen Umriss, den man mit der Hand zeichnet (Werkzeug von `wege`), oder stehen mit einem Doppelklick fertig da.
 
-- **Blumenbeet** (`beet-frei`) mit sieben Bepflanzungen: Stauden, Präriebeet, Schatten, Kräuter, Steingarten, Gemüse, leer. Hohes steht in der Mitte, Niedriges am Rand,
+- **Blumenbeet** (`beet-frei`) mit zwölf Bepflanzungen: Stauden, Präriebeet, Rosenbeet, Mondbeet (weiße Blüten, silbernes Laub, leuchtet noch in der Dämmerung),
+  Schmetterlingsbeet, Bauerngartenbeet, Gräserbeet, Schatten, Kräuter, Steingarten, Gemüse, leer. Hohes steht in der Mitte, Niedriges am Rand,
   jede Art in Gruppen von 3, 5, 7, die ineinander laufen; am Rand hängen Polster und Stauden über. Der Boden ist lockere Erde mit Mulch, der mal dick, mal dünn liegt, mit
   Krümeln und Laub vom letzten Jahr, in der Mitte leicht gewölbt. Im Steingarten liegen Findlinge bis einen Meter im Splitt.
-- **Blumenwiese** (`wiese-frei`): bunt, Margeriten, Mohn und Kornblume, hohes Gras. Margerite, Kornblume, Klatschmohn, Schafgarbe, Glockenblume, Klee sind einzelne kleine
-  Modelle auf dünnen Halmen; am Rand laufen Halme bis 40 cm in den Rasen hinein, eine Kante sieht man nicht.
+- **Blumenwiese** (`wiese-frei`): bunt, Margeriten, Mohn und Kornblume, hohes Gras. Jede Blüte ist einzeln da; am Rand laufen Halme bis 40 cm in den Rasen hinein, eine
+  Kante sieht man nicht. Auch große Wiesen sind von oben so hell wie der Rasen, mit einem Schleier aus Blüten (vorher: dunkelgrüne Matten).
 - **Sanfter Hügel** (`huegel-frei`) mit Rasen, Blumenwiese oder Stauden: der Boden selbst hebt sich. Man geht hinauf, eine Bank steht darauf, ein Weg läuft darüber.
 - **Naturteich** (`teich-frei`): natürlich, Kiesufer, wild. Wirklich in den Boden gegraben, das Wasser liegt eine Handbreit unter dem Rasen. Das Ufer wechselt: vorn ein flacher
   Strand aus Kies (Ausstieg für Igel), dann Feldsteine, Stauden, hinten Schilf und Rohrkolben; Sumpfzone, Flachwasser, tiefe Stelle mit Seerosen. Wer hineingeht, watet.
 - **Platz** (`platz-frei`): Naturstein (gebrochene Platten, dem Bogen angepasst, Thymian in den Fugen), Kies, Splitt, Holzdeck mit im Bogen gesägten Dielen.
-- **Rasen** (`rasen-frei`): gemähte Fläche in der hohen Wiese, auf Wunsch mit Stahlkante.
+- **Rasen** (`rasen-frei`): gemähte Fläche in der hohen Wiese, mit Gänseblümchen, Weißklee, Ehrenpreis und Braunelle oder nur Gras, auf Wunsch mit Stahlkante.
 - **Durchs Jahr:** Austrieb, Blüte, Samenstände, braunes Laub, stehende Gräser im Winter, kahle Erde im Januar; die Seerosen kommen im Mai und gehen im Oktober.
 - **Liste und Berater:** Stückzahl der Stauden, Kubikmeter Mulch, Kompost, Splitt, Hügelerde, Aushub, Quadratmeter Teichfolie; Worte des Beraters zu Größe, Gefälle, Ufer.
 
@@ -27,6 +28,7 @@ Alle sechs Sorten haben einen Umriss, den man mit der Hand zeichnet (Werkzeug vo
 - **Beim Ziehen eine Skizze:** Umriss, Boden, wenige Pflanzen (`o.skizze`, wird nie gespeichert). Beim Loslassen steht das volle Beet.
 - **Gemüse steht in Reihen, die dem Rand folgen**, nicht in geraden Zeilen.
 - Im Steingarten bleibt die Hälfte der Fläche Splitt.
+- **Wiesen werfen keinen Schatten.** Tausend Halme mit eigenem Schatten machten aus jeder Wiese eine dunkle Fläche. Das Gras wird beleuchtet wie der Boden.
 
 ## Technik
 
@@ -35,6 +37,7 @@ Alle sechs Sorten haben einen Umriss, den man mit der Hand zeichnet (Werkzeug vo
 | `gbau/gb_flaeche.js` (`GBFLAECHE`, rein) | die sechs Sorten, ihre Karten, Boden, Mulch, Krümel, Altlaub, Worte des Beraters |
 | `gbau/gb_pflanzung.js` (`GBPFLANZUNG`, rein) | was wo steht: Rollen, Gruppen, Rand, Streupflanzen, Findlinge; Gemüsereihen; Wiesen |
 | `gbau/gb_bausatz.js` (`GBBAUSATZ`, rein) | jede Art in acht Fassungen je Tag einmal gebaut, dann nur gedreht, vergrößert, hingesetzt |
+| `gbau/gb_wiesenbild.js` (`GBWIESENBILD`, rein) | ein selbst gemalter Bogen aus 16 Blüten, Rispen und Grasbüscheln (512 × 512, beim ersten Mal 70 ms); daraus leichte Pflanzen mit drei bis fünf Dreiecken je Blüte; die Blumen im Rasen |
 | `gbau/gb_wiese_3d.js` (`GBWIESE3D`) | daraus Geometrie; legt Pflanze für Pflanze auf den Boden (eine Frage an den Boden je Pflanze) |
 | `gbau/gb_huegel.js`, `gb_huegel_3d.js` | Höhen des Hügels auf einem Gitter; seine Haut trägt das Material des Gartenbodens; `KERN.ground` Stufe 12 |
 | `gbau/gb_teich.js`, `gb_teich_3d.js` | Tiefen, Ufer, Steine, Seerosen; Zeichnen vor dem Boden; `KERN.ground` Stufe 14 |
@@ -59,12 +62,17 @@ Bauen im Rechner, ein Aufruf mit Geometrie (überlasteter Chat-Rechner; auf dem 
 | Wiese 12 × 8 m | 299 ms | 52 ms | 33 ms |
 | Teich 12 × 7 m | – | 132 ms | 101 ms |
 
-Beim Zeichnen: ein Beet hat etwa 60 000 Dreiecke in vier bis sechs Aufrufen, ein Teich in höchstens neun; alle Pflanzen teilen sich ein Material.
+Gemessen auf GitHub (Lauf 51211004840): Beet 5,2 × 2,8 m 11 ms, 12 × 8 m **62 ms**, 40 × 40 m 339 ms, beim Ziehen 4, 15 und 73 ms.
+
+Beim Zeichnen: ein Beet hat etwa 60 000 Dreiecke in vier bis sechs Aufrufen, der Naturteich 52 000 in zwölf. Eine Wiese von 24 × 11 m hat 50 000 statt 108 000 Dreiecke und
+doppelt so viele Blüten, in zwei Aufrufen und ohne Schatten; nah am Rand stehen höchstens 260 Pflanzen Blatt für Blatt gebaut, weiter innen leichte. Kein neues Shader-Programm:
+der Blütenbogen nutzt das der Stauden mit einem anderen Bild.
 
 ## Tests
 
-- `viz3/test/unit/natur_flaechen.test.mjs` (14): Umriss, Gruppen, Abstände, Jahr, Hügel, Teich, Platten, Obergrenzen, Zeit.
+- `viz3/test/unit/natur_flaechen.test.mjs` (15): Umriss, Gruppen, Abstände, Jahr, Hügel, Teich, Platten, Obergrenzen, Zeit, große Wiesen, Blütenbogen.
 - `viz3/test/natur_flaechen.py`: `natur_flaechen` (Beet, Wiese, Maus), `:jahr`, `:teich`, `:huegel+platz`; `natur_flaechen_bilder` rechnet die Bilder der Karten auf GitHub.
+- Neu im Browser-Test: eine große Wiese von oben muss mindestens 86 % so hell sein wie der Rasen um sie herum, und man muss ihre Blüten sehen.
 - **Geändert:** `gbau.test.mjs` – ein gegrabener Teich darf tiefer als 0,7 m sein (80 cm und mehr, damit Frösche und Molche überwintern). `garten_listen.test.mjs` – „Jahr und
   Zustand bleiben“ vergleicht dasselbe `f`, weil eine freie Form ihre Größe aus dem Umriss nimmt. `garten_bilder.test.mjs` – zählt die Karten der freien Sorten mit.
 
@@ -74,5 +82,9 @@ Beim Zeichnen: ein Beet hat etwa 60 000 Dreiecke in vier bis sechs Aufrufen, ein
   ohne Konflikt dazukommt. Nach beiden Zweigen kann sie weg. Bleibt ein Teil `t: 'gruen'` übrig, das `GBKARTEN.teile` von `stauden` nicht kennt, zeichnet meine Zeile es.
 - Wiesen und Teichpflanzen sind Teile `t: 'bausatz'` und bleiben bei mir; Beete sind `t: 'gruen'` und gehen an `stauden`.
 - `gg_zeichnen.js`: eine Zeile in `folge()` setzt `skizze: true`.
+- `gb_weg.js`: zwei Zeilen in `kuppe()`: das Bild der Feldsteine läuft an den Seiten herunter, statt lang gezogen zu werden (sah aus wie Holzmaserung).
+- **Was im Teich schwimmt oder auf dem Wasser sitzt** (Frosch, Wasserläufer, Papierschiff), liegt unter dem unsichtbaren Deckel und braucht `renderOrder = -5`, sonst sieht man
+  es nicht. Libellen darüber sind davon nicht betroffen.
+- `tools/garten/bilder.py`: bei `rasen-frei…` genügt es, wenn sich 2 % des Bildes ändern (kleine Blüten im Gras, eine Stahlkante).
 - Einfache Fassungen fehlender Arten (Farn, Funkie, Astilbe, Iris, Schilf …) stehen in `gb_pflanzung.js` und `gb_teich.js` unter `EIGEN` und gelten nur, solange
   `gb_gruen_arten.js` die Art nicht kennt.

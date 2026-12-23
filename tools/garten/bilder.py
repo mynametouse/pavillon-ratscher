@@ -719,6 +719,7 @@ def urteil(R, e, rz):
     # (a string of lights, a thermometer on the wall – 5 cm deep or less – fill little of their frame: 2 % is enough there)
     duenn = e.get('art') == 'moebel' and e['mass'][2] <= 0.05
     duenn = duenn or e.get('id') == 'weg-frei-gras'     # natur-wege: a mown path is a trace of trodden earth and shorter grass, nothing more
+    duenn = duenn or str(e.get('id')).startswith('rasen-frei')     # natur-flaechen: small flowers in a lawn, a steel edge – the lawn itself is the one of today
     if R['mitte'] < 0.3 and R['imRahmen'] < (0.02 if duenn else 0.07):
         bad.append(f"nichts zu sehen (Mitte {R['mitte']}, im Rahmen {R['imRahmen']})")
     # nothing in front of the box that stands in its place
