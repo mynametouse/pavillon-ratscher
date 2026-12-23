@@ -92,7 +92,7 @@ test('no opening, no light; a door that opens and a lamp that burns are only add
     sol = RR.ganz(RR.loese(zimmer({ oeff: [tuer], lampen: [{ g: 'birne', c: [0, 0, 2] }] }))),
     an = S => licht(sol, RR.mische(sol, { ...TAG, ...S }), [0, 0, 0], [0, 0, 1]);
   // (only the last trace of even light every room keeps by day, so that no corner is black: raum_rein.js, the lead's rule of 23.12.2026)
-  assert.ok(an({ g: { tuer: 0 } }) < 0.2 && an({ g: { tuer: 0 } }) < 0.35 * an({ g: { tuer: 1 } }));
+  assert.ok(an({ g: { tuer: 0 } }) < 0.3 && an({ g: { tuer: 0 } }) < 0.35 * an({ g: { tuer: 1 } }));
   const auf = an({ g: { tuer: 1 } }),
     halb = an({ g: { tuer: 0.5 } });
   assert.ok(auf > halb && halb > 0.01);
