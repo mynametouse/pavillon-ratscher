@@ -90,7 +90,7 @@ export const FARBBUENDEL = (() => {
     if (!TEXTE.has(s)) TEXTE.set(s, TEXTE.size + 1);
     return TEXTE.get(s);
   };
-  const GLATT = /^\|sv[\d._-]*(\|g[\d._-]+)?(\|lk)?$/; // core/assets.js patchSV alone: its uniforms are the same objects for all
+  const GLATT = /^\|sv(\|g)?(\|lk)?$/; // core/assets.js patchSV alone: its uniforms are the same objects for all (but uSvDim, uGrime: below)
   const ART = new WeakMap(); // material → { v, key, quer, uv, tr }
   function artOf(m) {
     const alt = ART.get(m),
@@ -139,7 +139,8 @@ export const FARBBUENDEL = (() => {
     } catch (e) {
       return a;
     }
-    q.push(nr(ck));
+    // (v25-fluss: the numbers of indoor light and weathering are uniforms now, no longer part of the program's key)
+    q.push(nr(ck), (m.userData.svDim || []).join('_'), (m.userData.grime || []).join('_'));
     // may parts of other materials of this kind be drawn with it? Only when nothing but numbers of three's own tells them apart
     const eigen = m.onBeforeCompile !== STD.onBeforeCompile,
       sv = ck.lastIndexOf('|sv'),

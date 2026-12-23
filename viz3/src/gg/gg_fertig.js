@@ -129,19 +129,17 @@ export const GGFERTIG = (() => {
     R.fehler = '';
     neu();
     try {
-      const i = await idee(id),
-        lege = () => GGIDEEN.zeigeKarte(i),
-        // v25-erleben: it comes up out of the garden there is, instead of jumping in piece by piece (render/blende.js)
-        r = !i
-          ? { ok: false }
-          : window.BLENDE
-            ? window.BLENDE.ueber(lege, {
-                ms: 1400,
-                min: 0.7,
-                max: 2.6,
-                fertig: () => window.GGHINEIN && window.GGHINEIN.senken(),
-              })
-            : lege();
+      const i = await idee(id);
+      // v25-fluss: made ahead in small bites, then put up a few things a picture – in one go it held the page up for two seconds
+      // v25-erleben: … behind the picture of the garden there is, which dissolves when all of it stands: it comes up out of it instead of jumping in piece by piece
+      const r = i
+        ? await GGIDEEN.zeigeLangsam(i, GGIDEEN.zeigeKarte, {
+            ms: 1400,
+            min: 0.7,
+            max: 2.6,
+            fertig: () => window.GGHINEIN && window.GGHINEIN.senken(),
+          })
+        : { ok: false };
       if (r && r.ok) {
         R.gezeigt = id;
         if (R.abend) feuerBald();

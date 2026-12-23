@@ -1,0 +1,23 @@
+# natur-fluss: Direct3D messen
+
+Eine Änderung an dieser Datei lässt `.github/workflows/fluss-direct3d.yml` auf dem Zweig `feat/natur-fluss` allein laufen (ein Windows-Rechner, etwa 5 bis 10 Minuten): echtes Chrome,
+Direct3D 11 mit der Software-Grafik von Windows, die Seite, wie sie live ist, und die dieses Zweigs. Was gemessen wird, steht in `viz3/test/natur_direct3d.py`; die Ergebnisse in `natur-fluss.md`.
+
+```
+lauf=6
+nur=live,jetzt
+runden=2
+was=besuche,bildzeit
+speicher=
+```
+
+- Lauf 1 (51263324512): live gegen diesen Zweig, jedes Programm einzeln gestoppt.
+- Lauf 2 (51267303308): ein Programm mit je einem abgeschalteten Teil; ist der Text der Programme bei jedem Start derselbe (165 von 169 ja, die übrigen vier unterscheiden sich im Namen des Materials); ein Bild.
+  **Die Zeiten je Programm aus Lauf 1 und 2 gelten nicht:** Die Seite zeichnete währenddessen weiter, jede Messung wartete auf ein Software-Bild (etwa 250 ms).
+- Lauf 3: dasselbe mit stillstehender Seite; dazu alle Programme zu viert nebeneinander. Ergebnis: 191 Programme einzeln 67,5 s, zu viert 32 s; ohne die Hinweise X3595 genauso lange. Teuer sind die vier Schatten (die Hälfte eines üblichen Programms) und
+  das Licht, das dreimal im Text steht. (Der zweite Besuch dieses Laufs gilt nicht: Die Versuche davor hatten den Zwischenspeicher des Browsers verdrängt.)
+- Lauf 4: Besuche zuerst und je zweimal im Wechsel, nichts dazwischen; danach kürzere Texte für dasselbe Bild (`umbau`): jede Schattenkachel und jedes Licht nur einmal im Text. Ergebnis (Shader-Schritt): erster Besuch 36,0 und 36,9 s → 24,3 und 23,8 s,
+  zweiter 18,1 und 21,4 s → 10,0 und 11,5 s; der kürzere Text spart je üblichem Programm 20 bis 27 % (am besten mit einem Zweig statt der Schleife beim Schatten der Hügel).
+- Lauf 5: der umgebaute Text in der App; Zeit eines Bildes (die Software-Grafik arbeitet dieselben Befehle ab, die eine Karte bekäme); dasselbe Programm ein zweites Mal, mit und ohne abgeschaltete Textteile. Ergebnis: Shader-Schritt erster Besuch 35,6 → 17,6 s, zweiter 19,4 → 9,5 s,
+  Garten nach 66,1 → 45,6 s und 43,7 → 33,7 s. Dasselbe Programm ein zweites Mal: 11 bis 16 ms, mit oder ohne die abgeschalteten Textteile – den Text zu kürzen lohnt also nicht.
+- Lauf 6: 147 statt 189 Programme (Zahlen als Uniforms, ein Programm für ein- und zweiseitige Flächen); Zeit eines Bildes am Tag und am Abend.

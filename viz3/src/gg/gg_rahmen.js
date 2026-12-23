@@ -1579,6 +1579,7 @@ export const GG = (() => {
     }
   }, 'gg/gg_rahmen');
   const api = {
+    kommt: () => G.on || enabled(), // v25-fluss: the mode opens (or is open) under this frame
     get on() {
       return G.on;
     },
