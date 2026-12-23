@@ -49,7 +49,7 @@ export const FFRAESE = (() => {
     MZ = 0.052, // the z motor on top of it
     KO = HB + RAHMEN.h - WEG.z[1] - MZ, // the box's top over the nose: with z all the way up the machine is as high as it says
     KU = max(-0.017, KO - 0.331),
-    KL = ABS.hoch + ABS.borsten + 0.0085, // the clamp's underside over the nose: the lifted shoe has room below it
+    KL = ABS.hoch + ABS.borsten + 0.012, // the clamp's underside over the nose: the lifted shoe has room below it
     KD = 0.022,
     W1 = KL + KD, // the changer's upper stage …
     W2 = W1 + 0.037,
@@ -550,16 +550,16 @@ export const FFRAESE = (() => {
         { seg: 6 }
       );
     }
-    // the x motor's cable along the back of the beam to the holder
+    // the x motor's cable over the cheek to the holder
+    N.stoff('matt');
     rohr(
       FNETZ.linie(
         [
           [LI * 0.372, 0.004, ZM + 0.026],
-          [LI * 0.372, 0.0, ZM + 0.05],
-          [LI * 0.358, -0.012, B1 + 0.013],
-          [LI * 0.32, -0.015, B1 + 0.0045],
-          [LI * 0.25, -0.015, B1 + 0.004],
-          [KABEL.p[0] + LI * 0.012, -0.015, B1 + 0.004],
+          [LI * 0.372, 0, ZM + 0.05],
+          [LI * 0.36, -0.01, B1 + 0.0125],
+          [LI * 0.342, -0.013, B1 + 0.0125],
+          [KABEL.p[0] + LI * 0.013, -0.014, B1 + 0.005],
         ],
         4
       ),
@@ -927,7 +927,7 @@ export const FFRAESE = (() => {
   // its frame: z = 0 the tips of the bristles, the spindle's axis at y = VOR
   const STUTZEN = { p: [DUESE[0] + RE * 0.014, 0, ABS.borsten + 0.066], d: [RE * 0.2, 0, 0.98], r: 0.0225 };
   function absaug(N) {
-    const { ring, dreh, rohr, quader, zyl } = N,
+    const { ring, dreh, rohr, quader, zyl, scheibe } = N,
       n = 48,
       [x0, x1] = ABS.x,
       r = ABS.y[1],
@@ -1015,28 +1015,29 @@ export const FFRAESE = (() => {
       C.graphit,
       { seg: 18 }
     );
-    // the bar at its back with two magnets, two rods that slide through the clamp's plate, the cylinder's rod
+    // the bar at its back, held on the clear plate by two magnets; two rods that slide through the clamp's plate, the cylinder's rod
     N.stoff('metall');
-    const yb = VOR - 0.0355;
+    const yb = VOR - 0.0355,
+      zb = z1 + 0.005;
     quader(
       min(RE * 0.036, ZYL[0] + LI * 0.007),
       max(RE * 0.036, ZYL[0] + LI * 0.007),
       yb - 0.0045,
       yb + 0.0045,
       z1,
-      z1 + 0.008,
+      zb,
       C.alu2,
-      { k: 1, f: 0.0009 }
+      { k: 1, f: 0.0008 }
     );
-    for (const x of STAB) zyl('z', [x, yb, 0], 0.003, z1 + 0.008, z1 + 0.158, C.hell, { f: 0 });
-    zyl('z', [ZYL[0], VOR + ZYL[1], 0], 0.0026, z1 + 0.008, z1 + 0.15, C.hell, { f: 0 });
-    for (const x of [-0.012, 0.012]) zyl('z', [x, yb, 0], 0.0042, z1 + 0.008, z1 + 0.0105, C.stahl, { f: 0 });
+    for (const x of STAB) zyl('z', [x, yb, 0], 0.003, zb, zb + 0.156, C.hell, { f: 0 });
+    zyl('z', [ZYL[0], VOR + ZYL[1], 0], 0.0026, zb, zb + 0.15, C.hell, { f: 0 });
+    for (const x of [-0.012, 0.012]) scheibe('z', [x, yb, zb], 0.0036, 0.0002, '#7b8185', '#cfd3d5');
   }
   const STAB = [LI * 0.034, RE * 0.031];
   // ---- where hose and cables leave the gantry: rings on the bendy holders (in the gantry's frame), and how they run there ----
-  const BOGEN = { p: [RE * 0.29, -0.09, B1 + 0.36], d: [0, -0.7071, -0.7071], r: 0.0245 },
-    KABEL = { p: [LI * 0.27, -0.05, B1 + 0.18], d: [0, -1, 0], r: 0.0105 },
-    AB = { p: [LI * 0.045, KV - 0.034, KO + 0.03], d: [LI * 0.1, -0.1, 0.99] }; // the sleeve at the box's top (in the box's frame)
+  const BOGEN = { p: [RE * 0.25, -0.09, B1 + 0.34], d: [0, -0.7071, -0.7071], r: 0.0245 },
+    KABEL = { p: [LI * 0.312, -0.05, B1 + 0.14], d: [0, -1, 0], r: 0.0105 },
+    AB = { p: [LI * 0.045, KV - 0.034, KO + 0.03], d: [LI * 0.3, -0.15, 0.94] }; // the sleeve at the box's top (in the box's frame)
   function bau() {
     const N = FNETZ.neu().fein(1.6);
     rahmen(N);
@@ -1093,8 +1094,10 @@ export const FFRAESE = (() => {
     AB,
     KASTEN,
     LI,
-    // (for the tests: the box over the nose, the top of all)
-    HOCH: { kasten: [KU, KO], oben: KO + MZ, motor: M1, klemme: KL, balken: [B0, B1] },
+    // (for the tests and the hoses: heights over the nose; the guides, where one part may stand in another)
+    HOCH: { kasten: [KU, KO], oben: KO + MZ, motor: [M0, M1], klemme: KL, balken: [B0, B1] },
+    TIEFE: { balken: BT, kasten: [KH, KV], breit: KB },
+    FUEHRUNG: { schlitz: XM, schienen: ZS, spindel: ZM, stab: STAB.map(x => [x, -0.0355]), zylinder: ZYL },
     FARBE: C,
   };
 })();
