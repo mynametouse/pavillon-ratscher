@@ -1161,7 +1161,7 @@ export const GBBAU = (() => {
         K.box('holz', -hw + 0.03, hw - 0.03, y - 0.04, y + 0.04, 0.02, 0.1, 'x');
       // garten-aufbau: the bearers under the stack are timber to saw too – they were missing in the list
       K.holz('Boden', 'Lagerholz', [8, 8], o.w - 0.06, spread(-hd + 0.12, hd - 0.12, 0.45).length);
-    } else if (o.dach !== 'pergola') {
+    } else if (o.dach !== 'pergola' && !T0.eigen) {
       K.phase(7); // garten-aufbau: the gravel floor after the roof
       K.teil('Kiesboden');
       K.box('kies', -hw + 0.02, hw - 0.02, -hd + 0.02, hd - 0.02, 0, 0.035, 'x', { cast: false });
@@ -2028,7 +2028,8 @@ export const GBBAU = (() => {
                 [(x0 + x1) / 2 + dx, y, zf + 0.2],
                 wuchs('salat', i * 10 + Math.round(dx * 5)) || 0.5,
                 i * 10 + dx * 50 + 7
-              ); // natur-stauden: sizes
+              );
+          // natur-stauden: sizes
           else
             for (const dx of [-0.18, 0.12])
               K.pflanze('erdbeere', [(x0 + x1) / 2 + dx, y, zf + 0.2], 1, i * 10 + dx * 50 + 3);
@@ -4286,6 +4287,7 @@ export const GBBAU = (() => {
             : T0.kind === 'klein'
               ? klein(K, T0, o)
               : offen(K, T0, o);
+    if (GBMEHR.dazu[T0.id]) GBMEHR.dazu[T0.id](K, T0, o, B); // v25-werkstatt: its sides, its floor
     GBBBAU.dazu(K, T0, o, B); // natur-budget: what more money buys
     let extra = null;
     K.phase(8); // garten-aufbau: furnishing
@@ -4341,6 +4343,7 @@ export const GBBAU = (() => {
       glas: o.wand === 'glas',
       anbau: B.anbau || null, // garten-anbau (V20x): a lean-to { art, an: the wall it leans on, wand, licht, neig, flacher, tiefer }
     };
+    if (B.fakten) Object.assign(facts, B.fakten); // v25-werkstatt
     GBLASTBAU.anwenden(K, T0, o, B, facts); // natur-last: stronger rafters, a ridge beam, braces, ground anchors
     // natur-wege: a free form (gb_form.js) – its outline, its real area, a line's length and width
     const form = o.f ? GBFORM.umriss(o.f) : null;

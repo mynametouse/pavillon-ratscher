@@ -1017,9 +1017,12 @@ export const WERK = (() => {
       if (T.state === 'world') T.gone();
       return;
     }
+    // (v25-werkstatt: on a bench a draft has moved it lies there)
     const [x, y, z, a] = d,
-      [px, py] = WT(x, y);
-    T.place(px, py, z, (a || 0) + WDA());
+      q = WORKS.ort(x, y),
+      [px, py] = WT(q.x, q.y);
+    T.place(px, py, z, (a || 0) + WDA() + q.a);
+    T.wsHeim = [px, py];
   }
   function toolDefaults() {
     for (const T of TOOL_LIST) toolHome(T);
@@ -3517,7 +3520,7 @@ export const WERK = (() => {
     sander: {
       name: 'Trommelschleifer',
       pos: () => {
-        const p = WORKS.ort(0.33, -38.6);
+        const p = WORKS.ort(0.33, -38.6, 'schleifer');
         return [...WT(p.x, p.y), 1.0];
       },
       off: 'Ziegel runter, Folie und Plane ab. Der Trommelschleifer (Holzmann) ist bereit – Strom gibt das Aggregat.',
@@ -3538,7 +3541,7 @@ export const WERK = (() => {
       prio: 0.3,
       pos: COVER[k].pos,
       label: () => {
-        if (!ON || !PH0()) return null;
+        if (!ON || !PH0() || WORKS.fehlt(k)) return null;
         if (WORKS.cov[k]) return 'Plane abnehmen (' + COVER[k].name + ')';
         if (DOOR[k] && DOOR[k].target > 0.5) return null;
         if (k === 'saw' && window.HOLZSAW && LATE.HOLZSAW.cutting && LATE.HOLZSAW.cutting()) return null;
@@ -3566,20 +3569,30 @@ export const WERK = (() => {
     wp.where = 'shelf';
     SHELF.items.push(wp);
   }
-  function applyPhase(ph) {
+  // v25-werkstatt: the machine or bench of today a station belongs to (garden/workshop.js WORKS.stk) – a draft may have moved, turned or taken it away
+  const STUECK = { saw: 'kreissaege', glue: 'bank-hinten', sander: 'schleifer', bench: 'bank-weiss' };
+  const beim = (p, k) => (p && k ? (q => [q.x, q.y, ...p.slice(2)])(WORKS.ort(p[0], p[1], k)) : p);
+  // platz: only something of the workshop was moved (garden/workshop.js WORKS.umgestellt) – what lies about stays where it is
+  function applyPhase(ph, platz) {
     for (const S of Object.values(ST)) {
-      S.at = S.AT[ph];
-      S.op = S.OP[ph];
+      const k = ph === 0 ? STUECK[S.key] : null,
+        fort = !!k && !!WORKS.stk.get(k)?.weg;
+      S.at = beim(S.AT[ph], k);
+      if (k) S.at[2] += WORKS.ort(0, 0, k).dz; // (a bench of another height)
+      S.op = fort ? null : beim(S.OP[ph], k);
       S.name = S.NAME[ph];
       S.hold.position.copy(V(S.at[0], S.at[1], S.at[2]));
       S.base = S.hold.position.clone();
-      S.hold.rotation.y = S.ROT[ph];
+      S.hold.rotation.y = S.ROT[ph] + (k ? WORKS.ort(S.AT[ph][0], S.AT[ph][1], k).a : 0);
       S.hold.visible = !!S.op;
     }
-    RACK.op = RACK.OP[ph];
+    // (the stock lies on the lower shelf of the white bench, the finished boards on the shelf on the wall)
+    RACK.op = beim(RACK.OP[ph], ph === 0 ? 'bank-weiss' : null);
+    WORKS.mit(RACK.hold, 'bank-weiss');
     SHELF.op = SHELF.OP[ph];
     PSA.op = PSA.OP[ph];
     GL.hold.position.copy(ST.glue.hold.position);
+    GL.hold.rotation.y = ST.glue.hold.rotation.y;
     TENT.dish.visible = !!ST.tent.op && TENT.amm > 0.02;
     if (!LOADED) return; // the game's things are placed by load()
     // a workpiece at a station that is not there now goes to the stock; tools and workpieces lying in the workshop to this phase's places
@@ -3590,6 +3603,15 @@ export const WERK = (() => {
         if (wp.done) shelfPut(wp);
         else rackPut(wp, true);
       }
+    if (platz) {
+      // a tool that lies in its place goes along with the bench under it
+      for (const T of TOOL_LIST)
+        if (T.state === 'world' && T.wsHeim && Math.hypot(T.pos[0] - T.wsHeim[0], T.pos[1] - T.wsHeim[1]) < 0.06)
+          toolHome(T);
+      for (const k of Object.keys(ST)) render(k);
+      changed();
+      return;
+    }
     for (const T of TOOL_LIST) if (T.state === 'world' && inShop(T.pos)) toolHome(T);
     if (PH0() && AMMO.state === 'world') AMMO.gone();
     if (!PH0() && AMMO.state === 'gone') toolHome(AMMO);

@@ -20,6 +20,7 @@ import { GBWTEXT } from './gb_werk_texte.js';
 import { GBWKLEIN } from './gb_werk_klein.js';
 import { GBLASTBAU } from './gb_last_bau.js'; // natur-last
 import { GBWHAUS } from './gb_haus_werk.js'; // natur-haeuser
+import { GBWWERK } from './gb_werk_werkbau.js'; // v25-werkstatt
 import { GGDATEN } from '../gg/gg_dinge_daten.js';
 export const GBWERK = (() => {
   const TX = GBWTEXT.T,
@@ -372,7 +373,9 @@ export const GBWERK = (() => {
   function gewicht(P) {
     let s = 0;
     for (const p of P) {
-      if (p.m.startsWith('dach_') && p.m !== 'dach_glas')
+      if (p.kg != null)
+        s += p.kg; // v25-maschinen: a piece that knows its weight
+      else if (p.m.startsWith('dach_') && p.m !== 'dach_glas')
         s += p.t === 'prism' ? kante(p.poly) * (p.a1 - p.a0) * deckKg(p.m.slice(5)) : vol(p) * 250;
       else if (p.t === 'pflanze') s += 0.4;
       else s += vol(p) * (DICHTE[p.m] != null ? DICHTE[p.m] : 400);
@@ -518,7 +521,7 @@ export const GBWERK = (() => {
           m: m0,
           mass: x.mass !== undefined ? x.mass : massVon(p),
           kg: kg >= 10 ? Math.round(kg) : Math.max(0.1, r1(kg)),
-          lager: x.lager || LAGER[m0] || 'bretter',
+          lager: x.lager || (p[0] && p[0].mw ? 'klein' : LAGER[m0]) || 'bretter',
         };
       if (x.hilf) {
         t.hilf = true;
@@ -4597,8 +4600,10 @@ export const GBWERK = (() => {
       });
       W.rest(4);
       dachhaut(W, D, { ueb: og, an });
+      if (T0.eigen) GBWWERK.licht(W, WERKZEUG); // v25-werkstatt
       W.rest(5);
     }
+    if (T0.eigen) GBWWERK.seiten(W, WERKZEUG); // v25-werkstatt
     // ---- a wood store's slatted walls: from the ground up, all three sides
     const La = W.nimm('Latte');
     if (La.length) {
@@ -4643,6 +4648,7 @@ export const GBWERK = (() => {
       });
     }
     kiesflaeche(W, W.nimm('Kiesboden'), 7, 'kiesboden');
+    if (T0.eigen) GBWWERK.boden(W, WERKZEUG); // v25-werkstatt
     rinnen(W, D || []);
     W.rest(7);
     einrichten(W);

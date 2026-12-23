@@ -625,13 +625,15 @@ export const GPLAY = (() => {
     pos: () => [...genW(), 0.5],
     need: () => (PLAY.carry === CANT ? CANT : null),
     label: () =>
-      PLAY.carry === CANT
-        ? WORKS.genOn
-          ? 'Aggregat läuft – nicht tanken'
-          : GEN.fuel >= GEN_L - 0.05
-            ? 'Aggregat: Tank voll'
-            : 'Aggregat tanken · Tank ' + pct(GEN.fuel, GEN_L)
-        : 'Stromaggregat (Benzin) · Tank ' + pct(GEN.fuel, GEN_L),
+      WORKS.fehlt && WORKS.fehlt('gen')
+        ? null // v25-werkstatt: taken away in the draft
+        : PLAY.carry === CANT
+          ? WORKS.genOn
+            ? 'Aggregat läuft – nicht tanken'
+            : GEN.fuel >= GEN_L - 0.05
+              ? 'Aggregat: Tank voll'
+              : 'Aggregat tanken · Tank ' + pct(GEN.fuel, GEN_L)
+          : 'Stromaggregat (Benzin) · Tank ' + pct(GEN.fuel, GEN_L),
     hold: () => (PLAY.carry === CANT && !WORKS.genOn && C.fuel > 0.01 && GEN.fuel < GEN_L - 0.05 ? 3.2 : 0),
     holdLabel: 'Tanken …',
     anim3: 'pour',
@@ -661,15 +663,17 @@ export const GPLAY = (() => {
   });
   let genWarn = -1e9;
   function genTick(dmin) {
-    if (WORKS.genOn) {
+    const ohne = !!(WORKS.fehlt && WORKS.fehlt('gen')); // v25-werkstatt: a draft has taken the generator away – the band mill has an engine of its own
+    if (WORKS.genOn && !ohne) {
       GEN.fuel = Math.max(0, GEN.fuel - (dmin / 60) * GEN_BURN);
       S.dirty = true;
     }
-    if (GEN.fuel > 0) return;
+    if (GEN.fuel > 0 && !ohne) return;
     // empty: the machines stop (and do not start)
     let off = 0;
     for (const m of WORKS.machines) {
       const d = DOORS[m.key];
+      if (ohne && m.key === 'saw') continue;
       if (d && d.kind === 'machine' && d.target > 0.5) {
         d.target = 0;
         off++;
@@ -677,7 +681,12 @@ export const GPLAY = (() => {
     }
     if (off && performance.now() - genWarn > 15000) {
       genWarn = performance.now();
-      PLAY.think('Kein Strom – das Aggregat hat kein Benzin mehr. Mit dem Benzinkanister aus der Garage tanken.', 4500);
+      PLAY.think(
+        ohne
+          ? 'Kein Strom – das Aggregat ist in diesem Entwurf weggestellt.'
+          : 'Kein Strom – das Aggregat hat kein Benzin mehr. Mit dem Benzinkanister aus der Garage tanken.',
+        4500
+      );
     }
   }
   // ======================= where things stand =======================

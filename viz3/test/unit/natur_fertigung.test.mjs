@@ -224,7 +224,7 @@ test('the machines of the cell: finite, inside their boxes, light enough, each w
         }
       }
       assert.ok(n > 1500 && n < 46000, id + ' ' + n + ' triangles');
-      assert.ok(T.auf.schritte.length >= 4 && Object.keys(B.phasen).length === 2, id);
+      assert.ok(T.werk.schritte.length >= 4 && Object.keys(B.phasen).length === 2, id);
       const t = T.masch.technik(o);
       assert.ok(t.preis[0] > 0 && t.preis[1] > t.preis[0] && /[Aa]ngenommen|Herstellerangabe/.test(t.quelle), id);
     }

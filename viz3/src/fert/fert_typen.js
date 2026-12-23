@@ -15,7 +15,7 @@ export const FERTIGUNG = (() => {
   const mach = (id, name, rang, text, x) => L.push(Object.assign({ id, name, rang, text }, x));
   const still = {}; // nets of the machines at rest, made once
   const ruhe = (id, fn) => still[id] || (still[id] = fn());
-  // how it is set up, in the words vs/vs_werk.js reads (T.auf): two phases – what stands below the height z, and the rest – and three steps
+  // how it is set up, in the words vs/vs_werk.js reads (T.werk): two phases – what stands below the height z, and the rest – and three steps
   const s3 = (ph, titel, was, achten, fehler, x) => Object.assign({ ph, titel, was, achten, fehler }, x);
   const PLATZ = s3(
     1,
@@ -564,7 +564,7 @@ export const FERTIGUNG = (() => {
           r.h = m.h;
         },
         masch: masch[M.id],
-        auf: M.auf,
+        werk: M.auf, // (vs/vs_werk.js: how it is set up, as gbau/gb_mehr_werkstatt.js hands it in)
       };
     });
   return { typen, klein: Object.fromEntries(L.map(M => [M.id, klein])), masch, KENN: L.map(M => M.id), lege, ANN };

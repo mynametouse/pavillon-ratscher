@@ -41,6 +41,7 @@ import { GBFORM } from './gb_form.js'; // natur-wege
 import { GBWEG } from './gb_weg.js'; // natur-wege
 import { GBWEG3D } from './gb_weg3d.js'; // natur-wege: gravel, mulch, slabs … of free forms
 import { GBHIRN3D } from './gb_hirn3d.js'; // natur-hirnholz: wood cut across and along
+import { MODSTOFF } from '../werk/mod_stoff.js'; // v25-maschinen: the machines of a workshop
 export const GB3D = (() => {
   const S = { n: 0, tris: 0, ms: 0, builds: 0, drape: 0 };
   // ---------------- materials: made on first use, shared by all buildings ----------------
@@ -81,6 +82,7 @@ export const GB3D = (() => {
     'bestand:blatt': () => MAT.larch,
     'bestand:holz': () => P(0x9c8460, { roughness: 0.95 }),
     daemmung: () => P(0xcdbb86, { roughness: 1 }),
+    werk_osb: () => MAT.osb, // v25-werkstatt: plywood sheets on a workshop's sides
     eiche: () => MAT.oak,
     moebel: () => MAT.larch,
     liner: () => dimIndoor(boardMat(0xecc98f, 0.09, false, { wear: 0.03 }), 0.6, 0.35),
@@ -254,6 +256,8 @@ export const GB3D = (() => {
     vsw_klar: () => VSWBILD.klar(),
     vsw_nass: () => VSWBILD.nass(),
     vsw_lose: () => VSWBILD.lose(), // what moves: a pump's lever, a sprinkler's head (gg/gg_wasser.js)
+    mw: () => MODSTOFF.mat('mw'), // v25-maschinen
+    mw_klar: () => MODSTOFF.mat('mw_klar'),
   };
   // natur-strom: the face of a module – 6 × 18 half cells, almost black, a hair of blue that differs from cell to cell, ten fine wires on each,
   // the gap in the middle, the pale corners of the cells; u runs along the module's long side
@@ -733,6 +737,7 @@ export const GB3D = (() => {
   const longest = (w, d, h) => (h >= w && h >= d ? 'z' : w >= d ? 'x' : 'y');
   function geoOf(p) {
     if (p.u) return GBUFERMAT.geo(p); // natur-bach: gb_bachufer.js makes its triangles
+    if (p.mw) return MODSTOFF.geo(p.mw); // v25-maschinen: with colours, ready made
     if (p.t === 'gruen' || p.t === 'bausatz' || p.t === 'halme') return GBWIESE3D.geo(p); // natur-flaechen: from ready-made pieces, a tenth of the time
     if (p.t === 'gruen') return GBGRUEN3D.geo(p); // natur-flaechen: indexed, with colours and the wind's hold
     if (p.t === 'stauden') return GBKARTEN.beet(p); // natur-stauden: the plants of a free bed
@@ -1477,7 +1482,7 @@ export const GB3D = (() => {
       group = new THREE.Group();
     group.name = 'gbau:' + it.id;
     for (const e of G.list) {
-      const glass = e.m === 'glas' || e.m === 'dach_glas' || e.m === 'fert_glas', // (v25-fertigung: the hood)
+      const glass = e.m === 'glas' || e.m === 'dach_glas' || e.m === 'fert_glas' || e.m.endsWith('mw_klar'), // v25-fertigung: the hood; v25-maschinen: mw_klar
         wire = e.m === 'maschen' || e.m === 'stabmatte' || e.m === 'gel_draht', // garten-zaeune (V21e): a sheet of wire throws no shadow of a sheet
         m = new THREE.Mesh(e.g, mat(e.m, B.o));
       m.castShadow = !glass && !wire && !(own && FLAT.has(e.m)) && e.m !== 'pflanze' && e.m !== 'heckelaub';
@@ -1491,6 +1496,7 @@ export const GB3D = (() => {
       if (glass) m.renderOrder = 2;
       else if (wire) m.renderOrder = 1;
       m.userData.gbau = it.id;
+      if (it.typ === 'werkschuppen' && /^(dach_|schal$|wgsteg$)/.test(e.m)) m.userData.dachhaut = true; // v25-werkstatt: opened while one furnishes it
       if (e.m.startsWith('sp:')) m.userData.sp = e.m; // natur-spass: gg/gg_spass.js finds what moves
       if (e.m.startsWith('vsb:')) m.userData.vsb = e.m.split(':')[1]; // natur-strom: vs/vs_strom_leben.js moves it
       group.add(m);

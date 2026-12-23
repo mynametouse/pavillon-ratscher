@@ -13,10 +13,12 @@
 //                           the building takes its pieces along
 // They are there in today's garden only (phase 0): later the hall of the plan stands with its own layout.
 //   WSTUECK.da()            today's workshop is shown         WSTUECK.von(key)   the piece of 'h:ws-saege' (garden/workshop.js) or null
+//   WSTUECK.dach(ab)        the sheets of the lean-to's roof off (one looks in from above)        WSTUECK.haus(weg)   the lean-to alone taken down
 //   WSTUECK.aenderung(key, { x, y, az, o, weg })   the change of the draft that puts it there
 //   WSTUECK.kopfFest(key, o, c)   the change that gives the mill other rails without moving the end where its head is parked
 import { KERN } from '../core/kern.js';
-import { BUILD } from '../core/geo.js';
+import { markDirty } from '../core/assets.js';
+import { BUILD, COL, WALK } from '../core/geo.js';
 import { HEUTE } from '../garden/heute_reg.js';
 import { SAW_PH, WORKS } from '../garden/workshop.js';
 import { WPREIN } from './platz_rein.js';
@@ -37,7 +39,7 @@ export const WSTUECK = (() => {
     grund0 = null;
   function recht(S, c) {
     const f = c ? imBau(c) : [0, 0],
-      M = S.masse(WPREIN.voll(S.typ, c && c.o)),
+      M = S.masse(WPREIN.voll(S.art, c && c.o)),
       m = Bw().tf(S.P[0] + f[0], S.P[1] + f[1]);
     return { c: m, az: n360(S.az - ((c && c.da) || 0) - Bw().da), hx: M.w / 2, hy: M.d / 2 };
   }
@@ -46,15 +48,23 @@ export const WSTUECK = (() => {
     S.c = c || null;
     S.weg = !!(c && c.weg);
     S.ch = c && (f[0] || f[1] || c.da) ? { dx: f[0], dy: f[1], da: c.da || 0 } : null;
-    S.o = WPREIN.voll(S.typ, c && c.o);
+    S.o = WPREIN.voll(S.art, c && c.o);
     if (S.baue) S.baue(S.o);
     WORKS.legen(S);
     neu = true;
   }
   function an(S) {
     const T = WPREIN.TYP[S.typ];
-    if (!S.masse) S.masse = T.masse;
-    S.o = WPREIN.voll(S.typ);
+    // a bench has the measures it was built with, and others to choose
+    S.art = S.typ === 'ws-werkbank' && S.mass ? { o: S.mass, wahl: WPREIN.bankWahl(S.mass) } : S.typ;
+    // (a bench has the measures it was built with; the kind reckons with them)
+    if (!S.masse) S.masse = S.mass ? o => T.masse(Object.assign({}, S.mass, o)) : T.masse;
+    if (S.mass)
+      S.eigen = Object.assign({}, T, {
+        masse: S.masse,
+        frei: o => T.frei(Object.assign({}, S.mass, o)),
+      });
+    S.o = WPREIN.voll(S.art);
     const H = {
       key: 'ws-' + S.key,
       name: S.name,
@@ -67,7 +77,8 @@ export const WSTUECK = (() => {
       walk: [0, 0],
       seats: [],
       S,
-      wahl: T.wahl || null,
+      wahl: (S.art.wahl || T.wahl) ?? null,
+      o0: WPREIN.voll(S.art), // as today
       get c() {
         return Bw().tf(S.P[0], S.P[1]);
       },
@@ -75,7 +86,7 @@ export const WSTUECK = (() => {
         return recht(S, null);
       },
       normO(o) {
-        const n = WPREIN.optNorm(S.typ, o);
+        const n = WPREIN.optNorm(S.art, o);
         return Object.keys(n).length ? n : null;
       },
       recht: c => recht(S, c),
@@ -90,6 +101,80 @@ export const WSTUECK = (() => {
     return H;
   }
   for (const S of WORKS.stk.values()) an(S);
+  // ---------------- the lean-to itself taken down: posts, roof, walls and what hangs on them – the machines stay where they are ----------------
+  const NIE = 1e9; // a phase no game reaches
+  const T = { netze: null, dach: false, col: null };
+  // the nets of today's building: no piece's, not the mill's, the generator's or the game's own things; the models on its walls (they hang on the scene)
+  function netze() {
+    if (T.netze) return T.netze.concat(modelle());
+    const out = [],
+      geh = o => {
+        for (const k of o.children) {
+          const u = k.userData;
+          if (u.eigen || u.mergeRoot || u.glb) continue;
+          if (k.isMesh && (u.merged || u.haus2) && u.phEnd === SAW_PH) out.push(k);
+          else if (!k.isMesh && k.name !== 'werk') geh(k);
+        }
+      };
+    geh(Bw().root);
+    T.netze = out;
+    return out.concat(modelle());
+  }
+  const modelle = () => {
+    const mit = new Set([...WORKS.stk.values()].flatMap(S => S.items || [])),
+      out = [];
+    for (const it of Bw().items)
+      if (it.root && it.root.userData.phEnd === SAW_PH && !mit.has(it)) it.root.traverse(o => o.isMesh && out.push(o));
+    return out;
+  };
+  const blech = o => WORKS.T0.dach.includes(o.material);
+  // (a layer no camera draws and no ray meets: the visibility belongs to the construction phases)
+  function zeigen() {
+    const weg = !!Bw().weg;
+    for (const o of netze()) o.layers.mask = weg || (T.dach && blech(o)) ? 0 : 1;
+    markDirty(true);
+  }
+  function dach(ab) {
+    if (T.dach === !!ab) return;
+    T.dach = !!ab;
+    WORKS.ansehen(!!ab); // (the tarpaulins too)
+    zeigen();
+  }
+  // gbau/gb_bestand.js wegSetzen asks this for the workshop (B.nurHaus)
+  function haus(weg) {
+    const B = Bw();
+    if (!!B.weg === !!weg) return false;
+    B.weg = !!weg;
+    // every piece out of the building's nets first
+    if (weg) WORKS.loese();
+    if (!T.col) {
+      const eigen = new Set([...WORKS.stk.values()].flatMap(S => S.cols || []));
+      T.col = [];
+      COL.forEach((e, i) => {
+        if (e && e[8] === SAW_PH && !eigen.has(i) && e[9] && B.rotSet.has(e[9])) T.col.push([e, 7, e[7]]);
+      });
+      for (const e of WALK) if (e && e[7] === SAW_PH && e[9] && B.rotSet.has(e[9])) T.col.push([e, 6, e[6]]);
+    }
+    for (const [e, i, v] of T.col) e[i] = weg ? NIE : v;
+    zeigen();
+    return true;
+  }
+  Bw().nurHaus = haus;
+  // what the advisers and the plan read as its ground plan: as soon as a draft changes the workshop, today's lean-to and what stands outside it – until
+  // then the plan's own rectangles, as always
+  const geaendert = () => da() && [...WORKS.stk.values()].some(S => S.ch || S.weg || (S.c && S.c.o));
+  Bw().jetzt = () => {
+    if (!geaendert() || Bw().weg) return null;
+    const m = Bw().tf(-2.2, -39.25),
+      R = [{ c: m, az: n360(90 - Bw().da), hx: 3.4, hy: 1.25 }];
+    for (const S of WORKS.stk.values()) if (!S.weg && !drin(S)) R.push(recht(S, S.c));
+    return R;
+  };
+  // its middle lies under the roof of today
+  const drin = S => {
+    const p = S.tf(S.P[0], S.P[1]);
+    return p[0] > -5.6 && p[0] < 1.2 && p[1] > -40.5 && p[1] < -38;
+  };
   // everything of a change is applied: what follows the layout goes along (once, not with every step of a drag)
   function folgen() {
     // (the plan of the site turned the building itself: the draft's ways are kept in its heading)
@@ -117,12 +202,24 @@ export const WSTUECK = (() => {
       o,
     });
   }
+  // … a bench other measures without moving its back edge (away from the front: heading az − 90°)
+  function rueckenFest(key, o, c) {
+    const S = von(key),
+      a = WPREIN.voll(S.art, c && c.o).d,
+      b = WPREIN.voll(S.art, o).d,
+      w = (n360(S.az - 90 - ((c && c.da) || 0) - grund()) * Math.PI) / 180;
+    return Object.assign({ dx: 0, dy: 0, da: 0, weg: false }, c, {
+      dx: r2(((c && c.dx) || 0) + (Math.sin(w) * (b - a)) / 2),
+      dy: r2(((c && c.dy) || 0) + (Math.cos(w) * (b - a)) / 2),
+      o,
+    });
+  }
   // the change that puts the piece's middle at x, y (metres of the garden) with heading az, with these choices – what is not given stays as it is in the draft
   function aenderung(key, v) {
     const S = von(key),
       B = Bw(),
       c = Object.assign({ dx: 0, dy: 0, da: 0, weg: false }, window.GBBEST && window.GBBEST.aend('h:ws-' + S.key));
-    if (v.o) c.o = Object.assign({}, WPREIN.voll(S.typ, c.o), v.o);
+    if (v.o) c.o = Object.assign({}, WPREIN.voll(S.art, c.o), v.o);
     if (v.weg !== undefined) c.weg = !!v.weg;
     if (Number.isFinite(v.az)) c.da = r2(n360(S.az - B.da - v.az + 180) - 180);
     if (Number.isFinite(v.x) && Number.isFinite(v.y)) {
@@ -133,6 +230,26 @@ export const WSTUECK = (() => {
     }
     return c;
   }
-  return { an, da, von, kopfFest, aenderung, um, recht, grund };
+  // a draft's change as the workshop was built: { dx, dy, da } in its own frame
+  const alsGebaut = c => {
+    const f = imBau(c);
+    return { dx: r2(f[0]), dy: r2(f[1]), da: c.da || 0 };
+  };
+  return {
+    an,
+    da,
+    von,
+    imBau: alsGebaut,
+    kopfFest,
+    rueckenFest,
+    aenderung,
+    um,
+    recht,
+    grund,
+    dach,
+    dachAb: () => T.dach,
+    haus,
+    geaendert,
+  };
 })();
 window.WSTUECK = WSTUECK;

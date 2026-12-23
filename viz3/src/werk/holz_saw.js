@@ -319,7 +319,7 @@ export const HOLZSAW = (() => {
   // asked by world/holz.js while a log is lowered: 'done' (it lies on the bunks now), 'wait' (still above them) or null (not here)
   S.dropOn = (l, a, b, m, r) => {
     const s = SAWs();
-    if (!s) return null;
+    if (!s || (WORKS.fehlt && WORKS.fehlt('saw'))) return null;
     const la = toLoc(a),
       lb = toLoc(b),
       lm = toLoc(m);
@@ -336,6 +336,11 @@ export const HOLZSAW = (() => {
     }
     if (l.L > ZONE().max + 1e-6) {
       warn(`Zu lang für die Säge (höchstens ${de(ZONE().max)} m bei ${de(SAWs().l || 7)} m Schienen).`);
+      return 'wait';
+    }
+    // v25-werkstatt: its opening (today 70 cm)
+    if (l.dm > ((SAWs().o && SAWs().o.durch) || 70)) {
+      warn(`Zu dick für die Säge (höchstens ${SAWs().o.durch} cm).`);
       return 'wait';
     }
     if (lm[2] - r > BUNK + (HOLZ.SETTLE || 0.3)) return 'wait';
@@ -744,7 +749,7 @@ export const HOLZSAW = (() => {
   };
   // ---------------- the acts at the mill ----------------
   function opAt() {
-    if (WORKS.covered && WORKS.covered('saw')) return null; // today under its tarpaulin: take it off first (werk/werk.js)
+    if (WORKS.covered && (WORKS.covered('saw') || WORKS.fehlt('saw'))) return null; // today under its tarpaulin: take it off first (werk/werk.js)
     const l = curLog();
     if (!l) return null;
     if (!S.clamp)
