@@ -128,8 +128,9 @@ export const STIMDINGE = (() => {
         c.stroke();
       }
       const g = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, 60);
-      g.addColorStop(0, 'rgba(255,255,255,.4)');
-      g.addColorStop(0.55, 'rgba(255,255,255,.2)');
+      // (hardly any milk between the threads: with more they lay on the lawn as white discs – seen in the test pictures, auge 23.12.2026)
+      g.addColorStop(0, 'rgba(255,255,255,.12)');
+      g.addColorStop(0.55, 'rgba(255,255,255,.06)');
       g.addColorStop(1, 'rgba(255,255,255,0)');
       c.fillStyle = g;
       c.fillRect(0, 0, w, w);
@@ -229,7 +230,7 @@ export const STIMDINGE = (() => {
         y = -34 + rnd() * 56;
       if (!frei(x, y)) continue;
       const g = new THREE.PlaneGeometry(1, 1),
-        d = 0.14 + 0.16 * rnd();
+        d = 0.07 + 0.08 * rnd(); // a hand or two across
       g.rotateX(-Math.PI / 2);
       g.scale(d * 2, 1, d * 1.6);
       g.rotateX((rnd() - 0.5) * 0.3);
@@ -506,10 +507,12 @@ export const STIMDINGE = (() => {
           h = 1.1 + 0.5 * sun.intensity;
         u.uC.value.setRGB(0.5 * h + 0.5 * h * c.r, 0.5 * h + 0.5 * h * c.g, 0.55 * h + 0.45 * h * c.b);
       }
-      if (td && Q.tau > 0.2) netze();
-      schau(NETZ, td && Q.tau > 0.2);
+      // (the webs glint in the low light of the morning; in the dusk, when the dew falls again, nobody sees one)
+      const tn = Q.tau * sst(0.3, 0.6, hell());
+      if (td && tn > 0.2) netze();
+      schau(NETZ, td && tn > 0.2);
       if (NETZ && NETZ.visible) {
-        NETZ.material.opacity = 0.62 * Q.tau;
+        NETZ.material.opacity = 0.4 * tn;
         NETZ.material.color.setScalar(0.35 + 0.85 * hell());
       }
       // mist over the brook
@@ -524,8 +527,7 @@ export const STIMDINGE = (() => {
       const pn = nass > 0.45;
       if (pn && (neu || !PF)) pfuetzen();
       schau(PF, pn);
-      // (in the dusk a shimmer only: at a flat angle the picture of the sky in them stood on the dark lawn as white discs)
-      if (PF && pn) PFM.opacity = 0.82 * sst(0.45, 0.8, nass) * sst(0.15, 0.8, hell());
+      if (PF && pn) PFM.opacity = 0.82 * sst(0.45, 0.8, nass);
       // drips
       const tr = walk && nass > 0.35 && (rain > 0.1 || nass > 0.5);
       if (tr && (neu || !TROPF)) traufen();

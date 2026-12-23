@@ -41,16 +41,18 @@ noch nicht gesehen hat, sieht zuerst dessen sechs und kommt mit „Noch mehr Neu
 - **Eine Innenverkleidung.** Ein gedämmtes Haus (`budget`) ist innen schon verbrettert. `innen` legt dort keine zweite Schicht davor, sondern gibt der
   vorhandenen die gewählte Oberfläche; ein Eichenboden bleibt, solange man keinen anderen wählt.
 - **Regen klingt einmal.** `klang` rechnet den Regen nach Dach und Boden, der Ton aus `stimmung` schweigt dann.
-- **Preise der runden Häuser** (Schäferwagen, Jurte, Rundhaus, Teehaus, Baumhaus, Fasssauna) gelten nur in deren eigenen Listen (`hs` an der Zeile). Vorher traf
-  „Feldsteine“, „Folie“ oder „Kies“ auch Teich, Bachlauf, Trockenmauer und Feuerstelle, die dadurch zwei- bis fünfmal so teuer waren.
+- **Preise der runden Häuser** (Schäferwagen, Jurte, Rundhaus, Teehaus, Baumhaus, Fass-Sauna) gelten nur in deren eigenen Listen (`hs` an der Zeile). Vorher traf der Preis für
+  „Feldsteine“ (38 € das Stück, gemeint sind die großen im Fundament) auch die kleinen an Teich, Bachlauf, Quellstein, Staustufe und Feuerstelle: Ein Teich stand mit 1.310 € statt 440 € da, eine
+  Feuerstelle mit 600 € statt 110 €, das Kürbis-Katapult mit 4.450 € statt 270 €. Ebenso Terrassendielen (Veranda) und Segeltuch (Freiluftkino), dort nur wenig.
 - **Schnee und Sturm** (`last`) rechnet nur Dächer mit Sparren in Reihen. Die runden Häuser bekommen keine Antwort statt einer falschen.
 - **Der Garten von heute im Tagebuch:** `GPLAN.site()` nennt in Bauphase 0 selbst die Garage auf der Platte; das Tagebuch hatte sie deshalb herausgefiltert.
 - **Weiße Stauden** (Beet für den Abend) stehen jetzt in `gb_gruen_arten.js` (`GBWEISSE`), damit Seite und Worker der feinen Modelle dieselben Arten kennen.
   Flammenblume, Rose, Aster und Rittersporn gibt es fein in Weiß, Schafgarbe, Salbei und Zierlauch nehmen das ältere Modell.
 - **Blühkalender:** 35 Arten mehr mit Namen und Farbe, die Küchenkräuter zählen unter ihrem Gartennamen.
 - **Büschel vor den Füßen** (`nah`) weichen dem Trampelpfad von `boden` und den selbst gelaufenen Pfaden von `pfade`.
-- **Pfützen** (`stimmung`) stehen in Bauphase 0 auf den blanken Stellen der Trampelpfade statt auf Kieswegen, die es noch nicht gibt; in der Dämmerung waren sie weiße
-  Scheiben auf dem Rasen, jetzt nur noch ein Schimmer.
+- **Pfützen** (`stimmung`) stehen in Bauphase 0 auf den blanken Stellen der Trampelpfade statt auf Kieswegen, die es noch nicht gibt.
+- **Die weißen Scheiben auf dem Rasen** bei „Morgennebel“ und „Lampenabend“ (Befund von `auge`) sind die betauten Spinnennetze von `stimmung`: bis 60 cm groß, milchig, unbeleuchtet, und der
+  Tau kommt auch am späten Abend. Jetzt eine bis zwei Handbreit groß, zart, in der Dämmerung keine. Aus Bild und Code geschlossen, im Browser noch nicht nachgesehen.
 - **Feuer:** Rauch und Dampf aus V23b, dazu das durchgehende Knistern aus `klang`.
 - **Jurte:** Die Tragbalken reichen bis unter die äußeren Bodenbalken (bei 4,2 m Durchmesser hingen zwei in der Luft).
 - **Kleines:** Kohlblätter stecken im Spätherbst nicht mehr im Boden; Kräuter auf dem Dach des Rundhauses lassen sich nicht vom Boden aus ernten; die Schritte der
@@ -83,7 +85,7 @@ noch nicht gesehen hat, sieht zuerst dessen sechs und kommt mit „Noch mehr Neu
 
 ## Offen
 
-- **Bilder:** Kartenbilder für Rundhaus, Teehaus, Baumhaus und Fasssauna fehlen (`garten_bilder` ist deshalb rot); sie entstehen im Lauf
+- **Bilder:** Kartenbilder für Rundhaus, Teehaus, Baumhaus und Fass-Sauna fehlen (`garten_bilder` ist deshalb rot); sie entstehen im Lauf
   `natur_haeuser_bilder`. `nah` hat die Schalungen verändert, einige ältere Kartenbilder zeigen noch die alten Bretter.
 - **Wetter:** In `wetter.js` fallen Schneedecke, Nässe und Reif über etwa 33 Bildern je Sekunde immer auf 0 zurück. Vorschlag von `last`: nur beim Abnehmen auf 0 setzen, etwa
   `if (S.snowC < 0.005 && !S.snowWant) S.snowC = 0`.
