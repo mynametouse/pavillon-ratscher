@@ -222,13 +222,17 @@ export const WOHNEN = (() => {
     };
     const zo = zw - 0.02,
       zu = za - 0.02;
+    // (the beam over the opening to the annex is 12 cm thick: the laths run along it on both sides and end at it)
+    const [b0, b1] = [-2.56, -2.44];
     oben('x', yi1, -1, xi0, xi1, zo);
     oben('y', xi1, -1, e, yi1, zo);
-    oben('y', xi0, 1, e, yi1, zo);
+    oben('y', xi0, 1, b1, yi1, zo);
+    oben('x', b1, 1, xi0, AX, zo);
     oben('x', e, 1, AX, xi1, zo);
     oben('x', AY, 1, xi0, AX, zu);
-    oben('y', xi0, 1, AY, e, zu);
-    oben('y', AX, -1, AY, e, zu);
+    oben('x', b0, -1, xi0, AX, zu);
+    oben('y', xi0, 1, AY, b0, zu);
+    oben('y', AX, -1, AY, b0, zu);
     // casings round the two house doors: flat boards with a small cap
     const tuer = (id, x, dir, a, h) =>
       H.kleid(id, () => {

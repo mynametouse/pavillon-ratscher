@@ -99,6 +99,8 @@ export const HI = (() => {
       platte: [92, 400, 100, 100],
       heft: [194, 400, 78, 108],
       wecker: [70, 314, 32, 32],
+      spiegel: [276, 392, 96, 96],
+      gblatt: [376, 392, 96, 96],
     };
   RUECKEN.forEach((r, i) => (DR['r' + i] = [i * 17, 0, 16, 96]));
   ETIKETT.forEach((r, i) => (DR['e' + i] = [144 + (i % 7) * 49, 332 + Math.floor(i / 7) * 26, 48, 24]));
@@ -319,6 +321,95 @@ export const HI = (() => {
       q.moveTo(16, 16);
       q.lineTo(18, 5.5);
       q.stroke();
+    });
+    // what the washhouse's mirror shows: the wall across from it – boards, the small window, the shelf with its towels
+    feld('spiegel', (w, h) => {
+      const b = w / 9.5;
+      for (let i = 0; i < 10; i++) {
+        const k = 0.82 + R() * 0.24;
+        q.fillStyle = `rgb(${Math.round(182 * k)},${Math.round(138 * k)},${Math.round(94 * k)})`;
+        q.fillRect(i * b, 0, b + 1, h);
+        for (let j = 0; j < 3; j++)
+          kreis(i * b + b * (0.25 + 0.5 * R()), R() * h, 0.9 + R() * 0.8, 'rgba(58,33,17,.55)');
+        q.fillStyle = 'rgba(38,22,11,.6)';
+        q.fillRect(i * b, 0, 1.1, h);
+      }
+      q.fillStyle = '#5d432b';
+      q.fillRect(50, 12, 34, 26);
+      q.fillStyle = '#dfe8ea';
+      q.fillRect(53, 15, 28, 11);
+      q.fillStyle = '#93a878';
+      q.fillRect(53, 26, 28, 9);
+      q.fillStyle = '#5d432b';
+      q.fillRect(66, 13, 2.4, 24);
+      q.fillStyle = 'rgba(28,16,8,.35)';
+      q.fillRect(8, 64, 66, 4);
+      q.fillStyle = '#7a5836';
+      q.fillRect(8, 59, 66, 4.4);
+      for (const [x, y, u, v, c] of [
+        [13, 50, 19, 9, '#8fae9f'],
+        [14, 45, 17, 5, '#e6e2d6'],
+        [42, 46, 7, 13, '#cfd9d6'],
+        [56, 49, 11, 10, '#c9b48c'],
+      ]) {
+        q.fillStyle = c;
+        q.fillRect(x, y, u, v);
+      }
+      kreis(45.5, 42, 5, '#b7638f', 3.6);
+      // (old silvering: a little paler, a sheen across it, darker towards the rim)
+      q.fillStyle = 'rgba(206,222,228,.2)';
+      q.fillRect(0, 0, w, h);
+      for (const [a, b, k] of [
+        [10, 26, 0.2],
+        [32, 37, 0.16],
+      ]) {
+        q.fillStyle = `rgba(255,255,255,${k})`;
+        q.beginPath();
+        q.moveTo(a + 34, 0);
+        q.lineTo(b + 34, 0);
+        q.lineTo(b - 34, h);
+        q.lineTo(a - 34, h);
+        q.fill();
+      }
+      q.strokeStyle = 'rgba(30,26,22,.28)';
+      q.lineWidth = 5;
+      q.strokeRect(0, 0, w, h);
+    });
+    // a cucumber's leaf from above, its stalk's end at the middle, 58 % down: veins into the five lobes, blistered between them
+    feld('gblatt', (w, h) => {
+      q.fillStyle = '#4f7a36';
+      q.fillRect(0, 0, w, h);
+      for (let i = 0; i < 520; i++)
+        kreis(R() * w, R() * h, 0.7 + R() * 1.5, R() < 0.5 ? 'rgba(52,86,34,.32)' : 'rgba(120,158,78,.26)');
+      const X = w / 2,
+        Y = h * 0.583,
+        ader = (x, y, a, l, b, c) => {
+          q.strokeStyle = c;
+          q.lineWidth = b;
+          q.beginPath();
+          q.moveTo(x, y);
+          q.lineTo(x + Math.sin(a) * l, y - Math.cos(a) * l);
+          q.stroke();
+        };
+      for (const a of [0, 1.1, -1.1, 2.15, -2.15])
+        for (let i = 1; i < 6; i++)
+          for (const e of [-1, 1])
+            ader(
+              X + Math.sin(a) * i * 8,
+              Y - Math.cos(a) * i * 8,
+              a + e * 0.85,
+              13 - i * 1.4,
+              0.8,
+              'rgba(150,182,108,.55)'
+            );
+      for (const [a, l] of [
+        [0, 52],
+        [1.1, 42],
+        [-1.1, 42],
+        [2.15, 34],
+        [-2.15, 34],
+      ])
+        ader(X, Y, a, l, 1.7, 'rgba(178,204,136,.9)');
     });
     // playing cards: ace, seven, king's frame, back
     for (const [k, t, s, col] of [

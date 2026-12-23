@@ -2,15 +2,14 @@
 // Falko, 22./23.12.2026: „wirklich schöne kleine Details, sowohl in den Gebäuden als auch um die Gebäude herum“, „prüfe auch, was physisch Sinn macht“.
 // The greenhouse: beds of boards with earth in them, tomatoes led up strings with their trusses, cucumbers with lobed leaves, salad and marigolds
 // under them, the potting shelf with stacked clay pots, seed bags, twine and labels; green film and drops on the panes, weeds in the joints.
-// The washhouse: a real toilet, a basin one can wash in, a mirror that mirrors, towels, a shelf in use, a lantern; outside the rain barrel under
+// The washhouse: a real toilet, a basin one can wash in, a mirror, towels, a shelf in use, a lantern; outside the rain barrel under
 // the gutter of the low eave, a stack of wood, ivy, a mat. Called by garden/greenhouse.js and garden/washhouse.js with their measures.
 import * as THREE from 'three';
 import { V } from '../core/head.js';
-import { plain } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
-import { beam, tagPh } from '../core/geo.js';
+import { beam } from '../core/geo.js';
 import { gB, MATS } from './site_base.js';
-import { KM, leaf, pot, put, rng, soft, wateringCan } from './garten_kit.js';
+import { KM, leaf, pot, put, rng, soft, twin, wateringCan } from './garten_kit.js';
 import { HAUS1 } from './details_haus1.js';
 import { HD } from './details_haus1_dinge.js';
 import { HS } from './details_haus1_stoff.js';
@@ -34,14 +33,42 @@ export const WERKEL = (() => {
     g.computeVertexNormals();
     return g;
   };
-  const GURKE = lappen([
-      [0.3, -0.1],
-      [0.52, 0.14],
-      [0.44, 0.34],
-      [0.6, 0.56],
-      [0.32, 0.68],
-      [0, 1],
-    ]),
+  // a cucumber's leaf: five shallow lobes round its stalk's end, bulging between the veins, the toothed rim hanging in waves
+  const GURKE = (() => {
+      const A = [0, 0.2, 0.52, 0.85, 1.1, 1.36, 1.7, 1.98, 2.2, 2.55, 2.86, Math.PI],
+        B = [1, 0.84, 0.63, 0.72, 0.8, 0.65, 0.57, 0.64, 0.68, 0.5, 0.33, 0.12],
+        n = 44,
+        p = [0, 0, 0],
+        uv = [0.5, 0.75 / 1.8],
+        ix = [];
+      for (const q of [0.52, 1])
+        for (let i = 0; i < n; i++) {
+          const w = ((i + 0.5) / n) * 2 * Math.PI - Math.PI,
+            a = Math.abs(w),
+            k = Math.max(
+              1,
+              A.findIndex(v => v >= a)
+            ),
+            t = (a - A[k - 1]) / (A[k] - A[k - 1]),
+            r = (B[k - 1] + (B[k] - B[k - 1]) * t) * (q === 1 ? 1 + (i % 2 ? 0.025 : -0.025) : q),
+            ader = Math.min(...[0, 1.1, 2.15].map(v => Math.abs(a - v))),
+            x = Math.sin(w) * r,
+            y = Math.cos(w) * r;
+          p.push(x, y, q === 1 ? -0.13 * r + 0.045 * Math.sin(w * 9 + 1) : 0.055 * Math.min(1, ader / 0.4) + 0.02);
+          uv.push(0.5 + x / 1.8, (y + 0.75) / 1.8);
+        }
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n,
+          [a, b, c, d] = [1 + i, 1 + j, 1 + n + i, 1 + n + j];
+        ix.push(0, b, a, a, b, d, a, d, c);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      g.setIndex(ix);
+      g.computeVertexNormals();
+      return HI.aufDruck(g, 'gblatt');
+    })(),
     EFEU = lappen([
       [0.24, -0.08],
       [0.56, 0.12],
@@ -64,6 +91,17 @@ export const WERKEL = (() => {
       g.computeVertexNormals();
       return g;
     })();
+  // the printed leaf, seen from both sides
+  let gurkeM = null;
+  const gruen = () => {
+    if (!gurkeM) {
+      gurkeM = twin(HI.druck());
+      gurkeM.name = 'haus1-blatt';
+      gurkeM.side = THREE.DoubleSide;
+      gurkeM.userData.own = true;
+    }
+    return gurkeM;
+  };
   const blatt = (g, geo, x, y, z, s, yaw, tilt, m, roll = 0) =>
     put(g, geo, m, x, y, z, { s: [s, s, s], ry: yaw, rx: -tilt, rz: roll, order: 'YXZ', cast: false });
   // ---------------- tomatoes and cucumbers ----------------
@@ -161,8 +199,6 @@ export const WERKEL = (() => {
   function gurke(g, x, y, z0, z1, seed, vorn = -1) {
     const R = rng(seed * 37 + 9),
       st = F(0x6f9048, 0.85),
-      b1 = D(0x5a8a3a),
-      b2 = D(0x74a24a),
       P = [];
     const mitte = z => [x + Math.cos(z * 6 + seed) * 0.014, y + Math.sin(z * 6 + seed) * 0.01];
     stab(g, [x, y, z0], [x, y, z1 + 0.08], 0.0012, KM.twine, 3, 0.0012, N);
@@ -187,7 +223,7 @@ export const WERKEL = (() => {
         0.105 * (z > z1 - 0.15 ? 0.6 : 1) * (0.85 + R() * 0.3),
         a + Math.PI / 2,
         1.75 + R() * 0.35,
-        k % 3 ? b1 : b2,
+        gruen(),
         (R() - 0.5) * 0.4
       );
       if (k % 3 === 1) {
@@ -748,14 +784,6 @@ export const WERKEL = (() => {
       da(k, n);
   }
   // ---------------- the washhouse ----------------
-  let spiegelM = null;
-  const spiegel = () => {
-    if (!spiegelM) {
-      spiegelM = plain({ color: 0xdfe6e8, metalness: 1, roughness: 0.06, envMapIntensity: 1.1 });
-      spiegelM.userData.own = true;
-    }
-    return spiegelM;
-  };
   // a toilet of white porcelain, its back to the wall at x = 0, its front towards −x; a wooden seat, the lid up against the cistern
   function klosett(g) {
     const m = F(0xf4f3ee, 0.16),
@@ -1154,12 +1182,16 @@ export const WERKEL = (() => {
         [0.03, 0.07, 1.18, 1.59],
       ])
         gB(g, a, b, c, c + 0.022, z0 + p, z0 + q, MAT.larchIn, o);
-      const me = put(g, new THREE.PlaneGeometry(0.41, 0.41), spiegel(), -0.175, c + 0.012, z0 + 1.385, {
-        ry: Math.PI,
-        cast: false,
-      });
-      tagPh(me);
-      nah(g, 0.12, G => HI.anWand(G, 'x', c, 1, -0.42, 0.07, z0 + 1.12, z0 + 1.61, 0.05, 1, 0.02), { cast: false });
+      nah(
+        g,
+        0.12,
+        G => {
+          // (a real reflection would show the meadow through the wall: the environment is the open sky)
+          HI.blatt(G, 'spiegel', 0.41, 0.41, -0.175, c + 0.012, z0 + 1.385, { ry: Math.PI });
+          HI.anWand(G, 'x', c, 1, -0.42, 0.07, z0 + 1.12, z0 + 1.61, 0.05, 1, 0.02);
+        },
+        { cast: false }
+      );
     });
     H.haengt(W.WS, [[0.2, 0.52, z0 + 0.7, z0 + 1.45]], () =>
       nah(

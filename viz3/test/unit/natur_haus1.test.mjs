@@ -64,6 +64,61 @@ test('the light before a window: nothing at the wall’s foot, brightest a littl
   assert.ok(h(2, 0.5, 0.5) > 0.9 && h(2, 0, 0) === 0);
 });
 
+test('the ground round the bungalow is one picture: the sum of what falls out of its windows, never burnt, nothing in the house', () => {
+  const [G] = [...FENSTERLICHT.GRUND.values()];
+  assert.ok(G && G.Q.length >= 11, 'windows and lanterns: ' + (G && G.Q.length));
+  assert.equal(
+    G.Q.filter(q => q.me).length,
+    FENSTERLICHT.L.filter(e => e.me.parent === G.me.parent).length,
+    'one pane for each patch before a window'
+  );
+  const n = 96,
+    an = f => FENSTERLICHT.summe(G.E, G.haus, G.Q, G.Q.map(f), n),
+    alle = an(() => 1),
+    ort = i => [
+      G.E[0] + (((i % n) + 0.5) / n) * (G.E[1] - G.E[0]),
+      G.E[2] + ((Math.floor(i / n) + 0.5) / n) * (G.E[3] - G.E[2]),
+    ];
+  assert.ok(an(() => 0).every(v => v === 0));
+  let hoch = 0;
+  alle.forEach((v, i) => {
+    const [x, y] = ort(i);
+    assert.ok(v >= 0 && v < 1);
+    hoch = Math.max(hoch, v);
+    if (Math.abs(x) < 2.5 && Math.abs(y) < 2.5) assert.equal(v, 0, 'in the house ' + x + ' ' + y);
+    // (the picture ends in the dark: no edge on the lawn)
+    if (i % n === 0 || i % n === n - 1 || i < n || i >= n * n - n)
+      assert.ok(v < 0.01, 'at the rim ' + x + ' ' + y + ' ' + v);
+  });
+  assert.ok(hoch > 0.5, String(hoch));
+  // every light alone is no brighter than all together, and lies in its own rectangle
+  G.Q.forEach((q, k) => {
+    const S = an((_, j) => (j === k ? 1 : 0));
+    S.forEach((v, i) => {
+      const [x, y] = ort(i);
+      assert.ok(v <= alle[i] + 1e-6);
+      if (v > 0)
+        assert.ok(
+          x > q.box[0] - 0.2 && x < q.box[1] + 0.2 && y > q.box[2] - 0.2 && y < q.box[3] + 0.2,
+          k + ': ' + x + ' ' + y
+        );
+    });
+    assert.ok(Math.max(...S) > 0.25, 'light ' + k + ' ' + Math.max(...S));
+  });
+});
+
+test('the eye in a room: open by day, a little closed by the lamp at night, outside as ever', () => {
+  const c = BUILD.bungalow.descs[0].b.c,
+    w = BUILD.washhouse.descs[0].b.c,
+    g = BUILD.greenhouse.descs[0].b.c,
+    a = FENSTERLICHT.auge;
+  assert.ok(a(c[0], c[1], 0.14, 1.8) > 1.5 && a(w[0], w[1], 0.1, 1.8) > 1.5);
+  assert.ok(a(c[0], c[1], 0.14, 0.74) < 0.85);
+  assert.equal(a(c[0], c[1], 0.14, 1), 1);
+  assert.equal(a(c[0] + 5, c[1] + 6, 0, 1.8), 1);
+  assert.equal(a(g[0], g[1], 0, 1.8), 1, 'under glass it is as bright as outside');
+});
+
 // the things' vertices in the building's own frame, thing by thing (groups made by HAUS1.nah)
 const dinge = (k, fn) => {
   const b = BUILD[k].descs[0].b,

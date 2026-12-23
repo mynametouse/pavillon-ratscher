@@ -1254,7 +1254,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
       },
     });
   }
-  H.haengt(WW, [[-2.11, -1.59, 1.34, 1.76]], () => picture(g, 'x', -1.85, yi1, 1.55, 0.46, 0.36, 0, '-y'));
+  H.haengt(WW, [[-2.27, -1.75, 1.34, 1.76]], () => picture(g, 'x', -2.01, yi1, 1.55, 0.46, 0.36, 0, '-y')); // (natur-haus1: clear of the curtain)
   H.haengt(WS, [[-2.18, -1.82, 1.33, 1.77]], () => picture(g, 'y', -2.0, xi0, 1.55, 0.3, 0.38, 1, '+x', MAT.black));
   drape(
     'W0',
@@ -2320,7 +2320,11 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     tz,
   });
   // … and in the evening the light of its lamps falls out of the windows onto terrace and lawn, the lanterns outside have their pool of light
-  // (garden/details_haus1_licht.js: pictures over the ground, no lights)
+  // (garden/details_haus1_licht.js: one picture over the ground, no lights)
+  FENSTERLICHT.boden(g, [-hx - 3.6, hx + 3.6, AY0 - 3.6, hy + 3.6], 0.14, [
+    [-hx, hx, -hy, hy],
+    [-hx, AX1, AY0, -hy],
+  ]);
   for (const [Wd, id, lampen, vorhang] of [
     [WN, 'N1', [['bungalow', 1]], 'nordost'],
     [WN, 'N2', [['bungalow', 0.8]]],

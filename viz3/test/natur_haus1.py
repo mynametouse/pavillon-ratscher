@@ -104,21 +104,29 @@ with lib.browser() as b:
             ('waschhaus_innen', 'washhouse', [-0.86, 0.35, 1.62], [0.4, -0.8, 0.85], 74),
         ]: bild(*v)
         print('KOSTEN innen', json.dumps(J('H1.kosten()')), flush=True)
+        # the eye in the room: by day it opens (render/modes.js), outside before the door it is as ever
+        E("H1.blick('bungalow', [6.9, 1.5, 1.65], [2.5, -0.1, 1.55], 60)"); E('GAME.shot()')
+        e0 = J('GAME.R.toneMappingExposure')
+        E("H1.blick('bungalow', [0.3, 0.1, 1.6], [1.95, 1.95, 1.05], 64)"); E('GAME.shot()')
+        e1 = J('GAME.R.toneMappingExposure')
+        ck('by day the eye opens in the room and not before the door', 1.3 * e0 < e1 < 1.9 * e0, json.dumps([e0, e1]))
         uhr(20.4)
         bild('abend_vorn', 'bungalow', [7.4, 3.0, 1.65], [2.4, 0.2, 1.5], 60)
         # late in the evening with the lamps on: the light in the windows, the room by lamplight, by the fire
         uhr(22.2)
         an = lambda: J("FENSTERLICHT.L.filter(e => e.me.visible).length")
+        boden = lambda: J("[...FENSTERLICHT.GRUND.values()].filter(e => e.me.visible).length")
         E('GAME.step(0.4); GAME.step(0.4)')
-        aus0 = an()
+        aus0 = an() + boden()
         E("GARTEN.set('bungalow', true, true); GAME.step(0.4); GAME.step(0.4)")
         an1 = an()
+        gr1 = boden()
         E("PLAY.acts().find(a => a.id === 'garten:vorhang:sofa').run()")
         for _ in range(6): E('GAME.step(0.4)')
         zu = J("(() => { const h = e => e.me.visible ? e.me.material.color.r : 0, L = FENSTERLICHT.L; return { sofa: h(L.find(e => e.vorhang === 'sofa')), hinten: h(L.find(e => e.vorhang === 'hinten')) }; })()")
         E("PLAY.acts().find(a => a.id === 'garten:vorhang:sofa').run()")
         for _ in range(6): E('GAME.step(0.4)')
-        ck('at night the lamp’s light falls out of the windows, by day and without a lamp none does; drawn curtains keep it in', aus0 == 0 and an1 >= 7 and 0 < zu['hinten'] and zu['sofa'] < zu['hinten'] * 0.25, json.dumps([aus0, an1, zu]))
+        ck('at night the lamp’s light falls out of the windows, by day and without a lamp none does; drawn curtains keep it in', aus0 == 0 and an1 >= 7 and gr1 == 1 and 0 < zu['hinten'] and zu['sofa'] < zu['hinten'] * 0.25, json.dumps([aus0, an1, gr1, zu]))
         for v in [
             ('nacht_vorn', 'bungalow', [7.0, 4.6, 1.65], [2.2, 0.6, 1.3], 60),
             ('nacht_west', 'bungalow', [1.4, 7.0, 1.65], [0.2, 2.5, 1.0], 62),
