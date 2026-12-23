@@ -30,6 +30,8 @@ export const HSCHEIN = (() => {
   const AUS = new Set(['glas', 'leucht', 'papierwand', 'glut', 'dach_glas', 'pflanze', 'heckelaub', 'maschen']);
   // cloth lets a part of the light through: a tent glows from inside
   const DURCH = { tuch_natur: 0.3, tuch_sand: 0.22, tuch_oliv: 0.14 };
+  // the skin of a roof looks at the sky: the lanterns under the eaves do not reach it
+  const DACH = new Set(['dach_blech', 'dach_well', 'dach_schindel', 'dach_pappe', 'holzschindel', 'gel_rasen', 'reet']);
   // what lets the day in, and how much of it
   const HELL = { glas: 1, dach_glas: 1, papierwand: 0.55 };
   let MIT = null,
@@ -200,6 +202,15 @@ export const HSCHEIN = (() => {
       }
       return 1;
     };
+    // a lantern outside does not shine through the house: is the room between it and the place?
+    const vorbei = (p, l) => {
+      if (!R) return 1;
+      for (let i = 1; i < 10; i++) {
+        const t = i / 10;
+        if (drin(R, p[0] + (l[0] - p[0]) * t, p[1] + (l[1] - p[1]) * t, p[2] + (l[2] - p[2]) * t, -0.06)) return 0;
+      }
+      return 1;
+    };
     // every corner is asked once (neighbouring triangles share most of them)
     const WEISS = new Map();
     const licht = (p, n, L) => {
@@ -217,7 +228,12 @@ export const HSCHEIN = (() => {
         const c = (dx * n[0] + dy * n[1] + dz * n[2]) / (d || 1),
           aus = (1 - d / l.r) ** 1.4;
         // straight on, a little round the corner, and what the room throws back
-        if (c > -0.1) e += ((l.k * Math.max(0, (c + 0.12) / 1.12)) / (d2 + 0.045)) * aus * frei(p, l.c);
+        if (c > -0.1)
+          e +=
+            ((l.k * Math.max(0, (c + 0.12) / 1.12)) / (d2 + 0.045)) *
+            aus *
+            frei(p, l.c) *
+            (L === IN ? 1 : vorbei(p, l.c));
         if (L === IN) e += l.k * 0.085 * aus;
       }
       // (close to a flame the eye gives way: bright, never blank white)
@@ -294,7 +310,7 @@ export const HSCHEIN = (() => {
           L = innen ? IN : OUT,
           nah = Q => Q.some(l => Math.hypot(l.c[0] - x, l.c[1] - y, l.c[2] - z) < l.r + 1),
           durch = !innen && DURCH[p.m] && nah(IN) ? DURCH[p.m] : 0;
-        if (!innen && !durch && !nah(L)) continue;
+        if (!innen && !durch && (DACH.has(p.m) || !nah(L))) continue;
         setze(A, n, L, durch, innen ? (TG.tuch && TG.tuch[p.m]) || 0 : null);
       }
       g.dispose();

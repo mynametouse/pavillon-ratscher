@@ -48,6 +48,7 @@ sechs neue Bauten für die Bibliothek des Planers, auch runde und gewachsene For
   `B.tag` Besonderes für den Tag (offene Front, leuchtendes Tuch). Aus den Scheiben der Teile wird, was tags hereinkommt. Beides wird je Haus
   einmal gerechnet, in Portionen von 7 ms je Bild, damit nichts ruckelt, sobald man näher als 25 m kommt oder es dunkel wird. Über denselben
   Dreiecken liegen dann zwei Farbsätze: abends der eine, tags (näher als 17 m) der andere.
+  Laternen draußen scheinen nicht durch das Haus und nicht durch die Dachhaut.
 - Kleines im Haus wird ab 34 m Entfernung nicht mehr gezeichnet und wirft keinen Schatten der Sonne.
 
 ## Kosten
@@ -63,7 +64,7 @@ Dreiecke und Materialien je Haus in Standardgröße (gezählt aus den Teilen, `m
 | Baumhaus | 59 000 | 23 |
 | Fass-Sauna | 19 000 | 22 |
 
-Dazu je Haus ein Aufruf für das Licht (60 000 bis 107 000 Dreiecke, tags nur in der Nähe). Keine neuen Lampen, keine geladenen Modelle, eine neue
+Dazu je Haus ein Aufruf für das Licht (55 000 bis 105 000 Dreiecke, tags nur in der Nähe). Keine neuen Lampen, keine geladenen Modelle, eine neue
 Textur (512 × 512) für alle Häuser zusammen, ein neues Programm für die Grafikkarte (ohne Beleuchtung, wird vorgewärmt).
 
 ## Noch offen
