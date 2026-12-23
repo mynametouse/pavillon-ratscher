@@ -15,7 +15,7 @@ import { FABLAUF } from '../fert/fert_ablauf.js';
 import { FWEG } from '../fert/fert_weg.js';
 import { GGFKETTE as K } from './gg_fertigung_kette.js';
 import { GGFPLATZ } from './gg_fertigung_platz.js';
-import { GGFRAESE } from './gg_fertigung_fraese.js';
+import { FBLENDE, GGFRAESE } from './gg_fertigung_fraese.js';
 export const GGFWEG = (() => {
   const { min, max, round, hypot } = Math,
     esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
@@ -333,7 +333,7 @@ export const GGFWEG = (() => {
   function zeig(i = 0) {
     const s = GGFPLATZ.steht();
     if (!s) return false;
-    if (S.an) zu(false);
+    if (S.an) schliesse(false);
     const st = FABLAUF.STUFEN.find(q => q.id === s.stufe) || FABLAUF.STUFEN[1],
       D = s.keys.map(k => GBAU.state.items.find(q => 'g:' + q.id === k)).filter(Boolean),
       halle = D.find(q => q.typ === 'werkschuppen'),
@@ -367,7 +367,8 @@ export const GGFWEG = (() => {
     return true;
   }
   // back: the sheet it was started from
-  function zu(blatt = true) {
+  const zu = (blatt = true) => S.an && FBLENDE(() => schliesse(blatt));
+  function schliesse(blatt) {
     if (!S.an) return;
     S.an = S.lauf = false;
     CAMSET.fn = ALT.fn;
