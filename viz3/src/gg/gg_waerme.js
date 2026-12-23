@@ -30,7 +30,10 @@ export const GGWAERME = (() => {
   const nutzung = () => VSNUTZ.ok((window.GGVS && window.GGVS.stand.nutz) || { wie: 'wochenende', leute: 2 });
   const item = id => GBAU.state.items.find(q => q.id === id) || null;
   const netz = () =>
-    VSKERN.netz(GBAU.state.items, GPLAN.site(), { heute: (window.GGVS && window.GGVS.stand.heute) || undefined });
+    VSKERN.netz(GBAU.state.items, GPLAN.site(), {
+      heute: (window.GGVS && window.GGVS.stand.heute) || undefined,
+      ohnePavillon: (window.PHASE | 0) < 1, // (today it is an idea: only the old garage stands on its slab)
+    });
   // the node of what is chosen: a planned house or a building of today
   const knotenId = s => (s.art === 'bestand' ? 'b:' + s.id : s.id);
   const istHaus = s => {
@@ -763,6 +766,6 @@ export const GGWAERME = (() => {
     G.eigenschaften.teil({ id: 'waerme-lager', order: 13, fuer: istLager, html: sicher(lagerHtml), klick });
     G.eigenschaften.teil({ id: 'waerme-geraet', order: 13, fuer: s => !!geraet(s), html: sicher(geraetHtml), klick });
   });
-  return { hausHtml, geraetHtml, lage, nutzung, FEUER, morgen, flammen, innenraum };
+  return { hausHtml, geraetHtml, netz, lage, nutzung, FEUER, morgen, flammen, innenraum };
 })();
 window.GGWAERME = GGWAERME;
