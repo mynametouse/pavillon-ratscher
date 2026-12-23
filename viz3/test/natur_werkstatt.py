@@ -304,6 +304,13 @@ with lib.browser() as b:
         steps(2)
         lib.page_shot(pg, OUT, 'f1_halle_offen')
         ck('it stays open while the pieces are set anew', J(DACH) == [True, True], json.dumps(J(DACH)))
+        # the hall moved and turned: what stands in it goes along
+        r = J("""(() => { const H = () => GBAU.state.items.find(WPLATZ.istBau),
+          K = WPLATZ.liste().filter(E => !E.weg && WPREIN.innen([E.x, E.y], WPLATZ.gebaeude().innen[0])).map(E => E.key),
+          rel = () => K.map(k => { const E = WPLATZ.eintrag(k); return WPREIN.lokal(H(), E.x, E.y); }), weit = (a, b) => Math.max(...a.map((q, i) => Math.hypot(q[0] - b[i][0], q[1] - b[i][1])));
+          const a = rel(), it = H(); GBAU.setze(it.id, { x: it.x + 1.2, y: it.y + 0.6, az: it.az + 15 }); const b = rel(); GG.verlauf.zurueck(); const c = rel();
+          return { n: K.length, mit: weit(a, b), zurueck: weit(a, c) }; })()""")
+        ck('the hall moved and turned: the machines in it go along, one step brings all back', r['n'] >= 7 and r['mit'] < 0.03 and r['zurueck'] < 1e-6, json.dumps(r))
         E("GG.waehle(null)")
         steps(3)
         ck('… and closed again when nothing is chosen', J(DACH) == [True, False], json.dumps(J(DACH)))

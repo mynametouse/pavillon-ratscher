@@ -285,6 +285,16 @@ export const GBAU = (() => {
       eins = null;
     }
   }
+  // v25-werkstatt: what follows from the change before (the machines of a hall that was moved) belongs to its step: taken back with it
+  function dazu(fn) {
+    if (eins) return fn();
+    eins = { da: true };
+    try {
+      return fn();
+    } finally {
+      eins = null;
+    }
+  }
   function snap(vor) {
     if (eins && eins.da) return;
     if (eins) eins.da = true;
@@ -2326,6 +2336,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     ersetze, // natur-ideen
     undo,
     alsEins, // v25-haerte
+    dazu, // v25-werkstatt
     arm,
     view,
     setKat,
