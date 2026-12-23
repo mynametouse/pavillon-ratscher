@@ -671,8 +671,12 @@ export const GBAU = (() => {
   }
   // v25-haerte: a thing as one text, whatever the order of its options. The same choice once more, a width beyond the limit it already has: nothing changes,
   // so it is no step of „Rückgängig“ either (one pressed Strg+Z and nothing happened)
-  const wieEs = it =>
-    JSON.stringify([it.x, it.y, it.az, ...Object.entries(it.o).sort((a, b) => (a[0] < b[0] ? -1 : 1))]);
+  // (sorted all the way down: what „Solide“ has chosen, o.budget.v, is worked out anew each time and in another order)
+  const geordnet = (k, v) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort((a, b) => (a[0] < b[0] ? -1 : 1)))
+      : v;
+  const wieEs = it => JSON.stringify([it.x, it.y, it.az, it.o], geordnet);
   const merke = it => ({ t: wieEs(it), o: JSON.parse(JSON.stringify(it.o)) });
   // (a lean-to takes measures from its wall, what belongs to the brook its turn from the bank: only after that it is clear whether anything changed)
   function anders(it, war) {

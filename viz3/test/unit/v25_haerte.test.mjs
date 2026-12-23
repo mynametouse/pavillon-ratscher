@@ -8,6 +8,7 @@ import { GBKAT } from '../../src/gbau/gb_katalog.js';
 import { GBBAU } from '../../src/gbau/gb_bau.js';
 import { GBLISTE } from '../../src/gbau/gb_liste.js';
 import { GBREGELN } from '../../src/gbau/gb_regeln.js';
+import { GBFREIRAST } from '../../src/gbau/gb_frei_rast.js';
 const ALT = JSON.parse(fs.readFileSync(new URL('./fixtures/entwuerfe_alt.json', import.meta.url), 'utf8')),
   SITE = JSON.parse(fs.readFileSync(new URL('./fixtures/garten_site_echt.json', import.meta.url), 'utf8'));
 // what GBAU keeps of a thing: only the options that differ from the type's own – and as text in the browser's store
@@ -111,6 +112,13 @@ test('what the adviser and the lists say about a thing has no hole in it', () =>
 });
 
 test('what the test found by chance stays mended', () => {
+  // a post far beyond the reach of a free building: there is no footing out there, so there is nothing to suggest (it stumbled over it)
+  for (const k of ['pfosten', 'rund', 'fundament', 'balken', 'dielen', 'platte'])
+    for (const q of [
+      [225.7, 52.4, 0],
+      [-400, 0, 0],
+    ])
+      assert.doesNotThrow(() => GBFREIRAST.vorschlag([], k, { q, n: [0, 0, 1] }, {}), k + ' ' + q);
   // the type's own pitch on another roof, the type's own height with another kind of fence: dropped as „the usual“ and back as something else
   for (const [typ, o, k] of [
     ['laube', { dach: 'pult', neig: 25 }, 'neig'],

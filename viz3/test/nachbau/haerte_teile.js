@@ -331,7 +331,8 @@
       [5, 'gehen'],
       [4, 'heute'],
     ];
-    const Z0 = H.zaehl();
+    const Z0 = H.zaehl(),
+      W0 = H.wovon();
     let n = 0,
       zuletzt = Date.now();
     while (reicht()) {
@@ -351,23 +352,31 @@
         await H.neuAnfang();
       }
       // now and then one step back and forth: the plan is what it was
-      if (n % 6 === 0 && H.stand() !== vor && H.q('#ggtop [data-gg=undo]') && !H.q('#ggtop [data-gg=undo]').disabled) {
+      // (not while a ready garden is being laid out: it comes when it is worked out, as a draft of its own, and begins the history anew)
+      if (
+        n % 6 === 0 &&
+        H.stand() !== vor &&
+        H.q('#ggtop [data-gg=undo]') &&
+        !H.q('#ggtop [data-gg=undo]').disabled &&
+        !(window.GGFERTIG && GGFERTIG.stand.laeuft)
+      ) {
         const jetzt = H.stand(),
           k = GBAU.state.entw.cur;
         GG.verlauf.zurueck();
         await H.ruhe(1);
         const da = H.stand(),
           k2 = GBAU.state.entw.cur;
-        GG.verlauf.vor();
-        await H.ruhe(1);
-        if (H.stand() !== jetzt)
-          H.fund(
-            'zurück und wieder vor ergibt einen anderen Plan',
-            'Schritt ' + n + ' (' + a + ')',
-            JSON.stringify([k, k2, GBAU.state.entw.cur, da === jetzt, GBAU.ui.undo.length]) +
-              ' ' +
-              H.erst(jetzt, H.stand())
-          );
+        // (there was nothing left to take back: then „Wiederholen“ goes on from here)
+        if (da !== jetzt) {
+          GG.verlauf.vor();
+          await H.ruhe(1);
+          if (H.stand() !== jetzt)
+            H.fund(
+              'zurück und wieder vor ergibt einen anderen Plan',
+              'Schritt ' + n + ' (' + a + ')',
+              JSON.stringify([k, k2, GBAU.state.entw.cur, GBAU.ui.undo.length]) + ' ' + H.erst(jetzt, H.stand())
+            );
+        }
       }
       // every fiftieth: does Esc clear the table?
       if (n % 50 === 0) await H.esc('Zufall, Schritt ' + n);
@@ -386,8 +395,19 @@
     }
     await H.neuAnfang();
     await H.ruhe(4);
-    const Z1 = H.zaehl();
+    const Z1 = H.zaehl(),
+      W1 = H.wovon();
     zeile(`Saat ${saat}: ${n} Schritte ${JSON.stringify(zaehler)}`);
+    zeile(
+      'dazugekommen: ' +
+        Object.entries(W1)
+          .map(([k, v]) => [k, v - (W0[k] || 0)])
+          .filter(e => e[1] > 5)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 16)
+          .map(e => e.join(' +'))
+          .join(' · ')
+    );
     zeile('lebt vorher  ' + JSON.stringify(Z0) + '\nlebt nachher ' + JSON.stringify(Z1));
     return { saat, schritte: n, vorher: Z0, nachher: Z1 };
   };
