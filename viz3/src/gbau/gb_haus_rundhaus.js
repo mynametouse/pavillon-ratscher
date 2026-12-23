@@ -961,7 +961,7 @@ export const HRUNDHAUS = (() => {
         for (const x of [-0.06, 0, 0.06]) D.holz('ofen', x - 0.004, x + 0.004, y + 0.036, y + 0.045, 0.29, 0.55, 'z');
       });
       K.teil('Ofenrohr');
-      const zm2 = zU(rO) + 0.95;
+      const zm2 = Math.max(zU(rO) + 0.95, zK + 0.8); // (natur-waerme: 40 cm over the highest point, the dome – 1. BImSchV § 19)
       H.dreh(
         'lehm',
         [ox, oy, zo - 0.03],
