@@ -40,8 +40,5 @@ text-shadow:0 1px 3px rgba(0,0,0,.75),0 2px 18px rgba(0,0,0,.55);opacity:0;trans
 #vwlider i:first-child{top:-3%;border-radius:0 0 50% 50%/0 0 16% 16%;transform:translateY(-112%)}
 #vwlider i:last-child{bottom:-3%;border-radius:50% 50% 0 0/12% 12% 0 0;transform:translateY(112%)}
 #vwlider.zu i{transform:none}
-/* ---- the note in the garden mode's top bar: music on, off ---- */
-.vw-note{display:inline-flex;align-items:center}
-.vw-note.an{color:var(--gg-akzent,#b06a2c)}
 @media (max-width:760px){#vwleiste button span{display:none}#vwleiste button{padding:0 11px}#vwleiste button[data-vw="abend"] span{display:inline}}
 @media (prefers-reduced-motion:reduce){body[data-ruhe="1"] #stage canvas{animation:none}}

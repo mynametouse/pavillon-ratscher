@@ -402,8 +402,10 @@ export const GGBUCHREIN = (() => {
   // dicke: the block's height over the board at the fold, in page widths. Out of the fold it rises steeply, then it lies nearly flat, sinking a little
   function profil(s, dicke) {
     const L = 0.085,
-      steil = min(1.35, (dicke / L) * 1.05 + 0.06);
-    return steil * exp(-s / L) - 0.05 * s - 0.012;
+      steil = min(1.35, (dicke / L) * 1.05 + 0.06),
+      // (it sinks by 0.037 at most – a few sheets by less: at the outer edge the paper still lies on the board, not in it)
+      sinkt = clamp((steil * L - 0.45 * dicke) / 0.037, 0, 1);
+    return steil * exp(-s / L) - sinkt * (0.05 * s + 0.012);
   }
   const NEIG = 0.16; // rad: the boards rise to their outer edges – the hands hold the book like a bowl
   const flaeche = (dicke, n = 32, bis = 1) => {

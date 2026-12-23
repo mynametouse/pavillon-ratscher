@@ -1117,7 +1117,7 @@ export const GGDATEN = (() => {
     {
       id: 'haengematte',
       name: 'Hängematte im Gestell',
-      text: 'Gestreifte Hängematte in einem Bogen aus Lärche – steht frei, braucht keine Bäume.',
+      text: 'Gestreifte Hängematte in einem Bogen aus Lärche. Zwischen zwei Bäumen hängt sie an den Stämmen, ohne Gestell.', // natur-verweilen
       kat: 'draussen',
       bau: 'haengematte',
       mass: [3.32, 1.23, 1.0],

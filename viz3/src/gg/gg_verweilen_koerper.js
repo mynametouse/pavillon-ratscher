@@ -674,7 +674,9 @@ export const GGKOERPER = (() => {
       const zug =
         falte(s * 41 - abs(ph) * 3.4 + 0.3 * sin(s * 17)) * glatt(0.12, 0.3, u) * glatt(1.25, 0.25, abs(ph)) * neben;
       const saum = glatt(0.86, 1, u) * (0.5 + 0.5 * sin(ph * 7 + 0.8)) * 0.9;
-      return 0.0112 * quer + 0.0082 * schraeg + 0.0042 * zug + 0.007 * saum;
+      // … and wide soft waves: a shirt never lies as smooth as skin
+      const weich = sin(s * 9.5 + ph * 2.3 + 0.7) * sin(s * 5.3 - ph * 3.1) * glatt(0.08, 0.3, u);
+      return 0.0165 * quer + 0.0125 * schraeg + 0.0075 * zug + 0.0055 * weich + 0.007 * saum;
     };
     const H = rohr(R, [0, 0, 1], { seg: 64, falten });
     // the front with its buttons: a flat double strip down the middle, its edges standing up a little

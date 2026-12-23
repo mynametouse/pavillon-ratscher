@@ -53,6 +53,28 @@ export const GGVREIN = (() => {
   // With somebody in it the ropes are steeper (the bars lower and a little further out, at the same distance from the hooks), the middle of the
   // cloth carries the body – its edges stay up beside one: that is what curls around.
   const HAKEN = { x: 1.497, z: 1.139 };
+  // Is there a tree at either end? B: trees in the hammock's own frame [{ x, y, r }] (x along it, r the trunk) → [left, right], each { p: where the
+  // rope meets the bark, m: the trunk's middle, r }, or null: then it stays in its stand. A tree counts 0.35 to 3.2 m beyond the hook, near the line;
+  // the rope goes on as the cords pull it, about 22° upwards.
+  function zwischen(B) {
+    const seite = s => {
+      let best = null;
+      for (const b of B) {
+        const x = b.x * s - HAKEN.x;
+        if (x < 0.35 || x > 3.2 || Math.abs(b.y) > 0.32 * (x + 0.8)) continue;
+        if (!best || x < best.x) best = { x, b };
+      }
+      if (!best) return null;
+      const b = best.b,
+        dx = b.x - s * HAKEN.x,
+        l = Math.hypot(dx, b.y),
+        k = (l - b.r) / l;
+      return { p: [s * HAKEN.x + dx * k, b.y * k, HAKEN.z + 0.4 * (l - b.r)], m: [b.x, b.y], r: b.r };
+    };
+    const a = seite(-1),
+      c = seite(1);
+    return a && c ? [a, c] : null;
+  }
   const stange = last => ({
     x: misch(1.0, 1.022, last),
     z: misch(0.99, 0.93, last),
@@ -213,6 +235,7 @@ export const GGVREIN = (() => {
   return {
     G,
     HAKEN,
+    zwischen,
     clamp,
     misch,
     glatt,

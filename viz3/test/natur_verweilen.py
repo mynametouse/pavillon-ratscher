@@ -29,6 +29,22 @@ HELF = """window.NV = {
       if (S.brook) d = Math.min(d, S.brook(x, y) - 2);
       if (!best || d > best[2]) best = [x, y, +d.toFixed(2)]; }
     return best; },
+  // a spot a to b metres from a building of today, as far as possible from everything else; and which way leads away from the house
+  bei(key, a, b) { const S = GPLAN.site(), R = GPLAN.RULES, H = S.buildings.find(q => q.key === key), c = H.foot.reduce((s, p) => [s[0] + p[0] / H.foot.length, s[1] + p[1] / H.foot.length], [0, 0]); let best = null;
+    for (let x = c[0] - 14; x <= c[0] + 14; x += 0.5) for (let y = c[1] - 14; y <= c[1] + 14; y += 0.5) { if (!R.inPoly(x, y, S.boundary) || R.inPoly(x, y, H.foot)) continue;
+      const e = R.edgeDist(x, y, H.foot); if (e < a || e > b) continue;
+      let d = R.edgeDist(x, y, S.boundary) - 0.5;
+      for (const h of S.buildings) if (h !== H) d = Math.min(d, R.inPoly(x, y, h.foot) ? -1 : R.edgeDist(x, y, h.foot));
+      for (const t of S.trees) d = Math.min(d, Math.hypot(x - t[0], y - t[1]) - 0.6);
+      if (S.brook) d = Math.min(d, S.brook(x, y) - 2);
+      if (!best || d > best.d) best = { x, y, d: +d.toFixed(2) }; }
+    const l = Math.hypot(best.x - c[0], best.y - c[1]); return Object.assign(best, { ax: (best.x - c[0]) / l, ay: (best.y - c[1]) / l }); },
+  // two trees of today with room for a hammock between them: the middle, which way they stand to each other, how far apart
+  paar() { const S = GPLAN.site(), R = GPLAN.RULES, T = S.trees.filter(t => t[3] > 3 && t[2] > 1.2); let best = null;
+    for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) { const [a, b] = [T[i], T[j]], l = Math.hypot(a[0] - b[0], a[1] - b[1]); if (l < 4.2 || l > 11) continue;
+      const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2; if (!R.inPoly(x, y, S.boundary) || S.buildings.some(h => R.inPoly(x, y, h.foot) || R.edgeDist(x, y, h.foot) < 2) || (S.brook && S.brook(x, y) < 3)) continue;
+      const w = Math.min(a[2], b[2]) * 2 - Math.abs(l - 5.5); if (!best || w > best.w) best = { x, y, l: +l.toFixed(2), w: +w.toFixed(2), az: NV.zu(a[0], a[1], b[0], b[1]), arten: [a[4], b[4]] }; }
+    return best; },
   zeit(h) { CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + h * 60; DN.update(true); },
   progs: () => (GAME.R.info.programs || []).length,
   // which controls can still be seen: children of the 3D panel with any opacity and size
@@ -41,7 +57,8 @@ def main():
     with lib.browser() as b:
         errs = []
         pg = lib.page(b, W, H, errs, tier=os.environ.get('TIER', 'mittel'))
-        lib.boot(pg, port, '?gg&lage=echt&modus=garten')
+        # the garden of today, the old garage on its slab (Falko, 23.12.2026: the big pavilion is only an idea to add)
+        lib.boot(pg, port, '?gg&lage=echt&modus=garten&bauphase=0')
         E = pg.evaluate
         J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 
@@ -78,12 +95,16 @@ def main():
             C = J("NV.frei()")
             X, Y = C[0], C[1]
             print('the freest spot', C, flush=True)
-            # a corner to stay in: the hammock, a bench before a fire bowl, lanterns, a candle on the ground beside it
+            # a corner to stay in: the hammock and the radio on the lawn; before the wooden house a fire bowl, a bench that looks at it, two lanterns
             hm = E(f"NV.setz('haengematte', {X}, {Y + 1.2}, 200)")
-            bk = E(f"NV.setz('bank', {X - 2.6}, {Y - 2.4}, NV.zu({X - 2.6}, {Y - 2.4}, {X - 0.9}, {Y - 3.4}))")
-            fs = E(f"NV.setz('feuerschale', {X - 0.9}, {Y - 3.4}, 180)")
-            la = E(f"NV.setz('laterne', {X - 3.5}, {Y - 1.9}, 180)")
-            sl = E(f"NV.setz('sturmlaterne', {X - 0.2}, {Y - 1.6}, 180)")
+            F = J("NV.bei('holzhaus', 3, 6)")
+            print('before the wooden house', F, flush=True)
+            at = lambda weg, quer: (F['x'] + F['ax'] * weg - F['ay'] * quer, F['y'] + F['ay'] * weg + F['ax'] * quer)
+            fs = E(f"NV.setz('feuerschale', {F['x']}, {F['y']}, 180)")
+            bx, by = at(2.05, 0.25)
+            bk = E(f"NV.setz('bank', {bx}, {by}, NV.zu({bx}, {by}, {F['x']}, {F['y']}))")
+            la = E("NV.setz('laterne', %f, %f, 180)" % at(1.2, 1.55))
+            sl = E("NV.setz('sturmlaterne', %f, %f, 180)" % at(-0.7, -1.3))
             rd = E(f"NV.setz('radio', {X + 1.5}, {Y - 0.2}, 200)")
             ok = warte("GBAU.state.items.length >= 6 && GBAU.state.items.every(it => { const i = GGINNEN.info(it.id); return i && i.da === i.n; })", 90)
             ck('the hammock, bench, fire bowl and lanterns stand in the garden', ok, json.dumps(J("GBAU.state.items.map(i => [i.id, i.typ, (i.o.moebel || []).map(m => m.d)])")))
@@ -240,27 +261,33 @@ def main():
                 si = J("NV.sichtbar()")
                 ck('Esc gets one up: the thing whole again, the controls back, no menu', not r['sitzt'] and not r['ruhe'] and r['bar'] and r['da'] and not r['menu'] and 'ggtop' in si, json.dumps([r, si]))
 
-            # ---------------- a hammock under a tree: one looks into its crown ----------------
+            # ---------------- a hammock between two trees of today: one looks into the crowns ----------------
             if teil('krone'):
-                B = J("GPLAN.site().trees.map((t, i) => [t[0], t[1], t[2], t[3], t[4]]).filter(t => t[3] > 5 && t[2] > 1.8).sort((a, b) => b[2] - a[2]).slice(0, 6)")
-                print('trees', json.dumps(B), flush=True)
+                B = J("NV.paar()")
+                print('two trees', json.dumps(B), flush=True)
                 if B:
                     if E("!!PLAY.seat"):
                         E("PLAY.stand()")
                         steps(4)
-                    b0 = min(B, key=lambda t: abs(t[0] - X) + abs(t[1] - Y))
-                    kx, ky = b0[0] + (1.8 if X > b0[0] else -1.8), b0[1]
-                    kr = E(f"NV.setz('haengematte', {kx}, {ky}, NV.zu({kx}, {ky}, {kx} + ({kx} - {b0[0]}), {ky}))")
+                    kr = E(f"NV.setz('haengematte', {B['x']}, {B['y']}, {B['az'] + 90})")
                     warte(f"(() => {{ const i = GGINNEN.info({kr}); return i && i.da === i.n; }})()", 40)
                     E("NV.zeit(14.2)")
                     lib.settle_light(pg)
+                    # set between two trees it hangs on their trunks, the stand is gone
+                    E("GGVBAUM.pruefe()")
+                    h = J(f"({{ n: GGVBAUM.S.haengt, da: GGINNEN.dinge({kr})[0].g.children.filter(c => c.isMesh).map(m => [m.name || m.material.name, m.visible]) }})")
+                    ck('set between two trees it hangs on their trunks, without its stand', h['n'] == 1 or B['l'] > 9.3, json.dumps([B, h]))
+                    qx, qy = math.sin(math.radians(B['az'] + 90)), math.cos(math.radians(B['az'] + 90))
+                    E(f"NV.geh({B['x'] + qx * 4.4}, {B['y'] + qy * 4.4}, {B['x']}, {B['y']}, -7)")
+                    steps(10)
+                    lib.shot(pg, OUT, 'krone_aussen')
                     w = J(f"(() => {{ const L = GB3D.LIVE.get({kr}), n = GBINNEN.nutzenR(L.B.innen.raum, L.B.innen.liste)[0]; return {{ a: GB3D.toSite(L.r, n.x, n.y), s: GB3D.toSite(L.r, n.x, n.y + 1.0) }}; }})()")
                     E(f"NV.geh({w['s'][0]}, {w['s'][1]}, {w['a'][0]}, {w['a'][1]}, -14)")
                     steps(10)
                     pg.keyboard.press('e')
                     steps(45, 0.1)
                     st = J("GGVERWEILEN.stand()")
-                    ck('under a tree one looks into its crown', st['an'] and st['matte'] and st['matte']['krone'] and st['matte']['pitch'] >= 14, json.dumps([b0, st]))
+                    ck('between two trees one looks into their crowns', st['an'] and st['matte'] and st['matte']['krone'] and st['matte']['pitch'] >= 14, json.dumps([B, st]))
                     bild('krone_leiste')
                     lib.shot(pg, OUT, 'krone')
                     pg.keyboard.press('q')

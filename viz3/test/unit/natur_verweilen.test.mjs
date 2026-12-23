@@ -88,6 +88,53 @@ test('the cloth: empty as the thing is built, loaded a trough that curls up besi
   assert.ok(Math.abs(l(0) - l(1)) < 0.006, `${l(0)} ${l(1)}`);
 });
 
+test('between two trees: the ropes run on to the bark, a longer pendulum, a slower swing; else it keeps its stand', () => {
+  const Z = V.zwischen([
+    { x: -3.1, y: 0.1, r: 0.15 },
+    { x: 2.6, y: -0.2, r: 0.2 },
+    { x: 4.4, y: 0, r: 0.2 },
+    { x: 0, y: 3, r: 0.3 },
+  ]);
+  assert.ok(Z);
+  assert.deepEqual(Z[1].m, [2.6, -0.2], 'the nearer one');
+  for (const [i, s] of [
+    [0, -1],
+    [1, 1],
+  ]) {
+    const e = Z[i];
+    assert.ok(Math.abs(Math.hypot(e.p[0] - e.m[0], e.p[1] - e.m[1]) - e.r) < 1e-9, 'it ends at the bark');
+    assert.ok(e.p[0] * s > V.HAKEN.x && e.p[2] > V.HAKEN.z + 0.15 && e.p[2] < 2.5, 'outwards and upwards');
+  }
+  const H = (Z[0].p[2] + Z[1].p[2]) / 2,
+    T2 = V.pendel({ H, z: 0.8, k: 0.13 }).T;
+  assert.ok(T2 > P.T + 0.25 && T2 < 2.4, String(T2));
+  assert.equal(V.zwischen([{ x: -3, y: 0, r: 0.2 }]), null, 'one tree is not enough');
+  assert.equal(
+    V.zwischen([
+      { x: -3, y: 0, r: 0.2 },
+      { x: 3, y: 1.6, r: 0.2 },
+    ]),
+    null,
+    'too far off the line'
+  );
+  assert.equal(
+    V.zwischen([
+      { x: -3, y: 0, r: 0.2 },
+      { x: 1.6, y: 0, r: 0.2 },
+    ]),
+    null,
+    'no room for the hook'
+  );
+  assert.equal(
+    V.zwischen([
+      { x: -3, y: 0, r: 0.2 },
+      { x: 5.2, y: 0, r: 0.2 },
+    ]),
+    null,
+    'too far away'
+  );
+});
+
 test('one’s own body: closed nets lying in the cloth, seen from the eye', () => {
   const L = K.liegend();
   for (const k of ['hemd', 'hose', 'haut']) {

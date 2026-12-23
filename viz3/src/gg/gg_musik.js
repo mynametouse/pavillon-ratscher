@@ -399,8 +399,7 @@ export const GGMUSIK = (() => {
     GG.leiste.knopf({
       id: 'musik',
       order: 88,
-      html: () =>
-        `<span class="vw-note${S.an ? ' an' : ''}" title="${S.an ? 'Musik im Garten: ' + wort().name + ' – aus' : 'Musik im Garten an'}">${NOTE}</span>`,
+      html: () => NOTE + '<span>Musik</span>',
       an: () => S.an,
       klick: () => {
         schalte();

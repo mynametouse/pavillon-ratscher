@@ -14,7 +14,7 @@ export const GGBUCHFORM = (() => {
     K = GGKOERPER,
     { w, h } = B.MASS,
     NU = 32,
-    NV = 10,
+    NV = 24, // fine enough for the soft shadow of a thumb
     UEBER = 0.0045, // m: the boards stand out over the paper
     BRETT = 0.0026;
   // where in the picture the plain colours lie: [u0, v0, u1, v1]
@@ -53,20 +53,19 @@ export const GGBUCHFORM = (() => {
     const P = B.flaeche(dicke, NU),
       m = leer(),
       s = rechts ? 1 : -1;
-    for (let j = 0; j <= 1; j++)
-      for (let i = 0; i <= NU; i++) {
-        m.pos.push(P[i][0] * w * s, (j - 0.5) * h, P[i][1] * w);
-        m.uv.push(rechts ? i / NU : 1 - i / NU, j);
-      }
     const n = NU + 1;
-    for (let i = 0; i < NU; i++) {
-      const a = i,
-        b = i + 1,
-        c = i + n,
-        d = c + 1;
-      if (rechts) m.idx.push(a, b, c, b, d, c);
-      else m.idx.push(b, a, c, b, c, d);
-    }
+    for (let j = 0; j <= NV; j++)
+      for (let i = 0; i <= NU; i++) {
+        m.pos.push(P[i][0] * w * s, (j / NV - 0.5) * h, P[i][1] * w);
+        m.uv.push(rechts ? i / NU : 1 - i / NU, j / NV);
+        if (!i || !j) continue;
+        const d = j * n + i,
+          c = d - 1,
+          b = d - n,
+          a = b - 1;
+        if (rechts) m.idx.push(a, b, c, b, d, c);
+        else m.idx.push(b, a, c, b, c, d);
+      }
     return fertig(m);
   }
   function koerper(dR, dL) {

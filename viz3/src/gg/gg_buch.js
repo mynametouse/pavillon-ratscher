@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { R as GL, cam, scene, stage } from '../core/head.js';
 import { ANISO, markDirty, plain } from '../core/assets.js';
 import { KERN } from '../core/kern.js';
+import { sun, sunDir } from '../garden/env.js';
 import { P } from '../game/walkable.js';
 import { cv } from '../game/input.js';
 import { HELD, PLAY } from '../game/play.js';
@@ -49,6 +50,7 @@ export const GGBUCH = (() => {
     vor: null, // what was before: { yaw, pitch, zoom, held }
     blickT: 9,
     kerze: false,
+    hub: [0, 0], // how far each hand has given way
     ms: 0,
     gemalt: 0,
     blaetter: 0,
@@ -106,7 +108,7 @@ export const GGBUCH = (() => {
     q.fillRect(0, 0, PW, PH);
     q.globalCompositeOperation = 'source-over';
   }
-  // what lies on every page: the dusk of the fold, a breath of age at the edges, the thumb's shadow
+  // what lies on every page: the dusk of the fold, a breath of age at the edges
   function schatten(q, links) {
     const X = u => (links ? PW * (1 - u) : PW * u);
     q.globalCompositeOperation = 'multiply';
@@ -126,19 +128,6 @@ export const GGBUCH = (() => {
     g.addColorStop(1, '#ffffff');
     q.fillStyle = g;
     q.fillRect(links ? 0 : PW * 0.93, 0, PW * 0.07, PH);
-    q.save();
-    q.translate(X(0.985), PH * 0.872);
-    q.rotate(links ? 0.5 : -0.5);
-    q.scale(0.62, 1);
-    g = q.createRadialGradient(0, 0, 8, 0, 0, 92);
-    g.addColorStop(0, '#b19c78');
-    g.addColorStop(0.45, '#d9ccb0');
-    g.addColorStop(1, '#ffffff');
-    q.fillStyle = g;
-    q.beginPath();
-    q.arc(0, 0, 92, 0, 7);
-    q.fill();
-    q.restore();
     q.globalCompositeOperation = 'source-over';
   }
   const TEX = new Map(); // page → texture
@@ -274,7 +263,13 @@ export const GGBUCH = (() => {
         g.add(m);
         return m;
       },
-      stoff = (map, rauh = 0.94) => plain({ map, vertexColors: true, roughness: rauh }),
+      stoffe = [],
+      stoff = (map, rauh = 0.94) => {
+        const m = plain({ map, vertexColors: true, roughness: rauh });
+        m.userData.papier = rauh === 0.94;
+        stoffe.push(m);
+        return m;
+      },
       band = einband();
     g.name = 'natur-verweilen:buch';
     const N = F.blattNetz(),
@@ -312,7 +307,20 @@ export const GGBUCH = (() => {
         g.add(e);
         return e;
       });
-    T = { g, rechts, links, vorn, hinten, koerper, hand, pos, blaetter: [rechts, links, vorn, hinten], dR: -1, dL: -1 };
+    T = {
+      g,
+      stoffe,
+      rechts,
+      links,
+      vorn,
+      hinten,
+      koerper,
+      hand,
+      pos,
+      blaetter: [rechts, links, vorn, hinten],
+      dR: -1,
+      dL: -1,
+    };
     S.ms = Math.round(performance.now() - t0);
     return T;
   }
@@ -323,14 +331,31 @@ export const GGBUCH = (() => {
       v = (1 - Math.cos(d)) / 2;
     return 0.4 + 0.6 * Math.pow(clamp(v, 0, 1), 0.85);
   };
-  function toenen(m, a) {
+  // … and the shadow of the thumb that lies on it (d: 1 it lies there … 0 it is away)
+  const DAUMEN = [];
+  for (let j = 0; j <= F.NV; j++)
+    for (let i = 0; i <= F.NU; i++) {
+      const x = (i / F.NU - 0.99) * BR,
+        y = (j / F.NV - 0.125) * HO,
+        // a little oblique, as the thumb lies
+        u = (x * 0.88 + y * 0.48) / 0.0105,
+        v = (y * 0.88 - x * 0.48) / 0.0185;
+      DAUMEN.push(0.42 * Math.exp(-(u * u + v * v) / 2));
+    }
+  function toenen(m, a, d) {
     const c = m.geometry.attributes.color,
-      n = F.NU + 1,
-      L = [];
-    for (let i = 0; i < n; i++) L.push(licht(i / F.NU, a));
-    for (let q = 0; q < c.count; q++) {
-      const f = L[q % n];
-      c.setXYZ(q, Math.pow(f, 0.88), f, Math.pow(f, 1.16));
+      A = c.array,
+      n = F.NU + 1;
+    for (let i = 0; i < n; i++) {
+      const f = licht(i / F.NU, a),
+        rot = Math.pow(f, 0.88), // (the light that comes through paper is warm)
+        blau = Math.pow(f, 1.16);
+      for (let q = i; q < c.count; q += n) {
+        const t = 1 - d * DAUMEN[q];
+        A[q * 3] = rot * t;
+        A[q * 3 + 1] = f * t;
+        A[q * 3 + 2] = blau * t;
+      }
     }
     c.needsUpdate = true;
   }
@@ -358,8 +383,8 @@ export const GGBUCH = (() => {
     T.rechts.material.map = seite(2 * i + 1);
     T.vorn.visible = T.hinten.visible = false;
     const w = winkel(1);
-    toenen(T.rechts, w);
-    toenen(T.links, w);
+    toenen(T.rechts, w, 1);
+    toenen(T.links, w, 1);
     markDirty();
   }
   // the angle between the two pages, and of the sheet between them, from the right page
@@ -376,11 +401,13 @@ export const GGBUCH = (() => {
     T.pos.needsUpdate = N.needsUpdate = M.needsUpdate = true;
     const a = k <= 0 ? 0 : k >= 1 ? winkel(1) : winkel(k),
       b = winkel(1) - a;
-    toenen(T.rechts, Math.max(0.02, a));
-    toenen(T.hinten, Math.max(0.02, a));
-    toenen(T.links, Math.max(0.02, b));
-    toenen(T.vorn, Math.max(0.02, b));
     haendeWeg(k);
+    // (which page a thumb lies on: the sheet's while it lies there, the one under it afterwards)
+    const [dr, dl] = [1 - S.hub[0], 1 - S.hub[1]];
+    toenen(T.rechts, Math.max(0.02, a), k < 0.3 ? 0 : dr);
+    toenen(T.vorn, Math.max(0.02, b), k < 0.3 ? dr : 0);
+    toenen(T.links, Math.max(0.02, b), k > 0.8 ? 0 : dl);
+    toenen(T.hinten, Math.max(0.02, a), k > 0.8 ? dl : 0);
     markDirty();
   }
   // the thumb lets go before the page lifts, and lets the other side's page slip under it
@@ -389,6 +416,7 @@ export const GGBUCH = (() => {
     const r = hub(k, 0, 0.05, 0.34, 0.66),
       l = hub(k, 0.42, 0.72, 0.95, 1),
       [R, L] = T.hand;
+    S.hub = [r, l];
     R.position.set(0.03 * r, -0.014 * r, 0.006 * r);
     R.rotation.set(-0.1 * r, 0.12 * r, -0.1 * r);
     L.position.set(-0.03 * l, -0.014 * l, 0.006 * l);
@@ -591,6 +619,7 @@ export const GGBUCH = (() => {
     VW.ruhe(true);
     VW.ton('blatt', 0.22);
     stelle();
+    kerzeT = 1; // (light and candle at once)
     KERN.emit('ggbuch:auf', { seiten: S.seiten.length });
     return true;
   }
@@ -622,6 +651,22 @@ export const GGBUCH = (() => {
     leeren();
     KERN.emit('ggbuch:zu', {});
     markDirty();
+  }
+  // By day a page with the sun behind it would be dark grey before the bright garden. The eye gets used to it, and the sunlit lawn and one's own shirt throw
+  // light on it: the sky's light counts for more on the paper, the less the sun itself falls on it (hands and cover a little)
+  const _n = new THREE.Vector3();
+  function hell(el) {
+    const U = HELD.scene.environment ? HELD.scene : scene;
+    if (!U.environment) return;
+    _n.set(0, 0, 1).applyQuaternion(T.g.quaternion);
+    const s = Math.max(0, _n.dot(sunDir)) * sun.intensity * 0.9,
+      f = glatt(clamp((el + 3) / 12, 0, 1)) * (1 - glatt(clamp(s / 1.4, 0, 1)));
+    for (const m of T.stoffe) {
+      m.envMap = U.environment;
+      m.envMapRotation.copy(U.environmentRotation);
+      m.envMapIntensity = U.environmentIntensity * (1 + f * (m.userData.papier ? 3.3 : 1.2));
+    }
+    S.hell = f;
   }
   // ---------------- the candle beside the reader ----------------
   let kerzeT = 0;
@@ -673,9 +718,10 @@ export const GGBUCH = (() => {
     if (!S.w && S.auf >= 1 && !zug) voraus();
     if (HELD.obj !== T.g) return weg(); // something else was taken in the hand
     kerzeT += dt;
-    if (kerzeT > 0.4) {
+    if (kerzeT > 0.25) {
       kerzeT = 0;
       const el = DN.sky(DN.jdOf(CLOCK.t)).sunEl;
+      hell(el);
       if (el < 0.5 || S.kerze) kerze(el < 1.2);
     }
   }

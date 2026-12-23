@@ -20,7 +20,7 @@ export const GGMATTE = (() => {
     NV = 43,
     S = { gebaut: 0, ms: 0, an: false, stups: 0, knarz: 0 };
   // the middle of a lying person: 0.80 m above the ground, the hooks at 1.139 m
-  const PEND = V.pendel({ H: V.HAKEN.z, z: 0.8, k: 0.13 });
+  let PEND = V.pendel({ H: V.HAKEN.z, z: 0.8, k: 0.13 });
   let T = null; // what is built once: { g, schwing, tuch, seile, leib, stangen }
   const Z = {
     an: false,
@@ -32,6 +32,8 @@ export const GGMATTE = (() => {
     s: { w: 0, v: 0 },
     ruhig: true,
     seite: 1,
+    H: V.HAKEN.z, // the height of the line it swings about: the hooks of the stand, or where the ropes hold at two trees
+    baum: null, // … then { H, netz } (gg/gg_verweilen_baum.js)
     vor: 0,
     klangT: 0,
   };
@@ -109,6 +111,9 @@ export const GGMATTE = (() => {
       }
     },
     rampe = () => bildAus(128, 32, rampeMalen);
+  // skin, rope, steel, horn: one material with this picture
+  let BUNT = null;
+  const stoffBunt = () => BUNT || (BUNT = plain({ map: rampe(), roughness: 0.62 }));
   // the page's linen in another colour: the same shader program
   function leinen(farbe, rauh = 1) {
     const m = MAT.linen.clone();
@@ -219,7 +224,7 @@ export const GGMATTE = (() => {
       }
     const tuch = mesh(geo(n), plain({ map: gewebe(), roughness: 0.92, side: THREE.DoubleSide }), 'tuch'),
       L = K.liegend(),
-      bunt = plain({ map: rampe(), roughness: 0.62 }),
+      bunt = stoffBunt(),
       // skin and buttons in one mesh
       kn = L.knoepfe.map(({ p, n: nn }) => {
         const a = [0, 0.0016, 0.0032].map((h, k) => ({
@@ -283,9 +288,9 @@ export const GGMATTE = (() => {
     ge.computeVertexNormals();
     ge.computeBoundingSphere();
     const P = V.stange(k);
-    for (const m of T.stangen) m.position.set(P.x * m.userData.s, P.z - V.HAKEN.z, 0);
+    for (const m of T.stangen) m.position.set(P.x * m.userData.s, P.z - Z.H, 0);
     const alt = T.seile.geometry;
-    T.seile.geometry = geo(seilNetz(k));
+    T.seile.geometry = geo(Z.baum ? K.zusammen([seilNetz(k), Z.baum.netz]) : seilNetz(k));
     T.seile.geometry.computeBoundingSphere();
     alt.dispose();
   }
@@ -299,7 +304,7 @@ export const GGMATTE = (() => {
     Z.ding.g.updateWorldMatrix(true, false);
     const c = mitSchwung ? Math.cos(Z.s.w) : 1,
       s = mitSchwung ? Math.sin(Z.s.w) : 0,
-      H = V.HAKEN.z,
+      H = Z.H,
       // the pendulum about the line between the hooks: what hangs swings to +y for w > 0
       y = p[1] * c - (p[2] - H) * s,
       z = H + (p[2] - H) * c + p[1] * s;
@@ -321,12 +326,20 @@ export const GGMATTE = (() => {
     // all that hangs of the thing gives way – the stand (it reaches the ground) stays
     Z.weg = [];
     d.g.traverse(m => {
-      if (!m.isMesh || m === d.g) return;
+      if (!m.isMesh || m === d.g || m.userData.vwBleibt) return;
       m.geometry.computeBoundingBox();
       if (m.geometry.boundingBox.min.y + m.position.y > 0.2) Z.weg.push([m, m.visible]);
     });
     for (const [m] of Z.weg) m.visible = false;
     d.g.add(T.g);
+    // between two trees it hangs higher: a longer pendulum, a slower swing
+    Z.baum = d.g.userData.vwBaum || null;
+    Z.H = Z.baum ? Z.baum.H : V.HAKEN.z;
+    PEND = V.pendel({ H: Z.H, z: 0.8, k: 0.13 });
+    T.schwing.position.y = Z.H;
+    T.schwing.rotation.x = 0;
+    for (const m of T.schwing.children) m.position.y = -Z.H;
+    T.last = -1;
     lastSetzen(0);
     leib(false);
     S.an = true;
@@ -427,8 +440,11 @@ export const GGMATTE = (() => {
   }
   return {
     S,
-    PEND,
+    get PEND() {
+      return PEND;
+    },
     Z,
+    KIT: { geo, feldUv, FELD, stoffBunt }, // for gg/gg_verweilen_baum.js
     baue,
     arm,
     rampeMalen,
