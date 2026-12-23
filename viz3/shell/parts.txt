@@ -33,6 +33,7 @@ css/gg_ansicht.css
 css/gestalten.css
 css/gg_bestand.css
 css/gg_schau.css
+css/gg_selbst.css
 css/gg_oeffnung.css
 css/gg_huelle.css
 css/gg_projekte.css
