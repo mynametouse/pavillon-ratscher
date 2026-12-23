@@ -38,6 +38,7 @@ export const GGWALD = (() => {
     el: null,
     html: '',
     st: '', // the data: '' not asked for, 'laedt', 'da', 'fehlt'
+    wald: null, // … what waldgarten.json says
     dat: null, // … as the reckoning keeps them
     ein: null, // what goes into the reckoning
     D: null, // what came out
@@ -84,6 +85,7 @@ export const GGWALD = (() => {
       hol('gartenplaner/waldgarten.json'),
     ]).then(([roh, wald]) => {
       const W = window.GPWALD;
+      U.wald = wald;
       U.st = W && roh.pflanzen ? 'da' : 'fehlt';
       if (U.st === 'da' && W.daten)
         U.dat = safe(() => W.daten({ pflanzen: roh.pflanzen, regeln: roh.regeln, gilden: roh.gilden, wald }), null);
@@ -229,6 +231,22 @@ export const GGWALD = (() => {
     else G.waehle(o.art === 'pflanze' ? 'pflanze' : o.art === 'baum' ? 'baum' : 'bau', o.nr);
     if (U.an && U.D) nah(key);
   }
+  // what one has to know before eating it (waldgarten.json, warnungen)
+  const WARN = [
+    [/baerlauch/, 'Bärlauch'],
+    [/narziss/, 'Narzissen'],
+    [/farn/, 'Farne'],
+    [/suessdolde|kuemmel|giersch/, 'Doldenblütler'],
+    [/bohne/, 'Bohnen'],
+    [/pilz|seitling|shiitake|schwaemmchen/, 'Pilze'],
+    [/eibe|goldregen|efeu|pfaffenh|liguster/, 'Eibe'],
+  ];
+  const warnung = id => {
+    const w = WARN.find(q => q[0].test(id || '')),
+      e = w && ((U.wald && U.wald.warnungen) || []).find(q => String(q.was).startsWith(w[1]));
+    return e ? e.satz : '';
+  };
+  const acht = (t, was) => (t ? `<p class="gg-wald-acht"><b>${was || 'Vorsicht:'}</b> ${esc(t)}</p>` : '');
   // what kind something is: two Beinwell are one kind, a tree of today and a planned one of the same name as well
   const sorte = k => {
     const o = U.orte.get(k);
@@ -269,6 +287,8 @@ export const GGWALD = (() => {
       [/hecke/, 'Pflanzen'],
       [/./, 'Aufstellen'],
     ];
+  const inseln = () =>
+    window.GBSZENEN && window.GGSZENEN ? (window.GBSZENEN.LISTE || []).filter(z => z.gruppe === 'insel') : [];
   function sache(e) {
     if (!e) return null;
     const { id, o = null, n = 0, warum = '' } = typeof e === 'string' ? { id: e } : e,
@@ -291,7 +311,14 @@ export const GGWALD = (() => {
         tu: TU.find(q => q[0].test(t[1] + ' ' + h))[1],
       };
     }
-    // an island of plants that were put together for each other (gilden.json)
+    // an island of plants drawn as a corner, with its beds, a way in and a seat (gbau/gb_szenen_inseln.js)
+    if (t[0] === 'szene') {
+      const Z = inseln().find(z => z.id === t[1]);
+      return Z
+        ? { id, o, n: 1, szene: Z.id, name: Z.name, bild: (window.GGSZBILD && window.GGSZBILD.url(Z.id, 'tag')) || '', tu: 'Setzen', warum: warum || Z.gut } // prettier-ignore
+        : null;
+    }
+    // … or put together for each other round a tree (gilden.json)
     if (t[0] === 'gilde') {
       const g = db() && db().guilds.find(q => q.id === t[1]),
         L = g ? M.guildPlace(g, db(), 0, 0) : [],
@@ -316,10 +343,13 @@ export const GGWALD = (() => {
   function fuellt(L) {
     const F = ((L && L.fuellt) || []).map(sache).filter(Boolean),
       da = new Set([...U.orte.values()].map(o => o.id));
-    // nothing begins a forest garden better than a fruit tree with those that belong to it
+    // nothing begins a forest garden better than a fruit tree with those that belong to it (rather an island without poisonous bulbs between the herbs)
     if (L && L.id === 'anfang') {
-      const G = ((db() && db().guilds) || []).filter(g => (p => p && M.isTree(p) && (p.funktionen || []).includes('ertrag'))(art(g.mitte))); // prettier-ignore
-      return [...G.slice(0, 2).map(g => sache('gilde:' + g.id)), ...F].filter(Boolean);
+      const G = ((db() && db().guilds) || []).filter(g => (p => p && M.isTree(p) && (p.funktionen || []).includes('ertrag'))(art(g.mitte))), // prettier-ignore
+        gift = g => (g.ringe || []).some(r => (r.pflanzen || []).some(q => /narzisse/.test(q.id))),
+        I = inseln().map(z => 'szene:' + z.id),
+        E = I.length ? I : G.sort((a, b) => gift(a) - gift(b)).map(g => 'gilde:' + g.id);
+      return [...E.slice(0, 2).map(sache), ...F].filter(Boolean);
     }
     return /^bluete:/.test((L && L.id) || '') ? F.sort((x, y) => da.has(x.id) - da.has(y.id)) : F;
   }
@@ -379,7 +409,7 @@ export const GGWALD = (() => {
       .filter(s => !drin.has(s))
       .slice(0, 2)
       .map(s => `<p>${esc(s)}</p>`)
-      .join('')}</div></div>`;
+      .join('')}</div></div>${o.art === 'bau' ? '' : acht(warnung(o.id))}`;
     const teil = (titel, L, klasse) =>
       L.length
         ? `<h5 class="${klasse}">${titel}</h5><ul class="gg-wald-l">${R.gebuendelt(L)
@@ -427,6 +457,9 @@ export const GGWALD = (() => {
             `<li class="gg-wald-z">${kreis(s.bild)}<p><span class="kurz" title="${esc(q.satz)}">${esc(q.satz)}</span></p>${knopfSetzen(s)}</li>`
         )
         .join('')}</ul>`;
+    // what grows here and can be mistaken, or is poisonous
+    const G = [...new Set([...U.orte.values()].filter(o => o.art === 'pflanze').map(o => warnung(o.id)).filter(Boolean))]; // prettier-ignore
+    if (G.length) h += `<h5>Vor dem Essen</h5>${G.slice(0, 4).map(t => `<p class="gg-wald-acht">${esc(t)}</p>`).join('')}`; // prettier-ignore
     return (
       h +
       `<p class="gg-wald-tipp">Der grüne Rand zeigt, wie weit der Teller zwei Menschen satt macht.${E.uebrig > 5 && E.uebrig > E.kg * 0.12 ? ` Etwa ${R.kilo(E.uebrig)} kommen auf einmal, das ist mehr, als zwei essen können.` : ''} Was gerade reif ist, steht in <button type="button" class="gg-wald-link" data-tue="ernte">Gartenjahr: Ernte</button>.</p>`
@@ -632,6 +665,7 @@ export const GGWALD = (() => {
     if (U.wirkt)
       h =
         `<p class="gg-wald-neu"><b>${esc(U.wirkt.name)}</b> ${U.wirkt.satz ? 'im Garten. ' + esc(U.wirkt.satz) : 'steht im Garten.'}</p>` +
+        (U.wirkt.acht && !wahl() ? acht(U.wirkt.acht) : '') +
         h;
     if (h === U.html) return;
     U.html = h;
@@ -749,7 +783,7 @@ export const GGWALD = (() => {
   // the planned plants – or the chosen one with those around it that have to do with it
   function nah(k) {
     const o = k && U.orte.get(k);
-    if (!o) return rahme([...U.orte.values()].filter(q => q.art === 'pflanze'));
+    if (!o) return rahme([...U.orte.values()].filter(q => q.art === 'pflanze' || (q.art === 'bau' && Object.keys(q.arten || {}).length))); // prettier-ignore
     const L = R.linien(U.D.paare, k)
       .map(q => U.orte.get(q.a === k ? q.b : q.a))
       .filter(q => q && Math.hypot(q.x - o.x, q.y - o.y) < 11);
@@ -801,6 +835,10 @@ export const GGWALD = (() => {
       null
     );
   function platzFuer(q) {
+    if (q.szene) {
+      const o = safe(() => window.GGSZENEN.orte(q.szene), [])[0];
+      return o ? { x: o.x, y: o.y } : null;
+    }
     const W = window.GPWALD && window.GPWALD.platz;
     if (q.bau || q.gilde) {
       const m = q.bau ? maass(q) : { o: null, weit: R.klemm(q.weit, 3, 12) },
@@ -863,7 +901,16 @@ export const GGWALD = (() => {
           if (n > 1) GPLAN.changed();
         }
       };
-    if (G && G.verlauf && G.verlauf.gruppe) G.verlauf.gruppe(q.name, tu);
+    if (q.szene) {
+      // (the corner's own way to be set: it is one step of „Rückgängig“ by itself)
+      const Z = window.GGSZENEN,
+        n0 = GPLAN.state.items.length;
+      Z.waehle(q.szene);
+      Z.lege(W.x, W.y);
+      if (!Z.setze()) return (Z.ende(), null);
+      nr = GPLAN.state.items.findIndex((it, i) => i >= n0 && M.isTree(art(it.id) || {}));
+      if (nr < 0) nr = n0;
+    } else if (G && G.verlauf && G.verlauf.gruppe) G.verlauf.gruppe(q.name, tu);
     else tu();
     U.gesetzt = true;
     U.n.gesetzt++;
@@ -880,6 +927,7 @@ export const GGWALD = (() => {
       key,
       name: (n > 1 ? n + ' × ' : '') + q.name,
       satz: [traegt(q, n), v && v.teile && v.teile.length ? v.satz : ''].filter(Boolean).join(' '),
+      acht: q.p ? warnung(q.id) : '',
     };
     if (!zuerst) blick(W.x, W.y, n > 6 ? 18 : 14);
     render();
