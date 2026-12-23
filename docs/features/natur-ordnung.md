@@ -29,6 +29,20 @@ bezeichnet – Zaun, Bank, Laterne, Weg, Beet –, ist **eine** Karte; die Unter
 was unter ihrem Bild steht. Sonst steht sie für sich.
 Der Test `v26_familie.test.mjs` meldet doppelte Namen, Kennungen ohne Karte und zu volle Regale.
 
+## Seit V27a: erst der Bestand (menue, 23.12.2026)
+
+Falko, 17:33: „bestehende Bäume, wenn ich sie sehe, umsetzen können. Auch auf den Nachbargrundstücken … Bäume aller Couleur möchte ich setzen können, um erstmal den heutigen Stand hinzubekommen.“
+
+- **Regal „Heute“:** oben ein Bild vom Luftbild („Stimmt hier alles?“). Ein Klick führt in den Plan, legt das Luftbild auf und schaltet auf „Bäume“ ([luftbild.md](luftbild.md)). Darunter die Gruppen:
+  Bäume von heute · Gebäude · Kleines von heute · Nachbarn · Richtiggestellt (die letzten beiden nur, wenn es etwas gibt).
+- **Eine Karte für jeden Baum, der schon da steht:** „Baum, der schon da steht“ geht über die ganze Breite, ihre Arten liegen gleich offen, gegliedert in Laub · Nadel · Obst · Strauch. Sie kommen aus `GGBEST.regal()`
+  (alles mit `art: 'heutebaum'`), der Teil aus `GBBESTREIN.ARTEN[art].gruppe`. Eine neue Art braucht hier keinen Eintrag. In `gg_familie.js` heißt so eine Familie `*heutebaum`: ohne eigene Liste, jede Karte dieser Art gehört dazu.
+- **Nachbarn:** jedes Gebäude, das sich zurechtrücken lässt (`GBBEST.dinge({ nachbar: true })`), ist eine Karte: hinfliegen und wählen. **Richtiggestellt** zählt alles, was gegenüber dem Modell verbessert wurde, und zeigt die letzten 40.
+- **Suche:** „Birke“, „Winterlinde“, „Haselnuss“ zeigen zuerst die Pflanze zum Planen und gleich daneben den Baum, der schon da steht (am Bild: „steht schon da“). „Baum setzen“, „Baum umsetzen“, „Bestand“, „Nachbar“ führen
+  ohne Umweg hin (`frage` an einer Karte: so gefragt, ist sie gemeint). Mitten im Wort zählt ein Treffer nur noch hinter einer Silbe: „Eiche“ findet die Stieleiche, nicht mehr den Teich und nicht „Vergleichen“.
+- **An jedem Baum von heute** steht „Im Luftbild ansehen“, solange das Luftbild aus ist und ihn zeigt.
+- „Was ist neu?“ nennt das zuerst.
+
 ## Was mit V23b neu war
 
 1. **Sieben Regale in einer Zeile**, jedes mit Zeichen und einem Wort – statt elf (mit den neuen Themen fünfzehn) in drei bis vier Reihen. Das zuletzt benutzte
@@ -104,6 +118,7 @@ Kein Bild je Sekunde weniger: Die Bibliothek zeichnet nur, wenn sich etwas ände
 
 ## Tests
 
+- `viz3/test/v27_menue.py` (1280 × 631, Teile `regal`, `suche`, `luft`, `neu`) und `viz3/test/unit/v27_bestand_regal.test.mjs`: das Regal „Heute“, die Suche nach dem Bestand, Bäume im Luftbild ziehen und setzen.
 - `viz3/test/unit/v26_familie.test.mjs`: höchstens 220 Karten, kein Name zweimal, höchstens acht Gruppen je Regal, jede alte Kennung hat ein Ziel, die Suche findet jede Ausführung.
 - `viz3/test/natur_ordnung.py` (Fenster 1280 × 631, Teile `neu`, `regale`, `familie`, `suche`, `werkzeuge`, `eig`, `fuss`): sieben Regale in einer Zeile, jede Kachel ohne Rollen in Sicht, Suche,
   „Werkzeuge“, Eigenschaften ohne Rollen, zu Fuß liegt nichts übereinander, „Was ist neu?“.
@@ -115,7 +130,6 @@ Kein Bild je Sekunde weniger: Die Bibliothek zeichnet nur, wenn sich etwas ände
 
 - Die Fotos der zehn fertigen Gärten stammen aus Lauf 51239308933 (`natur_gaerten`, je `<id>_2_tag.jpg` und `<id>_3_abend.jpg`, auf 600 × 360 gebracht). Ändern sich Gärten oder Pflanzen sichtbar, neu
   machen: `node tools/garten/gaerten_karten.mjs --fotos <Ordner mit <id>-tag.jpg und <id>-abend.jpg>` (auf GitHub fehlt Pillow, der Ordner `karten` entsteht dort nicht).
-- „Bäume von heute“ haben keine Kartenbilder, die Kachel zeigt ein Zeichen.
 
 ## Für den Lead
 

@@ -208,8 +208,9 @@ export const GGLUFT = (() => {
       if (nur) h += `<circle class="gg-luft-stamm" ${xy} r="2.2"/>`;
     }
     if (nur && U.neu && GGBEST.hand.art() === U.neu.art) {
-      const c = pr(U.neu.x, U.neu.y, 0.05),
-        e = pr(U.neu.x + (GBBESTREIN.ARTEN[U.neu.art].r || 3), U.neu.y, 0.05);
+      const m = GGBEST.inDerHand ? GGBEST.inDerHand() : null, // (as large as it will stand: the wheel chooses, v27-arten)
+        c = pr(U.neu.x, U.neu.y, 0.05),
+        e = pr(U.neu.x + ((m && m.r) || GBBESTREIN.ARTEN[U.neu.art].r || 3), U.neu.y, 0.05);
       h += `<circle class="gg-luft-baum nur neu" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${Math.hypot(e[0] - c[0], e[1] - c[1]).toFixed(1)}"/>`;
     }
     return h;
@@ -691,7 +692,10 @@ export const GGLUFT = (() => {
     const W = U.wahl,
       f = U.was === 'zaun' && W ? SITEPLAN.zaeune()[W.l] : null,
       fix = !!SITELAGE.fix[SITELAGE.art],
-      key = [LAGE.an, U.was, f ? f.kind + (f.gate != null) : '', fix, U.n > 0, !!W && W.i >= 0].join('|');
+      // (v27-menue: with a tree chosen the sentence says what else can be done with it)
+      G = rahmen(),
+      baum = U.was === 'baum' && !!G && !G.armiert && !!G.sel && G.sel.art === 'baum',
+      key = [LAGE.an, U.was, f ? f.kind + (f.gate != null) : '', fix, U.n > 0, !!W && W.i >= 0, baum].join('|');
     if (U.panKey === key) return;
     U.panKey = key;
     const knopf = (d, text, title = '') =>
@@ -704,6 +708,9 @@ export const GGLUFT = (() => {
     if (U.was === 'dinge')
       t =
         'Haus, Bank oder Baum an den echten Platz ziehen, <span class="gg-key">R</span> dreht um 1°, Pfeiltasten schieben 10 cm. Dein Entwurf ist solange ausgeblendet.';
+    else if (baum)
+      t =
+        'Ziehen versetzt ihn, Pfeiltasten schieben 10 cm. Steht dort keiner mehr: <span class="gg-key">Entf</span>. Höhe, Krone und Art stellst du rechts ein.';
     else if (U.was === 'baum') t = 'Stimmt ein Baum nicht, zieh ihn. Fehlt einer, wähl links die Art und klick.';
     else if (U.was === 'zaun') {
       t = 'Punkte ziehen, an der Linie ziehen setzt einen neuen.';
@@ -789,6 +796,8 @@ export const GGLUFT = (() => {
     // (something planned was chosen: it is not to be seen now)
     if (v && G && G.sel && !['bestand', 'heute', 'baum', 'fehlt'].includes(G.sel.art) && G.waehle) G.waehle(null);
     nurHeute(v && plan());
+    if (v && U.was === 'baum') arten(); // v27-menue
+    ueberWeg();
     panel();
     neuZeichnen();
     if (G && G.neu) G.neu();
@@ -811,6 +820,30 @@ export const GGLUFT = (() => {
     // v27-menue: a tree that stands already is taken from the library: from now on it is about the trees
     if (U.an && a && a.art === 'heutebaum' && U.was !== 'baum')
       setTimeout(() => U.an && GGBEST.hand.art() && was('baum'), 0);
+  });
+  // v27-menue: the sentence follows what is chosen …
+  for (const w of ['gg:arm', 'gg:auswahl']) KERN.on(w, () => U.an && U.was === 'baum' && panel());
+  // … and from a tree of today, wherever it was chosen, a way leads to the photo: there one sees where it really stands
+  (window.GGQ = window.GGQ || []).push(GG => {
+    const ort = s => {
+        const b = s && s.art === 'baum' ? GBBEST.baum(+s.id) : null,
+          d = s && s.art === 'heute' && /^nb-/.test(s.id) ? nebenan().find(q => q.key === 'h:' + s.id) : null,
+          p = b ? [b.x, b.y] : d ? d.r.c : null;
+        return p && p[0] > X0 && p[0] < X1 && p[1] > Y0 && p[1] < Y1 ? p : null;
+      },
+      fuer = s => !(U.an && plan()) && !!ort(s);
+    if (GG.eigenschaften && GG.eigenschaften.teil)
+      GG.eigenschaften.teil({
+        id: 'baum-luft',
+        order: 12,
+        fuer,
+        html: () => '<button type="button" class="gg-btn" data-luft-hin>Im Luftbild ansehen</button>',
+        klick: (t, s) => {
+          const p = ort(s || GG.sel);
+          if (!p || !t.closest('[data-luft-hin]')) return;
+          oeffne((s || GG.sel).art === 'baum' ? 'baum' : 'dinge', { x: p[0], y: p[1], r: 16 });
+        },
+      });
   });
   let sicht = '';
   function takt() {
@@ -868,6 +901,9 @@ export const GGLUFT = (() => {
       ])
         GG.taste(t, e => (schiebe(x * (e.shiftKey ? 1 : 0.1), y * (e.shiftKey ? 1 : 0.1)), true), { wenn });
       for (const t of ['delete', 'backspace']) GG.taste(t, () => (entfernen(), true), { wenn });
+      // v27-menue: Esc puts away what is in the hand, then lets go of what is chosen – only then the photo goes (it is a window of its own: gg/gg_fenster.js)
+      GG.taste('escape', () => (GG.arm(null), true), { wenn: () => U.an && plan() && !!GG.armiert });
+      GG.taste('escape', () => (GG.waehle(null), true), { wenn: () => nurBaum() && !!GG.sel });
       GG.taste('escape', () => ((U.zug = null), (U.wahl = null), (U.panKey = ''), panel(), neuZeichnen(), true), {
         wenn,
       });

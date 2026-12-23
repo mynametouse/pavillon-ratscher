@@ -46,6 +46,55 @@ export const GBHAUS = (() => {
     }
     return NAH.get(k) || [];
   }
+  // what fassade/fassade.js hung on the houses of the village – the windows of the long halls, the steps before the doors, all in one net: each corner with the
+  // house whose walls are nearest
+  let ANHANG = null; // number → [[mesh, first corner, corners]]
+  function anhang(n) {
+    if (!ANHANG) {
+      ANHANG = new Map();
+      const R = [...haeuser().values()]
+        .filter(T => !T.geb)
+        .map(T => ({ n: T.n, F: T.F, c: T.c, w: weite(T.F, T.c) + 1.3 }));
+      for (const me of scene.children) {
+        if (!me.isMesh || !/^fassade (stallfenster|stallfenster licht|stufen)$/.test(me.name)) continue;
+        const P = me.geometry.attributes.position.array;
+        for (let i = 0; i < P.length / 3; i++) {
+          const x = P[i * 3],
+            y = -P[i * 3 + 2];
+          let best = null,
+            bd = 1.3;
+          for (const r of R) {
+            if (Math.abs(x - r.c[0]) > r.w || Math.abs(y - r.c[1]) > r.w) continue;
+            const d = abstand(r.F, x, y);
+            if (d < bd) {
+              bd = d;
+              best = r.n;
+            }
+          }
+          if (best == null) continue;
+          let L = ANHANG.get(best);
+          if (!L) ANHANG.set(best, (L = []));
+          const z = L[L.length - 1];
+          if (z && z[0] === me && z[1] + z[2] === i) z[2]++;
+          else L.push([me, i, 1]);
+        }
+      }
+    }
+    return ANHANG.get(n) || [];
+  }
+  // how far a point is from the walls [[ax, ay, bx, by] …]
+  const abstand = (F, x, y) => {
+    let m = 1e9;
+    for (const [ax, ay, bx, by] of F) {
+      const dx = bx - ax,
+        dy = by - ay,
+        t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+      m = Math.min(m, Math.hypot(x - ax - dx * t, y - ay - dy * t));
+    }
+    return m;
+  };
+  const weite = (F, c) =>
+    F.reduce((m, f) => Math.max(m, Math.hypot(f[0] - c[0], f[1] - c[1]), Math.hypot(f[2] - c[0], f[3] - c[1])), 0);
   // null: not built yet (gebaeude/gebaeude.js builds over the first pictures after the load)
   function haeuserStueck(T) {
     const L = [];
@@ -75,11 +124,23 @@ export const GBHAUS = (() => {
     if (L) return L;
     const roh = H.haus ? haeuserStueck(H.haus) : nahe(H.key);
     if (!roh) return null;
-    L = roh.map(([me, v0, n]) => {
+    if (H.haus && !H.haus.geb) roh.push(...anhang(H.haus.n).map(q => [...q, true]));
+    L = roh.map(([me, v0, n, dran]) => {
       const A = me.geometry.attributes,
         teil = a => (a ? a.array.slice(v0 * 3, (v0 + n) * 3) : null);
-      return { me, v0, n, p: teil(A.position), q: teil(A.normal), t: teil(A.aTan) };
+      return { me, v0, n, dran: !!dran, p: teil(A.position), q: teil(A.normal), t: teil(A.aTan) };
     });
+    if (H.haus && L.length) {
+      // (its lowest and highest corner: before it was built its height was only a guess)
+      let z0 = 1e9,
+        z1 = -1e9;
+      for (const s of L)
+        for (let i = 1; i < s.p.length; i += 3) {
+          z0 = Math.min(z0, s.p[i]);
+          z1 = Math.max(z1, s.p[i]);
+        }
+      H.hoch = [z0, z1];
+    }
     STUECKE.set(H.key, L);
     return L;
   }
@@ -230,7 +291,7 @@ export const GBHAUS = (() => {
         P[j][1] = q[1];
       });
     }
-    if (!H.haus) return;
+    if (!H.haus) return plaetze(H, L);
     const f = (x, y) => L.f(x, y),
       r = (x, y) => [x * Math.cos(L.th) - y * Math.sin(L.th), x * Math.sin(L.th) + y * Math.cos(L.th)];
     for (const b of H.haus.b) {
@@ -280,6 +341,32 @@ export const GBHAUS = (() => {
     }
     waende(H, L, aus);
   }
+  // where Hubert works in it: his benches, the huts he fills (garden/hof_hubert.js HOF.sheds, HOF.huts – npc/life.js, game/quests.js ask them every time)
+  function plaetze(H, L) {
+    const h = W.HOF;
+    if (!h) return;
+    const hin = (p, q) => ([p[0], p[1]] = L.f(q[0], q[1]));
+    for (const i of H.neigh) {
+      const s = h.sheds && h.sheds[i];
+      if (!s) continue;
+      const u = s.nb0 || (s.nb0 = { at: s.at, c: s.c.slice(), u: s.u.slice(), v: s.v.slice(), b: s.bench.slice() }),
+        co = Math.cos(L.th),
+        si = Math.sin(L.th),
+        r = q => [q[0] * co - q[1] * si, q[0] * si + q[1] * co];
+      s.at = (a, b) => L.f(...u.at(a, b));
+      hin(s.c, u.c);
+      hin(s.bench, u.b);
+      s.u = r(u.u);
+      s.v = r(u.v);
+    }
+    if (H.key === 'nb-huetten')
+      for (const s of h.huts || []) {
+        const u = s.nb0 || (s.nb0 = { p: [s.x, s.y], f: s.front.slice(), l: s.look });
+        [s.x, s.y] = L.f(u.p[0], u.p[1]);
+        s.front = L.f(u.f[0], u.f[1]);
+        s.look = u.l - L.th;
+      }
+  }
   // its walls among those the vehicles and the walker outside the garden meet
   function waende(H, L, aus) {
     const WCOL = W.WCOL;
@@ -308,16 +395,18 @@ export const GBHAUS = (() => {
     const bewegt = !!(t.dx || t.dy || t.da);
     if (bewegt || aus) LAGE.set(H.key, { L, dz, aus });
     else LAGE.delete(H.key);
-    if (!stellen(H, L, dz, aus, bewegt)) S.offen++; // (its nets are not built yet: tick)
-    einzelne(H, L, dz, aus);
-    umrisse(H, L, aus);
+    H.letzt = [t, L, dz, aus];
+    // (its nets are not built yet: all of it once they are – they are built from the very numbers umrisse changes)
+    if (stellen(H, L, dz, aus, bewegt)) {
+      einzelne(H, L, dz, aus);
+      umrisse(H, L, aus);
+    } else S.offen++;
     S.bewegt = LAGE.size;
     S.netze = KUGEL.size;
     key = LAGE.size
       ? [...LAGE].map(([k, q]) => k + ':' + (q.aus ? 'weg' : [...q.L.f(0, 0), q.L.th].map(v => v.toFixed(3)))).join('|')
       : '';
     SPAET.set(H.key, performance.now());
-    H.letzt = [t, L, dz, aus];
   }
   let acc = 0;
   KERN.tick(dt => {
@@ -329,8 +418,7 @@ export const GBHAUS = (() => {
       S.offen = 0;
       for (const H of HEUTE.values())
         if (H.haus && H.haus.geb && H.letzt && !STUECKE.has(H.key)) {
-          const [t, L, dz, aus] = H.letzt;
-          stellen(H, L, dz, aus, !!(t.dx || t.dy || t.da));
+          mit(H, ...H.letzt);
           markDirty(true);
         }
     }
@@ -342,18 +430,27 @@ export const GBHAUS = (() => {
       if (!H) continue;
       if (H.haus) {
         // its fence, flower boxes, bins and lamp: built anew where it stands now
-        for (const b of H.haus.b) if (window.VNEAR && window.VNEAR.neu) window.VNEAR.neu(b);
+        for (const b of H.haus.b) {
+          if (W.VNEAR && W.VNEAR.neu) W.VNEAR.neu(b);
+          if (W.HAEUSER && W.HAEUSER.neu) W.HAEUSER.neu(b.id); // … and the way in, and what is behind its door
+        }
         continue;
       }
       if (W.HOF && W.HOF.kahlNeu) W.HOF.kahlNeu();
+      // (no grass where it stands now – at its old place too, once it is back: the map of what grows was made while it stood elsewhere)
       const q = LAGE.get(k);
-      if (window.GRASS && window.GRASS.bare) {
-        const c = q && !q.aus ? q.L.f(H.r0.c[0], H.r0.c[1]) : null;
+      if (window.GRASS && window.GRASS.bare)
         window.GRASS.bare(
           'heute:' + k,
-          c ? { c, az: H.r0.az - (q.L.th * 180) / Math.PI, hx: H.r0.hx + 0.15, hy: H.r0.hy + 0.15 } : null
+          q && q.aus
+            ? null
+            : {
+                c: q ? q.L.f(H.r0.c[0], H.r0.c[1]) : H.r0.c.slice(),
+                az: H.r0.az - (q ? (q.L.th * 180) / Math.PI : 0),
+                hx: H.r0.hx + 0.15,
+                hy: H.r0.hy + 0.15,
+              }
         );
-      }
     }
   }, 'gbau/gb_fernhaus');
   // ---------------- a ray ----------------
@@ -381,6 +478,7 @@ export const GBHAUS = (() => {
     const T =
       STUECKE.get(H.key) || (H.haus ? haeuserStueck(H.haus) || [] : nahe(H.key)).map(([me, v0, n]) => ({ me, v0, n }));
     for (const s of T) {
+      if (s.dran) continue;
       const g = s.me.geometry,
         P = g.attributes.position.array;
       // (a net with an index: walls, four corners each – foot and top at one end, foot and top at the other)
@@ -399,7 +497,9 @@ export const GBHAUS = (() => {
       if (d >= rc.near) aus.push({ distance: d, point: rc.ray.at(d, new THREE.Vector3()), object: H.root });
     };
   // ---------------- the houses round the garden ----------------
-  let HAEUSER = null; // number → { n, b: [its records], geb, c, r } within RAND
+  let HAEUSER = null; // number → { n, b: [its records], geb, c, F: its walls from above } within RAND
+  // (the old school with its turret and the house with the centre's things at its wall stay: world/village_props.js built those for this one place)
+  const STEHT = new Set([215, 240]);
   function haeuser() {
     if (HAEUSER) return HAEUSER;
     const VILLAGE = W.VILLAGE;
@@ -421,7 +521,7 @@ export const GBHAUS = (() => {
       const x = T.F.map(e => (e[0] + e[2]) / 2),
         y = T.F.map(e => (e[1] + e[3]) / 2);
       T.c = [(Math.min(...x) + Math.max(...x)) / 2, (Math.min(...y) + Math.max(...y)) / 2];
-      if (!T.F.length || Math.hypot(T.c[0] - MITTE[0], T.c[1] - MITTE[1]) > RAND) M.delete(n);
+      if (!T.F.length || STEHT.has(n) || Math.hypot(T.c[0] - MITTE[0], T.c[1] - MITTE[1]) > RAND) M.delete(n);
     }
     // (kept once the buildings of gebaeude/gebaeude.js are in the list too – or there are none)
     if (!G || !G.on || (G.bld && G.bld.length) || G.err) HAEUSER = M;
@@ -563,7 +663,7 @@ export const GBHAUS = (() => {
           hy: (Math.max(...ys) - Math.min(...ys)) / 2,
         },
       };
-      PROBE.set(T.n, q);
+      if (!T.geb || (window.GEB && window.GEB.ready)) PROBE.set(T.n, q); // (built: from here on its height is known)
     }
     return q;
   }
