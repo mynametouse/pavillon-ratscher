@@ -91,9 +91,10 @@ während die Kamera hinfliegt.
 - `viz3/test/natur_hand.py` (Böcke) und `natur_hand:bau` (am Bau, dazu einmal zu Fuß) mit echter Maus, Bauphase 0; Bilder in `out/natur_hand`
   und `out/natur_hand_bau`. Zusatz `leicht` für wenig Speicher (gezeichneter Garten, niedrigste Stufe, gleiche Prüfungen), dazu einzelne Abschnitte:
   `natur_hand:bau,leicht,wand,nagel`.
-- Browser: Lauf 51243512770 auf GitHub (Zweig feat/natur-zusammen mit 0ee16699): `natur_hand` 15 von 15, `garten_schau` 20 von 20, `natur_hand:bau`
-  20 von 21; rot war nur „zu Fuß“, weil der Test an einer Arbeit hängen blieb, die nicht zu den Griffen gehört (behoben). Mit den farbigen Armen
-  (ed3cbfc8) lokal: `natur_hand:leicht` 15 von 15, `natur_hand:bau,leicht` für Waage, Bohren, Schrauben und Nageln 12 von 12.
+- Browser auf GitHub: Lauf 51243512770 (Zweig feat/natur-zusammen mit 0ee16699): `natur_hand` 15 von 15, `garten_schau` 20 von 20,
+  `natur_hand:bau` 20 von 21; rot war nur „zu Fuß“, weil der Test an einer Arbeit hängen blieb, die nicht zu den Griffen gehört (behoben).
+- Browser lokal mit farbigen Armen und den Händen auf dem Holz (75a73178): `natur_hand:bau,leicht` 22 von 22 (Einpassen, Waage, Bohren, Schrauben,
+  Wand, Pfosten, Nagel, zu Fuß mit E, Weiterlaufen des Films), `natur_hand:leicht` 15 von 15.
 
 ## Für den Lead
 

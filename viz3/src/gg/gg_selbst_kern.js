@@ -318,7 +318,7 @@ export const GGSKERN = (() => {
           Z.schau = [q[0], q[1] - b / 2, 0];
         } else {
           Z.links = LINKS_WINKEL;
-          GGSGRIFFE.flachAuf(LINKS_WINKEL, [S.xw - 0.07, -b / 2 - 0.004, 0.002], RUNTER, [0.4, 0.92, 0], 'kantig');
+          GGSGRIFFE.flachAuf(LINKS_WINKEL, [S.xw - 0.105, -b / 2 - 0.004, 0.002], RUNTER, [0.12, 0.99, 0], 'kantig');
           const q = S.tz || [0.06, b * 0.8, 0.02];
           Z.spitze = [q[0], q[1] - b / 2, q[2]];
           Z.schau = [q[0], q[1] - b / 2, 0];
