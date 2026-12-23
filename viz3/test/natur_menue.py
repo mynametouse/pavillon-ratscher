@@ -506,9 +506,9 @@ with lib.browser() as b:
             frei()
             k = J("GBAU.addGroup('frei-podest', -3, -14, 270)")[0]; settle(4)
             E("GG.ansicht('vogel', { x: -3, y: -14, r: 14, fokus: null })"); lande(); E(f"GG.waehle('bau', {k})"); lande(); E(f"void GGFREI.oeffne({k})"); settle(8); lande()
-            m = J("MN.mass(true)"); bild('96_baukasten')
-            pg.keyboard.press('Escape'); settle(4); offen = E("GGFREI.id || 0"); pg.keyboard.press('Escape'); settle(3)
-            ck('the kit: its bar stands between the library and the properties, Esc closes it', 'ggfrei' in m['t'] and not schlecht(m) and not offen and not E("!!HUD.open"), json.dumps([schlecht(m), m['zu'], m['t'].get('ggfrei'), offen]))
+            m = J("({ ...MN.mass(true), bib: GG.bibliothek.offen })"); bild('96_baukasten')
+            pg.keyboard.press('Escape'); settle(4); offen = E("GGFREI.id || 0"); pg.keyboard.press('Escape'); settle(5); b3 = E("GG.bibliothek.offen")
+            ck('the kit: its bar stands beside the properties, the library is folded and back afterwards, Esc closes it', 'ggfrei' in m['t'] and not m['bib'] and b3 and m['zu'] < 0.5 and not schlecht(m) and not offen and not E("!!HUD.open"), json.dumps([schlecht(m), m['zu'], m['bib'], b3, m['t'].get('ggfrei'), offen]))
             E(f"GBAU.remove && GBAU.remove({k}); HUD.setMenu(false); 0"); settle(3)
 
         if teil('schmal'):
