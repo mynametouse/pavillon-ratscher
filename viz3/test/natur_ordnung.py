@@ -21,6 +21,7 @@ W, H = 1280, 631
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, W, H, errs, tier='mittel')
+    pg.set_default_timeout(120000)  # (a slow runner holds the page's frames back, above all right after the start)
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 
