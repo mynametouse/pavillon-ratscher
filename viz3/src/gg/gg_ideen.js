@@ -582,7 +582,9 @@ export const GGIDEEN = (() => {
     const F = [];
     for (const it of idee.items || []) {
       const B = GBIDEEN.bau(it.typ, it.o);
-      if (B && B.foot) F.push(GBREGELN.corners(it, [-B.foot.hx, B.foot.hx, -B.foot.hy, B.foot.hy]));
+      if (B && B.foot && B.foot.form)
+        F.push(GBREGELN.grundriss(it, B)); // natur-ideen: a way's outline, not its box
+      else if (B && B.foot) F.push(GBREGELN.corners(it, [-B.foot.hx, B.foot.hx, -B.foot.hy, B.foot.hy]));
     }
     return dinge.filter(d => {
       const r0 = GBBEST.rechtecke(d.key, null)[0];
