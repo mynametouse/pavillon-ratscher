@@ -136,6 +136,16 @@ def three_ohne_doppelte():
     d = 'doubleSided: material.side === DoubleSide,'
     if src.count(d) != 1: sys.exit('three.module.js sieht anders aus als erwartet (neue Fassung?): ' + d)
     src = src.replace(d, 'doubleSided: material.side !== BackSide, // pavillon')
+    # … and the same text is the same program, whatever its key says: a material with an addition of its own (onBeforeCompile) gets a key of its own, but seven kinds of
+    # far trees and the three rings of the sward end in the very same text. Settings (the key without the addition) and text are compared, to the letter
+    for d, e in (('function acquireProgram( parameters, cacheKey ) {\n\n\t\tlet program;\n',
+                  '\t\tconst pavText = cacheKey.slice( 0, cacheKey.length - String( parameters.customProgramCacheKey ).length ) + \'\\n\' + parameters.vertexShader + \'\\n\' + parameters.fragmentShader; // pavillon\n'),
+                 ('program = new WebGLProgram( renderer, cacheKey, parameters, bindingStates );\n', '\t\t\tprogram.pavText = pavText;\n')):
+        if src.count(d) != 1: sys.exit('three.module.js sieht anders aus als erwartet (neue Fassung?): ' + d[:60])
+        src = src.replace(d, d + e)
+    d = 'if ( preexistingProgram.cacheKey === cacheKey ) {'
+    if src.count(d) != 1: sys.exit('three.module.js sieht anders aus als erwartet (neue Fassung?): ' + d)
+    src = src.replace(d, 'if ( preexistingProgram.cacheKey === cacheKey || preexistingProgram.pavText === pavText ) {')
     # … and no questions to the graphics card for the sake of warnings: three asked every program for three logs when it was first used, and each question waits until the
     # card has done all that was sent to it before. Did it fail is one question (its answer comes with the uniforms); only then the logs are fetched and reported as before
     d = 'if ( renderer.debug.checkShaderErrors ) {\n\n\t\t\tconst programLog'
