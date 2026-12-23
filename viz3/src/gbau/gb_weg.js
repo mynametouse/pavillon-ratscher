@@ -299,7 +299,7 @@ export const GBWEG = (() => {
     seite([E(-1, 1, z0), E(-1, -1, z0), E(-1, -1, z1), E(-1, 1, z1)], [-u[0], -u[1], 0], hb * 2, d, false);
   }
   // a band on edge along a line: bent timber, sheet steel – t thick, from z0 to z1 (both may change with s)
-  function hochkant(S, L, t, z0, z1, c, zu = false, b = null) {
+  function hochkant(S, L, t, z0, z1, c, zu = false, bt = null) {
     const Z = zug(L, zu),
       n = L.length,
       N = zu ? n + 1 : n;
@@ -319,7 +319,7 @@ export const GBWEG = (() => {
         r = [q[0] - (nx * t) / 2, q[1] - (ny * t) / 2];
       // (its picture: metres along and round it – or, b given, two boards of the photo, its top on the first)
       const uv =
-          b == null
+          bt == null
             ? [
                 [s, 0],
                 [s, u1 - u0],
@@ -329,16 +329,16 @@ export const GBWEG = (() => {
                 [s, 2 * (u1 - u0) + t],
               ]
             : [
-                [b, -0.5],
-                [b, 0.42],
-                [b, -0.2],
-                [b, 0.2],
-                [b + 1, 0.42],
-                [b + 1, -0.5],
+                [bt, -0.5],
+                [bt, 0.42],
+                [bt, -0.2],
+                [bt, 0.2],
+                [bt + 1, 0.42],
+                [bt + 1, -0.5],
               ].map(([j, q]) => [brett(j, q), s]),
         // darker where it stands in the soil, bleached on top
-        unten = b == null ? c : c.map(v => v * 0.62),
-        oben = b == null ? c : c.map(v => v * 1.14);
+        unten = bt == null ? c : c.map(v => v * 0.62),
+        oben = bt == null ? c : c.map(v => v * 1.14);
       R.push([
         punkt(S, l[0], l[1], u0, nx, ny, 0, unten, ...uv[0]),
         punkt(S, l[0], l[1], u1, nx, ny, 0, c, ...uv[1]),
