@@ -1,6 +1,6 @@
-# V25, first load: the shelves and heights with the new groups, the finished gardens after stimmig, sinn and blick, grass after blick and roboter, power with the new mower
+# V25, first look at the whole: does it start, do all unit tests pass (smoke), do the shelves and the windows fit; the card pictures that are still missing
 natur_ordnung
 garten_klar
-natur_gaerten
-natur_strom
-bewuchs
+natur_menue:fenster
+natur_roboter_bilder:pf-mikro+pf-netz
+v25_maschinen_bilder:--nur+bau-werkschuppen
