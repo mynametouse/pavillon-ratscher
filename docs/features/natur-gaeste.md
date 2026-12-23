@@ -93,9 +93,11 @@ Takt).
 
 ## Für den Lead
 
-- **Zusammenführen:** `feat/natur-gaeste` enthält V24, wie es live ist (ce1f3256). Ein Merge von hier dorthin bringt nur die Gäste, ohne
-  Konflikt (auch nicht mit `src` und `kern/stil-umbau`, 23.12., 8:50). Der Lauf auf GitHub gehört zum letzten Commit dieses Zweigs; davor grün: ac08774b9
-  (Lauf 51269316913). Auf dem eigenen Rechner grün: `tools/check.sh`, `natur_gaeste` 31/31, `garten_innen_nutzen` 13/13, `garten_klar` 48/48.
+- **Zusammenführen:** Der Zweig enthält V24, wie es live ist (ce1f3256), und den Folgelauf von V25a (bd44c42a); ein Merge nach `feat/natur-v25` bringt nur
+  die Gäste, ohne Konflikt. Grün auf GitHub: ec337b382 (V24 + Gäste, Lauf 51279623955). Mit V25a auf dem eigenen Rechner: `natur_gaeste` 32/32, Unit-Tests
+  der Gäste 76/76. In V25a steckt bisher 97bed5c9, also noch ohne Gesichter, ohne „alle werden satt“ und mit dem Fehler beim Aufstehen (siehe unten).
+- **Seit 97bed5c9 behoben:** Bei 20 Bildern je Sekunde standen Gäste in andere hinein auf; wer in einer Lücke zwischen zwei Tischen feststeckte, kam bis zu
+  30 Sekunden nicht heraus; beim Kaffee ging mehr als jeder Dritte ohne Kuchen heim, beim Frühstück mehr als die Hälfte leer aus.
 - In V23c und V24 steckt bisher nur der erste Stand (vier Feste, ohne Anreise, Programm und Nacht).
 - Das Fenster passt bei 1280 × 631 (Falkos Laptop) ohne Scrollen, der allgemeine Hinweis oben (`.toast`) rückt daneben.
 - **Auch für das Dorf brauchbar:** `GGGAGESICHT.neu(model)` geht mit allen Figuren `vk_*`, `dorf_*`, `hubert_rb`, `ronald_rb`, `player_*` (gleiche
@@ -112,6 +114,6 @@ Takt).
 
 ## Tests
 
-`viz3/test/unit/natur_gaeste.test.mjs` (47), `viz3/test/unit/natur_gaeste_fest.test.mjs` (29), `viz3/test/natur_gaeste.py` (Browser, 31). Themenliste
+`viz3/test/unit/natur_gaeste.test.mjs` (47), `viz3/test/unit/natur_gaeste_fest.test.mjs` (29), `viz3/test/natur_gaeste.py` (Browser, 32). Themenliste
 `viz3/extra/natur-gaeste/tests.txt`. Dazu einmalig durchgerechnet: 504 Feste (alle Anlässe, 2 bis 12 Gäste, je 14 Startwerte) und 392 mit anderen
 Bildraten (5, 20 und 60 Bilder je Sekunde): alle kommen zu Ende, niemand kommt einem anderen näher als 30 cm.

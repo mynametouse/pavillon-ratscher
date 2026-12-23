@@ -38,6 +38,10 @@ with lib.browser() as b:
     lib.boot(pg, port, '?gg&lage=echt&modus=garten&bauphase=0&tex=quarter')
     E = pg.evaluate
     J = lambda js: json.loads(E('JSON.stringify(' + js + ')'))
+    # how bright the picture is on average (0 … 255): a black one has passed unnoticed before
+    HELL = """(() => { GAME.shot(); const c = document.createElement('canvas'); c.width = 32; c.height = 19; const g = c.getContext('2d');
+      g.drawImage(document.querySelector('#stage canvas'), 0, 0, 32, 19); const d = g.getImageData(0, 0, 32, 19).data;
+      let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return +(s / (d.length / 4) / 3).toFixed(1); })()"""
 
     def steps(n=6, dt=0.05):
         for _ in range(n):
@@ -177,6 +181,7 @@ with lib.browser() as b:
         ck('at dusk the string of lights is on and the fire burns', s['stim']['brennt'] and s['feuer'], json.dumps(s))
         f = J('(() => { const f = GGGAESTE.S.P0.feuer; return [f.x, f.y]; })()')
         rund('7_feuer', f, 4.8, 195)
+        ck('the evening can be seen: not a black picture', E(HELL) > 12, E(HELL))
         # ---- the findings ----
         E('GGGAESTE.gleich(); 0')
         L = J('GGGAESTE.S.L')
