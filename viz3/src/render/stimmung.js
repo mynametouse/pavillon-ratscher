@@ -110,11 +110,14 @@ export const STIMMUNG = (() => {
 			// little in from the sides)
 			diffuseColor.rgb *= 1.0 + stE * stD * ( 1.0 / ( 1.0 - 0.72 * stimN.y ) - 1.0 );
 			stD *= 0.93;
-			float stL = stB.x * stB.y * smoothstep( 0.55, 0.85, stO ) * smoothstep( 0.12, 0.3, roughnessFactor ) * step( emissive.r, 0.15 );
+			float stL = stB.x * stB.y * smoothstep( 0.12, 0.3, roughnessFactor ) * step( emissive.r, 0.15 );
 			stL *= 0.9 + 0.2 * sin( stQ.x * 7.3 + 1.7 * sin( stQ.z * 5.1 ) ) * sin( stQ.z * 6.7 + 1.3 * sin( stQ.x * 4.3 ) );
 			#ifdef USE_ALPHATEST
-				// (a dusting on leaves; what lies flat – the sward of a planned meadow – is gone under it: it lay there as grey plates)
-				stL *= mix( 0.62, 1.0, smoothstep( 0.93, 0.99, stO ) );
+				// (a dusting on leaves, in small clumps on steep ones too – a tuft of sedge stood in fresh green in the snow; what lies flat, like the sward of
+				// a planned meadow, is gone under it: it lay there as grey plates)
+				stL *= mix( 0.62 * smoothstep( 0.3, 0.8, stO + 0.3 * sin( stQ.x * 29.0 + stQ.y * 17.0 ) * sin( stQ.z * 31.0 - stQ.y * 13.0 ) ), 1.0, smoothstep( 0.93, 0.99, stO ) );
+			#else
+				stL *= smoothstep( 0.55, 0.85, stO );
 			#endif
 			stO = smoothstep( 0.35, 0.7, stO );
 			float stS = stimN.y * min( 1.0, max( max( stE * ( 0.35 + 0.65 * stO ), stL ) * ( 1.0 - stD ), stO * step( stimN.z, stQ.y ) ) );
