@@ -4490,6 +4490,64 @@ export const GBIDEEN = (() => {
     }
     return r.value;
   }
+  // natur-ideen: a garden of straight pieces (a theme, a wish) in gentle bends – ways, beds, meadows and hedges at the same place, what stands stays. The
+  // straight one is kept where the advisers have more against the bends. q: { site, db, spiel: 0…1 } → the same idea, changed or not
+  function schwinge(idee, q = {}) {
+    const m = quelle ? quelle() || {} : {},
+      site = q.site || m.site,
+      db = q.db || m.db || null;
+    if (!idee || idee.geschwungen || !site || !idee.items.some(it => ['mulchweg', 'kies', 'platten'].includes(it.typ)))
+      return idee;
+    const tun = () => {
+      const werk = (site.doors || []).find(d => d.key === 'werkstatt'),
+        alt = idee.items.map((it, i) => Object.assign({ id: i + 1 }, it)),
+        fehler = L => pruefe({ items: L, pflanzen: idee.pflanzen }, site, db, {}).filter(e => !e.ok).length,
+        vorher = fehler(idee.items);
+      let items = null;
+      // (a bend can bring a bed under a crown: then a calmer one, then a livelier one)
+      for (const spiel of q.spiel === undefined ? [0.5, 0.2, 0.8] : [q.spiel]) {
+        const r = GBNATUR.entwurf(alt, {
+          site,
+          tor: site.gate,
+          ziel: werk ? [werk.ax, werk.ay] : null,
+          tueren: site.doors || [],
+          pflanzen: idee.pflanzen.map(p => {
+            const a = db && db.byId.get(p.id);
+            return { x: p.x, y: p.y, tree: !!a && GPMODEL.isTree(a) };
+          }),
+          k: idee.seed || 1,
+          spiel,
+        });
+        if (!r || !r.dazu.length) return idee;
+        const weg = new Set(r.weg.map(it => it.id)),
+          L = alt
+            .filter(it => !weg.has(it.id))
+            .concat(r.dazu)
+            .map(it => ({ typ: it.typ, x: it.x, y: it.y, az: it.az, o: it.o, st: it.st }));
+        if (fehler(L) <= vorher) {
+          items = L;
+          break;
+        }
+      }
+      if (!items) return idee;
+      let alles = 0,
+        eigen = 0;
+      for (const it of items) {
+        const k = summe(it.typ, it.o);
+        alles += k.alles;
+        eigen += k.eigen;
+      }
+      return Object.assign(idee, {
+        items,
+        kosten: { alles: Math.round(alles / 10) * 10, eigen: Math.round(eigen / 10) * 10 },
+        text: (idee.text || '')
+          .replace('Ein Mulchweg mit Trittplatten führt', 'Ein Mulchweg schwingt')
+          .replace(/Ein (Kiesweg|Plattenweg|Weg) führt/, 'Ein $1 schwingt'),
+        geschwungen: true,
+      });
+    };
+    return rahmen ? rahmen(tun) : tun();
+  }
   // ------------------------------------------------------------- the wish in words -------------------------------------------------------------
   // without AI: German key words (gb_ideen_daten.js WORTE) → themes, things that must be in, pieces; „ohne“, „kein“, „nicht“ in the two
   // words before a thing turn it into „ohne“; „wenig Arbeit“ thins out, „viel“ fills. → { themen, muss, ohne, stuecke, dichte, erkannt }
@@ -4842,6 +4900,7 @@ export const GBIDEEN = (() => {
     berater,
     erzeuge,
     erzeugeLangsam,
+    schwinge, // natur-ideen
     pruefe,
     wert, // garten-umbau (V21u): how much garden an idea makes (weighing its variants)
     skizze: (idee, site, o) => {

@@ -153,3 +153,20 @@ test('the gardens of the eight styles at the real place: a main path for two fro
     assert.equal(namen.size, S.beste.length, S.id + ': ' + [...namen].join(' | '));
   }
 });
+test('an idea by theme swings too: the same things, no straight path left, nothing more for the advisers', () => {
+  for (const [thema, seed] of [
+    ['natur', 13],
+    ['feste', 15],
+  ]) {
+    const g = G.erzeuge({ site: ECHT, db: DB, thema, seed, dichte: 0.6, zeit: 1e9 }),
+      steht = L =>
+        L.filter(it => GBKAT.typ(it.typ) && ['laube', 'sitzplatz', 'pergola', 'kompost'].includes(it.typ)).length,
+      vorher = steht(g.items);
+    assert.deepEqual(rest(g, ECHT), [], thema);
+    G.schwinge(g, { site: ECHT, db: DB });
+    assert.ok(g.geschwungen, thema + ' swings');
+    assert.equal(g.items.filter(it => ['mulchweg', 'kies', 'platten'].includes(it.typ)).length, 0, thema);
+    assert.ok(g.items.some(it => it.typ === 'weg-frei') && steht(g.items) === vorher && g.kosten.alles > 500, thema);
+    assert.deepEqual(rest(g, ECHT), [], thema + ', swinging');
+  }
+});
