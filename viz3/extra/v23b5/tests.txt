@@ -10,3 +10,7 @@ natur_laden:start
 natur_aussen:haus
 natur_aussen:kette
 garten_griff
+natur_verweilen
+farb_buendel
+garten_huelle
+natur_haus2

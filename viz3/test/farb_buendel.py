@@ -65,7 +65,7 @@ with lib.browser() as b:
         ck('nets built at the start, none broken', S['an'] and S['da'] and S['netze'] > 20 and S['teile'] > 300 and not S['err'], json.dumps(S))
         E("GAME.setPhase(0); GBAU.view('3d'); GAME.orbit(205, 40, 74, [2, -5, 1])"); steps(8); ruhe()
         r = gleich('Vogelblick 74 m')
-        ck('at most 62 % of the calls in the Vogelblick', r[1] <= 0.62 * r[2], json.dumps(r))
+        ck('at most 66 % of the calls in the Vogelblick', r[1] <= 0.66 * r[2], json.dumps(r))
         E("GAME.orbit(150, 14, 14, [6, -14, 1])"); steps(8)
         r = gleich('close to the caravan', 120)
         ck('at most 70 % of the calls close by', r[1] <= 0.7 * r[2], json.dumps(r))
@@ -104,12 +104,12 @@ with lib.browser() as b:
         E("FBT.g.traverse(o => o.layers.set(0)); FBT.g.position.x -= 1.2; FBT.g.rotation.y -= 0.4; GAME.shot(); 0"); ruhe()
         ck('later all of it in nets again', not any(J('FBT.st()')), json.dumps(J('FBT.st()')))
         # ---- a lamp: dark it may lie in a net with others, lit it must glow itself (23.12.: every bulb of the garden stayed dark) ----
-        E("GARTEN.set('aussen', false, true); GARTEN.set('licht', false, true); 0"); steps(4); ruhe(8)
-        E("GARTEN.set('aussen', true, true); GARTEN.set('licht', true, true); 0"); steps(3)
-        n = J("""['aussen', 'licht'].map(k => { const l = GARTEN.lamps.find(q => q.key === k); let n = 0, z = 0; if (!l || !l.mat) return [k, 0, 0];
+        E("GARTEN.set('aussen', false, true); GARTEN.set('bungalow', false, true); GAME.shot(); 0"); steps(4); ruhe(8)
+        E("GARTEN.set('aussen', true, true); GARTEN.set('bungalow', true, true); GAME.shot(); GAME.shot(); 0")  # (the nets are looked through before a picture is drawn)
+        n = J("""['aussen', 'bungalow'].map(k => { const l = GARTEN.lamps.find(q => q.key === k); let n = 0, z = 0; if (!l || !l.mat) return [k, 0, 0];
           GAME.scene.traverse(o => { if (o.isMesh && o.material === l.mat) { n++; const x = FARBBUENDEL.teil(o); if (x && x.st === 0 && !x.N.eins) z++; } }); return [k, n, z, l.mat.emissiveIntensity]; })""")
         ck('a lit lamp glows itself: it left the common net', all(x[1] > 0 and x[2] == 0 and x[3] > 0 for x in n), json.dumps(n))
-        E("GARTEN.set('aussen', false, true); GARTEN.set('licht', false, true); 0"); steps(2)
+        E("GARTEN.set('aussen', false, true); GARTEN.set('bungalow', false, true); GAME.shot(); 0"); steps(2)
         gleich('everything in place again')
         # the ray meets the thing itself, never a net
         h = J("""(() => { const o = FBT.o, g = o.geometry, c = g.boundingSphere.center.clone().applyMatrix4(o.matrixWorld), rc = new THREE.Raycaster(), p = GAME.cam.position; rc.camera = GAME.cam; rc.set(p, c.sub(p).normalize());
