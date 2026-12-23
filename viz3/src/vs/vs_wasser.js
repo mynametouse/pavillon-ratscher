@@ -46,7 +46,10 @@ export const VSWASSER = (() => {
       lim: x.lim || { w: [w, w], d: [d, d], h: [h, h] },
       fest: FEST,
       wahl: x.wahl,
-      vs: Object.assign({ gewerk: 'wasser', art, anschl: anschl[id], w: {}, werk: VSWWERK.bau(id) }, x.vs || {}),
+      vs: Object.assign(
+        { gewerk: 'wasser', art, anschl: anschl[id], w: {}, werk: VSWWERK.bau(id), bild: true },
+        x.vs || {}
+      ),
     });
     const L = [
       ding(

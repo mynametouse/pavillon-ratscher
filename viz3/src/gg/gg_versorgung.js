@@ -96,7 +96,7 @@ export const GGVS = (() => {
     lies();
     const t0 = performance.now();
     U.N = graph();
-    U.J = VSKERN.jahr(U.N, U.nutz);
+    U.J = U.N.J = VSKERN.jahr(U.N, U.nutz);
     U.P = VSKERN.pruefe(U.N);
     U.S = null;
     U.ms = performance.now() - t0;
@@ -353,47 +353,58 @@ export const GGVS = (() => {
       neu = new Map(), // art → ids, in the order they were set
       name = (VSSTUFEN.LISTE.find(s => s.id === id) || {}).name;
     const ids = GBAU.mehrere(add => {
+      const wer = new Map(); // a device of the step → its ids in the draft
       for (const d of P.dinge) {
-        const L = d.art === 'modul' ? F.reihe(d) : Array.from({ length: d.n }, () => F.setze(d));
-        neu.set(
-          d.art,
-          L.filter(Boolean).map(q => add({ typ: q.typ, x: q.x, y: q.y, az: q.az, o: q.o || {} }))
-        );
+        let I;
+        if (d.aendern) {
+          const it = GBAU.state.items.find(q => q.id === d.aendern);
+          if (it) it.o = Object.assign({}, it.o, d.o);
+          I = [d.aendern];
+        } else {
+          const L = d.art === 'modul' ? F.reihe(d) : Array.from({ length: d.n }, () => F.setze(d));
+          I = L.filter(Boolean).map(q => add({ typ: q.typ, x: q.x, y: q.y, az: q.az, o: q.o || {} }));
+        }
+        wer.set(d, I);
+        neu.set(d.art, (neu.get(d.art) || []).concat(I));
       }
       // the lines: every one sees the trenches of those before it
       const legen = (netz, von, nach) => {
         const M = graph(),
-          a = anschluss(M, von, netz, false),
-          b = anschluss(M, nach, netz, true);
-        if (!a || !b) return;
-        const l = safe(() => VSKERN.leitung(M, netz, a, b), null);
+          // „strom“: the kind the device itself asks for
+          n =
+            netz === 'strom'
+              ? (
+                  ((M.knoten.get(nach) || {}).anschl || []).find(a => ['ac230', 'dc12', 'dc48'].includes(a.netz)) || {
+                    netz: 'ac230',
+                  }
+                ).netz
+              : netz,
+          a = anschluss(M, von, n, false),
+          b = anschluss(M, nach, n, true);
+        if (!a || !b || von === nach) return;
+        const l = safe(() => VSKERN.leitung(M, n, a, b), null);
         if (l) add(l);
       };
-      const M0 = graph(),
-        alle = art =>
-          art === 'haus'
-            ? [M0.wohnen && M0.wohnen.id]
-            : art === 'werkstatt'
-              ? ['b:werkstatt']
-              : neu.get(art) && neu.get(art).length
-                ? neu.get(art)
-                : [...M0.knoten.values()]
-                    .filter(k => k.art === art && typeof k.id === 'number')
-                    .sort((a, b) => (b.w.kwh || 0) - (a.w.kwh || 0))
-                    .map(k => k.id)
-                    .slice(0, 1);
+      // one end: a device of this step, an id, 'haus', 'werkstatt', or kinds in order of preference ('filter|tank|haus')
+      const ende = e => {
+        if (typeof e === 'number') return e;
+        if (typeof e === 'object') return (wer.get(e) || [])[0];
+        const M = graph();
+        for (const art of e.split('|')) {
+          if (art === 'haus') return M.wohnen && M.wohnen.id;
+          if (art === 'werkstatt') return 'b:werkstatt';
+          const da = [...M.knoten.values()]
+              .filter(q => q.art === art && typeof q.id === 'number' && !(q.w && q.w.tisch))
+              .sort((a, b) => (b.w.kwh || 0) - (a.w.kwh || 0))[0],
+            k = (neu.get(art) || [])[0] || (da && da.id);
+          if (k) return k;
+        }
+        return null;
+      };
       for (const l of P.linien) {
-        const V = alle(l.von).filter(q => q != null),
-          Z = alle(l.nach).filter(q => q != null);
-        if (!V.length || !Z.length) continue;
-        if (l.netz === 'pv') {
-          // a string: from module to module in the row, from the last one of each five to the store
-          for (let i = 0; i < V.length; i += 5) {
-            const R = V.slice(i, i + 5);
-            for (let j = 0; j < R.length - 1; j++) legen('pv', R[j], R[j + 1]);
-            legen('pv', R[R.length - 1], Z[0]);
-          }
-        } else legen(l.netz, V[0], Z[0]);
+        const a = ende(l.von),
+          b = ende(l.nach);
+        if (a != null && b != null) legen(l.netz, a, b);
       }
     });
     U.stufe = id; // it stays open: „Zuschauen“ and „Zeigen“ stand there now
@@ -613,7 +624,7 @@ export const GGVS = (() => {
     U.N = U.N && U.an ? U.N : N;
     let h = '<h5 class="gg-mono">Versorgung</h5>';
     if (T.vs.produkte && T.vs.produkte.length > 1)
-      h += `<div class="gg-vs-pr">${VSPROD.liste(T.vs.produkte)
+      h += `<div class="gg-vs-pr">${VSPROD.liste(T.vs.produkte, T.vs.gewerk)
         .map(
           p =>
             `<button type="button" class="${p.key === o.produkt ? 'on' : ''}" data-vsp="${esc(p.key)}" aria-pressed="${p.key === o.produkt}"><b>${esc(p.name)}</b><small>${VSPROD.KL[p.kl] || ''} · ${eur(p.eur)}</small></button>`

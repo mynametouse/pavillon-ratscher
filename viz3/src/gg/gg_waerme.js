@@ -1,0 +1,605 @@
+// ===================== versorgung waerme: heat to see and to use (GGWAERME) =====================
+// 1. „Wärme“ in the properties of a building (planned or of today): where its heat goes, what insulation changes, a January morning as a curve, the wood a
+//    year takes. Of a stove: what it can do here, the model with its price and source. Of a round stack: how the wood dries. Of an insulation: the wall's
+//    temperatures from inside to outside with the dew point. All numbers from vs/vs_waerme*.js.
+// 2. The stoves of the plan burn: lay wood, light it, put more on (GGFEUER: light, crackle, smoke from the chimney); flames only while it burns.
+// Nothing is computed before a section is shown, nothing runs per frame without a stove in the plan.
+import { GG } from './gg_rahmen.js';
+import { KERN } from '../core/kern.js';
+import { markDirty } from '../core/assets.js';
+import { PLAY } from '../game/play.js';
+import { GBAU } from '../gbau/gb_modus.js';
+import { GB3D } from '../gbau/gb_3d.js';
+import { GBKAT } from '../gbau/gb_katalog.js';
+import { GBINNEN } from '../gbau/gb_innen.js';
+import { GPLAN } from '../gplan/gplan.js';
+import { VSKERN } from '../vs/vs_kern.js';
+import { VSNUTZ } from '../vs/vs_nutzung.js';
+import { VSPROD } from '../vs/vs_produkte.js';
+import { VSWAERME } from '../vs/vs_waerme.js';
+import { VSWHAUS } from '../vs/vs_waerme_haus.js';
+import { VSWHOLZ } from '../vs/vs_waerme_holz.js';
+import { GGFEUER } from './gg_feuer.js';
+export const GGWAERME = (() => {
+  const { esc } = GG,
+    de = (v, n = 0) =>
+      (+v).toLocaleString('de-DE', { minimumFractionDigits: n, maximumFractionDigits: n }).replace('-', '−'),
+    GRUND = { stoff: 'holzfaser', cm: '10', glas: 'zwei' };
+  // how often one is there: the tool „Versorgung“ knows (gg/gg_versorgung.js), else weekends for two
+  const nutzung = () => {
+    const V = window.GGVERSORGUNG || window.GGVERS,
+      n = V && (typeof V.nutzung === 'function' ? V.nutzung() : V.nutzung);
+    return VSNUTZ.ok(n || { wie: 'wochenende', leute: 2 });
+  };
+  const item = id => GBAU.state.items.find(q => q.id === id) || null;
+  const netz = () => {
+    const V = window.GGVERSORGUNG || window.GGVERS;
+    return VSKERN.netz(GBAU.state.items, GPLAN.site(), {
+      heute: V && V.heute ? (typeof V.heute === 'function' ? V.heute() : V.heute) : undefined,
+    });
+  };
+  // the node of what is chosen: a planned house or a building of today
+  const knotenId = s => (s.art === 'bestand' ? 'b:' + s.id : s.id);
+  const istHaus = s => {
+    if (s.art === 'bestand') return VSWHAUS.HEUTE.includes(s.id);
+    const it = s.art === 'bau' && item(s.id),
+      T = it && GBKAT.typ(it.typ);
+    return !!T && T.kind === 'haus';
+  };
+  const geraet = s => {
+    const it = s.art === 'bau' && item(s.id),
+      T = it && GBKAT.typ(it.typ);
+    return T && T.vs && T.vs.gewerk === 'waerme' ? { it, T, o: GBKAT.opts(it.typ, it.o) } : null;
+  };
+  const daemmungIn = (N, id) => [...N.knoten.values()].find(k => k.im === id && k.art === 'daemmung') || null;
+
+  // ---------------- small pictures ----------------
+  // the felt temperature on a January morning: grey as it is without insulation, coloured as it stands now
+  function kurve(L, ziel, ta) {
+    const W = 268,
+      H = 118,
+      x0 = 24,
+      y0 = 96,
+      T1 = 150,
+      x = m => x0 + (m / T1) * (W - x0 - 6),
+      y = t => y0 - ((Math.min(28, t) - -4) / 32) * (y0 - 8),
+      weg = P =>
+        P.filter(p => p[0] <= T1 && p[0] % 3 === 0)
+          .map((p, i) => (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[2]).toFixed(1))
+          .join('');
+    let h = `<svg class="gg-wa-bild" viewBox="0 0 ${W} ${H}" role="img" aria-label="Aufheizen an einem Januarmorgen">`;
+    for (const t of [0, 10, 20])
+      h += `<path class="g" d="M${x0} ${y(t)}H${W - 6}"/><text x="${x0 - 4}" y="${y(t) + 3}" text-anchor="end">${t}°</text>`;
+    for (const m of [0, 60, 120])
+      h += `<text x="${x(m)}" y="${y0 + 14}" text-anchor="${m ? 'middle' : 'start'}">${m ? m / 60 + ' Std.' : 'anzünden'}</text>`;
+    h += `<path class="z" d="M${x0} ${y(ziel)}H${W - 6}"/>`;
+    for (const e of L) h += `<path class="${e.k}" d="${weg(e.A.P)}"/>`;
+    const B = L[L.length - 1];
+    if (B.A.min != null && B.A.min <= T1) h += `<circle class="p" cx="${x(B.A.min)}" cy="${y(ziel)}" r="3.5"/>`;
+    return h + `<text x="${W - 6}" y="${y0 - 5}" text-anchor="end">draußen ${de(ta)} °C</text></svg>`;
+  }
+  // where the heat goes
+  const balken = V =>
+    `<ul class="gg-wa-balken">${V.teile
+      .filter(t => t.anteil > 0.015)
+      .map(
+        t =>
+          `<li><span>${esc(t.name)}</span><i><b style="width:${Math.max(2, t.anteil * 100).toFixed(0)}%"></b></i><em>${de(t.anteil * 100)} %</em></li>`
+      )
+      .join('')}</ul>`;
+  // the wall from inside to outside: layers, the temperature through them, the dew point
+  function wand(w) {
+    const S = VSWHAUS.STOFF[w.stoff],
+      D = [
+        ['Innenschalung', 1.5, 0.13, 's'],
+        ['', w.cm, S.l * 1, 'd'],
+        ['Holzfaserplatte', 2.2, 0.048, 'w'],
+        ['Luft', 3, 0, 'l'],
+        ['Bretter', 2.2, 0.13, 's'],
+      ],
+      W = 268,
+      H = 126,
+      sum = D.reduce((s, e) => s + e[1], 0),
+      k = 168 / sum,
+      ti = 20,
+      ta = -5,
+      R = 0.26 + D.reduce((s, e) => s + (e[2] ? e[1] / 100 / e[2] : 0), 0) - 2.2 / 100 / 0.13,
+      y = t => 90 - ((t - -10) / 34) * 76,
+      tau = VSWHAUS.taupunkt(w).tau;
+    let x = 50,
+      r = 0.13,
+      P = [
+        [6, ti],
+        [44, ti],
+        [50, ti - (25 * 0.13) / R],
+      ],
+      xt = null,
+      h = `<svg class="gg-wa-bild" viewBox="0 0 ${W} ${H}" role="img" aria-label="Temperatur in der Wand">`;
+    for (const e of D) {
+      const b = e[1] * k;
+      h += `<rect class="${e[3]}" x="${x.toFixed(1)}" y="8" width="${b.toFixed(1)}" height="84"/>`;
+      if (e[3] === 'd')
+        h += `<path class="b" d="M${x} 8V92"/><text x="${(x + b / 2).toFixed(1)}" y="106" text-anchor="middle">${esc(S.name)} ${w.cm} cm</text>`;
+      x += b;
+      if (e[3] === 'l') P.push([x, ta]);
+      else if (P[P.length - 1][1] > ta) {
+        r += e[1] / 100 / e[2];
+        P.push([x, Math.max(ta, ti - (25 * r) / R)]);
+      }
+    }
+    P.push([W - 6, ta]);
+    for (let i = 1; i < P.length; i++)
+      if (xt == null && P[i][1] <= tau)
+        xt = P[i - 1][0] + ((P[i][0] - P[i - 1][0]) * (P[i - 1][1] - tau)) / (P[i - 1][1] - P[i][1]);
+    h += `<path class="z" d="M6 ${y(tau).toFixed(1)}H${W - 6}"/><path class="jetzt" d="${P.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + y(p[1]).toFixed(1)).join('')}"/>`;
+    if (xt != null) h += `<circle class="p" cx="${xt.toFixed(1)}" cy="${y(tau).toFixed(1)}" r="3.5"/>`;
+    return (
+      h +
+      `<text x="6" y="${y(ti) - 5}">20°</text><text x="${W - 6}" y="${y(ta) + 13}" text-anchor="end">−5°</text><text x="6" y="${y(tau) + 12}">${de(tau)}° nass</text><text x="6" y="122">Zimmer</text><text x="${W - 6}" y="122" text-anchor="end">draußen</text></svg>`
+    );
+  }
+  function trockenBild(art) {
+    const T = VSWHOLZ.trocken({ art }),
+      R = VSWHOLZ.trocken({ art, spalt: false }),
+      W = 268,
+      H = 108,
+      x = m => 24 + (m / 24) * (W - 30),
+      y = w => 88 - (w / 0.6) * 80,
+      weg = K =>
+        K.filter(e => e[0] <= 24)
+          .map((e, i) => (i ? 'L' : 'M') + x(e[0]).toFixed(1) + ' ' + y(e[1]).toFixed(1))
+          .join('');
+    let h = `<svg class="gg-wa-bild" viewBox="0 0 ${W} ${H}" role="img" aria-label="Trocknen des Holzes">`;
+    for (const w of [0, 0.2, 0.4])
+      h += `<path class="${w === 0.2 ? 'z' : 'g'}" d="M24 ${y(w)}H${W - 6}"/><text x="20" y="${y(w) + 3}" text-anchor="end">${w * 100}</text>`;
+    h += `<path class="alt" d="${weg(R.kurve)}"/><path class="jetzt" d="${weg(T.kurve)}"/>`;
+    if (T.fertig) h += `<circle class="p" cx="${x(T.fertig)}" cy="${y(0.2)}" r="3.5"/>`;
+    h += `<text x="24" y="102">Januar gefällt</text><text x="${x(12)}" y="102" text-anchor="middle">1 Jahr</text><text x="${W - 6}" y="102" text-anchor="end">2 Jahre</text></svg>`;
+    return { h, T, R };
+  }
+
+  // ---------------- the section of a building ----------------
+  const MERK = new Map();
+  function jahrVon(S, Q, nu) {
+    const k = JSON.stringify([S.name, S.warm, S.V, S.teile.map(t => [t.A, t.U]), Q.map(q => [q.kw, q.art]), nu]);
+    if (!MERK.has(k)) {
+      if (MERK.size > 60) MERK.clear();
+      MERK.set(k, VSWAERME.hausjahr(S, Q, nu));
+    }
+    return MERK.get(k);
+  }
+  const rest = (S, id, N) => {
+    const k = N.knoten.get(id);
+    return VSWHAUS.vonKnoten(k, null) || S;
+  };
+  function lage(s) {
+    const N = netz(),
+      id = knotenId(s),
+      S = VSWAERME.haus(N, id);
+    if (!S) return null;
+    const S0 = rest(S, id, N),
+      Q = VSWAERME.quellen(N, id),
+      nu = nutzung(),
+      ofen = Q.find(q => q.kw) || null,
+      gedacht = ofen || { kw: 4, eta: 0.78, kg: 90, art: 'dauer', gedacht: true };
+    return { N, id, S, S0, Q, nu, ofen, gedacht, D: daemmungIn(N, id) };
+  }
+  // a cold January morning: −3 °C outside, inside hardly warmer
+  const TA = -3;
+  const morgen = (S, o) => VSWHAUS.aufheizen(S, o, { ta: TA, t0: 0, ziel: 18, dauer: 180 });
+  const zeit = A => (A.min < 60 ? `${Math.round(A.min)} Minuten` : `${de(A.min / 60, 1)} Stunden`);
+  const satz = (A, womit) =>
+    A.min == null
+      ? `${womit[0].toUpperCase()}${womit.slice(1)} <b>wird es nicht 18 Grad warm</b>`
+      : `<b>${zeit(A)} bis 18 Grad</b> ${womit}`;
+  const ofenDazu = '<button type="button" class="gg-btn sm pri" data-wa="ofen">Ofen hineinstellen</button>';
+  function hausHtml(s) {
+    const L = lage(s);
+    if (!L) return '';
+    const { S, S0, Q, nu, ofen, gedacht, D } = L,
+      V = VSWHAUS.verlust(S),
+      last = VSWHAUS.last(S),
+      wer = `${VSNUTZ.WIE.find(w => w.id === nu.wie).name}, ${nu.leute} ${nu.leute > 1 ? 'Leute' : 'Person'}`,
+      J = jahrVon(S, Q.length ? Q : [gedacht], nu),
+      m = VSWHOLZ.menge(J.kwh, { eta: 1 }),
+      rm = Q.length ? J.rm : m.rm / 0.78;
+    let h = '';
+    if (S.kabine) {
+      h += `<p class="gg-wa-satz">Eine Sauna wird kurz und kräftig geheizt: <b>rund 12 kg Holz</b> für einen Abend. Die 5 cm Dämmung hinter der Schalung ist schon dabei.</p>`;
+      h += `<p class="gg-wa-satz">Im Jahr etwa <b>${de(J.rm, 1)} Raummeter</b> (${esc(wer)}).</p>`;
+      return h;
+    }
+    // --- the morning ---
+    const A = morgen(S, gedacht),
+      A0 = morgen(S0, gedacht),
+      zu = !!D;
+    h += `<div class="gg-mono">Ein Januarmorgen</div><p class="gg-wa-satz">${satz(A, ofen ? `mit ${de(ofen.kw, 1)} kW` : 'mit einem Ofen von 4 kW')}${zu && A0.min !== A.min ? `. Ohne Dämmung: ${A0.min == null ? 'nie' : zeit(A0)}` : ''}.</p>`;
+    h += kurve(
+      zu
+        ? [
+            { k: 'alt', A: A0 },
+            { k: 'jetzt', A },
+          ]
+        : [{ k: 'jetzt', A }],
+      18,
+      TA
+    );
+    if (!ofen) h += `<div class="gg-row">${ofenDazu}</div>`;
+    // --- where it goes ---
+    h += `<div class="gg-mono">Wo die Wärme hingeht</div>${balken(V)}`;
+    h += `<p class="gg-wa-satz">Bei 0 °C draußen braucht es <b>${de((V.h * 20) / 1000, 1)} kW</b>, bei −15 °C ${de(last, 1)} kW.${ofen && last > ofen.kw * 1.1 ? ` Der Ofen hält 20 Grad bis ${de(20 - (ofen.kw * 1000) / V.h)} °C.` : ''}</p>`;
+    // --- insulation ---
+    const w = D ? D.o : null,
+      chip = (cm, t) =>
+        `<button type="button" class="gg-chip sm${(w ? String(w.cm) : '0') === cm ? ' on' : ''}" data-wa="cm" data-v="${cm}">${t}</button>`;
+    h += `<div class="gg-mono">Dämmen</div><div class="gg-row">${chip('0', 'ohne')}${VSWHAUS.DICK.map(c => chip(String(c), c + ' cm')).join('')}</div>`;
+    if (D) {
+      const spar = VSWHAUS.verlust(S0).h / V.h;
+      h += `<div class="gg-row">${['holzfaser', 'hanf', 'zellulose'].map(k => `<button type="button" class="gg-chip sm${w.stoff === k ? ' on' : ''}" data-wa="stoff" data-v="${k}">${esc(VSWHAUS.STOFF[k].name)}</button>`).join('')}</div>`;
+      h += `<p class="gg-wa-satz">Es geht nur noch <b>${bruch(spar)}</b> der Wärme verloren. Material etwa ${de(kosten(D.id))} €.</p>`;
+    }
+    // --- the year ---
+    const wald = VSWHOLZ.wald();
+    h += `<div class="gg-mono">Holz im Jahr</div><p class="gg-wa-satz"><b>${rm < 0.05 ? 'fast keins' : de(rm, 1) + ' Raummeter Fichte'}</b> · ${esc(wer)}${rm > 0.2 ? `, rund ${de(Math.max(2, VSWHOLZ.arbeit(rm).h))} Stunden Arbeit` : ''}. Die Klinge gibt jedes Jahr etwa ${de(wald.rm)} Raummeter Brennholz her, ohne weniger zu werden.</p>`;
+    if (Q.length && J.deckung < 0.96)
+      h += `<p class="gg-note warn"><span>An den kältesten Tagen reicht der Ofen nicht: ${de(J.deckung * 100)} % der Wärme kommen an.</span></p>`;
+    // --- frost ---
+    const Ta = -5,
+      hh = (-S.cwirk / V.h) * Math.log((0 - Ta) / (18 - Ta));
+    h += `<details class="gg-wa-mehr"><summary>Wenn niemand da ist</summary><p>Geht das Feuer bei −5 °C aus, friert es hier drinnen nach etwa <b>${de(hh)} Stunden</b>. Vor der Abfahrt Wasser ablassen: Pumpe, Filter, Boiler, Hähne.</p><p>Ein Akku darf unter 0 °C nicht geladen werden. Eine Kiste mit 5 cm Dämmung hält ihn mit rund ${de(VSWHAUS.frostfrei(1.7, 0.65, -10))} Watt auch bei −10 °C frostfrei. Einfacher: im Winter mit nach Hause nehmen.</p></details>`;
+    if (S.annahme && S.annahme.length)
+      h += `<details class="gg-wa-mehr"><summary>Annahmen</summary><p>${S.annahme.map(esc).join('. ')}.</p><p>Gerechnet nach DIN EN ISO 6946 und DIN EN 12831, Wetter vom Deutschen Wetterdienst.</p></details>`;
+    return h;
+  }
+  const bruch = v =>
+    [
+      'fast alles',
+      'die Hälfte',
+      'ein Drittel',
+      'ein Viertel',
+      'ein Fünftel',
+      'ein Sechstel',
+      'ein Siebtel',
+      'ein Achtel',
+      'ein Neuntel',
+    ][Math.min(9, Math.max(1, Math.round(v))) - 1];
+  function kosten(id) {
+    const it = item(id),
+      B = it && GBAU.built(it);
+    return B && window.GBLISTE ? window.GBLISTE.summe(B).alles : 0;
+  }
+  // ---------------- the furniture round a stove (planned houses) ----------------
+  const FREI = 0.4; // Feuerungsverordnung § 4 (7): 40 cm to what can burn unless the maker says otherwise
+  const abstand = (a, b) => Math.hypot(Math.max(0, a[0] - b[1], b[0] - a[1]), Math.max(0, a[2] - b[3], b[2] - a[3]));
+  // what stands on the floor or hangs low in a house: [{ i, name, r: [x0, x1, y0, y1] }]
+  function moebelVon(hausIt) {
+    const B = GBAU.built(hausIt),
+      I = B && B.innen;
+    if (!I || !I.raum) return { raum: null, L: [] };
+    const L = [];
+    I.liste.forEach((e, i) => {
+      const d = GBINNEN.ding(e.d),
+        h = d && GBINNEN.huelle(e, I.raum);
+      if (h && h[4] < 1.7 && h[5] > 0.05 && d.id !== 'holzkiste') L.push({ i, name: d.name, r: h });
+    });
+    for (const f of I.raum.fest || []) L.push({ i: -1, name: 'Eingebautes', r: f });
+    return { raum: I.raum, L };
+  }
+  // the best place along the walls for a stove w × d: 40 cm to wall and things, not before a door or a window; the front into the room
+  function ofenPlatz(hausIt, w, d) {
+    const { raum: R, L } = moebelVon(hausIt),
+      o = GBKAT.opts(hausIt.typ, hausIt.o),
+      hw = o.w / 2 - 0.09,
+      hd = o.d / 2 - 0.09,
+      t = d / 2 + FREI,
+      q = w / 2 + FREI;
+    let best = null;
+    // [wall, run, turn of the stove against the house, its middle from the run a]
+    for (const [k, lang, dreh, m] of [
+      ['h', hw, 0, a => [a, -hd + t]],
+      ['l', hd, 90, a => [-hw + t, a]],
+      ['r', hd, 270, a => [hw - t, a]],
+    ])
+      for (let a = -lang + q; a <= lang - q + 1e-6; a += 0.1) {
+        const [x, y] = m(a),
+          quer = k !== 'h',
+          r = quer ? [x - d / 2, x + d / 2, y - w / 2, y + w / 2] : [x - w / 2, x + w / 2, y - d / 2, y + d / 2];
+        let g = 0;
+        for (const e of L) g -= Math.max(0, FREI - abstand(r, e.r)) * 3;
+        const T = R && R.tuer;
+        if (T) g -= Math.max(0, 1 - abstand(r, [T.a0, T.a1, hd, hd + 0.1])) * 4;
+        for (const f of (R && R.fenster) || [])
+          if (f.wand === k && a + w / 2 > f.a0 - 0.1 && a - w / 2 < f.a1 + 0.1) g -= 0.6;
+        g -= Math.abs(a) * 0.02;
+        if (!best || g > best.g) best = { g, x, y, dreh };
+      }
+    return best || { x: 0, y: -hd + t, dreh: 0 };
+  }
+  // furniture that stands too near to a stove: [{ i, name, a (m) }]
+  function zuNah(it, o, hausIt) {
+    const r = GB3D.rotOf(hausIt),
+      dx = it.x - r.cx,
+      dy = it.y - r.cy,
+      x = dx * r.c + dy * r.s,
+      y = -dx * r.s + dy * r.c,
+      quer = Math.abs(Math.sin(((it.az - hausIt.az) * Math.PI) / 180)) > 0.7,
+      hx = (quer ? o.d : o.w) / 2,
+      hy = (quer ? o.w : o.d) / 2,
+      R = [x - hx, x + hx, y - hy, y + hy];
+    return moebelVon(hausIt)
+      .L.filter(e => e.i >= 0)
+      .map(e => ({ i: e.i, name: e.name, a: abstand(R, e.r) }))
+      .filter(e => e.a < FREI - 0.02)
+      .sort((p, q) => p.a - q.a);
+  }
+  // an insulation or a stove set into the building by one click
+  function platzIn(s, kind) {
+    const N = netz(),
+      k = N.knoten.get(knotenId(s));
+    if (!k) return null;
+    const f = k.teile[0],
+      it = k.it;
+    // along the back wall (a planned house: its own frame), the stove 60 cm from it, the sample of the wall in the corner
+    if (it) {
+      const hw = k.o.w / 2,
+        hd = k.o.d / 2,
+        O = kind === 'ofen' ? ofenPlatz(it, 0.5, 0.4) : { x: -hw + 0.62, y: -hd + 0.42, dreh: 0 },
+        p = GB3D.toSite(GB3D.rotOf(it), O.x, O.y);
+      return { x: p[0], y: p[1], az: (it.az + O.dreh) % 360 };
+    }
+    const ux = [f[1][0] - f[0][0], f[1][1] - f[0][1]],
+      uy = [f[3][0] - f[0][0], f[3][1] - f[0][1]],
+      q = kind === 'ofen' ? [0.5, 0.78] : [0.8, 0.22],
+      az = (Math.atan2(ux[0], ux[1]) * 180) / Math.PI;
+    return {
+      x: f[0][0] + ux[0] * q[0] + uy[0] * q[1],
+      y: f[0][1] + ux[1] * q[0] + uy[1] * q[1],
+      az: (az + (kind === 'ofen' ? 540 : 360)) % 360,
+    };
+  }
+  function klick(t, s) {
+    const b = t.closest('[data-wa]');
+    if (!b) return;
+    const was = b.dataset.wa,
+      v = b.dataset.v;
+    if (was === 'platz') {
+      // the furniture round the stove goes (one step back brings it again)
+      const G = geraet(s),
+        N0 = netz(),
+        k = G && N0.knoten.get(G.it.id),
+        H = k && k.im ? N0.knoten.get(k.im) : null;
+      if (!H || !H.it) return;
+      const weg_ = new Set(zuNah(G.it, G.o, H.it).map(e => e.i)),
+        L = GBAU.built(H.it).innen.liste.filter((e, i) => !weg_.has(i));
+      GBAU.setOpt(H.it.id, 'moebel', L);
+      return void zurueck(s);
+    }
+    if (was === 'ofen') {
+      const p = platzIn(s, 'ofen'),
+        L = lage(s);
+      if (!p || !L) return;
+      const last = VSWHAUS.last(L.S);
+      GBAU.add('vs-ofen', p.x, p.y, {
+        az: p.az,
+        genau: true,
+        o: { produkt: last < 1.2 ? 'ofen-klein' : 'ofen-stahl' },
+      });
+      return void zurueck(s);
+    }
+    const N = netz(),
+      D = daemmungIn(N, knotenId(s));
+    if (was === 'cm') {
+      if (v === '0') D && GBAU.remove(D.id);
+      else if (D) GBAU.setOpt(D.id, 'cm', v);
+      else {
+        const p = platzIn(s, 'daemmung');
+        if (p) GBAU.add('vs-daemmung', p.x, p.y, { az: p.az, genau: true, o: Object.assign({}, GRUND, { cm: v }) });
+      }
+      return void zurueck(s);
+    }
+    if (was === 'stoff' && D) {
+      GBAU.setOpt(D.id, 'stoff', v);
+      zurueck(s);
+    }
+  }
+  // the building stays chosen, not the thing just set into it
+  function zurueck(s) {
+    GG.waehle(s.art, s.id);
+    GG.neu();
+  }
+
+  // ---------------- the section of a device ----------------
+  function geraetHtml(s) {
+    const G = geraet(s);
+    if (!G) return '';
+    const { it, T, o } = G,
+      N = netz(),
+      k = N.knoten.get(it.id),
+      h0 = k && k.im ? N.knoten.get(k.im) : null,
+      p = o.produkt ? VSPROD.von(o.produkt) : null;
+    let h = '';
+    if (T.vs.art === 'daemmung') {
+      const w = VSWHAUS.warmOk({ stoff: o.stoff, cm: +o.cm, glas: o.glas });
+      h += `<p class="gg-wa-satz">${h0 ? `Gilt für <b>${esc(h0.name)}</b>: ${de(o.aw + o.ad + o.ab)} m² Wand, Dach und Boden.` : 'Stell das Stück in ein Gebäude, dann gilt es für alle Wände, Dach und Boden.'}</p>`;
+      h += `<div class="gg-mono">Durch die Wand</div>${wand(w)}<p class="gg-wa-satz">Am Punkt wird Zimmerluft so kalt, dass sie nass wird (Taupunkt). Darum innen die Dampfbremse: Sie lässt fast keine Feuchte bis dorthin. Außen bleibt die Wand offen, damit sie trocknen kann.</p>`;
+      h += `<p class="gg-wa-satz">${esc(VSWHAUS.STOFF[w.stoff].text)}</p>`;
+    } else if (T.vs.art === 'lager') {
+      const rm = VSWHOLZ.hausen(o.w, o.h),
+        B = trockenBild('fichte');
+      h += `<p class="gg-wa-satz">Fasst etwa <b>${de(rm, 1)} Raummeter</b>. Als trockene Fichte sind das ${de(rm * VSWHOLZ.kwhRm('fichte', 0.18), 0)} kWh, so viel wie ${de((rm * VSWHOLZ.kwhRm('fichte', 0.18)) / 10)} Liter Heizöl.</p>`;
+      h += `<div class="gg-mono">Wasser im Holz, Prozent</div>${B.h}<p class="gg-wa-satz">Gespalten und luftig ist es nach <b>${de(B.T.fertig)} Monaten</b> trocken genug (unter 20 %). Als ganzes Rundholz (graue Linie) dauert es ${de(B.R.fertig)} Monate. Nasses Holz gibt nur halb so viel Wärme und verrußt den Schornstein.</p>`;
+    } else {
+      if (h0 && k.w && k.w.kw) {
+        const S = VSWAERME.haus(N, h0.id),
+          V = S && VSWHAUS.verlust(S);
+        if (S) {
+          const A = morgen(S, k.w);
+          h += `<div class="gg-mono">Hier: ${esc(h0.name)}</div><p class="gg-wa-satz">${satz(A, `an einem Januarmorgen mit ${de(TA)} °C`)}. ${VSWHAUS.last(S) > k.w.kw ? `Er hält 20 Grad, bis es draußen ${de(20 - (k.w.kw * 1000) / V.h)} °C hat.` : 'Er hält 20 Grad auch bei −15 °C.'}</p>${kurve([{ k: 'jetzt', A }], 18, TA)}`;
+          if (k.w.art === 'speicher')
+            h += `<p class="gg-wa-satz">Ein Feuer von 90 Minuten reicht für etwa acht Stunden. Morgens ist es noch warm.</p>`;
+        }
+      } else if (!h0 && !(k && k.w && k.w.draussen))
+        h +=
+          '<p class="gg-wa-satz">In ein Gebäude stellen: Dann bekommt der Ofen Schornstein und Hitzeschutz passend zum Dach.</p>';
+      if (o.zk != null)
+        h += `<p class="gg-wa-satz">Schornstein: Mündung ${de(o.zk, 2)} m über dem Boden, ${de(o.zk - o.zd, 2)} m über der Dachhaut.</p>`;
+    }
+    if (h0 && h0.it && k.w && (k.w.kw || k.w.kwW || k.art === 'boiler')) {
+      const M = zuNah(it, o, h0.it);
+      if (M.length)
+        h += `<p class="gg-note warn"><span>${esc(M[0].name)}: ${M[0].a < 0.02 ? 'steht am Ofen an' : `nur ${de(M[0].a * 100)} cm bis zum Ofen`}. Was brennen kann, bleibt 40 cm weg.</span></p><div class="gg-row"><button type="button" class="gg-btn sm" data-wa="platz">Platz schaffen${M.length > 1 ? ` (${M.length} Dinge)` : ''}</button></div>`;
+    }
+    if (h0 && h0.key && k.w && k.w.kw && !k.heute)
+      h += '<p class="gg-wa-satz">Regal, Vorhang und Stoff 40 cm vom Ofen weg räumen.</p>';
+    if (p)
+      h += `<p class="gg-wa-prod"><b>${esc(p.name)}</b><br>${de(p.eur, p.eur < 30 ? 2 : 0)} €, gesehen am ${esc(p.datum)} · <a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">Quelle</a>${p.offen ? `<br><small>${esc(p.offen)}</small>` : ''}</p>`;
+    // what the check says about this one
+    const W = VSWAERME.pruefe(N).filter(w => w.wo === it.id || (h0 && w.wo === h0.id && T.vs.art === 'daemmung'));
+    if (W.length)
+      h += `<ul class="gb-warns">${W.map(w => `<li class="lv-${w.lv === 2 ? 'warn' : 'hint'}"><details><summary><b>${w.lv === 2 ? 'Warnung' : 'Hinweis'}</b>${esc(w.text)}</summary><small>${esc(w.warum)}</small></details></li>`).join('')}</ul>`;
+    return h;
+  }
+
+  // ---------------- fire in the stoves of the plan ----------------
+  const FEUER = new Map(); // item id → { sig, aid, key }
+  const denke = (t, ms) => {
+    if (PLAY.think) PLAY.think(t, ms);
+  };
+  function flammen(id, an) {
+    const l = GB3D.LIVE.get(id);
+    if (!l) return;
+    const m = GB3D.mat('vsw_flamme', l.B.o);
+    for (const c of l.group.children)
+      if (c.isMesh && c.material === m && c.visible !== an) {
+        c.visible = an;
+        markDirty();
+      }
+  }
+  function weg(id) {
+    const E = FEUER.get(id);
+    if (!E) return;
+    KERN.unact(E.aid);
+    GGFEUER.weg(E.key);
+    FEUER.delete(id);
+  }
+  function melde(it, l) {
+    const f = l.B.extra && l.B.extra.feuer,
+      sig = [it.x, it.y, it.az, l.key].join('|'),
+      E = FEUER.get(it.id);
+    if (!f) return;
+    if (E && E.sig === sig && E.l === l) return;
+    const key = 'vsw:' + it.id,
+      aid = 'gg-waerme:' + it.id,
+      T = GBKAT.typ(it.typ);
+    if (E) KERN.unact(aid);
+    GGFEUER.quelle(key, {
+      id: it.id,
+      art: 'ofen',
+      x: f.x,
+      y: f.y,
+      z: f.z,
+      flue: f.flue,
+      sauna: false,
+      zuber: false,
+      i: -1,
+    });
+    const an = () => {
+      const z = GGFEUER.zustand(key);
+      return !!z && z.brennt;
+    };
+    flammen(it.id, an());
+    KERN.act({
+      id: aid,
+      r: 1.5,
+      prio: 0.02,
+      label: () => {
+        const z = GGFEUER.zustand(key);
+        if (!z || PLAY.seat || !GB3D.LIVE.get(it.id)) return null;
+        return (z.brennt ? 'Holz nachlegen' : z.holz ? 'Feuer anzünden' : 'Holz einlegen') + ' · ' + T.name;
+      },
+      pos: () => {
+        const q = GB3D.LIVE.get(it.id);
+        if (!q) return null;
+        const p = GB3D.toSite(q.r, f.x, f.y);
+        return [p[0], p[1], q.gz + f.z];
+      },
+      run: () => {
+        const z = GGFEUER.zustand(key);
+        if (!z) return;
+        if (z.brennt) {
+          GGFEUER.nachlegen(key);
+          denke('Erst nachlegen, wenn nur noch Glut da ist: ein, zwei Scheite, Luft kurz auf.');
+        } else if (z.holz) {
+          GGFEUER.anzuenden(key);
+          flammen(it.id, true);
+          denke(spruch(it.id));
+        } else {
+          GGFEUER.einlegen(key);
+          denke('Zwei Scheite unten, kreuzweise Anzündholz darauf, obenauf der Anzünder. Luft ganz auf.');
+        }
+      },
+    });
+    FEUER.set(it.id, { sig, aid, key, l });
+  }
+  // what one thinks when it burns: how long until it is warm, from this very building
+  function spruch(id) {
+    const N = netz(),
+      k = N.knoten.get(id),
+      S = k && k.im ? VSWAERME.haus(N, k.im) : null;
+    if (k && k.art === 'boiler') return 'Das Feuer brennt. In etwa 35 Minuten sind hundert Liter Wasser heiß.';
+    if (k && k.w && k.w.draussen) return 'Es faucht im Rohr. Nach zwanzig Minuten ist das Essen fertig.';
+    if (!S || !k.w.kw) return 'Das Feuer brennt. Von oben angezündet raucht es kaum.';
+    const A = morgen(S, k.w);
+    return A.min == null
+      ? 'Das Feuer brennt. An einem Januartag wird es hier trotzdem nicht 18 Grad: Es zieht durch die dünnen Wände.'
+      : `Das Feuer brennt. An einem kalten Januarmorgen dauert es ${zeit(A)}, bis es warm ist.`;
+  }
+  let acc = 0;
+  KERN.tick(dt => {
+    const L = GBAU.state && GBAU.state.items;
+    if (!L || (!FEUER.size && !L.some(it => /^vs-/.test(it.typ)))) return;
+    acc += dt;
+    if (acc < 0.3) return;
+    acc = 0;
+    const da = new Set();
+    for (const it of L) {
+      const l = GB3D.LIVE.get(it.id);
+      if (!l || !l.B.extra || !l.B.extra.feuer) continue;
+      da.add(it.id);
+      melde(it, l);
+      const z = GGFEUER.zustand('vsw:' + it.id);
+      flammen(it.id, !!z && z.brennt);
+    }
+    for (const id of [...FEUER.keys()]) if (!da.has(id)) weg(id);
+  }, 'gg/gg_waerme');
+
+  // ---------------- into the frame ----------------
+  (window.GGQ = window.GGQ || []).push(G => {
+    const sicher = f => s => {
+      try {
+        return f(s);
+      } catch (e) {
+        console.warn('gg/gg_waerme', e);
+        return '';
+      }
+    };
+    G.eigenschaften.teil({
+      id: 'waerme-haus',
+      order: 31,
+      fuer: istHaus,
+      falt: {
+        name: 'Wärme',
+        wert: s => {
+          const L = lage(s);
+          return L ? (L.S.kabine ? 'Sauna' : `${de((VSWHAUS.verlust(L.S).h * 20) / 1000, 1)} kW bei 0 °C`) : '';
+        },
+        offen: false,
+      },
+      html: sicher(hausHtml),
+      klick,
+    });
+    G.eigenschaften.teil({ id: 'waerme-geraet', order: 13, fuer: s => !!geraet(s), html: sicher(geraetHtml), klick });
+  });
+  return { hausHtml, geraetHtml, lage, nutzung, FEUER, morgen, flammen };
+})();
+window.GGWAERME = GGWAERME;

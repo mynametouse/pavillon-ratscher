@@ -336,13 +336,22 @@ export const GBREGELN = (() => {
   const frontDeg = it => (((it.az - 90) % 360) + 360) % 360;
   const dirName = deg => SUN[Math.round(GPSUN.wahr(deg) / 45) % 8];
   const typeOf = it => it.typ || (it.B && it.B.typ);
+  const geraet = it => !!(GBKAT.typ(typeOf(it)) || {}).vs; // natur-waerme: what belongs to the supply (stove, tank, battery)
   function check(items, site, x = {}) {
-    // natur-versorgung: a cable in the ground, a device in a building – vs/vs_kern.js checks them
-    const imBau = it =>
-      [...((site && site.buildings) || []).map(b => b.foot), ...items.filter(q => q.B.facts.geschlossen).map(q => corners(q, wallRect(q.B)))].some(P =>
-        inP([it.x, it.y], P)
+    items = items.filter(it => it.typ !== 'leitung'); // natur-versorgung: a cable in the ground – vs/vs_kern.js checks it
+    // natur-strom: a device of the supply on a roof, at a wall or in a building is where it belongs – vs/vs_kern.js checks it
+    const drinnen = it => {
+      if (!(GBKAT.typ(typeOf(it)) || {}).vs) return false;
+      const v = (it.B.extra && it.B.extra.vs) || {};
+      if (v.oben) return true;
+      const p = [it.x, it.y],
+        im = P => inP(p, P) || Math.min(...P.map((q, i) => segDist(p, q, P[(i + 1) % P.length]))) < 0.4;
+      return (
+        ((site && site.buildings) || []).some(b => im(b.foot)) ||
+        items.some(q => q !== it && q.B.facts.geschlossen && im(corners(q, wallRect(q.B))))
       );
-    items = items.filter(it => it.typ !== 'leitung' && !((GBKAT.typ(it.typ) || {}).vs && imBau(it)));
+    };
+    items = items.filter(it => !drinnen(it));
     const out = [],
       add = (id, lvl, k, text, grund) => out.push({ id, lvl, k, text, grund: grund || '' });
     const closed = items.filter(it => it.B.facts.geschlossen);
@@ -666,6 +675,7 @@ export const GBREGELN = (() => {
       }
       // ---- other buildings ----
       for (const b of (site && site.buildings) || []) {
+        if (geraet(it)) break; // natur-waerme: a device stands in a building on purpose
         // garten-anbau (V20x): a lean-to stands at its house on purpose
         if (o.an && o.an === b.key) continue;
         if (overlap(foot, b.foot))
@@ -698,6 +708,7 @@ export const GBREGELN = (() => {
       }
       for (const other of items) {
         if (other === it || other.id < it.id || other.B.facts.flaeche) continue;
+        if ((geraet(it) && !other.B.facts.klein) || (geraet(other) && !f.klein)) continue; // natur-waerme
         const of = corners(other, wallRect(other.B));
         // garten-anbau (V20x): a lean-to and the planned house it leans on
         if (o.an === 'p:' + other.id || other.B.o.an === 'p:' + it.id) continue;

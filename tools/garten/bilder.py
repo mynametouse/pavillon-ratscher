@@ -55,6 +55,9 @@ MONAT = {'narzisse': 4, 'pfluecksalat': 5, 'erbse': 7, 'lavendel': 7, 'tomate': 
 ENG = {'zucchini': 0.6, 'kuerbis': 0.5}      # set closer in the picture: they are drawn narrower than the room they take in the bed
 
 
+WASSER = {'vs-' + k for k in 'brunnen druck filter tischfilter wassertank erdtank regentank warmwasser dusche spuele toilette zapfstelle regner tropf'.split()}     # natur-wasser
+
+
 def rezept(e):
     """How an entry is set and seen: dreh – the camera stands so many degrees right of the thing's front; el – its elevation;
     fov – vertical field of view; gruppe – so many plants in a loose group; frei – the lawn's grass is taken away round it."""
@@ -84,8 +87,11 @@ def rezept(e):
         return dict(dreh=35, el=24, fov=30)       # the flower meadow: its flowers seen from lower, else they are dots
     if e['fl']:
         return dict(dreh=35, el=40, fov=30)       # areas, pond, paths: from above
-    if e['id'].startswith('vs-') and e['kind'] == 'klein' and (max(e['w'], e['d']) < 2.3 or e['id'] == 'vs-tropf'):
+    if e['id'] in WASSER and (max(e['w'], e['d']) < 2.3 or e['id'] == 'vs-tropf'):
         return dict(dreh=24, el=42 if e['h'] < 0.9 else 30, fov=30, frei=True, nah=True)     # natur-wasser: a tap, a pump, a vessel: the hay round it is taken away, so no box is asked (it starts 40 cm up, higher than many of them)
+    if e['id'].startswith('vs-') and e['h'] < 1.5 or e['id'] == 'vs-puffer':
+        # natur-versorgung: devices are small and slim – the meadow's flowers stood before them
+        return dict(dreh=28, el=30 if e['h'] < 0.8 else 24, fov=(9 if e['h'] < 0.6 else 14) if e['h'] < 0.8 else 30, frei=True)  # (far away with a narrow lens: closer than 3 m the box check moves the camera)
     if e['kind'] == 'klein':
         return dict(dreh=28, el=30 if e['h'] < 0.8 else 24 if e['h'] < 1.6 else 20, fov=30)
     return dict(dreh=28, el=20, fov=30)           # buildings: from the front right, slightly above
@@ -716,7 +722,8 @@ def urteil(R, e, rz):
     if R['mitte'] < 0.3 and R['imRahmen'] < (0.02 if duenn else 0.07):
         bad.append(f"nichts zu sehen (Mitte {R['mitte']}, im Rahmen {R['imRahmen']})")
     # nothing in front of the box that stands in its place
-    if R.get('kasten') is not None and R['kasten'] < 0.965 and not rz.get('nah'):
+    # (natur-waerme: a device with the grass taken away round it is so small that the box's soft edge alone is 6 % of it – looked at, nothing stood there)
+    if R.get('kasten') is not None and R['kasten'] < (0.9 if e.get('id', '').startswith('vs-') and rz.get('frei') else 0.965) and not rz.get('nah'):
         bad.append(f"etwas steht davor (Kasten nur zu {round(R['kasten'] * 100)} % frei)")
     # framed as asked (the fit and the page's camera agree)
     fw, fh = R['fuell']

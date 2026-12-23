@@ -172,7 +172,7 @@ export const VERSORGUNG = (() => {
     for (const T of L) {
       if (T.vs && !T.ok) T.ok = geraetOk(T);
       // a plain example without a product to buy needs no picture of its own in the library (gb_bilder.js)
-      if (T.vs && !T.vs.produkte) T.ohneBild = true;
+      if (T.vs && !T.vs.produkte && !T.vs.bild) T.ohneBild = true; // natur-wasser: bild – it has one all the same
     }
     L.push({
       id: 'leitung',
