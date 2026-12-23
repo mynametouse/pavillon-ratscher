@@ -37,7 +37,7 @@ fertige Garten verdient einen Moment, in dem er sich zeigt.
 
 ## Technik
 - `gg/gg_rundgang_rein.js` (GGRUNDREIN, rein, ohne Seite prüfbar): was für den Film was wert ist (`WERT`, `art`), was zusammensteht (`gruppen`), von wo man es am besten sieht (`stand`: Ringe um den
-  Platz, freie Sicht, nichts vor der Linse, Gesicht des Hauses, Sonnenstand), wie die Kamera geht (`bogen`, `ankommen`, `oben`), welche Stunde (`stunden`, `schoenste`), der ganze Tag (`film`),
+  Platz, freie Sicht, nichts vor der Linse, Gesicht des Hauses, Sonnenstand; `voll`: welcher Teil der Bildbreite von etwas viel Näherem gefüllt ist – Stamm, Busch, Wand neben der Blicklinie), wie die Kamera geht (`bogen`, `ankommen`, `oben`), welche Stunde (`stunden`, `schoenste`), der ganze Tag (`film`),
   das Jahr (`jahr`).
 - `gg/gg_rundgang.js` (GGRUNDGANG) liest Häuser, Bäume, kleine Dinge, Entwurf und Pflanzen, fährt die Kamera über `CAMSET.fn`, leiht sich Uhr, Tag, Wetter, Musik und Ansicht und gibt sie zurück.
   Die Figur geht unsichtbar mit, damit Gras, Tiere, Tropfen und Töne dort entstehen, wo man ist. `body[data-rundgang="1"]` blendet alles außer dem Garten aus. Während des Gangs passt die
@@ -67,7 +67,10 @@ fertige Garten verdient einen Moment, in dem er sich zeigt.
 - **Film:** kostet nur, wenn man ihn sichert; die Seite zeichnet dann jedes Bild einzeln und so langsam wie nötig.
 
 ## Noch offen
-- Auf Falkos Laptop ist nichts davon gemessen: Bildrate im Rundgang, Dauer der Landung, der Film mit H.264 (der Browser der Tests schreibt nur VP9).
+- **Der Film ist im Browser noch nie bis zur fertigen Datei gelaufen** (Stand 23.12., 09:50). Im Lauf 51281405407 begann er zu schreiben und meldete keinen Fehler, dann war die Zeit des Tests um. Der Test lässt
+  ihn jetzt von der Schleife der Seite selbst schreiben. Der Behälter der Datei ist einzeln geprüft (Unit-Test, dazu einmal echtes H.264 mit ffprobe und ffmpeg). Soll der Knopf vorerst weg: in `gg/gg_film.js`
+  `const kann = () => false;`.
+- Auf Falkos Laptop ist nichts davon gemessen: Bildrate im Rundgang, Dauer der Landung, der Film mit H.264 (der Browser der Tests schreibt nur VP9), das Warten auf Shader-Programme (im Test-Browser abgeschaltet).
 - Der Film hat keinen Ton. Die Geräusche entstehen beim Abspielen der Seite in Echtzeit, der Film aber nicht in Echtzeit – das ginge nur in einem zweiten Durchgang.
 - Hohes Gras und Schilf bleiben im Januarschnee grün, das sieht man im Jahr (steht bei `blick`).
 - Hat ein Entwurf abends weder Feuer noch Licht, führt der Abend zum Wohnwagen von heute. Schöner wäre dort ein Vorschlag, eine Laterne hinzustellen.
@@ -83,8 +86,8 @@ fertige Garten verdient einen Moment, in dem er sich zeigt.
 - `viz3/test/unit/natur_erleben.test.mjs`: der Tag und das Jahr für alle zehn fertigen Gärten und den Garten von heute – keine Kamera in Haus oder Krone, nie über den Zaun, höchstens 1,7 m je Sekunde
   zu Fuß, die Stunden in ihrer Reihenfolge; der steilere Weg hinunter; das Licht, in dem man plant.
 - `viz3/test/unit/natur_erleben_film.test.mjs`: die MP4-Datei wird Kasten für Kasten zurückgelesen (einmal auch mit echtem H.264 gegen ffprobe und ffmpeg geprüft).
-- `viz3/test/natur_erleben.py`: `rundgang` (echte Klicks, Bild von jedem Platz, Ende, Zurück, Hierbleiben, Jahr), `mehr` (ein zweiter fertiger Garten, ein Stil-Garten, aus dem Plan heraus gewählt), `film` (schreibt und spielt die
-  Datei ab; der Browser der Tests kann nur VP9, H.264 ist erst auf einem echten Rechner zu sehen), `heute`, `wechsel`, `licht`, `ton` (Pegel an Plan, Vogelblick, Wiese, auf dem Weg
+- `viz3/test/natur_erleben.py`: `rundgang` (echte Klicks, Bild von jedem Platz, Ende, Zurück, Hierbleiben, Jahr), `mehr` (ein zweiter fertiger Garten, ein Stil-Garten, aus dem Plan heraus gewählt), `film` (die Schleife der Seite schreibt
+  die Datei, dann wird sie abgespielt; der Browser der Tests kann nur VP9, H.264 ist erst auf einem echten Rechner zu sehen), `tempo` (erst schlendern, dann gehen), `heute`, `wechsel`, `licht`, `ton` (Pegel an Plan, Vogelblick, Wiese, auf dem Weg
   hinunter), `tag` (Tor am Morgen, Mittag, Abend, Nacht, Regen, Schnee, acht Gäste – Bild und Pegel), `weg` (vom Tor über jeden Weg, bleibt jemand hängen?).
 - Geänderte Erwartungen, weil der Planer jetzt eigenes Licht und Wetter hat: `viz3/test/garten_sonne.py` und `viz3/test/natur_stimmung.py`, jeweils nach „Beenden“ – zurück kommen Stunde und Wetter des
   Spiels, nicht die des Planers.
