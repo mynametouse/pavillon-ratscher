@@ -217,7 +217,7 @@ export const ROBERNTE = (() => {
       [sr * 0.7, 0.17],
       [sr * 0.74, 0.215],
     ];
-    R.put({ art: 'manschette', c: [sx, sy], ringe, n: nk, name: `ernte${o.w}|${o.d}` });
+    R.put({ art: 'manschette', c: [sx, sy], ringe, n: nk, name: `ernte${o.w}|${o.d}`, f: 'guss' });
     F.rohr('seil', Array.from({ length: nk + 1 }, (_, i) => kr(sr * 0.715, h(sx, sy) + 0.17 + 0.006 * sin(i), (i / nk) * 2 * PI)), 0.0036, { biege: 0, seg: 5 }); // prettier-ignore
     // ---- chute and crate ----
     K.phase(3);
