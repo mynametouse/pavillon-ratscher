@@ -238,6 +238,7 @@ gplan/gp_ernte.js          # natur-ernte ripe or not, how much, the basket, dryi
 gplan/gp_kalender.js       # qwen/gartenkalender the garden calendar: per month what to plant, care for, harvest, protect from frost – pure (GPKALENDER)
 gplan/gp_ranke.js           # qwen/ranke-rechnung the shape of the climbing vine: main shoot winding round the support, arms along the grid, side shoots, places of the leaves – pure (GPRANKE)
 gplan/gp_jahre_daten.js     # natur-jahre rates of growth, care, harvest, bloom with their sources – data (GPJDAT)
+gplan/gp_bluete_nah.js      # v26-blick the blossoms of the planned trees and shrubs: simple bunches far away, each plant's own flowers near by (GPBLNAH)
 gplan/gplan_3d.js           # feat/gartenplaner the planned plants in the 3D garden: ez-tree kinds (garden trees, fruit tree, bushes, clumps), instanced, made on first use (GP3D)
 gplan/gplan.js              # feat/gartenplaner the planner: data on demand, panel, plan view hooks, on site, the saved plan pav-gplan-v1 (GPLAN)
 gplan/gplan_game.js         # feat/gartenplaner planting step by step, watering, pruning, harvest in the game – KERN.act, events gplan:* (GPGAME)

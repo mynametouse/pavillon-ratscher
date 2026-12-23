@@ -17,6 +17,7 @@ import { buildTreeKind, thinCards, TREES } from '../garden/trees.js';
 import { rebuildGrids } from '../game/walkable.js';
 import { GPMODEL as M } from './gplan_model.js';
 import { GPBLFORM } from './gp_bluete_form.js';
+import { GPBLNAH } from './gp_bluete_nah.js'; // v26-blick
 export const GP3D = (() => {
   const S = { built: false, G: null, kinds: {}, meshes: {}, ncol: 0, stats: {}, karten: null, kartenCode: null };
   // garten-pflanzen (V20s), natur-stauden: the perennials, herbs, vegetables, bulbs and ground covers of the plan stand as the plants of the planned beds do
@@ -181,12 +182,6 @@ export const GP3D = (() => {
     scene.add(S.G);
     S.dotMat = plain({ roughness: 0.7 });
     S.dotGeo = new THREE.IcosahedronGeometry(1, 1); // (v25-sinn: a berry is round)
-    // v25-sinn: … and a blossom a small bunch of flowers
-    const B = GPBLFORM.strauss();
-    S.blGeo = new THREE.BufferGeometry();
-    S.blGeo.setAttribute('position', new THREE.BufferAttribute(B.pos, 3));
-    S.blGeo.setAttribute('normal', new THREE.BufferAttribute(B.nor, 3));
-    S.blGeo.setAttribute('uv', new THREE.BufferAttribute(B.uv, 2));
     return true;
   }
   // an instanced mesh per slot, made anew with twice the room when more plants are planned
@@ -265,7 +260,7 @@ export const GP3D = (() => {
   }
   const WAHL = new Map(); // natur-jahre
   // blossom or fruit: n dots on leaf cards of the crown (deterministic), in world space through the plant's matrix
-  function dotsOn(out, geo, mat, n, size, hex, seed, flach = 1) {
+  function dotsOn(out, geo, mat, n, size, hex, seed) {
     const C = cards(geo),
       nc = C.length / 3;
     if (!nc) return;
@@ -283,7 +278,7 @@ export const GP3D = (() => {
     for (let i = 0; i < n; i++) {
       const j = Math.floor(W[i * 2] * nc);
       v3.set(C[j * 3], C[j * 3 + 1], C[j * 3 + 2]).applyMatrix4(mat);
-      out.push([v3.x, v3.y, v3.z, size * W[i * 2 + 1], hex, flach]);
+      out.push([v3.x, v3.y, v3.z, size * W[i * 2 + 1], hex]);
     }
   }
   // the plan in 3D. list: [{ p, x, y, age (null: not in the ground in the year shown), seed, vis (the plant stands; default true), picked
@@ -306,7 +301,7 @@ export const GP3D = (() => {
     const month = o.month || 6;
     const byKind = {},
       dots = [],
-      bl = [], // v25-sinn: the blossoms apart from the fruit
+      bl = [], // the plants in bloom: { … L: their bunches } (gplan/gp_bluete_nah.js)
       cols = [],
       potList = [],
       karten = [],
@@ -390,9 +385,10 @@ export const GP3D = (() => {
           EG = !o.flott && !e.pot && window.GGERNTE; // natur-ernte: real fruit, hung on the leaves of this very crown (gg/gg_ernte.js)
         if (EG) EG.sitze(e, cards(K.gpLeaf), m4);
         if (se.bloom && C.bloom) {
-          const F = GPBLFORM.wie(e.p.id, small);
+          const F = GPBLFORM.wie(e.p.id, small),
+            L = [];
           dotsOn(
-            bl,
+            L,
             K.gpLeaf,
             m4,
             Math.round(
@@ -400,9 +396,20 @@ export const GP3D = (() => {
             ), // (natur-jahre)
             F.s,
             C.bloom,
-            e.seed,
-            F.f
+            e.seed
           );
+          bl.push({
+            id: e.p.id,
+            seed: e.seed,
+            hex: C.bloom,
+            x: e.x,
+            y: e.y,
+            z: z0,
+            c: [e.x, z0 + s.h * 0.55, -e.y],
+            r: c.r,
+            f: F.f,
+            L,
+          });
         }
         if (se.fruit && C.fruit && !e.picked && e.age >= M.bearingAge(e.p) && !(EG && EG.zeichnet(e)))
           dotsOn(
@@ -436,8 +443,8 @@ export const GP3D = (() => {
         S.G.add(m);
         return m;
       });
-      L.forEach(([x, y, z, s, hex, f], i) => {
-        m4.compose(v3.set(x, y, z), q.setFromAxisAngle(up, (i * 2.4) % 6.283), sc.set(s, s * f, s));
+      L.forEach(([x, y, z, s, hex], i) => {
+        m4.compose(v3.set(x, y, z), q.setFromAxisAngle(up, (i * 2.4) % 6.283), sc.set(s, s, s));
         dm.setMatrixAt(i, m4);
         dm.setColorAt(i, col.set(hex));
       });
@@ -446,8 +453,7 @@ export const GP3D = (() => {
       done(dm);
     };
     tupfen('dots', dots, S.dotGeo);
-    // (v25-sinn: an umbel is six small bunches – one each while the years run, and in a plan with more than 700 blossoms)
-    tupfen('blueten', o.flott || bl.length > 700 ? bl : bl.flatMap(GPBLFORM.teile), S.blGeo);
+    GPBLNAH.setze(S.G, bl, o); // v26-blick
     const nk = drawKarten(karten, month, o.flott);
     drawKueche(kueche, month, o.flott); // natur-ernte
     const np = drawParts(props, potList);
@@ -455,7 +461,7 @@ export const GP3D = (() => {
     S.stats = {
       trees: nt,
       bushes: nb,
-      dots: dots.length + bl.length,
+      dots: dots.length + bl.reduce((a, b) => a + b.L.length, 0),
       cols: cols.length,
       parts: np,
       pots: potList.length,

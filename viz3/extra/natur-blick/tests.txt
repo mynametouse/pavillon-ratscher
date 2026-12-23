@@ -1,5 +1,9 @@
-# feat/natur-blick (V25): the garden outside looked at like a photographer – own places near and far, by day, in the evening, in the snow (docs/features/v25-blick.md)
-v25_blick:heute
+# feat/natur-blick (V26): what looked like a computer's from near by (docs/features/v25-blick.md): the blossoms of planned trees and shrubs, today's garden, the ready-made ones
+v25_blick:bluete,heute
 v25_blick:gaerten,bauten
-# the moods: snow on ways, wet ground, light in the evening (render/stimmung.js and wetter/wx_boden.js were touched)
+# the insects look for the flowers there (geometry.userData.blueten)
+natur_insekten
+# the planner: its plants, how many shader programs they bring
+gartenplaner
+# snow: what is lower than it lies under it
 natur_stimmung
