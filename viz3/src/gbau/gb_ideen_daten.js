@@ -196,6 +196,7 @@ export const GBIDAT = (() => {
     baumfuss: { name: 'Beete am Fuß der Bäume', typen: [] },
     waldfuss: { name: 'Waldboden unter den Bäumen', typen: [] },
     totholz: { name: 'Totholz', typen: [] },
+    altholz: { name: 'Altes Holz', typen: [] },
   };
   // a type asked for in words → the piece that brings it
   const TYP_STUECK = {

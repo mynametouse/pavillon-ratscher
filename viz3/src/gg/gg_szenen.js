@@ -215,13 +215,27 @@ export const GGSZENEN = (() => {
         geplant,
         wege: (s.paths || []).map(p => p.pts || p).filter(p => Array.isArray(p) && Array.isArray(p[0])),
         bach: s.brook,
+        bruecke: Array.isArray(s.bridge) && s.bridge.length > 2 ? s.bridge : null, // v27-insel
         boden,
         nord: GPSUN.nord,
         sonne: (m, h) => GPSUN.sun(2026, m, 15, h),
+        // v27-insel: which part of a June day the sun does not reach (x, y, z), what stands today and the crowns of dazu counted
+        schatten: (x, y, z, dazu = []) =>
+          GPSUN.shadeShare(x, y, z, [...(UM.werfer = UM.werfer || schattenwerfer(s)), ...dazu], 2026, 6, 21, 40).share,
       },
     };
     return UM.U;
   }
+
+  // v27-insel: what throws shade in the garden, as the planner's adviser takes it (gplan_rules.js)
+  const schattenwerfer = s => [
+    ...(s.buildings || []).filter(b => b.h).map(b => ({ foot: b.foot, h: b.h })),
+    ...(s.trees || []).map(t => ({
+      x: t[0],
+      y: t[1],
+      c: { zb: t[3] * 0.35, zc: t[3] * 0.65, a: t[3] * 0.32, r: t[2] },
+    })),
+  ];
 
   // ---------------------------------------------------------------- the preview ----------------------------------------------------------------
   let G = null, // the group in the scene
