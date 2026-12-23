@@ -388,7 +388,7 @@
         if (da !== jetzt) {
           GG.verlauf.vor();
           await H.ruhe(1);
-          if (H.stand() !== jetzt)
+          if (!H.gleich(H.stand(), jetzt))
             H.fund(
               'zurück und wieder vor ergibt einen anderen Plan',
               'Schritt ' + n + ' (' + a + ')',
