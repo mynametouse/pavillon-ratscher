@@ -8,7 +8,7 @@
 //   INSORTE.halme(ws, x, y, r)     [{ x, y, z, w, art }] tips of stalks at these waters (w: the water's height): a pond's reeds
 //   INSORTE.amWasser(ws, H, x, y, r)   of the plants H the ones beside these waters
 //   INSORTE.dung(x, y, r)          [{ x, y, z, n, r, art, g }] what draws flies (g: how much)
-//   INSORTE.lampen(x, y, r, H)     [{ x, y, z, feuer, hell }] lamps, candles and fires that burn; .innen: those behind the walls H
+//   INSORTE.lampen(x, y, r, H)     [{ x, y, z, feuer, hell, tief }] lamps, candles and fires that burn; .innen: those behind the walls H
 //   INSORTE.schnitt(x, y, z, r)    what is drawn within r of a point, to be asked by rays: { weiter(ms), strahl(…) } (INSREIN.schnitt)
 //   INSORTE.rast(l, schnitt, R)    where a moth may sit down beside the lamp l: one ray, { x, y, z, n } or null
 //   INSORTE.wiese(x, y, r0, r1, R) a random place in grass that is not mown short, or null
@@ -282,6 +282,8 @@ export const INSORTE = (() => {
           z: l.z,
           feuer: /feuer|ofen/i.test(l.key + ' ' + (l.label || '')) ? 1 : 0,
           hell: Math.min(4.5, Math.max(0.4, l.inten || 2)),
+          // (a candle, a lantern on a table or on the ground)
+          tief: l.z - grund(p[0], p[1]) < 1.25 ? 1 : 0,
         });
       } catch (e) {}
     }

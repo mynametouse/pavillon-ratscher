@@ -157,6 +157,24 @@ test('a moth goes round and round the lamp and sits down beside it, on the wall 
   assert.ok(ruht > 60 && male > 2, 'rests: ' + ruht + ' frames, ' + male + ' times');
 });
 
+test('a candle on a table: beside and above it, not through the table', () => {
+  let da = 0,
+    drunter = 0;
+  for (const seed of [3, 8, 13]) {
+    const k = { key: 'kerze', x: 2, y: -2, z: 0.86, hell: 0.8, tief: 1 },
+      W = welt(seed, { lampe: () => k, rast: () => null }),
+      a = neu('motte', 3, -3, 1.4, W.R);
+    for (let i = 0; i < 60 * 40 && !a.weg; i++) {
+      schritt(a, 1 / 60, W);
+      if (a.st !== 'kreist' || Math.hypot(a.x - k.x, a.y - k.y) > 0.6) continue;
+      da++;
+      if (a.z < 0.72) drunter++;
+    }
+  }
+  assert.ok(da > 300, 'it is there: ' + da);
+  assert.ok(drunter < da * 0.03, 'below the table top: ' + drunter + ' of ' + da);
+});
+
 test('glow-worms: the light comes and goes softly, never a flash; the females stay in the grass', () => {
   const W = welt(3);
   for (let n = 0; n < 6; n++) {

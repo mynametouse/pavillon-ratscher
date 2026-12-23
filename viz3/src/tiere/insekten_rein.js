@@ -1731,13 +1731,13 @@ export const INSREIN = (() => {
         16,
         dt
       );
-      // (rather beside and below the lamp than above it: there is a roof, often)
-      if (a.z > L.z + 0.26 && a.vz > 0) a.vz *= -0.4;
+      // (rather beside and below the lamp than above it: there is a roof, often – but a candle stands on a table: beside and above it)
+      if (L.tief ? a.z < L.z - 0.05 && a.vz < 0 && d < 1.1 : a.z > L.z + 0.26 && a.vz > 0) a.vz *= -0.4;
       if (d < 0.07) {
         // it hits the glass and drops
         a.vx = -dx * 0.6;
         a.vy = -dy * 0.6;
-        a.vz = -0.9;
+        a.vz = L.tief ? 0.7 : -0.9;
         a.stoss = (a.stoss || 0) + 1;
       }
       const g = W.boden(a.x, a.y) + 0.05;

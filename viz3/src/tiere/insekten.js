@@ -1364,7 +1364,7 @@ export const INSEKTEN = (() => {
           B.punkt(
             l.x + Math.cos(w) * q * (0.8 + 0.3 * u),
             l.y + Math.sin(w) * q * (0.8 - 0.2 * u),
-            l.z + (0.06 + 0.2 * f) * Math.sin(w * 0.73 + i) + 0.03 * u,
+            l.z + (l.tief ? 0.18 : 0) + (0.06 + 0.2 * f) * Math.sin(w * 0.73 + i) + 0.03 * u,
             0.003,
             FARBE.zuckmuecke,
             -Math.sin(w) * 0.012,
