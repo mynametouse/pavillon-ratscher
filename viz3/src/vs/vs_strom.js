@@ -612,6 +612,12 @@ export const VSTROM = (() => {
       R.ernte += direkt + Math.max(0, lade);
       R.bedarf += b;
       R.gedeckt += i.kwh || i.wp || i.wasser || i.wind.length ? direkt + hol : 0;
+      // natur-versorgung: where it is missing, for the play of a day: [{ orte, kwh }]
+      const offen = b - (i.kwh || i.wp || i.wasser || i.wind.length ? direkt + hol : 0);
+      if (offen > 1e-4) {
+        const orte = x.lasten.concat(x.extra).filter(l => i.ids.has(l.ort) && l.wh > 0);
+        (R.fehlt = R.fehlt || []).push({ orte: [...new Set(orte.map(l => l.ort))], kwh: offen });
+      }
       R.akku += i.voll;
     }
     // loads no island reaches

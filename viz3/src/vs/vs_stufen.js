@@ -143,9 +143,16 @@ export const VSSTUFEN = (() => {
       vorher: [],
       ab: 1,
       da: Q => anteil(ja(Q.arten.has('toilette')), ja(Q.arten.has('klaer'))),
-      dinge: Q => [
+      dinge: (Q, G) => [
         !Q.arten.has('toilette') && ['wasser', 'toilette', 'garten', 1],
-        !Q.arten.has('klaer') && ['wasser', 'klaer', 'garten', 1],
+        // (two square metres of reeds a head)
+        !Q.arten.has('klaer') && [
+          'wasser',
+          'klaer',
+          'garten',
+          1,
+          { o: { w: 3, d: Math.max(1.6, Math.ceil(((G.leute * 2.1) / 3) * 10) / 10) } },
+        ],
       ],
       linien: Q => (Q.arten.has('klaer') ? [] : [['ab', 'dusche|haus', 'klaer']]),
     },
@@ -258,6 +265,7 @@ export const VSSTUFEN = (() => {
         sommer: { wp: s[0], kwh: s[1] * 0.95 },
         winter: { wp: Math.max(w[0], s[0]), kwh: Math.max(w[1], s[1]) * 0.95 },
         trink: Math.max(10, nu.leute * 5),
+        leute: nu.leute,
       };
     if (MERK.size > 40) MERK.clear();
     MERK.set(key, G);
@@ -502,7 +510,7 @@ export const VSSTUFEN = (() => {
       if (!T) continue;
       const o = {};
       for (const [k, v] of Object.entries(x.o || {}))
-        if ((T.wahl || []).some(w => w.k === k && w.opt.some(q => q.id === v))) o[k] = v;
+        if (typeof v === 'number' || (T.wahl || []).some(w => w.k === k && w.opt.some(q => q.id === v))) o[k] = v;
       if (x.steil && T.vs.zahl && T.vs.zahl.neig && !(T.wahl || []).some(w => w.k === 'winkel'))
         o.neig = Math.min(65, T.vs.zahl.neig[1]);
       if (!feld || !x.ziel) {

@@ -41,9 +41,9 @@ body[data-ggvs="1"] #ggbib,body[data-ggvs="1"] .gg-griff-schnell{display:none!im
 .gg-vs-h>summary::before{content:"";position:absolute;left:2px;top:9px;width:5px;height:5px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(-45deg)}
 .gg-vs-h[open]>summary::before{transform:rotate(45deg);top:8px}
 .gg-vs-h>p{padding:0 0 5px 15px;color:var(--muted)}
-.gg-vs-h.lv1,.gg-vs-h.lv2{padding:2px 9px;background:var(--gg-warnbg);color:var(--gg-warnfg)}
+.gg-vs-h.lv1,.gg-vs-h.lv2{padding:2px 9px;background:var(--plate)}
 .gg-vs-h.lv2{background:var(--gg-badbg);color:var(--gg-badfg)}
-.gg-vs-h.lv1>p,.gg-vs-h.lv2>p{color:inherit}
+.gg-vs-h.lv2>p{color:inherit}
 .gg-vs-l>.gg-vs-h{margin-top:7px}
 .gg-vs-tagk{height:38px;border-color:var(--larch);white-space:normal}
 .gg-vs-kopf{display:flex;align-items:baseline;justify-content:space-between;margin-top:4px}

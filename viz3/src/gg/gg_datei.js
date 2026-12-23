@@ -32,7 +32,7 @@ export const GGDATEI = (() => {
     return {
       k,
       name: GBAU.draftName(k) || '',
-      items: (d.items || []).map(it => ({ typ: it.typ, x: it.x, y: it.y, az: it.az, o: kopie(it.o || {}) })),
+      items: (d.items || []).map(it => ({ id: it.id, typ: it.typ, x: it.x, y: it.y, az: it.az, o: kopie(it.o || {}) })),
       pflanzen: (d.pfl || []).map(q => ({ id: q.id, x: q.x, y: q.y, jahr: q.jahr | 0 })),
       best: kopie(d.best || {}),
     };
@@ -94,6 +94,7 @@ export const GGDATEI = (() => {
         items: (Array.isArray(e.items) ? e.items : [])
           .filter(q => q && GBKAT.typ(q.typ) && fin(q.x) && fin(q.y) && Math.abs(q.x) < 400 && Math.abs(q.y) < 400)
           .map(q => ({
+            id: q.id, // (natur-versorgung: a line names the things at its ends)
             typ: q.typ,
             x: q.x,
             y: q.y,
