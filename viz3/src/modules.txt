@@ -278,6 +278,8 @@ gg/gg_sonne.js              # feat/garten-sonne the sun map in the plan and the 
 vs/vs_strom_sonne.js        # natur-strom what modules harvest at a place with the shade of the garden, roofs read from a model, the best places – pure (VSSONNE)
 vs/vs_strom_orte.js         # natur-strom … in this garden: roofs, walls, open ground; modules lie down on the roof they are drawn to (VSORTE)
 vs/vs_strom_ui.js           # natur-strom … shown: the meter, the wiring, the year, the best places in the properties (VSSUI)
+vs/vs_strom_leben_rein.js   # natur-strom … how the mower drives – pure, imports nothing (VSMAEH)
+vs/vs_strom_leben.js        # natur-strom … alive: the wheels turn, the mower goes out by day and home to its station, garden lamps come on at dusk (VSLEBEN)
 # feat/garten-zonen: the place finder below this line
 gbau/gb_zonen.js            # feat/garten-zonen where a thing fits: the adviser asked cell by cell, two layers, coarse first – pure (GBZONEN)
 gg/gg_zonen.js              # feat/garten-zonen the place finder: the field under the plan's outlines and draped over the terrain, follows the mode (GGZONEN)

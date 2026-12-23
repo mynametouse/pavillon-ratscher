@@ -66,7 +66,7 @@ export const GBBUENDEL = (() => {
   function kandidat(c, id) {
     if (!c.isMesh || c.isInstancedMesh || c.isSkinnedMesh || c.isBatchedMesh) return false;
     const u = c.userData;
-    if (!(u.gbau === id || u.echt)) return false;
+    if (!(u.gbau === id || u.echt) || u.vsb) return false; // (vsb: natur-strom – a wheel, a mower: it moves)
     const m = c.material;
     return !!m && !Array.isArray(m) && c.frustumCulled !== false && !!c.geometry;
   }

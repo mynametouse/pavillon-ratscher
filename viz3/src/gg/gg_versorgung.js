@@ -325,6 +325,7 @@ export const GGVS = (() => {
       `<section class="gg-vs-leit" style="--c:${T.farbe}"><header><i></i><b>${esc(T.name)}</b><button type="button" class="gg-sq sm" data-leit="zu" title="Schließen" aria-label="Schließen">×</button></header>` +
       `<p>${esc(F.von)} → ${esc(F.nach)}</p><p>${esc(F.text)}</p><p class="gg-leise">${esc(F.lage)}</p>` +
       `<div class="gg-row">${T.q.map(q => `<button type="button" class="gg-chip sm${q === e.q ? ' on' : ''}" data-q="${q}">${String(q).replace('.', ',')}${T.einheit === 'DN' ? ' mm' : ' mm²'}</button>`).join('')}</div>` +
+      (window.VSSUI ? window.VSSUI.messwerte(U.N, e.id) : '') + // natur-strom: what a meter shows there, what happens when the wire is too thin
       `<div class="gg-row">${e.weg === 'erde' && window.GGSCHAU ? '<button type="button" class="gg-btn sm acc" data-leit="schau">Zuschauen</button>' : ''}<button type="button" class="gg-btn sm" data-leit="neu">Weg neu suchen</button><button type="button" class="gg-btn sm" data-leit="weg">Entfernen</button></div></section>`
     );
   }
@@ -424,6 +425,7 @@ export const GGVS = (() => {
       for (const art of e.split('|')) {
         if (art === 'haus') return M.wohnen && M.wohnen.id;
         if (art === 'werkstatt') return 'b:werkstatt';
+        if (art.startsWith('b:')) return M.knoten.has(art) ? art : null;
         const da = [...M.knoten.values()]
             .filter(q => q.art === art && typeof q.id === 'number' && !(q.w && q.w.tisch))
             .sort((a, b) => (b.w.kwh || 0) - (a.w.kwh || 0))[0],

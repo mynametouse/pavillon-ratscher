@@ -19,6 +19,17 @@ export const VSSBAU = (() => {
   function kabel(K, P, r = 0.006, m = 'sack') {
     for (let i = 0; i < P.length - 1; i++) K.stab(m, P[i], P[i + 1], [2 * r, 2 * r], { rund: 6, cast: false });
   }
+  // what moves gets a mesh of its own: its material key is 'vsb:<name>:<material>' (gbau/gb_3d.js, vs/vs_strom_leben.js turns it)
+  const beweglich = (K, name) => {
+    const n = m => `vsb:${name}:${m}`;
+    return Object.assign({}, K, {
+      box: (m, ...r) => K.box(n(m), ...r),
+      prism: (m, ...r) => K.prism(n(m), ...r),
+      pipe: (m, ...r) => K.pipe(n(m), ...r),
+      ball: (m, ...r) => K.ball(n(m), ...r),
+      stab: (m, ...r) => K.stab(n(m), ...r),
+    });
+  };
   // a wire that hangs: from a to b through a sagging bow
   const bogen = (a, b, h, n = 6) =>
     Array.from({ length: n + 1 }, (_, i) => {
@@ -871,6 +882,7 @@ export const VSSBAU = (() => {
   // ---------------------------------------------------------------- wind ----------------------------------------------------------------
   // a small wheel on a guyed mast of steel tube; three carved blades, a tail that turns it into the wind
   function windrad(K, o, W) {
+    const D = beweglich(K, 'fluegel');
     const H = +o.mast || 6,
       r = W.d / 2,
       wd = [sin(0.5), cos(0.5)], // it looks a little off the axis, as the wind had it
@@ -902,8 +914,8 @@ export const VSSBAU = (() => {
     const z = H + 0.1;
     K.pipe('vs_weiss', 'z', [0, 0, H + 0.03], 0.1, 0.035);
     K.stab('vs_weiss', at(-0.16, 0, z), at(0.17, 0, z), [0.13, 0.13], { rund: 16 });
-    K.stab('vs_weiss', at(0.17, 0, z), at(0.23, 0, z), [0.1, 0.1], { rund: 16 });
-    K.ball('vs_weiss', at(0.23, 0, z), 0.05, 1, 2);
+    D.stab('vs_weiss', at(0.17, 0, z), at(0.23, 0, z), [0.1, 0.1], { rund: 16 });
+    D.ball('vs_weiss', at(0.23, 0, z), 0.05, 1, 2);
     K.stab('stahl', at(-0.16, 0, z), at(-0.75, 0, z + 0.05), [0.022, 0.022], { rund: 8 });
     K.stab('vs_weiss', at(-0.66, 0, z + 0.05), at(-0.98, 0, z + 0.09), [0.006, 0.26]);
     for (let i = 0; i < 3; i++) {
@@ -922,7 +934,7 @@ export const VSSBAU = (() => {
             wd[1] * cos(tw) + wd[0] * -sin(a) * sin(tw),
             cos(a) * sin(tw),
           ];
-        K.stab('vs_weiss', P(p), P(q + 0.004), [b, 0.011], { n: nn });
+        D.stab('vs_weiss', P(p), P(q + 0.004), [b, 0.011], { n: nn });
       }
     }
     kabel(
@@ -936,11 +948,12 @@ export const VSSBAU = (() => {
       'sack'
     );
     K.col(-0.09, 0.09, -0.09, 0.09, 0, H);
-    return { top: H + 0.1 + r, b: 0.6, t: 0.6 };
+    return { dreh: { fluegel: { um: at(0.2, 0, z), achse: [wd[0], wd[1], 0] } }, top: H + 0.1 + r, b: 0.6, t: 0.6 };
   }
   // ---------------------------------------------------------------- the water wheel ----------------------------------------------------------------
   // undershot, larch on a steel axle, between two trestles over the brook; the box with gear and generator stands dry on one side
   function wasserrad(K, o) {
+    const D = beweglich(K, 'rad');
     const d = +o.rad || 1.2,
       r = d / 2,
       b = 0.42,
@@ -958,8 +971,8 @@ export const VSSBAU = (() => {
     }
     K.phase(2);
     K.teil('Welle');
-    K.stab('stahl', [0, -w / 2 - 0.1, za], [0, w / 2 + 0.26, za], [0.036, 0.036], { rund: 12 });
-    K.stab('eiche', [0, -b / 2 - 0.02, za], [0, b / 2 + 0.02, za], [0.13, 0.13], { rund: 12 });
+    D.stab('stahl', [0, -w / 2 - 0.1, za], [0, w / 2 + 0.26, za], [0.036, 0.036], { rund: 12 });
+    D.stab('eiche', [0, -b / 2 - 0.02, za], [0, b / 2 + 0.02, za], [0.13, 0.13], { rund: 12 });
     K.teil('Rad');
     for (let i = 0; i < n; i++) {
       const a = ((i + 0.3) / n) * 2 * Math.PI,
@@ -967,14 +980,14 @@ export const VSSBAU = (() => {
         P = (q, ang, y) => [cos(ang) * q, y, za + sin(ang) * q];
       for (const s of [-1, 1]) {
         const y = s * (b / 2);
-        if (i % 2 === 0) K.stab('moebel', P(0.05, a, y), P(r - 0.05, a, y), [0.03, 0.055], { n: [-sin(a), 0, cos(a)] });
-        K.stab('moebel', P(r - 0.085, a, y), P(r - 0.085, a2, y), [0.03, 0.06], {
+        if (i % 2 === 0) D.stab('moebel', P(0.05, a, y), P(r - 0.05, a, y), [0.03, 0.055], { n: [-sin(a), 0, cos(a)] });
+        D.stab('moebel', P(r - 0.085, a, y), P(r - 0.085, a2, y), [0.03, 0.06], {
           n: [cos((a + a2) / 2), 0, sin((a + a2) / 2)],
         });
       }
       // the paddle: a board across, standing on the rim
       const m = P(r - 0.07, a, 0);
-      K.stab('moebel', [m[0], -b / 2 - 0.015, m[2]], [m[0], b / 2 + 0.015, m[2]], [0.022, 0.15], {
+      D.stab('moebel', [m[0], -b / 2 - 0.015, m[2]], [m[0], b / 2 + 0.015, m[2]], [0.022, 0.15], {
         n: [cos(a), 0, sin(a)],
       });
     }
@@ -994,10 +1007,11 @@ export const VSSBAU = (() => {
       'sack'
     );
     K.col(-0.5, 0.5, -w / 2 - 0.1, w / 2 + 0.42, -0.3, za + r);
-    return { top: Math.max(za + r, 1.16), b: d, t: 1.6 };
+    return { dreh: { rad: { um: [0, 0, za], achse: [0, 1, 0] } }, top: Math.max(za + r, 1.16), b: d, t: 1.6 };
   }
   // ---------------------------------------------------------------- the mower at its station ----------------------------------------------------------------
   function maeher(K, o) {
+    const D = beweglich(K, 'maeher');
     K.phase(1);
     K.teil('Ladestation');
     // a flat plate pegged to the lawn, the charging tower behind, a small roof
@@ -1043,16 +1057,16 @@ export const VSSBAU = (() => {
       [0.27, 0.06],
       [-0.13, 0.055],
     ];
-    K.prism('vs_grau', 'x', -0.15, 0.15, S);
+    D.prism('vs_grau', 'x', -0.15, 0.15, S);
     for (const s of [-1, 1])
-      K.prism(
+      D.prism(
         'vs_dunkel',
         'x',
         s > 0 ? 0.15 : -0.185,
         s > 0 ? 0.185 : -0.15,
         S.map(([y, z]) => [y * 0.93, 0.06 + (z - 0.06) * 0.84])
       );
-    K.prism('vs_dunkel', 'x', -0.1, 0.1, [
+    D.prism('vs_dunkel', 'x', -0.1, 0.1, [
       [-0.1, 0.236],
       [0.05, 0.249],
       [0.17, 0.228],
@@ -1060,13 +1074,13 @@ export const VSSBAU = (() => {
       [0.05, 0.256],
       [-0.1, 0.243],
     ]);
-    K.pipe('tomate', 'z', [0, -0.03, 0.258], 0.02, 0.026, { cap: true });
+    D.pipe('tomate', 'z', [0, -0.03, 0.258], 0.02, 0.026, { cap: true });
     for (const s of [-1, 1]) {
-      K.pipe('reifen', 'x', [s * 0.205, -0.07, 0.105], 0.045, 0.1, { cap: true, seg: 22 });
-      K.pipe('vs_grau', 'x', [s * 0.23, -0.07, 0.105], 0.004, 0.055, { cap: true, seg: 16 });
+      D.pipe('reifen', 'x', [s * 0.205, -0.07, 0.105], 0.045, 0.1, { cap: true, seg: 22 });
+      D.pipe('vs_grau', 'x', [s * 0.23, -0.07, 0.105], 0.004, 0.055, { cap: true, seg: 16 });
       for (let i = 0; i < 14; i++) {
         const a = (i / 14) * 2 * Math.PI;
-        K.stab(
+        D.stab(
           'reifen',
           [s * 0.183, -0.07 + cos(a) * 0.1, 0.105 + sin(a) * 0.1],
           [s * 0.227, -0.07 + cos(a + 0.12) * 0.1, 0.105 + sin(a + 0.12) * 0.1],
@@ -1075,7 +1089,7 @@ export const VSSBAU = (() => {
         );
       }
     }
-    K.pipe('reifen', 'x', [0, 0.24, 0.045], 0.03, 0.04, { cap: true, seg: 14 });
+    D.pipe('reifen', 'x', [0, 0.24, 0.045], 0.03, 0.04, { cap: true, seg: 14 });
     K.col(-0.25, 0.25, -0.38, 0.34, 0, 0.28);
     return { top: 0.31, b: 0.6, t: 0.8 };
   }
