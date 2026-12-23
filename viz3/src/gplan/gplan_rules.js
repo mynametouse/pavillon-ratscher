@@ -541,7 +541,8 @@ export const GPRULES = (() => {
       out.push(
         'Ernte: ' +
           M.monthRange(p.ernte.monate) +
-          (p.ernte.kg_jahr ? ', etwa ' + p.ernte.kg_jahr[0] + '–' + p.ernte.kg_jahr[1] + ' kg im Jahr' : '') +
+          // v27-wissen: small yields are parts of a kilo – with a comma
+          (p.ernte.kg_jahr ? ', etwa ' + p.ernte.kg_jahr.join('–').replace(/\./g, ',') + ' kg im Jahr' : '') +
           (p.ernte.text ? ' – ' + p.ernte.text : '') +
           '.'
       );

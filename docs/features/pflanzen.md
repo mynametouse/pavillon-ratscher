@@ -8,7 +8,7 @@ Bach (~375 m), Auenlehm (pH geschätzt ~6), Spätfrostlage, Wühlmäuse, Ziegen 
 
 | Datei (`viz3/extra/pflanzen/dist/gartenplaner/`) | Inhalt |
 |---|---|
-| `pflanzen.json` | 109 Arten und Sorten in allen Schichten: Baum 29, Kleinbaum 13, Strauch 26, Kraut 26, Boden 6, Wurzel 5, Kletter 4 – mit Größe, Wuchs, Licht, Boden, Frosthärte, Blüte und Spätfrostrisiko, Funktionen, Befruchtern, Nachbarn, Ernte, Pflege, Schutz beim Pflanzen, Grenzabstand-Kategorie, Bezug Kammbach, Farben für die Zeichnung und 1–4 Quellen je Pflanze (135 Quellen) |
+| `pflanzen.json` | 137 Arten und Sorten in allen Schichten: Baum 29, Kleinbaum 13, Strauch 26, Kraut 45, Boden 12, Wurzel 8, Kletter 4 – mit Größe, Wuchs, Licht, Boden, Frosthärte, Blüte und Spätfrostrisiko, Funktionen, Befruchtern, Nachbarn, Ernte, Pflege, Schutz beim Pflanzen, Grenzabstand-Kategorie, Bezug Kammbach, Farben für die Zeichnung und 1–4 Quellen je Pflanze (135 Quellen) |
 | `regeln.json` | 19 Grenzabstand-Kategorien nach dem Thüringer Nachbarrechtsgesetz (§ 44 Nr. 1–7, § 45 Abs. 1 Nr. 1–4, § 50; Kräuter und Stauden ohne Abstand), Messregel (§ 47) und 30 Fakten mit Beleg: Ausnahmen und Fristen (§§ 46, 48, 49, 51–53 ThürNRG, § 39 BNatSchG, § 910 BGB) sowie Ratschläge zu Klima, Spätfrost, Staunässe, Wühlmäusen, Juglon, Befruchtung, Unterlagen, Ziegen, Bodenprobe und Waldgarten-Abständen |
 | `gilden.json` | 5 Gilden: Apfel (Rebella), Zwetsche, Wildobst-Hecke an der Ostgrenze, nasse Stelle am Bach (Schwarzerle), warme Südwand am Pavillon (Quitte, Wein, Kiwibeere) |
 
@@ -74,6 +74,24 @@ berichtigt (u. a. Quitte als Unterlage für Pflaumen, Brombeere mit 1 m statt 0,
 - **Im Kübel statt im Auenlehm**: Rosmarin, Kulturheidelbeere; Thymian und Lavendel nur auf abgemagertem Boden.
 - **Darstellung**: Gemüse, Kräuter und Stauden als Zeichnungen aus dem Beet-Atlas (`KARTE` in `gplan/gplan_3d.js`), teils mit der ähnlichsten vorhandenen
   Zeichnung (Mangold wie Rhabarber, Minze und Salbei wie Katzenminze). Schwach: Liebstöckel ist zu klein, Grünkohl sieht wie ein Kohlkopf aus.
+
+## Dritte Runde, 23.12.2026 (28 Arten für den Waldgarten)
+
+Mehrjähriges Gemüse, Wurzeln, Kräuter und Bodendecker, die satt machen oder den anderen helfen: Ewiger Kohl, Guter Heinrich, Topinambur, Meerrettich, Pastinake,
+Dicke Bohne, Feuerbohne, Winterhecken- und Etagenzwiebel, Sauerampfer, Süßdolde, Knoblauchsrauke, Brennnessel, Giersch, Pimpinelle, Kümmel, Mädesüß, Rotklee, Zaunwicke,
+Süßlupine, Gundermann, Weiße Taubnessel, Taglilie, Funkie, Große Fetthenne, Lungenkraut, Hohe Schlüsselblume, Straußenfarn. Was sie einander geben und nehmen, steht in
+`viz3/extra/waldgarten/dist/gartenplaner/waldgarten.json`.
+
+- **Ernte**: 55 Gehölze haben jetzt eine Menge in `ernte.kg_jahr`, dieselbe wie in `waldgarten.json` (Test `v27_wissen`). Sauerkirsche, Himbeeren, Erbsenstrauch und
+  Goldjohannisbeere tragen weniger als vorher gerechnet, Stachelbeere und Rote Johannisbeere etwas mehr.
+  Zwiebel, Möhre, Lauch, Mangold und Pflücksalat standen viel zu hoch (eine Zwiebel zählte 350 g, das wären 15 kg je Quadratmeter) und liegen jetzt bei rund vier Kilo je Quadratmeter.
+- **Belegt** (gelesen): Pastinake, Topinambur, Guter Heinrich, Brennnessel, Giersch, Ewiger Kohl, Dicke Bohne, Straußenfarn, was an den Stauden essbar ist. Der Rest ist Gartenpraxis; Seiten,
+  die nur zum Nachschlagen genannt sind, tragen das in `hinweis`.
+- **Giftig oder leicht zu verwechseln** steht im Text der Pflanze: Straußenfarn und Bohnen nie roh, Süßdolde, Kümmel und Giersch nur selbst gesät (Schierling), Sauerampfer
+  (Aronstab), Taglilien nicht bei Katzen. Der Giersch ist nur dabei, weil er oft schon da ist: nicht pflanzen.
+- **Absichtlich nicht dabei**: Spargel (mag keinen nassen Lehm), Esskastanie (Tintenkrankheit auf nassem Boden), Ölweide (die Goumi leistet dasselbe). Zierquitte, Mahonie,
+  Hopfen, Efeu und Krokus stehen schon in `waldgarten.json`; hier fehlt ihnen noch das Kartenbild.
+- **Darstellung**: mit dem ähnlichsten vorhandenen Modell (Topinambur wie Sonnenblume, Meerrettich wie Rhabarber). Süßdolde, Giersch, Kümmel und Mädesüß teilen sich eins.
 
 ## Was Falko prüfen sollte
 
