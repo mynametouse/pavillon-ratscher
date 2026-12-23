@@ -18,7 +18,7 @@ was es kostet.
 - **Anreisen:** mit dem Auto, dem Rad oder zu Fuß den Weg am Bach entlang; sie parken hintereinander am Rand (3,05 m bleiben frei), steigen aus, holen
   Salat, Kuchen, Getränkekiste, Zelt heraus und gehen über die Brücke. Steht man selbst im Garten, kommen sie zur Begrüßung zu einem.
 - **Essen:** Mitgebrachtes landet auf dem Tisch, Geschirr geht in die Küche. Der Grill braucht seine Zeit: anzünden, Flammen, nach einer Viertelstunde
-  Glut, wenden, die Fertigen rufen die Hungrigen.
+  Glut, wenden, die Fertigen rufen die Hungrigen. Wer noch nichts hatte, wird ans Buffet geholt, und das nächste Spiel wartet, bis alle gegessen haben.
 - **Kochen:** Beim Sommerfest über Nacht hängt ein Kessel am Dreibein. Erst schneiden zwei oder drei am Tisch Gemüse, dann rühren sie zwei Stunden
   abwechselnd, dann gibt es für jeden eine Schüssel Gulasch.
 - **Müssen:** jeder ein paar Mal am Abend. Gibt es eine Toilette, stehen sie Schlange; sonst Haus oder Busch.
@@ -75,7 +75,7 @@ Preise im Einkaufszettel sind Schätzungen.
 
 ## Kosten
 
-Zwölf Gäste, gemessen auf dem Testrechner ohne Grafikkarte: im Mittel 1,5 bis 1,8 ms Rechenzeit je Bild, höchstens 5,1 ms (Grenze im Auftrag: 6 ms). Drei
+Zwölf Gäste, gemessen auf dem Testrechner ohne Grafikkarte: im Mittel 1,1 bis 1,8 ms Rechenzeit je Bild, höchstens 6,3 ms (Grenze im Auftrag: 6 ms). Drei
 Zeichenaufrufe je Person, drei zusätzliche Zeichenprogramme. Raster des Gartens beim Einladen: 125 bis 170 ms einmalig. Stimmen und Melodien werden in
 Schritten von höchstens 3 ms je Bild vorausgerechnet. Nicht gemessen: ein Laptop mit eingebauter Grafik. Ohne Fest: nichts (kein Laden, keine Figur, kein
 Takt).
@@ -89,22 +89,22 @@ Takt).
 
 ## Für den Lead
 
-- **Zusammenführen:** `feat/natur-gaeste` enthält `feat/natur-zusammen` (c6f827da, mit V23b live f5519238). Ein Merge von hier dorthin bringt nur die Gäste.
-  Zwei Konflikte habe ich dabei gelöst: `viz3/shell/parts.txt` (Fassung von `natur-zusammen`), `viz3/test/natur_gaeste.py` (Fassung von hier, sie zählt
-  Zeichenprogramme mit `lib.progs_liste`).
-- In V23c steckt bisher nur der erste Stand (vier Feste, ohne Anreise, Programm und Nacht).
+- **Zusammenführen:** `feat/natur-gaeste` enthält `feat/natur-v24` (8b7d966b, mit V23c live 8d23ee01). Ein Merge von hier dorthin bringt nur die Gäste, ohne
+  Konflikt. Auf diesem Stand grün: `tools/check.sh` (1766 Unit-Tests) und `natur_gaeste` 29/29.
+- In V23c und V24 steckt bisher nur der erste Stand (vier Feste, ohne Anreise, Programm und Nacht).
+- Das Fenster passt bei 1280 × 631 (Falkos Laptop) ohne Scrollen, der allgemeine Hinweis oben (`.toast`) rückt daneben.
 - Von anderen Themen benutzt, immer mit Rückfall, wenn es fehlt: `GGSCHEIN.frei` (aussen), `GGFEUER` (Feuerstelle aus dem Plan), `GGMUSIK` (verweilen:
   nie zwei Musiken zugleich), `VKMOD` (Autos des Verkehrs), `WETTER`, `LIFE`/`NPC` (Hubert und Ronald).
 
 ## Noch offen
 
 - Die Geräusche sind nur auf Rechenfehler geprüft; gehört hat sie noch niemand.
-- Zwei Leute kommen sich selten zu nah: in 2 von 504 durchgerechneten Festen einmal unter 25 cm (Polonaise, Topfschlagen).
 - Auf- und Absteigen vom Rad sieht man nicht; die Kurbel dreht sich nicht mit.
 - Kein Handy: Das Fest braucht den Gartenplaner ab 900 × 500 Bildpunkten.
 - Außerhalb des Fests steht in dem Hinweis zur ersten Dämmerung weiter „Im Pavillon gehen die Lampen an“ (`time/daynight.js`, nicht aus diesem Thema).
 
 ## Tests
 
-`viz3/test/unit/natur_gaeste.test.mjs` (47), `viz3/test/unit/natur_gaeste_fest.test.mjs` (26), `viz3/test/natur_gaeste.py` (Browser). Themenliste
-`viz3/extra/natur-gaeste/tests.txt`.
+`viz3/test/unit/natur_gaeste.test.mjs` (47), `viz3/test/unit/natur_gaeste_fest.test.mjs` (28), `viz3/test/natur_gaeste.py` (Browser, 29). Themenliste
+`viz3/extra/natur-gaeste/tests.txt`. Dazu einmalig durchgerechnet: 504 Feste (alle Anlässe, 2 bis 12 Gäste, je 14 Startwerte) und 392 mit anderen
+Bildraten (5, 20 und 60 Bilder je Sekunde): alle kommen zu Ende, niemand kommt einem anderen näher als 30 cm.
