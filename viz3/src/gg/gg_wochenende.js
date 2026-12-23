@@ -281,7 +281,10 @@ export const GGWOCHE = (() => {
     D.P
       ? '<button type="button" class="gg-btn pri" data-wo="druck" title="Eine Seite A4, zum Drucken oder als PDF">Drucken</button>' +
         `<button type="button" class="gg-btn" data-wo="text" title="${D.n > 1 ? 'Eine kurze Nachricht in die Zwischenablage: wann, was, was mitbringen' : 'Das ganze Blatt als Text in die Zwischenablage'}">${KOPIE(D)}</button>` +
-        '<button type="button" class="gg-btn" data-wo="buch" title="Schreibt Schritte und Stunden auf eine Seite im Tagebuch. Das nächste Wochenende fängt dann dort an, wo dieses aufhört.">Geschafft</button>'
+        // (nothing is done before it has begun)
+        (D.tage[0].n <= R.zahl(heute())
+          ? '<button type="button" class="gg-btn" data-wo="buch" title="Schreibt Schritte und Stunden auf eine Seite im Tagebuch. Das nächste Wochenende fängt dann dort an, wo dieses aufhört.">Geschafft</button>'
+          : `<button type="button" class="gg-btn" data-wo="buch" disabled title="Ab ${D.tage[0].name}: Schritte und Stunden kommen ins Tagebuch, das nächste Wochenende fängt dort an, wo dieses aufhört.">Geschafft</button>`)
       : '<button type="button" class="gg-btn pri" data-wo="druck" title="Eine Seite A4, zum Drucken oder als PDF">Drucken</button>';
   function render() {
     if (!U.auf || !U.el) return;

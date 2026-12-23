@@ -1,4 +1,4 @@
-# v25-praxis: Hilft es im echten Garten? Das Fenster „Dieses Wochenende“, dazu die Themen, deren Preise und Stunden sich geändert haben
+# v25-praxis: das Fenster „Dieses Wochenende“, ein Entwurf als Link, dazu das Fenster der Entwürfe, in dem der Link steht
 v25_praxis
-natur_budget
-garten_assistent
+v25_teilen
+garten_richtig
