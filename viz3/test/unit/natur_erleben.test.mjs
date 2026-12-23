@@ -33,7 +33,7 @@ function welt(items, pflanzen) {
     weg: SITE.paths[0],
     koerper: SITE.buildings.map((b, i) => ({ poly: b.foot, z0: -1, z1: b.h, id: 'h' + i })),
     kronen: SITE.trees.map(t => ({ x: t[0], y: t[1], z: t[3] * 0.65, rh: t[2], rv: t[3] * 0.32 })),
-    staemme: SITE.trees.map(t => [t[0], t[1], 0.2]),
+    staemme: SITE.trees.map(t => [t[0], t[1], Math.min(0.5, Math.max(0.18, t[2] * 0.085))]),
     dinge: SITE.buildings.map((b, i) => {
       const c = mitte(b.foot);
       return {
@@ -132,6 +132,12 @@ function pruefe(name, W) {
   const J = R.jahr(W, () => ({ auf: AUF, unter: UNTER }));
   assert.equal(J.length, 8, name);
   assert.ok(J[0].tag[0] === 4 && J[7].wetter === 'verschneit' && J[7].ende, name);
+  // … and no bed between: its grasses stand as tall as a man from August on
+  const hoch = Object.assign({}, W, {
+      gruen: W.gruen.map(k => (k.z1 > 0.9 ? Object.assign({}, k, { z1: 1.9 }) : k)),
+    }),
+    frei = R.sicht(J[4].kam(0).p, J[4].gruppe, hoch);
+  assert.ok(frei > 0.6, `${name}: a bed before the year's place (${frei.toFixed(2)})`);
   J.forEach((q, i) => {
     const a = q.kam(0),
       b = q.kam(1);

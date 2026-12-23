@@ -198,12 +198,14 @@ with lib.browser() as b:
         pg.click('#ggrund [data-gr=film]', timeout=60000); t0 = time.time()
         while time.time() - t0 < 20 and not E('GGFILM.an'): time.sleep(0.2)
         ck('a click begins to write it', E('GGFILM.an') and E("document.querySelector('#ggrund .gr-film').getClientRects().length > 0"), E("document.querySelector('#ggrund .gr-film').textContent"))
-        n = 0
-        while E('GGFILM.an') and time.time() - t0 < 420 and n < 400:
-            E("(() => { const S = GGRUNDGANG.S; if (!S.halt && !S.schluss) S.t += 1.5; GAME.step(0.025); if (!S.halt) { GAME.shot(); GGFILM.bild(); } })()"); n += 1; time.sleep(0.02)
-            if n == 24: lib.page_shot(pg, OUT, 'f_b_schreibt')
-        time.sleep(1); f = J("GGFILM.letzter && { name: GGFILM.letzter.name, mb: GGFILM.letzter.mb, s: GGFILM.letzter.s, codec: GGFILM.letzter.codec, bilder: GGFILM.letzter.bilder }"); print('      film', json.dumps(f, ensure_ascii=False), n, 'steps', round(time.time() - t0), 's', flush=True)
+        lib.page_shot(pg, OUT, 'f_b_schreibt')
+        # the page's own loop writes it, as on a real computer – only nearly two seconds of the film a picture instead of a thirtieth, because a picture takes that long here
+        E('window.__eile = 1; KERN.tick(() => { const S = GGRUNDGANG.S; if (window.__eile && GGFILM.an && !S.halt && !S.schluss) S.t += 1.9; }, "test/film"); window.FREEZE = false; 0'); t0 = time.time(); st = []
+        while time.time() - t0 < 420 and E('GGFILM.an'): time.sleep(3); st.append(round(E('GGFILM.anteil'), 2))
+        E('window.__eile = 0; window.FREEZE = true; 0'); print('      how far, every three seconds', st, flush=True)
+        f = J("GGFILM.letzter && { name: GGFILM.letzter.name, mb: GGFILM.letzter.mb, s: GGFILM.letzter.s, codec: GGFILM.letzter.codec, bilder: GGFILM.letzter.bilder }"); print('      film', json.dumps(f, ensure_ascii=False), round(time.time() - t0), 's', flush=True)
         ck('the film is written: a minute, named after the garden', bool(f) and f['name'] == 'Abendgarten.mp4' and 50 < f['s'] < 70 and f['bilder'] > 25, json.dumps(f, ensure_ascii=False))
+        if not f: E('GGRUNDGANG.ende(false); 0'); steps(6); return
         v = json.loads(E('''(async () => { const v = document.createElement('video'), c = document.createElement('canvas'); v.muted = true; v.src = URL.createObjectURL(GGFILM.letzter.blob); await new Promise((r, x) => { v.onloadedmetadata = r; v.onerror = () => x(new Error('video ' + (v.error && v.error.message))); });
           const o = { s: v.duration, w: v.videoWidth, h: v.videoHeight, hell: [] }; c.width = 64; c.height = 32; for (const t of [5, 20, 50]) { v.currentTime = t; await new Promise(r => { v.onseeked = r; }); const q = c.getContext('2d'); q.drawImage(v, 0, 0, 64, 32); const d = q.getImageData(0, 0, 64, 32).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; o.hell.push(Math.round(s / 64 / 32 / 3)); }
           return JSON.stringify(o); })().catch(e => JSON.stringify({ fehler: String(e) }))''')); print('      played back', json.dumps(v), flush=True)
@@ -321,10 +323,8 @@ with lib.browser() as b:
         ck('… and coming again it is light again', abs(c['t'] - a['schoen']) < 3 and bool(c['vor']), json.dumps(c))
         E('BLENDE.S.immer = true; GGHINEIN.S.immer = true; 0')
 
-    # ---------------- walking in from the gate: does the figure get through? ----------------
-    def weg():
-        def garten(gid):
-            E(f"window.__f = null; GGFERTIG.zeige('{gid}').then(r => {{ window.__f = 1; }}).catch(e => {{ window.__f = 'x' + e; }}); 0"); warte('window.__f', 120); steps(20); raf(3); time.sleep(0.8); steps(20)
+    # ---------------- the pace of whoever walks through the garden he plans ----------------
+    def tempo():
         # the pace, with the real key and the page's own loop: a stroll at first, the usual pace only on a longer way
         a = J("(() => { const L = EL.punkte(GGRUNDGANG.lies().weg, 1), k = L.findIndex(p => Math.hypot(p[0] - STREAM.bridgeGardenEnd[0], p[1] - STREAM.bridgeGardenEnd[1]) < 1.2) + 1, p = L[k], z = L[Math.min(L.length - 1, k + 11)]; return { p, yaw: Math.atan2(z[0] - p[0], z[1] - p[1]) * 180 / Math.PI }; })()")
         E(f"GGANSICHT.geh('fuss', {{ sofort: true, x: {a['p'][0]}, y: {a['p'][1]}, yaw: {a['yaw']} }}); 0"); steps(6); E("document.activeElement && document.activeElement.blur(); window.FREEZE = false; 0"); pg.keyboard.down('w'); t0 = time.time(); V = []
@@ -334,6 +334,11 @@ with lib.browser() as b:
         E(f"GGANSICHT.geh('fuss', {{ sofort: true, x: {a['p'][0]}, y: {a['p'][1]}, yaw: {a['yaw']} }}); 0"); steps(4)
         G = J('(() => { const o = []; GAME.gangart(1, 0, 0); for (let i = 0; i < 120; i++) { GAME.step(0.05, 1, 0, 0, GAME.gangart(0.05, 1, 0)); if (i % 10 === 9) o.push(+GAME.P.speed.toFixed(2)); } return o; })()')
         ck('one sets off at a stroll and gets into the usual pace only on a longer way', len([v for v in V if 1.45 < v < 1.75]) >= 2 and max(V) < 1.8 and all(v < 1.75 for v in G[:6]) and max(G) > 2.3, json.dumps([V[:40], G]))
+
+    # ---------------- walking in from the gate: does the figure get through? ----------------
+    def weg():
+        def garten(gid):
+            E(f"window.__f = null; GGFERTIG.zeige('{gid}').then(r => {{ window.__f = 1; }}).catch(e => {{ window.__f = 'x' + e; }}); 0"); warte('window.__f', 120); steps(20); raf(3); time.sleep(0.8); steps(20)
         for gid in [''] + GAERTEN:
             if gid: garten(gid)
             r = J("(() => { const W = GGRUNDGANG.lies(), a = EL.laufe(EL.punkte(W.weg)), T = GPLAN.site(), S = GBAU.state.items.filter(i => i.typ === 'weg-frei').map(i => GBFORM.welt(i, GBFORM.kurve(i.o.f.p, false, 0.5))).filter(L => GGRUNDREIN.linie(L).lang > 5); return { haupt: a, neben: S.slice(0, 5).map(L => EL.laufe(EL.punkte(L), { max: 60 })) }; })()")
@@ -402,6 +407,6 @@ with lib.browser() as b:
         print('      with eight guests', json.dumps([q(M, 0.5), q(M, 0.9), max(m[1] for m in M)]), J('GGGAESTE.S.F ? { min: GGGAESTE.S.F.min, z: GGGAESTE.S.F.G.map(a => a.zust) } : 0'), flush=True)
         E("GGGAESTE.schalte(false); 0"); steps(6)
     GAERTEN = ['abendgarten', 'haengematte', 'familiengarten']
-    teil('rundgang', rundgang); teil('wechsel', wechsel); teil('ton', ton); teil('tag', tag); teil('heute', heute); teil('weg', weg); teil('licht', licht); teil('mehr', mehr); teil('film', film)
+    teil('rundgang', rundgang); teil('wechsel', wechsel); teil('ton', ton); teil('tag', tag); teil('heute', heute); teil('tempo', tempo); teil('weg', weg); teil('licht', licht); teil('mehr', mehr); teil('film', film)
     ck.errors([e for e in errs if '404' not in e and 'marked for update' not in e])
     ck.done()

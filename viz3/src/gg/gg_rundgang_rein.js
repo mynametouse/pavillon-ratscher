@@ -185,7 +185,8 @@ export const GGRUNDREIN = (() => {
     return da / ziele.length;
   }
   // How much of the picture's width something fills that stands far nearer than what one looks at, r metres away: a trunk, a bush, a wall beside the line of
-  // sight hides nothing and still takes a third of the picture. 0 … 1; from p (eye height z) along yaw, 42 degrees to both sides (fov 50, twice as wide as high).
+  // sight hides nothing and still takes a third of the picture. 0 … 1; from p (the eye at height z, as the crowns' and walls' heights) along yaw, 42 degrees to
+  // both sides (fov 50, twice as wide as high).
   const FACH = 21,
     HALB = 42;
   function voll(p, z, yaw, r, W) {
@@ -273,7 +274,7 @@ export const GGRUNDREIN = (() => {
           else w += (s < 40 ? -2 : s < 75 ? -0.9 : 0) * (['haus', 'dach', 'stube'].includes(Z.art) ? 2 : 1);
         }
         for (const q of o.ausser || []) if (weit(q, p) < 5) w -= 3.5;
-        w -= 10 * max(0, voll(p, z, yaw, r, W) - 0.08);
+        w -= 10 * max(0, voll(p, W.boden(p[0], p[1]) + z, yaw, r, W) - 0.08);
         C.push({ w, p, yaw, frei: v, r });
       }
     // a post, a lamp, the back of a chair right before the lens: asked only of the best ones
@@ -592,8 +593,12 @@ export const GGRUNDREIN = (() => {
     // (the year ends as the day does: a little after sunset, the fire and the lanterns come on in the snow)
     ['Januar', 1, 18, 1.045, 'verschneit', 7],
   ];
-  function jahr(W, lauf) {
-    const geplant = W.dinge.filter(d => !d.heute),
+  function jahr(W0, lauf) {
+    // (the grasses in the beds are as tall as a man from August to the snow: no line of sight goes over a bed here)
+    const W = Object.assign({}, W0, {
+        gruen: (W0.gruen || []).map(k => (k.z1 - k.z0 > 1.8 ? Object.assign({}, k, { z1: k.z0 + 2.9 }) : k)),
+      }),
+      geplant = W.dinge.filter(d => !d.heute),
       L = geplant.reduce((s, d) => s + wert(d, false), 0) >= 5 ? geplant : W.dinge,
       // (the year ends in the dark: the fire, if there is one – else the finest place by day)
       F = gruppen(L, true, 1)[0],
