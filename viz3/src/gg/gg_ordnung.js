@@ -588,21 +588,15 @@ export const GGORD = (() => {
       haupt: 'vorher',
       bild: '<rect x="2" y="3" width="12" height="10" rx="1.4"/><path d="M8 3v10M4.4 10l1.4-2 1.2 1.4M10 10l2.2-3"/>',
     },
-    // v25-erleben: the finished garden shows itself (gg/gg_rundgang.js)
-    rundgang: {
+    // v27-fenster (lead, 23.12.2026): the walk through one day and the garden over ten years are one thing, and „Waldgarten“ got the place – ten stay ten
+    zeitraffer: {
       s: 'ansehen',
       r: 20,
-      name: 'Rundgang',
-      satz: 'Ein ganzer Tag in einer Minute',
-      such: 'film tour zeigen vorfuehren ansehen durchgehen tag kamera',
-      bild: '<path d="M2.5 13.5c0-4 4-2.5 4-6S3 4.8 4.4 2.5"/><path d="M7.8 13.5c0-3.4 4.6-2.8 4.6-6.2"/><circle cx="12.3" cy="4.2" r="2"/>',
-    },
-    jahre: {
-      s: 'ansehen',
-      r: 30,
-      name: 'Jahre',
-      satz: 'Zusehen, wie alles wächst',
-      such: 'wachsen zukunft zeitraffer alter',
+      name: 'Zeitraffer',
+      satz: 'Ein Tag in einer Minute, zehn Jahre in einer',
+      such: 'film zeit schnell',
+      teile: ['rundgang', 'jahre'],
+      haupt: 'jahre',
       bild: '<path d="M8 14V6.4M8 9.4C5.4 9.4 4 8 4 5.4c2.6 0 4 1.4 4 4zM8 7.6c2.2 0 3.6-1.2 3.6-3.6C9.2 4 8 5.4 8 7.6zM3 14h10"/>',
     },
     geniessen: {
@@ -632,6 +626,16 @@ export const GGORD = (() => {
       such: 'ort stelle wohin',
       teile: ['sonne', 'zonen', 'pfade'],
       bild: '<circle cx="8" cy="8" r="2.8"/><path d="M8 1.6v1.7M8 12.7v1.7M1.6 8h1.7M12.7 8h1.7M3.5 3.5l1.2 1.2M11.3 11.3l1.2 1.2M3.5 12.5l1.2-1.2M11.3 4.7l1.2-1.2"/>',
+    },
+    // v27-fenster (Falko, 23.12.2026: „aus Waldgartenperspektive … wie die Pflanzen untereinander interagieren, ein Ökosystem bilden können“)
+    waldgarten: {
+      s: 'pruefen',
+      r: 30,
+      name: 'Waldgarten',
+      satz: 'Wer wem hilft, was man davon isst, wer hier lebt',
+      such: 'natur kreislauf',
+      teile: ['miteinander', 'essen', 'tiere', 'aufbau'],
+      bild: '<circle cx="6.2" cy="5.2" r="3.4"/><path d="M6.2 5.6v8M1.8 13.6h12.4"/><path d="M11.4 13.6V11M11.4 11.2c-1.9 0-2.7-1-2.7-2.7 1.8 0 2.7 1 2.7 2.7zM11.4 10.6c1.6 0 2.4-.9 2.4-2.4-1.6 0-2.4.9-2.4 2.4z"/>',
     },
     gartenjahr: {
       s: 'machen',
@@ -689,6 +693,20 @@ export const GGORD = (() => {
       satz: 'Das echte Foto von oben, Häuser richtigstellen',
       such: 'satellit karte foto richtigstellen grenze',
     },
+    // v25-erleben: the finished garden shows itself (gg/gg_rundgang.js) – a film that has the page to itself
+    rundgang: {
+      g: 'zeitraffer',
+      name: 'Ein Tag',
+      satz: 'Rundgang: ein ganzer Tag in einer Minute',
+      such: 'rundgang film tour zeigen vorfuehren ansehen durchgehen kamera',
+      ohne: true,
+    },
+    jahre: {
+      g: 'zeitraffer',
+      name: 'Jahre',
+      satz: 'Zusehen, wie alles wächst',
+      such: 'wachsen zukunft alter jahr',
+    },
     verweilen: {
       g: 'geniessen',
       name: 'Hinsetzen',
@@ -726,6 +744,31 @@ export const GGORD = (() => {
       wort: 'Wo es passt',
     },
     pfade: { g: 'platz', name: 'Laufwege', satz: 'Wo man wirklich geht', such: 'weg trampelpfad gehen laufen' },
+    // v27-fenster: one window (gg/gg_waldgarten.js), four pages
+    miteinander: {
+      g: 'waldgarten',
+      name: 'Miteinander',
+      satz: 'Wer wem hilft und wer wen stört',
+      such: 'permakultur oekosystem gilde nachbarn beziehungen naehrstoffe stickstoff konkurrenz mischkultur duenger',
+    },
+    essen: {
+      g: 'waldgarten',
+      name: 'Essen',
+      satz: 'Was man das Jahr über davon isst',
+      such: 'essbar ernaehren selbstversorgung satt kalorien eiweiss vitamine vorrat teller nahrung',
+    },
+    tiere: {
+      g: 'waldgarten',
+      name: 'Tiere',
+      satz: 'Wer hier wohnt und wem etwas fehlt',
+      such: 'insekten bienen hummeln voegel igel totholz nuetzlinge lebensraum artenvielfalt',
+    },
+    aufbau: {
+      g: 'waldgarten',
+      name: 'Aufbau',
+      satz: 'Die Stockwerke von der Krone bis zur Wurzel',
+      such: 'schichten stockwerke kronen straeucher bodendecker luecken',
+    },
     bluete: {
       g: 'gartenjahr',
       name: 'Blüte',

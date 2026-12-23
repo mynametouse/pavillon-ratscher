@@ -398,7 +398,8 @@ export const GGBLUETE = (() => {
     return { zu, wege, leer };
   }
   // the best free place for a plant – or for a bed as wide as one (gg/gg_ernte.js) → { x, y, punkte } or null
-  function platzFuer(p) {
+  // v27-fenster dazu: what is different on the plot for this one (wet: how far it has to stay away from the brook)
+  function platzFuer(p, dazu) {
     const db = GPLAN.ready ? GPLAN.data.db : null,
       S = safe(() => GPLAN.site(), null);
     if (!p || !S || !db) return null;
@@ -424,7 +425,7 @@ export const GGBLUETE = (() => {
         null
       ),
       lauf = GPSONNE.lauf(Object.assign({}, tag, { m: 6 }));
-    return B.platz(p, Object.assign({}, S, { paths: S.paths.concat(q.wege) }), {
+    return B.platz(p, Object.assign({}, S, { paths: S.paths.concat(q.wege) }, dazu), {
       pflanzen: GPLAN.entries().map(e => ({ x: e.x, y: e.y, p: e.p })),
       sperren: q.zu,
       leer: q.leer,
@@ -607,6 +608,7 @@ export const GGBLUETE = (() => {
     waehle,
     setze,
     platzFuer,
+    arten, // v27-fenster
     sammle,
     blick,
     get an() {
