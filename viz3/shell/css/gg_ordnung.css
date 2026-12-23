@@ -5,11 +5,11 @@
 /* ---- the library: down to the edge where nothing stands below it (the plan has its scale and sources there) ---- */
 body[data-gg="1"]:not([data-ggv="plan"]) #ggbib:not(.zu){bottom:max(14px,env(safe-area-inset-bottom,0px))}
 #ggbib{gap:8px}
-#ggbib .gg-regale{order:1;flex:none;flex-wrap:nowrap;gap:0;justify-content:space-between;margin:0 -4px}
+#ggbib .gg-regale{order:1;flex:none;flex-wrap:nowrap;gap:0;justify-content:space-between;margin:0 -9px}
 #ggbib .gg-assi-start{order:2;flex:none}
 #ggbib .gg-liste{order:3}
 #ggbib:not([data-fach="bauten"]) .gg-assi-start{display:none}
-#ggbib .gg-regale .gg-fach{flex:1 1 auto;flex-direction:column;justify-content:center;gap:4px;height:46px;min-width:0;padding:0 1px;border:0;border-radius:10px;background:none;color:var(--muted);font:500 10.5px/1 var(--f-body);letter-spacing:-.005em}
+#ggbib .gg-regale .gg-fach{flex:1 1 auto;flex-direction:column;justify-content:center;gap:4px;height:46px;min-width:0;padding:0 1px;border:0;border-radius:10px;background:none;color:var(--muted);font:500 10px/1 var(--f-body);letter-spacing:0}
 #ggbib .gg-regale .gg-fach .gg-ic{vertical-align:0}
 #ggbib .gg-regale .gg-fach span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 #ggbib .gg-regale .gg-fach:hover{background:var(--plate);color:var(--ink)}

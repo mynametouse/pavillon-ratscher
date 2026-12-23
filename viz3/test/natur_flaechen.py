@@ -25,9 +25,17 @@ HELP = r"""window.NF = {
   // [places, median brightness 0 … 255, median blue − green, share of bright or coloured places – flowers]
   farben(id, ein, aus, tief = 0) { const L = GB3D.LIVE.get(id), P = GBFORM.welt(L.it, L.B.foot.form), K = GBFORM.kasten(P), r = [[], []], tv = TREEG.visible; TREEG.visible = false; GAME.shot(); GAME.cam.updateMatrixWorld(); // (without the trees: their crowns hide half of it from above)
     const c = document.querySelector('#stage canvas'), k = document.createElement('canvas'), g = k.getContext('2d'); k.width = c.width; k.height = c.height; g.drawImage(c, 0, 0); TREEG.visible = tv; const D = g.getImageData(0, 0, k.width, k.height).data, st = Math.max(0.13, Math.sqrt((K[1] - K[0]) * (K[3] - K[2])) / 40);
+    // round it only the lawn counts that one sees: not the trodden way that runs past (natur-boden, brown is no flower), not what stands there today nor what it hides
+    // (the shed and the saw in the slanting view), not the strip behind the far edge – the meadow's own flowers stand before it
+    const C = GAME.cam.position, VOR = [], kug = new THREE.Sphere(), ray = new THREE.Raycaster(); ray.camera = GAME.cam;
+    GAME.scene.traverseVisible(o => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.geometry || !o.geometry.attributes.position) return; for (let q = o; q; q = q.parent) if (q === L.group) return;
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); kug.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
+      if (kug.radius < 20 && Math.hypot(kug.center.x - (K[0] + K[1]) / 2, -kug.center.z - (K[2] + K[3]) / 2) < 30) VOR.push(o); });
+    const sieht = (X, Y) => { const p = new THREE.Vector3(X, KERN.ground(X, Y, -100), -Y), h = p.clone().sub(C), l = h.length(), f = Math.hypot(h.x, h.z) || 1;
+      for (let s = 0.2; s < 1.7; s += 0.3) if (GBFORM.drin(P, X - (h.x / f) * s, Y + (h.z / f) * s)) return false;
+      ray.set(C, h.normalize()); ray.far = l - 0.25; return !ray.intersectObjects(VOR, false).length; };
     for (let X = K[0] - 1.6; X < K[1] + 1.6; X += st) for (let Y = K[2] - 1.6; Y < K[3] + 1.6; Y += st) { const d = GBFORM.abstand(P, X, Y); if (d < ein && (d > -aus || d < -1.6)) continue;
-      // (round it only the lawn counts: not the trodden way that runs past – natur-boden, brown is no flower – nor what stands there today)
-      if (d <= 0 && (((window.BODENECHT && BODENECHT.an(X, Y)) || [0, 0])[1] > 0.2 || BWKARTE.dingAt(X, Y) > 0)) continue;
+      if (d <= 0 && (((window.BODENECHT && BODENECHT.an(X, Y)) || [0, 0])[1] > 0.2 || BWKARTE.dingAt(X, Y) > 0 || !sieht(X, Y))) continue;
       const v = new THREE.Vector3(X, KERN.ground(X, Y, -100) - (d > 0 ? tief : 0), -Y).project(GAME.cam); if (Math.abs(v.x) > 0.95 || Math.abs(v.y) > 0.95) continue;
       const o = (Math.floor((1 - v.y) / 2 * k.height) * k.width + Math.floor((v.x + 1) / 2 * k.width)) * 4; r[d > 0 ? 0 : 1].push([(D[o] + D[o + 1] + D[o + 2]) / 3, D[o + 2] - D[o + 1], D[o + 2] > D[o + 1] * 0.78 || D[o] > D[o + 1] * 1.12 ? 1 : 0]); }
     const m = (L, j) => L.map(q => q[j]).sort((a, b) => a - b)[L.length >> 1]; return r.map(L => [L.length, Math.round(m(L, 0)), m(L, 1), +(L.reduce((a, q) => a + q[2], 0) / L.length).toFixed(3)]); },
