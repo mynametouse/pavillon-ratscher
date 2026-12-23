@@ -463,6 +463,24 @@ export const KLANGREIN = (() => {
       wo: 'dorf',
       n: 1,
     },
+    teichfrosch: {
+      // at a pond, if the garden has one: warm evenings from May to July until long after dark, now and then in the sun
+      jahr: [
+        [108, 0],
+        [124, 0.6],
+        [138, 1],
+        [185, 1],
+        [205, 0.4],
+        [214, 0],
+      ],
+      vor: -120,
+      nach: 190,
+      tag: [0.1, 0.25, 0.4, 0.35, 1],
+      rufe: 0,
+      wo: 'teich',
+      n: 4,
+      tier: true,
+    },
     rauchschwalbe: {
       jahr: [
         [100, 0],
@@ -558,6 +576,7 @@ export const KLANGREIN = (() => {
     ringeltaube: 0.4,
     rabenkraehe: 0.7,
     kranich: 0.6,
+    teichfrosch: 1,
   };
   function wetter(art, W) {
     if (!W) return 1;
@@ -569,6 +588,7 @@ export const KLANGREIN = (() => {
     k *= 1 - 0.8 * clamp(((W.wind || 0) - 6) / 8, 0, 1);
     if (W.schnee > 0.3 && art !== 'rabenkraehe' && art !== 'kranich') k *= 0.45;
     if (W.kalt > 0) k *= 1 - 0.5 * clamp(W.kalt, 0, 1);
+    if (art === 'teichfrosch' && W.temp !== undefined) k *= clamp((W.temp - 6) / 6, 0, 1);
     if (W.sicht < 800) k *= art === 'kranich' ? 0.1 : 0.7;
     return k;
   }
@@ -586,7 +606,7 @@ export const KLANGREIN = (() => {
   // all the far ones together
   function chor(Z, W) {
     let s = 0;
-    for (const e of stunde(Z, W)) if (!VOEGEL[e.art].nacht && e.art !== 'kranich') s += e.v;
+    for (const e of stunde(Z, W)) if (!VOEGEL[e.art].nacht && !VOEGEL[e.art].tier && e.art !== 'kranich') s += e.v;
     return clamp(s / 11, 0, 1);
   }
 

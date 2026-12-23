@@ -57,6 +57,13 @@ test('winter is almost silent, nobody sings who is in Africa', () => {
   }
   assert.ok(K.gesang('amsel', um(DEZ, 985)).ruf > 0.5, 'the blackbird scolds at dusk');
 });
+test('frogs: warm evenings of early summer, until after midnight, never a voice of the choir', () => {
+  const v = (doy, min, W) =>
+    (K.stunde({ doy, min, auf: 300, unter: 1290 }, W).find(e => e.art === 'teichfrosch') || { v: 0 }).v;
+  assert.ok(v(160, 1330, { temp: 18 }) > 0.9 && v(160, 800, { temp: 20 }) > 0.2);
+  assert.ok(v(160, 1330, { temp: 5 }) === 0 && v(260, 1330, { temp: 18 }) === 0 && v(80, 1330, { temp: 18 }) === 0);
+  assert.equal(K.chor({ doy: 160, min: 1400, auf: 300, unter: 1290 }), 0);
+});
 test('cranes pass in October and March only', () => {
   assert.ok(K.gesang('kranich', um(OKT, 900)).v > 0.4);
   for (const doy of [20, 140, 200, 250])
@@ -158,6 +165,7 @@ const TON = {
   eichelhaeher: [1200, 5200],
   goldammer: [3600, 7600],
   gruenspecht: [1650, 2450],
+  teichfrosch: [1300, 2500],
   mauersegler: [5000, 7200],
   haussperling: [2300, 5900],
   hausrotschwanz: [3300, 7400],

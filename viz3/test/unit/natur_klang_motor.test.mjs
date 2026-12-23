@@ -388,6 +388,42 @@ test('cranes pass over; sound off: nothing is computed any more', () => {
   assert.equal(KLANG.zeile(), '');
   tonAn = true;
 });
+test('a planned pond: frogs on a June evening; they fall silent when somebody comes, and call again when he has gone', () => {
+  const LIVE = T.gb_3d.GB3D.LIVE;
+  [P.x, P.y] = [3, 12];
+  LIVE.set(7, {
+    it: { id: 7, typ: 'teich-rund', x: 16, y: 26, az: 90, o: { w: 4, d: 3 } },
+    group: { visible: true },
+    r: { c: 1, s: 0 },
+    B: {},
+  });
+  T.trees.TREES.aspen.items.push([60, 60, 9, 2]); // (a step aside makes it look round anew)
+  [P.x, P.y] = [40, 40];
+  laufe(0.3);
+  [P.x, P.y] = [3, 12];
+  const abend = { doy: 160, min: 1340, auf: 300, unter: 1290, regen: 0, wind: 1, temp: 18 };
+  KLANG.probe(abend);
+  let st = laufe(40);
+  const F = st.voegel.filter(b => b.art === 'teichfrosch');
+  assert.ok(F.length === 4 && F.every(b => Math.hypot(b.p[0] - 16, b.p[1] - 26) < 2), JSON.stringify(F));
+  assert.ok(st.log.filter(e => e.art === 'teichfrosch').length > 6);
+  assert.match(KLANG.zeile(), /Frösche/);
+  [P.x, P.y, P.speed] = [15, 25, 1.2];
+  laufe(1.5);
+  const n = () => KLANG.S.log.filter(e => e.art === 'teichfrosch').length;
+  assert.ok(
+    KLANG.S.stimmen.filter(s => s.art === 'teichfrosch').every(s => s.v === 0),
+    'silent'
+  );
+  const vor = n();
+  laufe(10);
+  assert.equal(n(), vor, 'nobody calls');
+  [P.x, P.y, P.speed] = [3, 12, 0];
+  laufe(70);
+  assert.ok(n() > vor, 'and again');
+  LIVE.clear();
+  KLANG.probe(null);
+});
 test('listening to another hour: each scene has its own sound, then it is now again', () => {
   [P.x, P.y] = [3, 12];
   const S = {};

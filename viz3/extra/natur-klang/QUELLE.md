@@ -28,6 +28,7 @@ am 23.12.2026 angesehen:
 | Feldlerche | [271641031](https://www.inaturalist.org/observations/271641031) |
 | Mauersegler | [373837016](https://www.inaturalist.org/observations/373837016), [279522964](https://www.inaturalist.org/observations/279522964) |
 | Rauchschwalbe | [82194317](https://www.inaturalist.org/observations/82194317) |
+| Teichfrosch | [213969904](https://www.inaturalist.org/observations/213969904), [292334814](https://www.inaturalist.org/observations/292334814) |
 
 Kohlmeise, Buchfink, Buntspecht und Rabenkrähe wurden mit den Aufnahmen verglichen, die schon auf der Website liegen (`snd/`).
 

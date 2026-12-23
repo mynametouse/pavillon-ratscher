@@ -25,6 +25,8 @@ gerechnet, keine neue Aufnahme, kein Download.
 - **Jeder sitzt irgendwo:** im Baum, in der Hecke, am Bach (Zaunkönig), auf dem Dach (Hausrotschwanz), am Wald (Specht, Häher). Weiter weg wird er leiser und
   dumpfer, Laub nimmt die Höhen, der Waldrand wirft den Klang zurück. Wer den Kopf dreht, hört ihn von der anderen Seite.
 - Regen, Wind über Stärke 4, Gewitter und Schnee machen sie still.
+- **Frösche** am geplanten Teich: an warmen Abenden von Mai bis Juli rufen vier vom Ufer. Kommt man näher als fünf Meter, verstummen sie, und der nächste springt ins
+  Wasser. Nach einer halben Minute Ruhe fängt einer wieder an.
 
 ### Schritte
 - Kies knirscht, Splitt fein, Holzsteg und Holzdeck hohl, Platten hart, Gras weich, Mulch und Waldboden dumpf, hohe Wiese streift an den Beinen, im Bach platscht es.

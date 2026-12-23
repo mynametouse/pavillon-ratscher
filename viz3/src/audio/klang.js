@@ -291,7 +291,7 @@ export const KLANG = (() => {
     const x0 = OHR.x,
       y0 = OHR.y,
       O = { x: x0, y: y0, t: S.t };
-    for (const k of ['baum', 'busch', 'hoch', 'wald', 'dach', 'dorf', 'bach', 'fern', 'krone']) O[k] = [];
+    for (const k of ['baum', 'busch', 'hoch', 'wald', 'dach', 'dorf', 'bach', 'teich', 'fern', 'krone']) O[k] = [];
     const nimm = (x, y, h, garten, art) => {
       const d = hyp(x - x0, y - y0);
       if (d > 330 || h < 1.2) return;
@@ -343,6 +343,17 @@ export const KLANG = (() => {
       const t = clamp(STREAM.loc(x0, y0)[0] + i * 6, STREAM.tLim[0], STREAM.TE),
         p = STREAM.wpt(t, STREAM.cOff(t) + (i % 2 ? 1.6 : -1.6));
       if (hyp(p[0] - x0, p[1] - y0) < 70) O.bach.push([p[0], p[1], 0.7, 1]);
+    }
+    // the rim of a planned pond
+    for (const L of GB3D.LIVE.values()) {
+      const it = L.it;
+      if (!/^teich/.test(it.typ) || !L.group || !L.group.visible || hyp(it.x - x0, it.y - y0) > 70) continue;
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * 6.283,
+          u = Math.cos(a) * ((it.o && it.o.w) || 3) * 0.4,
+          v = Math.sin(a) * ((it.o && it.o.d) || 2) * 0.4;
+        O.teich.push([it.x + u * L.r.c - v * L.r.s, it.y + u * L.r.s + v * L.r.c, 0.05, 0]);
+      }
     }
     return (ORTE = O);
   }
@@ -402,6 +413,7 @@ export const KLANG = (() => {
   }
   function platz0(art, wo, lage) {
     const O = orte();
+    if (wo === 'teich') return O.teich.length ? O.teich[Math.floor(zuf() * O.teich.length)] : null;
     if (!O.baum.length && !O.dorf.length) {
       // the towns: no list of their trees – somebody sits on the gables there too
       if (waldHier > 0.4 || !['baum', 'busch', 'dach', 'dorf'].includes(wo)) return null;
@@ -458,6 +470,7 @@ export const KLANG = (() => {
       }
       b.lage = e.lage;
     }
+    let neu = 0; // three newcomers at a time: nobody notices, and no picture waits
     for (const e of L) {
       if (e.art === 'kranich') continue;
       const V = KLANGREIN.VOEGEL[e.art],
@@ -470,9 +483,10 @@ export const KLANG = (() => {
         S.voegel.splice(i, 1);
         da--;
       }
-      for (; da < n && S.voegel.length < 26; da++) {
+      for (; da < n && neu < 3 && S.voegel.length < 26; da++) {
         const p = platz(e.art, V.wo, e.lage);
         if (!p) break;
+        neu++;
         S.voegel.push({
           art: e.art,
           wo: V.wo,
@@ -484,9 +498,27 @@ export const KLANG = (() => {
         });
       }
     }
+    return neu >= 3;
+  }
+  // the frogs fall silent when somebody walks up to the pond; the nearest jumps in
+  function scheu(b) {
+    const d = hyp(b.p[0] - OHR.x, b.p[1] - OHR.y);
+    if (P.mode !== 'walk' || d > 5.5 || P.speed < 0.3) return false;
+    b.t = S.t + zw(14, 40);
+    for (const M of S.stimmen) if (M.art === b.art && M.p === b.p) M.v = 0;
+    if (d < 3 && !(b.sprung > S.t)) {
+      b.sprung = S.t + 45;
+      const p = b.p;
+      auftrag(
+        kurz(() => KLANGSCHRITT.schritt('wasser', zuf, { nass: 1, lauf: 0.2 })),
+        r => spiele(puffer(r.x), p, 0.8, { art: 'platsch', ref: 2.5, laub: 0, rate: 1.35, fest: true })
+      );
+    }
+    return true;
   }
   function vogelTakt() {
     for (const b of S.voegel) {
+      if (b.wo === 'teich' && scheu(b)) continue;
       if (b.t > S.t || b.singt) continue;
       const e = wunsch.get(b.art);
       if (!e) continue;
@@ -1224,9 +1256,11 @@ export const KLANG = (() => {
         lageJetzt();
         teil('lage');
       }
-      if ((T.volk -= dt) <= 0) {
-        T.volk = 1.7;
-        bevoelkere();
+      if (!ORTE) {
+        orte();
+        teil('orte');
+      } else if ((T.volk -= dt) <= 0) {
+        T.volk = bevoelkere() ? 0.12 : 1.7;
         teil('voelker');
       }
       if ((T.runde -= dt) <= 0) {
@@ -1299,7 +1333,9 @@ export const KLANG = (() => {
     takt,
     // what audio/audio.js asks: does this module do the birds, how full is the choir of the far ones (0 … 1)
     voegelHier: () => !S.aus && S.t > 0,
-    chor: () => (S.ferne === undefined ? 1 : S.ferne),
+    chor: () => (S.ferne === undefined ? 1 : S.probe ? S.chor : S.ferne),
+    // while one listens to another hour: is it day there? null: it is now
+    tag: () => (S.probe && !S.aus ? Z.min > Z.auf - 40 && Z.min < Z.unter + 10 : null),
     // the recorded dusk (thrushes and a robin far off): only around sunset, only while they sing, not in the rain
     nacht: () =>
       KLANGREIN.linie(

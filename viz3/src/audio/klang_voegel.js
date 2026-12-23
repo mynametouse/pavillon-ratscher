@@ -1938,6 +1938,69 @@ export const KLANGVOGEL = (() => {
       },
       pause: { morgen: [6, 25], tag: [6, 30], abend: [3, 14], herbst: [60, 200], ruf: [30, 90] },
     },
+    // no bird, but it sings with them on a June evening: the small water frog of the garden ponds
+    teichfrosch: {
+      name: 'Frösche',
+      db: -1,
+      hoch: 0,
+      lernt: R => ({ f: zw(R, 0.93, 1.08), d: zw(R, 0.062, 0.08), kurz: zw(R, 0.25, 0.5) }),
+      singt(P, R, V) {
+        let t = 0.02;
+        const puls = (f, ms, v, o) =>
+          P.p(
+            t,
+            form(f, ms, [
+              [0, 0.93, 0],
+              [0.22, 1, 1],
+              [0.6, 1.02, 0.75],
+              [1, 0.95, 0],
+            ]),
+            { v, h: [0.2, 0.05], rau: 0.25, ...o }
+          );
+        if (R() < V.kurz) {
+          // „quak“ – up in a quarter of a second, once to three times
+          for (let k = gz(R, 1, 3); k > 0; k--) {
+            const ms = zw(R, 210, 330),
+              f = zw(R, 1850, 2150) * V.f;
+            P.p(
+              t,
+              form(f, ms, [
+                [0, 0.5, 0],
+                [0.18, 0.68, 0.45],
+                [0.55, 0.98, 0.9],
+                [0.85, 1.04, 1],
+                [1, 1, 0],
+              ]),
+              {
+                v: 0.9,
+                h: [0.18, 0.06],
+                am: [zw(R, 52, 66), 0.7],
+                fm: [zw(R, 95, 130), 0.09],
+                rau: 0.25,
+              }
+            );
+            t += ms / 1000 + zw(R, 0.35, 1.1);
+          }
+          return;
+        }
+        // the long rattle: a dozen beats a second that swell, climb a little and sink
+        const n = gz(R, 12, 27),
+          f = zw(R, 1720, 2020) * V.f;
+        for (let i = 0; i < n; i++) {
+          const u = (i + 0.5) / n;
+          puls(
+            f * (0.88 + 0.2 * Math.sin(Math.PI * Math.min(1, u * 1.15))),
+            V.d * 720,
+            Math.min(1, 0.3 + 2.2 * u) * (u > 0.93 ? 0.7 : 1) * zw(R, 0.88, 1),
+            {
+              fm: [180, 0.06],
+            }
+          );
+          t += V.d * zw(R, 0.97, 1.03);
+        }
+      },
+      pause: { morgen: [6, 25], tag: [5, 22], abend: [1.2, 7], herbst: [30, 90], ruf: [10, 40] },
+    },
     rauchschwalbe: {
       name: 'Rauchschwalbe',
       db: -6,

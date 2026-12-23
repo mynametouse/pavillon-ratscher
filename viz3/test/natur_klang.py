@@ -167,8 +167,15 @@ with lib.browser() as b:
         lauf(26); z = stand()['zug']
         if z:
             n0 = E("GAME.R.info.programs.length"); e = J("[GAME.P.x, GAME.P.y]"); dx, dy = z[0] - e[0], z[1] - e[1]; import math
-            yaw = math.degrees(math.atan2(dx, dy)); pitch = min(85, math.degrees(math.atan2(z[2], math.hypot(dx, dy)))); E(f"GAME.view({e[0]}, {e[1]}, KERN.ground({e[0]}, {e[1]}) + 1.6, {yaw}, {pitch}, 32)"); lib.shot(pg, OUT, 'kraniche'); print('      picture, programs', n0, E("GAME.R.info.programs.length"), 'flock at', z, flush=True)
+            yaw = math.degrees(math.atan2(dx, dy)); pitch = min(85, math.degrees(math.atan2(z[2], math.hypot(dx, dy)))); E(f"GAME.view({e[0]}, {e[1]}, KERN.ground({e[0]}, {e[1]}) + 1.6, {yaw}, {pitch}, 40)"); E("document.querySelector('#viewseg [data-view=\"1\"]').click(); GAME.step(0.4); 0"); lib.shot(pg, OUT, 'kraniche'); E("document.querySelector('#viewseg [data-view=\"3\"]').click(); 0"); print('      picture, programs', n0, E("GAME.R.info.programs.length"), 'flock at', z, flush=True)
         E('KLANG.probe(null); 0'); ck('… and is gone when the hour changes', not stand()['zugSichtbar'], '')
+
+    def teich():
+        # a planned pond on a warm evening in June: frogs on its rim, silent as soon as somebody walks up to it
+        E('NK.uhr(6, 9, 1340)'); fr = J("(() => { const S = GPLAN.site(); for (let x = -28; x < 34; x += 2) for (let y = -42; y < 34; y += 2) { let ok = true; for (let i = -4; ok && i <= 4; i += 2) for (let j = -4; ok && j <= 4; j += 2) { const p = [x + i, y + j]; if (!GBREGELN.inP(p, S.boundary) || S.buildings.some(b => b.foot && GBREGELN.inP(p, b.foot)) || KLANG.boden(p[0], p[1], KERN.ground(p[0], p[1])).art !== 'gras') ok = false; } if (ok) return [x, y]; } return null; })()")
+        i = E(f"GBAU.add('teich-rund', {fr[0]}, {fr[1]}, {{ az: 90 }})"); E('GAME.step(0.5)'); time.sleep(0.5); ort(fr[0] + 60, fr[1]); E('GAME.step(0.3)'); ort(fr[0] + 11, fr[1]); E("KLANG.probe({ regen: 0, wind: 1, temp: 18 }); 0"); lauf(16); st = stand(); F = [v for v in st['voegel'] if v['art'] == 'teichfrosch']; n = len([e for e in st['log'] if e.get('art') == 'teichfrosch'])
+        ck('a planned pond in June: frogs call from its rim after sunset', len(F) >= 3 and n >= 3 and all((v['p'][0] - fr[0]) ** 2 + (v['p'][1] - fr[1]) ** 2 < 16 for v in F), json.dumps([fr, F, n]))
+        E(f"GAME.P.x = {fr[0]} + 2.6; GAME.P.speed = 1; 0"); E('for (let k = 0; k < 8; k++) { GAME.P.speed = 1; KLANG.takt(0.1); } 0'); v = J("KLANG.S.voegel.filter(b => b.art === 'teichfrosch').map(b => +(b.t - KLANG.S.t).toFixed(1))"); ck('… and fall silent when somebody walks up', len(v) >= 3 and all(q > 10 for q in v), json.dumps(v)); E(f"GBAU.remove({i}); KLANG.probe(null); 0")
 
     def reinhoeren():
         # a night in December: hardly a sound – under the volume sliders one listens to a morning in May, and to now again
@@ -185,7 +192,7 @@ with lib.browser() as b:
         ck('sound off: nothing is computed, nobody waits', c['t'] == a['t'] and c['n'] == a['n'] and c['jobs'] == 0, json.dumps([a, c])); E("GAME.audio.enable(true); 0"); time.sleep(0.5)
         E("GAME.audio.vol('natur', 0.4); 0"); ck('the slider „Natur“ is there and kept', E("GAME.audio.vols().natur") == 0.4 and E("!!document.querySelector('#volbox input[data-vol=natur]')"), json.dumps(J('GAME.audio.vols()'))); E("GAME.audio.vol('natur', 1); 0")
 
-    for n, f in (('mai', mai), ('mittag', mittag), ('abend', abend), ('nacht', nacht), ('winter', winter), ('schritte', schritte), ('dach', dach), ('wind', wind), ('raum', raum), ('kraniche', kraniche), ('reinhoeren', reinhoeren), ('aus', aus)): teil(n, f)
+    for n, f in (('mai', mai), ('mittag', mittag), ('abend', abend), ('nacht', nacht), ('winter', winter), ('schritte', schritte), ('dach', dach), ('wind', wind), ('raum', raum), ('kraniche', kraniche), ('teich', teich), ('reinhoeren', reinhoeren), ('aus', aus)): teil(n, f)
     print('      errors of the module:', E('KLANG.S.fehler'), flush=True); ck('the module had no error', not E('KLANG.S.fehler'), str(E('KLANG.S.fehler')))
     ck.errors(errs)
 ck.done()

@@ -765,11 +765,12 @@ export const audio = (() => {
     ambLP.frequency.setTargetAtTime(RT ? RT.lp : inside ? ((inOG ? openOG : openEG) ? 5500 : 900) : 16000, t, 0.25);
     amb.gain.setTargetAtTime(RT ? RT.v : inside ? 0.55 : 1, t, 0.25);
     wetBus.gain.setTargetAtTime(RT ? RT.hall : inside ? 0.22 : 0.0, t, 0.2);
-    const day = tod !== 'dusk',
-      K = klang(); // natur-klang
+    const K = klang(), // natur-klang
+      hier = K ? K.tag() : null, // natur-klang: listening to another hour (audio/klang_probe.js)
+      day = hier === null ? tod !== 'dusk' : hier;
     if (loops.amb_birds_day)
       loops.amb_birds_day.g.gain.setTargetAtTime(
-        (day ? (tod === 'day' ? 0.75 : 0.6) * wxBirds : 0) * (K ? K.chor() : 1), // feat/wetter: × wxBirds; natur-klang: × the choir of the hour
+        (day ? (tod === 'day' ? 0.75 : 0.6) * (hier === null ? wxBirds : 1) : 0) * (K ? K.chor() : 1), // feat/wetter: × wxBirds; natur-klang: × the choir of the hour
         t,
         1.5
       );
