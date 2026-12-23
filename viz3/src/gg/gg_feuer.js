@@ -440,7 +440,7 @@ export const GGFEUER = (() => {
     const o = KERN.where ? KERN.where() : null;
     for (const q of Q.values()) {
       if (!L(q.id)) {
-        Q.delete(q.key);
+        weg(q.key); // natur-innen: with its light – the lamp stayed on where the building had stood
         continue;
       }
       // the sauna's heat follows its fire: up to about 85 °C in 45 minutes (here quicker), down again when it is out; moisture fades

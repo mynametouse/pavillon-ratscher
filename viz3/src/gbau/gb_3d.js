@@ -25,6 +25,7 @@ import { GBGRUEN3D } from './gb_gruen_3d.js'; // natur-flaechen: the plants of f
 import { GBHUEGEL3D } from './gb_huegel_3d.js'; // natur-flaechen: gentle mounds are ground
 import { GBTEICH3D } from './gb_teich_3d.js'; // natur-flaechen: … and a pond lies in it
 import { GBWIESE3D } from './gb_wiese_3d.js'; // natur-flaechen: meadows, beds, pond plants from ready-made pieces
+import { INNENRAUMMAT } from './gb_innen_mat.js'; // natur-innen
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: the triangles of a stone
 import { GBSPASS } from './gb_spass.js'; // natur-spass: shapes of its own (a pumpkin, a sail)
 import { GBSPFORM } from './gb_spass_form.js'; // natur-spass: timber with broken edges, peeled trunks
@@ -546,7 +547,7 @@ export const GB3D = (() => {
       m = GBKARTEN.material(); // natur-stauden: the plants of a pond
     else if (key.startsWith('teich_'))
       m = GBTEICH3D.mat(key, k => mat(k, {})); // natur-flaechen
-    else m = (FIX[key] || (() => MAT.kvh))();
+    else m = (FIX[key] || INNENRAUMMAT[key] || (() => MAT.kvh))(); // natur-innen: INNENRAUMMAT
     return (MC[k] = m);
   }
   // garten-stile: the twin of a material for an aged thing, the colour from GBSTILE.alterFarbe (gbau/gb_stile.js, through window: it loads
