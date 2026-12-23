@@ -1,70 +1,29 @@
-# feat/natur-v26, der große Lauf: alles, was V26 anfasst (sechzig Themen, mehr erlaubt schub.sh nicht)
-# menue
-natur_menue:einstieg,schau,schmal
-natur_menue:eig
-natur_menue:fenster
-natur_ordnung
-natur_wege
-garten_rahmen
-garten_ansicht_gg
-# praxis
-v26_werkzeuge
-v25_praxis
-garten_listen
-garten_listen_jahr
-natur_tagebuch
-v25_teilen
-natur_ernte:bluete
-garten_sonne
-garten_zonen_gg
-garten_versorgung
-natur_pflege:arbeit,urlaub
-natur_verweilen
-natur_erleben:rundgang
-# fluss
+# feat/natur-v26, der Folgelauf nach dem großen (51346087395): was dort rot war und behoben ist, und was die letzten Änderungen berühren
+# von oben haben alle Häuser ihre Wände (fluss), gleiche Bäume in einem Aufruf, Regale ohne Halt, der Rechenfaden sagt die Preise
+natur_fluss:oben
 natur_fluss:stehen
-natur_fluss:entsteht,programme
-natur_fluss:profil,laptop
+natur_fluss:entsteht
 farb_buendel
+garten_buendel_fern
 natur_laden:start
-# stimmig
-v25_stimmig:kurz,regal,selbstversorger,landhaus,naturgarten,wald
-v25_stimmig:kurz,bauerngarten,japanisch,modern,mediterran
-v25_stimmig:kurz,tafelgarten,bachgarten,haengematte,abendgarten,sternengarten
-v25_stimmig:kurz,duftgarten,waldrandgarten,rosenbogen,bienenwiese,familiengarten
-natur_ideen:stile
+natur_ordnung
+# Obstbäume und Sträucher auch am 10. Oktober (blick)
+v25_blick:bluete
+# fertige Ecken: die Platzsuche
 natur_szenen
-# blick
-v25_blick:tor,bluete
-v25_blick:heute
-v25_blick:gaerten,bauten
-natur_sinn:strauch,blueten
-# haerte
-v25_haerte:nachbau=schutz
-v25_haerte:nachbau=zufall
-v25_haerte:nachbau=karten:um
-v25_haerte:nachbau=heil+gross+wechsel+speichern+fremd+zwei
-v25_haerte:speichern+wechsel
-# haerte: alte Gartentests, jetzt im Garten von heute
-garten_griff
-garten_griff3
+# alte Gartentests im Garten von heute (haerte)
+garten_ideen_regal
+garten_umbau
 garten_bestand
 garten_bestand2
-garten_ansicht
-garten_umbau
-garten_ideen_regal
-garten_frei
-garten_oeffnung
-garten_zonen
-garten_buendel_plan
 garten_heute
-gartenplaner
-gartenbau
-# zusammen: Abendlicht, Musik
-natur_aussen:kette
-natur_drinnen:neu
-# was sonst daran haengt
-garten_innen_ein
-natur_werkstatt
-werkstatt_heute:nogeo=1
+garten_ansicht_gg
+garten_oeffnung
+v25_haerte:nachbau=schutz
+v25_haerte:nachbau=heil+gross+wechsel+speichern+fremd+zwei
+v25_haerte:heil
+# Tagebuch unter „Bauen“
+natur_tagebuch
+# ein Zeichen vom Rest
+garten_rahmen
 natur_budget

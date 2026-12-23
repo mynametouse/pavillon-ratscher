@@ -69,8 +69,25 @@ Die Wiese trug Tau nach dem Stand der Sonne, die Spinnweben nah am Auge nach der
 
 ## Läufe
 
-(wird ergänzt)
+Auf GitHub, im Browser, jeweils auf dem gemeinsamen Stand aller sieben. „Gesehen“ heißt: Bilder angesehen, nicht nur grün.
+
+| Lauf | Stand | Was |
+|---|---|---|
+| 51331370458 | 3e1b3771 | Abendlicht und Musik: natur_stimmung 23, natur_strom_anlage 27, natur_bach:abend 10, natur_gaeste 32, natur_verweilen:musik 14, natur_haeuser 17, natur_haus1 10 – alle grün, gesehen |
+| 51337233934 | d76a5cbd | der erste gemeinsame: garten_klar 48, garten_wasser 16, garten_wasser2 36, garten_zaeune 12, garten_kalender 7, natur_menue:nur,weg,ding 25, natur_jahre 14, natur_aussen:abend 12, natur_gaeste 32, natur_hirnholz 37, natur_innen:kurz 39, natur_ernte:ernte 17 |
+| 51346087395 | 38363562 | der große, 60 Themen auf 17 Rechnern: 45 ganz grün, darunter alle zehn fertigen Gärten und acht Stile (140 Punkte), natur_ordnung 43, natur_wege 51, garten_griff 75, garten_griff3 68, garten_frei 55, garten_ansicht 50, gartenplaner 50, v25_haerte:speichern+wechsel 41 (alte Entwürfe im Browser), v25_haerte:nachbau=zufall 6 und karten:um 6 (jede Karte, jeder Knopf) |
+
+Was im großen Lauf rot war, und warum:
+
+- **Fehler im Programm, behoben:** Zwei Häusern fehlten von oben die Wände (`fluss`, gefunden im Bildvergleich, neuer Test `natur_fluss:oben`). Der große „Regenplatz“ bekam am Bungalow einen Platz, an den er nicht passt: Die Platzsuche kannte
+  das Vordach nicht, das dort vor der niedrigen Traufe frei steht; jetzt wägt sie die Ecke da ab, wo sie stehen wird. Beim ersten Öffnen eines langen Regals stand die Seite bis zu einer Sekunde, weil für den Preis auf jeder Karte
+  das Ding gebaut wird; das rechnet jetzt der Rechenfaden im Voraus (`GBENTWURF.preise`, 277 Preise, alle gleich).
+- **Test, nachgezogen:** `farb_buendel` schaltete die zusammengelegten Bäume nicht mit ab und verglich ein doppelt gezeichnetes Bild. Acht alte Gartentests prüften die Werkstatt, die Garage oder die Säcke eines anderen Bauzustands (`haerte`).
 
 ## Offen
 
-(wird ergänzt)
+- **Regale in den ersten Sekunden:** Der Rechenfaden beginnt mit den Preisen, wenn der Start durch ist, und braucht einige Sekunden. Wer vorher ein langes Regal öffnet (oder am Telefon, dort läuft er nicht), wartet wie bisher.
+- **Kartenbilder der Gehölze** zeigen noch das alte Blaugrün (`garten_bilder_rechnen:--art+pflanze`).
+- **Pflanztisch und Terrasse** am Bach bestehen aus bis zu neun Netzen mit wenigen Materialien; zusammengelegt wären es etwa elf Aufrufe weniger.
+- **Weniger Aufrufe unter dem Werkstattdach** (`fluss` 158c19e7) liegt fertig, im Browser noch nicht gesehen.
+- „Als Film sichern“ bleibt abgeschaltet. 200 unbenutzte Namen, die der Lint nennt, sind noch da.
