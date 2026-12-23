@@ -305,6 +305,8 @@ export const GGKETTEREIN = (() => {
         m = max(6, Math.ceil(l / 0.35)),
         pts = [];
       for (let k = 0; k <= m; k++) pts.push(B(k / m));
+      // a span and all that hangs on it swings about the line between its two hooks (gg_dinge_kette.js moves it in the wind)
+      K.teil('schwingt' + i, a, H.norm(H.minus(b, a)));
       K.rohr(stoff, pts, r, { seg: max(10, Math.ceil(l * 6)), rad: 4 });
       // n places along it about `ab` metres apart, each a little off its place
       const reihe = (ab, wild) => {
@@ -312,6 +314,7 @@ export const GGKETTEREIN = (() => {
         return Array.from({ length: n }, (_, k) => (k + 0.5 + R.r(-wild, wild)) / n);
       };
       HAENGT[art](K, B, l, R, reihe, N, (Math.atan2(b[0] - a[0], b[1] - a[1]) * 180) / PI);
+      K.teil(null);
     }
     return K.P;
   }

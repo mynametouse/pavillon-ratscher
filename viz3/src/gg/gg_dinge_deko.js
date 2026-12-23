@@ -110,7 +110,7 @@ export const GGD_DEKO = {
       text: 'Gartenrosen in Apricot und Creme mit Eukalyptus und Schleierkraut, im alten Milchkrug.',
       kat: 'deko',
       bau: 'straussrosen',
-      mass: [0.39, 0.45, 0.4],
+      mass: [0.37, 0.45, 0.38],
       klein: true,
       boden: true,
       passt: [D, L, G],
@@ -345,7 +345,7 @@ export const GGD_DEKO = {
           },
           { art: 'knospe', M: ['rosa3', 'rosa2'], n: 3, g: [0.013, 0.017], h: [0.17, 0.22], weit: 1, kelch: 'blatt' },
         ],
-        { gruen: [['blattdunkel', 'oval', 0.05, 0.075, 16, 1.5]], gh: 0.1 }
+        { gruen: [['blattdunkel', 'oval', 0.05, 0.075, 6, 1.5]], gh: 0.1, kragen: ['gross', 15, 0.085, 0.125] }
       );
       for (let i = 0; i < 5; i++) {
         const a = i * 1.257 + 0.5;
@@ -446,7 +446,7 @@ export const GGD_DEKO = {
             dick: 0.0015,
           },
         ],
-        { gruen: [['blatt', 'lanze', 0.07, 0.11, 18, 1.2]], gh: 0.12 }
+        { gruen: [['blatt', 'lanze', 0.07, 0.11, 10, 1.2]], gh: 0.12, kragen: ['fein', 13, 0.1, 0.15] }
       );
       H.halme(K, 'halmgruen', [0, 0, 0.19], 0.035, 26, 0.16, 0.31, R, { n0: 52, n1: 88 });
       // quaking heads of the grasses
@@ -539,6 +539,7 @@ export const GGD_DEKO = {
             ['blattdunkel', 'oval', 0.06, 0.1, 16, 1.6],
             ['blatt', 'oval', 0.05, 0.08, 8, 1.4],
           ],
+          kragen: ['gross', 12, 0.11, 0.16],
           gh: 0.11,
         }
       );

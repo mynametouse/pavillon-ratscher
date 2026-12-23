@@ -14,10 +14,16 @@
 //                    the two hedge bushes) are tinted to the green the same twig has in summer (LAUBREIN.gruen, measured once from
 //                    the picture); in October the tint fades and the picture is its own autumn
 // The old apple trees are a model of their own (Poly Haven „island_tree_02“: a gnarled trunk with a wind-swept crown of few leaves –
-// in June they stood nearly bare). Each gets a crown of leaves over its boughs: the leaf cards of the tree kit's apple kind
-// (garden/trees.js TREES.apple, built there as the model's stand-in), sized to the model, one more set of instances of the tree
-// (BAUMREG – felled or put right in the garden mode it goes with the tree). The model's own leaves (a material of the model alone,
-// found by name) and the crown follow the year as kind 'apple'.
+// in June they stood nearly bare). natur-baeume: each wears a crown of leaf sprays that grow on the model's own boughs (garden/baum_apfel.js,
+// in the leaf material of the kit's apple kind, garden/trees.js TREES.apple) – one more set of instances of the tree (BAUMREG – felled or
+// put right in the garden mode it goes with the tree) that follows the year as kind 'apple'. The model's own large single leaves are
+// not drawn (a material of the model alone, found by name).
+// Blossom and fruit (LAUBREIN.bild): in their weeks the leaf cards of the garden's fruit trees and hedge shrubs show another picture – the same
+// spray in bloom, with apples, cherries, berries – loaded when it is needed first. Those kinds stand in this garden only.
+// Bare crowns (LAUBREIN.KAHLREIS): in winter the cards show a bare twig instead of leaves and throw no shadow – before, a bare tree was a few thick
+// limbs, the kit's twigs are not drawn beyond 30 m. For all this the garden's own meshes wear a leaf material of their own (K.eigen: the same
+// program) – the village, the towns and the planner draw with the kind's, which never changes.
+// Every tree is a few days ahead of its kind or behind it: in October one is gold already, its neighbour still green.
 // The day is read from the clock once a game day and whenever the date jumps (the garden mode's „Jahreszeit“, the clock's months).
 // `?nolaubjahr` keeps the trees as they were built.
 // The village's trees (world/ratscher.js – 3D crowns within 100 m, beyond that cards) follow the same date since garten-jahr:
@@ -25,14 +31,14 @@
 // did here: a quarter of the village's broadleaf trees are the kit's aspen and wore the yellow twig – a golden-brown treeline behind
 // the garden in June.
 //   LAUBJAHR.setze(doy?)   apply a day of the year (default: the clock's) → true when something changed
-//   LAUBJAHR.jetzt()       { doy, kronen, arten: { kind: { phase, sichtbar, anteil, gelb, gruen: tinted green } } } (tests)
+//   LAUBJAHR.jetzt()       { doy, kronen, arten: { kind: { phase, sichtbar, anteil, gelb, gruen: tinted green } }, traegt: { kind: 'bluete' |
+//                          'frucht' } } (tests)
 //   LAUBJAHR.blatt(kind)   what the kind's leaves wear now: the factor on the colours, cards drawn, the colour that shows (tests)
 //   LAUBJAHR.dorf()        the village's aspens (DORFJAHR.espen()): { nah: 3D crowns tinted, fern: cards given another picture, art:
 //                          the aspen's number among the village's kinds, ersatz: the numbers drawn instead, komp: the tint } (tests)
 //   LAUBJAHR.folge(fn)     fn(doy) is called whenever a day is applied (the village's trees, the ground) – returns true when it
 //                          changed something; .bildMittel(tex), .gelbesBild(mat), .zwillingNeu(geo): this module's tools for them
 import * as THREE from 'three';
-import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { QS, scene } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { LAGE } from '../core/gartenrahmen.js';
@@ -40,16 +46,14 @@ import { markDirty, whenLoaded } from '../core/assets.js';
 import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
 import { TREEG, TREES } from './trees.js';
+import { leafTextureLater } from '../eztree/textures.js'; // natur-baeume
+import { BAUMAPFEL } from './baum_apfel.js'; // natur-baeume
+import { BAUMKRONE } from './baum_krone.js'; // natur-baeume
+import { BAUMLICHT } from './baum_licht.js'; // natur-baeume
 import { LAUBREIN } from './laub_jahr_rein.js';
 export const LAUBJAHR = (() => {
   const AUS = QS.has('nolaubjahr'),
-    KRONE = 'apple crowns',
-    KRONE_AB = 0.3, // the apple trees' crown of leaves begins at this share of the height
-    KRONE_LAGEN = [
-      // [turned by, drawn out sideways, in height]
-      [0, 1.3, 1],
-      [2.4, 1.45, 0.92],
-    ];
+    KRONE = 'apple crowns';
   // kind → { art, K, farben: [{ attr, base }] the instance colours as built, geos: the twins of its leaf cards, netze: its leaf
   //          meshes, komp: the yellow twig's tint to green | null, mat: the model's own leaf material (the apple model), col, hell,
   //          f: the factor now }
@@ -60,6 +64,7 @@ export const LAUBJAHR = (() => {
     DOY = null,
     bereit = false;
   const STAND = {},
+    TRAEGT = {}, // natur-baeume: kind → 'bluete' | 'frucht'
     S0 = { kronen: 0 },
     FOLGE = [], // garten-jahr: who follows the day (garden/dorf_jahr.js, garden/boden_jahr.js)
     tmp = new THREE.Color();
@@ -99,7 +104,9 @@ export const LAUBJAHR = (() => {
   // the cards of a set of leaves in a shuffled order (a card: two triangles, six entries of the index) – always the same shuffle.
   // Drawing the first share of the index then thins the crown evenly.
   function mische(geo) {
-    const ix = geo.index.array,
+    // (natur-baeume: a shrub's stems lie at the beginning of its mesh – garden/trees.js einNetz – and stay there)
+    const holz = geo.userData.holz | 0,
+      ix = geo.index.array.subarray(holz),
       n = Math.floor(ix.length / 6);
     let s = 20261211;
     const zufall = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -128,6 +135,7 @@ export const LAUBJAHR = (() => {
     t.boundingBox = g.boundingBox ? g.boundingBox.clone() : null;
     t.boundingSphere = g.boundingSphere ? g.boundingSphere.clone() : null;
     t.name = (g.name || 'leaves') + ' (season)';
+    t.userData.holz = g.userData.holz;
     ZW.set(g, mische(t));
     return t;
   }
@@ -144,20 +152,21 @@ export const LAUBJAHR = (() => {
     t.name = (g.name || 'leaves') + ' (season, village)';
     return mische(t);
   }
-  // a crown of leaves for each of the old apple trees (the model's boughs carry it): where the tree was built – the site's own
-  // place (garden/heute_frueh.js), whatever was put right since –, as high as the model, turned by the tree's number. The kit's leaf
-  // cards below 30 % of the height are left out (the model's trunk is bare there).
+  // a crown of leaves for each of the old apple trees, grown on the model's boughs (BAUMAPFEL): where the tree was built – the site's own
+  // place (garden/heute_frueh.js), whatever was put right since –, turned and sized as the model stands
   function apfelKronen() {
     const K = TREES.apple,
       REG = window.BAUMREG;
-    if (!K || !K.lg || !K.lg.index || !REG) return null;
+    if (!K || !K.leaf || !REG) return null;
     const L = [],
       M = new THREE.Matrix4(),
+      N = new THREE.Matrix4(),
       P = new THREE.Vector3(),
       Q = new THREE.Quaternion(),
       S = new THREE.Vector3(),
-      AUF = new THREE.Vector3(0, 1, 0),
-      ORIG = (window.HEUTEFIX && window.HEUTEFIX.ORIG) || [];
+      { min, max } = BAUMAPFEL.STAMM,
+      ORIG = (window.HEUTEFIX && window.HEUTEFIX.ORIG) || [],
+      lose = new Set();
     for (const [idx, R] of REG) {
       const e = R.inst.find(([im]) => {
         const m = Array.isArray(im.material) ? im.material[0] : im.material;
@@ -166,45 +175,34 @@ export const LAUBJAHR = (() => {
       if (!e) continue;
       const [im, i] = e;
       if (!im.geometry.boundingBox) im.geometry.computeBoundingBox();
-      const gb = im.geometry.boundingBox;
+      const gb = im.geometry.boundingBox,
+        gr = gb.getSize(new THREE.Vector3());
       im.updateMatrixWorld(true);
       im.getMatrixAt(i, M);
       M.premultiply(im.matrixWorld);
+      // the model's mesh lies scaled and moved in the model's own frame (its trunk's box there: STAMM) – taken out again, what is left is how
+      // the tree stands
+      S.set((max[0] - min[0]) / gr.x, (max[1] - min[1]) / gr.y, (max[2] - min[2]) / gr.z);
+      P.set(min[0] - gb.min.x * S.x, min[1] - gb.min.y * S.y, min[2] - gb.min.z * S.z);
+      M.multiply(N.compose(P, Q.identity(), S).invert());
       M.decompose(P, Q, S);
+      // (its boughs lost some crumbs that hang in the air: the same scale as the trunk's mesh or their own – measured by its box of floats)
+      for (const [ast] of R.inst) {
+        const m = Array.isArray(ast.material) ? ast.material[0] : ast.material;
+        if (!m || !/^island_tree_02_branches$/i.test(m.name || '') || lose.has(ast.geometry)) continue;
+        lose.add(ast.geometry);
+        if (!ast.geometry.boundingBox) ast.geometry.computeBoundingBox();
+        const b = ast.geometry.boundingBox,
+          w = 4.2077 / Math.max(1e-6, b.max.x - b.min.x); // (the boughs reach 4.21 m across in the model)
+        S0.lose = (S0.lose || 0) + BAUMAPFEL.ohneLose(ast.geometry, [w, w, w]);
+      }
       const o = ORIG[idx] ? LAGE.nach(ORIG[idx][0], ORIG[idx][1]) : null; // (lage: the list is kept as drawn)
-      // (the model's origin is its middle: its foot from the trunk's own box; the boughs reach a quarter higher than the trunk)
-      L.push({
-        idx,
-        x: o ? o[0] : P.x,
-        y: P.y + gb.min.y * S.y,
-        z: o ? -o[1] : P.z,
-        h: (gb.max.y - gb.min.y) * S.y * 1.25,
-        R,
-      });
+      L.push({ idx, m: new THREE.Matrix4().compose(o ? P.set(o[0], P.y, -o[1]) : P, Q, S), R });
     }
     if (!L.length) return null;
-    if (!K.lg.boundingBox) K.lg.computeBoundingBox();
-    const top = K.lg.boundingBox.max.y,
-      pos = K.lg.attributes.position,
-      ix = K.lg.index.array,
-      keep = [];
-    // two triangles are a card: kept when its middle lies in the crown
-    for (let q = 0; q + 5 < ix.length; q += 6) {
-      let y = 0;
-      for (let k = 0; k < 6; k++) y += pos.getY(ix[q + k]);
-      if (y / 6 >= KRONE_AB * top) for (let k = 0; k < 6; k++) keep.push(ix[q + k]);
-    }
-    // the kit's small tree is slimmer than the old apple trees' spreading crowns: its cards twice, turned against each other and
-    // drawn out to the sides
-    const eins = K.lg.clone();
-    eins.setIndex(keep);
-    const geo = BufferGeometryUtils.mergeGeometries(
-      KRONE_LAGEN.map(([a, breit, hoch]) => eins.clone().rotateY(a).scale(breit, hoch, breit)),
-      false
-    );
-    eins.dispose();
-    geo.computeBoundingBox();
-    geo.computeBoundingSphere();
+    const geo = BAUMAPFEL.krone({ gross: 0.44 }),
+      look = { aussen: [1.12, 1.05, 0.7], dicht: 1.3 };
+    BAUMKRONE.laub(geo, BAUMKRONE.licht(geo, look), look);
     geo.name = KRONE;
     // (these cards are the crowns' own: they are their own twin)
     ZW.set(geo, mische(geo));
@@ -215,12 +213,11 @@ export const LAUBJAHR = (() => {
     mesh.receiveShadow = true;
     mesh.userData.noMerge = true;
     L.forEach((t, j) => {
-      const f = t.h / top;
-      Q.setFromAxisAngle(AUF, (t.idx * 2.399) % 6.2832);
-      M.compose(P.set(t.x, t.y, t.z), Q, S.set(f, f, f));
-      mesh.setMatrixAt(j, M);
-      // each tree a little lighter or darker, as the kit's trees are
-      mesh.setColorAt(j, tmp.setScalar(0.86 + ((t.idx * 0.618) % 1) * 0.2));
+      mesh.setMatrixAt(j, t.m);
+      // each tree a little lighter or darker, yellower or bluer, as the kit's trees are
+      const hell = 0.88 + ((t.idx * 0.618) % 1) * 0.2,
+        ton = ((t.idx * 0.414) % 1) * 2 - 1;
+      mesh.setColorAt(j, tmp.setRGB(hell * (1 + 0.1 * ton), hell * (1 + 0.03 * ton), hell * (1 - 0.14 * ton)));
       t.R.inst.push([mesh, j]);
     });
     mesh.instanceMatrix.needsUpdate = true;
@@ -236,11 +233,18 @@ export const LAUBJAHR = (() => {
       im.geometry = t;
       if (!A.geos.includes(t)) A.geos.push(t);
       if (!A.netze.includes(im)) A.netze.push(im);
+      if (A.stoff) im.material = A.stoff; // natur-baeume
+      im.userData.wirft = im.castShadow;
     }
     const c = im.instanceColor;
     if (c && !FARB.has(c)) {
       FARB.add(c);
-      A.farben.push({ attr: c, base: Float32Array.from(c.array) });
+      // (natur-baeume: how many days each tree is ahead of its kind or behind it – from its own shade of green as built, the same every time)
+      const tage = Array.from({ length: c.count }, (_, i) => {
+        const v = Math.sin(c.array[i * 3] * 9171.3 + c.array[i * 3 + 2] * 3313.7) * 43758.5453;
+        return Math.round((v - Math.floor(v) - 0.5) * 15);
+      });
+      A.farben.push({ attr: c, base: Float32Array.from(c.array), tage });
     }
   }
   function sammle() {
@@ -261,6 +265,10 @@ export const LAUBJAHR = (() => {
           komp: B ? B.roh.map((v, i) => THREE.MathUtils.clamp(B.gruen[i] / Math.max(0.004, v), 0.05, 2.6)) : null,
           mat: null,
           f: null,
+          grund: K.leaf.map, // the picture of its leaves alone (natur-baeume)
+          bild: null,
+          stoff: K.eigen ? K.eigen() : K.leaf, // natur-baeume: the material of the garden's own – the kind's is shared, it never changes
+          reisig: false,
         };
       ART.set(k, A);
       nach.set(K.leaf, A);
@@ -273,7 +281,8 @@ export const LAUBJAHR = (() => {
     for (const o of scene.children) {
       if (!o.isInstancedMesh || o.name || !nach.has(o.material)) continue;
       const A = nach.get(o.material);
-      if (o.geometry === A.K.lgFar && o.customDepthMaterial === A.K.depth) nimm(A, o);
+      if ((o.geometry === A.K.lgFar || (A.K.eins && o.geometry === A.K.eins[1])) && o.customDepthMaterial === A.K.depth)
+        nimm(A, o);
     }
     // the model of the old apple trees: its leaf materials by name (the model is the apple trees' alone; its cards stay as they are:
     // few, and not cards of two triangles)
@@ -296,6 +305,7 @@ export const LAUBJAHR = (() => {
         col: m.color.clone(),
         // the model's leaves are dark: a lighter green
         hell: [1.25, 1.4, 1.0],
+        nie: S0.kronen > 0, // natur-baeume: never drawn – the crown of sprays is there instead
         f: null,
       });
     });
@@ -309,6 +319,29 @@ export const LAUBJAHR = (() => {
       return 160;
     }
   }
+  // natur-baeume: a kind's leaf cards show the picture `name` (blossom, fruit, bare twigs) or its leaves alone again (null) – true when it changed
+  // at once; a picture not needed before is loaded first, then the day is applied again
+  function zeige(A, name) {
+    if (A.bild === name) return false;
+    const setz = (t, korn) => {
+      A.bild = name;
+      A.reisig = name === 'laub_reisig';
+      A.stoff.map = t;
+      if (A.stoff.userData.korn) A.stoff.userData.korn.value = korn;
+    };
+    if (!name) {
+      setz(A.grund, BAUMLICHT.KORN.laub);
+      return true;
+    }
+    let da = false;
+    leafTextureLater(name, t => {
+      if (da === null) return DOY != null && setze(DOY); // (it came later)
+      da = true;
+      setz(t, name === 'laub_reisig' ? BAUMLICHT.KORN.reisig : BAUMLICHT.KORN.laub);
+    });
+    if (!da) da = null;
+    return !!da;
+  }
   function setze(doy) {
     if (AUS || !bereit) return false;
     const d = doy == null ? doyJetzt() : doy;
@@ -317,48 +350,86 @@ export const LAUBJAHR = (() => {
     for (const [k, A] of ART) {
       const Z = LAUBREIN.zustand(d, A.art),
         // (the yellow twig is its own autumn: LAUBREIN.faktor)
-        { f, gruen } = LAUBREIN.faktor(Z, A.komp);
+        { f, gruen } = LAUBREIN.faktor(Z, A.komp),
+        B = A.K ? LAUBREIN.bild(d, A.art) : null, // natur-baeume: blossom, fruit
+        laub = Z.anteil; // (… what the leaves alone would be: others follow it – gbau/gb_bestand.js)
+      A.laub = f.slice();
+      if (B && B.voll && Z.sichtbar) {
+        Z.anteil = Math.max(Z.anteil, B.voll);
+        // (as bright whatever the kind's tint; its colour the leaf material keeps off the white petals – garden/baum_licht.js)
+        const c = A.K.leaf.color;
+        f.fill(B.hell / Math.max(0.2, 0.3 * c.r + 0.6 * c.g + 0.1 * c.b));
+      }
+      if (A.K && zeige(A, !Z.sichtbar ? 'laub_reisig' : B ? B.bild : null)) neu = true;
+      // (bare twigs: drawn as soon as their picture is there, in their own colour)
+      const reisig = !Z.sichtbar && !!A.reisig;
+      if (reisig) {
+        const c = A.K.leaf.color,
+          t = LAUBREIN.KAHLREIS.arten[A.art] || LAUBREIN.KAHLREIS.ton;
+        [c.r, c.g, c.b].forEach((v, i) => (f[i] = t[i] / Math.max(0.2, v)));
+      }
       const anders = !A.f || Math.abs(A.f[0] - f[0]) + Math.abs(A.f[1] - f[1]) + Math.abs(A.f[2] - f[2]) > 1e-4;
-      if (anders) {
+      // (natur-baeume: each tree by its own days; while its kind is in full green or bare they are all the same)
+      const eigen = Z.sichtbar && !(B && B.voll) && (Z.phase !== 'sommer' || Z.f > 0.8);
+      if (anders || eigen || A.eigen) {
         A.f = f.slice();
-        for (const { attr, base } of A.farben) {
+        A.eigen = eigen;
+        for (const { attr, base, tage } of A.farben) {
           const a = attr.array;
-          for (let i = 0; i < a.length; i++) a[i] = base[i] * f[i % 3];
+          let g = f;
+          for (let i = 0; i < a.length; i++) {
+            if (eigen && i % 3 === 0) g = LAUBREIN.faktor(LAUBREIN.eigen(d, A.art, tage[i / 3]), A.komp).f;
+            const v = base[i] * g[i % 3];
+            if (Math.abs(a[i] - v) > 1e-5) neu = true;
+            a[i] = v;
+          }
           attr.needsUpdate = true;
         }
-        neu = true;
       }
       // how many of the cards are drawn (bare: none)
       for (const g of A.geos) {
         const n = g.userData.laubKarten | 0,
-          zahl = !Z.sichtbar ? 0 : Z.anteil >= 1 ? Infinity : Math.max(1, Math.round(n * Z.anteil)) * 6;
+          holz = g.userData.holz | 0,
+          anteil = reisig ? LAUBREIN.KAHLREIS.anteil : Z.sichtbar ? Z.anteil : 0,
+          zahl = !anteil ? holz : anteil >= 1 ? Infinity : holz + Math.max(1, Math.round(n * anteil)) * 6;
         if (g.drawRange.count !== zahl) {
           g.setDrawRange(0, zahl);
           neu = true;
           schatten = true;
         }
       }
-      // garten-jahr: a bare crown's meshes are not drawn at all (the layer of core/assets.js CULL that no camera draws)
-      const lage = Z.sichtbar ? 1 : 1 << ((window.CULL && window.CULL.BIT) || 29);
-      for (const im of A.netze)
-        if (im.layers.mask !== lage) {
-          im.layers.mask = lage;
+      // garten-jahr: a bare crown without its twigs' picture is not drawn at all (the layer of core/assets.js CULL that no camera draws)
+      const lage = Z.sichtbar || reisig ? 1 : 1 << ((window.CULL && window.CULL.BIT) || 29);
+      for (const im of A.netze) {
+        const l = im.geometry.userData.holz ? 1 : lage; // (a shrub's bare stems stay)
+        if (im.layers.mask !== l) {
+          im.layers.mask = l;
           neu = true;
         }
+        // (bare twigs throw no shadow worth drawing: the winter sun reaches the ground)
+        const w = im.userData.wirft && (Z.sichtbar || !!im.geometry.userData.holz);
+        if (im.castShadow !== w) {
+          im.castShadow = w;
+          neu = schatten = true;
+        }
+      }
       // the apple model's own leaves
       if (A.mat) {
         const c = A.mat.color;
-        if (A.mat.visible !== Z.sichtbar) {
-          A.mat.visible = Z.sichtbar;
+        const da = Z.sichtbar && !A.nie;
+        if (A.mat.visible !== da) {
+          A.mat.visible = da;
           neu = true;
           schatten = true;
         }
         if (anders) c.setRGB(A.col.r * f[0] * A.hell[0], A.col.g * f[1] * A.hell[1], A.col.b * f[2] * A.hell[2]);
       }
+      if (B) TRAEGT[k] = B.was;
+      else delete TRAEGT[k];
       STAND[k] = {
         phase: Z.phase,
         sichtbar: Z.sichtbar,
-        anteil: Math.round(Z.anteil * 100) / 100,
+        anteil: Math.round(laub * 100) / 100,
         gelb: Math.round(Z.gelb * 100) / 100,
         gruen,
       };
@@ -375,20 +446,26 @@ export const LAUBJAHR = (() => {
     if (neu || schatten) markDirty(schatten);
     return neu || schatten;
   }
-  const jetzt = () => ({ doy: DOY, aus: AUS, kronen: S0.kronen, arten: JSON.parse(JSON.stringify(STAND)) });
+  const jetzt = () => ({
+    doy: DOY,
+    aus: AUS,
+    kronen: S0.kronen,
+    arten: JSON.parse(JSON.stringify(STAND)),
+    traegt: { ...TRAEGT },
+  });
   // what a kind's leaves wear now (tests): the factor on its trees' colours, how many cards are drawn of how many, the mean colour
   // of its picture and the colour that shows (picture × the kind's tint × factor; sRGB 0…255) – and what is shared, as built
   function blatt(k) {
     const A = ART.get(k);
     if (!A) return null;
-    const F = A.f || [1, 1, 1],
+    const F = A.laub || A.f || [1, 1, 1],
       r3 = v => Math.round(v * 1000) / 1000,
       srgb = c => [c.r, c.g, c.b].map(v => Math.round(v * 255)),
       K = A.K;
     let bild = null,
       wirkt = null;
-    if (K && K.leaf.map) {
-      const B = A.roh ? { roh: A.roh } : bildMittel(K.leaf.map);
+    if (K && A.grund) {
+      const B = A.roh ? { roh: A.roh } : bildMittel(A.grund);
       if (B) {
         const c = new THREE.Color(B.roh[0], B.roh[1], B.roh[2]);
         bild = srgb(c.clone().convertLinearToSRGB());
@@ -401,10 +478,20 @@ export const LAUBJAHR = (() => {
       faktor: F.map(r3),
       baeume: A.farben.reduce((n, s) => n + s.attr.count, 0),
       karten: A.geos.map(g => [
-        Number.isFinite(g.drawRange.count) ? g.drawRange.count / 6 : g.userData.laubKarten,
+        Number.isFinite(g.drawRange.count) ? (g.drawRange.count - (g.userData.holz | 0)) / 6 : g.userData.laubKarten,
         g.userData.laubKarten,
       ]),
       gelb: A.gelb,
+      // natur-baeume: bare twigs instead of leaves; the factor as shown (blossom, twigs), the picture now
+      reisig: !!A.reisig,
+      zeigt: (A.f || [1, 1, 1]).map(r3),
+      traegt:
+        A.stoff && A.stoff.map && A.stoff.map.image
+          ? String(A.stoff.map.image.src || '')
+              .split('/')
+              .pop()
+          : null,
+      schatten: A.netze.some(im => im.castShadow && !im.geometry.userData.holz),
       bild,
       wirkt,
       modell: A.mat ? { sichtbar: A.mat.visible, farbe: [A.mat.color.r, A.mat.color.g, A.mat.color.b].map(r3) } : null,
@@ -414,7 +501,7 @@ export const LAUBJAHR = (() => {
             farbe: K.leaf.color.getHex(),
             sichtbar: K.leaf.visible && (!K.depth || K.depth.visible),
             karten: [K.lg, K.lgFar, K.lgFar2].every(g => !g || !Number.isFinite(g.drawRange.count)),
-            bild: K.leaf.map ? K.leaf.map.name || (K.leaf.map.image && K.leaf.map.image.src) || '' : '',
+            bild: A.grund ? A.grund.name || (A.grund.image && A.grund.image.src) || '' : '',
           }
         : null,
     };
@@ -449,6 +536,20 @@ export const LAUBJAHR = (() => {
   const folge = fn => {
     if (typeof fn === 'function' && !FOLGE.includes(fn)) FOLGE.push(fn);
   };
-  return { setze, jetzt, blatt, dorf, folge, bildMittel, gelbesBild, zwillingNeu, aus: AUS, tag: () => DOY };
+  // natur-baeume: kit – the tree kit's kinds (tests)
+  return {
+    setze,
+    jetzt,
+    blatt,
+    dorf,
+    folge,
+    bildMittel,
+    gelbesBild,
+    zwillingNeu,
+    aus: AUS,
+    tag: () => DOY,
+    kit: () => TREES,
+    stoff: k => (ART.has(k) ? ART.get(k).stoff : TREES[k] ? TREES[k].leaf : null), // natur-baeume: what the garden's own wear (tests)
+  };
 })();
 window.LAUBJAHR = LAUBJAHR;

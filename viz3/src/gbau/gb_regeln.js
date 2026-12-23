@@ -455,7 +455,9 @@ export const GBREGELN = (() => {
                   )
                 )
             : null;
-        for (const r of GBLINIE.rat({ ...it, typ: typeOf(it) }, B, { dist })) add(it.id, ...r);
+        const bach = site && site.brook ? L => Math.min(...L.map(p => site.brook(p[0], p[1]))) : null;
+        for (const r of GBLINIE.rat({ ...it, typ: typeOf(it) }, B, { dist, bach, quelle: QUELLE.bach }))
+          add(it.id, ...r);
         continue;
       }
       // ---- areas and beds: nothing of building law, the practice of gardening ----
@@ -969,9 +971,10 @@ export const GBREGELN = (() => {
             'hint',
             'gruendach',
             `Gründach auf „${nm}“: nass etwa 100 kg je m² – ${de(B.facts.dach * 0.095)} t auf dem Dach.`,
-            'Dafür sind hier Sparren 6/16 statt 6/12 gerechnet. Es hält Regen zurück, kühlt im Sommer und schützt die Dachhaut.'
+            `Dafür sind hier Sparren ${o.qBalken ? '8/16' : '6/16'} statt 6/12 gerechnet. Es hält Regen zurück, kühlt im Sommer und schützt die Dachhaut.` // natur-budget
           );
-        if (o.deck === 'ziegel')
+        if (o.deck === 'ziegel' && !o.qBalken)
+          // (natur-budget: strong rafters bought: nothing to say)
           add(
             it.id,
             'hint',
@@ -989,6 +992,17 @@ export const GBREGELN = (() => {
           `Betonplatte unter „${nm}“: ${de(f.grund)} m² versiegelt.`,
           'Große neue Fundamente wolltest du vermeiden. Punkt- oder Schraubfundamente tragen einen leichten Holzbau genauso, lassen den Boden offen und sind rückbaubar.'
         );
+      // natur-budget
+      if (o.fund === 'streifen' && f.geschlossen) {
+        const l = B.list.filter(r => r.bez.startsWith('Streifenfundament')).reduce((s, r) => s + r.m2, 0);
+        add(
+          it.id,
+          'hint',
+          'streifen',
+          `Streifenfundament unter „${nm}“: ${de(l)} m Graben, 80 cm tief, ${de(l * 0.24)} m³ Beton.`,
+          'Es trägt auch einen Sockel aus Stein und hebt sich im Winter nicht. Dafür bleibt es im Boden. Wer den Platz später wieder frei haben will, nimmt Schraubfundamente.'
+        );
+      }
       // ---- fire: the sauna stove ----
       if (f.feuer) {
         add(

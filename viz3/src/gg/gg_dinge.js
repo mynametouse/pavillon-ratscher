@@ -477,6 +477,7 @@ export const GGDINGE = (() => {
           m: p.m,
           teil: p.teil,
           um: p.um,
+          achse: p.achse,
           geos: [],
         });
       by.get(eimer).geos.push(ge);
@@ -492,6 +493,7 @@ export const GGDINGE = (() => {
       if (b.teil) {
         m.position.set(b.um[0], b.um[2], -b.um[1]);
         m.userData.teil = b.teil;
+        if (b.achse) m.userData.achse = b.achse;
       }
       if (b.art === 'an') {
         m.userData.flamme = true;

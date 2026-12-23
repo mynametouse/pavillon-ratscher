@@ -107,6 +107,83 @@ function kiste(K, m, x, y, z, w, d, h, R, dreh = 0) {
   K.box('erde', x - w / 2 + t, x + w / 2 - t, y - d / 2 + t, y + d / 2 - t, z + h * 0.6, z + h * 0.84, { kipp });
   return z + h * 0.84;
 }
+// a hanging basket lined with coconut fibre, its rim at the height zk: three chains to a ring 40 cm above, petunias and lobelias far over the rim
+function ampel(K, R, x, y0, zk) {
+  const E = 'schmiede';
+  K.dreh(
+    'kokos',
+    [x, y0, zk],
+    [
+      [0, -0.16],
+      [0.07, -0.15],
+      [0.13, -0.1],
+      [0.165, -0.02],
+      [0.17, 0.004],
+      [0.155, 0.006],
+      [0.15, -0.01],
+    ],
+    { seg: 20 }
+  );
+  for (const [z, r] of [
+    [0.003, 0.171],
+    [-0.06, 0.152],
+    [-0.115, 0.115],
+  ])
+    K.ring(E, [x, y0, zk + z], r, 0.0028, 'z', { seg: 18, rad: 3 });
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * TAU;
+    K.rohr(
+      E,
+      [
+        [x + Math.cos(a) * 0.171, y0 + Math.sin(a) * 0.171, zk],
+        [x + Math.cos(a) * 0.152, y0 + Math.sin(a) * 0.152, zk - 0.06],
+        [x + Math.cos(a) * 0.1, y0 + Math.sin(a) * 0.1, zk - 0.127],
+        [x, y0, zk - 0.165],
+      ],
+      0.0021,
+      { seg: 6, rad: 3 }
+    );
+  }
+  for (const a of [30, 150, 270])
+    K.rund(E, [x + Math.cos(H.rad(a)) * 0.168, y0 + Math.sin(H.rad(a)) * 0.168, zk], [x, y0, zk + 0.4], 0.0022, {
+      seg: 4,
+    });
+  K.ring(E, [x, y0, zk + 0.415], 0.016, 0.003, 'x', { seg: 10, rad: 4 });
+  H.strauss(K, R, [x, y0, zk], 0.24, 0.15, {
+    gr: [0.038, 0.055],
+    haengt: 0.13,
+    bluete: [
+      ['petunie', 'lappen', 0.039, 34, 0.0],
+      ['petunieweiss', 'lappen', 0.036, 13, 0.1],
+      ['lobelie', 'lappen', 0.014, 40, 0.72],
+    ],
+  });
+  // trailing shoots
+  const Ra = [],
+    Lo = [];
+  for (let i = 0; i < 13; i++) {
+    const a = i * 0.483 * 2 + 0.2,
+      l = R.r(0.24, 0.46),
+      r = 0.2 + R.r(0, 0.05),
+      y = 90 - (a * 180) / Math.PI;
+    Ra.push([x + Math.cos(a) * r, y0 + Math.sin(a) * r, zk + 0.02 - l, y + 180, 84 + R.r(-6, 6), l, R.r(-25, 25)]);
+    for (let k = 0; k < 4; k++) {
+      const t = 0.15 + R() * 0.75;
+      Lo.push([
+        x + Math.cos(a + R.r(-0.2, 0.2)) * (r + 0.02),
+        y0 + Math.sin(a + R.r(-0.2, 0.2)) * (r + 0.02),
+        zk - t * l * 0.9,
+        y + 180,
+        80,
+        R.r(0.026, 0.034),
+        0,
+        R.r(0, 360),
+      ]);
+    }
+  }
+  K.karte('laubkarte', H.LAUB.ranke, Ra, { fuss: true, mitte: [x, y0, zk - 0.1] });
+  K.karte('bluetenkarte', H.BLUETE.lobelie, Lo, { mitte: [x, y0, zk - 0.1] });
+}
 export const GGD_TOPF = {
   stoff: {
     // sheets of pictures on cards (gg_dinge_bilder.js), cut out of them; the dark inside of a bush
@@ -172,6 +249,32 @@ export const GGD_TOPF = {
       passt: [D],
       such: 'Hängekorb Petunien Ampel Blumen Haken Terrasse',
       preis: 45,
+    },
+    {
+      id: 'wandampel',
+      name: 'Blumenampel an der Hauswand',
+      text: 'Geschmiedeter Arm neben der Tür, daran ein Kokoskorb voller Petunien und Lobelien.',
+      kat: 'pflanze',
+      bau: 'wandampel',
+      mass: [0.65, 0.9, 0.65],
+      wand: true,
+      hoch: 1.45,
+      passt: [D],
+      such: 'Hängekorb Petunien Ampel Blumen Hauswand Eingang Haustür Terrasse',
+      preis: 49,
+    },
+    {
+      id: 'blumenkasten',
+      name: 'Blumenkasten mit Geranien',
+      text: 'Lärchenkasten unter dem Fenster: rote Geranien, Lobelien und Efeu hängen über den Rand.',
+      kat: 'pflanze',
+      bau: 'blumenkasten',
+      mass: [1.01, 0.6, 0.33],
+      wand: true,
+      hoch: 0.75,
+      passt: [D],
+      such: 'Balkonkasten Fensterkasten Geranien Fenster Fensterbank Hauswand Blumen Balkonblumen',
+      preis: 42,
     },
     {
       id: 'spalierbirne',
@@ -363,79 +466,119 @@ export const GGD_TOPF = {
       for (let i = 0; i <= 10; i++)
         sc.push([-0.175 + 0.06 * Math.sin(i * 0.55), 0, 1.5 + i * 0.022 + 0.02 * Math.cos(i * 0.8)]);
       K.rohr(E, sc, 0.004, { seg: 14, rad: 3 });
-      K.dreh(
-        'kokos',
-        [x, 0, zk],
+      ampel(K, R, x, 0, zk);
+    },
+    // a forged arm on a plate, a scroll below it, the basket on its hook (the wall lies behind, at −y)
+    wandampel: (K, par, { zufall }) => {
+      const R = zufall(523),
+        E = 'schmiede',
+        yw = -0.33,
+        y0 = 0.0,
+        zk = 0.405,
+        zo = zk + 0.44;
+      K.box(E, -0.022, 0.022, yw, yw + 0.007, zo - 0.2, zo + 0.05, { r: 0.002 });
+      for (const z of [zo + 0.03, zo - 0.18]) K.kugel(E, [0, yw + 0.009, z], 0.007, { seg: [7, 4] });
+      K.rohr(
+        E,
         [
-          [0, -0.16],
-          [0.07, -0.15],
-          [0.13, -0.1],
-          [0.165, -0.02],
-          [0.17, 0.004],
-          [0.155, 0.006],
-          [0.15, -0.01],
+          [0, yw + 0.006, zo],
+          [0, yw + 0.15, zo + 0.012],
+          [0, y0 - 0.03, zo + 0.008],
+          [0, y0 + 0.012, zo - 0.004],
+          [0, y0 + 0.014, zo - 0.028],
+          [0, y0 - 0.006, zo - 0.03],
         ],
-        { seg: 20 }
+        0.0075,
+        { seg: 26, rad: 6 }
       );
-      for (const [z, r] of [
-        [0.003, 0.171],
-        [-0.06, 0.152],
-        [-0.115, 0.115],
-      ])
-        K.ring(E, [x, 0, zk + z], r, 0.0028, 'z', { seg: 18, rad: 3 });
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * TAU;
+      const sc = [];
+      for (let i = 0; i <= 12; i++) {
+        const t = i / 12;
+        sc.push([0, yw + 0.006 + 0.2 * t, zo - 0.17 + 0.165 * Math.pow(t, 0.7) + 0.018 * Math.sin(t * 6.3)]);
+      }
+      K.rohr(E, sc, 0.0055, { seg: 20, rad: 5 });
+      ampel(K, R, 0, y0, zk);
+    },
+    // boards of larch with a strip along the front, on two iron brackets; geraniums above, what hangs over the edge below
+    blumenkasten: (K, par, { zufall }) => {
+      const R = zufall(527),
+        m = 'laerche',
+        w = 0.44,
+        y0 = -0.151,
+        y1 = 0.039,
+        z0 = 0.17,
+        z1 = 0.34,
+        ym = (y0 + y1) / 2;
+      for (const y of [y0 + 0.01, y1]) K.box(m, -w, w, y - 0.01, y + 0.008, z0, z1, { r: 0.003, g: 'x' });
+      for (const x of [-w, w]) K.box(m, x - 0.009, x + 0.009, y0, y1, z0, z1, { r: 0.003, g: 'y' });
+      K.box(m, -w, w, y0, y1, z0, z0 + 0.015, { g: 'x' });
+      K.box(m, -w - 0.014, w + 0.014, y1 + 0.006, y1 + 0.02, z1 - 0.032, z1 + 0.006, { r: 0.004, g: 'x' });
+      K.box('erde', -w + 0.01, w - 0.01, y0 + 0.012, y1 - 0.01, z1 - 0.05, z1 - 0.018);
+      for (const x of [-w * 0.62, w * 0.62]) {
         K.rohr(
-          E,
+          'schmiede',
           [
-            [x + Math.cos(a) * 0.171, Math.sin(a) * 0.171, zk],
-            [x + Math.cos(a) * 0.152, Math.sin(a) * 0.152, zk - 0.06],
-            [x + Math.cos(a) * 0.1, Math.sin(a) * 0.1, zk - 0.127],
-            [x, 0, zk - 0.165],
+            [x, y0 - 0.008, z1 - 0.03],
+            [x, y0 - 0.008, z0 - 0.004],
+            [x, y0 + 0.02, z0 - 0.007],
+            [x, y1 + 0.02, z0 - 0.007],
+            [x, y1 + 0.028, z0 + 0.03],
           ],
-          0.0021,
-          { seg: 6, rad: 3 }
+          0.0055,
+          { seg: 22, rad: 5 }
+        );
+        K.rohr(
+          'schmiede',
+          [
+            [x, y0 - 0.008, z0 - 0.12],
+            [x, y0 + 0.06, z0 - 0.075],
+            [x, y1 - 0.02, z0 - 0.01],
+          ],
+          0.0045,
+          { seg: 10, rad: 5 }
         );
       }
-      for (const a of [30, 150, 270])
-        K.rund(E, [x + Math.cos(H.rad(a)) * 0.168, Math.sin(H.rad(a)) * 0.168, zk], [x, 0, zk + 0.4], 0.0022, {
-          seg: 4,
+      for (const [x, k] of [
+        [-0.32, 'geranie'],
+        [-0.11, 'geranierosa'],
+        [0.11, 'geranie'],
+        [0.32, 'geranie'],
+      ])
+        H.strauss(K, R, [x, ym + 0.06, z1 - 0.02], [0.14, 0.085], 0.17, {
+          gr: [0.04, 0.052],
+          bild: 'gross',
+          haengt: 0.05,
+          stiel: 0.055,
+          bluete: [[k, '', 0.037, 7, 0.0]],
         });
-      K.ring(E, [x, 0, zk + 0.415], 0.016, 0.003, 'x', { seg: 10, rad: 4 });
-      H.strauss(K, R, [x, 0, zk], 0.24, 0.15, {
-        gr: [0.038, 0.055],
-        haengt: 0.13,
-        bluete: [
-          ['petunie', 'lappen', 0.039, 34, 0.0],
-          ['petunieweiss', 'lappen', 0.036, 13, 0.1],
-          ['lobelie', 'lappen', 0.014, 40, 0.72],
-        ],
-      });
-      // trailing shoots
       const Ra = [],
-        Lo = [];
-      for (let i = 0; i < 13; i++) {
-        const a = i * 0.483 * 2 + 0.2,
-          l = R.r(0.24, 0.46),
-          r = 0.2 + R.r(0, 0.05),
-          y = 90 - (a * 180) / Math.PI;
-        Ra.push([x + Math.cos(a) * r, Math.sin(a) * r, zk + 0.02 - l, y + 180, 84 + R.r(-6, 6), l, R.r(-25, 25)]);
-        for (let k = 0; k < 4; k++) {
-          const t = 0.15 + R() * 0.75;
+        Ef = [],
+        Lo = [],
+        M = [0, y0 - 0.1, z1 + 0.05];
+      for (let i = 0; i < 15; i++) {
+        const x = -w + 0.05 + ((2 * w - 0.1) * (i + R.r(-0.25, 0.25) + 0.5)) / 15,
+          l = R.r(0.16, 0.36),
+          y = y1 + R.r(0.03, 0.09);
+        (i % 5 === 2 ? Ef : Ra).push(
+          i % 5 === 2
+            ? [x, y - 0.03, z1 + 0.0, R.r(-14, 14), -82, l, 180 + R.r(-20, 20)]
+            : [x, y, z1 + 0.02 - l, 180 + R.r(-16, 16), 85 + R.r(-4, 4), l, R.r(-22, 22)]
+        );
+        for (let k = 0; k < 4; k++)
           Lo.push([
-            x + Math.cos(a + R.r(-0.2, 0.2)) * (r + 0.02),
-            Math.sin(a + R.r(-0.2, 0.2)) * (r + 0.02),
-            zk - t * l * 0.9,
-            y + 180,
-            80,
+            x + R.r(-0.04, 0.04),
+            y + R.r(0.012, 0.03),
+            z1 - (0.05 + R() * 0.75) * l,
+            180,
+            82,
             R.r(0.026, 0.034),
             0,
             R.r(0, 360),
           ]);
-        }
       }
-      K.karte('laubkarte', H.LAUB.ranke, Ra, { fuss: true, mitte: [x, 0, zk - 0.1] });
-      K.karte('bluetenkarte', H.BLUETE.lobelie, Lo, { mitte: [x, 0, zk - 0.1] });
+      K.karte('laubkarte', H.LAUB.ranke, Ra, { fuss: true, mitte: M });
+      K.karte('laubkarte', H.LAUB.efeu, Ef, { fuss: true, mitte: M });
+      K.karte('bluetenkarte', H.BLUETE.lobelie, Lo, { mitte: M });
     },
     // two posts, three wires; the stem in the middle, three pairs of arms tied to the wires, spurs with leaves, pears hanging
     spalierbirne: (K, par, { zufall }) => {
@@ -554,7 +697,7 @@ export const GGD_TOPF = {
             // (outside more than inside: there is room for a child)
             w = k % 3 ? a + R.r(-1.3, 1.3) : k * 2.4 + i,
             aus = R.r(0.0, 0.07),
-            q = [p[0] + Math.cos(w) * aus, p[1] + Math.sin(w) * aus, p[2] - 0.01],
+            q = [p[0] + Math.cos(w) * aus, p[1] + Math.sin(w) * aus, Math.max(0.09, p[2] - 0.01)],
             y = 90 - (w * 180) / Math.PI;
           BL.push([
             ...q,
@@ -662,7 +805,7 @@ export const GGD_TOPF = {
             Bt.push([
               ...p,
               90 - (a * 180) / Math.PI + R.r(-12, 12),
-              R.r(-24, 4),
+              t < 0.24 ? R.r(4, 26) : R.r(-24, 4),
               l * R.r(1.25, 1.5),
               w * (i % 2 ? 1 : -1) + R.r(-20, 20),
             ]);

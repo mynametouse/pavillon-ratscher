@@ -10,15 +10,17 @@ Das Erleben (liegen, lesen, Musik) macht `verweilen`, fertige Ecken macht `szene
 - **Der Abend leuchtet.** Lampen, Kerzen und Feuer beleuchten Gras, Wege, Wände, Möbel und Gesichter um sich herum warm; Flammen flackern leicht und jede
   anders. In der Dämmerung geht draußen alles von selbst an. In „Jahreszeit und Licht“ steht der Schalter **„Alle Lichter an“** (aus: alles dunkel).
 - **Lichterketten von Punkt zu Punkt**, gezeichnet wie ein Weg (Regal „Einrichtung“ → „Licht“): an einem Baum mit einem Seil um den Stamm, wie er wirklich
-  dasteht, an einem Haus am Haken unter der Traufe, sonst an eigenen Pfosten; dazwischen hängen sie durch. Sechs Arten: Birnen, feine Lichtpunkte, Lampions,
-  Laternen am Seil, Wimpel aus Stoff, Girlande mit Rosen und Licht.
+  dasteht, an einem Haus am Haken unter der Traufe (Blechgarage von heute, Bungalow, Holzhaus, Carport, geplante Bauten), sonst an eigenen Pfosten; dazwischen
+  hängen sie durch und schwingen im Wind. Sieben Arten: Birnen, feine Lichtpunkte, Lampions, Laternen am Seil, Laternen in den Ästen eines Baums, Wimpel aus Stoff, Girlande mit Rosen
+  und Licht.
 - **Licht** (12): Lichterkette an zwei Pfosten, Laterne am Schäferhaken, drei Laternen, Bambusfackeln, Windlichter im Glas, Wegleuchten, Leuchtkugeln,
   Wandlaterne, Wandleuchte (beide greifen die Hauswand unter dem Zeiger), Strahler für Bäume, Leuchtgräser, Lichterbogen.
-- **Feuer** (6): Lagerfeuer mit Glut, Funken und Rauch, Schwedenfeuer, Feuerkorb, Kessel am Dreibein, Grillplatz aus Naturstein, Lehmofen.
+- **Feuer** (6): Lagerfeuer mit Glut, Funken und Rauch, Schwedenfeuer, Feuerkorb, Kessel am Dreibein, Grillplatz aus Naturstein, Lehmofen; die Feuerschale von
+  vorher hat jetzt gespaltene Scheite, Glut und lebendige Flammen statt spitzer Tüten.
 - **Sitzen** (8), **Wasser** (4: Vogeltränke, Zinkwanne mit Seerosen, Schwengelpumpe – E pumpt –, Schale mit Schwimmkerzen).
 - **Dekoration** (12): Rosenstrauß im Krug, Wiesenstrauß in der Kanne, Dahlien, Sonnenblumen im Eimer (jede Blüte ist als ihre Sorte zu erkennen), Türkranz,
   Kerzenkranz, Kissen und Decken, Picknick, gedeckte Tafel für sechs, Windspiel (schwingt und klingt im Wind), Insektenhotel, Rankbogen voller Rosen.
-- **Pflanzen in Dingen** (10): Kräutertreppe aus Weinkisten, Blumenampel, Spalierbirne, Bohnentipi, Tomaten unter ihrem Dach, Holzkarre voll Blumen,
+- **Pflanzen in Dingen** (12): Blumenkasten mit Geranien und Blumenampel für die Hauswand, Kräutertreppe aus Weinkisten, Blumenampel am Haken, Spalierbirne, Bohnentipi, Tomaten unter ihrem Dach, Holzkarre voll Blumen,
   bepflanzte Gummistiefel, Tontöpfe, Hortensie im Weinfass, Erdbeerturm.
 - **Der Rasen bleibt Rasen:** unter Fackeln, Lampen und Bögen wächst er weiter, unter Möbeln ist er kurz; nur um eine Feuerstelle ist der Boden getreten.
 
@@ -57,3 +59,11 @@ Das Erleben (liegen, lesen, Musik) macht `verweilen`, fertige Ecken macht `szene
 ## Noch offen
 
 - Der eingebaute Feuerplatz (`feuerstelle`) hat noch die alten Scheite.
+
+## Für den Lead
+
+- `gbau/gb_mehr_aussen.js`: `AUSSEN2` hat zusätzlich `allein` (Typen neben dem Katalog); in `gb_mehr.js` und `gb_katalog.js` je eine Zeile dazu.
+- `core/assets.js`: der Block `NAHLICHT` gehört zu `patchSV`; nichts sonst geändert.
+- `garden/boden_echt.js`, `gbau/gb_3d.js`: `frisch` – unter frisch aufgestellten Dingen kein getretener Boden, nur um Feuer.
+- `tools/garten/bilder.py`: wartet auf das Rasenfoto der Bühne, zählt für Dinge auf dem Rasen den Kasten davor nicht mit, kennt Lichterketten.
+- Fehlen nach dem Zusammenführen Kartenbilder, rechnet sie das Thema `natur_aussen_bilder`.

@@ -78,6 +78,10 @@ def rezept(e):
         if e['schicht'] in ('strauch', 'kletter'):
             return dict(dreh=0, el=18, fov=30)
         return dict(dreh=0, el=30, fov=30, gruppe=5, frei=True, monat=MONAT.get(e['id'], 0), eng=ENG.get(e['id'], 1))
+    if e.get('typ', e['id']) in ('zaun-frei', 'hecke-frei', 'mauer-frei'):
+        # natur-linien: a swinging line seen more from the front; low ones from higher up, over the grass before them
+        h = (e.get('o') or {}).get('h', e['h'])
+        return dict(dreh=34, el=31 if h < 0.6 else 17, fov=30)
     if e['gruppe'] == 'Hecken und Zäune':
         return dict(dreh=60, el=18, fov=30)       # along their length, at an angle
     if e['id'].startswith(('beet-frei', 'wiese-frei', 'huegel-frei')):
@@ -274,6 +278,8 @@ window.BT = (() => {
         S.wand.updateMatrixWorld(true);
       }
     } else if (e.art === 'bau') {
+      // natur-aussen: lanterns that hang in a tree need one (an apple tree of ten years stands there for the picture)
+      if (e.o && e.o.kette === 'baum') { GPLAN.setShow(true); GPLAN.setAge(12); GPLAN.add('apfel-rebella', x, y, { quiet: true }); GPLAN.changed({ now: true }); step(3); }
       const id = GBAU.add(e.typ || e.id, x, y, { az, o: e.o || {} });
       if (!id) throw new Error('kein Typ ' + e.id);
       fromBau([id]);
@@ -803,6 +809,7 @@ def main(argv):
                 pg.wait_for_function('window.GPLAN && GPLAN.ready', timeout=120000)
                 # garten-pflanzen (V20s): the plants of beds and the planner's perennials are pictures of the bed atlas – loaded first
                 E("window.GBKARTEN ? GBKARTEN.lade().then(() => 1) : 0")
+                E("window.GBLINBILD && GBLINBILD.lade ? GBLINBILD.lade().then(() => 1) : 0")  # natur-linien: the leaves of the hedges
                 E(JS.replace('BODEN_HOCH', str(BODEN_HOCH)).replace('BODEN_GROSS', str(BODEN_GROSS)) + '\n0')
                 # the model view, eyes instead of the figure, a June afternoon, the clock stands
                 E("GBAU.view('3d'); GAME.setView3 && GAME.setView3(false); BT.step(2)")

@@ -1469,7 +1469,8 @@ export const GGDATEN = (() => {
       P,
       // natur-aussen: what follows is a piece that moves by itself (a pump's handle, a nest that swings): its name and the point it turns about;
       // K.teil() ends it. gg_dinge.js makes meshes of its own of it (userData.teil), gg_dinge_tun.js moves them
-      teil: (name, um) => (TEIL = name ? { teil: name, um } : null),
+      // (achse: it swings about that direction, not about its own upright)
+      teil: (name, um, achse) => (TEIL = name ? (achse ? { teil: name, um, achse } : { teil: name, um }) : null),
       box: (m, x0, x1, y0, y1, z0, z1, o) => add({ t: 'box', m, a: [x0, x1, y0, y1, z0, z1] }, o),
       stab: (m, p, q, w, h, o) => add({ t: 'stab', m, p, q, w, h }, o),
       rund: (m, p, q, r, o) => add({ t: 'stab', m, p, q, w: r }, o),

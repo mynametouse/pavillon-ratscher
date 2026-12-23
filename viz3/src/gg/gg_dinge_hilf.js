@@ -502,6 +502,7 @@ export const GGHILF = (() => {
     };
   for (const k of ['lobelie', 'hortensie', 'hortensierosa', 'geranie', 'geranierosa', 'sonnenblume', 'hornveilchen'])
     BILD[k] = k;
+  const KUGEL = new Set(['geranie', 'geranierosa', 'hortensie', 'hortensierosa']);
   // a mound of leaves and flowers over (c, r): height h; o.bild: the picture of its leaves (LAUB; else by o.f, their form), o.gr [from, to] a leaf's size,
   // o.dicht: how many cards more or less; o.bluete: [[which (BILD), –, half its width, how many, from] …]; o.haengt: how far its rim hangs over
   function strauss(K, R, c, r, h, o) {
@@ -576,16 +577,11 @@ export const GGHILF = (() => {
           s = 2.1 * g * R.r(0.82, 1.15);
         if (o.stiel) K.rund('stiel', ort(t, a, 0.7), [p[0], p[1], p[2] + o.stiel * 0.8], 0.0013, { seg: 3 });
         // it looks up and out
-        B.push([
-          p[0],
-          p[1],
-          p[2] + h * 0.1 + 0.012 + (o.stiel || 0) * R.r(0.75, 1),
-          y + 180,
-          82 * t + R.r(-16, 16),
-          s,
-          R.r(-14, 14),
-          R.r(0, 360),
-        ]);
+        const q = [p[0], p[1], p[2] + h * 0.1 + 0.012 + (o.stiel || 0) * R.r(0.75, 1)];
+        B.push([...q, y + 180, 82 * t + R.r(-16, 16), s, R.r(-14, 14), R.r(0, 360)]);
+        // (a round head of many small flowers: two more across it, a ball from every side)
+        if (KUGEL.has(m))
+          for (const e of [0, 90]) B.push([q[0], q[1], q[2] - s * 0.12, y + e + 40, 90, s * 0.9, 0, R.r(0, 360)]);
       }
       K.karte('bluetenkarte', BLUETE[BILD[m]], B, { mitte, tief: -0.18 });
     }
