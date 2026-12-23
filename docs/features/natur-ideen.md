@@ -43,10 +43,49 @@ ist eine wichtige Sache“. Auftrag: `docs/plans/auftraege/natur-gemeinsam.md`, 
 - Der Berater prüft jeden Garten wie bisher; ein Baum, der seinen Befruchter verloren hat, geht mit ihm.
 - Ausgesuchte Gärten je Stil: `beste` in `gb_ideen_daten.js`, als Pläne angesehen (23.12.).
 
+## Teil 2: zehn Gärten zum Wohlfühlen, bei Tag und am Abend
+
+Falko, 23.12.2026: „ich finde noch mehr vorgefertigte Designs und auch schöne Dekorationen in der Nacht, also auch Beleuchtung … alles was sozusagen
+gemütlich macht“. Im Regal „Ideen“ stehen sie zuerst, Gruppe „Zum Wohlfühlen – bei Tag und am Abend“.
+
+| Garten | Charakter | Was ihn trägt | etwa |
+|---|---|---|---|
+| Abendgarten | Naturgarten | Feuer mit Sesseln, Stammbänken und Sitzmauer, Laternen am Weg, Tisch unter Lichterketten | 6 200 € |
+| Hängemattengarten | Naturgarten | Hängematte am alten Apfelbaum, Lesesessel, hohes Gras, gemähte Wege | 3 100 € |
+| Duft- und Kräutergarten | Üppiger Bauerngarten | drei runde Beete um eine Bank, Lavendel in Bögen | 11 800 € |
+| Bachgarten | Bach und Waldrand | Teich mit Bank und Hügel, Bank mit Blick aufs Ufer, gemähter Weg zum Wasser | 5 400 € |
+| Waldrandgarten | Bach und Waldrand | Bäume, davor Sträucher, davor ein Blumensaum; Bank unter den Kronen | 4 100 € |
+| Bauerngarten mit Rosenbögen | Üppiger Bauerngarten | drei Bögen über dem Hauptweg, Obst in der Wiese, Beeren | 7 800 € |
+| Bienenwiese | Naturgarten | Blumenwiese, sanfter Hügel mit Bank, Insektenhaus, Weide und Kornelkirsche | 4 000 € |
+| Familiengarten | Naturgarten | Feuer und Tisch auf der einen, Spielwiese, Schaukel, Sand auf der anderen Seite des Weges | 5 000 € |
+| Sternengarten | Weich und modern | rundes Holzdeck mit zwei Liegen, Gräser, tief stehende Lichter | 8 500 € |
+| Garten für lange Tafeln | Weich und modern | lange Tafel unter Lichterketten, Lehmofen, später das Feuer | 6 500 € |
+
+- Eine Karte zeigt den Garten bei Tag und am Abend (Knöpfe „Bei Tag | Am Abend“, beim Zeigen das andere Bild); solange es keine Fotos gibt, den Plan.
+- **Ein Klick legt den Garten auf dem Grundstück von heute an** (rund eine Sekunde, in Scheiben) und in einen freien Entwurf. Nichts ist vorgezeichnet: steht ein
+  Gebäude anders, passt sich der Garten an; derselbe Grund ergibt immer denselben Garten.
+- „Am Abend“ stellt die Uhr auf eine knappe halbe Stunde nach Sonnenuntergang, die Lichter gehen von selbst an (`GGABEND`), das Lagerfeuer brennt (`GGFEUER`).
+  „Hineingehen“ und „Zum zweiten Platz“ stellen einen zu Fuß an die schönste Stelle.
+- Jeder Garten hat einen Satz, warum er hier passt (`hier`).
+
+| Datei | Inhalt |
+|---|---|
+| `gbau/gb_ideen_gaerten.js` (`GBGAERTEN`, Daten) | die zehn Gärten: Stücke, Wege, Pflanzen, Licht, `beste` (Seeds), `zeig` (worauf man schaut), `etwa` (Preis, Lichter), `bild` (Fotos da) |
+| `gbau/gb_ideen_natur3.js` (`GBIDNATUR3`, rein) | ihre Stücke: Feuerrund, Tafel, Hängeplatz, Duftrund, Waldrand, Saum, Bachufer, Bogenweg, Bienenhügel, Spielwiese, Sternplatz, Lichterweg, gemütliche Ecken |
+| `gbau/gb_ideen_blick.js` (`GBIDBLICK`, rein) | von wo ein Garten zu Fuß am schönsten aussieht, bei Tag und am Abend; zählt die Lichter |
+| `gg/gg_fertig.js` (`GGFERTIG`) | Karten, Tag und Abend, hineingehen |
+| `tools/garten/lage_echt.mjs` | die echte Lage des Gartens (`?lage=echt`) für Node, aus den Modulen der App → `viz3/test/unit/fixtures/garten_site_echt.json` |
+| `tools/garten/gaerten_karten.mjs` | Pläne der Karten und `etwa`; mit `--fotos ORDNER` übernimmt es die Fotos aus dem Browsertest |
+
+- Lose Dinge (Laternen, Sessel, Hängematte) kommen aus der Bibliothek `GGDATEN`; fehlt eines, steht das nächste aus der Liste oder nichts.
+- Am Bach steht nichts näher als zehn Meter an seiner Achse, Feuer hat fünf Meter zu Gebäuden und Abstand zu Kronen; der Berater hat an keinem Garten etwas auszusetzen.
+- **Die Pläne aller Seeds wurden am echten Ort angesehen.** Die Lage der alten Zeichnung (`garten_site0.json`) ist eine andere: dort ist der Garten 17 m länger.
+
 ## Kosten
 
 - Rechnen: ein Garten 0,3–0,9 s Rechenzeit (node, Testrechner), im Browser in Scheiben; der Standort einmal rund 1 s.
-- Kein neuer Shader, kein Licht, keine Textur: gezeichnet wird, was `gb_weg.js`, `gb_flaeche.js`, `gb_linie.js` für ihre Arten zeichnen.
+- Regal: die zehn Karten rechnen nichts, erst der Klick legt den einen Garten an.
+- Kein neuer Shader, kein Punktlicht, keine Textur: gezeichnet wird, was `gb_weg.js`, `gb_flaeche.js`, `gb_linie.js` für ihre Arten zeichnen.
 
 ## Tests
 
@@ -54,9 +93,15 @@ ist eine wichtige Sache“. Auftrag: `docs/plans/auftraege/natur-gemeinsam.md`, 
   Werkstatt, keine Ecke im Weg, Berater zufrieden, derselbe Seed derselbe Garten; „Natürlicher machen“ an drei alten Entwürfen.
   (Der Rand des freigehaltenen Pavillon-Platzes ist für den Weg zur Garagentür keine Wand: die Garage steht heute darauf, ihre Tür 0,85 m innerhalb.)
 - `garten_gestalt.test.mjs`, `garten_ideen.test.mjs`, `stil_umbau.test.mjs` – unverändert.
-- Browser: `natur_ideen` (alle Stil-Gärten mit Bildern von oben und zu Fuß, der Knopf mit der Maus), dazu `garten_ideen_regal`, `garten_gestalt`, `stil_umbau`.
+- `node --test viz3/test/unit/natur_gaerten.test.mjs` – die zehn Gärten am echten Ort: im Katalog, auf dem Grundstück, nichts aufeinander, jeder Platz am Weg, Berater
+  zufrieden, Preis und Lichter wie auf der Karte; dazu alle acht Stile am echten Ort: Hauptweg mindestens 1,1 m breit.
+- Browser: `natur_gaerten[:id,id]` (Regal, Klick mit der Maus, jeder Garten bei Tag und am Abend, von oben und zu Fuß; Fotos für die Karten),
+  `natur_ideen` (alle Stil-Gärten mit Bildern von oben und zu Fuß, der Knopf mit der Maus), dazu `garten_ideen_regal`, `garten_gestalt`, `stil_umbau`.
 
 ## Für den Lead
 
 - `modules.txt`: `gbau/gb_ideen_natur2.js` vor `gbau/gb_ideen_natur.js` (steht drin, markiert `natur-ideen`).
+- Fotos auf die Karten: Bilder des Laufs `natur_gaerten` ansehen, dann `node tools/garten/gaerten_karten.mjs --fotos <…/natur_gaerten/karten>`.
+- Ändert sich der Generator oder eine freie Art, `node tools/garten/gaerten_karten.mjs` laufen lassen (Pläne und Preise der Karten).
+- `modules.txt`: `gb_ideen_gaerten.js`, `gb_ideen_natur3.js`, `gb_ideen_blick.js`, `gg_fertig.js` (stehen drin, markiert `natur-ideen`).
 - Der Stil „modern“ heißt jetzt „Weich und modern“ (gleiche `id`, gespeicherte Entwürfe bleiben gültig).

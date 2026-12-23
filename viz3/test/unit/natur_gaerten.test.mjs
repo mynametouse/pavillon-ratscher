@@ -73,13 +73,9 @@ test('ten gardens, each with its own idea, a reason, a price and a place to look
       assert.ok(p, `${S.id}: a place to look at „${zeig}“ from`);
       assert.ok(F.drin(ECHT.boundary, p.x, p.y) && !ECHT.buildings.some(b => F.drin(b.foot, p.x, p.y)), S.id);
     }
-    // the photos of the cards are there
-    if (S.bild)
-      for (const z of ['tag', 'abend'])
-        assert.ok(
-          fs.existsSync(new URL(`../../extra/natur-ideen/dist/gaerten/${S.id}-${z}.jpg`, import.meta.url)),
-          `${S.id}-${z}.jpg`
-        );
+    // the pictures of the cards are there: the plan, and the two photos where the entry says so
+    for (const f of [`${S.id}.svg`, ...(S.bild ? ['tag', 'abend'].map(z => `${S.id}-${z}.jpg`) : [])])
+      assert.ok(fs.existsSync(new URL('../../extra/natur-ideen/dist/gaerten/' + f, import.meta.url)), f);
   }
 });
 test('every garden: everything is in the catalogue and on the plot, free forms, nothing on anything else, every place has its path, the advisers content', () => {

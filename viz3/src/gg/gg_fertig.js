@@ -7,7 +7,8 @@
 //   GGFERTIG.zeige(id)       draws it, lays it into a draft and shows it → { ok, … } (a promise)
 //   GGFERTIG.abend(v)        evening (half an hour after sunset, the lights on) or back to the clock as it was
 //   GGFERTIG.hin(n)          to the most beautiful place, on foot, looking at it     n: 0 the garden's own, 1 the second one
-// The photos: gaerten/<id>-tag.jpg and -abend.jpg beside the page (viz3/extra/natur-ideen/dist/gaerten/, taken by viz3/test/natur_gaerten.py).
+// The photos: gaerten/<id>-tag.jpg and -abend.jpg beside the page (viz3/extra/natur-ideen/dist/gaerten/, taken by viz3/test/natur_gaerten.py, put there by
+// tools/garten/gaerten_karten.mjs --fotos).
 // Nothing runs before the shelf is opened; nothing per frame.
 import { LAGE } from '../core/gartenrahmen.js';
 import { KERN } from '../core/kern.js';
@@ -161,9 +162,12 @@ export const GGFERTIG = (() => {
 
   // ---------------- on the shelf „Ideen“ ----------------
   const bild = g => {
+    // (no photos yet: the plan – as drawn on the plot of now, before that the one of tools/garten/gaerten_karten.mjs)
     if (!g.bild) {
       const da = DA.get(g.id);
-      return da ? GBIDEEN.skizze(da.idee, da.site, { b: 300, quer: true }) : '';
+      return da
+        ? GBIDEEN.skizze(da.idee, da.site, { b: 300, quer: true })
+        : `<img class="gg-ideen-skizze" src="${DIR}${esc(g.id)}.svg" alt="" loading="lazy" decoding="async">`;
     }
     const b = (z, k) =>
       `<img class="gg-fertig-${k}" src="${DIR}${esc(g.id)}-${z}.jpg" alt="" loading="lazy" decoding="async">`;
