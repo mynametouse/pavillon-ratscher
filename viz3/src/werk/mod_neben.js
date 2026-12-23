@@ -86,6 +86,7 @@ export const MODNEBEN = (() => {
       zg = 0.56;
     geblaese(S, [xg, 0, zg], n === 1 ? 0.15 : 0.19, st, n === 3 ? 3 : n);
     S.kasten('schwarz', xg - 0.12, xg + 0.12, -0.16, 0.12, 0.33, 0.342, { k: 0.002 });
+    S.kasten('schwarz', xg - 0.13, xg + 0.13, -0.19, 0.19, 0.127, 0.139, { k: 0.002 }); // v25-sinn: the plate on the runners its feet stand on
     for (const x of [xg - 0.1, xg + 0.1]) S.kasten('schwarz', x - 0.015, x + 0.015, -0.02, 0.02, 0.135, 0.33, { k: 0 });
     // the way up and across into the rings
     const zq = 1.02,
@@ -387,7 +388,8 @@ export const MODNEBEN = (() => {
     S.bild('schild', [0, 0.1808, zh + 0.09], 0.08, 0.053);
     S.bild('auge', [-0.05, 0.2158, zh + 0.205], 0.05, 0.05);
     S.in({ t: [-0.0, 0.18, zh + 0.01] }, () => S.schalter([0, 0.03, 0]));
-    // a clear shield before the chuck
+    // a clear shield before the chuck (v25-sinn: … on an arm from the sleeve)
+    S.kasten('schwarz', -0.012, 0.012, 0.128, 0.168, zh - 0.09, zh - 0.082, { k: 0.001 });
     S.dreh('klar', [0, 0.105, zh - 0.19], [[0.06, 0], [0.06, 0.11]], { von: -70, bis: 70, seg: 24, von2: [[0, 1, 0], [-1, 0, 0]] }); // prettier-ignore
     S.teil('Werkstück');
     S.kasten('buche', -0.11, 0.1, 0.02, 0.17, zt + 0.0005, zt + 0.03, { k: 0.002, lang: 'x' });
