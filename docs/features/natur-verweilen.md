@@ -4,6 +4,8 @@ Falko, 23.12.2026: „… auch tagsüber in der Hängematte liegen, die Seele ba
 zu bekommen, wie es ist, … Zeit in dem Garten zu verbringen … ob jetzt bei Tag oder Nacht“, „vielleicht sogar Musik, die man ein- und ausschalten kann“.
 
 ## Was neu ist
+- **Ein Klick „Verweilen“** (Knopfreihe unten in „Garten gestalten“, in jeder Ansicht): Der Blick fliegt hinunter zum schönsten Platz und man sitzt oder liegt dort – zuerst die geplante
+  Hängematte, dann geplante Bänke und Stühle draußen (abends die am Feuer), sonst die Bank am Bach oder die weiße Bank von heute.
 - **Zur Ruhe kommen:** Wer sich irgendwo im Garten hinsetzt oder hinlegt (geplante Dinge, eingerichtete Häuser, die Sitzplätze von heute), schaut durch
   die eigenen Augen; nach drei Sekunden sind alle Bedienteile weg bis auf eine kleine Leiste. Der Blick atmet, Ziehen oder Pfeiltasten schauen sich um, das
   Mausrad geht sanft näher, „Augen zu“ (C) lässt nur die Geräusche übrig – am Tag schimmert die Sonne rot durch die Lider. Die Uhr läuft dabei
@@ -27,6 +29,7 @@ zu bekommen, wie es ist, … Zeit in dem Garten zu verbringen … ob jetzt bei T
 - **Radio:** neues Ding (Ausstattung, Deko): kleines Eichengehäuse mit Skala, Stoffbespannung und Ledergriff, für Tisch, Bank oder Wiese. Davor stehen und E: an, aus.
 
 ## Technik
+- „Verweilen“: `GGVERWEILEN.hin()` nimmt die vorhandenen Sitz-Handlungen (`KERN.acts()`), ordnet sie (`platz()`), landet mit `GGANSICHT.hier` davor und führt sie aus.
 - `gg/gg_verweilen.js` (GGVERWEILEN) schaut je Bild nach `PLAY.seat`; jeder Sitz (`kind` „sit“/„lie“) im Garten kommt zur Ruhe, außer Einsätze,
   Zombie-Nacht, Gespräche, Fahrten. Kamera über `CAMSET.fn`, Leiste über `HUD.fenster` (Maus frei, Esc schließt). Bedienteile weg: `body[data-ruhe]`,
   Regel in `gg_verweilen.css` für alles in `#p-3d` außer `.vw-bleibt`.

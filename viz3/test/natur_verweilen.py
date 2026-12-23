@@ -3,7 +3,7 @@
 # stays), it swings and dies away, a nudge sets it going, the eyes close and open, the wheel goes nearer; „Bis zum Abend“ runs the day to dusk while the
 # fire and the lanterns come on one after the other; Esc gets one up and everything is as before. Pictures: out/natur_verweilen/*.jpg|png.
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9220 --serve natur_verweilen
-#   … --serve natur_verweilen:matte      only one part: matte, buch, musik, krone, abend, heute
+#   … --serve natur_verweilen:matte      only one part: matte, buch, musik, hin, krone, abend, heute
 import sys, os, time, json, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
@@ -260,6 +260,19 @@ def main():
                 time.sleep(1.2)
                 si = J("NV.sichtbar()")
                 ck('Esc gets one up: the thing whole again, the controls back, no menu', not r['sitzt'] and not r['ruhe'] and r['bar'] and r['da'] and not r['menu'] and 'ggtop' in si, json.dumps([r, si]))
+
+            # ---------------- one click from the bird's-eye view into the hammock ----------------
+            if teil('hin') and E("!PLAY.seat"):
+                E("GBAU.view('3d')")
+                steps(12, 0.1)
+                da = E("(() => { const b = document.querySelector('[data-w=\"verweilen\"]'); if (!b) return false; b.click(); return true; })()")
+                flog = E("GGANSICHT.fliegt")
+                ok = warte("GGVERWEILEN.an", 40)
+                steps(30, 0.1)
+                st = J("GGVERWEILEN.stand()")
+                ck('„Verweilen“ leads from the bird’s-eye view into the hammock', da and ok and bool(st['matte']), json.dumps([da, flog, st]))
+                E("PLAY.stand()")
+                steps(6)
 
             # ---------------- a hammock between two trees of today: one looks into the crowns ----------------
             if teil('krone'):

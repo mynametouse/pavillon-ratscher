@@ -10,6 +10,7 @@
 //     come on one after the other, the first stars stand in the sky. At night the same button leads to the morning.
 //   · music (gg/gg_musik.js) and the garden book (gg/gg_buch.js) register themselves: GGVERWEILEN.teil({ … }).
 // Nothing runs while nobody sits; standing up brings everything back as it was.
+//   GGVERWEILEN.hin(): the button „Verweilen“ – flies to the best place to rest and sits or lies down there
 //   GGVERWEILEN.an  .ruht  .stand()  .taste(k)  .abend()  .augen(v)  .stups()  .auf()  .ruhe(v)  .teil(o)  .vor(o, w): called by gg/gg_nutzen.js
 //   before one sits down on a planned thing (the hammock takes over there)
 import * as THREE from 'three';
@@ -24,13 +25,14 @@ import { CAMSET, FAR0 } from '../game/camera.js';
 import { PLAY } from '../game/play.js';
 import { HUD } from '../game/hud.js';
 import { NPCUI } from '../npc/npc.js';
-import { audio } from '../audio/audio.js';
+import { audio, toast } from '../audio/audio.js';
 import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
 import { GLAMPS } from '../garden/garten_kit.js';
 import { GARTEN } from '../garden/garten_in.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GB3D } from '../gbau/gb_3d.js';
+import { GBINNEN } from '../gbau/gb_innen.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GGFEUER } from './gg_feuer.js';
 import { GGVREIN } from './gg_verweilen_rein.js';
@@ -530,8 +532,90 @@ export const GGVERWEILEN = (() => {
     }
     return o;
   }
+  // ---------------- „Verweilen“: one click to the best place to rest ----------------
+  // the hammock of the plan, then its benches and chairs outdoors – in the evening first those at a fire –, then the benches that stand here
+  // today, then what is furnished; of equal ones the nearest → { a: its action, vor: [x, y] to stand before it, yaw }
+  const HEUTE = ['seat:garten:bank-am-bach', 'seat:garten:weisse-bank'];
+  function platz() {
+    const L = [],
+      spaet = sonne(CLOCK.t) < 5;
+    for (const a of KERN.acts()) {
+      const id = String(a.id),
+        g = id.match(/^gginnen:(\d+):(\d+)$/),
+        h = HEUTE.indexOf(id);
+      if (!g && h < 0) continue;
+      const l = safe(() => a.label(), null),
+        p = l ? safe(() => a.pos(), null) : null;
+      if (!p || !/setzen|legen/i.test(l)) continue;
+      const e = { a, vor: [p[0], p[1]], yaw: undefined, r: 3 + h * 0.2 };
+      if (g) {
+        const B = GB3D.LIVE.get(+g[1]),
+          n = B && safe(() => GBINNEN.nutzenR(B.B.innen.raum, B.B.innen.liste)[+g[2]], null);
+        if (!n) continue;
+        const frei = B.it.typ === 'ding';
+        e.r = !frei ? 4 : n.art === 'liegen' ? 0 : 2;
+        if (frei) {
+          // a step before it, looking at it
+          e.vor = GB3D.toSite(B.r, n.x, n.y + 1.3);
+          e.yaw = (Math.atan2(p[0] - e.vor[0], p[1] - e.vor[1]) * 180) / Math.PI;
+        }
+        if (spaet)
+          for (const q of GGFEUER.Q.values()) {
+            const F = q.art === 'ofen' || q.sauna || q.zuber ? null : GB3D.LIVE.get(q.id),
+              f = F && GB3D.toSite(F.r, q.x, q.y);
+            if (f && Math.hypot(f[0] - p[0], f[1] - p[1]) < 4.5) e.r = Math.min(e.r, -1);
+          }
+      }
+      e.r += Math.min(0.9, Math.hypot(p[0] - P.x, p[1] - P.y) / 100);
+      L.push(e);
+    }
+    return L.sort((a, b) => a.r - b.r)[0] || null;
+  }
+  let unterwegs = null; // { a, t }: on the way there
+  function hin() {
+    if (R.an || PLAY.seat) return true;
+    const z = platz();
+    if (!z) {
+      toast('Stell eine Bank oder eine Hängematte in den Garten.', 3600);
+      return false;
+    }
+    const A = window.GGANSICHT;
+    if (A && A.an) A.hier(z.vor[0], z.vor[1], { yaw: z.yaw });
+    else {
+      if (P.mode !== 'walk') GBAU.view('walk');
+      Object.assign(P, { x: z.vor[0], y: z.vor[1], feet: KERN.ground(z.vor[0], z.vor[1]) || 0 });
+      if (z.yaw !== undefined) P.yaw = P.body = z.yaw;
+      markDirty(true);
+    }
+    unterwegs = { a: z.a, t: 0 };
+    return true;
+  }
+  function ankommen(dt) {
+    const w = unterwegs,
+      A = window.GGANSICHT;
+    w.t += dt;
+    if (PLAY.seat || w.t > 12) unterwegs = null;
+    // down there one stands before it for a moment, then sits down
+    else if (P.mode === 'walk' && !(A && A.fliegt)) {
+      w.da = (w.da || 0) + dt;
+      if (w.da < 0.7) return;
+      unterwegs = null;
+      safe(() => w.a.run());
+    }
+  }
+  (window.GGQ = window.GGQ || []).push(GG => {
+    if (GG && GG.werkzeug)
+      GG.werkzeug({
+        id: 'verweilen',
+        name: 'Verweilen',
+        order: 60,
+        an: () => R.an || !!unterwegs,
+        schalte: () => (R.an ? auf() : unterwegs ? (unterwegs = null) : hin()),
+      });
+  });
   // ---------------- per frame ----------------
   function takt(dt) {
+    if (unterwegs) ankommen(dt);
     const s = PLAY.seat;
     if (s !== R.seat) {
       if (R.an) ende();
@@ -653,6 +737,8 @@ export const GGVERWEILEN = (() => {
     augen,
     stups,
     auf,
+    hin,
+    platz,
     ruhe,
     malen,
     sage,
