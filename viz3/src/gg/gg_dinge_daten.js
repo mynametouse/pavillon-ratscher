@@ -37,7 +37,8 @@ import { GGD_SITZ } from './gg_dinge_sitz.js';
 import { GGD_WASSER } from './gg_dinge_wasser.js';
 import { GGD_DEKO } from './gg_dinge_deko.js';
 import { GGD_TOPF } from './gg_dinge_topf.js';
-const MEHR = [GGD_LICHT, GGD_FEUER, GGD_SITZ, GGD_WASSER, GGD_DEKO, GGD_TOPF];
+import { GGD_MUSIK } from './gg_dinge_musik.js'; // natur-verweilen
+const MEHR = [GGD_LICHT, GGD_FEUER, GGD_SITZ, GGD_WASSER, GGD_DEKO, GGD_TOPF, GGD_MUSIK];
 export const GGDATEN = (() => {
   const KAT = [
     ['sitzen', 'Sitzen'],
@@ -1116,7 +1117,7 @@ export const GGDATEN = (() => {
     {
       id: 'haengematte',
       name: 'Hängematte im Gestell',
-      text: 'Gestreifte Hängematte in einem Bogen aus Lärche – steht frei, braucht keine Bäume.',
+      text: 'Gestreifte Hängematte in einem Bogen aus Lärche. Zwischen zwei Bäumen hängt sie an den Stämmen, ohne Gestell.', // natur-verweilen
       kat: 'draussen',
       bau: 'haengematte',
       mass: [3.32, 1.23, 1.0],
@@ -3480,19 +3481,20 @@ export const GGDATEN = (() => {
         g.setAttribute('uv', new T.BufferAttribute(uv, 2));
       }
     } else if (p.t === 'karte') {
-      // natur-aussen: each card two quads, hollow like a hand (flach: one quad)
+      // natur-aussen: each card two quads, hollow like a hand (flach: one quad), each with its back
       const pos = [],
         uv = [],
         nor = [],
         e = 0.005,
         U = [p.z[0] / 4 + e, (p.z[0] + 1) / 4 - e],
         W = [1 - (p.z[1] + 1) / 4 + e, 1 - p.z[1] / 4 - e],
-        sp = p.flach ? [-0.5, 0.5] : [-0.5, 0, 0.5],
         tief = p.tief ?? 0.16,
         kr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
         mal = (a, k, b, l) => [a[0] * k + b[0] * l, a[1] * k + b[1] * l, a[2] * k + b[2] * l];
       for (const [x, y, z, yaw, neig, gr, roll = 0, spin = 0] of p.l) {
-        const a = yaw * RAD,
+        // (what is smaller than a palm looks the same flat)
+        const sp = p.flach || gr < 0.09 ? [-0.5, 0.5] : [-0.5, 0, 0.5],
+          a = yaw * RAD,
           b = neig * RAD,
           r = roll * RAD,
           s = spin * RAD;
@@ -3508,7 +3510,7 @@ export const GGDATEN = (() => {
         }
         if (s) [u, v] = [mal(u, Math.cos(s), v, Math.sin(s)), mal(v, Math.cos(s), u, -Math.sin(s))];
         const P = (i, t) => {
-            const h = p.flach ? 0 : -tief * gr * (4 * i * i - 0.5) * 0.5;
+            const h = sp.length < 3 ? 0 : -tief * gr * (4 * i * i - 0.5) * 0.5;
             return [0, 1, 2].map(k => (p.fuss ? [x, y, z][k] : m[k]) + u[k] * i * gr + v[k] * t * gr + n[k] * h);
           },
           N = q => {
@@ -3527,13 +3529,19 @@ export const GGDATEN = (() => {
             [sp[i + 1], t1],
             [sp[i], t1],
           ];
-          for (const j of [0, 1, 2, 0, 2, 3]) {
-            const q = P(...Q[j]),
-              nn = N(q);
-            pos.push(q[0], q[2], -q[1]);
-            nor.push(nn[0], nn[2], -nn[1]);
-            uv.push(U[0] + (U[1] - U[0]) * (Q[j][0] + 0.5), Q[j][1] === t0 ? W[0] : W[1]);
-          }
+          // … and a second skin a millimetre behind it, facing back with the same normals: a leaf seen from behind has the light of its plant's outside,
+          // not that of its underside (three turns the normal of a back face round: black leaves all along the far rim)
+          for (const [L, h] of [
+            [[0, 1, 2, 0, 2, 3], 0],
+            [[2, 1, 0, 3, 2, 0], -0.001],
+          ])
+            for (const j of L) {
+              const q = P(...Q[j]),
+                nn = N(q);
+              pos.push(q[0] + n[0] * h, q[2] + n[2] * h, -q[1] - n[1] * h);
+              nor.push(nn[0], nn[2], -nn[1]);
+              uv.push(U[0] + (U[1] - U[0]) * (Q[j][0] + 0.5), Q[j][1] === t0 ? W[0] : W[1]);
+            }
         }
       }
       g = new T.BufferGeometry();

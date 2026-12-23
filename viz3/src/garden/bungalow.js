@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { V } from '../core/head.js';
 import { plain } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
-import { beam, bldBegin, bldEnd, boardLeaf, cyl, PH, PH_END, phase, tagPh } from '../core/geo.js';
+import { beam, bldBegin, bldEnd, cyl, PH, PH_END, phase, tagPh } from '../core/geo.js';
 import { placeGLB } from '../pavilion/interior.js';
 import {
   planned,
@@ -16,12 +16,10 @@ import {
   lcol,
   ldoor,
   ljamb,
-  lshut,
   lwalk,
   lwin,
   MATS,
   rotDesc,
-  SINK,
   siteGroup,
   slopeSlab,
   worldOf,
@@ -41,7 +39,6 @@ import {
   garment,
   GLAMPS,
   GSEATS,
-  jar,
   keysEnd,
   KM,
   mergeGroup,
@@ -50,7 +47,6 @@ import {
   paletteize,
   picture,
   plant,
-  pot,
   put,
   rng,
   soft,
@@ -1445,9 +1441,10 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     [1.07, -1.19],
   ])
     gB(g, x - 0.022, x + 0.022, y - 0.022, y + 0.022, zf, zf + 0.72, BW.wood, { grain: 'z', cast: false });
+  // (natur-haus1: the chairs look at the table – until now both turned their backs on it)
   for (const [lx, f] of [
-    [1.42, 180],
-    [0.08, 0],
+    [1.42, 0],
+    [0.08, 180],
   ]) {
     GL('desk_chair', lx, -1.46, zf, f, { h: 0.9, col: false });
     lcol(r, lx - 0.21, lx + 0.21, -1.67, -1.25, zf, zf + 0.9, 'chair');
@@ -1567,9 +1564,9 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
       ly: 0.78,
       z: 1.92,
       mat: porchMat,
-      glow: 2.2,
+      glow: 26, // natur-insekten: brighter than the wall it lights – at 2.2 the bulb looked like a grey ball beside it
       dist: 6,
-      inten: 5,
+      inten: 1.7, // natur-insekten: a third of before – door and wall were burnt out to white
       color: 0xffd9a8,
       sw: [xi1 - 0.02, -0.8, 1.12],
       swRoom: inside,

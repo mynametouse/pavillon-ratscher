@@ -14,7 +14,7 @@
 // Signs in the world (wallows, rooted soil, browsed shoots, bore dust, beetle trees, vole hills, the nest) are found when one comes close
 // and looks: KERN 'tiere:entdeckt' { kind: 'spur', id, title, source }. Saved in pav-tiere-v1 with the sightings.
 import * as THREE from 'three';
-import { scene } from '../core/head.js';
+import { QS, scene } from '../core/head.js';
 import { SAVE } from '../core/save.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, whenLoaded } from '../core/assets.js';
@@ -33,6 +33,7 @@ import { TKOERPER } from './tiere_koerper.js';
 import { TIERE } from './tiere.js';
 export const TEINFLUSS = (() => {
   const LSK = 'pav-tiere-v1';
+  const WUEHLT = QS.has('wuehl'); // the rooted soil is drawn (see below)
   const E = {
     last: null,
     plot: null,
@@ -906,7 +907,9 @@ export const TEINFLUSS = (() => {
     // rooted soil: dark clods; vole hills: small round brown hills
     const mw = im('wuehl', geoWuehl, 128);
     E.wuehl.slice(-128).forEach((w, i) => putOn(mw, i, w[0], w[1], w[2], w[3]));
-    mw.count = Math.min(128, E.wuehl.length);
+    // (23.12.2026: metres of smooth brown with flat slabs of turf, across beds too – not shown until they look like soil a sounder has
+    // turned; what they do to the garden goes on being counted. ?wuehl shows them)
+    mw.count = WUEHLT ? Math.min(128, E.wuehl.length) : 0;
     mw.instanceMatrix.needsUpdate = true;
     const mm = im('maus', () => geoMound(0.07, lin(0x4a3a2a), lin(0x5a4834), 10), 80);
     E.maus.slice(-80).forEach((h, i) => put(mm, i, h[0], h[1], ground(h[0], h[1]) + 0.004, 0.22, 1, h[2]));
@@ -1030,7 +1033,7 @@ export const TEINFLUSS = (() => {
         const w = wallowOf(g);
         S.push({ kind: 'suhle', x: w[0], y: w[1], r: 12 });
       }
-    for (const w of E.wuehl) S.push({ kind: 'wuehlstelle', x: w[0], y: w[1], r: 8 });
+    if (WUEHLT) for (const w of E.wuehl) S.push({ kind: 'wuehlstelle', x: w[0], y: w[1], r: 8 });
     for (const h of E.maus) S.push({ kind: 'wuehlmaushuegel', x: h[0], y: h[1], r: 5 });
     for (const t of targets()) {
       if (t.dmg >= 0.4) S.push({ kind: 'verbiss', x: t.x, y: t.y, r: 5 });

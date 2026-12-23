@@ -671,6 +671,7 @@ export const GGHILF = (() => {
     const n = o.n ?? 30,
       f1 = R() * TAU,
       f2 = R() * TAU,
+      f3 = R() * TAU,
       w = o.wild ?? 0.2,
       v = [c[0], c[1], c[2] + h],
       idx = [];
@@ -681,7 +682,11 @@ export const GGHILF = (() => {
     ])
       for (let j = 0; j < n; j++) {
         const a = (j / n) * TAU,
-          q = r * k * (1 + w * k * k * (0.5 * sin(3 * a + f1) + 0.35 * sin(5 * a + f2) + R.r(-0.35, 0.35)));
+          q =
+            r *
+            k *
+            (1 +
+              w * k * k * (0.45 * sin(2 * a + f1) + 0.3 * sin(3 * a + f2) + 0.22 * sin(7 * a + f3) + R.r(-0.14, 0.14)));
         v.push(c[0] + cos(a) * q, c[1] + sin(a) * q * (o.oval ?? 1), c[2] + h * (z + (k < 1 ? R.r(-0.12, 0.12) : 0)));
       }
     for (let j = 0; j < n; j++) {
@@ -690,6 +695,16 @@ export const GGHILF = (() => {
       for (const a of [1, 1 + n]) idx.push(a + j, a + n + j, a + n + b, a + j, a + n + b, a + b);
     }
     K.netz(m, v, idx);
+    // crumbs along the rim: no line between it and the lawn
+    for (let j = 0; j < (o.kruemel ?? 0); j++) {
+      const i = 1 + 2 * n + floor(R() * n),
+        t = R.r(0.86, 1.12),
+        g = R.r(0.008, 0.02);
+      K.fels(m, [c[0] + (v[i * 3] - c[0]) * t, c[1] + (v[i * 3 + 1] - c[1]) * t, c[2] + g * 0.45], g, 3 + j, {
+        s: [1.2, 1, 0.75],
+        det: 0,
+      });
+    }
   }
   return {
     fleck,

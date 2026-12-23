@@ -25,7 +25,9 @@ window.__H = (() => {
     window.FOVX = f;
     GAME.view(p[0], p[1], v[2], Math.atan2(dx, dy) * 180 / Math.PI, Math.atan2(z[2] - v[2], D) * 180 / Math.PI, f);
   };
-  const kosten = () => { const I = GAME.R.info; I.autoReset = false; I.reset(); GAME.shot(); const o = { calls: I.render.calls, tris: I.render.triangles, programs: I.programs.length }; I.autoReset = true; return o; };
+  const kosten = () => { const I = GAME.R.info; I.autoReset = false; I.reset(); GAME.shot(); const o = { calls: I.render.calls, tris: I.render.triangles, programs: I.programs.length,
+      buendel: I.programs.filter(p => p.cacheKey.includes('|fb')).length, netze: window.FARBBUENDEL ? FARBBUENDEL.S.netze : 0 }; // (render/farb_buendel.js builds its nets when the picture rests: the programs grow with them)
+     I.autoReset = true; return o; };
   return { w, blick, kosten };
 })(); 0
 """

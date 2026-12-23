@@ -108,7 +108,7 @@ with lib.browser() as b:
             bild(f'{typ}_{i + 1}', BLICK, 22 if typ == 'kubus' else 13, 7.4, 1.5)
         # the panel as it stands beside the house
         a = E("GBBUDGET.stufen('laube', {}).length && GBAU.add('laube', BUD.P[0], BUD.P[1], { az: 288 })")
-        E(f"BUD.weg(); GG.waehle('bau', {a}); GGBUDGET.stufe({a}, 'hochwertig'); GG.waehle('bau', {a}); 0")
+        E(f"GG.falt.setze('eig:budget', true); BUD.weg(); GG.waehle('bau', {a}); GGBUDGET.stufe({a}, 'hochwertig'); GG.waehle('bau', {a}); 0")
         steps(4)
         E("(() => { const d = document.querySelector('#ggeig .gg-budget-d'); if (d) d.open = true; })()")
         steps(2)

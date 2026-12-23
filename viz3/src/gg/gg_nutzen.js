@@ -85,7 +85,8 @@ export const GGNUTZEN = (() => {
       },
       label: () => {
         if (PLAY.seat || !L() || !seite(id, n)) return null;
-        return n.d ? n.label + ' · ' + name(n) : n.label;
+        // natur-verweilen: between two trees it hangs without its stand (gg/gg_verweilen_baum.js)
+        return n.d ? n.label + ' · ' + ((window.GGVBAUM && window.GGVBAUM.wort(id, n)) || name(n)) : n.label;
       },
       pos: () => {
         const l = L();
@@ -119,6 +120,7 @@ export const GGNUTZEN = (() => {
           };
           o.primaryLabel = () => (DN.canSleep && DN.canSleep() ? 'Schlafen bis 7 Uhr' : '');
         }
+        if (window.GGVERWEILEN) window.GGVERWEILEN.vor(o, { id, n }); // natur-verweilen: the hammock takes one in and swings
         PLAY.sit(o);
       },
     });

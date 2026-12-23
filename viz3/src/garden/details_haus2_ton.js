@@ -758,7 +758,7 @@ export function gelenklampe(S, f = 0x2c4a3e) {
       { k: 'g', seg: 28 }
     );
     S.kugel([0, 0, -0.064], [0.0215, 0.0215, 0.027], 0xffffff, { k: 'l', n: 14, m: 9 });
-    S.rund([0, 0, -0.045], [0, 0, -0.022], 0.012, 0.013, 0xc9b98a, { k: 'b', seg: 12 });
+    S.rund([0, 0, -0.045], [0, 0, 0.0185], 0.012, 0.013, 0xc9b98a, { k: 'b', seg: 12 });
     S.rund([0, 0, 0.019], [0, 0, 0.026], 0.005, 0.004, GUMMI, { k: 'g', seg: 8 });
   });
   // its flex along the arms and away over the table

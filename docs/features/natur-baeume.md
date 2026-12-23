@@ -24,6 +24,10 @@ Einzelblätter, die frei in der Luft hingen.
 - **Der Winter:** kahle Kronen haben jetzt feines Reisig mit Knospen (vorher ab 30 m nur dicke Äste), die Birke dunkelrot, die Weide gelb. Es wirft keinen
   Schatten: die Wintersonne erreicht den Boden.
 - **Am Boden:** Laub ab Oktober, jeden Tag mehr, dicht am Stamm und dünn am Rand, im Winter braun und weniger; Blütenblätter im Mai, Fallobst ab Ende August.
+- **Kein schwarzer Klumpen mehr** (die große Erle neben dem gelben Holzhaus): Im stehenden Bild dunkelt die Seite alles ab, was dicht beieinander steht
+  (`n8ao`). In einer Krone steht alles dicht beieinander – das nahm der Erle gut ein Fünftel ihres Lichts, auch den Blättern in der Sonne, und in Bewegung
+  war es jedes Mal weg. Blätter bekommen davon nur noch ein Viertel (`garden/baum_ao.js`). Dazu das Licht, das sonnige Blätter ins Innere weitergeben,
+  weniger Plakatgrün und ein lockererer Wuchs. Ihr Schatten war ein Zehntel so hell wie der Rasen, jetzt ein Fünftel, wie auf einem Foto. Die Krone hat ein Drittel weniger Blattkarten (7300 statt 11300 aus der Nähe).
 - **Am Stamm:** weicher Wurzelanlauf mit Moos, Flechten auf den Ästen, Astlöcher, abgestorbene Zweige; die Rinde hat ihren richtigen Maßstab.
 - **Kein Baum gleicht dem nächsten:** jeder steht ein wenig schief, hat sein eigenes Grün und schwankt im Wind in seinem eigenen Takt (`wetter/wx_wind.js`).
 - **Nichts springt mehr in die Ferne:** Blattkarten wachsen oder verschwinden auf dem Weg zur nächsten Stufe, Baum für Baum.
@@ -35,6 +39,7 @@ Einzelblätter, die frei in der Luft hingen.
 | `garden/baum_arten.js` (neu, rein) | `BAUMARTEN.LISTE`: die Arten – Voreinstellung des Baukastens, Wuchs, Laub, Rinde, Höhe |
 | `garden/baum_krone.js` (neu, rein) | `BAUMKRONE`: Licht einer Krone (einmal beim Bauen: Strahlen in 26 Richtungen durch ein Gitter), Normalen und Grüntöne der Blätter, Rinde mit Moos und Flechten, Wurzelanlauf, Astlöcher |
 | `garden/baum_licht.js` (neu) | `BAUMLICHT.blatt`: wie Blätter Licht nehmen – ein paar Zeilen im vorhandenen Blattstoff (Durchlicht, Korn, Übergang der Stufen) |
+| `garden/baum_ao.js` (neu) | `BAUMAO`: Blätter bekommen nur ein Viertel der Bild-Verdeckung – der Blattstoff schreibt eine Marke in den Alphakanal, die Mischung von `n8ao` liest sie; ohne neuen Durchgang, `?baumao=aus` schaltet es ab |
 | `garden/baum_apfel.js` (neu, rein) | `BAUMAPFEL`: wo auf den Ästen des Apfelbaum-Modells ein Blattzweig sitzt (467 Stellen, aus dem Modell abgeleitet) |
 | `garden/baum_boden.js` (neu) | `BAUMBODEN`: Laub, Blütenblätter, Fallobst – erst gebaut, wenn die Jahreszeit danach fragt |
 | `garden/trees.js` | nutzt die vier; `treeLeafLevels` gibt jeder Karte mit, was aus ihr wird; `blattStoff`, `BAUMLISTE` |
@@ -44,9 +49,11 @@ Einzelblätter, die frei in der Luft hingen.
 
 - **Geteilt bleibt geteilt:** `oakA`, `oakB`, `ash`, `aspen` und `pine` stehen auch im Dorf, in den Städten und im Wald – sie werden dort mit schöner.
   Blüten, Früchte und Herbsttage ändern nur Arten, die es allein im Garten gibt.
-- Im Garten tragen die Arten, die auch das Dorf zeichnet, einen eigenen Blattstoff mit demselben Programm (`laub_jahr.js`, `GETEILT`) – nur so können sie im
+- Im Garten tragen die Arten, die auch das Dorf zeichnet, einen eigenen Blattstoff mit demselben Programm (`K.eigen()` in `trees.js`) – nur so können sie im
   Winter Reisig zeigen, ohne dass sich im Dorf etwas ändert.
 - **Sträucher sind ein Netz:** die dünnen Stämme liegen im Netz des Laubs (`einNetz`), ein Zeichenaufruf statt zwei.
+- **Ein Blatt ist matt:** der Blattstoff rechnet jede Lampe einmal und liest die Himmelskarte einmal statt dreimal. Den Glanz einer lackierten Fläche, den
+  three sonst für jeden Bildpunkt ausrechnet, sah man auf dem Laub nur als grauen Schleier.
 - **Keine neuen Lichter, keine Nachbearbeitung.** Alles, was eine Krone plastisch macht, wird einmal beim Laden gerechnet und steht in den Eckpunkten.
 - Jeder Baum wird beim Laden nur noch einmal erzeugt (vorher zweimal: erst die Voreinstellung, dann die Art).
 
@@ -68,18 +75,25 @@ Gemessen auf GitHub mit demselben Dorf, Wald und Licht: **vorher** die veröffen
 
 Zusammen: 5 % weniger Aufrufe im ganzen Bild, Gartenbäume 13 % weniger Aufrufe und **44 % weniger Dreiecke**, Schattenkarte 22 % weniger Dreiecke – in keinem Blick mehr als vorher.
 
-<!-- ZEIT -->
+- **Zeit für ein Bild**, veröffentlichte Seite und dieser Zweig nacheinander auf demselben Rechner ohne Grafikkarte (`natur_baeume_zeit.py`, sechs Blicke zusammen): Stand d1805aa
+  23,1 → 24,6 s, das ganze Bild also 7 % langsamer (Bäume allein 9,7 → 11,2 s; Lauf 51214225096). Danach wurde der Blattstoff sparsamer (matt, siehe oben) und die Kronen mit den meisten
+  Lagen dünner (Erle −36 %, Birke −25 %, Weide −17 % Karten). <!-- ZEIT2 -->
 - Beim Laden: 14 Arten statt 9, dafür jede nur einmal erzeugt (vorher zweimal) – zusammen 675 ms auf dem langsamen Testrechner von GitHub.
 - Bilder: 14 WebP mit 512 px, zusammen etwa 1,2 MB; Blüte, Frucht, Reisig und Bodenlaub werden erst geladen, wenn ihre Jahreszeit kommt.
 - Shader: dieselben Programme wie vorher (der Blattstoff tritt an die Stelle des alten), dazu eines für den Schatten der Heckenstämme.
 
 ## Noch offen
 
-<!-- OFFEN -->
+- **Im Garten ergänzte Bäume** (Bestand → Baum dazu) folgen dem Jahr weiter in `gbau/gb_bestand.js`: Farbe und Laubmenge stimmen, sie blühen aber nicht und haben
+  im Winter kein Reisig. Wenn `laub()` dort Stoff, Anteil und Farbe von `LAUBJAHR.stoff(art)` und `LAUBJAHR.blatt(art)` (`karten`, `zeigt`) nimmt, tragen sie dasselbe wie ihre Nachbarn.
+- **Geplante Obstbäume** blühen mit den eigenen Punkten des Planers, nicht mit `laub_bluete`.
+- **Ferne Bäume** jenseits von 100 m bleiben Karten (`world/ratscher.js`) und wirken flacher als die Kronen davor.
+- Feine Zweige der Rinde enden bei 30 m; dahinter tragen nur noch die Blattkarten die Krone.
 
 ## Tests
 
-- `viz3/test/unit/natur_baeume.test.mjs` (ohne Browser): Licht einer Krone, Normalen, Rinde, Wurzeln, Astlöcher, Blattbilder, Apfelkrone, Arten, Blüte und Frucht, Laubfall.
+- `viz3/test/unit/natur_baeume.test.mjs` (ohne Browser): Licht einer Krone, Normalen, Rinde, Wurzeln, Astlöcher, Blattbilder, Apfelkrone, Arten, Blüte und Frucht, Laubfall,
+  Blattstoff (jede Zeile findet ihren Platz im Shader von three und in der Mischung von `n8ao`).
 - `viz3/test/natur_baeume.py`: im Browser – Arten, Stufen ohne Sprung, Apfelkrone, Licht- und Schattenseite, Jahreslauf, Kosten im Vogelblick.
 - `viz3/test/natur_baeume_blick.py`: Bilder von festen Plätzen, mit Kosten je Bild; `seite=live` misst dieselben Blicke auf der veröffentlichten Seite.
 - Geändert, weil die Erwartung nicht mehr stimmte: `garten_laub.py` (die Hecke hat eigene grüne Bilder statt des gelben Espenzweigs; die Apfelkrone

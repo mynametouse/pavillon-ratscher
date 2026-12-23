@@ -533,7 +533,9 @@ export const audio = (() => {
     // V16a: summer nights (May–September of the game's date): field crickets, three of them at different pitches, chirps of four pulses
     const cricket = () => {
       if (!ctx) return;
-      if (on && vis && tod === 'dusk' && (!window.DN || !LATE.DN.active || LATE.DN.summer())) {
+      // natur-insekten: while the garden's own crickets sing (each in its place, tiere/insekten_sang.js) these three are quiet
+      const garten = window.INSSANG && window.INSSANG.da();
+      if (on && vis && !garten && tod === 'dusk' && (!window.DN || !LATE.DN.active || LATE.DN.summer())) {
         const t0 = ctx.currentTime + 0.05;
         for (let k = 0; k < 3; k++) {
           if (Math.random() < 0.22) continue;

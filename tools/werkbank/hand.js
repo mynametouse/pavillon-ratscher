@@ -352,6 +352,37 @@ const HAND = {
     }
     return o;
   },
+  // natur-trupp: the signs and the drink, each at its telling moments, from the right front and from the left
+  async gesten(L = [['trinken', 2.9], ['trinken', 2.9, { becher: true }], ['winken', 0.7], ['winken', 1.35], ['halt', 0.8], ['daumen', 0.95], ['stirn', 0.9], ['stirn', 1.35]], o = {}) {
+    const z = [];
+    for (const m of stuetzen.splice(0)) WB.scene.remove(m);
+    const setz = (f, art, t, q) => {
+      nurEine(f);
+      f.stelle(0, 0, 0, 0);
+      f.griff(art, { an: [0, 1.6, 1.5], n: [0, -1], boden: 0, ort: [0, 0], ...q }, t);
+      f.takt(0);
+    };
+    for (const [i, [art, t, q]] of L.entries()) setz(FIG[i % 4], art, t, q);
+    await ruhig(500);
+    for (const [ax, ay] of [
+      [0.75, 0.75],
+      [-0.95, 0.35],
+    ])
+      for (const [i, [art, t, q]] of L.entries()) {
+        const f = FIG[o.wer ?? i % 4];
+        z.push({
+          vor: () => {
+            // (the head follows a picture later: a few of them)
+            for (let k = 0; k < 4; k++) setz(f, art, t, q);
+          },
+          von: [ax * 2.1, 0.1 + ay * 2.1, 1.62],
+          nach: [0, 0.1, 1.28],
+          fov: 32,
+          text: f.name + ': ' + art + (q ? ' (Becher)' : '') + ' ' + t + ' s',
+        });
+      }
+    WB.tafel(z, L.length);
+  },
   // one grip as a sheet: the phases (seconds) in columns, seen from the right front and from the left; o: { h: height of the place, wer, seite, … }
   async griff(art, o = {}) {
     const f = FIG[o.wer || 0],

@@ -296,7 +296,8 @@ with lib.browser() as b:
         # garden/boden_echt.js, which follows the doors – test/natur_boden.py looks at them closely)
         lib.until(pg, "!BODENECHT.jetzt().offen", 60)
         bo = J("""(() => { const W = (x, y, r) => { let m = 0; for (let i = -r; i <= r; i += 0.2) for (let j = -r; j <= r; j += 0.2) m = Math.max(m, (BODENECHT.an(x + i, y + j) || [0, 0])[1]); return +m.toFixed(2); };
-          return { gaenge: BODENECHT.jetzt().gaenge, werkstatt: W(-4.3, -36, 2.4), wiese: W(9, -20, 0.4) }; })()""")
+          const F = GPLAN.site().buildings.filter(b => b.key === 'werkstatt').flatMap(b => b.foot.map((p, i) => [(p[0] + b.foot[(i + 1) % b.foot.length][0]) / 2, (p[1] + b.foot[(i + 1) % b.foot.length][1]) / 2]));
+          return { gaenge: BODENECHT.jetzt().gaenge, werkstatt: F.length ? Math.max(...F.map(p => W(p[0], p[1], 2))) : null, wiese: W(9, -20, 0.4) }; })()""")
         print('BODEN', json.dumps(bo), flush=True)
         ck('… worn by feet between the doors and in front of the workshop’s', bo['gaenge'] >= 2 and bo['werkstatt'] > 0.3, json.dumps(bo))
 

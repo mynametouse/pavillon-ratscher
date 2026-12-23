@@ -135,7 +135,7 @@ export const GGBUDGET = (() => {
       ? ''
       : F.naechste
         ? `<button type="button" class="gg-budget-n" data-bg="dazu" data-e="${F.naechste.eur}" title="Dazunehmen"><b>+ ${eur(F.naechste.plus)}</b><span>${esc(F.naechste.was)}<small>${esc(F.naechste.nutzen)}</small></span></button>`
-        : `<p class="gg-budget-t leise">Mehr braucht dieses Haus nicht${F.rest >= 50 ? ` – ${eur(F.rest)} bleiben übrig` : ''}.</p>`;
+        : `<p class="gg-budget-t leise">Mehr braucht es nicht${F.rest >= 50 ? ` – ${eur(F.rest)} bleiben übrig` : ''}.</p>`;
   // where the money goes: one bar, the parts in the order a house is built
   function balken(typ, o) {
     const L = R.toepfe(typ, o);
@@ -189,6 +189,12 @@ export const GGBUDGET = (() => {
       `<details class="gg-budget-q"><summary>Preise: Stand ${esc(R.STAND)} – woher die Zahlen kommen</summary><p>Preise: grobe Richtwerte für Material mit Steuer. Vor dem Kauf Angebote holen. Stunden geschätzt. Jahre: ${esc(Q.join('; '))}. ${wt ? 'Schnee und Sturm überschlägig gerechnet, das ersetzt keinen Statiker.' : 'Für Schnee und Sturm braucht es bei großen Bauten einen Statiker.'}</p></details>`
     );
   }
+  // the folded section's line: the sum and the level that stands
+  function kurz(it) {
+    if (!R.geht(it.typ)) return '';
+    const { b, e, F } = stand(it);
+    return eur(Math.round(e)) + (b && F.genau && !F.kleiner && !F.fehlt ? ' · ' + F.stufe.name : ' · vier Stufen');
+  }
   function html(id) {
     const it = item(id);
     if (!it || !R.geht(it.typ)) return '';
@@ -200,7 +206,7 @@ export const GGBUDGET = (() => {
       offen = !!(window.GG && GG.falt && GG.falt.offen('eig:budget-was')),
       mehr = b && W.eur > b.e + 20;
     let h =
-      `<div class="gg-budget" data-id="${id}"><div class="gg-budget-k"><span class="gg-mono">Budget</span><label><input type="number" data-bg="zahl" min="0" max="99999" step="10" value="${Math.round(e)}" aria-label="Budget in Euro"> €</label></div>` +
+      `<div class="gg-budget" data-id="${id}"><div class="gg-budget-k"><span class="gg-mono">Summe</span><label><input type="number" data-bg="zahl" min="0" max="99999" step="10" value="${Math.round(e)}" aria-label="Budget in Euro"> €</label></div>` +
       `<div class="gg-budget-s" data-n="${St.length}" role="group" aria-label="Budgetstufe">${St.map(s => `<button type="button" data-bg="stufe" data-s="${s.id}" aria-pressed="${s.id === jetzt}" title="${esc(s.name + ': ' + R.satz(it.typ, s.o))}"><b>${s.name}</b><small>${eur(s.eur)}</small></button>`).join('')}</div>` +
       `<div class="gg-budget-r"><input type="range" data-bg="regler" min="${min}" max="${max}" step="10" value="${Math.round(e)}" aria-label="Budget">${St.map(s => `<i style="left:calc(8px + (100% - 16px) * ${(pos(s.eur) / 100).toFixed(4)})"></i>`).join('')}</div>` +
       `<div class="gg-budget-w">${b ? zeileStufe(F, e) + zeileNaechste(F) : zeileFrei(it, W)}</div>`;
@@ -297,7 +303,7 @@ export const GGBUDGET = (() => {
       alles
         ? `Es reicht für alles${G1.rest >= 50 ? `, ${eur(G1.rest)} bleiben übrig` : ''}.`
         : `So weit reicht dein Geld: ${G1.ganz} von ${n} ${n === 1 ? 'Bau' : 'Bauten'} wie geplant. Für alles fehlen ${eur(G1.summe - e)}.`
-    }${G1.steht.n ? ` ${G1.steht.n === 1 ? 'Ein Bau steht' : G1.steht.n + ' Bauten stehen'} schon.` : ''}</p>`;
+    }${G1.steht.n ? ` ${G1.steht.n === 1 ? 'Ein Bau steht' : G1.steht.n + ' Bauten stehen'} schon.` : ''}${(window.PHASE | 0) > 0 ? ' Das große Haus auf der Garagenplatte ist nur eine Idee und nicht mitgerechnet.' : ''}</p>`;
     h += `<div class="gg-akt"><button type="button" class="gg-btn" data-bgg="verteile" title="Erst steht alles fest und trocken, dann hält alles lange, zuletzt wird es schön">Geld verteilen</button></div></div>`;
     return h;
   }
@@ -338,6 +344,9 @@ export const GGBUDGET = (() => {
       id: 'budget',
       order: 12.5, // after the one line of „Stil“ (12), before „Fenster und Türen“ (13) and the sizes
       fuer: s => !!s && s.art === 'bau' && !!item(s.id) && R.geht(item(s.id).typ),
+      // one line like „Stil“ and „Fenster und Türen“ until it is opened (then it stays open, also for the next building): the panel must not
+      // need scrolling at 1280 × 760 (test/garten_klar.py)
+      falt: { name: 'Budget', wert: s => (item(s.id) ? kurz(item(s.id)) : '') },
       html: s => html(s.id),
       klick: (t, s) => klick(t, s.id),
       live: (t, s) => live(t, s.id),

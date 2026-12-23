@@ -31,7 +31,7 @@ HELP = r"""window.LT = {
   bei(id, s, quer = 0) { const L = GB3D.LIVE.get(id), W = GBLINIE.linie(L.B.o.f), q = W.at(s); return GB3D.toSite(GB3D.rotOf(L.it), q.x + q.nx * quer, q.y + q.ny * quer); },
   tor(id) { const k = Object.keys(DOORS).find(k => DOORS[k].gbau === id); if (!k) return null; const D = DOORS[k]; let t = 0; D.group.traverse(x => { if (x.isMesh) t += x.geometry.attributes.position.count / 3; }); return { label: D.label, t: +D.t.toFixed(2), tris: t, w: +D.w.toFixed(2) }; },
 }"""
-# (site metres at the garden's real place: the open lawn south of the wooden house, between the apple tree and the border)
+# (site metres at the garden's real place: the open lawn between the apple trees, 4 m from the next tree or house and well inside the border)
 SCHWUNG = [[-5, -0.9], [-2.6, 0.7], [0.4, -0.2], [3, -1], [5.2, 0.8]]
 
 with lib.browser() as b:
@@ -93,7 +93,7 @@ with lib.browser() as b:
             E(f"GBAU.remove({i})")
             steps(4)
         ck('every kind of fence, hedge and wall stands: at most nine meshes (a flowering hedge: what flowers in one month is one), each with colours of its own or a covering’s, pictures loaded',
-           all(T[a] and 1 <= T[a]['n'] <= (9 if a in ('wild', 'benjes') else 6 if a == 'rosen' else 5) and all(q['bild'] for q in T[a]['teile'].values()) and any(q['farbe'] for q in T[a]['teile'].values()) for _, a, _, _ in ALLE), json.dumps(T)[:1500])
+           all(T[a] and 1 <= T[a]['n'] <= (9 if a in ('wild', 'benjes') else 6 if a == 'rosen' else 5) and all(q['bild'] for q in T[a]['teile'].values()) and any(q['farbe'] for q in T[a]['teile'].values()) for _, a, _, _ in ALLE), json.dumps({a: T[a] and [T[a]['n'], [q['bild'] for q in T[a]['teile'].values()]] for a in T}))
         ck('its length is the way’s, not its box’s', all(T[a] and abs(T[a]['lang'] - 11.7) < 0.3 for _, a, _, _ in ALLE), json.dumps({a: T[a] and T[a]['lang'] for _, a, _, _ in ALLE}))
         print('cost', json.dumps({'without': k0, 'with': teuer}), flush=True)
         # (two programs for wood, bark, stone and for leaves, two to three for the bark strip of natur-wege, one or two for the plants of natur-flaechen in the joints)
@@ -111,6 +111,8 @@ with lib.browser() as b:
         E(f"Object.values(DOORS).filter(D => D.gbau === {i}).forEach(D => {{ D.target = 1; }})")
         steps(50)
         auf, t1 = E(f"LT.geh({a[0]}, {a[1]}, {z[0]}, {z[1]})"), J(f"LT.tor({i})")
+        E("GG.waehle(null)")
+        steps(3)
         bild('tor_offen', *J(f"LT.bei({i}, 5.2, -3.0)"), *J(f"LT.bei({i}, 7, 0)"), zh=0.5)
         ck('the closed gate stops him, the open one lets him through', zu < 1.55 and auf > 2.2 and t0['t'] == 0 and t1['t'] == 1 and t0['label'] == 'Tor', json.dumps([zu, auf, t0, t1]))
         E(f"GBAU.remove({i})")
@@ -159,7 +161,29 @@ with lib.browser() as b:
         a, z = J(f"LT.bei({i}, 6, -1.9)"), J(f"LT.bei({i}, 6, 1.9)")
         durch = E(f"LT.geh({a[0]}, {a[1]}, {z[0]}, {z[1]})")
         ck('the wall stops the walker, its gap lets him through', all(0.8 < v < 1.75 for v in halt) and durch > 2.4, json.dumps([halt, durch]))
+        E("GG.waehle(null)")
+        steps(3)
         bild('mauer_luecke', *J(f"LT.bei({i}, 4.6, -3.0)"), *J(f"LT.bei({i}, 6, 0)"), zh=0.4)
+        E(f"GBAU.remove({i})")
+        steps(4)
+        # ---- the sitting wall: one walks up to its oak boards and sits down, looking back to where one came from
+        i = E(f"GBAU.add('mauer-frei', {ZX}, {ZY}, {{ az: 90, o: {{ mauer: 'sitz', h: 0.45, f: {f(0.5)} }} }})")
+        E("GG.waehle(null)")
+        steps(8)
+        a = J(f"""(() => {{ const L = GB3D.LIVE.get({i}), Z = L.B.extra.sitze[0], r = GB3D.rotOf(L.it), [x, y] = GB3D.toSite(r, Z[0], Z[1]), [ex, ey] = GB3D.toSite(r, Z[0] - Z[3] * 0.85, Z[1] - Z[4] * 0.85);
+            const P = GAME.P; P.mode = 'walk'; P.x = ex; P.y = ey; P.feet = KERN.ground(ex, ey); P.vz = 0; P.yaw = P.body = Math.atan2(x - ex, y - ey) * 180 / Math.PI; P.pitch = -15; return {{ n: L.B.extra.sitze.length, yaw: (Math.atan2(ex - x, ey - y) * 180 / Math.PI + 360) % 360 }}; }})()""")
+        steps(12)
+        wort = E("(() => { const a = KERN.acts().find(q => q.id === 'linien:sitz'); return a ? a.label() : null; })()")
+        E("(() => { const a = KERN.acts().find(q => q.id === 'linien:sitz'); if (a) a.run(); })()")
+        steps(20)
+        sitzt = J("(PLAY.seat && { art: PLAY.seat.kind, yaw: PLAY.seat.yaw, hoch: PLAY.seat.eye - KERN.ground(PLAY.seat.x, PLAY.seat.y) })")
+        if E("!!(window.SCHATTEN && SCHATTEN.settle)"):
+            E("SCHATTEN.settle(); 0")
+        lib.shot(pg, OUT, 'sitz_blick')
+        E("PLAY.stand()")
+        steps(12)
+        ck('the sitting wall has its oak seats; one sits down on one, at the height of a bench, looking the way one came from',
+           a['n'] == 2 and wort == 'Auf die Mauer setzen' and sitzt and sitzt['art'] == 'sit' and abs((sitzt['yaw'] - a['yaw'] + 180) % 360 - 180) < 3 and 1.1 < sitzt['hoch'] < 1.45 and not J("!!PLAY.seat"), json.dumps([a, wort, sitzt]))
         E(f"GBAU.remove({i})")
         steps(4)
         # ---- the adviser: along the whole curve

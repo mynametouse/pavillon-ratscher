@@ -3,8 +3,8 @@
 // is drawn like a way (gg/gg_zeichnen.js: click by click or in one stroke). Where a point lies at a tree the string is tied round its trunk, at a house it
 // hangs on a hook under the eaves, everywhere else a post of its own stands in the grass; between them it sags as a cord with weight does.
 //   GBKETTE.ARTEN                 the kinds: { id: { name, text, licht, eur (per metre) … } }
-//   GBKETTE.stuetzen(P, U, o)     P: its points in site metres; U: { baeume: [[x, y, r, h] …], waende: [{ a, b, n, z }] }; o: { h } → what carries it:
-//                                 [{ art: 'pfosten' | 'baum' | 'wand', x, y, z, … }]
+//   GBKETTE.stuetzen(P, U, o)     P: its points in site metres; U: { baeume: [[x, y, r, h] …], waende: [{ a, b, n, z }], posten: [[x, y, z, r] …] (posts
+//                                 of other strings) }; o: { h } → what carries it: [{ art: 'pfosten' | 'baum' | 'wand' | 'mast' (one of those posts), x, y, z, … }]
 //   GBKETTE.bogen(a, b, art)      the cord between two of them: t (0 … 1) → [x, y, z]
 //   GBKETTE.typen, .klein         for gb_mehr_aussen.js
 export const GBKETTE = (() => {
@@ -71,6 +71,7 @@ export const GBKETTE = (() => {
     };
   const NAH_BAUM = 1.4,
     NAH_WAND = 1.3,
+    NAH_POST = 0.65,
     WEIT = 7.2; // a cord longer than this gets a post in between
   const ENG = 2.6; // posts of its own stand no closer than this, however many points a drawn line has
   function stuetzen(P, U = {}, o = {}) {
@@ -86,6 +87,13 @@ export const GBKETTE = (() => {
           d = abst(p, q) * 1.05;
         if (d < NAH_WAND && (!best || d < best.d)) best = { d, art: 'wand', w, q };
       }
+      // … a post that another string has already put up there
+      for (const q of U.posten || []) {
+        const d = abst(p, q);
+        if (d < NAH_POST && (!best || d < best.d)) best = { d, art: 'mast', q };
+      }
+      if (best && best.art === 'mast')
+        return { art: 'mast', x: best.q[0], y: best.q[1], z: best.q[2], r: best.q[3] || 0.036 };
       if (best && best.art === 'baum') {
         const t = best.t,
           r = Math.max(0.06, Math.min(0.26, (t[3] || 6) * 0.02));
@@ -185,11 +193,11 @@ export const GBKETTE = (() => {
         name: a.name,
         text: a.text,
         o: { kette: id },
-        // (its picture on the card: one span between two posts)
+        // (its picture on the card: one short span between two posts, seen from near)
         f: {
           p: [
-            [-1.8, 0.1],
-            [1.8, -0.1],
+            [-1.25, 0.08],
+            [1.25, -0.08],
           ],
           b: 0.2,
         },

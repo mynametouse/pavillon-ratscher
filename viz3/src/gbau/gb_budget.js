@@ -40,6 +40,7 @@ export const GBBUDGET = (() => {
     wand: 'Fassade',
     veranda: 'Veranda',
     qHolz: 'Holz der Fassade',
+    qGeruest: 'Holz des Gerüsts',
     qBalken: 'Sparren',
     qAnker: 'Windanker',
     qSockel: 'Sockel',
@@ -275,7 +276,14 @@ export const GBBUDGET = (() => {
       id: 'holz2',
       g: 2,
       was: 'Gehobelte Lärche statt Douglasie an den Wänden',
-      o: (T, o) => (glas(o) || o.qHolz === 'laerche' ? null : { qHolz: 'laerche' }),
+      o: (T, o) => (T.kind === 'offen' || glas(o) || o.qHolz === 'laerche' ? null : { qHolz: 'laerche' }),
+    },
+    {
+      id: 'geruest',
+      g: 2,
+      was: 'Pfosten und Balken aus Lärche statt Fichte',
+      nutzen: 'halten im Wetter etwa 20 Jahre länger und brauchen kein Öl',
+      o: T => (T.kind === 'offen' ? { qGeruest: 'laerche' } : null),
     },
     {
       id: 'daemm',
@@ -682,7 +690,7 @@ export const GBBUDGET = (() => {
     if (k === 'ueb') return Math.round(q.ueb * 100) + ' cm';
     if (k === 'veranda') return q.veranda > 0 ? de(q.veranda) + ' m tief' : 'keine';
     if (k === 'regen') return q.regen ? 'ja' : 'keine';
-    return q[k] ? D.name(k, q[k]) : k === 'qHolz' ? 'Douglasie' : 'nein';
+    return q[k] ? D.name(k, q[k]) : k === 'qHolz' ? 'Douglasie' : k === 'qGeruest' ? 'Fichte' : 'nein';
   }
   // ---------------------------------------------------------------- what one gets ----------------------------------------------------------------
   // years until a part must be done anew; the table and its sources: gb_budget_daten.js. An overhang, flashings and a base of stone keep the cladding
@@ -692,7 +700,11 @@ export const GBBUDGET = (() => {
       J = D.JAHRE,
       T = GBKAT.typ(typ),
       dach = q.dach === 'pergola' ? null : (J.dach[q.deck] || [25, 'an'])[0],
-      holz = glas(q) ? 45 : T.kind === 'offen' ? J.wand.fichte[0] : (J.wand[q.qHolz || ''] || J.wand[''])[0],
+      holz = glas(q)
+        ? 45
+        : T.kind === 'offen'
+          ? J.geruest[q.qGeruest || ''][0]
+          : (J.wand[q.qHolz || ''] || J.wand[''])[0],
       plus = 1 + (q.ueb >= 0.3 ? 0.1 : q.ueb < 0.15 ? -0.1 : 0) + (q.qBlech ? 0.1 : 0) + (q.qSockel ? 0.1 : 0);
     return {
       dach,
@@ -706,7 +718,9 @@ export const GBBUDGET = (() => {
       J = D.JAHRE;
     return {
       dach: D.QUELLE[(J.dach[q.deck] || [0, 'an'])[1]],
-      wand: D.QUELLE[glas(q) ? 'fh' : (J.wand[q.qHolz || ''] || J.wand[''])[1]],
+      wand: D.QUELLE[
+        glas(q) ? 'fh' : GBKAT.typ(typ).kind === 'offen' ? 'an' : (J.wand[q.qHolz || ''] || J.wand[''])[1]
+      ],
       fund: D.QUELLE[(J.fund[q.fund] || [0, 'an'])[1]],
     };
   };
@@ -794,7 +808,8 @@ export const GBBUDGET = (() => {
   }
   // the paint of a wall: [every so many years, € and hours per m², what it is called]; bare spruce wants oil, larch and Douglas fir may go grey
   // (offen: an open building – its spruce frame stands in the weather)
-  const farbeVon = (q, offen) => D.ANSTRICH[q.farbe] || (offen || q.qHolz === 'fichte' ? [4, 1.2, 0.2, 'ölen'] : null);
+  const farbeVon = (q, offen) =>
+    D.ANSTRICH[q.farbe] || ((offen ? !q.qGeruest : q.qHolz === 'fichte') ? [4, 1.2, 0.2, 'ölen'] : null);
   // ---- upkeep: what falls due over the years, by the year: paint, the roof and the cladding put by for, gutters cleaned
   function pflege(typ, o) {
     const e = bau(typ, voll(typ, o)),

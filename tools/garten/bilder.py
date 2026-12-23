@@ -82,14 +82,20 @@ def rezept(e):
         # natur-linien: a swinging line seen more from the front; low ones from higher up, over the grass before them
         h = (e.get('o') or {}).get('h', e['h'])
         return dict(dreh=34, el=31 if h < 0.6 else 17, fov=30)
+    if e.get('typ', e['id']) == 'weg-frei':
+        # natur-wege: a short piece of it (setze) from nearer – one wants to see the grain and the hem of grass, not a stripe in a lawn
+        # (the mown one stands among tall grass: seen along it and from higher up, else the meadow in front hides it)
+        return dict(dreh=80, el=42, fov=32) if e['id'] == 'weg-frei-gras' else dict(dreh=38, el=32, fov=32)
     if e['gruppe'] == 'Hecken und Zäune':
         return dict(dreh=60, el=18, fov=30)       # along their length, at an angle
-    if e['id'].startswith(('beet-frei', 'wiese-frei', 'huegel-frei')):
-        return dict(dreh=30, el=25, fov=30)       # natur-flaechen: what grows and rises, seen from lower
     if e['id'].startswith('lichterkette-frei'):
         return dict(dreh=18, el=7, fov=30)        # natur-aussen: one looks up to them
+    if e['id'].startswith(('beet-frei', 'wiese-frei', 'huegel-frei')):
+        return dict(dreh=30, el=25, fov=30)       # natur-flaechen: what grows and rises, seen from lower
     if e['id'] == 'wiese':
         return dict(dreh=35, el=24, fov=30)       # the flower meadow: its flowers seen from lower, else they are dots
+    if e['id'].startswith('teich-frei'):
+        return dict(dreh=30, el=30, fov=30)       # natur-flaechen: one looks over its plants into the water
     if e['fl']:
         return dict(dreh=35, el=40, fov=30)       # areas, pond, paths: from above
     if e['kind'] == 'klein':
@@ -123,7 +129,7 @@ window.BT = (() => {
       const e = { art: 'bau', id: t.id, name: t.name, kind: t.kind, fl: !!t.fl, gruppe: t.gruppe, w: t.def.w, d: t.def.d, h: t.def.h };
       if (GBKAT.TYPEN.includes(t)) L.push(e);
       // natur-wege: a type with cards of its own – a picture for each, in the form the card has
-      for (const k of t.karten || []) L.push(Object.assign({}, e, { id: t.id + '-' + k.id, name: k.name, typ: t.id, o: Object.assign({}, k.o, k.f ? { f: k.f } : {}) }));
+      for (const k of t.karten || []) L.push(Object.assign({}, e, { id: t.id + '-' + k.id, name: k.name, typ: t.id, o: Object.assign({}, k.o, k.f ? { f: k.f } : {}, k.bild || {}) })); // (natur-linien: k.bild – options for the picture alone)
     }
     for (const v of GBKAT.VORLAGEN) L.push({ art: 'vorlage', id: v.id, name: v.name });
     const db = GPLAN.data.db;
@@ -222,7 +228,9 @@ window.BT = (() => {
           const g = GGKETTE.gruppe(id);
           if (g) {
             GGSCHEIN.U.uT.value = 3.7; g.updateMatrixWorld(true); GGSCHEIN.schreibe(); GGABEND.sofort();
-            g.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); pts.push(v.x, -v.z, v.y); } });
+            // (what hangs there and the heads of the posts fill the picture; their feet may lie outside)
+            const ab = gnd(x, y) + 1.3;
+            g.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); if (v.y > ab) pts.push(v.x, -v.z, v.y); } });
           }
           continue;
         }
@@ -280,7 +288,12 @@ window.BT = (() => {
     } else if (e.art === 'bau') {
       // natur-aussen: lanterns that hang in a tree need one (an apple tree of ten years stands there for the picture)
       if (e.o && e.o.kette === 'baum') { GPLAN.setShow(true); GPLAN.setAge(12); GPLAN.add('apfel-rebella', x, y, { quiet: true }); GPLAN.changed({ now: true }); step(3); }
-      const id = GBAU.add(e.typ || e.id, x, y, { az, o: e.o || {} });
+      // natur-wege: a mown path shows only in a meadow – the tall one round it belongs to the picture, not to the thing
+      if (e.id === 'weg-frei-gras' && GBKAT.typ('wiese-frei')) GBAU.add('wiese-frei', x, y, { az, o: { wiese: 'hoch', w: 10, d: 7, f: { zu: true, p: GBFORM.rund(10, 7, 3, { wellig: 0.08 }) } } });
+      const T0 = GBKAT.typ(e.typ || e.id), weg = (e.typ || e.id) === 'weg-frei', f0 = weg && ((e.o || {}).f || T0.form()), kurz = weg ? 0.56 : 1;
+      const oB = weg ? Object.assign({}, e.o, { f: { p: f0.p.map(q => [q[0] * kurz, q[1] * kurz]), b: f0.b } }) : e.o || {};
+      if (weg) { const K = GBFORM.kasten(GBFORM.umriss(oB.f)); oB.w = K[1] - K[0]; oB.d = K[3] - K[2]; }
+      const id = GBAU.add(e.typ || e.id, x, y, { az, o: oB });
       if (!id) throw new Error('kein Typ ' + e.id);
       fromBau([id]);
     } else if (e.art === 'vorlage') {
@@ -389,6 +402,7 @@ window.BT = (() => {
     if (cv().width !== W || cv().height !== H) throw new Error('Bildfläche ' + cv().width + ' × ' + cv().height + ' statt ' + W + ' × ' + H);
     P.mode = 'walk'; P.x = K.C[0]; P.y = K.C[1]; P.feet = K.C[2] - P.eyeH; P.yaw = K.blick; P.pitch = -K.el; P.body = K.blick;
     window.FOVX = K.fov;
+    delete cam._ort; // natur-innen: core/matrizen.js keeps the camera's old matrix when it comes back to the same place from the model view (lookAt left it half made)
     try { GAME.shot(); } finally {
       const c = S.pic[slot] || (S.pic[slot] = Object.assign(document.createElement('canvas'), { width: W, height: H }));
       c.getContext('2d', { willReadFrequently: true }).drawImage(cv(), 0, 0, W, H);
@@ -743,6 +757,7 @@ def urteil(R, e, rz):
     duenn = e.get('art') == 'moebel' and e['mass'][2] <= 0.05
     duenn = duenn or str(e.get('id')).startswith('lichterkette-frei')  # natur-aussen: a cord with bulbs between two posts
     duenn = duenn or e.get('id') == 'weg-frei-gras'     # natur-wege: a mown path is a trace of trodden earth and shorter grass, nothing more
+    duenn = duenn or str(e.get('id')).startswith('rasen-frei')     # natur-flaechen: small flowers in a lawn, a steel edge – the lawn itself is the one of today
     if R['mitte'] < 0.3 and R['imRahmen'] < (0.02 if duenn else 0.07):
         bad.append(f"nichts zu sehen (Mitte {R['mitte']}, im Rahmen {R['imRahmen']})")
     # nothing in front of the box that stands in its place
@@ -809,7 +824,8 @@ def main(argv):
                 pg.wait_for_function('window.GPLAN && GPLAN.ready', timeout=120000)
                 # garten-pflanzen (V20s): the plants of beds and the planner's perennials are pictures of the bed atlas – loaded first
                 E("window.GBKARTEN ? GBKARTEN.lade().then(() => 1) : 0")
-                E("window.GBLINBILD && GBLINBILD.lade ? GBLINBILD.lade().then(() => 1) : 0")  # natur-linien: the leaves of the hedges
+                E("window.GBLINBILD && GBLINBILD.lade ? GBLINBILD.lade().then(() => 1) : 0")  # natur-linien: the leaves of the hedges, the turf behind a wall
+                E("(async () => { const m = GB3D.mat('gel_rasen', {}); for (let i = 0; i < 250 && !(m.map && m.map.image && m.map.image.width); i++) await new Promise(r => setTimeout(r, 100)); return 1; })()")
                 E(JS.replace('BODEN_HOCH', str(BODEN_HOCH)).replace('BODEN_GROSS', str(BODEN_GROSS)) + '\n0')
                 # the model view, eyes instead of the figure, a June afternoon, the clock stands
                 E("GBAU.view('3d'); GAME.setView3 && GAME.setView3(false); BT.step(2)")
