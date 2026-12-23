@@ -108,17 +108,3 @@ export const GBARTEN = {
   tagetes: { h: 0.3, b: 0.3, bau: 'eigen', zeit: { auf: [128, 162], bl: [[146, 290]], ab: [288, 300], wi: 'weg' } },
   geranie: { h: 0.35, b: 0.4, bau: 'eigen', zeit: { auf: [100, 136], bl: [[138, 290]], ab: [288, 300], wi: 'weg' } },
 };
-// … and white ones of seven of them, for the bed that glows in the evening (gb_pflanzung.js 'weiss'): the same plant with other flowers. [kind, of which,
-// its flowers' colours, what else differs] – here, because the page and the worker of the finer models (gb_staude_bau.js) must know the same kinds
-/* prettier-ignore */
-export const GBWEISSE = [
-  ['phlox_weiss', 'phlox', ['#f4f1ea', '#ece8ea']],
-  ['rose_weiss', 'rose', ['#f5f0e4', '#efe7da', '#f7f3ec']],
-  ['aster_weiss', 'aster', ['#eeebf2', '#f4f1ee']],
-  ['rittersporn_weiss', 'rittersporn', ['#eceef4', '#e3e7f2']],
-  ['schafgarbe_weiss', 'schafgarbe', ['#f0ede1', '#f4f1e7']],
-  ['salbei_weiss', 'salbei', ['#ebe8ee'], { spitze: '#dcdbe2', stielc: '#66774c' }],
-  ['zierlauch_weiss', 'zierlauch', ['#eeecdf']],
-];
-for (const [id, von, farben, mehr] of GBWEISSE)
-  GBARTEN[id] = Object.assign({}, GBARTEN[von], { farben, fb: farben[0] }, mehr);

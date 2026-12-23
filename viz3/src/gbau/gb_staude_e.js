@@ -237,6 +237,15 @@ dolde('sga_dolde', 224, {
   boden: '#7a6a28',
   auge: '#8f7a1c',
 });
+// … the white one of the white garden
+dolde('sga_dolde_w', 224, {
+  n: 260,
+  r: 7.6,
+  b: 0.55,
+  farben: ['#c4bfae', '#e8e4d8', '#f7f4ec'],
+  boden: '#878c6a',
+  auge: '#b3a878',
+});
 dolde('eis_dolde', 144, { n: 62, r: 11, farben: ['#5b3488', '#8457b4', '#a27ccc'], boden: '#4a2f52', auge: '#3d2460' });
 dolde('ste_dolde', 128, { n: 52, r: 10, bl: 4, farben: ['#c79a12', '#e8c224', '#f3da52'], boden: '#7f8a3a' });
 dolde('wol_dolde', 160, {
@@ -394,7 +403,7 @@ ATLAS.melde('moh_mitte', 112, 112, (Z, R) => {
       { b0: 1.8, b1: 1.2, c: '#4a3038', z: 10 }
     );
 });
-ATLAS.melde('zla_kugel', 208, 208, (Z, R) => {
+const zlaKugel = weiss => (Z, R) => {
   // an ornamental onion's globe from in front: stars of six petals on green rays
   for (let i = 0; i < 70; i++) {
     const a = i * 2.39996,
@@ -404,7 +413,7 @@ ATLAS.melde('zla_kugel', 208, 208, (Z, R) => {
         [104, 104],
         [104 + cos(a) * r, 104 + sin(a) * r],
       ],
-      { b0: 1.1, b1: 0.8, c: '#6d7f4a', c1: '#7d5f8a' }
+      { b0: 1.1, b1: 0.8, c: '#6d7f4a', c1: weiss ? '#9aa87c' : '#7d5f8a' }
     );
   }
   for (let i = 110; i > 0; i--) {
@@ -428,7 +437,11 @@ ATLAS.melde('zla_kugel', 208, 208, (Z, R) => {
         l: l * q,
         b: 2.5,
         prof: PROF.lanz,
-        far: blueh({ c0: '#6d3f8c', c1: '#9a68ba', c2: '#b48ccc', k: 0.08 }),
+        far: blueh(
+          weiss
+            ? { c0: '#c3c8b2', c1: '#e9ebdd', c2: '#f8f8f1', k: 0.06 }
+            : { c0: '#6d3f8c', c1: '#9a68ba', c2: '#b48ccc', k: 0.08 }
+        ),
         d: 0.6,
         g: 0.35,
         z: 20 * k,
@@ -437,7 +450,72 @@ ATLAS.melde('zla_kugel', 208, 208, (Z, R) => {
     }
     Z.punkt(x, y, 2.3, { c: '#5b6a3a', licht: 0.5, z: 24 * k });
   }
+};
+// … one of its stars from in front (near the eye the globe is made of them), and the dry globe: rays with their little capsules, air between them
+const zlaStern = weiss => (Z, R) => {
+  for (let j = 0; j < 6; j++)
+    Z.blatt({
+      x: 36,
+      y: 36,
+      w: (j / 6) * P2 + R.um(0, 0.08),
+      l: 33 * R.v(0.92, 1.04),
+      b: 6.2,
+      prof: PROF.lanz,
+      far: blueh(
+        weiss
+          ? { c0: '#c9cfb6', c1: '#eef0e4', c2: '#fbfbf6', k: 0.05 }
+          : { c0: '#7a4a9c', c1: '#a878c8', c2: '#c9a6de', k: 0.07 }
+      ),
+      d: 0.7,
+      g: 0.35,
+      z: 4,
+      sch: j ? null : [1, -2, 5, 0.35],
+    });
+  for (let j = 0; j < 6; j++) {
+    const w = ((j + 0.5) / 6) * P2,
+      x = 36 + sin(w) * 13,
+      y = 36 + cos(w) * 13;
+    Z.strich(
+      [
+        [36, 36],
+        [x, y],
+      ],
+      { b0: 1.2, b1: 0.8, c: weiss ? '#e6ead2' : '#c7a4dc', z: 8 }
+    );
+    Z.punkt(x, y, 2, { c: weiss ? '#d9cf86' : '#6f5a86', licht: 0.5, z: 10 });
+  }
+  Z.punkt(36, 36, 5, { c: '#7d9450', licht: 0.6, z: 9 });
+};
+ATLAS.melde('zla_stern', 72, 72, zlaStern(false));
+ATLAS.melde('zla_stern_w', 72, 72, zlaStern(true));
+ATLAS.melde('zla_samen', 208, 208, (Z, R) => {
+  for (let i = 0; i < 92; i++) {
+    const a = i * 2.39996 + R.um(0, 0.1),
+      u = sqrt((i + 0.5) / 92),
+      r = 92 * sin((PI / 2) * (0.35 + 0.65 * u)) * R.v(0.9, 1.02),
+      x = 104 + cos(a) * r,
+      y = 104 + sin(a) * r,
+      k = R.v(0.85, 1.12);
+    Z.strich(
+      [
+        [104 + cos(a) * 5, 104 + sin(a) * 5],
+        [x, y],
+      ],
+      { b0: 1.15, b1: 1, c: '#a58a5c', c1: '#c4ab78', k: 0.3 }
+    );
+    // the capsule: three lobes, often open, a black seed or two in it
+    for (let j = 0; j < 3; j++)
+      Z.punkt(x + cos(a + (j - 1) * 1.7) * 2.6, y + sin(a + (j - 1) * 1.7) * 2.6, 3 * k, {
+        c: '#cdb684',
+        c1: '#8f7748',
+        licht: 0.55,
+        z: 6,
+      });
+    if (R() < 0.4) Z.punkt(x + R.um(0, 1.5), y + R.um(0, 1.5), 1.3, { c: '#2c2620', licht: 0.3, z: 9 });
+  }
 });
+ATLAS.melde('zla_kugel', 208, 208, zlaKugel(false));
+ATLAS.melde('zla_kugel_w', 208, 208, zlaKugel(true));
 ATLAS.melde('pur_blatt', 176, 176, (Z, R) => {
   // coral bells: rounded lobes, wine red with a silver bloom between dark veins
   Z.rund({
@@ -744,7 +822,7 @@ const E = {
   },
   phlox(B, s) {
     const { R, fein } = s,
-      F = s.farben ? s.farben[s.v % s.farben.length] : PHL[s.v % 3];
+      F = (s.farben || PHL)[s.v % 3];
     B.ao = aoVon(0.95, 0.5, 0.24);
     B.wind = wehen(1, 0.05);
     triebe(B, s, {
@@ -852,7 +930,7 @@ const E = {
             n,
             r: rr,
             hoch: -0.16,
-            zelle: 'sga_dolde',
+            zelle: s.farben ? 'sga_dolde_w' : 'sga_dolde',
             f,
             f1: mal(f, 0.92, 0.85),
             seg: j ? 7 : 9,
@@ -927,8 +1005,8 @@ const E = {
         a = R() * P2,
         l = 0.88 * R.v(0.92, 1.06) * misch(0.4, 1, s.g),
         P = bogen([0, 0, 0], richt(a, 1.5), l, 4, R.um(0, 0.14)),
-        r = w === 'kn' ? 0.022 : R.v(0.048, 0.058),
-        c = add3(P[4], P.t, r * 0.85),
+        r = w === 'kn' ? 0.02 : R.v(0.041, 0.05),
+        c = add3(P[4], P.t, r * 0.9),
         f =
           w === 'bl'
             ? wie(R, 0.08)
@@ -943,33 +1021,74 @@ const E = {
         zelle: 'stiel',
         f: ton(w === 'sa' ? '#b5a06c' : '#8aa36a'),
       });
-      // a globe: two domes with the picture of its face, and discs through it whose stars stand out of the outline
+      const weiss = s.farben ? '_w' : '',
+        nah = fein > 0.7;
+      if (w === 'sa') {
+        // dry: rays with their capsules, one sees through it
+        for (let j = 0; j < (nah ? 6 : 4); j++) {
+          const e = (j * PI) / (nah ? 5 : 3);
+          B.teller({
+            c,
+            n: j === (nah ? 5 : 3) ? [0.1, 1, 0.05] : norm([cos(e), R.um(0, 0.3), sin(e)]),
+            r: r * 1.1,
+            zelle: 'zla_samen',
+            f: ton('#e8dfd0', R.v(0.92, 1.08)),
+            seg: 8,
+            w0: j * 1.3,
+            gl: 0.7,
+          });
+        }
+        continue;
+      }
+      // a globe: two domes with the picture of its face – near the eye they lie deeper, and stars stand on them all round; farther away three discs through
+      // it whose stars stand out of the outline
       for (const q of [1, -1])
         B.kuppel({
           c,
           n: [0, q, 0],
-          r: r * 0.86,
-          h: r * 0.86,
-          zelle: 'zla_kugel',
-          f: mal(f, 1.05, 0.95),
-          seg: fein > 0.7 ? 9 : 6,
+          r: r * (nah ? 0.78 : 0.86),
+          h: r * (nah ? 0.78 : 0.86),
+          zelle: 'zla_kugel' + weiss,
+          f: nah && w !== 'kn' ? mal(f, 0.72, 0.8) : mal(f, 1.05, 0.95),
+          seg: nah ? 9 : 6,
           ringe: 2,
           w0: q,
           gl: 0.6,
         });
-      for (let j = 0; j < (fein > 0.7 ? 4 : 2); j++) {
-        const e = j * 0.785;
-        B.teller({
-          c,
-          n: j === 3 ? [0.2, 1, 0.1] : [cos(e), 0.12, sin(e)],
-          r: r * 1.12,
-          zelle: 'zla_kugel',
-          f,
-          seg: 8,
-          w0: j,
-          gl: 0.6,
-        });
-      }
+      if (nah && w !== 'kn')
+        for (let j = 0, m = 84; j < m; j++) {
+          const y = 1 - (2 * (j + 0.5)) / m,
+            q = sqrt(1 - y * y),
+            e = j * 2.39996,
+            n = norm([cos(e) * q + R.um(0, 0.16), y + R.um(0, 0.16), sin(e) * q + R.um(0, 0.16)]),
+            l = r * R.v(0.36, 0.44),
+            d = norm(kreuz(n, abs(n[1]) > 0.8 ? [1, 0, 0] : [0, 1, 0])),
+            o = add3(c, n, r * R.v(0.84, 1.02));
+          B.blatt({
+            p: add3(o, d, -l),
+            d,
+            n,
+            l: 2 * l,
+            b: l,
+            zelle: 'zla_stern' + weiss,
+            f: mal(f, R.v(0.86, 1.14)),
+            gl: 0.7,
+          });
+        }
+      else if (w !== 'kn')
+        for (let j = 0; j < 3; j++) {
+          const e = j * 1.05;
+          B.teller({
+            c,
+            n: [cos(e), 0.12, sin(e)],
+            r: r * 1.12,
+            zelle: 'zla_kugel' + weiss,
+            f,
+            seg: 8,
+            w0: j,
+            gl: 0.6,
+          });
+        }
       if (w === 'bl')
         for (let j = 0; j < 3; j++) {
           const n = norm([cos(j * 2.1), 0.7, sin(j * 2.1)]);

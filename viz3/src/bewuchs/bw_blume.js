@@ -801,9 +801,8 @@ void flPlant( out vec3 P ) {
   // (by the crowns over it, not by wl.x: that changes where the sun's shadow box ends, which follows the walker)
   float hf = mix( s2.x, s2.y, mix( rh, rh * rh, wood ) ) * hk * mix( 0.62, 1.0, min( 1.0, ( iU.w > 0.5 ? 1.0 - 0.86 * wl.z : k7.x ) * 1.5 ) ), zb = 0.0;
   // a grass head: the card's upper part (the head, ~45 % of the drawing) over the sward, its stem down into it
-  // natur-boden: in the garden's lawn sparse and fine – as broad as they are drawn they stood there like little red trees
+  // natur-boden: in the garden's lawn they are slender – as broad as they are drawn they stood there like little red trees (how few: RASEN, above)
   bool fein = s2.z > 0.5 && ( cls == 18 || cls == 1 );
-  if ( fein && fract( rS * 91.3 + th ) < 0.7 ) return;
   if ( s2.z > 0.5 && ( cls == 18 || cls == 1 || cls == 2 || ( cls >= 15 && cls <= 17 ) ) ) hf *= 0.45; // natur-stauden: in a lawn they stand a hand high
   if ( s2.z > 0.5 ) { zb = max( 0.0, hc - 0.5 * hf ); hf = hc + hf - zb; }
   else if ( hc > 0.02 ) hf = min( hf, max( hc * 2.2, 0.08 ) );

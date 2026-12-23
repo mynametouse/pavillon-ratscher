@@ -151,7 +151,18 @@ export const GBPFLANZUNG = (() => {
   };
   for (const [id, a] of Object.entries(EIGEN))
     if (!GBGRUEN.ARTEN[id]) GBGRUEN.ARTEN[id] = Object.assign(a, a.farben && !a.fb ? { fb: a.farben[0] } : {});
-  // (the white ones of the bed that glows in the evening: GBWEISSE, gb_gruen_arten.js)
+  // … and white ones of kinds that are there, for the bed that glows in the evening
+  for (const [id, von, farben, mehr] of [
+    ['phlox_weiss', 'phlox', ['#f4f1ea', '#ece8ea']],
+    ['rose_weiss', 'rose', ['#f5f0e4', '#efe7da', '#f7f3ec']],
+    ['aster_weiss', 'aster', ['#eeebf2', '#f4f1ee']],
+    ['rittersporn_weiss', 'rittersporn', ['#eceef4', '#e3e7f2']],
+    ['schafgarbe_weiss', 'schafgarbe', ['#f0ede1', '#f4f1e7']],
+    ['salbei_weiss', 'salbei', ['#ebe8ee'], { spitze: '#dcdbe2', stielc: '#66774c' }],
+    ['zierlauch_weiss', 'zierlauch', ['#eeecdf']],
+  ])
+    if (!GBGRUEN.ARTEN[id] && GBGRUEN.ARTEN[von])
+      GBGRUEN.ARTEN[id] = Object.assign({}, GBGRUEN.ARTEN[von], { farben, fb: farben[0] }, mehr);
   const AUS = 0.4; // so far beyond its outline a meadow's last stems stand in the lawn (m)
   // a meadow: shares of its flowers, how many stems to the square metre, grasses that stand above the sward
   const WIESEN = {
@@ -634,13 +645,20 @@ export const GBPFLANZUNG = (() => {
         if (l < weit * (o.leicht ? 4 : 1)) continue;
         if (out.some(p => hypot(p.x - q[0], p.y - q[1]) < min(weit, p.ab) * 0.9)) continue;
         nr++;
+        // natur-stauden: no tin soldiers – heads of lettuce and cabbage differ by about a quarter, one in twelve is missing
+        const kopf = art === 'salat' || art === 'kohl' || art === 'gruenkohl' || art === 'mangold';
+        if (kopf && rnd(nr, k + 19) < 0.085) {
+          rest -= min(l, 1);
+          letzt = q;
+          continue;
+        }
         out.push({
           art,
           ab: weit,
           x: q[0] + (rnd(nr, k + 7) - 0.5) * 0.035,
           y: q[1] + (rnd(nr, k + 11) - 0.5) * 0.035,
           d,
-          h: 0.9 + 0.2 * rnd(nr, k + 13),
+          h: kopf ? 0.76 + 0.46 * rnd(nr, k + 13) : 0.9 + 0.2 * rnd(nr, k + 13),
           k: round(rnd(nr, k + 17) * 1e5),
           g: r,
         });
