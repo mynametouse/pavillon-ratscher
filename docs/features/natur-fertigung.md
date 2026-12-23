@@ -22,6 +22,8 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
   Was hier steht, fräst die Fräse. **Rüstblatt** zum Drucken: Rohling, Maßbild, Werkzeugplätze, Ablauf mit Zeiten, Punkte vor dem Start.
 - **Einrichten:** stellt eine Stufe in einem Schritt in den Garten: eine Halle, die Schnee und Sturm am Ort trägt, die Maschinen in der Reihenfolge des Holzes, Pfeile am Boden für seinen Weg. Das Dach ist offen,
   solange das Blatt offen ist, und der Blick kommt von dort, wo keine Baumkrone davorsteht. Eine andere Stufe ersetzt die vorige, „Rückgängig“ nimmt alles zurück.
+- **Dem Holz folgen:** Steht eine Stufe, geht man mit einem Klick auf Augenhöhe durch die Halle, von der Säge bis zum Packtisch. An jeder Maschine steht, was dort geschieht, wie viele Minuten Arbeit, wie viele die Maschine
+  allein, wie lange das Brett wartet und worauf es ankommt; ein kleines Bild zeigt, wie das Stück jetzt aussieht (Leisten, verleimt, gefräst, geölt, mit Zeichen, im Karton). Am Ende steht die Zahl des Blatts.
 - **Acht neue Typen** in „Technik“ → Werkstatt: Tisch-CNC mit Werkzeugwechsler, Magazin, Greifarm auf Säule, Tauchbad, Trockenwagen, Laser (ein Brett oder vier), Leimstation (Zukunft), Prüfplatz mit
   Kamera (Zukunft). Jeder mit Kartenbild, Preis, Strom, freier Fläche und Aufbau in Schritten.
 
@@ -35,9 +37,10 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
 | `fert/fert_feld.js` (FFELD), `fert_bahn.js` (FBAHN) | Höhenfeld aus zwei Blättern, in das die Werkzeuge schneiden; das Fräsprogramm mit Vorschüben und Zeiten |
 | `fert/fert_ablauf.js` (FABLAUF) | die Kette: Schritte, Wege, Stufen, Engpass, Kosten, ab wie vielen Brettern sich etwas lohnt |
 | `fert/fert_platz.js` (FPLATZ) | Aufstellungen der Stufen, Suche nach einem freien Platz (Grenze 3 m, Gebäude, Stämme, Geplantes) |
+| `fert/fert_weg.js` (FWEG) | der Gang durch die Halle: welcher Schritt an welcher Maschine, wo man steht (freie Sicht), der Weg dazwischen |
 | `fert/fert_typen.js` (FERTIGUNG), `fert_stoff.js`, `fert_ton.js` | Typen für den Katalog, Stoffe, Ton |
 | `gg/gg_fertigung.js` | Werkzeug und Fenster `#ggfertigung` (Regel von `natur-menue`: `GG.melde`), Aktionen zu Fuß |
-| `gg/gg_fertigung_kette.js`, `_platz.js`, `_brett.js`, `_fraese.js`, `_arm.js` | Blatt, Einrichten, Entwurf, Fräse bei der Arbeit, Greifarm |
+| `gg/gg_fertigung_kette.js`, `_platz.js`, `_weg.js`, `_brett.js`, `_fraese.js`, `_arm.js` | Blatt, Einrichten, Dem Holz folgen, Entwurf, Fräse bei der Arbeit, Greifarm |
 
 - Gerechnet ist die Fräszeit: jede Bahn mit ihrem Vorschub, Eilgang höchstens 3 m/min. **Alle anderen Minuten, Wartezeiten und Preise sind angenommen** (23.12.2026) und heißen im Blatt auch so. Die Websuche gab in
   dieser Nacht nur Titel ohne Text, damit ließ sich nichts belegen. Die Daten der Fräse (Arbeitsraum, Spindel, Vorschub, etwa 3.700 €) stammen aus dem Auftrag, Stand September 2026; Schrank, Haube und Spannzeug sind dazu angenommen.

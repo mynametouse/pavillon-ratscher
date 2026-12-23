@@ -1117,6 +1117,8 @@ export const GGFRAESE = (() => {
   }
   // ---------------------------------------------------------------- on, off ----------------------------------------------------------------
   const MAG = { vor: null, meshes: [] };
+  // (near the middle of the site the box stays where it is – garden/env.js sunFollow –, there it keeps its size)
+  const schattenUm = (x, y) => [x, y, Math.hypot(x - 2, y - 2) > 9 ? 8 : 16];
   function zeig(id, o = {}) {
     const L = GB3D.LIVE.get(id);
     if (!L) return false;
@@ -1164,6 +1166,9 @@ export const GGFRAESE = (() => {
     FREI = null;
     MAG.vor = CAMSET.fn;
     CAMSET.fn = kamera;
+    // the sun's shadows only round the machine: four times as fine, and fewer things to draw into them
+    MAG.schatten = CAMSET.schatten;
+    CAMSET.schatten = schattenUm(L.group.position.x, -L.group.position.z);
     MAG.cam = { fov: cam.fov, near: cam.near };
     leisteBau();
     EL.hidden = false;
@@ -1208,6 +1213,7 @@ export const GGFRAESE = (() => {
     if (haendeAn && window.GGERNTEHAND) window.GGERNTEHAND.aus();
     haendeAn = false;
     CAMSET.fn = MAG.vor;
+    CAMSET.schatten = MAG.schatten;
     cam.fov = MAG.cam.fov;
     cam.near = MAG.cam.near;
     K.f = null;
@@ -1247,6 +1253,7 @@ export const GGFRAESE = (() => {
     lauf,
     tempo,
     kamera: kameraWahl,
+    schattenUm,
     schritt,
     get rig() {
       return R;
