@@ -623,7 +623,7 @@ export const GG = (() => {
     });
     G.el.werk.addEventListener('click', e => {
       const b = e.target.closest('[data-w], [data-knopf]');
-      if (b) tue(b.dataset.w || b.dataset.knopf);
+      if (b) tue(b.dataset.w || b.dataset.knopf, b.dataset.w ? 'w' : 'knopf');
     });
     G.el.hin.addEventListener('click', e => {
       if (e.target.closest('[data-hier]')) hierSetzen();
@@ -749,9 +749,9 @@ export const GG = (() => {
   const zeichen = (w, s = 18) =>
     `<svg class="gg-ic" width="${s}" height="${s}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${w.bild || IC.werk}</svg>`;
   // a tool on or off, a window open or closed; one that needs another view goes there first
-  function tue(id) {
-    const w = G.werkzeuge.find(q => q.id === id),
-      k = G.knoepfe.find(q => q.id === id);
+  function tue(id, art) {
+    const w = art !== 'knopf' && G.werkzeuge.find(q => q.id === id),
+      k = art !== 'w' && G.knoepfe.find(q => q.id === id);
     if (G.pop === 'werkzeuge') G.pop = null;
     if (w) {
       const an = safe(() => !!w.an(), false);
@@ -1122,7 +1122,7 @@ export const GG = (() => {
       return;
     }
     const wz = G.pop === 'werkzeuge' && e.target.closest('[data-w], [data-knopf]');
-    if (wz) return tue(wz.dataset.w || wz.dataset.knopf);
+    if (wz) return tue(wz.dataset.w || wz.dataset.knopf, wz.dataset.w ? 'w' : 'knopf');
     const z = e.target.closest('[data-zeig]');
     if (z) {
       const [art, id] = z.dataset.zeig.split(':');

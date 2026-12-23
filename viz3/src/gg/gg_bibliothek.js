@@ -472,7 +472,7 @@ import { GBLISTE } from '../gbau/gb_liste.js';
         : !g.name ||
           G.length < 2 ||
           // (natur-ideen: a shelf may keep more than its first group open – offen; „Ideen“: the gardens to feel at home in and the eight styles)
-          GG.falt.offen('bib:' + F.id + ':' + g.name, !lang || nr < ((regal(F.regal) || {}).offen || 1));
+          GG.falt.offen('bib:' + F.regal + ':' + g.name, !lang || nr < ((regal(F.regal) || {}).offen || 1));
       if (g.name && (G.length > 1 || kachel)) h += ueber(g, auf, kachel, kachel);
       // (cards of a folded group stay in the page)
       h += `<div class="gg-grid"${auf ? '' : ' hidden'}>${g.karten.map(karte).join('')}</div>`;
@@ -487,7 +487,7 @@ import { GBLISTE } from '../gbau/gb_liste.js';
       const M = [];
       for (const R of GG.regale)
         if (speist(R, F.id)) for (const e of entries(R, 'alle', true)) if (e.platz.fach === F.id) M.push(e);
-      for (const g of GGORD.ordne(M)) L.push(...g.karten);
+      for (const g of GGORD.ordne(M, 'draussen')) L.push(...g.karten);
     }
     return L;
   };
@@ -635,7 +635,7 @@ import { GBLISTE } from '../gbau/gb_liste.js';
         if (l.classList.contains('kacheln') || l.classList.contains('eine')) {
           B.auf[B.fach] = auf ? gr.dataset.gruppe : '';
           zuOberst();
-        } else GG.falt.setze('bib:' + fach().id + ':' + gr.dataset.gruppe, auf);
+        } else GG.falt.setze('bib:' + fach().regal + ':' + gr.dataset.gruppe, auf);
         return GG.neu();
       }
       const k = t.closest('.gg-kopf');

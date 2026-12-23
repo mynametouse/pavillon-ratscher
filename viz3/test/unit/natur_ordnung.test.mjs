@@ -108,6 +108,16 @@ test('new topics are taken up without a change here: brook, fun, the own trunk, 
     'Aus dem eigenen Stamm'
   );
   assert.equal(p({ regal: 'versorgung', id: 'vs-modul', art: 'bau', typ: { gruppe: 'Strom' } }).gruppe, 'Strom');
+  // (strings of lights from point to point come with the furniture, as cards of a type of the catalogue: gg/gg_dinge_kette.js)
+  const kette = k => ({
+    regal: 'einrichtung',
+    id: 'lichterkette-frei:' + k,
+    art: 'bau',
+    typ: { gruppe: 'Garten und Ausstattung' },
+    gruppe: 'Licht',
+  });
+  assert.equal(p(kette('birnen')).gruppe, 'Licht');
+  assert.equal(p(kette('wimpel')).gruppe, 'Deko');
   assert.equal(p({ regal: 'bauten', id: 'jurte', art: 'bau', typ: { gruppe: 'Häuser' } }).gruppe, 'Häuser');
   assert.deepEqual(p({ regal: 'probe', regalName: 'Probe', id: 'x1' }), { fach: 'dinge', gruppe: 'Probe', rang: 80 });
 });
@@ -206,6 +216,15 @@ test('the search is not a flood: one word brings the things that are meant first
   assert.ok(S.length <= 16, String(S.length));
   for (const q of ['kies', 'bank', 'licht', 'teich', 'zaun', 'feuer'])
     assert.ok(f(q).length >= 3 && f(q).length <= 70, q + ' ' + f(q).length);
+});
+
+test('asked for by an old name a shelf opens at the right place', () => {
+  for (const [id, z] of Object.entries(GGORD.ZIEL)) {
+    assert.ok(GGORD.REGAL[id], id);
+    const G = Object.values(GGORD.GRUPPE[GGORD.fachVon(id)] || {});
+    if (z.gruppe) assert.ok(G.includes(z.gruppe), id + ' ' + z.gruppe);
+  }
+  for (const id of Object.keys(GGORD.REGAL)) assert.ok((GGORD.SPEIST[id] || ['dinge']).includes(GGORD.fachVon(id)), id);
 });
 
 test('every tool has a column, a sign, a name and one short sentence; an unknown one stands under its own name', () => {

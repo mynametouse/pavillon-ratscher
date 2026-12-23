@@ -114,3 +114,10 @@ body[data-gg="1"]:not([data-ggv="plan"]) #ggbib:not(.zu){bottom:max(14px,env(saf
 #ggneu footer{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:14px}
 #ggneu button:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
 @media (max-width:640px){#ggneu .gg-neu-g{grid-template-columns:1fr 1fr}}
+
+/* ---- „Gärten“: the photos first; what only concerns the style gardens and an idea of one's own stands right before those (the head comes as one piece from
+   gg/gg_ideen.js, so its rows are put in their places here) ---- */
+#ggbib[data-fach="gaerten"] .gg-liste>.gg-kopf,#ggbib[data-fach="gaerten"] .gg-ideen-kopf{display:contents}
+#ggbib[data-fach="gaerten"] .gg-liste>*{flex:none}
+#ggbib[data-fach="gaerten"] :is(.gg-ideen-bestand,.gg-ideen-kopf>.gg-falt){order:2}
+#ggbib[data-fach="gaerten"] .gg-liste>h5:nth-of-type(n+2),#ggbib[data-fach="gaerten"] .gg-liste>h5:nth-of-type(n+2)~.gg-grid{order:3}

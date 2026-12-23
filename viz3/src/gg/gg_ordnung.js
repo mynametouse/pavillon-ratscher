@@ -206,6 +206,8 @@ export const GGORD = (() => {
     schaukel: 'dinge/spiel',
     sandkasten: 'dinge/spiel',
     rosenbogen: 'dinge/toepfe',
+    'lichterkette-frei': 'dinge/licht',
+    'lichterkette-frei:wimpel': 'dinge/deko',
     insektenhotel: 'dinge/tiere',
     // the loose things
     regentonne: 'dinge/wasser',
@@ -300,6 +302,7 @@ export const GGORD = (() => {
       return stelle('pflanzen/' + (e.art === 'gilde' ? 'gilden' : e.pflanze ? pflanze(e.pflanze) : 'blumen'));
     const w =
       // (a loose thing may have the name of one of the catalogue: it stays among the things)
+      (id !== k && EINZELN[id]) ||
       (EINZELN[k] && (!e.ding || EINZELN[k].startsWith('dinge/')) ? EINZELN[k] : '') ||
       (e.typ && TYP[e.typ.gruppe]) ||
       (e.ding && KAT[e.ding.kat] ? 'dinge/' + KAT[e.ding.kat] : '');
