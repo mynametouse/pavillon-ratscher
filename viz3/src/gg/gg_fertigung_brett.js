@@ -303,7 +303,10 @@ ${B.ecke > 3 ? '<p class="gg-leise">Runde Ecken schleifst du vor dem Fräsen am 
       B = K.Z.B,
       d = max(0.45, cam.near * 2.4),
       // half of the free width, seen at this distance
-      mass = min((2 * d * breit * (frei / W) * 0.6) / (max(B.l, 380) / 1000), (2 * d * hoch * 0.62) / max(0.42, (B.b / 1000) * 1.3));
+      mass = min(
+        (2 * d * breit * (frei / W) * 0.6) / (max(B.l, 380) / 1000),
+        (2 * d * hoch * 0.62) / max(0.42, (B.b / 1000) * 1.3)
+      );
     _v.set(((L + frei / 2) / W) * 2 - 1, 0.06, 0);
     S.G.position
       .set(_v.x * breit * d, _v.y * hoch * d, -d)
@@ -338,41 +341,94 @@ ${B.ecke > 3 ? '<p class="gg-leise">Runde Ecken schleifst du vor dem Fräsen am 
     off: () => markDirty(),
   });
   // ---------------------------------------------------------------- one page for the shop ----------------------------------------------------------------
-  function blatt(B) {
-    const Q = FBAHN.programm(B),
+  // the table from above as one sees it standing before it (its front below, the left at the left): stop, clamps, board, magazine
+  function tischbild(B, taster) {
+    const T = FMASS.TAFEL,
+      k = 250 / T.b,
+      X = x => ((T.b / 2 - x) * k + 1).toFixed(1),
+      Y = y => ((y + T.t / 2) * k + 1).toFixed(1),
+      kasten = (x0, x1, y0, y1, art) =>
+        `<rect x="${X(x1)}" y="${Y(y0)}" width="${((x1 - x0) * k).toFixed(1)}" height="${((y1 - y0) * k).toFixed(1)}" class="${art}"/>`,
+      [ex, ey] = FMASS.ECKE,
+      l = B.l / 1000,
+      b = B.b / 1000,
+      M = FMASS.MAG;
+    return `<svg viewBox="0 0 252 ${(T.t * k + 18).toFixed(0)}" width="186" role="img" aria-label="So liegt das Brett: vorn links in der Ecke am Anschlag">${kasten(-T.b / 2, T.b / 2, -T.t / 2, T.t / 2, 'tisch')}${T.nuten
+      .map(y => `<path class="nut" d="M1 ${Y(y)}H251"/>`)
+      .join('')}${kasten(-T.b / 2, T.b / 2, M.platte[0], M.platte[1], 'mag')}${M.x
+      .map(
+        (x, i) =>
+          `<circle cx="${X(x)}" cy="${Y(M.y)}" r="6" class="halt${belegt(B, taster).includes(i + 1) ? ' an' : ''}"/>`
+      )
+      .join(
+        ''
+      )}${kasten(ex - b, ex, ey - l, ey, 'holz rand')}${kasten(ex, ex + 0.022, ey - l * 0.72, ey - l * 0.28, 'stopp')}${kasten(ex - b * 0.72, ex - b * 0.28, ey, ey + 0.022, 'stopp')}${kasten(ex - b - 0.03, ex - b, ey - l * 0.9, ey - l * 0.72, 'spann')}${kasten(ex - b * 0.66, ex - b * 0.4, ey - l - 0.03, ey - l, 'spann')}<text x="${X(ex - b / 2)}" y="${Y(ey - l / 2)}" text-anchor="middle">Länge ${groesse(B.l)} cm</text><text x="${X(ex - b / 2)}" y="${(+Y(ey - l / 2) + 15).toFixed(1)}" text-anchor="middle">Breite ${groesse(B.b)} cm</text><text x="126" y="${(T.t * k + 14).toFixed(0)}" text-anchor="middle">vorn, hier stehst du</text></svg>`;
+  }
+  const plan = (B, mass) => FBAHN.programm(B, { mass });
+  // the places of the magazine this board needs
+  const belegt = (B, taster) => FBAHN.werkzeuge(plan(B, taster ? 'taster' : 'tippen')).map(k => FBAHN.WZ[k].nr);
+  function blatt(B, { mass = K.Z.messen } = {}) {
+    const taster = mass === 'taster',
+      Q = plan(B, taster ? 'taster' : 'tippen'),
       R = FBRETT.roh(B),
       mm = v => de(v, 1),
-      zeit = s => (s >= 60 ? `${de(s / 60, 1)} min` : `${round(s)} s`),
-      SL = FBAHN.SLOT,
-      braucht = new Set(Q.schritte.filter(s => s.art === 'bahn').map(s => s.wz));
-    const wz = SL.map((k, i) => {
-      const w = FBAHN.WZ[k];
-      return `<tr${braucht.has(k) ? '' : ' class="aus"'}><td>${i + 1}</td><td>${esc(w.name)}</td><td>${(k === 'kehl' ? 'R ' + B.rr : esc(w.mass)).replace(' ', '&nbsp;')}</td><td>${w.schneiden}</td><td>${de(w.rpm)}</td><td>${de(w.vf / 1000, 1)}</td><td>${mm(w.ap)}</td><td>${braucht.has(k) ? esc(w.wofuer) : 'für dieses Brett nicht nötig'}</td></tr>`;
-    }).join('');
+      zeit = s => (s >= 59.5 ? `${de(s / 60, 1)} min` : `${round(s)} s`),
+      braucht = new Set(FBAHN.werkzeuge(Q)),
+      W = Q.schritte.filter(s => s.art === 'wechsel');
+    const wz = FBAHN.SLOT.filter(k => k !== 'taster' || taster)
+      .map(k => {
+        const w = FBAHN.WZ[k],
+          an = braucht.has(k);
+        return `<tr${an ? '' : ' class="aus"'}><td>${w.nr}</td><td>${esc(w.name)}</td><td>${esc(wzMass(k, B)).replace(' ', '&nbsp;')}</td><td>${w.schaft}&nbsp;mm</td><td>${w.schneiden || '–'}</td><td>${w.rpm ? de(w.rpm) : '–'}</td><td>${w.rpm ? de(w.vf / 1000, 1) : '–'}</td><td>${an ? esc(w.wofuer) : 'bleibt für dieses Brett im Magazin'}</td></tr>`;
+      })
+      .join('');
     let nr = 0;
     const lauf = Q.schritte
-      .filter(s => s.art === 'mensch' || s.art === 'bahn')
+      .filter(s => s.hand || s.art === 'bahn')
       .map(
         s =>
-          `<tr class="${s.art}"><td>${++nr}</td><td>${esc(s.text)}</td><td>${s.art === 'mensch' ? 'von Hand' : esc(FBAHN.WZ[s.wz].name)}</td><td>${zeit(s.t)}</td></tr>`
+          `<tr class="${s.hand ? 'mensch' : 'bahn'}"><td>${++nr}</td><td>${esc(s.text)}${s.hand && s.tun ? `<small>${esc(s.tun)}</small>` : ''}</td><td>${s.hand ? 'du' : esc(FBAHN.WZ[s.wz].name)}</td><td>${zeit(s.t)}</td></tr>`
       )
       .join('');
+    const punkte = L => `<ul>${L.map(t => `<li>${t}</li>`).join('')}</ul>`;
     return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Rüstblatt Stirnholzbrett</title><style>
-@page{size:A4;margin:14mm}*{box-sizing:border-box}body{margin:0 auto;max-width:182mm;padding:8mm 0;font:10.5pt/1.4 system-ui,sans-serif;color:#1c1d1a}
-h1{font-size:17pt;margin:0 0 1mm}h2{font-size:11.5pt;margin:6mm 0 1.5mm}p{margin:0 0 1.5mm}.k{color:#5b5d55}
-.o{display:grid;grid-template-columns:1fr 1fr;gap:6mm;align-items:start}svg{max-width:100%;height:auto;font:11px system-ui,sans-serif}
+@page{size:A4;margin:12mm 14mm}*{box-sizing:border-box}body{margin:0 auto;max-width:182mm;padding:8mm 0;font:9.6pt/1.36 system-ui,sans-serif;color:#1c1d1a}
+h1{font-size:16pt;margin:0 0 1mm}h2{font-size:11pt;margin:4.5mm 0 1.2mm;break-after:avoid}p{margin:0 0 1.2mm}.k{color:#5b5d55}
+.o{display:grid;grid-template-columns:1fr 1fr;gap:6mm;align-items:start}.t{grid-template-columns:48mm 1fr}svg{max-width:100%;height:auto;font:11px system-ui,sans-serif}
 svg .holz{fill:#f3e7d2}svg .rand,svg .holz.rand{stroke:#1c1d1a;stroke-width:1.2;fill-opacity:1}svg path.rand:not(.holz){fill:none}svg .fuge{stroke:#c9b48f;stroke-width:.7}svg .rille{fill:none;stroke:#8a6a3a;stroke-width:.9}svg .verdeckt{fill:none;stroke:#5b5d55;stroke-width:.8;stroke-dasharray:4 3}svg .mass{fill:none;stroke:#5b5d55;stroke-width:.8}
-table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:1.1mm 2mm 1.1mm 0;border-bottom:.3mm solid #d9dad2;vertical-align:top}th{font-weight:600;font-size:9pt;color:#5b5d55}td:first-child{width:7mm}tr.aus{color:#9a9c92}tr.mensch td{font-weight:600}
-ul{margin:0;padding:0;list-style:none}li{padding:.7mm 0 .7mm 7mm;position:relative}li::before{content:"";position:absolute;left:0;top:1.6mm;width:3.6mm;height:3.6mm;border:.35mm solid #1c1d1a;border-radius:.6mm}
-.w{border:.4mm solid #a8591b;border-radius:2mm;padding:2.5mm 3.5mm;margin-top:5mm}button{font:600 10.5pt system-ui;padding:2.2mm 5mm;border:0;border-radius:2mm;background:#1c1d1a;color:#fff;cursor:pointer}@media print{.nd{display:none}body{padding:0}}
+svg .tisch{fill:#fbfbf9;stroke:#5b5d55}svg .nut{stroke:#c4c6bd;stroke-width:1.4;fill:none}svg .mag{fill:#dfe1db;stroke:#5b5d55;stroke-width:.8}svg .halt{fill:#fff;stroke:#8d8f86}svg .halt.an{fill:#1c1d1a}svg .stopp{fill:#1c1d1a}svg .spann{fill:#9a9c92}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:.75mm 2mm .75mm 0;border-bottom:.3mm solid #d9dad2;vertical-align:top}th{font-weight:600;font-size:8.6pt;color:#5b5d55}td:first-child{width:7mm}tr{break-inside:avoid}tr.aus{color:#9a9c92}tr.mensch td{font-weight:600}td small{display:block;font-weight:400;font-size:8.8pt;color:#5b5d55}
+.m th{width:22mm;color:#1c1d1a;font-size:9.6pt}.m td{font-size:14pt;font-weight:700;padding:.6mm 2mm .6mm 0}.m td+td{font-size:9.6pt;font-weight:400;color:#5b5d55;vertical-align:bottom;width:auto}
+ul{margin:0;padding:0;list-style:none}li{padding:.5mm 0 .5mm 6mm;position:relative}li::before{content:"";position:absolute;left:0;top:1.2mm;width:3.2mm;height:3.2mm;border:.35mm solid #1c1d1a;border-radius:.6mm}
+.w{border:.4mm solid #a8591b;border-radius:2mm;padding:2mm 3.5mm;margin-top:4mm;break-inside:avoid}button{font:600 10.5pt system-ui;padding:2.2mm 5mm;border:0;border-radius:2mm;background:#1c1d1a;color:#fff;cursor:pointer}@media print{.nd{display:none}body{padding:0}}
 </style></head><body><p class="nd"><button type="button" data-druck>Drucken</button></p>
-<h1>Rüstblatt: Stirnholzbrett ${groesse(B.l)} × ${groesse(B.b)} × ${groesse(B.h)} cm</h1>
+<h1>Rüstblatt: Stirnholzbrett ${paar(B.l, B.b)} × ${groesse(B.h)} cm</h1>
 <p class="k">${esc(FBRETT.HOLZ[B.holz].name)}, ${esc(FBRETT.MUSTER[B.muster])} · ${de(FBRETT.kilo(B), 1)} kg · ${de(Q.maschine / 60, 0)} Minuten Maschine, ${de(Q.mensch / 60, 1)} Minuten Hand</p>
 <div class="o"><div>${FFORM.draufsicht(B, { w: 330 })}</div><div>${FFORM.querschnitt(B, { w: 330, h: 104 })}<p class="k">${B.rille ? `Rille R ${B.rr}, ${B.rt} mm tief, Mitte ${B.ra} mm vom Rand. ` : 'Ohne Rille. '}Ecken R ${B.ecke}. ${B.unten === 'schweizer' ? `Schweizer Kante ${B.winkel}°, ${B.tief} mm hoch.` : ''}</p></div></div>
-<h2>Rohling</h2><p>${mm(R.l)} × ${mm(R.b)} × ${mm(R.h)} mm. Rundum ${mm(R.rand)} mm mehr, oben ${mm(R.oben)} mm und unten ${mm(R.unter)} mm zum Planen. Erst nach einem Tag Ruhe aus der Presse auf die Fräse.</p>
-<h2>Werkzeuge im Magazin</h2><table><thead><tr><th>Platz</th><th>Werkzeug</th><th>Maß</th><th>Schneiden</th><th>Umdr./min</th><th>m/min</th><th>Zustellung mm</th><th>Wofür</th></tr></thead><tbody>${wz}</tbody></table>
-<h2>Ablauf</h2><table><thead><tr><th></th><th>Schritt</th><th>Womit</th><th>Zeit</th></tr></thead><tbody>${lauf}</tbody></table>
-<h2>Vor dem Start</h2><ul><li>Rohling liegt satt auf, nichts wackelt. Kein Span unter dem Brett.</li><li>Nullpunkt: Ecke am Anschlag, Oberkante Opferplatte.</li><li>Alle Werkzeuge sitzen am richtigen Platz, Längen gemessen.</li><li>Haube zu, Absaugung an, Brille und Gehörschutz auf.</li><li>Nach dem Wenden: weiche Backen, Brett umgedreht, Rille nach unten.</li></ul>
+<h2>Rohling: vorher auf Maß gesägt</h2><p><b>${mm(R.l)} × ${mm(R.b)} × ${mm(R.h)} mm</b>, rundum rechtwinklig. Länge und Breite sind schon die des fertigen Bretts, die Fräse schneidet den Rand nicht. Oben nimmt sie ${mm(R.oben)} mm ab, unten ${mm(R.unter)} mm. Erst nach einem Tag Ruhe aus der Presse sägen.${B.ecke > 3 ? ` Die Ecken vorher am Tellerschleifer auf R ${B.ecke} runden.` : ''}</p>
+<h2>Einlegen</h2><div class="o t"><div>${tischbild(B, taster)}</div><div><p>Vorn links in die Ecke am Anschlag, die lange Seite nach hinten. Die Spanner drücken nur von der Seite, oben bleibt alles frei.</p>
+<table class="m"><tbody>${[
+      ['Länge', R.l],
+      ['Breite', R.b],
+      ['Dicke', R.h],
+    ]
+      .map(
+        ([n, v]) =>
+          `<tr><th>${n}</th><td>${mm(v)}&nbsp;mm</td><td>${taster ? 'zum Vergleich' : 'eintippen'}, gemessen: ____________</td></tr>`
+      )
+      .join('')}</tbody></table>
+<p>${taster ? 'Der Funk-Taster misst das Brett ringsum und oben. <b>Dafür braucht die Fräse ein eigenes Messprogramm, von Haus aus hat sie keins.</b> Solange es fehlt: diese Maße eintippen.' : 'Mit dem Messschieber nachmessen und eintippen, was wirklich da liegt. Ein Millimeter daneben macht die Fase an zwei Seiten breiter.'}</p></div></div>
+<h2>Magazin</h2><table><thead><tr><th>Platz</th><th>Werkzeug</th><th>Maß</th><th>Schaft</th><th>Schneiden</th><th>Umdr./min</th><th>m/min</th><th>Wofür</th></tr></thead><tbody>${wz}</tbody></table>
+<h2>Vor dem Start</h2>${punkte([
+      'Druckluft: Kompressor 9 bis 10 bar, am Wechsler 8 bar.',
+      'Referenzfahrt gemacht. Not-Halt einmal gedrückt: Es steht wirklich alles. Dann wieder gelöst.',
+      'Jedes Werkzeug steckt auf seinem Platz, der Kegel ist sauber. Die Länge misst die Fräse nach jedem Wechsel selbst.',
+      'Kein Span unter dem Brett und keiner in der Ecke. Beide Spanner fest.',
+      'Absaugung an, die Bürste liegt rundum auf dem Holz.',
+      'Brille und Gehörschutz auf, keine Handschuhe, keine losen Ärmel. Die Fräse ist offen: Hände weg, solange sie läuft.',
+    ])}
+<h2>Ablauf</h2><table><thead><tr><th></th><th>Schritt</th><th>Wer</th><th>Zeit</th></tr></thead><tbody>${lauf}</tbody></table>
+<p class="k">Dazwischen wechselt die Fräse ${W.length} Mal das Werkzeug, zusammen ${zeit(W.reduce((n, s) => n + s.t, 0))}.</p>
 <p class="w">Drehzahlen und Vorschübe sind angenommene Werte für Eiche. Beim ersten Mal mit halbem Vorschub an einem Reststück fahren, und jedes neue Programm zuerst ohne Holz in der Luft.</p>
 </body></html>`;
   }
@@ -392,6 +448,6 @@ ul{margin:0;padding:0;list-style:none}li{padding:.7mm 0 .7mm 7mm;position:relati
     );
     return true;
   }
-  return { S, html, klick, eingabe, an, ruestblatt, blatt, kurz, takt };
+  return { S, html, klick, eingabe, an, ruestblatt, blatt, grenze, kurz, takt };
 })();
 window.GGFBRETT = GGFBRETT;
