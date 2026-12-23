@@ -340,9 +340,10 @@ export const GBREGELN = (() => {
   function check(items, site, x = {}) {
     // natur-versorgung: a cable in the ground, a device in a building – vs/vs_kern.js checks them
     const imBau = it =>
-      [...((site && site.buildings) || []).map(b => b.foot), ...items.filter(q => q.B.facts.geschlossen).map(q => corners(q, wallRect(q.B)))].some(P =>
-        inP([it.x, it.y], P)
-      );
+      [
+        ...((site && site.buildings) || []).map(b => b.foot),
+        ...items.filter(q => q.B.facts.geschlossen).map(q => corners(q, wallRect(q.B))),
+      ].some(P => inP([it.x, it.y], P));
     items = items.filter(it => it.typ !== 'leitung' && !((GBKAT.typ(it.typ) || {}).vs && imBau(it)));
     const out = [],
       add = (id, lvl, k, text, grund) => out.push({ id, lvl, k, text, grund: grund || '' });

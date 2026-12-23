@@ -233,6 +233,11 @@ export const GGWAERME = (() => {
     // --- the year ---
     const wald = VSWHOLZ.wald();
     h += `<div class="gg-mono">Holz im Jahr</div><p class="gg-wa-satz"><b>${rm < 0.05 ? 'fast keins' : de(rm, 1) + ' Raummeter Fichte'}</b> · ${esc(wer)}${rm > 0.2 ? `, rund ${de(Math.max(2, VSWHOLZ.arbeit(rm).h))} Stunden Arbeit` : ''}. Die Klinge gibt jedes Jahr etwa ${de(wald.rm)} Raummeter Brennholz her, ohne weniger zu werden.</p>`;
+    if (S.glashaus) {
+      const J0 = jahrVon(Object.assign({}, S, { glas: 0, name: S.name + ' ohne Sonne' }), Q.length ? Q : [gedacht], nu);
+      if (J0.kwh > 50)
+        h += `<p class="gg-wa-satz">Die Sonne durchs Glas deckt <b>${de((1 - J.kwh / J0.kwh) * 100)} %</b> der Wärme im Jahr. Nachts geht sie wieder hinaus: Ein Steinboden und volle Wasserfässer heben sie bis zum Abend auf.</p>`;
+    }
     if (Q.length && J.deckung < 0.96)
       h += `<p class="gg-note warn"><span>An den kältesten Tagen reicht der Ofen nicht: ${de(J.deckung * 100)} % der Wärme kommen an.</span></p>`;
     // --- frost ---
@@ -452,6 +457,28 @@ export const GGWAERME = (() => {
     return h;
   }
 
+  // the wood shed of the library: what it holds and how far that goes
+  const istLager = s => s.art === 'bau' && (item(s.id) || {}).typ === 'holzlager';
+  function lagerHtml(s) {
+    const it = item(s.id);
+    if (!it) return '';
+    const o = GBKAT.opts(it.typ, it.o),
+      rm = VSWHOLZ.lager(o),
+      N = netz(),
+      nu = nutzung();
+    let braucht = 0;
+    for (const k of N.knoten.values()) {
+      if (!k.haus) continue;
+      const Q = VSWAERME.quellen(N, k.id),
+        S = Q.length ? VSWAERME.haus(N, k.id) : null;
+      if (S) braucht += jahrVon(S, Q, nu).rm;
+    }
+    let h = `<p class="gg-wa-satz">Fasst etwa <b>${de(rm, 1)} Raummeter</b> Scheite von 33 cm.</p>`;
+    if (braucht > 0.1)
+      h += `<p class="gg-wa-satz">Die Öfen im Entwurf brauchen <b>${de(braucht, 1)} Raummeter</b> im Jahr. ${rm >= braucht * 2 ? 'Es passen zwei Winter hinein: einer trocknet, einer brennt. So soll es sein.' : rm >= braucht ? 'Ein Winter passt hinein. Für das Holz, das noch trocknet, braucht es einen zweiten Platz, zum Beispiel einen Holzhausen.' : 'Das reicht nicht für einen Winter.'}</p>`;
+    return h;
+  }
+
   // ---------------- fire in the stoves of the plan ----------------
   const FEUER = new Map(); // item id → { sig, aid, key }
   const denke = (t, ms) => {
@@ -590,6 +617,7 @@ export const GGWAERME = (() => {
       html: sicher(hausHtml),
       klick,
     });
+    G.eigenschaften.teil({ id: 'waerme-lager', order: 13, fuer: istLager, html: sicher(lagerHtml), klick });
     G.eigenschaften.teil({ id: 'waerme-geraet', order: 13, fuer: s => !!geraet(s), html: sicher(geraetHtml), klick });
   });
   return { hausHtml, geraetHtml, lage, nutzung, FEUER, morgen, flammen };

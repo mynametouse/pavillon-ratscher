@@ -89,7 +89,8 @@ export const GGVSORT = (() => {
     // inside a building: along its walls, clear of furniture and doors, the back to the wall
     function imHaus(typ, o, haus) {
       if (!haus) return null;
-      const q = GBKAT.opts(typ, o);
+      const q = GBKAT.opts(typ, o),
+        luft = GBKAT.typ(typ).vs.abstand || 0.12; // natur-waerme: a stove keeps its distance from the boards
       let best = null;
       for (const foot of haus.teile) {
         const az0 = achse(foot),
@@ -98,13 +99,13 @@ export const GGVSORT = (() => {
         for (let x = B[0]; x <= B[1]; x += 0.15)
           for (let y = B[2]; y <= B[3]; y += 0.15) {
             const tief = GBFORM.abstand(foot, x, y);
-            if (tief < q.d / 2 + 0.12 || tief > q.d / 2 + 0.45) continue;
+            if (tief < q.d / 2 + luft || tief > q.d / 2 + luft + 0.33) continue;
             for (let k = 0; k < 4; k++) {
               const az = (az0 + k * 90) % 360,
                 P = rechteck(x, y, az, q.w, q.d, 0.02),
-                hinten = GBFORM.welt({ x, y, az }, [[0, -q.d / 2 - 0.35]])[0];
+                hinten = GBFORM.welt({ x, y, az }, [[0, -q.d / 2 - luft - 0.23]])[0];
               if (GBFORM.drin(foot, hinten[0], hinten[1])) continue; // the back is not at the wall
-              if (P.some(p => GBFORM.abstand(foot, p[0], p[1]) < 0.09)) continue;
+              if (P.some(p => GBFORM.abstand(foot, p[0], p[1]) < Math.max(0.09, luft - 0.05))) continue;
               if (belegt.some(b => kreuzt(P, b)) || stehen.some(s => !s.haus && kreuzt(P, s.P)) || stoesst(P, K))
                 continue;
               const tuer = Math.min(9, ...tueren.map(t => Math.hypot(t[0] - x, t[1] - y)));

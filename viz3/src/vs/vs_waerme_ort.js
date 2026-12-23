@@ -35,6 +35,7 @@ export const VSWORT = (() => {
   const HEUTE = {
     bungalow: (lx, ly, hx, hy, teil) => {
       // the annex has a flat roof of its own, under the main roof's eaves
+      if (teil > 1) return { zb: 0, zd: 0, zk: null, first: 2 }; // the open lean-to beyond the annex: outside
       if (teil > 0) return { zb: 0.14, zd: 2.2, zk: 3.65, first: 3.25 };
       const p = 0.42;
       return {
@@ -108,7 +109,7 @@ export const VSWORT = (() => {
         } else {
           const d = dachVon(w, it.x, it.y);
           soll.zb = r2(d.zb);
-          if (T.vs.art !== 'speicher') {
+          if (T.vs.art !== 'speicher' && d.zk) {
             soll.zd = r2(d.zd);
             soll.zk = r2(Math.max(d.zk, d.zd + 0.4));
           }

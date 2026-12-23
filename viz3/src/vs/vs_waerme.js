@@ -38,7 +38,17 @@ export const VSWAERME = (() => {
           gr: x.gr || [[x.wort || 'Größe', w, d]],
           lim: x.lim || { w: [w, w], d: [d, d], h: [h, h] },
           fest: FEST,
-          vs: Object.assign({ gewerk: 'waerme', phasen: VSWWERK.PHASEN[id], schritte: VSWWERK.SCHRITTE[id] }, vs),
+          vs: Object.assign(
+            {
+              gewerk: 'waerme',
+              bild: true, // each has its picture (viz3/extra/garten-bilder)
+              abstand:
+                ['ofen', 'herd', 'boiler', 'kessel'].includes(vs.art) && typeof vs.anschl === 'function' ? 0.52 : 0, // 40 cm from the boards, the wall is 10 cm thick (gg/gg_versorgung_ort.js)
+              phasen: VSWWERK.PHASEN[id],
+              schritte: VSWWERK.SCHRITTE[id],
+            },
+            vs
+          ),
         },
         x.wahl ? { wahl: x.wahl } : {}
       );
