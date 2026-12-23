@@ -1165,18 +1165,23 @@ export function werkstattDinge({ LX0, LX1, EX1, LYB, LYF }) {
   K.an({ x: (LX0 + LX1) / 2 + 0.05, y: LYF, z: 1.74, dreh: -90 }, () =>
     D.wickel(K, 0.13, 0.0075, 0xc8601f, { stecker: 1 })
   );
+  // (v25-werkstatt: a draft may have moved the bench it stands on)
+  const nistOrt = () => {
+    const q = window.WORKS && window.WORKS.ort ? window.WORKS.ort(0.04, -39.7, 'bank-anbau') : { x: 0.04, y: -39.7 };
+    return BUILD.werkstatt ? BUILD.werkstatt.tf(q.x, q.y) : [q.x, q.y];
+  };
   GACTS.push({
     key: 'nistkasten',
     b: { c: [0, 0], az: 90, tf: 1 },
     get lx() {
-      return BUILD.werkstatt ? BUILD.werkstatt.tf(0.04, -39.7)[0] : 0.04;
+      return nistOrt()[0];
     },
     get ly() {
-      return BUILD.werkstatt ? BUILD.werkstatt.tf(0.04, -39.7)[1] : -39.7;
+      return nistOrt()[1];
     },
     z: 1.0,
     r: 1.1,
-    label: () => (da() ? 'Nistkasten ansehen' : null),
+    label: () => (da() && !window.WORKS?.stk?.get('bank-anbau')?.weg ? 'Nistkasten ansehen' : null),
     run: s =>
       s.think(
         'Einflugloch 32 Millimeter – für Kohlmeisen. Bis Ende Februar muss er hängen, zwei bis drei Meter hoch, nach Südosten, ohne Anflugstange: die hilft nur der Katze.'

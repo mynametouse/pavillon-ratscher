@@ -444,7 +444,7 @@ export const GG = (() => {
         s && s.art === 'bestand'
           ? bestand(s.id)
           : s && s.art === 'heute' && window.GBBEST && window.GBBEST.dinge
-            ? (d => (d ? { c: d.r.c } : null))(window.GBBEST.dinge().find(q => q.key === 'h:' + s.id))
+            ? (d => (d ? { c: d.r.c } : null))(window.GBBEST.ding('h:' + s.id)) // (v25-werkstatt: a machine too)
             : // garten-richtig (V20v): a tree of today, where the draft has it
               s && s.art === 'baum' && window.GBBEST && window.GBBEST.baum
               ? (t => (t ? { c: [t.x, t.y] } : null))(window.GBBEST.baum(s.id))
@@ -1223,9 +1223,11 @@ export const GG = (() => {
     tap(e, gp) {
       if (!G.on) return false;
       const S = safe(() => (GPLAN.site ? GPLAN.site() : null), null),
-        b = S && S.buildings.find(q => GPLAN.RULES.inPoly(gp[0], gp[1], q.foot)),
+        // v25-werkstatt: a machine of the workshop (gg/gg_bestand.js)
+        w = window.GGBEST && window.GGBEST.werkBei ? window.GGBEST.werkBei(gp[0], gp[1]) : null,
+        b = w == null && S && S.buildings.find(q => GPLAN.RULES.inPoly(gp[0], gp[1], q.foot)),
         // garten-bestand (V20t): a small thing of today (gg/gg_bestand.js)
-        d = !b && window.GGBEST && window.GGBEST.dingBei ? window.GGBEST.dingBei(gp[0], gp[1]) : null,
+        d = w ?? (!b && window.GGBEST && window.GGBEST.dingBei ? window.GGBEST.dingBei(gp[0], gp[1]) : null),
         // garten-bestand: a tree of today – its trunk within reach (gg/gg_bestand.js)
         t = !b && d == null && window.GGBEST ? window.GGBEST.baumBei(gp[0], gp[1]) : null;
       if (b) waehle(b.key === 'pavillon' ? 'pavillon' : 'bestand', b.key);

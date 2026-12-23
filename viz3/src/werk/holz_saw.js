@@ -319,7 +319,7 @@ export const HOLZSAW = (() => {
   // asked by world/holz.js while a log is lowered: 'done' (it lies on the bunks now), 'wait' (still above them) or null (not here)
   S.dropOn = (l, a, b, m, r) => {
     const s = SAWs();
-    if (!s) return null;
+    if (!s || (WORKS.fehlt && WORKS.fehlt('saw'))) return null;
     const la = toLoc(a),
       lb = toLoc(b),
       lm = toLoc(m);
@@ -744,7 +744,7 @@ export const HOLZSAW = (() => {
   };
   // ---------------- the acts at the mill ----------------
   function opAt() {
-    if (WORKS.covered && WORKS.covered('saw')) return null; // today under its tarpaulin: take it off first (werk/werk.js)
+    if (WORKS.covered && (WORKS.covered('saw') || WORKS.fehlt('saw'))) return null; // today under its tarpaulin: take it off first (werk/werk.js)
     const l = curLog();
     if (!l) return null;
     if (!S.clamp)

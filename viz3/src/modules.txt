@@ -113,6 +113,7 @@ npc/npc.js                  # Hubert, Ronald, goats, tractor: walkers, dialogue 
 npc/npc_real.js             # rigged glTF figures for the neighbours, figure shadows
 boot/laden_netze.js         # natur-laden the parts of many meshes written straight into one net, bit for bit as three would – pure (LADENETZE)
 render/zmerge.js            # merges the static meshes created so far (later modules are not merged)
+werk/platz_loesen.js        # v25-werkstatt one piece of the workshop taken out of the merged nets when a draft moves it (WLOESEN)
 werk/platz_stueck.js        # v25-werkstatt the machines and the furniture of today's workshop as things of today a draft can change (WSTUECK)
 # feat/garten-buendel-fern
 render/fern_buendel.js      # garten-buendel-fern the parts of each door (leaf, frame of a pane …) and of the band saw's head merged per material inside their moving group, once at load (FERNBUENDEL, ?nobuendelfern)
@@ -483,6 +484,7 @@ gg/gg_rahmen.js             # Garten gestalten: bar, views, one undo, drafts, ke
 gg/gg_bibliothek.js         # Garten gestalten: the library – shelves, search, cards; arms what is set next (GG.bibliothek)
 gg/gg_eigenschaften.js      # Garten gestalten: the properties of what is chosen – thing, plant, pavilion, building of today (GG.eigenschaften)
 gg/gg_bestand.js            # garten-bestand the buildings of today changed in the workplace: move, turn, take away, replace (GGBEST)
+gg/gg_werkstatt.js          # v25-werkstatt the workshop set up: sizes of its machines, floor that has to stay free, the way of the wood, what is too narrow (GGWERK)
 gg/gg_ecken.js              # luftbild corners of a line moved, set, taken out; area, girth, crossing – pure (GGECKEN)
 gg/gg_luftbild.js           # luftbild the official aerial photo over the plan, today put right against it (GGLUFT)
 gg/gg_zeichnen_rein.js      # natur-wege the stroke of a hand calmed, points on a line, calmer and livelier, what the pointer takes – pure (GGZREIN)

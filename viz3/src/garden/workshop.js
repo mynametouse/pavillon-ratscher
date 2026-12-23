@@ -45,7 +45,8 @@ phase(SAW_PH);
 // (werk/platz_rein.js TYP), F the frame of its colliders – registered with the building, so it follows when the building moves. ch: the draft's change of it
 // { dx, dy, da } in that frame (metres, degrees counter-clockwise about P) or null. Only today's layout changes (phase 0), the plan's hall stays.
 //   WORKS.stk          key → piece          piece.tf(x, y)   a point of today's layout → where the piece has it now (as built)
-//   WORKS.ort(x, y)    the same for any point: through the piece whose footprint of today holds it → { x, y, a: turned by (radians), key }
+//   WORKS.ort(x, y, k?) the same for any point: through piece k, or the one whose footprint of today holds the point → { x, y, a: turned by (radians), key }
+//   WORKS.mit(o, k)    lays an object of the workshop's frame so that what it holds in today's coordinates goes along with piece k
 //   WORKS.legen()      groups and collider frames where the draft has them now (quick: every step of a drag)
 //   WORKS.umgestellt() a piece was changed: places, colliders and sounds follow, the game's stations too (onLayout with 'platz')
 //   WORKS.fehlt(m)     the machine m ('saw', 'gen', 'tablesaw', 'sander') is taken away in the draft
@@ -65,13 +66,22 @@ function stueck(key, q) {
   STK.set(key, S);
   return S;
 }
-WORKS.ort = (x, y) => {
+WORKS.ort = (x, y, key) => {
   let S = null;
-  if ((window.PHASE | 0) < SAW_PH)
-    for (const q of STK.values()) if (q.hat && q.hat(x, y) && (!S || q.gross < S.gross)) S = q;
+  if ((window.PHASE | 0) < SAW_PH) {
+    if (key) S = STK.get(key) || null;
+    else for (const q of STK.values()) if (q.hat && q.hat(x, y) && (!S || q.gross < S.gross)) S = q;
+  }
   if (!S) return { x, y, a: 0, key: null };
   const p = S.tf(x, y);
   return { x: p[0], y: p[1], a: S.a(), key: S.key };
+};
+WORKS.mit = (o, key) => {
+  const S = (window.PHASE | 0) < SAW_PH ? STK.get(key) : null,
+    p = S ? S.tf(0, 0) : [0, 0];
+  o.position.copy(V(p[0], p[1], 0));
+  o.rotation.y = S ? S.a() : 0;
+  if (S) o.visible = !S.weg;
 };
 // its frame laid at m (as built), turned by a – in the world now, and noted for every later move of the building (core/geo.js bldSet)
 function rahmenLegen(S, m, a) {
@@ -1390,6 +1400,7 @@ const C0 = COL.length,
     covers: {},
   };
   WORKS.T0 = T0;
+  T0.dach = []; // v25-werkstatt: the materials of the sheets on the roof (gg/gg_werkstatt.js looks in from above)
   {
     const { LX0, LX1, EX1, LYB, LYF } = T0,
       ZF = 2.35,
@@ -1407,6 +1418,7 @@ const C0 = COL.length,
       tile = plain({ color: 0x9e5136, roughness: 0.85 }),
       alu = plain({ color: 0xc4c8ca, metalness: 0.6, roughness: 0.4 });
     ply.color.setRGB(2.45, 3.05, 3.1); // the photo is of dark oak (mean 0.22, 0.12, 0.06): plywood is pale
+    T0.dach.push(MAT.corr, clear);
     const colBox = (x0, x1, y0, y1, z1, tag) => COL.push([x0, x1, y0, y1, 0, z1, tag, 0, SAW_PH]);
     const legs = (x0, x1, y0, y1, z, m, d = 0.03, parent) => {
       for (const x of [x0 + d, x1 - d])
@@ -1793,6 +1805,87 @@ const C0 = COL.length,
     }
   }
   werkstattDinge(T0); // natur-haus2: the glue-up in its clamps, the nesting box in the making, shavings, nettles, traces (garden/details_haus2.js)
+  // v25-werkstatt: what stands in the lean-to and before it, as pieces a draft can change. kasten: where their parts lie [x0, x1, y0, y1, z0, z1] – from just
+  // above the floor to before the wall, so what lies on the pavers and what hangs on the boards stays (werk/platz_loesen.js takes them out of the merged nets
+  // when a piece is moved for the first time). az: the heading of its own x, its front looks to az − 90°. los: what is drawn on its own and goes along.
+  const steht = (key, typ, name, [x0, x1, y0, y1], az, h, kasten, mehr = {}) => {
+    const quer = az % 180 === 0, // its x runs north–south
+      S = stueck(key, {
+        typ,
+        name,
+        P: [(x0 + x1) / 2, (y0 + y1) / 2],
+        az,
+        g: null,
+        kasten,
+        cols: [],
+        items: [],
+        ...mehr,
+      }),
+      m = { w: +(quer ? y1 - y0 : x1 - x0).toFixed(3), d: +(quer ? x1 - x0 : y1 - y0).toFixed(3), h };
+    S.mass = m;
+    S.gross = m.w * m.d;
+    S.hat = (x, y) => x > x0 - 0.02 && x < x1 + 0.02 && y > y0 - 0.02 && y < y1 + 0.02;
+    for (let i = C0; i < COL.length; i++) {
+      const e = COL[i];
+      if (!e || e[9] || e[8] !== SAW_PH || e[6] === 'post') continue;
+      const cx = (e[0] + e[1]) / 2,
+        cy = (e[2] + e[3]) / 2;
+      if (S.hat(cx, cy) && e[1] - e[0] < x1 - x0 + 0.5 && e[3] - e[2] < y1 - y0 + 0.5) S.cols.push(kastenVon(i, S));
+    }
+    for (const it of window.GLB_PLACED || [])
+      if (
+        it.orig &&
+        kasten.some(k => it.x > k[0] && it.x < k[1] && it.y > k[2] && it.y < k[3] && it.z > k[4] && it.z < k[5])
+      )
+        S.items.push(it);
+    return S;
+  };
+  steht(
+    'kreissaege',
+    'ws-tischkreissaege',
+    'Tischkreissäge',
+    [-4.53, -3.67, -39.21, -38.39],
+    180,
+    1.08,
+    [[-4.56, -3.64, -39.24, -38.36, 0.025, 1.25]],
+    { masch: 'tablesaw', los: () => [T0.ts.blade] }
+  );
+  steht(
+    'schleifer',
+    'ws-trommelschleifer',
+    'Trommelschleifer',
+    [-0.35, 1.0, -39.45, -38.55],
+    180,
+    1.3,
+    [[-0.38, 1.03, -39.5, -38.5, 0.025, 1.45]],
+    { masch: 'sander', los: () => [T0.covers.sander] }
+  );
+  steht('bank-hinten', 'ws-werkbank', 'Werkbank hinten', [-5.57, -3.75, -40.47, -39.84], 90, 0.82, [
+    [-5.592, -3.7, -40.475, -39.8, 0.056, 1.03],
+  ]);
+  steht('bank-west', 'ws-werkbank', 'Werkbank an der Westwand', [-5.57, -4.95, -39.84, -38.78], 180, 0.82, [
+    [-5.592, -4.9, -39.8, -38.74, 0.025, 1.03],
+  ]);
+  steht('bank-weiss', 'ws-werkbank', 'Weiße Werkbank', [-3.0, -1.5, -40.47, -39.87], 90, 0.86, [
+    [-3.03, -1.47, -40.475, -39.83, 0.056, 0.995],
+  ]);
+  steht('schubladen', 'ws-schrank', 'Schubladenschrank', [-1.45, -0.9, -40.45, -39.9], 90, 1.08, [
+    [-1.468, -0.88, -40.465, -39.86, 0.025, 1.4],
+  ]);
+  steht('bank-anbau', 'ws-werkbank', 'Werkbank im Anbau', [-0.82, 1.08, -40.47, -39.85], 90, 0.86, [
+    [-0.85, 1.12, -40.475, -39.78, 0.056, 1.4],
+    [0.55, 1.12, -40.475, -39.78, 1.35, 1.65],
+  ]);
+  steht('tisch', 'ws-werkbank', 'Arbeitstisch draußen', [-6.78, -5.82, -39.38, -38.67], 90, 0.87, [
+    [-6.82, -5.78, -39.42, -38.63, 0.002, 1.3],
+    [-6.95, -6.3, -38.6, -38.05, 0.002, 0.6],
+  ]);
+  steht('holz', 'ws-lager', 'Holzlager', [-9.6, -7.8, -40.45, -38.65], 90, 1.06, [
+    [-9.606, -7.75, -40.52, -38.6, 0.002, 1.25],
+  ]);
+  steht('karre', 'ws-schrank', 'Schubkarre', [-7.57, -6.93, -37.25, -36.15], 90, 0.7, [
+    [-7.75, -6.75, -38.0, -35.95, 0.002, 1.0],
+  ]);
   phase(null);
   // ---- the machines: switch on/off at the "door" button (E), sound, the saw head runs along the log ----
   // The band sawmill, the table saw and the drum sander are there in every phase (today in and before the lean-to, from phase 1 in and
@@ -1854,8 +1947,10 @@ const C0 = COL.length,
   WORKS.cov = { saw: true, sander: true }; // today the band sawmill and the drum sander stand under tarpaulins (saved by werk/werk.js)
   WORKS.covered = k => phNow() === 0 && !!WORKS.cov[k];
   // (v25-werkstatt: where the draft has the machine)
-  const hier = p => (q => [q.x, q.y])(WORKS.ort(p[0], p[1]));
-  WORKS.mpos = k => (k === 'saw' ? SAW.at(MX + 0.95, SAW.ys + 0.4) : MPL[k] ? hier(MPL[k].op[phNow()]) : null);
+  const hier = (p, k) => (q => [q.x, q.y])(WORKS.ort(p[0], p[1], k)),
+    STUECK = { tablesaw: 'kreissaege', sander: 'schleifer', orb: 'bank-weiss' };
+  WORKS.mpos = k =>
+    k === 'saw' ? SAW.at(MX + 0.95, SAW.ys + 0.4) : MPL[k] ? hier(MPL[k].op[phNow()], STUECK[k]) : null;
   WORKS.saegeKopf = () => SAW.at(MX, SAW.ys + 0.95); // beside its parked head (the tarpaulin is taken off there)
   WORKS.onLayout = []; // (ph) => …: other modules follow the phase's layout (werk/werk.js, werk/holz_saw.js, garden/workshop_lamp.js)
   function showCovers() {
@@ -1887,12 +1982,28 @@ const C0 = COL.length,
     return false;
   };
   const NIE = 1e9; // a phase no game reaches
+  // the placed models on a piece (the vice, the screwdrivers): from where they were set down as built
+  function dingeMit(S, aus) {
+    const Bw = BUILD.werkstatt,
+      sig = JSON.stringify([S.ch, aus, Bw && [Bw.dx, Bw.dy, Bw.da]]);
+    if (!Bw || (!S.war && !S.ch && !aus) || S.war === sig) return;
+    S.war = sig;
+    for (const it of S.items) {
+      const q = Bw.tf(...S.tf(it.orig.x, it.orig.y)),
+        neu = { x: q[0], y: q[1], rot: (((it.orig.rot + Bw.da + (S.ch ? S.ch.da : 0)) % 360) + 360) % 360 };
+      if (it.registered && it.root) {
+        Object.assign(it, neu);
+        if (LATE.applyItem) LATE.applyItem(it);
+        it.root.visible = it.root.visible && !aus;
+      } else it.pending = Object.assign(it.pending || {}, neu);
+    }
+  }
   WORKS.legen = () => {
     const ph = phNow();
     for (const S of STK.values()) {
       const X = S.X,
-        g = S.g,
         aus = ph === 0 && S.weg;
+      let g = S.g;
       if (X) {
         // the mill and the generator are drawn in the plan's coordinates: where the group's own origin comes to lie, turned about the piece's middle
         X.off = X.OFF[ph];
@@ -1904,6 +2015,24 @@ const C0 = COL.length,
         g.visible = !aus;
         g.updateMatrixWorld(true);
         rahmenLegen(S, X.at(S.P[0] - X.OFF[0][0], S.P[1] - X.OFF[0][1]), a);
+      } else {
+        // what is part of the merged nets gets nets of its own the first time it is moved or put away (werk/platz_loesen.js)
+        const Bw = BUILD.werkstatt;
+        if (!g && ph === 0 && (S.ch || S.weg) && Bw && window.WLOESEN) {
+          g = S.g = window.WLOESEN.heraus(Bw.root, S, Bw.pivot);
+          if (g && S.los) for (const o of S.los()) if (o) g.add(o);
+        }
+        if (g) {
+          const p = Bw.pivot,
+            m = S.tf(p[0], p[1]);
+          g.position.copy(V(m[0] - p[0], m[1] - p[1], 0));
+          g.rotation.y = S.a();
+          g.visible = !aus;
+          g.updateMatrixWorld(true);
+        }
+        const m = S.tf(S.P[0], S.P[1]);
+        rahmenLegen(S, m, S.a());
+        dingeMit(S, aus);
       }
       // (what is chosen in the garden mode by a click on it: today's piece – garden/heute_reg.js)
       if (g) g.userData.heute = ph === 0 ? 'ws-' + S.key : null;
@@ -2016,7 +2145,7 @@ const C0 = COL.length,
     try {
       const T = window.BUILD && BUILD.werkstatt ? BUILD.werkstatt.tf : (x, y) => [x, y],
         ps = T(...SAW.at(SAW.xc, SAW.s)),
-        pd = T(...hier(MPL.sander.snd[ph])),
+        pd = T(...hier(MPL.sander.snd[ph], STUECK.sander)),
         pp = T(2.6, -38.0),
         pg = T(...GEN.at(GEN.x, GEN.y));
       sndSet('saw', on('saw'), ps[0], ps[1], SAW.cut ? 0.35 : 1.0);
@@ -2024,9 +2153,9 @@ const C0 = COL.length,
       sndSet('sander', on('sander'), pd[0], pd[1], WORKS.cut.sander ? 1.0 : 0.75);
       sndSet('planer', on('planer'), pp[0], pp[1]);
       sndSet('gen', need, pg[0], pg[1]);
-      const pt = T(...hier(MPL.tablesaw.snd[ph])),
+      const pt = T(...hier(MPL.tablesaw.snd[ph], STUECK.tablesaw)),
         pth = T(-1.55, -38.05),
-        pb = T(...hier(MPL.orb.snd[ph]));
+        pb = T(...hier(MPL.orb.snd[ph], STUECK.orb));
       const C = WORKS.cut;
       sndSet('ts', on('tablesaw'), pt[0], pt[1], C.tablesaw ? 0.45 : 0.9);
       sndSet('ts2', on('tablesaw'), pt[0], pt[1], C.tablesaw ? 1.1 : 0.0);

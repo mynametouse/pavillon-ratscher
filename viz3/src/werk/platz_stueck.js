@@ -53,7 +53,13 @@ export const WSTUECK = (() => {
   }
   function an(S) {
     const T = WPREIN.TYP[S.typ];
-    if (!S.masse) S.masse = T.masse;
+    // (a bench has the measures it was built with; the kind reckons with them)
+    if (!S.masse) S.masse = S.mass ? o => T.masse(Object.assign({}, S.mass, o)) : T.masse;
+    if (S.mass)
+      S.eigen = Object.assign({}, T, {
+        masse: S.masse,
+        frei: o => T.frei(Object.assign({}, S.mass, o)),
+      });
     S.o = WPREIN.voll(S.typ);
     const H = {
       key: 'ws-' + S.key,
