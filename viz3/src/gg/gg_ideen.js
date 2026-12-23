@@ -104,8 +104,9 @@ export const GGIDEEN = (() => {
       : S;
   // the young trees where they stand now (they went along with the hut they stand by), the workshop's door with the workshop
   const jung = () => {
-    const L = LAGE.an && window.HEUTE ? [...window.HEUTE.values()].filter(h => h.art === 'jung') : [];
-    return L.length ? L.map(h => [...Z(h.c).map(r2), 0.5]) : JUNG;
+    const L = LAGE.an && window.HEUTE ? [...window.HEUTE].filter(([, h]) => h.art === 'jung') : [];
+    // (the two holes dug for more trees are one thing with one middle: the ground round both)
+    return L.length ? L.map(([k, h]) => [...Z(h.c).map(r2), k === 'pflanzloecher' ? 1.2 : 0.5]) : JUNG;
   };
   const werkTuer = () => {
     const B = BUILD.werkstatt;
@@ -113,6 +114,20 @@ export const GGIDEEN = (() => {
     const a = Z(B.tf(WERK_TUER.x, WERK_TUER.y)),
       b = Z(B.tf(WERK_TUER.ax, WERK_TUER.ay));
     return { x: r2(a[0]), y: r2(a[1]), ax: r2(b[0]), ay: r2(b[1]) };
+  };
+  // the small things of today exactly as the adviser knows them (gbau/gb_modus.js dingeNow, gb_regeln.js heuteKlein), where they stand without a draft
+  const kleines = () => {
+    try {
+      return GBBEST.dinge()
+        .filter(d => !d.fehlt)
+        .map(d => {
+          const r = GBBEST.rechtecke(d.key, null)[0];
+          return r && { key: d.key, name: d.name, P: rectCorners(GBLAGE.rectZ(r)).map(p => p.map(r2)) };
+        })
+        .filter(Boolean);
+    } catch (e) {
+      return [];
+    }
   };
   function lies0(key) {
     const S = inZeichnung(GPLAN.site());
@@ -238,6 +253,7 @@ export const GGIDEEN = (() => {
       bach: { line, w: 2 * STREAM.WT, ditch: S.ditch, wet: S.wet },
       trees,
       young: jung(),
+      klein: kleines(), // natur-ideen
       things,
       doors,
       gate: Z(STREAM.bridgeGardenEnd).map(r2),
@@ -581,6 +597,7 @@ export const GGIDEEN = (() => {
         return !nah(c) && !klein(c);
       }),
       young: (s.young || []).filter(t => !klein(t)),
+      klein: (s.klein || []).filter(k => !dinge.some(d => d.key === k.key)), // natur-ideen
       ohne: [...W],
     });
   }

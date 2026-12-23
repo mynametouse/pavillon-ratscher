@@ -629,6 +629,8 @@ export const GBIDEEN = (() => {
     const poly = eckenVon(it, rect),
       rad = Math.hypot(Math.max(-rect[0], rect[1]), Math.max(-rect[2], rect[3])),
       vorP = vor ? eckenVon(it, vor) : null;
+    // natur-ideen: the small things of today as the adviser knows them (site.klein): a surface may lie under them, nothing stands on one
+    if (!F.flaeche && (L.site.klein || []).some(k => polyDist(poly, k.P) < 0.05)) return false;
     // what stands already: no overlap, a metre between buildings, sparks, free doors
     for (const s of W.stand) {
       const dc = Math.hypot(s.cx - x, s.cy - y);
@@ -1466,7 +1468,8 @@ export const GBIDEEN = (() => {
       if (s.B.facts.feuer && d0 < R + 2.9) return false;
       if (s.funken && d0 < R + 3.4) return false;
     }
-    if (W.wegD && W.wegD[k] < (woody ? 0.7 : 0.3)) return false; // natur-ideen: off the swinging ways
+    // natur-ideen: off the swinging ways – a tree so far that nobody ducks under its lowest boughs, a shrub with its whole width
+    if (W.wegD && W.wegD[k] < (tree ? clamp(0.62 * R, 0.9, 2.3) : woody ? clamp(R, 0.7, 1.7) : 0.3)) return false;
     for (const a of W.flaechen) {
       if (a.weg && a.form) continue;
       if (Math.hypot(a.cx - x, a.cy - y) > a.rad + R + 1) continue;
@@ -3992,7 +3995,7 @@ export const GBIDEEN = (() => {
     for (const w of GBREGELN.check(
       items.filter(it => it.B),
       S,
-      { plants }
+      { plants, dinge: site.klein || [] }
     ))
       out.push({
         art: 'bau',
@@ -4117,6 +4120,7 @@ export const GBIDEEN = (() => {
     'spielwiese',
     'tafelrund',
     'haengeplatz',
+    'rueckzug',
     'sitzplatz',
     'spielrasen',
     'teichplatz',
@@ -4182,6 +4186,8 @@ export const GBIDEEN = (() => {
     istBaum: p => GPMODEL.isTree(p),
     endBreite: p => GPMODEL.finalSize(p).w,
     dinge: () => dinge,
+    typ: id => GBKAT.typ(id), // (does the catalogue have it today?)
+    raumName: (W, x, y) => (W.RM.R[W.RM.raum[W.L.idx(x, y)]] || {}).name || 'im Garten',
     BIT: { BAUT, RES, WEG, STAMM, DING, BACH, ORT },
   });
   const rezept = (W, id) => (W.organ && NAT.STUECK[id]) || STUECK[id];
@@ -4293,7 +4299,9 @@ export const GBIDEEN = (() => {
     if (!site || !site.boundary) return null;
     const uhr = opt.uhr || (() => (typeof performance !== 'undefined' ? performance.now() : 0)),
       t0 = uhr(),
-      zeit = opt.zeit ?? 1200,
+      // (natur-ideen: a style's garden or a ready-made one is always drawn to its end, on a slow machine too – in slices; cut short it lost its fruit trees
+      // and looked different from its plan and its photo)
+      zeit = opt.zeit ?? (opt.gestalt ? 30000 : 1200),
       knappZeit = () => uhr() - t0 > zeit,
       // feat/garten-gestalt: a design style (D.GESTALT) is the garden's only theme
       G = opt.gestalt ? D.gestalt(opt.gestalt) : null,
