@@ -211,7 +211,7 @@ export const GGD_LICHT = {
       kat: 'licht',
       bau: 'lichterbogen',
       gross: true,
-      mass: [1.86, 2.4, 0.62],
+      mass: [2.09, 2.44, 0.7],
       passt: [D],
       daemmer: true,
       nutzen: [{ art: 'licht', at: [0, 0, 1.6], farbe: WARM, weite: 5, staerke: 1.4 }],
@@ -460,22 +460,25 @@ export const GGD_LICHT = {
         for (const y of [-t, t]) K.ring('seil', A(i / 11, y), 0.016, 0.0035, 'y', { seg: 7, rad: 3 });
       }
       // ivy winds up both sides and thins out over the top; the wire of lights goes with it
-      const Bl = { blatt: [], blattdunkel: [] };
-      for (let i = 0; i < 170; i++) {
-        const u = Math.pow(R(), 1.5) * 0.56,
+      const Ef = [];
+      for (let i = 0; i < 78; i++) {
+        const u = Math.pow(R(), 1.35) * 0.55,
           s = i % 2 ? u : 1 - u,
-          y = (R() - 0.5) * 2 * (t + 0.05),
-          p = A(s, y, R.r(-0.05, 0.07));
-        p[2] = Math.max(0.07, p[2]);
-        Bl[i % 3 ? 'blattdunkel' : 'blatt'].push([
-          ...p,
-          (i % 2 ? -90 : 90) + R.r(-90, 90),
-          R.r(-55, 25),
-          R.r(0.045, 0.08),
-          R.r(-20, 20),
+          y = (R() - 0.5) * 2 * (t + 0.03),
+          c = A(s, y),
+          d = H.norm(H.minus(A(i % 2 ? s + 0.03 : s - 0.03, y), c)),
+          p = A(s, y, R.r(-0.02, 0.05));
+        Ef.push([
+          p[0],
+          p[1],
+          Math.max(0.02, p[2] - 0.08),
+          (Math.atan2(d[0], d[1]) * 180) / Math.PI + R.r(-28, 28),
+          (Math.asin(d[2]) * 180) / Math.PI + R.r(-24, 10),
+          R.r(0.19, 0.3),
+          R.r(-90, 90),
         ]);
       }
-      for (const m of Object.keys(Bl)) K.blatt(m, 'efeu', Bl[m]);
+      K.karte('laubkarte', H.LAUB.efeu, Ef, { fuss: true, mitte: [0, 0, 1.2] });
       const D0 = [];
       for (let i = 0; i <= 60; i++)
         D0.push(A(0.02 + (0.96 * i) / 60, (t + 0.012) * Math.sin(i * 0.92), 0.022 * Math.cos(i * 0.92)));

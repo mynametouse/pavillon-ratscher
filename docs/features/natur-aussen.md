@@ -1,40 +1,69 @@
-# Natürlich gestalten: Dinge für draußen (`feat/natur-aussen`)
+# Natürlich gestalten: Dinge für draußen, Licht, Feuer, Dekoration (`feat/natur-aussen`)
 
-Falko, 22.12.2026: „mehr Interieur, Exterieur, Gartengestaltungsmöglichkeiten aller Couleur, die man sich nur vorstellen kann und möglichst sehr
-realistisch“, „wirklich schöne kleine Details“. Auftrag: `docs/plans/auftraege/natur-gemeinsam.md` (Zeile `aussen`). Was in die Gebäude gehört, macht
-seit dem Abend des 22.12. der Zweig `feat/natur-innen`; hier steht nur, was draußen steht.
+Falko, 22.12.2026: „mehr Interieur, Exterieur, Gartengestaltungsmöglichkeiten aller Couleur …, möglichst sehr realistisch“. Falko, 23.12.2026: „schöne
+Dekorationen in der Nacht, also auch Beleuchtung, ob jetzt an den Gebäuden, … auf den Wiesen, vielleicht das flackernde Lagerfeuer, … Dekos,
+Blumensträuße, ja, alles was so schöne Gartendekoration, auch am Abend, stimmungsvolle Kerzen, stimmungsvolle Lichter, alles was sozusagen gemütlich macht“.
+Das Erleben (liegen, lesen, Musik) macht `verweilen`, fertige Ecken macht `szenen`; was in die Gebäude gehört, macht `natur-innen`.
 
 ## Was neu ist
 
-| Schub | Inhalt | Stand |
-|---|---|---|
-| 1 | **Licht** (7): Lichterkette an zwei Pfosten, Laterne am Schäferhaken, drei Laternen, drei Bambusfackeln, Windlichter im Glas, Wegleuchten, Leuchtkugeln · **Feuer** (5): Schwedenfeuer, Feuerkorb, Kessel am Dreibein, Grillplatz aus Naturstein, Lehmofen · **Sitzen** (8): breiter Holzsessel, Holzliege mit Polster, Rundbank um den Baum, Steinbank, halber Stamm, drei Sitzklötze, Hängesessel, Sofa aus Strohballen | gebaut |
-
-- **Der Abend:** Was solar ist (Lichterkette, Hakenlaterne, Wegleuchten, Leuchtkugeln), geht in der Dämmerung von selbst an; Fackeln, Laternen, Kerzen
-  zündet man mit **E** an, Feuer schichtet man auf, zündet es an und legt nach (wie bisher in `gg/gg_nutzen.js`). Jede Lampe hat einen weichen Hof
-  und eine Lichtpfütze am Boden; **Flammen bewegen sich** – Feuerzungen am Holz, stille Tropfen an Kerzen (auch an den Laternen von vorher).
-- **Dinge draußen stehen jetzt auf dem Boden:** jedes für sich aufgestellte Ding (auch die bisherigen: Hängematte, Grill, Sonnenschirm …) wirft
-  Schatten und hat den weichen Schatten am Fuß, den geplante Bauten schon hatten.
-- **Aufstellen im Freien:** auch die Gartenbank und der Pflanztisch (sie galten als „nur an der Wand“) und Kleines wie Windlichter.
-- **Suche:** jedes neue Ding hat Suchwörter („Adirondack“, „Pizza“, „Lagerfeuer“ …).
+- **Der Abend leuchtet.** Lampen, Kerzen und Feuer beleuchten Gras, Wege, Wände, Möbel und Gesichter um sich herum warm; Flammen flackern leicht und jede
+  anders. In der Dämmerung geht draußen alles von selbst an. In „Jahreszeit und Licht“ steht der Schalter **„Alle Lichter an“** (aus: alles dunkel).
+- **Lichterketten von Punkt zu Punkt**, gezeichnet wie ein Weg (Regal „Einrichtung“ → „Licht“): an einem Baum mit einem Seil um den Stamm, wie er wirklich
+  dasteht, an einem Haus am Haken unter der Traufe (Blechgarage von heute, Bungalow, Holzhaus, Carport, geplante Bauten), sonst an eigenen Pfosten; dazwischen
+  hängen sie durch und schwingen im Wind. Sieben Arten: Birnen, feine Lichtpunkte, Lampions, Laternen am Seil, Laternen in den Ästen eines Baums, Wimpel aus Stoff, Girlande mit Rosen
+  und Licht.
+- **Licht** (12): Lichterkette an zwei Pfosten, Laterne am Schäferhaken, drei Laternen, Bambusfackeln, Windlichter im Glas, Wegleuchten, Leuchtkugeln,
+  Wandlaterne, Wandleuchte (beide greifen die Hauswand unter dem Zeiger), Strahler für Bäume, Leuchtgräser, Lichterbogen.
+- **Feuer** (6): Lagerfeuer mit Glut, Funken und Rauch, Schwedenfeuer, Feuerkorb, Kessel am Dreibein, Grillplatz aus Naturstein, Lehmofen; die Feuerschale von
+  vorher hat jetzt gespaltene Scheite, Glut und lebendige Flammen statt spitzer Tüten.
+- **Sitzen** (8), **Wasser** (4: Vogeltränke, Zinkwanne mit Seerosen, Schwengelpumpe – E pumpt –, Schale mit Schwimmkerzen).
+- **Dekoration** (12): Rosenstrauß im Krug, Wiesenstrauß in der Kanne, Dahlien, Sonnenblumen im Eimer (jede Blüte ist als ihre Sorte zu erkennen), Türkranz,
+  Kerzenkranz, Kissen und Decken, Picknick, gedeckte Tafel für sechs, Windspiel (schwingt und klingt im Wind), Insektenhotel, Rankbogen voller Rosen.
+- **Pflanzen in Dingen** (12): Blumenkasten mit Geranien und Blumenampel für die Hauswand, Kräutertreppe aus Weinkisten, Blumenampel am Haken, Spalierbirne, Bohnentipi, Tomaten unter ihrem Dach, Holzkarre voll Blumen,
+  bepflanzte Gummistiefel, Tontöpfe, Hortensie im Weinfass, Erdbeerturm.
+- **Der Rasen bleibt Rasen:** unter Fackeln, Lampen und Bögen wächst er weiter, unter Möbeln ist er kurz; nur um eine Feuerstelle ist der Boden getreten.
 
 ## Technik
 
-- `gg/gg_dinge_hilf.js` (`GGHILF`, rein): womit die neuen Dinge gemacht sind – gewachsene Pfosten (krumm, unrund, mit Ästen), gespaltene Scheite
-  (Rinde am Rücken), Bruchsteine mit gebrochenen Kanten und Mauern daraus, Kissen, Polster, geworfene Decken, durchhängende Seile, Halme.
-- `gg/gg_dinge_licht.js`, `gg_dinge_feuer.js`, `gg_dinge_sitz.js` (rein): je `{ stoff, dinge, bau }`; `gg_dinge_daten.js` sammelt sie nur ein (Liste
-  `MEHR` am Kopf). Neue Felder: `such`, `boden` (Kleines darf im Freien stehen), `daemmer` (geht in der Dämmerung an), `zuend` („Fackeln anzünden“).
-- Neue Teile in `GGDATEN.geo`: `netz` mit Texturkoordinaten, flachen Flächen, Naht; `lohe` (Flamme), `hof` (Lichthof), `lache` (Lichtpfütze).
-- `gg/gg_dinge_schein.js` (`GGSCHEIN`): die Flamme – ein kleiner Shader (das **einzige neue Programm**, vorgewärmt, sobald das erste Ding mit Flamme
-  gebaut wird) – und der Schein (das Material der Rauchwolken, kein neues Programm; bei Tag fast unsichtbar). **Kein neues Licht:** das eine
-  Gartenlicht geht zur Lampe oder zum Feuer, an dem man steht. Der Takt läuft nur, solange etwas brennt.
-- `gg/gg_dinge_bilder.js` (`GGBILDER`): Bilder, die beim ersten Gebrauch gezeichnet werden (Hirnholz, Stroh, Weidengeflecht, Fell; je 256 px).
-- Kleine markierte Haken (`// natur-aussen`) in `gg_innen.js` (Schatten), `gg_nutzen.js` (Dämmerung, Reichweite), `gg_feuer.js` (Reichweite, Rauch),
-  `gg_einrichten.js` (Aufstellen im Freien, Suchwörter, Zeichen).
+- **Licht ohne neue Lampen:** `core/assets.js` `NAHLICHT` – eine Zahlenliste (bis 14 Lampen), die alle Materialien mit `patchSV` mitlesen; brennt nichts,
+  kostet sie einen Vergleich. `gg/gg_dinge_abend.js` (`GGABEND`) sammelt alle Lampen und fasst ferne zusammen (`gg_dinge_abend_rein.js`, rein, getestet).
+- **Flammen, Lichthöfe, Funken:** `gg/gg_dinge_schein.js` (`GGSCHEIN`), ein Netz, das **einzige neue Programm** (`gg-schein`).
+- **Dinge:** je Art eine reine Datei `{ stoff, dinge, bau }`: `gg_dinge_licht`, `_feuer`, `_sitz`, `_wasser`, `_deko`, `_topf`; `gg_dinge_daten.js` sammelt sie
+  (`MEHR`). Helfer: `gg_dinge_hilf.js` (Pfosten, Scheite, Steine, Kissen, Aschefleck, Sträucher), `gg_dinge_blumen.js` (Blüten Blatt für Blatt). Neue Felder:
+  `such`, `boden`, `daemmer`, `zuend`, `gross`, `kahl` (kein Gras darunter), `rasen` (steht auf dünnen Füßen im Rasen).
+- **Laub und Blüten als Karten:** Teil `karte` in `GGDATEN.geo` mit zwei gezeichneten Bögen (`gg_dinge_bilder.js` `laubbogen`, `bluetenbogen`): dichtes Laub mit
+  einem Zehntel der Dreiecke.
+- **Lichterketten:** `gbau/gb_kette.js` (rein: Arten, Halt, Durchhang, Typ `lichterkette-frei`), `gg/gg_dinge_kette_rein.js` (rein: Teile), `gg/gg_dinge_kette.js`
+  (`GGKETTE`: sucht Stamm und Wand im Modell, baut, schaltet). Der Typ steht wie „Ding“ neben dem Katalog (`GBMEHR.allein`), nicht in `GBKAT.TYPEN`.
+- `gg/gg_dinge_wand.js` (`GGWAND`: was an der Hauswand hängt), `gg/gg_dinge_tun.js` (`GGTUN`: Windspiel, Pumpe).
+- Kleine markierte Haken (`// natur-aussen`): `core/assets.js`, `gg_dinge.js`, `gg_dinge_daten.js`, `gg_innen.js`, `gg_nutzen.js`, `gg_feuer.js`, `gg_einrichten.js`,
+  `gg_sonne.js`, `gb_innen.js`, `gb_regeln.js`, `gb_liste.js`, `gb_katalog.js`, `gb_mehr.js`, `gb_bilder.js`, `gb_3d.js`, `garden/boden_echt.js`,
+  `tools/garten/bilder.py`.
+
+## Kosten
+
+- Ein Ding: höchstens 4 400 Dreiecke und 6 Netze, Schaustücke (Tafel, Insektenhotel, Rankbogen, Lichterbogen) bis 8 000. Eine Lichterkette von 9 m: 3 300–8 000.
+- Shader-Programme an der Feuerecke: 187 bei Tag, 189 am Abend (Lauf 51205173104, `:abend`). Zeichenaufrufe und Dreiecke eines ganzen Abends sind noch **nicht**
+  verlässlich gemessen: der Vergleich im Test (`COST …`) mischt zwei verschiedene Zustände der Szene.
+- Der Takt läuft nur, solange etwas brennt; ohne ein einziges Ding wird nichts geladen und nichts gerechnet.
 
 ## Tests
 
-- `node --test viz3/test/unit/natur_aussen.test.mjs`: Daten, Größe, Standfläche, Dreiecke, Meshes, Benutzen, Helfer.
-- `viz3/test/natur_aussen.py`: jedes Ding auf dem Rasen (Schatten, Bild von nah), eine Ecke mit zwölf Dingen bei Tag, in der Dämmerung und nachts,
-  Lampen von selbst, Fackeln mit E, Feuer, Sitzen. Bilder in `out/natur_aussen/`.
-- Geändert: `garten_modelle.test.mjs` zählt Flammen und Schein nicht als Meshes bei Tag (sie werden nur gezeichnet, solange es brennt).
+- `natur_aussen.test.mjs` (Daten, Größe, Dreiecke), `natur_aussen_licht.test.mjs` (Lampen, Flackern), `natur_aussen_kette.test.mjs` (Halt, Durchhang, Teile, Stamm).
+- `viz3/test/natur_aussen.py`: ohne Abschnitt jedes Ding bei Tag, `:abend` eine Feuerecke von Tag bis Nacht, `:haus` am Bungalow, `:nah` alles Brennende von nah,
+  `:kette` Lichterketten. `natur_aussen_bilder` rechnet fehlende Kartenbilder.
+- Geändert mit Grund: `garten_innen_nutzen.py` zählt Flammen in `GGSCHEIN` statt in der alten Gruppe; `garten_modelle.test.mjs`: Flammen und Schein sind keine Netze
+  bei Tag, auf der Picknickdecke sitzt man tiefer.
+
+## Noch offen
+
+- Der eingebaute Feuerplatz (`feuerstelle`) hat noch die alten Scheite.
+
+## Für den Lead
+
+- `gbau/gb_mehr_aussen.js`: `AUSSEN2` hat zusätzlich `allein` (Typen neben dem Katalog); in `gb_mehr.js` und `gb_katalog.js` je eine Zeile dazu.
+- `core/assets.js`: der Block `NAHLICHT` gehört zu `patchSV`; nichts sonst geändert.
+- `garden/boden_echt.js`, `gbau/gb_3d.js`: `frisch` – unter frisch aufgestellten Dingen kein getretener Boden, nur um Feuer.
+- `tools/garten/bilder.py`: wartet auf das Rasenfoto der Bühne, zählt für Dinge auf dem Rasen den Kasten davor nicht mit, kennt Lichterketten.
+- Fehlen nach dem Zusammenführen Kartenbilder, rechnet sie das Thema `natur_aussen_bilder`.

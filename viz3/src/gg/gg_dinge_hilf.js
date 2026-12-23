@@ -490,12 +490,23 @@ export const GGHILF = (() => {
       'bohnenbluete',
       'seerose',
     ]);
-  // a mound of leaves and flowers over (c, r): height h; o.blatt: stuffs of the leaves, o.f their form, o.gr [from, to] their size, o.n how many;
-  // o.bluete: [[stuff, form, size, how many], …]; o.haengt: how far its rim hangs over; o.mitte: stuff of the flowers' middles
+  // which picture the leaves of a mound take when it says nothing, by their form; how long one leaf is there, in parts of the card; which stand on a foot
+  const ZELLE = { laub: 'busch', oval: 'basilikum', feige: 'petersilie', lanze: 'silber', rund: 'basilikum' },
+    BLATTLANG = { busch: 0.23, gross: 0.37, fein: 0.1, basilikum: 0.26 },
+    BILD = {
+      petunie: 'petunie',
+      petunieweiss: 'petunieweiss',
+      stern: 'petuniestern',
+      margerite: 'margerite',
+      studenten: 'studentenblume',
+    };
+  for (const k of ['lobelie', 'hortensie', 'hortensierosa', 'geranie', 'geranierosa', 'sonnenblume', 'hornveilchen'])
+    BILD[k] = k;
+  const KUGEL = new Set(['geranie', 'geranierosa', 'hortensie', 'hortensierosa']);
+  // a mound of leaves and flowers over (c, r): height h; o.bild: the picture of its leaves (LAUB; else by o.f, their form), o.gr [from, to] a leaf's size,
+  // o.dicht: how many cards more or less; o.bluete: [[which (BILD), –, half its width, how many, from] …]; o.haengt: how far its rim hangs over
   function strauss(K, R, c, r, h, o) {
     const [rx, ry] = Array.isArray(r) ? r : [r, r],
-      Bl = {},
-      setz = (m, f, l) => (Bl[m + '|' + f] = Bl[m + '|' + f] || []).push(l),
       ort = (t, a, k = 1) => {
         // t 0 (top) … 1 (rim): a dome, its rim hanging over
         const e = sin((t * PI) / 2),
@@ -505,53 +516,74 @@ export const GGHILF = (() => {
           c[1] + sin(a) * ry * e * k,
           c[2] + h * pow(max(0, cos((t * PI) / 2)), 0.8) - ueb * R.r(0.5, 1.2),
         ];
-      };
+      },
+      mitte = [c[0], c[1], c[2] - h * 0.1],
+      z = o.bild || ZELLE[o.f || 'laub'],
+      lang = BLATTLANG[z],
+      gr = (o.gr[0] + o.gr[1]) / 2,
+      L = [];
     // the dark inside of the foliage: no soil shows between the leaves
     if (o.kern !== false)
-      K.kugel(o.kern || 'laubkern', [c[0], c[1], c[2] + h * 0.16], 1, {
-        s: [rx * 0.8, ry * 0.8, h * 0.6],
+      K.kugel(o.kern || 'laubdunkel', [c[0], c[1], c[2] + h * (lang ? 0.12 : 0.02)], 1, {
+        s: lang ? [rx * 0.74, ry * 0.74, h * 0.6] : [rx * 0.55, ry * 0.55, h * 0.26],
         seg: [9, 6],
       });
-    const n = o.n ?? 60;
-    for (let i = 0; i < n; i++) {
-      const t = sqrt((i + 0.5) / n) * 1.02,
-        a = i * 2.39996 + R.r(-0.25, 0.25),
-        p = ort(t, a, i % 3 ? R.r(0.9, 1.1) : R.r(0.7, 0.88));
-      setz(o.blatt[floor(R() * o.blatt.length)], o.f || 'laub', [
-        p[0],
-        p[1],
-        p[2] - R.r(0, 0.1) * h,
-        90 - (a * 180) / PI + R.r(-35, 35),
-        58 - 75 * t + R.r(-18, 18),
-        R.r(o.gr[0], o.gr[1]),
-        R.r(-25, 25),
-      ]);
-    }
-    for (const [m, f, g, z, ab] of o.bluete || [])
-      for (let i = 0; i < z; i++) {
-        const t = (ab ?? 0.05) + (1.0 - (ab ?? 0.05)) * sqrt((i + R()) / z),
-          a = i * 2.39996 * 1.03 + g * 90,
-          p = ort(t, a, 1.04),
-          y = 90 - (a * 180) / PI,
-          gr = g * R.r(0.82, 1.15);
-        setz(m, f, [
-          p[0],
-          p[1],
-          p[2] + 0.012 + (o.stiel || 0) * R.r(0.3, 1),
-          y + 180,
-          78 * t * t + R.r(-14, 14),
-          gr,
-          0,
+    if (lang) {
+      // cards lie like shingles on the dome, every one turned another way
+      const s = min(gr / lang, 1.2 * min(rx, ry)),
+        fl =
+          2 * PI * pow((pow(rx * ry, 1.6) + pow(rx * h, 1.6) + pow(ry * h, 1.6)) / 3, 0.625) +
+          PI * (rx + ry) * (o.haengt || 0),
+        n = max(7, Math.round(((2.5 * fl) / (s * s * 0.6)) * (o.dicht ?? 1)));
+      for (let i = 0; i < n; i++) {
+        const t = sqrt((i + 0.5) / n) * 1.04,
+          a = i * 2.39996 + R.r(-0.25, 0.25),
+          p = ort(t, a, R.r(0.84, 1.04));
+        L.push([
+          ...p,
+          270 - (a * 180) / PI + R.r(-25, 25),
+          90 * min(1, t) + R.r(-26, 26),
+          s * R.r(0.8, 1.2),
+          R.r(-28, 28),
+          R.r(0, 360),
         ]);
-        if (o.mitte)
-          K.kugel(o.mitte, [p[0], p[1], p[2] + 0.014 + gr * 0.06 + (o.stiel || 0) * 0.6], gr * 0.24, {
-            seg: [5, 3],
-            s: [1, 1, 0.6],
-          });
       }
-    for (const k of Object.keys(Bl)) {
-      const [m, f] = k.split('|');
-      K.blatt(m, f, Bl[k]);
+      K.karte('laubkarte', LAUB[z], L, { mitte });
+    } else {
+      // sprays that grow out of the soil: upright in the middle, leaning over the rim outside
+      const n = max(6, Math.round((o.n ?? 40) * 0.36 * (o.dicht ?? 1)));
+      for (let i = 0; i < n; i++) {
+        const t = sqrt((i + 0.4) / n),
+          a = i * 2.39996 + R.r(-0.2, 0.2);
+        L.push([
+          c[0] + cos(a) * rx * 0.42 * t,
+          c[1] + sin(a) * ry * 0.42 * t,
+          c[2] - 0.01,
+          90 - (a * 180) / PI + R.r(-20, 20),
+          88 - 50 * t - (o.haengt || 0) * 120 * t + R.r(-9, 9),
+          hypot(h * 1.12 * (1 - 0.35 * t), max(rx, ry) * 0.72 * t) * R.r(0.88, 1.14),
+          R.r(-80, 80),
+        ]);
+      }
+      K.karte('laubkarte', LAUB[z], L, { mitte, fuss: true });
+    }
+    for (const [m, , g, zahl, ab] of o.bluete || []) {
+      const B = [];
+      for (let i = 0; i < zahl; i++) {
+        const t = (ab ?? 0.05) + (1.0 - (ab ?? 0.05)) * sqrt((i + R()) / zahl),
+          a = i * 2.39996 * 1.03 + g * 90,
+          p = ort(t, a, 1.17),
+          y = 90 - (a * 180) / PI,
+          s = 2.1 * g * R.r(0.82, 1.15);
+        if (o.stiel) K.rund('stiel', ort(t, a, 0.7), [p[0], p[1], p[2] + o.stiel * 0.8], 0.0013, { seg: 3 });
+        // it looks up and out
+        const q = [p[0], p[1], p[2] + h * 0.1 + 0.012 + (o.stiel || 0) * R.r(0.75, 1)];
+        B.push([...q, y + 180, 82 * t + R.r(-16, 16), s, R.r(-14, 14), R.r(0, 360)]);
+        // (a round head of many small flowers: two more across it, a ball from every side)
+        if (KUGEL.has(m))
+          for (const e of [0, 90]) B.push([q[0], q[1], q[2] - s * 0.12, y + e + 40, 90, s * 0.9, 0, R.r(0, 360)]);
+      }
+      K.karte('bluetenkarte', BLUETE[BILD[m]], B, { mitte, tief: -0.18 });
     }
   }
   // a head of lettuce: rings of round leaves, the inner ones upright

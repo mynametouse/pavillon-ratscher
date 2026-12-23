@@ -100,6 +100,23 @@ test('every kind in parts: known stuffs, finite, not too many triangles, light w
   }
 });
 
+test('lanterns in a tree: on boughs well apart, none lower than a head; without boughs they hang out of the crown', () => {
+  const s = { art: 'baum', x: 5, y: 5, z: 2.5, zb: 0.4, r: 0.12 },
+    A = Array.from({ length: 30 }, (_, i) => ({ x: 5 + Math.cos(i) * (0.6 + (i % 5) * 0.3), y: 5 + Math.sin(i) * (0.6 + (i % 5) * 0.3), z: 2.2 + (i % 6) * 0.3, r: 0.02 + (i % 3) * 0.01 }));
+  for (const [name, L] of [['boughs', A], ['none', []]]) {
+    const P = R.imBaum([s], [L], [5, 5, 0.4]),
+      F = P.filter(p => p.t === 'lohe');
+    assert.equal(F.length, 6, name);
+    let tris = 0;
+    for (const p of P) if (!['lohe', 'hof'].includes(p.t)) tris += D.geo(GK, p).attributes.position.count / 3;
+    assert.ok(tris < 6000, name + ': triangles ' + tris);
+    for (const [i, p] of F.entries()) {
+      assert.ok(p.c[2] > 1.3 && p.c[2] < 3.7, name + ': height ' + p.c[2]);
+      for (const q of F.slice(0, i)) assert.ok(Math.hypot(p.c[0] - q.c[0], p.c[1] - q.c[1]) > 0.35, name + ': apart');
+    }
+  }
+});
+
 test('a cut through a tree: the trunk is found among boughs, the rope lies round it', () => {
   const ring = (x, y, r, n) =>
     Array.from({ length: n }, (_, i) =>

@@ -53,8 +53,11 @@ const FERTIG = {
 const DINGE = GGDATEN.DINGE;
 // the furnishing's own things (gbau/gb_innen.js EIGEN: the head rest) stand on the same shelf
 const EIGEN = GBINNEN.EIGEN;
+// natur-aussen: the strings of lights are no type of the catalogue's list, but every kind of them has a card and so a picture
+const MIT_KARTEN = [...GBKAT.TYPEN, GBKAT.typ('lichterkette-frei')];
 const WANT = [
   ...GBKAT.TYPEN.filter(FERTIG.bau).map(T => 'bau-' + T.id),
+  ...GBKAT.typ('lichterkette-frei').karten.map(k => 'bau-lichterkette-frei-' + k.id),
   ...GBKAT.VORLAGEN.filter(FERTIG.vorlage).map(V => 'vorlage-' + V.id),
   ...ARTEN.filter(FERTIG.pflanze).map(p => 'pflanze-' + p.id),
   ...GILDEN.filter(FERTIG.gilde).map(g => 'gilde-' + g.id),
@@ -65,7 +68,7 @@ const WANT = [
 ];
 const KNOWN = new Set([
   ...GBKAT.TYPEN.map(T => 'bau-' + T.id),
-  ...GBKAT.TYPEN.flatMap(T => (T.karten || []).map(k => 'bau-' + T.id + '-' + k.id)), // natur-wege: a card per covering
+  ...MIT_KARTEN.flatMap(T => (T.karten || []).map(k => 'bau-' + T.id + '-' + k.id)), // natur-wege: a card per covering
   ...GBKAT.VORLAGEN.map(V => 'vorlage-' + V.id),
   ...ARTEN.map(p => 'pflanze-' + p.id),
   ...GILDEN.map(g => 'gilde-' + g.id),
@@ -160,7 +163,7 @@ test('GBBILD: nothing before the mode starts, the index once, url and fehlt', as
   assert.equal(
     alle.length,
     GBKAT.TYPEN.length +
-      GBKAT.TYPEN.flatMap(T => T.karten || []).length + // natur: a type with cards of its own has a picture for each
+      MIT_KARTEN.flatMap(T => T.karten || []).length + // natur: a type with cards of its own has a picture for each
       GBKAT.VORLAGEN.length +
       ARTEN.length +
       GILDEN.length +

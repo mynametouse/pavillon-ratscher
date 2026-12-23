@@ -34,7 +34,7 @@ export const GGD_WASSER = {
       text: 'Flache Steinschale auf einer Säule, mit einem Stein in der Mitte – daran klettern auch Bienen heraus.',
       kat: 'wasser',
       bau: 'vogeltraenke',
-      mass: [0.52, 0.86, 0.52],
+      mass: [0.52, 0.85, 0.5],
       passt: [D],
       nutzen: [{ art: 'wasser', at: [0, 0, 0.76], liter: 4 }],
       such: 'Vogelbad Vögel Bienentränke Wasser Schale Säule',

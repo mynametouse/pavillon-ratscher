@@ -36,7 +36,8 @@ import { GGD_FEUER } from './gg_dinge_feuer.js';
 import { GGD_SITZ } from './gg_dinge_sitz.js';
 import { GGD_WASSER } from './gg_dinge_wasser.js';
 import { GGD_DEKO } from './gg_dinge_deko.js';
-const MEHR = [GGD_LICHT, GGD_FEUER, GGD_SITZ, GGD_WASSER, GGD_DEKO]; // (gg_dinge_topf.js: its leaves are still too heavy)
+import { GGD_TOPF } from './gg_dinge_topf.js';
+const MEHR = [GGD_LICHT, GGD_FEUER, GGD_SITZ, GGD_WASSER, GGD_DEKO, GGD_TOPF];
 export const GGDATEN = (() => {
   const KAT = [
     ['sitzen', 'Sitzen'],
@@ -1359,6 +1360,9 @@ export const GGDATEN = (() => {
   //   platte  poly: [[x, y] …], z0, z1 – an outline pushed up
   //   scheibe c, r, ax – a round face with the whole picture of its material on it (a dial)
   //   netz    v: [x, y, z, …], i: [a, b, c, …] – triangles as they are
+  //   karte   z: [column, row] of a sheet of 4 × 4 pictures (gg_dinge_bilder.js: sprays of leaves, flowers), l: [[x, y, z, yaw, neig, size, roll, spin] …] –
+  //           cards that grow towards yaw, neig degrees above the level, turned by roll about that line and by spin in their own plane; fuss: the
+  //           point is the middle of the lower edge, not of the card; mitte: the middle of the bush – light falls on them as on its round outside
   // every part: m (key of STOFF), kipp: [[axis, degrees, [x, y, z]] …] (turned round a site axis through a point, in this order),
   // an: true (there only while the thing burns – flames), gl: true (it glows while the thing is on – bulbs, embers).
   const STOFF = {
@@ -1464,7 +1468,8 @@ export const GGDATEN = (() => {
       P,
       // natur-aussen: what follows is a piece that moves by itself (a pump's handle, a nest that swings): its name and the point it turns about;
       // K.teil() ends it. gg_dinge.js makes meshes of its own of it (userData.teil), gg_dinge_tun.js moves them
-      teil: (name, um) => (TEIL = name ? { teil: name, um } : null),
+      // (achse: it swings about that direction, not about its own upright)
+      teil: (name, um, achse) => (TEIL = name ? (achse ? { teil: name, um, achse } : { teil: name, um }) : null),
       box: (m, x0, x1, y0, y1, z0, z1, o) => add({ t: 'box', m, a: [x0, x1, y0, y1, z0, z1] }, o),
       stab: (m, p, q, w, h, o) => add({ t: 'stab', m, p, q, w, h }, o),
       rund: (m, p, q, r, o) => add({ t: 'stab', m, p, q, w: r }, o),
@@ -1483,6 +1488,7 @@ export const GGDATEN = (() => {
       platte: (m, poly, z0, z1, o) => add({ t: 'platte', m, poly, z0, z1 }, o),
       scheibe: (m, c, r, ax, o) => add({ t: 'scheibe', m, c, r, ax }, o),
       netz: (m, v, i, o) => add({ t: 'netz', m, v, i }, o),
+      karte: (m, z, l, o) => add({ t: 'karte', m, z, l }, o), // natur-aussen
       // natur-aussen: what is there only while a thing burns or shines – a living flame standing at c (radius r, height h, n crossed
       // sheets; gg_dinge.js draws it with one moving shader), a soft halo of the size s round c, a pool of light on the ground
       lohe: (c, r, h, o) => add({ t: 'lohe', m: 'lohe', c, r, h, an: true }, o),
@@ -2898,63 +2904,7 @@ export const GGDATEN = (() => {
       { uv: [2.1, 1.2] }
     );
   };
-  // a fire bowl of rusty steel on three flat legs: ash, logs leaning together, embers – and flames while it burns
-  BAU.feuerschale = K => {
-    const R = zufall(13);
-    K.dreh(
-      'rost',
-      [0, 0, 0.24],
-      [
-        [0, 0],
-        [0.13, 0.008],
-        [0.26, 0.05],
-        [0.345, 0.115],
-        [0.38, 0.17],
-        [0.372, 0.173],
-        [0.338, 0.121],
-        [0.255, 0.058],
-        [0.128, 0.016],
-        [0, 0.008],
-      ],
-      { seg: 28 }
-    );
-    for (const a of [90, 210, 330]) {
-      const c = Math.cos((a * Math.PI) / 180),
-        s = Math.sin((a * Math.PI) / 180);
-      K.stab('rost', [0.21 * c, 0.21 * s, 0.275], [0.3 * c, 0.3 * s, 0], 0.04, 0.006, { u: [c, s, 0.35] });
-    }
-    K.kugel('asche', [0, 0, 0.275], 0.2, { s: [1, 1, 0.1], seg: [14, 5] });
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * 6.283 + 0.3,
-        c = Math.cos(a),
-        s = Math.sin(a);
-      K.rund('rinde', [0.2 * c, 0.2 * s, 0.325], [-0.04 * c, -0.04 * s, 0.51], R.r(0.034, 0.045), { seg: 8 });
-    }
-    for (let i = 0; i < 10; i++) {
-      const a = i * 2.39996,
-        rr = 0.03 + 0.1 * Math.sqrt(i / 10);
-      K.kugel('glut', [Math.cos(a) * rr, Math.sin(a) * rr, 0.3 + R.r(0, 0.02)], R.r(0.018, 0.03), {
-        s: [1, 1, 0.7],
-        seg: [6, 4],
-        gl: true,
-      });
-    }
-    const fl = [];
-    for (let i = 0; i < 9; i++) {
-      const a = i * 2.39996,
-        rr = 0.02 + 0.09 * Math.sqrt(i / 9);
-      fl.push([
-        Math.cos(a) * rr,
-        Math.sin(a) * rr,
-        0.33 + R.r(0, 0.08),
-        i * 47,
-        R.r(78, 90),
-        R.r(0.22, 0.4),
-        R.r(-20, 20),
-      ]);
-    }
-    K.blatt('flamme', 'flamme', fl, { an: true });
-  };
+  // (the fire bowl: gg_dinge_feuer.js, natur-aussen)
   // a kettle grill: bowl and lid of black enamel with a bright rim, the lid's handle and vent, grips at the sides, three legs – two on
   // wheels –, the ash dish below
   BAU.grill = K => {
@@ -3529,6 +3479,67 @@ export const GGDATEN = (() => {
         }
         g.setAttribute('uv', new T.BufferAttribute(uv, 2));
       }
+    } else if (p.t === 'karte') {
+      // natur-aussen: each card two quads, hollow like a hand (flach: one quad)
+      const pos = [],
+        uv = [],
+        nor = [],
+        e = 0.005,
+        U = [p.z[0] / 4 + e, (p.z[0] + 1) / 4 - e],
+        W = [1 - (p.z[1] + 1) / 4 + e, 1 - p.z[1] / 4 - e],
+        sp = p.flach ? [-0.5, 0.5] : [-0.5, 0, 0.5],
+        tief = p.tief ?? 0.16,
+        kr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+        mal = (a, k, b, l) => [a[0] * k + b[0] * l, a[1] * k + b[1] * l, a[2] * k + b[2] * l];
+      for (const [x, y, z, yaw, neig, gr, roll = 0, spin = 0] of p.l) {
+        const a = yaw * RAD,
+          b = neig * RAD,
+          r = roll * RAD,
+          s = spin * RAD;
+        let v = [Math.sin(a) * Math.cos(b), Math.cos(a) * Math.cos(b), Math.sin(b)],
+          u = [Math.cos(a), -Math.sin(a), 0],
+          n = kr(u, v);
+        [u, n] = [mal(u, Math.cos(r), n, Math.sin(r)), mal(n, Math.cos(r), u, -Math.sin(r))];
+        // its good side looks away from the middle
+        const m = p.fuss ? [x + (v[0] * gr) / 2, y + (v[1] * gr) / 2, z + (v[2] * gr) / 2] : [x, y, z];
+        if (p.mitte && n[0] * (m[0] - p.mitte[0]) + n[1] * (m[1] - p.mitte[1]) + n[2] * (m[2] - p.mitte[2]) < 0) {
+          n = n.map(q => -q);
+          u = u.map(q => -q);
+        }
+        if (s) [u, v] = [mal(u, Math.cos(s), v, Math.sin(s)), mal(v, Math.cos(s), u, -Math.sin(s))];
+        const P = (i, t) => {
+            const h = p.flach ? 0 : -tief * gr * (4 * i * i - 0.5) * 0.5;
+            return [0, 1, 2].map(k => (p.fuss ? [x, y, z][k] : m[k]) + u[k] * i * gr + v[k] * t * gr + n[k] * h);
+          },
+          N = q => {
+            if (!p.mitte) return n;
+            const d = [q[0] - p.mitte[0], q[1] - p.mitte[1], q[2] - p.mitte[2]],
+              l = Math.hypot(...d) || 1,
+              o = mal(d, 0.75 / l, n, 0.35),
+              lo = Math.hypot(...o) || 1;
+            return o.map(w => w / lo);
+          },
+          [t0, t1] = p.fuss ? [0, 1] : [-0.5, 0.5];
+        for (let i = 0; i + 1 < sp.length; i++) {
+          const Q = [
+            [sp[i], t0],
+            [sp[i + 1], t0],
+            [sp[i + 1], t1],
+            [sp[i], t1],
+          ];
+          for (const j of [0, 1, 2, 0, 2, 3]) {
+            const q = P(...Q[j]),
+              nn = N(q);
+            pos.push(q[0], q[2], -q[1]);
+            nor.push(nn[0], nn[2], -nn[1]);
+            uv.push(U[0] + (U[1] - U[0]) * (Q[j][0] + 0.5), Q[j][1] === t0 ? W[0] : W[1]);
+          }
+        }
+      }
+      g = new T.BufferGeometry();
+      g.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3));
+      g.setAttribute('normal', new T.BufferAttribute(new Float32Array(nor), 3));
+      g.setAttribute('uv', new T.BufferAttribute(new Float32Array(uv), 2));
     } else if (p.t === 'lohe' || p.t === 'hof' || p.t === 'lache' || p.t === 'funken' || p.t === 'lampe') {
       // natur-aussen: what burns and shines is no geometry of the thing (gg_dinge_schein.js draws it, gg_dinge_abend.js lets it light)
       g = new T.BufferGeometry();

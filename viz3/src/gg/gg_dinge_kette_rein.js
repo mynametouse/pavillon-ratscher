@@ -2,7 +2,8 @@
 // What gbau/gb_kette.js laid out – supports and how the cord sags between them – as parts of the garden's things (GGDATEN.sammler): the posts in the
 // grass with their hooks, the rope round a trunk, the hook in the wall, the cord and what hangs on it. Lengths in metres, z up, all round the origin O.
 //   GGKETTEREIN.teile(St, o, O)   St: [{ art, x, y, z over the ground, zb: the ground, r, um: points round the trunk, n: the wall's normal }], o: { kette }
-//   GGKETTEREIN.scheibe(S, c)     S: cuts [[x, y], [x, y]] of a level through a tree, c: its foot → { x, y, r, um } of the thickest ring | null
+//   GGKETTEREIN.imBaum(St, A, O)  lanterns in the boughs A[i] = [{ x, y, z, r } …] of the tree St[i]
+//   GGKETTEREIN.scheibe(S)        S: cuts [[x, y], [x, y]] of a level through a tree → { x, y, r, um } of its thickest ring | null;  .ringe(S): all
 import { GBKETTE } from '../gbau/gb_kette.js';
 import { GGDATEN as D } from './gg_dinge_daten.js';
 import { GGHILF as H } from './gg_dinge_hilf.js';
@@ -222,37 +223,44 @@ export const GGKETTEREIN = (() => {
       }
     },
     laub(K, B, l, R, reihe, N, dir) {
-      // leaves all round the cord, small roses among them, tiny lights
+      // sprays of leaves all round the cord, here and there a tendril, small roses among them, tiny lights
       const E = [],
-        Eu = [];
-      for (const t of reihe(0.026, 0.5)) {
-        const p = B(t);
-        (N.n++ % 3 ? E : Eu).push([
-          ...p,
-          dir + (N.n % 2 ? 0 : 180) + R.r(-75, 75),
-          -28 + 50 * sin(R() * 6.283),
-          R.r(0.052, 0.085),
-          R.r(-60, 60),
+        Ra = [];
+      for (const t of reihe(0.042, 0.5)) {
+        const p = B(t),
+          w = R() * 6.283,
+          quer = [cos((dir * PI) / 180), -sin((dir * PI) / 180)],
+          a = R.r(0.01, 0.035);
+        E.push([
+          p[0] + quer[0] * cos(w) * a,
+          p[1] + quer[1] * cos(w) * a,
+          p[2] + sin(w) * a - 0.006,
+          dir + R.r(-90, 90),
+          R.r(-70, 60),
+          R.r(0.1, 0.155),
+          R.r(-90, 90),
+          R.r(0, 360),
         ]);
+        if (N.n++ % 9 === 4) Ra.push([p[0], p[1], p[2] - 0.17, dir + 90 * (N.n % 2 ? 1 : -1), 84, 0.18, R.r(-30, 30)]);
       }
-      K.blatt('blattdunkel', 'laub', E);
-      K.blatt('eukalyptus', 'rund', Eu);
-      for (const t of reihe(0.62, 0.2)) {
+      K.karte('laubkarte', H.LAUB.busch, E);
+      if (Ra.length) K.karte('laubkarte', H.LAUB.ranke, Ra, { fuss: true });
+      for (const t of reihe(0.45, 0.25)) {
         const p = B(t),
           w = R() * 6.283;
         BL.kopf(
           K,
           R,
           'roeschen',
-          [p[0] + cos(w) * 0.02, p[1] + sin(w) * 0.02, p[2] - 0.012],
-          [cos(w), sin(w), -0.25],
-          R.r(0.032, 0.044),
+          [p[0] + cos(w) * 0.045, p[1] + sin(w) * 0.045, p[2] - 0.01],
+          [cos(w), sin(w), -0.15],
+          R.r(0.036, 0.05),
           N.n++ % 2 ? ['rosa3', 'rosa2', 'rosa1'] : ['creme2', 'creme1', 'bluetenweiss']
         );
       }
       for (const t of reihe(0.2, 0.25)) {
         const p = B(t),
-          e = [p[0] + R.r(-0.04, 0.04), p[1] + R.r(-0.04, 0.04), p[2] + R.r(-0.04, 0.035)];
+          e = [p[0] + R.r(-0.06, 0.06), p[1] + R.r(-0.06, 0.06), p[2] + R.r(-0.07, 0.05)];
         K.kugel('gluehbirne', e, 0.0064, { s: [1, 1, 1.4], gl: true, seg: [5, 3] });
         K.hof(e, 0.11, { stumm: true });
       }
@@ -268,7 +276,8 @@ export const GGKETTEREIN = (() => {
   // ---------------------------------------------------------------- the whole string ----------------------------------------------------------------
   function teile(St, o, O) {
     const K = D.sammler(),
-      art = GBKETTE.ARTEN[o.kette] ? o.kette : 'birnen',
+      // (lanterns for a tree where no tree is: on a cord)
+      art = o.kette === 'baum' ? 'laternen' : HAENGT[o.kette] ? o.kette : 'birnen',
       A = GBKETTE.ARTEN[art],
       R = D.zufall(1 + Math.abs(round((O[0] * 31 + O[1] * 17) * 10)) + art.length * 131),
       T = St.map(s => [s.x - O[0], s.y - O[1], (s.zb || 0) + s.z - O[2]]),
@@ -296,6 +305,8 @@ export const GGKETTEREIN = (() => {
         m = max(6, Math.ceil(l / 0.35)),
         pts = [];
       for (let k = 0; k <= m; k++) pts.push(B(k / m));
+      // a span and all that hangs on it swings about the line between its two hooks (gg_dinge_kette.js moves it in the wind)
+      K.teil('schwingt' + i, a, H.norm(H.minus(b, a)));
       K.rohr(stoff, pts, r, { seg: max(10, Math.ceil(l * 6)), rad: 4 });
       // n places along it about `ab` metres apart, each a little off its place
       const reihe = (ab, wild) => {
@@ -303,6 +314,7 @@ export const GGKETTEREIN = (() => {
         return Array.from({ length: n }, (_, k) => (k + 0.5 + R.r(-wild, wild)) / n);
       };
       HAENGT[art](K, B, l, R, reihe, N, (Math.atan2(b[0] - a[0], b[1] - a[1]) * 180) / PI);
+      K.teil(null);
     }
     return K.P;
   }
@@ -310,8 +322,47 @@ export const GGKETTEREIN = (() => {
     const l = hypot(T[i - 1][0] - T[i][0], T[i - 1][1] - T[i][1]) || 1;
     return [(T[i - 1][0] - T[i][0]) / l, (T[i - 1][1] - T[i][1]) / l];
   };
+  // ---- lanterns in a tree: A its boughs [{ x, y, z, r }] (z over the origin's height), chosen well apart, the lower ones first; none found: hung out of
+  // the crown on long cords, which its leaves hide ----
+  function imBaum(St, A, O, n = 6) {
+    const K = D.sammler(),
+      R = D.zufall(7 + Math.abs(round((O[0] * 13 + O[1] * 29) * 10)));
+    St.forEach((s, i) => {
+      const fuss = (s.zb || 0) - O[2],
+        W = [];
+      for (const a of (A[i] || []).slice().sort((p, q) => p.z - q.z + (p.r < 0.03 ? 0.2 : 0) - (q.r < 0.03 ? 0.2 : 0)))
+        if (
+          W.length < n &&
+          W.every(b => hypot(a.x - b.x, a.y - b.y) > 0.55 && hypot(a.x - b.x, a.y - b.y, a.z - b.z) > 0.7)
+        )
+          W.push(a);
+      for (let k = W.length; k < n; k++) {
+        const w = k * 2.39996 + 0.5,
+          r = min(1.9, 0.75 + 0.22 * k);
+        W.push({ x: s.x + cos(w) * r, y: s.y + sin(w) * r, z: fuss + s.z + 1.1, r: 0, lang: true });
+      }
+      W.forEach((a, k) => {
+        const p = [a.x - O[0], a.y - O[1], a.z],
+          // the lantern hangs at the height of a head or higher
+          q = [p[0], p[1], max(fuss + 1.75 + 0.16 * (k % 4), p[2] - (a.lang ? 1.2 : 0.22) - R.r(0, 0.4))];
+        if (q[2] > p[2] - 0.08) q[2] = p[2] - 0.08;
+        if (a.r) {
+          // the cord goes round the bough
+          const L = [];
+          for (let j = 0; j <= 12; j++) {
+            const w = (j / 12) * 2 * PI;
+            L.push([p[0] + cos(w) * (a.r + 0.006), p[1] + 0.004 * sin(w * 0.5), p[2] + sin(w) * (a.r + 0.006)]);
+          }
+          K.rohr('seil', L, 0.0032, { seg: 14, rad: 3 });
+        }
+        K.rund('seil', [p[0], p[1], p[2] - (a.r || 0)], q, 0.0022, { seg: 4 });
+        laterne(K, q, R.r(1.1, 1.6), k % 2 ? 'schmiede' : 'bronze');
+      });
+    });
+    return K.P;
+  }
   // ---- a level cut through a tree: its short lines hang together in rings – the trunk, boughs –; a string is tied to the thickest ----
-  function scheibe(S) {
+  function ringe(S) {
     const key = p => round(p[0] * 400) + ':' + round(p[1] * 400),
       V = new Map(),
       find = k => {
@@ -331,15 +382,20 @@ export const GGKETTEREIN = (() => {
       if (!G.has(k)) G.set(k, []);
       G.get(k).push(...s);
     }
-    let dick = null;
+    const out = [];
     for (const L of G.values()) {
-      if (L.length < 8) continue;
+      if (L.length < 6) continue;
       const u = L.map(p => p[0]),
         v = L.map(p => p[1]),
-        c = [(min(...u) + max(...u)) / 2, (min(...v) + max(...v)) / 2],
-        r = L.reduce((s, p) => s + hypot(p[0] - c[0], p[1] - c[1]), 0) / L.length;
-      if (r > 0.02 && r < 0.6 && (!dick || r > dick.r)) dick = { L, c, r };
+        c = [(min(...u) + max(...u)) / 2, (min(...v) + max(...v)) / 2];
+      out.push({ L, c, r: L.reduce((s, p) => s + hypot(p[0] - c[0], p[1] - c[1]), 0) / L.length });
     }
+    return out;
+  }
+  function scheibe(S) {
+    const dick = ringe(S)
+      .filter(g => g.L.length >= 8 && g.r > 0.02 && g.r < 0.6)
+      .sort((a, b) => b.r - a.r)[0];
     if (!dick) return null;
     const um = [];
     for (let k = 0; k < 22; k++) {
@@ -360,5 +416,5 @@ export const GGKETTEREIN = (() => {
     }
     return { x: dick.c[0], y: dick.c[1], r: dick.r, um };
   }
-  return { teile, scheibe };
+  return { teile, scheibe, ringe, imBaum };
 })();

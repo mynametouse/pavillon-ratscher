@@ -274,6 +274,8 @@ window.BT = (() => {
         S.wand.updateMatrixWorld(true);
       }
     } else if (e.art === 'bau') {
+      // natur-aussen: lanterns that hang in a tree need one (an apple tree of ten years stands there for the picture)
+      if (e.o && e.o.kette === 'baum') { GPLAN.setShow(true); GPLAN.setAge(12); GPLAN.add('apfel-rebella', x, y, { quiet: true }); GPLAN.changed({ now: true }); step(3); }
       const id = GBAU.add(e.typ || e.id, x, y, { az, o: e.o || {} });
       if (!id) throw new Error('kein Typ ' + e.id);
       fromBau([id]);
@@ -894,6 +896,9 @@ def main(argv):
             # natur-wege: the photos of gravel, bark … are fetched when the first of them is laid – here before the first picture is taken
             if any(e['art'] == 'bau' and '-frei' in e['id'] for e in todo):
                 E("(async () => { if (!window.GBWEG3D) return false; for (const k of ['weg_kies', 'weg_splitt', 'weg_mulch', 'weg_erde']) GB3D.mat(k, {}); await GBWEG3D.bereit; return true; })()")
+            # natur-aussen: so is the photo of the lawn on the stage – the first things for outside stood on black
+            if any(e.get('rasen') for e in todo):
+                E("(async () => { const m = GB3D.mat('gel_rasen', {}); for (let i = 0; i < 250 && !(m.map && m.map.image && m.map.image.width); i++) await new Promise(r => setTimeout(r, 100)); BT.step(4); return !!(m.map && m.map.image); })()")
             def versuche_ding(e, rz, key):
                 # a catalogue thing, a group, a plant, a guild: set on the meadow; turned to other azimuths until nothing hides it
                 R, bad, used = None, ['nicht versucht'], None

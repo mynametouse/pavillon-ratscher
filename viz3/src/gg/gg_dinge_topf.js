@@ -6,7 +6,6 @@ const D = 'draussen',
   G = 'glas',
   L = 'laube';
 const TAU = Math.PI * 2;
-const GRUEN = ['blatt', 'blatt', 'blattdunkel', 'blatthell'];
 // one boot of rubber: shaft, foot, sole; its opening at the top is full of soil
 function stiefel(K, m, x, y, dreh, h, neig = 0) {
   const kipp = [
@@ -108,8 +107,89 @@ function kiste(K, m, x, y, z, w, d, h, R, dreh = 0) {
   K.box('erde', x - w / 2 + t, x + w / 2 - t, y - d / 2 + t, y + d / 2 - t, z + h * 0.6, z + h * 0.84, { kipp });
   return z + h * 0.84;
 }
+// a hanging basket lined with coconut fibre, its rim at the height zk: three chains to a ring 40 cm above, petunias and lobelias far over the rim
+function ampel(K, R, x, y0, zk) {
+  const E = 'schmiede';
+  K.dreh(
+    'kokos',
+    [x, y0, zk],
+    [
+      [0, -0.16],
+      [0.07, -0.15],
+      [0.13, -0.1],
+      [0.165, -0.02],
+      [0.17, 0.004],
+      [0.155, 0.006],
+      [0.15, -0.01],
+    ],
+    { seg: 20 }
+  );
+  for (const [z, r] of [
+    [0.003, 0.171],
+    [-0.06, 0.152],
+    [-0.115, 0.115],
+  ])
+    K.ring(E, [x, y0, zk + z], r, 0.0028, 'z', { seg: 18, rad: 3 });
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * TAU;
+    K.rohr(
+      E,
+      [
+        [x + Math.cos(a) * 0.171, y0 + Math.sin(a) * 0.171, zk],
+        [x + Math.cos(a) * 0.152, y0 + Math.sin(a) * 0.152, zk - 0.06],
+        [x + Math.cos(a) * 0.1, y0 + Math.sin(a) * 0.1, zk - 0.127],
+        [x, y0, zk - 0.165],
+      ],
+      0.0021,
+      { seg: 6, rad: 3 }
+    );
+  }
+  for (const a of [30, 150, 270])
+    K.rund(E, [x + Math.cos(H.rad(a)) * 0.168, y0 + Math.sin(H.rad(a)) * 0.168, zk], [x, y0, zk + 0.4], 0.0022, {
+      seg: 4,
+    });
+  K.ring(E, [x, y0, zk + 0.415], 0.016, 0.003, 'x', { seg: 10, rad: 4 });
+  H.strauss(K, R, [x, y0, zk], 0.24, 0.15, {
+    gr: [0.038, 0.055],
+    haengt: 0.13,
+    bluete: [
+      ['petunie', 'lappen', 0.039, 34, 0.0],
+      ['petunieweiss', 'lappen', 0.036, 13, 0.1],
+      ['lobelie', 'lappen', 0.014, 40, 0.72],
+    ],
+  });
+  // trailing shoots
+  const Ra = [],
+    Lo = [];
+  for (let i = 0; i < 13; i++) {
+    const a = i * 0.483 * 2 + 0.2,
+      l = R.r(0.24, 0.46),
+      r = 0.2 + R.r(0, 0.05),
+      y = 90 - (a * 180) / Math.PI;
+    Ra.push([x + Math.cos(a) * r, y0 + Math.sin(a) * r, zk + 0.02 - l, y + 180, 84 + R.r(-6, 6), l, R.r(-25, 25)]);
+    for (let k = 0; k < 4; k++) {
+      const t = 0.15 + R() * 0.75;
+      Lo.push([
+        x + Math.cos(a + R.r(-0.2, 0.2)) * (r + 0.02),
+        y0 + Math.sin(a + R.r(-0.2, 0.2)) * (r + 0.02),
+        zk - t * l * 0.9,
+        y + 180,
+        80,
+        R.r(0.026, 0.034),
+        0,
+        R.r(0, 360),
+      ]);
+    }
+  }
+  K.karte('laubkarte', H.LAUB.ranke, Ra, { fuss: true, mitte: [x, y0, zk - 0.1] });
+  K.karte('bluetenkarte', H.BLUETE.lobelie, Lo, { mitte: [x, y0, zk - 0.1] });
+}
 export const GGD_TOPF = {
   stoff: {
+    // sheets of pictures on cards (gg_dinge_bilder.js), cut out of them; the dark inside of a bush
+    laubkarte: { bild: 'laubbogen', c: 0x48702f, r: 0.82, zwei: true, schnitt: 0.36 },
+    bluetenkarte: { bild: 'bluetenbogen', c: 0xc88aa8, r: 0.8, zwei: true, schnitt: 0.4 },
+    laubdunkel: { c: 0x25401e, r: 1 },
     spaltschwarz: { c: 0x17120d, r: 1 },
     irisblau: { c: 0x5a62b8, r: 0.8, zwei: true },
     lavendel: { c: 0x7f6cb4, r: 0.9, zwei: true },
@@ -154,7 +234,7 @@ export const GGD_TOPF = {
       text: 'Drei alte Kisten übereinander: Rosmarin, Salbei, Schnittlauch, Thymian, Basilikum, Petersilie.',
       kat: 'pflanze',
       bau: 'kraeuterkisten',
-      mass: [1.02, 0.92, 0.75],
+      mass: [1.05, 0.91, 0.78],
       passt: [D, G],
       such: 'Kräuter Kräutergarten Küche Kiste Rosmarin Basilikum Hochbeet',
       preis: 48,
@@ -165,10 +245,36 @@ export const GGD_TOPF = {
       text: 'Kokoskorb an drei Ketten, Petunien und Lobelien hängen weit über den Rand.',
       kat: 'pflanze',
       bau: 'blumenampel',
-      mass: [0.65, 1.95, 0.59],
+      mass: [0.7, 1.95, 0.65],
       passt: [D],
       such: 'Hängekorb Petunien Ampel Blumen Haken Terrasse',
       preis: 45,
+    },
+    {
+      id: 'wandampel',
+      name: 'Blumenampel an der Hauswand',
+      text: 'Geschmiedeter Arm neben der Tür, daran ein Kokoskorb voller Petunien und Lobelien.',
+      kat: 'pflanze',
+      bau: 'wandampel',
+      mass: [0.65, 0.9, 0.65],
+      wand: true,
+      hoch: 1.45,
+      passt: [D],
+      such: 'Hängekorb Petunien Ampel Blumen Hauswand Eingang Haustür Terrasse',
+      preis: 49,
+    },
+    {
+      id: 'blumenkasten',
+      name: 'Blumenkasten mit Geranien',
+      text: 'Lärchenkasten unter dem Fenster: rote Geranien, Lobelien und Efeu hängen über den Rand.',
+      kat: 'pflanze',
+      bau: 'blumenkasten',
+      mass: [1.01, 0.6, 0.33],
+      wand: true,
+      hoch: 0.75,
+      passt: [D],
+      such: 'Balkonkasten Fensterkasten Geranien Fenster Fensterbank Hauswand Blumen Balkonblumen',
+      preis: 42,
     },
     {
       id: 'spalierbirne',
@@ -176,7 +282,7 @@ export const GGD_TOPF = {
       text: 'Eine Birne, an Drähten waagerecht gezogen – trägt auf zwei Metern und braucht nur 40 cm Tiefe.',
       kat: 'pflanze',
       bau: 'spalierbirne',
-      mass: [2.35, 2.0, 0.56],
+      mass: [2.35, 2.02, 0.54],
       passt: [D],
       such: 'Spalier Obst Birne Apfel Spalierobst Sichtschutz Draht',
       preis: 120,
@@ -187,7 +293,7 @@ export const GGD_TOPF = {
       text: 'Sieben Haselstangen, oben gebunden; Feuerbohnen klettern hinauf. Innen ist Platz für ein Kind.',
       kat: 'pflanze',
       bau: 'bohnentipi',
-      mass: [1.66, 2.35, 1.66],
+      mass: [1.89, 2.36, 1.76],
       passt: [D],
       such: 'Bohnen Feuerbohne Kinder Zelt Rankhilfe Gemüse Haselstangen',
       preis: 12,
@@ -209,7 +315,7 @@ export const GGD_TOPF = {
       text: 'Hat fünfzig Jahre Mist gefahren, jetzt Margeriten, Petunien und Lobelien.',
       kat: 'pflanze',
       bau: 'blumenkarre',
-      mass: [0.78, 0.87, 1.76],
+      mass: [0.8, 0.92, 1.76],
       passt: [D],
       such: 'Schubkarre Blumen Deko Landhaus Bauerngarten Margerite',
       preis: 90,
@@ -220,7 +326,7 @@ export const GGD_TOPF = {
       text: 'Drei Stiefel, die nicht mehr dicht sind: Studentenblumen, Petunien, Hornveilchen.',
       kat: 'pflanze',
       bau: 'stiefelblumen',
-      mass: [0.7, 0.45, 0.42],
+      mass: [0.72, 0.45, 0.45],
       passt: [D],
       such: 'Stiefel Blumen Deko Kinder lustig Gummistiefel',
       preis: 9,
@@ -231,7 +337,7 @@ export const GGD_TOPF = {
       text: 'Lavendel, Buchskugel, Hauswurz, ein leerer, ein umgekippter – Moos und Kalk am Rand.',
       kat: 'pflanze',
       bau: 'terrakottagruppe',
-      mass: [1.16, 0.76, 0.9],
+      mass: [1.27, 0.81, 0.98],
       passt: [D, G],
       such: 'Terrakotta Topf Töpfe Lavendel Mediterran Terrasse Kübel',
       preis: 88,
@@ -242,7 +348,7 @@ export const GGD_TOPF = {
       text: 'Eichendauben mit Eisenreifen, darin eine blaue Hortensie – für den Platz im Halbschatten.',
       kat: 'pflanze',
       bau: 'fasshortensie',
-      mass: [1.07, 0.98, 1.08],
+      mass: [1.02, 1.07, 1.09],
       passt: [D],
       such: 'Fass Weinfass Hortensie Kübelpflanze Schatten Eiche',
       preis: 75,
@@ -253,14 +359,14 @@ export const GGD_TOPF = {
       text: 'Vier Tontöpfe ineinander gestellt, aus jedem Rand hängen Erdbeeren – naschen ohne Bücken.',
       kat: 'pflanze',
       bau: 'erdbeerturm',
-      mass: [0.79, 0.72, 0.81],
+      mass: [0.8, 0.78, 0.85],
       passt: [D, G],
       such: 'Erdbeeren Turm naschen Balkon Topf Obst Kinder',
       preis: 38,
     },
   ],
   bau: {
-    kraeuterkisten: (K, par, { zufall, zweig, blaetter }) => {
+    kraeuterkisten: (K, par, { zufall }) => {
       const R = zufall(501),
         m = 'altholz';
       // two below side by side (turned a little), one across them behind, one as a step in front
@@ -268,27 +374,27 @@ export const GGD_TOPF = {
       const z1 = kiste(K, m, 0.03, -0.2, 0.272, 0.54, 0.33, 0.26, R, -3),
         z2 = kiste(K, m, -0.25, 0.17, 0, 0.5, 0.33, 0.25, R, 4),
         z3 = kiste(K, m, 0.29, 0.16, 0, 0.4, 0.31, 0.23, R, -7);
-      const Bl = {};
       // rosemary: upright woody twigs with needles
-      for (let i = 0; i < 13; i++) {
+      const Ro = [];
+      for (let i = 0; i < 9; i++) {
         const a = i * 2.4,
-          q = 0.05 * Math.sqrt(i / 13),
-          p = [-0.12 + Math.cos(a) * q, -0.2 + Math.sin(a) * q, z1],
-          h = R.r(0.24, 0.42);
-        zweig(K, R, Bl, p, [p[0] + Math.cos(a) * h * 0.32, p[1] + Math.sin(a) * h * 0.24, z1 + h], 19, {
-          m: ['blattdunkel', 'blattsilber', 'blattdunkel'],
-          gr: [0.034, 0.05],
-          holz: 'stiel',
-          rh: 0.0028,
-        });
+          q = 0.06 * Math.sqrt(i / 9);
+        for (const w of [0, 90])
+          Ro.push([
+            -0.12 + Math.cos(a) * q,
+            -0.2 + Math.sin(a) * q,
+            z1 - 0.01,
+            90 - (a * 180) / Math.PI,
+            R.r(66, 88),
+            R.r(0.27, 0.42),
+            w + R.r(-20, 20),
+          ]);
       }
-      blaetter(K, Bl, 'nadel');
+      K.karte('laubkarte', H.LAUB.rosmarin, Ro, { fuss: true, mitte: [-0.12, -0.2, z1 - 0.05] });
       // sage: broad grey leaves; two flowering stems
       H.strauss(K, R, [0.16, -0.2, z1], [0.13, 0.12], 0.17, {
-        n: 52,
-        blatt: ['salbeiblatt', 'salbeiblatt', 'blattsilber'],
         gr: [0.06, 0.09],
-        f: 'oval',
+        bild: 'silber',
       });
       H.rispen(K, R, [0.16, -0.2, z1 + 0.08], 0.07, 7, 0.17, 0.26, 'stiel', 'lavendel', { lang: 0.09 });
       // chives with their round flowers, thyme, parsley and basil in front
@@ -300,20 +406,15 @@ export const GGD_TOPF = {
         K.fels('schnittlauch', p, 0.019, i + 3, { det: 0 });
       }
       H.strauss(K, R, [-0.18, 0.17, z2], [0.12, 0.11], 0.11, {
-        n: 66,
-        blatt: ['blattdunkel', 'blattsilber'],
-        gr: [0.018, 0.028],
+        bild: 'fein',
+        gr: [0.012, 0.018],
         haengt: 0.09,
       });
       H.strauss(K, R, [0.21, 0.16, z3], [0.085, 0.085], 0.17, {
-        n: 34,
-        blatt: ['blatthell', 'blatt'],
         gr: [0.055, 0.075],
         f: 'oval',
       });
       H.strauss(K, R, [0.38, 0.15, z3], [0.08, 0.085], 0.14, {
-        n: 46,
-        blatt: ['blatt', 'blatthell'],
         gr: [0.034, 0.05],
         f: 'feige',
       });
@@ -365,90 +466,124 @@ export const GGD_TOPF = {
       for (let i = 0; i <= 10; i++)
         sc.push([-0.175 + 0.06 * Math.sin(i * 0.55), 0, 1.5 + i * 0.022 + 0.02 * Math.cos(i * 0.8)]);
       K.rohr(E, sc, 0.004, { seg: 14, rad: 3 });
-      K.dreh(
-        'kokos',
-        [x, 0, zk],
+      ampel(K, R, x, 0, zk);
+    },
+    // a forged arm on a plate, a scroll below it, the basket on its hook (the wall lies behind, at −y)
+    wandampel: (K, par, { zufall }) => {
+      const R = zufall(523),
+        E = 'schmiede',
+        yw = -0.33,
+        y0 = 0.0,
+        zk = 0.405,
+        zo = zk + 0.44;
+      K.box(E, -0.022, 0.022, yw, yw + 0.007, zo - 0.2, zo + 0.05, { r: 0.002 });
+      for (const z of [zo + 0.03, zo - 0.18]) K.kugel(E, [0, yw + 0.009, z], 0.007, { seg: [7, 4] });
+      K.rohr(
+        E,
         [
-          [0, -0.16],
-          [0.07, -0.15],
-          [0.13, -0.1],
-          [0.165, -0.02],
-          [0.17, 0.004],
-          [0.155, 0.006],
-          [0.15, -0.01],
+          [0, yw + 0.006, zo],
+          [0, yw + 0.15, zo + 0.012],
+          [0, y0 - 0.03, zo + 0.008],
+          [0, y0 + 0.012, zo - 0.004],
+          [0, y0 + 0.014, zo - 0.028],
+          [0, y0 - 0.006, zo - 0.03],
         ],
-        { seg: 20 }
+        0.0075,
+        { seg: 26, rad: 6 }
       );
-      for (const [z, r] of [
-        [0.003, 0.171],
-        [-0.06, 0.152],
-        [-0.115, 0.115],
-      ])
-        K.ring(E, [x, 0, zk + z], r, 0.0028, 'z', { seg: 18, rad: 3 });
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * TAU;
+      const sc = [];
+      for (let i = 0; i <= 12; i++) {
+        const t = i / 12;
+        sc.push([0, yw + 0.006 + 0.2 * t, zo - 0.17 + 0.165 * Math.pow(t, 0.7) + 0.018 * Math.sin(t * 6.3)]);
+      }
+      K.rohr(E, sc, 0.0055, { seg: 20, rad: 5 });
+      ampel(K, R, 0, y0, zk);
+    },
+    // boards of larch with a strip along the front, on two iron brackets; geraniums above, what hangs over the edge below
+    blumenkasten: (K, par, { zufall }) => {
+      const R = zufall(527),
+        m = 'laerche',
+        w = 0.44,
+        y0 = -0.151,
+        y1 = 0.039,
+        z0 = 0.17,
+        z1 = 0.34,
+        ym = (y0 + y1) / 2;
+      for (const y of [y0 + 0.01, y1]) K.box(m, -w, w, y - 0.01, y + 0.008, z0, z1, { r: 0.003, g: 'x' });
+      for (const x of [-w, w]) K.box(m, x - 0.009, x + 0.009, y0, y1, z0, z1, { r: 0.003, g: 'y' });
+      K.box(m, -w, w, y0, y1, z0, z0 + 0.015, { g: 'x' });
+      K.box(m, -w - 0.014, w + 0.014, y1 + 0.006, y1 + 0.02, z1 - 0.032, z1 + 0.006, { r: 0.004, g: 'x' });
+      K.box('erde', -w + 0.01, w - 0.01, y0 + 0.012, y1 - 0.01, z1 - 0.05, z1 - 0.018);
+      for (const x of [-w * 0.62, w * 0.62]) {
         K.rohr(
-          E,
+          'schmiede',
           [
-            [x + Math.cos(a) * 0.171, Math.sin(a) * 0.171, zk],
-            [x + Math.cos(a) * 0.152, Math.sin(a) * 0.152, zk - 0.06],
-            [x + Math.cos(a) * 0.1, Math.sin(a) * 0.1, zk - 0.127],
-            [x, 0, zk - 0.165],
+            [x, y0 - 0.008, z1 - 0.03],
+            [x, y0 - 0.008, z0 - 0.004],
+            [x, y0 + 0.02, z0 - 0.007],
+            [x, y1 + 0.02, z0 - 0.007],
+            [x, y1 + 0.028, z0 + 0.03],
           ],
-          0.0021,
-          { seg: 6, rad: 3 }
+          0.0055,
+          { seg: 22, rad: 5 }
+        );
+        K.rohr(
+          'schmiede',
+          [
+            [x, y0 - 0.008, z0 - 0.12],
+            [x, y0 + 0.06, z0 - 0.075],
+            [x, y1 - 0.02, z0 - 0.01],
+          ],
+          0.0045,
+          { seg: 10, rad: 5 }
         );
       }
-      for (const a of [30, 150, 270])
-        K.rund(E, [x + Math.cos(H.rad(a)) * 0.168, Math.sin(H.rad(a)) * 0.168, zk], [x, 0, zk + 0.4], 0.0022, {
-          seg: 4,
+      for (const [x, k] of [
+        [-0.32, 'geranie'],
+        [-0.11, 'geranierosa'],
+        [0.11, 'geranie'],
+        [0.32, 'geranie'],
+      ])
+        H.strauss(K, R, [x, ym + 0.06, z1 - 0.02], [0.14, 0.085], 0.17, {
+          gr: [0.04, 0.052],
+          bild: 'gross',
+          haengt: 0.05,
+          stiel: 0.055,
+          bluete: [[k, '', 0.037, 7, 0.0]],
         });
-      K.ring(E, [x, 0, zk + 0.415], 0.016, 0.003, 'x', { seg: 10, rad: 4 });
-      H.strauss(K, R, [x, 0, zk], 0.24, 0.15, {
-        n: 95,
-        blatt: ['blatt', 'blatthell', 'blattdunkel'],
-        gr: [0.038, 0.055],
-        haengt: 0.13,
-        bluete: [
-          ['petunie', 'lappen', 0.034, 24, 0.0],
-          ['petunieweiss', 'lappen', 0.031, 9, 0.1],
-          ['lobelie', 'lappen', 0.014, 40, 0.72],
-        ],
-      });
-      // trailing shoots
-      for (let i = 0; i < 9; i++) {
-        const a = i * 0.7 + 0.2,
-          l = R.r(0.18, 0.4),
-          P = t => [
-            x + Math.cos(a) * (0.19 + 0.07 * Math.sin(t * 2)),
-            Math.sin(a) * (0.19 + 0.07 * Math.sin(t * 2)),
-            zk - t * l + 0.02,
-          ];
-        K.rohr('stiel', [P(0), P(0.35), P(0.7), P(1)], 0.0016, { seg: 7, rad: 3 });
-        const B = [],
-          F = [];
-        for (let k = 0; k < 7; k++) {
-          const p = P((k + 0.6) / 7);
-          B.push([...p, 90 - (a * 180) / Math.PI + (k % 2 ? 60 : -60), -22, R.r(0.028, 0.04), 0]);
-          if (k % 2)
-            F.push([
-              p[0] + Math.cos(a) * 0.012,
-              p[1] + Math.sin(a) * 0.012,
-              p[2],
-              90 - (a * 180) / Math.PI + 180,
-              72,
-              0.014,
-              0,
-            ]);
-        }
-        K.blatt('blatt', 'laub', B);
-        K.blatt('lobelie', 'lappen', F);
+      const Ra = [],
+        Ef = [],
+        Lo = [],
+        M = [0, y0 - 0.1, z1 + 0.05];
+      for (let i = 0; i < 15; i++) {
+        const x = -w + 0.05 + ((2 * w - 0.1) * (i + R.r(-0.25, 0.25) + 0.5)) / 15,
+          l = R.r(0.16, 0.36),
+          y = y1 + R.r(0.03, 0.09);
+        (i % 5 === 2 ? Ef : Ra).push(
+          i % 5 === 2
+            ? [x, y - 0.03, z1 + 0.0, R.r(-14, 14), -82, l, 180 + R.r(-20, 20)]
+            : [x, y, z1 + 0.02 - l, 180 + R.r(-16, 16), 85 + R.r(-4, 4), l, R.r(-22, 22)]
+        );
+        for (let k = 0; k < 4; k++)
+          Lo.push([
+            x + R.r(-0.04, 0.04),
+            y + R.r(0.012, 0.03),
+            z1 - (0.05 + R() * 0.75) * l,
+            180,
+            82,
+            R.r(0.026, 0.034),
+            0,
+            R.r(0, 360),
+          ]);
       }
+      K.karte('laubkarte', H.LAUB.ranke, Ra, { fuss: true, mitte: M });
+      K.karte('laubkarte', H.LAUB.efeu, Ef, { fuss: true, mitte: M });
+      K.karte('bluetenkarte', H.BLUETE.lobelie, Lo, { mitte: M });
     },
     // two posts, three wires; the stem in the middle, three pairs of arms tied to the wires, spurs with leaves, pears hanging
-    spalierbirne: (K, par, { zufall, zweig, blaetter }) => {
+    spalierbirne: (K, par, { zufall }) => {
       const R = zufall(541),
-        Bl = {},
+        Bi = [],
         zs = [0.55, 1.05, 1.55];
       for (const s of [-1, 1])
         H.stamm(K, 'altholz', [s * 1.12, 0, 0], [s * 1.12 + R.r(-0.02, 0.02), 0, 1.92], 0.042, 0.036, R, {
@@ -483,12 +618,19 @@ export const GGD_TOPF = {
             const x = s * (0.16 + ((L0 - 0.16) * (i + 0.5)) / n),
               o = i % 3 === 2 ? -1 : 1,
               b = [x + R.r(-0.03, 0.03), 0.035 + R.r(-0.05, 0.07), z + o * R.r(0.07, 0.15)];
-            zweig(K, R, Bl, [x, 0.035, z], b, 6, {
-              m: ['blattdunkel', 'blatt', 'blatt'],
-              gr: [0.082, 0.12],
-              holz: i % 2 ? 'holzzweig' : null,
-              rh: 0.0042,
-            });
+            if (i % 2) K.rund('holzzweig', [x, 0.035, z], b, 0.0042, { w2: 0.002, seg: 4 });
+            const d = H.minus(b, [x, 0.035, z]),
+              l = Math.hypot(...d);
+            for (const w of [0, 75])
+              Bi.push([
+                x,
+                0.035,
+                z - 0.01 * o,
+                (Math.atan2(d[0], d[1]) * 180) / Math.PI,
+                (Math.asin(d[2] / l) * 180) / Math.PI,
+                R.r(0.2, 0.28),
+                w + R.r(-25, 25),
+              ]);
             if ((i * 2 + k) % 7 < 2) {
               const p = [x + 0.012, 0.06 + R.r(0, 0.02), z - 0.045];
               K.rund('holzzweig', [x, 0.036, z], [p[0], p[1], p[2] - 0.004], 0.0018, { seg: 3 });
@@ -509,14 +651,8 @@ export const GGD_TOPF = {
           }
         }
       const o = St(0.98);
-      for (let i = 0; i < 4; i++)
-        zweig(K, R, Bl, o, [o[0] + Math.cos(i * 1.6) * 0.1, o[1] + Math.sin(i * 1.6) * 0.06, o[2] + R.r(0.1, 0.2)], 6, {
-          m: ['blatt', 'blatthell'],
-          gr: [0.07, 0.1],
-          holz: 'holzzweig',
-          rh: 0.004,
-        });
-      blaetter(K, Bl, 'laub');
+      for (let i = 0; i < 7; i++) Bi.push([o[0], o[1], o[2] - 0.02, i * 97, R.r(38, 80), R.r(0.22, 0.3), R.r(-60, 60)]);
+      K.karte('laubkarte', H.LAUB.birne, Bi, { fuss: true });
       // the tree's ring of soil, mulched
       K.dreh(
         'erde',
@@ -536,7 +672,7 @@ export const GGD_TOPF = {
       const R = zufall(561),
         n = 7,
         O = [0.01, 0, 2.16],
-        BL = { blatt: [], blatthell: [], blattdunkel: [] },
+        BL = [],
         F = [],
         hu = [];
       for (let i = 0; i < n; i++) {
@@ -555,36 +691,29 @@ export const GGD_TOPF = {
           v.push([p[0] + Math.cos(w) * 0.02, p[1] + Math.sin(w) * 0.02, p[2] + 0.01]);
         }
         K.rohr('stiel', v, 0.0036, { seg: 20, rad: 3 });
-        for (let k = 0; k < 15; k++) {
-          const t = (0.035 + (k + R()) / 15.5) * hoch,
+        for (let k = 0; k < 36; k++) {
+          const t = (0.02 + (k + R()) / 36.5) * hoch,
             p = P(t),
-            w = k * 2.4 + i,
-            aus = R.r(0.05, 0.12),
-            q = [p[0] + Math.cos(w) * aus, p[1] + Math.sin(w) * aus, p[2] - 0.01],
-            y = 90 - (w * 180) / Math.PI,
-            g = R.r(0.1, 0.145) * (1.1 - t * 0.35),
-            m = ['blatt', 'blatt', 'blatthell', 'blattdunkel'][Math.floor(R() * 4)];
-          BL[m].push(
-            [...q, y, -28 + R.r(-12, 12), g, 0],
-            [...q, y + 82, -20, g * 0.86, 12],
-            [...q, y - 82, -20, g * 0.86, -12]
-          );
-          if (k % 5 === 2 && t > 0.25)
-            for (let j = 0; j < 3; j++)
-              F.push([
-                q[0] + Math.cos(w) * 0.03,
-                q[1] + Math.sin(w) * 0.03,
-                q[2] + 0.03 + j * 0.02,
-                y + 180 + j * 60,
-                62,
-                0.018,
-                0,
-              ]);
-          if (k % 5 === 4 && t > 0.2) hu.push([q[0], q[1], q[2] - 0.02, w]);
+            // (outside more than inside: there is room for a child)
+            w = k % 3 ? a + R.r(-1.3, 1.3) : k * 2.4 + i,
+            aus = R.r(0.0, 0.07),
+            q = [p[0] + Math.cos(w) * aus, p[1] + Math.sin(w) * aus, Math.max(0.09, p[2] - 0.01)],
+            y = 90 - (w * 180) / Math.PI;
+          BL.push([
+            ...q,
+            y,
+            q[2] < 0.28 ? R.r(12, 50) : R.r(-34, 26),
+            R.r(0.19, 0.29) * (1.1 - t * 0.35),
+            R.r(-30, 30),
+          ]);
+          if (k % 7 === 2 && t > 0.25)
+            for (const e of [0, 90])
+              F.push([q[0] + Math.cos(w) * 0.07, q[1] + Math.sin(w) * 0.07, q[2] - 0.02, y, 74, R.r(0.13, 0.17), e]);
+          if (k % 9 === 4 && t > 0.2) hu.push([q[0] + Math.cos(w) * 0.06, q[1] + Math.sin(w) * 0.06, q[2] - 0.02, w]);
         }
       }
-      for (const m of Object.keys(BL)) K.blatt(m, 'laub', BL[m]);
-      K.blatt('feuerbohne', 'lappen', F);
+      K.karte('laubkarte', H.LAUB.bohne, BL, { fuss: true, mitte: [0, 0, 0.7] });
+      K.karte('bluetenkarte', H.BLUETE.bohnenbluete, F, { fuss: true, mitte: [0, 0, 0.7] });
       for (const [x, y, z, w] of hu.slice(0, 16))
         K.rohr(
           'bohne',
@@ -611,7 +740,7 @@ export const GGD_TOPF = {
         { seg: 28 }
       );
     },
-    tomatendach: (K, par, { zufall, zweig }) => {
+    tomatendach: (K, par, { zufall }) => {
       const R = zufall(581),
         m = 'laerche',
         w = 0.92,
@@ -656,7 +785,7 @@ export const GGD_TOPF = {
           ['tomateorange', 'tomategruen'],
           ['tomategruen', 'tomategruen'],
         ],
-        Bl = {};
+        Bt = [];
       for (const [k, x0] of [-0.58, 0.02, 0.6].entries()) {
         const S = t => [
           x0 + 0.018 * Math.sin(t * 11 + k),
@@ -665,19 +794,21 @@ export const GGD_TOPF = {
         ];
         K.rund('seil', [x0, 0.015, 0.1], [x0, 0.015, 1.84], 0.0016, { seg: 3 });
         K.rohr('stiel', [0, 0.2, 0.4, 0.6, 0.8, 1].map(S), 0.0075, { seg: 14, rad: 5 });
-        for (let i = 0; i < 11; i++) {
-          const t = 0.16 + i * 0.076,
+        for (let i = 0; i < 18; i++) {
+          const t = 0.1 + i * 0.0515,
             a = i * 2.4 + k,
-            l = R.r(0.17, 0.27) * (i > 8 ? 0.65 : 1),
+            l = R.r(0.18, 0.28) * (i > 14 ? 0.65 : 1),
             p = S(Math.min(1, t)),
             e = [p[0] + Math.cos(a) * l, p[1] + Math.sin(a) * l * 0.8, p[2] - R.r(0.02, 0.08)];
-          zweig(K, R, Bl, p, e, 6, {
-            m: ['blatt', 'blatt', 'blattdunkel'],
-            gr: [0.08, 0.125],
-            haeng: 20,
-            holz: i % 2 ? 'stiel' : null,
-            rh: 0.003,
-          });
+          if (i % 2) K.rund('stiel', p, e, 0.003, { w2: 0.0015, seg: 4 });
+          for (const w of [0, 62])
+            Bt.push([
+              ...p,
+              90 - (a * 180) / Math.PI + R.r(-12, 12),
+              t < 0.24 ? R.r(4, 26) : R.r(-24, 4),
+              l * R.r(1.25, 1.5),
+              w * (i % 2 ? 1 : -1) + R.r(-20, 20),
+            ]);
         }
         for (let i = 0; i < 4; i++) {
           const p = S(0.24 + i * 0.185),
@@ -692,7 +823,7 @@ export const GGD_TOPF = {
             );
         }
       }
-      for (const q of Object.keys(Bl)) K.blatt(q, 'laub', Bl[q]);
+      K.karte('laubkarte', H.LAUB.tomate, Bt, { fuss: true });
     },
     // the farm's old barrow: a tray of boards, a spoked wheel with an iron tyre, the handles worn; it leans to one side
     blumenkarre: (K, par, { zufall }) => {
@@ -813,38 +944,30 @@ export const GGD_TOPF = {
         { flach: true }
       );
       H.strauss(K, R, [0.02, 0.24, 0.585], [0.27, 0.24], 0.17, {
-        n: 58,
-        blatt: GRUEN,
         gr: [0.045, 0.07],
         haengt: 0.08,
         bluete: [
-          ['petunie', 'lappen', 0.036, 20],
-          ['petunieweiss', 'lappen', 0.034, 7],
+          ['petunie', 'lappen', 0.038, 28],
+          ['petunieweiss', 'lappen', 0.036, 11],
         ],
       });
       H.strauss(K, R, [-0.05, -0.17, 0.585], [0.27, 0.24], 0.23, {
-        n: 62,
-        blatt: ['blatthell', 'blatt'],
-        gr: [0.05, 0.08],
-        f: 'lanze',
+        gr: [0.02, 0.03],
+        bild: 'fein',
         stiel: 0.05,
-        bluete: [['margerite', 'strahl', 0.034, 21]],
-        mitte: 'bluetemitte',
+        bluete: [['margerite', 'strahl', 0.032, 32]],
       });
       H.strauss(K, R, [0.16, -0.42, 0.585], [0.19, 0.15], 0.1, {
-        n: 40,
-        blatt: ['blattdunkel', 'blatt'],
-        gr: [0.022, 0.034],
+        gr: [0.012, 0.02],
+        bild: 'fein',
         haengt: 0.17,
-        bluete: [['lobelie', 'lappen', 0.015, 42]],
+        bluete: [['lobelie', 'lappen', 0.015, 46]],
       });
       H.strauss(K, R, [-0.22, -0.45, 0.585], [0.15, 0.13], 0.12, {
-        n: 30,
-        blatt: ['blatt', 'blattdunkel'],
         gr: [0.03, 0.05],
         f: 'feige',
         haengt: 0.06,
-        bluete: [['studenten', 'strahl', 0.028, 10]],
+        bluete: [['studenten', 'strahl', 0.03, 15]],
       });
       for (const [x, y] of [
         [-0.3, -0.42],
@@ -859,8 +982,6 @@ export const GGD_TOPF = {
       stiefel(K, 'stiefelgelb', 0.02, 0.05, 9, 0.255);
       stiefel(K, 'stiefelrot', 0.23, -0.04, 32, 0.2);
       H.strauss(K, R, [-0.2, -0.076, 0.3], 0.105, 0.12, {
-        n: 34,
-        blatt: ['blatt', 'blattdunkel'],
         gr: [0.03, 0.046],
         f: 'feige',
         haengt: 0.03,
@@ -868,64 +989,59 @@ export const GGD_TOPF = {
         bluete: [['studenten', 'strahl', 0.027, 11]],
       });
       H.strauss(K, R, [0.02, 0.024, 0.255], 0.1, 0.1, {
-        n: 32,
-        blatt: ['blatthell', 'blatt'],
         gr: [0.032, 0.046],
         haengt: 0.06,
         bluete: [['petunie', 'lappen', 0.028, 12]],
       });
       H.strauss(K, R, [0.245, -0.062, 0.2], 0.085, 0.075, {
-        n: 28,
-        blatt: ['blatt', 'blattdunkel'],
         gr: [0.024, 0.036],
         haengt: 0.03,
-        bluete: [
-          ['irisblau', 'lappen', 0.019, 9],
-          ['petunieweiss', 'lappen', 0.018, 5],
-        ],
-        mitte: 'bluetemitte',
+        bluete: [['hornveilchen', 'lappen', 0.018, 14]],
       });
     },
     terrakottagruppe: (K, par, { zufall, topf }) => {
       const R = zufall(641);
       // the big one with lavender in flower
       const z1 = topf(K, -0.3, -0.14, 0, 0.21, 0.37, { seg: 18 });
-      H.strauss(K, R, [-0.3, -0.14, z1 - 0.01], 0.2, 0.17, {
-        n: 74,
-        blatt: ['blattsilber', 'salbeiblatt'],
-        gr: [0.06, 0.1],
-        f: 'lanze',
-      });
-      H.rispen(K, R, [-0.3, -0.14, z1 + 0.05], 0.13, 36, 0.24, 0.36, 'stiel', 'lavendel');
+      H.strauss(K, R, [-0.3, -0.14, z1 - 0.01], 0.2, 0.19, { gr: [0.06, 0.1], bild: 'silber', n: 60 });
+      const La = [];
+      for (let i = 0; i < 15; i++) {
+        const a = i * 2.39996,
+          t = Math.sqrt((i + 0.3) / 15);
+        for (const w of [0, 90])
+          La.push([
+            -0.3 + Math.cos(a) * 0.09 * t,
+            -0.14 + Math.sin(a) * 0.09 * t,
+            z1,
+            90 - (a * 180) / Math.PI,
+            88 - 34 * t,
+            R.r(0.34, 0.44),
+            w + R.r(-20, 20),
+          ]);
+      }
+      K.karte('bluetenkarte', H.BLUETE.lavendel, La, { fuss: true, mitte: [-0.3, -0.14, z1 - 0.1] });
       // a ball of box, clipped – a hand trimmed it, so it is not a sphere
       const z2 = topf(K, 0.16, -0.2, 0, 0.155, 0.26, { m: 'tondunkel', seg: 16 }),
-        B = [];
-      K.kugel('buchskern', [0.16, -0.2, z2 + 0.15], 0.152, { s: [1, 1.03, 0.95], seg: [12, 8] });
-      for (let i = 0; i < 210; i++) {
-        const u = 1 - (2 * (i + 0.5)) / 210,
+        B = [],
+        cb = [0.16, -0.2, z2 + 0.15];
+      K.kugel('laubdunkel', cb, 0.146, { s: [1, 1.03, 0.95], seg: [12, 8] });
+      for (let i = 0; i < 64; i++) {
+        const u = 1 - (1.86 * (i + 0.5)) / 64,
           a = i * 2.39996,
           q = Math.sqrt(1 - u * u),
-          r = 0.158 * (1 + 0.03 * Math.sin(a * 3 + u * 5));
+          r = 0.156 * (1 + 0.02 * Math.sin(a * 3 + u * 5));
         B.push([
-          0.16 + Math.cos(a) * q * r,
-          -0.2 + Math.sin(a) * q * r,
-          z2 + 0.15 + u * r * 0.95,
-          90 - (a * 180) / Math.PI + R.r(-50, 50),
-          Math.asin(u) * 57 * 0.7 + R.r(-28, 28),
-          R.r(0.034, 0.048),
-          0,
+          cb[0] + Math.cos(a) * q * r,
+          cb[1] + Math.sin(a) * q * r,
+          cb[2] + u * r * 0.95,
+          270 - (a * 180) / Math.PI,
+          Math.acos(u) * 57.3 + R.r(-12, 12),
+          R.r(0.1, 0.125),
+          R.r(-12, 12),
+          R.r(0, 360),
         ]);
       }
-      K.blatt(
-        'blattdunkel',
-        'laub',
-        B.filter((_, i) => i % 3)
-      );
-      K.blatt(
-        'blatt',
-        'laub',
-        B.filter((_, i) => !(i % 3))
-      );
+      K.karte('laubkarte', H.LAUB.fein, B, { mitte: cb });
       // a wide bowl of houseleeks
       K.dreh(
         'ton',
@@ -960,8 +1076,6 @@ export const GGD_TOPF = {
       topf(K, -0.06, 0.2, 0, 0.085, 0.15, { leer: true });
       const z3 = topf(K, 0.1, 0.12, 0, 0.066, 0.115, { m: 'tondunkel' });
       H.strauss(K, R, [0.1, 0.12, z3], 0.055, 0.08, {
-        n: 20,
-        blatt: ['blatthell', 'blatt'],
         gr: [0.028, 0.04],
         bluete: [['studenten', 'strahl', 0.022, 4]],
       });
@@ -1073,42 +1187,40 @@ export const GGD_TOPF = {
         );
       }
       H.strauss(K, R, [0, 0, z0 + 0.12], 0.4, 0.36, {
-        n: 92,
-        blatt: ['blatt', 'blatt', 'blattdunkel', 'blatthell'],
         gr: [0.12, 0.17],
-        f: 'oval',
+        bild: 'gross',
         haengt: 0.05,
       });
-      for (let i = 0; i < 8; i++) {
+      for (let i = 0; i < 13; i++) {
         const a = i * 2.39996 + 0.4,
-          t = Math.sqrt((i + 0.35) / 8),
-          c = [Math.cos(a) * 0.36 * t, Math.sin(a) * 0.35 * t, z0 + 0.12 + 0.42 * Math.cos(t * 1.25)],
-          r = R.r(0.075, 0.1),
+          t = Math.sqrt((i + 0.35) / 13),
+          c = [Math.cos(a) * 0.43 * t, Math.sin(a) * 0.42 * t, z0 + 0.15 + 0.42 * Math.cos(t * 1.2)],
+          r = R.r(0.085, 0.115),
           m = i % 3 === 1 ? 'hortensierosa' : 'hortensie',
           S = [];
-        K.kugel('hortensiekern', c, r * 0.86, { s: [1, 1, 0.78], seg: [8, 5] });
-        for (let k = 0; k < 19; k++) {
-          const u = 1 - (1.5 * (k + 0.5)) / 19,
-            b = k * 2.39996,
+        K.kugel('hortensiekern', c, r * 0.8, { s: [1, 1, 0.78], seg: [6, 4] });
+        for (let k = 0; k < 9; k++) {
+          const u = 1 - (1.35 * (k + 0.3)) / 9,
+            b = k * 2.39996 + i,
             q = Math.sqrt(1 - u * u);
           S.push([
-            c[0] + Math.cos(b) * q * r,
-            c[1] + Math.sin(b) * q * r,
-            c[2] + u * r * 0.8,
-            90 - (b * 180) / Math.PI + 180,
-            90 - Math.asin(u) * 57.3,
-            r * 0.39,
+            c[0] + Math.cos(b) * q * r * 0.72,
+            c[1] + Math.sin(b) * q * r * 0.72,
+            c[2] + u * r * 0.72,
+            270 - (b * 180) / Math.PI,
+            Math.acos(u) * 57.3,
+            r * R.r(1.0, 1.2),
             0,
+            R.r(0, 360),
           ]);
         }
-        K.blatt(m, 'lappen', S);
+        K.karte('bluetenkarte', H.BLUETE[m], S, { mitte: [c[0], c[1], c[2] - r * 0.3], tief: 0.34 });
       }
     },
     erdbeerturm: (K, par, { zufall, topf }) => {
       const R = zufall(681);
       let z = 0;
       const Bl = [],
-        Bd = [],
         F = [];
       for (const [k, [r, h]] of [
         [0.3, 0.3],
@@ -1123,15 +1235,9 @@ export const GGD_TOPF = {
             q = r * (k === 3 ? 0.45 : 0.84),
             p = [0.01 * k + Math.cos(a) * q, Math.sin(a) * q, zs];
           // three leaflets on a stalk, out over the rim
-          for (let j = 0; j < 3; j++) {
-            const b = a + (j - 1) * 0.55 + R.r(-0.15, 0.15),
-              l = R.r(0.05, 0.09),
-              e = [p[0] + Math.cos(b) * l, p[1] + Math.sin(b) * l, p[2] + R.r(0.02, 0.075)],
-              y = 90 - (b * 180) / Math.PI,
-              g = R.r(0.062, 0.085);
-            if (j === 1) K.rund('stiel', p, e, 0.0018, { seg: 3 });
-            for (const d of [0, 70, -70])
-              (j === 1 ? Bd : Bl).push([...e, y + d, R.r(-22, 6), g * (d ? 0.85 : 1), d * 0.15]);
+          for (let j = 0; j < 4; j++) {
+            const b = a + (j - 1.5) * 0.45 + R.r(-0.15, 0.15);
+            Bl.push([p[0], p[1], p[2] - 0.005, 90 - (b * 180) / Math.PI, R.r(8, 56), R.r(0.13, 0.19), R.r(-25, 25)]);
           }
           if (i % 2 === 0) {
             const l = R.r(0.05, 0.1),
@@ -1154,8 +1260,7 @@ export const GGD_TOPF = {
         }
         z = zs - 0.05;
       }
-      K.blatt('blatt', 'laub', Bl);
-      K.blatt('blattdunkel', 'laub', Bd);
+      K.karte('laubkarte', H.LAUB.erdbeere, Bl, { fuss: true, mitte: [0, 0, 0.2] });
       K.blatt('margerite', 'stern', F);
     },
   },

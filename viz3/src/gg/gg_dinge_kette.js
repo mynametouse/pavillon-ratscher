@@ -3,7 +3,7 @@
 // grass, the loop round a trunk – from the parts and materials of the garden's things (GGDINGE.ausTeilen), one group per string. It is made anew when the
 // string, a tree or a house near it changes. At dusk it comes on with the other lights (gg_dinge_abend.js).
 import * as THREE from 'three';
-import { scene, V } from '../core/head.js';
+import { cam, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
 import { GPLAN } from '../gplan/gplan.js';
@@ -18,6 +18,7 @@ import { GGDINGE } from './gg_dinge.js';
 import { GGSCHEIN } from './gg_dinge_schein.js';
 import { GGABEND } from './gg_dinge_abend.js';
 import { GGWAND } from './gg_dinge_wand.js';
+import { GGTUN } from './gg_dinge_tun.js';
 export const GGKETTE = (() => {
   const S = { n: 0, bauten: 0, ms: 0 };
   const DA = new Map(); // id → { sig, g, LI, St: what holds it, an }
@@ -46,34 +47,58 @@ export const GGKETTE = (() => {
       });
     };
     for (const b of Si.buildings || []) {
-      if (!b.foot.some(nah)) continue;
+      // (today the tin garage stands on the slab where the pavilion would: its walls count)
+      const heute = b.key === 'pavillon' && (window.PHASE | 0) < 1,
+        F = heute ? b.platte || b.foot : b.foot;
+      if (!F.some(nah) || (heute && window.GARAGE && GARAGE.off)) continue;
+      if (heute) {
+        rund(F, 2.5);
+        continue;
+      }
       const W = GBHUELLE.kann(b.key) ? GBHUELLE.waende(b.key) : null;
       if (W && W.length)
         for (const w of W)
           waende.push({ a: w.a, b: w.b, n: w.n, z: Math.min(...(w.zw || [[0, 2.4]]).map(q => q[1])) + 0.05 });
-      else rund(b.foot, Math.min(2.6, b.h * 0.75));
+      else rund(F, b.h); // (an open one: the hook goes to the first board or beam below its roof, fein())
     }
     for (const L of GB3D.LIVE.values()) {
       const T = GBKAT.typ(L.it.typ);
       if (!T || (T.kind !== 'haus' && T.kind !== 'offen') || !nah([L.it.x, L.it.y])) continue;
-      rund(GBREGELN.corners(L.it, GBREGELN.wallRect(L.B)), Math.min(2.6, L.B.o.h || 2.3));
+      rund(GBREGELN.corners(L.it, GBREGELN.wallRect(L.B)), (L.B.o.h || 2.3) + 0.1);
     }
+    // … and the trees the visitor planted, as big as they are in the year shown
+    if (GPLAN.state.show !== false)
+      for (const e of GPLAN.entries()) {
+        if (e.age === null || !['baum', 'kleinbaum'].includes(e.p.schicht) || !nah([e.x, e.y])) continue;
+        const g = GPLAN.M.sizeAt(e.p, e.age, e.seed);
+        if (g.h > 3.2) baeume.push([e.x, e.y, g.w / 2, g.h]);
+      }
     return { baeume, waende };
   }
   // ---- what the model really shows there: the trunk at that height, the board of the wall ----
   const M = new THREE.Matrix4(),
     RC = new THREE.Raycaster();
-  // a level slice through the bark of the tree of today at (x, y), z metres over the ground → { x, y, um: points round it, r } | null
-  function stamm(x, y, z) {
+  // a level slice through the bark of the tree at (x, y) at the height z: short lines [[x, y], [x, y]] within `weit` metres; stamm(): the trunk in it
+  function schnitt(x, y, z, weit = 1.1) {
     let best = null;
-    for (const e of (window.BAUMREG || new Map()).values())
-      for (const [im, i] of e.inst) {
+    const nimm = inst => {
+      for (const [im, i] of inst) {
         im.getMatrixAt(i, M);
         const d = Math.hypot(M.elements[12] - x, -M.elements[14] - y);
-        if (d < 0.6 && (!best || d < best.d - 1e-3)) best = { d, inst: e.inst };
+        if (d < 0.6 && (!best || d < best.d - 1e-3)) best = { d, inst };
       }
-    if (!best) return null;
+    };
+    for (const e of (window.BAUMREG || new Map()).values()) nimm(e.inst);
+    // (a planted one: the planner draws them, bark and leaves, as instances of its own)
+    if (GPLAN.G3 && GPLAN.G3.group)
+      GPLAN.G3.group.traverse(o => {
+        if (!o.isInstancedMesh || !o.visible) return;
+        const mt = Array.isArray(o.material) ? o.material[0] : o.material;
+        if (mt.alphaTest > 0 || mt.transparent) return;
+        for (let i = 0; i < o.count; i++) nimm([[o, i]]);
+      });
     const S0 = [];
+    if (!best) return S0;
     for (const [im, i] of best.inst) {
       const mt = Array.isArray(im.material) ? im.material[0] : im.material,
         G = im.geometry,
@@ -105,10 +130,24 @@ export const GGKETTE = (() => {
           const t = hp / (hp - hq);
           s.push([W[p] + (W[q] - W[p]) * t, -(W[p + 2] + (W[q + 2] - W[p + 2]) * t)]);
         }
-        if (s.length === 2 && Math.hypot(s[0][0] - x, s[0][1] - y) < 1.1) S0.push(s);
+        if (s.length === 2 && Math.hypot(s[0][0] - x, s[0][1] - y) < weit) S0.push(s);
       }
     }
-    return S0.length ? REIN.scheibe(S0) : null;
+    return S0;
+  }
+  const stamm = (x, y, z) => REIN.scheibe(schnitt(x, y, z));
+  // the boughs one can reach with a ladder: what the tree shows at a few heights, away from its trunk → [{ x, y, z over the origin, r }]
+  function aeste(s, z0) {
+    const A = [];
+    for (const h of [2.15, 2.4, 2.65, 2.95, 3.3, 3.7]) {
+      const S0 = schnitt(s.x, s.y, s.zb + h, 2.4),
+        G = REIN.ringe(S0),
+        m = G.slice().sort((a, b) => b.r - a.r)[0];
+      for (const g of G)
+        if (g !== m && g.r > 0.012 && g.r < 0.09 && Math.hypot(g.c[0] - s.x, g.c[1] - s.y) > 0.45)
+          A.push({ x: g.c[0], y: g.c[1], z: s.zb + h - z0, r: g.r });
+    }
+    return A;
   }
   // the supports as the model has them; a wall that is none there becomes a post on the lawn
   function fein(St, h) {
@@ -122,8 +161,9 @@ export const GGKETTE = (() => {
         return s;
       }
       if (s.art !== 'wand') return s;
-      for (const dz of [0, -0.08, 0.08, -0.16, -0.3, -0.5, -0.8]) {
-        const z = z0 + s.z + dz;
+      // from the eaves downwards: the first upright board or wall one meets there
+      for (let hoch = s.z + 0.05; hoch > 1.65; hoch -= 0.07) {
+        const z = z0 + hoch;
         RC.set(V(s.x + s.n[0] * 1.3, s.y + s.n[1] * 1.3, z), V(-s.n[0], -s.n[1], 0));
         const p = GGWAND.unter(RC, { mass: [0, 0, 0] });
         if (p && Math.hypot(p[0] - s.x, p[1] - s.y) < 0.75) {
@@ -140,20 +180,34 @@ export const GGKETTE = (() => {
     if (!E) return;
     if (E.g) {
       GGSCHEIN.merke(E.g, false);
-      scene.remove(E.g);
+      if (E.g.parent) E.g.parent.remove(E.g);
       GGDINGE.freigeben(E.g);
     }
     DA.delete(id);
     S.n = DA.size;
     markDirty(true);
   }
+  // it hangs in the group of its planned thing, so that it is picked, dragged, hidden and shown with it; its own axes are the site's
+  function haenge(L, g, z) {
+    g.position.set(0, z - L.group.position.y, 0);
+    g.rotation.y = -L.group.rotation.y;
+    L.group.add(g);
+    L.group.updateMatrixWorld(true);
+  }
   function baue(id, L, sig, St) {
     const t0 = performance.now();
     weg(id);
     const O = [L.it.x, L.it.y, boden(L.it.x, L.it.y)],
       o = GBKAT.opts(L.it.typ, L.it.o),
-      { g, LI } = GGDINGE.ausTeilen('kette', REIN.teile(St, o, O));
-    g.position.copy(V(O[0], O[1], O[2]));
+      B = o.kette === 'baum' ? St.filter(s => s.art === 'baum') : [],
+      T = B.length
+        ? REIN.imBaum(
+            B,
+            B.map(s => aeste(s, O[2])),
+            O
+          )
+        : REIN.teile(St, o, O),
+      { g, LI } = GGDINGE.ausTeilen('kette', T);
     g.name = 'gg-kette:' + id;
     g.traverse(m => {
       if (!m.isMesh) return;
@@ -162,9 +216,14 @@ export const GGKETTE = (() => {
       m.userData.gbau = id;
       m.userData.noMerge = true;
     });
-    scene.add(g);
-    g.updateMatrixWorld(true);
-    DA.set(id, { sig, g, LI, St, an: null });
+    haenge(L, g, O[2]);
+    // the spans: their meshes with the line they swing about, in three's axes
+    const sp = [];
+    g.traverse(m => {
+      const a = m.userData.achse;
+      if (a) sp.push([m, new THREE.Vector3(a[0], a[2], -a[1]), +m.userData.teil.slice(8) || 0]);
+    });
+    DA.set(id, { sig, g, LI, St, sp, z: O[2], f: O[0], an: null });
     S.n = DA.size;
     S.bauten++;
     S.ms = +(performance.now() - t0).toFixed(1);
@@ -172,7 +231,8 @@ export const GGKETTE = (() => {
   }
   let neu = true,
     acc = 0;
-  for (const e of ['gbau:geaendert', 'gplan:geaendert', 'phase', 'gbau:entwurf']) KERN.on(e, () => (neu = true));
+  for (const e of ['gbau:geaendert', 'gplan:geaendert', 'gplan:zeitraffer', 'phase', 'gbau:entwurf'])
+    KERN.on(e, () => (neu = true));
   function pruefe() {
     neu = false;
     const da = new Set();
@@ -183,10 +243,15 @@ export const GGKETTE = (() => {
         P = GBFORM.welt(L.it, (o.f && o.f.p) || []);
       if (P.length < 2) continue;
       const St = fein(GBKETTE.stuetzen(P, umfeld(P), { h: o.h }), o.h),
-        sig =
-          o.kette + '|' + St.map(s => s.art + s.x.toFixed(2) + ',' + s.y.toFixed(2) + ',' + s.z.toFixed(2)).join('|');
+        sig = [
+          o.kette,
+          L.it.x,
+          L.it.y,
+          ...St.map(q => q.art + q.x.toFixed(2) + ',' + q.y.toFixed(2) + ',' + q.z.toFixed(2)),
+        ].join('|');
       const E = DA.get(id);
       if (!E || E.sig !== sig) baue(id, L, sig, St);
+      else haenge(L, E.g, E.z); // (the thing was made anew or turned, the string is the same)
     }
     for (const id of [...DA.keys()]) if (!da.has(id)) weg(id);
   }
@@ -204,16 +269,40 @@ export const GGKETTE = (() => {
     if (!n && !DA.size) return;
     if (neu || n !== DA.size) pruefe();
     for (const [id, E] of DA) {
-      const L = GB3D.LIVE.get(id),
-        sicht = !!L && L.group.visible;
-      if (E.g.visible !== sicht) {
-        E.g.visible = sicht;
-        markDirty(true);
-      }
-      schalte(E, (hand ?? GGABEND.an) && !!E.LI && sicht);
+      const L = GB3D.LIVE.get(id);
+      if (L && E.g.parent !== L.group) neu = true;
+      schalte(E, (hand ?? GGABEND.an) && !!E.LI && !!L && L.group.visible);
     }
   }
+  // in the wind: every span to its own beat, only where one stands near enough to see it, thirty times a second at most
+  let uhr = 0,
+    takt = 0;
+  function schwinge(dt) {
+    uhr = (uhr + dt) % 3600;
+    takt += dt;
+    if (takt < 0.033) return;
+    takt = 0;
+    const w = GGTUN.wind();
+    let was = false;
+    for (const E of DA.values()) {
+      if (!E.sp.length || !E.g.parent || !E.g.parent.visible) continue;
+      const nah = E.St.some(
+        s => Math.hypot(s.x - cam.position.x, -s.y - cam.position.z) < 15 && Math.abs(cam.position.y - s.zb) < 12
+      );
+      if (!nah) continue;
+      for (const [m, a, k] of E.sp) {
+        const f = k * 2.1 + E.f;
+        m.quaternion.setFromAxisAngle(
+          a,
+          (0.008 + 0.035 * w) * (Math.sin(uhr * (2.3 + 0.17 * k) + f) + 0.7 * Math.sin(uhr * 0.61 + f * 1.7) + 0.5 * w)
+        );
+      }
+      was = true;
+    }
+    if (was) markDirty(false, true);
+  }
   KERN.tick(dt => {
+    if (DA.size) schwinge(dt);
     acc += dt;
     if (acc < 0.3) return;
     acc = 0;
@@ -236,7 +325,7 @@ export const GGKETTE = (() => {
           name: k.name,
           gruppe: 'Licht',
           bild: (window.GBBILD && GBBILD.url && GBBILD.url('bau', T.id + '-' + k.id)) || skizze(k.id),
-          zeile: `von Punkt zu Punkt · ${String(GBKETTE.ARTEN[k.id].eur).replace('.', ',')} € je m`,
+          zeile: preis(GBKETTE.ARTEN[k.id]),
           text: k.text,
           such: 'Lichterkette Girlande Lampion Laterne Wimpel Fest Party Abend Baum Seil',
           klick: () => Z.starte(T.id, k.o, { b: 0.2, karte: { id: k.id, name: k.name } }),
@@ -246,6 +335,10 @@ export const GGKETTE = (() => {
       return i < 0 ? [...E, ...K] : [...E.slice(0, i), ...K, ...E.slice(i)];
     };
   });
+  const preis = A =>
+    A.stueck
+      ? `${A.stueck} Stück · etwa ${A.stueck * A.eur} €`
+      : `von Punkt zu Punkt · ${A.eur.toFixed(A.eur % 1 ? 2 : 0).replace('.', ',')} € je m`;
   // until its picture is there: a line of lights over a dusky lawn
   function skizze(art) {
     const F =
