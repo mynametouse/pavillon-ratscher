@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { GBBAU } from '../../src/gbau/gb_bau.js';
+import { GBSTAUDEBAU } from '../../src/gbau/gb_staude_bau.js';
 import { INSREIN } from '../../src/tiere/insekten_rein.js';
 
 const { ARTEN, aktiv, klima, lockt, neu, schritt, istFalter, laut, doppler, WELLEN, drin, verstellt } = INSREIN;
@@ -221,6 +222,39 @@ test('every kind has its page in the book: a name, one plain sentence, where and
       assert.ok(typeof A[k] === 'string' && A[k].length > 3, id + '.' + k);
     assert.ok(A.text.length < 130 && /[.!]$/.test(A.text), id + ': ' + A.text);
   }
+});
+
+test('the perennials of the beds: every kind that opens its flowers says where they are, on the plant, and the insects know it by name', () => {
+  // (gbau/gb_staude_bau.js; gb_staude.js hands the flowers of its fine models on as geometry.userData.blueten, under these names)
+  let arten = 0;
+  for (const art of Object.keys(GBSTAUDEBAU.ARTEN)) {
+    let M = null;
+    for (let tag = 105; tag < 270; tag += 15) {
+      const q = GBSTAUDEBAU.modell(art, 0, { tag }, 1);
+      if (q && q.blueten.length > (M ? M.blueten.length : 0)) M = q;
+    }
+    if (!M) continue;
+    arten++;
+    assert.ok(INSREIN.kennt(art), `${art}: no insect knows it (LOCKT in tiere/insekten_rein.js)`);
+    for (const b of M.blueten.slice(0, 24)) {
+      assert.ok(b.r > 0.003 && b.r < 0.08 && Math.abs(Math.hypot(...b.n) - 1) < 1e-6, `${art}: ${JSON.stringify(b)}`);
+      let d = 1e9;
+      for (let i = 0; i < M.n; i++)
+        d = Math.min(d, Math.hypot(M.pos[i * 3] - b.x, M.pos[i * 3 + 1] - b.y, M.pos[i * 3 + 2] - b.z));
+      assert.ok(d < 0.06, `${art}: a flower ${d.toFixed(2)} m off the plant`);
+    }
+  }
+  assert.ok(arten >= 60, `${arten} kinds in flower`);
+  // whoever they come for: bees to lavender and catmint, butterflies to the vervain, the hoverflies to yarrow – the white ones like the others
+  assert.ok(
+    lockt('lavendel', 'biene') > 0.9 &&
+      lockt('eisenkraut', 'pfauenauge') > 0.9 &&
+      lockt('schafgarbe', 'schwebfliege') > 0.9
+  );
+  for (const art of ['salbei', 'aster', 'schafgarbe'])
+    for (const id of ['biene', 'weissling', 'schwebfliege']) assert.equal(lockt(art + '_weiss', id), lockt(art, id));
+  assert.equal(lockt('t_minze', 'biene'), lockt('minze', 'biene'));
+  assert.ok(!INSREIN.kennt('gibt_es_nicht') && lockt('gibt_es_nicht', 'biene') > 0);
 });
 
 test("a plant's picture is looked for where the flowers' own program has it on the sheet, in every layout of it", () => {

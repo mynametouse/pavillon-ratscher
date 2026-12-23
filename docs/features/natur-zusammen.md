@@ -14,7 +14,7 @@ doppelt gibt und was offen ist. Was ein Thema selbst kann, steht in seiner eigen
 | nah | 977e0be | stimmung | 01e2b2b | pfade | f927d7c |
 | klang | 758b12b | innen | 8f4d2d7 | hirnholz | b23e436 |
 
-Dazu neuere Stände von Themen aus V23b: linien d45c391, szenen d734bca, ideen 8ee4aa6, budget e170ded, baeume ae46e41, insekten a4d16f9. Nicht drin: gaeste 7c74e11 (neun Feste, Anreise, Zelte –
+Dazu neuere Stände von Themen aus V23b: linien d45c391, szenen d734bca, ideen 8ee4aa6, budget e170ded, baeume ae46e41, insekten b4d4ac0. Nicht drin: gaeste 7c74e11 (neun Feste, Anreise, Zelte –
 große Neufassung, noch ohne Lauf und ohne nachgezogene Tests), laden ab e463932 (Start wurde langsamer).
 
 ## Wo man es findet
@@ -63,12 +63,14 @@ noch nicht gesehen hat, sieht zuerst dessen sechs und kommt mit „Noch mehr Neu
 - **Jurte:** Die Tragbalken reichen bis unter die äußeren Bodenbalken (bei 4,2 m Durchmesser hingen zwei in der Luft).
 - **Eigenschaften ohne Scrollen:** `last` und `tagebuch` brachten je einen Abschnitt mehr, ein Haus brauchte 836 statt 674 px. „Schnee und Sturm“ ist jetzt eine Zeile wie die anderen, rot mit der
   Zahl der schwachen Stellen; der Satz des Beraters steht darin und nicht noch einmal darüber (in der Liste der Hinweise bleibt er). Im niedrigen Fenster des Laptops (631 px) sind die Kacheln
-  4 px flacher, die Kosten stehen in einer Zeile (die Holzmenge steht unter „Plan & Listen“).
+  4 px flacher, die Kosten stehen in einer Zeile (ohne Holzmenge, die steht unter „Plan & Listen“).
 - **Flechten und Moos** (`nah`) wachsen nicht auf den fertigen Netzen von `haeuser`: Sie lagen auf Teppich, Tisch und Scheiben in Jurte, Teehaus, Sauna und Baumhaus.
 - **Sitze, die mehr können als Ruhen** (Riesenschaukel, Seilbahn): `verweilen` hatte sie übernommen, die Figur war nicht zu sehen und die Tasten taten nichts. Sie sagen jetzt `ruhe: false`.
 - **Zu Fuß mitbauen:** E wird bis 1,7 m vor dem Handgriff angeboten, das Halten brach aber ab 1,3 m ab. Wer dazwischen stand, drückte umsonst. Jetzt zählt der Ort, an dem man drückt.
 - **Traufen nach „Vorher“:** `stimmung` lässt Tropfen dort fallen, wo `klang` sie hört. Dessen Liste der Dächer war bis zu 2,5 s alt, nach „Vorher“ tropfte es von geplanten Dächern nie wieder.
 - **Dunst ohne weite Landschaft:** Der Dunst von `stimmung` nutzte eine Größe, die es nur mit der Landschaft gibt; ohne sie (`?nogeo=1`, Geländedaten nicht geladen) blieb alles bis auf den Himmel leer.
+- **Ernten hinter Glas:** Reifer Salat im Frühbeet ließ sich durch das geschlossene Fenster schneiden, und solange etwas reif war, ging es nicht auf. Jetzt öffnet E erst das Fenster, dann wird geerntet;
+  ins Gewächshaus muss man zum Ernten hinein (`GGNUTZEN.erreicht`). Im Hochbeet kommt weiter erst das Reife, dann das Gießen.
 - **Neue Häuser aus der Bibliothek** beginnen mit „Solide“ (`budget`) und halten Schnee und Sturm; „Einfach“ ist eine Wahl im Abschnitt „Budget“.
 - **Kleines:** Kohlblätter stecken im Spätherbst nicht mehr im Boden; Kräuter auf dem Dach des Rundhauses lassen sich nicht vom Boden aus ernten; die Schritte der
   Helfer klingen nach dem Boden (`KLANG.schrittBei`), Summen und Zirpen hängen am Regler „Natur“; der Hängesitz aus Tuch und der Hängesessel für draußen hatten
@@ -108,12 +110,13 @@ noch nicht gesehen hat, sieht zuerst dessen sechs und kommt mit „Noch mehr Neu
 
 ## Offen
 
-- **Bilder:** `nah` hat die Schalungen verändert, einige ältere Kartenbilder zeigen noch die alten Bretter (ebenso die Hecken). Hängematten-, Bach-, Waldrand- und Familiengarten zeigen auf der Karte ihren
-  Plan, bis Fotos ihrer neuen Fassung da sind. Vier neue Ecken (Kino, Schäferwagen, Boule, Spiel am Bach) warten auf ihre Bilder: nach dem Lauf `natur_szenen:karten=…` in `DA` in `gg/gg_szenen_bild.js`.
+- **Bilder:** `nah` hat die Schalungen verändert, einige ältere Kartenbilder zeigen noch die alten Bretter (ebenso die Hecken). Die Ecken „Kinoabend“ und „Spielplatz am Bach“ zeigen auf der Karte noch eine
+  Zeichnung: Das eine Bild sah die Leinwand von hinten, das andere eine Weide. Bessere Standpunkte stehen in `natur_szenen.py` (`SICHT`), nach dem nächsten `natur_szenen:karten=kino+bachspiel` die
+  Bilder übernehmen und die Kennungen in `DA` in `gg/gg_szenen_bild.js` eintragen.
 - **Jahre:** große Wiesen (`halme`, Material `wiese`) wachsen in der Vorschau nicht mit.
 - **Schrauben im Nahbild** folgen den aufgemalten Brettern. Wo `budget` echte Bretter baut, liegen sie womöglich daneben – ansehen.
 - **Ernte:** Das Kräuterbeet lässt sich noch nicht ernten; die gezogene Möhre in der Hand ist noch das ältere Modell.
 - **Gäste** laufen keine Pfade aus (`GGPFADE.tritt`).
 - **Schnee und Sturm** für runde Dächer: noch keine Rechnung.
-- **Im Browser:** Lauf 51243512770 (Stand abebbe3): 25 von 43 Tests ganz grün, in den übrigen 18 zusammen 22 rote Punkte, alle behoben. Der zweite Lauf prüft diese und was danach dazukam
-  (`viz3/extra/natur-zusammen/tests.txt`).
+- **Im Browser:** Lauf 51243512770 (abebbe3): 25 von 43 Tests ganz grün, 18 mit zusammen 22 roten Punkten. Lauf 51251147805 (c6f827d), 39 Tests: 32 ganz grün. Rot waren drei der 22 noch einmal und
+  sieben neue (Tests, die im ersten Lauf nicht dabei waren, oder Folgen neuer Stände), alle behoben. Der Folgelauf prüft die sieben Tests (`viz3/extra/natur-zusammen/tests.txt`).
