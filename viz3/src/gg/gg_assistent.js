@@ -861,7 +861,7 @@ export const GGASSI = (() => {
         ende();
         return true;
       },
-      { wenn: () => U.an }
+      { wenn: () => U.an, fenster: 'ggassi' }
     );
     // (natur-ordnung: „Was soll es werden?“ stands on the shelf „Bauten“ and explains itself – the window of the „?“ keeps to the gestures)
     // the plan changed under it: the place is read anew before the next look

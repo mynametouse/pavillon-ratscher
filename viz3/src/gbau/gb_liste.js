@@ -12,11 +12,13 @@ import { GBUFER } from './gb_bachufer.js'; // natur-bach
 import { GBLASTBAU } from './gb_last_bau.js'; // natur-last
 import { GBSPASS } from './gb_spass.js'; // natur-spass
 import { hausPreis } from './gb_mehr_haeuser.js'; // natur-haeuser
+import { GBKAUF } from './gb_kauf.js'; // v25-praxis
 export const GBLISTE = (() => {
   const de = (v, n = 1) => v.toFixed(n).replace('.', ',');
   const eur = v => Math.round(v / 10) * 10;
   const PREIS = {
     holz_m3: 560, // construction timber, per m³
+    laerche: 1.6, // v25-praxis: … of larch, rough sawn, against spruce (assumed; planed: 1.9, gb_budget_daten.js)
     bretter_m2: 15, // rough boards 20 mm (sheathing)
     fassade_m2: 26, // cladding boards, larch or spruce, planed
     block_m2: 42, // block planks 28–44 mm
@@ -33,7 +35,7 @@ export const GBLISTE = (() => {
     sauna_m2: 38, // lining, insulation, vapour barrier
     kies_m2: 6,
     stein_m2: 55,
-    kleinteile: 0.08, // screws, brackets, hinges, paint: share of the material
+    kleinteile: 0.08, // screws, brackets, hinges, paint: share of the material (v25-praxis: of what has no line in GBKAUF.ANTEIL)
   };
   const KATS = [
     'Fundament',
@@ -52,6 +54,7 @@ export const GBLISTE = (() => {
     'Material', // echt-bauen baukasten
     'Spiel', // natur-spass
     'Versorgung', // natur-versorgung
+    'Werkstatt', // v25-maschinen
   ];
   // the list of one building: timber rows summed by (kat, bez, q, len), area rows by (kat, bez)
   function rows(B) {
@@ -69,6 +72,7 @@ export const GBLISTE = (() => {
           r = A.get(k) || { kat: e.kat, bez: e.bez, einheit: e.einheit, m2: 0 };
         r.m2 += e.m2;
         if (e.hs) r.hs = 1;
+        if (e.eur) r.eur = e.eur; // v25-maschinen: a machine brings its price along
         A.set(k, r);
       }
     }
@@ -83,7 +87,8 @@ export const GBLISTE = (() => {
   }
   // what one row costs (rough): returns [euro, isTimber]
   function preis(r, o) {
-    if (r.q) return [r.m3 * PREIS.holz_m3 * GBBDAT.balken(o), true]; // natur-budget: an open building's frame of larch
+    // (v25-praxis: what stands in the garden itself is larch or robinia, never spruce – the steps say so, the price has to)
+    if (r.q) return [r.m3 * PREIS.holz_m3 * (r.kat === 'Garten' ? PREIS.laerche : GBBDAT.balken(o)), true]; // natur-budget: an open building's frame of larch
     const nb = GBBDAT.preis(r, o); // natur-budget: the cladding by its wood, base, copper, shutters …
     if (nb) return nb;
     const b = r.bez;
@@ -98,6 +103,7 @@ export const GBLISTE = (() => {
       if (b.startsWith('Betonplatte')) return [r.m2 * 95, false];
       return [r.m2 * (f ? f.eur : 12), false];
     }
+    if (r.kat === 'Innenausbau' && b.startsWith('Ofenrohr')) return [r.m2 * PREIS.ofenrohr_m + 180, false]; // natur-innen: as the sauna's
     if (r.kat === 'Dach') {
       if (b.startsWith('Dachschalung')) return [r.m2 * PREIS.bretter_m2, true];
       if (b.startsWith('Firstabdeckung')) return [r.m2 * 9, false];
@@ -179,6 +185,7 @@ export const GBLISTE = (() => {
     }
     if (r.kat === 'Garten' && GBUFER.preis(r.bez) != null) return [r.m2 * GBUFER.preis(r.bez), false]; // natur-bach
     if (r.kat === 'Versorgung') return [r.m2 * VSPROD.preis(b), false]; // natur-versorgung
+    if (r.kat === 'Werkstatt') return [r.m2 * (r.eur || 0), false]; // v25-maschinen
     if (r.kat === 'Garten') {
       // small things of the garden: [price per unit, is it wood one can saw oneself]
       const P = [
@@ -339,9 +346,11 @@ export const GBLISTE = (() => {
       m3 += r.m3;
       holzEur += preis(r, B.o)[0];
     }
-    let bretter = 0;
+    let bretter = 0,
+      fertig = 0; // v25-maschinen: a machine is bought whole, no screws on top
     for (const r of R.fl) {
       const [e, wood] = preis(r, B.o);
+      if (r.kat === 'Werkstatt') fertig += e;
       if (wood) {
         holzEur += e;
         // boards as timber volume too: 20–27 mm thick
@@ -359,7 +368,7 @@ export const GBLISTE = (() => {
                     : 0.02);
       } else restEur += e;
     }
-    const klein = (holzEur + restEur) * PREIS.kleinteile,
+    const klein = (holzEur + restEur - fertig) * GBKAUF.anteil(B.typ), // v25-praxis: what the steps really ask for (it was 8 % for everything)
       // feat/einrichtung-draussen: a thing on its own in the garden (gbau/gb_katalog.js 'ding') is bought as it is
       ding = (B.innen && B.innen.preis) || 0;
     return {

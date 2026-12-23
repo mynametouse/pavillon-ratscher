@@ -80,6 +80,7 @@ export const GGDATEN = (() => {
     garage: 'schuppen',
     carport: 'schuppen',
     werkstatt: 'schuppen',
+    werkschuppen: 'schuppen', // v25-werkstatt
     waschhaus: 'schuppen',
     gewaechshaus: 'glas',
     orangerie: 'glas',
@@ -384,7 +385,7 @@ export const GGDATEN = (() => {
     {
       id: 'werkstattlampe',
       name: 'Werkstattlampe',
-      text: 'Schwere Hängelampe mit Schutzkorb an der Kette, grün lackiert.',
+      text: 'Schwere Hängelampe mit Schutzkorb an der Kette, grün lackiert; eine Akku-Birne spart das Kabel.',
       kat: 'licht',
       modell: 'hanging_industrial_lamp',
       mass: [0.55, 1.36, 0.55],
@@ -527,6 +528,7 @@ export const GGDATEN = (() => {
     },
     {
       id: 'holzofen',
+      rohr: { at: [0, -0.085], r: 0.05, z: 1.9 }, // natur-innen: its pipe – it goes on through the roof (gbau/gb_innen_raum.js rohr)
       name: 'Kleiner Holzofen',
       text: 'Runder Gussofen auf drei Füßen mit Kochloch – wärmt die Laube und kocht das Teewasser.',
       kat: 'ofen',
@@ -624,6 +626,7 @@ export const GGDATEN = (() => {
     },
     {
       id: 'saunaofen',
+      rohr: { at: [0, -0.2], r: 0.058, z: 1.95 }, // natur-innen
       name: 'Saunaofen mit Steinen',
       text: 'Holzofen aus Stahl auf einer Steinplatte, obenauf der Korb mit Saunasteinen, ringsum ein Schutzgeländer.',
       kat: 'ofen',
@@ -689,7 +692,7 @@ export const GGDATEN = (() => {
     {
       id: 'saunalampe',
       name: 'Saunalampe',
-      text: 'Birne hinter einem halbrunden Schirm aus Holzleisten – blendet nicht.',
+      text: 'Birne hinter einem halbrunden Schirm aus Holzleisten – blendet nicht. Hitzefest, am 12-Volt-Kabel.',
       kat: 'licht',
       bau: 'saunalampe',
       mass: [0.2, 0.28, 0.11],

@@ -425,7 +425,7 @@ export const GBAUFBAU = (() => {
     let vor = { alles: 0, eigen: 0 };
     nums.forEach((ph, i) => {
       const list = B.list.filter(e => e.ph === ph),
-        bis = GBLISTE.summe({ list: B.list.filter(e => e.ph > 0 && e.ph <= ph), o: B.o }),
+        bis = GBLISTE.summe({ typ: B.typ, list: B.list.filter(e => e.ph > 0 && e.ph <= ph), o: B.o }), // (typ, v25-praxis: its share of small things)
         P = {
           n: i + 1,
           ph,
@@ -435,7 +435,7 @@ export const GBAUFBAU = (() => {
           text: '',
           teile: B.parts.filter(p => p.ph === ph).length,
           liste: GBLISTE.rows({ list }),
-          m3: GBLISTE.summe({ list, o: B.o }).m3,
+          m3: GBLISTE.summe({ typ: B.typ, list, o: B.o }).m3,
           kosten: { alles: bis.alles - vor.alles, eigen: bis.eigen - vor.eigen },
           bis: { alles: bis.alles, eigen: bis.eigen, m3: bis.m3 },
         };

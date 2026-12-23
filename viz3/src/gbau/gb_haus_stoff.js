@@ -106,6 +106,36 @@ export const HSTOFF = (() => {
       k: 'zier_blau',
       mach: w => w.pbrMat('linen', { fallback: 0x3e5f8a, color: 0x4a70a4, nrm: 0.6 }),
     }),
+    // v25-drinnen: the floor inside, oiled boards and ones left as they are – honey-coloured: only sun and rain turn wood grey (the same two numbers as the
+    // rooms' other linings, gb_innen_mat.js: no program of their own)
+    diele_oel: () => ({
+      k: 'diele_oel',
+      mach: w =>
+        w.dimIndoor(
+          w.pbrMat('larch', { fallback: 0xb5814f, color: 0xe8c5a2, tile: [1.2, 1.2], nrm: 0.5, rough: 0.6 }),
+          0.9,
+          0.85
+        ),
+    }),
+    // … and the sauna's wood, which years of steam and heat have turned to honey (the lead, 23.12.2026: „Holz darf dort honigfarben und dunkler sein“)
+    saunaholz: () => ({
+      k: 'saunaholz',
+      mach: w =>
+        w.dimIndoor(
+          w.pbrMat('larch', { fallback: 0xb27a42, color: 0xd9a56c, tile: [0.9, 1.8], nrm: 0.7, rough: 0.85 }),
+          0.9,
+          0.85
+        ),
+    }),
+    diele_hell: () => ({
+      k: 'diele_hell',
+      mach: w =>
+        w.dimIndoor(
+          w.pbrMat('larch', { fallback: 0xc3a27a, color: 0xf3dabc, tile: [1.2, 1.2], nrm: 0.6, rough: 0.92 }),
+          0.9,
+          0.85
+        ),
+    }),
     gurt: () => ({ k: 'gurt', mach: w => w.pbrMat('linen', { fallback: 0xb7a27c, color: 0xc2ab80, nrm: 0.8 }) }),
     seil: () => ({ k: 'seil', mach: w => w.P(0xb9a37c, { roughness: 1 }) }),
     // peeled ash poles and laths; the frame round a door

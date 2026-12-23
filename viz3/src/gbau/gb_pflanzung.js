@@ -16,6 +16,8 @@ export const GBPFLANZUNG = (() => {
     clamp = (v, a, b) => max(a, min(b, v));
   // roles: struktur – single plants or threes, seen from everywhere; hoch, mitte, vorn – the drifts by their place between middle and
   // edge; saum – along the edge, over the edging; streu – single light ones through all
+  // (v25-stimmig: more than a quarter of every planting stands in January – grasses, seed heads, evergreens, the canes of the roses –, else a bed is bare soil
+  // for five months)
   const STILE = {
     stauden: {
       struktur: ['chinaschilf', 'reitgras'],
@@ -121,13 +123,32 @@ export const GBPFLANZUNG = (() => {
       streu: ['eisenkraut', 'zierlauch'],
       streuJe: 0.9,
     },
-    // as at grandmother's: hollyhocks, dahlias, peonies, marigolds all together – and enough of them for the vase
+    // v25-stimmig: by the water and where the ground stays wet – iris and sedge like blades, purple spires of loosestrife, day lilies; lady's mantle holds the drops
+    feucht: {
+      struktur: ['t_weiderich', 'chinaschilf'],
+      hoch: ['t_weiderich', 't_iris', 'astilbe'],
+      mitte: ['taglilie', 'astilbe', 't_iris', 't_segge', 'funkie', 'astilbe'],
+      vorn: ['t_segge', 'astilbe', 'frauenmantel', 't_sumpfdotter'],
+      saum: ['t_segge', 'frauenmantel', 't_segge', 't_vergiss', 't_sumpfdotter'],
+      streu: [],
+      streuJe: 0,
+    },
+    // as at grandmother's: hollyhocks, dahlias, peonies, marigolds all together, asters and coneflowers into October – and enough of them for the vase
     bauern: {
       struktur: ['stockrose'],
-      hoch: ['stockrose', 'rittersporn', 'dahlie', 'phlox'],
-      mitte: ['dahlie', 'pfingstrose', 'margerite', 'tuerkenmohn', 'phlox', 'ringelblume'],
-      vorn: ['ringelblume', 'margerite', 'kamille', 'storchschnabel'],
-      saum: ['ringelblume', 'frauenmantel', 'storchschnabel', 'schnittlauch', 'lavendel'],
+      hoch: ['stockrose', 'aster', 'rittersporn', 'dahlie', 'phlox'],
+      mitte: [
+        'dahlie',
+        'sonnenhut_gelb',
+        'pfingstrose',
+        'fetthenne',
+        'margerite',
+        'tuerkenmohn',
+        'phlox',
+        'ringelblume',
+      ],
+      vorn: ['ringelblume', 'lavendel', 'margerite', 'fetthenne', 'kamille'],
+      saum: ['lavendel', 'ringelblume', 'storchschnabel', 'frauenmantel', 'schnittlauch'],
       streu: ['zierlauch'],
       streuJe: 0.4,
     },

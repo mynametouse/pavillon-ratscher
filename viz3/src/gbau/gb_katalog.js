@@ -344,6 +344,7 @@ export const GBKAT = (() => {
         tuer: 'glas',
         fenster: 'keine',
         innen: 'gewaechshaus',
+        klima: 'hand', // (v25-roboter; by hand unless one asks: a greenhouse planned before stays what it was, look and price)
         regen: true,
         fund: 'platten',
       }),
@@ -353,6 +354,21 @@ export const GBKAT = (() => {
         ['groß', 3.2, 4.4],
       ],
       lim: { w: [1.8, 4.5], d: [1.8, 6], h: [1.7, 2.3] },
+      // v25-roboter (pflege/rob_glas.js)
+      wahl: [
+        {
+          k: 'klima',
+          name: 'Lüftung',
+          opt: [
+            {
+              id: 'wachs',
+              name: 'Von selbst',
+              text: 'Wachs im Zylinder drückt die Dachfenster auf, wenn es warm wird. Ohne Strom. Dazu Schattentuch und Umluft.',
+            },
+            { id: 'hand', name: 'Von Hand', text: 'Nur die Tür. An heißen Tagen muss jemand da sein.' },
+          ],
+        },
+      ],
       fest: ['fenster', 'wand', 'deck'],
     },
     {
@@ -1536,7 +1552,7 @@ export const GBKAT = (() => {
     if (o.stand === 'idee' || o.stand === 'geplant' || o.stand === 'gebaut') r.stand = o.stand;
     for (const k of ['farbe', 'deck', 'wand', 'fund', 'tuer', 'fenster'])
       if (!fest.has(k) && OK[k].has(o[k])) r[k] = o[k];
-    if (T.kind === 'haus' || T.id === 'sitzpavillon') {
+    if (T.kind === 'haus' || T.id === 'sitzpavillon' || T.dachwahl) {
       if (!fest.has('dach') && ['sattel', 'pult', 'flach'].includes(o.dach)) r.dach = o.dach;
       if (!fest.has('first') && ['giebel', 'traufe'].includes(o.first)) r.first = o.first;
     }

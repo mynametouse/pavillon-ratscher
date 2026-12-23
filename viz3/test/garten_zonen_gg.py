@@ -69,7 +69,7 @@ with lib.browser() as b:
 
     try:
         lib.boot(pg, port, '?modus=garten&gg=1')
-        E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-gg-zonen-v1')")
+        E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-gg-zonen-v2')")
         settle(10)
         pg.wait_for_function("window.GPLAN && GPLAN.ready", timeout=120000)
         settle(4)
@@ -78,8 +78,9 @@ with lib.browser() as b:
         pg.click('#ggtop [data-gg=werkzeuge]'); settle()
         w = J("(() => { const b = document.querySelector('#ggpop [data-w=zonen]'); return { on: GG.on, b: !!b, text: b ? b.querySelector('b').textContent : '', pressed: b ? b.getAttribute('aria-pressed') : null, chip: !!document.querySelector('#ggwerk [data-w=zonen]'), field: GGZONEN.zustand().sichtbar }; })()")
         pg.keyboard.press('Escape'); settle()
-        ck('the frame is on; the switch „Platz-Finder“ stands in the window „Werkzeuge“, on; nothing shown yet, no chip in the way',
-           w['on'] and w['b'] and w['text'] == 'Platz-Finder' and w['pressed'] == 'true' and not w['chip'] and not w['field'], json.dumps(w))
+        # (v25-menue, lead 23.12.2026: off at first – the ground takes its colours only while something is set, dragged or turned)
+        ck('the frame is on; the switch „Platz-Finder“ stands in the window „Werkzeuge“, off at first; nothing shown yet, no chip in the way',
+           w['on'] and w['b'] and w['text'] == 'Platz-Finder' and w['pressed'] == 'false' and not w['chip'] and not w['field'], json.dumps(w))
 
         # ---- a card of the library arms the sauna: the field, the legend on the right under the bar
         # (since feat/garten-griff a thing armed in the Vogelblick is placed there – this part of the test works in the plan, so it goes there
@@ -118,6 +119,13 @@ with lib.browser() as b:
         pg.mouse.move(p[0], p[1]); steps(2)
         zeiger = Z()['zeiger']
         pg.mouse.down(); pg.mouse.up(); settle()
+        # (v25-menue: set, the colours fade within a second, the legend goes with them; for all the rest the switch is on)
+        E("GG.arm(null)"); settle()
+        for _ in range(12):
+            steps(1); time.sleep(0.15)
+        zf = Z()
+        ck('set and chosen: the colours and their legend are gone after a moment', not zf['sichtbar'] and not zf['legende'] and not zf['bild'] and not zf['an'], json.dumps([zf['sichtbar'], zf['legende'], zf['bild'], zf['grund']]))
+        lib.werkzeug(pg, 'zonen'); settle()
         n = fertig()
         z = Z()
         it = J("GBAU.state.items.map(i => [i.id, i.typ])")
@@ -136,7 +144,7 @@ with lib.browser() as b:
         z = Z()
         pr = 'true' if E("GG.werkzeugAn('zonen')") else 'false'
         ck('a click on the switch: off – the field of the chosen thing goes; the chip says so; remembered',
-           not z['an'] and not z['sichtbar'] and pr == 'false' and json.loads(E("localStorage.getItem('pav-gg-zonen-v1')")) == {'v': 1, 'an': False}, json.dumps([z['an'], pr]))
+           not z['an'] and not z['sichtbar'] and pr == 'false' and json.loads(E("localStorage.getItem('pav-gg-zonen-v2')")) == {'v': 1, 'an': False}, json.dumps([z['an'], pr]))
         lib.werkzeug(pg, 'zonen'); settle()
         chip('true')
         fertig()
@@ -156,7 +164,7 @@ with lib.browser() as b:
         st = J("""(() => { let mesh = 0; GAME.scene.traverse(o => { if (o.name === 'gg-zonen') mesh++; });
           return { gg: !!GG.on, bild: document.querySelectorAll('.gg-zonen-bild').length, leg: document.querySelectorAll('.gg-zonen-leg').length, zeiger: document.querySelectorAll('.gg-zonen-zeiger').length, mesh }; })()""")
         ck('„Beenden“: the mode ends, nothing of the place finder is left', st == {'gg': False, 'bild': 0, 'leg': 0, 'zeiger': 0, 'mesh': 0}, json.dumps(st))
-        E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-gg-zonen-v1')")
+        E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-gg-zonen-v2')")
     except Exception as e:
         ck('the test ran through', False, repr(e)[:400])
     ck.errors(errs)

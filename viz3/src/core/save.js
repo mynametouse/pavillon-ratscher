@@ -312,12 +312,20 @@ window.SAVE = SAVE;
   ); // feat/cockpit (vehicles/cockpit_set.js)
   // garten-zonen: the switch „Platz-Finder“ (gg/gg_zonen.js; the module registers the same key itself)
   K(
-    'pav-gg-zonen-v1',
+    'pav-gg-zonen-v2',
     'Platz-Finder: Schalter',
     'json',
     null,
     v => v === null || (obj(v) && v.v === 1 && typeof v.an === 'boolean')
   ); // garten-zonen
+  // natur-menue: „Nur der Garten“ on foot (gg/gg_nur.js)
+  K(
+    'pav-gg-nur-v1',
+    'Garten gestalten: zu Fuß ohne Menüs',
+    'json',
+    null,
+    v => v === null || (obj(v) && v.v === 1 && typeof v.fuss === 'boolean')
+  );
   // echt-bauen spiel: badges, what was said last, the switches (gg/gg_schau_leben.js registers the same key itself with a closer check)
   K(
     'pav-leben-v1',

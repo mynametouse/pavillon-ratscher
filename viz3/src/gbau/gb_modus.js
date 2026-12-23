@@ -27,6 +27,9 @@ import { GBLAGE } from './gb_lage.js';
 import { GBRAHMEN } from './gb_rahmen.js';
 import { GBFREMD } from './gb_fremd.js'; // v25-haerte
 import { GBREGELN } from './gb_regeln.js';
+import { GBFORM } from './gb_form.js';
+import { GBSPATEN } from './gb_spaten_rein.js'; // v25-sinn
+import { GBSTRAUCHREIN } from './gb_strauch_rein.js'; // v25-sinn
 import { VSKERN } from '../vs/vs_kern.js'; // natur-versorgung
 import { VSWORT } from '../vs/vs_waerme_ort.js'; // natur-waerme
 import { GBLISTE } from './gb_liste.js';
@@ -409,6 +412,23 @@ export const GBAU = (() => {
       site,
       { plants, dinge, last: true } // natur-last: last – with snow and storm
     );
+    // v25-sinn: a footing, a post or a tree over a cable in the ground
+    if (ST.items.some(it => it.typ === 'leitung'))
+      U.warns.push(
+        ...GBSPATEN.pruefe(
+          ST.items.map(it => {
+            const B = it.typ === 'leitung' ? null : built(it);
+            return { ...it, name: B && B.facts.name, P: B && GBREGELN.grundriss(it, B) };
+          }),
+          plants
+        )
+      );
+    // v25-sinn: the shrubs of today that go for it, and when one may dig them out
+    for (const it of ST.items) {
+      const L = window.GBSTRAUCH ? window.GBSTRAUCH.weg(it.id) : [];
+      if (L.length)
+        U.warns.push({ id: it.id, lvl: 'hint', k: 'strauch-heute', ...GBSTRAUCHREIN.hinweis(L, built(it).facts.name) });
+    }
     // what only the terrain knows: water lies level
     for (const it of ST.items) {
       // (garten-wasser V21f: every pond; a brook's pieces lie level too – it runs down in steps)
@@ -473,6 +493,28 @@ export const GBAU = (() => {
         );
     }
   }
+  // v25-maschinen: under a roof (o.spaene) a machine drops its chips on the floor, on the lawn there are none; the duct's floor is level there
+  function spaene() {
+    const M = ST.items.filter(it => {
+      const T = GBKAT.typ(it.typ) || {};
+      return T.masch || T.aufBoden;
+    });
+    if (!M.length) return;
+    const H = ST.items.filter(it => ['haus', 'offen'].includes((GBKAT.typ(it.typ) || {}).kind)),
+      heute = GPLAN.site ? GPLAN.site().buildings : [];
+    for (const it of M) {
+      const da =
+        H.some(h => {
+          const o = GBKAT.opts(h.typ, h.o),
+            q = GBFORM.eigen(h, [[it.x, it.y]])[0];
+          return Math.abs(q[0]) < o.w / 2 && Math.abs(q[1]) < o.d / 2;
+        }) || heute.some(b => GBFORM.drin(b.foot, it.x, it.y));
+      if (!!(it.o && it.o.spaene) === da) continue;
+      it.o = Object.assign({}, it.o);
+      if (da) it.o.spaene = true;
+      else delete it.o.spaene;
+    }
+  }
   function changed(o = {}) {
     for (const id of [...U.built.keys()]) if (!item(id)) U.built.delete(id);
     for (const id of [...U.oeff.keys()]) if (!item(id)) U.oeff.delete(id);
@@ -480,7 +522,8 @@ export const GBAU = (() => {
     anbauten();
     GBSTOSS.setze(ST.items, built); // natur-linien: fences, hedges, walls that meet share a post and leave no gap
     if (window.VSORTE) VSORTE.anlegen(ST.items); // natur-strom: modules drawn over a roof lie down on it, at a wall they hang on it
-    VSWORT.passe(ST.items, GPLAN.site ? GPLAN.site() : null); // natur-waerme: a stove takes floor, roof and chimney from its building
+    VSWORT.passe(ST.items, GPLAN.site ? GPLAN.site() : null, built); // natur-waerme: a stove takes floor, roof and chimney from its building
+    spaene(); // v25-maschinen
     // natur-versorgung: cables and pipes follow their devices, those without an end go
     if (ST.items.some(it => it.typ === 'leitung')) {
       const w = VSKERN.folge(ST.items, GPLAN.site ? GPLAN.site() : null).weg;
@@ -834,7 +877,8 @@ export const GBAU = (() => {
           Math.hypot(fp[1][0] - fp[0][0], fp[1][1] - fp[0][1]),
           Math.hypot(fp[2][0] - fp[1][0], fp[2][1] - fp[1][1])
         );
-      if (!B.facts.klein || (!on && span > B.facts.name.length * 6.2))
+      // (v25-menue: a chosen house likewise – over a small picture of it lay its name, its two sizes and the signs of the distances)
+      if (on ? !B.facts.klein && span > B.facts.name.length * 7 : !B.facts.klein || span > B.facts.name.length * 6.2)
         h += `<text class="gb-lb${on ? ' on' : ''}" x="${c[0].toFixed(1)}" y="${c[1].toFixed(1)}">${esc(B.facts.name)}</text>`;
       if (on) {
         // sizes along two sides, the handle that turns it (natur-wege: a free form shows its own measures – gg/gg_zeichnen.js)
@@ -846,8 +890,9 @@ export const GBAU = (() => {
           ph = pr(hp[0], hp[1], 0.06),
           fr = GB3D.toSite(r, 0, f.hy + f.ver),
           pf = pr(fr[0], fr[1], 0.06);
-        if (!f.form) h += `<text class="gb-dim" x="${p1[0].toFixed(1)}" y="${p1[1].toFixed(1)}">${de(B.o.w)} m</text>`;
-        if (!f.form)
+        const gross = !f.form && span > 44; // (v25-menue: smaller than its own numbers – they stand in the properties)
+        if (gross) h += `<text class="gb-dim" x="${p1[0].toFixed(1)}" y="${p1[1].toFixed(1)}">${de(B.o.w)} m</text>`;
+        if (gross)
           h += `<text class="gb-dim" x="${p2[0].toFixed(1)}" y="${p2[1].toFixed(1)}">${de(B.o.d + f.ver)} m</text>`;
         h += `<line class="gb-hl" x1="${pf[0].toFixed(1)}" y1="${pf[1].toFixed(1)}" x2="${ph[0].toFixed(1)}" y2="${ph[1].toFixed(1)}"/>`;
         h += `<circle class="gb-h" cx="${ph[0].toFixed(1)}" cy="${ph[1].toFixed(1)}" r="9"/><text class="gb-ht" x="${ph[0].toFixed(1)}" y="${(ph[1] + 4).toFixed(1)}">↻</text>`;
@@ -1075,8 +1120,9 @@ export const GBAU = (() => {
     b.hidden = true;
     b.setAttribute('aria-label', 'Garten planen');
     b.innerHTML =
-      '<b class="gb-t">Garten &amp; Pavillon</b>' +
-      '<span class="gb-g" role="group" aria-label="Was planen"><button type="button" data-kat="pavillon" title="Der Pavillon in der Mitte: Bauphasen, Variante, Fassade, Einrichtung">Pavillon</button><button type="button" data-kat="bauten" title="Lauben, Sauna, Gewächshaus, Beete, Rasen, Teich, Hecken …">Bauten</button><button type="button" data-kat="pflanzen" title="Bäume, Sträucher, Obst – der Gartenplaner mit der Pflanzen-Datenbank">Pflanzen</button></span>' +
+      // v25-menue (Falko, 23.12.2026: the large pavilion „existiert noch nicht … nur optional hinzugefügt“): its tab stands last and is called what it is
+      '<b class="gb-t">Garten</b>' +
+      '<span class="gb-g" role="group" aria-label="Was planen"><button type="button" data-kat="bauten" title="Lauben, Sauna, Gewächshaus, Beete, Rasen, Teich, Hecken …">Bauten</button><button type="button" data-kat="pflanzen" title="Bäume, Sträucher, Obst – der Gartenplaner mit der Pflanzen-Datenbank">Pflanzen</button><button type="button" data-kat="pavillon" title="Eine Idee zum Dazunehmen: der große Pavillon mit Bauphasen, Variante, Fassade und Einrichtung">Idee: Pavillon</button></span>' +
       '<span class="gb-g" role="group" aria-label="Ansicht"><button type="button" data-view="plan" title="Draufsicht: setzen, schieben, drehen">Plan</button><button type="button" data-view="3d" title="Von schräg oben ansehen: ziehen dreht, Rad zoomt">Vogelblick</button><button type="button" data-view="walk" title="Durch den Garten gehen und hineinschauen">Zu Fuß</button></span>' +
       '<button type="button" data-gb="undo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig">↶</button>' +
       '<button type="button" class="gb-x" data-gb="exit" title="Planung beenden – das Geplante bleibt im Garten stehen">Beenden</button>';
@@ -1578,6 +1624,8 @@ export const GBAU = (() => {
         : f.klein
           ? `<p class="gb-facts">${de(o.w)} × ${de(o.d)} m · ${de(f.first, 2)} m hoch</p>`
           : `<p class="gb-facts" title="Grundfläche${f.innen ? ', Fläche innen' : ''}, Höhe des Firsts${f.raum ? ', umbauter Raum' : ''}">${de(f.grund)} m²${f.innen ? ' · innen ' + de(f.innen) + ' m²' : ''} · First ${de(f.first, 2)} m${f.raum ? ' · ' + de(f.raum, 0) + ' m³' : ''}</p>`;
+    // v25-maschinen: what it draws, blows, weighs, costs – where the numbers are from stands in the tip
+    if (T.masch) h += `<p class="gb-facts" title="${esc(T.masch.zeile(o).quelle)}">${esc(T.masch.zeile(o).text)}</p>`;
     cut('fakten');
     h += `<p class="gb-pos">${pos(it, dB)}</p>`;
     cut('lage');
@@ -1593,7 +1641,8 @@ export const GBAU = (() => {
     // natur-wege: a free form (a hedge, a fence, a wall): only its height
     if (T.frei && T.lim.h[0] !== T.lim.h[1])
       h += `<div class="gb-row gb-num"><label>Höhe</label><span><input type="number" data-num="h" min="${T.lim.h[0]}" max="${T.lim.h[1]}" step="0.05" value="${o.h}" aria-label="Höhe in Metern"> m</span></div>`;
-    if (T.id !== 'frei' && !T.frei)
+    if (T.id !== 'frei' && !T.frei && !T.masch)
+      // (v25-maschinen: a machine is as large as its choices make it)
       h += `<div class="gb-row gb-num"><label>Maße</label><span><input type="number" data-num="w" min="${T.lim.w[0]}" max="${T.lim.w[1]}" step="0.1" value="${o.w}" aria-label="Breite in Metern"> × <input type="number" data-num="d" min="${T.lim.d[0]}" max="${T.lim.d[1]}" step="0.1" value="${o.d}" aria-label="Tiefe in Metern"> m${T.lim.h[0] === T.lim.h[1] ? '' : `, ${f.klein ? 'Höhe' : 'Wand'} <input type="number" data-num="h" min="${T.lim.h[0]}" max="${T.lim.h[1]}" step="0.05" value="${o.h}" aria-label="${f.klein ? 'Höhe' : 'Wandhöhe'} in Metern"> m`}</span></div>`;
     cut('masse');
     h += `<div class="gb-row"><label>Drehen</label><div class="gb-chips"><button type="button" data-rot="-15" title="15° nach links">↺</button><button type="button" data-rot="15" title="15° nach rechts (R)">↻</button><button type="button" data-rot="90">90°</button><span class="gb-az">${f.flaeche ? '' : (T.kind === 'haus' ? 'Tür' : 'Front') + ' nach ' + GBREGELN.dirName(GBREGELN.frontDeg(it))}</span></div></div>`;
@@ -2152,15 +2201,17 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
         );
     }, 500);
   }
-  function enter() {
+  // v: the view it begins in (the workplace gg/gg_rahmen.js takes the Vogelblick over at once, the old windows begin with the plan)
+  function enter(v = 'plan') {
     makePanel();
     if (U.on) return;
     besuchEnde(); // a visit to the pavilion ends here: planning starts from what stands
     U.on = true;
     U.bar.hidden = false;
     document.body.dataset.gbmodus = '1';
-    setKat(U.kat);
-    view(U.kat === 'pavillon' ? '3d' : 'plan'); // feat/modus: the garden mode begins with the pavilion
+    // v25-menue: never with the pavilion, whatever tab was open the last time (Falko, 23.12.2026: it is only an idea to be added)
+    setKat(U.kat === 'pavillon' ? 'bauten' : U.kat);
+    view(v);
     recheck();
     render();
     const b = $('gbaubtn');
