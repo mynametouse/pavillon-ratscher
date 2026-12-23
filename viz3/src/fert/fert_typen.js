@@ -108,7 +108,7 @@ export const FERTIGUNG = (() => {
     'fert-fraese',
     'Portalfräse mit Werkzeugwechsler',
     'fraes',
-    'Rohling in die Ecke legen, Maße eintippen: plant beide Seiten, zieht die Saftrille, fast die Kante, fräst die Schweizer Kante. Holt sich jeden Fräser selbst.',
+    'Rohling in die Ecke legen, Maße eintippen: plant beide Seiten, zieht die Saftrille, schrägt die Kante an, fräst die Schweizer Kante. Jeden Fräser holt sie sich selbst.',
     {
       masse: () => ({ w: 1.1, d: 1.1, h: 1.6 }),
       frei: () => ({
@@ -175,7 +175,7 @@ export const FERTIGUNG = (() => {
             'Motor, Wechsler und Magazin',
             'Den Wechsler mit dem Motor in die 43-mm-Klemmung setzen und den Hebel schließen. Die hinterste Tischplatte gegen das Magazin tauschen. Kompressor auf 8 bar stellen, die blauen Schläuche einstecken.',
             'Der Wechsler greift einen leeren Halter und lässt ihn wieder los, ohne dass er kippt.',
-            'Den Fräser in der Hand halten, wenn Luft anliegt. Halter immer von unten in den Wechsler führen, ohne Fräser.',
+            'Beim Probieren einen Halter mit Fräser nehmen. Lässt der Wechsler los, liegt die Schneide in der Hand.',
             { minuten: 60, werkzeug: ['Innensechskant'], leute: 1 }
           ),
           s3(
