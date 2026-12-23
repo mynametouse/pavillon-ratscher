@@ -28,8 +28,11 @@ export const GBIDNATUR = X => {
   // what was set since the last look is stamped in; after something was taken away it is read anew
   function umwelt(W) {
     let E = W.E;
-    if (!E || E.st > W.stand.length || E.fl > W.flaechen.length || E.ba > W.baeume.length)
+    if (!E || E.st > W.stand.length || E.fl > W.flaechen.length || E.ba > W.baeume.length) {
       E = W.E = Object.assign(N.umfeld(W.L.site), { st: 0, fl: 0, ba: 0 });
+      // (v27-insel: a garden of islands fills the plot to its border – its ways and places go round the hedge of today)
+      if (W.organ && W.organ.inseln) for (const b of W.L.site.busch || []) E.dazu({ x: b[0], y: b[1], r: 0.32 * b[2] });
+    }
     for (; E.st < W.stand.length; E.st++) E.dazu(W.stand[E.st].poly);
     for (; E.fl < W.flaechen.length; E.fl++) {
       const a = W.flaechen[E.fl];
