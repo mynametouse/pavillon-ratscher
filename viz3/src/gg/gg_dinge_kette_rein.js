@@ -162,8 +162,8 @@ export const GGKETTEREIN = (() => {
           seg: 6,
           kipp,
         });
-        K.kugel('gluehbirne', [p[0], p[1], p[2] - 0.08], 0.03, { s: [1, 1, 1.22], gl: true, seg: [9, 6], kipp });
-        K.hof([p[0], p[1], p[2] - 0.08], 0.3, { stumm: true });
+        K.kugel('birnenglas', [p[0], p[1], p[2] - 0.08], 0.03, { s: [1, 1, 1.22], gl: true, seg: [9, 6], kipp });
+        K.hof([p[0], p[1], p[2] - 0.08], 0.4, { stumm: true, k: 1.25 });
       }
       for (const t of reihe(1.9, 0)) lampe(K, B(t), 0.12, { cd: 3.4, weite: 4.8, gr: 0.5, farbe: 0xffbe70 });
     },
