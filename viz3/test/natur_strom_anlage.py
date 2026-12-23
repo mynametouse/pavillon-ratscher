@@ -13,7 +13,7 @@ ck = lib.Checks('natur_strom_anlage')
 
 with lib.browser() as b:
     errs = []
-    pg = lib.page(b, 1280, 760, errs, tier=os.environ.get('TIER', 'schnell'))
+    pg = lib.page(b, 1120, 640, errs, tier=os.environ.get('TIER', 'schnell'))  # (small: the picture of a night with all lamps needs its memory)
     lib.boot(pg, port, '?gg=1&lage=echt&bauphase=0')
     E = pg.evaluate
     J = lambda js: json.loads(E('JSON.stringify(' + js + ')'))
@@ -51,6 +51,11 @@ with lib.browser() as b:
         w = J(WAND % q['id'])
         ck('the switchboard has a wall at its back, no window behind it', w and w[0] < 0.45 and w[1] > 0, (w, q))
         ck('… outside it stands in its cupboard', q['o'].get('schrank') is True or E("VSTROM.pruefe(GGVS.graph()).every(p => p.lv < 2)"), q['o'])
+    # what grows at the foot of the wall was pulled where the cupboard stands: no leaf in it, and it comes back when the cupboard goes (vs/vs_strom_saum.js)
+    pg.wait_for_function("VSSAUM.S.ms >= 0 && !VSSAUM.wartet", timeout=20000)
+    E("VSSAUM.neu(); 0")
+    SAUM = "VSSAUM.S.weg"
+    n0 = E(SAUM)
     w = J(WAND % dock[0]['id'])
     ck('the dock of the mower stands at a wall, not in the middle of the lawn', w and w[0] < 0.3, (w, dock[0]))
     f = J("(d => d && d.r.c)(GBBEST.dinge().find(d => d.key === 'h:feuerstelle'))")
@@ -104,8 +109,9 @@ with lib.browser() as b:
     ck('put away: nothing is left over the picture', E("VSMESSEN.S.id === 0 && document.getElementById('vsmess').hidden && !document.body.dataset.vsmess && VSFLUSS.stand() === null"))
     ck('no shader program beyond one for the displays', E("GAME.R.info.programs.length") <= prog2 + 2, (prog2, E("GAME.R.info.programs.length")))
     # ---- „Was darf es kosten?“: a level, how far it reaches, what if …, built in with one click ----
-    E("GBAU.state.items.slice().forEach(q => GBAU.remove(q.id)); CLOCK.t = 750; GG.ansicht('vogel'); GGVS.auf(); 0")
+    E("GBAU.state.items.slice().forEach(q => GBAU.remove(q.id)); CLOCK.t = 750; GG.ansicht('vogel'); GGVS.auf(); VSSAUM.neu(); 0")
     steps(4)
+    ck('nettles at the wall made room for the cupboard and are back without it', E(SAUM) == 0 and (n0 > 0 or not any(q['o'].get('schrank') and q['x'] < 4 for q in zen)), (n0, E(SAUM), zen))
     pg.wait_for_function(FERTIG, timeout=60000)
 
     def klick(sel, i=0):
@@ -133,5 +139,21 @@ with lib.browser() as b:
     steps(4)
     lib.shot(pg, OUT, 'anlage')
     E("GGVS.zu(); 0")
+    # ---- at night the lamps along the path light up what stands round them, they obey the switch for all lights, and one taken away leaves no light behind ----
+    E("CLOCK.t = 22 * 60 + 15; 0")
+    steps(6)
+    lib.settle_light(pg)
+    steps(40)
+    LI = "[...VSLEBEN.LAMPE.values()].map(l => l.an && l.licht && GGABEND.L.get(l.rec.key).an)"
+    ck('at night the four lamps burn and light the path', J(LI) == [True] * 4, J(LI))
+    E("GAME.orbit(215, 20, 11, [6, 8, 0.5]); 0")
+    steps(20)
+    lib.shot(pg, OUT, 'nacht')
+    E("GGABEND.alle(false); 0")
+    steps(50)
+    aus = J("[...VSLEBEN.LAMPE.values()].map(l => l.an)")
+    E("GGABEND.alle(null); GBAU.state.items.filter(q => q.typ === 'vs-licht').forEach(q => GBAU.remove(q.id)); 0")
+    steps(6)
+    ck('… off with the switch, and gone with the lamp', aus == [False] * 4 and E("VSLEBEN.LAMPE.size === 0 && ![...GGABEND.L.keys()].some(k => /^vslicht/.test(k))"), aus)
     ck.errors(errs)
 ck.done()
