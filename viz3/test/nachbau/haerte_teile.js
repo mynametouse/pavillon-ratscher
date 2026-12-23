@@ -971,6 +971,39 @@
       zeile('Gute Aufstellung und Rückgängig: ' + H.funde.length + ' Funde');
       H.pruefe('Gute Aufstellung');
     }
+    // ---- a ready garden on its way: „Rückgängig“ stops it and takes nothing else back, and the next card can be clicked at once
+    await H.neuAnfang();
+    {
+      const K = await H.regale('gaerten'),
+        karte = async i => {
+          const c = await H.karteVon(K[i]);
+          H.tu('Garten ' + K[i].name);
+          c.click();
+        };
+      GBAU.add('gartenbank', O[0][0], O[0][1], {});
+      await H.ruhe(2);
+      const v = H.stand();
+      for (const i of [0, 1]) {
+        await karte(i);
+        await H.warte(i ? 400 : 20);
+        const da = H.stand() !== v; // (a fast machine: it stands already, and goes as one step)
+        GG.verlauf.zurueck();
+        await H.warte(2500);
+        gleich(v, H.stand(), `${K[i].name}, ${da ? 'dann' : 'mittendrin'} Rückgängig: der Plan ist ein anderer`);
+      }
+      await karte(2);
+      await H.warte(200);
+      GG.verlauf.zurueck();
+      await karte(3);
+      if (!(await bis(() => H.stand() !== v, 60000)))
+        H.fund('Angehalten, und der nächste Garten kommt nicht', K[3].name);
+      await H.gartenDa(v);
+      GG.verlauf.zurueck();
+      await H.ruhe(3);
+      gleich(v, H.stand(), 'Fertiger Garten, dann Rückgängig: der Plan ist ein anderer');
+      zeile('Fertiger Garten und Rückgängig: ' + H.funde.length + ' Funde');
+      H.pruefe('Fertiger Garten');
+    }
     // ---- herbs are cut from the herb bed, and grow again
     await H.neuAnfang();
     if (window.GGERNTE) {

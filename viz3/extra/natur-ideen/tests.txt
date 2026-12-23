@@ -5,5 +5,4 @@ natur_gaerten:haengematte,bachgarten,waldrandgarten
 natur_gaerten:bienenwiese,familiengarten,tafelgarten
 natur_ideen
 garten_ideen_regal
-garten_gestalt
 stil_umbau
