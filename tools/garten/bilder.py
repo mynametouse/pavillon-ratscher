@@ -55,7 +55,7 @@ MONAT = {'narzisse': 4, 'pfluecksalat': 5, 'erbse': 7, 'lavendel': 7, 'tomate': 
 ENG = {'zucchini': 0.6, 'kuerbis': 0.5}      # set closer in the picture: they are drawn narrower than the room they take in the bed
 
 
-WASSER = {'vs-' + k for k in 'brunnen druck filter tischfilter wassertank erdtank regentank warmwasser dusche spuele toilette zapfstelle regner tropf'.split()}     # natur-wasser
+WASSER = {'vs-' + k for k in 'brunnen druck filter tischfilter wassertank erdtank regentank warmwasser dusche spuele toilette zapfstelle regner tropf kanister'.split()}     # natur-wasser
 
 
 def rezept(e):

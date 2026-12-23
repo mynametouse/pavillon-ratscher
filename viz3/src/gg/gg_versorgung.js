@@ -157,6 +157,7 @@ export const GGVS = (() => {
         `<button type="button" class="gg-vs-k" data-gew="${g}" aria-expanded="${auf}"><span class="gg-vs-i">${ic(g, 17)}</span><b>${name}</b><span class="gg-chip sm ${WORT[A.lv]}">${esc(A.wort)}</span></button>` +
         `<p class="gg-vs-s">${esc(VSSTUFEN.satz(U.J, g, U.N))}</p>` +
         monate(g) +
+        teilHtml(g) + // natur-wasser
         (auf
           ? `<div class="gg-vs-d">${P.length ? P.map(hinweis).join('') : '<p class="gg-note ok"><span>Alles passt zusammen.</span></p>'}${erklaer(g)}</div>`
           : P.some(p => p.lv === 2)
@@ -353,6 +354,33 @@ export const GGVS = (() => {
     GGVSPLAN.zeig({ N: U.N, linie: U.linie });
   }
 
+  // ---------------- what a trade adds to its line (natur-wasser) ----------------
+  // GGVS.teil('wasser', { html(N, nutz, J), klick(button, N, nutz), eingabe(input, N, nutz) }) – its buttons and inputs carry data-vst="wasser"
+  const TEILE = {};
+  const teilHtml = g => (TEILE[g] ? safe(() => TEILE[g].html(U.N, U.nutz, U.J), '') || '' : '');
+  // devices and lines put together elsewhere, in one step of „Rückgängig“: P { dinge, linien, weg: [ids that make room] }
+  function setze(P, name) {
+    if (!P || (!P.dinge.length && !P.linien.length)) return [];
+    lies();
+    const ids = GBAU.mehrere(add => {
+      for (const id of P.weg || []) {
+        const L = GBAU.state.items,
+          i = L.findIndex(q => q.id === id);
+        if (i >= 0) L.splice(i, 1);
+        // its lines go with it
+        for (let k = L.length - 1; k >= 0; k--)
+          if (L[k].typ === 'leitung' && L[k].o && [L[k].o.von, L[k].o.nach].some(e => e && e[0] === id)) L.splice(k, 1);
+      }
+      setzeStufe(add, P);
+    });
+    toast(`„${name}“ steht im Entwurf. Rückgängig mit Strg+Z.`, 3200);
+    if (U.an) rechne();
+    const erst = ids.map(i => GBAU.state.items.find(q => q.id === i)).filter(q => q && q.typ !== 'leitung');
+    if (erst.length) blick(erst);
+    KERN.emit('ggvs:eingebaut', { stufe: name, ids });
+    return ids;
+  }
+
   // ---------------- installing a step ----------------
   function setzeStufe(add, P) {
     const F = GGVSORT.neu(graph()),
@@ -504,6 +532,11 @@ export const GGVS = (() => {
     const t = ev.target,
       hat = k => t.closest(`[data-${k}]`);
     let b;
+    // natur-wasser: what a trade has added
+    if ((b = hat('vst')) && TEILE[b.dataset.vst]) {
+      if (b.tagName !== 'INPUT') safe(() => TEILE[b.dataset.vst].klick(b, U.N, U.nutz));
+      return b.tagName === 'INPUT' ? undefined : zeichne();
+    }
     if ((b = hat('vs')) && b.dataset.vs === 'zu') return zu();
     if ((b = hat('wie'))) {
       U.nutz = VSNUTZ.ok({ wie: b.dataset.wie, leute: U.nutz.leute });
@@ -601,6 +634,14 @@ export const GGVS = (() => {
     (G && G.el && G.el.bib ? G.el.bib : stage.lastChild).after(el);
     U.el = el;
     el.addEventListener('click', klick);
+    // natur-wasser: a slider or a number of a trade's own part; let go: the panel as a whole
+    for (const k of ['input', 'change'])
+      el.addEventListener(k, e => {
+        const T = TEILE[e.target.dataset && e.target.dataset.vst];
+        if (!T || !T.eingabe) return;
+        safe(() => T.eingabe(e.target, U.N, U.nutz, k));
+        if (k === 'change') zeichne();
+      });
     el.addEventListener(
       'toggle',
       e => e.target.classList && e.target.classList.contains('gg-vs-heute') && (U.heuteAuf = e.target.open),
@@ -727,6 +768,8 @@ export const GGVS = (() => {
     auf,
     zu,
     einbauen,
+    setze, // natur-wasser
+    teil: (g, T) => (TEILE[g] = T), // natur-wasser
     verbinde,
     linie,
     rechne,

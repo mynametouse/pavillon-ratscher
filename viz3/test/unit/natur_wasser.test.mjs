@@ -220,3 +220,74 @@ test('words: every choice of every device says something true and readable', () 
   assert.deepEqual(VSWTEXT.laborOk({ eisen: 1.2, nitrat: 'x', ph: 99, boese: 1 }), { eisen: 1.2 });
   assert.equal(VSWTEXT.laborOk(null), null);
 });
+
+import { VSWBUDGET } from '../../src/vs/vs_wasser_budget.js';
+const NU = [{ wie: 'tag', leute: 2 }, { wie: 'wochenende', leute: 2 }, { wie: 'sommer', leute: 3 }, { wie: 'jahr', leute: 6 }];
+test('budget: a ladder without a gap, more money never buys less, the range and the hours', () => {
+  for (const nu of NU) {
+    const L = VSWBUDGET.leiter(nu),
+      St = VSWBUDGET.stufen(nu);
+    assert.ok(nu.wie !== 'tag' || !L.some(s => s.fach === 'dusche'), 'a day visitor buys no shower');
+    // every rung costs something, the levels rise
+    for (let i = 1; i < L.length; i++) assert.ok(VSWBUDGET.stand(i, nu).neu > VSWBUDGET.stand(i - 1, nu).neu, nu.wie + ' ' + L[i].id);
+    for (let g = 1; g < 4; g++) assert.ok(St[g].i > St[g - 1].i && St[g].std > St[g - 1].std, nu.wie + ' level ' + g);
+    assert.ok(St[0].neu > 300 && St[0].neu < 900, 'the simple way is cheap: ' + St[0].neu);
+    let vor = -1;
+    for (let e = 0; e < St[3].neu + 200; e += 170) {
+      const F = VSWBUDGET.fuer(e, nu);
+      assert.ok(F.neu <= e && F.i >= vor && F.von <= F.neu && F.bis >= F.neu, nu.wie + ' ' + e);
+      if (F.naechste) assert.ok(F.naechste.eur > e && F.naechste.plus > 0 && F.naechste.was.length > 5 && /[.!]$/.test(F.naechste.nutzen));
+      vor = F.i;
+    }
+    assert.equal(VSWBUDGET.fuer(1e6, nu).naechste, null);
+    // water runs off somewhere before a sink or a shower on the mains is bought, the laboratory comes before the filter
+    const wo = id => L.findIndex(s => s.id === id);
+    if (nu.wie !== 'tag') assert.ok(wo('labor') < wo('filter') && wo('schilf') < wo('spuele') && wo('schilf') < wo('saeule'));
+  }
+});
+test('budget: what if – the cases are worked out, not claimed', () => {
+  const nu = NU[1],
+    [einfach, solide, hoch, besonders] = VSWBUDGET.stufen(nu),
+    fall = (S, id) => VSWBUDGET.wenn(S, nu).find(w => w.id === id);
+  for (const S of [einfach, solide, hoch, besonders])
+    for (const w of VSWBUDGET.wenn(S, nu)) {
+      assert.ok([w.trink, w.rest, w.warm].every(v => v >= 0 && v <= 1) && w.text.length > 10 && !/undefined|NaN/.test(w.text), w.id);
+      assert.ok(w.lv > 0 || (w.trink > 0.9 && w.rest > 0.9), S.id + ' ' + w.id + ' good without water?');
+    }
+  // canisters need no power and no pump; the filter does; a pump with its own modules runs on
+  assert.ok(fall(einfach, 'strom').trink > 0.95 && fall(solide, 'strom').trink < 0.05 && fall(hoch, 'strom').trink > 0.95);
+  // four guests empty two canisters
+  assert.ok(fall(einfach, 'gaeste').trink < 0.9 && /Kanister/.test(fall(einfach, 'gaeste').text));
+  // the store in the house carries some days, the large tank the week
+  assert.ok(fall(hoch, 'pumpe').durst >= 3 && fall(besonders, 'pumpe').trink > 0.95);
+  // frost: only the pump deep in the well still gives water, a boiler in the open none
+  assert.ok(fall(solide, 'frost').rest < 0.1 && fall(hoch, 'frost').rest > 0.95 && fall(hoch, 'frost').warm < 0.05);
+  assert.ok(/UV/.test(fall(besonders, 'strom').text), 'the lamp needs power');
+  assert.ok(!VSWBUDGET.wenn(einfach, NU[0]).some(w => w.id === 'frost'));
+});
+test('budget: what stands already is not bought twice, a better thing takes the place of the simple one', () => {
+  const nu = NU[1],
+    site = { buildings: [], boundary: [[-30, -30], [30, -30], [30, 30], [-30, 30]] },
+    netz = items => VSKERN.netz(items, site, {}),
+    [einfach, solide] = VSWBUDGET.stufen(nu);
+  const items = [{ id: 1, typ: 'vs-kanister', x: 0, y: 0, az: 0, o: {} }, { id: 2, typ: 'vs-dusche', x: 5, y: 0, az: 0, o: { bauart: 'sack' } }, { id: 3, typ: 'vs-toilette', x: 9, y: 0, az: 0, o: {} }];
+  const S = VSWBUDGET.stand(einfach.i, nu, netz(items));
+  assert.ok(S.dinge.filter(d => d.da).length === 3, 'canisters, bag and a toilet better than asked for');
+  assert.ok(S.neu < einfach.neu && S.eur === einfach.eur);
+  const P = VSWBUDGET.plan(VSWBUDGET.stand(solide.i, nu, netz(items)), netz(items));
+  assert.deepEqual(P.weg, [2], 'the bag goes for the column');
+  assert.ok(P.dinge.some(d => d.typ === 'vs-filter' && d.o.stufen === 'klein') && !P.dinge.some(d => d.typ === 'vs-toilette'));
+  assert.ok(P.linien.some(l => l.netz === 'ab'));
+  for (const d of P.dinge) assert.ok(GBKAT.typ(d.typ) && ['haus', 'waschhaus', 'garten', 'brunnen', 'traufe'].includes(d.wo), d.typ);
+});
+test('canisters: full when somebody comes, gone when they are drunk', () => {
+  const K = new Map([['k', { id: 'k', gewerk: 'wasser', art: 'kanister', w: { l: 40 }, p: [0, 0] }]]),
+    Z = VSWASSER.start({ knoten: K, haus: [], kanten: [] }),
+    e = { id: 'trinken', netz: 'trink', l: 1 },
+    std = (d, da, l) => VSWASSER.rechne(Z, { T: 20, G: 0, regen: 0 }, { lasten: l ? [{ ort: 'x', e, l }] : [], d, m: 6, h: 12, da, stromDa: false, monat: { Tmin: 9 } }).trinkDa;
+  assert.equal(std(0, 0, 5), 0, 'nobody has brought any');
+  assert.equal(std(1, 2, 30), 30);
+  assert.equal(std(2, 2, 30), 10);
+  assert.equal(std(3, 2, 30), 0);
+  assert.equal(std(4, 2, 30), 30, 'fetched anew on the third day');
+});
