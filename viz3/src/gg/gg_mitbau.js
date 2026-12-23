@@ -938,11 +938,12 @@ export const GGMIT = (() => {
       phase(u, 'tun');
       u.warm = true;
       klang(u, artVon(u), u.an, u.teil || u.ids[0]);
-      // the place where one works counts as the place where one began
+      // the place where one works counts as the place where one began – unless one stands further off: E is offered up to 1.7 m from it, and from the grip
+      // itself; then one would have walked away (rMove) in the moment one begins, and nothing would ever happen
       const h = window.PLAY && window.PLAY.hold,
         z0 = u.Z[0].von || u.Z[0],
         w = M.B.zuOrt(z0.x, z0.y);
-      if (h) {
+      if (h && Math.hypot(w[0] - ICH.x, w[1] - ICH.y) < AKT.rMove - 0.2) {
         h.x = w[0];
         h.y = w[1];
       }

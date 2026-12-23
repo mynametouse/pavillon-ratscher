@@ -193,18 +193,22 @@ with lib.browser() as b:
             i = E(f"GGZEICHNEN.neu('{typ}', {json.dumps(P)}, {json.dumps(o)}, {{ b: {b} }})")
             steps(4)
             return i
+        EX = ZX + 3.2  # (further from the open workshop: its outline reached over the first fence, which then rightly ended there)
         stoss = lambda i: J(f"(GBAU.state.items.find(q => q.id === {i}).o.stoss || null)")
-        a = zieh('zaun-frei', [[ZX - 4, ZY], [ZX, ZY + 0.2]], {'zaun': 'lattenzaun', 'h': 1.1})
-        c = zieh('zaun-frei', [[ZX + 0.16, ZY + 0.3], [ZX + 0.7, ZY + 4]], {'zaun': 'lattenzaun', 'h': 1.1})
-        d = zieh('hecke-frei', [[ZX - 4, ZY], [ZX - 4.4, ZY + 4]], {'hecke': 'schnitt', 'h': 1.2}, 0.6)
+        a = zieh('zaun-frei', [[EX - 4, ZY], [EX, ZY + 0.2]], {'zaun': 'lattenzaun', 'h': 1.1})
+        c = zieh('zaun-frei', [[EX + 0.16, ZY + 0.3], [EX + 0.7, ZY + 4]], {'zaun': 'lattenzaun', 'h': 1.1})
+        d = zieh('hecke-frei', [[EX - 4, ZY], [EX - 4.4, ZY + 4]], {'hecke': 'schnitt', 'h': 1.2}, 0.6)
         E("GG.waehle(null)")
         steps(6)
         # against the corner, from outside inwards
-        ecke = E(f"LT.geh({ZX + 1.3}, {ZY - 0.9}, {ZX - 1.1}, {ZY + 1.4})")
+        ecke = E(f"LT.geh({EX + 1.3}, {ZY - 0.9}, {EX - 1.1}, {ZY + 1.4})")
+        # (he slides along the pales then: what counts is that he is still outside)
+        wo = J('[GAME.P.x, GAME.P.y]')
+        durch = wo[0] < EX + 0.1 and wo[1] > ZY + 0.2
         S1, S2 = stoss(c), stoss(a)
-        bild('stoss_ecke', ZX + 1.9, ZY - 2.6, ZX - 0.4, ZY + 0.4, zh=0.6, fov=52)
+        bild('stoss_ecke', EX + 1.9, ZY - 2.6, EX - 0.4, ZY + 0.4, zh=0.6, fov=52)
         ck('two fences that meet share one post, the hedge takes the end of the fence into its leaves; nobody slips through at the corner',
-           bool(S1) and bool((S1.get('a') or {}).get('ohne')) and bool(S2) and (S2.get('a') or {}).get('k') == 'hecke' and ecke < 2.4, json.dumps([S1, S2, ecke]))
+           bool(S1) and bool((S1.get('a') or {}).get('ohne')) and bool(S2) and (S2.get('a') or {}).get('k') == 'hecke' and not durch, json.dumps([S1, S2, ecke, wo]))
         for i in (a, c, d):
             E(f"GBAU.remove({i})")
         steps(4)

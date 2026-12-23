@@ -55,13 +55,13 @@ gemütlich macht“. Im Regal „Ideen“ stehen sie zuerst, Gruppe „Zum Wohlf
 | Garten | Charakter | Was ihn trägt | etwa |
 |---|---|---|---|
 | Abendgarten | Naturgarten | Feuer mit Sesseln, Stammbänken und Sitzmauer, Laternen am Weg, Tisch unter Lichterketten | 6 500 € |
-| Hängemattengarten | Naturgarten | Hängematte am alten Apfelbaum, Lesesessel, hohes Gras, gemähte Wege | 3 400 € |
+| Hängemattengarten | Naturgarten | Hängematte am alten Apfelbaum, Lesesessel, hohes Gras, gemähte Wege | 12 300 € |
 | Duft- und Kräutergarten | Üppiger Bauerngarten | drei runde Beete um eine Bank, Lavendel in Bögen | 15 100 € |
-| Bachgarten | Bach und Waldrand | Teich mit Bank und Hügel, Bank mit Blick aufs Ufer, gemähter Weg zum Wasser | 7 600 € |
+| Bachgarten | Bach und Waldrand | Teich mit Bank und Hügel, Bank mit Blick aufs Ufer, gemähter Weg zum Wasser | 8 400 € |
 | Waldrandgarten | Bach und Waldrand | Bäume, davor Sträucher, davor ein Blumensaum; Bank unter den Kronen | 4 600 € |
-| Bauerngarten mit Rosenbögen | Üppiger Bauerngarten | drei Bögen über dem Hauptweg, Obst in der Wiese, Beeren | 7 900 € |
+| Bauerngarten mit Rosenbögen | Üppiger Bauerngarten | drei Bögen über dem Hauptweg, Obst in der Wiese, Beeren | 8 200 € |
 | Bienenwiese | Naturgarten | Blumenwiese, sanfter Hügel mit Bank, Insektenhaus, Weide und Kornelkirsche | 4 100 € |
-| Familiengarten | Naturgarten | Feuer und Tisch auf der einen, Spielwiese, Schaukel, Sand auf der anderen Seite des Weges | 6 500 € |
+| Familiengarten | Naturgarten | Feuer und Tisch auf der einen, Spielwiese, Schaukel, Sand auf der anderen Seite des Weges | 13 900 € |
 | Sternengarten | Weich und modern | rundes Holzdeck mit zwei Liegen, Gräser, tief stehende Lichter | 11 000 € |
 | Garten für lange Tafeln | Weich und modern | lange Tafel unter Lichterketten, Lehmofen, später das Feuer | 7 700 € |
 
@@ -121,8 +121,9 @@ gemütlich macht“. Im Regal „Ideen“ stehen sie zuerst, Gruppe „Zum Wohlf
 ## Für den Lead
 
 - `modules.txt`: `gbau/gb_ideen_natur2.js` vor `gbau/gb_ideen_natur.js` (steht drin, markiert `natur-ideen`).
-- Fotos auf die Karten: Bilder des Laufs `natur_gaerten` ansehen, dann `node tools/garten/gaerten_karten.mjs --fotos <…/natur_gaerten/karten>`. Acht Gärten haben Fotos aus Lauf
-  51239308933 (Duftgarten: Ausschnitt), Bach- und Waldrandgarten zeigen ihren Plan, bis ihre neuen Varianten im Browser gelaufen sind.
+- Fotos auf die Karten: Bilder des Laufs `natur_gaerten` ansehen, dann `node tools/garten/gaerten_karten.mjs --fotos <…/natur_gaerten/karten>`. Sechs Gärten haben Fotos aus Lauf
+  51239308933; Bach- und Waldrandgarten (neue Varianten), Hängematten- und Familiengarten (jetzt mit Schäferwagen und Baumhaus) zeigen ihren Plan, bis sie im Browser
+  gelaufen sind.
 - Ändert sich der Generator oder eine freie Art, `node tools/garten/gaerten_karten.mjs` laufen lassen (Pläne und Preise der Karten).
 - `modules.txt`: `gb_ideen_gaerten.js`, `gb_ideen_natur3.js`, `gb_ideen_blick.js`, `gg_fertig.js` (stehen drin, markiert `natur-ideen`).
 - Der Stil „modern“ heißt jetzt „Weich und modern“ (gleiche `id`, gespeicherte Entwürfe bleiben gültig).
