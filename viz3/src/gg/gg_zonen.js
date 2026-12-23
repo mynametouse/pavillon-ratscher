@@ -401,7 +401,7 @@ export const GGZONEN = (() => {
           .map(g => g.text)
           .filter(Boolean)
           .join(' · ');
-        h += `<span class="gg-zonen-e"${tip ? ` title="${esc(tip)}"` : ''}><i class="gg-zonen-f lv${e.lv}"></i>${esc(e.text)}</span>`;
+        h += `<span class="gg-zonen-e"${tip ? ` title="${esc(tip)}"` : ''}><i class="gg-zonen-f lv${e.lv}"></i><span>${esc(e.text).replace('Gewässerrand', 'Gewässerrand&shy;')}</span></span>`;
       }
     }
     U.leg.innerHTML = h;
