@@ -53,7 +53,7 @@ export const MODGROSS = (() => {
       S.ton(1.07, () => S.profil(st, 'y', y1, y1 + 0.016, P, { k: 0.005 }));
       S.knauf([b + 0.028, y1 + 0.016, zk], 'y', 0.017);
       for (const s of [-1, 1])
-        S.zyl('zink', [xl + 0.012, y1 + 0.008, zk + s * R * 0.7 - 0.025], 0.008, 0.05, { seg: 8 });
+        S.zyl('zink', [xl + 0.012, y1 + 0.006, zk + s * R * 0.42 - 0.025], 0.008, 0.05, { seg: 8 });
     };
     const D1 = [];
     for (let i = 0; i <= 12; i++) D1.push([xm + (R + 0.03) * cos((i * PI) / 12), zo + (R + 0.03) * sin((i * PI) / 12)]);
@@ -79,6 +79,7 @@ export const MODGROSS = (() => {
     S.kasten('gelb', b + 0.008, b + 0.012, -0.014, 0.022, zg + 0.04, zg + 0.34, { k: 0 });
     S.kasten('gelb', b - 0.014, b + 0.012, 0.018, 0.022, zg + 0.04, zg + 0.34, { k: 0 });
     S.handrad([b + 0.085, -0.02, H - 2 * R + 0.02], 'x', 0.05);
+    S.zyl('blank', [b + 0.02, -0.02, H - 2 * R + 0.02], 0.008, 0.055, { ax: 'x', seg: 8, k: 0 });
     // the wheel on the roof that tightens the blade, a scale in its window
     S.zyl('blank', [xm, y0 + 0.1, H - 0.02], 0.011, 0.03, { seg: 10 });
     S.handrad([xm, y0 + 0.1, H - 0.0], 'z', 0.075, { griff: false });

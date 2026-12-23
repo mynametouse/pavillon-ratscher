@@ -86,7 +86,9 @@ export const MODNEBEN = (() => {
       zg = 0.56;
     geblaese(S, [xg, 0, zg], n === 1 ? 0.15 : 0.19, st, n === 3 ? 3 : n);
     S.kasten('schwarz', xg - 0.12, xg + 0.12, -0.16, 0.12, 0.33, 0.342, { k: 0.002 });
-    for (const x of [xg - 0.1, xg + 0.1]) S.kasten('schwarz', x - 0.015, x + 0.015, -0.02, 0.02, 0.135, 0.33, { k: 0 });
+    // its two posts stand on a plate across the runners
+    S.kasten('schwarz', xg - 0.13, xg + 0.13, -0.215, 0.215, 0.135, 0.143, { k: 0 });
+    for (const x of [xg - 0.1, xg + 0.1]) S.kasten('schwarz', x - 0.015, x + 0.015, -0.02, 0.02, 0.143, 0.33, { k: 0 });
     // the way up and across into the rings
     const zq = 1.02,
       xr = n === 1 ? 0.19 : W - 0.31;
@@ -373,7 +375,7 @@ export const MODNEBEN = (() => {
     S.motor([0, -0.27, zh - 0.1], 'z', 0.072, 0.22, { st: 'blaugrau', welle: 0.02 });
     S.dreh('chrom', [0, 0.105, zh - 0.05], [[0.028, 0], [0.028, -0.06], [0.02, -0.07]].map(p => [p[0], p[1]]).reverse(), { seg: 16 }); // prettier-ignore
     S.los('spindel', () => {
-      S.dreh('stahl', [0, 0.105, zh - 0.2], [[0, 0], [0.012, 0], [0.022, 0.018], [0.027, 0.04], [0.027, 0.074], [0.018, 0.084]], { seg: 16 }); // prettier-ignore
+      S.dreh('stahl', [0, 0.105, zh - 0.2], [[0, 0], [0.012, 0], [0.022, 0.018], [0.027, 0.04], [0.027, 0.074], [0.018, 0.084], [0.018, 0.16]], { seg: 16 }); // prettier-ignore
       S.zyl('klinge', [0, 0.105, zh - 0.31], 0.005, 0.115, { seg: 8 });
       S.zyl('blank', [0.0265, 0.105, zh - 0.15], 0.0035, 0.012, { ax: 'x', seg: 6 });
     });
@@ -388,6 +390,7 @@ export const MODNEBEN = (() => {
     S.bild('auge', [-0.05, 0.2158, zh + 0.205], 0.05, 0.05);
     S.in({ t: [-0.0, 0.18, zh + 0.01] }, () => S.schalter([0, 0.03, 0]));
     // a clear shield before the chuck
+    S.kasten('schwarz', -0.012, 0.012, 0.12, 0.17, zh - 0.088, zh - 0.08, { k: 0 });
     S.dreh('klar', [0, 0.105, zh - 0.19], [[0.06, 0], [0.06, 0.11]], { von: -70, bis: 70, seg: 24, von2: [[0, 1, 0], [-1, 0, 0]] }); // prettier-ignore
     S.teil('Werkstück');
     S.kasten('buche', -0.11, 0.1, 0.02, 0.17, zt + 0.0005, zt + 0.03, { k: 0.002, lang: 'x' });
