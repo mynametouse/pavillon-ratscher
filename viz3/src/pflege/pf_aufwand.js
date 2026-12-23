@@ -47,6 +47,14 @@ export const PFAUF = (() => {
   // the days a month somebody is there, by the use of the garden
   const tageDa = (wer, m) => (VSNUTZ.tage(VSNUTZ.ok({ wie: wer }), m).tage * 30.4) / 30;
 
+  // what is planted: the areas „Jahre“ knows, and the bed a device brings along (the bed's robot of pf_geraete.js, inside its rails)
+  const EIGEN = { 'pf-beetroboter': o => Math.max(1, (+o.w || 3.4) - 0.3) * 1.1 },
+    flaeche = it =>
+      J.flaeche(it) ||
+      (it && EIGEN[it.typ]
+        ? { art: 'gemuese', saat: 'gemuese', m2: EIGEN[it.typ](it.o || {}), len: 3, hoch: 0.5 }
+        : null);
+
   function rechne(ein) {
     const A = new Map(),
       H = ein.heute || {},
@@ -97,7 +105,7 @@ export const PFAUF = (() => {
       const o = it.o || {},
         name = it.name || it.typ,
         T = { id: it.id, was: name },
-        g = J.flaeche(it);
+        g = flaeche(it);
       if (g) {
         let art = g.art,
           k = 1;
@@ -332,6 +340,6 @@ export const PFAUF = (() => {
     }
     return `${Math.round(h)} Stunden`;
   }
-  return { rechne, haus, wort, WOCHEN, tageDa };
+  return { flaeche, rechne, haus, wort, WOCHEN, tageDa };
 })();
 if (typeof window !== 'undefined') window.PFAUF = PFAUF;

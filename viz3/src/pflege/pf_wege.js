@@ -11,7 +11,6 @@
 //   PFWEGE.leiter(E, R, K)       → [{ w, woche, h, preis }] ways one after the other, the cheapest hour first: every step reckoned with those before it
 //   PFWEGE.fuer(leiter, E, K, ziel) → { L: the ways that are enough for ziel hours a week, woche, preis, reicht }
 //   K: pflege/pf_kit.js PFKIT.neu
-import { GPJAHRE as J } from '../gplan/gp_jahre.js';
 import { PFAUF } from './pf_aufwand.js';
 import { PFGERAET } from './pf_geraete.js';
 import { PFORT } from './pf_ort.js';
@@ -363,15 +362,31 @@ export const PFWEGE = (() => {
         zu,
         art: g.art || (g.braucht && g.braucht.includes('strom') ? 'technik' : 'klein'),
         name: g.name,
-        satz: () => g.satz || g.grenze,
-        braucht: g.satz ? g.grenze : '',
+        satz: () => g.satz || SATZ[key] || g.grenze,
+        braucht: g.satz || SATZ[key] ? g.grenze : '',
         preis: () => g.preis,
         wh: () => (typeof g.wh === 'function' ? g.wh({}) : g.wh || 0),
         liter: () => (typeof g.liter === 'function' ? g.liter({}) : g.liter || 0),
         stand: g.stand,
         ops() {
           if (E.items.some(it => [].concat(g.typ).includes(it.typ))) return null;
-          const L = orte(g.ort, E, K);
+          // it brings its own bed: that takes the place of one there is, as long as it was
+          const bett = PFAUF.flaeche({ typ, o: K.ding(typ, g.o || {}).o });
+          if (bett && bett.art === 'gemuese') {
+            const B = E.items
+              .filter(it => /^(gemuese|hochbeet)$/.test(it.typ))
+              .map(it => [Math.abs(PFAUF.flaeche(it).m2 - bett.m2), it])
+              .sort((a, b) => a[0] - b[0])[0];
+            if (!B) return null;
+            const it = B[1],
+              w = Math.max(2.2, Math.min(6, +it.o.w || 3.4));
+            return {
+              weg: [it.id],
+              dazu: [{ typ, x: it.x, y: it.y, az: it.az, o: Object.assign({}, g.o, { w }), statt: true }],
+              x: { n: 1 },
+            };
+          }
+          const L = orte(g.ort, E, K, K.ding(typ, g.o || {}).o);
           return L.length
             ? {
                 dazu: L.map(p => ({ typ, x: p.x, y: p.y, az: p.az, o: Object.assign({}, g.o, p.o), statt: true })),
@@ -383,7 +398,11 @@ export const PFWEGE = (() => {
     }
     return out;
   }
-  function orte(ort, E, K) {
+  // (a sentence for those that do not bring one)
+  const SATZ = {
+    beetroboter: 'Nimmt den Platz eines Beets ein und sät, gießt und hackt dort von morgens bis abends.',
+  };
+  function orte(ort, E, K, o = {}) {
     const beete = E.items.filter(it => /^(gemuese|hochbeet)$/.test(it.typ)),
       glas = E.items.filter(it => it.typ === 'gewaechshaus' || it.typ === 'orangerie');
     if (ort === 'beet') return beete.map(b => ({ x: b.x, y: b.y, az: b.az, o: { w: b.o.w, d: b.o.d } }));
@@ -399,7 +418,7 @@ export const PFWEGE = (() => {
         H = (E.obst || []).concat(T);
       return H.length ? [{ x: H[0][0], y: H[0][1], az: 90, o: {} }] : [];
     }
-    const e = PFORT.ecke(K.raster(), 2.4, 2.4);
+    const e = PFORT.ecke(K.raster(), (+o.w || 2) + 0.4, (+o.d || 2) + 0.4);
     return e ? [{ x: e.x, y: e.y, az: e.az, o: {} }] : [];
   }
 
@@ -412,7 +431,7 @@ export const PFWEGE = (() => {
     let id = items.reduce((m, it) => Math.max(m, it.id || 0), 0) + 1e5;
     for (const d of (O.dazu || []).concat(O.schein || [])) {
       const e = Object.assign({ id: id++, x: d.x, y: d.y, az: d.az, eigen: d.o }, K.ding(d.typ, d.o || {})),
-        f = J.flaeche(e);
+        f = PFAUF.flaeche(e);
       if (heute && f && !d.statt) heute.gras = Math.max(0, heute.gras - f.m2);
       items.push(e);
     }

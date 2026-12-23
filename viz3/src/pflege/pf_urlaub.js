@@ -58,7 +58,7 @@ export const PFURLAUB = (() => {
   function beete(E) {
     const L = [];
     for (const it of E.items || []) {
-      const f = J.flaeche(it);
+      const f = PFAUF.flaeche(it);
       if (it.typ === 'gewaechshaus' || it.typ === 'orangerie')
         L.push({ id: it.id, name: it.name, art: 'glas', m2: f ? f.m2 : 4, x: it.x, y: it.y });
       else if (it.typ === 'hochbeet') L.push({ id: it.id, name: it.name, art: 'hochbeet', m2: f.m2, x: it.x, y: it.y });
