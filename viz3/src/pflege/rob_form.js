@@ -33,6 +33,7 @@ export const ROBFORM = (() => {
       anzeige: [896, 448, 128, 64],
       typ: [896, 512, 128, 48],
       stand: [480, 608, 160, 88],
+      uhr: [640, 608, 64, 92],
       kreise: [704, 560, 320, 64],
       alu: [704, 624, 128, 128],
       holz: [512, 704, 192, 256],
@@ -43,6 +44,7 @@ export const ROBFORM = (() => {
   // plain colours: those of the water devices and a few of our own, 16 px each in the lowest strip: name → [colour, roughness, metal]
   const FARBEN = Object.assign({}, VSWFORM.FARBE, {
       hellgrau: [0xb4b8b4, 0.5, 0.05],
+      dunkel: [0x34352f, 0.62, 0.02],
       schlauch: [0x3f6d8f, 0.35, 0],
       samen: [0x8a6a42, 0.8, 0],
       saat: [0xd9c9a0, 0.8, 0],
@@ -263,7 +265,13 @@ export const ROBFORM = (() => {
         ),
       um = [0];
     for (let i = 0; i < m; i++) um.push(um[i] + hypot(Q[(i + 1) % m][0] - Q[i][0], Q[(i + 1) % m][1] - Q[i][1]));
-    const uv = (r, i) => u0 || uvIn(v.feld, v.lang ? (r.weg / v.lang) % 1 : r.weg / max(weg, 1e-6), um[i] / um[m]);
+    const uv = (r, i) =>
+      u0 ||
+      uvIn(
+        v.feld,
+        v.lang ? 1 - abs(((r.weg / v.lang + ab) % 2) - 1) : r.weg / max(weg, 1e-6),
+        ab > 1 ? 1 - um[i] / um[m] : um[i] / um[m]
+      );
     for (let i = 0; i + 1 < R.length; i++)
       for (let k = 0; k < m; k++) {
         const j = (k + 1) % m,

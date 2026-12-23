@@ -23,6 +23,18 @@ export const ROBPROD = {
     ['Erde, Kompost, Häcksel für das Beet', 45, 'm³'],
     ['Jungpflanzen und Samen für das Beet', 7, 'm²'],
     ['Magnetventil mit Schlauch und Kupplungen', 38, 'Satz'],
+    ['Lärchenbretter und Zinkblech für die Truhe', 95, 'Satz'],
+    ['Filter, Druckminderer und Absperrhahn', 58, 'Satz'],
+    ['Magnetventil 24 V mit Verschraubung', 24, 'Stück'],
+    ['Gießuhr für vier Kreise', 110, 'Stück'],
+    ['Gießuhr für sechs Kreise', 135, 'Stück'],
+    ['Mast aus verzinktem Rohr mit Punktfundament', 38, 'Stück'],
+    ['Wetterfühler für Regen, Wind und Wärme', 145, 'Satz'],
+    ['Funkkasten mit Solarmodul und Akku', 95, 'Stück'],
+    ['Bodenfeuchtefühler mit Kabel', 28, 'Stück'],
+    ['PE-Rohr 16 mm für Mikrosprüher', 0.7, 'm'],
+    ['Filter und Druckminderer für Mikrosprüher', 24, 'Satz'],
+    ['Mikrosprüher mit Stab und Schlauch', 3.2, 'Stück'],
   ],
 };
 if (typeof window !== 'undefined') window.ROBPROD = ROBPROD;

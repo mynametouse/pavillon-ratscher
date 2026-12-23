@@ -6,6 +6,7 @@ import { VSPSTROM } from '../vs/vs_produkte_strom.js';
 import { VSWERK } from '../vs/vs_werk.js';
 import { ROBMAEHER } from '../pflege/rob_maeher.js';
 import { ROBBEET } from '../pflege/rob_beet.js';
+import { ROBWASSER } from '../pflege/rob_wasser.js';
 import { ROBWERK } from '../pflege/rob_werk.js';
 export const PFLEGEDING = (() => {
   const stueck = (K, bez, n = 1, e = 'Stück') => K.fl('Versorgung', bez, n, e);
@@ -92,6 +93,76 @@ export const PFLEGEDING = (() => {
           },
         }
       ),
+      T(
+        'pf-ventile',
+        'Ventilkasten mit Gießuhr',
+        'Eine kleine Truhe zwischen Pumpe und Garten: Filter, Druckminderer und für jeden Gießkreis ein Ventil. Die Uhr öffnet morgens eins nach dem anderen, so reicht der Druck für alle.',
+        [1.19, 0.5, 1.05],
+        {
+          def: { kreise: '6' },
+          lim: { w: [0.95, 1.19], d: [0.5, 0.5], h: [1.05, 1.05] },
+          wahl: [
+            wahl('kreise', 'Kreise', [
+              ['6', 'Sechs Kreise', 'Rasen, Beet, Hecke, Beeren, Töpfe und Haus getrennt.'],
+              ['4', 'Vier Kreise', 'Rasen, Beet, Hecke und Beeren.'],
+            ]),
+          ],
+          vs: {
+            gewerk: 'wasser',
+            art: 'ventile',
+            ok: (o, r) => {
+              r.w = r.kreise === '4' ? 0.95 : 1.19;
+            },
+            anschl: o => [
+              { id: 'w', netz: 'kalt', p: [-o.w / 2 + 0.11, -0.08, 0.05], ein: true },
+              { id: 'aus', netz: 'kalt', p: [0.05, 0.1, 0.05], max: 6 },
+              { id: 'ac', netz: 'ac230', p: [o.w / 2 - 0.16, -0.17, 0.05], ein: true, max: 20 },
+            ],
+            w: () => ({ W: 12 }),
+            bedarf: () => [
+              { id: 'ventile', name: 'Gießuhr und Ventile', netz: 'ac230', W: 12, wh: 45, wann: 'immer', monate: [3, 4, 5, 6, 7, 8, 9] }, // prettier-ignore
+            ],
+          },
+        }
+      ),
+      T(
+        'pf-fuehler',
+        'Fühlermast',
+        'Misst Regen, Wind, Wärme und mit zwei Fühlern, wie feucht die Erde ist. Gießuhr und Mähroboter hören auf ihn: Nach einem Regentag bleibt das Wasser zu und der Mäher zu Hause.',
+        [0.8, 0.8, 1.83],
+        {
+          vs: {
+            gewerk: 'strom',
+            art: 'fuehler',
+            anschl: [],
+            w: () => ({ W: 1 }),
+            bedarf: () => [],
+          },
+        }
+      ),
+      T(
+        'pf-mikro',
+        'Mikrosprüher über dem Beet',
+        'Kleine Drehsprüher auf Stäben legen einen feinen Regen über das Beet. Gut für Salat, Saat und Beeren, die flach wurzeln, und sparsamer als ein großer Sprenger.',
+        [3, 1.2, 0.3],
+        {
+          gr: [
+            ['ein Beet', 3, 1.2],
+            ['langes Beet', 6, 1.2],
+            ['Doppelbeet', 4, 2.4],
+          ],
+          lim: { w: [1, 10], d: [0.8, 4], h: [0.3, 0.3] },
+          vs: {
+            gewerk: 'wasser',
+            art: 'mikro',
+            anschl: o => [{ id: 'w', netz: 'kalt', p: [o.w / 2 - 0.08, o.d / 2 - 0.1, 0.02], ein: true }],
+            w: o => ({ lh: ROBWASSER.koepfe(o).length * 45, bar: 1.5 }),
+            bedarf: o => [
+              { id: 'giessen', name: 'Beet mit Mikrosprühern', netz: 'kalt', l: Math.round(o.w * o.d * 2.6), wann: 'immer', monate: [4, 5, 6, 7, 8] }, // prettier-ignore
+            ],
+          },
+        }
+      ),
     ];
   };
   const klein = {
@@ -114,6 +185,40 @@ export const PFLEGEDING = (() => {
       stueck(K, 'Magnetventil mit Schlauch und Kupplungen', 1, 'Satz');
       B.phasen = phasen(T0);
       return fertig(B, q);
+    },
+    'pf-ventile': (K, T0, o, B) => {
+      const q = ROBWASSER.ventile(K, o),
+        n = o.kreise === '4' ? 4 : 6;
+      K.phase(1);
+      stueck(K, 'Lärchenbretter und Zinkblech für die Truhe', 1, 'Satz');
+      K.phase(2);
+      stueck(K, 'Filter, Druckminderer und Absperrhahn', 1, 'Satz');
+      stueck(K, 'Magnetventil 24 V mit Verschraubung', n);
+      stueck(K, 'Gießuhr für ' + (n > 4 ? 'sechs' : 'vier') + ' Kreise');
+      B.phasen = phasen(T0);
+      return fertig(B, q);
+    },
+    'pf-fuehler': (K, T0, o, B) => {
+      const q = ROBWASSER.mast(K);
+      K.phase(1);
+      stueck(K, 'Mast aus verzinktem Rohr mit Punktfundament');
+      K.phase(2);
+      stueck(K, 'Wetterfühler für Regen, Wind und Wärme', 1, 'Satz');
+      K.phase(3);
+      stueck(K, 'Funkkasten mit Solarmodul und Akku');
+      stueck(K, 'Bodenfeuchtefühler mit Kabel', 2);
+      B.phasen = phasen(T0);
+      return Object.assign(fertig(B, q), { bare: false });
+    },
+    'pf-mikro': (K, T0, o, B) => {
+      const q = ROBWASSER.mikro(K, o);
+      K.phase(1);
+      stueck(K, 'PE-Rohr 16 mm für Mikrosprüher', Math.round((o.w + o.d) * 1.3), 'm');
+      stueck(K, 'Filter und Druckminderer für Mikrosprüher', 1, 'Satz');
+      K.phase(2);
+      stueck(K, 'Mikrosprüher mit Stab und Schlauch', ROBWASSER.koepfe(o).length);
+      B.phasen = phasen(T0);
+      return Object.assign(fertig(B, q), { bare: false });
     },
     'vs-maeher': (K, T0, o, B) => {
       const M = VSPSTROM.MAEHER[o.produkt],

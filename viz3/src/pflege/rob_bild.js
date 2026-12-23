@@ -102,6 +102,15 @@ export const ROBBILD = (() => {
     m.name = 'rob';
     return m;
   };
-  return { fest, bilder, bereit, S };
+  // … with a colour at every corner: soil that gets dark where it is wet (pflege/rob_leben_beet.js)
+  let E = null;
+  const erde = () => {
+    if (E) return E;
+    E = fest();
+    E.vertexColors = true;
+    E.name = 'rob erde';
+    return E;
+  };
+  return { fest, erde, bilder, bereit, S };
 })();
 window.ROBBILD = ROBBILD;

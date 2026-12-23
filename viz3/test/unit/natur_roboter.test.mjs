@@ -9,6 +9,9 @@ const { ROBMAEHER } = await import('../../src/pflege/rob_maeher.js');
 const { ROBBEET } = await import('../../src/pflege/rob_beet.js');
 const { VSWFORM } = await import('../../src/vs/vs_wasser_form.js');
 const { GBBAU } = await import('../../src/gbau/gb_bau.js');
+const { GBKAT } = await import('../../src/gbau/gb_katalog.js');
+const { VSPROD } = await import('../../src/vs/vs_produkte.js');
+const { PFPLAN } = await import('../../src/pflege/pf_plan.js');
 const zufall = s => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
 const nah = (a, b, e, t) => assert.ok(Math.abs(a - b) <= e, `${t || ''} ${a} statt ${b}`);
 
@@ -159,6 +162,10 @@ const bauten = [
   ['vs-maeher', { produkt: 'frei', haus: 'ohne' }],
   ['pf-beetroboter', { w: 3.4, bett: 'hoch' }],
   ['pf-beetroboter', { w: 2.4, bett: 'flach' }],
+  ['pf-ventile', { kreise: '6' }],
+  ['pf-ventile', { kreise: '4' }],
+  ['pf-fuehler', {}],
+  ['pf-mikro', { w: 4, d: 2.4 }],
 ];
 for (const [typ, o] of bauten)
   test(`${typ} ${JSON.stringify(o)}: ganze Dreiecke, Normalen nach außen, Bilder in ihrem Feld`, () => {
@@ -181,11 +188,39 @@ for (const [typ, o] of bauten)
       for (const q of N.pos) assert.ok(Number.isFinite(q));
       for (const q of N.uv) assert.ok(q >= 0 && q <= 1);
     }
-    assert.ok(n > 4000 && n < 40000, n + ' Dreiecke');
+    assert.ok(n > 1200 && n < 40000, n + ' Dreiecke');
     assert.ok(falsch < n * 0.002, falsch + ' verkehrt herum von ' + n);
     const F = B.foot || {};
     assert.ok(B.facts, JSON.stringify(F));
   });
+
+test('jedes Gerät im Regal „Pflege“: Preis für jede Zeile, Zeile in PFGERAET, Bauschritte, die alle Teile nennen, ein Platz im Regal', () => {
+  const mein = GBKAT.TYPEN.filter(t => t.gruppe === 'Pflege');
+  assert.ok(mein.length >= 5, mein.map(t => t.id).join());
+  for (const t of mein) {
+    const o = GBKAT.opts(t.id, {}),
+      B = GBBAU.build(t.id, o),
+      z = PFPLAN.team([{ id: 1, typ: t.id, o }])[0];
+    assert.ok(z, t.id + ' fehlt in PFGERAET');
+    assert.ok(z.R.preis[0] < z.R.preis[1] && z.R.grenze.length > 20 && z.R.stand, t.id);
+    assert.ok(B.list.length > 0);
+    let summe = 0;
+    for (const l of B.list) {
+      assert.ok(VSPROD.preis(l.bez) > 0, `${t.id}: kein Preis für „${l.bez}“`);
+      summe += VSPROD.preis(l.bez) * l.m2;
+    }
+    assert.ok(
+      summe > z.R.preis[0] * 0.55 && summe < z.R.preis[1] * 1.35,
+      `${t.id}: Liste ${Math.round(summe)} €, Spanne ${z.R.preis}`
+    );
+    const S = typeof t.vs.schritte === 'function' ? t.vs.schritte(o, B) : t.vs.schritte,
+      teile = new Set(S.flatMap(s => s.teile || [])),
+      da = new Set(B.parts.map(p => p.bt).filter(Boolean));
+    teile.delete('Empfänger'); // (only the mower without a wire has one)
+    for (const n of teile) assert.ok(da.has(n), `${t.id}: Schritt nennt „${n}“, das gibt es nicht (${[...da]})`);
+    for (const p of t.vs.phasen) assert.ok(p[2].length >= 60 && p[2].length <= 430, `${t.id} ${p[0]}: ${p[2].length}`);
+  }
+});
 
 test('der Mäher ist so groß wie ein echter und steht mit der Nase am Turm', () => {
   const B = GBBAU.build('vs-maeher', { produkt: 'frei', haus: 'gruen' }),

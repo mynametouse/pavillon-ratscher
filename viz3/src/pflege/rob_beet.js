@@ -12,7 +12,8 @@
 import { ROBFORM } from './rob_form.js';
 export const ROBBEET = (() => {
   const { min, max, abs, hypot, sin, cos, PI, sqrt, floor, round } = Math;
-  const WERKZEUG = ['saat', 'brause', 'hacke', 'fuehler'];
+  const WERKZEUG = ['saat', 'brause', 'hacke', 'fuehler'],
+    STRAHL = 0.131; // m the water falls
   // ---------------- the measures ----------------
   function masse(o) {
     const hw = o.w / 2,
@@ -458,7 +459,7 @@ export const ROBBEET = (() => {
         { F } = R,
         c = [G.x, G.y[i], G.z];
       // the plate: grey, three magnets, the holes for water and air, a green ring that says it is a tool
-      F.dreh('anthrazit', [c[0], c[1], c[2] - 0.014], [[0, 0], [0.029, 0], [0.031, 0.002], [0.031, 0.0115], [0.0295, 0.0135], [0, 0.0135]], { seg: 26 }); // prettier-ignore
+      F.dreh('dunkel', [c[0], c[1], c[2] - 0.014], [[0, 0], [0.029, 0], [0.031, 0.002], [0.031, 0.0115], [0.0295, 0.0135], [0, 0.0135]], { seg: 26 }); // prettier-ignore
       F.ring('lack', [c[0], c[1], c[2] - 0.007], 0.0308, 0.0013, { seg: 26 });
       for (const a of [0.5, 2.6, 4.7]) F.dreh('chrom', [c[0] + 0.021 * cos(a), c[1] + 0.021 * sin(a), c[2] - 0.001], [[0, 0], [0.0045, 0], [0.0045, 0.0014], [0, 0.0014]], { seg: 12 }); // prettier-ignore
       const z = c[2] - 0.014;
@@ -599,7 +600,7 @@ export const ROBBEET = (() => {
     F.rohr('edelstahl', [[x - 0.004, y - 0.041, z + 0.05], [x - 0.004, y - 0.041, z + lang - 0.03]], 0.004, { biege: 0, seg: 8 }); // prettier-ignore
     for (const h of [0.044, lang - 0.026]) F.kasten('lack', x - 0.011, x + 0.011, y - 0.05, y + 0.012, z + h - 0.006, z + h + 0.006, 0.003); // prettier-ignore
     // the mount: a dark head with three magnets, water and air come in from the side
-    F.dreh('anthrazit', [x, y, z], [[0, 0], [0.0295, 0], [0.031, 0.0015], [0.031, 0.014], [0.027, 0.02], [0.018, 0.034], [0.016, 0.05], [0, 0.05]], { seg: 26 }); // prettier-ignore
+    F.dreh('dunkel', [x, y, z], [[0, 0], [0.0295, 0], [0.031, 0.0015], [0.031, 0.014], [0.027, 0.02], [0.018, 0.034], [0.016, 0.05], [0, 0.05]], { seg: 26 }); // prettier-ignore
     F.ring('leuchtblau', [x, y, z + 0.0165], 0.0295, 0.0011, { seg: 26 });
     F.dreh('messing', [x + 0.012, y + 0.022, z + 0.024], [[0, 0], [0.0055, 0], [0.0055, 0.008], [0.004, 0.009], [0.004, 0.016], [0, 0.016]], { seg: 10 }); // prettier-ignore
     F.rohr('schlauch', [[x + 0.012, y + 0.022, z + 0.036], [x + 0.014, y + 0.0215, z + 0.09], [x + 0.012, y + 0.0165, z + 0.3], [x + 0.008, y + 0.016, z + lang - 0.06]], 0.0034, { biege: 0.05, seg: 6 }); // prettier-ignore
@@ -637,7 +638,7 @@ export const ROBBEET = (() => {
     F.kasten('hellgrau', xk, xk + 0.068, -0.105, 0.105, z0, z1, 0.008);
     F.kasten('weiss', xk + 0.069, xk + 0.112, -0.107, 0.107, z0 - 0.002, z1 + 0.002, 0.012); // its lid
     for (const s of [-1, 1]) for (const h of [0.02, 0.25]) F.dreh('grau', [xk + 0.1095, s * 0.094, z0 + h], [[0, 0], [0.0055, 0], [0.0055, 0.003], [0, 0.0035]], { ax: 'x', seg: 12 }); // prettier-ignore
-    F.kasten('anthrazit', xk + 0.108, xk + 0.1145, -0.052, 0.052, z0 + 0.158, z0 + 0.222, 0.004);
+    F.kasten('dunkel', xk + 0.108, xk + 0.1145, -0.052, 0.052, z0 + 0.158, z0 + 0.222, 0.004);
     R.tafel({ c: [xk + 0.1152, 0, z0 + 0.19], w: 0.092, h: 0.05, n: [1, 0, 0], feld: 'stand' });
     F.dreh(
       'gelb',
@@ -697,11 +698,12 @@ export const ROBBEET = (() => {
     // what falls from the rose: seen only while it waters
     K.teil('Wasser');
     const W = ROBFORM.kit(K, 'strahl'),
-      [x, y, z] = M.start;
+      [x, y] = M.start,
+      z = M.erde - 0.03; // (it waits in the soil, where nobody sees it)
     for (let q = 0; q < 13; q++) {
       const r = q < 1 ? 0 : q < 5 ? 0.0085 : 0.0172,
         a = q < 5 ? (q * PI) / 2 : (q * PI) / 4 + 0.3;
-      W.put({ art: 'rohr', f: 'hellblau', p: [[x + r * cos(a), y + r * sin(a), z - 0.034], [x + r * 1.5 * cos(a), y + r * 1.5 * sin(a), z - 0.1], [x + r * 1.75 * cos(a), y + r * 1.75 * sin(a), z - 0.165]], r: 0.0011, biege: 0, seg: 4, zu: false }, 'vsw_nass'); // prettier-ignore
+      W.put({ art: 'rohr', f: 'hellblau', p: [[x + r * cos(a), y + r * sin(a), z], [x + r * 1.5 * cos(a), y + r * 1.5 * sin(a), z - 0.066], [x + r * 1.75 * cos(a), y + r * 1.75 * sin(a), z - STRAHL]], r: 0.0011, biege: 0, seg: 4, zu: false }, 'vsw_nass'); // prettier-ignore
     }
     kasten(K, R, M);
     K.col(-M.hw, M.hw, -M.bd, M.bd, 0, M.h + 0.05);

@@ -1,5 +1,5 @@
-# feat/natur-roboter (23.12.2026): devices that mow, water, weed (pflege/rob_*.js, gbau/gb_mehr_pflege.js): pictures of them at work, the supply they come
-# from, their cards for the library (rendered on Actions)
+# feat/natur-roboter (23.12.2026): devices that mow, water, weed (pflege/rob_*.js, gbau/gb_mehr_pflege.js): pictures of them at work, their cards for the
+# library (rendered on Actions)
 natur_roboter:maeher
-natur_strom
+natur_roboter:beet+wasser
 natur_roboter_bilder

@@ -134,7 +134,7 @@ export const ROBMAEHER = (() => {
     // wings over the wheels
     for (const s of [-1, 1])
       R.zug(
-        'anthrazit',
+        'dunkel',
         bogen(12, 158, 14, w => [
           s * SPUR,
           (RAD + 0.0135) * cos((w * PI) / 180),
@@ -149,7 +149,7 @@ export const ROBMAEHER = (() => {
         y = 0.335;
       F.dreh('gummi', [x - 0.017, y - 0.018, 0.043], [[0.012, 0], [0.034, 0], [0.041, 0.006], [0.043, 0.012], [0.043, 0.022], [0.041, 0.028], [0.034, 0.034], [0.012, 0.034]], { ax: 'x', seg: 22 }); // prettier-ignore
       for (const q of [-1, 1]) F.dreh('grau', [x + q * 0.013 - 0.004, y - 0.018, 0.043], [[0, 0], [0.026, 0], [0.026, 0.008], [0, 0.008]], { ax: 'x', seg: 16 }); // prettier-ignore
-      for (const q of [-1, 1]) R.zug('anthrazit', [[x + q * 0.0215, y - 0.018, 0.043], [x + q * 0.021, y, 0.078], [x + q * 0.012, y, 0.094]], ROBFORM.eckig(0.016, 0.005, 0.001), { auf: [q, 0, 0.2], biege: 0.012 }); // prettier-ignore
+      for (const q of [-1, 1]) R.zug('dunkel', [[x + q * 0.0215, y - 0.018, 0.043], [x + q * 0.021, y, 0.078], [x + q * 0.012, y, 0.094]], ROBFORM.eckig(0.016, 0.005, 0.001), { auf: [q, 0, 0.2], biege: 0.012 }); // prettier-ignore
       F.zyl('stahl', [x, y, 0.086], 0.011, 0.03);
       R.schnipsel({ k: 11 + s, n: 9, l: 0.014, orte: [[x, y - 0.018, 0.088, 0, 0, 1, 0.012], [x, y - 0.06, 0.05, 0, -1, 0.2, 0.012]] }); // prettier-ignore
     }
@@ -159,7 +159,7 @@ export const ROBMAEHER = (() => {
       return P ? ROBFORM.kurve(HAUBE.top, y - HAUBE.c[1]) : 0;
     };
     const ys = 0.115;
-    F.dreh('anthrazit', [0, ys, z(ys) - 0.012], [[0, 0.013], [0.05, 0.013], [0.053, 0.0115], [0.054, 0.004]], { seg: 32 }); // prettier-ignore
+    F.dreh('dunkel', [0, ys, z(ys) - 0.012], [[0, 0.013], [0.05, 0.013], [0.053, 0.0115], [0.054, 0.004]], { seg: 32 }); // prettier-ignore
     R.licht('vs_gruen', {
       art: 'ring',
       f: 'leuchtgruen',
@@ -173,11 +173,11 @@ export const ROBMAEHER = (() => {
     R.scheibe({ c: [0, ys, z(ys) + 0.0166], r: 0.031, feld: 'stop', woelb: 0.0012, seg: 26 });
     const yd = 0.02,
       n = [0, -0.06, 1];
-    R.zug('anthrazit', [[0, yd - 0.027, z(yd - 0.027) - 0.002], [0, yd + 0.027, z(yd + 0.027) - 0.002]], ROBFORM.eckig(0.112, 0.009, 0.003), { biege: 0 }); // prettier-ignore
+    R.zug('dunkel', [[0, yd - 0.027, z(yd - 0.027) - 0.002], [0, yd + 0.027, z(yd + 0.027) - 0.002]], ROBFORM.eckig(0.112, 0.009, 0.003), { biege: 0 }); // prettier-ignore
     R.tafel({ c: [0, yd, z(yd) + 0.0031], w: 0.078, h: 0.037, n, auf: [0, 1, 0], feld: 'anzeige' });
     for (const [i, x] of [-0.047, 0.047].entries()) F.zyl(i ? 'gruen' : 'grau', [x, yd, z(yd) + 0.001], 0.005, 0.004);
     // behind: a loop to carry it by, the plate with what it can do, the sign
-    R.zug('anthrazit', [[-0.066, -0.11, 0.176], [-0.066, -0.178, 0.186], [0.066, -0.178, 0.186], [0.066, -0.11, 0.176]], ROBFORM.rund(0.0095, 10), { biege: 0.03 }); // prettier-ignore
+    R.zug('dunkel', [[-0.066, -0.11, 0.176], [-0.066, -0.178, 0.186], [0.066, -0.178, 0.186], [0.066, -0.11, 0.176]], ROBFORM.rund(0.0095, 10), { biege: 0.03 }); // prettier-ignore
     const h = rand(270, 0.128, 0.0012);
     R.tafel({ c: [-0.028, h[1], 0.128], w: 0.066, h: 0.025, n: [0, -1, 0], feld: 'typ' });
     R.tafel({ c: [0.034, h[1], 0.128], w: 0.026, h: 0.026, n: [0, -1, 0], feld: 'warn' });
@@ -205,9 +205,9 @@ export const ROBMAEHER = (() => {
     K.phase(1);
     K.teil('Ladestation');
     // the plate: ribs, the ruts of the wheels, a lip in front, pegs into the lawn
-    F.kasten('anthrazit', -0.235, 0.235, -0.36, 0.3, 0.001, 0.0165, 0.007);
+    F.kasten('dunkel', -0.235, 0.235, -0.36, 0.3, 0.001, 0.0165, 0.007);
     R.tafel({ c: [0, -0.03, 0.017], w: 0.452, h: 0.644, n: [0, 0, 1], auf: [0, 1, 0], feld: 'platte' });
-    R.zug('anthrazit', [[-0.235, 0.3, 0.001], [0.235, 0.3, 0.001]], [[0, 0], [0, 0.0145], [-0.055, 0.002], [-0.055, 0]], { biege: 0 }); // prettier-ignore
+    R.zug('dunkel', [[-0.235, 0.3, 0.001], [0.235, 0.3, 0.001]], [[0, 0], [0, 0.0145], [-0.055, 0.002], [-0.055, 0]], { biege: 0 }); // prettier-ignore
     // two low rails lead it in
     for (const s of [-1, 1])
       R.zug('grau', [[s * 0.118, 0.27, 0.019], [s * 0.125, 0.12, 0.022], [s * 0.125, -0.2, 0.022]], ROBFORM.eckig(0.012, 0.014, 0.004), { biege: 0.2 }); // prettier-ignore
@@ -278,7 +278,8 @@ export const ROBMAEHER = (() => {
     const { F } = R,
       q = HAUS,
       zu = y => q.hint + ((q.vorn - q.hint) * (y - q.y0)) / (q.y1 - q.y0), // the underside of the deck
-      brett = (a, b, br, di, auf) => R.zug('holz', [a, b], ROBFORM.eckig(br, di, 0.0025), { biege: 0, auf, lang: 1.2 });
+      brett = (a, b, br, di, auf) =>
+        R.zug('holz', [a, b], ROBFORM.eckig(br, di, 0.0025), { biege: 0, auf, lang: 1.2, ab: 2 * ROBFORM.wurf(...a) });
     K.phase(3);
     K.teil('Pfosten');
     for (const s of [-1, 1])

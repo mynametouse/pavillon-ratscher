@@ -1,6 +1,8 @@
 # v25-roboter: the garden's helpers at work (pflege/rob_*.js, gbau/gb_mehr_pflege.js) in the garden as Falko sees it today (?lage=echt, phase 0).
 # maeher: the robot mower at its station under the small green roof, on its lanes, the stripes on the lawn from the ground and from above, home when it
 # rains and at dusk, waiting for feet.
+# beet: the bed robot – planted, one picture out of each of its rounds, dark earth where it watered, home in the rain.
+# wasser: the valve box shut and open, its valves, the mast in the wind, micro sprinklers over a vegetable bed, the wet earth under them.
 #   python3 viz3/test/run.py --port 9331 --serve natur_roboter:maeher
 # Pictures in out/natur_roboter/.
 import sys, os, json, time
@@ -167,6 +169,93 @@ with lib.browser() as b:
             E(f"GBAU.remove({i})")
             steps(60)
             ck('taken away: its lawn grows again', E("Object.keys(ROBLEBEN.S.maeher).length") == 0)
+        # ---------------------------------------------------------------- the bed robot ----------------------------------------------------------------
+        if teil('beet'):
+            E("TS.leer(); TS.tag(7, 2, 11)")
+            o = dict(w=3.4, bett='hoch')
+            q = J(f"TS.platz('pf-beetroboter', {json.dumps(o)}, [90, 0, 60, 120], -9, 6, -16, 12, 1, 2)")
+            i = E(f"TS.setz('pf-beetroboter', {json.dumps(o)}, {json.dumps(q)})")
+            steps(10)
+            E("(async () => { await ROBBILD.bereit; return 0; })()")
+            E("(async () => { for (let k = 0; k < 100 && !GBKARTEN.bereit; k++) await new Promise(r => setTimeout(r, 200)); return 0; })()")
+            steps(10)
+            ck('the bed robot stands on free ground', q and q['n'] == 0, q)
+            ck('… its bed is planted', E(f"GB3D.LIVE.get({i}).B.parts.some(p => p.t === 'gruen' && p.liste.length > 20)"))
+            E(f"GAME.P.mode === 'walk' || GG.ansicht('fuss', {{ x: {q['x']}, y: {q['y']} }})")
+            steps(4)
+            E(f"TS.hin({i}, 0.6, 2.4, 0.6, 0)")
+            steps(4)
+            von(i, [2.3, 2.5, 1.75], [0.1, 0, 0.55], '30_beet', 45)
+            kosten(i, 'beet')
+            # its rounds: a picture in the middle of each
+            for was, sek, name, a, z, fov in (
+                ('giessen', 24, '31_giesst', None, None, 45), ('hacken', 21, '32_hackt', None, None, 45),
+                ('messen', 24.5, '33_misst', None, None, 45), ('saeen', 9.6, '34_saat', None, None, 45), ('giessen', 3.3, '35_regal', [-0.75, 0.75, 1.2], [-1.5, 0.05, 0.62], 45)):
+                E(f"ROBBEETLEBEN.runde({i}, '{was}')")
+                E(f"(() => {{ for (let k = 0; k < {int(sek * 20)}; k++) ROBBEETLEBEN.schritt(0.05); return 0; }})()")
+                p = J(f"(q => ({{ x: q.x, y: q.y, z: q.z, tut: q.tut, werk: q.werk }}))(ROBBEETLEBEN.DA.get({i}).q)")
+                if a:
+                    von(i, a, z, name, fov)
+                else:
+                    # on until it is at work
+                    for _ in range(200):
+                        if p['tut']:
+                            break
+                        E(f"ROBBEETLEBEN.schritt(0.05)")
+                        p = J(f"(q => ({{ x: q.x, y: q.y, z: q.z, tut: q.tut, werk: q.werk }}))(ROBBEETLEBEN.DA.get({i}).q)")
+                    E(f"(() => {{ for (let k = 0; k < 16; k++) ROBBEETLEBEN.schritt(0.05); return 0; }})()")
+                    von(i, [p['x'] + 0.55, p['y'] + 0.95, 1.2], [p['x'], p['y'], 0.5], name, fov)
+                print('Runde', was, json.dumps(p), flush=True)
+            E(f"(() => {{ for (let k = 0; k < 2400; k++) ROBBEETLEBEN.schritt(0.05); return 0; }})()")
+            von(i, [0.9, 1.7, 1.65], [0.2, -0.1, 0.45], '36_nass', 50)
+            n = J(f"(T => ({{ nass: T.nass.reduce((a, b) => a + (b > 0.4 ? 1 : 0), 0) / T.nass.length, was: T.was }}))(ROBBEETLEBEN.DA.get({i}))")
+            ck('it has watered: dark earth round the plants, dry between them', 0.05 < n['nass'] < 0.7, n)
+            von(i, [2.75, -1.1, 1.15], [1.5, -0.25, 0.4], '37_kasten', 42)
+            # what it looks like standing in front of it
+            E(f"TS.hin({i}, 0.4, 1.9, 0.2, 0)")
+            von(i, [0.4, 1.9, 1.62], [0.0, 0.0, 0.6], '38_davor', 65)
+            E("PFPLAN.quelle.wetter = () => ({ regen: 1.2, nass: 0.7, temp: 15, hell: 0.3 })")
+            E(f"(() => {{ for (let k = 0; k < 900; k++) ROBBEETLEBEN.schritt(0.05); return 0; }})()")
+            ck('in the rain it waits at its place, nothing in its hand', E(f"(T => !T.q.werk && Math.abs(T.q.x - T.M.start[0]) < 0.01)(ROBBEETLEBEN.DA.get({i}))"), J(f"ROBBEETLEBEN.DA.get({i}).q"))
+            E("PFPLAN.quelle.wetter = () => ({ regen: 0, nass: 0, temp: 21, hell: 0.9 })")
+        # ---------------------------------------------------------------- watering ----------------------------------------------------------------
+        if teil('wasser'):
+            E("TS.leer(); TS.tag(7, 2, 11)")
+            P = {}
+            for typ, o, azs in (('pf-ventile', dict(kreise='6'), [90, 60, 120]), ('gemuese', dict(w=3.4, d=1.4), [90]), ('pf-fuehler', {}, [200])):
+                q = J(f"TS.platz('{typ}', {json.dumps(o)}, {azs}, -9, 6, -16, 12, 1, 2)")
+                P[typ] = (E(f"TS.setz('{typ}', {json.dumps(o)}, {json.dumps(q)})"), q)
+                steps(3)
+            q = P['gemuese'][1]
+            P['pf-mikro'] = (E(f"TS.setz('pf-mikro', {{ w: 3.2, d: 1.2 }}, {json.dumps(q)})"), q)
+            steps(8)
+            E("(async () => { await ROBBILD.bereit; return 0; })()")
+            ck('box, mast and sprinklers stand', all(v[1] and v[1]['n'] == 0 for k, v in P.items()), P)
+            i, q = P['pf-ventile']
+            E(f"GAME.P.mode === 'walk' || GG.ansicht('fuss', {{ x: {q['x']}, y: {q['y']} }})")
+            steps(4)
+            E(f"TS.hin({i}, 0.1, 1.2, 0, 0)")
+            steps(12)
+            von(i, [0.7, 1.75, 1.3], [0, 0, 0.35], '40_truhe_zu', 42)
+            ck('… at the button: its lid', 'Ventilkasten' in (E("TS.taste()") or ''), E("TS.taste()"))
+            E(f"ROBWASSERLEBEN.deckel({i}, true); ROBWASSERLEBEN.probe(20)")
+            steps(50)
+            E(f"TS.hin({i}, 0.1, 1.2, 0, 0)")
+            von(i, [0.45, 1.25, 1.45], [0, 0, 0.42], '41_truhe', 45)
+            von(i, [0.14, 0.52, 0.98], [-0.1, -0.04, 0.36], '42_ventile', 48)
+            kosten(i, 'truhe')
+            i, q = P['pf-fuehler']
+            for name, a, z, fov in (('43_mast', [1.1, 1.9, 1.62], [0, 0, 1.0], 55), ('44_mast_nah', [0.6, 0.9, 1.65], [0, 0.02, 1.5], 45)):
+                von(i, a, z, name, fov)
+            i, q = P['pf-mikro']
+            E(f"TS.hin({i}, 0.3, 2.0, 0, 0)")
+            steps(4)
+            von(i, [1.3, 1.9, 1.4], [0.2, 0, 0.1], '45_mikro_trocken', 50)
+            E("ROBWASSERLEBEN.probe(20)")
+            E("(() => { for (let k = 0; k < 500; k++) ROBWASSERLEBEN.schritt(0.05); return 0; })()")
+            von(i, [1.3, 1.9, 1.4], [0.2, 0, 0.1], '46_mikro', 50)
+            von(i, [0.7, 1.0, 0.7], [0.2, 0, 0.15], '47_mikro_nah', 50)
+            ck('the earth under them is wet', E(f"ROBWASSERLEBEN.DA.get({i}).feucht") > 0.4)
         ck('no errors on the page', not errs, errs[:4])
     except Exception as e:  # noqa: BLE001 – the pictures so far are worth having
         import traceback

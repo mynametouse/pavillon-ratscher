@@ -20,6 +20,7 @@ import { VSPLATZ } from '../vs/vs_strom_platz.js';
 import { PFPLAN } from './pf_plan.js';
 import { ROBMAEHER } from './rob_maeher.js';
 import { ROBPLAN } from './rob_plan.js';
+import { ROBKLANG } from './rob_klang.js';
 export const ROBLEBEN = (() => {
   const S = { maeher: {}, ms: 0, schritte: 0 },
     NAH = 45, // m: farther away nothing moves
@@ -31,7 +32,8 @@ export const ROBLEBEN = (() => {
 
   // ---------------- its lawn ----------------
   const WEGE = /^(weg|kies|platten|mulchweg|trittsteine|platz|hirnplatz|holzsteg|einfahrt)/, // one drives across it, there is nothing to mow
-    RASEN = /^rasen/;
+    RASEN = /^rasen/,
+    BEETE = new Set([5, 7, 8, 9, 10, 12, 13, 14]); // classes of the ground (bewuchs/bw_phaeno.js): pasture, fringe, bank, field, shrubs, beds
   function* sehen(T) {
     const M = GRASS.MOW,
       R = ROBPLAN.raster(M.x0, M.y0, M.nx, M.ny, M.c),
@@ -39,8 +41,10 @@ export const ROBLEBEN = (() => {
       it = T.L.it,
       m2 = GBKAT.opts(it.typ, it.o).produkt === 'frei' ? 500 : 250,
       reich = 6 + Math.sqrt(m2) * 1.5;
-    // what no tyre has any business on: beyond the border, by the brook, gravel (that may be crossed)
-    const n = R.s.length;
+    // what no tyre has any business on: beyond the border, by the brook, among the flowers of a bed; gravel and bare ground may be crossed
+    const n = R.s.length,
+      K = window.BWKARTE && window.BWKARTE.loaded > 0 ? window.BWKARTE : null,
+      beete = [];
     for (let k = 0; k < n; k++) {
       const [x, y] = ROBPLAN.ort(R, k);
       if (
@@ -50,9 +54,14 @@ export const ROBLEBEN = (() => {
         (site.brook && site.brook(x, y) < (site.ditch || 2) + 0.9)
       )
         R.s[k] = 1;
-      else if (!GRASS.rasenAt(x, y)) R.s[k] = 2;
+      else {
+        const c = K ? K.codeAt(x, y) & 31 : 18;
+        if (BEETE.has(c)) beete.push(k);
+        else if (!c || !GRASS.rasenAt(x, y)) R.s[k] = 2;
+      }
       if (k % 400 === 399) yield;
     }
+    for (const k of beete) for (const a of [0, 1, -1, R.nx, -R.nx]) if (k + a >= 0 && k + a < n) R.s[k + a] = 1;
     for (const b of site.buildings) ROBPLAN.sperre(R, b.foot, 0.34);
     for (const q of site.trees) ROBPLAN.kreis(R, q[0], q[1], 0.5);
     yield;
@@ -134,7 +143,7 @@ export const ROBLEBEN = (() => {
     GRASS.robot(
       [
         { z: W.reihe, bis: n, t: CLOCK.t, w: farbe(T, T.tag) },
-        { z: W.reihe, von: n, t: CLOCK.t - 1440, w: farbe(T, T.tag - 1) },
+        { z: W.reihe, von: n, t: Math.max(0, CLOCK.t - 1440), w: farbe(T, T.tag - 1) }, // (before the first day there is no time)
       ],
       CLOCK.t
     );
@@ -163,6 +172,7 @@ export const ROBLEBEN = (() => {
           continue;
         }
         zurueck(T);
+        ROBKLANG.still('rob:' + id);
         DA.delete(id);
         delete S.maeher[id];
       }
@@ -307,7 +317,14 @@ export const ROBLEBEN = (() => {
     let rechnet = false;
     for (const T of DA.values()) {
       // a new day, or the lawn has to be looked at: a little in every picture
-      if (!T.arbeit && !neuAb && (!T.F || T.tag !== tagNr())) T.arbeit = arbeiten(T);
+      // (what grows where is loaded at the start: a moment of patience)
+      if (
+        !T.arbeit &&
+        !neuAb &&
+        (!T.F || T.tag !== tagNr()) &&
+        (t > 25 || !window.BWKARTE || window.BWKARTE.loaded > 0)
+      )
+        T.arbeit = arbeiten(T);
       if (T.arbeit && !rechnet) {
         rechnet = true;
         const t0 = performance.now();
@@ -341,7 +358,10 @@ export const ROBLEBEN = (() => {
           alles(T);
         }
       }
-      if (!zuFuss || Math.hypot(P.x - T.Z.x, P.y - T.Z.y) > NAH || !T.L.group.visible) continue;
+      const weit = Math.hypot(P.x - T.Z.x, P.y - T.Z.y);
+      if (!zuFuss || weit > 14 || T.steht || T.Z.tut === 'laden' || T.Z.wartet > 0.5) ROBKLANG.still('rob:' + T.id);
+      else ROBKLANG.lauf('rob:' + T.id, 'maeher', T.Z.x, T.Z.y, T.Z.wendet ? 0.13 : 0.16, T.Z.wendet ? 0.86 : 1);
+      if (!zuFuss || weit > NAH || !T.L.group.visible) continue;
       const Z = T.Z,
         tut = Z.tut;
       if (T.steht) continue;

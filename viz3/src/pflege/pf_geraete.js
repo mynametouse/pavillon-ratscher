@@ -98,6 +98,49 @@ export const PFGERAET = (() => {
       // small rounds all day long: feeling, watering, chopping, taking pictures
       zeit: { von: 8, bis: 19, hell: 0.5, nass: false, tage: [0, 1, 2, 3, 4, 5, 6], wort: 'arbeitet im Beet' },
     },
+    // v25-roboter (pflege/rob_wasser.js): the clock that opens one circle after the other
+    ventilkasten: {
+      typ: 'pf-ventile',
+      name: 'Ventilkasten mit Gießuhr',
+      tut: ['steuern', 'giessen'],
+      spart: c => ({ giessen: ((c.h && c.h.giessen) || 0) * 0.35 }),
+      wh: 45,
+      liter: 0, // (the circles count for themselves)
+      preis: [330, 700],
+      braucht: ['strom', 'wasser'],
+      grenze: 'Er verteilt das Wasser nur. Was es im Beet verteilt, Tropfrohr oder Sprüher, kommt noch dazu.',
+      stand: 'kaufbar',
+      quelle: 'angenommen',
+      zeit: { immer: false, mon: [4, 10], von: 5, bis: 9, nass: true, tMin: 3, wasser: true, tage: [0, 1, 2, 3, 4, 5, 6], wort: 'öffnet die Kreise nacheinander' }, // prettier-ignore
+    },
+    fuehlermast: {
+      typ: 'pf-fuehler',
+      name: 'Fühlermast',
+      tut: ['messen'],
+      // it waters less often, and the mower is not sent out into the wet
+      spart: c => ({ giessen: ((c.h && c.h.giessen) || 0) * 0.05 }),
+      wh: 0, // (its own small module)
+      liter: 0,
+      preis: [180, 420],
+      braucht: [],
+      grenze: 'Er misst nur. Ohne Gießuhr, die auf ihn hört, spart er nichts.',
+      stand: 'kaufbar',
+      quelle: 'angenommen',
+      zeit: { immer: false, mon: [1, 12], von: 0, bis: 24, tage: [0, 1, 2, 3, 4, 5, 6], wort: 'misst' },
+    },
+    mikrosprueher: {
+      typ: 'pf-mikro',
+      name: 'Mikrosprüher',
+      tut: ['giessen'],
+      spart: c => ({ giessen: teil(c, 'giessen', c.fl ?? (c.o ? c.o.w * c.o.d : 4), 0.9) }),
+      wh: 0,
+      liter: o => Math.round(((o && o.w) || 3) * ((o && o.d) || 1.2) * 2.6),
+      preis: [40, 110],
+      braucht: ['wasser'],
+      grenze: 'Sie machen auch die Blätter nass. Für Tomaten ist das nichts.',
+      stand: 'kaufbar',
+      quelle: 'angenommen',
+    },
   };
   return G;
 })();

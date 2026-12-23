@@ -197,7 +197,7 @@ export const ROBMAL = (() => {
       jahr = korn(u * 23, 3.5, 81) * 0.6 + korn(u * 61, 7.5, 82) * 0.4,
       f = 0.55 * korn(x * 0.035, y * 0.95, 83) + 0.45 * korn(x * 0.014, y * 0.42, 84),
       grau = wolke(x * 0.02, y * 0.03, 86);
-    let c = misch([194, 152, 106], [158, 112, 72], stufe(0.3, 0.75, jahr)).map(v => v * (0.86 + 0.24 * f));
+    let c = misch([192, 162, 126], [156, 122, 90], stufe(0.3, 0.75, jahr)).map(v => v * (0.86 + 0.24 * f));
     c = misch(c, [150, 142, 130], 0.34 * stufe(0.45, 0.8, grau));
     c = misch(c, [92, 58, 36], stufe(0.042, 0.022, kn[0]));
     return [...c, 0.82, 0];
@@ -205,8 +205,8 @@ export const ROBMAL = (() => {
   const alu = (s, t, x, y) => {
     const f = korn(x * 0.02, y * 1.1, 91),
       g = wolke(x * 0.04, y * 0.04, 92),
-      v = 172 + 22 * f - 14 * g;
-    return [v, v + 2, v + 4, 0.34 + 0.16 * g, 0.88];
+      v = 178 + 20 * f - 14 * g;
+    return [v, v + 1, v + 2, 0.42 + 0.16 * g, 0.3];
   };
   const deckel = (s, t, x, y) => {
     // the lid of a valve box in the lawn: green plastic with raised dots, dirt in between
@@ -252,6 +252,11 @@ export const ROBMAL = (() => {
     if (s > 0.1 && s < 0.9 && t > 0.16 && t < 0.3)
       return s < 0.1 + 0.8 * 0.38 ? [122, 196, 236, 0.25, 0] : [44, 62, 74, 0.25, 0];
     return [24, 36, 44, 0.22, 0];
+  };
+  // the clock of the valve box
+  const uhr = (s, t) => {
+    if (min(s, 1 - s, t * 1.4, (1 - t) * 1.4) < 0.07) return [22, 24, 26, 0.3, 0];
+    return t > 0.72 ? [58, 84, 62, 0.24, 0] : [156, 174, 136, 0.2, 0];
   };
   const typ = (s, t) =>
     min(s * 2.6, (1 - s) * 2.6, t, 1 - t) < 0.05 ? [70, 74, 78, 0.5, 0] : [206, 208, 206, 0.42, 0.1];
@@ -301,6 +306,7 @@ export const ROBMAL = (() => {
     anzeige,
     typ,
     stand,
+    uhr,
     kreise,
     alu,
     holz,
@@ -349,6 +355,9 @@ export const ROBMAL = (() => {
     ['anzeige', 0.64, 0.5, 21, '45 mm', '#22301e', 700],
     ['stand', 0.5, 0.74, 21, 'Boden 38 %', '#d8ecf4', 700],
     ['stand', 0.5, 0.47, 14, 'jede Pflanze einzeln', '#9fc4d4', 500],
+    ['uhr', 0.5, 0.82, 13, '05:40', '#e8f0e2', 700],
+    ['uhr', 0.5, 0.52, 14, 'Kreis 2', '#22301e', 700],
+    ['uhr', 0.5, 0.27, 12, '18 min', '#22301e', 500],
     ['typ', 0.5, 0.64, 13, '20 V  ·  24 cm', '#2b2f33', 600],
     ['typ', 0.5, 0.3, 11, 'IPX5  ·  58 dB', '#2b2f33', 500],
     ...['Rasen', 'Beet', 'Hecke', 'Beeren', 'Töpfe', 'Haus'].map((k, i) => [

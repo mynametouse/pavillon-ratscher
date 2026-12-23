@@ -109,6 +109,158 @@ export const ROBWERK = (() => {
       ),
     ],
   };
-  return { 'pf-beetroboter': beetroboter };
+  const ventile = {
+    phasen: [
+      [
+        'Truhe aufstellen',
+        'Truhe',
+        'Eine Truhe aus Lärche steht auf zwei Platten, damit das Holz trocken bleibt. Darunter kommen die Rohre aus dem Boden. Der Deckel fällt nach vorn ab und ist mit Zinkblech belegt.',
+      ],
+      [
+        'Ventile und Uhr',
+        'Ventile',
+        'Erst der Hahn, dann Filter und Druckminderer, dahinter für jeden Kreis ein Ventil. Jedes bekommt sein Schild. Die Uhr öffnet morgens immer nur eins, dann reicht der Druck.',
+      ],
+      [
+        'Deckel',
+        'Deckel',
+        'Der Deckel hängt an zwei Messingbändern. Auf seiner Innenseite steht, welches Ventil wohin führt. Wer in fünf Jahren etwas sucht, freut sich darüber.',
+      ],
+    ],
+    schritte: () => [
+      s(
+        1,
+        'Rohre herführen, Truhe stellen',
+        'Die Rohre der Kreise in einer Reihe aus dem Boden kommen lassen und beschriften. Platten legen, Truhe darüberstellen.',
+        'Jedes Rohr ragt gleich weit heraus und trägt seinen Namen.',
+        'Erst die Truhe bauen und dann graben. Die Rohre kommen immer an der falschen Stelle heraus.',
+        {
+          minuten: 150,
+          leute: 2,
+          werkzeug: ['Spaten', 'Akkuschrauber', 'Wasserwaage'],
+          teile: ['Trittplatte', 'Truhe'],
+        }
+      ),
+      s(
+        2,
+        'Hahn, Filter und Druckminderer setzen',
+        'In dieser Reihenfolge verschrauben, Gewinde mit Dichtfaden. Einmal kräftig spülen, bevor das erste Ventil dranhängt.',
+        'Das Manometer zeigt zwei bis zweieinhalb Bar.',
+        'Den Filter weglassen. Ein Sandkorn reicht, und ein Ventil geht nicht mehr zu.',
+        { minuten: 60, leute: 1, werkzeug: ['Rohrzange', 'Dichtfaden'], teile: ['Filter', 'Kies', 'Verteiler'] }
+      ),
+      s(
+        2,
+        'Ventile und Uhr anschließen',
+        'Ventile nebeneinander setzen, der Pfeil zeigt in Fließrichtung. Alle blauen Drähte zusammen, jeder rote auf seine Klemme an der Uhr.',
+        'Von Hand geöffnet läuft jeder Kreis für sich.',
+        'Zwei Kreise zur gleichen Zeit öffnen. Dann tropft es überall und gießt nirgends.',
+        {
+          minuten: 120,
+          leute: 1,
+          werkzeug: ['Schraubendreher', 'Abisolierzange'],
+          teile: ['Ventil', 'Gießuhr'],
+          sicher:
+            'Die Ventile laufen mit ungefährlichen 24 Volt. Das Netzteil steckt in einer Dose mit Fehlerstromschutz.',
+        }
+      ),
+      s(
+        3,
+        'Deckel anschlagen',
+        'Bänder anschrauben, Blech über die Kanten biegen, Plan der Kreise einkleben.',
+        'Vor dem ersten Frost ist die Truhe leer: Hahn zu, alle Ventile auf, Stopfen am Ende öffnen.',
+        'Das Wasser im Winter stehen lassen. Es sprengt die Ventile.',
+        { minuten: 45, leute: 1, werkzeug: ['Akkuschrauber', 'Blechschere'], teile: ['Deckel'] }
+      ),
+    ],
+  };
+  const fuehler = {
+    phasen: [
+      [
+        'Mast setzen',
+        'Mast',
+        'Ein verzinktes Rohr in einem kleinen Fundament, frei im Garten und nicht im Schatten eines Hauses. Je freier er steht, desto ehrlicher misst er Wind und Regen.',
+      ],
+      [
+        'Fühler anbringen',
+        'Fühler',
+        'Oben drehen sich die Schalen im Wind, gegenüber zeigt die Fahne, woher er kommt. Darunter sitzen der Regenmesser und ein weißer Turm aus Lamellen, in dem es immer schattig ist.',
+      ],
+      [
+        'Funk und Boden',
+        'Boden',
+        'Ein Kasten mit kleinem Solarmodul schickt die Werte an die Gießuhr. Zwei Fühler stecken in der Erde, dort, wo die Wurzeln sind.',
+      ],
+    ],
+    schritte: () => [
+      s(
+        1,
+        'Mast betonieren',
+        'Ein Loch von vierzig Zentimetern graben, Rohr senkrecht einbetonieren und zwei Tage in Ruhe lassen.',
+        'Der Mast steht mindestens drei Meter von Wand und Baum.',
+        'Ihn unter die Dachtraufe stellen. Dann misst er den Regen vom Dach.',
+        { minuten: 60, leute: 1, werkzeug: ['Spaten', 'Wasserwaage'], teile: ['Mast'] }
+      ),
+      s(
+        2,
+        'Fühler anschrauben',
+        'Windmesser und Fahne nach oben, die Fahne nach Norden ausrichten. Regenmesser genau waagerecht, der Lamellenturm auf anderthalb Meter Höhe.',
+        'Die Schalen drehen sich schon bei einem Hauch.',
+        'Den Regenmesser schief anbringen. Er zählt dann zu wenig.',
+        {
+          minuten: 45,
+          leute: 1,
+          werkzeug: ['Maulschlüssel', 'Kompass'],
+          teile: ['Windmesser', 'Regenmesser', 'Strahlenschutz'],
+        }
+      ),
+      s(
+        3,
+        'Funkkasten und Bodenfühler',
+        'Das Solarmodul nach Süden drehen, Kasten anschrauben, Fühler in feuchte Erde stecken und andrücken.',
+        'Um die Fühler ist kein Hohlraum, sonst messen sie Luft.',
+        'Sie neben ein Tropfrohr stecken. Dort ist es immer nass, und der Rest vertrocknet.',
+        {
+          minuten: 40,
+          leute: 1,
+          werkzeug: ['Maulschlüssel', 'Pflanzholz'],
+          teile: ['Funkkasten', 'Solarmodul', 'Bodenfühler'],
+        }
+      ),
+    ],
+  };
+  const mikro = {
+    phasen: [
+      [
+        'Leitung legen',
+        'Leitung',
+        'Ein schwarzes Rohr von sechzehn Millimetern liegt zwischen den Reihen, vorn sitzen Filter und Druckminderer. Haken halten es am Boden, damit keine Hacke daran hängen bleibt.',
+      ],
+      [
+        'Sprüher setzen',
+        'Sprüher',
+        'Alle gut einen Meter steckt ein Stab mit einem kleinen Drehkopf im Beet. Ihre Kreise überlappen zur Hälfte, so bekommt jede Stelle gleich viel.',
+      ],
+    ],
+    schritte: () => [
+      s(
+        1,
+        'Rohr auslegen',
+        'Das Rohr eine Stunde in die Sonne legen, dann lässt es sich glatt auslegen. Mit Haken feststecken, das Ende umknicken und klemmen.',
+        'Vorn sitzt der Filter vor dem Druckminderer.',
+        'Bei Kälte verlegen. Das Rohr knickt.',
+        { minuten: 45, leute: 1, werkzeug: ['Rohrschere'], teile: ['Zuleitung'] }
+      ),
+      s(
+        2,
+        'Löcher stechen, Köpfe setzen',
+        'Mit der Lochzange einstechen, den dünnen Schlauch einstecken, Stab daneben in die Erde drücken. Dann aufdrehen und nachstellen.',
+        'Die Köpfe stehen eine Handbreit über den Blättern.',
+        'Mittags laufen lassen. Die Hälfte verdunstet, bevor sie die Erde erreicht.',
+        { minuten: 60, leute: 1, werkzeug: ['Lochzange'], teile: ['Sprüher'] }
+      ),
+    ],
+  };
+  return { 'pf-beetroboter': beetroboter, 'pf-ventile': ventile, 'pf-fuehler': fuehler, 'pf-mikro': mikro };
 })();
 if (typeof window !== 'undefined') window.ROBWERK = ROBWERK;
