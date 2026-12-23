@@ -193,3 +193,25 @@ test('work plans: every choice can be watched, by the laws of the plan', () => {
   }
   assert.deepEqual(schlecht.slice(0, 25), []);
 });
+
+import { VSWTEXT } from '../../src/vs/vs_wasser_text.js';
+test('words: every choice of every device says something true and readable', () => {
+  for (const [T, o0, tag] of FORMEN) {
+    const o = GBKAT.opts(T.id, o0),
+      w = typeof T.vs.w === 'function' ? T.vs.w(o) : T.vs.w,
+      F = VSWTEXT.fakten(T.id, o, w);
+    assert.ok(F.zeilen.length + F.satz.length + (F.kette ? F.kette.length : 0) > 0 || T.id === 'vs-spuele', tag);
+    for (const t of [...F.zeilen.flat(), ...F.satz]) assert.ok(typeof t === 'string' && t.length > 2 && !/undefined|NaN|Infinity|\d\.\d|–/.test(t), tag + ': ' + t);
+  }
+  const f = (stufen, labor) => VSWTEXT.fakten('vs-filter', {}, { stufen }, labor),
+    lv = (F, n) => F.tafel.find(q => q.name === n).lv;
+  const L = T => T.split(' ');
+  assert.equal(lv(f(L('sieb fein kohle uf uv')), 'Nitrat'), 2, 'only osmosis takes nitrate');
+  assert.equal(lv(f(L('sieb eisen fein kohle osmose uv')), 'Nitrat'), 0);
+  assert.equal(lv(f(L('sieb fein kohle uf uv')), 'Bakterien'), 0);
+  assert.ok(f(L('sieb fein kohle uf uv')).hinweise.some(h => /Labor/.test(h.text)), 'the laboratory first');
+  assert.ok(f(L('sieb fein kohle uf uv'), { nitrat: 80 }).hinweise.some(h => /Nitrat/.test(h.text)));
+  assert.ok(f(L('sieb fein kohle uf uv'), { nitrat: 12, eisen: 0.1, bakterien: 4, ph: 7 }).satz.some(t => /Grenzwerte/.test(t)));
+  assert.deepEqual(VSWTEXT.laborOk({ eisen: 1.2, nitrat: 'x', ph: 99, boese: 1 }), { eisen: 1.2 });
+  assert.equal(VSWTEXT.laborOk(null), null);
+});

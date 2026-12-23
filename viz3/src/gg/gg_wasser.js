@@ -15,6 +15,7 @@ import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBFORM } from '../gbau/gb_form.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { VSWASSER } from '../vs/vs_wasser.js';
+import { VSWTEXT } from '../vs/vs_wasser_text.js';
 import { GGGRIFFREIN as RN } from './gg_griff_rein.js';
 import { GGFEUER } from './gg_feuer.js';
 export const GGWASSER = (() => {
@@ -396,6 +397,66 @@ export const GGWASSER = (() => {
       }
   }
   melde();
-  return { O, AN, ART, auf, zu, lies, laeuft: id => AN.has(id) };
+
+  // ---------------------------------------------------------------- „So arbeitet es“ in the properties ----------------------------------------------------------------
+  // Numbers and short sentences for the chosen device; at the filter wall also what stays in the water after its stages, and the laboratory's numbers typed
+  // in once for the whole garden (kept in this browser).
+  const KEY = 'pav-vs-labor';
+  let labor;
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  function lab() {
+    if (labor === undefined)
+      try {
+        labor = VSWTEXT.laborOk(JSON.parse(localStorage.getItem(KEY) || 'null'));
+      } catch (e) {
+        labor = null;
+      }
+    return labor;
+  }
+  function setzLabor(id, text) {
+    const v = parseFloat(String(text).replace(',', '.')),
+      n = Object.assign({}, lab() || {});
+    if (Number.isFinite(v)) n[id] = v;
+    else delete n[id];
+    labor = VSWTEXT.laborOk(n);
+    try {
+      if (labor) localStorage.setItem(KEY, JSON.stringify(labor));
+      else localStorage.removeItem(KEY);
+    } catch (e) {} // eslint-disable-line no-empty
+  }
+  const ding = s => (s && s.art === 'bau' ? GBAU.state.items.find(q => q.id === s.id) || null : null);
+  function eigHtml(it, GG) {
+    const T = GBKAT.typ(it.typ),
+      o = GBKAT.opts(it.typ, it.o),
+      w = typeof T.vs.w === 'function' ? T.vs.w(o) : T.vs.w,
+      F = VSWTEXT.fakten(it.typ, o, w, lab()),
+      ganz = it.typ === 'vs-filter';
+    let h = `<dl class="gg-ws-f">${F.zeilen.map(z => `<div><dt>${esc(z[0])}</dt><dd>${esc(z[1])}</dd></div>`).join('')}</dl>`;
+    if (F.kette)
+      h =
+        `<ol class="gg-ws-k">${F.kette.map(q => `<li><b>${esc(q.name)}</b> <span>${esc(q.kurz)}</span><small>${esc(q.tut)} ${esc(q.wechsel.charAt(0).toUpperCase() + q.wechsel.slice(1))}.</small></li>`).join('')}</ol>` +
+        `<ul class="gg-ws-t">${F.tafel.map(q => `<li class="r${q.lv}"><span>${esc(q.name)}</span><b>${esc(q.wort)}</b></li>`).join('')}</ul>` +
+        `<p class="gg-leise">Werte aus dem Labor (gelten für den ganzen Garten):</p><div class="gg-ws-l">${VSWTEXT.LABOR.map(q => `<label>${esc(q.name)}<input type="text" inputmode="decimal" data-lab="${q.id}" value="${lab() && lab()[q.id] != null ? String(lab()[q.id]).replace('.', ',') : ''}" placeholder="–"><small>${esc(q.einheit)}</small></label>`).join('')}</div>` +
+        F.hinweise.map(q => `<p class="gg-ws-h lv${q.lv}"><b>${esc(q.text)}</b> ${esc(q.warum)}</p>`).join('') +
+        h;
+    h += F.satz.map(t => `<p class="gg-leise">${esc(t)}</p>`).join('');
+    const id = 'eig:wasser' + (ganz ? '-filter' : '');
+    return `<details class="gg-mehr gg-falt" data-falt="${id}"${GG.falt.offen(id) ? ' open' : ''}><summary><span class="gg-falt-n">${ganz ? 'Was die Stufen herausholen' : 'Zahlen dazu'}</span></summary>${h}</details>`;
+  }
+  (window.GGQ = window.GGQ || []).push(GG => {
+    if (!GG || !GG.eigenschaften || !GG.eigenschaften.teil) return;
+    GG.eigenschaften.teil({
+      id: 'wasser',
+      order: 13,
+      fuer: s => {
+        const it = ding(s),
+          T = it && GBKAT.typ(it.typ);
+        return !!(T && T.vs && T.vs.gewerk === 'wasser');
+      },
+      html: s => eigHtml(ding(s), GG),
+      eingabe: t => t.dataset.lab && setzLabor(t.dataset.lab, t.value),
+    });
+  });
+  return { O, AN, ART, auf, zu, lies, laeuft: id => AN.has(id), labor: lab };
 })();
 window.GGWASSER = GGWASSER;

@@ -219,6 +219,7 @@ vs/vs_wasser_regeln.js       # natur-wasser pressure, flow, filters, frost, hot 
 vs/vs_wasser_form.js         # natur-wasser turned, bent, softened shapes for pumps, vessels, taps – pure, imports nothing (VSWFORM)
 vs/vs_wasser_geraete.js      # natur-wasser the devices piece by piece, their connections – pure (VSWBAU)
 vs/vs_wasser_werk.js         # natur-wasser how each is set up, step by step – pure (VSWWERK)
+vs/vs_wasser_text.js         # natur-wasser what a device does, in numbers and short sentences – pure (VSWTEXT)
 vs/vs_wasser.js              # natur-versorgung water … (VSWASSER)
 vs/vs_waerme.js              # natur-versorgung heat … (VSWAERME)
 vs/vs_werk.js                # natur-versorgung how a device is installed, step by step, from the words it brings along – pure (VSWERK)

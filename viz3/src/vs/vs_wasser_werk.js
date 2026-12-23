@@ -344,7 +344,7 @@ export const VSWWERK = (() => {
     },
     'vs-regner': { 1: ['spiess', 'Spieß', 'Spieß eintreten'], 2: ['kopf', 'Regner', 'Kopf und Schlauch'] },
     'vs-tropf': {
-      1: ['verteiler', 'Verteiler', 'Filter, Druckminderer, Rohr'],
+      1: ['verteiler', 'Verteiler', 'Filter, Minderer, Rohr'],
       2: ['rohre', 'Tropfrohr', 'Reihe für Reihe'],
       3: ['haken', 'Haken und Fühler', 'Feststecken und prüfen'],
     },
