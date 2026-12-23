@@ -377,9 +377,8 @@ export const GG = (() => {
     if (P.mode !== 'top') return;
     const W = stage.clientWidth,
       H = Math.max(1, stage.clientHeight),
-      wOf = el => (el && !el.hidden && el.offsetWidth ? el.offsetWidth + 24 : 0),
-      L = wOf(G.el.bib),
-      R = wOf(G.el.eig),
+      // v25-menue: beside the library, the properties and the windows at both sides
+      [L, R] = safe(() => window.GGFENSTER.neben(), [0, 0]),
       top = 72 + ((window.GGLUFT && window.GGLUFT.hoehe) || 0), // (luftbild: its bar lies under the frame's)
       bot = 78,
       bx = [-14, 18],
@@ -1550,6 +1549,12 @@ export const GG = (() => {
   });
   KERN.on('gbau:schritt', () => G.on && schritt('gbau'));
   KERN.on('gplan:schritt', () => G.on && schritt('gplan'));
+  // v25-haerte: the plan read again after another window of the page changed it: the steps of this one lead nowhere any more
+  KERN.on('gbau:gelesen', () => {
+    G.hist.length = G.redo.length = 0;
+    if (G.on) waehle(null);
+    neu();
+  });
   // the adviser answers a moment after a change; the clock in the bar follows the game's; the pavilion's phase may change elsewhere
   let lastW = '';
   KERN.tick(() => {
