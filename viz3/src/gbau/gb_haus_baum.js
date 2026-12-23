@@ -1361,7 +1361,10 @@ export const HBAUM = (() => {
       extra: {},
       innen,
       licht: D.licht,
-      lichtRaum: { box: [cx - hw + 0.05, cx + hw - 0.05, -hd + 0.05, hd - 0.05, ZP - 0.01, zR(0) - 0.02] },
+      lichtRaum: {
+        box: [cx - hw + 0.05, cx + hw - 0.05, -hd + 0.05, hd - 0.05, ZP - 0.01, zR(0) - 0.02],
+        first: [cx, zUnter(cx + hw, yc), zUnter(cx, yc)], // v25-drinnen: the ridge's place, the roof at the wall and under the ridge
+      },
       phasen: phasen(q, o, eing),
       bau: bauweise(q, o, eing, { x0: -GW / 2, x1: GW / 2, y0: Math.min(-hd - 0.3, ys - 0.4), y1: yv }),
       rat: () => [

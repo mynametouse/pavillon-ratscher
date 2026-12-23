@@ -1456,7 +1456,7 @@ export const HRUNDHAUS = (() => {
       extra: { flue: O ? O.flue : null },
       innen: innenL,
       licht: D.licht,
-      lichtRaum: { rund: [0, 0, Ri + 0.03, ZF - 0.005, zU(ro) + 0.03] },
+      lichtRaum: { rund: [0, 0, Ri + 0.03, ZF - 0.005, zU(ro) + 0.03], kegel: [zU(Ri), zU(0)] }, // (kegel: v25-drinnen, the roof at the wall and over the middle)
       phasen: phasen(q, o, eing),
       bau: bauweise(q, o, eing, { R, Ra, dW, dH, gross, ro, zR: r3(zR - 0.12) }),
       rat: () => [

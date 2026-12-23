@@ -928,7 +928,7 @@ export const HJURTE = (() => {
       extra: { flue: O ? O.flue : null },
       innen,
       licht: D.licht,
-      lichtRaum: { rund: [0, 0, Rg + 0.02, ZF - 0.005, zK + 0.06] },
+      lichtRaum: { rund: [0, 0, Rg + 0.02, ZF - 0.005, zK + 0.06], kegel: [zR(Rg) + 0.05, zR(0) + 0.05] }, // (kegel: v25-drinnen, the roof at the wall and over the middle)
       // by day the canvas is one great lampshade
       tag: { tuch: { leinen: 0.3 }, grund: 0.15 },
       phasen: phasen(q, o, eing),

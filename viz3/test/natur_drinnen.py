@@ -1,0 +1,111 @@
+# v25-drinnen (Falko, 23.12.2026: „Details und Realismus“, „dass man sich einfach grundsätzlich wohlfühlen kann“): every room has its own light – it comes from its windows,
+# is thrown back by floor and walls and fades towards the corners (drinnen/raumlicht.js, raum_rein.js). Checked: it is on in the room and nowhere else, the wall
+# with the window is darker than the one across, a door that opens lets light in, no lamp and no program is added, it is worked out in small bites.
+# Pictures: out/natur_drinnen/<room>_*.jpg, by day at several hours and in the evening; '_ohne' the same without it (compare).
+#   natur_drinnen:heute | :neu[+jurte …] | :geplant         (GitHub; bash tools/browser_lock.sh python3 viz3/test/run.py --port 9230 --serve natur_drinnen:heute)
+import sys, os, json, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lib
+port = sys.argv[1]
+TEIL = [a for a in (sys.argv[2].split('+') if len(sys.argv) > 2 else []) if a] or ['heute']
+OUT = lib.out('natur_drinnen')
+ck = lib.Checks('natur_drinnen')
+errs = []
+T0 = time.time()
+HELP = r"""window.ND = (() => {
+  const desc = k => BUILD[k].descs[0].b;
+  const W = (k, lx, ly) => { const b = desc(k), a = b.az * Math.PI / 180; return [b.c[0] + lx * Math.sin(a) - ly * Math.cos(a), b.c[1] + lx * Math.cos(a) + ly * Math.sin(a)]; };
+  const sicht = (p, q, ez, tz, fov) => { const dx = q[0] - p[0], dy = q[1] - p[1]; GAME.view(p[0], p[1], ez, Math.atan2(dx, dy) * 180 / Math.PI, Math.atan2(tz - ez, Math.hypot(dx, dy)) * 180 / Math.PI, fov || 60); GAME.step(0.05); };
+  return {
+    blick(k, e, t, fov) { sicht(W(k, e[0], e[1]), W(k, t[0], t[1]), e[2], t[2], fov); RAUMLICHT.S.an && RAUMLICHT.jetzt(); return RAUMLICHT.in; },
+    plan(id, a, b, fov) { const L = GB3D.LIVE.get(id), p = GB3D.toSite(L.r, a[0], a[1]), q = GB3D.toSite(L.r, b[0], b[1]); sicht(p, q, L.gz + a[2], L.gz + b[2], fov); RAUMLICHT.S.an && RAUMLICHT.jetzt(); return RAUMLICHT.in; },
+    uhr(h) { if (window.DN && !DN.active) GAME.setMode('auto'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + h * 60; CLOCK.setRate && CLOCK.setRate('stop'); DN.update(true); return 0; },
+    // the light on a small white face at p that looks along n, in the room's own frame, as the materials read it
+    lies(p, n) { const E = RAUMLICHT.ALL.get(RAUMLICHT.in), F = E.rahmen(), d = [n[0] * F.c - n[1] * F.s, n[2], -(n[0] * F.s + n[1] * F.c)];
+      const e = RAUMREIN.lies(E.sol, { a: E.tex.a.image.data, b: E.tex.b.image.data, lo: E.tex.lo, hi: E.tex.hi }, [p[0] + n[0] * .06, p[1] + n[1] * .06, p[2] + n[2] * .06], d); return e && +(0.2126 * e[0] + 0.7152 * e[1] + 0.0722 * e[2]).toFixed(3); },
+    kosten() { const I = GAME.R.info; I.autoReset = false; I.reset(); GAME.shot(); const o = { calls: I.render.calls, tris: I.render.triangles }; I.autoReset = true; const T = [0, 0, 0].map(() => { const t = performance.now(); GAME.shot(); return performance.now() - t; });
+      return Object.assign(o, { ms: Math.round(T.sort((p, q) => p - q)[1]), programme: I.programs.filter(p => !p.pavAnkunft).length, raum: Object.assign({}, RAUMLICHT.S) }); } }; })(); 0"""
+with lib.browser() as b:
+    pg = lib.page(b, 1100, 690, errs, tier='mittel')
+    lib.boot(pg, port, '?gg&lage=echt&modus=garten&bauphase=0' if TEIL[0] != 'heute' else '?lage=echt&bauphase=0')
+    E = pg.evaluate
+    J = lambda s: json.loads(E('JSON.stringify(' + s + ')') or 'null')
+    def steps(n=5):
+        for _ in range(n): E('GAME.step(0.05)')
+    E("document.querySelectorAll('.ov,#doorbtn,#act2,#joy,header,#ppanel,#talkbtn,#npcsub,#toast,#gghud').forEach(e => e.style.visibility = 'hidden'); window.CAM3 && (CAM3.want = false); 0")
+    E(HELP)
+    stunde = [None]
+    def uhr(h):
+        if stunde[0] == h: return
+        stunde[0] = h; E(f'ND.uhr({h})'); lib.settle_light(pg); steps(4)
+    ohne = lambda js, name: (E('RAUMLICHT.schalte(false)'), E(js), lib.shot(pg, OUT, name + '_ohne'), E('RAUMLICHT.schalte(true)'), E(js))
+    # ---- the houses of today ----
+    if TEIL[0] == 'heute':
+        E('GAME.setPhase(0)'); steps(3); uhr(14.5)
+        fern = E("ND.blick('bungalow', [24, 9, 1.65], [2.5, 0, 1.6], 55)")
+        p0 = J('ND.kosten()'); print('KOSTEN fern', json.dumps(p0), flush=True)
+        def bild(name, k, e, t, fov=62, vgl=False):
+            js = f"ND.blick('{k}', {json.dumps(e)}, {json.dumps(t)}, {fov})"
+            wo = E(js); steps(2); E(js)
+            if vgl: ohne(js, name)
+            lib.shot(pg, OUT, name); return wo
+        wo = bild('bungalow_1430', 'bungalow', [2.15, 0.0, 1.62], [-1.6, 0.1, 1.25], 76, True)
+        ck('in the room its own light is on, far away on the lawn none', wo == 'bungalow' and fern == '', json.dumps([wo, fern]))
+        l = J("({ neben: ND.lies([-0.15, 2.4, 1.4], [0, -1, 0]), gegenueber: ND.lies([1.9, -2.4, 1.4], [0, 1, 0]), tisch: ND.lies([0.75, -1.46, 0.89], [0, 0, 1]), drunter: ND.lies([0.75, -1.46, 0.8], [0, 0, -1]), ecke: ND.lies([-2.35, 2.3, 0.4], [1, 0, 0]), draussen: ND.lies([2.6, 0.9, 1.2], [1, 0, 0]) })")
+        ck('the wall beside the window is darker than the one across, the table’s underside darker than its top, the corner darkest; outside the room nothing changes', l['neben'] < 0.8 * l['gegenueber'] and l['drunter'] < l['tisch'] and l['ecke'] < l['neben'] * 1.1 and l['draussen'] is None, json.dumps(l))
+        k = J('ND.kosten()'); print('KOSTEN innen', json.dumps(k), flush=True)
+        ck('no program is added, the light is worked out in the background and mixed in a moment', k['programme'] - p0['programme'] <= 6 and k['raum']['ms1'] < 120, json.dumps([p0['programme'], k['programme'], k['raum']]))
+        t0 = J("ND.lies([-1.9, -0.9, 0.2], [0, 0, 1])"); E("DOORS.bungalowS.t = 1; RAUMLICHT.jetzt()"); t1 = J("ND.lies([-1.9, -0.9, 0.2], [0, 0, 1])"); E("DOORS.bungalowS.t = 0; RAUMLICHT.jetzt()")
+        ck('a door that opens lets the day in', t1 > t0 * 1.08, json.dumps([t0, t1]))
+        for v in [('bungalow_kueche', 'bungalow', [0.3, 0.1, 1.6], [1.95, 1.95, 1.05], 64), ('bungalow_sofa', 'bungalow', [0.15, -0.2, 1.5], [-1.4, 1.9, 0.85], 62), ('bungalow_tisch', 'bungalow', [-0.05, -0.55, 1.5], [0.78, -1.5, 0.85], 60),
+                  ('bungalow_bett', 'bungalow', [0.25, -1.3, 1.55], [-1.7, -3.0, 0.72], 66), ('bungalow_aussen', 'bungalow', [6.4, 2.6, 1.65], [2.4, 0.2, 1.4], 58), ('holzhaus', 'holzhaus', [1.0, -1.0, 1.95], [-1.1, 0.7, 1.45], 78, True), ('holzhaus_2', 'holzhaus', [-0.9, 1.0, 1.95], [1.1, -1.0, 1.3], 78),
+                  ('waschhaus', 'washhouse', [-0.86, 0.35, 1.62], [0.4, -0.8, 0.95], 76, True), ('wohnwagen', 'carport', [1.2, -0.35, 1.95], [-1.9, -0.35, 1.35], 74, True), ('wohnwagen_2', 'carport', [-0.9, -0.3, 1.95], [2.4, -0.45, 1.25], 74)]: bild(*v)
+        # the sun at other hours: in the morning over the bed, in the evening through the kitchen and over the sofa
+        uhr(8.4); bild('bungalow_0824_bett', 'bungalow', [0.25, -1.3, 1.55], [-1.7, -3.0, 0.72], 66); bild('bungalow_0824', 'bungalow', [2.15, 0.0, 1.62], [-1.6, 0.1, 1.25], 76)
+        uhr(18.6); bild('bungalow_1836', 'bungalow', [-2.1, -0.9, 1.6], [1.4, 1.2, 1.0], 76); bild('holzhaus_1836', 'holzhaus', [1.0, -1.0, 1.95], [-1.1, 0.7, 1.45], 78)
+        uhr(22.2); E("GARTEN.set('bungalow', true, true); 0"); steps(6)
+        bild('bungalow_abend', 'bungalow', [2.15, 0.0, 1.62], [-1.6, 0.1, 1.25], 76, True)
+        E("GARTEN.set('nachttisch', true, true); GARTEN.set('leselampe', true, true); GARTEN.set('bungalow', false, true); 0"); steps(6); bild('bungalow_abend_lampen', 'bungalow', [0.25, -1.3, 1.55], [-1.7, -3.0, 0.72], 70)
+    # ---- the six new houses, or planned ones with a room ----
+    else:
+        if not E("!!(window.GG && GG.on)"): E("KERN.scenario('gartenbau').run()")
+        uhr(15.2)
+        fr = J("""(() => { const S = GPLAN.site(), T = (window.SITE.trees || []).map(GBLAGE.baum).filter(Boolean), out = [], inP = GBREGELN.inP;
+          for (let x = -30; x < 34; x += 1) for (let y = -44; y < 34; y += 1) {
+            let ok = true; for (let i = -6; ok && i <= 6; i += 2) for (let j = -6; ok && j <= 6; j += 2) { const p = [x + i, y + j]; if (!inP(p, S.boundary) || S.buildings.some(b => b.foot && inP(p, b.foot))) ok = false; }
+            if (!ok) continue; let d = 1e9; for (const t of T) d = Math.min(d, Math.hypot(t[0] - x, t[1] - y)); for (const h of HEUTE.values()) if (h.r0) d = Math.min(d, Math.hypot(h.r0.c[0] - x, h.r0.c[1] - y)); out.push([x, y, +d.toFixed(1)]); } return out.sort((a, b) => b[2] - a[2]).slice(0, 3); })()""")
+        X, Y = (fr[0][0], fr[0][1]) if fr else (-5, -20)
+        E(f"GGANSICHT.geh('fuss', {{ sofort: true, x: {X}, y: {Y - 9}, ganz: true }}); GAME.setView3 && GAME.setView3(false); 0"); steps(6)
+        NEU = {
+            'schaeferwagen': [((-0.1, 2.05, 2.45), (0.15, -1.8, 1.75), 74), ((-0.55, -0.25, 2.3), (1.0, 0.75, 1.62), 60)],
+            'jurte': [((0.25, 2.05, 1.95), (-0.15, -2.0, 1.05), 78)],
+            'rundhaus': [((0.1, 2.0, 1.95), (-0.2, -2.0, 1.25), 80), ((-0.9, -0.3, 1.9), (2.2, 0.9, 1.35), 64)],
+            'teehaus': [((0.6, 1.25, 1.95), (-0.6, -1.4, 1.25), 82)],
+            'baumhaus': [((-1.15, 0.85, 3.75), (-1.75, -1.2, 2.95), 82)],
+            'fass-sauna': [((0.02, 1.0, 1.85), (-0.05, -1.4, 1.15), 84)],
+        }
+        GEPLANT = [('laube', 'leseecke', {}), ('laube', 'kraeuterkueche', {}), ('blockhaus', 'winterabend', {}), ('pulthaus', 'atelier', {}), ('schuppen', 'werkstatt-klein', {})]
+        def ansichten(i, name, L, abend=True):
+            E('ND.uhr(15.2)'); stunde[0] = 15.2; lib.settle_light(pg); steps(4)
+            for n, (a, z, f) in enumerate(L):
+                js = f'ND.plan({i}, {json.dumps(a)}, {json.dumps(z)}, {f})'
+                wo = E(js); steps(3); wo = E(js)
+                if n == 0:
+                    ck(f'{name}: in the room its own light is on', wo == i, json.dumps([wo, J('RAUMLICHT.S')])); ohne(js, name)
+                lib.shot(pg, OUT, f'{name}_{n + 1}' if n else name)
+            if abend:
+                uhr(22.3); steps(16); a, z, f = L[0]; js = f'ND.plan({i}, {json.dumps(a)}, {json.dumps(z)}, {f})'; E(js); steps(8); E(js); ohne(js, name + '_abend'); lib.shot(pg, OUT, name + '_abend')
+        def setze(typ, o):
+            i = E(f"GBAU.add('{typ}', {X}, {Y}, {{ az: 300, o: {json.dumps(o)} }})"); E("GG.waehle && GG.waehle(null); GG.arm && GG.arm(null); 0"); steps(16); time.sleep(1.2); steps(20); return i
+        if TEIL[0] == 'neu':
+            for typ in [t for t in NEU if len(TEIL) == 1 or t in TEIL[1:]]:
+                print('---', typ, round(time.time() - T0), 's', flush=True); i = setze(typ, {})
+                ansichten(i, typ, NEU[typ]); E(f'GBAU.remove({i})'); steps(12)
+                ck(f'{typ}: taken away its light is gone', not E(f'RAUMLICHT.ALL.has({i})'))
+        else:
+            R0 = J("Object.fromEntries(['laube','blockhaus','pulthaus','schuppen','kubus'].map(t => [t, GBINNEN.raeume(t).map(q => q.id)]))"); print('Räume', json.dumps(R0), flush=True)
+            for typ, raum, o in GEPLANT:
+                r = raum if raum in R0.get(typ, []) else (R0.get(typ) or ['gemuetlich'])[0]
+                print('---', typ, r, round(time.time() - T0), 's', flush=True); i = setze(typ, {**o, 'einr': r}); m = J(f'(() => {{ const R = GB3D.LIVE.get({i}).B.innen.raum; return [R.hw, R.hd, R.zf]; }})()')
+                ansichten(i, f'{typ}_{r}', [((m[0] * 0.55, m[1] * 0.75, m[2] + 1.6), (-m[0] * 0.5, -m[1] * 0.9, m[2] + 0.85), 78), ((-m[0] * 0.6, -m[1] * 0.7, m[2] + 1.6), (m[0] * 0.6, m[1] * 0.8, m[2] + 0.9), 78)]); E(f'GBAU.remove({i})'); steps(12)
+    ck.errors([e for e in errs if '404' not in e]); ck.done()

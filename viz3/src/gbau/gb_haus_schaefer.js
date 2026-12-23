@@ -1320,7 +1320,7 @@ export const HSCHAEFER = (() => {
       extra: { flue: O ? O.flue : null, kg },
       innen,
       licht: D.licht,
-      lichtRaum: { box: [-xi, xi, yi0, yi1, zf - 0.005, hoehe(Rs, 0)] },
+      lichtRaum: { box: [-xi, xi, yi0, yi1, zf - 0.005, hoehe(Rs, 0)], bogen: [zc, Rs] }, // (bogen: v25-drinnen, the vault)
       phasen: phasen(o, ver, ofenDa),
       bau: bauweise({
         o,
