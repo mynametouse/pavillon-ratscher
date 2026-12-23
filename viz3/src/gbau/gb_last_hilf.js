@@ -46,6 +46,8 @@ export const GBLASTHILF = (() => {
       an = !!(B.facts.anbau && B.facts.anbau.an && B.facts.anbau.form !== 'frei'),
       groesser = (L, q) => L.filter(v => !q || v[0] * v[1] * v[1] > q[0] * q[1] * q[1] * 1.05),
       k = (L, n) => L.map(v => ({ stark: { [n]: v } }));
+    // (a room at a gable, gbau/gb_wg.js, has its timbers from its own plan: what is weak there is said, only building smaller helps)
+    if (B.facts.anbau && B.facts.anbau.form === 'giebel') return { L: [] };
     if (e.id === 'schub') return { L: k(S.f, 'f') };
     if (e.id === 'first') return { L: k(groesser(S.f, e.q), 'f') };
     if (e.id === 'sparren') return { L: k(groesser(an ? S.sb : S.s, e.q), 's') };
@@ -298,6 +300,19 @@ export const GBLASTHILF = (() => {
       .filter(Boolean)
       .join(', ');
   }
+  // the names of several remedies in one row: „Firstbalken 8 × 16 cm, vier Windanker“
+  const reihe = L =>
+    L.map((e, i) =>
+      i && /^(Ein|Den|Zwei|Drei|Vier|Fünf|Sechs|Sieben|Acht|Neun|Zehn|Elf|Zwölf) /.test(e.name)
+        ? e.name.charAt(0).toLowerCase() + e.name.slice(1)
+        : e.name
+    ).join(', ');
+  // how much snow it takes: „23 cm“, „über 97 cm“ (more than twice what the place asks for is not told apart)
+  const schneeBis = R => {
+    const r = R.reserve.schnee,
+      h = R.last.hoch * 100;
+    return r == null ? '' : r > 2 ? `über ${Math.round(2 * h)} cm` : `${Math.round(r * h)} cm`;
+  };
   // the adviser's one sentence while one plans (only when something does not hold), and why
   function satz(R, nm) {
     const b = R ? befund(R) : '';
@@ -375,6 +390,24 @@ export const GBLASTHILF = (() => {
     } else if (B.facts.glas) T.push(zu.trim());
     return T;
   }
-  return { plan, nebenher, hinweise, euro, bau, mittel, name, warum, kurz, satz, urteil, vergleich, kmh, dazu, mass };
+  return {
+    plan,
+    nebenher,
+    reihe,
+    schneeBis,
+    hinweise,
+    euro,
+    bau,
+    mittel,
+    name,
+    warum,
+    kurz,
+    satz,
+    urteil,
+    vergleich,
+    kmh,
+    dazu,
+    mass,
+  };
 })();
 if (typeof window !== 'undefined') window.GBLASTHILF = GBLASTHILF;

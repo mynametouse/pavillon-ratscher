@@ -145,14 +145,16 @@ export const GGLASTREIN = (() => {
     return { f, w, zuviel: false };
   }
   // ---------------------------------------------------------------- triangles fine enough to bend ----------------------------------------------------------------
-  // P (positions), N (normals), U (uv): non-indexed; every edge longer than q is halved until none is – the same on both sides of an edge
-  function feiner(P, N, U, q) {
+  // P (positions), N (normals), U (uv): non-indexed; every edge longer than q is halved until none is – the same on both sides of an edge.
+  // w: how much each direction counts (a wall bulges along its length only: upright it stays straight and needs no points in between)
+  function feiner(P, N, U, q, w = [1, 1, 1]) {
     const q2 = q * q,
+      [wx, wy, wz] = w.map(v => v * v),
       oP = [],
       oN = [],
       oU = [];
     const teile = (T, tief) => {
-      const d = (i, j) => (T[i][0] - T[j][0]) ** 2 + (T[i][1] - T[j][1]) ** 2 + (T[i][2] - T[j][2]) ** 2,
+      const d = (i, j) => wx * (T[i][0] - T[j][0]) ** 2 + wy * (T[i][1] - T[j][1]) ** 2 + wz * (T[i][2] - T[j][2]) ** 2,
         a = d(0, 1),
         b = d(1, 2),
         c = d(2, 0),
@@ -182,6 +184,15 @@ export const GGLASTREIN = (() => {
         0
       );
     return { P: oP, N: oN, U: oU };
+  }
+  // how fine a part has to be to follow the bending: { q, w } for feiner, null when its corners are enough. lang: its longest side (m), hoch: its
+  // top above the ground; ax: the ridge's direction; linie: a beam that has a bending line of its own
+  function schritt(p, { lang, hoch, ax, linie, schub }) {
+    if (lang <= 0.5) return null;
+    const q = klemm(lang / 6, 0.42, 0.8);
+    if (DACH.has(p.bt) || linie) return { q, w: [1, 1, 1] };
+    if (!schub || hoch < 0.45) return null;
+    return { q, w: ax === 'x' ? [1, 0.06, 0.06] : [0.06, 0.06, 1] };
   }
   // ---------------------------------------------------------------- the snow ----------------------------------------------------------------
   const rausch = (x, y) => {
@@ -290,6 +301,45 @@ export const GGLASTREIN = (() => {
       .map(e => (e.wind ? 'w' : 's') + Math.round(e.eta * 20))
       .sort()
       .join();
+  // ---------------------------------------------------------------- what is new after a strengthening ----------------------------------------------------------------
+  // a part by its kind and place, to the centimetre
+  const teilKey = p => {
+    const q =
+      p.t === 'box'
+        ? p.a
+        : p.t === 'prism'
+          ? [p.ax === 'x' ? 0 : 1, p.a0, p.a1, ...p.poly.flat()]
+          : p.t === 'stab'
+            ? [...p.von, ...p.bis, ...p.q]
+            : [...(p.c || []), p.r || 0, p.len || 0];
+    return p.bt + '|' + p.t + '|' + q.map(v => Math.round(v * 100)).join();
+  };
+  // the timbers and anchors of B that the building before (alt) did not have, kind by kind: [{ bt, n, wo: a place to point at }]
+  function neues(B, alt) {
+    const da = new Set(alt.parts.map(teilKey)),
+      N = new Map();
+    for (const p of B.parts) {
+      if (!(TRAGT.has(p.bt) || p.bt === 'Windanker') || da.has(teilKey(p))) continue;
+      const m =
+        p.t === 'box'
+          ? [0, 1, 2].map(i => (p.a[2 * i] + p.a[2 * i + 1]) / 2)
+          : p.t === 'stab'
+            ? p.von.map((v, i) => (v + p.bis[i]) / 2)
+            : p.t === 'pipe'
+              ? p.c.slice()
+              : p.ax === 'x'
+                ? [(p.a0 + p.a1) / 2, p.poly[0][0], p.poly[0][1]]
+                : [p.poly[0][0], (p.a0 + p.a1) / 2, p.poly[0][1]];
+      const e = N.get(p.bt);
+      if (!e) N.set(p.bt, { bt: p.bt, n: 1, wo: m });
+      else {
+        e.n++;
+        // (the one nearest to the front is seen best)
+        if (m[1] > e.wo[1] + 0.05) e.wo = m;
+      }
+    }
+    return [...N.values()];
+  }
   // ---------------------------------------------------------------- the storm ----------------------------------------------------------------
   // the wind's speed over t seconds as a share of the place's strongest gust: a steady blow, three gusts, each harder, the last one full
   const STOSS = [
@@ -319,8 +369,8 @@ export const GGLASTREIN = (() => {
       ['ergebnis', 1e9],
     ],
     kurz: [
-      ['schnee', 3.5],
-      ['holz', 3],
+      ['schnee', 4.5],
+      ['holz', 2.5],
       ['sturm', 14.5],
       ['ergebnis', 1e9],
     ],
@@ -355,6 +405,7 @@ export const GGLASTREIN = (() => {
     feld,
     ueberhoehung,
     feiner,
+    schritt,
     decke,
     schulter,
     welle,
@@ -362,6 +413,8 @@ export const GGLASTREIN = (() => {
     hex,
     genutzt,
     schluessel,
+    teilKey,
+    neues,
     STOSS,
     boe,
     halt,

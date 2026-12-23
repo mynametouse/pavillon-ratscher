@@ -2,7 +2,8 @@
 // Stand-ins of the chosen building in its own group, built once from the same parts (GB3D.geoOf) and moved point by point: the roof sinks with
 // its rafters, the walls bulge where the roof pushes them, the timbers that carry change from calm to critical, the snow grows on the skin of
 // the roof; in the storm the building shakes, its covering flutters and – when nothing holds it – it lets go of the ground for a moment.
-//   buehne(L, R) → { stelle(st), wo(p) → site point, weg(), farbe(on), stat } · st: { schnee 0 … 1, holz, boe 0 … 1, zittern, los, t, ruhe }
+//   buehne(L, R, alt) → { stelle(st), wo(p) → site point, weg(), stat } · st: { schnee 0 … 1, holz, boe 0 … 1, los, t, sturm, neu 0 … 1 }
+//   alt: the building before a strengthening – what it did not have glows while neu > 0
 // Costs only while it is shown; one mesh per material of the skin, one per kind of timber (their colours are uniforms of one program). Nothing of
 // the building itself is touched: its meshes rest (visible false) and are back as they were with weg().
 import * as THREE from 'three';
@@ -20,6 +21,7 @@ export const GGLAST3D = (() => {
     schneeKlar = () =>
       mat('schneeKlar', { color: 0xf3f6fa, roughness: 0.9, transparent: true, opacity: 0.42, depthWrite: false });
   const S = { builds: 0, ms: 0, msBild: 0, punkte: 0, netze: 0 };
+  const GOLD = 0xffa52c; // what is new glows
   const V3 = THREE.Vector3;
   function topf() {
     return { P: [], N: [], U: [], D: [], h: [], f: [] };
@@ -41,7 +43,7 @@ export const GGLAST3D = (() => {
     S.netze++;
     return x;
   }
-  function buehne(L, R) {
+  function buehne(L, R, alt = null) {
     const t0 = performance.now();
     S.punkte = S.netze = 0;
     const B = R.B || L.B, // (every part with its name)
@@ -65,7 +67,11 @@ export const GGLAST3D = (() => {
         if (!map.has(k)) map.set(k, Object.assign(topf(), { m }));
         return map.get(k);
       };
-    const rand = R.last.rand;
+    const rand = R.last.rand,
+      DA = alt ? new Set(alt.parts.map(R0.teilKey)) : null,
+      istNeu = p => !!DA && !DA.has(R0.teilKey(p)),
+      LINIEN = new Set(R.form.linien.map(l => l.p));
+    let ankerNeu = false;
     // ---- the parts ----
     for (const p of B.parts) {
       const g = GB3D.geoOf(p),
@@ -77,6 +83,7 @@ export const GGLAST3D = (() => {
       if (R0.amBoden(p)) {
         const an = p.bt === 'Windanker' || p.bt === 'Ankerband',
           T = nimm(FEST, an ? 'anker' : p.m, p.m);
+        if (an && istNeu(p)) ankerNeu = true;
         for (const v of A.position.array) T.P.push(v);
         for (const v of A.normal.array) T.N.push(v);
         for (const v of A.uv.array) T.U.push(v);
@@ -85,15 +92,24 @@ export const GGLAST3D = (() => {
       }
       g.computeBoundingBox();
       const bb = g.boundingBox,
-        lang = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z),
-        biegt = lang > 0.5 && (R0.DACH.has(p.bt) || R.form.linien.some(l => l.p === p) || !!R.form.schub);
+        fein = R0.schritt(p, {
+          lang: Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z),
+          hoch: bb.max.y,
+          ax: R.form.ax,
+          linie: LINIEN.has(p),
+          schub: !!R.form.schub,
+        });
       let E = { P: A.position.array, N: A.normal.array, U: A.uv.array };
-      if (biegt) E = R0.feiner(E.P, E.N, E.U, 0.42);
+      if (fein) E = R0.feiner(E.P, E.N, E.U, fein.q, fein.w);
       const tr = R0.TRAGT.has(p.bt) && !/glas/.test(p.m),
         AW = tr ? R.form.teil.get(p) || [] : [],
-        T = tr ? nimm(TRAG, R0.schluessel(AW), p.m) : nimm(HAUT, p.m, p.m),
+        frisch = tr && istNeu(p),
+        T = tr ? nimm(TRAG, R0.schluessel(AW) + (frisch ? '|neu' : ''), p.m) : nimm(HAUT, p.m, p.m),
         deck = p.bt === 'Deckung' || p.bt === 'Firstabdeckung';
-      if (tr) T.AW = AW;
+      if (tr) {
+        T.AW = AW;
+        T.neu = frisch;
+      }
       for (let i = 0; i < E.P.length; i += 3) {
         const x = E.P[i],
           y = -E.P[i + 2],
@@ -178,8 +194,10 @@ export const GGLAST3D = (() => {
     for (const T of TRAG.values()) {
       const m = mat('t:' + nr++, { color: 0xc9a56f, roughness: 0.78 });
       m.color.copy(HOLZ);
+      m.emissiveIntensity = 0;
+      m.emissive.setHex(GOLD);
       dazu(T, m, { holz: true });
-      FARB.push({ m, L: T.AW });
+      FARB.push({ m, L: T.AW, neu: T.neu });
     }
     // ---- the snow on the roof's skin ----
     const SCHNEE = [],
@@ -366,16 +384,21 @@ export const GGLAST3D = (() => {
           X.mesh.renderOrder = holz ? 4 : 0;
         }
       }
-      // colours: from bare wood to what the timber has to bear
+      // colours: from bare wood to what the timber has to bear; what has just been built in glows, breathing
+      const glut = (st.neu || 0) * (0.55 + 0.3 * Math.sin(t * 5.5));
       for (const f of FARB) {
         const e = R0.genutzt(f.L, s, v);
         C.setHex(R0.hex(R0.farbe(e)));
         f.m.color.copy(HOLZ).lerp(C, (st.farbe ?? 1) * (e > 0 ? 1 : 0.35));
+        f.m.emissiveIntensity = f.neu ? glut : 0;
       }
       if (anker) {
-        const e = halt ? halt.eta * v * v : 0;
+        const e = halt ? halt.eta * v * v : 0,
+          m = anker.material;
         C.setHex(R0.hex(R0.farbe(e)));
-        anker.material.color.setHex(0x9aa1a4).lerp(C, v > 0.1 ? 0.8 : 0);
+        m.color.setHex(0x9aa1a4).lerp(C, v > 0.1 ? 0.8 : 0);
+        m.emissive.setHex(GOLD);
+        m.emissiveIntensity = ankerNeu ? glut : 0;
       }
       // it lets go of the ground: tips, lifts, slides – as far as one must see it
       const los = st.los || 0,

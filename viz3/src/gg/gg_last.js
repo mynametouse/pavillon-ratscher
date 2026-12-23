@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { $, cam, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
-import { toast } from '../audio/audio.js';
+import { toast, audio } from '../audio/audio.js';
 import { P } from '../game/walkable.js';
 import { applyCam } from '../game/camera.js';
 import { MOTION } from '../render/render.js';
@@ -24,7 +24,8 @@ import { GGLAST3D } from './gg_last_3d.js';
 export const GGLAST = (() => {
   const esc = t =>
     String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  const de = GBLAST.de;
+  const de = GBLAST.de,
+    klemm = R0.klemm;
   const safe = (f, d) => {
     try {
       return f();
@@ -43,12 +44,14 @@ export const GGLAST = (() => {
     ph: '',
     pause: false,
     los: 0,
+    ton: { ph: '', n: 0, los: false },
     wx: undefined, // the weather that was tried out before (null: none)
     sonne: false, // the sun's map was on
     vor: null, // the view before
     kam: null,
     hand: false, // the picture was turned by hand
     vorher: null, // what the building was before a strengthening: { R, name }
+    neu: [], // the timbers it did not have then
     eigen: false, // the plan changes by our own click
     ui: null,
     off: null,
@@ -129,7 +132,7 @@ export const GGLAST = (() => {
     if (k === 'nimm' || k === 'oder' || k === 'alles') {
       const PL = S.PL;
       if (!PL) return;
-      if (k === 'alles') nimm(PL.patch, PL.L.map(e => e.name).join(', '), PL.eur);
+      if (k === 'alles') nimm(PL.patch, H.reihe(PL.L), PL.eur);
       else {
         const e = PL.L[+b.dataset.i];
         if (e) k === 'nimm' ? nimm(e.patch, e.name, e.eur) : nimm(e.oder.patch, e.oder.name, e.oder.eur);
@@ -190,7 +193,9 @@ export const GGLAST = (() => {
       h = zeile(
         c + ' cm',
         'gesetzter Schnee auf dem Dach',
-        `Das sind ${Math.round(kg(L.s * s))} kg auf jeden m², auf dem ganzen Dach ${rund(kg(L.gesamt * s))}${s > 0.97 ? ', ' + H.vergleich(L.gesamt) : ''}.`
+        S.vorher
+          ? `Neu eingebaut: ${esc(S.vorher.name)}.`
+          : `Das sind ${Math.round(kg(L.s * s))} kg auf jeden m², auf dem ganzen Dach ${rund(kg(L.gesamt * s))}${s > 0.97 ? ', ' + H.vergleich(L.gesamt) : ''}.`
       );
     } else if (st.ph === 'holz') {
       const f = S.B.U,
@@ -238,17 +243,38 @@ export const GGLAST = (() => {
   }
   const eur = v =>
     v >= 1 ? '+' + String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, '\u202f') + '\u00a0€' : 'kostet nichts';
+  // two bars, snow and storm: how much it holds; the line in the middle is what the place asks for, the thin bar what it held before
+  function messlatten(R, vor) {
+    const zeile = (name, r, soll, ein, alt) => {
+      if (!(r > 0)) return '';
+      const w = v => Math.round(klemm(v / 2, 0.02, 1) * 1000) / 10,
+        k = r >= 1.11 ? 'gut' : r >= 1 ? 'knapp' : 'nein';
+      return (
+        `<div class="${k}"><span>${name}</span><i><b style="width:${w(r)}%"></b>${alt > 0 ? `<s style="width:${w(alt)}%"></s>` : ''}<em></em></i>` +
+        `<strong>${r > 2 ? 'über ' + de(2 * soll, 0) : 'bis ' + (ein === 'cm' ? de(r * soll, 0) : H.kmh(r * soll))} ${ein}</strong></div>`
+      );
+    };
+    const a = R.reserve,
+      b = vor ? vor.reserve : {},
+      cm = R.last.hoch * 100,
+      T =
+        zeile('Schnee', a.schnee, cm, 'cm', b.schnee) +
+        zeile('Sturm', a.boe ? a.boe / R.last.boe : 0, R.last.boe, 'km/h', b.boe ? b.boe / R.last.boe : 0);
+    return T
+      ? `<div class="gg-last-latten">${T}<p><em></em>so viel verlangt der Ort: ${de(cm, 0)} cm, ${H.kmh(R.last.boe)} km/h</p></div>`
+      : '';
+  }
   function ergebnis() {
     const R = S.R,
       u = H.urteil(R),
       PL = S.PL || null;
-    let h = `<p class="gg-last-urteil ${u.gut ? (R.stufe ? 'knapp' : 'gut') : 'nein'}">${esc(u.t)}</p><p class="gg-last-text">${esc(u.s)}</p>`;
+    let h = `<p class="gg-last-urteil ${u.gut ? (R.stufe ? 'knapp' : 'gut') : 'nein'}">${esc(u.t)}</p><p class="gg-last-text">${esc(u.s)}</p>${messlatten(R, S.vorher && S.vorher.R)}`;
     if (S.vorher) {
-      const a = S.vorher.R,
-        t = r => (r.stufe > 1 ? 'hielt nicht' : r.stufe ? 'hielt knapp' : 'hielt'),
-        w = r => (r.reserve.boe ? H.kmh(r.reserve.boe) : 0),
-        schn = r => (r.reserve.schneeHoch ? Math.round(Math.min(2, r.reserve.schneeHoch) * 100) : 0);
-      h += `<p class="gg-last-vn"><b>Vorher</b> ${t(a)}, bis ${schn(a)} cm Schnee und ${w(a)} km/h. <b>Jetzt</b> bis ${schn(R)} cm und ${w(R)} km/h. <span>${esc(S.vorher.name)}, ${eur(S.vorher.eur)}</span></p>`;
+      const t = r =>
+        [H.schneeBis(r) && H.schneeBis(r) + ' Schnee', r.reserve.boe && H.kmh(r.reserve.boe) + ' km/h']
+          .filter(Boolean)
+          .join(' und ');
+      h += `<p class="gg-last-vn"><b>Vorher</b> ${t(S.vorher.R)}. <b>Jetzt</b> ${t(R)}. <span>${esc(S.vorher.name)}, ${eur(S.vorher.eur)}</span></p>`;
     }
     if (PL && PL.L.length) {
       h += '<ul class="gg-last-hilf">';
@@ -262,6 +288,9 @@ export const GGLAST = (() => {
       });
       h += '</ul>';
     }
+    // what nothing here cures is said, not left out
+    if (PL && PL.rest.length)
+      h += `<p class="gg-last-text">${PL.L.length ? 'Danach bleibt' : 'Es bleibt'}: ${esc(PL.rest.map(e => e.name).join(', '))}. Dagegen hilft nur, kleiner zu bauen oder dickere Hölzer vom Zimmermann bemessen zu lassen.</p>`;
     h += '<div class="gg-last-knoepfe">';
     if (PL && PL.L.length > 1)
       h += `<button type="button" class="gg-btn acc" data-l="alles">Alles verstärken ${eur(PL.eur)}</button>`;
@@ -302,13 +331,30 @@ export const GGLAST = (() => {
     return out.sort((a, b) => b.h - b.d - (a.h - a.d));
   }
   // ---------------------------------------------------------------- the marks at the timbers ----------------------------------------------------------------
-  const _v = new THREE.Vector3();
+  const _v = new THREE.Vector3(),
+    NEU = {
+      Firstpfette: 'Firstbalken',
+      Windanker: 'Windanker',
+      'Kopfband quer': 'Kopfbänder',
+      Diagonalbrett: 'Bretter von Ecke zu Ecke',
+      Sparren: 'Stärkere Sparren',
+      Pfette: 'Stärkerer Balken',
+      Pfosten: 'Pfosten',
+      Sturz: 'Sturz',
+      Bodenbalken: 'Bodenbalken',
+      Lagerholz: 'Lagerhölzer',
+    };
   function marken(st) {
     const U = S.ui,
       R = S.R,
       wind = st.ph === 'sturm',
-      E =
-        st.ph === 'holz'
+      frisch =
+        st.ph === 'schnee'
+          ? S.neu.filter(e => NEU[e.bt]).map(e => ({ id: 'neu-' + e.bt, name: NEU[e.bt], wo: e.wo, neu: true }))
+          : null,
+      E = frisch
+        ? frisch.slice(0, 4)
+        : st.ph === 'holz'
           ? R.alle.filter(e => !e.wind && !e.menschen && e.id !== 'pfosten').slice(0, 4)
           : wind
             ? R.alle.filter(e => e.wind).slice(0, 2)
@@ -318,9 +364,10 @@ export const GGLAST = (() => {
       key = st.ph + E.map(e => e.id).join();
     if (U.mk !== key) {
       U.mk = key;
-      U.marken.innerHTML = E.map(
-        e =>
-          `<span class="${['gut', 'knapp', 'nein'][e.stufe]}"><b>${esc(e.name)}</b>${st.ph === 'holz' ? esc(H.kurz(e)) : e.stufe > 1 ? esc(H.kurz(e)) : 'hält'}</span>`
+      U.marken.innerHTML = E.map(e =>
+        e.neu
+          ? `<span class="neu"><b>${esc(e.name)}</b>neu</span>`
+          : `<span class="${['gut', 'knapp', 'nein'][e.stufe]}"><b>${esc(e.name)}</b>${st.ph === 'holz' ? esc(H.kurz(e)) : e.stufe > 1 ? esc(H.kurz(e)) : 'hält'}</span>`
       ).join('');
       U.M = [...U.marken.children];
     }
@@ -343,6 +390,31 @@ export const GGLAST = (() => {
       m.style.opacity = q.da && st.t > 0.35 ? 1 : 0;
     }
   }
+  // ---------------------------------------------------------------- what one hears ----------------------------------------------------------------
+  // the gusts, louder and higher the harder they blow; timber that gives way creaks; a thud when the building lets go and when it stands again
+  const WIND = 'haertetest';
+  function ton(st, v, los) {
+    const it = S.L.it,
+      T = S.ton;
+    if (st.ph !== T.ph) Object.assign(T, { ph: st.ph, n: 0 });
+    if (!audio.ready()) return;
+    if (st.ph === 'sturm') {
+      if (!audio.hasLoop(WIND)) audio.loopAt(WIND, 'amb_wind', it.x, it.y, { vol: 0, ref: 30 });
+      audio.loopVol(WIND, 1.6 * v * v);
+      audio.loopRate(WIND, 0.72 + 0.6 * v);
+      audio.moveLoop(WIND, it.x, it.y);
+      if (los > 0.2 !== T.los) {
+        T.los = los > 0.2;
+        audio.at('wedge_hit', it.x, it.y, { vol: T.los ? 0.55 : 0.35, rate: 0.5, ref: 14 });
+      }
+    } else if (audio.hasLoop(WIND)) audio.stopLoop(WIND, 1.2);
+    if (st.ph === 'holz' && S.R.alle.some(e => e.stufe > 1 && !e.wind))
+      for (const [k, t] of [1.1, 3.4].entries())
+        if (T.n === k && st.t > t) {
+          T.n++;
+          audio.at('tree_crack', it.x, it.y, { vol: 0.3, rate: 0.62 + 0.1 * k, ref: 16 });
+        }
+  }
   // ---------------------------------------------------------------- start, end ----------------------------------------------------------------
   function aufbau(L) {
     const R = safe(() => GBLAST.von(L.B), null);
@@ -350,7 +422,9 @@ export const GGLAST = (() => {
     S.L = L;
     S.R = R;
     S.PL = null;
-    S.B = GGLAST3D.buehne(L, R);
+    const alt = S.vorher && S.art === 'kurz' ? S.vorher.R.B : null;
+    S.B = GGLAST3D.buehne(L, R, alt);
+    S.neu = alt ? safe(() => R0.neues(R.B, alt), []) : [];
     S.n++;
     S.los = 0;
     if (S.ui) {
@@ -432,6 +506,9 @@ export const GGLAST = (() => {
     S.an = false;
     if (S.off) S.off();
     S.off = null;
+    if (audio.hasLoop(WIND)) audio.stopLoop(WIND, 0.6);
+    S.ton = { ph: '', n: 0, los: false };
+    S.neu = [];
     for (const f of S.aus.splice(0)) f();
     abbau();
     if (S.ui) S.ui.el.remove();
@@ -531,14 +608,18 @@ export const GGLAST = (() => {
     }
     S.los += (los - S.los) * Math.min(1, dt * (los > S.los ? 5 : 2.6));
     if (S.los < 0.004) S.los = 0;
-    S.B.stelle({ schnee: s, holz, boe: v, los: S.los, t: S.t, sturm: st.ph === 'sturm' });
+    // after a strengthening one looks into the timber from the start: what is new glows while the first snow falls
+    const neu = S.neu.length && st.ph === 'schnee' ? 1 - R0.weich((st.t - F[0][1] + 0.9) / 0.8) : 0;
+    if (S.neu.length && st.ph === 'schnee') holz = true;
+    S.B.stelle({ schnee: s, holz, boe: v, los: S.los, t: S.t, sturm: st.ph === 'sturm', neu });
+    ton(st, v, S.los);
     sage(st, s, v);
     marken(st);
     S.ui.wege.forEach((b, i) => {
       const n = i < st.i ? 1 : i === st.i ? (i === 3 ? 1 : st.n) : 0;
       b.querySelector('b').style.width = Math.round(n * 100) + '%';
     });
-    S.jetzt = { ph: st.ph, s, v, holz, los: S.los };
+    S.jetzt = { ph: st.ph, s, v, holz, los: S.los, neu };
     return st;
   }
   function takt(dt) {
@@ -595,7 +676,7 @@ export const GGLAST = (() => {
       `<div class="gg-last-ein"><p><b>Schnee und Sturm</b><span class="gg-last-chip ${n ? 'nein' : R.stufe ? 'knapp' : 'gut'}">${wort}</span></p>` +
       `<div class="gg-akt"><button type="button" class="gg-btn${n ? ' acc' : ''}" data-last="start" title="${Math.round(R.last.hoch * 100)} cm Schnee und Böen von ${H.kmh(R.last.boe)} km/h: zusehen, wo es sich biegt">Härtetest</button>` +
       (PL && PL.L.length
-        ? `<button type="button" class="gg-btn" data-last="stark" title="${esc(PL.L.map(e => e.name).join(', '))}">Verstärken ${eur(PL.eur)}</button>`
+        ? `<button type="button" class="gg-btn" data-last="stark" title="${esc(H.reihe(PL.L))}">Verstärken ${eur(PL.eur)}</button>`
         : '') +
       '</div></div>'
     );
@@ -619,8 +700,8 @@ export const GGLAST = (() => {
             PL = it && preis(it);
           if (PL) {
             S.id = sel.id;
-            nimm(PL.patch, PL.L.map(e => e.name).join(', '), PL.eur);
-            toast(`Verstärkt: ${PL.L.map(e => e.name).join(', ')}. Strg+Z nimmt es zurück.`, 4200);
+            nimm(PL.patch, H.reihe(PL.L), PL.eur);
+            toast(`Verstärkt: ${H.reihe(PL.L)}. Strg+Z nimmt es zurück.`, 4200);
           }
         }
       },

@@ -320,6 +320,26 @@ test('how it moves: the ridge sinks, the walls go out, the floor and the footing
   }
 });
 
+test('what is new after a strengthening: the ridge beam, the anchors, nothing that stood there before', () => {
+  const B0 = GBBAU.build('laube', {}),
+    B1 = GBBAU.build('laube', { stark: { f: [8, 16], a: 4 } }),
+    N = Object.fromEntries(R0.neues(B1, B0).map(e => [e.bt, e]));
+  assert.deepEqual(Object.keys(N).sort(), ['Firstpfette', 'Giebelpfosten', 'Windanker']);
+  assert.equal(N.Windanker.n, 4);
+  assert.ok(N.Firstpfette.wo[2] > B0.facts.wand); // the mark points at the ridge
+  assert.deepEqual(R0.neues(B0, B0), []);
+});
+
+test('the search for remedies a little at a time finds the same', async () => {
+  const a = H.plan('schuppen', { w: 2.6, d: 1.6 }),
+    b = await new Promise(f => H.nebenher('schuppen', { w: 2.6, d: 1.6, jahr: 2027 }, f, 1));
+  assert.ok(a.L.length > 0);
+  assert.deepEqual(
+    b.L.map(e => [e.name, e.eur]),
+    a.L.map(e => [e.name, e.eur])
+  );
+});
+
 test('finer triangles: no edge longer than asked, the area the same, no gap at a shared edge', () => {
   const P = [0, 0, 0, 3, 0, 0, 3, 0, 1, 0, 0, 0, 3, 0, 1, 0, 0, 1],
     N = P.map((_, i) => (i % 3 === 1 ? 1 : 0)),

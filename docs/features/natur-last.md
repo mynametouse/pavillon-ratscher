@@ -7,15 +7,20 @@ seiner Familie wirklich bauen. Zweig `feat/natur-last`, Basis `0a8e495`.
 
 ## Was neu ist
 
-- **Knopf „Härtetest“** in den Eigenschaften jedes geplanten Baus mit Dach (Häuser, Sauna, Glashäuser, Pavillon, Pergola, Anbauten, Holzlager). Daneben
-  steht, ob er hält oder wie viele schwache Stellen er hat.
+- **Knopf „Härtetest“** in den Eigenschaften jedes geplanten Baus mit Dach (Häuser, Sauna, Glashäuser, Pavillon, Pergola, Anbauten, Wintergarten,
+  Holzlager). Daneben steht, ob er hält oder wie viele schwache Stellen er hat. Ist etwas schwach, steht der Abschnitt weit oben, sonst unter „Echt bauen“.
 - **Der Film (30 Sekunden):** Der Himmel zieht zu, Schnee wächst auf dem Dach bis zur gerechneten Höhe. Dann schaut man ins Holz: Schalung und Deckung
   durchscheinend, die Balken biegen sich (überhöht, der Faktor steht dabei) und wechseln von ruhigem Grün über Gelb bis Rot. Dann der Sturm: Der Schnee
-  verweht, drei Böen, jede stärker, bis zur größten des Orts. Der Bau zittert, die Deckung flattert, der Windsack steht waagerecht, Laub fliegt. Was
-  nicht hält, rutscht, kippt oder hebt sich in der Böe und steht danach wieder. Nichts bleibt zerstört.
-- **Das Urteil:** „Hält.“ mit der Reserve (bis wie viel Schnee, bis welche Böe), oder die schwachen Stellen mit dem, was hilft.
+  verweht, drei Böen, jede stärker, bis zur größten des Orts. Der Bau zittert, die Deckung flattert, der Windsack steht waagerecht, Laub fliegt, an
+  offenen Bauten schlägt eine Plane. Was nicht hält, rutscht, kippt oder hebt sich in der Böe und steht danach wieder. Nichts bleibt zerstört. Ist der
+  Ton an, hört man die Böen anschwellen und schwaches Holz knarzen.
+- **Das Urteil:** „Hält.“ mit der Reserve, oder die schwachen Stellen mit dem, was hilft. Zwei Balken zeigen, wie viel Schnee und Sturm der Bau trägt,
+  der Strich in der Mitte ist, was der Ort verlangt.
+- **„So ist gerechnet“** (zugeklappt): alle Lasten, Holz für Holz Querschnitt, Stützweite, Moment, Spannung, Durchbiegung. Für den Zimmermann, der
+  darüberschaut.
 - **Verstärken mit einem Klick,** einzeln oder alles zusammen, mit Preis und Aufwand. Es steht sofort im Plan (Modell, Holzliste, Kosten, Bauplan
-  „Zuschauen“, Bauheft), der Test läuft gleich noch einmal, vorher und jetzt in einer Zeile. Strg+Z nimmt es zurück.
+  „Zuschauen“, Bauheft), der Test läuft gleich noch einmal: Was neu ist, leuchtet und trägt seinen Namen, am Ende steht vorher und jetzt in einer Zeile.
+  Strg+Z nimmt es zurück.
 - **Der Berater** sagt schon beim Planen in einem Satz, wenn etwas Schnee oder Sturm nicht schafft.
 
 ## Angenommene Lasten
@@ -46,6 +51,8 @@ Alles kommt aus den gezeichneten Teilen selbst (`GBBAU.build(…).parts`): Quers
 
 - **Sparren, Balken, Sturz, Auflagehölzer:** Träger auf beliebigen Stützen mit Überstand (Balkenelemente), Biegung, Schub, Auflagerpressung, Durchbiegung
   gegen L/300. Kopfbänder nehmen ihre Ausladung von der Stützweite.
+- **Räume am Giebel** (`gb_wg.js`: Wintergarten, Anbau) bringen ihren eigenen Bauplan mit; ihre Teile bekommen daraus ihre Namen, dann rechnet dasselbe.
+  Sie stehen auf gegossenen Fundamenten, die Hauswand nimmt die Hälfte des Windes.
 - **Pfosten:** Knicken mit kc. **Dachschub:** Sparren, die sich nur aneinander lehnen, drücken die Wände auseinander.
 - **Halt am Boden:** Kippen um jede Kante, Abheben, Wegrutschen; Gewicht mal 0,9, Fundamente und Anker mit ihrem Ort.
 - **Aussteifung** offener Bauten längs und quer: Kopfbänder, Diagonalbretter, Latten oder nur Pfostenschuhe.
@@ -75,22 +82,24 @@ Satteldächern aus Holz fehlt ein Firstbalken, offenen Bauten jeder Halt von vor
 |---|---|
 | `gbau/gb_last.js` (GBLAST) | Lasten, Holz, Rechnung; `pruefe(B)`, `von(B)` (gemerkt) |
 | `gbau/gb_last_bau.js` (GBLASTBAU) | die Option `stark` { s, f, p, m, q, a, b, j, z }: geprüft, in Teile und Holzliste eingearbeitet, Preis, Bauschritte |
-| `gbau/gb_last_hilf.js` (GBLASTHILF) | je Schwachstelle die kleinste Verstärkung, die sie heilt (gebaut und nachgerechnet), Preis, Aufwand, alle Worte |
+| `gbau/gb_last_hilf.js` (GBLASTHILF) | je Schwachstelle die kleinste Verstärkung, die sie heilt (gebaut und nachgerechnet, nebenher ein paar Millisekunden je Bild), Preis, Aufwand, alle Worte |
 | `gg/gg_last_rein.js` (GGLASTREIN) | wie weit sich jeder Punkt bewegt, Überhöhung, Schneedecke, Farben, Böen, Film |
-| `gg/gg_last_3d.js` (GGLAST3D) | Stellvertreter des Baus, die sich biegen; Schnee, Windsack, Laub |
-| `gg/gg_last.js` (GGLAST), `shell/css/gg_last.css` | Knopf, Karte, Marken, Kamera, Wetter, Übernehmen und neu testen |
+| `gg/gg_last_3d.js` (GGLAST3D) | Stellvertreter des Baus, die sich biegen; Schnee, Windsack, Laub, Plane |
+| `gg/gg_last.js` (GGLAST), `shell/css/gg_last.css` | Knopf, Karte, Marken, Kamera, Wetter, Ton, Übernehmen und neu testen |
 
 Haken, alle mit `// natur-last`: `gb_katalog.js` (Option behalten), `gb_bau.js` (am Ende von `build`), `gb_liste.js` (Preis der Anker), `gb_regeln.js` und
 `gb_modus.js` (ein Satz, nur wenn der Planer selbst fragt: `last: true`; Platz-Finder und Ideen wägen ihn nicht), `gb_werk.js` (Texte der neuen Schritte).
 
 ## Noch offen
 
-- Wintergarten am Giebel (`gb_wg.js`) und Eigene Bauten aus dem Baukasten: Der Baukasten hat seine eigene Rechnung, der Härtetest zeigt beide noch nicht.
+- Eigene Bauten aus dem Baukasten: Der hat seine eigene Rechnung mit denselben Lasten und „Reparieren“, den Film zeigt der Härtetest dort noch nicht.
+- Wintergarten und Raum am Giebel werden gerechnet und gezeigt, verstärken lassen sie sich noch nicht (`gb_wg.js` wählt seine Hölzer selbst). Mit
+  3,6 × 3,1 m halten sie, ab etwa 4 × 4 m wird der Firstbalken zu schwach.
 - Angenommen, nicht gemessen: Bodenreibung, Haltekraft eines Ankers (2,5 kN), Pfostenschuhe, Schrauben der Latten.
 
 ## Tests
 
-Unit: `viz3/test/unit/natur_last.test.mjs` (18). Browser: `viz3/test/natur_last.py`, Bilder in `out/natur_last/`.
+Unit: `viz3/test/unit/natur_last.test.mjs` (21). Browser: `viz3/test/natur_last.py`, Bilder in `out/natur_last/`.
 
 ## Für den Lead
 
