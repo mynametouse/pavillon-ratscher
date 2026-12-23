@@ -108,7 +108,8 @@ with lib.browser() as b:
     steps(12)
     ck('put away: nothing is left over the picture', E("VSMESSEN.S.id === 0 && document.getElementById('vsmess').hidden && !document.body.dataset.vsmess && VSFLUSS.stand() === null"))
     neu = lib.progs_neu(prog2, lib.progs_liste(pg))
-    ck('no shader program beyond one for the displays', len(neu) <= 2, neu)
+    # (stones and plants of the brook bring theirs, named, when one first walks: ufer:…)
+    ck('two shader programs at most: the displays, the beads', len([n for n in neu if n.startswith(('?', 'vs'))]) <= 2, [n[:60] for n in neu])
     # ---- „Was darf es kosten?“: a level, how far it reaches, what if …, built in with one click ----
     E("GBAU.state.items.slice().forEach(q => GBAU.remove(q.id)); CLOCK.t = 750; GG.ansicht('vogel'); GGVS.auf(); VSSAUM.neu(); 0")
     steps(4)
