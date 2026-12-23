@@ -252,7 +252,7 @@ export const STDATA = (() => {
     kettensaege: { name: 'Motorsäge', fuel: 'alkylat', lph: 0.6, oil: 0.25, loud: true, db: 105 },
     blockband: { name: 'Blockbandsäge (Benzinmotor 6,5 PS)', fuel: 'benzin', lph: 1.4, loud: true, db: 98 },
     tischkreis: { name: 'Tischkreissäge', w: 2000, loud: true, db: 100 },
-    trommel: { name: 'Trommelschleifer (Holzmann)', w: 1500, loud: true, db: 90 },
+    trommel: { name: 'Trommelschleifer', w: 1500, loud: true, db: 90 },
     maeher: { name: 'Benzin-Rasenmäher', fuel: 'benzin', lph: 1.0, loud: true, db: 94 },
     traktor: { name: 'Traktor mit Seilwinde', fuel: 'diesel', lph: 4.5, loud: true, db: 92 },
     akku: { name: 'Akku-Werkzeug (Laden)', w: 250, loud: false },
