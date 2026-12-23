@@ -46,6 +46,30 @@ test('every machine of workshop and production tells what it draws and costs whe
     assert.ok(/ kg · neu .* €$/.test(z.text) && z.quelle.length > 8, `${T.id}: ${JSON.stringify(z)}`);
   }
 });
+test('snow slides from a smooth roof: said for the door, the bench or the way below that eave, and only then', async () => {
+  const { GBTRAUFE } = await import('../../src/gbau/gb_traufe_rein.js'),
+    ding = (id, typ, x, y, o = {}, art = null, name = typ) => {
+      const it = { id, typ, x, y, az: 90, o },
+        B = m.GBBAU.build(typ, o);
+      return { ...it, B, name, art, P: m.GBREGELN.grundriss(it, B) };
+    },
+    sag = L => GBTRAUFE.pruefe(L).map(w => w.text);
+  // shingles hold it, a gable over the door too
+  assert.deepEqual(sag([ding(1, 'laube', 0, 0, { first: 'traufe' })]), []);
+  assert.deepEqual(sag([ding(1, 'laube', 0, 0, { deck: 'blech' })]), []);
+  assert.deepEqual(sag([ding(1, 'laube', 0, 0, { deck: 'blech', first: 'traufe' }, null, 'Laube')]), [
+    'Vom Dach von „Laube“ rutscht der Schnee vor die Tür.',
+  ]);
+  // a bench at the long side of the glass house, one before its door
+  const G = ding(1, 'gewaechshaus', 0, 0, {}, null, 'Gewächshaus'),
+    [a] = m.GBREGELN.corners(G, [2.1, 2.1, 0, 0]),
+    [b] = m.GBREGELN.corners(G, [0, 0, 3.4, 3.4]);
+  const L = GBTRAUFE.pruefe([G, ding(2, 'gartenbank', a[0], a[1], {}, 'sitz', 'Gartenbank')]);
+  assert.equal(L.length, 1);
+  assert.match(L[0].text, /auf „Gartenbank“/);
+  assert.match(L[0].grund, /Glas.*30 cm.* kg je Meter/);
+  assert.deepEqual(sag([G, ding(2, 'gartenbank', b[0], b[1], {}, 'sitz')]), []);
+});
 test('no loose thing hangs in the air', () => {
   assert.equal(zeig(offen(dinge(m)).filter(f => f.lv === 1)), '');
 });

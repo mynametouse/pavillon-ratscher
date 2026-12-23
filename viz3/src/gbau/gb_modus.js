@@ -29,6 +29,7 @@ import { GBFREMD } from './gb_fremd.js'; // v25-haerte
 import { GBREGELN } from './gb_regeln.js';
 import { GBFORM } from './gb_form.js';
 import { GBSPATEN } from './gb_spaten_rein.js'; // v25-sinn
+import { GBTRAUFE } from './gb_traufe_rein.js'; // v25-sinn
 import { GBSTRAUCHREIN } from './gb_strauch_rein.js'; // v25-sinn
 import { VSKERN } from '../vs/vs_kern.js'; // natur-versorgung
 import { VSWORT } from '../vs/vs_waerme_ort.js'; // natur-waerme
@@ -411,6 +412,28 @@ export const GBAU = (() => {
           plants
         )
       );
+    // v25-sinn: what the snow slides onto from a smooth roof
+    U.warns.push(
+      ...GBTRAUFE.pruefe(
+        ST.items.map(it => {
+          const B = built(it),
+            m = it.o && it.o.moebel && it.o.moebel[0],
+            d = m && window.GGDATEN ? window.GGDATEN.byId.get(m.d) : null;
+          return {
+            ...it,
+            B,
+            name: d ? d.name : B.facts.name,
+            P: GBREGELN.grundriss(it, B),
+            art:
+              (d && d.kat === 'sitzen') || /bank|sitzpav|platz|terrasse/.test(it.typ)
+                ? 'sitz'
+                : /^weg/.test(it.typ)
+                  ? 'weg'
+                  : null,
+          };
+        })
+      )
+    );
     // v25-sinn: the shrubs of today that go for it, and when one may dig them out
     for (const it of ST.items) {
       const L = window.GBSTRAUCH ? window.GBSTRAUCH.weg(it.id) : [];

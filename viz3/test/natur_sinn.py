@@ -155,6 +155,17 @@ with lib.browser() as b:
         E(f"GBAU.remove({i}); 0")
         steps(4)
         ck('the shed gone, they are back', J(null) == 0 and J("GBSTRAUCH.AUS.size") == 0)
+        # snow slides off glass: a bench at the long side of the greenhouse, then before its door
+        leer()
+        E(f"GBAU.add('gewaechshaus', {X}, {Y}, {{ az: 90 }}); 0")
+        j = E(f"GBAU.add('gartenbank', {X} + 2.1, {Y}, {{ az: 0 }})")
+        steps(4)
+        w = J("GBAU.warnings.filter(w => w.k === 'dachlawine')")
+        ck('the adviser says what the snow slides onto', len(w) == 1 and 'rutscht der Schnee' in w[0]['text'], json.dumps(w, ensure_ascii=False)[:400])
+        E(f"GBAU.remove({j}); 0")
+        steps(4)
+        ck('… and nothing when nothing is there', J("GBAU.warnings.filter(w => w.k === 'dachlawine').length") == 0)
+        leer()
 
     def ecken():
         anfang()
