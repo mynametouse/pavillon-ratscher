@@ -7,7 +7,8 @@
 //   X = { id, L (GB3D.LIVE), sp (B.spass), z: its state, … }: .welt(lx, ly) site point · .hoch(lz) height · .teile(name) its moving meshes ·
 //     .dreh(name, von, nach, winkel, achse) turned about a point and set down at another · .laeuft(fn | null) called every frame while it moves
 //   GGSPASS.nutze({ X, ende, taste, tick })   the one use going on – Esc ends it · GGSPASS.schluss()
-//   GGSPASS.arme(l, r)   both hands of the figure at two points of the world (null: that arm as it is), until arme(null)
+//   GGSPASS.arme(l, r, g)   both hands of the figure at two points of the world (null: that arm as it is), until arme(null); g: how they hold –
+//     { l, r: the direction each thumb points along what is held, zu: how far the fingers close 0 … 1, vor: how much the hand reaches forward, ell: where the elbow goes }
 //   GGSPASS.neige({ p, phi, knie, ruecken })   the seated figure swings: its hips at the point p, leaning back by phi (rad), lower legs
 //     stretched by knie, back bent by ruecken – until neige(null)
 import * as THREE from 'three';
@@ -269,12 +270,28 @@ export const GGSPASS = (() => {
     }
   }, 'gg/gg_spass');
   // ---------------- the figure's hands ----------------
-  const ARM = { an: false, l: false, r: false, L: new THREE.Vector3(), R: new THREE.Vector3() },
+  const ARM = {
+      an: false,
+      l: false,
+      r: false,
+      L: new THREE.Vector3(),
+      R: new THREE.Vector3(),
+      dl: null,
+      dr: null,
+      zu: 0,
+      vor: 0,
+      ell: null,
+    },
     KIPP = { an: false, p: new THREE.Vector3(), phi: 0, knie: 0, ruecken: 0 };
-  function arme(l, r) {
+  function arme(l, r, g = null) {
     ARM.l = !!l;
     ARM.r = !!r;
     ARM.an = ARM.l || ARM.r;
+    ARM.zu = g ? (g.zu === undefined ? 1 : g.zu) : 0;
+    ARM.vor = (g && g.vor) || 0;
+    ARM.ell = (g && g.ell) || null;
+    ARM.dl = g && g.l ? V(...g.l).normalize() : null;
+    ARM.dr = g && g.r ? V(...g.r).normalize() : null;
     if (l) ARM.L.copy(V(l[0], l[1], l[2]));
     if (r) ARM.R.copy(V(r[0], r[1], r[2]));
   }
@@ -337,11 +354,7 @@ export const GGSPASS = (() => {
     bone.updateMatrixWorld(true);
   }
   // two bones to a point, the elbow down and out
-  function hand(F, seite, ziel, s) {
-    const A = F.B[seite + 'Arm'],
-      M = F.B[seite + 'ForeArm'],
-      E = F.B[seite + 'Hand'];
-    if (!A || !M || !E) return;
+  function arm(F, A, M, E, ziel, s) {
     const a = A.getWorldPosition(new THREE.Vector3()),
       m = M.getWorldPosition(new THREE.Vector3()),
       e = E.getWorldPosition(new THREE.Vector3()),
@@ -350,9 +363,10 @@ export const GGSPASS = (() => {
       d = _a.copy(ziel).sub(a),
       D = Math.min(l1 + l2 - 0.005, Math.max(0.08, d.length()));
     d.normalize();
-    // the elbow's side: away from the body and down
+    // the elbow's side: away from the body and down (or as who asks says: outwards, down, back)
     F.g.getWorldQuaternion(_x);
-    _p.set(s * 0.8, -0.6, 0).applyQuaternion(_x);
+    const [aus, ab, zurueck] = ARM.ell || [0.8, 0.6, 0];
+    _p.set(s * aus, -ab, zurueck).applyQuaternion(_x);
     _p.addScaledVector(d, -_p.dot(d)).normalize();
     const c = Math.max(-1, Math.min(1, (l1 * l1 + D * D - l2 * l2) / (2 * l1 * D))),
       k = _b
@@ -365,6 +379,66 @@ export const GGSPASS = (() => {
     E.getWorldPosition(e);
     richte(F, M, e.clone().sub(m), ziel.clone().sub(m));
   }
+  // a hand holds something: how it lies (fingers' direction f, the line from the little finger to the thumb t), as game/avatar.js grip
+  const lage = (E, K) => {
+    const p = b => b.getWorldPosition(new THREE.Vector3()),
+      h = p(E),
+      f = p(K.m).sub(h),
+      l = f.length();
+    f.normalize();
+    const t = p(K.i).sub(p(K.k));
+    t.addScaledVector(f, -t.dot(f)).normalize();
+    return { f, t, l };
+  };
+  // the arm s (−1 left, 1 right) to a point, the hand closed round what runs there along the direction daumen (null: only half closed, as
+  // round a ball)
+  function hand(F, seite, ziel, s, daumen) {
+    const B = F.B,
+      A = B[seite + 'Arm'],
+      M = B[seite + 'ForeArm'],
+      E = B[seite + 'Hand'];
+    if (!A || !M || !E) return;
+    arm(F, A, M, E, ziel, s);
+    const K = { m: B[seite + 'HandMiddle1'], i: B[seite + 'HandIndex1'], k: B[seite + 'HandPinky1'] };
+    if (!ARM.zu || !K.m || !K.i || !K.k) return;
+    if (daumen) {
+      // the hand goes on from the forearm, reaching forward a little, across what it holds
+      const l = lage(E, K).l,
+        f = E.getWorldPosition(new THREE.Vector3()).sub(M.getWorldPosition(_b)).normalize();
+      F.g.getWorldQuaternion(_x);
+      f.add(_c.set(0, 0, -ARM.vor).applyQuaternion(_x));
+      f.addScaledVector(daumen, -f.dot(daumen)).normalize();
+      const ruecken = new THREE.Vector3().crossVectors(f, daumen).multiplyScalar(s);
+      // what is held lies in the palm, the wrist before it
+      arm(
+        F,
+        A,
+        M,
+        E,
+        ziel
+          .clone()
+          .addScaledVector(f, -l * 0.8)
+          .addScaledVector(ruecken, l * 0.26),
+        s
+      );
+      const L = lage(E, K),
+        von = new THREE.Matrix4().makeBasis(L.f, L.t, new THREE.Vector3().crossVectors(L.f, L.t)),
+        nach = new THREE.Matrix4().makeBasis(f, daumen, new THREE.Vector3().crossVectors(f, daumen));
+      if (!F.sv.has(E)) F.sv.set(E, E.quaternion.clone());
+      _q.setFromRotationMatrix(nach.multiply(von.transpose()));
+      E.getWorldQuaternion(_w);
+      _w.premultiply(_q);
+      E.parent.getWorldQuaternion(_x).invert();
+      E.quaternion.copy(_x.multiply(_w));
+      E.updateMatrixWorld(true);
+    }
+    const { f, t } = lage(E, K),
+      quer = t.multiplyScalar(s),
+      laengs = f.multiplyScalar(-s);
+    for (const n of ['Index', 'Middle', 'Ring', 'Pinky'])
+      [1.1, 1.25, 0.75].forEach((w, i) => drehe(F, B[seite + 'Hand' + n + (i + 1)], quer, w * ARM.zu));
+    [0.3, 0.45, 0.5].forEach((w, i) => drehe(F, B[seite + 'HandThumb' + (i + 1)], laengs, w * ARM.zu));
+  }
   KERN.tick(
     () => {
       if (!ARM.an && !KIPP.an) return;
@@ -374,8 +448,8 @@ export const GGSPASS = (() => {
       safe(() => {
         if (KIPP.an && PLAY.seat) kippe(F);
         // (the figure looks along −z of its group: its left is −x)
-        if (ARM.l) hand(F, 'Left', ARM.L, -1);
-        if (ARM.r) hand(F, 'Right', ARM.R, 1);
+        if (ARM.l) hand(F, 'Left', ARM.L, -1, ARM.dl);
+        if (ARM.r) hand(F, 'Right', ARM.R, 1, ARM.dr);
         F.model.updateMatrixWorld(true);
       });
     },

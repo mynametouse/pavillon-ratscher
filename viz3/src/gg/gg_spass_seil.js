@@ -103,7 +103,12 @@ export const GGSPSEIL = (() => {
       const g = wo(X, F).griff,
         a = X.welt(g[0], 0.19),
         b = X.welt(g[0], -0.19);
-      GGSPASS.arme([a[0], a[1], X.hoch(g[1])], [b[0], b[1], X.hoch(g[1])]);
+      // both fists round the bar, the thumbs towards each other
+      GGSPASS.arme([a[0], a[1], X.hoch(g[1])], [b[0], b[1], X.hoch(g[1])], {
+        l: [b[0] - a[0], b[1] - a[1], 0],
+        r: [a[0] - b[0], a[1] - b[1], 0],
+        vor: 0.2,
+      });
     };
     GGSPASS.nutze({
       X,

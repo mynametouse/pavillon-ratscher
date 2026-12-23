@@ -326,7 +326,7 @@ export const GBSPSTOFF = (() => {
       }),
     // the bars that sing: robinia, oiled
     fun_klang: () =>
-      grime(pbrMat('larch', { fallback: 0xb07a42, color: 0xd79a58, nrm: 0.4, rough: 0.55, env: 0.8 }), 0.12, 0.3, 0.04),
+      grime(pbrMat('larch', { fallback: 0xb48a4c, color: 0xdcc082, nrm: 0.4, rough: 0.5, env: 0.85 }), 0.12, 0.3, 0.04),
     fun_buche: () => plain({ color: 0xffffff, map: buche(), roughness: 0.4 }),
     fun_hirn: () => plain({ color: 0xffffff, map: hirn(), roughness: 0.95 }),
     fun_kuerbis: () => plain({ color: 0xffffff, map: kuerbis(), roughness: 0.42 }),

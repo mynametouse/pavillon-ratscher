@@ -209,7 +209,7 @@ export const GGSPKUGEL = (() => {
       vor = Math.sin(u) * 0.62,
       z = P.feet + 1.34 - Math.cos(u) * 0.62,
       p = [P.x + f[0] * vor + r[0] * 0.25, P.y + f[1] * vor + r[1] * 0.25, z];
-    GGSPASS.arme(null, p);
+    GGSPASS.arme(null, p, { zu: X.z.zieht ? 0.5 : 0.15 });
     if (!X.z.zieht) return;
     // (the ball in the palm: the thing's own frame)
     const k = X.z.Q[X.z.nr],

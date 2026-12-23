@@ -64,7 +64,16 @@ export const GGSPSCHWUNG = (() => {
         a = X.welt(-X.sp.sb, g[0]),
         b = X.welt(X.sp.sb, g[0]),
         p = X.welt(0, s[0]);
-      GGSPASS.arme([a[0], a[1], X.hoch(g[1])], [b[0], b[1], X.hoch(g[1])]);
+      // both fists round the ropes, thumbs up
+      const o = an(X, S.phi, GRIFF + 0.2),
+        c = X.welt(-X.sp.sb, o[0]),
+        seil = [c[0] - a[0], c[1] - a[1], o[1] - g[1]];
+      GGSPASS.arme([a[0], a[1], X.hoch(g[1])], [b[0], b[1], X.hoch(g[1])], {
+        l: seil,
+        r: seil,
+        vor: 0.8,
+        ell: [0.42, 1, 0.45],
+      });
       GGSPASS.neige({ p: [p[0], p[1], X.hoch(s[1])], phi: S.phi, knie, ruecken });
     };
     GGSPASS.nutze({
