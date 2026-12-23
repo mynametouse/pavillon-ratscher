@@ -136,6 +136,12 @@ with lib.browser() as b:
            len(got) == 1 and got[0][1] and got[0][2] == 400 and '€' in got[0][3] and 'Bachlauf' in namen and namen.index('Quellstein') > namen.index('Bachlauf'),
            json.dumps(got, ensure_ascii=False) + ' ' + json.dumps(namen, ensure_ascii=False)[:300])
         lib.page_shot(pg, OUT, 'a_regal')
+        # (natur-ordnung: stepping stones are a way – the card of the ones drawn by hand, on it the button „gerade“ that stakes them out; a picture is loaded
+        # when its group is open)
+        lib.regal(pg, 'wege', 'Wege')
+        raf()
+        time.sleep(1.5)
+        cards = [c for c in cards if c[0] != 'Trittsteine'] + J("[...document.querySelectorAll('#ggbib .gg-card')].filter(c => c.querySelector('b').textContent === 'Trittsteine').map(c => [c.querySelector('b').textContent, !!c.querySelector('.gg-bild img'), (c.querySelector('.gg-bild img') || {}).naturalWidth || 0, c.innerText.replace(/\\s+/g, ' ').slice(0, 90)])")
         pa = J("['quellstein', 'wasserlauf', 'teich-rund'].map(id => GGGRIFF.pflockArt({ art: 'bau', id }))")
         ck('the spring stone is staked out as an area (two corners: its size is its class), a brook as a line', pa == ['flaeche', 'linie', 'flaeche'], json.dumps(pa))
         # ---- a brook of two lines on the lawn (inside the plot: the adviser has nothing else to say there)
