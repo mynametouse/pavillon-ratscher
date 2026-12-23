@@ -15,7 +15,10 @@ Und um 18:54: der Pavillon „ist nur eine Zukunftsvision und soll in der Standa
 - **Richtigstellen ohne Umweg:** Solange das Luftbild an ist, sagt Ziehen, wo ein Haus, eine Bank oder ein Baum wirklich steht. Es gilt überall, nicht nur im
   Entwurf. Pfeiltasten schieben 10 cm, `R` dreht um 1°, Umschalt+`R` um 5°. „Rückgängig“ nimmt es zurück, mehrere Tastendrücke hintereinander sind ein Schritt,
   „Zurück zum Grundstand“ steht in den Eigenschaften. Ohne Luftbild ist Ziehen wie bisher eine Änderung des Entwurfs.
-- **Drei Dinge zum Umschalten in der Leiste (V22g):** „Häuser und Dinge“, „Zäune“, „Grenze“.
+- **Vier Dinge zum Umschalten in der Leiste (V22g, V27a):** „Häuser und Dinge“, „Bäume“, „Zäune“, „Grenze“.
+  - **Bäume (V27a):** Jede Krone im Bild liegt gepunktet über dem Foto, mit ihrem Stamm, auch die der Nachbarn und des Waldrands; Häuser treten zurück und lassen sich hier nicht greifen. Eine Krone ziehen versetzt den Baum, ohne ihn
+    vorher zu wählen; ein Klick wählt ihn (rechts Höhe, Krone, Art, `Entf`: steht nicht mehr). Links liegen die Arten offen: eine wählen, der Zeiger trägt ihre Krone in echter Größe mit, ein Klick setzt den Baum.
+    Auch mit einer Art in der Hand lässt sich eine Krone ziehen. Hin führen das Bild im Regal „Heute“, die Karte „Bäume umsetzen“, „Was ist neu?“ und „Im Luftbild ansehen“ an jedem Baum von heute (`GGLUFT.oeffne('baum', { x, y })`).
   - **Grenze:** jede Ecke ist ein Griff, an jeder Seite steht ihre Länge, in der Leiste Fläche und Umfang. Ecke ziehen; an einer Linie ziehen setzt eine neue
     Ecke; Pfeiltasten schieben die gewählte 10 cm (Umschalt: 1 m); `Entf` nimmt sie weg. „Zur Vorlage“ holt die vorgegebene Grenze zurück. Der Planer rechnet
     sofort mit der neuen (Grenzabstände, Warnungen, Maße); Rasen und Hecken folgen nach „Rasen anpassen“ (lädt den Garten neu, nichts geht verloren).
@@ -36,6 +39,7 @@ Und um 18:54: der Pavillon „ist nur eine Zukunftsvision und soll in der Standa
 
 - `gg/gg_luftbild.js` (`GGLUFT`): das Foto ist ein Bildelement unter den Linien des Plans, gelegt mit der Projektion, die `SITEPLAN.hooks` bekommt – keine Textur,
   kein Shader. Es erscheint erst, wenn die Kamera senkrecht schaut. `GGLUFT.richtig` ist wahr, solange es im Plan liegt.
+- Bäume: `GGLUFT.nurBaeume`; der Haken `KRONEN` liegt im Plan vor allen anderen und nimmt den Baum, in dessen Krone der Zeiger am tiefsten steckt (`GGBEST.baeume({ kasten })`), dann zieht `GGBEST.hand` ihn wie sonst auch.
 - `gg/gg_bestand.js`: `ort()` schickt Ziehen, Schieben und Drehen in den Grundstücksplan (`richtigOrt`) statt in den Entwurf, wenn `GGLUFT.richtig`.
 - Bild und Quelle: `viz3/extra/luftbild/` (145 KB, geladen beim ersten Einschalten).
 
