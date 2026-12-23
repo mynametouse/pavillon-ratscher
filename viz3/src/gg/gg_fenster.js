@@ -49,16 +49,15 @@ export const GGFENSTER = (() => {
   const ALT = [
     { id: 'ggneu', name: 'Was ist neu?', platz: 'ganz' },
     { id: 'ggzeit', name: 'Jahreszeit und Uhr', platz: 'menue' },
-    { id: 'ggproj', name: 'Projekte', platz: 'rechts' },
     { id: 'gggaeste', name: 'Gäste', platz: 'rechts' },
     { id: 'ggassi', name: 'Was soll es werden?', platz: 'links' },
-    { id: 'ggvs', name: 'Versorgung', platz: 'links' },
-    { id: 'ggernte', name: 'Ernten', platz: 'unten' },
-    { id: 'ggbluete', name: 'Blühkalender', platz: 'unten' },
+    { id: 'ggvs', name: 'Pflege und Technik: Versorgung', platz: 'links' },
+    { id: 'ggernte', name: 'Gartenjahr: Ernte', platz: 'unten' },
+    { id: 'ggbluete', name: 'Gartenjahr: Blüte', platz: 'unten' },
     { id: 'ggjahre', name: 'Jahre', platz: 'oben' },
-    { id: 'ggsonne', name: 'Sonnenkarte', platz: 'oben', werk: 'sonne' },
-    { id: 'ggluft', name: 'Luftbild', platz: 'oben', werk: 'luftbild' },
-    { id: 'ggpfade', name: 'Laufwege', platz: 'oben', werk: 'pfade' },
+    { id: 'ggsonne', name: 'Sonne und Platz: Sonne', platz: 'oben', werk: 'sonne' },
+    { id: 'ggluft', name: 'Vergleichen: Luftbild', platz: 'oben', werk: 'luftbild' },
+    { id: 'ggpfade', name: 'Sonne und Platz: Laufwege', platz: 'oben', werk: 'pfade' },
     { id: 'ggjahr', name: 'Jahr', platz: 'oben', werk: 'jahr' },
   ];
   const POPNAME = {

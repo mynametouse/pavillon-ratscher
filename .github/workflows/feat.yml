@@ -28,7 +28,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: viz3/extra
+          sparse-checkout: |
+            viz3/extra
+            viz3/test
       - id: l
         env:
           B: ${{ github.ref_name }}
@@ -46,11 +48,19 @@ jobs:
               for ln in open(f):
                   for t in ln.split('#', 1)[0].split():
                       if t not in tests: tests.append(t)
-          # two or three topics share a machine (23.12.2026): getting one ready takes as long as half a topic, and with thirty branches testing at once
-          # the twenty machines were the bottleneck. smoke with the quick checks stays alone. run.py goes on after a red one; its log names it.
-          rest, n = tests[1:], 3 if len(tests) > 13 else 2 if len(tests) > 3 else 1
-          k = -(-len(rest) // n)
-          groups = [['smoke']] + [rest[i::k] for i in range(k)] if rest else [['smoke']]
+          # the topics are shared out by how long they took before (viz3/test/dauer.json, tools/ci/dauer.py): the longest first, each to the machine
+          # that has least to do – about as many minutes for each as the longest test needs, at least eight, and never more than 17 machines (GitHub
+          # gives twenty in all). smoke with the quick checks stays alone. run.py goes on after a red one; its log names it.
+          D = json.load(open('viz3/test/dauer.json')) if os.path.exists('viz3/test/dauer.json') else {}
+          rest = sorted(tests[1:], key=lambda t: -D.get(t, 240))
+          groups = [['smoke']]
+          if rest:
+              ganz = max(480, D.get(rest[0], 240))
+              k = min(17, len(rest), -(-sum(D.get(t, 240) for t in rest) // ganz))
+              last = [[0, []] for _ in range(k)]
+              for t in rest:
+                  m = min(last, key=lambda x: x[0]); m[0] += D.get(t, 240) + 5; m[1].append(t)
+              groups += [m[1] for m in last]
           key = lambda g: re.sub(r'[^A-Za-z0-9_-]+', '-', '-'.join(g)).strip('-')[:90]
           inc = [{'key': key(g), 'test': ' '.join(g), 'check': i == 0} for i, g in enumerate(groups)]
           print('m=' + json.dumps({'include': inc}))
@@ -93,9 +103,9 @@ jobs:
           pip install playwright
           # (without --with-deps since 23.12.2026: the machine has all libraries; it only fetched Japanese, Thai and Cyrillic fonts, 75 s each time)
           timeout 300 python -m playwright install chromium
-      - name: Schnellprüfung (Bauen, Lint, Format, Abhängigkeiten, Einheitentests, Typen)
+      - name: Schnellprüfung (Bauen, Lint, Format, Abhängigkeiten, Typen; die Einheitentests laufen daneben)
         if: matrix.check
-        run: bash tools/check.sh
+        run: UNIT=0 bash tools/check.sh
       - name: Bauen wie veröffentlicht
         run: python viz3/build.py --fast --min
       - name: Test ${{ matrix.test }}
@@ -108,6 +118,22 @@ jobs:
           path: out/
           if-no-files-found: ignore
           retention-days: 1
+
+  einheiten:
+    # the unit tests (viz3/test/unit) on two machines beside the browser tests: together they had grown to six minutes (23.12.2026)
+    name: Einheitentests ${{ matrix.teil }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: ['1/2', '2/2']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: UNIT=${{ matrix.teil }} bash tools/check.sh
 
   out:
     name: Bilder und Protokolle (ein Artefakt 'out')

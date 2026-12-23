@@ -682,7 +682,7 @@ export const GGLEBEN = (() => {
     KA.className = 'gle-karte';
     KA.setAttribute('aria-label', 'Feierabend');
     KA.innerHTML =
-      `<header><small>${esc(U.heute() ? 'Bautagebuch · ' + U.heute() : 'Bautagebuch')}</small><h3>Feierabend!</h3><button type="button" data-gle="zu" aria-label="Schließen">×</button></header>` +
+      `<header><small>${esc(U.heute() ? 'Tagebuch · ' + U.heute() : 'Tagebuch')}</small><h3>Feierabend!</h3><button type="button" data-gle="zu" aria-label="Schließen">×</button></header>` +
       `<p class="gle-was">${esc(S.name || 'Der Bau')} steht${S.art === 'selbst' ? ' – selbst gebaut.' : '.'}</p>` +
       `<div class="gle-zahlen">${Z.join('')}</div>` +
       (st && U.satz(S.plan)

@@ -5,3 +5,5 @@ natur_stauden:arten
 natur_flaechen:teich
 natur_jahre
 gartenbau
+# one of the wild flowers on the lawn, near and far
+natur_wild

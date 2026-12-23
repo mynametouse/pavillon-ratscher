@@ -41,7 +41,9 @@ def nachbau(was):
         elif w: L.append(('haerte', teil, w))
         elif teil == 'zufall': L += [('haerte', teil, str(s + 1)) for s in range(N)]
         elif teil in ('karten', 'wechsel'): L += [('haerte', teil, f'{i + 1}/{N}') for i in range(N)]
-        elif teil == 'alt': L += [('haerte', teil, v) for v in ('V21q', 'V22h', 'V23a', 'V23b', 'V24')]
+        elif teil == 'alt': L += [('haerte', teil, v) for v in ('V21q', 'V22h', 'V23a', 'V23b', 'V24', 'V25b')]
+        # (v26-haerte: the guard for whoever tidies up – every old plan loaded as V25b showed it, every thing of it touched, exchanged, taken back, saved)
+        elif teil == 'schutz': L += [('haerte', teil, v) for v in ('V21q,V22h,V23a', 'V23b', 'V24', 'V25b')]
         else: L.append(('haerte', teil, '1/1'))
     P = []
     for skript, teil, w in L:
@@ -61,6 +63,7 @@ def nachbau(was):
         E = json.loads(ende.group(1)) if ende else {}
         n += E.get('n', 0)
         print(f'--- {teil}: {json.dumps(E, ensure_ascii=False)[:500]}', flush=True)
+        for t in re.findall(r'^(?:V2.*Entwurf|Gute Aufst|Kräuter|Wiese|Baumhaus).*$', text, re.M): print('   ', t[:230], flush=True)
         if i >= 0: print(text[i:i + 12000], flush=True)
         if not ende: print(text[-3000:], flush=True)
         ck(f'{teil}: nothing found', rc == 0 and ende, f"{E.get('n', 0)} acts, {E.get('funde', '?')} finds, exit {rc}")

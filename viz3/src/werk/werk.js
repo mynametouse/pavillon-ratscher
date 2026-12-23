@@ -3523,7 +3523,7 @@ export const WERK = (() => {
         const p = WORKS.ort(0.33, -38.6, 'schleifer');
         return [...WT(p.x, p.y), 1.0];
       },
-      off: 'Ziegel runter, Folie und Plane ab. Der Trommelschleifer (Holzmann) ist bereit – Strom gibt das Aggregat.',
+      off: 'Ziegel runter, Folie und Plane ab. Der Trommelschleifer ist bereit – Strom gibt das Aggregat.',
     },
   };
   function cover(k, on) {

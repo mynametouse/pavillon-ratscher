@@ -869,11 +869,25 @@ export const GGIDEEN = (() => {
   // (v25-erleben: one garden after the other – a card clicked while a finished one still rises waits for it)
   let zuvor = Promise.resolve();
   const zeigeLangsam = (...a) => (zuvor = zuvor.catch(() => 0).then(() => einen(...a)));
+  // v26-haerte: a garden is on its way – „Rückgängig“ now stops it (it took back what was done before, and the garden came all the same).
+  // → a function that ends the watch and says whether it was stopped
+  function kommt(name) {
+    const V = window.GG && window.GG.verlauf;
+    let halt = false;
+    const da = V && V.rechnet ? V.rechnet(name, () => (halt = true)) : () => 0;
+    return () => (da(), halt);
+  }
   async function einen(idee, wie = zeigeImRahmen, blende = null) {
     const sagt = (n, von) => toast(von ? `Der Garten entsteht … ${n} von ${von}` : 'Der Garten entsteht …', 1500),
-      H = BUILD.bungalow && BUILD.bungalow.descs && BUILD.bungalow.descs[0] && BUILD.bungalow.descs[0].b;
+      H = BUILD.bungalow && BUILD.bungalow.descs && BUILD.bungalow.descs[0] && BUILD.bungalow.descs[0].b,
+      halt = kommt(idee.name);
     sagt();
-    await vorlegen(idee, sagt);
+    try {
+      await vorlegen(idee, sagt);
+    } finally {
+      if (halt()) GB3D.vorbauWeg();
+    }
+    if (halt()) return { ok: false };
     const B = blende && window.BLENDE && window.BLENDE.halte() ? window.BLENDE : null;
     GB3D.langsam(H ? H.c : LAGE.C);
     let r;
@@ -1342,6 +1356,7 @@ export const GGIDEEN = (() => {
     zeige,
     // natur-ideen: a garden that was drawn beforehand (gg/gg_fertig.js), laid into a draft as a card's click does
     zeigeLangsam, // v25-fluss
+    kommt, // v26-haerte
     zeigeKarte(idee) {
       const r = zeigeImRahmen(idee);
       if (r && r.ok) {

@@ -57,7 +57,7 @@ with lib.browser() as b:
 
     try:
         # ---- the workplace comes with the mode ----
-        lib.boot(pg, port, '?modus=garten&gg=1')
+        lib.garten(pg, port, '?modus=garten&gg=1')
         E("(() => { window.__ev = []; for (const k of ['gg:modus', 'gg:auswahl', 'gg:arm', 'gg:ansicht']) KERN.on(k, d => __ev.push(k + ' ' + JSON.stringify(d))); })()")
         settle(10)
         ck('the workplace is on with the mode', E("GG.on && document.body.dataset.gg === '1'"))
@@ -80,9 +80,11 @@ with lib.browser() as b:
         # (every house, lean-to, sauna, glass house and open building of the catalogue; the tub and the shower stand with the sauna, the kit's beginnings under
         # „Selbst bauen“)
         soll = J("GBKAT.TYPEN.filter(T => ['Häuser', 'Anbauten', 'Sauna', 'Glashäuser', 'Offene Bauten'].includes(T.gruppe) || ['badezuber', 'dusche'].includes(T.id)).map(T => T.name)")
+        # (v26-menue: a building with kinds – Gartenlaube, Sauna, Dusche – is one card under the name of its family)
+        soll = sorted(set(E("L => L.map(n => { const T = GBKAT.TYPEN.find(T => T.name === n), f = GGFAM.von({ art: 'bau', id: T.id }); return f ? f.name : n; })", soll)))
         da = [c for c in cards if c[0] in soll]
-        ck('Bauten: a card for every building of the catalogue (13 and the lean-tos), each once, with a picture, size and price',
-           sorted(c[0] for c in da) == sorted(soll) and len(soll) >= 17 and all(c[2] and ' m · ' in c[1] and '€' in c[1] for c in da), str([len(cards), len(soll), cards[:3]]))
+        ck('Bauten: a card for every kind of building of the catalogue, each once, with a picture, size and price',
+           sorted(c[0] for c in da) == soll and len(soll) >= 12 and all(c[2] and ' m · ' in c[1] and '€' in c[1] for c in da), str([len(cards), len(soll), cards[:3]]))
         page_shot('01_start')
 
         # ---- a card arms, the plan sets, the properties change ----
@@ -130,7 +132,8 @@ with lib.browser() as b:
         pg.click('#ggbib h5[data-gruppe="Obstbäume"]'); raf()
         n_tree = E("document.querySelectorAll('#ggbib h5[data-gruppe=\"Obstbäume\"] + .gg-grid .gg-card').length")
         # counted against the data base itself (109 plants since 18.12.2026)
-        soll = J("[GPLAN.data.db.list.length + GPLAN.data.db.guilds.length, GPLAN.data.db.list.filter(p => GGORD.pflanze(p) === 'obst').length]")
+        # (v26-menue: the sorts of a fruit – four apples, five pears – are one card)
+        soll = J("(K => [K.length + GPLAN.data.db.guilds.length, K.filter(e => e.obst).length])(GGFAM.karten(GPLAN.data.db.list.map(p => ({ id: p.id, art: 'pflanze', name: p.name, obst: GGORD.pflanze(p) === 'obst' }))))")
         ck('the plants: all of the data base with the guilds; a tile opens one group, the others step back', n_all >= 49 and [n_all, n_tree] == soll
            and E("[...document.querySelectorAll('#ggbib h5[data-gruppe]')].filter(h => h.getClientRects().length > 0).length") == 1, f'{n_all} {n_tree} {soll}')
         pg.click('#ggbib .gg-card >> nth=0'); raf()
@@ -235,6 +238,8 @@ with lib.browser() as b:
         b2 = J("[BUILD.bungalow.dx, BUILD.bungalow.dy]")
         ck('V20u: dragging on the chosen building moves it in the draft (one step of „Rückgängig“ brings it back)',
            ae and (abs(b1[0] - b0[0]) > 0.3 or abs(b1[1] - b0[1]) > 0.3) and b2 == b0 and J("GBBEST.aend('bungalow')") is None, str([b0, b1, ae, b2]))
+        # (the pavilion is an idea for the garden of today: put up for this part, V26)
+        E("GAME.setPhase(GAME.PHASES.length - 1)"); settle()
         pg.click('#ggbib [data-regal=bestand]'); raf()
         nb = E("document.querySelectorAll('#ggbib .gg-card').length")
         # (natur-ordnung: the buildings are the first tile of „Heute“)
@@ -249,6 +254,7 @@ with lib.browser() as b:
         page_shot('07_pavillon_heute')
         E(f"document.querySelector('#ggeig [data-pav=go][data-i=\"{ph0}\"]').click()"); settle()
         pg.click('#ggeig [data-eig=zu]'); raf()
+        E("GAME.setPhase(0)"); settle()
         ck('× lets go of the selection, the properties close', E("!GG.sel") and not vis('ggeig'))
 
         # ---- drafts: a name, a copy, emptied and brought back ----
@@ -297,8 +303,8 @@ with lib.browser() as b:
         pg.keyboard.type('sauna'); raf()
         names = J("[...document.querySelectorAll('#ggbib .gg-card b')].map(b => b.textContent)")
         # (since V20q the shelf „Einrichtung“ of feat/garten-innen is searched too: the sauna's furniture comes after the buildings)
-        ck('the search finds over all shelves (the template, the two saunas first, then the furniture)',
-           {'Saunaplatz', 'Saunahaus', 'Sauna mit Ruheveranda'} <= set(names[:4]) and len(names) <= 16, str(names))
+        ck('the search finds over all shelves (the template and the sauna, one card with its kinds, first; then the furniture)',
+           {'Saunaplatz', 'Sauna'} <= set(names[:4]) and names.count('Sauna') == 1 and len(names) <= 16, str(names))
         # (natur-ordnung: everyday words, plurals, a slip of the finger – and the tools)
         FUND = "[[...document.querySelectorAll('#ggbib .gg-card b')].map(b => b.textContent), [...document.querySelectorAll('#ggbib [data-fund] b')].map(b => b.textContent), document.querySelector('#ggbib .gg-liste').innerText.slice(0, 60)]"
         fu = {}

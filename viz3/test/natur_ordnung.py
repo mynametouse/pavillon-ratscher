@@ -4,6 +4,7 @@
 #   werkzeuge  the window „Werkzeuge“, a tool on and off, the way to a tool that needs another view
 #   eig        the properties of a house, a drawn way, a lamp, a plant, a building of today: nothing to scroll where it can be avoided, the most used on top
 #   fuss       on foot before a hammock with a tool on: hint, tools, quick bar, legend and panels each have their own place (picture of auge, 23.12.2026)
+#   familie    one card per kind: its variants in place, one taken and set, another put in its place, one step back; a straight fence of an old draft (V26)
 #   suche      everyday words, a slip of the finger, a tool
 #   neu        „Was ist neu?“: six pictures, a click leads there, it does not come again
 # Pictures in out/natur_ordnung/ (page_shot: optional on machines without a graphics card).
@@ -61,7 +62,8 @@ with lib.browser() as b:
         return ok
 
     try:
-        lib.boot(pg, port, '?modus=garten&gg=1&bauphase=0&neu=1')
+        # (the welcome only where it is what is asked for: it waits for the end of the arrival and would come in the middle of another part)
+        lib.boot(pg, port, '?modus=garten&gg=1&bauphase=0' + ('&neu=1' if not only or 'neu' in only else ''))
         E(E0)
         E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-gg-regal-v1')")
         settle(8)
@@ -78,18 +80,16 @@ with lib.browser() as b:
             pg.click('#ggneu [data-neu="2"]'); settle(3)
             r = J("NO.regal()"); bild('00b_neu_wege')
             ck('a click leads there: the shelf „Wege“ with all its groups in sight – ways, beds, lawns, water, fences', E("document.getElementById('ggneu').hidden && GG.bibliothek.fachId === 'wege' && GG.bibliothek.gruppe === ''") and 'kacheln' in r['art'] and len(r['kacheln']) >= 8 and all(k[2] for k in r['kacheln']), json.dumps(r, ensure_ascii=False)[:600])
+            # who has seen it once is no newcomer any more: the news of this version, and from there on to what the garden can do
+            E("GGNEU.zeige()"); settle(3); time.sleep(1.2); raf(); bild('01_neu_v26')
+            n = J("({ v: GGNEU.VERSION, t: document.querySelector('#ggneu h3').textContent, k: [...document.querySelectorAll('#ggneu .gg-neu-e')].map(c => [c.querySelector('b').textContent, (c.querySelector('img') || {}).naturalWidth || 0]), w: (document.querySelector('#ggneu [data-neu=w]') || {}).textContent })")
+            ck('the second time: the news of this version, six things, each with a picture, and the way back to what the garden can do', n['t'] == 'Was ist neu?' and n['v'] >= 'V26' and len(n['k']) == 6 and all(k[1] >= 200 for k in n['k']) and bool(n['w']), json.dumps(n, ensure_ascii=False))
+            ck('and it is kept: this version does not show it again', J("SAVE.get('pav-gg-neu-v1')") == {'v': 1, 'n': n['v']}, J("SAVE.get('pav-gg-neu-v1')"))
+            pg.click('#ggneu [data-neu=w]'); settle(2)
             # a group opened by such a link is there for this once: another shelf and back shows all groups (one opened by hand stays, garten_klar)
-            E("GGNEU.zeige()"); settle(3); n3 = E("document.querySelector('#ggneu [data-neu=\"3\"] b').textContent"); pg.click('#ggneu [data-neu="3"]'); settle(3); l0 = J("[GG.bibliothek.fachId, GG.bibliothek.gruppe]")
+            n3 = E("document.querySelector('#ggneu [data-neu=\"3\"] b').textContent"); pg.click('#ggneu [data-neu="3"]'); settle(3); l0 = J("[GG.bibliothek.fachId, GG.bibliothek.gruppe]")
             pg.click('#ggbib .gg-regale [data-fach=heute]'); settle(2); pg.click('#ggbib .gg-regale [data-fach=dinge]'); settle(3); l1 = J("[GG.bibliothek.fachId, GG.bibliothek.gruppe]")
-            ck('its fourth picture opens the group it names („Licht am Abend“ of V23b the lights, „Spiel und Spaß“ of V23c the play things); another shelf and back, and „Dinge“ shows all its groups', l0 == ['dinge', {'Licht am Abend': 'Licht'}.get(n3, n3)] and l1 == ['dinge', ''], json.dumps([n3, l0, l1], ensure_ascii=False))
-            # (V24: three lists, one after the other – the newest is the last one shown, and that is kept)
-            E("GGNEU.zeige()"); settle(2); time.sleep(1.2); raf(); bild('01_neu_weiter')
-            for _ in range(4):
-                if not E("!!document.querySelector('#ggneu [data-neu=w]')"): break
-                pg.click('#ggneu [data-neu=w]'); settle(2); time.sleep(1.0); raf()
-            ck('and it is kept: this version does not show it again', J("SAVE.get('pav-gg-neu-v1')") == {'v': 1, 'n': E("GGNEU.VERSION")}, J("SAVE.get('pav-gg-neu-v1')"))
-            n = J("({ v: GGNEU.VERSION, k: [...document.querySelectorAll('#ggneu .gg-neu-e')].map(c => [c.querySelector('b').textContent, (c.querySelector('img') || {}).naturalWidth || 0]), w: !!document.querySelector('#ggneu [data-neu=w]') })")
-            ck('the newer version comes after it: its own six things, each with a picture, nothing further', n['v'] > 'V23b' and len(n['k']) == 6 and all(k[1] >= 200 for k in n['k']) and not n['w'], json.dumps(n, ensure_ascii=False))
+            ck('its fourth picture opens the group it names („Licht am Abend“ the lights); another shelf and back, and „Dinge“ shows all its groups', n3 == 'Licht am Abend' and l0 == ['dinge', 'Licht'] and l1 == ['dinge', ''], json.dumps([n3, l0, l1], ensure_ascii=False))
         E("window.GGNEU && GGNEU.zu()"); settle(2)
 
         if teil('regale'):
@@ -115,13 +115,61 @@ with lib.browser() as b:
             lib.regal(pg, 'dinge', 'Licht'); settle(3); time.sleep(0.8); raf()
             r = J("NO.regal()"); bild('04_licht')
             ck('a tile opens its group: only its heading stands on top, five cards or more in sight', r['gruppe'] == 'Licht' and len(r['kacheln']) == 1 and r['karten'] >= 4, json.dumps(r, ensure_ascii=False)[:500])
-            lib.regal(pg, 'wege', 'Zäune und Tore'); settle(3); time.sleep(0.6); raf(); bild('05_zaeune')
-            g = J("(a => a ? [a.textContent, a.title, GG.armiert] : null)(document.querySelector('#ggbib h5[data-gruppe=\"Zäune und Tore\"] + .gg-grid .gg-auch'))")
-            pg.click('#ggbib h5[data-gruppe="Zäune und Tore"] + .gg-grid .gg-auch >> nth=0'); settle(3)
-            a = J("GG.armiert"); print('gerade', json.dumps([g, a], ensure_ascii=False), flush=True)
-            ck('the small button on a card takes the same fence in straight pieces', g and g[0] == 'gerade' and a and a['art'] == 'bau' and a['id'] in J("Object.values(GGORD.GERADE).map(q => q[0])"), json.dumps([g, a], ensure_ascii=False))
-            E("GG.arm(null)"); settle(2)
             f = J("NO.rahmen()"); ck('the page itself never scrolls', f['sw'] <= 0 and f['sh'] <= 0, json.dumps(f))
+
+        if teil('familie'):
+            # v26-menue: one card per kind of thing. Its variants open in place, one of them is taken and set, and in its properties another takes its place
+            lib.regal(pg, 'wege', 'Zaun, Hecke, Mauer'); settle(3); time.sleep(0.8); raf()
+            n = J("[...document.querySelectorAll('#ggbib .gg-card')].filter(c => c.getClientRects().length).map(c => [c.querySelector('b').textContent, (c.querySelector('[data-arten]') || {}).textContent || ''])")
+            bild('05_zaun')
+            ck('one card „Zaun“ says how many kinds of it there are; the straight pieces of before are gone', sum(1 for q in n if q[0] == 'Zaun') == 1 and any(q[0] == 'Zaun' and 'Arten' in q[1] for q in n) and len(n) <= 14, json.dumps(n, ensure_ascii=False))
+            n0 = len(n)
+            pg.click('#ggbib .gg-card:has(b:text-is("Zaun")) [data-arten]'); settle(3)
+            for _ in range(30):
+                if E("[...document.querySelectorAll('#ggbib .gg-arten img')].filter(i => { const r = i.getBoundingClientRect(), l = document.querySelector('#ggbib .gg-liste').getBoundingClientRect(); return r.top < l.bottom; }).every(i => i.naturalWidth > 0)"): break
+                time.sleep(0.5); raf()
+            st = J("(e => e && ({ arten: [...e.querySelectorAll('.gg-art')].map(a => [a.querySelector('b').textContent, !!a.querySelector('img, svg')]), breit: e.scrollWidth <= e.clientWidth + 1, box: NO.box(e), liste: NO.box('#ggbib .gg-liste'), armiert: GG.armiert }))(document.querySelector('#ggbib .gg-arten'))")
+            bild('05b_zaun_arten')
+            ck('„13 Arten“ opens the strip right under the card: each kind with its picture and name, nothing is in the hand yet', st and len(st['arten']) >= 10 and all(a[1] for a in st['arten']) and st['breit'] and not st['armiert']
+               and st['box'][0] >= st['liste'][0] - 1 and st['box'][2] <= st['liste'][2] + 1 and E("[...document.querySelectorAll('#ggbib .gg-card')].filter(c => c.getClientRects().length).length") == n0, json.dumps(st, ensure_ascii=False))
+            pg.keyboard.press('ArrowRight'); pg.keyboard.press('ArrowRight'); raf()
+            f1 = E("(e => e && e.classList.contains('gg-art') ? e.querySelector('b').textContent : '')(document.activeElement)")
+            pg.keyboard.press('Escape'); settle(2)
+            ck('the arrow keys walk through it, Esc closes only the strip', bool(f1) and E("!document.querySelector('#ggbib .gg-arten') && GG.bibliothek.offen"), str(f1))
+            lib.art(pg, 'Zaun', 'Lattenzaun'); settle(3); bild('05c_lattenzaun')
+            a = J("[GG.armiert, document.querySelector('#ggbib .gg-card.on, #ggbib .gg-card[aria-pressed=true]') ? document.querySelector('#ggbib .gg-card.on, #ggbib .gg-card[aria-pressed=true]').textContent : '']")
+            ck('a click on one takes it, and the card shows it from now on', a[0] and a[0]['id'].startswith('zaun-frei') and 'Lattenzaun' in a[1], json.dumps(a, ensure_ascii=False))
+            E("GG.arm(null)"); settle(2)
+            # a bench set by hand, then another one in its place
+            E("GG.ansicht('vogel', { ganz: true })"); lande()
+            lib.regal(pg, 'dinge', 'Sitzen und Tische'); settle(3)
+            lib.art(pg, 'Bank', 'Steinbank'); settle(3)
+            P = J("""(() => { const L = [], r = document.querySelector('#stage canvas').getBoundingClientRect(), b = document.getElementById('ggbib').getBoundingClientRect();
+              for (let x = b.right + 60; x < r.right - 60; x += 40) for (let y = r.top + 130; y < r.bottom - 150; y += 34) L.push([x, y]); return L; })()""")
+            n1 = E("GBAU.state.items.length")
+            # (a loose thing has no outline that turns green: click by click over the lawn until it stands)
+            for q in P[len(P) // 3::5]:
+                pg.mouse.move(q[0], q[1]); steps(2); pg.mouse.click(q[0], q[1]); settle(4)
+                if E("GBAU.state.items.length") > n1: break
+            E("GG.arm(null)"); settle(2)
+            D = "(it => it && [it.id, it.typ, it.x, it.y, it.az, (it.o.moebel || []).map(m => m.d)])(GBAU.state.items[GBAU.state.items.length - 1])"
+            d0 = J(D); E("GG.waehle('bau', GBAU.state.items[GBAU.state.items.length - 1].id)"); lande(); time.sleep(0.6); raf()
+            r0 = J("[...document.querySelectorAll('#ggeig .gg-art')].map(b => [b.querySelector('b').textContent, b.getAttribute('aria-pressed') === 'true'])"); bild('05d_ausfuehrung')
+            ck('chosen, its properties show the same pictures under „Ausführung“, one row, its own marked, and how many there are', E("GBAU.state.items.length") == n1 + 1 and ['Steinbank', True] in r0 and sum(1 for q in r0 if q[1]) == 1 and len(r0) == 4
+               and E("(document.querySelector('#ggeig [data-ausalle]') || {}).textContent || ''").endswith(' Arten')
+               and E("[...document.querySelectorAll('#ggeig h5')].filter(h => h.textContent === 'Ausführung').length") == 1, json.dumps([d0, r0], ensure_ascii=False))
+            pg.click('#ggeig .gg-art:has(b:text-is("Gartenbank"))'); settle(5); d1 = J(D); bild('05e_getauscht')
+            ck('a click puts the other one in its place: same spot, same direction, still chosen', d1[0] == d0[0] and d1[2:5] == d0[2:5] and d1 != d0 and J("GG.sel && GG.sel.id") == d0[0]
+               and J("[...document.querySelectorAll('#ggeig .gg-art[aria-pressed=true] b')].map(b => b.textContent)") == ['Gartenbank'], json.dumps([d0, d1], ensure_ascii=False))
+            E("GG.waehle(null)"); settle(2); pg.keyboard.press('Control+z'); settle(4); d2 = J(D)
+            ck('one step of „Rückgängig“ brings the first one back', d2 == d0, json.dumps([d0, d2], ensure_ascii=False))
+            # a fence of the first time: on no shelf any more, but there, and one click makes it one that is drawn
+            z = E("GBAU.add('lattenzaun', -3, -14, { az: 90, o: { w: 4 } })"); settle(3); E(f"GG.waehle('bau', {z})"); lande()
+            pg.click('#ggeig [data-ausalle]'); settle(3); time.sleep(0.8); raf(); bild('05f_alter_zaun_arten'); n3 = E("document.querySelectorAll('#ggeig .gg-art').length")
+            pg.click('#ggeig .gg-art:has(b:text-is("Flechtzaun aus Weide"))'); settle(5)
+            z1 = J(f"(it => it && [it.typ, it.x, it.y, it.az, !!it.o.f, it.o.zaun])(GBAU.state.items.find(i => i.id === {z}))"); bild('05g_alter_zaun')
+            ck('a straight fence of an old draft becomes a drawn one of another kind, in the same place', n3 >= 10 and z1 and z1[0] == 'zaun-frei' and z1[4] and z1[5] == 'weidenzaun' and abs(z1[1] + 3) < 0.6 and abs(z1[2] + 14) < 0.6, json.dumps(z1, ensure_ascii=False))
+            E("GG.waehle(null)"); settle(2)
 
         if teil('suche'):
             F = "({ karten: [...document.querySelectorAll('#ggbib .gg-card b')].map(b => b.textContent), tun: [...document.querySelectorAll('#ggbib [data-fund] b')].map(b => b.textContent), kopf: [...document.querySelectorAll('#ggbib .gg-liste h5')].map(h => h.textContent), satz: (document.querySelector('#ggbib .gg-liste p') || {}).textContent || '' })"
@@ -131,7 +179,7 @@ with lib.browser() as b:
             pg.fill('#ggbib input', 'laterne'); raf(3); time.sleep(0.8); bild('06_suche')
             ck('everyday words find what is meant: Hütte, baeume, gemütlich abend', 'Gartenlaube' in R['Hütte']['karten'] and len(R['baeume']['karten']) >= 5 and len(R['gemütlich abend']['karten']) >= 3)
             ck('a slip of the finger is understood and said', 'Gewächshaus' in R['Gewachshuas']['karten'] and 'Gemeint' in R['Gewachshuas']['satz'], json.dumps(R['Gewachshuas'], ensure_ascii=False)[:300])
-            ck('tools and windows are found too: „sonne“ the sun map, „drucken“ the lists', 'Sonnenkarte' in R['sonne']['tun'] and 'Plan & Listen' in R['drucken']['tun'], json.dumps([R['sonne']['tun'], R['drucken']['tun']], ensure_ascii=False))
+            ck('tools and windows are found too: „sonne“ the sun map, „drucken“ the lists', 'Sonne und Platz: Sonne' in R['sonne']['tun'] and 'Plan & Listen' in R['drucken']['tun'], json.dumps([R['sonne']['tun'], R['drucken']['tun']], ensure_ascii=False))
             pg.fill('#ggbib input', ''); raf()
 
         if teil('werkzeuge'):

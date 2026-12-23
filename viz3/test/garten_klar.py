@@ -138,7 +138,7 @@ with lib.browser() as b:
         return o
 
     try:
-        lib.boot(pg, port, '?gg')
+        lib.garten(pg, port, '?gg')
         start()
         pg.wait_for_function("GPLAN.ready", timeout=120000)
         settle(4)
@@ -170,7 +170,7 @@ with lib.browser() as b:
                 for name, js in (('haus', f"GG.waehle('bau', {S['haus']})"), ('anbau', f"GG.waehle('bau', {S['anbau']})"), ('zaun', f"GG.waehle('bau', {S['zaun']})"),
                                  ('teich', f"GG.waehle('bau', {S['teich']})"), ('bank', f"GG.waehle('bau', {S['bank']})"), ('pflanze', f"GG.waehle('pflanze', {S['pflanze']})"),
                                  ('gebaeude_heute', "GG.waehle('bestand', 'bungalow')"), ('kleines_heute', "GG.waehle('heute', 'bank')"), ('baum_heute', f"GG.waehle('baum', {S['baum']})"),
-                                 ('pavillon', "GG.waehle('pavillon', 'pavillon')")):
+                                 ('pavillon', "GAME.setPhase(GAME.PHASES.length - 1); GG.waehle('pavillon', 'pavillon')")):
                     if W != 1280 and name not in ('haus', 'pavillon', 'gebaeude_heute', 'pflanze'): continue
                     E(js); settle(5); time.sleep(0.5); settle(3)
                     sec = J("[...document.querySelectorAll('#ggeig section[data-teil]')].map(s => [s.dataset.teil, Math.round(s.getBoundingClientRect().height)])")
@@ -183,6 +183,7 @@ with lib.browser() as b:
                         ZAEHL['eig_' + g][name]['offen'] = J("(e => [e.clientHeight, e.scrollHeight, e.querySelectorAll('button, input, select, summary').length])(document.getElementById('ggeig'))")
                         bild(f'{g}_03_eig_{name}_offen')
                         E("document.querySelectorAll('#ggeig details').forEach(d => { d.open = false; })"); settle(2)
+                E("GG.waehle(null); GAME.setPhase(0)"); settle(3)
                 if W != 1280: continue
                 # ---- every view with a house chosen, and with something armed
                 for v in ('plan', 'vogel', 'fuss'):
@@ -201,7 +202,7 @@ with lib.browser() as b:
                 druck('#ggtop [data-gg=werkzeuge]'); bild(f'{g}_05_fenster_werkzeuge'); druck('#ggtop [data-gg=werkzeuge]')
                 druck('#ggtop [data-knopf=jahreszeit]'); bild(f'{g}_05_leiste_jahreszeit'); zu()
                 ansicht('plan')
-                for k in J("GG.funktionen().filter(f => GGORD.WERKZEUG[f.id]).map(f => f.id)"):
+                for k in J("GG.funktionen().filter(f => GGORD.WERKZEUG[f.id] || GGORD.REITER[f.id]).map(f => f.id)"):
                     E(f"GG.tue('{k}')"); settle(3)
                     bild(f'{g}_06_werkzeug_{k}')
                     E(f"GG.werkzeugAn('{k}') && GG.tue('{k}')"); settle(2)
@@ -278,12 +279,13 @@ with lib.browser() as b:
             ck('bar, library and lever: every button in sight, all eight shelves, and the „?“', all(v == 0 for v in r2.values()), json.dumps({k: v for k, v in r2.items() if v != 0}))
             # natur-ordnung: the buttons and tools that stood in the bar and in a row under the picture (Projekte, Jahre, Vorher | Nachher, Messen, Sonnenkarte, Platz-Finder,
             # Luftbild …) are one click away in the window „Werkzeuge“, each with a sign, its name and one sentence – none is lost, whoever hands one in
+            # (v26-praxis: ten tools; the parts of one stand under its sign as small buttons, their sentence where one points at them)
             druck('#ggtop [data-gg=werkzeuge]')
             wz = J("""(() => { const p = document.getElementById('ggpop'), r = p.getBoundingClientRect(); return { da: !p.hidden && p.dataset.k === 'werkzeuge', rollt: p.scrollHeight > p.clientHeight + 2, unter: r.top >= 60 && r.right <= innerWidth && r.bottom <= innerHeight,
-              was: [...p.querySelectorAll('[data-w], [data-knopf]')].filter(b => KL.sicht(b)).map(b => [b.dataset.w || b.dataset.knopf, b.querySelector('b').textContent, b.querySelector('small').textContent, !!b.querySelector('svg path, svg rect, svg circle')]) }; })()""")
+              was: [...p.querySelectorAll('[data-w], [data-knopf]')].filter(b => KL.sicht(b)).map(b => { const g = b.closest('.gg-wzg') || b, q = s => (b.querySelector(s) || { textContent: '' }).textContent; return [b.dataset.w || b.dataset.knopf, q('b') || b.textContent, q('small') || b.title, !!g.querySelector('svg path, svg rect, svg circle')]; }) }; })()""")
             bild('k02b_werkzeuge')
             ids = [w[0] for w in wz['was']]
-            alle = J("GG.funktionen().filter(f => GGORD.WERKZEUG[f.id]).map(f => f.id)")
+            alle = J("GG.funktionen().filter(f => GGORD.WERKZEUG[f.id] || GGORD.REITER[f.id]).map(f => f.id)")
             ck('„Werkzeuge“ opens under its button without scrolling: every tool and window of the modules, each with a sign, a name and a sentence',
                wz['da'] and not wz['rollt'] and wz['unter'] and all(k in ids for k in ('messen', 'sonne', 'zonen', 'luftbild', 'vorher', 'jahre', 'projekte')) and all(k in ids for k in alle) and all(w[1] and w[2] and w[3] for w in wz['was']),
                json.dumps(wz, ensure_ascii=False))
@@ -305,9 +307,10 @@ with lib.browser() as b:
             E("GG.waehle('bestand', 'bungalow')"); settle(5)
             bs = {q: E(REACH + f"({json.dumps('#ggeig ' + q)})") for q in ('[data-best=stil]', '[data-gbest=zieh]', '[data-gbest=weg]', '[data-gbest=ers]', '[data-umbau=farbe]', '[data-umbau=dach]', '[data-eig=zu]')}
             ck('a building of today: „Einrichten“, move, take down, replace, repaint, re-roof in sight', all(v == 0 for v in bs.values()), json.dumps(bs))
-            E("GG.waehle('pavillon', 'pavillon')"); settle(5)
+            E("GAME.setPhase(GAME.PHASES.length - 1); GG.waehle('pavillon', 'pavillon')"); settle(5)
             pv = {q: E(REACH + f"({json.dumps('#ggeig ' + q)})") for q in ('[data-pav=ph]', '[data-pav=var]', '[data-pav=go]')}
             ck('the pavilion: phases and variant as before', all(v == 0 for v in pv.values()), json.dumps(pv))
+            E("GG.waehle(null); GAME.setPhase(0)"); settle(5)
 
             # ---- D: fold-outs remember – from thing to thing and for the next visit
             E(f"GG.waehle('bau', {S['haus']})"); settle(5)
@@ -405,13 +408,13 @@ with lib.browser() as b:
             ALLE = "document.querySelectorAll('#ggbib .gg-card').length"
             ROLLT = "(l => l.scrollHeight - l.clientHeight)(document.querySelector('#ggbib .gg-liste'))"
             g0 = J(GR); a0 = E(ALLE)
-            GRUPPEN = ['Häuser', 'Anbauten', 'Sauna und Baden', 'Glashäuser', 'Offene Bauten', 'Selbst bauen']
-            ck('Bauten: six groups, each a tile with a picture, its name alone as text and the number of its cards; all in sight, nothing to scroll',
+            GRUPPEN = ['Häuser', 'Anbauten', 'Sauna und Baden', 'Offene Bauten', 'Selbst bauen']  # (v26-menue: the two glass houses stand with the houses)
+            ck('Bauten: five groups, each a tile with a picture, its name alone as text and the number of its cards; all in sight, nothing to scroll',
                [g[0] for g in g0] == GRUPPEN and sum(int(g[1]) for g in g0) == a0 and a0 >= 25 and all(g[2] and g[3] and g[4] and g[5] for g in g0) and E(ROLLT) <= 2, f"{json.dumps(g0, ensure_ascii=False)} {E(ROLLT)}")
             bild('k05b_regal_bauten')
             druck('#ggbib h5[data-gruppe="Häuser"]')
             g1 = J(GR)
-            haus = J("GBKAT.TYPEN.filter(T => T.gruppe === 'Häuser').map(T => T.name)")
+            haus = J("GGORD.ordne(['Häuser', 'Glashäuser'].flatMap(g => GBKAT.TYPEN.filter(T => T.gruppe === g)).map(T => { const e = { regal: 'bauten', id: T.id, art: 'bau', name: T.name, typ: T }; e.platz = GGORD.platz(e); return e; }), '')[0].karten.map(e => e.name)")
             k1 = J("[!document.querySelector('#ggbib h5[data-gruppe=\"Häuser\"] + .gg-grid').hidden, GG.bibliothek.gruppe, [...document.querySelectorAll('#ggbib .gg-card')].filter(c => KL.sicht(c)).map(c => c.querySelector('b').textContent)]")
             ck('a click on „Häuser“ opens it: its cards in sight, the other tiles step back (all cards stay in the page)',
                not g1[0][2] and g1[0][4] and not any(g[4] for g in g1[1:]) and k1[0] and k1[1] == 'Häuser' and len(k1[2]) >= 4 and k1[2] == haus[:len(k1[2])] and E(ALLE) == a0, json.dumps([g1, k1], ensure_ascii=False))
@@ -423,18 +426,19 @@ with lib.browser() as b:
             ck('… and so does a second click on the shelf', all(g[2] and g[4] for g in J(GR)))
             druck('#ggbib .gg-regale [data-fach=wege]')
             gw = J(GR)
-            dop = J("[...document.querySelectorAll('#ggbib .gg-auch')].map(a => a.textContent)")
-            ck('Wege: ways, beds, lawns, places, water, hedges, fences, walls – nine groups at most, all in sight; what comes drawn and in straight pieces is one card with a small button',
-               all(k in [g[0] for g in gw] for k in ('Wege', 'Beete', 'Rasen und Wiese', 'Plätze', 'Teich und Wasser', 'Hecken', 'Zäune und Tore', 'Mauern und Hügel')) and len(gw) <= 9 and all(g[4] for g in gw) and E(ROLLT) <= 2 and len(dop) >= 15, f"{json.dumps(gw, ensure_ascii=False)} {len(dop)} {E(ROLLT)}")
+            dop = J("[...document.querySelectorAll('#ggbib [data-arten]')].map(a => a.textContent)")
+            # (v26-menue: one card per kind of thing, its variants on it – four groups instead of nine)
+            ck('Wege: ways and places, beds and meadows, water, borders – four groups, all in sight; what comes in several kinds is one card that says how many',
+               [g[0] for g in gw] == ['Wege und Plätze', 'Beete und Wiesen', 'Teich und Bach', 'Zaun, Hecke, Mauer'] and all(g[4] for g in gw) and E(ROLLT) <= 2 and len(dop) >= 10 and all(d.endswith(' Arten') for d in dop), f"{json.dumps(gw, ensure_ascii=False)} {len(dop)} {E(ROLLT)}")
             E("GG.bibliothek.zeige('einrichtung')"); settle(3)
             ge = J(GR)
             ck('„Einrichtung“ (more than 100 things) is „Dinge“, the switch on „Drinnen“: its kinds are the tiles – each once, every one in sight without scrolling',
-               E("GG.bibliothek.fachId === 'dinge' && document.querySelector('#ggbib [data-ort=drinnen]').classList.contains('on')") and len(ge) >= 8 and len(set(g[0] for g in ge)) == len(ge) and ge[0][0] == 'Sitzen' and all(g[2] and g[4] for g in ge) and E(ALLE) >= 90 and E(ROLLT) <= 2
+               E("GG.bibliothek.fachId === 'dinge' && document.querySelector('#ggbib [data-ort=drinnen]').classList.contains('on')") and 6 <= len(ge) <= 8 and len(set(g[0] for g in ge)) == len(ge) and ge[0][0] == 'Sitzen und Tische' and all(g[2] and g[4] for g in ge) and 40 <= E(ALLE) <= 90 and E(ROLLT) <= 2
                and E("document.querySelectorAll('#ggbib [data-ikat]').length") == 0, f"{json.dumps(ge, ensure_ascii=False)} all {E(ALLE)} {E(ROLLT)}")
             bild('k06_regal_einrichtung')
             druck('#ggbib [data-ort=draussen]')
             gd = J(GR)
-            ck('„Draußen“: what stands in the garden, the same way', len(gd) >= 9 and all(k in [g[0] for g in gd] for k in ('Sitzen', 'Licht', 'Feuer und Grill', 'Für Tiere', 'Spiel und Spaß')) and all(g[2] and g[4] for g in gd) and E(ROLLT) <= 2, f"{json.dumps(gd, ensure_ascii=False)} {E(ROLLT)}")
+            ck('„Draußen“: what stands in the garden, the same way', 6 <= len(gd) <= 8 and all(k in [g[0] for g in gd] for k in ('Sitzen und Tische', 'Licht', 'Feuer und Küche', 'Für Tiere', 'Spiel und Spaß')) and all(g[2] and g[4] for g in gd) and E(ROLLT) <= 2, f"{json.dumps(gd, ensure_ascii=False)} {E(ROLLT)}")
             bild('k06b_regal_draussen')
             E("GG.bibliothek.zeige('bestand')"); settle(3)
             gb = J(GR)

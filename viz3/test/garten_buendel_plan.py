@@ -122,7 +122,7 @@ with lib.browser() as b:
         return out
 
     try:
-        lib.boot(pg, port, '?gg')
+        lib.garten(pg, port, '?gg')
         E(HELP)
         E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-site'); localStorage.removeItem('pav-gg-schnell-v1')")
         E("KERN.scenario('gartenbau').run()")

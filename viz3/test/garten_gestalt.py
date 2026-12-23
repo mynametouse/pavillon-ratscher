@@ -44,7 +44,7 @@ with lib.browser() as b:
         return bad + badp
 
     try:
-        lib.boot(pg, port, '?modus=garten&gg=1')
+        lib.garten(pg, port, '?modus=garten&gg=1')
         E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-gplan-v1')")
         steps(6)
         raf()

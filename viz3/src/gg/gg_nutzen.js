@@ -14,6 +14,7 @@ import { PLAY, SFX } from '../game/play.js';
 import { P } from '../game/walkable.js';
 import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
+import { ABEND } from '../time/abend.js'; // v26
 import { GLAMPS } from '../garden/garten_kit.js';
 import { GARTEN } from '../garden/garten_in.js';
 import { GB3D } from '../gbau/gb_3d.js';
@@ -61,14 +62,8 @@ export const GGNUTZEN = (() => {
     const V = R.veranda;
     return !!V && lx >= V[0] - 0.1 && lx <= V[1] + 0.1 && ly >= V[2] - 0.2 && ly <= V[3] + 0.2;
   }
-  // dusk: the sun a little under the horizon (the pavilion's lamps come on about then)
-  function nacht() {
-    return safe(() => {
-      if (DN.mode === 'night') return true;
-      if (!DN.active) return false;
-      return DN.sky(DN.jdOf(CLOCK.t)).sunEl < -2;
-    }, false);
-  }
+  // (v26: the evening of all lights, time/abend.js)
+  const nacht = () => ABEND.nacht;
   const name = n => {
     const d = n.d ? GBINNEN.ding(n.d) : null;
     return d ? d.name : '';
@@ -529,7 +524,7 @@ export const GGNUTZEN = (() => {
     const lp = LAMPEN.get(key);
     if (!lp) return false;
     const v = an === undefined ? !lp.an : !!an;
-    lp.hand = { an: v, nacht: nacht() };
+    lp.hand = { an: v, nacht: nacht(), mal: ABEND.mal };
     setze(lp, v);
     if (SFX.click) SFX.click();
     return v;
@@ -629,7 +624,8 @@ export const GGNUTZEN = (() => {
       lp.rec.b.c[1] = L.it.y;
       lp.rec.b.az = L.it.az;
       lp.rec.z = L.gz + L.B.innen.raum.zf + lp.n.z;
-      if (lp.hand && lp.hand.nacht !== nt) lp.hand = null;
+      // (until day turns to night or back, or until the switch for all lights is used)
+      if (lp.hand && (lp.hand.nacht !== nt || lp.hand.mal !== ABEND.mal)) lp.hand = null;
       const nah = !!o && Math.hypot(o[0] - L.it.x, o[1] - L.it.y) < 40,
         // natur-aussen: in the evening the lights of the garden burn, candles, lanterns and torches too (GGABEND.alle: the switch in the menu)
         // natur-innen: in a room the light one has chosen for its evenings (o.il): which lamps burn by themselves, how bright

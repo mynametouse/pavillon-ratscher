@@ -1,0 +1,53 @@
+# One browser test of a topic on a machine of its own, against the app as it is published: the website as asset base, the tools, the build, the
+# test, its pictures and logs. Used by both halves of the topic tests in pruefpaket.yml (GitHub starts no job at all beyond 256 per matrix, and
+# since 23.12.2026 there are more tests than that). The caller has checked out the repository.
+name: Thema
+description: One browser test of a topic (a line of viz3/extra/*/tests.txt)
+inputs:
+  key:
+    description: short name of the test, for the artifact with its pictures
+    required: true
+  test:
+    description: the line of the list, 'name[:sections]' as for viz3/test/run.py
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Website als Asset-Basis (Branch gh-pages, Vorschau wenn vorhanden)
+      shell: bash
+      run: |
+        git clone -q --depth 1 --filter=blob:none --no-checkout --branch gh-pages --single-branch "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/site"
+        if git -C "$RUNNER_TEMP/site" cat-file -e HEAD:vorschau/index.html 2>/dev/null; then git -C "$RUNNER_TEMP/site" sparse-checkout set --no-cone '/vorschau/' '/tex2/'; B="$RUNNER_TEMP/site/vorschau"
+        else git -C "$RUNNER_TEMP/site" sparse-checkout set --no-cone '/*' '!/vorschau/' '!/welt-test/'; B="$RUNNER_TEMP/site"; fi
+        git -C "$RUNNER_TEMP/site" checkout -q
+        mkdir -p viz3/dist
+        (cd "$B" && tar --exclude=.git --exclude=./vorschau --exclude=./welt-test -cf - .) | (cd viz3/dist && tar -xf -)
+        # KTX2 textures (texturen-ktx2.yml): only at the site root, the preview loads them from there
+        if [ -d "$RUNNER_TEMP/site/tex2" ]; then rm -rf viz3/dist/tex2 && cp -r "$RUNNER_TEMP/site/tex2" viz3/dist/tex2; fi
+    - name: Werkzeuge
+      shell: bash
+      run: |
+        npm ci --prefix viz3 --no-audit --no-fund
+        pip install playwright
+        timeout 300 python -m playwright install chromium  # (no --with-deps since 23.12.2026: it only fetched fonts for other scripts, 75 s each time)
+    - name: Bauen wie veröffentlicht
+      shell: bash
+      run: python viz3/build.py --fast --min
+    - name: Test
+      shell: bash
+      env:
+        TEST: ${{ inputs.test }}
+      run: python viz3/test/run.py --serve "$TEST"
+    - name: Testausgabe aufheben
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: thema-${{ inputs.key }}
+        path: out/
+        if-no-files-found: ignore

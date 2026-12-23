@@ -32,7 +32,7 @@ was es kostet.
 - **Abreisen:** verabschieden, Autos mit Licht, zuletzt die Räder. Wer über Nacht bleibt, schläft im Zelt, im Haus oder im Auto.
 
 **Stimmung.** Lichterkette an vier Pfosten, Laternen, Kerzen, Glut, Funken, Rauch, Zelte leuchten von innen; am Winterabend liegt der Schnee im
-Feuerschein. Leise Stimmen, Lachen, Gläser, Zischen, eigene kleine Melodien – alles gerechnet, keine Aufnahmen; ein Radio mit gemeinfreier Musik.
+Feuerschein. Leise Stimmen, Lachen, Gläser, Zischen, eigene kleine Melodien – alles gerechnet, keine Aufnahmen; das Radio auf ihrem Tisch spielt die Musik des Gartens (`GGMUSIK`, seit V26 die einzige).
 
 **Mittendrin.** „Dazugehen“: mit E reden, Würstchen wenden oder im Kessel rühren, sich etwas nehmen, Holz auflegen, Stockbrot halten, beim Wikingerschach werfen. Tasten 1 bis 6:
 Anstoßen, Ständchen, Tanzen, Polonaise (man führt sie an), Gruppenfoto (eine Karte zum Speichern), Garten zeigen (sie kommen mit und sagen, was sie sehen).

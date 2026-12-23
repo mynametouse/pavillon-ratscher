@@ -91,11 +91,11 @@ body[data-gg="1"][data-ggv="plan"] #p-3d>#topscale{bottom:calc(max(14px,env(safe
 body[data-ggeig="links"] #p-3d>#ggeig{right:auto;left:324px}
 body[data-ggeig="links"] #p-3d>#ggbib.zu~#ggeig{left:12px;top:120px;max-height:calc(100% - 132px)}
 /* (a window at the right stands under the name of what is chosen – gg_fenster.js folds the properties to it and says where it ends: --gg-ro) */
-body[data-gg="1"] #p-3d :is(#ggpop:is([data-k="listen"],[data-k="hinweise"]),#ggproj,#gggaeste,.gg-fenster[data-platz="rechts"]){right:12px;top:var(--gg-ro,68px)}
+body[data-gg="1"] #p-3d :is(#ggpop:is([data-k="listen"],[data-k="hinweise"]),#gggaeste,.gg-fenster[data-platz="rechts"]){right:12px;top:var(--gg-ro,68px)}
 
 /* ---- windows one reads: opaque (the names in the plan shone through), and at the right down to the edge – the lever keeps clear of them now ---- */
 body[data-gg="1"] #p-3d :is(#ggpop,#ggproj,#gggaeste,#ggvs,#ggassi,#ggernte,#ggbluete){background:var(--paper)}
-body[data-gg="1"] #p-3d :is(#ggpop:is([data-k="listen"],[data-k="hinweise"]),#ggproj,#gggaeste,.gg-fenster[data-platz="rechts"]){max-height:calc(100% - var(--gg-ro,68px) - max(14px,env(safe-area-inset-bottom,0px)))}
+body[data-gg="1"] #p-3d :is(#ggpop:is([data-k="listen"],[data-k="hinweise"]),#gggaeste,.gg-fenster[data-platz="rechts"]){max-height:calc(100% - var(--gg-ro,68px) - max(14px,env(safe-area-inset-bottom,0px)))}
 /* a word of the program while a list hangs from the bar: beside the legend, not on it */
 body[data-gg="1"]:not([data-ggschnell="1"]) #p-3d:has(>#ggpop:not([hidden])):has(>.gg-zonen-leg:not([hidden]))>.toast.toast{right:calc(var(--gg-r,12px) + 162px);max-width:min(440px,calc(100% - var(--gg-l,324px) - var(--gg-r,12px) - 162px))}
 
@@ -124,9 +124,7 @@ body[data-gg="1"]:not([data-ggschnell="1"]) #p-3d:has(>#ggpop:not([hidden])):has
 .gg-ansicht-mini.klein .gg-ansicht-m-zu::before{top:6px;transform:rotate(45deg)}
 
 /* ---- the × at the upper right, where the older small windows had none ---- */
-#p-3d .gg-fx{position:absolute;right:8px;top:8px;border-color:transparent;background:none;color:var(--muted)}
-#p-3d .gg-fx:hover{background:var(--plate);color:var(--ink)}
-:is(.gg-sonne-kopf,.gg-pfade-kopf){padding-right:28px}
+.gg-sonne-kopf{padding-right:28px}
 
 /* ---- the plan has its scale and its sources at the lower left: a window at the left ends above them ---- */
 body[data-gg="1"][data-ggv="plan"] #p-3d>:is(#ggvs,#ggassi,.gg-fenster[data-platz="links"]){bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 74px)}

@@ -1,5 +1,6 @@
 # Prüfen bei jedem Push (Plan: Projektdokument claude/pavillon-umbau.md, Phase 0):
-#   1. Schnellprüfung ohne Browser – bash tools/check.sh (Build, Lint mit Datei/Zeile, Testskripte, Format-Bericht, Abhängigkeiten)
+#   1. Schnellprüfung ohne Browser – bash tools/check.sh (Build, Lint mit Datei/Zeile, Testskripte, Format-Bericht, Abhängigkeiten), daneben die
+#      Einheitentests auf drei Rechnern
 #   2. Kurztest im Browser – python3 viz3/test/run.py --serve smoke (Chromium mit Software-Grafik wie in den Chats)
 # Lokal dasselbe mit denselben Befehlen. Reine Doku-Commits (docs/, *.md, z. B. PARALLEL.md) lösen nichts aus.
 # Nicht auf feat/**: dort macht feat.yml dasselbe und mehr (Schnellprüfung, smoke, Tests des Themas) – spart je Push der Agenten zwei Jobs.
@@ -30,8 +31,24 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Build, Lint, Testskripte, Format, Abhängigkeiten
-        run: bash tools/check.sh
+      - name: Build, Lint, Testskripte, Format, Abhängigkeiten, Typen
+        run: UNIT=0 bash tools/check.sh
+
+  einheiten:
+    # the unit tests (viz3/test/unit) on three machines side by side: alone they had come to nine of the ten minutes allowed here (23.12.2026)
+    name: Einheitentests ${{ matrix.teil }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: ['1/3', '2/3', '3/3']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: UNIT=${{ matrix.teil }} bash tools/check.sh
 
   smoke:
     name: Kurztest im Browser
