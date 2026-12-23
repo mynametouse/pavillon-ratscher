@@ -69,6 +69,7 @@ export const STIMMUNG = (() => {
       `uniform vec4 luftG;
 	uniform vec4 stimM;
 	uniform vec4 stimN;
+	#define STIM_SCHNEE stimN.y
 	uniform vec4 stimR[ ${1 + 2 * NR} ];
 	float stDach( vec4 a, vec4 b, vec3 p, float k ) {
 		vec2 d = p.xz - a.xy;
@@ -116,7 +117,8 @@ export const STIMMUNG = (() => {
 			#ifdef USE_ALPHATEST
 				// (a dusting on leaves, in small clumps on steep ones too – a tuft of sedge stood in fresh green in the snow; what lies flat, like the sward of
 				// a planned meadow, is gone under it: it lay there as grey plates)
-				stL *= mix( 0.62 * smoothstep( 0.3, 0.8, stO + 0.3 * sin( stQ.x * 29.0 + stQ.y * 17.0 ) * sin( stQ.z * 31.0 - stQ.y * 13.0 ) ), 1.0, smoothstep( 0.93, 0.99, stO ) );
+				float stV = sin( stQ.x * 21.0 + 2.9 * sin( stQ.z * 9.1 + stQ.y * 4.1 ) ) + sin( stQ.z * 19.0 + 3.1 * sin( stQ.x * 7.7 - stQ.y * 5.3 ) ) + sin( stQ.y * 23.0 + 2.7 * sin( stQ.x * 8.3 + stQ.z * 6.9 ) );
+				stL *= mix( 0.68 * smoothstep( 0.15, 0.7, stO + 0.13 * stV ), 1.0, smoothstep( 0.93, 0.99, stO ) );
 			#else
 				stL *= smoothstep( 0.55, 0.85, stO );
 			#endif
