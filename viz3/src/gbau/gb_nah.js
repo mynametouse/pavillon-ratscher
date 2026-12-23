@@ -628,11 +628,13 @@ export const GBNAH = (() => {
           if (n < 2) continue;
           // the pith lies somewhere: under a squared timber's middle or far beside a board's – a window into the big picture of a trunk
           const bz = 0.16,
-            wu = min(1, w / bz),
-            wv = min(1, h / bz),
+            wu = min(0.992, w / bz), // (never over the cell's border: the next picture begins there)
+            wv = min(0.992, h / bz),
             kern = min(w, h) > 0.065,
-            cu = kern ? 0.5 + rnd.r(-0.16, 0.16) : rnd.oft(0.5) ? rnd.r(0.2, 0.4) : rnd.r(0.6, 0.8),
-            cv = kern ? 0.5 + rnd.r(-0.16, 0.16) : rnd.r(0.18, 0.82),
+            // (a thin board was sawn beside the pith: its middle at least 5 cm from it, where no crack of the heart reaches)
+            weit = rnd.oft(0.5) ? rnd.r(0.09, 0.17) : rnd.r(0.83, 0.91),
+            cu = kern ? 0.5 + rnd.r(-0.16, 0.16) : w >= h ? rnd.r(0.18, 0.82) : weit,
+            cv = kern ? 0.5 + rnd.r(-0.16, 0.16) : w >= h ? weit : rnd.r(0.18, 0.82),
             u0 = clamp(cu - wu / 2, 0.004, 0.996 - wu),
             v0 = clamp(cv - wv / 2, 0.004, 0.996 - wv),
             hell = rnd.r(0.86, 1.06) * (drinnen(f.c) ? 0.95 : 1 - 0.18 * alter),

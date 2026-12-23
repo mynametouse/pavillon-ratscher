@@ -4,6 +4,7 @@
 // carry the bar and a plate with a keyhole behind it. A glazed leaf gets three barrels instead of the straps. One small mesh a door in the black
 // steel the bar already has (no new program), a child of the leaf: it swings with it. render/nah.js puts it on when one comes near and takes it off.
 //   NAHTUER.beschlag(D) → Mesh | null    D: a door of core/geo.js (group, w, z, z1, sign)
+//   NAHTUER.warm()                       once while loading
 // What goes where: GBNAH.tuer (gbau/gb_nah.js, pure).
 import * as THREE from 'three';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -41,11 +42,9 @@ export const NAHTUER = (() => {
     });
     return g.translate(0, p.y, p.s > 0 ? p.z : p.z - p.d);
   }
-  function beschlag(D) {
-    if (!D || D.kind !== 'hinge' || !D.group || D.label === 'Tor') return null;
-    let glas = false;
-    for (const o of D.group.children) if (o.isMesh && o.material === MAT.glass) glas = true;
-    const T = GBNAH.tuer(D.w, D.z1 - D.z, D.sign, glas);
+  // all of a leaf's fittings as one geometry, or null when it is too small to carry any
+  function alles(w, h, sign, glas) {
+    const T = GBNAH.tuer(w, h, sign, glas);
     if (!T.length) return null;
     const G = T.map(p => {
         const g = form(p),
@@ -55,6 +54,19 @@ export const NAHTUER = (() => {
       }),
       g = BufferGeometryUtils.mergeGeometries(G, false);
     for (const q of G) q.dispose();
+    return g;
+  }
+  // once while the page loads: the first one takes the engine a while, and that must not be when somebody walks up to a door
+  function warm() {
+    const g = alles(0.85, 1.95, 1, false);
+    if (g) g.dispose();
+  }
+  function beschlag(D) {
+    if (!D || D.kind !== 'hinge' || !D.group || D.label === 'Tor') return null;
+    let glas = false;
+    for (const o of D.group.children) if (o.isMesh && o.material === MAT.glass) glas = true;
+    const g = alles(D.w, D.z1 - D.z, D.sign, glas);
+    if (!g) return null;
     const me = new THREE.Mesh(g, MAT.blacksteel);
     me.name = 'nah:tuer';
     me.castShadow = false;
@@ -65,5 +77,5 @@ export const NAHTUER = (() => {
     D.group.add(me);
     return me;
   }
-  return { beschlag };
+  return { beschlag, warm };
 })();

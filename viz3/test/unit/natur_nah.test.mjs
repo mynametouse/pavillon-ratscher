@@ -334,3 +334,19 @@ test('no steel bracket in a corner that a brace holds already', () => {
   }
   assert.ok(bau('sitzpavillon', {}).A.W.length >= 12, 'shoes and the brackets outside stay');
 });
+
+test('the end of a thin board shows the outer rings, clear of the cracks round the pith', () => {
+  // (a board: up to 4,6 cm, as everywhere in gbau/gb_nah.js; a squared timber may well be cut through a crack of its heart)
+  let n = 0;
+  for (const typ of ['hochbeet', 'gartenbank', 'laube', 'lattenzaun'])
+    for (const d of bau(typ, {}).A.D.filter(q => q.z === 'hirn' && Math.min(q.w, q.h) <= 0.046)) {
+      n++;
+      const [u0, v0, u1, v1] = d.uv,
+        du = Math.max(0, u0 - 0.5, 0.5 - u1),
+        dv = Math.max(0, v0 - 0.5, 0.5 - v1);
+      // the cell is 16 cm wide, the longest crack reaches 4,1 cm out (tools/garten/nah_bilder.py), thinning to nothing there
+      assert.ok(Math.hypot(du, dv) * 0.16 > 0.034, `${typ}: ${(Math.hypot(du, dv) * 16).toFixed(1)} cm from the pith`);
+      assert.ok(u0 >= 0 && v0 >= 0 && u1 <= 1 && v1 <= 1, 'inside the picture');
+    }
+  assert.ok(n > 20, 'ends looked at ' + n);
+});

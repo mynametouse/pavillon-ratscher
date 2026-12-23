@@ -652,7 +652,10 @@ export const GB3D = (() => {
         cz = (z0 + z1) / 2;
       g = new THREE.BoxGeometry(w, h, d);
       // natur-nah: the picture of level boards ('fassH') is turned already – with the wall's own direction it stood upright: seams run level now
-      siteUV(g, cx, cy, cz, p.m === 'fassH' ? 'z' : p.g || longest(w, d, h), [w, d]);
+      // the same turned picture on the slats of a sauna ('liner'): laid by their own direction the seams ran across them, like bricks – now along
+      const gr = p.g || longest(w, d, h),
+        leiste = p.m === 'liner' && [w, h, d].sort((a, b) => a - b)[1] < 0.2;
+      siteUV(g, cx, cy, cz, p.m === 'fassH' ? 'z' : leiste ? (gr === 'x' ? 'y' : 'x') : gr, [w, d]);
       g.translate(cx, cz, -cy);
     } else if (p.t === 'prism') {
       const sh = new THREE.Shape(),

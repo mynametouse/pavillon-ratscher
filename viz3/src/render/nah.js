@@ -807,6 +807,7 @@ varying vec2 vNu; varying vec4 vNt, vNm; varying vec3 vNx, vNy;
     whenLoaded(() => {
       try {
         warmUp(netz().me); // the one program, before it is needed
+        NAHTUER.warm();
       } catch (e) {
         S.err = String(e);
       }

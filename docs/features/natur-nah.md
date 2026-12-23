@@ -29,7 +29,8 @@ den Boden wirkt. Nichts davon ist hingewürfelt – jedes Ding sitzt da, wo es h
 - **Auf dem Tisch** und der Bank: einzelne Blätter (im Oktober mehr), selten eine Feder.
 
 Nebenbei berichtigt: „Stülpschalung (waagerecht)“, Blockbohlen und die Latten von Holzlager, Sichtschutz und Dusche zeigten **senkrechte** Bretter – das
-Brettbild stand quer. Sie liegen jetzt waagerecht. Die gestrichene Schalung geplanter Häuser verwittert am Fuß wie die Lärche des Gartens.
+Brettbild stand quer. Sie liegen jetzt waagerecht. Derselbe Fehler auf den Leisten der Sauna (`liner`): Bank und Rückenlehne sahen gemauert aus, die Fugen laufen
+jetzt längs (vorher auf 0 von 156 Leistenseiten, jetzt auf 134; bei den Pfosten der Bank stimmt je die Hälfte). Die gestrichene Schalung geplanter Häuser verwittert am Fuß wie die Lärche des Gartens.
 
 ## Technik
 
@@ -42,7 +43,7 @@ Brettbild stand quer. Sie liegen jetzt waagerecht. Die gestrichene Schalung gepl
 | `render/nah_tuer.js` (neu) | `NAHTUER.beschlag(D)`: Bänder, Riegel und Griffhalter einer Tür als ein kleines Netz in `MAT.blacksteel`, Kind des Türblatts (schwenkt mit); was wohin gehört, rechnet `GBNAH.tuer` |
 | `render/nah.js` (neu) | die Schicht: zwei Instanz-Netze mit **einem** Material und **einem** Shader-Programm (`nah`), beim Laden vorgewärmt; was flach liegt, Fäden und Tropfen in einem Aufruf, Pflanzen (schreiben Tiefe) im zweiten; dazu je nahem Bau ein kleines Netz Beschläge in `MAT.galv` |
 | `render/nah_zellen.js`, `viz3/extra/natur-nah/dist/nah/*.webp` | die Bildtafel (1024², Farbe + Neigung/Rauheit, zusammen 0,57 MB), selbst gerechnet mit `tools/garten/nah_bilder.py`; die Tabelle ihrer Felder |
-| `core/assets.js` (Haken `natur-nah`) | feine Maserung in den Materialien mit `grime`, nur näher als 2,4 m; kein neues Programm, keine Textur |
+| `core/assets.js` (Haken `natur-nah`) | feine Maserung in den Materialien mit `grime`, nur näher als 2,4 m; jede Korngröße blendet aus, bevor sie feiner als ein Bildpunkt wird (sonst Strickmuster am Zaun); kein neues Programm, keine Textur |
 | `gbau/gb_3d.js` (Haken `natur-nah`) | waagerechte Bretter; geplante Schalung mit der Verwitterung von `MAT.larch` (gleiche Zahlen, gleiches Programm) |
 
 - **Je Bild:** ein Budget von 1,6 ms, nur wenn ein neues Ding in die Nähe kommt. Es wird nach jedem Schritt geprüft, ein einzelner Schritt kann es also
@@ -79,24 +80,33 @@ Gemessen im Testlauf 51210061212 (Stand 8cc894a, Stufe „mittel“, 28 Ansichte
 - **Tau** liegt auf den kurzen Büscheln, dem Klee, Netzen und waagerechten Flächen, nicht auf den hohen Halmen der Wiese und nicht auf Sträuchern (`bewuchs/`).
 - **Zapfen** sieht man nur an ihrem Holznagel; Zapfen und Zapfenloch selbst sind nicht gebaut.
 - **Türen von heute** haben noch keine Bänder und Riegel, nur die geplanter Häuser.
+- **`natur-boden`** (kommt mit 29b7aa9) kennt Trampelpfade, trockene und feuchte Stellen. Die Büschel dieser Schicht wissen davon noch nichts und wachsen auch auf einem Trampelpfad
+  gleich dicht: `NAHBODEN.zelle` könnte `BODENECHT` fragen.
 - Auf dem Laptop selbst ist nichts gemessen, nur im Testlauf mit Software-Grafik (Zahlen unter Kosten).
 
 ## Tests
 
-- `viz3/test/unit/natur_nah.test.mjs` (17): Schrauben nur, wo Holz auf Holz liegt, und offen an der Luft; eine gerade Reihe über dem Ständer; keine zwei Reihen
+- `viz3/test/unit/natur_nah.test.mjs` (18): Schrauben nur, wo Holz auf Holz liegt, und offen an der Luft; eine gerade Reihe über dem Ständer; keine zwei Reihen
   dicht untereinander, eine Art je Bau; Moos nach der Himmelsrichtung; kein Netz in der Tür; Hirnholz nur, wo man es sieht; gleiche Dinge, gleiche Details; Tau;
   Bretter der Bilder; Beschläge; Türbänder auf der richtigen Seite; Äste nur in der Innenschalung; Boden nah dicht, fern dünn, nichts auf Kies; Puffer groß genug bei Tau;
-  keine Schrauben auf der Tischplatte; Spritzer laufen oben weich aus; kein Winkel neben einem Kopfband.
+  keine Schrauben auf der Tischplatte; Spritzer laufen oben weich aus; kein Winkel neben einem Kopfband; Brettenden zeigen die äußeren Ringe,
+  nicht den gerissenen Kern.
 - `viz3/test/natur_nah.py` (`?bauphase=0`): dieselben Ansichten aus 30 cm bis 1 m ohne und mit der Schicht (`viz3/extra/natur-nah/views.json`), Kosten, Zeit je Bild, Texturen
   je Programm; nichts hängt an der Garage späterer Phasen.
 
 ## Für den Lead
 
+- **Vor dem Veröffentlichen im Browser ansehen:** Im Browser geprüft ist der Stand 8cc894a (Lauf 51210061212). Alles danach ist nur mit Unit-Tests, Lint und Vorschau
+  geprüft. Das wichtigste davon ist der Shader-Text in `core/assets.js` (`NAH_GLSL`): Er gilt für alle Holz- und Steinflächen mit `grime`.
+
 - Neuer Name auf `window`: `NAH`. Block `# natur-nah` in `modules.txt` nach `bewuchs/bewuchs.js` (7 Dateien). Neuer Ordner `nah/` in `dist` (zwei Bilder).
 - Haken in fremden Dateien, alle mit `natur-nah` markiert: `core/assets.js` (feine Maserung, Schalter `NAHAN`), `gbau/gb_3d.js` (waagerechte Bretter, Verwitterung).
-- Die Bretter-Berichtigung ändert das Aussehen von Stülpschalung, Blockbohlen, Holzlager, Sichtschutz und Dusche: Katalogbilder davon sind veraltet.
+- Die Bretter-Berichtigung ändert das Aussehen von Stülpschalung, Blockbohlen, Holzlager, Sichtschutz, Dusche und der Bänke in der Sauna: Katalogbilder davon sind veraltet.
 - Gebäude von heute: Diese Schicht setzt auch an sie Nägel, Moos und Netze. In den Dokumenten von `haus1`, `haus2`, `aussen` und `haeuser` kommt davon nichts vor (nachgelesen
   23.12., 02:06; ihren Code habe ich nicht geprüft). Bringt ein Zweig doch Eigenes mit: den Schlüssel des Gebäudes in `NAHHEUTE.AUS` eintragen
   (`render/nah_heute.js`, z. B. `'bungalow'`). `hirnholz` baut Körper der Art `netz`, die diese Schicht nicht anfasst: keine doppelten Jahrringe.
 - **Bauphase 0:** Nichts hier setzt den Pavillon voraus. Die alte Garage auf der Platte (Phase 0) gehört `haus2` und bekommt von dieser Schicht nichts.
-- `smoke` ist auf der Basis rot (deps `gbau/gb_linie.js:13`, Unit 141, 203, 205), nicht durch diesen Zweig.
+- `smoke` ist auf der Basis 0a8e495 rot (deps `gbau/gb_linie.js:13`, Unit 141, 203, 205), im Lauf 51210061212 mit genau diesen vier Punkten, keiner kam dazu. In 29b7aa9
+  sind sie laut Lead behoben.
+- **Merge mit 29b7aa9** (probeweise mit `git merge-tree`, 02:44): ein einziger Konflikt, in `viz3/src/modules.txt`. Beide Blöcke behalten, `# natur-nah` und die zwei Zeilen
+  `natur-boden`; sie hängen nicht voneinander ab. `gb_3d.js` geht von selbst zusammen. Der Merge selbst steht noch aus (nach „V23a ist live“).
