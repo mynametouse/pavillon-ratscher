@@ -95,9 +95,10 @@ zweiseitige Flächen; 15 hatten denselben Text unter eigenem Schlüssel. Was jet
 
 ## Noch offen
 
-- **Fertiger Garten in V25b:** Auf diesem Zweig allein war das längste Rechenstück 218 ms und der Garten stand im Test nach 14 s. Mit den anderen Themen gemischt (Lauf 51288307593) gibt es zwei Stücke von 1,75 s, und mit Software-Grafik
-  steht der Garten erst nach 83 s; die einzelnen Schritte beim Hinstellen sind weiter klein (12 bis 52 ms), der Garten am Ende richtig. Die Ursache ist nicht gefunden: Im node-Nachbau tritt es nicht auf, das Profil unter Windows
-  (Lauf 51292757126) zeigt viele kleine Aufgaben hintereinander und keine einzelne lange. Nächster Schritt: `natur_fluss:profil` auf dem Stand V25b, das nennt zu jedem langen Stück den Aufrufweg.
+- **Fertiger Garten in V25b:** Beim ersten Klick auf einen Garten steht die Seite wieder zwei- bis dreimal gut 1,7 s (Lauf 51288307593; mit Software-Grafik steht er erst nach 83 s, vorher 14 s). Das Hinstellen ist es nicht (Schritte von
+  12 bis 52 ms), sondern das **Zeichnen des Gartens davor**: `erzeugeLangsam` in `gbau/gb_ideen.js` arbeitet in Scheiben, aber einzelne Scheiben sind zu groß. Im node-Nachbau nach Aufrufern zerlegt: `rueckzug`
+  (`gb_ideen_natur3.js`) baut für die Platzsuche ein ganzes, eingerichtetes Baumhaus (`gb_haus_baum.js`, `wohnlich`), `zugang` und `rueckgrat` (`gb_ideen_natur.js`) laufen am Stück, ebenso das Lesen der Sonne (`lies`, `sonne`).
+  Abhilfe: für die Platzsuche ohne Einrichtung bauen und zwischen den Teilen eine Atempause (`yield`). Es geschieht einmal je Garten und Besuch.
 - Rechenzeit der Seite je Bild in V25b neben V24: im Mittel +4 %, im fertigen Garten abends +37 % (12,3 → 16,8 ms).
 - **Nachmessen am echten Laptop**, mit eingeschaltetem Bildschirm und dem Fenster im Vordergrund. Die 49 s vom Morgen (V23c) entstanden bei dunklem Bildschirm. Für unsichtbare Seiten streckt Chrome jede kleine Wartezeit auf eine Sekunde; vermutlich war das ein großer Teil davon.
 - Vor dem ersten Shader liegt jetzt der größere Teil des Starts: das Laden und Bauen der 836 Module (auf dem Windows-Rechner beim zweiten Besuch 16 von 31 s). Am teuersten: Bäume, Bungalow, Atelier, Gewächshaus, Fahrzeuge.
