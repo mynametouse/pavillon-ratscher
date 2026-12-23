@@ -5,7 +5,7 @@
 # they were done, when the garden was there. Then, in a page of its own that stands still, every program is made once more by itself, its text marked so
 # that no cache knows it: how many milliseconds it takes and what the compiler had to say; „teile“ takes one part of a shader out at a time, „umbau“ tries
 # a shorter text for the same picture. The pictures are drawn by the processor here – how long they take says nothing.
-#   options (lines key=value): nur=live,jetzt,ohne · zusatz=&noauffrischen (the page „ohne“) · runden=2 · besuche=3 · was=besuche,bildzeit,einzeln,zugleich,teile,umbau,zweimal · teile=<how often each> · speicher=<kB> · query=…
+#   options (lines key=value): nur=live,jetzt,ohne · zusatz=&noprogramme (what the page „ohne“ gets added to its address) · runden=2 · besuche=3 · was=besuche,bildzeit,einzeln,zugleich,teile,umbau,zweimal · teile=<how often each> · speicher=<kB> · query=…
 import sys, os, re, json, time, gzip, base64, threading, http.server, urllib.request, urllib.error, urllib.parse, tempfile
 from playwright.sync_api import sync_playwright
 LIVE = 'https://mynametouse.github.io/pavillon-ratscher/'; SEITE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else ''
@@ -167,7 +167,7 @@ RUNDEN = int(OPT.get('runden') or 1); WAS = [x for x in OPT.get('was', 'besuche,
 
 def hintergrund(pg):
     t0 = time.time()
-    while time.time() - t0 < 150 and pg.evaluate('!!(window.PROGRAMME && PROGRAMME.S.an && (PROGRAMME.S.rest > 0 || PROGRAMME.S.offen > 0 || PROGRAMME.S.zuFrischen > 0))'): pg.wait_for_timeout(250)
+    while time.time() - t0 < 150 and pg.evaluate('!!(window.PROGRAMME && PROGRAMME.S.an && (PROGRAMME.S.rest > 0 || PROGRAMME.S.offen > 0))'): pg.wait_for_timeout(250)
     print('   background: ' + pg.evaluate("window.PROGRAMME ? JSON.stringify(PROGRAMME.S) : '–'") + f', {time.time() - t0:.0f} s after the opening; {pg.evaluate("GAME.R.info.programs.length")} programs', flush=True)
 
 
