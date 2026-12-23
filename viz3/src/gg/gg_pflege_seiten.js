@@ -3,12 +3,16 @@
 //                  it in the garden day by day (gg/gg_pflege_bild.js). The reckoning: pflege/pf_urlaub.js
 //   „Automatik“    every device of the draft: does it run (power, water, a line to it), who does what when in a week, the rules they all keep (pflege/pf_plan.js)
 // Made by gg/gg_pflege.js: GGPFSEITEN.neu(H) with H = { U: its state, esc, std, zeichen, preisWort, weg, getan, neu: draw the page again }
-//   → { urlaub(), automatik(), probe(), zeigTag(d), spiele(an?), aus(), klick(hat) → true when it was theirs, tag(v) the slider }
+//   → { urlaub(), automatik(), probe(), zeigTag(d), spiele(an?), aus(), klick(hat) → true when it was theirs, tag(v) the slider,
+//       schau(id) „Zuschauen“, schaubar(ids) → id or 0, schauKnopf(id) }
 import { SAVE } from '../core/save.js';
+import { CLOCK } from '../time/clock.js';
+import { P } from '../game/walkable.js';
 import { VSWETTER } from '../vs/vs_wetter.js';
 import { VSNUTZ } from '../vs/vs_nutzung.js';
 import { VSKERN } from '../vs/vs_kern.js';
 import { PFPLAN } from '../pflege/pf_plan.js';
+import { PFAUF } from '../pflege/pf_aufwand.js';
 import { PFORT } from '../pflege/pf_ort.js';
 import { PFURLAUB } from '../pflege/pf_urlaub.js';
 import { GGPFBILD } from './gg_pflege_bild.js';
@@ -80,15 +84,15 @@ export const GGPFSEITEN = (() => {
       const v = versorgung(),
         L = U.E.geraete || [],
         aus1 = k => {
-          const Q = L.filter(e => e.key === k);
+          const Q = L.filter(e => k.has(e.key));
           return Q.length > 0 && Q.every(e => /^(kein|Leitung)/.test(laeuft(e)[1]));
         };
       U.V = PFURLAUB.rechne(U.E, U.R, {
         m: u.m,
         wochen: u.wochen,
         trocken: u.trocken,
-        strom: aus1('maehroboter') ? 0 : v.strom(u.m),
-        wasser: aus1('giessuhr') ? { art: 'keins', trocken: true } : v.wasser,
+        strom: aus1(new Set(['maehroboter'])) ? 0 : v.strom(u.m),
+        wasser: aus1(PFPLAN.UHR) ? { art: 'keins', trocken: true } : v.wasser,
       });
       // where the mower goes
       const M = U.V.mit.robo ? (U.E.geraete || []).filter(e => e.key === 'maehroboter' && e.it) : [];
@@ -162,7 +166,7 @@ export const GGPFSEITEN = (() => {
       }</div>`;
       h += `<div class="gg-pf-gesch">${V[wer].saetze.map(q => `<p>${esc(q)}</p>`).join('')}</div>`;
       // what would help and is not there yet
-      const rat = V.rat.map(id => (U.L || []).find(w => w.id === id)).filter(w => w && !w.an && !getan(w.id));
+      const rat = V.rat.map(id => H.finde(id, true)).filter(w => w && !w.an && !getan(w.id));
       if (rat.length)
         h += `<h6>Das würde helfen</h6><ul class="gg-pf-bund">${rat
           .map(
@@ -187,6 +191,18 @@ export const GGPFSEITEN = (() => {
       if (w) w.textContent = tagWort(t);
       if (r && +r.value !== u.tag) r.value = u.tag;
     }
+    // from high above one sees neither grass nor leaves: „Im Garten ansehen“ goes near once, to the bed that suffers first, else to where the mower would go
+    function hin() {
+      const F = window.GG;
+      if (!F || !F.on || !F.ansicht || F.ansichtNow() === 'fuss' || (P.mode === 'orbit' && P.r < 20)) return;
+      const V = probe(),
+        B = V.ohne.beete
+          .filter(b => typeof b.id === 'number' && Number.isFinite(b.x))
+          .sort((a, b) => (a.haengt || 99) - (b.haengt || 99))[0],
+        g = (U.E.heute && U.E.heute.glasOrt) || null,
+        o = B || g;
+      if (o) F.ansicht('vogel', { fokus: { x: o.x, y: o.y, gr: B ? 3.4 : 5, h: 0.8, klein: true } });
+    }
     function halt() {
       clearTimeout(u.spielt);
       const lief = !!u.spielt;
@@ -197,6 +213,7 @@ export const GGPFSEITEN = (() => {
       halt();
       if (an) {
         const n = probe().tage.length;
+        if (!u.tag) safe(hin);
         if (u.tag >= n) u.tag = 0;
         const weiter = () => {
           if (!U.an || U.seite !== 'urlaub') return halt();
@@ -212,8 +229,64 @@ export const GGPFSEITEN = (() => {
     function aus() {
       halt();
       u.tag = 0;
+      uhrZurueck();
       safe(() => GGPFBILD.weg());
     }
+
+    // ---------------- „Zuschauen“: the clock goes to where a device begins, the camera to it; whoever leaves the page has his own hour back ----------------
+    const Z = { alt: null, id: 0 };
+    // minutes from now until it begins by its week (0: it is at it), null: not in this season
+    function beginnt(E) {
+      if (!E || E.immer || E.ruht) return null;
+      const h = PFPLAN.quelle.jetzt().stunde,
+        wt = PFPLAN.tag().wt;
+      for (let d = 0; d < 8; d++) {
+        const t = E.tage[(wt + d) % 7];
+        if (!t) continue;
+        if (d === 0 && h >= t[0] && h < t[1] - 0.5) return 0;
+        if (d * 24 + t[0] > h) return Math.round((d * 24 + t[0] - h) * 60) + 1;
+      }
+      return null;
+    }
+    // (a clock at a tap and a drip line work without anything to be seen)
+    const STILL = new Set(['tropfrohr', 'fuehlermast', ...PFPLAN.UHR]);
+    // of these things of the draft the first one that can be watched
+    const schaubar = ids => {
+      const W = safe(() => PFPLAN.woche(PFPLAN.tag().m), []) || [],
+        L = (U.E.geraete || []).filter(e => ids.includes(e.id) && !STILL.has(e.key) && laeuft(e)[0] !== 'bad');
+      const e = L.find(q => beginnt(W.find(w => w.id === q.id)) !== null);
+      return e ? e.id : 0;
+    };
+    function uhrZurueck() {
+      if (Z.alt === null) return;
+      CLOCK.t = Z.alt;
+      Z.alt = null;
+      Z.id = 0;
+      safe(() => CLOCK.ui());
+    }
+    window.addEventListener('pagehide', uhrZurueck);
+    function schau(id) {
+      if (Z.id === id) {
+        uhrZurueck();
+        H.neu();
+        return false;
+      }
+      const war = Z.alt;
+      if (war !== null) CLOCK.t = war; // (from one to the next: always from one's own hour)
+      const min = beginnt(PFPLAN.woche(PFPLAN.tag().m).find(q => q.id === id)),
+        F = window.GG;
+      if (min === null) return false;
+      if (Z.alt === null) Z.alt = CLOCK.t;
+      Z.id = id;
+      CLOCK.t += min;
+      safe(() => CLOCK.ui());
+      if (F && F.on && F.ansichtNow && F.ansichtNow() !== 'fuss')
+        safe(() => F.ansicht('vogel', { fokus: { art: 'bau', id } }));
+      H.neu();
+      return true;
+    }
+    const schauKnopf = id =>
+      `<button type="button" class="gg-btn sm" data-schau="${id}" aria-pressed="${Z.id === id}">${Z.id === id ? 'Uhr zurückstellen' : 'Zuschauen'}</button>`;
 
     // ---------------- „Automatik“ ----------------
     // the month the week is shown for: this one, or July while everything rests
@@ -241,8 +314,8 @@ export const GGPFSEITEN = (() => {
       if (B.includes('wasser')) {
         if (v.wasser.art === 'keins')
           return ['bad', 'kein Wasser', 'Es fehlt ein Regenspeicher oder eine Pumpe mit Druckkessel.'];
-        if (e.key === 'tropfrohr') {
-          const H1 = (U.E.geraete || []).filter(q => q.key === 'giessuhr');
+        if (e.key === 'tropfrohr' || e.key === 'mikrosprueher') {
+          const H1 = (U.E.geraete || []).filter(q => PFPLAN.UHR.has(q.key));
           if (!H1.length) return ['warn', 'von Hand', 'Ohne Uhr am Hahn muss es jemand aufdrehen.'];
           // (it is as good as its tap)
           if (H1.every(q => laeuft(q)[0] !== 'ok'))
@@ -306,17 +379,24 @@ export const GGPFSEITEN = (() => {
           ruht: m < 4 || m > 10,
           satz: 'Eine Wachspatrone drückt das Fenster auf, sobald es warm wird. Ganz ohne Strom.',
         });
-      const auf = k => L.reduce((q, e) => q + (+(typeof e.R[k] === 'function' ? e.R[k](e.o || {}) : e.R[k]) || 0), 0),
+      const grob = v => (v < 10 ? Math.round(v) : Math.round(v / 10) * 10),
+        auf = k => L.reduce((q, e) => q + (+(typeof e.R[k] === 'function' ? e.R[k](e.o || {}) : e.R[k]) || 0), 0),
         wh = auf('wh'),
         l = auf('liter'),
         brauch = [
           wh >= 1
-            ? `${wh < 950 ? `${Math.round(wh / 10) * 10} Wattstunden` : `${(wh / 1000).toFixed(1).replace('.', ',')} Kilowattstunden`} Strom`
+            ? `${wh < 950 ? `${grob(wh)} Wattstunden` : `${(wh / 1000).toFixed(1).replace('.', ',')} Kilowattstunden`} Strom`
             : '',
-          l >= 1 ? `${Math.round(l / 10) * 10} Liter Wasser` : '',
-        ].filter(Boolean);
+          l >= 1 ? `${grob(l)} Liter Wasser` : '',
+        ].filter(Boolean),
+        // what they take over, their own care taken off: the garden without them beside it
+        nimmt =
+          PFAUF.rechne(
+            Object.assign({}, U.E, { geraete: [], items: U.E.items.filter(it => !L.some(e => e.id === it.id)) })
+          ).h - U.R.h,
+        wer = L.length === 1 ? 'Ein Helfer' : `${L.length} Helfer`;
       let h =
-        `<div class="gg-pf-z"><b>${gut === L.length ? (gut === 1 ? 'Es läuft' : 'Alles läuft') : gut ? `${gut} von ${L.length} ${gut === 1 ? 'läuft' : 'laufen'}` : 'Es fehlt noch etwas'}</b><span>${L.length === 1 ? 'Ein Helfer' : `${L.length} Helfer`} im Entwurf${brauch.length ? `, an einem Arbeitstag rund ${brauch.join(' und ')}` : ''}</span></div>` +
+        `<div class="gg-pf-z"><b>${gut === L.length ? (gut === 1 ? 'Es läuft' : 'Alles läuft') : gut ? `${gut} von ${L.length} ${gut === 1 ? 'läuft' : 'laufen'}` : 'Es fehlt noch etwas'}</b><span>${nimmt >= 0.75 ? `${wer} ${L.length === 1 ? 'nimmt' : 'nehmen'} euch rund ${esc(PFAUF.wort(nimmt))} im Jahr ab${gut < L.length ? ', sobald alles läuft' : ''}` : `${wer} im Entwurf`}</span>${brauch.length ? `<small>An einem Arbeitstag rund ${brauch.join(' und ')}</small>` : ''}</div>` +
         `<div class="gg-pf-kopf"><span class="gg-mono">Eine Woche im ${VSWETTER.NAME[m - 1]}</span>${monate('am', m)}</div>` +
         `<div class="gg-pf-wt" aria-hidden="true">${PFPLAN.WTK.map(t => `<span>${t}</span>`).join('')}</div><ul class="gg-pf-team">`;
       for (const E of W) {
@@ -325,8 +405,9 @@ export const GGPFSEITEN = (() => {
         h +=
           `<li${E.id ? ` data-ding="${E.id}" role="button" tabindex="0"` : ''}><p><b>${esc(E.name)}</b><span class="gg-chip sm ${lv}">${wort}</span></p>${streifen(E, S)}<p class="s">${esc(satz || E.satz)}</p>` +
           (J && m === jetzt && !satz
-            ? `<p class="j">Jetzt: ${esc(J.warum)}${J.naechst ? `, ${esc(J.naechst)}` : ''}</p>`
+            ? `<p class="j">Jetzt: ${esc(J.warum)}${J.naechst && !/^beginnt/.test(J.warum) ? `, ${esc(J.naechst)}` : ''}</p>`
             : '') +
+          (!fix && m === jetzt && E.id && schaubar([E.id]) ? schauKnopf(E.id) : '') +
           (fix ? `<button type="button" class="gg-btn sm" data-fix="${fix}:${E.id}">${FIX[fix]()}</button>` : '') +
           '</li>';
       }
@@ -363,6 +444,10 @@ export const GGPFSEITEN = (() => {
         safe(() => H.fix(was, +id));
         return true;
       }
+      if ((b = hat('schau'))) {
+        safe(() => schau(+b.dataset.schau));
+        return true;
+      }
       if ((b = hat('am'))) {
         U.auto = +b.dataset.am;
         H.neu();
@@ -375,7 +460,7 @@ export const GGPFSEITEN = (() => {
       zeigTag(v);
       if (lief) H.neu();
     }
-    return { urlaub, automatik, probe, zeigTag, spiele, aus, klick, tag, laeuft };
+    return { urlaub, automatik, probe, zeigTag, spiele, aus, klick, tag, laeuft, schaubar, schau, schauKnopf };
   }
   return { neu };
 })();

@@ -13,6 +13,7 @@
 //   K: pflege/pf_kit.js PFKIT.neu
 import { PFAUF } from './pf_aufwand.js';
 import { PFGERAET } from './pf_geraete.js';
+import { PFPLAN } from './pf_plan.js';
 import { PFORT } from './pf_ort.js';
 export const PFWEGE = (() => {
   const RANG = { natur: 0, klein: 1, technik: 2 };
@@ -306,7 +307,7 @@ export const PFWEGE = (() => {
       braucht: 'Wasser mit Druck, von selbst über eine Druckstation. Vor dem Frost leeren.',
       liter: x => x.liter,
       ops(E, R, K) {
-        if (std(R, 'giessen') < 1 || !K.kennt('vs-tropf')) return null;
+        if (!K.kennt('vs-tropf')) return null;
         const da = E.items.filter(it => it.typ === 'vs-tropf'),
           B = E.items.filter(
             it =>
@@ -339,10 +340,18 @@ export const PFWEGE = (() => {
   // a device of pf_geraete.js the catalogue knows, for a kind of work
   const geraet = (K, tut) =>
     Object.entries(PFGERAET).find(([k, g]) => g.tut.includes(tut) && !EIGEN.has(k) && K.kennt([].concat(g.typ)[0]));
-  const EIGEN = new Set(['maehroboter', 'giessuhr', 'tropfrohr', 'sprenger']),
+  // (micro sprinklers do what „Tropfrohr mit Uhr“ does, only wetter; a glasshouse's own sashes are an option of that house – the opener is offered for it)
+  const EIGEN = new Set(['maehroboter', 'giessuhr', 'tropfrohr', 'sprenger', 'mikrosprueher', 'glashausluft']),
+    // some are of use only beside others
+    ERST = {
+      ventilkasten: E => E.items.filter(it => /^(vs-tropf|vs-regner|pf-mikro)$/.test(it.typ)).length >= 3,
+      fuehlermast: E => (E.geraete || []).some(e => PFPLAN.UHR.has(e.key)),
+    },
     ZU = {
       rasen: 'rasen',
       giessen: 'giessen',
+      steuern: 'giessen',
+      messen: 'giessen',
       jaeten: 'gemuese',
       ernten: 'ernten',
       laub: 'laub',
@@ -354,7 +363,7 @@ export const PFWEGE = (() => {
     const out = [];
     for (const [key, g] of Object.entries(PFGERAET)) {
       const typ = [].concat(g.typ)[0];
-      if (EIGEN.has(key) || !K.kennt(typ) || g.anbieten === false) continue;
+      if (EIGEN.has(key) || !K.kennt(typ) || g.anbieten === false || (ERST[key] && !ERST[key](E))) continue;
       const zu = g.zu || ZU[g.tut[0]] || 'gemuese';
       if (!(std(R, zu) > 0.4)) continue;
       out.push({
@@ -386,7 +395,7 @@ export const PFWEGE = (() => {
               x: { n: 1 },
             };
           }
-          const L = orte(g.ort, E, K, K.ding(typ, g.o || {}).o);
+          const L = orte(g.ort || ORT[key], E, K, K.ding(typ, g.o || {}).o);
           return L.length
             ? {
                 dazu: L.map(p => ({ typ, x: p.x, y: p.y, az: p.az, o: Object.assign({}, g.o, p.o), statt: true })),
@@ -399,9 +408,13 @@ export const PFWEGE = (() => {
     return out;
   }
   // (a sentence for those that do not bring one)
-  const SATZ = {
-    beetroboter: 'Nimmt den Platz eines Beets ein und sät, gießt und hackt dort von morgens bis abends.',
-  };
+  const ORT = { erntenetz: 'baum' },
+    SATZ = {
+      beetroboter: 'Nimmt den Platz eines Beets ein und sät, gießt und hackt dort von morgens bis abends.',
+      ventilkasten: 'Öffnet am Morgen einen Kreis nach dem anderen, damit der Druck für jeden reicht.',
+      fuehlermast: 'Meldet der Uhr, wann die Erde trocken ist. Nach Regen bleibt das Wasser zu.',
+      erntenetz: 'Was fällt, rollt in die Kiste. Bücken muss sich keiner mehr.',
+    };
   function orte(ort, E, K, o = {}) {
     const beete = E.items.filter(it => /^(gemuese|hochbeet)$/.test(it.typ)),
       glas = E.items.filter(it => it.typ === 'gewaechshaus' || it.typ === 'orangerie');
@@ -467,7 +480,8 @@ export const PFWEGE = (() => {
     return out.sort((a, b) => RANG[a.art] - RANG[b.art] || b.h - a.h);
   }
   // one way for this garden: what it does here, what it saves here – or null when there is nothing for it to do
-  function einer(w, E, R, K) {
+  // immer: also when it saves hardly any hours (in the holiday test it is about the bed, not about time)
+  function einer(w, E, R, K, immer) {
     const kopf = { id: w.id, zu: w.zu, auch: w.auch || [], art: w.art, name: w.name };
     // (done already: it may be taken back)
     if ((E.gewohnt || []).includes(w.id))
@@ -482,7 +496,7 @@ export const PFWEGE = (() => {
     const R2 = PFAUF.rechne(nach(E, O, K)),
       x = O.x || {},
       h = R.h - R2.h;
-    if (h < 0.4) return null;
+    if (h < 0.4 && !immer) return null;
     return Object.assign(kopf, {
       satz: w.satz(x),
       braucht: w.braucht || '',
@@ -496,9 +510,9 @@ export const PFWEGE = (() => {
       an: false,
     });
   }
-  const eins = (id, E, R, K) => {
+  const eins = (id, E, R, K, immer) => {
     const w = WEGE.concat(vomRoboter(E, R, K)).find(q => q.id === id);
-    return w ? einer(w, E, R, K) : null;
+    return w ? einer(w, E, R, K, immer) : null;
   };
   const liste = (E, R, K) => {
     const S = suche(E, R, K);
