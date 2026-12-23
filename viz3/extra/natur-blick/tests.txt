@@ -4,3 +4,5 @@ v27_arten:setzen
 v27_arten:bogen,reihe
 # the garden of today put right (site.heute): the seven kinds of before, sizes, „steht nicht“, the published plan, broken values
 garten_bestand2
+# the pictures of the forty-six kinds for the cards of the shelf „Heute“ (tools/garten/bilder.py; they come back in the artifact „out“)
+garten_bilder_rechnen:--art+heutebaum
