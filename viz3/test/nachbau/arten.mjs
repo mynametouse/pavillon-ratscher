@@ -23,7 +23,7 @@ E(`window.ART = {
   klick(x, y) { ART.ev('pointermove', x, y); ART.ev('pointerdown', x, y); ART.ev('pointerup', x, y); },
   rad(x, y, d) { const e = new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: x, clientY: y, deltaY: d }); ART.cv().dispatchEvent(e); },
   // the pixel where the camera sees a place of the site
-  px(x, y) { const v = new THREE.Vector3(x, GBBAUMART.boden(x, y), -y), r = ART.cv().getBoundingClientRect(); GAME.cam.updateMatrixWorld(); v.project(GAME.cam); return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height]; },
+  px(x, y) { SITEPLAN.ground({ clientX: 0, clientY: 0 }); const v = new THREE.Vector3(x, GBBAUMART.boden(x, y), -y), r = ART.cv().getBoundingClientRect(); GAME.cam.updateMatrixWorld(); v.project(GAME.cam); return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height]; },
   baeume: () => (GBBEST.grundState() || []).filter(q => q[0] === 'neu'),
 }; 0`);
 if (!J('!!(window.GG && GG.on)')) E(`KERN.scenario('gartenbau').run(); 0`);
@@ -72,10 +72,22 @@ ok('… and the birch is still in the hand', J(`GG.armiert`) && J(`GG.armiert.id
   const alt = J(`GBBESTREIN.groesse('birch', 3)`);
   ok('the wheel makes the next one an old one', B.length === 5 && B[4][5] === alt[0] && Math.abs(B[4][6] - alt[1]) < 0.4, JSON.stringify(B[4]));
 }
-E(`GG.taste ? 0 : 0; document.querySelector('#stage canvas').dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' })); 0`);
+{
+  T.taste('-');
+  T.taste('-');
+  const p = J('ART.px(56, 50)');
+  E(`ART.klick(${p[0]}, ${p[1]}); 0`);
+  T.schritt(2);
+  B = J('ART.baeume()');
+  const mittel = J(`GBBESTREIN.groesse('birch', 1)`);
+  ok('the keys − and + do the same: twice − from an old one is a medium one', B.length === 6 && B[5][5] === mittel[0], JSON.stringify(B[5]));
+  T.taste('+');
+  ok('… and + a grown one again', J('GGBEST.inDerHand().h') === J(`GBBESTREIN.ARTEN.birch.h`), JSON.stringify(J('GGBEST.inDerHand()')));
+}
+T.taste('Escape');
 T.schritt(2);
 ok('Esc ends it', !J('GG.armiert'));
-for (let i = 4; i >= 3; i--) {
+for (let i = 5; i >= 3; i--) {
   E('GG.verlauf.zurueck(); 0');
   T.schritt(1);
   ok(`„Rückgängig“ takes back one tree: ${i} stand`, J('ART.baeume().length') === i, J('ART.baeume().length'));
@@ -109,9 +121,16 @@ T.schritt(2);
 }
 E(`GG.arm(null); 0`);
 // ---- not everywhere
-ok('not in a building, not in the water, not a kilometre away', /Gebäude/.test(J(`GGBEST.setzGrund(...BUILD.bungalow.root.position.toArray().filter((_, i) => i !== 1).map((v, i) => (i ? -v : v)))`) || J(`(r => GGBEST.setzGrund(r.c[0], r.c[1]))(GBBEST.rechtecke('garage')[0])`) || '') &&
-  /Wasser/.test(J(`GGBEST.setzGrund(...STREAM.wpt(20, STREAM.cOff(20)))`) || '') && /400 m/.test(J('GGBEST.setzGrund(900, 0)') || '') && J('GGBEST.setzGrund(30, 24)') === null,
-  JSON.stringify([J(`GGBEST.setzGrund(...STREAM.wpt(20, STREAM.cOff(20)))`), J('GGBEST.setzGrund(900, 0)'), J('GGBEST.setzGrund(30, 24)')]));
+{
+  const g = J(`(q => [q.c, GGBEST.setzGrund(q.c[0], q.c[1])])(GBBEST.rechtecke('garage')[0])`),
+    haus = J(`(W => { for (let i = 0; i < W.length; i += 4) { const m = [(W[i] + W[i + 2]) / 2, (W[i + 1] + W[i + 3]) / 2]; if (Math.hypot(m[0], m[1]) > 120) continue; for (const [a, b] of [[1.5, 0.3], [-1.5, 0.3], [0.3, 1.5], [0.3, -1.5]]) { const s = GGBEST.setzGrund(m[0] + a, m[1] + b); if (/Gebäude/.test(s || '')) return [m, s]; } } return null; })(RATSCHER.walls || [])`),
+    w = J(`GGBEST.setzGrund(...STREAM.wpt(20, STREAM.cOff(20)))`),
+    u = J(`GGBEST.setzGrund(...STREAM.wpt(20, STREAM.cOff(20) + 1.6))`);
+  ok('not in the garage', /Gebäude/.test(g[1] || ''), JSON.stringify(g));
+  ok('not in a house of the village', !!haus, JSON.stringify(haus));
+  ok('not in the water, but on the bank', /Wasser/.test(w || '') && u === null, JSON.stringify([w, u]));
+  ok('not a kilometre away, but on the lawn', /400 m/.test(J('GGBEST.setzGrund(900, 0)') || '') && J('GGBEST.setzGrund(30, 24)') === null);
+}
 // ---- another kind, one more like it
 {
   const i = J('GBBESTREIN.baumLies(GBBEST.grundState(), []) && [...BAUMREG.keys()].filter(k => GBBEST.baum(k) && GBBEST.baum(k).neu)[0]');
@@ -130,6 +149,20 @@ ok('not in a building, not in the water, not a kilometre away', /Gebäude/.test(
   ok('a tree of the site turned into a lime: the old one does not stand, one step', J(`GBBEST.baum(${s}).fehlt`) && B.length === n0 + 1 && B[n0][4] === 'linde' && Math.abs(B[n0][2] - vor.x) < 0.02 && B[n0][5] === vor.h, JSON.stringify([vor, B[n0]]));
   E('GG.verlauf.zurueck(); 0');
   ok('… and one „Rückgängig“ brings it back', !J(`GBBEST.baum(${s}).fehlt`) && J('ART.baeume().length') === n0);
+}
+// ---- v27-ferne: a measured tree of the surroundings, a shrub of the hedge
+if (J('!!window.GBFERN') && J('(RATSCHER.treeRecs || []).length') > 100) {
+  const s = J(`(L => { let b = -1, d = 1e9; L.forEach((t, i) => { const e = Math.hypot(t.x + 40, t.y - 20); if (GBFERN.da(1e6 + i) && t.h > 6 && e < d) { d = e; b = i; } }); return 1e6 + b; })(RATSCHER.treeRecs)`),
+    vor = J(`GBBEST.baum(${s})`),
+    n0 = J('ART.baeume().length');
+  E(`GGBEST.artWandeln(${s}, 'kopfweide'); 0`);
+  B = J('ART.baeume()');
+  ok('a measured tree at the neighbours turned into a pollard willow', J(`GBBEST.baum(${s}).fehlt`) && B.length === n0 + 1 && B[n0][4] === 'kopfweide' && Math.abs(B[n0][2] - vor.x) < 0.02 && Math.abs(B[n0][5] - vor.h) < 0.02, JSON.stringify([vor, B[n0]]));
+  E('GG.verlauf.zurueck(); 0');
+  ok('… and one „Rückgängig“ brings it back', !J(`GBBEST.baum(${s}).fehlt`) && J('ART.baeume().length') === n0);
+  E(`GGBEST.nochEiner(${s}); 0`);
+  ok('„Noch einer wie dieser“ at a measured tree: a tree of its kind and size', J('GG.armiert.id') === (vor.con ? 'spruce' : 'tree') && Math.abs(J('GGBEST.inDerHand().h') - vor.h) < 0.02, JSON.stringify(J('GGBEST.inDerHand()')));
+  E('GG.arm(null); 0');
 }
 // ---- kept
 {
