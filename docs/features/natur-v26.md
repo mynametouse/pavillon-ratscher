@@ -22,10 +22,14 @@ Entstandenen **ein** Programm. Hier steht, was zusammengelegt wurde, wo man es j
 
 Alle alten Namen führen weiter hin: `GG.tue('bluete')`, die Verweise in Texten und die Suche.
 
-### Bibliothek: eine Karte je Art (`menue`)
+### Bibliothek: 196 Karten statt 525 (`menue`, [natur-ordnung.md](natur-ordnung.md))
 
-Was ein Mensch mit demselben Wort bezeichnet, ist eine Karte: „Gartenbank“, „Lichterkette“, „Hecke“. Die Unterschiede sind Ausführungen auf dieser Karte. Die geraden Kästen der ersten Zeit (Trockenmauer, Kies, Beet,
-Hecke, Zaun, Teich …) stehen nicht mehr im Regal; dafür gibt es die freien Formen. Gespeicherte Entwürfe behalten sie, sie lassen sich weiter ändern.
+| Bisher | Jetzt |
+|---|---|
+| zwei Trockenmauern, drei Gartenbänke, fünf Lichterketten, dreizehn Zäune … jede mit eigener Karte | **eine Karte je Art**, darauf klein „13 Arten“. Zeigen oder Klicken öffnet die Bilder an Ort und Stelle |
+| tauschen hieß: löschen, neu setzen, neu drehen | **„Ausführung“** in den Eigenschaften tauscht am selben Platz, ein Schritt „Rückgängig“ |
+| 22 gerade Teile der ersten Zeit (Zaun in Stücken, eckiges Beet, runder Teich …) neben den gezeichneten Formen | nur noch die gezeichneten. Entwürfe mit alten Teilen laden und lassen sich ändern wie bisher |
+| Gruppen je Regal ohne Grenze | höchstens acht. Alte Gruppennamen und alle alten Suchwörter führen an die neue Stelle |
 
 ### Licht am Abend: ein Schalter (`time/abend.js`, ABEND)
 
@@ -59,7 +63,9 @@ Die Wiese trug Tau nach dem Stand der Sonne, die Spinnweben nah am Auge nach der
 
 ## Nahtstellen
 
-(wird beim Mischen ergänzt)
+- **Abend und Räume:** Drinnen gehen die Lampen früher an als draußen (+2,5° gegen −1,2°), weil es im Haus eher dunkel ist. Das eigene Licht der Räume (`drinnen/raumlicht.js`) nimmt seine Lampen jetzt auch von `ABEND`.
+- **Musik und Fenster:** `praxis` hat den Schalter in „Genießen“ und den Plattenspieler, `zusammen` die Quelle. Ein weiterer Ort meldet sich mit `GGMUSIK.radio(name, () => ({ x, y, z }))` an.
+- **Alte Gartentests** beginnen mit `lib.garten(…)`: dem Garten von heute mit der Garage (`haerte`). `natur_innen` prüfte noch die geliehene Lampe am Tag; seit V25 rechnet der Raum sein Tageslicht selbst.
 
 ## Läufe
 
