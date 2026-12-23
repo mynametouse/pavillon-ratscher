@@ -120,8 +120,8 @@ with lib.browser() as b:
 
     def leer():
         warte("GGTAGEBUCH.speicher.art", 20); ck('kept in the browser', E("GGTAGEBUCH.speicher.art") == 'browser', E("GGTAGEBUCH.speicher.art"))
-        ck('a button in the bar', E("!!document.querySelector('#ggtop [data-knopf=\"tagebuch\"]')"), ''); bild('01_leiste')
-        druck('#ggtop [data-knopf="tagebuch"]'); warte("GGTAGEBUCH.an && document.querySelector('#ggtb .gg-tb-anfang')"); bild('02_leer')
+        ck('a place in the window „Werkzeuge“, with a sentence', E("GG.funktionen().some(f => f.id === 'tagebuch' && f.name === 'Tagebuch' && f.satz.length > 10)"), ''); bild('01_leiste')
+        lib.werkzeug(pg, 'tagebuch', timeout=15000); warte("GGTAGEBUCH.an && document.querySelector('#ggtb .gg-tb-anfang')"); bild('02_leer')
         t = E("document.querySelector('#ggtb').textContent"); ck('empty: what it is for, and the sentence about who sees it', 'Das erste Foto' in t and 'Nichts wird hochgeladen' in t and 'weder gelesen noch gespeichert' in t, '')
         v = E("GG.ansichtNow()"); pg.keyboard.press('Tab'); pg.keyboard.press('r'); steps(2); ck('the workplace’s keys do nothing behind the open book', E("GG.ansichtNow()") == v and E("GGTAGEBUCH.an"), v)
 

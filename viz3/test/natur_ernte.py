@@ -43,7 +43,7 @@ with lib.browser() as b:
 
     def bluete():
         p0, t0 = E("GAME.R.info.programs.length"), J(TAG)
-        klick('#ggwerk [data-w="bluete"]'); warte(1.2, 8); warte(0.6, 6)
+        lib.werkzeug(pg, 'bluete', timeout=15000); steps(2); warte(1.2, 8); warte(0.6, 6)
         z = J("GGBLUETE.zustand()"); print('     ', json.dumps(z, ensure_ascii=False)[:900], flush=True)
         ck('one click on „Blühkalender“ opens the sheet; the old trees stand in it', z['an'] and any(q['name'] == 'Apfelbaum' for q in z['zeilen']) and any(q['name'] == 'Kirschbaum' for q in z['zeilen']), json.dumps([q['name'] for q in z['zeilen']], ensure_ascii=False))
         ck('the garden of today has a gap all summer, three plants fill it', [i + 1 for i, s in enumerate(z['monate']) if s == 'luecke'] == [6, 7, 8, 9, 10] and len(z['vorschlaege']) == 3, json.dumps(z['monate']))
@@ -98,7 +98,7 @@ with lib.browser() as b:
         p0 = E("GAME.R.info.programs.length")
         try: pg.wait_for_function("window.AVATAR && AVATAR.ready", timeout=60000)
         except Exception: print('note: the figure is not loaded yet', flush=True)
-        klick('#ggwerk [data-w="ernte"]'); warte(0.8, 6); z = J("GGERNTE.zustand()")
+        lib.werkzeug(pg, 'ernte', timeout=15000); steps(2); warte(0.8, 6); z = J("GGERNTE.zustand()")
         ck('„Ernten“ opens the sheet; before anything is planted it says that nothing is ripe', z['an'] and not z['reif'] and 'nichts reif' in E("document.querySelector('#ggernte .gg-er-satz').textContent"), json.dumps(z)[:300]); seite('ernte_winter')
         n0 = J("GBAU.state.items.length"); klick('#ggernte [data-akt="anlegen"]'); warte(1.5, 12); warte(0.6, 6); lib.settle_light(pg)
         z = J("GGERNTE.zustand()"); arten = sorted({q['s'] for q in z['reif']}); print('     ', json.dumps(z, ensure_ascii=False)[:1200], flush=True)

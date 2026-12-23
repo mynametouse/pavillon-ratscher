@@ -62,7 +62,7 @@ with lib.browser() as b:
         # ---- the button and the window ----
         E("GGGAESTE.schalte(true); 0")
         E("document.querySelector('#gggaeste [data-ga=fest][data-k=grill]').click(); document.querySelector('#gggaeste [data-ga=n][data-n=\"12\"]').click(); 0")
-        w = J("({ knopf: [...document.querySelectorAll('#ggtop button')].some(b => /Gäste/.test(b.textContent)), text: document.getElementById('gggaeste').innerText })")
+        w = J("({ knopf: GG.funktionen().some(f => f.id === 'gaeste' && f.name === 'Gäste'), text: document.getElementById('gggaeste').innerText })")
         ck('the button „Gäste“ in the bar, four parties and four numbers in the window', w['knopf'] and all(t in w['text'] for t in ('Grillabend', 'Weinabend', 'Kindergeburtstag', '12')), w['text'][:120].replace('\n', ' '))
         lib.page_shot(pg, OUT, '0_fenster')
         E("GGGAESTE.lade('grill', 12, { k: 5, still: true }); 0")

@@ -394,6 +394,19 @@ export const GGORD = (() => {
     ['zelt', 'zelt tipi jurte'],
     ['bett schlafen uebernachten', 'bett schlaf'],
     ['haengematte liegen', 'haengematte liege'],
+    // the second wave (V23c)
+    ['zipline seilrutsche', 'seilbahn'],
+    ['kino leinwand beamer film', 'freiluftkino'],
+    ['boccia petanque', 'boule'],
+    ['kugelbahn murmeln', 'murmelbahn'],
+    ['schleuder', 'katapult'],
+    ['outdoorkueche sommerkueche gartenkueche', 'aussenkueche kuechenmodul'],
+    ['baumstamm holzscheibe stirnholz', 'stamm hirnholz baumscheibe'],
+    ['bauwagen zirkuswagen wohnwagen', 'schaeferwagen'],
+    ['fasssauna saunafass', 'fass sauna'],
+    ['wassermuehle muehlrad', 'wasserrad'],
+    ['bachufer ufer', 'bach ufer wasser'],
+    ['wegzeichen schild', 'wegweiser'],
   ];
   const norm = t =>
     String(t || '')
