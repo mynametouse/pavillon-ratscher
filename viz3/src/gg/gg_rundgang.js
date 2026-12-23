@@ -121,7 +121,7 @@ export const GGRUNDGANG = (() => {
     W.dinge.push(...H.values());
     for (const t of T.trees) {
       W.kronen.push({ x: t[0], y: t[1], z: boden(t[0], t[1]) + t[3] * 0.65, rh: t[2], rv: t[3] * 0.32 });
-      W.staemme.push([t[0], t[1], 0.25]);
+      W.staemme.push([t[0], t[1], Math.min(0.5, Math.max(0.18, t[2] * 0.085))]); // (an old tree has a trunk one does not want beside the lens)
     }
     // the small things of today: the benches, the table, the old fireplace
     for (const d of safe(() => window.GBBEST.dinge(), []) || []) {
