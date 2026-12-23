@@ -136,7 +136,9 @@ export const GGZONEN = (() => {
     if (!U.an || (window.GGASSI && window.GGASSI.U.an)) return null;
     const gs = G && G.sel && G.sel.art === 'bau' ? G.sel.id : null,
       wahl = ding(ui.sel) || (gs !== null ? ding(gs) : null);
-    return wahl && !geraet(wahl.typ) ? { spec: { typ: wahl.typ, o: wahl.o, az: wahl.az }, ohne: wahl.id, grund: 'wahl' } : null;
+    return wahl && !geraet(wahl.typ)
+      ? { spec: { typ: wahl.typ, o: wahl.o, az: wahl.az }, ohne: wahl.id, grund: 'wahl' }
+      : null;
   }
   const sigOf = w =>
     w
