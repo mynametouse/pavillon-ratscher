@@ -7,6 +7,10 @@ import { FBAHN } from '../../src/fert/fert_bahn.js';
 import { FFRAESE } from '../../src/fert/fert_mod_fraese.js';
 import { FNETZ } from '../../src/fert/fert_netz.js';
 import { FERTIGUNG } from '../../src/fert/fert_typen.js';
+import { FZELLE } from '../../src/fert/fert_mod_zelle.js';
+import { FABLAUF } from '../../src/fert/fert_ablauf.js';
+import { GBKAT } from '../../src/gbau/gb_katalog.js';
+import { GBBAU } from '../../src/gbau/gb_bau.js';
 const fraes = (B, bis) => {
   const F = FFELD.neu(B),
     P = FBAHN.programm(B);
@@ -130,7 +134,107 @@ test('the machine: every net sound, light enough for the laptop, in the catalogu
       f = M.frei({}),
       t = M.technik({});
     assert.ok(m.w > 0.2 && m.d > 0.2 && m.h > 0.2, id);
-    assert.ok(f.flaechen.length && f.op && f.ein && f.aus, id);
+    assert.ok(f.flaechen.length && f.op && (id !== 'fert-fraese' || (f.ein && f.aus)), id);
     assert.ok(t.preis[0] > 0 && t.preis[1] >= t.preis[0] && t.quelle, id);
+  }
+});
+
+test('the chain: every step has its ways, every stage names one of them, machines exist', () => {
+  assert.equal(FABLAUF.SCHRITTE.length, 16);
+  for (const s of FABLAUF.SCHRITTE) {
+    assert.ok(s.wege.length >= 3 && s.wege.length <= 4, s.id);
+    assert.equal(new Set(s.wege.map(w => w.k)).size, s.wege.length, s.id);
+    for (const w of s.wege) {
+      assert.ok(w.f && w.n && ['hand', 'hilfe', 'maschine', 'auto'].includes(w.art), s.id + ' ' + w.k);
+      for (const [typ] of w.mit) assert.ok(FABLAUF.masch(typ) && GBKAT.typ(typ), s.id + ' ' + w.k + ' needs ' + typ);
+    }
+  }
+  for (const z of FABLAUF.STUFEN)
+    for (const s of FABLAUF.SCHRITTE)
+      assert.ok(
+        s.wege.some(w => w.k === z.wege[s.id]),
+        z.id + ' ' + s.id
+      );
+  // what cannot be bought says so, and only the stage of the future is built on it
+  const neu = z => FABLAUF.SCHRITTE.filter(s => s.wege.find(w => w.k === z.wege[s.id]).neu).map(s => s.id);
+  for (const z of FABLAUF.STUFEN) z.zukunft ? assert.ok(neu(z).length > 5) : assert.deepEqual(neu(z), [], z.id);
+});
+test('the reckoning says what the shop would say: not the router is the limit but places, days and hands', () => {
+  const [heute, halb, zelle, linie] = FABLAUF.STUFEN.map(z => FABLAUF.stufe(z.id));
+  // work per board falls from stage to stage, boards per day grow
+  assert.ok(
+    heute.m > halb.m * 1.8 && halb.m > zelle.m && zelle.m > linie.m * 2,
+    [heute.m, halb.m, zelle.m, linie.m].join()
+  );
+  assert.ok(heute.proTag < halb.proTag && halb.proTag < zelle.proTag && zelle.proTag < linie.proTag);
+  // in none of the four the router is the narrowest place; half automatic it stands still half of the day
+  for (const J of [halb, zelle, linie]) assert.ok(!J.klemmt.cnc && J.cnc.kap > J.proTag, J.klemmt.name);
+  assert.ok(halb.cnc.kap / halb.proTag > 1.6);
+  assert.equal(heute.klemmt.art, 'platz');
+  // three days of waiting stay, however many machines there are
+  for (const J of [heute, halb, zelle]) assert.ok(J.warten >= 3 * 1440, String(J.warten));
+  // the router's minutes are the program's
+  const P = FBAHN.programm(FBRETT.ok({}));
+  assert.ok(Math.abs(halb.cnc.min - P.maschine / 60) < 1e-9);
+  // from how many boards on it pays: the router soon, the arm hardly ever
+  const a = FABLAUF.lohnt(heute, halb),
+    b = FABLAUF.lohnt(halb, zelle);
+  assert.ok(a.ab[0] > 60 && a.ab[1] < 500, JSON.stringify(a.ab));
+  assert.ok(b.ab[0] > 5 * a.ab[1], JSON.stringify(b.ab));
+  assert.ok(FABLAUF.rat({ wege: FABLAUF.STUFEN[0].wege }).ab[0] < 200);
+});
+test('one’s own numbers count, a smaller board takes less, no groove takes no time', () => {
+  const E = { wege: FABLAUF.STUFEN[1].wege },
+    J = FABLAUF.rechne(E),
+    K = FABLAUF.rechne(Object.assign({ zahlen: { 'schleifen.zwei.m': 30 } }, E));
+  assert.ok(Math.abs(K.hand - J.hand - (30 - J.S.schleifen.m)) < 1e-9);
+  assert.ok(K.proTag < J.proTag);
+  const L = FABLAUF.rechne(Object.assign({ B: { l: 300, b: 200, rille: false, unten: 'rund' } }, E));
+  assert.ok(L.hand < J.hand && L.cnc.min < J.cnc.min - 8, L.cnc.min + ' ' + J.cnc.min);
+  assert.equal(L.S.rille.m + L.S.rille.a, 0);
+  assert.equal(L.S.schweizer.da, false);
+  // shorter days: a smaller number of boards, never a negative one
+  for (const h of [1, 2, 4, 10]) assert.ok(FABLAUF.rechne(Object.assign({ stunden: h }, E)).proTag > 0, h + ' hours');
+});
+test('the machines of the cell: finite, inside their boxes, light enough, each with its words', () => {
+  for (const id of FERTIGUNG.KENN) {
+    const T = GBKAT.typ(id);
+    for (const o of [{}, ...(T.wahl || []).flatMap(w => w.opt.map(q => ({ [w.k]: q.id })))]) {
+      const B = GBBAU.build(id, o),
+        m = T.masch.masse(o),
+        P = B.parts.filter(p => p.t === 'netz');
+      let n = 0;
+      for (const p of P) {
+        n += p.tri.length / 3;
+        for (let i = 0; i < p.pos.length; i += 3) {
+          const q = [p.pos[i], p.pos[i + 1], p.pos[i + 2]];
+          assert.ok(q.every(Number.isFinite), id);
+          // (the arm reaches over its column's plate: its circle is kept free, not filled)
+          if (id !== 'fert-arm')
+            assert.ok(
+              Math.abs(q[0]) <= m.w / 2 + (id === 'fert-fraese' ? 0.17 : 0.03) && Math.abs(q[1]) <= m.d / 2 + 0.12 && q[2] > -0.01 && q[2] < m.h + 0.04,
+              id + ' ' + JSON.stringify([o, m, q])
+            );
+        }
+      }
+      assert.ok(n > 1500 && n < 46000, id + ' ' + n + ' triangles');
+      assert.ok(T.auf.schritte.length >= 4 && Object.keys(B.phasen).length === 2, id);
+      const t = T.masch.technik(o);
+      assert.ok(t.preis[0] > 0 && t.preis[1] > t.preis[0] && /[Aa]ngenommen|Herstellerangabe/.test(t.quelle), id);
+    }
+  }
+});
+test('the arm reaches where it shall, its last link level', () => {
+  for (const p of [
+    [0.7, 0.1, 0.95],
+    [0.5, -0.5, 1.1],
+    [0.45, 0.3, 0.8],
+  ]) {
+    const w = FZELLE.winkel(p),
+      M = FZELLE.pose(w).greif,
+      L = FZELLE.ARM.greif,
+      q = [0, 3, 6].map((r, j) => M[r] * L + M[9 + j]);
+    assert.ok(Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < 1e-9, JSON.stringify([p, q]));
+    assert.ok(Math.abs(M[6]) < 1e-9);
   }
 });

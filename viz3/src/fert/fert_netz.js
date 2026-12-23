@@ -390,7 +390,7 @@ export const FNETZ = (() => {
     return T;
   }
   // nets (three's frame) as parts of the catalogue's builder: { t: 'netz' } in the thing's own frame (gbau/gb_weg3d.js netz)
-  function inK(K, R, ph = 1, wohin = k => 'fert_' + k.slice(k.lastIndexOf(':') + 1)) {
+  function inK(K, R, ph = 1, bt = '', wohin = k => 'fert_' + k.slice(k.lastIndexOf(':') + 1)) {
     for (const [k, g] of Object.entries(R)) {
       const n = g.pos.length,
         pos = new Array(n),
@@ -403,8 +403,30 @@ export const FNETZ = (() => {
         nor[i + 1] = -g.nor[i + 2];
         nor[i + 2] = g.nor[i + 1];
       }
-      K.P.push({ t: 'netz', m: wohin(k), ph, pos, nor, tri: Array.from(g.idx), c: Array.from(g.col) });
+      K.P.push({ t: 'netz', m: wohin(k), ph, bt, pos, nor, tri: Array.from(g.idx), c: Array.from(g.col) });
     }
+  }
+  // a net cut into what stands below the height z and the rest, triangle by triangle: [below, above]
+  function schneide(R, z) {
+    const aus = [{}, {}];
+    for (const [k, g] of Object.entries(R)) {
+      const neu = [0, 1].map(() => ({ q: { pos: [], nor: [], col: [], idx: [] }, m: new Map() }));
+      for (let i = 0; i < g.idx.length; i += 3) {
+        const h = (g.pos[g.idx[i] * 3 + 1] + g.pos[g.idx[i + 1] * 3 + 1] + g.pos[g.idx[i + 2] * 3 + 1]) / 3,
+          N = neu[h < z ? 0 : 1];
+        for (let j = 0; j < 3; j++) {
+          const e = g.idx[i + j];
+          let v = N.m.get(e);
+          if (v === undefined) {
+            N.m.set(e, (v = N.q.pos.length / 3));
+            for (const f of ['pos', 'nor', 'col']) N.q[f].push(g[f][e * 3], g[f][e * 3 + 1], g[f][e * 3 + 2]);
+          }
+          N.q.idx.push(v);
+        }
+      }
+      neu.forEach((N, i) => N.q.idx.length && (aus[i][k] = N.q));
+    }
+    return aus;
   }
   const dreiecke = R => Object.values(R).reduce((s, g) => s + g.idx.length / 3, 0);
   // a rounded rectangle [[x, y] …] about 0, counter-clockwise
@@ -422,5 +444,5 @@ export const FNETZ = (() => {
       }
     return P;
   }
-  return { neu, inK, dreiecke, rund, ohren, an, um, reihe, lin, hell, mf, zufall };
+  return { neu, inK, schneide, dreiecke, rund, ohren, an, um, reihe, lin, hell, mf, zufall };
 })();
