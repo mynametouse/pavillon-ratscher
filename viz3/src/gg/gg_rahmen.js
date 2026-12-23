@@ -1579,7 +1579,7 @@ export const GG = (() => {
     }
   }, 'gg/gg_rahmen');
   const api = {
-    kommt: () => G.on || enabled(), // v25-fluss: the mode opens (or is open) under this frame
+    kommt: () => G.on || enabled(), // the mode opens (or is open) under this frame: modus/modus.js (v25-menue) and gbau/gb_modus.js (v25-fluss) ask
     get on() {
       return G.on;
     },
@@ -1625,7 +1625,6 @@ export const GG = (() => {
     get fenster() {
       return G.pop;
     },
-    kommt: enabled, // v25-menue: will the workplace open with the mode (modus/modus.js asks before it starts)
     zeigeFenster: k => (G.pop === k ? undefined : pop(k)),
     zuFenster: k => !!G.pop && (!k || G.pop === k) && (pop(G.pop), true), // natur-menue
     bibliothek: { regal: o => put(G.regale, o) },
