@@ -176,6 +176,22 @@ test('shopping: only what these days need, own timber apart, the sum is the sum'
   assert.equal(new Set(was).size, was.length);
 });
 
+test('shopping: the boards of a table come along, even those that are paid with a set', () => {
+  const alles = (typ, eigen) => {
+    const v = vorhaben(typ);
+    return R.einkauf([{ E: v.E, nrn: v.W.schritte.map(s => s.nr), anfang: true }], { eigen });
+  };
+  for (const [typ, n] of [
+    ['sitzplatz', 3],
+    ['insektenhotel', 4],
+  ]) {
+    const holz = z => /^(Balken|Bretter|Bohlen) \d/.test(z.was);
+    assert.equal(alles(typ, false).kaufen.filter(holz).length, n, typ + ', bought');
+    assert.equal(alles(typ, true).holz.filter(holz).length, n, typ + ', from one’s own saw');
+    assert.ok(!alles(typ, true).kaufen.some(holz), typ);
+  }
+});
+
 test('gravel by the ton: ordered two working days ahead, or fetched when it is too late', () => {
   const D = blatt([vorhaben('schuppen')], '2027-04-12', { n: 4 }),
     S = blatt([vorhaben('schuppen')], '2027-04-16', { n: 4 }),

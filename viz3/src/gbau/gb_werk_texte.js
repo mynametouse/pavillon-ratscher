@@ -1379,7 +1379,7 @@ export const GBWTEXT = (() => {
       'Nur eine Stütze setzen. In die andere Richtung kippt der Pfosten beim ersten Windstoß.',
       'Einer hält den Pfosten, bis beide Stützen fest sind.',
       [SAEGE, WW, AS, ZWINGEN, 'Hammer'],
-      [`1 Pfosten ${c.q} × ${c.q}, ${m(c.l)}`, '2 Latten', '2 Pflöcke', '2 Schlossschrauben']
+      [`1 Pfosten ${c.q} × ${c.q}, ${m(c.l)}`, '2 Latten', '2 Pflöcke', `2 Schlossschrauben M10 × ${c.q * 10 + 40}`]
     );
   T.pfosten2 = c =>
     S(
@@ -1391,7 +1391,12 @@ export const GBWTEXT = (() => {
       'Alle Pfosten gleich lang sägen, ohne die Köpfe zu messen. Kein Fundament liegt ganz genau.',
       '',
       [SAEGE, 'Schlauchwaage', AS, WW, 'Schnur'],
-      [`${c.n} Pfosten ${c.q} × ${c.q}`, `${c.n * 2} Latten`, `${c.n * 2} Pflöcke`]
+      [
+        `${c.n} Pfosten ${c.q} × ${c.q}`,
+        `${c.n * 2} Latten`,
+        `${c.n * 2} Pflöcke`,
+        `${c.n * 2} Schlossschrauben M10 × ${c.q * 10 + 40}`, // v25-praxis: only the first post had its bolts
+      ]
     );
   // c: { n, l, kg, quer: 'Fußpfette' | 'Zange' | null, lq, steif (knee braces follow) }
   T.pfetten = c =>
@@ -1405,7 +1410,7 @@ export const GBWTEXT = (() => {
       [
         `${c.n > 1 ? c.n + ' Kanthölzer' : '1 Kantholz'} 8 × 14, ${m(c.l)}`,
         ...(c.quer ? [`2 Kanthölzer 8 × 14, ${m(c.lq)}`] : []),
-        'Winkel, zwei je Pfosten', // v25-praxis
+        c.pf ? `${c.pf * 2} Winkel` : 'Winkel, zwei je Pfosten', // v25-praxis
       ]
     );
   // c: { n }

@@ -1435,10 +1435,10 @@ export const GBBAU = (() => {
         K.box(m, x, x + l, y, y + l, z0, zt - 0.028, 'z', { cast: false });
       if (along === 'x')
         for (const y of [y0 + 0.03, y1 - 0.03 - l])
-          K.box(m, x0 + 0.03, x1 - 0.03, y, y + l, zt - 0.11, zt - 0.028, 'x', { cast: false });
+          K.box(m, x0 + 0.03, x1 - 0.03, y, y + l, zt - 0.108, zt - 0.028, 'x', { cast: false }); // v25-praxis: 5 × 8 and 5 × 5 cm, as one can buy it
       else
         for (const x of [x0 + 0.03, x1 - 0.03 - l])
-          K.box(m, x, x + l, y0 + 0.03, y1 - 0.03, zt - 0.11, zt - 0.028, 'y', { cast: false });
+          K.box(m, x, x + l, y0 + 0.03, y1 - 0.03, zt - 0.108, zt - 0.028, 'y', { cast: false });
       // v25-sinn: the battens across under the slats, at both ends and in the middle of a long top – the inner boards hung in the air
       const [a0, a1, b0, b1] = along === 'x' ? [x0, x1, y0, y1] : [y0, y1, x0, x1],
         Q = [a0 + 0.03, a1 - 0.03 - l];
@@ -3774,13 +3774,20 @@ export const GBBAU = (() => {
       K.fl(
         'Garten',
         'Klinker im Normalformat, frostfest, mit Mörtel',
-        Math.round(((2 * o.d + gw) * 0.85 + (o.w >= 1.5 ? o.d * 0.82 : 0)) * 48 + 30),
+        // v25-praxis: counted over the walls that stand there, as the steps do (the list had 166, the steps 220)
+        Math.ceil(
+          (((2 * o.d * 0.85 + (o.w >= 1.5 ? o.d * 0.82 : 0) + (gw - 0.23) * h) * 0.115 +
+            (gw - 0.23) * (o.d - 0.115) * 0.42) /
+            0.115) *
+            4.8
+        ) * 10,
         'Stück'
       );
       K.phase(2); // garten-aufbau
       K.fl('Garten', 'Grillrost und Feuerwanne aus Stahl', 1, 'Satz');
+      if (o.w >= 1.5) K.fl('Garten', 'Lärchenbohlen 4 cm für die Ablage', +((hw - gx1) * o.d).toFixed(2)); // v25-praxis
       K.phase(1); // garten-aufbau
-      K.fl('Garten', 'Streifenfundament, frostfrei 80 cm tief', +((gw + 2 * o.d) * 0.3 * 0.8).toFixed(2), 'm³');
+      K.fl('Garten', 'Fundament aus Schotter und Beton, frostfrei 80 cm tief', +(o.w * o.d * 0.8).toFixed(2), 'm³'); // v25-praxis: the pit of the steps
     } else if (T0.id === 'insektenhotel') {
       // a box with a little roof on a post, its front (local +y) full of nesting places
       const z0 = h - 0.75,
