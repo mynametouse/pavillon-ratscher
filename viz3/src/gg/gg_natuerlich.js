@@ -103,17 +103,19 @@ export const GGNATUR = (() => {
     return mache(nur, true).ok;
   }
   // ---------------- on the shelf „Ideen“ ----------------
-  const regler = () =>
-    `<label class="gg-ideen-dichte gg-natur-spiel"><span>ruhig</span><input type="range" min="0" max="100" step="10" value="${R.spiel}" aria-label="Wie weit Wege und Beete schwingen"><span>verspielt</span></label>`;
+  // kurz: on the shelf, where the finished gardens below must stay in sight (test/stil_umbau.py) – button and slider in one row
+  const regler = kurz =>
+    `<label class="gg-ideen-dichte gg-natur-spiel" title="Wie weit Wege und Beete schwingen: links ruhig, rechts verspielt"><span>${kurz ? 'Bögen' : 'ruhig'}</span><input type="range" min="0" max="100" step="10" value="${R.spiel}" aria-label="Wie weit Wege und Beete schwingen, von ruhig bis verspielt">${kurz ? '' : '<span>verspielt</span>'}</label>`;
   function kopf() {
     const n = zahl(),
       neu = frisch() && !R.letzte.nur;
     if (n < 3 && !neu) return '';
     return (
-      '<div class="gg-natur">' +
-      `<p class="gg-natur-t"><b>Natürlicher machen</b> <span>${neu ? 'Zieh am Regler, bis es dir gefällt.' : 'Wege, Beete, Wiesen und Hecken dieses Entwurfs in sanften Bögen – gleicher Platz, gleiche Größe, gleiche Pflanzen.'}</span></p>` +
-      regler() +
-      `<div class="gg-row">${neu ? '<button type="button" class="gg-btn sm" data-natur="zurueck">Zurück zu gerade</button>' : '<button type="button" class="gg-btn pri sm" data-natur="alles">Natürlicher machen</button>'}</div>` +
+      '<div class="gg-natur kurz">' +
+      (neu
+        ? '<button type="button" class="gg-btn sm" data-natur="zurueck" title="Wieder die geraden Wege und Beete">Zurück zu gerade</button>'
+        : '<button type="button" class="gg-btn pri sm" data-natur="alles" title="Wege, Beete, Wiesen und Hecken dieses Entwurfs in sanften Bögen – gleicher Platz, gleiche Größe, gleiche Pflanzen">Natürlicher machen</button>') +
+      regler(true) +
       '</div>'
     );
   }
