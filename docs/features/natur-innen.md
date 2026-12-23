@@ -122,7 +122,7 @@ Gemessen im Test (`out/natur_innen/kosten.json`), Stufe „mittel“:
 
 - `test/unit/natur_innen.test.mjs`: Dinge und Suchwörter, jeder Raum in jeder Größe und Fassung ohne Warnung, Verkleidung lässt Türen und Fenster frei.
 - `test/natur_innen.py` (`extra/natur-innen/tests.txt`): Klicks in den Eigenschaften, freier Blick von oben, Stoffe, Decke, Abendlicht, Zusammenlegen, Schatten, Licht, Sitzen, Tun, das offene Dach des Bungalows,
-  das Haus bei Nacht von außen, Bilder aller Räume. Fünf Seiten nacheinander: ohne Grafikkarte braucht der Garten allein 5 GB.
+  das Haus bei Nacht von außen, Bilder aller Räume. Sechs Seiten nacheinander: ohne Grafikkarte braucht der Garten allein 5 GB.
 - Geändert, weil die Erwartung nicht mehr stimmt: `test/unit/natur_haus1.test.mjs` (über dem Raum des Bungalows gilt die Dachschräge statt 2,13 m),
   `test/unit/fixtures/garten_bauten.json` (Prüfsummen von Bungalow und Waschhaus neu gelesen).
 

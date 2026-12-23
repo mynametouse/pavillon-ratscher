@@ -36,8 +36,8 @@ HELP = """window.NI = {
 
 
 class Seite:
-    def __init__(s, b, errs):
-        s.pg = lib.page(b, 1100, 700, errs, tier='mittel')
+    def __init__(s, b, errs, gross=(1100, 700)):
+        s.pg = lib.page(b, *gross, errs, tier='mittel')
         lib.boot(s.pg, port, '?gg')
         s.schwarz = []
         s.E = s.pg.evaluate
@@ -72,6 +72,11 @@ class Seite:
         s.E(f"if (!DN.active) GAME.setMode('auto'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + {h} * 60; CLOCK.setRate && CLOCK.setRate('stop'); DN.update(true)")
         lib.settle_light(s.pg)
 
+    def klick(s, sel):
+        """a click on a button of the properties – they draw their sections on a frame of their own (late on a slow machine): it is waited for"""
+        s.warte(f"document.querySelector('{sel}')", 30)
+        return s.E(f"(() => {{ const q = document.querySelector('{sel}'); if (!q) return 0; q.click(); return 1; }})()")
+
     def bild(s, name):
         """a picture for the eye – and a black one is a lost graphics context: noted"""
         lib.shot(s.pg, OUT, name)
@@ -101,18 +106,17 @@ def raum(S):
     steps(6)
     x = J(ober)
     ck('furnishing from above: no tree over the room, no ring, no handles, no coloured ground', x['nah'] >= 1 and x['da'] == 0 and not x['ring'] and x['griffe'] == 0 and not x['zonen'] and x['hin'], json.dumps(x))
-    warte("""document.querySelector('[data-ri="raum"][data-v="leseecke"]')""", 30)  # (the properties draw their sections on the next frame)
-    knopf = E("""(() => { const q = document.querySelector('[data-ri="raum"][data-v="leseecke"]'); if (!q) return 0; q.click(); return 1; })()""")
+    knopf = S.klick('[data-ri="raum"][data-v="leseecke"]')
     da(a)
     st = J(f"{{ einr: NI.it({a}).o.einr || '', satz: NI.L({a}).B.innen.satz, n: NI.L({a}).B.innen.liste.length, m: NI.mats({a}) }}")
     ck('„Leseecke“ in the properties: furnished, white boards, oiled floor', knopf and st['einr'] == 'leseecke' and st['n'] >= 12 and 'iw_weiss' in st['m'] and 'ib_geoelt' in st['m'], json.dumps(st))
     einz = E(f"NI.calls({a})")
     ck('while one furnishes the things are drawn one by one', not E(f"!!GGINNEN.ALL.get({a}).buendel"), str(einz))
-    E("""(() => { const q = document.querySelector('[data-ri="anders"]'); q && q.click(); })()""")
+    S.klick('[data-ri="anders"]')
     da(a)
     s2 = J(f"{{ einr: NI.it({a}).o.einr, l: NI.L({a}).B.innen.liste.map(e => e.d + e.x) }}")
     ck('„Anders einrichten“: the next variant, another room', s2['einr'] == 'leseecke-2', json.dumps(s2)[:200])
-    E("""(() => { const q = document.querySelector('[data-ri="iw"][data-v="lehm"]'); q && q.click(); })()""")
+    S.klick('[data-ri="iw"][data-v="lehm"]')
     steps(6)
     ck('a swatch changes the walls, the furniture stays', 'iw_lehm' in J(f"NI.mats({a})") and J(f"NI.L({a}).B.innen.liste.length") == len(s2['l']), json.dumps(J(f"NI.mats({a})")))
     E("GBAU.undo()")
@@ -179,10 +183,10 @@ def stimmung(S):
     w = S.haus('laube', dict(A, einr='winterabend'))
     E(f"GBAU.select({w}); GG.waehle && GG.waehle('bau', {w}); NI.stell({w}, 0.45, 0.82, 200, -12)")
     da(w)
-    warte("""document.querySelector('[data-ri="is"][data-v="blau"]')""", 30)
+    warte("document.querySelector('[data-ri=\"is\"][data-v=\"blau\"]')", 30)
     steps(8)
     m0 = E(f"NI.stoffe({w})")
-    E("""(() => { const q = document.querySelector('[data-ri="is"][data-v="blau"]'); q && q.click(); })()""")
+    S.klick('[data-ri="is"][data-v="blau"]')
     steps(8)
     da(w)
     m1, o1 = E(f"NI.stoffe({w})"), E(f"NI.it({w}).o.is")
@@ -197,9 +201,15 @@ def stimmung(S):
     da(w)
     fl = J(f"[NI.L({w}).B.innen.raum.dach, NI.L({w}).B.parts.some(p => p.m === 'ic_hell'), NI.L({w}).B.innen.liste.every(e => !GBINNEN.ding(e.d).decke || e.z <= NI.L({w}).B.innen.raum.zh + 0.01)]")
     ck('a flat ceiling: the lamp hangs under the boards, nothing from the rafters', fl == [None, True, True], json.dumps(fl))
-    E("GBAU.undo()")
-    steps(4)
+    E(f"GBAU.remove({w})")
+
+
+def lichter(S):
+    # ---- what burns by itself in the evening (a page of its own that begins at night: the garden by day and by night in one page takes too much memory)
+    E, J, steps, warte, da = S.E, S.J, S.steps, S.warte, S.da
     S.zeit(22)
+    w = S.haus('laube', dict(A, einr='winterabend'))
+    E(f"GBAU.select({w}); NI.stell({w}, 0.45, 0.82, 200, -12)")
     da(w)
     steps(40)
     x = J(f"NI.abend({w})")
@@ -299,11 +309,12 @@ def abends(S):
 
 errs = []
 # (a page each for the evening and for ten rooms: without a graphics card the pictures of the garden alone take 5 GB, and 8 is all there is)
-for was in ([[raum, bungalow], [stimmung], [aussen]] if KURZ else [[raum, bungalow], [stimmung], [aussen, abends], [bilder], [bilder2]]):
+for was in ([[raum, bungalow], [stimmung], [lichter], [aussen]] if KURZ else [[raum, bungalow], [stimmung], [lichter], [aussen, abends], [bilder], [bilder2]]):
     teil = ' (' + was[0].__name__ + ')'
     with lib.browser() as b:
         try:
-            S = Seite(b, errs)
+            # (the garden by night takes the most memory: a smaller picture)
+            S = Seite(b, errs, (820, 520) if was[0] is aussen else (1100, 700))
             for f in was:
                 f(S)
             okgl, gl = lib.check_gl(S.pg, 16)
