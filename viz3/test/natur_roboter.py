@@ -181,6 +181,7 @@ with lib.browser() as b:
             steps(10)
             ck('the bed robot stands on free ground', q and q['n'] == 0, q)
             ck('… its bed is planted', E(f"GB3D.LIVE.get({i}).B.parts.some(p => p.t === 'gruen' && p.liste.length > 20)"))
+            print('Pflanzen', json.dumps(J(f"(L => ({{ teile: [...new Set(L.B.parts.map(p => p.t))], netze: L.group.children.map(m => [m.userData.vsb || '', (m.material.name || m.material.type), m.visible, m.geometry.attributes.position.count]), doy: GBKARTEN.doy(), bereit: GBKARTEN.bereit, key: L.key }}))(GB3D.LIVE.get({i}))"), ensure_ascii=False), flush=True)
             E(f"GAME.P.mode === 'walk' || GG.ansicht('fuss', {{ x: {q['x']}, y: {q['y']} }})")
             steps(4)
             E(f"TS.hin({i}, 0.6, 2.4, 0.6, 0)")
