@@ -352,7 +352,12 @@ export const GGPFLEGE = (() => {
       b < 1 ? 'kostet nichts' : a < 1 ? `bis ${euro(b)} €` : a === b ? `${euro(a)} €` : `${euro(a)} bis ${euro(b)} €`;
   const getan = w => {
     const g = U.getan.get(w);
-    return g && g.ids.some(id => GBAU.state.items.some(q => q.id === id)) ? g : null;
+    if (!g) return null;
+    const da = id => GBAU.state.items.find(q => q.id === id);
+    // (an option that was set: is it still? – „Rückgängig“ may have put it back)
+    if (g.setz && g.setz.length)
+      return g.setz.some(q => da(q.id) && GBKAT.opts(da(q.id).typ, da(q.id).o || {})[q.k] === q.v) ? g : null;
+    return g.ids.some(da) ? g : null;
   };
   function weg(w) {
     const g = getan(w.id),
@@ -472,7 +477,9 @@ export const GGPFLEGE = (() => {
     const setz = (O.setz || [])
       .map(q => {
         const it = GBAU.state.items.find(e => e.id === q.id);
-        return it && { id: q.id, k: q.k, alt: GBKAT.opts(it.typ, it.o || {})[q.k], ok: GBAU.setOpt(q.id, q.k, q.v) };
+        return (
+          it && { id: q.id, k: q.k, v: q.v, alt: GBKAT.opts(it.typ, it.o || {})[q.k], ok: GBAU.setOpt(q.id, q.k, q.v) }
+        );
       })
       .filter(q => q && q.ok);
     if (setz.length) ids = ids.concat(setz.map(q => q.id));

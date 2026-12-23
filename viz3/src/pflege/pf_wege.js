@@ -477,6 +477,12 @@ export const PFWEGE = (() => {
     if (!O.dazu) return [0, 0];
     // free forms by the square metre and the metre (their sample is quickly built), everything else as it stands in the list
     const eur = (typ, o) => {
+        // (a device costs the same whatever the size of its bed: one model is enough for the price of all)
+        if (/^(vs|pf)-/.test(typ)) {
+          const q = {};
+          for (const k of ['bauart', 'produkt']) if (o && o[k] !== undefined) q[k] = o[k];
+          return K.preis(typ, q);
+        }
         if (!o || !o.f) return K.preis(typ, o || {});
         const g = K.groesse(typ, o);
         return K.je(typ, o) * (o.f.zu ? g.m2 : g.len);
