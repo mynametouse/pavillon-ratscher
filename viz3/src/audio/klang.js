@@ -51,6 +51,9 @@ export const KLANG = (() => {
     t: 0,
     ms: 0,
     msMax: 0,
+    lang: ['', 0, 0],
+    bilder: 0,
+    teuer: 0, // pictures in which this module took more than 4 ms
     gerechnet: 0,
     log: [],
     voegel: [],
@@ -490,7 +493,7 @@ export const KLANG = (() => {
       let n = S.imBau || 0,
         gleich = false;
       for (const s of S.stimmen)
-        if (s.vogel && s.bis > S.t) {
+        if (s.vogel) {
           n++;
           if (s.art === b.art && s.bis > S.t + 0.3) gleich = true;
         }
@@ -656,8 +659,13 @@ export const KLANG = (() => {
       frost: W.frost,
     };
     if (B.t === 'boden') {
-      if (STREAM.inWater(x, y) && !STREAM.onBridge(x, y)) B.art = 'wasser';
-      else if (G && G.art) B.art = G.art;
+      const steg = STREAM.onBridge(x, y);
+      if (STREAM.inWater(x, y) && (!steg || z < -0.4)) B.art = 'wasser';
+      else if (steg) {
+        // the slab over the culvert: old concrete today, asphalt later (garden/stream.js) – hard either way
+        B.t = 'stein';
+        B.art = 'platten';
+      } else if (G && G.art) B.art = G.art;
       else if (gravelMask(x, y) > 100 / 255) B.art = 'kies';
       else {
         let r = null;
@@ -1202,23 +1210,34 @@ export const KLANG = (() => {
     const t0 = wand();
     dt = Math.min(dt, 0.25);
     S.t += dt;
+    // which part took longest of all (tests)
+    let t1 = t0;
+    const teil = name => {
+      const n = wand();
+      if (n - t1 > S.lang[1]) S.lang = [name, n - t1, S.t];
+      t1 = n;
+    };
     try {
       ohr();
       if ((T.lage -= dt) <= 0) {
         T.lage = 1;
         lageJetzt();
+        teil('lage');
       }
       if ((T.volk -= dt) <= 0) {
         T.volk = 1.7;
         bevoelkere();
+        teil('voelker');
       }
       if ((T.runde -= dt) <= 0) {
         T.runde = 0.1;
         runde();
+        teil('runde');
       }
       tropfenTakt(dt);
       vogelTakt();
       kranichTakt(dt);
+      teil('stimmen');
       if ((T.folge -= dt) <= 0) {
         T.folge = 0.09;
         folge();
@@ -1227,13 +1246,17 @@ export const KLANG = (() => {
         T.fuss = 0.12;
         const B = KLANGREIN.belag(boden(P.x + P.mvx * 0.6, P.y + P.mvy * 0.6, P.feet));
         if (B && B.art !== 'diele') vorrat(B, eile());
+        teil('fuss');
       }
       rechne(SCHEIBE);
+      teil('rechnen');
     } catch (e) {
       melde(e);
     }
     const ms = wand() - t0;
     S.ms += (ms - S.ms) * 0.02;
+    S.bilder++;
+    if (ms > 4) S.teuer++;
     if (ms > S.msMax) S.msMax = ms;
   }
   function stille() {
@@ -1323,6 +1346,8 @@ export const KLANG = (() => {
       t: +S.t.toFixed(1),
       ms: +S.ms.toFixed(3),
       msMax: +S.msMax.toFixed(2),
+      lang: [S.lang[0], +S.lang[1].toFixed(2), +S.lang[2].toFixed(1)],
+      teuer: [S.teuer, S.bilder],
       zeit: { ...Z },
       wetter: { ...W },
       chor: S.chor,

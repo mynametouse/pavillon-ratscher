@@ -141,6 +141,7 @@ function hoehe(x, SR) {
   }
   return bf;
 }
+// (from the sonograms of real recordings, viz3/extra/natur-klang/QUELLE.md)
 const TON = {
   amsel: [1500, 3100],
   rotkehlchen: [2200, 8700],
@@ -156,7 +157,13 @@ const TON = {
   rabenkraehe: [700, 2600],
   eichelhaeher: [1200, 5200],
   goldammer: [3600, 7600],
-  gruenspecht: [1100, 2100],
+  gruenspecht: [1650, 2450],
+  mauersegler: [5000, 7200],
+  haussperling: [2300, 5900],
+  hausrotschwanz: [3300, 7400],
+  feldlerche: [2300, 7300],
+  singdrossel: [1900, 7400],
+  moenchsgrasmuecke: [1800, 6600],
   kranich: [450, 4000],
 };
 test('every bird sings at its pitch, never twice the same, and without a click', () => {

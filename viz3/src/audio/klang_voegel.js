@@ -48,11 +48,13 @@ export const KLANGVOGEL = (() => {
       a = 0,
       z = 0,
       zz = 0,
-      br = 0;
+      br = 0,
+      bq = 0;
     const p1 = R() * 6.28,
       p2 = R() * 6.28,
-      kb = clamp((K[n >> 1][1] * 2.6) / SR, 0.015, 0.4), // the breath lies round the note, half its pitch wide
-      nb = rau * 1.25 * Math.sqrt((2 - kb) / kb);
+      kb = clamp((K[n >> 1][1] * 2.6) / SR, 0.015, 0.16), // the breath lies round the note, half a kilohertz wide at most
+      rb = (1 - kb) * (1 - kb),
+      nb = (rau * 1.25 * Math.sqrt(Math.pow(1 - rb, 3) / (1 + rb))) / (kb * kb); // (two poles: it stays round the note instead of hissing from the bass up)
     for (let i = 0; i < N;) {
       const t = ((i + C) / SR) * 1000;
       while (j < n - 2 && K[j + 1][0] < t) j++;
@@ -96,7 +98,8 @@ export const KLANGVOGEL = (() => {
         if (h)
           for (let q = 0; q < h.length; q++) if (h[q] && f * (q + 2) < 15000) y += h[q] * SIN[(ph * (q + 2)) & 4095];
         if (rau) {
-          br += (R() * 2 - 1 - br) * kb;
+          bq += (R() * 2 - 1 - bq) * kb;
+          br += (bq - br) * kb;
           y = y * (1 - rau * 0.5) + y * br * nb;
         }
         out[i0 + i + k] += y * a;
@@ -171,6 +174,9 @@ export const KLANGVOGEL = (() => {
     [ms, f1, 0],
   ];
 
+  // a note of a shape: [[share of its time, share of its pitch, strength], …] – most notes of birds are bent, hardly one is level
+  const form = (f, ms, L, a = 1) => L.map(([u, k, v]) => [u * ms, f * k, v * a]);
+
   // ---------------- who knows what, and how it sings it ----------------
   const ARTEN = {
     amsel: {
@@ -178,21 +184,21 @@ export const KLANGVOGEL = (() => {
       db: 0,
       hoch: 1, // sits at the very top
       lernt(R) {
-        // ten motifs of its own: slow flute notes between 1.6 and 2.9 kHz
+        // ten motifs of its own: slow flute notes between 1.6 and 3 kHz, hardly one of them level – they sag, swell or slide
         const M = [];
         for (let m = 0; m < 10; m++) {
           const n = gz(R, 4, 7),
             E = [];
           let f = zw(R, 1750, 2350);
           for (let i = 0; i < n; i++) {
-            f = clamp(f * lw(R, 0.76, 1.32), 1620, 2950);
-            const art = aus(R, ['ton', 'ton', 'gleit', 'gleit', 'bogen', 'orgel', 'doppel']);
+            f = clamp(f * lw(R, 0.76, 1.32), 1620, 2850);
+            const art = aus(R, ['durch', 'durch', 'bogen', 'auf', 'ab', 'ab', 'doppel', 'orgel', 'rau']);
             E.push({
               art,
               f,
-              k: lw(R, 0.78, 1.3),
-              ms: art === 'orgel' ? zw(R, 210, 360) : zw(R, 85, 290),
-              l: zw(R, 18, 70),
+              k: lw(R, 0.8, 1.26),
+              ms: art === 'orgel' || art === 'rau' ? zw(R, 170, 300) : zw(R, 110, 300),
+              l: zw(R, 14, 60),
               q: R(),
             });
           }
@@ -233,60 +239,134 @@ export const KLANGVOGEL = (() => {
           const f = e.f * st * zw(R, 0.993, 1.007),
             ms = e.ms * dehn * zw(R, 0.93, 1.07),
             v = zw(R, 0.72, 1),
-            O = { v, h: [0.05, 0.025], jit: 0.012 };
-          if (e.art === 'ton') P.p(t, ton(f, ms, 1, 18, 45, f * (0.96 + 0.07 * e.q)), O);
-          else if (e.art === 'gleit')
+            tief = 0.04 + 0.1 * e.q, // how far it sags or swells
+            O = { v, h: [0.06, 0.03], jit: 0.012 };
+          if (e.art === 'durch')
             P.p(
               t,
-              [
-                [0, f, 0],
-                [16, f * 1.01, 1],
-                [ms * 0.55, f * Math.sqrt(e.k), 0.95],
-                [ms - 25, f * e.k, 0.8],
-                [ms, f * e.k, 0],
-              ],
+              form(f, ms, [
+                [0, 1 + tief, 0],
+                [0.09, 1 + tief * 0.7, 0.8],
+                [0.42, 1 - tief * 0.5, 1],
+                [0.8, 1, 0.9],
+                [1, 1 + tief * 0.6, 0],
+              ]),
               O
             );
           else if (e.art === 'bogen')
-            P.p(t, haken(f, f * (1.12 + 0.25 * e.q), f * 0.96, Math.max(75, ms * 0.7), 1, 0.45), O);
+            P.p(
+              t,
+              form(f, ms * 0.8, [
+                [0, 0.9, 0],
+                [0.12, 0.95, 0.8],
+                [0.45, 1 + tief, 1],
+                [0.82, 1, 0.85],
+                [1, 0.92, 0],
+              ]),
+              O
+            );
+          else if (e.art === 'auf')
+            P.p(
+              t,
+              form(f, ms, [
+                [0, 0.95, 0],
+                [0.1, 0.94, 0.85],
+                [0.55, 1, 1],
+                [0.88, 1.1 + tief, 0.85],
+                [1, 1.16 + tief, 0],
+              ]),
+              O
+            );
+          else if (e.art === 'ab')
+            P.p(
+              t,
+              form(f, ms, [
+                [0, 1.16 + tief, 0],
+                [0.08, 1.12 + tief * 0.8, 0.85],
+                [0.42, 1.01, 1],
+                [0.84, 0.95, 0.85],
+                [1, 0.94, 0],
+              ]),
+              O
+            );
           else if (e.art === 'orgel')
-            P.p(t, ton(f, ms, 1, 20, 50, f * 0.97), { ...O, fm: [24 + 14 * e.q, 0.045 + 0.03 * e.q], h: [0.1, 0.05] });
+            P.p(
+              t,
+              form(f, ms, [
+                [0, 0.98, 0],
+                [0.1, 1, 0.9],
+                [0.8, 0.98, 0.9],
+                [1, 0.95, 0],
+              ]),
+              { ...O, fm: [22 + 14 * e.q, 0.035 + 0.03 * e.q] }
+            );
+          else if (e.art === 'rau')
+            P.p(
+              t,
+              form(f * 1.05, ms, [
+                [0, 0.95, 0],
+                [0.12, 1, 0.8],
+                [0.8, 0.99, 0.8],
+                [1, 0.93, 0],
+              ]),
+              { ...O, fm: [95 + 45 * e.q, 0.1], v: v * 0.8 }
+            );
           else {
-            P.p(t, ton(f, ms * 0.42, 0.9, 9, 20), O);
-            P.p(t + (ms * 0.5) / 1000, ton(f * e.k, ms * 0.42, 1, 9, 25), O);
+            P.p(
+              t,
+              form(f, ms * 0.42, [
+                [0, 1.08, 0],
+                [0.2, 1.02, 0.9],
+                [0.7, 0.99, 0.8],
+                [1, 0.96, 0],
+              ]),
+              O
+            );
+            P.p(
+              t + (ms * 0.5) / 1000,
+              form(f * e.k, ms * 0.46, [
+                [0, 0.95, 0],
+                [0.2, 1, 1],
+                [0.7, 1.02, 0.8],
+                [1, 0.97, 0],
+              ]),
+              O
+            );
           }
           t += (ms + e.l * dehn) / 1000;
         });
-        // the strophe ends in a squeezed twitter, softer and much higher
+        // the strophe ends squeezed and much higher: a scratchy block or two, a few thin squeaks – softer than the flute
         const ende = R();
-        if (ende < 0.3) {
-          const n = gz(R, 6, 13),
-            f = zw(R, 3300, 5200);
-          for (let i = 0; i < n; i++)
-            P.n(
-              t + i * 0.0225,
-              [
-                [0, f, 0],
-                [3, f * 1.1, 1],
-                [9, f * 0.9, 0.6],
-                [17, f * 0.8, 0],
-              ],
-              { v: 0.55 * Math.sin((Math.PI * (i + 1)) / (n + 1)), q: 0.9 }
+        if (ende < 0.5)
+          for (let i = gz(R, 1, 2); i > 0; i--) {
+            const ms = zw(R, 110, 300);
+            P.p(
+              t,
+              form(zw(R, 4100, 5900), ms, [
+                [0, 1.1, 0],
+                [0.08, 1.05, 1],
+                [0.5, 0.95, 0.9],
+                [0.9, zw(R, 0.85, 1.1), 0.7],
+                [1, 0.9, 0],
+              ]),
+              {
+                v: zw(R, 0.16, 0.34),
+                fm: [zw(R, 85, 140), zw(R, 0.12, 0.2)],
+                h: [0.25],
+              }
             );
-          t += n * 0.0225 + 0.02;
-        }
-        if (ende < 0.75) {
-          const n = gz(R, 3, 8);
-          for (let i = 0; i < n; i++) {
+            t += ms / 1000 + zw(R, 0.015, 0.05);
+          }
+        if (ende < 0.8)
+          for (let i = gz(R, 2, 6); i > 0; i--) {
             const f = zw(R, 3800, 7800),
-              ms = zw(R, 28, 75);
+              ms = zw(R, 28, 80);
             P.p(t, R() < 0.5 ? zieh(f, f * lw(R, 0.6, 1.5), ms) : haken(f * 0.8, f, f * 0.7, ms), {
               v: zw(R, 0.09, 0.24),
               h: [0.15],
             });
             t += ms / 1000 + zw(R, 0.004, 0.03);
           }
-        }
       },
       pause: { morgen: [2.2, 5], tag: [4, 10], abend: [3.4, 7.5], herbst: [9, 25], ruf: [6, 26] },
     },
@@ -332,16 +412,31 @@ export const KLANGVOGEL = (() => {
                 t += ms / 1000 + zw(R, 0.02, 0.09) * la;
               }
             else {
-              const f = zw(R, 7400, 8600) * V.st,
-                ms = zw(R, 130, 320) * la;
-              P.p(t, ton(f, ms, 1, 20, 40, f * 0.94), { v: 0.4, fm: [zw(R, 20, 40), 0.025] });
+              // a long thin slide down from the top, a little rough
+              const f = zw(R, 8000, 8900) * V.st,
+                ms = zw(R, 190, 430) * la,
+                g = zw(R, 0.8, 0.93);
+              P.p(
+                t,
+                form(f, ms, [
+                  [0, 0.97, 0],
+                  [0.08, 1, 0.8],
+                  [0.35, (1 + g) / 2 + 0.02, 1],
+                  [0.8, g + 0.01, 0.85],
+                  [1, g, 0],
+                ]),
+                {
+                  v: 0.4,
+                  fm: [zw(R, 55, 95), zw(R, 0.004, 0.016)],
+                }
+              );
               t += ms / 1000 + 0.03;
             }
           } else if (w < 0.42) {
             // a pearl string: the same small hook, ten to eighteen a second
             const f = zw(R, 3000, 4500) * V.st,
               b = zw(R, 1.15, 1.5),
-              k0 = gz(R, 4, 12),
+              k0 = gz(R, 3, 9),
               d = zw(R, 0.055, 0.098) * la,
               ab = R() < 0.5;
             for (let k = 0; k < k0; k++) {
@@ -502,33 +597,78 @@ export const KLANGVOGEL = (() => {
       name: 'Blaumeise',
       db: -5,
       hoch: 0.75,
-      lernt: R => ({ f: zw(R, 4900, 5700), n: gz(R, 2, 3) }),
+      // two songs: two or three high ones and a falling trill, or „zi zi düü, zi zi düü“
+      lernt: R => ({
+        n: gz(R, 2, 3),
+        f: zw(R, 4850, 5350),
+        d: zw(R, 0.07, 0.115),
+        g: zw(R, 4250, 4700),
+        nr: gz(R, 0, 1),
+        noch: gz(R, 2, 6),
+      }),
       singt(P, R, V, o) {
         let t = 0.02;
         const st = V.st * zw(R, 0.99, 1.01);
-        for (let i = 0; i < V.n; i++) {
+        if (o.lage !== 'ruf' && --V.noch < 0) {
+          V.nr = 1 - V.nr;
+          V.noch = gz(R, 3, 8);
+        }
+        if (o.lage !== 'ruf' && V.nr) {
+          for (let k = gz(R, 2, 5); k > 0; k--) {
+            for (let i = 0; i < 2; i++, t += 0.205 * zw(R, 0.97, 1.03))
+              P.p(
+                t,
+                [
+                  [0, 7700 * st, 0],
+                  [9, 7300 * st, 0.8],
+                  [58, 5900 * st, 1],
+                  [104, 4900 * st, 0],
+                ],
+                { v: 0.75, h: [0.03] }
+              );
+            t -= 0.04;
+            P.p(
+              t,
+              form(V.g * st, zw(R, 220, 270), [
+                [0, 1.03, 0],
+                [0.08, 1.01, 0.7],
+                [0.5, 1, 0.85],
+                [0.85, 1.012, 0.6],
+                [1, 1, 0],
+              ]),
+              { v: 0.7, h: [0.03] }
+            );
+            t += 0.315;
+          }
+          return;
+        }
+        for (let i = 0; i < V.n; i++, t += zw(R, 0.15, 0.185))
           P.p(
             t,
             [
-              [0, 8300 * st, 0],
-              [12, 7900 * st, 1],
-              [60, 7300 * st, 0.8],
-              [98, 6900 * st, 0],
+              [0, 7900 * st, 0],
+              [8, 7600 * st, 1],
+              [46, 6750 * st, 0.85],
+              [80, 6400 * st, 0],
             ],
-            { v: 0.5 }
+            { v: 0.6 }
           );
-          t += zw(R, 0.12, 0.145);
-        }
         if (o.lage === 'ruf' && R() < 0.6) return;
-        const n = gz(R, 7, 15),
-          d = zw(R, 0.063, 0.074);
-        for (let i = 0; i < n; i++) {
-          P.p(t, haken(V.f * st * 0.88, V.f * st * (1.06 - 0.004 * i), V.f * st * 0.8, d * 720), {
-            v: 0.85 * (1 - (0.35 * i) / n),
-            h: [0.04],
-          });
-          t += d;
-        }
+        const n = gz(R, 5, V.d < 0.09 ? 14 : 8);
+        for (let i = 0; i < n; i++, t += V.d)
+          P.p(
+            t,
+            form(V.f * st * (1 - 0.006 * i), V.d * 780, [
+              [0, 1.07, 0],
+              [0.18, 1.03, 1],
+              [0.6, 0.985, 0.9],
+              [1, 0.95, 0],
+            ]),
+            {
+              v: 0.85 * (1 - (0.4 * i) / n),
+              h: [0.04],
+            }
+          );
       },
       pause: { morgen: [3, 8], tag: [6, 20], abend: [8, 25], herbst: [14, 50], ruf: [8, 30] },
     },
@@ -536,7 +676,7 @@ export const KLANGVOGEL = (() => {
       name: 'Zilpzalp',
       db: -4,
       hoch: 0.85,
-      lernt: R => ({ F: [zw(R, 4500, 4900), zw(R, 3950, 4300), zw(R, 3450, 3800)], T: zw(R, 0.3, 0.36) }),
+      lernt: R => ({ F: [zw(R, 0.96, 1.03), zw(R, 0.96, 1.03), zw(R, 0.96, 1.03)], T: zw(R, 0.33, 0.37) }),
       singt(P, R, V, o) {
         if (o.lage === 'ruf') {
           P.p(
@@ -551,27 +691,52 @@ export const KLANGVOGEL = (() => {
           );
           return;
         }
+        // every note falls out of 7 kHz like a drop; it lands high („zilp“), low with a last flick down („zalp“) or in two steps
+        const ART = [
+          [
+            [0, 7100, 0],
+            [8, 6300, 0.7],
+            [22, 4900, 1],
+            [42, 4520, 1],
+            [82, 4440, 0.8],
+            [112, 4400, 0],
+          ],
+          [
+            [0, 7300, 0],
+            [7, 6500, 0.65],
+            [20, 4300, 0.95],
+            [34, 3830, 1],
+            [60, 3950, 0.95],
+            [75, 4130, 0.7],
+            [92, 3350, 0.4],
+            [102, 3150, 0],
+          ],
+          [
+            [0, 7000, 0],
+            [8, 6100, 0.75],
+            [17, 5400, 1],
+            [34, 5250, 0.9],
+            [45, 4350, 0.8],
+            [57, 3800, 1],
+            [90, 3700, 0.7],
+            [106, 3650, 0],
+          ],
+        ];
         let t = 0.02,
           k = 0;
         const n = gz(R, 9, o.lage === 'morgen' ? 30 : 20);
         for (let i = 0; i < n; i++) {
-          // „zilp“ and „zalp“, never quite in turn
-          k = R() < 0.72 ? (k === 0 ? gz(R, 1, 2) : 0) : gz(R, 0, 2);
-          const f = V.F[k] * V.st * zw(R, 0.992, 1.008),
+          // never quite in turn
+          const w = R();
+          k = w < 0.62 ? (k ? 0 : 1) : w < 0.8 ? 2 : gz(R, 0, 1);
+          const q = V.F[k] * V.st * zw(R, 0.992, 1.008),
             v = Math.min(1, 0.6 + i * 0.1) * zw(R, 0.86, 1);
           P.p(
             t,
-            [
-              [0, f * 1.62, 0],
-              [7, f * 1.4, v * 0.75],
-              [20, f * 1.1, v],
-              [48, f, v * 0.95],
-              [78, f * (k ? 1.04 : 1.09), v * 0.6],
-              [102, f * 1.1, 0],
-            ],
+            ART[k].map(p => [p[0], p[1] * q, p[2] * v]),
             { h: [0.035] }
           );
-          t += V.T * zw(R, 0.94, 1.07);
+          t += V.T * zw(R, 0.95, 1.05);
         }
         // now and then the soft „tret, tret“ between two strophes
         if (R() < 0.35)
@@ -746,15 +911,39 @@ export const KLANGVOGEL = (() => {
       db: 1,
       hoch: 0.15, // low, in the thicket by the brook
       lernt(R) {
-        // one long, blaring strophe: a row of short passages, two of them trills
-        const n = gz(R, 9, 12),
-          tr = new Set([gz(R, 3, 5), n - gz(R, 2, 3)]);
+        // one long, blaring strophe: some odd notes, a broad trill, odd notes, a higher one, a very fast one, a last note
+        const einzeln = n =>
+            Array.from({ length: n }, (_, i) => {
+              const hoch = i % 2 === gz(R, 0, 1);
+              return {
+                n: 1,
+                d: zw(R, 0.09, 0.15),
+                ms: zw(R, 55, 105),
+                a: hoch ? zw(R, 6600, 8000) : zw(R, 4700, 5900),
+                b: hoch ? zw(R, 6000, 7600) : zw(R, 3700, 4600),
+                s: gz(R, 0, 2),
+              };
+            }),
+          roll = (n0, n1, d0, d1, a0, a1, b0, b1) => ({
+            n: gz(R, n0, n1),
+            d: zw(R, d0, d1),
+            a: zw(R, a0, a1),
+            b: zw(R, b0, b1),
+            s: 0,
+          });
         return {
-          F: Array.from({ length: n }, (_, i) =>
-            tr.has(i)
-              ? { tr: true, f: zw(R, 4700, 5900), n: gz(R, 13, 22), d: zw(R, 0.026, 0.036), b: zw(R, 1.12, 1.3) }
-              : { f: zw(R, 3900, 6600), n: gz(R, 2, 5), d: zw(R, 0.075, 0.13), b: zw(R, 1.2, 1.65), s: gz(R, 0, 2) }
-          ),
+          L: [0, 1].map(() => [
+            ...einzeln(gz(R, 4, 7)),
+            roll(8, 13, 0.092, 0.112, 6700, 7600, 3600, 4300),
+            ...einzeln(gz(R, 2, 4)),
+            roll(6, 9, 0.074, 0.086, 7900, 8500, 5000, 5600),
+            ...einzeln(gz(R, 2, 4)),
+            roll(13, 21, 0.026, 0.033, 6500, 7000, 4900, 5400),
+            ...einzeln(gz(R, 1, 3)),
+            roll(17, 26, 0.018, 0.024, 5500, 5900, 4900, 5300),
+          ]),
+          nr: 0,
+          noch: 5,
         };
       },
       singt(P, R, V, o) {
@@ -773,26 +962,44 @@ export const KLANGVOGEL = (() => {
             );
           return;
         }
+        if (--V.noch < 0) {
+          V.nr = 1 - V.nr;
+          V.noch = gz(R, 4, 9);
+        }
         let t = 0.02;
         const st = V.st * zw(R, 0.99, 1.01),
-          bis = R() < 0.2 ? gz(R, 5, 7) : 99;
-        V.F.forEach((e, i) => {
+          L = V.L[V.nr],
+          bis = R() < 0.2 ? gz(R, 6, 9) : 99;
+        L.forEach((e, i) => {
           if (i >= bis) return;
           for (let k = 0; k < e.n; k++) {
-            const f = e.f * st * (e.tr ? 1 - 0.002 * k : 1),
-              ms = e.d * (e.tr ? 760 : zw(R, 640, 760)),
-              K =
-                e.tr || e.s === 0
-                  ? zieh(f * e.b, f / e.b, ms)
-                  : e.s === 1
-                    ? haken(f / e.b, f * e.b, f * 0.9, ms)
-                    : zieh(f / e.b, f * e.b, ms);
-            P.p(t, K, { v: (e.tr ? 0.75 : 0.9) * zw(R, 0.9, 1), h: [0.05] });
-            t += e.d;
+            const a = e.a * st * zw(R, 0.995, 1.005),
+              b = e.b * st * zw(R, 0.995, 1.005),
+              ms = e.ms || e.d * 800,
+              v = (e.n > 1 ? 0.85 : 0.75) * zw(R, 0.9, 1) * Math.min(1, 0.45 + 0.12 * i);
+            P.p(
+              t,
+              e.s === 0
+                ? [
+                    [0, a * 1.02, 0],
+                    [ms * 0.12, a * 0.97, 0.8],
+                    [ms * 0.5, Math.sqrt(a * b) * 0.99, 1],
+                    [ms * 0.85, b * 1.04, 0.8],
+                    [ms, b, 0],
+                  ]
+                : e.s === 1
+                  ? haken(b, a, b * 1.08, ms, 1, 0.45)
+                  : form(a, ms, [
+                      [0, 0.96, 0],
+                      [0.15, 1, 0.9],
+                      [0.6, 0.99, 1],
+                      [1, 0.93, 0],
+                    ]),
+              { v, h: [0.05] }
+            );
+            t += e.d * zw(R, 0.985, 1.015);
           }
-          t += zw(R, 0.006, 0.03);
         });
-        P.p(t, haken(5200 * st, 6300 * st, 4300 * st, 95), { v: 0.9 });
       },
       pause: { morgen: [4, 9], tag: [9, 28], abend: [10, 25], herbst: [18, 60], ruf: [10, 50] },
     },
@@ -802,31 +1009,74 @@ export const KLANGVOGEL = (() => {
       hoch: 1,
       lernt: R => ({ k: gz(R, 0, 9999) }),
       singt(P, R, V, o) {
-        // every motif twice to four times, then the next – out of a store of hundreds
+        // every motif twice to four times (a short one more often), then the next – out of a store of hundreds
         const m = zufall(V.k + gz(R, 0, 70) * 31 + 7),
+          FORM = [
+            // slides up, drops and lingers, swells, a flick from above
+            [
+              [0, 0.9, 0],
+              [0.14, 0.93, 0.85],
+              [0.5, 1.02, 1],
+              [0.86, 1.22, 0.85],
+              [1, 1.32, 0],
+            ],
+            [
+              [0, 1.42, 0],
+              [0.12, 1.2, 0.8],
+              [0.4, 0.98, 1],
+              [0.8, 0.95, 0.85],
+              [1, 0.99, 0],
+            ],
+            [
+              [0, 0.86, 0],
+              [0.15, 0.94, 0.85],
+              [0.48, 1.12, 1],
+              [0.8, 1.02, 0.8],
+              [1, 0.88, 0],
+            ],
+            [
+              [0, 1.85, 0],
+              [0.1, 1.5, 0.7],
+              [0.32, 1.08, 1],
+              [0.75, 0.97, 0.85],
+              [1, 0.93, 0],
+            ],
+          ],
           E = Array.from({ length: gz(m, 1, 3) }, () => ({
-            f: lw(m, 2000, 4300),
-            g: lw(m, 0.55, 1.75),
-            ms: zw(m, 45, 170),
-            art: gz(m, 0, 3),
-            l: zw(m, 0.01, 0.05),
+            f: lw(m, 2150, 3500),
+            ms: zw(m, 70, 230),
+            art: gz(m, 0, 6),
+            l: zw(m, 0.008, 0.045),
+            r: zw(m, 85, 140),
           })),
-          n = gz(R, 2, 4),
-          st = V.st * zw(R, 0.995, 1.005);
+          lang = E.reduce((s, e) => s + e.ms, 0),
+          n = lang < 150 ? gz(R, 3, 7) : gz(R, 2, 4),
+          st = V.st * zw(R, 0.995, 1.005),
+          L = zw(m, 0.07, 0.15);
         let t = 0.02;
         for (let k = 0; k < n; k++) {
           for (const e of E) {
             const f = e.f * st,
-              O = { v: zw(R, 0.85, 1), h: [0.06, 0.02] };
-            if (e.art === 0) P.p(t, ton(f, e.ms, 1, 8, 25), O);
-            else if (e.art === 1) P.p(t, zieh(f, clamp(f * e.g, 1700, 6500), e.ms), O);
-            else if (e.art === 2) P.p(t, haken(f, clamp(f * 1.4, 1700, 6500), f * e.g, e.ms), O);
-            else P.p(t, ton(f, e.ms, 1, 8, 25), { ...O, fm: [zw(m, 38, 80), 0.07] });
+              O = { v: zw(R, 0.85, 1), h: [0.13, 0.04] };
+            if (e.art < 4) P.p(t, form(f, e.ms, FORM[e.art]), O);
+            // torn, like a rattle on one note
+            else if (e.art === 4) P.p(t, form(f * 1.05, e.ms, FORM[2]), { ...O, fm: [e.r, 0.11], v: O.v * 0.85 });
+            else if (e.art === 5) {
+              // two quick darts to the top and back
+              for (let i = 0; i < 2; i++)
+                P.p(t + i * 0.068, haken(f, clamp(f * 2.5, 6000, 8000), f * 0.95, 48, 1, 0.5), { ...O, v: O.v * 0.75 });
+              t += 0.136 - e.ms / 1000;
+            } else
+              P.p(t, form(clamp(f * 2.2, 5200, 7200), e.ms * 0.8, FORM[2]), {
+                v: O.v * 0.4,
+                fm: [e.r * 0.7, 0.1],
+                h: [0.05],
+              });
             t += e.ms / 1000 + e.l;
           }
-          t += zw(R, 0.09, 0.14);
+          t += L * zw(R, 0.95, 1.05);
         }
-        if (o.lage !== 'tag' && R() < 0.5)
+        if (o.lage !== 'tag' && R() < 0.35)
           for (let i = gz(R, 3, 6); i > 0; i--, t += 0.05)
             P.p(t, haken(5200, zw(R, 6000, 7400), 5000, 38), { v: 0.22 });
       },
@@ -837,9 +1087,14 @@ export const KLANGVOGEL = (() => {
       db: -1,
       hoch: 0.6,
       lernt: R => ({
-        M: Array.from({ length: 6 }, () =>
-          Array.from({ length: gz(R, 5, 9) }, () => [lw(R, 2000, 3700), lw(R, 0.8, 1.25), zw(R, 70, 165)])
-        ),
+        // the flute's tunes: wide leaps between 2.2 and 4.8 kHz, every note bent
+        M: Array.from({ length: 6 }, () => {
+          let hoch = R() < 0.5;
+          return Array.from({ length: gz(R, 7, 13) }, () => {
+            hoch = R() < 0.75 ? !hoch : hoch;
+            return [hoch ? zw(R, 3300, 4600) : zw(R, 2250, 3200), gz(R, 0, 3), zw(R, 75, 160)];
+          });
+        }),
       }),
       singt(P, R, V, o) {
         if (o.lage === 'ruf') {
@@ -861,31 +1116,51 @@ export const KLANGVOGEL = (() => {
         let t = 0.02;
         const n = gz(R, 10, 24);
         for (let i = 0; i < n; i++) {
-          const f = lw(R, 2600, 6000),
-            ms = zw(R, 26, 62);
-          P.p(t, R() < 0.5 ? zieh(f, f * lw(R, 0.6, 1.5), ms) : haken(f * 0.8, f, f * 0.75, ms), {
-            v: (0.1 + (0.22 * i) / n) * zw(R, 0.6, 1),
+          const f = lw(R, 2600, 6400),
+            ms = zw(R, 30, 80);
+          P.p(t, R() < 0.5 ? zieh(f, f * lw(R, 0.5, 1.8), ms) : haken(f * 0.7, f, f * 0.65, ms), {
+            v: (0.1 + (0.24 * i) / n) * zw(R, 0.6, 1),
             h: [0.2, 0.08],
-            rau: 0.15,
+            rau: 0.12,
           });
-          t += ms / 1000 + zw(R, 0.006, 0.04);
+          t += ms / 1000 + zw(R, 0.006, 0.05);
         }
+        const FORM = [
+          [
+            [0, 1.45, 0],
+            [0.12, 1.22, 0.8],
+            [0.45, 1, 1],
+            [0.8, 1.02, 0.85],
+            [1, 1.12, 0],
+          ],
+          [
+            [0, 0.82, 0],
+            [0.16, 0.92, 0.85],
+            [0.5, 1.1, 1],
+            [0.82, 1.02, 0.8],
+            [1, 0.86, 0],
+          ],
+          [
+            [0, 0.85, 0],
+            [0.15, 0.9, 0.85],
+            [0.55, 1.02, 1],
+            [0.88, 1.28, 0.8],
+            [1, 1.4, 0],
+          ],
+          [
+            [0, 1.3, 0],
+            [0.12, 1.2, 0.85],
+            [0.5, 1.02, 1],
+            [0.85, 0.84, 0.8],
+            [1, 0.78, 0],
+          ],
+        ];
         let nr = gz(R, 0, V.M.length - 1);
         if (nr === V.letzt) nr = (nr + 1) % V.M.length;
         V.letzt = nr;
         for (const [f0, k, ms] of V.M[nr]) {
-          const f = f0 * V.st * zw(R, 0.985, 1.015);
-          P.p(
-            t,
-            [
-              [0, f * 0.9, 0],
-              [14, f, 1],
-              [ms * 0.6, f * Math.sqrt(k), 0.95],
-              [ms, f * k, 0],
-            ],
-            { v: zw(R, 0.8, 1), h: [0.06, 0.02] }
-          );
-          t += ms / 1000 + zw(R, 0.008, 0.035);
+          P.p(t, form(f0 * V.st * zw(R, 0.985, 1.015), ms, FORM[k]), { v: zw(R, 0.75, 1), h: [0.07, 0.03] });
+          t += ms / 1000 + zw(R, 0.008, 0.045);
         }
       },
       pause: { morgen: [3, 8], tag: [5, 15], abend: [6, 18], herbst: [20, 60], ruf: [10, 50] },
@@ -896,9 +1171,10 @@ export const KLANGVOGEL = (() => {
       hoch: 1,
       dach: true, // sings from the ridge
       lernt: R => ({
-        f: zw(R, 4500, 5300),
-        n: gz(R, 6, 9),
-        e: Array.from({ length: gz(R, 4, 6) }, () => [zw(R, 3200, 5200), lw(R, 0.75, 1.3)]),
+        f: zw(R, 4100, 4600),
+        n: gz(R, 5, 8),
+        auf: R() < 0.6,
+        e: Array.from({ length: gz(R, 3, 6) }, () => [zw(R, 4900, 5900), zw(R, 0.56, 0.72)]),
       }),
       singt(P, R, V, o) {
         let t = 0.02;
@@ -925,35 +1201,36 @@ export const KLANGVOGEL = (() => {
             );
           return;
         }
-        P.p(t, haken(3600, 5200, 4200, 90), { v: 0.4, rau: 0.3 });
-        t += 0.12;
+        // a note that climbs, a row of the same sweep, a breath …
+        P.p(t, zieh(V.f * 0.98 * st, V.f * 1.32 * st, 130), { v: 0.4, h: [0.05] });
+        t += 0.16;
         for (let i = 0; i < V.n; i++) {
-          P.p(t, zieh(V.f * 1.18 * st * (1 - 0.008 * i), V.f * 0.88 * st * (1 - 0.008 * i), 66), {
-            v: 0.6 + 0.03 * i,
-            h: [0.05],
-          });
-          t += zw(R, 0.088, 0.1);
+          const f = V.f * st * (1 + 0.006 * i);
+          P.p(t, V.auf ? zieh(f, f * 1.38, 78) : zieh(f * 1.38, f, 78), { v: 0.5 + 0.05 * i, h: [0.06] });
+          t += zw(R, 0.098, 0.113);
         }
-        t += zw(R, 0.35, 0.8);
-        // the scratching – like gravel ground in the hand
-        const n = gz(R, 16, 26);
+        t += zw(R, 0.3, 0.75);
+        // … the scratching, like gravel ground in the hand
+        const n = gz(R, 30, 46);
         for (let i = 0; i < n; i++) {
-          const f = lw(R, 2600, 7200);
+          const f = lw(R, 3700, 7300);
           P.n(
-            t + i * zw(R, 0.016, 0.02),
+            t,
             [
               [0, f, 0],
               [2, f * 1.05, 1],
-              [9, f * 0.92, 0.5],
-              [15, f * 0.9, 0],
+              [10, f * 0.95, 0.6],
+              [17, f * 0.92, 0],
             ],
-            { v: 0.5 * Math.sin((Math.PI * (i + 1)) / (n + 1)) * zw(R, 0.5, 1), q: 1.6 }
+            { v: 0.62 * Math.pow(Math.sin((Math.PI * (i + 0.6)) / (n + 0.2)), 0.6) * zw(R, 0.5, 1), q: 3.4 }
           );
+          t += zw(R, 0.017, 0.022);
         }
-        t += n * 0.018 + 0.03;
+        t += 0.02;
+        // … and a few notes that fall
         for (const [f, k] of V.e) {
-          P.p(t, zieh(f * st, f * k * st, 78), { v: 0.85, h: [0.05] });
-          t += zw(R, 0.09, 0.115);
+          P.p(t, zieh(f * st, f * k * st, 72), { v: 0.85, h: [0.05] });
+          t += zw(R, 0.088, 0.112);
         }
       },
       pause: { morgen: [3, 7], tag: [6, 20], abend: [7, 20], herbst: [9, 30], ruf: [9, 40] },
@@ -962,7 +1239,7 @@ export const KLANGVOGEL = (() => {
       name: 'Goldammer',
       db: -3,
       hoch: 0.8,
-      lernt: R => ({ f: zw(R, 4300, 5100), n: gz(R, 6, 9), d: zw(R, 0.108, 0.13) }),
+      lernt: R => ({ f: zw(R, 0.94, 1.04), n: gz(R, 6, 9), d: zw(R, 0.142, 0.166), hoch: R() < 0.55 }),
       singt(P, R, V, o) {
         if (o.lage === 'ruf') {
           P.p(
@@ -973,33 +1250,49 @@ export const KLANGVOGEL = (() => {
               [40, 4800, 0.7],
               [70, 4300, 0],
             ],
-            { v: 0.6, rau: 0.5 }
+            { v: 0.6, rau: 0.4 }
           );
           return;
         }
-        // „wie, wie, wie, wie hab’ ich dich – lieb“
+        // „wie, wie, wie, wie hab’ ich dich – lieb“: every „wie“ hangs for a moment and drops, each a little higher and louder than the last
         let t = 0.02;
-        const st = V.st * zw(R, 0.99, 1.01),
-          f = V.f * st;
+        const st = V.st * V.f * zw(R, 0.99, 1.01);
         for (let i = 0; i < V.n; i++) {
-          P.p(t, haken(f * 0.92, f * 1.2, f * 0.84, V.d * 760), {
-            v: 0.25 + (0.6 * i) / V.n,
-            fm: [115, 0.05],
-            h: [0.06],
-            rau: 0.12,
-          });
+          const q = st * (0.93 + 0.017 * i);
+          P.p(
+            t,
+            [
+              [0, 6900 * q, 0],
+              [10, 6750 * q, 0.75],
+              [46, 6500 * q, 1],
+              [62, 5500 * q, 0.9],
+              [82, 4700 * q, 0.65],
+              [102, 4350 * q, 0],
+            ],
+            { v: 0.22 + (0.65 * i) / V.n, h: [0.05] }
+          );
           t += V.d * zw(R, 0.98, 1.02);
         }
-        if (R() < 0.8) {
-          if (R() < 0.6) {
-            P.p(t, ton(f * 1.52, 130, 1, 20, 40, f * 1.49), { v: 0.35 });
-            t += 0.16;
-          }
-          P.p(t, ton(f * zw(R, 0.98, 1.06), zw(R, 480, 760), 1, 60, 160, f * 0.98), {
-            v: 0.62,
-            fm: [38, 0.012],
-            h: [0.03],
-          });
+        if (R() < 0.85) {
+          if (V.hoch) {
+            P.p(t, ton(6700 * st, 120, 1, 20, 40, 6550 * st), { v: 0.35 });
+            t += 0.15;
+          } else t += 0.05;
+          P.p(
+            t,
+            form(5050 * st, zw(R, 480, 700), [
+              [0, 0.97, 0],
+              [0.12, 0.985, 0.8],
+              [0.5, 1.02, 1],
+              [0.8, 1.02, 0.8],
+              [1, 1, 0],
+            ]),
+            {
+              v: 0.62,
+              fm: [zw(R, 100, 128), 0.045],
+              h: [0.03],
+            }
+          );
         }
       },
       pause: { morgen: [5, 10], tag: [7, 18], abend: [8, 20], herbst: [20, 60], ruf: [10, 40] },
@@ -1009,22 +1302,42 @@ export const KLANGVOGEL = (() => {
       db: -7,
       hoch: 0.5,
       dach: true,
+      // two or three calls of its own: „tschilp“ with two peaks, „tschuip“ that falls through all pitches
       lernt: R => ({
-        F: Array.from({ length: 4 }, () => [zw(R, 3000, 3700), zw(R, 4400, 5700), zw(R, 2900, 4000), zw(R, 62, 118)]),
+        F: Array.from({ length: gz(R, 2, 3) }, () => [gz(R, 0, 2), zw(R, 0.9, 1.12), zw(R, 0.88, 1.15)]),
       }),
       singt(P, R, V, o) {
-        // „tschilp … schelp … tschilp“
         let t = 0.02;
         for (let i = gz(R, 2, o.lage === 'ruf' ? 4 : 9); i > 0; i--) {
-          const [a, b, c, ms] = aus(R, V.F),
-            q = V.st * zw(R, 0.96, 1.04);
-          P.p(t, haken(a * q, b * q, c * q, ms * zw(R, 0.9, 1.1), 1, 0.35), {
-            v: zw(R, 0.6, 1),
-            h: [0.22, 0.1],
-            fm: [zw(R, 150, 260), 0.05],
-            rau: 0.2,
-          });
-          t += lw(R, 0.17, 0.75);
+          const [art, k, l] = aus(R, V.F),
+            q = V.st * k * zw(R, 0.97, 1.03),
+            z = l * zw(R, 0.94, 1.06),
+            K =
+              art < 2
+                ? [
+                    [0, 3100, 0],
+                    [9, 4200, 0.7],
+                    [23, 5050, 1],
+                    [46, 3500, 0.85],
+                    [60, 3300, 0.7],
+                    [78, 4550, 1],
+                    [98, 3650, 0.7],
+                    [122, 3200, 0],
+                  ]
+                : [
+                    [0, 7600, 0],
+                    [8, 6300, 0.45],
+                    [24, 4300, 0.85],
+                    [44, 3250, 1],
+                    [62, 2650, 0.6],
+                    [76, 2350, 0],
+                  ];
+          P.p(
+            t,
+            K.map(p => [p[0] * z, p[1] * q, p[2]]),
+            { v: zw(R, 0.6, 1), h: [0.3, 0.13, 0.05], rau: 0.16 }
+          );
+          t += lw(R, 0.24, 0.85);
         }
       },
       pause: { morgen: [1, 6], tag: [2, 12], abend: [3, 14], herbst: [4, 18], ruf: [5, 25] },
@@ -1035,13 +1348,31 @@ export const KLANGVOGEL = (() => {
       hoch: 0.95,
       lernt: R => ({ f: zw(R, 0.94, 1.06), k: gz(R, 0, 999) }),
       singt(P, R, V, o) {
-        // whistles that fall far down, clicks, a rattle, squeezed chatter – all in one breath
+        // drawn-out whistles, high ticks, clicks, a buzz, squeezed chatter – all in one breath
         let t = 0.02;
         for (let i = gz(R, 3, o.lage === 'ruf' ? 3 : 7); i > 0; i--) {
           const w = R();
-          if (w < 0.34) {
-            const ms = zw(R, 320, 620),
-              f = zw(R, 5200, 7600) * V.f;
+          if (w < 0.3) {
+            // up in a moment, then down slowly; an octave below hums along
+            const ms = zw(R, 480, 880),
+              K = form(2650 * V.f * lw(R, 0.86, 1.25), ms, [
+                [0, 0.83, 0],
+                [0.06, 1.03, 0.75],
+                [0.13, 1.13, 1],
+                [0.35, 1.02, 0.9],
+                [0.7, 0.89, 0.7],
+                [1, 0.81, 0],
+              ]);
+            P.p(t, K, { v: 0.8, h: [0.05] });
+            P.p(
+              t,
+              K.map(p => [p[0], p[1] / 2, p[2]]),
+              { v: 0.12 }
+            );
+            t += ms / 1000 + 0.05;
+          } else if (w < 0.42) {
+            const ms = zw(R, 320, 560),
+              f = zw(R, 5200, 7200) * V.f;
             P.p(
               t,
               [
@@ -1051,12 +1382,15 @@ export const KLANGVOGEL = (() => {
                 [ms * 0.85, f * 0.32, 0.9],
                 [ms, f * 0.3, 0],
               ],
-              { v: 0.75, h: [0.04] }
+              { v: 0.65, h: [0.04] }
             );
             t += ms / 1000 + 0.06;
-          } else if (w < 0.6) {
+          } else if (w < 0.58)
+            for (let k = gz(R, 3, 6), d = zw(R, 0.14, 0.3); k > 0; k--, t += d * zw(R, 0.95, 1.05))
+              P.p(t, zieh(7200 * V.f, 5000 * V.f, 62), { v: 0.35, h: [0.05] });
+          else if (w < 0.72) {
             const d = zw(R, 0.03, 0.05),
-              f = zw(R, 1800, 3800);
+              f = zw(R, 2300, 4200);
             for (let k = gz(R, 8, 18); k > 0; k--, t += d)
               P.n(
                 t,
@@ -1065,14 +1399,27 @@ export const KLANGVOGEL = (() => {
                   [1.5, f * 1.1, 1],
                   [9, f * 0.9, 0],
                 ],
-                { v: 0.45, q: 1.8 }
+                { v: 0.45, q: 2.6 }
               );
             t += 0.05;
+          } else if (w < 0.8) {
+            const ms = zw(R, 130, 230);
+            P.p(
+              t,
+              form(7000 * V.f, ms, [
+                [0, 0.98, 0],
+                [0.1, 1, 1],
+                [0.8, 1, 0.9],
+                [1, 0.97, 0],
+              ]),
+              { v: 0.4, fm: [zw(R, 52, 70), 0.11] }
+            );
+            t += ms / 1000 + 0.04;
           } else {
             for (let k = gz(R, 5, 12); k > 0; k--) {
-              const f = lw(R, 2300, 6200),
+              const f = lw(R, 2600, 6800),
                 ms = zw(R, 30, 80);
-              P.p(t, haken(f * 0.8, f, f * 0.7, ms), { v: zw(R, 0.2, 0.45), h: [0.3, 0.15], rau: 0.3 });
+              P.p(t, haken(f * 0.75, f, f * 0.65, ms), { v: zw(R, 0.2, 0.45), h: [0.3, 0.15], rau: 0.18 });
               t += ms / 1000 + zw(R, 0.004, 0.02);
             }
             t += 0.05;
@@ -1085,37 +1432,49 @@ export const KLANGVOGEL = (() => {
       name: 'Ringeltaube',
       db: -3,
       hoch: 0.8,
-      lernt: R => ({ f: zw(R, 440, 510), k: zw(R, 0.95, 1.08) }),
+      lernt: R => ({ f: zw(R, 465, 520), k: zw(R, 0.94, 1.08) }),
       singt(P, R, V) {
-        // „gru-GRUH-gru, gugu“, three to five times, and a last „gu“
+        // „gru-GRUUH-gruh, gu-guuh“ in three seconds, two to four times, and a last „gu“; the middle one swells, the last sinks away
         let t = 0.05;
         const f = V.f * V.st,
-          gu = (t0, ms, v, q = 1) =>
-            P.p(
-              t0,
-              [
-                [0, f * 0.9 * q, 0],
-                [45, f * q, v],
-                [ms * 0.6, f * 1.03 * q, v * 0.95],
-                [ms, f * 0.93 * q, 0],
-              ],
-              {
-                h: [0.16, 0.09, 0.03],
-                am: [zw(R, 21, 27), 0.35],
-                rau: 0.32,
-                jit: 0.02,
-              }
-            );
-        for (let i = gz(R, 2, 5); i > 0; i--) {
+          gu = (t0, ms, v, L) =>
+            P.p(t0, form(f, ms, L, v), { h: [0.05, 0.015], am: [zw(R, 21, 27), 0.3], rau: 0.22, jit: 0.02 }),
+          AUF = [
+            [0, 0.8, 0],
+            [0.2, 0.9, 0.8],
+            [0.7, 1.08, 1],
+            [1, 1.2, 0],
+          ],
+          HOCH = [
+            [0, 0.92, 0],
+            [0.12, 1, 0.8],
+            [0.6, 1.1, 1],
+            [0.92, 1.16, 0.85],
+            [1, 1.17, 0],
+          ],
+          AB = [
+            [0, 1.08, 0],
+            [0.15, 1.18, 1],
+            [0.5, 1.03, 0.9],
+            [1, 0.8, 0],
+          ],
+          LANG = [
+            [0, 0.95, 0],
+            [0.15, 1, 0.85],
+            [0.42, 1.1, 1],
+            [0.7, 0.96, 0.75],
+            [1, 0.72, 0],
+          ];
+        for (let i = gz(R, 2, 4); i > 0; i--) {
           const k = V.k * zw(R, 0.98, 1.03);
-          gu(t, 230, 0.55, 0.97);
-          gu(t + 0.31 * k, 470, 1, 1.05);
-          gu(t + 0.86 * k, 380, 0.75, 0.98);
-          gu(t + 1.39 * k, 190, 0.6, 1.02);
-          gu(t + 1.66 * k, 260, 0.6, 0.97);
-          t += 2.12 * k;
+          gu(t, 250, 0.5, AUF);
+          gu(t + 0.45 * k, 480, 1, HOCH);
+          gu(t + 1.1 * k, 450, 0.8, AB);
+          gu(t + 1.8 * k, 240, 0.5, AUF);
+          gu(t + 2.13 * k, 620, 0.72, LANG);
+          t += 2.99 * k;
         }
-        gu(t, 190, 0.5, 0.97);
+        gu(t, 230, 0.45, AUF);
       },
       pause: { morgen: [6, 18], tag: [14, 50], abend: [12, 40], herbst: [30, 90], ruf: [30, 90] },
     },
@@ -1207,21 +1566,31 @@ export const KLANGVOGEL = (() => {
       name: 'Grünspecht',
       db: 2,
       hoch: 0.7,
-      lernt: R => ({ f: zw(R, 1550, 1800) }),
+      lernt: R => ({ f: zw(R, 1980, 2250) }),
       singt(P, R, V) {
-        // the laughing row that drops
+        // the laughing row: it hurries a little and drops
         let t = 0.02,
-          d = zw(R, 0.15, 0.17);
+          d = zw(R, 0.175, 0.205);
         const n = gz(R, 9, 17);
         for (let i = 0; i < n; i++) {
-          const f = V.f * V.st * (1.08 - (0.22 * i) / n);
-          P.p(t, haken(f * 0.72, f * 1.08, f * 0.78, 84), {
-            v: (0.8 + 0.2 * Math.min(1, i / 3)) * (1 - (0.35 * i) / n),
-            h: [0.22, 0.12, 0.05],
-            rau: 0.08,
-          });
+          const f = V.f * V.st * (1.03 - (0.17 * i) / n);
+          P.p(
+            t,
+            form(f, 98, [
+              [0, 0.84, 0],
+              [0.13, 1.02, 0.85],
+              [0.38, 1.03, 1],
+              [0.75, 0.93, 0.75],
+              [1, 0.87, 0],
+            ]),
+            {
+              v: (0.75 + 0.25 * Math.min(1, i / 3)) * (1 - (0.35 * i) / n),
+              h: [0.13, 0.07, 0.03],
+              rau: 0.06,
+            }
+          );
           t += d;
-          d *= 0.985;
+          d = Math.max(0.15, d * 0.982);
         }
       },
       pause: { morgen: [25, 90], tag: [40, 150], abend: [40, 150], herbst: [60, 200], ruf: [60, 200] },
@@ -1233,41 +1602,43 @@ export const KLANGVOGEL = (() => {
       wald: true,
       lernt: R => ({ f: zw(R, 0.93, 1.08) }),
       singt(P, R, V) {
-        // „rrähtsch“ – torn, broad, twice at most three times
+        // „rrähtsch“ – torn, broad (1.2 to 7 kHz, nothing below), once, twice, at most three times
         let t = 0.02;
         for (let i = gz(R, 1, 3); i > 0; i--) {
-          const ms = zw(R, 260, 400),
+          const ms = zw(R, 220, 350),
             q = V.f * zw(R, 0.96, 1.04),
             v = zw(R, 0.75, 1),
-            am = [zw(R, 105, 150), 0.75];
+            am = [zw(R, 105, 150), 0.7];
           for (const [f, a, g] of [
-            [1700, 0.62, 4.2],
-            [2850, 1, 4],
-            [4300, 0.6, 4.5],
-            [5900, 0.16, 4],
+            [1750, 0.62, 4],
+            [2750, 1, 3.4],
+            [3950, 0.8, 3.4],
+            [5400, 0.42, 3.4],
+            [6900, 0.18, 3.6],
           ])
             P.n(
               t,
               [
                 [0, f * q * 0.92, 0],
-                [14, f * q * 1.05, 1],
+                [12, f * q * 1.05, 1],
                 [ms * 0.6, f * q, 0.9],
-                [ms - 40, f * q * 0.93, 0.7],
+                [ms - 40, f * q * 0.93, 0.6],
                 [ms, f * q * 0.88, 0],
               ],
               { v: a * v, q: g, am }
             );
+          // the throat behind it
           P.p(
             t,
             [
-              [0, 1350 * q, 0],
-              [16, 1560 * q, 0.5],
-              [ms * 0.7, 1480 * q, 0.4],
-              [ms, 1300 * q, 0],
+              [0, 1400 * q, 0],
+              [16, 1600 * q, 0.5],
+              [ms * 0.7, 1500 * q, 0.4],
+              [ms, 1330 * q, 0],
             ],
-            { h: [0.8, 0.7, 0.4, 0.2], rau: 0.8, am, v: 0.5 * v }
+            { h: [0.8, 0.7, 0.4, 0.2], rau: 0.3, am, fm: [zw(R, 60, 90), 0.05], v: 0.36 * v }
           );
-          t += ms / 1000 + zw(R, 0.09, 0.34);
+          t += ms / 1000 + zw(R, 0.12, 0.42);
         }
       },
       pause: { morgen: [18, 80], tag: [20, 110], abend: [30, 120], herbst: [12, 60], ruf: [18, 90] },
@@ -1420,7 +1791,7 @@ export const KLANGVOGEL = (() => {
       db: 4,
       hoch: 1,
       zug: true, // a flock passing over
-      lernt: R => ({ F: Array.from({ length: 7 }, () => [zw(R, 640, 900), zw(R, 26, 36), zw(R, 0.9, 1.1)]) }),
+      lernt: R => ({ F: Array.from({ length: 7 }, () => [zw(R, 700, 1080), zw(R, 19, 27), zw(R, 0.9, 1.1)]) }),
       singt(P, R, V, o) {
         // a piece of a flock: many throats at once, near and far; in autumn the thin whistling of the young among them
         const s = o.sek || 7,
@@ -1428,29 +1799,41 @@ export const KLANGVOGEL = (() => {
         for (let i = 0; i < n; i++) {
           const [f0, r, k] = aus(R, V.F),
             f = f0 * zw(R, 0.96, 1.05),
-            ms = zw(R, 260, 720) * k,
-            t = R() * Math.max(0.1, s - ms / 1000),
+            ms = zw(R, 240, 560) * k,
+            t = R() * Math.max(0.1, s - ms / 1000 - 0.2),
             v = 0.12 + 0.88 * Math.pow(R(), 2.2);
           if (o.jung && R() < 0.22) {
             const g = zw(R, 2500, 3100);
             P.p(t, haken(g * 0.9, g, g * 0.86, zw(R, 130, 240)), { v: v * 0.35 });
             continue;
           }
-          // „krrruh“: a horn note, chopped thirty times a second, that jumps up at its start
+          // „krrruh“: rolled at first, twenty beats a second, then the horn note itself, that sinks at its end
+          const H = [0.6, 0.34, 0.2, 0.12, 0.06],
+            vor = zw(R, 90, 210);
           P.p(
             t,
-            [
-              [0, f * 0.72, 0],
-              [40, f * 0.96, 0.7],
-              [110, f * 1.06, 1],
-              [ms * 0.7, f * 1.02, 0.9],
-              [ms, f * 0.9, 0],
-            ],
+            form(f * 0.86, vor, [
+              [0, 0.9, 0],
+              [0.15, 0.95, 0.75],
+              [0.8, 1.06, 0.9],
+              [1, 1.1, 0],
+            ]),
+            { h: H, am: [r, 0.92], rau: 0.25, v: v * 0.5 }
+          );
+          P.p(
+            t + (vor * 0.86) / 1000,
+            form(f, ms, [
+              [0, 0.94, 0],
+              [0.1, 1.02, 1],
+              [0.55, 1, 0.95],
+              [0.85, 0.94, 0.7],
+              [1, 0.84, 0],
+            ]),
             {
-              h: [1.1, 0.95, 0.6, 0.35, 0.18, 0.08],
-              am: [r, 0.72],
-              rau: 0.22,
-              v: v * 0.4,
+              h: H,
+              am: [r * 1.7, 0.45],
+              rau: 0.18,
+              v: v * 0.6,
             }
           );
         }
@@ -1464,27 +1847,56 @@ export const KLANGVOGEL = (() => {
       himmel: true, // sings on the wing, high over the fields
       lernt: R => ({ k: gz(R, 0, 9999) }),
       singt(P, R, V) {
-        // on and on without a breath: rows of the same small note, now high, now low
+        // on and on without a breath: a small note two to six times, then another one; whirring rows, quivering notes, odd ones between them
         let t = 0.02;
         const bis = zw(R, 5, 8);
         while (t < bis) {
-          const f = lw(R, 2300, 6300),
-            b = lw(R, 1.1, 1.5),
-            d = zw(R, 0.042, 0.115),
-            n = gz(R, 3, 10),
-            s = gz(R, 0, 2),
-            v = zw(R, 0.45, 0.9);
-          for (let i = 0; i < n; i++, t += d)
+          const w = R(),
+            f = lw(R, 2700, 5900),
+            v = zw(R, 0.45, 0.9),
+            H = [0.03];
+          if (w < 0.16) {
+            const ms = zw(R, 150, 330);
             P.p(
               t,
-              s === 0
-                ? zieh(f * b, f / b, d * 700)
-                : s === 1
-                  ? zieh(f / b, f * b, d * 700)
-                  : haken(f, f * b, f * 0.95, d * 720),
-              { v: v * zw(R, 0.9, 1), h: [0.03] }
+              form(f, ms, [
+                [0, 1, 0],
+                [0.12, 1, 0.9],
+                [0.8, 0.99, 0.9],
+                [1, 0.97, 0],
+              ]),
+              { v, h: H, fm: [zw(R, 26, 44), zw(R, 0.03, 0.06)] }
             );
-          t += R() < 0.3 ? zw(R, 0.02, 0.09) : 0.004;
+            t += ms / 1000 + 0.02;
+          } else if (w < 0.36) {
+            const d = zw(R, 0.018, 0.03),
+              b = lw(R, 1.12, 1.4);
+            for (let i = gz(R, 6, 14); i > 0; i--, t += d)
+              P.p(t, zieh(f * b, f / b, d * 800), { v: v * zw(R, 0.85, 1), h: H });
+            t += 0.015;
+          } else if (w < 0.56) {
+            const ms = zw(R, 90, 190);
+            P.p(t, haken(f * lw(R, 0.75, 1.2), f * lw(R, 1.05, 1.35), f * lw(R, 0.7, 1.1), ms, 1, zw(R, 0.25, 0.7)), {
+              v,
+              h: H,
+            });
+            t += ms / 1000 + 0.015;
+          } else {
+            const b = lw(R, 1.1, 1.5),
+              d = zw(R, 0.055, 0.125),
+              s = gz(R, 0, 2);
+            for (let i = gz(R, 2, 6); i > 0; i--, t += d)
+              P.p(
+                t,
+                s === 0
+                  ? zieh(f * b, f / b, d * 700)
+                  : s === 1
+                    ? zieh(f / b, f * b, d * 700)
+                    : haken(f, f * b, f * 0.95, d * 720),
+                { v: v * zw(R, 0.9, 1), h: H }
+              );
+          }
+          if (R() < 0.25) t += zw(R, 0.02, 0.08);
         }
       },
       pause: { morgen: [0.05, 0.6], tag: [0.05, 0.8], abend: [0.1, 1.5], herbst: [20, 60], ruf: [20, 60] },
@@ -1495,24 +1907,33 @@ export const KLANGVOGEL = (() => {
       hoch: 1,
       himmel: true,
       dach: true,
-      lernt: R => ({ f: zw(R, 4600, 5400) }),
+      lernt: R => ({ f: zw(R, 6000, 6600) }),
       singt(P, R, V) {
-        // „srriiih“ past the gable
+        // „srriiih“ past the gable: up in a moment, a long shrill note, down at the end; often two of them at once
         let t = 0.02;
         for (let i = gz(R, 1, 4); i > 0; i--) {
-          const f = V.f * zw(R, 0.94, 1.08),
-            ms = zw(R, 260, 620);
-          P.p(
-            t,
-            [
-              [0, f * 0.86, 0],
-              [60, f * 1.04, 0.8],
-              [ms * 0.6, f, 1],
-              [ms, f * 0.85, 0],
-            ],
-            { v: zw(R, 0.5, 1), fm: [zw(R, 90, 130), 0.09], h: [0.22, 0.1], rau: 0.3 }
-          );
-          t += zw(R, 0.12, 0.5);
+          const f = V.f * zw(R, 0.95, 1.06),
+            ms = zw(R, 380, 640),
+            v = zw(R, 0.5, 1);
+          for (const k of R() < 0.45 ? [1, zw(R, 1.035, 1.07)] : [1])
+            P.p(
+              t,
+              form(f * k, ms, [
+                [0, 0.8, 0],
+                [0.1, 0.92, 0.55],
+                [0.26, 1, 0.9],
+                [0.65, 1.02, 1],
+                [0.9, 0.95, 0.6],
+                [1, 0.82, 0],
+              ]),
+              {
+                v: v * (k > 1 ? 0.6 : 1),
+                fm: [zw(R, 105, 140), 0.03],
+                h: [0.05],
+                rau: 0.4,
+              }
+            );
+          t += zw(R, 0.3, 0.75);
         }
       },
       pause: { morgen: [6, 25], tag: [6, 30], abend: [3, 14], herbst: [60, 200], ruf: [30, 90] },
@@ -1528,7 +1949,17 @@ export const KLANGVOGEL = (() => {
         let t = 0.02;
         if (o.lage === 'ruf') {
           for (let i = gz(R, 1, 3); i > 0; i--, t += zw(R, 0.14, 0.4))
-            P.p(t, haken(3400, 5200, 3300, 62), { v: 0.7, h: [0.2] });
+            P.p(
+              t,
+              form(6500, 74, [
+                [0, 0.6, 0],
+                [0.18, 0.95, 0.8],
+                [0.34, 1.06, 1],
+                [0.62, 0.87, 0.9],
+                [1, 0.72, 0],
+              ]),
+              { v: 0.7, h: [0.15] }
+            );
           return;
         }
         for (let i = gz(R, 12, 26); i > 0; i--) {

@@ -65,7 +65,7 @@ with lib.browser() as b:
         ck('one hears them: between -45 and -14 dB, never near clipping, the energy where birds sing', (not laeuft) or (-45 < laut < -14 and spitze < 0.9 and hoch > -6), json.dumps([laut, spitze, hoch]))
         z = E('KLANG.zeile()'); ck('the line under the slider says who is singing', z.startswith('Gerade zu hören: ') and 'Amsel' in z or len(z) > 30, z)
         ck('at most ten voices at once', max([0] + [len([v for v in st['stimmen'] if v.get('art')])]) <= 10, str(len(st['stimmen'])))
-        ck('under a millisecond a picture', st['ms'] < 1, f"mean {st['ms']} ms, longest {st['msMax']} ms, {st['gerechnet']} sounds computed")
+        ck('under a millisecond a picture', st['ms'] < 1, f"mean {st['ms']} ms, longest {st['msMax']} ms {st['lang']}, over 4 ms {st['teuer']}, {st['gerechnet']} sounds computed")
         E('KLANG.probe(null); 0'); return A, laut
 
     def mittag():
