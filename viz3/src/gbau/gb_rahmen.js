@@ -141,6 +141,7 @@ export const GBRAHMEN = (() => {
     if ('best' in d) o.best = versaetze(W, d.best);
     if ('pfl' in d) o.pfl = orte(W, d.pfl);
     if ('pflanzen' in d) o.pflanzen = orte(W, d.pflanzen);
+    if ('fremd' in d) o.fremd = entwurf(W, d.fremd); // v25-haerte: what waits beside it (gbau/gb_fremd.js)
     return o;
   };
   // ---------------- whole plans ----------------
@@ -159,6 +160,7 @@ export const GBRAHMEN = (() => {
     if (!W) return v;
     const neu = {};
     if ('items' in v) neu.items = orte(W, v.items);
+    if ('fremd' in v) neu.fremd = orte(W, v.fremd); // v25-haerte
     if (Array.isArray(v.kuebel))
       neu.kuebel = v.kuebel.map(c => (obj(c) && zahl(c.x) && zahl(c.y) && W.nah(c.x, c.y) ? ort(W, c) : c));
     return mitMarke(v, L, neu);

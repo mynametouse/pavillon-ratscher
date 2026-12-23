@@ -25,6 +25,7 @@ import { GB3D } from './gb_3d.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { GBLAGE } from './gb_lage.js';
 import { GBRAHMEN } from './gb_rahmen.js';
+import { GBFREMD } from './gb_fremd.js'; // v25-haerte
 import { GBREGELN } from './gb_regeln.js';
 import { GBSPATEN } from './gb_spaten_rein.js'; // v25-sinn
 import { GBSTRAUCHREIN } from './gb_strauch_rein.js'; // v25-sinn
@@ -39,26 +40,19 @@ import { GBSTOSS } from './gb_linie_stoss.js'; // natur-linien
 import { GBUMBAUREIN } from './gb_umbau_rein.js';
 import { GBHUELLE } from './gb_huelle.js'; // echt-bauen umbau
 export const GBAU = (() => {
-  const okItem = it =>
-    !!it &&
-    typeof it === 'object' &&
-    Number.isInteger(it.id) &&
-    !!GBKAT.typ(it.typ) &&
-    [it.x, it.y, it.az].every(Number.isFinite) &&
-    !!it.o &&
-    typeof it.o === 'object';
   const KS = SAVE.key('pav-gbau-v1', {
     owner: 'gbau',
     kind: 'json',
     def: null,
     // lage: a plan saved with the garden in its other place is converted (the text as it was is kept beside it)
     migrate: v => GBLAGE.aus('pav-gbau-v1', v, GBRAHMEN.plan),
-    check: v =>
-      v === null || (!!v && typeof v === 'object' && v.v === 1 && Array.isArray(v.items) && v.items.every(okItem)),
+    // (v25-haerte: single things that are not known do not break the plan: GBFREMD)
+    check: v => v === null || (!!v && typeof v === 'object' && v.v === 1 && Array.isArray(v.items)),
   });
   // entw: the drafts – cur is the one in ST.items, the others wait in rest (Falko: „Entwürfe vergleichen“)
   // best: the draft's changes to the buildings of today (gbau/gb_bestand.js – garten-bestand V20s)
-  const ST = { v: 1, nid: 1, items: [], best: {}, entw: { cur: 'A', rest: {} } };
+  // fremd: what this version does not know of the draft shown (gbau/gb_fremd.js); the waiting drafts have their own
+  const ST = { v: 1, nid: 1, items: [], best: {}, fremd: null, entw: { cur: 'A', rest: {} } };
   const SLOTS = ['A', 'B', 'C'];
   // Garten gestalten (gg/gg_rahmen.js): up to eight drafts, each with a name and with its planned plants
   const ALLE = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
@@ -86,6 +80,11 @@ export const GBAU = (() => {
     return out;
   }
   const bestN = b => Object.keys(b || {}).length;
+  // v25-haerte: a draft as it was stored, split into what this version knows and what waits (gbau/gb_fremd.js)
+  const trenne = d => {
+    const K = new Set([...GBBEST.schluessel(), 'baeume', 'umbau', 'oeff']);
+    return GBFREMD.trenne(d, GBKAT.typ, k => K.has(k));
+  };
   const U = {
     on: false,
     kat: 'bauten',
@@ -98,6 +97,7 @@ export const GBAU = (() => {
     el: null,
     bar: null,
     warns: [],
+    fremdN: 0, // v25-haerte: things of the drafts only a newer version knows
     undo: [],
     redo: [],
     view: 'plan',
@@ -111,15 +111,22 @@ export const GBAU = (() => {
   function load() {
     const v = SAVE.get(KS);
     if (!v) return;
-    ST.items = v.items.map(it => ({ id: it.id, typ: it.typ, x: it.x, y: it.y, az: it.az, o: Object.assign({}, it.o) }));
-    ST.nid = Math.max(v.nid | 0, 1, ...ST.items.map(it => it.id + 1));
-    ST.best = bestOf(v.best);
+    // v25-haerte: what is known comes into the plan, the rest is handed on with it
+    const T = trenne(v);
+    U.fremdN = T.n;
+    ST.items = T.items.map(it => ({ id: it.id, typ: it.typ, x: it.x, y: it.y, az: it.az, o: Object.assign({}, it.o) }));
+    ST.fremd = T.fremd;
+    ST.nid = GBFREMD.nid(v.nid, T);
+    ST.best = bestOf(T.best);
     const e = v.entw;
     if (e && ALLE.includes(e.cur) && e.rest && typeof e.rest === 'object') {
       ST.entw = { cur: e.cur, rest: {}, namen: {} };
       for (const k of ALLE) {
-        if (k !== e.cur && e.rest[k] && Array.isArray(e.rest[k].items) && e.rest[k].items.every(okItem)) {
-          ST.entw.rest[k] = { items: e.rest[k].items, nid: e.rest[k].nid | 0 || 1, best: bestOf(e.rest[k].best) };
+        if (k !== e.cur && e.rest[k] && Array.isArray(e.rest[k].items)) {
+          const q = trenne(e.rest[k]);
+          U.fremdN += q.n;
+          ST.entw.rest[k] = { items: q.items, nid: GBFREMD.nid(e.rest[k].nid, q), best: bestOf(q.best) };
+          if (q.fremd) ST.entw.rest[k].fremd = q.fremd;
           if (okPfl(e.rest[k].pfl))
             ST.entw.rest[k].pfl = e.rest[k].pfl.map(q => ({ id: q.id, x: q.x, y: q.y, jahr: q.jahr | 0 }));
         }
@@ -129,7 +136,15 @@ export const GBAU = (() => {
     }
   }
   const save = () =>
-    SAVE.set(KS, { v: 1, ...GBLAGE.marke(), nid: ST.nid, items: ST.items, best: ST.best, entw: ST.entw });
+    SAVE.set(KS, {
+      v: 1,
+      ...GBLAGE.marke(),
+      nid: ST.nid,
+      items: ST.items,
+      best: ST.best,
+      ...(ST.fremd ? { fremd: ST.fremd } : {}),
+      entw: ST.entw,
+    });
   // lage: 10 cm along the garden's own axes, whole degrees from its „up“ (without ?lage=echt: along the site's, as ever)
   const ort1 = (x, y) => GBLAGE.rund(x, y, r1);
   const azVor = T => GBLAGE.lies(T.def.veranda > 0 ? 0 : 270); // a thing's usual heading
@@ -140,11 +155,13 @@ export const GBAU = (() => {
     const pfl = GPLAN.plannedGet ? GPLAN.plannedGet() : null;
     ST.entw.rest[ST.entw.cur] = { items: ST.items, nid: ST.nid, best: ST.best };
     if (pfl) ST.entw.rest[ST.entw.cur].pfl = pfl;
+    if (ST.fremd) ST.entw.rest[ST.entw.cur].fremd = ST.fremd;
     const n = ST.entw.rest[k] || { items: [], nid: 1, pfl: pfl ? [] : undefined };
     delete ST.entw.rest[k];
     ST.items = n.items;
     ST.nid = n.nid;
     ST.best = bestOf(n.best);
+    ST.fremd = n.fremd || null;
     ST.entw.cur = k;
     U.focus = null;
     U.sel = 0;
@@ -170,7 +187,10 @@ export const GBAU = (() => {
     k === ST.entw.cur ||
     !!(
       ST.entw.rest[k] &&
-      (ST.entw.rest[k].items.length || (ST.entw.rest[k].pfl || []).length || bestN(ST.entw.rest[k].best))
+      (ST.entw.rest[k].items.length ||
+        (ST.entw.rest[k].pfl || []).length ||
+        bestN(ST.entw.rest[k].best) ||
+        ST.entw.rest[k].fremd)
     );
   // a new draft filled with things and plants (an idea, a copy), shown at once; null when all eight are taken
   function draftNew(name, d = {}) {
@@ -178,8 +198,9 @@ export const GBAU = (() => {
     if (!k) return null;
     let nid = 1;
     const alt = new Map(); // natur-versorgung: old ids → new ones (a line names its two ends)
-    const items = (d.items || [])
-      .filter(e => e && GBKAT.typ(e.typ) && [e.x, e.y].every(Number.isFinite))
+    // (v25-haerte: what this version does not know – a file from the preview – waits in the draft instead of being left out)
+    const items = [...(d.items || []), ...((d.fremd && d.fremd.items) || [])]
+      .filter(e => e && typeof e.typ === 'string' && [e.x, e.y].every(Number.isFinite))
       .map(e => {
         // (v25-haerte: where it was, to a tenth of a millimetre – a copy or a file rounded to 10 cm and whole degrees tore the corners of a fence
         // apart that had met exactly)
@@ -200,11 +221,13 @@ export const GBAU = (() => {
         for (const q of ['von', 'nach'])
           if (Array.isArray(it.o[q]) && typeof it.o[q][0] === 'number')
             it.o[q] = [alt.get(it.o[q][0]) || 0, it.o[q][1]];
+    const T = trenne({ items, best: d.best, fremd: { best: d.fremd && d.fremd.best } });
     ST.entw.rest[k] = {
-      items,
+      items: T.items,
       nid,
       pfl: okPfl(d.pflanzen) ? d.pflanzen.map(q => ({ id: q.id, x: q.x, y: q.y, jahr: q.jahr | 0 })) : [],
-      best: bestOf(d.best),
+      best: bestOf(T.best),
+      ...(T.fremd ? { fremd: T.fremd } : {}),
     };
     draftName(k, name || '');
     draft(k);
@@ -220,7 +243,7 @@ export const GBAU = (() => {
   // the plan shown, copied into another draft (which it replaces)
   function draftCopy(k) {
     if (!ALLE.includes(k) || k === ST.entw.cur) return false;
-    ST.entw.rest[k] = JSON.parse(JSON.stringify({ items: ST.items, nid: ST.nid, best: ST.best }));
+    ST.entw.rest[k] = JSON.parse(schnapp());
     if (GPLAN.plannedGet) ST.entw.rest[k].pfl = GPLAN.plannedGet();
     save();
     render();
@@ -244,7 +267,8 @@ export const GBAU = (() => {
     return e.S;
   }
   // ---------------- changes ----------------
-  const schnapp = () => JSON.stringify({ items: ST.items, nid: ST.nid, best: ST.best });
+  const schnapp = () =>
+    JSON.stringify({ items: ST.items, nid: ST.nid, best: ST.best, ...(ST.fremd ? { fremd: ST.fremd } : {}) });
   // v25-haerte: several changes as one step (GG.verlauf.gruppe): only the plan before the first of them is kept. Of forty steps three ready-made corners
   // of fourteen things each were more: taking them back one after the other left two of the first standing. As many steps as the workplace's list has.
   // (vor: the plan as it was before an act that turned out to change something)
@@ -274,6 +298,7 @@ export const GBAU = (() => {
     ST.items = v.items;
     ST.nid = v.nid;
     ST.best = bestOf(v.best);
+    ST.fremd = v.fremd || null;
     if (!item(U.sel)) U.sel = 0;
     changed();
     return true;
@@ -286,6 +311,7 @@ export const GBAU = (() => {
     ST.items = v.items;
     ST.nid = v.nid;
     ST.best = bestOf(v.best);
+    ST.fremd = v.fremd || null;
     if (!item(U.sel)) U.sel = 0;
     changed();
     return true;
@@ -641,10 +667,11 @@ export const GBAU = (() => {
   }
   // everything planned away in one step
   function clear() {
-    if (!ST.items.length && !bestN(ST.best)) return false;
+    if (!ST.items.length && !bestN(ST.best) && !ST.fremd) return false;
     snap();
     ST.items = [];
     ST.best = {};
+    ST.fremd = null;
     U.sel = 0;
     changed();
     return true;
@@ -2095,6 +2122,24 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     });
   }
   // ---------------- start and end of the mode ----------------
+  // v25-haerte: once, when the opening flight is over: something in the drafts waits for the newer version
+  function fremdSage() {
+    const n = U.fremdN;
+    U.fremdN = 0;
+    if (!n) return;
+    let t = 0;
+    const iv = setInterval(() => {
+      if (U.on && document.body.dataset.ggFlug && ++t < 60) return;
+      clearInterval(iv);
+      if (U.on)
+        toast(
+          n === 1
+            ? 'Ein Ding in deinen Entwürfen gibt es nur in der neueren Fassung. Es bleibt gespeichert und steht dort wieder da.'
+            : `${n} Dinge in deinen Entwürfen gibt es nur in der neueren Fassung. Sie bleiben gespeichert und stehen dort wieder da.`,
+          7000
+        );
+    }, 500);
+  }
   // v: the view it begins in (the workplace gg/gg_rahmen.js takes the Vogelblick over at once, the old windows begin with the plan)
   function enter(v = 'plan') {
     makePanel();
@@ -2111,6 +2156,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     const b = $('gbaubtn');
     if (b) b.setAttribute('aria-pressed', 'true');
     KERN.emit('gbau:modus', { on: true });
+    fremdSage(); // v25-haerte
   }
   function exit() {
     if (!U.on) return;

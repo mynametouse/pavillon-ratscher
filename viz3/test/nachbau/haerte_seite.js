@@ -781,7 +781,13 @@ window.HAERTE = (() => {
     if (!GG.on) KERN.scenario('gartenbau').run();
     for (let i = 0; i < 40 && !(GG.on && GPLAN.ready); i++) await ruhe(3);
     await lande();
-    if (window.GGNEU) GGNEU.zu();
+    // „Was ist neu?“ comes by itself a moment later and takes the first Esc: seen and closed
+    if (window.GGNEU) {
+      if (!GGNEU.offen) GGNEU.zeige();
+      taste('Escape');
+      if (GGNEU.offen) fund('„Was ist neu?“ geht mit Esc nicht zu', 'beim Start');
+      GGNEU.zu();
+    }
     if (!lass) await neuAnfang();
     await ruhe(3);
     RUHIG = offen();

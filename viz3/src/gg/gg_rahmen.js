@@ -1191,6 +1191,7 @@ export const GG = (() => {
           pflanzen: GPLAN.plannedGet ? GPLAN.plannedGet() : [],
           // garten-richtig (V20v): with what the draft changes of the garden of today (a copy had left it out)
           best: JSON.parse(JSON.stringify(GBAU.state.best || {})),
+          fremd: GBAU.state.fremd, // v25-haerte: what waits for a newer version too
         });
       if (k) toast(`Entwurf ${k} ist eine Kopie von ${von} – hier weiter verändern.`, 3200);
     } else if (a === 'entwweg') {

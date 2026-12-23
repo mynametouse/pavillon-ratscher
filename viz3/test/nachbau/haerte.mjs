@@ -5,6 +5,7 @@
 //   node viz3/test/nachbau/haerte.mjs wechsel 1/3             every tool and window, in every view
 //   node viz3/test/nachbau/haerte.mjs speichern               a plan with one of everything, saved, the page started anew with that store, the same again
 //   node viz3/test/nachbau/haerte.mjs alt V21q                a plan as V21q, V22h, V23a, V23b saved it
+//   node viz3/test/nachbau/haerte.mjs fremd                   a plan with things only a newer version knows
 //   node viz3/test/nachbau/haerte.mjs laden                   the window at the till closes
 //   node viz3/test/nachbau/haerte.mjs lecks                   the same again and again: what grows and never goes
 // MINUTEN: how long it may take (14), SUCHE: the page's address, AUS: a file for the result as JSON. Exit code 1 when something was found.
@@ -29,6 +30,50 @@ if (teil === 'alt') {
   if (!A) throw new Error('kein alter Entwurf ' + wahl);
   wahl = JSON.stringify(A.plan);
   speicher = { 'pav-gbau-v1': wahl };
+}
+if (teil === 'fremd') {
+  // (as the preview saves it, in the coordinates of the drawing: neu-… is known nowhere, the thing `wie` stands at the very same place)
+  const d = (id, typ, x, y, az, o = {}) => ({ id, typ, x, y, az, o }),
+    entwurf = {
+      items: [
+        d(1, 'laube', 6, -16, 270, { farbe: 'rot' }),
+        d(2, 'neu-roboter', 6, -16, 270, {
+          wie: 1,
+          art: 'maeher',
+          bahn: [
+            [1, 2],
+            [3, 4],
+          ],
+        }),
+        d(3, 'gartenbank', -4, -14, 30),
+        d(4, 'neu-anlage', -4, -14, 30, { wie: 3 }),
+        d(5, 'leitung', 6, -16, 0, {
+          haengt: 1,
+          art: 'strom',
+          von: [4, 'strom'],
+          nach: [1, 'dose'],
+          weg: [
+            [6, -16],
+            [-4, -14],
+          ],
+        }),
+      ],
+      best: { garage: { dx: 0, dy: 0, da: 0, weg: true }, 'neu-brunnen': { weg: true } },
+    };
+  wahl = JSON.stringify({
+    v: 1,
+    nid: 6,
+    ...entwurf,
+    entw: {
+      cur: 'A',
+      rest: { B: { items: [entwurf.items[0], d(7, 'neu-roboter', 1, 1, 0)], nid: 8, best: {}, pfl: [] } },
+      namen: { A: 'aus der Vorschau' },
+    },
+  });
+  speicher = {
+    'pav-gbau-v1': wahl,
+    'pav-gplan-v1': JSON.stringify({ v: 2, items: [{ id: 'neue-art', x: 3, y: -12, jahr: 2026, st: 'geplant' }] }),
+  };
 }
 const T = await starte({
   suche: process.env.SUCHE || '?modus=garten&gg=1&bauphase=0&lage=echt',
