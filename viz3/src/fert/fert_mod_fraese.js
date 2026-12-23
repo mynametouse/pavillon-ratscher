@@ -212,6 +212,23 @@ export const FFRAESE = (() => {
         for (const y of ys) scheibe('z', [x, y, Z0], 0.0052, 0.0002, '#a2a7aa', '#1b1d1f');
       nut(N, nuten[k]);
     }
+    // traces of work on the boards: where a cutter went a hair too deep, a shade darker (seen from near, not in the still picture)
+    if (!N.grob) {
+      const zf = FNETZ.zufall(11);
+      N.stoff('matt');
+      for (let i = 0; i < 16; i++) {
+        const k = 1 + ((zf() * (nuten.length - 2)) | 0),
+          u = nuten[k] + hb + 0.012,
+          o = nuten[k] + 0.1 - hb - 0.012,
+          x = ECKE[0] - 0.03 - zf() * 0.36,
+          y = u + zf() * (o - u),
+          laengs = zf() < 0.6,
+          l = 0.03 + zf() * 0.12,
+          c = FNETZ.hell(FNETZ.lin('#c9c4b6'), 0.94 + zf() * 0.1);
+        if (laengs) blatt('z', max(-XI + 0.02, x - l), x, y, y + 0.0009, Z0 + 0.00012, c);
+        else blatt('z', x, x + 0.0009, max(u, y - l), y, Z0 + 0.00012, c);
+      }
+    }
     magazin(N);
     kasten(N);
   }
