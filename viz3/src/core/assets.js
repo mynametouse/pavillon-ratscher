@@ -865,7 +865,11 @@ const NAHL_U = `uniform vec4 uNahL[ ${1 + 2 * NAHLICHT.n} ];\n`,
 // raumE: how much of the mean light a face gets that looks along n, for the way b it comes from (RAUMREIN.licht)
 const RAUM_KOPF = `uniform mat4 uRL; uniform vec4 uRLK;
 float raumE( vec3 b, vec3 n ) { float l = min( 0.999, length( b ) + 1e-4 ), e = 1.0 + 2.0 * l, a = ( 1.0 - l ) / ( 1.0 + l );
-  return a + ( 1.0 - a ) * ( e + 1.0 ) * pow( max( 1e-4, 0.5 + 0.5 * dot( b, n ) / l ), e ); }\n`;
+  return a + ( 1.0 - a ) * ( e + 1.0 ) * pow( max( 1e-4, 0.5 + 0.5 * dot( b, n ) / l ), e ); }
+// in the lit room (1) or not: for rain and snow (render/stimmung.js), asked only while there are some
+float raumDrin( vec3 p, vec3 n ) { if ( uRLK.x < 0.5 ) return 0.0; vec3 t = ( uRL * vec4( p + n * 0.07, 1.0 ) ).xyz;
+  if ( any( lessThan( t, vec3( 0.0 ) ) ) || any( greaterThan( t, vec3( 1.0 ) ) ) ) return 0.0; return smoothstep( 0.494, 0.512, textureLod( uGIA, t, 0.0 ).a ); }
+#define RAUM_DRIN raumDrin( vSVW, inverseTransformDirection( normal, viewMatrix ) )\n`;
 const RAUM_GLSL = `
        float rlH = 0.0;
        if ( uRLK.x > 0.5 ) {

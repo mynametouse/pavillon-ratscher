@@ -39,10 +39,10 @@ export const RAUMSCHEIBEN = (() => {
     q.rect(0, 0, N, N);
     q.clip();
     for (const [x0, y0, x1, y1, a] of [
-      [0, 0, 46, 0, 0.62],
-      [N, 0, N - 46, 0, 0.62],
-      [0, N, 0, N - 92, 0.86],
-      [0, 0, 0, 34, 0.42],
+      [0, 0, 40, 0, 0.55],
+      [N, 0, N - 40, 0, 0.55],
+      [0, N, 0, N - 70, 0.78],
+      [0, 0, 0, 28, 0.36],
     ]) {
       const g = q.createLinearGradient(x0, y0, x1, y1);
       g.addColorStop(0, `rgba(240,246,252,${a})`);
@@ -58,12 +58,20 @@ export const RAUMSCHEIBEN = (() => {
         const k = 1 - i / n,
           nx = x + (Math.cos(w) * l) / n,
           ny = y + (Math.sin(w) * l) / n;
-        q.strokeStyle = `rgba(246,250,255,${(0.28 + 0.5 * k) * (tief === 2 ? 0.7 : 1)})`;
-        q.lineWidth = (tief === 0 ? 1.7 : tief === 1 ? 0.95 : 0.6) * (0.4 + 0.6 * k);
-        q.beginPath();
-        q.moveTo(x, y);
-        q.lineTo(nx, ny);
-        q.stroke();
+        // (a crystal is a little relief: a grey-blue edge in its shade, else white ferns are lost before a white garden)
+        const br = (tief === 0 ? 2.1 : tief === 1 ? 1.15 : 0.7) * (0.4 + 0.6 * k),
+          st = (0.34 + 0.52 * k) * (tief === 2 ? 0.7 : 1);
+        for (const [d, f, b2] of [
+          [0.9, `rgba(74,98,124,${(st * 0.62).toFixed(3)})`, br * 1.15],
+          [0, `rgba(248,251,255,${st.toFixed(3)})`, br],
+        ]) {
+          q.strokeStyle = f;
+          q.lineWidth = b2;
+          q.beginPath();
+          q.moveTo(x + d, y + d);
+          q.lineTo(nx + d, ny + d);
+          q.stroke();
+        }
         if (tief < 2 && i % (tief ? 2 : 1) === 0 && i < n - 1)
           for (const sd of [-1, 1])
             if (r() < 0.86)
@@ -73,8 +81,8 @@ export const RAUMSCHEIBEN = (() => {
         w += bieg;
       }
     };
-    for (let i = 0; i < 26; i++) {
-      const unten = i < 13,
+    for (let i = 0; i < 30; i++) {
+      const unten = i < 15,
         links = i % 2 === 0;
       if (unten) zweig(r() * N, N + 2, -Math.PI / 2 + (r() - 0.5) * 1.3, 60 + r() * 84, 0);
       else

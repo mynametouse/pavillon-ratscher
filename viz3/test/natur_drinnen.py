@@ -150,7 +150,11 @@ with lib.browser() as b:
                 w, d, z = (T[1] - T[0]) / 2, (T[3] - T[2]) / 2, T[4]; mx, my = (T[0] + T[1]) / 2, (T[2] + T[3]) / 2
                 a, t = (mx + w * 0.62, my + d * 0.72, z + min(1.6, T[5] - z - 0.35)), (mx - w * 0.55, my - d * 0.85, z + 0.85)
                 js = f"ND.plan({json.dumps(i)}, {json.dumps(a)}, {json.dumps(t)}, 78)"
-                bild(f'{g}_{typ}', js, True); uhr(19.0); steps(10); bild(f'{g}_{typ}_abend', js, True); uhr(14.0)
+                bild(f'{g}_{typ}', js, True)
+                if typ == 'baumhaus':
+                    r = J("(() => { GAME.shot(); const c = document.createElement('canvas'); c.width = 240; c.height = 150; const q = c.getContext('2d'); q.drawImage(document.querySelector('#stage canvas'), 0, 0, 240, 150); const d = q.getImageData(0, 0, 240, 150).data; let r = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 90 && d[i] > 1.9 * d[i + 1] && d[i] > 1.9 * d[i + 2]) r++; return r / 36000; })()")
+                    ck(f'{g}: no snow on the bed in the tree house, its red blanket is to be seen', r > 0.06, str(r))
+                uhr(19.0); steps(10); bild(f'{g}_{typ}_abend', js, True); uhr(14.0)
             print('KOSTEN', g, json.dumps(J('ND.kosten()')), flush=True)
     # ---- the six new houses, or planned ones with a room ----
     else:

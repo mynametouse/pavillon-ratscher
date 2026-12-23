@@ -829,7 +829,7 @@ export const RAUMREIN = (() => {
       w3 = F3.map((v, m) => (fy > 1e-9 && hy > 1e-9 ? pow(max(0.2, v / fy / (H[m] / hy)), -0.7) : 1)),
       wy = 0.2126 * w3[0] + 0.7152 * w3[1] + 0.0722 * w3[2];
     // the lead's rule (23.12.2026): a room without a lamp is never darker in the evening than its windows' dusk and an even light all round – the eye gets used
-    // to the dark. What the windows bring comes on top of it; where a lamp burns hardly any of it is left, or the room would be lit up, not cosy. By day a last trace of it: no
+    // to the dark. What the windows bring comes on top of it; where a lamp burns a quarter of it is left, or the room would be lit up, not cosy. By day a last trace of it: no
     // corner is black
     const L3 = [0, 0, 0];
     let zl = 0;
@@ -840,7 +840,7 @@ export const RAUMREIN = (() => {
           zl++;
         }
     const ly = zl ? (0.2126 * L3[0] + 0.7152 * L3[1] + 0.0722 * L3[2]) / zl : 0,
-      boden0 = (0.09 + 1.36 * (S.nacht || 0)) * (1 - 0.84 * min(1, ly / max(1e-6, 0.3 * hy))) * (R.hell || 1),
+      boden0 = (0.09 + 1.36 * (S.nacht || 0)) * (1 - 0.75 * min(1, ly / max(1e-6, 0.3 * hy))) * (R.hell || 1),
       G3 = H.map(v => (hy + (v - hy) * 0.22) * boden0),
       // (a fire makes everything orange; the eye takes a third of that back)
       v3 = L3.map(v => (ly > 1e-9 ? pow(max(0.15, v / zl / ly), -0.33) : 1)),
