@@ -181,6 +181,8 @@ function clickPick(e) {
     nah = tuer && tuer.distance < 4;
   if (window.PLAY && LATE.PLAY.tap(e, ray, nah ? tuer.distance : 0)) return;
   if (nah) toggleDoor(tuer.object.userData.door);
+  // v27-ferne: nothing of the game there – in the garden's planner a tree of today is chosen (gg/gg_bestand.js)
+  else if (window.GGBEST && window.GGBEST.klickFuss) window.GGBEST.klickFuss(e);
 }
 const pad = $('joy'),
   knob = $('knob');

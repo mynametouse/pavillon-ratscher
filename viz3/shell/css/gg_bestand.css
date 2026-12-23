@@ -22,4 +22,6 @@ body[data-gg="1"] #sharebox{z-index:9;top:72px}
 #ggeig .gg-best-gr .gb-az{min-width:58px;margin:0;text-align:center}
 #topsvg .gg-best-weg.fehlt{fill:#f4c542;fill-opacity:.08;stroke:#f4c542;stroke-opacity:.95}
 /* garten-bestand2: the kinds of a tree to add, behind „Baum ergänzen …“ in a tree's properties */
-#ggeig .gg-best-arten{margin:6px 0 2px}
+/* v27-arten: what kind of tree it is, chosen from a list */
+#ggeig .gg-best-art select{flex:1;min-width:0;max-width:190px;padding:5px 6px;border-radius:7px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:inherit;font:inherit}
+#ggeig .gg-best-art select option,#ggeig .gg-best-art select optgroup{color:#1d211a;background:#f4f2ea}

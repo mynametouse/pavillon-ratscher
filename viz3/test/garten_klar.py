@@ -443,12 +443,13 @@ with lib.browser() as b:
             E("GG.bibliothek.zeige('bestand')"); settle(3)
             gb = J(GR)
             ck('Heute: the buildings, „Kleines von heute“, „Bäume von heute“ – one tile each with its number',
-               # garten-bestand2: then „Hier steht ein Baum“ (the kinds to set) and, once something was put right, „Richtiggestellt“
-               [g[0] for g in gb][:3] == ['Gebäude', 'Kleines von heute', 'Bäume von heute'] and all(g[0] in ('Hier steht ein Baum', 'Richtiggestellt') for g in gb[3:])
+               # v27-menue: the trees first (Falko wants the garden of today put right; the kinds to set are one card in their group), then what was there; the
+               # neighbours and what was put right only when there is something
+               [g[0] for g in gb][:3] == ['Bäume von heute', 'Gebäude', 'Kleines von heute'] and all(g[0] in ('Nachbarn', 'Richtiggestellt') for g in gb[3:])
                and all(g[2] and g[4] for g in gb) and all(int(g[1]) >= 3 for g in gb[:3]) and E(ALLE) >= 20, f"{json.dumps(gb, ensure_ascii=False)} of {E(ALLE)}")
             druck('#ggbib h5[data-gruppe="Kleines von heute"]')
             KLEIN = '#ggbib h5[data-gruppe="Kleines von heute"] + .gg-grid'
-            ck('a click on the tile shows the small things of today', J(GR)[1][2] is False and E(SICHT) >= 4 and E(f"(g => !g.hidden && g.querySelector('.gg-card').getClientRects().length > 0)(document.querySelector('{KLEIN}'))"))
+            ck('a click on the tile shows the small things of today', J(GR)[2][2] is False and E(SICHT) >= 4 and E(f"(g => !g.hidden && g.querySelector('.gg-card').getClientRects().length > 0)(document.querySelector('{KLEIN}'))"))
             druck('#ggbib h5[data-gruppe="Kleines von heute"]')
             bild('k07_regal_bestand')
             E("GG.bibliothek.zeige('pflanzen')"); settle(3)

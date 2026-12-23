@@ -21,6 +21,7 @@ import {
   endWall,
   FLAT,
   frame,
+  hausNB,
   HOF,
   inPolyXY,
   lbox,
@@ -77,8 +78,10 @@ function build() {
     [0, he + hr],
     [-dx / 2, he],
   ];
+  // v27-nachbarn: each of his buildings is a thing that can be put right (garden/hof_hubert.js hausNB; its place in SITE.neigh: behind Hubert's)
+  const nb0 = NACHBARN.HUBERT.sheds.length + NACHBARN.HUBERT.long.length;
   // ================= the long barn: local x across (front, +x: to the meadow), y along (+y: south) =================
-  {
+  hausNB('scheune', 'Ronalds lange Scheune', [nb0], () => {
     const { p, eave: he, rise: hr, grey } = D.barn;
     let ux = p[1][0] - p[0][0],
       uy = p[1][1] - p[0][1];
@@ -131,16 +134,16 @@ function build() {
     box(-w / 2 - 0.05, w / 2 + 0.05, -L / 2 - 0.08, L / 2 + 0.05, -1.2, he, 'wall');
     box(-w / 4, w / 4, -L / 2, L / 2, he, he + hr * 0.8, 'roof');
     box(w / 2 + 0.05, w / 2 + 0.5, 5.4, 8.4, 0, 1.3, 'wood');
-  }
+  });
   // ================= the roofs on the meadow: the frame a, b =================
   const posts = [];
   const { O, W } = D,
     e = [W(1, 0)[0] - O[0], W(1, 0)[1] - O[1]],
-    G = frame(O[0], O[1], e[0], e[1]),
     abox = (a0, a1, b0, b1, z0, z1, tag) => colTurned(O[0], O[1], e[0], e[1], a0, a1, b0, b1, z0, z1, tag);
-  {
+  hausNB('ziegendach', 'Ziegendach', [nb0 + 1], () => {
     // ---- the pale yellow roof: posts, open to the west and south, a slatted wall to the north, half a wall to the east ----
-    const C = D.canopy,
+    const G = frame(O[0], O[1], e[0], e[1]),
+      C = D.canopy,
       da = C.a1 - C.a0,
       db = C.b1 - C.b0,
       hw = C.h + C.rise * 0.5,
@@ -206,16 +209,13 @@ function build() {
       ring.push(W(S.a + Math.cos(a) * S.ra * k, Math.min(C.b1 + 0.1, S.b + Math.sin(a) * S.rb * k)));
     }
     decal(ring, SAND, 0.35);
-    HOF.kahlDazu.push((x, y) => inPolyXY(x, y, ring));
-  }
+    HOF.kahlDazu.push((x, y) => inPolyXY(...(window.GBHAUS ? GBHAUS.alt('nb-ziegendach', x, y) : [x, y]), ring)); // (v27-nachbarn: it goes with the roof)
+  });
   {
     // ---- the grey shed (closed) and the white roof beside it (open to the north, straw under it), low gables along b ----
     const Q = D.grey,
       N = D.white;
-    for (const [q, roof] of [
-      [Q, PALE],
-      [N, WHITE],
-    ]) {
+    const bau = (q, roof) => {
       const da = q.a1 - q.a0,
         db = q.b1 - q.b0,
         he = q.eave,
@@ -265,7 +265,9 @@ function build() {
         abox(q.a0 + 0.15, q.a1 - 0.15, q.b0 + 0.2, q.b0 + 4.0, 0, 1.9, 'furn');
       }
       abox(q.a0, q.a1, q.b0, q.b1, he + 0.15, he + hr + 0.2, 'roof');
-    }
+    };
+    hausNB('grauschuppen', 'Ronalds grauer Schuppen', [nb0 + 2], () => bau(Q, PALE));
+    hausNB('weissdach', 'Ronalds weißes Dach', [nb0 + 3], () => bau(N, WHITE));
   }
   // ================= K2: the brook in a pipe under a filled crossing (as the yard's entrance of garden/hof_hubert.js, narrower) =================
   const PF = HOF.path,

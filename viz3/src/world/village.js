@@ -907,7 +907,9 @@ export const VILLAGE = (() => {
       tan.push(tg[0], 0, -tg[1]);
     };
     for (const b of S.bld) {
+      const n0 = pos.length / 3; // v27-nachbarn: its corners in the roofs' net – [first, how many] (gbau/gb_fernhaus.js)
       if (b.tris.length || PART.has(b.id)) roofOf(b, RP, RI, push, sample);
+      b.dach = [n0, pos.length / 3 - n0];
     }
     const G = new THREE.BufferGeometry();
     G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

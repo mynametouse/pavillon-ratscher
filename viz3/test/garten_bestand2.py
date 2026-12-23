@@ -24,7 +24,7 @@ HELP = """window.RI = {
       liste: SITE.trees[i].slice(0, 5) } : null; },
   // its instances: where they stand, how wide and high they are drawn (the first: the bark of a kit tree), whether nothing is drawn, and whether every mesh that draws them has the tree's foot and top inside its bounding sphere
   inst(i) { const R = BAUMREG.get(i); if (!R) return null; const m = new THREE.Matrix4(), p = new THREE.Vector3(), b = GBBEST.baum(i); let drin = true, oben = false; const L = R.inst.map(([im, j]) => { im.getMatrixAt(j, m); const e = m.elements;
-      for (const q of im.parent.children) { if (!q.isInstancedMesh || q.instanceMatrix !== im.instanceMatrix || !q.boundingSphere) continue;
+      for (const q of im.parent ? im.parent.children : RI.netze(im, j)) { if (!q.isInstancedMesh || (im.parent && q.instanceMatrix !== im.instanceMatrix) || !q.boundingSphere) continue;
         if (q.boundingSphere.distanceToPoint(p.set(e[12], e[13], e[14])) > 0.05) drin = false; if (b && q.boundingSphere.distanceToPoint(p.set(e[12], b.h * 0.85, e[14])) <= 0.05) oben = true; }
       return [Math.round(e[12] * 100) / 100, Math.round(-e[14] * 100) / 100, Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6])]; });
     drin = drin && oben;
@@ -43,12 +43,17 @@ HELP = """window.RI = {
       if (S.paths.some(P => P.some(p => Math.hypot(p[0] - x, p[1] - y) < 2.5))) continue;
       if (GGBEST.dingBei(x, y) != null || GBBEST.dinge().some(d => Math.hypot(d.r.c[0] - x, d.r.c[1] - y) < 4)) continue;
       out.push([x, y]); } return out; },
-  // an added tree's meshes in the garden's tree group: how many, how many show, whether all cast a shadow, the cards of its leaves that are drawn, its colour
-  neu(i) { const R = BAUMREG.get(i); if (!R || !R.inst.length) return null; const ib = R.inst[0][0], ms = (ib.parent ? ib.parent.children : []).filter(q => q.isInstancedMesh && q.instanceMatrix === ib.instanceMatrix),
-      laub = ms.filter(q => q.material && q.material.userData && q.material.userData.leaf), c = laub.length && laub[0].instanceColor ? [...laub[0].instanceColor.array].map(v => Math.round(v * 1000) / 1000) : null;
-    return { n: ms.length, inGruppe: ib.parent === TREEG, sichtbar: ms.filter(q => q.visible).length, schatten: ms.every(q => q.castShadow), laub: laub.length,
-      karten: laub.map(q => Number.isFinite(q.geometry.drawRange.count) ? q.geometry.drawRange.count : -1), farbe: c,
-      zwilling: laub.every(q => /[(](added trees|season)[)]$/.test(q.geometry.name || '')) }; },
+  // v27-arten: the added trees of a kind share six meshes (bark and leaves, near, middle, far: gbau/gb_baumart.js); a tree's place is kept in one that is never drawn.
+  // The meshes of its kind that draw it now:
+  netze(leit, j) { GBBAUMART.jetzt(); const A = leit.instanceMatrix.array, o = j * 16, N = TREEG.children.find(q => q.name === 'Bestand: gesetzte Bäume');
+    return (N ? N.children : []).filter(q => { if (!q.name.startsWith(leit.name + ', ')) return false; const B = q.instanceMatrix.array; for (let k = 0; k < q.count; k++) if (Math.abs(B[k * 16 + 12] - A[o + 12]) < 1e-3 && Math.abs(B[k * 16 + 14] - A[o + 14]) < 1e-3) return true; return false; }); },
+  // an added tree: how many meshes its kind has, whether they are in the garden's tree group, how many draw it, whether those cast a shadow, the cards of its leaves that are drawn (-1: all),
+  // whether it is bare, the picture on its cards, its colour
+  neu(i) { const R = BAUMREG.get(i); if (!R || !R.inst.length) return null; const [leit, j] = R.inst[0], da = RI.netze(leit, j), N = TREEG.children.find(q => q.name === 'Bestand: gesetzte Bäume'),
+      ms = (N ? N.children : []).filter(q => q.name.startsWith(leit.name + ', ')), laub = ms.filter(q => q.material && q.material.userData && q.material.userData.leaf), z = GBBAUMART.zustand().arten[GBBEST.baum(i).art] || {};
+    return { n: ms.length, inGruppe: !!N && !leit.parent, sichtbar: da.filter(q => q.visible).length, schatten: da.every(q => q.castShadow), laub: laub.length,
+      karten: laub.map(q => Number.isFinite(q.geometry.drawRange.count) ? q.geometry.drawRange.count : -1), voll: laub.map(q => q.geometry.index.count), phase: z.phase, bild: z.bild, farbe: z.farbe,
+      zwilling: laub.every(q => /[(]season, village[)]$/.test(q.geometry.name || '')) }; },
   ding(k) { const H = HEUTE.get(k), d = GBBEST.dinge({ alle: true }).find(q => q.key === 'h:' + k); let aus = 0, n = 0; for (let j = H.col[0]; j < H.col[1]; j++) if (GAME.COL[j]) { n++; if (GAME.COL[j][7] >= 1e8) aus++; }
     return { sichtbar: H.root.visible, col: [n, aus], fehlt: d.fehlt, weg: d.weg, inListe: GBBEST.dinge().some(q => q.key === 'h:' + k), c: d.r.c, innen: GBBEST.inWeg(d.r.c[0], d.r.c[1]) }; },
   bau(k) { const B = BUILD[k]; return { weg: !!B.weg, sichtbar: B.root.visible, site: GPLAN.site().buildings.some(b => b.key === k), fehlt: GBBEST.fehlt(k), dx: B.dx, dy: B.dy, basis: GBBEST.basis(k), aend: GBBEST.aend(k) }; },
@@ -111,6 +116,12 @@ with lib.browser() as b:
         except Exception as e:
             print('note pressed through the DOM', sel, repr(e)[:90], flush=True)
             E(f"document.querySelector({json.dumps(sel)}).click()")
+        steps(4)
+        raf(2)
+
+    # v27-arten: a kind chosen in a list of the properties
+    def waehl(sel, wert):
+        pg.select_option(sel, wert, timeout=20000)
         steps(4)
         raf(2)
 
@@ -396,13 +407,15 @@ with lib.browser() as b:
         F = J("RI.frei()")
         weit = lambda p, L: all(((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2) ** 0.5 >= 8 for q in L)
         f1 = F[0]
+        ARTEN = J("Object.values(GBBESTREIN.ARTEN).map(A => A.name)")
         f2 = next((p for p in F if weit(p, [f1])), F[len(F) // 2])
         f3 = next((p for p in F if weit(p, [f1, f2])), F[-1])
         pg.wait_for_function('window.GBBILD && GBBILD.bereit', timeout=30000)
-        r0 = J("GGBEST.regal().map(e => [e.name, e.zeile, e.gruppe, e.art || '', /gbau\\/bilder\\/[a-z]+-[a-z0-9-]+\\.jpg$/.test(e.bild || '')])")
-        ck('the entries for the shelf „Bestand“ (GGBEST.regal): the kinds of tree that have a picture, each with the planner’s picture of such a tree, and what was put right (the water tank that does not stand, with its own picture)',
-           [q[0] for q in r0[:5]] == ['Apfelbaum', 'Kirschbaum', 'Erle', 'Weide', 'Laubbaum'] and all(q[2] == 'Hier steht ein Baum' and q[3] == 'heutebaum' and q[4] for q in r0[:5])
-           and ['Wassertank', 'steht nicht (mehr)', 'Richtiggestellt', 'richtig', True] in r0[5:] and len(F) >= 3,
+        r0 = J("GGBEST.regal().map(e => [e.name, e.zeile, e.gruppe, e.art || '', /gbau\\/bilder\\/[a-z]+-[a-z0-9-]+\\.jpg$|^data:image\\/svg|^<svg/.test(e.bild || '')])")
+        # (v27-arten: forty-six kinds instead of five, each with a picture – the planner's or its outline)
+        ck('the entries for the shelf „Bestand“ (GGBEST.regal): every kind of tree and shrub there is, each with a picture, and what was put right (the water tank that does not stand, with its own picture)',
+           len(ARTEN) >= 40 and [q[0] for q in r0[:len(ARTEN)]] == ARTEN and all(q[2] == 'Hier steht ein Baum' and q[3] == 'heutebaum' and q[1] and q[4] for q in r0[:len(ARTEN)])
+           and ['Wassertank', 'steht nicht (mehr)', 'Richtiggestellt', 'richtig', True] in r0[len(ARTEN):] and len(F) >= 3,
            json.dumps([r0, len(F), f1, f2, f3], ensure_ascii=False))
         planAuf(f1[0], f1[1])
         # a tree of today chosen: „Fehlt im Modell ein Baum? Baum ergänzen …“ shows the kinds; „Erle“ is armed
@@ -410,9 +423,9 @@ with lib.browser() as b:
         steps(3)
         raf(2)
         druck('#ggeig [data-gbest="arten"]')
-        arten = J("[...document.querySelectorAll('#ggeig [data-gbest-art]')].map(b => b.textContent)")
-        druck('#ggeig [data-gbest-art="alder"]')
-        a0 = J("({ arm: GG.armiert, hin: document.querySelector('#gghin').textContent, an: [...document.querySelectorAll('#ggeig [data-gbest-art][aria-pressed=true]')].map(b => b.textContent), n: SITE.trees.length, arten: " + json.dumps(arten) + " })")
+        arten = J("[...document.querySelectorAll('#ggeig [data-gbest-setz] option')].filter(o => o.value).map(o => o.textContent)")
+        waehl('#ggeig [data-gbest-setz]', 'alder')
+        a0 = J("({ arm: GG.armiert, hin: document.querySelector('#gghin').textContent, n: SITE.trees.length, arten: " + json.dumps(arten) + " })")
         lib.page_shot(pg, OUT, 'd_baum_setzen')
         prog0 = E("RI.prog()")
         q1 = J(f"RI.scr({f1[0]}, {f1[1]}, 0)")
@@ -420,17 +433,23 @@ with lib.browser() as b:
         steps(4)
         raf(2)
         n1 = N0
+        # v27-arten: the kind stays in the hand (the next click sets the next one), nothing is chosen; Esc puts it away, then the tree is chosen with a click like any other
+        hand = J("({ arm: GG.armiert, sel: GG.sel })")
+        taste('Escape')
+        E(f"GG.waehle('baum', {n1})")
+        steps(3)
+        raf(2)
         a1 = J(f"({{ b: RI.baum({n1}), i: RI.inst({n1}), c: RI.col({n1}), s: RI.site({n1}), m: RI.neu({n1}), sel: GG.sel, arm: GG.armiert, n: SITE.trees.length, best: GBAU.state.best, lager: RI.lager(), garten: GGBEST.baeume().some(q => q.idx === {n1}), e: RI.eig(), prog: RI.prog() }})")
-        ck('„Baum ergänzen …“ in a tree’s properties shows the seven kinds; „Erle“ clicked is armed, the line under the bar says where to click',
-           a0['arten'] == ['Apfelbaum', 'Kirschbaum', 'Erle', 'Weide', 'Birke', 'Fichte', 'Laubbaum'] and a0['arm'] == {'art': 'heutebaum', 'id': 'alder'} and 'wo der Baum in echt steht' in a0['hin'] and a0['an'] == ['Erle'],
+        ck('„Baum ergänzen …“ in a tree’s properties offers every kind; „Erle“ taken is armed, the line under the bar says how large it will be and what a click does',
+           sorted(a0['arten']) == sorted(ARTEN) and a0['arm'] == {'art': 'heutebaum', 'id': 'alder'} and a0['hin'].startswith('Erle, groß: 14 m hoch') and 'Klick setzt den Baum' in a0['hin'] and 'Mausrad' in a0['hin'],
            json.dumps(a0, ensure_ascii=False))
         ck('a click in the plan sets the alder: the site’s next tree, where the pointer was, as large as an alder is – drawn by meshes of the garden’s tree group that cast shadows (three levels of bark and crown, one of each showing), with a trunk that stops the walker, in the advisers’ site, a tree of the garden; kept in the plan of the site, the draft untouched; nothing is armed any more and the new tree is chosen',
            a1['b'] and a1['b']['neu'] and a1['b']['name'] == 'Erle' and nah(a1['b']['x'], f1[0], 0.35) and nah(a1['b']['y'], f1[1], 0.35) and a1['b']['h'] == 14 and a1['n'] == a0['n'] + 1 == N0 + 1
            and a1['i']['n'] == 1 and nah(a1['i']['x'], a1['b']['x'], 0.011) and a1['i']['drin'] and a1['m']['n'] == 6 and a1['m']['inGruppe'] and a1['m']['sichtbar'] == 2 and a1['m']['schatten'] and a1['m']['laub'] == 3 and a1['m']['zwilling']
            and a1['c'] and nah(a1['c']['x'], a1['b']['x'], 0.011) and not a1['c']['aus'] and a1['s'] == [a1['b']['r'], 14] and a1['garten'] and a1['best'] == {}
-           and a1['lager'].get('baum') == [['neu', 0, a1['b']['x'], a1['b']['y'], 'alder', 14, a1['b']['r']]] and a1['arm'] is None and a1['sel'] == {'art': 'baum', 'id': n1}
+           and a1['lager'].get('baum') == [['neu', 0, a1['b']['x'], a1['b']['y'], 'alder', 14, a1['b']['r']]] and hand['arm'] == {'art': 'heutebaum', 'id': 'alder'} and hand['sel'] is None and a1['arm'] is None and a1['sel'] == {'art': 'baum', 'id': n1}
            and a1['e']['klein'] == 'von dir ergänzt' and 'entf' in a1['e']['kn'] and 'fehlt' not in a1['e']['kn'],
-           json.dumps(a1, ensure_ascii=False))
+           json.dumps([hand, a1], ensure_ascii=False))
         ck('no new shader program for the added tree (the same picture of the plan before and after)', a1['prog'] <= prog0, json.dumps([prog0, a1['prog']]))
         # ---- dragged in the plan, pushed with the arrow keys, made higher
         bx, by = a1['b']['x'], a1['b']['y']
@@ -447,9 +466,9 @@ with lib.browser() as b:
            and a3['lager']['baum'] == [['neu', 0, a3['b']['x'], a3['b']['y'], 'alder', 15, a3['b']['r']]],
            json.dumps([a2, a3]))
         # ---- the kind is changed: the properties offer the other kinds, one click changes the kind
-        aw = J("[...document.querySelectorAll('#ggeig [data-gbest-artw]')].map(b => b.textContent)")
-        ck('the properties of the added tree offer its other kinds: the six kinds, not the alder itself',
-           aw == ['Apfelbaum', 'Kirschbaum', 'Weide', 'Birke', 'Fichte', 'Laubbaum'], json.dumps(aw, ensure_ascii=False))
+        aw = J("(s => ({ ist: s.value, arten: [...s.options].map(o => o.textContent) }))(document.querySelector('#ggeig [data-gbest-artsel]'))")
+        ck('the properties of the added tree say what it is, the alder, and offer every other kind',
+           aw['ist'] == 'alder' and sorted(aw['arten']) == sorted(ARTEN), json.dumps(aw, ensure_ascii=False))
         ar = J(f"RI.baum({n1})")
         prog3 = E("RI.prog()")
         E(f"GGBEST.artWandeln({n1}, 'spruce')")
@@ -475,7 +494,7 @@ with lib.browser() as b:
         druck('#ggeig [data-gbaum="weg"]')
         w1 = J(f"({{ i: RI.inst({n1}), c: RI.col({n1}), best: GBAU.state.best, s: RI.site({n1}) }})")
         # a kind change of a felled added tree: the garden of today gets the new kind, the draft keeps its felling
-        druck('#ggeig [data-gbest-artw="spruce"]')
+        waehl('#ggeig [data-gbest-artsel]', 'spruce')
         steps(3)
         fx = J(f"({{ b: RI.baum({n1}), i: RI.inst({n1}), c: RI.col({n1}), best: GBAU.state.best, lager: RI.lager().baum }})")
         ck('a felled added tree changes its kind in the garden of today and stays felled in this draft: the new kind with a valid crown in the stored list, the felling of the draft untouched, the tree hidden here',
@@ -504,27 +523,30 @@ with lib.browser() as b:
         steps(6)
         raf(2)
         prog1 = E("RI.prog()")
-        gruppeAuf('Hier steht ein Baum')
-        bk = J("[...document.querySelectorAll('#ggbib h5[data-gruppe=\"Hier steht ein Baum\"] + .gg-grid .gg-card')].map(c => [c.querySelector('b').textContent, !!c.querySelector('img[src*=\"gbau/bilder/pflanze-\"]')])")
-        druck('#ggbib .gg-card[title^="Laubbaum – ein Baum"]')
+        # (v27-menue: the kinds – some forty-five now – are one card of the group „Bäume von heute“, open at once, in parts; the broadleaf trees are the first part)
+        gruppeAuf('Bäume von heute')
+        druck('#ggbib [data-teil="laub"]')
+        bk = J("[...document.querySelectorAll('#ggbib .gg-arten .gg-art')].map(c => [c.getAttribute('aria-label'), !!c.querySelector('.gg-bild img, .gg-bild svg')])")
+        druck('#ggbib .gg-arten .gg-art[aria-label="Laubbaum"]')
         bArm = J("GG.armiert")
         E("GG.arm(null)")
-        ck('the shelf „Bestand“ has the group „Hier steht ein Baum“: five kinds, each with its picture; a click on „Laubbaum“ arms it',
-           bk == [['Apfelbaum', True], ['Kirschbaum', True], ['Erle', True], ['Weide', True], ['Laubbaum', True]] and bArm == {'art': 'heutebaum', 'id': 'tree'}, json.dumps([bk, bArm], ensure_ascii=False))
+        ck('the shelf „Heute“ has one card for a tree that stands already, its kinds open, each with a picture; a click on „Laubbaum“ arms it',
+           len(bk) >= 3 and all(q[1] for q in bk) and {'Laubbaum', 'Weide'} & {q[0] for q in bk} and bArm == {'art': 'heutebaum', 'id': 'tree'}, json.dumps([bk, bArm], ensure_ascii=False))
         E(f"GG.waehle('baum', {n1})")
         steps(3)
         raf(2)
         druck('#ggeig [data-gbest="arten"]')
-        druck('#ggeig [data-gbest-art="birch"]')
+        waehl('#ggeig [data-gbest-setz]', 'birch')
         v0 = J(f"RI.scr({f2[0]}, {f2[1]}, 0)")
         pg.mouse.click(v0[0], v0[1])
         steps(4)
         raf(2)
         n2 = N0 + 1
+        taste('Escape')
         v1 = J(f"({{ b: RI.baum({n2}), m: RI.neu({n2}), c: RI.col({n2}), sel: GG.sel, arm: GG.armiert, n: SITE.trees.length, prog: RI.prog(), lager: RI.lager() }})")
-        ck('a click on the ground in the Vogelblick sets the birch there: the site’s next tree, drawn, with a trunk, chosen; no new shader program',
+        ck('a click on the ground in the Vogelblick sets the birch there: the site’s next tree, drawn, with a trunk; Esc puts the kind away; no new shader program',
            v1['b'] and v1['b']['name'] == 'Birke' and nah(v1['b']['x'], f2[0], 0.6) and nah(v1['b']['y'], f2[1], 0.6) and v1['m']['n'] == 6 and v1['m']['sichtbar'] == 2 and not v1['c']['aus']
-           and v1['sel'] == {'art': 'baum', 'id': n2} and v1['arm'] is None and v1['n'] == N0 + 2 and v1['prog'] <= prog1 and len(v1['lager']['baum']) == 2,
+           and v1['arm'] is None and v1['n'] == N0 + 2 and v1['prog'] <= prog1 and len(v1['lager']['baum']) == 2,
            json.dumps(v1, ensure_ascii=False))
         lib.shot(pg, OUT, 'e_birke_im_vogelblick')
         lib.page_shot(pg, OUT, 'e_birke_im_vogelblick_seite')
@@ -545,13 +567,16 @@ with lib.browser() as b:
         time.sleep(0.1)
         steps(2)
         ck('a click on the alder in the Vogelblick chooses it', J("GG.sel") == {'art': 'baum', 'id': n1}, json.dumps(J("GG.sel")))
-        # ---- outside the garden and on a building nothing is set
+        # ---- v27-arten: at the neighbours' too (one step, taken back again) – not on a building, not beyond 400 m
         E("GG.arm('heutebaum', 'apple')")
-        o1 = E("GGBEST.setzeBaum([60, 60])")
+        o3 = J("[GGBEST.setzeBaum([-44, -8]), SITE.trees.length, GBBEST.baum(SITE.trees.length - 1)]")
+        taste('Control+z')
+        o1 = E("GGBEST.setzeBaum([420, 0])")
         o2 = E("(() => { const b = GPLAN.site().buildings.find(q => q.key === 'bungalow') || GPLAN.site().buildings[0], c = b.foot.reduce((s, p) => [s[0] + p[0] / b.foot.length, s[1] + p[1] / b.foot.length], [0, 0]); return GGBEST.setzeBaum(c); })()")
         E("GG.arm(null)")
         steps(2)
-        ck('far outside the garden and on a building no tree is set', o1 is False and o2 is False and E("SITE.trees.length") == N0 + 2, json.dumps([o1, o2]))
+        ck('beyond the garden, on the neighbour’s meadow, a tree of today is set, too; 420 m away and on a building none', o3[0] is True and o3[1] == N0 + 3 and nah(o3[2]['x'], -44, 0.1) and nah(o3[2]['y'], -8, 0.1)
+           and o1 is False and o2 is False and E("SITE.trees.length") == N0 + 2, json.dumps([o1, o2, o3]))
         # ---- the leaves of the season: bare in winter, back in summer; the conifer keeps its needles
         E(f"GAME.orbit(200, 40, 40, [{f3[0]}, {f3[1]}, 4])")
         steps(6)
@@ -592,8 +617,10 @@ with lib.browser() as b:
         steps(16)
         raf(2)
         l2 = J(f"({{ erle: RI.neu({n1}), birke: RI.neu({n2}), fichte: RI.neu({n3}), zeit: LAUBJAHR.jetzt().doy, geteilt: ['alder', 'aspen'].map(k => LAUBJAHR.blatt(k).geteilt.karten) }})")
-        ck('the added trees wear the season like the garden’s own: in winter none of the alder’s and the birch’s leaf cards is drawn, in summer all of them again; the spruce keeps its needles; the shared leaf cards of the kinds are not touched',
-           all(c == -1 for c in l0['erle']['karten']) and all(c == 0 for c in l1['erle']['karten']) and all(c == 0 for c in l1['birke']['karten']) and all(c == -1 for c in l1['fichte']['karten'])
+        # (v27-arten: bare trees show their twigs like the garden's own – a part of the cards with the picture of twigs, no leaf)
+        reisig = lambda q: q['phase'] == 'kahl' and q['bild'] == 'laub_reisig' and all(0 < c < v for c, v in zip(q['karten'], q['voll']))
+        ck('the added trees wear the season like the garden’s own: in winter the alder and the birch are bare twigs, in summer all their leaves are there again; the spruce keeps its needles; the shared leaf cards of the kinds are not touched',
+           all(c == -1 for c in l0['erle']['karten']) and reisig(l1['erle']) and reisig(l1['birke']) and all(c == -1 for c in l1['fichte']['karten'])
            and all(c == -1 for c in l2['erle']['karten']) and all(c == -1 for c in l2['birke']['karten']) and l0['zeit'] != l1['zeit'] and l0['erle']['zwilling'] and l0['birke']['zwilling']
            and l2['geteilt'] == [True, True],
            json.dumps([l0, l1, l2]))
@@ -607,6 +634,7 @@ with lib.browser() as b:
         E("GG.arm('heutebaum', 'apple')")
         E(f"GGBEST.setzeBaum([{f3[0]}, {f3[1]}])")
         steps(3)
+        E("GG.arm(null)")
         x2 = J(f"({{ n: SITE.trees.length, platz: SITE.trees[{n3}], b: RI.baum({n3 + 1}), lager: RI.lager().baum }})")
         taste('Control+z')
         x3 = J(f"({{ n: SITE.trees.length, lager: RI.lager().baum }})")
@@ -696,7 +724,7 @@ with lib.browser() as b:
         steps(14)
         z2 = J(f"({{ a: RI.neu({n1}), v: RI.neu({n2}) }})")
         ck('after loading anew the added trees wear the season too: bare on a day in January, in full leaf on a day in June – the spruce in needles all the time',
-           all(c == 0 for c in z1['a']['karten']) and all(c == 0 for c in z1['v']['karten']) and all(c == -1 for c in z1['f']['karten']) and all(c == -1 for c in z2['a']['karten']) and all(c == -1 for c in z2['v']['karten'])
+           reisig(z1['a']) and reisig(z1['v']) and all(c == -1 for c in z1['f']['karten']) and all(c == -1 for c in z2['a']['karten']) and all(c == -1 for c in z2['v']['karten'])
            and z1['a']['zwilling'] and z2['a']['n'] == 6,
            json.dumps([z1, z2]))
         E(f"GAME.orbit(200, 26, 44, [{soll['a']['x']}, {soll['a']['y']}, 5])")

@@ -53,18 +53,32 @@ export const GGNEU = (() => {
       hin: GG => GG.tue('fertigung'),
     },
   ];
-  const V26 = [
+  // V27a (Falko, 23.12.2026: „bestehende Bäume, wenn ich sie sehe, umsetzen … auch die Gebäude auf den Nachbargrundstücken … Bäume aller Couleur möchte ich
+  // setzen können, um erstmal den heutigen Stand hinzubekommen“)
+  const V27 = [
+    {
+      name: 'Bäume an ihren Platz',
+      satz: 'Das Luftbild liegt darunter: jede Krone einfach hinziehen',
+      bild: () => BASE + 'luftbild/garten.jpg',
+      hin: () => window.GGLUFT.oeffne('baum'),
+    },
+    {
+      name: 'Bäume, die schon dastehen',
+      satz: 'Birke, Kopfweide, alter Apfel: Art wählen und hinklicken',
+      bild: () => BASE + 'natur/neu_baeume.jpg',
+      hin: GG => GG.bibliothek.zeige('bestand', 'Bäume von heute', 'bestandsbaum'),
+    },
+    {
+      name: 'Auch bei den Nachbarn',
+      satz: 'Werkstatt, Schuppen, Haus: anklicken und zurechtrücken',
+      bild: () => BASE + 'natur/neu_nachbarn.jpg',
+      hin: regal('bestand', 'Nachbarn'),
+    },
     {
       name: 'Eine Karte je Art',
       satz: 'Zaun, Bank, Laterne: je eine Karte, darin alle Ausführungen',
       bild: () => karte('bau', 'zaun-frei-kastanie'),
       hin: regal('wege', 'Zaun, Hecke, Mauer'),
-    },
-    {
-      name: 'Halb so viele Werkzeuge',
-      satz: 'Zehn statt zwanzig: Was zusammengehört, steht in einem Fenster',
-      bild: () => GGSZBILD.url('leselaube', 'tag') || GGSZBILD.url('laternenweg', 'tag'),
-      hin: GG => GG.tue('werkzeuge'),
     },
     {
       name: 'Gärten ohne Warten',
@@ -81,24 +95,12 @@ export const GGNEU = (() => {
       bild: () => karte('bau', 'beet-frei-stauden'),
       hin: GG => GG.tue('bluete'),
     },
-    {
-      name: 'Abendlicht in jedem Stil',
-      satz: 'Alle acht Stile haben jetzt warmes Licht am Weg',
-      bild: () => GGSZBILD.url('laternenweg', 'abend'),
-      hin: regal('gaerten'),
-    },
-    {
-      name: 'Rosen aus der Nähe',
-      satz: 'Blüten mit Blättern und Mitte statt Sternen aus Papier',
-      bild: () => karte('bau', 'beet-frei-rosen'),
-      hin: regal('wege', 'Beete und Wiesen'),
-    },
   ];
   // two lists since V26 (before, six cards for every version piled up): what the garden can do, for who opens it for the first time, and what the
-  // newest version brought, for who has planned here before – from there one gets to the other. The next version replaces V26 and its name.
+  // newest version brought, for who has planned here before – from there one gets to the other. The next version replaces V27 and its name.
   const LISTEN = [
-      { v: 'V26', L: KANN },
-      { v: 'V26', L: V26 },
+      { v: 'V27a', L: KANN },
+      { v: 'V27a', L: V27 },
     ],
     NEUESTE = LISTEN.length - 1;
   let nr = NEUESTE; // the list shown

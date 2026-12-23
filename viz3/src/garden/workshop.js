@@ -658,6 +658,7 @@ const C0 = COL.length,
       const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.23, 6), [M.dark, M.steel, M.steel]);
       hub.rotation.x = Math.PI / 2;
       hub.position.copy(wh.position);
+      hub.userData.fernO = 0.09; // v26-fluss: from over the garden it is not drawn (under the workshop's roof, three calls: render/fern.js)
       U.add(hub);
       SAW.wheels.push(hub);
     }

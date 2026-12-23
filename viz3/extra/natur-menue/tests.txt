@@ -1,6 +1,3 @@
-# one card per kind of thing (natur-menue, V26) – three columns and short names under the pictures, seen after the joint run 51337233934
-natur_ordnung:familie,suche
-natur_ordnung:regale,eig
-garten_zaeune
+# V27a: the shelf „Heute“, one card for a tree that stands already, the aerial photo's „Bäume“, the neighbours in library and search
+v27_menue
 garten_klar
-natur_wege:form
