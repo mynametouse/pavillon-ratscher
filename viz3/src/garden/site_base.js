@@ -456,6 +456,9 @@ export function lbox(g, run, a0, a1, t0, t1, z0, z1, m, o = {}) {
   return run === 'x' ? gB(g, a0, a1, t0, t1, z0, z1, m, o) : gB(g, t0, t1, a0, a1, z0, z1, m, o);
 }
 // window: frame + pane centred at tc in the wall thickness
+// v25-drinnen: the panes of today's windows, for ice and mist on them (drinnen/scheiben.js): { g its group, run, tc the glass' middle across the wall,
+// z0, z1, felder: [[a0, a1] …] between frame and bars }
+export const GLAS = [];
 export function lwin(
   g,
   run,
@@ -478,6 +481,15 @@ export function lwin(
     recv: false,
   });
   if (gl) gl.renderOrder = 2;
+  const st = [a0 + fw - fw / 2, ...[...mull].sort((p, q) => p - q), a1 - fw + fw / 2];
+  GLAS.push({
+    g,
+    run,
+    tc,
+    z0: z0 + fw,
+    z1: z1 - fw,
+    felder: st.slice(1).map((m, i) => [st[i] + fw / 2, m - fw / 2]),
+  });
 }
 // door lining (jambs + head) on the outer face, outward direction k (+1/-1 along the thickness axis)
 export function ljamb(g, run, a0, a1, t0, t1, z0, z1, m, w = 0.05) {

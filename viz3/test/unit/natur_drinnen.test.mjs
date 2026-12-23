@@ -129,7 +129,8 @@ await lade(
   'garden/holzhaus.js',
   'garden/bungalow.js',
   'garden/washhouse.js',
-  'drinnen/raeume_neu.js'
+  'drinnen/raeume_neu.js',
+  'drinnen/scheiben.js'
 );
 const { RAUMLICHT, RAEUMENEU } = globalThis,
   { HAEUSER2 } = await import('../../src/gbau/gb_mehr_haeuser.js'),
@@ -324,5 +325,25 @@ test('in the evening without a lamp no room falls below an even dusk; its corner
     // … and a wall of 3,5 cm: its outer side is the garden's
     const o = [B[0] - 0.035, mitte[1], Math.min(mitte[2], B[4] + 1.2)];
     assert.equal(RR.lies(sol, M, o, [-1, 0, 0]), null, id + ': the outer skin');
+  }
+});
+
+test('ice and mist: every pane of a room gets its face, on the inner side, between frame and bars; open sheds have none', () => {
+  const { RAUMSCHEIBEN } = globalThis,
+    soll = { bungalow: 16, holzhaus: 4, washhouse: 1, wohnwagen: 6, garage: 0, werkstatt: 0 };
+  for (const [id, E] of RAUMLICHT.ALL) {
+    const R = E.raum(),
+      { out } = RAUMSCHEIBEN.felder({ id, rahmen: E.rahmen, sol: { R } });
+    assert.equal(out.length, soll[id], id);
+    for (const q of out) {
+      assert.ok(Math.abs(Math.hypot(...q.n) - 1) < 1e-6 && q.T.length % 3 === 0 && Math.max(...q.T) < q.V.length);
+      for (const [p, u, v] of q.V) {
+        const d = RR.tiefe(R, ...p);
+        assert.ok(d < 0.02 && d > -0.2, id + ': ' + d.toFixed(2) + ' m from the inner face of its wall');
+        // half a hand further in one is in the room
+        assert.ok(RR.tiefe(R, ...p.map((c, k) => c + q.n[k] * 0.22)) > 0, id + ' looks into the room');
+        assert.ok(u >= 0 && u <= 1 && v >= 0 && v <= 1);
+      }
+    }
   }
 });
