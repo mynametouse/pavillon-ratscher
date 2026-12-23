@@ -79,6 +79,7 @@ export const GGDATEN = (() => {
     garage: 'schuppen',
     carport: 'schuppen',
     werkstatt: 'schuppen',
+    werkschuppen: 'schuppen', // v25-werkstatt
     waschhaus: 'schuppen',
     gewaechshaus: 'glas',
     orangerie: 'glas',

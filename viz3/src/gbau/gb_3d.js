@@ -83,6 +83,7 @@ export const GB3D = (() => {
     'bestand:blatt': () => MAT.larch,
     'bestand:holz': () => P(0x9c8460, { roughness: 0.95 }),
     daemmung: () => P(0xcdbb86, { roughness: 1 }),
+    werk_osb: () => MAT.osb, // v25-werkstatt: plywood sheets on a workshop's sides
     eiche: () => MAT.oak,
     moebel: () => MAT.larch,
     liner: () => dimIndoor(boardMat(0xecc98f, 0.09, false, { wear: 0.03 }), 0.6, 0.35),

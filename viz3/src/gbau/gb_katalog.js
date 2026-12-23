@@ -1525,7 +1525,7 @@ export const GBKAT = (() => {
     if (o.stand === 'idee' || o.stand === 'geplant' || o.stand === 'gebaut') r.stand = o.stand;
     for (const k of ['farbe', 'deck', 'wand', 'fund', 'tuer', 'fenster'])
       if (!fest.has(k) && OK[k].has(o[k])) r[k] = o[k];
-    if (T.kind === 'haus' || T.id === 'sitzpavillon') {
+    if (T.kind === 'haus' || T.id === 'sitzpavillon' || T.dachwahl) {
       if (!fest.has('dach') && ['sattel', 'pult', 'flach'].includes(o.dach)) r.dach = o.dach;
       if (!fest.has('first') && ['giebel', 'traufe'].includes(o.first)) r.first = o.first;
     }

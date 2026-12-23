@@ -978,6 +978,11 @@ export const HOLZ = (() => {
         c[5] = -99;
       }
     for (const b of boxes) {
+      // v25-werkstatt: b[6] a frame { cx, cy, c, s } the box lies in (the band mill may stand turned)
+      if (b[6]) {
+        COL.push([b[0], b[1], b[2], b[3], b[4], b[5], tag, null, null, b[6]]);
+        continue;
+      }
       const P = [WT(b[0], b[2]), WT(b[1], b[2]), WT(b[0], b[3]), WT(b[1], b[3])];
       COL.push([
         Math.min(...P.map(q => q[0])),

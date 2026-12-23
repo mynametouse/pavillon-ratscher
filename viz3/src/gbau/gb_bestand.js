@@ -12,7 +12,7 @@
 // and every action whose place lies in it (game/play.js asks GBBEST.inWeg), its lamps (garden/garten_in.js), its grass cut-out
 // (garden/grass.js) and its place in the site the advisers, the ideas and the sun map read (gplan/gplan.js site()). Nothing of it is
 // thrown away: brought back, it stands as before. The workshop can be moved but not taken away (its machines, the sawmill and the
-// generator belong to the game).
+// generator belong to the game). v25-werkstatt: its building alone can go – posts, roof, walls; the machines stay (BUILD.werkstatt.nurHaus).
 //   GBBEST.KEYS                       the buildings that can change, in the order of the library
 //   GBBEST.name(key)                  'Holzhaus' …
 //   GBBEST.wegOk(key)                 may be taken away
@@ -39,6 +39,8 @@
 // them – inWeg). The fence at the field path and the stepping stones can only be taken away. The slab terrace keeps the grass out where
 // it lies (garden/grass.js GRASS.bare); its place of today grows again (bewuchs/bw_karte.js asks GBBEST.terrasseVerlegt()).
 //   GBBEST.dinge()                    [{ key: 'h:…', name, art, fest, weg, r: footprint now }] in the order of the garden
+//                                     (v25-werkstatt: { werk: true } – with the machines of the workshop, werk/platz_stueck.js)
+//   GBBEST.ding(key)                  one of them, the workshop's too, or null
 //   GBBEST.schluessel()               every key a draft may change: the buildings, then the small things
 //   GBBEST.fest(key)                  can only be taken away
 // garten-richtig (V20v): a tree of today put right – Falko, 10.12.2026: „die großen Bäume … stehen ja teilweise nicht an der echten
@@ -103,7 +105,7 @@ export const GBBEST = (() => {
     washhouse: 'Waschhaus',
   };
   const KEYS = Object.keys(NAMEN);
-  const WEG_OK = new Set(['bungalow', 'holzhaus', 'garage', 'carport', 'greenhouse', 'washhouse']);
+  const WEG_OK = new Set(['bungalow', 'holzhaus', 'garage', 'carport', 'greenhouse', 'washhouse', 'werkstatt']); // (v25-werkstatt: the workshop's building; its machines stay)
   // garten-bestand (V20t): a small thing of today by its key in a draft ('h:tisch' → garden/heute_reg.js HEUTE 'tisch')
   const hDing = k =>
     typeof k === 'string' && k.startsWith('h:') && window.HEUTE ? window.HEUTE.get(k.slice(2)) || null : null;
@@ -138,10 +140,14 @@ export const GBBEST = (() => {
   // lage: where a building already stands turned as today's place (its own module put it there), its plan's offsets count from there
   const heim = k => (window.SITEPLAN && SITEPLAN.heim ? SITEPLAN.heim(k) : { dx: 0, dy: 0, da: 0 });
   // k (garten-bestand V20t): a key that can only be taken away (GBBEST.fest) keeps only that
+  // (v25-werkstatt: a machine of the workshop has choices of its own, o – werk/platz_stueck.js cleans them up)
   function norm(c, k) {
     if (!c || typeof c !== 'object') return null;
     const o = { dx: rV(fin(c.dx)), dy: rV(fin(c.dy)), da: winkel(c.da), weg: !!c.weg };
     if (Math.abs(o.dx) > 400 || Math.abs(o.dy) > 400) return null;
+    const H = k && c.o ? hDing(k) : null,
+      w = H && H.normO ? H.normO(c.o) : null;
+    if (w) return Object.assign(o, { o: w });
     if (k && hDing(k) && hDing(k).fest) return o.weg ? { dx: 0, dy: 0, da: 0, weg: true } : null;
     return o.dx || o.dy || o.da || o.weg ? o : null;
   }
@@ -151,9 +157,19 @@ export const GBBEST = (() => {
       ? c
       : !c
         ? { dx: g.dx, dy: g.dy, da: g.da, weg: false }
-        : { dx: rV(g.dx + c.dx), dy: rV(g.dy + c.dy), da: winkel(g.da + c.da), weg: c.weg };
+        : Object.assign(
+            { dx: rV(g.dx + c.dx), dy: rV(g.dy + c.dy), da: winkel(g.da + c.da), weg: c.weg },
+            c.o && { o: c.o }
+          );
   const gleich = (a, b) =>
-    (!a && !b) || (!!a && !!b && a.dx === b.dx && a.dy === b.dy && a.da === b.da && a.weg === b.weg);
+    (!a && !b) ||
+    (!!a &&
+      !!b &&
+      a.dx === b.dx &&
+      a.dy === b.dy &&
+      a.da === b.da &&
+      a.weg === b.weg &&
+      JSON.stringify(a.o || 0) === JSON.stringify(b.o || 0));
   const basis = k => {
     // garten-richtig (V20w): a small thing of today – where it was put right
     if (hDing(k)) return Object.assign({ dx: 0, dy: 0, da: 0 }, GRUNDH[k] || {});
@@ -202,6 +218,7 @@ export const GBBEST = (() => {
   function wegSetzen(k, aus) {
     const B = BUILD[k];
     if (!B || !!B.weg === aus) return false;
+    if (B.nurHaus) return B.nurHaus(aus); // v25-werkstatt: only the building – what stands in it is a thing of its own (werk/platz_stueck.js)
     B.weg = aus;
     B.root.visible = !aus;
     const T = teile(k);
@@ -249,6 +266,7 @@ export const GBBEST = (() => {
     };
   }
   function dingRecht(H, c) {
+    if (H.recht) return H.recht(c); // v25-werkstatt
     const { f } = lageVon(H, c),
       t = c || { da: 0 };
     return { c: f(H.r0.c[0], H.r0.c[1]), az: H.r0.az - t.da, hx: H.r0.hx, hy: H.r0.hy };
@@ -292,6 +310,7 @@ export const GBBEST = (() => {
     if (col) e[5] = o[5] + dz;
   }
   function dingSetzen(H, c) {
+    if (H.setze) return H.setze(c); // v25-werkstatt
     const t = c || { dx: 0, dy: 0, da: 0, weg: false },
       L = lageVon(H, t),
       bewegt = !!(t.dx || t.dy || t.da),
@@ -334,9 +353,11 @@ export const GBBEST = (() => {
   }
   const terrasseVerlegt = () => !!EFF['h:terrasse'];
   // garten-bestand2: without those that do not stand in reality (o.alle: with them, marked fehlt)
+  // v25-werkstatt: the machines of the workshop only when asked for (o.werk), and only while today's workshop stands
   function dinge(o = {}) {
     return HKEYS()
       .filter(k => o.alle || !HFEHLT.has(k))
+      .filter(k => !hDing(k).werk || (o.werk && window.WSTUECK && window.WSTUECK.da()))
       .map(k => {
         const H = hDing(k),
           c = AKT[k] || null;
@@ -348,9 +369,12 @@ export const GBBEST = (() => {
           weg: !!(c && c.weg),
           fehlt: HFEHLT.has(k),
           r: dingRecht(H, EFF[k] || null),
+          ...(H.werk && { werk: true, typ: H.typ, o: H.S.o }),
         };
       });
   }
+  // v25-werkstatt: one small thing of today by its key ('h:…'), the workshop's too, or null
+  const ding = k => (hDing(k) && dinge({ werk: true }).find(q => q.key === k)) || null;
   // ---------------- the trees of today (garden/trees.js BAUMREG, by their index in the site's list): felled in a draft, put right for good ----------------
   // A felled tree: its instances (bark, crown, every level) get an empty matrix, its trunk's collider is off. One put right (V20v):
   // its instances are shifted, its collider too. Both start from the matrix and the collider as they were built (kept at the first touch).
@@ -1125,7 +1149,7 @@ export const GBBEST = (() => {
     }
     for (const k in EFFB) {
       // (natur-haus2: today's garage taken down – the slab is there to be built on, what stands on it now can be used; its own doors and lamps are off)
-      if (!EFFB[k].weg || !BUILD[k] || (k === 'garage' && heuteGar())) continue;
+      if (!EFFB[k].weg || !BUILD[k] || BUILD[k].nurHaus || (k === 'garage' && heuteGar())) continue;
       for (const r of bldRects(BUILD[k])) if (inRect(r, x, y, pad)) return true;
     }
     return false;
@@ -1325,6 +1349,7 @@ export const GBBEST = (() => {
     wegOk: k => WEG_OK.has(k) || !!hDing(k),
     fest: k => !!(hDing(k) && hDing(k).fest),
     dinge,
+    ding, // v25-werkstatt
     schluessel: () => KEYS.concat(HKEYS()),
     terrasseVerlegt,
     setze,

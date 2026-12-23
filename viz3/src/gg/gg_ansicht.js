@@ -149,7 +149,7 @@ export const GGANSICHT = (() => {
       }
       // garten-bestand (V20t): a small thing of today – its footprint where the draft puts it (gbau/gb_bestand.js)
       if (sel.art === 'heute' && window.GBBEST && window.GBBEST.dinge) {
-        const d = window.GBBEST.dinge().find(q => q.key === 'h:' + sel.id);
+        const d = window.GBBEST.ding('h:' + sel.id); // (v25-werkstatt: a machine too)
         if (!d) return null;
         return {
           x: d.r.c[0],
