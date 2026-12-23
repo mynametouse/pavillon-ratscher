@@ -42,9 +42,9 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
 
 | Datei | Was |
 |---|---|
-| `fert/fert_netz.js` (FNETZ) | Formen für Maschinen: Quader mit gebrochenen Kanten, Drehteile, Schläuche, Platten |
+| `fert/fert_netz.js` (FNETZ) | Formen für Maschinen: Quader mit gebrochenen Kanten, Drehteile, Schläuche, Platten. `FNETZ.grob(fn)`: Was darin gebaut wird, ist grob (weniger Seiten, Schrauben als Punkt) – für das Stillbild, beim Zusehen ist dieselbe Maschine fein |
 | `fert/fert_mass.js` (FMASS) | das Maßblatt der Fräse: Wege, Tisch, Anschlag, Magazin, Halter, Absaugung, Eilgang, größtes Brett. Rechtshändiger Rahmen: Für den, der davor steht, ist **+x links** |
-| `fert/fert_mod_fraese.js` (FFRAESE), `fert_mod_fraese_teile.js` (FTEILE), `fert_mod_fraese_gestell.js`, `fert_kleinteile.js`, `fert_leitung.js` | die Maschine; Werkzeuge in ihren Haltern, Anschlag und Spanner; Gestell mit Kompressor, Sauger, Bildschirm; Schläuche und Kabel |
+| `fert/fert_mod_fraese.js` (FFRAESE), `fert_mod_fraese_teile.js` (FTEILE), `fert_mod_fraese_gestell.js`, `fert_kleinteile.js`, `fert_leitung.js` | die Maschine; Werkzeuge in ihren Haltern, Anschlag und Spanner; Gestell mit Kompressor, Sauger, Bildschirm; Schläuche und Kabel (FLEIT): Bögen fester Länge, die jeder Bewegung folgen |
 | `fert/fert_mod_zelle.js` (FZELLE), `fert_arm.js` (FARM) | Magazin, Greifarm mit Bügel, Tauchbad, Laser …; die Wege der Hand vom Stapel in die Ecke, über Kopf und hinaus |
 | `fert/fert_brett.js` (FBRETT), `fert_form.js` (FFORM) | das Brett: Leisten, Maserung, Umriss; seine fertige Form sofort, Schnittbild, Draufsicht |
 | `fert/fert_feld.js` (FFELD), `fert_bahn.js` (FBAHN) | Höhenfeld aus zwei Blättern, in das die Werkzeuge schneiden; das Fräsprogramm mit Vorschüben und Zeiten |
@@ -75,7 +75,7 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
 ## Kosten
 
 - Vor dem Öffnen läuft nichts. `KERN.tick` nur für Kamerafahrt und Entwurf, beides kehrt sofort um, wenn nichts offen ist.
-- Fräse bei der Arbeit: 28.400 Dreiecke für das Brett, rund 35.000 für Maschine, Gestell, Werkzeuge und Spanner, ein Netz für alle Späne. Je Bild waren es in V25 im Mittel 0,2 ms, für die neue Maschine ist das noch nicht gemessen. Sechs neue Shader-Programme beim ersten Zusehen (Lack, Metall, matt, Glas, Licht, Holz mit Maserung).
+- Fräse bei der Arbeit: 28.400 Dreiecke für das Brett, rund 35.000 für Maschine, Gestell, Werkzeuge und Spanner, ein Netz für alle Späne. Je Bild 0,35 ms Rechenzeit (im Nachbau ohne Browser gemessen), davon 0,15 ms für Schläuche und Kabel. Im Stand ist sie ein grobes Netz mit 18.700 Dreiecken (`v26_fluss.test.mjs` erlaubt ihr 20.000, allen anderen Maschinen 12.000). Sechs neue Shader-Programme beim ersten Zusehen (Lack, Metall, matt, Glas, Licht, Holz mit Maserung).
 - Licht: zwei Lampen aus dem Vorrat (`KERN.lights.borrow`), keine neuen. Solange die Fräse läuft oder man durch die Halle geht, liegt der Schattenkasten der Sonne nur um die Halle (`CAMSET.schatten`, 16 × 16 m): feinere
   Schatten, weniger zu zeichnen.
 - Einrichten: 0,5 s auf der langsamen Testmaschine (vorher 4,5 s beim ersten Mal). Halle mit Linie: rund 310 Zeichenaufrufe im ganzen Bild. Der Gang braucht keine neuen Programme, je Halt einmal 5 bis 10 ms.
@@ -95,7 +95,7 @@ Eingang: „Garten planen“ → Werkzeuge → **Fertigung**. Zu Fuß: vor der F
 
 Im Browser: `viz3/test/natur_fertigung.py` mit den Teilen `fraese`, `kette`, `brett` (Grenzen, Eintippen, Rüstblatt auch als PDF), `einrichten` (mit Greifarm und dem Gang durch die Halle).
 
-Einheitentests in `viz3/test/unit/`: `natur_fertigung` (Kette, Zelle, Aufstellungen, Platzsuche und freie Sicht auf dem echten Grundstück, Tragfähigkeit der Hallen, Halte und Wege des Gangs), `fert_mass` (Maßblatt), `fert_bahn` (Programm, Wege, Zeiten, Maße des fertigen Bretts), `fert_fraese` und `fert_teile` (Modelle),
+Einheitentests in `viz3/test/unit/`: `natur_fertigung` (Kette, Zelle, Aufstellungen, Platzsuche und freie Sicht auf dem echten Grundstück, Tragfähigkeit der Hallen, Halte und Wege des Gangs), `fert_mass` (Maßblatt), `fert_bahn` (Programm, Wege, Zeiten, Maße des fertigen Bretts), `fert_fraese` und `fert_teile` (Modelle: Maße auf den Millimeter, kein Teil steckt in einem anderen, nichts schwebt), `fert_fraese_lauf` (das ganze Programm gegen die Körper: vom ersten bis zum letzten Weg stößt nichts an),
 `fert_blatt` (Grenzen in Sätzen, Rüstblatt, Lageskizze), `fert_arm` (Reichweite, das Brett kommt genau in die Ecke, nichts stößt an Portal, Tisch, Magazin oder Säule).
 
 ## Für den Lead
