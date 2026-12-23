@@ -12,6 +12,7 @@ import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBKARTEN } from '../gbau/gb_karten.js';
+import { GBFORM } from '../gbau/gb_form.js';
 import { GBUFER } from '../gbau/gb_bachufer.js';
 import { GBBACHRAND } from '../gbau/gb_bachrand.js';
 import { GBUFERMAT } from '../gbau/gb_bachufer_mat.js';
@@ -35,7 +36,8 @@ export const GGBACHRAND = (() => {
     }).filter(q => Math.abs(q[1]) < 4);
     return BAEUME;
   }
-  // what is planned at the brook: [from, to, side (1, −1, 0: both), from this distance on] – a bench up on the bank leaves the water's edge as it is
+  // what is planned at the brook: [from, to, side (1, −1, 0: both), from this distance on, its outline] – a bench up on the bank leaves the water's
+  // edge as it is, and a bed with an outline has the long grass right up to it, not a mown square round it
   function belegt() {
     const L = [];
     for (const l of GB3D.LIVE.values()) {
@@ -47,10 +49,36 @@ export const GGBACHRAND = (() => {
       // (lights and a step leave the edge as it is, only their middle is kept free)
       const f = T.ufer.quer ? (T.ufer.rand ?? 0.8) : 0.97;
       const vorn = T.ufer.quer ? 0 : GBUFER.mitteVon(T, l.B.o) - l.B.o.d / 2;
-      L.push([+(r.t - h * f).toFixed(1), +(r.t + h * f).toFixed(1), T.ufer.quer ? 0 : 1, +vorn.toFixed(2)]);
+      const P =
+        !T.ufer.quer && ((l.B.extra && l.B.extra.ufer && l.B.extra.ufer.umriss) || (l.B.foot && l.B.foot.bareForm));
+      const w = P ? h + 0.6 : h * f;
+      L.push([
+        +(r.t - w).toFixed(1),
+        +(r.t + w).toFixed(1),
+        T.ufer.quer ? 0 : 1,
+        +vorn.toFixed(2),
+        P ? umriss(l, P) : 0,
+      ]);
     }
     return L;
   }
+  // an outline in the thing's own frame, a little wider; `key` says whether it is still the same one
+  function umriss(l, P) {
+    const w = (l.it.az * Math.PI) / 180;
+    return {
+      key: [l.it.id, l.it.x, l.it.y, l.it.az, JSON.stringify(l.it.o || 0)].join(','),
+      x: l.it.x,
+      y: l.it.y,
+      c: Math.sin(w),
+      s: Math.cos(w),
+      P: P.map(q => [q[0] * 1.03, q[1] * 1.03]),
+    };
+  }
+  const drin = (e, p) => {
+    const dx = p[0] - e.x,
+      dy = p[1] - e.y;
+    return GBFORM.drin(e.P, dx * e.c + dy * e.s, -dx * e.s + dy * e.c);
+  };
   function weg(i, bleibt) {
     const s = ST.get(i);
     if (!s) return;
@@ -79,7 +107,13 @@ export const GGBACHRAND = (() => {
       links = ort(tm, 1)[1] < 0,
       frei = (t, sd, a) =>
         A.frei.some(q => t > q[0] + 0.1 && t < q[1] - 0.1) &&
-        !zu.some(q => t > q[0] && t < q[1] && (!q[2] || q[2] === sd) && a > q[3] - 0.12);
+        !zu.some(
+          q =>
+            t > q[0] &&
+            t < q[1] &&
+            (!q[2] || q[2] === sd) &&
+            (q[4] ? drin(q[4], B.wpt(t, B.cOff(t) + sd * a)) : a > q[3] - 0.12)
+        );
     const P = GBBACHRAND.stueck({ S: B, t0, t1, frei, baeume: baeume(), ort });
     if (!links) for (const p of P) if (p.u && p.u.hin != null) p.u.hin = -p.u.hin;
     const by = new Map();
@@ -166,7 +200,7 @@ export const GGBACHRAND = (() => {
         c = B.wpt((t0 + t1) / 2, B.cOff((t0 + t1) / 2));
       if (Math.hypot(cam.position.x - c[0], cam.position.z + c[1]) > NAH && !ST.has(i)) continue;
       const Q = zu.filter(q => q[1] > t0 && q[0] < t1),
-        key = woche + '|' + JSON.stringify(Q);
+        key = woche + '|' + JSON.stringify(Q.map(q => [...q.slice(0, 4), q[4] ? q[4].key : 0]));
       if (ST.has(i) && ST.get(i).key === key) continue;
       baue(i, t0, t1, Q, key);
       return;

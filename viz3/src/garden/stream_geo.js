@@ -342,6 +342,26 @@ export const STREAM = (() => {
         );
       else band(g, toPx, -w, w, 0.7);
     }
+    // natur-bach: under long grass the ground is dark and never even – blotches on both slopes, a few dry ones between them
+    if (ECHT) {
+      const p0 = toPx(0, 0),
+        p1 = toPx(1, 0),
+        m = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), // px per metre
+        h = (i, j) => {
+          const v = Math.sin(i * 127.1 + j * 311.7 + 0.137) * 43758.5453;
+          return v - Math.floor(v);
+        };
+      for (let t = tLim[0], i = 0; t < tLim[1]; t += 0.11, i++)
+        for (const sd of [1, -1]) {
+          const k = i * 2 + (sd > 0 ? 1 : 0),
+            a = 0.68 + (WT - 0.74) * h(k, 1),
+            q = toPx(...wpt(t, cOff(t) + sd * a));
+          g.fillStyle = h(k, 3) < 0.74 ? 'rgba(46,58,26,0.25)' : 'rgba(158,164,96,0.15)';
+          g.beginPath();
+          g.arc(q[0], q[1], (0.09 + 0.17 * h(k, 2)) * m, 0, 6.2832);
+          g.fill();
+        }
+    }
   }
   function paintMask(g, toPx) {
     const op = g.globalCompositeOperation;

@@ -78,7 +78,11 @@ export const GBBACHRAND = (() => {
             a = 0.68 + (v + (rnd(k, 2) - 0.5) * 1.1) * FELD;
           if (a < rand(t2) + 0.3 || !frei(t2, sd, a)) continue;
           const auf = GBUFER.ss(oben - 0.75, oben + 0.35, a + 0.25 * welle(t2 * 0.7, 23)),
-            dicht = 0.78 + 0.4 * welle(t2 * 0.8 + a * 0.7 + (sd > 0 ? 0 : 33), 17) + 0.25 * welle(t2 * 2.3 - a * 2.9, 19) - 0.7 * auf;
+            dicht =
+              0.78 +
+              0.4 * welle(t2 * 0.8 + a * 0.7 + (sd > 0 ? 0 : 33), 17) +
+              0.25 * welle(t2 * 2.3 - a * 2.9, 19) -
+              0.7 * auf;
           if (rnd(k, 3) > dicht) continue;
           // each drift has its own green: fresh, bluish, dry
           const w = 0.5 + 0.5 * welle(t2 * 0.6 - a * 0.9 + (sd > 0 ? 9 : 51), 29) + 0.3 * (rnd(k, 4) - 0.5),
