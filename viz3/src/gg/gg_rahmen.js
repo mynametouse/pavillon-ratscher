@@ -1568,7 +1568,8 @@ export const GG = (() => {
     neu();
   });
   // the adviser answers a moment after a change; the clock in the bar follows the game's; the pavilion's phase may change elsewhere
-  let lastW = '';
+  let lastW = '',
+    lastA = null;
   KERN.tick(() => {
     if (!G.on) return;
     const cb = $('clockbtn'),
@@ -1581,8 +1582,10 @@ export const GG = (() => {
         window.PHASE,
         document.body.dataset.variant || '',
       ].join('|');
-    if (w !== lastW) {
+    // (v26-menue: a new answer counts, not only another number of hints – after „Ausführung“ the same two were about the bench that is gone)
+    if (w !== lastW || lastA !== GBAU.warnings) {
       lastW = w;
+      lastA = GBAU.warnings;
       neu();
     }
   }, 'gg/gg_rahmen');

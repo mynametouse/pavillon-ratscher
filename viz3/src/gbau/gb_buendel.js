@@ -20,6 +20,7 @@
 import * as THREE from 'three';
 import { QS, scene } from '../core/head.js';
 import { markDirty } from '../core/assets.js';
+import { HAEPPCHEN } from '../core/haeppchen.js'; // v26-fluss
 import { MATRIZEN } from '../core/matrizen.js'; // v25-fluss: is it a picture of the page's own loop
 import { GB3D } from './gb_3d.js';
 export const GBBUENDEL = (() => {
@@ -346,7 +347,7 @@ export const GBBUENDEL = (() => {
         B.members = list;
         continue;
       }
-      if (merged && MATRIZEN.S.schleife && performance.now() - t0 > 10) {
+      if (merged && MATRIZEN.S.schleife && performance.now() - t0 > HAEPPCHEN.ms(10)) {
         rest++;
         continue;
       }

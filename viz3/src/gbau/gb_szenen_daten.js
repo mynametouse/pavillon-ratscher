@@ -680,7 +680,7 @@ export const GBSZDATEN = (() => {
             [DECKE, -0.55, 0.03, K.r(-6, 6), 'sitz'],
           ],
         });
-        K.stell(['beistelltisch', 'hocker'], K.gr(0.92, 0.5, -0.22), -0.66, K.r(-8, 8), {
+        K.stell(['beistelltisch', 'hocker'], K.gr(0.92, 0.5, -0.12), -0.66, K.r(-8, 8), {
           auf: [
             [['becher'], -0.08, -0.12, 20],
             // (a game of nine men's morris, left in the middle)
@@ -696,7 +696,7 @@ export const GBSZDATEN = (() => {
         if (K.g > 1) K.stell(['stiefelblumen', 'gummistiefel'], -w / 2 - 0.35, 0.05, K.r(-20, 20));
         else K.stell(['gummistiefel'], K.gr(0.35, -0.95, 0), 0.1, K.r(-14, 14));
         K.stell(L_DREI, -w / 2 - 0.98, 0.52, K.r(-10, 30)); // (v25-sinn: beside the canopy's post and its rain butt, not in them – the pots as well)
-        if (K.g > 1) K.stell(['holzkiste'], 0.42, -0.85, 0);
+        if (K.g > 1) K.stell(['holzkiste'], 0.62, -0.85, 0); // (v26-zusammen: a hand's breadth between the bench, the table and the wood)
         if (K.g > 0) K.stell(['blumenampel', 'geranien'], -w / 2 - 0.45, -0.5, K.r(-20, 20));
         K.stell(['terrakotta-gruppe', 'geranien', 'lorbeer'], w / 2 + 0.82, 0.5, -20);
         // (beside the front, not before it)

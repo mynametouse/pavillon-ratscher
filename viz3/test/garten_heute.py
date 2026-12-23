@@ -84,10 +84,11 @@ with lib.browser() as b:
         keys = [q['k'] for q in L]
         tisch = next((q for q in L if q['k'] == 'tisch'), None)
         bank = next((q for q in L if q['k'] == 'bank'), None)
-        ck('every small thing of today is a thing of its own: a group with its meshes (merged per thing), a footprint, the table with its colliders, the bench with its seat',
-           len(L) >= 15 and all(q['m'] > 0 and q['hx'] > 0.1 and q['hy'] > 0.1 for q in L) and tisch and tisch['col'] >= 1 and bank and bank['seats'] == 1
-           and {'terrasse', 'zaun', 'trittsteine', 'tank', 'liegestuhl', 'jung-apple'} <= set(keys) and sum(1 for q in L if q['fest']) == 2
-           and all(q['merged'] for q in L), json.dumps(L, ensure_ascii=False)[:900])
+        # (V26: the sacks and tarpaulins at the workshop are one of them, without a mesh of their own – werk/platz_kram.js; pots, young trees and the terrace have wear and
+        # leaves of their own since V25: a dozen meshes at most)
+        ck('every small thing of today is a thing of its own: a group with a few meshes, a footprint, the table with its colliders, the bench with its seat',
+           len(L) >= 15 and all(0 < q['m'] <= 12 or q['k'] == 'kram' for q in L) and all(q['hx'] > 0.1 and q['hy'] > 0.1 for q in L) and tisch and tisch['col'] >= 1 and bank and bank['seats'] == 1
+           and {'terrasse', 'zaun', 'trittsteine', 'tank', 'liegestuhl', 'jung-apple'} <= set(keys) and {q['k'] for q in L if q['fest']} == {'zaun', 'trittsteine', 'kram'}, json.dumps(L, ensure_ascii=False)[:900])
         E("KERN.scenario('gartenbau').run()")
         steps(10)
         time.sleep(1.0)

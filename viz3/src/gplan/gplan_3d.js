@@ -240,17 +240,20 @@ export const GP3D = (() => {
     if (!nadel && c.b > c.r * 1.08) return;
     c.r = Math.max(c.r, c.g * (nadel ? 0.5 : 0.54));
     c.b = Math.min(c.b, c.g * (nadel ? 0.44 : 0.27));
+    // (v26-blick: and none is as pure a green as a palette's: a fifth grey, then it stands beside the garden's own trees as one of them)
+    const l = 0.3 * c.r + 0.6 * c.g + 0.1 * c.b;
+    c.setRGB(l + 0.8 * (c.r - l), l + 0.8 * (c.g - l), l + 0.8 * (c.b - l));
   }
   // instance colour that turns the leaf picture (mean avg) towards a target colour
   function tint(hex, avg, k = 1, blatt = 0) {
     col.set(hex);
     if (blatt) lebend(col, blatt === 2);
-    col.setRGB(
-      THREE.MathUtils.clamp(col.r / Math.max(0.01, avg.r), 0.3, 2.6) * k,
-      THREE.MathUtils.clamp(col.g / Math.max(0.01, avg.g), 0.3, 2.6) * k,
-      THREE.MathUtils.clamp(col.b / Math.max(0.01, avg.b), 0.3, 2.6) * k
-    );
-    return col;
+    const r = Math.max(0.3, col.r / Math.max(0.01, avg.r)),
+      g = Math.max(0.3, col.g / Math.max(0.01, avg.g)),
+      b = Math.max(0.3, col.b / Math.max(0.01, avg.b));
+    // (v26-blick: too bright for the picture – darker as a whole. Each channel cut off by itself lost the hue: in April fruit trees came out bluish,
+    // in October every planned tree was green instead of ochre)
+    return col.setRGB(r, g, b).multiplyScalar(k * Math.min(1, 4 / Math.max(r, g, b)));
   }
   // foliage of the month: the plant's own green, fresh light green while budding, its autumn colour
   function leafColour(p, s, seed, avg) {
@@ -461,7 +464,7 @@ export const GP3D = (() => {
           blueten(
             L,
             K.gpLeaf,
-            kk > 0.5 && kk < 1 ? mB.compose(V(e.x, e.y, z0), q, sc.set(sx * kk, sy * kk, sx * kk)) : m4,
+            kk > 0.5 && kk < 1 ? mB.compose(V(e.x, e.y, z0), q, sc.set(sx * kk, sy, sx * kk)) : m4,
             Math.round(
               THREE.MathUtils.clamp(c.r * c.r * (small ? 60 : 22), small ? 5 : 14, 150) * F.n * (e.bluete || 1)
             ), // (natur-jahre)

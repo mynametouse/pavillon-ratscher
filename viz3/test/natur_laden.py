@@ -188,7 +188,8 @@ if 'start' in WAS:
     ck('the programs of shadow and passes are made before the first picture', d['sh']['schatten'] + d['sh']['bild'] >= 6 and not d['sh']['fehler'], str(d['sh']))
     # asked for while the files came (with a graphics card always, here only with ?frueh=1): the same programs in the end, none for nothing
     f = lade(port, WEB + '&frueh=1', nach=3, dann=lambda pg: {'sh': json.loads(pg.evaluate("JSON.stringify(LADESHADER.S)")), 'tot': pg.evaluate("GAME.R.info.programs.filter(p => p.usedTimes < 1).length")})
-    ck('programs asked for early: many, and none too many', f['dann']['sh']['frueh'] >= 15 and not f['dann']['sh']['fehler'] and abs(f['info']['prog'] - r['info']['prog']) <= 3, f"{f['dann']} {f['info']['prog']} programs, without {r['info']['prog']}")
+    # (v26-zusammen: a share of all, no fixed number – there were 189 programs when 15 was written here, since V25 there are 134 for the same picture)
+    ck('programs asked for early: many, and none too many', f['dann']['sh']['frueh'] >= 0.08 * f['info']['prog'] and not f['dann']['sh']['fehler'] and abs(f['info']['prog'] - r['info']['prog']) <= 3, f"{f['dann']} {f['info']['prog']} programs, without {r['info']['prog']}")
     ck('the lawn is worked out once and done when the page opens', d['boden']['n'] <= 2 and not d['boden']['offen'], str(d['boden']))
     ck.errors(r['errs'])
 
