@@ -90,6 +90,8 @@ with lib.browser() as b:
             n3 = E("document.querySelector('#ggneu [data-neu=\"3\"] b').textContent"); pg.click('#ggneu [data-neu="3"]'); settle(3); l0 = J("[GG.bibliothek.fachId, GG.bibliothek.gruppe]")
             pg.click('#ggbib .gg-regale [data-fach=heute]'); settle(2); pg.click('#ggbib .gg-regale [data-fach=dinge]'); settle(3); l1 = J("[GG.bibliothek.fachId, GG.bibliothek.gruppe]")
             ck('its fourth picture opens the group it names („Licht am Abend“ the lights); another shelf and back, and „Dinge“ shows all its groups', n3 == 'Licht am Abend' and l0 == ['dinge', 'Licht'] and l1 == ['dinge', ''], json.dumps([n3, l0, l1], ensure_ascii=False))
+        # (v26-menue: it comes once the pictures of the library are there – on a slow runner after the first click of the part that follows, run 51338712303)
+        if 'neu' not in only and only: lib.until(pg, "document.getElementById('ggneu') && !document.getElementById('ggneu').hidden", 60)
         E("window.GGNEU && GGNEU.zu()"); settle(2)
 
         if teil('regale'):
