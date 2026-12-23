@@ -494,7 +494,8 @@ export const VSWASSER = (() => {
         } else if (k.art === 'filter') {
           if ((w.lTag || 0) > Z.filter)
             [Z.filter, Z.filterW, Z.filterId, Z.filterF] = [w.lTag, w.tisch ? 0 : w.W || 0, k.id, w];
-        } else if (k.art === 'boiler') Z.warm = { id: k.id, art: w.heizung || 'ofen', lTag: w.lTag || 80 };
+        } else if (k.art === 'boiler')
+          Z.warm = { id: k.id, art: w.heizung || 'ofen', lTag: w.lTag || 80, frei: !k.im && !k.heute && !k.gedacht };
         else if (k.art === 'dusche' && w.sonne) Z.sonne += w.l;
       }
       if (k.gewerk === 'waerme' && w.warmwasser) ofen = Math.max(ofen, w.warmwasser);
@@ -584,7 +585,8 @@ export const VSWASSER = (() => {
     // hot water: first what the sun has heated, then the boiler
     let heiss = 0;
     const offen = Math.max(0, R.warm * v - sonnig);
-    if (Z.warm && offen > 0) {
+    // (a boiler in the open stands empty in the frost months)
+    if (Z.warm && offen > 0 && !(frost && Z.warm.frei)) {
       const a = Z.warm.art,
         geht = a === 'elektro' ? x.stromDa : a === 'tauscher' ? (x.waerme && x.waerme.gedeckt > 0) || (x.waerme && x.waerme.warmwasser > 0) : x.da > 0; // prettier-ignore
       if (geht) {

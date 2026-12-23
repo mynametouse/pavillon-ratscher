@@ -361,9 +361,14 @@ export const GGVSORT = (() => {
     };
     function setze({ typ, o, wo }) {
       const w = N.wohnen,
-        H = wo === 'werkstatt' ? N.knoten.get('b:werkstatt') || w : w;
+        H =
+          wo === 'werkstatt'
+            ? N.knoten.get('b:werkstatt') || w
+            : wo === 'waschhaus' // natur-wasser: a toilet
+              ? N.knoten.get('b:washhouse') || w
+              : w;
       let q = null;
-      if (wo === 'haus' || wo === 'werkstatt') {
+      if (wo === 'haus' || wo === 'werkstatt' || wo === 'waschhaus') {
         q = imHaus(typ, o, H);
         // no room beside the furniture: another building that is dry – a store rather where tools stand, water rather in the washhouse
         const T = GBKAT.typ(typ),

@@ -148,3 +148,31 @@ body[data-ggvs="1"] #ggbib,body[data-ggvs="1"] .gg-griff-schnell{display:none!im
 #ggeig .gg-ws-l input{width:38px;box-sizing:border-box;margin-left:auto;padding:4px 6px;border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink);font:inherit;text-align:right}
 #ggeig .gg-ws-l small{width:32px;flex:none;color:var(--muted);font-size:10.5px}
 #ggeig .gg-ws-h{margin:4px 0;font:400 12px/1.4 var(--f-body)}
+/* natur-wasser: „Was darf es kosten?“ (gg/gg_wasser_budget.js) */
+#ggvs .gg-wb-k,#ggvs .gg-wb-w{display:flex;width:100%;align-items:baseline;justify-content:space-between;gap:8px;margin-top:8px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:transparent;color:var(--ink);font:500 13px/1.3 var(--f-body);text-align:left;cursor:pointer}
+#ggvs .gg-wb-k:hover,#ggvs .gg-wb-w:hover{background:var(--paper)}
+#ggvs .gg-wb-k small{color:var(--muted);font-weight:400}
+#ggvs .gg-wb-s{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+#ggvs .gg-wb-s button{display:flex;flex-direction:column;gap:1px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);font:500 13px/1.25 var(--f-body);text-align:left;cursor:pointer}
+#ggvs .gg-wb-s small{color:var(--muted);font-weight:400;font-size:12px}
+#ggvs .gg-wb-s .on{outline:2px solid var(--larch);outline-offset:-1px}
+#ggvs .gg-wb-r{display:flex;align-items:center;gap:10px;margin:4px 0 8px}
+#ggvs .gg-wb-r input[type=range]{flex:1;min-width:0;accent-color:#1c7ed6}
+#ggvs .gg-wb-r label{white-space:nowrap;font:500 13px/1 var(--f-body)}
+#ggvs .gg-wb-r input[type=text]{width:58px;box-sizing:border-box;padding:5px 6px;border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink);font:inherit;text-align:right}
+#ggvs .gg-wb-e p{margin:0 0 6px}
+#ggvs .gg-wb-l,#ggvs .gg-wb-f{list-style:none;margin:6px 0 8px;padding:0;font:400 12.5px/1.35 var(--f-body)}
+#ggvs .gg-wb-l li{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-top:1px solid var(--line)}
+#ggvs .gg-wb-l b{font-weight:500;white-space:nowrap}
+#ggvs .gg-wb-l .da{color:var(--muted)}
+#ggvs .gg-wb-n{display:flex;width:100%;gap:10px;align-items:baseline;margin-top:8px;padding:8px 10px;border:1px dashed var(--line);border-radius:9px;background:transparent;color:var(--ink);font:400 12.5px/1.35 var(--f-body);text-align:left;cursor:pointer}
+#ggvs .gg-wb-n:hover{background:var(--paper)}
+#ggvs .gg-wb-n b{white-space:nowrap}
+#ggvs .gg-wb-n small{display:block;color:var(--muted);font-size:11.5px}
+#ggvs .gg-wb-f li{display:flex;gap:8px;padding:5px 0;border-top:1px solid var(--line)}
+#ggvs .gg-wb-f b{display:block;font-weight:500}
+#ggvs .gg-wb-f span{color:var(--muted)}
+#ggvs .gg-wb-f span b{color:var(--ink)}
+#ggvs .gg-wb-p{flex:none;width:9px;height:9px;margin-top:4px;border-radius:50%;background:#2f8f5b}
+#ggvs .gg-wb-p.lv1{background:#e0a100}
+#ggvs .gg-wb-p.lv2{background:#c2352a}
