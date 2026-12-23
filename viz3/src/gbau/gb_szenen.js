@@ -270,6 +270,8 @@ export const GBSZENEN = (() => {
       return form('weg-frei', P, { belag, rand }, r2(b), false, Object.assign({ boden: true }, q));
     }
     const weg = (P, b, belag = 'kies', rand = 'weich', q = {}) => form('weg-frei', P, { belag, rand }, b, false, q);
+    // short grass where one walks and sits, however high the meadow stands around it (no place for it: nobody misses it)
+    const maehen = (x, y, wx, dy, dreh = r(-9, 9)) => platz(x, y, wx, dy, 'gras', 'weich', dreh, { leise: true });
     const beet = (P, pflanzung = 'stauden', rand = 'weich', q = {}) =>
       form('beet-frei', P, { pflanzung, rand }, 0, true, q);
     const wiese = (P, art = 'bunt', q = {}) => form('wiese-frei', P, { wiese: art }, 0, true, q);
@@ -354,6 +356,7 @@ export const GBSZENEN = (() => {
       form,
       rund,
       platz,
+      maehen,
       weg,
       beet,
       wiese,
@@ -561,7 +564,7 @@ export const GBSZENEN = (() => {
     T.forEach((t0, i) => {
       const raus = aus.has(t0) ? 'eng' : draussen(t0) ? 'grenze' : '';
       if (raus) {
-        weg.push(t0.name);
+        if (!t0.leise) weg.push(t0.name);
         if (t0.kern) kernWeg = raus;
         return;
       }
@@ -697,37 +700,44 @@ export const GBSZENEN = (() => {
       if (a != null) return { az: azZu(a), wort: WORT.bach };
     }
     if (s === 'wand') {
-      const w = wandBei(x, y, U, 6);
+      const w = wandBei(x, y, U, 6, Z.dock);
       if (w) return { az: azZu(w.aus), wort: WORT.wand };
     }
     const b = weiterBlick(x, y, U);
     return { az: azZu(b.a), wort: s === 'baum' ? WORT.baum : WORT.blick };
   }
-  // the nearest wall: its point, the heading away from it
-  function wandBei(x, y, U, weit) {
-    let best = null;
+  // the walls something may lean on: U.waende, those the garden knows as walls (a shelter on posts has none, a garage's door is none), else every
+  // side of every building; dock: only where a canopy takes hold (gbau/gb_anbau.js)
+  function kanten(U, dock) {
+    if (U.waende) return dock ? U.waende.filter(w => w.dock) : U.waende;
+    const L = [];
     for (const b of U.bauten || []) {
       const m = b.P.reduce((s, p) => [s[0] + p[0] / b.P.length, s[1] + p[1] / b.P.length], [0, 0]);
       for (let i = 0; i < b.P.length; i++) {
         const p = b.P[i],
           q = b.P[(i + 1) % b.P.length],
-          ux = q[0] - p[0],
-          uy = q[1] - p[1],
-          l = hypot(ux, uy);
-        if (l < 1.8) continue;
-        const t = max(0.15, min(0.85, ((x - p[0]) * ux + (y - p[1]) * uy) / (l * l))),
-          f = [p[0] + ux * t, p[1] + uy * t],
-          d = hypot(x - f[0], y - f[1]);
-        let nx = uy / l,
-          ny = -ux / l;
-        if ((f[0] - m[0]) * nx + (f[1] - m[1]) * ny < 0) {
-          nx = -nx;
-          ny = -ny;
-        }
-        // (the pointer stands before this wall, not behind the house)
-        if ((x - f[0]) * nx + (y - f[1]) * ny < -0.3) continue;
-        if (d < weit && (!best || d < best.d)) best = { d, f, aus: n360((atan2(nx, ny) * 180) / PI), b, l };
+          l = hypot(q[0] - p[0], q[1] - p[1]) || 1;
+        let n = [(q[1] - p[1]) / l, -(q[0] - p[0]) / l];
+        if ((p[0] - m[0]) * n[0] + (p[1] - m[1]) * n[1] < 0) n = [-n[0], -n[1]];
+        L.push({ p, q, n, bau: b, dock: true });
       }
+    }
+    return L;
+  }
+  // the nearest wall: its point, the heading away from it
+  function wandBei(x, y, U, weit, dock) {
+    let best = null;
+    for (const { p, q, n, bau } of kanten(U, dock)) {
+      const ux = q[0] - p[0],
+        uy = q[1] - p[1],
+        l = hypot(ux, uy);
+      if (l < 1.8) continue;
+      const t = max(0.15, min(0.85, ((x - p[0]) * ux + (y - p[1]) * uy) / (l * l))),
+        f = [p[0] + ux * t, p[1] + uy * t],
+        d = hypot(x - f[0], y - f[1]);
+      // (the pointer stands before this wall, not behind the house)
+      if ((x - f[0]) * n[0] + (y - f[1]) * n[1] < -0.3) continue;
+      if (d < weit && (!best || d < best.d)) best = { d, f, aus: n360((atan2(n[0], n[1]) * 180) / PI), b: bau, l };
     }
     return best;
   }
@@ -744,7 +754,7 @@ export const GBSZENEN = (() => {
       if (b) return { x: b.t.x, y: b.t.y, fang: 'baum', baum: b.t };
     }
     if (Z.sucht === 'wand') {
-      const w = wandBei(x, y, U, 4.5);
+      const w = wandBei(x, y, U, 4.5, Z.dock);
       if (w) {
         const t = (L && L.tief) || Z.tief || 1.6;
         return {
@@ -802,7 +812,7 @@ export const GBSZENEN = (() => {
       for (const b of U.bauten || []) {
         if (inP([x, y], b.P)) return;
         const d = randD([x, y], b.P);
-        if (b !== (fest && fest.bau)) eng = min(eng, d);
+        if (!(fest && fest.bau && fest.bau.key === b.key)) eng = min(eng, d);
       }
       if (!fest && eng < R * 0.85 * knapp) return;
       const bd = U.bach ? U.bach(x, y) : 99;
@@ -820,6 +830,9 @@ export const GBSZENEN = (() => {
       const fall = U.boden ? gefaelle({ x, y }, R * 0.7, U) : 0;
       p -= fall * 5;
       if (so) p += 2.6 * (1 - schattig(x, y, so.az, so.el, U));
+      // (a warm corner wants a wall that faces the sun)
+      if (Z.wandHin != null && fest && fest.n)
+        p += 3 * cos(atan2(fest.n[0], fest.n[1]) - rad(wahrZuPlan(U, Z.wandHin)));
       // cosy: something at one's back within 4 to 9 m, not in the middle of nowhere; quiet corners away from a house's fire
       const wand = eng < 9 ? 1 - abs(eng - R - 1.5) / 8 : 0;
       p += (Z.nah ?? 1) * max(0, wand);
@@ -832,29 +845,37 @@ export const GBSZENEN = (() => {
     if (Z.sucht === 'baum')
       for (const t of U.baeume || []) (t.h || 5) > 3 && (t.h || 5) < 13 && pruefP(t.x, t.y, { baum: t });
     else if (Z.sucht === 'wand')
-      for (const b of U.bauten || []) {
-        if (b.key === 'pavillon' || b.key === 'greenhouse') continue;
-        for (let i = 0; i < b.P.length; i++) {
-          const p = b.P[i],
-            q = b.P[(i + 1) % b.P.length];
-          const m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2],
-            w = wandBei(m[0] + 0.01, m[1] + 0.01, { bauten: [b] }, 4);
-          if (!w || w.l < 2.4) continue;
-          const t = Z.tief || 1.6;
-          pruefP(w.f[0] + sin(rad(w.aus)) * t, w.f[1] + cos(rad(w.aus)) * t, { bau: b });
-        }
+      for (const { p, q, n, bau } of kanten(U, Z.dock)) {
+        if (bau.key === 'pavillon' || bau.key === 'greenhouse') continue;
+        const l = hypot(q[0] - p[0], q[1] - p[1]),
+          t = Z.tief || 1.6;
+        if (l < 2.4) continue;
+        for (const s of l > 7 ? [0.5, 0.25, 0.75] : [0.5])
+          pruefP(p[0] + (q[0] - p[0]) * s + n[0] * t, p[1] + (q[1] - p[1]) * s + n[1] * t, { bau, n });
       }
     const raster = () => {
       for (let x = K[0]; x <= K[1]; x += 1) for (let y = K[2]; y <= K[3]; y += 1) pruefP(x, y);
     };
-    if (!out.length) raster();
+    const fern = out.length > 0; // (candidates at trees or walls)
+    if (!fern) raster();
     const best = [];
+    // (first a place where nothing has to be left out, then one where a trifle is missing, then one that is narrower than the corner is long)
+    let knappst = 0;
     waehle(out);
     if (!best.length) {
+      const enger = out.slice();
       knapp = 0.55;
       out.length = 0;
-      raster();
+      if (!fern) raster();
       waehle(out);
+      knappst = 1;
+      if (!best.length) waehle(enger);
+      if (!best.length) waehle(out);
+      // (no tree, no wall that would do: somewhere on free ground)
+      if (!best.length && fern) {
+        raster();
+        waehle(out);
+      }
     }
     return best;
     // the best that really hold the whole corner, not two of them side by side
@@ -866,7 +887,7 @@ export const GBSZENEN = (() => {
         const a = anker(id, q.x, q.y, U),
           w = a.az != null ? { az: a.az, wort: WORT.wand } : richtung(id, a.x, a.y, U),
           r = setze(L, { x: a.x, y: a.y, az: w.az }, U, a.baum ? { baum: a.baum } : null);
-        if (r.lv > (best.length ? 0 : 1)) continue;
+        if (r.lv > (best.length ? 0 : knappst)) continue;
         best.push({
           x: r2(a.x),
           y: r2(a.y),

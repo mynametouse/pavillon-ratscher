@@ -15,7 +15,7 @@ import { GBREGELN } from '../../src/gbau/gb_regeln.js';
 
 const K = { THREE, RoundedBoxGeometry },
   LICHT = new Set(['lohe', 'schein']), // drawn only while it burns
-  VIEL = { 'sz-kraeuterspirale': 12800, 'sz-lichterbaum': 7200, 'sz-tipi': 4700 }; // one of each in a garden, seen from close by
+  VIEL = { 'sz-kraeuterspirale': 12800, 'sz-lichterbaum': 7200, 'sz-tipi': 5300 }; // one of each in a garden, seen from close by
 
 test('the things: named, priced, with words to find them by, no mistake in their data', () => {
   assert.ok(S.DINGE.length >= 25, 'things: ' + S.DINGE.length);

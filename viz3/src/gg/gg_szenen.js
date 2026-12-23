@@ -17,6 +17,7 @@ import { P } from '../game/walkable.js';
 import { applyCam } from '../game/camera.js';
 import { cv } from '../game/input.js';
 import { PLAN } from '../pavilion/plan.js';
+import { GARAGE } from '../garden/garage.js';
 import { PLAY } from '../game/play.js';
 import { HUD } from '../game/hud.js';
 import { CLOCK } from '../time/clock.js';
@@ -31,6 +32,7 @@ import { GBBAU } from '../gbau/gb_bau.js';
 import { GBREGELN } from '../gbau/gb_regeln.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBAU } from '../gbau/gb_modus.js';
+import { GBANBAU } from '../gbau/gb_anbau.js';
 import { GBSZENEN } from '../gbau/gb_szenen.js';
 import { GGGRIFFREIN as RN } from './gg_griff_rein.js';
 import { GGGEIST } from './gg_geist.js';
@@ -76,6 +78,43 @@ export const GGSZENEN = (() => {
   const BAUM = { apple: 'dem Apfelbaum', cherry: 'der Kirsche', alder: 'der Erle', willow: 'der Weide' };
   let UK = '',
     UM = null;
+  // what really stands there: today (construction phase 0) it is the old tin garage on the slab – the big pavilion is only an idea one may add
+  // (Falko, 23.12.2026), so no corner may count on it, lean on it or be described by it. While its foundation is dug nothing stands there.
+  function heutig(b) {
+    const ph = window.PHASE | 0,
+      e = { key: b.key, name: b.name, gen: b.gen, h: b.h, P: b.foot };
+    if (b.key !== 'pavillon' || ph >= 5) return e;
+    // (a draft took the garage away or moved it: then it is not on the slab)
+    if (ph > 0 || GARAGE.stand) return null;
+    return { key: 'garage', name: 'Garage', gen: 'der Garage', h: 2.4, P: b.platte || b.foot, alt: true };
+  }
+  // the walls something may lean on: the measured ones of the houses (gbau/gb_passung.js – a shelter on posts has none; planned houses too), where a canopy
+  // takes hold, and the three closed sides of the old garage
+  function waende(bauten) {
+    const L = [];
+    try {
+      for (const h of GBANBAU.hosts(GBAU.state.items, null, GBAU.built)) {
+        if (h.key === 'pavillon' && (window.PHASE | 0) < 5) continue;
+        const bau = bauten.find(b => b.key === h.key) || { key: h.key, name: h.name, gen: '', P: h.P };
+        for (const w of h.W || []) L.push({ p: w.a, q: w.b, n: w.n, bau, dock: true });
+      }
+    } catch (e) {
+      console.warn('GGSZENEN', e);
+    }
+    const alt = bauten.find(b => b.alt);
+    if (alt) {
+      const m = alt.P.reduce((s, p) => [s[0] + p[0] / 4, s[1] + p[1] / 4], [0, 0]),
+        tor = GARAGE.GAR.alt.axes().ay;
+      alt.P.forEach((p, i) => {
+        const q = alt.P[(i + 1) % alt.P.length],
+          l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+        let n = [(q[1] - p[1]) / l, -(q[0] - p[0]) / l];
+        if ((p[0] - m[0]) * n[0] + (p[1] - m[1]) * n[1] < 0) n = [-n[0], -n[1]];
+        if (n[0] * tor[0] + n[1] * tor[1] < 0.6) L.push({ p, q, n, bau: alt, dock: false });
+      });
+    }
+    return L;
+  }
   function umfeld() {
     const s = GPLAN.site ? GPLAN.site() : null;
     if (!s) return {};
@@ -123,12 +162,13 @@ export const GGSZENEN = (() => {
             baeume.push({ x: e.x, y: e.y, R: q.w / 2, h: q.h, r: 0.18, name: 'dem ' + e.p.name, plan: true });
           }
     } catch (e) {}
+    const bauten = s.buildings.map(heutig).filter(Boolean);
     UM = {
       s,
       U: {
         grenze: s.boundary,
-        // (the pavilion counts only once it stands: its place in phase 0 is the old garage's)
-        bauten: s.buildings.map(b => ({ key: b.key, name: b.name, gen: b.gen, h: b.h, P: b.foot })),
+        bauten,
+        waende: waende(bauten),
         baeume,
         dinge,
         geplant,

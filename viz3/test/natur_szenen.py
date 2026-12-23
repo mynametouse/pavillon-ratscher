@@ -71,7 +71,11 @@ with lib.browser() as b:
     # ---------------- with the mouse: shelf, card, preview, click, one undo ----------------
     def maus():
         ansicht('vogel'); E("GG.bibliothek.zeige('ecken'); 0"); steps(4)
-        lib.until(pg, f"document.querySelectorAll('#ggbib .gg-card').length >= {len(ALLE) + 6}", 12); n = J("[...document.querySelectorAll('#ggbib .gg-card')].length"); ck('the shelf shows every corner and the groups of before', n >= len(ALLE) + 6, n)
+        # (the page draws its shelf on an animation frame; GitHub's browser gives one only when a picture is taken)
+        lib.page_shot(pg, OUT, 'ui_regal')
+        R = J("(() => { const L = GG.regale.find(r => r.id === 'ecken').eintraege(); return { n: L.length, gruppen: [...new Set(L.map(e => e.gruppe))], namen: L.map(e => e.name) }; })()")
+        ck('the shelf holds every corner in its groups, and the larger layouts of before', R['n'] >= len(ALLE) + 6 and len(R['gruppen']) == 6 and all(n in R['namen'] for n in J('GBSZENEN.LISTE.map(z => z.name)')), json.dumps(R['gruppen'], ensure_ascii=False))
+        n = J("[...document.querySelectorAll('#ggbib .gg-card')].length"); print('      cards drawn', n, J('GG.bibliothek.regalId'), flush=True)
         ck('every corner has a sentence, a price and a picture or a drawing', E("GGSZENEN.karten().every(e => e.text.length > 30 && e.zeile.length > 10 && e.bild.length > 40)"))
         k0 = J('NSZ.zahl()')
         E("(() => { const c = [...document.querySelectorAll('#ggbib .gg-card')].find(c => c.textContent.includes('Kerzentisch')); c.scrollIntoView({ block: 'center' }); c.click(); })(); 0"); steps(4)
@@ -124,6 +128,10 @@ with lib.browser() as b:
                 leer()
         for k, v in R.items(): print('     ', k, json.dumps(v, ensure_ascii=False), flush=True)
         ck('every corner finds its place on this plot, in three sizes, the adviser silent', not schlecht, json.dumps(schlecht, ensure_ascii=False)[:1500])
+        # (Falko, 23.12.2026: the big pavilion is only an idea to add – the garden of today with its garage is where everything starts)
+        U = J("(() => { const U = GGSZENEN.umfeld(); return { b: U.bauten.map(b => b.key), w: [...new Set(U.waende.map(w => w.bau.key))] }; })()")
+        ck('today: the garage stands where the pavilion would, and no place is described by it', 'garage' in U['b'] and 'pavillon' not in U['b'] and not [k for k, v in R.items() if 'Pavillon' in v[4]], json.dumps(U))
+        an = [v[4] for k, v in R.items() if k[:-1] in ('regenplatz', 'sueden', 'werkbank')]; ck('what wants a wall stands at one', all(a.startswith('an der Wand') for a in an), json.dumps(an, ensure_ascii=False))
 
     def bilder(L):
         # where one comes near (_tag, _abend), close to it (_nah, _nacht), from above (_oben); what the corner costs: the same picture with and without it
@@ -153,10 +161,10 @@ with lib.browser() as b:
                 q = J(f"NSZ.setz('{i}', 1, 0)")
                 if not q or not q['n']: ck(f'{i} is set', False, json.dumps(q, ensure_ascii=False)); continue
                 warte(q['ids']); steps(20)
-                r = min(q['r'], 4.6); v = f"NSZ.blick({json.dumps({k: q[k] for k in ('x', 'y', 'az')})}, 30, {r * 1.12 + 1.9}, {r * 0.5 + 1.35}, 0.35, 44); 0"; E(v); steps(3); E(v); E('GAME.shot()')
-                u = E("(() => { const c = document.querySelector('#stage canvas'), k = document.createElement('canvas'), W = c.width, H = Math.round(W * 0.6); k.width = 480; k.height = 288; const g = k.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, (c.height - H) / 2, W, H, 0, 0, 480, 288); let q = 0.86, u; do { u = k.toDataURL('image/jpeg', q); q -= 0.04; } while ((u.length - 23) * 0.75 > 36000 && q > 0.45); return u; })()")
+                r = min(q['r'], 4.6); v = f"NSZ.blick({json.dumps({k: q[k] for k in ('x', 'y', 'az')})}, 30, {r * 1.12 + 1.9}, {r * 0.5 + 1.35}, 0.35, 44); 0"; E(v); steps(3); E(v)
+                u = E("(() => { GAME.shot(); const c = document.querySelector('#stage canvas'), k = document.createElement('canvas'), W = c.width, H = Math.round(W * 0.6); k.width = 480; k.height = 288; const g = k.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, (c.height - H) / 2, W, H, 0, 0, 480, 288); let q = 0.86, u; do { u = k.toDataURL('image/jpeg', q); q -= 0.04; } while ((u.length - 23) * 0.75 > 36000 && q > 0.45); return u; })()")
                 d = base64.b64decode(u.split(',')[1]); open(os.path.join(ziel, f"{i}-{'abend' if nacht else 'tag'}.jpg"), 'wb').write(d); gr.append(len(d)); print('card', i, nacht, len(d), round(time.time() - T0), 's', flush=True); leer()
-        ck('two pictures for every card, at most 38 kB', len(gr) == 2 * len(L) and max(gr) <= 38000, json.dumps(gr))
+        ck('two pictures for every card, none blank, at most 38 kB', len(gr) == 2 * len(L) and max(gr) <= 38000 and min(gr) >= 7000, json.dumps(gr))
 
     try:
         if WAS == 'bilder': teil('bilder', lambda: bilder([i for i in ALLE if not NUR or i in NUR]))

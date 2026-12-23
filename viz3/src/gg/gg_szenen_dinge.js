@@ -48,10 +48,12 @@ export const GGSZDINGE = (() => {
     {
       id: 'sz-tipi',
       name: 'Tipi für Kinder',
-      text: 'Haselstangen, festes Leinen, drinnen Kissen und ein Teddy – aufgestellt in einer halben Stunde.',
+      text: 'Haselstangen, festes Leinen, drinnen Kissen und ein Teddy – und am Abend leuchtet es von innen.',
       kat: 'draussen',
       bau: 'sztipi',
       passt: [D],
+      daemmer: true,
+      nutzen: [{ art: 'licht', at: [0, 0, 0.95], farbe: 0xffb868, weite: 3.4, staerke: 0.9 }],
       such: 'Zelt Kinder Spielen Wigwam Höhle',
       preis: 85,
     },
@@ -464,6 +466,22 @@ export const GGSZDINGE = (() => {
         const a = an(i, 0.4);
         K.ring('sz_rost', [a[0] + s * 0.02, a[1] + 0.02, a[2]], 0.035, 0.006, 'z', { seg: 10, rad: 5, s: [1.6, 1] });
       }
+      // a string of small lights down both poles of the door, a warm lamp under the top: at dusk the tent glows
+      for (const [i, s] of [
+        [0, 1],
+        [5, -1],
+      ]) {
+        const L = [];
+        for (let j = 0; j <= 8; j++) {
+          const p = an(i, 0.86 - j * 0.093),
+            q = [p[0] + s * 0.012 * (j % 2 ? 1 : -0.4), p[1] + 0.03, p[2] - 0.012 * (j % 2)];
+          L.push(q);
+          K.kugel('sz_licht', q, 0.0095, { gl: true, seg: [5, 3], s: [1, 1, 1.35] });
+          if (K.hof) K.hof(q, 0.17, { stumm: true });
+        }
+        K.rohr('kordel', L, 0.0019, { seg: 16, rad: 4 });
+      }
+      if (K.lampe) K.lampe([0, -0.12, 0.95], { cd: 9, weite: 3.4, gr: 0.3, farbe: 0xffb868 });
       // inside: the mat, cushions, the bear
       K.dreh(
         'flicken',
@@ -2174,7 +2192,7 @@ export const GGSZDINGE = (() => {
         K.kugel('sz_licht', p, 0.0092, { gl: true, seg: [5, 3], s: [1, 1, 1.3] });
         if (K.hof) K.hof(p, 0.15, { stumm: true });
       }
-      if (K.lampe) K.lampe([0, 0.1, 0.75], 9, { weite: 4.5, gr: 0.35, farbe: 0xffbe6c });
+      if (K.lampe) K.lampe([0, 0.1, 0.75], { cd: 7, weite: 4.5, gr: 0.35, farbe: 0xffbe6c });
       K.blatt('strohhalm', 'strahl', [
         [0.01, 0.01, z0 + h + 0.05, 0, 90, 0.075, 0],
         [0.01, 0.008, z0 + h + 0.05, 180, 90, 0.075, 22],

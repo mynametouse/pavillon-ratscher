@@ -243,6 +243,44 @@ test('it is laid out and fitted in fast enough to follow the pointer', () => {
   assert.ok(ms < 25, ms.toFixed(1) + ' ms');
 });
 
+test('it leans only on what is a wall: a canopy where it can be fixed, a warm corner on the sunny side', () => {
+  // a house of 6 × 5 m in the open: its north and south wall can carry a canopy, the others not
+  const P = [
+      [-3, -2.5],
+      [3, -2.5],
+      [3, 2.5],
+      [-3, 2.5],
+    ],
+    haus = { key: 'haus', name: 'Haus', gen: 'des Hauses', h: 3, P },
+    n = [
+      [0, -1],
+      [1, 0],
+      [0, 1],
+      [-1, 0],
+    ],
+    W = P.map((p, i) => ({ p, q: P[(i + 1) % 4], n: n[i], bau: haus, dock: i % 2 === 0 })),
+    g = 30,
+    U2 = {
+      grenze: [
+        [-g, -g],
+        [g, -g],
+        [g, g],
+        [-g, g],
+      ],
+      bauten: [haus],
+      waende: W,
+      nord: 0,
+    };
+  // in front of the east wall: a bench finds it, a canopy does not
+  assert.ok(Math.abs(G.wandBei(4, 0, U2, 3).aus - 90) < 0.1);
+  assert.equal(G.wandBei(4, 0, U2, 1.2, true), null);
+  for (const q of G.plaetze('regenplatz', U2, 2)) assert.ok(Math.abs(Math.cos((G.blickVon(q.az) * Math.PI) / 180)) > 0.99, 'canopy at ' + G.blickVon(q.az));
+  const s = G.plaetze('sueden', U2, 1)[0];
+  assert.ok(s && Math.abs(G.blickVon(s.az) - 180) < 0.1 && s.text.startsWith('an der Wand des Hauses'), JSON.stringify(s));
+  // a shelter without walls is none
+  assert.ok(!G.plaetze('werkbank', Object.assign({}, U2, { waende: [] }), 1).some(q => q.text.startsWith('an der Wand')));
+});
+
 test('a corner at a wall brings lamps for the wall, and they are in its price', () => {
   for (const Z of G.LISTE) {
     const L = G.baue(Z.id, { g: 1, k: 0 });

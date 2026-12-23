@@ -880,12 +880,17 @@ export const GBWEG = (() => {
       B.bare = false;
       B.klasse = 1;
       B.rang = 1;
-      belag(K, F.band(L, Math.max(0.16, b * 0.3), { natur: 1, k: k + 3, kappe: 0.8 }).P, 'erde', {
-        k,
-        lose: 0.4,
-        gras: 0.6,
-        hoch: 0.012,
-      });
+      // natur-szenen: as wide as a room it is a mown place, not a path – no trodden line through its middle, a few taller blades
+      if (b >= 1.8) {
+        B.name = 'Gemähter Platz';
+        fugengras(K, L, b * 0.9, k);
+      } else
+        belag(K, F.band(L, Math.max(0.16, b * 0.3), { natur: 1, k: k + 3, kappe: 0.8 }).P, 'erde', {
+          k,
+          lose: 0.4,
+          gras: 0.6,
+          hoch: 0.012,
+        });
       K.fl('Garten', 'Mähen: alle zwei Wochen, 5 cm hoch', r1(A), 'm²');
     } else if (art === 'tritt') {
       const R = tritte(K, L, { b, k });
