@@ -31,7 +31,7 @@ export const MODGROSS = (() => {
     S.teil('Gestell');
     // column, the two round cases for the wheels
     const xl = xm - R - 0.045;
-    S.kasten(st, xl, xs - 0.0, y0, y1 - 0.03, 0.05, H - R * 0.6, { k: 0.014 });
+    S.kasten(st, xl + 0.002, xs, y0 + 0.002, y1 - 0.03, 0.05, H - R * 0.6, { k: 0.014 });
     const kreis = (zc, unten) => {
       const P = [],
         r = R + 0.045;
@@ -109,7 +109,7 @@ export const MODGROSS = (() => {
     S.teil('Motor');
     S.motor([xm + 0.02, y0 - 0.27, zu], 'y', 0.07 + B.kw * 0.014, 0.25, { st, welle: 0.02 });
     S.teil('Schalter');
-    S.in({ t: [xl + 0.09, y1 - 0.03, 1.3] }, () => {
+    S.in({ t: [xl + 0.09, y1 - 0.0285, 1.3] }, () => {
       S.schalter([0, 0.05, 0]);
       S.notaus([0, 0.046, 0.11]);
     });
@@ -205,7 +205,7 @@ export const MODGROSS = (() => {
     // the bridge over the knives, held by its arm in front: only what is planed is free
     S.teil('Messerschutz');
     S.kasten('alu', -0.05, 0.05, ya + 0.12, yv + 0.13, z + 0.036, z + 0.05, { k: 0.004, lang: 'y' });
-    S.kasten('kunstrot', -0.052, 0.052, ya + 0.12, ya + 0.15, z + 0.034, z + 0.052, { k: 0.003 });
+    S.kasten('kunstrot', -0.052, 0.052, ya + 0.118, ya + 0.15, z + 0.034, z + 0.052, { k: 0.003 });
     S.kasten('schwarz', -0.03, 0.03, yv + 0.03, yv + 0.075, z - 0.07, z + 0.036, { k: 0.005 });
     S.knauf([0, yv + 0.075, z - 0.02], 'y', 0.018);
     // wood on its way: a strip half over the knives, two planed ones on the table behind

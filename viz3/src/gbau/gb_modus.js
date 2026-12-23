@@ -479,9 +479,12 @@ export const GBAU = (() => {
         );
     }
   }
-  // v25-maschinen: under a roof a machine drops its chips on the floor; on the lawn there are none
+  // v25-maschinen: under a roof (o.spaene) a machine drops its chips on the floor, on the lawn there are none; the duct's floor is level there
   function spaene() {
-    const M = ST.items.filter(it => (GBKAT.typ(it.typ) || {}).masch);
+    const M = ST.items.filter(it => {
+      const T = GBKAT.typ(it.typ) || {};
+      return T.masch || T.aufBoden;
+    });
     if (!M.length) return;
     const H = ST.items.filter(it => ['haus', 'offen'].includes((GBKAT.typ(it.typ) || {}).kind)),
       heute = GPLAN.site ? GPLAN.site().buildings : [];

@@ -120,10 +120,12 @@ export const MODSTOFF = (() => {
       m = new THREE.MeshStandardMaterial({ color: 0xffffff, map, vertexColors: true, roughness: 0.5, metalness: 0 });
       m.onBeforeCompile = sh => {
         sh.uniforms.uMW = { value: d };
-        // thin plates one behind the other: looked up a little farther out in the sun's shadow map, else large sheets show its pattern
+        // upright sheets the sun only brushes: looked up a little farther out in its shadow map, else they show its pattern (what lies level is left alone)
         sh.vertexShader = sh.vertexShader.replace(
           '#include <shadowmap_vertex>',
-          THREE.ShaderChunk.shadowmap_vertex.split('.shadowNormalBias').join('.shadowNormalBias * 2.4')
+          THREE.ShaderChunk.shadowmap_vertex
+            .split('.shadowNormalBias')
+            .join('.shadowNormalBias * ( 1.0 + 1.4 * ( 1.0 - abs( shadowWorldNormal.y ) ) )')
         );
         sh.fragmentShader =
           'uniform sampler2D uMW;\n' +
@@ -141,7 +143,7 @@ export const MODSTOFF = (() => {
               '#include <emissivemap_fragment>\n    totalEmissiveRadiance += mwC * mwE * 1.6;'
             );
       };
-      m.customProgramCacheKey = () => 'mw3';
+      m.customProgramCacheKey = () => 'mw4';
       patchSV(m);
     }
     m.name = k;

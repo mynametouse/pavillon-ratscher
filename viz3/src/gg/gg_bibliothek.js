@@ -118,6 +118,7 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
     bild: bild('bau', T.id) || GBAU.pic(T),
     zeile: `${de(T.def.w)} × ${de(T.def.d)} m · ${eur(preis(T.id))}`,
     text: T.text,
+    such: T.such, // v25-maschinen: other words for it
   });
   const typen = (gruppen, mitKopf) => {
     const out = [];
