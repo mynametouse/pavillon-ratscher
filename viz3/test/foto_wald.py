@@ -41,7 +41,7 @@ window.__FW = {
     return { calls, tris, per }; },
   // the samplers of the vegetation's programs, vertex and fragment stage
   samplers() { const R = GAME.R, gl = R.getContext(), ST = new Set([gl.SAMPLER_2D, gl.SAMPLER_CUBE, gl.SAMPLER_3D, gl.SAMPLER_2D_ARRAY, gl.SAMPLER_2D_SHADOW, gl.SAMPLER_CUBE_SHADOW, gl.SAMPLER_2D_ARRAY_SHADOW]), out = {};
-    for (const p of R.info.programs || []) { const m = /bwhalm-\w+|bwblume/.exec(p.cacheKey || ''); if (!m || !p.program) continue;
+    for (const p of R.info.programs || []) { const m = /bwhalm|bwblume/.exec(p.cacheKey || ''); if (!m || !p.program) continue;
       const vs = (gl.getShaderSource(p.vertexShader) || '').replace(/\/\/.*$/gm, ''), fs = (gl.getShaderSource(p.fragmentShader) || '').replace(/\/\/.*$/gm, ''); let v = 0, f = 0;
       for (let i = 0; i < gl.getProgramParameter(p.program, gl.ACTIVE_UNIFORMS); i++) { const u = gl.getActiveUniform(p.program, i); if (!u || !ST.has(u.type)) continue;
         const re = new RegExp('\\b' + u.name.replace(/\[.*$/, '') + '\\b'), inV = re.test(vs); if (inV) v += u.size; if (re.test(fs) || !inV) f += u.size; }
@@ -118,10 +118,13 @@ with lib.browser() as b:
         if 'kosten' in WANT:
             view(-440, -650, 350, 2, n=8)
             c = J("__FW.cost()"); h = J("BWHALM.stats()"); print('cost', json.dumps(c), json.dumps(h['rings']), flush=True)
-            ck('one draw call per ring (three of blades, two of plants)', len(c['per']) == 5 and all(v[0] == 1 for v in c['per'].values()), c['per'])
+            # (since v25-blick a fourth ring of blades, `rasen`: the turf of short leaves at one's feet instead of a picture)
+            ck('one draw call per ring (each ring of blades, two of plants)', len(h['rings']) == 4 and len(c['per']) == len(h['rings']) + 2 and all(v[0] == 1 for v in c['per'].values()), c['per'])
             ck("the rings' triangles within the tier's budget (≤ 600 000)", h['tris'] <= 600000 and sum(v[1] for v in c['per'].values()) <= 650000, {'blades': h['tris'], 'drawn': sum(v[1] for v in c['per'].values())})
             sm = J("__FW.samplers()")
-            ck("the vegetation's programs: at most 6 textures in the vertex shader, 8 in the fragment shader", len(sm) == 4 and all(v <= 6 and f <= 8 for v, f in sm.values()), sm)
+            # (since v25-blick one program for all rings of blades. The plants read three maps more per vertex than at first, all wanted: the wood's canopy
+            # (their light), the worn paths and the garden's ground – they step back where one walks. WebGL 2 promises 16 in either stage)
+            ck("the vegetation's programs: one for the blades, one for the plants, at most 9 textures in the vertex shader, 8 in the fragment shader", sorted(sm) == ['bwblume', 'bwhalm'] and all(v <= 9 and f <= 8 for v, f in sm.values()), sm)
         ok, gl = lib.check_gl(pg)
         ck('no program over 16 textures, none broken', ok, json.dumps({k: gl[k] for k in ('programs', 'maxFrag', 'maxVert', 'bad', 'broken')})[:300])
         s = J("BEWUCHS.state().err")

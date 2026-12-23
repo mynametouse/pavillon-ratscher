@@ -83,8 +83,17 @@ with lib.browser() as b:
 
     def vergleich(key):
         """three shots: without, without again (the frame's own noise), with – the counts and the comparison"""
-        a = J(f"BS.pass(false, 'a')")
-        a2 = J(f"BS.pass(false, 'a2')")
+        # (compared is a garden at rest: a finished one comes up in steps since V26 – things rise, plants follow –, and what still moves is another map each
+        # time. Without the change the map drawn twice must be the same texel for texel; it is waited for, half a minute at most)
+        for versuch in range(12):
+            a = J(f"BS.pass(false, 'a')")
+            a2 = J(f"BS.pass(false, 'a2')")
+            kr = J("BS.mapdiff('a', 'a2')")
+            if kr and kr['diff'] == 0:
+                break
+            print('note still moving', key, versuch, json.dumps(kr), flush=True)
+            steps(10)
+            time.sleep(1.5)
         m = J(f"BS.pass(true, 'm')")
         save(key + '_ohne', a['jpg'])
         save(key + '_mit', m['jpg'])
@@ -130,6 +139,7 @@ with lib.browser() as b:
                 J("GGIDEEN.zeige(GGIDEEN.idee)")
                 steps(12)
                 time.sleep(0.8)
+                lib.until(pg, "!(window.GB3D && GB3D.steigt && GB3D.steigt())", 60)
                 steps(6)
                 res['idee'] = [th[0], len(idee['items']), len(idee['pflanzen'])]
                 print('idee', json.dumps(res['idee']), flush=True)

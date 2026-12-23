@@ -53,7 +53,9 @@ with lib.browser() as b:
     steps(1)
     X("""window.TS = {
       look(x, y, az, d, h, pitch) { const a = az * Math.PI / 180, cx = x - Math.sin(a) * d, cy = y - Math.cos(a) * d; GAME.setView3(false); GAME.view(cx, cy, KERN.ground(cx, cy) + (h || 1.7), az, pitch ?? -6) },
-      calls() { const R = GAME.R, I = [0, 0], rbd = R.renderBufferDirect; R.renderBufferDirect = function (camera, scene, geometry, material, object, group) { if (scene) { I[0]++; I[1] += (object.isInstancedMesh ? object.count : 1) * ((geometry.index ? geometry.index.count : geometry.attributes.position.count) / 3) } return rbd.call(this, camera, scene, geometry, material, object, group) }; try { GAME.film(0, true) } finally { R.renderBufferDirect = rbd } return I },
+      // (counted as three.js draws: a mesh whose drawRange is a part of its geometry, a material's group – the tufts at one's feet are made for 90,000 triangles
+      // and draw three far from the garden; the dearest by name)
+      calls() { const R = GAME.R, I = [0, 0, []], L = new Map(), rbd = R.renderBufferDirect; R.renderBufferDirect = function (camera, scene, geometry, material, object, group) { if (scene) { const n = geometry.index ? geometry.index.count : geometry.attributes.position ? geometry.attributes.position.count : 0, d = geometry.drawRange, von = Math.max(0, d.start, group ? group.start : 0), bis = Math.min(n, d.start + d.count, group ? group.start + group.count : Infinity), t = object.isMesh ? Math.round(Math.max(0, bis - von) / 3) * (object.isInstancedMesh ? object.count : 1) : 0, k = (object.name || (object.parent || {}).name || '-') + ' · ' + (material.name || material.type); I[0]++; I[1] += t; const q = L.get(k) || [0, 0]; q[0] += t; q[1]++; L.set(k, q) } return rbd.call(this, camera, scene, geometry, material, object, group) }; try { GAME.film(0, true) } finally { R.renderBufferDirect = rbd } I[2] = [...L].sort((a, b) => b[1][0] - a[1][0]).slice(0, 16).map(([k, q]) => [k, q[0], q[1]]); return I },
       progs() { return (GAME.R.info.programs || []).length },
     }; 0""")
     ck('the zone is not built before one gets there', J("GLZONE.state().an") is False and J("GLZONE.state().meshes") == 0, str(J("GLZONE.state()")))
@@ -93,8 +95,10 @@ with lib.browser() as b:
             for _ in range(5): steps(0.3); time.sleep(0.6)
             pic('01_kolonnenweg_tag')
             calls = J("TS.calls()")
-            print('zone: calls, triangles', calls, 'programs', J("TS.progs()"), flush=True)
-            ck('draw calls on the Kolonnenweg within reason (< 1.6 x the garden, < 900)', calls[0] < max(900, base_calls[0] * 1.6), f'{calls} garden {base_calls}')
+            print('zone: calls, triangles', calls[:2], 'programs', J("TS.progs()"), flush=True)
+            for q in calls[2]:
+                print('   ', q[1], 'triangles in', q[2], 'calls:', q[0], flush=True)
+            ck('draw calls on the Kolonnenweg within reason (< 1.6 x the garden, < 900)', calls[0] < max(900, base_calls[0] * 1.6), f'{calls[:2]} garden {base_calls[:2]}')
             ck('triangles on the Kolonnenweg within reason (< 1.5 x the garden)', calls[1] < base_calls[1] * 1.5, f'{calls[1]} garden {base_calls[1]}')
             ck('no more than two new shader programs for the zone', J("TS.progs()") - base_progs <= 2, f'{base_progs} -> {J("TS.progs()")}')
             X("VEH.enter('gl-moped')")
@@ -120,6 +124,10 @@ with lib.browser() as b:
             # rain (the weather's preset): the slabs and the grass darken, water stands in the slabs' holes; dry again afterwards
             X("WETTER.preset('regen')")
             ok = until("GLZONE.state().nass", 120, real=0.15, dt=0.2)
+            # (the puddles come at a third of the wetness; the slabs are looked at once the ground is soaked, and the weather looks for materials only every six seconds)
+            if ok:
+                until("WETTER.S.wet > 0.9", 60, real=0.15, dt=0.2)
+                steps(7, 0.2)
             wet = J("(() => { let m = null; GAME.scene.traverse(o => { if (!m && o.name === 'grenzland-zone-platten') m = o.material }); return { c: m ? +m.color.r.toFixed(3) : null, r: m ? +m.roughness.toFixed(3) : null, n: GLZONE.state().pfuetzen, wet: WETTER.S.wet } })()")
             # (the weather wets the ground only where it is shown and its tick gets that far: in some test pages it stays dry – then this
             # is reported, not failed)

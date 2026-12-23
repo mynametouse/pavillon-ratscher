@@ -129,7 +129,11 @@ with lib.browser() as b:
                     warte(0.2)
         else:
             # ---------------- the brook's own edge along the garden ----------------
-            for _ in range(24): E('GAME.step(0.3)')
+            # (v26-fluss: the stretches are built one after the other, each part by part, a few ms a picture – looked at once no new one has come for a while)
+            n0, still = -1, 0
+            for _ in range(400):
+                E('GAME.step(0.3)'); n1 = J('GGBACHRAND.S.stuecke'); still = still + 1 if n1 == n0 else 0; n0 = n1
+                if n1 >= 2 and still >= 24: break
             r = J('GGBACHRAND.S'); print('RAND', json.dumps(r), flush=True); ck('the edge of the brook is there: a few stretches, not too dear', r['stuecke'] >= 2 and 12000 < r['tris'] < 70000, json.dumps(r))
             E('GGBACHRAND.schalte(false)'); steps(3); kk = J('NB.kosten()'); E('GGBACHRAND.schalte(true)')
             for _ in range(24): E('GAME.step(0.3)')

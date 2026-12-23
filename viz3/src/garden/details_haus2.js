@@ -249,7 +249,7 @@ function male() {
 }
 whenLoaded(() => setTimeout(male, 400));
 // ---------------- a building's sets ----------------
-// fertig(g, S, { fern, schatten }): the set's meshes into the group g
+// fertig(g, S, { fern, schatten, drin }): the set's meshes into the group g
 const stat = { netze: 0, dreiecke: 0 };
 export function fertig(g, S, o = {}) {
   const N = S.netze();
@@ -268,6 +268,7 @@ export function fertig(g, S, o = {}) {
     me.userData.noMerge = true;
     me.userData.haus2 = o.name || '';
     if (o.fern) me.userData.fernR = o.fern;
+    if (o.drin) me.userData.drin = o.drin; // altlasten: the building it stands in (render/fern.js: from far outside it is not drawn)
     if (k === 'f') me.renderOrder = 1;
     g.add(tagPh(me));
     stat.netze++;
@@ -802,10 +803,11 @@ export function garageDinge({ Z0, HW, WB, col, b }) {
   K.an({ x: 0.98, y: 2.0, z: HW + 0.0 }, () => D.zwiebelzopf(K));
   K.an({ x: 1.16, y: 2.0, z: HW + 0.0, dreh: 70 }, () => D.zwiebelzopf(K));
   // ---- outside: a wooden ladder on hooks at the south wall, a row of old tiles by the west wall, a brick that holds the door ----
-  G.an({ x: 3.55, y: 0.012, z: Z0 + 1.42, dreh: 180 }, () => D.holzleiter(G, 3.05, 10));
-  G.an({ x: 0.008, y: 0.55, z: Z0, dreh: 90 }, () => D.dachziegel(G, 17));
+  const AU = satz(434); // (a set of its own, altlasten: it stays in sight when the inside of the closed garage is left out)
+  AU.an({ x: 3.55, y: 0.012, z: Z0 + 1.42, dreh: 180 }, () => D.holzleiter(AU, 3.05, 10));
+  AU.an({ x: 0.008, y: 0.55, z: Z0, dreh: 90 }, () => D.dachziegel(AU, 17));
   col(-0.2, 0.02, 0.5, 1.05, 0, Z0 + 0.38);
-  G.an({ x: 3.72, y: 4.102, z: Z0, dreh: 4 }, () => D.ziegel(G));
+  AU.an({ x: 3.72, y: 4.102, z: Z0, dreh: 4 }, () => D.ziegel(AU));
   SK.an({ x: 4.32, y: 0.55, dreh: 20 }, () => D.eimer(SK, 0.14, 0.25));
   K.an({ x: 1.13, y: 0.36, z: Z0, dreh: 0 }, () => D.besen(K, 9.5, 1.4));
   // ---- the strip round the slab no mower reaches ----
@@ -890,9 +892,10 @@ export function garageDinge({ Z0, HW, WB, col, b }) {
   ])
     netz(F, p, a, c);
   wohnlich({ g, G, K, b, da, Z0, HW, WB, col });
-  fertig(g, REGALE, { name: 'garage:regale', fern: 0.24 });
-  fertig(g, G, { name: 'garage:gross', fern: 0.35 });
-  fertig(g, K, { name: 'garage:klein', fern: 0.11, schatten: true });
+  fertig(g, REGALE, { name: 'garage:regale', fern: 0.24, drin: 'garage' });
+  fertig(g, G, { name: 'garage:gross', fern: 0.35, drin: 'garage' });
+  fertig(g, AU, { name: 'garage:aussen', fern: 0.5 });
+  fertig(g, K, { name: 'garage:klein', fern: 0.11, schatten: true, drin: 'garage' });
   fertig(g, F, { name: 'garage:spuren', fern: 0.3 });
   fertig(gp, SK, { name: 'garage:platte', fern: 0.11, schatten: true });
   fertig(gp, SF, { name: 'garage:platte', fern: 0.3 });

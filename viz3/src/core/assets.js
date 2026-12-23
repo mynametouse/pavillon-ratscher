@@ -1600,10 +1600,11 @@ export const CULL = {
     this.last.copy(p);
     this.fov = fov;
     this.t = now;
-    const k = (62 / fov) * this.k;
+    const k = (62 / fov) * this.k,
+      zu = window.FERN && FERN.gehend ? FERN.gehend(p) : null; // altlasten: what stands in a closed house one is far from
     let n = 0;
     for (const e of this.list) {
-      const far = _cv.copy(e.c).applyMatrix4(e.o.matrixWorld).distanceTo(p) - e.r > e.d * k;
+      const far = _cv.copy(e.c).applyMatrix4(e.o.matrixWorld).distanceTo(p) - e.r > e.d * k || (zu !== null && zu(e));
       if (far !== e.far) {
         e.far = far;
         e.o.layers.mask = far ? 1 << this.BIT : 1;

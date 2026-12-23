@@ -529,11 +529,17 @@ export const GGIDEEN = (() => {
     let best = null;
     for (const va of nur || umbauVarianten(s0, seed)) {
       const raus = [...va.weg, ...va.versetzen.map(v => v.key)],
-        site = raus.length || dinge.length ? ohneBestand(s0, raus, dinge) : null,
+        site = raus.length || dinge.length ? ohneBestand(s0, raus, dinge) : null;
+      let idee = null;
+      // (altlasten: a variant that cannot be drawn is none – one of them took every card off the shelf, „Bestand darf sich ändern“ showed nothing)
+      try {
         idee = await GBIDEEN.erzeugeLangsam(
           Object.assign({}, o, site ? { site } : {}, { seed, versetzen: va.versetzen, anbau: va.anbau }),
           pause
         );
+      } catch (e) {
+        console.warn('gg_ideen: Umbau', o.gestalt, va.weg, va.versetzen.length, va.anbau.length, e);
+      }
       if (!idee) continue;
       // a move without a place is no variant
       if (va.versetzen.length && !(idee.versetzt || []).length) continue;
@@ -1161,11 +1167,17 @@ export const GGIDEEN = (() => {
         umbau = R.bestand;
       for (const G of D.GESTALT || []) {
         // (garten-gestalt3) the style's best garden first – its curated seeds (D.GESTALT[].beste)
-        const seed = (G.beste && G.beste[0]) || 1,
-          // garten-umbau (V21u): with „Bestand darf sich ändern“ the changes the settings allow are weighed
+        const seed = (G.beste && G.beste[0]) || 1;
+        let idee = null;
+        // garten-umbau (V21u): with „Bestand darf sich ändern“ the changes the settings allow are weighed
+        // (altlasten: a style that cannot be drawn is left out; before, the drawing began anew with every picture and the shelf stayed empty)
+        try {
           idee = umbau
             ? await mitUmbau({ gestalt: G.id }, seed)
             : await GBIDEEN.erzeugeLangsam({ gestalt: G.id, seed }, pause);
+        } catch (e) {
+          console.warn('gg_ideen: Stil', G.id, e);
+        }
         if ((R.stileGen || 0) !== gen) return; // the settings changed meanwhile: a new drawing follows
         if (idee) L.push({ G, idee, svg: GBIDEEN.skizze(idee, idee.site0 || null, { b: 300, quer: true }) });
         R.stile = L.slice();
