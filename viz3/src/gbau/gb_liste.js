@@ -119,14 +119,7 @@ export const GBLISTE = (() => {
         : [(b.startsWith('Doppel') ? 1.75 : 1) * PREIS.tuer + (b.includes('Glas') ? PREIS.tuerglas : 0), false];
     if (r.kat === 'Regen')
       return [
-        r.m2 *
-          (b.startsWith('Dachrinne')
-            ? PREIS.rinne_m
-            : b.startsWith('Fallrohr')
-              ? PREIS.fallrohr_m
-              : b.startsWith('Spritzstein')
-                ? 6 // v25-sinn (assumed: a paving slab)
-                : PREIS.tonne),
+        r.m2 * (b.startsWith('Dachrinne') ? PREIS.rinne_m : b.startsWith('Fallrohr') ? PREIS.fallrohr_m : PREIS.tonne),
         false,
       ];
     if (r.kat === 'Sauna')

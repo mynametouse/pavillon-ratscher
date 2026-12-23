@@ -195,10 +195,10 @@ test('every saddle roof with gutters leads its water down on both sides, and the
   for (const typ of ['laube', 'blockhaus', 'gewaechshaus', 'orangerie', 'sitzpavillon']) {
     const B = m.GBBAU.build(typ, {}),
       n = bt => B.parts.filter(p => p.bt === bt).length;
-    assert.equal(n('Dachrinne'), 2, typ);
-    assert.equal(n('Spritzstein'), 1, typ);
-    assert.ok(
-      B.list.some(r => r.bez.startsWith('Spritzstein')),
+    assert.deepEqual([n('Dachrinne'), n('Fallrohr'), n('Regentonne')], [2, 2, 4], typ);
+    assert.equal(
+      B.list.filter(r => r.bez.startsWith('Regentonne')).reduce((s, r) => s + r.m2, 0),
+      2,
       typ
     );
   }
