@@ -71,7 +71,7 @@ export const MODSAEGE = (() => {
     for (const s of [-1, 1]) {
       S.kasten('orange', s * h - s * 0.012, s * h, -SPUR - 0.08, SPUR + 0.08, 0.33, 0.52, { k: 0.002 });
       for (const y of [-SPUR, SPUR]) {
-        S.zyl('gummi', [s * h - s * 0.012, y, 0.485], 0.02, 0.028, { ax: [-s, 0, 0], seg: 12, k: 0.006 });
+        S.dreh('gummi', [s * h - s * 0.012, y, 0.485], [[0.02, 0], [0.02, 0.021], [0.013, 0.028], [0, 0.028]], { ax: [-s, 0, 0], seg: 9 }); // prettier-ignore
         S.schraube([s * h, y, 0.485], [s, 0, 0], 0.01, 0.007);
       }
     }
@@ -86,9 +86,9 @@ export const MODSAEGE = (() => {
       if (i % 2 === 0 || baenke.length < 4) {
         const y = -0.355;
         S.kasten('orange', q + 0.028, q + 0.082, y - 0.028, y + 0.028, 0.38, 0.52, { k: 0 });
-        S.zyl('chrom', [q + 0.055, y, 0.4], 0.0165, 0.46, { seg: 10, k: 0 });
-        S.zyl('kunst', [q + 0.055, y, 0.855], 0.021, 0.024, { seg: 10, k: 0.006 });
-        S.zyl('zink', [q + 0.082, y, 0.47], 0.006, 0.03, { ax: 'x', seg: 8 });
+        S.zyl('chrom', [q + 0.055, y, 0.4], 0.0165, 0.46, { seg: 9, offen: true });
+        S.dreh('kunst', [q + 0.055, y, 0.853], [[0.021, 0], [0.021, 0.018], [0.014, 0.026], [0, 0.026]], { seg: 9 }); // prettier-ignore
+        S.zyl('zink', [q + 0.082, y, 0.47], 0.006, 0.03, { ax: 'x', seg: 6, offen: true });
         S.kasten('zink', q + 0.11, q + 0.119, y - 0.03, y + 0.03, 0.465, 0.475, { k: 0 });
       }
       // a clamp in front: sleeve, arm, spindle with a cross handle
@@ -97,10 +97,10 @@ export const MODSAEGE = (() => {
           k = q - 0.055;
         S.kasten('orange', k - 0.027, k + 0.027, y - 0.028, y + 0.028, 0.38, 0.52, { k: 0 });
         S.kasten('gelb', k - 0.019, k + 0.019, y - 0.019, y + 0.019, 0.42, 0.7, { k: 0 });
-        S.kasten('gelb', k - 0.026, k + 0.026, y - 0.04, y + 0.04, 0.6, 0.655, { k: 0.004 });
-        S.zyl('zink', [k, y + 0.16, 0.628], 0.0095, 0.3, { ax: [0, -1, 0], seg: 8 });
-        S.dreh('schwarz', [k, y - 0.14, 0.628], [[0, 0], [0.024, 0], [0.028, 0.012], [0.014, 0.022], [0.0095, 0.03]], { ax: 'y', seg: 12 }); // prettier-ignore
-        S.zyl('zink', [k, y + 0.15, 0.628], 0.016, 0.03, { ax: 'y', seg: 10 });
+        S.kasten('gelb', k - 0.026, k + 0.026, y - 0.04, y + 0.04, 0.6, 0.655, { k: 0 });
+        S.zyl('zink', [k, y + 0.16, 0.628], 0.0095, 0.3, { ax: [0, -1, 0], seg: 8, offen: true });
+        S.dreh('schwarz', [k, y - 0.14, 0.628], [[0, 0], [0.024, 0], [0.028, 0.012], [0.0095, 0.026]], { ax: 'y', seg: 10 }); // prettier-ignore
+        S.zyl('zink', [k, y + 0.15, 0.628], 0.016, 0.03, { ax: 'y', seg: 8, k: 0 });
         S.rohr('chrom', [[k - 0.07, y + 0.165, 0.628], [k + 0.07, y + 0.165, 0.628]], 0.006); // prettier-ignore
       }
     });
@@ -111,7 +111,10 @@ export const MODSAEGE = (() => {
         for (const y of [-SPUR, SPUR]) {
           S.kasten('zink', q - 0.025, q + 0.025, y - 0.025, y + 0.025, 0.09, 0.3, { k: 0 });
           S.profil('zink', 'y', y - 0.004, y + 0.004, [[q + 0.025, 0.3], [q + 0.1, 0.3], [q + 0.025, 0.2]], { k: 0 }); // prettier-ignore
-          S.fuss(q, y, 0.1, 0.055);
+          // (sixteen of them on the longest bed: plate, rod and nut, no more)
+          S.dreh('gummi', [q, y, 0], [[0.055, 0], [0.055, 0.012], [0.012, 0.018]], { seg: 10 }); // prettier-ignore
+          S.zyl('zink', [q, y, 0.014], 0.008, 0.08, { seg: 6, offen: true });
+          S.schraube([q, y, 0.082], 'z', 0.016, 0.009);
         }
     } else if (stand === 'fahrgestell') {
       S.teil('Fahrgestell');
@@ -123,12 +126,12 @@ export const MODSAEGE = (() => {
           S.dreh(
             'gummi',
             [0, 0, 0],
-            P.filter((_, i) => i !== 1 && i !== 8),
-            { ax: 'y', seg: 18 }
+            P.filter((_, i) => ![1, 2, 7, 8].includes(i)),
+            { ax: 'y', seg: 20 }
           );
-          S.dreh('zink', [0, 0, 0], [[0, s > 0 ? 0.03 : -0.05], [0.045, s > 0 ? 0.03 : -0.05], [0.07, s > 0 ? 0.016 : -0.036], [0.095, s > 0 ? 0.018 : -0.038], [0.108, 0.05 * s], [0.108, s > 0 ? -0.05 : 0.05]].map(p => [p[0], p[1]]), { ax: 'y', seg: 16 }); // prettier-ignore
+          S.dreh('zink', [0, 0, 0], [[0, s > 0 ? 0.03 : -0.05], [0.045, s > 0 ? 0.03 : -0.05], [0.07, s > 0 ? 0.016 : -0.036], [0.095, s > 0 ? 0.018 : -0.038], [0.108, 0.05 * s], [0.108, s > 0 ? -0.05 : 0.05]].map(p => [p[0], p[1]]), { ax: 'y', seg: 14 }); // prettier-ignore
           for (let i = 0; i < 4; i++) S.schraube([cos((i * PI) / 2 + 0.7) * 0.055, s * 0.024, sin((i * PI) / 2 + 0.7) * 0.055], [0, s, 0], 0.01, 0.014, 'chrom'); // prettier-ignore
-          S.zyl('schwarz', [0, s * 0.03, 0], 0.026, 0.02, { ax: [0, s, 0], seg: 12 });
+          S.zyl('schwarz', [0, s * 0.03, 0], 0.026, 0.02, { ax: [0, s, 0], seg: 10, k: 0 });
         });
         S.kasten('dunkel', q - 0.25, q + 0.25, s * 0.55, s * 0.7, 0.412, 0.418, { k: 0.002 });
         S.kasten('dunkel', q - 0.02, q + 0.02, s * 0.545, s * 0.557, 0.24, 0.415, { k: 0 }); // it stands on the axle
@@ -141,9 +144,9 @@ export const MODSAEGE = (() => {
           const a = e * (h - 0.35),
             y = s * (SPUR + 0.065);
           S.kasten('zink', a - 0.024, a + 0.024, y - 0.024, y + 0.024, 0.16, 0.4, { k: 0 });
-          S.zyl('stahl', [a, y, 0.014], 0.016, 0.16, { seg: 8, k: 0 });
+          S.zyl('stahl', [a, y, 0.014], 0.016, 0.16, { seg: 8, offen: true });
           S.kasten('zink', a - 0.07, a + 0.07, y - 0.06, y + 0.06, 0, 0.014, { k: 0 });
-          S.rohr('zink', [[a, y, 0.4], [a, y, 0.425], [a + 0.09, y, 0.425], [a + 0.09, y, 0.47]], 0.006); // prettier-ignore
+          S.rohr('zink', [[a, y, 0.4], [a, y, 0.425], [a + 0.09, y, 0.425], [a + 0.09, y, 0.47]], 0.006, { biege: 0 }); // prettier-ignore
         }
       // the shaft, taken off and strapped along the track
       S.teil('Deichsel');
@@ -172,9 +175,9 @@ export const MODSAEGE = (() => {
     const m = max(0.6, l - 1.6);
     S.haufen([-0.35, 0.18, 0], 0.32, 0.075, { sx: m / 0.8, sy: 0.95, seg: 22, saat: 5 });
     S.haufen([-0.1, -0.26, 0], 0.22, 0.04, { sx: m / 0.7, sy: 0.8, seg: 18, saat: 9 });
-    S.spaene([-0.3, 0.1, 0], [l / 2 - 0.3, 0.72], round(13 * l), { saat: 21, gross: 0.02 });
+    S.spaene([-0.3, 0.1, 0], [l / 2 - 0.3, 0.72], min(50, round(13 * l)), { saat: 21, gross: 0.02 });
     for (const q of stuetz.filter((_, i) => i % 2))
-      S.spaene([q, 0, 0.36], [0.028, 0.4], 10, { saat: round(q * 100) + 500 });
+      S.spaene([q, 0, 0.36], [0.028, 0.4], 6, { saat: round(q * 100) + 500 });
   }
 
   // ---------------------------------------------------------------- the head on its rollers ----------------------------------------------------------------
@@ -188,8 +191,12 @@ export const MODSAEGE = (() => {
       for (const e of [-0.32, 0.42])
         S.kasten('kunst', e - 0.003, e + 0.003, y - 0.04, y + 0.04, 0.47, 0.55, { k: 0.001 });
       for (const x of [-0.24, 0.34]) {
-        S.dreh('blank', [x, s * SPUR - 0.034, OK + 0.047], [[0, 0], [0.058, 0], [0.046, 0.012, 1], [0.046, 0.056, 1], [0.058, 0.068], [0, 0.068]], { ax: 'y', seg: 12 }); // prettier-ignore
-        S.zyl('stahl', [x, s * (SPUR + 0.03), OK + 0.047], 0.012, yp - SPUR - 0.06, { ax: [0, s, 0], seg: 8 });
+        S.dreh('blank', [x, s * SPUR - 0.034, OK + 0.047], [[0, 0], [0.058, 0], [0.046, 0.012, 1], [0.046, 0.056, 1], [0.058, 0.068], [0, 0.068]], { ax: 'y', seg: 10 }); // prettier-ignore
+        S.zyl('stahl', [x, s * (SPUR + 0.03), OK + 0.047], 0.012, yp - SPUR - 0.06, {
+          ax: [0, s, 0],
+          seg: 8,
+          offen: true,
+        });
         S.kasten('kunst', x - s * 0 - 0.075, x - 0.069, s * SPUR - 0.028, s * SPUR + 0.028, OK + 0.002, OK + 0.05, {
           k: 0,
         }); // a brush keeps the rail clean
@@ -332,7 +339,7 @@ export const MODSAEGE = (() => {
       S.zyl('blank', [0.034, y, -0.016], 0.016, 0.03, { seg: 10 });
       S.zyl('blank', [0.0, y - 0.018, 0.0145], 0.0135, 0.036, { ax: 'y', seg: 10 });
       S.zyl('zink', [0.052, y, 0.1], 0.006, 0.03, { ax: 'x', seg: 8 });
-      S.zyl('kunst', [0.08, y, 0.1], 0.015, 0.018, { ax: 'x', seg: 8, k: 0.004 });
+      S.zyl('kunst', [0.08, y, 0.1], 0.015, 0.018, { ax: 'x', seg: 8, k: 0 });
     }
     // what of the blade is not needed stays covered
     S.kasten('gelb', -0.026, 0.026, frei - 0.05, frei + 0.004, 0.004, 0.1, { k: 0.003 });
@@ -347,7 +354,7 @@ export const MODSAEGE = (() => {
     S.zyl('zink', [0.01, ys - 0.068, RAD], 0.02, 0.012, { ax: [0, -1, 0], seg: 12 });
     S.rohr('chrom', [[-0.045, ys - 0.128, RAD], [0.065, ys - 0.128, RAD]], 0.0065); // prettier-ignore
     for (const e of [-0.052, 0.072])
-      S.zyl('kunst', [e - 0.007, ys - 0.128, RAD], 0.011, 0.014, { ax: 'x', seg: 10, k: 0.004 });
+      S.zyl('kunst', [e - 0.007, ys - 0.128, RAD], 0.011, 0.014, { ax: 'x', seg: 9, k: 0 });
 
     // ---- the engine on its plate, a belt under its guard ----
     S.teil(strom ? 'Elektromotor' : 'Benzinmotor');
@@ -369,7 +376,7 @@ export const MODSAEGE = (() => {
     S.kasten('kunstgrau', -0.1, 0.11, ym, ym + 0.2, 0.13, 0.31, { k: 0.018 });
     S.in({ t: [-0.055, ym + 0.1, 0.235], r: ['y', -62] }, () => {
       for (let i = 0; i < 8; i++)
-        S.kasten('alu', -0.066, 0.066, -0.072, 0.072, 0.045 + i * 0.0135, 0.0505 + i * 0.0135, { k: 0.001 });
+        S.kasten('alu', -0.066, 0.066, -0.072, 0.072, 0.045 + i * 0.0135, 0.0505 + i * 0.0135, { k: 0 });
       S.kasten('alu', -0.05, 0.05, -0.055, 0.055, 0.03, 0.155, { k: 0.004 });
       S.kasten('schwarz', -0.045, 0.045, -0.05, 0.05, 0.155, 0.178, { k: 0.008 });
       S.zyl('kunst', [0.052, 0.0, 0.14], 0.011, 0.045, { ax: 'x', seg: 10 });
@@ -377,8 +384,8 @@ export const MODSAEGE = (() => {
     S.kabel([[-0.2, ym + 0.1, 0.31], [-0.17, ym + 0.05, 0.38], [-0.05, ym + 0.02, 0.36]], { r: 0.0045 }); // prettier-ignore
     // tank with its cap, tap and gauge
     S.kasten('rot', -0.105, 0.14, ym + 0.005, ym + 0.215, 0.34, 0.455, { k: 0.024 });
-    S.zyl('schwarz', [0.08, ym + 0.06, 0.452], 0.029, 0.02, { seg: 16, k: 0.005 });
-    S.ring('schwarz', [0.08, ym + 0.06, 0.4565], 0.033, 0.004, { seg: 16, seg2: 5 });
+    S.dreh('schwarz', [0.08, ym + 0.06, 0.452], [[0.029, 0], [0.029, 0.015], [0.024, 0.02], [0, 0.02]], { seg: 14 }); // prettier-ignore
+    S.ring('schwarz', [0.08, ym + 0.06, 0.4565], 0.033, 0.004, { seg: 14, seg2: 3 });
     S.kasten('kunst', -0.06, -0.02, ym + 0.17, ym + 0.2, 0.4545, 0.461, { k: 0.002 });
     // air filter, carburettor
     S.kasten('kunst', -0.12, 0.0, ym + 0.2, ym + 0.285, 0.245, 0.375, { k: 0.014 });
