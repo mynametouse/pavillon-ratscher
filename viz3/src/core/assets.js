@@ -9,6 +9,7 @@ import { LADETAKT } from '../boot/laden_takt.js'; // v25-fluss
 import { LATE } from './late.js';
 import { SAVE } from './save.js';
 import { LAGE } from './gartenrahmen.js';
+import { vergroebert } from './grob.js'; // altlasten
 import { $, BASE, COARSE, R, rnd, scene, V } from './head.js';
 export const LM = new THREE.LoadingManager();
 export const LOAD = { done: 0, total: 0, finished: false, cbs: [] };
@@ -1768,10 +1769,19 @@ export function instanceVariants(id, items, o = {}) {
         let depthMat = null;
         // V17g: o.lod { match, keep, grow, d }: the matching part's cards thinned again beyond d m of the camera (and in the sun's shadow
         // map); o.partD [match, d]: the matching part not drawn beyond d m (the boughs inside a crown far away)
+        // altlasten: o.lod.fern { keep, grow, d }: thinned once more; o.holz { match, d: [m, …], k: [n, …] }: beyond d[i] m the matching wood with its
+        // corners drawn together on a grid of 1/k[i] of its length (core/grob.js) – from the village ten old apple trunks were 60,000 triangles
         const nm = (mats[0].map && mats[0].map.name) || mats[0].name || '',
           lod = o.lod && o.lod.match.test(nm) ? o.lod : null,
+          holz = !lod && o.holz && o.holz.match.test(mats[0].name || nm) ? o.holz : null,
           maxD = o.partD && o.partD[0].test(nm) ? o.partD[1] : o.maxD;
-        if (lod && !part.geoLo) part.geoLo = thinIslands(part.geo, lod.keep, lod.grow);
+        if (!part.stufen) {
+          part.stufen = [];
+          if (lod)
+            for (const s of [lod, lod.fern])
+              if (s) part.stufen.push({ d: s.d, geo: thinIslands(part.geo, s.keep, s.grow) });
+          if (holz) holz.d.forEach((d, i) => part.stufen.push({ d, geo: vergroebert(part.geo, holz.k[i]) }));
+        }
         mats.forEach(mt => {
           if (mt.isMeshStandardMaterial) {
             patchSV(mt);
@@ -1813,18 +1823,22 @@ export function instanceVariants(id, items, o = {}) {
           }
           (o.parent || scene).add(im);
           if (o.list) o.list.push(im);
-          if (lod) {
-            const lo = new THREE.InstancedMesh(part.geoLo, part.mat, list.length);
-            lo.instanceMatrix = im.instanceMatrix;
-            if (im.instanceColor) lo.instanceColor = im.instanceColor;
-            lo.castShadow = im.castShadow;
-            lo.receiveShadow = true;
-            lo.userData.noMerge = true;
-            if (im.customDepthMaterial) lo.customDepthMaterial = im.customDepthMaterial;
-            vegReady(lo);
-            (o.parent || scene).add(lo);
-            if (o.list) o.list.push(lo);
-            VEG.add({ ms: [im, lo], d: [lod.d], sh: 1 });
+          if (part.stufen.length) {
+            const ms = [im];
+            for (const s of part.stufen) {
+              const lo = new THREE.InstancedMesh(s.geo, part.mat, list.length);
+              lo.instanceMatrix = im.instanceMatrix;
+              if (im.instanceColor) lo.instanceColor = im.instanceColor;
+              lo.castShadow = im.castShadow;
+              lo.receiveShadow = true;
+              lo.userData.noMerge = true;
+              if (im.customDepthMaterial) lo.customDepthMaterial = im.customDepthMaterial;
+              vegReady(lo);
+              (o.parent || scene).add(lo);
+              if (o.list) o.list.push(lo);
+              ms.push(lo);
+            }
+            VEG.add({ ms, d: part.stufen.map(s => s.d), sh: lod ? 1 : null });
           }
         }
       }
