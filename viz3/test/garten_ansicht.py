@@ -594,6 +594,43 @@ with lib.browser() as b:
 
     section('ruhig', ruhig)
 
+    # ---------------- production state (?lage=echt): the rotated plan keeps its centre and its arrow ----------------
+    def lage():
+        # the production site has the garden at its real place (LAGE.an): the plan is turned there too, and the frame must
+        # still put the whole garden in the middle of the free part of the picture, the arrow of the scale bar still „N →“
+        pg2 = lib.page(b, 1280, 760, errs, tier='schnell')
+        try:
+            lib.boot(pg2, port, query="?lage=echt&gg")
+            E2 = pg2.evaluate
+            J2 = lambda js: json.loads(pg2.evaluate('JSON.stringify(' + js + ')'))
+            st2 = lambda n=6, dt=0.05: [E2('GAME.step(' + str(dt) + ')') for _ in range(n)]
+            E2("KERN.scenario('gartenbau').run()")
+            st2(10); time.sleep(1.0); st2(4)
+            E2("GBAU.setKat('bauten'); GBAU.view('plan')")
+            st2(6)
+            pg2.wait_for_function("window.GPLAN && GPLAN.ready", timeout=90000)
+            st2(4)
+            st = J2("({ an: LAGE.an, mode: GAME.P.mode, b: document.querySelector('#topscale b').textContent })")
+            ck('lage on: the garden mode started on the turned garden', st['an'] and st['mode'] == 'top', json.dumps(st))
+            ck('lage on: the arrow of the scale bar in the rotated plan is „N →“ (north to the right)', st['b'] == 'N →', json.dumps(st))
+            E2("GGANSICHT.geh('plan', { sofort: true, ganz: true })")
+            st2(40)
+            st = J2("""(() => { const g = LAGE.nach(2, -3),
+              H = Math.max(1, document.querySelector('#stage').clientHeight),
+              th = GAME.P.th,
+              wOf = el => (el && !el.hidden && el.offsetWidth ? el.offsetWidth + 24 : 0),
+              l = wOf(document.getElementById('ggbib')),
+              r = wOf(document.getElementById('ggeig')),
+              dx = Math.abs(GAME.P.tx - (g[0] + 3 * th / H)),
+              dy = Math.abs(GAME.P.ty - (g[1] + (r - l) * th / (2 * H)));
+              return { an: LAGE.an, mode: GAME.P.mode, g, tx: GAME.P.tx, ty: GAME.P.ty, th, l, r, dx: +dx.toFixed(3), dy: +dy.toFixed(3) }; })()""")
+            ck('lage on: the whole garden, where it lies, is centred in the free part of the rotated plan',
+               st['mode'] == 'top' and st['dx'] < 0.5 and st['dy'] < 0.5, json.dumps(st))
+        finally:
+            pg2.close()
+
+    section('lage', lage)
+
     # ---------------- cost, the end of the mode ----------------
     try:
         cost = J(f"""(() => {{ const t = performance.now(), n = 200; for (let i = 0; i < n; i++) GGANSICHT.richtung({{ art: 'bau', id: {SAU} }}, 9); const a = (performance.now() - t) / n;

@@ -623,7 +623,7 @@ export const SITEPLAN = (() => {
   // lage: the north arrow beside the scale points where north is in the picture (upright as long as north is up)
   let nordA = 0;
   function nordpfeil() {
-    if (istQuer()) return; // quer: der Plan steht gedreht, der Pfeil zeigt nach rechts („N →“, gesetzt in onMode)
+    if (S.on) return; // der Plan steht immer gedreht (onCam → quer()); der Pfeil zeigt nach rechts („N →“, gesetzt in onMode)
     const a = Math.round((-topAz() + GBLAGE.NORD) * 10) / 10,
       b = sc.querySelector('b');
     if (!b || a === nordA) return;

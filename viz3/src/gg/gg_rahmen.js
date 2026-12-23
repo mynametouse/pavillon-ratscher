@@ -382,8 +382,10 @@ export const GG = (() => {
       const W = stage.clientWidth,
         H = Math.max(1, stage.clientHeight),
         wOf = el => (el && !el.hidden && el.offsetWidth ? el.offsetWidth + 24 : 0),
+        // lage: the garden's middle where it lies (as the branch below)
+        m = LAGE.nach(2, -3),
         g = GGAR.planGanz(
-          { cx: 2, cy: -3, w: 32, h: 86 },
+          { cx: m[0], cy: m[1], w: 32, h: 86 },
           W,
           H,
           { l: wOf(G.el.bib), r: wOf(G.el.eig), t: 72, b: 78 },
