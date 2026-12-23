@@ -18,7 +18,8 @@ import {
   slopeSlab,
   worldOf,
 } from './site_base.js';
-import { GACTS, jar, KM, leaf, paletteize, plant, pot, put, rng, seedTray, wateringCan } from './garten_kit.js';
+import { bulbMat, GACTS, GLAMPS, KM, leaf, paletteize, rng, seedTray, wateringCan } from './garten_kit.js';
+import { WERKEL } from './details_haus1_garten.js'; // natur-haus1
 // the panes are frosted glass (Milchglas), a few repaired ones yellowed plastic (Falko, 29.10.2026, photos of 26.10.2026) – plain transparent
 // materials like MATS.tint, no new program
 const PANE = plain({
@@ -144,52 +145,27 @@ bldBegin('greenhouse', 'Gewächshaus', BLD.greenhouse.c, { short: 'Gewächshaus'
     );
     m.renderOrder = 2;
   }
-  // raised beds, path of flagstones
-  gB(g, -hx + 0.12, hx - 0.12, -hy + 0.08, -0.27, 0.12, 0.42, MAT.plank, { grain: 'x' });
-  gB(g, -hx + 0.12, hx - 0.12, 0.27, hy - 0.08, 0.12, 0.42, MAT.plank, { grain: 'x' });
-  gB(g, -hx + 0.14, hx - 0.14, -hy + 0.1, -0.29, 0.3, 0.4, MAT.soil, { cast: false });
-  gB(g, -hx + 0.14, hx - 0.14, 0.29, hy - 0.1, 0.3, 0.4, MAT.soil, { cast: false });
-  gB(g, -hx + 0.12, hx - 0.02, -0.27, 0.27, 0.12, 0.14, MAT.stone, { cast: false });
-  // tomatoes on stakes in the east bed (the same random draws as before 23.10.2026, so everything loaded later stays as it was)
-  const fernItems = [];
+  // natur-haus1: beds, path, plants, potting shelf, what the weather does to the panes (garden/details_haus1_garten.js). The plants that stood here
+  // took numbers from the page's one stream of random numbers: they are still drawn, so whatever is planted later stands where it did
   for (let i = 0; i < 4; i++) {
-    const lx = -hx + 0.35 + (i * (b.L - 0.7)) / 3,
-      ly = -0.45;
-    gB(g, lx - 0.012, lx + 0.012, ly - 0.012, ly + 0.012, 0.4, 1.7, MATS.stake, { grain: 'z', cast: false });
     for (let k = 0; k < 4; k++) {
-      const z = 0.6 + k * 0.28;
-      // a whorl of leaves (was a green ball; the same random draws: its radius and position)
-      const rad = 0.14 + rnd() * 0.05,
-        cx = lx + (rnd() - 0.5) * 0.12,
-        cy = ly + (rnd() - 0.5) * 0.1;
-      for (let j = 0; j < 4; j++) {
-        const a = (j / 4) * 6.28 + k * 0.8;
-        leaf(g, cx + Math.cos(a) * 0.025, cy + Math.sin(a) * 0.025, z - 0.05, rad, a, 0.8 + (j % 2) * 0.35, MATS.leaf);
-      }
+      rnd();
+      rnd();
+      rnd();
       if (k > 0 && rnd() < 0.8) {
-        const t = new THREE.Mesh(new THREE.SphereGeometry(0.03 + rnd() * 0.012, 8, 6), KM.tomato);
-        t.position.copy(V(lx + (rnd() - 0.5) * 0.2, ly + 0.12 * (rnd() > 0.5 ? 1 : -1), z - 0.12));
-        g.add(t);
-        tagPh(t);
+        rnd();
+        rnd();
+        rnd();
       }
     }
-    const w = worldOf(b, lx + 0.05, 0.45);
-    fernItems.push({ x: w[0], y: w[1], z: 0.4, s: 1.0 + rnd() * 0.3 });
+    rnd();
   }
-  if (MODELS.fern) instanceVariants('fern', fernItems, { cast: true, env: 0.6, tint: 0xd9f0b8 });
-  // more foliage on the tomatoes (own random numbers)
-  for (let i = 0; i < 4; i++) {
-    const lx = -hx + 0.35 + (i * (b.L - 0.7)) / 3;
-    for (let k = 0; k < 12; k++) {
-      const a = R() * 6.28,
-        z = 0.48 + k * 0.1;
-      leaf(g, lx + Math.cos(a) * 0.05, -0.45 + Math.sin(a) * 0.05, z, 0.14 + R() * 0.06, a, 0.7 + R() * 0.5, MATS.leaf);
-    }
-  }
+  const kette = bulbMat(0xfff0cf);
+  WERKEL.gewaechshaus({ g, hx, hy, ze, zr, kette });
   // side shoots in the leaf axils ('Geiztriebe'): a thin stem slanting out with a tuft of young leaves; own material, so pinching them out
   // ('Tomaten ausgeizen') only has to hide it, also after the merge
   const shootM = MATS.leaf.clone();
-  shootM.color.offsetHSL(0.02, 0.05, 0.06);
+  shootM.color.set(0x7fb04e); // (natur-haus1: young green beside the older leaves)
   {
     const RS = rng(1907);
     for (let i = 0; i < 4; i++) {
@@ -207,38 +183,16 @@ bldBegin('greenhouse', 'Gewächshaus', BLD.greenhouse.c, { short: 'Gewächshaus'
       }
     }
   }
-  // cucumbers climbing strings in the west bed
-  for (let i = 0; i < 3; i++) {
-    const lx = -hx + 0.45 + i * 0.5;
-    beam([lx, 0.5, 0.4], [lx + 0.05, 0.5, ze - 0.05], 0.004, 0.004, KM.twine, { parent: g });
-    for (let k = 0; k < 4; k++) {
-      for (let j = 0; j < 3; j++)
-        leaf(g, lx + 0.02, 0.5, 0.58 + k * 0.2 + j * 0.05, 0.15 + R() * 0.06, R() * 6.28, 0.9 + R() * 0.5, MATS.leaf);
-      if (k % 2)
-        put(g, new THREE.CylinderGeometry(0.018, 0.016, 0.13, 7), MATS.leaf, lx + 0.04, 0.47, 0.6 + k * 0.2, {
-          rz: 0.15,
-          cast: false,
-        });
-    }
-  }
-  // seedling shelf across the south gable, a watering can by the door, a thermometer
+  // the potting shelf across the south gable, a watering can by the door
   gB(g, -hx + 0.04, -hx + 0.3, -hy + 0.06, hy - 0.06, 0.72, 0.745, MAT.larch, { cast: false });
   for (const y of [-hy + 0.08, hy - 0.08])
     gB(g, -hx + 0.05, -hx + 0.08, y - 0.015, y + 0.015, 0.42, 0.72, MAT.larch, { cast: false });
-  for (let i = 0; i < 5; i++) {
-    const y = -0.5 + i * 0.25,
-      zs = pot(g, -hx + 0.17, y, 0.745, 0.05, 0.08);
-    plant(g, -hx + 0.17, y, zs, 0.1, i % 2 ? 'seedling' : 'herb', R);
-  }
-  jar(g, -hx + 0.17, 0.62, 0.745, 0.03, 0.09, KM.straw);
   // feat/einrichtung: the seed trays moved here from the wooden house (now an atelier) – on a lower board of the shelf
   gB(g, -hx + 0.04, -hx + 0.3, -hy + 0.08, hy - 0.08, 0.4, 0.42, MAT.larch, { cast: false });
   seedTray(g, -hx + 0.06, -hx + 0.28, -0.6, -0.26, 0.42, R, 3, 4);
   seedTray(g, -hx + 0.06, -hx + 0.28, -0.2, 0.14, 0.42, R, 3, 4);
   seedTray(g, -hx + 0.06, -hx + 0.28, 0.2, 0.54, 0.42, R, 3, 4);
   wateringCan(g, hx - 0.3, 0.12, 0.14, 150, MAT.zinc, 0.85);
-  gB(g, -0.2, -0.17, hy - 0.04, hy - 0.035, 1.0, 1.25, KM.porcelain, { cast: false });
-  gB(g, -0.19, -0.18, hy - 0.045, hy - 0.04, 1.03, 1.15, KM.red, { cast: false });
   // the door: aluminium frame, one pane; hinged at the west post, opens outwards (north)
   {
     const w = 2 * dy - 0.02,
@@ -335,6 +289,23 @@ bldBegin('greenhouse', 'Gewächshaus', BLD.greenhouse.c, { short: 'Gewächshaus'
       );
       st.dirty();
     },
+  });
+  // natur-haus1: the string of bulbs under the ridge, switched by the door
+  GLAMPS.push({
+    key: 'gewaechshaus',
+    b,
+    lx: 0,
+    ly: 0,
+    z: 1.86,
+    mat: kette,
+    glow: 2.6,
+    dist: 3.4,
+    inten: 3,
+    color: 0xffd7a0,
+    sw: [hx - 0.15, 0.3, 1.4],
+    label: 'Lichterkette',
+    room: ghIn,
+    r: 1.2,
   });
   // pinch out the side shoots, so the plant puts its strength into the fruit
   GACTS.push({

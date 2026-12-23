@@ -122,6 +122,7 @@ import { WORKS } from '../garden/workshop.js';
     me.matrixAutoUpdate = false;
     me.userData.merged = true;
     if (b.t) me.userData.hueT = b.t; // echt-bauen umbau
+    if (b.m.userData.fernR) me.userData.fernR = b.m.userData.fernR; // natur-haus1: small things, drawn from near only (garden/details_haus1.js)
     if (b.ph !== undefined) me.userData.ph = b.ph;
     if (b.phEnd !== undefined) me.userData.phEnd = b.phEnd;
     if (b.v) {
