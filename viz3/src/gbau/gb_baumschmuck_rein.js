@@ -11,7 +11,7 @@ export const GBSCHMUCK = (() => {
   const BL = {
     rosskastanie: ['kerze', 0.17, 0.32, 2.6],
     flieder: ['kerze', 0.13, 0.23, 5],
-    liguster: ['kerze', 0.07, 0.11, 9],
+    liguster: ['kerze', 0.055, 0.085, 11],
     robinie: ['traube', 0.11, 0.2, 5],
     hasel: ['traube', 0.05, 0.14, 14],
     schwarzerle: ['traube', 0.05, 0.13, 5],
@@ -110,7 +110,11 @@ export const GBSCHMUCK = (() => {
     return [q[0] * 1.1, q[1] - 0.45, q[2] * 1.1, q[3], q[4], q[5], 0.34, 1];
   };
   function netz(T, o) {
-    const nT = Math.floor(T.length / 3),
+    // (arching shrubs reach into the grass: no blossom there)
+    const U = [];
+    for (let i = 0; i + 2 < T.length; i += 3) if (T[i + 1] / o.uy > 0.12 + o.t) U.push(T[i], T[i + 1], T[i + 2]);
+    T = U;
+    const nT = T.length / 3,
       n = nT ? o.n : 0,
       je = ECKEN[o.form],
       pos = new Float32Array(n * je * 3),
@@ -169,8 +173,7 @@ export const GBSCHMUCK = (() => {
       x += dx * w * 0.35;
       y += dy * w * 0.2;
       z += dz * w * 0.35;
-      // (none in the grass)
-      y = Math.max(y, 0.2 + t * 0.5);
+      y = Math.max(y, 0.1 + t);
       if (o.form === 'kugel') {
         for (const e of KUGEL)
           ecke(
