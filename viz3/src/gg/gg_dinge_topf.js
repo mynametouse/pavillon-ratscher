@@ -1093,7 +1093,7 @@ export const GGD_TOPF = {
           ['z', -34, [-0.42, 0.24, 0]],
         ],
       });
-      H.fleck(K, 'erde', [-0.318, 0.39, 0.001], 0.088, 0.03, R, { n: 13, wild: 0.25, kruemel: 6 });
+      H.fleck(K, 'erdreich', [-0.318, 0.39, 0.001], 0.088, 0.03, R, { n: 13, wild: 0.25, kruemel: 6 });
       // lime and moss on the big pots
       for (let i = 0; i < 12; i++) {
         const a = R() * TAU;

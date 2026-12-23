@@ -487,3 +487,52 @@ test('two whites meet: they whirl round each other, climb, and part again; one o
   schritt(a, 1 / 60, W);
   assert.notEqual(a.st, 'wirbel', 'the other one is gone');
 });
+
+test('the panes that shine: middle, size and outward side; light on the ground, a shut pane and a turned house', () => {
+  // quads as garden/details_haus1_licht.js makes them, corners low left, low right, high right, high left as seen from outside (three's axes)
+  const netz = Q => {
+      const p = [],
+        ix = [];
+      for (const E of Q) {
+        const i = p.length / 3;
+        for (const [x, y, z] of E) p.push(x, z, -y);
+        ix.push(i, i + 1, i + 2, i, i + 2, i + 3);
+      }
+      return [
+        { count: p.length / 3, getX: i => p[i * 3], getY: i => p[i * 3 + 1], getZ: i => p[i * 3 + 2] },
+        { count: ix.length, getX: i => ix[i] },
+      ];
+    },
+    eins = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+    // the south wall of a house at y = −2, its window from x 1 to 2, z 1 to 2, seen from the south: left is the west
+    sued = [
+      [1, -2, 1],
+      [2, -2, 1],
+      [2, -2, 2],
+      [1, -2, 2],
+    ],
+    boden = [
+      [1, -5, 0.14],
+      [2, -5, 0.14],
+      [2, -2, 0.14],
+      [1, -2, 0.14],
+    ],
+    zu = sued.map(([, y, z]) => [1.5, y, z]);
+  const [P, X] = netz([boden, sued, zu]),
+    L = INSREIN.scheiben(P, X, eins);
+  assert.equal(L.length, 1, 'only the pane');
+  const q = L[0];
+  assert.ok(Math.hypot(q.x - 1.5, q.y + 2, q.z - 1.5) < 1e-9, JSON.stringify(q));
+  assert.ok(
+    Math.abs(q.n[1] + 1) < 1e-9 && Math.abs(q.b - 1) < 1e-9 && Math.abs(q.h - 1) < 1e-9,
+    'towards the garden: ' + q.n
+  );
+  // without an index (details_haus2.js), the house turned by a quarter and moved: south becomes east
+  const E = [0, 1, 2, 0, 2, 3].map(i => sued[i]),
+    ohne = { count: 6, getX: i => E[i][0], getY: i => E[i][2], getZ: i => -E[i][1] },
+    // three's turn about its upright axis by +90°: x → −z, z → x; then 10 to the east
+    m = [0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 10, 0, 0, 1],
+    [w] = INSREIN.scheiben(ohne, null, m);
+  assert.ok(Math.hypot(w.x - 12, w.y - 1.5, w.z - 1.5) < 1e-9, JSON.stringify(w));
+  assert.ok(Math.abs(w.n[0] - 1) < 1e-9, 'its side turns with it: ' + w.n);
+});

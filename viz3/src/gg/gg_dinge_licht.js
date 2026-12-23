@@ -25,6 +25,7 @@ export const GGD_LICHT = {
     birnenglas: { c: 0xf0dcb8, r: 0.25, glow: 0xffa54c, kraft: 0.62 },
     milchkugel: { c: 0xefece2, r: 0.38, glow: 0xffc284, kraft: 0.34 }, // (a large one is not white all over: the lamp in it is a halo of its own)
     docht: { c: 0x1a1512, r: 1 },
+    erdreich: { c: 0x443a30, r: 1 }, // (greyer than the soil in pots: warm light makes brown red)
     schilfhalm: { c: 0x4e5a3a, r: 0.8 },
     zapfen: { c: 0x7a5638, r: 0.95 },
     bambus: { c: 0xc6a562, r: 0.6 },
