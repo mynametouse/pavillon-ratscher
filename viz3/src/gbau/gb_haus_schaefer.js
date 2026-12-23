@@ -196,7 +196,8 @@ export const HSCHAEFER = (() => {
       Rs = Ru + RIPPE, // the sheathing's underside
       Rb = Rs + SCH + 0.003, // the skin
       ov = o.ueb,
-      wE = Math.asin((hw + ov) / (Ru + 0.05)), // the arch's end
+      // the arch's end (v25-haerte: at most where it hangs almost straight down – a narrow wagon with a wide overhang had no roof edge at all)
+      wE = Math.asin(Math.min(0.94, (hw + ov) / (Ru + 0.05))),
       ogv = 0.3, // the roof's overhang in front (over the steps) and behind
       ogh = 0.14,
       ya = y0 - ogh,

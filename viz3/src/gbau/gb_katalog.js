@@ -1514,6 +1514,17 @@ export const GBKAT = (() => {
         .map(e => ({ a: n2(e.a, -9, 9), b: n2(e.b, -9, 9), s: n2(e.s, 0, 5), h: n2(e.h, 0, 5), tuer: !!e.tuer })),
     };
   }
+  // v25-haerte: what of a thing's options has to be kept (full: as opts gave them): what differs from the type's own – and what would come back as something
+  // else. The type's own value need not be the usual one for what was chosen: a hut with a saddle roof of 25° changed to a mono-pitch roof of 25° was
+  // kept without its pitch and came back with 10°, a chestnut fence of 1.05 m with 1 m
+  function knapp(typ, full) {
+    const D = BY.get(typ).def,
+      r = {};
+    for (const k of Object.keys(full)) if (full[k] !== D[k]) r[k] = full[k];
+    const w = opts(typ, r);
+    for (const k of Object.keys(full)) if (!(k in r) && w[k] !== full[k]) r[k] = full[k];
+    return r;
+  }
   function opts(typ, o = {}) {
     const T = BY.get(typ);
     if (!T) return null;
@@ -1796,6 +1807,7 @@ export const GBKAT = (() => {
     FENSTER,
     DACH,
     opts,
+    knapp,
     typ,
     nameOf,
     vorlage,

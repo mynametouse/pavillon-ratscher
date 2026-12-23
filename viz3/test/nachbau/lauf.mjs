@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { baue, parse, FEHLT, GELADEN, HOERER, FEHLER, melde, Ereignis } from './seite.mjs';
+import { baue, parse, FEHLT, GELADEN, HOERER, FEHLER, GESAGT, melde, Ereignis } from './seite.mjs';
 const HIER = path.dirname(fileURLToPath(import.meta.url));
 
 // what the console was told: { art: 'error' | 'warn', t }
@@ -89,6 +89,7 @@ export async function starte({
   }
   await new Promise(r => setTimeout(r, 300));
   window.FREEZE = true;
+  window.NACHBAU = true;
   return {
     ...P,
     zeit: { module: t1 - t0, fertig: Date.now() - t0 },
@@ -96,6 +97,7 @@ export async function starte({
     GELADEN,
     HOERER,
     FEHLER,
+    GESAGT,
     KONSOLE,
     Ereignis,
     alt,

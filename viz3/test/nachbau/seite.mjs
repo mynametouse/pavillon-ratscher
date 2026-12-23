@@ -10,8 +10,19 @@ const g = globalThis,
   setze = (k, v) => Object.defineProperty(g, k, { value: v, writable: true, configurable: true, enumerable: true });
 export const FEHLT = new Map(),
   GELADEN = [],
-  // listeners hung on the window, the document and every element that is alive: what grows for ever is a leak
-  HOERER = { an: 0, ab: 0, wo: new Map() };
+  // what the page said in its little line at the edge, in order
+  GESAGT = [],
+  // listeners hung on the window, the document and every element: what grows for ever is a leak. an, ab: all that were ever put on and taken off; da(): those that can still hear something – what was thrown away with its element is gone
+  HOERER = {
+    an: 0,
+    ab: 0,
+    wo: new Map(),
+    da: () =>
+      [FENSTER, DOK, ...DOK.querySelectorAll('*')].reduce(
+        (n, z) => n + (z._l ? Object.values(z._l).reduce((m, L) => m + L.length, 0) : 0),
+        0
+      ),
+  };
 
 // ---------------------------------------------------------------- events ----------------------------------------------------------------
 class Ereignis {
@@ -571,6 +582,7 @@ class El extends Knoten {
     this._h = null;
     this._neu = false;
     this._t = v == null ? '' : String(v);
+    if (this._t && this.id === 'toast') GESAGT.push(this._t);
   }
   get innerText() {
     return this.textContent;
@@ -1269,29 +1281,45 @@ export function baue({ dist, suche = '', speicher = {} }) {
   setze('print', nix);
   // a window for printing: what is written into it is kept
   g.GEDRUCKT = [];
+  // a window opened for printing: what is written into it can be read again
   setze('open', () => {
-    let t = '';
-    const w = {
-      document: {
-        write: s => (t += s),
-        close: () => g.GEDRUCKT.push(t),
-        open: nix,
-        title: '',
-        body: el('body'),
-        createElement: el,
-        addEventListener: nix,
-        querySelector: () => null,
-        querySelectorAll: () => [],
-        fonts: { ready: Promise.resolve() },
-        images: [],
+    let t = '',
+      D = null;
+    const dok = () => {
+        if (!D) parse(t, (D = el('html')));
+        return D;
       },
-      print: nix,
-      focus: nix,
-      close: nix,
-      addEventListener: nix,
-      setTimeout,
-      closed: false,
-    };
+      w = {
+        document: {
+          write(s) {
+            t += s;
+            D = null;
+          },
+          close: () => g.GEDRUCKT.push(t),
+          open() {
+            t = '';
+            D = null;
+          },
+          title: '',
+          get body() {
+            return dok().querySelector('body') || dok();
+          },
+          createElement: el,
+          addEventListener: nix,
+          getElementById: id => dok().querySelector('#' + id),
+          querySelector: q => dok().querySelector(q),
+          querySelectorAll: q => dok().querySelectorAll(q),
+          fonts: { ready: Promise.resolve() },
+          images: [],
+        },
+        print: nix,
+        focus: nix,
+        close: nix,
+        addEventListener: nix,
+        requestAnimationFrame: f => setTimeout(() => f(performance.now()), 6),
+        setTimeout,
+        closed: false,
+      };
     return w;
   });
   for (const k of ['scrollTo', 'focus', 'blur', 'stop']) setze(k, nix);

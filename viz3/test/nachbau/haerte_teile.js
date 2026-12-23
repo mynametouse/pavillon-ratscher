@@ -110,8 +110,10 @@
           c = await H.karteVon(e);
         if (!c) return;
         H.tu('Karte ' + [e.fach, e.ort, e.gruppe, e.name].filter(Boolean).join(' / '));
+        const vor = H.stand();
         c.click();
         await H.ruhe(1);
+        if (e.fach === 'gaerten') await H.gartenDa(vor);
         if (GG.armiert && R.f() < 0.85) return TUN.setzen();
       },
       async setzen() {
@@ -340,13 +342,22 @@
       }
       // now and then one step back and forth: the plan is what it was
       if (n % 6 === 0 && H.stand() !== vor && H.q('#ggtop [data-gg=undo]') && !H.q('#ggtop [data-gg=undo]').disabled) {
-        const jetzt = H.stand();
+        const jetzt = H.stand(),
+          k = GBAU.state.entw.cur;
         GG.verlauf.zurueck();
         await H.ruhe(1);
+        const da = H.stand(),
+          k2 = GBAU.state.entw.cur;
         GG.verlauf.vor();
         await H.ruhe(1);
         if (H.stand() !== jetzt)
-          H.fund('zurück und wieder vor ergibt einen anderen Plan', 'Schritt ' + n + ' (' + a + ')');
+          H.fund(
+            'zurück und wieder vor ergibt einen anderen Plan',
+            'Schritt ' + n + ' (' + a + ')',
+            JSON.stringify([k, k2, GBAU.state.entw.cur, da === jetzt, GBAU.ui.undo.length]) +
+              ' ' +
+              H.erst(jetzt, H.stand())
+          );
       }
       // every fiftieth: does Esc clear the table?
       if (n % 50 === 0) await H.esc('Zufall, Schritt ' + n);
@@ -462,6 +473,12 @@
         add({ typ: T.id, x: x0 + 2 + (i % 12) * 2.4, y: y0 + 3 + Math.floor(i / 12) * 5.3, az: 15 * R.i(24), o });
       })
     );
+    // the garden of today put right: a tree nobody had drawn, one that is gone
+    if (window.GGBEST && GGBEST.ergaenze) {
+      H.tu('ein Baum von heute dazu');
+      GGBEST.ergaenze('cherry', x0 + 9, y0 + 9);
+      GG.waehle(null);
+    }
     // power, water: devices with cables and pipes between them
     if (window.GGVS)
       for (const st of ['licht', 'trinken'])
@@ -622,8 +639,8 @@
     // the one sentence about it
     let satz = '';
     for (let i = 0; i < 30 && !satz; i++) {
-      await H.warte(300);
-      satz = (/[^.>]*neueren Fassung[^<]*/.exec(document.body.innerHTML) || [''])[0];
+      satz = H.gesagt().find(t => /neueren Fassung/.test(t)) || '';
+      if (!satz) await H.warte(300);
     }
     if (!satz) H.fund('Niemand sagt etwas dazu', 'beim Start');
     zeile('gesagt: ' + satz);

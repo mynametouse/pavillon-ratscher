@@ -174,11 +174,8 @@ export const GBIDEEN = (() => {
   }
   function knapp(typ, o) {
     const T = GBKAT.typ(typ),
-      full = GBKAT.opts(typ, o || {}),
-      r = {};
-    if (!T || !full) return {};
-    for (const k of Object.keys(full)) if (full[k] !== T.def[k]) r[k] = full[k];
-    return r;
+      full = GBKAT.opts(typ, o || {});
+    return T && full ? GBKAT.knapp(typ, full) : {}; // v25-haerte
   }
   const SUMME = new Map();
   function summe(typ, o) {
