@@ -561,6 +561,14 @@ export const GBNATUR = (() => {
     L = weich(L, klar, need, need + 0.55, o.ruhe ?? 34, fest);
     L = schwinge(L, klar, need, o);
     L = weich(gleich(L, 0.4), klar, need, need + 0.25, 7, fest);
+    if (fest > 1 && L.length > 5) {
+      // a short way that has to turn sharply before the door takes the turn in a bow
+      const n = L.length,
+        a = Math.atan2(L[n - 3][1] - L[n - 5][1], L[n - 3][0] - L[n - 5][0]),
+        z = Math.atan2(L[n - 1][1] - L[n - 2][1], L[n - 1][0] - L[n - 2][0]);
+      if (Math.abs(Math.atan2(Math.sin(z - a), Math.cos(z - a))) > 0.7)
+        L = weich(L, (x, y) => Math.max(klar(x, y), 0.2), 0.2, 0.2, 6, 1);
+    }
     const p = wenige(L);
     return { p, L: F.kurve(p, false, 0.25), b };
   }
@@ -1153,6 +1161,22 @@ export const GBNATUR = (() => {
       E.splice(weg, 1);
       m--;
     }
+    // two nets a step apart belong together (a path that ends just before the garden's cross of paths)
+    for (;;) {
+      const teil = K.map((_, i) => i),
+        wurzel = i => (teil[i] === i ? i : (teil[i] = wurzel(teil[i])));
+      for (const [a, b] of E) teil[wurzel(a)] = wurzel(b);
+      const da_ = K.map((_, i) => E.some(e => e.includes(i)));
+      let best = null;
+      for (let i = 0; i < K.length; i++)
+        for (let j = i + 1; j < K.length; j++) {
+          if (!da_[i] || !da_[j] || wurzel(i) === wurzel(j)) continue;
+          const d = weit(K[i], K[j]);
+          if (d < 2.2 && (!best || d < best.d)) best = { d, i, j };
+        }
+      if (!best) break;
+      E.push([best.i, best.j]);
+    }
     return { K, E };
   }
   // the pieces that hang together with this one
@@ -1178,7 +1202,10 @@ export const GBNATUR = (() => {
     const teil = new Array(K.length).fill(-1),
       out = [];
     let nr = 0;
-    for (let s = 0; s < K.length; s++) {
+    // (the net at the gate comes first)
+    const reihe = K.map((_, i) => i);
+    if (tor) reihe.sort((a, b) => weit(K[a], tor) - weit(K[b], tor) || a - b);
+    for (const s of reihe) {
       if (teil[s] >= 0 || !nb[s].length) continue;
       const todo = [s],
         M = [];
@@ -1243,7 +1270,17 @@ export const GBNATUR = (() => {
           if (!best || l > best.l + 1e-9) best = { L, l };
         }
         if (!best) break;
-        merke(best.L, {});
+        // where it would turn off sharply at a crossing it is two ways: one that goes on, one that branches off
+        let von = 0;
+        for (let i = 1; i + 1 < best.L.length; i++) {
+          const [a, b, c] = [K[best.L[i - 1]], K[best.L[i]], K[best.L[i + 1]]],
+            d = weit(a, b) * weit(b, c) || 1;
+          if (nb[best.L[i]].length < 3 || ((b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1])) / d > 0.5)
+            continue;
+          merke(best.L.slice(von, i + 1), {});
+          von = i;
+        }
+        merke(best.L.slice(von), {});
       }
       // what closes a ring
       const baum = new Set();
@@ -1420,6 +1457,7 @@ export const GBNATUR = (() => {
     for (const it of items) {
       const T = GBKAT.typ(it.typ);
       if (!T || istWeg(it) || L.includes(it) || it.typ === 'rosenbogen') continue;
+      if (o.zeilenAus && o.zeilenAus.includes(it)) continue;
       const P = fuss(it);
       if (P.length > 2) steht.push({ it, P, fl: !!T.fl });
     }
@@ -1434,8 +1472,8 @@ export const GBNATUR = (() => {
       G = grund(o.site),
       innen = (x, y) => lese(G.f, G.f.g, x, y),
       haeuser = [...(o.site.buildings || []), ...(o.site.reserve || [])].map(b => b.foot),
-      // what is laid already: outlines the next ones keep off
-      liegt = [],
+      // what is laid already: outlines the next ones keep off (the hedges and fences as they will run come first)
+      liegt = (o.zeilen || []).map(it => fuss(it)),
       frei = (x, y, luft) => {
         let d = innen(x, y) - 0.15;
         for (const P of haeuser) d = Math.min(d, aussen(P, x, y) - 0.1);
@@ -1489,6 +1527,13 @@ export const GBNATUR = (() => {
       } else {
         // a place under a roof on posts must reach round the posts
         const drauf = steht.filter(q => !q.fl && F.drin(fuss(it), q.it.x, q.it.y)),
+          // a bed keeps off the hedge (or the shed) beside it, which gets its own gentle line
+          neben =
+            art === 'beet'
+              ? steht.filter(
+                  q => !q.fl && !drauf.includes(q) && weit([q.it.x, q.it.y], [it.x, it.y]) < 9 + (m.w + m.d) / 2
+                )
+              : [],
           gross = art === 'platz' ? 1.1 : 1.04,
           e = it.typ === 'gemuese' ? 4.5 : art === 'platz' ? 2.5 : 2.8;
         for (const f of [1, 1.08, 1.17]) {
@@ -1499,6 +1544,7 @@ export const GBNATUR = (() => {
               if (art === 'beet') {
                 d += sp.wellig * 1.6 * Math.min(1, m.k / 2) * Math.sin(x * 1.7 + y * 1.1 + k0) - 0.02;
                 d = smin(d, wege(x, y) - 0.1, 0.35);
+                for (const q of neben) d = Math.min(d, aussen(q.P, x, y) - 0.14);
               }
               return Math.min(d, frei(x, y, 0.1));
             };
@@ -1670,12 +1716,14 @@ export const GBNATUR = (() => {
       return R.dazu.length;
     };
     if (!wegTeil) {
-      const I = nur ? [nur] : items;
-      n.flaechen = ueber(
-        (q, p, w) => flaechen(nur ? [...items.filter(it => it !== nur && !FLART[it.typ]), nur] : q, p, w),
-        I
-      );
+      // hedges and fences first: the beds beside them follow their new line
       n.linien = ueber(linien, items);
+      const o2 = Object.assign({}, o, { zeilen: dazu.slice(-n.linien || dazu.length), zeilenAus: raus.slice() });
+      if (!n.linien) o2.zeilen = [];
+      n.flaechen = ueber(
+        (q, p, w) => flaechen(nur ? [...items.filter(it => it !== nur && !FLART[it.typ]), nur] : q, o2, w),
+        nur ? [nur] : items
+      );
     }
     // an arch (or a gate) that stood over a path stands over it again: at the nearest point, across the way
     if (W && W.kurse.length)

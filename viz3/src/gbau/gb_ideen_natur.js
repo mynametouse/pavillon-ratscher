@@ -10,6 +10,7 @@
 // A line is final as soon as it is drawn; what comes later keeps clear of it. Everything is checked against the outlines, nothing overlaps.
 import { GBFORM } from './gb_form.js';
 import { GBNATUR } from './gb_natuerlich.js';
+import { GBIDNATUR2 } from './gb_ideen_natur2.js';
 export const GBIDNATUR = X => {
   const N = GBNATUR,
     F = GBFORM,
@@ -113,11 +114,19 @@ export const GBIDNATUR = X => {
       luft = q.luft ?? 0.3,
       fuge = q.fuge ?? 0.08,
       gang = q.gangOk ? null : W.gang;
-    for (const p of U) if (E.innen(p[0], p[1]) < rand || E.bach(p[0], p[1]) < bach) return false;
+    for (const p of U)
+      if (
+        E.innen(p[0], p[1]) < rand ||
+        E.bach(p[0], p[1]) < bach ||
+        (q.klar !== undefined && E.klar(p[0], p[1]) < q.klar)
+      )
+        return false;
     if (!polyZellen(L, U, 0, k => (L.inn[k] && !(L.blk[k] & mask) && !(gang && gang[k]) ? undefined : false)))
       return false;
     const K = F.kasten(U),
       fern = (x, y, r) => x + r < K[0] || x - r > K[1] || y + r < K[2] || y - r > K[3];
+    // (the raster of half metres is coarse: a hand's breadth to every wall of today is asked exactly)
+    for (const b of [...L.site.buildings, ...(L.site.reserve || [])]) if (N.nahe(U, b.foot, 0.12)) return false;
     for (const s of W.stand) {
       if (q.ueber && q.ueber.includes(s)) continue;
       if (fern(s.cx, s.cy, s.rad + luft)) continue;
@@ -454,7 +463,7 @@ export const GBIDNATUR = X => {
   // the ground for beds: off everything, off the other ways, out of the strip at the brook
   function beetGrund(W, k, rand = 0.9) {
     const E = umwelt(W),
-      G = W.wege.filter(h => h !== k),
+      G = (W.wege || []).filter(h => h !== k),
       A = W.flaechen.filter(a => !a.weg),
       // under a planned crown only what bears the shade – as long as the beds know no such planting, they keep out of it
       B = N.kennt('beet', 'pflanzung', 'schatten') ? [] : W.baeume.filter(t => t.tree);
@@ -1019,10 +1028,10 @@ export const GBIDNATUR = X => {
       },
       arten = ((W.pal && W.pal.sitz) || ['sitzplatz', 'pergola']).filter(a => a !== 'deck' && !W.ohne.has(a));
     if (!arten.length) arten.push('sitzplatz');
-    for (const art of arten) {
+    for (const [art, kl] of [...arten.map(a => [a, 1]), ...arten.map(a => [a, 0.84])]) {
       const perg = art === 'pergola',
-        gw = (perg ? 5.8 : 4.8) * (O.sitzGross ?? 1),
-        gd = (perg ? 5 : 4.4) * (O.sitzGross ?? 1),
+        gw = (perg ? 5.8 : 4.8) * (O.sitzGross ?? 1) * kl,
+        gd = (perg ? 5 : 4.4) * (O.sitzGross ?? 1) * kl,
         recht = { w: r1(gw * 0.86), d: r1(gd * 0.86) },
         e = setz(
           W,
@@ -1031,6 +1040,7 @@ export const GBIDNATUR = X => {
           {
             az: [0, 90, 45, 135],
             wert,
+            max: 2400,
             dazu: c => passtFl(W, 'platten', recht, c.x, c.y, c.az, { rand: 1.5 }),
           },
           'sitzplatz'
@@ -1129,7 +1139,8 @@ export const GBIDNATUR = X => {
     for (let i = 0; i < n; i++) {
       // a bed between two arms: round corners, its outer edge a calm bow
       const P = [],
-        hb = r => (wa / 2 + 0.1) / r, // half a path as an angle there
+        // half a path as an angle there (it runs slantwise: a little more)
+        hb = r => ((wa / 2 + 0.12) * Math.hypot(1, (r * wirbel) / (R - ri))) / r,
         a0 = r => arm(r, i) + hb(r),
         a1 = r => arm(r, i + 1) - hb(r),
         zw = f => ri + (R - ri) * f;
@@ -1188,14 +1199,26 @@ export const GBIDNATUR = X => {
                     c.x + Math.cos((i * Math.PI) / 14) * (R + 0.85),
                     c.y + Math.sin((i * Math.PI) / 14) * (R + 0.85),
                   ]),
-                  { rand: 1, luft: 0.8 }
+                  { rand: 1, luft: 0.8, klar: 0.3 }
                 ),
             }
           );
         if (!p) continue;
-        // one arm points to where one comes from
+        // one arm points to where one comes from – turned a little when a wall or a trunk stands at the end of one that leads out
         const her = L.haus ? [L.haus.ax, L.haus.ay] : L.tor,
-          Z = rondell(p.x, p.y, R, Math.atan2(her[1] - p.y, her[0] - p.x) - 0.34, W.seed),
+          a0 = Math.atan2(her[1] - p.y, her[0] - p.x) - 0.34,
+          E = umwelt(W),
+          platzAm = d => {
+            let c = 9;
+            for (const i of [0, 2])
+              for (const r of [0.7, 1.5, 2.2]) {
+                const a = a0 + d + (i * Math.PI) / 2 + 0.34;
+                c = Math.min(c, E.klar(p.x + Math.cos(a) * (R + r), p.y + Math.sin(a) * (R + r)));
+              }
+            return Math.min(c, 1.1);
+          },
+          dreh = [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9].reduce((a, b) => (platzAm(b) > platzAm(a) + 0.05 ? b : a)),
+          Z = rondell(p.x, p.y, R, a0 + dreh, W.seed),
           belag = { belag: O.neben.belag, rand: 'weich' },
           rand = O.beetRand || 'weich',
           pfad = { typ: 'mulchweg', hof: true };
@@ -1351,8 +1374,12 @@ export const GBIDNATUR = X => {
     );
     return true;
   };
+  // the main pieces of the other styles (gb_ideen_natur2.js)
+  const Z2 = GBIDNATUR2(Object.assign({}, X, { N, F, legForm, passtForm, umwelt, beetGrund, wolke, pflanzungFuer }));
+  Object.assign(STUECK, Z2.STUECK);
   return {
     STUECK,
+    nachziehen: Z2.nachziehen,
     umwelt,
     rueckgrat,
     anschluss,

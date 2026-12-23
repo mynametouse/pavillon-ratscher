@@ -4214,12 +4214,23 @@ export const GBIDEEN = (() => {
     return { vor: VORHER.filter(id => set.has(id)), nach: NACHHER.filter(id => set.has(id)) };
   }
   function nameVon(W, thema) {
-    const L = (D.NAMEN[thema] || []).filter(([, braucht]) => braucht.every(s => W.stuecke.includes(s)));
+    const L = ((W.organ && D.NAMEN_N[thema]) || D.NAMEN[thema] || []).filter(([, braucht]) =>
+      braucht.every(s => W.stuecke.includes(s))
+    );
     if (!L.length)
       return (D.THEMEN.find(t => t.id === thema) || (D.GESTALT || []).find(g => g.id === thema) || { name: 'Garten' })
         .name;
     return W.R.pick(L)[0].replace(/\{wo:(\w+)\}/g, (_, s) => (W.plaetze[s] && W.plaetze[s].name) || 'im Garten');
   }
+  const WEGNAME_N = {
+    kies: 'Ein Kiesweg',
+    splitt: 'Ein Splittweg',
+    mulch: 'Ein Weg aus Rindenmulch',
+    platten: 'Ein Plattenweg',
+    tritt: 'Ein Weg aus Trittsteinen',
+    gras: 'Ein gemähter Weg',
+    bohlen: 'Ein Bohlenweg',
+  };
   const WEGNAME = { mulchweg: 'Ein Mulchweg mit Trittplatten', kies: 'Ein Kiesweg', platten: 'Ein Plattenweg' };
   // a provider of site and plants for callers that give none (gg/gg_ideen.js sets it: the live garden of today, the planner's data)
   let quelle = null;
@@ -4269,7 +4280,7 @@ export const GBIDEEN = (() => {
       wegArt: T.weg,
       thema,
       pal: G ? G.pal || {} : null,
-      fuell: G ? G.fuell || 'wiese' : null,
+      fuell: G ? (opt.organ !== false && G.organ && G.organ.fuell) || G.fuell || 'wiese' : null,
       gestalt: G ? G.id : null,
       versetzt: [],
       organ: G && G.organ && opt.organ !== false ? G.organ : null, // natur-ideen
@@ -4354,7 +4365,12 @@ export const GBIDEEN = (() => {
     if (W.organ) NAT.restFuellen(W);
     else if (G) restFuellen(W);
     yield 'gefüllt';
+    const pf0 = W.pflanzen.length;
     raus += bereinige(W, null);
+    // natur-ideen: a tree went for a bed – an apple that lost its partner may not stay alone
+    if (W.pflanzen.length < pf0) raus += bereinige(W, [0, 10, 20]);
+    // … and what a recipe laid in straight pieces gets its gentle outline
+    if (W.organ && NAT.nachziehen(W)) raus += bereinige(W, null);
     // what the advisers still say (notes that belong to the things), the cost, name and text
     const reste = pruefe({ items: W.items, pflanzen: W.pflanzen }, site, db, { pflanzen: false }),
       hinweise = [],
@@ -4376,7 +4392,11 @@ export const GBIDEEN = (() => {
       .slice(0, 3)
       .map(s => s.t);
     if (W.wegLang > 6)
-      saetze.push(`${WEGNAME[W.wegArt] || 'Ein Weg'} führt vom Tor zu den Türen und Plätzen (${W.wegLang} m).`);
+      saetze.push(
+        W.organ
+          ? `${WEGNAME_N[W.organ.weg.belag] || 'Der Weg'} schwingt vom Tor durch den ganzen Garten zur Werkstatt, schmalere Wege zweigen zu den Türen und Plätzen ab (${W.wegLang} m).`
+          : `${WEGNAME[W.wegArt] || 'Ein Weg'} führt vom Tor zu den Türen und Plätzen (${W.wegLang} m).`
+      );
     return {
       v: 1,
       name: nameVon(W, thema),

@@ -261,6 +261,7 @@ gg/gg_zonen.js              # feat/garten-zonen the place finder: the field unde
 # feat/garten-ideen: whole gardens as ideas (after the mode gbau/gb_modus.js, which the live part asks)
 gbau/gb_ideen_daten.js      # feat/garten-ideen themes, pieces, colour schemes, plants, key words of a wish, names – data (GBIDAT)
 gbau/gb_natuerlich.js       # natur-ideen straight ways, rectangles and rows of a plan → gentle ones; swinging ways, soft shapes, the adapter to the free types – pure (GBNATUR)
+gbau/gb_ideen_natur2.js     # natur-ideen the main pieces of the other styles in free forms: a lawn like a lake with deep borders, soft and modern, a clearing, gravel – pure (GBIDNATUR2)
 gbau/gb_ideen_natur.js      # natur-ideen the generator's recipes for gardens that swing by themselves: main path, side paths, beds in the bends, meadows, pond, round seat – pure (GBIDNATUR)
 gbau/gb_ideen.js            # feat/garten-ideen the generator: reads the plot, rooms, pieces by score and rule, paths, plants, the advisers' check – pure (GBIDEEN)
 gg/gg_ideen.js              # feat/garten-ideen the site of today for the generator, an idea into a free draft, the shelf „Ideen“ (GGIDEEN)
