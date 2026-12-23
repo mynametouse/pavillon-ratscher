@@ -290,14 +290,78 @@ test('every kind of work is heard with one, two and six people, never more than 
     KERN.emit('schau:ende', { fertig: false, art: 'zuschauen', minuten: 1 });
     KERN.update(0.05);
     B.ende();
-    const G = griffe.filter(g => KLINGT[g.art]);
+    // (a grip of a tenth of a second in the time lapse is not to be told from the one before it)
+    const G = griffe.filter(g => KLINGT[g.art] && g.b - g.a > 0.2);
     assert.ok(G.length > 12, n + ' people: hardly any work');
     for (const g of G)
       assert.ok(
         ton.some(x => x.da && KLINGT[g.art].includes(x.art) && x.t > g.a - 1 && x.t < Math.max(g.b, g.a + 0.6) + 0.6),
-        `${n} people: ${g.art} at ${g.a.toFixed(1)} s is silent`
+        `${n} people: ${g.art} at ${g.a.toFixed(1)} … ${g.b.toFixed(1)} s is silent (the film ends at ${uhr.toFixed(1)}), heard: ${ton
+          .filter(x => Math.abs(x.t - g.a) < 1.5)
+          .map(x => x.art + '@' + x.t.toFixed(1) + (x.da ? '' : '-'))}`
       );
     for (const x of ton)
       assert.ok(ton.filter(y => y.t >= x.t && y.t < x.t + 0.95).length <= 9, n + ' people: too many sounds at once');
+  }
+});
+
+// Falko: „niemand steht im anderen“ – how long two are in each other, and what somebody carries in somebody else, over the film of a garden house
+test('nobody stands in somebody else, no beam goes through anybody: hardly ever in the whole film, with two, four and six', () => {
+  for (const [n, eng, balken] of [
+    [2, 0.006, 0.01],
+    [4, 0.012, 0.022],
+    [6, 0.02, 0.04],
+  ]) {
+    const P = R.plane(werk('laube'), { leute: n }),
+      S = Q.neuerStand(),
+      v = [0, 0, 0];
+    let start = null,
+      film = 0,
+      ineinander = 0,
+      durch = 0,
+      schnell = 0;
+    for (let i = 0; i < P.W.schritte.length; i++) {
+      const D = Q.drehbuch(P, i, start);
+      start = D.ende;
+      Q.entzerrer(P, D).weiter();
+      let vor = null,
+        tv = 0;
+      for (let tf = 0; tf < D.dauer; tf += 0.1) {
+        const t = Q.natur(D, tf);
+        Q.stand(P, D, t, S);
+        film += 0.1;
+        const L = P.da.map(w => S.leute[w]);
+        if (vor && t - tv < 0.3)
+          L.forEach(
+            (o, k) =>
+              (schnell = Math.max(schnell, Math.hypot(o.x - vor[k][0], o.y - vor[k][1]) / Math.max(0.1, t - tv)))
+          );
+        vor = L.map(o => [o.x, o.y]);
+        tv = t;
+        for (const a of L)
+          for (const b of L) {
+            if (a === b) continue;
+            const zusammen = a.trag && b.trag && a.trag[0] === b.trag[0];
+            if (a.h && L.indexOf(b) > L.indexOf(a) && !zusammen && Math.hypot(a.x - b.x, a.y - b.y) < 0.28)
+              ineinander += 0.1;
+            if (zusammen || !b.trag || !b.hand || b.trag[0].art === 'karre') continue;
+            const X = b.trag[0],
+              o = S.teile.get(X.id);
+            R.dreheQ(o.q, X.m.a[0], v);
+            for (let k = -1; k <= 1; k += 0.1) {
+              const l = (X.m.l[0] / 2) * k,
+                z = o.m[2] + v[2] * l - a.z;
+              if (z > 0.4 && z < 1.75 && Math.hypot(o.m[0] + v[0] * l - a.x, o.m[1] + v[1] * l - a.y) < 0.2) {
+                durch += 0.1;
+                break;
+              }
+            }
+          }
+      }
+      S.teile.clear();
+    }
+    assert.ok(ineinander / film < eng, `${n} people: ${ineinander.toFixed(1)} s of ${film.toFixed(0)} in each other`);
+    assert.ok(durch / film < balken, `${n} people: ${durch.toFixed(1)} s of ${film.toFixed(0)} a beam in somebody`);
+    assert.ok(schnell < 3.4, `${n} people: somebody moves at ${schnell.toFixed(1)} m/s`);
   }
 });

@@ -1,0 +1,78 @@
+# natur-trupp: how it looks when one, two, three … build – a series of pictures to look at, without the panels, near the people: the same
+# moments of a garden house with crews of different size, in the freest place of the garden as it really lies (`?gg=1&lage=echt`). Two checks go
+# along with every picture: standing feet stay on the ground, hands are at the tool. Pictures in out/natur_trupp_bilder/: <step>_<crew>_<moment>.png
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9214 --serve natur_trupp_bilder
+import sys, os, time, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lib
+
+port = sys.argv[1]
+OUT = lib.out('natur_trupp_bilder')
+ck = lib.Checks('natur_trupp_bilder')
+# (what it shows, the step's title, crews, moments as shares of the film)
+FOLGEN = [
+    ('wand', 'Rückwand aufrichten', [1, 2, 4], [0.1, 0.24, 0.42]),
+    ('dielen', 'Dielen', [2, 4], [0.3, 0.7]),
+    ('sparren', 'Sparrenpaare', [2, 3], [0.35, 0.6]),
+    ('liegend', 'Rückwand liegend', [3, 6], [0.35, 0.65]),
+]
+PLATZ = """(() => { const f = GGSCHAU.frei(0); let b = null;
+  for (let x = -16; x <= 16; x++) for (let y = -40; y <= 30; y++) { if (!f(x, y)) continue; let r = 0.5;
+    for (; r < 9; r += 0.5) { let ok = true; for (let a = 0; a < 6.28 && ok; a += 0.4) ok = f(x + r * Math.cos(a), y + r * Math.sin(a)); if (!ok) break; }
+    if (!b || r > b[2]) b = [x, y, r]; } return b; })()"""
+
+with lib.browser() as b:
+    errs = []
+    pg = lib.page(b, 1100, 700, errs, tier='mittel')
+    lib.boot(pg, port, '?gg=1&lage=echt')
+    E = pg.evaluate
+    J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
+
+    def steps(n=4, dt=0.05):
+        for _ in range(n):
+            E(f"GAME.step({dt})")
+
+    try:
+        E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-trupp-v1')")
+        E("if (!DN.active) GAME.setMode('auto'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 15 * 60; CLOCK.setRate && CLOCK.setRate('stop'); DN.update(true)")
+        lib.settle_light(pg)
+        E("KERN.scenario('gartenbau').run()")
+        steps(10)
+        time.sleep(1.0)
+        steps(4)
+        p = J(PLATZ)
+        print('place', p, flush=True)
+        a = E(f"GBAU.add('laube', {p[0]}, {p[1]}, {{ az: 180 }})")
+        steps(8)
+        E(f"GBAU.select({a}); GG.ansicht('vogel')")
+        steps(20)
+        E(f"GGSCHAU.starte({a}, {{ art: 'zuschauen' }})")
+        steps(2)
+        E("(() => { const e = document.createElement('style'); e.textContent = '#ggschau,#ggleben,#gg,.gg-app,#ggbar{visibility:hidden!important}'; document.head.appendChild(e); })()")
+        schlecht = []
+        for name, titel, leute, wann in FOLGEN:
+            i = E("GGSCHAU.B.W.schritte.findIndex(s => s.titel.includes(%s))" % json.dumps(titel))
+            if i < 0:
+                ck('the step ' + titel, False)
+                continue
+            for n in leute:
+                E("GGTRUPP.setze({ n: %d })" % n)
+                lib.until(pg, "GGSCHAU.B.P.da.every(w => { const e = GGSCHAU.B.LEUTE[w]; return e && e.fig && e.fig.da(); })", 90)
+                E(f"(() => {{ const B = GGSCHAU.B; B.folge(true); B.zu({i}); B.spiel(true); B.springe(); }})()")
+                for k in wann:
+                    # played up to there in small steps, so that the figures walk and work their way into the moment
+                    E(f"(() => {{ const B = GGSCHAU.B, z = B.D.dauer * {k}; for (let n = 0; n < 900 && B.i === {i} && B.tf < z; n++) B.takt(0.04); B.springe(); }})()")
+                    m = J("""GGSCHAU.B.P.da.map(w => { const f = GGSCHAU.B.LEUTE[w].fig, o = GGSCHAU.B.S.leute[w], q = f.mess;
+                      return [f.name, o.g ? o.g.art : o.tut, +q.hand.toFixed(3), +q.spitze.toFixed(3), +q.fuss.toFixed(3)]; })""")
+                    for q in m:
+                        if q[1] in ('schrauben', 'haemmern', 'messen', 'saegen', 'bohren', 'wasserwaage') and q[2] > 0.06:
+                            schlecht.append([name, n, k] + q)
+                    E("(() => { const P = GAME.P; GAME.orbit(P.az, Math.min(24, P.el), Math.min(6.2, P.r), P.tgt); })()")
+                    steps(1, 0.001)
+                    lib.page_shot(pg, OUT, f'{name}_{n}_{int(k * 100):02d}')
+                    print('   ', json.dumps(m, ensure_ascii=False), flush=True)
+        ck('hands are at the tools in every picture', len(schlecht) == 0, json.dumps(schlecht, ensure_ascii=False)[:900])
+    except Exception as e:
+        ck('the test ran to its end', False, repr(e)[:900])
+    ck.errors(errs)
+ck.done()

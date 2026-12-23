@@ -731,8 +731,13 @@ export const GGSCHKERN = (() => {
         start = weiter ? B.D.ende : null,
         vor = B.D && W.schritte[B.D.i],
         neu = W.schritte[i];
-      if (B.naechstes && B.naechstes.i === i && B.naechstes.von === (weiter ? B.D : null)) B.D = B.naechstes.D;
-      else B.D = Q.drehbuch(P, i, start);
+      if (B.naechstes && B.naechstes.i === i && B.naechstes.von === (weiter ? B.D : null)) {
+        B.naechstes.E.weiter(); // (natur-trupp: the rest of it, if there is any)
+        B.D = B.naechstes.D;
+      } else {
+        B.D = Q.drehbuch(P, i, start);
+        if (!B.hand) Q.entzerrer(P, B.D).weiter();
+      }
       B.naechstes = null;
       B.i = i;
       B.fertig = i >= N;
@@ -885,8 +890,9 @@ export const GGSCHKERN = (() => {
           } else zu(B.i + 1, { weiter: true });
         } else if (!B.naechstes && B.i < N && B.tf > B.D.dauer * 0.55) {
           // the next step's screenplay in good time, so that nothing stops between two steps
-          B.naechstes = { i: B.i + 1, von: B.D, D: Q.drehbuch(P, B.i + 1, B.D.ende) };
-        }
+          const D = Q.drehbuch(P, B.i + 1, B.D.ende);
+          B.naechstes = { i: B.i + 1, von: B.D, D, E: Q.entzerrer(P, D) };
+        } else if (B.naechstes) B.naechstes.E.weiter(3); // natur-trupp: who steps aside where – a little with every picture
       } else {
         // people breathe while the film rests; drawn only when somebody else asks for a picture
         for (const w of P.da) zeigePerson(w, S.leute[w], 0, 1);

@@ -62,10 +62,13 @@ with lib.browser() as b:
         r4 = J(R0)
         ck('six heads in the section, four of them there, and what that means', r4['n'] == 6 and r4['da'] == 4 and r4['t'].startswith('Zu viert in'), json.dumps(r4, ensure_ascii=False))
         E("document.querySelector('#ggeig .gg-koepfe [data-trupp=\"2\"]').click()")
+        # (the panel is drawn anew with the next frame)
         steps(2)
+        raf(3)
         r2 = J(R0)
         tage = J("[1, 2, 4, 6].map(n => { const E = GBTRUPP.plan(GGSCHAU.plan(GB3D.LIVE.get(%d).B), { ...GGTRUPP.wahl(), n }); return [n, E.tage, +E.stunden.toFixed(1)]; })" % a)
         ck('a click on the second head: two, and it takes longer', r2['da'] == 2 and r2['t'].startswith('Zu zweit in') and r2['t'] != r4['t'] and tage[0][2] > tage[1][2] > tage[2][2], json.dumps([r2, tage], ensure_ascii=False))
+        E("document.querySelector('#ggeig .gg-schau-ein').scrollIntoView({ block: 'center' })")
         bild('a1_abschnitt')
         # ---- watching with two ----
         i = E("GGSCHAU.plan(GB3D.LIVE.get(%d).B).schritte.findIndex(s => s.richtet)" % a)
