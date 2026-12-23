@@ -573,13 +573,21 @@ export const GGWAERME = (() => {
       ? 'Das Feuer brennt. An einem Januartag wird es hier trotzdem nicht 18 Grad: Es zieht durch die dünnen Wände.'
       : `Das Feuer brennt. An einem kalten Januarmorgen dauert es ${zeit(A)}, bis es warm ist.`;
   }
-  let acc = 0;
+  const S = { brennt: false, o: {} };
+  let acc = 0,
+    tt = 0;
   KERN.tick(dt => {
     const L = GBAU.state && GBAU.state.items;
     if (!L || (!FEUER.size && !L.some(it => /^vs-/.test(it.typ)))) return;
     acc += dt;
+    // the flames flicker with the frames that are drawn anyway
+    if (S.brennt) {
+      tt += dt;
+      GB3D.mat('vsw_flamme', S.o).emissiveIntensity = 1.6 + 0.35 * Math.sin(tt * 11.3) * Math.sin(tt * 6.1 + 1);
+    }
     if (acc < 0.3) return;
     acc = 0;
+    S.brennt = false;
     const da = new Set();
     for (const it of L) {
       const l = GB3D.LIVE.get(it.id);
@@ -588,6 +596,10 @@ export const GGWAERME = (() => {
       melde(it, l);
       const z = GGFEUER.zustand('vsw:' + it.id);
       flammen(it.id, !!z && z.brennt);
+      if (z && z.brennt) {
+        S.brennt = true;
+        S.o = l.B.o;
+      }
     }
     for (const id of [...FEUER.keys()]) if (!da.has(id)) weg(id);
   }, 'gg/gg_waerme');

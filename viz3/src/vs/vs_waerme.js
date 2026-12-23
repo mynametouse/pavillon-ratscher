@@ -53,6 +53,7 @@ export const VSWAERME = (() => {
         x.wahl ? { wahl: x.wahl } : {}
       );
     // (the box follows the model that was chosen)
+    const rohrVon = o => ({ 'ofen-speicher': [0, 0], 'ofen-guss': [0, -0.05] })[o.produkt] || [0, -0.06]; // (vs_waerme_bau.js)
     const nachProdukt = (o, r) => {
       const m = P[r.produkt] && P[r.produkt].w.mass;
       if (m) [r.w, r.d, r.h] = m;
@@ -72,7 +73,7 @@ export const VSWAERME = (() => {
         0.85,
         {
           art: 'ofen',
-          anschl: o => [rauch([0, -0.06, (o.zb || 0) + 0.9])],
+          anschl: o => [rauch([...rohrVon(o), (o.zb || 0) + 0.9])],
           w: ofenW,
           produkte: OF,
           zahl: ORT,
@@ -100,7 +101,7 @@ export const VSWAERME = (() => {
         1.75,
         {
           art: 'ofen',
-          anschl: o => [rauch([0.8, -0.1, (o.zb || 0) + 0.5])],
+          anschl: o => [rauch([0.815, -0.1, (o.zb || 0) + 0.5])],
           w: () => ({ kw: 2.4, eta: 0.9, kg: 950, art: 'speicher', abbrand: 19, rohr: 150 }),
           zahl: ORT,
         },

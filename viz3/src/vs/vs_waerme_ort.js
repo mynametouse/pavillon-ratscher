@@ -107,8 +107,14 @@ export const VSWORT = (() => {
             soll.ag = Math.round(A('glas') * 10) / 10;
           }
         } else {
-          const d = dachVon(w, it.x, it.y);
-          soll.zb = r2(d.zb);
+          // where its pipe goes up, not its middle
+          const o = GBKAT.opts(it.typ, it.o),
+            A = typeof T.vs.anschl === 'function' ? T.vs.anschl(o) : T.vs.anschl || [],
+            q = A.find(e => e.netz === 'rauch'),
+            [px, py] = q ? GBFORM.welt(it, [[q.p[0], q.p[1]]])[0] : [it.x, it.y],
+            wp = q ? wo(items, site, px, py) : w,
+            d = dachVon(wp || w, wp ? px : it.x, wp ? py : it.y);
+          soll.zb = r2(dachVon(w, it.x, it.y).zb);
           if (T.vs.art !== 'speicher' && d.zk) {
             soll.zd = r2(d.zd);
             soll.zk = r2(Math.max(d.zk, d.zd + 0.4));
