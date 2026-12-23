@@ -30,7 +30,7 @@ Holz, noch einmal ausrichten, zweites Loch daneben, dickere Schraube, krummen Na
 
 **Echte Dinge.** Die Waage liegt auf dem Teil, um das es im Schritt geht: Lagerholz (mit Klotz und Keil), Fundamentstein (Latte von Stein zu
 Stein, Kies unterfüllen oder tiefer klopfen), Fensterbrett, Pfosten, Türfutter, Eckbrett, Fallrohr, die ganze aufgerichtete Wand mit ihren
-Stützen. Was zu hoch liegt, macht man von Bohlen auf zwei Böcken. Über alle Baupläne hat die Waage in 243 von 273 Schritten ein passendes
+Stützen. Was zu hoch liegt, macht man von Bohlen auf zwei Böcken. Über alle Baupläne hat die Waage in 249 von 273 Schritten ein passendes
 Teil, wo keins passt (Schotter, Teichmulde), wird sie nicht angeboten.
 
 ## Technik
@@ -76,10 +76,16 @@ während die Kamera hinfliegt.
 - `viz3/test/unit/natur_hand.test.mjs`: Regeln, Arbeitsplätze und alle Baupläne ohne Browser.
 - `viz3/test/unit/natur_hand_app.test.mjs`: die ganze Verbindung ohne Browser: Film hält an, Handgriff für Handgriff mit Karte, Reparatur,
   Film geht dahinter weiter, zu Fuß mit E, danach liegt jedes Teil, wo es lag (Seite und Spiel aus `daten/selbst_ersatz.mjs`).
-- Einmal von Hand durchgespielt (23.12.2026): alle 1231 Handgriffe am Bau in allen Bauplänen, kein Fehler, nichts bleibt zurück.
+- Einmal von Hand durchgespielt (23.12.2026): alle rund 1200 Handgriffe am Bau in allen Bauplänen, kein Fehler, nichts
+  bleibt zurück.
 - `viz3/test/natur_hand.py` (Böcke) und `natur_hand:bau` (am Bau, dazu einmal zu Fuß) mit echter Maus, Bauphase 0; Bilder in `out/natur_hand`
   und `out/natur_hand_bau`.
+
+- Browser: Lauf 51210506822 auf GitHub (Stand 5014cc8): `natur_hand` 15 von 15, `natur_hand:bau` 16 von 16. Danach dazugekommen und im Browser noch
+  nicht gelaufen: Einpassen, Griffe zu Fuß mit E, „weiter hinter dem eigenen Handgriff“, Späne, Schraubenkopf (Unit-Tests und Vorschaubilder sind da).
 
 ## Für den Lead
 
 - `viz3/src/gg/gg_mitbau.js`: eine Zeile in `person()`, mit `// natur-hand` markiert. Der Zweig enthält `feat/natur-trupp` 06dd3d9.
+- Nach dem Zusammenführen einmal `natur_hand`, `natur_hand:bau` und `garten_schau` laufen lassen (stehen in `viz3/extra/natur-hand/tests.txt`).
+- Der Schalter „Geschicklichkeit“ der Baustelle schaltet auch die eigenen Hände zu Fuß ab; Tests, die einen Läufer E drücken lassen, setzen ihn aus.
