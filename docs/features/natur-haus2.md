@@ -87,7 +87,12 @@ Kleinteile werden ab etwa 25 m nicht mehr gezeichnet (`userData.fernR`), nichts 
 | `hh_abend` von außen am Abend | 522 / 2 262 493 | 536 / 2 381 926 |
 | `hi_abend` innen am Abend | 540 / 2 287 293 | 555 / 2 406 140 |
 
-Shader-Programme 183 → 184. Alle Netze des Themas zusammen (auch Werkstatt, Garage, Wohnwagen, draußen): 496 006 Dreiecke mit 510 574 Ecken (Stand 4a49c88); die Ecken sind seit dem
+Zweiter Schub (Werkzeug, Wohnwagen, Augenanpassung; Lauf 51212014685, alles grün), vorher = Lauf 51202775990: `ga_innen_s` Garage vom Tor 617 / 2 534 346 →
+614 / 2 708 173, `ws_bank` Werkbank 336 / 1 962 679 → 333 / 2 119 861, `cw_kueche` Wohnwagen 576 / 2 611 887 (neu). Dritter Schub (Töpferecke, Maltisch, Garage als Raum):
+noch nicht auf GitHub gemessen, siehe „Noch offen“.
+
+Shader-Programme 183 → 184 in den ersten beiden Läufen, 195 bis 197 im dritten: Die Materialarten meiner Module sind dieselben geblieben (39 vorher, 39 nachher). Die
+Zahl steigt, sobald `render/farb_buendel.js` seine Netze baut, und das hängt am Tempo des Rechners; der Bildertest schreibt sie jetzt getrennt auf (`buendel`, `netze`). Alle Netze des Themas zusammen (auch Werkstatt, Garage, Wohnwagen, draußen): 496 006 Dreiecke mit 510 574 Ecken (Stand 4a49c88); die Ecken sind seit dem
 23.12.2026 geteilt, ohne das wären es rund 1,5 Millionen.
 
 ## Tests
@@ -103,6 +108,8 @@ Shader-Programme 183 → 184. Alle Netze des Themas zusammen (auch Werkstatt, Ga
 
 ## Noch offen
 
+- Der dritte Schub (nach e54d8cc) ist in Node geprüft (Einheitentests, Lint, Hülle, Läufer, Schwebeprüfung) und in Skizzenbildern angesehen, aber noch nicht im echten
+  Bild: Töpferecke `hi_ton`, `hi_ofen`, `hi_regal`, `hi_tisch`; Garage `ga_tor`, `ga_zu`, `ga_abend`, `ga_abend_n`; Wohnwagen `cw_abend`.
 - „Holz am Ofen“ gibt es nicht: In der Hütte steht nur der elektrische Brennofen, auf den Fotos ist kein Schornstein. Das Brennholz liegt hinter dem Carport. Wünscht
   Falko sich einen kleinen Ofen, gehört ein Rohr durchs Dach dazu.
 - Kerzen und Laterne flackern nicht (jedes Flackern kostet ein neues Bild je Schritt).
