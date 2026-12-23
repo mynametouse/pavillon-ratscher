@@ -14,6 +14,7 @@ Ofenbauer, eine Gärtnerin und ein Elektriker. Was dabei auffiel, ist behoben un
 - **Türen und Rohre in jeder Wahl:** Läuft die Traufe über die Tür, ist die Tür so viel niedriger, dass sie unter der Dachrinne aufgeht. Das Rohr des Holzherds in der Außenküche geht durchs Dach statt darunter zu
   enden, Pfosten und Balken weichen ihm aus. Das Rohr der Sauna steht auch bei Pultdach und Veranda 40 cm über der hohen Kante.
 - **Maschinen und Fertigung:** Was an nichts hing (Achsen, Schilde, Leuchten, Griffe, Stapelleisten), hat Halt. Das Fenster der Eigenschaften bricht bei den Fertigungsstücken nicht mehr ab.
+- **Schnee und Feuer:** Brennt ein geplantes Feuer im Schnee, ist er rundherum gut einen Meter weit getaut (`render/stimmung.js`: das Feuer zählt dort wie ein kleines Dach, der Shader ist derselbe).
 - **Behoben** (Auswahl): jede Rinne hat ihr Fallrohr und ihre Regentonne (Satteldächer also zwei; im Bauplan, in der Liste und im Preis), Kamin 40 cm über dem First, Blech um das heiße Rohr in der Holzdecke, Latten auf Querhölzern,
   Fenstergriffe am Rahmen, Lampenschirme am Halter, Insektenhaus mit Dach, Ofenbank ohne Kissen am Rauchrohr, Teehaus mit bequemen Stufen, Feuer in den Ecken neben statt auf dem Weg, Töpfe
   und Laternen nicht im Pfosten, Pflanzen nicht im Belag, kein Obstbaum mitten auf dem Weg, Beete nach der Sonne von heute, keine giftige Eibe in den Stil-Gärten, kein Schaffell unter
