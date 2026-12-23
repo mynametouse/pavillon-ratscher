@@ -1,8 +1,8 @@
 {
  "v": 1,
  "bild": "blumen.png",
- "groesse_px": 1024,
- "zelle_px": 128,
+ "groesse_px": 2048,
+ "zelle_px": 256,
  "spalten": 8,
  "zeilen": 8,
  "hinweis": "Zelle (Spalte, Zeile) von oben links; eine Pflanze von der Seite, Stängelfuß unten in der Mitte, die Pflanze füllt die Höhe der Zelle; breite = Anteil der Zellbreite, den sie bedeckt (Alpha ≥ 0,5); farbe = mittlere Farbe (sRGB); toenen: Grasähren hell und fast neutral gezeichnet – mit der Farbe der Art / farbe multiplizieren. Erzeugt von tools/bewuchs/pflanzen/atlas.py (eigene Zeichnung).",
@@ -20,9 +20,9 @@
     "wiesenpippau"
    ],
    "breite": 0.969,
-   "oben": 0.875,
-   "deckung": 0.2891,
-   "farbe": "#567c37"
+   "oben": 0.883,
+   "deckung": 0.2872,
+   "farbe": "#567c36"
   },
   {
    "zelle": [
@@ -34,10 +34,10 @@
    "arten": [
     "loewenzahn"
    ],
-   "breite": 0.734,
+   "breite": 0.742,
    "oben": 1.0,
-   "deckung": 0.1436,
-   "farbe": "#617f3e"
+   "deckung": 0.1382,
+   "farbe": "#607e3d"
   },
   {
    "zelle": [
@@ -50,9 +50,9 @@
     "loewenzahn"
    ],
    "breite": 0.875,
-   "oben": 0.977,
-   "deckung": 0.2067,
-   "farbe": "#878e35"
+   "oben": 0.973,
+   "deckung": 0.2003,
+   "farbe": "#858d34"
   },
   {
    "zelle": [
@@ -66,8 +66,8 @@
    ],
    "breite": 0.516,
    "oben": 1.0,
-   "deckung": 0.1542,
-   "farbe": "#a6b391"
+   "deckung": 0.1459,
+   "farbe": "#a4b18f"
   },
   {
    "zelle": [
@@ -80,9 +80,9 @@
     "gaensebluemchen"
    ],
    "breite": 0.688,
-   "oben": 0.977,
-   "deckung": 0.1919,
-   "farbe": "#8b956d"
+   "oben": 0.973,
+   "deckung": 0.1882,
+   "farbe": "#8a956c"
   },
   {
    "zelle": [
@@ -95,9 +95,9 @@
     "weissklee"
    ],
    "breite": 0.969,
-   "oben": 0.977,
-   "deckung": 0.1895,
-   "farbe": "#83986b"
+   "oben": 0.973,
+   "deckung": 0.1819,
+   "farbe": "#82976a"
   },
   {
    "zelle": [
@@ -110,10 +110,10 @@
     "weissklee",
     "rotklee"
    ],
-   "breite": 0.984,
-   "oben": 0.961,
-   "deckung": 0.2692,
-   "farbe": "#58813d"
+   "breite": 0.992,
+   "oben": 0.957,
+   "deckung": 0.2595,
+   "farbe": "#57803c"
   },
   {
    "zelle": [
@@ -126,9 +126,9 @@
     "rotklee"
    ],
    "breite": 0.797,
-   "oben": 0.969,
-   "deckung": 0.2264,
-   "farbe": "#785c55"
+   "oben": 0.973,
+   "deckung": 0.2202,
+   "farbe": "#775c54"
   },
   {
    "zelle": [
@@ -142,8 +142,8 @@
    ],
    "breite": 0.734,
    "oben": 0.977,
-   "deckung": 0.13,
-   "farbe": "#7f903a"
+   "deckung": 0.1192,
+   "farbe": "#7e8f38"
   },
   {
    "zelle": [
@@ -158,8 +158,8 @@
    ],
    "breite": 0.969,
    "oben": 0.953,
-   "deckung": 0.2747,
-   "farbe": "#4b7130"
+   "deckung": 0.2681,
+   "farbe": "#4a7130"
   },
   {
    "zelle": [
@@ -173,7 +173,7 @@
    ],
    "breite": 0.562,
    "oben": 0.977,
-   "deckung": 0.0775,
+   "deckung": 0.0723,
    "farbe": "#899579"
   },
   {
@@ -187,9 +187,9 @@
     "spitzwegerich"
    ],
    "breite": 0.547,
-   "oben": 0.961,
-   "deckung": 0.1325,
-   "farbe": "#6b804e"
+   "oben": 0.957,
+   "deckung": 0.1272,
+   "farbe": "#697e4d"
   },
   {
    "zelle": [
@@ -203,8 +203,8 @@
    ],
    "breite": 0.969,
    "oben": 0.82,
-   "deckung": 0.2762,
-   "farbe": "#4f7338"
+   "deckung": 0.2742,
+   "farbe": "#4e7237"
   },
   {
    "zelle": [
@@ -216,10 +216,10 @@
    "arten": [
     "breitwegerich"
    ],
-   "breite": 0.438,
-   "oben": 0.977,
-   "deckung": 0.1119,
-   "farbe": "#617643"
+   "breite": 0.445,
+   "oben": 0.973,
+   "deckung": 0.1082,
+   "farbe": "#607642"
   },
   {
    "zelle": [
@@ -233,8 +233,8 @@
    ],
    "breite": 0.75,
    "oben": 0.977,
-   "deckung": 0.1551,
-   "farbe": "#96a57a"
+   "deckung": 0.1502,
+   "farbe": "#95a478"
   },
   {
    "zelle": [
@@ -246,10 +246,10 @@
    "arten": [
     "margerite"
    ],
-   "breite": 0.656,
+   "breite": 0.664,
    "oben": 0.977,
-   "deckung": 0.1327,
-   "farbe": "#75804b"
+   "deckung": 0.1266,
+   "farbe": "#74804a"
   },
   {
    "zelle": [
@@ -265,10 +265,10 @@
     "kornblume",
     "weidenroeschen"
    ],
-   "breite": 0.547,
+   "breite": 0.539,
    "oben": 0.977,
-   "deckung": 0.1391,
-   "farbe": "#577b3c"
+   "deckung": 0.1341,
+   "farbe": "#557b3b"
   },
   {
    "zelle": [
@@ -282,8 +282,8 @@
    ],
    "breite": 0.953,
    "oben": 0.977,
-   "deckung": 0.1219,
-   "farbe": "#6d7a72"
+   "deckung": 0.1158,
+   "farbe": "#6c7972"
   },
   {
    "zelle": [
@@ -295,10 +295,10 @@
    "arten": [
     "storchschnabel"
    ],
-   "breite": 0.719,
+   "breite": 0.727,
    "oben": 0.977,
-   "deckung": 0.1742,
-   "farbe": "#5c785b"
+   "deckung": 0.1666,
+   "farbe": "#5b775b"
   },
   {
    "zelle": [
@@ -310,10 +310,10 @@
    "arten": [
     "flockenblume"
    ],
-   "breite": 0.734,
-   "oben": 0.977,
-   "deckung": 0.1385,
-   "farbe": "#706657"
+   "breite": 0.742,
+   "oben": 0.973,
+   "deckung": 0.1313,
+   "farbe": "#6f6655"
   },
   {
    "zelle": [
@@ -327,8 +327,8 @@
    ],
    "breite": 0.609,
    "oben": 0.969,
-   "deckung": 0.0995,
-   "farbe": "#869033"
+   "deckung": 0.0938,
+   "farbe": "#848e32"
   },
   {
    "zelle": [
@@ -340,10 +340,10 @@
    "arten": [
     "vogelwicke"
    ],
-   "breite": 0.656,
-   "oben": 0.969,
-   "deckung": 0.1373,
-   "farbe": "#60765a"
+   "breite": 0.648,
+   "oben": 0.973,
+   "deckung": 0.124,
+   "farbe": "#60765b"
   },
   {
    "zelle": [
@@ -355,10 +355,10 @@
    "arten": [
     "labkraut"
    ],
-   "breite": 0.719,
+   "breite": 0.727,
    "oben": 0.977,
-   "deckung": 0.1041,
-   "farbe": "#bac6a7"
+   "deckung": 0.0956,
+   "farbe": "#b9c6a6"
   },
   {
    "zelle": [
@@ -370,10 +370,10 @@
    "arten": [
     "johanniskraut"
    ],
-   "breite": 0.547,
+   "breite": 0.539,
    "oben": 0.984,
-   "deckung": 0.0973,
-   "farbe": "#94923e"
+   "deckung": 0.0907,
+   "farbe": "#93913c"
   },
   {
    "zelle": [
@@ -385,10 +385,10 @@
    "arten": [
     "schafgarbe"
    ],
-   "breite": 0.594,
+   "breite": 0.609,
    "oben": 0.977,
-   "deckung": 0.095,
-   "farbe": "#748a5e"
+   "deckung": 0.0834,
+   "farbe": "#758c5f"
   },
   {
    "zelle": [
@@ -403,7 +403,7 @@
    ],
    "breite": 0.656,
    "oben": 0.977,
-   "deckung": 0.0744,
+   "deckung": 0.0674,
    "farbe": "#817258"
   },
   {
@@ -423,8 +423,8 @@
    ],
    "breite": 1.0,
    "oben": 0.891,
-   "deckung": 0.2855,
-   "farbe": "#476930"
+   "deckung": 0.2586,
+   "farbe": "#46692f"
   },
   {
    "zelle": [
@@ -436,10 +436,10 @@
    "arten": [
     "wilde_moehre"
    ],
-   "breite": 0.562,
+   "breite": 0.57,
    "oben": 0.977,
-   "deckung": 0.0936,
-   "farbe": "#93a180"
+   "deckung": 0.0859,
+   "farbe": "#95a382"
   },
   {
    "zelle": [
@@ -453,7 +453,7 @@
    ],
    "breite": 0.469,
    "oben": 1.0,
-   "deckung": 0.0955,
+   "deckung": 0.0883,
    "farbe": "#706c47"
   },
   {
@@ -468,7 +468,7 @@
    ],
    "breite": 0.719,
    "oben": 0.977,
-   "deckung": 0.1637,
+   "deckung": 0.1587,
    "farbe": "#7b9163"
   },
   {
@@ -483,8 +483,8 @@
    ],
    "breite": 0.609,
    "oben": 0.977,
-   "deckung": 0.0854,
-   "farbe": "#8b8f62"
+   "deckung": 0.0816,
+   "farbe": "#8b8e62"
   },
   {
    "zelle": [
@@ -496,9 +496,9 @@
    "arten": [
     "baerenklau"
    ],
-   "breite": 0.969,
+   "breite": 0.961,
    "oben": 0.883,
-   "deckung": 0.3602,
+   "deckung": 0.3581,
    "farbe": "#4c7132"
   },
   {
@@ -511,10 +511,10 @@
    "arten": [
     "wiesenkerbel"
    ],
-   "breite": 0.703,
+   "breite": 0.695,
    "oben": 0.977,
-   "deckung": 0.1932,
-   "farbe": "#869a6e"
+   "deckung": 0.174,
+   "farbe": "#879b6f"
   },
   {
    "zelle": [
@@ -527,9 +527,9 @@
     "wiesenkerbel"
    ],
    "breite": 0.688,
-   "oben": 0.977,
-   "deckung": 0.1024,
-   "farbe": "#656e41"
+   "oben": 0.973,
+   "deckung": 0.092,
+   "farbe": "#656d41"
   },
   {
    "zelle": [
@@ -542,9 +542,9 @@
     "rainfarn"
    ],
    "breite": 0.594,
-   "oben": 0.977,
-   "deckung": 0.1268,
-   "farbe": "#6e7c34"
+   "oben": 0.973,
+   "deckung": 0.1158,
+   "farbe": "#6e7b33"
   },
   {
    "zelle": [
@@ -557,9 +557,9 @@
     "wegwarte"
    ],
    "breite": 0.531,
-   "oben": 0.977,
-   "deckung": 0.0996,
-   "farbe": "#6f8b92"
+   "oben": 0.973,
+   "deckung": 0.0943,
+   "farbe": "#6e8a91"
   },
   {
    "zelle": [
@@ -573,8 +573,8 @@
    ],
    "breite": 0.672,
    "oben": 1.0,
-   "deckung": 0.146,
-   "farbe": "#805431"
+   "deckung": 0.1394,
+   "farbe": "#7f5330"
   },
   {
    "zelle": [
@@ -586,10 +586,10 @@
    "arten": [
     "klatschmohn"
    ],
-   "breite": 0.562,
+   "breite": 0.57,
    "oben": 0.977,
-   "deckung": 0.08,
-   "farbe": "#787d4f"
+   "deckung": 0.0762,
+   "farbe": "#777c4e"
   },
   {
    "zelle": [
@@ -602,9 +602,9 @@
     "kornblume"
    ],
    "breite": 0.828,
-   "oben": 0.969,
-   "deckung": 0.129,
-   "farbe": "#596e88"
+   "oben": 0.965,
+   "deckung": 0.1216,
+   "farbe": "#596f87"
   },
   {
    "zelle": [
@@ -616,10 +616,10 @@
    "arten": [
     "kamille"
    ],
-   "breite": 0.609,
+   "breite": 0.617,
    "oben": 0.961,
-   "deckung": 0.0878,
-   "farbe": "#9aaa76"
+   "deckung": 0.0791,
+   "farbe": "#9bab76"
   },
   {
    "zelle": [
@@ -631,10 +631,10 @@
    "arten": [
     "herbstzeitlose"
    ],
-   "breite": 0.906,
+   "breite": 0.914,
    "oben": 1.0,
-   "deckung": 0.2307,
-   "farbe": "#a18ba3"
+   "deckung": 0.2238,
+   "farbe": "#a18aa3"
   },
   {
    "zelle": [
@@ -646,10 +646,10 @@
    "arten": [
     "herbstzeitlose"
    ],
-   "breite": 0.484,
-   "oben": 0.969,
-   "deckung": 0.2441,
-   "farbe": "#598440"
+   "breite": 0.477,
+   "oben": 0.973,
+   "deckung": 0.2422,
+   "farbe": "#58843f"
   },
   {
    "zelle": [
@@ -661,10 +661,10 @@
    "arten": [
     "distel"
    ],
-   "breite": 0.469,
+   "breite": 0.477,
    "oben": 0.961,
-   "deckung": 0.0856,
-   "farbe": "#6c7c56"
+   "deckung": 0.0808,
+   "farbe": "#6b7c55"
   },
   {
    "zelle": [
@@ -676,10 +676,10 @@
    "arten": [
     "distel"
    ],
-   "breite": 0.375,
-   "oben": 0.961,
-   "deckung": 0.0965,
-   "farbe": "#88916b"
+   "breite": 0.43,
+   "oben": 0.969,
+   "deckung": 0.0952,
+   "farbe": "#8a936c"
   },
   {
    "zelle": [
@@ -691,9 +691,9 @@
    "arten": [
     "distel"
    ],
-   "breite": 0.594,
-   "oben": 0.977,
-   "deckung": 0.2379,
+   "breite": 0.602,
+   "oben": 0.973,
+   "deckung": 0.2338,
    "farbe": "#52723d"
   },
   {
@@ -706,10 +706,10 @@
    "arten": [
     "brennnessel"
    ],
-   "breite": 0.453,
+   "breite": 0.445,
    "oben": 0.977,
-   "deckung": 0.1912,
-   "farbe": "#4e6a3b"
+   "deckung": 0.1837,
+   "farbe": "#4d693a"
   },
   {
    "zelle": [
@@ -722,9 +722,9 @@
     "springkraut"
    ],
    "breite": 0.375,
-   "oben": 0.977,
-   "deckung": 0.1298,
-   "farbe": "#7c7457"
+   "oben": 0.973,
+   "deckung": 0.1277,
+   "farbe": "#7b7256"
   },
   {
    "zelle": [
@@ -736,10 +736,10 @@
    "arten": [
     "springkraut"
    ],
-   "breite": 0.406,
+   "breite": 0.414,
    "oben": 0.977,
-   "deckung": 0.1199,
-   "farbe": "#657b45"
+   "deckung": 0.1156,
+   "farbe": "#637a43"
   },
   {
    "zelle": [
@@ -751,10 +751,10 @@
    "arten": [
     "fingerhut"
    ],
-   "breite": 0.297,
-   "oben": 0.969,
-   "deckung": 0.0892,
-   "farbe": "#816c66"
+   "breite": 0.289,
+   "oben": 0.973,
+   "deckung": 0.0854,
+   "farbe": "#806b65"
   },
   {
    "zelle": [
@@ -768,8 +768,8 @@
    ],
    "breite": 0.969,
    "oben": 0.867,
-   "deckung": 0.5021,
-   "farbe": "#597449"
+   "deckung": 0.5007,
+   "farbe": "#597349"
   },
   {
    "zelle": [
@@ -783,8 +783,8 @@
    ],
    "breite": 0.547,
    "oben": 1.0,
-   "deckung": 0.1329,
-   "farbe": "#7a835d"
+   "deckung": 0.124,
+   "farbe": "#79825d"
   },
   {
    "zelle": [
@@ -798,8 +798,8 @@
    ],
    "breite": 0.516,
    "oben": 0.977,
-   "deckung": 0.1553,
-   "farbe": "#566539"
+   "deckung": 0.1456,
+   "farbe": "#556438"
   },
   {
    "zelle": [
@@ -813,8 +813,8 @@
    ],
    "breite": 0.344,
    "oben": 0.977,
-   "deckung": 0.1067,
-   "farbe": "#86605f"
+   "deckung": 0.1002,
+   "farbe": "#855f5e"
   },
   {
    "zelle": [
@@ -828,7 +828,7 @@
    ],
    "breite": 0.297,
    "oben": 0.992,
-   "deckung": 0.0502,
+   "deckung": 0.0476,
    "farbe": "#82785a"
   },
   {
@@ -841,9 +841,9 @@
    "arten": [
     "farn"
    ],
-   "breite": 0.688,
-   "oben": 0.969,
-   "deckung": 0.2864,
+   "breite": 0.695,
+   "oben": 0.973,
+   "deckung": 0.2798,
    "farbe": "#4f7b36"
   },
   {
@@ -857,9 +857,9 @@
     "heidelbeere"
    ],
    "breite": 0.969,
-   "oben": 0.898,
-   "deckung": 0.1979,
-   "farbe": "#5c853a"
+   "oben": 0.902,
+   "deckung": 0.1877,
+   "farbe": "#5b853a"
   },
   {
    "zelle": [
@@ -878,10 +878,10 @@
     "wiesenschwingel",
     "rohrglanzgras"
    ],
-   "breite": 0.359,
-   "oben": 0.977,
-   "deckung": 0.0752,
-   "farbe": "#c9cab6",
+   "breite": 0.461,
+   "oben": 0.957,
+   "deckung": 0.0652,
+   "farbe": "#b5b6a3",
    "toenen": true
   },
   {
@@ -901,10 +901,10 @@
     "wiesenschwingel",
     "rohrglanzgras"
    ],
-   "breite": 0.75,
-   "oben": 0.977,
-   "deckung": 0.0706,
-   "farbe": "#cacbb8",
+   "breite": 0.625,
+   "oben": 0.973,
+   "deckung": 0.056,
+   "farbe": "#b5b6a3",
    "toenen": true
   },
   {
@@ -919,10 +919,10 @@
     "lieschgras",
     "ruchgras"
    ],
-   "breite": 0.375,
+   "breite": 0.469,
    "oben": 0.977,
-   "deckung": 0.047,
-   "farbe": "#c6c6b5",
+   "deckung": 0.0538,
+   "farbe": "#b4b5a2",
    "toenen": true
   },
   {
@@ -937,10 +937,10 @@
     "kammgras",
     "quecke"
    ],
-   "breite": 0.328,
-   "oben": 0.977,
-   "deckung": 0.0416,
-   "farbe": "#c2c3af",
+   "breite": 0.445,
+   "oben": 0.965,
+   "deckung": 0.0455,
+   "farbe": "#adaf9b",
    "toenen": true
   },
   {
@@ -953,10 +953,10 @@
    "arten": [
     "knaulgras"
    ],
-   "breite": 0.531,
-   "oben": 0.984,
-   "deckung": 0.0914,
-   "farbe": "#a7a697",
+   "breite": 0.414,
+   "oben": 0.973,
+   "deckung": 0.0561,
+   "farbe": "#b1b2a0",
    "toenen": true
   },
   {
@@ -973,10 +973,10 @@
     "drahtschmiele",
     "windhalm"
    ],
-   "breite": 0.469,
-   "oben": 0.977,
-   "deckung": 0.127,
-   "farbe": "#d0cfbd",
+   "breite": 0.453,
+   "oben": 0.957,
+   "deckung": 0.0822,
+   "farbe": "#b9baa7",
    "toenen": true
   },
   {
@@ -990,9 +990,9 @@
     "schilf"
    ],
    "breite": 0.531,
-   "oben": 0.992,
-   "deckung": 0.1003,
-   "farbe": "#b4b6a1",
+   "oben": 0.988,
+   "deckung": 0.1066,
+   "farbe": "#b4b5a2",
    "toenen": true
   },
   {
@@ -1006,10 +1006,10 @@
     "segge",
     "binse"
    ],
-   "breite": 0.297,
-   "oben": 0.961,
-   "deckung": 0.1108,
-   "farbe": "#abac94",
+   "breite": 0.352,
+   "oben": 0.977,
+   "deckung": 0.1136,
+   "farbe": "#a9aa92",
    "toenen": true
   }
  ]
