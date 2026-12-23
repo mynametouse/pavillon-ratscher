@@ -22,6 +22,7 @@ import { B, beam, COL, cyl, hingeDoor, siteUV } from '../core/geo.js';
 import { STREAM } from './stream_geo.js';
 import { S0 } from './env.js';
 import { NACHBARN } from './nachbarn_echt.js';
+import { heuteAn, heuteAus, heuteDazu } from './heute_reg.js'; // v27-nachbarn
 import { placeGLB } from '../pavilion/interior.js';
 // own seeded random numbers (core/head.js rnd() is one sequence for the whole scene – using it here would move other modules' trees)
 const rand = (
@@ -518,6 +519,14 @@ export function endWall(g, poly, lv, t, m) {
   me.castShadow = me.receiveShadow = true;
   g.add(me);
 }
+// v27-nachbarn (Falko, 23.12.2026: „auch die Gebäude auf den Nachbargrundstücken möchte ich bewegen können“): what fn builds is one building of the
+// neighbours, a thing of today of its own (garden/heute_reg.js: nachbar) that can be put right – i: its footprints in S0.neigh, o.fuss: another outline
+export function hausNB(key, name, i, fn, o) {
+  if (!NH) return fn();
+  heuteAn('nb-' + key, name, Object.assign({ nachbar: true, neigh: i, fuss: i.flatMap(k => S0.neigh[k]) }, o));
+  fn();
+  heuteAus();
+}
 // ---------------- the sheds: the four footprints of SITE.neigh ----------------
 export const SHEDS = [];
 function shed(r, i) {
@@ -714,7 +723,18 @@ function shed(r, i) {
     cbox(-0.8, D / 2 - 0.5, L / 2 - 1.6, L / 2 - 0.4, 0, 0.9, 'furn');
   }
 }
-(NH ? NH.sheds : S0.neigh).forEach((r, i) => shed(r, i));
+if (NH)
+  // (v27-nachbarn: which of them are one building – the workshop with the small one behind the car, the shed by the yard with its two halves)
+  for (const [key, name, i] of [
+    ['schuppen', 'Huberts offener Schuppen', [0]],
+    ['tuerschuppen', 'Huberts Schuppen mit Tür', [1]],
+    ['werkstatt', 'Huberts Werkstatt', [2, 3]],
+    ['hofschuppen', 'Huberts Schuppen am Hof', [4, 5]],
+    ['unterstand', 'Huberts Unterstand', [6]],
+    ['vordach', 'Unterstand am roten Haus', [7]],
+  ])
+    hausNB(key, name, i, () => i.forEach(k => shed(NH.sheds[k], k)));
+else S0.neigh.forEach((r, i) => shed(r, i));
 // tools and things in the sheds (glTF, shared with the rest of the scene)
 {
   const az = s => (Math.atan2(s.u[1], s.u[0]) * 180) / Math.PI; // the building's across axis as a turn about the vertical
@@ -724,18 +744,21 @@ function shed(r, i) {
     placeGLB(id, Object.assign({ x, y, z, face: face + az(s) }, o));
   };
   const [s0, , s2, s3] = SHEDS;
-  if (s2) {
-    put('vice', s2, s2.benchF - 0.14, s2.benchV + 0.9, 0.895 - 0.086, 90, { col: false }); // natur-haus2: on the bench, its bar before the edge
-    put('toolchest', s2, -s2.D / 2 + 0.55, s2.benchV + 2.2, 0.06, 90);
-    put('ladder', s2, -s2.D / 2 + 0.25, Math.min(4.2, s2.L / 2 - 1.0), 0.06, 90, { col: false });
-    put('rain_barrel', s2, s2.D / 2 + 0.5, s2.L / 2 - 0.6, 0, 0);
-  }
-  if (s3) {
-    put('tyre_old', s3, -0.9, -s3.L / 2 + 1.2, 0.06, 0, { col: false });
-    put('toolchest', s3, -s3.D / 2 + 0.55, s3.benchV + 2.0, 0.06, 90);
-    put('jerrycan', s3, s3.D / 2 - 0.8, -s3.L / 2 + 0.6, 0.06, 70);
-  }
-  if (s0) put('crate', s0, 0.4, s0.L / 2 - 1.0, 0.06, 15, { col: false });
+  const nb = (key, fn) => (NH ? heuteDazu('nb-' + key, fn) : fn()); // v27-nachbarn: they go with their building
+  if (s2)
+    nb('werkstatt', () => {
+      put('vice', s2, s2.benchF - 0.14, s2.benchV + 0.9, 0.895 - 0.086, 90, { col: false }); // natur-haus2: on the bench, its bar before the edge
+      put('toolchest', s2, -s2.D / 2 + 0.55, s2.benchV + 2.2, 0.06, 90);
+      put('ladder', s2, -s2.D / 2 + 0.25, Math.min(4.2, s2.L / 2 - 1.0), 0.06, 90, { col: false });
+      put('rain_barrel', s2, s2.D / 2 + 0.5, s2.L / 2 - 0.6, 0, 0);
+    });
+  if (s3)
+    nb('werkstatt', () => {
+      put('tyre_old', s3, -0.9, -s3.L / 2 + 1.2, 0.06, 0, { col: false });
+      put('toolchest', s3, -s3.D / 2 + 0.55, s3.benchV + 2.0, 0.06, 90);
+      put('jerrycan', s3, s3.D / 2 - 0.8, -s3.L / 2 + 0.6, 0.06, 70);
+    });
+  if (s0) nb('schuppen', () => put('crate', s0, 0.4, s0.L / 2 - 1.0, 0.06, 15, { col: false }));
 }
 // ---------------- the yard: places used by the neighbours' day (npc/life.js) and the tasks (game/quests.js) ----------------
 export const HOF = {
@@ -981,54 +1004,60 @@ const HH = LAYOUT.huts;
 const HUT_H = 2.0,
   HUT_W = 1.2,
   STACK_H = 1.7;
-HH.at.forEach((s, k) => {
-  const [dx, dy] = HH.dir,
-    x = HH.start[0] + dx * s,
-    y = HH.start[1] + dy * s,
-    fx = -dy, // the front: square to the row, towards the lane (east-south-east)
-    fy = dx;
-  const fill = HH.fill[k];
-  HOF.huts.push({ x, y, fill, front: [x + fx * 0.95, y + fy * 0.95], look: Math.atan2(-fx, -fy) });
-  const g = frame(x, y, fx, fy),
-    h = HUT_W / 2;
-  lbox(g, HUT_W, HUT_W, 0.12, MAT.plank, 0, 0, 0.06, { grain: 'y' }); // pallet floor
-  for (const a of [-1, 1]) for (const b of [-1, 1]) lbox(g, 0.08, 0.08, HUT_H, MAT.kvh, a * h, b * h, HUT_H / 2);
-  // slats outside the posts (pallets stood on end): back and both sides, gaps for the air
-  for (let z = 0.2; z < HUT_H - 0.1; z += 0.14) {
-    lbox(g, 0.025, HUT_W + 0.1, 0.09, MAT.weather, -h - 0.05, 0, z + 0.045, { grain: 'y', cast: z < 0.3 });
+const trockenhuetten = () =>
+  HH.at.forEach((s, k) => {
+    const [dx, dy] = HH.dir,
+      x = HH.start[0] + dx * s,
+      y = HH.start[1] + dy * s,
+      fx = -dy, // the front: square to the row, towards the lane (east-south-east)
+      fy = dx;
+    const fill = HH.fill[k];
+    HOF.huts.push({ x, y, fill, front: [x + fx * 0.95, y + fy * 0.95], look: Math.atan2(-fx, -fy) });
+    const g = frame(x, y, fx, fy),
+      h = HUT_W / 2;
+    lbox(g, HUT_W, HUT_W, 0.12, MAT.plank, 0, 0, 0.06, { grain: 'y' }); // pallet floor
+    for (const a of [-1, 1]) for (const b of [-1, 1]) lbox(g, 0.08, 0.08, HUT_H, MAT.kvh, a * h, b * h, HUT_H / 2);
+    // slats outside the posts (pallets stood on end): back and both sides, gaps for the air
+    for (let z = 0.2; z < HUT_H - 0.1; z += 0.14) {
+      lbox(g, 0.025, HUT_W + 0.1, 0.09, MAT.weather, -h - 0.05, 0, z + 0.045, { grain: 'y', cast: z < 0.3 });
+      for (const b of [-1, 1])
+        lbox(g, HUT_W + 0.1, 0.025, 0.09, MAT.weather, 0, b * (h + 0.05), z + 0.045, { grain: 'x' });
+    }
+    // the gable roof: the ridge along the row, eaves over the open front and the back, old red tiles
+    gableRoof(g, HUT_W + 0.1, HUT_W + 0.1, HUT_H, 0.42, MAT.roofRed, 0.18, MAT.roofRed);
     for (const b of [-1, 1])
-      lbox(g, HUT_W + 0.1, 0.025, 0.09, MAT.weather, 0, b * (h + 0.05), z + 0.045, { grain: 'x' });
-  }
-  // the gable roof: the ridge along the row, eaves over the open front and the back, old red tiles
-  gableRoof(g, HUT_W + 0.1, HUT_W + 0.1, HUT_H, 0.42, MAT.roofRed, 0.18, MAT.roofRed);
-  for (const b of [-1, 1])
-    endWall(
-      g,
-      [
-        [-h - 0.05, HUT_H],
-        [h + 0.05, HUT_H],
-        [0, HUT_H + 0.42],
-      ],
-      b * (h + 0.04),
-      0.03,
-      MAT.weather
-    );
-  COL.push([x - 0.75, x + 0.75, y - 0.75, y + 0.75, 0, 2.5, 'hut', null, null]);
-  // the stacked wood (the hut being filled: its stack is its own mesh, npc/life.js and the task change its height)
-  const geo = new THREE.BoxGeometry(HUT_W - 0.16, 1, HUT_W - 0.16);
-  geo.translate(0, 0.5, 0);
-  stackUV(geo, STACK_H * fill, k);
-  const st = new THREE.Mesh(geo, [LOGEND, LOGEND, SPLIT, MAT.logs, MAT.logs, MAT.logs]);
-  st.position.set(0.02, 0.12, 0);
-  st.scale.y = Math.max(0.05, STACK_H * fill);
-  st.castShadow = st.receiveShadow = true;
-  if (fill < 0.6 && HOF.stack === undefined) {
-    st.userData.noMerge = true;
-    HOF.stack = st; // the hut Hubert (and the task) fills
-    HOF.stackHut = k;
-  }
-  g.add(st);
-});
+      endWall(
+        g,
+        [
+          [-h - 0.05, HUT_H],
+          [h + 0.05, HUT_H],
+          [0, HUT_H + 0.42],
+        ],
+        b * (h + 0.04),
+        0.03,
+        MAT.weather
+      );
+    COL.push([x - 0.75, x + 0.75, y - 0.75, y + 0.75, 0, 2.5, 'hut', null, null]);
+    // the stacked wood (the hut being filled: its stack is its own mesh, npc/life.js and the task change its height)
+    const geo = new THREE.BoxGeometry(HUT_W - 0.16, 1, HUT_W - 0.16);
+    geo.translate(0, 0.5, 0);
+    stackUV(geo, STACK_H * fill, k);
+    // (v26-fluss: both ends are alike, and the three sides of bark: three calls, not six)
+    geo.clearGroups();
+    geo.addGroup(0, 12, 0);
+    geo.addGroup(12, 6, 2);
+    geo.addGroup(18, 18, 3);
+    const st = new THREE.Mesh(geo, [LOGEND, LOGEND, SPLIT, MAT.logs, MAT.logs, MAT.logs]);
+    st.position.set(0.02, 0.12, 0);
+    st.scale.y = Math.max(0.05, STACK_H * fill);
+    st.castShadow = st.receiveShadow = true;
+    if (fill < 0.6 && HOF.stack === undefined) {
+      st.userData.noMerge = true;
+      HOF.stack = st; // the hut Hubert (and the task) fills
+      HOF.stackHut = k;
+    }
+    g.add(st);
+  });
 // uv of a stack of height h (the geometry is one metre high and scaled): end grain in metres, so a lower stack shows fewer rows, not squashed ones
 function stackUV(geo, h, k) {
   const p = geo.attributes.position,
@@ -1054,42 +1083,79 @@ const rowPt = (s, off) => [
   HH.start[1] + HH.dir[1] * s + HH.dir[0] * off,
 ];
 // stacks of old roof tiles on pallets, and stacks of pallets behind the huts
-LAYOUT.tiles.forEach(([s, off], k) => {
-  const [x, y] = rowPt(s, off),
-    g = frame(x, y, -HH.dir[1], HH.dir[0]);
-  lbox(g, 0.8, 1.2, 0.14, MAT.plank, 0, 0, 0.07, { grain: 'y' });
-  const hgt = 0.45 + ((k * 37) % 5) * 0.09;
-  for (const b of [-0.29, 0.29]) lbox(g, 0.66, 0.5, hgt, MAT.roofRed, 0, b, 0.14 + hgt / 2, { grain: 'x' });
-  COL.push([x - 0.7, x + 0.7, y - 0.7, y + 0.7, 0, 0.14 + hgt, 'furn', null, null]);
-});
-LAYOUT.pallets.forEach(([s, off], k) => {
-  const [x, y] = rowPt(s, off),
-    g = frame(x, y, -HH.dir[1], HH.dir[0]),
-    n = 6 + ((k * 3) % 5);
-  for (let i = 0; i < n; i++)
-    lbox(g, 1.0, 1.2, 0.13, i % 2 ? MAT.plank : MAT.weather, ((i * 7) % 3) * 0.02, 0, 0.065 + i * 0.145, {
-      grain: 'y',
-      cast: i === n - 1,
-    });
-  COL.push([x - 0.75, x + 0.75, y - 0.75, y + 0.75, 0, n * 0.145, 'furn', null, null]);
-});
+const daneben = () => {
+  LAYOUT.tiles.forEach(([s, off], k) => {
+    const [x, y] = rowPt(s, off),
+      g = frame(x, y, -HH.dir[1], HH.dir[0]);
+    lbox(g, 0.8, 1.2, 0.14, MAT.plank, 0, 0, 0.07, { grain: 'y' });
+    const hgt = 0.45 + ((k * 37) % 5) * 0.09;
+    for (const b of [-0.29, 0.29]) lbox(g, 0.66, 0.5, hgt, MAT.roofRed, 0, b, 0.14 + hgt / 2, { grain: 'x' });
+    COL.push([x - 0.7, x + 0.7, y - 0.7, y + 0.7, 0, 0.14 + hgt, 'furn', null, null]);
+  });
+  LAYOUT.pallets.forEach(([s, off], k) => {
+    const [x, y] = rowPt(s, off),
+      g = frame(x, y, -HH.dir[1], HH.dir[0]),
+      n = 6 + ((k * 3) % 5);
+    for (let i = 0; i < n; i++)
+      lbox(g, 1.0, 1.2, 0.13, i % 2 ? MAT.plank : MAT.weather, ((i * 7) % 3) * 0.02, 0, 0.065 + i * 0.145, {
+        grain: 'y',
+        cast: i === n - 1,
+      });
+    COL.push([x - 0.75, x + 0.75, y - 0.75, y + 0.75, 0, n * 0.145, 'furn', null, null]);
+  });
+};
+// v27-nachbarn: the whole row is one thing, with the tiles and pallets beside it
+hausNB(
+  'huetten',
+  'Huberts Trockenhütten',
+  [],
+  () => {
+    trockenhuetten();
+    daneben();
+  },
+  {
+    // (the row's own outline: along it, from half a hut before the first to half a hut behind the last)
+    fuss: [
+      [-0.8, 0.8],
+      [HH.at[HH.at.length - 1] + 0.8, 0.8],
+      [HH.at[HH.at.length - 1] + 0.8, -0.8],
+      [-0.8, -0.8],
+    ].map(([s, off]) => rowPt(s, off)),
+  }
+);
 // low pallet huts by Falko's boundary: three walls of pallets stood on end, open to the lane, a roof of old tiles falling to the back
-for (const [x, y, az] of LAYOUT.lowHuts) {
-  const a = (az * Math.PI) / 180,
-    g = frame(x, y, Math.sin(a), Math.cos(a)),
-    W = 2.0,
-    Dp = 1.2,
-    hf = 1.35,
-    hb = 1.05;
-  lbox(g, Dp, W, 0.12, MAT.plank, 0, 0, 0.06, { grain: 'y' });
-  lbox(g, 0.12, W, hb, MAT.weather, -Dp / 2 + 0.06, 0, hb / 2, { grain: 'y' });
-  for (const b of [-1, 1]) lbox(g, Dp, 0.12, hb, MAT.weather, 0, b * (W / 2 - 0.06), hb / 2, { grain: 'x' });
-  for (const b of [-1, 1]) lbox(g, 0.08, 0.08, hf, MAT.kvh, Dp / 2 - 0.05, b * (W / 2 - 0.06), hf / 2, { grain: 'z' });
-  monoRoof(g, Dp, W, hf, hb, MAT.roofRed, 0.2, 0.15, 0.12);
-  // split wood inside, end grain to the front
-  const st = lbox(g, Dp - 0.3, W - 0.3, 0.75, MAT.logs, -0.05, 0, 0.12 + 0.375);
-  st.material = [LOGEND, LOGEND, SPLIT, MAT.logs, MAT.logs, MAT.logs];
-  COL.push([x - 1.1, x + 1.1, y - 1.1, y + 1.1, 0, hf, 'hut', null, null]);
+const niedrig = () => {
+  for (const [x, y, az] of LAYOUT.lowHuts) {
+    const a = (az * Math.PI) / 180,
+      g = frame(x, y, Math.sin(a), Math.cos(a)),
+      W = 2.0,
+      Dp = 1.2,
+      hf = 1.35,
+      hb = 1.05;
+    lbox(g, Dp, W, 0.12, MAT.plank, 0, 0, 0.06, { grain: 'y' });
+    lbox(g, 0.12, W, hb, MAT.weather, -Dp / 2 + 0.06, 0, hb / 2, { grain: 'y' });
+    for (const b of [-1, 1]) lbox(g, Dp, 0.12, hb, MAT.weather, 0, b * (W / 2 - 0.06), hb / 2, { grain: 'x' });
+    for (const b of [-1, 1])
+      lbox(g, 0.08, 0.08, hf, MAT.kvh, Dp / 2 - 0.05, b * (W / 2 - 0.06), hf / 2, { grain: 'z' });
+    monoRoof(g, Dp, W, hf, hb, MAT.roofRed, 0.2, 0.15, 0.12);
+    // split wood inside, end grain to the front
+    const st = lbox(g, Dp - 0.3, W - 0.3, 0.75, MAT.logs, -0.05, 0, 0.12 + 0.375);
+    st.material = [LOGEND, LOGEND, SPLIT, MAT.logs, MAT.logs, MAT.logs];
+    COL.push([x - 1.1, x + 1.1, y - 1.1, y + 1.1, 0, hf, 'hut', null, null]);
+  }
+};
+{
+  const [p, q] = LAYOUT.lowHuts,
+    dx = p[0] - q[0],
+    dy = p[1] - q[1],
+    l = Math.hypot(dx, dy) || 1,
+    ux = dx / l,
+    uy = dy / l,
+    a = (s, b) => [(p[0] + q[0]) / 2 + ux * s - uy * b, (p[1] + q[1]) / 2 + uy * s + ux * b],
+    h = l / 2 + 1.1;
+  hausNB('niedrighuetten', 'Huberts niedrige Holzhütten', [], niedrig, {
+    fuss: [a(-h, 0.75), a(h, 0.75), a(h, -0.75), a(-h, -0.75)],
+  });
 }
 // ---------------- the black farm gate between the yard and the lane: two leaves of horizontal boards with a brace, on black posts ----------------
 {
@@ -1157,7 +1223,7 @@ for (const [x, y, az] of LAYOUT.lowHuts) {
   }
 }
 // ---------------- the long buildings along the plot's west edge (aerial 2024): closed, low, roofs in their colours ----------------
-LAYOUT.long.forEach(Lb => {
+const langes = Lb => {
   const [p0, p1, , p3] = Lb.p;
   let ux = p1[0] - p0[0],
     uy = p1[1] - p0[1];
@@ -1224,7 +1290,24 @@ LAYOUT.long.forEach(Lb => {
   if (Lb.fund) lbox(g, D - 0.06, L - 0.06, Lb.fund, MAT.conc, 0, 0, 0.02 - Lb.fund / 2, { cast: false, grain: 'y' }); // at the brook's bank
   const C = [at(-D / 2, -L / 2), at(D / 2, -L / 2), at(D / 2, L / 2), at(-D / 2, L / 2)];
   for (let k = 0; k < 4; k++) colWall(C[k], C[(k + 1) % 4], 0.3, 0, he);
-});
+};
+if (NH)
+  // (v27-nachbarn: the third and fourth are one building behind the workshop)
+  for (const [key, name, i] of [
+    ['langes-graues', 'Huberts langes graues Gebäude', [0]],
+    ['grauer', 'Huberts grauer Schuppen', [1]],
+    ['langes-rotes', 'Huberts langes rotes Gebäude', [2]],
+    ['hinterhaus', 'Huberts Schuppen hinter der Werkstatt', [3, 4]],
+    ['scheune-hubert', 'Huberts Scheune', [5]],
+    ['rotes-haus', 'Huberts rotes Haus', [6]],
+  ])
+    hausNB(
+      key,
+      name,
+      i.map(k => NH.sheds.length + k),
+      () => i.forEach(k => langes(LAYOUT.long[k]))
+    );
+else LAYOUT.long.forEach(langes);
 // ---------------- the north yard: in front of the long shed (photos 7186, 7190–7192) ----------------
 {
   const NY = LAYOUT.north,
@@ -1480,7 +1563,7 @@ RAMP.y1 = RAMP.ax + 0.55;
   patch(HOF.car.x, HOF.car.y + 0.4, 3.1, EARTH, 3, 0.55, HOF.car.az);
 }
 // ---- the long white box body beside Hubert's sheds (photos 7208, 7233, 7234: „Zeit zum Entspannen“ on its side facing the garden) ----
-{
+const kastenBauen = () => {
   const { x0, x1, y0, y1 } = LAYOUT.boxBody,
     n0 = scene.children.length,
     c0 = COL.length,
@@ -1622,6 +1705,15 @@ RAMP.y1 = RAMP.ax + 0.55;
   sign.rotation.y = Math.PI / 2;
   scene.add(sign);
   if (NH) setDown(n0, c0, [0, 0], LAYOUT.boxBody.c, LAYOUT.boxBody.az);
+};
+{
+  // v27-nachbarn: its outline, set down as the body itself (setDown)
+  const { x0, x1, y0, y1, c, az } = LAYOUT.boxBody,
+    t = (-(az || 0) * Math.PI) / 180,
+    e = (x, y) => [c[0] + x * Math.cos(t) - y * Math.sin(t), c[1] + x * Math.sin(t) + y * Math.cos(t)];
+  hausNB('kasten', 'Huberts weißer Kasten', [], kastenBauen, {
+    fuss: c ? [e(x0, y1), e(x1, y1), e(x1, y0), e(x0, y0)] : null,
+  });
 }
 // ---- where on Hubert's land a point is (npc/life.js names the places): his yard by the path, the lane, a shed ----
 export const inPolyXY = (x, y, P) => {
@@ -1644,6 +1736,7 @@ HOF.kahl = (() => {
     w = 270,
     h = 290;
   let G = null;
+  HOF.kahlNeu = () => void (G = null); // v27-nachbarn: a building was put right (S0.neigh)
   const worn = [
     [...HOF.table, 2.0],
     [HOF.car.x, HOF.car.y, 2.4],

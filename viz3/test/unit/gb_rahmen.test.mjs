@@ -128,6 +128,31 @@ test('the plan of the site: fences, trees put right and added, small things', ()
   assert.equal(R.lageplan({ v: 1, bld: {}, fences: null }, AN).fences, null);
 });
 
+test('v27: what stands round the garden does not turn with it – a measured tree, a neighbour’s building, a house of the village; a shrub of the hedge does', () => {
+  const st = {
+    v: 1,
+    heute: {
+      baum: [['fern', -50.4, -19.7, 5, 3, 0, 0, 0], ['strauch', 12.28, 15.97, 1, 0, 0, 0, 0], ['strauch', 'x']],
+      ding: { 'nb-werkstatt': { dx: 2, dy: 0, da: 5 }, 'haus:12': { dx: 0, dy: 1, da: 0, weg: true }, bank: { dx: 1, dy: 0, da: 0 } },
+    },
+  };
+  const w = kopie(st),
+    n = R.lageplan(st, AN);
+  assert.deepEqual(st, w, 'the plan given is not touched');
+  assert.deepEqual(n.heute.baum[0], st.heute.baum[0]);
+  const s = n.heute.baum[1],
+    p = AN.nach(12.28, 15.97);
+  near(s[1], p[0], 1e-4);
+  near(s[2], p[1], 1e-4);
+  near(Math.hypot(s[3], s[4]), 1, 1e-4);
+  assert.ok(Math.abs(s[4]) > 0.3, 'its way turned');
+  assert.deepEqual([s[0], ...s.slice(5)], ['strauch', 0, 0, 0]);
+  assert.deepEqual(n.heute.baum[2], ['strauch', 'x']);
+  assert.deepEqual(n.heute.ding['nb-werkstatt'], st.heute.ding['nb-werkstatt']);
+  assert.deepEqual(n.heute.ding['haus:12'], st.heute.ding['haus:12']);
+  assert.ok(Math.abs(n.heute.ding.bank.dy) > 0.3, 'the bench’s way turned');
+  assert.deepEqual(R.lageplan(n, AUS).heute.ding['nb-werkstatt'], st.heute.ding['nb-werkstatt']);
+});
 test('a house put right counts where it was put right: the garden’s two places keep their own (V22g)', () => {
   const vor = kopie(SITE),
     n = R.lageplan(SITE, AN);

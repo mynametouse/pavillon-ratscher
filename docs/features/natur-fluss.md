@@ -11,7 +11,7 @@ Falko, 23.12.2026, 12:49: „Schön glätten, zusammenführen, Ordnung reinbring
   einer halben Sekunde, das Auspacken auf der Seite einige Millisekunden). Es ist **derselbe Garten**: Alle zehn sind Zeichen für Zeichen gleich, ob im Faden oder auf der Seite gerechnet (Lauf 51332247487, `natur_fluss:stehen`).
   Ruht der Zeiger auf einer Karte, rechnet der Faden diesen Garten schon voraus. Dasselbe gilt für Stil-Gärten, „Noch eine“ und die Bilder im Regal „Ideen“.
 - **Man sieht ihn entstehen:** erst Boden und Wege, dann was gebaut wird, dann was wächst. Jede Stufe blendet weich über die vorige. Braucht ein Bild länger als 90 ms, bleibt es bei einer Überblendung.
-- **Weniger Zeichenaufrufe im fertigen Garten**, ohne dass etwas fehlt: Bäume, Hecken und Autos derselben Art kommen in einem Aufruf statt einem je Zelle; die Einrichtung geschlossener Häuser und des Wohnwagens bleibt von weit oben weg.
+- **Weniger Zeichenaufrufe im fertigen Garten**, ohne dass etwas fehlt: Bäume, Hecken und Autos derselben Art kommen in einem Aufruf statt einem je Zelle, und von oben fällt weg, was kleiner als vier Bildpunkte ist.
 - **Tisch-CNC 32.572 → 11.964 Dreiecke.** Rundungen, Fasen und Schrauben sind jetzt so fein, wie man sie aus Armlänge sieht. Keine Maschine der Fertigung hat mehr als 12.000.
 - **Ruhiger Ladebildschirm** (von `natur-laden`): ein Bild des Gartens, ein Balken, ein Satz. Das Protokoll steckt hinter einem Knopf. Auf dem Windows-Rechner kostet er nichts (unten).
 
@@ -20,7 +20,7 @@ Falko, 23.12.2026, 12:49: „Schön glätten, zusammenführen, Ordnung reinbring
 | `lazy/entwurf.js` (neu) | der Faden: Entwurf, Standplätze, Bauten, Halme der Wiesen, die gemalten Blätter. Der angeklickte Garten geht vor; ein vorausgerechneter wird aufgegeben, sobald ein anderer gefragt ist |
 | `gbau/gb_entwurf.js` (neu) | `GBENTWURF`: die Seite dazu. `GBIDEEN.erzeugeLangsam` fragt zuerst hier; ohne Worker rechnet die Seite wie bisher. Zwei Minuten nach dem letzten Garten wird der Faden beendet |
 | `render/instanzen.js` (neu) | `INSTANZEN`: gleiche Form, gleiches Material, gleicher Zustand → ein Aufruf; die Zellen selbst bleiben, wie sie sind (aus mit `?noinstanzen`) |
-| `render/fern.js`, `render/fern_rein.js`, `core/assets.js` | von oben: Netze ganzer Räume gehen mit ihrem geschlossenen Haus, auch wenn es schräg zur Welt steht; Grenze 1,9 statt 1,5 Punkte Radius; nicht brennende Lampen zählen bei Tag wie jedes andere Ding |
+| `render/fern.js`, `render/fern_rein.js` | von oben: Grenze 1,9 statt 1,5 Punkte Radius; nicht brennende Lampen zählen bei Tag wie jedes andere Ding; `userData.fernO`: Kleines unter einem Dach nur aus der Nähe |
 | `gbau/gb_3d.js`, `gg/gg_ideen.js` | `vorbau` holt die Bauten aus dem Faden und setzt Netze Teil für Teil zusammen; `steige` in drei Stufen |
 | `gbau/gb_buendel.js`, `gbau/gb_weg3d.js`, `garden/boden_echt.js`, `garden/boden_rein.js`, `bewuchs/bw_karte.js`, `gg/gg_bachrand.js`, `gbau/gb_haus_bunt.js`, `game/walkable.js` | was nach dem Hinstellen folgt, in kleinen Schritten |
 | `fert/fert_netz.js`, `fert/fert_mod_fraese.js` | Feinheit nach sichtbarer Größe |
@@ -43,7 +43,11 @@ Falko, 23.12.2026, 12:49: „Schön glätten, zusammenführen, Ordnung reinbring
 | fertiger Garten zu Fuß | 398 | 368 | 17,8 | 14,1 |
 | fertiger Garten abends | 403 | 376 | 16,6 | 13,6 |
 
-Der fertige Garten im Planer fehlt in der Tabelle: Der Test maß ihn 8,5 s nach dem Klick, da entstand er in V26 noch (er wartet jetzt, bis er steht). Im node-Nachbau sind es fünf Bilder nach dem Hinstellen 350 Aufrufe (V25b 548).
+Der fertige Garten im Planer fehlt in der Tabelle: Der Test maß ihn 8,5 s nach dem Klick, da entstand er in V26 noch (er wartet jetzt, bis er steht). Im Blick nach dem Hinstellen braucht die Szene im node-Nachbau
+**480 Aufrufe**; der Browser lag bei gleichem Stand um 21 darüber (`wer`, Lauf 51340062963), dazu 14 Durchgänge: gerechnet rund 515 (V25b: 617 bis 620). **Das Ziel 450 ist damit nicht erreicht.**
+
+**Eine Regel, die wieder heraus ist:** V26 ließ von weit oben auch die Netze ganzer Räume weg und zählte dabei Wände als Einrichtung. Dem gelben Haus und der braunen Hütte fehlten im Vogelblick die Wände. Zahlen im Nachbau: 414 mit der falschen
+Regel, 480 ohne. Wer es noch einmal versucht: nur benannte Möbel (`haus2:sofa…`, `haus2:teppich…`), nie nach der Lage; und `natur_fluss:oben` laufen lassen, das sieht fehlende Wände.
 Die 136 Shader-Programme sind Zeichen für Zeichen dieselben wie in V25b.
 
 **Ohne Grafikkarte** zeichnet der Prozessor auch die Bilder und lässt dem Faden wenig übrig. Braucht er länger als 10 s für einen Garten oder antwortet er 30 s lang gar nicht, übernimmt die Seite wie in V25b.

@@ -87,6 +87,7 @@ garden/fences.js            # fences (FENCES)
 # feat/garage: the old tin garage below this line (static, before render/zmerge.js)
 garden/garage.js            # feat/garage the old tin garage of phase 0: sliding leaves to the north, shelves with tools, the mower's and cans' models and places (GARAGE)
 # feat/nachbarn: Hubert's and Ronald's yards below this line
+garden/heute_reg.js         # garten-bestand (V20t) the small things of today as things of their own: group, colliders, seats (HEUTE)
 garden/nachbarn_echt.js     # lage the neighbours at their real place (?lage=echt): outlines, yard, pasture, ways – data, pure, imports nothing (NACHBARN)
 garden/hof_hubert.js        # Hubert's yard: workshops open to the east, drying huts, wood yard, table and chairs, the car's ramp (HOF)
 garden/hof_auto.js          # Hubert's estate car (about 2005, generic) on its ramp, the bonnet opens (HOFCAR)
@@ -99,7 +100,6 @@ garden/baum_karte.js        # v25-blick a tree far off is one card that faces th
 garden/trees.js             # 
 garden/grass.js             # 
 garden/baum_jung.js         # natur-baeume the young trees of today: stem, twigs, small leaves; the earth they were set into – pure (BAUMJUNG)
-garden/heute_reg.js         # garten-bestand (V20t) the small things of today as things of their own: group, colliders, seats (HEUTE)
 garden/heute_moebel.js      # v26-blick the furniture of today between gate and brook: old paint, a chair's shell, clay pots, lantern, basin (HEUTEMOEBEL)
 garden/garten_heute.js      # the garden of today: small things on Falko's photos of 26.10.2026 (brush pile, table, parasol, board, stack, logs)
 boot/laden_shader.js        # natur-laden the programs of the sun's shadow and of the passes over the picture made with the others, not in the first picture (LADESHADER)
@@ -429,6 +429,8 @@ gbau/gb_spaten_rein.js      # natur-sinn does a planned footing, post or tree si
 gbau/gb_traufe_rein.js      # natur-sinn what the snow slides onto from a smooth roof: a door, a seat, a way – pure (GBTRAUFE)
 gbau/gb_strauch_rein.js     # natur-sinn which shrubs of today go for a planned thing, and what the adviser says about it – pure (GBSTRAUCHREIN)
 gbau/gb_strauch.js          # natur-sinn … they are not drawn while it stands there (GBSTRAUCH)
+gbau/gb_fernbaum_rein.js    # v27-ferne the trees round the garden and today's shrubs put right: numbers, format, sizes, what a ray meets – pure (GBFERNREIN)
+gbau/gb_fernbaum.js         # v27-ferne … applied to the world: instance, collider, trunk, record; found under the pointer (GBFERN)
 gbau/gb_krone.js            # v25-blick the garden's own oak as the crown of the tree house: the kit's boughs and leaves, in their season (GBKRONE)
 werk/mod_stoff.js          # v25-maschinen the one material of all machines and its geometry (MODSTOFF)
 werk/platz_saege.js         # v25-werkstatt today's band mill in another size: bed, head and unit from the one model of all mills (WSAEGE)
@@ -446,6 +448,7 @@ gbau/gb_huelle_werk.js      # echt-bauen umbau what an opening in an existing wa
 gbau/gb_huelle_plan.js      # echt-bauen umbau how an opening is made in a wall that stands, step by step: the WERKPLAN for windows, doors, passages, closing – pure (GBHPLAN)
 gbau/gb_huelle.js           # echt-bauen umbau … applied to its model: windows, doors and passages of a draft in its walls (GBHUELLE)
 gbau/gb_baumart.js          # v27-arten the trees that already stand and the model lacked, drawn: one set of nets a kind, near, middle, far (GBBAUMART)
+gbau/gb_fernhaus.js         # v27-nachbarn the buildings of the neighbours and the houses round the garden put right: their corners moved in the nets, found by a ray (GBHAUS)
 gbau/gb_bestand.js          # garten-bestand the buildings of today changed in a draft: moved, turned, taken away – applied to the world (GBBEST)
 gbau/gb_linie_stoss.js     # natur-linien where hedges, fences and walls meet each other or a building: one post, no gap – pure (GBSTOSS)
 gbau/gb_budget_solide.js    # natur-budget … the buildings of the catalogue in the level „Solide“, as the library sets them (written by tools/garten/solide.mjs) – pure, imports nothing (GBBSOLIDE)

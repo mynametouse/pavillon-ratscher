@@ -661,7 +661,10 @@ export const HUD = (() => {
         if (e.button === 0) {
           const r = cv.getBoundingClientRect();
           ray.setFromCamera(new THREE.Vector2(0, 0), cam);
-          if (!PLAY.tap({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }, ray)) PLAY.primary();
+          // v27-ferne: a tree of today in the middle is chosen in the garden's planner (gg/gg_bestand.js) before the action nearby is done
+          const m = { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+          if (!PLAY.tap(m, ray) && !(window.GGBEST && window.GGBEST.klickFuss && window.GGBEST.klickFuss(m)))
+            PLAY.primary();
         } else if (e.button === 2) PLAY.secondary();
         return;
       }

@@ -6,6 +6,8 @@
 //            and the card that has taken their place
 //   key(e)   how a card { art, id } is written here: its id; a plant with p/ before it, and one loose thing that shares its id with a building with d/
 //   A card belongs to one family at most; a card without one stands on its shelf as before.
+//   v27: „Baum, der schon da steht“ is a family whose kinds are handed in (GGBEST.regal: art 'heutebaum', forty of them – gbau/gb_bestand_rein.js ARTEN); its
+//   strip has a row of parts on top (TEILE, by the kind's `teil`), one of them is shown at a time
 export const GGFAM = (() => {
   const L = [
     // ---------------------------------------------------------------- ways, beds, water, borders ----------------------------------------------------------------
@@ -430,6 +432,15 @@ export const GGFAM = (() => {
       'p/suesskirsche-regina p/suesskirsche-namare',
     ],
     ['reneklode', 'Reneklode', 'pflanzen/obst', 'Süß und grün', 'p/reneklode p/reneklode-graf-althans'],
+    // ---------------------------------------------------------------- today ----------------------------------------------------------------
+    // ('*art': every card of this art, in the order it is handed in)
+    [
+      'bestandsbaum',
+      'Baum, der schon da steht',
+      'heute/baeume',
+      'Er steht in echt und fehlt hier: Art wählen, dann an seinen Platz klicken',
+      '*heutebaum',
+    ],
   ];
   const ALT = {
     trittsteine: 'weg-frei:tritt',
@@ -455,15 +466,28 @@ export const GGFAM = (() => {
     'teich-lang': 'teich-frei:natur',
     teichfrei: 'teich-frei:natur',
   };
-  const FAMILIEN = L.map(([id, name, platz, satz, karten]) => ({ id, name, platz, satz, karten: karten.split(' ') })),
+  const FAMILIEN = L.map(([id, name, platz, satz, karten]) =>
+      karten.startsWith('*')
+        ? { id, name, platz, satz, karten: [], alle: karten.slice(1), breit: true }
+        : { id, name, platz, satz, karten: karten.split(' ') }
+    ),
     NACH = new Map(FAMILIEN.map(f => [f.id, f])),
-    VON = new Map(FAMILIEN.flatMap(f => f.karten.map(k => [k, f])));
-  for (const f of FAMILIEN) f.haupt = f.karten[0];
+    VON = new Map(FAMILIEN.flatMap(f => f.karten.map(k => [k, f]))),
+    ALLE = new Map(FAMILIEN.filter(f => f.alle).map(f => [f.alle, f]));
+  for (const f of FAMILIEN) f.haupt = f.karten[0] || '';
+  // the parts of a long strip: what a kind says (GBBESTREIN.ARTEN[].gruppe) → what stands on its button
+  const TEILE = { laub: 'Laub', nadel: 'Nadel', obst: 'Obst', strauch: 'Strauch' };
   // loose things that share their id with a building of the catalogue
   const DOPPELT = new Set(['grill']);
   const key = e => {
     const id = String(e.id);
-    return e.art === 'pflanze' ? 'p/' + id : e.art === 'moebel' && DOPPELT.has(id) ? 'd/' + id : id;
+    return e.art === 'pflanze'
+      ? 'p/' + id
+      : e.art === 'heutebaum'
+        ? 'h/' + id
+        : e.art === 'moebel' && DOPPELT.has(id)
+          ? 'd/' + id
+          : id;
   };
   // … and back: { art: 'pflanze' | 'moebel' | '' (a building, or a thing that has no double), id }
   const lies = k =>
@@ -471,8 +495,10 @@ export const GGFAM = (() => {
       ? { art: 'pflanze', id: k.slice(2) }
       : k.startsWith('d/')
         ? { art: 'moebel', id: k.slice(2) }
-        : { art: '', id: k };
-  const von = e => VON.get(key(e)) || null;
+        : k.startsWith('h/')
+          ? { art: 'heutebaum', id: k.slice(2) }
+          : { art: '', id: k };
+  const von = e => ALLE.get(e.art) || VON.get(key(e)) || null;
   const alt = e => (e.art === 'bau' && ALT[String(e.id)]) || '';
   // the cards of one view with every family as one card. E: cards; o.wahl(family) → the key of the variant taken last, or ''
   // → the cards, a family's as { …the variant shown, name: the family's, fam, arten: [cards], eigen: the variant's own name }; one with a single variant here
@@ -607,6 +633,20 @@ export const GGFAM = (() => {
   );
   // (a sort of fruit: the name of the sort)
   const kurz = (k, name, sorte) => KURZ.get(k) || sorte || name;
-  return { FAMILIEN, ALT, KURZ, kurz, familie: id => NACH.get(id) || null, von, alt, key, lies, karten, karte, arten };
+  return {
+    FAMILIEN,
+    ALT,
+    KURZ,
+    TEILE,
+    kurz,
+    familie: id => NACH.get(id) || null,
+    von,
+    alt,
+    key,
+    lies,
+    karten,
+    karte,
+    arten,
+  };
 })();
 if (typeof window !== 'undefined') window.GGFAM = GGFAM;
