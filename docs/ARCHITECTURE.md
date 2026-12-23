@@ -105,6 +105,10 @@ Oberfläche Deutsch.
 2. Assets laden über `LM` (LoadingManager); `whenLoaded(fn)` läuft, wenn alles da ist.
 3. `boot/boot.js`: Lichtmodus (`setMode`), Variante, erster Ort, dann `prepareGPU()` (alle Shader kompilieren, Texturen hochladen,
    Grafikstufe einmal messen – entfällt, wenn `localStorage['pav-tier']` gesetzt ist), Ladebildschirm weg, `window.GAME`.
+4. Seit natur-laden (23.12.2026, `docs/features/natur-laden.md`): **Beim Laden steht die Welt still** – `KERN.tick` und Physik laufen erst ab der
+   Grafikvorbereitung (höchstens ein Drittel der Zeit) und kurz vor dem Öffnen (`vorlauf` in `boot/boot.js`). Wer in Scheiben rechnet, was man sofort
+   sieht, meldet dort, ob er fertig ist. `LADEZEIT` (`boot/laden_zeit.js`) hält die Summen je Abschnitt, Modul (`build.py` setzt hinter jedes Modul eine
+   Marke) und `whenLoaded`-Schritt; sie stehen im Fehlerbericht und im Ladeprotokoll. Neue Schatten- und Bildprogramme übersetzt `LADESHADER` vorab.
 
 ## 4 Frame-Schleife
 
@@ -246,6 +250,8 @@ Neue Werte: in `core/save.js` eintragen und mit `SAVE.get/set` (typisiert) bzw. 
 | `pav-tasks-v1` | Aufgaben als Daten (`core/tasks.js`): `{ v: 1, t: { id: { st: 'läuft' \| 'erledigt', i } } }` |
 | `pav-v14`, `pav-v15`, `pav-v15b`, `pav-v16a`, `pav-v16b`, `pav-v16c`, `pav-v16c2`, `pav-v16d`, `pav-v16e` | „Neu in …“-Hinweise schon gezeigt (`SAVE.once`) |
 | `pav-loadlog`, `pav-texlevel` | Ladeprotokoll des letzten Versuchs; halbe Texturen nach abgebrochenem Laden am Telefon |
+| `pav-ladeliste-v1` | Dateien des letzten Starts dieser Version (`{ b: Commit, q, l }`), `shell/vorladen.js` holt sie beim nächsten Mal gleich nach der Seite |
+| `pav-stufe-v1` | Gemessene Grafikstufe dieses Rechners (`boot/laden_stufe.js`): `{ tier, ms, at, gl, dpr, px }`, gilt 14 Tage (hoch) bzw. 3 Tage; `?stufe=neu` misst neu |
 | `pav-haeuser-v1`, `pav-haeuser-hinweis` | Häuser von innen (V18p): das Haus, in dem gespeichert wurde, und der Platz vor seiner Tür (nach dem Laden steht man dort); Hinweis „Ausgedacht“ schon gezeigt; seit V18q auch die Häuser von Schleusingen (Nummern ab 900000) |
 | `pav-schl-innen-hinweis` | Häuser von Schleusingen von innen (V18q): Hinweis „Ausgedacht“ schon gezeigt |
 | `pav-geld-v1`, `pav-inventar-v1` | Geldbörse und Inventar des Einkaufs (V18v, `einkauf/`) |
@@ -289,7 +295,8 @@ Reihenfolge und Kurzbeschreibung: `viz3/src/modules.txt`. Ordner:
   `core/head.js`, vor `core/assets.js`), die Kacheln und wer Schatten wirft (`schatten`, `SCHATTEN`), die Luft (`luft`, `LUFT`)
 - `werk/` – Schutzausrüstung, Werkstatt-Spiel, Werkstatt-Fenster; Holz vom Stamm zum Brett (`holz`, `holz_saw`, `holz_dry`, V16d);
   Rückewinde und Kran (`winde`, `kran`)
-- `boot/` – Start
+- `boot/` – Start; `laden_*.js` (natur-laden): wo die Startzeit bleibt (`LADEZEIT`), gemerkte Grafikstufe (`LADESTUFE`), Bilder neben der Seite entpacken
+  (`LADEBILDER`), Schatten- und Bildprogramme vorab (`LADESHADER`), Netze in einem Zug (`LADENETZE`), runde Kästen (`laden_rundbox`, Alias in `build.py`)
 - `vehicles/` – Fahrzeug-Kern (`vehicle`: Physik, Ein-/Aussteigen, Kameras, Licht, HUD), Töne (`vsound`), Auto (`car`), Traktor mit Frontlader (`tractor`), Rungenanhänger (`trailer`, V16d), Karte beim Fahren (`minimap`)
 
 ## 10 Leistung (gemessen, SwiftShader-Test, test/prof.py, test/leistung.py)

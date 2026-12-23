@@ -47,7 +47,7 @@ HELP = r"""window.EK = {
     if (!c.length) return { n: 0 }; const m = c[0], P = GAME.R.properties.get(m.material), w = new THREE.Vector3(); m.getWorldPosition(w);
     return { n: c.length, tris: m.geometry.index.count / 3, name: m.name, mat: m.material.name, prog: P && P.currentProgram ? P.currentProgram.id : null, cast: m.castShadow, order: m.renderOrder,
       durch: m.material.transparent && !m.material.depthWrite, x: +w.x.toFixed(3), z: +w.z.toFixed(3), sichtbar: m.visible && L.group.visible, kinder: L.group.children.length }; },
-  progs: () => GAME.R.info.programs.map(p => p.id),
+  progs: () => GAME.R.info.programs.filter(p => !p.pavAnkunft).map(p => p.id),
   // a ray straight down on the ground beside thing id: what the picking of the garden mode's hand would meet among the planned things
   treffer(id, dx, dy) { const L = GB3D.LIVE.get(id), ray = new THREE.Raycaster(new THREE.Vector3(L.it.x + dx, 8, -(L.it.y + dy)), new THREE.Vector3(0, -1, 0));
     return ray.intersectObjects([L.group], true).map(h => h.object.name || h.object.material.name || '?'); },
