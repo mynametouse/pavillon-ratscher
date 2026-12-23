@@ -53,7 +53,7 @@ HELP = """window.AN = {
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, 1280, 760, errs, tier='schnell')
-    lib.boot(pg, port, '?gg')
+    lib.garten(pg, port, '?gg')
     E = pg.evaluate
     def J(js):
         if 'AN.ding(' in js:  # what the adviser says is reckoned 0,12 s after a change (gb_modus.js changed()): wait for it in the page

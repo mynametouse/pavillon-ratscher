@@ -37,7 +37,7 @@ HELP = """window.RI = {
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, 1280, 760, errs, tier='schnell')
-    lib.boot(pg, port, '?gg')
+    lib.garten(pg, port, '?gg')
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
 
@@ -378,7 +378,7 @@ with lib.browser() as b:
         # ---- loaded anew: the tree stands right from the start – in the game too –, and what is painted round its trunk
         soll = J(f"RI.baum({i})")
         bank = J("GBBEST.basis('h:bank')")
-        lib.boot(pg, port, '')
+        lib.garten(pg, port, '')
         E(HELP)
         steps(6)
         n1 = J(f"""({{ b: RI.baum({i}), i: RI.inst({i}), c: RI.col({i}), start: [...HEUTEFIX.START], ort: HEUTEFIX.orte()[{i}].slice(0, 2), orig: HEUTEFIX.ORIG[{i}], modus: !!(window.GG && GG.on),

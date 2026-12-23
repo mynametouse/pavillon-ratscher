@@ -65,7 +65,7 @@ Gefälle des Bodens über die ersten 3 m · Größe der alten Fensterflügel. �
 ## Prüfen
 
 - Browser-Tests: `garten_echt_bauen` (alle Themen zusammen, Bilder), `garten_schau`, `garten_leben`, `garten_gelaende`, `garten_assistent`,
-  `garten_heft`, `garten_huelle`, `garten_frei`, `garten_echt_handy` (iPhone hoch und quer), dazu die bisherigen `garten_*`. Unit-Tests `viz3/test/unit/garten_{wg,werk,passung,gelaende,hand,leben,loch,platz,assistent,heft}.test.mjs`.
+  `garten_heft`, `garten_huelle`, `garten_frei`, dazu die bisherigen `garten_*`. Unit-Tests `viz3/test/unit/garten_{wg,werk,passung,gelaende,hand,leben,loch,platz,assistent,heft}.test.mjs`.
 - **In Tests steht die Bildschleife** (`FREEZE`): nie auf `KERN.until` oder `scenario().run()` warten, sondern `lib.until(pg, bedingung, sekunden)`.
 - Werkbank ohne die ganze App: `tools/werkbank/` (`README.md` dort); Musterheft als PDF: `tools/heft/`.
 

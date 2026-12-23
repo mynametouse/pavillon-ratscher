@@ -332,7 +332,8 @@ export const GBFLAECHE = (() => {
         t: 'gruen',
         m: 'gruen',
         ph: 0,
-        kueche: gemuese, // natur-ernte: numbered plants – what was pulled is missing, stakes only in the season (GPKUECHE.beet)
+        // natur-ernte: numbered plants – what was pulled is missing, stakes only in the season (GPKUECHE.beet) · v26-haerte: a herb bed is cut from, too
+        kueche: gemuese || o.pflanzung === 'kraeuter',
         c: [0, 0, 0.3],
         r: hypot(o.w, o.d) / 2,
         // a large bed takes fewer leaves to the plant: about 60 000 triangles, whatever its size

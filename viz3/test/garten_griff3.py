@@ -199,7 +199,7 @@ with lib.browser() as b:
     def luecken(L):
         return [round(dist(enden(L[i - 1])[1], enden(L[i])[0]) * 1000, 2) for i in range(1, len(L))]
 
-    lib.boot(pg, port, '?gg')
+    lib.garten(pg, port, '?gg')
     E(HELP)
     E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-site'); localStorage.removeItem('pav-gg-schnell-v1')")
     E("KERN.scenario('gartenbau').run()")
