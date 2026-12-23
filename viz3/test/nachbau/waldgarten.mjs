@@ -71,7 +71,8 @@ lauf().catch(e => {
 async function lauf() {
   E(`KERN.scenario('gartenbau').run(); 0`);
   await bis(`GG.on && GPLAN.ready && RATSCHER.ready`);
-  E(`window.GGNEU && GGNEU.zu && GGNEU.zu(); 0`);
+  // „Was ist neu?“ comes by itself a moment later and would take the first Esc: seen and closed
+  E(`if (window.GGNEU) { if (!GGNEU.offen) GGNEU.zeige(); GGNEU.zu(); } 0`);
   await ruhe(4);
   const seite = async s => {
       E(`GGWALD.zeige('${s}'); 0`);
