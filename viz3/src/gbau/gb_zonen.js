@@ -46,8 +46,11 @@ export const GBZONEN = (() => {
     const k = typ + '|' + JSON.stringify(full);
     let e = BAU.get(k);
     if (!e) {
-      if (BAU.size > 300) BAU.clear();
-      const B = GBBAU.build(typ, o || {});
+      // (v26-haerte: more than a plan holds, or it is emptied in the middle of every round; what stands in the plan is built already)
+      if (BAU.size > 1200) BAU.clear();
+      const G = globalThis.GBAU,
+        da = o && G && G.state && G.built ? G.state.items.find(q => q.o === o && q.typ === typ) : null,
+        B = da ? G.built(da) : GBBAU.build(typ, o || {});
       if (!B) return null;
       // its reach from its own middle: walls, roof, the room before the door
       const f = B.foot,

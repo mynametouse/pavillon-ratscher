@@ -1578,7 +1578,9 @@ export const GB3D = (() => {
         // (a thing on free ground is its furnishing: gg/gg_innen.js sets it up when the thing stands)
         if (window.GGDINGE && q.typ === 'ding')
           for (const d of new Set(((q.o || {}).moebel || []).map(e => e.d))) if (window.GGDINGE.vorrat(d)) await luft();
-      } catch (e) {} // (add() says what is wrong with it)
+      } catch (e) {
+        if (e && e.halt) throw e; // v26-haerte: stopped with „Rückgängig“ (gg/gg_ideen.js vorlegen)
+      } // (add() says what is wrong with it)
     }
   }
   function vorbauWeg() {

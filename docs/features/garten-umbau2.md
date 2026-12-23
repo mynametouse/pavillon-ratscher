@@ -153,7 +153,6 @@ ein Aussehen als Heute übernommen ist (dann wird beim Laden dieses eine Gebäud
   Liste, Maßplan, Entwurfsvergleich, Projekte (Daten, Fenster, Stand- und Jahr-Klick), Jahres-Regler, Gartenplan, Rückgängig;
   Garage, Carport, Gewächshaus, Programme; „Als Heute übernehmen“ (Klick, Rückgängig/Wiederholen, Entwurf B und „Vorher“,
   Entwurf darüber, „Zurück zum Grundstand“, Neuladen außerhalb des Modus).
-- `viz3/test/garten_umbau_dach.py` (neu, Stufe „mittel“, Mittag): Bilder vorher | nachher in `out/garten_umbau_dach/`.
 - Themenliste `viz3/extra/garten-umbau2/tests.txt` (mit den Nachbarn `garten_listen`, `garten_listen_plan`, `garten_listen_jahr`,
   `garten_bestand`, `garten_richtig`, und `savefuzz` wegen des neuen Schlüssels).
 
@@ -181,9 +180,8 @@ Der Diff ist angewandt (Datei `garten-umbau2-bungalow.diff` deshalb entfernt). Z
 - Die schrägen Seiten des Giebelprismas (liegen unter den Platten, selbes Netz) bekommen v in Metern das Gefälle hinauf; die
   Giebeldreiecke bleiben, wie sie sind.
 
-`GBUMBAU` erkennt das fertig gebaute Dach (Material der Hütte, Reihen waagerecht) und legt dann nichts mehr auf; die Tests
-`garten_umbau` und `garten_umbau_dach` gelten für beide Fälle (der Bildtest meldet dann „built with shingles True“, vorher und
-nachher sind dasselbe Bild).
+`GBUMBAU` erkennt das fertig gebaute Dach (Material der Hütte, Reihen waagerecht) und legt dann nichts mehr auf; der Test
+`garten_umbau` gilt für beide Fälle. (Der Bildvergleich `garten_umbau_dach` ist seit V26 weg: Das Dach ist so gebaut, vorher und nachher wären dasselbe Bild.)
 
 ### 2. `viz3/src/garden/holzhaus.js` – die Schindelreihen der Hütte waagerecht (überall)
 

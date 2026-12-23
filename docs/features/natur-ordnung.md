@@ -14,7 +14,10 @@ bezeichnet – Zaun, Bank, Laterne, Weg, Beet –, ist **eine** Karte; die Unter
 - **In den Eigenschaften** steht „Ausführung“ mit denselben Bildern. Ein Klick tauscht: gleicher Platz, gleiche Richtung, gleiche Linie, dieselbe Nummer (Jahr und Tagebuch bleiben dran), ein
   Schritt „Rückgängig“. Bei gezeichneten Zäunen, Wegen, Beeten … ersetzt die Zeile die frühere Wahl mit Wörtern. Angeboten wird nur, was an diese Stelle passt: Linie für Linie, Fläche für
   Fläche, Haus für Haus, was an der Wand hängt für etwas an der Wand; im Haus nur, was in diesen Raum passt.
-  Es steht eine Zeile mit vier Bildern da, „13 Arten“ zeigt den Rest. Beim Haus kommen erst Größe und Drehen. Ein geplanter Obstbaum hat dieselbe Zeile als „Sorte“.
+  Es steht eine Zeile mit drei Bildern da, „13 Arten“ zeigt den Rest. Bei Häusern steht nur „2 Arten“ neben der Gattung, damit ihre Eigenschaften ohne Rollen ins Fenster passen. Ein
+  geplanter Obstbaum hat dieselbe Zeile als „Sorte“. Was jemand gegen seine Karte gewählt hat (Klinkerrand am Kiesweg, andere Höhe), bleibt beim Tauschen; Veranda und Dachform gehören zur Ausführung.
+- **Kurze Namen:** Unter jedem Bild und in der zweiten Zeile der Karte steht nur, was die Art unterscheidet („Latten“, „Birnen“, „Um den Baum“), höchstens 15 Zeichen, ohne Umbruch im Wort. Der volle Name bleibt
+  für Suche, Eigenschaften und Listen.
 - **Die Suche** findet jede Art unter ihrem eigenen Namen und zeigt die Karte mit genau dieser Art. „Was ist neu?“, Verweise und die Schnellleiste zeigen weiter auf einzelne Arten.
 - **Die 22 geraden Teile der ersten Zeit** (Zaun in Stücken, eckiges Beet, runder Teich …) stehen in keinem Regal und in keiner Suche mehr. Entwürfe mit ihnen laden und lassen sich ändern wie
   bisher; „Ausführung“ macht aus einem solchen Teil an Ort und Stelle ein gezeichnetes. Auf den Karten bleiben, weil die gezeichnete Form es nicht kann: die Holzterrasse mit Höhe und Anschluss ans
@@ -22,7 +25,8 @@ bezeichnet – Zaun, Bank, Laterne, Weg, Beet –, ist **eine** Karte; die Unter
 - **Weniger Gruppen:** je Regal höchstens acht. Alte Gruppennamen führen an die neue Stelle (`GGORD.gruppe(fach, name)`); was aus dem eigenen Stamm ist, steht bei seiner Art und ist als Ganzes mit der
   Suche „eigener Stamm“ zu haben (mit der Frage „Was wird aus diesem Stamm?“).
 
-**Eine neue Karte** gehört zu einer Art? Dann ihre Kennung in `gg/gg_familie.js` in die Liste `L` eintragen (Reihenfolge = Reihenfolge im Streifen, die erste ist die erste Wahl). Sonst steht sie für sich.
+**Eine neue Karte** gehört zu einer Art? Dann ihre Kennung in `gg/gg_familie.js` in die Liste `L` eintragen (Reihenfolge = Reihenfolge im Streifen, die erste ist die erste Wahl), dazu in `KURZ`,
+was unter ihrem Bild steht. Sonst steht sie für sich.
 Der Test `v26_familie.test.mjs` meldet doppelte Namen, Kennungen ohne Karte und zu volle Regale.
 
 ## Was mit V23b neu war
@@ -118,5 +122,5 @@ Kein Bild je Sekunde weniger: Die Bibliothek zeichnet nur, wenn sich etwas ände
 - In `core/save.js` eintragen: `pav-gg-regal-v1`, `pav-gg-neu-v1` (bis dahin melden die Module sie selbst an).
 - **Je Version:** in `gg/gg_neu.js` nur `VERSION` und die sechs Einträge `NEU` ändern.
 - **Tests anderer Zweige**, die `#ggwerk [data-w=…]` oder `#ggtop [data-knopf=…]` anklicken, nehmen `lib.werkzeug(pg, '<id>')`; eine Karte in einer Gruppe öffnet
-  `lib.regal(pg, 'dinge', 'Licht')`, eine bestimmte Ausführung `lib.karte(pg, 'Kiesweg')` (Suche) oder `lib.art(pg, 'Zaun', 'Lattenzaun')` (Streifen).
+  `lib.regal(pg, 'dinge', 'Licht')`, eine bestimmte Ausführung `lib.karte(pg, 'Kiesweg')` (Suche) oder `lib.art(pg, 'Zaun', 'Lattenzaun')` (Streifen, der volle Name steht als `aria-label` am Bild).
 - Der gemeinsame Stand der zweiten Welle (`feat/natur-zusammen`, 9597ca88) ist durchgerechnet: 412 Karten, kein unbekanntes Regal, „Dinge“ höchstens 13 Gruppen.

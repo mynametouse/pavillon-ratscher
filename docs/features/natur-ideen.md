@@ -118,7 +118,7 @@ gemütlich macht“. Im Regal „Ideen“ stehen sie zuerst, Gruppe „Zum Wohlf
 - `node --test viz3/test/unit/natur_gaerten.test.mjs` – die zehn Gärten am echten Ort: im Katalog, auf dem Grundstück, nichts aufeinander, jeder Platz am Weg, Berater
   zufrieden, Preis und Lichter wie auf der Karte, die Sonne wie in der App, im Text nur Bäume, die dastehen; dazu alle acht Stile am echten Ort: Hauptweg mindestens 1,1 m breit.
 - Browser: `natur_gaerten[:id,id]` (Regal, Klick mit der Maus, jeder Garten bei Tag und am Abend, von oben und zu Fuß; Fotos für die Karten),
-  `natur_ideen` (alle Stil-Gärten mit Bildern von oben und zu Fuß, der Knopf mit der Maus), dazu `garten_ideen_regal`, `garten_gestalt`, `stil_umbau`.
+  `natur_ideen` (alle Stil-Gärten mit Bildern von oben und zu Fuß, der Knopf mit der Maus), dazu `garten_ideen_regal`, `stil_umbau`.
 
 ## Für den Lead
 

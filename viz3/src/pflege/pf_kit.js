@@ -18,7 +18,7 @@ export const PFKIT = (() => {
     haus = T => T.kind === 'haus' || T.kind === 'offen';
   function merke(k, f) {
     if (!P.has(k)) {
-      if (P.size > 400) P.clear();
+      if (P.size > 3000) P.clear(); // (v26-haerte: more than a plan holds)
       P.set(k, f());
     }
     return P.get(k);
