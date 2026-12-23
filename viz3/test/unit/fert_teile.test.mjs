@@ -241,7 +241,9 @@ test('the stand keeps to its boxes: under the machine, nothing over the right ed
   const [x0, x1, y0, y1, , z] = A.gestell;
   assert.equal(z, M.HB);
   assert.ok(x0 <= -0.4 && x1 >= 0.4 && y0 <= -0.52 && y1 >= 0.48);
-  const oben = P.filter(p => p[2] > M.HB + 0.001 && p[0] > -0.36 && p[0] < 0.36 && p[1] > -0.5 && p[1] < 0.43);
+  const oben = P.filter(
+    p => p[2] > M.HB + 0.001 && p[2] < M.Z0 + 0.06 && p[0] > -0.36 && p[0] < 0.36 && p[1] > -0.5 && p[1] < 0.43
+  );
   // (only the ends of the four cables and of the air hose reach in from the back)
   for (const p of oben) assert.ok(p[1] < -0.44, 'something stands where the machine stands: ' + p);
   // right of the machine the air is free for an arm that lays the boards in
@@ -298,7 +300,7 @@ test('the face of the screen: one who stands before the machine reads it, a live
     q =>
       Math.abs(mal([q[0] - p[0], q[1] - p[1], q[2] - p[2]], n)) < 0.003 &&
       Math.abs(q[2] - p[2]) < h / 2 + 0.01 &&
-      q[0] > 0.38
+      q[0] > 0.32
   );
   assert.ok(B.length > 200, String(B.length));
   for (const q of B) {

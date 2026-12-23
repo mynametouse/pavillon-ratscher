@@ -35,8 +35,8 @@ export const FGESTELL = (() => {
     SAUGER = [-0.28, -0.555, 0.6];
   const MASS = {
     gestell: [-P.x, P.x, P.y0, P.y1, 0, HB],
-    schirm: [0.385, 0.72, 0.255, 0.6, 0.55, 1.29],
-    alles: [-0.41, 0.72, -0.65, 0.6, 0, 1.29],
+    schirm: [0.33, 0.67, 0.255, 0.6, 0.55, 1.29],
+    alles: [-0.41, 0.67, -0.65, 0.6, 0, 1.29],
   };
   // ---------------------------------------------------------------- the frame ----------------------------------------------------------------
   function rahmen(N) {
@@ -547,8 +547,9 @@ export const FGESTELL = (() => {
           [x - 0.055, y, HB + 0.003],
           [-0.4035, y, HB + 0.003],
           [-0.4035, y - 0.02, zu - 0.012],
-          [-0.394, -0.5235, zu - 0.012],
-          [0.2, -0.5235, zu],
+          [-0.394, -0.5168, zu - 0.012],
+          [0.2, -0.5168, zu - 0.012],
+          [0.2, -0.53, HB - 0.02],
           [0.2, -0.53, HB + 0.03],
           [0.2, -0.492, HB + 0.03],
         ],
@@ -561,7 +562,7 @@ export const FGESTELL = (() => {
   }
   // ---------------------------------------------------------------- the screen on its arm, front left ----------------------------------------------------------------
   const MAST = [0.43, 0.28],
-    SCHIRM = { c: [0.55, 0.45, 1.165], dreh: 0.56, kipp: 0.2, b: 0.345, h: 0.215 };
+    SCHIRM = { c: [0.5, 0.45, 1.165], dreh: 0.56, kipp: 0.2, b: 0.345, h: 0.215 };
   // the face of its picture, for a live one laid on it: the middle p (half a millimetre before the painted one), w × h, and the way it looks: turned by dreh about the
   // upright axis, then leant back by kipp; n points to the one who looks, r to his right, o up along the screen – the machine’s frame
   const BILD = (() => {
@@ -928,8 +929,8 @@ export const FGESTELL = (() => {
         [0.3965, MAST[1] - 0.016, HB - 0.036],
         [MAST[0], MAST[1] - 0.016, HB - 0.02],
         [MAST[0], MAST[1] - 0.016, 1.04],
-        [0.565, 0.4, 1.03],
-        [0.565, 0.4, 1.1],
+        [0.515, 0.4, 1.03],
+        [0.515, 0.4, 1.1],
       ],
       0.0027
     );
