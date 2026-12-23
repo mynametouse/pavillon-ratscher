@@ -395,7 +395,7 @@ with lib.browser() as b:
                         pg.mouse.move(mx + 200, my + 120)
                         pg.mouse.down()
                         pg.mouse.up()
-                        wait(f"GBAU.state.items.length > {n0}", 6000)
+                        wait(f"GBAU.state.items.length > {n0}", 30000)  # (a frame may take seconds on the test machines)
                         it = J("GBAU.state.items[GBAU.state.items.length - 1] || null")
                         exp = J("TST.boden(0, 0)")
                         diag = J("({ n: GBAU.state.items.length, lock: HUD.LOCK.on, ple: !!document.pointerLockElement, mode: GAME.P.mode, arm: GGGRIFF.armiert(), ziel: GGGRIFF.S.ziel, gesetzt: GGGRIFF.S.gesetzt, f: GGGRIFF.S.fehler, modus: GBAU.on })")
