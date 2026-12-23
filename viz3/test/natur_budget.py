@@ -216,6 +216,17 @@ with lib.browser() as b:
         u7 = J(UI)
         ck('… opened: „Solide“ is on, nothing is locked', u7['on'] == ['solide'] and not u7['fest'] and f"{u7['zahl']:,}".replace(',', '.') + ' €' == eur, json.dumps([u7['on'], u7['zahl'], u7['fest'], u7['wort']], ensure_ascii=False))
         page_shot('07_bibliothek')
+        # made larger it stays solid (its timbers go along), one step of „Rückgängig“, again one price everywhere
+        zeile, n8 = (lambda: E(f"document.querySelector('{SEC} summary').textContent")), E("__st")
+        E(f"GBAU.setze({k}, {{ w: 5, d: 4.4 }}); 0")
+        settle(4)
+        eur, w, u8 = f"{E(f'GBLISTE.summe(GBAU.built(GBAU.state.items.find(q => q.id === {k}))).alles'):,}".replace(',', '.') + ' €', J(f"GBLAST.von(GBAU.built(GBAU.state.items.find(q => q.id === {k}))).stufe"), J(UI)
+        ck('made larger it stays „Solide“: it holds, one step, bar and budget line say the same price',
+           w < 2 and E("__st") - n8 == 1 and eur in E("document.querySelector('#ggtop').textContent") and eur in zeile() and 'Solide' in zeile() and u8['on'] == ['solide'], json.dumps([w, eur, zeile(), u8['on'], u8['zahl']], ensure_ascii=False))
+        # a sum of its own is not raised behind one's back: the folded line says by how much the building is over it
+        E(f"GGBUDGET.stufe({k}, 'hochwertig'); GBAU.setze({k}, {{ w: 6, d: 5 }}); 0")
+        settle(4)
+        ck('a sum of its own stays: „… € drüber“', 'drüber' in zeile() and opts(k)['w'] == 6, zeile())
         E(f"GBAU.remove({k}); 0")
 
         ok, r = lib.check_gl(pg)

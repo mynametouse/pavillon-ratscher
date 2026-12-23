@@ -213,6 +213,60 @@ test('from the library: „Solide“, looks as on its card, bears snow and storm
   for (const typ of ['kies', 'jurte']) assert.ok(!G.solide(typ, {}).budget, typ);
 });
 
+test('„Solide“ grows along: another size, roof or door gets its timbers and its price, what was chosen by hand stays', () => {
+  // as the mode does it (gb_modus.js): the options changed, only what differs from the catalogue kept, then GBBUDGET.bleibt
+  const aendere = (typ, o, v) => {
+      const full = GBKAT.opts(typ, Object.assign({}, o, v)),
+        def = GBKAT.typ(typ).def;
+      return G.bleibt(typ, Object.fromEntries(Object.entries(full).filter(([k, x]) => x !== def[k])), Object.keys(v));
+    },
+    wort = (typ, o) => G.stufen(typ, o, { fest: G.vonHand(typ, o) }).find(s => s.id === o.budget.s).eur;
+  let duenn = 0;
+  for (const T of TYPEN) {
+    const K = GBKAT.opts(T.id, {}),
+      o = G.solide(T.id, {});
+    // (the porch of an arbour rests on the lintel under its ridge: from about 16 m² on nothing makes that bear, natur-last says so)
+    const mal = K.veranda > 0 ? 1.2 : 1.5,
+      gross = { w: Math.min(T.lim.w[1], K.w * mal), d: Math.min(T.lim.d[1], K.d * mal) };
+    if (G.wetter(T.id, Object.assign({}, o, gross)).stufe > 1) duenn++; // … so it would be with the timbers of before
+    for (const v of [
+      gross,
+      { w: Math.max(T.lim.w[0], K.w * 0.8) },
+      { tuer: K.tuer === 'doppel' ? 'einfach' : 'doppel' },
+      { deck: 'blech' },
+    ]) {
+      const q = aendere(T.id, o, v),
+        w = G.wetter(T.id, q),
+        was = `${T.id} ${JSON.stringify(v)}`;
+      assert.equal(q.budget.s, 'solide', was);
+      assert.ok(!('e' in q.budget), was);
+      assert.ok(w.stufe < 2, `${was}: ${JSON.stringify(w)}`);
+      assert.equal(preis(T.id, q), wort(T.id, q), `${was}: bar and budget say the same`);
+    }
+  }
+  assert.ok(duenn >= 4, `the timbers of the small ones are too weak for ${duenn} of the big ones`);
+  // by hand: a door, and a footing that is the catalogue's own – both stay when it grows
+  let q = aendere('laube', G.solide('laube', {}), { tuer: 'glas' });
+  assert.deepEqual([q.tuer, q.budget.fest], ['glas', ['tuer']]);
+  q = aendere('laube', q, { w: 4.5, d: 3.6 });
+  assert.deepEqual([q.w, q.d, q.tuer, q.budget.fest], [4.5, 3.6, 'glas', ['tuer']]);
+  // a flat roof takes felt instead of shingles (gb_modus.js does): that is no choice of one's own, and a gable gets its shingles back
+  q = aendere('laube', Object.assign({}, G.solide('laube', {}), { deck: 'pappe' }), { dach: 'flach' });
+  assert.deepEqual([GBKAT.opts('laube', q).deck, q.budget.fest], ['pappe', undefined]);
+  assert.equal(GBKAT.opts('laube', aendere('laube', q, { dach: 'sattel', neig: 25 })).deck, 'schindel');
+  // the catalogue's own size again: the same building as from the library
+  q = aendere('laube', aendere('laube', G.solide('laube', {}), { w: 4.5, d: 3.6 }), { w: 3, d: 2.4 });
+  assert.equal(G.kosten('laube', q), G.kosten('laube', G.solide('laube', {})));
+  // colour, place, furniture, a strengthening of one's own: nothing to do; a sum of its own, a building without a level: never touched
+  const o = G.solide('laube', {});
+  for (const k of [['farbe'], ['x', 'y'], ['az'], ['moebel'], ['innen'], ['stark'], ['budget', 'w']])
+    assert.equal(G.bleibt('laube', o, k), o, k.join());
+  const e = Object.assign({}, o, { w: 5, budget: Object.assign({ e: 2970 }, o.budget) });
+  assert.equal(G.bleibt('laube', e, ['w']), e);
+  const alt = { w: 5 };
+  assert.equal(G.bleibt('laube', alt, ['w']), alt);
+});
+
 test('what was chosen by hand stays: a door, a roof – and is given back when its lock opens', () => {
   assert.deepEqual([...G.vonHand('laube', {})], []);
   assert.deepEqual(

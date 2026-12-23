@@ -718,15 +718,17 @@ export const GBBUDGET = (() => {
   // gb_budget_solide.js (tools/garten/solide.mjs writes it, the unit test compares it with the ladder); looks (colour, age) do not matter there.
   const AUSSEHEN = new Set(['farbe', 'alter', 'moebel', 'jahr', 'stand', 'notiz', 'stil', 'name']),
     FORM = new Map();
-  function solideV(typ, o) {
+  // hand: what stays although it is the catalogue's own (a building that stands already)
+  function solideV(typ, o, hand) {
     const T = GBKAT.typ(typ),
+      bleibt0 = [...(hand || [])].sort(),
       form = Object.fromEntries(
         Object.entries(o).filter(([k, x]) => !AUSSEHEN.has(k) && x != null && !gleich(x, T.def[k]))
       );
-    if (!Object.keys(form).length && GBBSOLIDE[typ]) return GBBSOLIDE[typ];
-    const key = typ + '|' + JSON.stringify(Object.entries(form).sort());
+    if (!Object.keys(form).length && !bleibt0.length && GBBSOLIDE[typ]) return GBBSOLIDE[typ];
+    const key = typ + '|' + JSON.stringify([Object.entries(form).sort(), bleibt0]);
     if (!FORM.has(key)) {
-      const fest = vonHand(typ, form),
+      const fest = new Set([...vonHand(typ, form), ...bleibt0]),
         St = stufen(typ, form, { fest }),
         s = St[Math.min(1, St.length - 1)];
       if (FORM.size > 200) FORM.clear();
@@ -737,10 +739,10 @@ export const GBBUDGET = (() => {
     }
     return FORM.get(key);
   }
-  function solide(typ, o) {
+  function solide(typ, o, hand) {
     if (!geht(typ) || (o && o.budget)) return o || {};
     const T = GBKAT.typ(typ),
-      { s, v, fest = [] } = solideV(typ, o || {}),
+      { s, v, fest = [] } = solideV(typ, o || {}, hand),
       q = Object.assign({}, o),
       budget = { s, v: JSON.parse(JSON.stringify(v)) };
     for (const [k, x] of Object.entries(budget.v))
@@ -749,6 +751,21 @@ export const GBBUDGET = (() => {
     if (fest.length) budget.fest = fest.slice();
     q.budget = budget;
     return q;
+  }
+  // A building from the library that is changed keeps its level: another size, roof, door or window asks for other timbers. What was chosen by hand stays.
+  // k: the options changed. One with a sum of its own is left alone: there the panel asks („Einfacher bauen“, „Budget erhöhen“)
+  const EGAL = new Set([...AUSSEHEN, 'innen', 'einr', 'schilder', 'stark', 'x', 'y', 'az']);
+  function bleibt(typ, o, k) {
+    const b = o && o.budget;
+    if (!b || !b.s || Number.isFinite(b.e) || k.includes('budget') || k.every(q => EGAL.has(q)) || !geht(typ)) return o;
+    const hand = vonHand(typ, o),
+      war = new Set([...(b.fest || []), ...k, 'stark', ...(o.oeff ? ['fenster', 'tuer'] : [])]),
+      q = Object.assign({}, o);
+    // (what changed along with it – shingles would leak on a flat roof, so the mode took felt – was not chosen by hand)
+    for (const x of hand) if (!war.has(x)) hand.delete(x);
+    for (const x of Object.keys(b.v || {})) if (!hand.has(x)) delete q[x];
+    delete q.budget;
+    return solide(typ, q, hand);
   }
   // ---------------------------------------------------------------- chosen by hand ----------------------------------------------------------------
   // What Falko set himself stays: the keys whose value is another one than the budget set the last time; in a plan without a budget what differs from
@@ -1193,6 +1210,7 @@ export const GBBUDGET = (() => {
     anzahl,
     solide,
     solideV,
+    bleibt,
     stufen,
     fuer,
     vonHand,

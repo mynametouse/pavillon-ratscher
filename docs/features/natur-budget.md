@@ -47,7 +47,11 @@ Gärten, „Was soll es werden?“ und Ersetzen eines Baus von heute.
 - **Schnell:** Die Werte der 17 Katalogbauten stehen fertig in `gb_budget_solide.js`. Nach Änderungen an Leiter, Preisen oder der Rechnung von `natur-last`:
   `node tools/garten/solide.mjs schreib`, der Unit-Test „from the library“ merkt es. Andere Größen oder Dächer (fertige Gärten, Anbauten an ihrer Wand) rechnet die Leiter, höchstens
   0,2 s je Form, danach aus dem Speicher.
-- Wird ein Bau danach vergrößert, bleiben seine Hölzer; „Schnee und Sturm“ sagt, wenn sie nicht mehr reichen, und verstärkt mit einem Klick.
+- **Es wächst mit** (`GBBUDGET.bleibt`, Haken in `gb_modus.js`: `setze`, `setOpt`, Schnellgrößen, Anbau an neuer Wand): Andere Größe, anderes Dach, andere Tür oder Fenster bekommen gleich
+  passende Hölzer, im selben Schritt von „Rückgängig“. Ohne das hielten Laube, Blockhaus, Gewächshaus, Orangerie und Sitzpavillon anderthalbmal so groß nicht mehr. Von Hand
+  Gewähltes bleibt. Rechenzeit im Mittel 0,06 bis 0,08 s je Änderung. Grenze: eine Laube mit Veranda ab etwa 16 m², dort liegt der First auf dem Türsturz und
+  keine Verstärkung reicht; das sagt „Schnee und Sturm“.
+- **Eigene Summe bleibt, was sie ist:** Wird der Bau danach teurer, steht zugeklappt „2.970 € · 930 € drüber“, geöffnet wie bisher „Einfacher bauen“ oder „Budget erhöhen“.
 
 ## Schnee und Sturm: eine Rechnung im ganzen Planer
 

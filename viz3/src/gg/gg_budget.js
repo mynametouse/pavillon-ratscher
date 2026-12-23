@@ -209,8 +209,11 @@ export const GGBUDGET = (() => {
     zeileZu = (e, F) => `${eur(e)} · ${WORT(zuWort(F))}`;
   function kurz(it) {
     if (!R.geht(it.typ)) return '';
-    const b = it.o.budget;
-    if (b && b.s && WORT(b.s)) return `${eur(b.e ?? R.kosten(it.typ, it.o))} · ${WORT(b.s)}`;
+    const b = it.o.budget,
+      k = b ? R.kosten(it.typ, it.o) : 0;
+    // (made larger afterwards: the sum is what it was, the building is dearer)
+    if (b && k > b.e + 20) return `${eur(b.e)} · ${eur(k - b.e)} drüber`;
+    if (b && b.s && WORT(b.s)) return `${eur(b.e ?? k)} · ${WORT(b.s)}`;
     const fest = R.vonHand(it.typ, it.o);
     if (b && Number.isFinite(b.e)) return zeileZu(b.e, R.fuer(it.typ, it.o, b.e, { fest }));
     const n = R.anzahl(it.typ, it.o, { fest });

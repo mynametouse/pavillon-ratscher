@@ -394,9 +394,17 @@ export const GBAU = (() => {
         it.y = r.y;
         it.az = r.az;
       }
-      const full = GBKAT.opts(it.typ, o);
+      const full = GBKAT.opts(it.typ, o),
+        vor = it.o.budget ? GBKAT.opts(it.typ, it.o) : null;
       it.o = {};
       for (const q of Object.keys(full)) if (full[q] !== T.def[q]) it.o[q] = full[q];
+      // natur-budget: the wall gave it another measure
+      if (vor)
+        it.o = GBBUDGET.bleibt(
+          it.typ,
+          it.o,
+          Object.keys(full).filter(q => JSON.stringify(full[q]) !== JSON.stringify(vor[q]))
+        );
     }
   }
   function changed(o = {}) {
@@ -543,6 +551,7 @@ export const GBAU = (() => {
         def = GBKAT.typ(it.typ).def;
       it.o = {};
       for (const q of Object.keys(full)) if (full[q] !== def[q]) it.o[q] = full[q];
+      it.o = GBBUDGET.bleibt(it.typ, it.o, [k]); // natur-budget: what stands in „Solide“ stays solid
     }
     changed();
     return true;
@@ -608,6 +617,7 @@ export const GBAU = (() => {
       def = GBKAT.typ(it.typ).def;
     it.o = {};
     for (const q of Object.keys(full)) if (full[q] !== def[q]) it.o[q] = full[q];
+    it.o = GBBUDGET.bleibt(it.typ, it.o, Object.keys(vals)); // natur-budget: what stands in „Solide“ stays solid
     changed();
     return true;
   }
@@ -1913,6 +1923,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
       it.o.w = w;
       if (hh) it.o.h = hh;
       setOptQuiet(it, 'd', dd);
+      it.o = GBBUDGET.bleibt(it.typ, it.o, ['w', 'd', 'h']); // natur-budget
       changed();
     } else if (d.rot && it) setOpt(it.id, 'az', it.az + +d.rot);
     else if (d.tog && it) {
