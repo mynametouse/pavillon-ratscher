@@ -99,7 +99,7 @@ export const GGREITER = (() => {
     return true;
   }
   // ---------------- the small panel at the top ----------------
-  const TASTE = '<span class="gg-key">V</span>';
+  const TASTE = '<span class="gg-key">§</span>'; // (V, on foot H: GGANSICHT.heuteTaste)
   const TAFEL = {
     entwurf: `Der Garten, wie er geplant ist. ${TASTE} zeigt ihn, wie er heute ist.`,
     vorher: `Der Garten, wie er heute ist. ${TASTE} zeigt wieder deinen Entwurf.`,
@@ -137,13 +137,15 @@ export const GGREITER = (() => {
     const el = U.el || mache();
     el.hidden = !U.tafel;
     if (U.tafel) {
-      const h = GGORD.kopf(U.tafel, 'data-rt="zu"') + `<p>${TAFEL[U.tafel]}</p>`;
+      const t = (window.GGANSICHT && window.GGANSICHT.heuteTaste && window.GGANSICHT.heuteTaste()) || 'V',
+        h = GGORD.kopf(U.tafel, 'data-rt="zu"') + `<p>${TAFEL[U.tafel].replace('§', t)}</p>`;
       if (h !== U.html) el.innerHTML = U.html = h;
       el.setAttribute('aria-label', GGORD.werkzeug(U.tafel).voll);
       el.dataset.g = REITER[U.tafel].g;
     }
     if (U.GG) U.GG.neu();
   }
+  KERN.on('gg:ansicht', () => U.tafel && zeichne());
   // the key V, a thing taken in hand: what is shown changes without a click here
   KERN.on('gg:vorher', d => {
     if (U.tafel !== 'entwurf' && U.tafel !== 'vorher') return;

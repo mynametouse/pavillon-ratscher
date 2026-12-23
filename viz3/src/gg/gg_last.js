@@ -841,7 +841,8 @@ export const GGLAST = (() => {
       ' ',
       nur(() => pause())
     );
-    for (const k of ['tab', 'delete', 'backspace', 'r', 'b', 'v', '?', 'm', 'f1', 'enter', 'q']) GG.taste(k, nur(null));
+    for (const k of ['tab', 'delete', 'backspace', 'r', 'b', 'v', 'h', '?', 'm', 'f1', 'enter', 'q'])
+      GG.taste(k, nur(null));
     for (const k of ['z', 'y', 'd']) GG.taste(k, nur(null), { strg: true });
   });
   const stand = () =>

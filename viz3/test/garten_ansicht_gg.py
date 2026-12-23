@@ -143,6 +143,13 @@ with lib.browser() as b:
         E("GG.waehle(null)")
         steps(2)
 
+        # ---- on foot V is what it is in the game – the figure or one's own eyes (Falko, 23.12.2026, 20:29) –, H compares with today, there and in every view ----
+        AUGEN = "[CAM3.want, GGANSICHT.vorherAn, GGANSICHT.heuteTaste()]"
+        f0 = J(AUGEN); pg.keyboard.press('v'); steps(2); f1 = J(AUGEN); pg.keyboard.press('v'); steps(2); f2 = J(AUGEN)
+        pg.keyboard.press('h'); steps(2); f3 = J(AUGEN); pg.keyboard.press('h'); steps(2); f4 = J(AUGEN)
+        ck('on foot V changes between the figure and one\'s own eyes and compares nothing; H shows the garden of today and brings the draft back',
+           f1 == [not f0[0], False, 'H'] and f2 == f0 and f3 == [f0[0], True, 'H'] and f4 == f0, json.dumps([f0, f1, f2, f3, f4]))
+
         # ---- Vorher | Nachher: the key V and the bar's button ----
         lever('vogel')
         land()

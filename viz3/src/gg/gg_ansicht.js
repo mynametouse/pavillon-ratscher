@@ -515,6 +515,9 @@ export const GGANSICHT = (() => {
     return n;
   };
   // fest (luftbild, gg/gg_luftbild.js): it stays while things of today are chosen and put right – until the one who asked for it, or V, ends it
+  // the key of „Heute“: V, on foot H – there V is what it is in the game, the figure or one's own eyes (game/input.js). Falko, 23.12.2026, 20:29: „Mit V klappt es
+  // nicht, da er hier nur den Garten von heute als Vergleich zeigt“
+  const heuteTaste = () => (P.mode === 'walk' ? 'H' : 'V');
   function vorher(on, fest) {
     on = on === undefined ? !S.vor : !!on;
     if (on === !!S.vor || (on && !S.on)) return !!S.vor;
@@ -538,7 +541,7 @@ export const GGANSICHT = (() => {
         if (!S.vorFest)
           G.hinweis(
             on && !(window.GGREITER && window.GGREITER.tafel)
-              ? 'Der Garten, wie er heute ist. V zeigt wieder deinen Entwurf.'
+              ? `Der Garten, wie er heute ist. ${heuteTaste()} zeigt wieder deinen Entwurf.`
               : null
           );
       } catch (e) {}
@@ -708,7 +711,7 @@ export const GGANSICHT = (() => {
       e.preventDefault();
       e.stopImmediatePropagation();
       if (!e.repeat) weiter(e.shiftKey ? -1 : 1);
-    } else if (k === 'v' || k === 'V') {
+    } else if (k === 'h' || k === 'H' || ((k === 'v' || k === 'V') && P.mode !== 'walk')) {
       e.preventDefault();
       e.stopImmediatePropagation();
       if (!e.repeat) vorher();
@@ -997,15 +1000,19 @@ export const GGANSICHT = (() => {
   const modus = d => (d && d.on ? start() : rahmenAn() || GBAU.on ? null : stop());
   KERN.on('gbau:modus', modus);
   KERN.on('gg:modus', modus);
-  // the frame (gg/gg_rahmen.js): it changes the views through geh (GG.ansicht) and handles Tab itself; here the key V and the switch in
+  // the frame (gg/gg_rahmen.js): it changes the views through geh (GG.ansicht) and handles Tab itself; here the keys V and H and the switch in
   // its top bar
   (window.GGQ = window.GGQ || []).push(GG => {
-    if (GG.taste) GG.taste('v', e => (e && e.repeat) || (S.on && (vorher(), true)));
+    const heute = e => (e && e.repeat) || (S.on && (vorher(), true));
+    if (GG.taste) {
+      GG.taste('v', heute, { wenn: () => P.mode !== 'walk' }); // (on foot it goes on to the game: game/input.js setView3)
+      GG.taste('h', heute);
+    }
     if (GG.leiste && GG.leiste.knopf)
       GG.leiste.knopf({
         id: 'vorher',
         order: 40,
-        html: () => 'Heute <span class="gg-key">V</span>',
+        html: () => `Heute <span class="gg-key">${heuteTaste()}</span>`,
         klick: () => vorher(),
         an: () => !!S.vor,
       });
@@ -1015,6 +1022,7 @@ export const GGANSICHT = (() => {
     weiter,
     hier,
     vorher,
+    heuteTaste,
     mini,
     ansicht,
     // tests: the side chosen for a thing with every candidate, a free spot, the state
