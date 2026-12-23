@@ -17,14 +17,14 @@ export const GBWEGGRUEN = (() => {
   /* prettier-ignore */
   const ARTEN = {
     weg_gras: { h: 0.125, b: 0.17, bau: 'gras', halme: 17, fuss: 0.03, breit: 0.0038, lang: 1, steil: 0.98, bogen: 1.35, gruen: '#587a30', spitzen: '#98b254', zeit: IMMER, weich: 0.6 },
-    weg_gras_hoch: { h: 0.235, b: 0.26, bau: 'gras', halme: 22, fuss: 0.036, breit: 0.0044, lang: 1, steil: 1.06, bogen: 1.6, gruen: '#587a32', spitzen: '#a0b45c', kopf: 'feder', rispig: true, n: 3, kl: 0.055, kr: 0.012, ueber: 1.35, neig: 0.3, dick: 0.0011, fb: '#9a9468', sc: '#bfa878', zeit: { auf: [62, 128], bl: [[138, 184]], sa: [184, 262], ab: [400, 401], wi: 'gruen' }, weich: 1 },
-    weg_wegerich: { h: 0.15, b: 0.2, bau: 'rosette', gruen: '#4a682c', spitzen: '#6d8c40', grund: { z: 'herz', n: 8, l: 0.105, b: 0.58, innen: 0.75, aussen: 0.1, mitte: 0.55, bogen: 0.3, stiel: 0.32, haengt: 0.08, flach: 0.25, seg: 2, r0: 0.008 }, kopf: 'aehre', n: 4, fuss: 0.012, ueber: 1, neig: 0.16, dick: 0.0016, kr: 0.0042, kl: 0.075, fb: '#8f8f66', sc: '#6d5a3a', zeit: { auf: [82, 128], bl: [[152, 262]], sa: [215, 320], ab: [300, 330], wi: 'weg' }, weich: 0.3 },
-    weg_klee: { h: 0.085, b: 0.3, bau: 'staude', n: 6, fuss: 0.1, neig: 0.3, dick: 0.0011, gruen: '#4b7032', spitzen: '#6a9044', kopf: 'dolde', kr: 0.0105, fb: '#ece6d8', kc: '#c3c79c', sc: '#9a8460', blatt: { z: 'klee', n: 1, l: 0.03, b: 0.03, bis: 0.5, el: 0.3, seg: 1 }, grund: { z: 'klee', n: 20, l: 0.062, b: 0.62, el: 0.85, stiel: 0.62, haengt: 0.12, sd: 0.0009, seg: 1 }, zeit: { auf: [80, 125], bl: [[140, 268, 0.85]], ab: [298, 325], wi: 'weg' }, weich: 0.5 },
+    weg_gras_hoch: { h: 0.235, b: 0.26, bau: 'gras', halme: 17, fuss: 0.036, breit: 0.0048, lang: 1, steil: 1.06, bogen: 1.6, gruen: '#587a32', spitzen: '#a0b45c', kopf: 'feder', rispig: true, n: 2, kl: 0.055, kr: 0.012, ueber: 1.35, neig: 0.3, dick: 0.0011, fb: '#9a9468', sc: '#bfa878', zeit: { auf: [62, 128], bl: [[138, 184]], sa: [184, 262], ab: [400, 401], wi: 'gruen' }, weich: 1 },
+    weg_wegerich: { h: 0.15, b: 0.2, bau: 'rosette', gruen: '#4a682c', spitzen: '#6d8c40', grund: { z: 'herz', n: 8, l: 0.1, b: 0.56, innen: 0.7, aussen: 0.1, mitte: 0.55, bogen: 0.35, flach: 0.25, seg: 2, r0: 0.016 }, kopf: 'aehre', n: 3, karten: 2, fuss: 0.012, ueber: 1, neig: 0.16, dick: 0.0016, kr: 0.0042, kl: 0.075, fb: '#8f8f66', sc: '#6d5a3a', zeit: { auf: [82, 128], bl: [[152, 262]], sa: [215, 320], ab: [300, 330], wi: 'weg' }, weich: 0.3 },
+    weg_klee: { h: 0.085, b: 0.3, bau: 'staude', n: 5, fuss: 0.1, neig: 0.3, dick: 0.0011, gruen: '#4b7032', spitzen: '#6a9044', kopf: 'dolde', kr: 0.0105, fb: '#ece6d8', kc: '#c3c79c', sc: '#9a8460', grund: { z: 'klee', n: 22, l: 0.038, b: 0.95, el: 0.35, bogen: 0.2, flach: 0.2, seg: 1 }, zeit: { auf: [80, 125], bl: [[140, 268, 0.85]], ab: [298, 325], wi: 'weg' }, weich: 0.5 },
     weg_gaense: { h: 0.07, b: 0.1, bau: 'rosette', gruen: '#4a6d30', spitzen: '#6b8d42', grund: { z: 'oval', n: 8, l: 0.036, b: 0.44, innen: 0.6, aussen: 0.08, bogen: 0.35, seg: 1, r0: 0.006 }, kopf: 'korb', n: 3, fuss: 0.012, ueber: 1, neig: 0.24, dick: 0.0011, kr: 0.0118, fb: '#f4f2ea', kc: '#e2b02a', km: 0.36, kh: 0.2, sc: '#8a8458', schau: 0.55, zeit: { auf: [50, 85], bl: [[78, 200], [235, 300, 0.6]], ab: [400, 401], wi: 'gruen' }, weich: 0.4 },
     weg_loewenzahn: { h: 0.13, b: 0.24, bau: 'rosette', gruen: '#4b6f2a', spitzen: '#74983e', grund: { z: 'fieder', n: 9, l: 0.13, b: 0.3, innen: 0.95, aussen: 0.14, bogen: 0.45, seg: 2, r0: 0.008 }, kopf: 'korb', n: 3, fuss: 0.012, ueber: 1, neig: 0.18, dick: 0.0022, kr: 0.0185, fb: '#ecc01c', kc: '#dfa816', km: 0.42, kh: 0.22, sc: '#d9d6c8', schau: 0.45, zeit: { auf: [70, 105], bl: [[98, 142], [230, 262, 0.25]], sa: [128, 156], ab: [300, 328], wi: 'weg' }, weich: 0.5 },
     weg_moos: { h: 0.009, b: 0.13, bau: 'polster', karten: 7, n: 0, gruen: '#4d6322', spitzen: '#87993c', zeit: IMMER, weich: 0 },
     // (the thyme of the beds, lower and trodden on: between slabs it stays flat)
-    weg_thymian: { h: 0.022, b: 0.22, bau: 'polster', karten: 11, n: 34, gruen: '#566b3a', spitzen: '#82955a', zweig: 'zweig', kr: 0.0105, stl: 0.01, buesch: true, farben: ['#b57ab0', '#c793c0', '#a86ea8'], zeit: { auf: [75, 120], bl: [[153, 208]], ab: [400, 401], wi: 'gruen' }, weich: 0.05 },
+    weg_thymian: { h: 0.022, b: 0.22, bau: 'polster', karten: 8, n: 17, gruen: '#566b3a', spitzen: '#82955a', zweig: 'zweig', kr: 0.0125, stl: 0.008, buesch: true, farben: ['#b57ab0', '#c793c0', '#a86ea8'], zeit: { auf: [75, 120], bl: [[153, 208]], ab: [400, 401], wi: 'gruen' }, weich: 0.05 },
   };
   for (const A of Object.values(ARTEN)) if (!A.fb && A.farben) A.fb = A.farben[0];
 
@@ -121,12 +121,12 @@ export const GBWEGGRUEN = (() => {
     });
     return out;
   }
-  // 5 000 to 15 000 triangles to a way: the longer it is, the fewer blades to the plant
+  // about 9 000 triangles to a way of 15 m, 20 000 to one of 60 m: the longer it is, the fewer blades to the plant
   const teil = liste => ({
     t: 'gruen',
     m: 'gruen',
     ph: 0,
-    fein: Math.max(0.42, Math.min(0.95, Math.sqrt(140 / Math.max(1, liste.length)))),
+    fein: Math.max(0.36, Math.min(0.95, Math.sqrt(100 / Math.max(1, liste.length)))),
     liste,
   });
   return { ARTEN, SAUM, saum, fugen, teil };

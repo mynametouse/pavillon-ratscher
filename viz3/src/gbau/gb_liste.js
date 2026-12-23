@@ -265,6 +265,7 @@ export const GBLISTE = (() => {
         ['Wegesplitt', 52, false],
         ['Mulch oder Häcksel', 45, true],
         ['Wegevlies', 1.6, false],
+        ['Antrittsplatte', 95, false],
         ['Randband aus Stahl', 14, false],
         ['Randholz Robinie', 9, true],
         ['Pflöcke Robinie', 1.6, true],

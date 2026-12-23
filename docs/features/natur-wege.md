@@ -11,10 +11,18 @@ sollen rund sein können … Rundungen sollen integriert werden, beziehungsweise
 - **Danach ändern:** Punkte ziehen; der kleine Punkt dazwischen (oder die Linie selbst) gibt einen neuen Punkt; `Entf` nimmt den gewählten weg; Alt + Klick macht eine
   Ecke spitz oder wieder rund; die zwei Quadrate am Rand ändern die Breite; Pfeiltasten schieben den gewählten Punkt um 10 cm. Neben der Linie gegriffen, wandert der ganze Weg.
 - **Rechts** stehen Breite, „ruhiger“, „geschwungener“, Belag, Rand, Einmündung und „Noch einen zeichnen“.
+- **Beim Ziehen** zeigt das Band schon Kies, Splitt oder Mulch in richtiger Größe und Lage, Bohlen Brett für Brett, Trittsteine Stein für Stein. Beim Loslassen blendet es über den
+  fertigen Weg aus.
 - **Gabelungen:** beginnt oder endet ein Weg auf einem anderen, fasst er dessen Mitte und weitet sich dort wie ein Trichter (Alt: frei). Wo Wege sich treffen, steht kein
-  Randstein und kein Grashalm des einen auf dem anderen.
+  Randstein und kein Grashalm des einen auf dem anderen. Zwei verschiedene Beläge gehen ineinander über: Der Weg, der am anderen endet, läuft über dessen Kante aus.
+- **An der Tür:** Endet ein Weg nahe einer Haustür (heute oder geplant), fasst er sie, kommt die letzten Schritte gerade darauf zu und bekommt eine breite Antrittsplatte
+  („Vor der Tür“ in den Eigenschaften).
+- **Durch Beet und Wiese:** Was dort wächst, wächst nicht auf dem Weg. So führt ein gemähter Pfad wirklich durch die hohe Wiese.
 - **Sieben Beläge:** Kies, Splitt, Rindenmulch, Naturstein (unregelmäßige Platten, der Kurve angepasst), Trittsteine (62 cm Schritt, jeder anders), Holzbohlen (in der Kurve
   als Keile geschnitten), gemähter Pfad durch die hohe Wiese. **Fünf Ränder:** verläuft in den Rasen, Feldsteine, gebogene Robinie, Stahl, Klinker.
+- **Wie gewachsen:** Kies und Mulch laufen über einen Saum aus Erde und Moos in den Rasen aus, einzelne Steine liegen im Gras. Die Mitte ist hell und fest getreten, an den Seiten
+  liegt das Korn lose und dunkler. Am Rand stehen Grasbüschel, Wegerich, Klee, Gänseblümchen und Löwenzahn, jeder zu seiner Zeit im Jahr. Trittplatten sind gebrochene Platten mit
+  geraden Kanten, ungleich groß und leicht gekippt. In den Fugen wächst Thymian (blüht im Juni und Juli), Moos und Gras. Feldsteine liegen mit Lücken, große neben kleinen.
 - **In der Bibliothek** steht unter „Flächen & Wege“ zuerst eine Karte je Belag; die geraden Stücke von früher stehen darunter unter „In festen Maßen“ und bleiben in alten Plänen.
 - **Liste:** Kubikmeter Kies und Schotter, Meter Rand, Vlies, Stückzahl der Platten; der Preis je Meter steht auf der Karte.
 
@@ -31,11 +39,17 @@ sollen rund sein können … Rundungen sollen integriert werden, beziehungsweise
 | `gg/gg_zeichnen.js` (`GGZEICHNEN`) | Werkzeug, Griffe, Abschnitt „Form“, Karten der Bibliothek; Schnittstelle steht oben in der Datei |
 | `gg/gg_zeichnen_rein.js` (`GGZREIN`, rein) | der Strich der Hand beruhigt, wenige Punkte, Mitten, ruhiger / geschwungener, Fangen |
 | `gbau/gb_weg.js` (`GBWEG`, rein) | Beläge, Ränder, Platten, Trittsteine, Bohlen, Liste, Wort des Beraters; `belag` und `rand` für jeden Umriss |
-| `gbau/gb_weg3d.js` (`GBWEG3D`) | Körnung mit Höhe im Alphakanal, Töne des Ortes, Treffen von Wegen |
+| `gbau/gb_weg_gruen.js` (`GBWEGGRUEN`, rein) | was am Weg wächst: acht Arten für den Pflanzenbau von `gb_gruen.js`, wo sie stehen (Rand, Fugen) |
+| `gbau/gb_weg3d.js` (`GBWEG3D`) | Körnung mit Höhe im Alphakanal, der Rand je Bildpunkt, Töne des Ortes, wo Wege, Beete und Wiesen sich treffen |
 | `extra/natur-wege` | Körnung aus CC0-Scans (Poly Haven, `QUELLE.md`), gerechnet mit `tools/garten/weg_bilder.py` |
 
-- **Der weiche Rand** ist ausgeschnitten, nicht durchsichtig: je dünner die Deckung, desto höher muss ein Korn stehen, um zu bleiben – übrig bleiben einzelne Steine im Rasen.
+- **Der Rand:** Jeder Punkt der Fläche kennt seinen Abstand zum Rand (Alpha, `GBWEG.RAND`) und wie sehr er begangen wird (Blau ÷ Rot). Alles Feine rechnet der Shader (`wegflur`)
+  je Bildpunkt mit einem kleinen nahtlosen Rauschbild (128 px, vier Kanäle, `GBWEG.rauschbild`): Ausfransen, Erde, Moos, getretene Mitte. Ausgeschnitten, nichts Durchsichtiges.
+- **Keine Kacheln:** Dasselbe Foto liegt in zwei Größen, um 90° gedreht, in Flecken abwechselnd.
 - Das Korn liegt in Metern des Gartens, nicht des Weges: zwei Kieswege laufen ohne Naht ineinander.
+- **Pflanzen** sind Teile der Art `gruen` (natur-flaechen) und werden mit den Beeten in einem Aufruf gezeichnet.
+- **Wer weicht wem** (`GBWEG3D.treffen`): der Weg, der auf dem anderen endet, sonst der weichere Belag, sonst der spätere. Pflanzen einer Fläche, durch die ein Weg führt, gehen
+  unter den Boden. Die Reihenfolge der Ecken dafür wird nur gerechnet, wo sich etwas trifft.
 - Während des Zeichnens wird die 3D-Szene nicht neu gerechnet; das Band ist eine Linie über dem Bild.
 
 ## Gemeinsame Teile für alle freien Formen (mit `// natur-wege` markiert)
@@ -49,3 +63,5 @@ sollen rund sein können … Rundungen sollen integriert werden, beziehungsweise
 - `gbau.test.mjs`: zählte einzelne Bauteile und suchte eine Fläche `plane`. Eine freie Form steckt in zwei, drei Teilen mit vielen Dreiecken. Für Sorten mit `frei` werden
   jetzt die Dreiecke gezählt (über 300), jeder Punkt muss im Umkreis und unter der Höhe bleiben, und keine Kante der Fläche darf länger als 0,9 m sein (sie muss dem Boden folgen).
 - `garten_bilder.test.mjs`: kennt zusätzlich die Bilder der Karten.
+- `gbau.test.mjs` (23.12.): kennt die Teilarten `gruen` und `linie` der Nachbarn, freie Linien folgen dem Boden wie Flächen, eine freie Wiese hat Rasen unter sich wie die feste.
+- `natur_wege.py`: „no box measures“ verglich „Breite“ mit einer Überschrift, die das Stylesheet groß schreibt.

@@ -69,6 +69,14 @@ export const GBWEG = (() => {
     }
     return { L: G, bei };
   }
+  // an open line from s0 to s1 metres along it
+  function stueckWeg(L, s0, s1) {
+    const Z = zug(L),
+      n = Math.max(1, Math.ceil((s1 - s0) / 0.25)),
+      out = [];
+    for (let i = 0; i <= n; i++) out.push(Z.bei(s0 + ((s1 - s0) * i) / n).p);
+    return out;
+  }
   // the place of an open line nearest to (x, y): d metres away, s metres along
   function nah(L, x, y) {
     let d = 1e9,
@@ -246,6 +254,16 @@ export const GBWEG = (() => {
       S.tri.push(O[i], O[j], t);
     }
   }
+  // The photo of the wood ('weg_holz': tex/deck, weathered boards, nine to the metre): every piece lies within one board of it, its grain along the piece.
+  // The colour of a point is a factor on it.
+  const BRETT = [0.0615, 0.1807, 0.2949, 0.4033, 0.5088, 0.6113, 0.7187, 0.8281, 0.9424],
+    brett = (b, quer) => BRETT[((Math.floor(b) % 9) + 9) % 9] + quer * 0.084,
+    // oak and robinia out in the rain: grey-brown, now and then a lighter length
+    holzton = (r, f = 1) => {
+      const g = mix(0.78, 1.16, rnd(r * 7.7, 161)) * f,
+        w = Math.pow(rnd(r * 3.1, 162), 1.5);
+      return [mix(1.72, 1.9, w) * g, mix(1.66, 1.62, w) * g, mix(1.62, 1.24, w) * g];
+    };
   // a board, a brick, a peg: a box along the direction u, hl and hb its half length and width, from z0 to z1, without its underside; its picture runs
   // along the length (uvm: metres of picture per metre), kipp: how much higher its far end lies
   function quader(S, x, y, u, hl, hb, z0, z1, c, o = {}) {
@@ -258,22 +276,30 @@ export const GBWEG = (() => {
         y + u[1] * hl * i + v[1] * (hb - ke * i) * j,
         z + (k * i) / 2,
       ],
-      seite = (A, N, w, h) => {
+      dunkel = o.brett == null ? c : c.map(v => v * 0.72),
+      seite = (A, N, w, h, laengs = true) => {
         const t = o.uv || [0, 0],
-          I = A.map((q, i) =>
-            punkt(S, q[0], q[1], q[2], N[0], N[1], N[2], c, t[0] + [0, w, w, 0][i], t[1] + [0, 0, h, h][i])
-          );
+          x = [0, w, w, 0],
+          y = [0, 0, h, h],
+          // (a board of the photo: along the piece runs its grain, at its sawn ends only a hair of it)
+          uv =
+            o.brett == null
+              ? i => [t[0] + x[i], t[1] + y[i]]
+              : laengs
+                ? i => [brett(o.brett, y[i] / h - 0.5), t[1] + x[i]]
+                : i => [brett(o.brett, x[i] / w - 0.5), t[1] + y[i] * 0.2],
+          I = A.map((q, i) => punkt(S, q[0], q[1], q[2], N[0], N[1], N[2], laengs ? c : dunkel, ...uv(i)));
         S.tri.push(I[0], I[1], I[2], I[0], I[2], I[3]);
       },
       d = z1 - z0;
     seite([E(-1, -1, z1), E(1, -1, z1), E(1, 1, z1), E(-1, 1, z1)], [0, 0, 1], hl * 2, hb * 2);
     seite([E(-1, -1, z0), E(1, -1, z0), E(1, -1, z1), E(-1, -1, z1)], [-v[0], -v[1], 0], hl * 2, d);
     seite([E(1, 1, z0), E(-1, 1, z0), E(-1, 1, z1), E(1, 1, z1)], [v[0], v[1], 0], hl * 2, d);
-    seite([E(1, -1, z0), E(1, 1, z0), E(1, 1, z1), E(1, -1, z1)], [u[0], u[1], 0], hb * 2, d);
-    seite([E(-1, 1, z0), E(-1, -1, z0), E(-1, -1, z1), E(-1, 1, z1)], [-u[0], -u[1], 0], hb * 2, d);
+    seite([E(1, -1, z0), E(1, 1, z0), E(1, 1, z1), E(1, -1, z1)], [u[0], u[1], 0], hb * 2, d, false);
+    seite([E(-1, 1, z0), E(-1, -1, z0), E(-1, -1, z1), E(-1, 1, z1)], [-u[0], -u[1], 0], hb * 2, d, false);
   }
   // a band on edge along a line: bent timber, sheet steel – t thick, from z0 to z1 (both may change with s)
-  function hochkant(S, L, t, z0, z1, c, zu = false) {
+  function hochkant(S, L, t, z0, z1, c, zu = false, b = null) {
     const Z = zug(L, zu),
       n = L.length,
       N = zu ? n + 1 : n;
@@ -291,13 +317,35 @@ export const GBWEG = (() => {
         u1 = typeof z1 === 'function' ? z1(s) : z1,
         l = [q[0] + (nx * t) / 2, q[1] + (ny * t) / 2],
         r = [q[0] - (nx * t) / 2, q[1] - (ny * t) / 2];
+      // (its picture: metres along and round it – or, b given, two boards of the photo, its top on the first)
+      const uv =
+          b == null
+            ? [
+                [s, 0],
+                [s, u1 - u0],
+                [s, u1 - u0],
+                [s, u1 - u0 + t],
+                [s, u1 - u0 + t],
+                [s, 2 * (u1 - u0) + t],
+              ]
+            : [
+                [b, -0.5],
+                [b, 0.42],
+                [b, -0.2],
+                [b, 0.2],
+                [b + 1, 0.42],
+                [b + 1, -0.5],
+              ].map(([j, q]) => [brett(j, q), s]),
+        // darker where it stands in the soil, bleached on top
+        unten = b == null ? c : c.map(v => v * 0.62),
+        oben = b == null ? c : c.map(v => v * 1.14);
       R.push([
-        punkt(S, l[0], l[1], u0, nx, ny, 0, c, s, 0),
-        punkt(S, l[0], l[1], u1, nx, ny, 0, c, s, u1 - u0),
-        punkt(S, l[0], l[1], u1, 0, 0, 1, c, s, u1 - u0),
-        punkt(S, r[0], r[1], u1, 0, 0, 1, c, s, u1 - u0 + t),
-        punkt(S, r[0], r[1], u1, -nx, -ny, 0, c, s, u1 - u0 + t),
-        punkt(S, r[0], r[1], u0, -nx, -ny, 0, c, s, 2 * (u1 - u0) + t),
+        punkt(S, l[0], l[1], u0, nx, ny, 0, unten, ...uv[0]),
+        punkt(S, l[0], l[1], u1, nx, ny, 0, c, ...uv[1]),
+        punkt(S, l[0], l[1], u1, 0, 0, 1, oben, ...uv[2]),
+        punkt(S, r[0], r[1], u1, 0, 0, 1, oben, ...uv[3]),
+        punkt(S, r[0], r[1], u1, -nx, -ny, 0, c, ...uv[4]),
+        punkt(S, r[0], r[1], u0, -nx, -ny, 0, unten, ...uv[5]),
       ]);
     }
     for (let i = 0; i + 1 < R.length; i++) {
@@ -609,6 +657,22 @@ export const GBWEG = (() => {
   }
 
   // ---------------- edgings ----------------
+  // the tone of a stone as a factor on the photo of natural stone: grey and yellow sandstone, limestone, now and then a reddish or a dark one
+  const steinton = r => {
+    const e = rnd(r, 171),
+      f = mix(0.74, 1.12, rnd(r, 172));
+    return (
+      e < 0.34
+        ? [1.3, 1.36, 1.4]
+        : e < 0.62
+          ? [1.4, 1.2, 1.02]
+          : e < 0.86
+            ? [1.05, 1.12, 1.2]
+            : e < 0.94
+              ? [1.25, 0.92, 0.82]
+              : [0.62, 0.68, 0.76]
+    ).map(v => v * f);
+  };
   const RAENDER = [
     { id: 'weich', name: 'verläuft', text: 'läuft in den Rasen aus, ohne Einfassung' },
     { id: 'stein', name: 'Feldsteine', text: 'jeder anders, ein Drittel im Boden' },
@@ -626,7 +690,7 @@ export const GBWEG = (() => {
     if (art === 'stein') {
       // field stones as they come out of a field: large ones and small ones, some deep in the ground, no two alike; laid side by side by hand – here a gap
       // where grass comes through, there a small one wedged beside a large one
-      const T = [sammler(), sammler(), sammler()];
+      const S = sammler();
       let s = 0.04,
         i = 0;
       while (s < G - 0.04 && i < 900) {
@@ -645,7 +709,7 @@ export const GBWEG = (() => {
           w = Math.atan2(q.u[1], q.u[0]) + (rnd(i, k + 5) - 0.5) * (a < 0.1 ? 1.4 : 0.55),
           tief = 0.22 + 0.4 * Math.pow(rnd(i, k + 9), 1.6),
           stein = (x, y, a, b, h, w, i, tief) =>
-            kuppe(T[Math.floor(rnd(i, k + 6) * 3)], x, y, -h * tief, a, b, h * 1.2, w, null, {
+            kuppe(S, x, y, -h * tief, a, b, h * 1.2, w, steinton(i + k), {
               n: a > 0.14 ? 10 : 8,
               ringe: 3,
               k: i * 9 + k,
@@ -670,7 +734,7 @@ export const GBWEG = (() => {
         s += a * 2 * (0.9 + 0.13 * rnd(i, k + 7)) + (rnd(i, k + 14) > 0.86 ? 0.05 + 0.2 * rnd(i, k + 15) : 0);
         i++;
       }
-      T.forEach((S, j) => ablegen(K, 'weg_feld' + (j + 1), S));
+      ablegen(K, 'weg_feld', S);
     } else if (art === 'klinker') {
       // bricks laid across, each a little askew and of its own red
       const S = sammler(),
@@ -711,23 +775,27 @@ export const GBWEG = (() => {
           m = Math.max(2, Math.ceil((b - a) / 0.2)),
           T = [],
           h = 0.062 + 0.02 * rnd(j, k),
-          f = 0.8 + 0.4 * rnd(j, k + 1),
           v = (rnd(j, k + 2) - 0.5) * 0.016;
         for (let i = 0; i <= m; i++) {
           const q = Z.bei(a + ((b - a) * i) / m);
           T.push([q.p[0] + q.n[0] * v, q.p[1] + q.n[1] * v]);
         }
-        hochkant(S, T, 0.034 + 0.01 * rnd(j, k + 3), -0.03, s => h + 0.008 * F.welle(s * 1.7, j + k), [
-          0.235 * f,
-          0.17 * f,
-          0.105 * f,
-        ]);
+        hochkant(
+          S,
+          T,
+          0.034 + 0.01 * rnd(j, k + 3),
+          -0.03,
+          s => h + 0.008 * F.welle(s * 1.7, j + k),
+          holzton(j + k),
+          false,
+          Math.floor(rnd(j, k + 1) * 9)
+        );
         for (const t of [0.12, b - a - 0.12, ...(b - a > 1.7 ? [(b - a) / 2] : [])]) Q.push([a + t, j]);
       }
       // round pegs with chamfered tops
       Q.forEach(([s, j], i) => {
         const q = Z.bei(s),
-          c = [0.2, 0.145, 0.09].map(v => v * (0.75 + 0.5 * rnd(i, k + 8)));
+          c = holzton(i + k + 50, 0.92);
         pflock(
           S,
           q.p[0] + q.n[0] * 0.045 * au,
@@ -739,7 +807,7 @@ export const GBWEG = (() => {
         );
         void j;
       });
-      ablegen(K, 'weg_rand', S);
+      ablegen(K, 'weg_holz', S);
     }
     return G;
   }
@@ -753,8 +821,22 @@ export const GBWEG = (() => {
       const g = (i / n) * TAU + rnd(k, 31) * 3,
         co = Math.cos(g),
         si = Math.sin(g);
-      A.push(punkt(S, x + co * r, y + si * r, -0.02, co, si, 0, c));
-      B.push(punkt(S, x + co * r, y + si * r, h - 0.012, co, si, 0.35, c));
+      const u = brett(k, 0.45 * co);
+      A.push(
+        punkt(
+          S,
+          x + co * r,
+          y + si * r,
+          -0.02,
+          co,
+          si,
+          0,
+          c.map(v => v * 0.6),
+          u,
+          0
+        )
+      );
+      B.push(punkt(S, x + co * r, y + si * r, h - 0.012, co, si, 0.35, c, u, h));
       C.push(
         punkt(
           S,
@@ -764,7 +846,9 @@ export const GBWEG = (() => {
           co * 0.3,
           si * 0.3,
           1,
-          c.map(v => v * 1.35)
+          c.map(v => v * 1.2),
+          brett(k, 0.3 * co),
+          0.02 * si
         )
       );
     }
@@ -776,7 +860,9 @@ export const GBWEG = (() => {
       0,
       0,
       1,
-      c.map(v => v * 1.35)
+      c.map(v => v * 1.2),
+      brett(k, 0),
+      0
     );
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
@@ -1002,9 +1088,9 @@ export const GBWEG = (() => {
         s = s0 * g + st / 2,
         q = Z.bei(s),
         e = clamp(bug(s) * b * 0.5, -0.6, 0.6),
-        f = 0.8 + 0.42 * rnd(i, k + 111),
-        alt = rnd(i, k + 112) > 0.82,
-        c = alt ? [0.21 * f, 0.185 * f, 0.155 * f] : [0.26 * f, 0.195 * f, 0.13 * f],
+        // larch gone grey: one board like the next, now and then one replaced and still reddish
+        f = mix(0.86, 1.12, rnd(i, k + 111)),
+        c = (rnd(i, k + 112) > 0.9 ? [2.0, 1.52, 1.08] : [1.72, 1.6, 1.46]).map(v => v * f),
         v = (rnd(i, k + 113) - 0.5) * 0.045;
       quader(
         S,
@@ -1017,14 +1103,14 @@ export const GBWEG = (() => {
         zt + (rnd(i, k + 116) - 0.5) * 0.004,
         c,
         {
-          uv: [rnd(i, k + 117) * 3, rnd(i, k + 118) * 3],
+          brett: Math.floor(rnd(i, k + 117) * 9),
+          uv: [0, rnd(i, k + 118) * 3],
           // (a bend to the left: narrower on the left, where the board's direction points)
           keil: (st * e) / 2,
         }
       );
     });
-    ablegen(K, 'weg_bohle', S);
-    const U = sammler();
+    const U = S;
     for (const v of [-1, 1]) {
       const M = [];
       for (let i = 0, m = Math.max(2, Math.ceil(Z.L / 0.3)); i <= m; i++) {
@@ -1032,9 +1118,9 @@ export const GBWEG = (() => {
           e = v * (b / 2 - 0.14);
         M.push([q.p[0] + q.n[0] * e, q.p[1] + q.n[1] * e]);
       }
-      hochkant(U, M, 0.09, -0.02, zt - 0.033, [0.13, 0.1, 0.07]);
+      hochkant(U, M, 0.09, -0.02, zt - 0.033, [0.9, 0.82, 0.72], false, v + 3);
     }
-    ablegen(K, 'weg_kante', U);
+    ablegen(K, 'weg_holz', U);
     gehen(K, L, b, zt, 'wood');
     return { n, zt };
   }
@@ -1078,7 +1164,8 @@ export const GBWEG = (() => {
     bohlen: 'Bohlenweg',
   };
   // (which edgings make sense: stepping stones, a mown path and boards have none)
-  const MIT_RAND = new Set(['kies', 'splitt', 'mulch', 'platten']);
+  const MIT_RAND = new Set(['kies', 'splitt', 'mulch', 'platten']),
+    MIT_TUER = new Set(['kies', 'splitt', 'mulch', 'platten', 'tritt']);
   function weg(K, T0, o, B) {
     const f = o.f,
       art = o.belag,
@@ -1090,17 +1177,63 @@ export const GBWEG = (() => {
       // where it runs into another way it widens like a funnel
       // (its end lies on the middle of the other: widest where it leaves the other's edge, then narrowing over a good metre)
       trichter = s => (s < b * 0.5 ? glatt(0, b * 0.45, s) : Math.pow(1 - clamp((s - b * 0.5) / 1.25, 0, 1), 2)) * 0.72,
+      // … and before a door it is as wide as the step there and comes straight up to it
+      tuer = MIT_TUER.has(art) ? o.tuer || 'ohne' : 'ohne',
+      vorn = tuer === 'anfang' || tuer === 'beide',
+      hinten = tuer === 'ende' || tuer === 'beide',
+      tw = Math.max(0, 1.16 / b - 1),
       weite = s =>
         1 +
         (o.muend === 'anfang' || o.muend === 'beide' ? trichter(s) : 0) +
-        (o.muend === 'ende' || o.muend === 'beide' ? trichter(G - s) : 0),
+        (o.muend === 'ende' || o.muend === 'beide' ? trichter(G - s) : 0) +
+        (vorn ? tw * (1 - glatt(0.4, 1.3, s)) : 0) +
+        (hinten ? tw * (1 - glatt(0.4, 1.3, G - s)) : 0),
       kante = rd !== 'weich',
       band = (mehr, natur = 1, kappe = kante ? 0.1 : art === 'platten' ? 0.24 : 0.6) =>
-        F.band(L, b + mehr, { natur: natur * (b / (b + mehr)), k, kappe, weite });
+        F.band(L, b + mehr, {
+          natur: natur * (b / (b + mehr)),
+          k,
+          kappe: [vorn ? 0 : kappe, hinten ? 0 : kappe],
+          weite,
+        });
     B.drape = true;
     B.top = 0.1;
     B.name = NAME[art] || T0.name;
     B.bare = true;
+    // the step before a door: one broad slab, laid straight, its back a hand's breadth from the wall. What is laid stone by stone ends before it
+    const stufen = [],
+      S0 = platten3(),
+      weg0 = zug(L),
+      Lp = G > 1.6 && (vorn || hinten) ? stueckWeg(L, vorn ? 0.52 : 0, G - (hinten ? 0.52 : 0)) : L;
+    for (const [da, s, um] of [
+      [vorn, 0, 1],
+      [hinten, G, -1],
+    ]) {
+      if (!da) continue;
+      const q = weg0.bei(s),
+        u = [q.u[0] * um, q.u[1] * um],
+        n = [-u[1], u[0]],
+        h = 0.6 + 0.04 * rnd(s, k + 151),
+        P = bruch(
+          [
+            [0.02, -h],
+            [0.46, -h * 0.97],
+            [0.485, h * 0.96],
+            [0.02, h],
+          ].map(([x, y]) => [q.p[0] + u[0] * x + n[0] * y, q.p[1] + u[1] * x + n[1] * y]),
+          31 + s,
+          0.016
+        );
+      leg(S0[s ? 1 : 0], { ax: 'z', P, a0: -0.04, a1: 0.078, r: 0.016, w: 0.005, k: 31 }, u[0] * 0.012, u[1] * 0.012);
+      stufen.push(P);
+      const m = [q.p[0] + u[0] * 0.25, q.p[1] + u[1] * 0.25];
+      K.W.push([-0.24, 0.24, -h, h, 0.08, { x: m[0], y: m[1], w: (Math.atan2(u[1], u[0]) * 180) / Math.PI }, 'stone']);
+    }
+    if (stufen.length) {
+      ablegen3(K, S0);
+      K.fl('Garten', 'Antrittsplatte aus Naturstein, 120 × 45 cm, 8 cm stark', stufen.length, 'Stück');
+    }
+    const frei = Q => (stufen.length ? Q.filter(e => !stufen.some(P => F.abstand(P, e.x, e.y) > -0.05)) : Q);
     const A = G * b,
       // feet keep to the middle, not to a ruler's line
       mitte = (x, y) => {
@@ -1113,7 +1246,7 @@ export const GBWEG = (() => {
           P.reduce((s, a, i) => s + a[0] * P[(i + 1) % P.length][1] - P[(i + 1) % P.length][0] * a[1], 0) < 0
             ? P.slice().reverse()
             : P;
-        return GBWEGGRUEN.saum(zug([...q, q[0]]), { k, wie, dicht, weg });
+        return frei(GBWEGGRUEN.saum(zug([...q, q[0]]), { k, wie, dicht, weg }));
       };
     if (art === 'gras') {
       // the vegetation template mows it: short lawn along the way, whatever grows beside it; a trace of bare earth where one walks
@@ -1129,7 +1262,7 @@ export const GBWEG = (() => {
       });
       K.fl('Garten', 'Mähen: alle zwei Wochen, 5 cm hoch', r1(A), 'm²');
     } else if (art === 'tritt') {
-      const R = tritte(K, L, { b, k }),
+      const R = tritte(K, Lp, { b, k }),
         T = platten3(),
         gr = [];
       B.bareForm = [];
@@ -1155,7 +1288,7 @@ export const GBWEG = (() => {
         gr.push(...GBWEGGRUEN.saum(zug([...M, M[0]]), { k: q.k + i * 7, wie: 'tritt', dicht: 0.62, weg: 0.07 }));
       });
       ablegen3(K, T);
-      K.P.push(GBWEGGRUEN.teil(gr));
+      K.P.push(GBWEGGRUEN.teil(frei(gr)));
       K.fl('Garten', 'Trittplatten aus Naturstein, 40 bis 60 cm, 6 cm stark', R.length, 'Stück');
       K.fl('Garten', 'Wegesplitt 2/5 unter den Platten, 5 cm', r2(R.length * 0.012), 'm³');
       B.info = { weg: { lang: r1(G), breit: b, tritte: R.length, schritt: SCHRITT } };
@@ -1176,8 +1309,9 @@ export const GBWEG = (() => {
       if (platt) {
         // in joints of a hand's breadth at most: chippings when it is edged, else soil and grass
         belag(K, R.P, kante ? 'splitt' : 'erde', { rand: rd, k, lose: 0.5, gras: 0, hoch: 0.022, zelle: 0.4 });
-        const Q = platten(K, L, { b: b - (kante ? 0.05 : 0.02), k, weite, kante, fuge: kante ? 0.028 : 0.042 });
-        fuge = GBWEGGRUEN.fugen(fugen(L, b * 0.94, Q, k), { k, z: 0.016 });
+        const weit = Lp === L || !vorn ? weite : s => weite(s + 0.52),
+          Q = platten(K, Lp, { b: b - (kante ? 0.05 : 0.02), k, weite: weit, kante, fuge: kante ? 0.028 : 0.042 });
+        fuge = frei(GBWEGGRUEN.fugen(fugen(Lp, b * 0.94, Q, k), { k, z: 0.016 }));
         B.info = { weg: { lang: r1(G), breit: b, platten: Q.length } };
         K.fl('Garten', 'Natursteinplatten 3–5 cm, unregelmäßig gebrochen', r1(A * 0.92), 'm²');
         K.fl('Garten', 'Wegesplitt 2/5 als Bett, 4 cm', r2(A * 0.04), 'm³');
@@ -1352,7 +1486,7 @@ export const GBWEG = (() => {
         text: 'Mit gedrückter Maus gezeichnet, wird von selbst rund: Kies, Mulch, Naturstein, Trittsteine, Bohlen oder ein gemähter Pfad.',
         def: Object.assign(
           H({ w: 6, d: 2, h: 0.1, dach: 'pergola', neig: 0, ueb: 0, farbe: 'natur', innen: 'weg-frei', regen: false }),
-          { belag: 'kies', rand: 'weich', muend: 'ohne' }
+          { belag: 'kies', rand: 'weich', muend: 'ohne', tuer: 'ohne' }
         ),
         gr: [],
         lim: { w: [0.3, 160], d: [0.3, 160], h: [0.1, 0.1] },
@@ -1374,6 +1508,18 @@ export const GBWEG = (() => {
             ],
             wenn: o => MIT_RAND.has(o.belag),
           },
+          {
+            k: 'tuer',
+            name: 'Vor der Tür',
+            def: 'ohne',
+            opt: [
+              { id: 'ohne', name: 'keine', text: 'läuft aus wie überall' },
+              { id: 'anfang', name: 'am Anfang', text: 'eine breite Antrittsplatte, wo er beginnt' },
+              { id: 'ende', name: 'am Ende', text: 'eine breite Antrittsplatte, wo er endet' },
+              { id: 'beide', name: 'beide', text: '' },
+            ],
+            wenn: o => MIT_TUER.has(o.belag),
+          },
         ],
         karten: KARTEN,
       },
@@ -1388,6 +1534,7 @@ export const GBWEG = (() => {
     NAME,
     KARTEN,
     MIT_RAND,
+    MIT_TUER,
     SCHRITT,
     zug,
     belag,

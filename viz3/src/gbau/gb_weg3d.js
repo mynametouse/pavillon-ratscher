@@ -3,8 +3,8 @@
 // material. One program of its own ('wegflur'): the photo of the grain with its height in the alpha channel and its normals, seen at two sizes that take
 // turns (no tiles); each point brings its tone, how trodden it is and its distance from the edge. The rest is drawn per pixel, with a soft noise: the edge
 // frays by hands' breadths, the thinner the cover the higher a grain must stand to be left – single stones on a hem of dark soil and moss, then lawn –, the
-// trodden middle is lighter and firmer, at the sides humus and algae darken what lies deep. Cut out, nothing see-through. Everything loose and every
-// edging is a plain material with colours per point (the program of the animals).
+// trodden middle is lighter and firmer, at the sides humus and algae darken what lies deep. Cut out, nothing see-through. Everything loose, bricks and
+// steel are a plain material with colours per point (the program of the animals), wood and stones are photos with a tone per piece.
 // Pictures: extra/natur-wege (CC0, sources in QUELLE.md), 512 px, fetched when the first such surface is built; until then a painted grain.
 //   GBWEG3D.mat(key, holen)       the material of a key 'weg_…' (holen(key): a material of gb_3d.js)
 //   GBWEG3D.netz(p)               a K.netz part as geometry in the group's frame
@@ -15,12 +15,13 @@
 import * as THREE from 'three';
 import { BASE } from '../core/head.js';
 import { KERN } from '../core/kern.js';
-import { ANISO, markDirty, patchSV, plain, TXL } from '../core/assets.js';
+import { ANISO, markDirty, patchSV, pbrMat, plain, TXL } from '../core/assets.js';
 import { GBFORM } from './gb_form.js';
 import { GBWEG } from './gb_weg.js';
 import { GBWEGGRUEN } from './gb_weg_gruen.js';
 import { GBGRUEN } from './gb_gruen.js';
 import { GBKARTEN } from './gb_karten.js';
+import { GBLINBILD } from './gb_linie_bild.js';
 export const GBWEG3D = (() => {
   const S = { bilder: 0, fehlt: [], laden: [], lege: 0, treffen: 0 };
   Object.assign(GBGRUEN.ARTEN, GBWEGGRUEN.ARTEN); // the plants of the ways are built with those of the beds
@@ -247,13 +248,24 @@ vec2 wgU2 = vec2( 0.0 );
   let FARBE = null; // everything with colours per point: loose stones, blades, edgings, pegs
   const farbe = () =>
     FARBE || (FARBE = plain({ vertexColors: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.75 }));
+  let HOLZ = null; // edgings and boards of wood: the photo of weathered boards, a tone per piece
+  const holz = () => {
+    if (!HOLZ) {
+      HOLZ = pbrMat('deck', { fallback: 0x6f665a, nrm: 1, rough: 1.2, env: 0.7 });
+      HOLZ.vertexColors = true;
+      HOLZ.name = 'weg_holz';
+    }
+    return HOLZ;
+  };
   function mat(key, holen) {
     if (FLUR[key]) return flur(key);
-    if (/^weg_(feld|platte)[123]$/.test(key) && holen) return holen('gel_stein' + key.slice(-1));
+    if (key === 'weg_feld') return GBLINBILD.mat('ln_stein'); // field stones: with those of the dry-stone walls, moss in patches
+    if (key === 'weg_holz') return holz();
+    if (/^weg_(feld|platte)[123]$/.test(key) && holen) return holen('gel_stein' + key.slice(-1)); // (feld1 … 3: stones of the beds)
     return farbe();
   }
   // (edgings, slabs and boards stand up; what lies flat or is a few millimetres high throws none one could see)
-  const schatten = key => /^weg_(rand|feld|platte|kante|bohle)/.test(key);
+  const schatten = key => /^weg_(rand|feld|platte|holz)/.test(key);
 
   // ---------------- geometry ----------------
   function netz(p) {
@@ -334,7 +346,7 @@ vec2 wgU2 = vec2( 0.0 );
   // the way that ends on the other, else the softer one –: its cover thins out over the other's edge like into a lawn, its slabs and boards stop there.
   // And what grows in a bed or a meadow does not grow on a way that leads through it.
   const WEG = /^weg_(rand|feld|lose)/,
-    PLATTE = /^weg_(platte|bohle|kante)/,
+    PLATTE = /^weg_platte/,
     HAERTE = { gras: 0, tritt: 1, mulch: 1, kies: 2, splitt: 2, platten: 3, bohlen: 4 };
   const drin = (P, K, x, y, r = 0) =>
     x > K[0] - r && x < K[1] + r && y > K[2] - r && y < K[3] + r ? GBFORM.abstand(P, x, y) : -1e9;
@@ -391,7 +403,9 @@ vec2 wgU2 = vec2( 0.0 );
         });
       }
     for (const d of D) {
-      const T = d.L.own.filter(e => (WEG.test(e.m) || PLATTE.test(e.m)) && e.g.userData.stk),
+      // (wood: the edging of one way, the boards of another)
+      const istHart = m => PLATTE.test(m) || (m === 'weg_holz' && d.art === 'bohlen'),
+        T = d.L.own.filter(e => (WEG.test(e.m) || e.m === 'weg_holz' || PLATTE.test(e.m)) && e.g.userData.stk),
         flur = d.art && d.art !== 'gras' && d.art !== 'tritt' ? d.L.own.filter(e => FLUR[e.m]) : [],
         gruen = d.L.own.find(e => e.m === 'gruen');
       if (!T.length && !flur.length && !gruen) continue;
@@ -414,7 +428,7 @@ vec2 wgU2 = vec2( 0.0 );
         vor = decken.filter(o => weicht(d, o));
       // whole pieces: stones, blades, bricks – and of the way that gives way its slabs and boards
       for (const e of T) {
-        const harte = PLATTE.test(e.m),
+        const harte = istHart(e.m),
           M = harte ? vor : decken,
           r = harte ? 0.14 : 0.02;
         if (!M.length) continue;
