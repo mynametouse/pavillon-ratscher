@@ -93,10 +93,17 @@ with lib.browser() as b:
     def frei():
         """back to the picture without anything open: every window closed, nothing chosen, nothing in the hand"""
         E("GGNUR.setze(false); GG.arm(null); GG.waehle(null)")
+        # (tools that stay on without a window: before and after, resting, measuring)
+        E("GG.funktionen().forEach(f => { if (!['zonen', 'musik'].includes(f.id) && GG.werkzeugAn(f.id)) f.tu(); })")
         for _ in range(8):
             if not J("MN.offen()"): break
             E("GGFENSTER.esc()"); settle(2)
         settle(3)
+
+    def oeffne(i):
+        """a tool or a window: with a real click in „Werkzeuge“, or the way the search opens it (Plan & Listen, the adviser, the season …)"""
+        if E(f"!!GGORD.WERKZEUG['{i}'] && !GGORD.LEISTE.has('{i}')"): lib.werkzeug(pg, i)
+        else: E(f"GG.funktionen().find(f => f.id === '{i}').tu(); 0")
 
     def schlecht(m):
         """overlaps that are none of the allowed ones"""
@@ -194,7 +201,7 @@ with lib.browser() as b:
                     continue
                 try:
                     vorher = J("MN.offen()")
-                    lib.werkzeug(pg, w['id']); settle(8); lande()
+                    oeffne(w['id']); settle(8); lande()
                 except Exception as ex:
                     rot.append([w['id'], 'does not open', repr(ex)[:80]]); continue
                 auf = [i for i in J("MN.offen()") if i not in vorher]
@@ -223,10 +230,10 @@ with lib.browser() as b:
             lib.werkzeug(pg, 'gaeste'); settle(5); zwei = J("MN.offen()")
             ck('one place holds one window: „Gäste“ takes the place of „Projekte“', eins == ['ggproj'] and zwei == ['gggaeste'], json.dumps([eins, zwei]))
             E("GG.waehle('bau', GBAU.state.items[0].id)"); lande()
-            m = J("({ ...MN.mass(), bib: GG.bibliothek.offen() })"); bild('30_gaeste_eigenschaften')
+            m = J("({ ...MN.mass(), bib: GG.bibliothek.offen })"); bild('30_gaeste_eigenschaften')
             ck('with the properties beside them the library folds by itself, and nothing lies on anything', not m['bib'] and not schlecht(m), json.dumps([m['bib'], schlecht(m), m['zu']]))
             frei()
-            ck('… and is there again when they are closed', E("GG.bibliothek.offen()"), '')
+            ck('… and is there again when they are closed', E("GG.bibliothek.offen"), '')
             pg.click('#ggtop [data-gg=listen]'); settle(5); lib.werkzeug(pg, 'bluete'); settle(5)
             R = [J("MN.offen()")]
             for _ in range(3): pg.keyboard.press('Escape'); settle(4); R.append(J("MN.offen()"))
@@ -239,7 +246,7 @@ with lib.browser() as b:
                 for q in werk:
                     if q['id'] in ('messen', 'zonen', 'musik', 'tagebuch', 'verweilen', 'neu', 'schau', 'selbst'): continue
                     frei()
-                    try: lib.werkzeug(pg, q['id']); settle(5)
+                    try: oeffne(q['id']); settle(5)
                     except Exception as ex: rot.append([q['id'], repr(ex)[:60]]); continue
                     m = J("MN.mass()")
                     if schlecht(m): rot.append([q['id'], schlecht(m)])
@@ -294,7 +301,7 @@ with lib.browser() as b:
         if teil('fuss'):
             frei()
             E("GG.ansicht('fuss', { x: -3, y: -9, yaw: 180, fokus: null })"); lande(); settle(6)
-            m = J("({ ...MN.mass(), bib: GG.bibliothek.offen() })"); bild('60_fuss')
+            m = J("({ ...MN.mass(), bib: GG.bibliothek.offen })"); bild('60_fuss')
             ck('on foot the library waits folded, and nothing lies on anything', not m['bib'] and not schlecht(m) and m['zu'] < 0.3, json.dumps([m['bib'], schlecht(m), m['zu']]))
             pg.click('.gg-ansicht-m-zu'); settle(3)
             kl = J("(() => { const r = document.getElementById('gg-ansicht-mini').getBoundingClientRect(); return [r.width, r.height, GG.falt.offen('fuss:plan', true)]; })()")
@@ -313,7 +320,7 @@ with lib.browser() as b:
             E("GG.ansicht('fuss')"); lande(); settle(3)
             ck('whoever walks off from the garden without menus keeps it so', E("GGNUR.an") and J("SAVE.get('pav-gg-nur-v1')") == {'v': 1, 'fuss': False}, '')
             pg.keyboard.press('g'); settle(3)
-            pg.keyboard.press('b'); settle(3); auf = E("GG.bibliothek.offen()")
+            pg.keyboard.press('b'); settle(3); auf = E("GG.bibliothek.offen")
             pg.keyboard.press('Escape'); settle(2)
             ck('B opens the library on foot', auf, '')
             E("GG.ansicht('vogel', { ganz: true })"); lande()
@@ -337,7 +344,7 @@ with lib.browser() as b:
         if teil('schmal'):
             for (w, h) in ((712, 1182), (900, 700), (1100, 631)):
                 groesse(w, h); frei(); lande()
-                a = J("({ ...MN.mass(), bib: GG.bibliothek.offen(), leiste: [document.getElementById('ggtop').scrollWidth, document.getElementById('ggtop').clientWidth], hebel: [document.getElementById('gghebel').scrollWidth, document.getElementById('gghebel').clientWidth] })")
+                a = J("({ ...MN.mass(), bib: GG.bibliothek.offen, leiste: [document.getElementById('ggtop').scrollWidth, document.getElementById('ggtop').clientWidth], hebel: [document.getElementById('gghebel').scrollWidth, document.getElementById('gghebel').clientWidth] })")
                 bild(f'70_{w}')
                 E("GG.waehle('bau', GBAU.state.items[0].id)"); lande(); settle(4)
                 s = J("({ ...MN.mass(), leiste: [document.getElementById('ggtop').scrollWidth, document.getElementById('ggtop').clientWidth], hebel: [document.getElementById('gghebel').scrollWidth, document.getElementById('gghebel').clientWidth] })")

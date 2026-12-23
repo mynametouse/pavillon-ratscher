@@ -182,6 +182,22 @@ export const GGNUR = (() => {
       else S.el.classList.add('still');
     }
   }, 'gg/gg_nur');
+  // the first walk in the planner: what the hands need, in the line of the hints, for a moment, once
+  const WORT = 'W A S D gehen, die Maus schaut · B holt die Bibliothek · G nur der Garten · Tab zurück zum Plan';
+  function ersteSchritte() {
+    if (!SAVE.once('pav-gg-fuss-v1')) return;
+    let n = 0;
+    const t = setInterval(() => {
+      if (!GG.on || GG.ansichtNow() !== 'fuss' || ++n > 40) return clearInterval(t);
+      if (body.dataset.ggFlug || besetzt()) return;
+      clearInterval(t);
+      GG.hinweis(WORT);
+      setTimeout(() => {
+        const h = GG.el.hin && GG.el.hin.textContent;
+        if (h && h.includes('die Maus schaut')) GG.hinweis(null);
+      }, 11000);
+    }, 300);
+  }
   (window.GGQ = window.GGQ || []).push(g => {
     GG = g;
     GG.taste('g', e => ((e && e.repeat) || setze(), true), { wenn: () => !besetzt() });
@@ -205,6 +221,7 @@ export const GGNUR = (() => {
       if (w === 'fuss' && S.welt === 'planen' && S.planen) S.fuss = true;
       S.welt = w;
       male();
+      if (w === 'fuss' && !navigator.webdriver) ersteSchritte();
     });
   });
   return {
