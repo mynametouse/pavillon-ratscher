@@ -1,7 +1,8 @@
 # natur-innen: ready rooms in the planned buildings (gbau/gb_innen_saetze.js, gb_innen_raum.js; gg/gg_dinge_innen*.js, gg_innen_raum.js, gg_innen_buendel.js,
 # gg_innen_schatten.js). A click on „Leseecke“ furnishes the arbour and finishes its walls, ceiling and floor; „Anders einrichten“ makes another room of it; the
 # walls' swatches; the colours of the cloths, a flat ceiling, the light of the evening; the things merged per material while nobody furnishes, single again
-# while one does; hidden from behind a closed wall; daylight inside by day from the one shared lamp; sitting with E; the bungalow of today open up to its roof.
+# while one does; hidden from behind a closed wall; daylight inside by day from the one shared lamp; sitting with E; the bungalow of today open up to its roof; a lit
+# house by night from the garden (gg/gg_innen_fenster.js): shining windows, light on the grass, none through the walls.
 # Then every room by day and four in the evening: out/natur_innen/.
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9221 --serve natur_innen            (natur_innen:kurz without the round of pictures)
 import sys, os, time, json
@@ -209,6 +210,42 @@ def stimmung(S):
     steps(4)
 
 
+def aussen(S):
+    # ---- a lit house by night from the garden: its windows shine, the light falls onto the grass before them, out of the open door too – and not through its walls
+    E, J, steps, warte, da = S.E, S.J, S.steps, S.warte, S.da
+    S.zeit(22)
+    i = S.haus('laube', dict(A, einr='winterabend'))
+    E(f"GBAU.select(null); NI.stell({i}, -0.5, 2.6, 160, -4, 1)")
+    da(i)
+    steps(40)
+    ja = f"(h => ({{ licht: h.boden.visible, tuer: h.tuer.visible, k: h.k, cur: GARTEN.cur(), weit: GARTEN.light.distance, R: [NI.L({i}).B.innen.raum.w, NI.L({i}).B.innen.raum.d], klein: GGABEND.FELD.filter(f => f.k > 0.05).length }}))(GGINNENFENSTER.H.get({i}))"
+    x = J(ja)
+    ck('by night from outside: the windows shine and light the grass, the closed door does not', x['licht'] and x['k'] > 0.4 and not x['tuer'], json.dumps(x))
+    ck('the shared lamp stands in the middle of the room and reaches just to its walls, no flame lights through them', x['cur'] == 'gginnen-aussen' and x['weit'] <= min(x['R']) / 2 + 0.3 and x['klein'] == 0, json.dumps(x))
+    S.bild('laube_nachts')
+    E(f"DOORS[NI.L({i}).doors[0]].target = 1")
+    steps(40)
+    ck('through the open door the light falls out', J(ja)['tuer'], '')
+    S.bild('laube_nachts_offen')
+    p0 = J(f"GGINNENFENSTER.H.get({i}).boden.matrixWorld.elements.slice(12, 15)")
+    E(f"GBAU.setze({i}, {{ x: -1, y: -17 }})")
+    steps(20)
+    p1 = J(f"[GGINNENFENSTER.H.get({i}).boden.matrixWorld.elements.slice(12, 15), NI.L({i}).group.matrixWorld.elements.slice(12, 15)]")
+    ck('the light goes with the house when it is moved', p1[0] == p1[1], json.dumps([p0, p1]))
+    E(f"NI.stell({i}, 0.3, 0.5, 200, -8)")
+    steps(30)
+    c = E("GARTEN.cur()")
+    ck('inside the shared lamp is one of the room again', c and c.startswith('gginnen') and c != 'gginnen-aussen', str(c))
+    S.zeit(13)
+    steps(30)
+    x = J(ja)
+    ck('by day nothing of it is drawn', not x['licht'] and not x['tuer'] and E("GGINNENFENSTER.S.an") == 0, json.dumps(x))
+    E(f"GBAU.remove({i})")
+    steps(12)
+    ck('… and it goes with the house', E("GGINNENFENSTER.H.size") == 0 and E("GGINNENFENSTER.ROOT.children.length") == 0, E("GGINNENFENSTER.H.size + ' ' + GGINNENFENSTER.ROOT.children.length"))
+    S.zeit(22)
+
+
 kosten = {}
 
 
@@ -237,7 +274,7 @@ def bilder2(S):
 
 
 def abends(S):
-    # (after stimmung: it is night already)
+    # (after aussen: it is night already)
     for typ, o in ABEND:
         i = S.haus(typ, o)
         S.E(f"GBAU.select(null); NI.stell({i}, 0.45, 0.82, 200, -12)")
@@ -250,7 +287,7 @@ def abends(S):
 
 errs = []
 # (a page each for the evening and for ten rooms: without a graphics card the pictures of the garden alone take 5 GB, and 8 is all there is)
-for was in ([[raum, bungalow], [stimmung]] if KURZ else [[raum, bungalow], [stimmung, abends], [bilder], [bilder2]]):
+for was in ([[raum, bungalow], [stimmung], [aussen]] if KURZ else [[raum, bungalow], [stimmung], [aussen, abends], [bilder], [bilder2]]):
     teil = ' (' + was[0].__name__ + ')'
     with lib.browser() as b:
         try:

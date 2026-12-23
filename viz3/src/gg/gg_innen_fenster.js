@@ -122,7 +122,7 @@ export const GGINNENFENSTER = (() => {
     me.userData.noMerge = true;
     me.matrixAutoUpdate = false;
     me.matrix.copy(L.group.matrixWorld);
-    me.matrixWorldNeedsUpdate = true;
+    me.matrixWorld.copy(me.matrix); // (ROOT stands at the origin)
     ROOT.add(me);
     return me;
   }
@@ -263,7 +263,8 @@ export const GGINNENFENSTER = (() => {
     id: 0,
   };
   GLAMPS.push(aussen);
-  function lampe(o) {
+  // o: the place that counts, auge: where one looks from (both site metres)
+  function lampe(o, auge) {
     let best = null,
       bd = 30;
     const zuFuss = P.mode === 'walk';
@@ -291,12 +292,20 @@ export const GGINNENFENSTER = (() => {
     }
     const L = h.L,
       R = L.B.innen.raum,
-      q = GBINNENLICHT.lampe(R),
-      inten = +(1.1 + 3.1 * h.staerke).toFixed(2);
+      dx = auge[0] - L.r.cx,
+      dy = auge[1] - L.r.cy,
+      q = GBINNENLICHT.lampe(R, dx * L.r.c + dy * L.r.s, -dx * L.r.s + dy * L.r.c),
+      inten = +(0.55 + 1.5 * h.staerke).toFixed(2);
     let hellste = best;
     for (const l of GLAMPS)
       if (l.inten > hellste.inten && GARTEN.isOn(l.key) && l !== aussen && hausVon(l.key) === h) hellste = l;
-    if (aussen.id === h.id && aussen.sig === h.sig && Math.abs(aussen.inten - inten) < 0.05) return;
+    if (
+      aussen.id === h.id &&
+      aussen.sig === h.sig &&
+      Math.abs(aussen.inten - inten) < 0.05 &&
+      Math.hypot(aussen.lx - q.x, aussen.ly - q.y) < 0.03
+    )
+      return;
     Object.assign(aussen, {
       id: h.id,
       sig: h.sig,
@@ -348,12 +357,18 @@ export const GGINNENFENSTER = (() => {
   let acc = 0,
     laeuft = false;
   function schau() {
+    for (const [id, h] of H)
+      if (!GB3D.LIVE.has(id)) {
+        weg(h);
+        H.delete(id);
+        markDirty(true);
+      }
     const n = GB3D.LIVE.size ? FENSTERLICHT.dunkel() : 0,
       o = KERN.where ? KERN.where() : null;
     if (n <= 0.02 || !o) {
       for (const h of H.values()) h.zk = h.zf = h.zd = 0;
       laeuft = laeuft || [...H.values()].some(h => h.k || h.f || h.d);
-      if (aussen.id) lampe([1e9, 1e9]);
+      if (aussen.id) lampe([1e9, 1e9], [1e9, 1e9]);
       waende([1e9, 1e9]);
       return;
     }
@@ -389,13 +404,8 @@ export const GGINNENFENSTER = (() => {
       h.zf = k * n * (glas(L) ? (weit < NAH ? 0.06 : 0.5) : aussen.id === id ? 0.06 : 1); // (from near one looks into the room itself)
       h.zd = k * n * (glasTuer(L) ? 0.7 : offen(L));
     }
-    for (const [id, h] of H)
-      if (!GB3D.LIVE.has(id)) {
-        weg(h);
-        H.delete(id);
-        markDirty(true);
-      }
-    lampe(o);
+    // (from above or beside the model: what matters is where one looks at)
+    lampe(P.mode === 'walk' || !P.tgt ? o : P.tgt, o);
     waende(o);
     laeuft = true;
   }

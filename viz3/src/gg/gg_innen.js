@@ -106,6 +106,16 @@ export const GGINNEN = (() => {
     g.updateMatrixWorld(true);
   }
   const sigOf = (I, it) => JSON.stringify(I.liste) + '|' + (lite() ? 1 : 0) + '|' + ((it.o || {}).is || ''); // natur-innen: is – the colours of the cloths
+  // natur-innen: a thing is built once, that takes a few to some tens of milliseconds – a room full of new ones is furnished over a few frames, not in one
+  // long one; the first of them stand at once
+  const WARTE = []; // [the building's entry, its thing to make]
+  function arbeite(ms) {
+    const t0 = performance.now();
+    while (WARTE.length && performance.now() - t0 < ms) {
+      const [E, los] = WARTE.shift();
+      if (ALL.get(E.id) === E) los(); // (else it was rebuilt or left meanwhile)
+    }
+  }
   // the things of one building made, or taken over from before (the same thing at the same index keeps its group)
   function lade(L) {
     const id = L.it.id,
@@ -134,8 +144,11 @@ export const GGINNEN = (() => {
         return;
       }
       E.wait++;
-      FREI = L.it.typ === 'ding'; // natur-aussen
-      machen(e.d, g => {
+      const los = () => {
+        FREI = L.it.typ === 'ding'; // natur-aussen
+        machen(e.d, da);
+      };
+      const da = g => {
         E.wait--;
         if (!g) {
           S.fehlt++;
@@ -154,8 +167,11 @@ export const GGINNEN = (() => {
         schattig(L, e.d); // natur-aussen
         KERN.emit('gginnen:ding', { id, i });
         markDirty(true);
-      });
+      };
+      if (L.it.typ === 'ding') los();
+      else WARTE.push([E, los]);
     });
+    arbeite(12);
     // what was not taken over goes
     for (const list of pool.values()) for (const g of list) weg({ e: { d: g.userData.ding }, g });
     S.gebaut++;
@@ -180,6 +196,7 @@ export const GGINNEN = (() => {
   const gewaehlt = id =>
     (GBAU.ui && GBAU.ui.sel === id) || (window.GG && GG.sel && GG.sel.art === 'bau' && GG.sel.id === id);
   function takt(dt) {
+    if (WARTE.length) arbeite(8); // natur-innen
     if (!GB3D.LIVE.size && !ALL.size) return;
     acc += dt;
     if (acc < 0.25) return;

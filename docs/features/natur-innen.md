@@ -40,6 +40,9 @@ Jedes hält einen Blick aus einem halben Meter aus. Hängelampen hängen am Kabe
 **Licht:** Im Kaminofen und auf den Kerzen brennen lebendige Flammen; jede Lampe im Raum leuchtet ihre Umgebung an. Bei Tag kommt das Licht der Fenster von Wänden und Boden zurück
 (vorher war es innen finster). **Weiche Schatten** unter und hinter allem, was steht oder hängt, und in den Ecken.
 
+**Am Abend von außen:** Die Fenster eingerichteter Häuser leuchten, ihr Licht fällt aufs Gras davor; steht die Tür offen, fällt es auch dort hinaus und man sieht den Ofen brennen.
+Glashäuser scheinen rundum. Auch von weitem und im Vogelblick sind die Fenster warm. Vorher schien die Lampe durch die Wände auf Wiese, Traufe und Baum.
+
 **Zum Tun (E):** eine Seite lesen, die Katze streicheln, Gitarre, Platte auflegen, Mühle, stricken, malen, Tee eingießen, hobeln … – kurze Sätze, erzeugte Klänge.
 
 ## Innen und außen verglichen
@@ -72,10 +75,15 @@ ein Anbau ließ sich gar nicht einrichten.
 | `gg/gg_innen_buendel.js` | ein Netz je Material und Raum, Kleines nur aus der Nähe, nichts hinter geschlossenen Wänden |
 | `gg/gg_innen_schatten.js` | weiche Schatten, ein Netz je Raum (Bild und Material von natur-haus1) |
 | `gg/gg_innen_tun.js` | was man mit den Dingen tut |
+| `gbau/gb_innen_licht.js` `GBINNENLICHT` | wohin das Licht eines Raums draußen fällt: vor Fenstern und Türen, rund um ein Glashaus, wo die Lampe steht (rein) |
+| `gg/gg_innen_fenster.js` `GGINNENFENSTER` | das Haus am Abend von außen: je Haus ein Netz für Boden und Scheiben (wie `FENSTERLICHT` von natur-haus1: Farbe × (1 + Licht)), eines als Schleier über den Scheiben |
 
 - Optionen je Gebäude: `einr` (Raum, `leseecke-2` = zweite Fassung), `iw`, `ik`, `ib` (Wände, Decke, Boden), `is` (Stoffe), `il` (Abendlicht). Unbekannte Werte gelten als nicht gewählt.
 - Keine neuen Lichter: bei Tag und für die hellste Lampe die eine gemeinsame Gartenlampe (`GARTEN`), für alle anderen die Zahlenliste `NAHLICHT` von natur-aussen, nur für den Raum, in dem man
   steht (sie kennt keine Wände).
+- Von außen steht die Gartenlampe im Raum, von den sichtbaren Wänden ein Stück weg, und reicht nur bis an sie heran; kleine Flammen in geschlossenen Räumen beleuchten dann nichts
+  (`GGABEND.hinterWand`). In Glashäusern leuchten alle Lampen von überall.
+- Ein Raum mit vielen neuen Dingen wird über mehrere Bilder verteilt eingerichtet (höchstens 8 ms je Bild) statt in einem langen.
 - Keine neuen Dateien zum Laden, keine fremden Bilder oder Modelle.
 
 ## Kosten
@@ -90,12 +98,15 @@ Gemessen im Test (`out/natur_innen/kosten.json`), Stufe „mittel“:
 | Schuppen, Sauna, Gewächshaus | 2 … 15 | 5.000 … 46.000 | 7 … 18 |
 
 - Zusammenlegen eines Raums einmalig etwa 25 ms, seine Schatten etwa 5 ms. Von hinten, durch geschlossene Wände, wird nichts gezeichnet.
+- Licht von außen: 2 Zeichenaufrufe je beleuchtetem Haus (mit offener oder gläserner Tür 3), 48 Dreiecke je Fenster, 1 ms einmalig, am Tag nichts.
+- Erster Klick auf „Leseecke“ mit 19 neuen Dingen: längstes Bild vorher 216 ms, jetzt 50 ms.
 - Der Bungalow bekommt durch das Dach 750 kleine Teile dazu, zusammengefasst auf seine vorhandenen Materialien.
 
 ## Behobene Fehler, die dabei auffielen
 
 - `gg/gg_einrichten.js`: nach dem Setzen eines Möbels drehte sich die Ansicht mit der Maus weiter (die Kamera erfuhr nicht, dass die Taste los ist).
 - `gg/gg_feuer.js`: das Licht eines Ofens blieb stehen, wenn sein Gebäude entfernt wurde.
+- Lampen und Öfen in Planungshäusern schienen von außen durch die Wände.
 - In der Sauna standen Kerzen in der Hitze – sie stehen jetzt draußen auf der Veranda.
 - `tools/garten/bilder.py`: kleine Dinge wurden leer fotografiert. Ursache ist `core/matrizen.js`, siehe unten.
 
@@ -103,14 +114,14 @@ Gemessen im Test (`out/natur_innen/kosten.json`), Stufe „mittel“:
 
 - `test/unit/natur_innen.test.mjs`: Dinge und Suchwörter, jeder Raum in jeder Größe und Fassung ohne Warnung, Verkleidung lässt Türen und Fenster frei.
 - `test/natur_innen.py` (`extra/natur-innen/tests.txt`): Klicks in den Eigenschaften, Stoffe, Decke, Abendlicht, Zusammenlegen, Schatten, Licht, Sitzen, Tun, das offene Dach des Bungalows,
-  Bilder aller Räume. Vier Seiten nacheinander: ohne Grafikkarte braucht der Garten allein 5 GB.
+  das Haus bei Nacht von außen, Bilder aller Räume. Fünf Seiten nacheinander: ohne Grafikkarte braucht der Garten allein 5 GB.
 - Geändert, weil die Erwartung nicht mehr stimmt: `test/unit/natur_haus1.test.mjs` (über dem Raum des Bungalows gilt die Dachschräge statt 2,13 m),
   `test/unit/fixtures/garten_bauten.json` (Prüfsummen von Bungalow und Waschhaus neu gelesen).
 
 ## Noch offen
 
 - Die Sauna kennt nur ihre eigene Verkleidung, die Glashäuser haben keine Wahl für Wände.
-- Beim ersten Klick auf einen Raum mit vielen neuen Dingen ruckelt es kurz: sie entstehen alle auf einmal.
+- Nach jeder Änderung im Entwurf rechnet `garden/boden_echt.js` seine Karte neu (hier 270 ms in einem Bild); `feat/natur-boden` verteilt das schon auf mehrere Bilder.
 - Vorhänge lassen sich in den Planungsgebäuden nicht zuziehen.
 - In der Werkstatt Klingenholz wächst der Ast einer Robinie durch die Wand (nicht Teil dieses Auftrags).
 
@@ -120,6 +131,8 @@ Gemessen im Test (`out/natur_innen/kosten.json`), Stufe „mittel“:
 - **`core/matrizen.js`** (nicht angefasst): nach `lookAt` bleibt bei der Kamera eine halb gerechnete Matrix liegen, wenn sie genau in die gemerkte Stellung zurückkehrt; `matrix` wird dann nicht neu
   zusammengesetzt, obwohl `matrixWorldNeedsUpdate` steht. Eine Zeile dort würde genügen; in `tools/garten/bilder.py` steht als Umweg `delete cam._ort`.
 - Kleine markierte Stellen (`// natur-innen`): `gbau/gb_innen.js`, `gb_katalog.js`, `gb_3d.js`, `gg/gg_dinge.js`, `gg_dinge_daten.js`, `gg_einrichten.js`, `gg_innen.js`, `gg_nutzen.js`, `gg_feuer.js`,
-  `garden/bungalow.js`, `details_haus1_bungalow.js` (Kabel, Leisten und Schatten unter der alten Decke), `stil_bauten.js` (Farbe der Balken je Stil), `tools/garten/bilder.py`, `modules.txt`.
-- Neue Fenster-Namen: `GGINNENRAUM`, `GGINNENBUENDEL`, `GGINNENSCHATTEN`, `GGINNENTUN`. Kein neuer Speicher-Schlüssel.
+  `garden/bungalow.js`, `details_haus1_bungalow.js` (Kabel, Leisten und Schatten unter der alten Decke), `stil_bauten.js` (Farbe der Balken je Stil), `tools/garten/bilder.py`, `modules.txt`;
+  für das Licht von außen je eine Stelle in `garden/garten_in.js` (`decay`), `gg/gg_dinge_abend.js` (`hinterWand`), `garden/details_haus1_licht.js` (`stoff` nach außen gegeben).
+- Neue Fenster-Namen: `GGINNENRAUM`, `GGINNENBUENDEL`, `GGINNENSCHATTEN`, `GGINNENTUN`, `GGINNENFENSTER`. Kein neuer Speicher-Schlüssel.
+- Beim Pulthaus sieht man außen unter dem Dachrand der Seitenwand eine feine helle Fuge (`gbau/gb_bau.js`, nicht angefasst).
 - Vorschlag, nicht umgesetzt: neue Lauben könnten gleich mit einem fertigen Raum beginnen statt mit „Gemütlich“. Einige Tests erwarten heute die alte Grundeinrichtung.

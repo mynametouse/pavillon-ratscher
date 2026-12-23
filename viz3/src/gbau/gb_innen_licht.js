@@ -79,12 +79,16 @@ export const GBINNENLICHT = (() => {
     });
   // the door as an opening
   const tuer = (R, h = 2) => (R.tuer ? { wand: 'v', a0: R.tuer.a0, a1: R.tuer.a1, s: 0, h } : null);
-  // where the one lamp stands while one looks in from outside, and how far it reaches: in the middle – in a long room before its windows –, just to the walls
-  function lampe(R) {
+  // where the one lamp stands while one looks in from outside, from the point [bx, by] of the building's frame, and how far it reaches: in the middle – in a
+  // long room before its windows –, a third of a metre away from the walls one sees. So it lights what is behind the windows and nothing on the outside
+  // of those walls (it knows no walls: the edges of the cladding boards shone)
+  function lampe(R, bx = 0, by = 0) {
     const lang = R.w >= R.d ? 'x' : 'y',
       kurz = Math.min(R.w, R.d) / 2,
       reicht = kurz + 0.28,
-      frei = Math.max(0, Math.max(R.w, R.d) / 2 - kurz);
+      frei = Math.max(0, Math.max(R.w, R.d) / 2 - kurz),
+      r = Math.hypot(bx, by) || 1,
+      weg = v => -0.34 * Math.max(-1, Math.min(1, (v / r) * 1.8));
     let s = 0,
       n = 0;
     for (const f of R.fenster) {
@@ -94,7 +98,12 @@ export const GBINNENLICHT = (() => {
       n += A;
     }
     const a = n ? Math.max(-frei, Math.min(frei, s / n)) : 0;
-    return { x: lang === 'x' ? a : 0, y: lang === 'x' ? 0 : a, z: Math.min(2.05, R.zh - 0.2), reicht };
+    return {
+      x: (lang === 'x' ? a : 0) + weg(bx),
+      y: (lang === 'x' ? 0 : a) + weg(by),
+      z: Math.min(1.65, R.zh - 0.35),
+      reicht,
+    };
   }
   return { WAND, vor, weite, fleck, scheibe, ring, waende, tuer, lampe };
 })();

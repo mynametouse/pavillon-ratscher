@@ -6,6 +6,7 @@ import { GBBAU } from '../../src/gbau/gb_bau.js';
 import { GBINNEN } from '../../src/gbau/gb_innen.js';
 import { GBRAEUME } from '../../src/gbau/gb_innen_saetze.js';
 import { GBINNENRAUM } from '../../src/gbau/gb_innen_raum.js';
+import { GBINNENLICHT } from '../../src/gbau/gb_innen_licht.js';
 import { GGDATEN } from '../../src/gg/gg_dinge_daten.js';
 import { INNEN2 } from '../../src/gg/gg_dinge_innen.js';
 
@@ -118,4 +119,48 @@ test('a room and a winter garden at a house are empty until one furnishes them',
   assert.equal(GBBAU.build('anbau-raum', {}).innen.liste.length, 0);
   assert.ok(GBBAU.build('anbau-raum', { einr: 'leseecke' }).innen.liste.length >= 6);
   assert.ok(GBBAU.build('anbau-wintergarten', { einr: 'wintergarten' }).innen.liste.length >= 6);
+});
+
+test('a lit room from outside: the light lies before its windows, never in the house; panes look outwards; the lamp reaches just to the walls', () => {
+  for (const T of TYPEN) {
+    const R = GBBAU.build(T.id, {}).innen.raum,
+      hx = R.w / 2,
+      hy = R.d / 2,
+      drin = (x, y) => Math.abs(x) < hx - 0.001 && Math.abs(y) < hy - 0.001;
+    for (const f of [...R.fenster, GBINNENLICHT.tuer(R)]) {
+      const N = GBINNENLICHT.fleck(R, f),
+        L = N.flat(2);
+      assert.ok(L.length >= 20 && L.every(q => Number.isFinite(q.x + q.y + q.u + q.v)), T.id);
+      assert.ok(!L.some(q => drin(q.x, q.y)), T.id + ': light in the house');
+      assert.ok(
+        L.every(q => q.v >= -1e-9 && q.v <= 1 + 1e-9 && q.u >= 0 && q.u <= 1),
+        T.id
+      );
+      const w = GBINNENLICHT.weite(f);
+      assert.ok(w >= 1.7 && w <= 4.2);
+      // on the porch's boards as far as they go, then on the ground
+      if (f.wand === 'v' && R.veranda)
+        assert.ok(L.some(q => q.dielen) && L.every(q => !q.dielen || q.y <= R.veranda[3] + 1e-6), T.id);
+      else assert.ok(!L.some(q => q.dielen), T.id);
+      // seen from outside the corners go round against the clock: its front looks away from the house
+      const [a, b, c] = GBINNENLICHT.scheibe(R, f),
+        u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
+        v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]],
+        n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2]],
+        aus = { v: [0, 1], h: [0, -1], l: [-1, 0], r: [1, 0] }[f.wand];
+      assert.ok(n[0] * aus[0] + n[1] * aus[1] > 0, `${T.id} ${f.wand}: the pane looks inwards`);
+    }
+    for (const r of GBINNENLICHT.ring(R)) assert.ok(!r.some(q => drin(q.x, q.y)), T.id);
+    // from wherever one looks: in the room, and short of the outside of the walls one sees
+    for (let i = 0; i < 24; i++) {
+      const bx = 9 * Math.cos((i * Math.PI) / 12),
+        by = 9 * Math.sin((i * Math.PI) / 12),
+        q = GBINNENLICHT.lampe(R, bx, by);
+      assert.ok(Math.abs(q.x) < R.hw && Math.abs(q.y) < R.hd && q.z < R.zh && q.z > 1.2, T.id);
+      if (Math.abs(bx) > 6)
+        assert.ok(hx - Math.sign(bx) * q.x >= q.reicht, `${T.id}: through the wall at the side ${i}`);
+      if (Math.abs(by) > 6) assert.ok(hy - Math.sign(by) * q.y >= q.reicht, `${T.id}: through the wall in front ${i}`);
+      assert.ok(Math.hypot(Math.min(hx, hy), q.z + R.zf) > q.reicht, T.id + ': onto the lawn');
+    }
+  }
 });
