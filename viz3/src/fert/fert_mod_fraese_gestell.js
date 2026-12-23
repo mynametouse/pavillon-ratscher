@@ -32,11 +32,11 @@ export const FGESTELL = (() => {
     BX = 0.37, // the legs
     BY = [-0.49, 0.45],
     BO = 0.158, // top of the lower shelf
-    SAUGER = [-0.28, -0.555, 0.6];
+    SAUGER = [-0.28, -0.614, 0.6]; // (so far behind that the moving hose clears the plate when the gantry stands in front)
   const MASS = {
     gestell: [-P.x, P.x, P.y0, P.y1, 0, HB],
     schirm: [0.33, 0.67, 0.255, 0.6, 0.55, 1.29],
-    alles: [-0.41, 0.67, -0.65, 0.6, 0, 1.29],
+    alles: [-0.41, 0.67, -0.66, 0.6, 0, 1.29],
   };
   // ---------------------------------------------------------------- the frame ----------------------------------------------------------------
   function rahmen(N) {
@@ -241,7 +241,7 @@ export const FGESTELL = (() => {
           [SAUGER[0], SAUGER[1], SAUGER[2] - 0.045],
         ],
         0.11,
-        18
+        22
       )
     );
     N.stoff('lack');
