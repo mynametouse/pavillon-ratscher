@@ -51,9 +51,9 @@ with lib.browser() as b:
             GAME.orbit((bl + 180) % 360, el, dist, [x, y, gnd(P[0], P[1]) + z]);
           }
           const info = () => S.ids.map(i => { const q = GB3D.info(i); return [q.meshes, q.tris]; });
-          // standing inside, in the corner beside the door (as viz3/test/garten_innen.py does it)
-          function innen(yaw, pitch) {
-            const L = GB3D.LIVE.get(S.ids[0]), R = L.B.innen.raum, q = GB3D.toSite(L.r, -R.hw + 0.35, R.hd - 0.35), W = GAME.P;
+          // standing inside, in the corner left (s −1) or right (1) of the door (as viz3/test/garten_innen.py does it); yaw 180: to the back wall
+          function innen(yaw, pitch, s = -1) {
+            const L = GB3D.LIVE.get(S.ids[0]), R = L.B.innen.raum, q = GB3D.toSite(L.r, s * (R.hw - 0.35), R.hd - 0.35), W = GAME.P;
             GBAU.view('walk'); W.x = q[0]; W.y = q[1]; W.feet = L.gz + R.zf; W.yaw = (((yaw + L.it.az - 90) % 360) + 360) % 360; W.body = W.yaw; W.pitch = pitch; W.vz = 0;
             GAME.setView3 && GAME.setView3(false);
           }
@@ -73,7 +73,7 @@ with lib.browser() as b:
             lib.shot(pg, OUT, name, 0.9)
 
         kosten = {}
-        for typ, o, ab, dist in [('laube', '{}', 5.6, 17), ('laube', "{ farbe: 'natur' }", 5.6, 17), ('kubus', '{}', 5.8, 17), ('pulthaus', '{}', 6.4, 19)]:
+        for typ, o, ab, dist in [('laube', '{}', 5.6, 17), ('laube', "{ farbe: 'natur' }", 5.6, 17), ('kubus', '{}', 5.8, 17), ('pulthaus', '{}', 6.4, 19), ('sitzpavillon', '{}', 6.2, 19)]:
             n = E(f"BUD.reihe('{typ}', {o}, {BLICK}, {ab}, 30)")
             warte()
             name = typ + ('_natur' if 'natur' in o else '')
@@ -96,8 +96,9 @@ with lib.browser() as b:
         for i, name in [(0, '1_einfach'), (3, '4_besonders')]:
             E(f"BUD.reihe('laube', {{}}, {BLICK}, 5, 32, {i})")
             warte()
-            for k, yaw in enumerate([140, 215]):
-                E(f"BUD.innen({yaw}, -9); 0")
+            # into the room, along the wall beside the door, and from the other side: the door from inside, the jacket on its peg
+            for k, (yaw, s) in enumerate([(140, -1), (215, -1), (282, 1)]):
+                E(f"BUD.innen({yaw}, -9, {s}); 0")
                 steps(5)
                 lib.shot(pg, OUT, f'innen_{name}_{k + 1}', 0.9)
             E("GBAU.view('3d'); GAME.setView3 && GAME.setView3(false); 0")
