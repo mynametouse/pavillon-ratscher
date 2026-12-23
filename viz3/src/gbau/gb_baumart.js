@@ -324,10 +324,12 @@ export const GBBAUMART = (() => {
     let L = g.putz.filter(m => m.userData.was === was);
     if (k > 0 && !L.length) {
       const N = putzNetz(g, was);
+      const weiss = new THREE.InstancedBufferAttribute(new Float32Array(g.kap * 3).fill(1), 3);
       if (!BLSTOFF) BLSTOFF = blattStoff((TREES.oakA || TREES.ash).leaf.map, 0xffffff);
       L = g.lv.map(([, l], s) => {
         const m = new THREE.InstancedMesh(N.geo[s ? 1 : 0], BLSTOFF, 1);
         m.instanceMatrix = l.instanceMatrix;
+        m.instanceColor = weiss; // (as the leaves have it: without it three.js builds a shader program of its own for blossom)
         m.receiveShadow = true;
         m.userData.noMerge = true;
         m.userData.was = was;
