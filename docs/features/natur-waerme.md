@@ -63,3 +63,5 @@ Reihenfolge in `modules.txt`: `vs/`-Dateien vor dem Katalog, nur `vs_waerme_ort.
 ## Tests
 
 `viz3/test/unit/natur_waerme.test.mjs`, `viz3/test/natur_waerme.py`.
+
+Stand 23.12.2026, 01:42, nach dem Zusammenführen mit Strom und Wasser: Einzeltests 970 von 970, `natur_waerme` 10 von 10, `garten_versorgung` 27 von 27 (eigener Rechner).
