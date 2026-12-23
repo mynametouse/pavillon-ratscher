@@ -1,0 +1,9 @@
+# three without the doubled shader programs (viz3/build.py three_ohne_doppelte), the programs of things that arrive on their own (warmUp(obj, true)),
+# see-through two-sided things in one pass
+standbild
+garten_zaeune
+zombie_werk
+wetter
+garten_ansicht
+garten_innen
+tiere

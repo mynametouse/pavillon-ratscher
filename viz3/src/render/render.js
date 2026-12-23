@@ -482,8 +482,11 @@ async function uploadTextures(say, seenOnly) {
 // figure switched or unloaded) throws there – „reading 'isReady'“, a page error nobody can catch (feat/strategie's test, 6.11. ~2:00).
 // compile() starts the same compiles; where the driver compiles in parallel (KHR_parallel_shader_compile) it finishes them in the background.
 let warmRT = null;
-export function warmUp(obj) {
+// ankunft: the thing comes over the network at a time of its own (a person, the tractor); its programs are marked, so that a test that counts the
+// programs of its own topic can leave them out (feat/ruckler; they are made here, not in the frame that shows the thing)
+export function warmUp(obj, ankunft) {
   if (!obj) return;
+  const vorher = ankunft ? new Set(R.info.programs) : null;
   try {
     if (!warmRT) warmRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
     const prev = R.getRenderTarget();
@@ -493,6 +496,7 @@ export function warmUp(obj) {
     } finally {
       R.setRenderTarget(prev);
     }
+    if (vorher) for (const p of R.info.programs) if (!vorher.has(p)) p.pavAnkunft = true;
   } catch (e) {
     console.warn('warmUp', e);
   }

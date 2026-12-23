@@ -274,13 +274,16 @@ export const GPLAN = (() => {
   const viewYear = () => year() + ST.age;
   const gameMonth = () => M.monthOfDay(gday());
   // (Garten gestalten, U.still: the planner works in every view without its window – the plants follow the garden's own month)
-  const seasonMonth = () => (U.open && !U.still ? ST.month : gameMonth());
+  // natur-jahre: the garden of another year (gg/gg_jahre.js): { alter(it, p) → years or null, monat, monatF, kraft(i), bluete, flott } or null
+  let ZEIT = null;
+  const seasonMonth = () => (ZEIT ? ZEIT.monat : U.open && !U.still ? ST.month : gameMonth());
   const planted = it => it.st === 'gepflanzt';
   // a plant being planted stands in the ground from „Einpflanzen“ on
   const inGround = (it, p) => planted(it) || (!!it.sch && it.sch > M.plantSteps(p).indexOf('pflanzen'));
   // the age shown: planted – since planting (plus the preview while the planner is open); being planted – planting size; planned – the
   // preview from its planting year on (null: later)
   function ageNow(it, p = D.db.byId.get(it.id)) {
+    if (ZEIT) return ZEIT.alter(it, p); // natur-jahre
     if (planted(it)) return M.itemAge(it, gday(), U.open ? ST.age : 0, viewYear());
     if (p && inGround(it, p)) return 0;
     return M.ageOf(it, viewYear());
@@ -324,6 +327,8 @@ export const GPLAN = (() => {
         vis: pl || inGround(it, p) || (!it.sch && ST.show),
         picked: it.h === y,
         parts: parts(it, p, age),
+        kraft: ZEIT ? ZEIT.kraft(i) : 1, // natur-jahre
+        bluete: ZEIT ? ZEIT.bluete : 1,
       });
     });
     return out;
@@ -332,7 +337,13 @@ export const GPLAN = (() => {
   function view3d() {
     if (D.st !== 'ok') return;
     v3day = gday();
-    GP3D.sync(entries(), { month: seasonMonth() });
+    GP3D.sync(entries(), { month: seasonMonth(), monatF: ZEIT ? ZEIT.monatF : null, flott: !!(ZEIT && ZEIT.flott) }); // natur-jahre
+  }
+  // natur-jahre: shows the garden of another year (null: as it is)
+  function zeitreise(z) {
+    ZEIT = z || null;
+    view3d();
+    return !!ZEIT;
   }
   GP3D.neu = () => view3d(); // garten-pflanzen: once the bed pictures have come (gplan/gplan_3d.js)
   // another construction phase, another garden of today (site()): the adviser looks again
@@ -1526,6 +1537,7 @@ export const GPLAN = (() => {
       }, 1500);
   });
   const api = {
+    zeitreise, // natur-jahre
     open,
     close,
     loadData,

@@ -162,6 +162,8 @@ export const GBECHT = (() => {
       const t0 = performance.now(),
         bau = site.buildings
           .filter(b => b.key !== 'pavillon')
+          // natur-boden: the workshop's third outline is the ground of its band saw, no house – it lay on the lawn as a black cloud
+          .filter((b, i, L) => !(b.key === 'werkstatt' && L.findIndex(q => q.key === b.key) + 2 === i))
           .map(b => ({ foot: b.foot, h: b.h, art: ART[b.key] || 'zu' })),
         baum = site.trees,
         boden = (x, y) => {

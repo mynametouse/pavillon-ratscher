@@ -82,6 +82,7 @@ export const FENCE_MAT = {
       roughness: 0.55,
       metalness: 0.25,
       depthWrite: false,
+      forceSinglePass: true, // (one pass for both sides)
     })
   ),
   meshPost: plain({ color: 0x2b4429, metalness: 0.35, roughness: 0.5 }),

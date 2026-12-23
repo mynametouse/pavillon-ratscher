@@ -1,0 +1,2 @@
+# the shared base of all „natur“ topics (branch feat/natur): one quick topic, the rest runs in the topics and in v23a
+natur_ideen
