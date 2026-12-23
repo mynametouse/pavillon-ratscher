@@ -33,6 +33,7 @@ export const GGFKETTE = (() => {
     strom: A.VOR.strom,
     zahlen: {},
     B: null,
+    messen: 'tippen', // how the router learns the size of a blank: typed in at the stop, or 'taster': the radio probe
     steht: null,
   };
   // (a way that has another name since: with one place on the router's table there is no „two places“ any more)
@@ -57,6 +58,7 @@ export const GGFKETTE = (() => {
       for (const [k, x] of Object.entries(v.zahlen).slice(0, 80))
         if (/^[a-z-]+\.[a-z]+\.[mawp]$/.test(k) && Number.isFinite(+x)) Z.zahlen[k] = max(0, min(20000, +x));
     if (obj(v.B)) Z.B = FBRETT.ok(v.B);
+    if (v.messen === 'taster') Z.messen = 'taster';
     // what „Einrichten“ has set (gg_fertigung_platz.js looks whether it still stands)
     if (obj(v.steht) && Array.isArray(v.steht.keys))
       Z.steht = { stufe: String(v.steht.stufe), keys: v.steht.keys.slice(0, 30) };
@@ -79,7 +81,15 @@ export const GGFKETTE = (() => {
   }
   // ---------------------------------------------------------------- the reckoning ----------------------------------------------------------------
   const wege = () => (Z.stufe === 'eigen' ? Z.wege : A.STUFEN.find(s => s.id === Z.stufe).wege);
-  const E = (w = wege()) => ({ B: Z.B, wege: w, stunden: Z.stunden, satz: Z.satz, strom: Z.strom, zahlen: Z.zahlen });
+  const E = (w = wege()) => ({
+    B: Z.B,
+    mass: Z.messen,
+    wege: w,
+    stunden: Z.stunden,
+    satz: Z.satz,
+    strom: Z.strom,
+    zahlen: Z.zahlen,
+  });
   let alt = null;
   function rechnung() {
     if (alt) return alt;
@@ -349,6 +359,6 @@ ${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräsze
     }
     return false;
   }
-  return { Z, F, E, html, klick, eingabe, rechnung, merke, wege, sauber, de, eur, esc, amTag, klemmtSatz, abs };
+  return { Z, F, E, ZEI, html, klick, eingabe, rechnung, merke, wege, sauber, de, eur, esc, amTag, klemmtSatz, abs };
 })();
 window.GGFKETTE = GGFKETTE;

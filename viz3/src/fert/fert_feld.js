@@ -15,10 +15,10 @@ export const FFELD = (() => {
     plan: () => ({ r: 15, h: () => 0 }),
     kehl: B => ({ r: B.rr, h: r => B.rr - sqrt(max(0, B.rr * B.rr - r * r)) }),
     rund: () => ({ r: 10, h: r => (r <= 4 ? 0 : sqrt(max(0, 36 - (6 - (r - 4)) ** 2))) }),
-    // the bevelling cutter in place 3: the same for the lower edge and for the broken upper one
+    // the bevelling cutter in place 3: the same for the lower edge and for the broken upper one (28 mm wide: it hangs down through its block)
     fase: B => {
       const t = tan((FBRETT.schraeg(B) * PI) / 180);
-      return { r: 20, h: r => r * t };
+      return { r: 14, h: r => r * t };
     },
   };
   // the lines of one direction: half the size, the distances from the edge where it must be fine, more lines (joints)
@@ -139,7 +139,8 @@ export const FFELD = (() => {
           const a = LX[i].art,
             b = LY[j].art;
           if ((a !== 'w' && b !== 'w') || a === 's' || b === 's') continue;
-          Q[j * nx + i] = Q[(b === 'w' ? j + (j < ny / 2 ? 1 : -1) : j) * nx + (a === 'w' ? i + (i < nx / 2 ? 1 : -1) : i)];
+          Q[j * nx + i] =
+            Q[(b === 'w' ? j + (j < ny / 2 ? 1 : -1) : j) * nx + (a === 'w' ? i + (i < nx / 2 ? 1 : -1) : i)];
         }
     }
     kopien(Z.A, 0, nx, 0, ny);
@@ -163,9 +164,14 @@ export const FFELD = (() => {
             b = a + 1,
             c = a + nx,
             d = c + 1;
-          // (three's frame: z = −y: seen from above a, b, d, c runs counter-clockwise)
-          idx.set([a, b, d, a, d, c], o);
-          idx.set([N + a, N + d, N + b, N + a, N + c, N + d], o + 6);
+          // (three's frame: z = −y: seen from above a, b, d, c runs counter-clockwise; the cut across every cell points to the board's corner: so a mitre is one line)
+          if ((X[i] + X[i + 1]) * (Y[j] + Y[j + 1]) >= 0) {
+            idx.set([a, b, d, a, d, c], o);
+            idx.set([N + a, N + d, N + b, N + a, N + c, N + d], o + 6);
+          } else {
+            idx.set([a, b, c, b, d, c], o);
+            idx.set([N + a, N + c, N + b, N + b, N + c, N + d], o + 6);
+          }
           o += 12;
         }
       for (let v = 0; v < N; v++) {
@@ -198,11 +204,15 @@ export const FFELD = (() => {
         nyy = NY[v];
         nzz = 0;
       } else {
-        // the slope between its neighbours, along the lines of the grid
-        const i0 = v + naechste(X, i, nx, -1),
-          i1 = v + naechste(X, i, nx, 1),
-          j0 = v + nx * naechste(Y, j, ny, -1),
-          j1 = v + nx * naechste(Y, j, ny, 1),
+        // the slope between its neighbours, along the lines of the grid; right on a corner of the board that of the place behind it
+        const eck = a === 'i' && b === 'i',
+          I = eck ? i + (i < nx / 2 ? 1 : -1) : i,
+          J = eck ? j + (j < ny / 2 ? 1 : -1) : j,
+          V = J * nx + I,
+          i0 = V + naechste(X, I, nx, -1),
+          i1 = V + naechste(X, I, nx, 1),
+          j0 = V + nx * naechste(Y, J, ny, -1),
+          j1 = V + nx * naechste(Y, J, ny, 1),
           ux = PX[i1] - PX[i0],
           uy = PY[i1] - PY[i0],
           uz = Q[i1] - Q[i0],

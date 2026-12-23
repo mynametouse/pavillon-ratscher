@@ -147,7 +147,7 @@ test('the machine: every net sound, light enough for the laptop, in the catalogu
 });
 
 test('the chain: every step has its ways, every stage names one of them, machines exist', () => {
-  assert.equal(FABLAUF.SCHRITTE.length, 16);
+  assert.equal(FABLAUF.SCHRITTE.length, 17);
   for (const s of FABLAUF.SCHRITTE) {
     assert.ok(s.wege.length >= 3 && s.wege.length <= 4, s.id);
     assert.equal(new Set(s.wege.map(w => w.k)).size, s.wege.length, s.id);
@@ -162,6 +162,10 @@ test('the chain: every step has its ways, every stage names one of them, machine
         s.wege.some(w => w.k === z.wege[s.id]),
         z.id + ' ' + s.id
       );
+  // the router does five of them and no more: sawing to size comes before it, laying in and turning over is for hands or an arm
+  assert.deepEqual(FABLAUF.FRAES, ['planen-o', 'rille', 'kante', 'planen-u', 'schweizer']);
+  const ids = FABLAUF.SCHRITTE.map(s => s.id);
+  assert.ok(ids.indexOf('trocknen') < ids.indexOf('format') && ids.indexOf('format') < ids.indexOf('planen-o'));
   // what cannot be bought says so, and only the stage of the future is built on it
   const neu = z => FABLAUF.SCHRITTE.filter(s => s.wege.find(w => w.k === z.wege[s.id]).neu).map(s => s.id);
   for (const z of FABLAUF.STUFEN) z.zukunft ? assert.ok(neu(z).length > 5) : assert.deepEqual(neu(z), [], z.id);
@@ -183,12 +187,28 @@ test('the reckoning says what the shop would say: not the router is the limit bu
   // the router's minutes are the program's
   const P = FBAHN.programm(FBRETT.ok({}));
   assert.ok(Math.abs(halb.cnc.min - P.maschine / 60) < 1e-9);
+  // … and all of them stand at one of the five steps, but for the changes of tools and the ways back to its waiting place
+  const im = FABLAUF.FRAES.reduce((n, id) => n + halb.S[id].a, 0),
+    rest = P.schritte.filter(s => s.art === 'wechsel' || s.art === 'heim').reduce((n, s) => n + s.t / 60, 0);
+  assert.ok(FABLAUF.FRAES.every(id => halb.S[id].a > 0.5));
+  assert.ok(Math.abs(im + rest - halb.cnc.min) < 1e-6, `${im} + ${rest} = ${halb.cnc.min}`);
+  // one place on its table: while hands are at the board it stands still
+  assert.ok(Math.abs(halb.cnc.kap - (8 * 60) / (halb.cnc.min + halb.S.wenden.m)) < 1e-9);
+  assert.ok(halb.S.wenden.m >= P.mensch / 60, 'the hands need no less than the program says');
   // from how many boards on it pays: the router soon, the arm hardly ever
   const a = FABLAUF.lohnt(heute, halb),
     b = FABLAUF.lohnt(halb, zelle);
   assert.ok(a.ab[0] > 60 && a.ab[1] < 500, JSON.stringify(a.ab));
   assert.ok(b.ab[0] > 5 * a.ab[1], JSON.stringify(b.ab));
   assert.ok(FABLAUF.rat({ wege: FABLAUF.STUFEN[0].wege }).ab[0] < 200);
+  // the router alone: its own price, nothing else bought, the minutes it spares
+  const f = FABLAUF.allein();
+  assert.deepEqual(
+    f.L.map(q => q.typ),
+    ['fert-fraese']
+  );
+  assert.deepEqual(f.eur, FABLAUF.masch('fert-fraese').technik({}).preis);
+  assert.ok(f.minuten > 40 && f.minuten < 80 && f.ab[0] > 100 && f.ab[1] < 450, JSON.stringify([f.minuten, f.ab]));
 });
 test('one’s own numbers count, a smaller board takes less, no groove takes no time', () => {
   const E = { wege: FABLAUF.STUFEN[1].wege },
@@ -200,6 +220,11 @@ test('one’s own numbers count, a smaller board takes less, no groove takes no 
   assert.ok(L.hand < J.hand && L.cnc.min < J.cnc.min - 8, L.cnc.min + ' ' + J.cnc.min);
   assert.equal(L.S.rille.m + L.S.rille.a, 0);
   assert.equal(L.S.schweizer.da, false);
+  // round corners are ground before the router; the radio probe spares the typing and costs its own way
+  const R = FABLAUF.rechne(Object.assign({ B: { ecke: 14 } }, E)),
+    T = FABLAUF.rechne(Object.assign({ mass: 'taster' }, E));
+  assert.ok(Math.abs(R.S.format.m - J.S.format.m - 2.5) < 1e-9);
+  assert.ok(T.S.wenden.m < J.S.wenden.m && T.cnc.min > J.cnc.min + 0.3 && T.cnc.min < J.cnc.min + 3);
   // shorter days: a smaller number of boards, never a negative one
   for (const h of [1, 2, 4, 10]) assert.ok(FABLAUF.rechne(Object.assign({ stunden: h }, E)).proTag > 0, h + ' hours');
 });
