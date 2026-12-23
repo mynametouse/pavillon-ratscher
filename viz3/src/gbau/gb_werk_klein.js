@@ -1081,12 +1081,12 @@ export const GBWKLEIN = (() => {
       1,
       S(
         'Das Podest legen',
-        `Zuerst die unteren drei Hölzer flach auf den Schotter, obenauf die zwei querliegenden, zusammen ${cm(hk)} hoch. Mit langen Schrauben verbinden. So passt später die Gießkanne unter den Hahn.`,
+        `Zuerst die unteren drei Hölzer flach auf den Schotter, obenauf die zwei querliegenden, zusammen ${cm(hk)} hoch. An jeder Kreuzung mit zwei langen Schrauben verbinden. So passt später die Gießkanne unter den Hahn.`,
         'Die Wasserwaage liegt längs, quer und über beide Diagonalen gerade. Was hier schief ist, steht später erst recht schief.',
         'Hohlblocksteine hochkant stapeln. Sie brechen ohne Vorwarnung, massives Holz oder Beton trägt sicher.',
         'Nicht höher bauen als nötig. Ein voller Tank, der kippt, erdrückt einen Menschen.',
         [WW, AS, 'Gummihammer'],
-        [`${Kh.length} Kanthölzer`, 'Holzbauschrauben 8 × 240']
+        [`${Kh.length} Kanthölzer`, '12 Holzbauschrauben 8 × 240'] // v25-praxis: two at each of the six crossings
       ),
       2,
       (X, T) => {
