@@ -4,6 +4,7 @@
 // The crowns are cards with a picture of a whole spray of leaves each ('laub_…', tools/garten/baum_blatt.mjs): fewer, larger cards than the kit's
 // single twigs, leaves as large as they are in reality.
 //   BAUMARTEN.LISTE            [{ key, preset, seed, tint, hoch: as high as it grows here (m), mod(options), look }]
+//   BAUMARTEN.PLANER           the planner's own kinds in the same leaves: { key: mod(options) } (garden/trees.js buildTreeKind)
 //   BAUMARTEN.karten(o, …)     the leaf cards of a kind: picture, how many a twig, how large, how different
 //   BAUMARTEN.wuchs(o, B)      its boughs: the kit's options of its branch levels
 //   BAUMARTEN.viertel(geo, i)  its cards show a quarter of the picture (a kind's own: viertel)
@@ -349,5 +350,22 @@ export const BAUMARTEN = (() => {
       },
     },
   ];
-  return { LISTE, karten, wuchs, viertel };
+  // what is planted in the planner (gplan/gplan_3d.js builds its fruit tree and its two bushes from presets of its own) wears the same sprays of
+  // leaves as the garden's trees: key → what is changed of its options
+  const PLANER = {
+    'gp-obst': o => {
+      karten(o, 'laub_rund', 9, 3, 0.55, 0);
+      o.leaves.kahl = 0.03;
+      borke(o, 2, 2);
+    },
+    'gp-busch1': o => {
+      karten(o, 'laub_esche', 8, 3.7, 0.6);
+      borke(o, 0.5, 2);
+    },
+    'gp-busch2': o => {
+      karten(o, 'laub_rund', 7, 4.1, 0.6);
+      borke(o, 0.5, 2);
+    },
+  };
+  return { LISTE, PLANER, karten, wuchs, viertel };
 })();

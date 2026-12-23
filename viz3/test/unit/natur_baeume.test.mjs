@@ -241,6 +241,12 @@ test('the kinds: every one has a size, a leaf picture that is there, days of its
     assert.ok(K.key === 'pine' || LAUBREIN.ARTEN[K.key], K.key + ' has its days');
     assert.equal(K.viertel != null, /hecke/.test(o.leaves.type), K.key);
   }
+  // … and what the planner plants wears pictures that are there, too
+  for (const [k, mod] of Object.entries(BAUMARTEN.PLANER)) {
+    const o = { leaves: {}, bark: {}, branch: {} };
+    mod(o);
+    assert.ok(/^gp-/.test(k) && da(o.leaves.type), k);
+  }
   // a quarter of a picture: the card stays inside it
   for (let i = 0; i < 4; i++) {
     const g = new THREE.PlaneGeometry(1, 1);

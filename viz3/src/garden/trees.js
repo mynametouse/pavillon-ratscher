@@ -69,6 +69,7 @@ export function buildTreeKind(k) {
   t.loadPreset(k.preset, true); // natur-baeume: generated once, below
   t.options.seed = k.seed;
   if (k.mod) k.mod(t.options);
+  if (BAUMARTEN.PLANER[k.key]) BAUMARTEN.PLANER[k.key](t.options); // natur-baeume: what is planted in the planner
   t.options.leaves.tint = k.tint;
   t.generate();
   const bg = t.branchesMesh.geometry,
@@ -103,7 +104,15 @@ export function buildTreeKind(k) {
   );
   const leaf = blattStoff(ol.map, ol.color, {
     test: Math.max(0.35, ol.alphaTest || 0.5),
-    px: k.viertel != null ? 256 : 512,
+    // (the kit's own twigs hold some thirty large leaves a card, the painted sprays some hundred: how far off they are still seen)
+    px:
+      k.viertel != null
+        ? 256
+        : /^laub_/.test(t.options.leaves.type)
+          ? 512
+          : t.options.leaves.type === 'pine'
+            ? 256
+            : 128,
   });
   // (natur-baeume: one a picture, not one a preset – the kinds of one preset wear different leaves)
   const bild = t.options.leaves.type;

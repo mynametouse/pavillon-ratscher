@@ -365,23 +365,23 @@ export const BAUMKRONE = (() => {
       p = stammring(P, st, 0),
       q = stammring(P, st, 1),
       hoch = Math.min(0.085 * H, 0.9 * (q[1] - p[1])),
-      N = 20,
-      T = [-0.12, 0, 0.1, 0.24, 0.44, 0.7, 1],
+      N = 24,
+      T = [-0.16, 0, 0.09, 0.22, 0.42, 0.68, 1],
       n = 4 + Math.floor(3 * hash(saat)),
       W = Array.from({ length: n }, (_, i) => [
         ((i + 0.55 * (hash(saat + i * 3.1) - 0.5)) / n) * 6.2832 + hash(saat + 9) * 6.28,
-        0.6 + 0.8 * hash(saat + i * 5.7), // how far out
-        2.2 + 3 * hash(saat + i * 7.9), // how narrow
+        0.45 + 0.75 * hash(saat + i * 5.7), // how far out
+        1.9 + 1.5 * hash(saat + i * 7.9), // how narrow
       ]),
       weit = a => {
         let v = 0.2;
         for (const [m, l, e] of W) v += l * Math.pow(Math.max(0, Math.cos((a - m) / 2)), 2 * e * e);
-        return Math.min(1.7, v);
+        return Math.min(1.5, v);
       },
       R = (a, t) => {
         const u = klemm((t * hoch) / (q[1] - p[1] || 1), 0, 1),
           r = p[3] + (q[3] - p[3]) * u;
-        return r * (1.012 + f * 1.5 * weit(a) * Math.pow(1 - klemm(t, 0, 1), 2.6));
+        return r * (1.012 + f * 1.25 * weit(a) * Math.pow(1 - klemm(t, 0, 1), 2.4));
       },
       A = { position: [], normal: [], uv: [] },
       idx = [],
