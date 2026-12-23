@@ -13,6 +13,7 @@ import { GBKAT } from '../../src/gbau/gb_katalog.js';
 import { GGDATEN } from '../../src/gg/gg_dinge_daten.js';
 import { GBINNEN } from '../../src/gbau/gb_innen.js';
 import { GBMEHR } from '../../src/gbau/gb_mehr.js';
+import { GGFAM } from '../../src/gg/gg_familie.js';
 import '../../src/gg/gg_szenen_dinge.js'; // natur-szenen: its things stand on the same shelf
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -45,7 +46,7 @@ const HEUTE = [
 ];
 // what the increments of the brief have delivered so far (all: every entry must have its picture)
 const FERTIG = {
-  bau: T => !T.ohneBild, // (natur-versorgung: a line, a plain example of a device)
+  bau: T => !T.ohneBild && !GGFAM.ALT[T.id], // (natur-versorgung: a line, a plain example of a device; v26-stimmig: the straight pieces of the first time have no card any more)
   vorlage: () => true,
   pflanze: () => true,
   gilde: () => true,
