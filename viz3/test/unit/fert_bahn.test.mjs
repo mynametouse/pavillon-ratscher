@@ -344,6 +344,10 @@ test('the eye: the screen front left never stands between it and the tool, the e
       const kind = FBLICK.art(w.s),
         p = P.platz[0],
         arm = FBLICK.auge(FBLICK.art(w.s, { arm: true }), w, P);
+      if (kind === 'nah') {
+        const q = FBLICK.auge('schnitt', w, P, { uhr: 14 });
+        assert.ok(FBLICK.frei(q.p, q.z) && q.p[2] > q.z[2] + 0.1, 'right at the cutter: ' + w.s.id + ' ' + q.p);
+      }
       assert.ok(FBLICK.frei(arm.p, arm.z) && FBLICK.frei(arm.p, [p[0], p[1], M.Z0 + 0.2]), 'with the arm: ' + w.s.id);
       for (const uhr of [0, 22, 67]) {
         const wo = JSON.stringify([o, mass, w.s.id, kind, uhr]);

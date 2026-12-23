@@ -2,6 +2,7 @@
 // The eye for what happens just now, in the machine's frame (metres; +x the left of the one who stands before it, +y the front). Front left stands the screen, right of the
 // tool hangs the hose: one looks from the front, from the middle or a little from the right, never through the screen, never with the nose at it.
 //   FBLICK.art(s, { arm, fertig })     the kind of view for a step        .auge(kind, w, prog, { uhr, brett, tisch, nocke })   → { p: [x, y, z], z: [x, y, z], fov }
+//                                      ('schnitt': right at the cutter, chosen by hand)
 //   FBLICK.frei(p, z, box, nah)        true: the line of sight does not go through the box, the eye is not nearer than `nah`
 import { FMASS } from './fert_mass.js';
 import { FTEILE } from './fert_mod_fraese_teile.js';
@@ -70,6 +71,17 @@ export const FBLICK = (() => {
       return {
         z: [x * 0.9, W.MAG.y + 0.02, Z0 + 0.055],
         p: [min(LINKS, x * 0.7 - 0.02), W.MAG.y + 0.56, Z0 + 0.27],
+        fov: 40,
+      };
+    }
+    if (kind === 'schnitt') {
+      // right at the cutter, the shoe taken away (gg/gg_fertigung_fraese.js): the edge, the chips, the fresh face behind it
+      const q = [w.x, w.y, Z0 + w.z],
+        a = -0.38 + 0.2 * sin(uhr * 0.11),
+        x = min(LINKS, q[0] + sin(a) * 0.27);
+      return {
+        z: [q[0], q[1], q[2] + 0.018],
+        p: [x, q[1] + Math.sqrt(max(0.02, 0.073 - (x - q[0]) ** 2)), q[2] + 0.15],
         fov: 40,
       };
     }

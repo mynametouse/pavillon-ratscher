@@ -5,7 +5,7 @@
 // tools from the magazine with compressed air, the shoe of the extraction floats on the wood. The board is a sheet of heights that every tool really cuts into
 // (fert/fert_feld.js). Time runs as in the shop, ten or sixty times as fast. One strip below tells what happens and what one's own hands have to do.
 //   GGFRAESE.zeig(id, { B, tempo, mass })   shows machine `id` of the draft with board B (mass: 'tippen' | 'taster')        .zu()   everything back as it was
-//   GGFRAESE.springe(t)               to a second of the program                          .lauf(bool)   .tempo(1 | 10 | 60)   .kamera('auto' | 'nah' | 'ganz' | 'hand')
+//   GGFRAESE.springe(t)               to a second of the program                          .lauf(bool)   .tempo(1 | 10 | 60)   .kamera('auto' | 'schnitt' | 'ganz' | 'hand')
 //   GGFRAESE.S                        { an, t, prog, feld, spaene … } (tests)             .schritt(dt)
 import * as THREE from 'three';
 import { $, cam, scene, stage } from '../core/head.js';
@@ -291,6 +291,12 @@ export const GGFRAESE = (() => {
       }
     }
     biege(w);
+    // for the look at the cut the shoe is taken away, with it its hose
+    const ohne = S.blick === 'schnitt';
+    if (R.absaug.visible === ohne) {
+      R.absaug.visible = !ohne;
+      for (const m of R.leit.children) m.visible = !ohne || /matt$/.test(m.name);
+    }
     // the side clamps: the right ones close to the left (+x), the rear ones to the front (+y)
     ort(-W.HUB * (1 - klemmt(0)), 0, 0, R.spann.spannX.position);
     ort(0, -W.HUB * (1 - klemmt(1)), 0, R.spann.spannY.position);
@@ -434,7 +440,8 @@ export const GGFRAESE = (() => {
       K.fov = 40;
       return;
     }
-    if (art === 'auto' || S.fertig) art = FBLICK.art(w.s, { arm: S.arm, fertig: S.fertig });
+    const folgt = FBLICK.art(w.s, { arm: S.arm, fertig: S.fertig });
+    art = art === 'schnitt' && folgt === 'nah' && !w.s.messen ? art : folgt;
     S.blick = art;
     const g = griff(),
       q = FBLICK.auge(art, w, S.prog, {
@@ -540,7 +547,7 @@ export const GGFRAESE = (() => {
   function haende(dt) {
     const s = WO.s,
       u = WO.anteil,
-      da = S.haende !== false && S.kam === 'auto' && !S.fertig && s && s.hand && !S.arm;
+      da = S.haende !== false && (S.kam === 'auto' || S.kam === 'schnitt') && !S.fertig && s && s.hand && !S.arm;
     if (da && S.traegt && s.art === 'mensch' && u > 0.05 && u < 0.95) {
       R.G.updateMatrixWorld(true);
       return GGFHAND.tragen(N.o, { l: S.prog.R.l / 2000, b: S.prog.R.b / 2000, m: S.feld.T / 2000, u }, dt);
@@ -635,7 +642,15 @@ export const GGFRAESE = (() => {
       const n = floor(spanRest);
       spanRest -= n;
       // (over the face the bristles hold nearly all of them; at an edge they hang half in the air)
-      if (n) SP.streue(n, w.x, Z0 + w.z, -w.y, w.wz, w.wz === 'plan' ? 0.07 : w.wz === 'kehl' ? 0.03 : 0.3);
+      if (n)
+        SP.streue(
+          n,
+          w.x,
+          Z0 + w.z,
+          -w.y,
+          w.wz,
+          S.blick === 'schnitt' ? 0.6 : w.wz === 'plan' ? 0.07 : w.wz === 'kehl' ? 0.03 : 0.3
+        );
     }
     SP.lauf(min(dt, 0.05), sog(w), boden);
     if (s !== vorSchritt) {
@@ -734,6 +749,7 @@ export const GGFRAESE = (() => {
       <div class="ggf-wahl" data-w="tempo">${[1, 10, 60].map(q => `<button type="button" data-t="${q}" title="${q === 1 ? 'so schnell wie in echt' : q + '-mal so schnell'}">${q}×</button>`).join('')}</div>
       <div class="ggf-wahl" data-w="kam">${[
         ['auto', 'Folgt', 'Die Kamera folgt der Arbeit'],
+        ['schnitt', 'Schnitt', 'Ganz nah am Fräser, die Absaugung ist dafür weggenommen'],
         ['ganz', 'Ganz', 'Die ganze Maschine'],
       ]
         .map(q => `<button type="button" data-k="${q[0]}" title="${q[2]}">${q[1]}</button>`)
