@@ -47,6 +47,19 @@ const jahr = d => (E(`LAUBJAHR.setze(${d}); GBBAUMART.jetzt(); 0`), J('GBBAUMART
   kahl = Object.keys(winter).filter(a => winter[a].phase === 'kahl');
 ok('in January all broadleaf trees and the larch are bare, the other conifers green', kahl.length === arten.length - 6 && ['spruce', 'blaufichte', 'tanne', 'kiefer', 'thuja', 'eibe'].every(a => winter[a].anteil === 1), kahl.length);
 ok('in October they turn, in June they are full', okt.linde.phase === 'herbst' && okt.birch.phase === 'herbst' && arten.every(a => juni[a].anteil === 1), JSON.stringify([okt.linde.phase, okt.eiche.phase]));
+// … blossom and fruit in their weeks: one more net a kind, near and further off, nothing in January
+{
+  const putz = d => (E(`LAUBJAHR.setze(${d}); GBBAUMART.jetzt(); 0`), J(`Object.fromEntries(Object.entries(GBBAUMART.zustand().arten).filter(q => q[1].putz.length).map(q => [q[0], q[1].putz[0]]))`)),
+    jan = putz(20),
+    apr = putz(108),
+    mai = putz(138),
+    sep = putz(262),
+    n = J(`GBBAUMART.gruppe.children.filter(m => m.visible && m.userData.was).map(m => [m.name, m.geometry.attributes.position.count / 3, m.geometry.drawRange.count / 3])`);
+  ok('nothing blooms or bears in January', Object.keys(jan).length === 0, JSON.stringify(jan));
+  ok('in April forsythia and blackthorn, in May chestnut, lilac, rowan and hawthorn', apr.forsythie === 'bl' && apr.schlehe === 'bl' && !apr.flieder && ['kastanie', 'flieder', 'eberesche', 'weissdorn'].every(a => mai[a] === 'bl'), JSON.stringify([apr, mai]));
+  ok('in September apples, rowan berries, haws and hips', ['apple', 'eberesche', 'weissdorn', 'hundsrose'].every(a => sep[a] === 'frucht') && !sep.birch, JSON.stringify(sep));
+  ok('a crown’s bunches are at most ten thousand triangles', n.length > 0 && n.every(q => q[1] <= 18000 && q[2] <= 18000), JSON.stringify(n.slice(0, 4)));
+}
 E('GBBEST.grund([]); LAUBJAHR.setze(); 0');
 ok('taken out again nothing of them is drawn', (E('GBBAUMART.jetzt(); 0'), J('GBBAUMART.zustand()')).netze === 0 && J('ART.baeume().length') === 0);
 // ---- set by clicks from above, one after the other

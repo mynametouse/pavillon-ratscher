@@ -455,6 +455,20 @@ export const GPRULES = (() => {
           );
       }
     }
+    // 9 v27-arten: under a walnut that stands there already little grows
+    for (const t of S.trees || []) {
+      if (t[4] !== 'walnuss') continue;
+      const L = A.filter(a => a.age !== null && Math.hypot(a.it.x - t[0], a.it.y - t[1]) < Math.max(3, t[2]));
+      if (L.length)
+        add(
+          'hint',
+          L.map(a => a.i),
+          (L.length > 1 ? L.length + ' Pflanzen stehen' : name(L[0].p) + ' steht') +
+            ' unter der Krone der Walnuss – dort wächst wenig.',
+          'Es ist dunkel und trocken, und ihre Blätter, Schalen und Wurzeln geben einen Hemmstoff ab (Juglon). Wie stark er im Garten wirkt, ist umstritten; als empfindlich gelten Apfel, Tomate, Kartoffel und Brombeere, als unempfindlich Bärlauch und Narzissen.',
+          'walnuss'
+        );
+    }
     // warnings first, then by the order of the items
     W.sort((a, b) => (a.level === b.level ? 0 : a.level === 'warn' ? -1 : 1) || a.items[0] - b.items[0]);
     return W;
