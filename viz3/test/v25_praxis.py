@@ -1,7 +1,8 @@
 # v25-praxis: the window „Dieses Wochenende“ (gg/gg_wochenende.js) in the garden workplace on a laptop, 1280 × 631, with the real mouse:
 #   nothing made, nothing asked before it is opened · an empty draft: the garden alone · a shed and a raised bed: the two days step by step, no request leaves the test browser ·
 #   three people get further than one · the next weekend begins where this one ends · rain on Saturday from a forecast put in by hand: nobody on the roof, the boards are painted
-#   ahead · the page of paper: one A4 page · „Geschafft“ writes steps and hours into the diary, and the sheet goes on after them · Esc closes, all is remembered.
+#   ahead · the page of paper: one A4 page · „Geschafft“ on Saturday and on Sunday evening writes steps, hours and weather into the diary, and the sheet goes on after them · Esc closes,
+#   all is remembered.
 # What it works out is tested without a browser: viz3/test/unit/v25_woche.test.mjs; prices, lists and hours: v25_praxis.test.mjs.
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9241 --serve v25_praxis
 # Pictures in out/v25_praxis/.
@@ -148,21 +149,29 @@ with lib.browser() as b:
         m = E("navigator.clipboard.readText()")
         ck('a short message for the helpers: when, what, what to bring', m.startswith('Am Wochenende Sa 24.') and 'Samstag, 24. April, 8:00' in m and 'Bitte mitbringen' in m and len(m) < 900 and '€' not in m, m)
 
-        # ---- Sunday evening (before it has begun nothing is done)
+        # ---- the evenings: before it has begun nothing is done, on Saturday only Saturday is
         ck('„Geschafft“ rests until the weekend has begun', E("document.querySelector('#ggwochenende [data-wo=\"buch\"]').disabled"), '')
-        E("GGWOCHE.U.heute = '2027-04-25'; GGWOCHE.U.html = ''"); pg.click('#ggwochenende [data-trupp="2"]', timeout=60000); ruhe()
-        pg.click('#ggwochenende [data-trupp="3"]', timeout=60000); ruhe()
-        vor = J(PLAN)
-        pg.click('#ggwochenende [data-wo="buch"]', timeout=60000)
-        lib.until(pg, "document.body.dataset.ggtb === '1' && GGTAGEBUCH.alle().some(e => e.stunden > 0)", 60); ruhe(); time.sleep(0.8); ruhe()
-        e = J("GGTAGEBUCH.alle().map(e => ({ tag: e.tag, titel: e.titel, stunden: e.stunden, bau: e.bau && e.bau.name, text: e.text }))")
+        def abend(tag):
+            E(f"GGWOCHE.U.heute = '{tag}'; GGWOCHE.U.html = ''")
+            pg.click('#ggwochenende [data-trupp="2"]', timeout=60000); ruhe()
+            pg.click('#ggwochenende [data-trupp="3"]', timeout=60000); ruhe()
+            vor, n = J(PLAN), E("GGTAGEBUCH.alle().length")
+            pg.click('#ggwochenende [data-wo="buch"]', timeout=60000)
+            lib.until(pg, f"document.body.dataset.ggtb === '1' && GGTAGEBUCH.alle().filter(e => e.stunden > 0).length > {n}", 60); ruhe(); time.sleep(0.8); ruhe()
+            return vor
+        abend('2027-04-24')
+        e = J("GGTAGEBUCH.alle().map(e => ({ tag: e.tag, titel: e.titel, stunden: e.stunden, bau: e.bau && e.bau.name, text: e.text, wetter: e.wetter, grad: e.grad }))")
         print('tagebuch', json.dumps(e, ensure_ascii=False)[:900], flush=True)
         s = next((x for x in e if 'Geräteschuppen' in x['titel']), None)
-        ck('„Geschafft“: a page in the diary with the steps and the hours of all hands', s and s['stunden'] > 10 and s['tag'] == '2027-04-25' and 'Schritt 1 bis' in s['titel'] and ' und ' in s['titel'] and '1. ' in s['text'], json.dumps(s, ensure_ascii=False)[:300])
+        ck('„Geschafft“ on Saturday evening: a page in the diary with the steps of Saturday, the hours of all hands, the weather', s and s['stunden'] > 10 and s['tag'] == '2027-04-24' and '1. ' in s['text'] and 'Rückwand' in s['text'] and 'Vorderwand' in s['text'] and 'Löcher' not in s['text'] and s['wetter'] == 'regen' and s['grad'] == 10, json.dumps(s, ensure_ascii=False)[:400])
         bild('w4_tagebuch')
         E("GGTAGEBUCH.zu()"); ruhe()
+        so, f = J(PLAN), J(FENSTER)
+        ck('what is left of this weekend is its Sunday, and it goes on after what is done', so['we'] == 'Sonntag, 25. April' and so['vor'][0]['ab'] == 1 and len(f['tage']) == 1 and not any('Rückwand' in z for z in so['sa']), json.dumps(so, ensure_ascii=False)[:400])
+        vor = abend('2027-04-25')
+        E("GGTAGEBUCH.zu()"); ruhe()
         n1 = J(PLAN)
-        ck('the sheet goes on after what is done', n1['vor'][0]['ab'] == vor['vor'][0]['bis'], f"{n1['vor'][0]['ab']} nach {vor['vor'][0]['bis']}")
+        ck('on Sunday evening: the next weekend, from where this one ended', n1['we'] == 'Sa 1. bis So 2. Mai' and n1['vor'][0]['ab'] == vor['vor'][0]['bis'] and E("document.querySelector('#ggwochenende header b').textContent") == 'Nächstes Wochenende', f"{n1['we']}: {n1['vor'][0]['ab']} nach {vor['vor'][0]['bis']}")
         # ---- closed with Esc, all remembered
         pg.keyboard.press('Escape'); ruhe()
         zu = E("!GGWOCHE.an && document.getElementById('ggwochenende').hidden")

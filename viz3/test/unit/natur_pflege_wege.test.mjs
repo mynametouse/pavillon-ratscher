@@ -184,3 +184,39 @@ test('so much time we have: the cheapest bundle that is enough, nothing in it th
     assert.ok(!N.reicht && N.L.length >= 2 && N.woche < R.woche);
   }
 });
+
+test('the adviser agrees: drip lines lie in their beds, the places found keep five metres from the brook', () => {
+  const E = heute(),
+    setze = (typ, w, d, o = {}) => {
+      const p = PFORT.ecke(kit(E).raster(), w, d, { sonne: true });
+      assert.ok(p && S.brook(p.x, p.y) > 5.2, typ + ' ' + (p && S.brook(p.x, p.y)));
+      assert.ok(!S.trees.some(t => Math.hypot(t[0] - p.x, t[1] - p.y) < t[2] * 0.5), typ + ' not under a tree');
+      E.items.push(PFKIT.eintrag({ id: E.items.length + 1, typ, x: p.x, y: p.y, az: p.az, o }, GBBAU.build(typ, o)));
+    };
+  setze('gemuese', 6.4, 2, { w: 6, d: 1.6 });
+  setze('hochbeet', 2.4, 1.6);
+  const K = kit(E),
+    w = PFWEGE.eins('tropf', E, PFAUF.rechne(E), K, true);
+  assert.equal(w.tun.dazu.filter(d => d.typ === 'vs-tropf').length, 2);
+  for (const d of w.tun.dazu)
+    E.items.push(
+      PFKIT.eintrag({ id: E.items.length + 1, typ: d.typ, x: d.x, y: d.y, az: d.az, o: d.o }, GBBAU.build(d.typ, d.o))
+    );
+  const W = GBREGELN.check(
+    E.items.map(it => ({
+      id: it.id,
+      typ: it.typ,
+      x: it.x,
+      y: it.y,
+      az: it.az,
+      o: it.eigen,
+      B: GBBAU.build(it.typ, it.eigen),
+    })),
+    Object.assign({ ditch: 2 }, S),
+    {}
+  );
+  assert.deepEqual(
+    W.filter(q => q.lvl === 'warn').map(q => q.text),
+    []
+  );
+});

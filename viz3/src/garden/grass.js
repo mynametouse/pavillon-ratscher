@@ -491,7 +491,21 @@ function bare(id, r) {
   const had = BARE.has(id);
   if (r) BARE.set(id, r);
   else BARE.delete(id);
-  if (r || had) footHideApply();
+  if (r || had) halt ? (offen = true) : footHideApply();
+}
+// v25-fluss: several of them in one go – what is asked for inside fn is worked out once, after it
+let halt = 0,
+  offen = false;
+function bareBuendel(fn) {
+  halt++;
+  try {
+    fn();
+  } finally {
+    if (!--halt && offen) {
+      offen = false;
+      footHideApply();
+    }
+  }
 }
 Object.assign(GRASS, {
   cut,
@@ -503,6 +517,7 @@ Object.assign(GRASS, {
   cutArea,
   cutCount,
   bare,
+  bareBuendel,
   MOW,
   TINT,
   footRects,

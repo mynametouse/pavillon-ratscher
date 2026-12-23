@@ -99,8 +99,12 @@ with lib.browser() as b:
         ck('nothing before the button: no guest, no figure asked for', vorher['da'] == 0 and vorher['meshes'] == 0 and n == 9 and not any('vk_f07' in u for u in asked), json.dumps(vorher))
         # ---- the button and the window ----
         E('GGGAESTE.schalte(true); 0')
-        w = J("({ knopf: GG.funktionen ? GG.funktionen().some(f => f.id === 'gaeste') : [...document.querySelectorAll('#ggtop button')].some(b => /Gäste/.test(b.textContent)), feste: document.querySelectorAll('#gggaeste [data-ga=fest]').length, text: document.getElementById('gggaeste').innerText })")
+        w = J("({ knopf: GG.funktionen ? GG.funktionen().some(f => f.id === 'gaeste') : [...document.querySelectorAll('#ggtop button')].some(b => /Gäste/.test(b.textContent)), feste: document.querySelectorAll('#gggaeste [data-ga=fest]').length, text: document.getElementById('gggaeste').innerText.replace(/\\u00ad/g, '') })")
         ck('the button „Gäste“; the window: nine occasions, four numbers', w['knopf'] and w['feste'] == 9 and all(t in w['text'] for t in ('Grillabend', 'Weinabend', 'Kindergeburtstag', 'Sommerfest über Nacht', '12')), w['text'][:160].replace('\n', ' '))
+        pg.set_viewport_size({'width': 1280, 'height': 631}); time.sleep(.3)
+        h = J("(() => { const e = document.getElementById('gggaeste'), r = e.getBoundingClientRect(), u = document.getElementById('gghebel')?.getBoundingClientRect(); return { inhalt: e.scrollHeight, hoch: e.clientHeight, unten: Math.round(r.bottom), hebel: u ? Math.round(u.top) : 9999 }; })()")
+        ck('it fits a laptop of 1280 × 631 without scrolling, above the lever', h['inhalt'] <= h['hoch'] + 1 and h['unten'] <= h['hebel'], json.dumps(h))
+        pg.set_viewport_size({'width': 1280, 'height': 760}); time.sleep(.3)
         E("document.querySelector('#gggaeste [data-ga=fest][data-k=grill]').click(); document.querySelector('#gggaeste [data-ga=n][data-n=\"12\"]').click(); 0")
         lib.page_shot(pg, OUT, '0_fenster')
         E("document.querySelector('#gggaeste [data-ga=zettel]').click(); 0")
@@ -146,6 +150,9 @@ with lib.browser() as b:
         steps(10, 0.2)
         o = J('(() => { const M = GGGAESTE.S.F.M; return M && M.ort ? [M.ort.x, M.ort.y] : GGGAESTE.S.P0.mi; })()')
         rund('5_anstossen', o, 4.4)
+        q = J("GGGAESTE.S.figs.filter(f => f && f.g.visible && f.gesicht).map(f => { const s = f.gesicht.stand(); return [+f.naehe.toFixed(1), +s.froh.toFixed(2), +s.auf.toFixed(2), s.ruht]; })")
+        nah, fern = [s for s in q if s[0] < 12], [s for s in q if s[0] > 15]
+        ck('faces: whoever is near smiles, whoever is far is at rest', len(nah) > 0 and not any(s[3] for s in nah) and max(s[1] for s in nah) > 0.4 and all(s[3] for s in fern), json.dumps(q)[:400])
         warte("!GGGAESTE.S.F.M", 60, 0.25)
         warte("GGGAESTE.S.F.G.some(a => !a.drin && ['steht', 'sitzt'].includes(a.zust))", 60)
         E("(() => { const a = GGGAESTE.S.F.G.find(a => !a.drin && ['steht', 'sitzt'].includes(a.zust)); GAME.view(a.x + 1.1, a.y, 1.6, 270, -8, 60); })(); 0")

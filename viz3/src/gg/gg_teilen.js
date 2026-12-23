@@ -155,13 +155,65 @@ export const GGTEILEN = (() => {
     raus();
     if (!k) return null;
     if (G.ansicht) G.ansicht('vogel', { ganz: true });
-    toast(
-      `${e.name ? `„${e.name}“` : 'Der geteilte Garten'} ist als Entwurf ${k} dazugekommen${anzahl(e) ? ` (${anzahl(e)})` : ''}. Deine eigenen Entwürfe sind, wie sie waren.` +
-        (e.weg ? ` ${e.weg === 1 ? 'Ein Ding daraus kennt' : e.weg + ' Dinge daraus kennt'} diese Fassung nicht.` : ''),
-      8000
-    );
+    karte(e, k);
     return k;
   }
+  // ---------------- the card that says what came ----------------
+  // (it stays until one goes in or closes it: a line that vanishes is missed by somebody who sees all this for the first time)
+  let K = null;
+  function karte(e, k) {
+    if (!K) {
+      const G = window.GG,
+        wo = (G && G.el && G.el.bib && G.el.bib.parentNode) || document.getElementById('p-3d');
+      if (!wo) return;
+      K = document.createElement('div');
+      K.id = 'ggteil';
+      K.className = 'gg-fenster';
+      K.dataset.platz = 'oben';
+      K.setAttribute('role', 'dialog');
+      K.setAttribute('aria-label', 'Geteilter Garten');
+      for (const q of ['pointerdown', 'pointerup', 'wheel', 'dblclick', 'contextmenu', 'touchstart'])
+        K.addEventListener(q, ev => ev.stopPropagation(), { passive: true });
+      K.addEventListener('click', ev => {
+        const b = ev.target.closest('[data-teil]');
+        if (!b) return;
+        karteZu();
+        if (b.dataset.teil === 'fuss' && window.GG && window.GG.ansicht) window.GG.ansicht('fuss');
+      });
+      wo.appendChild(K);
+    }
+    const n = anzahl(e);
+    K.textContent = '';
+    const T1 = document.createElement('b'),
+      T2 = document.createElement('p'),
+      R = document.createElement('div');
+    // (as text, never as HTML: the name was written by somebody else)
+    T1.textContent = e.name ? `Geteilter Garten: „${e.name}“` : 'Ein geteilter Garten';
+    T2.textContent =
+      `${n ? n + '. ' : ''}Er liegt als Entwurf ${k} neben deinen eigenen, die sind, wie sie waren.` +
+      (e.weg ? ` ${e.weg === 1 ? 'Ein Ding daraus kennt' : e.weg + ' Dinge daraus kennt'} diese Fassung nicht.` : '');
+    R.innerHTML =
+      '<button type="button" class="gg-btn pri" data-teil="fuss">Hindurchgehen</button><button type="button" class="gg-btn" data-teil="zu">Schließen</button>';
+    K.append(T1, T2, R);
+    K.hidden = false;
+  }
+  function karteZu() {
+    if (!K || K.hidden) return false;
+    K.hidden = true;
+    return true;
+  }
+  (window.GGQ = window.GGQ || []).push(GG => {
+    if (GG.melde)
+      GG.melde({
+        id: 'ggteil',
+        name: 'Geteilter Garten',
+        platz: 'oben',
+        el: () => K,
+        offen: () => !!K && !K.hidden,
+        zu: karteZu,
+      });
+    else if (GG.taste) GG.taste('escape', karteZu, { wenn: () => !!K && !K.hidden });
+  });
   // when the garden stands: its plants have to be known first (some seconds at most)
   function warte(n = 0) {
     if (!T.ausAdresse(location.hash)) return;
@@ -170,6 +222,7 @@ export const GGTEILEN = (() => {
   }
   KERN.on('gg:modus', d => {
     if (d && d.on) setTimeout(warte, 700);
+    else karteZu();
   });
   // (another link into the page that is open)
   window.addEventListener('hashchange', () => warte());

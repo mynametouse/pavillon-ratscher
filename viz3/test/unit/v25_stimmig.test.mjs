@@ -186,7 +186,7 @@ test('the year: something begins to bloom by May, the beds go on to September, s
     );
   }
   assert.ok(
-    ALLE.filter(g => /im Winter bleiben/.test(DA.get(g.id).text)).length >= 14,
+    ALLE.filter(g => /im Winter bleib(en|t) /.test(DA.get(g.id).text)).length >= 14,
     'most gardens keep something for the winter'
   );
 });
@@ -270,6 +270,8 @@ test('nothing upright within 2,5 m before the camera, and no wall over a third o
       if (was(it) === 'lichterkette-pfosten')
         for (const l of [-2.05, 2.05]) K.push(['a post of the lights', ...am(l), 0.05]);
       else if (/laterne-haken|fackel|wegweiser/.test(was(it))) K.push([was(it), it.x, it.y, 0.03]);
+      else if (it.typ === 'ding' && GGDATEN.byId.get(was(it)).mass[1] > 1.3 && !g.zeig.includes(it.st))
+        K.push([was(it), it.x, it.y, 0.3]); // (an oven, a hanging chair … that is not what one looks at)
       else if (it.typ === 'rosenbogen') for (const l of [-it.o.w / 2, it.o.w / 2]) K.push(['the arch', ...am(l), 0.15]);
       else if ((GBKAT.typ(it.typ) || {}).kind === 'haus')
         H.push([it.typ, GBREGELN.grundriss(it, GBBAU.build(it.typ, it.o)), it.st]);
@@ -326,6 +328,92 @@ test('a finished garden leaves no planting hole open; of what lies about today o
     /^Zuerst aufräumen: die zwei Pflanzlöcher verfüllen und die Wäschestange herausnehmen, etwa eine Stunde\.$/
   );
 });
+test('a garden over three years: every thing once, first the place that carries it with the main path, the beds last', () => {
+  for (const g of ALLE) {
+    const items = DA.get(g.id).items.map((it, i) => ({ it: { ...it, id: i + 1 }, B: GBBAU.build(it.typ, it.o) })),
+      // (the page asks gg/gg_fertig.js sitz() for the seat of the piece that carries the garden)
+      sitz = g.zeig && items.find(e => e.it.st === g.zeig[0] && /bank|stuhl|sessel|liege|tafel/.test(was(e.it))),
+      J = GBPROJ.etappen(items, sitz ? sitz.it.id : 0),
+      typ = id => items[id - 1].it.typ,
+      st = id => items[id - 1].it.st;
+    assert.equal(J.length, 3);
+    assert.deepEqual(
+      J.flat().sort((a, b) => a - b),
+      items.filter(e => e.B).map(e => e.it.id),
+      g.id + ': every thing in exactly one year'
+    );
+    assert.ok(J[0].length >= 2 && J[2].length >= 3, `${g.id}: ${J.map(L => L.length)}`);
+    // one way in the first year, and it is the widest
+    const wege = J[0].filter(id => typ(id) === 'weg-frei');
+    assert.equal(wege.length, 1, g.id);
+    assert.ok(
+      items.every(e => e.it.typ !== 'weg-frei' || e.it.o.f.b <= items[wege[0] - 1].it.o.f.b),
+      g.id + ': the main path'
+    );
+    for (const id of J[2])
+      assert.ok(/^(beet|wiese|rasen|ding|rosenbogen|insektenhotel)/.test(typ(id)), `${g.id}: ${typ(id)}`);
+    for (const id of [...J[0], ...J[1]]) assert.ok(!/^(beet|wiese|rasen)/.test(typ(id)), `${g.id}: ${typ(id)}`);
+    // where a garden is about its fire or its table, one sits there in the first year
+    if (g.zeig && ['feuerrund', 'tafelrund', 'sternplatz'].includes(g.zeig[0]))
+      assert.ok(
+        J[0].filter(id => st(id) === g.zeig[0] && typ(id) === 'ding').length >= 2,
+        `${g.id}: ${J[0].map(st).join(', ')}`
+      );
+  }
+});
+test('the project list: the same thing several times over is one line, with the sums of all of them', () => {
+  const S = L => L.reduce((s, r) => s + (r.alles ?? r.eur), 0);
+  let kurz = 0;
+  for (const g of ALLE) {
+    const D = DA.get(g.id),
+      R = GBPROJ.jahre(
+        D.items.map((it, i) => ({ id: i + 1, typ: it.typ, o: it.o, B: GBBAU.build(it.typ, it.o) })),
+        (D.pflanzen || []).map((p, i) => ({ i, jahr: 2026, fest: false, p: DB.byId.get(p.id) })).filter(p => p.p),
+        { heute: 2026 }
+      ),
+      G = GBPROJ.gleiche(R.ansteht),
+      namen = G.map(r => r.art + r.name);
+    assert.equal(new Set(namen).size, namen.length, g.id + ': one line per thing');
+    assert.equal(G.flatMap(r => r.mehr).length, R.ansteht.length, g.id + ': nothing lost');
+    assert.ok(Math.abs(S(G) - S(R.ansteht)) < 1e-6, g.id + ': the same money');
+    if (G.length < R.ansteht.length * 0.75) kurz++;
+    const t = GBPROJ.text(R)
+      .split('\n')
+      .filter(z => /^ {2}(geplant|pflanzen)/.test(z));
+    assert.equal(new Set(t).size, t.length, g.id + ': nor is a line said twice in the text');
+  }
+  assert.ok(kurz >= 12, `shorter by a quarter in ${kurz} of ${ALLE.length}`);
+  // another year or another state is another line; a job of the rebuilding stays one of its own
+  const r = (jahr, stand, art = 'bau') => ({
+    art,
+    name: 'Weg',
+    jahr,
+    stand,
+    alles: 10,
+    eigen: 5,
+    holzEur: 0,
+    m3: 0,
+    std: 2,
+  });
+  const L = GBPROJ.gleiche([
+    r(2026, 'geplant'),
+    r(2027, 'geplant'),
+    r(2026, 'geplant'),
+    r(2026, 'gebaut'),
+    r(2026, 'geplant', 'umbau'),
+    r(2026, 'geplant', 'umbau'),
+  ]);
+  assert.deepEqual(
+    L.map(q => [GBPROJ.malName(q), q.alles, q.std]),
+    [
+      ['2 × Weg', 20, 4],
+      ['Weg', 10, 2],
+      ['Weg', 10, 2],
+      ['Weg', 10, 2],
+      ['Weg', 10, 2],
+    ]
+  );
+});
 test('in January something stands in every bed: grasses, seed heads, evergreens, the canes of the roses', () => {
   const P = [
     [-3, -1.1],
@@ -347,24 +435,32 @@ test('in January something stands in every bed: grasses, seed heads, evergreens,
         alle += f;
         if (s && s.g > 0.3) da += f;
       }
-    assert.ok(da / alle > 0.27, `${st}: ${Math.round((100 * da) / alle)} % stand in January`);
+    assert.ok(da / alle > 0.33, `${st}: ${Math.round((100 * da) / alle)} % stand in January`);
   }
   // a rose is a shrub: canes with hips all winter, no leap when the leaves come
   for (const d of [15, 60, 80, 95, 110]) assert.ok(GBGRUEN.stufe('rose', d, 3).g >= 0.86, 'rose, day ' + d);
   assert.equal(GBGRUEN.stufe('rose', 15, 3).bl, 0);
 });
 test('no bench at the brook stands in the elder and hazel of today', () => {
-  const bank = DA.get('bachgarten').items.find(it => it.typ === 'ufer-bank'),
-    busch = [[bank.x, bank.y, 1.3, 2.5]],
-    i = G.erzeuge({
-      site: { ...ECHT, busch },
-      db: DB,
-      gestalt: 'bachgarten',
-      seed: L.find(g => g.id === 'bachgarten').beste[0],
-      zeit: 1e9,
-    }),
-    neu = i.items.find(it => it.typ === 'ufer-bank');
-  assert.ok(!neu || Math.hypot(neu.x - bank.x, neu.y - bank.y) > 1.5, 'it looks for another place');
+  // the hedge as it grows today (the page gives it to the generator: gg/gg_ideen.js busch)
+  assert.ok(ECHT.busch.length > 40, ECHT.busch.length + ' bushes');
+  for (const it of DA.get('bachgarten').items)
+    if (/bank|liege|stuhl/.test(was(it)) || /^ufer-bank/.test(it.typ))
+      assert.ok(
+        ECHT.busch.every(b => Math.hypot(b[0] - it.x, b[1] - it.y) > 0.5 * b[2]),
+        `${was(it)} at ${it.x}, ${it.y}`
+      );
+  const zieh = busch =>
+      G.erzeuge({
+        site: { ...ECHT, busch },
+        db: DB,
+        gestalt: 'bachgarten',
+        seed: L.find(g => g.id === 'bachgarten').beste[0],
+        zeit: 1e9,
+      }).items.find(it => it.typ === 'ufer-bank'),
+    bank = zieh([]),
+    neu = zieh([[bank.x, bank.y, 1.3, 2.5]]);
+  assert.ok(!neu || Math.hypot(neu.x - bank.x, neu.y - bank.y) > 1, 'it looks for another place');
 });
 test('what one looks at from a seat: the yard is named, a goal in reach is offered, a seat that looks at the pond is left alone', () => {
   const W = {

@@ -412,6 +412,31 @@ export const GBBDAT = (() => {
         werkzeug: ['Säge', 'Akkuschrauber', 'Wasserwaage'],
       },
     },
+    // v25-roboter: a greenhouse that airs, shades and waters itself (pflege/rob_glas.js)
+    {
+      id: 'luefter',
+      ph: 6,
+      bt: ['Dachfenster', 'Schattentuch', 'Umluft'],
+      worte: {
+        titel: 'Dachfenster, Tuch und Umluft',
+        was: 'Zwei Rahmen zwischen die Sparren setzen, die Fenster oben einhängen, darunter den Wachszylinder anschrauben. Unter den Sparren drei Drähte spannen und das Schattentuch daran aufhängen. Der Lüfter kommt hinten unter den First.',
+        achten: 'Kalt sind die Fenster dicht zu. An einem warmen Mittag stehen sie nach einer Viertelstunde offen.',
+        fehler: 'Den Zylinder in die Sonne hängen. Er soll die Luft messen, nicht das Licht.',
+        werkzeug: ['Akkuschrauber', 'Drahtspanner', 'Schraubendreher'],
+      },
+    },
+    {
+      id: 'tropfrohr',
+      ph: 8,
+      bt: ['Tropfrohr'],
+      worte: {
+        titel: 'Tropfrohr ins Beet',
+        was: 'Das Rohr an den Pflanzen entlanglegen, an jeder einen Tropfer eindrücken und die Enden verschließen. Von Beet zu Beet läuft es an der Rückwand am Boden entlang.',
+        achten: 'Nach einer Stunde ist unter jedem Tropfer ein dunkler Fleck, so groß wie ein Teller.',
+        fehler: 'Ohne Filter anschließen. Ein Sandkorn genügt, und eine Tomate bekommt nichts mehr.',
+        werkzeug: ['Lochzange', 'Schere'],
+      },
+    },
   ];
   return {
     SCHRITTE,

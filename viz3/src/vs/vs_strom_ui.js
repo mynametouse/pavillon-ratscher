@@ -80,6 +80,8 @@ export const VSSUI = (() => {
   function produkte(it, o, T) {
     const L = (T.vs.produkte || []).map(k => [k, VSPSTROM.finde(k)]).filter(e => e[1]);
     if (L.length < 2) return '';
+    // v25-menue: in the workplace the section „Versorgung“ right above holds this very choice – here only where its prices and numbers come from
+    if (window.GG && window.GG.on) return quelle(VSPSTROM.finde(o.produkt));
     const ST = { 1: 'günstig', 2: 'solide', 3: 'sehr gut' };
     return `<div class="vs-prod" role="group" aria-label="Produkt">${L.map(
       ([k, q]) =>

@@ -6,7 +6,8 @@
 //                                         goes there }], o: { orte: [[x, y, r] …] seats, doors, the gate: kept clear by r }; R.gras: m² of lawn
 //   PFORT.wiesen(R, anteil, n)      → [{ x, y, az, o: { w, d, f }, m2 }]     anteil: the share of the lawn that may become meadow
 //   PFORT.umkreis(R, x, y, m2)      → [outline] of the lawn a mower reaches first from there
-//   PFORT.ecke(R, w, d, o)          → { x, y, az } or null: the quietest free place for a thing of w × d metres      o: { nah: [x, y] instead: the nearest }
+//   PFORT.ecke(R, w, d, o)          → { x, y, az } or null: the quietest free place for a thing of w × d metres, five metres and more from the brook
+//                                   o: { nah: [x, y] instead: the nearest, sonne: true not under a tree (else rather under one: a heap of leaves) }
 import { GBFORM } from '../gbau/gb_form.js';
 export const PFORT = (() => {
   const Q = 0.5;
@@ -80,7 +81,7 @@ export const PFORT = (() => {
       frei = F.frei.slice(),
       nah = F.nah.slice();
     // every cell within r of a box
-    const um = (k, r, f) => {
+    const um = (k, r, f, alle) => {
       const a = Math.max(0, Math.floor((k[0] - r - x0) / Q)),
         b = Math.min(nx - 1, Math.floor((k[1] + r - x0) / Q)),
         c = Math.max(0, Math.floor((k[2] - r - y0) / Q)),
@@ -88,17 +89,53 @@ export const PFORT = (() => {
       for (let j = c; j <= d; j++)
         for (let i = a; i <= b; i++) {
           const q = j * nx + i;
-          if (grund[q] || frei[q]) f(q, x0 + (i + 0.5) * Q, y0 + (j + 0.5) * Q);
+          if (alle || grund[q] || frei[q]) f(q, x0 + (i + 0.5) * Q, y0 + (j + 0.5) * Q);
         }
     };
+    // how far it is to where one sits and walks: from all of them at once, two sweeps over the grid – not each for itself (a way has sixty corners)
+    const D = belegt.some(b => b.ort) ? new Float32Array(nx * ny).fill(1e3) : null;
     for (const b of belegt) {
       const r = b.rand ?? 0.5;
-      um(GBFORM.kasten(b.P), b.ort ? 7 : r, (q, x, y) => {
-        const z = zu(b.P, x, y);
-        if (z <= 0.05) grund[q] = 0;
-        if (z < r) frei[q] = 0;
-        else if (b.ort) nah[q] = Math.min(nah[q], z - r); // (one goes there)
-      });
+      um(
+        GBFORM.kasten(b.P),
+        r,
+        (q, x, y) => {
+          const z = zu(b.P, x, y);
+          if (z <= 0.05) grund[q] = 0;
+          if (z >= r) return;
+          frei[q] = 0;
+          if (b.ort) D[q] = 0;
+        },
+        b.ort
+      );
+    }
+    if (D) {
+      const S2 = Math.SQRT2;
+      for (let j = 0; j < ny; j++)
+        for (let i = 0; i < nx; i++) {
+          const q = j * nx + i;
+          let v = D[q];
+          if (i) v = Math.min(v, D[q - 1] + 1);
+          if (j) {
+            v = Math.min(v, D[q - nx] + 1);
+            if (i) v = Math.min(v, D[q - nx - 1] + S2);
+            if (i + 1 < nx) v = Math.min(v, D[q - nx + 1] + S2);
+          }
+          D[q] = v;
+        }
+      for (let j = ny - 1; j >= 0; j--)
+        for (let i = nx - 1; i >= 0; i--) {
+          const q = j * nx + i;
+          let v = D[q];
+          if (i + 1 < nx) v = Math.min(v, D[q + 1] + 1);
+          if (j + 1 < ny) {
+            v = Math.min(v, D[q + nx] + 1);
+            if (i) v = Math.min(v, D[q + nx - 1] + S2);
+            if (i + 1 < nx) v = Math.min(v, D[q + nx + 1] + S2);
+          }
+          D[q] = v;
+          if (v * Q < 7) nah[q] = Math.min(nah[q], v * Q);
+        }
     }
     for (const c of o.orte || [])
       um([c[0], c[0], c[1], c[1]], c[2] + 7, (q, x, y) => {
@@ -253,8 +290,10 @@ export const PFORT = (() => {
           wert = o.nah
             ? -Math.hypot(x - o.nah[0], y - o.nah[1])
             : Math.min(8, R.nah[k]) +
-              ((R.S.trees || []).some(t => Math.hypot(t[0] - x, t[1] - y) < (t[2] || 2)) ? 3 : 0);
+              ((R.S.trees || []).some(t => Math.hypot(t[0] - x, t[1] - y) < (t[2] || 2)) ? (o.sonne ? -6 : 3) : 0);
         if (best && wert <= best.wert) continue;
+        // (the strip along the brook stays free: § 29 ThürWG, five metres in the village)
+        if (R.S.brook && R.S.brook(x, y) < 5.2 + r) continue;
         let ok = true;
         for (let a = -z; a <= z && ok; a++)
           for (let b = -z; b <= z && ok; b++) if (a * a + b * b <= z * z && !R.frei[(j + b) * R.nx + i + a]) ok = false;

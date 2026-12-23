@@ -205,10 +205,11 @@ ul.gp-hin b{font:600 8pt/1 ui-monospace,monospace;letter-spacing:.05em;text-tran
     for (const F of GBPROJ.belegt(R)) {
       if (!F.dinge.length && !F.pflanzen.length) continue;
       h += `<tr class="gp-jahr"><td colspan="6">${esc(GBPROJ.fachName(R, F))}</td></tr>`;
-      for (const r of F.dinge)
-        h += `<tr><td>${esc(r.name)}</td><td><span class="gp-st ${r.stand}">${GBPROJ.NAME[r.stand]}</span></td><td class="z">${eur(r.alles)}</td><td class="z">${eur(r.eigen)}</td><td class="z">${r.m3 >= 0.005 ? de(r.m3, 2) + ' m³' : '–'}</td><td class="z">≈ ${r.std} Std.</td></tr>`;
-      for (const r of F.pflanzen)
-        h += `<tr><td>${esc(r.name)}</td><td><span class="gp-st${r.fest ? ' gebaut' : ''}">${r.fest ? 'gepflanzt' : 'pflanzen'}</span></td><td class="z">≈ ${eur(r.eur)}</td><td class="z">≈ ${eur(r.eur)}</td><td class="z">–</td><td class="z"></td></tr>`;
+      for (const r of GBPROJ.gleiche(F.dinge))
+        // v25-stimmig: eight mown paths are one line
+        h += `<tr><td>${esc(GBPROJ.malName(r))}</td><td><span class="gp-st ${r.stand}">${GBPROJ.NAME[r.stand]}</span></td><td class="z">${eur(r.alles)}</td><td class="z">${eur(r.eigen)}</td><td class="z">${r.m3 >= 0.005 ? de(r.m3, 2) + ' m³' : '–'}</td><td class="z">≈ ${r.std} Std.</td></tr>`;
+      for (const r of GBPROJ.gleiche(F.pflanzen))
+        h += `<tr><td>${esc(GBPROJ.malName(r))}</td><td><span class="gp-st${r.fest ? ' gebaut' : ''}">${r.fest ? 'gepflanzt' : 'pflanzen'}</span></td><td class="z">≈ ${eur(r.eur)}</td><td class="z">≈ ${eur(r.eur)}</td><td class="z">–</td><td class="z"></td></tr>`;
       const s = F.summe;
       h += `<tr class="gp-summe"><td>Summe ${esc(GBPROJ.fachName(R, F).replace(' (dieses Jahr)', ''))}${F.ideen.n ? ` <span class="gp-leise">(davon Ideen ${eur(F.ideen.alles)})</span>` : ''}</td><td></td><td class="z">${eur(s.alles + F.pflanzEur)}</td><td class="z">${eur(s.eigen + F.pflanzEur)}</td><td class="z">${s.m3 >= 0.005 ? de(s.m3, 2) + ' m³' : '–'}</td><td class="z">${s.std ? '≈ ' + Math.round(s.std) + ' Std.' : ''}</td></tr>`;
     }

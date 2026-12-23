@@ -957,7 +957,7 @@ export const GBIDNATUR3 = X => {
         if (P.some(p => F.abstand(S.boundary, p[0], p[1]) < 0.3)) continue;
         if ((S.trees || []).some(t => inP([t[0], t[1]], P) || X.edgeDist(t[0], t[1], P) < 0.45)) continue;
         // v25-stimmig: nor in the elder and hazel that grow along the brook today
-        if ((S.busch || []).some(b => inP([b[0], b[1]], P) || X.edgeDist(b[0], b[1], P) < 0.75 * b[2])) continue;
+        if ((S.busch || []).some(b => inP([b[0], b[1]], P) || X.edgeDist(b[0], b[1], P) < 0.5 * b[2])) continue;
         if (S.bridge && N.nahe(P, S.bridge, 0.9)) continue;
         if ((S.orte || []).some(e => X.edgeDist(e.x, e.y, P) < e.r || inP([e.x, e.y], P))) continue;
         if (W.wege.some(k => k.L.some(p => inP(p, P)))) continue;

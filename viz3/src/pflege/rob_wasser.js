@@ -516,7 +516,7 @@ export const ROBWASSER = (() => {
   }
 
   // ---------------- micro sprinklers over a bed ----------------
-  const MIKRO = { r: 0.95, h: 0.27 }; // how far they throw, how high they stand
+  const MIKRO = { r: 0.95, h: 0.58 }; // how far they throw, how high they stand: over the salad, or its leaves keep the rain to themselves
   function koepfe(o) {
     const nx = max(1, round((o.w - 0.5) / 1.15) + 1),
       ny = max(1, round((o.d - 0.7) / 1.1) + 1),

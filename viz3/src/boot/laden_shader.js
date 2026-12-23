@@ -10,6 +10,8 @@
 // A material whose shader is put together by other modules (ground, roads, water, leaves …) waits as before until those are built.
 import * as THREE from 'three';
 import { cam, COARSE, R, scene } from '../core/head.js';
+import { LATE } from '../core/late.js'; // natur-fluss: LATE.applyCam
+import { LADETAKT } from './laden_takt.js';
 export const LADESHADER = (() => {
   const S = { an: !/[?&]noshaderfrueh/.test(location.search), frueh: 0, schatten: 0, bild: 0, fehler: '' };
   const LEER = new THREE.Scene(),
@@ -35,7 +37,7 @@ export const LADESHADER = (() => {
     R.compile({ traverse: f => f(x), traverseVisible() {} }, cam, sc);
   }
   const zahl = () => (R.info.programs || []).length,
-    pause = ms => new Promise(r => setTimeout(r, ms)),
+    pause = ms => LADETAKT.warte(ms), // natur-fluss
     NICHTS = THREE.Material.prototype.onBeforeCompile;
   const fest = m =>
     m.isMeshStandardMaterial || m.isMeshBasicMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial
@@ -44,27 +46,46 @@ export const LADESHADER = (() => {
         : m.onBeforeCompile === NICHTS
       : false;
   // weiter(): the page still waits for files. Only where the driver works beside the page (KHR_parallel_shader_compile; ?frueh=1: anyway, for tests)
-  async function frueh(weiter) {
+  // phase: the building phase it will open with – now the scene still shows the finished pavilion. Asked for are only the things that fill a part of that first
+  // view worth the name, the largest first: whatever else stands in the driver's queue, the first picture waits for it (natur-fluss)
+  async function frueh(weiter, phase = 0) {
     const gl = R.getContext(),
       ext = gl.getExtension('KHR_parallel_shader_compile'),
       zugleich = COARSE ? 2 : Math.max(2, Math.min(6, Math.round((navigator.hardwareConcurrency || 4) / 2)));
     if (!S.an || COARSE || (!ext && !/[?&]frueh=1/.test(location.search))) return;
     try {
       const L = [],
-        da = new Set(),
         lampen = [];
       scene.traverseVisible(o => o.isLight && lampen.push(o));
       const buehne = Object.create(scene, { traverseVisible: { value: f => lampen.forEach(f) } }),
         rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
-      scene.traverse(o => {
-        if (!(o.isMesh || o.isPoints || o.isLine) || !o.geometry || !o.material) return;
-        for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-          const k = m && m.uuid + '|' + art(o, o.geometry);
-          if (!m || da.has(k) || !fest(m)) continue;
-          da.add(k);
-          L.push([o, m]);
-        }
-      });
+      const an = o => {
+        const u = o.userData;
+        return u.ph === undefined && u.phEnd === undefined
+          ? o.visible
+          : (u.ph === undefined || u.ph <= phase) && (u.phEnd === undefined || phase < u.phEnd);
+      };
+      try {
+        LATE.applyCam();
+        cam.updateMatrixWorld();
+        scene.updateMatrixWorld();
+      } catch (e) {} // (measured with the camera as it is, then)
+      const M = new Map(),
+        geh = o => {
+          if (!an(o)) return;
+          if ((o.isMesh || o.isPoints || o.isLine) && o.geometry && o.geometry.attributes.position && o.material)
+            for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+              if (!m || !fest(m)) continue;
+              const k = m.uuid + '|' + art(o, o.geometry),
+                a = anteil(o, m, o.geometry, cam),
+                x = M.get(k);
+              if (!x) M.set(k, [o, m, a]);
+              else x[2] += a;
+            }
+          for (const c of o.children) geh(c);
+        };
+      geh(scene);
+      L.push(...[...M.values()].filter(x => x[2] > 0.0015).sort((a, b) => b[2] - a[2]));
       let unterwegs = [],
         t0 = performance.now();
       for (const [o, m] of L) {
@@ -184,7 +205,49 @@ export const LADESHADER = (() => {
     S.bild += zahl() - n0;
     return zahl() - n0;
   }
-  // natur-fluss: what the first pictures show of the garden itself – [object, material, geometry] once per material and way of drawing it. Nothing is drawn.
+  // natur-fluss: how much of the picture a thing fills, roughly, 0 … 1: a quarter of its surface (half of it faces away, half of the rest lies askew or
+  // behind something) seen from where it is. Not its bounding sphere – what render/zmerge.js and render/farb_buendel.js put together reaches all over
+  // the garden, however little of it there is.
+  const OF = new WeakMap(), // geometry → its surface, m² (from some 600 of its triangles)
+    mitte = new THREE.Vector3(),
+    ecke = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  function oberflaeche(g) {
+    let s = OF.get(g);
+    if (s !== undefined) return s;
+    const p = g.attributes.position,
+      ix = g.index,
+      n = p ? Math.floor((ix ? ix.count : p.count) / 3) : 0,
+      schritt = Math.max(1, Math.floor(n / 600)),
+      [a, b, c] = ecke;
+    let k = 0;
+    s = 0;
+    for (let i = 0; i < n; i += schritt, k++) {
+      a.fromBufferAttribute(p, ix ? ix.getX(3 * i) : 3 * i);
+      b.fromBufferAttribute(p, ix ? ix.getX(3 * i + 1) : 3 * i + 1).sub(a);
+      c.fromBufferAttribute(p, ix ? ix.getX(3 * i + 2) : 3 * i + 2).sub(a);
+      s += b.cross(c).length() / 2;
+    }
+    s = k ? (s * n) / k : 0;
+    OF.set(g, s);
+    return s;
+  }
+  function anteil(o, m, g, camera) {
+    if (m.isShaderMaterial && !m.lights) return 1; // the sky
+    if (!o.isMesh) return 0;
+    let b = o.boundingSphere;
+    if (!b || !(b.radius > 0)) {
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      b = g.boundingSphere;
+    }
+    mitte.copy(b.center).applyMatrix4(o.matrixWorld);
+    const k = o.matrixWorld.getMaxScaleOnAxis(),
+      r = b.radius * k,
+      d = Math.max(mitte.distanceTo(camera.position) - 0.5 * r, 0.25 * r, 1) || 1,
+      t = Math.tan((camera.fov * Math.PI) / 360),
+      s = oberflaeche(g) * k * k * (o.isInstancedMesh ? o.count : 1);
+    return Math.min(1, s / 4 / (d * d * 4 * t * t * (camera.aspect || 1))) || 0;
+  }
+  // … and what the first pictures show of the garden itself: [object, material, geometry, share] once per material and way of drawing it. Nothing is drawn.
   function sicht(zeichne) {
     const L = new Map(),
       rbd = R.renderBufferDirect,
@@ -192,8 +255,12 @@ export const LADESHADER = (() => {
     try {
       R.shadowMap.render = () => {};
       R.renderBufferDirect = (camera, sc, g, m, o) => {
-        const k = m.uuid + '|' + art(o, g);
-        if (sc === scene && !L.has(k)) L.set(k, [o, m, g]);
+        if (sc !== scene) return;
+        const k = m.uuid + '|' + art(o, g),
+          a = anteil(o, m, g, camera),
+          x = L.get(k);
+        if (!x) L.set(k, [o, m, g, a]);
+        else x[3] += a;
       };
       zeichne();
     } catch (e) {

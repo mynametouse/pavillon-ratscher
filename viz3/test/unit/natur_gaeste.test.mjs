@@ -102,7 +102,7 @@ for (const art of Object.keys(G.FESTE))
       assert.equal(r.F.mess.geht, n);
       assert.equal(r.zu, 0, 'steps in something closed');
       assert.equal(r.draussen, 0, 'steps beyond the border');
-      if (n > 1) assert.ok(r.nah > 0.25, 'nearest two ' + r.nah.toFixed(2));
+      if (n > 1) assert.ok(r.nah > 0.3, 'nearest two ' + r.nah.toFixed(2));
       if (n > 2)
         assert.ok(
           [...r.war].some(q => q.startsWith('sitzt')),

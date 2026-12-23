@@ -34,6 +34,7 @@ export const CSMU = {
   P: new Float32Array([0, 1, 0, 0]),
   // x: 4 – a tile read with four taps (bilinear; a small map), z: 9 – with nine (a soft box; maps from 2048²), both 0 with the tiles
   // off; y: 1 shows which cascade answers (red own box, green far, blue wide; magenta where a hill's shadow lies – tests)
+  // w: the first of the lamps that is lit (v25-fluss: render/werte.js, core/head.js)
   Q: new Float32Array([0, 0, 0, 0]),
   // the land's field (foto/schatten_land.js). L: near shadow coordinate → the field (x, y in its cells, z the height above its floor, m);
   // H: x cells a side, y metres a step of the packed heights, z the edge's softness at least (m), w how much of it shows (0: not read)
@@ -50,31 +51,29 @@ const GLSL = /* glsl */ `
 	uniform mat4 csmN;
 	uniform vec4 csmP;
 	uniform vec4 csmQ;
+	#define PAV_KASKADE
 	vec3 csmDbg = vec3( 1.0 );
 	// (textureLod: the map has one level, and a lookup without screen derivatives may stay inside a branch – Direct3D runs both sides
 	// of a branch that holds a derivative, so every pixel would pay for both tiles)
 	float csmCmp( sampler2D map, vec2 uv, float z ) { return step( z, unpackRGBAToDepth( textureLod( map, uv, 0.0 ) ) ); }
-	// one tile (rect: its place in the atlas, uv) at the tile coordinate c (xy 0–1, z depth): soft over one texel
-	// one tile of the atlas, filtered as a bilinear lookup (2 × 2 texels) or a soft box (3 × 3) – as loops whose rounds are uniforms
-	// (csmQ.x: 4 or 0, csmQ.z: 9 or 0): with the tiles off nothing is read, also where a branch costs both its sides (software graphics
-	// run every branch for every pixel; a loop of no rounds costs nothing)
+	// one tile of the atlas (rect: its place, uv) at the tile coordinate c (xy 0–1, z depth), filtered as a bilinear lookup (2 × 2 texels) or a soft box
+	// (3 × 3) – as a loop whose rounds are uniforms (csmQ.x: 4 or 0, csmQ.z: 9 or 0): with the tiles off nothing is read, also where a branch costs both
+	// its sides (software graphics run every branch for every pixel; a loop of no rounds costs nothing). v25-fluss: one loop for both – a texel counts by
+	// how much of it the box of 1 or 2 texels around the point covers, which is what the two sets of weights were
 	float csmTile( sampler2D map, vec2 size, vec4 rect, vec3 c, float bias ) {
 		vec2 tpx = rect.zw * size;
 		vec2 q = clamp( c.xy, 2.0 / tpx, 1.0 - 2.0 / tpx ) * tpx + rect.xy * size;
-		vec2 ct = floor( q ), f = q - ct, t = 1.0 / size, b = ( ct + 0.5 ) * t;
+		vec2 ct = floor( q ), f = q - ct, t = 1.0 / size, o = step( 0.5, f ) * 2.0 - 1.0;
 		float z = c.z - bias, s = 0.0;
-		vec2 o = step( 0.5, f ) * 2.0 - 1.0, w = abs( f - 0.5 );
-		int n2 = int( csmQ.x ), n3 = int( csmQ.z );
-		for ( int i = 0; i < n2; i ++ ) {
-			vec2 d = vec2( float( i - ( i / 2 ) * 2 ), float( i / 2 ) );
-			s += mix( 1.0 - w.x, w.x, d.x ) * mix( 1.0 - w.y, w.y, d.y ) * csmCmp( map, b + d * o * t, z );
+		bool vier = csmQ.x > 0.5;
+		int n = int( csmQ.x + csmQ.z );
+		for ( int i = 0; i < n; i ++ ) {
+			float k = float( i ), r = floor( k * ( vier ? 0.5 : 0.3334 ) );
+			vec2 g = vier ? vec2( k - 2.0 * r, r ) * o : vec2( k - 3.0 * r, r ) - 1.0;
+			vec2 w = clamp( ( vier ? 1.0 : 1.5 ) - abs( g + 0.5 - f ), 0.0, 1.0 );
+			s += w.x * w.y * csmCmp( map, ( ct + 0.5 + g ) * t, z );
 		}
-		vec3 wx = vec3( 1.0 - f.x, 1.0, f.x ), wy = vec3( 1.0 - f.y, 1.0, f.y );
-		for ( int i = 0; i < n3; i ++ ) {
-			int ix = i - ( i / 3 ) * 3, iy = i / 3;
-			s += 0.25 * wx[ ix ] * wy[ iy ] * csmCmp( map, b + vec2( float( ix - 1 ), float( iy - 1 ) ) * t, z );
-		}
-		return s;
+		return vier ? s : 0.25 * s;
 	}
 	float sunShadow( sampler2D shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord ) {
 		vec3 p = shadowCoord.xyz / shadowCoord.w;
@@ -82,34 +81,37 @@ const GLSL = /* glsl */ `
 		vec2 e = min( p.xy, 1.0 - p.xy );
 		// the own box: all of it inside, fading out over its last 6 % (about a metre – it ended with a hard edge), nothing behind its far plane
 		float wN = smoothstep( 0.0, 0.06, min( e.x, e.y ) ) * step( p.z, 1.0 );
-		float sh = 1.0;
-		if ( wN < 1.0 && csmP.x > 0.5 ) {
-			vec3 c = ( csmM * vec4( p, 1.0 ) ).xyz;
+		// the far tile, then the wide one for what the far one leaves open (frei) at its edge and beyond. v25-fluss: through one loop, the tile's lookup stands
+		// in the text once – Direct3D's compiler wrote it out for each, a quarter of its time for every lit material
+		float sh = 0.0, frei = 1.0;
+		vec2 teil = vec2( 0.0 );
+		int n = wN < 1.0 ? int( csmP.x ) : 0;
+		for ( int k = 0; k < n; k ++ ) {
+			bool weit = k > 0;
+			vec3 c = ( ( weit ? csmN : csmM ) * vec4( p, 1.0 ) ).xyz;
 			vec2 g = min( c.xy, 1.0 - c.xy );
-			float wF = smoothstep( 0.0, 0.08, min( g.x, g.y ) ) * step( c.z, 1.0 ) * step( 0.0, c.z );
-			if ( wF < 1.0 && csmP.x > 1.5 ) {
-				vec3 d = ( csmN * vec4( p, 1.0 ) ).xyz;
-				vec2 h = min( d.xy, 1.0 - d.xy );
-				float wW = smoothstep( 0.0, 0.1, min( h.x, h.y ) ) * step( d.z, 1.0 ) * step( 0.0, d.z );
-				if ( wW > 0.0 ) { sh = mix( 1.0, csmTile( shadowMap, size, vec4( csmP.y, 0.5, csmP.y * 0.5, 0.5 ), d, csmP.w ), wW ); csmDbg = mix( vec3( 1.0 ), vec3( 0.3, 0.3, 1.0 ), wW ); }
+			float w = frei * smoothstep( 0.0, weit ? 0.1 : 0.08, min( g.x, g.y ) ) * step( c.z, 1.0 ) * step( 0.0, c.z );
+			if ( w > 0.0 ) {
+				sh += w * csmTile( shadowMap, size, vec4( csmP.y, weit ? 0.5 : 0.0, csmP.y * 0.5, 0.5 ), c, weit ? csmP.w : csmP.z );
+				frei -= w;
+				if ( weit ) teil.y = w;
+				else teil.x = w;
 			}
-			if ( wF > 0.0 ) { sh = mix( sh, csmTile( shadowMap, size, vec4( csmP.y, 0.0, csmP.y * 0.5, 0.5 ), c, csmP.z ), wF ); csmDbg = mix( csmDbg, vec3( 0.3, 1.0, 0.3 ), wF ); }
-			sh = mix( 1.0, sh, shadowIntensity );
 		}
-		if ( wN > 0.0 ) { sh = mix( sh, getShadow( shadowMap, size, shadowIntensity, shadowBias, shadowRadius, vec4( p.x * csmP.y, p.y, p.z, 1.0 ) ), wN ); csmDbg = mix( csmDbg, vec3( 1.0, 0.3, 0.3 ), wN ); }
-		if ( csmQ.y < 0.5 ) csmDbg = vec3( 1.0 );
+		sh = mix( 1.0, sh + frei, shadowIntensity );
+		if ( wN > 0.0 ) sh = mix( sh, getShadow( shadowMap, size, shadowIntensity, shadowBias, shadowRadius, vec4( p.x * csmP.y, p.y, p.z, 1.0 ) ), wN );
+		if ( csmQ.y > 0.5 ) csmDbg = mix( vec3( 0.3, 1.0, 0.3 ) * teil.x + vec3( 0.3, 0.3, 1.0 ) * teil.y + frei, vec3( 1.0, 0.3, 0.3 ), wN );	// tests: which cascade answers
 		return sh;
 	}
 	// the hills' shadows: the land's field in its strip of the atlas (right of the tiles, from the bottom). A texel holds two heights of
 	// 16 bit – below the first nothing of the sun is seen, above the first plus the second all of it; read at the four cells around the
-	// point and weighted (the heights, not a comparison: the edge runs straight through the cells). As a loop of one round or none
-	// (csmH.w: how much of the field shows), so nothing is read while it is off.
+	// point and weighted (the heights, not a comparison: the edge runs straight through the cells). Nothing is read while it is off (csmH.w: how much
+	// of the field shows; v25-fluss: a branch – as a loop of one round or none it cost Direct3D's compiler a tenth of its time for a lit material).
 	uniform mat4 csmL;
 	uniform vec4 csmH;
 	float sunLand( sampler2D map, vec4 shadowCoord ) {
 		float s = 1.0;
-		int n = int( ceil( csmH.w ) );
-		for ( int i = 0; i < n; i ++ ) {
+		if ( csmH.w > 0.0 ) {
 			vec3 g = ( csmL * vec4( shadowCoord.xyz / shadowCoord.w, 1.0 ) ).xyz;
 			vec2 q = g.xy - 0.5;
 			float last = csmH.x - 1.0;
@@ -152,11 +154,12 @@ CSMU.soft = SOFT;
 if (OK && WANT) {
   THREE.ShaderChunk.shadowmap_pars_fragment += GLSL;
   THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin
-    .replace(CALL, 'sunShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize,')
-    .replace(
-      TAIL,
+    .split(CALL) // (v25-fluss: every place – the sun stands there twice, core/head.js)
+    .join('sunShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize,')
+    .split(TAIL)
+    .join(
       TAIL +
-        ' directLight.color *= sunLand( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ] ); directLight.color *= csmDbg;'
+        ' if ( directLight.visible ) directLight.color *= sunLand( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ] ); directLight.color *= csmDbg;'
     );
   for (const k of ['lambert', 'phong', 'standard', 'physical', 'toon']) {
     const L = THREE.ShaderLib[k];

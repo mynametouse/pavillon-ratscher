@@ -190,6 +190,7 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
   RE_Direct_Physical( l, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
   reflectedLight.directDiffuse += saturate( - dot( geometryNormal, l.direction ) ) * l.color * BRDF_Lambert( stDurch );
 }
+#define PAV_DURCH
 #undef RE_Direct
 #define RE_Direct RE_Direct_Staude
 `;
@@ -241,7 +242,12 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
   vec4 stN = texture2D( normalMap, vNormalMapUv );
   stAO = uKarte > 0.5 ? stN.a : vFa.a; stGl = uKarte > 0.5 ? 0.3 : stN.a * min( 1.0, abs( vZu.z ) );
   diffuseColor.rgb *= vFa.rgb;
-  stDurch = pow( diffuseColor.rgb, vec3( 0.82 ) ) * vec3( 0.95, 1.05, 0.5 ) * stN.b * ( uKarte > 0.5 ? 0.6 : 0.75 * min( 1.0, abs( vZu.w ) > 1.5 ? vZu.w - 2.0 : abs( vZu.w ) ) );`
+  stDurch = pow( diffuseColor.rgb, vec3( 0.82 ) ) * vec3( 0.95, 1.05, 0.5 ) * stN.b * ( uKarte > 0.5 ? 0.6 : 0.75 * min( 1.0, abs( vZu.w ) > 1.5 ? vZu.w - 2.0 : abs( vZu.w ) ) );
+  #ifdef STIM_SCHNEE
+  // v25-blick: under snow (render/stimmung.js) what stays green is frozen: dull, and no light comes through it – sedges shone out of the snow in the green of May
+  float stGr = STIM_SCHNEE * clamp( 5.0 * ( diffuseColor.g - max( diffuseColor.r, diffuseColor.b ) ) / ( diffuseColor.g + 0.001 ), 0.0, 1.0 );
+  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) * vec3( 0.98, 1.0, 0.72 ), 0.45 * stGr ) * ( 1.0 - 0.3 * stGr ); stDurch *= 1.0 - 0.85 * STIM_SCHNEE;
+  #endif`
           )
           // small in the distance the pictures' cover thins out: it is kept
           .replace(

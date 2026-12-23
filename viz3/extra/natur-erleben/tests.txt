@@ -1,7 +1,6 @@
-# natur-erleben: a day in the garden – the walk in which it shows itself, coming down into it, the light one plans by, the sound, the hours, nobody gets stuck
-# (natur_erleben); the hours and seasons of the planner (garten_sonne), the sound of the garden (natur_klang)
+# natur-erleben: a day in the garden – the walk in which it shows itself and the film of it, coming down into it, the light one plans by, the sound, the hours,
+# nobody gets stuck (natur_erleben); the views it hangs on (garten_ansicht_gg)
 natur_erleben:rundgang
-natur_erleben:wechsel,licht,weg
-natur_erleben:ton,tag,heute
-garten_sonne
-natur_klang
+natur_erleben:mehr,weg
+natur_erleben:film,wechsel,heute
+garten_ansicht_gg

@@ -13,7 +13,8 @@ Ein Eingang: **Werkzeuge → „Pflege“**. Ein Fenster an der Stelle der Bibli
 - **Weniger Arbeit:** unter jeder Arbeit zwei bis vier Wege, zuerst „Natur macht mit“ (Wiese statt Rasen, seltener mähen, Ziegen, dichte Mischung, Hecke wachsen lassen), dann „kluge
   Kleinigkeit“ (Mähkante, Mulch, einmal tief gießen, Laub unter die Sträucher, Laubgitter, Fensteröffner), dann „Automatik“ (Mähroboter, Tropfrohr mit Uhr und die Geräte von
   `roboter`). Jeder mit gesparten Stunden, Preis, Strom, Wasser und Voraussetzung. „Einbauen“ stellt es an einen passenden Platz in den Entwurf, „Zurücknehmen“ macht es rückgängig,
-  beides ein Schritt von „Rückgängig“. Ein Gerät bekommt seine Leitung im selben Schritt. Die Kamera geht dorthin, wo sich etwas geändert hat, neu Gepflanztes wächst in zwei Sekunden ein.
+  beides ein Schritt von „Rückgängig“. Ein Gerät bekommt seine Leitung im selben Schritt. Die Kamera geht dorthin, wo sich etwas geändert hat: Sie steht dabei im Garten, mit freier Sicht
+  (`blickAuf` in `gg_pflege.js`: 80 Standpunkte, gezählt werden freie Linien zu Punkten auf der ganzen Fläche). Neu Gepflanztes wächst in zwei Sekunden ein.
 - **Unsere Zeit:** ein Regler von einer halben bis acht Stunden in der Woche. Darunter die günstigste Auswahl, die dafür reicht, oder ehrlich, wie weit man kommt. „Alles übernehmen“
   baut sie in einem Schritt. Reicht die Zeit schon, steht dort nach Jahreszeiten, was noch zu tun ist, was man schon übernommen hat (mit „Zurücknehmen“) und der Weg weiter zu „Urlaub“.
 - **Urlaub:** zwei bis sechs Wochen weg, Monat wählbar, übliches Wetter oder heiß und trocken. Zwei Karten nebeneinander, ohne und mit den Helfern des Entwurfs; darunter eine kurze
@@ -45,7 +46,8 @@ Speicher: `pav-pflege-v1` (`gewohnt`: was man sich vorgenommen hat, `ziel`: Stun
 
 ## Kosten
 
-Vor dem ersten Öffnen nichts. Beim Öffnen rund 3 ms Rechnung; das Raster und die Suche nach Wegen laufen in Häppchen, damit das Bild nicht stockt. Das Bild der Urlaubsprobe nutzt die
+Vor dem ersten Öffnen nichts. Danach je Änderung am Entwurf eine Rechnung, 160 ms nachdem Ruhe ist: der Garten von heute 3 ms, ein fertiger Garten mit 60 Dingen 0,1 s (Prüfrechner ohne
+Grafikkarte). Das Raster beim ersten Öffnen, die Suche nach Wegen und die Auswahl für „Unsere Zeit“ laufen in Häppchen, das längste rund 70 ms. Einen Urlaubstag zu zeigen kostet 0,1 ms. Das Bild der Urlaubsprobe nutzt die
 vorhandenen Programme der Halme und Pflanzen (Kopien der Stoffe mit gleichem Programm), nichts wird neu übersetzt; die Höhe des Rasens ist eine Zahl in der Tafel der Halme
 (`BWHALM.U.tBwK`, Zeile 18), sie wächst Tag für Tag. Der Strom wird nur für den gezeigten Monat gerechnet (rund 20 ms statt bis zu 1,8 s für das ganze Jahr).
 
@@ -61,14 +63,14 @@ vorhandenen Programme der Halme und Pflanzen (Kopien der Stoffe mit gleichem Pro
 ## Tests
 
 - Ohne Browser: `viz3/test/unit/natur_pflege.test.mjs`, `natur_pflege_wege.test.mjs`, `natur_pflege_urlaub.test.mjs`.
-- Im Browser: `viz3/test/natur_pflege.py`, Teile `arbeit` und `urlaub`, bei 1280 × 631, Bauphase 0.
+- Im Browser: `viz3/test/natur_pflege.py`, Teile `arbeit` und `urlaub`, bei 1280 × 631, Bauphase 0. Lauf 51280145257 (95281288): 19/19 und 22/22, smoke grün, kein neues Zeichenprogramm.
 
 ## Noch offen
 
 - Welken sieht man an den Beeten des Entwurfs, nicht im heutigen Gewächshaus.
-- Zeit für Tiere und für Geräte von `roboter` hängt an deren Zeilen in `pf_geraete.js`.
+- Zeit für Tiere und für Geräte von `roboter` hängt an deren Zeilen in `pf_geraete.js`; die Hühner stehen in der Urlaubsprobe mit einem eigenen Satz (eine Woche halten sie durch).
 
 ## Für den Lead
 
-- Fremde Dateien, alle mit `v25-pflege` markiert: `modules.txt`, `shell/parts.txt`, `gg/gg_ordnung.js` (Zeile im Fenster „Werkzeuge“), `gg/gg_ansicht.js` (Fenster zählt beim Rahmen der Ansicht mit; ein freier Ort darf eigenen Abstand und eigene Höhe haben).
+- Fremde Dateien, alle mit `v25-pflege` markiert: `modules.txt`, `shell/parts.txt`, `gg/gg_ordnung.js` (Zeile im Fenster „Werkzeuge“), `gg/gg_ansicht.js` (Fenster zählt beim Rahmen der Ansicht mit; ein freier Ort darf eine fertige Kamera mitbringen), `gbau/gb_regeln.js` (Tropfrohr im Beet ist keine Überschneidung und am Bach kein Bauwerk).
 - Das Fenster meldet sich mit `GG.melde` an (`menue`); fehlt das im Stand, hat es ein eigenes Esc.
