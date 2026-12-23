@@ -137,6 +137,60 @@ test('a shrub of today makes room for walls and paving, not for a meadow or a ca
   assert.match(H.grund, /Oktober bis Ende Februar/);
   assert.match(R.hinweis([{ kind: 'bushD' }], 'Sauna').text, /weicht ein Strauch von heute \(Hundsrose\)/);
 });
+test('a footing or a tree over a cable is said, a cable that ends in the house is not', async () => {
+  const { GBSPATEN } = await import('../../src/gbau/gb_spaten_rein.js'),
+    r = (x0, x1, y0, y1) => [
+      [x0, y0],
+      [x1, y0],
+      [x1, y1],
+      [x0, y1],
+    ],
+    kabel = (von, nach) => ({
+      id: 9,
+      typ: 'leitung',
+      x: 0,
+      y: 0,
+      az: 90,
+      o: {
+        netz: 'ac230',
+        weg: 'erde',
+        tief: 0.6,
+        von,
+        nach,
+        f: {
+          p: [
+            [-5, 0, 1],
+            [8, 0, 1],
+          ],
+          b: 0.1,
+        },
+      },
+    }),
+    haus = { id: 1, typ: 'laube', name: 'Laube', P: r(-2, 1, -1, 1) },
+    zaun = { id: 2, typ: 'zaun-frei', name: 'Zaun', P: r(3, 3.1, -4, 4) },
+    k = (items, plants) =>
+      GBSPATEN.pruefe([kabel([7, 'a'], [8, 'a']), ...items], plants).map(w => w.lvl + ' ' + w.text);
+  assert.deepEqual(k([haus]), ['warn Unter „Laube“ läuft das Stromkabel, 3 m lang.']);
+  assert.deepEqual(k([zaun]), ['hint Unter „Zaun“ kreuzt das Stromkabel, 60 cm tief.']);
+  assert.deepEqual(GBSPATEN.pruefe([kabel([1, 'a'], [8, 'a']), haus]), []);
+  assert.deepEqual(k([{ ...haus, P: r(-2, 1, 2, 4) }]), []);
+  assert.deepEqual(k([], [{ x: 2, y: 1.1, r: 2, tree: true, name: 'Quitte' }]), [
+    'hint Quitte steht 1,1 m neben dem Stromkabel.',
+  ]);
+  assert.deepEqual(k([], [{ x: 2, y: 0.1, r: 2, tree: true, name: 'Quitte' }]), [
+    'warn Quitte steht genau auf dem Stromkabel.',
+  ]);
+  assert.deepEqual(
+    k(
+      [],
+      [
+        { x: 2, y: 2.6, r: 2, tree: true, name: 'Quitte' },
+        { x: 2, y: 0, r: 0.2, tree: false, name: 'Salbei' },
+      ]
+    ),
+    []
+  );
+});
 test('every saddle roof with gutters leads its water down on both sides, and the lists know it', () => {
   for (const typ of ['laube', 'blockhaus', 'gewaechshaus', 'orangerie', 'sitzpavillon']) {
     const B = m.GBBAU.build(typ, {}),
