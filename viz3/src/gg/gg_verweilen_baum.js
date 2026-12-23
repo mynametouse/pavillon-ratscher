@@ -15,7 +15,7 @@ import { GGMATTE } from './gg_verweilen_matte.js';
 export const GGVBAUM = (() => {
   const V = GGVREIN,
     K = GGKOERPER,
-    S = { haengt: 0, gerechnet: 0 };
+    S = { haengt: 0, gerechnet: 0, rinde: 0 };
   const _m = new THREE.Matrix4(),
     _v = new THREE.Vector3();
   // the trees of today that can bear one: { x, y, r: the trunk at the height of a chest (garden/trees.js) }
@@ -23,6 +23,84 @@ export const GGVBAUM = (() => {
     (GPLAN.site().trees || [])
       .filter(t => (t[3] || 0) > 3)
       .map(t => ({ x: t[0], y: t[1], r: Math.min(0.28, 0.06 + t[3] * 0.012) * 0.9 }));
+  // The bark itself: no trunk is a straight post – it leans, forks, is thicker on one side. A few rays from the hook at the tree's own net (garden/trees.js
+  // BAUMREG: which instance draws which tree of today), the first that meets wood wins.
+  const RC = new THREE.Raycaster(),
+    HOLZ = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), // (never drawn: rays meet both sides of the bark)
+    _a = new THREE.Vector3(),
+    _b = new THREE.Vector3(),
+    _d = new THREE.Vector3();
+  function netze(x, y) {
+    const L = [];
+    for (const reg of (window.BAUMREG || new Map()).values())
+      for (const [im, i] of reg.inst) {
+        if (!im || !im.getMatrixAt || !im.geometry || (im.material && im.material.alphaTest > 0)) continue;
+        im.getMatrixAt(i, _m);
+        if (Math.abs(_m.elements[12] - x) + Math.abs(_m.elements[14] + y) > 0.6) continue;
+        const M = new THREE.Mesh(im.geometry, HOLZ);
+        M.matrixAutoUpdate = false;
+        M.matrixWorld.copy(im.matrixWorld).multiply(_m);
+        L.push(M);
+      }
+    return L;
+  }
+  function rinde(g, e, s) {
+    const t = _v.set(e.m[0], 0, -e.m[1]).applyMatrix4(g.matrixWorld),
+      M = netze(t.x, -t.z);
+    if (!M.length) return e;
+    _a.set(s * V.HAKEN.x, V.HAKEN.z, 0).applyMatrix4(g.matrixWorld);
+    for (const [quer, hoch] of [
+      [0, 0],
+      [0, -0.2],
+      [0.12, 0],
+      [-0.12, 0],
+      [0.12, -0.25],
+      [-0.12, -0.25],
+      [0.25, -0.1],
+      [-0.25, -0.1],
+      [0, 0.25],
+      [0.38, -0.2],
+      [-0.38, -0.2],
+    ]) {
+      _b.set(e.m[0], e.p[2] + hoch, -e.m[1] - quer).applyMatrix4(g.matrixWorld);
+      const l = _d.copy(_b).sub(_a).length();
+      RC.set(_a, _d.multiplyScalar(1 / l));
+      RC.near = 0.2;
+      RC.far = l + 0.6;
+      const H = RC.intersectObjects(M, false);
+      if (!H.length) continue;
+      // round the trunk at this height, twice: its middle and its thickness where the strap goes
+      const c = H[0].point.clone().addScaledVector(RC.ray.direction, 0.08);
+      let r = 0.1;
+      for (let n = 0; n < 2; n++) {
+        const P = [];
+        for (let i = 0; i < 12; i++) {
+          const w = (i / 12) * 2 * Math.PI;
+          _d.set(Math.cos(w), 0, Math.sin(w));
+          RC.set(_b.copy(c).addScaledVector(_d, 0.55), _d.clone().negate());
+          RC.near = 0;
+          RC.far = 0.55;
+          const h = RC.intersectObjects(M, false)[0];
+          if (h) P.push(h.point);
+        }
+        if (P.length < 6) break;
+        const y = c.y;
+        c.set(0, 0, 0);
+        for (const p of P) c.addScaledVector(p, 1 / P.length);
+        c.y = y;
+        r = P.reduce((q, p) => q + Math.hypot(p.x - c.x, p.z - c.z), 0) / P.length;
+      }
+      r = Math.max(0.05, Math.min(0.34, r));
+      // the rope meets it on the hook's side
+      const p = c.clone().add(_d.set(_a.x - c.x, 0, _a.z - c.z).setLength(r)),
+        inv = _m.copy(g.matrixWorld).invert();
+      p.applyMatrix4(inv);
+      c.applyMatrix4(inv);
+      S.rinde++;
+      return { p: [p.x, -p.z, p.y], m: [c.x, -c.z], r };
+    }
+    return e;
+  }
   // a rope from the hook to the bark, two turns of it round itself at the hook; hangs through a hand's breadth on three metres
   function seil(e, s) {
     const a = [s * V.HAKEN.x, 0, V.HAKEN.z],
@@ -89,6 +167,7 @@ export const GGVBAUM = (() => {
       if (m.geometry.boundingBox.min.y + m.position.y <= 0.2) m.visible = !Z;
     }
     if (Z) {
+      Z = [rinde(g, Z[0], -1), rinde(g, Z[1], 1)];
       const netz = K.zusammen([...seil(Z[0], -1), ...seil(Z[1], 1)]),
         mach = (n, bleibt) => {
           const m = new THREE.Mesh(GGMATTE.KIT.geo(n), GGMATTE.KIT.stoffBunt());
