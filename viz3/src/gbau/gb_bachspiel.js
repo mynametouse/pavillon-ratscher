@@ -5,7 +5,7 @@
 import { GBFORM } from './gb_form.js';
 import { GBUFER } from './gb_bachufer.js';
 export const BACHSPIEL = h => {
-  const { familie, frei, flach, schaum, windlicht, ast, rohr, FREI, steinWahl, abendWahl } = h,
+  const { familie, frei, flach, schaum, flocke, windlicht, ast, rohr, FREI, steinWahl, abendWahl } = h,
     { rnd } = GBFORM,
     { mix } = GBUFER,
     U = GBUFER,
@@ -120,22 +120,10 @@ export const BACHSPIEL = h => {
         'schaum',
         1.05,
       ]);
-    // (a flake lies flat round its middle, turned any way)
-    const flocke = (x, y, w, l, b, f, i) =>
-      F.push([
-        x - (Math.cos(w) * l) / 2,
-        y - (Math.sin(w) * l) / 2,
-        0.007 + (i % 5) * 0.0015,
-        w,
-        PI / 2,
-        l,
-        b,
-        'schaum',
-        f,
-      ]);
     // froth where it falls in, one flake over the other; farther down single ones, smaller and greyer
     for (let i = 0; i < 10; i++)
       flocke(
+        F,
         bogen(0) - 0.17 - 0.24 * Math.pow(rnd(i, k + 20), 1.3),
         (rnd(i, k + 21) - 0.5) * 0.46,
         rnd(i, k + 22) * 6.28,
@@ -147,6 +135,7 @@ export const BACHSPIEL = h => {
     for (let i = 0; i < 11; i++) {
       const t = (i + 0.6 * rnd(i, k + 25)) / 11;
       flocke(
+        F,
         bogen(0) - 0.42 - t * Math.max(0.2, hw + xs - 0.6),
         (rnd(i, k + 5) - 0.5) * mix(0.5, 0.86, t),
         PI + (rnd(i, k + 6) - 0.5) * 2.2,
@@ -300,8 +289,8 @@ export const BACHSPIEL = h => {
       S.push([x, Z.y(a), r]);
     }
     const F = [];
-    schaum(F, -0.12, 0, 0.13, k);
-    schaum(F, -0.36, 0.04, 0.16, k + 1);
+    schaum(F, -0.1, 0.03, 0.13, k);
+    schaum(F, -0.3, -0.03, 0.17, k + 1);
     Z.teil('u_gruen', 'karten', [0, 0, 0], 0.4, { L: F, wasser: true });
     const kl = [];
     for (let i = 0; i < 40; i++) {
@@ -758,7 +747,7 @@ export const BACHSPIEL = h => {
         },
       ],
       bau: rad,
-      ufer: { quer: true, rand: 0.6, karte: [-1.45, 0.95, 0.02, 1.5, -0.1, -0.46, 44, 1] },
+      ufer: { quer: true, rand: 0.6, karte: [-1.45, 0.95, 0.12, 1.5, -0.1, -0.46, 44, 1] },
       rat: (B, quelle) => [
         [
           'tipp',
