@@ -135,7 +135,14 @@ export const GGORD = (() => {
       werkstatt: 'Werkstatt',
       fertigung: 'Fertigung',
     },
-    heute: { gebaeude: 'Gebäude' },
+    // (v27: the trees first – that is what mostly is not right yet)
+    heute: {
+      baeume: 'Bäume von heute',
+      gebaeude: 'Gebäude',
+      kleines: 'Kleines von heute',
+      nachbarn: 'Nachbarn',
+      richtig: 'Richtiggestellt',
+    },
   };
   // the names groups had before (links, „Was ist neu?“, tests) → where their things stand now; a shelf's own first
   const FRUEHER = {
@@ -157,6 +164,7 @@ export const GGORD = (() => {
     'dinge/Kissen und Betten': 'Betten und Stoffe',
     'dinge/Regale und Kisten': 'Regale und Werkzeug',
     'dinge/Werkzeug': 'Regale und Werkzeug',
+    'heute/Hier steht ein Baum': 'Bäume von heute',
   };
   const gruppe = (f, name) => FRUEHER[f + '/' + name] || name || '';
   // a group with fewer cards than this in what is shown (things for outside, or for inside) joins another
@@ -261,7 +269,13 @@ export const GGORD = (() => {
     if (r === 'ideen') return { fach: 'gaerten', gruppe: e.gruppe || '', rang: 0 };
     if (r === 'ecken') return { fach: 'ecken', gruppe: e.gruppe || 'Fertige Ecken', rang: /^v:/.test(id) ? 95 : 0 };
     if (r === 'selbst') return { fach: 'bauten', gruppe: GRUPPE.bauten.selbst, rang: 50 };
-    if (r === 'bestand') return { fach: 'heute', gruppe: e.gruppe || GRUPPE.heute.gebaeude, rang: e.gruppe ? 1 : 0 };
+    if (r === 'bestand') {
+      const f = GGFAM.von(e);
+      if (f) return stelle(f.platz);
+      const n = gruppe('heute', e.gruppe) || GRUPPE.heute.gebaeude,
+        i = Object.values(GRUPPE.heute).indexOf(n);
+      return { fach: 'heute', gruppe: n, rang: i < 0 ? 90 : i };
+    }
     if (r === 'pflanzen') {
       const f = GGFAM.von(e);
       return stelle(

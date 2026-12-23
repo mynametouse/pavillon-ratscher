@@ -1494,6 +1494,7 @@ export const GGBEST = (() => {
     zeigeHinweis();
   });
   return {
+    hand: { nimm: start, lauf, ende, art: armB }, // v27-menue: only trees on the photo – every crown is taken with these (gg/gg_luftbild.js KRONEN)
     S,
     get zieht() {
       return S.zieht;
