@@ -6,7 +6,8 @@
 //   · or click by click: every click a point, double click or Eingabe ends, Rücktaste takes the last one back, Esc gives up. (A click and then a stroke: both.)
 //   · afterwards, while it is chosen: its points are handles. Drag one; drag the small dot between two of them (or the line itself): a new point;
 //     Entf takes the chosen one out; Alt + click makes a corner sharp or round; the two squares at the band change its width.
-//   · a way that begins or ends on another one takes hold of its middle and widens there (o.muend); Alt: nothing catches.
+//   · a way that begins or ends on another one takes hold of its middle and widens there (o.muend); one that ends near a door leads straight up to it
+//     and gets a broad step there (o.tuer); Alt: nothing catches.
 // For other modules:
 //   GGZEICHNEN.starte(typ, o, { b, karte })   arms the type with these options (o.belag, o.rand, …; b: its width in metres) → true
 //   GGZEICHNEN.fuer(id)            the free form of a planned thing: { it, T, f, zu, b, lang, punkte: [[x, y, s?] …] in site metres }, or null
@@ -15,13 +16,15 @@
 //   GGZEICHNEN.ruhiger(id) · .geschwungener(id)
 //   GGZEICHNEN.fuehrt              true while the tool has the pointer (a free type is armed, a stroke or a point is under way)
 //   GGZEICHNEN.eben                a press was its own less than 0.7 s ago (gg/gg_ansicht.js: the double click that ended a line does not walk there)
+//   GGZEICHNEN.tueren              the doors a way may lead up to
 //   GGZEICHNEN.faengt(e)           will this press be its own (gg/gg_griff.js asks before it takes a thing)
 //   GGZEICHNEN.S                   its state (tests)
 // What is drawn over the picture is one group in the layer of gg/gg_geist.js, written only when the pointer or the camera moved; while a stroke is under way
 // the scene is not drawn anew at all – that is why the line sticks to the pointer also on a slow machine.
 import * as THREE from 'three';
-import { cam, COARSE, stage } from '../core/head.js';
+import { BASE, cam, COARSE, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
+import { LAGE } from '../core/gartenrahmen.js';
 import { markDirty, whenLoaded } from '../core/assets.js';
 import { P } from '../game/walkable.js';
 import { applyCam, topWelt } from '../game/camera.js';
@@ -52,6 +55,7 @@ export const GGZEICHNEN = (() => {
     strich: null, // under way: { p: points set, roh: the stroke of the hand, zieht, fang0, fang1, t, x, y }
     druck: null, // the button is down: { x, y, t, gp }
     nahm: -1e9, // when it last took a press
+    nach: null, // the band that fades after a line was finished
     maus: { x: 0, y: 0, auf: false, alt: false, gp: null },
     zug: null, // a handle held: { id, wie, i, p, b, p0, b0, los, … }
     wahl: null, // the point chosen: { id, i }
@@ -189,12 +193,50 @@ export const GGZEICHNEN = (() => {
         .filter(Boolean);
     return NACHB.filter(d => d.id !== ohne && d.gruppe === T.gruppe);
   }
+  // the doors a way may lead up to: those of the buildings of today (gg/gg_ideen.js finds them, in the garden's drawing) and of the planned ones
+  let TUER = null;
+  function tueren(typ) {
+    if (typ !== 'weg-frei') return [];
+    if (TUER) return TUER;
+    TUER = [];
+    const dazu = (id, p, a) => {
+      const l = Math.hypot(a[0] - p[0], a[1] - p[1]) || 1;
+      TUER.push({ id, p, v: [(a[0] - p[0]) / l, (a[1] - p[1]) / l] });
+    };
+    try {
+      const q = window.GBIDEEN && GBIDEEN.quelle ? GBIDEEN.quelle().site : null,
+        H = window.GPLAN && GPLAN.site ? GPLAN.site().buildings : [];
+      for (const d of (q && q.doors) || []) {
+        const a = LAGE.nach(d.ax, d.ay);
+        let p = LAGE.nach(d.x, d.y);
+        for (const b of H) if (Math.hypot(p[0] - b.foot[0][0], p[1] - b.foot[0][1]) < 14) p = Z.vorWand(a, p, b.foot);
+        dazu('heute:' + d.key, p, a);
+      }
+    } catch (e) {
+      fehler(e);
+    }
+    for (const it of GBAU.state.items) {
+      const B = GBAU.built(it),
+        f = B && B.foot;
+      if (!f || !f.door || !f.hy) continue;
+      const r = GB3D.rotOf(it),
+        m = (f.door[0] + f.door[1]) / 2,
+        y = f.hy + (f.ver || 0);
+      dazu(it.id, GB3D.toSite(r, m, y), GB3D.toSite(r, m, y + 1));
+    }
+    return TUER;
+  }
   function fange(q, typ, ohne, frei) {
     if (frei || !q) return null;
-    return Z.magnet(q, nachbarn(typ, ohne), clamp(mpp(q) * 12, 0.12, 0.8));
+    return (
+      Z.tuer(q, tueren(typ), clamp(mpp(q) * 14, 0.3, 0.8)) ||
+      Z.magnet(q, nachbarn(typ, ohne), clamp(mpp(q) * 12, 0.12, 0.8))
+    );
   }
-  // where an end took hold of the middle of another way it widens: 'ohne' | 'anfang' | 'ende' | 'beide'
-  const muend = (a, e) => (a && !a.ende ? (e && !e.ende ? 'beide' : 'anfang') : e && !e.ende ? 'ende' : 'ohne');
+  const beide = (a, e) => (a ? (e ? 'beide' : 'anfang') : e ? 'ende' : 'ohne');
+  // where an end took hold of the middle of another way it widens: 'ohne' | 'anfang' | 'ende' | 'beide'; before a door lies a broad step
+  const muend = (a, e) => beide(a && !a.ende && !a.tuer, e && !e.ende && !e.tuer),
+    anTuer = (a, e) => beide(a && a.tuer, e && e.tuer);
 
   // ---------------- arming ----------------
   function starte(typ, o = {}, x = {}) {
@@ -210,7 +252,7 @@ export const GGZEICHNEN = (() => {
   }
   function bereit(typ) {
     const T = freiTyp(typ);
-    S.strich = S.druck = null;
+    S.strich = S.druck = TUER = null;
     if (!T) {
       if (S.typ) {
         S.typ = null;
@@ -293,10 +335,18 @@ export const GGZEICHNEN = (() => {
       return false;
     }
     const o = Object.assign({}, S.o),
-      m = muend(T.fang0, T.fang1);
+      m = muend(T.fang0, T.fang1),
+      d = anTuer(T.fang0, T.fang1);
     delete o.muend;
+    delete o.tuer;
     if (!zu && m !== 'ohne') o.muend = m;
+    if (!zu && d !== 'ohne') {
+      o.tuer = d;
+      if (T.fang1 && T.fang1.tuer) T.p = Z.zurTuer(T.p, 1, T.fang1.tuer);
+      if (T.fang0 && T.fang0.tuer) T.p = Z.zurTuer(T.p, 0, T.fang0.tuer);
+    }
     S.strich = S.druck = null;
+    nachklang();
     const t0 = performance.now(),
       id = neu(typ, T.p, o, { b: S.b });
     S.ms = Math.round(performance.now() - t0);
@@ -457,6 +507,7 @@ export const GGZEICHNEN = (() => {
     it.x = r.x;
     it.y = r.y;
     it.o = Object.assign({}, g.war.o, r.o);
+    GBWEG.leicht = g.id;
     GB3D.sync(GBAU.state.items);
     g.t = performance.now();
     g.dauer = g.t - now;
@@ -466,6 +517,11 @@ export const GGZEICHNEN = (() => {
     const g = S.zug;
     S.zug = null;
     if (!g) return;
+    // (with everything on it again: what was built light in between is not kept)
+    if (GBWEG.leicht) {
+      GBWEG.leicht = 0;
+      GBAU.ui.built.delete(g.id);
+    }
     const it = item(g.id);
     if (!it) return;
     // (as it was, then in one step as it shall be)
@@ -489,14 +545,26 @@ export const GGZEICHNEN = (() => {
         const F = fuer(g.id),
           alt = F.o.muend || 'ohne',
           n = g.p.length,
-          an = g.fangI === 0 ? !!(g.fang && !g.fang.ende) : alt === 'anfang' || alt === 'beide',
-          en = g.fangI === n - 1 ? !!(g.fang && !g.fang.ende) : alt === 'ende' || alt === 'beide',
-          m = an ? (en ? 'beide' : 'anfang') : en ? 'ende' : 'ohne';
+          an = g.fangI === 0 ? !!(g.fang && !g.fang.ende && !g.fang.tuer) : alt === 'anfang' || alt === 'beide',
+          en = g.fangI === n - 1 ? !!(g.fang && !g.fang.ende && !g.fang.tuer) : alt === 'ende' || alt === 'beide',
+          m = beide(an, en),
+          altT = F.o.tuer || 'ohne',
+          t = beide(
+            g.fangI === 0 ? g.fang && g.fang.tuer : altT === 'anfang' || altT === 'beide',
+            g.fangI === n - 1 ? g.fang && g.fang.tuer : altT === 'ende' || altT === 'beide'
+          );
         if (m !== alt && (F.T.wahl || []).some(w => w.k === 'muend')) x.o = { muend: m };
+        if (t !== altT && (F.T.wahl || []).some(w => w.k === 'tuer')) x.o = Object.assign(x.o || {}, { tuer: t });
+        if (g.fang && g.fang.tuer) {
+          const hinten = g.fangI > 0;
+          g.p = Z.zurTuer(g.p, hinten ? 1 : 0, g.fang.tuer);
+          g.i = hinten ? g.p.length - 1 : 0;
+        }
       }
       S.wahl = g.wie === 'punkt' ? { id: g.id, i: g.i } : null;
       setze(g.id, g.p, x);
     }
+    if (g.los) GB3D.sync(GBAU.state.items); // (nothing changed in the end: what was built light is completed)
     neuBild();
   }
   // the chosen point: { F, i } or null
@@ -764,13 +832,15 @@ export const GGZEICHNEN = (() => {
   let D = null,
     baldT = 0;
   const NS = 'http://www.w3.org/2000/svg',
-    KL = ['band', 'steine', 'mitte', 'zart', 'mid', 'breit', 'pkt', 'wahl', 'neu', 'fang'];
+    KL = ['band', 'korn', 'fugen', 'steine', 'mitte', 'zart', 'mid', 'breit', 'pkt', 'wahl', 'neu', 'fang'];
   function ebene() {
     const seite = GGGEIST.seite();
     if (D && D.g.isConnected) return D;
     const g = document.createElementNS(NS, 'g');
     g.setAttribute('data-g', 'zeichnen');
-    g.innerHTML = KL.map(k => `<path class="gg-zei-${k}"/>`).join('');
+    g.innerHTML =
+      KL.map(k => `<path class="gg-zei-${k}"/>`).join('') +
+      '<defs><pattern id="ggzeikorn" patternUnits="userSpaceOnUse" width="1" height="1"><image width="1" height="1" preserveAspectRatio="none"/></pattern></defs>';
     seite.svg.appendChild(g);
     const el = document.createElement('div');
     el.className = 'gg-zei-schild';
@@ -778,7 +848,54 @@ export const GGZEICHNEN = (() => {
     seite.root.appendChild(el);
     D = { g, el, last: {} };
     KL.forEach((k, i) => (D[k] = g.children[i]));
+    D.muster = g.querySelector('pattern');
+    D.bild = g.querySelector('image');
+    D.korn.style.fill = 'url(#ggzeikorn)';
     return D;
+  }
+  // what is being drawn already shows what it is made of: the photo of its grain, as large and as turned as it will lie there (exact in the plan, in the
+  // Vogelblick as it is at the middle of the line)  [picture, metres it covers]
+  const KORN = {
+    kies: ['natur/kies_col.webp', 1.1],
+    splitt: ['natur/splitt_col.webp', 1],
+    mulch: ['natur/mulch_col.webp', 1.2],
+    'beet-frei': ['natur/mulch_col.webp', 1.2],
+  };
+  function korn(Bd, art, c) {
+    const K = KORN[art],
+      o = K && pix(Bd, c),
+      x = o && pix(Bd, [c[0] + 1, c[1]]),
+      y = o && pix(Bd, [c[0], c[1] + 1]);
+    if (!x || !y) return false;
+    const e = [x[0] - o[0], x[1] - o[1]],
+      n = [y[0] - o[0], y[1] - o[1]],
+      m = [e[0], e[1], -n[0], -n[1], o[0] - c[0] * e[0] - c[1] * n[0], o[1] - c[0] * e[1] - c[1] * n[1]]
+        .map(v => v.toFixed(3))
+        .join(' ');
+    // (a picture smaller than a fingernail is only flicker)
+    if (Math.hypot(...e) * K[1] < 9) return false;
+    if (D.last.muster !== m + art) {
+      D.last.muster = m + art;
+      for (const q of [D.muster, D.bild]) {
+        q.setAttribute('width', K[1]);
+        q.setAttribute('height', K[1]);
+      }
+      if (D.last.bild !== K[0]) D.bild.setAttribute('href', BASE + (D.last.bild = K[0]));
+      D.muster.setAttribute('patternTransform', `matrix(${m})`);
+    }
+    return true;
+  }
+  // let go: the band stays for the blink of an eye until the thing itself is drawn below it, then it fades
+  function nachklang() {
+    if (!D || !D.last.band) return;
+    const g = document.createElementNS(NS, 'g');
+    g.setAttribute('class', 'gg-zei-nach');
+    for (const k of ['band', 'korn', 'fugen', 'steine']) if (D.last[k]) g.appendChild(D[k].cloneNode(false));
+    D.g.after(g);
+    const weg = () => g.remove();
+    S.nach = { g, weg, t: performance.now() };
+    requestAnimationFrame(() => requestAnimationFrame(() => g.classList.add('aus')));
+    setTimeout(weg, 420);
   }
   const put = (k, v) => {
     if (D.last[k] === v) return;
@@ -887,9 +1004,25 @@ export const GGZEICHNEN = (() => {
               .join('');
             W.band = '';
           }
+          if (art === 'bohlen' && T.fl) {
+            // board by board across the line
+            const Q = GBWEG.zug(L);
+            for (let s = 0.151; s < Q.L && s < 90; s += 0.151) {
+              const q = Q.bei(s);
+              W.fugen += linie(
+                Bd,
+                [
+                  [q.p[0] + (q.n[0] * S.b) / 2, q.p[1] + (q.n[1] * S.b) / 2],
+                  [q.p[0] - (q.n[0] * S.b) / 2, q.p[1] - (q.n[1] * S.b) / 2],
+                ],
+                false
+              );
+            }
+          }
           W.mitte = linie(Bd, L, false);
           schild = `${de(GBFORM.laenge(L))} m`;
         }
+        if (W.band && korn(Bd, T.id === 'beet-frei' ? T.id : art, L[L.length >> 1])) W.korn = W.band;
         D.band.style.fill = FUELL[art] || (T.zeichen && T.zeichen.fuell) || '#cfc6b4';
         D.steine.style.fill = FUELL[art] || '#c4b9a6';
       }
@@ -1108,7 +1241,7 @@ export const GGZEICHNEN = (() => {
     if (T || S.typ) bereit(T ? d.typ : null);
   });
   KERN.on('gbau:geaendert', () => {
-    NACHB = null;
+    NACHB = TUER = null;
     if (S.an && !S.zug) bald();
   });
   whenLoaded(folgeModus);
@@ -1319,6 +1452,10 @@ export const GGZEICHNEN = (() => {
     ecke,
     punktWeg,
     griffBei: (x, y) => (applyCam(), griffBei(x, y)),
+    // the doors a way may lead up to: [{ id, p: on the wall's face, v: the way out of it }] in site metres
+    get tueren() {
+      return tueren('weg-frei');
+    },
     // for the tests: where the handles of the chosen form stand on the page
     griffe() {
       applyCam();

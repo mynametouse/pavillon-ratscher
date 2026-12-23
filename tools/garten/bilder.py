@@ -78,6 +78,10 @@ def rezept(e):
         if e['schicht'] in ('strauch', 'kletter'):
             return dict(dreh=0, el=18, fov=30)
         return dict(dreh=0, el=30, fov=30, gruppe=5, frei=True, monat=MONAT.get(e['id'], 0), eng=ENG.get(e['id'], 1))
+    if e.get('typ', e['id']) == 'weg-frei':
+        # natur-wege: a short piece of it (setze) from nearer – one wants to see the grain and the hem of grass, not a stripe in a lawn
+        # (the mown one stands among tall grass: seen along it and from higher up, else the meadow in front hides it)
+        return dict(dreh=80, el=42, fov=32) if e['id'] == 'weg-frei-gras' else dict(dreh=38, el=32, fov=32)
     if e['gruppe'] == 'Hecken und Zäune':
         return dict(dreh=60, el=18, fov=30)       # along their length, at an angle
     if e['id'] == 'wiese':
@@ -257,7 +261,12 @@ window.BT = (() => {
         S.wand.updateMatrixWorld(true);
       }
     } else if (e.art === 'bau') {
-      const id = GBAU.add(e.typ || e.id, x, y, { az, o: e.o || {} });
+      // natur-wege: a mown path shows only in a meadow – the tall one round it belongs to the picture, not to the thing
+      if (e.id === 'weg-frei-gras' && GBKAT.typ('wiese-frei')) GBAU.add('wiese-frei', x, y, { az, o: { wiese: 'hoch', w: 10, d: 7, f: { zu: true, p: GBFORM.rund(10, 7, 3, { wellig: 0.08 }) } } });
+      const T0 = GBKAT.typ(e.typ || e.id), weg = (e.typ || e.id) === 'weg-frei', f0 = weg && ((e.o || {}).f || T0.form()), kurz = weg ? 0.56 : 1;
+      const oB = weg ? Object.assign({}, e.o, { f: { p: f0.p.map(q => [q[0] * kurz, q[1] * kurz]), b: f0.b } }) : e.o || {};
+      if (weg) { const K = GBFORM.kasten(GBFORM.umriss(oB.f)); oB.w = K[1] - K[0]; oB.d = K[3] - K[2]; }
+      const id = GBAU.add(e.typ || e.id, x, y, { az, o: oB });
       if (!id) throw new Error('kein Typ ' + e.id);
       fromBau([id]);
     } else if (e.art === 'vorlage') {

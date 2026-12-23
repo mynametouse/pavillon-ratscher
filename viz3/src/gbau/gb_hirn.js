@@ -676,9 +676,9 @@ export const GBHIRN = (() => {
     } else {
       ringe = puzzle(P, k, { ueber: weich ? 0.03 : -0.01 });
       for (const q of ringe) {
-        const gross = q.r > 0.09,
-          kl = q.r < 0.05,
-          sn = gross ? 12 : kl ? 6 : 8,
+        const gross = q.r > 0.115,
+          kl = q.r < 0.052,
+          sn = gross ? 12 : kl ? 6 : q.r < 0.065 ? 7 : 8,
           c = sec.rund(q.r, q.k + k, sn, 'r', 0.75),
           top = hoch + (gross ? 0.018 : 0.012) + 0.009 * (h2(q.k, k + 6) - 0.5),
           // laid by hand: none quite level

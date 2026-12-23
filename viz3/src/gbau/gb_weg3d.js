@@ -1,28 +1,77 @@
 // ===================== natur-wege 2: what lies on the ground in free forms, drawn (GBWEG3D) =====================
 // The free surfaces of gb_weg.js (K.netz: gravel, chippings, bark, soil laid into an outline; loose stones, blades, edgings) as three.js geometry and
-// material. One program of its own ('wegflur'): the photo of the grain with its height in the alpha channel and its normals, a colour and a cover per point.
-// Where the cover falls – a soft edge – only the highest grains stay: single stones in the lawn instead of a cut or a blurred edge, and without
-// any see-through drawing. Everything loose and every edging is a plain material with colours per point (the program of the animals).
+// material. One program of its own ('wegflur'): the photo of the grain with its height in the alpha channel and its normals, seen at two sizes that take
+// turns (no tiles); each point brings its tone, how trodden it is and its distance from the edge. The rest is drawn per pixel, with a soft noise: the edge
+// frays by hands' breadths, the thinner the cover the higher a grain must stand to be left – single stones on a hem of dark soil and moss, then lawn –, the
+// trodden middle is lighter and firmer, at the sides humus and algae darken what lies deep. Cut out, nothing see-through. Everything loose, bricks and
+// steel are a plain material with colours per point (the program of the animals), wood and stones are photos with a tone per piece.
 // Pictures: extra/natur-wege (CC0, sources in QUELLE.md), 512 px, fetched when the first such surface is built; until then a painted grain.
 //   GBWEG3D.mat(key, holen)       the material of a key 'weg_…' (holen(key): a material of gb_3d.js)
 //   GBWEG3D.netz(p)               a K.netz part as geometry in the group's frame
 //   GBWEG3D.schatten(key)         does it throw a shadow
 //   GBWEG3D.lege(L, e, toSite)    called when a thing is laid on the ground: the picture in site metres, broad tones, damp places
-//   GBWEG3D.treffen(LIVE, toSite, drape)   where ways meet: edgings, blades and loose stones of the one do not stand on the other
+//   GBWEG3D.treffen(LIVE, toSite, drape)   where ways meet each other, a bed or a meadow (see there)
 //   GBWEG3D.bereit                Promise: the pictures asked for so far are there (tests, catalogue pictures)
 import * as THREE from 'three';
 import { BASE } from '../core/head.js';
 import { KERN } from '../core/kern.js';
-import { ANISO, markDirty, patchSV, plain, TXL } from '../core/assets.js';
+import { ANISO, markDirty, patchSV, pbrMat, plain, TXL } from '../core/assets.js';
 import { GBFORM } from './gb_form.js';
+import { GBWEG } from './gb_weg.js';
+import { GBWEGGRUEN } from './gb_weg_gruen.js';
+import { GBGRUEN } from './gb_gruen.js';
+import { GBKARTEN } from './gb_karten.js';
+import { GBLINBILD } from './gb_linie_bild.js';
 export const GBWEG3D = (() => {
   const S = { bilder: 0, fehlt: [], laden: [], lege: 0, treffen: 0 };
+  Object.assign(GBGRUEN.ARTEN, GBWEGGRUEN.ARTEN); // the plants of the ways are built with those of the beds
   // datei: the picture's name, kachel: metres it covers, ton: a factor on its colour, grund: the painted grain until it is there
+  // … saum: the width over which its edge thins out, moos: moss inside too, hell: how light its trodden middle is against its mean tone
   const FLUR = {
-    weg_kies: { datei: 'kies', kachel: 1.1, ton: [1, 1, 1], grund: 0x9b9282, nrm: 1, rauh: 0.95 },
-    weg_splitt: { datei: 'splitt', kachel: 1, ton: [1, 1, 1], grund: 0x86847f, nrm: 1, rauh: 0.95 },
-    weg_mulch: { datei: 'mulch', kachel: 1.2, ton: [1, 1, 1], grund: 0x54402f, nrm: 1.1, rauh: 1 },
-    weg_erde: { datei: 'erde', kachel: 1.4, ton: [1, 1, 1], grund: 0x6b5a45, nrm: 1, rauh: 1 },
+    weg_kies: {
+      datei: 'kies',
+      kachel: 1.1,
+      ton: [0.84, 0.77, 0.67],
+      grund: 0x9b9282,
+      nrm: 1,
+      rauh: 0.95,
+      saum: 0.26,
+      moos: 0,
+      hell: 1.1,
+    },
+    weg_splitt: {
+      datei: 'splitt',
+      kachel: 1,
+      ton: [1, 1, 1],
+      grund: 0x86847f,
+      nrm: 1,
+      rauh: 0.95,
+      saum: 0.2,
+      moos: 0,
+      hell: 1.12,
+    },
+    weg_mulch: {
+      datei: 'mulch',
+      kachel: 1.2,
+      ton: [1, 1, 1],
+      grund: 0x54402f,
+      nrm: 1.1,
+      rauh: 1,
+      saum: 0.24,
+      moos: 0,
+      hell: 1.25,
+    },
+    weg_erde: {
+      datei: 'erde',
+      kachel: 1.4,
+      ton: [1, 1, 1],
+      grund: 0x6b5a45,
+      nrm: 1,
+      rauh: 1,
+      saum: 0.2,
+      moos: 0.75,
+      hell: 1.5,
+    },
   };
   const flach = key => !!FLUR[key];
   const A0 = 0.35; // the alpha of the lowest grain (a picture's colour is lost where its alpha is near nothing)
@@ -104,6 +153,59 @@ export const GBWEG3D = (() => {
       );
   }
   // ---------------- materials ----------------
+  let RAUSCH = null;
+  function rauschen() {
+    if (!RAUSCH) {
+      const B = GBWEG.rauschbild();
+      RAUSCH = new THREE.DataTexture(B.px, B.n, B.n, THREE.RGBAFormat, THREE.UnsignedByteType);
+      RAUSCH.wrapS = RAUSCH.wrapT = THREE.RepeatWrapping;
+      RAUSCH.magFilter = THREE.LinearFilter;
+      RAUSCH.minFilter = THREE.LinearMipmapLinearFilter;
+      RAUSCH.generateMipmaps = true;
+      RAUSCH.needsUpdate = true;
+      RAUSCH.name = 'weg-rauschen';
+    }
+    return RAUSCH;
+  }
+  // wgK: metres a picture covers, width of the thinning edge, moss inside the edge too (soil between slabs), how light the trodden middle gets
+  const KOPF = `uniform sampler2D wgRausch;
+uniform vec4 wgK;
+float wgM = 0.0, wgT2 = 0.0;
+vec2 wgU2 = vec2( 0.0 );
+`,
+    FARBGANG = `{ vec2 wgP = vMapUv * wgK.x;   // metres of the garden
+  vec4 wgN = texture2D( wgRausch, wgP * 0.145 ), wgF = texture2D( wgRausch, wgP * 0.83 );
+  // the same grain turned and larger, in patches: no tiles, here coarser, there finer
+  wgU2 = vec2( - vMapUv.y, vMapUv.x ) * 0.71 + 0.37;
+  vec4 wgA = texture2D( map, vMapUv ), wgB = texture2D( map, wgU2 );
+  wgT2 = smoothstep( 0.42, 0.6, wgN.r + ( wgB.a - wgA.a ) * 0.3 );
+  vec4 wgC = mix( wgA, wgB, wgT2 );
+  float wgH = clamp( ( wgC.a - ${A0.toFixed(2)} ) / ${(1 - A0).toFixed(2)}, 0.0, 1.0 );   // how high the grain stands here
+  float wgHell = vColor.r, wgS = ( vColor.a - 0.5 ) * 1.2;   // metres inside the edge
+  bool wgFest = vColor.a > 0.995;   // it ends at an edging, or it is far from the edge
+  float wgE = wgS + ( wgN.g - 0.5 ) * 0.24 + ( wgF.g - 0.5 ) * 0.12;
+  float wgD = wgFest ? 1.0 : smoothstep( 0.0, wgK.y, wgE );   // the cover, 0 to 1
+  float wgR = wgD * 1.18 + ( wgH - 1.0 ) * 0.66;   // the thinner the cover, the higher a grain must stand to be left
+  float wgMoos = smoothstep( 0.42, 0.66, wgN.a + ( wgF.b - 0.5 ) * 0.25 );
+  vec3 wgErde = mix( vec3( 0.118, 0.09, 0.06 ), vec3( 0.125, 0.16, 0.04 ), wgMoos ) * ( 0.5 + 1.0 * wgF.b );
+  wgM = smoothstep( 0.3, 0.72, vColor.b / max( vColor.r, 0.001 ) + ( wgN.b - 0.5 ) * 0.22 + ( wgF.r - 0.5 ) * 0.3 );
+  if ( wgR < 0.0 ) {
+    // a hem of soil and moss between the last stones and the first blades
+    if ( wgS + ( wgF.r - 0.5 ) * 0.17 + ( wgN.g - 0.5 ) * 0.08 + ( wgF.b - 0.5 ) * 0.07 < 0.035 ) discard;
+    diffuseColor.rgb = wgErde * wgHell;
+  } else {
+    vec3 wgG = wgC.rgb, wgMittel = textureLod( map, vMapUv, 9.0 ).rgb;
+    // dust and fines between the stones of the trodden middle: lighter and flatter
+    wgG = mix( wgG, wgMittel * wgK.w, wgM * ( 0.62 - 0.42 * wgH ) );
+    // at the sides lies humus between them, green in the damp; soil between slabs is mossy everywhere
+    float wgQ = max( wgFest ? 0.0 : 1.0 - smoothstep( 0.05, 0.42, wgE ), wgK.z * wgMoos ) * ( 1.0 - 0.8 * wgH );
+    wgG = mix( wgG, wgErde * 1.25, wgQ * 0.85 );
+    diffuseColor.rgb *= wgG * vec3( vColor.r, vColor.g, vColor.g * vColor.g / max( vColor.r, 0.001 ) ) * mix( 0.6, 1.0, smoothstep( 0.0, 0.2, wgR ) );
+  }
+  diffuseColor.a = 1.0; }`,
+    NORMALE = `vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0, mapN2 = texture2D( normalMap, wgU2 ).xyz * 2.0 - 1.0;
+	mapN = mix( mapN, vec3( mapN2.y, - mapN2.x, mapN2.z ), wgT2 );
+	mapN.xy *= normalScale * ( 1.0 - 0.5 * wgM );`;
   function flur(key) {
     const B = FLUR[key],
       m = new THREE.MeshStandardMaterial({
@@ -121,15 +223,22 @@ export const GBWEG3D = (() => {
     m.polygonOffsetFactor = -2;
     m.polygonOffsetUnits = -4;
     m.name = key;
+    const K = new THREE.Vector4(B.kachel, B.saum, B.moos, B.hell);
     m.onBeforeCompile = sh => {
-      sh.fragmentShader = sh.fragmentShader.replace(
-        '#include <color_fragment>',
-        `{ float wgH = ( diffuseColor.a - ${A0.toFixed(2)} ) / ${(1 - A0).toFixed(2)};   // how high the grain stands here
-         float wgR = vColor.a * 1.18 + ( wgH - 1.0 ) * 0.66;   // the thinner the cover, the higher a grain must stand to be left
-         if ( wgR < 0.0 ) discard;
-         diffuseColor.rgb *= vColor.rgb * mix( 0.62, 1.0, smoothstep( 0.0, 0.2, wgR ) );
-         diffuseColor.a = 1.0; }`
-      );
+      sh.uniforms.wgRausch = { value: rauschen() };
+      sh.uniforms.wgK = { value: K };
+      sh.fragmentShader =
+        KOPF +
+        sh.fragmentShader
+          .replace('#include <map_fragment>', '')
+          .replace('#include <color_fragment>', FARBGANG)
+          .replace(
+            '#include <normal_fragment_maps>',
+            THREE.ShaderChunk.normal_fragment_maps.replace(
+              /vec3 mapN = texture2D\( normalMap, vNormalMapUv \)\.xyz \* 2\.0 - 1\.0;\s*mapN\.xy \*= normalScale;/,
+              NORMALE
+            )
+          );
     };
     m.customProgramCacheKey = () => 'wegflur';
     patchSV(m);
@@ -139,13 +248,24 @@ export const GBWEG3D = (() => {
   let FARBE = null; // everything with colours per point: loose stones, blades, edgings, pegs
   const farbe = () =>
     FARBE || (FARBE = plain({ vertexColors: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.75 }));
+  let HOLZ = null; // edgings and boards of wood: the photo of weathered boards, a tone per piece
+  const holz = () => {
+    if (!HOLZ) {
+      HOLZ = pbrMat('deck', { fallback: 0x6f665a, nrm: 1, rough: 1.2, env: 0.7 });
+      HOLZ.vertexColors = true;
+      HOLZ.name = 'weg_holz';
+    }
+    return HOLZ;
+  };
   function mat(key, holen) {
     if (FLUR[key]) return flur(key);
-    if (/^weg_feld[123]$/.test(key) && holen) return holen('gel_stein' + key.slice(-1));
+    if (key === 'weg_feld') return GBLINBILD.mat('ln_stein'); // field stones: with those of the dry-stone walls, moss in patches
+    if (key === 'weg_holz') return holz();
+    if (/^weg_(feld|platte)[123]$/.test(key) && holen) return holen('gel_stein' + key.slice(-1)); // (feld1 … 3: stones of the beds)
     return farbe();
   }
   // (edgings, slabs and boards stand up; what lies flat or is a few millimetres high throws none one could see)
-  const schatten = key => /^weg_(rand|feld|kante|bohle)/.test(key);
+  const schatten = key => /^weg_(rand|feld|platte|holz)/.test(key);
 
   // ---------------- geometry ----------------
   function netz(p) {
@@ -196,26 +316,7 @@ export const GBWEG3D = (() => {
   }
 
   // ---------------- laid on the ground ----------------
-  const glatt = (a, b, x) => {
-    const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
-    return t * t * (3 - 2 * t);
-  };
-  const h2 = (i, j) => {
-    const v = Math.sin(i * 127.1 + j * 311.7 + 0.137) * 43758.5453;
-    return v - Math.floor(v);
-  };
-  // soft noise over the ground, 0 … 1
-  function rausch(x, y) {
-    const i = Math.floor(x),
-      j = Math.floor(y),
-      u = glatt(0, 1, x - i),
-      v = glatt(0, 1, y - j),
-      a = h2(i, j),
-      b = h2(i + 1, j),
-      c = h2(i, j + 1),
-      d = h2(i + 1, j + 1);
-    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
-  }
+  // the picture in metres of the garden, the tone of the place (gb_weg.js ort)
   function lege(L, e, toSite) {
     if (!FLUR[e.m]) return;
     const uv = e.g.attributes.uv,
@@ -223,25 +324,10 @@ export const GBWEG3D = (() => {
       b = e.base,
       t = 1 / FLUR[e.m].kachel;
     if (!e.farbe) e.farbe = c.array.slice();
-    const f0 = e.farbe;
     for (let i = 0; i < uv.count; i++) {
       const q = toSite(L.r, b[i * 3], -b[i * 3 + 2]);
       uv.setXY(i, q[0] * t, q[1] * t);
-      // broad lighter and darker patches, a warmer or cooler tint, damp places that dry last
-      const w = 0.62 * rausch(q[0] * 0.31, q[1] * 0.31) + 0.38 * rausch(q[0] * 0.93 + 7.3, q[1] * 0.93 - 3.1) - 0.5,
-        warm = (rausch(q[0] * 0.22 - 11.7, q[1] * 0.22 + 5.9) - 0.5) * 0.12,
-        nass = glatt(0.62, 0.8, rausch(q[0] * 0.55 + 31.4, q[1] * 0.55 - 17.2)),
-        f = (1 + 0.34 * w) * (1 - 0.24 * nass);
-      c.setXYZW(
-        i,
-        f0[i * 4] * f * (1 + warm),
-        f0[i * 4 + 1] * f,
-        f0[i * 4 + 2] * f * (1 - warm + 0.03 * nass),
-        // (the edge frays: here a hand's width more, there less)
-        f0[i * 4 + 3] >= 1 || f0[i * 4 + 3] <= 0
-          ? f0[i * 4 + 3]
-          : Math.max(0, Math.min(1, f0[i * 4 + 3] + (rausch(q[0] * 2.6, q[1] * 2.6) - 0.5) * 0.45))
-      );
+      GBWEG.ort(c.array, i * 4, q[0], q[1], e.farbe);
     }
     uv.needsUpdate = c.needsUpdate = true;
     S.lege++;
@@ -256,22 +342,80 @@ export const GBWEG3D = (() => {
       w[4] = L.hubWeg[i] + (KERN.ground ? KERN.ground(q[0], q[1]) || 0 : 0) - L.gz;
     });
   }
-  const WEG = /^weg_(rand|feld|lose)/;
+  // Two ways that meet become one: edging stones, blades and loose stones of the one do not stand on the other. Of two different coverings one gives way –
+  // the way that ends on the other, else the softer one, and any way to a place –: its cover thins out over the other's edge like into a lawn, its slabs and boards stop there.
+  // And what grows in a bed or a meadow does not grow on a way that leads through it.
+  const WEG = /^weg_(rand|feld|lose)/,
+    PLATTE = /^weg_platte/,
+    HAERTE = { gras: 0, tritt: 1, mulch: 1, kies: 2, splitt: 2, platten: 3, bohlen: 4 };
+  const drin = (P, K, x, y, r = 0) =>
+    x > K[0] - r && x < K[1] + r && y > K[2] - r && y < K[3] + r ? GBFORM.abstand(P, x, y) : -1e9;
+  function weicht(d, o) {
+    if (!d.art) return false;
+    if (!o.art) return o.platz; // a way ends at the edge of a place, whatever lies there
+    const a = d.E.some(q => drin(o.P, o.K, q[0], q[1]) > 0),
+      b = o.E.some(q => drin(d.P, d.K, q[0], q[1]) > 0);
+    if (a !== b) return a;
+    const u = HAERTE[d.art] ?? 2,
+      v = HAERTE[o.art] ?? 2;
+    return u !== v ? u < v : d.L.it.id > o.L.it.id;
+  }
+  // where in the drawn geometry one plant of a part ends and the next begins: built once more, plant by plant, only where a way meets it
+  function pflanzen(L) {
+    const w = L.key + GBKARTEN.doy();
+    if (L.pflIdx && L.pflIdx.w === w) return L.pflIdx;
+    const Q = [];
+    let v = 0;
+    for (const p of L.B.parts) {
+      if (p.t !== 'gruen') continue;
+      const G = GBGRUEN.neu();
+      for (const e of p.liste) {
+        const v0 = v + G.v;
+        GBGRUEN.netz([e], { G, tag: p.tag ?? GBKARTEN.doy(), fein: p.fein ?? 1, schnitt: p.schnitt });
+        Q.push([e.x, e.y, v0, v + G.v]);
+      }
+      v += G.v;
+    }
+    return (L.pflIdx = { w, Q, n: v });
+  }
   function treffen(LIVE, toSite, drape) {
     const D = [];
     for (const L of LIVE.values()) if (L.B.foot.form && L.B.walks.length) hebe(L, toSite);
     for (const L of LIVE.values())
       if (L.own && L.B.foot.form && L.B.facts.flaeche) {
-        const P = L.B.foot.form.map(q => toSite(L.r, q[0], q[1]));
-        D.push({ L, P, K: GBFORM.kasten(P), deckt: L.own.some(e => FLUR[e.m] && e.m !== 'weg_erde') || !!L.B.deckt });
+        const site = Q => Q.map(q => toSite(L.r, q[0], q[1])),
+          P = site(L.B.foot.form),
+          o = L.B.o,
+          weg = L.it.typ === 'weg-frei',
+          p = weg && o.f.p;
+        D.push({
+          L,
+          P,
+          K: GBFORM.kasten(P),
+          art: weg ? o.belag : '',
+          stoff: o.belag || '',
+          platz: /^platz/.test(L.it.typ),
+          E: weg ? site([p[0], p[p.length - 1]]) : [],
+          deckt:
+            (L.own.some(e => FLUR[e.m] && e.m !== 'weg_erde') || !!L.B.deckt) &&
+            o.belag !== 'gras' &&
+            !/^(beet|wiese|rasen)/.test(L.it.typ),
+          // (single stones cover only their own places)
+          steine:
+            weg && o.belag === 'tritt' ? L.B.foot.bareForm.map(site).map(S => ({ P: S, K: GBFORM.kasten(S) })) : null,
+        });
       }
     for (const d of D) {
-      const T = d.L.own.filter(e => WEG.test(e.m) && e.g.userData.stk);
-      if (!T.length) continue;
+      // (wood: the edging of one way, the boards of another)
+      const istHart = m => PLATTE.test(m) || (m === 'weg_holz' && d.art === 'bohlen'),
+        T = d.L.own.filter(e => (WEG.test(e.m) || e.m === 'weg_holz' || PLATTE.test(e.m)) && e.g.userData.stk),
+        flur = d.art && d.art !== 'gras' && d.art !== 'tritt' ? d.L.own.filter(e => FLUR[e.m]) : [],
+        gruen = d.L.own.find(e => e.m === 'gruen');
+      if (!T.length && !flur.length && !gruen) continue;
       const N = D.filter(
           o =>
             o !== d &&
-            o.deckt &&
+            (o.deckt || o.art) &&
             o.K[0] < d.K[1] + 0.3 &&
             o.K[1] > d.K[0] - 0.3 &&
             o.K[2] < d.K[3] + 0.3 &&
@@ -283,7 +427,14 @@ export const GBWEG3D = (() => {
       d.L.trifft = key;
       d.L.trifftR = d.L.r;
       if (!N.length) continue;
+      const decken = N.filter(o => o.deckt),
+        vor = decken.filter(o => weicht(d, o));
+      // whole pieces: stones, blades, bricks – and of the way that gives way its slabs and boards
       for (const e of T) {
+        const harte = istHart(e.m),
+          M = harte ? vor : decken,
+          r = harte ? 0.14 : 0.02;
+        if (!M.length) continue;
         const p = e.g.attributes.position,
           b = e.base,
           stk = e.g.userData.stk;
@@ -298,28 +449,65 @@ export const GBWEG3D = (() => {
             j++;
           }
           const q = toSite(d.L.r, x / (j - i), y / (j - i));
-          if (
-            N.some(
-              o =>
-                q[0] > o.K[0] &&
-                q[0] < o.K[1] &&
-                q[1] > o.K[2] &&
-                q[1] < o.K[3] &&
-                GBFORM.abstand(o.P, q[0], q[1]) > -0.02
-            )
-          ) {
+          if (M.some(o => drin(o.P, o.K, q[0], q[1], r) > (harte && !/platten|bohlen/.test(o.art) ? 0.02 : -r))) {
             for (let v = i * 3; v < j * 3; v++) p.setY(v, p.getY(v) - 0.6);
             weg++;
           }
           i = j;
         }
-        if (weg) {
-          p.needsUpdate = true;
-          e.g.computeBoundingSphere();
+        if (weg) fertig(e);
+      }
+      // the cover of the way that gives way thins out over the other's edge and dips under it (the same covering runs on without a seam)
+      const andere = vor.filter(o => o.stoff !== d.stoff);
+      if (andere.length)
+        for (const e of flur) {
+          const p = e.g.attributes.position,
+            c = e.g.attributes.color,
+            b = e.base;
+          let weg = 0;
+          for (let i = 0; i < p.count; i++) {
+            const q = toSite(d.L.r, b[i * 3], -b[i * 3 + 2]);
+            let t = -1e9;
+            for (const o of andere) t = Math.max(t, drin(o.P, o.K, q[0], q[1], 0.6));
+            if (t < -0.6) continue;
+            c.setW(i, Math.min(c.getW(i), GBWEG.RAND.a(0.14 - t)));
+            p.setY(i, p.getY(i) - 0.034 * Math.max(0, Math.min(1, (t + 0.02) / 0.2)));
+            weg++;
+          }
+          if (weg) {
+            c.needsUpdate = true;
+            fertig(e);
+          }
         }
+      // what grows here does not grow on a way
+      const wege = N.filter(o => o.art);
+      if (gruen && wege.length) {
+        const J = pflanzen(d.L),
+          p = gruen.g.attributes.position;
+        let weg = 0;
+        if (J.n === p.count)
+          for (const [x, y, v0, v1] of J.Q) {
+            const q = toSite(d.L.r, x, y);
+            if (
+              !wege.some(o =>
+                o.steine
+                  ? o.steine.some(t => drin(t.P, t.K, q[0], q[1], 0.05) > -0.05)
+                  : drin(o.P, o.K, q[0], q[1], 0.05) > (d.art ? -0.02 : 0.06)
+              )
+            )
+              continue;
+            for (let v = v0; v < v1; v++) p.setY(v, p.getY(v) - 3);
+            weg++;
+          }
+        if (weg) fertig(gruen);
+        S.pflanzen = weg;
       }
       S.treffen++;
     }
+  }
+  function fertig(e) {
+    e.g.attributes.position.needsUpdate = true;
+    e.g.computeBoundingSphere();
   }
   return {
     S,
@@ -329,8 +517,8 @@ export const GBWEG3D = (() => {
     schatten,
     lege,
     treffen,
-    rausch,
     flach,
+    FLUR,
     get bereit() {
       return Promise.all(S.laden.slice());
     },

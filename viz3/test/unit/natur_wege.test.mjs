@@ -7,6 +7,8 @@ import { GBBAU } from '../../src/gbau/gb_bau.js';
 import { GBLISTE } from '../../src/gbau/gb_liste.js';
 import { GBREGELN } from '../../src/gbau/gb_regeln.js';
 import { GBWEG } from '../../src/gbau/gb_weg.js';
+import { GBGRUEN } from '../../src/gbau/gb_gruen.js';
+import { GBWEGGRUEN } from '../../src/gbau/gb_weg_gruen.js';
 import { GGZREIN as Z } from '../../src/gg/gg_zeichnen_rein.js';
 
 const zufall = s => () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -159,4 +161,121 @@ test('the catalogue: a card per covering, the usual form, what is saved comes ba
   const o2 = GBKAT.opts('weg-frei', JSON.parse(JSON.stringify(o)));
   for (const k of ['belag', 'rand', 'muend', 'f', 'w', 'd']) assert.deepEqual(o2[k], o[k], k);
   assert.ok(GBKAT.opts('weg-frei', {}).f.p.length >= 3, 'a way without a line has a gentle bend');
+});
+
+test('a covering knows at every point how far its edge is and where feet go', () => {
+  const B = GBBAU.build('weg-frei', { belag: 'kies', f: S }),
+    k = B.parts.find(p => p.m === 'weg_kies'),
+    L = GBWEG.zug(GBFORM.kurve(S.p, false, 0.1)),
+    N = [];
+  for (let s = 0; s < L.L; s += 0.05) N.push(L.bei(s).p);
+  let mitte = 0,
+    aussen = 0;
+  for (let i = 0; i < k.pos.length / 3; i++) {
+    const x = k.pos[i * 3],
+      y = k.pos[i * 3 + 1],
+      d = Math.min(...N.map(q => Math.hypot(q[0] - x, q[1] - y))),
+      [r, g, t, a] = k.f.slice(i * 4, i * 4 + 4);
+    assert.ok(r === 1 && g === 1 && t >= 0 && t <= 1 && a >= 0 && a <= 1);
+    // on the line it is trodden, at its edge it is not; the edge itself lies outside the gravel (soil and moss)
+    if (d < 0.05) mitte = Math.max(mitte, t);
+    if (d > 0.62) {
+      aussen++;
+      assert.ok(t < 0.05 && GBWEG.RAND.m(a) < 0.12, 'edge ' + t + ' ' + a);
+    }
+  }
+  assert.ok(mitte > 0.9 && aussen > 20, mitte + ' ' + aussen);
+  // ending at an edging it is full up to there
+  const E = GBBAU.build('weg-frei', { belag: 'kies', rand: 'stein', f: S }).parts.find(p => p.m === 'weg_kies');
+  assert.ok(E.f.every((v, i) => i % 4 !== 3 || v === 1));
+});
+
+test('the soft noise has no seam and is always the same', () => {
+  const A = GBWEG.rauschbild(64),
+    B = GBWEG.rauschbild(64);
+  assert.deepEqual(A.px, B.px);
+  // the step over the seam is no larger than the steps inside
+  for (let c = 0; c < 4; c++) {
+    let innen = 0,
+      naht = 0;
+    for (let j = 0; j < 64; j++) {
+      for (let i = 0; i < 63; i++) innen = Math.max(innen, Math.abs(A.px[(j * 64 + i) * 4 + c] - A.px[(j * 64 + i + 1) * 4 + c]));
+      naht = Math.max(naht, Math.abs(A.px[(j * 64 + 63) * 4 + c] - A.px[j * 64 * 4 + c]));
+    }
+    assert.ok(naht <= innen, `channel ${c}: ${naht} > ${innen}`);
+  }
+});
+
+test('what grows at a way stands at its edges, is known to the plants’ builder and stays affordable', () => {
+  Object.assign(GBGRUEN.ARTEN, GBWEGGRUEN.ARTEN);
+  for (const [belag, rand] of [['kies', 'weich'], ['kies', 'stein'], ['mulch', 'weich'], ['platten', 'weich'], ['tritt', 'weich']]) {
+    const f = Object.assign({}, S, belag === 'tritt' ? { b: 0.5 } : {}),
+      T = GBBAU.build('weg-frei', { belag, rand, f }).parts.filter(p => p.t === 'gruen');
+    assert.equal(T.length, 1, belag + ' one part');
+    assert.ok(T[0].liste.length > 25 && T[0].liste.every(e => GBGRUEN.ARTEN[e.art]), belag + ' ' + T[0].liste.length);
+    assert.deepEqual(T[0].liste, GBBAU.build('weg-frei', { belag, rand, f }).parts.find(p => p.t === 'gruen').liste, 'the same every time');
+    if (belag !== 'platten' && belag !== 'tritt') {
+      // (round its two ends green comes close, as everywhere where a way runs out)
+      const L = GBFORM.kurve(S.p, false, 0.1).slice(6, -6);
+      for (const e of T[0].liste)
+        assert.ok(Math.min(...L.map(q => Math.hypot(q[0] - e.x, q[1] - e.y))) > 0.22, belag + ': nothing where feet go');
+    }
+    for (const tag of [20, 120, 175, 250]) {
+      const n = GBGRUEN.netz(T[0].liste, { tag, fein: T[0].fein });
+      assert.ok(n.n < 26000 && n.pos.every(Number.isFinite), `${belag} day ${tag}: ${n.n}`);
+    }
+  }
+});
+
+test('stepping stones are broken slabs: straight sides, no two alike, apart from each other', () => {
+  const T = GBWEG.tritte(null, GBFORM.kurve(S.p, false, 0.2), { b: 0.5 }),
+    A = T.map(q => GBFORM.inhalt(q.P));
+  assert.ok(Math.min(...A) > 0.07 && Math.max(...A) < 0.32 && Math.max(...A) > 1.5 * Math.min(...A), A.map(v => v.toFixed(2)).join());
+  T.forEach((q, i) => {
+    assert.ok(q.P.length >= 4 && q.P.length <= 11, 'corners ' + q.P.length);
+    if (i) for (const p of q.P) assert.ok(GBFORM.abstand(T[i - 1].P, p[0], p[1]) < -0.02, 'a gap between ' + (i - 1) + ' and ' + i);
+  });
+});
+
+test('before a door: straight up to it, a broad step, nothing grows on it', () => {
+  const d = { id: 'd', p: [6, 0], v: [-1, 0] };
+  // near the door or near the last step before it an end is taken hold of, further off not
+  assert.equal(Z.tuer([5.5, 0.3], [d], 0.5).tuer, d);
+  assert.equal(Z.tuer([5.2, 0.2], [d], 0.5).tuer, d);
+  assert.equal(Z.tuer([3.8, 0], [d], 0.5), null);
+  const p = Z.zurTuer([[-4, 2], [0, 1.4], [3, 0.9], [4.9, 0.5], [5.6, 0.3]], 1, d);
+  assert.deepEqual(p[p.length - 1], [5.95, 0]);
+  assert.deepEqual(p[p.length - 2], [4.75, 0]);
+  assert.deepEqual(p[0], [-4, 2]);
+  assert.ok(p.length === 5 && p[2][0] === 3, JSON.stringify(p));
+  // … also at the beginning
+  assert.deepEqual(Z.zurTuer([[5.6, 0.3], [3, 0.9], [-4, 2]], 0, d)[0], [5.95, 0]);
+  // the wall's face, coming from outside
+  assert.deepEqual(Z.vorWand([0, 1], [5, 1], [[4, 0], [8, 0], [8, 4], [4, 4]]), [4, 1]);
+  for (const belag of ['kies', 'platten', 'tritt']) {
+    const f = { p: [[-3, 0], [0, 0.4], [3, 0]], b: 1 },
+      A = GBBAU.build('weg-frei', { belag, f }),
+      B = GBBAU.build('weg-frei', { belag, f, tuer: 'ende' });
+    assert.equal(B.o.tuer, 'ende');
+    assert.ok(B.list.some(l => /Antrittsplatte/.test(JSON.stringify(l))) && !A.list.some(l => /Antrittsplatte/.test(JSON.stringify(l))), belag);
+    assert.ok(GBLISTE.summe(B).alles > GBLISTE.summe(A).alles, belag + ' has its price');
+    for (const e of B.parts.find(q => q.t === 'gruen').liste) assert.ok(!(e.x > 2.6 && e.x < 2.95 && Math.abs(e.y) < 0.5), belag + ': free');
+  }
+  // boards and a mown path have none
+  assert.ok(!GBBAU.build('weg-frei', { belag: 'bohlen', f: S, tuer: 'ende' }).list.some(l => /Antrittsplatte/.test(JSON.stringify(l))));
+});
+
+test('while a point is dragged a way is built light: no plants, no loose stones, but the same way and the same list', () => {
+  for (const belag of ['kies', 'platten', 'tritt']) {
+    const f = Object.assign({}, S, belag === 'tritt' ? { b: 0.5 } : {}),
+      A = GBBAU.build('weg-frei', { belag, f });
+    GBWEG.leicht = 7;
+    const B = GBBAU.build('weg-frei', { belag, f });
+    GBWEG.leicht = 0;
+    assert.ok(A.parts.some(p => p.t === 'gruen' && p.liste.length > 20) && !B.parts.some(p => p.t === 'gruen' && p.liste.length), belag);
+    assert.ok(!B.parts.some(p => p.m === 'weg_lose'), belag + ' nothing loose');
+    assert.deepEqual(B.foot.form, A.foot.form);
+    assert.deepEqual(B.facts, A.facts);
+    assert.equal(GBLISTE.summe(B).alles, GBLISTE.summe(A).alles);
+  }
 });

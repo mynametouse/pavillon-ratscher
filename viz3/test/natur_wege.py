@@ -5,7 +5,10 @@
 #   punkte   a point dragged, a new one from the dot between two, Entf, Alt + click makes a corner, the width at the band, the whole way moved
 #   klicks   point by point: Rücktaste, double click, Eingabe, Esc
 #   vogel    the same in the Vogelblick
-#   gabel    a way that begins on another takes hold of it and widens; where two ways cross no edging stands on the other
+#   gabel    a way that begins on another takes hold of it and widens; where two ways cross no edging stands on the other; bark that ends on gravel
+#            thins out over its edge
+#   tuer     a way drawn up to a door takes hold of it: straight up to it, a broad step before it
+#   wiese    a path mown through a high meadow: what grows there is not on the path
 #   form     „ruhiger“, „geschwungener“, Belag and Rand in the properties
 #   bilder   every covering and edging, from above and from eye height (pictures to look at)
 # Pictures in out/natur_wege/.
@@ -59,6 +62,9 @@ with lib.browser() as b:
 
     def ruhe(s=0.3):
         time.sleep(s)
+        steps(3)
+        # the vegetation's map of the site is worked out a few milliseconds a frame: here to its end, so that no blade stands on a new way
+        E("(() => { let n = 0; try { while (window.BWKARTE && BWKARTE.site && BWKARTE.site.job && n < 20000) { BWKARTE.tick(); n++; } } catch (e) {} return n; })()")
         steps(3)
         raf()
 
@@ -174,11 +180,16 @@ with lib.browser() as b:
         def halb():
             zwischen.update(stand())
             zwischen['bilder'] = E("window.DIRTY && DIRTY.frame")
+            zwischen['korn'] = J("(() => { const p = document.querySelector('#gggriff .gg-zei-korn'), b = document.querySelector('#ggzeikorn image'); return [(p.getAttribute('d') || '').length, b.getAttribute('href') || '', document.querySelector('#ggzeikorn').getAttribute('patternTransform') || '']; })()")
             bild('01_ziehen')
 
         hand(S_KURVE, halt=halb)
         ck('while the hand draws the band follows it', zwischen.get('band', 0) > 200, zwischen)
+        ck('… and shows already what it is made of', zwischen['korn'][0] > 200 and zwischen['korn'][1].endswith('natur/kies_col.webp') and 'matrix' in zwischen['korn'][2], zwischen['korn'])
+        time.sleep(0.6)
+        ck('let go, the band is gone a moment later', E("document.querySelectorAll('#gggriff .gg-zei-nach').length") == 0)
         s, W = stand(), wege()
+        print('note built in ms', E("GGZEICHNEN.S.ms"), 'triangles', E("[...GB3D.LIVE.values()].map(L => L.tris).join()"), flush=True)
         ck('let go, one path stands there: Kiesweg, chosen, the tool laid away', len(W) == 1 and s['n'] == 1 and W[0]['name'] == 'Kiesweg' and s['sel'] == W[0]['id'] and not s['typ'], [s, W])
         ck('one step of „Rückgängig“', s['undo'] == u0 + 1, [u0, s['undo']])
         w = W[0]
@@ -363,6 +374,71 @@ with lib.browser() as b:
         bild('09_gabel_kreuzung', ui=False)
         E(f"GAME.view({CX - 5.5}, {CY - 4}, 1.65, 35, -22, 60)")
         bild('10_gabel_augenhoehe', ui=False)
+        # another covering that ends on it: its cover thins out over the edge, the gravel runs on
+        m = einer('mulch', 'weich', [(CX + 5, CY + 3.4), (CX + 3.6, CY + 1.4), (CX + 3.1, CY - 0.95)], b=1.0)
+        s1 = einer('platten', 'weich', [(CX - 5.6, CY + 3), (CX - 5.2, CY + 1), (CX - 5, CY - 0.8)], b=1.0)
+        steps(4)
+        ruhe(0.3)
+        AUF = '''(id => { const A = GB3D.LIVE.get(id), W = [...GB3D.LIVE.values()].find(q => q.B.o.rand === 'stein' && q.it.id === %d), P = W.B.foot.form.map(q => GB3D.toSite(W.r, q[0], q[1])); const f = [];
+          for (const e of A.own) { const p = e.g.attributes.position, c = e.g.attributes.color; for (let i = 0; i < p.count; i++) { const w = GB3D.toSite(A.r, p.getX(i), -p.getZ(i)), s = GBFORM.abstand(P, w[0], w[1]);
+            if (/^weg_(mulch|erde)$/.test(e.m) && s > 0.45) f.push(c.getW(i)); if (/^weg_platte/.test(e.m) && s > 0.3 && p.getY(i) > -0.3) f.push(9); } } return [f.length, Math.max(0, ...f)]; })(%d)'''
+        u = [J(AUF % (a, i)) for i in (m, s1)]
+        ck('bark and slabs that end on a gravel path thin out over its edge, no slab lies on it', all(q[0] > 0 and q[1] < 0.5 for q in u), u)
+        E("GG.waehle(null)")
+        E(f"GAME.setView3 && GAME.setView3(false, true); GAME.view({CX + 5.4}, {CY + 2.2}, 1.65, 218, -30, 60)")
+        bild('11_mulch_auf_kies', ui=False)
+        E(f"GAME.view({CX - 6.6}, {CY + 1.8}, 1.65, 145, -34, 60)")
+        bild('12_platten_auf_kies', ui=False)
+
+    # ------------------------------------------------------------------ up to a door
+    def tuer():
+        E("TW.leer()")
+        D = J("GGZEICHNEN.tueren.map(d => ({ id: d.id, p: d.p, v: d.v }))")
+        ck('the doors of today are known, each on its wall', len(D) >= 4 and all(abs(math.hypot(*d['v']) - 1) < 0.01 for d in D), D)
+        s = J("GPLAN.site().buildings.map(b => b.foot)")
+        # the one with the most free ground before it
+        frei = J('''GGZEICHNEN.tueren.map(d => { const s = GPLAN.site(); let n = 0; for (let t = 0.6; t < 6; t += 0.3) { const x = d.p[0] + d.v[0] * t, y = d.p[1] + d.v[1] * t; if (!GBREGELN.inP([x, y], s.boundary) || s.buildings.some(b => GBREGELN.inP([x, y], b.foot))) break; n++; } return n; })''')
+        d = D[max(range(len(D)), key=lambda i: frei[i])]
+        p, v = d['p'], d['v']
+        n = (-v[1], v[0])
+        print('door', d, 'free steps', max(frei), flush=True)
+        ansicht('plan', p[0] + v[0] * 2.5, p[1] + v[1] * 2.5, th=16)
+        karte('Kiesweg')
+        L = [(p[0] + v[0] * t + n[0] * w, p[1] + v[1] * t + n[1] * w) for t, w in ((4.8, 1.3), (3.6, 1.2), (2.4, 0.8), (1.4, 0.45), (0.5, 0.25))]
+        hand(L)
+        W = wege()
+        o = J(f"GGZEICHNEN.fuer({W[0]['id']}).o.tuer || ''") if W else ''
+        e = W[0]['p'] if W else [[0, 0], [0, 0]]
+        u = (e[-1][0] - e[-2][0], e[-1][1] - e[-2][1])
+        l = math.hypot(*u) or 1
+        ck('a way drawn up to a door takes hold of it and comes straight up to it', len(W) == 1 and o == 'ende' and math.hypot(e[-1][0] - p[0], e[-1][1] - p[1]) < 0.12 and (u[0] * v[0] + u[1] * v[1]) / l < -0.99, [o, e[-2:], d])
+        ck('the list has the step before it', 'Antrittsplatte' in E("GBAU.listText()"))
+        ruhe(0.4)
+        E("GG.waehle(null)")
+        q = (p[0] + v[0] * 3.4 + n[0] * 1.6, p[1] + v[1] * 3.4 + n[1] * 1.6)
+        az = math.degrees(math.atan2(p[0] - q[0], p[1] - q[1]))
+        E(f"GAME.setView3 && GAME.setView3(false, true); GAME.view({q[0]}, {q[1]}, 1.65, {az}, -24, 62)")
+        bild('13_tuer', ui=False)
+
+    # ------------------------------------------------------------------ a path mown through a high meadow
+    def wiese():
+        E("TW.leer()")
+        ansicht('plan', CX, CY)
+        if not E("!!GBKAT.typ('wiese-frei')"):
+            return print('note no free meadow in this build', flush=True)
+        w = E(f"GGZEICHNEN.neu('wiese-frei', {json.dumps([[CX - 6, CY - 3], [CX, CY - 4], [CX + 6, CY - 2.6], [CX + 5.4, CY + 3], [CX - 1, CY + 3.8], [CX - 6, CY + 2.6]])}, {{ wiese: 'hoch' }})")
+        i = einer('gras', 'weich', b=1.1)
+        steps(6)
+        ruhe(0.4)
+        z = J('''((w, i) => { const M = GB3D.LIVE.get(w), A = GB3D.LIVE.get(i), P = A.B.foot.form.map(q => GB3D.toSite(A.r, q[0], q[1])), e = M.own.find(q => q.m === 'gruen'); let auf = 0, weg = 0, alle = 0;
+          if (e) { const p = e.g.attributes.position; for (let j = 0; j < p.count; j += 3) { const q = GB3D.toSite(M.r, p.getX(j), -p.getZ(j)), s = GBFORM.abstand(P, q[0], q[1]); if (s < 0.3) continue; alle++; if (p.getY(j) > -0.5) auf++; else weg++; } } return { auf, weg, alle, n: GBWEG3D.S.pflanzen }; })(%d, %d)''' % (w, i))
+        ck('what grows in the meadow does not stand on the path mown through it', z['alle'] > 50 and z['auf'] < 0.12 * z['alle'], z)
+        E("GG.waehle(null)")
+        q = J(f"(() => {{ const F = GGZEICHNEN.fuer({i}), L = GBWEG.zug(GBFORM.kurve(F.punkte, false, 0.2)), a = L.bei(0.2), c = L.bei(3.4); return [a.p, Math.atan2(c.p[0] - a.p[0], c.p[1] - a.p[1]) * 57.2958]; }})()")
+        E(f"GAME.setView3 && GAME.setView3(false, true); GAME.view({q[0][0]}, {q[0][1]}, 1.7, {q[1]}, -16, 62)")
+        bild('14_pfad_durch_wiese', ui=False)
+        ansicht('vogel', CX, CY, r=16)
+        bild('15_pfad_durch_wiese_oben', ui=False)
 
     # ------------------------------------------------------------------ the properties
     def form():
@@ -399,6 +475,9 @@ with lib.browser() as b:
     # ------------------------------------------------------------------ to look at
     def bilder():
         E("GBWEG3D.bereit.then(() => 1)")
+        # out of the walker's own eyes, in the light of an afternoon (the look is what these pictures are for)
+        E("GAME.setView3 && GAME.setView3(false, true); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 15.3 * 60; DN.update(true)")
+        lib.settle_light(pg)
         for n, (belag, rand) in enumerate([('kies', 'weich'), ('kies', 'stein'), ('splitt', 'stahl'), ('mulch', 'weich'), ('mulch', 'holz'), ('platten', 'weich'), ('platten', 'klinker'), ('tritt', 'weich'), ('bohlen', 'weich'), ('gras', 'weich')]):
             E("TW.leer()")
             i = einer(belag, rand, b=0.55 if belag == 'tritt' else 1.2)
@@ -412,11 +491,12 @@ with lib.browser() as b:
             q = J(f"(() => {{ const F = GGZEICHNEN.fuer({i}), L = GBWEG.zug(GBFORM.kurve(F.punkte, false, 0.2)), a = L.bei(0.4), c = L.bei(3.4); return [a.p, c.p, Math.atan2(c.p[0] - a.p[0], c.p[1] - a.p[1]) * 57.2958]; }})()")
             E(f"GAME.view({q[0][0]}, {q[0][1]}, 1.68, {q[2]}, -24, 62)")
             bild(f'2{n}_{belag}_{rand}_auge', ui=False)
-            E(f"GAME.view({q[1][0]}, {q[1][1]}, 0.9, {q[2]}, -50, 50)")
+            # crouching beside it, looking over its edge
+            E(f"GAME.view({q[1][0]} + 0.9 * Math.cos({q[2]} / 57.2958), {q[1][1]} - 0.9 * Math.sin({q[2]} / 57.2958), 0.75, {q[2]} - 48, -32, 50)")
             bild(f'2{n}_{belag}_{rand}_nah', ui=False)
         print('missing pictures', E("GBWEG3D.S.fehlt.join(',')"), flush=True)
 
-    for nm, fn in (('ziehen', ziehen), ('punkte', punkte), ('klicks', klicks), ('vogel', vogel), ('gabel', gabel), ('form', form), ('bilder', bilder)):
+    for nm, fn in (('ziehen', ziehen), ('punkte', punkte), ('klicks', klicks), ('vogel', vogel), ('gabel', gabel), ('tuer', tuer), ('wiese', wiese), ('form', form), ('bilder', bilder)):
         teil(nm, fn)
     ck.errors(errs)
     ck.done()
