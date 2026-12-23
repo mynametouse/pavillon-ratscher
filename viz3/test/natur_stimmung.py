@@ -102,6 +102,9 @@ with lib.browser() as b:
                 E("GGANSICHT.vorher(false); 0"); steps(14)
                 q2 = J(LACHEN)
                 ck('„Vorher“: nothing planned drips or stands in puddles, and it all comes back', q1['geplant'] == 0 and q1['tropfen'] < q['tropfen'] and q2['weg'] == q['weg'] and q2['tropfen'] == q['tropfen'], json.dumps([q['tropfen'], q1, q2]))
+            if k == 'schnee':
+                q = J("(() => { for (const l of GB3D.LIVE.values()) { let m = null; l.group.traverse(o => { if (o.material && o.material.name === 'weg_kies') m = o.material; }); if (m) return [+m.emissive.r.toFixed(3), +m.emissive.b.toFixed(3)]; } return null; })()")
+                ck('the snow lies on the planned gravel way as on the lawn', bool(q) and q[0] > 0.05, json.dumps(q))
             if k in ('nebel', 'regen', 'abend'):
                 mit = J(COUNT)
                 E("STIMMUNG.schalte(false); STIMDINGE.G.visible = false; 0"); steps(6)

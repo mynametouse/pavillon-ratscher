@@ -4,7 +4,7 @@
 //             stands still, a step makes the meadow glitter; most against the sun, gone by about nine
 //   webs      sheet webs in the meadow, seen only while the dew is on them
 //   wisps     soft banks of mist along the brook, where the cold air gathers
-//   puddles   on the trodden ways and on planned gravel after rain, dark water that shows the sky
+//   puddles   on the trodden ways and on planned gravel after rain, still water that shows the sky
 //   drips     from the eaves in the rain and a while after it, only near the walker
 //   steam     over a planned tub and the compost on a cold or misty morning
 // One new shader program (the grains and the drips share it, warmed up when the mode first opens); everything else is drawn with kinds of
@@ -170,6 +170,37 @@ export const STIMDINGE = (() => {
       c.fillStyle = v;
       c.fillRect(0, 0, w, h);
     });
+  // four puddles in one picture: noise cut at a water level – bays, a stone that stands out, a shallow rim
+  const lachenBild = () => {
+    const n = 128,
+      Q = Array.from({ length: 1024 }, rnd),
+      f = x => x * x * (3 - 2 * x),
+      rau = (x, y) => {
+        const i = Math.floor(x),
+          j = Math.floor(y),
+          u = f(x - i),
+          v = f(y - j),
+          q = (a, b) => Q[(((j + b) & 31) << 5) | ((i + a) & 31)];
+        return (q(0, 0) * (1 - u) + q(1, 0) * u) * (1 - v) + (q(0, 1) * (1 - u) + q(1, 1) * u) * v;
+      };
+    return bild(2 * n, 2 * n, (c, w, h) => {
+      const D = c.createImageData(w, h);
+      for (let y = 0; y < h; y++)
+        for (let x = 0; x < w; x++) {
+          const u = ((x % n) + 0.5) / (n / 2) - 1,
+            v = ((y % n) + 0.5) / (n / 2) - 1,
+            t = 0.6 * rau(x / 29, y / 29) + 0.33 * rau(x / 12, y / 12) + 0.07 * rau(x / 4, y / 4),
+            z = 0.62 - Math.hypot(u, v / 0.72) + 1.1 * (t - 0.5),
+            a =
+              (0.62 * sst(0, 0.05, z) + 0.38 * sst(0.05, 0.3, z)) *
+              (1 - sst(0.88, 0.98, Math.max(Math.abs(u), Math.abs(v)))),
+            k = 4 * (y * w + x);
+          D.data[k] = D.data[k + 1] = D.data[k + 2] = 255;
+          D.data[k + 3] = 255 * a;
+        }
+      c.putImageData(D, 0, 0);
+    });
+  };
   const wolkeBild = () =>
     bild(64, 64, (c, w) => {
       for (let i = 0; i < 12; i++) {
@@ -298,28 +329,22 @@ export const STIMDINGE = (() => {
     G.add(SCHW.g);
     return SCHW;
   }
-  // puddles: an uneven round outline, its water level a hair above the way
+  // puddles: one of the four pictures, turned along the way, its water level a hair above it
   function pfuetzen() {
     ALT.pf = false;
     seed = 7717;
     const L = [],
       lachen = [],
-      lache = (x, y, z, r, plan = 0) => {
+      lache = (x, y, z, r, az, plan = 0) => {
         lachen.push({ x, y, z, r, plan });
-        const s = new THREE.Shape(),
-          n = 22,
-          a0 = rnd() * 6.28,
-          w1 = 0.16 + 0.14 * rnd(),
-          w2 = 0.1 * rnd(),
-          st = 0.5 + 0.35 * rnd();
-        for (let i = 0; i <= n; i++) {
-          const a = (i / n) * 6.2832,
-            q = r * (1 + w1 * Math.sin(2 * a + a0) + w2 * Math.sin(3 * a + 2 * a0) + 0.05 * Math.sin(7 * a + a0));
-          s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q * st);
-        }
-        const g = new THREE.ShapeGeometry(s, 4);
+        const g = new THREE.PlaneGeometry(1, 1),
+          uv = g.attributes.uv,
+          i = Math.floor(rnd() * 4);
+        for (let k = 0; k < 4; k++) uv.setXY(k, (uv.getX(k) + (i & 1)) / 2, (uv.getY(k) + (i >> 1)) / 2);
+        // (the water fills about two thirds of its picture: as wide as r says)
+        g.scale(r * 3, r * 3, 1);
         g.rotateX(-Math.PI / 2);
-        g.rotateY(rnd() * 6.28);
+        g.rotateY(az + (rnd() - 0.5) * 0.6);
         const p = V(x, y, z);
         g.translate(p.x, p.y, p.z);
         L.push(g);
@@ -342,7 +367,13 @@ export const STIMDINGE = (() => {
             x = p[i - 1][0] + (p[i][0] - p[i - 1][0]) * t + (rnd() - 0.5) * 0.3,
             y = p[i - 1][1] + (p[i][1] - p[i - 1][1]) * t + (rnd() - 0.5) * 0.3;
           if ((st.buildings || []).some(b => b.foot && innen(x, y, b.foot, 0.5))) continue;
-          lache(x, y, boden(x, y) + 0.018, 0.2 + 0.34 * rnd() * rnd());
+          lache(
+            x,
+            y,
+            boden(x, y) + 0.018,
+            0.2 + 0.3 * rnd() * rnd(),
+            Math.atan2(p[i][1] - p[i - 1][1], p[i][0] - p[i - 1][0])
+          );
         }
       }
     // planned gravel and stone: where a ray from above meets the thing itself, near the ground and level, all round the puddle – so it lies
@@ -373,13 +404,23 @@ export const STIMDINGE = (() => {
       ) {
         const lx = (rnd() - 0.5) * w,
           ly = (rnd() - 0.5) * d,
-          r = 0.14 + 0.3 * rnd() * rnd(),
           z = hoehe(lx, ly);
         if (z === null) continue;
-        const R = [hoehe(lx + r, ly), hoehe(lx - r, ly), hoehe(lx, ly + r), hoehe(lx, ly - r)];
-        if (R.some(v => v === null || Math.abs(v - z) > 0.03)) continue;
+        // as wide as the way lets it: all round there is the thing itself, and level
+        let zz = z;
+        const passt = r => {
+          zz = z;
+          for (let i = 0; i < 8; i++) {
+            const v = hoehe(lx + 1.2 * r * Math.cos(i * 0.785), ly + 1.2 * r * Math.sin(i * 0.785));
+            if (v === null || Math.abs(v - z) > 0.03) return false;
+            zz = Math.max(zz, v);
+          }
+          return true;
+        };
+        let r = 0.26 + 0.3 * rnd();
+        if (!passt(r) && !passt((r *= 0.6))) continue;
         const q = GB3D.toSite(l.r, lx, ly);
-        lache(q[0], q[1], Math.max(z, ...R) + 0.004, r, l.it.id);
+        lache(q[0], q[1], zz + 0.004, r, rnd() * 3.14, l.it.id);
         k--;
       }
     }
@@ -393,7 +434,21 @@ export const STIMDINGE = (() => {
     PF = still(
       new THREE.Mesh(
         BufferGeometryUtils.mergeGeometries(L),
-        PFM || (PFM = plain({ color: 0x9aa0a2, roughness: 0.05, metalness: 0.9, transparent: true, opacity: 0.62 }))
+        PFM ||
+          (PFM = plain({
+            map: lachenBild(),
+            // (nearly a mirror: the sky's own light in the picture is dim against the sunlit gravel – true water would look like a stain)
+            color: 0x9c988f,
+            metalness: 0.8,
+            roughness: 0.04,
+            transparent: true,
+            opacity: 0.88,
+            depthWrite: false,
+            // (gbau/gb_weg3d.js draws its gravel by -2, -4 towards the eye: the water lies on it, not under it)
+            polygonOffset: true,
+            polygonOffsetFactor: -4,
+            polygonOffsetUnits: -8,
+          }))
       )
     );
     PF.receiveShadow = true;
@@ -432,19 +487,15 @@ export const STIMDINGE = (() => {
       return L;
     }
     for (const b of (GPLAN.site() || {}).buildings || []) {
-      const F = b.key === 'pavillon' ? (window.PHASE <= 0 ? b.platte : null) : b.foot;
+      // the old garage of phase 0: site() names it „garage“ on its slab, before V23b there was only the slab, under „pavillon“
+      const alt = window.PHASE <= 0 && (b.key === 'garage' || b.key === 'pavillon'),
+        F = b.key === 'pavillon' ? (alt ? b.platte : null) : b.foot;
       if (!F || F.length < 4) continue;
       const c = [F.reduce((q, p) => q + p[0], 0) / F.length, F.reduce((q, p) => q + p[1], 0) / F.length],
         lang = i => Math.hypot(F[i][0] - F[(i + 1) % 4][0], F[i][1] - F[(i + 1) % 4][1]),
-        i = b.key === 'pavillon' || lang(1) > lang(0) ? 1 : 0;
+        i = alt || lang(1) > lang(0) ? 1 : 0;
       for (const j of [i, i + 2])
-        seite(
-          F[j % 4],
-          F[(j + 1) % 4],
-          c,
-          b.key === 'pavillon' ? 2.2 : Math.max(1.9, Math.min(2.3, b.h - 0.75)),
-          b.key === 'pavillon' ? 0.13 : 0.32
-        );
+        seite(F[j % 4], F[(j + 1) % 4], c, alt ? 2.2 : Math.max(1.9, Math.min(2.3, b.h - 0.75)), alt ? 0.13 : 0.32);
     }
     for (const l of geplant()) {
       const o = l.it.o || {},
@@ -610,7 +661,7 @@ export const STIMDINGE = (() => {
       const pn = nass > 0.45;
       if (pn && ALT.pf) pfuetzen();
       schau(PF, pn);
-      if (PF && pn) PFM.opacity = 0.62 * sst(0.45, 0.8, nass);
+      if (PF && pn) PFM.opacity = 0.88 * sst(0.45, 0.8, nass);
       // drips
       const tr = walk && nass > 0.35 && (rain > 0.1 || nass > 0.5);
       if (tr && ALT.traufe) traufen();

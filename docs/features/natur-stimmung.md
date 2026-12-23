@@ -3,6 +3,9 @@
 Falko hat am 22.12.2026 „Licht, Wetter, Stimmung: Morgennebel, Tau, Regen auf dem Dach, Abendlicht, Lampen und Glut“ als das gewählt, was den Planer auf die
 nächste Stufe hebt. Ausgangspunkt ist der Garten von heute mit der alten Garage (Bauphase 0); nichts hier setzt den Pavillon voraus.
 
+Bilder: [vorher und jetzt](natur-stimmung/vorher_jetzt.jpg) · [Morgennebel](natur-stimmung/nebel.jpg) · [nach dem Regen](natur-stimmung/regen.jpg) ·
+[Abendlicht](natur-stimmung/abend.jpg) · [Schnee](natur-stimmung/schnee.jpg)
+
 ## Was vorher flach oder grau war
 
 Angesehen am 22.12. (Vogelblick und zu Fuß, `?gg&lage=echt&modus=garten`, Stufe „mittel“): 21. Juni um 6:30, 9, 13, 18, 21 und 23:30 Uhr, 10. Oktober um 8:12 und 17:30 Uhr.
@@ -26,12 +29,14 @@ Gilt, solange der Gartenplaner offen ist, mit dem Tageslauf und dem echten Wette
 - **Bodennebel** auf Wiese und Bach an klaren, windstillen Morgen, am dichtesten bei Sonnenaufgang, weg, wenn die Sonne etwa 16° hoch steht; im Spätsommer und Herbst
   am kräftigsten. Er liegt gut einen Meter hoch: im Stehen sieht man darüber die Kronen, vom Vogelblick ziehen Bänke über die Felder. Am Bach dichtere Schwaden.
 - **Tau** bis gegen neun: die Wiese blitzt, wenn man sich bewegt, gegen die Sonne am stärksten. Dazu flache Spinnennetze im Gras, nur im Morgenlicht.
-- **Regen und danach:** alles, was offen liegt, wird dunkler und glänzt, die tiefe Sonne spiegelt sich in der nassen Wiese. Pfützen auf den Trampelpfaden und auf geplantem Kies,
-  Tropfen von den Dachkanten der Häuser von heute, der alten Garage und der geplanten Bauten (in der Nähe, zu Fuß), letzte Tropfen blitzen im Gras.
+- **Regen und danach:** alles, was offen liegt, glänzt, und was Wasser aufsaugt, wird dunkler: Kies, Erde und Holz fast um die Hälfte, Laub und Lack kaum. Die tiefe Sonne spiegelt
+  sich in der nassen Wiese, die Wolken in den Pfützen auf Trampelpfaden und geplantem Kies. Tropfen von den Dachkanten der Häuser von heute, der alten Garage und der geplanten
+  Bauten (in der Nähe, zu Fuß), letzte Tropfen blitzen im Gras.
 - **Dämmerung:** tiefes Blau statt Violett. Die Lampen in Bungalow, Holzhaus und Wohnwagen und das Außenlicht gehen von selbst an und am Morgen wieder aus; wer eine Lampe von
   Hand schaltet, dessen Wahl bleibt. Die Fenster geplanter Häuser leuchten warm. (Feuer und Gartenlicht macht `aussen`, die Fenster von heute `haus1` und `haus2`.)
 - **Mondnacht:** blau statt braun, bei Vollmond hell genug, um sich zurechtzufinden.
-- **Schnee** nimmt Licht an: blaue Schatten, weiße Dächer und Äste; Dampf über Badezuber und Kompost an kalten oder nebligen Morgen.
+- **Schnee** nimmt Licht an: blaue Schatten, weiße Dächer und Äste, und er liegt auch auf geplanten Wegen (Kies, Splitt, Mulch, Erde), am Rand schauen Steine und Halme heraus.
+  Dampf über Badezuber und Kompost an kalten oder nebligen Morgen.
 
 ### Mit einem Klick: sieben Stimmungen
 
@@ -48,7 +53,8 @@ alles zurück, „Beenden“ auch.
 | Herbst | 18. Oktober, 16:44 | sonnig |
 | Schnee | 15. Januar, 11:30 | frisch verschneit, klar |
 
-Das Wetter ist nur ausprobiert, nichts wird gespeichert. Die Jahreszeiten- und Tageszeiten-Knöpfe darunter gehen wie bisher.
+Das Wetter ist nur ausprobiert, nichts wird gespeichert. Die Jahreszeiten- und Tageszeiten-Knöpfe darunter gehen wie bisher. Ein festes Licht (Menü → Erleben) macht einer Stimmung
+Platz und kommt danach zurück. In „Jahre“ zeigt die Stimmung das Jahr, das man gerade ansieht. Im Plan von oben bleibt es hell; ein kurzer Hinweis sagt, wo man das Licht sieht.
 
 ## Technik
 
@@ -61,7 +67,8 @@ Das Wetter ist nur ausprobiert, nichts wird gespeichert. Die Jahreszeiten- und T
 | `gg/gg_stimmung.js`, `shell/css/gg_stimmung.css` (neu) | `GGSTIMMUNG`: die sieben Bilder im Menü |
 
 Kleine Haken, alle mit `natur-stimmung` markiert: `render/render.js` (Farbabgleich `STIMFARBE`), `wetter/wx_data.js` (sechs Wetterlagen, nicht im Uhrfenster), `wetter/wetter.js`
-(Nässe und Regenbogen „nach dem Regen“), `gg/gg_sonne.js` (Platz im Menü), `gbau/gb_echt.js` (Bodenschatten wird im Nebel blasser).
+(Nässe und Regenbogen „nach dem Regen“), `wetter/wx_boden.js` (geplante Wege liegen mit unterm Schnee), `gg/gg_sonne.js` (Platz im Menü), `gbau/gb_echt.js` (Bodenschatten wird im
+Nebel blasser).
 
 `?nostimmung` schaltet alles ab, `STIMMUNG.schalte(false)` zum Vergleichen, `STIMMUNG.state()` zeigt die Lage.
 
@@ -72,16 +79,18 @@ sie hängt nicht davon ab, was der Rechner nebenher tut. **Auf dem Laptop selbst
 
 | | ohne (`?nostimmung`) | mit | |
 |---|---|---|---|
-| Abendlicht, zu Fuß | 1433 ms | 1413 ms | gleich |
-| Abendlicht, Vogelblick | 1513 ms | 1507 ms | gleich |
-| Mittag, zu Fuß | 1390 ms | 1390 ms | gleich |
-| Morgennebel, zu Fuß | 1383 ms | 1440 ms | +4 % |
+| Abendlicht, zu Fuß | 1467 ms | 1421 ms | −3 % |
+| Abendlicht, Vogelblick | 1542 ms | 1499 ms | −3 % |
+| Mittag, zu Fuß | 1389 ms | 1390 ms | gleich |
+| Morgennebel, zu Fuß | 1394 ms | 1367 ms | −2 % |
 
-- Zwei Seitenaufrufe streuen um etwa ±5 %. Genauer ist der Vergleich im selben Aufruf (aus und an im Wechsel): Nebel +4,3 % zu Fuß und +4,5 % im Vogelblick, Nässe nicht messbar,
-  Schnee +4,7 % und +0,8 %. Ziel waren höchstens 5 %.
-- Zeichenaufrufe: Nebel +6, nach dem Regen +2, Abend +1 (von rund 450).
+- Das heißt: im Rahmen der Streuung (±5 % zwischen zwei Seitenaufrufen) gleich schnell. Schneller wird durch die Stimmungen nichts.
+- Genauer ist der Vergleich im selben Aufruf, aus und an im Wechsel, elf Runden: **Morgennebel +1,6 %, Schnee im Vogelblick +2,6 %.** Frühere, kürzere Reihen lagen für Nebel zwischen
+  +0,2 und +4,5 %, für Nässe zwischen −1,8 und +1,2 %, für Schnee zwischen −2,2 und +4,7 % mit einem Ausreißer von +12 % (sechs Runden, stark gestreut). Ziel waren höchstens 5 %.
+- Danach kamen noch Pfützen mit Himmelsspiegelung und die dunklere Nässe dazu (ein paar Rechenschritte mehr, nur wenn es nass ist); dafür ist nicht neu gemessen.
+- Zeichenaufrufe: Nebel +6, nach dem Regen +3, Abend 0 (von rund 450).
 - **Ein** eigenes Shader-Programm (Tau und Tropfen), beim Öffnen des Planers vorgewärmt; erlaubt waren zwei.
-- Im Stand wird nichts neu gezeichnet. Bewegung nur in der Nähe: Tropfen bis 13 m, Dampf bis 14 m, beides nur zu Fuß.
+- Im Stand wird nichts neu gezeichnet. Bewegung nur in der Nähe: Tropfen bis 13 m, Dampf bis 14 m, beides nur zu Fuß und mit höchstens 15 Bildern je Sekunde.
 
 ## Abgestimmt mit den anderen Zweigen dieser Nacht
 
@@ -93,7 +102,7 @@ Seite, 195 Shader-Programme, und es greift ineinander:
 
 - **`aussen`:** das Feuer beleuchtet Gras und Zuber, am Lampenabend brennt es von selbst. „Nacht“ und „Alle Lichter an“ stehen im selben Menü unter den sieben Bildern.
 - **`haus1`:** seine Fenster leuchten, weil hier die Lampen in der Dämmerung angehen.
-- **`klang`:** kennt die Traufen aller Dächer. Ist es da, fallen meine Tropfen genau dort, wo man sie hört (im Code; nach dieser Berichtigung noch nicht zusammen angesehen).
+- **`klang`:** kennt die Traufen aller Dächer. Ist es da, fallen meine Tropfen genau dort, wo man sie hört (an der alten Garage zusammen angesehen).
 - **`nah`:** legt echte Tropfen aus der Nähe; dann beginnt mein Glitzern erst ab etwa 2,6 m (auf „schnell“ ohne Abstand, dort hat `nah` keinen Boden).
 - **`baeume`:** die neuen Kronen tragen den Schnee mit.
 
@@ -112,15 +121,18 @@ Seite, 195 Shader-Programme, und es greift ineinander:
 
 - `viz3/test/unit/natur_stimmung.test.mjs` (7): Nebel und Tau nur, wenn es sie gibt; warmes Licht nur bei tiefer Sonne und offenem Himmel; keine Sprünge von Grad zu Grad; nach dem
   Regen klar und kräftig; Schnee bleibt weiß; die sieben Stimmungen haben Tag, Stunde und ein Wetter, das es gibt.
-- `viz3/test/natur_stimmung.py` (Browser, Bauphase 0, 18 Prüfungen): Menü mit der Maus, je Stimmung Tag, Uhrzeit, Wetter und was dazugehört, Zeichenaufrufe mit und ohne, höchstens zwei eigene
-  Shader-Programme, zurück mit zweitem Klick, Jahreszeit nach Stimmung, „Beenden“ hinterlässt nichts.
-- `viz3/extra/natur-stimmung/tests.txt`: dazu `garten_sonne`, `wetter`, `garten_echt`.
+- `viz3/test/natur_stimmung.py` (Browser, Bauphase 0, 23 Prüfungen): Menü mit der Maus, Pfützen und Schnee auf einem geschwungenen Kiesweg, „Vorher“, festes Licht, „Jahre“,
+  je Stimmung Tag, Uhrzeit, Wetter und was dazugehört, Zeichenaufrufe mit und ohne, höchstens zwei eigene Shader-Programme, zurück mit zweitem Klick, Jahreszeit nach Stimmung, „Beenden“ hinterlässt nichts.
+- `viz3/extra/natur-stimmung/tests.txt`: dazu `garten_sonne` (dasselbe Menü). `wetter` und `garten_echt` liefen im ersten Lauf mit (51214148892), sie gehören beim Zusammenführen dazu.
 
 ## Für den Lead
 
-- **Zusammenführen:** der Zweig enthält V23a (64d54c7). Am besten nach `aussen`, `haus1` und `haus2`. Probe mit `git merge-tree` gegen alle `feat/natur-*`: nur `feat/natur-ernte` kollidiert, in `shell/parts.txt` (beide Zeilen
-  behalten). `css/gg_stimmung.css` steht hinter `css/gg_sonne.css`. Beim Probieren fiel auf: `haus1` und `haus2` kollidieren miteinander in `render/modes.js` (`adaptExposure`, beide
-  öffnen drinnen das Auge) und in `modules.txt`, `nah` nur in `modules.txt`.
+- **Zusammenführen:** nimm den neuesten Stand von `feat/natur-stimmung`; er enthält V23a (64d54c7). Am besten nach `aussen`, `haus1` und `haus2`. Probe mit `git merge-tree` am 23.12. um
+  04:00 gegen alle Zweige der Nacht: ohne Konflikt mit `feat/v23b`, `kern/stil-umbau` und den meisten `feat/natur-*`. Nur zwei Listen brauchen eine Hand, jeweils beide Zeilen behalten:
+  `shell/parts.txt` (`ernte`, `gaeste`, `strom`, `tagebuch`, `versorgung`, `wasser`) und `modules.txt` (`nah`, `pfade`, `strom`, `tagebuch`, `versorgung`, `wasser`).
+  `css/gg_stimmung.css` steht hinter `css/gg_sonne.css`. Beim Probieren fiel auf: `haus1` und `haus2` kollidieren miteinander in `render/modes.js` (`adaptExposure`, beide öffnen
+  drinnen das Auge).
+- **`GPLAN.site()` mit `garage` in Bauphase 0** ist berücksichtigt (`STIMDINGE`, `kanten()`): Traufen der alten Garage mit der neuen und mit der bisherigen Kennung.
 - **Reihenfolge in `modules.txt`:** der Block muss hinter `foto/luft.js` und `wetter/wetter.js` stehen, denn er ergänzt deren Zeilen. Passt der Text nicht mehr, steht in der Konsole
   „Stimmung: three-Shader geändert, Nebel und Nässe aus“, und der Rest läuft weiter.
 - **Neue `window`-Namen:** `STIMMUNG`, `STIMDINGE`, `STIMLAMPEN`, `GGSTIMMUNG`. Adresse `?nostimmung`. Kein neuer Speicherplatz. Ereignis `stimmung` (`{ mood }`).
