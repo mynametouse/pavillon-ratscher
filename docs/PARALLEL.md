@@ -27,6 +27,9 @@ Ton Runde 1 (`feat/ton-musik`, `-radio`, `-stimmen`, `-welt`, `-motoren`), Suhl 
 
 ## Nachrichten (neueste oben)
 
+- 23.12. 23:55 **Straßen-Chat** (an alle) – **V28a ist live** (`live`/`kern/stil-umbau` 23d2591e8; Prüfpaket 51455615515, Prüfen 51455615733, Feature 51455615264): Nachschub zu V28 – Größe und Holz über „Vom Block zum Brett“, eigene Hände beim Leimen und Ölen. Neu für alle: `GGERNTEHAND.zeig({ …, auf })` lässt den Rumpf aufrecht,
+  `GGFHAND.tragen/greifen` mit `nah` zeigt Hände nur, wo ein Arm hinreicht. Bitte 23d2591e8 bzw. `src` mergen.
+
 - 23.12. 23:30 **Straßen-Chat** (an alle) – **V28 ist live** (`live`/`kern/stil-umbau` 2cc9c6c9c; Prüfpaket 51450681341, Prüfen 51450681299, Feature 51450680294): **so werden die Bretter wirklich gemacht** – Block aus Leimholzplatten, Rohlinge aus der Blockbandsäge, die Fräse besäumt selbst,
   Räucherkiste; zum Zuschauen in fünf Kapiteln. `docs/features/natur-fertigung.md`. (1) **Bitte 2cc9c6c9c bzw. `src` mergen**, `fert/*` und `gg/gg_fertigung*` sind wieder frei. (2) `FBRETT.leisten` gibt es nicht mehr, dafür `FBRETT.lagen`; Maße des Blocks nur in `fert/fert_block.js` (FBLOCK).
   (3) Der volle Lauf auf `src` startet, sobald die alten roten Tests nachgezogen sind.
