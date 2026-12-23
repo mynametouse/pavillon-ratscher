@@ -757,7 +757,7 @@ export const RAUMREIN = (() => {
     const mittel = pow(2, s / m); // (as the eye takes it: by steps)
     const fl = (R.oeff || []).reduce((q, o) => q + 4 * hypot(...o.u) * hypot(...o.v) * o.t, 0),
       bo = sol.F.filter(f => f.art === 'boden').reduce((q, f) => q + f.a, 0) || 1,
-      ziel = (R.hell || 1) * (0.38 + 0.21 * min(1, fl / bo / 0.16)); // (hell: a room meant to be dim – a sauna)
+      ziel = (R.hell || 1) * (0.44 + 0.24 * min(1, fl / bo / 0.16)); // (hell: a room meant to be dim – a sauna)
     return max(1, min(26, ziel / mittel));
   }
   // … and when the gate, the door or the curtains are shut the eye makes up for half of what is missing (by steps), five times at the most: a garage with
@@ -820,7 +820,7 @@ export const RAUMREIN = (() => {
     // daylight close to a window: the eye takes it in as less than it is – a soft shoulder, so that a face that looks straight at the window comes near what
     // lies in the shade outside, but not over it
     const H = S.himmel || [1, 1, 1],
-      oben = max(1e-6, (0.2126 * H[0] + 0.7152 * H[1] + 0.0722 * H[2]) * 1.15);
+      oben = max(1e-6, (0.2126 * H[0] + 0.7152 * H[1] + 0.0722 * H[2]) * 1.25);
     // a room of brown wood throws back brown light; the eye takes half of that for white
     const F3 = [0, 0, 0];
     for (let i = 0; i < N; i += 3) if (T[i] > 0.1) for (let m = 0; m < 3; m++) F3[m] += X[i * NQ + m];
@@ -829,7 +829,8 @@ export const RAUMREIN = (() => {
       w3 = F3.map((v, m) => (fy > 1e-9 && hy > 1e-9 ? pow(max(0.2, v / fy / (H[m] / hy)), -0.7) : 1)),
       wy = 0.2126 * w3[0] + 0.7152 * w3[1] + 0.0722 * w3[2];
     // the lead's rule (23.12.2026): a room without a lamp is never darker in the evening than its windows' dusk and an even light all round – the eye gets used
-    // to the dark. What the windows and lamps bring comes on top of it; where a lamp burns less of it is needed. By day a last trace of it: no corner is black
+    // to the dark. What the windows bring comes on top of it; where a lamp burns hardly any of it is left, or the room would be lit up, not cosy. By day a last trace of it: no
+    // corner is black
     const L3 = [0, 0, 0];
     let zl = 0;
     if (lampen)
@@ -839,8 +840,8 @@ export const RAUMREIN = (() => {
           zl++;
         }
     const ly = zl ? (0.2126 * L3[0] + 0.7152 * L3[1] + 0.0722 * L3[2]) / zl : 0,
-      boden0 = (0.07 + 0.75 * (S.nacht || 0)) * (1 - 0.4 * min(1, ly / max(1e-6, 0.5 * hy))) * (R.hell || 1),
-      G3 = H.map(v => (hy + (v - hy) * 0.5) * boden0),
+      boden0 = (0.09 + 1.36 * (S.nacht || 0)) * (1 - 0.84 * min(1, ly / max(1e-6, 0.3 * hy))) * (R.hell || 1),
+      G3 = H.map(v => (hy + (v - hy) * 0.22) * boden0),
       // (a fire makes everything orange; the eye takes a third of that back)
       v3 = L3.map(v => (ly > 1e-9 ? pow(max(0.15, v / zl / ly), -0.33) : 1)),
       vy = 0.2126 * v3[0] + 0.7152 * v3[1] + 0.0722 * v3[2];

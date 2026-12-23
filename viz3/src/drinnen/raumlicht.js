@@ -190,15 +190,17 @@ export const RAUMLICHT = (() => {
       grund = H.map((v, i) => lawn[i] * (v + 0.6 * el * so.e[i])),
       st = E.stand ? E.stand() : {},
       la = E.lampen ? E.lampen() : [],
-      na = nacht(),
-      sig = [
-        ...[...H, ...grund].map(v => Math.round(Math.log2(Math.max(v, 1e-4)) * 14)),
-        ...Object.values(st).map(v => Math.round(v * 24)),
-        ...la.map(l => l.g + (l.direkt ? 'd' : '') + l.farbe.map(v => Math.round(v * 12)).join('_')),
-        F.c.toFixed(3),
-        E.so ? E.so.n : 0,
-        Math.round(na * 20),
-      ].join();
+      na = nacht();
+    E.nacht = na;
+    E.brennt = la.length > 0;
+    const sig = [
+      ...[...H, ...grund].map(v => Math.round(Math.log2(Math.max(v, 1e-4)) * 14)),
+      ...Object.values(st).map(v => Math.round(v * 24)),
+      ...la.map(l => l.g + (l.direkt ? 'd' : '') + l.farbe.map(v => Math.round(v * 12)).join('_')),
+      F.c.toFixed(3),
+      E.so ? E.so.n : 0,
+      Math.round(na * 20),
+    ].join();
     return {
       F,
       sig,
