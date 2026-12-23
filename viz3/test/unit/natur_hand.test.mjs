@@ -328,7 +328,8 @@ function buehne(typ) {
     fuss: (x, y, z) => z,
   };
 }
-const HAEUSER = GBKAT.TYPEN.map(t => t.id);
+// (V24: without the devices of natur-versorgung – a tank, a stove, a post brings its own words along, few of its steps have a level piece)
+const HAEUSER = GBKAT.TYPEN.filter(t => !t.vs).map(t => t.id);
 const LAUBE = buehne('laube'),
   schritt = titel => LAUBE.W.schritte.findIndex(s => s.titel.includes(titel));
 function amBau(titel, art) {
@@ -398,8 +399,7 @@ test('the level finds a real part in nearly every step that asks for it; what fi
     RUND = {}; // (the round houses of natur-haeuser: hoops, felt, shingles, clay – few of their steps have a level piece, all of them some)
   let n = 0;
   for (const typ of HAEUSER) {
-    const rund = !!GBKAT.typ(typ).ganz,
-      geraet = !!GBKAT.typ(typ).vs; // (natur-versorgung: a pump, a stove, a switchboard – hoses and wires have no level piece)
+    const rund = !!GBKAT.typ(typ).ganz;
     let B = null;
     try {
       B = buehne(typ);
@@ -412,7 +412,7 @@ test('the level finds a real part in nearly every step that asks for it; what fi
       const y = GGSBAU.wofuer(B, i, a.g.an, Q.feld(B.P, Math.min(i + 1, B.N)));
       if (rund) {
         RUND[typ] = (RUND[typ] || 0) + (y.art === 'latte' ? 0 : 1);
-      } else if (!geraet) {
+      } else {
         n++;
         Z[y.art] = (Z[y.art] || 0) + 1;
       }
