@@ -18,6 +18,8 @@ import { collide, P } from '../game/walkable.js';
 import { PLAY } from '../game/play.js';
 import { DN } from '../time/daynight.js';
 import { FOOT, inLocal, worldOf } from '../garden/site_base.js';
+import { GLAMPS } from '../garden/garten_kit.js';
+import { GARTEN } from '../garden/garten_in.js';
 import { HEUTE } from '../garden/heute_reg.js';
 import { STREAM } from '../garden/stream_geo.js';
 import { sun, sunDir } from '../garden/env.js';
@@ -1405,9 +1407,25 @@ export const GTIERCHEN = (() => {
       ruhe: [40, 100],
       seh: 13,
       start: a => {
-        const l = U.ding.filter(q => (q.tags.includes('lampe') || q.tags.includes('teich')) && weit(q) < 20),
-          m = l.length ? wahl(l) : platz(ich.x, ich.y, 3, 7, true) || ich;
-        a.m = { x: m.x, y: m.y };
+        // round a lamp that burns – there the moths are –, else over the pond, else overhead
+        const w = U.ding.filter(q => (q.tags.includes('lampe') || q.tags.includes('teich')) && weit(q) < 20),
+          b = lampen(20),
+          m = b.length ? wahl(b) : w.length ? wahl(w) : platz(ich.x, ich.y, 3, 7, true) || ich;
+        // (a lamp hangs on a wall: her circle lies in front of it, where most of it is free of houses)
+        a.m = { x: m.x, y: m.y, lampe: b.includes(m) };
+        for (let k = 0, n0 = -1; k < 13; k++) {
+          const w = (k / 12) * TAU,
+            d = k ? 3.4 : 0,
+            c = [m.x + Math.sin(w) * d, m.y + Math.cos(w) * d];
+          let n = 0;
+          for (let i = 0; i < 8; i++)
+            if (!imHaus(c[0] + Math.sin(i * 0.785) * 3.6, c[1] + Math.cos(i * 0.785) * 3.6)) n++;
+          if (n > n0) {
+            n0 = n;
+            a.m.x = c[0];
+            a.m.y = c[1];
+          }
+        }
         setz(a, { x: m.x + 16, y: m.y + 9, z: boden(m.x, m.y) + 5 });
         return true;
       },
@@ -1418,7 +1436,7 @@ export const GTIERCHEN = (() => {
           ph = rnd(0, 6);
         for (let t = 0; t < 55; t += a.dt) {
           const e = clamp(t / 3, 0, 1),
-            R = 4.6 + 2 * Math.sin(t * 0.23),
+            R = (a.m.lampe ? 3.1 : 4.6) + (a.m.lampe ? 1.2 : 2) * Math.sin(t * 0.23),
             x = a.m.x + Math.sin(t * f1 + ph) * R + Math.sin(t * 3.7) * 0.5,
             y = a.m.y + Math.sin(t * f2) * R + Math.cos(t * 4.3) * 0.45,
             z = boden(a.m.x, a.m.y) + 3.4 + Math.sin(t * 0.9) * 1.1 + Math.sin(t * 5.1) * 0.22,
@@ -1429,7 +1447,8 @@ export const GTIERCHEN = (() => {
           a.o.neig = clamp((((a.az - alt + 540) % 360) - 180) / Math.max(a.dt, 0.01) / 360, -0.9, 0.9);
           a.x = nx;
           a.y = ny;
-          a.z += (z - a.z) * Math.min(1, a.dt * 5);
+          // (over a roof, never through it)
+          a.z += ((imHaus(a.x, a.y) ? Math.max(z, boden(a.m.x, a.m.y) + 5.2) : z) - a.z) * Math.min(1, a.dt * 5);
           yield;
         }
         yield* flieg(a, a.x + 26, a.y + 18, a.z + 4, { v: 7 });
@@ -1588,6 +1607,19 @@ export const GTIERCHEN = (() => {
       if (b.w > 1.2) break;
     }
     return b;
+  }
+  const imHaus = (x, y) => FOOT.some(f => inLocal(f.b, x, y, f.hx + 0.5, f.hy + 0.5, f.ox, f.oy));
+  // the lamps that burn outside, within r of the walker (garden/garten_in.js); not those in a house
+  function lampen(r) {
+    const M = [];
+    for (const l of GLAMPS)
+      safe(() => {
+        if (!GARTEN.isOn(l.key) || !l.b || l.b.weg) return;
+        const [x, y] = worldOf(l.b, l.lx, l.ly);
+        if (hyp(x - ich.x, y - ich.y) < r && !FOOT.some(f => inLocal(f.b, x, y, f.hx - 0.1, f.hy - 0.1, f.ox, f.oy)))
+          M.push({ x, y, z: l.z });
+      }, 0);
+    return M;
   }
   // paving, slab, wall: where a snail's trail shines
   const aufStein = a =>
@@ -1930,6 +1962,7 @@ export const GTIERCHEN = (() => {
   Object.assign(S, {
     lage,
     umgebung,
+    lampen,
     takt,
     leer,
     // everything where it is now, drawn whatever the camera saw last (pictures)
