@@ -98,6 +98,7 @@ garden/trees.js             #
 garden/grass.js             # 
 garden/baum_jung.js         # natur-baeume the young trees of today: stem, twigs, small leaves; the earth they were set into – pure (BAUMJUNG)
 garden/heute_reg.js         # garten-bestand (V20t) the small things of today as things of their own: group, colliders, seats (HEUTE)
+garden/heute_moebel.js      # v26-blick the furniture of today between gate and brook: old paint, a chair's shell, clay pots, lantern, basin (HEUTEMOEBEL)
 garden/garten_heute.js      # the garden of today: small things on Falko's photos of 26.10.2026 (brush pile, table, parasol, board, stack, logs)
 boot/laden_shader.js        # natur-laden the programs of the sun's shadow and of the passes over the picture made with the others, not in the first picture (LADESHADER)
 render/programme.js         # natur-fluss a shader program still being made holds up no picture; the loading screen waits for the first view's alone (PROGRAMME; ?noprogramme)
