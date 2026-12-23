@@ -120,9 +120,12 @@ with lib.browser() as b:
         # ---- the garden mode's „Jahreszeit“ sets the leaves
         E("GGSONNE.jahreszeit('winter')")
         steps(8)
+        lib.until(pg, "LAUBJAHR.blatt('oakA').reisig", 30)  # (the picture of the bare twig is loaded when winter first asks for it)
+        steps(4)
         W = J("LB.alle()")
-        ck('„Winter“ (15 January): every kind is bare – none of its leaf cards is drawn (in view and in the shadows), the apple model’s own leaves are hidden',
-           W['doy'] == 15 and all(W['arten'][k]['phase'] == 'kahl' and all(q[0] == 0 for q in W['blatt'][k]['karten']) for k in ARTEN)
+        # (natur-baeume, 23.12.2026: a bare crown shows bare twigs on a share of its cards – before it was a few thick limbs; no leaf, no shadow of leaves)
+        ck('„Winter“ (15 January): every kind is bare – its cards show bare twigs instead of leaves and throw no shadow, the apple model’s own leaves are hidden',
+           W['doy'] == 15 and all(W['arten'][k]['phase'] == 'kahl' and not W['arten'][k]['sichtbar'] and W['blatt'][k]['reisig'] and not W['blatt'][k]['schatten'] and all(0 < q[0] < 0.75 * q[1] for q in W['blatt'][k]['karten']) for k in ARTEN)
            and any(k.startswith('apple:') for k in W['arten']) and all(W['blatt'][k]['modell']['sichtbar'] is False for k in W['arten'] if k.startswith('apple:')), json.dumps(W['arten']))
         ck('… and what is shared stays as built: the planner’s plants and the village’s trees keep their leaves', heil(W), json.dumps({k: W['blatt'][k]['geteilt'] for k in ARTEN}))
         E("GAME.shot()")

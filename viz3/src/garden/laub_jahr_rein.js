@@ -14,6 +14,7 @@
 //   LAUBREIN.ARTEN                 the kinds' own days { aus, herbst: days later (+) or earlier (−), gruen: drops its leaves green }
 //   LAUBREIN.fallTag(art, u), .streu(doy)   the leaves on the ground: the day the share u of a kind's leaves has fallen; how much of the bright and of
 //                                  the old brown litter lies there (natur-baeume, garden/baum_boden.js)
+//   LAUBREIN.KAHLREIS              the garden's bare crowns: { anteil: the share of the cards that show a bare twig, ton, arten: { kind: its colour } }
 //   LAUBREIN.BILDER, .bild(doy, art)   blossom and fruit: which picture the kind's leaf cards show on that day | null (natur-baeume)
 //   LAUBREIN.gruen(r, g, b)        a yellow autumn leaf's colour as the same leaf in summer (0…255 each) – the aspen twig's summer tint
 //   LAUBREIN.doy(date)             the day of the year of a Date (UTC)
@@ -74,6 +75,18 @@ export const LAUBREIN = (() => {
     ash: { aus: 8, herbst: -8, gruen: true },
     oakB: { aus: 8, herbst: 6, gold: [3.6, 1.3, 0.4], braun: [3.0, 1.0, 0.4] },
     aspen: { aus: -4, herbst: -4 },
+  };
+  // natur-baeume: the garden's bare crowns in winter (garden/laub_jahr.js) – the share of the leaf cards that show a bare twig, and the kinds' colours
+  // of twigs (factors on the brown picture): the birch's dark red, the willow's yellow rods
+  const KAHLREIS = {
+    anteil: 0.6,
+    ton: [1.0, 0.96, 0.92],
+    arten: {
+      birke: [0.84, 0.66, 0.6],
+      kirsche: [0.96, 0.8, 0.74],
+      weide: [1.35, 1.12, 0.56],
+      alder: [0.84, 0.78, 0.76],
+    },
   };
   // natur-baeume: what a kind's twigs wear besides leaves – blossom and fruit, days of the year (Ratscher, 375 m: a good week after the Rhine)
   // and the picture the garden's leaf cards show then (garden/laub_jahr.js; tools/garten/baum_blatt.mjs)
@@ -295,6 +308,7 @@ export const LAUBREIN = (() => {
     ARTEN,
     DORF,
     REISIG,
+    KAHLREIS,
     BODEN,
     BILDER,
     bild,

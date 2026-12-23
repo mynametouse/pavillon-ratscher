@@ -125,6 +125,8 @@ export const BAUMBLATT = (() => {
         [156, 172, 118],
       ],
     },
+    // a bare twig in winter: a stem, side twigs, their twigs, buds at the tips (garden/laub_jahr.js shows it on the crowns that have lost their leaves)
+    reisig: { von: 'ash', kahl: true },
     birke: {
       von: 'ash',
       rute: { stangen: 7, n: 30, l: 0.05, b: 0.038, ab: 0.95, breit: 0.86, seite: 7, form: 1 },
@@ -437,6 +439,42 @@ export const BAUMBLATT = (() => {
       saat = A0.wie || name,
       z = zufall(saat.length * 7 + saat.charCodeAt(0)),
       D = new Float32Array(PX * PX * 4);
+    if (A.kahl) {
+      const zweig = (x, y, w, l, d, st) => {
+        const n = Math.max(4, Math.round(l / 11)),
+          bieg = (z() - 0.5) * (st ? 0.9 : 0.25),
+          P = [[x, y, w]];
+        for (let i = 0; i < n; i++) {
+          const [a, b, c] = P[i],
+            v = c + (bieg / n) * 1.4 + (z() - 0.5) * 0.16;
+          P.push([a + Math.sin(v) * (l / n), b - Math.cos(v) * (l / n), v]);
+        }
+        const f = [1.06, 1.0, 0.98].map(q => q * (0.72 + 0.4 * z()));
+        const m = [13, 6, 3][st] || 0;
+        for (let i = 0; i < m; i++) {
+          const t = (st ? 0.18 : 0.12) + ((st ? 0.8 : 0.84) * (i + 0.6 * z())) / m,
+            q = P[Math.min(n, Math.floor(t * n))],
+            s = i % 2 ? 1 : -1;
+          zweig(
+            q[0],
+            q[1],
+            q[2] + s * (0.62 + 0.42 * z()) * (1 - 0.3 * t),
+            l * [0.5, 0.46, 0.5][st] * (1.08 - 0.62 * t) * (0.7 + 0.5 * z()),
+            Math.max(1.5, d * 0.6),
+            st + 1
+          );
+        }
+        for (let i = 0; i < n; i++) {
+          const a = d * (1 - (0.55 * i) / n),
+            b = d * (1 - (0.55 * (i + 1)) / n);
+          holz(D, P[i][0], P[i][1], P[i + 1][0], P[i + 1][1], a, b, f);
+        }
+        // a bud
+        kugel(D, P[n][0], P[n][1], 1.3, [128, 88, 62], [70, 44, 32], 2);
+      };
+      zweig(PX / 2, PX - 1, 0, PX * 0.93, 5.4, 0);
+      return fertig(D);
+    }
     if (A.rute) {
       // rods from the card's foot, spreading and drooping to their tips, each a little different; leaves by turns at both sides, some of them
       // paler (their backs), short twigs in between; the rods behind darker, laid first

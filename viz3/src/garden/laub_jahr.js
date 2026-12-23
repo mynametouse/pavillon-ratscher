@@ -20,6 +20,9 @@
 // not drawn (a material of the model alone, found by name).
 // Blossom and fruit (LAUBREIN.bild): in their weeks the leaf cards of the garden's fruit trees and hedge shrubs show another picture – the same
 // spray in bloom, with apples, cherries, berries – loaded when it is needed first. Those kinds stand in this garden only.
+// Bare crowns (LAUBREIN.KAHLREIS): in winter the cards show a bare twig instead of leaves and throw no shadow – before, a bare tree was a few thick
+// limbs, the kit's twigs are not drawn beyond 30 m. The village's trees draw with the same materials as the garden's oaks and ashes: these get a
+// leaf material of their own here (the same program), so nothing shared changes.
 // Every tree is a few days ahead of its kind or behind it: in October one is gold already, its neighbour still green.
 // The day is read from the clock once a game day and whenever the date jumps (the garden mode's „Jahreszeit“, the clock's months).
 // `?nolaubjahr` keeps the trees as they were built.
@@ -42,10 +45,11 @@ import { LAGE } from '../core/gartenrahmen.js';
 import { markDirty, whenLoaded } from '../core/assets.js';
 import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
-import { TREEG, TREES } from './trees.js';
+import { blattStoff, TREEG, TREES } from './trees.js';
 import { leafTextureLater } from '../eztree/textures.js'; // natur-baeume
 import { BAUMAPFEL } from './baum_apfel.js'; // natur-baeume
 import { BAUMKRONE } from './baum_krone.js'; // natur-baeume
+import { BAUMLICHT } from './baum_licht.js'; // natur-baeume
 import { LAUBREIN } from './laub_jahr_rein.js';
 export const LAUBJAHR = (() => {
   const AUS = QS.has('nolaubjahr'),
@@ -211,6 +215,7 @@ export const LAUBJAHR = (() => {
     S0.kronen = L.length;
     return mesh;
   }
+  const GETEILT = new Set(['oakA', 'oakB', 'ash', 'aspen']); // natur-baeume: kinds that stand outside the garden, too
   // a leaf mesh of the garden taken into its kind: the twin of its cards, its instances' colours as built
   function nimm(A, im) {
     const t = zwilling(im.geometry);
@@ -218,6 +223,8 @@ export const LAUBJAHR = (() => {
       im.geometry = t;
       if (!A.geos.includes(t)) A.geos.push(t);
       if (!A.netze.includes(im)) A.netze.push(im);
+      if (A.stoff) im.material = A.stoff; // natur-baeume
+      im.userData.wirft = im.castShadow;
     }
     const c = im.instanceColor;
     if (c && !FARB.has(c)) {
@@ -250,6 +257,9 @@ export const LAUBJAHR = (() => {
           f: null,
           grund: K.leaf.map, // the picture of its leaves alone (natur-baeume)
           bild: null,
+          // the material of the garden's own (natur-baeume: the kinds the village, the towns and the planner draw with, too, get one of their own)
+          stoff: GETEILT.has(k) ? blattStoff(K.leaf.map, K.leaf.color, { test: K.leaf.alphaTest }) : K.leaf,
+          reisig: false,
         };
       ART.set(k, A);
       nach.set(K.leaf, A);
@@ -300,23 +310,28 @@ export const LAUBJAHR = (() => {
       return 160;
     }
   }
-  // natur-baeume: a kind's leaf cards show the picture `name` (blossom, fruit) or its leaves alone again (null) – true when it changed at once
+  // natur-baeume: a kind's leaf cards show the picture `name` (blossom, fruit, bare twigs) or its leaves alone again (null) – true when it changed
+  // at once; a picture not needed before is loaded first, then the day is applied again
   function zeige(A, name) {
     if (A.bild === name) return false;
-    A.bild = name;
-    const setz = t => {
-      A.K.leaf.map = t;
+    const setz = (t, korn) => {
+      A.bild = name;
+      A.reisig = name === 'laub_reisig';
+      A.stoff.map = t;
+      if (A.stoff.userData.korn) A.stoff.userData.korn.value = korn;
     };
     if (!name) {
-      setz(A.grund);
+      setz(A.grund, BAUMLICHT.KORN.laub);
       return true;
     }
+    let da = false;
     leafTextureLater(name, t => {
-      if (A.bild !== name) return;
-      setz(t);
-      markDirty();
+      if (da === null) return DOY != null && setze(DOY); // (it came later)
+      da = true;
+      setz(t, name === 'laub_reisig' ? BAUMLICHT.KORN.reisig : BAUMLICHT.KORN.laub);
     });
-    return false;
+    if (!da) da = null;
+    return !!da;
   }
   function setze(doy) {
     if (AUS || !bereit) return false;
@@ -334,7 +349,14 @@ export const LAUBJAHR = (() => {
         const c = A.K.leaf.color;
         [c.r, c.g, c.b].forEach((v, i) => (f[i] = B.farbe[i] / Math.max(0.2, v)));
       }
-      if (A.K && Z.sichtbar && zeige(A, B ? B.bild : null)) neu = true;
+      if (A.K && zeige(A, !Z.sichtbar ? 'laub_reisig' : B ? B.bild : null)) neu = true;
+      // (bare twigs: drawn as soon as their picture is there, in their own colour)
+      const reisig = !Z.sichtbar && !!A.reisig;
+      if (reisig) {
+        const c = A.K.leaf.color,
+          t = LAUBREIN.KAHLREIS.arten[A.art] || LAUBREIN.KAHLREIS.ton;
+        [c.r, c.g, c.b].forEach((v, i) => (f[i] = t[i] / Math.max(0.2, v)));
+      }
       const anders = !A.f || Math.abs(A.f[0] - f[0]) + Math.abs(A.f[1] - f[1]) + Math.abs(A.f[2] - f[2]) > 1e-4;
       // (natur-baeume: each tree by its own days; while its kind is in full green or bare they are all the same)
       const eigen = Z.sichtbar && !(B && B.voll) && (Z.phase !== 'sommer' || Z.f > 0.8);
@@ -357,20 +379,27 @@ export const LAUBJAHR = (() => {
       for (const g of A.geos) {
         const n = g.userData.laubKarten | 0,
           holz = g.userData.holz | 0,
-          zahl = !Z.sichtbar ? holz : Z.anteil >= 1 ? Infinity : holz + Math.max(1, Math.round(n * Z.anteil)) * 6;
+          anteil = reisig ? LAUBREIN.KAHLREIS.anteil : Z.sichtbar ? Z.anteil : 0,
+          zahl = !anteil ? holz : anteil >= 1 ? Infinity : holz + Math.max(1, Math.round(n * anteil)) * 6;
         if (g.drawRange.count !== zahl) {
           g.setDrawRange(0, zahl);
           neu = true;
           schatten = true;
         }
       }
-      // garten-jahr: a bare crown's meshes are not drawn at all (the layer of core/assets.js CULL that no camera draws)
-      const lage = Z.sichtbar ? 1 : 1 << ((window.CULL && window.CULL.BIT) || 29);
+      // garten-jahr: a bare crown without its twigs' picture is not drawn at all (the layer of core/assets.js CULL that no camera draws)
+      const lage = Z.sichtbar || reisig ? 1 : 1 << ((window.CULL && window.CULL.BIT) || 29);
       for (const im of A.netze) {
         const l = im.geometry.userData.holz ? 1 : lage; // (a shrub's bare stems stay)
         if (im.layers.mask !== l) {
           im.layers.mask = l;
           neu = true;
+        }
+        // (bare twigs throw no shadow worth drawing: the winter sun reaches the ground)
+        const w = im.userData.wirft && (Z.sichtbar || !!im.geometry.userData.holz);
+        if (im.castShadow !== w) {
+          im.castShadow = w;
+          neu = schatten = true;
         }
       }
       // the apple model's own leaves
@@ -442,6 +471,8 @@ export const LAUBJAHR = (() => {
         g.userData.laubKarten,
       ]),
       gelb: A.gelb,
+      reisig: !!A.reisig, // natur-baeume: bare twigs instead of leaves
+      schatten: A.netze.some(im => im.castShadow && !im.geometry.userData.holz),
       bild,
       wirkt,
       modell: A.mat ? { sichtbar: A.mat.visible, farbe: [A.mat.color.r, A.mat.color.g, A.mat.color.b].map(r3) } : null,
@@ -499,6 +530,7 @@ export const LAUBJAHR = (() => {
     aus: AUS,
     tag: () => DOY,
     kit: () => TREES,
+    stoff: k => (ART.has(k) ? ART.get(k).stoff : TREES[k] ? TREES[k].leaf : null), // natur-baeume: what the garden's own wear (tests)
   };
 })();
 window.LAUBJAHR = LAUBJAHR;

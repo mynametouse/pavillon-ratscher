@@ -164,7 +164,8 @@ test('a leaf spray: a card full of leaves with air round it, its foot in the mid
     for (let y = 0; y < 512; y += 2) for (let x = 0; x < 512; x += 2) if (S.d[(y * 512 + x) * 4 + 3] > 127) voll++;
     for (let x = 0; x < 512; x++) if (S.d[(511 * 512 + x) * 4 + 3] > 127) x > 200 && x < 312 ? fuss++ : fussLinks++;
     voll /= 256 * 256;
-    assert.ok(voll > 0.15 && voll < 0.8, n + ' covered ' + voll);
+    // (a bare twig is thin: what counts is that it is there)
+    assert.ok(voll > (n === 'reisig' ? 0.05 : 0.15) && voll < 0.8, n + ' covered ' + voll);
     assert.ok(fuss > 0, n + ': the stem reaches the foot of the card');
   }
   const g = BAUMBLATT.gruen(220, 170, 40);

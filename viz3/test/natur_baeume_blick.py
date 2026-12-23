@@ -44,9 +44,9 @@ REIHE = r"""(([X, Y, stufe, arten]) => {
   const T = LAUBJAHR.kit(), sc = TREEG.parent, L = arten.split('+').filter(k => T[k] && T[k].lg), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), out = [];
   (window.NBR || []).forEach(o => { sc.remove(o); o.dispose(); }); window.NBR = [];
   const h = k => T[k].hoch || 8, r = k => (T[k].R * h(k)) / T[k].H + 0.4; let x = X - L.reduce((s, k) => s + r(k), 0);
-  L.forEach((k, i) => { const K = T[k], f = h(k) / K.H, F = (LAUBJAHR.blatt(k) || {}).faktor || [1, 1, 1], S = LAUBJAHR.jetzt().arten[k]; x += r(k);
+  L.forEach((k, i) => { const K = T[k], f = h(k) / K.H, BL = LAUBJAHR.blatt(k) || {}, F = BL.faktor || [1, 1, 1], S = LAUBJAHR.jetzt().arten[k], LS = LAUBJAHR.stoff(k); x += r(k);
     M.compose(new THREE.Vector3(x, KERN.ground(x, Y) - 0.03, -Y), Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), i * 1.7), new THREE.Vector3(f, f, f));
-    for (const [g, m] of [[[K.bg, K.bgMid, K.bgFar][stufe], K.bark], [[K.lg, K.lgFar || K.lg, K.lgFar2 || K.lg][stufe], K.leaf]]) { if (m === K.leaf && S && !S.sichtbar) continue; const im = new THREE.InstancedMesh(g, m, 1); im.setMatrixAt(0, M); im.setColorAt(0, m === K.leaf ? new THREE.Color(F[0], F[1], F[2]) : new THREE.Color(1, 1, 1)); im.frustumCulled = false; im.castShadow = im.receiveShadow = true; if (m === K.leaf) im.customDepthMaterial = K.depth; sc.add(im); window.NBR.push(im); }
+    for (const [g, m] of [[[K.bg, K.bgMid, K.bgFar][stufe], K.bark], [[K.lg, K.lgFar || K.lg, K.lgFar2 || K.lg][stufe], LS]]) { if (m === LS && S && !S.sichtbar && !BL.reisig) continue; const im = new THREE.InstancedMesh(g, m, 1); im.setMatrixAt(0, M); im.setColorAt(0, m === LS ? new THREE.Color(F[0], F[1], F[2]) : new THREE.Color(1, 1, 1)); im.frustumCulled = false; im.castShadow = m !== LS || !BL.reisig; im.receiveShadow = true; if (m === LS) im.customDepthMaterial = K.depth; sc.add(im); window.NBR.push(im); }
     out.push([k, Math.round(x), h(k)]); x += r(k); });
   GAME.R.shadowMap.needsUpdate = true; return JSON.stringify(out); })"""
 BAEUME = 'birke+kirsche+weide+pine+ash+oakA'
@@ -104,6 +104,7 @@ with lib.browser() as b:
             # the date of the scenario's year (2026), the hour; noon first: the day's sky and light are worked out anew
             E(f"DN.e0 = Math.round(Date.UTC(2026, 0, {doy}) / 864e5) - Math.floor(CLOCK.t / 1440); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + {float(h) * 60}; if (!DN.active) GAME.setMode('auto'); DN.update(true); 0")
             steps(6)
+            time.sleep(1.5)  # (a picture the day asks for the first time – blossom, fruit, bare twigs – is loaded)
             lib.settle_light(pg)
             steps(4)
             print('tag', tag, E("LAUBJAHR.tag()"), h, flush=True)

@@ -1,6 +1,6 @@
 // ===================== natur-baeume (22.12.2026): how leaves take the light (BAUMLICHT) =====================
 // The leaf material of the tree kit (garden/trees.js buildTreeKind), a few lines in its fragment shader before anything else patches it. It
-// takes the place of the material as it was – the same number of shader programs, no texture more, three numbers as uniforms:
+// takes the place of the material as it was – the same number of shader programs, no texture more, a handful of numbers as uniforms:
 //   the picture   the leaf pictures come premultiplied (eztree/textures.js): divided by how much leaf there is in a texel they keep their colour
 //                 from afar – before, the small mip levels mixed the clear ground in as black and a crown 50 m away was half as bright as near by
 //   the grain     a card is a spray of some hundred leaves. At 20 m it is two dozen pixels large and a leaf less than one: the mip levels average
@@ -26,6 +26,7 @@
 //   BAUMLICHT.blatt(mat, { px, weit })   patches a MeshStandardMaterial with map, alphaTest and vertexColors, returns it. px: how many pixels of the
 //                 picture a card shows (512; 256 when it is a quarter of one), weit: { value } the factor on the levels' distances (VEG.lodK),
 //                 flach: 1 for leaves that lie on the ground (they are always seen from a low angle: nothing dissolves)
+//                 mat.userData.korn.value = BAUMLICHT.KORN.reisig when its picture is a bare twig (garden/laub_jahr.js), .laub for leaves
 export const BAUMLICHT = (() => {
   const FERN = `#include <begin_vertex>
 #ifdef USE_INSTANCING
@@ -36,6 +37,7 @@ export const BAUMLICHT = (() => {
   }
 #endif`;
   const HASH = `uniform float lbPx, lbFlach;
+uniform vec4 lbKorn;
 float lbHash( vec2 p ) { p = p * vec2( 0.731, 0.917 ) + vec2( 3.1, 0.0 ); return fract( 1.0e4 * sin( 17.0 * p.x + 0.1 * p.y ) * ( 0.1 + abs( sin( 13.0 * p.y + p.x ) ) ) ); }
 `;
   // lbL: how many texels of the card's picture one pixel covers (log2) – the size of the leaves on the screen, whatever the picture's own size
@@ -48,7 +50,7 @@ float lbHash( vec2 p ) { p = p * vec2( 0.731, 0.917 ) + vec2( 3.1, 0.0 ); return
   {
     vec2 lbX = dFdx( vMapUv ), lbY = dFdy( vMapUv );
     float lbL = 0.5 * log2( lbPx * lbPx * max( dot( lbX, lbX ), dot( lbY, lbY ) ) + 1e-6 );
-    lbG = smoothstep( 2.2, 4.0, lbL );
+    lbG = smoothstep( lbKorn.z, lbKorn.w, lbL );
     float lbK = max( lbL, 0.0 ) + 0.585, lbF = fract( lbK );
     vec2 lbS = vMapUv * lbPx * exp2( - floor( lbK ) ), lbA = floor( lbS ), lbB = floor( lbS * 0.5 );
     lbT = clamp( ( mix( lbHash( lbA ), lbHash( lbB ), lbF ) - 0.5 ) / sqrt( 1.0 - 2.0 * lbF + 2.0 * lbF * lbF ) + 0.5, 0.0, 1.0 );
@@ -64,7 +66,7 @@ float lbHash( vec2 p ) { p = p * vec2( 0.731, 0.917 ) + vec2( 3.1, 0.0 ); return
   }
 #endif`;
   const TEST = `#ifdef USE_ALPHATEST
-  if ( diffuseColor.a * lbE < mix( alphaTest, 0.16 + 0.66 * lbT, lbG ) ) discard;
+  if ( diffuseColor.a * lbE < mix( alphaTest, lbKorn.x + lbKorn.y * lbT, lbG ) ) discard;
 #endif`;
   const NORMAL = `#include <normal_fragment_begin>
 #ifndef FLAT_SHADED
@@ -85,15 +87,21 @@ float lbHash( vec2 p ) { p = p * vec2( 0.731, 0.917 ) + vec2( 3.1, 0.0 ); return
   reflectedLight.indirectDiffuse *= vec3( 1.36, 1.4, 1.24 );
   reflectedLight.indirectSpecular *= 0.34;
   reflectedLight.directSpecular *= 0.5;`;
+  // the grain: [least, span] of the threshold that decides whether a leaf is there, [from, to] how small the leaves are when it takes over (log2 of
+  // the texels under a pixel). A bare twig is a few lines on an empty card: what it covers is what is seen of it, and that much earlier
+  const KORN = { laub: [0.16, 0.66, 2.2, 4.0], reisig: [0.01, 0.8, 0.3, 2.0] };
   const EINS = { value: 1 };
   function blatt(m, { px = 512, weit = EINS, flach = 0 } = {}) {
     const prev = m.onBeforeCompile,
       key = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? m.customProgramCacheKey : null;
+    const korn = { value: KORN.laub };
+    m.userData.korn = korn;
     m.onBeforeCompile = (sh, r) => {
       if (prev) prev.call(m, sh, r);
       sh.uniforms.lbPx = { value: px };
       sh.uniforms.lbWeit = weit;
       sh.uniforms.lbFlach = { value: flach };
+      sh.uniforms.lbKorn = korn;
       sh.vertexShader = sh.vertexShader
         .replace('void main() {', 'attribute vec4 karte;\nuniform float lbWeit;\nvoid main() {')
         .replace('#include <begin_vertex>', FERN);
@@ -107,5 +115,5 @@ float lbHash( vec2 p ) { p = p * vec2( 0.731, 0.917 ) + vec2( 3.1, 0.0 ); return
     m.customProgramCacheKey = () => (key ? key.call(m) : '') + '|laub';
     return m;
   }
-  return { blatt, FERN, HASH, BILD, TEST, NORMAL, DURCH };
+  return { blatt, KORN, FERN, HASH, BILD, TEST, NORMAL, DURCH };
 })();

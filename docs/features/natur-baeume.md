@@ -15,11 +15,14 @@ Einzelblätter, die frei in der Luft hingen.
 - **Ganze Blattzweige statt Einzelblätter**, Blätter in echter Größe; aus der Ferne ein feines Korn statt glatter Klumpen.
 - **Jede Art hat ihren eigenen Wuchs und ihr eigenes Laub:** Birke (schlanker weißer Stamm, Zweige wie ein Vorhang), Kirsche (kurzer Stamm, starke Äste,
   breite Krone, Ringborke), Weide (mehrere krumme Äste, hängende Ruten, schmale graugrüne Blätter), Fichte (Äste in Etagen, spitze Krone), Erle, Esche, Eichen.
-- **Der alte Apfelbaum** behält seinen knorrigen Stamm und trägt seine Krone jetzt auf den eigenen Ästen; einzelne kahle Zweige ragen heraus.
+- **Der alte Apfelbaum** behält seinen knorrigen Stamm und trägt seine Krone jetzt auf den eigenen Ästen; einzelne kahle Zweige ragen heraus. Stamm, Äste
+  und Krone stehen endlich gleich gedreht: `instanceVariants` würfelte für jedes Teil des Modells eine eigene Drehung, die Äste saßen nie am Stamm.
 - **Die Hecke** besteht aus Hasel, Holunder, Weißdorn und Hundsrose, in Gruppen von ein paar Metern, wie Vögel und Ausläufer sie pflanzen.
 - **Das Jahr:** Kirschblüte Ende April, Apfelblüte Anfang Mai, Weißdorn im Mai, Holunder und Rosen im Juni, Kirschen im Juni und Juli, Äpfel von Mitte
   August bis Mitte Oktober, Beeren und Hagebutten im Herbst. Im Herbst hat jeder Baum seine eigenen Tage: der eine ist schon golden, sein Nachbar
   noch grün; jede Art hat ihre eigene Farbe.
+- **Der Winter:** kahle Kronen haben jetzt feines Reisig mit Knospen (vorher ab 30 m nur dicke Äste), die Birke dunkelrot, die Weide gelb. Es wirft keinen
+  Schatten: die Wintersonne erreicht den Boden.
 - **Am Boden:** Laub ab Oktober, jeden Tag mehr, dicht am Stamm und dünn am Rand, im Winter braun und weniger; Blütenblätter im Mai, Fallobst ab Ende August.
 - **Am Stamm:** weicher Wurzelanlauf mit Moos, Flechten auf den Ästen, Astlöcher, abgestorbene Zweige; die Rinde hat ihren richtigen Maßstab.
 - **Kein Baum gleicht dem nächsten:** jeder steht ein wenig schief, hat sein eigenes Grün und schwankt im Wind in seinem eigenen Takt (`wetter/wx_wind.js`).
@@ -41,6 +44,9 @@ Einzelblätter, die frei in der Luft hingen.
 
 - **Geteilt bleibt geteilt:** `oakA`, `oakB`, `ash`, `aspen` und `pine` stehen auch im Dorf, in den Städten und im Wald – sie werden dort mit schöner.
   Blüten, Früchte und Herbsttage ändern nur Arten, die es allein im Garten gibt.
+- Im Garten tragen die Arten, die auch das Dorf zeichnet, einen eigenen Blattstoff mit demselben Programm (`laub_jahr.js`, `GETEILT`) – nur so können sie im
+  Winter Reisig zeigen, ohne dass sich im Dorf etwas ändert.
+- **Sträucher sind ein Netz:** die dünnen Stämme liegen im Netz des Laubs (`einNetz`), ein Zeichenaufruf statt zwei.
 - **Keine neuen Lichter, keine Nachbearbeitung.** Alles, was eine Krone plastisch macht, wird einmal beim Laden gerechnet und steht in den Eckpunkten.
 - Jeder Baum wird beim Laden nur noch einmal erzeugt (vorher zweimal: erst die Voreinstellung, dann die Art).
 
@@ -61,6 +67,9 @@ Einzelblätter, die frei in der Luft hingen.
   ist so groß wie das Modell, nicht ein verkleinerter Bausatzbaum), `garten_jahr.test.mjs` (die Hasel hat ein eigenes Herbstgelb, das gemeinsame Gold wird an der Espe geprüft).
 
 ## Für den Lead
+
+- `core/assets.js` `instanceVariants`: ohne `rot` bekommt jedes Teil eines Modells seine eigene Zufallsdrehung. Für Tanne und Apfelbaum gebe ich jetzt `rot` mit. Andere
+  mehrteilige Modelle ohne `rot` haben denselben Fehler; sauber wäre, die Drehung einmal je Eintrag statt je Teil zu würfeln.
 
 - `gbau/gb_bestand_rein.js` (nicht meine Datei) baut ergänzte Bäume noch mit den alten Ersatzarten. Drei Wörter genügen: Kirschbaum `kit: 'kirsche'`, Weide
   `kit: 'weide'`, Birke `kit: 'birke'`; dazu in `test/unit/garten_bestand2.test.mjs` die drei Namen in die Liste der erlaubten Arten.
