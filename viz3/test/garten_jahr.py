@@ -140,9 +140,13 @@ with lib.browser() as b:
            all(k in N and N[k]['baeume'] > 0 and N[k]['netze'] > 0 for k in LOOKS) and F0['karten'] > 1000 and M0 and M0['einMaterial'], json.dumps([{k: [N[k]['baeume'], N[k]['netze']] for k in N}, F0]))
         ck('on the first of June every look is in summer: all its leaf cards drawn, every crown mesh in the picture',
            D0['doy'] == 152 and all(N[k]['phase'] == 'sommer' and voll(N[k]) for k in LOOKS), json.dumps({k: [N[k]['phase'], N[k]['karten'], N[k]['gezeichnet'], N[k]['netze']] for k in N}))
+        # (natur-baeume, 23.12.2026: asked is the colour that shows – the yellow picture as the leaf material shows it × the factor –, not the factor alone: the material
+        # takes part of the yellow out of the picture itself, a smaller factor makes the same green; green over red was 3.3, now it is 2.5)
+        GB = J("(() => { const L = LAUBJAHR.kit().aspen.leaf, B = LAUBJAHR.bildMittel(L.map, L.color); return [B.roh[0] * L.color.r, B.roh[1] * L.color.g, B.roh[2] * L.color.b]; })()")
+        GZ = [GB[i] * N['aspen']['farbe'][i] for i in range(3)]
         ck('in summer the trees keep their colours as built (the aspens: tinted green, V21c); the far cards show the built atlas',
-           all(grau(N[k]['farbe']) and N[k]['faktor'] == [1, 1, 1] for k in LOOKS if k != 'aspen') and N['aspen']['farbe'][1] > N['aspen']['farbe'][0] * 3
-           and D0['fern']['gebaut'] and not D0['fern']['eigen'], json.dumps([{k: N[k]['farbe'] for k in N}, D0['fern']]))
+           all(grau(N[k]['farbe']) and N[k]['faktor'] == [1, 1, 1] for k in LOOKS if k != 'aspen') and N['aspen']['farbe'][1] > N['aspen']['farbe'][0] * 2 and GB[0] > GB[1] and GZ[1] > 1.4 * max(GZ[0], GZ[2])
+           and D0['fern']['gebaut'] and not D0['fern']['eigen'], json.dumps([{k: N[k]['farbe'] for k in N}, GB, GZ, D0['fern']]))
         zeit('sommer')
         blick('dach_n')
         K_S = J("JA.kosten()")

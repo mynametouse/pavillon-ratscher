@@ -4,7 +4,7 @@
 natur_baeume
 natur_baeume_zeit
 natur_baeume_blick:name=vorher,seite=live,bild=juni-13,nur=erle
-natur_baeume_blick:name=jetzt,bild=juni-13+juni-19.5+126-13+winter-13,nur=erle+norden+apfel+kirsche+hecke+vogel_tief
+natur_baeume_blick:name=jetzt,bild=juni-13+juni-19.5+126-13+winter-13,nur=erle+norden+apfel+hecke+vogel_tief+krone
 garten_laub
 garten_jahr
 garten_bestand2
