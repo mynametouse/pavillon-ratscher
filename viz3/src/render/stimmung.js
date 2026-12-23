@@ -113,7 +113,8 @@ export const STIMMUNG = (() => {
 			float stL = stB.x * stB.y * smoothstep( 0.55, 0.85, stO ) * smoothstep( 0.12, 0.3, roughnessFactor ) * step( emissive.r, 0.15 );
 			stL *= 0.9 + 0.2 * sin( stQ.x * 7.3 + 1.7 * sin( stQ.z * 5.1 ) ) * sin( stQ.z * 6.7 + 1.3 * sin( stQ.x * 4.3 ) );
 			#ifdef USE_ALPHATEST
-				stL *= 0.62;
+				// (a dusting on leaves; what lies flat – the sward of a planned meadow – is gone under it: it lay there as grey plates)
+				stL *= mix( 0.62, 1.0, smoothstep( 0.93, 0.99, stO ) );
 			#endif
 			stO = smoothstep( 0.35, 0.7, stO );
 			float stS = stimN.y * min( 1.0, max( max( stE * ( 0.35 + 0.65 * stO ), stL ) * ( 1.0 - stD ), stO * step( stimN.z, stQ.y ) ) );
