@@ -619,7 +619,8 @@ import { GBLISTE } from '../gbau/gb_liste.js';
         if (f) f.tu();
         return GG.neu();
       }
-      const o = t.closest('[data-ort]');
+      // (inside its own row: the page's body carries a data-ort of its own while the map says where one is – karte/karte.js)
+      const o = t.closest('.gg-ort [data-ort]');
       if (o) {
         B.ort = o.dataset.ort;
         B.auf.dinge = '';

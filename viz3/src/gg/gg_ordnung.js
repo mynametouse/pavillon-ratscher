@@ -348,14 +348,15 @@ export const GGORD = (() => {
   const WORTE = [
     ['huette gartenhuette gartenhaus datsche haeuschen bungalow', 'laube blockbohlenhaus schuppen gartenhaus'],
     ['klo wc toilette abort plumpsklo', 'toilettenhaeuschen toilette trenntoilette'],
-    ['pool schwimmen baden planschen whirlpool', 'badezuber teich'],
+    ['pool swimmingpool schwimmbad schwimmbecken planschbecken schwimmen baden planschen whirlpool', 'badezuber teich'],
     ['couch sofa', 'sofa tagesbett sessel'],
-    ['stuhl sitz', 'stuhl sessel hocker bank'],
+    ['stuhl sitz sitzgelegenheit sitzmoebel', 'stuhl sessel hocker bank'],
     ['lampe leuchte beleuchtung licht', 'licht lampe laterne leucht kerze'],
     ['abend gemuetlich romantisch stimmung', 'laterne kerze lichterkette feuer abend'],
     ['grillen bbq barbecue', 'grill feuerstelle kesselfeuer'],
     ['lagerfeuer feuerplatz', 'feuer'],
     ['pfad weg gehweg', 'weg pfad trittstein'],
+    ['pflaster pflastersteine steinplatten gehwegplatten', 'naturstein trittstein'],
     ['schotter kiesel', 'kies splitt'],
     ['terrasse', 'terrasse platz deck'],
     ['sitzecke essplatz', 'sitzplatz garnitur tafel'],
@@ -378,12 +379,13 @@ export const GGORD = (() => {
     ['blume', 'blume bluete stauden wiese'],
     ['rose', 'rose'],
     ['gras', 'rasen wiese gras'],
-    ['hochbeet beet', 'beet'],
+    ['hochbeet beet blumenbeet gemuesebeet', 'beet'],
     ['kompost', 'kompost'],
     ['holz brennholz scheite', 'holz scheit'],
     ['werkzeug geraet', 'werkzeug spaten axt leiter schuppen'],
     ['musik radio', 'radio gitarre ukulele musik'],
-    ['huepfburg trampolin', 'schaukel'],
+    ['huepfburg trampolin rutsche klettergeruest', 'schaukel tipi'],
+    ['werkstatt werkeln basteln', 'werkbank hobelbank schuppen werkzeug'],
     ['berg huegel erdhaufen', 'huegel terrasse'],
     ['stein felsen', 'stein'],
     ['weihnachten advent', 'weihnacht lichterkette laterne kerze'],
@@ -471,7 +473,9 @@ export const GGORD = (() => {
       const I = kartei(e);
       let p = 0;
       for (const w of W) {
-        let b = trifft(I, w);
+        // („Klo“, „WC“: a short everyday word that stands on no card is met as a whole word only, not in „Klotz“)
+        const ganz = w.length < 4 && AUCH.has(w) && !AUCH.get(w).includes(w);
+        let b = ganz ? (I.w.includes(w) ? 1 : 9) : trifft(I, w);
         if (b >= 5)
           for (const z of AUCH.get(w) || []) {
             const t = trifft(I, z);
@@ -673,6 +677,13 @@ export const GGORD = (() => {
   }
   // the buttons that stay in the bar itself (the season, with the clock)
   const LEISTE = new Set(['jahreszeit']);
+  // ---------------------------------------------------------------- the properties ----------------------------------------------------------------
+  // sections of other modules that bring no line of their own (`falt`) and are not what one looks for first: one line until it is clicked
+  const TEIL = {
+    'last-gut': { name: 'Schnee und Sturm', wert: 'hält' }, // (what does not hold has its own section, high up and open)
+    tierchen: { name: 'Wen das anlockt' },
+    tagebuch: { name: 'Bautagebuch' },
+  };
   return {
     FACH,
     ZEICHEN,
@@ -684,6 +695,7 @@ export const GGORD = (() => {
     WERKZEUG,
     SPALTEN,
     LEISTE,
+    TEIL,
     fach: id => NACH_ID.get(id) || null,
     fachVon: regal => REGAL[regal] || 'dinge',
     platz,

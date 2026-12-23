@@ -43,6 +43,9 @@ body[data-gg="1"]:not([data-ggv="plan"]) #ggbib:not(.zu){bottom:max(14px,env(saf
 #ggbib .gg-liste.eine h5.gg-gr::before{width:6px;height:6px;margin:0 4px 0 5px;transform:rotate(135deg)}
 #ggbib .gg-liste.eine:has(.gg-sz-an) h5.gg-gr{position:static}
 
+/* the plan of a garden that has no photo yet: as high as the plan is, no white band above and below */
+.gg-card .gg-bild:has(>img.gg-ideen-skizze){aspect-ratio:300/132}
+
 /* ---- things for outside or for inside ---- */
 #ggbib .gg-ort{display:flex;gap:3px;padding:3px;border-radius:10px;background:var(--plate);flex:none}
 #ggbib .gg-ort button{flex:1;height:26px;border:0;border-radius:8px;background:none;color:var(--ink);font:500 12.5px/1 var(--f-body);cursor:pointer}
@@ -74,6 +77,10 @@ body[data-gg="1"]:not([data-ggv="plan"]) #ggbib:not(.zu){bottom:max(14px,env(saf
 #ggpop .gg-wz h5{margin:2px 8px 6px}
 #ggpop .gg-wz-fuss{display:flex;align-items:center;gap:8px;margin:10px 0 0;padding:10px 8px 0;border-top:1px solid var(--line);font-size:12px}
 #ggpop .gg-wz-fuss .gg-leise{margin-left:auto}
+
+/* ---- the help of a view: wide enough that a line is a line – all twelve in sight at 631 px height ---- */
+#ggpop[data-k="hilfe"]{width:min(680px,calc(100% - 348px))}
+body[data-gg="1"]:not([data-ggsel=""]) #ggpop[data-k="hilfe"]{width:min(680px,calc(100% - 672px))}
 
 /* ---- the bar on top: fewer things, and the season's button carries the clock ---- */
 #ggtop [data-knopf="jahreszeit"]:has(.gg-zeit)>span:not(.gg-zeit){display:none}
@@ -124,7 +131,18 @@ body[data-gg="1"]:not([data-ggv="plan"]) #ggbib:not(.zu){bottom:max(14px,env(saf
 #ggbib[data-fach="gaerten"] :is(.gg-ideen-bestand,.gg-ideen-kopf>.gg-falt){order:2}
 #ggbib[data-fach="gaerten"] .gg-liste>h5:nth-of-type(n+2),#ggbib[data-fach="gaerten"] .gg-liste>h5:nth-of-type(n+2)~.gg-grid{order:3}
 
-/* ---- seen in the test pictures (auge, 23.12.2026): long words of the place finder's legend ran out of it, a word of the game stood under an open window ---- */
+/* ---- seen in the test pictures (auge, 23.12.2026): long words of the place finder's legend ran out of it, a word of the game stood under an open window,
+   and on foot „Hinlegen · E“ lay under the tools and the legend on the quick bar ---- */
 body[data-gg="1"] .gg-zonen-e{align-items:flex-start;white-space:normal;line-height:1.2}
 body[data-gg="1"] .gg-zonen-f{margin-top:1px}
 body[data-gg="1"] .toast{z-index:9}
+/* the lower middle from below, each in its own height: the lever of the views, the quick bar, what is on, the hint, the game's action */
+body[data-gg="1"][data-ggschnell="1"] #p-3d:has(#ggwerk:not([hidden])) #actrow{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 174px)}
+body[data-gg="1"][data-ggschnell="1"] #p-3d:has(#ggwerk:not([hidden])):has(#gghin:not([hidden])) #actrow{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 220px)}
+/* the quick bar takes the place of the legend: it goes to the top there, as one line beside the properties; a narrow window has no room beside the lever */
+body[data-gg="1"][data-ggschnell="1"] .gg-zonen-leg{top:72px;bottom:auto;flex-direction:row;flex-wrap:wrap;gap:4px 12px;max-width:min(420px,calc(100% - 700px));padding:7px 12px}
+body[data-gg="1"][data-ggschnell="1"]:not([data-ggsel=""]) .gg-zonen-leg{max-width:min(420px,calc(100% - 850px))}
+/* the hint keeps left of the legend */
+body[data-gg="1"]:not([data-ggschnell="1"]) #p-3d:has(.gg-zonen-leg:not([hidden])) #gghin{right:174px;max-width:calc(100% - 510px)}
+body[data-gg="1"]:not([data-ggschnell="1"]):not([data-ggsel=""]) #p-3d:has(.gg-zonen-leg:not([hidden])) #gghin{right:478px;max-width:calc(100% - 814px)}
+@media (max-width:1260px){body[data-gg="1"]:not([data-ggschnell="1"]):not([data-ggsel=""]) .gg-zonen-leg{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 58px)}}

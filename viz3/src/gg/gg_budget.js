@@ -193,7 +193,7 @@ export const GGBUDGET = (() => {
   function kurz(it) {
     if (!R.geht(it.typ)) return '';
     const { b, e, F } = stand(it);
-    return eur(Math.round(e)) + (b && F.genau && !F.kleiner && !F.fehlt ? ' · ' + F.stufe.name : ' · vier Stufen');
+    return eur(Math.round(e)) + (b && F.genau && !F.kleiner && !F.fehlt ? ' · ' + F.stufe.name : ' · 4 Stufen');
   }
   function html(id) {
     const it = item(id);

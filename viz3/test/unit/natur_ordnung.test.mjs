@@ -199,6 +199,10 @@ test('the search: everyday words, plurals, umlauts typed without, a slip of the 
   assert.ok(f('mauer').includes('Trockenmauer') && f('Mauern').includes('Trockenmauer'));
   assert.ok(f('rosen').includes('Rosenbogen'));
   assert.ok(f('gemütlich abend').includes('Laterne am Schäferhaken'));
+  assert.ok(f('Sitzgelegenheit').includes('Gartenbank') && f('Swimmingpool').includes('Badezuber'));
+  assert.ok(f('Pflastersteine').includes('Natursteinweg') && f('Blumenbeet').includes('Staudenbeet'));
+  // a short everyday word is not met inside another one („Klo“ in „Klotz“)
+  assert.ok(!f('Klo').some(n => /klotz|klötz/i.test(n)), f('Klo').join());
   const t = GGORD.finde('Gewachshuas', L);
   assert.ok(t.treffer.map(i => L[i].name).includes('Gewächshaus') && t.statt === 'Gewächshaus', t.statt);
   assert.deepEqual(GGORD.finde('xqzzw', L), { treffer: [], statt: '' });

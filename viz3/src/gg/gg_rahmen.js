@@ -160,21 +160,26 @@ export const GG = (() => {
     HILFE.sort(byOrder);
     if (G.pop === 'hilfe') neu();
   }
-  const hilfeZeilen = v => HILFE.filter(z => !z.ansicht || z.ansicht.includes(v));
+  // (natur-ordnung: at most twelve lines, so that nothing scrolls – what is a tool has its sentence in the window „Werkzeuge“ and gives way first)
+  const hilfeZeilen = v => {
+    const L = HILFE.filter(z => !z.ansicht || z.ansicht.includes(v));
+    for (let i = L.length - 1; i >= 0 && L.length > 12; i--) if (GGORD.WERKZEUG[L[i].id]) L.splice(i, 1);
+    return L;
+  };
   for (const z of [
     {
       id: 'setzen',
       order: 10,
       ansicht: ['plan'],
       was: 'Setzen',
-      wie: 'Eine Karte links anklicken, dann in den Plan klicken.',
+      wie: 'Eine Karte links anklicken, dann in den Plan klicken. Fertige Ecken kommen als Ganzes.',
     },
     {
       id: 'setzen-vogel',
       order: 10,
       ansicht: ['vogel'],
       was: 'Setzen',
-      wie: `Eine Karte links anklicken, dann in den Garten klicken. ${T('R')} dreht vorher.`,
+      wie: `Eine Karte links anklicken, dann in den Garten klicken. ${T('R')} dreht vorher. Fertige Ecken kommen als Ganzes.`,
     },
     {
       id: 'setzen-fuss',

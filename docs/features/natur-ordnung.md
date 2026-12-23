@@ -1,16 +1,19 @@
-# Ordnung: es bleibt einfach (feat/natur-ordnung, Nacht 23.12.2026)
+# Ordnung: es bleibt einfach (feat/natur-ordnung, 23.12.2026, für V23b)
 
 Falko: „Es soll super einfach und effizient zu steuern und übersichtlich sein auch in der Menüführung ohne überladen zu wirken“ (15.12.), „Wo finde ich
 im Menü die vorgefertigten Gärten?“ (20.12.), „versuche aber das Spiel nicht zu überladen“ (22.12.). Mit V23a bis V24 kommen über 200 Karten, neun Knöpfe und ein
 Dutzend Abschnitte dazu. Maß ist sein Laptopfenster, **1280 × 631**.
 
-## Entwurf in fünf Sätzen
+## Was neu ist
 
-1. **Sieben Regale in einer Zeile**, jedes mit Zeichen und einem Wort – statt elf (mit den neuen Themen fünfzehn) in drei bis vier Reihen.
+1. **Sieben Regale in einer Zeile**, jedes mit Zeichen und einem Wort – statt elf (mit den neuen Themen fünfzehn) in drei bis vier Reihen. Das zuletzt benutzte
+   Regal ist beim nächsten Mal wieder offen; beim ersten Mal sind es die fertigen Gärten.
 2. **In langen Regalen stehen zuerst alle Gruppen als kleine Bildkacheln**, ohne Rollen; ein Klick klappt eine auf, die andere zu.
-3. **Die Leiste oben zeigt, was man ständig braucht.** Alles Übrige steht hinter einem Knopf „Werkzeuge“, mit Zeichen und einem Satz.
-4. **Eigenschaften: Kopf, drei Handgriffe, Kosten und Warnungen offen**, jeder andere Abschnitt ist eine Zeile.
-5. **Die Suche findet alles** – Karten, Werkzeuge und Fenster –, auch über Alltagswörter und mit Tippfehler.
+3. **Die Leiste oben zeigt, was man ständig braucht.** Alles Übrige steht hinter einem Knopf „Werkzeuge“, mit Zeichen und einem Satz. Unten steht nur, was gerade an ist.
+4. **Eigenschaften: Kopf, drei Handgriffe, Kosten und Warnungen offen**, jeder andere Abschnitt ist ein kleines Feld, zwei nebeneinander.
+5. **Die Suche findet alles** – Karten, Werkzeuge und Fenster –, auch über Alltagswörter („Klo“, „Sitzgelegenheit“, „Schuppen“) und mit Tippfehler.
+6. **„Was ist neu?“** Beim ersten Start des Gartens nach einer neuen Version sechs Bilder mit Name und einem Satz; ein Klick führt hin. Wegklickbar, kommt nicht
+   wieder, steht danach unter „Werkzeuge“.
 
 ## Regale: alt → neu
 
@@ -50,7 +53,31 @@ liegt als „in geraden Maßen“ am Ende der Gruppe. „Was soll es werden?“ 
 Offen: Name, Kopie, Löschen · **Größe, Ausführung, Drehen** · Kosten · was der Berater warnt. Je eine Zeile: Stil, Mehr einstellen, Einrichtung, Fenster und Türen, Anbauen,
 Aufbau, Budget, Härtetest, Tagebuch, Tiere, Strom und Wasser … (jeder Abschnitt bekommt seine Zeile von selbst, wenn das Modul keine angibt).
 
-## „Was ist neu?“
+## Technik
 
-Beim ersten Start des Gartens nach einer neuen Version ein Fenster mit sechs Bildern: Bild, Name, ein Satz; ein Klick führt hin. Wegklickbar, kommt nicht wieder, steht danach unter
-„Werkzeuge“.
+| Datei | Inhalt |
+|---|---|
+| `gg/gg_ordnung.js` (GGORD) | reine Tabellen und Regeln, ohne Browser: welches alte Regal in welches Fach gehört, welche Karte in welche Gruppe, was doppelt ist, die Suche, die drei Spalten der Werkzeuge |
+| `gg/gg_neu.js` (GGNEU) | „Was ist neu?“: `VERSION` und sechs Einträge |
+| `gg/gg_bibliothek.js` | zeichnet Fächer, Kacheln, Karten und Treffer nach GGORD; Anmeldung (`GG.bibliothek.regal`) unverändert |
+| `gg/gg_rahmen.js` | Leiste, Fenster „Werkzeuge“, `GG.tue(id)`, `GG.werkzeugAn(id)`, `GG.funktionen()` |
+| `gg/gg_eigenschaften.js`, `gg_schau.js` | Größe, Drehen und Kosten zuerst; „Mehr einstellen“ und „Wer baut mit?“ je eine Zeile |
+| `shell/css/gg_ordnung.css` | das ganze Aussehen, nach den Dateien der anderen Module |
+
+- **Andere Module melden sich an wie bisher** (`regal`, `knopf`, `werkzeug`, `teil`). Ein unbekanntes Regal landet in „Dinge“ unter seinem eigenen Namen, ein unbekanntes
+  Werkzeug in „Werkzeuge“, Spalte „Planen“. Soll es woandershin: eine Zeile in `REGAL`, `GRUPPE`, `KAT` oder `WERKZEUG` in `gg/gg_ordnung.js`.
+- `GG.bibliothek.zeige('<alte oder neue Kennung>', '<Gruppe>')` öffnet die richtige Stelle, `GG.bibliothek.suche('…')` sucht.
+- Gemerkt wird `pav-gg-regal-v1` (`{v:1, f:<Fach>, o:'draussen'|'drinnen'}`) und `pav-gg-neu-v1` (`{v:1, n:<Version>}`), Aufgeklapptes wie bisher in `pav-gg-klar-v1`.
+
+## Kosten
+
+Kein Bild je Sekunde weniger: Die Bibliothek zeichnet nur, wenn sich etwas ändert, und in langen Regalen zunächst nur die Kachelbilder (acht bis dreizehn statt bis zu
+150 Karten). Die Zeichnungen der acht Stilgärten entstehen erst, wenn jemand die Bibliothek anfasst.
+
+## Für den Lead
+
+- In `core/save.js` eintragen: `pav-gg-regal-v1`, `pav-gg-neu-v1` (bis dahin melden die Module sie selbst an).
+- **Je Version:** in `gg/gg_neu.js` nur `VERSION` und die sechs Einträge `NEU` ändern.
+- **Tests anderer Zweige**, die `#ggwerk [data-w=…]` oder `#ggtop [data-knopf=…]` anklicken, nehmen `lib.werkzeug(pg, '<id>')`; eine Karte in einer Gruppe öffnet
+  `lib.regal(pg, 'dinge', 'Licht')`.
+- Der gemeinsame Stand der zweiten Welle (`feat/natur-zusammen`, 9597ca88) ist durchgerechnet: 412 Karten, kein unbekanntes Regal, „Dinge“ höchstens 13 Gruppen.
