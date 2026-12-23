@@ -817,7 +817,7 @@ const NAHL_U = `uniform vec4 uNahL[ ${1 + 2 * NAHLICHT.n} ];\n`,
          if ( dot( nd, nd ) < uNahL[ 0 ].w * uNahL[ 0 ].w ) { vec3 nn = normalize( inverseTransformDirection( geometryNormal, viewMatrix ) );
            for ( int i = 1; i < ${2 * NAHLICHT.n}; i += 2 ) { vec4 np = uNahL[ i ], nc = uNahL[ i + 1 ]; if ( np.w <= 0.0 ) break;
              vec3 nl = np.xyz - vSVW; float n2 = dot( nl, nl ), nq = n2 / ( np.w * np.w );
-             if ( nq < 1.0 ) { nq = 1.0 - nq * nq; irradiance += nc.rgb * ( nq * nq / ( n2 + nc.w ) * max( 0.0, dot( nn, nl ) * inversesqrt( n2 + 1e-4 ) * 0.82 + 0.18 ) ); } } } }`;
+             if ( nq < 1.0 ) { nq = 1.0 - nq * nq; irradiance += nc.rgb * ( nq * nq / ( n2 + nc.w ) * max( 0.0, dot( nn, nl ) * inversesqrt( n2 + nc.w ) * 0.82 + 0.18 ) ); } } } }`;
 export function patchSV(m) {
   if (m.userData.svPatched) return m;
   m.userData.svPatched = true;

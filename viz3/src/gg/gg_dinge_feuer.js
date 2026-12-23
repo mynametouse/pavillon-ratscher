@@ -37,6 +37,7 @@ function kegel(K, c, r, h, n, R, o = {}) {
 }
 export const GGD_FEUER = {
   stoff: {
+    hellasche: { c: 0x9a948a, r: 1 },
     stein_a: { mat: 'stein_a', c: 0xa39b8f },
     stein_b: { mat: 'stein_b', c: 0x857f78 },
     lehmputz: { mat: 'lehm', c: 0xd2b993 },
@@ -133,28 +134,17 @@ export const GGD_FEUER = {
     // fallen aside; what is still to burn lies ready, a stick for the bread
     lagerfeuer: (K, par, { zufall }) => {
       const R = zufall(33);
-      K.dreh(
-        'erde',
-        [0, 0, 0],
-        [
-          [0.68, 0],
-          [0.56, 0.012],
-          [0.4, 0.016],
-          [0, 0.012],
-        ],
-        { seg: 22, s: [1, 0.96] }
-      );
-      K.dreh(
-        'asche',
-        [0, 0, 0.012],
-        [
-          [0.42, 0.002],
-          [0.33, 0.018],
-          [0.18, 0.034],
-          [0, 0.042],
-        ],
-        { seg: 18, s: [1.05, 0.95] }
-      );
+      // trodden earth, ash and what fell out of the fire
+      H.fleck(K, 'erde', [0, 0, 0.002], 0.68, 0.014, R, { oval: 0.96 });
+      H.fleck(K, 'hellasche', [0.02, 0.01, 0.01], 0.4, 0.034, R, { wild: 0.34 });
+      for (let k = 0; k < 26; k++) {
+        const q = R() * TAU,
+          r = 0.3 + 0.34 * R();
+        K.fels(k % 4 ? 'kohle' : 'hellasche', [Math.cos(q) * r, Math.sin(q) * r, 0.014], R.r(0.006, 0.014), k + 60, {
+          det: 0,
+          s: [1.4, 1, 0.6],
+        });
+      }
       let a = 0.2,
         i = 0;
       while (a < TAU - 0.14) {
@@ -216,6 +206,39 @@ export const GGD_FEUER = {
       K.lohe([0, 0, 0.07], 0.33, 0.86);
       K.hof([0, 0, 0.45], 2.0, { rot: true, k: 0.4, stumm: true });
       K.funken([0, 0, 0.34], 0.14, 20);
+    },
+    // the rusty bowl that was here before these things (gg_dinge_daten.js), with a living fire in it
+    feuerschale: (K, par, { zufall }) => {
+      const R = zufall(13);
+      K.dreh(
+        'rost',
+        [0, 0, 0.24],
+        [
+          [0, 0],
+          [0.13, 0.008],
+          [0.26, 0.05],
+          [0.345, 0.115],
+          [0.38, 0.17],
+          [0.372, 0.173],
+          [0.338, 0.121],
+          [0.255, 0.058],
+          [0.128, 0.016],
+          [0, 0.008],
+        ],
+        { seg: 28 }
+      );
+      for (const a of [90, 210, 330]) {
+        const c = Math.cos(H.rad(a)),
+          s = Math.sin(H.rad(a));
+        K.stab('rost', [0.21 * c, 0.21 * s, 0.275], [0.3 * c, 0.3 * s, 0], 0.04, 0.006, { u: [c, s, 0.35] });
+      }
+      H.fleck(K, 'hellasche', [0, 0, 0.288], 0.2, 0.018, R, { n: 18, wild: 0.2 });
+      glut(K, [0, 0, 0.304], 0.15, 18, R);
+      kegel(K, [0, 0, 0.31], 0.18, 0.2, 6, R, { dick: 0.046 });
+      H.scheit(K, [-0.05, 0.13, 0.34], [1, 0.3, 0.1], 0.042, 0.28, R);
+      K.lohe([0, 0, 0.32], 0.21, 0.62);
+      K.hof([0, 0, 0.6], 1.6, { rot: true, k: 0.4, stumm: true });
+      K.funken([0, 0, 0.5], 0.1, 14);
     },
     // the log: six wedges between saw cuts, charred inside, glowing in the cuts; beside it one that waits, its cuts still bright
     schwedenfeuer: (K, par, { zufall }) => {

@@ -32,6 +32,14 @@ export const GGD_LICHT = {
     suppe: { c: 0x8a4a22, r: 0.25 },
     wurst: { c: 0x8c4a2c, r: 0.45 },
     stirn: { bild: 'stirn', c: 0xcfab78 },
+    // paper lanterns, pennants of old cloth (gg_dinge_kette_rein.js)
+    lampion1: { c: 0xf2e4c8, r: 0.9, glow: 0xffb45e, kraft: 0.85, zwei: true },
+    lampion2: { c: 0xe8b7a4, r: 0.9, glow: 0xff8f6a, kraft: 0.75, zwei: true },
+    lampion3: { c: 0xc9d8b4, r: 0.9, glow: 0xb6d67e, kraft: 0.6, zwei: true },
+    lampion4: { c: 0xe9a55c, r: 0.9, glow: 0xff8a2c, kraft: 0.8, zwei: true },
+    wimpelblau: { c: 0x5f7f9c, r: 0.95, zwei: true },
+    wimpelgelb: { c: 0xdcae4e, r: 0.95, zwei: true },
+    wimpelgruen: { c: 0x7f9a72, r: 0.95, zwei: true },
     // a living flame and the shine of a lamp (drawn by gg_dinge.js: one moving shader, one additive picture)
     lohe: { c: 0xffa53a, glow: 0xffa53a, zwei: true },
     schein: { c: 0xffc070, glow: 0xffc070, zwei: true },
@@ -39,6 +47,7 @@ export const GGD_LICHT = {
   dinge: [
     {
       id: 'lichterkette-pfosten',
+      rasen: true,
       name: 'Lichterkette an zwei Pfosten',
       text: 'Fünfzehn warme Birnen, sie hängen durch wie auf einem Sommerfest; oben sammelt eine Solarzelle.',
       kat: 'licht',
@@ -52,6 +61,7 @@ export const GGD_LICHT = {
     },
     {
       id: 'laterne-haken',
+      rasen: true,
       name: 'Laterne am Schäferhaken',
       text: 'Geschmiedeter Haken in der Wiese, daran eine Glaslaterne mit Solardeckel.',
       kat: 'licht',
@@ -79,6 +89,7 @@ export const GGD_LICHT = {
     },
     {
       id: 'fackeln',
+      rasen: true,
       name: 'Drei Bambusfackeln',
       text: 'Ölfackeln in der Wiese, jede steckt ein wenig anders. Einen Meter Abstand zu Zweigen halten.',
       kat: 'licht',
@@ -108,6 +119,7 @@ export const GGD_LICHT = {
     },
     {
       id: 'wegleuchten',
+      rasen: true,
       name: 'Wegleuchten, drei Stück',
       text: 'Niedrige Pilze aus dunklem Metall, die nur den Boden beleuchten – so bleibt der Himmel dunkel.',
       kat: 'licht',
@@ -121,7 +133,7 @@ export const GGD_LICHT = {
     },
     {
       id: 'leuchtkugeln',
-      kahl: true,
+      rasen: true,
       name: 'Leuchtkugeln im Gras',
       text: 'Drei matte Kugeln, 45, 30 und 22 cm – tagsüber weiße Steine, abends kleine Monde.',
       kat: 'licht',
@@ -165,6 +177,7 @@ export const GGD_LICHT = {
     },
     {
       id: 'bodenstrahler',
+      rasen: true,
       name: 'Zwei Strahler für Baum und Hecke',
       text: 'Kleine Strahler im Gras, die einen Stamm, eine Krone oder eine Hecke von unten beleuchten.',
       kat: 'licht',
@@ -178,6 +191,7 @@ export const GGD_LICHT = {
     },
     {
       id: 'leuchtgraeser',
+      rasen: true,
       name: 'Leuchtgräser in der Wiese',
       text: 'Dreizehn dünne Halme mit je einem Lichtpunkt – sie stehen da wie Glühwürmchen.',
       kat: 'licht',
@@ -191,12 +205,13 @@ export const GGD_LICHT = {
     },
     {
       id: 'lichterbogen',
+      rasen: true,
       name: 'Lichterbogen aus Weide',
       text: 'Zwei gebogene Weidenruten mit Efeu und vierzig Lichtpunkten: der Eingang zum Fest.',
       kat: 'licht',
       bau: 'lichterbogen',
       gross: true,
-      mass: [1.86, 2.4, 0.62],
+      mass: [2.09, 2.44, 0.7],
       passt: [D],
       daemmer: true,
       nutzen: [{ art: 'licht', at: [0, 0, 1.6], farbe: WARM, weite: 5, staerke: 1.4 }],
@@ -445,22 +460,25 @@ export const GGD_LICHT = {
         for (const y of [-t, t]) K.ring('seil', A(i / 11, y), 0.016, 0.0035, 'y', { seg: 7, rad: 3 });
       }
       // ivy winds up both sides and thins out over the top; the wire of lights goes with it
-      const Bl = { blatt: [], blattdunkel: [] };
-      for (let i = 0; i < 170; i++) {
-        const u = Math.pow(R(), 1.5) * 0.56,
+      const Ef = [];
+      for (let i = 0; i < 78; i++) {
+        const u = Math.pow(R(), 1.35) * 0.55,
           s = i % 2 ? u : 1 - u,
-          y = (R() - 0.5) * 2 * (t + 0.05),
-          p = A(s, y, R.r(-0.05, 0.07));
-        p[2] = Math.max(0.07, p[2]);
-        Bl[i % 3 ? 'blattdunkel' : 'blatt'].push([
-          ...p,
-          (i % 2 ? -90 : 90) + R.r(-90, 90),
-          R.r(-55, 25),
-          R.r(0.045, 0.08),
-          R.r(-20, 20),
+          y = (R() - 0.5) * 2 * (t + 0.03),
+          c = A(s, y),
+          d = H.norm(H.minus(A(i % 2 ? s + 0.03 : s - 0.03, y), c)),
+          p = A(s, y, R.r(-0.02, 0.05));
+        Ef.push([
+          p[0],
+          p[1],
+          Math.max(0.02, p[2] - 0.08),
+          (Math.atan2(d[0], d[1]) * 180) / Math.PI + R.r(-28, 28),
+          (Math.asin(d[2]) * 180) / Math.PI + R.r(-24, 10),
+          R.r(0.19, 0.3),
+          R.r(-90, 90),
         ]);
       }
-      for (const m of Object.keys(Bl)) K.blatt(m, 'efeu', Bl[m]);
+      K.karte('laubkarte', H.LAUB.efeu, Ef, { fuss: true, mitte: [0, 0, 1.2] });
       const D0 = [];
       for (let i = 0; i <= 60; i++)
         D0.push(A(0.02 + (0.96 * i) / 60, (t + 0.012) * Math.sin(i * 0.92), 0.022 * Math.cos(i * 0.92)));

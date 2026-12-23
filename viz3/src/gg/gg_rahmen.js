@@ -249,7 +249,7 @@ export const GG = (() => {
       was: 'Ansicht',
       wie: `${T('Tab')} wechselt Plan · Vogelblick · Zu Fuß. Ist etwas gewählt, zeigt die Ansicht es.`,
     },
-    { id: 'suchen', order: 80, was: 'Suchen', wie: `${T('B')} springt in die Suche der Bibliothek.` },
+    // (the search has its key on it in the library: no line of its own here, the window stays short – V23a)
     {
       id: 'kosten',
       order: 90,

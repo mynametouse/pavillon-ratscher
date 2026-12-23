@@ -1065,11 +1065,19 @@ export const GB3D = (() => {
         hy: f.hy,
         P: viele ? null : GBFORM.welt(L.it, bf),
         PP: viele ? bf.map(p => GBFORM.welt(L.it, p)) : null,
+        weg: /^weg/.test(L.it.typ), // (natur-boden: a net of ways ends the trodden tracks of today)
       });
     }
     const c = toSite(rotOf(L.it), 0, f.ver / 2);
     // (bareX, garten-wasser V21f: staked water reaches half a disc beyond both ends)
-    G.bare('gbau:' + L.it.id, { c, az: L.it.az, hx: f.hx + 0.05 + (f.bareX || 0), hy: f.hy + f.ver / 2 + 0.05 });
+    const frisch = !!(L.B.innen && L.B.innen.frisch); // natur-aussen: a chair put on the lawn wears no ring of bare earth (garden/boden_echt.js)
+    G.bare('gbau:' + L.it.id, {
+      c,
+      az: L.it.az,
+      hx: f.hx + 0.05 + (f.bareX || 0),
+      hy: f.hy + f.ver / 2 + 0.05,
+      frisch,
+    });
   }
   // garten-pflanzen (V20s): a planned lawn or meadow tells the vegetation template what grows there – window.SITE_KLASSE, read by
   // bewuchs/bw_karte.js (marked hook) when it builds its site texture: [{ id, r: rect { c, az, hx, hy }, x0, x1, y0, y1, k: class }]
@@ -1193,7 +1201,7 @@ export const GB3D = (() => {
         m = new THREE.Mesh(e.g, mat(e.m, B.o));
       m.castShadow = !glass && !wire && !(own && FLAT.has(e.m)) && e.m !== 'pflanze' && e.m !== 'heckelaub';
       m.receiveShadow = !glass && !wire;
-      if (e.m.startsWith('ln_laub')) m.castShadow = false; // natur-linien: the leaves' body throws the shadow
+      if (/^ln_(laub|bluet|beere)/.test(e.m)) m.castShadow = false; // natur-linien: the leaves' body throws the shadow
       if (e.m.startsWith('weg_')) m.castShadow = GBWEG3D.schatten(e.m); // natur-wege
       if (glass) m.renderOrder = 2;
       else if (wire) m.renderOrder = 1;

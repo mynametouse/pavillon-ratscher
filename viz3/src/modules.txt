@@ -210,6 +210,7 @@ gbau/gb_gruen_arten.js      # natur-flaechen the kinds of plants: size, colours,
 gbau/gb_gruen.js            # natur-flaechen perennials, grasses, meadow flowers built from leaves, stems and heads, through the year – pure (GBGRUEN)
 gbau/gb_linie_zaeune.js     # natur-linien more kinds of fence for a curve: pales on rails, a paddock's poles, grown branches, lattice, slats, wire – pure, imports nothing (LINIENZAEUNE)
 gbau/gb_linie_mauer.js      # natur-linien dry-stone walls along a curve: every stone its own body, what grows in the joints, earth or slabs on top – pure (LINIENMAUER)
+gbau/gb_linie_busch.js      # natur-linien shrubs that grow as they like, a hedge of cut wood, climbers on a fence – pure (LINIENBUSCH)
 gbau/gb_linie.js            # natur-linien hedges, fences and walls along a curve: posts, pales, rods, leaves, stones as nets – pure (GBLINIE)
 gbau/gb_pflanzung.js        # natur-flaechen what stands where in a bed: drifts, heights, the edge, light ones sprinkled through – pure (GBPFLANZUNG)
 gbau/gb_huegel.js           # natur-flaechen gentle mounds in any outline: their heights on a grid – pure (GBHUEGEL)
@@ -217,6 +218,7 @@ gbau/gb_flaeche.js          # natur-flaechen beds, meadows, mounds … with a na
 gplan/gp_jahre.js           # natur-jahre a planned garden over ten years: growth, crowding, care, harvest, bloom, privacy – pure (GPJAHRE)
 gbau/gb_mehr_formen.js     # natur paths, beds, meadows, places, mounds, hedges, fences, walls in free forms – pure
 gbau/gb_mehr_haeuser.js    # natur more buildings for the library – pure
+gbau/gb_kette.js           # natur-aussen strings of lights, lanterns, pennants from point to point: what holds them, how they hang – pure (GBKETTE)
 gbau/gb_mehr_aussen.js     # natur more things for outside – pure
 gbau/gb_mehr_bach.js       # natur what makes the banks of the brook beautiful – pure
 gbau/gb_mehr.js            # natur gathers the types that live in files of their own – pure (GBMEHR)
@@ -268,6 +270,7 @@ gg/gg_zonen.js              # feat/garten-zonen the place finder: the field unde
 # feat/garten-ideen: whole gardens as ideas (after the mode gbau/gb_modus.js, which the live part asks)
 gbau/gb_ideen_daten.js      # feat/garten-ideen themes, pieces, colour schemes, plants, key words of a wish, names – data (GBIDAT)
 gbau/gb_natuerlich.js       # natur-ideen straight ways, rectangles and rows of a plan → gentle ones; swinging ways, soft shapes, the adapter to the free types – pure (GBNATUR)
+gbau/gb_ideen_natur2.js     # natur-ideen the main pieces of the other styles in free forms: a lawn like a lake with deep borders, soft and modern, a clearing, gravel – pure (GBIDNATUR2)
 gbau/gb_ideen_natur.js      # natur-ideen the generator's recipes for gardens that swing by themselves: main path, side paths, beds in the bends, meadows, pond, round seat – pure (GBIDNATUR)
 gbau/gb_ideen.js            # feat/garten-ideen the generator: reads the plot, rooms, pieces by score and rule, paths, plants, the advisers' check – pure (GBIDEEN)
 gg/gg_ideen.js              # feat/garten-ideen the site of today for the generator, an idea into a free draft, the shelf „Ideen“ (GGIDEEN)
@@ -353,6 +356,8 @@ gg/gg_buch_form.js          # natur-verweilen … covers, paper, the turning she
 gg/gg_buch.js               # natur-verweilen the book in one's hands: up, down, turning pages, a candle beside it (GGBUCH)
 gg/gg_musik_rein.js         # natur-verweilen quiet pieces for strings, piano, glass: notes and tones as numbers – pure (GGMUSIKREIN)
 gg/gg_musik.js              # natur-verweilen music on and off, three moods, from the radio when one stands near (GGMUSIK)
+gg/gg_dinge_kette_rein.js   # natur-aussen a string of lights in parts: posts, rope round a trunk, hooks, cord, bulbs, lampions, lanterns, pennants, leaves – pure (GGKETTEREIN)
+gg/gg_dinge_kette.js        # natur-aussen … drawn between trees, houses and posts; their cards with the lamps on the shelf „Einrichtung“ (GGKETTE)
 # echt-bauen werkplan: how every planned building is really built, part by part and hand by hand (after the furnishing whose things it places)
 gbau/gb_werk_texte.js       # echt-bauen werkplan what is said at every step: what, how one sees it is right, the usual mistake, tools, material – pure (GBWTEXT)
 gbau/gb_werk_klein.js       # echt-bauen werkplan the small things' plans (raised bed, swing, grill …), called by gb_werk.js – pure (GBWKLEIN)

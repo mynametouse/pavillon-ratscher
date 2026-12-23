@@ -5,11 +5,12 @@
 #   abend    a corner of the garden round a fire: by day, at dusk, at night; the lights come on by themselves, the switch turns all of them off and on,
 #            what stands near a lamp is lit and what stands far is not (measured in the picture), a fire is laid and lit with E, one sits down (e_…)
 #   haus     lamps and garlands at the bungalow and the wooden house in the evening (h_…)
+#   kette    strings of lights from point to point: from the shelf's card, at a house, a tree, posts of their own; a table under them (k_…)
 #   nah      every thing that burns or shines, lit, from near (l_…)
 #   nur=a+b  only these things: by day and lit (t_…, l_…);   neu=licht+feuer   only the things of these kinds
 # Pictures in out/natur_aussen/.
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9212 --serve natur_aussen[:abend]
-import sys, os, time, json, math
+import sys, os, time, json, math, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 
@@ -76,9 +77,14 @@ def main():
                 time.sleep(0.3)
             return False
 
-        SEC = ARG if ARG in ('abend', 'haus', 'nah') else 'stehen'
+        SEC = ARG if ARG in ('abend', 'haus', 'nah', 'kette') else 'stehen'
+
+        def karte():
+            """the map of where grass grows is worked out a few milliseconds a frame after every change: here at once"""
+            E("(() => { let n = 0; while (window.BWKARTE && BWKARTE.site && BWKARTE.site.job && n < 20000) { BWKARTE.tick(); n++; } return n; })()")
 
         def bild(name, x, y, z, von, el, r, fov=50):
+            karte()
             E(f"NA.blick({x}, {y}, {z}, {von}, {el}, {r}, {fov})")
             steps(1, 0.04)
             E(f"NA.blick({x}, {y}, {z}, {von}, {el}, {r}, {fov})")
@@ -89,6 +95,8 @@ def main():
             E(f"""(() => {{ const zx = (KERN.ground({x}, {y}) || 0) + {h}, zt = (KERN.ground({tx}, {ty}) || 0) + {tz}, dx = {tx} - {x}, dy = {ty} - {y}; window.FOVX = {fov};
               GAME.view({x}, {y}, zx, (Math.atan2(dx, dy) * 180) / Math.PI, (Math.atan2(zt - zx, Math.hypot(dx, dy)) * 180) / Math.PI, {fov}); DIRTY.shadow = true; DIRTY.frame = true; }})()""")
             steps(1, 0.04)
+            karte()
+            E('window.GGABEND && GGABEND.sofort && GGABEND.sofort()')
             lib.shot(pg, OUT, name)
 
         def fuss(x, y, yaw=0, pitch=-8):
@@ -156,6 +164,10 @@ def main():
                     m = d['mass']
                     rad = math.hypot(m[0], m[1], m[2]) / 2
                     bild('t_' + d['id'], X, Y, GZ + m[1] * 0.48, 200 + 32, 14 if m[1] > 0.5 else 26, rad / math.sin(math.radians(17)) * 0.98 + 0.05, 34)
+                    if d['id'] == 'blumenampel':
+                        # the two sheets of leaves and flowers the plants wear
+                        for i, u in enumerate(E("(() => { const o = new Map(); GAME.scene.traverse(m => { const c = m.isMesh && m.material && m.material.alphaTest > 0.3 && m.material.map && m.material.map.image; if (c && c.width === 512 && c.toDataURL && !o.has(c)) o.set(c, c.toDataURL('image/png')); }); return [...o.values()].slice(0, 4); })()")):
+                            open(os.path.join(OUT, f'bogen_{i}.png'), 'wb').write(base64.b64decode(u.split(',')[1]))
                     E(f"GBAU.remove({iid})")
                     steps(2)
                 ck('every thing stands on the lawn: loaded, called by its name, with its shadow and its soft shade on the ground', not schlecht, json.dumps(schlecht)[:900])
@@ -264,7 +276,7 @@ def main():
                 for name, k, ding, a, b_ in (
                     ('links', 'bungalow', 'wandlaterne', (8.5, 1.5, 1.7), (2.0, 1.5, 1.9)),
                     ('rechts', 'bungalow', 'wandlaterne', (8.5, -1.7, 1.7), (2.0, -1.7, 1.9)),
-                    ('kranz', 'bungalow', 'tuerkranz', (8.5, 0.55, 1.6), (2.0, 0.55, 1.6)),
+                    ('kranz', 'bungalow', 'tuerkranz', (8.5, -0.1, 1.75), (2.0, -0.1, 1.75)),
                     ('holz1', 'holzhaus', 'wandleuchte', (7.5, 1.0, 1.7), (0.0, 1.0, 1.9)),
                     ('holz2', 'holzhaus', 'wandleuchte', (7.5, -1.0, 1.7), (0.0, -1.0, 1.9)),
                 ):
@@ -276,9 +288,9 @@ def main():
                 ck('the adviser does not complain that they touch the house', not [k for k in warn if k.startswith('ueber')], json.dumps(warn))
                 fr = E("(NA.az('bungalow') + 0) % 360")
                 for d, x, y, f in (
-                    ('tafel', 7.2, -0.6, fr + 90), ('rosenbogen-alt', 10.6, 2.2, fr), ('lichterbogen', 10.4, -4.0, fr), ('sonnenblumen-eimer', 4.4, 1.9, fr), ('stiefel', 0, 0, 0),
-                    ('laternen-gruppe', 4.3, -1.9, fr), ('insektenhaus', 6.6, 5.0, fr - 60), ('windspiel', 5.0, 3.4, fr), ('strauss-wiese', 5.1, 1.2, fr), ('leuchtgraeser', 8.7, 3.9, fr), ('bodenstrahler', 9.6, -6.4, fr + 180),
-                    ('lagerfeuer', 12.4, -0.8, fr), ('picknick', 13.6, 3.0, fr + 180), ('kerzenkranz', 5.4, -1.0, fr),
+                    ('tafel', 7.2, -0.6, fr + 90), ('rosenbogen-alt', 10.6, 2.2, fr), ('sonnenblumen-eimer', 4.4, 1.9, fr), ('fasshortensie', 4.3, -2.9, fr), ('blumenampel', 4.7, 2.7, fr),
+                    ('laternen-gruppe', 4.3, -1.7, fr), ('insektenhaus', 6.6, 5.0, fr - 60), ('kraeuterkisten', 4.5, 3.6, fr), ('strauss-wiese', 5.1, 1.2, fr), ('leuchtgraeser', 9.4, 4.0, fr),
+                    ('lagerfeuer', 8.4, 2.2, fr), ('sitzkloetze', 9.6, 2.9, fr + 200), ('stammbank', 7.0, 2.6, fr + 90), ('kerzenkranz', 5.4, -1.0, fr), ('terrakotta-gruppe', 4.5, 0.75, fr), ('stiefelblumen', 5.3, 1.75, fr),
                 ):
                     if not E(f"!!GGDINGE.finde('{d}')"):
                         continue
@@ -288,7 +300,7 @@ def main():
                 steps(6)
                 sicht = {
                     'vorn': ((13.6, 0.6), (4.0, 0.0, 1.3), 58), 'seite': ((10.2, 5.6), (4.6, -0.6, 1.1), 60), 'tisch': ((9.6, -2.6), (6.9, -0.4, 0.8), 58), 'bogen': ((13.8, 3.0), (10.4, 2.1, 1.3), 56),
-                    'tuer': ((6.4, 0.9), (3.0, 0.3, 1.6), 62), 'feuer': ((15.4, -2.4), (11.6, -0.4, 0.5), 60), 'licht': ((13.6, -5.4), (10.2, -4.2, 1.2), 58),
+                    'tuer': ((6.4, 0.9), (3.0, 0.3, 1.6), 62), 'feuer': ((10.6, 4.4), (8.0, 1.9, 0.45), 60), 'topf': ((6.6, 3.0), (4.4, 1.7, 0.55), 62),
                 }
                 p = G('bungalow', 9.0, 0.5)
                 fuss(p[0] + 30, p[1])
@@ -306,11 +318,94 @@ def main():
                     a, b_ = G('holzhaus', 8.0, 1.2), G('holzhaus', 0.0, 0.0)
                     auge(f'h_{zeit}_holzhaus', a[0], a[1], b_[0], b_[1], 1.4, 60)
                 ck('at night the lamps at the wall burn and light it', E("[...GGNUTZEN.LAMPEN.values()].filter(l => l.an).length") >= 8, E("[...GGNUTZEN.LAMPEN.values()].filter(l => l.an).length"))
-                c0 = J("(() => { const I = GAME.R.info; I.autoReset = false; I.reset(); GAME.shot(); const o = { calls: I.render.calls, tris: I.render.triangles }; I.autoReset = true; return o; })()")
+                # what the evening costs: the same still picture with the things and without them (hidden), each drawn twice – the second one counts
+                zaehl = "(() => { const I = GAME.R.info; I.autoReset = false; GAME.shot(); I.reset(); GAME.shot(); const o = { calls: I.render.calls, tris: I.render.triangles }; I.autoReset = true; return o; })()"
+                c0 = J(zaehl)
+                E("(() => { window.NAZU = []; for (const l of GB3D.LIVE.values()) if (l.group.visible) { l.group.visible = false; NAZU.push(l.group); } GAME.scene.traverse(o => { if (o.name === 'gg-schein' && o.visible) { o.visible = false; NAZU.push(o); } }); })()")
+                c1 = J(zaehl)
+                E("for (const g of NAZU) g.visible = true")
+                c2 = J(zaehl)
+                print('COST of the evening at the house', json.dumps({'with': c0, 'without': c1, 'again': c2, 'things': E('GBAU.state.items.length'), 'lamps': E('GGABEND.S.lampen')}), flush=True)
                 E("for (const it of GBAU.state.items.slice()) GBAU.remove(it.id)")
                 steps(8)
-                c1 = J("(() => { const I = GAME.R.info; I.autoReset = false; I.reset(); GAME.shot(); const o = { calls: I.render.calls, tris: I.render.triangles }; I.autoReset = true; return o; })()")
-                print('COST of the evening at the house', json.dumps([c0, c1]), flush=True)
+
+            if SEC == 'kette':
+                # ---- strings of lights from point to point (gbau/gb_kette.js, gg/gg_dinge_kette.js) ----
+                karte = J("(() => { const L = GG.regale.find(r => r.id === 'einrichtung').eintraege(), K = L.filter(e => String(e.id).startsWith('lichterkette-frei:')); if (!K.length) return null; K[0].klick(); const an = GGZEICHNEN.S.typ; GGZEICHNEN.legWeg(); return { n: K.length, an, gruppe: K[0].gruppe, zeile: K[0].zeile, neben: L[L.indexOf(K[0]) + K.length] && L[L.indexOf(K[0]) + K.length].gruppe }; })()")
+                ck('on the shelf „Einrichtung“ the strings stand with the lamps; a click on the card begins to draw one', bool(karte) and karte['n'] == 7 and karte['an'] == 'lichterkette-frei' and karte['neben'] == 'Licht', json.dumps(karte))
+                # a wall of a house of today and a tree before it, a few metres apart
+                paar = J("""(() => { let best = null; const S = GPLAN.site(); for (const k of GBHUELLE.keys()) for (const w of GBHUELLE.waende(k)) { const m = [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2];
+                    if (Math.hypot(w.a[0] - w.b[0], w.a[1] - w.b[1]) < 2) continue; for (const t of S.trees) { const dx = t[0] - m[0], dy = t[1] - m[1], l = Math.hypot(dx, dy), c = (dx * w.n[0] + dy * w.n[1]) / l;
+                    if (l > 3.5 && l < 14 && c > 0.4 && (t[3] || 5) > 3.4) { const q = c * 6 - Math.abs(l - 7); if (!best || q > best.q) best = { q, k, m: [m[0] + w.n[0] * 0.5, m[1] + w.n[1] * 0.5], n: w.n, t: [t[0], t[1], t[3]], l }; } } } return best; })()""")
+                print('PAIR', json.dumps(paar), flush=True)
+                zieh = lambda art, pts: E(f"GGZEICHNEN.neu('lichterkette-frei', {json.dumps(pts)}, {{ kette: '{art}' }}, {{ b: 0.2 }})")
+                steht = lambda i: J(f"({{ st: GGKETTE.stand({i}), S: GGKETTE.S, um: GGKETTE.DA.get({i}) ? GGKETTE.DA.get({i}).St.map(s => (s.um ? s.um.length : 0)) : null, tris: (() => {{ let n = 0; const g = GGKETTE.gruppe({i}); if (g) g.traverse(o => {{ if (o.isMesh) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }}); return Math.round(n); }})() }})")
+                ids = {}
+                if paar:
+                    ids['haus-baum'] = zieh('birnen', [paar['m'], [paar['t'][0] + 0.3, paar['t'][1] + 0.2]])
+                    fuss(paar['m'][0] + paar['n'][0] * 3, paar['m'][1] + paar['n'][1] * 3)
+                    steps(14)
+                    st = steht(ids['haus-baum'])
+                    print('HOUSE TO TREE', json.dumps(st), flush=True)
+                    ck('drawn from a house to a tree it hangs on a hook in the wall and on a rope round the trunk as it is', st['st'] and st['st'][0] == 'wand' and st['st'][-1] == 'baum' and st['um'][-1] > 8, json.dumps(st))
+                    # lanterns hung in the boughs of that tree
+                    ids['im-baum'] = zieh('baum', [[paar['t'][0] - 0.7, paar['t'][1] - 0.5], [paar['t'][0] + 0.8, paar['t'][1] + 0.4]])
+                    steps(14)
+                    st = steht(ids['im-baum'])
+                    print('IN THE TREE', json.dumps(st), flush=True)
+                # a table under strings that go to and fro over it, lampions, lanterns, a garland and pennants round it
+                R = min(4.2, max(3.0, C[2] - 0.6))
+                netz = [
+                    ('birnen', [[X - R, Y - 2.6], [X + R, Y - 1.4]]), ('birnen', [[X + R, Y - 1.4], [X - R, Y + 0.4]]), ('birnen', [[X - R, Y + 0.4], [X + R, Y + 1.8]]),
+                    ('lampions', [[X - R, Y - 2.6], [X - R, Y + 0.4], [X - R + 0.4, Y + 3.4]]), ('laternen', [[X + R, Y - 1.4], [X + R, Y + 1.8]]),
+                    ('laub', [[X - R + 0.4, Y + 3.4], [X + 0.4, Y + 3.9]]), ('wimpel', [[X + 0.4, Y + 3.9], [X + R, Y + 1.8]]), ('punkte', [[X - 1.6, Y - 4.2], [X + 2.2, Y - 4.0]]),
+                ]
+                for i, (art, pts) in enumerate(netz):
+                    ids[f'{art}{i}'] = zieh(art, pts)
+                for d, dx, dy, f in (('tafel', 0, 0, 90), ('laternen-gruppe', -2.6, -1.5, 200), ('feuerkorb', 2.7, 3.0, 200)):
+                    E(f"NA.setz('{d}', {X + dx}, {Y + dy}, {f})")
+                alle_da()
+                fuss(X, Y - 3.4)
+                steps(16)
+                L = {k: steht(i) for k, i in ids.items()}
+                print('STRINGS', json.dumps(L), flush=True)
+                ck('every string stands: held by posts, a wall, a tree, not too heavy', all(v['st'] and (len(v['st']) >= 2 or k == 'im-baum') and 400 < v['tris'] < 9000 for k, v in L.items()), json.dumps({k: [v['st'], v['tris']] for k, v in L.items()})[:900])
+                ck('by day they are out', E("[...GGKETTE.DA.values()].every(e => !e.an)"))
+                sicht = {'weit': ((-1.2, -9.2), (0.2, 0.6, 1.5), 58), 'tisch': ((-2.7, -4.0), (0.3, 0.4, 1.35), 66), 'unten': ((-1.9, -1.6), (1.6, 1.2, 1.75), 70), 'laub': ((0.2, 1.4), (-0.7, 3.8, 1.9), 52),
+                         'wimpel': ((0.6, 1.2), (2.4, 2.9, 1.9), 52), 'lampions': ((-1.3, -1.6), (-4.0, 0.6, 1.95), 52), 'laternen': ((1.7, -0.2), (4.0, 0.3, 1.75), 50), 'punkte': ((0.0, -6.0), (0.4, -4.1, 1.9), 46)}
+                for zeit, h in (('tag', 16.5), ('abend', 21.85), ('nacht', 23.1)):
+                    E(f"NA.zeit({h})")
+                    lib.settle_light(pg)
+                    fuss(X, Y - 3.4)
+                    steps(26)
+                    E(f"GAME.P.x = {X + 30}")
+                    for n, ((ex, ey), (tx, ty, tz), fov) in sicht.items():
+                        if zeit == 'abend' and n not in ('weit', 'tisch', 'unten'):
+                            continue
+                        auge(f'k_{zeit}_{n}', X + ex, Y + ey, X + tx, Y + ty, tz, fov)
+                    if paar:
+                        mx, my = (paar['m'][0] + paar['t'][0]) / 2, (paar['m'][1] + paar['t'][1]) / 2
+                        dx, dy = paar['t'][0] - paar['m'][0], paar['t'][1] - paar['m'][1]
+                        l = math.hypot(dx, dy)
+                        fuss(mx, my)
+                        steps(20)
+                        E(f"GAME.P.x = {mx + 30}")
+                        for s, w in ((1, 'a'), (-1, 'b')):
+                            auge(f'k_{zeit}_haus_{w}', mx + s * dy / l * (2 + l * 0.7), my - s * dx / l * (2 + l * 0.7), mx, my, 1.9, 60)
+                        if zeit != 'abend':
+                            auge(f'k_{zeit}_baum', paar['t'][0] + dy / l * 5.2 - dx / l * 1.5, paar['t'][1] - dx / l * 5.2 - dy / l * 1.5, paar['t'][0], paar['t'][1], 2.2, 60)
+                            auge(f'k_{zeit}_stamm', paar['t'][0] - dx / l * 1.5, paar['t'][1] - dy / l * 1.5, paar['t'][0], paar['t'][1], 2.35, 40)
+                            auge(f'k_{zeit}_wand', paar['m'][0] + paar['n'][0] * 1.6 + 0.4, paar['m'][1] + paar['n'][1] * 1.6, paar['m'][0], paar['m'][1], 2.2, 40)
+                ck('in the evening they shine by themselves and light the ground', E("GGABEND.an && [...GGKETTE.DA.values()].filter(e => e.LI).every(e => e.an)") and abend()['lampen'] > 20, json.dumps(abend()))
+                E("GGABEND.alle(false)")
+                steps(10)
+                ck('„Alle Lichter an“ off: the strings go dark too', E("[...GGKETTE.DA.values()].every(e => !e.an)"))
+                E("GGABEND.alle(null)")
+                # taken away: nothing of them stays behind
+                n0 = E("GAME.R.info.memory.geometries")
+                E("for (const it of GBAU.state.items.slice()) GBAU.remove(it.id)")
+                steps(14)
+                ck('taken away, nothing of them stays', E("GGKETTE.DA.size === 0 && !GAME.scene.children.some(o => String(o.name).startsWith('gg-kette:'))") and E("GAME.R.info.memory.geometries") < n0, json.dumps([n0, E("GAME.R.info.memory.geometries")]))
 
             if SEC == 'nah' or ARG.startswith('nur=') or ARG.startswith('neu='):
                 # ---- the evening from near: every thing that shines or burns, lit ----

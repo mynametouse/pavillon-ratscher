@@ -15,12 +15,15 @@ import { KERN } from '../core/kern.js';
 import { markDirty, NAHLICHT } from '../core/assets.js';
 import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
+import { RENDER } from '../render/render.js';
 import { GGLICHTREIN as REIN } from './gg_dinge_abend_rein.js';
 export const GGABEND = (() => {
   const S = { lampen: 0, felder: 0, geschrieben: 0, hand: null, nr: 0 }; // nr: counts the evenings – how often the lights came on
   const L = new Map(); // key → { p: [x, y, z] three's world, c: [r, g, b], cd, w, gr, fl, s, an }
   const V = NAHLICHT.v.value,
-    N = NAHLICHT.n;
+    N = NAHLICHT.n,
+    // on the graphics tier for slow computers fewer of them: every point of the picture reckons with each
+    platz = () => (RENDER.tier === 'schnell' ? 8 : N);
   let neu = true,
     ruhig = false, // nothing flickers and nothing moves: the numbers stand
     t = 0,
@@ -60,7 +63,7 @@ export const GGABEND = (() => {
       G = REIN.gruppen(
         [...L.values()].filter(l => l.an),
         c,
-        N
+        platz()
       );
     // a group keeps the place that lit nearly the same spot before: the light slides over instead of jumping
     const frei = new Set(FELD);
@@ -114,10 +117,10 @@ export const GGABEND = (() => {
     }
     // (while some fade out there can be more than there is room for: the strongest are written)
     const F =
-      FELD.length > N
+      FELD.length > platz()
         ? FELD.slice()
             .sort((a, b) => b.k * b.c[0] - a.k * a.c[0])
-            .slice(0, N)
+            .slice(0, platz())
         : FELD;
     if (F.length) {
       const m = [0, 0, 0];

@@ -163,7 +163,7 @@ export const GGD_DEKO = {
       text: 'Aus Weide gewunden, mit Eukalyptus, Lavendel und kleinen Rosen, am Leinenband.',
       kat: 'deko',
       bau: 'tuerkranz',
-      mass: [0.48, 0.57, 0.09],
+      mass: [0.54, 0.61, 0.14],
       wand: true,
       hoch: 1.35,
       passt: [D, L],
@@ -177,7 +177,7 @@ export const GGD_DEKO = {
       text: 'Vier dicke Kerzen in einem Kranz aus Tanne, Zapfen und roten Beeren.',
       kat: 'deko',
       bau: 'kerzenkranz',
-      mass: [0.4, 0.18, 0.41],
+      mass: [0.57, 0.18, 0.55],
       klein: true,
       boden: true,
       passt: [D, L, G],
@@ -240,6 +240,7 @@ export const GGD_DEKO = {
     },
     {
       id: 'windspiel',
+      rasen: true,
       name: 'Windspiel am Haken',
       text: 'Sechs Klangrohre unter einer Holzscheibe, unten ein Kupferblatt, das der Wind mitnimmt.',
       kat: 'deko',
@@ -251,6 +252,7 @@ export const GGD_DEKO = {
     },
     {
       id: 'insektenhaus',
+      rasen: true,
       name: 'Insektenhotel auf Pfosten',
       text: 'Schilf, Bambus, gebohrtes Hartholz, Lehm und Zapfen unter einem Schindeldach; Front nach Südosten.',
       kat: 'deko',
@@ -263,12 +265,13 @@ export const GGD_DEKO = {
     },
     {
       id: 'rosenbogen-alt',
+      rasen: true,
       name: 'Rankbogen voller Rosen',
       text: 'Geschmiedeter Bogen, zwei Kletterrosen haben ihn nach fünf Jahren zugewachsen.',
       kat: 'pflanze',
       bau: 'rosenbogenalt',
       gross: true,
-      mass: [1.9, 2.45, 0.82],
+      mass: [2.11, 2.62, 1.08],
       passt: [D],
       such: 'Rosenbogen Rose Kletterrose Pergola Eingang Durchgang Bogen',
       preis: 240,
@@ -637,7 +640,7 @@ export const GGD_DEKO = {
     // a ring of willow, bound with leaves on one side only: the bare rods show opposite
     tuerkranz: (K, par, { zufall }) => {
       const R = zufall(741),
-        M = [0, 0.03, 0.222],
+        M = [0, 0.03, 0.258],
         P = (a, r, y) => [M[0] + Math.sin(a) * r, M[1] + y, M[2] + Math.cos(a) * r];
       for (let k = 0; k < 5; k++) {
         const pts = [],
@@ -666,6 +669,14 @@ export const GGD_DEKO = {
         l[6] = R.r(-40, 40);
         (i % 3 === 0 ? Eu : i % 3 === 1 ? Lb : E).push(l);
       }
+      // … over a bed of small leaves
+      const Bu = [];
+      for (let i = 0; i < 38; i++) {
+        const w = 3.9 + Math.pow(R(), 1.25) * 2.7 * (i % 2 ? 1 : -1),
+          p = P(w, 0.19 + R.r(-0.018, 0.022), R.r(0.004, 0.02));
+        Bu.push([...p, (w * 180) / Math.PI + 90, R.r(60, 100), R.r(0.07, 0.105), R.r(-25, 25), R.r(0, 360)]);
+      }
+      K.karte('laubkarte', H.LAUB.busch, Bu, { mitte: [0, -0.25, 0.258] });
       K.blatt('eukalyptus', 'rund', Eu);
       K.blatt('blattdunkel', 'laub', Lb);
       K.blatt('blattgrau', 'lanze', E);
@@ -702,23 +713,28 @@ export const GGD_DEKO = {
     kerzenkranz: (K, par, { zufall }) => {
       const R = zufall(751),
         r0 = 0.15,
-        N = [],
         Nd = [];
-      K.ring('zweigbraun', [0, 0, 0.022], r0, 0.02, 'z', { seg: 20, rad: 5 });
-      for (let i = 0; i < 330; i++) {
-        const a = R() * TAU,
-          w = R() * TAU,
-          q = 0.021,
-          p = [
-            Math.cos(a) * (r0 + Math.cos(w) * q),
-            Math.sin(a) * (r0 + Math.cos(w) * q),
-            Math.max(0.006, 0.032 + Math.sin(w) * q),
-          ],
-          y = 90 - (a * 180) / Math.PI + 90 + R.r(-55, 55);
-        (i % 2 ? N : Nd).push([...p, y, Math.max(-4, Math.sin(w) * 38 + R.r(-8, 22)), R.r(0.032, 0.052), 0]);
+      K.ring('zweigbraun', [0, 0, 0.022], r0, 0.017, 'z', { seg: 20, rad: 5 });
+      // twigs of fir, bound on one over the other all the way round
+      for (let i = 0; i < 64; i++) {
+        const a = (i / 64) * TAU + R.r(-0.05, 0.05),
+          w = i * 2.1,
+          r = r0 + Math.cos(w) * 0.015;
+        // (two cards across each other: full from every side; the upright one keeps its lower edge on the ground)
+        for (const e of [0, 90]) {
+          const l = e ? R.r(0.07, 0.09) : R.r(0.085, 0.125);
+          Nd.push([
+            Math.cos(a) * r,
+            Math.sin(a) * r,
+            Math.max(e ? l * 0.5 : 0.02, 0.02 + Math.sin(w) * 0.018),
+            -(a * 180) / Math.PI + Math.cos(w) * 42 + R.r(-12, 12),
+            Math.max(6, Math.sin(w) * 26) + R.r(0, 10),
+            l,
+            e + (e ? R.r(-14, 14) : R.r(-8, 8)),
+          ]);
+        }
       }
-      K.blatt('blattdunkel', 'nadel', Nd);
-      K.blatt('blatt', 'nadel', N);
+      K.karte('laubkarte', H.LAUB.rosmarin, Nd, { fuss: true });
       [0.4, 1.95, 3.55, 5.1].forEach((a, i) =>
         kerze(K, 'wachs', [Math.cos(a) * r0, Math.sin(a) * r0, 0.036], 0.0245, [0.12, 0.095, 0.135, 0.105][i])
       );
@@ -1371,24 +1387,18 @@ export const GGD_DEKO = {
       for (const y of [-t, t]) {
         const p = [];
         for (let i = 0; i <= 26; i++) p.push(A(i / 26, y));
-        K.rohr(E, p, 0.0085, { seg: 32, rad: 5 });
+        K.rohr(E, p, 0.0085, { seg: 30, rad: 4 });
       }
-      for (let i = 1; i < 14; i++) K.rund(E, A(i / 14, -t), A(i / 14, t), 0.005, { seg: 5 });
+      for (let i = 1; i < 14; i++) K.rund(E, A(i / 14, -t), A(i / 14, t), 0.005, { seg: 4 });
       // two crossed bars and a scroll on each side
       for (const s of [-1, 1]) {
         K.rund(E, [s * w, -t, 0.35], [s * w, t, 0.95], 0.004, { seg: 4 });
         K.rund(E, [s * w, t, 0.35], [s * w, -t, 0.95], 0.004, { seg: 4 });
       }
-      const Bl = { blatt: [], blattdunkel: [], blatthell: [] },
-        leg = (p, a, g) =>
-          Bl[['blatt', 'blattdunkel', 'blattdunkel', 'blatthell'][Math.floor(R() * 4)]].push([
-            ...p,
-            a + R.r(-50, 50),
-            R.r(-35, 40),
-            g,
-            R.r(-25, 25),
-          ]);
-      const Rs = [];
+      const Bg = [],
+        Bb = [],
+        Rs = [],
+        M = [0, 0, 1.35];
       for (const s of [0, 1])
         for (let k = 0; k < 3; k++) {
           // a stem: up one side and over the top, weaving in and out of the bars
@@ -1403,44 +1413,44 @@ export const GGD_DEKO = {
             },
             pts = [];
           for (let i = 0; i <= 12; i++) pts.push(St(i / 12));
-          K.rohr(k ? 'zweigbraun' : 'rinde', pts, 0.0105 - k * 0.0022, { seg: 20, rad: 4 });
-          for (let i = 0; i < 27; i++) {
-            const q = 0.08 + 0.92 * ((i + R()) / 27),
+          K.rohr(k ? 'zweigbraun' : 'rinde', pts, 0.0105 - k * 0.0022, { seg: 17, rad: 4 });
+          // sprays of leaves all round it, thin near the ground, a thick coat from the knee up
+          for (let i = 0; i < 46; i++) {
+            const q = 0.05 + 0.95 * Math.pow((i + R()) / 46, 0.86),
               p = St(q),
-              aus = R.r(0.03, 0.16) * (0.6 + 0.6 * q),
+              dicht = Math.min(1, 0.35 + q * 1.6),
               win = R() * TAU,
-              d = [Math.cos(win) * aus, Math.sin(win) * aus * 1.1, R.r(-0.09, 0.08)],
-              c = [p[0] + d[0], p[1] + d[1], Math.max(0.05, p[2] + d[2])],
-              ya = 90 - (win * 180) / Math.PI;
-            // five leaflets of one leaf
-            for (let j = 0; j < 4; j++)
-              leg(
-                [c[0] + R.r(-0.025, 0.025), c[1] + R.r(-0.025, 0.025), c[2] + R.r(-0.02, 0.02)],
-                ya + (j - 1.5) * 45,
-                R.r(0.05, 0.078)
-              );
-            if (i % 4 === 2 && q > 0.2) Rs.push([c, d, q]);
+              aus = R.r(0.02, 0.17) * dicht,
+              v = R.r(-0.03, 0.15) * dicht, // outwards from the arch
+              n = A(s ? 1 - q * ende : q * ende, 0, 1),
+              n0 = A(s ? 1 - q * ende : q * ende, 0, 0),
+              c = [
+                p[0] + (n[0] - n0[0]) * v + Math.cos(win) * aus * 0.3,
+                p[1] + Math.sin(win) * aus * 1.35,
+                Math.max(0.09, p[2] + (n[2] - n0[2]) * v + Math.cos(win) * aus * 0.6),
+              ];
+            (i % 3 ? Bg : Bb).push([
+              ...c,
+              R.r(0, 360),
+              R.r(-30, 85),
+              (i % 3 ? R.r(0.15, 0.205) : R.r(0.17, 0.23)) * (0.75 + 0.25 * dicht),
+              R.r(-40, 40),
+              R.r(0, 360),
+            ]);
+            if (i % 4 === 1 && q > 0.16) Rs.push([c, [n[0] - n0[0], Math.sin(win) * 1.1, n[2] - n0[2]], q]);
           }
         }
-      for (const mm of Object.keys(Bl)) K.blatt(mm, 'laub', Bl[mm]);
-      Rs.slice(0, 32).forEach(([c, d], i) => {
-        const aus = H.norm([d[0] + c[0] * 0.25, d[1] * 1.4, d[2] + 0.12]),
-          p = H.plus(c, aus, 0.045);
-        if (i % 6 === 5) B.kopf(K, R, 'knospe', p, aus, R.r(0.012, 0.016), ['rosa3', 'rosa2'], { gruen: 'blatt' });
-        else B.kopf(K, R, 'roeschen', p, aus, R.r(0.032, 0.046), i % 3 ? ROSA : CREME);
+      K.karte('laubkarte', H.LAUB.gross, Bg, { mitte: M });
+      K.karte('laubkarte', H.LAUB.busch, Bb, { mitte: M });
+      // the roses, most of them in twos and threes, looking out of the leaves
+      Rs.filter((_, i) => i % 4 !== 3).forEach(([c, d], i) => {
+        const aus = H.norm([d[0] + R.r(-0.35, 0.35), d[1], d[2] + 0.25]),
+          p = H.plus(c, aus, 0.06);
+        if (i % 7 === 5) B.kopf(K, R, 'knospe', p, aus, R.r(0.013, 0.018), ['rosa3', 'rosa2'], { gruen: 'blatt' });
+        else B.kopf(K, R, 'roeschen', p, aus, R.r(0.046, 0.064), i % 3 ? ROSA : CREME);
       });
       for (const s of [-1, 1]) {
-        K.dreh(
-          'erde',
-          [s * w, 0, 0],
-          [
-            [0.34, 0],
-            [0.26, 0.03],
-            [0.1, 0.045],
-            [0, 0.047],
-          ],
-          { seg: 14, s: [0.7, 1.15] }
-        );
+        H.fleck(K, 'erde', [s * w, 0, 0.002], 0.3, 0.04, R, { n: 20, oval: 1.25, wild: 0.3 });
         H.halme(K, 'halmgruen', [s * w, 0.28, 0], 0.08, 12, 0.08, 0.2, R);
         H.halme(K, 'halmgruen', [s * w, -0.28, 0], 0.08, 12, 0.08, 0.2, R);
       }

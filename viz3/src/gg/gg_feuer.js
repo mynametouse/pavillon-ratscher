@@ -273,7 +273,7 @@ export const GGFEUER = (() => {
       p.m.material.color.copy(COL0.setHex(p.farbe).multiplyScalar(hell));
       // natur-aussen: … and red from below while it is just over the flames
       if (p.glut) {
-        const g = Math.pow(1 - u, 3) * (1 - hell) * 0.5;
+        const g = Math.pow(Math.max(0, 1 - u * 3.4), 2) * (1 - hell) * 0.42;
         p.m.material.color.r += g;
         p.m.material.color.g += g * 0.34;
         p.m.material.color.b += g * 0.08;

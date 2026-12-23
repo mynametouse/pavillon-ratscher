@@ -3,8 +3,8 @@
 // colour at every corner, soil and splash at the foot, moss on the north side: core/assets.js grime) and leaves (a picture of leaf tufts put
 // together from CC0 photos of single leaves, viz3/extra/natur-linien/QUELLE.md, with a colour at every corner). Nothing is loaded and nothing
 // compiled before the first line stands; then both programs are warmed up at once.
-//   GBLINBILD.mat(key)       the material of a part of gb_linie.js: ln_holz, ln_rinde, ln_stein, ln_laub:<art>, ln_kern:<art>
-//                            art: how its leaves go through the year – hb hornbeam (keeps its dry leaves), ig evergreen, so bare in winter
+//   GBLINBILD.mat(key)       the material of a part of gb_linie*.js: ln_holz, ln_rinde, ln_stein, ln_laub:<art>, ln_kern:<art>, ln_bluet:<time>, ln_beere:<time>
+//                            art: how its leaves go through the year – hb hornbeam (keeps its dry leaves), ig evergreen, so and sk bare in winter
 //   GBLINBILD.torblatt(d)    a gate's leaf (gb_linie.js torblatt) as a group for core/geo.js hingeDoor
 //   GBLINBILD.jahr(doy)      the leaves in the colours of that day
 import * as THREE from 'three';
@@ -32,11 +32,13 @@ export const GBLINBILD = (() => {
     BILD.set(name, t);
     return t;
   }
-  const BILDER = { hb: 'hecke', ig: 'hecke' };
+  const BILDER = { hb: 'hecke', ig: 'hecke', sk: 'hecke' }, // (else 'wild')
+    // from which day to which flowers and berries are seen: March/April, May, June, roses, autumn
+    ZEIT = { fr: [96, 128], ma: [122, 158], ju: [146, 188], ro: [150, 288], he: [232, 345] };
   function blattwerk(art, dicht) {
     const m = patchSV(
       new THREE.MeshStandardMaterial({
-        map: bild(BILDER[art] || 'hecke'),
+        map: bild(BILDER[art] || 'wild'),
         alphaTest: 0.42,
         vertexColors: true,
         roughness: 0.78,
@@ -46,6 +48,7 @@ export const GBLINBILD = (() => {
     );
     m.userData.art = art;
     m.userData.dicht = dicht;
+    if (ZEIT[art]) m.roughness = 0.62;
     return m;
   }
   const NEU = {
@@ -101,14 +104,39 @@ export const GBLINBILD = (() => {
       [300, [1, 0.96, 0.98]],
       [366, [1.05, 0.88, 0.95]],
     ],
+    // shrubs that lose their leaves; the third number is the alpha test: leaves come and go by growing and thinning out, 9 – none
+    so: [
+      [1, [1.6, 1.5, 0.95], 9],
+      [102, [1.6, 1.5, 0.95], 9],
+      [103, [1.6, 1.5, 0.95], 0.94],
+      [128, [1.32, 1.34, 1], 0.5],
+      [156, [1, 1, 1], 0.42],
+      [262, [1.02, 0.94, 0.9], 0.42],
+      [286, [2.1, 1.16, 0.7], 0.45],
+      [306, [2.5, 1, 0.6], 0.66],
+      [318, [2.2, 0.82, 0.6], 0.95],
+      [319, [2.2, 0.82, 0.6], 9],
+      [366, [2.2, 0.82, 0.6], 9],
+    ],
   };
+  JAHR.sk = JAHR.so;
   function faerbe(m, d) {
+    const F = ZEIT[m.userData.art];
+    if (F) {
+      m.visible = d >= F[0] && d <= F[1];
+      return;
+    }
     const J = JAHR[m.userData.art] || JAHR.ig;
     let i = 0;
     while (i < J.length - 2 && d > J[i + 1][0]) i++;
     const t = Math.max(0, Math.min(1, (d - J[i][0]) / Math.max(1, J[i + 1][0] - J[i][0]))),
       f = J[i][1].map((v, c) => v + (J[i + 1][1][c] - v) * t);
     m.color.setRGB(f[0], f[1], f[2]);
+    if (J[i].length > 2) {
+      const a = J[i][2] + (J[i + 1][2] - J[i][2]) * t;
+      m.visible = a < 1;
+      m.alphaTest = Math.min(a, 0.98);
+    }
   }
   function jahr(d) {
     let n = 0;
