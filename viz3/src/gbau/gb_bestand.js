@@ -24,6 +24,8 @@
 //   GBBEST.basis(key)                 where the plan of the site puts it { dx, dy, da }
 //   GBBEST.rechtecke(key, aend?)      its footprint rectangles with a change (default: the one applied) – for previews and the ideas
 //   GBBEST.norm(c)                    a change cleaned up, or null for none
+//   GBBEST.aufPlatte(immer?)          today's garage untouched on its slab: the change that puts the draft's garage there, else null
+//                                     (immer: also when the draft has moved it or taken it away)
 //   GBBEST.zurueck()                  every change taken back – returns them for setze (world/siteplan.js around loading its plan)
 //   GBBEST.vorher(on)                 „Vorher“ of the workplace: the buildings of today as they are, until vorher(false)
 //   best.baeume = [idx …]             trees of today felled (their index in the site's list, garden/trees.js BAUMREG): hidden, no trunk
@@ -80,7 +82,7 @@ import { KERN } from '../core/kern.js';
 import { markDirty, VEG, whenLoaded } from '../core/assets.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { GBLAGE } from './gb_lage.js';
-import { BUILD, bldRects, bldSet, COL, DOORS, inRect, WALK } from '../core/geo.js';
+import { BUILD, bldRects, bldSet, COL, DOORS, inRect, PHN, WALK } from '../core/geo.js';
 import { rebuildGrids } from '../game/walkable.js';
 import { TREEG, TREES, treeLeafLevels } from '../garden/trees.js';
 import { GARAGE } from '../garden/garage.js'; // garten-umbau (V21u): the old garage on the slab
@@ -1063,6 +1065,21 @@ export const GBBEST = (() => {
     }
     return false;
   };
+  // heute (Falko, 23.12.2026: „grundsätzlich wollen wir vom jetzigen Heute-Stand ausgehen, wo die Garage noch da steht“): in phase 0 the old
+  // garage stands on the slab and is none of BUILD. As long as the draft has not touched it: the change that puts the garage a draft moves
+  // exactly there, its door on the same side – from there a drag, the arrows and a turn go on. null: it does not stand on the slab.
+  function aufPlatte(immer) {
+    const G = GARAGE.GAR;
+    if (!BUILD.garage || (window.PHASE | 0) >= PHN.garage || (!immer && (GARAGE.stand || BFEHLT.has('garage'))))
+      return null;
+    // (da turns against the compass – rechtecke below; a garage the draft has turned already is counted back)
+    const da = winkel(GARAGE.headOf(G.sued) + (EFFB.garage ? EFFB.garage.da : 0) - GARAGE.headOf(G.alt)),
+      R = rechtecke('garage', { dx: 0, dy: 0, da }),
+      ziel = LAGE.nach(2, 2);
+    if (!R.length) return null;
+    const c = [0, 1].map(i => R.reduce((s, r) => s + r.c[i], 0) / R.length);
+    return { dx: rV(ziel[0] - c[0]), dy: rV(ziel[1] - c[1]), da, weg: false };
+  }
   // the footprint with a change (default: the one applied) – where it would stand, for previews and the ideas
   function rechtecke(k, aend) {
     // garten-richtig (V20v): a tree – the square round its trunk that takes it, where the tree is shown
@@ -1261,6 +1278,7 @@ export const GBBEST = (() => {
     inWeg,
     basis,
     rechtecke,
+    aufPlatte,
     norm,
   };
 })();
