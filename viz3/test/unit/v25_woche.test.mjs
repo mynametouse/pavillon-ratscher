@@ -388,3 +388,17 @@ test('cut off after a day: the whole plan is what plane says, Saturday alone is 
     so.vor.forEach((v, p) => assert.ok(v.bis >= sa[p].bis && Math.abs(v.bis - D.P.vor[p].bis) <= 1, `${k} ${v.name}: ${v.bis} against ${D.P.vor[p].bis}`));
   }
 });
+
+test('a garden path: tons of gravel to be ordered and earth that has to go somewhere, said before one digs', () => {
+  const f = { p: Array.from({ length: 11 }, (_, i) => [i * 4 - 20, Math.sin(i) * 1.5]), b: 1.3 },
+    weg = belag => {
+      const B = GBBAU.build('weg-frei', { belag, f });
+      return { W: R.ohnePlan('weg-frei', 'Weg', 38, B), B, E: null, ab: 0, name: 'Weg' };
+    },
+    D = blatt([weg('splitt')], '2027-05-10', { n: 3 }),
+    M = blatt([weg('mulch')], '2027-05-10', { n: 3 });
+  assert.match(D.klaeren.join(' '), /Aushub: rund (9|10) m³ Erde/);
+  assert.match(D.P.tage[0].zeilen[0].titel, /20 cm tief/);
+  assert.match(M.P.tage[0].zeilen[0].titel, /Grasnarbe/);
+  assert.ok(/rund 3 m³/.test(M.klaeren.join(' ')), M.klaeren.join(' '));
+});

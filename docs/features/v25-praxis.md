@@ -38,6 +38,8 @@ Ist ein Entwurf zu groß für einen Link (über 8.000 Zeichen), sagt es das Fens
 | Einkaufsliste: Holz doppelt, Türen und Stufen als „Balken 5 × 75 cm“, Spaten und Vase als Einkauf, Bahnen ohne Überlappung, ein 4-m-Brett je schmaler Leiste | 1 | bereinigt, dazu Gewicht, Fahrten mit dem Anhänger, was von daheim kommt |
 | Tropfrohr oder Regner am Regenspeicher ohne Pumpe: Es kommt kein Tropfen | 1 | wird gemeldet (`vs/vs_wasser.js`) |
 | „Klein, bis etwa 800 €“ schlug im Assistenten auch etwas für 2.100 € vor | 2 | was die Grenze reißt, steht hinten; seine Bautage kommen aus dem Werkplan |
+| Ein Weg aus Naturstein stand mit derselben Arbeit da wie einer aus Gras: 2 Stunden für 8 m² | 1 | Stunden nach Belag (`GBPROJ.arbeit`): Gras 0,1, Rinde 0,3, Splitt 0,7, Naturstein 1,6, Holz 2 bis 2,2 je m² |
+| Ein Gartenweg von 40 m braucht 14 t Schotter und Splitt und wirft 10 m³ Aushub auf. Das stand nirgends | 1 | Gewicht und Bestelltag in der Einkaufsliste, „Aushub: wohin damit?“ unter „Vorher klären“ |
 | Hochbeet: lange Seite ohne Mittelpfosten, Tomaten eine Handbreit auseinander, doppelt so viel Erde wie hineinpasst | 2 | Mittelpfosten höchstens alle 1,25 m, halber Meter, 0,8 m³ |
 | Gartenbank aus fünf Querschnitten | 2 | zwei (6 × 6 und 9 × 2,8) |
 | „Edelstahlschrauben“, „Nägel“, „Winkel“ ohne Zahl und Größe in rund 30 Schritten | 2 | Zahl und Größe stehen da (Rest siehe „Noch offen“) |
@@ -98,8 +100,8 @@ Ist ein Entwurf zu groß für einen Link (über 8.000 Zeichen), sagt es das Fens
 
 ## Tests
 
-- `test/unit/v25_woche.test.mjs` (22, darunter 24 zufällige Wetterlagen: kein Schritt steht je in einer Stunde, die ihn verbietet),
-  `v25_praxis.test.mjs` (6), `v25_teilen.test.mjs` (7: alle zehn fertigen Gärten und jede Bauart hin und zurück, abgeschnittene und böse Links).
+- `test/unit/v25_woche.test.mjs` (24, darunter 24 zufällige Wetterlagen: kein Schritt steht je in einer Stunde, die ihn verbietet),
+  `v25_praxis.test.mjs` (7), `v25_teilen.test.mjs` (7: alle zehn fertigen Gärten und jede Bauart hin und zurück, abgeschnittene und böse Links).
 - `test/v25_praxis.py`: das Fenster mit der Maus bei 1280 × 631, Druckseite als PDF (eine Seite), Nachricht, Tagebuch.
 - `test/v25_teilen.py`: zwei Browser, die nichts voneinander wissen; der zweite bekommt genau den Garten des ersten.
 - Erwartungen geändert, weil die Preise jetzt stimmen: `natur_budget` (Beträge werden aus der Preisliste abgeleitet), `garten_listen`, `garten_heft`

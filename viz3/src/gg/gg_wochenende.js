@@ -105,7 +105,7 @@ export const GGWOCHE = (() => {
       const P = GBHEFT.positionen(W);
       p = { W, E: safe(() => GBHEFT.einkauf(q.B, W, P, GBHEFT.saege(P)), null) };
     } else {
-      const A = R.ohnePlan(q.typ, q.name, GBPROJ.arbeit(q.B)),
+      const A = R.ohnePlan(q.typ, q.name, GBPROJ.arbeit(q.B), q.B),
         L = safe(() => GBLISTE.rows(q.B), null),
         z = (r, holz) => ({
           was: r.bez.replace(/ \(.*?\)$/, ''),
@@ -229,7 +229,9 @@ export const GGWOCHE = (() => {
       `<svg class="gg-ic" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d < 0 ? 'M9.8 3 4.8 8l5 5' : 'M6.2 3l5 5-5 5'}"/></svg>`;
   function wasHtml(D) {
     const viele = D.vor0.length > 1,
-      rest = U.alle.filter(q => !D.vor0.some(v => v.q.key === q.key));
+      rest = U.alle
+        .filter(q => !D.vor0.some(v => v.q.key === q.key))
+        .sort((a, b) => a.name.localeCompare(b.name, 'de', { numeric: true }));
     return (
       D.vor0
         .map((v, k) => {

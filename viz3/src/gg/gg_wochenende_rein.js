@@ -14,7 +14,7 @@
 //   GGWOREIN.blatt({ we, H, n, tempo, werkzeug, eigen, kalender, heute, vor: [{ W, B, E, ab, name }] })   all of it for the window and the sheet of paper
 //   GGWOREIN.kette({ vor, n, tempo, werkzeug, H }, weekends)   one weekend after the other, each begins where the last one ended      GGWOREIN.fertigAm(kette)   when it stands
 //   GGWOREIN.text(D)   the same as plain text      GGWOREIN.helfer(D)   a short message to those who come along      GGWOREIN.zeileText(zeile, TAG)   one line of a day in words
-//   GGWOREIN.garten(tage, { kalender })     what the garden asks for in these days, the urgent first      GGWOREIN.ohnePlan(typ, name, std)   steps for what has no work plan
+//   GGWOREIN.garten(tage, { kalender })     what the garden asks for in these days, the urgent first      GGWOREIN.ohnePlan(typ, name, std, B)   steps for what has no work plan
 //   GGWOREIN.abNach(W, stunden)             the step to go on with after so many hours in the diary
 // Every number is an estimate and is called so where it is shown.
 import { GBTRUPP } from '../gbau/gb_trupp.js';
@@ -891,6 +891,11 @@ export const GGWOREIN = (() => {
         L.push('230 Volt schließt nur die Elektrofachkraft an: Termin ausmachen.');
       if (S.some(s => /schornsteinfeger/i.test(`${s.was} ${s.sicher} ${s.achten}`)))
         L.push('Schornsteinfeger anrufen, bevor der Ofen steht.');
+      // (a garden path of forty metres is nine cubic metres of earth: twelve tons nobody thought of)
+      if (W.aushub > 1.5 && S[0].nr === 1)
+        L.push(
+          `Aushub: rund ${de(W.aushub, 0)} m³ Erde fallen an. Vorher überlegen, wohin damit: ein Hügel, das Hochbeet, eine Senke.`
+        );
       for (const s of S) if (/^Vorher /.test(s.sicher || '') && !/leitung/i.test(s.sicher)) L.push(s.sicher);
       // (who helps with more than a small favour is insured by law, and the owner has to register him: Sozialgesetzbuch VII § 2, § 129, § 192 – from memory, the
       // bound of some 40 hours of work is assumed: more than a favour, a week of work)
@@ -1131,15 +1136,28 @@ export const GGWOREIN = (() => {
       wz: ['Schnur', 'Spaten', 'Schubkarre', 'Wasserwaage', 'Rechen'],
     },
   ];
-  function ohnePlan(typ, name, std) {
+  // B: the thing itself – its surface says how deep one digs, its area how much earth that is (aushub, m³)
+  function ohnePlan(typ, name, std, B) {
     const e = OHNE.find(q => q.re.test(typ)) || {},
-      L = e.S || [[`${name} bauen`, 1]];
+      belag = (B && B.o && B.o.belag) || '',
+      tief = /^(weg|platz)/.test(typ)
+        ? ({ mulch: 0.06, tritt: 0.02, gras: 0, bohlen: 0.1, holz: 0.1 }[belag] ?? 0.18)
+        : /^teich/.test(typ)
+          ? 0.6
+          : 0,
+      L = (e.S || [[`${name} bauen`, 1]]).map(q => q.slice());
+    if (/^weg|^platz/.test(typ) && tief < 0.15) {
+      L[0][0] = belag === 'gras' ? 'Abstecken, eben machen' : 'Abstecken, Grasnarbe abstechen';
+      L[1][0] =
+        belag === 'mulch' ? 'Vlies legen' : belag === 'gras' ? 'Kurz mähen' : 'Unterbau aus Splitt und Schotter';
+    }
     return {
       typ,
       name,
       ohne: true,
       monate: e.monate,
       wann: e.wann,
+      aushub: tief * ((B && B.facts && B.facts.grund) || 0),
       teile: [],
       annahmen: [],
       schritte: L.map(([titel, k, mat, warten], i) => ({
