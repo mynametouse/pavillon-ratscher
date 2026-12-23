@@ -42,6 +42,9 @@ export const INSWIESE = (() => {
       'varying vec2 vFlUv; varying vec3 vFlL; varying vec4 vFlTint;',
       'vec2 vFlUv; vec3 vFlL; vec4 vFlTint; attribute vec3 aE; varying vec4 vO;'
     );
+    // (which picture it takes: said by the program itself – once it was worked out from the place on the sheet, and the sheet was laid out anew)
+    vs = strich(vs, 'vFlUv = flBlatt( cell,', 'flZelle = cell;\n  vFlUv = flBlatt( cell,');
+    vs = 'float flZelle = - 1.0;\n' + vs;
     vs += `
 void main() {
   vec3 A, B;
@@ -59,7 +62,7 @@ void main() {
       // which way the card looks, which picture it has
       aQ = vec3( 1.0, 0.0, aE.x );
       flPlant( B );
-      vO = vec4( B.x - A.x, A.z - B.z, floor( uv.x * 8.0 ) + 8.0 * ( floor( ( 1.0 - uv.y ) * uFlRows + 0.5 ) - 1.0 ), 1.0 );
+      vO = vec4( B.x - A.x, A.z - B.z, flZelle, 1.0 );
     }
   }
   vec2 p = ( vec2( float( gl_InstanceID ), aE.z ) + 0.5 ) / vec2( ${NT}.0, ${M.F * 2}.0 );
@@ -315,10 +318,12 @@ void main() {
         if (!(H > 0.012) || !(d[b + 3] > 0.5)) continue;
         n++;
         const c = Math.round(d[b + 2]),
-          z = Z.get(c);
-        // (all of them: with the first ninety, those of the lawn's south-west corner, none was left for the brook in the north)
+          z = Z.get(c),
+          // where on the sheet that picture lies
+          [sp, ze, zs, zz] = INSREIN.zelle(c, reihen);
+        // (all of them: ninety, as it was, can already stand in the lawn's south-west corner)
         if (H > 0.35 && S.H.length < 2000) {
-          const q = INSORTE.spitze('w' + c, im, 8, reihen, c % 8, c >> 3),
+          const q = INSORTE.spitze('w' + c, im, sp, ze, zs, zz),
             p = q && q[(t + f) % q.length],
             l = Math.hypot(d[b], d[b + 1]) || 1;
           if (p)
@@ -332,7 +337,7 @@ void main() {
             });
         }
         if (!z) continue;
-        const K = INSORTE.blueten('w' + c, im, 8, reihen, c % 8, c >> 3, z.farbe);
+        const K = INSORTE.blueten('w' + c, im, sp, ze, zs, zz, z.farbe);
         if (!K || !K.length) continue;
         const l = Math.hypot(d[b], d[b + 1]) || 1,
           ux = d[b] / l,

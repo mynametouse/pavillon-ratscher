@@ -29,7 +29,7 @@ natur_innen
 garten_innen_ein
 natur_boden
 natur_jahre
-natur_tierchen:garten
+natur_tierchen:garten,dinge
 natur_tierchen:nah
 natur_gaeste
 natur_pfade

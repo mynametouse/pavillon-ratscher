@@ -1155,6 +1155,68 @@ export function toFloatAttrs(g) {
   }
   return g;
 }
+// natur-haus2 (23.12.2026): a model with bones that nobody moves (the bench vice). clone() leaves every copy on the original's skeleton, and that
+// lies at the world's origin: the vices of both workshops and of Hubert's shed were all drawn there – since the garden stands at its real place in
+// the middle of the tin garage's floor – and never on their benches. The pose of the bones goes into the mesh, the bones go.
+export function ohneKnochen(root) {
+  root.updateMatrixWorld(true);
+  const list = [];
+  root.traverse(o => o.isSkinnedMesh && list.push(o));
+  const M = new THREE.Matrix4(),
+    E = new THREE.Matrix4(),
+    T = new THREE.Matrix4(),
+    N = new THREE.Matrix3(),
+    v = new THREE.Vector3(),
+    ix = new THREE.Vector4(),
+    wt = new THREE.Vector4();
+  for (const o of list) {
+    const sk = o.skeleton,
+      a0 = o.geometry.attributes,
+      g = toFloatAttrs(o.geometry.clone()),
+      P = g.attributes.position,
+      Q = g.attributes.normal,
+      R3 = g.attributes.tangent;
+    for (let i = 0; i < P.count; i++) {
+      ix.fromBufferAttribute(a0.skinIndex, i);
+      wt.fromBufferAttribute(a0.skinWeight, i);
+      E.elements.fill(0);
+      for (let k = 0; k < 4; k++) {
+        const w = wt.getComponent(k),
+          b = ix.getComponent(k);
+        if (!w || !sk.bones[b]) continue;
+        T.multiplyMatrices(sk.bones[b].matrixWorld, sk.boneInverses[b]);
+        for (let e = 0; e < 16; e++) E.elements[e] += T.elements[e] * w;
+      }
+      M.copy(o.bindMatrixInverse).multiply(E).multiply(o.bindMatrix);
+      v.fromBufferAttribute(P, i).applyMatrix4(M);
+      P.setXYZ(i, v.x, v.y, v.z);
+      if (Q) {
+        v.fromBufferAttribute(Q, i).applyMatrix3(N.getNormalMatrix(M)).normalize();
+        Q.setXYZ(i, v.x, v.y, v.z);
+      }
+      if (R3) {
+        v.fromBufferAttribute(R3, i).transformDirection(M);
+        R3.setXYZ(i, v.x, v.y, v.z);
+      }
+    }
+    for (const n of ['skinIndex', 'skinWeight']) g.deleteAttribute(n);
+    g.boundingBox = g.boundingSphere = null;
+    const m = new THREE.Mesh(g, o.material);
+    m.name = o.name;
+    m.position.copy(o.position);
+    m.quaternion.copy(o.quaternion);
+    m.scale.copy(o.scale);
+    o.parent.add(m);
+    for (const c of o.children.slice()) m.add(c);
+    o.parent.remove(o);
+  }
+  if (list.length) {
+    const bones = [];
+    root.traverse(o => o.isBone && !(o.parent && o.parent.isBone) && bones.push(o));
+    for (const b of bones) b.parent && b.parent.remove(b);
+  }
+  return root;
+}
 function mergeByMaterial(root) {
   root.updateMatrixWorld(true);
   const inv = root.matrixWorld.clone().invert();
@@ -1235,6 +1297,7 @@ export function loadModel(id, cb, matFix) {
   GLL.load(
     BASE + 'models/' + mm.file,
     g => {
+      ohneKnochen(g.scene); // natur-haus2
       g.scene.traverse(o => {
         if (o.isMesh) {
           const ms = Array.isArray(o.material) ? o.material : [o.material];
@@ -1242,6 +1305,16 @@ export function loadModel(id, cb, matFix) {
             // garten-tempo (V20u): no glTF material lets light through (KHR_materials_transmission) – with one such thing in view
             // three draws every opaque thing a second time for it (the compost bags in the workshop doubled the whole frame)
             if (mt.transmission > 0) mt.transmission = 0;
+            // natur-haus2: the panes of the lanterns – their pictures lost the channel that lets one see through (WebP without alpha): the
+            // lantern on the table was a black box, its candle never seen
+            if (mt.transparent && /glass/i.test(mt.name)) {
+              mt.map = mt.roughnessMap = mt.metalnessMap = mt.normalMap = null;
+              mt.color.set(0xc9d2cf);
+              mt.opacity = 0.14;
+              mt.roughness = 0.08;
+              mt.metalness = 0;
+              mt.depthWrite = false;
+            }
             if (mt.isMeshStandardMaterial) {
               patchSV(mt);
               if (mt.map) mt.map.anisotropy = ANISO;

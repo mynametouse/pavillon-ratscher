@@ -273,22 +273,24 @@ phase(PHN.bestand, PHN.garage);
       [4.12, 2.0],
     ])
       beam([xa, 2.0, HW + 0.08], [xb, 2.0, zr], 4.18, 0.03, ROOF0, { cast: true });
-    // the two gable triangles of corrugated sheet, both faces
-    for (const y of [0.04, 3.96]) {
-      const geo = new THREE.BufferGeometry().setFromPoints([
-        V(0.02, y, HW),
-        V(3.98, y, HW),
-        V(2.0, y, zr - 0.02),
-        V(3.98, y, HW),
-        V(0.02, y, HW),
-        V(2.0, y, zr - 0.02),
-      ]);
-      geo.computeVertexNormals();
-      const me = new THREE.Mesh(geo, PAINT);
-      me.castShadow = true;
-      me.receiveShadow = true;
-      scene.add(tagPh(me));
-    }
+    // the two gable triangles of corrugated sheet: the paint outside, inside as dark as the walls (natur-haus2: before, the paint on both faces and
+    // no place in the sheet's picture – two bright flat triangles under the roof)
+    for (const y of [0.04, 3.96])
+      for (const s of [-1, 1]) {
+        // (s < 0: it looks south)
+        const P = [
+            [s < 0 ? 0.02 : 3.98, HW],
+            [s < 0 ? 3.98 : 0.02, HW],
+            [2.0, zr - 0.02],
+          ],
+          geo = new THREE.BufferGeometry().setFromPoints(P.map(([x, z]) => V(x, y, z)));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(P.flat(), 2));
+        geo.computeVertexNormals();
+        const me = new THREE.Mesh(geo, s < 0 === y < 2 ? PAINT : wallIn);
+        me.castShadow = true; // (both: the sun's shadow map draws the faces turned away from it)
+        me.receiveShadow = true;
+        scene.add(tagPh(me));
+      }
   }
   // the top rail on the north side, on brackets; it runs on past both corners so the leaves can clear the opening
   box(RAIL.x0, RAIL.x1, RAIL.y0, RAIL.y1, RAIL.z0, RAIL.z1, MAT.galv, { grain: 'x', cast: true });
@@ -314,7 +316,8 @@ phase(PHN.bestand, PHN.garage);
 // ---- the two sliding leaves: a steel frame with corrugated sheet outside, hung from two rollers each, a handle; the east one carries the
 //      hasp with the padlock. Closed they meet in the middle (xm); open each one slides `travel` to its side. Built in the coordinates of
 //      `parent` (the scene: site coordinates; a building's group: its local frame), each leaf a group of its own (it moves) ----
-function mkLeaves({ parent, keys, xm, w, y0, y1, z0, z1, zr, travel, sheet = MAT.metal, edge = null }) {
+// (natur-haus2: `innen` – the inner face of the sheet, a skin of 3 mm as dark as the walls inside: the paint outside shone in the shut garage)
+function mkLeaves({ parent, keys, xm, w, y0, y1, z0, z1, zr, travel, sheet = MAT.metal, edge = null, innen = null }) {
   const out = [];
   for (const side of [-1, 1]) {
     const x0 = side < 0 ? xm - w : xm,
@@ -336,7 +339,9 @@ function mkLeaves({ parent, keys, xm, w, y0, y1, z0, z1, zr, travel, sheet = MAT
       me.castShadow = true;
     }
     // the sheet, ribs upright
-    B(x0 + 0.005, x1 - 0.005, ys, y1, z0 + 0.01, z1 - 0.005, sheet, Object.assign({ grain: 'z' }, o));
+    const yi = innen ? ys + 0.003 : ys;
+    B(x0 + 0.005, x1 - 0.005, yi, y1, z0 + 0.01, z1 - 0.005, sheet, Object.assign({ grain: 'z' }, o));
+    if (innen) B(x0 + 0.005, x1 - 0.005, ys, yi, z0 + 0.01, z1 - 0.005, innen, Object.assign({ grain: 'z' }, o));
     if (edge) {
       // painted edges on the outside of the sheet (today's garage: white frames on the photos)
       B(x0, x0 + 0.05, y1, y1 + 0.008, z0, z1, edge, o);
@@ -396,6 +401,7 @@ const leaves = mkLeaves({
   parent: scene,
   keys: ['garageW', 'garageO'],
   sheet: PAINT,
+  innen: wallIn,
   edge: TRIM,
   xm: 2.0,
   w: LEAF.w,

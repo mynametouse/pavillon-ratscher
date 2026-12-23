@@ -210,6 +210,11 @@ export const GGORD = (() => {
     'lichterkette-frei': 'dinge/licht',
     'lichterkette-frei:wimpel': 'dinge/deko',
     insektenhotel: 'dinge/tiere',
+    nistkasten: 'dinge/tiere', // natur-tierchen
+    futterhaus: 'dinge/tiere',
+    laubhaufen: 'dinge/tiere',
+    steinhaufen: 'dinge/tiere',
+    igelhaus: 'dinge/tiere',
     // the loose things
     regentonne: 'dinge/wasser',
     sonnenschirm: 'dinge/sitzen',
@@ -410,6 +415,9 @@ export const GGORD = (() => {
     ['wassermuehle muehlrad', 'wasserrad'],
     ['bachufer ufer', 'bach ufer wasser'],
     ['wegzeichen schild', 'wegweiser'],
+    ['vogelhaus vogelhaeuschen meisenkasten brutkasten', 'nistkasten vogelfutterhaus'],
+    ['igel', 'igelhaus laubhaufen'],
+    ['eidechse blindschleiche', 'lesesteinhaufen trockenmauer'],
   ];
   const norm = t =>
     String(t || '')

@@ -27,7 +27,7 @@ import { STIMMUNG } from './stimmung.js';
 import { STIMREIN } from './stimmung_rein.js';
 export const STIMDINGE = (() => {
   const { sst } = STIMREIN;
-  const S = { an: false, warm: false, tropfen: 0, pfuetzen: 0, netze: 0, dampf: 0, acc: 0, trittN: -1 };
+  const S = { an: false, warm: false, tropfen: 0, pfuetzen: 0, netze: 0, dampf: 0, acc: 0 };
   let seed = 9173;
   const rnd = () => {
     seed = (seed * 16807) % 2147483647;
@@ -350,53 +350,61 @@ export const STIMDINGE = (() => {
       };
     const st = GPLAN.site() || {},
       haus = (x, y) => (st.buildings || []).some(b => b.foot && innen(x, y, b.foot, 0.5));
-    if (NOPATH.value) {
-      // today (phase 0) there is no gravel way yet, only what people have trodden in the lawn (garden/boden_echt.js; under a net of planned
-      // ways it has grown over): water stands where the earth is bare, along the track
-      const E = window.BODENECHT,
-        tritt = (x, y) => (E && (E.an(x, y) || [])[1]) || 0,
-        R = st.boundary || [],
-        xs = R.map(q => q[0]),
+    // today (phase 0) the garden has no gravel ways: the ones people have trodden in the lawn are worked out from the gate to the doors by
+    // garden/boden_echt.js (natur-boden; with a net of ways in the draft they have grown over). Water stands where its map says the earth is
+    // bare, along the track
+    const E = NOPATH.value ? window.BODENECHT : null,
+      R = E && st.boundary && st.boundary.length > 2 ? st.boundary : null;
+    S.bodenN = E ? E.jetzt().n : 0;
+    if (R) {
+      const xs = R.map(q => q[0]),
         ys = R.map(q => q[1]),
         x0 = Math.min(...xs),
-        y0 = Math.min(...ys);
-      for (let i = 0; i < 3000 && R.length > 2 && lachen.length < 9; i++) {
-        const x = x0 + rnd() * (Math.max(...xs) - x0),
-          y = y0 + rnd() * (Math.max(...ys) - y0);
-        if (tritt(x, y) < 0.6 || !innen(x, y, R, 0) || haus(x, y)) continue;
-        if (lachen.some(q => Math.hypot(q.x - x, q.y - y) < 2.6)) continue;
+        y0 = Math.min(...ys),
+        b = Math.max(...xs) - x0,
+        h = Math.max(...ys) - y0,
+        kahl = (x, y) => (E.an(x, y) || [0, 0])[1],
+        da = [];
+      for (let i = 0; i < 3000 && da.length < 11; i++) {
+        const x = x0 + rnd() * b,
+          y = y0 + rnd() * h;
+        if (!innen(x, y, R, 0) || !(kahl(x, y) > 0.6) || haus(x, y)) continue;
+        if (da.some(q => Math.hypot(q[0] - x, q[1] - y) < 2.6)) continue;
+        da.push([x, y]);
+        // the way the track runs: where a step either side is as bare
         let az = 0,
-          am = -1;
-        for (let a = 0; a < 3.1; a += 0.785) {
-          const u = 0.5 * Math.cos(a),
-            v = 0.5 * Math.sin(a),
-            q = tritt(x + u, y + v) + tritt(x - u, y - v);
-          if (q > am) {
-            am = q;
-            az = a;
+          top = -1;
+        for (let k = 0; k < 8; k++) {
+          const w = (k * Math.PI) / 8,
+            c = 0.5 * Math.cos(w),
+            q = 0.5 * Math.sin(w),
+            v = kahl(x + c, y + q) + kahl(x - c, y - q);
+          if (v > top) {
+            top = v;
+            az = w;
           }
         }
-        lache(x, y, boden(x, y) + 0.018, 0.17 + 0.17 * rnd(), az);
+        lache(x, y, boden(x, y) + 0.018, 0.16 + 0.2 * rnd() * rnd(), az);
       }
-    } else
-      for (const p of st.paths || [])
-        for (let i = 1; i < p.length; i++) {
-          const n = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]) / 3.2;
-          for (let k = 0; k < n; k++) {
-            if (rnd() < 0.45) continue;
-            const t = (k + rnd()) / n,
-              x = p[i - 1][0] + (p[i][0] - p[i - 1][0]) * t + (rnd() - 0.5) * 0.3,
-              y = p[i - 1][1] + (p[i][1] - p[i - 1][1]) * t + (rnd() - 0.5) * 0.3;
-            if (haus(x, y)) continue;
-            lache(
-              x,
-              y,
-              boden(x, y) + 0.018,
-              0.2 + 0.3 * rnd() * rnd(),
-              Math.atan2(p[i][1] - p[i - 1][1], p[i][0] - p[i - 1][0])
-            );
-          }
+    }
+    for (const p of NOPATH.value ? [] : st.paths || [])
+      for (let i = 1; i < p.length; i++) {
+        const n = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]) / 3.2;
+        for (let k = 0; k < n; k++) {
+          if (rnd() < 0.45) continue;
+          const t = (k + rnd()) / n,
+            x = p[i - 1][0] + (p[i][0] - p[i - 1][0]) * t + (rnd() - 0.5) * 0.3,
+            y = p[i - 1][1] + (p[i][1] - p[i - 1][1]) * t + (rnd() - 0.5) * 0.3;
+          if (haus(x, y)) continue;
+          lache(
+            x,
+            y,
+            boden(x, y) + 0.018,
+            0.2 + 0.3 * rnd() * rnd(),
+            Math.atan2(p[i][1] - p[i - 1][1], p[i][0] - p[i - 1][0])
+          );
         }
+      }
     // planned gravel and stone: where a ray from above meets the thing itself, near the ground and level, all round the puddle – so it lies
     // on a drawn way however it winds, and at its height
     const bx = new THREE.Box3(),
@@ -694,13 +702,8 @@ export const STIMDINGE = (() => {
       }
       // puddles
       const pn = nass > 0.45;
-      if (pn && NOPATH.value && window.BODENECHT) {
-        // (the map of what is trodden is worked out over some frames after every change: once it is done, the puddles follow it)
-        const n = BODENECHT.jetzt().n;
-        if (n !== S.trittN) ALT.pf = true;
-        S.trittN = n;
-      }
-      if (pn && ALT.pf) pfuetzen();
+      // (the map of the ground is worked out in small steps: built again when it has changed)
+      if (pn && (ALT.pf || (NOPATH.value && window.BODENECHT && window.BODENECHT.jetzt().n !== S.bodenN))) pfuetzen();
       schau(PF, pn);
       if (PF && pn) PFM.opacity = 0.88 * sst(0.45, 0.8, nass);
       // drips

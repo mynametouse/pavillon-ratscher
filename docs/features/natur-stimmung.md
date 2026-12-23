@@ -127,14 +127,14 @@ Seite, 195 Shader-Programme, und es greift ineinander:
 
 ## Für den Lead
 
-- **Bitte den neuen Stand einmischen:** in `feat/natur-zusammen` steckt von diesem Thema nur der allererste Commit (86e84b65, 02:01). Seitdem neu: klare Luft, Glanz und dunkle Wolkenwand
-  nach dem Regen, Pfützen mit Himmel, richtig dunkler nasser Kies, Tropfen genau an den Traufen, blaue Dämmerung ohne Violett, leuchtende Fenster geplanter Häuser, Schnee auch auf
-  geplanten Wegen, Stimmungen bei festem Licht und in „Jahre“.
-- **Es geht ohne Handarbeit:** dieser Zweig enthält seit dem 23.12. um 05:00 `feat/natur-zusammen` (1c3574af, also auch V23b b908f798), die zwei Überschneidungen sind gelöst.
-  `git merge origin/feat/natur-stimmung` genügt. Ohne V23c ist 01e2b2b9 der letzte Stand (Lauf 51237744271, alles grün).
-- **Von dort übernommen:** Pfützen in Bauphase 0 nur auf blanken Trampelpfaden (`BODENECHT`), kleine zarte Netze. `render/stimmung_klang.js` gibt es nicht mehr, den Regen macht `klang`;
-  sein `KLANG.voegelHier()` dort wird nicht mehr gebraucht.
-- **V23c im Browser:** `natur_stimmung` läuft auf dem zusammengeführten Stand durch (Stufe „mittel“, halbe Bilder), keine Fehler auf der Seite, 202 bis 208 Shader-Programme.
+- **V23c:** `feat/natur-zusammen` (abebbe3e, 05:04) enthält dieses Thema bis 01e2b2b9. Dieser Zweig hat jenen Stand eingemischt; `git merge origin/feat/natur-stimmung` geht ohne
+  Handarbeit und bringt nur noch zwei Kleinigkeiten:
+  1. **Tropfen nach „Vorher“:** `KLANGHAUS.daecher()` erneuert seine Liste erst nach bis zu 2,5 s. Die Tropfen eines geplanten Dachs blieben deshalb nach „Vorher“ weg (830 statt 884).
+     Jetzt folgen sie der Liste, und der Test wartet darauf. **Ohne diese Änderung kann `natur_stimmung` im gemeinsamen Lauf an „Vorher“ rot sein.**
+  2. **Netze** wieder ein bis zwei Handbreit groß (sie waren beim Einmischen auf bis zu 60 cm zurückgefallen).
+- **Von dort übernommen:** Pfützen in Bauphase 0 nur auf blanken Trampelpfaden (`BODENECHT`). `render/stimmung_klang.js` gibt es nicht mehr, den Regen macht `klang`.
+- **Ohne V23c** ist 01e2b2b9 der letzte Stand (Lauf 51237744271, alles grün).
+- **V23c im Browser:** `natur_stimmung` lief hier auf abebbe3e mit diesem Zweig durch, 23 von 23 (Stufe „mittel“, halbe Bilder), keine Fehler auf der Seite, 202 bis 208 Shader-Programme.
 - **Zwei Unit-Tests sind in V23c rot, auch ohne diesen Zweig:** `garten_bilder` (vier fehlende Kartenbilder, steht schon in `natur-zusammen.md`) und `garten_passung`, „… nor through a
   planned house“: Anbauten am `schaeferwagen` gehen durch dessen Boden und Deichsel (91 von 1152 Fällen).
 - **Reihenfolge in `modules.txt`:** der Block muss hinter `foto/luft.js` und `wetter/wetter.js` stehen, denn er ergänzt deren Zeilen. Passt der Text nicht mehr, steht in der Konsole

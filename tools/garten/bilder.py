@@ -58,6 +58,8 @@ ENG = {'zucchini': 0.6, 'kuerbis': 0.5}      # set closer in the picture: they a
 def rezept(e):
     """How an entry is set and seen: dreh – the camera stands so many degrees right of the thing's front; el – its elevation;
     fov – vertical field of view; gruppe – so many plants in a loose group; frei – the lawn's grass is taken away round it."""
+    if e['id'] in ('nistkasten', 'futterhaus'):
+        return dict(dreh=30, el=12 if e['id'] == 'nistkasten' else 14, fov=30, oben=0.7)   # natur-tierchen: what matters stands on a post
     if e['art'] == 'bestand':
         return dict(el=20, fov=30)
     if e['art'] == 'heute':
@@ -515,6 +517,14 @@ window.BT = (() => {
     const front = o.blick + 180 - (rz.dreh || 0);
     let pts = setze(e, o.x, o.y, front, rz, o.blick);
     if (pts.length < 6) throw new Error('nichts zu sehen: ' + R.key);
+    if (rz.oben) {
+      // (natur-tierchen: only the upper part – from this share of its height – fills the picture)
+      let a = 1e9, b = -1e9;
+      for (let i = 2; i < pts.length; i += 3) { a = Math.min(a, pts[i]); b = Math.max(b, pts[i]); }
+      const q = [];
+      for (let i = 0; i < pts.length; i += 3) if (pts[i + 2] > a + (b - a) * rz.oben) q.push(pts[i], pts[i + 1], pts[i + 2]);
+      pts = q;
+    }
     // a first fit, then the thing's own middle is moved onto the place (porches, groups, guilds are not centred on their origin)
     let K = passe(pts, o.blick, rz.el, rz.fov, o.fuell[0], o.fuell[1]);
     if (rz.frei) {

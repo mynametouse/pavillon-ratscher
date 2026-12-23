@@ -376,6 +376,11 @@ export const GBHEFTBILD = (() => {
         { blatt: true }
       );
     }
+    // natur-tierchen: loose leaves, seeds, twigs – seen from both sides, without lines of their own (where another thing begins there is a fine one)
+    if (K && p.blatt) {
+      K.blatt = true;
+      K.E = [];
+    }
     KOERPER.set(p, K);
     return K;
   }
@@ -627,7 +632,7 @@ export const GBHEFTBILD = (() => {
         const N3 = k.N,
           vorn = new Float32Array(N3.length / 3);
         for (let j = 0, f = 0; j < N3.length; j += 3, f++) vorn[f] = N3[j] * zx + N3[j + 1] * zy + N3[j + 2] * zz;
-        D.push({ e, i: i + 1, k, P, m: p.m, c: e.farbe || farbe(p.m, e.art), glas: !!DURCH[p.m], vorn });
+        D.push({ e, i: i + 1, k, P, m: p.m, c: e.farbe || farbe(p.hm || p.m, e.art), glas: !!DURCH[p.m], vorn });
       }
     });
     // how strongly light and shade differ: clearly on what is new, softly on what stands already

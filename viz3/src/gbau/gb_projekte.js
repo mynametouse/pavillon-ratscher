@@ -13,6 +13,7 @@
 // garten-umbau2 (night of 15./16.12.2026): the jobs of a draft's rebuilding of buildings of today – „Bungalow neu decken“ – stand in
 // the list like the planned things, with year, state, cost and hours (o.umbau of jahre: gbau/gb_umbau_rein.js jobs).
 import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
+import { TIERE2 } from './gb_mehr_tierchen.js'; // natur-tierchen
 import { GBBAU } from './gb_bau.js';
 import { GBLISTE } from './gb_liste.js';
 import { GBUFER } from './gb_bachufer.js'; // natur-bach
@@ -51,6 +52,7 @@ export const GBPROJ = (() => {
     fruehbeet: 5,
     grill: 14,
     insektenhotel: 4,
+    ...TIERE2.STUNDEN, // natur-tierchen
     // per m²
     holzdeck: 2.5,
     rasen: 0.15,

@@ -4,6 +4,7 @@
 // areas of boards, roofing and glass; doors, windows, foundations, the sauna stove. Prices are rough guide values of 2026 (material from a
 // builders' merchant or a saw mill, no labour) – they give the order of magnitude, not an offer.
 import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
+import { TIERE2 } from './gb_mehr_tierchen.js'; // natur-tierchen
 import { GBKAT } from './gb_katalog.js';
 import { GBKETTE } from './gb_kette.js'; // natur-aussen
 import { GBUFER } from './gb_bachufer.js'; // natur-bach
@@ -212,6 +213,7 @@ export const GBLISTE = (() => {
         ['Grillrost', 90, false],
         ['Streifenfundament', 160, false],
         ['Insektenhotel', 25, false],
+        ...TIERE2.PREISE, // natur-tierchen
         ['Teichfolie', 11, false],
         ['Wasserpflanzen', 70, false],
         ['Heckenpflanzen', 3.2, false],
