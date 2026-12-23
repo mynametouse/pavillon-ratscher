@@ -51,6 +51,8 @@ HELF = """window.MN = {
   mass: () => { const t = MN.teile(); return { auf: GGFREIN.ueberlappt(t, 3), zu: Math.round(GGFREIN.bedeckt(MN.bild(), t) * 100) / 100, t }; },
   offen: () => GGFENSTER.offen().map(w => w.id),
 };"""
+# the buttons of the small bar at the chosen thing that one sees
+KN = "(e => e && e.getClientRects().length ? [...e.querySelectorAll('button')].filter(b => b.getClientRects().length).map(b => b.dataset.ad) : [])(document.getElementById('ggamding'))"
 # what may lie on something else: a list that drops from the bar and the „?“ (they go with the next click), the toast
 DARF = {'ggpop', 'toast', 'ggzeit', 'hint', 'where'}
 
@@ -196,7 +198,6 @@ with lib.browser() as b:
             h0 = J("MN.teile().ggeig"); pg.click('#ggeig .gg-eh > div'); settle(4)
             h1 = J("MN.teile().ggeig"); bild('12_eigenschaften_klein')
             # … and four handles stand under the thing itself: turned with one click, taken back with one Strg+Z
-            KN = "(e => e && e.getClientRects().length ? [...e.querySelectorAll('button')].filter(b => b.getClientRects().length).map(b => b.dataset.ad) : [])(document.getElementById('ggamding'))"
             kn = J(KN); az0 = E("GBAU.state.items[0].az"); u = J("[MN.teile().ggamding, GGFENSTER.dingKasten()]")
             pg.click('#ggamding [data-ad=dreh]'); settle(4); az1 = E("GBAU.state.items[0].az"); pg.keyboard.press('Control+z'); settle(4); az2 = E("GBAU.state.items[0].az")
             ck('with the properties folded a small bar under the thing turns it, copies it, takes it away', kn == ['dreh', 'kopie', 'weg', 'mehr'] and abs(((az1 - az0) % 360) - 15) < 1.1 and az2 == az0 and u[0] and u[1] and (u[0][1] >= u[1][3] or u[0][3] <= u[1][1]), json.dumps([kn, az0, az1, az2, u]))
@@ -228,6 +229,9 @@ with lib.browser() as b:
                 bild('2_' + w['id'])
                 tafel.append([w['id'], auf, m['zu']])
                 if schlecht(m) and not ganz: rot.append([w['id'], schlecht(m)])
+                if w['id'] == 'hinweise':
+                    hz = J("[GG.hinweise().length, [...document.querySelectorAll('#ggpop .gg-hl li')].filter(e => e.getClientRects().length && e.offsetHeight > 12).length]")
+                    ck('the adviser\'s window shows as many lines as the bar says there are', hz[0] >= 1 and hz[0] == hz[1], json.dumps(hz))
                 if m['zu'] > 0.62 and not ganz and 'ggneu' not in auf: rot.append([w['id'], 'covers', m['zu']])
                 # Esc: as often as it takes to close what was opened (a window may have a step of its own first), never the menu of the game
                 n = 0
@@ -247,11 +251,22 @@ with lib.browser() as b:
             lib.werkzeug(pg, 'projekte'); settle(5); eins = J("MN.offen()")
             lib.werkzeug(pg, 'gaeste'); settle(5); zwei = J("MN.offen()")
             ck('one place holds one window: „Gäste“ takes the place of „Projekte“', eins == ['ggproj'] and zwei == ['gggaeste'], json.dumps([eins, zwei]))
-            E("GG.waehle('bau', GBAU.state.items[0].id)"); lande()
-            m = J("({ ...MN.mass(), bib: GG.bibliothek.offen })"); bild('30_gaeste_eigenschaften')
-            ck('with the properties beside them the library folds by itself, and nothing lies on anything', not m['bib'] and not schlecht(m), json.dumps([m['bib'], schlecht(m), m['zu']]))
+            # something chosen while a window of a tool is open (lead, 23.12.2026): of the properties only the name, the window under it
+            E("GG.waehle('bau', GBAU.state.items[0].id)"); lande(); settle(4)
+            m = J("MN.mass()"); bild('30_gaeste_eigenschaften'); e_, g_ = m['t'].get('ggeig'), m['t'].get('gggaeste')
+            ck('a window at the right and something chosen: of the properties only their name, the window under it, nothing lies on anything',
+               e_ and g_ and e_[3] - e_[1] < 100 and g_[1] >= e_[3] and not schlecht(m) and m['zu'] < 0.6, json.dumps([e_, g_, schlecht(m), m['zu']]))
+            pg.click('#ggeig .gg-eh > div'); settle(6)
+            m = J("({ offen: MN.offen(), eig: MN.teile().ggeig })")
+            ck('a click on that name brings the properties back, the window goes', m['offen'] == [] and m['eig'][3] - m['eig'][1] > 200, json.dumps(m))
+            # a tool that needs little room opens: the properties are folded as well, until the next thing is chosen
+            lib.werkzeug(pg, 'sonne'); settle(6); a_ = J("MN.teile().ggeig"); E("GG.waehle('bau', GBAU.state.items[1].id)"); lande(); settle(4); b__ = J("MN.teile().ggeig")
+            ck('a tool opens: only the name of what is chosen stays; the next thing chosen shows its properties again', a_[3] - a_[1] < 100 and b__[3] - b__[1] > 150, json.dumps([a_, b__]))
             frei()
-            ck('… and is there again when they are closed', E("GG.bibliothek.offen"), '')
+            pg.click('#ggtop [data-gg=listen]'); settle(6); m = J("({ ...MN.mass(), bib: GG.bibliothek.offen })")
+            ck('beside a wide window the library folds by itself, nothing lies on anything', not m['bib'] and not schlecht(m), json.dumps([m['bib'], schlecht(m), m['zu']]))
+            frei()
+            ck('… and is there again when it is closed', E("GG.bibliothek.offen"), '')
             pg.click('#ggtop [data-gg=listen]'); settle(5); lib.werkzeug(pg, 'bluete'); settle(5)
             R = [J("MN.offen()")]
             for _ in range(3): pg.keyboard.press('Escape'); settle(4); R.append(J("MN.offen()"))
@@ -282,11 +297,20 @@ with lib.browser() as b:
             t0 = J("Object.keys(MN.teile())")
             pg.mouse.move(x, y); settle(3); pg.mouse.down(); pg.mouse.move(x + 14, y + 4, steps=3); settle(2); pg.mouse.move(x + 60, y + 14, steps=5); settle(2); time.sleep(0.35)
             z = J("({ weg: GGNUR.weg, t: Object.keys(MN.teile()) })"); bild('50_ziehen')
+            zo = [J("GGZONEN.zustand()")]
             pg.mouse.up(); settle(3); time.sleep(0.4)
             n = J("({ weg: GGNUR.weg, t: Object.keys(MN.teile()) })")
+            for _ in range(12): steps(1); time.sleep(0.15)
+            zo.append(J("GGZONEN.zustand()"))
+            E("GBAU.setOpt(GG.sel.id, 'farbe', 'rot')"); steps(4); zo.append(J("GGZONEN.zustand()"))
+            E("GBAU.setOpt(GG.sel.id, 'az', GBAU.state.items[1].az + 15)"); steps(3); zo.append(J("GGZONEN.zustand()"))
+            for _ in range(12): steps(1); time.sleep(0.15)
+            zo.append(J("GGZONEN.zustand()"))
+            ck('the ground takes its colours while a thing is dragged, and a moment when it is turned; then they fade with the legend – none for another colour, none for a thing merely chosen',
+               [z_['sichtbar'] for z_ in zo] == [True, False, False, True, False] and not zo[1]['netz'] and not zo[1]['legende'] and not zo[4]['netz'] and not zo[0]['an'], json.dumps([[z_['sichtbar'], z_['grund'], z_['netz'], z_['legende'], z_['blasst']] for z_ in zo]))
             ck('while a thing is dragged the library and the properties are gone, and there again when it is let go',
                z['weg'] == 'zieht' and not ({'ggbib', 'ggeig'} & set(z['t'])) and n['weg'] == '' and {'ggbib', 'ggeig'} <= set(n['t']), json.dumps([t0, z, n]))
-            pg.keyboard.press('Control+z'); settle(3)
+            for _ in range(3): pg.keyboard.press('Control+z'); settle(2)
             # turning the view is no work on a thing: the windows stay
             frei()
             pg.mouse.move(700, 180); settle(1); pg.mouse.down(); pg.mouse.move(760, 190, steps=4); settle(2); pg.mouse.move(800, 200, steps=4); settle(2)
@@ -321,6 +345,12 @@ with lib.browser() as b:
             E("GG.ansicht('fuss', { x: -3, y: -9, yaw: 180, fokus: null })"); lande(); settle(6)
             m = J("({ ...MN.mass(), bib: GG.bibliothek.offen })"); bild('60_fuss')
             ck('on foot the library waits folded, and nothing lies on anything', not m['bib'] and not schlecht(m) and m['zu'] < 0.3, json.dumps([m['bib'], schlecht(m), m['zu']]))
+            # the mouse caught by the picture (as in the browser after a click into it): nothing can be clicked, the menus fade, and are there again when it is free
+            E("Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => document.querySelector('#stage canvas') })")
+            steps(4); time.sleep(2.7); steps(4); time.sleep(0.8); steps(2)
+            f1 = J("({ g: document.body.dataset.gggeht, t: Object.keys(MN.teile()) })"); bild('62_fuss_maus_gefangen')
+            E("delete document.pointerLockElement"); steps(4); time.sleep(0.8); f2 = J("({ g: document.body.dataset.gggeht, t: Object.keys(MN.teile()) })")
+            ck('on foot with the mouse caught the menus fade, and come back with the free mouse', f1['g'] == '1' and not ({'ggtop', 'gghebel', 'ggbib', 'gg-ansicht-mini'} & set(f1['t'])) and f2['g'] == '' and {'ggtop', 'gghebel'} <= set(f2['t']), json.dumps([f1, f2]))
             pg.click('.gg-ansicht-m-zu'); settle(3)
             kl = J("(() => { const r = document.getElementById('gg-ansicht-mini').getBoundingClientRect(); return [r.width, r.height, GG.falt.offen('fuss:plan', true)]; })()")
             pg.click('.gg-ansicht-m-zu'); settle(3)

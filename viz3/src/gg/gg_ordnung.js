@@ -636,9 +636,8 @@ export const GGORD = (() => {
       s: 'pruefen',
       r: 20,
       name: 'Platz-Finder',
-      satz: 'Wo das Gewählte stehen darf',
+      satz: 'Immer zeigen, wo etwas passt',
       such: 'erlaubt grenze abstand ort stelle',
-      mit: 'arm', // (on from the start: it says something only while a thing is in the hand)
       bild: '<path d="M8 14s-4.3-4-4.3-7.4a4.3 4.3 0 0 1 8.6 0C12.3 10 8 14 8 14z"/><path d="M6.2 6.7 7.5 8l2.4-2.6"/>',
     },
     sonne: {

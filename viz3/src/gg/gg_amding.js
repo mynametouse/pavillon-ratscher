@@ -48,6 +48,7 @@ export const GGAMDING = (() => {
       const a = b.dataset.ad;
       if (a === 'mehr') {
         GG.falt.setze('eig', true);
+        if (GGFENSTER.faltet) GGFENSTER.entfalte();
         const q = { art: s.art, id: s.id };
         if (W.GGNUR && W.GGNUR.an) W.GGNUR.setze(false);
         if (!GG.sel) GG.waehle(q.art, q.id);

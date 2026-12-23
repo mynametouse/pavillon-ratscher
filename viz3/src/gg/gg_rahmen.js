@@ -1003,7 +1003,8 @@ export const GG = (() => {
         ? '<ul class="gg-hl">' +
           H.map(
             w =>
-              `<li class="${w.lv}"><button type="button" data-zeig="${w.art}:${w.id}" title="Zeigen"><b>${w.lv === 'warn' ? 'Warnung' : 'Hinweis'}</b> ${esc(w.text)}</button>${w.grund ? `<details><summary>Warum?</summary><small>${esc(w.grund)}</small></details>` : ''}</li>`
+              // (natur-menue: not „hint“ – that class is the game's own line of hints, which the workplace hides: the window stood empty beside „2 Hinweise“)
+              `<li class="${w.lv === 'warn' ? 'warn' : 'tipp'}"><button type="button" data-zeig="${w.art}:${w.id}" title="Zeigen"><b>${w.lv === 'warn' ? 'Warnung' : 'Hinweis'}</b> ${esc(w.text)}</button>${w.grund ? `<details><summary>Warum?</summary><small>${esc(w.grund)}</small></details>` : ''}</li>`
           ).join('') +
           '</ul>'
         : '<p class="gg-leise">Nichts einzuwenden: Grenzabstand, Bach, Nachbarbauten, Dach, Sonne, Feuerstätte und Pflanzabstände passen.</p>';

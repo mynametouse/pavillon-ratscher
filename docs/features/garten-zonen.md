@@ -163,7 +163,11 @@ beides reine Anfügungen gegen `src`: ein Block in `viz3/src/modules.txt` (drei 
 **Neue `window`-Namen:** `GBZONEN` (rein, `gbau/gb_zonen.js`), `GGZONEN` (`gg/gg_zonen.js`). Takt: `KERN.tick(…, 'gg/gg_zonen')`.
 DOM: `#ggzonen` (Legende), Klassen `gg-zonen-…`; ein `<canvas class="gg-zonen-bild">` vor `#topsvg`; Netz `name = 'gg-zonen'`.
 
-**Gespeichert:** `pav-gg-zonen-v1` `{ v: 1, an: true | false }` – der Schalter. Das Modul meldet den Schlüssel selbst an
+**Seit V25a leise (23.12.2026, `natur-menue`):** Der Boden färbt sich beim Setzen und solange man zieht oder dreht und verblasst danach innerhalb von etwa einer
+Sekunde, die Legende geht mit. Für das nur Gewählte zeigt er sich erst, wenn „Platz-Finder“ unter „Werkzeuge“ an ist (am Anfang aus). Im Vogelblick ist er
+durchscheinender (`DECK` 0,66). `GGZONEN.ohne(fn)` macht ein Bild ohne die Farben.
+
+**Gespeichert:** `pav-gg-zonen-v2` (vorher `-v1`, dort hieß „an“ etwas anderes) `{ v: 1, an: true | false }` – der Schalter. Das Modul meldet den Schlüssel selbst an
 (`SAVE.key`, geprüft beim Lesen; `savefuzz` sieht ihn über `SAVE.keys()`). **Seit 9.12. auch in der Liste in `core/save.js`**
 (markiert `// garten-zonen`, nach `pav-cockpit-v1`):
 
