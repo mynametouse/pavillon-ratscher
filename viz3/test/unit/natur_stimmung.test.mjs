@@ -52,6 +52,20 @@ test('the light has no jump from one degree of the sun to the next', () => {
     p = q;
   }
 });
+test('after the rain: clear air, a strong sun, only a breath of steam – and none of it while it still falls', () => {
+  const nach = L({ el: 16, steigt: false, nass: 1, monat: 6, cover: 0.24 }),
+    trocken = L({ el: 16, steigt: false, monat: 6, cover: 0.24 }),
+    faellt = L({ el: 16, steigt: false, nass: 1, rain: 2, cover: 1, monat: 6 });
+  assert.ok(nach.dunst < trocken.dunst && nach.sonneK > trocken.sonneK && nach.satt > trocken.satt);
+  assert.ok(nach.nebel > 0 && nach.nebel < 0.06, String(nach.nebel));
+  assert.ok(faellt.frisch < 0.01 && faellt.nebel < 0.01);
+});
+test('snow: the low sun stays nearly white on it, no mist, no dew', () => {
+  const s = L({ el: 12, steigt: true, schnee: 1, temp: -4, monat: 1 }),
+    o = L({ el: 12, steigt: true, monat: 1, temp: 4 });
+  assert.ok(s.sonne[2] > o.sonne[2] && s.licht[2] > o.licht[2]);
+  assert.ok(s.tau === 0 && s.nebel < 0.25);
+});
 test('the seven moods: each with a day, an hour and a weather that exists', () => {
   assert.deepEqual(
     Object.values(R.MOODS).map(m => m.name),

@@ -4,6 +4,10 @@
 // them is painted: the window panes of the lit buildings glow warm (the panes' own shapes once more, in a plain warm colour), so do those of
 // the planned houses, and a warm patch lies on the grass under the porch lamp and round a burning fire, breathing with the flames.
 // By day, and when the mode ends, the lamps this module lit go out again; one that somebody switched by hand is left alone.
+// Other modules of the garden paint evening light of their own; where one is there this one only switches the lamps on:
+//   FENSTERLICHT (garden/details_haus1_licht.js)   the bungalow's windows, the pools under the lanterns
+//   'haus2:schein' (garden/details_haus2.js)        the wooden house, the caravan
+//   GGABEND (gg/gg_dinge_abend.js)                  a fire lights what sits round it
 import * as THREE from 'three';
 import { scene, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
@@ -36,12 +40,15 @@ export const STIMLAMPEN = (() => {
   };
   function mats() {
     if (GM) return;
+    // (one white pixel as its picture: the same kind of material as the soft clouds of gg/gg_feuer.js – no program of its own)
+    const w = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+    w.needsUpdate = true;
     GM = new THREE.MeshBasicMaterial({
+      map: w,
       color: 0xffb35c,
       transparent: true,
       opacity: 0,
       depthWrite: false,
-      side: THREE.DoubleSide,
       polygonOffset: true,
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
@@ -89,7 +96,28 @@ export const STIMLAMPEN = (() => {
       c = new THREE.Vector3(),
       cw = GARTEN.lamps.find(l => l.key === 'wohnwagen'),
       cp = cw && worldOf(cw.b, cw.lx, cw.ly),
-      neu = [];
+      neu = [],
+      fremd = []; // where somebody else paints lit windows: [x, y]
+    scene.traverse(o => {
+      if (o.isMesh && (o.name === 'fensterlicht' || o.name === 'haus2:schein')) {
+        const g = o.geometry;
+        if (!g.boundingBox) g.computeBoundingBox();
+        b.copy(g.boundingBox).applyMatrix4(o.matrixWorld).getCenter(c);
+        fremd.push([c.x, -c.z]);
+      }
+    });
+    // (its windows are painted by the building's own module: one of their pictures lies on or right beside it)
+    const eigen = (x, y, r) => fremd.some(q => Math.hypot(q[0] - x, q[1] - y) < r + 2),
+      mitte = F => [F.reduce((q, p) => q + p[0], 0) / F.length, F.reduce((q, p) => q + p[1], 0) / F.length],
+      belegt = new Set();
+    if (cp && eigen(cp[0], cp[1], 2)) belegt.add('wohnwagen');
+    for (const [lampe, key] of Object.entries(HAUS))
+      for (const q of st.buildings || [])
+        if (key && q.key === key && q.foot) {
+          const m = mitte(q.foot);
+          if (eigen(m[0], m[1], Math.hypot(q.foot[0][0] - m[0], q.foot[0][1] - m[1]))) belegt.add(lampe);
+        }
+    S.fremd = [...belegt];
     scene.traverse(o => {
       if (!o.isMesh || !o.material || Array.isArray(o.material) || !o.geometry || o.name.startsWith('farb:')) return;
       const m = o.material;
@@ -116,6 +144,7 @@ export const STIMLAMPEN = (() => {
           if (key && q.key === key && q.foot && drin(x, y, q.foot)) return void neu.push([o, lampe]);
     });
     for (const [o, lampe] of neu) {
+      if (belegt.has(lampe)) continue;
       const m = still(new THREE.Mesh(o.geometry, GM));
       m.name = 'stimmung-fenster';
       m.renderOrder = 3;
@@ -124,20 +153,21 @@ export const STIMLAMPEN = (() => {
     }
     S.scheiben = PANES.length;
   }
-  function flecken() {
+  function flecken(zeigen = true) {
     const da = [];
     for (const l of GARTEN.lamps)
-      if (l.key === 'aussen' && GARTEN.isOn(l.key)) {
+      if (l.key === 'aussen' && !window.FENSTERLICHT && GARTEN.isOn(l.key)) {
         const p = worldOf(l.b, l.lx + 0.5, l.ly);
         da.push({ id: 'l:' + l.key, x: p[0], y: p[1], r: 2.6, q: null });
       }
     for (const q of GGFEUER.Q.values())
-      if (q.brennt && q.art === 'feuer') {
+      if (q.brennt && q.art === 'feuer' && !window.GGABEND) {
         const l = GB3D.LIVE.get(q.id);
         if (!l) continue;
         const p = GB3D.toSite(l.r, q.x, q.y);
         da.push({ id: 'f:' + q.key, x: p[0], y: p[1], r: 3.4, q });
       }
+    if (!zeigen) da.length = 0;
     // (kept, new, gone)
     for (let i = FLECK.length - 1; i >= 0; i--)
       if (!da.some(d => d.id === FLECK[i].id)) {
@@ -194,8 +224,12 @@ export const STIMLAMPEN = (() => {
       markDirty();
     }
     if (!an) {
-      if (FLECK.length || GGFEUER.Q.size) (mats(), flecken());
-      schein(0.35);
+      // by day only the faint breath of a fire that burns
+      if (FLECK.length || (L && GGFEUER.Q.size)) {
+        mats();
+        flecken(!!L);
+        schein(0.35);
+      }
       return;
     }
     if (neu) {
@@ -203,7 +237,7 @@ export const STIMLAMPEN = (() => {
       sammle();
     }
     S.k = k;
-    const op = Math.round(100 * (0.35 + 0.5 * k)) / 100;
+    const op = Math.round(100 * (0.45 + 0.5 * k)) / 100;
     if (GM.opacity !== op) {
       GM.opacity = op;
       markDirty();

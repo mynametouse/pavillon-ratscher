@@ -55,7 +55,8 @@ with lib.browser() as b:
 
     Z = lambda: J("({ mood: GGSTIMMUNG.cur, e0: DN.e0, t: Math.round(CLOCK.t), uhr: CLOCK.hm(), tag: DN.dateStr(), el: DN.state.sunEl, wx: WETTER.S.preset, s: STIMMUNG.state(), d: STIMDINGE.state(), l: STIMLAMPEN.state(), bow: WXBOW(), snow: WETTER.S.snowC })".replace('WXBOW()', "WETTER.state().shower.u"))
     try:
-        lib.boot(pg, port, '?gg&lage=echt&modus=garten' + ('&' + extra if extra else ''))
+        # (Falko, 23.12.2026: the garden of today with the old garage – the pavilion is only an idea: phase 0)
+        lib.boot(pg, port, '?gg&lage=echt&modus=garten&bauphase=0' + ('&' + extra if extra else ''))
         steps(10)
         pg.wait_for_function("window.GPLAN && GPLAN.ready", timeout=120000)
         E("GBAU.addGroup('feierabend', -4.5, -26, 90); GBAU.add('badezuber', -6, -14, {}); GG.waehle(null); GG.arm && GG.arm(null)")
@@ -73,7 +74,7 @@ with lib.browser() as b:
         SOLL = {
             'nebel': lambda z: z['s']['nebel'] > 0.7 and z['s']['tau'] > 0.8 and 2 < z['el'] < 12,
             'mittag': lambda z: z['el'] > 55 and z['s']['nebel'] == 0 and z['s']['tau'] == 0,
-            'regen': lambda z: z['s']['nass'] > 0.9 and z['d']['pfuetzen'] > 0 and z['d']['tropfen'] > 50 and z['bow'] > 0.2,
+            'regen': lambda z: z['s']['nass'] > 0.9 and z['d']['pfuetzen'] > 0 and z['d']['tropfen'] > 50 and z['bow'] > 0.2 and z['s']['lage']['frisch'] > 0.8,
             'abend': lambda z: 3 < z['el'] < 12 and z['s']['lage']['tief'] > 0.8,
             'lampen': lambda z: z['el'] < -4 and z['l']['an'] and z['l']['scheiben'] > 3 and 'bungalow' in z['l']['meine'] and any(f.startswith('f:') for f in z['l']['flecken']),
             'herbst': lambda z: 'Oktober' in z['tag'] and not z['l']['an'],
@@ -103,6 +104,14 @@ with lib.browser() as b:
         ok, gl = lib.check_gl(pg)
         ck('no broken shader, at most 16 textures', ok, json.dumps([gl['maxFrag'], gl['maxVert'], gl['bad'], gl['broken']]))
         print('programme', P0, '→', P1, flush=True)
+        # the shader programs only this work uses: those of its own things that nothing else in the scene draws with
+        eigen = J("""(() => { const Q = m => { const q = GAME.R.properties.get(m); return q.programs ? [...q.programs.values()] : q.currentProgram ? [q.currentProgram] : []; },
+          M = new Set(), A = new Set(), N = new Map();
+          STIMDINGE.G.traverse(o => o.material && M.add(o.material)); for (const p of STIMLAMPEN.PANES) M.add(p.m.material); for (const f of STIMLAMPEN.FLECK) M.add(f.m.material);
+          GAME.scene.traverse(o => { for (const m of o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []) if (!M.has(m)) for (const p of Q(m)) A.add(p.cacheKey); });
+          for (const m of M) for (const p of Q(m)) if (!A.has(p.cacheKey)) N.set(p.cacheKey, m.type + ' ' + (m.name || ''));
+          return [...N.values()]; })()""")
+        ck('at most two shader programs of its own', len(eigen) <= 2, json.dumps(eigen))
 
         # ---- the same tile again: back; the season chips take the mood away
         klick('#ggtop [data-knopf=jahreszeit]')
