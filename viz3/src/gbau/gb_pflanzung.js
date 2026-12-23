@@ -5,6 +5,7 @@
 //   GBPFLANZUNG.beet(P, stil, { k, hinten })   → { pflanzen: [{ art, x, y, d, h, k, g }], steine: […], arten }   P: the bed's outline (own frame), k: a seed,
 //                                              hinten: [x, y] a direction – the bed is seen from the other side only (a hedge, a wall behind it)
 //   GBPFLANZUNG.wiese(P, art, { k })           → { pflanzen (nah: built leaf by leaf), halme, arten }                                  art: 'bunt' | 'margerite' | 'mohn' | 'hoch'
+//   GBPFLANZUNG.rasen(P, { k })                → [{ art, x, y, h, k }] the small flowers of a lawn (gb_wiesenbild.js KLEIN)
 //   GBPFLANZUNG.STILE, .WIESEN                 which kinds, in which place of the bed
 // d: metres inside the outline; g: the number of the group (−1: sprinkled). Pure; the kinds are gb_gruen.js ARTEN.
 import { GBFORM } from './gb_form.js';
@@ -79,6 +80,57 @@ export const GBPFLANZUNG = (() => {
       fels: 1.55, // real boulders, half a metre to a metre across
       luft: 0.5, // half of the drifts' places stay gravel
     },
+    // roses in three heights with their old companions: lavender at their feet, blue spikes between them
+    rosen: {
+      struktur: ['rose'],
+      hoch: ['rittersporn', 'rose'],
+      mitte: ['margerite', 'salbei'],
+      vorn: ['lavendel', 'salbei'],
+      saum: ['lavendel', 'frauenmantel'],
+      streu: ['zierlauch'],
+      streuJe: 0.6,
+      haupt: 'rose', // it comes back all over the bed
+    },
+    // white flowers over silver leaves still glow when it is nearly dark, and phlox smells in the evening: beside a bench
+    weiss: {
+      struktur: ['reitgras'],
+      hoch: ['phlox_weiss', 'rose_weiss', 'rittersporn_weiss'],
+      mitte: ['margerite', 'phlox_weiss', 'schafgarbe_weiss', 'rose_weiss', 'aster_weiss', 'salbei_weiss'],
+      vorn: ['salbei_weiss', 'margerite', 'federgras', 'schafgarbe_weiss'],
+      saum: ['blauschwingel', 'frauenmantel', 'salbei_weiss', 'federgras'],
+      streu: ['zierlauch_weiss'],
+      streuJe: 1.1,
+    },
+    // nectar from May into October: flat umbels, open heads, lips – what butterflies, bumblebees and hoverflies can land on
+    falter: {
+      struktur: ['reitgras'],
+      hoch: ['sonnenhut_rot', 'phlox', 'aster'],
+      mitte: ['sonnenhut_rot', 'fetthenne', 'schafgarbe', 'aster', 'oregano', 'salbei'],
+      vorn: ['katzenminze', 'oregano', 'fetthenne', 'lavendel'],
+      saum: ['lavendel', 'thymian', 'katzenminze', 'oregano'],
+      streu: ['eisenkraut', 'zierlauch'],
+      streuJe: 1.6,
+    },
+    // grasses move with every breath of wind and stand in the hoar frost all winter
+    graeser: {
+      struktur: ['chinaschilf', 'reitgras'],
+      hoch: ['reitgras', 'chinaschilf'],
+      mitte: ['lampenputzer', 'reitgras', 'fetthenne', 'federgras'],
+      vorn: ['federgras', 'lampenputzer', 'blauschwingel'],
+      saum: ['blauschwingel', 'federgras', 'blauschwingel'],
+      streu: ['eisenkraut', 'zierlauch'],
+      streuJe: 0.9,
+    },
+    // as at grandmother's: hollyhocks, dahlias, peonies, marigolds all together – and enough of them for the vase
+    bauern: {
+      struktur: ['stockrose'],
+      hoch: ['stockrose', 'rittersporn', 'dahlie', 'phlox'],
+      mitte: ['dahlie', 'pfingstrose', 'margerite', 'tuerkenmohn', 'phlox', 'ringelblume'],
+      vorn: ['ringelblume', 'margerite', 'kamille', 'storchschnabel'],
+      saum: ['ringelblume', 'frauenmantel', 'storchschnabel', 'schnittlauch', 'lavendel'],
+      streu: ['zierlauch'],
+      streuJe: 0.4,
+    },
   };
   // plain versions of the kinds these need, only where the plants' own file (gb_gruen_arten.js) does not know them
   /* prettier-ignore */
@@ -94,9 +146,23 @@ export const GBPFLANZUNG = (() => {
     ringelblume: { h: 0.42, b: 0.36, bau: 'staude', n: 10, fuss: 0.05, neig: 0.36, dick: 0.0034, gruen: '#5a7d3a', spitzen: '#7d9c50', kopf: 'korb', breit: true, kr: 0.029, farben: ['#ef9a1c', '#f0b32a', '#ea8416'], kc: '#a9641c', km: 0.3, kh: 0.15, sc: '#8a7a4a', schau: 0.45, knospen: true, blatt: { z: 'blatt', n: 5, l: 0.1, b: 0.025, bis: 0.8 }, zeit: { auf: [115, 158], bl: [[158, 285, 0.85]], sa: [240, 300], ab: [290, 315], wi: 'weg' } },
     kamille: { h: 0.42, b: 0.32, bau: 'staude', n: 15, fuss: 0.05, neig: 0.36, dick: 0.0016, gruen: '#5b7d40', spitzen: '#7f9c56', kopf: 'korb', kr: 0.0125, fb: '#f3f1e8', kc: '#e2b022', km: 0.42, kh: 0.42, sc: '#9a8a5a', strauss: 2, schau: 0.4, blatt: { z: 'fieder', n: 5, l: 0.05, b: 0.04, bis: 0.8 }, zeit: { auf: [95, 145], bl: [[149, 218]], ab: [225, 258], wi: 'weg' }, weich: 1.2 },
     t_minze: { h: 0.38, b: 0.45, bau: 'staude', n: 17, fuss: 0.13, neig: 0.3, dick: 0.0024, gruen: '#4a6a38', spitzen: '#6d8a4e', kopf: 'kugel', kr: 0.015, fb: '#a78ac2', sc: '#7c6a5a', stielc: '#6a4a48', blatt: { z: 'oval', n: 7, l: 0.05, b: 0.026, paar: true, bis: 0.92, el: 0.35 }, zeit: { auf: [98, 165], bl: [[190, 262]], sa: [262, 300], ab: [292, 320], wi: 'weg' }, weich: 0.6 },
+    stockrose: { h: 1.85, b: 0.45, bau: 'staude', n: 4, fuss: 0.07, neig: 0.05, dick: 0.0085, glieder: 3, gruen: '#547438', spitzen: '#769250', kopf: 'aehre', gross: true, kr: 0.048, kl: 0.78, karten: 4, farben: ['#c9476f', '#e7a3b4', '#7a2440', '#f0dfb0', '#d96a5a'], sc: '#7c6a48', blatt: { z: 'rund', n: 9, l: 0.2, b: 0.2, von: 0.03, bis: 0.66, el: 0.4, klein: 0.5 }, zeit: { auf: [92, 172], bl: [[178, 250]], sa: [225, 280], ab: [288, 318], wi: 'weg' }, weich: 0.8 },
+    dahlie: { h: 0.95, b: 0.6, bau: 'staude', n: 10, fuss: 0.08, neig: 0.3, dick: 0.0062, gruen: '#3c5f30', spitzen: '#577d40', kopf: 'schale', kr: 0.058, farben: ['#c0304a', '#e07f36', '#e5bd45', '#b2478c', '#8c1f35'], ringe: [[9, 1, 0.25], [8, 0.8, 0.7], [7, 0.58, 1.1]], pb: 0.46, pbogen: -0.2, sc: '#6b5a3a', schau: 0.75, knospen: true, blatt: { z: 'oval', n: 9, l: 0.13, b: 0.07, paar: true, bis: 0.86, el: 0.35 }, zeit: { auf: [130, 190], bl: [[190, 288]], ab: [292, 306], wi: 'weg' }, weich: 0.6 },
   };
   for (const [id, a] of Object.entries(EIGEN))
     if (!GBGRUEN.ARTEN[id]) GBGRUEN.ARTEN[id] = Object.assign(a, a.farben && !a.fb ? { fb: a.farben[0] } : {});
+  // … and white ones of kinds that are there, for the bed that glows in the evening
+  for (const [id, von, farben, mehr] of [
+    ['phlox_weiss', 'phlox', ['#f4f1ea', '#ece8ea']],
+    ['rose_weiss', 'rose', ['#f5f0e4', '#efe7da', '#f7f3ec']],
+    ['aster_weiss', 'aster', ['#eeebf2', '#f4f1ee']],
+    ['rittersporn_weiss', 'rittersporn', ['#eceef4', '#e3e7f2']],
+    ['schafgarbe_weiss', 'schafgarbe', ['#f0ede1', '#f4f1e7']],
+    ['salbei_weiss', 'salbei', ['#ebe8ee'], { spitze: '#dcdbe2', stielc: '#66774c' }],
+    ['zierlauch_weiss', 'zierlauch', ['#eeecdf']],
+  ])
+    if (!GBGRUEN.ARTEN[id] && GBGRUEN.ARTEN[von])
+      GBGRUEN.ARTEN[id] = Object.assign({}, GBGRUEN.ARTEN[von], { farben, fb: farben[0] }, mehr);
   const AUS = 0.4; // so far beyond its outline a meadow's last stems stand in the lawn (m)
   // a meadow: shares of its flowers, how many stems to the square metre, grasses that stand above the sward
   const WIESEN = {
@@ -156,6 +222,7 @@ export const GBPFLANZUNG = (() => {
         W[r].push(id);
       }
     }
+    if (S.haupt) for (const r of ['hoch', 'mitte']) if (!W[r].includes(S.haupt)) W[r].unshift(S.haupt);
     // something in bloom in every month from May to September: what is missing comes for the last of the middle
     const bluht = m =>
       [...schon].some(id => (A(id).zeit.bl || []).some(([a, b, s = 1]) => s > 0.4 && a <= m + 8 && b >= m - 8));
@@ -308,7 +375,8 @@ export const GBPFLANZUNG = (() => {
 
     // ---- the structure: single tall ones well apart, back from the edge ----
     const st = W.struktur.filter(id => A(id).h * 0.85 <= hoechst),
-      nS = st.length ? clamp(round(F / 6), F > 2.2 ? 1 : 0, 7) : 0,
+      viele = S.haupt && F > 6, // (a rose bed: roses all over it, not only in its middle)
+      nS = st.length ? clamp(round(F / (viele ? 2.6 : 6)), F > 2.2 ? 1 : 0, viele ? 14 : 7) : 0,
       SP = [];
     for (let i = 0; i < nS; i++) {
       let b = null,
@@ -318,7 +386,7 @@ export const GBPFLANZUNG = (() => {
         let w = 1e9;
         for (const p of SP) w = min(w, abst(p, q));
         w = min(w, 4 * gross) * (0.75 + 0.5 * q.r) * (0.7 + 0.3 * q.t);
-        if (w > bw && (!SP.length || w > 1.3)) {
+        if (w > bw && (!SP.length || w > (viele ? 0.95 : 1.3))) {
           bw = w;
           b = q;
         }
@@ -406,14 +474,16 @@ export const GBPFLANZUNG = (() => {
         r = t > 0.66 ? 'hoch' : t > 0.34 ? 'mitte' : 'vorn',
         nah = Z.filter(z => abst(z, b) < platz * 1.45 * gross).map(z => z.art),
         zahl = e => Z.filter(z => z.art === e).length,
-        M = [...W[r], ...(r === 'hoch' ? W.mitte.slice(0, 2) : r === 'vorn' ? W.mitte.slice(-1) : [])].filter(
-          e => A(e).h * 0.8 <= hoechst
-        );
+        M = [
+          ...W[r],
+          ...(r === 'hoch' ? W.mitte.slice(0, S.haupt ? 1 : 2) : r === 'vorn' ? W.mitte.slice(-1) : []),
+        ].filter(e => A(e).h * 0.8 <= hoechst);
       const L2 = M.length ? M : W.vorn;
       let art = L2[0],
         aw = 1e9;
       L2.forEach((e, j) => {
-        const w = zahl(e) * 1.1 + (nah.includes(e) ? 5 : 0) + j * 0.12 + rnd(i * 17 + j, k + 43) * 0.9;
+        const w =
+          zahl(e) * (e === S.haupt ? 0.3 : 1.1) + (nah.includes(e) ? 5 : 0) + j * 0.12 + rnd(i * 17 + j, k + 43) * 0.9;
         if (w < aw) {
           aw = w;
           art = e;
@@ -672,7 +742,8 @@ export const GBPFLANZUNG = (() => {
       });
     }
     // which of them are built leaf by leaf: those at the rim, one after the other thinned out where there are too many
-    const rand = out.filter(p => p.d < 1.1),
+    // (umbels, bells, clover, panicles look better painted)
+    const rand = out.filter(p => p.d < 1.1 && /mohn|margerite|kornblume|hahnenfuss/.test(p.art)),
       anteil = o.leicht ? 0 : NAH / max(NAH, rand.length);
     rand.forEach((p, i) => {
       if (rnd(i, k + 89) < anteil) p.nah = true;
@@ -696,6 +767,35 @@ export const GBPFLANZUNG = (() => {
     });
     return { pflanzen: out, halme, arten: [...new Set(out.map(p => p.art))] };
   }
-  return { beet, gemuese, wiese, amRand, STILE, WIESEN, AUS, abstand };
+  // a lawn one walks barefoot on: daisies, white clover, speedwell in patches of their own, thick here and none there, a dandelion now and then
+  const RASEN = { gaense: 0.42, weissklee: 0.24, ehrenpreis: 0.16, braunelle: 0.12, loewenzahn: 0.06 };
+  function rasen(P, o = {}) {
+    const k = o.k || 0,
+      F = GBFORM.inhalt(P),
+      ids = Object.keys(RASEN),
+      wo = GBFORM.gruppen(P, Object.values(RASEN), k + 9),
+      je = min(15, (o.leicht ? 120 : 1400) / max(1, F)),
+      ab = sqrt(1 / je) * 0.92,
+      out = [];
+    GBFORM.streu(P, ab, k + 13).forEach(([x, y], i) => {
+      const w =
+        0.5 +
+        0.34 * Math.sin(x * 0.8 + rnd(1, k) * 6.3) * Math.cos(y * 0.95 + rnd(2, k) * 6.3) +
+        0.16 * Math.sin((x - y) * 1.9 + rnd(3, k) * 6.3);
+      if (rnd(i, k + 15) > 1.25 * w * w + 0.06) return;
+      const X = x + (rnd(i, k + 17) - 0.5) * ab * 0.95,
+        Y = y + (rnd(i, k + 19) - 0.5) * ab * 0.95;
+      if (GBFORM.abstand(P, X, Y) < 0.04) return;
+      out.push({
+        art: rnd(i, k + 21) < 0.74 ? ids[wo(X, Y)] : ids[floor(rnd(i, k + 23) * 4)],
+        x: X,
+        y: Y,
+        h: 0.85 + 0.3 * rnd(i, k + 25),
+        k: round(rnd(i, k + 27) * 1e6),
+      });
+    });
+    return out;
+  }
+  return { beet, gemuese, wiese, rasen, amRand, STILE, WIESEN, AUS, abstand };
 })();
 if (typeof window !== 'undefined') window.GBPFLANZUNG = GBPFLANZUNG;

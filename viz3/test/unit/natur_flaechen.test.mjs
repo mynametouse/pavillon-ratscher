@@ -161,9 +161,9 @@ test('a meadow in clouds: its main flowers there, a lower rim, not evenly thick'
       z = {};
     for (const p of B.pflanzen) z[p.art] = (z[p.art] || 0) + 1;
     assert.ok(B.pflanzen.length > F * 5 && B.pflanzen.length <= 2600, `${art}: ${B.pflanzen.length}`);
-    // built leaf by leaf are only those along the rim, and not many of them
+    // built leaf by leaf are only daisies, poppies, cornflowers, buttercups along the rim, and not many of them
     const nah = B.pflanzen.filter(p => p.nah);
-    assert.ok(nah.length > 80 && nah.length < 340 && nah.every(p => p.d < 1.1), `${art}: ${nah.length} in detail`);
+    assert.ok(nah.length > 30 && nah.length < 340 && nah.every(p => p.d < 1.1), `${art}: ${nah.length} in detail`);
     const [haupt] = Object.entries(GBPFLANZUNG.WIESEN[art].arten).sort((a, b) => b[1] - a[1])[0];
     assert.ok(z[haupt] > B.pflanzen.length * 0.1, `${art}: ${haupt} ${z[haupt]}`);
     // it runs out into the lawn: single stems up to 40 cm beyond its outline, fewer the further out, none beyond

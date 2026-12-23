@@ -90,10 +90,12 @@ def rezept(e):
         return dict(dreh=60, el=18, fov=30)       # along their length, at an angle
     if e['id'].startswith('lichterkette-frei'):
         return dict(dreh=18, el=7, fov=30)        # natur-aussen: one looks up to them
-    if e['id'].startswith(('beet-frei', 'wiese-frei', 'huegel-frei', 'teich-frei')):
-        return dict(dreh=30, el=30 if e['id'].startswith('teich') else 25, fov=30)       # natur-flaechen: what grows and rises, seen from lower
+    if e['id'].startswith(('beet-frei', 'wiese-frei', 'huegel-frei')):
+        return dict(dreh=30, el=25, fov=30)       # natur-flaechen: what grows and rises, seen from lower
     if e['id'] == 'wiese':
         return dict(dreh=35, el=24, fov=30)       # the flower meadow: its flowers seen from lower, else they are dots
+    if e['id'].startswith('teich-frei'):
+        return dict(dreh=30, el=30, fov=30)       # natur-flaechen: one looks over its plants into the water
     if e['fl']:
         return dict(dreh=35, el=40, fov=30)       # areas, pond, paths: from above
     if e['kind'] == 'klein':
@@ -752,6 +754,7 @@ def urteil(R, e, rz):
     duenn = e.get('art') == 'moebel' and e['mass'][2] <= 0.05
     duenn = duenn or str(e.get('id')).startswith('lichterkette-frei')  # natur-aussen: a cord with bulbs between two posts
     duenn = duenn or e.get('id') == 'weg-frei-gras'     # natur-wege: a mown path is a trace of trodden earth and shorter grass, nothing more
+    duenn = duenn or str(e.get('id')).startswith('rasen-frei')     # natur-flaechen: small flowers in a lawn, a steel edge – the lawn itself is the one of today
     if R['mitte'] < 0.3 and R['imRahmen'] < (0.02 if duenn else 0.07):
         bad.append(f"nichts zu sehen (Mitte {R['mitte']}, im Rahmen {R['imRahmen']})")
     # nothing in front of the box that stands in its place

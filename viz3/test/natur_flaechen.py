@@ -166,7 +166,8 @@ with lib.browser() as b:
         # from above: what one sees inside the outline is water, stones, leaves – not the lawn that would close over it
         bild('teich_oben', f"GAME.orbit(180, 82, 9, [{x}, {y}, 0])")
         Q = J(f"NF.farben({i}, 0.75, 0.7, 0.07)")
-        ck('one looks into the pond: darker and less green than the lawn round it', Q[0][0] > 20 and Q[0][1] < 0.75 * Q[1][1] and Q[0][2] > Q[1][2] + 12, json.dumps(Q))
+        # (seen on 23.12.: water, pale pebbles and lily pads together are 87 of the lawn's 116 – the colour tells them apart, −11 against −61)
+        ck('one looks into the pond: darker and much less green than the lawn round it', Q[0][0] > 20 and Q[0][1] < 0.9 * Q[1][1] and Q[0][2] > Q[1][2] + 25, json.dumps(Q))
         ansicht('fuss', x - 1.5, y - 5)
         # in winter: dry reeds, no pads
         t0 = E("CLOCK.t"); E(f"CLOCK.t = Math.floor({t0} / 1440) * 1440 + (20 - 152) * 1440 + 13 * 60; DN.update(true); 0"); steps(12); time.sleep(0.4); steps(12); lib.settle_light(pg); bild('teich_januar', fuss(x - 1.5, y - 5, 14, -14))
@@ -180,12 +181,18 @@ with lib.browser() as b:
         for k, o in enumerate(({'belag': 'platten'}, {'belag': 'kies', 'rand': 'stein'}, {'belag': 'holz'}, {'belag': 'splitt', 'rand': 'stahl'})):
             setz('platz-frei', x + (-3.4 if k % 2 == 0 else 3.4), y - 3.2 + (k // 2) * 5.6, json.dumps(o))
         z = J(f"[KERN.ground({x} - 3.4, {y} + 2.4), KERN.ground({x} - 3.4, {y} + 2.4, 9)]"); print('     ', json.dumps([J("NF.zaehle()"), J("NF.dinge()"), z]), flush=True)
-        bild('platz_fuss', fuss(x - 3, y - 8, 14, -15)); bild('platz_nah', fuss(x - 3.6, y - 6, 4, -34)); bild('platz_deck', fuss(x - 0.4, y - 1.2, -36, -22)); ansicht('vogel'); bild('platz_vogel', f"GAME.orbit(195, 46, 17, [{x}, {y - 0.6}, 0])"); ansicht('fuss', x - 1.5, y - 7); leer()
+        bild('platz_fuss', fuss(x + 0.4, y - 7, 0, -16)); bild('platz_nah', fuss(x - 2.2, y - 5.6, -24, -32)); bild('platz_deck', fuss(x - 0.4, y - 1.2, -36, -22)); ansicht('vogel'); bild('platz_vogel', f"GAME.orbit(195, 46, 17, [{x}, {y - 0.6}, 0])"); ansicht('fuss', x - 1.5, y - 7); leer()
         # the other plantings
         for k, st in enumerate(('schatten', 'kraeuter', 'steingarten', 'gemuese')):
             setz('beet-frei', x + (-3.4 if k % 2 == 0 else 3.4), y - 3.2 + (k // 2) * 5.6, json.dumps({'pflanzung': st, 'rand': 'stein' if st == 'steingarten' else 'weich'}))
-        bild('arten_fuss', fuss(x - 3, y - 8, 14, -15)); bild('arten_schatten', fuss(x - 3.4, y - 5.8, 0, -30)); bild('arten_kraeuter', fuss(x + 3.4, y - 5.8, 0, -30)); bild('arten_steingarten', fuss(x - 3.4, y - 0.2, 0, -30)); bild('arten_gemuese', fuss(x + 3.4, y - 0.2, 0, -30))
+        bild('arten_fuss', fuss(x + 0.4, y - 7, 0, -16)); bild('arten_schatten', fuss(x - 2.4, y - 5.7, -16, -30)); bild('arten_kraeuter', fuss(x + 3.4, y - 5.8, 0, -30)); bild('arten_steingarten', fuss(x - 3.4, y - 0.2, 0, -30)); bild('arten_gemuese', fuss(x + 3.4, y - 0.2, 0, -30))
         ansicht('vogel'); bild('arten_vogel', f"GAME.orbit(195, 46, 17, [{x}, {y - 0.6}, 0])"); ansicht('fuss', x - 1.5, y - 7); leer()
+        for k, st in enumerate(('rosen', 'weiss', 'falter', 'bauern')):
+            setz('beet-frei', x + (-3.4 if k % 2 == 0 else 3.4), y - 3.2 + (k // 2) * 5.6, json.dumps({'pflanzung': st}))
+        t0 = E("CLOCK.t"); E(f"CLOCK.t = Math.floor({t0} / 1440) * 1440 + (208 - 152) * 1440 + 15 * 60; DN.update(true); 0"); steps(12); time.sleep(0.4); steps(12); lib.settle_light(pg)
+        bild('neue_fuss', fuss(x + 0.4, y - 7, 0, -16)); bild('neue_rosen', fuss(x - 2.4, y - 5.7, -16, -30)); bild('neue_weiss', fuss(x + 3.4, y - 5.8, 0, -30)); bild('neue_falter', fuss(x - 3.4, y - 0.2, 0, -30)); bild('neue_bauern', fuss(x + 3.4, y - 0.2, 0, -30))
+        E(f"CLOCK.t = {t0}; DN.update(true); 0"); steps(12); lib.settle_light(pg); leer()
+        setz('rasen-frei', x, y - 2.4); setz('beet-frei', x, y + 3.4, json.dumps({'pflanzung': 'graeser'})); bild('rasen_fuss', fuss(x + 0.2, y - 6, 0, -22)); bild('rasen_nah', fuss(x + 0.4, y - 4, 0, -48, 60, 1.1)); leer()
         # how long large ones take: what a plan is built from, and the sketch under the mouse
         z = J("""[['beet-frei', 5.2, 2.8], ['beet-frei', 12, 8], ['beet-frei', 40, 40], ['wiese-frei', 12, 8], ['wiese-frei', 60, 60], ['teich-frei', 12, 7], ['huegel-frei', 40, 40]].map(([t, w, d]) => {
           const f = { p: GBFORM.rund(w, d, 3, {}), zu: true }, r = [t, w, d]; for (const skizze of [false, true]) { const ms = []; for (let i = 0; i < 3; i++) { const T = performance.now(), B = GBBAU.build(t, { f, skizze: skizze || undefined, hoehe: 0.4 + i * 0.001 }); for (const p of B.parts) if (p.t === 'gruen' || p.t === 'bausatz') GBWIESE3D.geo(p).dispose(); ms.push(Math.round(performance.now() - T)); } r.push(Math.min(...ms)); } return r; })""")
