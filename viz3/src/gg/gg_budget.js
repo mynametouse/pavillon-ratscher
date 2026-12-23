@@ -135,7 +135,7 @@ export const GGBUDGET = (() => {
       ? ''
       : F.naechste
         ? `<button type="button" class="gg-budget-n" data-bg="dazu" data-e="${F.naechste.eur}" title="Dazunehmen"><b>+ ${eur(F.naechste.plus)}</b><span>${esc(F.naechste.was)}<small>${esc(F.naechste.nutzen)}</small></span></button>`
-        : `<p class="gg-budget-t leise">Mehr braucht dieses Haus nicht${F.rest >= 50 ? ` – ${eur(F.rest)} bleiben übrig` : ''}.</p>`;
+        : `<p class="gg-budget-t leise">Mehr braucht es nicht${F.rest >= 50 ? ` – ${eur(F.rest)} bleiben übrig` : ''}.</p>`;
   // where the money goes: one bar, the parts in the order a house is built
   function balken(typ, o) {
     const L = R.toepfe(typ, o);
@@ -297,7 +297,7 @@ export const GGBUDGET = (() => {
       alles
         ? `Es reicht für alles${G1.rest >= 50 ? `, ${eur(G1.rest)} bleiben übrig` : ''}.`
         : `So weit reicht dein Geld: ${G1.ganz} von ${n} ${n === 1 ? 'Bau' : 'Bauten'} wie geplant. Für alles fehlen ${eur(G1.summe - e)}.`
-    }${G1.steht.n ? ` ${G1.steht.n === 1 ? 'Ein Bau steht' : G1.steht.n + ' Bauten stehen'} schon.` : ''}</p>`;
+    }${G1.steht.n ? ` ${G1.steht.n === 1 ? 'Ein Bau steht' : G1.steht.n + ' Bauten stehen'} schon.` : ''}${(window.PHASE | 0) > 0 ? ' Das große Haus auf der Garagenplatte ist nur eine Idee und nicht mitgerechnet.' : ''}</p>`;
     h += `<div class="gg-akt"><button type="button" class="gg-btn" data-bgg="verteile" title="Erst steht alles fest und trocken, dann hält alles lange, zuletzt wird es schön">Geld verteilen</button></div></div>`;
     return h;
   }
