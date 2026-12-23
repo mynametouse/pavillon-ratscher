@@ -581,7 +581,7 @@ export const FTEILE = (() => {
     }
     // a hand brush hangs at its side
     N.stoff('lack');
-    quader(X - 0.012, X + 0.008, -0.12, 0.02, 0.585, 0.615, '#b5542f', { f: 0.005 });
+    quader(X - 0.012, X + 0.008, -0.12, 0.02, 0.585, 0.615, S.petrol, { f: 0.005 });
     N.stoff('matt');
     quader(X - 0.01, X + 0.006, -0.11, 0.01, 0.53, 0.586, '#c9b27c', { f: 0.002 });
     N.stoff('metall');

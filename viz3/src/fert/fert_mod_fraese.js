@@ -19,7 +19,7 @@ export const FFRAESE = (() => {
     graphit: '#3a3f43',
     dunkel: '#25292c',
     schwarz: '#17191a',
-    petrol: '#2f5f63',
+    petrol: '#234a4e',
     alu: '#c5c9cb',
     alu2: '#b0b5b8',
     stahl: '#8f9599',
@@ -391,7 +391,7 @@ export const FFRAESE = (() => {
       }
     });
   }
-  const DOSE = [LI * 0.155, HINTEN + 0.002, HB + 0.0375]; // where the sleeve goes into the electronics: from behind, the tall box comes over it from above
+  const DOSE = [RE * 0.05, HINTEN + 0.002, HB + 0.0375]; // where the sleeve goes into the electronics: from behind, the tall box comes over it from above
   // ---- the box with the electronics, low at the back between the two motors ----
   function kasten(N) {
     const { quader, blatt, scheibe, dreh, zyl, schraube } = N,
@@ -405,24 +405,24 @@ export const FFRAESE = (() => {
     N.stoff('matt');
     // the lid's seam, a small window with the board behind it, two lamps, the fan
     blatt('y', -b + 0.004, b - 0.004, z1 - 0.0085, z1 - 0.0078, h - 0.0002, '#2a2e31', -1);
-    blatt('y', LI * 0.03 - 0.027, LI * 0.03 + 0.027, z0 + 0.012, z0 + 0.041, h - 0.0003, '#14211d', -1);
+    blatt('y', LI * 0.045 - 0.027, LI * 0.045 + 0.027, z0 + 0.012, z0 + 0.041, h - 0.0003, '#14211d', -1);
     for (let i = 0; i < 5; i++)
       blatt(
         'y',
-        LI * 0.03 - 0.021 + i * 0.009,
-        LI * 0.03 - 0.0155 + i * 0.009,
+        LI * 0.045 - 0.021 + i * 0.009,
+        LI * 0.045 - 0.0155 + i * 0.009,
         z0 + 0.018 + (i % 2) * 0.009,
         z0 + 0.024 + (i % 2) * 0.009,
         h - 0.0005,
         i % 2 ? '#4b6b52' : '#8f9a86',
         -1
       );
-    scheibe('y', [LI * 0.03 - 0.02, h, z0 + 0.0345], 0.002, -0.0006, '#58d874', '#a8ffb8', -1);
-    scheibe('y', [LI * 0.03 - 0.012, h, z0 + 0.0345], 0.002, -0.0006, '#e6b524', '#ffe68a', -1);
+    scheibe('y', [LI * 0.045 - 0.02, h, z0 + 0.0345], 0.002, -0.0006, '#58d874', '#a8ffb8', -1);
+    scheibe('y', [LI * 0.045 - 0.012, h, z0 + 0.0345], 0.002, -0.0006, '#e6b524', '#ffe68a', -1);
     for (const r of [0.0185, 0.0125, 0.0065])
       dreh(
         'y',
-        [LI * 0.105, h, (z0 + z1) / 2 - 0.004],
+        [LI * 0.115, h, (z0 + z1) / 2 - 0.004],
         [
           [r - 0.0032, -0.0006],
           [r, -0.0006],
@@ -430,7 +430,7 @@ export const FFRAESE = (() => {
         '#191b1c',
         { seg: 20 }
       );
-    scheibe('y', [LI * 0.105, h, (z0 + z1) / 2 - 0.004], 0.0035, -0.0008, '#191b1c', null, -1);
+    scheibe('y', [LI * 0.115, h, (z0 + z1) / 2 - 0.004], 0.0035, -0.0008, '#191b1c', null, -1);
     N.stoff('metall');
     for (const [x, z] of [
       [-b + 0.012, z1 - 0.005],
@@ -543,7 +543,7 @@ export const FFRAESE = (() => {
     // the band of light under the beam
     N.stoff('metall');
     quader(-0.31, 0.31, -0.012, 0.014, BU + 0.0016, B0, C.hell);
-    N.stoff('licht');
+    N.stoff(N.grob ? 'lack' : 'licht'); // (in the still picture the machine rests: its lamp is off)
     quader(-0.305, 0.305, -0.009, 0.011, BU, BU + 0.0016, '#ffffff', { f: 0 });
     // the x motor outside the left cheek
     motor(N, 'x', LI * (WX + 0.01), LI, SP, ZM);
@@ -937,6 +937,19 @@ export const FFRAESE = (() => {
       0.0042,
       C.schwarz,
       { seg: 8 }
+    );
+    // … with its plug
+    N.stoff('lack');
+    rohr(
+      [
+        [0, VOR - 0.012, M1 + 0.024],
+        [0, VOR - 0.0123, M1 + 0.027],
+        [0, VOR - 0.0128, M1 + 0.039],
+        [0, VOR - 0.013, M1 + 0.041],
+      ],
+      (t, k) => (k % 3 ? 0.0082 : 0.0052),
+      C.dunkel,
+      { seg: 10 }
     );
     // the bracket on the box behind the motor: from here everything goes in one sleeve to the holder on the beam
     N.stoff('metall');
