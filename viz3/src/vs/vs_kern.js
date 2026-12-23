@@ -338,15 +338,17 @@ export const VSKERN = (() => {
     wasser: { bedarf: 0, gedeckt: 0, trink: 0, trinkDa: 0, warm: 0, warmDa: 0 },
     waerme: { kWh: 0, gedeckt: 0, holzRm: 0 },
   });
-  function lauf(N, nu, was, m0 = 0, n = 12) {
+  // (natur-strom: x for „Was wäre, wenn …“ – folge(m): the kinds of the 30 days, last(m, d, h): needs that come on top, vor(m, d, h, Z): something fails)
+  function lauf(N, nu, was, m0 = 0, n = 12, x_ = {}) {
     const LL = lastenListe(N, nu),
       Z = { s: VSTROM.start(N, nu), w: VSWASSER.start(N, nu), h: VSWAERME.start(N, nu) };
     let stromDa = true;
     for (let i = 0; i < n; i++) {
       const m = (m0 + i) % 12,
-        F = VSWETTER.folge(m);
+        F = (x_.folge && x_.folge(m, i)) || VSWETTER.folge(m);
       for (let d = 0; d < 30; d++)
         for (let h = 0; h < 24; h++) {
+          if (x_.vor) x_.vor(i, d, h, Z);
           const W = VSWETTER.stunde(m, F[d], h),
             da = VSNUTZ.da(nu, m, d, h),
             elt = [],
@@ -359,6 +361,7 @@ export const VSKERN = (() => {
             if (q.e.l) nass.push({ ort: q.ort, e: q.e, l: q.e.l * a });
             if (q.e.kwh) warm.push({ ort: q.ort, e: q.e, kwh: q.e.kwh * a });
           }
+          if (x_.last) for (const q of x_.last(i, d, h) || []) elt.push(q);
           const x = { N, nutz: nu, m, d, h, art: F[d], da, monat: VSWETTER.M[m], stromDa, lasten: nass, extra: [] };
           const rh = VSWAERME.rechne(Z.h, W, Object.assign({}, x, { lasten: warm }));
           const rw = VSWASSER.rechne(Z.w, W, Object.assign({}, x, { waerme: rh }));
@@ -832,6 +835,7 @@ export const VSKERN = (() => {
     inseln,
     bedarf,
     jahr,
+    lauf,
     tag,
     pruefe,
     ort,

@@ -100,7 +100,8 @@ export const VSSBAU = (() => {
     return { F, at, n };
   }
   // ---------------------------------------------------------------- modules ----------------------------------------------------------------
-  // on the ground: triangles of galvanised steel on slabs, the lower edge half a metre over the grass (snow slides off, no blade throws shade)
+  // on the ground: triangles of galvanised steel or of timber (o.traeger) on slabs, the lower edge half a metre over the grass (snow slides off, no blade
+  // throws shade)
   const UNTEN = 0.5;
   function gestell(K, o, M) {
     const L = lage(+o.anz),
@@ -112,14 +113,29 @@ export const VSSBAU = (() => {
     K.phase(1);
     const nB = max(2, Math.round(F.b / 1.7) + 1),
       xs = Array.from({ length: nB }, (_, i) => -F.b / 2 + 0.22 + (i * (F.b - 0.44)) / (nB - 1));
-    const q = [0.04, 0.04],
+    const holz = o.traeger === 'holz',
+      q = [0.04, 0.04],
       A = (x, t, ab) => [x, yF - t * c + ab * s, UNTEN + t * s + ab * c];
     xs.forEach((x, i) => {
       K.teil('Platte', String(i + 1));
       for (const y of [yF - 0.02, -yF + 0.02]) K.box('beton', x - 0.2, x + 0.2, y - 0.2, y + 0.2, -0.01, 0.05, 'x');
       K.teil('Bock', String(i + 1));
-      const u = A(x, 0.06, -0.066),
-        ob = A(x, F.h - 0.06, -0.066);
+      const u = A(x, 0.06, holz ? -0.085 : -0.066),
+        ob = A(x, F.h - 0.06, holz ? -0.085 : -0.066);
+      if (holz) {
+        // built at home from squared timber: rafter, two posts, a sleeper with a third slab on it, a brace; bolts, and angles on the slabs
+        K.stab('holz', A(x, -0.02, -0.085), A(x, F.h + 0.02, -0.085), [0.06, 0.08], { n: [0, s, c] });
+        for (const e of [u, ob]) K.stab('holz', [x + 0.06, e[1], 0.055], [x + 0.06, e[1], e[2] + 0.05], [0.06, 0.06]);
+        K.stab('holz', [x - 0.0, yF + 0.08, 0.1], [x - 0.0, -yF - 0.08, 0.1], [0.06, 0.08]);
+        if (zO > 1.1) K.stab('holz', [x - 0.045, u[1] - 0.06, 0.12], [x - 0.045, ob[1], ob[2] * 0.6], [0.03, 0.06]);
+        K.box('beton', x - 0.2, x + 0.2, -0.2, 0.2, 0.142, 0.192, 'x');
+        for (const e of [u, ob])
+          for (const z of [0.1, e[2] - 0.02])
+            K.pipe('stahl', 'x', [x + 0.092, e[1], z], 0.012, 0.011, { cap: true, seg: 6, cast: false });
+        for (const y of [u[1], ob[1]])
+          K.box('stahl', x + 0.03, x + 0.034, y - 0.03, y + 0.03, 0.05, 0.11, 'z', { cast: false });
+        return;
+      }
       K.stab('stahl', u, ob, q, { n: [0, s, c] });
       K.stab('stahl', [x, u[1], 0.05], [x, u[1], u[2]], q);
       K.stab('stahl', [x, ob[1], 0.05], [x, ob[1], ob[2]], q);
@@ -128,13 +144,18 @@ export const VSSBAU = (() => {
       for (const y of [u[1], ob[1]])
         K.box('stahl', x - 0.05, x + 0.05, y - 0.05, y + 0.05, 0.05, 0.058, 'x', { cast: false });
     });
-    // one cross of flat steel behind: the wind pushes sideways, too
+    // one cross behind: the wind pushes sideways, too
     if (F.b > 1.6) {
-      const y = A(0, F.h - 0.06, -0.066)[1] - 0.025,
+      const y = A(0, F.h - 0.06, -0.066)[1] - (holz ? 0.045 : 0.025),
         z1 = zO - 0.15;
       K.teil('Kreuz');
-      K.stab('stahl', [xs[0], y, 0.12], [xs[1], y, z1], [0.03, 0.005]);
-      K.stab('stahl', [xs[1], y - 0.008, 0.12], [xs[0], y - 0.008, z1], [0.03, 0.005]);
+      if (holz) {
+        K.stab('moebel', [xs[0], y, 0.14], [xs[1], y, z1], [0.024, 0.048], { n: [0, 1, 0] });
+        K.stab('moebel', [xs[1], y - 0.025, 0.14], [xs[0], y - 0.025, z1], [0.024, 0.048], { n: [0, 1, 0] });
+      } else {
+        K.stab('stahl', [xs[0], y, 0.12], [xs[1], y, z1], [0.03, 0.005]);
+        K.stab('stahl', [xs[1], y - 0.008, 0.12], [xs[0], y - 0.008, z1], [0.03, 0.005]);
+      }
     }
     K.phase(2);
     const G = module(K, M, L, o.neig, yF, UNTEN);
@@ -473,61 +494,237 @@ export const VSSBAU = (() => {
   // everything on one board, in the order the current takes: modules → switch → charge controller → fuse → battery → fuse → inverter → board with
   // residual-current device and breakers → sockets. One sees the way.
   // (thought from left to right as one reads it: who stands before it has +x on the left – so it is built through a mirror)
-  const spiegel = K => ({
+  const spiegel = (K, dy = 0) => ({
     phase: K.phase,
     teil: K.teil,
-    box: (m, x0, x1, ...r) => K.box(m, -x1, -x0, ...r),
-    prism: (m, ax, a0, a1, P, x) => K.prism(m, ax, -a1, -a0, P, x),
-    pipe: (m, ax, c, l, r, x) => K.pipe(m, ax, [-c[0], c[1], c[2]], l, r, x),
-    stab: (m, a, b, q, x) => K.stab(m, [-a[0], a[1], a[2]], [-b[0], b[1], b[2]], q, x),
-    col: (x0, x1, ...r) => K.col(-x1, -x0, ...r),
+    box: (m, x0, x1, y0, y1, ...r) => K.box(m, -x1, -x0, y0 + dy, y1 + dy, ...r),
+    prism: (m, ax, a0, a1, P, x) =>
+      K.prism(
+        m,
+        ax,
+        -a1,
+        -a0,
+        P.map(p => [p[0] + dy, p[1]]),
+        x
+      ), // (only prisms that run along x)
+    pipe: (m, ax, c, l, r, x) => K.pipe(m, ax, [-c[0], c[1] + dy, c[2]], l, r, x),
+    stab: (m, a, b, q, x) => K.stab(m, [-a[0], a[1] + dy, a[2]], [-b[0], b[1] + dy, b[2]], q, x),
+    col: (x0, x1, y0, y1, ...r) => K.col(-x1, -x0, y0 + dy, y1 + dy, ...r),
   });
+  // outside the switchboard gets a cupboard of its own: larch boards, a tin roof that sheds the rain to the front, air from below and out at the top, two
+  // doors on long hinges (built wide open: vs/vs_strom_leben.js closes and opens them). Its floor stands on slabs, clear of the wet ground
+  const SCHRANK = { b: 1.42, t: 0.56, h: 2.08 };
+  function schrank(K) {
+    const { b, t } = SCHRANK,
+      d = 0.022,
+      zR = y => 2.045 - ((y + t / 2) / (t + 0.1)) * 0.12; // the underside of its roof
+    K.phase(1);
+    K.teil('Schrank');
+    for (const sx of [-1, 1])
+      for (const sy of [-1, 1])
+        K.box('platte', sx * 0.52 - 0.15, sx * 0.52 + 0.15, sy * 0.15 - 0.11, sy * 0.15 + 0.11, -0.04, 0.015, 'x');
+    for (const y of [-0.17, 0.17]) K.box('holz', -b / 2 + 0.03, b / 2 - 0.03, y - 0.03, y + 0.03, 0.015, 0.075, 'x');
+    K.box('moebel', -b / 2 + d, b / 2 - d, -t / 2 + d, t / 2 - 0.012, 0.075, 0.095, 'x');
+    K.box('moebel', -b / 2, b / 2, -t / 2, -t / 2 + d, 0.06, 2.02, 'z');
+    K.box('vs_faser', -b / 2 + d, b / 2 - d, -t / 2 + d, -t / 2 + d + 0.008, 0.095, 2.0, 'z', { cast: false }); // (lined: nothing burns behind the battery)
+    const n = 4,
+      w = (t - d) / n;
+    for (const s of [-1, 1]) {
+      const x0 = s < 0 ? -b / 2 : b / 2 - d;
+      for (let i = 0; i < n; i++) {
+        const y = -t / 2 + d + i * w;
+        K.box('moebel', x0, x0 + d, y + 0.0015, y + w - 0.0015, 0.06, zR(y + w) - 0.004, 'z');
+      }
+      // a corner post inside, the louvres low and high
+      K.box(
+        'holz',
+        s < 0 ? x0 + d : x0 - 0.045,
+        s < 0 ? x0 + d + 0.045 : x0,
+        t / 2 - 0.05,
+        t / 2 - 0.004,
+        0.095,
+        1.92,
+        'z'
+      );
+      for (const z of [0.24, 1.78])
+        for (let i = 0; i < 4; i++)
+          K.stab(
+            'stahl',
+            [s * (b / 2 + 0.001), -0.1, z + i * 0.028],
+            [s * (b / 2 + 0.001), 0.12, z + i * 0.028],
+            [0.012, 0.012],
+            { rund: 6, cast: false }
+          );
+    }
+    // the roof: boards, tin with a folded edge
+    const [y0, y1] = [-t / 2 - 0.004, t / 2 + 0.12];
+    K.teil('Schrankdach');
+    for (const [m, x, ab, dick, vor] of [
+      ['moebel', b / 2 + 0.05, 0, 0.02, 0],
+      ['dach_blech', b / 2 + 0.065, 0.02, 0.004, 0.014],
+    ])
+      K.prism(m, 'x', -x, x, [
+        [y0, zR(y0) + ab],
+        [y1 + vor, zR(y1 + vor) + ab],
+        [y1 + vor, zR(y1 + vor) + ab + dick],
+        [y0, zR(y0) + ab + dick],
+      ]);
+    K.box('dach_blech', -b / 2 - 0.065, b / 2 + 0.065, y1 + 0.012, y1 + 0.015, zR(y1) - 0.012, zR(y1) + 0.022, 'x');
+    for (const s of [-1, 1])
+      K.prism('dach_blech', 'x', s * (b / 2 + 0.0635) - 0.0015, s * (b / 2 + 0.0635) + 0.0015, [
+        [y0, zR(y0) - 0.012],
+        [y1 + 0.014, zR(y1) - 0.012],
+        [y1 + 0.014, zR(y1) + 0.022],
+        [y0, zR(y0) + 0.022],
+      ]);
+    // the lines come up in a pipe beside it, the earth rod with its wire
+    K.teil('Leerrohr');
+    K.pipe('vs_grau', 'z', [b / 2 + 0.032, -t / 2 + 0.08, 0.16], 0.42, 0.025, { seg: 12 });
+    K.pipe('vs_grau', 'x', [b / 2 + 0.018, -t / 2 + 0.08, 0.37], 0.05, 0.025, { seg: 12, cap: true });
+    K.pipe('messing', 'z', [-b / 2 - 0.12, -t / 2 + 0.1, 0.0], 0.16, 0.01, { cap: true });
+    kabel(
+      K,
+      [
+        [-b / 2 - 0.12, -t / 2 + 0.1, 0.055],
+        [-b / 2 - 0.05, -t / 2 + 0.1, 0.1],
+        [-b / 2 + 0.01, -t / 2 + 0.1, 0.16],
+      ],
+      0.005,
+      'vs_erde'
+    );
+    // two doors: five boards each, rails and a brace that hangs them on their hinges
+    const bt = b / 2 - 0.004,
+      yh = t / 2,
+      zu = 0.085,
+      zo = 1.915;
+    for (const s of [-1, 1]) {
+      const T = beweglich(K, s < 0 ? 'tuerL' : 'tuerR'),
+        aus = s * (b / 2), // its outer skin lies beyond this line while it stands open
+        x = (a, e) => (s < 0 ? [aus - e, aus - a] : [aus + a, aus + e]);
+      T.teil('Schranktür');
+      for (let i = 0; i < 5; i++)
+        T.box('moebel', ...x(0, d), yh + (i * bt) / 5 + 0.0015, yh + ((i + 1) * bt) / 5 - 0.0015, zu, zo, 'z');
+      for (const z of [0.3, 1.6]) {
+        T.box('moebel', ...x(-0.02, 0), yh + 0.05, yh + bt - 0.03, z, z + 0.095, 'y');
+        // the strap of the hinge outside, its pin at the corner
+        T.box('stahl', ...x(d, d + 0.004), yh + 0.01, yh + 0.4, z + 0.03, z + 0.062, 'y', { cast: false });
+        T.pipe('stahl', 'z', [aus + s * (d / 2), yh - 0.004, z + 0.046], 0.075, 0.009, { cap: true });
+        for (const q of [0.1, 0.22, 0.34])
+          T.pipe('stahl', 'x', [aus + s * (d + 0.005), yh + q, z + 0.046], 0.004, 0.007, {
+            cap: true,
+            seg: 8,
+            cast: false,
+          });
+      }
+      T.stab('moebel', [aus - s * 0.01, yh + 0.1, 0.4], [aus - s * 0.01, yh + bt - 0.12, 1.6], [0.09, 0.02], {
+        n: [s, 0, 0],
+      });
+      if (s > 0) {
+        T.pipe('stahl', 'x', [aus + d + 0.012, yh + bt - 0.06, 1.05], 0.024, 0.011, { cap: true });
+        T.stab(
+          'stahl',
+          [aus + d + 0.026, yh + bt - 0.06, 1.05],
+          [aus + d + 0.026, yh + bt - 0.19, 1.05],
+          [0.02, 0.012],
+          { rund: 8 }
+        );
+      } else {
+        // the general sign for dangerous voltage
+        const q = (m, h, tief, dz = 0) =>
+          T.prism(
+            m,
+            'x',
+            ...x(tief, tief + 0.0015),
+            [
+              [yh + bt / 2 - h * 0.577, 1.34 - h / 3 + dz],
+              [yh + bt / 2 + h * 0.577, 1.34 - h / 3 + dz],
+              [yh + bt / 2, 1.34 + (h * 2) / 3 + dz],
+            ],
+            { cast: false }
+          );
+        q('sack', 0.165, d);
+        q('vs_gelb', 0.14, d + 0.0015);
+        const c = [yh + bt / 2, 1.345];
+        T.prism(
+          'sack',
+          'x',
+          ...x(d + 0.003, d + 0.0045),
+          [
+            [c[0] + 0.012, c[1] + 0.05],
+            [c[0] - 0.014, c[1] + 0.004],
+            [c[0] + 0.0, c[1] + 0.004],
+            [c[0] - 0.006, c[1] - 0.034],
+            [c[0] + 0.018, c[1] + 0.014],
+            [c[0] + 0.004, c[1] + 0.014],
+          ].map(p => [p[0], p[1]]),
+          { cast: false }
+        );
+      }
+    }
+    K.col(-b / 2, b / 2, -t / 2, t / 2, 0, 2.05);
+    return {
+      tuerL: { um: [-b / 2, yh, 0], achse: [0, 0, 1], zu: -90, auf: 22 },
+      tuerR: { um: [b / 2, yh, 0], achse: [0, 0, 1], zu: 90, auf: -22 },
+    };
+  }
   function zentrale(K0, o) {
-    const K = spiegel(K0);
+    const K = spiegel(K0, o.schrank ? -0.1 : -0.035),
+      dreh = o.schrank ? schrank(K0) : null;
     const gross = o.sys !== '12',
       B = 1.3,
       y0 = -0.11, // the board's face
       m = 'sack';
     K.phase(1);
     K.teil('Tafel');
-    // two posts and a board of three-layer spruce: its back stays free, it can stand at any wall
+    // two posts and a board of fibre cement (makers ask for a ground that does not burn): its back stays free, it can stand at any wall; in the cupboard it
+    // hangs on two battens
     for (const x of [-B / 2 + 0.05, B / 2 - 0.05]) {
+      if (o.schrank) {
+        K.box('holz', x - 0.025, x + 0.025, y0 - 0.047, y0 - 0.022, 0.7, 1.92, 'z');
+        continue;
+      }
       K.box('holz', x - 0.035, x + 0.035, y0 - 0.095, y0 - 0.022, 0, 1.98, 'z');
       K.box('holz', x - 0.035, x + 0.035, y0 - 0.095, y0 + 0.28, 0, 0.06, 'y');
     }
-    K.box('moebel', -B / 2, B / 2, y0 - 0.022, y0, 0.72, 1.98, 'x');
-    K.box('moebel', -B / 2, B / 2, y0 - 0.02, y0 + 0.36, 0.06, 0.085, 'x');
+    const zt = o.schrank ? 1.93 : 1.98;
+    K.box('vs_faser', -B / 2, B / 2, y0 - 0.022, y0, 0.72, zt, 'x');
+    for (const x of [-B / 2 + 0.05, 0, B / 2 - 0.05])
+      for (const z of [0.78, zt - 0.05])
+        K.pipe('stahl', 'y', [x, y0 + 0.001, z], 0.004, 0.006, { cap: true, seg: 6, cast: false });
+    if (!o.schrank) K.box('moebel', -B / 2, B / 2, y0 - 0.02, y0 + 0.36, 0.06, 0.085, 'x');
     const f = y0;
     K.phase(2);
-    // charge controller, left at the top: cooling fins above and below, a small light
-    K.teil('Laderegler');
+    // charge controller, left at the top: cooling fins above and below, a small light; a second one beside it for a second field (its own light, its own volts)
     const rx = -0.42,
       rz = 1.42,
-      rw = gross ? 0.2 : 0.14,
-      rh = gross ? 0.22 : 0.13;
-    gehaeuse(K, 'vs_regler', rx - rw / 2, rx + rw / 2, f, f + 0.075, rz, rz + rh, 0.01);
-    for (let i = 0; i < 7; i++)
-      K.box(
-        'vs_regler',
-        rx - rw / 2 + 0.008 + (i * (rw - 0.02)) / 6,
-        rx - rw / 2 + 0.012 + (i * (rw - 0.02)) / 6,
-        f + 0.075,
-        f + 0.082,
-        rz + 0.045,
-        rz + rh - 0.01,
-        'z',
-        { cast: false }
-      );
-    K.box('sack', rx - rw / 2 + 0.008, rx + rw / 2 - 0.008, f + 0.06, f + 0.0765, rz + 0.004, rz + 0.034, 'x', {
-      cast: false,
-    });
-    K.pipe('vs_gruen', 'y', [rx + rw * 0.3, f + 0.084, rz + rh - 0.025], 0.003, 0.004, { cap: true, cast: false });
-    // the modules' switch: red knob on yellow
-    K.teil('Modulschalter');
-    K.box('vs_weiss', rx - 0.045, rx + 0.045, f, f + 0.055, 1.74, 1.86, 'z');
-    K.box('vs_gelb', rx - 0.034, rx + 0.034, f + 0.055, f + 0.058, 1.766, 1.834, 'z', { cast: false });
-    K.pipe('tomate', 'y', [rx, f + 0.066, 1.8], 0.018, 0.02, { cap: true });
-    K.box('tomate', rx - 0.006, rx + 0.006, f + 0.07, f + 0.084, 1.777, 1.823, 'z', { cast: false });
+      rh = gross ? 0.22 : 0.13,
+      REG = [[rx, gross ? 0.2 : 0.14]].concat(o.regler === '2' ? [[-0.205, gross ? 0.165 : 0.14]] : []);
+    for (const [cx, rw] of REG) {
+      K.teil('Laderegler');
+      gehaeuse(K, 'vs_regler', cx - rw / 2, cx + rw / 2, f, f + 0.075, rz, rz + rh, 0.01);
+      for (let i = 0; i < 7; i++)
+        K.box(
+          'vs_regler',
+          cx - rw / 2 + 0.008 + (i * (rw - 0.02)) / 6,
+          cx - rw / 2 + 0.012 + (i * (rw - 0.02)) / 6,
+          f + 0.075,
+          f + 0.082,
+          rz + 0.045,
+          rz + rh - 0.01,
+          'z',
+          { cast: false }
+        );
+      K.box('sack', cx - rw / 2 + 0.008, cx + rw / 2 - 0.008, f + 0.06, f + 0.0765, rz + 0.004, rz + 0.034, 'x', {
+        cast: false,
+      });
+      K.pipe('vs_gruen', 'y', [cx + rw * 0.3, f + 0.084, rz + rh - 0.025], 0.003, 0.004, { cap: true, cast: false });
+      // the modules' switch: red knob on yellow
+      K.teil('Modulschalter');
+      K.box('vs_weiss', cx - 0.045, cx + 0.045, f, f + 0.055, 1.74, 1.86, 'z');
+      K.box('vs_gelb', cx - 0.034, cx + 0.034, f + 0.055, f + 0.058, 1.766, 1.834, 'z', { cast: false });
+      K.pipe('tomate', 'y', [cx, f + 0.066, 1.8], 0.018, 0.02, { cap: true });
+      K.box('tomate', cx - 0.006, cx + 0.006, f + 0.07, f + 0.084, 1.777, 1.823, 'z', { cast: false });
+    }
     // main fuses between battery and everything else, plus and minus rail under clear covers
     K.teil('Sicherung');
     for (const [k, x] of [
@@ -597,9 +794,20 @@ export const VSSBAU = (() => {
       dose(K, x, f + 0.012, 1.17);
     }
     K.phase(2);
+    const nA = o.sys === '48x2' ? 2 : 1;
+    // outside: its compartment, 4 cm of wood fibre round it, a mat with a thin wire under it (the front panel stands beside it while one looks)
+    if (o.schrank) {
+      K.teil('Akkufach');
+      const h = gross ? 0.1 + nA * 0.185 + 0.02 : 0.36,
+        b = gross ? 0.25 : 0.2;
+      for (const s of [-1, 1])
+        K.box('vsw_holzfaser', s * (b + 0.02) - 0.02, s * (b + 0.02) + 0.02, f - 0.04, f + 0.33, 0.096, h, 'z');
+      K.box('vsw_holzfaser', -b - 0.04, b + 0.04, f - 0.04, f + 0.33, h, h + 0.04, 'x');
+      K.box('vsw_holzfaser', 0.4, 0.44, f - 0.02, f + 0.28, 0.096, 0.096 + 0.3, 'y'); // the front panel, put aside
+      K.box('vs_dunkel', -b + 0.01, b - 0.01, f + 0.0, f + 0.32, 0.0955, 0.0985, 'x', { cast: false });
+    }
     // the battery below: flat 19-inch blocks on top of each other, or two upright blocks
     K.teil('Akku');
-    const nA = o.sys === '48x2' ? 2 : 1;
     if (gross)
       for (let i = 0; i < nA; i++) {
         const z = 0.1 + i * 0.185,
@@ -635,29 +843,24 @@ export const VSSBAU = (() => {
     const y = f + 0.012,
       dick = gross ? 0.0065 : 0.0055,
       zP = 0.1 + (nA - 1) * 0.185 + 0.05; // the poles of the upper block
-    for (const [mm, dx] of [
-      ['tomate', -0.012],
-      ['sack', 0.012],
-    ]) {
-      kabel(
-        K,
-        [
-          [rx + dx, y, 1.98],
-          [rx + dx, y, 1.86],
-        ],
-        0.0034,
-        mm
-      ); // from the roof
-      kabel(
-        K,
-        [
-          [rx + dx, y, 1.74],
-          [rx + dx, y, rz + rh],
-        ],
-        0.0034,
-        mm
-      );
-    }
+    for (const [cx] of REG)
+      for (const [mm, dx] of [
+        ['tomate', -0.012],
+        ['sack', 0.012],
+      ])
+        for (const [z1, z0] of [
+          [zt, 1.86], // from the roof
+          [1.74, rz + rh],
+        ])
+          kabel(
+            K,
+            [
+              [cx + dx, y, z1],
+              [cx + dx, y, z0],
+            ],
+            0.0034,
+            mm
+          );
     const ek = (P, mm, r = dick) => kabel(K, P, r, mm);
     ek(
       [
@@ -679,6 +882,24 @@ export const VSSBAU = (() => {
       'sack',
       0.004
     );
+    // … the second one's pair beside the first one's down to the same rails
+    if (REG[1])
+      for (const [mm, dx, xs, zq, zr] of [
+        ['tomate', -0.03, -0.375, 1.31, 0.943],
+        ['sack', 0.02, -0.358, 1.285, 0.817],
+      ])
+        ek(
+          [
+            [REG[1][0] + dx, y + 0.03, rz],
+            [REG[1][0] + dx, y + 0.012, rz - 0.05],
+            [REG[1][0] + dx, y + 0.012, zq],
+            [xs, y + 0.012, zq],
+            [xs, y + 0.012, zr],
+            [-0.3, y + 0.012, zr],
+          ],
+          mm,
+          0.004
+        );
     ek(
       [
         [-0.17, y + 0.02, 1.02],
@@ -790,8 +1011,8 @@ export const VSSBAU = (() => {
       0.004
     );
     K.box('messing', 0.23, 0.35, f, f + 0.012, 0.75, 0.77, 'x', { cast: false });
-    K.col(-B / 2, B / 2, y0 - 0.1, y0 + 0.38, 0, 1.98);
-    return { top: 2, b: B, t: 0.6 };
+    if (!o.schrank) K.col(-B / 2, B / 2, y0 - 0.1, y0 + 0.38, 0, 1.98);
+    return o.schrank ? { top: SCHRANK.h, b: SCHRANK.b, t: SCHRANK.t, dreh } : { top: 2, b: B, t: 0.5 };
   }
   // ---------------------------------------------------------------- outside: sockets, light ----------------------------------------------------------------
   function dosensaeule(K) {

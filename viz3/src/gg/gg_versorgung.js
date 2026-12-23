@@ -439,6 +439,14 @@ export const GGVS = (() => {
         b = ende(l.nach);
       if (a != null && b != null) legen(l.netz, a, b);
     }
+    // natur-strom: a new store that does not stand in or at the house gets its line to it
+    for (const id of neu.get('speicher') || []) {
+      const M = graph(),
+        k = M.knoten.get(id),
+        h = M.wohnen;
+      if (k && h && k.im !== h.id && !M.kanten.some(e => e.netz === 'ac230' && [e.von[0], e.nach[0]].includes(h.id)))
+        legen('ac230', id, h.id);
+    }
   }
   function einbauen(id) {
     lies();
@@ -472,7 +480,13 @@ export const GGVS = (() => {
     if (!k) return null;
     if (k.haus) return [id, netz];
     const L = k.anschl.filter(a => a.netz === netz),
-      a = L.find(q => q.ein === ein) || L[0];
+      E = L.filter(q => q.ein === ein),
+      // natur-strom: of two inputs for modules the one with less on it
+      last = a =>
+        N.kanten
+          .filter(e => e.netz === 'pv' && e.nach && e.nach[0] === id && e.nach[1] === a.id)
+          .reduce((s, e) => s + (((N.knoten.get(e.von[0]) || {}).w || {}).wp || 1), 0),
+      a = (netz === 'pv' && E.length > 1 ? E.slice().sort((p, q) => last(p) - last(q))[0] : E[0]) || L[0];
     return a ? [id, a.id] : null;
   }
   // the camera goes where something was set, seen from its freest side – what stands in a building: the building

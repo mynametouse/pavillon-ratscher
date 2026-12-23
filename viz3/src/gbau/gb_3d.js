@@ -220,6 +220,7 @@ export const GB3D = (() => {
     vs_gruen: () => P(0x2e7d42, { emissive: 0x3fd06a, emissiveIntensity: 0.8, roughness: 0.5 }),
     vs_anzeige: () => P(0xbfe6ee, { emissive: 0x9ad9e6, emissiveIntensity: 0.7, roughness: 0.4 }),
     messing: () => P(0xb08d4a, { metalness: 0.75, roughness: 0.38 }),
+    vs_faser: () => P(0xc4c2bb, { roughness: 0.92 }), // fibre cement: what gets warm hangs on something that does not burn
     gruen: () => GBGRUEN3D.material(), // natur-flaechen
     wiese: () => GBWIESE3D.material(), // natur-flaechen: a meadow's light flowers and grass
     hg_haut: () => GBHUEGEL3D.boden() || rasenMat(), // natur-flaechen: a mound's skin – the garden's own ground

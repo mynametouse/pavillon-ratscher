@@ -3,7 +3,8 @@
 // walls of the buildings (their own triangles, gbau/gb_passung.js), planned houses, open ground; what throws shade (gplan/gp_sonnenkarte.js) with the leaves
 // of every month. The sum is vs/vs_strom_sonne.js (pure). Nothing runs before modules stand in the draft or somebody asks.
 //   VSORTE.suche({ zahl, produkt, nach, ohne })   the best places (ohne: a thing that may move): [{ art, name, x, y, az, o, kwh, dez, winter, frei, satz }] – nach 'winter' | 'jahr'
-//   VSORTE.ertrag(it)                       the harvest of modules where they stand: { jahr, dez, monat: [12], frei } in kWh, or null
+//   VSORTE.ertrag(it)                       the harvest of modules where they stand: { jahr, dez, monat: [12], frei, reihe, weit } in kWh, or null – reihe: the share
+//                                           a row in front takes in December, weit: metres it would have to stand off
 //   VSORTE.anlegen(items)                   modules drawn over a roof lie down on it, drawn to a wall they hang on it, else they stand on the ground
 //   VSORTE.S                                { ms, n }: what the last search cost
 import { BUILD } from '../core/geo.js';
@@ -11,6 +12,7 @@ import { GPLAN } from '../gplan/gplan.js';
 import { GPSUN } from '../gplan/gplan_sun.js';
 import { GPSONNE } from '../gplan/gp_sonnenkarte.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
+import { GBFORM } from '../gbau/gb_form.js';
 import { GBBAU } from '../gbau/gb_bau.js';
 import { GBREGELN } from '../gbau/gb_regeln.js';
 import * as THREE from 'three';
@@ -19,6 +21,7 @@ import { VSTROM } from './vs_strom.js';
 import { VSSBAU } from './vs_strom_bau.js';
 import { VSPSTROM } from './vs_produkte_strom.js';
 import { VSSONNE as SO } from './vs_strom_sonne.js';
+import { VSPLATZ } from './vs_strom_platz.js';
 export const VSORTE = (() => {
   const S = { ms: 0, n: 0, faelle: 0 };
   const B0 = new Map();
@@ -62,6 +65,49 @@ export const VSORTE = (() => {
     for (let m = 1; m <= 12; m++)
       HS[m] = GPSONNE.hindernisse({ site, phase: window.PHASE | 0, items, bau, pflanzen: pfl, monat: m });
     return (licht = SO.schatten(HS));
+  }
+  // rows on the lawn shade each other when the sun is low: every stand a slanted plate. Kept apart from the houses and trees, so that moving one costs little
+  const TIEF = 16; // (degrees the sun stands high at noon on the shortest day here)
+  const platte = (it, o) => {
+    const f = VSSBAU.feld(VSPSTROM.MODUL[o.produkt], VSSBAU.lage(+o.anz)),
+      n = (o.neig * Math.PI) / 180,
+      t = (f.h * Math.cos(n)) / 2,
+      zo = VSSBAU.UNTEN + f.h * Math.sin(n),
+      [a, b, c, d] = GBREGELN.corners(it, [-f.b / 2, f.b / 2, -t, t]);
+    // (its front is its own +y: there the lower edge)
+    return { b: f.b, t, hoch: f.h * Math.sin(n), pts: [[...a, zo], [...b, zo], [...c, VSSBAU.UNTEN], [...d, VSSBAU.UNTEN]] }; // prettier-ignore
+  };
+  const reihen = ohne =>
+    dinge()
+      .filter(it => it.typ === 'vs-modul' && it.id !== ohne)
+      .map(it => ({ it, o: GBKAT.opts(it.typ, it.o || {}) }))
+      .filter(q => q.o.ort === 'boden');
+  const wirft = L =>
+    L.length
+      ? SO.schatten(
+          L.map(({ it, o }) => ({ art: 'koerper', dicht: 1, name: 'modul:' + it.id, pts: platte(it, o).pts }))
+        )
+      : null;
+  let rSig = '',
+    rLicht = null;
+  // the light at a point: houses, trees, planned things – and the rows
+  const mit = (A, R) =>
+    R
+      ? (m, x, y, z, az, el, ohne) => {
+          const l = A(m, x, y, z, az, el, ohne);
+          return l > 0 && el > 0.6 ? l * R(m, x, y, z, az, el, ohne) : l;
+        }
+      : A;
+  function alles() {
+    const A = schatten(),
+      L = reihen(),
+      k = L.map(({ it, o }) => [it.id, it.x, it.y, it.az, o.anz, o.produkt, o.neig].join()).join('|');
+    if (k !== rSig) {
+      rSig = k;
+      rLicht = wirft(L);
+      ERT.clear();
+    }
+    return mit(A, rLicht);
   }
   // ---------------------------------------------------------------- roofs and walls ----------------------------------------------------------------
   // the triangles of a building as it stands now, in the world (gbau/gb_passung.js measures the houses as they will be in the finished garden – the
@@ -233,6 +279,14 @@ export const VSORTE = (() => {
         B = T && it.typ !== 'leitung' && bau(it);
       return B ? GBREGELN.corners(it, GBREGELN.wallRect(B)) : null;
     });
+    const klein = VSPLATZ.klein(0.5); // (the fire place, benches, the ground before a door)
+    // a second row does not stand in the sun of the first: as far off as the noon of the shortest day asks for
+    const sonne = reihen(ohne).map(({ it, o }) => {
+      const p = platte(it, o),
+        weit = p.hoch / Math.tan((TIEF * Math.PI) / 180),
+        [mx, my] = GBFORM.welt(it, [[0, p.t + weit / 2]])[0];
+      return VSPLATZ.recht(mx, my, it.az, p.b + 0.6, weit);
+    });
     for (let j = 0; j < R.ny; j++)
       for (let i = 0; i < R.nx; i++) {
         if (R.innen[j * R.nx + i] !== 1) continue;
@@ -244,6 +298,7 @@ export const VSORTE = (() => {
         if (site.buildings.some(b => GBREGELN.polyDist(C, b.foot) < 1 || GBREGELN.inP([x, y], b.foot))) continue;
         if (site.trees.some(t => Math.hypot(t[0] - x, t[1] - y) < r + 0.6)) continue;
         if (belegt.some(P => P && (GBREGELN.inP([x, y], P) || GBREGELN.polyDist(C, P) < 0.6))) continue;
+        if (klein.some(P => VSPLATZ.trifft(C, P)) || sonne.some(P => VSPLATZ.trifft(C, P))) continue;
         if (
           (site.paths || []).some(p => {
             const P = p.pts || p;
@@ -281,7 +336,7 @@ export const VSORTE = (() => {
       M = VSPSTROM.MODUL[q.produkt] || VSPSTROM.MODUL.m440,
       nach = q.nach || 'winter',
       kwp = (M.p * zahl) / 1000,
-      L = schatten(),
+      L = mit(schatten(), wirft(reihen(q.ohne))),
       out = [],
       lage = VSSBAU.lage(zahl),
       wert = E => (nach === 'jahr' ? E.jahr : SO.winterWert(E));
@@ -292,7 +347,28 @@ export const VSORTE = (() => {
     const andere = dinge()
       .filter(it => it.typ === 'vs-modul' && it.id !== q.ohne && it.o && it.o.ort && it.o.ort !== 'boden')
       .map(it => ({ it, o: GBKAT.opts(it.typ, it.o) }));
+    // (at a wall: firewood, a cupboard, a bench in front of it – what stands there already needs its place)
+    const geplant = VSPLATZ.geplant(dinge(), q.ohne),
+      steht = new Map(),
+      davor = (F, s, l) => {
+        const A = SO.achsen(F),
+          n = F.wand.n,
+          m = s + l.b / 2,
+          x = F.o[0] + A.u[0] * m - n[0] * 0.12,
+          y = F.o[1] + A.u[1] * m - n[1] * 0.12,
+          P = VSPLATZ.recht(x, y, F.az + 90, l.b, 0.56);
+        if (!steht.has(F))
+          steht.set(
+            F,
+            VSPLATZ.kaesten(F.o[0], F.o[1], F.b + 2).filter(k => k.tag !== 'wall' && k.tag !== 'base')
+          );
+        return (
+          geplant.some(Q => VSPLATZ.trifft(P, Q)) ||
+          steht.get(F).some(k => k.z0 < WAND.unten + 1.7 && k.z1 > WAND.unten + 0.05 && VSPLATZ.trifft(P, k.P))
+        );
+      };
     const zu = (F, s, t, l) => {
+      if (F.art === 'wand' && davor(F, s, l)) return true;
       const A = SO.achsen(F),
         c = Math.cos((F.neig * Math.PI) / 180) || 1;
       return andere.some(({ it, o }) => {
@@ -317,9 +393,24 @@ export const VSORTE = (() => {
     const bo = boden(M, zahl, q.ohne),
       z = VSSBAU.UNTEN + 0.75,
       gr = [];
+    // (a lawn is for sitting and playing: at its edge they may bring a little less)
+    const G = GPLAN.site(),
+      rand = (x, y) =>
+        1 -
+        0.025 *
+          Math.max(
+            0,
+            Math.min(
+              6,
+              Math.min(
+                GBREGELN.polyDist([[x, y]], G.boundary),
+                ...G.buildings.map(b => GBREGELN.polyDist([[x, y]], b.foot))
+              ) - 2.5
+            )
+          );
     for (const [x, y] of bo.L) {
       const E = SO.ernte({ neig: 60, az: bo.az, p: [[x, y, z]] }, L);
-      gr.push([wert(E), x, y]);
+      gr.push([wert(E) * rand(x, y), x, y]);
       S.faelle++;
     }
     gr.sort((a, b) => b[0] - a[0]);
@@ -394,7 +485,7 @@ export const VSORTE = (() => {
   }
   // what the modules lie on or hang at throws no shade on them
   function traeger(it, o) {
-    if (o.ort === 'boden') return null;
+    if (o.ort === 'boden') return ['modul:' + it.id];
     const site = GPLAN.site(),
       L = [];
     for (const b of site.buildings)
@@ -414,8 +505,8 @@ export const VSORTE = (() => {
       falt = it.typ === 'vs-falt',
       M = falt ? VSPSTROM.MODUL.falt : VSPSTROM.MODUL[o.produkt];
     if (!M) return null;
-    const L = schatten(),
-      k = [it.typ, it.x, it.y, it.az, o.ort, o.anz, o.produkt, o.neig, o.hoch].join('|');
+    const L = alles(),
+      k = [it.typ, it.id, it.x, it.y, it.az, o.ort, o.anz, o.produkt, o.neig, o.hoch].join('|');
     if (!ERT.has(k)) {
       if (ERT.size > 200) ERT.clear();
       const F = falt
@@ -432,7 +523,21 @@ export const VSORTE = (() => {
     const o = GBKAT.opts(it.typ, it.o || {}),
       M = it.typ === 'vs-falt' ? VSPSTROM.MODUL.falt : VSPSTROM.MODUL[o.produkt],
       kwp = (M.p * (+o.anz || 1)) / 1000;
+    // (what the row in front takes on the shortest days, and how far off it would have to stand)
+    let reihe = 0,
+      weit = 0;
+    if (
+      it.typ === 'vs-modul' &&
+      o.ort === 'boden' &&
+      reihen(it.id).some(q => Math.hypot(q.it.x - it.x, q.it.y - it.y) < 9)
+    ) {
+      const E0 = SO.ernte({ neig: o.neig, az: (it.az + 270) % 360, p: punkte(it, o, M) }, schatten());
+      reihe = E0.dez ? Math.max(0, 1 - E.dez / E0.dez) : 0;
+      weit = platte(it, o).hoch / Math.tan((TIEF * Math.PI) / 180);
+    }
     return {
+      reihe,
+      weit,
       jahr: E.jahr * kwp,
       dez: E.dez * kwp,
       winter: SO.winterWert(E) * kwp,
@@ -453,8 +558,17 @@ export const VSORTE = (() => {
       return null; // (without a garden round it: no shade)
     }
   };
+  // a switchboard stands with its back to a wall, outside in its cupboard: looked at anew only when it moved
+  const STEHT = new Map();
+  function zentrale(it, items) {
+    const k = () => [it.x, it.y, it.az, !!(it.o && it.o.schrank), window.PHASE | 0, items.length].join('|');
+    if (STEHT.get(it.id) === k()) return;
+    VSPLATZ.anlehnen(it, items);
+    STEHT.set(it.id, k());
+  }
   // ---------------------------------------------------------------- lying down on a roof ----------------------------------------------------------------
   function anlegen(items) {
+    for (const it of items) if (it.typ === 'vs-zentrale') zentrale(it, items);
     const L = items.filter(it => it.typ === 'vs-modul');
     if (!L.length) return;
     let D = null,

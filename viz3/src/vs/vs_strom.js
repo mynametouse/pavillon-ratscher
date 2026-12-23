@@ -5,6 +5,9 @@
 // vs_produkte_strom.js, the looks: vs_strom_bau.js.
 //   schaltung(N, k)      how the modules of a field are wired to what they hang on: { M, S (VSELEK.passt), E the input, kante, fehlt }
 //   messen(N, id, x)     what a meter would show at a device or a line at full sun: { titel, werte: [[name, value]], text }
+//   EXT.je               true: an hour also says what every island does by itself (R.je) – for the meter held to a device (vs_strom_jetzt.js)
+//   anzeige(typ, o)      where a device has its display, in its own frame
+//   punkte(typ, o)       where a meter can be held on a device, in its own frame: [{ id, name, p, q, art }] – art 'V=' | 'V~' | 'A'
 //   EXT.licht(N, k)      set by vs_strom_orte.js: the shade at a field of modules { l: [12][24] share of the beam, himmel: [12] } | null
 import { VSWETTER } from './vs_wetter.js';
 import { VSELEK as E } from './vs_strom_rein.js';
@@ -12,7 +15,7 @@ import { VSPSTROM as PR } from './vs_produkte_strom.js';
 import { VSSBAU as BAU } from './vs_strom_bau.js';
 import { VSSWERK } from './vs_strom_werk.js';
 export const VSTROM = (() => {
-  const EXT = { licht: null };
+  const EXT = { licht: null, je: false };
   const de = E.de,
     PV = 0.84; // heat, reflection, cable, controller (year's mean)
   const { MODUL, STATION, REGLER, AKKU, WR, WIND, MAEHER } = PR;
@@ -27,7 +30,7 @@ export const VSTROM = (() => {
   const NICHTS = new Proxy({}, { get: () => () => {} }),
     MASS = new Map();
   function feldMass(o) {
-    const k = [o.ort, o.anz, o.produkt, o.neig, o.hoch].join('|');
+    const k = [o.ort, o.anz, o.produkt, o.neig, o.hoch, o.traeger].join('|');
     if (!MASS.has(k))
       MASS.set(k, BAU[o.ort === 'dach' ? 'dach' : o.ort === 'wand' ? 'wand' : 'gestell'](NICHTS, o, MODUL[o.produkt]));
     return MASS.get(k);
@@ -39,7 +42,15 @@ export const VSTROM = (() => {
     if (typ === 'vs-zentrale') {
       const s = SYS[o.sys],
         r = REGLER[s.regler];
-      return [{ id: 'pv1', name: 'Laderegler', v: r.v, a: r.a, hart: r.hart, p: r.p[s.u], start: AKKU[s.akku].u + 5 }];
+      return (o.regler === '2' ? ['Laderegler links', 'Laderegler rechts'] : ['Laderegler']).map((name, i) => ({
+        id: 'pv' + (i + 1),
+        name,
+        v: r.v,
+        a: r.a,
+        hart: r.hart,
+        p: r.p[s.u],
+        start: AKKU[s.akku].u + 5,
+      }));
     }
     return [];
   };
@@ -71,7 +82,16 @@ export const VSTROM = (() => {
         1.2,
         1.9,
         {
-          def: { produkt: 'm440', anz: '2', ort: 'boden', winkel: 'winter', schalt: 'auto', neig: 60, hoch: 0 },
+          def: {
+            produkt: 'm440',
+            anz: '2',
+            ort: 'boden',
+            winkel: 'winter',
+            schalt: 'auto',
+            traeger: 'holz',
+            neig: 60,
+            hoch: 0,
+          },
           lim: { w: [0.4, 16], d: [0.1, 12], h: [0.1, 9] },
           wahl: [
             wahl(
@@ -84,6 +104,10 @@ export const VSTROM = (() => {
               ['jahr', '35°', 'am meisten übers Jahr'],
               ['winter', '60°', 'am meisten im Winter, Schnee rutscht ab'],
               ['wand', '80°', 'fast senkrecht, als Sichtschutz'],
+            ]),
+            wahl('traeger', 'Gestell', [
+              ['holz', 'Holz', 'selbst gebaut aus Kanthölzern, kostet ein Drittel'],
+              ['stahl', 'Stahl', 'verzinkt, zum Verstellen, kommt fertig'],
             ]),
             wahl('schalt', 'Verkabelt', [
               ['auto', 'passend', 'wie es zum Gerät am besten passt'],
@@ -100,6 +124,7 @@ export const VSTROM = (() => {
               for (const [k, L] of [
                 ['anz', ['1', '2', '3', '4', '6', '8']],
                 ['winkel', Object.keys(WINKEL)],
+                ['traeger', ['stahl', 'holz']],
               ])
                 if (L.includes(o[k])) r[k] = o[k];
               if (r.ort === 'boden') {
@@ -204,31 +229,40 @@ export const VSTROM = (() => {
         'vs-zentrale',
         'Stromzentrale',
         'speicher',
-        'Fest eingebaut und Schritt für Schritt zu sehen: Schalter, Laderegler, Sicherung, Akku, Wechselrichter, Verteiler. Gehört in ein Gebäude.',
+        'Fest eingebaut und Schritt für Schritt zu sehen: Schalter, Laderegler, Sicherung, Akku, Wechselrichter, Verteiler. Im trockenen Raum an die Wand, draußen im eigenen Schrank.',
         1.3,
-        0.6,
+        0.5,
         2,
         {
-          def: { sys: '48' },
+          def: { sys: '48', regler: '1' },
+          lim: { w: [1.3, 1.42], d: [0.5, 0.56], h: [2, 2.08] },
           wahl: [
             wahl('sys', 'Größe', [
               ['12', '12 V · 1,3 kWh', 'Licht, Laden, Pumpe'],
               ['48', '48 V · 4,8 kWh', 'dazu Kühlschrank und Maschinen'],
               ['48x2', '48 V · 9,6 kWh', 'auch zwei trübe Tage'],
             ]),
+            wahl('regler', 'Laderegler', [
+              ['1', 'einer', 'für ein Feld Module'],
+              ['2', 'zwei', 'für zwei Felder, die verschieden zur Sonne stehen'],
+            ]),
           ],
           vs: {
             ok: (o, r) => {
               r.sys = SYS[o.sys] ? o.sys : '48';
+              r.regler = o.regler === '2' ? '2' : '1';
+              // outside a room it stands in a cupboard of its own (vs/vs_strom_platz.js decides)
+              r.schrank = o.schrank === true;
+              [r.w, r.d, r.h] = r.schrank ? [1.42, 0.56, 2.08] : [1.3, 0.5, 2];
             },
             anschl: o => [
-              {
-                id: 'pv',
+              ...(o.regler === '2' ? [0.42, 0.205] : [0.42]).map((x, i) => ({
+                id: i ? 'pv2' : 'pv',
                 netz: 'pv',
-                p: [0.42, -0.1, 1.98],
+                p: [x, o.schrank ? -0.2 : -0.13, 1.93],
                 ein: true,
                 max: REGLER[SYS[o.sys].regler].p[SYS[o.sys].u],
-              },
+              })),
               { id: 'wind', netz: SYS[o.sys].u === 12 ? 'dc12' : 'dc48', p: [0.6, -0.1, 0.9], ein: true, max: 400 },
               { id: 'ac', netz: 'ac230', p: [-0.55, -0.09, 0.09], ein: false, max: WR[SYS[o.sys].wr].ac },
               { id: 'dc', netz: SYS[o.sys].u === 12 ? 'dc12' : 'dc48', p: [-0.1, -0.1, 0.83], ein: false, max: 600 },
@@ -241,7 +275,7 @@ export const VSTROM = (() => {
                 kwh: (a.wh * s.n) / 1000,
                 dod: a.nutz,
                 eta: w.wg * 0.96,
-                pv: REGLER[s.regler].p[s.u],
+                pv: REGLER[s.regler].p[s.u] * (o.regler === '2' ? 2 : 1),
                 ac: w.ac,
                 spitze: w.spitze,
                 tragbar: false,
@@ -384,8 +418,10 @@ export const VSTROM = (() => {
         q = BAU[o.ort === 'dach' ? 'dach' : o.ort === 'wand' ? 'wand' : 'gestell'](K, o, M);
       K.phase(1);
       if (o.ort === 'boden') {
-        stueck(K, 'Bodenständer für ein Modul, verzinkt, verstellbar', n);
-        stueck(K, 'Gehwegplatten 40 × 40 als Ballast', 2 * Math.max(2, Math.round(q.b / 1.7) + 1));
+        const b = Math.max(2, Math.round(q.b / 1.7) + 1);
+        if (o.traeger === 'holz') stueck(K, 'Kanthölzer, Latten, Schlossschrauben für einen Bock', b);
+        else stueck(K, 'Bodenständer für ein Modul, verzinkt, verstellbar', n);
+        stueck(K, 'Gehwegplatten 40 × 40 als Ballast', (o.traeger === 'holz' ? 3 : 2) * b);
       } else stueck(K, (o.ort === 'dach' ? 'Dachhaken' : 'Wandkonsole') + ', Schienen und Klemmen je Modul', n, 'Satz');
       K.phase(2);
       stueck(K, M.name, n);
@@ -413,9 +449,15 @@ export const VSTROM = (() => {
       const s = SYS[o.sys],
         q = BAU.zentrale(K, o);
       K.phase(1);
-      stueck(K, 'Tafel aus Dreischichtplatte mit zwei Pfosten');
+      if (o.schrank) {
+        stueck(K, 'Wetterschrank aus Lärche mit Blechdach, belüftet');
+        stueck(K, 'Gehwegplatten unter dem Schrank', 4);
+        stueck(K, 'Dämmung und kleine Heizmatte fürs Akkufach', 1, 'Satz');
+      }
+      stueck(K, o.schrank ? 'Tafel aus Faserzement, im Schrank' : 'Tafel aus Faserzement mit zwei Pfosten');
       K.phase(2);
-      stueck(K, REGLER[s.regler].name);
+      stueck(K, REGLER[s.regler].name, o.regler === '2' ? 2 : 1);
+      if (o.regler === '2') stueck(K, 'Modulschalter und Sicherung für das zweite Feld', 1, 'Satz');
       stueck(K, AKKU[s.akku].name, s.n);
       stueck(K, WR[s.wr].name);
       stueck(K, 'Modulschalter, Hauptsicherungen, Sammelschienen', 1, 'Satz');
@@ -535,6 +577,7 @@ export const VSTROM = (() => {
         wp: 0,
         frost: false,
         im: false,
+        fach: false,
       };
       const kap = new Map(); // watts an input takes, shared by the fields on it
       for (const k of G) {
@@ -554,7 +597,16 @@ export const VSTROM = (() => {
             }
           }
           const L = EXT.licht && !k.heute && !k.gedacht ? EXT.licht(N, k) : null;
-          i.mod.push({ wp: w.wp, neig: w.neig ?? 35, az: k.suedAz ?? 180, schatten: w.schatten ?? 0, L, max, ein });
+          i.mod.push({
+            id: k.id,
+            wp: w.wp,
+            neig: w.neig ?? 35,
+            az: k.suedAz ?? 180,
+            schatten: w.schatten ?? 0,
+            L,
+            max,
+            ein,
+          });
         }
         if (w.wind) i.wind.push(w.wind);
         if (w.wasser) i.wasser += w.wasser;
@@ -564,7 +616,8 @@ export const VSTROM = (() => {
           i.leer = Math.max(i.leer, w.leer ?? 5); // W the inverter takes while something runs (of several one is on)
           i.ruhe += w.ruhe ?? 1.5; // … and the electronics alone
           if (!w.heizt && (!w.laden || w.laden[0] >= 0)) i.frost = true;
-          if (k.im || k.heute) i.im = true;
+          if (k.o && k.o.schrank) i.fach = true;
+          else if (k.im || k.heute) i.im = true;
         }
         if (w.pv) i.pvMax += w.pv;
         if (w.ac) i.ac += w.ac;
@@ -579,12 +632,15 @@ export const VSTROM = (() => {
   // one hour: x.lasten [{ ort: node id, e: need, wh }], x.extra [{ ort, wh, name }] from the other trades
   function rechne(Z, W, x) {
     const R = { ernte: 0, moeglich: 0, bedarf: 0, gedeckt: 0, akku: 0, kalt: false };
+    if (EXT.je) R.je = [];
     for (const i of Z.I) {
+      const mod = R.je ? {} : null;
       let e = 0;
       const je = new Map();
       for (const m of i.mod) {
         const o = m.L ? { schatten: 1 - m.L.l[W.m][W.h], himmel: m.L.himmel[W.m] } : { schatten: m.schatten },
           w = Math.min((VSWETTER.flaeche(W, m.neig, m.az, o) / 1000) * m.wp * PV, m.max);
+        if (mod) mod[m.id] = w;
         if (m.ein) je.set(m.ein, (je.get(m.ein) || 0) + w);
         else e += w;
       }
@@ -597,11 +653,14 @@ export const VSTROM = (() => {
       for (const l of x.lasten) if (i.ids.has(l.ort)) b += l.wh;
       for (const l of x.extra) if (i.ids.has(l.ort)) b += l.wh;
       b = b / 1000;
-      const still = i.kwh ? (b > 0 ? i.leer : i.ruhe) / 1000 : 0;
+      const tm = (x.monat && x.monat.T) ?? W.T,
+        // (outside in its cupboard: 1.2 W a degree through 4 cm of insulation round the battery – assumption)
+        mat = i.fach && i.voll > 0.05 * i.kwh ? 1.2 * Math.max(0, 3 - Math.min(tm, W.T + 3)) : 0,
+        still = i.kwh ? ((b > 0 ? i.leer : i.ruhe) + mat) / 1000 : 0;
       R.moeglich += e;
       // a lithium battery must not be charged under 0 °C. In a building nobody heats it is about as cold as the day outside, with somebody there warm
-      const T = i.im ? (x.da ? 12 : ((x.monat && x.monat.T) ?? W.T) + 2) : W.T,
-        kalt = i.frost && i.kwh > 0 && T < 0;
+      const T = i.im ? (x.da ? 12 : tm + 2) : W.T,
+        kalt = i.frost && !i.fach && i.kwh > 0 && T < 0;
       if (kalt) R.kalt = true;
       // straight from the module what fits, the rest through the store
       const direkt = Math.min(e, b),
@@ -619,6 +678,20 @@ export const VSTROM = (() => {
         (R.fehlt = R.fehlt || []).push({ orte: [...new Set(orte.map(l => l.ort))], kwh: offen });
       }
       R.akku += i.voll;
+      if (R.je)
+        R.je.push({
+          ids: i.ids,
+          kwh: i.kwh,
+          wp: i.wp,
+          voll: i.kwh ? i.voll / i.kwh : 0,
+          da: e * 1000, // W the sun would give
+          nimmt: (direkt + Math.max(0, lade)) * 1000, // … of them taken
+          braucht: b * 1000,
+          gibt: (direkt + hol) * 1000,
+          laedt: Math.max(0, lade) * 1000 - (hol / i.eta + still) * 1000, // into the battery (+), out of it (−)
+          kalt,
+          mod,
+        });
     }
     // loads no island reaches
     for (const l of x.lasten.concat(x.extra)) if (!Z.I.some(i => i.ids.has(l.ort))) R.bedarf += l.wh / 1000;
@@ -664,7 +737,9 @@ export const VSTROM = (() => {
     return { u, i: w / u, w };
   }
   function quer(N, netz, von, nach, laenge) {
-    const f = fluss(N, { netz, von, nach }),
+    // (as it will be once the line lies there: how modules are joined depends on what they hang on)
+    const kante = { id: 0, netz, von, nach },
+      f = fluss(Object.assign({}, N, { kanten: N.kanten.concat(kante) }), kante),
       L = { pv: [4, 6, 10], dc12: [6, 10, 16, 25, 35], dc48: [16, 25, 35, 50], ac230: [1.5, 2.5, 4, 6, 10] }[netz];
     if (!L) return null;
     const best =
@@ -673,6 +748,22 @@ export const VSTROM = (() => {
     return netz === 'ac230' ? Math.max(2.5, best) : best; // (in the ground not under 2.5: it lies there for forty years)
   }
   // ---------------------------------------------------------------- the check ----------------------------------------------------------------
+  // does somebody sleep in that building: the bungalow, a planned house with a bed in it
+  function schlafen(N, id) {
+    const h = N.knoten.get(id);
+    if (!h || !h.haus) return false;
+    if (h.wohnen && h.key) return true;
+    const drin = (P, x, y) => {
+      let r = false;
+      for (let i = 0, j = P.length - 1; i < P.length; j = i++)
+        if (P[i][1] > y !== P[j][1] > y && x < ((P[j][0] - P[i][0]) * (y - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0])
+          r = !r;
+      return r;
+    };
+    return (N.items || []).some(
+      it => /bett|matratze/i.test(it.typ) && (h.teile || [h.foot]).some(P => drin(P, it.x, it.y))
+    );
+  }
   function pruefe(N) {
     const out = [],
       add = (lv, wo, text, warum) => out.push({ lv, wo, text, warum }),
@@ -706,21 +797,29 @@ export const VSTROM = (() => {
             'Module mit Schienen wiegen rund 13 kg je Quadratmeter, dazu drückt der Schnee. Vorher die Sparren ansehen: trocken, gerade, kein Durchhang.'
           );
       }
-      if (w.kwh && !k.im)
+      const eigen = !!(k.o && k.o.schrank); // it stands in its own cupboard
+      if (w.kwh && !k.im && !eigen)
         add(
           2,
           k.id,
           `${k.name} steht im Freien.`,
           'Regen und Frost zerstören Akku und Wechselrichter. Sie gehören in ein trockenes Gebäude, am besten in eines, das nicht durchfriert.'
         );
-      else if (w.kwh && !w.heizt && !(k.im && N.knoten.get(k.im) && N.knoten.get(k.im).wohnen))
+      else if (w.kwh && !w.heizt && !eigen && !(N.knoten.get(k.im) || {}).wohnen)
         add(
           1,
           k.id,
           `${k.name}: lädt unter 0 °C nicht.`,
           'Lithium-Akkus nehmen im Frost keinen Strom an, das Gerät sperrt von selbst. Ein gedämmter Kasten oder ein Platz im beheizten Haus hilft; Strom abgeben geht bis etwa −10 °C.'
         );
-      if (k.typ === 'vs-zentrale' && k.im)
+      if (w.fest && k.im && !eigen && schlafen(N, k.im))
+        add(
+          1,
+          k.id,
+          `${k.name}: steht dort, wo jemand schläft.`,
+          'Fachleute stellen große Akkus nicht neben Schlafplätze und nicht in den Fluchtweg (Fachregeln der Deutschen Gesellschaft für Sonnenenergie). Besser sind ein Nebenraum oder ein belüfteter Schrank außen am Haus.'
+        );
+      if (k.typ === 'vs-zentrale' && (k.im || eigen))
         add(
           1,
           k.id,
@@ -914,6 +1013,106 @@ export const VSTROM = (() => {
       };
     return null;
   }
-  return { EXT, WINKEL, SYS, typen, klein, start, rechne, pruefe, quer, schaltung, eingaenge, fluss, messen, windWatt };
+  // ---------------------------------------------------------------- where a meter is held ----------------------------------------------------------------
+  function punkte(typ, o) {
+    if (typ === 'vs-zentrale') {
+      // (built through a mirror, moved back a little: vs_strom_bau.js zentrale)
+      const dy = o.schrank ? -0.1 : -0.035,
+        X = x => -x,
+        y = -0.11 + dy;
+      return [
+        ...(o.regler === '2' ? [-0.42, -0.205] : [-0.42]).map((x, i) => ({
+          id: i ? 'module2' : 'module',
+          name: i ? 'Kabel vom zweiten Feld' : 'Kabel von den Modulen',
+          art: 'V=',
+          p: [X(x - 0.012), y + 0.016, 1.69],
+          q: [X(x + 0.012), y + 0.016, 1.69],
+        })),
+        {
+          id: 'sicherung',
+          name: 'Hauptsicherung',
+          art: 'V=',
+          p: [X(-0.17), y + 0.046, 1.155],
+          q: [X(-0.17), y + 0.046, 1.035],
+        },
+        {
+          id: 'schiene',
+          name: 'Sammelschiene',
+          art: 'V=',
+          p: [X(-0.05), y + 0.03, 0.93],
+          q: [X(-0.05), y + 0.03, 0.83],
+        },
+        { id: 'strom', name: 'Kabel zum Akku', art: 'A', p: [X(-0.33), y + 0.012, 0.74], q: null },
+        { id: 'dose', name: 'Steckdose', art: 'V~', p: [X(0.3805), y + 0.014, 1.17], q: [X(0.3995), y + 0.014, 1.17] },
+      ];
+    }
+    if (typ === 'vs-station') {
+      const S = STATION[o.produkt],
+        [w, d, h] = S.mass,
+        z = 0.1 + h * 0.4,
+        x = w * 0.06 + Math.min(0.062, (w * 0.4) / (o.produkt === 's1' ? 2 : 4)),
+        f = d / 2 + 0.004;
+      return [
+        {
+          id: 'schiene',
+          name: '12-Volt-Buchse',
+          art: 'V=',
+          p: [-w * 0.36, f, z - 0.025],
+          q: [-w * 0.36 + 0.013, f, z - 0.025],
+        },
+        { id: 'dose', name: 'Steckdose', art: 'V~', p: [x - 0.0095, f, z], q: [x + 0.0095, f, z] },
+      ];
+    }
+    if (typ === 'vs-modul' && o.ort === 'boden') {
+      const a = feldMass(o).anschl;
+      return [
+        { id: 'module', name: 'Stecker der Module', art: 'V=', p: [a[0], a[1], a[2]], q: [a[0] - 0.05, a[1], a[2]] },
+      ];
+    }
+    if (typ === 'vs-falt')
+      return [{ id: 'module', name: 'Stecker des Faltmoduls', art: 'V=', p: [1.4, -0.5, 0.04], q: [1.36, -0.5, 0.04] }];
+    if (typ === 'vs-dose')
+      return [{ id: 'dose', name: 'Steckdose im Garten', art: 'V~', p: [-0.0095, 0.1, 0.6], q: [0.0095, 0.1, 0.6] }];
+    if (typ === 'vs-licht')
+      return [{ id: 'licht', name: 'Gartenlicht', art: 'V=', p: [0.02, -0.09, 0.05], q: [-0.01, -0.09, 0.05] }];
+    if (typ === 'vs-wind')
+      return [{ id: 'quelle', name: 'Kabel vom Windrad', art: 'V=', p: [0.05, 0.05, 0.9], q: [0.02, 0.05, 0.9] }];
+    return [];
+  }
+  // its own display, in its frame: { p: the middle, b, h }
+  function anzeige(typ, o) {
+    if (typ === 'vs-zentrale') {
+      const gross = o.sys !== '12';
+      return {
+        p: [-0.03, -0.11 + (o.schrank ? -0.1 : -0.035) + (gross ? 0.1435 : 0.1035), gross ? 1.68 : 1.6],
+        b: gross ? 0.2 : 0.11,
+        h: gross ? 0.13 : 0.075,
+      };
+    }
+    if (typ === 'vs-station') {
+      const [w, d, h] = STATION[o.produkt].mass,
+        dh = Math.min(0.075, h * 0.24);
+      return { p: [0, d / 2 + 0.0052, 0.1 + h * 0.8], b: w * 0.33, h: dh * 0.94 };
+    }
+    return null;
+  }
+  return {
+    EXT,
+    WINKEL,
+    SYS,
+    typen,
+    klein,
+    start,
+    rechne,
+    pruefe,
+    quer,
+    schaltung,
+    eingaenge,
+    fluss,
+    messen,
+    windWatt,
+    punkte,
+    anzeige,
+  };
 })();
 if (typeof window !== 'undefined') window.VSTROM = VSTROM;
