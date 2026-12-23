@@ -7,6 +7,7 @@
 // Costs only while it is shown; one mesh per material of the skin, one per kind of timber (their colours are uniforms of one program). Nothing of
 // the building itself is touched: its meshes rest (visible false) and are back as they were with weg().
 import * as THREE from 'three';
+import { cam } from '../core/head.js';
 import { plain } from '../core/assets.js';
 import { DOORS } from '../core/geo.js';
 import { warmUp } from '../render/render.js';
@@ -23,7 +24,8 @@ export const GGLAST3D = (() => {
   const eis = () =>
     mat('eis', { color: 0xdcebf6, roughness: 0.12, transparent: true, opacity: 0.74, depthWrite: false });
   const S = { builds: 0, ms: 0, msBild: 0, punkte: 0, netze: 0 };
-  const GOLD = 0xffa52c; // what is new glows
+  const GOLD = 0xffa52c, // what is new glows
+    NAH = 2.6; // m before the eye that stay clear of flying leaves and snow
   const V3 = THREE.Vector3;
   function topf() {
     return { P: [], N: [], U: [], D: [], h: [], f: [] };
@@ -309,7 +311,16 @@ export const GGLAST3D = (() => {
         OBEN.push({ a0: -k.hu, a1: k.hu, b0: -k.hv, b1: k.hv, auf });
       });
     else if (R.last.hoch > 0.01) {
-      const D = B.parts.filter(p => p.bt === 'Deckung' && p.t === 'prism');
+      // (a room at a gable has its roof from panes and bars: there the snow lies on the rafters' faces)
+      const giebel = B.facts.anbau && B.facts.anbau.form === 'giebel',
+        D = giebel
+          ? R.form.flaechen.map(f => ({
+              a0: f.a0 - 0.05,
+              a1: f.a1 + 0.05,
+              bg: f.bg,
+              poly: [0, 0, ...[f.oben[1], f.oben[0]].map(q => [q[0], q[1] + 0.035])],
+            }))
+          : B.parts.filter(p => p.bt === 'Deckung' && p.t === 'prism');
       for (const p of D) {
         const Q = p.poly,
           [b0, b1] = [Q[3][0], Q[2][0]],
@@ -332,8 +343,11 @@ export const GGLAST3D = (() => {
         eisig(p, u < v ? b0 : b1, Math.min(u, v));
       }
       // snow on the rain barrel and on the step before the door too
-      const fass = B.parts.filter(p => p.bt === 'Regentonne' && p.t === 'pipe').sort((a, b) => b.c[2] - a.c[2])[0];
-      if (fass) leg(R0.haube(fass.c[0], fass.c[1], fass.c[2] + fass.len / 2, fass.r), '', { st: true, f: 0.34 });
+      const FASS = B.parts
+        .filter(p => p.bt === 'Regentonne' && p.t === 'pipe' && p.r > 0.2)
+        .sort((x, y) => y.c[2] - x.c[2])
+        .filter((p, i, L) => L.findIndex(q => Math.hypot(q.c[0] - p.c[0], q.c[1] - p.c[1]) < 0.1) === i);
+      for (const p of FASS) leg(R0.haube(p.c[0], p.c[1], p.c[2] + p.len / 2, p.r), '', { st: true, f: 0.34 });
       for (const p of B.parts.filter(q => q.bt === 'Trittstufe' && q.t === 'box').slice(0, 3)) {
         const [a0, a1, b0, b1, , z] = p.a;
         leg(R0.decke({ a0, a1, b0, b1, zo: () => z, q: 0.1, r: 0.09, k: a0 }), '', { st: true, f: 0.24 });
@@ -400,7 +414,8 @@ export const GGLAST3D = (() => {
       achse = new V3(0, 1, 0).cross(new V3(dW[0], 0, dW[1])),
       E0 = new V3(dW[0] * W.kante, z0, dW[1] * W.kante),
       Qk = new THREE.Quaternion(),
-      C = new THREE.Color();
+      C = new THREE.Color(),
+      AUGE = new V3();
     let holzWar = null,
       zuletzt = '';
     function setze(X, s, sw, sx, sz, t, fl, hoch) {
@@ -519,8 +534,11 @@ export const GGLAST3D = (() => {
         }
       geht = jetzt;
       if (SACK) SACK.takt(v, t, !!st.sturm);
-      LAUB.takt(v, t, !!st.sturm);
-      if (STAUB) STAUB.takt(st.sturm ? st.ts || 0 : -1, t);
+      // (nothing flies right before the eye: it would be as large as a door)
+      AUGE.copy(cam.position);
+      group.worldToLocal(AUGE);
+      LAUB.takt(v, t, !!st.sturm, AUGE);
+      if (STAUB) STAUB.takt(st.sturm ? st.ts || 0 : -1, t, AUGE);
       if (PLANE) PLANE.takt(v, t);
       S.msBild = +(performance.now() - t1).toFixed(2);
     }
@@ -719,17 +737,17 @@ export const GGLAST3D = (() => {
           h: Z(i, 8) - 0.35,
         };
       });
-    function takt(ts, t) {
+    function takt(ts, t, auge) {
       mesh.visible = ts > 0.3 && ts < 4.4;
       if (!mesh.visible) return;
       F.forEach((f, i) => {
         const u = ts - f.ab,
-          da = u > 0 && u < 1.6,
-          r = da ? f.r * (1 - u / 1.7) : 0,
           l = f.v * u * (0.6 + 0.5 * u),
           x = f.p[0] + d[0] * l + 0.15 * Math.sin(t * 6 + i),
           y = f.p[1] + 0.9 * f.h * u + 0.12 * Math.sin(t * 8 + 2 * i),
           z = f.p[2] - d[1] * l + 0.15 * Math.cos(t * 5 + i),
+          da = u > 0 && u < 1.6 && Math.hypot(x - auge.x, y - auge.y, z - auge.z) > NAH,
+          r = da ? f.r * (1 - u / 1.7) : 0,
           w = t * 9 + i;
         for (let k = 0; k < 3; k++) {
           const g = w + (k * 2 * Math.PI) / 3,
@@ -765,7 +783,7 @@ export const GGLAST3D = (() => {
       q = [-w[1], w[0]];
     let s = 0,
       ta = 0;
-    function takt(v, t, sturm) {
+    function takt(v, t, sturm, auge) {
       mesh.visible = sturm && v > 0.12;
       const dt = Math.min(0.1, Math.max(0, t - ta));
       ta = t;
@@ -778,12 +796,12 @@ export const GGLAST3D = (() => {
           h = 0.15 + 2.9 * Z(i, 4) ** 1.6 + 0.35 * Math.sin(t * 3.3 + i * 1.7),
           x = w[0] * a + q[0] * c,
           z = w[1] * a + q[1] * c,
-          r = 0.016 + 0.02 * Z(i, 5),
+          y = Math.max(0.06, h),
+          r = Math.hypot(x - auge.x, y - auge.y, z - auge.z) > NAH ? 0.016 + 0.02 * Z(i, 5) : 0,
           al = t * (5 + 7 * Z(i, 6)) + i,
           ca = Math.cos(al) * r,
           sa = Math.sin(al) * r,
           l = r * 1.6,
-          y = Math.max(0.06, h),
           E = [
             [-l * w[0] - ca * q[0], sa, -l * w[1] - ca * q[1]],
             [l * w[0] - ca * q[0], sa, l * w[1] - ca * q[1]],
