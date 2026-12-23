@@ -1,5 +1,7 @@
 # Erleben: ein Tag im Garten (natur-erleben)
 
+> „Rundgang“ steht seit V27 unter „Werkzeuge“ als **Zeitraffer: Ein Tag** ([v26-praxis.md](v26-praxis.md)).
+
 Falko, 23.12.2026: „… für ein absolut großartiges Erlebnis aus allen erdenklichen Perspektiven … der aber insgesamt immer noch stimmig, harmonisch und funktional ist.“
 Auftrag des Leads (V25, Abschnitt `erleben`): vom Tor bis in die Nacht durchgehen, was herausreißt beheben; der Wechsel zwischen Planen und Gehen soll sich anfühlen wie Hineingehen; der
 fertige Garten verdient einen Moment, in dem er sich zeigt.
