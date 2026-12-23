@@ -131,5 +131,7 @@ Unit: `viz3/test/unit/natur_last.test.mjs` (23). Browser: `viz3/test/natur_last.
   `S.wet`, `S.frostC`). Abhilfe: nur beim Abnehmen auf 0 setzen, etwa `if (S.snowC < 0.005 && !S.snowWant) S.snowC = 0`. Der Härtetest umgeht das, indem
   er `WETTER.S.snowC` im Takt des Dachs mitführt.
 - Der Schneesturm ist ein eigenes Wetter zum Ausprobieren (`WETTER.data.PRESETS.haertetest`), es steht nur während des Films dort.
+- Der Film hängt an diesen Stellen anderer Module, alle abgesichert (fehlen sie, fehlt nur ihr Teil): `WETTER.preset`, `.snap`, `.S.snowC`, `.fall.S.gustK`,
+  `.data.PRESETS` (Chat `stimmung`), `GGFREI.ergebnis`, `.schliesse`, `GGSONNE.zeige`, `GGANSICHT.geh`, `GGAUFBAU.ende`, `GGSCHAU.ende`.
 - Der Wintergarten am Giebel hat eine feste Firstpfette 8 × 16 (`gb_wg.js`, `PFETTE`): ab etwa 4 × 4 m reicht sie für den Schnee nicht.
 - **Vorschlag:** Firstbalken und Kopfbänder quer gleich in den Katalog (`gb_bau.js`), dann hält jeder neue Bau dem Schnee stand, bevor jemand testet.
