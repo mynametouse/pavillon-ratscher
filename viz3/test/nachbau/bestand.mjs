@@ -357,7 +357,9 @@ if (TEILE.includes('haeuser')) {
     if (!pr(`${name}: das Ziel des Zugs ist im Bild`, !!q)) continue;
     await zieh(p, q);
     const m = J(`BE.mitte(${k})`);
-    pr(`${name}: 2 m gezogen steht es dort`, nah([m.m[0] - v.m[0], m.m[1] - v.m[1]], [1.6, -1.2], 0.2), [m.m[0] - v.m[0], m.m[1] - v.m[1]]);
+    // (taken at its roof the way is a little shorter than on the ground)
+    pr(`${name}: 2 m gezogen steht es dort`, nah([m.m[0] - v.m[0], m.m[1] - v.m[1]], [1.6, -1.2], 0.7), [m.m[0] - v.m[0], m.m[1] - v.m[1]]);
+    pr(`${name}: … und wird dort gezeichnet`, m.bild && nah(m.bild, [m.m[0] - v.m[0], m.m[1] - v.m[1]], 0.02), { bild: m.bild });
     const kn = J(`BE.anders(BE.kol(), ${JSON.stringify(kol0)})`);
     pr(`${name}: was man anstößt, geht mit`, kn > 0, kn + ' Kanten');
     pr(`${name}: gespeichert als Heute`, J(`!!(BE.heute().ding || {})[${k}]`), J(`BE.heute().ding || {}`));

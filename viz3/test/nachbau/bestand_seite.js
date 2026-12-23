@@ -101,10 +101,24 @@ window.BE = (() => {
     heute = () => SITEPLAN.siteState().heute || {},
     sel = () => (GG.sel ? { art: GG.sel.art, id: GG.sel.id } : null),
     eig = () => ((document.querySelector('#ggeig') || {}).textContent || '').replace(/\s+/g, ' ').trim();
-  // the middle and the direction of what a neighbour's thing draws
+  // the middle, the height and the box of a neighbour's building – and how far its corners are drawn away from where they were built (its place in the nets it
+  // shares: gbau/gb_fernhaus.js GBHAUS), once it was moved
   function mitte(id) {
-    const H = HEUTE.get(id), b = new THREE.Box3().setFromObject(H.root), c = b.getCenter(new THREE.Vector3());
-    return { m: [c.x, -c.z], h: b.max.y, b: [b.min.x, b.max.x, -b.max.z, -b.min.z] };
+    const H = HEUTE.get(id), R = GBBEST.rechtecke('h:' + id);
+    if (!H || !R.length) return null;
+    const P = R.flatMap(r => GEOH.rectCorners(r)), xs = P.map(p => p[0]), ys = P.map(p => p[1]), b = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)],
+      q = { m: [R[0].c[0], R[0].c[1]], az: R[0].az, h: H.h || 3, b }, L = (window.GBHAUS && GBHAUS.stuecke && GBHAUS.stuecke(id)) || [];
+    let n = 0, dx = 0, dy = 0;
+    for (const s of L) {
+      const A = s.me.geometry.attributes.position.array;
+      for (let i = 0; i < s.n * 3; i += 3) {
+        n++;
+        dx += A[s.v0 * 3 + i] - s.p[i];
+        dy -= A[s.v0 * 3 + i + 2] - s.p[i + 2];
+      }
+    }
+    if (n) q.bild = [dx / n, dy / n];
+    return q;
   }
   return { cv, ev, wie, pix, boden, wo, sicht, treffer, baum, kol, anders, welche, waende, netze, best, heute, sel, eig, mitte, hoch, rec };
 })();

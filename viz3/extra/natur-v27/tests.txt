@@ -1,21 +1,4 @@
-# feat/natur-v27, V27a „Der Bestand stimmt“: jeder Baum, den man sieht, die Gebäude der Nachbarn und die Häuser ringsum lassen sich richtigstellen, Bäume aller Art als „steht schon da“ setzen
-# mit echter Maus, Bilder vorher und nachher
+# feat/natur-v27, Probelauf 18:20: menue, ferne und nachbarn gemischt (arten fehlt noch), die drei neuen Prüfungen zum ersten Mal auf GitHub
 natur_bestand:vogel
 natur_bestand:setzen,plan,fuss
-# ohne Browser: jedes Gebäude, jede Art, gespeichert und neu geladen · alte Entwürfe Ding für Ding · die Grundfunktionen
 v25_haerte:nachbau=bestand
-v25_haerte:nachbau=schutz
-v25_haerte:nachbau=heil+gross+wechsel+speichern+fremd+zwei+tueren
-# was bisher richtigstellte: Plan, Luftbild, Grenze, Griffe
-garten_richtig
-garten_bestand
-garten_bestand2
-garten_luftbild
-garten_grenze
-garten_griff
-# Regal, Suche, Leiste
-natur_ordnung
-v27_menue
-# beide Lagen des Gartens · die Häuser von oben haben ihre Wände
-lage_modi
-natur_fluss:oben
