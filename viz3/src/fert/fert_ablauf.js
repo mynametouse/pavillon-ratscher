@@ -1,16 +1,19 @@
 // ===================== natur-fertigung 11: the chain from the strip to the parcel (FABLAUF, pure) =====================
-// Falko, 23.12.2026, 5:44: „… wie können Stirnholzbretter möglichst automatisiert hergestellt werden“. Sixteen steps, for each of them three or four ways – by
+// Falko, 23.12.2026, 5:44: „… wie können Stirnholzbretter möglichst automatisiert hergestellt werden“. Seventeen steps, for each of them three or four ways – by
 // hand, with a jig, with a machine, by itself – and what they cost: minutes of work, minutes of the machine, waiting, power, room, money. The answer to the
 // question is not „the router“ but where it jams: gluing, drying and oiling take days, sanding takes hands, the router is waiting most of the time.
+// V27c (Falko, 23.12.2026, 20:33): the router faces, cuts the groove, chamfers and bevels, and changes its tools itself. It does not cut the outline: the board is
+// sawn to length and width before (step „format“), lies in the corner of a fixed stop, its measures are typed in, and hands turn it over once.
 //   FABLAUF.SCHRITTE          the steps with their ways            FABLAUF.STUFEN  four ready ways through all of them
-//   FABLAUF.rechne(E)         E = { B, wege, stunden, satz, strom, magazin, zahlen } → { m, proTag, klemmt, schritte, gruppen, tage, kwh, dazu, … }
+//   FABLAUF.rechne(E)         E = { B, mass, wege, stunden, satz, strom, magazin, zahlen } → { m, proTag, klemmt, schritte, gruppen, tage, kwh, dazu, … }
 //   FABLAUF.stufe(id, E)      … for a ready stage       .lohnt(a, b)  from how many boards on b pays against a       .rat(E)  what would help most now
-//   FABLAUF.maschinen(wege)   what has to stand there: [{ typ, o, n }]
+//   FABLAUF.maschinen(wege)   what has to stand there: [{ typ, o, n }]        .allein(E)  the router alone against today's shop: price, minutes, boards
 // Every number of a way is ASSUMED for the usual board (50 × 30 × 3,5 cm, 20 strips) by one person with some practice; the router's minutes are not: they come
 // from its program (FBAHN). Prices and sizes of the machines: WSMASCH, FERTIGUNG. One's own numbers go over all of them (E.zahlen, 'schleifen.hand.m': 18).
 import { FBRETT } from './fert_brett.js';
 import { FBAHN } from './fert_bahn.js';
 import { FERTIGUNG } from './fert_typen.js';
+import { FZELLE } from './fert_mod_zelle.js';
 import { WSMASCH } from '../gbau/gb_mehr_werkstatt.js';
 export const FABLAUF = (() => {
   const { max, min, floor, ceil, round } = Math;
@@ -21,7 +24,7 @@ export const FABLAUF = (() => {
   //      there, neu: 'Versuch' | 'Zukunft' (nothing to buy ready-made for a small shop), f: what goes wrong
   const w = (k, art, n, x) =>
     Object.assign({ k, art, n, m: 0, a: 0, r: 0, w: 0, p: 0, kw: 0, mit: [], eur: [0, 0], vb: 0 }, x);
-  const CNC = (n, f) => w('cnc', 'maschine', n, { cnc: true, mit: [['fert-fraese', {}]], f });
+  const CNC = (n, f, r = 0) => w('cnc', 'maschine', n, { cnc: true, r, mit: [['fert-fraese', {}]], f });
   const plan = seite => [
     w('schlitten', 'hilfe', 'Oberfräse auf dem Schlitten', {
       m: 20,
@@ -49,14 +52,15 @@ export const FABLAUF = (() => {
       mit: [['ws-breitband', {}]],
       f: 'braucht 400 Volt und viel Druckluft',
     }),
-    CNC('Tisch-CNC' + (seite ? ', zweite Seite' : ''), 'Rohling muss satt aufliegen'),
+    // (once a day: switch on, open the air, the reference run, look at the tools)
+    CNC('Portalfräse, Planfräser' + (seite ? ', zweite Seite' : ''), 'Rohling muss satt aufliegen', seite ? 0 : 6),
   ];
   const SCHRITTE = [
     {
       id: 'zuschnitt',
       g: 'holz',
       name: 'Zuschnitt',
-      satz: 'Leisten sägen, 30 cm lang, 2,5 breit, 3,5 hoch',
+      satz: 'Leisten sägen, 31 cm lang, 2,5 breit, 3,8 hoch: rundum etwas mehr als das fertige Brett',
       je: 'leiste',
       wege: [
         w('schiene', 'hand', 'Handkreissäge an der Schiene', {
@@ -215,6 +219,50 @@ export const FABLAUF = (() => {
       ],
     },
     {
+      id: 'format',
+      g: 'fraes',
+      name: 'Auf Maß sägen',
+      satz: 'Länge, Breite, rechte Winkel: Die Fräse schneidet den Rand nicht, sie verlässt sich auf das Maß',
+      je: 'umfang',
+      // round corners are ground on a disc sander before the board goes on the router; broken ones (3 mm) are done while sanding
+      plus: B => (B.ecke > 3 ? 2.5 : 0),
+      wege: [
+        w('schiene', 'hand', 'Handkreissäge an der Schiene', {
+          m: 8,
+          a: 1.5,
+          kw: 1.4,
+          f: 'der rechte Winkel stimmt nur, wenn man ihn jedes Mal misst',
+        }),
+        w('schlitten', 'hilfe', 'Tischkreissäge mit Schiebeschlitten', {
+          m: 5,
+          a: 1.5,
+          r: 3,
+          kw: 2.2,
+          eur: [40, 120],
+          mit: [['ws-tischkreissaege', {}]],
+          f: 'ein Millimeter daneben, und die Fase wird an zwei Seiten breiter',
+        }),
+        w('format', 'maschine', 'Formatkreissäge mit Anschlag', {
+          m: 3,
+          a: 1,
+          r: 3,
+          kw: 3,
+          mit: [['ws-formatsaege', { schlitten: 1.6 }]],
+          f: 'braucht viel Platz und meist 400 Volt',
+        }),
+        w('doppel', 'auto', 'Doppelsäge, beide Seiten in einem Zug', {
+          m: 0.8,
+          a: 1,
+          r: 8,
+          kw: 5,
+          eur: [8000, 20000],
+          allein: true,
+          neu: 'Zukunft',
+          f: 'lohnt nur mit wenigen Größen',
+        }),
+      ],
+    },
+    {
       id: 'planen-o',
       g: 'fraes',
       name: 'Planen oben',
@@ -246,50 +294,52 @@ export const FABLAUF = (() => {
           vb: 0.2,
           f: 'man sieht nicht, was der Fräser macht',
         }),
-        CNC('Tisch-CNC, Hohlkehlfräser', 'nur mit gespanntem Brett'),
+        CNC('Portalfräse, Hohlkehlfräser', 'nur mit gespanntem Brett'),
       ],
     },
     {
       id: 'kante',
       g: 'fraes',
-      name: 'Kanten',
-      satz: 'Umriss, Ecken und die runde Kante',
+      name: 'Kante oben',
+      satz: 'anfasen oder runden, damit nichts ausbricht und niemand hängen bleibt',
       je: 'umfang',
       wege: [
-        w('hand', 'hand', 'Raspel, Feile, Schleifpapier', { m: 16, vb: 0.3, f: 'jede Ecke wird anders' }),
+        w('hand', 'hand', 'Feile und Schleifpapier', { m: 9, vb: 0.3, f: 'jede Ecke wird anders' }),
         w('kantenfraese', 'hilfe', 'Kantenfräse von Hand', {
-          m: 6,
-          a: 3,
+          m: 4,
+          a: 2,
           kw: 0.7,
           eur: [90, 220],
           vb: 0.2,
           f: 'Ausriss an der letzten Ecke',
         }),
         w('tisch', 'maschine', 'Frästisch', {
-          m: 4,
-          a: 3,
+          m: 3,
+          a: 2,
           kw: 1.8,
           eur: [250, 700],
           vb: 0.2,
           f: 'Ausriss an der letzten Ecke',
         }),
-        CNC('Tisch-CNC, Viertelstabfräser', 'Gleichlauf, sonst reißt die Ecke'),
+        CNC('Portalfräse, Fase oder Rundung', 'im Hirnholz reißt die Ecke, wenn der Fräser stumpf ist'),
       ],
     },
     {
       id: 'wenden',
       g: 'fraes',
       name: 'Einlegen und wenden',
-      satz: 'das Brett kommt zweimal auf die Maschine',
+      satz: 'das Brett liegt zweimal in derselben Ecke, erst die Oberseite, dann die Unterseite',
       je: 'stueck',
       wege: [
-        w('hand', 'hand', 'Von Hand, zweimal je Brett', { m: 2.6, f: 'die Fräse steht, bis jemand kommt' }),
-        w('zwei', 'hilfe', 'Zwei Plätze: wenden und einlegen in einem Gang', {
-          m: 1.6,
-          eur: [60, 150],
-          f: 'braucht feste Anschläge',
+        w('hand', 'hand', 'Ohne Anschlag, jedes Brett neu ausrichten', {
+          m: 5,
+          f: 'jedes Brett liegt ein wenig anders, die Kante wird ungleich',
         }),
-        w('arm', 'auto', 'Magazin und Greifarm, auch nachts', {
+        w('anschlag', 'hilfe', 'Fester Anschlag in der Ecke, Maße eintippen', {
+          m: 2.2,
+          f: 'ein Span in der Ecke, und das Brett liegt schief',
+        }),
+        w('arm', 'auto', 'Magazin und Greifarm, auch nach Feierabend', {
           m: 0.5,
           a: 1.1,
           r: 6,
@@ -299,7 +349,7 @@ export const FABLAUF = (() => {
             ['fert-magazin', {}],
             ['fert-arm', {}],
           ],
-          f: 'ein Span unter dem Brett, und es liegt schief',
+          f: 'die Fräse ist offen: Um sie und den Arm gehört ein Zaun',
         }),
       ],
     },
@@ -321,7 +371,7 @@ export const FABLAUF = (() => {
           mit: [['ws-tischkreissaege', {}]],
           f: 'gefährlich nah am Blatt',
         }),
-        CNC('Tisch-CNC, Fasenfräser', 'die Fase zeigt jeden Höhenfehler'),
+        CNC('Portalfräse, Fasenfräser in mehreren Runden', 'die Fase zeigt jeden Höhenfehler'),
       ],
     },
     {
@@ -551,9 +601,10 @@ export const FABLAUF = (() => {
     hobeln: 'beim Hobeln',
     leimen: 'beim Verleimen',
     trocknen: 'beim Trocknen',
+    format: 'beim Sägen auf Maß',
     'planen-o': 'beim Planen',
     rille: 'bei der Saftrille',
-    kante: 'bei den Kanten',
+    kante: 'bei der Kante',
     wenden: 'beim Einlegen',
     'planen-u': 'beim Planen',
     schweizer: 'bei der Schweizer Kante',
@@ -567,13 +618,13 @@ export const FABLAUF = (() => {
   const GRUPPEN = [
     { id: 'holz', name: 'Leisten sägen und hobeln', kurz: 'Sägen und Hobeln' },
     { id: 'leim', name: 'Verleimen und trocknen', kurz: 'Verleimen' },
-    { id: 'fraes', name: 'Planen, Rille, Kanten', kurz: 'Planen, Rille und Kanten' },
+    { id: 'fraes', name: 'Maß, Flächen, Kanten', kurz: 'Maß, Flächen und Kanten' },
     { id: 'schleif', name: 'Schleifen und wässern', kurz: 'Schleifen' },
     { id: 'oel', name: 'Ölen', kurz: 'Ölen' },
     { id: 'ende', name: 'Gravur und Verpacken', kurz: 'Gravur und Verpacken' },
   ];
   const NACH = new Map(SCHRITTE.map(s => [s.id, s]));
-  const FRAES = SCHRITTE.filter(s => s.g === 'fraes' && s.id !== 'wenden').map(s => s.id);
+  const FRAES = SCHRITTE.filter(s => s.wege.some(q => q.cnc)).map(s => s.id); // what the router's one program does
   const mitCnc = { 'planen-o': 'cnc', rille: 'cnc', kante: 'cnc', 'planen-u': 'cnc', schweizer: 'cnc' };
   const STUFEN = [
     {
@@ -585,6 +636,7 @@ export const FABLAUF = (() => {
         hobeln: 'hobel',
         leimen: 'drei',
         trocknen: 'bank',
+        format: 'schlitten',
         'planen-o': 'trommel',
         rille: 'schablone',
         kante: 'kantenfraese',
@@ -602,13 +654,14 @@ export const FABLAUF = (() => {
     {
       id: 'halb',
       name: 'Halb automatisch',
-      satz: 'Die Fräse macht Flächen, Rille und Kanten. Du legst ein und wendest in einem Gang.',
+      satz: 'Die Fräse macht Flächen, Rille und Kanten und wechselt ihre Werkzeuge selbst. Du sägst auf Maß, legst ein und wendest einmal.',
       wege: Object.assign({}, mitCnc, {
         zuschnitt: 'stopp',
         hobeln: 'hobel',
         leimen: 'neun',
         trocknen: 'regal',
-        wenden: 'zwei',
+        format: 'schlitten',
+        wenden: 'anschlag',
         schleifen: 'zwei',
         waessern: 'spruehen',
         oelen: 'regal',
@@ -620,12 +673,13 @@ export const FABLAUF = (() => {
     {
       id: 'zelle',
       name: 'Zelle',
-      satz: 'Magazin und Greifarm bedienen die Fräse, auch nachts. Tauchbad und Trockenwagen statt Lappen.',
+      satz: 'Magazin und Greifarm bedienen die Fräse, auch nach Feierabend. Tauchbad und Trockenwagen statt Lappen.',
       wege: Object.assign({}, mitCnc, {
         zuschnitt: 'stopp',
         hobeln: 'hobel',
         leimen: 'presse',
         trocknen: 'wagen',
+        format: 'schlitten',
         wenden: 'arm',
         schleifen: 'zwei',
         waessern: 'spruehen',
@@ -645,6 +699,7 @@ export const FABLAUF = (() => {
         hobeln: 'vier',
         leimen: 'warm',
         trocknen: 'kammer',
+        format: 'doppel',
         wenden: 'arm',
         schleifen: 'arm',
         waessern: 'nebel',
@@ -656,15 +711,16 @@ export const FABLAUF = (() => {
     },
   ];
   // ---------------------------------------------------------------- the reckoning ----------------------------------------------------------------
-  const VOR = { stunden: 8, satz: 25, strom: 0.38, magazin: 12 };
+  // bis: with the arm the router goes on after work, but it is an open machine and loud: at ten in the evening it stops (work starts at eight)
+  const VOR = { stunden: 8, satz: 25, strom: 0.38, magazin: 12, bis: 14 * 60 };
   const masch = typ => FERTIGUNG.masch[typ] || WSMASCH.masch[typ] || null;
   const weg = (s, k) => s.wege.find(q => q.k === k) || s.wege[0];
   const merk = { s: '', p: null };
-  function programm(B) {
-    const s = JSON.stringify(B);
+  function programm(B, mass) {
+    const s = JSON.stringify([B, mass]);
     if (merk.s !== s) {
       merk.s = s;
-      merk.p = FBAHN.programm(B);
+      merk.p = FBAHN.programm(B, { mass });
     }
     return merk.p;
   }
@@ -686,7 +742,9 @@ export const FABLAUF = (() => {
       magazin = E.magazin || VOR.magazin,
       M = mass(B),
       wege = Object.assign({}, STUFEN[0].wege, E.wege || {}),
-      eigen = (s, k, f, v) => (Z[schluessel(s, k, f)] == null ? v : +Z[schluessel(s, k, f)]);
+      eigen = (s, k, f, v) => (Z[schluessel(s, k, f)] == null ? v : +Z[schluessel(s, k, f)]),
+      // what the arm cannot serve – too heavy, too long, too thin – hands lay in, and the router waits for them again
+      nein = wege.wenden === 'arm' ? FZELLE.kann(FBRETT.roh(B)) : '';
     const schritte = [],
       jeMasch = new Map(); // minutes per board on every machine that several steps share
     let cncSchritte = 0;
@@ -702,7 +760,7 @@ export const FABLAUF = (() => {
           weg: W.k,
           W,
           da,
-          m: da ? eigen(s.id, W.k, 'm', W.m * f) : 0,
+          m: da ? eigen(s.id, W.k, 'm', W.m * f + (s.plus ? s.plus(B) : 0)) : 0,
           a: da ? eigen(s.id, W.k, 'a', W.a * (s.je === 'stueck' ? 1 : f)) : 0,
           r: da ? W.r : 0,
           w: da ? eigen(s.id, W.k, 'w', W.w) : 0,
@@ -712,10 +770,16 @@ export const FABLAUF = (() => {
       schritte.push(z);
     }
     const S = Object.fromEntries(schritte.map(z => [z.id, z]));
+    if (nein) {
+      const h = weg(NACH.get('wenden'), 'anschlag');
+      Object.assign(S.wenden, { m: eigen('wenden', h.k, 'm', h.m), a: 0, r: 0 });
+    }
     // the router: one program for all it does; what it leaves to other machines is taken out of the program's time
     let cnc = null;
     if (cncSchritte) {
-      const P = programm(B),
+      // (the radio probe spares the typing and costs its own way round the board)
+      if (E.mass === 'taster' && (nein || S.wenden.weg !== 'arm')) S.wenden.m = max(0, S.wenden.m - 0.3);
+      const P = programm(B, E.mass === 'taster' ? 'taster' : 'tippen'),
         nach = {
           'planen-o': 'planen-A',
           rille: 'rille',
@@ -730,8 +794,10 @@ export const FABLAUF = (() => {
           if (!S[id].W.cnc)
             for (const q of P.schritte)
               if (q.id === nach[id] || (id === 'kante' && /^(kontur|kante)-/.test(q.id))) sek -= q.t;
-      const min1 = eigen('fraese', 'cnc', 'a', max(3, sek / 60)) + S.wenden.a;
-      cnc = { min: min1, arm: S.wenden.weg === 'arm' };
+      const min1 = eigen('fraese', 'cnc', 'a', max(3, sek / 60)) + S.wenden.a,
+        arm = S.wenden.weg === 'arm' && !nein;
+      // there is one place on its table: while hands lay in, turn over and take out, it stands still
+      cnc = { min: min1, arm, steht: arm ? 0 : S.wenden.m };
       // shown at the steps: the program's minutes where they are spent
       for (const id of FRAES)
         if (S[id].W.cnc && S[id].da) {
@@ -748,7 +814,11 @@ export const FABLAUF = (() => {
     // sanding with two grits only after the router
     if (S.schleifen.W.nach === 'cnc' && !cnc) S.schleifen.m = eigen('schleifen', 'hand', 'm', 24 * M.flaeche);
     // ---- what each of them lets through on one day
-    const ruest = schritte.reduce((n, z) => n + z.r, 0),
+    // (setting up once a day; on a short day one does not set up everything)
+    const ruest = min(
+        T * 0.6,
+        schritte.reduce((n, z) => n + z.r, 0)
+      ),
       hand = schritte.reduce((n, z) => n + z.m, 0);
     const grenzen = [];
     grenzen.push({ art: 'mensch', id: 'hand', name: 'deine Hände', kap: max(0, T - ruest) / max(0.5, hand) });
@@ -770,10 +840,10 @@ export const FABLAUF = (() => {
         name: masch(key) ? masch(key).name : NACH.get(q.ids[0]).name,
         kap: (q.allein ? T + min(TAG - T, 480) : T) / q.min,
       });
-    // the router: attended it runs while one is there; with the arm on into the night, as long as the magazine lasts
+    // the router: attended it runs while one is there; with the arm on into the evening, as long as the magazine lasts
     if (cnc) {
-      const tags = T / cnc.min;
-      cnc.kap = cnc.arm ? tags + min(magazin, (TAG - T) / cnc.min) : tags;
+      const tags = T / (cnc.min + cnc.steht);
+      cnc.kap = cnc.arm ? tags + min(magazin, max(0, VOR.bis - T) / cnc.min) : tags;
       grenzen.push({ art: 'maschine', id: 'planen-o', ids: FRAES, name: 'die Fräse', kap: cnc.kap, cnc: true });
     }
     // places where boards wait: how long each board keeps one, in days; what is put in last stays there over night
@@ -818,7 +888,7 @@ export const FABLAUF = (() => {
     // ---- money and power
     const kwh =
       schritte.reduce((n, z) => n + (z.W.cnc ? 0 : (z.a / 60) * z.W.kw) + (z.W.kwT ? z.W.kwT / max(1, z.p) : 0), 0) +
-      (cnc ? (cnc.min / 60) * 1.9 : 0); // router, extraction and control on an average, assumed
+      (cnc ? (cnc.min / 60) * 1.9 : 0); // router 0.6, vacuum 1.1, compressor and control 0.2 kW on an average, assumed
     const vb = schritte.reduce((n, z) => n + (z.da ? z.W.vb : 0), 0) + (cnc ? 0.9 : 0);
     const L = maschinen(wege, B),
       eur = [0, 0];
@@ -871,6 +941,7 @@ export const FABLAUF = (() => {
       ruest,
       m: hand + ruest / max(1, floor(ganzTag)),
       cnc,
+      nein: cnc ? nein : '',
       warten,
       tage: ceil(schritte.reduce((n, z) => n + (z.w >= 480 ? ceil(z.w / TAG) : 0), 0) + 1),
       kwh,
@@ -931,6 +1002,13 @@ export const FABLAUF = (() => {
       ab: jeBrett > 0.05 ? [ceil(d.eur[0] / jeBrett), ceil(d.eur[1] / jeBrett)] : null,
     };
   }
+  // The router alone against today's shop: it takes over its five steps, after it two grits are enough for sanding, everything else stays as it is.
+  function allein(E = {}) {
+    const von = stufe('heute', E),
+      wege = Object.assign({}, STUFEN[0].wege, mitCnc, { wenden: 'anschlag', schleifen: 'zwei' }),
+      nach = rechne(Object.assign({}, E, { wege }));
+    return Object.assign(lohnt(von, nach, E), { von, nach });
+  }
   const stufe = (id, E = {}) =>
     rechne(Object.assign({}, E, { wege: (STUFEN.find(s => s.id === id) || STUFEN[0]).wege }));
   // the one change that brings most now: more boards a day where a place or a machine is the limit, fewer minutes where it is the hands
@@ -945,7 +1023,7 @@ export const FABLAUF = (() => {
         if (W.cnc) for (const id of FRAES) wege[id] = 'cnc'; // the router does all of it or nothing
         if (W.k === 'arm' && !J.cnc) continue;
         if (W.nach === 'cnc' && !J.cnc) continue;
-        if (W.cnc) wege.wenden = J.wege.wenden === 'arm' ? 'arm' : 'zwei';
+        if (W.cnc) wege.wenden = J.wege.wenden === 'arm' ? 'arm' : 'anschlag';
         const N = rechne(Object.assign({}, E, { wege })),
           L = lohnt(J, N, E),
           mehr = N.proTag - J.proTag,
@@ -987,6 +1065,7 @@ export const FABLAUF = (() => {
     maschinen,
     dazu,
     lohnt,
+    allein,
     rat,
     schluessel,
     weg,

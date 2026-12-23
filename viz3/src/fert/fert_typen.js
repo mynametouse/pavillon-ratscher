@@ -2,7 +2,9 @@
 // The router and its cell: types of the catalogue (group „Werkstatt“, shelf „Technik“) with the field `masch` as gbau/gb_mehr_werkstatt.js describes it, so that
 // they are placed, turned, priced and checked like every machine. The models stand in fert/fert_mod_*.js as nets of triangles.
 import { FNETZ } from './fert_netz.js';
+import { FMASS } from './fert_mass.js';
 import { FFRAESE } from './fert_mod_fraese.js';
+import { FLEIT } from './fert_leitung.js';
 import { FZELLE } from './fert_mod_zelle.js';
 import { VSWERK } from '../vs/vs_werk.js';
 import { WSMASCH } from '../gbau/gb_mehr_werkstatt.js';
@@ -57,113 +59,125 @@ export const FERTIGUNG = (() => {
       }
     return Object.fromEntries(Object.entries(R).map(([s, g]) => ['still:' + s, g]));
   }
-  // ---- the router at rest: gantry at the back, tools in their rack, hood half open ----
+  // ---- V27c: the router at rest: a blank lies in its corner, the gantry waits behind it, the tools hang in the magazine ----
   function fraeseStill() {
     const M = FFRAESE,
+      F = FMASS,
       N = M.bau().netze,
-      y = M.MITTE[1] - 0.28,
-      gy = y - M.VOR,
-      S = [
-        [N, 'fest'],
-        [N, 'portal', [0, gy, 0]],
-        [N, 'schlitten', [0, gy, 0]],
-        [N, 'pinole', [0, gy, M.Z0 + 0.16]],
-        [N, 'klappe', [0, M.HAUBE.knick + 0.014, M.HAUBE.z1], 0, 0],
-      ];
-    ['plan', 'schaft', 'kehl', 'rund', 'fase'].forEach((w, i) => {
-      const q = M.werkzeug(w, { r: 6 });
-      S.push([q.netze, 'wz', [M.RECHEN.x[i], M.RECHEN.y, M.RECHEN.z + 0.0065 - q.L]]);
-    });
-    const a = M.klemmen(512, 312),
-      b = M.klemmen(500, 300, true);
-    for (const t of ['spann', 'spannX', 'spannY']) {
-      S.push([a.netze, t, [M.MITTE[0], M.MITTE[1] + 0.022 + 0.156, M.Z0]]);
-      S.push([b.netze, t, [M.MITTE[0], M.MITTE[1] - 0.022 - 0.15, M.Z0], Math.PI]);
+      w = { x: 0.03, y: 0.09, n: F.Z0 + 0.135, b: 0 };
+    w.b = Math.max(F.Z0, w.n + F.ABS.tief);
+    const S = M.stelle(w).map(([t, p]) => [N, t, p]);
+    S.push([FLEIT.netze(w, true), 'leit']);
+    for (const [id, nr] of Object.entries(F.NR)) {
+      const q = M.werkzeug(id, { r: 6 });
+      S.push([q.netze, 'wz', [F.MAG.x[nr - 1], F.MAG.y, F.GREIF - q.L]]);
     }
-    return lege(S.map(([n, t, p = [0, 0, 0], ...x]) => [n, t, [p[0], p[1] + M.VERSATZ, p[2]], ...x]));
+    const k = M.klemmen(500, 300),
+      p = F.platz(500, 300);
+    for (const t of ['spann', 'spannX', 'spannY']) S.push([k.netze, t, [p[0], p[1], F.Z0]]);
+    const ort = L => lege(L.map(([n, t, p = [0, 0, 0], ...x]) => [n, t, [p[0], p[1] + M.VERSATZ, p[2]], ...x]));
+    return [ort([[M.gestell(), 'fest']]), ort(S)];
   }
   mach(
     'fert-fraese',
-    'Tisch-CNC mit Werkzeugwechsler',
+    'Portalfräse mit Werkzeugwechsler',
     'fraes',
-    'Rohling einlegen, Haube zu: plant beide Seiten, zieht die Saftrille, schneidet den Umriss, rundet die Kante, fräst die Schweizer Kante.',
+    'Rohling in die Ecke legen, Maße eintippen: plant beide Seiten, zieht die Saftrille, fast die Kante, fräst die Schweizer Kante. Holt sich jeden Fräser selbst.',
     {
-      masse: () => ({ w: 1.34, d: 1.31, h: 1.6 }),
+      masse: () => ({ w: 1.1, d: 1.1, h: 1.6 }),
       frei: () => ({
-        // (one stands before its middle and its left; at the right corner there may be an arm. The flap swings up: it needs a hand's breadth)
-        flaechen: [f('person', -0.3, 0.67, 0.66, 1.56), f('tuer', -0.67, 0.67, 0.66, 0.76)],
-        op: [0, 1.1],
-        ein: [0.95, 0.4],
-        aus: [0.95, 0.4],
+        // (one stands before its middle; at its right – that is −x – the blank comes in from the little table, at its left front the screen hangs)
+        flaechen: [f('person', -0.5, 0.5, 0.55, 1.4)],
+        op: [0, 0.95],
+        ein: [-0.75, 0.3],
+        aus: [-0.75, 0.3],
         holz: [
-          [0.95, 0.4],
-          [0, 0],
+          [-0.75, 0.3],
+          [0.05, 0.1],
         ],
         lang: 0.6,
       }),
       technik: () => ({
-        kw: 2.6,
+        kw: 2.9,
         volt: 230,
-        anlauf: 1.5,
-        luft: 360,
-        stutzen: [80],
-        db: 80,
-        kg: 160,
-        preis: [4300, 5600],
-        quelle: `Herstellerangabe der Fräse (Arbeitsraum, Spindel, Vorschub, etwa 3.700 €, Stand September 2026); Schrank, Haube, Spannzeug angenommen, ${TAG}`,
-        ann: ['Schrank', 'Haube', 'Spannzeug', 'Luftmenge', 'Lautstärke'],
+        anlauf: 1.6,
+        luft: 220,
+        stutzen: [40],
+        db: 82,
+        kg: 150,
+        preis: [7000, 7600],
+        quelle:
+          'Angenommen aus Listenpreisen, Dezember 2026: Fräse mit Wechsler und Magazin, Kompressor, Sauger, Funk-Taster, Fräser und Spannzeug, zusammen rund 7.300 €. Untergestell angenommen',
+        ann: ['Untergestell', 'Luftmenge', 'Lautstärke', 'Gewicht mit Zubehör'],
       }),
-      netze: () => ruhe('fraese', fraeseStill),
+      zwei: () => ruhe('fraese', () => FNETZ.grob(fraeseStill)), // (coarse: one passes by; watched at work it is fine – gg/gg_fertigung_fraese.js)
       auf: aufbau(
         0.735,
-        ['Unterschrank', 'Fräse und Haube'],
+        ['Untergestell', 'Fräse'],
         [
           [
-            'Unterschrank',
-            'Schrank',
-            'Der Schrank trägt die Fräse und schluckt ihr Zittern. Er steht mit allen Füßen fest auf dem Boden, längs und quer in der Waage.',
+            'Untergestell',
+            'Gestell',
+            'Ein Gestell aus Stahlrohr mit zwei Böden. Unten stehen Kompressor und Sauger, sie machen es schwer und ruhig. Es steht mit allen vier Füßen fest auf dem Boden, längs und quer in der Waage.',
           ],
           [
-            'Fräse und Haube',
+            'Fräse, Luft und Absaugung',
             'Fräse',
-            'Die Fräse kommt zu zweit auf den Schrank, danach Portal, Haube, Werkzeughalter und Absaugung. Die erste Fahrt läuft ohne Werkzeug in der Luft.',
+            'Die Fräse kommt fertig montiert und wiegt 35 Kilo. Zu zweit heben, an den Seitenprofilen, nie am Portal. Danach Magazin, Wechsler mit Motor, Luft, Absaugung und Rechner.',
           ],
         ],
         [
           s3(
             1,
-            'Schrank ausrichten',
-            'Den Unterschrank hinstellen und die Füße drehen, bis die Blase der Wasserwaage in beiden Richtungen in der Mitte steht.',
-            'Auf keine Ecke drücken können, ohne dass alle vier Füße tragen.',
-            'Den Schrank mit Pappe unterlegen: Sie gibt nach, und die Fräse zittert.',
-            { minuten: 30, werkzeug: ['Wasserwaage', 'Schraubenschlüssel'], teile: ['Unterschrank'], fest: null }
+            'Gestell ausrichten',
+            'Das Gestell hinstellen und die Füße drehen, bis die Blase der Wasserwaage längs und quer in der Mitte steht. Dann Kompressor und Sauger auf den unteren Boden stellen.',
+            'Auf jede Ecke drücken: Nichts wippt.',
+            'Mit Pappe unterlegen. Sie gibt nach, und die Fräse zittert.',
+            { minuten: 40, werkzeug: ['Wasserwaage', 'Schraubenschlüssel'], teile: ['Untergestell'], fest: null }
           ),
           s3(
             2,
-            'Fräse aufsetzen und rechtwinklig stellen',
-            'Die Fräse zu zweit aufsetzen und festschrauben. Dann ein Rechteck anreißen lassen und beide Diagonalen messen.',
-            'Beide Diagonalen sind gleich lang, auf einen halben Millimeter.',
+            'Fräse aufsetzen',
+            'Die Fräse zu zweit an den Seitenprofilen auf das Gestell heben und mit vier Schrauben sichern. Das Portal von Hand langsam nach vorn und hinten schieben.',
+            'Das Portal läuft den ganzen Weg gleich leicht.',
             'Am Portal anheben. Es verzieht sich.',
-            { minuten: 120, werkzeug: ['Schraubenschlüssel', 'Bandmaß', 'Winkel'], teile: ['Fräse und Haube'] }
+            { minuten: 45, werkzeug: ['Schraubenschlüssel', 'Bandmaß'], teile: ['Fräse, Luft und Absaugung'] }
+          ),
+          s3(
+            2,
+            'Motor, Wechsler und Magazin',
+            'Den Wechsler mit dem Motor in die 43-mm-Klemmung setzen und den Hebel schließen. Die hinterste Tischplatte gegen das Magazin tauschen. Kompressor auf 8 bar stellen, die blauen Schläuche einstecken.',
+            'Der Wechsler greift einen leeren Halter und lässt ihn wieder los, ohne dass er kippt.',
+            'Den Fräser in der Hand halten, wenn Luft anliegt. Halter immer von unten in den Wechsler führen, ohne Fräser.',
+            { minuten: 60, werkzeug: ['Innensechskant'], leute: 1 }
           ),
           s3(
             2,
             'Absaugen, Strom, erste Fahrt',
-            'Schlauch und Stecker anschließen, alle Achsen ohne Werkzeug fahren lassen, Not-Halt drücken und schauen, ob wirklich alles steht.',
+            'Schlauch und Kabel über die Halter führen, Rechner anschließen. Referenzfahrt, dann alle Achsen einmal bis ans Ende, ohne Fräser. Not-Halt drücken und schauen, ob wirklich alles steht.',
             'Schlauch und Kabel hängen in keiner Stellung im Weg.',
             'Gleich mit einem Fräser anfangen. Die Fehler findet man billiger in der Luft.',
             {
               minuten: 60,
               werkzeug: ['Schraubendreher'],
-              sicher: 'Gehörschutz und Brille auf, die Haube bleibt beim Fräsen zu.',
+              sicher:
+                'Die Fräse ist offen: Brille und Gehörschutz auf, Hände weg vom Tisch, solange sie läuft. Der Not-Halt ist in Reichweite.',
               leute: 1,
             }
+          ),
+          s3(
+            2,
+            'Anschlag setzen und planen',
+            'Den Anschlag vorn links in die Nuten schrauben. Eine Opferplatte aus Abfall einspannen und einmal planen. Danach stimmen Tisch und Spindel zueinander.',
+            'Beide Diagonalen eines gefrästen Rechtecks sind auf einen halben Millimeter gleich.',
+            'Den Anschlag nach Augenmaß setzen. Jeder Rohling liegt dann schief.',
+            { minuten: 40, werkzeug: ['Innensechskant', 'Winkel', 'Bandmaß'], leute: 1 }
           ),
         ]
       ),
       cols: [
-        [-0.66, 0.66, -0.655, 0.655, 0, 0.75],
-        [-0.67, 0.67, -0.655, 0.19, 0.75, 1.6],
+        [-0.42, 0.42, -0.5, 0.52, 0, 0.84],
+        [-0.42, 0.42, -0.5, -0.05, 0.84, 1.4],
       ],
     }
   );
@@ -267,12 +281,13 @@ export const FERTIGUNG = (() => {
       ),
     }
   );
-  const ARMP = [0.72, 0.16, 1.1];
+  // (at rest it waits over the magazine behind it, its yoke out of everybody's way)
+  const ARMP = [0.02, -0.74, 1.4];
   mach(
     'fert-arm',
     'Greifarm auf Säule',
     'fraes',
-    'Sechs Gelenke, eine Klemme mit zwei Fingern: nimmt den Rohling aus dem Magazin, legt ihn ein, wendet ihn und stellt das fertige Brett ab.',
+    'Ein Bügel fasst das Brett an beiden Schmalseiten: Der Arm nimmt den Rohling vom Stapel, legt ihn in die Ecke, wendet ihn in der Luft und stellt das fertige Brett ab. Trägt 7 kg mit Greifer.',
     {
       masse: () => ({ w: 0.44, d: 0.44, h: 1.5 }),
       frei: () => ({ flaechen: [f('person', -0.6, 0.6, 0.22, 0.82)], op: [0, 0.6], lang: 0.6 }),
@@ -288,7 +303,7 @@ export const FERTIGUNG = (() => {
       netze: () =>
         ruhe('arm', () => {
           const R = FZELLE.arm(),
-            P = FZELLE.pose(FZELLE.winkel(ARMP, 0.5), 0);
+            P = FZELLE.pose(FZELLE.winkel(ARMP, -Math.PI / 2), FZELLE.ARM.auf);
           return stelle(R, P);
         }),
       cols: [[-0.2, 0.2, -0.2, 0.2, 0, 1.0]],
@@ -308,10 +323,10 @@ export const FERTIGUNG = (() => {
           f2: 'Den Greifer schwerer bauen als nötig. Jedes Kilo fehlt beim Tragen.',
           t3: 'Wege lehren, langsam fahren',
           w3: 'Den Arm von Hand an jede Stelle führen und merken lassen. Dann alles mit einem Zehntel der Geschwindigkeit abfahren.',
-          a3: 'Der Weg führt nirgends durch Haube, Magazin oder Menschen.',
+          a3: 'Der Weg führt nirgends durch Portal, Magazin oder Menschen. Solange der Arm arbeitet, wartet das Portal hinten.',
           f3: 'Gleich schnell fahren lassen.',
           m3: 180,
-          s3: 'Um den Arm gehört ein Bereich, in dem niemand steht, oder ein Arm, der bei Berührung anhält.',
+          s3: 'Um Arm und offene Fräse gehört ein Zaun oder ein Lichtvorhang. Wer hineingeht, hält beide an.',
         }
       ),
     }
@@ -521,8 +536,9 @@ export const FERTIGUNG = (() => {
     const M = BY.get(T0.id),
       m = M.masse(o),
       t = M.technik(o);
+    // (V27c, zwei: a machine that says itself what belongs to its stand – a hose hanging down behind it does not)
     const [unten, oben] = ruhe(T0.id + JSON.stringify(M.wahl ? o : 0) + ':zwei', () =>
-      FNETZ.schneide(M.netze(o), M.auf.z)
+      M.zwei ? M.zwei(o) : FNETZ.schneide(M.netze(o), M.auf.z)
     );
     K.phase(1);
     FNETZ.inK(K, unten, 1, M.auf.teile[0]);
