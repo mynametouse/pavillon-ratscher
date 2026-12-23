@@ -555,10 +555,14 @@ test('a long timber for two: one lowers one’s end onto the pencil marks, the o
       n++;
       const t = B.P.M.get(e.auf);
       assert.ok(s.setzt.includes(e.id) && e.m.l[0] >= 1.7, `${typ} ${s.titel}`);
+      assert.ok(
+        !/liegend/.test(s.titel) && !Q.lage(B.P, e.id, i + 1),
+        `${typ} ${s.titel}: a wall that still lies is not lifted into the air`
+      );
       assert.ok(Math.abs(t.box[5] - e.m.box[4]) < 0.02 && e.um < 0.7, `${typ} ${s.titel}: it rests on ${e.auf}`);
     });
   }
-  assert.ok(n > 20, n + ' steps with a beam for two');
+  assert.ok(n > 12, n + ' steps with a beam for two'); // (without the walls that are put together lying)
   const P = amBau('Lagerh', 'einpassen'),
     { K, B } = P,
     S = K.S,

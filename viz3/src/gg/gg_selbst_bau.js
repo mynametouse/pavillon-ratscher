@@ -216,7 +216,8 @@ export const GGSBAU = (() => {
       const m = PL.M.get(id);
       if (!m || m.lager !== 'holz' || !flachZ(m) || m.l[0] < 1.7 || m.l[0] > 6.5 || m.l[1] > 0.3 || m.l[2] < 0.035)
         continue;
-      if (!steht(B, id, i)) continue;
+      // (a wall that is put together lying on the floor is not there yet: its timbers lie elsewhere)
+      if (!steht(B, id, i) || Q.lage(PL, id, i) || Q.lage(PL, id, i + 1)) continue;
       let best = null;
       for (const sg of [1, -1]) {
         const dir = Q.norm2(m.a[0][0] * sg, m.a[0][1] * sg),
@@ -224,7 +225,7 @@ export const GGSBAU = (() => {
         let auf = null;
         for (const [q, e] of PL.M) {
           const b = e.box;
-          if (q === id || !steht(B, q, i) || Math.abs(b[5] - m.box[4]) > 0.015) continue;
+          if (q === id || Math.abs(b[5] - m.box[4]) > 0.015 || !steht(B, q, i) || Q.lage(PL, q, i + 1)) continue;
           let u0 = null,
             u1 = 0;
           for (let u = 0.01; u < 0.8; u += 0.02) {
