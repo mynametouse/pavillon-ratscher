@@ -40,8 +40,8 @@ export const BAUMKARTE = (() => {
     gtD /= max( gtR, 0.01 );
     vec2 gtQ = vec2( gtD.y, - gtD.x );
     bool gtB = abs( position.z ) > 0.01, gtL = gtB && abs( position.x ) > 0.01;
-    float gtU = gtB ? - transformed.z : transformed.x, gtF = abs( instanceMatrix[ 1 ].y ) > 0.98 * gtV ? smoothstep( 34.0, 50.0, gtR ) : 0.0;
-    float gtA = atan( cameraPosition.y - gtO.y, gtR );
+    float gtU = gtB ? - transformed.z : transformed.x, gtF = ! isOrthographic && abs( instanceMatrix[ 1 ].y ) > 0.98 * gtV ? smoothstep( 34.0, 50.0, gtR ) : 0.0;
+    float gtA = isOrthographic ? 1.57 : atan( cameraPosition.y - gtO.y, gtR ); // (the plan looks straight down: there everything is as before)
     if ( gtL ) { vGt = vec4( 0.0, 0.0, 0.0, 2.0 ); transformed.xz *= smoothstep( 0.42, 0.7, gtA ); }
     else {
       float gtW = gtF * atan( gtE.x * gtQ.y - gtE.y * gtQ.x, dot( gtE, gtQ ) ), gtT = gtF * 0.62 * max( gtA - 0.2, 0.0 );
