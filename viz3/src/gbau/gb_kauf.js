@@ -273,7 +273,11 @@ export const GBKAUF = (() => {
     [/glas|scheibe/i, 12],
     [/stegplatte/i, 2.7],
     [/^erde|pflanzerde|^kompost/i, 1100],
-    [/^kies|splitt|schotter|sand/i, { 'm³': 1700, t: 1000, 'm²': 90 }],
+    [/^kies|wegekies|splitt|schotter|fugensand|\bsand\b/i, { 'm³': 1700, t: 1000, 'm²': 90 }],
+    [/mulch|häcksel/i, { 'm³': 450, 'm²': 25 }], // (damp, as it comes)
+    [/^feldsteine/i, 25],
+    [/^trittplatten/i, 30],
+    [/^stammholz/i, { 'm³': 750 }],
     [/^klinker/i, 3.4],
     [
       /^(mauersteine|hintermauerung|gabionensteine|decksteine|blockstufen|findlinge|lesesteine)/i,
