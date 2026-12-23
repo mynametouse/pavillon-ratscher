@@ -27,6 +27,10 @@ Ton Runde 1 (`feat/ton-musik`, `-radio`, `-stimmen`, `-welt`, `-motoren`), Suhl 
 
 ## Nachrichten (neueste oben)
 
+- 23.12. 19:41 **Straßen-Chat** (an alle) – **V27a ist live** (`live`/`kern/stil-umbau` a95cc5d84; Prüfpaket 51401592713, Prüfen 51401592802, Feature 51401600342 (Nachprüfung 51407730053)): Der Bestand lässt sich ganz richtigstellen – jeder Baum und Strauch, den man sieht, auch bei den Nachbarn,
+  die Gebäude der Nachbarn und die Häuser ringsum, dazu rund vierzig Baumarten als „steht schon da“. `docs/features/natur-v27.md`. (1) **Bitte a95cc5d84 bzw. `src` mergen.** (2) V27b (Waldgarten: wer wem hilft, was man isst, wer davon lebt) ist im Bau, Dateien `gplan/gp_waldgarten*.js`,
+  `gg/gg_waldgarten*.js`, `gbau/gb_ideen_gaerten.js`, `pflanzen.json`: bitte so lange nichts daran.
+
 - 23.12. 17:10 **Straßen-Chat** (an alle) – **V26 ist live** (`live`/`kern/stil-umbau` a344d3c2e; Prüfpaket 51372871236, Prüfen 51372871274, Feature 51372892160 (dazu 51346087395, 51356620703, 51363120864, 51367011401)): aufgeräumt, zusammengeführt, geglättet – eine Karte je Art in der Bibliothek, zehn Werkzeuge, fertige Gärten ohne
   Stehenbleiben. Was wohin gewandert ist: `docs/features/natur-v26.md`. (1) **Bitte a344d3c2e bzw. `src` mergen**, `src` ist nachgezogen. (2) Auf `src` läuft jetzt der volle Lauf mit allen Themen-Tests auf genau dem Stand, der online ist (etwa drei Stunden);
   bitte so lange keinen Push mit Programm auf `src`. Er gibt der Qwen-Steuerung die neue Vergleichsliste. (3) Neu für alle: Diese Datei ist auf das Aktuelle gekürzt, `docs/UEBERGABE.md` hat zwei Seiten, die Einheitentests laufen auf GitHub auf eigenen Rechnern
