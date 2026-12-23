@@ -41,7 +41,7 @@ export const GBBACHRAND = (() => {
             hart: 5,
             n: 8,
             tief: 0.3 + 0.12 * rnd(k, 6),
-            moos: 0.35 + 1.0 * rnd(k, 7),
+            moos: 0.2 + 0.7 * rnd(k, 7),
             ton: GBUFER.ton(['grau', 'porphyr', 'grau', 'kalk', 'sand'][Math.floor(rnd(k, 8) * 5)], k),
             rot: rnd(k, 9) * 3,
           });
@@ -52,15 +52,17 @@ export const GBBACHRAND = (() => {
           }
           if (rnd(k, 14) < 0.3) setz('moos', t2 + 0.1, q + 0.16, 0.7 + 0.6 * rnd(k, 15), k);
         } else {
-          setz('randgras', t2, q + 0.03 + 0.1 * rnd(k, 16), 0.7 + 0.6 * rnd(k, 17), k);
-          if (rnd(k, 18) < 0.4) setz('randgras', t2 + 0.08, q + 0.2 + 0.22 * rnd(k, 19), 0.6 + 0.5 * rnd(k, 20), k + 1);
+          // blades hanging over the water, behind them full tufts
+          if (rnd(k, 15) < 0.55) setz('randgras', t2, q + 0.02 + 0.08 * rnd(k, 16), 0.8 + 0.6 * rnd(k, 17), k);
+          setz('bueschel', t2 + 0.05, q + 0.09 + 0.12 * rnd(k, 18), 0.6 + 0.5 * rnd(k, 19), k + 1);
+          if (rnd(k, 20) < 0.6) setz('bueschel', t2 + 0.1, q + 0.26 + 0.2 * rnd(k, 29), 0.55 + 0.5 * rnd(k, 30), k + 2);
         }
         // now and then something of its own
         const w = rnd(k, 21);
         if (w < 0.05) setz('segge', t2, q + 0.12, 0.62 + 0.25 * rnd(k, 22), k);
         else if (w < 0.085) setz('bachbunge', t2, q + 0.02, 0.6 + 0.3 * rnd(k, 23), k);
         else if (w < 0.11) setz('dotterblume', t2, q + 0.1, 0.7 + 0.3 * rnd(k, 24), k);
-        else if (w < 0.135) setz('vergissmeinnicht', t2, q + 0.18, 0.7 + 0.3 * rnd(k, 25), k);
+        else if (w < 0.135) setz('vergissmeinnicht', t2, q + 0.18, 0.55 + 0.25 * rnd(k, 25), k);
         else if (w < 0.15) setz('farn', t2, q + 0.5, 0.55 + 0.25 * rnd(k, 26), k);
         else if (w < 0.2) setz('moos', t2, q + 0.1 + 0.3 * rnd(k, 27), 0.8 + 0.8 * rnd(k, 28), k);
       }
@@ -73,54 +75,70 @@ export const GBBACHRAND = (() => {
           t2 = t + (rnd(k, 1) - 0.5) * 0.3,
           a = 0.82 + 1.62 * Math.pow(rnd(k, 2), 0.85),
           dicht = welle(t * 0.9 + a * 1.4 + (sd > 0 ? 0 : 33), 17);
-        t += 0.15 + 0.1 * rnd(k, 3);
-        if (dicht < -0.18 || !frei(t2, sd, a)) continue;
+        t += 0.17 + 0.1 * rnd(k, 3);
+        if (!frei(t2, sd, a)) continue;
         const w = rnd(k, 4),
           sh = schatten(t2);
-        if (w < 0.7) setz('randgras', t2, a, 0.75 + 0.7 * rnd(k, 5), k);
-        else if (w < 0.78) setz(sh ? 'farn' : 'segge', t2, a, sh ? 0.6 + 0.35 * rnd(k, 6) : 0.6, k);
-        else if (w < 0.84) setz('lichtnelke', t2, a, 0.75 + 0.35 * rnd(k, 7), k);
-        else if (w < 0.88 && a < 1.5) setz('weiderich', t2, a, 0.6 + 0.3 * rnd(k, 8), k);
-        else if (w < 0.92 && a > 1.2) setz('maedesuess', t2, a, 0.6 + 0.3 * rnd(k, 9), k);
-        else if (w < 0.97 && sh) setz('moos', t2, a, 0.9 + 0.8 * rnd(k, 10), k);
+        // three or four tufts together where it is dense, between them one now and then
+        const n = dicht > 0.25 ? 4 : dicht > -0.15 ? 2 : rnd(k, 5) < 0.4 ? 1 : 0;
+        for (let j = 0; j < n; j++)
+          setz(
+            'bueschel',
+            t2 + (rnd(k + j, 6) - 0.5) * 0.5,
+            a + (rnd(k + j, 7) - 0.5) * 0.5,
+            0.55 + 0.65 * rnd(k + j, 8),
+            k * 5 + j
+          );
+        if (dicht < -0.18) continue;
+        if (w < 0.07) setz(sh ? 'farn' : 'segge', t2, a, sh ? 0.6 + 0.35 * rnd(k, 9) : 0.6, k);
+        else if (w < 0.12) setz('lichtnelke', t2, a, 0.75 + 0.35 * rnd(k, 10), k);
+        else if (w < 0.17) {
+          // the tall ones low on the bank, never alone: grass and a second one beside them
+          const art = w < 0.145 ? 'weiderich' : 'maedesuess',
+            b = Math.min(a, 1.45);
+          setz(art, t2, b, 0.6 + 0.3 * rnd(k, 11), k);
+          setz(art, t2 + 0.24, b + 0.1, 0.5 + 0.25 * rnd(k, 12), k + 1);
+        } else if (w < 0.23 && sh) setz('moos', t2, a, 0.9 + 0.8 * rnd(k, 13), k);
       }
     }
-    // roots: from the trees near the brook down to the water, over the ground in waves, feeling their way
+    // roots: where a tree stands near, the water has washed some of its roots free – they run along the edge, dip into the soil and come out again
     (o.baeume || []).forEach(([t, a], b) => {
-      const sd = a > 0 ? 1 : -1,
-        weg = Math.abs(a);
-      if (t < t0 || t >= t1 || weg < 0.95 || weg > 3.6 || !frei(t, sd, 1.6)) return;
-      const n = 3 + Math.floor(rnd(b, 31) * 2);
+      const sd = a > 0 ? 1 : -1;
+      if (t < t0 || t >= t1 || Math.abs(a) > 3.6 || !frei(t, sd, 0.7)) return;
+      const n = 2 + Math.floor(rnd(b, 31) * 2);
       for (let i = 0; i < n; i++) {
         const k = b * 17 + i,
-          q = S.ufer ? S.ufer(t, sd) : S.WW,
-          ziel = q + (i % 2 ? 0.05 : -0.1),
-          dt = (i - (n - 1) / 2) * (0.42 + 0.3 * rnd(k, 32)) + (rnd(k, 33) - 0.5) * 0.3,
-          r0 = 0.036 + 0.026 * rnd(k, 34),
+          lang = 0.55 + 0.55 * rnd(k, 32),
+          ta = t + (rnd(k, 33) - 0.5) * 1.5,
+          ab = 0.02 + 0.16 * rnd(k, 34),
+          r0 = 0.017 + 0.018 * rnd(k, 35),
           L = [],
-          m = 12;
+          m = 11;
         for (let j = 0; j <= m; j++) {
           const f = j / m,
-            tt = t + dt * Math.pow(f, 0.7) + 0.08 * welle(f * 5 + i, k),
-            aa = weg - 0.16 + (ziel - weg + 0.16) * f + 0.05 * welle(f * 4 + 9, k + 1),
-            r = r0 * (1 - 0.72 * f),
-            [x, y] = ort(tt, sd * aa);
+            tt = ta + (f - 0.5) * lang,
+            q = S.ufer ? S.ufer(tt, sd) : S.WW,
+            r = r0 * (1 - 0.45 * f),
+            [x, y] = ort(tt, sd * (q + ab + 0.045 * welle(f * 7 + i, k)));
+          // (over its own ground at every point: it follows the edge)
           L.push([
             x,
             y,
-            r * 0.3 + 0.02 * Math.sin(f * PI * 3 + i) - 0.045 * GBUFER.ss(0.82, 1, f) + 0.05 * Math.pow(1 - f, 5),
+            r * 0.35 +
+              0.018 * Math.sin(f * PI * 2.5 + i) -
+              0.05 * (1 - GBUFER.ss(0, 0.14, f) * (1 - GBUFER.ss(0.86, 1, f))),
             r,
           ]);
         }
-        const c = 0.8 + 0.4 * rnd(k, 35);
+        const c = 0.85 + 0.4 * rnd(k, 36);
         Z.teil('u_stein', 'rohr', [L[0][0], L[0][1], 0], 0.5, {
           L,
           lose: true,
           n: 6,
           rau: 0.12,
           k,
-          t: [0.15 * c, 0.108 * c, 0.07 * c],
-          moos: 0.8,
+          t: [0.2 * c, 0.145 * c, 0.095 * c],
+          moos: 0.7,
         });
       }
     });

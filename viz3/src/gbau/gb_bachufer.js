@@ -672,6 +672,7 @@ export const GBUFER = (() => {
     gras: { name: 'Ufergras', h: 0.3, r: 0.2, wo: [0.6, 9], eur: 0 },
     randgras: { name: 'Ufergras', h: 0.3, r: 0.18, wo: [0.4, 9], eur: 0 },
     moos: { name: 'Moos', h: 0.05, r: 0.16, wo: [0.4, 9], eur: 0 },
+    bueschel: { name: 'Ufergras', h: 0.4, r: 0.16, wo: [0.4, 9], eur: 0 },
   };
   const MALT = {
     thymian(M, x, y, s, k, d) {
@@ -1401,7 +1402,7 @@ export const GBUFER = (() => {
     // the grass at the very edge, few broad blades hanging over the water (the brook's natural edge: many of them, each cheap)
     randgras(M, x, y, s, k, d, o = {}) {
       M.fuss(x, y);
-      const n = Math.round(13 * Math.min(1.5, s)),
+      const n = Math.round(12 * Math.min(1.5, s)),
         w = Math.max(0.3, wuchs(d));
       for (let j = 0; j < n; j++) {
         const a0 = j * 2.399963 + rnd(k, 251),
@@ -1409,20 +1410,50 @@ export const GBUFER = (() => {
           alt = rnd(k + j, 252) > w;
         klinge(
           M,
-          [x + Math.cos(a0) * 0.09 * q * s, y + Math.sin(a0) * 0.05 * q * s, -0.015],
-          (o.hin ?? a0) + (rnd(k + j, 253) - 0.5) * 2.1,
-          0.15 + 0.6 * rnd(k + j, 254),
-          (0.2 + 0.26 * rnd(k + j, 255)) * s,
-          0.0088,
+          [x + Math.cos(a0) * 0.07 * q * s, y + Math.sin(a0) * 0.05 * q * s, -0.015],
+          (o.hin ?? a0) + (rnd(k + j, 253) - 0.5) * 2.2,
+          0.05 + 0.45 * rnd(k + j, 254),
+          (0.2 + 0.24 * rnd(k + j, 255)) * s,
+          0.0092,
           alt ? 'stroh' : 'halm',
-          0.9 + 0.9 * rnd(k + j, 256),
-          0.72 + 0.4 * rnd(k + j, 257)
+          0.55 + 0.75 * rnd(k + j, 256),
+          0.8 + 0.42 * rnd(k + j, 257)
+        );
+      }
+    },
+    // the long grass of the bank as whole tufts on a few cards leaning out of one foot – full, and a tenth of what single blades cost
+    bueschel(M, x, y, s, k, d, o = {}) {
+      M.fuss(x, y);
+      const g = 0.62 + 0.38 * Math.max(0, wuchs(d)),
+        duerr = 1 - Math.max(0, wuchs(d)),
+        n = 4;
+      for (let j = 0; j < n; j++) {
+        const a = (j / n) * 2 * PI + rnd(k, 271) * 3 + (rnd(k + j, 272) - 0.5) * 0.7,
+          zu = o.hin == null ? 0 : 0.12 * Math.cos(a - o.hin), // a little more towards the water
+          L = (0.34 + 0.14 * rnd(k + j, 273)) * s * g,
+          f = 0.84 + 0.3 * rnd(k + j, 274);
+        karte(
+          M,
+          [x + Math.cos(a) * 0.035 * s, y + Math.sin(a) * 0.035 * s, -0.02],
+          a,
+          0.13 + 0.3 * rnd(k + j, 275) + zu,
+          L,
+          L * 0.72,
+          'bueschel',
+          {
+            n: 2,
+            hang: 0.28 + 0.3 * rnd(k + j, 276),
+            f0: 0.52 * f,
+            f1: 1.08 * f,
+            dreh: (rnd(k + j, 277) - 0.5) * 0.5,
+            t: duerr > 0.02 ? [mix(1, 1.45, duerr), mix(1, 1.08, duerr), mix(1, 0.86, duerr)] : [1, 1, 1],
+          }
         );
       }
     },
     // a cushion of moss, flat, alone
     moos(M, x, y, s, k) {
-      polster(M, x, y, 0.15 * s, 0.04 * s, 'mattemoos', 'mattemoos', k, { m: 0, t: [0.86, 0.95, 0.8] });
+      polster(M, x, y, 0.13 * s, 0.04 * s, 'mattemoos', 'mattemoos', k, { m: 0, t: [0.44, 0.52, 0.4] });
     },
     // the grass of the bank, bowing: o.hin (rad): over to that side
     gras(M, x, y, s, k, d, o = {}) {
@@ -1564,9 +1595,8 @@ export const GBUFER = (() => {
       rau = u.rau || 0,
       k = u.k || 1;
     let s = 0;
-    // (lose: every point lies on its own ground, its z over it – a root along the bank)
-    if (u.lose) M.fuss();
-    else M.fuss(p.c[0], p.c[1]);
+    // (lose: every ring stands on the ground at its own middle, its z over it – a root along the bank)
+    M.fuss(p.c[0], p.c[1]);
     for (let i = 0; i < L.length; i++) {
       const a = L[Math.max(0, i - 1)],
         b = L[Math.min(L.length - 1, i + 1)],
@@ -1596,6 +1626,7 @@ export const GBUFER = (() => {
         rf = (q.c[4] ?? q.c[3]) * g,
         N = [0, 1, 2].map(c => (q.e[c] * ce) / (q.c[3] || 1) + (q.f[c] * sf) / ((q.c[4] ?? q.c[3]) || 1)),
         l = Math.hypot(...N) || 1;
+      if (u.lose) M.fuss(q.c[0], q.c[1]);
       M.p(
         q.c[0] + q.e[0] * ce * re + q.f[0] * sf * rf,
         q.c[1] + q.e[1] * ce * re + q.f[1] * sf * rf,
@@ -1626,6 +1657,7 @@ export const GBUFER = (() => {
         [R.length - 1, 1],
       ]) {
         const q = R[i];
+        if (u.lose) M.fuss(q.c[0], q.c[1]);
         for (let j = 0; j < n; j++)
           for (const w of sg > 0 ? [null, j, j + 1] : [null, j + 1, j]) {
             const a = w == null ? 0 : (w / n) * 2 * PI,

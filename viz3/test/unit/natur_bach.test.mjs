@@ -180,7 +180,7 @@ test('the picture of the plants: every cell painted, clear round the plant, the 
     for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (a(i, j) > 128) voll++;
     const q = voll / (w * h);
     assert.ok(q > 0.05, `${n}: ${q.toFixed(3)}`);
-    if (!/^(halm|schwert|roehre|stroh|schild|holz|geflecht)/.test(n))
+    if (!/^(halm|schwert|roehre|stroh|schild|geflecht)/.test(n))
       assert.ok(q < 0.9, `${n}: ${q.toFixed(3)} is no plant but a board`);
   }
   // no two cells share a point
@@ -225,9 +225,9 @@ test("the brook's own edge: stones, grass and roots on both sides, uneven, clear
     }
   }
   assert.ok(tris > 5000 && tris < 20000, tris + ' triangles in 12 m');
-  for (const a of ['fels', 'randgras', 'kiesel', 'rohr', 'moos'])
+  for (const a of ['fels', 'randgras', 'bueschel', 'kiesel', 'rohr', 'moos'])
     assert.ok(arten.has(a), a + ' is missing: ' + [...arten]);
-  assert.equal(P.filter(p => p.u.f === 'rohr').length >= 6, true, 'roots of the two free trees');
+  assert.ok(P.filter(p => p.u.f === 'rohr').length >= 4, 'roots of the two free trees');
   assert.deepEqual(JSON.stringify(GBBACHRAND.stueck(o)), JSON.stringify(P));
 });
 

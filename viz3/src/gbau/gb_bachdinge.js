@@ -14,9 +14,10 @@ export const BACHDINGE = h => {
     PI = Math.PI,
     FLIESS = PI; // the water runs towards −x
   // ---------------------------------------------------------------- helpers ----------------------------------------------------------------
-  // a stone with a level top: zTop its height above its foot (the ground there, or the water)
+  // a stone with a level top: zTop its height above its foot (the ground there, or the water). One that stands high is broadest near the ground, as a
+  // stone that carries something must be: without o.sz its height follows from zTop
   function flach(Z, x, y, zTop, r, k, o = {}) {
-    const sz = o.sz || 0.62;
+    const sz = o.sz || (zTop > 0.15 ? (zTop * 0.74) / (0.5 * r) : 0.62);
     Z.stein(
       x,
       y,
@@ -31,7 +32,7 @@ export const BACHDINGE = h => {
           hart: 12,
           platt: 1.25, // (cut lower than a boulder's top: level enough to stand on)
           kipp: [(rnd(k, 4) - 0.5) * 0.05, (rnd(k, 5) - 0.5) * 0.05],
-          moos: 0.45 + 0.4 * rnd(k, 6),
+          moos: 0.28 + 0.34 * rnd(k, 6),
           tief: 0.5,
           dz: zTop - r * sz * (o.platt != null ? 0.95 - 0.35 * o.platt - 0.02 : 0.5),
           unter: 0.26,
@@ -74,7 +75,7 @@ export const BACHDINGE = h => {
     for (let i = 0; i < n; i++) {
       if (rnd(i, k + 1) < (o.luecke ?? 0.25)) continue;
       Z.pflanze(
-        i % 7 === 3 ? 'segge' : 'gras',
+        i % 7 === 3 ? 'segge' : i % 3 ? 'bueschel' : 'gras',
         mix(x0, x1, (i + 0.2 + 0.6 * rnd(i, k)) / n),
         Z.y(a + (rnd(i, k + 2) - 0.5) * (o.breit ?? 0.16)),
         (0.6 + 0.5 * rnd(i, k + 3)) * (i % 7 === 3 ? 0.7 : 1),
@@ -260,7 +261,7 @@ export const BACHDINGE = h => {
           Z.y(0.74 + 0.2 * rnd(i, k + 6)),
           0.17 + 0.08 * rnd(i, k + 7),
           k + i * 23,
-          { stein: 'grau', hart: 5, moos: 1.15, hin: PI / 2 }
+          { stein: 'grau', hart: 5, moos: 0.66, hin: PI / 2 }
         )
       );
     // each where it grows by itself: with its feet in the water, on the wet edge, on the bank, up in the meadow
@@ -282,14 +283,16 @@ export const BACHDINGE = h => {
       { S, ab: 0.2, eng: 0.62 }
     );
     // grass between and round it: it grows out of the meadow, no edge is seen
-    for (const [x, y, r] of GBFORM.streu(P, 0.3, k + 40)) {
-      if (r < 0.35 || !frei(G, x, y, 0.02) || Z.a(y) < 0.5) continue;
-      Z.pflanze('gras', x, y, 0.55 + 0.5 * r, Math.round(r * 1e4) + k, { hin: PI / 2 });
+    for (const [x, y, r] of GBFORM.streu(P, 0.24, k + 40)) {
+      if (r < 0.2 || !frei(G, x, y, 0.01) || Z.a(y) < 0.52) continue;
+      Z.pflanze(r > 0.8 ? 'gras' : 'bueschel', x, y, 0.5 + 0.5 * r, Math.round(r * 1e4) + k, { hin: PI / 2 });
     }
     for (let i = 0; i < P.length; i++) {
       const [x, y] = P[i];
       if (Z.a(y) < 0.55 || rnd(i, k + 13) > 0.7) continue;
-      Z.pflanze('gras', x * 1.02, y * 1.02, 0.6 + 0.5 * rnd(i, k + 14), k + i * 3, { hin: PI / 2 });
+      Z.pflanze(i % 4 ? 'bueschel' : 'gras', x * 1.02, y * 1.02, 0.6 + 0.5 * rnd(i, k + 14), k + i * 3, {
+        hin: PI / 2,
+      });
     }
     Z.kiesel(geroell(P, Z, Math.round(o.w * 9), k + 10, { steine: S, unten: 1.6 }), {
       toene: ['grau', 'porphyr', 'kalk'],
@@ -349,7 +352,7 @@ export const BACHDINGE = h => {
         Z.stein(x, Z.y(a), r, {
           k: k + i * 5 + sg * 90,
           hart: 5,
-          moos: 0.7,
+          moos: 0.45,
           ton: U.ton('grau', k + i),
           rot: rnd(i, k + 27) * 3,
         });
@@ -416,7 +419,7 @@ export const BACHDINGE = h => {
         flach(Z, sx * (hw - 0.16), y, zB - U.prof(Z.a(y)) + 0.006, 0.21, k + sy * 3 + sx + 10, {
           sz: 0.7,
           ton: U.ton(o.stein, k + sx + 1),
-          moos: 0.7,
+          moos: 0.45,
           unter: 0.2,
         });
       }
@@ -538,7 +541,7 @@ export const BACHDINGE = h => {
         Z.stein(sx * hw * 0.6, Z.y(sa * (0.6 + 0.12 * rnd(i, k + 8))), 0.11 + 0.05 * rnd(i, k + 9), {
           k: k + i * 3,
           hart: 5,
-          moos: 1.1,
+          moos: 0.6,
           ton: U.ton('grau', k + i),
         });
         i++;
@@ -582,7 +585,6 @@ export const BACHDINGE = h => {
     for (const sx of [-1, 1]) {
       flach(Z, sx * l * 0.66, by, 0.392, 0.225, k + sx + 3, {
         fuss: [0, by],
-        sz: 1.28,
         s: [0.78, 0.92],
         hart: 13,
         n: 8,
@@ -630,11 +632,10 @@ export const BACHDINGE = h => {
     const sx0 = -hw * 0.5,
       sy0 = Z.y(1.62);
     flach(Z, sx0, sy0, 0.36, 0.33, k + 21, {
-      sz: 0.98,
       s: [1.16, 0.92],
       hart: 8,
       ton: U.ton(o.stein, k + 7),
-      moos: 0.75,
+      moos: 0.46,
       unter: 0.14,
     });
     S.push([sx0, sy0, 0.4]);
@@ -703,7 +704,7 @@ export const BACHDINGE = h => {
     if (o.abend === 'kerzen') {
       const lx = l + 0.33,
         ly = by + 0.1;
-      flach(Z, lx, ly, 0.17, 0.16, k + 80, { sz: 1.0, ton: U.ton(o.stein, k + 8) });
+      flach(Z, lx, ly, 0.17, 0.16, k + 80, { ton: U.ton(o.stein, k + 8) });
       S.push([lx, ly, 0.17]);
       laterne(K, Z, lampen, lx, ly, 0.166, k + 5, { h: 0.36 });
       windlicht(K, lampen, sx0 - 0.17, sy0 + 0.06, 0.352, k + 6, { fuss: [sx0, sy0] });
@@ -738,7 +739,7 @@ export const BACHDINGE = h => {
         x = Math.cos(w) * hw * 0.93,
         y = Z.y(2.5) + Math.sin(w) * 1.18;
       if (rnd(i, k + 50) < 0.24 || !frei(S, x, y, 0.05) || !frei(G, x, y, 0.02)) continue;
-      Z.pflanze('gras', x, y, 0.55 + 0.45 * rnd(i, k + 51), k + i * 5, { hin: PI / 2 });
+      Z.pflanze(i % 3 ? 'bueschel' : 'gras', x, y, 0.55 + 0.45 * rnd(i, k + 51), k + i * 5, { hin: PI / 2 });
     }
     Z.liste();
     K.col(-l, l, by - 0.2, by + 0.2, 0, 0.45);
@@ -771,7 +772,7 @@ export const BACHDINGE = h => {
         sz: nass ? 1.0 : 0.85,
         unter: nass ? 0.3 : 0.14,
         ton: U.ton(o.stein, k + i * 3),
-        moos: 0.55,
+        moos: 0.4,
       });
       S.push([x, Z.y(a), r * 1.1]);
       if (nass) schaum(foam, x, Z.y(a), r * 0.8, k + i);
@@ -828,7 +829,7 @@ export const BACHDINGE = h => {
       REIHE = ['vergissmeinnicht', 'segge', 'bachbunge', 'farn', 'dotterblume', 'glockenblume', 'gras'],
       ng = Math.round(o.w * 3.4);
     for (let i = 0; i < ng; i++) {
-      const id = i % 2 ? 'gras' : REIHE[(i / 2) % REIHE.length],
+      const id = i % 2 ? 'bueschel' : REIHE[(i / 2) % REIHE.length],
         x = ((i + 0.5) / ng - 0.5) * o.w * 0.95 + (rnd(i, k + 30) - 0.5) * 0.3,
         A = U.pflanzen[id],
         a = id === 'bachbunge' ? 0.55 : Math.max(A.wo[0], 0.72) + 0.7 * rnd(i, k + 31),

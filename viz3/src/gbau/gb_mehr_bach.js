@@ -148,7 +148,7 @@ export const BACH2 = (() => {
       if (id === 'lavendel' && a < 1.9) id = 'thymian';
       if (!id || r > 0.93) continue;
       const A0 = U.pflanzen[id],
-        s = 0.78 + 0.42 * rnd(Math.round(r * 1e4), k);
+        s = (0.78 + 0.42 * rnd(Math.round(r * 1e4), k)) * (id === 'fetthenne' ? 0.82 : 1);
       if (a < A0.wo[0]) continue;
       if (!frei(S, x, y, Math.min(0.09, A0.r * 0.4)) || !frei(G, x, y, A0.r * s * 0.5)) continue;
       G.push([x, y, A0.r * s * 0.6]);

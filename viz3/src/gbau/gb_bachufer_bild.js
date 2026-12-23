@@ -55,7 +55,7 @@ export const GBUFERBILD = (() => {
     dolde: [288, 448, 32, 32],
     sternchen: [288, 480, 32, 32],
     maedesuessblatt: [320, 384, 48, 128],
-    holz: [384, 384, 64, 128],
+    bueschel: [384, 384, 64, 128],
     schaum: [448, 384, 64, 64],
     geflecht: [448, 448, 64, 64],
   };
@@ -646,10 +646,11 @@ export const GBUFERBILD = (() => {
       for (let i = 0; i < 4; i++)
         for (const sd of [-1, 1])
           blatt(cx, y + h - 6 - i * 9, 12 - i, 4, sd * 55 + rr(-8, 8), F('#6d9a4e', rr(0.88, 1.1)), { form: 'oval' });
-      for (let k = 0; k < 15; k++)
-        bluete(cx + rr(-11, 11), y + rr(4, 20), 3.6, 5, F('#6d9fe6', rr(0.92, 1.12)), '#f7dd55', {
+      for (let k = 0; k < 24; k++)
+        bluete(cx + rr(-12, 12), y + rr(3, 22), 2.5, 5, F('#6d9fe6', rr(0.88, 1.14)), '#f7dd55', {
           breit: 0.95,
           form: 'oval',
+          mr: 0.3,
         });
     },
     sedumtrieb(x, y, w, h) {
@@ -841,16 +842,37 @@ export const GBUFERBILD = (() => {
         bluete(cx + bx, y + by, 5.1, 5, F('#f4f0f2', rr(0.88, 1.03)), '#e8dfae', { breit: 0.85, mr: 0.2 });
       }
     },
-    // rough oiled wood along the cell
-    holz(x, y, w, h) {
-      for (let j = y; j < y + h; j++)
-        for (let i = x; i < x + w; i++) {
-          const g =
-            rausch(i * 0.5, j * 0.05) * 0.5 +
-            rausch(i * 1.7, j * 0.1 + 40) * 0.3 +
-            rausch(i * 0.12, j * 0.02 + 9) * 0.35;
-          punkt(i, j, F('#9a8061', 0.72 + g * 0.5), 1);
+    // a whole tuft of long grass on one card: two dozen blades out of one foot, the outer ones bowing, dry ones among them, a few in ear
+    bueschel(x, y, w, h) {
+      const cx = x + w / 2;
+      for (let i = 0; i < 34; i++) {
+        const q = rr(-1, 1),
+          hoch = h * rr(0.42, 0.97) * (1 - 0.28 * Math.abs(q)),
+          x1 = cx + q * w * 0.44,
+          alt = i % 8 === 3,
+          c = alt ? '#b7a873' : rnd() < 0.4 ? '#7f9f4a' : rnd() < 0.5 ? '#5f8437' : '#6d9140',
+          L = [];
+        for (let k = 0; k <= 9; k++) {
+          const t = k / 9;
+          // up first, then over to its side, the tip hanging
+          L.push([
+            cx + q * 5 + (x1 - cx - q * 5) * Math.pow(t, 1.9),
+            y + h - 1 - hoch * (t - 0.24 * Math.abs(q) * Math.pow(t, 3.2)),
+          ]);
         }
+        stiel(L, 2.5, 0.75, F(c, rr(0.8, 1.14)));
+        if (i % 7 === 5)
+          for (let k = 0; k < 11; k++) {
+            const [ex, ey] = L[9];
+            perle(ex + rr(-1.4, 1.4), ey + k * 1.5, 1, F('#a18d5c', rr(0.8, 1.2)), 0.3);
+          }
+      }
+      // the foot: closed, a little darker
+      for (let i = 0; i < 26; i++)
+        blatt(cx + rr(-7, 7), y + h, rr(16, 40), 2.4, rr(-24, 24), F('#567a33', rr(0.7, 1)), {
+          form: 'nadel',
+          ader: [0.1, 0],
+        });
     },
     // foam behind a stone: lace the current draws out – threads closing round dark holes, a few bubbles, thinning out downstream and to the sides
     schaum(x, y, w, h) {

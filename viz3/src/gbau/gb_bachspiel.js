@@ -48,7 +48,7 @@ export const BACHSPIEL = h => {
           s: [0.92, 1.1],
           rot: (rnd(i, k + 2) - 0.5) * 0.8,
           ton: U.ton(o.stein, k + i),
-          moos: 0.85,
+          moos: 0.44,
           hart: o.stein === 'grau' ? 5 : 9,
         });
       else
@@ -56,7 +56,7 @@ export const BACHSPIEL = h => {
           k: k + i * 7,
           sz: 0.95,
           tief: 0.3,
-          moos: 1.1,
+          moos: 0.62,
           ton: U.ton(o.stein, k + i),
           hart: o.stein === 'grau' ? 5 : 9,
           rot: rnd(i, k + 3) * 2,
@@ -90,32 +90,29 @@ export const BACHSPIEL = h => {
       ob.push([x, 0, z, Math.min(breit(z), 0.52 + 0.4 * t + 0.02)]);
     }
     Z.teil('u_wasser', 'wasserband', [0, 0, 0], hw, { L: ob, wasser: true });
-    // … and falling: a broad tongue over the lip, two thin ones between the stones beside it
-    for (const [y, b, j] of [
-      [0, 0.15, 0],
-      [-0.365, 0.035, 1],
-      [0.385, 0.03, 2],
-    ]) {
-      const x = bogen(y),
-        L = [];
-      for (let i = 0; i <= 7; i++) {
-        const t = i / 7;
-        L.push([
-          x - 0.02 - 0.15 * t - (j ? 0.03 : 0),
-          y + 0.01 * Math.sin(t * 3 + j),
-          f + 0.006 - (f + 0.02) * t * t,
-          b * (1 - 0.16 * t),
-        ]);
-      }
-      Z.teil('u_strahl', 'wasserband', [x, y, 0], 0.2, { L, wasser: true });
+    // … over the lip, dark and smooth, and falling: only where it falls it turns white
+    const lippe = [],
+      fall = [];
+    for (let i = 0; i <= 9; i++) {
+      const u = i / 9,
+        q = [
+          bogen(0) - 0.01 - 0.19 * u,
+          0.008 * Math.sin(u * 5),
+          f + 0.004 - (f + 0.016) * Math.pow(u, 2.1),
+          0.155 * (1 - 0.14 * u) + 0.006 * Math.sin(u * 9),
+        ];
+      if (i <= 5) lippe.push(q);
+      if (i >= 5) fall.push(q);
     }
+    Z.teil('u_wasser', 'wasserband', [bogen(0), 0, 0], 0.2, { L: lippe, wasser: true });
+    Z.teil('u_strahl', 'wasserband', [bogen(0), 0, 0], 0.2, { L: fall, wasser: true });
     // white water: streaks in the fall, foam that drifts off and thins out
     const F = [];
     for (let i = 0; i < 5; i++)
       F.push([
-        bogen(0) - 0.03,
+        bogen(0) - 0.1,
         -0.12 + i * 0.06,
-        f + 0.012,
+        f * 0.82,
         PI,
         2.35 + 0.12 * rnd(i, k),
         f * 1.35,
@@ -150,7 +147,7 @@ export const BACHSPIEL = h => {
       Z.stein(x, Z.y(a), r, {
         k: k + i * 13,
         hart: 5,
-        moos: 0.8,
+        moos: 0.45,
         ton: U.ton('grau', k + i * 3),
         rot: rnd(i, k + 7) * 3,
       });
@@ -271,11 +268,11 @@ export const BACHSPIEL = h => {
           platt: 0.5,
           unter: 0.26,
           ton: U.ton('grau', k + i),
-          moos: 0.6,
+          moos: 0.42,
           hart: 5,
         });
       else
-        Z.stein(x, Z.y(a), r, { k: k + i * 7, hart: 5, moos: 0.9, ton: U.ton('grau', k + i), rot: rnd(i, k + 1) * 3 });
+        Z.stein(x, Z.y(a), r, { k: k + i * 7, hart: 5, moos: 0.5, ton: U.ton('grau', k + i), rot: rnd(i, k + 1) * 3 });
       S.push([x, Z.y(a), r]);
     }
     const F = [];
@@ -322,18 +319,27 @@ export const BACHSPIEL = h => {
       M = U.mass(),
       k = Math.round(o.w * 10) + 5,
       hw = o.w / 2,
-      wiese = { fuss: [0, Z.y(M.WT + 0.7)] }, // heights above the meadow
-      boden = y => U.prof(Z.a(y)),
       S = [];
     // the bank broken out below the roots: bare dark soil
     const xs = -hw * 0.3,
       aS = 1.72,
       ys = Z.y(aS),
-      E = GBFORM.kurve(GBFORM.rund(1.7, 0.95, k, { wellig: 0.3 }), true, 0.25).map(q => [
-        q[0] + xs + 0.15,
-        q[1] + Z.y(0.98),
+      E = GBFORM.kurve(GBFORM.rund(1.45, 0.72, k, { wellig: 0.42 }), true, 0.2).map(q => [
+        q[0] + xs + 0.12,
+        q[1] + Z.y(1.1),
       ]);
-    Z.boden('u_erde', E, { q: 0.26, saum: 0.12, hoch: 0.012 });
+    Z.boden('u_erde', E, { q: 0.22, saum: 0.12, hoch: 0.012 });
+    // grass closes in on it from all sides
+    for (let i = 0; i < E.length; i += 2)
+      if (rnd(i, k + 70) < 0.72)
+        Z.pflanze(
+          i % 4 ? 'bueschel' : 'randgras',
+          E[i][0],
+          E[i][1] + (E[i][1] - Z.y(1.1)) * 0.12,
+          0.45 + 0.4 * rnd(i, k + 71),
+          k + i * 3 + 900,
+          { hin: PI / 2 }
+        );
     // the stump: bark, a sawn face gone grey, moss on it
     const St = { fuss: [xs, ys] };
     Z.teil(
@@ -367,7 +373,7 @@ export const BACHSPIEL = h => {
         [x, y, z],
         bb / 2,
         Object.assign(
-          { b: bb, l, h: hh, je: [1, 1], zelle: 'mattemoos', rot: rnd(i, k + 3) * 3, t: [1.05, 1.1, 0.9] },
+          { b: bb, l, h: hh, je: [1, 1], zelle: 'mattemoos', rot: rnd(i, k + 3) * 3, t: [0.62, 0.7, 0.55] },
           f
         )
       );
@@ -392,20 +398,22 @@ export const BACHSPIEL = h => {
           r = r0 * Math.pow(1 - t * 0.86, 0.9),
           // over the ground in waves, at its end below it
           hoch =
-            r * 0.35 +
-            0.035 * Math.sin(t * PI * (2 + (i % 2)) + i) * (1 - t) -
-            0.05 * U.ss(0.78, 1, t) +
+            r * 0.42 +
+            0.022 * Math.max(0, Math.sin(t * PI * (2 + (i % 2)) + i)) * (1 - t) -
+            0.05 * U.ss(0.8, 1, t) +
             0.13 * Math.pow(1 - t, 6);
-        L.push([x, y, Math.max(boden(y), M.WZ - 0.12) + hoch, r]);
+        L.push([x, y, hoch, r]);
       }
       const c = 0.8 + 0.4 * rnd(i, k + 8);
-      Z.teil(
-        'u_stein',
-        'rohr',
-        [L[0][0], L[0][1], 0],
-        0.3,
-        Object.assign({ L, n: 7, rau: 0.12, k: k + i, t: [0.15 * c, 0.108 * c, 0.07 * c], moos: 0.95 }, wiese)
-      );
+      Z.teil('u_stein', 'rohr', [L[0][0], L[0][1], 0], 0.3, {
+        L,
+        lose: true,
+        n: 7,
+        rau: 0.12,
+        k: k + i,
+        t: [0.2 * c, 0.145 * c, 0.095 * c],
+        moos: 0.62,
+      });
       // a side root
       if (i % 2) {
         const q = L[5],
@@ -415,34 +423,35 @@ export const BACHSPIEL = h => {
           const t = j / 5,
             x = q[0] + Math.cos(w2) * 0.42 * t,
             y = Math.min(q[1] + Math.sin(w2) * 0.42 * t, Z.y(0.36));
-          Q.push([
-            x,
-            y,
-            Math.max(boden(y), M.WZ - 0.12) + 0.012 + (q[2] - boden(q[1]) - 0.012) * (1 - t) - 0.04 * t,
-            q[3] * 0.72 * (1 - 0.75 * t),
-          ]);
+          Q.push([x, y, 0.01 + (q[2] - 0.01) * (1 - t) - 0.035 * U.ss(0.6, 1, t), q[3] * 0.72 * (1 - 0.75 * t)]);
         }
-        Z.teil(
-          'u_stein',
-          'rohr',
-          [Q[0][0], Q[0][1], 0],
-          0.2,
-          Object.assign({ L: Q, n: 6, rau: 0.12, k: k + i + 40, t: [0.13 * c, 0.095 * c, 0.062 * c], moos: 0.9 }, wiese)
-        );
+        Z.teil('u_stein', 'rohr', [Q[0][0], Q[0][1], 0], 0.2, {
+          L: Q,
+          lose: true,
+          n: 6,
+          rau: 0.12,
+          k: k + i + 40,
+          t: [0.18 * c, 0.13 * c, 0.085 * c],
+          moos: 0.6,
+        });
       }
     }
     // driftwood: a bleached trunk the last high water left along the edge, one end in the water; broken branches
     const A = [hw * 0.98, 0.5],
       Eh = [-hw * 0.05, 0.86],
-      D = [];
+      D = [],
+      ab = f => mix(A[1], Eh[1], f) + 0.07 * Math.sin(f * 3.4),
+      grund = a => Math.max(U.prof(a), M.WZ - 0.03),
+      h0 = grund(ab(7 / 12)),
+      liegt = { fuss: [mix(A[0], Eh[0], 7 / 12), Z.y(ab(7 / 12))] }; // it rests on the bank with its heavier half
     for (let i = 0; i <= 12; i++) {
       const t = i / 12,
         x = mix(A[0], Eh[0], t),
-        a = mix(A[1], Eh[1], t) + 0.07 * Math.sin(t * 3.4),
+        a = ab(t),
         r = mix(0.05, 0.088, Math.pow(t, 0.7)) * (i === 0 ? 0.6 : 1) * (1 + 0.08 * GBFORM.welle(t * 8, k + 20));
-      D.push([x, Z.y(a), Math.max(U.prof(a), M.WZ - 0.03) + r * 0.72 + 0.03 * Math.sin(t * PI), r]);
+      D.push([x, Z.y(a), grund(a) - h0 + r * 0.78 + 0.025, r]);
     }
-    Z.teil('u_holz', 'rohr', [D[0][0], D[0][1], 0], 1, Object.assign({ L: D, n: 10, rau: 0.09, k: k + 20 }, wiese));
+    Z.teil('u_holz', 'rohr', [D[0][0], D[0][1], 0], 1, Object.assign({ L: D, n: 10, rau: 0.09, k: k + 20 }, liegt));
     for (const [j, dx, dy, dz, r] of [
       [4, -0.2, -0.26, 0.24, 0.03],
       [7, 0.16, 0.2, 0.16, 0.034],
@@ -453,14 +462,14 @@ export const BACHSPIEL = h => {
         Z,
         'u_holz',
         ast([q[0], q[1], q[2]], [q[0] + dx, q[1] + dy, q[2] + dz], r, r * 0.5, k + j, { n: 5, b: 0.03 }),
-        wiese,
+        liegt,
         { n: 7, rau: 0.1 }
       );
     }
-    for (const j of [6, 10]) moos(D[j][0], D[j][1], D[j][2] + D[j][3] * 0.72, 0.2, 0.13, 0.035, wiese, j);
+    for (const j of [6, 10]) moos(D[j][0], D[j][1], D[j][2] + D[j][3] * 0.72, 0.2, 0.13, 0.035, liegt, j);
     D.forEach(q => S.push([q[0], q[1], q[3]]));
     // stones caught between them
-    S.push(...familie(Z, hw * 0.62, Z.y(1.12), 0.17, k + 31, { stein: 'grau', hart: 5, moos: 1.2, hin: PI * 0.9 }));
+    S.push(...familie(Z, hw * 0.62, Z.y(1.12), 0.17, k + 31, { stein: 'grau', hart: 5, moos: 0.7, hin: PI * 0.9 }));
     const kl = [];
     for (let i = 0; i < 40; i++) {
       const x = (rnd(i, k + 40) - 0.5) * o.w * 0.9,
@@ -491,7 +500,7 @@ export const BACHSPIEL = h => {
       const x = (rnd(i, k + 50) - 0.5) * o.w * 0.98,
         a = 0.62 + (o.d - 0.7) * rnd(i, k + 51);
       if (!frei(S, x, Z.y(a), 0.05) || !frei(G, x, Z.y(a), 0.02)) continue;
-      Z.pflanze('gras', x, Z.y(a), 0.5 + 0.5 * rnd(i, k + 52), k + i * 7, { hin: PI / 2 });
+      Z.pflanze(i % 3 ? 'bueschel' : 'gras', x, Z.y(a), 0.5 + 0.5 * rnd(i, k + 52), k + i * 7, { hin: PI / 2 });
     }
     K.fl('Garten', 'Uferstein Findlinge', Z.zahl.kg / 1000, 't');
     Z.liste();
@@ -513,11 +522,10 @@ export const BACHSPIEL = h => {
       zO = 0.33; // the boulder's level top
     // a boulder a third in the ground, on it the hollowed stone
     flach(Z, x0, y0, zO, 0.31, k, {
-      sz: 0.98,
       s: [1.14, 0.96],
       hart: o.stein === 'grau' ? 5 : 9,
       ton: U.ton(o.stein, k + 1),
-      moos: 1.0,
+      moos: 0.5,
       unter: 0.14,
       rot: 0.4,
     });
@@ -643,7 +651,7 @@ export const BACHSPIEL = h => {
         x = Math.cos(w) * hw * 0.94,
         a = 1.86 + Math.sin(w) * o.d * 0.45;
       if (rnd(i, k + 50) < 0.2 || !frei(S, x, Z.y(a), 0.04) || !frei(G, x, Z.y(a), 0.02)) continue;
-      Z.pflanze('gras', x, Z.y(a), 0.5 + 0.4 * rnd(i, k + 51), k + i * 5, { hin: PI / 2 });
+      Z.pflanze(i % 3 ? 'bueschel' : 'gras', x, Z.y(a), 0.5 + 0.4 * rnd(i, k + 51), k + i * 5, { hin: PI / 2 });
     }
     Z.liste();
     K.col(x0 - 0.3, x0 + 0.3, y0 - 0.28, y0 + 0.28, 0, 0.48);
