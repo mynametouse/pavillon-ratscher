@@ -193,6 +193,9 @@ with lib.browser() as b:
             p, q = (J('GGFERTIG.platz(0)'), J('GGFERTIG.platz(1)')) if gid in fertig else ((J(f"VS25.stil('{gid}')") + [J('VS25.auf(0.3)')])[0], J('VS25.auf(0.62)'))
             if p:
                 bild(gid + '_2_tag', zu_fuss(p), gid + '-tag' if gid in fertig else 'stil-' + gid)
+                # v26: nothing of the garden shown before hangs in the air – the near details (render/nah.js: end grain, a window's rim) belong to what stands here now
+                nq = J("(() => { const L = [...GB3D.LIVE.values()], Q = NAH.stand().quellen.filter(q => q.id.startsWith('ding:')); return { n: Q.length, fremd: Q.filter(q => { const l = L.find(e => 'ding:' + e.it.id === q.id); return !l || Math.hypot(l.group.position.x - q.x, -l.group.position.z - q.y) > 0.05; }).map(q => [q.id, q.d, q.n]) }; })()")
+                ck(f'{gid}: no detail of the garden before is left in the air', nq['n'] > 0 and not nq['fremd'], json.dumps(nq))
                 if SUCHE and gid == 'wald':
                     print('SUCHE', json.dumps(J(WAS + '([[24.5, 305], [274.8, 305], [15.4, 234], [32.2, 365], [270.6, 245], [279.1, 366]])'), ensure_ascii=False), flush=True)
             for n, z in enumerate(J(f"VS25.stil('{gid}')")[1:] if gid not in fertig and (not KURZ or gid in ('wald', 'selbstversorger')) else []):  # (two more to choose from)
