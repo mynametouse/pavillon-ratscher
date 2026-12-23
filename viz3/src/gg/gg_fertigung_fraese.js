@@ -128,8 +128,7 @@ export const GGFRAESE = (() => {
   }
   // a small table on castors left of the machine: the blank waits there, the finished board comes to lie there
   const WAG = { x: 0.98, y: 0.34, z: M.TISCH.h },
-    WAG_HAND = [0.98, 0.34],
-    WAG_ARM = [0.95, 0.98];
+    WAG_HAND = [0.98, 0.34];
   function wagen() {
     const o = FSTOFF.gruppe(M.beistell(), 'wagen');
     o.position.copy(ort(WAG.x, WAG.y, 0));
@@ -138,7 +137,7 @@ export const GGFRAESE = (() => {
   // ---- the workpiece ----
   function brett(B) {
     S.B = B;
-    S.prog = FBAHN.programm(B, { mass: S.mass });
+    S.prog = FBAHN.programm(B, { mass: S.mass, arm: !!S.arm });
     S.feld = FFELD.neu(B);
     S.t = 0;
     S.fertig = false;
@@ -787,7 +786,7 @@ export const GGFRAESE = (() => {
   }
   function ereignis(s) {
     if (!S.lauf) return;
-    if (s.art === 'spannen' || s.art === 'loesen') FTON.klang('ratsche', 0.7);
+    if (s.art === 'spannen' || s.art === 'loesen') FTON.klang(s.arm ? 'luft' : 'ratsche', 0.7);
     // what lies on the table goes into the vacuum before the board is turned
     if (s.id === 'wenden' || s.id === 'entnehmen') SP.weg([-0.36, 0.36, Z0 - 0.02, Z0 + 0.2, -0.47, 0.47]);
     if (s.art === 'mensch') FTON.klang('holz', 0.8);
@@ -813,7 +812,7 @@ export const GGFRAESE = (() => {
     const s = w.s,
       P = s.P,
       q = P && P[min(w.k + 1, P.length - 1)];
-    if (s.hand) return S.arm && s.art !== 'mensch' ? 'Druckluft drückt die Spanner an' : s.tun;
+    if (s.tun) return s.tun;
     if (s.art === 'start')
       return w.k < 4 ? 'Erst z ganz nach oben' : w.k < 8 ? 'dann x nach links' : 'dann y ganz nach hinten';
     if (s.art === 'heim') return w.rpm > 200 ? 'Der Motor läuft aus' : 'Gleich ist der Tisch frei';
@@ -986,7 +985,7 @@ export const GGFRAESE = (() => {
       S.fertig ? 'Danach schleifen, wässern, ölen' : tut(WO.s ? WO : { s, k: 0, rpm: 0 })
     );
     setz(EL.querySelector('.ggf-was i'), S.fertig ? '' : technik(s));
-    EL.querySelector('.ggf-was').classList.toggle('hand', !S.fertig && !!s.hand && !S.arm);
+    EL.querySelector('.ggf-was').classList.toggle('hand', !S.fertig && !!s.hand);
     EL.querySelector('.ggf-zeit i').style.left = ((S.t / P.t) * 100).toFixed(2) + '%';
     setz(EL.querySelector('.ggf-uhr'), minsek(S.t) + ' / ' + minsek(P.t));
     const b = EL.querySelector('[data-f="lauf"]'),
@@ -1037,9 +1036,9 @@ export const GGFRAESE = (() => {
     if (R) FSTOFF.frei(R.G);
     N = null;
     WZG = {};
-    const wer = o.arm === false ? null : GGFARM.da(id);
+    const wer = o.arm === false ? null : GGFARM.da(id, B);
     S.arm = !!wer;
-    [WAG.x, WAG.y] = wer ? WAG_ARM : WAG_HAND;
+    [WAG.x, WAG.y] = wer ? wer.tisch : WAG_HAND;
     const G = bau(B);
     G.position.copy(L.group.position);
     G.quaternion.copy(L.group.quaternion);
