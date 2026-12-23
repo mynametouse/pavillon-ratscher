@@ -604,7 +604,7 @@ export const FTEILE = (() => {
     return N.fertig();
   }
   // what the cutters measure, for the program and for the sheet that is cut: the facing cutter and the cone over all, half the foot of the quarter-round
-  const FTMASS = { plan: 0.03, fase: 0.028, fuss: 0.004 };
+  const FTMASS = { plan: 0.03, fase: 0.03, fuss: 0.004 };
   return {
     werkzeug,
     klemmen,
