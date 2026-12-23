@@ -135,13 +135,14 @@ const farben = B =>
 test('few triangles in every size; no chips on a lawn, chips under a roof; another lacquer is another colour', () => {
   let mehr = 0;
   for (const T of TYPEN) {
-    for (const o of einzeln(T)) {
+    // (the band sawmill: the longest rails with every stand and engine as well)
+    const L = einzeln(T);
+    if (T.id === 'ws-blockbandsaege')
+      for (const stand of ['kloetze', 'fuesse', 'fahrgestell'])
+        for (const antrieb of ['benzin', 'strom']) L.push({ l: '8', durch: '90', stand, antrieb });
+    for (const o of L) {
       const n = dreiecke(GBBAU.build(T.id, { ...o, spaene: true }));
-      // (the band sawmill on the longest rails, chips and all, a little more)
-      assert.ok(
-        n > 800 && n <= (T.id === 'ws-blockbandsaege' ? 12600 : 12000),
-        `${T.id} ${JSON.stringify(o)}: ${n} triangles`
-      );
+      assert.ok(n > 800 && n <= 12000, `${T.id} ${JSON.stringify(o)}: ${n} triangles`);
     }
     const ohne = dreiecke(GBBAU.build(T.id, {})),
       mit = dreiecke(GBBAU.build(T.id, { spaene: true }));

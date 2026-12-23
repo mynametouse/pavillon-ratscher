@@ -113,8 +113,8 @@ def rezept(e):
     if e['id'].startswith('vs-') and e['h'] < 1.5 or e['id'] == 'vs-puffer':
         # natur-versorgung: devices are small and slim – the meadow's flowers stood before them
         return dict(dreh=28, el=30 if e['h'] < 0.8 else 24, fov=(9 if e['h'] < 0.6 else 14) if e['h'] < 0.8 else 30, frei=True)  # (far away with a narrow lens: closer than 3 m the box check moves the camera)
-    if e['id'] in ('pf-beetroboter', 'pf-netz', 'pf-ventile', 'pf-erntearm', 'pf-huehner'):      # v25-roboter: one looks into them
-        return dict(dreh={'pf-beetroboter': 34, 'pf-netz': 24, 'pf-ventile': 16, 'pf-huehner': 36}.get(e['id'], 30), el={'pf-ventile': 36, 'pf-netz': 27, 'pf-huehner': 22, 'pf-erntearm': 18}.get(e['id'], 30), fov=26, frei=True)
+    if e['id'] in ('pf-beetroboter', 'pf-netz', 'pf-ventile', 'pf-erntearm', 'pf-huehner', 'pf-karre'):      # v25-roboter: one looks into them
+        return dict(dreh={'pf-beetroboter': 34, 'pf-netz': 24, 'pf-ventile': 16, 'pf-huehner': 36}.get(e['id'], 30), el={'pf-ventile': 36, 'pf-netz': 27, 'pf-huehner': 22, 'pf-erntearm': 18, 'pf-karre': 24}.get(e['id'], 30), fov=26, frei=True)
     if e['kind'] == 'klein':
         return dict(dreh=28, el=30 if e['h'] < 0.8 else 24 if e['h'] < 1.6 else 20, fov=30)
     return dict(dreh=28, el=20, fov=30)           # buildings: from the front right, slightly above

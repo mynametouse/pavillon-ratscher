@@ -5,6 +5,7 @@
 # wasser: the valve box shut and open, its valves, the mast in the wind, micro sprinklers over a vegetable bed, the wet earth under them.
 # ernte: the net under a real tree of today, then under a planned apple tree in September, apples that roll into the crate. glas: the greenhouse that opens its sashes in the heat and shuts them at night.
 # arm: the trial arm – reaches for a tomato, turns it off, lays it into its crate; the red button, the crate; folded at night.
+# karre: the wheelbarrow comes along, stays where it is told to.
 # huehner: hens in their run, a handful of grain, eggs, up the ramp at dusk, the hatch shut.
 #   python3 viz3/test/run.py --port 9331 --serve natur_roboter:maeher
 # Pictures in out/natur_roboter/.
@@ -418,6 +419,40 @@ with lib.browser() as b:
             lauf(2)
             steps(4)
             von(i, [2.3, 2.9, 1.65], [0.05, 0, 0.8], '74_winter', 45)
+        # ---------------------------------------------------------------- the barrow that comes along ----------------------------------------------------------------
+        if teil('karre'):
+            E("TS.leer(); TS.tag(7, 2, 16); PFPLAN.quelle.wetter = () => ({ regen: 0, nass: 0, temp: 21, hell: 0.9 })")
+            q = J("TS.platz('pf-karre', {}, [90, 0, 45], -7, 5, -14, 4, 1, 2)")
+            i = E(f"TS.setz('pf-karre', {{}}, {json.dumps(q)})")
+            steps(6)
+            E("(async () => { await ROBBILD.bereit; return 0; })()")
+            fuss(q['x'] + 2, q['y'] + 2)
+            K = lambda: J(f"(T => T && ({{ x: +T.Z.x.toFixed(2), y: +T.Z.y.toFixed(2), az: Math.round(T.Z.az), v: +T.Z.v.toFixed(2), folgt: T.folgt, d: +Math.hypot(GAME.P.x - T.Z.x, GAME.P.y - T.Z.y).toFixed(2), heim: +Math.hypot(T.heim[0] - T.Z.x, T.heim[1] - T.Z.y).toFixed(2) }}))(ROBKARRELEBEN.DA.get({i}))")
+            von(i, [1.25, 1.5, 1.2], [0, 0, 0.4], '80_karre', 45)
+            von(i, [-0.95, -1.35, 1.2], [0, -0.1, 0.4], '81_karre_hinten', 45)
+            E(f"TS.hin({i}, 0.9, 0.9, 0, 0)")
+            steps(8)
+            ck('beside the barrow: it can come along', 'Karre mitnehmen' in (E("TS.taste()") or ''), E("TS.taste()"))
+            E(f"ROBKARRELEBEN.komm({i}, true)")
+            # a walk: towards the middle of the garden, then round a bend
+            E("(() => { const m = LAGE.nach(0, -5), P = GAME.P; P.yaw = Math.atan2(m[0] - P.x, m[1] - P.y) * 180 / Math.PI; P.body = P.yaw; return 0; })()")
+            weg = []
+            for turn in (0, 0, 0, 0.35, 0.35, 0):
+                E(f"GAME.step(1, 1, {turn})")
+                weg.append(K())
+            ck('it comes along, a good metre behind', weg[-1]['heim'] > 2.5 and all(0.9 < w['d'] < 4.5 for w in weg), weg)
+            a = K()
+            z = J("[GAME.P.x, GAME.P.y]")
+            E(f"(() => {{ const T = ROBKARRELEBEN.DA.get({i}), P = GAME.P, w = Math.atan2(P.x - T.Z.x, P.y - T.Z.y), c = Math.cos(w), s = Math.sin(w), p = [T.Z.x + s * 1.9 + c * 1.5, T.Z.y + c * 1.9 - s * 1.5]; if (window.AVATAR && AVATAR.fig) AVATAR.fig.g.visible = false; CAM3.want = false; GAME.view(p[0], p[1], KERN.ground(p[0], p[1]) + 1.3, Math.atan2(T.Z.x - p[0], T.Z.y - p[1]) * 180 / Math.PI, -20, 50); P.x = p[0]; }})()")
+            bild('82_karre_folgt')
+            E(f"GAME.P.x = {z[0]}; GAME.P.y = {z[1]}")
+            steps(60)
+            b_ = K()
+            ck('who stands still has it standing behind him', b_['v'] == 0 and 1.0 < b_['d'] < 2.4, b_)
+            E(f"ROBKARRELEBEN.komm({i}, false)")
+            E("GAME.step(2, 1)")
+            c = K()
+            ck('left behind it stays', abs(c['x'] - b_['x']) < 0.15 and abs(c['y'] - b_['y']) < 0.15 and c['d'] > b_['d'] + 1, c)
         ck('no errors on the page', not errs, errs[:4])
     except Exception as e:  # noqa: BLE001 – the pictures so far are worth having
         import traceback

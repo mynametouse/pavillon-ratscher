@@ -7,6 +7,7 @@
 // The film's own time runs while it writes: a thirtieth of a second a picture, whatever the picture took (game/game.js asks GGFILM.an for that).
 import { cv } from '../game/input.js';
 import { KERN } from '../core/kern.js';
+import { PROGRAMME } from '../render/programme.js';
 import { GGFILMREIN } from './gg_film_rein.js';
 import { GGRUNDGANG } from './gg_rundgang.js';
 export const GGFILM = (() => {
@@ -108,8 +109,8 @@ export const GGFILM = (() => {
     KERN.emit('ggfilm', { an: true });
     return true;
   }
-  // too much waits for the encoder: the walk stands still for a moment
-  const staut = () => S.an && !!enc && enc.encodeQueueSize > 5;
+  // too much waits for the encoder, or the picture just drawn went without something whose shader program is still being made: the walk stands still for a moment
+  const staut = () => S.an && !!enc && (enc.encodeQueueSize > 5 || PROGRAMME.S.offen > 0);
   // the picture just drawn: the walk's own (without the page over it), the one before it still dissolving, what is written in it
   function bild() {
     if (!S.an || A.schluss) return;

@@ -14,6 +14,7 @@ import { cv } from '../game/input.js';
 import { applyCam } from '../game/camera.js';
 import { DN } from '../time/daynight.js';
 import { renderFrame } from './render.js';
+import { PROGRAMME } from './programme.js';
 export const BLENDE = (() => {
   const S = { an: false, n: 0, ms: 0, wartet: null, immer: false };
   let el = null,
@@ -88,10 +89,11 @@ export const BLENDE = (() => {
     markDirty(true);
     return r;
   }
-  // the light of the new hour is there: sky, the light from all sides, the shade worked out for it
+  // the light of the new hour is there: sky, the light from all sides, the shade worked out for it – and nothing is left out of the picture because its
+  // shader program is still being made (render/programme.js): it would jump in afterwards
   const bereit = () => {
     try {
-      return !DN.active || DN.ready();
+      return !PROGRAMME.S.offen && (!DN.active || DN.ready());
     } catch (e) {
       return true;
     }

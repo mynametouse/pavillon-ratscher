@@ -5,7 +5,7 @@
 # they were done, when the garden was there. Then, in a page of its own that stands still, every program is made once more by itself, its text marked so
 # that no cache knows it: how many milliseconds it takes and what the compiler had to say; „teile“ takes one part of a shader out at a time, „umbau“ tries
 # a shorter text for the same picture. The pictures are drawn by the processor here – how long they take says nothing.
-#   options (lines key=value): nur=live,jetzt · runden=2 · was=besuche,bildzeit,einzeln,zugleich,teile,umbau,zweimal · teile=<how often each> · speicher=<kB> · query=…
+#   options (lines key=value): nur=live,jetzt,ohne · zusatz=&noauffrischen (the page „ohne“) · runden=2 · besuche=3 · was=besuche,bildzeit,einzeln,zugleich,teile,umbau,zweimal · teile=<how often each> · speicher=<kB> · query=…
 import sys, os, re, json, time, gzip, base64, threading, http.server, urllib.request, urllib.error, urllib.parse, tempfile
 from playwright.sync_api import sync_playwright
 LIVE = 'https://mynametouse.github.io/pavillon-ratscher/'; SEITE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else ''
@@ -137,7 +137,7 @@ TEILE = r"""(async (runden, liste) => { const gl = document.createElement('canva
 
 def auf(p, name, port, profil, extra=()):
     c = p.chromium.launch_persistent_context(profil, channel='chrome', headless=True, args=ARGS + list(extra), viewport={'width': 640, 'height': 360}); pg = c.pages[0] if c.pages else c.new_page(); pg.add_init_script(KARTE); errs = []
-    pg.on('pageerror', lambda e: errs.append(str(e)[:200])); pg.on('console', lambda m: errs.append(m.text[:900]) if m.type == 'error' and 'Failed to load resource' not in m.text else None); t0 = time.time(); pg.goto(f'http://127.0.0.1:{port}/index.html{QUERY}', timeout=300000, wait_until='domcontentloaded')
+    pg.on('pageerror', lambda e: errs.append(str(e)[:200])); pg.on('console', lambda m: errs.append(m.text[:900]) if m.type == 'error' and 'Failed to load resource' not in m.text else None); t0 = time.time(); pg.goto(f'http://127.0.0.1:{port}/index.html{QUERY}' + (OPT.get('zusatz', '') if port == 8963 else ''), timeout=300000, wait_until='domcontentloaded')
     pg.wait_for_function('window.GAME && GAME.loaded && GAME.loaded()', timeout=900000, polling=500); s = json.loads(pg.evaluate(START)); s['sekunden'] = round(time.time() - t0, 1); s['seitenfehler'] = errs[:4]
     for x in errs[:3]: print('   FEHLER ' + x, flush=True)
     if s['shader'] and (s['texturen'] or s['erstesBild']): s['shader_ms'] = (s['texturen'] or s['erstesBild']) - s['shader']
@@ -159,14 +159,15 @@ def karte(p):
 
 
 ERG = {}
-SEITEN = [('live', 8961, ''), ('jetzt', 8962, SEITE)]
+SEITEN = [('live', 8961, ''), ('jetzt', 8962, SEITE), ('ohne', 8963, SEITE)] # (ohne: this branch with an addition to its address, zusatz=…)
+if not OPT.get('zusatz'): SEITEN = SEITEN[:2]
 if OPT.get('nur'): SEITEN = [x for x in SEITEN if x[0] in OPT['nur'].split(',')]
 RUNDEN = int(OPT.get('runden') or 1); WAS = [x for x in OPT.get('was', 'besuche,bildzeit,einzeln,zugleich').split(',') if x]
 
 
 def hintergrund(pg):
     t0 = time.time()
-    while time.time() - t0 < 90 and pg.evaluate('!!(window.PROGRAMME && PROGRAMME.S.an && (PROGRAMME.S.rest > 0 || PROGRAMME.S.offen > 0))'): pg.wait_for_timeout(250)
+    while time.time() - t0 < 150 and pg.evaluate('!!(window.PROGRAMME && PROGRAMME.S.an && (PROGRAMME.S.rest > 0 || PROGRAMME.S.offen > 0 || PROGRAMME.S.zuFrischen > 0))'): pg.wait_for_timeout(250)
     print('   background: ' + pg.evaluate("window.PROGRAMME ? JSON.stringify(PROGRAMME.S) : '–'") + f', {time.time() - t0:.0f} s after the opening; {pg.evaluate("GAME.R.info.programs.length")} programs', flush=True)
 
 
@@ -240,11 +241,11 @@ with sync_playwright() as p:
         for runde in range(RUNDEN if 'besuche' in WAS else 0):
             for name, port, ordner in SEITEN if runde % 2 == 0 else SEITEN[::-1]:
                 prof = tempfile.mkdtemp(); paar = []
-                for n in (1, 2):
+                for n in range(1, int(OPT.get('besuche') or 2) + 1):
                     c, pg, s = auf(p, f'{name}, round {runde + 1}, visit {n}', port, prof); paar.append(s); hintergrund(pg)
                     if n == 2 and runde == 0: bild(pg, name)
                     if n == 2 and 'bildzeit' in WAS: s['bild_ms'] = json.loads(pg.evaluate(BILDZEIT)); print('   one picture (drawn by the processor, but by the instructions a card would get), shortest and middle of six, ms: ' + json.dumps(s['bild_ms']), flush=True)
-                    pg.wait_for_timeout(2000); c.close()
+                    pg.wait_for_timeout(2000); c.close(); print('   finished programs the browser has kept: ' + ', '.join(f'{os.path.relpath(d, prof)} {sum(os.path.getsize(os.path.join(d, x)) for x in F) / 1e6:.1f} MB' for d, _, F in os.walk(prof) if F and re.search(r'GPUCache|ShaderCache|GrShader', d)), flush=True)
                 ERG[name]['besuche'].append(paar)
         for name, port, ordner in SEITEN:
             E = ERG[name]; tun = [w for w in ('einzeln', 'zugleich', 'teile', 'umbau', 'zweimal') if w in WAS and (name == 'jetzt' or w in ('einzeln', 'zugleich'))]
@@ -279,5 +280,5 @@ with sync_playwright() as p:
 if 'besuche' in WAS:
     print('\nseconds (each round): shader step | garden after')
     for name, _, _ in SEITEN:
-        for n in (0, 1): L = [x[n] for x in ERG[name]['besuche'] if len(x) > n]; print(f"   {name:6s} visit {n + 1}:  " + ' / '.join(f"{(x.get('shader_ms') or 0) / 1000:.1f}" for x in L) + '  |  ' + ' / '.join(f"{(x.get('fertig') or 0) / 1000:.1f}" for x in L))
+        for n in range(int(OPT.get('besuche') or 2)): L = [x[n] for x in ERG[name]['besuche'] if len(x) > n]; print(f"   {name:6s} visit {n + 1}:  " + ' / '.join(f"{(x.get('shader_ms') or 0) / 1000:.1f}" for x in L) + '  |  ' + ' / '.join(f"{(x.get('fertig') or 0) / 1000:.1f}" for x in L))
 sys.exit(1 if 'fehler' in ERG else 0)

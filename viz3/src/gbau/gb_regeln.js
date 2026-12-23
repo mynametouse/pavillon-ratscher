@@ -195,8 +195,14 @@ export const GBREGELN = (() => {
   const darunter = (a, b) =>
     (DACH.has(typeOf(a)) && typeOf(b) === 'ding') ||
     (DACH.has(typeOf(b)) && typeOf(a) === 'ding') ||
+    imBeet(a, b) ||
+    imBeet(b, a) ||
     offen(a, b) ||
     offen(b, a);
+  // v25-pflege: what waters a bed lies in it; a hose is no building
+  const SCHLAUCH = /^(vs-tropf|pf-mikro)$/,
+    BEETE = /^(hochbeet|gemuese|fruehbeet|gewaechshaus|orangerie|stauden)$/,
+    imBeet = (a, b) => SCHLAUCH.test(typeOf(a)) && BEETE.test(typeOf(b));
   // … and an arch, a string of lights between two posts: another thing may stand between what is solid of it (gb_innen.js offen)
   const offen = (a, b) => {
     const F = a.B && a.B.innen && a.B.innen.offen;
@@ -468,7 +474,7 @@ export const GBREGELN = (() => {
         }
       }
       // ---- the brook ----
-      if (site && site.brook && !f.flaeche) {
+      if (site && site.brook && !f.flaeche && !SCHLAUCH.test(typeOf(it))) {
         const db = Math.min(...foot.map(p => site.brook(p[0], p[1])));
         // natur-szenen: a bench, a lantern, a tray is no building – one word for all the loose things there (below), not one each
         if (db < 10 && typeOf(it) === 'ding') lose.push([it.id, db]);

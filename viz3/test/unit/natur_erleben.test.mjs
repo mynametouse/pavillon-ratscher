@@ -185,19 +185,22 @@ function pruefe(name, W) {
   }
   return L;
 }
-test('every finished garden has its day: gate, bloom, noon, from above, low sun, lights, night', () => {
-  const N = [];
-  for (const S of G.D.GAERTEN) {
+const N = {};
+for (const S of G.D.GAERTEN)
+  test(`${S.id} has its day: gate, bloom, noon, from above, low sun, lights, night`, () => {
     const g = G.erzeuge({ site: SITE, db: DB, gestalt: S.id, seed: S.beste[0], zeit: 1e9 }),
       L = pruefe(S.id, welt(g.items, g.pflanzen));
-    N.push(L.length);
+    N[S.id] = L.length;
     // two different places by day, or the same one from another side
     const P = L.filter(q => q.gruppe).map(q => q.kam(0).p);
     for (let i = 1; i < P.length; i++) assert.ok(weit(P[i - 1], P[i]) > 1.5, `${S.id}: twice the same picture`);
     // plain names under the pictures
     for (const q of L) assert.ok(q.art === 'nacht' || (q.name && !/[_#]|undefined/.test(q.name)), S.id + ': ' + q.name);
-  }
-  assert.ok(N.filter(n => n >= 7).length >= 8, 'most have all seven pictures: ' + N);
+  });
+test('most gardens have all seven pictures', t => {
+  // (one garden alone, by --test-name-pattern: nothing to compare)
+  if (Object.keys(N).length < G.D.GAERTEN.length) return t.skip('not all gardens were looked at');
+  assert.ok(Object.values(N).filter(n => n >= 7).length >= 8, JSON.stringify(N));
 });
 test('without a draft the garden of today shows itself', () => {
   const L = pruefe('heute', welt([], []));

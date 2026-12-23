@@ -7,8 +7,8 @@ bis auf eines: Ein fertiger Garten entsteht jetzt vor den Augen, vom Haus nach a
 
 - **Ein fertiger Garten hält die Seite nicht mehr an.** Bisher stand sie dabei bis zu 2,8 Sekunden. Jetzt werden Bauten, Beete, Bäume und gemalte Oberflächen vorab in Häppchen von 12 ms gebaut, danach erscheinen je Bild ein
   paar Dinge, vom Bungalow nach außen, dazu die Zeile „Der Garten entsteht … 12 von 56“. Am Ende steht derselbe Garten da wie vorher.
-- **Der Start wartet nur noch auf das, was man zuerst sieht.** Von rund 190 Shader-Programmen braucht der erste Blick etwa 75 (alles, was größer als ungefähr 40 × 40 Punkte zu sehen ist). Der Rest entsteht, während man schon
-  schaut; was noch fehlt, erscheint kurz danach.
+- **Der Start wartet nur noch auf das, was man zuerst sieht.** Statt auf rund 190 Shader-Programme wartet der Ladeschirm auf 45 (alles, was größer als ungefähr 40 × 40 Punkte zu sehen ist). Der Rest entsteht, während man schon
+  schaut; was noch fehlt, erscheint kurz danach. Insgesamt sind es jetzt 137 statt 189 Programme, und jedes ist um ein Fünftel bis ein Viertel schneller übersetzt.
 - **Der Start geht auch weiter, wenn niemand hinsieht.** In einem verdeckten Tab oder bei dunklem Bildschirm streckte der Browser jede kleine Wartezeit auf eine volle Sekunde, und der Start wartet einige hundert Mal.
 - **Neue Dinge halten kein Bild mehr an.** Braucht etwas ein Programm, das es noch nicht gibt (Planer, Pflanzplan, fertiger Garten), wird es nebenher übersetzt. So lange fehlt das Ding oder trägt noch sein altes Material.
 - **Weniger Arbeit je Bild**: weniger Zeichenaufrufe, ein Drittel weniger Dinge im Durchgang durch die Szene, am Tag keine Lampenrechnung je Bildpunkt, keine Schattensuche auf Flächen, die von der Sonne weg zeigen.
@@ -51,10 +51,22 @@ Lauf 51272891463, derselbe GitHub-Rechner nacheinander, 1280 × 631, Stufe mitte
 
 Längstes Rechenstück beim Legen eines fertigen Gartens: **1248 ms → 218 ms**. Danach kamen noch die Modelle im Garten in die Netze (im node-Nachbau 639 → 600 Aufrufe, Schatten 303 → 277; noch nicht in der Tabelle).
 
-## Was Direct3D wirklich kostet
+## Der Start unter Windows
 
 Auf Falkos Laptop übersetzt Windows jeden Shader mit Microsofts Übersetzer. Unter Linux gibt es ihn nicht, darum misst `.github/workflows/fluss-direct3d.yml` auf einem Windows-Rechner mit echtem Chrome (Software-Grafik, aber
-derselbe Übersetzer). Ein übliches beleuchtetes Programm braucht dort 450 ms, alle 191 nacheinander 67,5 s, zu viert nebeneinander 32 s.
+derselbe Übersetzer, vier Kerne). Lauf 51280473169, die Seite live (V24) und dieser Zweig im Wechsel, je zweimal:
+
+| | live (V24) | dieser Zweig |
+|---|---|---|
+| erster Besuch, Shader-Schritt | 32,9 und 38,4 s | 9,7 und 9,8 s |
+| erster Besuch, Garten da nach | 65,6 und 67,0 s | 39,1 und 37,5 s |
+| zweiter Besuch, Shader-Schritt | 21,2 und 18,2 s | 8,1 und 7,1 s |
+| zweiter Besuch, Garten da nach | 44,3 und 44,4 s | 30,3 und 31,1 s |
+| ein Bild, von der Software-Grafik gezeichnet | 508 bis 532 ms | 440 bis 461 ms |
+
+Die letzte Zeile sagt nichts über Falkos Laptop in Millisekunden, aber die Software arbeitet dieselben Befehle ab, die eine Grafikkarte bekäme: Je Bild sind es rund 13 % weniger.
+
+Ein übliches beleuchtetes Programm brauchte dort 450 ms, alle 191 nacheinander 67,5 s, zu viert nebeneinander 32 s. Woran das lag (Lauf 51268850250):
 
 | Teil eines üblichen beleuchteten Programms | Anteil |
 |---|---|
@@ -66,7 +78,20 @@ derselbe Übersetzer). Ein übliches beleuchtetes Programm braucht dort 450 ms, 
 | Schatten der Figuren | 9 % |
 | Vertex-Teil | 1 % |
 
-Zwei Vermutungen haben sich dabei **nicht** bestätigt: Die Hinweise „X3595“ des Übersetzers kosteten keine Zeit (67,5 s mit und ohne sie), und eine Lampenzahl, die erst zur Laufzeit feststeht, bringt nichts.
+Drei Vermutungen haben sich dabei **nicht** bestätigt: Die Hinweise „X3595“ des Übersetzers kosteten keine Zeit (67,5 s mit und ohne sie). Eine Lampenzahl, die erst zur Laufzeit feststeht, bringt dem Übersetzer nichts.
+Und den Text um die abgeschalteten Zweige zu kürzen (55 % davon) lohnt nicht: Ein schon bekanntes Programm braucht mit und ohne sie 11 bis 16 ms.
+
+Woher 189 → 137 Programme kommen: 13 verwitterte Hölzer, Bleche und Steine unterschieden sich nur in Zahlen, die im Text standen (jetzt Uniforms: `uGrime`, `uSvDim` in `core/assets.js`); ein Zehntel waren Zwillinge für ein- und
+zweiseitige Flächen; 15 hatten denselben Text unter eigenem Schlüssel. Was jetzt noch getrennt ist, unterscheidet sich wirklich (Farben je Eckpunkt, Instanzen, Bilder).
+
+## Noch offen
+
+- **Nachmessen am echten Laptop**, mit eingeschaltetem Bildschirm und dem Fenster im Vordergrund. Die 49 s vom Morgen (V23c) entstanden bei dunklem Bildschirm: Dann streckt Chrome jede kleine Wartezeit auf eine Sekunde.
+- Vor dem ersten Shader liegt jetzt der größere Teil des Starts: das Laden und Bauen der 836 Module (auf dem Windows-Rechner beim zweiten Besuch 16 von 31 s). Am teuersten: Bäume, Bungalow, Atelier, Gewächshaus, Fahrzeuge.
+- Beim Vorbauen eines fertigen Gartens bleiben einzelne Stücke über 50 ms: das Bild der Wiesenblumen und des Grüns (einmal je Besuch gemalt), der lange Mulchweg (jeder Span wird gesetzt, einmal für 3D und einmal für den Plan),
+  das Baumhaus.
+- Planer 506 und fertiger Garten im Planer rund 640 Aufrufe, das Budget sind 450. Was bleibt: 98 Netze der festen Häuser mit 76 Materialien, 60 Baumgruppen, 40 ferne Bäume.
+- Den Planer öffnen kostet einmal 0,2 bis 0,4 s am Stück (Umbauten, Schatten am Boden, Maßlinien, Leiste).
 
 ## Am Laptop messen
 
@@ -80,3 +105,12 @@ Zeichnen, Zeit der Grafikkarte (wo der Browser sie nennt), Zeichenaufrufe, Dreie
 - `viz3/test/natur_fluss.py` benutzt dieselbe Messdatei auf GitHub. Dort zeichnet der Prozessor, darum zählen Aufrufe, Dreiecke, Rechenzeit der Seite und lange Stücke. `:zahlen` (Budget), `:vergleich` (neben den Ständen aus
   `viz3/extra/natur-fluss/basis.txt`), `:bilder` (fünf Ansichten, zwei Stufen, neben dem Stand davor), `:programme` (Programme nebenher; der Testbrowser kann das nicht, der Test spielt es nach), `:profil`, `:wer`, `:laptop`.
 - `viz3/test/natur_direct3d.py` läuft nur unter Windows, siehe `natur-fluss-direct3d.md`.
+
+## Für den Lead
+
+- Schalter, falls etwas auffällt: `?noprogramme` (alle Programme vor dem ersten Bild, wie früher), `?noladetakt`, `?noauffrischen`, `?nowerte`, `?nobuendelplan`.
+- Fremde Dateien mit kleinen Eingriffen (Marke `v25-fluss`): `bewuchs/bw_halm.js`, `bewuchs/bw_blume.js`, `bewuchs/bw_ferne.js`, `core/head.js`, `core/assets.js`, `core/detail.js`, `core/matrizen.js`, `foto/schatten_glsl.js`, `garden/baum_licht.js`, `garden/grass.js`, `gbau/gb_3d.js`,
+  `gbau/gb_buendel.js`, `gbau/gb_modus.js`, `gbau/gb_staude.js`, `gg/gg_dinge.js`, `gg/gg_fertig.js`, `gg/gg_ideen.js`, `gg/gg_rahmen.js`, `gplan/gplan_3d.js`, `render/farb_buendel.js`, `render/render.js`, `render/werte.js`,
+  `render/zmerge.js`, `boot/boot.js`, `boot/laden_shader.js`, `build.py`.
+- Wer ein eigenes Licht schreibt, das von hinten durchscheint (`#define RE_Direct …`), setzt dazu `#define PAV_DURCH` – sonst bekommt es auf der abgewandten Seite keine Sonne mehr.
+- Wer Materialien nach ihrem Programmschlüssel gruppiert: Innenlicht (`userData.svDim`) und Verwitterung (`userData.grime`) stehen nicht mehr darin.
