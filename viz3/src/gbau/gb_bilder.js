@@ -61,7 +61,8 @@ export const GBBILD = (() => {
       art = 'vorlage';
       id = id.slice(2);
     }
-    const k = key(art, id);
+    // (v26-menue: a card of a drawn form by the id it has in the library, 'zaun-frei:kastanie')
+    const k = key(art, typeof id === 'string' ? id.replace(':', '-') : id);
     return S.idx[k] ? base() + DIR + k + '.jpg' : '';
   }
   // everything that should have a picture: the catalogue's types and ready-made groups, and – once the planner has loaded its data –
