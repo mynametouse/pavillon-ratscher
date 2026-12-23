@@ -232,6 +232,7 @@ export const INNEN_B = (H, W) => {
       bau: 'stehlampe',
       mass: [0.49, 1.5, 0.53],
       passt: [L],
+      daemmer: true,
       nutzen: [licht([0, 0, 1.33], 4.4, 1)],
       preis: 110,
       such: 'leselampe licht dreibein',
@@ -245,6 +246,7 @@ export const INNEN_B = (H, W) => {
       mass: [0.27, 0.4, 0.26],
       klein: true,
       passt: [L],
+      daemmer: true,
       nutzen: [licht([0, 0, 0.3], 3.6, 0.85)],
       preis: 55,
       such: 'nachttischlampe licht keramik',
@@ -258,6 +260,7 @@ export const INNEN_B = (H, W) => {
       mass: [0.31, 0.2, 0.19],
       klein: true,
       passt: [L, S, G, D],
+      zuend: 'Kerzen',
       nutzen: [licht([0, 0, 0.14], 3, 0.7, 0xffa85a)],
       preis: 25,
       such: 'kerze kerzen gemütlich licht',
@@ -271,6 +274,7 @@ export const INNEN_B = (H, W) => {
       mass: [0.17, 0.29, 0.17],
       klein: true,
       passt: [L, G, D],
+      daemmer: true,
       nutzen: [licht([0, 0, 0.14], 3, 0.6, 0xffc070)],
       preis: 20,
       such: 'lichterkette glas licht kinder',
@@ -792,18 +796,10 @@ export const INNEN_B = (H, W) => {
     K.rund('kohle', [-0.125, -0.03, 0.392], [0.12, 0.0, 0.396], 0.03, { seg: 9 });
     K.rund('kohle', [-0.11, 0.05, 0.39], [0.125, 0.02, 0.4], 0.027, { seg: 9 });
     K.rund('rinde', [-0.115, -0.02, 0.45], [0.1, 0.045, 0.436], 0.028, { seg: 9 });
-    const F = [];
-    for (let i = 0; i < 13; i++)
-      F.push([
-        R.r(-0.09, 0.09),
-        R.r(-0.05, 0.05),
-        0.42 + R.r(0, 0.03),
-        R.r(-40, 40) + (i % 2 ? 180 : 0),
-        R.r(78, 100),
-        R.r(0.1, 0.2),
-        R.r(-12, 12),
-      ]);
-    K.blatt('flamme', 'flamme', F, { an: true });
+    // the fire (gg_dinge_schein.js), its glow on the window, and what it lights up: the floor and the people in front of the stove
+    K.lohe([0, 0.02, 0.4], 0.062, 0.25);
+    K.hof([0, 0.23, 0.53], 0.62, { rot: true, k: 0.4, stumm: true });
+    K.lampe([0, 0.52, 0.5], { cd: 6, weite: 4.8, gr: 0.3, fl: 0.45, farbe: 0xff8a38 });
     // logs in the niche, the flue with its collar, a little kettle on top
     for (const [x, z, r] of [
       [-0.125, 0.1, 0.05],
@@ -1305,6 +1301,8 @@ export const INNEN_B = (H, W) => {
       n = 24,
       nz = 23;
     kabel(K, 2 * r * 0.86, 0.72);
+    K.hof([0, 0, r * 0.9], 1, { k: 0.5, b: 9, stumm: true });
+    K.lampe([0, 0, 0.16], { cd: 3.2, weite: 5.4, gr: 0.24, farbe: 0xffd6a0 });
     blatt(
       K,
       'reispapier',
@@ -1360,6 +1358,8 @@ export const INNEN_B = (H, W) => {
     }
     K.rund('messing', [0, 0, 0.2], [0, 0, 0.27], 0.017, { seg: 12 });
     birne(K, 0, 0, 0.2, 0.034);
+    K.hof([0, 0, 0.13], 0.62, { k: 0.75, b: 9, stumm: true });
+    K.lampe([0, 0, 0.04], { cd: 3, weite: 5, gr: 0.12, farbe: 0xffc98a });
   };
   // a bulb hanging from its socket at z
   function birne(K, x, y, z, r, auf) {
@@ -1378,6 +1378,8 @@ export const INNEN_B = (H, W) => {
     kabel(K, 0.27, 0.78);
     K.rund('messing', [0, 0, 0.2], [0, 0, 0.27], 0.019, { seg: 14 });
     birne(K, 0, 0, 0.2, 0.026);
+    K.hof([0, 0, 0.15], 0.55, { k: 0.85, b: 9, stumm: true });
+    K.lampe([0, 0, 0.06], { cd: 2.8, weite: 4.8, gr: 0.1, farbe: 0xffc48a });
     K.dreh(
       'bernsteinglas',
       [0, 0, 0],
@@ -1423,6 +1425,8 @@ export const INNEN_B = (H, W) => {
       { seg: 18 }
     );
     birne(K, 0, 0, 1.24, 0.026, true);
+    K.hof([0, 0, 1.34], 0.8, { k: 0.5, stumm: true });
+    K.lampe([0, 0, 1.28], { cd: 2.6, weite: 4.4, gr: 0.18, farbe: 0xffc98a });
     schirm(K, 0, 0, 1.2, 0.195, 0.145, 0.3);
     K.rohr(
       'textilkabel',
@@ -1480,6 +1484,8 @@ export const INNEN_B = (H, W) => {
     );
     K.rund('messing', [0, 0, 0.19], [0, 0, 0.235], 0.011, { seg: 12 });
     birne(K, 0, 0, 0.23, 0.022, true);
+    K.hof([0, 0, 0.3], 0.5, { k: 0.5, stumm: true });
+    K.lampe([0, 0, 0.27], { cd: 1.7, weite: 3.4, gr: 0.12, farbe: 0xffc98a });
     schirm(K, 0, 0, 0.21, 0.13, 0.085, 0.19);
   };
   BAU.windlichter = K => {
@@ -1529,6 +1535,8 @@ export const INNEN_B = (H, W) => {
       pts.push([Math.cos(a) * r, Math.sin(a) * r, 0.014 + (i / 34) * 0.2 + R.r(-0.012, 0.012)]);
     }
     K.rohr('messing', pts, 0.0008, { seg: 120, rad: 3 });
+    K.hof([0, 0, 0.12], 0.4, { k: 0.8, stumm: true });
+    K.lampe([0, 0, 0.14], { cd: 1.4, weite: 2.8, gr: 0.1, farbe: 0xffc070 });
     pts.forEach(
       (p, i) => i % 2 || K.kugel('gluehbirne', [p[0], p[1], Math.max(0.012, p[2])], 0.0042, { seg: [7, 5], gl: true })
     );
@@ -1576,6 +1584,8 @@ export const INNEN_B = (H, W) => {
       { seg: 26 }
     );
     birne(K, 0, 0.12, 0.2, 0.024);
+    K.hof([0, 0.12, 0.13], 0.36, { k: 0.8, b: 9, stumm: true });
+    K.lampe([0, 0.14, 0.05], { cd: 2, weite: 3.4, gr: 0.08, farbe: 0xffc98a });
     K.rohr(
       'textilkabel',
       [

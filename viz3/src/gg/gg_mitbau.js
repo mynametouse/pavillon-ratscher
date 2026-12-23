@@ -938,14 +938,16 @@ export const GGMIT = (() => {
       phase(u, 'tun');
       u.warm = true;
       klang(u, artVon(u), u.an, u.teil || u.ids[0]);
-      // the place where one works counts as the place where one began
+      // the place where one works counts as the place where one began – unless one stands further off: E is offered up to 1.7 m from it, and from the grip
+      // itself; then one would have walked away (rMove) in the moment one begins, and nothing would ever happen
       const h = window.PLAY && window.PLAY.hold,
         z0 = u.Z[0].von || u.Z[0],
         w = M.B.zuOrt(z0.x, z0.y);
-      // (natur-strom: half way – who begins on the far side of a post would else be too far off, and the work ended before it began)
       if (h) {
-        h.x = (w[0] + ICH.x) / 2;
-        h.y = (w[1] + ICH.y) / 2;
+        // (natur-strom: further off, half way counts – near enough from both ends, so one press does it)
+        const nah = Math.hypot(w[0] - ICH.x, w[1] - ICH.y) < AKT.rMove - 0.2;
+        h.x = nah ? w[0] : (w[0] + ICH.x) / 2;
+        h.y = nah ? w[1] : (w[1] + ICH.y) / 2;
       }
     },
     work(k) {

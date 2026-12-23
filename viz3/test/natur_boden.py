@@ -67,11 +67,12 @@ with lib.browser() as b:
             if (!RASENECHT_IN(x, y) && Math.hypot(x - STREAM.bridgeGardenEnd[0], y - STREAM.bridgeGardenEnd[1]) > 3.5) n++; } return n; })()""".replace(
             'RASENECHT_IN(x, y)', "((x, y) => { let c = false; const G = STREAM.GARTEN; for (let i = 0, j = G.length - 1; i < G.length; j = i++) { const a = G[i], b = G[j]; if (a[1] > y !== b[1] > y && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) c = !c; } return c; })(x, y)"))
         ck('no way leads through the fence (a hand’s breadth at the border at most)', aus < 12, str(aus))
-        # a wall: long grass beside it, and the grass grows up to it
+        # a wall: long grass beside it, and the grass grows up to it – where nothing stands or lies against it (natur-stauden clears the place of a thing:
+        # BWKARTE.dingAt 3; at the wooden house of today that is a good third of the walls)
         W = J("""(() => { const r = GRASS.footRects().find(q => q.pad && Math.abs(q.r.c[0] - BUILD.holzhaus.tf(...BUILD.holzhaus.rects[0].c0)[0]) < 0.01).r, a = (r.az * Math.PI) / 180; let hoch = 0, gras = 0, n = 0;
-            for (const s of [-1, 1]) for (let t = -r.hx; t < r.hx; t += 0.25) { const d = r.hy + 0.12, x = r.c[0] + Math.sin(a) * t - Math.cos(a) * s * d, y = r.c[1] + Math.cos(a) * t + Math.sin(a) * s * d; n++; hoch += BODENECHT.an(x, y)[2]; if (BWKARTE.codeAt(x, y) & 31) gras++; }
-            return { hoch: hoch / n, gras: gras / n }; })()""")
-        ck('along a wall the grass stands long, and it grows up to it', W['hoch'] > 0.3 and W['gras'] > 0.8, json.dumps(W))
+            for (const s of [-1, 1]) for (let t = -r.hx; t < r.hx; t += 0.25) { const d = r.hy + 0.12, x = r.c[0] + Math.sin(a) * t - Math.cos(a) * s * d, y = r.c[1] + Math.cos(a) * t + Math.sin(a) * s * d; if (BWKARTE.dingAt(x, y) > 2) continue; n++; hoch += BODENECHT.an(x, y)[2]; if (BWKARTE.codeAt(x, y) & 31) gras++; }
+            return { hoch: hoch / n, gras: gras / n, n }; })()""")
+        ck('along a wall the grass stands long, and it grows up to it', W['n'] >= 12 and W['hoch'] > 0.3 and W['gras'] > 0.8, json.dumps(W))
         # ---- June: a trodden place looks trodden
         zeit('sommer')
         E("GGANSICHT.geh('vogel', { sofort: true, ganz: true })")

@@ -79,9 +79,5 @@ body[data-gglast] #ggtop,body[data-gglast] #ggbib,body[data-gglast] #ggeig,body[
 .gg-last-marken .nein{border-left-color:var(--gg-bad)}
 .gg-last-marken .neu{border-left-color:#e8921c}
 /* in the properties */
-.gg-last-ein p{display:flex;align-items:center;gap:8px;margin:0 0 7px;font-size:12.5px}
-.gg-last-ein b{font-weight:600}
-.gg-last-chip{margin-left:auto;padding:3px 8px;border-radius:999px;font-size:11.5px;line-height:1.2;white-space:nowrap;background:var(--gg-okbg);color:var(--gg-okfg)}
-.gg-last-chip.knapp{background:var(--gg-warnbg);color:var(--gg-warnfg)}
-.gg-last-chip.nein{background:var(--gg-badbg);color:var(--gg-badfg)}
+.gg-last-ein p{margin:0 0 8px;font-size:12.5px;line-height:1.4}
 @media (prefers-reduced-motion:reduce){.gg-last-marken>span{transition:none}}

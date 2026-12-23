@@ -1327,7 +1327,12 @@ export const GBINNEN = (() => {
         if (K.P.length < n)
           R.fest = R.fest.filter(f => !(Math.abs(f[4] - 0.95) < 0.001 && Math.abs(f[5] - 1.68) < 0.001));
       }
-      if (R.kind && T0.kind === 'haus') R.inS = GBINNENRAUM.baue(K, T0, o, B, GBBAU.T, lookVon(R.kind, o)); // natur-innen
+      // natur-innen: the finish of the room; under a flat ceiling nothing reaches up to the rafters
+      if (R.kind && T0.kind === 'haus') {
+        const LK = lookVon(R.kind, o);
+        R.inS = GBINNENRAUM.baue(K, T0, o, B, GBBAU.T, LK);
+        if (GBINNENRAUM.istFlach(LK.decke) && GBINNENRAUM.kann(T0, o)) R.dach = null;
+      }
       const satz = satzVon(R.kind, o),
         key = T0.id + '|' + JSON.stringify(Object.assign({}, o, { moebel: 0, einr: 0 })) + '|' + satz,
         eigen = Array.isArray(o.moebel),

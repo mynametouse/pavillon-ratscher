@@ -40,6 +40,7 @@ export const GGSPSCHWUNG = (() => {
       kind: 'sit',
       leaveLabel: () => (Math.abs(S.w * S.l) > 1.6 ? 'Abspringen' : 'Aufstehen'),
       keepKeys: true,
+      ruhe: false, // (natur-verweilen: no resting through one's own eyes here – one is seen holding on, the keys give the swing)
       get back() {
         const q = X.welt(0, an(X, S.phi, 0)[0] + 0.35);
         return [q[0], q[1], KERN.ground(q[0], q[1])];

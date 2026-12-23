@@ -1,6 +1,7 @@
 // ===================== natur-innen: the materials of walls, ceilings and floors inside (INNENRAUMMAT) =====================
 // Asked for by gbau/gb_3d.js mat() for the keys gbau/gb_innen_raum.js uses. The page's photographs in other colours and dimmed for a room (dimIndoor, as the
-// garden buildings' inner walls) – the programs of the sauna's lining and of the clay plaster, no new ones.
+// garden buildings' inner walls). All with the same two numbers as the bungalow's ceiling (garden/garten_kit.js KM.ceil): they are part of the shader program,
+// other ones would each make a new one; what light comes from below is that of floor and walls, not the brown of the ground.
 import * as THREE from 'three';
 import { ANISO, dimIndoor, pbrMat, plain } from '../core/assets.js';
 import { boardMat } from '../garden/site_base.js';
@@ -58,31 +59,32 @@ function fliesenBild() {
   return t;
 }
 export const INNENRAUMMAT = (() => {
+  const K = [0.9, 0.85];
   const brett =
-    (hex, k = 0.86, ds = 0.2, vertikal = true, w = 0.12) =>
+    (hex, vertikal = true, w = 0.12) =>
     () =>
-      dimIndoor(boardMat(hex, w, vertikal, { wear: 0.03 }), k, ds);
+      dimIndoor(boardMat(hex, w, vertikal, { wear: 0.03 }), ...K);
   const foto =
     (name, r, g, b, o = {}) =>
     () => {
       const m = pbrMat(name, Object.assign({ fallback: o.f || 0xe6dac6, nrm: o.nrm ?? 0.5 }, o));
       m.color.setRGB(r, g, b);
-      return dimIndoor(m, o.k ?? 0.88, 0.2);
+      return dimIndoor(m, ...K);
     };
   return {
-    iw_bretter: brett(0xe0c8a2, 0.9),
-    iw_weiss: brett(0xf3efe4, 0.9, 0.15),
-    iw_salbei: brett(0xa9b49a, 0.92, 0.1),
-    iw_blau: brett(0x8ea3b0, 0.92, 0.1),
-    iw_putz: foto('clay', 1.45, 1.46, 1.42, { nrm: 0.3, tile: [2.2, 2.2], k: 0.95 }),
+    iw_bretter: brett(0xe0c8a2),
+    iw_weiss: brett(0xf3efe4),
+    iw_salbei: brett(0xa9b49a),
+    iw_blau: brett(0x8ea3b0),
+    iw_putz: foto('clay', 1.45, 1.46, 1.42, { nrm: 0.3, tile: [2.2, 2.2] }),
     iw_lehm: foto('clay', 0.86, 0.66, 0.44, { nrm: 0.8, tile: [1.3, 1.3] }),
-    ic_weiss: brett(0xf4f1e8, 0.95, 0.1, false, 0.1),
-    ic_hell: brett(0xe6c798, 0.9, 0.2, false, 0.1),
-    ib_geoelt: foto('larch', 0.8, 0.56, 0.36, { tile: [1.2, 1.2], nrm: 0.5, rough: 0.6, f: 0xb5814f, k: 0.95 }),
-    ib_hell: foto('larch', 1.28, 1.2, 1.06, { tile: [1.2, 1.2], nrm: 0.4, rough: 0.8, f: 0xd8c6a8, k: 0.95 }),
-    ib_dunkel: foto('larch', 0.3, 0.2, 0.135, { tile: [1.2, 1.2], nrm: 0.5, rough: 0.55, f: 0x5d4533, k: 0.95 }),
-    ib_fliesen: () => dimIndoor(plain({ map: fliesenBild(), roughness: 0.78 }), 0.95, 0.1),
-    il_natur: brett(0xd8b07c, 0.9, 0.2, true, 0.3),
-    il_weiss: brett(0xf6f3ea, 0.95, 0.1, true, 0.3),
+    ic_weiss: brett(0xf4f1e8, false, 0.1),
+    ic_hell: brett(0xe6c798, false, 0.1),
+    ib_geoelt: foto('larch', 0.8, 0.56, 0.36, { tile: [1.2, 1.2], nrm: 0.5, rough: 0.6, f: 0xb5814f }),
+    ib_hell: foto('larch', 1.28, 1.2, 1.06, { tile: [1.2, 1.2], nrm: 0.4, rough: 0.8, f: 0xd8c6a8 }),
+    ib_dunkel: foto('larch', 0.3, 0.2, 0.135, { tile: [1.2, 1.2], nrm: 0.5, rough: 0.55, f: 0x5d4533 }),
+    ib_fliesen: () => dimIndoor(plain({ map: fliesenBild(), roughness: 0.78 }), ...K),
+    il_natur: brett(0xd8b07c, true, 0.3),
+    il_weiss: brett(0xf6f3ea, true, 0.3),
   };
 })();

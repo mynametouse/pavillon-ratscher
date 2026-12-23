@@ -554,6 +554,10 @@ export const GBSZENEN = (() => {
     for (const t of U.baeume || [])
       if (hypot(t.x - S.x, t.y - S.y) < r + 2)
         H.push({ P: kreis(...lokal(S, t.x, t.y), t.r || 0.3), name: t.name || 'Baum', art: 'baum' });
+    // (a shrub: its outer twigs give way; what grew wild goes where a corner stands)
+    for (const t of U.straeucher || [])
+      if (!t.wild && hypot(t.x - S.x, t.y - S.y) < r + t.r + 1)
+        H.push({ P: kreis(...lokal(S, t.x, t.y), t.r * 0.55), name: 'Strauch', art: 'strauch' });
     for (const d of U.dinge || []) if (nah(d.P)) H.push({ P: hin(d.P), name: d.name, art: 'ding' });
     for (const p of U.geplant || []) if (!p.fl && nah(p.P)) H.push({ P: hin(p.P), name: p.name, art: 'plan' });
     // a trail stays open: 80 cm wide
@@ -771,6 +775,20 @@ export const GBSZENEN = (() => {
     }
     return best.q < d ? best.a : null;
   }
+  // today's shrubs (U.straeucher: [{ x, y, r, h, wild }] – the hedge along the fences, the bushes on the brook's banks, what grew by itself): from
+  // this height on (m) one of them hides what lies behind it from somebody who sits. zugestellt: does one stand right ahead (a: the heading one
+  // looks in, R: the corner's radius)? Then the corner has its back to the garden and a bush before its face
+  const BUSCH = 1.1;
+  function zugestellt(x, y, a, R, U) {
+    const s = sin(rad(a)),
+      c = cos(rad(a));
+    return (U.straeucher || []).some(t => {
+      const dx = t.x - x,
+        dy = t.y - y,
+        v = dx * s + dy * c;
+      return t.h >= BUSCH && v > (t.wild ? R : 0) && v < R + 4 && abs(dx * c - dy * s) < t.r * 0.8 + 0.5;
+    });
+  }
   // the widest view: how far one sees in 24 directions before a house or a dense crown stands there; a fan of 45° counts
   function weiterBlick(x, y, U) {
     const S = [];
@@ -785,6 +803,12 @@ export const GBSZENEN = (() => {
           v = dx * sin(a) + dy * cos(a),
           q = abs(dx * cos(a) - dy * sin(a));
         if (v > 0 && q < (t.R || 1.5) * 0.7) d = min(d, max(1, v));
+      }
+      for (const t of U.straeucher || []) {
+        const dx = t.x - x,
+          dy = t.y - y,
+          v = dx * sin(a) + dy * cos(a);
+        if (t.h >= BUSCH && v > (t.wild ? 3 : 0) && abs(dx * cos(a) - dy * sin(a)) < t.r * 0.8) d = min(d, max(1, v));
       }
       S.push(d);
     }
@@ -955,6 +979,12 @@ export const GBSZENEN = (() => {
         if (d < R * 0.75) p -= 2.5;
         else if (d < R + (t.R || 1.5) && Z.sucht === 'sterne') p -= 1.5;
       }
+      for (const t of U.straeucher || []) {
+        if (t.wild) continue;
+        const d = hypot(t.x - x, t.y - y);
+        if (d < t.r) return;
+        if (d < R * 0.8 + t.r * 0.55) p -= 1.2;
+      }
       for (const w of U.wege || [])
         for (let i = 0; i + 1 < w.length; i++) if (segD([x, y], w[i], w[i + 1]) < R * 0.8) p -= 1.5;
       for (const d of U.dinge || []) if (inP([x, y], d.P) || randD([x, y], d.P) < R * 0.6) p -= 1;
@@ -1013,21 +1043,26 @@ export const GBSZENEN = (() => {
     // the best that really hold the whole corner, not two of them side by side
     function waehle(L0) {
       L0.sort((a, b) => b.p - a.p);
-      for (const q of L0.slice(0, 60)) {
-        if (best.length >= n) break;
-        if (best.some(b => hypot(b.x - q.x, b.y - q.y) < R * 1.6)) continue;
-        const a = anker(id, q.x, q.y, U),
-          w = a.az != null ? { az: a.az, wort: WORT.wand } : richtung(id, a.x, a.y, U),
-          r = setze(L, { x: a.x, y: a.y, az: w.az }, U, a.baum ? { baum: a.baum } : null);
-        if (r.lv > (best.length ? 0 : knappst)) continue;
-        best.push({
-          x: r2(a.x),
-          y: r2(a.y),
-          az: w.az,
-          punkte: r2(q.p),
-          text: ortText(a.x, a.y, U, q) + ' – ' + w.wort,
-          lv: r.lv,
-        });
+      // (first those with a free view ahead; one that looks into a shrub only where there is no other)
+      for (const offen of (U.straeucher || []).length ? [true, false] : [false]) {
+        for (const q of L0.slice(0, offen ? 90 : 60)) {
+          if (best.length >= n) break;
+          if (best.some(b => hypot(b.x - q.x, b.y - q.y) < R * 1.6)) continue;
+          const a = anker(id, q.x, q.y, U),
+            w = a.az != null ? { az: a.az, wort: WORT.wand } : richtung(id, a.x, a.y, U);
+          if (offen && zugestellt(a.x, a.y, blickVon(w.az), R, U)) continue;
+          const r = setze(L, { x: a.x, y: a.y, az: w.az }, U, a.baum ? { baum: a.baum } : null);
+          if (r.lv > (best.length ? 0 : knappst)) continue;
+          best.push({
+            x: r2(a.x),
+            y: r2(a.y),
+            az: w.az,
+            punkte: r2(q.p),
+            text: ortText(a.x, a.y, U, q) + ' – ' + w.wort,
+            lv: r.lv,
+          });
+        }
+        if (best.length) break;
       }
     }
   }
@@ -1129,6 +1164,7 @@ export const GBSZENEN = (() => {
     weiterBlick,
     wandBei,
     blickVon,
+    zugestellt,
     azZu,
     kit,
   };

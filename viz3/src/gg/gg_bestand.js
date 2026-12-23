@@ -464,7 +464,11 @@ export const GGBEST = (() => {
     let id = 0;
     const tu = () => {
       abreissen(k, true);
-      id = GBAU.add(typ, Math.round(U.x * 10) / 10, Math.round(U.y * 10) / 10, { az, o: { w: o.w, d: o.d } });
+      id = GBAU.add(typ, Math.round(U.x * 10) / 10, Math.round(U.y * 10) / 10, {
+        az,
+        o: { w: o.w, d: o.d },
+        stufe: true,
+      });
     };
     if (GGr && GGr.verlauf && GGr.verlauf.gruppe) GGr.verlauf.gruppe(T.name + ' statt ' + GBBEST.name(k), tu);
     else tu();

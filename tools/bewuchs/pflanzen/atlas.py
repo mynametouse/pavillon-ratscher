@@ -675,24 +675,27 @@ def f_loewenzahn_bluete(p):
 
 
 def pappus_ball(p, c, rad):
-    """the seed head (Pusteblume): a sphere of parachutes – fine hairs out to tiny white tufts – around a brown receptacle"""
-    segs, tufts = [], []
-    ga = math.pi * (3 - math.sqrt(5))
-    cnt = 150
+    """the seed head (Pusteblume): a sphere of parachutes – hairs out to tiny tufts – around a brown receptacle. natur-stauden: airy, one sees through
+    between the hairs, and no whiter than fluff is (as a filled ball it was a white paper disc in the lawn)"""
+    ga, cnt, L = math.pi * (3 - math.sqrt(5)), 92, []
     for i in range(cnt):
         y = 1 - 2 * (i + 0.5) / cnt
         rr = math.sqrt(max(0, 1 - y * y))
-        a = ga * i
-        x, z = math.cos(a) * rr, math.sin(a) * rr
-        if y < -0.75:
-            continue
-        e = (c[0] + x * rad, c[1] + y * rad)
-        s = (c[0] + x * rad * 0.15, c[1] + y * rad * 0.15)
-        segs.append((s, e))
-        tufts.append((e[0], e[1], rad * 0.075, (0.97, 0.97, 0.95) if z > -0.2 else (0.88, 0.88, 0.85)))
-    p.soft_lines(segs, (0.95, 0.95, 0.92), 1.6, 0.6)
-    p.soft_dots(tufts, 0.85)
-    p.ball(c[0], c[1], rad * 0.13, hx('#8a6a3a'), hl=0.2)
+        a = ga * i + p.r(-0.1, 0.1)
+        if y > -0.8 or rr > 0.7:
+            L.append((math.sin(a) * rr, math.cos(a) * rr, y))
+    L.sort()  # the far ones first
+    for z, x, y in L:
+        k = (z + 1) / 2
+        col = mix((0.6, 0.61, 0.53), (0.9, 0.9, 0.85), k)
+        q = p.r(0.9, 1.0) * rad
+        e = (c[0] + x * q, c[1] + y * q)
+        p.stroke([(c[0] + x * rad * 0.16, c[1] + y * rad * 0.16), e], 0.0032, 0.0028, mul(col, 0.92), hl=0)
+        # the tuft: a few short hairs across the end of the stalk
+        for t in range(4):
+            b = p.r(0, 6.28)
+            p.stroke([e, (e[0] + math.cos(b) * rad * 0.17, e[1] + math.sin(b) * rad * 0.17)], 0.0034, 0.0026, col, hl=0)
+    p.ball(c[0], c[1], rad * 0.17, hx('#8a6a3a'), hl=0.2)
 
 
 def f_loewenzahn_samen(p):
@@ -701,7 +704,7 @@ def f_loewenzahn_samen(p):
         top = p.r(0.62, 0.86)
         u = p.r(-0.25, 0.25)
         path = scape(p, u, top, p.r(-0.05, 0.05), w=0.016, col=hx('#8a9a5a'))
-        pappus_ball(p, (path[-1][0], path[-1][1] + 0.08), 0.11)
+        pappus_ball(p, (path[-1][0], path[-1][1] + 0.06), p.r(0.066, 0.078))
     path = scape(p, 0.12, 0.4, 0.03, w=0.014)
     _, d = p.at(path, 1.0)
     dandelion_bud(p, path[-1], 0.026, math.atan2(d[0], d[1]))

@@ -180,6 +180,26 @@ with lib.browser() as b:
     nah('31_klee_biene', "t.id === 'biene' && t.st === 'sitz'", 0.85, 6.4)
     nah('32_klee_hummel', "t.id === 'hummel' && t.st === 'sitz'", 0.85, 6.4)
     nah('33_wiese_blaeuling', "t.id === 'blaeuling' && t.st === 'sitz'", 0.85, 6.8)
+    # who kneels down: daisies and clover stay in sight from a hand's breadth away, only what stands tall goes out of sight right before the lens (bewuchs/bw_blume.js)
+    Q = J("(INSWIESE.S.L || []).filter(o => o.fh < 0.19 && Math.hypot(o.x - GAME.P.x, o.y - GAME.P.y) < 5).sort((a, b) => b.r - a.r).slice(0, 40).filter((o, i) => i % 6 === 0).map(o => ({ x: o.x, y: o.y, z: o.z, n: o.n, art: o.art, fh: o.fh }))")
+    treffer = [[o['art'], round(o['fh'], 2), round(E(f"NI.probe({json.dumps(o)}, 0.26, 24)"), 2)] for o in Q]
+    gut = sum(1 for t in treffer if t[2] > 0.25)
+    ck('small flowers are drawn from a hand\'s breadth away too', len(treffer) >= 3 and gut >= len(treffer) * 0.7, json.dumps(treffer))
+    # … and nobody sits on one that is not drawn
+    knie = vorn = None
+    for i in range(60):
+        knie = J("(() => { const q = INSEKTEN.S.tiere.find(a => a.st === 'sitz' && a.site && a.site.fh); return q ? [q.id, q.site.fx, q.site.fy, q.site.fz, q.site.fh] : null; })()")
+        if knie: break
+        E('GAME.step(0.1)')
+    if knie:
+        E(f"PLAY.sit({{ x: {knie[1]}, y: {knie[2] - 0.3}, eye: {knie[3] + 0.3}, yaw: 0, pitch: -45, kind: 'sit' }}); 0")
+        for i in range(16): E('GAME.step(0.1)')
+        vorn = J("""(() => { const c = GAME.cam.position, b = [c.x, -c.z, c.y], T = INSEKTEN.S.tiere.filter(a => a.site && a.site.fh && ['sitz', 'land', 'steigt', 'oben'].includes(a.st));
+          return { auge: b.map(v => +v.toFixed(2)), da: T.length, vorn: T.filter(a => INSREIN.vorLinse(b, a.site, 0)).map(a => [a.id, a.st, a.site.fh]) }; })()""")
+        lib.shot(pg, OUT, '39_knien')
+        E('PLAY.stand(true); 0')
+        for i in range(8): E('GAME.step(0.1)')
+    ck('who kneels down: nobody sits on a flower that is not drawn there', bool(vorn) and not vorn['vorn'] and vorn['auge'][2] < knie[3] + 0.6, json.dumps([knie, vorn]))
     E("for (const k of ['biene', 'hummel', 'blaeuling']) INSEKTEN.debug.zwinge(k, null); 0")
     # who sits still for a while gets a visit
     E("window.NIB = { x: GAME.P.x + 0.3, y: GAME.P.y + 0.9, z: KERN.ground(GAME.P.x, GAME.P.y) + 0.5, n: [0, 0, 1] }; INSEKTEN.besuch(() => NIB); PLAY.sit({ x: GAME.P.x, y: GAME.P.y, eye: 1.15, yaw: 0, pitch: -30, kind: 'sit' }); 0")

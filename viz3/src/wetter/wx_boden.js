@@ -35,6 +35,8 @@ export const WXBODEN = (() => {
     // natur-stimmung: ways and places of gravel, chippings, bark and soil in the draft (gbau/gb_weg3d.js) lie under the snow like the lawn
     // beside them (their wetness: render/stimmung.js)
     if (key.startsWith('wegflur')) return { k: 0, g: 0, s: 0.9 };
+    // the dug earth round today's young trees (garden/garten_heute.js): it lay like dark holes in the snow; dark enough as it is when it rains
+    if (m.name === 'erde_jung') return { k: 0, g: 0.1, s: 0.85 };
     return null;
   }
   function scan() {

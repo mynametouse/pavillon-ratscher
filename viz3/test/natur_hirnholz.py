@@ -8,7 +8,7 @@
 #   nacht    the glowing trunk after sunset
 #   bilder   pictures to look at, out/natur_hirnholz/
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9215 --serve natur_hirnholz            (some: natur_hirnholz:regal+dinge)
-import sys, os, time, json, math, base64
+import sys, os, re, time, json, math, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 
@@ -128,10 +128,13 @@ with lib.browser() as b:
             print('cost', t, r and {k: r[k] for k in ('n', 'tri', 'hirn')}, flush=True)
             ck(t + ' stands there in its own wood', r and r['hirn'] >= 1 and r['farbe'] and r['tri'] < 13000 and r['stamm'], r)
             E("GAME.shot()")
-            p = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
+            p = lib.progs_liste(pg)
             if p0 is None:
                 p0 = p
-        ck('no further shader program after the first thing', p <= p0, [p0, p])
+        # (screws and moss close to the eye, insects, small animals wake up when something stands there: other topics bring them, once for all things)
+        neu = [k for _, k in p if k not in {q for _, q in p0}]
+        fremd = [k for k in neu if re.search(r'(^|,)(nah|insekten[^,]*|tierchen[^,]*|stimmung[^,]*)(,|$)', k)]
+        ck('no further shader program after the first thing', len(neu) == len(fremd), [len(p0), len(p), lib.progs_neu(p0, p)])
         E(f"GG.waehle('bau', {i})")
         steps(2)
         raf(3)

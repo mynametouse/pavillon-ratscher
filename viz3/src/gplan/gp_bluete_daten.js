@@ -78,5 +78,8 @@ export const GPBLDATEN = {
     schnittlauch: ['Schnittlauch', 'kugel', '#a66ab8', 2, 0, 2, '#b583c8'], rosmarin: ['Rosmarin', 'aehre', '#6a7ab8', 1, 2, 2, '#8f9ed2'], kuechensalbei: ['Küchen-Salbei', 'aehre', '#5e4a9a', 2, 1, 2, '#7a66b4'],
     minze: ['Minze', 'aehre', '#9a80c0', 1, 2, 2, '#b79ad2'], dill: ['Dill', 'dolde', '#c8b030', 1, 1, 2, '#d8cc3e'], oregano: ['Oregano', 'dolde', '#9a5a86', 2, 1, 2, '#cf98be'], kamille: ['Kamille', 'korb', '#e0ac22', 2, 1, 1, '#f6f4ec'],
     ringelblume: ['Ringelblume', 'korb', '#a85a14', 2, 0, 1, '#ea8a16'],
+    erbse: ['Erbse', 'falter', '#d0a8c8', 1, 0, 1, '#f1eee6'], buschbohne: ['Buschbohne', 'falter', '#d8d8b0', 0, 0, 1, '#efe9df'], zucchini: ['Zucchini', 'trichter', '#d89a1a', 1, 0, 2, '#ea9e1e'],
+    baerlauch: ['Bärlauch', 'dolde', '#cfe0a8', 2, 1, 1, '#f4f4ec'], beinwell: ['Beinwell', 'glocke', '#6a4a88', 1, 0, 2, '#7d5aa0'], waldmeister: ['Waldmeister', 'kreuz', '#d8dcb0', 1, 2, 1, '#f3f3ec'],
+    kapuzinerkresse: ['Kapuzinerkresse', 'trichter', '#b8401a', 2, 1, 1, '#ec7a14'], weissklee: ['Weißklee', 'kugel', '#d8c8b0', 1, 1, 2, '#f0ece2'],
   },
 };

@@ -87,11 +87,12 @@ test('nothing lies inside out: a cloth of one-sided stuff shows its right side, 
         C.fromBufferAttribute(q, i + 2).sub(m);
         raum += A.dot(N.crossVectors(B, C)) / 6;
         N.crossVectors(B.sub(A), C.sub(A));
-        if (N.y > 0) auf += N.length() / 2;
-        else ab += N.length() / 2;
+        // (as much of it as one sees from above: an upright face counts for neither)
+        if (N.y > 0) auf += N.y / 2;
+        else ab -= N.y / 2;
       }
       // (a sheet that lies: what looks up outweighs; a body: its volume is positive; a flat face – a cut, the earth of a bed – looks up)
-      if (p.t === 'tuch' ? ab > auf * 1.05 && auf + ab > 0.004 : raum < -1e-9 && ab > auf * 0.1) schlecht.push(`${d.id}: ${p.t} of ${p.m}`);
+      if (p.t === 'tuch' ? ab > auf * 1.05 && auf + ab > 0.0004 : raum < -1e-9 && ab > auf * 0.1) schlecht.push(`${d.id}: ${p.t} of ${p.m}`);
     }
   assert.deepEqual(schlecht, []);
 });

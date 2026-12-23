@@ -4,7 +4,7 @@
 // the lamps lit here go out again; one that somebody switched by hand is left alone.
 // Who paints what (agreed in the night of 23.12.2026): the light in the windows of the houses of today is garden/details_haus1_licht.js and
 // details_haus2.js, lamps, fires and strings of lights in the garden gg/gg_dinge_abend.js. What nobody else does is done here: the panes of the
-// planned houses glow warm (the panes' own shapes once more, in a plain warm colour) – somebody is at home in the draft.
+// planned houses that are not furnished glow warm (the panes' own shapes once more, in a plain warm colour) – somebody is at home in the draft.
 import * as THREE from 'three';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
@@ -12,6 +12,7 @@ import { MAT } from '../core/mats.js';
 import { GARTEN } from '../garden/garten_in.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GGFEUER } from '../gg/gg_feuer.js';
+import { GGINNENFENSTER } from '../gg/gg_innen_fenster.js'; // natur-innen
 import { STIMMUNG } from './stimmung.js';
 export const STIMLAMPEN = (() => {
   const LAMPEN = ['bungalow', 'holzhaus', 'wohnwagen', 'aussen'];
@@ -42,6 +43,8 @@ export const STIMLAMPEN = (() => {
     const glas = [];
     for (const l of GB3D.LIVE.values()) {
       if (!l.B || !l.B.innen || !l.B.innen.raum || (l.B.facts && l.B.facts.glas)) continue;
+      // (a furnished one shines by the lamps that burn in it, one with lamps of its own by those: natur-innen, natur-haeuser)
+      if (GGINNENFENSTER.eigen(l) || GGINNENFENSTER.nimmt(l)) continue;
       l.group.traverse(o => {
         if (o.isMesh && o.material === MAT.glass && o.geometry.attributes.position) glas.push(o);
       });

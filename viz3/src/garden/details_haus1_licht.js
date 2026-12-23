@@ -330,6 +330,23 @@ export const FENSTERLICHT = (() => {
         return stelle();
       },
     });
-  return { L, GRUND, hell, vorFenster, teich, summe, boden, fenster, lache, scheiben, stelle, wache, dunkel, auge };
+  // natur-innen: stoff – the furnished planned houses shine with it too (gg/gg_innen_fenster.js)
+  return {
+    L,
+    GRUND,
+    hell,
+    vorFenster,
+    teich,
+    summe,
+    boden,
+    fenster,
+    lache,
+    scheiben,
+    stelle,
+    wache,
+    dunkel,
+    auge,
+    stoff,
+  };
 })();
 window.FENSTERLICHT = FENSTERLICHT;

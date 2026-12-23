@@ -33,8 +33,8 @@ HELP = """window.NI = {
   // drawn, bewuchs/bw_blume.js – so with a long lens), once with the flowers and once without them: how much
   // of the few millimetres round the place is drawn by the flowers (0–1) – by comparing the two pictures, not by the colour: a plantain's spike is as
   // green and brown as the lawn behind it. From two sides, for a flower is a card and may stand edge-on
-  probe(o) { const n = o.n || [0, 0, 1], w0 = Math.abs(n[2]) > 0.7 ? 0.6 : Math.atan2(n[0], n[1]), M = BWBLUME.meshes.map(m => m.mesh), t = document.createElement('canvas'); t.width = 36; t.height = 40; const g = t.getContext('2d', { willReadFrequently: true });
-    const blick = w => { NI.bild(o.x + Math.sin(w) * 0.85, o.y + Math.cos(w) * 0.85, o.z + 0.17, o.x, o.y, o.z - 0.003, 7.4, 0.3); const c = document.querySelector('#stage canvas'); g.drawImage(c, c.width / 2 - 18, c.height / 2 - 14, 36, 40, 0, 0, 36, 40); return g.getImageData(0, 0, 36, 40).data; };
+  probe(o, d = 0.85, fov = 7.4) { const n = o.n || [0, 0, 1], w0 = Math.abs(n[2]) > 0.7 ? 0.6 : Math.atan2(n[0], n[1]), M = BWBLUME.meshes.map(m => m.mesh), t = document.createElement('canvas'); t.width = 36; t.height = 40; const g = t.getContext('2d', { willReadFrequently: true });
+    const blick = w => { NI.bild(o.x + Math.sin(w) * d, o.y + Math.cos(w) * d, o.z + 0.2 * d, o.x, o.y, o.z - 0.003, fov, 0.3); const c = document.querySelector('#stage canvas'); g.drawImage(c, c.width / 2 - 18, c.height / 2 - 14, 36, 40, 0, 0, 36, 40); return g.getImageData(0, 0, 36, 40).data; };
     let best = 0; for (const w of [w0, w0 + 1.4]) { const mit = blick(w); M.forEach(m => m.layers.disableAll()); const ohne = blick(w); M.forEach(m => m.layers.enable(0)); let k = 0; for (let q = 0; q < mit.length; q += 4) if (Math.abs(mit[q] - ohne[q]) + Math.abs(mit[q + 1] - ohne[q + 1]) + Math.abs(mit[q + 2] - ohne[q + 2]) > 24) k++;
       best = Math.max(best, k / (mit.length / 4)); if (best > 0.5) break; } return best; },
   // draw calls of the two meshes in one frame

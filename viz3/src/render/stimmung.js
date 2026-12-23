@@ -49,7 +49,8 @@ export const STIMMUNG = (() => {
   // ---------------- the shared pieces ----------------
   // the mist lies on the meadows like water in a shallow bowl: densest at its floor, thinning with the height (a metre and a half), in
   // drifts – seen from standing height the far end of the garden sinks into it while the crowns stand clear. The mean density between the
-  // eye and the point × the way through it, added to the haze.
+  // eye and the point × the way through it, added to the haze. (length( vLuft ), not the haze's own luD: that one is there only with FogExp2 – without
+  // the wide land, ?nogeo=1, the fog is linear and no program with fog would compile)
   const HAZE = 'float luD = length( vLuft ), luX = vLuft.y * luftA.y;';
   const WET = 'clearcoat_normal_fragment_maps';
   if (
@@ -68,7 +69,7 @@ export const STIMMUNG = (() => {
 		float stD = max( cameraPosition.y + vLuft.y - stimM.y, 0.0 ) * stimM.z - stimM.w;
 		vec2 stP = ( cameraPosition.xz + vLuft.xz ) * vec2( 0.13, 0.17 ) + stimN.w;
 		float stW = sin( stP.y * 0.42 ), stN = 0.62 + 0.38 * sin( stP.x + 1.7 * stW ) * sin( stP.y + 1.3 * stW + 0.4 * stP.x );
-		float stT = stimM.x * stN * min( luD, 420.0 ) * ( abs( stD ) > 0.02 ? ( 1.0 - exp( - stD ) ) / stD : 1.0 - 0.5 * stD );
+		float stT = stimM.x * stN * min( length( vLuft ), 420.0 ) * ( abs( stD ) > 0.02 ? ( 1.0 - exp( - stD ) ) / stD : 1.0 - 0.5 * stD );
 		fogFactor = 1.0 - ( 1.0 - fogFactor ) * exp( - stT );
 	}
 	vec3 luftC =`

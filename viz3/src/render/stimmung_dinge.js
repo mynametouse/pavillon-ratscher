@@ -544,8 +544,16 @@ export const STIMDINGE = (() => {
     }
     return L;
   }
+  // the roofs in one number: a house just set or moved stands there a moment after its message
+  function dachStand() {
+    const K = window.KLANGHAUS;
+    let s = 0;
+    if (K && K.daecher) for (const r of K.daecher()) s += 1 + r.c[0] * 3.1 + r.c[1] * 7.7 + r.h + r.az * 0.01;
+    return s;
+  }
   function traufen() {
     ALT.traufe = false;
+    S.dach = dachStand();
     const pos = [],
       s = [];
     for (const [ax, ay, bx, by, z] of kanten()) {
@@ -694,7 +702,7 @@ export const STIMDINGE = (() => {
       if (PF && pn) PFM.opacity = 0.88 * sst(0.45, 0.8, nass);
       // drips
       const tr = walk && nass > 0.35 && (rain > 0.1 || nass > 0.5);
-      if (tr && ALT.traufe) traufen();
+      if (tr && (ALT.traufe || dachStand() !== S.dach)) traufen();
       let nahT = false;
       if (tr && TROPF)
         for (let i = 0; i < S.traufe.length && !nahT; i += 15)

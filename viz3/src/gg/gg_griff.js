@@ -763,7 +763,8 @@ export const GGGRIFF = (() => {
       if (id) S.letzte = 'bau';
     } else if (a.art === 'bau') {
       if (GBKAT.typ(a.id)) {
-        id = z.tor && z.tor.zaun ? torSetze(a, z.tor) : GBAU.add(a.id, z.x, z.y, { az: z.az, o: a.o || {} });
+        id =
+          z.tor && z.tor.zaun ? torSetze(a, z.tor) : GBAU.add(a.id, z.x, z.y, { az: z.az, o: a.o || {}, stufe: true });
         // armed means placing: nothing stays chosen (R, Entf and the properties belong to the next one)
         if (id && GBAU.ui.sel) GBAU.select(0);
         // garten-griff3: … but what was just set can be taken at once (Vogelblick: a press on it drags it)
