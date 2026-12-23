@@ -1018,6 +1018,11 @@ HH.at.forEach((s, k) => {
   const geo = new THREE.BoxGeometry(HUT_W - 0.16, 1, HUT_W - 0.16);
   geo.translate(0, 0.5, 0);
   stackUV(geo, STACK_H * fill, k);
+  // (v26-fluss: both ends are alike, and the three sides of bark: three calls, not six)
+  geo.clearGroups();
+  geo.addGroup(0, 12, 0);
+  geo.addGroup(12, 6, 2);
+  geo.addGroup(18, 18, 3);
   const st = new THREE.Mesh(geo, [LOGEND, LOGEND, SPLIT, MAT.logs, MAT.logs, MAT.logs]);
   st.position.set(0.02, 0.12, 0);
   st.scale.y = Math.max(0.05, STACK_H * fill);
