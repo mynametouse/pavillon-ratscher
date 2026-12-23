@@ -14,6 +14,7 @@ import { cam } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GB3D } from '../gbau/gb_3d.js';
+import { GBBEST } from '../gbau/gb_bestand.js';
 import { GGFREIN as F } from './gg_fenster_rein.js';
 export const GGFENSTER = (() => {
   let GG = null;
@@ -212,6 +213,22 @@ export const GGFENSTER = (() => {
           BOX.expandByPoint(V.set(x, z, -y));
           BOX.expandByPoint(V.set(x, z + (b.h || 2.5), -y));
         }
+    } else if (sel.art === 'baum') {
+      const b = GBBEST.baum(sel.id),
+        z = b ? KERN.ground(b.x, b.y) || 0 : 0;
+      if (b) {
+        BOX.expandByPoint(V.set(b.x - b.r, z, -b.y - b.r));
+        BOX.expandByPoint(V.set(b.x + b.r, z + b.h, -b.y + b.r));
+      }
+    } else if (sel.art === 'heute') {
+      const d = GBBEST.dinge().find(q => q.key === 'h:' + sel.id);
+      if (d) {
+        const [x, y] = d.r.c,
+          z = KERN.ground(x, y) || 0,
+          w = Math.max(d.r.hx, d.r.hy);
+        BOX.expandByPoint(V.set(x - w, z, -y - w));
+        BOX.expandByPoint(V.set(x + w, z + 1, -y + w));
+      }
     }
     if (BOX.isEmpty()) return null;
     cam.updateMatrixWorld();

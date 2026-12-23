@@ -16,7 +16,11 @@ export const GGSCHILD = (() => {
   const W = window,
     de = v => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',').replace(/,0$/, ''),
     mass = (a, b) => `${de(a)} × ${de(b)} m`,
-    an = () => !!(W.GGNUR && W.GGNUR.an && !W.GGNUR.weg && P.mode === 'orbit' && !document.body.dataset.ggFlug);
+    an = () => {
+      const d = document.body.dataset;
+      // (with something chosen the hand is at work: no sign)
+      return !!(W.GGNUR && W.GGNUR.an && !W.GGNUR.weg && P.mode === 'orbit' && !d.ggFlug && !d.gggreif);
+    };
   // the name and one fact of a thing the way the workplace names it, or null
   function text(q) {
     if (q.art === 'bau') {

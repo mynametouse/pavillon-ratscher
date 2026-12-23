@@ -233,6 +233,10 @@ export const GGNUR = (() => {
     get weg() {
       return Z.weg;
     },
+    // something else has the whole screen (gg/gg_amding.js)
+    get besetzt() {
+      return besetzt();
+    },
     get stand() {
       return { planen: S.planen, fuss: S.fuss };
     },

@@ -6,7 +6,8 @@ Falko: „Achte auch auf die Menüführung, dass keine Menüs im Weg sind oder i
 ## Was neu ist
 
 1. **„Nur der Garten“.** Taste **G** oder das Auge unten am Hebel: Leiste, Bibliothek, Fenster, Griffe und Maße sind weg. G, Esc oder der kleine Knopf unten rechts
-   holen alles genau so zurück. Man kann so auch weiterarbeiten: Ein Klick auf ein Ding zeigt nur seine Griffe, Esc lässt es los, das nächste Esc holt die Menüs. Zeigt
+   holen alles genau so zurück. Man kann so auch weiterarbeiten: Ein Klick auf ein Ding zeigt nur seine Griffe und darunter vier Knöpfe
+   (Drehen, Kopie, Löschen, „Mehr“), Esc lässt es los, das nächste Esc holt die Menüs. Zeigt
    man einen Augenblick auf etwas, steht daneben ein **kleines Schild** mit Namen und einer Angabe („Laube mit Veranda, 3 × 4 m“, „Apfel, 2,1 m hoch“) – so lässt sich
    der Garten jemandem zeigen. Im Plan bleiben Zeichnung, Maßstab und Quellen stehen. Zu Fuß dieselbe Taste; dort bleibt es auch beim nächsten Besuch so.
 2. **Fenster treten beim Arbeiten zurück.** Beim Ziehen, Drehen und Zeichnen sind Bibliothek und Fenster weg, bis man loslässt. Solange etwas in der Hand ist,
@@ -30,6 +31,7 @@ Falko: „Achte auch auf die Menüführung, dass keine Menüs im Weg sind oder i
 | `gg/gg_fenster.js` (GGFENSTER) | misst die offenen Fenster, Esc, Platz für den Garten (`--gg-l`, `--gg-r` an `#p-3d`: die Mitte der unteren Leisten), Ausweichen |
 | `gg/gg_nur.js` (GGNUR) | „Nur der Garten“ und das Zurücktreten (`body[data-ggnur]`, `body[data-ggweg]` = `zieht`, `setzt`, `regelt`) |
 | `gg/gg_schild.js` (GGSCHILD) | das Schild im freien Blick: ein Strahl, wenn der Zeiger 0,2 s ruht, sonst nichts |
+| `gg/gg_amding.js` (GGAMDING) | die vier Knöpfe am gewählten Ding, nur solange die Eigenschaften nicht zu sehen sind |
 | `modus/modus_garten_rein.js`, `modus/modus_garten.js` (MODGARTEN) | „Weitermachen“: liest die gespeicherten Pläne, bevor das Modell steht; macht das kleine Bild 6 s nach der letzten Änderung, höchstens alle 45 s |
 | `shell/css/gg_menue.css` | eine Regel blendet alles aus, auch was später dazukommt; Klasse `gg-fenster` für neue Fenster |
 

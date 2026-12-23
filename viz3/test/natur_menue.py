@@ -159,6 +159,11 @@ with lib.browser() as b:
             e = J("({ an: GGNUR.an, sel: GG.sel && GG.sel.art, menu: !!HUD.open })")
             ck('the eye at the lever and the button do the same; Esc brings the menus back and does nothing else', an1 and not an2 and e == {'an': False, 'sel': 'bau', 'menu': False}, json.dumps([an1, an2, e]))
             print('with menus covered', m0['zu'], flush=True)
+            # „Mehr“ in that bar brings the menus with the properties of the thing taken
+            E("GG.waehle(null)"); pg.keyboard.press('g'); settle(4); E("GG.waehle('bau', GBAU.state.items[0].id)"); settle(5)
+            k1 = J(KN); bild('15_leiste_am_ding'); pg.click('#ggamding [data-ad=mehr]'); settle(5); time.sleep(0.3)
+            me = J("({ an: GGNUR.an, sel: GG.sel && GG.sel.id, eig: (MN.teile().ggeig || [0, 0, 0, 0]), leiste: " + KN + " })")
+            ck('without the menus „Mehr“ at the thing brings its properties, and the small bar goes', 'mehr' in k1 and not me['an'] and me['sel'] == E("GBAU.state.items[0].id") and me['eig'][3] - me['eig'][1] > 200 and me['leiste'] == [], json.dumps([k1, me]))
             # in the plan: the plan as a drawing, with its scale and its sources
             E("GG.waehle(null); GG.ansicht('plan', { ganz: true })"); lande()
             pg.keyboard.press('g'); settle(4); time.sleep(0.3); pl = J("Object.keys(MN.teile())"); bild('13_plan_nur')
@@ -182,7 +187,13 @@ with lib.browser() as b:
                json.dumps([w0, w1, w2, w3]))
             # the properties fold to their name, and stay so for the next thing
             h0 = J("MN.teile().ggeig"); pg.click('#ggeig .gg-eh > div'); settle(4)
-            h1 = J("MN.teile().ggeig"); bild('12_eigenschaften_klein'); E("GG.waehle('bau', GBAU.state.items[1].id)"); lande()
+            h1 = J("MN.teile().ggeig"); bild('12_eigenschaften_klein')
+            # … and four handles stand under the thing itself: turned with one click, taken back with one Strg+Z
+            KN = "(e => e && e.getClientRects().length ? [...e.querySelectorAll('button')].filter(b => b.getClientRects().length).map(b => b.dataset.ad) : [])(document.getElementById('ggamding'))"
+            kn = J(KN); az0 = E("GBAU.state.items[0].az"); u = J("[MN.teile().ggamding, GGFENSTER.dingKasten()]")
+            pg.click('#ggamding [data-ad=dreh]'); settle(4); az1 = E("GBAU.state.items[0].az"); pg.keyboard.press('Control+z'); settle(4); az2 = E("GBAU.state.items[0].az")
+            ck('with the properties folded a small bar under the thing turns it, copies it, takes it away', kn == ['dreh', 'kopie', 'weg', 'mehr'] and abs(((az1 - az0) % 360) - 15) < 1.1 and az2 == az0 and u[0] and u[1] and (u[0][1] >= u[1][3] or u[0][3] <= u[1][1]), json.dumps([kn, az0, az1, az2, u]))
+            E("GG.waehle('bau', GBAU.state.items[1].id)"); lande()
             h2 = J("MN.teile().ggeig"); pg.click('#ggeig .gg-eh > div'); settle(4); h3 = J("MN.teile().ggeig")
             ck('a click on the name folds the properties to one line, the thing stays chosen; the next thing\'s are folded as well, until another click',
                h0[3] - h0[1] > 200 and h1[3] - h1[1] < 80 and h2[3] - h2[1] < 80 and h3[3] - h3[1] > 150 and J("GG.sel.id") == E("GBAU.state.items[1].id"), json.dumps([h0, h1, h2, h3]))

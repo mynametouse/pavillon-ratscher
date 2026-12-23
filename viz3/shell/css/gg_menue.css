@@ -24,6 +24,14 @@ body[data-ggnur="1"] #p-3d>#actrow{left:12px;right:12px;bottom:calc(max(14px,env
 #ggschild span{font:400 12px/1.25 var(--f-body);opacity:.8}
 #ggschild span:empty{display:none}
 
+/* ---- … and four handles under what is chosen, while the properties are not to be seen (gg_amding.js) ---- */
+#ggamding{position:absolute;z-index:8;left:0;top:0;display:flex;gap:2px;padding:4px;border-radius:12px;background:rgba(24,24,22,.88);color:#f1f2ec;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#ggamding[hidden],#ggamding [hidden]{display:none}
+#ggamding button{display:inline-flex;align-items:center;gap:6px;height:32px;min-width:34px;padding:0 9px;border:0;border-radius:9px;background:none;color:inherit;font:500 12.5px/1 var(--f-body);cursor:pointer}
+#ggamding button:hover{background:rgba(255,255,255,.16)}
+#ggamding button:focus-visible{outline:2px solid var(--larch);outline-offset:1px}
+body:is([data-ggweg="zieht"],[data-ggweg="setzt"]) #ggamding{display:none}
+
 /* ---- something is dragged, turned, drawn: the windows are gone; something is in the hand: they only breathe ---- */
 body[data-gg="1"] #p-3d>:is(aside,.gg-pan,#ggpop,.gg-sonne-pan,.gg-luft-pan,.gg-pfade-pan,.gg-fenster){transition:opacity .16s}
 body[data-ggweg="zieht"] #p-3d>:is(aside,.gg-pan,#ggpop,.gg-sonne-pan,.gg-luft-pan,.gg-pfade-pan,.gg-fenster,.gg-ansicht-mini){opacity:0!important;pointer-events:none!important}
