@@ -91,19 +91,21 @@ export const GGERNTE = (() => {
             : g.beet * g.weg;
     return f.m2 * k;
   }
+  // a bed's harvests are kept under its number and its place: the drafts count their things alike
+  const vor = it => 'b:' + it.id + '@' + round(it.x) + ',' + round(it.y) + ':';
   // the groups of plants of a planned bed – as it was built, whatever was harvested
   const GR = new Map();
   function gruppen(it) {
     const db = DB();
     if (!db) return null;
-    const k = it.typ + JSON.stringify(it.o || {});
+    const k = vor(it) + it.typ + JSON.stringify(it.o || {});
     let q = GR.get(it.id);
     if (q && q.k === k) return q;
     const G = safe(() => GBAU.built(it), null),
       L = G ? GPKUECHE.pflanzen(G) : [];
     q = { k, L: L.length ? E.gruppen(L, db, soll(it)) : [], von: new Map() };
     for (const g of q.L) {
-      g.key = 'b:' + it.id + ':' + g.art + ':' + g.n[0];
+      g.key = vor(it) + g.art + ':' + g.n[0];
       for (const n of g.n) q.von.set(n, g);
     }
     if (GR.size > 80) GR.clear();
@@ -134,13 +136,15 @@ export const GGERNTE = (() => {
     return g ? restVon(g.key, g.s, g.p) : 1;
   }
   function schluessel(id) {
-    const v = 'b:' + id + ':';
+    const it = itemVon(id);
+    if (!it) return '';
+    const v = vor(it);
     const L = [],
       A = Object.keys(Z.geerntet);
     if (U.raus && !A.includes(U.raus)) A.push(U.raus);
     for (const k of A)
       if (k.startsWith(v)) {
-        const q = itemVon(id) && gruppen(itemVon(id)),
+        const q = gruppen(it),
           g = q && q.L.find(x => x.key === k),
           r = g ? restVon(k, g.s, g.p) : 1;
         if (r < 1) L.push('|e' + k.slice(v.length) + r.toFixed(1));
@@ -1255,6 +1259,8 @@ export const GGERNTE = (() => {
     h += '</div></div>';
     // 2: the basket
     h += `<div class="gg-er-t"><h4>Im Korb${Z.korb.length ? ' · ' + esc(E.gewicht(E.korb.gewicht(Z.korb))) : ''}</h4><div class="gg-er-l">`;
+    // what one can do with it first, then the things themselves
+    if (KU && Z.korb.length) h += KU.korbKnoepfe();
     h += Z.korb.length
       ? '<div class="gg-er-g">' +
         Z.korb
@@ -1265,7 +1271,6 @@ export const GGERNTE = (() => {
           .join('') +
         '</div>'
       : '<p class="gg-leise">Leer. Geh zu etwas Reifem und drück E: Die Hand pflückt, der Korb füllt sich.</p>';
-    if (KU && Z.korb.length) h += KU.korbKnoepfe();
     h += '</div></div>';
     // 3, 4: the kitchen
     if (KU) h += KU.html(bild);
