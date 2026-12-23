@@ -28,7 +28,7 @@ Sofa, taubenblauer Schrank, Bett im Anbau, nackte Glühbirne); neu ist, was dara
   und Häkeldecke am Sessel.
 - **Schlafen:** dicke, zerwühlte Bettdecke mit umgeschlagenem Laken, eingedrückte Kopfkissen, Kreuzstichkissen, Teddybär; auf dem Plaid am Fußende schläft eine getigerte Katze; Wecker mit
   Glocken, Bücher, Wasserglas; eine Wimpelkette am Balken.
-- **Kerzen zum Anzünden** auf Tisch, Sims und Couchtisch („Kerzen anzünden“, abends im Dunkeln am schönsten): Flammen, die leben, und ein warmer Schein auf dem, was darum steht.
+- **Kerzen zum Anzünden** auf Tisch und Fensterbänken („Kerzen anzünden“, abends im Dunkeln am schönsten): Flammen, die leben, und ein warmer Schein auf dem, was darum steht.
 - **Strom:** Glühbirne, Schalter, Kühlschrank und Herd gab es schon, also auch, was dazugehört: Aufputzleitungen mit Schellen, Dosen, Stecker, Mehrfachsteckdose an der Stehlampe.
 - **Wände und Fenster:** Fuß- und Deckenleisten, Türbekleidungen, Vorhangstangen mit Ringen; die vier großen Bilder Strich für Strich gemalt (Hügel mit Dorf im Abendlicht, Strauß im
   Krug, Farn wie im Herbarium, der Bungalow unter Bäumen; `stil.js`, `gemalt`), kleine in Rahmen, Wanderkarte, Barometer, Küchenuhr (geht nach
@@ -50,7 +50,7 @@ Neu anzuzünden: Sturmlaterne und Lichterkette vorn, die Laterne im Waschhaus, d
 Blättern, Früchten und Ranken, Salat, Tagetes, Basilikum, Holzetiketten; Topfbank mit gestapelten Tontöpfen, Saattütchen, Schnur, Kelle, Sprühflasche, Erdsack; Gelbtafeln, Thermometer,
 Schnecke an der Scheibe; Algen, Wasserstreifen und Staub auf dem Glas; Unkraut und Moos in den Ritzen der Platten.
 
-**Waschhaus:** WC aus Porzellan mit Holzbrille und Spülkasten, Waschbecken mit Messinghahn, Spiegel, der spiegelt, Handtücher, Seife, Zahnputzbecher, Rollenhalter, Wandbrett mit Blumenglas,
+**Waschhaus:** WC aus Porzellan mit Holzbrille und Spülkasten, Waschbecken mit Messinghahn, Spiegel im Holzrahmen, Handtücher, Seife, Zahnputzbecher, Rollenhalter, Wandbrett mit Blumenglas,
 Wasserkanister mit Hahn, Eimer und Schrubber, Laterne am Sparren. Außen Rinne an der niedrigen Traufe, Fallrohr in die Regentonne aus Dauben, Gießkanne am Hahn, Holzstapel unter dem
 Dachüberstand, Efeu an der Ecke, Matte, Gartenclogs, Spritzwasserrand.
 

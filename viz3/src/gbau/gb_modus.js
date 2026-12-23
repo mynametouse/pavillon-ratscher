@@ -12,7 +12,7 @@ import { $, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, whenLoaded } from '../core/assets.js';
 import { P } from '../game/walkable.js';
-import { go } from '../game/player.js';
+import { go, besuchEnde } from '../game/player.js';
 import { toast } from '../audio/audio.js';
 import { SITEPLAN } from '../world/siteplan.js';
 import { GPLAN } from '../gplan/gplan.js';
@@ -581,6 +581,17 @@ export const GBAU = (() => {
     changed();
     return true;
   }
+  // natur-ideen: things of the plan replaced by others in one step of „Rückgängig“ (gg/gg_natuerlich.js) → the new ids
+  function ersetze(weg, dazu) {
+    const W = new Set(weg);
+    snap();
+    ST.items = ST.items.filter(it => !W.has(it.id));
+    const neu = dazu.map(e => ({ id: ST.nid++, typ: e.typ, x: e.x, y: e.y, az: e.az, o: Object.assign({}, e.o) }));
+    ST.items.push(...neu);
+    U.sel = 0;
+    changed();
+    return neu.map(it => it.id);
+  }
   function duplicate(id) {
     const it = item(id);
     if (!it) return 0;
@@ -598,7 +609,7 @@ export const GBAU = (() => {
   }
   // ---------------- the plan view (hooks of world/siteplan.js) ----------------
   const active = () => U.on && P.mode === 'top';
-  const C = (it, B) => GBREGELN.corners(it, GBREGELN.wallRect(B));
+  const C = (it, B) => GBREGELN.grundriss(it, B); // natur-wege: a free form by its outline, everything else its rectangle
   const handle = (it, B) => GB3D.toSite(GB3D.rotOf(it), 0, B.foot.hy + B.foot.ver + Math.max(1.2, wpp() * 34));
   const wpp = () => (SITEPLAN.wpp ? SITEPLAN.wpp() : P.th / Math.max(1, stage.clientHeight));
   function draw(pr) {
@@ -628,7 +639,7 @@ export const GBAU = (() => {
           (flag.get(it.id) ? ' lv-' + flag.get(it.id) : '');
       if (!B.facts.klein)
         h += `<polygon class="gb-roof${on ? ' on' : ''}" points="${pts(GBREGELN.corners(it, f.roof))}"/>`;
-      h += `<polygon class="${cls}" points="${pts(GBREGELN.corners(it, [-f.hx, f.hx, -f.hy, f.hy]))}"/>`;
+      h += `<polygon class="${cls}${f.form ? ' frei' : ''}" points="${pts(f.form ? GBREGELN.grundriss(it, B) : GBREGELN.corners(it, [-f.hx, f.hx, -f.hy, f.hy]))}"/>`; // natur-wege: a free form's own outline
       if (f.ver > 0)
         h += `<polygon class="gb-ver" points="${pts(GBREGELN.corners(it, [-f.hx, f.hx, f.hy, f.hy + f.ver]))}"/>`;
       if (f.door) {
@@ -673,7 +684,7 @@ export const GBAU = (() => {
       if (!B.facts.klein || (!on && span > B.facts.name.length * 6.2))
         h += `<text class="gb-lb${on ? ' on' : ''}" x="${c[0].toFixed(1)}" y="${c[1].toFixed(1)}">${esc(B.facts.name)}</text>`;
       if (on) {
-        // sizes along two sides, the handle that turns it
+        // sizes along two sides, the handle that turns it (natur-wege: a free form shows its own measures – gg/gg_zeichnen.js)
         const m1 = GB3D.toSite(r, 0, -f.hy - Math.max(0.5, wpp() * 26)),
           m2 = GB3D.toSite(r, -f.hx - Math.max(0.6, wpp() * 30), f.ver / 2),
           p1 = pr(m1[0], m1[1], 0.06),
@@ -682,14 +693,21 @@ export const GBAU = (() => {
           ph = pr(hp[0], hp[1], 0.06),
           fr = GB3D.toSite(r, 0, f.hy + f.ver),
           pf = pr(fr[0], fr[1], 0.06);
-        h += `<text class="gb-dim" x="${p1[0].toFixed(1)}" y="${p1[1].toFixed(1)}">${de(B.o.w)} m</text>`;
-        h += `<text class="gb-dim" x="${p2[0].toFixed(1)}" y="${p2[1].toFixed(1)}">${de(B.o.d + f.ver)} m</text>`;
+        if (!f.form) h += `<text class="gb-dim" x="${p1[0].toFixed(1)}" y="${p1[1].toFixed(1)}">${de(B.o.w)} m</text>`;
+        if (!f.form)
+          h += `<text class="gb-dim" x="${p2[0].toFixed(1)}" y="${p2[1].toFixed(1)}">${de(B.o.d + f.ver)} m</text>`;
         h += `<line class="gb-hl" x1="${pf[0].toFixed(1)}" y1="${pf[1].toFixed(1)}" x2="${ph[0].toFixed(1)}" y2="${ph[1].toFixed(1)}"/>`;
         h += `<circle class="gb-h" cx="${ph[0].toFixed(1)}" cy="${ph[1].toFixed(1)}" r="9"/><text class="gb-ht" x="${ph[0].toFixed(1)}" y="${(ph[1] + 4).toFixed(1)}">↻</text>`;
       }
     }
     // (garten-griff3: what is staked out shows its own preview – gg/gg_griff.js)
-    if (U.arm && U.hover && !(window.GGGRIFF && GGGRIFF.steckbar && GGGRIFF.steckbar(U.arm))) {
+    if (
+      U.arm &&
+      U.hover &&
+      !(GBKAT.typ(U.arm) || {}).frei &&
+      !(window.GGGRIFF && GGGRIFF.steckbar && GGGRIFF.steckbar(U.arm))
+    ) {
+      // natur-wege: !frei
       const V = vorOf(U.arm),
         ghosts = V
           ? vorItems(V, U.hover[0], U.hover[1], GBLAGE.lies(V.az))
@@ -707,7 +725,8 @@ export const GBAU = (() => {
       for (let i = ST.items.length - 1; i >= 0; i--) {
         const it = ST.items[i],
           B = built(it);
-        if (B && B.facts.flaeche === fl && GBREGELN.inP(gp, C(it, B))) return it;
+        if (B && B.facts.flaeche === fl && GBREGELN.inP(gp, B.foot.form ? GBREGELN.grundriss(it, B) : C(it, B)))
+          return it; // natur-wege
       }
     // garten-tempo (V20u): a small thing (a rain barrel, a post) is taken within 10 px of its outline – at most 60 cm
     let best = null,
@@ -715,7 +734,7 @@ export const GBAU = (() => {
     for (const it of ST.items) {
       const B = built(it);
       if (!B || B.facts.flaeche) continue;
-      const c = C(it, B);
+      const c = GBREGELN.grundriss(it, B); // natur-wege: a free form by its outline
       for (let i = 0; i < c.length; i++) {
         const a = c[i],
           b = c[(i + 1) % c.length],
@@ -775,7 +794,10 @@ export const GBAU = (() => {
         // garten-masse: the 3-m line, in line with what stands, a round distance to a neighbour (Alt: free)
         const [x, y] = ort1(gp[0] + g.dx, gp[1] + g.dy),
           // (garten-griff3: a whole line moves in steps of 10 cm – one piece snapping would pull the others along)
-          s = window.GGMASSE && GGMASSE.raste ? GGMASSE.raste(it, x, y, { frei: e.altKey || !!g.mit }) : null;
+          s =
+            window.GGMASSE && GGMASSE.raste
+              ? GGMASSE.raste(it, x, y, { frei: e.altKey || !!g.mit || !!built(it).foot.form })
+              : null; // natur-wege: a free form has no side that could snap
         it.x = s ? s.x : x;
         it.y = s ? s.y : y;
         // garten-anbau (V20x): a lean-to takes hold of the wall it is dragged to (Alt: it stands free)
@@ -894,7 +916,7 @@ export const GBAU = (() => {
     const b = document.createElement('nav');
     b.id = 'gbbar';
     b.hidden = true;
-    b.setAttribute('aria-label', 'Garten & Pavillon planen');
+    b.setAttribute('aria-label', 'Garten planen');
     b.innerHTML =
       '<b class="gb-t">Garten &amp; Pavillon</b>' +
       '<span class="gb-g" role="group" aria-label="Was planen"><button type="button" data-kat="pavillon" title="Der Pavillon in der Mitte: Bauphasen, Variante, Fassade, Einrichtung">Pavillon</button><button type="button" data-kat="bauten" title="Lauben, Sauna, Gewächshaus, Beete, Rasen, Teich, Hecken …">Bauten</button><button type="button" data-kat="pflanzen" title="Bäume, Sträucher, Obst – der Gartenplaner mit der Pflanzen-Datenbank">Pflanzen</button></span>' +
@@ -1392,23 +1414,29 @@ export const GBAU = (() => {
     };
     h += `<div class="gb-selh"><b>${esc(f.name)}</b><button type="button" data-gb="dup" title="Noch einmal daneben setzen">Duplizieren</button><button type="button" data-gb="del" title="Entfernen (Entf)">Löschen</button><button type="button" class="x" data-gb="desel" aria-label="Auswahl aufheben">×</button></div>`;
     cut('kopf');
-    h += f.flaeche
-      ? `<p class="gb-facts">${de(o.w)} × ${de(o.d)} m · ${de(o.w * o.d)} m²</p>`
-      : f.klein
-        ? `<p class="gb-facts">${de(o.w)} × ${de(o.d)} m · ${de(f.first, 2)} m hoch</p>`
-        : `<p class="gb-facts">${de(f.grund)} m² Grundfläche${f.innen ? ' · ' + de(f.innen) + ' m² innen' : ''} · First ${de(f.first, 2)} m${f.raum ? ' · ' + de(f.raum, 0) + ' m³ umbauter Raum' : ''}</p>`;
+    h += B.foot.form
+      ? `<p class="gb-facts">${f.lang ? de(f.lang) + ' m lang · ' + (f.flaeche ? de(f.breit) + ' m breit · ' + de(f.grund) + ' m²' : de(f.first, 2) + ' m hoch') : de(f.grund) + ' m² · ringsum ' + de(f.umfang) + ' m'}</p>` // natur-wege: a free form
+      : f.flaeche
+        ? `<p class="gb-facts">${de(o.w)} × ${de(o.d)} m · ${de(o.w * o.d)} m²</p>`
+        : f.klein
+          ? `<p class="gb-facts">${de(o.w)} × ${de(o.d)} m · ${de(f.first, 2)} m hoch</p>`
+          : `<p class="gb-facts">${de(f.grund)} m² Grundfläche${f.innen ? ' · ' + de(f.innen) + ' m² innen' : ''} · First ${de(f.first, 2)} m${f.raum ? ' · ' + de(f.raum, 0) + ' m³ umbauter Raum' : ''}</p>`;
     cut('fakten');
     h += `<p class="gb-pos">${pos(it, dB)}</p>`;
     cut('lage');
     // echt-bauen baukasten: a free building has the size of its parts
-    if (T.id !== 'frei')
+    if (T.id !== 'frei' && !T.frei)
+      // natur-wege: a free form has the size of its line
       h += `<div class="gb-row"><label>Größe</label><div class="gb-chips">${T.gr.map(([n, w, d, hh]) => `<button type="button" data-gr="${w},${d}${hh ? ',' + hh : ''}" aria-pressed="${o.w === w && o.d === d && (!hh || o.h === hh)}">${esc(n)}</button>`).join('')}</div></div>`;
     cut('gr');
     // echt-bauen gelaende: the choices a type brings along (T.wahl: a wall's kind, a terrace's walls, covering, steps …)
-    for (const e of T.wahl || []) h += chips(e.k, e.opt, o[e.k], { label: e.name });
+    for (const e of T.wahl || []) if (!e.wenn || e.wenn(o)) h += chips(e.k, e.opt, o[e.k], { label: e.name }); // natur-wege: wenn – only where it makes sense
     cut('wahl');
     // echt-bauen baukasten: a free building has the size of its parts
-    if (T.id !== 'frei')
+    // natur-wege: a free form (a hedge, a fence, a wall): only its height
+    if (T.frei && T.lim.h[0] !== T.lim.h[1])
+      h += `<div class="gb-row gb-num"><label>Höhe</label><span><input type="number" data-num="h" min="${T.lim.h[0]}" max="${T.lim.h[1]}" step="0.05" value="${o.h}" aria-label="Höhe in Metern"> m</span></div>`;
+    if (T.id !== 'frei' && !T.frei)
       h += `<div class="gb-row gb-num"><label>Maße</label><span><input type="number" data-num="w" min="${T.lim.w[0]}" max="${T.lim.w[1]}" step="0.1" value="${o.w}" aria-label="Breite in Metern"> × <input type="number" data-num="d" min="${T.lim.d[0]}" max="${T.lim.d[1]}" step="0.1" value="${o.d}" aria-label="Tiefe in Metern"> m${T.lim.h[0] === T.lim.h[1] ? '' : `, ${f.klein ? 'Höhe' : 'Wand'} <input type="number" data-num="h" min="${T.lim.h[0]}" max="${T.lim.h[1]}" step="0.05" value="${o.h}" aria-label="${f.klein ? 'Höhe' : 'Wandhöhe'} in Metern"> m`}</span></div>`;
     cut('masse');
     h += `<div class="gb-row"><label>Drehen</label><div class="gb-chips"><button type="button" data-rot="-15" title="15° nach links">↺</button><button type="button" data-rot="15" title="15° nach rechts (R)">↻</button><button type="button" data-rot="90">90°</button><span class="gb-az">${f.flaeche ? '' : (T.kind === 'haus' ? 'Tür' : 'Front') + ' nach ' + GBREGELN.dirName(GBREGELN.frontDeg(it))}</span></div></div>`;
@@ -1926,6 +1954,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
   function enter() {
     makePanel();
     if (U.on) return;
+    besuchEnde(); // a visit to the pavilion ends here: planning starts from what stands
     U.on = true;
     U.bar.hidden = false;
     document.body.dataset.gbmodus = '1';
@@ -1958,7 +1987,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     redraw();
     KERN.emit('gbau:modus', { on: false });
   }
-  KERN.scenario('gartenbau', { label: 'Garten & Pavillon planen', order: 13, run: () => enter() });
+  KERN.scenario('gartenbau', { label: 'Garten planen', order: 13, run: () => enter() });
   whenLoaded(() => {
     const b = $('gbaubtn');
     if (b)
@@ -2051,6 +2080,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     setze,
     select,
     duplicate,
+    ersetze, // natur-ideen
     undo,
     arm,
     view,

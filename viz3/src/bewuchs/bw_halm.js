@@ -22,6 +22,7 @@ import { WXWIND } from '../wetter/wx_wind.js';
 import { FOREST } from '../world/forest.js';
 import { BWKARTE } from './bw_karte.js';
 import { BWPHAENO } from './bw_phaeno.js';
+import { BODENGLSL } from '../garden/boden_glsl.js'; // natur-boden
 export const BWHALM = (() => {
   const S = { rings: [], spec: null, z: new Map(), zq: 0, last: null, err: '' };
   // ---------- uniforms shared by the rings ----------
@@ -206,6 +207,7 @@ float bwCode( vec2 q, out float site ) {
   if ( g.x <= 0.0 || g.y <= 0.0 || g.x >= 1.0 || g.y >= 1.0 ) return 0.0;
   return floor( texture( tBwG, g ).r * 255.0 + 0.5 );
 }
+${BODENGLSL.TEXT}
 float k0h( int c ) { return texelFetch( tBwK, ivec2( 0, c ), 0 ).y; }
 ${cropGlsl('bwHash')}
 // the height of class c at q today: the stand uncut this year, or what has grown since this field was cut (its days from its hash)
@@ -270,6 +272,15 @@ void bwBlade( out vec3 P, out vec3 N ) {
   }
   vBwL = wl.xy;
   vec3 col = k2.rgb;
+  // natur-boden: the garden's own lawn is not one carpet – worn where one walks, long where the mower does not get, clover, moss; its colour
+  // is the ground's under it (garden/boden_glsl.js), so the blades end without a ring
+  vec4 bM = vec4( 0.0, 0.0, 0.0, 0.502 ); vec3 bZ = vec3( 0.0 ), bN;
+  if ( site > 0.5 && ( cls == 18 || cls == 1 ) ) {
+    bM = boKarte( q );
+    vec3 bt = boTon( q, bM, bZ, bN );
+    dens = mix( dens, 1.0, 0.7 * bM.b ) * ( 1.0 - 0.85 * smoothstep( 0.25, 0.7, bM.g ) ) * ( 1.0 - 0.9 * bZ.y );
+    col = mix( col * bt / ${BODENGLSL.BASIS}, bt * 1.12, 0.75 * ( 1.0 - uBoJ.w ) );
+  }
   // the orthophoto at the foot (outside the modelled site): no blades where it is not green, the colour a little towards it
   // (feat/fotorealismus: not for a crop – its field is what the crop table says, whatever the photo showed there in its April; the
   // ground under it takes the crop's colours too, bw_ferne.js)
@@ -289,6 +300,7 @@ void bwBlade( out vec3 P, out vec3 N ) {
   float fade = smoothstep( uBwR.x, uBwR.y, d ) * ( 1.0 - smoothstep( uBwR.z, uBwR.w, d ) );
   dens *= fade;
   float h = bwHeight( cls, q ) * mix( 0.55, 1.35, rH ) * mix( 0.72, 1.22, bwNoise( q * 0.37 + 5.3 ) ) * mix( k5.z, k5.w, vig );
+  h *= ( 1.0 - 0.62 * smoothstep( 0.05, 0.6, bM.g ) ) * ( 1.0 + 0.8 * bM.b ) * ( 1.0 - 0.4 * bZ.x ) + ( h > 0.004 ? bM.b * mix( 0.04, 0.36, rH * rH ) * ( 1.0 - 0.5 * uBoJ.w ) : 0.0 ); // natur-boden
   if ( uBwQ.x > 0.5 ) h *= smoothstep( 0.0, 0.5, fade );
   // snow lying (wetter/wetter.js): the short grass under it, the tall sticks out of it, bowed
   h = max( 0.0, h - 0.07 * uBwP.z ) * ( 1.0 - 0.3 * uBwP.z );
@@ -297,7 +309,7 @@ void bwBlade( out vec3 P, out vec3 N ) {
     vec2 mu = ( q - uBwM.xy ) * uBwM.zw;
     if ( mu.x > 0.0 && mu.y > 0.0 && mu.x < 1.0 && mu.y < 1.0 ) {
       vec4 mw = texture( tBwM, mu );
-      h *= mix( 0.3, 1.0, mw.r );
+      h *= mix( 0.3, 1.0, max( mw.r, bM.b ) ); // natur-boden: the mower does not get to the wall
       stripe = ( mw.g * 2.0 - 1.0 ) * ( 1.0 - mw.r );
     }
   }
@@ -345,7 +357,7 @@ void bwBlade( out vec3 P, out vec3 N ) {
     });
     m.userData.leak = true;
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, U, BWKARTE.U, WU, ringU, {
+      Object.assign(sh.uniforms, U, BWKARTE.U, WU, BODENGLSL.U, ringU, {
         wxSw: WXWIND.U.wxSw,
         wxSwD: WXWIND.U.wxSwD,
         wxGr: WXWIND.UG.wxGr,

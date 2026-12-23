@@ -108,8 +108,9 @@ export const GBFORM = (() => {
         d = abst(a, c) || 1,
         nx = -(c[1] - a[1]) / d,
         ny = (c[0] - a[0]) / d,
-        hl = h * (1 + natur * 0.16 * welle(s, k + 1)),
-        hr = h * (1 + natur * 0.16 * welle(s, k + 7));
+        w = o.weite ? o.weite(s) : 1, // natur-wege: o.weite(s) – how much wider the band is s metres along (where a way runs into another)
+        hl = h * w * (1 + natur * 0.16 * welle(s, k + 1)),
+        hr = h * w * (1 + natur * 0.16 * welle(s, k + 7));
       l.push([L[i][0] + nx * hl, L[i][1] + ny * hl]);
       r.push([L[i][0] - nx * hr, L[i][1] - ny * hr]);
     }
