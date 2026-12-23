@@ -18,7 +18,7 @@ const haus = (x0, x1, y0, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const bau = (items, haeuser = []) => {
   const M = GBSTOSS.finde(items, { haeuser });
   return items.map(it => {
-    const an = M.get(it.id), B = GBBAU.build(it.typ, an ? { ...it.o, an } : it.o);
+    const an = M.get(it.id), B = GBBAU.build(it.typ, an ? { ...it.o, stoss: an } : it.o);
     const p = m => B.parts.filter(q => q.pos && m.test(q.m)).flatMap(q => {
       const N = [];
       for (let i = 0; i < q.pos.length; i += 3) N.push([q.pos[i], -q.pos[i + 2], q.pos[i + 1]]);
@@ -112,6 +112,15 @@ test('a hedge and a wall at a building: close to it, not in it – also where th
   }
 });
 
+test('no leaf, no flower of a hedge grows into the house it ends at', () => {
+  const H = haus(-2, 2, -2, 2);
+  for (const [hecke, b] of [['schnitt', 0.7], ['wolke', 1], ['buchs', 0.32], ['wild', 1.6], ['benjes', 0.9]]) for (const w of [0, 30, -20]) {
+    const c = Math.cos((w * Math.PI) / 180), s = Math.sin((w * Math.PI) / 180), [B] = bau([neu('hecke-frei', [[2.05, 0], [2.05 + 5 * c, 5 * s]], { hecke }, b)], [H]);
+    const N = B.p(/^ln_/).map(q => abst(H, q[0], q[1])), tief = N.reduce((m, v) => Math.min(m, v), 9), n = N.filter(v => v < -0.05).length;
+    assert.ok(tief > -0.12 && n < N.length * 0.004, `${hecke} ${w}°: ${tief.toFixed(2)} m, ${n} of ${N.length} corners`);
+  }
+});
+
 test('only what is meant: nothing takes hold of a wall it runs along, of a line beside it or of one further away', () => {
   const H = haus(-2, 2, -2, 2);
   const frei = (items, h = []) => assert.equal(GBSTOSS.finde(items, { haeuser: h }).size, 0);
@@ -126,8 +135,8 @@ test('only what is meant: nothing takes hold of a wall it runs along, of a line 
   assert.ok(Q.an.a.k === 'haus' && nahe > -0.005 && nahe < 0.065, nahe.toFixed(3));
   // a fence close before a hedge, or in the middle of it, as long as the hedge: not bent into it, not cut
   frei([neu('hecke-frei', [[0, 0], [8, 0]], {}, 0.6), neu('zaun-frei', [[0.05, 0.36], [8, 0.38]])]);
-  const hz = [neu('hecke-frei', [[0, 0], [8, 0]], {}, 0.6), neu('zaun-frei', [[0.2, 0.05], [2, 0.1], [7.8, -0.1]])], M = GBSTOSS.finde(hz, { haeuser: [] }), W = o => L.linie(o.f, 0.1, o.an).G;
-  assert.ok(Math.abs(W({ ...hz[1].o, an: M.get(hz[1].id) }) - W(hz[1].o)) < 0.05);
+  const hz = [neu('hecke-frei', [[0, 0], [8, 0]], {}, 0.6), neu('zaun-frei', [[0.2, 0.05], [2, 0.1], [7.8, -0.1]])], M = GBSTOSS.finde(hz, { haeuser: [] }), W = o => L.linie(o.f, 0.1, o.stoss).G;
+  assert.ok(Math.abs(W({ ...hz[1].o, stoss: M.get(hz[1].id) }) - W(hz[1].o)) < 0.05);
   // along a wall, a palm before it
   frei([neu('zaun-frei', [[2.08, -1.6], [2.1, 1.6]])], [H]);
   // whatever is drawn: no end is moved by more than it takes to get to or through what it meets
@@ -145,16 +154,16 @@ test('worked out from the plan: the same twice, gone when they part; the gate st
   const vorher = tor(b);
   assert.equal(GBSTOSS.setze(items, gebaut), true);
   assert.equal(GBSTOSS.setze(items, gebaut), false);
-  assert.ok(b.o.an && !a.o.an);
+  assert.ok(b.o.stoss && !a.o.stoss);
   const nachher = tor(b);
   assert.ok(Math.hypot(nachher[0] - vorher[0], nachher[1] - vorher[1]) < 0.25, 'the gate moved ' + Math.hypot(nachher[0] - vorher[0], nachher[1] - vorher[1]));
   b.x += 3;
   assert.equal(GBSTOSS.setze(items, gebaut), true);
-  assert.equal(b.o.an, undefined);
+  assert.equal(b.o.stoss, undefined);
   // the option is cleaned like every other
-  const r = GBKAT.opts('zaun-frei', { f: a.o.f, an: { a: { s: 'x', q: [1, 'y'], ohne: 1, k: 'zaun' }, e: { s: 0.3, q: [1, 2], ohne: true }, m: [2, -1, 'z'] } });
-  assert.deepEqual(r.an, { a: { k: 'zaun' }, e: { s: 0.3, q: [1, 2], ohne: true }, m: [2] });
-  assert.equal(GBKAT.opts('zaun-frei', { f: a.o.f, an: 7 }).an, undefined);
+  const r = GBKAT.opts('zaun-frei', { f: a.o.f, stoss: { a: { s: 'x', q: [1, 'y'], ohne: 1, k: 'zaun' }, e: { s: 0.3, q: [1, 2], ohne: true }, m: [2, -1, 'z'] } });
+  assert.deepEqual(r.stoss, { a: { k: 'zaun' }, e: { s: 0.3, q: [1, 2], ohne: true }, m: [2] });
+  assert.equal(GBKAT.opts('zaun-frei', { f: a.o.f, stoss: 7 }).stoss, undefined);
 });
 
 test('a building’s wall takes hold of an end that comes near', () => {

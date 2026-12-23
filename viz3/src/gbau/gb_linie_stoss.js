@@ -1,14 +1,14 @@
 // ===================== natur-linien 3: where hedges, fences and walls meet – each other or a building (GBSTOSS, pure but for its last part) =====================
 // A thing is built from its own options and knows nothing of its neighbours. Where the end of a line comes close to another line or to a building's wall, both are
-// told here, in an option of the line that nobody chooses (o.an): the one stays as it is, the other's way is cut back or led on until it touches – and two fences share one
+// told here, in an option of the line that nobody chooses (o.stoss): the one stays as it is, the other's way is cut back or led on until it touches – and two fences share one
 // post. Whoever is more solid stays: a building before a wall, a wall before a hedge, a hedge before a fence; of two alike the one that was there first, and always the one
 // whose middle is met.
-//   o.an = { a?, e?, m? }   a, e: the line's beginning and end { s?: metres cut off, q?: [x, y] led on to here (its own frame), ohne?: no post of its own there, stumpf?: the
+//   o.stoss = { a?, e?, m? }   a, e: the line's beginning and end { s?: metres cut off, q?: [x, y] led on to here (its own frame), ohne?: no post of its own there, stumpf?: the
 //                           hedge goes on into another one – no rounded end, n?: [x, y] its left there, where it is cut askew along a wall, k: whom it meets }; m: [metres] posts it has to have, because another fence begins there
-//   GBSTOSS.finde(items, { opts, haeuser, merk? })   → Map id → o.an (only of lines that meet something)      haeuser: [[[x, y] …] …] outlines in site metres
+//   GBSTOSS.finde(items, { opts, haeuser, merk? })   → Map id → o.stoss (only of lines that meet something)      haeuser: [[[x, y] …] …] outlines in site metres
 //   GBSTOSS.wand(q, tol, haeuser)             the place on a building's wall near q: { p, ende: 'wand', w } or null (gg/gg_zeichnen.js: an end takes hold of it)
 //   GBSTOSS.haeuser(items, built)             the outlines that count now: today's buildings and fence, the planned buildings, straight fences and hedges
-//   GBSTOSS.setze(items, built)               writes o.an of every line → true when one changed (gbau/gb_modus.js, before things are built)
+//   GBSTOSS.setze(items, built)               writes o.stoss of every line → true when one changed (gbau/gb_modus.js, before things are built)
 import { GBFORM } from './gb_form.js';
 import { GBKAT } from './gb_katalog.js';
 import { GBLINIE } from './gb_linie.js';
@@ -200,7 +200,7 @@ export const GBSTOSS = (() => {
           const m = x.merk && x.merk.get(it.id),
             k =
               x.merk &&
-              [it.typ, it.x, it.y, it.az, JSON.stringify(it.o, (n, v) => (n === 'an' ? undefined : v))].join('|');
+              [it.typ, it.x, it.y, it.az, JSON.stringify(it.o, (n, v) => (n === 'stoss' ? undefined : v))].join('|');
           if (m && m.k === k) return m.D && Object.assign(m.D, { it });
           const D = lies(it, opts);
           if (x.merk) x.merk.set(it.id, { k, D });
@@ -277,10 +277,20 @@ export const GBSTOSS = (() => {
           z0 = anUmriss(D, k, aussen(t.P, 0.03), w);
         if (!z0) continue;
         const { u, v } = kante(t.P, danach(D, k, z0)),
-          vor = zaun ? postVor(D, k, u) : D.rang === 1 ? 0.07 : D.o.mauer === 'friesen' ? 0.075 : 0.044,
+          // (shrubs that grow as they like are planted half a metre from a house: their twigs reach that far)
+          vor = zaun
+            ? postVor(D, k, u)
+            : D.rang === 1
+              ? D.o.hecke === 'wild'
+                ? 0.5
+                : 0.11
+              : D.o.mauer === 'friesen'
+                ? 0.075
+                : 0.044,
           z = anUmriss(D, k, aussen(t.P, vor), w),
           n = zaun ? null : schraeg(D, k, v);
-        if (z) an(D, k, { ...z, ...(n ? { n } : {}), k: 'haus' });
+        // (a hedge grows up to the wall in its whole breadth: no rounded end)
+        if (z) an(D, k, { ...z, ...(n ? { n } : {}), ...(D.rang === 1 ? { stumpf: true } : {}), k: 'haus' });
         continue;
       }
       const Q = t.Q,
@@ -332,7 +342,13 @@ export const GBSTOSS = (() => {
                   : -0.02,
           z = anUmriss(D, k, umriss(Q, ein, v), w),
           n = zaun ? null : schraeg(D, k, K.v);
-        if (z) an(D, k, { ...z, ...(n ? { n } : {}), k: ['zaun', 'hecke', 'mauer'][Q.rang] });
+        if (z)
+          an(D, k, {
+            ...z,
+            ...(n ? { n } : {}),
+            ...(D.rang === 1 && Q.rang === 2 ? { stumpf: true } : {}),
+            k: ['zaun', 'hecke', 'mauer'][Q.rang],
+          });
       }
     }
     // ---- into each line's own frame ----
@@ -441,10 +457,10 @@ export const GBSTOSS = (() => {
     for (const it of items) {
       if (!(it.typ in RANG)) continue;
       const v = M.get(it.id);
-      if (gleich(it.o.an, v)) continue;
+      if (gleich(it.o.stoss, v)) continue;
       it.o = Object.assign({}, it.o);
-      if (v) it.o.an = v;
-      else delete it.o.an;
+      if (v) it.o.stoss = v;
+      else delete it.o.stoss;
       neu = true;
     }
     return neu;
