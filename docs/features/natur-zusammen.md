@@ -8,7 +8,7 @@ doppelt gibt und was offen ist. Was ein Thema selbst kann, steht in seiner eigen
 | Thema | Stand | Thema | Stand | Thema | Stand |
 |---|---|---|---|---|---|
 | bach | dc67b20 | ernte | 50c2460 | boden | e27c11b |
-| stauden | 17d80d3 | hand | f281de3 | jahre | 5e6c5b8 |
+| stauden | 6b703de | hand | 6aea1b9 | jahre | 5e6c5b8 |
 | haeuser | a427611 | tagebuch | 694c7f4 | tierchen | 7c3f194 |
 | spass | dd45296 | last | 0ecc653 | gaeste | a2246e1 |
 | nah | 977e0be | stimmung | 86e84b6 | pfade | f927d7c |
@@ -46,8 +46,8 @@ noch nicht gesehen hat, sieht zuerst dessen sechs und kommt mit „Noch mehr Neu
   Feuerstelle mit 600 € statt 110 €, das Kürbis-Katapult mit 4.450 € statt 270 €. Ebenso Terrassendielen (Veranda) und Segeltuch (Freiluftkino), dort nur wenig.
 - **Schnee und Sturm** (`last`) rechnet nur Dächer mit Sparren in Reihen. Die runden Häuser bekommen keine Antwort statt einer falschen.
 - **Der Garten von heute im Tagebuch:** `GPLAN.site()` nennt in Bauphase 0 selbst die Garage auf der Platte; das Tagebuch hatte sie deshalb herausgefiltert.
-- **Weiße Stauden** (Beet für den Abend) stehen jetzt in `gb_gruen_arten.js` (`GBWEISSE`), damit Seite und Worker der feinen Modelle dieselben Arten kennen.
-  Flammenblume, Rose, Aster und Rittersporn gibt es fein in Weiß, Schafgarbe, Salbei und Zierlauch nehmen das ältere Modell.
+- **Bewuchs:** `stauden` rechnet in zwei Schichten, was wächst (der Boden) und was steht (Dinge räumen ihren Platz im selben Bild). Die überwachsenen Bachufer aus `boden` und die wachsende
+  Wiese aus `jahre` sind in diese Karte übernommen; das Ufer behält seinen Bewuchs, auch wenn eine Wiese darüber geplant ist. Wenige Grasköpfe im Rasen wollten beide Themen; gezählt wird nur einmal.
 - **Blühkalender:** 35 Arten mehr mit Namen und Farbe, die Küchenkräuter zählen unter ihrem Gartennamen.
 - **Büschel vor den Füßen** (`nah`) weichen dem Trampelpfad von `boden` und den selbst gelaufenen Pfaden von `pfade`.
 - **Pfützen** (`stimmung`) stehen in Bauphase 0 auf den blanken Stellen der Trampelpfade statt auf Kieswegen, die es noch nicht gibt.

@@ -25,16 +25,17 @@ const BAUS = {
     const B = SCHAU.B;
     B.hand = true;
     B.zu(i);
-    SELBST.FIG.forEach((f, k) => (f.g.visible = k === 1));
-    for (const w of [0, 2, 3, 4, 5]) window.GGHAND.figur(w).g.visible = false;
+    if (o.wer !== undefined) SELBST.wer = o.wer;
+    SELBST.FIG.forEach((f, k) => (f.g.visible = k === SELBST.wer));
+    for (const w of [3, 4, 5]) window.GGHAND.figur(w).g.visible = false;
     const L =
         art === "einpassen"
           ? [{ art, teil: null, name: "", g: null }]
           : GGSREIN.aufgaben(B.W, i).filter((a) => a.art === art),
       a = L[o.nr || 0];
     if (art === "einpassen") {
-      window.GGHAND.figur(0).g.visible = true;
-      o = { w: 1, ...o };
+      window.GGHAND.figur(SELBST.wer ? 0 : 1).g.visible = true;
+      o = { w: SELBST.wer, ...o };
     }
     if (!a)
       return {
@@ -55,6 +56,7 @@ const BAUS = {
   },
   // the picture through the worker's eyes; from outside (von, nach in the workplace's frame)
   auge() {
+    SELBST.ich(true);
     const k = SELBST.K.kam;
     WB.blick(k.p, k.z, k.fov, WB.W / WB.H);
     WB.bild();

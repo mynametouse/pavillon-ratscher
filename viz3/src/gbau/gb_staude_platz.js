@@ -9,12 +9,12 @@
 //                                 its height (m); bunt: every variant has a look from above of its own; Q: one of SCHAERFE
 const { max, min, round } = Math;
 // pixels a metre at most, the widest and the tallest picture, and the steps: up to this share of the sheet taken a new kind is this sharp. The fuller, the
-// smaller – all 63 kinds that can stand in a garden at once find room, the first two dozen at full or nearly full size (natur_stauden.test.mjs).
+// smaller – all 84 kinds find room at once, in any order, the first two dozen at full or nearly full size (natur_stauden.test.mjs).
 //   modelle: near the eye stand models, the cards begin at 7 or 8 m, where a metre is about a hundred pixels · karten: „schnell“, cards from close by, too
 /* prettier-ignore */
 export const SCHAERFE = {
-  modelle: { m: 170, b: 208, h: 256, stufen: [[0.45, 1], [0.6, 0.75], [0.74, 0.5], [9, 0.3]] },
-  karten: { m: 240, b: 232, h: 280, stufen: [[0.43, 1], [0.58, 0.72], [0.7, 0.46], [9, 0.24]] },
+  modelle: { m: 170, b: 208, h: 256, stufen: [[0.45, 1], [0.6, 0.75], [0.72, 0.5], [0.84, 0.28], [9, 0.15]] },
+  karten: { m: 240, b: 232, h: 280, stufen: [[0.4, 1], [0.54, 0.7], [0.64, 0.46], [0.75, 0.22], [9, 0.12]] },
 };
 const acht = v => max(16, round(v / 8) * 8);
 export function GBSTAUDEPLATZ(B = 2048, H = 2048, rand = 8) {

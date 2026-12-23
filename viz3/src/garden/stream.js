@@ -7,6 +7,7 @@ import { B, beam, COL, cyl, PH, PH_END, phase, tagPh, WALK } from '../core/geo.j
 import { LAGE } from '../core/gartenrahmen.js';
 import { STREAM } from './stream_geo.js';
 import { GSZ, mkGroundMat } from './env.js';
+import { betonplatte } from './boden_alt.js'; // natur-aussen
 {
   const ST = STREAM,
     { wpt, cOff, zAtTA } = ST;
@@ -265,13 +266,13 @@ import { GSZ, mkGroundMat } from './env.js';
     B(-w + 0.02, w - 0.02, -l, l, 0.025, 0.06, MAT.asphalt, { parent: g, col: false, grain: 'y' });
     phase(0, 1);
     {
-      const moss = plain({ color: 0x6d7058, roughness: 0.95 }),
-        pipeIn = plain({ color: 0x1d1f1a, roughness: 1, side: THREE.DoubleSide }),
+      const pipeIn = plain({ color: 0x1d1f1a, roughness: 1, side: THREE.DoubleSide }),
         zt = -0.24,
         aMax = ST.WB + (ST.WT - ST.WB) * (1 - Math.sqrt(-zt / ST.D)), // where the bank meets the slab's underside
         pr = LAGE.an ? 0.25 : 0.42,
         pz = -ST.D + (LAGE.an ? 0.03 : 0.08) + pr; // the pipe: Ø 84 cm (really 50 cm under the slab), its invert just above the bed
-      B(-w + 0.02, w - 0.02, -l, l, 0.025, 0.06, moss, { parent: g, col: false, grain: 'y' }); // the old slab's top, moss in the joints
+      // the old slab's top: worn, moss in its joints, crumbled edges (natur-aussen: garden/boden_alt.js; it was one flat colour)
+      for (const m of Object.values(betonplatte(w, l, ST.prof))) g.add(tagPh(m));
       // headwalls: the ditch's cross-section from the bed up to the slab, with the pipe's mouth
       const sh = new THREE.Shape();
       sh.moveTo(-aMax, zt);

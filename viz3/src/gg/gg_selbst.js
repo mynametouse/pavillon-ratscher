@@ -23,6 +23,7 @@ import { GGSCHBUCH } from './gg_schau_buch.js';
 import { GGSCHREIN as Q } from './gg_schau_rein.js';
 import { GGSREIN as R } from './gg_selbst_rein.js';
 import { GGSBILD } from './gg_selbst_bild.js';
+import { GGSARME } from './gg_selbst_arme.js';
 import { GGSKERN } from './gg_selbst_kern.js';
 import { GGSBAU } from './gg_selbst_bau.js';
 export const GGSELBST = (() => {
@@ -305,8 +306,7 @@ export const GGSELBST = (() => {
     const k = S.kam;
     cam.up.set(0, 1, 0);
     cam.fov = k.fov;
-    // at the trestles one's own nose and lashes are nearer; at the building the eye is ahead of the face, and one's own arm comes close to it
-    cam.near = S.K && S.K.art === 'bau' ? 0.07 : 0.15;
+    cam.near = 0.07; // (one's own arms come close; nose and lashes are not drawn: gg/gg_selbst_arme.js)
     cam.far = FAR0();
     cam.updateProjectionMatrix();
     cam.position.copy(k.p);
@@ -620,6 +620,7 @@ export const GGSELBST = (() => {
   }
   function bereit() {
     const a = S.L[S.k];
+    safe(() => GGSARME.bereite(S.F));
     S.K = S.bau();
     safe(() => maehePlatz(S.K, S.B, clamp((a.l || 0) / 100, 0.18, 4.6)));
     S.K.beginne(a.art);
@@ -704,6 +705,7 @@ export const GGSELBST = (() => {
     CAMSET.fn = vorher;
     vorher = null;
     if (F) {
+      safe(() => GGSARME.zeige(F, false));
       F.traegt(null);
       F.g.visible = false;
     }
@@ -837,6 +839,9 @@ export const GGSELBST = (() => {
     }
     if (S && S.flug) flugTakt(dt);
     if (!S) return;
+    // of oneself one sees the arms as soon as the eyes have nearly arrived; from further off the whole person
+    if (S.ph === 'tun' || S.ph === 'karte') safe(() => GGSARME.zeige(S.F, true, S.kam.p));
+    else if (S.ph === 'flug') safe(() => GGSARME.zeige(S.F, S.kam.p.distanceTo(bankSicht().p) < 0.9, S.kam.p));
     if (!S.G) andere(dt); // (on foot the others go on with their work)
     lesen();
     MOTION.lastMove = performance.now();

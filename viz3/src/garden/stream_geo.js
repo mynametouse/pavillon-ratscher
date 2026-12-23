@@ -110,24 +110,41 @@ export const STREAM = (() => {
     [40, 0],
   ];
   // a smooth line through the points of a table (cubic, the tangent of its neighbours)
+  // (laden: the tangents once per table – the lawn's map and the blades ask some millions of times)
+  const TANG = new Map(),
+    tangenten = T => {
+      const n = T.length,
+        M = T.map((p, k) => {
+          const a = T[Math.max(0, k - 1)],
+            b = T[Math.min(n - 1, k + 1)];
+          return (b[1] - a[1]) / (b[0] - a[0]);
+        });
+      TANG.set(T, M);
+      return M;
+    };
   const curve = (T, t) => {
     const n = T.length;
     if (t <= T[0][0] || t >= T[n - 1][0]) return lin(T, Math.max(T[0][0], t));
-    let i = 1;
-    while (t > T[i][0]) i++;
-    const m = k => {
-      const a = T[Math.max(0, k - 1)],
-        b = T[Math.min(n - 1, k + 1)];
-      return (b[1] - a[1]) / (b[0] - a[0]);
-    };
-    const [t0, o0] = T[i - 1],
-      [t1, o1] = T[i],
-      h = t1 - t0,
-      u = (t - t0) / h,
+    // the piece t lies in, by halving: T[i - 1] < t <= T[i]
+    let i = n - 1,
+      u0 = 0;
+    while (i - u0 > 1) {
+      const k = (i + u0) >> 1;
+      if (t > T[k][0]) u0 = k;
+      else i = k;
+    }
+    const M = TANG.get(T) || tangenten(T),
+      p0 = T[i - 1],
+      p1 = T[i],
+      h = p1[0] - p0[0],
+      u = (t - p0[0]) / h,
       u2 = u * u,
       u3 = u2 * u;
     return (
-      (2 * u3 - 3 * u2 + 1) * o0 + (u3 - 2 * u2 + u) * h * m(i - 1) + (3 * u2 - 2 * u3) * o1 + (u3 - u2) * h * m(i)
+      (2 * u3 - 3 * u2 + 1) * p0[1] +
+      (u3 - 2 * u2 + u) * h * M[i - 1] +
+      (3 * u2 - 2 * u3) * p1[1] +
+      (u3 - u2) * h * M[i]
     );
   };
   // the field path: the modelled axis west of the gate, the real track east of it (OSM 2026, straight to the Ratschner Anger: o = 0 at

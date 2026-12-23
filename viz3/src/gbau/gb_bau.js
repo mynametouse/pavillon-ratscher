@@ -2020,7 +2020,12 @@ export const GBBAU = (() => {
           if (s < 0) kuebelFree(K, (x0 + x1) / 2, y, zf + 0.2, 'tomate');
           else if (i % 2)
             for (const dx of [-0.2, 0, 0.2])
-              K.pflanze('salat', [(x0 + x1) / 2 + dx, y, zf + 0.2], 1, i * 10 + dx * 50 + 7);
+              K.pflanze(
+                'salat',
+                [(x0 + x1) / 2 + dx, y, zf + 0.2],
+                wuchs('salat', i * 10 + Math.round(dx * 5)) || 0.5,
+                i * 10 + dx * 50 + 7
+              ); // natur-stauden: sizes
           else
             for (const dx of [-0.18, 0.12])
               K.pflanze('erdbeere', [(x0 + x1) / 2 + dx, y, zf + 0.2], 1, i * 10 + dx * 50 + 3);
@@ -2179,6 +2184,26 @@ export const GBBAU = (() => {
       ['chinaschilf', 0.05],
       ['beetrose', 0.08],
     ];
+  // natur-stauden: a row of vegetables is no row of tin soldiers. The size of the plant at place n of a bed: heads of lettuce and cabbage differ by about a
+  // quarter, one in ten is missing (cut, or eaten by a slug), one in twelve has just been planted again; the others differ less. 0: a gap
+  const KOEPFE = { salat: 1, kohl: 1, gruenkohl: 1, mangold: 1 },
+    LUECKE = {
+      salat: 0.1,
+      kohl: 0.09,
+      gruenkohl: 0.08,
+      mangold: 0.08,
+      zwiebel: 0.05,
+      lauch: 0.05,
+      moehre: 0.04,
+      erdbeere: 0.05,
+      kartoffel: 0.04,
+    };
+  function wuchs(art, n, k = 0) {
+    const r = rnd(n, 61 + k);
+    if (r < (LUECKE[art] || 0)) return 0;
+    if (!KOEPFE[art]) return 0.86 + 0.26 * rnd(n, 67 + k);
+    return r > 0.92 ? 0.42 + 0.2 * rnd(n, 71 + k) : 0.76 + 0.46 * rnd(n, 67 + k);
+  }
   // a wild fruit hedge (Wildobst-Hecke): ids of BWARTEN.straeucher with shares
   const WILDHECKE = [
     ['hasel', 0.2],
@@ -2854,14 +2879,18 @@ export const GBBAU = (() => {
             art = GEMUESE[(b * 5 + r * 3) % GEMUESE.length],
             step = GEMUESE_AB[art] || 0.3,
             xs = spread(-hw + 0.2, hw - 0.2, step);
-          xs.forEach((x, i) =>
-            K.pflanze(
-              art,
-              [x + (rnd(i + r * 50 + b * 500, 1) - 0.5) * 0.05, y + (rnd(i + r * 50 + b * 500, 2) - 0.5) * 0.04, 0.05],
-              1,
-              i + r * 97 + b * 997
-            )
-          );
+          xs.forEach((x, i) => {
+            const n = i + r * 50 + b * 500,
+              gr = wuchs(art, n), // natur-stauden
+              q = KOEPFE[art] ? 2 : 1;
+            if (gr)
+              K.pflanze(
+                art,
+                [x + (rnd(n, 1) - 0.5) * 0.05 * q, y + (rnd(n, 2) - 0.5) * 0.04 * q, 0.05],
+                gr,
+                i + r * 97 + b * 997
+              );
+          });
         }
       }
       for (const s of [-1, 1]) {
@@ -3647,7 +3676,12 @@ export const GBBAU = (() => {
       K.teil('Pflanze');
       for (const x of spread(-hw + 0.15, hw - 0.15, 0.22))
         for (const y of spread(-hd + 0.18, hd - 0.18, 0.24))
-          K.pflanze('salat', [x, y, 0.12], 0.6, Math.round(x * 97 + y * 31));
+          K.pflanze(
+            'salat',
+            [x, y, 0.12],
+            0.6 * (wuchs('salat', Math.round(x * 97 + y * 31), 9) || 0.7),
+            Math.round(x * 97 + y * 31)
+          ); // natur-stauden: sizes
       for (let i = 0; i < n; i++) {
         const x0 = -hw + i * lw;
         K.teil('Deckfenster', i);
@@ -3735,6 +3769,55 @@ export const GBBAU = (() => {
           { cast: false }
         )
       );
+      // natur-insekten: what lives there needs doors – reeds standing out of their field, rows of holes in wood and clay (Falko: „liebevoll … und
+      // detailliert“). The dark of a hole is the roofing felt's: no material and no draw call more
+      K.teil('Löcher');
+      const zuf = q => {
+          const s = Math.sin(q * 127.1 + 3.7) * 43758.5453;
+          return s - Math.floor(s);
+        },
+        loch = (x, y, z, r) => K.pipe('dach_pappe', 'y', [x, y, z], 0.002, r, { seg: 6, cap: true, cast: false }),
+        feld = (i, j) => [-bw + 0.026 + i * cw, z0 + 0.03 + j * 0.265];
+      {
+        const [x0, z1] = feld(1, 0),
+          // (a wide box is filled with thicker reeds)
+          r = cw > 0.36 ? 0.0145 : 0.0115,
+          n = Math.floor((cw - 0.012) / (2 * r)),
+          hoch = Math.floor((0.253 - 2 * r) / (1.98 * r)) + 1;
+        for (let k = 0; k < hoch; k++)
+          for (let q = 0; q < n - (k % 2); q++) {
+            const l = 0.008 + 0.012 * zuf(q + k * 31),
+              x = x0 + (cw - 0.012 - 2 * r * n) / 2 + r * (1 + (k % 2)) + q * 2 * r,
+              z = z1 + r + k * r * 1.98;
+            K.pipe('stroh', 'y', [x, 0.13 + l / 2, z], l, r * (0.86 + 0.14 * zuf(q * 7 + k)), {
+              seg: 7,
+              cap: true,
+              cast: false,
+            });
+            loch(x, 0.131 + l, z, r * (0.42 + 0.2 * zuf(q * 3 + k * 5)));
+          }
+      }
+      for (const [i, j, art] of [
+        [0, 0, 1],
+        [1, 1, 2],
+        [0, 1, 0],
+      ]) {
+        const [x0, z1] = feld(i, j),
+          n = Math.max(3, Math.round((cw - 0.012) / (art ? 0.042 : 0.055))),
+          m = art ? 6 : 4;
+        for (let k = 0; k < m; k++)
+          for (let q = 0; q < n; q++) {
+            // (bored by hand: two to nine millimetres, no two rows alike; the clay's in even rows)
+            const s = q + k * 17 + art * 97,
+              w = art ? 0.3 : 0.08;
+            loch(
+              x0 + ((q + 0.5 + (zuf(s) - 0.5) * w) / n) * (cw - 0.012),
+              0.131,
+              z1 + ((k + 0.5 + (zuf(s + 9) - 0.5) * w) / m) * 0.253,
+              art ? 0.0022 + 0.0034 * zuf(s + 5) : 0.0055
+            );
+          }
+      }
       K.teil('Zwischenboden');
       K.box('moebel', -bw + 0.02, bw - 0.02, -0.12, 0.14, z0 + 0.283, z0 + 0.295, 'x', { cast: false });
       K.teil('Dach');
@@ -3879,13 +3962,12 @@ export const GBBAU = (() => {
       xs.forEach((x, i) => {
         if (i === 0 || i === xs.length - 1) kuebelFree(K, x, 0, h - 0.07, 'tomate');
         else
-          for (const y of spread(-hd + 0.22, hd - 0.22, 0.3))
-            K.pflanze(
-              i % 2 ? 'salat' : i % 4 ? 'zwiebel' : 'erdbeere',
-              [x, y, h - 0.07],
-              1,
-              Math.round(x * 97 + y * 31) + i
-            );
+          for (const y of spread(-hd + 0.22, hd - 0.22, 0.3)) {
+            const art = i % 2 ? 'salat' : i % 4 ? 'zwiebel' : 'erdbeere',
+              n = Math.round(x * 97 + y * 31) + i,
+              gr = wuchs(art, n, 5); // natur-stauden
+            if (gr) K.pflanze(art, [x + (rnd(n, 73) - 0.5) * 0.05, y + (rnd(n, 79) - 0.5) * 0.06, h - 0.07], gr, n);
+          }
       });
       K.col(-hw, hw, -hd, hd, 0, h);
       K.fl('Garten', 'Lärchenbohlen 4 cm', 2 * (o.w + o.d) * h);

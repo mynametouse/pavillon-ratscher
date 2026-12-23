@@ -260,3 +260,86 @@ test('what one hears: saw, drill, driver and pencil are made without a jump wher
   assert.equal(PUFFER.length, 4);
   A.audio.raw = () => null;
 });
+
+test('of oneself one sees the arms only: cut clean, closed, the body still throws its shadow', async () => {
+  const { GGSARME: S } = await import(GG + 'gg_selbst_arme.js');
+  // an arm along x: a shoulder at 0, an elbow at 0.27, a wrist at 0.54, with a trunk to the left of it
+  const bone = (name, x) => Object.assign(new THREE.Bone(), { name: 'Bip01_L_' + name }).translateX(x),
+    schulter = bone('UpperArm', 0),
+    elle = bone('Forearm', 0.27),
+    hand = bone('Hand', 0.27),
+    rumpf = Object.assign(new THREE.Bone(), { name: 'Bip01_Spine' });
+  rumpf.add(schulter);
+  schulter.add(elle);
+  elle.add(hand);
+  const B = [rumpf, schulter, elle, hand],
+    rohr = new THREE.CylinderGeometry(0.05, 0.05, 0.84, 14, 21)
+      .rotateZ(-Math.PI / 2)
+      .translate(0.24, 0, 0)
+      .toNonIndexed(),
+    P = rohr.attributes.position,
+    si = [],
+    sw = [];
+  for (let i = 0; i < P.count; i++) {
+    const x = P.getX(i),
+      j = x < 0 ? 0 : x < 0.27 ? 1 : x < 0.54 ? 2 : 3;
+    si.push(j, Math.max(0, j - 1), 0, 0);
+    sw.push(0.8, 0.2, 0, 0);
+  }
+  rohr.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(si), 4));
+  rohr.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(sw), 4));
+  const g = new THREE.Group(),
+    netz = new THREE.SkinnedMesh(rohr, new THREE.MeshStandardMaterial());
+  g.add(rumpf, netz);
+  g.updateMatrixWorld(true);
+  netz.bind(new THREE.Skeleton(B));
+  for (const [W, x0] of [
+    [S.LANG, 0.27 * S.LANG.ab],
+    [S.KURZ, 0.27 + 0.27 * S.KURZ.ab],
+  ]) {
+    const O = S.schneide(rohr, netz.skeleton, netz.bindMatrix, 'L', W),
+      n0 = O.pos.length;
+    assert.ok(O.rand.length >= 14, 'cut all round: ' + O.rand.length);
+    for (const e of O.rand.flat()) assert.ok(Math.abs(e.p.x - x0) < 1e-6 && e.sw[0] === 1, 'one plane, one bone');
+    S.kuppe(O);
+    let links = 9;
+    for (let i = 0; i < O.pos.length; i += 3) links = Math.min(links, O.pos[i]);
+    assert.ok(O.pos.length > n0 && links < x0 - 0.03 && links > x0 - 0.06, `closed round behind the cut: ${links}`);
+    // closed: every edge is used once in each direction
+    const K = new Map(),
+      k = i =>
+        O.pos
+          .slice(i, i + 3)
+          .map(v => Math.round(v * 1e5))
+          .join();
+    for (let i = 0; i < O.pos.length; i += 9)
+      for (let e = 0; e < 3; e++) {
+        const a = k(i + e * 3),
+          b = k(i + ((e + 1) % 3) * 3);
+        if (a === b) continue;
+        K.set(a + '|' + b, (K.get(a + '|' + b) || 0) + 1);
+      }
+    const offen = [...K.keys()].filter(q => !K.has(q.split('|').reverse().join('|')));
+    assert.equal(offen.length, 0, offen.length + ' open edges, e.g. ' + offen[0]);
+    // the bones before the cut pull no more
+    const vorn = new Set(W === S.LANG ? [1, 2, 3] : [2, 3]);
+    assert.ok(O.si.every((b, i) => vorn.has(b) || O.sw[i] === 0));
+  }
+  // the figure: only arms, then the whole person again
+  const F = { name: 'Probe', da: () => true, rig: { g } },
+    alt = netz.onBeforeRender,
+    arme = () => g.children.filter(o => /^selbst:arm/.test(o.name) && o.visible).length;
+  S.zeige(F, true, new THREE.Vector3(0.3, 2, 0));
+  assert.equal(arme(), 1);
+  netz.onBeforeRender(null, null, null, rohr);
+  assert.equal(rohr.drawRange.count, 0, 'the body is not drawn');
+  netz.onAfterRender(null, null, null, rohr);
+  assert.equal(rohr.drawRange.count, Infinity, '… but its shadow is');
+  const lang = g.children.find(o => o.visible && /^selbst:arm/.test(o.name)).geometry.attributes.position.count;
+  S.zeige(F, true, new THREE.Vector3(0.15, 0.12, 0));
+  const kurz = g.children.find(o => o.visible && /^selbst:arm/.test(o.name)).geometry.attributes.position.count;
+  assert.ok(arme() === 1 && kurz < lang, 'too near to the eyes: it ends below the elbow');
+  S.zeige(F, false);
+  assert.equal(arme(), 0);
+  assert.equal(netz.onBeforeRender, alt);
+});

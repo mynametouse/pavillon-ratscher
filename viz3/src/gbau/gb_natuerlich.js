@@ -201,7 +201,7 @@ export const GBNATUR = (() => {
     G = { site, bd: site.boundary, x0: f.x0, y0: f.y0, nx, ny, n, q: Q, d, f, bach: f.bach, ditch, K: f.K };
     for (const b of [...(site.buildings || []), ...(site.reserve || [])]) if (b.foot) stempel(G, d, b.foot);
     for (const t of site.trees || []) stempel(G, d, { x: t[0], y: t[1], r: 0.4 });
-    for (const t of site.young || []) stempel(G, d, { x: t[0], y: t[1], r: 0.3 });
+    for (const t of site.young || []) stempel(G, d, { x: t[0], y: t[1], r: Math.max(0.3, (t[2] || 0.5) - 0.2) });
     for (const q of site.things || []) stempel(G, d, kiste(q));
     for (const o of site.orte || []) if (o.k !== 'bachplatz') stempel(G, d, { x: o.x, y: o.y, r: o.r });
     GRUND.set(site, G);

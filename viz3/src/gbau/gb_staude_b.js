@@ -277,15 +277,19 @@ ATLAS.melde('sal_blatt', 80, 224, (Z, R) => {
   });
 });
 const salAehre =
-  (art = 'bl') =>
+  (art = 'bl', weiss = false) =>
   (Z, R) => {
-    const tr = art === 'sa';
+    const tr = art === 'sa',
+      // stalk, calyx, petals – the white one's calyx is green
+      F = weiss
+        ? ['#6f8450', '#7f9458', '#557040', '#8ea768', '#6f8a4e', '#cfd0d8', '#ecebf0', '#fbfafc']
+        : ['#6d5f78', '#5b3f86', '#4a3266', '#6a4a94', '#543579', '#4b349c', '#6a51c4', '#8d78dc'];
     Z.strich(
       [
         [28, 0],
         [28, 250],
       ],
-      { b0: 2.4, b1: 1.4, c: tr ? '#8f7a5e' : '#6d5f78', c1: tr ? '#7d6a52' : '#5b3f86' }
+      { b0: 2.4, b1: 1.4, c: tr ? '#8f7a5e' : F[0], c1: tr ? '#7d6a52' : F[1] }
     );
     for (let k = 0; k < 19; k++) {
       const t = 0.03 + k * 0.051,
@@ -303,9 +307,9 @@ const salAehre =
           b: 4.2 * gr,
           prof: PROF.ei,
           far: blueh({
-            c0: tr ? '#6b5844' : '#4a3266',
-            c1: tr ? '#a18c6e' : '#6a4a94',
-            c2: tr ? '#7e6a52' : '#543579',
+            c0: tr ? '#6b5844' : F[2],
+            c1: tr ? '#a18c6e' : F[3],
+            c2: tr ? '#7e6a52' : F[4],
             n: 4,
             k: 0.14,
           }),
@@ -330,7 +334,7 @@ const salAehre =
               b: 3.4 * q,
               bieg: 0.3 * Math.sign(u),
               prof: PROF.zunge,
-              far: blueh({ c0: '#4b349c', c1: '#6a51c4', c2: '#8d78dc', k: 0.1 }),
+              far: blueh({ c0: F[5], c1: F[6], c2: F[7], k: 0.1 }),
               d: 0.7,
               g: 0.35,
               z: 12,
@@ -343,6 +347,8 @@ const salAehre =
 ATLAS.melde('sal_bluete', 56, 256, salAehre('bl'));
 ATLAS.melde('sal_knospe', 56, 256, salAehre('kn'));
 ATLAS.melde('sal_samen', 56, 256, salAehre('sa'));
+ATLAS.melde('sal_bluete_w', 56, 256, salAehre('bl', true));
+ATLAS.melde('sal_knospe_w', 56, 256, salAehre('kn', true));
 function salbei(B, s) {
   const { R, fein, g } = s,
     h = 0.5 * misch(0.3, 1, g);
@@ -376,7 +382,7 @@ function salbei(B, s) {
       P,
       r: [0.0017, 0.0014, 0.0012],
       zelle: 'stiel',
-      f: [ton('#6c6a55', 0.7), ton('#6c6a55'), ton('#64516f')],
+      f: [ton('#6c6a55', 0.7), ton('#6c6a55'), ton(s.farben ? '#74895a' : '#64516f')],
     });
     if (s.tr < 0.7)
       stielblaetter(B, P, {
@@ -399,7 +405,7 @@ function salbei(B, s) {
     const w = wahl(s),
       la = R.v(0.12, 0.19),
       S = bogen(P[2], P.t, la, 2, R.um(0, 0.12)),
-      z = w === 'bl' ? 'sal_bluete' : w === 'sa' ? 'sal_samen' : 'sal_knospe';
+      z = (w === 'bl' ? 'sal_bluete' : w === 'sa' ? 'sal_samen' : 'sal_knospe') + (s.farben && w !== 'sa' ? '_w' : '');
     B.band({
       P: S,
       r: [0.0135, 0.0125, 0.009],
