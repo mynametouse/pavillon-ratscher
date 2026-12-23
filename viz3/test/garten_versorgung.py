@@ -30,7 +30,7 @@ with lib.browser() as b:
         steps(3)
 
     try:
-        lib.boot(pg, port, '?gg&modus=garten&lage=echt')
+        lib.boot(pg, port, '?gg=1&lage=echt&bauphase=0')  # the garden of today with the old garage: the pavilion is only an idea (Falko, 23.12.2026)
         E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-vs-v1')")
         steps(10)
         ck('nothing before it is asked for', J("[!document.getElementById('ggvs'), !document.getElementById('ggvs-ov'), !GGVS.stand.N]") == [True, True, True])

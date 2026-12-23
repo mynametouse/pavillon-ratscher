@@ -332,10 +332,9 @@ function buehne(typ) {
 const HAEUSER = GBKAT.TYPEN.filter(t => !t.vs).map(t => t.id);
 const LAUBE = buehne('laube'),
   schritt = titel => LAUBE.W.schritte.findIndex(s => s.titel.includes(titel));
-function amBau(titel, art) {
-  const T = [],
-    B = LAUBE;
-  B.i = schritt(titel);
+function amBau(titel, art, B = LAUBE) {
+  const T = [];
+  B.i = B === LAUBE ? schritt(titel) : B.W.schritte.findIndex(s => s.titel === titel);
   B.LAGE.clear();
   assert.ok(B.i >= 0, titel);
   const a = art === 'einpassen' ? { art, teil: null, g: null } : R.aufgaben(B.W, B.i).find(q => q.art === art),
@@ -428,6 +427,57 @@ test('the level finds a real part in nearly every step that asks for it; what fi
   assert.ok((Z.latte || 0) / n < 0.15, JSON.stringify(Z));
   for (const k of ['liegt', 'steht', 'wand', 'stein']) assert.ok(Z[k] > 5, k + ': ' + JSON.stringify(Z));
   assert.ok(Object.keys(RUND).length >= 6 && Object.values(RUND).every(m => m >= 2), JSON.stringify(RUND));
+});
+
+test('the hands lie on the wood and not in it, whatever stands beside the post; a wall is held at its free end', () => {
+  const Z = GGSGRIFFE.Z,
+    L = [];
+  let n = 0;
+  for (const typ of (process.env.ALLE ? HAEUSER : ['laube', 'pavillon', 'gewaechshaus', 'carport']).filter(t =>
+    HAEUSER.includes(t)
+  )) {
+    let B = null;
+    try {
+      B = typ === 'laube' ? LAUBE : buehne(typ);
+    } catch (e) {
+      continue;
+    }
+    B.W.schritte.forEach((s, i) => {
+      const a = R.aufgaben(B.W, i).find(q => q.art === 'waage'),
+        y = a && GGSBAU.wofuer(B, i, a.g.an, Q.feld(B.P, Math.min(i + 1, B.N)));
+      if (!y || !/^(wand|steht)$/.test(y.art) || B.W.schritte.findIndex(q => q.titel === s.titel) !== i) return;
+      const { K, lauf } = amBau(s.titel, 'waage', B),
+        P = K.P;
+      lauf(1);
+      K.S.lehne.fill(0);
+      lauf(0.1);
+      n++;
+      for (const w of ['links', 'rechts'])
+        for (const t of [-0.04, 0, 0.04, 0.09]) {
+          const H = Z[w],
+            l = Math.hypot(...H.f),
+            p = H.p.map((x, k) => x + (H.f[k] / l) * t),
+            z = P.bau[2] + p[2];
+          for (const [id, e] of B.P.M)
+            if (
+              !y.hilft.includes(id) && // (the plan's own supports come when it stands)
+              GGSBAU.belegt(
+                { P: { ...B.P, M: new Map([[id, e]]) } },
+                i,
+                P.bau[0] + P.re[0] * p[0] + P.vor[0] * p[1],
+                P.bau[1] + P.re[1] * p[0] + P.vor[1] * p[1],
+                z,
+                z,
+                () => false
+              )
+            )
+              L.push(`${typ} ${s.titel}: ${w} ${t} in ${id}`);
+        }
+      K.ende();
+    });
+  }
+  assert.ok(n >= 12, n + ' posts and walls');
+  assert.deepEqual(L, []);
 });
 
 test('a bearer is brought level with a wedge: the wood itself turns, the bubble says when', () => {
