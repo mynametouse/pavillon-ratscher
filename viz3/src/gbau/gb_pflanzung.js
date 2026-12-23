@@ -4,7 +4,7 @@
 // heads on thin stems are sprinkled through all of it; something is in bloom from May to October. Never a row, never a grid.
 //   GBPFLANZUNG.beet(P, stil, { k, hinten })   → { pflanzen: [{ art, x, y, d, h, k, g }], steine: […], arten }   P: the bed's outline (own frame), k: a seed,
 //                                              hinten: [x, y] a direction – the bed is seen from the other side only (a hedge, a wall behind it)
-//   GBPFLANZUNG.wiese(P, art, { k, saum })     → { pflanzen, arten }                                  art: 'bunt' | 'margerite' | 'mohn' | 'hoch'
+//   GBPFLANZUNG.wiese(P, art, { k })           → { pflanzen (nah: built leaf by leaf), halme, arten }                                  art: 'bunt' | 'margerite' | 'mohn' | 'hoch'
 //   GBPFLANZUNG.STILE, .WIESEN                 which kinds, in which place of the bed
 // d: metres inside the outline; g: the number of the group (−1: sprinkled). Pure; the kinds are gb_gruen.js ARTEN.
 import { GBFORM } from './gb_form.js';
@@ -611,6 +611,10 @@ export const GBPFLANZUNG = (() => {
     });
   }
   // a meadow: its flowers in clouds – here more of one kind, there more of another –, thinner and thicker places, a lower rim
+  // Along its rim – where one walks – the flowers are built leaf by leaf (NAH of them at most), further in they are light ones from the painted sheet
+  // (gb_wiesenbild.js): there a hundred square metres have as many flowers as they need, and from above it is a light haze of colours, no mat.
+  const NAH = 260,
+    ALLE = 2100;
   function wiese(P, art = 'bunt', o = {}) {
     const M = WIESEN[art] || WIESEN.bunt,
       k = o.k || 0,
@@ -620,8 +624,9 @@ export const GBPFLANZUNG = (() => {
       wo = GBFORM.gruppen(P, g, k + 5),
       je = M.je + M.gras,
       U = GBFORM.laenge(P, true),
-      // a large meadow takes fewer to the square metre: at most about 1000 stems, those out in the lawn among them (leicht: while it is being drawn)
-      dicht = min(o.leicht ? 0.4 : 1, (o.leicht ? 250 : 1000) / max(1, (F + U * AUS * 0.42) * je)),
+      tief = GBFORM.feld(P, 0.2),
+      // a large meadow takes fewer to the square metre, those out in the lawn among them (leicht: while it is being drawn)
+      dicht = min(o.leicht ? 0.4 : 1, (o.leicht ? 420 : ALLE) / max(1, (F + U * AUS * 0.42) * je)),
       ab = sqrt(1 / (je * dicht)) * 0.92,
       out = [];
     GBFORM.streu(P, ab, k + 3).forEach((q, i) => {
@@ -634,12 +639,12 @@ export const GBPFLANZUNG = (() => {
       if (rnd(i, k + 11) > 0.45 + 0.75 * w) return;
       const X = x + (rnd(i, k + 13) - 0.5) * ab * 0.9,
         Y = y + (rnd(i, k + 17) - 0.5) * ab * 0.9;
-      const f = GBFORM.abstand(P, X, Y);
+      const f = tief(X, Y);
       if (f < 0.02) return;
       setz(X, Y, f, i);
     });
     // … and out into the lawn: single stems and flowers a foot beyond the outline, fewer the further out – nobody sees where the seed bag ended
-    const nA = round(U * AUS * je * dicht * 0.42);
+    const nA = round(min(U * AUS * je * dicht * 0.42, o.leicht ? 60 : 420));
     amRand(P, nA, k + 61).forEach(([x, y, nx, ny], i) => {
       const a = AUS * Math.pow(rnd(i, k + 67), 1.7);
       setz(x + nx * a, y + ny * a, -a, i + 100000);
@@ -666,35 +671,30 @@ export const GBPFLANZUNG = (() => {
         g: 0,
       });
     }
-    // the leafy foot of the sward (not counted among the flowers)
-    const ab2 = max(0.4, sqrt(F / (o.leicht ? 260 : 700))),
-      boden = GBFORM.streu(P, ab2, k + 47)
-        .map((q, i) => ({ q, i, d: GBFORM.abstand(P, q[0], q[1]) }))
-        .filter(e => e.d > 0.26 + 0.22 * e.q[2])
-        .map(({ q, i, d }) => ({
-          art: 'w_boden',
-          x: q[0],
-          y: q[1],
-          d,
-          h: (ab2 / 0.4) * (0.75 + 0.4 * q[2]),
-          k: i * 7 + 1,
-          g: -2,
-        }));
-    // its rim: small tufts, thinner and thinner, some of them out in the lawn – no line, no arcs
-    amRand(P, round((U * 5.5) / max(1, ab2 / 0.45)), k + 71).forEach(([x, y, nx, ny], i) => {
-      const a = 0.24 - 0.44 * Math.pow(rnd(i, k + 73), 0.8);
-      if (rnd(i, k + 79) < 0.12 - a * 1.6) return;
-      boden.push({
-        art: 'w_boden',
+    // which of them are built leaf by leaf: those at the rim, one after the other thinned out where there are too many
+    const rand = out.filter(p => p.d < 1.1),
+      anteil = o.leicht ? 0 : NAH / max(NAH, rand.length);
+    rand.forEach((p, i) => {
+      if (rnd(i, k + 89) < anteil) p.nah = true;
+    });
+    // the sward they stand in: tufts of fine light grass, close together where the flowers are thick, none of them larger in a larger meadow
+    const ab2 = max(0.36, sqrt(F / (o.leicht ? 260 : 950))),
+      halme = GBFORM.streu(P, ab2, k + 47)
+        .map((q, i) => ({ x: q[0], y: q[1], d: tief(q[0], q[1]), h: 0.72 + 0.5 * q[2], k: i * 7 + 1 }))
+        .filter(e => e.d > 0.12 + 0.3 * rnd(e.k, k + 71));
+    // its rim: smaller ones, thinner and thinner, some of them out in the lawn – no line, no arcs
+    amRand(P, round(min(U * 5, o.leicht ? 60 : 420)), k + 71).forEach(([x, y, nx, ny], i) => {
+      const a = 0.3 - 0.6 * Math.pow(rnd(i, k + 73), 0.8);
+      if (rnd(i, k + 79) < 0.1 - a * 1.3) return;
+      halme.push({
         x: x - nx * a,
         y: y - ny * a,
         d: a,
-        h: 0.3 + 0.26 * rnd(i, k + 83) + 0.5 * max(0, a),
+        h: 0.42 + 0.26 * rnd(i, k + 83) + 0.5 * max(0, a),
         k: i * 11 + 5,
-        g: -2,
       });
     });
-    return { pflanzen: out, boden, arten: [...new Set(out.map(p => p.art))] };
+    return { pflanzen: out, halme, arten: [...new Set(out.map(p => p.art))] };
   }
   return { beet, gemuese, wiese, amRand, STILE, WIESEN, AUS, abstand };
 })();

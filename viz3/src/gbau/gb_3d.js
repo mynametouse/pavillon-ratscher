@@ -176,6 +176,7 @@ export const GB3D = (() => {
     gel_folie: () => P(0x1e2124, { roughness: 0.45 }),
     gel_vlies: () => P(0xd9dcd8, { roughness: 1 }),
     gruen: () => GBGRUEN3D.material(), // natur-flaechen
+    wiese: () => GBWIESE3D.material(), // natur-flaechen: a meadow's light flowers and grass
     hg_haut: () => GBHUEGEL3D.boden() || rasenMat(), // natur-flaechen: a mound's skin – the garden's own ground
     pflanze: () => GBKARTEN.material(), // garten-pflanzen: the plants of the beds as pictures (gbau/gb_karten.js)
     heckelaub: () => GBKARTEN.laubMaterial(), // garten-pflanzen: a cut hedge's leaf sprays (same program as the plant pictures)
@@ -593,7 +594,7 @@ export const GB3D = (() => {
   // ---------------- geometry of one part, in the group's frame (three: x = local x, y = up, z = −local y) ----------------
   const longest = (w, d, h) => (h >= w && h >= d ? 'z' : w >= d ? 'x' : 'y');
   function geoOf(p) {
-    if (p.t === 'gruen' || p.t === 'bausatz') return GBWIESE3D.geo(p); // natur-flaechen: from ready-made pieces, a tenth of the time
+    if (p.t === 'gruen' || p.t === 'bausatz' || p.t === 'halme') return GBWIESE3D.geo(p); // natur-flaechen: from ready-made pieces, a tenth of the time
     if (p.t === 'gruen') return GBGRUEN3D.geo(p); // natur-flaechen: indexed, with colours and the wind's hold
     if (p.t === 'haut') return GBHUEGEL3D.haut(p); // natur-flaechen
     if (p.t === 'seerosen') return GBTEICH3D.geo(p); // natur-flaechen
@@ -819,7 +820,8 @@ export const GB3D = (() => {
         GBTEICH3D.lege(L, e, toSite); // natur-flaechen: at its rim on the lawn, further in level
         continue;
       }
-      if (e.m === 'gruen' && GBWIESE3D.lege(L, e, (x, y) => ground(...toSite(r, x, y)) - L.gz)) continue; // natur-flaechen: plant by plant
+      if ((e.m === 'gruen' || e.m === 'wiese') && GBWIESE3D.lege(L, e, (x, y) => ground(...toSite(r, x, y)) - L.gz))
+        continue; // natur-flaechen: plant by plant
       const p = e.g.attributes.position,
         b = e.base,
         flat = e.m.startsWith('w_');
@@ -1209,6 +1211,7 @@ export const GB3D = (() => {
       if (/^ln_(laub|bluet|beere)/.test(e.m)) m.castShadow = false; // natur-linien: the leaves' body throws the shadow
       if (e.m.startsWith('weg_')) m.castShadow = GBWEG3D.schatten(e.m); // natur-wege
       if (e.m.startsWith('teich_')) GBTEICH3D.mesh(m, e.m); // natur-flaechen: drawn before the ground
+      if (e.m === 'wiese') m.castShadow = false; // natur-flaechen: fine grass – its shadows would close the meadow into a dark mat
       if (glass) m.renderOrder = 2;
       else if (wire) m.renderOrder = 1;
       m.userData.gbau = it.id;

@@ -29,6 +29,14 @@ export const GBBAUSATZ = (() => {
           n.nor[i + 1] = y / l;
           n.nor[i + 2] = z / l;
         }
+      // … and their thin green shines through: a third lighter than the leaves of a bed
+      if (q && art.startsWith('w_') && art !== 'w_boden')
+        for (let i = 0; i < n.col.length; i += 4)
+          if (n.col[i + 1] > n.col[i] * 1.05 && n.col[i + 1] > n.col[i + 2] * 1.4) {
+            n.col[i] *= 1.62;
+            n.col[i + 1] *= 1.45;
+            n.col[i + 2] *= 1.25;
+          }
       LAGER.set(key, q);
       S.gebaut++;
       S.stuecke = LAGER.size;

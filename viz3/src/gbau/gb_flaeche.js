@@ -338,15 +338,13 @@ export const GBFLAECHE = (() => {
       k = saat(o.f),
       A = GBFORM.inhalt(P),
       Q = GBPFLANZUNG.wiese(P, o.wiese, { k, leicht: o.skizze });
-    K.P.push({
-      t: 'bausatz',
-      m: 'gruen',
-      ph: 0,
-      c: [0, 0, 0.3],
-      r: hypot(o.w, o.d) / 2,
-      schnitt: SCHNITT,
-      liste: [...Q.boden, ...Q.pflanzen].map(p => ({ art: p.art, x: p.x, y: p.y, z: 0, h: p.h, k: p.k })),
-    });
+    const teil = { ph: 0, c: [0, 0, 0.3], r: hypot(o.w, o.d) / 2, schnitt: SCHNITT },
+      von = L => L.map(p => ({ art: p.art, x: p.x, y: p.y, z: 0, h: p.h, k: p.k })),
+      nah = Q.pflanzen.filter(p => p.nah);
+    if (nah.length) K.P.push(Object.assign({ t: 'bausatz', m: 'gruen', liste: von(nah) }, teil));
+    K.P.push(
+      Object.assign({ t: 'halme', m: 'wiese', liste: von(Q.pflanzen.filter(p => !p.nah)), halme: Q.halme }, teil)
+    );
     K.fl('Garten', 'Blumenwiesen-Saatgut aus der Region (4 g je m²)', r1(A));
     B.drape = true;
     B.bareForm = []; // the sward stays – as a meadow

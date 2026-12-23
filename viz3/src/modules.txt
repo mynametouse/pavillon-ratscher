@@ -209,6 +209,7 @@ gbau/gb_weg.js             # natur-wege ways along a hand-drawn line: gravel, ba
 gbau/gb_gruen_arten.js      # natur-flaechen the kinds of plants: size, colours, build, their year – data (GBARTEN)
 gbau/gb_gruen.js            # natur-flaechen perennials, grasses, meadow flowers built from leaves, stems and heads, through the year – pure (GBGRUEN)
 gbau/gb_bausatz.js          # natur-flaechen meadows and pond plants from ready-made pieces: each kind built in a few versions, then only set down – pure (GBBAUSATZ)
+gbau/gb_wiesenbild.js       # natur-flaechen a meadow from a few steps away: a painted sheet of flowers and grass, light plants from it, the daisies of a lawn – pure (GBWIESENBILD)
 gbau/gb_linie_zaeune.js     # natur-linien more kinds of fence for a curve: pales on rails, a paddock's poles, grown branches, lattice, slats, wire – pure, imports nothing (LINIENZAEUNE)
 gbau/gb_linie_mauer.js      # natur-linien dry-stone walls along a curve: every stone its own body, what grows in the joints, earth or slabs on top – pure (LINIENMAUER)
 gbau/gb_linie_busch.js      # natur-linien shrubs that grow as they like, a hedge of cut wood, climbers on a fence – pure (LINIENBUSCH)

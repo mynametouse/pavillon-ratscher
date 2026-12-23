@@ -21,6 +21,14 @@ HELP = r"""window.NF = {
   // what grows just inside and just outside an outline: the class of the vegetation's map (0: nothing), all round
   rand(id, ein) { const L = GB3D.LIVE.get(id), P = GBFORM.welt(L.it, L.B.foot.form), o = [];
     for (let i = 0; i < P.length; i += 3) { const a = P[i], b = P[(i + 1) % P.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; let nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l; if (!GBFORM.drin(P, a[0] + nx * 0.05, a[1] + ny * 0.05)) { nx = -nx; ny = -ny; } o.push(BWKARTE.codeAt(a[0] + nx * ein, a[1] + ny * ein) & 31); } return o; },
+  // the picture as it is now, looked at place by place: inside an outline (further than ein metres) and round it (further than aus, up to 1.6 m) → for each
+  // [places, median brightness 0 … 255, median blue − green, share of bright or coloured places – flowers]
+  farben(id, ein, aus, tief = 0) { const L = GB3D.LIVE.get(id), P = GBFORM.welt(L.it, L.B.foot.form), K = GBFORM.kasten(P), r = [[], []]; GAME.shot(); GAME.cam.updateMatrixWorld();
+    const c = document.querySelector('#stage canvas'), k = document.createElement('canvas'), g = k.getContext('2d'); k.width = c.width; k.height = c.height; g.drawImage(c, 0, 0); const D = g.getImageData(0, 0, k.width, k.height).data, st = Math.max(0.13, Math.sqrt((K[1] - K[0]) * (K[3] - K[2])) / 40);
+    for (let X = K[0] - 1.6; X < K[1] + 1.6; X += st) for (let Y = K[2] - 1.6; Y < K[3] + 1.6; Y += st) { const d = GBFORM.abstand(P, X, Y); if (d < ein && (d > -aus || d < -1.6)) continue;
+      const v = new THREE.Vector3(X, KERN.ground(X, Y, -100) - (d > 0 ? tief : 0), -Y).project(GAME.cam); if (Math.abs(v.x) > 0.95 || Math.abs(v.y) > 0.95) continue;
+      const o = (Math.floor((1 - v.y) / 2 * k.height) * k.width + Math.floor((v.x + 1) / 2 * k.width)) * 4; r[d > 0 ? 0 : 1].push([(D[o] + D[o + 1] + D[o + 2]) / 3, D[o + 2] - D[o + 1], D[o + 2] > D[o + 1] * 0.78 || D[o] > D[o + 1] * 1.12 ? 1 : 0]); }
+    const m = (L, j) => L.map(q => q[j]).sort((a, b) => a - b)[L.length >> 1]; return r.map(L => [L.length, Math.round(m(L, 0)), m(L, 1), +(L.reduce((a, q) => a + q[2], 0) / L.length).toFixed(3)]); },
   dinge: () => [...GB3D.LIVE.values()].map(L => ({ typ: L.it.typ, id: L.it.id, tris: Math.round(L.tris), netze: L.group.children.map(c => (c.material.name || '?') + ' ' + Math.round((c.geometry.index ? c.geometry.index.count : c.geometry.attributes.position.count) / 3)) })),
 }; 0"""
 with lib.browser() as b:
@@ -100,6 +108,13 @@ with lib.browser() as b:
         print('     ', json.dumps([J("NF.zaehle()"), J("NF.dinge()"), J("GBGRUEN3D.S")]), flush=True)
         bild('wiese_fuss', fuss(x - 1.5, y - 5.2, 14, -12)); bild('wiese_nah', fuss(x + 0.5, y - 2.3, 0, -34)); bild('wiese_tief', fuss(x - 0.8, y - 3.2, 12, -4, 60, 0.7))
         ansicht('vogel'); bild('wiese_vogel', f"GAME.orbit(200, 38, 12, [{x}, {y}, 0.3])"); ansicht('fuss', x - 1.5, y - 5.2); leer()
+        # large ones, as in the style gardens: from above a light haze of flowers – not a mat, dark against the lawn; many flowers, few triangles
+        a = J("NF.zaehle()"); I = [setz('wiese-frei', x - 3, y + 1, json.dumps({'w': 13, 'd': 8, 'wiese': 'hoch'})), setz('wiese-frei', x + 3, y - 9, json.dumps({'w': 12, 'd': 7, 'wiese': 'bunt'}))]; c = J("NF.zaehle()")
+        ansicht('vogel'); bild('wiese_gross_vogel', f"GAME.orbit(200, 34, 34, [{x}, {y - 3}, 0])"); hell = [J(f"NF.farben({k}, 0.8, 0.8)") for k in I]
+        print('     ', json.dumps([a, c, J("NF.dinge()"), hell]), flush=True)
+        ck('a large meadow from above: as light as the lawn round it, its flowers seen', all(h[0][1] > 0.86 * h[1][1] and h[0][3] > h[1][3] + 0.03 for h in hell), json.dumps(hell))
+        ck('… for few triangles and draw calls', c['tris'] - a['tris'] < 130000 and c['calls'] - a['calls'] <= 6 and c['programs'] - a['programs'] <= 1, json.dumps([a, c]))
+        ansicht('fuss', x + 2, y - 14); bild('wiese_gross_fuss', fuss(x + 2, y - 14.6, 4, -9)); bild('wiese_gross_drin', fuss(x + 3, y - 10.4, 10, -20)); leer()
 
     def jahr():
         # the other plantings and edgings (before the year: an autumn and a winter let the wild boars at the lawn), then the same bed and meadow through the year
@@ -150,12 +165,7 @@ with lib.browser() as b:
         ansicht('vogel'); bild('teich_vogel', f"GAME.orbit(200, 36, 9, [{x}, {y}, 0])")
         # from above: what one sees inside the outline is water, stones, leaves – not the lawn that would close over it
         bild('teich_oben', f"GAME.orbit(180, 82, 9, [{x}, {y}, 0])")
-        Q = J(f"""(() => {{ const L = GB3D.LIVE.get({i}), P = GBFORM.welt(L.it, L.B.foot.form), K = GBFORM.kasten(P), r = [[], []]; GAME.shot(); GAME.cam.updateMatrixWorld();
-          const c = document.querySelector('#stage canvas'), k = document.createElement('canvas'), g = k.getContext('2d'); k.width = c.width; k.height = c.height; g.drawImage(c, 0, 0); const D = g.getImageData(0, 0, k.width, k.height).data;
-          for (let X = K[0] - 1.4; X < K[1] + 1.4; X += 0.23) for (let Y = K[2] - 1.4; Y < K[3] + 1.4; Y += 0.23) {{ const d = GBFORM.abstand(P, X, Y); if (d > -0.7 && d < 0.75) continue;
-            const v = new THREE.Vector3(X, KERN.ground(X, Y, -100) - (d > 0 ? 0.07 : 0), -Y).project(GAME.cam); if (Math.abs(v.x) > 0.95 || Math.abs(v.y) > 0.95) continue;
-            const o = (Math.floor((1 - v.y) / 2 * k.height) * k.width + Math.floor((v.x + 1) / 2 * k.width)) * 4; r[d > 0 ? 0 : 1].push([(D[o] + D[o + 1] + D[o + 2]) / 3, D[o + 2] - D[o + 1]]); }}
-          const m = (L, j) => L.map(q => q[j]).sort((a, b) => a - b)[L.length >> 1]; return r.map(L => [L.length, Math.round(m(L, 0)), m(L, 1)]); }})()""")
+        Q = J(f"NF.farben({i}, 0.75, 0.7, 0.07)")
         ck('one looks into the pond: darker and less green than the lawn round it', Q[0][0] > 20 and Q[0][1] < 0.75 * Q[1][1] and Q[0][2] > Q[1][2] + 12, json.dumps(Q))
         ansicht('fuss', x - 1.5, y - 5)
         # in winter: dry reeds, no pads
