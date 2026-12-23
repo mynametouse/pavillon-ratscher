@@ -1087,14 +1087,14 @@ export const LINIENMAUER = W => {
       S = STEINE[o.stein] || STEINE[M.stein],
       wall = o.mauer === 'friesen',
       F = wall || S.rund ? STEINE.feld : S,
-      Wg = linie(o.f),
+      Wg = linie(o.f, 0.1, o.skizze ? null : o.an),
       T = Math.max(dick(o), Math.min(o.f.b, 1.6)),
       an = Math.min(M.an, (T * 0.36) / o.h),
       H = o.h - M.deck,
       seed = 17 + Math.round(Wg.G * 10) + Math.round(o.h * 100),
       // the gap one walks through
       tw = o.torw || 1,
-      tor = Number.isFinite(o.tor) && Wg.G > tw + 1.6 ? clamp(o.tor - tw / 2, 0.8, Wg.G - tw - 0.8) : null,
+      tor = Number.isFinite(o.tor) && Wg.G > tw + 1.6 ? clamp(o.tor + Wg.vorn - tw / 2, 0.8, Wg.G - tw - 0.8) : null,
       ST =
         tor === null
           ? [[0, Wg.G]]
@@ -1288,5 +1288,11 @@ export const LINIENMAUER = W => {
     };
     return B;
   }
-  return { MAUERN, STEINE, BEWUCHS, stein, mauer, dick };
+  // half its thickness at half its height (gb_linie_stoss.js: up to where a fence or a hedge comes)
+  const halb = o => {
+    const M = MAUERN[o.mauer] || MAUERN.trocken,
+      T = Math.max(dick(o), Math.min(o.f.b, 1.6));
+    return T / 2 - (Math.min(M.an, (T * 0.36) / o.h) * o.h) / 2;
+  };
+  return { MAUERN, STEINE, BEWUCHS, stein, mauer, dick, halb };
 };

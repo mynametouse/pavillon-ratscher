@@ -197,7 +197,9 @@ export const LINIENZAEUNE = W => {
               um = (F.i + j) % 2,
               Q = [];
             for (let i = 0; i <= 6; i++) {
-              const q = F.at(-0.09 + ((F.L + 0.18) * i) / 6),
+              const u0 = X.ueber(F, 0, 0.09),
+                u1 = X.ueber(F, 1, 0.09),
+                q = F.at(-u0 + ((F.L + u0 + u1) * i) / 6),
                 s = Math.sin((Math.PI * i) / 6);
               Q.push([
                 q.x + q.nx * (0.05 + 0.02 * s * pm(k, 3)),
@@ -263,8 +265,8 @@ export const LINIENZAEUNE = W => {
         for (const F of FE)
           Z.forEach((z, j) => {
             const k = F.i * 23 + j * 5,
-              A = F.at(-0.12),
-              B = F.at(F.L + 0.12);
+              A = F.at(-X.ueber(F, 0, 0.12)),
+              B = F.at(F.L + X.ueber(F, 1, 0.12));
             ast(rg, [A.x, A.y, z + 0.03 * pm(k, 1)], [B.x, B.y, z + 0.03 * pm(k, 2)], 0.03, 0.022, k, {
               stufen: 6,
               n: 6,

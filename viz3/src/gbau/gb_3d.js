@@ -472,6 +472,17 @@ export const GB3D = (() => {
   function rasenMat() {
     RASEN = pbrMat('lawn', { fallback: 0x5f7a38, nrm: 1 });
     rasenTon();
+    // natur-linien: until its photo has come the turf would lie there black (the first wall with a bed behind it, the first terrace): it waits for it
+    const m = RASEN,
+      da = () => !m.map || !!(m.map.image && (m.map.image.width || (m.map.source && m.map.source.data)));
+    if (!da()) {
+      m.visible = false;
+      const zeig = () => {
+        m.visible = true;
+        markDirty(true);
+      };
+      KERN.until(da, 20).then(zeig, zeig);
+    }
     return RASEN;
   }
   LAUBJAHR.folge(rasenTon);

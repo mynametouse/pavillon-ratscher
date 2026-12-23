@@ -29,6 +29,7 @@ import { GBREGELN } from './gb_regeln.js';
 import { GBLISTE } from './gb_liste.js';
 import { GBBEST } from './gb_bestand.js';
 import { GBANBAU } from './gb_anbau.js';
+import { GBSTOSS } from './gb_linie_stoss.js'; // natur-linien
 import { GBUMBAUREIN } from './gb_umbau_rein.js';
 import { GBHUELLE } from './gb_huelle.js'; // echt-bauen umbau
 export const GBAU = (() => {
@@ -395,6 +396,7 @@ export const GBAU = (() => {
     for (const id of [...U.oeff.keys()]) if (!item(id)) U.oeff.delete(id);
     GBBEST.setze(ST.best);
     anbauten();
+    GBSTOSS.setze(ST.items, built); // natur-linien: fences, hedges, walls that meet share a post and leave no gap
     GB3D.sync(ST.items);
     save();
     clearTimeout(checkT);
@@ -1999,6 +2001,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     GBBEST.setze(ST.best);
     if (ST.items.length) {
       anbauten(); // echt-bauen passung: a plan from before takes the place and the form that fit now
+      GBSTOSS.setze(ST.items, built); // natur-linien
       GB3D.sync(ST.items);
       recheck();
     }
