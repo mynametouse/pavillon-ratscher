@@ -164,14 +164,20 @@ async function flushLoaded() {
   LOAD.flushT = 0;
   LOAD.finished = true;
   LOAD.flushing = true;
-  let k = 0;
+  let k = 0,
+    luft = -1e9; // laden: when the page last drew itself
   while (LOAD.cbs.length) {
     const f = LOAD.cbs.shift(),
       n = ++k + LOAD.cbs.length,
       l = $('loading');
     if (l && !l.hidden && n > 1) l.textContent = 'Modell wird aufgebaut … ' + k + ' von ' + n;
     LOADLOG.note('Aufbau ' + k + '/' + n + ': ' + String(f).replace(/\s+/g, ' ').slice(0, 70), true);
-    await breathe(); // the count above is on the screen while this step runs – a step that hangs shows its number
+    // the count above is on the screen while the steps run. (laden: a breath every 120 ms, not before each of some sixty steps, most of them a
+    // millisecond long – each breath waited for the next picture. Which step hangs still stands in the log.)
+    if (performance.now() - luft > 120) {
+      await breathe();
+      luft = performance.now();
+    }
     const a = performance.now();
     try {
       f();

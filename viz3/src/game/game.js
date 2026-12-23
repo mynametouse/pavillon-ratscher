@@ -1,6 +1,7 @@
 // ===================== the frame loop: frame (one bad frame does not end the loop), physics of walking and the place label, safety net for
 // the frame rate; walking itself lives in game/walkable.js, player.js, camera.js and input.js (split in refactor phase 1) =====================
 import * as THREE from 'three';
+import { LADESTUFE } from '../boot/laden_stufe.js'; // laden
 import { $, cam, OFFLINE, R, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { LAGE } from '../core/gartenrahmen.js';
@@ -45,7 +46,9 @@ import { VEH } from '../vehicles/vehicle.js';
 const lbl = $('where'),
   dbtn = $('doorbtn');
 let last = performance.now(),
-  lastDoor = null;
+  lastDoor = null,
+  weltDran = 0, // laden: when the world may take its next step while the page still loads
+  weltT0 = 0;
 const P3D = $('p-3d');
 // V16b5: a frame that throws (one bad value somewhere) no longer ends the frame loop for good: the next frame comes, the error goes to the
 // page's error handlers (log, a short notice – boot.js), the same error at most every 5 s
@@ -79,6 +82,16 @@ function frame0(now) {
     markDirty(true);
     MOTION.lastStill = -1e9;
   } // back in the 3D tab: fresh size and a sharp frame at once
+  // laden: while the files come and the scene is built from them the world stands still. It used to run on, sixty times a second, half built: the
+  // walkers, the lawn's map (worked out anew at every change, seconds each time), the blades, the zones – all of it taken from the loading. From the
+  // preparation of the graphics on it runs, a quarter of the time at most: what it works out in small steps is ready when the page opens
+  if (!LOAD.ready) {
+    if (!LOAD.finished || LOAD.flushing || performance.now() < weltDran) {
+      requestAnimationFrame(frame);
+      return;
+    }
+    weltT0 = performance.now();
+  }
   let f = (keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0);
   const turn = (keys.has('arrowright') ? 1 : 0) - (keys.has('arrowleft') ? 1 : 0);
   let side = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0);
@@ -110,6 +123,8 @@ function frame0(now) {
   // V16b3: nothing is drawn while the loading screen is up – prepareGPU draws its own frames; a frame here could wait for shaders still
   // compiling in the background (seconds each on Windows without a graphics card) and froze the page
   if (!LOAD.ready) {
+    const jetzt = performance.now();
+    weltDran = jetzt + 3 * (jetzt - weltT0); // laden
     requestAnimationFrame(frame);
     return;
   }
@@ -181,6 +196,7 @@ const FPS = {
       if (med > 55 && RENDER.tier !== 'schnell') {
         const nt = TIER_ORDER[TIER_ORDER.indexOf(RENDER.tier) + 1];
         applyTier(nt, false);
+        LADESTUFE.merke(nt, med); // laden: the next visit starts with it
         qualLabel();
         this.done = true;
         toast('Grafik auf „' + TIERS[nt].label + '“ gestellt, damit es flüssig läuft. Über „Grafik“ änderbar.', 6000);

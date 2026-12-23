@@ -257,7 +257,9 @@ const softHint = () => {
 whenLoaded(() => {
   LOAD.prepStart = performance.now();
   FARBBUENDEL.start(); // farb-buendel: the many small things drawn together, before the shaders are made
-  prepareGPU(sayLoading)
+  // laden: the garden of today is set up before the first picture is prepared, not after it: what is prepared is what is shown (before, the
+  // finished pavilion's pictures and shadow went up first, and the garden's own followed when the loading screen was gone)
+  prepareGPU(sayLoading, startPhase)
     .catch(e => console.warn('prepare', e))
     .then(() => {
       hideLoading();
