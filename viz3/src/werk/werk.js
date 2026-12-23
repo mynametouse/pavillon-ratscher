@@ -3509,14 +3509,17 @@ export const WERK = (() => {
     saw: {
       name: 'Blockbandsäge',
       pos: () => {
-        const p = WORKS.mpos('saw'); // the operator's place by the head: the tarpaulin is taken off from the garden side
-        return [...WT(p[0] - 0.95, p[1] + 0.55), 1.0];
+        const p = WORKS.saegeKopf(); // beside the parked head: the tarpaulin is taken off from the garden side (v25-werkstatt: where the draft has it)
+        return [...WT(p[0], p[1]), 1.0];
       },
       off: 'Plane ab. Die Blockbandsäge ist bereit: den Stamm mit der Traktorgabel längs auf die Bänke legen, festklemmen, Einschnitt planen.',
     },
     sander: {
       name: 'Trommelschleifer',
-      pos: () => [...WT(0.33, -38.55), 1.0],
+      pos: () => {
+        const p = WORKS.ort(0.33, -38.6);
+        return [...WT(p.x, p.y), 1.0];
+      },
       off: 'Ziegel runter, Folie und Plane ab. Der Trommelschleifer (Holzmann) ist bereit – Strom gibt das Aggregat.',
     },
   };

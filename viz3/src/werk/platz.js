@@ -1,0 +1,165 @@
+// ===================== v25-werkstatt (23.12.2026): the layout of the workshop – what stands where, for everyone who reckons with it (WPLATZ) =====================
+// The machines and the furniture of today (werk/platz_stueck.js) and those set in the draft from the library (a catalogue type with the field `masch`,
+// gbau/gb_mehr_werkstatt.js) in one list. Places are metres of the garden, headings compass degrees: x of a piece runs along its width (heading az), its front –
+// where the person stands – looks to az − 90°.
+//   WPLATZ.liste()              [{ key, typ, name, heute, x, y, az, o, w, d, h, rang, weg, frei: [outline …], freiR: [{ art, r }], op, ein, aus, holz, technik }]
+//                               key 'h:ws-saege' – a piece of today; 'g:12' – the draft's thing 12. frei: the floor that has to stay free (freiR: the same
+//                               in the piece's own frame, art 'person' | 'ein' | 'aus' | 'tuer'), op where one stands, ein / aus where the wood comes and goes
+//   WPLATZ.eintrag(key)         one of them or null
+//   WPLATZ.setze(key, { x, y, az, o, weg })   only what is given changes – one step of „Rückgängig“ → true when something changed
+//   WPLATZ.setzeAlle(L, name)   several in one step: { key, … } changes one, { typ, x, y, az, o } sets a new one → their keys
+//   WPLATZ.platz(typ, o, nahe)  the nearest free place { x, y, az } (nahe: [x, y], default the middle of the workshop) or null
+//   WPLATZ.pruefe(key?)         what is wrong: [{ key, mit, art: 'eng' | 'draussen', text }]
+//   WPLATZ.gebaeude()           { key, x, y, az, l, d, h, innen: [outline], offen: [sides 'n' | 'o' | 's' | 'w' without a wall, in the building's own frame] } or null
+//   WPLATZ.an(fn) → off         after every change (the event werk:platz of the kernel is the same)
+//   WPLATZ.masch(typ)           { name, rang, masse, frei, technik } of a kind
+import { KERN } from '../core/kern.js';
+import { BUILD } from '../core/geo.js';
+import { HEUTE } from '../garden/heute_reg.js';
+import { GBBEST } from '../gbau/gb_bestand.js';
+import { GBKAT } from '../gbau/gb_katalog.js';
+import { GBAU } from '../gbau/gb_modus.js';
+import { WPREIN } from './platz_rein.js';
+import { WSTUECK } from './platz_stueck.js';
+export const WPLATZ = (() => {
+  const { n360, viereck, welt } = WPREIN;
+  const masch = typ => {
+    const T = GBKAT.typ(typ);
+    return (T && T.masch) || WPREIN.TYP[typ] || null;
+  };
+  // one entry of the list: where it stands (P) and what its kind says about it
+  function mach(key, typ, name, P, o, M, mehr) {
+    const m = M.masse(o),
+      f = M.frei(o),
+      E = Object.assign({ key, typ, name, x: P.x, y: P.y, az: P.az, o, w: m.w, d: m.d, h: m.h, rang: M.rang }, mehr);
+    E.freiR = f.flaechen;
+    E.frei = f.flaechen.map(q => viereck(P, q.r));
+    for (const k of ['op', 'ein', 'aus']) E[k] = f[k] ? welt(P, f[k][0], f[k][1]) : null;
+    E.holz = (f.holz || [f.ein, [0, 0], f.aus]).filter(Boolean).map(p => welt(P, p[0], p[1]));
+    E.technik = M.technik ? M.technik(o) : null;
+    return E;
+  }
+  // (a piece of today has its own measures: garden/workshop.js notes them with the piece)
+  function heute(d) {
+    const H = HEUTE.get(d.key.slice(2)),
+      S = H.S,
+      T = WPREIN.TYP[S.typ];
+    return mach(d.key, S.typ, d.name, { x: d.r.c[0], y: d.r.c[1], az: d.r.az }, S.o, S.eigen || T, {
+      heute: true,
+      weg: d.weg,
+    });
+  }
+  function liste() {
+    const out = [];
+    for (const d of GBBEST.dinge({ werk: true })) if (d.werk) out.push(heute(d));
+    for (const it of GBAU.state.items) {
+      const T = GBKAT.typ(it.typ);
+      if (!T || !T.masch) continue;
+      const o = GBKAT.opts(it.typ, it.o);
+      out.push(mach('g:' + it.id, it.typ, T.name, it, o, T.masch, { heute: false, weg: false, id: it.id }));
+    }
+    return out;
+  }
+  const eintrag = key => liste().find(E => E.key === key) || null;
+  // ---------------- changes ----------------
+  const gruppe = (name, fn) => (window.GG && GG.on && GG.verlauf ? GG.verlauf.gruppe(name, fn) : fn());
+  const fertig = v => Object.fromEntries(Object.entries(v).filter(([, w]) => w !== undefined));
+  function setzeAlle(L, name = 'Werkstatt eingerichtet') {
+    const keys = [],
+      best = {};
+    gruppe(name, () => {
+      for (const [i, v] of L.entries())
+        if (v.key && v.key.startsWith('h:')) {
+          best[v.key] = WSTUECK.aenderung(v.key, v);
+          keys[i] = v.key;
+        }
+      if (Object.keys(best).length) GBAU.bestand(best);
+      for (const [i, v] of L.entries())
+        if (v.key && v.key.startsWith('g:')) {
+          const id = +v.key.slice(2);
+          if (v.weg) GBAU.remove(id);
+          else GBAU.setze(id, Object.assign(fertig({ x: v.x, y: v.y, az: v.az }), v.o));
+          keys[i] = v.key;
+        }
+      const neu = L.map((v, i) => [v, i]).filter(([v]) => !v.key && GBKAT.typ(v.typ));
+      if (neu.length)
+        GBAU.mehrere(add => {
+          for (const [v, i] of neu) keys[i] = 'g:' + add({ typ: v.typ, x: v.x, y: v.y, az: n360(v.az || 0), o: v.o });
+        });
+    });
+    return keys;
+  }
+  function setze(key, v) {
+    const vor = JSON.stringify([GBAU.state.best, GBAU.state.items]);
+    setzeAlle([Object.assign({}, v, { key })], (eintrag(key) || {}).name || 'Werkstatt');
+    return JSON.stringify([GBAU.state.best, GBAU.state.items]) !== vor;
+  }
+  // ---------------- the building it stands in ----------------
+  // today's lean-to with its annex: x along its length (heading 90° in the drawing), the front (north) open, the annex open to the east
+  const HEUTE_BAU = { x0: -5.6, x1: 1.2, y0: -40.5, y1: -38.0, h: 2.2, offen: ['n', 'o'] };
+  function gebaeude() {
+    const B = BUILD.werkstatt;
+    if (!WSTUECK.da() || !B || GBBEST.weg('werkstatt')) return null;
+    const q = HEUTE_BAU,
+      m = B.tf((q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2);
+    return {
+      key: 'werkstatt',
+      x: m[0],
+      y: m[1],
+      az: n360(90 - B.da),
+      l: WPREIN.r2(q.x1 - q.x0),
+      d: q.y1 - q.y0,
+      h: q.h,
+      innen: [
+        [
+          [q.x0, q.y0],
+          [q.x1, q.y0],
+          [q.x1, q.y1],
+          [q.x0, q.y1],
+        ].map(p => B.tf(p[0], p[1])),
+      ],
+      offen: q.offen.slice(),
+    };
+  }
+  // ---------------- what is wrong, a free place ----------------
+  function pruefe(key) {
+    const L = liste();
+    return WPREIN.eng(L).filter(w => !key || w.key === key);
+  }
+  function platz(typ, o, nahe) {
+    const M = masch(typ),
+      G = gebaeude();
+    if (!M) return null;
+    const m = M.masse(o || {}),
+      E = { key: null, w: m.w, d: m.d, freiR: M.frei(o || {}).flaechen },
+      n = nahe || (G ? [G.x, G.y] : [0, 0]),
+      L = liste();
+    return (
+      (G && WPREIN.suche(E, L, G.innen[0], n, { az: G.az })) ||
+      WPREIN.suche(E, L, null, n, { az: G ? G.az : 0, weit: 9 })
+    );
+  }
+  // ---------------- who follows ----------------
+  const FN = new Set();
+  let t = 0;
+  function melde() {
+    if (t) return;
+    t = setTimeout(() => {
+      t = 0;
+      KERN.emit('werk:platz', {});
+      for (const f of [...FN])
+        try {
+          f();
+        } catch (e) {
+          console.warn('werk platz', e);
+        }
+    }, 0);
+  }
+  for (const e of ['gbbest:geaendert', 'gbau:geaendert', 'gbau:entwurf', 'phase']) KERN.on(e, melde);
+  const an = fn => {
+    FN.add(fn);
+    return () => FN.delete(fn);
+  };
+  return { liste, eintrag, setze, setzeAlle, platz, pruefe, gebaeude, an, masch };
+})();
+window.WPLATZ = WPLATZ;
