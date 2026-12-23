@@ -68,7 +68,8 @@ test('work: a positive estimate for every type, larger buildings take longer, a 
   }
   const a = GBPROJ.arbeit(GBBAU.build('laube', { w: 2.4, d: 2 })),
     b = GBPROJ.arbeit(GBBAU.build('laube', { w: 4.5, d: 3.5 }));
-  assert.ok(b > a * 2, `${a} → ${b}`);
+  // (v25-praxis: the hours are those of the work plan now – foundations, roof edge, door and paint take their time at any size: half as long again, not twice)
+  assert.ok(b > a * 1.4, `${a} → ${b}`);
   assert.ok(GBPROJ.arbeit(GBBAU.build('sauna', {})) > GBPROJ.arbeit(GBBAU.build('laube', { w: 2.4, d: 2.2 })));
   assert.ok(
     GBPROJ.arbeit(GBBAU.build('platten', { w: 4, d: 3 })) > GBPROJ.arbeit(GBBAU.build('rasen', { w: 4, d: 3 }))

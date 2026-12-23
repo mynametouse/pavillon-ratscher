@@ -33,6 +33,9 @@ Die fünf Stile unter „Einrichten“ färben Bretter und Balken mit.
   Tür, Lichtschalter mit Leitung und eine Steckdose. Ohne Wahl bleibt alles, wie es war.
 - **Eine Zeile sagt, was der Raum kann:** „2 Schlafplätze · 4 Sitzplätze · Ofen · 0,4 m³ Stauraum · 9,4 m² Boden frei“.
 
+**Einrichten von oben mit freiem Blick:** Solange das Dach ab ist, verschwinden auch Baumkronen über dem Raum, der gelbe Ring, die Griffe und die rot-grünen Flächen des Platz-Finders;
+die Zeile unten spricht von den Möbeln. „Fertig eingerichtet“ bringt alles zurück. Am Abend brennen dabei die Lampen, so sieht man die gewählte Stimmung gleich von oben.
+
 **82 neue Dinge** im Regal „Einrichtung“, mit Suchwörtern: Betten, Sofa, Fellsessel, Hängesitz, Truhenbank, Kaminofen mit Sichtfenster, kleine Küche, Waschtisch, Bücherregale,
 sechs Lampen, Kerzen, Vorhänge, Kelim und Flechtteppiche, Bettzeug, Staffelei und Malzeug, Werkbank und Werkzeugwand, Gitarre, Plattenspieler, Mühlebrett, Kinderzelt, Pflanzen, Bilder …
 Jedes hält einen Blick aus einem halben Meter aus. Hängelampen hängen am Kabel in der richtigen Höhe, kleine Dinge stehen auf Fensterbänken und Regalbrettern.
@@ -42,6 +45,12 @@ Jedes hält einen Blick aus einem halben Meter aus. Hängelampen hängen am Kabe
 
 **Am Abend von außen:** Die Fenster eingerichteter Häuser leuchten, ihr Licht fällt aufs Gras davor; steht die Tür offen, fällt es auch dort hinaus und man sieht den Ofen brennen.
 Glashäuser scheinen rundum. Auch von weitem und im Vogelblick sind die Fenster warm. Vorher schien die Lampe durch die Wände auf Wiese, Traufe und Baum.
+
+**Der Ofen hat ein Rohr durchs Dach:** Blech an der Decke, Manschette auf der Deckung, doppelwandiges Rohr, Regenhaube; die Mündung steht 40 cm über dem First oder einen Meter von der
+Dachhaut, dort kommt auch der Rauch heraus. Der Preis steht in der Liste, der Berater erinnert an den Schornsteinfeger. Vorher endete das Rohr an der Decke.
+
+**„Echt bauen“ kennt den Ausbau:** Decke, Wände, Boden, Leisten und Rahmen, Schalter und Steckdose, Ofenrohr sind eigene Schritte mit dem, worauf man achten muss (Holz ruhen lassen,
+FI-Schutzschalter und Elektrofachkraft, Leinöl-Lappen, Schornsteinfeger). Vorher stand alles in einem Sammelschritt.
 
 **Zum Tun (E):** eine Seite lesen, die Katze streicheln, Gitarre, Platte auflegen, Mühle, stricken, malen, Tee eingießen, hobeln … – kurze Sätze, erzeugte Klänge.
 
@@ -70,13 +79,13 @@ ein Anbau ließ sich gar nicht einrichten.
 | `gg/gg_dinge_innen*.js` | die 82 Dinge (`INNEN2`, rein): `_werk` Helfer, `_a` Sitzen und Schlafen, `_b` Regale, Küche, Ofen, Lampen, Sauna, `_c` Bilder, Pflanzen, Werkstatt, Spiel; Stoffe und Bauteile tragen `i_…` |
 | `gg/gg_dinge_innen_bild.js` | gemalte Tücher und Bilder (`INNENBILD`), gefärbte Zwillinge der Fotomaterialien (`INNENMAT`), die Farbwelten (`INNENWELT`) |
 | `gbau/gb_innen_saetze.js` `GBRAEUME` | die fertigen Räume als Wunschlisten (rein) |
-| `gbau/gb_innen_raum.js` `GBINNENRAUM`, `gb_innen_mat.js` | Wände, Decke, Boden, Leisten, Schalter (rein) und ihre Materialien |
+| `gbau/gb_innen_raum.js` `GBINNENRAUM`, `gb_innen_mat.js` | Wände, Decke, Boden, Leisten, Schalter, das Ofenrohr durchs Dach (rein) und ihre Materialien |
 | `gg/gg_innen_raum.js` `GGINNENRAUM` | der Abschnitt in den Eigenschaften, Kabel der Hängelampen, Licht bei Tag, Abendlicht (`lampe`, `ofen`), `kann` |
 | `gg/gg_innen_buendel.js` | ein Netz je Material und Raum, Kleines nur aus der Nähe, nichts hinter geschlossenen Wänden |
 | `gg/gg_innen_schatten.js` | weiche Schatten, ein Netz je Raum (Bild und Material von natur-haus1) |
 | `gg/gg_innen_tun.js` | was man mit den Dingen tut |
 | `gbau/gb_innen_licht.js` `GBINNENLICHT` | wohin das Licht eines Raums draußen fällt: vor Fenstern und Türen, rund um ein Glashaus, wo die Lampe steht (rein) |
-| `gg/gg_innen_fenster.js` `GGINNENFENSTER` | das Haus am Abend von außen: je Haus ein Netz für Boden und Scheiben (wie `FENSTERLICHT` von natur-haus1: Farbe × (1 + Licht)), eines als Schleier über den Scheiben |
+| `gg/gg_innen_fenster.js` `GGINNENFENSTER` | das Haus am Abend von außen: der Boden rundum mit einem gemalten Bild aller Lichter (Rasen, Stufe, Veranda), die Scheiben, die Türöffnung, ein Schleier für die Ferne – wie `FENSTERLICHT` von natur-haus1: Farbe × (1 + Licht) |
 
 - Optionen je Gebäude: `einr` (Raum, `leseecke-2` = zweite Fassung), `iw`, `ik`, `ib` (Wände, Decke, Boden), `is` (Stoffe), `il` (Abendlicht). Unbekannte Werte gelten als nicht gewählt.
 - Keine neuen Lichter: bei Tag und für die hellste Lampe die eine gemeinsame Gartenlampe (`GARTEN`), für alle anderen die Zahlenliste `NAHLICHT` von natur-aussen, nur für den Raum, in dem man
@@ -98,41 +107,46 @@ Gemessen im Test (`out/natur_innen/kosten.json`), Stufe „mittel“:
 | Schuppen, Sauna, Gewächshaus | 2 … 15 | 5.000 … 46.000 | 7 … 18 |
 
 - Zusammenlegen eines Raums einmalig etwa 25 ms, seine Schatten etwa 5 ms. Von hinten, durch geschlossene Wände, wird nichts gezeichnet.
-- Licht von außen: 2 Zeichenaufrufe je beleuchtetem Haus (mit offener oder gläserner Tür 3), 48 Dreiecke je Fenster, 1 ms einmalig, am Tag nichts.
+- Licht von außen: 3 Zeichenaufrufe je beleuchtetem Haus (mit offener oder gläserner Tür 4), einmalig etwa 4 ms und 3–10 ms für das Bild des Bodens, am Tag nichts.
 - Erster Klick auf „Leseecke“ mit 19 neuen Dingen: längstes Bild vorher 216 ms, jetzt 50 ms.
 - Der Bungalow bekommt durch das Dach 750 kleine Teile dazu, zusammengefasst auf seine vorhandenen Materialien.
 
 ## Behobene Fehler, die dabei auffielen
 
-- `gg/gg_einrichten.js`: nach dem Setzen eines Möbels drehte sich die Ansicht mit der Maus weiter (die Kamera erfuhr nicht, dass die Taste los ist).
+- `gg/gg_einrichten.js`: nach dem Setzen eines Möbels drehte sich die Ansicht mit der Maus weiter (natur-ordnung hat denselben Fehler behoben; es gilt dessen Fassung).
 - `gg/gg_feuer.js`: das Licht eines Ofens blieb stehen, wenn sein Gebäude entfernt wurde.
 - Lampen und Öfen in Planungshäusern schienen von außen durch die Wände.
+- Stand ein Baum am Haus, sah man beim Einrichten von oben nur seine Krone.
+- Der Rauch eines Ofens stieg aus dem geschlossenen Dach.
 - In der Sauna standen Kerzen in der Hitze – sie stehen jetzt draußen auf der Veranda.
 - `tools/garten/bilder.py`: kleine Dinge wurden leer fotografiert. Ursache ist `core/matrizen.js`, siehe unten.
 
 ## Tests
 
 - `test/unit/natur_innen.test.mjs`: Dinge und Suchwörter, jeder Raum in jeder Größe und Fassung ohne Warnung, Verkleidung lässt Türen und Fenster frei.
-- `test/natur_innen.py` (`extra/natur-innen/tests.txt`): Klicks in den Eigenschaften, Stoffe, Decke, Abendlicht, Zusammenlegen, Schatten, Licht, Sitzen, Tun, das offene Dach des Bungalows,
-  das Haus bei Nacht von außen, Bilder aller Räume. Fünf Seiten nacheinander: ohne Grafikkarte braucht der Garten allein 5 GB.
+- `test/natur_innen.py` (`extra/natur-innen/tests.txt`): Klicks in den Eigenschaften, freier Blick von oben, Stoffe, Decke, Abendlicht, Zusammenlegen, Schatten, Licht, Sitzen, Tun, das offene Dach des Bungalows,
+  das Haus bei Nacht von außen, Bilder aller Räume. Sechs Seiten nacheinander: ohne Grafikkarte braucht der Garten allein 5 GB.
 - Geändert, weil die Erwartung nicht mehr stimmt: `test/unit/natur_haus1.test.mjs` (über dem Raum des Bungalows gilt die Dachschräge statt 2,13 m),
   `test/unit/fixtures/garten_bauten.json` (Prüfsummen von Bungalow und Waschhaus neu gelesen).
 
 ## Noch offen
 
 - Die Sauna kennt nur ihre eigene Verkleidung, die Glashäuser haben keine Wahl für Wände.
-- Nach jeder Änderung im Entwurf rechnet `garden/boden_echt.js` seine Karte neu (hier 270 ms in einem Bild); `feat/natur-boden` verteilt das schon auf mehrere Bilder.
 - Vorhänge lassen sich in den Planungsgebäuden nicht zuziehen.
 - In der Werkstatt Klingenholz wächst der Ast einer Robinie durch die Wand (nicht Teil dieses Auftrags).
 
 ## Für den Lead
 
-- Der Zweig enthält `feat/natur-aussen` und `feat/natur-haus1`; am besten nach diesen beiden zusammenführen.
+- Der Zweig enthält `feat/natur-v24` (Stand 8b7d966b4) und lässt sich dort ohne Konflikte zusammenführen. In V23c steckt er bis 8f4d2d783; **neu seitdem:** Licht aus Fenstern und Tür als ein
+  gemaltes Bild je Haus, freier Blick beim Einrichten von oben (auch am Abend beleuchtet), Ofenrohr durchs Dach, Ausbau als eigene Schritte in „Echt bauen“, Test wartet auf die Knöpfe.
 - **`core/matrizen.js`** (nicht angefasst): nach `lookAt` bleibt bei der Kamera eine halb gerechnete Matrix liegen, wenn sie genau in die gemerkte Stellung zurückkehrt; `matrix` wird dann nicht neu
   zusammengesetzt, obwohl `matrixWorldNeedsUpdate` steht. Eine Zeile dort würde genügen; in `tools/garten/bilder.py` steht als Umweg `delete cam._ort`.
 - Kleine markierte Stellen (`// natur-innen`): `gbau/gb_innen.js`, `gb_katalog.js`, `gb_3d.js`, `gg/gg_dinge.js`, `gg_dinge_daten.js`, `gg_einrichten.js`, `gg_innen.js`, `gg_nutzen.js`, `gg_feuer.js`,
   `garden/bungalow.js`, `details_haus1_bungalow.js` (Kabel, Leisten und Schatten unter der alten Decke), `stil_bauten.js` (Farbe der Balken je Stil), `tools/garten/bilder.py`, `modules.txt`;
-  für das Licht von außen je eine Stelle in `garden/garten_in.js` (`decay`), `gg/gg_dinge_abend.js` (`hinterWand`), `garden/details_haus1_licht.js` (`stoff` nach außen gegeben).
+  für das Licht von außen je eine Stelle in `garden/garten_in.js` (`decay`), `gg/gg_dinge_abend.js` (`hinterWand`), `garden/details_haus1_licht.js` (`stoff` nach außen gegeben);
+  für den freien Blick beim Einrichten `gbau/gb_bestand.js` (`luft`: Bäume eine Weile nicht zeichnen), `gg/gg_griff.js`, `gg_masse.js`, `gg_zonen.js` (je eine Abfrage `GGEINR.id`);
+  für das Ofenrohr `gbau/gb_bau.js` (`facts.ofen`), `gb_regeln.js` (Hinweis), `gb_liste.js` (Preis); für die Bauschritte `gb_werk.js` (`GBINNENRAUM.SCHRITTE`).
+- Vorschlag für „Was ist neu?“ (`gg/gg_neu.js`): „Fertige Räume – ein Klick richtet die Laube ein, dazu Stoffe und Abendlicht wählen.“
 - Neue Fenster-Namen: `GGINNENRAUM`, `GGINNENBUENDEL`, `GGINNENSCHATTEN`, `GGINNENTUN`, `GGINNENFENSTER`. Kein neuer Speicher-Schlüssel.
 - Beim Pulthaus sieht man außen unter dem Dachrand der Seitenwand eine feine helle Fuge (`gbau/gb_bau.js`, nicht angefasst).
 - Vorschlag, nicht umgesetzt: neue Lauben könnten gleich mit einem fertigen Raum beginnen statt mit „Gemütlich“. Einige Tests erwarten heute die alte Grundeinrichtung.

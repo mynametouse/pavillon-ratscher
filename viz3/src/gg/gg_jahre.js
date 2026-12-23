@@ -1367,8 +1367,7 @@ export const GGJAHRE = (() => {
         klick: () => zeigeAn(),
         an: () => U.an,
       });
-    if (GG.taste)
-      GG.taste('Escape', () => (zeigeAn(false), true), { wenn: () => U.an && !GG.fenster && !GG.sel && !GG.armiert });
+    if (GG.taste) GG.taste('Escape', () => (zeigeAn(false), true), { wenn: () => U.an, fenster: 'ggjahre' });
   });
   return {
     zeige: zeigeAn,

@@ -13,6 +13,7 @@
 import { SAVE } from '../core/save.js';
 import { GG } from './gg_rahmen.js';
 import { GGORD } from './gg_ordnung.js';
+import { GGFREIN } from './gg_fenster_rein.js';
 import { GGDATEN } from './gg_dinge_daten.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBAU } from '../gbau/gb_modus.js';
@@ -33,7 +34,11 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
     auf: {},
     gast: '',
     wach: false,
-    zu: false,
+    // natur-menue: folded or not, planning and walking each for itself (on foot the garden is what one came for: the library waits behind its button and the
+    // key B, eight things lie ready in the quick bar); eng: folded for now because windows need the room, trotz: opened by hand all the same
+    zuIn: { planen: false, fuss: true },
+    eng: false,
+    trotz: false,
     shown: [],
     tun: [],
     el: null,
@@ -62,6 +67,24 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
     }
     return GGORD.fach(B.fach) || GGORD.FACH[0];
   }
+  const welt = () => GGFREIN.welt(GG.ansichtNow());
+  const istZu = () => B.zuIn[welt()] || (B.eng && !B.trotz);
+  const auf = () => {
+    B.zuIn[welt()] = false;
+    B.trotz = true;
+  };
+  // v25-menue: in a narrow window it is folded in the plan and the Vogelblick as well, and folds again once something is in the hand
+  const schmal = () => window.innerWidth < 900;
+  let warSchmal = false;
+  function breite() {
+    const s = schmal();
+    if (s === warSchmal) return;
+    warSchmal = s;
+    B.zuIn.planen = s;
+    if (GG.on) GG.neu();
+  }
+  breite();
+  window.addEventListener('resize', breite, { passive: true });
   const merke = () => {
     try {
       SAVE.set(REGAL_KEY, { v: 1, f: B.fach, o: B.ort });
@@ -465,7 +488,12 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
   // the heading of a group; with a picture it is a tile of the table of contents
   const ueber = (g, auf, kachel, zurueck) => {
     const t = GGORD.TITEL[g.name],
-      e = kachel ? (t && g.karten.find(k => k.id === t && k.bild)) || g.karten.find(k => k.bild) : null;
+      fremd = kachel && t && t.includes('/') && window.GBBILD ? window.GBBILD.url(...t.split('/')) : '',
+      e = fremd
+        ? { bild: fremd }
+        : kachel
+          ? (t && g.karten.find(k => k.id === t && k.bild)) || g.karten.find(k => k.bild)
+          : null;
     return (
       `<h5 class="gg-mono gg-gr${auf ? '' : ' zu'}" data-gruppe="${esc(g.name)}" data-n="${g.karten.length}" role="button" tabindex="0" aria-expanded="${auf}" title="${auf ? (zurueck ? 'Zurück zu allen Gruppen' : 'Einklappen') : 'Aufklappen'}">` +
       (kachel ? `<span class="gg-gb">${bildchen((e && e.bild) || '')}</span>` : '') +
@@ -547,7 +575,7 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
   }
   function render(el, fill) {
     if (!B.el) return;
-    el.classList.toggle('zu', B.zu);
+    el.classList.toggle('zu', istZu());
     const F = fach(),
       q = B.q.trim();
     el.dataset.fach = q ? '' : F.id;
@@ -626,7 +654,8 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
       const t = e.target;
       const bb = t.closest('[data-bib]');
       if (bb) {
-        B.zu = bb.dataset.bib === 'zu';
+        if (bb.dataset.bib === 'zu') B.zuIn[welt()] = true;
+        else auf();
         GG.neu();
         // the plan uses the room that became free (or gives it back)
         if (GG.ansichtNow() === 'plan') requestAnimationFrame(() => requestAnimationFrame(GG.planRahmen));
@@ -694,6 +723,8 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
       else if (an(e)) GG.arm(null);
       else {
         GG.arm(e.art, e.id);
+        // on foot (and in a narrow window) the library has done its part: the thing is in the hand, the garden is to be seen
+        if (welt() === 'fuss' || schmal()) B.zuIn[welt()] = true;
         // from the Vogelblick straight to the plan, where a click sets it (until things can be set in every view: gg/gg_griff.js)
         if (GG.ansichtNow() === 'vogel' && !window.GGGRIFF && ['bau', 'pflanze', 'gilde'].includes(e.art))
           GG.ansicht('plan');
@@ -715,7 +746,8 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
     // B: the search (the library opens if it was folded away)
     suche(q) {
       if (!B.el) return;
-      B.zu = false;
+      if (window.GGNUR && window.GGNUR.an) window.GGNUR.setze(false); // (B while the menus are away)
+      auf();
       B.el.classList.remove('zu');
       const i = B.el.querySelector('input');
       if (i) {
@@ -736,8 +768,16 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
         B.gast = B.auf[f.id] ? f.id : '';
         if (Z && Z.ort) B.ort = Z.ort;
         B.wach = true;
+        if (B.zuIn[welt()]) auf();
       }
       leere();
+      GG.neu();
+    },
+    // natur-menue (gg/gg_fenster.js): there is no room beside the windows that are open – fold until there is
+    eng(v) {
+      if (B.eng === v) return;
+      B.eng = v;
+      B.trotz = false;
       GG.neu();
     },
   });
@@ -747,7 +787,7 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
     regalId: () => fach().regal,
     fachId: () => fach().id,
     gruppe: () => B.auf[fach().id] || '',
-    offen: () => !B.zu,
+    offen: () => !istZu(),
     // while a shelf is asked for its cards: things for 'draussen', 'drinnen' or 'alle' ('' when nobody asked), and whether it should not start to work now
     ort: () => ORT,
     still: () => STILL,

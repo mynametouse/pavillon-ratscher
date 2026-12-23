@@ -1474,6 +1474,7 @@ export const GGBEST = (() => {
     zeige,
     setzeBaum,
     regal, // the entries for the shelf „Bestand“: the groups „Hier steht ein Baum“ and „Richtiggestellt“
+    treffer: getroffen, // v25-menue: what of today is under the pointer ({ art, id } or null)
   };
 })();
 window.GGBEST = GGBEST;

@@ -158,6 +158,14 @@ export const HJURTE = (() => {
       wT0 = 90 - wT; // half the door's angle
     H.leiste('boden', kreis(Rd + 0.008, ZF - 0.105, 56), [0.02, 0.2], auf, { zu: true });
     K.fl('Boden', 'Blendbretter, gebogen', TAU * Rd, 'm');
+    // (v25-drinnen: inside the boards are oiled – grey from the weather is only what lies outside the felt)
+    H.tafel(
+      'diele_oel',
+      kreis(Rg + 0.02, 0, 48).map(p => [p[0], p[1]]),
+      { o: [0, 0, ZF - 0.002], eu: [1, 0, 0], ev: [0, 1, 0] },
+      0.0035,
+      { uvd: true }
+    );
     H.rundboden([0, 0], Rd, ZF, 13);
     // a step before the door
     K.teil('Trittstufe');
@@ -494,7 +502,7 @@ export const HJURTE = (() => {
     let O = null;
     if (eing) {
       K.phase(8);
-      O = H.ofen(0, 0.02, ZF, zK + 0.5, [0, 1], { b: 0.42, t: 0.38, h: 0.62, rosette: false, ueber: 0.42 });
+      O = H.ofen(0, 0.02, ZF, zK + 0.5, [0, 1], { b: 0.42, t: 0.38, h: 0.62, rosette: false, ueber: 0.66 }); // (natur-waerme: 80 cm over a roof of cloth – ThürFeuVO § 9)
       K.fl('Ausstattung', 'Kleiner Holzofen 5 kW mit Ofenrohr und Durchführung im Kranz', 1, 'Satz');
       fest.push([-0.24, 0.24, -0.22, 0.24, 0, 0.9]);
       if (stuetzen) for (const s of [-1, 1]) fest.push([s * rK - 0.05, s * rK + 0.05, -0.05, 0.05, 0, 1.9]);
@@ -928,7 +936,7 @@ export const HJURTE = (() => {
       extra: { flue: O ? O.flue : null },
       innen,
       licht: D.licht,
-      lichtRaum: { rund: [0, 0, Rg + 0.02, ZF - 0.005, zK + 0.06] },
+      lichtRaum: { rund: [0, 0, Rg + 0.02, ZF - 0.005, zK + 0.06], kegel: [zR(Rg) + 0.05, zR(0) + 0.05] }, // (kegel: v25-drinnen, the roof at the wall and over the middle)
       // by day the canvas is one great lampshade
       tag: { tuch: { leinen: 0.3 }, grund: 0.15 },
       phasen: phasen(q, o, eing),

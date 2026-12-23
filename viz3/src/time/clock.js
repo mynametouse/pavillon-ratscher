@@ -26,7 +26,11 @@ export const CLOCK = (() => {
     if (s && isFinite(s.t)) S.t = s.t;
     if (s && RATES[s.rate]) S.rate = s.rate;
   } catch (e) {}
+  // v25-erleben: the garden planner lends itself an hour of its own (gg/gg_tageslicht.js) – light to plan by, not the game's time: it is not saved, and it goes on
+  // as slowly as a real clock, so that the light one has chosen stays
+  let geliehen = false;
   const save = () => {
+    if (geliehen) return;
     try {
       SAVE.setRaw(LSK, JSON.stringify({ t: S.t, rate: S.rate }));
     } catch (e) {}
@@ -51,7 +55,8 @@ export const CLOCK = (() => {
   let drive = null;
   const driven = () => (drive ? +drive() || 0 : 0);
   const running = () => !(window.HUD && HUD.open) && (driven() > 0 || (typeof P !== 'undefined' && P.mode === 'walk'));
-  const rate = () => (S.warp ? S.warp.r : driven() > 0 ? driven() : S.focus.size ? 1 / 60 : RATES[S.rate].r);
+  const rate = () =>
+    S.warp ? S.warp.r : driven() > 0 ? driven() : S.focus.size || geliehen ? 1 / 60 : RATES[S.rate].r;
   const fns = [];
   function tick(dt) {
     if (!running()) return;
@@ -259,6 +264,9 @@ export const CLOCK = (() => {
     on: f => fns.push(f),
     jobs: f => S.jobs.push(f),
     save,
+    leihe: v => {
+      geliehen = !!v;
+    },
     ui,
     until,
     setWin,

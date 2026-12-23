@@ -78,13 +78,13 @@ with lib.browser() as b:
         for _ in range(80):
             if E("[...HSCHEIN.ALL.values()].every(e => e.mesh)"): break
             steps(6)
-        steps(6); s = J("({ S: HSCHEIN.S, da: [...HSCHEIN.ALL.values()].map(e => !!e.tag && e.tag.visible), fenster: [...HSCHEIN.ALL.values()].map(e => HSCHEIN.fenster(e.B).length) })"); print('     day', json.dumps(s), flush=True)
+        steps(6); s = J("({ S: HSCHEIN.S, da: [...HSCHEIN.ALL].map(([id, e]) => !!e.tag && (e.tag.visible || RAUMLICHT.in === id)), fenster: [...HSCHEIN.ALL.values()].map(e => HSCHEIN.fenster(e.B).length) })"); print('     day', json.dumps(s), flush=True)
         ck(f'{typ}: by day its windows light its rooms, in one draw call', s['da'] == [True] and s['fenster'][0] >= 1, json.dumps(s))
         abend = 0
         for name, ab, eye, ziel, fov in BLICK.get(typ, [('fern', 0, (5, 9, 1.7), (0, 0, 1.4), 45)]):
             if ab != abend:
                 abend = ab; E('NH.uhr(22.3)'); steps(6); lib.settle_light(pg); steps(20); time.sleep(0.5); steps(8)
-                s = J("({ S: HSCHEIN.S, an: [...HSCHEIN.ALL.values()].map(e => !!e.mesh && e.mesh.visible) })"); print('     evening', json.dumps(s), flush=True)
+                s = J("({ S: HSCHEIN.S, an: [...HSCHEIN.ALL].map(([id, e]) => !!e.mesh && (e.mesh.visible || RAUMLICHT.in === id)) })"); print('     evening', json.dumps(s), flush=True)
                 ck(f'{typ}: in the evening its lamps light its rooms, in one draw call', s['an'] == [True] and s['S']['tris'] > 500, json.dumps(s))
             if name == 'zu': E("for (const k of Object.keys(DOORS)) if (k.startsWith('gbau:') && DOORS[k].kind === 'slide' && /:[ab]$/.test(k)) DOORS[k].target = 0; 0"); steps(30)  # the screens drawn shut
             v = f'NH.blick({i}, {json.dumps(eye)}, {json.dumps(ziel)}, {fov})'

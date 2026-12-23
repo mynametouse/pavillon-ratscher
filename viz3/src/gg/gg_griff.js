@@ -1855,6 +1855,8 @@ export const GGGRIFF = (() => {
         window.GGBEST && window.GGBEST.S.an
           ? ''
           : `<b>Verschieben</b> in den Eigenschaften lässt es ziehen · Klick daneben hebt die Auswahl auf`;
+    else if (P.mode === 'orbit' && window.GGEINR && window.GGEINR.id)
+      h = `<b>Möbel</b> anklicken und ziehen · neue links aus dem Regal setzen`; // natur-innen
     else if (P.mode === 'orbit' && linieAn())
       h = `<b>Ganze Linie</b> (${linieAn().length} Stücke) · <b>Ziehen</b> verschiebt alle · ${K('Entf')} löscht alle · Klick daneben hebt die Auswahl auf`;
     else if (P.mode === 'orbit' && gewaehlt())
@@ -1949,7 +1951,9 @@ export const GGGRIFF = (() => {
       if (!walk && S.fass) S.fass = null;
       if (S.zug && mode !== 'orbit') zugEnde(null, true);
       if (!a) {
-        const vogelfrei = mode === 'orbit';
+        const vogelfrei = mode === 'orbit',
+          // natur-innen: while a house is furnished from above (its roof off) its outline, ring and knob would lie across the room
+          moebel = vogelfrei && !S.zug && !!window.GGEINR && !!window.GGEINR.id;
         if (vogelfrei) {
           applyCam();
           if (!S.zug) schwebe();
@@ -1962,7 +1966,7 @@ export const GGGRIFF = (() => {
             fassen(true);
           }
         }
-        maleGriff(vogelfrei, walk && S.fass ? S.fass.c : null);
+        maleGriff(vogelfrei && !moebel, walk && S.fass ? S.fass.c : null);
         malePflock(null);
         hinweis(null);
         zeiger(null);

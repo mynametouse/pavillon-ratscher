@@ -1410,7 +1410,7 @@ export const HIRNHOLZ = (() => {
         ],
         d0 = -0.052 - 0.026,
         s = F.w[0] * n[0] + F.w[1] * n[1] > 0 ? 1 : -1;
-      F.o = [-u[0] * 0.13 + n[0] * (0.056 + 0.013), -u[1] * 0.13 + n[1] * (0.056 + 0.013), z];
+      F.o = [-u[0] * 0.13 + n[0] * 0.057, -u[1] * 0.13 + n[1] * 0.057, z]; // (v25-sinn: let into the post, not before it)
       void d0;
       void s;
       H.platte({
@@ -1757,8 +1757,9 @@ export const HIRNHOLZ = (() => {
       bt('glut', [-0.17, 0, 0.475], [0.17, 0, 0.475], [0.26, 0.03], { bt: 'Feuer', ph: 3 });
       H.teil('Scheit', N, 3);
       for (let i = 0; i < 3; i++) {
-        const a = P3(-0.17 + 0.02 * i, -0.09 + i * 0.085, 0.515 + (i === 1 ? 0.045 : 0)),
-          b = P3(0.17, -0.06 + i * 0.05, 0.515 + (i === 1 ? 0.05 : 0));
+        // (v25-sinn: they lie in the embers and across each other)
+        const a = P3(-0.17 + 0.02 * i, -0.09 + i * 0.085, 0.505 + (i === 1 ? 0.03 : 0)),
+          b = P3(0.17, -0.04 + i * 0.035, 0.505 + (i === 1 ? 0.045 : 0));
         H.strang({
           F: von(a, b, Z),
           sec: sec.keil(0.07, i, 0.3, 2.2, 0, 'r'),
@@ -1768,9 +1769,12 @@ export const HIRNHOLZ = (() => {
           ton: [0.5, 0.42, 0.36],
         });
       }
-      for (let i = 0; i < 9; i++) {
-        const x = -hw + t + 0.075 + (i % 3) * ((2 * hw - 2 * t - 0.15) / 2),
-          z = 0.07 + Math.floor(i / 3) * 0.115;
+      // (v25-sinn: a stack – each row in the hollows of the one below, on the ground; three columns had stood apart, their upper logs in the air)
+      const nu = Math.max(3, Math.floor((2 * Math.min(hw * vf, hw) - 2 * t - 0.03) / 0.086));
+      for (let i = 0; i < 2 * nu - 1; i++) {
+        const o1 = i >= nu,
+          x = -((nu - 1) * 0.086) / 2 + (i - (o1 ? nu : 0)) * 0.086 + (o1 ? 0.043 : 0),
+          z = 0.036 + (o1 ? 0.062 : 0);
         H.strang({
           F: von(P3(x, yh + 0.2, z), P3(x + 0.01, yv - 0.07 - 0.03 * h2(i, 3), z), Z),
           sec: sec.keil(0.085, i * 3, 0.2 + i, 1.9 + i, 0, 'r'),
@@ -1820,6 +1824,15 @@ export const HIRNHOLZ = (() => {
         bt('moebel', [-b, y, zk - 0.05], [b, y, zk - 0.05], [0.035, 0.1], { bt: 'Riegel' });
         bt('moebel', [-b, y, 0.13], [b, y, 0.13], [0.035, 0.07], { bt: 'Riegel' });
       }
+      // (v25-sinn: three bearers from front to back under the bottom's slats – the middle ones lay on nothing)
+      for (const q of [-1, 0, 1])
+        bt(
+          'moebel',
+          [q * (breitBei(yh + 0.075) - 0.06), yh + 0.075, 0.147],
+          [q * (breitBei(yv - 0.075) - 0.06), yv - 0.075, 0.147],
+          [0.035, 0.036],
+          { bt: 'Riegel' }
+        );
       // the bottom of slats, the back and the outer sides of boards with a finger's gap
       for (let i = 0; i < 5; i++) {
         const y = yh + 0.1 + i * ((TIEF - 0.2) / 4);

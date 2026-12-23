@@ -130,10 +130,49 @@ export const GGNEU = (() => {
       hin: GG => GG.arm('bau', 'vs-maeher'),
     },
   ];
+  const V25 = [
+    {
+      name: 'Der Garten pflegt sich selbst',
+      satz: 'Wie viel Arbeit er macht, was sie kleiner macht und was im Urlaub läuft',
+      bild: () => karte('bau', 'pf-beetroboter') || karte('bau', 'vs-maeher'),
+      hin: GG => GG.tue('pflege'),
+    },
+    {
+      name: 'Werkstatt einrichten',
+      satz: 'Jede Maschine schieben und drehen, die Säge kürzen, neu bauen',
+      bild: () => karte('bestand', 'werkstatt'),
+      hin: GG => GG.waehle('bestand', 'werkstatt'),
+    },
+    {
+      name: 'Ein Brett aus der Fräse',
+      satz: 'Rohling einlegen und zusehen: Fläche, Saftrille, Schweizer Kante',
+      bild: () => karte('bau', 'fert-fraese'),
+      hin: GG => GG.tue('fertigung'),
+    },
+    {
+      name: 'Zwanzig Holzmaschinen',
+      satz: 'Mit dem Platz zum Arbeiten, mit Strom und Absaugung',
+      bild: () => karte('bau', 'ws-bandsaege'),
+      hin: regal('technik', 'Werkstatt'),
+    },
+    {
+      name: 'Dieses Wochenende',
+      satz: 'Wetter, Helfer, Einkauf: was ihr in zwei Tagen schafft',
+      bild: () => karte('bau', 'hochbeet'),
+      hin: GG => GG.tue('wochenende'),
+    },
+    {
+      name: 'Rundgang',
+      satz: 'Ein ganzer Tag im eigenen Garten, in einer Minute',
+      bild: () => GGSZBILD.url('feuerplatz', 'abend'),
+      hin: GG => GG.tue('rundgang'),
+    },
+  ];
   const LISTEN = [
       { v: 'V23b', L: V23B },
       { v: 'V23c', L: V23C },
       { v: 'V24', L: V24 },
+      { v: 'V25', L: V25 },
     ],
     NEUESTE = LISTEN.length - 1;
   let nr = NEUESTE; // the list shown
@@ -202,7 +241,7 @@ export const GGNEU = (() => {
         } catch (e) {}
         return `<button type="button" class="gg-neu-e" data-neu="${i}">${u ? `<img src="${esc(u)}" alt="">` : ''}<b>${esc(n.name)}</b><small>${esc(n.satz)}</small></button>`;
       }).join('') +
-      `</div><footer><span class="gg-leise">Später unter „Werkzeuge“.</span>${nr < NEUESTE ? '<button type="button" class="gg-btn" data-neu="w">Noch mehr Neues</button>' : ''}<button type="button" class="gg-btn pri" data-neu="x">Los geht’s</button></footer></div>`;
+      `</div><footer><span class="gg-leise">Später unter „Werkzeuge“. Taste G zeigt nur den Garten.</span>${nr < NEUESTE ? '<button type="button" class="gg-btn" data-neu="w">Noch mehr Neues</button>' : ''}<button type="button" class="gg-btn pri" data-neu="x">Los geht’s</button></footer></div>`;
     el.hidden = false;
     offen = true;
     try {
@@ -213,10 +252,11 @@ export const GGNEU = (() => {
     return true;
   }
   (window.GGQ = window.GGQ || []).push(GG => {
-    GG.taste('escape', () => zu(), { wenn: () => offen });
+    GG.taste('escape', () => zu(), { wenn: () => offen, fenster: 'ggneu' });
     const alles = () => gesehen() === LISTEN[NEUESTE].v;
     const los = () => {
       if (alles() || (navigator.webdriver && !QS.has('neu'))) return;
+      if (window.GGTEILEN && window.GGTEILEN.gast) return; // v25-praxis: who follows a link sees the garden he was sent, not a window before it
       // when the opening flight is over and the pictures of the library are known
       let n = 0;
       const t = setInterval(() => {

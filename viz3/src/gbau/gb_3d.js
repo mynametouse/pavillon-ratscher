@@ -19,6 +19,7 @@ import { floorAt, rebuildGrids } from '../game/walkable.js'; // (floorAt: natur-
 import { GBKAT } from './gb_katalog.js';
 import { GBUFERMAT } from './gb_bachufer_mat.js'; // natur-bach
 import { GBBAU } from './gb_bau.js';
+import { GBSTRAUCH } from './gb_strauch.js'; // v25-sinn: today's shrubs make room
 import { GBKARTEN } from './gb_karten.js';
 import { GBSTAUDE } from './gb_staude.js'; // natur-stauden: near as small models, far as their pictures
 import { GBGRUEN3D } from './gb_gruen_3d.js'; // natur-flaechen: the plants of free beds and meadows
@@ -32,10 +33,12 @@ import { GBSPFORM } from './gb_spass_form.js'; // natur-spass: timber with broke
 import { GBSPSTOFF } from './gb_spass_stoff.js'; // natur-spass
 import { HSTOFF } from './gb_haus_stoff.js'; // natur-haeuser
 import { VSWBILD } from '../vs/vs_wasser_bild.js'; // natur-wasser: the picture and the materials of pumps, filters, taps
+import { ROBBILD } from '../pflege/rob_bild.js'; // v25-roboter
 import { VSWFORM } from '../vs/vs_wasser_form.js'; // natur-wasser: their shapes
 import { LAUBJAHR } from '../garden/laub_jahr.js'; // … its lawns follow the year as the garden's ground does
 import { LAUBREIN } from '../garden/laub_jahr_rein.js';
 import { GBLINBILD } from './gb_linie_bild.js'; // natur-linien: hedges, fences, walls along a curve
+import { FSTOFF } from '../fert/fert_stoff.js'; // v25-fertigung
 import { GBFORM } from './gb_form.js'; // natur-wege
 import { GBWEG } from './gb_weg.js'; // natur-wege
 import { GBWEG3D } from './gb_weg3d.js'; // natur-wege: gravel, mulch, slabs … of free forms
@@ -250,10 +253,15 @@ export const GB3D = (() => {
     pflanze: () => GBKARTEN.material(), // garten-pflanzen: the plants of the beds as pictures (gbau/gb_karten.js)
     heckelaub: () => GBKARTEN.laubMaterial(), // garten-pflanzen: a cut hedge's leaf sprays (same program as the plant pictures)
     heckekern: () => GBKARTEN.kernMaterial(),
+    eichenlaub: () => GBKRONE.stoff('eichenlaub') || GBKARTEN.laubMaterial(), // v25-blick (gb_krone.js)
+    eichenrinde: () => GBKRONE.stoff('eichenrinde') || MAT.logs,
     // natur-wasser
     vsw: () => VSWBILD.fest(),
     vsw_klar: () => VSWBILD.klar(),
     vsw_nass: () => VSWBILD.nass(),
+    rob: () => ROBBILD.fest(), // v25-roboter: mower, bed robot and their friends
+    rob_netz: () => draht('netz', 0x3f5a44), // … the net under a fruit tree
+    rob_lampe: () => P(0xf4f0e6, { emissive: 0xffe3b4, emissiveIntensity: 0.04, roughness: 0.4 }), // … the lamp under its beam
     vsw_lose: () => VSWBILD.lose(), // what moves: a pump's lever, a sprinkler's head (gg/gg_wasser.js)
     mw: () => MODSTOFF.mat('mw'), // v25-maschinen
     mw_klar: () => MODSTOFF.mat('mw_klar'),
@@ -313,7 +321,13 @@ export const GB3D = (() => {
       const q = c.getContext('2d');
       q.fillStyle = '#fff';
       // (echt-bauen gelaende: 'korb' – the basket of a gabion, a wire every 10 cm both ways)
-      if (art === 'korb')
+      if (art === 'netz')
+        // v25-roboter: a fine net, a thread every 2.5 cm both ways (its coordinates are metres, two and a half of them a repeat)
+        for (const k of [14, 46, 78, 110]) {
+          q.fillRect(k, 0, 5, n);
+          q.fillRect(0, k, n, 5);
+        }
+      else if (art === 'korb')
         for (const k of [29, 93]) {
           q.fillRect(k, 0, 6, n);
           q.fillRect(0, k, n, 6);
@@ -327,7 +341,7 @@ export const GB3D = (() => {
       t = new THREE.CanvasTexture(c);
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       t.anisotropy = ANISO;
-      t.repeat.set(5, 5);
+      t.repeat.set(art === 'netz' ? 10 : 5, art === 'netz' ? 10 : 5);
     }
     t.needsUpdate = true;
     const m = patchSV(
@@ -626,6 +640,7 @@ export const GB3D = (() => {
   function mat(key, o) {
     if (key.startsWith('vsb:')) key = key.slice(key.lastIndexOf(':') + 1); // natur-strom: a part that turns – a mesh of its own, no material of its own
     if (key.startsWith('ln_')) return GBLINBILD.mat(key); // natur-linien
+    if (key.startsWith('fert_')) return FSTOFF.mat(key.slice(5)); // v25-fertigung
     if (key.startsWith('sp:')) return mat(key.slice(key.lastIndexOf(':') + 1), o); // natur-spass: a part that moves – a mesh of its own, no material of its own
     if (key.startsWith('fun_')) return MC[key] || (MC[key] = GBSPSTOFF.mat(key) || MAT.kvh); // natur-spass
     // garten-stile: an aged thing (o.alter 'grau' | 'moos'): the same material's tinted twin, made once (alt below)
@@ -740,6 +755,7 @@ export const GB3D = (() => {
     if (p.t === 'gruen') return GBGRUEN3D.geo(p); // natur-flaechen: indexed, with colours and the wind's hold
     if (p.t === 'stauden') return GBKARTEN.beet(p); // natur-stauden: the plants of a free bed
     if (p.t === 'pflanze') return GBKARTEN.karte(p) || GBKARTEN.leer(); // … and a single one (nothing: not in the bed now, no pictures yet)
+    if (p.krone !== undefined) return GBKRONE.geo(p); // v25-blick: the garden's own oak
     if (p.t === 'haut') return GBHUEGEL3D.haut(p); // natur-flaechen
     if (p.t === 'seerosen') return GBTEICH3D.geo(p); // natur-flaechen
     let g;
@@ -925,6 +941,7 @@ export const GB3D = (() => {
     if (n !== g) g.dispose();
     for (const k of Object.keys(n.attributes))
       if (k !== 'position' && k !== 'normal' && k !== 'uv' && !(k === 'color' && p.t === 'netz')) n.deleteAttribute(k); // natur-wege: a free surface keeps its colours
+    if (p.m === 'eichenrinde') GBKRONE.borke(n); // v25-blick
     return n;
   }
   // merged geometries of a building's options: kept while a building of that kind stands (moving and turning do not build anew)
@@ -1169,7 +1186,7 @@ export const GB3D = (() => {
   KERN.tick(() => {
     let any = false;
     for (const L of LIVE.values())
-      if (PFL.has(L.it.typ) || L.B.o.qLaden) {
+      if (istPfl(L.it) || L.B.o.qLaden) {
         // natur-budget: (a house with flower boxes too)
         any = true;
         break;
@@ -1219,12 +1236,16 @@ export const GB3D = (() => {
     'kuechenmodul',
   ])
     PFL.add(id); // natur-hirnholz: planters, pots of herbs
+  // v25-stimmig: lavender along a path and what grows in a dry wall have their year too (a hedge of lavender stood in full bloom in January); the other hedges
+  // change with their material (gb_linie_bild.js) and are not built anew
+  const istPfl = it =>
+    PFL.has(it.typ) || it.typ === 'mauer-frei' || (it.typ === 'hecke-frei' && !!it.o && it.o.hecke === 'lavendel');
   const keyOf = it =>
     it.typ +
     (it.o && it.o.qLaden ? '|w' + GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-') : '') + // natur-budget: a house with flower boxes
     '|' +
     JSON.stringify(GBKAT.opts(it.typ, it.o)) +
-    (PFL.has(it.typ) ? '|w' + GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-') : '') +
+    (istPfl(it) ? '|w' + GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-') : '') +
     (PFL.has(it.typ) && window.GGERNTE ? GGERNTE.schluessel(it.id) : '') + // natur-ernte: what was harvested here
     (GBWEG.leicht === it.id ? '|leicht' : ''); // natur-wege
   const rotOf = it => {
@@ -1263,9 +1284,29 @@ export const GB3D = (() => {
   function bare(L, on) {
     if (GBHUEGEL3D.liegt(L, on) || GBTEICH3D.liegt(L, on)) HUB = true; // natur-flaechen
     klasse(L, on);
+    const f = L.B.foot;
+    // v25-sinn: … and no shrub of today through its wall
+    {
+      const P = f.form ? (Array.isArray(f.form[0][0]) ? null : f.form) : null,
+        r = P ? null : rotOf(L.it);
+      GBSTRAUCH.setze(
+        L.it.id,
+        L.it.typ,
+        !on
+          ? null
+          : P
+            ? GBFORM.welt(L.it, P)
+            : [
+                [-f.hx, -f.hy],
+                [f.hx, -f.hy],
+                [f.hx, f.hy + f.ver],
+                [-f.hx, f.hy + f.ver],
+              ].map(p => toSite(r, p[0], p[1])),
+        L.it.o
+      );
+    }
     const G = window.GRASS;
     if (!G || !G.bare) return;
-    const f = L.B.foot;
     // echt-bauen gelaende: a thing may say where the lawn goes, rectangle by rectangle (a terrace and the steps before it)
     if (f.bareL) {
       const r = rotOf(L.it);
@@ -1480,9 +1521,9 @@ export const GB3D = (() => {
       group = new THREE.Group();
     group.name = 'gbau:' + it.id;
     for (const e of G.list) {
-      const glass = e.m === 'glas' || e.m === 'dach_glas' || e.m.endsWith('mw_klar'), // v25-maschinen: mw_klar
-        wire = e.m === 'maschen' || e.m === 'stabmatte' || e.m === 'gel_draht', // garten-zaeune (V21e): a sheet of wire throws no shadow of a sheet
-        m = new THREE.Mesh(e.g, mat(e.m, B.o));
+      const glass = e.m === 'glas' || e.m === 'dach_glas' || e.m.endsWith('mw_klar') || e.m === 'fert_glas', // v25-maschinen: mw_klar, v25-fertigung: the hood
+        wire = e.m === 'maschen' || e.m === 'stabmatte' || e.m === 'gel_draht' || e.m === 'rob_netz', // garten-zaeune (V21e): a sheet of wire throws no shadow of a sheet
+        m = (e.m.startsWith('eichen') && GBKRONE.netz(e.g, e.m)) || new THREE.Mesh(e.g, mat(e.m, B.o)); // (v25-blick)
       m.castShadow = !glass && !wire && !(own && FLAT.has(e.m)) && e.m !== 'pflanze' && e.m !== 'heckelaub';
       m.receiveShadow = !glass && !wire;
       if (/^ln_(laub|bluet|beere)/.test(e.m)) m.castShadow = false; // natur-linien: the leaves' body throws the shadow

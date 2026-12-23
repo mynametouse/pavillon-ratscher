@@ -137,6 +137,14 @@ export const VSWTEXT = (() => {
       z('Verteilt', `${de(mm)} mm in der Stunde auf ${n0(Math.PI * w.r * w.r)} m²`);
       z('10 mm für eine Woche', `${de(Math.round((10 / mm) * 10) / 10)} Stunden, ${n0((10 / mm) * w.lh)} Liter`);
       z('Druck', `mindestens ${de(w.bar)} bar`);
+    } else if (typ === 'pf-ventile') {
+      // v25-roboter
+      z('Kreise', `${(o && o.kreise) === '4' ? 'vier' : 'sechs'}, immer nur einer offen`);
+      z('Ventile', '24 Volt, auch bei Nässe ungefährlich');
+      s('Hinter dem Druckminderer stehen gut zwei bar. Mehr mögen Tropfrohr und Sprüher nicht.');
+    } else if (typ === 'pf-mikro') {
+      z('Verbrauch', `${n0(w.lh || 0)} Liter in der Stunde`);
+      s('Eine Viertelstunde am frühen Morgen reicht. Mittags verdunstet die Hälfte.');
     } else if (typ === 'vs-tropf') {
       const l = VSWR.tropf(w.m);
       z('Gibt', `${n0(l.lh)} Liter in der Stunde aus ${Math.round(w.m / 0.3)} Tropfern`);

@@ -22,35 +22,53 @@ const textur = c => {
 let KRUME = null;
 export function krume() {
   if (KRUME) return KRUME;
-  const [c, q] = bild(128, 128),
+  // (v25-blick: twice as fine, a brown that is garden soil and not chocolate, every crumb with its lit top and its shade below it)
+  const B = 256,
+    [c, q] = bild(B, B),
     R = rng(4711);
-  q.fillStyle = '#4a4036';
-  q.fillRect(0, 0, 128, 128);
-  for (let i = 0; i < 1500; i++) {
-    const r = 0.5 + 2.4 * R() * R(),
-      h = 0.62 + 0.75 * R(),
-      x = R() * 128,
-      y = R() * 128;
-    q.fillStyle = `rgb(${Math.round(72 * h)},${Math.round(62 * h)},${Math.round(52 * h)})`;
-    // (what runs over an edge comes in again on the other side)
-    for (const dx of [-128, 0, 128])
-      for (const dy of [-128, 0, 128]) {
-        if (x + dx < -4 || x + dx > 132 || y + dy < -4 || y + dy > 132) continue;
-        q.beginPath();
-        q.ellipse(x + dx, y + dy, r * 1.25, r, R() * 3, 0, 6.2832);
-        q.fill();
-      }
-  }
+  q.fillStyle = '#4e4031';
+  q.fillRect(0, 0, B, B);
+  const krumen = (n, r0, r1) => {
+    for (let i = 0; i < n; i++) {
+      const r = r0 + r1 * R() * R(),
+        h = 0.66 + 0.72 * R(),
+        g = 0.9 + 0.2 * R(),
+        x = R() * B,
+        y = R() * B,
+        d = R() * 3,
+        e = 1 + 0.6 * R();
+      // (what runs over an edge comes in again on the other side)
+      for (const dx of [-B, 0, B])
+        for (const dy of [-B, 0, B]) {
+          if (x + dx < -9 || x + dx > B + 9 || y + dy < -9 || y + dy > B + 9) continue;
+          for (const [vx, vy, k, a] of [
+            [0.45 * r, 0.6 * r, 0.5, 0.55],
+            [0, 0, 1, 1],
+            [-0.22 * r, -0.3 * r, 1.22, 0.6],
+          ]) {
+            q.globalAlpha = a;
+            q.fillStyle = `rgb(${Math.round(85 * h * k)},${Math.round(72 * h * k * g)},${Math.round(56 * h * k * g)})`;
+            q.beginPath();
+            q.ellipse(x + dx + vx, y + dy + vy, r * e * (k > 1 ? 0.55 : 1), r * (k > 1 ? 0.55 : 1), d, 0, 6.2832);
+            q.fill();
+          }
+        }
+    }
+    q.globalAlpha = 1;
+  };
+  krumen(1700, 0.7, 2.6);
+  krumen(260, 2.2, 4.4);
+  krumen(900, 0.5, 1.3);
   // a few pale roots
-  q.lineWidth = 0.7;
+  q.lineWidth = 0.9;
   for (let i = 0; i < 9; i++) {
-    const x = 10 + R() * 108,
-      y = 10 + R() * 108,
+    const x = 20 + R() * (B - 40),
+      y = 20 + R() * (B - 40),
       a = R() * 6.28;
-    q.strokeStyle = 'rgba(150,132,104,0.55)';
+    q.strokeStyle = 'rgba(158,140,110,0.5)';
     q.beginPath();
     q.moveTo(x, y);
-    q.quadraticCurveTo(x + Math.cos(a) * 5, y + Math.sin(a) * 5 + 2, x + Math.cos(a) * 9, y + Math.sin(a) * 9);
+    q.quadraticCurveTo(x + Math.cos(a) * 9, y + Math.sin(a) * 9 + 4, x + Math.cos(a) * 17, y + Math.sin(a) * 17);
     q.stroke();
   }
   KRUME = textur(c);

@@ -1,0 +1,5 @@
+# feat/natur-blick (V25): the garden outside looked at like a photographer – own places near and far, by day, in the evening, in the snow (docs/features/v25-blick.md)
+v25_blick:heute
+v25_blick:gaerten,bauten
+# the village's trees through the year: the far cards' pictures are drawn another way (garden/baum_karte.js)
+garten_jahr

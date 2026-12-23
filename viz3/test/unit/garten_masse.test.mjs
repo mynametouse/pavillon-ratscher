@@ -138,6 +138,12 @@ test('the line for a panel: metres with a comma, the right article, nothing abou
     M.zu(M.kurz('Offener Sitzpavillon'), M.genus('sitzpavillon', 'Offener Sitzpavillon')),
     'zum Sitzpavillon'
   );
+  // v25-menue: an adjective before the name bends with „zum“ and „zur“, a noun does not
+  assert.equal(M.zu('Breiter Holzsessel', 'm'), 'zum Breiten Holzsessel');
+  assert.equal(M.zu('Alte Gartenbank', 'f'), 'zur Alten Gartenbank');
+  assert.equal(M.zu('Kleines Sofa', 'n'), 'zum Kleinen Sofa');
+  assert.equal(M.zu('Reihe Bücher', 'f'), 'zur Reihe Bücher');
+  assert.equal(M.zu('Garage', 'f'), 'zur Garage');
   // (garten-wasser2: p – a plural, the stepping stones: „zu den Trittsteinen“)
   for (const T of GBKAT.TYPEN) assert.match(M.genus(T.id, T.name), /^[fmnp]$/, T.id);
   assert.equal(M.zu(M.kurz('Trittsteine'), M.genus('trittsteine', 'Trittsteine')), 'zu den Trittsteinen');

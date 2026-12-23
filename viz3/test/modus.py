@@ -76,8 +76,12 @@ with lib.browser() as b:
             time.sleep(0.3)
         steps(8)
         g = J("({ cur: MODUS.cur, on: GBAU.on, kat: GBAU.ui.kat, open: !document.getElementById('modus').hidden, h3: document.querySelector('#gbau h3').textContent })")
-        ck('a tile chosen while loading waits („startet, sobald geladen“) and starts once the model stands: the garden mode on the tab „Pavillon“',
-           (not early or (st['open'] and st['wait'])) and g == {'cur': 'garten', 'on': True, 'kat': 'pavillon', 'open': False, 'h3': 'Pavillon'}, json.dumps([early, st, g]))
+        # (v25-menue, Falko 23.12.2026: the large pavilion is only an idea to be added – its tab stands last and never opens by itself; it did before)
+        tabs = J("[...document.querySelectorAll('#gbbar [data-kat]')].map(b => b.dataset.kat)")
+        ck('a tile chosen while loading waits („startet, sobald geladen“) and starts once the model stands: the garden mode with the buildings, the pavilion as the last tab',
+           (not early or (st['open'] and st['wait'])) and {k: g[k] for k in ('cur', 'on', 'kat', 'open')} == {'cur': 'garten', 'on': True, 'kat': 'bauten', 'open': False} and tabs == ['bauten', 'pflanzen', 'pavillon'], json.dumps([early, st, g, tabs]))
+        E("document.querySelector('#gbbar [data-kat=pavillon]').click()")
+        steps(6)
         E("if (!DN.active) GAME.setMode('auto'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 13 * 60; CLOCK.setRate && CLOCK.setRate('stop'); DN.update(true)")
         lib.settle_light(pg)
         pics = E("Promise.all(MODUS.MODES.map(m => fetch('modus/' + m.id + '.jpg').then(r => r.ok && (r.headers.get('content-type') || '').startsWith('image')).catch(() => false)))")
@@ -195,7 +199,7 @@ with lib.browser() as b:
                 break
             time.sleep(0.3)
         st = J("({ open: !!document.getElementById('modus') && !document.getElementById('modus').hidden, cur: MODUS.cur, kat: GBAU.ui.kat })")
-        ck('?modus=garten starts the garden mode without the screen', st == {'open': False, 'cur': 'garten', 'kat': 'pavillon'}, json.dumps(st))
+        ck('?modus=garten starts the garden mode without the screen', st == {'open': False, 'cur': 'garten', 'kat': 'bauten'}, json.dumps(st))
     except Exception as ex:
         ck('section ran: modus', False, repr(ex)[:400])
     ck.errors(errs)
