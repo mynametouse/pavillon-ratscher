@@ -151,14 +151,23 @@ test('Stufen: von heute bis zum ganzen Jahr – jede bringt, was sie verspricht'
             ? wer.get(e)
             : e
                 .split('|')
-                .map(a => (a === 'haus' ? 'b:bungalow' : a === 'werkstatt' ? 'b:werkstatt' : ([...M.knoten.values()].find(k => k.art === a && !k.heute) || {}).id))
+                .map(a =>
+                  a === 'haus'
+                    ? 'b:bungalow'
+                    : a === 'werkstatt'
+                      ? 'b:werkstatt'
+                      : ([...M.knoten.values()].find(k => k.art === a && !k.heute) || {}).id
+                )
                 .find(q => q != null);
     for (const l of P.linien) {
       const a = ende(l.von),
         b = ende(l.nach);
       assert.ok(a != null && b != null, s.id + ' ' + l.netz + ' findet beide Enden');
       const netz = l.netz === 'strom' ? 'ac230' : l.netz,
-        an = (q, ein) => [q, ((M.knoten.get(q).anschl || []).find(c => c.netz === netz && c.ein === ein) || { id: 'x' }).id];
+        an = (q, ein) => [
+          q,
+          ((M.knoten.get(q).anschl || []).find(c => c.netz === netz && c.ein === ein) || { id: 'x' }).id,
+        ];
       items.push(Object.assign({ id: id++ }, VSKERN.leitung(M, netz, an(a, false), an(b, true))));
     }
     const nach = VSSTUFEN.lage(VSKERN.netz(items, ORT), nutz).find(q => q.id === s.id);
