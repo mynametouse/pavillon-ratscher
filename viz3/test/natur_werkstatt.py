@@ -68,6 +68,7 @@ with lib.browser() as b:
         # from the workshop's own book into the garden mode: the workshop is chosen there
         E("WUI.book(true)")
         raf(2)
+        lib.page_shot(pg, OUT, 'a_buch')
         click('#werkbuch .um')
         steps(6)
         raf(2)
