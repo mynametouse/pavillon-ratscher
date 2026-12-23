@@ -13,6 +13,7 @@
 //   GBFERN.probe(idx, [dx, dy])     shown away from where it is kept (a drag on its way); null: where it is kept
 //   GBFERN.treffer(o, d, weit)      the nearest one a ray meets → { idx, t } | null (site metres, z up; weit: how far round o it looks)
 //   GBFERN.nah(x, y, m)             the one whose trunk is near a point of the plan → { idx, d } | null
+//   GBFERN.amGarten()               the measured trees put right that stand in or at the garden now, as the site's list has its trees
 //   GBFERN.imBild(x0, y0, x1, y1)   those that stand in a rectangle [{ idx, x, y, r, h, wo }]
 import * as THREE from 'three';
 import { KERN } from '../core/kern.js';
@@ -98,8 +99,9 @@ export const GBFERN = (() => {
       u = ur(idx),
       h = e.h || u.h,
       r = e.r || u.r,
-      x = r2(u.x + e.dx),
-      y = r2(u.y + e.dy),
+      // (where it was built is kept to the last digit: taken back is as before)
+      x = e.dx ? r2(u.x + e.dx) : u.x,
+      y = e.dy ? r2(u.y + e.dy) : u.y,
       fh = h / u.h,
       fw = THREE.MathUtils.clamp(r / u.r, fh * 0.75, fh * 1.3),
       gleich = Math.abs(fh - 1) < 1e-4 && Math.abs(fw - 1) < 1e-4,
@@ -337,6 +339,19 @@ export const GBFERN = (() => {
     }
     return out.sort((a, b) => a.idx - b.idx);
   }
+  // those put right that stand in the garden or within eight metres of it now, as the site's list has its trees [[x, y, crown radius, height, 'tree'] …] –
+  // the advisers and the sun map count them with the garden's own (gplan/gplan.js site)
+  function amGarten() {
+    const P = GBLAGE.garten,
+      out = [];
+    if (!da0 || !P) return out;
+    for (const e of E.values()) {
+      const idx = e.weg ? -1 : idxVon(e),
+        q = idx >= 0 ? satz(idx) : null;
+      if (q && e.t === 'fern' && R.innen(P, q.x, q.y, 8)) out.push([q.x, q.y, q.r, q.h, 'tree']);
+    }
+    return out;
+  }
   // ---------------- what a ray meets, what is near a point ----------------
   const ALLE = () => [
     [RATSCHER.treeRecs || [], FERN],
@@ -434,8 +449,11 @@ export const GBFERN = (() => {
     treffer,
     nah,
     imBild,
+    amGarten,
+    // … as a text (GBBEST.baumKey: the sun map and the ground's shade are worked out anew when it changes – not for a tree far away)
     get key() {
-      return E.size ? JSON.stringify(liste()) : '';
+      const L = amGarten();
+      return L.length ? JSON.stringify(L) : '';
     },
   };
 })();

@@ -243,14 +243,18 @@ export const GPLAN = (() => {
       ditch: STREAM.WT,
       wet: 6,
       // a tree of today that goes with a construction phase (site.js [5], garden/trees.js) casts no shade from that phase on
-      trees: S0.trees.map(GBLAGE.baum).filter(
-        (t, i) =>
-          // garten-bestand: a tree felled in the draft (gbau/gb_bestand.js) is not there
-          // (garten-richtig, V20v: one put right stands in this list where it really stands – GBBEST.baumKey above)
-          !(window.GBBEST && GBBEST.baumWeg(i)) &&
-          (t[5] == null || (window.PHASE | 0) < t[5]) &&
-          (GPRULES.inPoly(t[0], t[1], garten) || GPRULES.edgeDist(t[0], t[1], garten) < 8)
-      ),
+      trees: S0.trees
+        .map(GBLAGE.baum)
+        .filter(
+          (t, i) =>
+            // garten-bestand: a tree felled in the draft (gbau/gb_bestand.js) is not there
+            // (garten-richtig, V20v: one put right stands in this list where it really stands – GBBEST.baumKey above)
+            !(window.GBBEST && GBBEST.baumWeg(i)) &&
+            (t[5] == null || (window.PHASE | 0) < t[5]) &&
+            (GPRULES.inPoly(t[0], t[1], garten) || GPRULES.edgeDist(t[0], t[1], garten) < 8)
+        )
+        // v27-ferne: a neighbours' tree put right that stands at the garden now
+        .concat(window.GBFERN ? window.GBFERN.amGarten() : []),
     });
   }
   // where a plant stands, for the plant list: distance and direction from the nearest building, distance to the boundary
