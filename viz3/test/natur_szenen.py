@@ -147,10 +147,10 @@ with lib.browser() as b:
         leer()
 
     def wuchs():
-        # what grew where the corner stands is gone in the same moment, not some seconds later (bewuchs/bw_karte.js)
-        q = J("NSZ.setz('grillabend', 1, 0)"); n0 = J(f"(() => {{ const S = BWKARTE.site, X = BWKARTE.SITE; return S.px ? S.px[Math.floor(({q['y']} - X.y0) / S.res) * S.w + Math.floor(({q['x']} - X.x0) / S.res)] & 31 : -1; }})()")
-        if E('!!BWKARTE.sofort'): ck('nothing grows on the gravel from the first moment on', n0 == 0, n0)
-        else: print('note bewuchs without sofort: the growth goes some frames later', n0, flush=True)
+        # what grew where the corner stands is gone in the very next picture, not some seconds later (natur-stauden: bewuchs/bw_frei.js; dingAt is there with it)
+        q = J("NSZ.setz('grillabend', 1, 0)"); E('GAME.step(0.016)'); p = [J(f"(() => {{ const p = GBSZENEN.welt({json.dumps({k: q[k] for k in ('x', 'y', 'az')})}, {x}, {y}); return BWKARTE.codeAt(p[0], p[1]) & 31; }})()") for x, y in ((0, 0), (0.9, 0.3), (-1.2, -0.4), (1.6, 0.2))]
+        if E('!!BWKARTE.dingAt'): ck('nothing grows on the gravel and in the table from the next picture on', not any(p), json.dumps(p))
+        else: print('note bewuchs without its layer of things: the growth goes some frames later', p, flush=True)
         leer()
 
     def jede():

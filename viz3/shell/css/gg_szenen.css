@@ -8,6 +8,7 @@
 .gg-sz-zahl b{font-weight:600;color:var(--ink)}
 #ggbib .gg-liste .gg-sz-an .gg-sz-ort{padding-left:15px;background:radial-gradient(circle at 5px 8px,var(--larch) 0 4px,transparent 4.6px) no-repeat}
 .gg-sz-an .gg-row{gap:5px}
+#ggbib .gg-liste .gg-sz-an .gg-sz-winter{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;background-image:radial-gradient(circle at 5px 50%,#8fb3cf 0 4px,transparent 4.6px)}
 .gg-sz-bild{position:relative;display:block;width:100%;height:100%}
 .gg-card .gg-bild .gg-sz-bild img{position:absolute;inset:0;transition:opacity .35s}
 .gg-sz-bild img.a{opacity:0}

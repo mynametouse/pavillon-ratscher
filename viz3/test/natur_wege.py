@@ -415,7 +415,7 @@ with lib.browser() as b:
         ck('the doors of today are known, each on its wall', len(D) >= 4 and all(abs(math.hypot(*d['v']) - 1) < 0.01 for d in D), D)
         # (the start is today: the garage on its slab, no pavilion – its door is there, on the slab's edge)
         g = [d for d in D if d['id'] == 'heute:garage']
-        z = J("GPLAN.site().buildings.filter(b => b.key === 'pavillon').map(b => b.platte)") if g else []
+        z = J("GPLAN.site().buildings.filter(b => b.key === 'garage').map(b => b.foot)") if g else []
         ck('the garage has its door on the edge of its slab, nothing needs the pavilion', len(g) == 1 and bool(z) and abs(E(f"GBFORM.abstand({json.dumps(z[0])}, {g[0]['p'][0]}, {g[0]['p'][1]})")) < 0.25, [g, z])
         s = J("GPLAN.site().buildings.map(b => b.foot)")
         # the one with the most free ground before it

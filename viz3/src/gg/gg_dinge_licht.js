@@ -21,6 +21,8 @@ export const GGD_LICHT = {
     solar: { c: 0x1b2740, r: 0.18, me: 0.35 },
     wachs: { c: 0xf1e4c4, r: 0.55, glow: 0xffa03c, kraft: 0.42 },
     milch: { c: 0xefece2, r: 0.38, glow: 0xffdca8, kraft: 1.0 },
+    // the glass of a string's bulb: amber, white only in its middle (the halo before it) – brighter it would be a white disc at dusk
+    birnenglas: { c: 0xf0dcb8, r: 0.25, glow: 0xffa54c, kraft: 0.62 },
     milchkugel: { c: 0xefece2, r: 0.38, glow: 0xffc284, kraft: 0.34 }, // (a large one is not white all over: the lamp in it is a halo of its own)
     docht: { c: 0x1a1512, r: 1 },
     schilfhalm: { c: 0x4e5a3a, r: 0.8 },
@@ -555,8 +557,8 @@ export const GGD_LICHT = {
           seg: 7,
           kipp,
         });
-        K.kugel('gluehbirne', [p[0], p[1], p[2] - 0.08], 0.03, { s: [1, 1, 1.22], gl: true, seg: [9, 6], kipp });
-        K.hof([p[0], p[1], p[2] - 0.08], 0.3);
+        K.kugel('birnenglas', [p[0], p[1], p[2] - 0.08], 0.03, { s: [1, 1, 1.22], gl: true, seg: [9, 6], kipp });
+        K.hof([p[0], p[1], p[2] - 0.08], 0.36, { k: 1.25 });
       }
       // the panel: tilted to the south, its cable wound loosely round the post
       const o = B(0.99);
