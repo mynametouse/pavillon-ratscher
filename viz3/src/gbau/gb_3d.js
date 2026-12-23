@@ -1185,6 +1185,7 @@ export const GB3D = (() => {
     scene.add(group);
     const L = { it: Object.assign({}, it, { o: Object.assign({}, it.o) }), key, B, group, doors: [], tris: G.tris };
     if (own) L.own = G.list.map(e => ({ g: e.g, m: e.m, base: e.g.attributes.position.array.slice() }));
+    if (own) L.doy = GBKARTEN.doy(); // natur-wege: the day its plants were built for (gb_weg3d.js finds them again)
     pose(L);
     makeDoors(L);
     bare(L, true);
