@@ -59,13 +59,15 @@ export const GBLAST = (() => {
       [15, 0.9],
       [30, 0.8],
     ],
-    // … and roofs on posts (EN 1991-1-4 tables 7.6 and 7.7, overall force): open below, and with the lee side blocked
+    // … and roofs on posts (EN 1991-1-4 tables 7.6 and 7.7, overall force upwards, looked up in the standard's text): open below (φ = 0), and with
+    // the lee side blocked (φ = 1)
     pultOffen: [
       [0, 0.5],
       [5, 0.7],
       [10, 0.9],
       [15, 1.1],
       [20, 1.3],
+      [25, 1.6],
       [30, 1.8],
     ],
     pultZu: [

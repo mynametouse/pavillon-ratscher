@@ -45,8 +45,19 @@ seiner Familie wirklich bauen. Zweig `feat/natur-last`, Basis `0a8e495`.
 | Menschen im Haus | 2,0 kN/m² | DIN EN 1991-1-1/NA |
 | Sicherheiten | Gewicht 1,35, Schnee, Wind, Menschen 1,5; beim Kippen Gewicht nur 0,9 | DIN EN 1990 |
 
-Zonen am 23.12.2026 in den Originaltabellen des DIBt nachgelesen (`dibt.de`, Technische Baubestimmungen). Zweifel gab es nicht: Der ganze Landkreis liegt
-in einer Zone; Zone 3 beginnt am Rennsteig (Ilmenau, Zella-Mehlis, Schmalkalden).
+Nachgelesen am 23.12.2026:
+
+- **Zonen** in den Originaltabellen des DIBt:
+  [Schneelastzonen](https://www.dibt.de/fileadmin/dibt-website/Dokumente/Referat/P5/Technische_Bestimmungen/Schneelastzonen_nach_Verwaltungsgrenzen.xlsx),
+  [Windzonen](https://www.dibt.de/fileadmin/dibt-website/Dokumente/Referat/P5/Technische_Bestimmungen/Windzonen_nach_Verwaltungsgrenzen.xlsx). Zweifel gab es
+  nicht: Der ganze Landkreis liegt in einer Zone; Zone 3 beginnt am Rennsteig (Ilmenau, Zella-Mehlis, Schmalkalden).
+- **Normtext** (DIN EN 1991-1-3 und 1991-1-4, beide mit NA, Ausgabe 2010-12, amtlich abgedruckt im
+  [Nds. MBl. 37/2012, Anlagenband 37b](https://www.niedersachsen.de/download/80801/Nds._MBl._Nr._37_2012_vom_30.10.2012_Anlagenband_37b.pdf)): Formel für sk,
+  Wichte des Schnees (Tabelle E.1), Böe 0,50 (Tabelle NA.B.3), Beiwerte freistehender Dächer (Tabellen 7.6, 7.7), Innendruck darf entfallen (NDP zu
+  7.2.9(2)). Grenzen der Verwehung 0,8 bis 2,4 und erst ab 0,5 m Höhensprung bei
+  [Dlubal](https://www.dlubal.com/de/support-und-schulungen/support/knowledge-base/001611).
+- **Nicht nachgelesen, aus Kenntnis der Norm:** Druck und Sog der Wände, der Dachsog geschlossener Häuser (Mittel über das ganze Dach, von mir vereinfacht),
+  die Holzwerte. **Angenommen:** Bodenreibung 0,6, Anker 2,5 kN, Pfostenschuhe 0,45 kNm, Schrauben der Latten, die Hälfte Schnee auf offenen Balken.
 
 ## Wie gerechnet wird (`gbau/gb_last.js`)
 
@@ -106,7 +117,8 @@ inzwischen sind es noch 32 000. Der Aufbau beim Start dauert einmal 50 bis 200 m
 
 - Wintergarten und Raum am Giebel werden gerechnet und gezeigt, verstärken lassen sie sich noch nicht (`gb_wg.js` wählt seine Hölzer selbst). Mit
   3,6 × 3,1 m halten sie, ab etwa 4 × 4 m wird der Firstbalken zu schwach.
-- Angenommen, nicht gemessen: Bodenreibung, Haltekraft eines Ankers (2,5 kN), Pfostenschuhe, Schrauben der Latten.
+- Die angenommenen Werte (Bodenreibung, Haltekraft eines Ankers, Pfostenschuhe, Schrauben der Latten) sind nirgends gemessen. Ein Ausziehversuch mit einem
+  Anker im eigenen Boden wäre der beste nächste Schritt.
 
 ## Tests
 
