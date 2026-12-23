@@ -1,0 +1,73 @@
+// v27-netz: the real numbers of waldgarten.json (viz3/extra/waldgarten, written by `wissen`) through GPWALD: the contract holds, every kind of plant comes out in
+// whole sentences, and a planted forest garden bears about what the study of Freising says (Knoll 2025, HSWT: 66 plants, fruit in kg a year).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { GPWALD } from '../../src/gplan/gp_waldgarten.js';
+import { GPWALDSCHEMA as SCH } from '../../src/gplan/gp_waldgarten_schema.js';
+import { GPWALDWORT as T } from '../../src/gplan/gp_waldgarten_worte.js';
+const wo = f => new URL('../../extra/' + f, import.meta.url),
+  WALD = wo('waldgarten/dist/gartenplaner/waldgarten.json'),
+  da = fs.existsSync(WALD),
+  lies = f => JSON.parse(fs.readFileSync(f, 'utf8')),
+  P = lies(wo('pflanzen/dist/gartenplaner/pflanzen.json')),
+  W = da ? lies(WALD) : null,
+  D = GPWALD.daten({ pflanzen: P, regeln: lies(wo('pflanzen/dist/gartenplaner/regeln.json')), wald: W }),
+  mit = da ? {} : { skip: 'waldgarten.json liegt noch nicht hier' },
+  FELD = { boundary: [[-30, -30], [32, -30], [32, 40], [-30, 40]], buildings: [], trees: [], paths: [] }; // prettier-ignore
+
+test('waldgarten.json hält den Vertrag, und jede Pflanze des Planers hat einen Eintrag', mit, () => {
+  const R = SCH.pruefe(W, P);
+  assert.deepEqual(R.errors, []);
+  const ohne = P.arten.filter(p => D.W(p.id).geschaetzt).map(p => p.id);
+  assert.ok(ohne.length < P.arten.length * 0.05, 'ohne Eintrag: ' + ohne.join(' '));
+  for (const p of P.arten)
+    assert.ok(T.kennt(p.name), 'kein Geschlecht für ' + p.name + ' (gp_waldgarten_worte.js ENDE)');
+});
+test('Alle Arten in einem Garten: jeder Satz ist ganz, jede Zahl ist eine', mit, () => {
+  const pflanzen = P.arten.map((p, i) => ({
+      key: 'p' + i,
+      id: p.id,
+      x: -28 + (i % 14) * 4.2,
+      y: -28 + Math.floor(i / 14) * 5,
+      alter: 0,
+    })),
+    R = GPWALD.rechne({ daten: D, site: FELD, pflanzen, bauten: [], jahr: 12 }),
+    S = [
+      ...R.paare.map(q => q.satz),
+      ...R.gruppen.map(q => q.satz),
+      ...Object.values(R.je).flatMap(k => k.saetze),
+      ...R.luecken.flatMap(l => [l.satz, ...l.fuellt.map(f => f.warum)]),
+      ...R.tiere.map(t => t.satz),
+      R.essen.satz,
+      ...R.essen.mehr.map(m => m.satz),
+    ];
+  assert.equal(Object.keys(R.je).length, P.arten.length);
+  for (const s of S) assert.ok(/^[A-ZÄÖÜ0-9½].*[.!]$/.test(s) && !/undefined|NaN|null|  /.test(s), s);
+  for (const k of Object.values(R.je))
+    assert.ok([k.sonne_h, k.traegt, k.kg, k.n.braucht, k.n.bekommt].every(Number.isFinite), k.name);
+  assert.ok(R.essen.monate.every(m => m.anteil.vitc >= 0 && m.anteil.vitc <= 1));
+});
+test('Ernte in der Größenordnung der Studie aus Freising (Knoll 2025)', mit, () => {
+  const L = [['apfel-rebella', 3], ['apfel-rewena', 3], ['zwetsche-stanley', 2], ['zwetsche-wangenheim', 2], ['quitte', 2], ['birne-williams', 1], ['birne-clapps', 1], ['suesskirsche-regina', 1], ['suesskirsche-namare', 1], ['himbeere-herbst', 15], ['felsenbirne', 2], ['kornelkirsche', 1], ['aronia', 1], ['hasel', 3], ['johannisbeere-rot', 4], ['stachelbeere', 4]], // prettier-ignore
+    pflanzen = L.flatMap(([id, n]) => Array(n).fill(id)).map((id, i) => ({
+      key: 'p' + i,
+      id,
+      x: -28 + (i % 8) * 7.5,
+      y: -28 + Math.floor(i / 8) * 7.5,
+    })),
+    ein = { daten: D, site: FELD, pflanzen, bauten: [] };
+  for (const [jahr, kg] of [
+    [2, 29],
+    [5, 142],
+    [8, 290],
+    [12, 620],
+  ]) {
+    // prettier-ignore
+    const hier = GPWALD.essen(ein, jahr).kg;
+    assert.ok(hier > kg * 0.45 && hier < kg * 1.8, `Jahr ${jahr}: hier ${hier.toFixed(0)} kg, dort ${kg} kg`);
+  }
+  // … and even such a garden feeds two people only in part
+  const E = GPWALD.essen(ein, 12);
+  assert.ok(E.anteil.energie > 0.02 && E.anteil.energie < 0.2, String(E.anteil.energie));
+});

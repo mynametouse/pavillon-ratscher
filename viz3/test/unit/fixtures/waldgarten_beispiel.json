@@ -1205,6 +1205,13 @@
       }
      },
      {
+      "id": "ding:sz-totholz",
+      "name": "Totholz",
+      "n": 1,
+      "warum": "Ein alter Stamm, der liegen bleiben darf, am besten im Halbschatten.",
+      "platz": null
+     },
+     {
       "id": "bau:insektenhotel",
       "name": "Insektenhotel",
       "n": 1,
@@ -1238,6 +1245,21 @@
       "name": "Kiwibeere (weiblich) ‚Weiki‘",
       "n": 1,
       "warum": "Ist essbar und verträgt Halbschatten.",
+      "platz": null
+     }
+    ]
+   },
+   {
+    "id": "schicht:pilz",
+    "wichtig": 1,
+    "titel": "Keine Pilze",
+    "satz": "Ein beimpfter Stamm im Schatten trägt drei bis fünf Jahre Pilze, danach leben Käfer darin.",
+    "fuellt": [
+     {
+      "id": "ding:sz-pilzstaemme",
+      "name": "Stämme mit Pilzen",
+      "n": 1,
+      "warum": "Shiitake und Austernseitlinge auf eigenem Holz, die ersten im zweiten Herbst.",
       "platz": null
      }
     ]
@@ -1303,7 +1325,7 @@
    "anteil": {
     "energie": 0.0273,
     "eiweiss": 0.0292,
-    "vitc": 0.1849
+    "vitc": 0.2124
    },
    "tage": 10,
    "monate": [
@@ -1329,7 +1351,7 @@
       {
        "id": "johannisbeere-schwarz",
        "name": "Schwarze Johannisbeere",
-       "kg": 0.3
+       "kg": 0.27
       },
       {
        "id": "erbsenstrauch",
@@ -1342,12 +1364,12 @@
        "kg": 0.08
       }
      ],
-     "kg": 13.52,
-     "teller": 58,
+     "kg": 13.49,
+     "teller": 57,
      "anteil": {
-      "energie": 0.0464,
-      "eiweiss": 0.0455,
-      "vitc": 0.3434
+      "energie": 0.0461,
+      "eiweiss": 0.0453,
+      "vitc": 0.3943
      }
     },
     {
@@ -1372,7 +1394,7 @@
       {
        "id": "johannisbeere-schwarz",
        "name": "Schwarze Johannisbeere",
-       "kg": 0.3
+       "kg": 0.27
       },
       {
        "id": "erbsenstrauch",
@@ -1385,12 +1407,12 @@
        "kg": 0.08
       }
      ],
-     "kg": 13.52,
-     "teller": 58,
+     "kg": 13.49,
+     "teller": 57,
      "anteil": {
-      "energie": 0.0509,
-      "eiweiss": 0.0499,
-      "vitc": 0.3768
+      "energie": 0.0506,
+      "eiweiss": 0.0497,
+      "vitc": 0.4327
      }
     },
     {
@@ -1415,7 +1437,7 @@
       {
        "id": "johannisbeere-schwarz",
        "name": "Schwarze Johannisbeere",
-       "kg": 0.3
+       "kg": 0.27
       },
       {
        "id": "erbsenstrauch",
@@ -1428,12 +1450,12 @@
        "kg": 0.08
       }
      ],
-     "kg": 6.05,
-     "teller": 31,
+     "kg": 6.02,
+     "teller": 28,
      "anteil": {
-      "energie": 0.0244,
-      "eiweiss": 0.0216,
-      "vitc": 0.1047
+      "energie": 0.0242,
+      "eiweiss": 0.0214,
+      "vitc": 0.1359
      }
     },
     {
@@ -1448,7 +1470,7 @@
       {
        "id": "johannisbeere-schwarz",
        "name": "Schwarze Johannisbeere",
-       "kg": 0.3
+       "kg": 0.27
       },
       {
        "id": "erbsenstrauch",
@@ -1461,45 +1483,45 @@
        "kg": 0.08
       }
      ],
-     "kg": 0.58,
-     "teller": 7,
-     "anteil": {
-      "energie": 0.0058,
-      "eiweiss": 0.0132,
-      "vitc": 0.0572
-     }
-    },
-    {
-     "frisch": [
-      {
-       "id": "baerlauch",
-       "name": "Bärlauch",
-       "kg": 0.07
-      }
-     ],
-     "lager": [
-      {
-       "id": "johannisbeere-schwarz",
-       "name": "Schwarze Johannisbeere",
-       "kg": 0.3
-      },
-      {
-       "id": "erbsenstrauch",
-       "name": "Erbsenstrauch",
-       "kg": 0.13
-      },
-      {
-       "id": "hasel",
-       "name": "Haselnuss",
-       "kg": 0.08
-      }
-     ],
-     "kg": 0.58,
-     "teller": 7,
+     "kg": 0.55,
+     "teller": 4,
      "anteil": {
       "energie": 0.0056,
-      "eiweiss": 0.0128,
-      "vitc": 0.0554
+      "eiweiss": 0.013,
+      "vitc": 0.0691
+     }
+    },
+    {
+     "frisch": [
+      {
+       "id": "baerlauch",
+       "name": "Bärlauch",
+       "kg": 0.07
+      }
+     ],
+     "lager": [
+      {
+       "id": "johannisbeere-schwarz",
+       "name": "Schwarze Johannisbeere",
+       "kg": 0.27
+      },
+      {
+       "id": "erbsenstrauch",
+       "name": "Erbsenstrauch",
+       "kg": 0.13
+      },
+      {
+       "id": "hasel",
+       "name": "Haselnuss",
+       "kg": 0.08
+      }
+     ],
+     "kg": 0.55,
+     "teller": 4,
+     "anteil": {
+      "energie": 0.0054,
+      "eiweiss": 0.0126,
+      "vitc": 0.0669
      }
     },
     {
@@ -1512,6 +1534,11 @@
      ],
      "lager": [
       {
+       "id": "johannisbeere-schwarz",
+       "name": "Schwarze Johannisbeere",
+       "kg": 0.27
+      },
+      {
        "id": "erbsenstrauch",
        "name": "Erbsenstrauch",
        "kg": 0.13
@@ -1522,12 +1549,12 @@
        "kg": 0.08
       }
      ],
-     "kg": 0.34,
-     "teller": 3,
+     "kg": 0.61,
+     "teller": 5,
      "anteil": {
-      "energie": 0.0048,
-      "eiweiss": 0.0121,
-      "vitc": 0.0122
+      "energie": 0.0058,
+      "eiweiss": 0.0131,
+      "vitc": 0.0428
      }
     },
     {
@@ -1540,7 +1567,7 @@
       {
        "id": "johannisbeere-schwarz",
        "name": "Schwarze Johannisbeere",
-       "kg": 0.3
+       "kg": 0.27
       },
       {
        "id": "walderdbeere",
@@ -1560,12 +1587,12 @@
        "kg": 0.08
       }
      ],
-     "kg": 2.94,
-     "teller": 15,
+     "kg": 2.91,
+     "teller": 14,
      "anteil": {
-      "energie": 0.0137,
-      "eiweiss": 0.0201,
-      "vitc": 0.1386
+      "energie": 0.0135,
+      "eiweiss": 0.0198,
+      "vitc": 0.1319
      }
     },
     {
@@ -1585,15 +1612,20 @@
       {
        "id": "johannisbeere-schwarz",
        "name": "Schwarze Johannisbeere",
-       "kg": 0.3
+       "kg": 0.27
+      },
+      {
+       "id": "hasel",
+       "name": "Haselnuss",
+       "kg": 0.08
       }
      ],
-     "kg": 1.54,
-     "teller": 8,
+     "kg": 1.59,
+     "teller": 9,
      "anteil": {
-      "energie": 0.011,
-      "eiweiss": 0.0264,
-      "vitc": 0.0627
+      "energie": 0.0123,
+      "eiweiss": 0.0275,
+      "vitc": 0.0742
      }
     },
     {
@@ -1618,7 +1650,7 @@
       {
        "id": "johannisbeere-schwarz",
        "name": "Schwarze Johannisbeere",
-       "kg": 0.3
+       "kg": 0.27
       },
       {
        "id": "erbsenstrauch",
@@ -1626,12 +1658,12 @@
        "kg": 0.13
       }
      ],
-     "kg": 6.97,
+     "kg": 6.94,
      "teller": 31,
      "anteil": {
-      "energie": 0.0293,
-      "eiweiss": 0.0275,
-      "vitc": 0.1669
+      "energie": 0.0291,
+      "eiweiss": 0.0272,
+      "vitc": 0.1787
      }
     },
     {
@@ -1651,7 +1683,7 @@
       {
        "id": "johannisbeere-schwarz",
        "name": "Schwarze Johannisbeere",
-       "kg": 0.3
+       "kg": 0.27
       },
       {
        "id": "erbsenstrauch",
@@ -1664,12 +1696,12 @@
        "kg": 0.08
       }
      ],
-     "kg": 11.46,
+     "kg": 11.43,
      "teller": 51,
      "anteil": {
-      "energie": 0.043,
-      "eiweiss": 0.0303,
-      "vitc": 0.2155
+      "energie": 0.0428,
+      "eiweiss": 0.0301,
+      "vitc": 0.2358
      }
     },
     {
@@ -1694,7 +1726,7 @@
       {
        "id": "johannisbeere-schwarz",
        "name": "Schwarze Johannisbeere",
-       "kg": 0.3
+       "kg": 0.27
       },
       {
        "id": "erbsenstrauch",
@@ -1707,12 +1739,12 @@
        "kg": 0.08
       }
      ],
-     "kg": 13.52,
-     "teller": 58,
+     "kg": 13.49,
+     "teller": 57,
      "anteil": {
-      "energie": 0.0479,
-      "eiweiss": 0.047,
-      "vitc": 0.3548
+      "energie": 0.0477,
+      "eiweiss": 0.0468,
+      "vitc": 0.4074
      }
     },
     {
@@ -1737,7 +1769,7 @@
       {
        "id": "johannisbeere-schwarz",
        "name": "Schwarze Johannisbeere",
-       "kg": 0.3
+       "kg": 0.27
       },
       {
        "id": "erbsenstrauch",
@@ -1750,12 +1782,12 @@
        "kg": 0.08
       }
      ],
-     "kg": 13.52,
-     "teller": 58,
+     "kg": 13.49,
+     "teller": 57,
      "anteil": {
-      "energie": 0.0464,
-      "eiweiss": 0.0455,
-      "vitc": 0.3434
+      "energie": 0.0461,
+      "eiweiss": 0.0453,
+      "vitc": 0.3943
      }
     }
    ],
@@ -1767,140 +1799,140 @@
      "kg": 63,
      "energie": 0.0173,
      "eiweiss": 0.0137,
-     "vitc": 0.1211
+     "vitc": 0.1341
     },
     {
      "jahr": 2,
      "kg": 66,
-     "energie": 0.0196,
+     "energie": 0.0197,
      "eiweiss": 0.0192,
-     "vitc": 0.1414
+     "vitc": 0.1579
     },
     {
      "jahr": 3,
      "kg": 68,
      "energie": 0.0206,
      "eiweiss": 0.0211,
-     "vitc": 0.1556
+     "vitc": 0.1758
     },
     {
      "jahr": 4,
      "kg": 83,
-     "energie": 0.0259,
+     "energie": 0.0258,
      "eiweiss": 0.0255,
-     "vitc": 0.1824
+     "vitc": 0.2094
     },
     {
      "jahr": 5,
      "kg": 85,
      "energie": 0.0273,
      "eiweiss": 0.0292,
-     "vitc": 0.1849
+     "vitc": 0.2124
     },
     {
      "jahr": 6,
      "kg": 86,
      "energie": 0.0287,
      "eiweiss": 0.0324,
-     "vitc": 0.1877
+     "vitc": 0.2157
     },
     {
      "jahr": 7,
      "kg": 89,
      "energie": 0.0305,
      "eiweiss": 0.0355,
-     "vitc": 0.1914
+     "vitc": 0.2204
     },
     {
      "jahr": 8,
      "kg": 94,
-     "energie": 0.0328,
+     "energie": 0.0327,
      "eiweiss": 0.0388,
-     "vitc": 0.1967
+     "vitc": 0.2269
     },
     {
      "jahr": 9,
      "kg": 98,
      "energie": 0.0342,
      "eiweiss": 0.0394,
-     "vitc": 0.202
+     "vitc": 0.2337
     },
     {
      "jahr": 10,
      "kg": 103,
      "energie": 0.0358,
      "eiweiss": 0.0401,
-     "vitc": 0.2074
+     "vitc": 0.2404
     },
     {
      "jahr": 11,
      "kg": 107,
      "energie": 0.0369,
      "eiweiss": 0.0404,
-     "vitc": 0.2107
+     "vitc": 0.2446
     },
     {
      "jahr": 12,
      "kg": 111,
      "energie": 0.038,
      "eiweiss": 0.0406,
-     "vitc": 0.2141
+     "vitc": 0.2488
     },
     {
      "jahr": 13,
      "kg": 115,
      "energie": 0.0391,
      "eiweiss": 0.0409,
-     "vitc": 0.2175
+     "vitc": 0.2531
     },
     {
      "jahr": 14,
      "kg": 119,
      "energie": 0.0402,
      "eiweiss": 0.0411,
-     "vitc": 0.2208
+     "vitc": 0.2573
     },
     {
      "jahr": 15,
      "kg": 122,
      "energie": 0.0412,
      "eiweiss": 0.0414,
-     "vitc": 0.2242
+     "vitc": 0.2614
     },
     {
      "jahr": 16,
      "kg": 126,
      "energie": 0.0423,
      "eiweiss": 0.0417,
-     "vitc": 0.2275
+     "vitc": 0.2656
     },
     {
      "jahr": 17,
      "kg": 130,
      "energie": 0.0434,
-     "eiweiss": 0.0419,
-     "vitc": 0.2309
+     "eiweiss": 0.042,
+     "vitc": 0.2699
     },
     {
      "jahr": 18,
      "kg": 134,
      "energie": 0.0445,
      "eiweiss": 0.0422,
-     "vitc": 0.2342
+     "vitc": 0.274
     },
     {
      "jahr": 19,
      "kg": 138,
      "energie": 0.0456,
      "eiweiss": 0.0425,
-     "vitc": 0.2376
+     "vitc": 0.2782
     },
     {
      "jahr": 20,
      "kg": 142,
      "energie": 0.0467,
      "eiweiss": 0.0427,
-     "vitc": 0.2409
+     "vitc": 0.2824
     }
    ],
    "mehr": [
@@ -1925,7 +1957,7 @@
      "satz": "Vitamin C im Winter: die Schwarze Johannisbeere, 177 mg in 100 g, eingemacht oder getrocknet."
     }
    ],
-   "satz": "Nach fünf Jahren kommen rund 85 kg im Jahr zusammen, davon 41 kg von den alten Obstbäumen. Für zwei Menschen sind das 3 % der Energie (10 Tage satt), 3 % des Eiweißes und 18 % des Vitamin C."
+   "satz": "Nach fünf Jahren kommen rund 85 kg im Jahr zusammen, davon 41 kg von den alten Obstbäumen. Für zwei Menschen sind das 3 % der Energie (10 Tage satt), 3 % des Eiweißes und 21 % des Vitamin C."
   },
   "tiere": [
    {

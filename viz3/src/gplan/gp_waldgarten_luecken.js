@@ -33,7 +33,8 @@ export const GPWALDLUECKEN = (() => {
     for (const p of Z.D.db.list) {
       const w = Z.D.W(p.id),
         t = taugt(p);
-      if (!t || !was(p, w)) continue;
+      // („Nicht pflanzen“ says waldgarten.json of ground elder)
+      if (!t || /nicht pflanzen/i.test(w.satz || '') || !was(p, w)) continue;
       A.push([
         p,
         w,
@@ -67,6 +68,8 @@ export const GPWALDLUECKEN = (() => {
       .split(/,| mit | \(/)[0]
       .trim()
       .replace(/^([A-ZÄÖÜ])(?=[a-zäöü]+e \S)/, c => c.toLowerCase());
+  // a small thing of the library: 'ding:<name>' (gg/gg_szenen_dinge.js)
+  const ding = (d, name, warum) => ({ id: 'ding:' + d, name, n: 1, warum, platz: null });
   // what a plant is good for besides, in a few words
   function auch(p, w, ohne) {
     const A = [],
@@ -268,13 +271,20 @@ export const GPWALDLUECKEN = (() => {
         'An Wänden, Zäunen und alten Bäumen ist noch Platz nach oben: Trauben oder Kiwibeeren brauchen dort kaum Boden.',
         () => 0
       );
-      schicht(
-        'pilz',
-        1,
-        'Keine Pilze',
-        'Ein beimpfter Stamm im Schatten trägt drei bis fünf Jahre Pilze und danach leben Käfer darin.',
-        () => 0
-      );
+      if (S.pilz === 'fehlt')
+        dazu(
+          'schicht:pilz',
+          1,
+          'Keine Pilze',
+          'Ein beimpfter Stamm im Schatten trägt drei bis fünf Jahre Pilze, danach leben Käfer darin.',
+          [
+            ding(
+              'sz-pilzstaemme',
+              'Stämme mit Pilzen',
+              'Shiitake und Austernseitlinge auf eigenem Holz, die ersten im zweiten Herbst.'
+            ),
+          ]
+        );
     }
     // winter food, homes, water, dead wood
     if (!(H.beerenMonate || []).some(m => m === 12 || m <= 2))
@@ -303,6 +313,7 @@ export const GPWALDLUECKEN = (() => {
             'Schnittgut zwischen Pfosten geschichtet: in einem Nachmittag fertig, bald voller Leben.',
             { hecke: 'benjes' }
           ),
+          ding('sz-totholz', 'Totholz', 'Ein alter Stamm, der liegen bleiben darf, am besten im Halbschatten.'),
           bau('insektenhotel', 'Insektenhotel', 'Bohrungen in Hartholz für Mauerbienen – sie bestäuben die Obstblüte.'),
         ]
       );
@@ -502,7 +513,7 @@ export const GPWALDLUECKEN = (() => {
     return (Z.felder = { S: Z.S, B: S, C, sonne });
   }
   function platz(Z, id, inn, o = {}) {
-    if (id.startsWith('bau:')) return platzDing(Z, id.slice(4), inn, o);
+    if (/^(bau|ding):/.test(id)) return platzDing(Z, id.replace(/^\w+:/, ''), inn, o);
     const p = Z.D.db.byId.get(id);
     if (!p) return null;
     const w = Z.D.W(id),
@@ -610,7 +621,7 @@ export const GPWALDLUECKEN = (() => {
   }
   // a small thing: a quiet corner away from the ways, in the sun or under a tree as it needs (what is built beyond that asks gbau's own advisers)
   const SONNIG = /steinhaufen|insektenhotel|teich/,
-    RUHIG = /laubhaufen|igelhaus|kompost|hecke/;
+    RUHIG = /laubhaufen|igelhaus|kompost|hecke|totholz|pilz/;
   function platzDing(Z, typ, inn, o) {
     const F = felder(Z, inn);
     if (!F.C.length) return null;

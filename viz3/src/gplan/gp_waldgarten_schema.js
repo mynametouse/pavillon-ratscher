@@ -4,6 +4,8 @@
 //   months are lists of all months, [9, 10, 11], never a range
 //   isst.kg_reif   what one grown plant (an entry of the plan, as wide as pflanzen.json says) gives in a year as it is picked – with shell and stone;
 //   isst.essbar    the share of it that ends on the plate (missing: all of it); kcal_100g, eiweiss_100g, vitc_mg: in 100 g of that share
+//   isst.lagert_monate months it keeps as it is; whose wie says eingemacht or getrocknet keeps a year that way
+//   name           for a kind that is not in pflanzen.json (a birch of today, mushrooms on a log)
 //   gibt.stickstoff_g_m2   what it takes out of the air a year for each m² of its own crown, grown; gibt.mulch_kg: fresh cuttings a year, grown
 //   hemmt, a, b    a plant of pflanzen.json · the beginning of its name („apfel“: all of them) · gattung:Malus · schicht:kraut · stockwerk:strauch ·
 //                  stickstoff · obstbaum · rasen · *          a acts on b; beide: true – both ways
@@ -68,7 +70,7 @@ export const GPWALDSCHEMA = (() => {
     WIE: ['frisch', 'gekocht', 'getrocknet', 'eingemacht'],
   };
   const W_FELDER = new Set(
-      'stockwerk wurzel zehrt gibt licht wasser wind frost_bluete hemmt grund bienen falter voegel isst arbeit_min_jahr bleibt_jahre sät_sich_selbst quellen satz'.split(
+      'name art stockwerk wurzel zehrt gibt licht wasser wind frost_bluete hemmt grund bienen falter voegel isst arbeit_min_jahr bleibt_jahre sät_sich_selbst quellen satz'.split(
         ' '
       )
     ),
@@ -158,7 +160,7 @@ export const GPWALDSCHEMA = (() => {
         err(at, 'Objekt erwartet');
         continue;
       }
-      if (IDS && !IDS.has(id) && !P.some(p => p.id.startsWith(id + '-')))
+      if (IDS && !w.name && !IDS.has(id) && !P.some(p => p.id.startsWith(id + '-')))
         warn(at, 'nicht in pflanzen.json (Bestandsart? sonst Tippfehler)');
       unbekannt(at, w, W_FELDER);
       eins(at + '.stockwerk', w.stockwerk, E.STOCKWERK);

@@ -304,6 +304,43 @@ test('Essen: von Hand nachgerechnet – gegessen und übrig sind zusammen die Er
   assert.ok(Math.abs(C.anteil.vitc - 31 / 365.25) < 1e-3);
   assert.ok(EB.eier(4).reduce((s, q) => s + q.kg, 0) > 45 && EB.eier(4).reduce((s, q) => s + q.kg, 0) < 62);
 });
+test('Beete und Stämme: Erdbeeren im Waldboden zählen nach ihrer Zahl, Pilze ab dem zweiten Herbst, Eingemachtes hält ein Jahr', () => {
+  const P = [pf('apfel-rebella', 0, 0)],
+    beet = {
+      key: 'b',
+      typ: 'beet-frei',
+      x: 4,
+      y: 4,
+      o: { w: 3, d: 2, pflanzung: 'waldboden' },
+      arten: { erdbeere: 12, baerlauch: 6, farn: 3 },
+    },
+    pilze = { key: 'p', typ: 'ding', x: 6, y: 0, o: { moebel: [{ d: 'sz-pilzstaemme' }] } },
+    R = garten(P, { bauten: [beet, pilze], jahr: 3 }),
+    was = (E, n) => E.monate.flatMap(m => [...m.frisch, ...m.lager]).some(q => q.name === n);
+  assert.ok(was(R.essen, 'Walderdbeere') && was(R.essen, 'Bärlauch'));
+  assert.equal(R.schichten.find(q => q.id === 'pilz').stand, 'da');
+  assert.equal(R.schichten.find(q => q.id === 'boden').stand, 'da');
+  assert.ok(!R.luecken.some(l => l.id === 'schicht:pilz'));
+  // jam in January, but with less vitamin C than the berry had
+  const saft = m => ({
+      id: 'j',
+      name: 'Johannisbeere',
+      teil: 'Beeren',
+      kg: 12,
+      essbar: 1,
+      kcal: 57,
+      eiweiss: 1.3,
+      vitc: 100,
+      monate: [7],
+      lagert: m,
+      roh: 0,
+      gruppe: 'obst',
+    }),
+    G = EB.jahr([saft(11)]);
+  assert.ok(G.monate[0].lager[0].kg > 0.9 && G.monate[0].anteil.vitc < G.monate[6].anteil.vitc * 0.5);
+  assert.equal(EB.haltbar({ lagert_monate: 0.2, wie: 'frisch | eingemacht' }), 11);
+  assert.equal(EB.haltbar({ lagert_monate: 3, wie: 'frisch' }), 3);
+});
 test('Der Regler: jedes Jahr dieselbe Geschichte, Bäume tragen mit den Jahren mehr', () => {
   const ein = { ...EIN, site: SITE, daten: D },
     R = GPWALD.rechne({ ...ein, jahr: 10 }),
@@ -373,7 +410,7 @@ test('Lücken: jede sagt einen ganzen Satz und hat etwas, das sie füllt; das Wi
     assert.match(l.satz, /[.!]$/, l.id);
     for (const f of l.fuellt) {
       assert.ok(f.platz === null && f.n >= 1 && f.name && /^[A-ZÄÖÜ].*\.$/.test(f.warum), JSON.stringify(f));
-      assert.ok(f.id.startsWith('bau:') || D.db.byId.has(f.id), f.id);
+      assert.ok(/^(bau|ding):/.test(f.id) || D.db.byId.has(f.id), f.id);
     }
   }
   const leer = garten([]);

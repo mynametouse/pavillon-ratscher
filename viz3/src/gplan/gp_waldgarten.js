@@ -18,8 +18,8 @@
 //     je:        { key: { name, stockwerk, alter, naehr: 'satt' | 'knapp' | 'hungert', licht: 'gut' | 'knapp' | 'dunkel', zuhell?, sonne_h (hours on 21 June),
 //                  sonne_h_10 (in ten years), n: { braucht, bekommt } (g nitrogen a year for each m² it covers), traegt: 0 … 1, kg, heute?, saetze: […] } }
 //     schichten: [{ id, name, stand: 'da' | 'duenn' | 'fehlt', keys, m2, satz }]        eight, from above down
-//     luecken:   [{ id, wichtig: 3 … 1, titel, satz, fuellt: [{ id: plant | 'bau:<typ>', name, n, warum, platz: null }] }]        the most important first
-//     essen:     { kg, gegessen, uebrig, anteil: { energie, eiweiss, vitc }, tage, alt_kg (of the trees of today), monate: [12 × { frisch, lager: [{ id, name, kg }], anteil, kg, teller }],
+//     luecken:   [{ id, wichtig: 3 … 1, titel, satz, fuellt: [{ id: plant | 'bau:<typ>' | 'ding:<name>', name, n, warum, platz: null }] }]        the most important first
+//     essen:     { kg, gegessen, uebrig, anteil: { energie, eiweiss, vitc }, tage, alt_kg (of the trees of today), saft?: { liter, energie } (what the fruit left over would give), monate: [12 × { frisch, lager: [{ id, name, kg }], anteil, kg, teller }],
 //                  verlauf: [{ jahr, kg, energie, eiweiss, vitc }] 1 … 20, mehr: [{ satz, id }], satz, ohne: [names whose food values are not known] }
 //     tiere:     [{ id, name, stand: 'wohnt' | 'kommt' | 'fehlt', satz, nuetzt, hat: […], fehlt: [{ satz, id }] }]
 //     bluete:    { monate: [12 × { wert, wer: [names] }], luecken: [months] }
@@ -746,6 +746,7 @@ export const GPWALD = (() => {
           if (d <= weit) mach(a, b, d, weit);
         }
     };
+    const NAH = new Set(['licht', 'schatten', 'wurzelraum', 'hemmstoff', 'boden']);
     for (const z of (D.wald && D.wald.beziehungen) || []) {
       if (z.a === 'rasen' || z.b === 'rasen' || z.wodurch === 'stickstoff' || z.wodurch === 'befruchter') continue; // (reckoned above, from the distances)
       const A = alle(D.wer(z.a)),
@@ -755,6 +756,8 @@ export const GPWALD = (() => {
       buch(A, Bq, z.radius_m ?? null, (a, b, d, weit) => {
         // (the wind comes from the west)
         if (z.wodurch === 'wind' && (westlich(Z.S, a.x - b.x, a.y - b.y) < 0.5 || a.h < b.h * 0.6)) return;
+        // (an „alte Walnuss“ wurzelt acht Meter weit, a young one as far as its roots are by now)
+        if (a.holz && NAH.has(z.wodurch) && d > max(1, a.Rw + 0.5)) return;
         const q = nah.get(b);
         if (!q || d < q[1]) nah.set(b, [a, d, weit]);
       });
@@ -767,7 +770,9 @@ export const GPWALD = (() => {
           b,
           z.wirkung,
           z.wodurch,
-          (z.beleg === 'gut' ? 0.8 : z.beleg === 'erfahrung' ? 0.5 : 0.25) * (1 - (0.5 * d) / max(0.5, weit)),
+          (z.beleg === 'gut' ? 0.8 : z.beleg === 'erfahrung' ? 0.5 : 0.25) *
+            (z.wodurch === 'krankheit' ? 0.6 : 1) *
+            (1 - (0.5 * d) / max(0.5, weit)),
           z.beleg === 'umstritten' && !/umstritten|belegt|versuch|widersprüchlich/i.test(z.satz)
             ? z.satz.replace(/[.!]\s*$/, '') + ' – das ist umstritten.'
             : z.satz,
@@ -785,7 +790,12 @@ export const GPWALD = (() => {
       const g = a.w.grund,
         U = [
           ...(a.w.hemmt || []).map(m => ({ wen: m, r: null, grund: g })),
-          ...((a.p && a.p.unvertraeglich) || []).map(u => ({ wen: u.mit, r: u.radius_m ?? null, grund: u.grund })),
+          // (where waldgarten.json knows a plant, its sentences above are the newer word)
+          ...((a.w.geschaetzt && a.p && a.p.unvertraeglich) || []).map(u => ({
+            wen: u.mit,
+            r: u.radius_m ?? null,
+            grund: u.grund,
+          })),
         ];
       for (const u of U)
         for (const b of u.wen === '*' ? K.slice(0, nP) : alle(D.wer(u.wen))) {
@@ -809,7 +819,7 @@ export const GPWALD = (() => {
           );
           b.gehemmt = max(b.gehemmt || 0, 1 - d / (weit * 1.5));
         }
-      for (const q of (a.p && a.p.partner) || []) {
+      for (const q of (a.w.geschaetzt && a.p && a.p.partner) || []) {
         if (/stickstoff|mulch/i.test(q.grund)) continue; // (reckoned above)
         const offen = /nicht (durch|belegt)|soll|Erfahrungswert|angeblich/i.test(q.grund);
         for (const b of alle(D.wer(q.mit))) {
@@ -1018,11 +1028,16 @@ export const GPWALD = (() => {
       else q.wer.set(k.e.name, (q.wer.get(k.e.name) || 0) + 1);
     }
     for (const e of Z.X) {
+      if (dingVon(e) === 'sz-pilzstaemme') {
+        by.get('pilz').n++;
+        by.get('pilz').keys.push(e.key);
+        by.get('pilz').wer.set('Shiitake', 1).set('Austernseitling', 1);
+      }
       if (!e.g) continue;
       const [s, wort] =
         {
           gemuese: ['wurzel', 'Gemüsebeet'],
-          stauden: ['staude', 'Beet'],
+          stauden: /^(waldboden|schatten)$/.test(e.g.saat) ? ['boden', 'Waldboden'] : ['staude', 'Beet'],
           wiese: ['staude', 'Blumenwiese'],
           ranke: ['kletter', 'Rankpflanzen'],
           hecke: ['strauch', 'Hecke'],
@@ -1208,6 +1223,35 @@ export const GPWALD = (() => {
     });
     return out;
   }
+  // the kinds of the planned beds (gbau/gb_pflanzung.js, gplan/gp_ernte_arten.js) and the plants they stand for
+  const BETT = {
+    erdbeere: 'walderdbeere',
+    kuechensalbei: 'salbei',
+    beinwell: 'beinwell-bocking-14',
+    t_minze: 'minze',
+    farn: 'straussenfarn',
+    fetthenne: 'fetthenne',
+  };
+  const bettArt = (art, gemuese) => (gemuese && GPEDAT.BEET[art]) || (!gemuese && BETT[art]) || art;
+  // one grown plant of a kind by its name alone: [[p or a stand-in, its entry, what one eats, kg a year]]
+  function buchArt(D, id) {
+    const p = D.db.byId.get(id),
+      da = (D.wald && D.wald.arten && D.wald.arten[id]) || null;
+    if (!p && !da) return [];
+    const w = D.W(id),
+      wer = p || { id, name: w.name || T.gross(id), funktionen: [] };
+    return (w.isst || [])
+      .filter(s => s.monate && s.monate.length)
+      .map((s, i) => [
+        wer,
+        w,
+        s,
+        i === 0 && p && p.ernte ? M.kgFull(p) : s.kg_reif ? (s.kg_reif[0] + s.kg_reif[1]) / 2 : 0,
+      ])
+      .filter(q => q[3] > 0);
+  }
+  // a small thing of the library (gg/gg_dinge_daten.js) by its name
+  const dingVon = e => (e.typ === 'ding' && ((e.o.moebel || [])[0] || {}).d) || '';
   function posten(Z, t) {
     const by = new Map(),
       je = new Map(),
@@ -1225,7 +1269,8 @@ export const GPWALD = (() => {
             eiweiss: s.eiweiss_100g || 0,
             vitc: s.vitc_mg || 0,
             monate: s.monate,
-            lagert: s.lagert_monate || 0,
+            lagert: EB.haltbar(s),
+            roh: s.lagert_monate || 0,
             gruppe: EB.gruppe(p, w, s),
           };
         q.kg += kg;
@@ -1254,28 +1299,36 @@ export const GPWALD = (() => {
         kg = M.kgFull(Object.assign({}, e.p, { form: 'hochstamm' })) * clamp((PI * e.r * e.r) / 30, 0.1, 1.6);
       if (s && s.monate) dazu(e.p, e.w, s, kg, e.key);
     }
-    // the beds: as many kilos as „Jahre“ says, spread over what stands in them
-    const db = Z.D.db;
+    // the beds: vegetables as many kilos as „Jahre“ says, spread over what stands in them; herbs and strawberries by their number
     for (const b of Z.X) {
       if (b.typ === 'pf-huehner') {
         for (const q of EB.eier(4)) by.set('ei|' + q.monate[0], { ...q });
         continue;
       }
-      if (!b.g || b.g.art !== 'gemuese') continue;
+      if (dingVon(b) === 'sz-pilzstaemme') {
+        // (four logs, two kinds; the first mushrooms come in the second autumn)
+        if (t >= 1.5)
+          for (const id of ['shiitake', 'austernseitling'])
+            buchArt(Z.D, id).forEach(([p, w, s, kg]) => dazu(p, w, s, kg * 2, b.key));
+        continue;
+      }
+      const gemuese = b.g && b.g.art === 'gemuese',
+        A = [];
+      if (!gemuese && !b.arten) continue;
+      for (const [art, n] of Object.entries(b.arten || {}))
+        for (const [p, w, s, kg] of buchArt(Z.D, bettArt(art, gemuese))) A.push([p, w, s, n * kg]);
+      if (!gemuese) {
+        const jung = t < 1 ? 0.3 : t < 2 ? 0.7 : 1;
+        for (const [p, w, s, kg] of A) dazu(p, w, s, kg * jung, b.key);
+        continue;
+      }
       const G = GPJDAT.GEMUESE,
         soll =
           b.m2 *
           ({ hochbeet: G.hochbeet, gewaechshaus: G.glas, fruehbeet: G.fruehbeet }[b.typ] || G.beet * G.weg) *
           (t < 1 ? 0.8 : 1),
-        A = [];
-      for (const [art, n] of Object.entries(b.arten || {})) {
-        const id = GPEDAT.BEET[art] || art,
-          p = db.byId.get(id),
-          w = p && Z.D.W(id);
-        if (p && w.isst && w.isst.length) A.push([p, w, n * M.kgFull(p)]);
-      }
-      const roh = A.reduce((s, q) => s + q[2], 0);
-      if (roh > 0) for (const [p, w, kg] of A) dazu(p, w, w.isst[0], (kg / roh) * soll, b.key);
+        roh = A.reduce((s, q) => s + q[3], 0);
+      if (roh > 0) for (const [p, w, s, kg] of A) dazu(p, w, s, (kg / roh) * soll, b.key);
       else {
         // (nobody says what grows there: vegetables as they come – 25 kcal, 1.5 g, 20 mg in 100 g, some of it keeps)
         const q = by.get('gemuese|bunt') || {
@@ -1339,7 +1392,9 @@ export const GPWALD = (() => {
       viel2 = E.uebrig > E.kg * 0.25 && E.uebrig > 15;
     return (
       `${wann(t)} kommen rund ${T.kg(E.kg)} im Jahr zusammen${E.alt_kg > 10 && E.alt_kg > E.kg * 0.25 ? `, davon ${T.kg(E.alt_kg)} von den alten Obstbäumen` : ''}. Für zwei Menschen sind das ${T.prozent(a.energie)} der Energie${E.tage >= 2 ? ` (${E.tage} Tage satt)` : ''}, ${T.prozent(a.eiweiss)} des Eiweißes und ${T.prozent(a.vitc)} des Vitamin C.` +
-      (viel2 ? ` Rund ${T.kg(E.uebrig)} sind zu viel auf einmal: einkochen, mosten, verschenken.` : '')
+      (viel2
+        ? ` Rund ${T.kg(E.uebrig)} sind zu viel auf einmal: ${E.saft && E.saft.energie >= 0.01 ? `Als Saft gäbe das Obst ${T.zahl(round(E.saft.liter / 10) * 10, 0)} Liter und noch einmal ${T.prozent(E.saft.energie)} der Energie` : 'einkochen, trocknen, verschenken'}.`
+        : '')
     );
   }
   // ---------------- work: the hours „Pflege“ says ----------------
