@@ -582,6 +582,7 @@ gg/gg_ernte_bild.js        # natur-ernte the harvest drawn: many small models in
 gg/gg_ernte.js             # natur-ernte harvesting by hand, ripe fruit on the plants, the basket, the sheet „Vom Beet auf den Teller“ (GGERNTE)
 gg/gg_ernte_kueche.js      # natur-ernte the drying rack under the porch, jars with labels, cooking over the fire, the laid table (GGERNTEKUECHE)
 fert/fert_ton.js            # v25-fertigung the router's sound, computed (FTON)
+gg/gg_fertigung_arm.js      # v25-fertigung the arm at work: lifts the blank off the magazine, lays it in, turns it over, puts the board down (GGFARM)
 gg/gg_fertigung_fraese.js   # v25-fertigung the router at work: moving parts, the board that changes, chips, hose, camera, one strip (GGFRAESE)
 gg/gg_fertigung_kette.js    # v25-fertigung the sheet's first page: minutes per board, where it jams, stages, steps, money, own numbers (GGFKETTE)
 gg/gg_fertigung_brett.js    # v25-fertigung the board designed: sliders, the board itself in the picture, one page to print (GGFBRETT)

@@ -71,7 +71,7 @@ with lib.browser() as b:
         k = J("(document.querySelector('#ggfraese .ggf-schluss') || {}).innerText"); ck('the numbers stand under it, the days too', bool(k) and 'Maschine' in k and 'Tage warten' in k, str(k)); steps(120); seite('fertig_kante')
         p1 = E("GAME.R.info.programs.length"); print('      programs', p0, p1, flush=True); ck('hardly any new shader programs', p1 - p0 <= 8, json.dumps([p0, p1]))
         pg.keyboard.press('Escape'); steps(4); warte(0.4, 4); ck('Esc closes it, the machine stands there still', not J("GGFRAESE.S.an") and E("(() => { const L = GB3D.LIVE.get(GBAU.state.items.find(q => q.typ === 'fert-fraese').id); let v = 0; L.group.traverse(m => { if (m.isMesh && m.visible) v++; }); return v; })()") >= 3, '')
-        E("(() => { const q = GBAU.state.items.find(q => q.typ === 'fert-fraese'); GG.schau(q.x, q.y, KERN.ground(q.x, q.y) + 0.7, 8, 24, (q.az - 90 + 26 + 360) % 360); })()"); steps(14); warte(0.4, 6); seite('steht_da'); ck('taken back in one step', E("GG.verlauf.zurueck(), GBAU.state.items.length") == n0, '')
+        E("(() => { const q = GBAU.state.items.find(q => q.typ === 'fert-fraese'); GG.schau(q.x, q.y, KERN.ground(q.x, q.y) + 0.7, 8, 24, (q.az - 90 + 26 + 360) % 360); })()"); steps(14); warte(0.4, 6); seite('steht_da'); ck('the finished board lies on the table beside it', E("!!GGFRAESE.liegt && !!GGFRAESE.liegt.parent && GGFRAESE.liegt.children.length === 2")); ck('taken back in one step', E("GG.verlauf.zurueck(), GBAU.state.items.length") == n0, '')
 
     # ---- the chain: one number, where it jams, the ways, one’s own numbers ----
     def kette():
@@ -101,6 +101,12 @@ with lib.browser() as b:
             s = J("GGFPLATZ.steht()"); n = J("GBAU.state.items.length"); print('     ', st, json.dumps(s), n - n0, flush=True); ck(f'{st}: it stands, the one before is gone', bool(s) and s['stufe'] == st and n - n0 == len(s['keys']), json.dumps([s, n0, n])); ck(f'{st}: the way of the wood lies on the floor', E("!!GGFPLATZ.band"))
             eng = J("WPLATZ.pruefe().filter(w => w.key.startsWith('g:')).map(w => w.text)"); print('      eng', json.dumps(eng, ensure_ascii=False)[:600], 'hints', json.dumps(J("(GG.hinweise ? (Array.isArray(GG.hinweise()) ? GG.hinweise().map(h => h.text || h.t || String(h)) : []) : [])"), ensure_ascii=False)[:900], flush=True); seite('ein_' + st)
             E("(() => { const P = GAME.P; GG.schau(P.tgt[0], P.tgt[1], P.tgt[2] - 0.1, 6.6, 15); })()"); steps(10); warte(0.3, 5); bild('ein_' + st + '_nah')
+            if st != 'zelle': continue
+            # nobody lays it in here: the arm takes it off the magazine
+            klick('#ggfertigung [data-akt="fraese"]'); warte(0.8, 8); ck('the arm serves the router', bool(J("GGFRAESE.S.arm")) and E("!!GGFARM.S.H"), str(J("GGFRAESE.S.arm")))
+            for sid, u, name in (('einlegen', 0.27, 'arm_hebt'), ('einlegen', 0.47, 'arm_schwenkt'), ('einlegen', 0.7, 'arm_einlegen'), ('wenden', 0.45, 'arm_wenden'), ('entnehmen', 0.7, 'arm_ablegen')): zu(sid, u, 24); seite(name)
+            ck('it holds the board where its clamp is', E("(() => { const c = GGFRAESE.netz.o.position, W = GGFARM.S.lage.W, d = Math.hypot(c.x - W[0], -c.z - W[1]); return Math.abs(d - GGFARM.S.D) < 0.02; })()") and J("GGFARM.S.weit") < 1.17, str(J("[GGFARM.S.weit, GGFARM.S.D]")))
+            pg.keyboard.press('Escape'); steps(4); ck('closed: the still arm stands there again', not E("!!GGFARM.S.H") and E("(() => { let v = 0; GB3D.LIVE.get(GBAU.state.items.find(q => q.typ === 'fert-arm').id).group.traverse(m => { if (m.isMesh && m.visible) v++; }); return v; })()") > 1)
         c = J("(() => { const i = GAME.R.info; i.autoReset = false; i.reset(); GAME.shot(); const a = [i.render.calls, i.render.triangles]; i.autoReset = true; return a; })()"); print('      calls and triangles', c, flush=True)
         klick('#ggfertigung [data-akt="weg"]'); warte(0.3, 5); ck('put away again', J("GBAU.state.items.length") == n0 and not E("!!GGFPLATZ.band"), str(J("GBAU.state.items.length")))
 
