@@ -201,7 +201,7 @@ with lib.browser() as b:
                 druck('#ggtop [data-gg=werkzeuge]'); bild(f'{g}_05_fenster_werkzeuge'); druck('#ggtop [data-gg=werkzeuge]')
                 druck('#ggtop [data-knopf=jahreszeit]'); bild(f'{g}_05_leiste_jahreszeit'); zu()
                 ansicht('plan')
-                for k in J("GG.funktionen().filter(f => GGORD.WERKZEUG[f.id]).map(f => f.id)"):
+                for k in J("GG.funktionen().filter(f => GGORD.WERKZEUG[f.id] || GGORD.REITER[f.id]).map(f => f.id)"):
                     E(f"GG.tue('{k}')"); settle(3)
                     bild(f'{g}_06_werkzeug_{k}')
                     E(f"GG.werkzeugAn('{k}') && GG.tue('{k}')"); settle(2)
@@ -284,7 +284,7 @@ with lib.browser() as b:
               was: [...p.querySelectorAll('[data-w], [data-knopf]')].filter(b => KL.sicht(b)).map(b => { const g = b.closest('.gg-wzg') || b, q = s => (b.querySelector(s) || { textContent: '' }).textContent; return [b.dataset.w || b.dataset.knopf, q('b') || b.textContent, q('small') || b.title, !!g.querySelector('svg path, svg rect, svg circle')]; }) }; })()""")
             bild('k02b_werkzeuge')
             ids = [w[0] for w in wz['was']]
-            alle = J("GG.funktionen().filter(f => GGORD.WERKZEUG[f.id]).map(f => f.id)")
+            alle = J("GG.funktionen().filter(f => GGORD.WERKZEUG[f.id] || GGORD.REITER[f.id]).map(f => f.id)")
             ck('„Werkzeuge“ opens under its button without scrolling: every tool and window of the modules, each with a sign, a name and a sentence',
                wz['da'] and not wz['rollt'] and wz['unter'] and all(k in ids for k in ('messen', 'sonne', 'zonen', 'luftbild', 'vorher', 'jahre', 'projekte')) and all(k in ids for k in alle) and all(w[1] and w[2] and w[3] for w in wz['was']),
                json.dumps(wz, ensure_ascii=False))

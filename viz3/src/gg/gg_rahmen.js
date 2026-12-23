@@ -167,9 +167,9 @@ export const GG = (() => {
   // (natur-ordnung: at most twelve lines, so that nothing scrolls – what is a tool has its sentence in the window „Werkzeuge“ and gives way first)
   const hilfeZeilen = v => {
     // (natur-menue: what the hands do first, the lines of the tools after it, whatever order they gave themselves)
-    const wz = z => (GGORD.WERKZEUG[z.id] ? 1 : 0),
+    const wz = z => (GGORD.WERKZEUG[z.id] || GGORD.REITER[z.id] ? 1 : 0),
       L = HILFE.filter(z => !z.ansicht || z.ansicht.includes(v)).sort((a, b) => wz(a) - wz(b));
-    for (let i = L.length - 1; i >= 0 && L.length > 12; i--) if (GGORD.WERKZEUG[L[i].id]) L.splice(i, 1);
+    for (let i = L.length - 1; i >= 0 && L.length > 12; i--) if (wz(L[i])) L.splice(i, 1);
     return L;
   };
   for (const z of [

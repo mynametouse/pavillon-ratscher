@@ -114,7 +114,7 @@ with lib.browser() as b:
 
     def oeffne(i):
         """a tool or a window: with a real click in „Werkzeuge“, or the way the search opens it (Plan & Listen, the adviser, the season …)"""
-        if E(f"!!GGORD.WERKZEUG['{i}'] && !GGORD.LEISTE.has('{i}')"): lib.werkzeug(pg, i)
+        if E(f"!!(GGORD.WERKZEUG['{i}'] || GGORD.REITER['{i}']) && !GGORD.LEISTE.has('{i}')"): lib.werkzeug(pg, i)
         else: E(f"GG.funktionen().find(f => f.id === '{i}').tu(); 0")
 
     def schlecht(m):

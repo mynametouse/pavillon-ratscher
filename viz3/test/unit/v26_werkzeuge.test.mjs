@@ -127,3 +127,11 @@ test('no text on the screen names a window that is gone', () => {
     }
   assert.deepEqual(F, []);
 });
+
+test('who asks whether something is a tool asks for the parts as well; „Was ist neu?“ leads to places that are there', () => {
+  // (the help line of „Blüte“ stood among the gestures, because only the ten names were looked at)
+  const r = lies('gg/gg_rahmen.js');
+  for (const z of r.split('\n').filter(l => /GGORD\.WERKZEUG\[/.test(l))) assert.ok(/GGORD\.REITER\[/.test(z), z.trim());
+  const fest = /else if \(\[([^\]]+)\]\.includes\(id\)\) return api\.zeigeFenster/.exec(r)[1].match(/[a-z]+/g);
+  for (const [, id] of lies('gg/gg_neu.js').matchAll(/GG\.tue\('([a-z-]+)'\)/g)) assert.ok(O.WERKZEUG[id] || O.REITER[id] || fest.includes(id), id);
+});
