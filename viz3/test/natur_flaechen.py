@@ -17,7 +17,7 @@ HELP = r"""window.NF = {
       const n = geometry.index ? geometry.index.count : geometry.attributes.position ? geometry.attributes.position.count : 0, r = I[scene ? 'M' : 'S'];
       r[0]++; r[1] += Math.round((group ? group.count : n) / 3) * (object.isInstancedMesh ? object.count : 1); return rbd.call(this, camera, scene, geometry, material, object, group); };
     try { R.shadowMap.needsUpdate = true; GAME.shot(); } finally { R.renderBufferDirect = rbd; }
-    return { calls: I.M[0], tris: I.M[1], shCalls: I.S[0], shTris: I.S[1], programs: R.info.programs.length }; },
+    return { calls: I.M[0], tris: I.M[1], shCalls: I.S[0], shTris: I.S[1], programs: R.info.programs.filter(p => !p.pavAnkunft).length }; },
   // what grows just inside and just outside an outline: the class of the vegetation's map (0: nothing), all round
   rand(id, ein) { const L = GB3D.LIVE.get(id), P = GBFORM.welt(L.it, L.B.foot.form), o = [];
     for (let i = 0; i < P.length; i += 3) { const a = P[i], b = P[(i + 1) % P.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; let nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l; if (!GBFORM.drin(P, a[0] + nx * 0.05, a[1] + ny * 0.05)) { nx = -nx; ny = -ny; } o.push(BWKARTE.codeAt(a[0] + nx * ein, a[1] + ny * ein) & 31); } return o; },

@@ -534,7 +534,8 @@ export const GGVERWEILEN = (() => {
   }
   // ---------------- „Verweilen“: one click to the best place to rest ----------------
   // the hammock of the plan, then its benches and chairs outdoors – in the evening first those at a fire –, then the benches that stand here
-  // today, then what is furnished; of equal ones the nearest → { a: its action, vor: [x, y] to stand before it, yaw }
+  // today (the one by the brook first, however far away), then what is furnished; of equal ones the nearest → { a: its action, vor: [x, y] to stand
+  // before it, yaw }
   const HEUTE = ['seat:garten:bank-am-bach', 'seat:garten:weisse-bank'];
   function platz() {
     const L = [],
@@ -547,13 +548,13 @@ export const GGVERWEILEN = (() => {
       const l = safe(() => a.label(), null),
         p = l ? safe(() => a.pos(), null) : null;
       if (!p || !/setzen|legen/i.test(l)) continue;
-      const e = { a, vor: [p[0], p[1]], yaw: undefined, r: 3 + h * 0.2 };
+      const e = { a, vor: [p[0], p[1]], yaw: undefined, r: 3 + h };
       if (g) {
         const B = GB3D.LIVE.get(+g[1]),
           n = B && safe(() => GBINNEN.nutzenR(B.B.innen.raum, B.B.innen.liste)[+g[2]], null);
         if (!n) continue;
         const frei = B.it.typ === 'ding';
-        e.r = !frei ? 4 : n.art === 'liegen' ? 0 : 2;
+        e.r = !frei ? 5 : n.art === 'liegen' ? 0 : 2;
         if (frei) {
           // a step before it, looking at it
           e.vor = GB3D.toSite(B.r, n.x, n.y + 1.3);

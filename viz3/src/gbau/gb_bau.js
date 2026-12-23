@@ -3735,6 +3735,55 @@ export const GBBAU = (() => {
           { cast: false }
         )
       );
+      // natur-insekten: what lives there needs doors – reeds standing out of their field, rows of holes in wood and clay (Falko: „liebevoll … und
+      // detailliert“). The dark of a hole is the roofing felt's: no material and no draw call more
+      K.teil('Löcher');
+      const zuf = q => {
+          const s = Math.sin(q * 127.1 + 3.7) * 43758.5453;
+          return s - Math.floor(s);
+        },
+        loch = (x, y, z, r) => K.pipe('dach_pappe', 'y', [x, y, z], 0.002, r, { seg: 6, cap: true, cast: false }),
+        feld = (i, j) => [-bw + 0.026 + i * cw, z0 + 0.03 + j * 0.265];
+      {
+        const [x0, z1] = feld(1, 0),
+          // (a wide box is filled with thicker reeds)
+          r = cw > 0.36 ? 0.0145 : 0.0115,
+          n = Math.floor((cw - 0.012) / (2 * r)),
+          hoch = Math.floor((0.253 - 2 * r) / (1.98 * r)) + 1;
+        for (let k = 0; k < hoch; k++)
+          for (let q = 0; q < n - (k % 2); q++) {
+            const l = 0.008 + 0.012 * zuf(q + k * 31),
+              x = x0 + (cw - 0.012 - 2 * r * n) / 2 + r * (1 + (k % 2)) + q * 2 * r,
+              z = z1 + r + k * r * 1.98;
+            K.pipe('stroh', 'y', [x, 0.13 + l / 2, z], l, r * (0.86 + 0.14 * zuf(q * 7 + k)), {
+              seg: 7,
+              cap: true,
+              cast: false,
+            });
+            loch(x, 0.131 + l, z, r * (0.42 + 0.2 * zuf(q * 3 + k * 5)));
+          }
+      }
+      for (const [i, j, art] of [
+        [0, 0, 1],
+        [1, 1, 2],
+        [0, 1, 0],
+      ]) {
+        const [x0, z1] = feld(i, j),
+          n = Math.max(3, Math.round((cw - 0.012) / (art ? 0.042 : 0.055))),
+          m = art ? 6 : 4;
+        for (let k = 0; k < m; k++)
+          for (let q = 0; q < n; q++) {
+            // (bored by hand: two to nine millimetres, no two rows alike; the clay's in even rows)
+            const s = q + k * 17 + art * 97,
+              w = art ? 0.3 : 0.08;
+            loch(
+              x0 + ((q + 0.5 + (zuf(s) - 0.5) * w) / n) * (cw - 0.012),
+              0.131,
+              z1 + ((k + 0.5 + (zuf(s + 9) - 0.5) * w) / m) * 0.253,
+              art ? 0.0022 + 0.0034 * zuf(s + 5) : 0.0055
+            );
+          }
+      }
       K.teil('Zwischenboden');
       K.box('moebel', -bw + 0.02, bw - 0.02, -0.12, 0.14, z0 + 0.283, z0 + 0.295, 'x', { cast: false });
       K.teil('Dach');
