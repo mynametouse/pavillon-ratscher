@@ -1,0 +1,5 @@
+# feat/natur-stimmung: the garden's moods (render/stimmung*.js, gg/gg_stimmung.js) and the neighbours they could break: season and sun map, the weather, the shade on the ground
+natur_stimmung
+garten_sonne
+wetter
+garten_echt
