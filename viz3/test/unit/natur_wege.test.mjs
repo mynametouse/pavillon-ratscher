@@ -308,3 +308,17 @@ test('a path mown through a meadow has uncut tufts at both sides, none where one
   assert.ok(T.length === 1 && T[0].liste.length > 40 && T[0].liste.some(e => e.art === 'weg_gras_hoch'));
   for (const e of T[0].liste) assert.ok(Math.min(...L.map(q => Math.hypot(q[0] - e.x, q[1] - e.y))) > 0.22);
 });
+
+test('where one walks on a mown path the sod is worn in patches, never a line', () => {
+  const p = [[-8, -1], [-3, 0.6], [2, -0.5], [8, 0.8]],
+    E = GBBAU.build('weg-frei', { belag: 'gras', f: { p, b: 1.2 } }).parts.filter(q => q.m === 'weg_erde'),
+    L = GBFORM.kurve(p, false, 0.1),
+    nah = (q, r) => E.some(e => e.pos.some((x, i) => i % 3 === 0 && Math.hypot(x - q[0], e.pos[i + 1] - q[1]) < r));
+  assert.ok(E.length >= 3, `${E.length} patches`);
+  // how much of the way's middle lies on one of them
+  const auf = L.filter(q => nah(q, 0.16)).length / L.length;
+  assert.ok(auf > 0.25 && auf < 0.85, `${(auf * 100).toFixed(0)} %`);
+  for (const e of E)
+    for (let i = 0; i < e.pos.length; i += 3)
+      assert.ok(Math.min(...L.map(q => Math.hypot(q[0] - e.pos[i], q[1] - e.pos[i + 1]))) < 0.55, 'near the middle');
+});

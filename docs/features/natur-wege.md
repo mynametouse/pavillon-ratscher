@@ -17,7 +17,10 @@ sollen rund sein können … Rundungen sollen integriert werden, beziehungsweise
   Randstein und kein Grashalm des einen auf dem anderen. Zwei verschiedene Beläge gehen ineinander über: Der Weg, der am anderen endet, läuft über dessen Kante aus.
 - **An der Tür:** Endet ein Weg nahe einer Haustür (heute oder geplant), fasst er sie, kommt die letzten Schritte gerade darauf zu und bekommt eine breite Antrittsplatte
   („Vor der Tür“ in den Eigenschaften).
-- **Durch Beet und Wiese:** Was dort wächst, wächst nicht auf dem Weg. So führt ein gemähter Pfad wirklich durch die hohe Wiese.
+- **Durch Beet und Wiese:** Was dort wächst, wächst nicht auf dem Weg. So führt ein gemähter Pfad wirklich durch die hohe Wiese; an seinem Rand bleiben ungemähte
+  Büschel stehen, und wo man geht, ist die Narbe stellenweise dünn getreten – einzelne helle Stellen, kein Strich.
+- **Ausgangspunkt ist heute:** Ein Weg kennt die Garage, das Holzhaus und was geplant wurde. Der große Pavillon zählt nur, wenn er dazugenommen ist: ohne ihn keine Tür, an der
+  ein Weg festhält, und kein Hinweis „läuft durch den Pavillon“ – in Bauphase 0 heißt es dort „läuft durch die Garage“.
 - **Sieben Beläge:** Kies, Splitt, Rindenmulch, Naturstein (unregelmäßige Platten, der Kurve angepasst), Trittsteine (62 cm Schritt, jeder anders), Holzbohlen (in der Kurve
   als Keile geschnitten), gemähter Pfad durch die hohe Wiese. **Fünf Ränder:** verläuft in den Rasen, Feldsteine, gebogene Robinie, Stahl, Klinker.
 - **Wie gewachsen:** Kies und Mulch laufen über einen Saum aus Erde und Moos in den Rasen aus, einzelne Steine liegen im Gras. Die Mitte ist hell und fest getreten, an den Seiten
@@ -91,6 +94,8 @@ dazu das Holz (Foto mit Ton je Brett). Keine Lichter, nichts läuft je Bild. Lad
 - `garten_bilder.test.mjs`: kennt zusätzlich die Bilder der Karten.
 - `gbau.test.mjs` (23.12.): kennt die Teilarten `gruen` und `linie` der Nachbarn, freie Linien folgen dem Boden wie Flächen, eine freie Wiese hat Rasen unter sich wie die feste.
 - `natur_wege.py`: „no box measures“ verglich „Breite“ mit einer Überschrift, die das Stylesheet groß schreibt.
+- `natur_wege.py` (Lauf 51207461156): „no slab lies on it“ verlangte, dass keine Platte den anderen Weg berührt. Die letzte Platte liegt aber mit Absicht halb auf der Kante. Geprüft
+  wird jetzt die Mitte jeder Platte (höchstens 8 cm innerhalb) und dass der weichende Belag 45 cm weiter innen verschwunden ist.
 
 ## Tests
 

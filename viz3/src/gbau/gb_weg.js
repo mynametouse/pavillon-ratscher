@@ -465,6 +465,7 @@ export const GBWEG = (() => {
       saum = weich ? B.saum : 0.07,
       z0 = o.hoch ?? B.z,
       tritt = clamp(o.tritt ?? 0, 0, 1),
+      [hr, hg] = o.hell || [1, 1], // red and green, blue follows (gb_weg3d.js): dry earth is lighter and greyer than damp
       // (anticlockwise: the inside is to its left)
       P =
         P0.reduce((s, q, i) => s + q[0] * P0[(i + 1) % P0.length][1] - P0[(i + 1) % P0.length][0] * q[1], 0) < 0
@@ -484,8 +485,9 @@ export const GBWEG = (() => {
       pos[i * 3 + 1] = y;
       pos[i * 3 + 2] =
         (weich ? mix(0.004, z0, glatt(0.02, saum * 1.3, s)) : z0 - 0.006 * (1 - glatt(0, 0.1, s))) - 0.007 * m;
-      f[i * 4] = f[i * 4 + 1] = 1;
-      f[i * 4 + 2] = m;
+      f[i * 4] = hr;
+      f[i * 4 + 1] = hg;
+      f[i * 4 + 2] = m * hr;
       f[i * 4 + 3] = weich ? RAND.a(s - RAND.spill) : 1;
     }
     K.netz(B.m, { pos, tri: N.tri, f });
@@ -1251,17 +1253,37 @@ export const GBWEG = (() => {
         return SELBST.leicht ? [] : frei(GBWEGGRUEN.saum(zug([...q, q[0]]), { k, wie, dicht, weg }));
       };
     if (art === 'gras') {
-      // the vegetation template mows it: short lawn along the way, whatever grows beside it; a trace of bare earth where one walks
+      // the vegetation template mows it: short lawn along the way, whatever grows beside it
       B.bare = false;
       B.klasse = 1;
       B.rang = 1;
-      belag(K, F.band(L, Math.max(0.16, b * 0.3), { natur: 1, k: k + 3, kappe: 0.8 }).P, 'erde', {
-        k,
-        lose: 0.4,
-        gras: 0,
-        hoch: 0.012,
-        tritt: 0.8,
-      });
+      // where one walks the sod wears thin: dry, lighter patches one after another, a little to the left, a little to the right – never a line
+      for (let s = 0.3 + 0.7 * rnd(1, k + 161), i = 0; s < G - 0.6; i++) {
+        const l = Math.min(G - 0.2 - s, mix(0.6, 2.1, rnd(i, k + 162))),
+          h = mix(1.3, 1.65, rnd(i, k + 165)),
+          q = (rnd(i, k + 163) - 0.5) * b * 0.2,
+          S = zug(stueckWeg(L, s, s + l)),
+          M = [0, 0.25, 0.5, 0.75, 1].map(t => {
+            const e = S.bei(t * S.L),
+              v = q + 0.05 * F.welle(s + t * l * 1.7, k + 9);
+            return [e.p[0] + e.n[0] * v, e.p[1] + e.n[1] * v];
+          });
+        belag(
+          K,
+          F.band(M, Math.max(0.24, b * mix(0.26, 0.44, rnd(i, k + 164))), { natur: 1, k: k + 3 + i, kappe: 1 }).P,
+          'erde',
+          {
+            k: k + i * 5,
+            lose: 0.4,
+            gras: 0,
+            hoch: 0.01,
+            tritt: 1,
+            hell: [h * 0.9, h],
+            zelle: 0.3,
+          }
+        );
+        s += l + mix(0.5, 1.8, rnd(i, k + 166));
+      }
       // where the mower turned: uncut tufts lean in from both sides
       K.P.push(GBWEGGRUEN.teil(gruen(band(0.06).P, 'wiese', 1)));
       K.fl('Garten', 'Mähen: alle zwei Wochen, 5 cm hoch', r1(A), 'm²');
