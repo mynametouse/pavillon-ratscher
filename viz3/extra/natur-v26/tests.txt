@@ -1,31 +1,3 @@
-# feat/natur-v26, der Folgelauf nach dem großen (51346087395): was dort rot war und behoben ist, und was die letzten Änderungen berühren
-# von oben haben alle Häuser ihre Wände (fluss), gleiche Bäume in einem Aufruf, Regale ohne Halt, der Rechenfaden sagt die Preise
-natur_fluss:oben
-natur_fluss:stehen
-natur_fluss:entsteht
-farb_buendel
+# feat/natur-v26: der Rest des Folgelaufs (51356620703) – garten_buendel_fern ist seit V22e nicht mehr gelaufen; seine Erwartungen waren von damals
+# (die Säge gehört seit V25 zu den Dingen von heute, FERN lässt seit V26 weg, was unter 1,9 Bildpunkten liegt)
 garten_buendel_fern
-natur_laden:start
-natur_ordnung
-# Obstbäume und Sträucher auch am 10. Oktober (blick)
-v25_blick:bluete
-# fertige Ecken: die Platzsuche
-natur_szenen
-# alte Gartentests im Garten von heute (haerte)
-garten_ideen_regal
-garten_umbau
-garten_bestand
-garten_bestand2
-garten_heute
-garten_ansicht_gg
-garten_oeffnung
-v25_haerte:nachbau=schutz
-v25_haerte:nachbau=heil+gross+wechsel+speichern+fremd+zwei
-v25_haerte:heil
-# Tagebuch unter „Bauen“
-natur_tagebuch
-# ein Zeichen vom Rest
-garten_rahmen
-natur_budget
-# das neue Grün und die Häuser im Bild
-v25_stimmig:kurz,selbstversorger,familiengarten
