@@ -15,7 +15,7 @@ fertige Garten verdient einen Moment, in dem er sich zeigt.
 - Am Ende steht das letzte Bild und fragt: **Hier bleiben** (man sitzt abends am schönsten Platz, die Bedienteile bleiben weg) · **Ein Jahr ansehen** · **Noch einmal** · **Zurück**.
 - **„Ein Jahr ansehen“:** derselbe Platz an acht Tagen von der Kirschblüte bis in den Januarschnee, die Kamera steht fast, nur das Jahr geht weiter; am letzten Abend gehen Feuer und Laternen im
   Schnee an – eine halbe Minute.
-- **„Als Film sichern“** (leiser Knopf am Ende des Rundgangs und des Jahres): Der Rundgang läuft noch einmal, so fein wie der Rechner zeichnen kann, und wird Bild für Bild in eine MP4-Datei geschrieben
+- **„Als Film sichern“** (**seit V25b abgeschaltet**, `kann` in `gg/gg_film.js`; leiser Knopf am Ende des Rundgangs und des Jahres): Der Rundgang läuft noch einmal, so fein wie der Rechner zeichnen kann, und wird Bild für Bild in eine MP4-Datei geschrieben
   (1280 Punkte breit, 30 Bilder je Sekunde, rund 30 MB), mit dem Namen des Gartens am Anfang und den Orten und Uhrzeiten. Zum Verschicken an alle, die keinen Rechner haben, um selbst hindurchzugehen.
   Alles entsteht im eigenen Browser, nichts wird irgendwohin geschickt. Ohne Ton. Kann ein Browser das nicht, fehlt der Knopf.
 - **Hineingehen:** Der Weg hinunter in den Garten dauert 1,65 s statt 0,6 s (gleich danach noch einmal: 0,95 s), führt über die Kronen statt hindurch, die Figur geht die letzten Schritte zu ihrem

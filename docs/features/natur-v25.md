@@ -61,8 +61,10 @@ Auf V25a (6b1bca0a) liegen die neueren Stände aller Themen; dazu `gaeste` ec337
 - **Pflegerechnung:** `beet` im Vertrag eines Geräts heißt in der Rechnung `stauden` (`pf_aufwand.js` übersetzt), damit zählt, was Hühner und Schubkarre in den Beeten abnehmen.
 - **„Was ist neu?“** hat eine eigene Liste „V25b“ mit sechs Karten; wer V25a schon gesehen hat, bekommt nur diese.
 - **Kartenbilder:** alle zusammen 16.265 kB von erlaubten 16.384 kB. Wer noch ein Bild bringt, muss eines verkleinern.
-- **Lauf 51288703097** (b9771116): 54 Themen, 49 ganz grün. Am Programm lagen zwei: Die Schubkarre, die mitkommt, fiel zurück (`roboter` 7d1c65e9), das Teehaus war abends zu dunkel (`drinnen` 5593350e). Der Film des Rundgangs ist im
-  Browser noch nicht bis zur fertigen Datei gelaufen; bleibt er rot, kommt der Knopf heraus (`gg_film.js`, `kann`).
+- **Lauf 51288703097** (b9771116): 54 Themen, 49 ganz grün. Am Programm lagen zwei: Die Schubkarre, die mitkommt, fiel zurück (`roboter` 7d1c65e9), das Teehaus war abends zu dunkel (`drinnen` 5593350e).
+- **Lauf 51295249905** (ea11d095): Beides ist dort im Browser grün, smoke auch. Rot blieb der Film.
+- **„Als Film sichern“ ist abgeschaltet** (`gg/gg_film.js`, `kann`): Zweimal war nach sieben Minuten keine Datei da, bis zum Ende gelaufen ist er in keinem Browser. Der Knopf am Ende des Rundgangs ist damit weg, der Test prüft genau
+  das und nimmt den ganzen Weg wieder auf, sobald `kann` es wieder erlaubt.
 - **Geänderte Grenzen in `natur_fluss:entsteht`:** Hinter dem gehaltenen Bild sind die Häppchen 36 statt 8 ms groß (`erleben`). Der Test verlangt jetzt mindestens vier Schritte und keinen über 90 ms.
-- **Nicht dabei:** `haerte` 533d9fae, 95b17124, c6ca1362 und 28fd0529. Ihr Lauf war beim Einfrieren noch nicht durch. Zurückgenommen mit 2162c9d7 und a8d7afd2; wer sie später will, nimmt diese beiden Commits zurück.
-
+- **Für V26:** `haerte` 28fd0529 („Aufbau zeigen“ zeigt auch die Pflanzen am Baumhaus), zurückgenommen mit 2162c9d7, weil er in keinem Lauf war; wer ihn will, nimmt diesen Commit zurück. „Gute Aufstellung“ in der Werkstatt rechnet
+  nebenher: Wer sofort danach „Rückgängig“ drückt, bekommt einen anderen Plan (`werkstatt`).
