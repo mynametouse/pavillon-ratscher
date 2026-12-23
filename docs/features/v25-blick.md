@@ -51,6 +51,7 @@ Garten daneben schon der neu angelegte aus V25a.
 |---|---|---|---|
 | Blüten geplanter Bäume, Sträucher und Rosen | aus der Nähe kleine, einfarbige Papiersterne, alle gleich gerichtet | gewölbte Blütenblätter mit Mitte, Staubfäden und Verlauf; je Art ihre Form (Büschel, Dolde, Traube, Kätzchen, Glocke), dazu Knospen; jede sieht woandershin | ein Stern aus zehn Dreiecken für alle Arten |
 | Laub geplanter Sträucher und Obstbäume | staubig blaugrün, in allen fertigen Gärten | das Grün aus der Pflanzendatenbank | der Laubstoff nimmt dem Blattbild ein Drittel Sättigung, die Farbrechnung des Planers wusste davon nichts |
+| Geplante Bäume im April und Oktober (Nachtrag) | im April bläulich, im Oktober grün statt ocker | frisches Hellgrün, Ocker | reichte die Helligkeit des Blattbilds nicht, wurde jeder Farbanteil für sich abgeschnitten; jetzt wird die Farbe als Ganzes dunkler |
 | Platz der Blüten | drei von vier unsichtbar in der Krone; im April schwebten sie davor | an den Spitzen der äußeren Zweige, doppelt so viele sind zu sehen | sie saßen auf der Mitte beliebiger Laubkarten; junges Laub wurde kleiner gezeichnet, die Blüten nicht |
 | Äste im April | ragten wie Speere aus der kleinen Krone | die Krone ist nur wenig kleiner | Laub auf 85 % geschrumpft, jetzt 93 % |
 | Pflanztisch am Tor | neongrüner Kasten mit orangen Bechern | alter grüner Lack, Blechplatte, Becken, Tontöpfe, blaue Schüssel | Quader mit einer Farbe |
@@ -118,7 +119,7 @@ Neue Shader-Programme: keines. Zwei sind weggefallen: Die Halmringe teilen sich 
 | 51278346091 | ad5fc10a | Rauchtest grün, bewuchs 27/27, Gärten und Bauten 3/3; „heute“ rot durch einen Schreibfehler im Test selbst |
 | 51285946318 | 8417fcdc, mit V25a bd44c42a | v25_blick 4/4 und 3/3, natur_stimmung 23/23; Unit `natur_ernte_ablauf` rot wie in bd44c42a, in 6b1bca0a behoben und hier eingemischt |
 | 51329820598 (V26) | be20c1f3 | v25_blick:bluete,heute 4/4, gaerten,bauten 3/3, natur_insekten, gartenplaner, natur_stimmung 23/23, alle Einheitentests grün; Zahl der Shader-Programme gleich |
-| 51339435334 (V26) | ded33d01 | natur_stimmung 23/23, Rauchtest, alle Einheitentests grün; v25_blick:tor,bluete @TOR@; natur_bach @BACH@; `garten_heute` rot durch den Test selbst (siehe unten) |
+| 51339435334 (V26) | ded33d01 | natur_stimmung 23/23, Rauchtest, alle Einheitentests grün; v25_blick:tor,bluete 3/3 (13 Ansichten); natur_bach 56/56; `garten_heute` rot durch den Test selbst (siehe unten) |
 
 Nach dem letzten V25-Lauf kamen noch dazu: der Endstand von V25a (6b1bca0a, dort grün) und zwei hellere Farbwerte für die Solarzellen (`gbau/gb_3d.js`), im Browser nicht mehr angesehen.
 
@@ -142,6 +143,9 @@ Nach dem letzten V25-Lauf kamen noch dazu: der Endstand von V25a (6b1bca0a, dort
 
 ## Offen
 
+- **V26, Nachtrag nach ded33d01, im Browser noch nicht gesehen** (nur nachgerechnet; während der Veröffentlichung waren keine Läufe frei): Farbe geplanter Gehölze im April und Oktober, ihr Grün ein Fünftel grauer wie bei
+  den Bäumen im Garten daneben, Blüten im April auf der Höhe des Laubs. Ansehen mit `v25_blick:bluete`.
+- Die Kartenbilder der Gehölze in der Bibliothek zeigen noch das alte Blaugrün. Neu rechnen: Thema `garten_bilder_rechnen:--art+pflanze`.
 - `BUILD.werkstatt` beschreibt weiter die geplante Halle (11,8 × 4,6 m). Platzregeln und Gras richten sich danach.
 - Von hoch oben ist das Luftbild unter den Häusern des Dorfs verwischt (dort standen im Foto die Dächer).
 

@@ -25,6 +25,28 @@ Falko, 23.12.2026, 12:49: „Schön glätten, zusammenführen, Ordnung reinbring
 | `gbau/gb_buendel.js`, `gbau/gb_weg3d.js`, `garden/boden_echt.js`, `garden/boden_rein.js`, `bewuchs/bw_karte.js`, `gg/gg_bachrand.js`, `gbau/gb_haus_bunt.js`, `game/walkable.js` | was nach dem Hinstellen folgt, in kleinen Schritten |
 | `fert/fert_netz.js`, `fert/fert_mod_fraese.js` | Feinheit nach sichtbarer Größe |
 | `boot/laden_bild.js` (neu), `shell/css/laden.css` (neu), `boot/boot.js` | der Ladebildschirm |
+| `core/haeppchen.js` (neu) | `HAEPPCHEN.ms(6)`: wie lange ein Häppchen Arbeit zwischen zwei Bildern dauern darf. Wo ein Bild sehr lange dauert, ein Fünftel davon, höchstens 90 ms |
+
+**V25b neben V26** (Lauf 51340062963, derselbe GitHub-Rechner nacheinander, 1280 × 631, Stufe mittel, in Bewegung, die Zeichenbefehle gehen ins Leere):
+
+| Lage | Aufrufe V25b | V26 | Rechenzeit je Bild (ms) V25b | V26 |
+|---|---|---|---|---|
+| vom Tor zu Fuß | 485 | 423 | 20,2 | 18,7 |
+| zwischen den Häusern | 319 | 304 | 14,1 | 12,3 |
+| Wiese | 377 | 331 | 13,5 | 13,7 |
+| abends | 336 | 320 | 13,5 | 13,3 |
+| Schnee | 328 | 308 | 13,6 | 12,0 |
+| Planer | 509 | **338** | 14,9 | 13,2 |
+| Garten von oben (Plan) | 446 | **265** | 27,3 | 22,6 |
+| Stil-Garten im Planer | 537 | **355** | 16,4 | 13,2 |
+| Stil-Garten zu Fuß | 406 | 397 | 16,4 | 14,9 |
+| fertiger Garten zu Fuß | 398 | 368 | 17,8 | 14,1 |
+| fertiger Garten abends | 403 | 376 | 16,6 | 13,6 |
+
+Der fertige Garten im Planer fehlt in der Tabelle: Der Test maß ihn 8,5 s nach dem Klick, da entstand er in V26 noch (er wartet jetzt, bis er steht). Im node-Nachbau sind es fünf Bilder nach dem Hinstellen 350 Aufrufe (V25b 548).
+Die 136 Shader-Programme sind Zeichen für Zeichen dieselben wie in V25b.
+
+**Ohne Grafikkarte** zeichnet der Prozessor auch die Bilder und lässt dem Faden wenig übrig. Braucht er länger als 10 s für einen Garten oder antwortet er 30 s lang gar nicht, übernimmt die Seite wie in V25b.
 
 **Zwei Fallen, falls jemand am Faden weiterbaut:** Was ein Modul erst auf der Seite anmeldet, kennt der Faden nicht (die Pflanzen am Wegrand meldet `gb_weg3d.js` an; ohne sie blieben die Wege kahl – jetzt steht die Anmeldung auch in
 `lazy/entwurf.js`, und Unbekanntes baut die Seite). Und: Dinge am Bach und lose Dinge (`ding`) baut weiter die Seite, sie brauchen den Bach und das geladene Modell.

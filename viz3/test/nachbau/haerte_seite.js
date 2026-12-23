@@ -129,8 +129,12 @@ window.HAERTE = (() => {
       if (typeof x === 'number' && typeof y === 'number') return x === y || (!!mass && Math.abs(x - y) <= 0.02);
       if (!x || !y || typeof x !== 'object' || typeof y !== 'object') return x === y;
       const K = Object.keys(x),
+        // (wirt: what it knows of its wall – the doors in it to the millimetre)
         m =
-          k !== 'p' && (mass || (Array.isArray(x) && x.length > 9 && x.every(e => Array.isArray(e) && e.length === 2)));
+          k !== 'p' &&
+          (mass ||
+            k === 'wirt' ||
+            (Array.isArray(x) && x.length > 9 && x.every(e => Array.isArray(e) && e.length === 2)));
       return K.length === Object.keys(y).length && K.every(q => q in y && g(x[q], y[q], m, q));
     };
     return g(JSON.parse(a), JSON.parse(b), false, '');
@@ -294,6 +298,11 @@ window.HAERTE = (() => {
       taste('Escape');
       await ruhe(1);
       await lande();
+      // (who builds along oneself goes back first, a second long: gg/gg_selbst.js heim – Esc waits for that)
+      for (let n = 0; n < 60 && window.GGSELBST && GGSELBST.an; n++) {
+        schritt(2);
+        await warte(6);
+      }
       if (HUD.open) {
         // the game's own menu: Esc closes it again
         taste('Escape');
@@ -302,7 +311,10 @@ window.HAERTE = (() => {
       }
     }
     if (fertig()) return true;
-    const steht = [...offen()].filter(k => RUHIG && !RUHIG.has(k) && !NEBENHER.test(k));
+    const steht = [...offen()].filter(k => RUHIG && !RUHIG.has(k) && !NEBENHER.test(k)),
+      noch = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }), // (who takes it?)
+      akt = document.activeElement;
+    (akt && akt !== document.body ? akt : document.body).dispatchEvent(noch);
     fund(
       'bleibt nach Esc offen: ' +
         (steht.join(' ') || (GG.sel ? 'Auswahl' : GG.armiert ? 'in der Hand' : GG.fenster || '?')),
@@ -313,6 +325,10 @@ window.HAERTE = (() => {
         armiert: GG.armiert,
         sel: GG.sel,
         menue: HUD.open,
+        genommen: noch.defaultPrevented,
+        spielfenster: !!(HUD.panelOpen && HUD.panelOpen()),
+        feld: akt ? akt.localName + '#' + akt.id + '.' + String(akt.className).slice(0, 40) : '',
+        koerper: Object.keys(document.body.dataset).join(' '),
         ansicht: GG.ansichtNow(),
         buehne: window.GGSCHAU
           ? [GGSCHAU.S.an, GGSCHAU.S.art, !!(window.GGSELBST && GGSELBST.an), document.body.dataset.ggFlug || '']

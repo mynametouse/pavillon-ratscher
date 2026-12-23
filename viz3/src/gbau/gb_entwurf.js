@@ -1,7 +1,8 @@
 // ===================== v26-fluss: a garden is drawn beside the page (GBENTWURF) =====================
 // A click on a ready-made garden, on a style, on „Noch eine“: the generator (gb_ideen.js) weighs places for one to three seconds. It did that between the
 // pictures, in pieces that held them up – for a second and a half on a slow machine. Now a worker does it (lazy/entwurf.js: the same code, the same garden),
-// and the picture goes on. GBIDEEN.erzeugeLangsam asks here first; where there is no worker (a page that forbids it) it draws on the page as before.
+// and the picture goes on. GBIDEEN.erzeugeLangsam asks here first; where there is no worker (a page that forbids it), or one that is no help, it draws on the page
+// as before.
 //   GBENTWURF.warm()         the shelf with the gardens is open: the worker starts and gets the plants and the plot of now
 //   GBENTWURF.ahne(opt)      the pointer rests on a card: its garden is drawn ahead (given up as soon as another one is asked for)
 //   GBENTWURF.bauten(items, tag)   the things of a garden built there too → hole(i, k): the build of thing i (k 0 for the garden, 1 for the plan) or null: build
@@ -124,6 +125,9 @@ export const GBENTWURF = (() => {
     const v = VOR.get(key);
     VOR.delete(key);
     fragt++;
+    // (it takes one or two seconds. Where the processor draws the pictures as well they leave it nothing – half a minute, seen on a Windows machine without a
+    // graphics card: there the page is quicker by itself, as before)
+    const uhr = setTimeout(() => aus('too slow'), 10000);
     try {
       let r = v && antwort(await v);
       if (!r && W) {
@@ -133,6 +137,7 @@ export const GBENTWURF = (() => {
       }
       return r ? r.idee : undefined;
     } finally {
+      clearTimeout(uhr);
       fragt--;
     }
   }
