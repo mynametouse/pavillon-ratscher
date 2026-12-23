@@ -944,11 +944,10 @@ export const GBHEFT = (() => {
         k: [],
       });
     for (const z of ZL)
-      if (z.dabei)
-        z.genau =
-          (z.genau ? z.genau + ', ' : '') +
-          'dazu ' +
-          [...new Set(z.dabei)].filter((a, i, A) => !A.some(b => b.endsWith(' ' + a))).join(', ');
+      if (z.dabei) {
+        z.dabei = [...new Set(z.dabei)].filter((a, i, A) => !A.some(b => b.endsWith(' ' + a)));
+        z.genau = (z.genau ? z.genau + ', ' : '') + 'dazu ' + z.dabei.join(', ');
+      }
     // a row of the list no piece and no material leads to: the step that speaks of it
     for (const z of [...ZL, ...HOLZ_])
       if (!z.schritte.length && z.k)

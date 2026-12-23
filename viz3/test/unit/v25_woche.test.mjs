@@ -190,6 +190,12 @@ test('shopping: the boards of a table come along, even those that are paid with 
     assert.equal(alles(typ, true).holz.filter(holz).length, n, typ + ', from one’s own saw');
     assert.ok(!alles(typ, true).kaufen.some(holz), typ);
   }
+  // nobody can buy a foundation: its cement and gravel stand on the line, and are carried
+  const D = alles('holzdeck', true),
+    f = D.kaufen.map(R.kaufZeile).filter(t => /fundament/i.test(t));
+  assert.equal(f.length, 1);
+  assert.match(f[0], /\(aus .*Sack Zement.*Kies/);
+  assert.ok(D.fracht.kg > 1500, D.fracht.text);
 });
 
 test('gravel by the ton: ordered two working days ahead, or fetched when it is too late', () => {
