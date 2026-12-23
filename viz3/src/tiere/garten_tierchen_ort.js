@@ -67,11 +67,38 @@ export const GTORT = (() => {
     for (const h of T) {
       if (!h.object.isMesh || !h.face || !fest(h.object)) continue;
       _n.copy(h.face.normal).applyMatrix3(_m.getNormalMatrix(h.object.matrixWorld)).normalize();
-      return { z: h.point.y, n: [_n.x, -_n.z, Math.abs(_n.y)] };
+      const m = Array.isArray(h.object.material) ? h.object.material[0] : h.object.material;
+      return { z: h.point.y, n: [_n.x, -_n.z, Math.abs(_n.y)], nass: /wasser/.test(m.name || '') };
     }
     return null;
   }
   const welt = (q, lx, ly) => [q.x + lx * q.s - ly * q.c, q.y + lx * q.c + ly * q.s];
+  // open water of a pond: no lily pad and no stone over it, a hand's breadth all round (the newt is seen from above). A few rays each time it is
+  // asked, what was found is kept
+  function offen(q, n = 2) {
+    if (!q.root) return [];
+    const L = q.offen || (q.offen = []);
+    for (let k = 0; k < n && L.length < 14 && (q.gesucht = (q.gesucht || 0) + 1) < 60; k++) {
+      const w = Math.random() * 6.2832,
+        r = 0.35 + 0.5 * Math.sqrt(Math.random()),
+        p = welt(q, Math.cos(w) * q.hx * r, Math.sin(w) * q.hy * r),
+        h = oben(q.root, p[0], p[1]);
+      if (!h || !h.nass) continue;
+      if (
+        [
+          [0.09, 0],
+          [-0.09, 0],
+          [0, 0.09],
+          [0, -0.09],
+        ].every(d => {
+          const e = oben(q.root, p[0] + d[0], p[1] + d[1]);
+          return e && e.nass;
+        })
+      )
+        L.push({ x: p[0], y: p[1], z: h.z });
+    }
+    return L;
+  }
   function warte(q) {
     if (!q.root) return null;
     if (!q.warten) q.warten = [];
@@ -222,7 +249,7 @@ export const GTORT = (() => {
       bis: p.bis,
     };
   }
-  Object.assign(S, { boden, gras, oben, warte, stamm, amStamm, welt });
+  Object.assign(S, { boden, gras, oben, offen, warte, stamm, amStamm, welt });
   return S;
 })();
 window.GTORT = GTORT;

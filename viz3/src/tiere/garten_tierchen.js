@@ -1181,7 +1181,8 @@ export const GTIERCHEN = (() => {
         for (let n = 0; n < 14; n++) {
           if (weit(a) > 1.4) {
             const p = platz(a.x, a.y, 0.4, 1.6, false, 0.1, 0.05);
-            if (p) yield* geh(a, p.x, p.y, 0.07, { dreh: 70, schwank: 10 });
+            // (she keeps to the short grass and the paving, where one sees her)
+            if (p && gras(p.x, p.y) < gras(a.x, a.y) + 0.04) yield* geh(a, p.x, p.y, 0.07, { dreh: 70, schwank: 10 });
           }
           yield* warte(a, rnd(2, 7));
         }
@@ -1195,11 +1196,18 @@ export const GTIERCHEN = (() => {
       ruhe: [50, 120],
       seh: 4.5,
       start: a => {
-        const p = wasserrand(1.5, 12, 'teich');
-        if (!p) return false;
-        a.teich = p.q;
-        setz(a, { x: p.wx, y: p.wy, z: p.wz + 0.003 });
-        a.wz = p.wz + 0.003;
+        const T = U.ding.filter(q => q.tags.includes('teich') && weit(q) < 12 && q.root);
+        let b = null;
+        // (on open water, where one sees it from the bank: the nearest places first)
+        for (const q of T)
+          for (const p of GTORT.offen(q, 5)) {
+            const d = weit(p);
+            if (d > 1 && d < 9 && (!b || d < b.d) && sieht(p.x, p.y)) b = { q, p, d };
+          }
+        if (!b) return false;
+        a.teich = b.q;
+        setz(a, { x: b.p.x, y: b.p.y, z: b.p.z + 0.003 });
+        a.wz = b.p.z + 0.003;
         a.platt = 0.3;
         a.hoch = true;
         return true;
@@ -1207,13 +1215,16 @@ export const GTIERCHEN = (() => {
       *tun(a) {
         a.o.schwimm = 1;
         for (let n = 0; n < 16; n++) {
-          const q = a.teich,
-            r = Math.sqrt(Math.random()) * 0.62,
-            w = rnd(0, TAU),
-            p = welt(q, Math.cos(w) * q.hx * r, Math.sin(w) * q.hy * r),
-            d = Math.min(0.9, hyp(p[0] - a.x, p[1] - a.y)),
-            e = azZu(a, p[0], p[1]) * RAD;
-          yield* geh(a, a.x + Math.sin(e) * d, a.y + Math.cos(e) * d, 0.12, { dreh: 110, durch: true, nah: 0.04 });
+          const L = GTORT.offen(a.teich, 2).filter(p => hyp(p.x - a.x, p.y - a.y) > 0.05),
+            p = L.length
+              ? L.reduce((b, q) =>
+                  hyp(q.x - a.x, q.y - a.y) < hyp(b.x - a.x, b.y - a.y) !== Math.random() < 0.3 ? q : b
+                )
+              : a,
+            d = Math.min(0.9, hyp(p.x - a.x, p.y - a.y)),
+            e = azZu(a, p.x, p.y) * RAD;
+          if (d > 0.05)
+            yield* geh(a, a.x + Math.sin(e) * d, a.y + Math.cos(e) * d, 0.12, { dreh: 110, durch: true, nah: 0.04 });
           a.o.schwimm = 0;
           yield* warte(a, rnd(2, 6));
           a.o.schwimm = 1;
