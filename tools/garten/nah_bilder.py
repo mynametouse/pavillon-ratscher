@@ -381,15 +381,15 @@ def kleines():
 
 
 def graeser():
-    # a tuft seen from the side: blades from one foot, each bent its own way, the back ones darker
-    for name, n, seed in (('gras1', 15, 1), ('gras2', 12, 2)):
+    # a tuft seen from the side: many fine blades from a broad foot, nearly upright, tips bending over; the back ones darker (1.5 to 2.7 mm wide)
+    for name, n, seed in (('gras1', 30, 1), ('gras2', 24, 2)):
         h, w = groesse(name); y, x = raster(h, w); C = np.zeros((h, w, 3)); A = np.zeros((h, w)); H = np.zeros((h, w)); q = np.random.default_rng(seed)
         for k in range(n):
-            f = 64 + q.normal(0, 7); nei = q.normal(0, 0.42) + (f - 64) * 0.03; l = q.uniform(52, 122) * (0.72 + 0.28 * k / n); bi = q.uniform(-0.5, 0.9) * np.sign(nei or 1); br = q.uniform(2.0, 3.7)
-            t = clip((h - 1 - y) / l, 0, 1.001); mitte = f + l * (nei * t + 0.42 * bi * t * t); b = br * (1 - t ** 1.7) * st(0, 0.05, t + 0.05) * (1 / np.sqrt(1 + 0.0)); d = (x - mitte) / np.sqrt(1 + (nei + 0.84 * bi * t) ** 2); a = st(b + 0.75, b - 0.65, abs(d)) * (t < 1) * (b > 0.25)
-            g = 0.36 + 0.5 * t + 0.3 * k / n + 0.2 * (d / br) * np.sign(nei or 1); c = ton((30, 48, 16), (134, 164, 70), g); sp = st(0.82, 1.0, t) * q.uniform(0, 0.8); c = c * (1 - sp[..., None]) + np.array([168, 156, 88]) / 255 * sp[..., None]; rippe = st(0.7, 0.1, abs(d)) * 0.16; c = c * (1 + rippe)[..., None]
-            m = a > 0.35; C = np.where(m[..., None], c, C); H = np.where(m, 2.6 * abs(d) / br + 0.5 * k / n, H); A = np.maximum(A, a)
-        A[:, :2] = A[:, -2:] = 0; A[:2] = 0; leg(name, C, A, H, np.full((h, w), 0.6))
+            f = 64 + q.normal(0, 15); nei = q.normal(0, 0.13) + (f - 64) * 0.007; l = q.uniform(58, 124) * (0.74 + 0.26 * k / n); bi = q.uniform(0.0, 0.6) * (1 if q.random() < 0.5 + 0.5 * np.tanh(nei * 6) else -1); br = q.uniform(1.25, 2.3)
+            t = clip((h - 1 - y) / l, 0, 1.001); mitte = f + l * (nei * t + 0.4 * bi * t ** 2.4); b = br * (1 - t ** 2.2) * st(0, 0.05, t + 0.05); d = (x - mitte) / np.sqrt(1 + (nei + 0.96 * bi * t ** 1.4) ** 2); a = st(b + 0.6, b - 0.5, abs(d)) * (t < 1) * (b > 0.2)
+            g = 0.18 + 0.62 * t + 0.32 * k / n + 0.14 * (d / br) + q.uniform(-0.12, 0.12); c = ton((52, 78, 26), (158, 192, 86), g); sp = st(0.8, 1.0, t) * (q.uniform(0.2, 0.9) if q.random() < 0.3 else 0); c = c * (1 - sp[..., None]) + np.array([186, 172, 104]) / 255 * sp[..., None]
+            m = a > 0.35; C = np.where(m[..., None], c, C); H = np.where(m, 0.55 * abs(d) / br + 0.2 * k / n, H); A = np.maximum(A, a)
+        A[:, :2] = A[:, -2:] = 0; A[:2] = 0; leg(name, C, A, H, np.full((h, w), 0.58))
     h, w = groesse('loewe'); y, x = raster(h, w); C = np.zeros((h, w, 3)); A = np.zeros((h, w)); H = np.zeros((h, w))
     for k in range(11):
         b = k * 2.4 + rng.uniform(-0.2, 0.2); l = rng.uniform(20, 29); u = (x - 32) * np.cos(b) + (y - 32) * np.sin(b); v = -(x - 32) * np.sin(b) + (y - 32) * np.cos(b); t = clip(u / l, 0, 1); br = (1.0 + 5.2 * t ** 0.9 * st(1.02, 0.8, t)) * (0.62 + 0.38 * (((t * 5.2) % 1) ** 0.8)); a = st(br + 0.7, br - 0.7, abs(v)) * (u > 0) * (u < l); c = ton((46, 72, 24), (112, 146, 56), 0.5 + 0.25 * v / 5 + 0.25 * st(0.8, 0.2, abs(v))) * (0.72 + 0.28 * k / 10); m = a > 0.4; C = np.where(m[..., None], c, C); A = np.maximum(A, a); H = np.where(m, 1.6 * abs(v) / 4 + 0.3 * k, H)

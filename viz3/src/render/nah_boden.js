@@ -121,10 +121,13 @@ export const NAHBODEN = (() => {
       const fern = 1.15 + 1.9 * rnd() ** 2.1,
         h = rnd.r(0.024, 0.058) * (0.72 + 0.75 * feld(x, y, 1.3, 9)) * (fern > 2.4 ? 1.25 : 1),
         a = rnd() * 2 * PI,
-        nn = [cos(a), sin(a), 0.12];
+        // (some stand, some lean over: from a man's height one sees those from above)
+        kipp = rnd.r(0.06, 0.62),
+        auf = 1 / Math.sqrt(1 + kipp * kipp),
+        nn = [cos(a), sin(a), kipp];
       P.push({
         z: rnd.oft(0.5) ? 'gras1' : 'gras2',
-        p: wo(x, y, h / 2 - 0.004),
+        p: wo(x, y, (h / 2) * auf - 0.004),
         n: nn,
         u: [-sin(a), cos(a), 0],
         w: h * rnd.r(1, 1.35),
@@ -153,7 +156,20 @@ export const NAHBODEN = (() => {
       if (f < 0.56 || !rnd.oft((f - 0.5) * 3.4) || waechst(x, y) < 1) continue;
       const g = rnd.r(0.019, 0.036),
         z = rnd.r(0.018, 0.05);
-      P.push({ z: 'klee', p: wo(x, y, z), n: kippe(0.42), u: dreh(), w: g, h: g, a: 1, t: ton(gruen), r: 3.1, art: 2 });
+      // (its tint measured against the lawn in the test's pictures: without it a third too dark and too blue)
+      const kt = ton(gruen);
+      P.push({
+        z: 'klee',
+        p: wo(x, y, z),
+        n: kippe(0.42),
+        u: dreh(),
+        w: g,
+        h: g,
+        a: 1,
+        t: [kt[0] * 1.3, kt[1] * 1.42, kt[2] * 0.95],
+        r: 3.1,
+        art: 2,
+      });
       if (rnd.oft(0.22))
         D.push({
           perle: 1,
@@ -389,7 +405,7 @@ export const NAHBODEN = (() => {
       p.push([mx + cos(a) * t - sin(a) * q, my + sin(a) * t + cos(a) * q]);
     }
     if (o.klasse && p.some(([x, y]) => !(o.klasse(x, y) & 31))) return null;
-    return { p, n: floor(rnd.r(26, 44)), L };
+    return { p, n: floor(L * rnd.r(34, 52)), L }; // one every two or three centimetres, both ways
   }
   return { zelle, strasse, feld, CELL, BLOCK, FALL, PLATZ };
 })();

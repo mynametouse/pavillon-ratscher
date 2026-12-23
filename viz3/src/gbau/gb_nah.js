@@ -663,7 +663,8 @@ export const GBNAH = (() => {
         if (min(K.D, f.hv * 2) > 0.055 && f.hu > 0.25 && !K.tafel) {
           const N = rnd.oft(0.7) ? (f.hu > 0.8 && rnd.oft(0.5) ? 2 : 1) : 0;
           for (let i = 0; i < N; i++) {
-            const l = min(f.hu * 1.5, rnd.r(0.16, 0.62)),
+            // (a brace is short and thin: a hand's length at most)
+            const l = K.balken ? min(f.hu * 0.6, rnd.r(0.12, 0.28)) : min(f.hu * 1.5, rnd.r(0.16, 0.62)),
               a = rnd.r(-f.hu + l / 2 + 0.03, f.hu - l / 2 - 0.03),
               b = rnd.r(-0.42, 0.42) * f.hv,
               q = add(add(f.c, f.u, a), f.v, b);
@@ -674,8 +675,8 @@ export const GBNAH = (() => {
               n: f.n,
               u: mal(f.u, rnd.oft(0.5) ? 1 : -1),
               w: l,
-              h: min(0.026, f.hv),
-              a: 0.95,
+              h: min(K.balken ? 0.015 : 0.021, f.hv),
+              a: 0.88,
               r: 5,
               l: 1,
             });
@@ -801,7 +802,14 @@ export const GBNAH = (() => {
               const n = mal(K.e[q], s),
                 w = K.e[o],
                 ecke = add(kopfp, n, K.h[q]);
-              // (the beam goes on over the corner; nothing in it)
+              // (the beam goes on over the corner; nothing in it, and no brace that does the same work already: it crosses the corner's diagonal)
+              if (
+                [0.12, 0.17, 0.22, 0.27, 0.32, 0.37, 0.42].some(t => {
+                  const Q = G.in(add(add(ecke, n, t), oben, -t), null);
+                  return Q && /Kopfband|Strebe/.test(Q.bt);
+                })
+              )
+                continue;
               if (
                 !B.drin(add(add(ecke, n, 0.07), oben, 0.01)) ||
                 G.in(add(add(ecke, n, 0.03), oben, -0.03), null) ||
@@ -1038,7 +1046,7 @@ export const GBNAH = (() => {
       }
     }
     // what lies on a level top under the open sky or a roof: dew and drops, a leaf on the table, a snail's trail across a slab, a bird's greeting
-    function liegt(K) {
+    function* liegt(K) {
       const f = K.F.find(q => q.n[2] > 0.97 && !q.stirn) || K.F.find(q => q.n[2] > 0.97);
       if (!f || f.c[2] > 2.6 || f.hu < 0.02 || f.hv < 0.012 || drinnen(add(f.c, Z, 0.05))) return;
       const A = f.hu * f.hv * 4,
@@ -1051,7 +1059,8 @@ export const GBNAH = (() => {
         [2, 38],
         [3, 60],
       ])
-        for (let i = min(70, A * dichte + rnd()) | 0; i > 0; i--) {
+        for (let i = min(700, A * dichte + rnd()) | 0; i > 0; i--) {
+          if (i % 60 === 0) yield aus;
           const g = min(rnd.r(0.018, 0.036), f.hv * 2),
             q = ort(g / 2);
           if (weg(q, Z, K))
@@ -1130,7 +1139,7 @@ export const GBNAH = (() => {
     };
     for (const K of L) {
       if (++k % 10 === 0) yield aus;
-      if (K.a !== 'glas') liegt(K);
+      if (K.a !== 'glas') yield* liegt(K);
       if (K.a === 'glas' || K.a === 'metall') {
         if (K.a === 'glas') dichtung(K);
         continue;
@@ -1174,7 +1183,7 @@ export const GBNAH = (() => {
                 t: null,
                 r: 7,
                 l: 0,
-                uv: [u0, 0.02, u0 + w / 0.62, min(1, (top / 0.22) * 0.98)],
+                uv: [u0, max(0.02, 0.98 - top / 0.24), u0 + w / 0.62, 0.985],
                 kachel: 1,
               });
             }
@@ -1399,7 +1408,7 @@ export const GBNAH = (() => {
       S += hypot(...q) / 2;
       A[t] = S;
     }
-    const m = min(16, 3 + S * 42);
+    const m = min(26, 4 + S * 70);
     for (let i = 0; i < m; i++) {
       const w = rnd() * S;
       let t = 0;

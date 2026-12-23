@@ -298,3 +298,39 @@ test('no heads on the slats of a table: screwed from below; the garden bench has
     oben = B.A.D.filter(d => SCHRAUBE.has(d.z) && d.n[2] > 0.9 && d.p[2] < 0.6);
   assert.ok(oben.length >= 8, 'heads on the seat ' + oben.length);
 });
+
+test('splashes end softly at their top, however high the wall begins; drops lie as thick on a deck as on a bench', () => {
+  let n = 0;
+  for (const [typ, o] of [
+    ['laube', {}],
+    ['pulthaus', { wand: 'stulp' }],
+    ['hochbeet', {}],
+  ])
+    for (const d of bau(typ, o).A.D.filter(q => q.z === 'spritz' && q.l === 0 && !q.t)) {
+      n++;
+      assert.ok(
+        d.uv[3] > 0.97 && d.uv[1] < d.uv[3] - 0.1,
+        `${typ}: the picture's soft end on top ${d.uv.map(v => v.toFixed(2))}`
+      );
+    }
+  assert.ok(n > 10, 'some ' + n);
+  const { B, A } = bau('holzdeck', {}),
+    m2 = B.foot.hx * B.foot.hy * 4,
+    oben = s => A.D.filter(d => d.z === 'tropfen' && d.s === s && d.p[2] > 0.2).length / m2;
+  assert.ok(oben(3) > 35 && oben(2) > 22, `rain ${oben(3).toFixed(0)}, dew ${oben(2).toFixed(0)} a square metre`);
+});
+
+test('no steel bracket in a corner that a brace holds already', () => {
+  for (const typ of ['sitzpavillon', 'pergola']) {
+    const { A, K } = bau(typ, {}),
+      streben = K.filter(k => /Kopfband|Strebe/.test(k.bt)),
+      senk = A.W.filter(w => Math.abs(w.h[0] - 0.00125) < 1e-6 && Math.abs(w.h[2] - 0.045) < 1e-6);
+    for (const w of senk)
+      for (let t = 0.12; t < 0.45; t += 0.05) {
+        // from the corner outwards and down
+        const q = add(add(add(w.c, w.e[2], 0.045), w.e[0], t), w.e[2], -t);
+        assert.ok(!streben.some(k => k.drin(q)), `${typ}: a brace beside the bracket at ${w.c.map(v => v.toFixed(2))}`);
+      }
+  }
+  assert.ok(bau('sitzpavillon', {}).A.W.length >= 12, 'shoes and the brackets outside stay');
+});

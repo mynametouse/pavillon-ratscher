@@ -12,7 +12,7 @@ den Boden wirkt. Nichts davon ist hingewürfelt – jedes Ding sitzt da, wo es h
   je nach Brettbreite einer, zwei oder drei, nie unter einer Leiste oder Verkleidung, die den Kopf verdecken würde. Liegen zwei Hölzer dicht hintereinander,
   gibt es trotzdem nur eine Reihe. Ein Bau hat **eine** Art: außen Edelstahl mit Stern, im Raum gelb verzinkt mit Kreuz, ein alter Bau Nägel, von denen
   einige rosten.
-- **Beschläge:** Pfostenschuh aus Stahl zwischen Fundament und Pfosten mit zwei Schraubbolzen, Winkel unter der Pfette (nur wo kein Kopfband sitzt),
+- **Beschläge:** Pfostenschuh aus Stahl zwischen Fundament und Pfosten mit zwei Schraubbolzen, Winkel unter der Pfette (nur wo kein Kopfband sitzt, mit Test),
   Balkenschuhe, wo ein Balken seitlich an einen anderen stößt, Holznägel in den Zapfen der Kopfbänder, Gummidichtung um jede Scheibe. Türen geplanter Häuser:
   zwei lange Bänder mit Schrauben und Bolzen auf der Seite, zu der sie aufgehen, innen ein Schieberiegel, Halter unter dem Griff; Glastüren drei Rollenbänder.
 - **Holz:** Hirnholz mit Jahrringen und Rissen an jedem sichtbaren Schnittende (jedes ein anderer Ausschnitt), Trockenrisse an dicken Hölzern, gebrochene
@@ -56,7 +56,22 @@ Brettbild stand quer. Sie liegen jetzt waagerecht. Die gestrichene Schalung gepl
 
 ## Kosten
 
-(folgt aus dem Lauf)
+Gemessen im Testlauf 51210061212 (Stand 8cc894a, Stufe „mittel“, 28 Ansichten, jede ohne und mit der Schicht, 1280 × 760, Software-Grafik):
+
+| | ohne | mit | Unterschied |
+|---|---|---|---|
+| Zeichenaufrufe je Bild | 266 bis 571 | gleich viele | −2 bis +3, Mitte 0 (Schwankung des übrigen Gartens) |
+| Dreiecke je Bild | rund 1,2 bis 2,0 Mio. | | +3.858 bis +26.779, Mitte +12.367, höchstens 2,0 % |
+| Shader-Programme | 189 | 189 | **ein** neues insgesamt (Basis 188), beim Laden vorgewärmt |
+| Texturen je Programm | | höchstens 16 | unverändert |
+
+- Von der Bauart her sind es ein bis zwei Aufrufe für die Schicht, dazu je einer für die Beschläge eines nahen Baus und je naher Tür.
+- **Rechnen:** Ein Haus auszurechnen dauert 11 bis 13 ms, verteilt auf 150 bis 200 Schritte; der längste Schritt 0,73 ms, eine Bodenzelle 0,2 ms (Minimum aus neun
+  Läufen in Node, also warm und ohne Störung). Im Browser des Testlaufs, kalt und auf einem langsamen Rechner, war der längste Schritt 11,5 ms; damals waren die
+  Schritte noch gröber.
+- **Nicht gemessen:** Zeit je Bild auf echter Grafik. Der Test misst sie seit 1849bcc an fünf Ansichten ohne und mit Schicht, ein Lauf damit steht noch aus. Der
+  Testlauf mit dem dichten Boden dauerte 1.556 statt 629 s, aber auch das Laden 54 statt 29 s: Der Rechner war langsamer, was die Schicht kostet, sagt das nicht.
+- Weil die Halme viel Fläche überdecken, reichen sie auf „mittel“ nur 74 % so weit wie auf „hoch“.
 
 ## Noch offen
 
@@ -68,10 +83,12 @@ Brettbild stand quer. Sie liegen jetzt waagerecht. Die gestrichene Schalung gepl
 
 ## Tests
 
-- `viz3/test/unit/natur_nah.test.mjs` (13): Schrauben nur, wo Holz auf Holz liegt, und offen an der Luft; eine gerade Reihe über dem Ständer; keine zwei Reihen
+- `viz3/test/unit/natur_nah.test.mjs` (17): Schrauben nur, wo Holz auf Holz liegt, und offen an der Luft; eine gerade Reihe über dem Ständer; keine zwei Reihen
   dicht untereinander, eine Art je Bau; Moos nach der Himmelsrichtung; kein Netz in der Tür; Hirnholz nur, wo man es sieht; gleiche Dinge, gleiche Details; Tau;
-  Bretter der Bilder; Beschläge; Türbänder auf der richtigen Seite; Äste nur in der Innenschalung; Boden nah dicht, fern dünn, nichts auf Kies.
-- `viz3/test/natur_nah.py`: dieselben Ansichten aus 30 cm bis 1 m ohne und mit der Schicht (`viz3/extra/natur-nah/views.json`), Kosten, Texturen je Programm.
+  Bretter der Bilder; Beschläge; Türbänder auf der richtigen Seite; Äste nur in der Innenschalung; Boden nah dicht, fern dünn, nichts auf Kies; Puffer groß genug bei Tau;
+  keine Schrauben auf der Tischplatte; Spritzer laufen oben weich aus; kein Winkel neben einem Kopfband.
+- `viz3/test/natur_nah.py` (`?bauphase=0`): dieselben Ansichten aus 30 cm bis 1 m ohne und mit der Schicht (`viz3/extra/natur-nah/views.json`), Kosten, Zeit je Bild, Texturen
+  je Programm; nichts hängt an der Garage späterer Phasen.
 
 ## Für den Lead
 

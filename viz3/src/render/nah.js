@@ -42,6 +42,7 @@ export const NAH = (() => {
   const U = {
     nah: { value: new THREE.Vector4(1, 0, 0, 0) },
     px: { value: 0.001 },
+    pf: { value: 1 }, // how far the ground's plants and their dew are seen: the dearest part of the layer, so shorter on the laptop's tier
     bild: { value: null },
     neig: { value: null },
   };
@@ -68,18 +69,19 @@ export const NAH = (() => {
     m.onBeforeCompile = sh => {
       sh.uniforms.uNah = U.nah;
       sh.uniforms.uNahPx = U.px;
+      sh.uniforms.uNahPf = U.pf;
       sh.uniforms.tNah = U.bild;
       sh.uniforms.tNahN = U.neig;
       sh.vertexShader =
         `attribute vec4 nA, nB, nC, nU, nT;
-uniform vec4 uNah; uniform float uNahPx;
+uniform vec4 uNah; uniform float uNahPx, uNahPf;
 varying vec2 vNu; varying vec4 vNt, vNm; varying vec3 vNx, vNy;
 ` +
         sh.vertexShader
           .replace(
             '#include <beginnormal_vertex>',
             `float nCode = floor( nA.w + 0.5 ), nSw = floor( nCode * 0.1 ), nArt = nCode - nSw * 10.0;
-	float nDi = distance( cameraPosition, nA.xyz ), nRa = nC.w * uNah.x, nV = nB.w * ( 1.0 - smoothstep( nRa * 0.6, nRa, nDi ) );
+	float nDi = distance( cameraPosition, nA.xyz ), nRa = nC.w * ( nArt > 1.5 ? uNahPf : uNah.x ), nV = nB.w * ( 1.0 - smoothstep( nRa * 0.6, nRa, nDi ) );
 	if ( nSw > 1.5 ) nV *= nSw < 2.5 ? uNah.y : ( nSw < 3.5 ? uNah.z : uNah.w );
 	vec3 objectNormal, nPo, nTx = nB.xyz, nTy = nC.xyz;
 	if ( nArt < 0.5 ) {
@@ -619,8 +621,7 @@ varying vec2 vNu; varying vec4 vNt, vNm; varying vec3 vNx, vNy;
     AM.letzt = jetzt;
     const t = jetzt / 1000;
     for (let k = 0; k < AM.n; k++) ameise(R, k, t, MESH.D, (AM.i0 + k) * ST);
-    MESH.B.clearUpdateRanges();
-    MESH.B.addUpdateRange(0, (AM.i0 + AM.n) * ST);
+    if (MESH.B.updateRanges.length < 4) MESH.B.addUpdateRange(AM.i0 * ST, AM.n * ST);
     MESH.B.needsUpdate = true;
     markDirty(false, true);
   }
@@ -631,7 +632,8 @@ varying vec2 vNu; varying vec4 vNt, vNm; varying vec3 vNx, vNy;
       x = cam.position.x,
       y = cam.position.y,
       z = cam.position.z,
-      k = bereich();
+      k = bereich(),
+      kp = pflanzenweit();
     // what a switch keeps dark now (no dew at noon) is not even copied
     const aus = [0, 0, S.tau, S.nass, S.morgen].map((v, i) => i > 1 && v <= 0);
     const lege = (T, A, i, e, o) => {
@@ -643,7 +645,7 @@ varying vec2 vNu; varying vec4 vNt, vNm; varying vec3 vNx, vNy;
         const dx = A[i] - x,
           dy = A[i + 1] - y,
           dz = A[i + 2] - z,
-          r = A[i + 11] * k + 0.75;
+          r = A[i + 11] * (c % 10 > 1 ? kp : k) + 0.75;
         if (dx * dx + dy * dy + dz * dz > r * r) continue;
         for (let j = 0; j < ST; j++) D[o + j] = A[i + j];
         o += ST;
@@ -687,7 +689,8 @@ varying vec2 vNu; varying vec4 vNt, vNm; varying vec3 vNx, vNy;
     for (const q of Q.values()) for (const b of q.B || []) b.visible = false;
     markDirty();
   };
-  const bereich = () => (RENDER.tier === 'schnell' ? 0.55 : RENDER.tier === 'mittel' ? 0.92 : 1);
+  const bereich = () => (RENDER.tier === 'schnell' ? 0.55 : RENDER.tier === 'mittel' ? 0.92 : 1),
+    pflanzenweit = () => (RENDER.tier === 'hoch' ? 1 : 0.74);
   // ---------------- the morning: dew, drops after a shower, the snail's trail (render/nah_rein.js) ----------------
   let PROBE = null;
   function wetterJetzt() {
@@ -738,6 +741,7 @@ varying vec2 vNu; varying vec4 vNt, vNm; varying vec3 vNx, vNy;
     const jetzt = performance.now(),
       weit = letzt.distanceToSquared(cam.position) > 0.36;
     U.nah.value.x = bereich();
+    U.pf.value = pflanzenweit();
     U.px.value = Math.tan((cam.fov * Math.PI) / 360) / Math.max(1, R.domElement.height);
     if (weit || jetzt - t0 > 400) {
       t0 = jetzt;
@@ -758,6 +762,7 @@ varying vec2 vNu; varying vec4 vNt, vNm; varying vec3 vNx, vNy;
     wetterJetzt();
     for (let i = 0; i < 2000 && [...Q.values()].some(q => q.job); i++) arbeite(50);
     U.nah.value.x = bereich();
+    U.pf.value = pflanzenweit();
     U.px.value = Math.tan((cam.fov * Math.PI) / 360) / Math.max(1, R.domElement.height);
     fuelle();
     return S;
