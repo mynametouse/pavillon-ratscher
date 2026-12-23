@@ -4,8 +4,8 @@
 // hangs on a hook under the eaves, everywhere else a post of its own stands in the grass; between them it sags as a cord with weight does.
 //   GBKETTE.ARTEN                 the kinds: { id: { name, text, licht, eur (per metre) … } }
 //   GBKETTE.stuetzen(P, U, o)     P: its points in site metres; U: { baeume: [[x, y, r, h] …], waende: [{ a, b, n, z }], posten: [[x, y, z, r] …] (posts
-//                                 of other strings) }; o: { h } → what carries it: [{ art: 'pfosten' | 'baum' | 'wand' | 'mast' (one of those posts), x, y, z, … }]
-//   GBKETTE.bogen(a, b, art)      the cord between two of them: t (0 … 1) → [x, y, z]
+//                                 of other strings), frei(x, y): may a post stand there }; o: { h } → what carries it: [{ art: 'pfosten' | 'baum' | 'wand' | 'mast' (one of those posts), x, y, z, … }]
+//   GBKETTE.bogen(a, b, durch, unten)   the cord between two of them: t (0 … 1) → [x, y, z]; not lower than unten
 //   GBKETTE.typen, .klein         for gb_mehr_aussen.js
 export const GBKETTE = (() => {
   const ARTEN = {
@@ -72,10 +72,10 @@ export const GBKETTE = (() => {
   const NAH_BAUM = 1.4,
     NAH_WAND = 1.3,
     NAH_POST = 0.65,
-    WEIT = 7.2; // a cord longer than this gets a post in between
+    WEIT = 9.4; // a cord longer than this gets a post in between
   const ENG = 2.6; // posts of its own stand no closer than this, however many points a drawn line has
   function stuetzen(P, U = {}, o = {}) {
-    const h = o.h || 2.4;
+    const h = o.h || 2.7;
     const halt = p => {
       let best = null;
       for (const t of U.baeume || []) {
@@ -128,20 +128,40 @@ export const GBKETTE = (() => {
     for (const s of Q) {
       const v = out[out.length - 1];
       if (v) {
-        const n = Math.ceil(Math.hypot(s.x - v.x, s.y - v.y) / WEIT);
-        for (let k = 1; k < n; k++)
-          out.push({ art: 'pfosten', x: v.x + ((s.x - v.x) * k) / n, y: v.y + ((s.y - v.y) * k) / n, z: h });
+        const l = Math.hypot(s.x - v.x, s.y - v.y),
+          n = Math.ceil(l / WEIT);
+        for (let k = 1; k < n; k++) {
+          // … not in the middle of a table: the next free spot along the line
+          let t = k / n;
+          for (let i = 0; U.frei && i < 17; i++) {
+            const q = k / n + ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.25) / l;
+            if (q > 0.12 && q < 0.88 && U.frei(v.x + (s.x - v.x) * q, v.y + (s.y - v.y) * q)) {
+              t = q;
+              break;
+            }
+          }
+          out.push({ art: 'pfosten', x: v.x + (s.x - v.x) * t, y: v.y + (s.y - v.y) * t, z: h });
+        }
       }
       out.push(s);
     }
     return out;
   }
-  // a cord with weight: how far it hangs under the straight line grows with the span; the lowest point leans to the lower end
-  function bogen(a, b, durch = 0.07) {
+  // a cord with weight: how far it hangs under the straight line grows with the span; the lowest point leans to the lower end. unten: it is drawn as tight
+  // as it takes to stay above this height, so that one walks under it
+  function bogen(a, b, durch = 0.07, unten = null) {
     const l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]),
-      tief = 0.1 + l * durch + l * l * 0.004,
       wo = Math.max(0.3, Math.min(0.7, 0.5 + ((a[2] - b[2]) / Math.max(1, l)) * 0.6)),
       k = Math.log(0.5) / Math.log(wo);
+    let tief = 0.1 + l * durch + l * l * 0.004;
+    if (unten !== null) {
+      let eng = 9;
+      for (let i = 2; i <= 18; i++) {
+        const s = Math.pow(i / 20, k);
+        eng = Math.min(eng, (a[2] + ((b[2] - a[2]) * i) / 20 - unten) / (4 * s * (1 - s)));
+      }
+      tief = Math.min(tief, Math.max(0.1 + l * 0.022, eng));
+    }
     return t => {
       const s = Math.pow(Math.max(0, t), k);
       return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t - tief * 4 * s * (1 - s)];
@@ -160,15 +180,15 @@ export const GBKETTE = (() => {
       luft: true, // it hangs over paths, beds and houses: no rule about what stands where concerns it (gb_regeln.js)
       text: 'Von Punkt zu Punkt gespannt: an Bäumen, unter der Traufe oder an eigenen Pfosten.',
       def: Object.assign(
-        H({ w: 6, d: 0.6, h: 2.4, dach: 'pergola', neig: 0, ueb: 0, farbe: 'natur', innen: ID, regen: false }),
+        H({ w: 6, d: 0.6, h: 2.7, dach: 'pergola', neig: 0, ueb: 0, farbe: 'natur', innen: ID, regen: false }),
         {
           kette: 'birnen',
         }
       ),
       gr: [
-        ['kurz', 4, 0.4, 2.4],
-        ['mittel', 6, 0.6, 2.4],
-        ['lang', 12, 1.2, 2.4],
+        ['kurz', 4, 0.4, 2.7],
+        ['mittel', 6, 0.6, 2.7],
+        ['lang', 12, 1.2, 2.7],
       ],
       lim: { w: [0.5, 80], d: [0.1, 80], h: [1.8, 3.2] },
       breit: [0.2, 0.2, 0.2],
@@ -217,7 +237,7 @@ export const GBKETTE = (() => {
     if (A.stueck) K.fl('Garten', 'Seil und Licht: ' + A.name, A.stueck, 'Stück');
     else {
       K.fl('Garten', 'Seil und Licht: ' + A.name, Math.round(l * 1.08 * 10) / 10, 'm');
-      K.fl('Garten', 'Pfosten für die Lichterkette', Math.max(2, Math.ceil(l / 5) + 1), 'Stück');
+      K.fl('Garten', 'Pfosten für die Lichterkette', Math.max(2, Math.ceil(l / 8) + 1), 'Stück');
     }
     B.top = o.h;
     B.bare = false;
