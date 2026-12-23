@@ -870,6 +870,7 @@ export const GG = (() => {
       h += `<div class="gg-akt">${window.GGGARTENPLAN ? `<button type="button" class="gg-btn pri" data-akt="gartenplan"${S.n || np ? '' : ' disabled'} title="Plan, Bilder, Listen, Kosten und Hinweise – zum Drucken oder als PDF">Gartenplan drucken</button>` : ''}<button type="button" class="gg-btn" data-akt="massplan"${S.n ? '' : ' disabled'} title="Der Plan mit Maßen, Abständen zur Grenze und einer Tabelle – zum Drucken oder als PDF">Maßplan</button><button type="button" class="gg-btn" data-akt="holz"${S.n ? '' : ' disabled'}>Holz- und Materialliste</button><button type="button" class="gg-btn" data-akt="pflanz"${np ? '' : ' disabled'}>Pflanzliste</button><button type="button" class="gg-btn" data-akt="kauf"${np ? '' : ' disabled'}>Einkaufsliste Baumschule</button>${window.GGJAHRE ? `<button type="button" class="gg-btn" data-akt="jahre"${S.n || np ? '' : ' disabled'} title="Wie viel Pflege, was geerntet wird, was wann blüht – über zehn Jahre">Pflege, Ernte und Blüte</button>` : ''}</div>`; // (natur-jahre: the last button)
       // qwen/gartenkalender: what to do in the chosen month – computed from the plant data of the plan
       if (np) h += kalender();
+      if (window.GGBUDGET) h += safe(() => window.GGBUDGET.gartenHtml(), ''); // natur-budget: how far the money goes
       if (its.length) {
         h += '<h4>Im Plan</h4><ul class="gg-imp">';
         for (const it of its) {

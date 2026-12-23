@@ -5,7 +5,7 @@
 //
 // What it does:
 //  - At every start a screen of tiles (already while the model loads – a choice made early starts once it stands): three large ones (Offene
-//    Welt, Grenzland, Garten & Pavillon planen) and four more (Zombie-Nacht, Ratscher von oben, Zukünfte erproben, Werkstatt Klingenholz);
+//    Welt, Grenzland, Garten planen) and four more (Zombie-Nacht, Ratscher von oben, Zukünfte erproben, Werkstatt Klingenholz);
 //    „Weiter“ at the top starts the mode used last. Saved: pav-modus-v1 { last, n }.
 //  - The modes are the features' own start situations (KERN.scenario) – nothing of them is rebuilt here. Changing the mode ends the one
 //    that runs (its own stop/exit) and starts the new one; a mode a feature resumes after a reload (Grenzland, Zombie-Nacht) counts as the
@@ -56,14 +56,16 @@ export const MODUS = (() => {
     },
     {
       id: 'garten',
-      name: 'Garten & Pavillon planen',
-      text: 'Den Garten von heute umbauen: Lauben, Sauna, Beete, Teich und Bäume setzen, den Pavillon wachsen lassen – mit Berater, Holzliste und Kosten.',
+      // (Falko, 23.12.2026: der große Pavillon „existiert noch nicht und soll in der Standardvariante auch nicht angezeigt werden, sondern nur optional
+      // hinzugefügt werden können … grundsätzlich wollen wir vom jetzigen Heute-Stand ausgehen, wo die Garage noch da steht“)
+      name: 'Garten planen',
+      text: 'Den Garten von heute umgestalten: runde Wege, Beete, Wiesen, Lauben, Sauna, Teich und Bäume – mit Berater, Plan und Kosten.',
       big: true,
       run: () => {
         W.GBAU.setKat('pavillon'); // first the tab, then the mode: it begins in 3D at the pavilion, not in the plan view
         // it begins with today's garden, the old garage on its slab, as the open world does (Falko, 22.12.2026: the pavilion „ist nur eine
         // Zukunftsvision und soll in der Standardvariante bei Start nicht stehen, sondern die Garage“); the pavilion grows in the library
-        // under „Bestand“
+        // under „Ideen“
         W.GBAU.enter();
       },
       on: () => !!(W.GBAU && W.GBAU.on),
@@ -84,7 +86,7 @@ export const MODUS = (() => {
     {
       id: 'strategie',
       name: 'Ratscher von oben',
-      text: 'Von oben planen und lenken: den Pavillon bauen lassen, Garten und Dorf entwickeln.',
+      text: 'Von oben planen und lenken: Garten, Wald und Dorf entwickeln, Bauprojekte führen.',
       scen: 'strategie',
       on: () => !!(W.STRAT && W.STRAT.on),
       stop: () => W.STRAT && W.STRAT.stop && W.STRAT.stop(),

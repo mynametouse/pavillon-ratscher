@@ -103,9 +103,12 @@ test('the factor on a tree’s leaves: a green picture takes the season’s colo
   // a green picture in October: the lime's clear yellow – several times the red of the green leaf, red over green
   const O = faktor(zustand(D(10, 12), DORF.oakA), null).f;
   assert.ok(O[0] > 3.5 && O[0] > 2.4 * O[1] && O[2] < 0.7, String(O));
-  // the garden's own oaks: copper too since garten-jahr (V21a's common gold turned the green oak picture olive); the other kinds keep it
+  // the garden's own oaks: copper too since garten-jahr (V21a's common gold turned the green oak picture olive); the aspen keeps it
   assert.deepEqual(zustand(LAUBREIN.TAGE.FALL0 + ARTEN.oakA.herbst, ARTEN.oakA).farbe, [3.6, 1.3, 0.4]);
-  assert.deepEqual(zustand(LAUBREIN.TAGE.FALL0 + ARTEN.bushA.herbst, ARTEN.bushA).farbe, [1.95, 1.2, 0.36]);
+  assert.deepEqual(zustand(LAUBREIN.TAGE.FALL0 + ARTEN.aspen.herbst, ARTEN.aspen).farbe, [1.95, 1.2, 0.36]);
+  // (natur-baeume: the hedge wears green pictures of its own since 23.12.2026 – the hazel turns a clear yellow like the lime)
+  const H1 = zustand(LAUBREIN.TAGE.FALL0 + ARTEN.bushA.herbst, ARTEN.bushA).farbe;
+  assert.ok(H1[0] > 3.5 && H1[0] > 2.4 * H1[1] && H1[2] < 0.7, String(H1));
 });
 
 test('a bare crown from far: a thin veil of twigs, grey-brown whatever the leaf picture’s colour', () => {

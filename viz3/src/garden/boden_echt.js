@@ -72,7 +72,7 @@ export const BODENECHT = (() => {
             P.forEach(
               (p, i) => (angelegt += Math.hypot(p[0] - P[(i + 1) % P.length][0], p[1] - P[(i + 1) % P.length][1]) / 2)
             );
-      } else if (q.hx * q.hy > 0.2) H.push({ ...q, blank: true });
+      } else if (q.hx * q.hy > 0.2 && !q.frisch) H.push({ ...q, blank: true }); // natur-aussen: frisch – put on the lawn a moment ago
     }
     return { H, T, angelegt };
   }

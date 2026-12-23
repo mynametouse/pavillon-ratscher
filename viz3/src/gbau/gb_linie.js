@@ -42,7 +42,9 @@ export const GBLINIE = (() => {
     let zuletzt = 0;
     function at(s) {
       const v = clamp(s, 0, G);
-      let i = S[zuletzt] <= v ? zuletzt : 0;
+      // (from where it was asked last: the next place is mostly close by, before or behind)
+      let i = zuletzt;
+      while (i > 0 && S[i] > v) i--;
       while (i < n - 2 && S[i + 1] < v) i++;
       zuletzt = i;
       const d = S[i + 1] - S[i] || 1,
@@ -87,7 +89,20 @@ export const GBLINIE = (() => {
         });
         return S[b];
       });
-    return { L, S, G, at, kr, ecken };
+    // how far along the line the place next to (x, y) is
+    const nah = (x, y) => {
+      let b = 0,
+        bd = 1e9;
+      L.forEach((q, i) => {
+        const d = Math.hypot(q[0] - x, q[1] - y);
+        if (d < bd) {
+          bd = d;
+          b = i;
+        }
+      });
+      return S[b];
+    };
+    return { L, S, G, at, kr, ecken, nah };
   }
   // the posts: no field longer than `feld`, none turning by more than `winkel` (radians) or leaving the line by more than `stich`; the fields
   // of a stretch grow shorter smoothly where it bends. A post at both ends, at every sharp corner, one at each side of the gate.
@@ -688,7 +703,8 @@ export const GBLINIE = (() => {
             );
             mR += F.L;
           }
-          n += reihe(F, 0.118, 0.05, (q, k) => {
+          // a pale of nine centimetres, a gap of nearly six
+          n += reihe(F, 0.144, 0.05, (q, k) => {
             const b = 0.086 + 0.012 * pm(k, 42),
               H = h + welle(q.s, 6) + 0.014 * pm(k, 44),
               r = b / 2,
@@ -730,10 +746,11 @@ export const GBLINIE = (() => {
       flecht: true,
       bau(K, X) {
         const { W, P, h, lang } = X,
+          hasel = X.o.zaun === 'haselzaun',
           gefl = X.N('ln_holz', 3),
           pf = X.N('ln_rinde', 1),
           n = P.length,
-          r0 = P.map(p => (p.art === 'tor' ? 0.032 : 0.015 + 0.006 * rnd(p.s, 2)));
+          r0 = P.map(p => (p.art === 'tor' ? 0.034 : (hasel ? 0.02 : 0.015) + 0.006 * rnd(p.s, 2)));
         P.forEach((p, i) =>
           rundpfosten(pf, p, h + 0.05 + 0.09 * rnd(p.s * 5, 1) + (p.art === 'tor' ? 0.1 : 0), r0[i], 500 + p.s * 11, {
             n: 7,
@@ -746,15 +763,23 @@ export const GBLINIE = (() => {
           })
         );
         // rows of rods as long as they grow, thick at the butt, thin at the tip, turn and turn about; a long high fence of thicker rods
-        const dick = clamp(Math.sqrt((lang * h) / 6), 1, 1.75),
-          eck = lang * h > 5 ? 3 : 4, // … and of simpler ones
-          RT = [
-            [1.35, 1.12, 0.72],
-            [1.7, 1.42, 0.85],
-            [1.02, 0.72, 0.5],
-            [1.25, 0.86, 0.55],
-            [1.5, 1.36, 0.78],
-          ];
+        const dick = hasel ? clamp(Math.sqrt((lang * h) / 9), 1.42, 2.1) : clamp(Math.sqrt((lang * h) / 6), 1, 1.75),
+          eck = lang * h > (hasel ? 12 : 5) ? 3 : 4, // … and of simpler ones
+          RT = hasel
+            ? [
+                [1.12, 0.98, 0.84],
+                [0.92, 0.74, 0.6],
+                [1.36, 1.24, 1.06],
+                [0.76, 0.6, 0.5],
+                [1.55, 1.36, 1.02],
+              ]
+            : [
+                [1.35, 1.12, 0.72],
+                [1.7, 1.42, 0.85],
+                [1.02, 0.72, 0.5],
+                [1.25, 0.86, 0.55],
+                [1.5, 1.36, 0.78],
+              ];
         let z = 0.035,
           rr = 0,
           stk = 0;
@@ -822,9 +847,22 @@ export const GBLINIE = (() => {
           rr++;
         }
         K.phase(1);
-        K.fl('Garten', 'Haselpfähle Ø 4 cm, gespitzt', n, 'Stück');
+        K.fl('Garten', hasel ? 'Haselpfähle Ø 5 cm, gespitzt' : 'Haselpfähle Ø 4 cm, gespitzt', n, 'Stück');
         K.phase(3);
-        K.fl('Garten', 'Weidenruten 2 m, frisch (Bund zu 50 Stück)', Math.max(1, Math.ceil((stk * 1.15) / 50)), 'Bund');
+        if (hasel)
+          K.fl(
+            'Garten',
+            'Haselruten 2 bis 3 m, fingerdick (Bund zu 25 Stück)',
+            Math.max(1, Math.ceil((stk * 1.15) / 25)),
+            'Bund'
+          );
+        else
+          K.fl(
+            'Garten',
+            'Weidenruten 2 m, frisch (Bund zu 50 Stück)',
+            Math.max(1, Math.ceil((stk * 1.15) / 50)),
+            'Bund'
+          );
         return { ruten: stk };
       },
     },
@@ -935,11 +973,19 @@ export const GBLINIE = (() => {
         TAU,
       }),
       alle = Object.assign({}, ZAEUNE, Z2);
+    alle.haselzaun = Object.assign({}, ZAEUNE.weidenzaun, {
+      name: 'Flechtzaun aus Hasel',
+      text: 'Fingerdicke Haselruten, grob geflochten: kräftig und haltbar, wie um alte Kräutergärten.',
+      hm: [0.3, 1.05, 1.6],
+      feld: 0.52,
+      std: 2.1,
+    });
     for (const id of Object.keys(ZAEUNE)) delete ZAEUNE[id];
     for (const id of [
       'kastanie',
       'zaun',
       'weidenzaun',
+      'haselzaun',
       'spaltzaun',
       'astzaun',
       'lattenzaun',
@@ -971,7 +1017,7 @@ export const GBLINIE = (() => {
             'Riegel in den stehenden Pfosten stecken, den nächsten Pfosten darüberschieben, einstampfen – Feld für Feld. Die Enden liegen im Schlitz nebeneinander, das gibt in der Kurve das nötige Spiel.',
             '',
           ],
-        }[id] || [
+        }[id === 'haselzaun' ? 'weidenzaun' : id] || [
           `Die Linie mit Schnur oder Gartenschlauch auslegen und ${n} Pfosten setzen: höchstens alle ${String(Z.feld).replace('.', ',')} m, in der Kurve enger, damit jedes Feld gerade bleibt und der Zaun trotzdem schwingt.${tor}`,
           id === 'maschendraht'
             ? 'Drei Spanndrähte von Pfosten zu Pfosten ziehen und an Enden, Ecken und starken Knicken eine Strebe setzen: in der Kurve zieht der Draht nach innen.'
@@ -987,8 +1033,8 @@ export const GBLINIE = (() => {
         N = {
           1: [
             'pfosten',
-            id === 'kastanie' || id === 'weidenzaun' ? 'Pfähle' : 'Pfosten',
-            id === 'kastanie' || id === 'weidenzaun' ? 'Pfähle rammen' : 'Pfosten setzen',
+            id === 'kastanie' || id === 'weidenzaun' || id === 'haselzaun' ? 'Pfähle' : 'Pfosten',
+            id === 'kastanie' || id === 'weidenzaun' || id === 'haselzaun' ? 'Pfähle rammen' : 'Pfosten setzen',
           ],
           2: [
             'riegel',
@@ -997,14 +1043,14 @@ export const GBLINIE = (() => {
           ],
           3: [
             'latten',
-            id === 'weidenzaun' || id === 'maschendraht'
+            id === 'weidenzaun' || id === 'haselzaun' || id === 'maschendraht'
               ? 'Geflecht'
               : id === 'astzaun'
                 ? 'Äste'
                 : id === 'kastanie' || id === 'zaun'
                   ? 'Staketen'
                   : 'Latten',
-            id === 'weidenzaun' ? 'Ruten flechten' : 'Feld für Feld füllen',
+            id === 'weidenzaun' || id === 'haselzaun' ? 'Ruten flechten' : 'Feld für Feld füllen',
           ],
         };
       // (without rails or pales of its own the gate comes with the last step)
@@ -1114,7 +1160,15 @@ export const GBLINIE = (() => {
     // what stops the walker: field by field, the gate's leaf is a door
     for (const F of Z.flecht ? grob(FE) : FE)
       if (!F.tor)
-        K.C.push([-F.L / 2, F.L / 2, -0.09, 0.09, 0, o.h, { x: (F.a.x + F.b.x) / 2, y: (F.a.y + F.b.y) / 2, w: F.w }]);
+        K.C.push([
+          -F.L / 2,
+          F.L / 2,
+          -0.09,
+          0.09,
+          0,
+          o.h,
+          { x: (F.a.x + F.b.x) / 2, y: (F.a.y + F.b.y) / 2, w: F.w, b: true },
+        ]);
     // its soft shade on the ground (gb_echt_rein.js): along the pales, darker round the posts
     const S = [];
     for (const F of X.FE)
@@ -1158,7 +1212,7 @@ export const GBLINIE = (() => {
       u = v => (seite > 0 ? v : w - v),
       zu = 0.17,
       zo = h - 0.22;
-    if (art === 'weidenzaun') {
+    if (art === 'weidenzaun' || art === 'haselzaun') {
       // a frame of poles, rods woven round three uprights
       const st = [0.02, w * 0.34, w * 0.67, w - 0.02],
         rinde = N('ln_rinde');
@@ -1199,6 +1253,96 @@ export const GBLINIE = (() => {
         });
         z += ra * 1.75;
       }
+    } else if (art === 'maschendraht') {
+      // a frame of the fence's own steel tube, its wire, a cross-bar
+      const st = N('zaunpf'),
+        ma = N('maschen'),
+        rohr_ = (P, r = 0.014) =>
+          rohr(
+            st,
+            P.map(([v, z]) => [at(v).x, 0, z]),
+            r,
+            { n: 7 }
+          );
+      rohr_([
+        [0.014, 0.03],
+        [0.014, h - 0.02],
+        [w - 0.014, h - 0.02],
+        [w - 0.014, 0.03],
+        [0.014, 0.03],
+      ]);
+      rohr_(
+        [
+          [0.014, h * 0.52],
+          [w - 0.014, h * 0.52],
+        ],
+        0.009
+      );
+      const E = [
+        [0.02, 0.035],
+        [w - 0.02, 0.035],
+        [w - 0.02, h - 0.03],
+        [0.02, h - 0.03],
+      ].map(([v, z]) => [
+        [at(v).x, at(v).ny * 0.006, z],
+        [0, at(v).ny, 0],
+        [v, z],
+        [1, 1, 1],
+      ]);
+      for (const i of [1, 0, 3, 1, 3, 2]) ecke(ma, ...E[i]);
+      // the handle
+      rohr_(
+        [
+          [w - 0.05, h * 0.56],
+          [w - 0.13, h * 0.565],
+        ],
+        0.008
+      );
+    } else if (art === 'koppelzaun') {
+      // a field gate: round rails between two uprights, a brace that carries the latch's side
+      const st = (P, r, k) =>
+          rohr(
+            holz,
+            P.map(([v, y, z]) => [at(v).x, at(v).ny * y, z]),
+            r,
+            {
+              n: 8,
+              k,
+              kr: 0.03,
+              dreh: rnd(k, 7) * TAU,
+              u: rnd(k, 8),
+              v: rnd(k, 9),
+              ton: ton(k, alter),
+              stirn: mal(ton(k, 'neu'), 0.8),
+            }
+          ),
+        m = h > 1 ? 4 : 3;
+      for (const [v, k] of [
+        [0.032, 61],
+        [w - 0.032, 62],
+      ])
+        rundpfosten(holz, at(v), h + 0.02, 0.031, k, { alter, schief: 0, schraeg: 0.3, n: 9 });
+      for (let j = 0; j < m; j++) {
+        const k = 63 + j,
+          z = mix(0.16, h - 0.1, j / (m - 1));
+        st(
+          [
+            [0, 0.036, z + 0.006 * pm(k, 1)],
+            [w / 2, 0.036, z + 0.008 * pm(k, 2)],
+            [w, 0.036, z + 0.006 * pm(k, 3)],
+          ],
+          [0.026, 0.0245, 0.023],
+          k
+        );
+      }
+      st(
+        [
+          [0.05, -0.03, 0.14],
+          [w - 0.06, -0.03, h - 0.1],
+        ],
+        0.02,
+        69
+      );
     } else {
       // two rails, the brace from the lower hinge up to the latch, upright pieces on the fair side
       const rh = art === 'spaltzaun' ? 0.08 : 0.065;
@@ -1239,8 +1383,77 @@ export const GBLINIE = (() => {
             }
           );
         }
+      } else if (art === 'jaegerzaun') {
+        // the lattice goes on over the gate, cut at its edges
+        for (const v of [0.02, w - 0.02]) band(v, 0.03, v, h - 0.05, 0.034, 0.045, 88 + v);
+        const dx = (h - 0.04) / Math.tan((60 * Math.PI) / 180),
+          m = Math.ceil((w + dx) / 0.135);
+        for (const s of [1, -1])
+          for (let j = 0; j < m; j++) {
+            const k = 940 + j * 2 + (s > 0 ? 0 : 1),
+              u0 = -dx + j * 0.135 + 0.01 * pm(k, 1),
+              U = s > 0 ? [u0, u0 + dx] : [u0 + dx, u0],
+              T = U.map(v => [clamp(v, 0, w), 0]).map(([v]) => (v - U[0]) / (U[1] - U[0]));
+            if (T[1] - T[0] < 0.1) continue;
+            const pt = t => {
+              const q = at(U[0] + (U[1] - U[0]) * t);
+              return [q.x, q.ny * (s > 0 ? 0.027 : 0.046), 0.02 + (h - 0.04) * t];
+            };
+            riegel(holz, pt(T[0]), pt(T[1]), k, {
+              b: 0.019,
+              h: 0.04,
+              Q: [
+                [0.0095, -0.02],
+                [-0.004, -0.014],
+                [-0.0095, 0],
+                [-0.004, 0.014],
+                [0.0095, 0.02],
+              ],
+              ton: ton(k, alter),
+              stirn: mal(ton(k, 'neu'), 0.75),
+            });
+          }
+      } else if (art === 'astzaun') {
+        // grown branches side by side, as in the fence
+        const rinde = N('ln_rinde'),
+          n = Math.max(6, Math.round(w / 0.062));
+        for (let i = 0; i < n; i++) {
+          const k = 960 + i,
+            r = 0.011 + 0.014 * Math.pow(rnd(k, 42), 1.5),
+            q = at(((i + 0.5 + 0.2 * pm(k, 41)) * w) / n),
+            H = h * (0.9 + 0.2 * rnd(k, 44)),
+            kahl = rnd(k, 45) < 0.3;
+          rohr(
+            kahl ? holz : rinde,
+            [0, 0.3, 0.62, 1].map((t, j) => [
+              q.x + 0.014 * pm(k + j, 46),
+              q.ny * (0.02 + r + 0.006 * pm(k + j, 47)),
+              0.01 + H * t,
+            ]),
+            [r * 1.1, r, r * 0.86, r * 0.66],
+            {
+              n: 5,
+              k,
+              kr: 0.07,
+              u: rnd(k, 48),
+              v: rnd(k, 49) * 3,
+              um: 2,
+              lang: 1.6,
+              ton: kahl ? ton(k, 'grau') : mal(mix3([0.55, 0.44, 0.46], [0.85, 0.74, 0.82], rnd(k, 50)), 0.95),
+              stirn: [1.75, 1.6, 1.4],
+            }
+          );
+        }
+      } else if (art === 'sichtschutz') {
+        for (const v of [0.03, w - 0.03]) band(v, 0.02, v, h - 0.01, 0.034, 0.055, 88 + v);
+        for (let z = 0.03, j = 0; z < h - 0.05; j++) {
+          const k = 980 + j,
+            hl = 0.07 + 0.012 * pm(k, 1);
+          band(0, z + hl / 2, w, z + hl / 2, 0.02, hl, k, 0.027);
+          z += hl + 0.018 + 0.005 * pm(k, 4);
+        }
       } else {
-        const n = Math.max(3, Math.round(w / 0.118));
+        const n = Math.max(3, Math.round(w / 0.144));
         for (let i = 0; i < n; i++) {
           const k = 780 + i,
             q = at(((i + 0.5) * w) / n),
@@ -1275,7 +1488,9 @@ export const GBLINIE = (() => {
       const l = seite > 0 ? [w - 0.17, w + 0.03] : [-0.03, 0.17];
       eisen(l[0], l[1], zo - 0.11, 0.024);
     }
-    return Object.keys(NN).map(m => ({ m, N: NN[m] }));
+    return Object.keys(NN)
+      .filter(m => NN[m].p.length)
+      .map(m => ({ m, N: NN[m] }));
   }
   // three short fields of a woven fence are one collider
   function grob(FE) {
@@ -1323,25 +1538,45 @@ export const GBLINIE = (() => {
     if (!vor || beide) seite([0, 2, 1, 0, 3, 2]);
   }
   // the body: G[i][j] = { p [x, y, z], n, d: how deep it lies (0 the skin … 1 a deep crease), h: 0 foot … 1 top }; strahl(s, w) → metres from the
-  // heart (at height herz(s)) in the direction w (0 the left, π/2 up, π the right)
-  function koerper(W, s0, s1, schritt, herz, strahl) {
-    const n = Math.max(3, Math.ceil((s1 - s0) / schritt)),
-      G = [];
-    for (let i = 0; i <= n; i++) {
-      const s = s0 + ((s1 - s0) * i) / n,
-        q = W.at(s),
+  // heart (at height herz(s)) in the direction w (0 the left, π/2 up, π the right). At both ends it closes within `rund` metres: round seen from
+  // above, steep seen from the side, and always standing on the ground (steil: 1 as round there as from above, small: a wall of leaves)
+  function koerper(W, s0, s1, schritt, herz, strahl, rund, steil = 0.4) {
+    const G = [],
+      re = Math.min(rund, (s1 - s0) / 2.2),
+      a = s0 + re,
+      n = Math.max(2, Math.ceil((s1 - s0 - 2 * re) / schritt)),
+      ANF = [0, 0.05, 0.16, 0.34, 0.62].map(t => t * re),
+      ORT = [
+        ...ANF.map(t => s0 + t),
+        ...Array.from({ length: n + 1 }, (_, i) => a + ((s1 - s0 - 2 * re) * i) / n),
+        ...ANF.map(t => s1 - t).reverse(),
+      ];
+    ORT.forEach((s, i) => {
+      const q = W.at(s),
+        t = Math.min(s - s0, s1 - s),
+        E = t < re ? Math.sqrt(Math.max(0.004, 1 - (1 - t / re) ** 2)) : 1,
+        Eh = Math.pow(E, steil),
         z0 = herz(s),
         Rg = [];
       for (let j = 0; j < M_; j++) {
         // from the left foot over the top to the right foot
         const w = -0.62 + ((Math.PI + 1.24) * j) / (M_ - 1),
           r = strahl(s, w, i, j),
-          c = Math.cos(w) * r,
-          z = Math.max(0, z0 + Math.sin(w) * r);
-        Rg.push({ p: [q.x + q.nx * c, q.y + q.ny * c, z], r, w, s, h: z });
+          c = Math.cos(w) * r * E,
+          z = Math.max(0, z0 + Math.sin(w) * r) * Eh;
+        // vor: how much this place looks along the way (−1 the beginning, 1 the end)
+        Rg.push({
+          p: [q.x + q.nx * c, q.y + q.ny * c, z],
+          r,
+          w,
+          s,
+          h: z,
+          eng: r * E,
+          vor: t < re ? (s - s0 < s1 - s ? -1 : 1) * (1 - t / re) : 0,
+        });
       }
       G.push(Rg);
-    }
+    });
     // the normals of the skin; how deep each place lies beside its neighbours
     const nn = G.length;
     for (let i = 0; i < nn; i++)
@@ -1353,7 +1588,7 @@ export const GBLINIE = (() => {
           g = G[i][j];
         g.n = eins(kreuz(minus(d, c), minus(b, a)));
         const q = W.at(g.s),
-          aus = [q.nx * Math.cos(g.w), q.ny * Math.cos(g.w), Math.sin(g.w)];
+          aus = [q.nx * Math.cos(g.w) + q.tx * g.vor * 1.5, q.ny * Math.cos(g.w) + q.ty * g.vor * 1.5, Math.sin(g.w)];
         if (g.n[0] * aus[0] + g.n[1] * aus[1] + g.n[2] * aus[2] < 0) g.n = mal(g.n, -1);
         let m = 0,
           k = 0;
@@ -1391,7 +1626,7 @@ export const GBLINIE = (() => {
       mv = (D[1] + D[3]) / 2,
       hu = (D[2] - D[0]) * 0.2;
     // the dark body, a hand's breadth inside
-    const innen = g => minus(g.p, mal(g.n, Math.min(0.055, g.r * 0.3)));
+    const innen = g => minus(g.p, mal(g.n, Math.min(0.055, g.eng * 0.3)));
     for (let i = 0; i < nn - 1; i++)
       for (let j = 0; j < M_ - 1; j++) {
         const a = G[i][j],
@@ -1405,9 +1640,13 @@ export const GBLINIE = (() => {
             [i & 1, (j + 1) & 1],
           ].map(q => [mu + (q[0] * 2 - 1) * hu, mv + (q[1] * 2 - 1) * hu]),
           E = [a, b, c, d].map((g, q) => [innen(g), g.n, t[q], mal(o.ton || L.ton, 0.72 * hell(g))]),
-          v = kreuz(minus(E[1][0], E[0][0]), minus(E[2][0], E[0][0])),
-          vor = v[0] * a.n[0] + v[1] * a.n[1] + v[2] * a.n[2] >= 0;
-        for (const q of vor ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) ecke(kern, ...E[q]);
+          // (each triangle by itself: in a crease a square may be folded)
+          aussen = (p, q, r) => {
+            const v = kreuz(minus(E[q][0], E[p][0]), minus(E[r][0], E[p][0])),
+              m = [0, 1, 2].map(x => E[p][1][x] + E[q][1][x] + E[r][1][x]);
+            return v[0] * m[0] + v[1] * m[1] + v[2] * m[2] >= 0 ? [p, q, r] : [p, r, q];
+          };
+        for (const q of [...aussen(0, 1, 2), ...aussen(0, 2, 3)]) ecke(kern, ...E[q]);
       }
     // the sprays on it
     let rest = 0,
@@ -1512,18 +1751,22 @@ export const GBLINIE = (() => {
               p = 7; // how square its shoulders are
             return Math.pow(Math.pow(r1_, -p) + Math.pow(r2_, -p), -1 / p);
           },
-          G = koerper(W, a, e, 0.2, herz, (s, w, i, j) => {
-            const t = Math.min(s - a, e - s),
-              re = b * 0.42,
-              ende = t < re ? Math.sqrt(Math.max(0.02, 1 - (1 - t / re) ** 2)) : 1,
+          G = koerper(
+            W,
+            a,
+            e,
+            0.2,
+            herz,
+            (s, w, i, j) =>
               // the shears do not run on rails: slow waves in the top and the flanks, a dent here and there
-              sch =
-                1 +
+              roh(w) *
+              (1 +
                 0.035 * GBFORM.welle(s * 1.4 + j * 0.35, k + 2) +
                 0.018 * pm(i * 3.7 + j * 1.3, k + 3) +
-                (Math.sin(w) > 0.5 ? 0.022 * GBFORM.welle(s * 0.8, k + 4) : 0);
-            return roh(w) * mix(0.35, 1, ende) * (ende < 1 ? mix(0.75, 1, ende) : 1) * sch;
-          });
+                (Math.sin(w) > 0.5 ? 0.022 * GBFORM.welle(s * 0.8, k + 4) : 0)),
+            b * 0.46,
+            0.16
+          );
         return belaubt(X, G, LAUB.hainbuche, { k: k * 1000, dichte: 72, triebe: 7, trieb: 0.17 });
       },
       liste(K, X) {
@@ -1553,8 +1796,8 @@ export const GBLINIE = (() => {
             a: b * (0.4 + 0.12 * rnd(kk, 4)),
             b: Math.min(hh * 0.52, r * 0.95),
           });
-          // its body down to the ground
-          KI.push({ s, r: r * 1.02, x: x * 0.5, z: hh * 0.3, a: b * 0.43, b: hh * 0.42 });
+          // its body, standing on the ground
+          KI.push({ s, r: r * 1.02, x: x * 0.5, z: 0, a: b * 0.44, b: hh * 0.76 });
           for (let q = 0; q < 3; q++) {
             const sd = q === 1 ? 1 : q ? pm(kk, 11) : -1,
               rq = r * (0.42 + 0.26 * rnd(kk + q * 7, 6)),
@@ -1575,7 +1818,7 @@ export const GBLINIE = (() => {
           a,
           e,
           Math.min(0.1, b * 0.12),
-          () => h * 0.3,
+          () => h * 0.2,
           (s, w, i, j) => {
             const cw = Math.cos(w),
               sw = Math.sin(w);
@@ -1584,11 +1827,13 @@ export const GBLINIE = (() => {
               const t = (s - q.s) / q.r;
               if (t * t >= 1) continue;
               const f = Math.sqrt(1 - t * t),
-                d = strahlEllipse(cw, sw, q.x, q.z - h * 0.3, q.a * f, q.b * f);
+                d = strahlEllipse(cw, sw, q.x, q.z - h * 0.2, q.a * f, q.b * f);
               r = Math.max(r, d);
             }
             return r * (1 + 0.01 * pm(i * 2.9 + j, k + 5));
-          }
+          },
+          b * 0.6,
+          0.55
         );
         return belaubt(X, G, LAUB.buchs, {
           k: k * 1000,
@@ -1619,17 +1864,15 @@ export const GBLINIE = (() => {
             0.11,
             () => h * 0.3,
             (s, w, i, j) => {
-              const t = Math.min(s - a, e - s),
-                re = b * 0.5,
-                ende = t < re ? Math.sqrt(Math.max(0.03, 1 - (1 - t / re) ** 2)) : 1,
-                q = Math.abs(Math.cos(w)) / (b / 2),
+              const q = Math.abs(Math.cos(w)) / (b / 2),
                 z = Math.abs(Math.sin(w)) / (Math.sin(w) > 0 ? h * 0.7 : h * 0.3);
               return (
                 Math.pow(Math.pow(q, 3.2) + Math.pow(z, 3.2), -1 / 3.2) *
-                ende *
                 (1 + 0.05 * GBFORM.welle(s * 2.6 + j * 0.3, k + 2) + 0.03 * pm(i * 3.7 + j * 1.3, k + 3))
               );
-            }
+            },
+            b * 0.5,
+            0.4
           );
         return belaubt(X, G, LAUB.buchs, {
           k: k * 1000,
@@ -1787,11 +2030,11 @@ export const GBLINIE = (() => {
     B.bareForm = [];
     ST.forEach(([a, e], i) => {
       for (const q of stuecke(W, a, e, 1.1))
-        K.C.push([-q.L / 2, q.L / 2, -o.f.b * 0.45, o.f.b * 0.45, 0, o.h, { x: q.x, y: q.y, w: q.w }]);
+        K.C.push([-q.L / 2, q.L / 2, -o.f.b * 0.45, o.f.b * 0.45, 0, o.h, { x: q.x, y: q.y, w: q.w, b: true }]);
       const L = [];
       for (let s = a; s < e; s += 0.2) L.push([W.at(s).x, W.at(s).y]);
       L.push([W.at(e).x, W.at(e).y]);
-      const P = GBFORM.band(L, o.f.b * (H.streifen || 1) + 0.12, { natur: 1, k: 31 + i, kappe: 0.8 }).P;
+      const P = GBFORM.band(L, o.f.b * (H.streifen || 1) + 0.12, { natur: 1, k: 31 + i, kappe: 0.4 }).P;
       B.bareForm.push(P);
       const n0 = K.P.length;
       GBWEG.belag(K, P, 'mulch', { rand: 'weich', k: 7 + i, lose: 0.6, gras: 0.8, hoch: 0.02 });
@@ -1867,6 +2110,10 @@ export const GBLINIE = (() => {
     weidenzaun: [
       'Flechtzaun: Pfähle alle 40 cm, Ruten im Winter schneiden und frisch verflechten.',
       'Er biegt sich mit der Linie. Dicke und dünne Enden abwechseln, jede Reihe gegen die vorige. Frisch gesteckte Weidenpfähle treiben aus – wer das nicht will, nimmt Hasel. Hält acht bis zwölf Jahre.',
+    ],
+    haselzaun: [
+      'Flechtzaun aus Hasel: Pfähle alle 50 cm, Ruten im Winter schneiden und frisch verflechten.',
+      'Dicke Ruten vorher über dem Knie biegen, an den Enden zurückführen statt abschneiden. Er hält etwa sieben bis zehn Jahre; bleibt die unterste Rute ein paar Zentimeter über dem Boden, fault sie später. Einen Haselstrauch auf den Stock setzen – nach einigen Jahren wachsen die nächsten geraden Ruten.',
     ],
     zaun: [
       'Staketenzaun: Pfosten höchstens alle 1,90 m, in Kurven enger; unten eine Handbreit Luft für Igel.',
@@ -1965,6 +2212,38 @@ export const GBLINIE = (() => {
           `Tor im Zaun: lichte Weite ${komma(B.extra.licht, 2)} m – die Schubkarre braucht 0,80 m, der Aufsitzmäher 1,10 m.`,
           'Beide Torpfosten 80 cm tief setzen, sie tragen den Flügel. Die Strebe läuft vom unteren Band hinauf zur Riegelseite – anders herum sackt der Flügel ab.',
         ]);
+    } else if (it.typ === 'mauer-frei' && B.extra) {
+      const E = B.extra,
+        Lw = GBFORM.welt({ x: it.x, y: it.y, az: it.az }, W.L),
+        dg = X.dist ? X.dist(Lw) - E.dick / 2 : 99;
+      out.push([
+        'tipp',
+        'mauer',
+        `${(MAUERN[o.mauer] || MAUERN.trocken).name}: am Fuß ${Math.round(E.dick * 100)} cm dick, ${E.lagen} Schichten, rund ${komma(E.t, 1)} t Stein.`,
+        o.mauer === 'hang'
+          ? 'Nicht die Erde drückt Mauern um, sondern Wasser, das dahinter steht und friert: 20 cm Kies dahinter und nirgends eine Wanne bilden. Den Mutterboden vorher abtragen, er kommt obenauf. Höher als 1 m lieber mit jemandem setzen, der es gelernt hat.'
+          : o.mauer === 'friesen'
+            ? 'Die größten Steine nach unten, eine Handbreit in den Boden; dazwischen und dahinter Erde stampfen und gleich bepflanzen – die Wurzeln halten den Wall zusammen.'
+            : `Sie steht durch ihr Gewicht, ohne Mörtel: 30 cm gestampfter Schotter darunter, beide Seiten ${Math.round(E.an * 100)} cm je Meter nach innen geneigt, jede Fuge über einem Stein, je Meter ein langer Binder quer. Regen läuft durch, und in den Fugen leben Eidechsen und Wildbienen. Höher als 1 m lieber mit jemandem setzen, der es gelernt hat.`,
+      ]);
+      if (dg < Math.max(0.5, o.h))
+        out.push([
+          'hint',
+          'mauer-grenze',
+          `Nur ${komma(Math.max(0, dg), 1)} m bis zur Grenze: vorher mit dem Nachbarn sprechen.`,
+          'Das Fundament bleibt auf dem eigenen Grund, und Wasser darf nicht hinüberlaufen. Ob eine Mauer direkt an der Grenze erlaubt ist, sagt das Bauamt.',
+        ]);
+    }
+    // near the brook: what stands across the water holds back a flood and what it carries
+    if (it.typ !== 'hecke-frei' && X.bach) {
+      const db = X.bach(GBFORM.welt({ x: it.x, y: it.y, az: it.az }, W.L));
+      if (db < 5)
+        out.push([
+          'hint',
+          'bach',
+          `${B.facts.name}: ${komma(Math.max(0, db), 1)} m vom Bach – im Gewässerrandstreifen.`,
+          `Bei Hochwasser staut ein Zaun oder eine Mauer das Wasser und fängt Äste: längs zum Bach setzen, nie quer, Zäune mit weiten Feldern. Vorher die untere Wasserbehörde fragen${X.quelle ? ' (' + X.quelle + ')' : ''}.`,
+        ]);
     }
     return out;
   }
@@ -2029,7 +2308,7 @@ export const GBLINIE = (() => {
       name: 'Zaun mit Kletterrosen',
       text: 'Lattenzaun, vergraut, und Rosen, die sich darüberlegen – der Bauerngarten im Juni.',
       o: { zaun: 'lattenzaun', ranke: 'rosen', h: 1.1 },
-      f: { p: schwung(8), b },
+      f: { p: schwung(5.6), b },
     },
   ];
   const SORTEN = {
@@ -2061,7 +2340,7 @@ export const GBLINIE = (() => {
             name: z.name,
             text: z.text,
             o: Object.assign({ [wahl[0].k]: k, h: (z.hm || z.h)[1] }, z.stein ? { stein: z.stein } : {}),
-            f: { p: schwung(8), b: z.b ? z.b[1] : z.dick ? MW.dick({ mauer: k, h: z.h[1] }) : m.b },
+            f: { p: schwung(5.6), b: z.b ? z.b[1] : z.dick ? MW.dick({ mauer: k, h: z.h[1] }) : m.b },
           }))
           .concat(id === 'zaun-frei' ? ROSENZAUN(m.b) : []),
       });
@@ -2073,7 +2352,7 @@ export const GBLINIE = (() => {
           { id: 'tor', name: 'Tor', text: 'ein Flügel, geht auf' },
           { id: 'luecke', name: 'Lücke', text: 'offen' },
         ],
-        wenn: o => Number.isFinite(o.tor),
+        wenn: () => false, // (not among the chips: „Durchgang“ is a section of its own – gg/gg_linien.js)
       };
       return [
         mk(
@@ -2138,6 +2417,16 @@ export const GBLINIE = (() => {
             { k: 'mauer', name: 'Art', def: 'trocken', opt: wahlVon(MAUERN) },
             { k: 'stein', name: 'Stein', def: 'sand', opt: wahlVon(MW.STEINE) },
             { k: 'wuchs', name: 'Bewuchs', def: 'etwas', opt: MW.BEWUCHS },
+            {
+              k: 'hang',
+              name: 'Hang',
+              def: 'links',
+              opt: [
+                { id: 'links', name: 'links', text: 'links der Linie, so wie sie gezeichnet wurde' },
+                { id: 'rechts', name: 'rechts', text: 'rechts der Linie' },
+              ],
+              wenn: o => o.mauer === 'hang',
+            },
           ],
           [
             ['kurz', 4, 0.9, 0.9],

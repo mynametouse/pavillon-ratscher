@@ -10,6 +10,8 @@ import { KERN } from '../core/kern.js';
 import { ANISO, dimIndoor, grime, markDirty, patchSV, pbrMat, plain } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
 import { warmUp } from '../render/render.js';
+import { GBB3D } from './gb_budget_3d.js'; // natur-budget
+import { GBBFEIN } from './gb_budget_fein.js'; // natur-budget
 import { boardLeaf, COL, DOORS, glassLeaf, hingeDoor, rectCorners, siteUV, WALK } from '../core/geo.js';
 import { boardMat, MATS as SM } from '../garden/site_base.js';
 import { FENCE_MAT } from '../garden/fences.js';
@@ -499,6 +501,8 @@ export const GB3D = (() => {
     // garten-stile: an aged thing (o.alter 'grau' | 'moos'): the same material's tinted twin, made once (alt below)
     if (o && (o.alter === 'grau' || o.alter === 'moos'))
       return alt(key, mat(key, Object.assign({}, o, { alter: 'neu' })), o);
+    const nb = GBB3D.mat(key, o, GBKAT.FARBEN.find(f => f.id === o.farbe) || GBKAT.FARBEN[0], MC); // natur-budget: cladding by its wood, copper …
+    if (nb) return nb;
     const F = GBKAT.FARBEN.find(f => f.id === o.farbe) || GBKAT.FARBEN[0];
     const k = key === 'fassV' || key === 'fassH' || key === 'trim' ? key + ':' + F.id : key;
     if (MC[k]) return MC[k];
@@ -523,7 +527,7 @@ export const GB3D = (() => {
     ROHW = new Set(['natur', 'honig', 'grau']);
   const GRIME_ALT = [0.5, 0.55, 0.11, 0.16];
   function alt(key, base, o) {
-    const k = key + ':' + o.farbe + ':' + o.alter;
+    const k = key + ':' + o.farbe + ':' + o.alter + (o.qHolz || ''); // (natur-budget: … and its wood)
     if (ALT[k]) return ALT[k];
     const S = window.GBSTILE,
       c =
@@ -739,6 +743,15 @@ export const GB3D = (() => {
         if (p.rot) g.rotateY(p.rot);
       } else if (p.sz && p.sz !== 1) g.scale(1, p.sz, 1);
       g.translate(p.c[0], p.c[2], -p.c[1]);
+    }
+    // natur-budget: a wall board by board, a roof tile by tile (gb_budget_fein.js) in the place of the plain shape
+    const fein = p.fein && GBBFEIN.geo(p);
+    if (fein) {
+      g.dispose();
+      g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(fein.pos, 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(fein.nor, 3));
+      g.setAttribute('uv', new THREE.BufferAttribute(fein.uv, 2));
     }
     const n = g.index ? g.toNonIndexed() : g;
     if (n !== g) g.dispose();
@@ -975,7 +988,8 @@ export const GB3D = (() => {
   KERN.tick(() => {
     let any = false;
     for (const L of LIVE.values())
-      if (PFL.has(L.it.typ)) {
+      if (PFL.has(L.it.typ) || L.B.o.qLaden) {
+        // natur-budget: (a house with flower boxes too)
         any = true;
         break;
       }
@@ -1013,6 +1027,7 @@ export const GB3D = (() => {
   ]);
   const keyOf = it =>
     it.typ +
+    (it.o && it.o.qLaden ? '|w' + GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-') : '') + // natur-budget: a house with flower boxes
     '|' +
     JSON.stringify(GBKAT.opts(it.typ, it.o)) +
     (PFL.has(it.typ) ? '|w' + GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-') : '');
@@ -1070,7 +1085,14 @@ export const GB3D = (() => {
     }
     const c = toSite(rotOf(L.it), 0, f.ver / 2);
     // (bareX, garten-wasser V21f: staked water reaches half a disc beyond both ends)
-    G.bare('gbau:' + L.it.id, { c, az: L.it.az, hx: f.hx + 0.05 + (f.bareX || 0), hy: f.hy + f.ver / 2 + 0.05 });
+    const frisch = !!(L.B.innen && L.B.innen.frisch); // natur-aussen: a chair put on the lawn wears no ring of bare earth (garden/boden_echt.js)
+    G.bare('gbau:' + L.it.id, {
+      c,
+      az: L.it.az,
+      hx: f.hx + 0.05 + (f.bareX || 0),
+      hy: f.hy + f.ver / 2 + 0.05,
+      frisch,
+    });
   }
   // garten-pflanzen (V20s): a planned lawn or meadow tells the vegetation template what grows there – window.SITE_KLASSE, read by
   // bewuchs/bw_karte.js (marked hook) when it builds its site texture: [{ id, r: rect { c, az, hx, hy }, x0, x1, y0, y1, k: class }]
@@ -1156,7 +1178,7 @@ export const GB3D = (() => {
       const key = 'gbau:' + L.it.id + ':' + d.key,
         h = d.z1 - d.z0,
         leaf = d.ln
-          ? GBLINBILD.torblatt(d) // natur-linien: … in the make of its fence
+          ? GBLINBILD.torblatt(d, m => mat(m, o)) // natur-linien: … in the make of its fence
           : d.tor
             ? torLeaf(d.w, h, o, d.dir) // garten-zaeune (V21e): a gate's leaf of pales
             : d.glass
@@ -1164,19 +1186,22 @@ export const GB3D = (() => {
               : boardLeaf(d.w, h, { mat: mat(o.wand === 'deckel' ? 'fassV' : 'fassH', o) }),
         [hx, hy] = toSite(r, d.x, d.y),
         rt = d.dreh ? gedreht(r, { x: d.x, y: d.y, w: d.dreh }) : r, // natur-linien: a gate somewhere along a curve
-        a = [d.dir * rt.c, d.dir * rt.s];
+        a = [d.dir * rt.c, d.dir * rt.s],
+        // natur-linien: it hangs over the ground at its own place, the higher of its two sides
+        gz = d.ln ? Math.max(ground(hx, hy), ground(hx + a[0] * d.w, hy + a[1] * d.w)) : L.gz;
       const D = hingeDoor(key, leaf, {
         hx,
         hy,
         a,
         w: d.w,
         sign: d.sign,
-        z0: L.gz + d.z0,
-        z1: L.gz + d.z1,
+        z0: gz + d.z0,
+        z1: gz + d.z1,
         thick: 0.06,
       });
       D.label = d.tor ? 'Tor' : 'Tür';
       D.gbau = L.it.id;
+      if (!d.tor && (o.qEisen || o.qSprossen || o.qHolz || o.budget)) GBB3D.tuer(leaf, d, h, o, k => mat(k, o)); // natur-budget: ledges, smith's ironwork, glazing bars
       L.doors.push(key);
     }
   }
@@ -1242,13 +1267,14 @@ export const GB3D = (() => {
           MC_.push(COL.length);
           COL.push([0, 0, 0, 0, 0, -1, 'gbau', null, null, null]);
         }
-        const e = COL[MC_[nc++]];
+        const e = COL[MC_[nc++]],
+          gz = c[6] && c[6].b ? ground(...toSite(L.r, c[6].x, c[6].y)) : L.gz; // natur-linien: a field of a long fence stands on its own ground
         e[0] = c[0];
         e[1] = c[1];
         e[2] = c[2];
         e[3] = c[3];
-        e[4] = L.gz + c[4];
-        e[5] = L.gz + c[5];
+        e[4] = gz + c[4];
+        e[5] = gz + c[5];
         e[9] = c[6] ? gedreht(L.r, c[6]) : L.r; // echt-bauen baukasten: a wall standing askew in its thing
       }
       for (const w of L.B.walks) {

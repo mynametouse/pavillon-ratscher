@@ -3,7 +3,9 @@
 // „Kostenschätzung“. The list is what gbau/gb_bau.js builds: every timber of the drawn frame with cross-section, length and count; the
 // areas of boards, roofing and glass; doors, windows, foundations, the sauna stove. Prices are rough guide values of 2026 (material from a
 // builders' merchant or a saw mill, no labour) – they give the order of magnitude, not an offer.
+import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
 import { GBKAT } from './gb_katalog.js';
+import { GBKETTE } from './gb_kette.js'; // natur-aussen
 export const GBLISTE = (() => {
   const de = (v, n = 1) => v.toFixed(n).replace('.', ',');
   const eur = v => Math.round(v / 10) * 10;
@@ -72,6 +74,8 @@ export const GBLISTE = (() => {
   // what one row costs (rough): returns [euro, isTimber]
   function preis(r, o) {
     if (r.q) return [r.m3 * PREIS.holz_m3, true];
+    const nb = GBBDAT.preis(r, o); // natur-budget: the cladding by its wood, base, copper, shutters …
+    if (nb) return nb;
     const b = r.bez;
     if (r.kat === 'Fundament') {
       const f = GBKAT.FUNDAMENTE.find(e => b.startsWith(e.name.split(' (')[0]));
@@ -224,6 +228,7 @@ export const GBLISTE = (() => {
         ['Lesesteine', 55, false],
         ['Polsterstauden', 3.4, false],
         ['Clematis', 19, false],
+        ['Haselruten', 16, false],
         ['Lavendel', 3.4, false],
         // garten-wasser2: the spring stone with what belongs to it, by its class (gb_bau.js QUELLE)
         ['Quellstein 40', 95, false],
@@ -274,6 +279,9 @@ export const GBLISTE = (() => {
         ['Pflöcke Robinie', 1.6, true],
         ['Mähen', 0, false],
         ['Hügelerde', 22, false], // natur-flaechen
+        // natur-aussen: strings of lights by the metre, their posts
+        ...Object.values(GBKETTE.ARTEN).map(k => ['Seil und Licht: ' + k.name, k.eur, false]),
+        ['Pfosten für die Lichterkette', 14, true],
       ].find(e => b.startsWith(e[0]));
       return P ? [r.m2 * P[1], P[2]] : [0, false];
     }

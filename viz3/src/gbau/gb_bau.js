@@ -10,6 +10,8 @@
 //   { t: 'ball',  m, c: [x, y, z], r, sz }                      foliage, stones, fruit (sz: flattening in z)
 // m is a material key (gb_3d.js MATS). build(typ, o) → { o, parts, cols, walks, doors, foot, facts, list }.
 import { GBWG } from './gb_wg.js'; // echt-bauen
+import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
+import { GBBBAU } from './gb_budget_bau.js'; // natur-budget
 import { GBFREI } from './gb_frei.js'; // echt-bauen baukasten
 import { GBMULDE } from './gb_mulde.js'; // echt-bauen gelaende
 import { GBPASSREIN } from './gb_passung_rein.js'; // echt-bauen passung
@@ -178,7 +180,8 @@ export const GBBAU = (() => {
   function roof(K, R, o) {
     const tan = TAN(R.neig),
       cos = COS(R.neig),
-      sh = R.deck === 'gruen' ? 0.16 : 0.12,
+      rb = o.qBalken ? 0.04 : 0.03, // natur-budget: half a rafter's width – 6 × 12, or 8 × 16 cm
+      sh = R.deck === 'gruen' || o.qBalken ? 0.16 : 0.12,
       tv = sh / cos,
       glass = R.deck === 'glas',
       ts = glass ? 0 : 0.02 / cos,
@@ -220,9 +223,9 @@ export const GBBAU = (() => {
     for (const f of faces) {
       K.phase(4); // garten-aufbau: the rafters (and the purlin under a glass roof)
       K.teil('Sparren', faces.indexOf(f)); // echt-bauen werkplan (and the names below)
-      for (const a of raft) K.prism(glass ? 'trim' : 'holz', R.ax, a - 0.03, a + 0.03, quad(f, 0, tv));
+      for (const a of raft) K.prism(glass ? 'trim' : 'holz', R.ax, a - rb, a + rb, quad(f, 0, tv));
       const rl = (f.be - f.b0) / cos;
-      K.holz('Dach', 'Sparren', [6, Math.round(sh * 100)], rl, raft.length);
+      K.holz('Dach', 'Sparren', [rb * 200, Math.round(sh * 100)], rl, raft.length);
       if (!glass) {
         K.phase(5); // garten-aufbau: sheathing
         K.teil('Dachschalung', faces.indexOf(f));
@@ -355,7 +358,7 @@ export const GBBAU = (() => {
   function haus(K, T0, o) {
     const hw = o.w / 2,
       hd = o.d / 2,
-      zs = 0.12,
+      zs = o.qSockel ? GBBDAT.STEIN : 0.12, // natur-budget: a base of stone lifts the floor frame out of the splash water
       zf = zs + 0.1 + 0.027,
       glasW = o.wand === 'glas',
       fass = o.wand === 'deckel' ? 'fassV' : 'fassH',
@@ -377,7 +380,9 @@ export const GBBAU = (() => {
       fy = spread(-hd + 0.15, hd - 0.15 + ver, 1.5);
     K.phase(1); // garten-aufbau: foundation
     K.teil('Fundament'); // echt-bauen werkplan (and the names below)
-    if (o.fund === 'beton') {
+    if (o.fund === 'streifen')
+      GBBBAU.streifen(K, o, zs, fx, ver); // natur-budget
+    else if (o.fund === 'beton') {
       K.box('beton', -hw - 0.05, hw + 0.05, -hd - 0.05, hd + 0.05 + ver, -0.02, zs, 'x');
       K.fl('Fundament', 'Betonplatte 15 cm', (o.w + 0.1) * (o.d + 0.1 + ver));
     } else
@@ -392,7 +397,8 @@ export const GBBAU = (() => {
             K.teil('Fundament');
           } else K.pipe('stahl', 'z', [x, y, zs / 2], zs, 0.045, { cap: true });
         }
-    if (o.fund !== 'beton') K.fl('Fundament', GBKAT.nameOf(GBKAT.FUNDAMENTE, o.fund), fx.length * fy.length, 'Stück');
+    if (o.fund !== 'beton' && o.fund !== 'streifen')
+      K.fl('Fundament', GBKAT.nameOf(GBKAT.FUNDAMENTE, o.fund), fx.length * fy.length, 'Stück');
     // floor frame: bearers along x under the joists' ends and at every row of foundations, joists along y
     K.phase(2); // garten-aufbau: floor
     K.teil('Lagerholz');
@@ -571,8 +577,9 @@ export const GBBAU = (() => {
       // rails: over and under the openings, one mid rail in the closed fields
       for (const op of ops) {
         K.teil('Sturz', k);
-        wb(glasW ? 'trim' : 'holz', Wl, op.a0 - F, op.a1 + F, CL, T, op.h, op.h + F, Wl.run);
-        K.holz('Wände', 'Riegel', [7, 7], op.a1 - op.a0 + 2 * F, 1);
+        const sth = o.qBalken && !glasW ? Math.max(F, Math.min(2 * F, zt - F - op.h)) : F; // natur-budget: under strong rafters a lintel up to twice as high
+        wb(glasW ? 'trim' : 'holz', Wl, op.a0 - F, op.a1 + F, CL, T, op.h, op.h + sth, Wl.run);
+        K.holz('Wände', 'Riegel', [7, Math.round(sth * 100)], op.a1 - op.a0 + 2 * F, 1);
         if (op.s > zf + 0.05) {
           K.teil('Brüstungsriegel', k);
           wb('holz', Wl, op.a0 - F, op.a1 + F, CL, T, op.s - F, op.s, Wl.run);
@@ -4052,6 +4059,7 @@ export const GBBAU = (() => {
             : T0.kind === 'klein'
               ? klein(K, T0, o)
               : offen(K, T0, o);
+    GBBBAU.dazu(K, T0, o, B); // natur-budget: what more money buys
     let extra = null;
     K.phase(8); // garten-aufbau: furnishing
     // garten-innen: X – gbau/gb_innen.js furnishes this type: INNEN builds only what is built in, the loose things are a list (B.innen)
@@ -4141,6 +4149,7 @@ export const GBBAU = (() => {
       list: K.L,
       extra: extra || B.info || null,
       phasen: B.phasen || null, // echt-bauen gelaende: the names and texts of its phases (gbau/gb_aufbau.js)
+      ...(B.licht ? { licht: B.licht, lichtRaum: B.lichtRaum } : null), // natur-budget: the lantern by the door, for the evening (gb_haus_schein.js of natur-haeuser)
       innen, // garten-innen: { raum, liste, eigen } of gbau/gb_innen.js, or null
     };
     // echt-bauen gelaende: how it is built, step by step, from these very parts – asked for only when it is shown (gb_gelaende_werk.js)

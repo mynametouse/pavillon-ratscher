@@ -1,6 +1,4 @@
-# natur-linien: hedges, fences and walls along a curve (gbau/gb_linie*.js) and the neighbours that could break (_bilder: the pictures of the library)
+# natur-linien: hedges, fences and walls along a curve (gbau/gb_linie*.js) and the neighbour that shares their shelf (_bilder: the pictures of the library)
 natur_linien
 natur_linien_bilder
 garten_zaeune
-garten_masse
-garten_tempo

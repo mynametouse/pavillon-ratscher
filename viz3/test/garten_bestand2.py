@@ -327,8 +327,10 @@ with lib.browser() as b:
         s2 = J(f"({{ b: RI.baum({i}), i: RI.inst({i}), s: RI.site({i}), e: RI.eig() }})")
         import math
         viertel = lambda r: math.floor((r + 0.25) * 4 + 0.5) / 4
+        # (natur-baeume, 23.12.2026: trees lean a little now. A leaning trunk made wider on the ground grows longer by a hair – half a millimetre on
+        # these 22 m; „as high as before“ is meant to 2 mm)
         ck('„Krone +“ twice: the crown is a metre wider (its radius two quarters of a metre, on the quarters) – drawn that much wider, as high as before',
-           nah(s2['b']['r'], viertel(viertel(s0['b']['r'])), 1e-6) and s2['b']['r'] > s0['b']['r'] + 0.3 and nah(s2['i']['sx'] / s0['i']['sx'], s2['b']['r'] / s0['b']['r'], 1e-3) and nah(s2['i']['sy'], s1['i']['sy'], 1e-6) and s2['i']['drin'] and s2['s'] == [s2['b']['r'], s2['b']['h']],
+           nah(s2['b']['r'], viertel(viertel(s0['b']['r'])), 1e-6) and s2['b']['r'] > s0['b']['r'] + 0.3 and nah(s2['i']['sx'] / s0['i']['sx'], s2['b']['r'] / s0['b']['r'], 1e-3) and nah(s2['i']['sy'], s1['i']['sy'], 2e-5) and s2['i']['drin'] and s2['s'] == [s2['b']['r'], s2['b']['h']],
            json.dumps([s2['b'], s2['i'], s2['e']['wert']]))
         sicht('vogel')
         E(f"GAME.orbit(215, 24, 46, [{t['x']}, {t['y']}, 7])")

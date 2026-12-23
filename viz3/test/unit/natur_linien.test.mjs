@@ -88,7 +88,7 @@ const drei = p => {
   }
   return q;
 };
-const linien = B => B.parts.filter(p => p.t === 'netz' && !p.m.startsWith('weg_')).map(drei);
+const linien = B => B.parts.filter(p => p.t === 'netz' && !p.m.startsWith('weg_') && p.m !== 'gel_rasen').map(drei);
 const tris = B => linien(B).reduce((s, p) => s + p.pos.length / 9, 0);
 const ZIDS = Object.keys(L.ZAEUNE), HIDS = Object.keys(L.HECKEN), MIDS = Object.keys(L.MAUERN);
 
@@ -222,6 +222,32 @@ test('a wall: thicker as it grows, never thinner than it must be; what grows on 
   assert.equal(B.foot.bareForm.length, 2);
   for (const p of linien(B)) for (let i = 0; i < p.pos.length; i += 9) assert.ok(Math.hypot(p.pos[i] - q.x, -p.pos[i + 2] - q.y) > 0.3 || p.pos[i + 1] < -0.5, 'free way through');
 });
+test('a wall with a bed behind it: the earth on the side asked for, up to under the slabs, running out at both ends, the face free', () => {
+  const W = L.linie(S);
+  for (const [hang, s] of [['links', 1], ['rechts', -1]]) {
+    const B = GBBAU.build('mauer-frei', { f: S, mauer: 'hang', h: 0.8, hang }), E = B.parts.find(p => p.m === 'gel_rasen'), T = B.extra.dick;
+    let hoch = 0, tief = 0;
+    for (let i = 0; i < E.pos.length; i += 3) {
+      const [x, y, z] = E.pos.slice(i, i + 3), q = W.at(W.nah(x, y)), d = (x - q.x) * q.nx + (y - q.y) * q.ny;
+      if (z > 0.05) assert.ok(d * s > T / 2 - 0.25, `${hang}: ${d}`);
+      hoch = Math.max(hoch, z);
+      tief = Math.max(tief, d * s);
+      const u = W.nah(x, y);
+      if (u < 0.05 || u > W.G - 0.05) assert.ok(z < 0.12, `open end ${z}`);
+      assert.ok(E.nor[i + 2] > 0.25, 'the ground looks up');
+    }
+    // up to under the slabs, never over them; a slope of 1 : 1.5
+    assert.ok(hoch > 0.7 && hoch < 0.8 + 0.03, String(hoch));
+    assert.ok(tief > 1.5 && tief < 2.4, String(tief));
+    // stones on the face all along, behind the earth none
+    const N = linien(B).find(p => p.bt === 'Mauerstein'), n = { v: 0, h: 0 };
+    for (let i = 0; i < N.pos.length; i += 9) { const x = N.pos[i], y = -N.pos[i + 2], u = W.nah(x, y), q = W.at(u), d = ((x - q.x) * q.nx + (y - q.y) * q.ny) * s; if (u > 3 && u < W.G - 3) d < -T / 4 ? n.v++ : d > T / 4 && N.pos[i + 1] < 0.4 && n.h++; }
+    assert.ok(n.v > 2000 && n.h < n.v * 0.2, JSON.stringify(n));
+    // plants stand on the earth, not in the air
+    const g = B.parts.find(p => p.t === 'gruen').liste.filter(e => e.z > 0.4);
+    assert.ok(g.length > 40 && g.every(e => e.z < 0.95), String(g.length));
+  }
+});
 test('a hedge that flowers: single shrubs of many kinds, no two neighbours alike, stems on the ground, flowers by the month', () => {
   const B = GBBAU.build('hecke-frei', { f: { ...S, b: 1.6 }, hecke: 'wild', h: 1.8 }), N = linien(B), M = new Map(N.map(p => [p.m, p]));
   assert.ok(B.extra.arten.length >= 6 && B.extra.pflanzen >= 8, JSON.stringify(B.extra));
@@ -305,4 +331,14 @@ test('the adviser measures a hedge along its whole curve (ThürNRG § 45): the b
   assert.ok(/0,5 m von der Grenze/.test(w.text) && /0,75 m/.test(w.text), w.text);
   assert.equal(rat({ f: bauch, h: 1.8 }, 2.5).find(q => q.k === 'hecke-grenze'), undefined);
   assert.equal(rat({ f: bauch, h: 1.2 }).find(q => q.k === 'hecke-grenze').lvl, 'hint');
+});
+test('the adviser about a wall: what it weighs and how it is set; near the border and at the brook a word more, none in the middle', () => {
+  const site = { boundary: [[-10, -2], [10, -2], [10, 20], [-10, 20]], buildings: [], paths: [], trees: [], brook: (x, y) => Math.abs(y - 18) },
+    rat = (typ, o, y) => GBREGELN.check([{ id: 1, typ, x: 0, y, az: 90, B: GBBAU.build(typ, o), o }], site, { plants: [] }).map(w => w.k).sort();
+  const o = { f: { p: [[-4, 0], [0, 0.4], [4, 0]] }, h: 0.9 };
+  assert.deepEqual(rat('mauer-frei', o, 8), ['mauer']);
+  assert.deepEqual(rat('mauer-frei', o, -1.4), ['mauer', 'mauer-grenze']);
+  assert.deepEqual(rat('mauer-frei', o, 15), ['bach', 'mauer']);
+  assert.deepEqual(rat('zaun-frei', { ...o, zaun: 'zaun' }, 15), ['bach', 'zaun']);
+  assert.ok(!rat('hecke-frei', { ...o, hecke: 'wild', h: 1.8 }, 15).includes('bach'));
 });

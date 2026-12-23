@@ -455,7 +455,9 @@ export const GBREGELN = (() => {
                   )
                 )
             : null;
-        for (const r of GBLINIE.rat({ ...it, typ: typeOf(it) }, B, { dist })) add(it.id, ...r);
+        const bach = site && site.brook ? L => Math.min(...L.map(p => site.brook(p[0], p[1]))) : null;
+        for (const r of GBLINIE.rat({ ...it, typ: typeOf(it) }, B, { dist, bach, quelle: QUELLE.bach }))
+          add(it.id, ...r);
         continue;
       }
       // ---- areas and beds: nothing of building law, the practice of gardening ----
@@ -684,6 +686,9 @@ export const GBREGELN = (() => {
         continue;
       }
       // ---- other buildings ----
+      // natur-aussen: a lamp on a wall, a wreath on a door touch their house on purpose
+      const anWand = q => !!(q.B && q.B.innen && q.B.innen.haengt) || !!(GBKAT.typ(typeOf(q)) || {}).luft; // … a string of lights hangs over everything
+      if (anWand(it)) continue;
       for (const b of (site && site.buildings) || []) {
         // garten-anbau (V20x): a lean-to stands at its house on purpose
         if (o.an && o.an === b.key) continue;
@@ -717,6 +722,7 @@ export const GBREGELN = (() => {
       }
       for (const other of items) {
         if (other === it || other.id < it.id || other.B.facts.flaeche) continue;
+        if (anWand(other)) continue; // natur-aussen
         const of = grundriss(other, other.B); // natur-wege
         // garten-anbau (V20x): a lean-to and the planned house it leans on
         if (o.an === 'p:' + other.id || other.B.o.an === 'p:' + it.id) continue;
@@ -965,9 +971,10 @@ export const GBREGELN = (() => {
             'hint',
             'gruendach',
             `Gründach auf „${nm}“: nass etwa 100 kg je m² – ${de(B.facts.dach * 0.095)} t auf dem Dach.`,
-            'Dafür sind hier Sparren 6/16 statt 6/12 gerechnet. Es hält Regen zurück, kühlt im Sommer und schützt die Dachhaut.'
+            `Dafür sind hier Sparren ${o.qBalken ? '8/16' : '6/16'} statt 6/12 gerechnet. Es hält Regen zurück, kühlt im Sommer und schützt die Dachhaut.` // natur-budget
           );
-        if (o.deck === 'ziegel')
+        if (o.deck === 'ziegel' && !o.qBalken)
+          // (natur-budget: strong rafters bought: nothing to say)
           add(
             it.id,
             'hint',
@@ -985,6 +992,17 @@ export const GBREGELN = (() => {
           `Betonplatte unter „${nm}“: ${de(f.grund)} m² versiegelt.`,
           'Große neue Fundamente wolltest du vermeiden. Punkt- oder Schraubfundamente tragen einen leichten Holzbau genauso, lassen den Boden offen und sind rückbaubar.'
         );
+      // natur-budget
+      if (o.fund === 'streifen' && f.geschlossen) {
+        const l = B.list.filter(r => r.bez.startsWith('Streifenfundament')).reduce((s, r) => s + r.m2, 0);
+        add(
+          it.id,
+          'hint',
+          'streifen',
+          `Streifenfundament unter „${nm}“: ${de(l)} m Graben, 80 cm tief, ${de(l * 0.24)} m³ Beton.`,
+          'Es trägt auch einen Sockel aus Stein und hebt sich im Winter nicht. Dafür bleibt es im Boden. Wer den Platz später wieder frei haben will, nimmt Schraubfundamente.'
+        );
+      }
       // ---- fire: the sauna stove ----
       if (f.feuer) {
         add(

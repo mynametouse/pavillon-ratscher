@@ -27,11 +27,14 @@ import {
   worldOf,
 } from './site_base.js';
 import { HUELLE } from './huelle.js'; // echt-bauen umbau
+import { HAUS1 } from './details_haus1.js'; // natur-haus1
+import { HD } from './details_haus1_dinge.js'; // natur-haus1
+import { HS } from './details_haus1_stoff.js'; // natur-haus1
+import { WOHNEN } from './details_haus1_bungalow.js'; // natur-haus1
+import { FENSTERLICHT } from './details_haus1_licht.js'; // natur-haus1
 import {
   armchair,
   bareBulb,
-  bookMesh,
-  bookRow,
   bulbMat,
   curtain,
   GACTS,
@@ -41,6 +44,7 @@ import {
   jar,
   keysEnd,
   KM,
+  mergeGroup,
   mug,
   interiorNoShadow,
   paletteize,
@@ -51,6 +55,7 @@ import {
   rng,
   soft,
   twin,
+  wateringCan,
 } from './garten_kit.js';
 // feat/einrichtung: the bungalow's own materials (twins: the same shader programs) – the interior styles change their colours; the
 // furniture that changes with the style is built by garden/stil_bauten.js into BUNG.anchor
@@ -61,9 +66,16 @@ export const BW = {
   throw: twin(MAT.woolLight),
   rug: twin(MAT.rug),
 };
+// natur-haus1: a coarse weave on the upholstery, whatever colour the style gives it
+BW.sofa.map = KM.velvet.map = HS.gewebe();
 export const BUNG = {};
 // natur-haus1: what one sees from inside and outside (gutters)
-const DBL = { zinc: plain({ color: 0x9aa1a4, metalness: 0.65, roughness: 0.42, side: THREE.DoubleSide }) };
+const DBL = { zinc: plain({ color: 0x9aa1a4, metalness: 0.65, roughness: 0.42, side: THREE.DoubleSide }) },
+  // aged pine: the larch photo with less red in it – rafters and purlins, the boards on them, the lean-to's posts greyer (out in the rain)
+  HOLZ = { sparren: twin(MAT.larch), schalung: twin(MAT.larch), pfosten: twin(MAT.larch) };
+HOLZ.sparren.color.setRGB(0.62, 0.7, 0.8);
+HOLZ.schalung.color.setRGB(0.86, 0.95, 1.05);
+HOLZ.pfosten.color.setRGB(0.6, 0.74, 0.96);
 // ===== D: grüner Bungalow (5,0 × 5,0 m) wie der Wohnwagen zur Pforte ausgerichtet: Giebel mit Haustür nach Norden, First Nord–Süd, Hintertür im Südgiebel
 // geradeaus gegenüber. Seit 23.10.2026 (Falko) mit Anbau im Osten: eine kleine angebaute Garage, zum Raum ausgebaut – 1 m hinter dem Eingang
 // buchtet die linke (östliche) Wand 1,5 m aus, dort steht das Bett. Innen: rechts in der Ecke die Küche, dahinter das Sofa; links der Hintertür ein
@@ -198,6 +210,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
         steht(0.53, 2.4, 1.06, 'die Küche'),
         steht(1.4, 2.36, 1.85, 'das Küchenregal', 1.36),
       ],
+      aussen: [steht(1.86, 2.36, 1.48, 'Spaten und Rechen')],
     }),
     WE = wand({
       id: 'E',
@@ -211,7 +224,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
       zs: 1.8,
       traegt: 'sparren',
       last: hy / 2 + 0.45,
-      innen: [steht(1.52, 2.34, 1.8, 'die Garderobe')],
+      innen: [steht(1.5, 2.36, 2.02, 'die Garderobe')],
     }),
     WN = wand({
       id: 'N',
@@ -227,8 +240,17 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
       first: 0,
       last: 0.6,
       ops: mitId('N', OPS.N),
-      innen: [steht(0.62, 2.4, 1.06, 'die Küche'), steht(-0.86, -0.6, 1.2, 'der Lichtschalter', 1.05)],
-      aussen: [steht(0.55, 1.15, 0.92, 'der Gartenstuhl'), steht(0.7, 0.86, 2.08, 'die Außenlampe', 1.82)],
+      innen: [
+        steht(0.62, 2.4, 1.06, 'die Küche'),
+        steht(-0.86, -0.6, 1.2, 'der Lichtschalter', 1.05),
+        steht(0.62, 1.13, 1.78, 'das Gewürzbord', 1.2),
+      ],
+      aussen: [
+        steht(0.55, 1.32, 0.98, 'der Gartenstuhl'),
+        steht(0.7, 0.86, 2.08, 'die Außenlampe', 1.82),
+        steht(-2.24, -1.56, 0.36, 'die Zinkwanne'),
+        steht(-1.1, -0.76, 1.46, 'der Besen'),
+      ],
     }),
     WS = wand({
       id: 'S',
@@ -464,6 +486,21 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
         !W.aussen.some(n => a0 < n.a1 && a1 > n.a0 && q0 < n.z1 && q1 > n.z0)
     );
   }
+  // natur-haus1: what runs from the shutters' lower hinges down the paint
+  const rost = (W, o) => {
+    for (const [p0, p1, q0, , band] of laedenOrt(o)) {
+      const a = band > 0 ? p1 - 0.03 : p0 + 0.03;
+      HAUS1.spur(
+        g,
+        'rost' + (Math.round(p0 * 10 + 90) % 3),
+        (W.k > 0 ? '+' : '-') + (W.run === 'x' ? 'y' : 'x'),
+        ...(W.run === 'x' ? [a, W.aus] : [W.aus, a]),
+        q0 - 0.075,
+        0.03,
+        0.15
+      );
+    }
+  };
   for (const W of [WN, WS, WW, WAE, WAN])
     for (const o of W.ops) {
       const { run, aus: tOut, k } = W;
@@ -485,9 +522,61 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
         continue;
       }
       fensterKleid(g, W, o, true, (was, fn) =>
-        was === 'laeden' ? H.haengt(W, laedenOrt(o), fn, o.id) : H.kleid(o.id, fn)
+        was === 'laeden'
+          ? H.haengt(
+              W,
+              laedenOrt(o),
+              () => {
+                fn();
+                rost(W, o);
+              },
+              o.id
+            )
+          : H.kleid(o.id, fn)
       );
     }
+  // natur-haus1: what sun and rain have done to the paint – earth splashed up its foot, algae where it stays damp (north), bleached streaks
+  // where the sun stands on it (south, west), drips under the sills, dust and old putty on the panes
+  for (const [W, a0, a1] of [
+    [WW, -hx, hx],
+    [WE, AX1, hx],
+    [WN, -hy, hy],
+    [WS, -hy, hy],
+    [WAS, AY0, -hy],
+    [WAE, -hx, AX1],
+    [WAN, AY0, -hy],
+  ])
+    HAUS1.band(H, W, 'fuss', a0, a1, z0 + 0.085, z0 + (W === WN ? 0.36 : 0.52), 2.56);
+  HAUS1.band(H, WN, 'algen', -hy + 0.12, -0.55, z0 + 0.1, 1.05, 1.21, 0.0036);
+  HAUS1.band(H, WN, 'algen', 1.35, hy - 0.12, z0 + 0.1, 0.95, 1.03, 0.0036);
+  HAUS1.band(H, WAN, 'algen', AY0 + 0.13, -hy, z0 + 0.1, 1.5, 1.37, 0.0036);
+  HAUS1.band(H, WE, 'algen', AX1, hx - 0.12, z0 + 0.1, 1.5, 0.88, 0.0036);
+  HAUS1.band(H, WS, 'bleich', -hy, hy - 0.13, 0.5, 2.12, 0.81, 0.0036);
+  HAUS1.band(H, WW, 'bleich', -hx + 0.02, hx - 0.02, 0.42, 1.96, 0.83, 0.0036);
+  for (const W of [WN, WS, WW, WAE, WAN])
+    for (const o of W.ops)
+      if (o.s > z0) {
+        const an = (W.k > 0 ? '+' : '-') + (W.run === 'x' ? 'y' : 'x'),
+          P = (a, t) => (W.run === 'x' ? [a, t] : [t, a]),
+          m = (o.a0 + o.a1) / 2;
+        H.kleid(o.id, () => {
+          HAUS1.spur(g, 'tropf', an, ...P(m, W.aus), o.s - 0.15, o.a1 - o.a0 + 0.06, 0.22);
+          for (const [p0, p1] of [
+            [o.a0 + 0.05, m - 0.025],
+            [m + 0.025, o.a1 - 0.05],
+          ])
+            HAUS1.spur(
+              g,
+              'scheibe',
+              an,
+              ...P((p0 + p1) / 2, W.tc + W.k * 0.004),
+              (o.s + o.h) / 2,
+              p1 - p0,
+              o.h - o.s - 0.1,
+              { ab: 0.0015, u0: m > p1 ? 0 : 1, u1: m > p1 ? 1 : 0 }
+            );
+        });
+      }
   // ---- roof: prism along local x (ridge north–south), slabs to east and west; over the annex the east slab ends at the wall ----
   {
     const sh = new THREE.Shape();
@@ -628,16 +717,16 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
       SH = 0.1;
     for (const sy of [-1, 1]) {
       const ya = sy * (hy + (sy > 0 ? u.W : ovo) - 0.016);
-      lage(G, hx, X1 - 0.015, ya, 0, BR, bt, MAT.larch);
-      lage(G, X0 + 0.015, -hx, sy > 0 ? ya : -hy, 0, BR, bt, MAT.larch);
-      lage(G, sy > 0 ? -hx : xCut + 0.015, hx, ya, sy * (hy - 0.02), BR, bt, MAT.larch);
+      lage(G, hx, X1 - 0.015, ya, 0, BR, bt, HOLZ.schalung);
+      lage(G, X0 + 0.015, -hx, sy > 0 ? ya : -hy, 0, BR, bt, HOLZ.schalung);
+      lage(G, sy > 0 ? -hx : xCut + 0.015, hx, ya, sy * (hy - 0.02), BR, bt, HOLZ.schalung);
       // the rafters: a pair behind each verge board, one in the middle of the porch, the tails of the others under the eaves
       const xs = [X1 - 0.047];
       if (OVF > 0.9) xs.push(hx + OVF * 0.48);
-      for (const x of xs) sparren(G, x, ya - sy * 0.012, -sy * 0.02, SW, SH, us, MAT.frame);
-      if (ovx > 0.12) sparren(G, X0 + 0.047, sy > 0 ? ya - 0.012 : -hy + 0.02, -sy * 0.02, SW, SH, us, MAT.frame);
+      for (const x of xs) sparren(G, x, ya - sy * 0.012, -sy * 0.02, SW, SH, us, HOLZ.sparren);
+      if (ovx > 0.12) sparren(G, X0 + 0.047, sy > 0 ? ya - 0.012 : -hy + 0.02, -sy * 0.02, SW, SH, us, HOLZ.sparren);
       for (let x = hx - 0.12; x > (sy > 0 ? -hx : xCut + 0.05); x -= 0.62)
-        sparren(G, x, ya - sy * 0.012, sy * (hy - 0.04), SW, SH, us, MAT.frame);
+        sparren(G, x, ya - sy * 0.012, sy * (hy - 0.04), SW, SH, us, HOLZ.sparren);
       // a strip where the boards meet the gables
       if (OVF > 0.12) sparren(G, hx + 0.012, sy * (hy + 0.02), 0, 0.024, 0.05, us, MATS.white);
       if (ovx > 0.12) sparren(G, -hx - 0.012, sy * (hy + (sy > 0 ? 0.02 : -0.02)), 0, 0.024, 0.05, us, MATS.white);
@@ -652,21 +741,22 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
           sy * hy + (sy > 0 ? 0 : 0.1),
           zp - 0.12,
           zp,
-          MAT.frame,
+          HOLZ.sparren,
           { grain: 'x', bevel: 0.008 }
         );
     }
     // the ridge purlin: out of the gable to the verge
     const zf1 = ZR(0) - us - SH * LOT + 0.004;
-    if (OVF > 0.3) gB(G, hx - 0.02, X1 - 0.03, -0.05, 0.05, zf1 - 0.16, zf1, MAT.frame, { grain: 'x', bevel: 0.01 });
+    if (OVF > 0.3) gB(G, hx - 0.02, X1 - 0.03, -0.05, 0.05, zf1 - 0.16, zf1, HOLZ.sparren, { grain: 'x', bevel: 0.01 });
     // the ridge: caps of shingle laid over it one after the other from the weather side, each a little over the last
     {
       const n = Math.round((X1 - X0) / 0.15),
         k = (X1 - X0 + 0.03) / n;
       for (let i = 0; i < n; i++)
         for (const sy of [-1, 1]) {
+          // (roofSlab: the caps' shingles run up the slope as those of the roof do – test/garten_umbau.py)
           const x0 = X0 - 0.015 + i * k,
-            me = slopeSlab(
+            me = roofSlab(
               G,
               x0 + k / 2 + 0.012,
               (sy * 0.13) / 2,
@@ -686,7 +776,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
   // window sashes leaning against the annex, boards, a blue tarpaulin bundle (photos 7222, 7223)
   {
     const yo = LT.y0 - LT.w,
-      post = MAT.kvh,
+      post = HOLZ.pfosten,
       RT = 0.06, // the rafters' height
       ZL = y => LT.z0 + ((y - LT.y0) * (LT.z0 - LT.z1)) / LT.w, // the roof's plane, on it the shingles
       zp = ZL(yo + 0.07) - RT * 0.98 + 0.012; // the plate on the posts: the rafters are notched over it
@@ -849,16 +939,6 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
   }
   // ---- outside: front terrace (north) with doormat, chair and bench; back step (south); window boxes with geraniums ----
   gB(g, hx + 0.05, hx + 1.6, -1.3, 1.3, 0, 0.08, MAT.conc, { cast: false });
-  H.kleid('N0', () => gB(g, hx + 0.1, hx + 0.55, -0.4, 0.4, 0.08, 0.1, MATS.felt, { cast: false }));
-  gB(g, hx + 0.85, hx + 1.35, 0.6, 1.1, 0.44, 0.48, MAT.sage, { cast: false });
-  gB(g, hx + 0.85, hx + 1.35, 1.04, 1.1, 0.48, 0.92, MAT.sage, { cast: false });
-  for (const [x, y] of [
-    [hx + 0.88, 0.63],
-    [hx + 1.32, 0.63],
-    [hx + 0.88, 1.07],
-    [hx + 1.32, 1.07],
-  ])
-    gB(g, x - 0.015, x + 0.015, y - 0.015, y + 0.015, 0.08, 0.44, MAT.sage, { grain: 'z', cast: false });
   H.kleid('S0', () => gB(g, -hx - 0.6, -hx - 0.05, -0.5, 0.5, 0, 0.08, MAT.conc, { cast: false }));
   // window boxes: planned – today there are none (photos 26.10.2026)
   planned(g, () => {
@@ -903,7 +983,11 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     wt = 0.04;
   gB(g, KX + 0.05, xi1, 0.62, yi1, zf, zf + 0.1, MAT.black, { cast: false });
   gB(g, 0.57, xi1, KY + 0.05, yi1, zf, zf + 0.1, MAT.black, { cast: false });
-  gB(g, KX + 0.02, xi1, 1.17, yi1, zf + 0.1, kz, KM.front);
+  // (natur-haus1: the bowl of the sink hangs in it)
+  gB(g, KX + 0.02, xi1, 1.17, yi1, zf + 0.1, kz - 0.14, KM.front);
+  gB(g, KX + 0.02, 1.93, 1.17, yi1, kz - 0.14, kz, KM.front);
+  gB(g, 1.93, xi1, 1.17, 1.36, kz - 0.14, kz, KM.front);
+  gB(g, 1.93, xi1, 1.8, yi1, kz - 0.14, kz, KM.front);
   gB(g, 0.55, KX + 0.02, KY + 0.02, yi1, zf + 0.1, kz, KM.front);
   // doors and drawers: slightly proud panels with dark gaps, handles
   const panelX = (y0, y1, z1, z2, m = KM.front) => {
@@ -934,18 +1018,18 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     panelY(x0, x1, zf + 0.68, kz);
   }
   // worktop (oak, butcher block) with the sink cut-out look
-  gB(g, KX - 0.02, xi1, 1.15, yi1, kz, kz + wt, BW.wood, { grain: 'y', cast: false });
+  for (const [x0, x1, y0, y1] of [
+    [KX - 0.02, 1.95, 1.15, yi1],
+    [2.25, xi1, 1.15, yi1],
+    [1.95, 2.25, 1.15, 1.38],
+    [1.95, 2.25, 1.78, yi1],
+  ])
+    gB(g, x0, x1, y0, y1, kz, kz + wt, BW.wood, { grain: 'y', cast: false });
   gB(g, 0.53, KX - 0.02, KY - 0.02, yi1, kz, kz + wt, BW.wood, { grain: 'x', cast: false });
-  gB(g, 1.9, 2.3, 1.32, 1.84, kz + wt, kz + wt + 0.006, SINK, { cast: false });
-  gB(g, 1.95, 2.25, 1.37, 1.79, kz + wt + 0.006, kz + wt + 0.008, MAT.blacksteel, { cast: false });
-  cyl(2.32, 1.58, kz + wt, kz + wt + 0.24, 0.012, SINK, 8, undefined, { parent: g, col: false });
-  beam([2.32, 1.58, kz + wt + 0.24], [2.16, 1.58, kz + wt + 0.2], 0.022, 0.022, SINK, { parent: g });
-  cyl(2.32, 1.5, kz + wt, kz + wt + 0.07, 0.018, SINK, 8, undefined, { parent: g, col: false });
   // enamel cooker (two hotplates, oven) between the door and the sink; whistling kettle on it
   gB(g, KX + 0.02, xi1 - 0.01, 0.64, 1.15, zf, kz + wt, KM.enamel);
   gB(g, KX, KX + 0.02, 0.68, 1.11, zf + 0.18, zf + 0.62, KM.enamel, { cast: false });
   gB(g, KX - 0.004, KX, 0.73, 1.06, zf + 0.26, zf + 0.52, MAT.black, { cast: false });
-  gB(g, KX - 0.02, KX - 0.008, 0.72, 1.07, zf + 0.6, zf + 0.615, MAT.steel, { cast: false });
   for (const y of [0.74, 0.86, 0.98, 1.08])
     cyl(KX - 0.012, y, zf + 0.72, zf + 0.75, 0.016, MAT.black, 10, undefined, { parent: g, col: false });
   const plateM = new THREE.MeshStandardMaterial({
@@ -1031,8 +1115,6 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
       return true;
     },
   });
-  // tea towel on the oven rail
-  gB(g, KX - 0.03, KX - 0.02, 0.92, 1.04, zf + 0.42, zf + 0.615, KM.curtainRed, { cast: false });
   // tiles over the worktops (not where the windows are)
   const tz = kz + wt;
   H.lw(WN, 0.62, 1.15, xi1 - 0.008, xi1, tz, zf + 1.5, KM.tiles, { cast: false });
@@ -1059,10 +1141,6 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     );
   for (const xx of [1.5, 1.7])
     gB(g, xx, xx + 0.01, yi1 - 0.2, yi1 - 0.06, zf + 1.365, zf + 1.43, BW.wood, { cast: false });
-  for (let i = 0; i < 4; i++)
-    mug(g, 1.82 + i * 0.12, yi1 - 0.12, zf + 1.365, i % 2 ? KM.porcelain : KM.enamelGreen, 90);
-  const jarFill = [KM.cream, MAT.logEnd, KM.straw, MAT.rust];
-  for (let i = 0; i < 4; i++) jar(g, 1.55 + i * 0.18, yi1 - 0.12, zf + 1.685, 0.05, 0.16, jarFill[i]);
   // on the counter: Klingenholz end-grain board, bread box, fruit bowl, a jar with wooden spoons; herbs on the window sill
   gB(g, 0.72, 1.12, 1.9, 2.2, tz, tz + 0.04, KM.endgrain, { cast: false, bevel: 0.004 });
   gB(g, 1.47, 1.77, 2.06, yi1 - 0.02, tz, tz + 0.16, BW.wood);
@@ -1074,11 +1152,6 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     const w = W(2.1, 2.12);
     placeGLB('bowl', { x: w[0], y: w[1], z: tz, face: 0, w: 0.28, col: false });
   }
-  for (let i = 0; i < 3; i++)
-    H.kleid('N2', () => {
-      const zs = pot(g, xi1 - 0.09, 1.3 + i * 0.25, 1.12, 0.06, 0.1);
-      plant(g, xi1 - 0.09, 1.3 + i * 0.25, zs, 0.14, i === 1 ? 'spiky' : 'herb', R);
-    });
   cyl(1.32, 2.3, tz, tz + 0.14, 0.05, KM.terracottaDark, 12, undefined, { parent: g, col: false });
   for (let i = 0; i < 3; i++)
     beam([1.32, 2.3, tz + 0.1], [1.32 + (i - 1) * 0.03, 2.3 + (i - 1) * 0.02, tz + 0.33], 0.012, 0.02, BW.wood, {
@@ -1182,7 +1255,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
       },
     });
   }
-  H.haengt(WW, [[-2.11, -1.59, 1.34, 1.76]], () => picture(g, 'x', -1.85, yi1, 1.55, 0.46, 0.36, 0, '-y'));
+  H.haengt(WW, [[-2.27, -1.75, 1.34, 1.76]], () => picture(g, 'x', -2.01, yi1, 1.55, 0.46, 0.36, 0, '-y')); // (natur-haus1: clear of the curtain)
   H.haengt(WS, [[-2.18, -1.82, 1.33, 1.77]], () => picture(g, 'y', -2.0, xi0, 1.55, 0.3, 0.38, 1, '+x', MAT.black));
   drape(
     'W0',
@@ -1196,7 +1269,6 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     ],
     [-0.95, yi1 - 0.1, 1.45, 1.75]
   );
-  H.kleid('W0', () => gB(g, -1.7, -0.2, yi1 - 0.07, yi1 - 0.05, 1.96, 1.98, BW.wood, { cast: false }));
   // radio cabinet west of the back door: old valve radio, a succulent, a framed photo
   gB(g, xi0, xi0 + 0.38, 0.56, 1.3, zf, zf + 0.7, BW.wood);
   gB(g, xi0 + 0.38, xi0 + 0.39, 0.6, 0.92, zf + 0.06, zf + 0.64, BW.wood, { cast: false });
@@ -1205,9 +1277,6 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     const rz = zf + 0.7;
     gB(g, xi0 + 0.06, xi0 + 0.3, 0.62, 1.06, rz, rz + 0.25, BW.wood, { bevel: 0.012 });
     gB(g, xi0 + 0.3, xi0 + 0.305, 0.66, 0.92, rz + 0.08, rz + 0.22, KM.straw, { cast: false });
-    gB(g, xi0 + 0.3, xi0 + 0.305, 0.66, 1.02, rz + 0.03, rz + 0.06, KM.porcelain, { cast: false });
-    for (const y of [0.95, 1.0])
-      cyl(xi0 + 0.31, y, rz + 0.12, rz + 0.14, 0.014, KM.bakelite, 10, undefined, { parent: g, col: false });
     const w = W(xi0 + 0.2, 1.18);
     placeGLB('succulent', { x: w[0], y: w[1], z: rz, face: 0, h: 0.22, col: false });
   }
@@ -1307,8 +1376,6 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
   put(g, new THREE.CylinderGeometry(0.075, 0.11, 0.16, 16, 1, true), nightMat, xi0 + 0.15, -2.1, zf + 0.82, {
     cast: false,
   });
-  gB(g, xi0 + 0.2, xi0 + 0.36, -1.98, -1.84, zf + 0.52, zf + 0.555, MAT.rust, { cast: false });
-  cyl(xi0 + 0.3, -2.17, zf + 0.52, zf + 0.62, 0.03, KM.glassJar, 10, undefined, { parent: g, col: false });
   // the bed for two (160 × 200), head at the back wall, in the annex
   const bx0 = xi0,
     bx1 = xi0 + 2.0,
@@ -1324,17 +1391,9 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
   ])
     gB(g, bx0 + 0.06, bx1 - 0.06, y0, y1, zf + 0.14, zf + 0.36, BW.wood, { bevel: 0.006 });
   soft(g, bx0 + 0.07, bx1 - 0.07, by0 + 0.04, by1 - 0.04, zf + 0.26, bm, 0.05, MAT.linen);
-  soft(g, bx0 + 0.42, bx1 - 0.05, by0 + 0.02, by1 - 0.02, bm - 0.02, bm + 0.11, 0.05, KM.duvet, { puff: 0.03 });
-  soft(g, bx0 + 0.4, bx0 + 0.58, by0 + 0.03, by1 - 0.03, bm + 0.04, bm + 0.13, 0.04, MAT.linen);
-  for (const [y0, y1] of [
-    [by0 + 0.08, by0 + 0.76],
-    [by0 + 0.84, by1 - 0.08],
-  ])
-    soft(g, bx0 + 0.08, bx0 + 0.45, y0, y1, bm - 0.01, bm + 0.15, 0.06, MAT.linen, { puff: 0.03 });
-  soft(g, bx1 - 0.5, bx1 - 0.08, by0 + 0.05, by1 - 0.05, bm + 0.1, bm + 0.15, 0.02, MAT.wool);
+  // (natur-haus1: quilt, sheet and pillows: garden/details_haus1_bungalow.js)
   // ---- the annex's north end: reading chair by the window, floor lamp, low book shelf, side table with a mug, basket ----
   armchair(g, 0.24, 1.0, AY0 + 0.14, AY0 + 0.94, zf, KM.velvet, '-y');
-  soft(g, 0.3, 0.62, AY0 + 0.32, AY0 + 0.5, zf + 0.42, zf + 0.72, 0.06, KM.cream, { ry: 0.3 });
   lcol(r, 0.24, 1.0, AY0 + 0.14, AY0 + 0.94, zf, zf + 0.95, 'chair');
   GL('side_table', -0.1, AY0 + 0.38, zf, 0, { h: 0.5 });
   mug(g, -0.1, AY0 + 0.38, zf + 0.5, KM.enamelGreen, 40);
@@ -1354,7 +1413,6 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     put(g, new THREE.CylinderGeometry(0.13, 0.18, 0.24, 18, 1, true), lampMat, lx, ly, zf + 1.48, { cast: false });
     lcol(r, lx - 0.15, lx + 0.15, ly - 0.15, ly + 0.15, zf, zf + 1.6, 'lamp');
   }
-  const books = [];
   {
     const sx0b = AX1 - T - 0.26,
       sx1b = AX1 - T,
@@ -1363,11 +1421,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     for (const zs of [zf + 0.33, zf + 0.66])
       gB(g, sx0b, sx1b, -3.32, y1 - 0.04, zs, zs + 0.025, BW.wood, { cast: false });
     for (const yy of [-3.32, y1 - 0.06]) gB(g, sx0b, sx1b, yy, yy + 0.02, zf, zf + 0.685, BW.wood, { cast: false });
-    for (const zs of [zf + 0.025, zf + 0.355])
-      bookRow(books, 'y', -3.29, y1 - 0.07, sx1b - 0.23, sx1b - 0.01, zs, 0.29, R);
     lcol(r, sx0b, sx1b, -3.32, y1 - 0.04, zf, zf + 0.69, 'shelf');
-    const zs = pot(g, sx0b + 0.13, -2.75, zf + 0.685, 0.08, 0.13);
-    plant(g, sx0b + 0.13, -2.75, zs, 0.2, 'herb', R);
   }
   H.haengt(WAS, [[-3.33, -2.87, 1.3, 1.66]], () => picture(g, 'y', -3.1, xi0, 1.48, 0.4, 0.3, 2, '+x'));
   drape(
@@ -1391,11 +1445,6 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     [1.07, -1.19],
   ])
     gB(g, x - 0.022, x + 0.022, y - 0.022, y + 0.022, zf, zf + 0.72, BW.wood, { grain: 'z', cast: false });
-  gB(g, 0.5, 1.0, -1.62, -1.3, zf + 0.75, zf + 0.752, KM.curtainRed, { cast: false });
-  {
-    const zs = pot(g, 0.75, -1.46, zf + 0.752, 0.055, 0.09, KM.porcelain);
-    plant(g, 0.75, -1.46, zs, 0.13, 'geranium', R);
-  }
   for (const [lx, f] of [
     [1.42, 180],
     [0.08, 0],
@@ -1408,20 +1457,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
   gB(g, 1.55, 2.32, ey, ey + 0.34, zf + 0.38, zf + 0.42, BW.wood, { bevel: 0.005 });
   for (const x of [1.58, 2.29]) gB(g, x - 0.02, x + 0.02, ey, ey + 0.34, zf, zf + 0.38, BW.wood, { cast: false });
   gB(g, 1.6, 2.28, ey, ey + 0.32, zf + 0.12, zf + 0.14, BW.wood, { cast: false });
-  for (const [x, m] of [
-    [1.72, MAT.black],
-    [1.86, MAT.black],
-    [2.08, MAT.rust],
-    [2.2, MAT.rust],
-  ])
-    soft(g, x - 0.05, x + 0.05, ey + 0.04, ey + 0.3, zf + 0.14, zf + 0.24, 0.03, m);
   gB(g, 1.52, 2.34, ey, ey + 0.025, zf + 1.56, zf + 1.66, BW.wood, { cast: false });
-  for (const x of [1.66, 1.88, 2.1, 2.28])
-    cyl(x, ey + 0.05, zf + 1.6, zf + 1.62, 0.012, MAT.brass, 6, undefined, { parent: g, col: false });
-  garment(g, 1.68, ey + 0.08, zf + 1.6, 0.42, 0.8, 0.09, KM.cloth[1]);
-  garment(g, 1.98, ey + 0.08, zf + 1.6, 0.38, 0.62, 0.07, KM.cloth[3]);
-  cyl(2.18, ey + 0.2, zf + 1.48, zf + 1.495, 0.17, KM.straw, 20, undefined, { parent: g, col: false });
-  cyl(2.18, ey + 0.2, zf + 1.495, zf + 1.6, 0.09, KM.straw, 16, 0.08, { parent: g, col: false });
   lcol(r, 1.52, 2.34, ey, ey + 0.36, zf, zf + 0.45, 'bench');
   // light switch (porcelain rotary switch) on the front wall, east of the door
   const SW = [xi1 - 0.02, -0.66, 1.12];
@@ -1445,7 +1481,6 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     ],
     [xi1 - 0.1, -1.55, 1.45, 1.5]
   );
-  H.kleid('N1', () => gB(g, xi1 - 0.07, xi1 - 0.05, -2.25, -0.85, 1.96, 1.98, BW.wood, { cast: false }));
   drape(
     'S1',
     'hinten',
@@ -1458,10 +1493,8 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     ],
     [xi0 + 0.1, 0.97, 1.45, 1.6]
   );
-  H.kleid('S1', () => gB(g, xi0 + 0.05, xi0 + 0.07, 0.35, 1.6, 1.96, 1.98, BW.wood, { cast: false }));
   // ---- the bare bulb in the middle of the room ----
   const bulb = bareBulb(g, 0.1, -0.15, zw - 0.02, 1.9);
-  bookMesh(g, books, R);
   // ---- lamps and places for the interactive part (garden/garten_in.js) ----
   const porchMat = bulbMat(0xfff2d6); // the porch lantern (built further down)
   const inLoc = (x, y, ox, oy, ex, ey2) => {
@@ -1671,9 +1704,13 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
   lcol(r, xi0, xi0 + 0.42, -2.24, -1.8, zf, zf + 0.6, 'nightstand');
   lcol(r, bx0, bx1, by0, by1, zf, bm + 0.1, 'bed');
   lcol(r, 0.38, 1.12, -1.78, -1.14, zf + 0.3, zf + 0.76, 'table');
-  lcol(r, hx + 0.8, hx + 1.4, 0.55, 1.15, 0.08, 0.92, 'chair');
   // both house doors open outwards: front door hinged at its east jamb, back door at its west jamb
-  ldoor('bungalowN', b, boardLeaf(0.9, 1.88, { boards: false, mat: MATS.white, glass: [0.45, 0.4, 1.25, 1.7] }), {
+  // (natur-haus1: framed, with panes one can look through; the back door of boards, with a flap for the cat)
+  const nBlatt = HD.haustuer(0.9, 1.88, MATS.white),
+    sBlatt = HD.brettertuer(0.8, 1.88, MATS.white);
+  paletteize(nBlatt);
+  paletteize(sBlatt);
+  ldoor('bungalowN', b, nBlatt, {
     lx: hx - 0.03,
     ly: -0.45,
     dir: [0, 1],
@@ -1682,7 +1719,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     z0: zf,
     z1: zf + 1.88,
   });
-  ldoor('bungalowS', b, boardLeaf(0.8, 1.88, { boards: true, mat: MATS.white }), {
+  ldoor('bungalowS', b, sBlatt, {
     lx: -hx + 0.03,
     ly: 0.4,
     dir: [0, -1],
@@ -1714,7 +1751,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     cast: false,
   });
   gB(g, xi1 - 0.045, xi1 - 0.028, -0.806, -0.794, 1.098, 1.142, KM.bakelite, { cast: false });
-  GL('boots', hx + 0.32, 0.45, 0.08, 180, { col: false });
+  GL('boots', hx + 0.2, 0.7, 0.08, 172, { col: false }); // (natur-haus1: beside the door, not in its way)
   {
     // the painted bench by the door and the rain barrel are planned: Falko's photos of 26.10.2026 (7222, 7224, 7225) show neither today
     const P0 = PH,
@@ -1773,8 +1810,570 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
       me.castShadow = true;
     }
     lcol(r, x0, x1, y0 - 0.04, y1 + 0.04, 0, 1.05, 'wood');
-    H.kleid('S0', () => gB(g, -hx - 0.5, -hx - 0.1, -0.35, 0.35, 0.08, 0.095, MATS.felt, { cast: false }));
   }
+  // ===================== natur-haus1: small things of daily life (garden/details_haus1_dinge.js) =====================
+  {
+    const { nah, stueck, hier, spur, merke } = HAUS1,
+      zt = 0.08, // the terrace
+      R1 = rng(2212),
+      da = n => merke('bungalow', n[0], n[1]);
+    // ---- in front, by the door ----
+    H.kleid('N0', () => {
+      nah(g, 0.3, G => hier(G, hx + 0.32, 0.02, zt, 91.5, q => HD.fussmatte(q)), { cast: false });
+      nah(g, 0.12, G => hier(G, hx, 0, 2.17, 0, q => HD.hufeisen(q)), { cast: false });
+    });
+    nah(g, 0.25, G => {
+      hier(G, hx + 0.93, 1.0, zt, 24, q => HD.stuhl(q));
+      hier(G, hx + 0.34, 1.1, zt, 0, q => HD.tischchen(q));
+      hier(G, hx + 0.4, -1.9, 0, 4, q => HD.zinkwanne(q));
+      hier(G, hx + 1.34, -1.12, zt, 0, q => HD.heide(q, 0.12, 0.2, 41));
+      hier(G, hx + 1.12, -1.19, zt, 0, q => HD.topf(q, 0.082, 0.135, 'geranium', 42));
+      hier(G, hx + 1.42, -0.86, zt, 0, q => HD.topf(q, 0.066, 0.1, 'herb', 43));
+      wateringCan(G, hx + 0.72, -1.56, 0, -65, HD.ZINK, 1);
+    });
+    const flamme = bulbMat(0xffd59a),
+      tz1 = zt + 0.595;
+    nah(
+      g,
+      0.1,
+      G => {
+        hier(G, hx + 0.27, 1.2, tz1, 20, q => HD.laterne(q, flamme));
+        hier(G, hx + 0.42, 1.02, tz1, 118, q => HD.buch(q));
+        hier(G, hx + 0.4, 1.0, tz1 + 0.022, 150, q => HD.brille(q));
+        hier(G, hx + 0.24, 1.02, tz1, 0, q => HD.becher(q));
+        hier(G, hx + 0.21, 0.98, zt, 78, q => HD.stiefelknecht(q));
+        hier(G, hx + 0.16, -1.2, zt, 0, q => HD.napf(q, 0x4a6f93, 'wasser'));
+        hier(G, hx + 0.34, -1.22, zt, 0, q => HD.napf(q, 0xb05a3c, 'futter'));
+        // what feet, pots and wind leave on the slab
+        spur(G, 'tritt', 'auf', hx + 0.92, 0.12, zt, 0.3, 0.62, { dreh: 1.72 });
+        spur(G, 'tritt', 'auf', hx + 1.42, -0.32, zt, 0.3, 0.62, { dreh: 1.35 });
+        spur(G, 'rand', 'auf', hx + 1.0, -0.98, zt, 0.26, 0.26);
+        spur(G, 'laub', 'auf', hx + 0.26, -0.68, zt, 0.42, 0.42);
+        spur(G, 'moos', 'auf', hx + 1.5, 0.75, zt, 0.95, 0.22, { dreh: 1.57 });
+        spur(G, 'moos', 'auf', hx + 0.62, -1.24, zt, 0.7, 0.14);
+        spur(G, 'erde', 'auf', hx + 0.4, -1.9, 0.006, 0.9, 1.1);
+      },
+      { cast: false }
+    );
+    // on the wall beside the door
+    H.haengt(WN, [[0.53, 0.7, 1.42, 1.56]], () => {
+      nah(g, 0.1, G => hier(G, hx, 0.615, 1.5, 0, q => HD.schild(q)), { cast: false });
+      for (const y of [0.548, 0.682]) spur(g, 'rost' + (y > 0.6 ? 1 : 2), '+x', hx, y, 1.395, 0.018, 0.1);
+    });
+    H.haengt(WN, [[-0.645, -0.585, 1.38, 1.62]], () =>
+      nah(g, 0.11, G => hier(G, hx, -0.615, 1.5, 0, q => HD.thermometer(q)), { cast: false })
+    );
+    lcol(r, hx + 0.7, hx + 1.2, 0.74, 1.28, zt, 0.98, 'chair');
+    lcol(r, hx + 0.14, hx + 0.55, 0.88, 1.32, zt, tz1, 'table');
+    lcol(r, hx + 0.18, hx + 0.62, -2.23, -1.57, 0, 0.3, 'tub');
+    for (const n of [
+      ['matte', 'Fußmatte'],
+      ['hufeisen', 'Hufeisen über der Tür'],
+      ['stuhl', 'Klappstuhl mit Kissen'],
+      ['tischchen', 'Blechtischchen'],
+      ['wanne', 'Zinkwanne mit Hauswurz'],
+      ['heide', 'Topf mit Heide'],
+      ['geranie', 'Topf mit Geranie'],
+      ['thymian', 'Topf mit Thymian'],
+      ['kanne', 'Gießkanne'],
+      ['laterne', 'Sturmlaterne'],
+      ['buch', 'halb gelesenes Buch mit Brille'],
+      ['becher', 'Kaffeebecher'],
+      ['knecht', 'Stiefelknecht'],
+      ['napf', 'Näpfe für die Katze'],
+      ['schild', 'Emailleschild „Bitte Füße abtreten“'],
+      ['thermometer', 'Thermometer'],
+    ])
+      da(n);
+    // the storm lantern on the little table: lit and put out by hand
+    const vorn = (x, y, z) => z > -0.5 && z < 2.6 && inLoc(x, y, hx + 1.0, 0, 1.6, 2.6);
+    GLAMPS.push({
+      key: 'sturmlaterne',
+      b,
+      lx: hx + 0.27,
+      ly: 1.2,
+      z: tz1 + 0.16,
+      mat: flamme,
+      glow: 3.2,
+      dist: 4.2,
+      inten: 3.4,
+      color: 0xffb765,
+      sw: [hx + 0.27, 1.2, tz1 + 0.1],
+      swRoom: vorn,
+      prio: 0,
+      label: 'Laterne',
+      room: () => false,
+      r: 1.25,
+    });
+    // small bulbs along the two front rafters, a panel the size of a hand on the eaves board feeds them (there is no mains here)
+    const kette = bulbMat(0xfff0cf),
+      kx = hx + 1.25 - 0.115,
+      kz = y => ZR(y) - 0.142;
+    H.kleid('N0', () => {
+      const G = nah(
+        g,
+        0.1,
+        q => {
+          const B = [];
+          for (const sy of [1, -1])
+            B.push(
+              HD.lichterkette(
+                q,
+                [2.86, 2.15, 1.44, 0.74, 0.1].map(y => [kx, sy * y, kz(y)]),
+                kette
+              )
+            );
+          for (const e of B) q.add(e);
+          const pv = gB(q, hx + 0.9, hx + 1.02, hy + 0.466, hy + 0.472, 1.83, 1.92, HAUS1.F(0x1b2740, 0.2, 0.3), {
+            cast: false,
+          });
+          pv.rotation.x = -0.1;
+        },
+        { cast: false, eigen: [kette] }
+      );
+      G.name = 'lichterkette';
+    });
+    GLAMPS.push({
+      key: 'lichterkette',
+      b,
+      lx: hx + 1.0,
+      ly: 0,
+      z: 2.5,
+      mat: kette,
+      glow: 2.6,
+      dist: 5.5,
+      inten: 3.2,
+      color: 0xffd9a0,
+      sw: [hx + 0.1, 0.62, 1.2],
+      swRoom: vorn,
+      prio: -0.05,
+      label: 'Lichterkette',
+      room: () => false,
+      r: 1.1,
+    });
+    da(['lichterkette', 'Lichterkette unter dem Vordach']);
+    // the broom leans on the shutter; pushed, it falls and claps on the slab
+    {
+      const B = new THREE.Group(),
+        lehnt = 0.176,
+        liegt = -Math.PI / 2 + 0.03;
+      B.position.copy(V(hx + 0.28, -0.93, zt));
+      B.rotation.z = lehnt;
+      g.add(B);
+      stueck(B, 0.2, q => HD.besen(q));
+      const klapp = A => {
+        const q = A && A.ready && A.ready() && A.raw();
+        if (!q) return;
+        const c = q.ctx;
+        for (const [d, f, v] of [
+          [0, 310, 0.16],
+          [0.012, 720, 0.07],
+        ]) {
+          const o = c.createOscillator(),
+            gn = c.createGain(),
+            t = c.currentTime + 0.01 + d;
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(f, t);
+          o.frequency.exponentialRampToValueAtTime(f * 0.6, t + 0.08);
+          gn.gain.setValueAtTime(0.0001, t);
+          gn.gain.exponentialRampToValueAtTime(v, t + 0.004);
+          gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+          o.connect(gn);
+          gn.connect(q.sfx);
+          o.start(t);
+          o.stop(t + 0.14);
+        }
+      };
+      GACTS.push({
+        key: 'besen',
+        b,
+        lx: hx + 0.45,
+        ly: -0.93,
+        z: 0.9,
+        r: 0.95,
+        room: vorn,
+        label: st => (st.w ? null : st.k ? 'Besen wieder anlehnen' : 'Besen anstoßen'),
+        run: st => {
+          st.k = st.k ? 0 : 1;
+          st.w = 1;
+          st.v = st.k ? -0.35 : 0;
+          if (!st.k)
+            st.think(
+              'Den Besen auf den Stiel stellen oder aufhängen – auf den Borsten stehend biegen sie sich mit der Zeit krumm.'
+            );
+        },
+        tick: (dt, st) => {
+          if (!st.w) return false;
+          const h = Math.min(dt, 0.07);
+          if (st.k) {
+            st.v -= (Math.sin(Math.max(0.05, lehnt - B.rotation.z)) * 11 + 0.8) * h;
+            B.rotation.z += st.v * h;
+            if (B.rotation.z <= liegt) {
+              B.rotation.z = liegt;
+              st.sound(klapp);
+              st.v = Math.abs(st.v) > 1.2 ? -st.v * 0.24 : 0;
+              if (!st.v) st.w = 0;
+            }
+          } else {
+            B.rotation.z = Math.min(lehnt, B.rotation.z + h * 2.2);
+            if (B.rotation.z >= lehnt) st.w = 0;
+          }
+          B.position.y = zt + 0.034 * Math.min(1, Math.max(0, -B.rotation.z / 1.5));
+          if (!st.w) st.dirty();
+          return true;
+        },
+      });
+      da(['besen', 'Reisigbesen']);
+    }
+    // a wind chime under the ridge purlin: rings when touched, now and then by itself while somebody stands near
+    {
+      const Wi = new THREE.Group();
+      Wi.position.copy(V(hx + 0.86, 0, ZR(0) - 0.0217 - 0.1085 + 0.004 - 0.16));
+      g.add(Wi);
+      const { rohre, schwengel } = HD.windspiel(Wi);
+      for (const q of [rohre, schwengel]) {
+        paletteize(q);
+        for (const me of mergeGroup(q, { cast: false })) me.userData.fernR = 0.1;
+      }
+      const TON = [1046.5, 1174.7, 1318.5, 1568, 1760, 2093];
+      const kling = (n, laut) => A => {
+        const q = A && A.ready && A.ready() && A.raw();
+        if (!q) return;
+        const c = q.ctx;
+        let t = c.currentTime + 0.02;
+        for (let i = 0; i < n; i++) {
+          const f = TON[Math.floor(Math.random() * TON.length)];
+          for (const [k, v, d] of [
+            [1, 1, 2.6],
+            [2.76, 0.32, 1.1],
+            [5.4, 0.1, 0.4],
+          ]) {
+            const o = c.createOscillator(),
+              gn = c.createGain();
+            o.frequency.value = f * k * (1 + (Math.random() - 0.5) * 0.004);
+            gn.gain.setValueAtTime(0.0001, t);
+            gn.gain.exponentialRampToValueAtTime(0.03 * v * laut, t + 0.004);
+            gn.gain.exponentialRampToValueAtTime(0.0001, t + d);
+            o.connect(gn);
+            gn.connect(q.sfx);
+            o.start(t);
+            o.stop(t + d + 0.05);
+          }
+          t += 0.07 + Math.random() * 0.32;
+        }
+      };
+      GACTS.push({
+        key: 'windspiel',
+        b,
+        lx: hx + 0.86,
+        ly: 0,
+        z: 1.7,
+        r: 0.9,
+        room: vorn,
+        label: () => 'Windspiel antippen',
+        run: st => {
+          st.a = 0.34;
+          st.sound(kling(7, 1));
+        },
+        tick: (dt, st) => {
+          st.t = (st.t || 0) + dt;
+          st.nx = st.nx ?? 14;
+          if (st.t > st.nx) {
+            st.t = 0;
+            st.nx = 24 + Math.random() * 50;
+            if (st.near(7)) {
+              st.a = Math.max(st.a || 0, 0.1);
+              st.sound(kling(2 + Math.floor(Math.random() * 2), 0.4));
+            }
+          }
+          if (!st.a) return false;
+          st.p = (st.p || 0) + dt;
+          st.a = st.a < 0.004 ? 0 : st.a * Math.exp(-dt * 0.55);
+          rohre.rotation.set(
+            Math.sin(st.p * 4.1) * st.a * 0.5,
+            Math.sin(st.p * 1.3) * st.a,
+            Math.cos(st.p * 3.7) * st.a * 0.4
+          );
+          schwengel.rotation.set(
+            Math.sin(st.p * 3.3 + 1) * st.a,
+            Math.sin(st.p * 0.9) * st.a * 2,
+            Math.cos(st.p * 2.9) * st.a
+          );
+          return true;
+        },
+      });
+      da(['windspiel', 'Windspiel']);
+    }
+    // ---- the west side: spade and rake lean under the eaves where no window is ----
+    H.haengt(WW, [[1.86, 2.36, 0.1, 1.48]], () =>
+      nah(g, 0.22, G => {
+        const lehne = (x, d, w, fn) => {
+          const q = new THREE.Group();
+          q.position.copy(V(x, hy + d, 0));
+          q.rotation.x = w;
+          G.add(q);
+          hier(q, 0, 0, 0, 90, fn);
+        };
+        lehne(1.98, 0.205, 0.185, HD.spaten);
+        lehne(2.2, 0.27, 0.176, HD.rechen);
+      })
+    );
+    da(['spaten', 'Spaten']);
+    da(['rechen', 'Rechen']);
+    // ---- behind the house: where the firewood is split ----
+    H.kleid('S0', () =>
+      nah(g, 0.3, G => hier(G, -hx - 0.32, 0, 0.08, 90, q => HD.fussmatte(q, 0.68, 0.38)), { cast: false })
+    );
+    nah(g, 0.3, G => {
+      hier(G, -hx - 0.95, -1.62, 0, 0, q => HD.hackklotz(q));
+      hier(G, -hx - 0.31, -2.24, 0, 84, q => {
+        HD.korb(q);
+        // kindling in it
+        for (let i = 0; i < 17; i++) {
+          const x = (R1() - 0.5) * 0.24,
+            y = (R1() - 0.5) * 0.34;
+          HAUS1.stab(
+            q,
+            [x * 0.8, y * 0.8, 0.02],
+            [x * 1.15 + (R1() - 0.5) * 0.06, y * 1.1 + (R1() - 0.5) * 0.06, 0.24 + R1() * 0.1],
+            0.008 + R1() * 0.004,
+            HAUS1.F([0xc9a26a, 0xb98f58, 0xd2b283][i % 3], 0.95),
+            4,
+            0.008
+          );
+        }
+      });
+      for (const [x, y, w] of [
+        [-hx - 0.2, -0.68, 172],
+        [-hx - 0.21, -0.8, 184],
+      ])
+        hier(G, x, y, 0, w, q => HD.pantoffel(q, HAUS1.F(0x3f6b45, 0.6)));
+      spur(G, 'erde', 'auf', -hx - 0.95, -1.62, 0.005, 1.5, 1.7);
+      spur(G, 'laub', 'auf', -hx - 0.2, -1.25, 0.012, 0.5, 0.5);
+    });
+    lcol(r, -hx - 1.16, -hx - 0.74, -1.83, -1.41, 0, 0.42, 'block');
+    lcol(r, -hx - 0.5, -hx - 0.12, -2.5, -1.98, 0, 0.24, 'basket');
+    for (const n of [
+      ['klotz', 'Hackklotz mit Axt und Spänen'],
+      ['korb', 'Weidenkorb mit Anmachholz'],
+      ['clogs', 'Gartenschuhe an der Hintertür'],
+      ['klappe', 'Katzenklappe'],
+    ])
+      da(n);
+    // ---- under the lean-to ----
+    nah(g, 0.25, G => {
+      hier(G, 1.0, AY0 - 0.32, 0, 40, q => HD.eimer(q));
+      const yb = LT.y0 - LT.w + 0.55;
+      for (const x of [-0.94, -0.66])
+        HAUS1.draht(
+          G,
+          [
+            [x, yb - 0.3, 0.02],
+            [x, yb - 0.306, 0.24],
+            [x, yb - 0.2, 0.327],
+            [x, yb + 0.2, 0.327],
+            [x, yb + 0.306, 0.24],
+            [x, yb + 0.3, 0.02],
+          ],
+          0.006,
+          HAUS1.F(0x6f7f8c, 0.9),
+          26,
+          5
+        );
+      for (let i = 0; i < 5; i++)
+        gB(
+          G,
+          0.62 + (i % 2) * 0.255,
+          0.86 + (i % 2) * 0.255,
+          LT.y0 - LT.w + 0.2,
+          LT.y0 - LT.w + 0.315,
+          Math.floor(i / 2) * 0.072,
+          Math.floor(i / 2) * 0.072 + 0.07,
+          HAUS1.F([0x9a4f3a, 0x8c4634, 0xa65a42][i % 3], 0.95),
+          { bevel: 0.005 }
+        );
+      for (const [x, y] of [
+        [-2.0, LT.y0 - 0.55],
+        [-0.75, LT.y0 - 0.5],
+        [0.5, LT.y0 - 0.55],
+      ])
+        spur(G, 'erde', 'auf', x, y, 0.006, 1.35, 1.6, { dreh: x });
+      spur(G, 'laub', 'auf', -1.4, AY0 - 0.5, 0.014, 0.6, 0.6);
+      spur(G, 'laub', 'auf', 0.75, LT.y0 - 0.3, 0.014, 0.5, 0.5, { dreh: 2 });
+    });
+    da(['eimer', 'Zinkeimer']);
+    da(['ziegel', 'ein paar alte Ziegel']);
+    // ---- inside ----
+    H.haengt(WN, [[-0.86, -0.6, 1.4, 1.56]], () =>
+      nah(g, 0.09, G => hier(G, xi1, -0.73, 1.5, 180, q => HD.schluesselbrett(q)), { cast: false })
+    );
+    H.haengt(WAN, [[-2.84, -2.6, 1.2, 1.56]], () =>
+      nah(
+        g,
+        0.12,
+        G => {
+          HAUS1.tafel(G, 'kalender', 0.21, 0.296, AX1 - T - 0.004, -2.72, 1.4, { ry: -Math.PI / 2 });
+          HAUS1.zyl(G, AX1 - T - 0.004, -2.72, 1.546, 1.556, 0.004, HD.EISEN, 6);
+        },
+        { cast: false }
+      )
+    );
+    nah(
+      g,
+      0.09,
+      G => {
+        const ztisch = zf + 0.754;
+        hier(G, 0.553, -1.37, ztisch, 8, q => HD.zeitung(q));
+        hier(G, 0.93, -1.63, ztisch, 0, q => HD.teller(q));
+        hier(G, 0.98, -1.34, ztisch, 0, q => HD.becher(q, KM.enamelRed));
+        hier(G, 0.92, 2.05, tz + 0.04, 10, q => HD.brot(q));
+        hier(G, 1.24, 2.33, tz, 0, q => HD.flasche(q, 0x6b7a3a));
+        hier(G, 1.4, 2.35, tz, 0, q => HD.flasche(q, 0xd8cfae, 0.13, 0.026));
+      },
+      { cast: false }
+    );
+    // a kitchen clock over the keys: it goes by the time of the game (looked at twice a second while somebody is in the house)
+    const uhr = [xi1, -0.73, 1.87];
+    H.haengt(WN, [[-0.84, -0.62, 1.76, 1.98]], () =>
+      nah(
+        g,
+        0.12,
+        G => {
+          const [x, y, z] = uhr,
+            rot = HAUS1.F(0x9c3a30, 0.4, 0.1);
+          put(G, HAUS1.aufFeld(new THREE.CircleGeometry(0.098, 32), 'uhr'), HAUS1.bild(), x - 0.021, y, z, {
+            ry: -Math.PI / 2,
+            cast: false,
+          });
+          put(G, new THREE.TorusGeometry(0.102, 0.011, 7, 32), rot, x - 0.016, y, z, { ry: Math.PI / 2, cast: false });
+          put(G, new THREE.CylinderGeometry(0.1, 0.1, 0.018, 28), rot, x - 0.01, y, z, {
+            rz: Math.PI / 2,
+            cast: false,
+          });
+        },
+        { cast: false }
+      )
+    );
+    {
+      const Z = [0.056, 0.082].map((l, i) => {
+        const geo = new THREE.BoxGeometry(i ? 0.0045 : 0.007, l, 0.0015);
+        geo.translate(0, l / 2 - 0.012, 0);
+        const me = put(g, geo, HAUS1.F(0x1c1a18, 0.5), uhr[0] - 0.0235 - i * 0.002, uhr[1], uhr[2], {
+          ry: -Math.PI / 2,
+          cast: false,
+        });
+        me.userData.noMerge = true;
+        return me;
+      });
+      GACTS.push({
+        key: 'uhr',
+        b,
+        lx: uhr[0] - 0.1,
+        ly: uhr[1],
+        z: 1.9,
+        r: 0.1,
+        label: () => null,
+        run: () => {},
+        tick: (dt, st) => {
+          st.t = (st.t ?? 1) + dt;
+          const C = window.CLOCK;
+          if (st.t < 0.5 || !C || !st.near(6)) return false;
+          st.t = 0;
+          const m = Math.floor(C.t) % 720;
+          if (m === st.m) return false;
+          st.m = m;
+          Z[0].rotation.set(0, -Math.PI / 2, (-m / 720) * Math.PI * 2);
+          Z[1].rotation.set(0, -Math.PI / 2, (-(m % 60) / 60) * Math.PI * 2);
+          return true;
+        },
+      });
+    }
+    for (const n of [
+      ['schluessel', 'Schlüsselbrett'],
+      ['kalender', 'Kalender'],
+      ['zeitung', 'Zeitung und Kaffee auf dem Tisch'],
+      ['brot', 'Brot mit Messer und Krümeln'],
+      ['flaschen', 'Ölflasche und Salz'],
+      ['uhr', 'Küchenuhr'],
+    ])
+      da(n);
+  }
+  // natur-haus1: the room lived in (garden/details_haus1_bungalow.js)
+  WOHNEN.bungalow({
+    g,
+    b,
+    inside,
+    r,
+    R,
+    H,
+    W: { WW, WE, WN, WS, WAS, WAE, WAN },
+    zf,
+    xi0,
+    xi1,
+    yi1,
+    AX: AX1 - T,
+    AY: AY0 + T,
+    zw,
+    za,
+    KX,
+    KY,
+    kz,
+    tz,
+  });
+  // … and in the evening the light of its lamps falls out of the windows onto terrace and lawn, the lanterns outside have their pool of light
+  // (garden/details_haus1_licht.js: one picture over the ground, no lights)
+  FENSTERLICHT.boden(g, [-hx - 3.6, hx + 3.6, AY0 - 3.6, hy + 3.6], 0.14, [
+    [-hx, hx, -hy, hy],
+    [-hx, AX1, AY0, -hy],
+  ]);
+  for (const [Wd, id, lampen, vorhang] of [
+    [WN, 'N1', [['bungalow', 1]], 'nordost'],
+    [WN, 'N2', [['bungalow', 0.8]]],
+    [WS, 'S1', [['bungalow', 1]], 'hinten'],
+    [WW, 'W0', [['bungalow', 1]], 'sofa'],
+    [WW, 'W1', [['bungalow', 0.8]]],
+    [
+      WAE,
+      'AE0',
+      [
+        ['bungalow', 0.5],
+        ['nachttisch', 0.6],
+      ],
+      'anbau',
+    ],
+    [
+      WAE,
+      'AE1',
+      [
+        ['bungalow', 0.5],
+        ['leselampe', 0.75],
+      ],
+    ],
+    [
+      WAN,
+      'AN0',
+      [
+        ['bungalow', 0.35],
+        ['leselampe', 0.6],
+      ],
+    ],
+  ])
+    H.kleid(id, () =>
+      FENSTERLICHT.fenster(
+        g,
+        Wd,
+        Wd.ops.find(o => o.id === id),
+        Wd === WAE || Wd === WAN ? lampen : [...lampen, ['kerzen', 0.35], ['ofen', 0.4]],
+        vorhang
+      )
+    );
+  H.kleid('N0', () =>
+    FENSTERLICHT.fenster(g, WN, { a0: -0.34, a1: 0.34, s: 1.06, h: 1.9 }, [['bungalow', 0.75]], null, 2.6)
+  );
+  FENSTERLICHT.lache(g, hx + 0.95, 0.7, 0.096, 1.7, [['aussen', 1]]);
+  FENSTERLICHT.lache(g, hx + 0.9, 0, 0.1, 2.4, [['lichterkette', 0.75]]);
+  FENSTERLICHT.lache(g, hx + 0.45, 1.2, 0.104, 0.95, [['sturmlaterne', 0.9]]);
+  FENSTERLICHT.wache(b);
   // feat/einrichtung: the style layer hangs here (it moves with the building in the plan view)
   BUNG.anchor = siteGroup(b);
   Object.assign(BUNG, { inside, xi0, xi1, yi0: -hy + T, yi1, zw, AX1, AY0, T, bulb: [0.1, -0.15, 1.9], R });
@@ -1782,6 +2381,10 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
   INSIDE.push({ b, hx: ANX.hx, hy: ANX.hy, ox: ANX.ox, oy: ANX.oy, z0: 0, z1: zaw + 0.6, name: 'Bungalow – Anbau' });
   FOOT.push({ b, hx: hx + 0.1, hy: hy + 0.1, ox: 0, oy: 0 });
   FOOT.push({ b, hx: ANX.hx + 0.1, hy: ANX.hy + 0.1, ox: ANX.ox, oy: ANX.oy });
+  // natur-haus1: nothing grows through the slabs before the doors, nor where the wood is split
+  FOOT.push({ b, hx: 0.8, hy: 1.32, ox: hx + 0.82, oy: 0 });
+  FOOT.push({ b, hx: 0.32, hy: 0.52, ox: -hx - 0.32, oy: 0 });
+  FOOT.push({ b, hx: 0.4, hy: 0.4, ox: -hx - 0.95, oy: -1.62 });
   keysEnd();
   interiorNoShadow(
     g,
