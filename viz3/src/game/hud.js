@@ -891,10 +891,12 @@ export const HUD = (() => {
       new MutationObserver(show).observe(wl, { childList: true, characterData: true, subtree: true });
     show();
   }
+  // (v25-menue: whoever walks in the garden planner has other keys and another menu – these words wait for the open world)
+  const planer = () => !!document.body.dataset.gg;
   // first visit of version 15: a short word about the new controls
   let intro = false;
   KERN.tick(() => {
-    if (intro || P.mode !== 'walk' || !LOAD.ready) return;
+    if (intro || P.mode !== 'walk' || !LOAD.ready || planer()) return;
     intro = true;
     const seen = !SAVE.once('pav-v15'); // one-time hint
     if (!seen)
@@ -911,7 +913,7 @@ export const HUD = (() => {
   }, 'game/hud:2');
   let intro2 = false;
   KERN.tick(() => {
-    if (intro2 || P.mode !== 'walk' || !LOAD.ready || !window.WERK || !LATE.WERK.on) return;
+    if (intro2 || P.mode !== 'walk' || !LOAD.ready || !window.WERK || !LATE.WERK.on || planer()) return;
     intro2 = true;
     const seen = !SAVE.once('pav-v15b'); // one-time hint
     if (!seen)
@@ -928,7 +930,7 @@ export const HUD = (() => {
   }, 'game/hud:3');
   let intro3 = false;
   KERN.tick(() => {
-    if (intro3 || P.mode !== 'walk' || !LOAD.ready) return;
+    if (intro3 || P.mode !== 'walk' || !LOAD.ready || planer()) return;
     intro3 = true;
     const seen = !SAVE.once('pav-v16a'); // one-time hint
     if (!seen)

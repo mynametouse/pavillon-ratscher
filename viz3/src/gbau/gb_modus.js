@@ -1032,8 +1032,9 @@ export const GBAU = (() => {
     b.hidden = true;
     b.setAttribute('aria-label', 'Garten planen');
     b.innerHTML =
-      '<b class="gb-t">Garten &amp; Pavillon</b>' +
-      '<span class="gb-g" role="group" aria-label="Was planen"><button type="button" data-kat="pavillon" title="Der Pavillon in der Mitte: Bauphasen, Variante, Fassade, Einrichtung">Pavillon</button><button type="button" data-kat="bauten" title="Lauben, Sauna, Gewächshaus, Beete, Rasen, Teich, Hecken …">Bauten</button><button type="button" data-kat="pflanzen" title="Bäume, Sträucher, Obst – der Gartenplaner mit der Pflanzen-Datenbank">Pflanzen</button></span>' +
+      // v25-menue (Falko, 23.12.2026: the large pavilion „existiert noch nicht … nur optional hinzugefügt“): its tab stands last and is called what it is
+      '<b class="gb-t">Garten</b>' +
+      '<span class="gb-g" role="group" aria-label="Was planen"><button type="button" data-kat="bauten" title="Lauben, Sauna, Gewächshaus, Beete, Rasen, Teich, Hecken …">Bauten</button><button type="button" data-kat="pflanzen" title="Bäume, Sträucher, Obst – der Gartenplaner mit der Pflanzen-Datenbank">Pflanzen</button><button type="button" data-kat="pavillon" title="Eine Idee zum Dazunehmen: der große Pavillon mit Bauphasen, Variante, Fassade und Einrichtung">Idee: Pavillon</button></span>' +
       '<span class="gb-g" role="group" aria-label="Ansicht"><button type="button" data-view="plan" title="Draufsicht: setzen, schieben, drehen">Plan</button><button type="button" data-view="3d" title="Von schräg oben ansehen: ziehen dreht, Rad zoomt">Vogelblick</button><button type="button" data-view="walk" title="Durch den Garten gehen und hineinschauen">Zu Fuß</button></span>' +
       '<button type="button" data-gb="undo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig">↶</button>' +
       '<button type="button" class="gb-x" data-gb="exit" title="Planung beenden – das Geplante bleibt im Garten stehen">Beenden</button>';
@@ -2075,15 +2076,17 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     });
   }
   // ---------------- start and end of the mode ----------------
-  function enter() {
+  // v: the view it begins in (the workplace gg/gg_rahmen.js takes the Vogelblick over at once, the old windows begin with the plan)
+  function enter(v = 'plan') {
     makePanel();
     if (U.on) return;
     besuchEnde(); // a visit to the pavilion ends here: planning starts from what stands
     U.on = true;
     U.bar.hidden = false;
     document.body.dataset.gbmodus = '1';
-    setKat(U.kat);
-    view(U.kat === 'pavillon' ? '3d' : 'plan'); // feat/modus: the garden mode begins with the pavilion
+    // v25-menue: never with the pavilion, whatever tab was open the last time (Falko, 23.12.2026: it is only an idea to be added)
+    setKat(U.kat === 'pavillon' ? 'bauten' : U.kat);
+    view(v);
     recheck();
     render();
     const b = $('gbaubtn');

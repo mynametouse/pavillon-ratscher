@@ -15,6 +15,9 @@ body[data-gg="1"]:not([data-ggv="plan"]) #ggbib:not(.zu){bottom:max(14px,env(saf
 #ggbib .gg-regale .gg-fach:hover{background:var(--plate);color:var(--ink)}
 #ggbib .gg-regale .gg-fach.on{background:var(--ink);color:var(--paper)}
 
+/* folded it is its button and nothing else (the tiles and the switch „Draußen | Drinnen“ below say display: grid and flex with the same weight) */
+#ggbib.zu>:not(.gg-auf){display:none!important}
+
 /* ---- the groups of a long shelf: small pictures with their names, all of them at once ---- */
 #ggbib .gg-liste.kacheln{display:grid;grid-template-columns:repeat(var(--sp,2),minmax(0,1fr));align-content:start;gap:8px;margin-right:0;padding-right:0}
 #ggbib .gg-liste.kacheln>:not(h5){grid-column:1/-1}
@@ -166,6 +169,4 @@ body[data-gg="1"][data-ggschnell="1"] #p-3d:has(#ggwerk:not([hidden])):has(#gghi
 body[data-gg="1"][data-ggschnell="1"] .gg-zonen-leg{top:72px;bottom:auto;flex-direction:row;flex-wrap:wrap;gap:4px 12px;max-width:min(420px,calc(100% - 700px));padding:7px 12px}
 body[data-gg="1"][data-ggschnell="1"]:not([data-ggsel=""]) .gg-zonen-leg{max-width:min(420px,calc(100% - 850px))}
 /* the hint keeps left of the legend */
-body[data-gg="1"]:not([data-ggschnell="1"]) #p-3d:has(.gg-zonen-leg:not([hidden])) #gghin{right:174px;max-width:calc(100% - 510px)}
-body[data-gg="1"]:not([data-ggschnell="1"]):not([data-ggsel=""]) #p-3d:has(.gg-zonen-leg:not([hidden])) #gghin{right:478px;max-width:calc(100% - 814px)}
 @media (max-width:1260px){body[data-gg="1"]:not([data-ggschnell="1"]):not([data-ggsel=""]) .gg-zonen-leg{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 58px)}}

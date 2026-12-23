@@ -1,0 +1,4 @@
+# natur-menue / v25: windows that keep out of the way, „Nur der Garten“, the small bar at the thing, narrow windows; the contract of the workplace
+natur_menue:nur,weg,fuss,schmal,schau
+natur_menue:fenster
+garten_rahmen

@@ -724,6 +724,8 @@ export const GGORD = (() => {
     Licht: 'laternen-gruppe',
     Deko: 'strauss-dahlien',
     'Kissen und Betten': 'kissen-decke',
+    // (a picture that is no card of the group: art/id as GBBILD.url takes them)
+    'Bäume von heute': 'pflanze/winterlinde',
   };
   // ---------------------------------------------------------------- the properties ----------------------------------------------------------------
   // sections of other modules that bring no line of their own (`falt`) and are not what one looks for first: one line until it is clicked
