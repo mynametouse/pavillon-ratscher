@@ -41,14 +41,14 @@ Im Regal **Technik → Werkstatt** stehen zwanzig Maschinen und Möbel zum Aufst
 
 ## Kosten
 
-- 1.000 bis 6.700 Dreiecke je Ding, Absaugung mit drei Säcken 9.300, Kappsäge mit langem Rollentisch 10.700, Blockbandsäge 10.300 bis 12.500 (8 m Schienen und Späne: etwas über den verabredeten 12.000).
+- 1.000 bis 6.700 Dreiecke je Ding, Absaugung mit drei Säcken 9.300, Kappsäge mit langem Rollentisch 10.700, Blockbandsäge 9.000 bis 12.000 (jede der 240 Ausführungen gezählt).
 - Eine ganze Werkstatt mit dreizehn Dingen kostet 18 Zeichenaufrufe und 200.000 Dreiecke, alle Durchgänge und der Schatten mitgezählt (Lauf 51268985905).
 - Höchstens drei neue Shader-Programme, und nur, wenn eine Maschine steht. Je Bild wird nur gerechnet, solange eine Maschine läuft.
 
 ## Noch offen
 
 - Preise ohne Händlerseite und alle Zahlen der Möbel sind angenommen und so gekennzeichnet.
-- Der Schiebetisch der Formatsäge bewegt sich nicht, die Kappsäge läuft nicht (ihr Blatt ist kein eigenes Teil).
+- Der Schiebetisch der Formatsäge bewegt sich nicht, der Kopf der Kappsäge bleibt oben (ihr Blatt dreht sich).
 - Holz wird an den Maschinen der Bibliothek nicht bearbeitet, das können die Maschinen von heute (`werk/werk.js`) und die Fräse (`fert/*`).
 
 ## Tests
