@@ -9,7 +9,8 @@ Im Regal „Hecken und Zäune“ stehen drei Dinge, die man mit der Maus zieht s
 
 - **Zaun** (`zaun-frei`): Kastanienstaketen am Draht, Staketenzaun, Flechtzaun aus Weide oder Hasel, alter Spaltzaun, Astzaun, Lattenzaun, Koppelzaun, Jägerzaun, Sichtschutz aus Leisten,
   Maschendraht. Holz frisch, vergraut oder bemoost. Ein Tor (geht auf, in der Machart des Zauns: Weidetor, Gitter, Äste, Leisten, Stahlrohr mit Draht) oder eine
-  Lücke an jeder Stelle: Abschnitt „Durchgang“ in den Eigenschaften (`gg/gg_linien.js`), Stelle und Weite mit dem Regler. Am Zaun auf Wunsch Kletterrosen oder Clematis.
+  Lücke an jeder Stelle: Abschnitt „Durchgang“ in den Eigenschaften (`gg/gg_linien.js`), Stelle und Weite mit dem Regler. Am Zaun auf Wunsch Kletterrosen (gefüllte
+  Blüten) oder Clematis: Sie steigen am Pfosten auf, liegen am Zaun entlang und hängen zum Teil darüber; nichts wächst durch die Bretter.
 - **Hecke** (`hecke-frei`): Schnitthecke, Wolkenhecke, Buchs-Einfassung; **Blütenhecke** aus einzelnen Sträuchern (Holunder, Hundsrose, Flieder, Hasel, Schneeball,
   Weigelie, Spierstrauch, Felsenbirne, Kornelkirsche, Falscher Jasmin – jeder mit eigener Größe, Haltung, Blütezeit und Beeren); **Benjeshecke** aus Schnittgut zwischen
   zwei Reihen Pfählen; **Lavendelband**.
@@ -33,6 +34,30 @@ Alles folgt dem Boden, Pfosten stehen senkrecht. Pfosten sitzen in den Abstände
 - Haken in fremden Dateien (mit `natur-linien` markiert): `gb_3d.js` (Material, Torflügel, Schatten), `gb_echt_rein.js` (weicher Schatten am Boden), `gb_regeln.js`,
   `gb_liste.js` (Preise), `gb_masse.js`, `gb_katalog.js` (`rein`), `gb_aufbau.js` (eigene Schritte), `gg_zeichnen.js`.
 
+## Kosten
+
+Linie von 11,7 m. Zeichenaufrufe aus dem Lauf 51207785190 (Stufe „mittel“, echter Platz), Dreiecke und Rechenzeit fürs Bauen (einmal, beim Setzen) mit Node:
+
+| | Zeichenaufrufe | Dreiecke | Rechenzeit |
+|---|---|---|---|
+| Zäune | 1–2 | 800 (Maschendraht) bis 21 000 (Astzaun) | 2–45 ms |
+| Rosen, Clematis dazu | 3 | 6 500–8 000 | 10–30 ms |
+| Schnitthecke, Wolke, Buchs | 2, dazu 2 für den Mulch | 8 000–15 000 | 85–120 ms |
+| Blütenhecke | bis 9, was in einem Monat blüht ist einer | 33 000 | 100 ms |
+| Benjeshecke | 6 | 35 000 | 75 ms |
+| Lavendelband | 3 | 2 300, dazu Pflanzen 21 000 | 20 ms |
+| Mauern | 1–2, dazu 1 für die Pflanzen | 22 000–41 000, dazu Pflanzen 21 000–86 000 (Hangbeet) | 75–150 ms |
+
+Alle Sorten nacheinander gesetzt: acht Shader-Programme mehr (187 → 195), darin auch die für Maschendraht, Mulchstreifen (`natur-wege`) und Pflanzen (`natur-flaechen`).
+Eigene sind nach Bauart zwei: eines für Holz, Rinde und Stein, eines für Blätter, Blüten und Beeren. Hecken erscheinen erst, wenn ihre Blattbilder geladen sind.
+
+## Noch offen
+
+- Die Kartenbilder rechnet `natur_linien_bilder` bei jedem Lauf neu; ins Repo kommen sie von Hand (Artefakt → `viz3/extra/garten-bilder/dist/gbau/bilder/`, dann
+  `python3 tools/garten/bilder.py --index`).
+- Zwei Linien, die sich treffen (Zaun an Mauer, Hecke um die Ecke), werden nicht verbunden: jede hat ihr eigenes Ende.
+- Efeu auf der Mauer, Winterzustand der Kletterrosen (nur das Laub geht, die Triebe bleiben) sind einfach gehalten.
+
 ## Tests
 
 - `viz3/test/unit/natur_linien.test.mjs` (16 Tests): Pfosten, Netze, Außenseiten, Höhen, Dreiecke, Gehen, Tore, Hecken, Mauern, Sträucher, Rosen, Grenzabstand.
@@ -40,3 +65,11 @@ Alles folgt dem Boden, Pfosten stehen senkrecht. Pfosten sitzen in den Abstände
 - `viz3/test/natur_linien_bilder.py`: die Kartenbilder, gerechnet auf GitHub Actions.
 - Geänderte Erwartungen: `garten_zaeune` (drei Sorten mehr im Regal), `garten_aufbau` (liegende Linien dürfen eigene Schritte mitbringen und halten dann dieselben
   Regeln), `garten_bilder` (Karten je Sorte zählen mit).
+
+## Für den Lead
+
+- `gb_aufbau.js`: Linien liegen (`fl: true`) und bekommen deshalb nicht den allgemeinen Bauplan; eigene Schritte (`B.phasen`) gelten trotzdem – eine Zeile am Anfang der
+  Funktion.
+- Wortgleich mit `natur-wege` c23a883 geändert (gibt beim Zusammenführen keinen Konflikt): `gb_bilder.js`, `tools/garten/bilder.py`, `garten_bilder.test.mjs`. Von hier kommt
+  dort dazu: Karten je Sorte zählen in der Summe mit, und das Rezept der Kamera für die drei Linien.
+- `modules.txt`: `gb_gruen_arten.js` und `gb_gruen.js` stehen vor `gb_linie_zaeune.js`, weil die Mauer ihre Pflanzen dort anmeldet.
