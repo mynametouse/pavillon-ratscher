@@ -17,7 +17,7 @@ export const FLEIT = (() => {
   const SAUGER = FTEILE.SAUGER || [-LI * 0.28, -0.555, 0.6]; // the upper end of the fixed hose behind the stand
   // the lengths of the four pieces, a little more than each needs where its ends are farthest apart; the radii of hose and sleeve
   const weit = hypot(M.BOGEN.p[0] - SAUGER[0], WEG.y[1] - VOR + M.BOGEN.p[1] - SAUGER[1], M.BOGEN.p[2] - SAUGER[2]),
-    LANG = { schuh: 0.72, sauger: weit * 1.01, kasten: 0.48, steuerung: 0.965 },
+    LANG = { schuh: 0.8, sauger: weit * 1.015, kasten: 0.48, steuerung: 0.955 },
     RS = 0.0232,
     RK = 0.0088;
   // A bow from A (direction a) to B (direction b), a cubic curve whose two arms grow until it is L long; into P from the point `o` on: n + 1 points at even
@@ -108,7 +108,7 @@ export const FLEIT = (() => {
     R0[0] = g.p[0];
     R0[1] = gy + g.p[1];
     R0[2] = g.p[2];
-    bogenIn(P, 0, A0, s.d, R0, g.d, LANG.schuh, NS[0], 1);
+    bogenIn(P, 0, A0, s.d, R0, g.d, LANG.schuh, NS[0], 0.6);
     bogenIn(P, NS[0], R0, g.d, SAUGER, AB, LANG.sauger, NS[1], 0.2);
   }
   function kabelWeg(w, P) {
@@ -121,7 +121,7 @@ export const FLEIT = (() => {
     R0[1] = gy + g.p[1];
     R0[2] = g.p[2];
     bogenIn(P, 0, A0, o.d, R0, g.d, LANG.kasten, NK[0], 1.5);
-    bogenIn(P, NK[0], R0, g.d, M.DOSE, REIN, LANG.steuerung, NK[1], 1.2);
+    bogenIn(P, NK[0], R0, g.d, M.DOSE, REIN, LANG.steuerung, NK[1], 0.6);
   }
   function wege(w) {
     const a = new Float64Array(3 * (NS[0] + NS[1] + 1)),

@@ -1106,7 +1106,7 @@ export const FFRAESE = (() => {
   }
   const STAB = [LI * 0.034, RE * 0.031];
   // ---- where hose and cables leave the gantry: rings on the bendy holders (in the gantry's frame), and how they run there ----
-  const BOGEN = { p: [RE * 0.25, -0.09, B1 + 0.34], d: [0, -0.7071, -0.7071], r: 0.0245 },
+  const BOGEN = { p: [RE * 0.25, -0.12, B1 + 0.4], d: [0, -0.7071, -0.7071], r: 0.0245 },
     KABEL = { p: [0, -0.1, B1 + 0.42], d: [0, -0.6428, -0.766], r: 0.0105 },
     AB = { p: [LI * 0.045, KV - 0.034, KO + 0.03], d: [LI * 0.1, -0.1, 0.99] }; // the sleeve at the box's top (in the box's frame)
   function bau() {
