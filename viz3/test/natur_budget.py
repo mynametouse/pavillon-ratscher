@@ -78,9 +78,10 @@ with lib.browser() as b:
         click(f'{SEC} summary')
         settle(3)
         u = J(UI)
-        # (natur-ordnung, 23.12.2026: size and turning come first now, then the folded sections)
+        # (natur-ordnung, 23.12.2026: size and turning come first now, then the folded sections; natur-last: this arbour stands in „Einfach“, so „Schnee und
+        # Sturm“ says between them what does not hold)
         ck('an arbour chosen: „Budget“ right after „Stil“, four prices that rise, no level on yet, the sum is what it costs now',
-           u and [q for q in u['order'] if not q.startswith('assi')][:4] == ['bau', 'bau-rest', 'stile', 'budget'] and len(u['preise']) == 4 and u['preise'] == sorted(u['preise']) and u['preise'][3] > 2.5 * u['preise'][0]
+           u and [q for q in u['order'] if not q.startswith(('assi', 'last'))][:4] == ['bau', 'bau-rest', 'stile', 'budget'] and len(u['preise']) == 4 and u['preise'] == sorted(u['preise']) and u['preise'][3] > 2.5 * u['preise'][0]
            and u['zahl'] == E(f"GBLISTE.summe(GBAU.built(GBAU.state.items.find(q => q.id === {a}))).alles"), json.dumps(u, ensure_ascii=False))
         E("GBAU.view('3d')")
         settle(4)
