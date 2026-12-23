@@ -372,28 +372,32 @@ export const GBBEST = (() => {
   // garten-bestand2: without those that do not stand in reality (o.alle: with them, marked fehlt)
   // v25-werkstatt: the machines of the workshop only when asked for (o.werk), and only while today's workshop stands
   function dinge(o = {}) {
-    return HKEYS()
-      .filter(k => o.alle || !HFEHLT.has(k))
-      .filter(k => !hDing(k).werk || (o.werk && window.WSTUECK && window.WSTUECK.da()))
-      .filter(k => o.nachbar || !nachbar(k)) // v27-nachbarn: what is the neighbours' only when asked for – no draft, no adviser clears it away
-      .map(k => {
-        const H = hDing(k),
-          c = AKT[k] || null;
-        return {
-          key: k,
-          name: H.name,
-          art: H.art,
-          fest: H.fest,
-          weg: !!(c && c.weg),
-          fehlt: HFEHLT.has(k),
-          r: dingRecht(H, EFF[k] || null),
-          ...(H.werk && { werk: true, typ: H.typ, o: H.S.o }),
-          ...(H.nachbar && { nachbar: true, haus: !!H.haus }), // v27-nachbarn (haus: one of the houses round the garden)
-        };
-      });
+    return (
+      HKEYS()
+        .filter(k => o.alle || !HFEHLT.has(k))
+        .filter(k => !hDing(k).werk || (o.werk && window.WSTUECK && window.WSTUECK.da()))
+        // v27-nachbarn: what is the neighbours' only when asked for – no draft, no adviser clears it away; a house round the garden only once it was put
+        // right (o.haus: every one that was ever pointed at)
+        .filter(k => !nachbar(k) || (o.nachbar && (!hDing(k).haus || o.haus || !!GRUNDH[k] || HFEHLT.has(k))))
+        .map(k => {
+          const H = hDing(k),
+            c = AKT[k] || null;
+          return {
+            key: k,
+            name: H.name,
+            art: H.art,
+            fest: H.fest,
+            weg: !!(c && c.weg),
+            fehlt: HFEHLT.has(k),
+            r: dingRecht(H, EFF[k] || null),
+            ...(H.werk && { werk: true, typ: H.typ, o: H.S.o }),
+            ...(H.nachbar && { nachbar: true, haus: !!H.haus }), // v27-nachbarn (haus: one of the houses round the garden)
+          };
+        })
+    );
   }
   // v25-werkstatt: one small thing of today by its key ('h:…'), the workshop's too, or null
-  const ding = k => (hDing(k) && dinge({ werk: true, nachbar: true }).find(q => q.key === k)) || null;
+  const ding = k => (hDing(k) && dinge({ werk: true, nachbar: true, haus: true }).find(q => q.key === k)) || null;
   // ---------------- the trees of today (garden/trees.js BAUMREG, by their index in the site's list): felled in a draft, put right for good ----------------
   // A felled tree: its instances (bark, crown, every level) get an empty matrix, its trunk's collider is off. One put right (V20v):
   // its instances are shifted, its collider too. Both start from the matrix and the collider as they were built (kept at the first touch).
