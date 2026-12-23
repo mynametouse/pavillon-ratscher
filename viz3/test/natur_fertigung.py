@@ -58,7 +58,7 @@ with lib.browser() as b:
         zu('einlegen', 0.3, 12); seite('einlegen_1'); steps(10); seite('einlegen'); ck('one’s own hands carry the blank', E("!!(window.GGERNTEHAND && GGERNTEHAND.S.an)"), '')
         h0 = J("GGFRAESE.S.feld.hoehe('A', 60, 0)"); zu('planen-A', 0.36, 26); seite('planen'); s = J("({ t: GGFRAESE.S.t, weg: GGFRAESE.S.feld.weg, da: GGFRAESE.SP.da, liegt: GGFRAESE.SP.z.reduce((n, v) => n + (v === 2), 0), ms: +GGFRAESE.S.ms.toFixed(1), max: +GGFRAESE.S.msMax.toFixed(1), blick: GGFRAESE.S.blick, licht: KERN.lights.status().find(l => l.id === 'fert-fraese') })"); print('     ', json.dumps(s), flush=True)
         h = J("[GGFRAESE.S.feld.hoehe('A', 60, -120), GGFRAESE.S.feld.hoehe('A', 60, 120)]"); ck('the cutter really takes the wood: planed on one side, still rough on the other', h[0] < 37.6 < h[1] and s['weg'] > 20000, json.dumps([h0, h, s])); ck('chips fly and lie', s['da'] > 5 and s['liegt'] > 10, json.dumps(s)); bild('planen_nah')
-        ck('no pane between the eye and the tool', E("GGFRAESE.rig.glas.length > 1 && GGFRAESE.rig.glas.every(m => !m.visible) && (() => { const p = GGFRAESE.K.pos; return -p.z < FFRAESE.HAUBE.y1; })()"))
+        ck('no pane between the eye and the tool', E("GGFRAESE.rig.glas.length > 1 && GGFRAESE.rig.glas.every(m => !m.visible) && (() => { const p = GGFRAESE.K.pos; return -p.z < 0.585; })()"))
         ck('lamps of the store light it', (s['licht'] or {}).get('has', 0) > 0, json.dumps(s['licht']))
         zu('wechsel-kehl', 0.62, 20); seite('wechsel')
         zu('rille', 0.45, 24); seite('rille'); g = J("GGFRAESE.S.feld.hoehe('A', 0, 150 - GGFRAESE.S.B.ra)"); print('      groove', g, flush=True)
@@ -99,13 +99,31 @@ with lib.browser() as b:
             oeffne(); klick(f'#ggfertigung [data-stufe="{st}"]'); t0 = time.time(); klick('#ggfertigung [data-akt="einrichten"]'); print('      set in', round(time.time() - t0, 1), 's', flush=True)
             for _ in range(8): steps(8); time.sleep(0.15)
             s = J("GGFPLATZ.steht()"); n = J("GBAU.state.items.length"); print('     ', st, json.dumps(s), n - n0, flush=True); ck(f'{st}: it stands, the one before is gone', bool(s) and s['stufe'] == st and n - n0 == len(s['keys']), json.dumps([s, n0, n])); ck(f'{st}: the way of the wood lies on the floor', E("!!GGFPLATZ.band"))
-            eng = J("WPLATZ.pruefe().filter(w => w.key.startsWith('g:')).map(w => w.text)"); print('      eng', json.dumps(eng, ensure_ascii=False)[:600], flush=True); seite('ein_' + st)
-            E("(() => { GG.schau(P.tgt[0], P.tgt[1], P.tgt[2] - 0.1, 6.6, 15); })()"); steps(10); warte(0.3, 5); bild('ein_' + st + '_nah')
+            eng = J("WPLATZ.pruefe().filter(w => w.key.startsWith('g:')).map(w => w.text)"); print('      eng', json.dumps(eng, ensure_ascii=False)[:600], 'hints', json.dumps(J("(GG.hinweise ? (Array.isArray(GG.hinweise()) ? GG.hinweise().map(h => h.text || h.t || String(h)) : []) : [])"), ensure_ascii=False)[:900], flush=True); seite('ein_' + st)
+            E("(() => { const P = GAME.P; GG.schau(P.tgt[0], P.tgt[1], P.tgt[2] - 0.1, 6.6, 15); })()"); steps(10); warte(0.3, 5); bild('ein_' + st + '_nah')
         c = J("(() => { const i = GAME.R.info; i.autoReset = false; i.reset(); GAME.shot(); const a = [i.render.calls, i.render.triangles]; i.autoReset = true; return a; })()"); print('      calls and triangles', c, flush=True)
         klick('#ggfertigung [data-akt="weg"]'); warte(0.3, 5); ck('put away again', J("GBAU.state.items.length") == n0 and not E("!!GGFPLATZ.band"), str(J("GBAU.state.items.length")))
 
+    # ---- the board designed: the board itself hangs in the picture and follows the finger ----
+    def brett():
+        oeffne()
+        if not E("!!document.querySelector('#ggfertigung .ffb')"): klick('#ggfertigung [data-falt="brett"]')
+        for _ in range(30): steps(3)
+        z = J("({ an: GGFBRETT.S.an, da: !!GGFBRETT.S.m && GGFBRETT.S.G.visible, tri: GGFBRETT.S.m.geometry.index.count / 3 })"); ck('the board hangs beside the sheet', z['an'] and z['da'] and z['tri'] > 800, json.dumps(z)); seite('brett')
+        q = J("(() => { const b = GGFBRETT.S.G.position.clone().project(GAME.cam || cam), W = document.getElementById('stage').clientWidth; return [(b.x + 1) / 2 * W, b.y]; })()") if E("typeof GAME.cam !== 'undefined' || typeof cam !== 'undefined'") else None; print('      where', q, flush=True)
+        t0 = E("document.querySelector('.ffb-kurz').innerText"); klick('#ggfertigung [data-br="mass:300x200"]'); steps(20); t1 = E("document.querySelector('.ffb-kurz').innerText"); ck('a smaller board: fewer minutes, less weight', t0 != t1 and J("GGFKETTE.Z.B.l") == 300, json.dumps([t0, t1], ensure_ascii=False)); klick('#ggfertigung [data-br="mass:400x250"]')
+        klick('#ggfertigung [data-br="holz:nuss"]'); klick('#ggfertigung [data-br="muster:schach"]'); klick('#ggfertigung [data-br="rr:8"]')
+        for _ in range(16): steps(4)
+        seite('brett_nuss'); v = E("GGFBRETT.S.m.geometry.attributes.position.array.join().length")
+        E("(() => { const r = document.getElementById('ffb-tief'); r.value = 18; r.dispatchEvent(new Event('input', { bubbles: true })); })()"); steps(3); ck('while a slider moves the form follows', E("GGFBRETT.S.m.geometry.attributes.position.array.join().length") != v and J("GGFKETTE.Z.B.tief") > 14, str(J("GGFKETTE.Z.B")))
+        E("document.getElementById('ffb-tief').dispatchEvent(new Event('change', { bubbles: true }))")
+        for _ in range(14): steps(4)
+        seite('brett_unten'); h = E("GGFBRETT.blatt(GGFKETTE.Z.B)"); ck('one page for the shop: blank, tools, order, what to look at', all(w in h for w in ('Rohling', 'Werkzeuge im Magazin', 'Ablauf', 'Vor dem Start', 'in der Luft', '40 × 25')), h[:200])
+        open(os.path.join(OUT, 'ruestblatt.html'), 'w', encoding='utf8').write(h); p2 = b.new_page(viewport={'width': 794, 'height': 1123}); p2.set_content(h); p2.screenshot(path=os.path.join(OUT, 'ruestblatt.png')); p2.close()
+        klick('#ggfertigung [data-br="holz:eiche"]'); klick('#ggfertigung [data-br="muster:versatz"]'); klick('#ggfertigung [data-br="rr:6"]'); klick('#ggfertigung [data-br="mass:500x300"]'); klick('#ggfertigung [data-falt="brett"]'); steps(3); ck('closed: the picture is free again', not E("GGFBRETT.S.G.visible"))
+
     try:
-        teil('kette', kette); teil('einrichten', einrichten); teil('fraese', fraese)
+        teil('kette', kette); teil('einrichten', einrichten); teil('brett', brett); teil('fraese', fraese)
     except Exception as ex:
         import traceback; traceback.print_exc(); ck('ran through', False, repr(ex)[:400])
     ck.errors([e for e in errs if '404' not in e]); ck.done()

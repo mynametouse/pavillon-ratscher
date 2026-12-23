@@ -93,6 +93,8 @@ export const FPLATZ = (() => {
   };
   // ---------------------------------------------------------------- the layouts ----------------------------------------------------------------
   // turn 0: the machine's front looks to the open side, 90: to +x (the left of the one who looks in), 270: to −x
+  // how arm and magazine stand to the router, in its frame: near enough to reach both places under the hood (gg/gg_fertigung_arm.js looks for just this)
+  const ZELLE = { arm: [-0.55, 1.055], magazin: [-1.75, 1.055] };
   const AUF = {
     halb: {
       w: 9.4,
@@ -116,8 +118,8 @@ export const FPLATZ = (() => {
         ['ws-kappsaege', 3.35, -2.1, 0, {}],
         ['ws-presse', 3.55, 0.75, 0, { l: 2.5 }],
         ['fert-fraese', -0.35, -1.8, 0, {}],
-        ['fert-magazin', -1.92, -0.72, 90, {}],
-        ['fert-arm', -0.77, -0.72, 180, {}],
+        ['fert-magazin', -0.35 + ZELLE.magazin[0], -1.8 + ZELLE.magazin[1], 0, {}],
+        ['fert-arm', -0.35 + ZELLE.arm[0], -1.8 + ZELLE.arm[1], 0, {}],
         ['fert-tauchbad', -3.35, -2.25, 0, {}],
         ['fert-wagen', -4.95, -1.55, 90, {}],
         ['ws-trockenregal', -5.05, 0.1, 90, {}],
@@ -128,13 +130,13 @@ export const FPLATZ = (() => {
     linie: {
       w: 12,
       d: 5.5,
-      fraese: [0.15, -1.85],
+      fraese: [0.75, -1.85],
       L: [
-        ['ws-kappsaege', 3.9, -2.15, 0, {}],
+        ['ws-kappsaege', 3.95, -2.15, 0, {}],
         ['fert-leimstation', 4.1, 0.55, 0, {}],
-        ['fert-fraese', 0.15, -1.85, 0, {}],
-        ['fert-magazin', -1.42, -0.77, 90, {}],
-        ['fert-arm', -0.27, -0.77, 180, {}],
+        ['fert-fraese', 0.75, -1.85, 0, {}],
+        ['fert-magazin', 0.75 + ZELLE.magazin[0], -1.85 + ZELLE.magazin[1], 0, {}],
+        ['fert-arm', 0.75 + ZELLE.arm[0], -1.85 + ZELLE.arm[1], 0, {}],
         ['ws-trockenkammer', -3.15, -1.98, 0, {}],
         ['fert-tauchbad', -5.5, -1.95, 90, {}],
         ['fert-wagen', -5.45, -0.35, 90, {}],
@@ -184,6 +186,6 @@ export const FPLATZ = (() => {
     }
     return P;
   }
-  return { finde, aufstellung, setze, weg, abstand, drin, AUF, REIHE, cos, sin, PI, abs };
+  return { ZELLE, finde, aufstellung, setze, weg, abstand, drin, AUF, REIHE, cos, sin, PI, abs };
 })();
 if (typeof window !== 'undefined') window.FPLATZ = FPLATZ;

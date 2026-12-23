@@ -61,24 +61,26 @@ export const FZELLE = (() => {
     const N = FNETZ.neu(),
       { quader, zyl, dreh, rohr, profil, platte, schraube } = N;
     N.teil('fest').stoff('metall');
-    for (const x of [-0.62, 0, 0.62]) for (const y of [-0.22, 0.22]) profil('z', 0.05, MAG.h - 0.04, x, y, 0.04, 0.04);
-    for (const y of [-0.22, 0.22])
-      for (const z of [0.09, MAG.h - 0.06]) {
-        profil('x', -0.6, -0.02, y, z, 0.04, 0.04);
-        profil('x', 0.02, 0.6, y, z, 0.04, 0.04);
-      }
-    for (const x of [-0.62, 0, 0.62]) for (const z of [0.09, MAG.h - 0.06]) profil('y', -0.2, 0.2, x, z, 0.04, 0.04);
+    // (the half with the blanks is low and open above: the arm lifts the uppermost one off)
+    const TIEFE = 0.78,
+      hoch = x => (x > 0.3 ? TIEFE : MAG.h - 0.04);
+    for (const x of [-0.62, 0, 0.62]) for (const y of [-0.22, 0.22]) profil('z', 0.05, hoch(x), x, y, 0.04, 0.04);
+    for (const y of [-0.22, 0.22]) {
+      for (const z of [0.09, MAG.h - 0.06]) profil('x', -0.6, -0.02, y, z, 0.04, 0.04);
+      for (const z of [0.09, TIEFE - 0.02]) profil('x', 0.02, 0.6, y, z, 0.04, 0.04);
+    }
+    for (const x of [-0.62, 0, 0.62]) for (const z of [0.09, hoch(x) - 0.02]) profil('y', -0.2, 0.2, x, z, 0.04, 0.04);
     // corner plates with their screws, feet
     N.stoff('metall');
     for (const x of [-0.62, 0.62])
-      for (const z of [0.135, MAG.h - 0.105]) {
+      for (const z of [0.135, hoch(x) - 0.065]) {
         const s = z > 0.5 ? -1 : 1;
         platte(
           'y',
           [
-            [x - Math.sign(x) * -0.018, z - 0.06 * s],
+            [x + Math.sign(x) * 0.018, z - 0.06 * s],
             [x - Math.sign(x) * 0.09, z - 0.06 * s],
-            [x - Math.sign(x) * -0.018, z + 0.05 * s],
+            [x + Math.sign(x) * 0.018, z + 0.05 * s],
           ],
           0.2405,
           0.2435,
@@ -111,12 +113,12 @@ export const FZELLE = (() => {
       [X, -0.2, 0],
       [
         [0.008, 0.2],
-        [0.008, MAG.h - 0.09],
+        [0.008, 0.88],
       ],
       F.stahl,
       { seg: 10 }
     );
-    for (let i = 0; i < 46; i++)
+    for (let i = 0; i < 30; i++)
       dreh(
         'z',
         [X, -0.2, 0.21 + i * 0.022],
@@ -135,15 +137,15 @@ export const FZELLE = (() => {
     // the eye that watches the uppermost blank: a light barrier with a red point
     for (const s of [-1, 1]) {
       N.stoff('lack');
-      quader(X + s * 0.292 - 0.011, X + s * 0.292 + 0.011, 0.05, 0.085, MAG.oben - 0.012, MAG.oben + 0.03, F.gelb, {
+      quader(X + s * 0.292 - 0.011, X + s * 0.292 + 0.011, 0.148, 0.183, MAG.oben - 0.012, MAG.oben + 0.03, F.gelb, {
         f: 0.002,
       });
       N.stoff('licht');
       quader(
         X + s * 0.292 - 0.002,
         X + s * 0.292 + 0.002,
-        0.085,
-        0.0862,
+        0.183,
+        0.1842,
         MAG.oben + 0.016,
         MAG.oben + 0.02,
         '#ff3a22',
@@ -152,8 +154,8 @@ export const FZELLE = (() => {
       N.stoff('matt');
       rohr(
         [
-          [X + s * 0.292, 0.05, MAG.oben],
-          [X + s * 0.296, 0.0, MAG.oben - 0.03],
+          [X + s * 0.292, 0.15, MAG.oben],
+          [X + s * 0.297, 0.1, MAG.oben - 0.05],
           [X + s * 0.3, -0.1, 0.5],
           [X + s * 0.3, -0.19, 0.14],
         ],
@@ -184,8 +186,8 @@ export const FZELLE = (() => {
     for (let k = 0; k < fertig; k++) brett(N, Y, 0, 0.2285 + k * 0.105, { zz, n: 14 });
     // signs
     N.stoff('matt');
-    quader(X - 0.09, X + 0.09, 0.2405, 0.2425, MAG.h - 0.075, MAG.h - 0.045, '#efe9da', { f: 0 });
-    quader(X - 0.07, X + 0.02, 0.2425, 0.2428, MAG.h - 0.064, MAG.h - 0.056, '#4a463d', { f: 0 });
+    quader(X - 0.09, X + 0.09, 0.2405, 0.2425, TIEFE - 0.035, TIEFE - 0.005, '#efe9da', { f: 0 });
+    quader(X - 0.07, X + 0.02, 0.2425, 0.2428, TIEFE - 0.024, TIEFE - 0.016, '#4a463d', { f: 0 });
     quader(Y - 0.09, Y + 0.09, 0.2405, 0.2425, MAG.h - 0.075, MAG.h - 0.045, '#efe9da', { f: 0 });
     quader(Y - 0.07, Y + 0.05, 0.2425, 0.2428, MAG.h - 0.064, MAG.h - 0.056, '#4a463d', { f: 0 });
     // ---- the lift with its stack; the uppermost blank lies with its top at MAG.oben
@@ -209,7 +211,7 @@ export const FZELLE = (() => {
   // ---------------------------------------------------------------- the arm ----------------------------------------------------------------
   // six joints; its plane turns with the first, the last one lies level and points at the machine: a clamp with two fingers holds the board at its front edge,
   // so that turning the last joint turns the board over
-  const ARM = { h0: 0.74, s: 0.125, seit: 0.0, a: 0.46, b: 0.43, hand: 0.125, greif: 0.15, sockel: 0.19 };
+  const ARM = { h0: 0.74, s: 0.125, seit: 0.0, a: 0.6, b: 0.56, hand: 0.125, greif: 0.15, sockel: 0.19 };
   function arm() {
     const N = FNETZ.neu(),
       { quader, zyl, dreh, rohr, platte, schraube } = N,
@@ -319,8 +321,8 @@ export const FZELLE = (() => {
       'x',
       [0, 0.133, 0],
       [
-        [0.041, 0.05],
-        [0.041, ARM.a - 0.05],
+        [0.046, 0.05],
+        [0.046, ARM.a - 0.05],
       ],
       F.alu,
       { seg: 22 }
@@ -348,8 +350,8 @@ export const FZELLE = (() => {
       'x',
       [0, 0.012, 0],
       [
-        [0.034, 0.04],
-        [0.034, ARM.b - 0.04],
+        [0.039, 0.04],
+        [0.039, ARM.b - 0.04],
       ],
       F.alu,
       { seg: 20 }

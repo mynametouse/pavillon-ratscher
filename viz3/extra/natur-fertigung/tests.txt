@@ -1,3 +1,4 @@
-# natur-fertigung: the router at work, the chain with its stages, a stage set up in the garden (test/natur_fertigung.py)
+# natur-fertigung: the router at work, the chain with its stages, a stage set up in the garden, the board designed (test/natur_fertigung.py)
 natur_fertigung:fraese
-natur_fertigung:kette,einrichten
+natur_fertigung:kette,brett
+natur_fertigung:einrichten

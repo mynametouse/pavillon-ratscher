@@ -105,7 +105,7 @@ export const GGFKETTE = (() => {
       const g = J.gruppen.slice().sort((a, b) => b.m - a.m);
       return [
         'Es klemmt an deinen Händen.',
-        `Die meiste Zeit kosten ${g[0].name} (${de(g[0].m)} Minuten) und ${g[1].name} (${de(g[1].m)}).`,
+        `Die meiste Zeit kosten ${g[0].kurz} (${de(g[0].m)} Minuten) und ${g[1].kurz} (${de(g[1].m)}).`,
       ];
     }
     if (k.cnc) return ['Jetzt bremst die Fräse.', `Sie braucht ${de(J.cnc.min)} Minuten für ein Brett.`];

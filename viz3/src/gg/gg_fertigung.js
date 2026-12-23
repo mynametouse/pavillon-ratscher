@@ -5,10 +5,14 @@
 import { $, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { toast } from '../audio/audio.js';
+import { P } from '../game/walkable.js';
 import { GBAU } from '../gbau/gb_modus.js';
+import { WPREIN } from '../werk/platz_rein.js';
+import { WPLATZ } from '../werk/platz.js';
 import { GGFRAESE } from './gg_fertigung_fraese.js';
 import { GGFKETTE } from './gg_fertigung_kette.js';
 import { GGFPLATZ } from './gg_fertigung_platz.js';
+import { GGFBRETT } from './gg_fertigung_brett.js';
 export const GGFERTIGUNG = (() => {
   const K = GGFKETTE,
     U = { an: false, el: null };
@@ -60,9 +64,13 @@ export const GGFERTIGUNG = (() => {
       if (akt === 'fraese') return fraese();
       if (akt === 'einrichten') return void einrichten();
       if (akt === 'weg') return void (GGFPLATZ.weg(), neu());
-      if (K.klick(ev)) neu();
+      if (GGFBRETT.klick(ev) || K.klick(ev)) neu();
     });
-    for (const k of ['input', 'change']) e.addEventListener(k, ev => K.eingabe(ev) && neu());
+    for (const k of ['input', 'change'])
+      e.addEventListener(k, ev => {
+        const r = GGFBRETT.eingabe(ev, e);
+        if (r === 'neu' || (!r && K.eingabe(ev))) neu();
+      });
     for (const k of ['pointerdown', 'pointerup', 'wheel', 'dblclick', 'contextmenu', 'touchstart'])
       e.addEventListener(k, ev => ev.stopPropagation(), { passive: true });
     return e;
@@ -79,10 +87,13 @@ export const GGFERTIGUNG = (() => {
       alt = e.querySelector('.gg-inhalt'),
       y = alt ? alt.scrollTop : 0,
       f = document.activeElement && e.contains(document.activeElement) ? document.activeElement : null,
-      wer = f && Object.entries(f.dataset || {}).find(([k]) => /^(stufe|gr|schritt|falt|akt|regler|zahl|weg)$/.test(k));
+      wer =
+        f &&
+        Object.entries(f.dataset || {}).find(([k]) => /^(stufe|gr|schritt|falt|akt|regler|zahl|weg|br|bs)$/.test(k));
     e.innerHTML = `<header><b>Fertigung</b><button type="button" class="gg-sq sm" data-akt="zu" aria-label="Schließen">×</button></header>
-<div class="gg-inhalt ff">${K.html({ steht: steht() })}</div>`;
+<div class="gg-inhalt ff">${K.html({ steht: steht(), brett: GGFBRETT.html })}</div>`;
     e.querySelector('.gg-inhalt').scrollTop = y;
+    GGFBRETT.an(U.an && !!e.querySelector('.ffb'));
     if (wer) {
       const q = e.querySelector(`[data-${wer[0]}="${wer[1]}"]${f.type === 'radio' ? '[value="' + f.value + '"]' : ''}`);
       if (q) q.focus({ preventScroll: true });
@@ -95,6 +106,7 @@ export const GGFERTIGUNG = (() => {
     if (U.an) document.body.dataset.ggfertigung = '1';
     else delete document.body.dataset.ggfertigung;
     GGFPLATZ.linie(U.an && !!GGFPLATZ.steht());
+    if (!U.an) GGFBRETT.an(false);
     const R = rahmen();
     if (R && R.neu) R.neu();
   }
@@ -122,6 +134,38 @@ export const GGFERTIGUNG = (() => {
         zu: () => GGFRAESE.zu(),
       });
     } else if (GG.taste) GG.taste('escape', () => (zeige(false), true), { wenn: () => U.an });
+  });
+  // ---- on foot: before the router one can start it, before the workshop the sheet opens ----
+  const vor = () => {
+    if (!rahmen() || P.mode !== 'walk' || GGFRAESE.S.an || U.an) return null;
+    let best = null;
+    for (const it of GBAU.state.items || [])
+      if (it.typ === 'fert-fraese') {
+        const d = Math.hypot(it.x - P.x, it.y - P.y);
+        if (d < 2.4 && (!best || d < best.d)) best = { d, x: it.x, y: it.y, id: it.id };
+      }
+    if (best) return best;
+    const G = WPLATZ.gebaeude();
+    if (!G) return null;
+    // … in front of its open side, a step away from the roof's edge
+    const q = WPREIN.lokal(G, P.x, P.y),
+      dx = Math.max(0, Math.abs(q[0]) - G.l / 2),
+      dy = Math.abs(q[1]) - G.d / 2;
+    if (dx > 0.5 || dy < 0 || dy > 2.4) return null;
+    const p = WPREIN.welt(G, Math.max(-G.l / 2, Math.min(G.l / 2, q[0])), (Math.sign(q[1]) * G.d) / 2);
+    return { d: dy, x: p[0], y: p[1], id: 0 };
+  };
+  KERN.act({
+    id: 'fertigung',
+    r: 2.6,
+    prio: -0.4,
+    label: () => (v => (v ? (v.id ? 'Der Fräse zusehen' : 'Fertigung planen: Bretter fast von selbst') : null))(vor()),
+    pos: () => (v => (v ? [v.x, v.y, P.feet + 1.1] : [0, 0, -99]))(vor()),
+    run: () => {
+      const v = vor();
+      if (v && v.id) fraese();
+      else zeige(true);
+    },
   });
   KERN.on('gbau:modus', () => {
     if (GGFRAESE.S.an) GGFRAESE.zu();

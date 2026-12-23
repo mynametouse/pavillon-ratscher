@@ -533,7 +533,7 @@ export const GGFRAESE = (() => {
       d = nach(P, w, 'wenden'),
       f = nach(P, w, 'entnehmen'),
       // hands need a moment before and after
-      q = t => glatt((t - 0.12) / 0.76),
+      q = t => clamp((t - 0.1) / 0.8, 0, 1),
       // up, across, down; vor: how far it swings out towards the one who carries it, round the panel at the corner of the machine
       bogen = (a, b, t, h, vor) => {
         const u = glatt((t - 0.08) / 0.84),

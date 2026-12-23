@@ -565,12 +565,12 @@ export const FABLAUF = (() => {
     verpacken: 'beim Verpacken',
   };
   const GRUPPEN = [
-    { id: 'holz', name: 'Leisten sägen und hobeln' },
-    { id: 'leim', name: 'Verleimen und trocknen' },
-    { id: 'fraes', name: 'Planen, Rille, Kanten' },
-    { id: 'schleif', name: 'Schleifen und wässern' },
-    { id: 'oel', name: 'Ölen' },
-    { id: 'ende', name: 'Gravur, Kontrolle, Verpacken' },
+    { id: 'holz', name: 'Leisten sägen und hobeln', kurz: 'Sägen und Hobeln' },
+    { id: 'leim', name: 'Verleimen und trocknen', kurz: 'Verleimen' },
+    { id: 'fraes', name: 'Planen, Rille, Kanten', kurz: 'Planen, Rille und Kanten' },
+    { id: 'schleif', name: 'Schleifen und wässern', kurz: 'Schleifen' },
+    { id: 'oel', name: 'Ölen', kurz: 'Ölen' },
+    { id: 'ende', name: 'Gravur und Verpacken', kurz: 'Gravur und Verpacken' },
   ];
   const NACH = new Map(SCHRITTE.map(s => [s.id, s]));
   const FRAES = SCHRITTE.filter(s => s.g === 'fraes' && s.id !== 'wenden').map(s => s.id);
@@ -853,7 +853,7 @@ export const FABLAUF = (() => {
     };
     const gruppen = GRUPPEN.map(g => {
       const ids = schritte.filter(z => z.g === g.id && z.da).map(z => z.id);
-      return Object.assign({ id: g.id, name: g.name, ids }, engste(ids));
+      return Object.assign({ id: g.id, name: g.name, kurz: g.kurz, ids }, engste(ids));
     });
     const warten = schritte.reduce((n, z) => n + z.w, 0);
     return {
