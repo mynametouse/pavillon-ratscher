@@ -274,8 +274,11 @@ def main():
                 G = lambda k, x, y: J(f"(() => {{ const p = NA.am('{k}', {x}, {y}); return [p[0], p[1], KERN.ground(p[0], p[1]) || 0]; }})()")
                 haengt = {}
                 for name, k, ding, a, b_ in (
-                    ('links', 'bungalow', 'wandlaterne', (8.5, 1.5, 1.7), (2.0, 1.5, 1.9)),
-                    ('rechts', 'bungalow', 'wandlaterne', (8.5, -1.7, 1.7), (2.0, -1.7, 1.9)),
+                    ('links', 'bungalow', 'wandlaterne', (8.5, 0.5, 1.7), (2.0, 0.5, 1.9)),
+                    ('rechts', 'bungalow', 'wandlaterne', (8.5, -0.68, 1.7), (2.0, -0.68, 1.9)),
+                    ('kasten1', 'bungalow', 'blumenkasten', (8.5, 1.45, 1.0), (2.0, 1.45, 1.0)),
+                    ('kasten2', 'bungalow', 'blumenkasten', (8.5, -1.44, 1.0), (2.0, -1.44, 1.0)),
+                    ('ampel', 'holzhaus', 'wandampel', (7.5, 0.0, 1.75), (0.0, 0.0, 1.75)),
                     ('kranz', 'bungalow', 'tuerkranz', (8.5, -0.1, 1.75), (2.0, -0.1, 1.75)),
                     ('holz1', 'holzhaus', 'wandleuchte', (7.5, 1.0, 1.7), (0.0, 1.0, 1.9)),
                     ('holz2', 'holzhaus', 'wandleuchte', (7.5, -1.0, 1.7), (0.0, -1.0, 1.9)),
@@ -283,7 +286,7 @@ def main():
                     p, q = G(k, a[0], a[1]), G(k, b_[0], b_[1])
                     haengt[name] = J(f"NA.hang('{ding}', [{p[0]}, {p[1]}, {p[2]} + {a[2]}], [{q[0]}, {q[1]}, {q[2]} + {b_[2]}])")
                 print('HANG', json.dumps(haengt), flush=True)
-                ck('lamps and a wreath take hold of the walls of the houses, at the height one points to', all(haengt[k] and haengt[k]['id'] and 0.6 < haengt[k]['z'] < 2.4 for k in ('links', 'rechts', 'kranz')), json.dumps(haengt))
+                ck('lamps and a wreath take hold of the walls of the houses, at the height one points to', all(haengt[k] and haengt[k]['id'] and 0.4 < haengt[k]['z'] < 2.4 for k in ('links', 'rechts', 'kranz', 'kasten1', 'kasten2', 'ampel')), json.dumps(haengt))
                 warn = J("GBREGELN.check(GBAU.state.items.map(it => Object.assign({}, it, { B: GBAU.built(it) })), GPLAN.site(), { inPoly: GPLAN.RULES.inPoly, edgeDist: GPLAN.RULES.edgeDist, plants: [] }).filter(n => n.lvl === 'warn').map(n => n.k)")
                 ck('the adviser does not complain that they touch the house', not [k for k in warn if k.startswith('ueber')], json.dumps(warn))
                 fr = E("(NA.az('bungalow') + 0) % 360")
