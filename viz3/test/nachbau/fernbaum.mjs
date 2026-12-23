@@ -94,6 +94,18 @@ async function lauf() {
       pruefe(`Nr. ${idx} steht wie vor dem Neuladen`, gleich(J(`FB.bild(${idx})`), soll), J(`FB.bild(${idx})`));
     for (const idx of VOR.weg)
       pruefe(`Nr. ${idx} steht nicht`, J(`GBBEST.fehlt('b:${idx}')`) && J(`FB.bild(${idx})`).hoch === 0);
+    if (VOR.wild) {
+      E(`GG.ansicht('vogel'); GAME.orbit(20, 40, 18, [${VOR.wild[1]}, ${VOR.wild[2]}, 1]); 0`);
+      await warte(
+        'window.BWSTRAUCH && BWSTRAUCH.G && [...BWKARTE.cells.values()].some(c => c.shrubs && c.shrubs.length)',
+        60
+      );
+      pruefe(
+        'der weggenommene gestreute Strauch steht auch jetzt nicht da',
+        J(`(() => { let n = 0; BWSTRAUCH.umkreis(${VOR.wild[1]}, ${VOR.wild[2]}, 0.24, () => n++); return n; })()`) ===
+          0
+      );
+    }
     ende();
     process.exit(FUND.length ? 1 : 0);
   }
@@ -125,6 +137,7 @@ async function lauf() {
     ['Strauch', `STRAUCHREG.map((s, i) => 2000000 + i)`],
   ];
   const BILDER = {};
+  let WILD = null;
   for (const [name, filter] of Z) {
     const k = await suche(name, filter);
     if (!pruefe(`${name}: einer ist zu sehen und unter dem Zeiger`, !!k)) continue;
@@ -141,6 +154,7 @@ async function lauf() {
       `${name}: der Klick allein verschiebt nichts`,
       gleich(J(`FB.bild(${idx})`), vor) && J('FB.liste().length') === J('GBFERN.liste().length')
     );
+    await warte(`GG.el.eig.textContent.includes('Richtigstellen')`, 20);
     const html = J(`GG.el.eig.textContent`);
     pruefe(
       `${name}: die Eigenschaften sagen, woher er kommt, und bieten „Steht nicht (mehr)“`,
@@ -231,6 +245,53 @@ async function lauf() {
       gleich(J(`FB.bild(${idx})`), g1) && gleich(J('[GG.sel.art, GG.sel.id]'), ['baum', idx])
     );
     BILDER[idx] = g1;
+  }
+  // ---------------- a shrub the map's growth has strewn: „Steht nicht (mehr)“ takes it out of the picture and out of the way, undo brings it back ----------------
+  const wild = J(`(() => {
+    if (!window.BWSTRAUCH || !BWSTRAUCH.G) return null;
+    const L = [];
+    BWSTRAUCH.umkreis(GAME.cam.position.x, -GAME.cam.position.z, 140, (x, y, h, w) => h > 1.2 && L.push([x, y, h, w]));
+    return { n: L.length, L: L.slice(0, 40) };
+  })()`);
+  if (!wild || !wild.n)
+    console.log(
+      '  (hier streut der Bewuchs keine Sträucher: ' +
+        JSON.stringify(J('window.BWSTRAUCH ? BWSTRAUCH.state() : null')) +
+        ')'
+    );
+  else {
+    const g = J(`(() => {
+      for (const [x, y, h] of ${JSON.stringify(wild.L)}) {
+        GAME.orbit(20, 40, 18, [x, y, 1]);
+        const p = FB.pix(x, y, (KERN.ground(x, y) || 0) + h * 0.5), t = p && GGBEST.treffer({ target: FB.cv(), clientX: p[0], clientY: p[1] });
+        if (t && t.art === 'baum' && t.id >= 3e6) return { id: t.id, p, x, y };
+      }
+      return null;
+    })()`);
+    if (pruefe('ein gestreuter Strauch ist unter dem Zeiger', !!g, wild.n)) {
+      const da = `(() => { let n = 0; BWSTRAUCH.umkreis(${g.x}, ${g.y}, 0.3, () => n++); return n; })()`,
+        b = J(`GBBEST.baum(${g.id})`);
+      E(`GG.waehle('baum', ${g.id}); 0`);
+      await warte(`GG.el.eig.textContent.includes('Steht nicht')`, 20);
+      const t = J('GG.el.eig.textContent');
+      pruefe(
+        '… und sagt, dass er sich nur wegnehmen lässt',
+        t.includes('nur wegnehmen') && !t.includes('Verschieben') && !J(`GGBEST.schiebe(GG.sel, [1, 0])`),
+        [b, t.slice(0, 200)]
+      );
+      const n0 = J(da);
+      E(`GGBEST.stehtNicht('b:${g.id}', true); 0`);
+      const n1 = J(da);
+      pruefe('„Steht nicht (mehr)“ nimmt ihn weg', n0 >= 1 && n1 === 0 && J('GG.sel.art') === 'fehlt', [
+        n0,
+        n1,
+        J('GBFERN.liste()'),
+      ]);
+      E('GG.verlauf.zurueck(); 0');
+      pruefe('… und „Rückgängig“ holt ihn zurück', J(da) === n0 && !J('GBFERN.liste()').some(e => e[0] === 'wild'));
+      E('GG.verlauf.vor(); 0');
+      WILD = J('GBFERN.liste()').find(e => e[0] === 'wild');
+    }
   }
   // ---------------- Entf at the neighbours' says that it does not stand there – it never fells it in a draft ----------------
   const WEG = [];
@@ -351,6 +412,7 @@ async function lauf() {
       liste: J('FB.liste()'),
       bilder: BILDER,
       weg: WEG,
+      wild: WILD,
     })
   );
   const z = spawnSync(

@@ -1328,7 +1328,7 @@ export const GBBEST = (() => {
       k,
     wegOk: k => WEG_OK.has(k) || (!!hDing(k) && !nachbar(k)),
     nachbar, // v27-nachbarn
-    fest: k => !!(hDing(k) && hDing(k).fest),
+    fest: k => !!(hDing(k) && hDing(k).fest) || (bIdx(k) != null && GBFERN.nurWeg(bIdx(k))), // (v27-ferne: a strewn shrub)
     dinge,
     ding, // v25-werkstatt
     schluessel: () => KEYS.concat(HKEYS().filter(k => !nachbar(k))),
