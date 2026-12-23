@@ -169,6 +169,8 @@ with lib.browser() as b:
             view(vx, vy, 2.5, math.degrees(math.atan2(fx - vx, fy - vy)), -1.5, 50, n=14)
             for i in range(30):
                 E("GAME.step(0.1)")
+            SAGT = "(f => { let n = 0; for (let i = 0; i < f.px.length; i += 16) if (f.px[i] + f.px[i + 1] + f.px[i + 2] < 6) n++; const v = GAME.cam.position.clone().set(%f, KERN.ground(%f, %f) + 0.2, %f).project(GAME.cam); return { black: +(n / f.px.length * 16).toFixed(4), at: [v.x, v.y, v.z].map(q => +q.toFixed(3)), size: [f.w, f.h] }; })" % (fx, fx, fy, -fy)
+            for k in range(3): print('frame', k, json.dumps(J(f"(() => {{ const f = __FT.grab(); return [__FT.at(f, {fx}, {fy}, 6), {SAGT}(f)]; }})()")), flush=True)
             c = J(f"(() => {{ window.__a = __FT.grab(); return __FT.at(__a, {fx}, {fy}, 6); }})()")
             lib.shot(pg, OUT, 'feld_juni')
             E("BWFERNE.U.uBwFarC.value.z = 0; 0")
