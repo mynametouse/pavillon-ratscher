@@ -482,13 +482,13 @@ export const FGESTELL = (() => {
       bogen(
         [
           von,
-          [von[0], von[1] + 0.055, von[2]],
-          [x + 0.026, von[1] + 0.055, von[2] - 0.075],
-          [x + 0.026, y + 0.15, z + 0.006],
+          [von[0], von[1] + 0.07, von[2]],
+          [x + 0.026, von[1] + 0.09, von[2] - 0.012],
+          [x + 0.026, von[1] + 0.095, z + 0.006],
           [x + 0.026, y + 0.074, z + 0.006],
         ],
-        0.045,
-        45
+        0.05,
+        36
       ),
       0.0055,
       S.luft
@@ -572,6 +572,38 @@ export const FGESTELL = (() => {
       r = [-cos(d), -sin(d), 0];
     return { p: c.map((v, i) => v + n[i] * 0.0088), w: b, h, dreh: d, kipp: k, n, r, o };
   })();
+  function schluessel(N) {
+    const [x, y] = [0.06, 0.457];
+    N.stoff('metall');
+    kabel(
+      N,
+      [
+        [x - 0.09, y, HB + 0.0085],
+        [x + 0.075, y - 0.006, HB + 0.0025],
+      ],
+      0.0023,
+      '#c9cdd0',
+      6
+    );
+    N.stoff('lack');
+    N.mit(reihe(an(x - 0.098, y, HB + 0.0085), um.z(-0.036), um.x(PI / 2)), () =>
+      scheit(
+        N,
+        [
+          [-0.007, -0.006],
+          [0.007, -0.006],
+          [0.009, 0],
+          [0.007, 0.006],
+          [-0.007, 0.006],
+          [-0.009, 0],
+        ],
+        -0.0205,
+        0.0205,
+        S.petrol,
+        { f: 0.002, g: 0.002, kante: S.kante }
+      )
+    );
+  }
   function schirm(N) {
     const [mx, my] = MAST,
       { c, dreh, kipp, b, h } = SCHIRM,
@@ -602,6 +634,12 @@ export const FGESTELL = (() => {
     ])
       N.mit(an(x, y, z), () => scheit(N, viel(12, 0.0195), -0.018, 0.018, '#4d5458', { f: 0.002, kante: '#80898e' }));
     N.stoff('lack');
+    klotz(N, mx - 0.017, mx + 0.017, my + 0.012, my + 0.03, 0.985, 1.045, S.graphit, { f: 0.002, kante: '#4d5458' });
+    N.flach(
+      eck(-0.003, 0.003, -0.003, 0.003).map(q => [mx + q[0], my + 0.0302, 1.034 + q[1]]),
+      '#5fc97a',
+      [mx, my, 1]
+    );
     const stange = (p, q, z, hh, d) => {
       // a flat bar between two joints
       const l = hypot(q[0] - p[0], q[1] - p[1]);
@@ -941,6 +979,7 @@ export const FGESTELL = (() => {
     sauger(N);
     wartung(N, verdichter(N));
     nothalt(N);
+    schluessel(N);
     schirm(N);
     strom(N);
     return N.fertig();

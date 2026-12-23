@@ -138,8 +138,10 @@ export const FTEILE = (() => {
           const q = (rr, w) => Q.push([rr * cos((k * TAU) / nr + w), rr * sin((k * TAU) / nr + w)]);
           q(c, 0);
           q(p, 0);
+          q(max(p, r - 0.0007), 0); // the last seven tenths of the face are ground bright
           q(r, 0);
           q(r * 0.985, t);
+          q(r * 0.98, t + min(0.12, 0.0003 / max(r, 0.0004))); // … and between plate and body shines the seam of solder
           q(r * 0.95, t + (1.2 - t) * 0.48);
           q(r * 0.88, 1.2);
           q(c * 1.1, 1.75);
@@ -147,9 +149,10 @@ export const FTEILE = (() => {
         return [z, frei ? Q.map(q => [q[0] * frei, q[1] * frei]) : Q];
       },
       R = P.map(q => schnitt(q)),
-      F = [dunkel, [S.hart, S.blank], [S.blank, S.hart], koerper, koerper, dunkel, dunkel];
+      F = [dunkel, S.hart, S.blank, [S.blank, S.hart], S.lot, koerper, koerper, dunkel, dunkel],
+      n = F.length;
     R.push([zo + h * 0.72, schnitt([max(rn, ro * 0.62), zo])[1]]);
-    huelle(N, R, (i, j) => (i < 0 ? dunkel : j < R.length - 2 ? F[i % 7] : (i % 7) % 6 < 2 ? dunkel : hell));
+    huelle(N, R, (i, j) => (i < 0 ? dunkel : j < R.length - 2 ? F[i % n] : (i % n) % (n - 1) < 3 ? dunkel : hell));
     rund(
       N,
       'z',
@@ -425,7 +428,10 @@ export const FTEILE = (() => {
       [S.petrol, S.petrol, '#5d8f93', S.petrol],
       18
     );
-    N.scheibe('z', [-0.0385, 0, 0], 0.0033, 0.01195, '#0e0f10');
+    N.flach(
+      viel(6, 0.0034).map(q => [q[0] - 0.0385, q[1], 0.01195]),
+      '#0e0f10'
+    );
     N.strich(-0.0335, -0.0297, -0.0005, 0.0005, 0.01195, S.blank);
     // the foot: as long as the way to the slot, the stud at the end of its hole
     const e = -s - 0.014;
@@ -444,7 +450,17 @@ export const FTEILE = (() => {
       '#a9b0b4',
       { f: 0.0006, kante: '#d5d9db' }
     );
-    if (s > 0.075) N.strich(-s - 0.0075, -0.064, -0.0034, 0.0034, 0.00425, '#26292b');
+    if (s > 0.075)
+      N.flach(
+        [...viel(10, 0.0034).slice(8), ...viel(10, 0.0034).slice(0, 3)]
+          .map(q => [q[0] - 0.0664, q[1], 0.00425])
+          .concat(
+            viel(10, 0.0034)
+              .slice(3, 8)
+              .map(q => [q[0] - s - 0.0045, q[1], 0.00425])
+          ),
+        '#26292b'
+      );
     mutter(N, -s, 0, 0.0042);
     if (laengs) stein(N, -s, 0, 0.032, 0.0028);
     else stein(N, -s, 0, 0.0028, 0.032);
