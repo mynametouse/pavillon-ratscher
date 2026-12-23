@@ -471,7 +471,7 @@ export const GGVERWEILEN = (() => {
       requestAnimationFrame(() => el.bar.classList.add('da'));
       wach();
       // what no button says – once a visit
-      if (R.n.ruhe === 1) sage('Ziehen schaut sich um, das Mausrad geht näher.', 4600);
+      if (R.n.ruhe === 1) sage('Maus ziehen: umsehen. Mausrad: näher heran.', 4600);
     } else el.bar.classList.remove('da');
   }
   function ende() {
