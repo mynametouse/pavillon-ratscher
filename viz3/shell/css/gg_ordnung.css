@@ -62,7 +62,8 @@ body[data-gg="1"]:not([data-ggv="plan"]) #ggbib:not(.zu){bottom:max(14px,env(saf
 /* v26-menue: the variants of a kind, right under its card (gg_bibliothek.js) and in the properties of a thing that stands (gg_familie_tausch.js) */
 .gg-arten{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:7px;border-radius:11px;background:var(--plate)}
 .gg-art{display:flex;flex-direction:column;min-width:0;padding:0;border:0;border-radius:8px;background:var(--gg-feld);color:var(--ink);font:inherit;text-align:center;overflow:hidden;cursor:pointer}
-.gg-art .gg-bild{display:block;width:100%;aspect-ratio:300/180;background:var(--plate);color:var(--muted)}
+/* (min-height: in a column the picture's own height would win over the ratio – 69 px instead of 38, seen in run 51341145984) */
+.gg-art .gg-bild{display:block;width:100%;aspect-ratio:4/3;min-height:0;overflow:hidden;background:var(--plate);color:var(--muted)}
 .gg-art .gg-bild img,.gg-art .gg-bild svg{display:block;width:100%;height:100%;object-fit:cover}
 .gg-art b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:4px 3px 5px;font:400 11px/1.15 var(--f-body);hyphens:auto;overflow-wrap:normal}
 .gg-art:hover{box-shadow:0 0 0 1px var(--muted)}
@@ -82,7 +83,7 @@ body[data-gg="1"]:not([data-ggv="plan"]) #ggbib:not(.zu){bottom:max(14px,env(saf
 #ggeig .gg-eh .gg-aus-n{min-height:19px;padding:0 7px;font-size:10.5px;vertical-align:middle}
 #ggeig .gg-arten{padding:0;background:none}
 #ggeig .gg-art{border:1px solid var(--line)}
-#ggeig .gg-art .gg-bild{aspect-ratio:300/125}
+#ggeig .gg-art .gg-bild{aspect-ratio:300/160}
 #ggeig .gg-art b{margin:3px 2px 4px}
 
 /* ---- a tool: sign, name, one sentence (the window „Werkzeuge“ and the search) ---- */
