@@ -34,7 +34,8 @@ Hecke, Zaun, Teich …) stehen nicht mehr im Regal; dafür gibt es die freien Fo
 | Holzhaus und Wohnwagen von heute ab +4° · eingerichtete Räume ab +2,5° · Fenster des Bungalows ab +1° · Laternen, Kerzen, Lichterketten ab −1,2° · Wegelampen, Abendmusik ab −2° · Schäferwagen, Jurte, Teehaus ab −3° · Bachlaternen in eigener Stufe · Stammlampe ab +4° | **Drinnen ab +2,5°, draußen ab −1,2°**, danach für alle dieselbe Kurve |
 | „Alle Lichter an“ galt nur für Laternen, Kerzen, Ketten und Feuer; ausgeschaltet leuchteten Bach, Häuser und Wagen weiter | **gilt für alle Lichter**, auch am Bach, auf dem Weg und in den Häusern. Wer zuletzt schaltet, gilt: Eine einzeln geschaltete Lampe folgt danach wieder dem Schalter |
 
-Der Schalter steht, wo er war: „Jahreszeit und Licht“. Die Wahl gilt bis zum Morgen oder Abend, danach geht das Licht wieder von selbst. Glühwürmchen hängen an keinem Schalter.
+Der Schalter steht, wo er war: „Jahreszeit und Licht“. Die Wahl gilt bis zum Morgen oder Abend, danach geht das Licht wieder von selbst. Glühwürmchen hängen an keinem Schalter. Neu dabei sind die Lichterketten am
+Vordach des Bungalows und im Gewächshaus und die Laternen an Vordach und Waschhaus; die konnte man bisher nur einzeln am Ort schalten.
 
 **Für die Themen:** Wer etwas leuchten lässt, fragt `ABEND` und rechnet nicht selbst mit dem Sonnenstand. `ABEND.an` (draußen) und `ABEND.drin` (in Häusern) sagen, ob es brennt; `ABEND.glut` und `ABEND.haus` sagen, wie hell
 (das eine für Flammen und Birnen, das andere für Licht, das als Faktor über dem Bild liegt). `GGABEND.alle()` und `GGABEND.an` gelten weiter. Der Test `v26_abend` hält zehn Dateien daran fest.
@@ -45,6 +46,11 @@ Der Schalter steht, wo er war: „Jahreszeit und Licht“. Die Wahl gilt bis zum
 |---|---|
 | „Musik“ in der Leiste, Radio im Garten, Tischradio der Gäste mit eigenen Stücken, Plattenspieler mit eigenem Walzer | **eine Musik, ein Schalter.** Sie kommt vom nächsten Radio oder Plattenspieler, auch vom Tisch der Gäste |
 | Kapelle, Lied am Feuer und Film spielten darüber oder schalteten sie aus | sie **wartet** so lange und geht danach weiter (`GGMUSIK.still`) |
+
+### Tau: einer statt zwei
+
+Die Wiese trug Tau nach dem Stand der Sonne, die Spinnweben nah am Auge nach der Uhr; im Oktober lag er auf dem Gras bis gegen Mittag, an den Fäden nur bis zehn. Im Gartenmodus gilt jetzt beides nach der Wiese
+(`render/stimmung.js`).
 
 ### Dateien
 
