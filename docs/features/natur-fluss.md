@@ -11,6 +11,7 @@ bis auf eines: Ein Garten, der auf einen Klick kommt, entsteht jetzt vor den Aug
 - **Der Start wartet nur noch auf das, was man zuerst sieht.** Statt auf rund 190 Shader-Programme wartet der Ladeschirm auf 45 (alles, was größer als ungefähr 40 × 40 Punkte zu sehen ist). Der Rest entsteht, während man schon
   schaut; was noch fehlt, erscheint kurz danach. Insgesamt sind es jetzt 137 statt 189 Programme, und jedes ist um ein Fünftel bis ein Viertel schneller übersetzt.
 - **Der Start geht auch weiter, wenn niemand hinsieht.** In einem verdeckten Tab oder bei dunklem Bildschirm streckte der Browser jede kleine Wartezeit auf eine volle Sekunde, und der Start wartet einige hundert Mal.
+  Im Test (Lauf 51288307593) dauert er dort **37 statt 158 Sekunden**.
 - **Neue Dinge halten kein Bild mehr an.** Braucht etwas ein Programm, das es noch nicht gibt (Planer, Pflanzplan, fertiger Garten), wird es nebenher übersetzt. So lange fehlt das Ding oder trägt noch sein altes Material.
 - **Weniger Arbeit je Bild**: weniger Zeichenaufrufe, in Bewegung gut 40 % weniger Dinge im Durchgang durch die Szene (4149 → 2390), am Tag keine Lampenrechnung je Bildpunkt, keine Schattensuche auf Flächen, die von der Sonne weg zeigen.
 
@@ -94,6 +95,10 @@ zweiseitige Flächen; 15 hatten denselben Text unter eigenem Schlüssel. Was jet
 
 ## Noch offen
 
+- **Fertiger Garten in V25b:** Auf diesem Zweig allein war das längste Rechenstück 218 ms und der Garten stand im Test nach 14 s. Mit den anderen Themen gemischt (Lauf 51288307593) gibt es zwei Stücke von 1,75 s, und mit Software-Grafik
+  steht der Garten erst nach 83 s; die einzelnen Schritte beim Hinstellen sind weiter klein (12 bis 52 ms), der Garten am Ende richtig. Die Ursache ist nicht gefunden: Im node-Nachbau tritt es nicht auf, das Profil unter Windows
+  (Lauf 51292757126) zeigt viele kleine Aufgaben hintereinander und keine einzelne lange. Nächster Schritt: `natur_fluss:profil` auf dem Stand V25b, das nennt zu jedem langen Stück den Aufrufweg.
+- Rechenzeit der Seite je Bild in V25b neben V24: im Mittel +4 %, im fertigen Garten abends +37 % (12,3 → 16,8 ms).
 - **Nachmessen am echten Laptop**, mit eingeschaltetem Bildschirm und dem Fenster im Vordergrund. Die 49 s vom Morgen (V23c) entstanden bei dunklem Bildschirm. Für unsichtbare Seiten streckt Chrome jede kleine Wartezeit auf eine Sekunde; vermutlich war das ein großer Teil davon.
 - Vor dem ersten Shader liegt jetzt der größere Teil des Starts: das Laden und Bauen der 836 Module (auf dem Windows-Rechner beim zweiten Besuch 16 von 31 s). Am teuersten: Bäume, Bungalow, Atelier, Gewächshaus, Fahrzeuge.
 - Beim Vorbauen eines fertigen Gartens bleiben einzelne Stücke über 50 ms: das Bild der Wiesenblumen und des Grüns (einmal je Besuch gemalt), der lange Mulchweg (jeder Span wird gesetzt, einmal für 3D und einmal für den Plan),
