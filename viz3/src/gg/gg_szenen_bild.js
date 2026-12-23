@@ -5,7 +5,10 @@
 import { GBFORM } from '../gbau/gb_form.js';
 export const GGSZBILD = (() => {
   const DA = new Set(
-    'winter laternenweg leseecke abendbank regenplatz kaffeetafel grillabend kraeuterspirale trockenmauer bienenplatz kinderecke werkbank'.split(' ')
+    (
+      'feuerplatz laternenweg kerzentisch winter sterne leseecke haengematte abendbank bachbank regenplatz fruehstueck kaffeetafel ' +
+      'picknick grillabend sueden kraeuterspirale rosenbogen trockenmauer teich bienenplatz kompostecke kinderecke musikecke werkbank'
+    ).split(' ')
   );
   const url = (id, wann) =>
     DA.has(id) ? ((typeof window !== 'undefined' && window.ASSET_BASE) || '') + `gbau/szenen/${id}-${wann}.jpg` : '';

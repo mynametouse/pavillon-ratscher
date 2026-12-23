@@ -362,6 +362,8 @@ export const GGSZDINGE = (() => {
       K.kugel(m, p, g * R.r(0.8, 1.15), { seg, s: [1, 1, 0.9] });
     }
   }
+  // a cloth of a stuff with one side only: turned, so that the side one sees is the right one
+  const kehr = f => (u, v) => f(1 - u, v);
   const netz3 = (K, m, a, b, c, o) => K.netz(m, [...a, ...b, ...c], [0, 1, 2], Object.assign({ flach: true }, o));
   // a post of a string between two: weathered, a little crooked, a tuft of grass at its foot
   function pfosten(K, x, y, h, R) {
@@ -1009,8 +1011,8 @@ export const GGSZDINGE = (() => {
         'stahl',
         V.flatMap(q => [a[0] + q[0], a[1] + q[1], h + q[2]]),
         [
-          0, 2, 1, 1, 2, 3, 2, 4, 3, 3, 4, 5, 6, 7, 8, 7, 9, 8, 8, 9, 10, 9, 11, 10, 0, 1, 6, 1, 7, 6, 4, 10, 5, 5, 10,
-          11, 0, 6, 2, 2, 6, 8, 2, 8, 4, 4, 8, 10, 1, 3, 7, 3, 9, 7, 3, 5, 9, 5, 11, 9,
+          0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4, 6, 8, 7, 7, 8, 9, 8, 10, 9, 9, 10, 11, 0, 6, 1, 1, 6, 7, 4, 5, 10, 5, 11,
+          10, 0, 2, 6, 2, 8, 6, 2, 4, 8, 4, 10, 8, 1, 7, 3, 3, 7, 9, 3, 9, 5, 5, 9, 11,
         ],
         { flach: true, kipp: kp }
       );
@@ -1363,7 +1365,7 @@ export const GGSZDINGE = (() => {
         'wolle',
         18,
         16,
-        (u, v) => {
+        kehr((u, v) => {
           let x = (u - 0.5) * w,
             y = (v - 0.5) * d;
           x += 0.016 * sin(y * 5 + 2) * abs(2 * u - 1);
@@ -1376,7 +1378,7 @@ export const GGSZDINGE = (() => {
             z += 0.012 + 0.018 * min(1, e * 6);
           }
           return [x, y, z];
-        },
+        }),
         { uv: [w, d] }
       );
       for (const [y0, b, m] of [
@@ -1385,11 +1387,16 @@ export const GGSZDINGE = (() => {
         [0.3, 0.02, 'altweiss'],
         [0.39, 0.05, 'sz_rost'],
       ])
-        K.tuch(m, 18, 2, (u, v) => {
-          const x = (u - 0.5) * w * 0.985,
-            y = y0 + v * b;
-          return [x + 0.016 * sin(y * 5 + 2) * abs(2 * u - 1), y, welle(x, y) + 0.0035];
-        });
+        K.tuch(
+          m,
+          18,
+          2,
+          kehr((u, v) => {
+            const x = (u - 0.5) * w * 0.985,
+              y = y0 + v * b;
+            return [x + 0.016 * sin(y * 5 + 2) * abs(2 * u - 1), y, welle(x, y) + 0.0035];
+          })
+        );
       const F = [];
       for (const s of [-1, 1])
         for (let i = 0; i < 56; i++)
@@ -1536,11 +1543,7 @@ export const GGSZDINGE = (() => {
           'papier',
           9,
           2,
-          (u, v) => [
-            s * (0.002 + (s > 0 ? u : 1 - u) * 0.142),
-            (s > 0 ? 1 : 1) * (v - 0.5) * 0.206,
-            seite(s, s > 0 ? u : 1 - u),
-          ],
+          kehr((u, v) => [s * (0.002 + (s > 0 ? u : 1 - u) * 0.142), (v - 0.5) * 0.206, seite(s, s > 0 ? u : 1 - u)]),
           { uv: [0.14, 0.2] }
         );
         for (const y of [-0.103, 0.103])
