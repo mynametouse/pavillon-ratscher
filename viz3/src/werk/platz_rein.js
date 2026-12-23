@@ -9,7 +9,7 @@
 //   WPREIN.SAEGE            the band mill: rails in the pieces one can buy, the longest log on them, where the log lies
 //   WPREIN.TYP[typ]         the machines and the furniture of today: { name, rang, o, masse(o), frei(o), technik(o), wahl } – the same shape as the field `masch`
 //                           of a catalogue type (gbau/gb_mehr_werkstatt.js brings its own; what is there comes first)
-//   WPREIN.optNorm(typ, o)  only what differs from today, only values there are → {} for none
+//   WPREIN.optNorm(typ, o, g)  only what differs from today (g: its real size, when it is not the model's), only values there are → {} for none
 //   WPREIN.eng(L, W)        what stands in the way of what: one plain sentence each; W: walls (WPREIN.waende(G), the closed sides of a building)
 //   WPREIN.suche(E, L, H, nahe)   the nearest free place
 //   WPREIN.strom(L)         what the generator carries at once, what needs three phases, whether the extraction draws enough: plain sentences
@@ -262,11 +262,13 @@ export const WPREIN = (() => {
   };
   // o cleaned up: only the choices the type has, only values there are, nothing that is as today
   // (typ: a kind, or a piece of its own { wahl, o } – a bench has the measures it was built with)
-  function optNorm(typ, o) {
+  // (g: the size it really has, when that is not the model's)
+  function optNorm(typ, o, g) {
     const T = typeof typ === 'string' ? TYP[typ] : typ,
       out = {};
     if (!T || !T.wahl || !o || typeof o !== 'object') return out;
-    for (const [k, W] of Object.entries(T.wahl)) if (W.werte.includes(o[k]) && o[k] !== T.o[k]) out[k] = o[k];
+    const ist = Object.assign({}, T.o, g);
+    for (const [k, W] of Object.entries(T.wahl)) if (W.werte.includes(o[k]) && o[k] !== ist[k]) out[k] = o[k];
     return out;
   }
   const voll = (typ, o) => Object.assign({}, (typeof typ === 'string' ? TYP[typ] : typ)?.o, o);

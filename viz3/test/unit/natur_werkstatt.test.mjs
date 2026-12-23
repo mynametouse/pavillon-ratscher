@@ -404,6 +404,29 @@ test('das Kabel geht mit dem Aggregat: von seiner Dose zum selben Pfosten, ohne 
   WORKS.layout('platz');
   nah(kabel()[0][0], -6.95, 0.03, 'wie heute');
 });
+test('„Als Heute übernehmen“ nimmt auch die Größe: die Säge von heute ist 4 m lang, ein Entwurf kann davon abweichen', async () => {
+  await werkstatt();
+  const { GBBEST, WSTUECK } = globalThis,
+    k = 'h:ws-saege',
+    S = saege();
+  GBBEST.grundDing({ 'ws-saege': { dx: 1, dy: 0.5, da: 0, o: { l: 4, stand: 'fuesse', quatsch: 1 } } });
+  assert.deepEqual(GBBEST.grundDingState()['ws-saege'], { dx: 1, dy: 0.5, da: 0, o: { l: 4, stand: 'fuesse' } });
+  assert.equal(S.stamm().max, 2.8, 'ohne Entwurf: 4 m Schienen');
+  assert.equal(GBBEST.norm({ o: { l: 4 } }, k), null, 'wie heute ist keine Änderung');
+  GBBEST.setze({ [k]: { o: { l: 7 } } });
+  assert.deepEqual(GBBEST.aend(k).o, { l: 7 });
+  nah(S.stamm().max, 5.8, 1e-9, 'der Entwurf macht sie länger');
+  assert.equal(S.stk.o.stand, 'fuesse', 'was der Entwurf nicht ändert, bleibt');
+  // a place given in the garden counts from where it really stands
+  const r = GBBEST.ding(k).r,
+    c = WSTUECK.aenderung(k, { x: r.c[0] + 1, y: r.c[1] });
+  nah(c.dx, 1, 0.011, 'nur der Meter des Entwurfs');
+  nah(c.dy, 0, 0.011, 'sonst nichts');
+  GBBEST.setze({});
+  GBBEST.grundDing({});
+  assert.equal(S.stamm().max, 5.8, 'zurück zum Grundstand');
+  assert.deepEqual(GBBEST.grundDingState(), {});
+});
 test('Stamm auf der Säge: die Zone folgt der Länge der Schienen', async () => {
   await werkstatt();
   const { GBBEST } = globalThis,

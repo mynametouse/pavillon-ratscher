@@ -85,8 +85,8 @@ export const WSTUECK = (() => {
       get r0() {
         return recht(S, null);
       },
-      normO(o) {
-        const n = WPREIN.optNorm(S.art, o);
+      normO(o, g) {
+        const n = WPREIN.optNorm(S.art, o, g);
         return Object.keys(n).length ? n : null;
       },
       recht: c => recht(S, c),
@@ -192,10 +192,10 @@ export const WSTUECK = (() => {
   };
   function kopfFest(key, o, c) {
     const S = von(key),
-      a = WPREIN.voll(S.typ, c && c.o).l,
+      a = S.o.l,
       b = WPREIN.voll(S.typ, o).l,
       // half of what goes away, towards the parked head (+x of the piece: heading az − da − the building's as the plan of the site has it)
-      w = (n360(S.az - ((c && c.da) || 0) - grund()) * Math.PI) / 180;
+      w = (n360(S.az - ((S.c && S.c.da) || 0) - grund()) * Math.PI) / 180;
     return Object.assign({ dx: 0, dy: 0, da: 0, weg: false }, c, {
       dx: r2(((c && c.dx) || 0) + (Math.sin(w) * (a - b)) / 2),
       dy: r2(((c && c.dy) || 0) + (Math.cos(w) * (a - b)) / 2),
@@ -205,9 +205,9 @@ export const WSTUECK = (() => {
   // … a bench other measures without moving its back edge (away from the front: heading az − 90°)
   function rueckenFest(key, o, c) {
     const S = von(key),
-      a = WPREIN.voll(S.art, c && c.o).d,
+      a = S.o.d,
       b = WPREIN.voll(S.art, o).d,
-      w = (n360(S.az - 90 - ((c && c.da) || 0) - grund()) * Math.PI) / 180;
+      w = (n360(S.az - 90 - ((S.c && S.c.da) || 0) - grund()) * Math.PI) / 180;
     return Object.assign({ dx: 0, dy: 0, da: 0, weg: false }, c, {
       dx: r2(((c && c.dx) || 0) + (Math.sin(w) * (b - a)) / 2),
       dy: r2(((c && c.dy) || 0) + (Math.cos(w) * (b - a)) / 2),
@@ -221,18 +221,22 @@ export const WSTUECK = (() => {
     return [q[0] + B.pivot[0], q[1] + B.pivot[1]];
   }
   // the change that puts the piece's middle at x, y (metres of the garden) with heading az, with these choices – what is not given stays as it is in the draft
-  function aenderung(key, v) {
+  // (ganz: from where the workshop was built with it, not from where it really stands – „Als Heute übernehmen“, GBBEST.basis)
+  function aenderung(key, v, ganz) {
     const S = von(key),
       B = Bw(),
-      c = Object.assign({ dx: 0, dy: 0, da: 0, weg: false }, window.GBBEST && window.GBBEST.aend('h:ws-' + S.key));
-    if (v.o) c.o = Object.assign({}, WPREIN.voll(S.art, c.o), v.o);
+      k = 'h:ws-' + S.key,
+      g = (!ganz && window.GBBEST && window.GBBEST.basis(k)) || { dx: 0, dy: 0, da: 0 },
+      c = Object.assign({ dx: 0, dy: 0, da: 0, weg: false }, window.GBBEST && window.GBBEST.aend(k));
+    if (v.o) c.o = Object.assign({}, S.o, v.o);
     if (v.weg !== undefined) c.weg = !!v.weg;
-    if (Number.isFinite(v.az)) c.da = r2(n360(S.az - B.da - v.az + 180) - 180);
+    if (Number.isFinite(v.az)) c.da = r2(n360(S.az - B.da - v.az - g.da + 180) - 180);
     if (Number.isFinite(v.x) && Number.isFinite(v.y)) {
       // back into the workshop as built, then into the heading the draft keeps its ways in
       const q = zurueck(v.x, v.y),
         f = um(q[0] - S.P[0], q[1] - S.P[1], grund());
-      [c.dx, c.dy] = f.map(r2);
+      c.dx = r2(f[0] - g.dx);
+      c.dy = r2(f[1] - g.dy);
     }
     return c;
   }
