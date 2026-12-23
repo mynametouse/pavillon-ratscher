@@ -1,6 +1,5 @@
-# natur-erleben: a day in the garden – the walk in which it shows itself and the film of it, coming down into it, the light one plans by, the sound, the hours,
-# nobody gets stuck (natur_erleben); the views it hangs on (garten_ansicht_gg)
+# natur-erleben: a day in the garden – the walk in which it shows itself (natur_erleben:rundgang), the film of it, written by the page's own loop, and the pace on foot
+# (film,tempo), a second finished garden and one in a style, coming up behind the picture of the one before (mehr). Three lines: the first and the last share a machine
+natur_erleben:film,tempo
 natur_erleben:rundgang
-natur_erleben:mehr,weg
-natur_erleben:film,wechsel,heute
-garten_ansicht_gg
+natur_erleben:mehr
