@@ -18,7 +18,7 @@ Und um 18:54: der Pavillon „ist nur eine Zukunftsvision und soll in der Standa
 - **Vier Dinge zum Umschalten in der Leiste (V22g, V27a):** „Häuser und Dinge“, „Bäume“, „Zäune“, „Grenze“.
   - **Bäume (V27a):** Jede Krone im Bild liegt gepunktet über dem Foto, mit ihrem Stamm, auch die der Nachbarn und des Waldrands; Häuser treten zurück und lassen sich hier nicht greifen. Eine Krone ziehen versetzt den Baum, ohne ihn
     vorher zu wählen; ein Klick wählt ihn (rechts Höhe, Krone, Art, `Entf`: steht nicht mehr). Links liegen die Arten offen: eine wählen, der Zeiger trägt ihre Krone in echter Größe mit, ein Klick setzt den Baum.
-    Auch mit einer Art in der Hand lässt sich eine Krone ziehen. Hin führen das Bild im Regal „Heute“, die Karte „Bäume umsetzen“, „Was ist neu?“ und „Im Luftbild ansehen“ an jedem Baum von heute (`GGLUFT.oeffne('baum', { x, y })`).
+    Auch mit einer Art in der Hand lässt sich eine Krone ziehen. `Esc` legt erst die Art weg, dann die Auswahl, dann erst geht das Luftbild aus. Hin führen das Bild im Regal „Heute“, die Karte „Bäume umsetzen“, „Was ist neu?“ und „Im Luftbild ansehen“ an jedem Baum von heute (`GGLUFT.oeffne('baum', { x, y })`).
   - **Grenze:** jede Ecke ist ein Griff, an jeder Seite steht ihre Länge, in der Leiste Fläche und Umfang. Ecke ziehen; an einer Linie ziehen setzt eine neue
     Ecke; Pfeiltasten schieben die gewählte 10 cm (Umschalt: 1 m); `Entf` nimmt sie weg. „Zur Vorlage“ holt die vorgegebene Grenze zurück. Der Planer rechnet
     sofort mit der neuen (Grenzabstände, Warnungen, Maße); Rasen und Hecken folgen nach „Rasen anpassen“ (lädt den Garten neu, nichts geht verloren).

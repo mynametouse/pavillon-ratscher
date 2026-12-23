@@ -901,6 +901,9 @@ export const GGLUFT = (() => {
       ])
         GG.taste(t, e => (schiebe(x * (e.shiftKey ? 1 : 0.1), y * (e.shiftKey ? 1 : 0.1)), true), { wenn });
       for (const t of ['delete', 'backspace']) GG.taste(t, () => (entfernen(), true), { wenn });
+      // v27-menue: Esc puts away what is in the hand, then lets go of what is chosen – only then the photo goes (it is a window of its own: gg/gg_fenster.js)
+      GG.taste('escape', () => (GG.arm(null), true), { wenn: () => U.an && plan() && !!GG.armiert });
+      GG.taste('escape', () => (GG.waehle(null), true), { wenn: () => nurBaum() && !!GG.sel });
       GG.taste('escape', () => ((U.zug = null), (U.wahl = null), (U.panKey = ''), panel(), neuZeichnen(), true), {
         wenn,
       });
