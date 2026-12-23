@@ -1078,6 +1078,7 @@ export const GB3D = (() => {
     '|' +
     JSON.stringify(GBKAT.opts(it.typ, it.o)) +
     (PFL.has(it.typ) ? '|w' + GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-') : '') +
+    (PFL.has(it.typ) && window.GGERNTE ? GGERNTE.schluessel(it.id) : '') + // natur-ernte: what was harvested here
     (GBWEG.leicht === it.id ? '|leicht' : ''); // natur-wege
   const rotOf = it => {
     const a = (it.az * Math.PI) / 180;
@@ -1267,6 +1268,7 @@ export const GB3D = (() => {
     if (!B) return null;
     // natur-wege: while one of its points is dragged a free form is drawn without what is small on it (plants, loose stones) – it follows the hand
     if (GBWEG.leicht === it.id) B.parts = B.parts.filter(p => p.t !== 'gruen' && p.m !== 'weg_lose');
+    if (window.GPKUECHE && PFL.has(it.typ)) GPKUECHE.beet(B, it.id, GBKARTEN.doy(), window.GGERNTE); // natur-ernte: vegetables and herbs as real plants
     const key = keyOf(it),
       own = !!B.foot.drape,
       G = own ? merged(B) : geos(B, key),

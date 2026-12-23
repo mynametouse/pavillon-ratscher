@@ -11,6 +11,7 @@ import { GBHUEGEL } from './gb_huegel.js';
 import { GBPFLANZUNG } from './gb_pflanzung.js';
 import { GBTEICH } from './gb_teich.js';
 import { GBWEG } from './gb_weg.js';
+import { GPKUECHE } from '../gplan/gp_ernte_arten.js'; // natur-ernte: the kitchen garden
 export const GBFLAECHE = (() => {
   const { rnd } = GBFORM,
     { min, max, round, hypot } = Math,
@@ -202,7 +203,8 @@ export const GBFLAECHE = (() => {
     { id: 'schatten', name: 'Schattenbeet', text: 'Farne, Funkien, Astilben – unter Bäumen und an der Nordseite' },
     { id: 'kraeuter', name: 'Kräuterbeet', text: 'Salbei, Thymian, Rosmarin, Schnittlauch, Ringelblumen' },
     { id: 'steingarten', name: 'Steingarten', text: 'Findlinge im Splitt, Polster und Gräser, trocken und sonnig' },
-    { id: 'gemuese', name: 'Gemüsebeet', text: 'Reihen, die dem Bogen folgen, in der Mitte Tomaten und Bohnen' },
+    // natur-flaechen, natur-ernte: vegetables and herbs in rows, to harvest
+    { id: 'gemuese', name: 'Küchengarten', text: 'Tomaten, Bohnen, Salat, Möhren und Kräuter in Reihen, zum Ernten' },
     { id: 'leer', name: 'leer', text: 'gemulcht, zum selbst Bepflanzen' },
   ];
   function beet(K, T0, o, B) {
@@ -213,11 +215,16 @@ export const GBFLAECHE = (() => {
       leer = o.pflanzung === 'leer',
       gemuese = o.pflanzung === 'gemuese',
       fels = o.pflanzung === 'steingarten',
+      // a kitchen garden to harvest (natur-ernte): in a bed with straight sides straight rows, the tall ones behind (gplan/gp_ernte_arten.js garten);
+      // in one with bends rows that follow the edge, the tall ones in the middle (gb_pflanzung.js gemuese)
+      gerade = gemuese && !o.skizze && A > 0.82 * o.w * o.d, // (a natural outline fills 0.7 to 0.77 of its box, one with soft corners 0.87 and more)
       Q = leer
         ? { pflanzen: [], D: tiefste(P, A) }
-        : gemuese
-          ? GBPFLANZUNG.gemuese(P, { k, leicht: o.skizze })
-          : GBPFLANZUNG.beet(P, o.pflanzung, { k, leicht: o.skizze }),
+        : gerade
+          ? GPKUECHE.garten(P, { k, abstand: GBFORM.abstand })
+          : gemuese
+            ? GPKUECHE.sorten(GBPFLANZUNG.gemuese(P, { k, leicht: o.skizze }))
+            : GBPFLANZUNG.beet(P, o.pflanzung, { k, leicht: o.skizze }),
       hoch = boden(Q.D || 0.5),
       gras = o.rand === 'weich' ? 0.9 : 0.5,
       // (the net under a large bed is wider)
@@ -284,23 +291,21 @@ export const GBFLAECHE = (() => {
       });
       K.fl('Garten', `Findlinge und Natursteine 20 bis ${fels ? 100 : 60} cm`, Q.steine.length, 'Stück');
     }
-    if (gemuese) {
-      for (const p of Q.pflanzen) K.pflanze(p.art, [p.x, p.y, 0.03 + hoch(p.d)], p.h, p.k);
-      K.fl('Garten', 'Saatgut und Jungpflanzen', r1(A));
-      B.info = { pflanzen: Q.pflanzen.length, arten: zaehle(Q.pflanzen) };
-    } else if (Q.pflanzen.length) {
+    if (Q.pflanzen.length) {
       K.P.push({
         t: 'gruen',
         m: 'gruen',
         ph: 0,
+        kueche: gemuese, // natur-ernte: numbered plants – what was pulled is missing, stakes only in the season (GPKUECHE.beet)
         c: [0, 0, 0.3],
         r: hypot(o.w, o.d) / 2,
         // a large bed takes fewer leaves to the plant: about 60 000 triangles, whatever its size
         fein: clamp(Math.sqrt(95 / Q.pflanzen.length), 0.4, 1),
         liste: Q.pflanzen.map(p => ({ art: p.art, x: p.x, y: p.y, z: 0.03 + hoch(p.d), h: p.h, k: p.k })),
       });
-      K.fl('Garten', 'Stauden im 9-cm-Topf (6 bis 8 je m²)', Q.pflanzen.length, 'Stück');
-      B.info = { pflanzen: Q.pflanzen.length, arten: zaehle(Q.pflanzen) };
+      if (gemuese) K.fl('Garten', 'Saatgut und Jungpflanzen', r1(A));
+      else K.fl('Garten', 'Stauden im 9-cm-Topf (6 bis 8 je m²)', Q.pflanzen.length, 'Stück');
+      B.info = { pflanzen: Q.pflanzen.length, arten: zaehle(Q.pflanzen), gerade };
     }
     B.drape = true;
     B.top = leer ? 0.15 : fels ? 0.7 : 1.2;
@@ -309,7 +314,7 @@ export const GBFLAECHE = (() => {
       schatten: 'Schattenbeet',
       kraeuter: 'Kräuterbeet',
       steingarten: 'Steingarten',
-      gemuese: 'Gemüsebeet',
+      gemuese: 'Küchengarten',
     }[o.pflanzung];
     return B;
   }
@@ -442,9 +447,9 @@ export const GBFLAECHE = (() => {
           },
           {
             id: 'gemuese',
-            name: 'Gemüsebeet',
-            text: 'Reihen, die dem Bogen folgen: außen Salat und Erdbeeren, in der Mitte Tomaten.',
-            o: { pflanzung: 'gemuese' },
+            name: 'Küchengarten',
+            text: 'Tomaten am Stab, Bohnen, Salat, Möhren, Erdbeeren und Kräuter – hingehen und ernten.',
+            o: { pflanzung: 'gemuese', rand: 'holz' },
           },
         ],
         zeichen: { fuell: '#6b5a45' },
@@ -598,7 +603,18 @@ export const GBFLAECHE = (() => {
           `Das Beet liegt unter ${schatten[0]} – die meisten dieser Stauden brauchen Sonne.`,
           'Vier Stunden Sonne am Tag sollten es sein. Unter Bäumen halten sich Storchschnabel, Frauenmantel, Purpurglöckchen, Funkien und Farne; Baumwurzeln nehmen dem Beet viel Wasser.',
         ]);
-      if (n)
+      if (n && o.pflanzung === 'gemuese')
+        // natur-ernte
+        out.push([
+          'tipp',
+          'kueche',
+          `Küchengarten ${de(A)} m²: ${n} Pflanzen in ${Object.keys(I.arten).length} Arten, das Hohe ${I.gerade ? 'hinten' : 'in der Mitte'}.`,
+          'Möhren, Zwiebeln und Salat ab April, Tomaten, Bohnen und Zucchini erst nach den Eisheiligen Mitte Mai: auf 400 m friert es bis dahin. Im nächsten Jahr die Reihen tauschen, dann bleibt der Boden gesund. ' +
+            (I.gerade
+              ? 'Die hohe Reihe gehört nach Norden, damit sie den Salat nicht beschattet.'
+              : 'Salat und Erdbeeren stehen am Rand, da kommt man von allen Seiten heran.'),
+        ]);
+      else if (n)
         out.push([
           'tipp',
           'stauden',

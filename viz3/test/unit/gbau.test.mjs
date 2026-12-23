@@ -7,10 +7,10 @@ import { GBREGELN } from '../../src/gbau/gb_regeln.js';
 import { GBLISTE } from '../../src/gbau/gb_liste.js';
 
 // garten-pflanzen (V20s): a plant of a bed (a picture of the bed atlas: middle, height factor, seed) and a hedge's skin of leaf tufts
-// natur-wege: the parts of the neighbours' free forms – 'gruen' (natur-flaechen: a list of plants), 'linie' (natur-linien: nets of their own): every number in them
+// natur-wege: the parts of the neighbours' free forms – 'gruen' (natur-flaechen: a list of plants), 'linie' (natur-linien: nets of their own): every number in them; 'stab' (natur-bach, natur-haeuser: a stick from … to …)
 const alle = v => (typeof v === 'number' ? [v] : ArrayBuffer.isView(v) ? Array.from(v) : Array.isArray(v) ? v.flatMap(alle) : v && typeof v === 'object' ? Object.values(v).flatMap(alle) : []);
 const nums = p =>
-  p.t === 'gruen' || p.t === 'linie' ? alle(p) : p.t === 'netz' ? [...p.pos, ...(p.nor || []), ...(p.uv || []), ...(p.c || []), ...(p.f || []), ...p.tri] : p.t === 'box' ? p.a : p.t === 'plane' ? [...p.a, p.z, p.cell] : p.t === 'prism' ? [p.a0, p.a1, ...p.poly.flat()] : p.t === 'pflanze' ? [...p.c, p.h, p.k] : p.t === 'huelle' ? [...p.a, p.dichte ?? 64, p.k ?? 0] : p.t === 'stein' ? [...p.P.flat(), p.a0, p.a1, ...p.a] : [...p.c, p.r, p.len ?? 1]; // (echt-bauen gelaende: 'stein')
+  p.t === 'gruen' || p.t === 'linie' ? alle(p) : p.t === 'stab' ? [...p.von, ...p.bis, ...p.q] : p.t === 'netz' ? [...p.pos, ...(p.nor || []), ...(p.uv || []), ...(p.c || []), ...(p.f || []), ...p.tri] : p.t === 'box' ? p.a : p.t === 'plane' ? [...p.a, p.z, p.cell] : p.t === 'prism' ? [p.a0, p.a1, ...p.poly.flat()] : p.t === 'pflanze' ? [...p.c, p.h, p.k] : p.t === 'huelle' ? [...p.a, p.dichte ?? 64, p.k ?? 0] : p.t === 'stein' ? [...p.P.flat(), p.a0, p.a1, ...p.a] : [...p.c, p.r, p.len ?? 1]; // (echt-bauen gelaende: 'stein')
 // lawn and meadow are the vegetation template's (the class under them, gbau/gb_3d.js) – no parts of their own
 const VORLAGE = ['rasen', 'wiese'];
 // natur-wege: a free form (T.frei) packs what it is made of into a few parts with many triangles (gb_bau.js K.netz). Counted are its triangles, not
