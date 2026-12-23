@@ -6,6 +6,7 @@
 //                                      list), B what the rest of the program reads (top, info, bareL, walks …) – called by klein() of gb_bau.js
 //     ganz: { id: (K, T0, o) => G } }  a whole building that is not a box with a roof: hands back everything build() does (as gb_wg.js)
 // A type with a free form says frei: 'linie' | 'flaeche' (gb_form.js); GBKAT.opts then keeps o.f and sets o.w, o.d to its box.
+import { TIERE2 } from './gb_mehr_tierchen.js'; // natur-tierchen
 import { FORMEN } from './gb_mehr_formen.js';
 import { HAEUSER2 } from './gb_mehr_haeuser.js';
 import { AUSSEN2 } from './gb_mehr_aussen.js';
@@ -14,6 +15,7 @@ import { HIRNHOLZ } from './gb_mehr_hirnholz.js'; // natur-hirnholz
 export const GBMEHR = (() => {
   const L = [FORMEN, HAEUSER2, AUSSEN2, BACH2, HIRNHOLZ],
     alle = k => Object.assign({}, ...L.map(m => m[k] || {}));
+  L.push(TIERE2); // natur-tierchen
   return {
     typen: (H, KLEIN) => L.flatMap(m => (m.typen ? m.typen(H, KLEIN) : [])),
     // natur-aussen: … and what is known by its id only, as a single thing is (gb_katalog.js DING): neither listed among the types nor built from parts

@@ -9,7 +9,7 @@ doppelt gibt und was offen ist. Was ein Thema selbst kann, steht in seiner eigen
 |---|---|---|---|---|---|
 | bach | dc67b20 | ernte | 50c2460 | boden | e27c11b |
 | stauden | 15e052d | hand | 0ee1669 | jahre | 5e6c5b8 |
-| haeuser | a427611 | tagebuch | 694c7f4 | tierchen | 7c3f194 |
+| haeuser | a427611 | tagebuch | 694c7f4 | tierchen | 668fe11 |
 | spass | dd45296 | last | 0ecc653 | gaeste | a2246e1 |
 | nah | 977e0be | stimmung | 01e2b2b | pfade | f927d7c |
 | klang | 758b12b | innen | 79ca6e1 | hirnholz | b23e436 |
@@ -32,7 +32,7 @@ Dazu neuere Stände von Themen aus V23b: linien d45c391, szenen 2d82c25, ideen 0
 | stimmung | Leiste → Jahreszeit und Uhr |
 | stauden, boden, nah, klang | ohne Schalter; der Klang hat Regler im Menü |
 
-Alle 431 Karten haben ein Fach und eine Gruppe. Die Suche kennt auch „Seilrutsche“, „Kino“, „Outdoorküche“, „Bauwagen“, „Mühlrad“. „Was ist neu?“ zeigt wieder sechs Dinge; wer V23b
+Alle 436 Karten haben ein Fach und eine Gruppe. Die Suche kennt auch „Seilrutsche“, „Kino“, „Outdoorküche“, „Bauwagen“, „Mühlrad“. „Was ist neu?“ zeigt wieder sechs Dinge; wer V23b
 noch nicht gesehen hat, sieht zuerst dessen sechs und kommt mit „Noch mehr Neues“ weiter.
 
 ## Was an den Nahtstellen entschieden wurde

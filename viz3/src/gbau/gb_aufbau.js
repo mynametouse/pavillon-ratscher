@@ -9,6 +9,7 @@
 //   GBAUFBAU.zuschnitt(typ, o) → { gruppen: [{ q, name, stuecke, n, lfm, plan: { staebe, zahl, lfm, rest } }], lfm, kauf, rest, bretter }
 //   GBAUFBAU.text(typ, o)      → the cutting list as text; GBAUFBAU.blatt(typ, o) → a sheet to print (phases, cutting list, sketches)
 //   GBAUFBAU.zeige(id, n)      → the planned thing with this id built up to its phase n (null: whole again) – drawn by gg/gg_aufbau.js
+import { TIERE2 } from './gb_mehr_tierchen.js'; // natur-tierchen
 import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
 import { GBLISTE } from './gb_liste.js';
@@ -373,6 +374,7 @@ export const GBAUFBAU = (() => {
           `Feuerwanne und Rost zwischen die Mauern legen${o.w >= 1.5 ? ', daneben die Ablage aus Lärche' : ''}. Den Mörtel einige Tage trocknen lassen, bevor das erste Feuer brennt.`,
       ],
     ],
+    ...TIERE2.SCHRITTE, // natur-tierchen
     insektenhotel: [
       [
         'Pfosten',

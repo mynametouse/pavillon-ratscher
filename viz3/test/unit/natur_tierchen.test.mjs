@@ -59,7 +59,7 @@ test('what a thing offers: known by its type, a shed (Laube) is no heap of leave
 test('the line in the plan names whom it brings and what still helps; nothing for a sauna', () => {
   const Z = R.zeile('hecke', R.merkmale([{ typ: 'hecke' }]));
   assert.match(Z.text, /Igel/);
-  assert.match(Z.text, /Laubhaufen/);
+  assert.match(Z.text, /noch lieber mit einem (Laubhaufen|Igelhaus)/);
   assert.equal(R.zeile('sauna', {}), null);
   assert.match(R.zeile('teich', { teich: 1 }).text, /frosch/);
 });

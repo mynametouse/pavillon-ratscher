@@ -22,19 +22,56 @@ export const GTKOERPER = (() => {
     const v = 1 + (hash(q.x * 0.31, q.y * 0.37, q.z * 0.29) - 0.5) * 2 * k;
     return [c[0] * v, c[1] * v, c[2] * v];
   };
+  // the stations drawn smooth: place, girth and bones run in one curve through them (the kit's own steps between two stations start and end
+  // level – on something small one sees a ring at every station)
+  const crom = (a, b, c, d, t) =>
+    0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+  function glatt(st, sub) {
+    const O = [],
+      n = st.length,
+      at = i => st[clamp(i, 0, n - 1)];
+    for (let i = 0; i < n - 1; i++)
+      for (let k = 0; k < sub; k++) {
+        const t = k / sub,
+          [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)],
+          M = new Map(),
+          f = (g, min) => Math.max(min, crom(g(a), g(b), g(c), g(d), t));
+        for (const [j, w] of b.w) M.set(j, (M.get(j) || 0) + w * (1 - t));
+        for (const [j, w] of c.w) M.set(j, (M.get(j) || 0) + w * t);
+        const lo = Math.min(b.rx, c.rx) * 0.8,
+          lo2 = Math.min(b.ry, c.ry) * 0.8;
+        O.push({
+          p: V3(
+            f(q => q.p.x, -1e9),
+            f(q => q.p.y, -1e9),
+            f(q => q.p.z, -1e9)
+          ),
+          rx: f(q => q.rx, lo),
+          ry: f(q => q.ry, lo2),
+          e: b.e + (c.e - b.e) * t,
+          w: [...M.entries()],
+          u: b.u + (c.u - b.u) * t,
+        });
+      }
+    O.push(st[n - 1]);
+    return O;
+  }
   // stations [x, y, z, rx, ry, e?] with the bones of each
   const rohr = (B, L, wt, o) =>
     loft(
       B,
-      L.map(([x, y, z, rx, ry, e], i) => ({
-        p: V3(x, y, z),
-        rx,
-        ry: ry ?? rx,
-        e: e || 2,
-        w: typeof wt === 'function' ? wt(i, x, y, z) : wt,
-        u: i / (L.length - 1),
-      })),
-      Object.assign({ sides: 8, sub: 2, zu: true }, o)
+      glatt(
+        L.map(([x, y, z, rx, ry, e], i) => ({
+          p: V3(x, y, z),
+          rx,
+          ry: ry ?? rx,
+          e: e || 2,
+          w: typeof wt === 'function' ? wt(i, x, y, z) : wt,
+          u: i / (L.length - 1),
+        })),
+        (o && o.sub) || 2
+      ),
+      Object.assign({ sides: 8, zu: true }, o, { sub: 1 })
     );
   // a flat blade seen from both sides: a feather, a tuft of hair, a leaf of skin (points in order round it)
   const blatt = (B, P, C, wt) => {
@@ -777,29 +814,90 @@ export const GTKOERPER = (() => {
       const t = rauf(zh, zv, z);
       return t < 0.5 ? [W('hinten', 1 - 2 * t), W('mitte', 2 * t)] : [W('mitte', 2 - 2 * t), W('vorn', 2 * t - 1)];
     };
-    rohr(
+    const nR = R.length,
+      G2 = [...R, ...P.kopf],
+      nG = G2.length;
+    const HV = []; // the head's skin as it was built: [x, y, z]
+    loft(
       B,
-      [...R.map(([z, y, rx, ry, e]) => [0, y, z, rx, ry, e])],
-      (i, x, y, z) => (i === R.length - 1 ? [W('vorn', 0.4), W('hals', 0.6)] : wr(z)),
+      glatt(
+        G2.map(([z, y, rx, ry, e], i) => ({
+          p: V3(0, y, z),
+          rx,
+          ry,
+          e: e || 2,
+          u: i / (nG - 1),
+          w:
+            i < nR - 1
+              ? wr(z)
+              : i === nR - 1
+                ? [W('vorn', 0.4), W('hals', 0.6)]
+                : i === nR
+                  ? [W('hals', 0.45), W('kopf', 0.55)]
+                  : [W('kopf')],
+        })),
+        P.fein || 5
+      ),
       {
+        zu: true,
         part: 'rumpf',
         sides: P.seiten || 22,
-        sub: P.fein || 5,
-        coat: C,
+        sub: 1,
+        coat: q => {
+          if (q.u <= (nR - 0.55) / (nG - 1)) return C(q);
+          HV.push([Math.abs(q.x), q.y, q.z]);
+          return C({ ...q, part: 'kopf' });
+        },
         fur: P.zott || 0,
+        furU: u => (u < (nR - 1) / (nG - 1) ? 1 : 0.4),
+        cap1: P.nase * 0.5,
       }
     );
-    rohr(
-      B,
-      [[...R[R.length - 1]], ...P.kopf].map(([z, y, rx, ry, e]) => [0, y, z, rx, ry, e]),
-      i => (i === 0 ? [W('vorn', 0.4), W('hals', 0.6)] : i === 1 ? [W('hals', 0.35), W('kopf', 0.65)] : [W('kopf')]),
-      { part: 'kopf', sides: 20, sub: P.fein || 5, coat: C, cap0: false, cap1: P.nase * 0.5 }
-    );
+    // where the head's skin is at (x, y), as far forward as it holds the point, and which way it faces there
+    const vorn = (x, y) => {
+      for (let w = P.augeR * 0.6; ; w *= 1.4) {
+        let z = -1e9;
+        for (const h of HV) if (Math.abs(h[0] - x) < w && Math.abs(h[1] - y) < w && h[2] > z) z = h[2];
+        if (z > -1e8) return z;
+      }
+    };
+    const haut = (x, y) => {
+      const d = P.augeR * 0.9,
+        z = vorn(x, y),
+        yc = P.kopf[1][1];
+      return {
+        z: Math.min(z, vorn(x + d * 0.4, y) + d * 0.5),
+        n: V3(
+          x,
+          (y - yc) * 0.6,
+          clamp((vorn(Math.max(0, x - d), y) - vorn(x + d, y)) / (2 * d), 0.1, 3) ** -1 * x * 0.9
+        ).normalize(),
+      };
+    };
     // the nose, the eyes, the ears
     const K = P.kopf[P.kopf.length - 1];
-    ball(B, V3(0, K[1] + K[3] * 0.35, K[0] + P.nase * 0.25), P.nase, lin(P.nasenF || 0x1a1412), [W('kopf')]);
+    ball2(
+      B,
+      [0, K[1] + K[3] * 0.4, K[0] + P.nase * 0.15],
+      [P.nase, P.nase * (P.nasenH || 0.9), P.nase * 0.85],
+      () => lin(P.nasenF || 0x1a1412),
+      [W('kopf')]
+    );
     for (const s of [1, -1]) {
-      auge(B, s, P.auge, P.augeR, [W('kopf')], P.iris || {});
+      {
+        const h = haut(P.auge[0], P.auge[1]),
+          e = P.augeR,
+          I = P.iris || {},
+          at = k => V3(s * (P.auge[0] + h.n.x * e * k), P.auge[1] + h.n.y * e * k, h.z + h.n.z * e * k).toArray(),
+          wk = [W('kopf')],
+          kd = I.schlitz ? -0.42 : I.ring ? -0.5 : -0.34;
+        // sunk into the head: the dark rim of the lids, the iris, the dark of the eye (a cat's is a slit), a spark of the sky
+        if (I.lid) ball2(B, at(-1.25), [e * 1.42, e * 1.36, e * 1.42], () => lin(I.lid), wk);
+        if (I.ring) ball2(B, at(I.schlitz ? -1.05 : -0.88), [e * 1.24, e * 1.14, e * 1.24], () => lin(I.ring), wk);
+        ball2(B, at(kd), I.schlitz ? [e * 0.36, e * 0.78, e * 0.62] : [e, e, e], () => lin(0x0d0a08), wk);
+        const g = at(kd + (I.schlitz ? 0.52 : 0.8));
+        ball(B, V3(g[0], g[1] + e * 0.4, g[2] + e * 0.15), e * 0.2, [0.9, 0.92, 0.95], wk);
+      }
       const O = P.ohr,
         o = [W('oh' + (s > 0 ? 'L' : 'R'))],
         d = V3(s * O.d[0], O.d[1], O.d[2]).normalize();
@@ -860,20 +958,28 @@ export const GTKOERPER = (() => {
             [m(J[2], J[3]), r[3], [W(nm + 'f' + z)]],
             [J[3], r[3] * 1.05, [W(nm + 'f' + z)]],
           ];
+        if (P.pfote) {
+          st.push([[J[3][0], J[3][1], J[3][2] + P.pfote * 0.6], r[3] * 1.18, [W(nm + 'f' + z)]]);
+          st.push([[J[3][0], J[3][1], J[3][2] + P.pfote], r[3] * 0.8, [W(nm + 'f' + z)]]);
+        }
         loft(
           B,
-          st.map(([p, q, w], i) => ({
-            p: V3(s * p[0], Math.max(p[1], r[3] * 0.8), p[2]),
-            rx: q * (P.beinB || 0.82),
-            ry: i > 5 ? q * 0.8 : q,
-            w,
-            u: i / 7,
-          })),
+          glatt(
+            st.map(([p, q, w], i) => ({
+              p: V3(s * p[0], Math.max(p[1], r[3] * 0.8), p[2]),
+              rx: q * (P.beinB || 0.82),
+              ry: i > 5 ? q * 0.8 : q,
+              e: 2,
+              w,
+              u: Math.min(1, i / 7),
+            })),
+            3
+          ),
           {
             zu: true,
             part: nm === 'h' ? 'hbein' : 'vbein',
             sides: 12,
-            sub: 3,
+            sub: 1,
             ref: 'z',
             coat: C,
             cap0: false,
@@ -1155,7 +1261,7 @@ export const GTKOERPER = (() => {
       nasenF: 0x2a1c18,
       auge: [2.05, 9.5, 12.2],
       augeR: 0.56,
-      iris: { ring: 0xa87850 },
+      iris: { ring: 0xb07a50 },
       ohr: { p: [1.5, 11, 10.2], d: [0.32, 1, -0.1], l: 2.3, b: 1.5 },
       hinten: [
         [2.3, 5.6, -5.4],
@@ -1338,45 +1444,49 @@ export const GTKOERPER = (() => {
     katze: {
       k: 1,
       rumpf: [
-        [-22.5, 23.5, 2.5, 3],
-        [-20.5, 23.2, 5.2, 6.4],
-        [-15, 22.8, 6.2, 7.4],
-        [-6, 21.8, 6.4, 7.4],
-        [3, 21.6, 6.1, 7.5],
-        [10, 22.4, 5.4, 7.3],
-        [15, 24.6, 4.5, 5.8],
+        [-20.4, 22.8, 1.6, 2],
+        [-19.2, 22.4, 4.1, 5.2],
+        [-14.5, 21.9, 5.3, 6.5],
+        [-7.5, 21.6, 4.9, 5.7],
+        [0.5, 20.9, 5.2, 6.5],
+        [8, 21, 5.2, 7],
+        [12.4, 23, 4.5, 6],
       ],
       kopf: [
-        [17.6, 27.4, 4.5, 4.9],
-        [19.6, 29.6, 5.1, 4.9],
-        [22, 30.3, 5.5, 4.9],
-        [24.4, 29.8, 4.7, 4.1],
-        [26, 28.7, 3, 2.6],
-        [26.9, 28.2, 2, 1.7],
+        [15.4, 26.4, 3.9, 4.6],
+        [17.6, 28.8, 4.3, 4.3],
+        [19.8, 29.8, 4.9, 4.4],
+        [22, 29.4, 4.8, 4],
+        [23.6, 28.5, 3.8, 3.1],
+        [24.6, 27.9, 2.7, 2.2],
+        [25.5, 27.5, 2, 1.6],
+        [26.1, 27.4, 1.1, 1],
       ],
-      nase: 0.55,
-      nasenF: 0xa8685c,
-      auge: [2.55, 31, 24.95],
-      augeR: 0.72,
-      iris: { ring: 0xa8a83a },
-      ohr: { p: [3.2, 33.6, 20.8], d: [0.34, 1, -0.05], l: 4.1, b: 3.9 },
+      nase: 0.46,
+      nasenH: 0.6,
+      nasenF: 0x8e5248,
+      auge: [2.15, 29.7],
+      augeR: 0.8,
+      iris: { ring: 0x9c9434, schlitz: true, lid: 0x2c241e },
+      ohr: { p: [2.9, 32.8, 19], d: [0.4, 1, 0.02], l: 4.4, b: 4.1 },
       hinten: [
-        [4.2, 20, -15.5],
-        [4.6, 13.6, -11],
-        [4.2, 7.2, -18.5],
-        [4.2, 1, -15.8],
+        [3.7, 19.5, -13.8],
+        [4.3, 13.4, -9.6],
+        [3.9, 7, -17.2],
+        [3.9, 1.2, -15.6],
       ],
       vorn: [
-        [3.6, 18.5, 10],
-        [3.8, 12.2, 7.4],
-        [3.5, 5, 9.4],
-        [3.5, 1, 10.8],
+        [3.4, 18.5, 9],
+        [3.7, 12.4, 6.6],
+        [3.3, 4.6, 8.2],
+        [3.3, 1.2, 8.8],
       ],
-      hr: [5, 3.1, 1.5, 1.45],
-      vr: [3.3, 2.1, 1.45, 1.45],
+      pfote: 3,
+      hr: [5.2, 3.2, 1.55, 1.4],
+      vr: [3.5, 2.2, 1.45, 1.4],
       schwanz: [
-        [-21.6, 24.6, 1.9],
-        [-26, 22, 1.7],
+        [-19.8, 24.4, 1.8],
+        [-25, 22, 1.7],
         [-30, 17.5, 1.6],
         [-33, 13, 1.55],
         [-36.5, 10, 1.45],
@@ -1400,35 +1510,39 @@ export const GTKOERPER = (() => {
       sitzKopf: 0.44,
       sitzH: [-0.55, 1.5, -0.12],
       sitzV: [0.98, -0.3, 0.2],
-      liegTief: 13.2,
+      liegTief: 14.6,
       liegH: [-1.0, 2.05, -1.1],
       liegV: [-1.15, 0.2, 2.2],
       fell(q) {
-        const g = lin(0x8a8072),
-          s = lin(0x322b25),
+        const g = lin(0x8f8474),
+          s = lin(0x3a312a),
           ws = lin(0xeae6dd),
           u = -Math.cos(q.th),
           st = (x, w) => sst(1 - w, 1 - w * 0.35, Math.sin(x));
         if (q.part === 'ohr') return q.innen ? mix(g, lin(0xc89a8c), 0.55) : mix(g, s, 0.35);
-        if (q.part === 'schwanz') return korn(q.u > 0.88 ? s : mix(g, s, st(q.u * 44, 0.9)), q, 0.1);
+        if (q.part === 'schwanz') return korn(q.u > 0.9 ? s : mix(g, s, st(q.u * 44, 0.8) * 0.85), q, 0.1);
+        // the bib: from the chin down the throat to the breast in one piece
+        const latz = sst(5, 11, q.z) * sst(0.32, 0.62, u);
         let c = g;
         if (q.part === 'rumpf') {
-          // the line along the back, the mackerel stripes down the flanks
-          c = mix(c, s, sst(0.93, 0.985, -u) * 0.9);
-          c = mix(c, s, st(q.z * 1.12 + Math.sin(q.y * 0.35) * 1.1, 0.85) * sst(0.55, -0.1, u) * 0.75);
-          c = mix(c, ws, sst(0.55, 0.85, u) * 0.8);
-          if (q.z > 9) c = mix(c, ws, sst(0.2, 0.55, u));
+          // the line along the back, the broken mackerel stripes down the flanks
+          c = mix(c, s, sst(0.93, 0.985, -u) * 0.85);
+          const bruch = 0.45 + 0.55 * sst(0.25, 0.6, hash(Math.round(q.z * 0.9), Math.round(q.y * 0.42), 6));
+          c = mix(c, s, st(q.z * 1.5 + Math.sin(q.y * 0.3 + q.z * 0.12) * 1.3, 0.62) * sst(0.6, -0.1, u) * 0.6 * bruch);
+          c = mix(c, ws, sst(0.6, 0.9, u) * 0.75);
         } else if (q.part === 'kopf') {
           const x = Math.abs(q.x);
-          if (q.z > 19 && q.y > 32) c = mix(c, s, st(x * 3.1 + 0.9, 0.9) * 0.8);
-          if (q.z > 17.5 && q.y < 32 && q.y > 27 && x > 3) c = mix(c, s, st(q.y * 2.4 + q.z * 0.35, 0.8) * 0.65);
-          c = mix(c, ws, sst(29.6, 28.6, q.y - (q.z - 26) * 0.35 + x * 0.45));
-          if (q.z < 19) c = mix(c, ws, sst(0.35, 0.65, u));
+          if (q.z > 17.5 && q.y > 31 && q.z < 23.4) c = mix(c, s, st(x * 3 + 0.9, 0.85) * 0.75);
+          if (q.z > 15 && q.z < 22.5 && q.y < 31 && q.y > 26.4 && x > 2.6)
+            c = mix(c, s, st(q.y * 2.3 + q.z * 0.4, 0.7) * 0.55);
+          // white: the muzzle, the chin, a blaze up between the eyes
+          if (q.z > 21.5) c = mix(c, ws, sst(29.4, 28.4, q.y + x * 0.42 - (q.z - 24) * 0.6));
+          if (q.z > 22.4 && x < 0.55) c = mix(c, ws, sst(31, 29.8, q.y));
         } else {
-          c = mix(c, s, st(q.y * 1.35, 0.8) * 0.65);
-          c = mix(c, ws, sst(5, 3.6, q.y + (q.part === 'hbein' ? 1 : 0)));
+          c = mix(c, s, st(q.y * 1.35, 0.7) * 0.5);
+          c = mix(c, ws, sst(5.2, 3.8, q.y + (q.part === 'hbein' ? 1 : 0)));
         }
-        return korn(c, q, 0.1);
+        return korn(mix(c, ws, q.part === 'rumpf' || q.part === 'kopf' ? latz : 0), q, 0.1);
       },
       schwanzPose(A, b, o, q) {
         // hanging in a curve when it walks (raised when it greets), round the paws when it sits or lies
@@ -1816,7 +1930,12 @@ export const GTKOERPER = (() => {
         ['v', 2.6, 0.45, 1.25],
         ['h', -0.7, 0.4, 1.3],
       ],
-      haut(q) {
+      haut(q, v) {
+        const c = this.farbe(q);
+        // seen through a hand's breadth of pond water: darker, greener, without its edges
+        return v.wasser ? mix(c, lin(0x1c3036), 0.42) : c;
+      },
+      farbe(q) {
         const bl = lin(0x4a5a72),
           d = lin(0x1c222e),
           or = lin(0xdc6a1c),
@@ -1996,20 +2115,20 @@ export const GTKOERPER = (() => {
           B.t(b, c, d);
         }
     }
-    // the trail it leaves: a thin, broken, silvery band behind it
-    if (!P.ohneSpur) {
+    // the trail it leaves on stone: a thin, broken film behind it, paler where it has dried (on grass and earth one sees none)
+    if (v && v.spur) {
       let i = 0;
-      for (let z = -2.6; z > -46; z -= 1.1, i++) {
-        if (hash(i, 4, 4) > 0.86) continue;
-        const x = z => Math.sin(z * 0.11) * 1.1 * rauf(-3, -16, z),
-          b0 = 0.42 + hash(i, 1, 8) * 0.16,
-          c = mix(lin(0xb8bcb8), lin(0x8a8d88), hash(i, 2, 8)).map(q => q * (1 - 0.35 * rauf(-20, -46, z)));
-        const a = [
-          [x(z) - b0, 0.05, z],
-          [x(z) + b0, 0.05, z],
-          [x(z - 1.1) + b0, 0.05, z - 1.1],
-          [x(z - 1.1) - b0, 0.05, z - 1.1],
-        ].map(p => B.v(p, c, [W('root')]));
+      const x = z => Math.sin(z * 0.13) * 1.3 * rauf(-3, -16, z),
+        breit = i => 0.34 + hash(i, 1, 8) * 0.1;
+      for (let z = -2.6; z > -30; z -= 0.7, i++) {
+        if (hash(i, 4, 4) > 0.8 - 0.35 * rauf(-12, -30, z)) continue;
+        const c = mix(lin(0x8e918a), lin(0x74766f), hash(i, 2, 8)).map(q => q * (1 - 0.3 * rauf(-12, -30, z))),
+          a = [
+            [x(z) - breit(i), 0.03, z],
+            [x(z) + breit(i), 0.03, z],
+            [x(z - 0.7) + breit(i + 1), 0.03, z - 0.7],
+            [x(z - 0.7) - breit(i + 1), 0.03, z - 0.7],
+          ].map(p => B.v(p, c, [W('root')]));
         B.t(a[0], a[1], a[2]);
         B.t(a[0], a[2], a[3]);
       }
