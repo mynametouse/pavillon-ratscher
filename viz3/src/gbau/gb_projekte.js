@@ -69,6 +69,10 @@ export const GBPROJ = (() => {
     holzsteg: 6,
     trittsteine: 1.4,
     mulchweg: 0.3,
+    // natur-flaechen, per m² of their real area
+    'beet-frei': 0.7,
+    'wiese-frei': 0.15,
+    'huegel-frei': 0.35,
     // per metre
     hecke: 0.6,
     wildhecke: 0.8,
@@ -103,8 +107,11 @@ export const GBPROJ = (() => {
     } else if (f.geschlossen)
       h = f.grund * (f.feuer ? STD.sauna : f.glas ? STD.glas : STD.haus) + (f.feuer ? 10 : 0) + (o.veranda > 0 ? 6 : 0);
     else if (f.kind === 'offen') h = Math.max(12, f.grund * STD.offen);
+    else if (B.extra && B.extra.std)
+      h = B.extra.std; // natur-linien: a hedge, a fence, a wall along a curve says it itself
     else if (f.linie) h = o.w * (STD[typ] || 1);
-    else if (f.flaeche || typ === 'holzdeck') h = o.w * o.d * (STD[typ] || 0.3);
+    else if (f.flaeche || typ === 'holzdeck')
+      h = (B.foot.form ? f.grund : o.w * o.d) * (STD[typ] || 0.3); // natur-flaechen: a free form's area
     else h = STD[typ] || 6;
     return Math.max(1, Math.round(h));
   }

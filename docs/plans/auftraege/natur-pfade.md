@@ -1,0 +1,9 @@
+# `pfade` – paths come into being by walking (extra chat, branch `feat/natur-pfade`)
+
+Falko chose on 22.12.2026, 23:32: „Pfade entstehen beim Gehen – wo du oft läufst, wird das Gras dünner. Der Planer schlägt genau dort einen Weg vor.“ Read `natur-gemeinsam.md` first.
+1. **The memory of the feet** (pure, `viz3/src/gg/gg_pfade_rein.js`): a fine grid over the garden that remembers where one walks (Falko's figure, helpers, guests, neighbours' goats, the mower does not count), forgets slowly (grass recovers in weeks of game time, faster in May), saved small in the browser
+   (`SAVE`, key for `core/save.js`, ≤ 40 KB), a button to begin afresh. Also from the plan alone: „So würde man hier laufen“ – shortest pleasant ways between gate, doors, places, bed, brook, woodpile (cost: slope, beds, trunks, wet places), weighted by how often one goes there.
+2. **One sees it**: first bent grass that rises again after a minute, then a paler, thinner line, then trodden earth with a few stones, muddy after rain, dusty in July; edges fray, corners are cut, the line swings by itself. Footprints in dew and snow. It must follow the lawn's own drawing (`garden/grass.js`, `rasen_echt.js`:
+   another chat `boden` works there tonight – touch them only through one small marked hook, best a small texture or vertex data of your own that the lawn reads). Cheap: updated at most once a second, only where one walked.
+3. **The planner listens**: „Hier läufst du oft: Weg anlegen?“ – a quiet mark in the plan, one click makes a `weg-frei` (contract in the shared brief, free form through `GBFORM.strich`) exactly on the trodden line, choice of covering; „lieber woanders“ sets a few stones or a shrub as a gentle guide. The style gardens can use the same measure of comfort: hand out `GGPFADE.wege(site)`.
+4. Test `viz3/test/natur_pfade.py`, unit tests for grid, forgetting, ways. Pictures from eye height after 5, 20, 60 passes.

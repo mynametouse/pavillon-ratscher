@@ -7,10 +7,25 @@ import { GBREGELN } from '../../src/gbau/gb_regeln.js';
 import { GBLISTE } from '../../src/gbau/gb_liste.js';
 
 // garten-pflanzen (V20s): a plant of a bed (a picture of the bed atlas: middle, height factor, seed) and a hedge's skin of leaf tufts
+// natur-wege: the parts of the neighbours' free forms – 'gruen' (natur-flaechen: a list of plants), 'linie' (natur-linien: nets of their own): every number in them
+const alle = v => (typeof v === 'number' ? [v] : ArrayBuffer.isView(v) ? Array.from(v) : Array.isArray(v) ? v.flatMap(alle) : v && typeof v === 'object' ? Object.values(v).flatMap(alle) : []);
 const nums = p =>
-  p.t === 'box' ? p.a : p.t === 'plane' ? [...p.a, p.z, p.cell] : p.t === 'prism' ? [p.a0, p.a1, ...p.poly.flat()] : p.t === 'pflanze' ? [...p.c, p.h, p.k] : p.t === 'huelle' ? [...p.a, p.dichte ?? 64, p.k ?? 0] : p.t === 'stein' ? [...p.P.flat(), p.a0, p.a1, ...p.a] : [...p.c, p.r, p.len ?? 1]; // (echt-bauen gelaende: 'stein')
+  p.t === 'gruen' || p.t === 'linie' ? alle(p) : p.t === 'netz' ? [...p.pos, ...(p.nor || []), ...(p.uv || []), ...(p.c || []), ...(p.f || []), ...p.tri] : p.t === 'box' ? p.a : p.t === 'plane' ? [...p.a, p.z, p.cell] : p.t === 'prism' ? [p.a0, p.a1, ...p.poly.flat()] : p.t === 'pflanze' ? [...p.c, p.h, p.k] : p.t === 'huelle' ? [...p.a, p.dichte ?? 64, p.k ?? 0] : p.t === 'stein' ? [...p.P.flat(), p.a0, p.a1, ...p.a] : [...p.c, p.r, p.len ?? 1]; // (echt-bauen gelaende: 'stein')
 // lawn and meadow are the vegetation template's (the class under them, gbau/gb_3d.js) – no parts of their own
 const VORLAGE = ['rasen', 'wiese'];
+// natur-wege: a free form (T.frei) packs what it is made of into a few parts with many triangles (gb_bau.js K.netz). Counted are its triangles, not
+// its parts; its surface must be cut finely enough to follow the ground, as the cells of a 'plane' are
+const dreiecke = B => B.parts.reduce((s, p) => s + (p.t === 'netz' ? p.tri.length / 3 : p.t === 'linie' ? p.pos.length / 9 : 12), 0);
+const kanteMax = p => {
+  let m = 0;
+  for (let i = 0; i < p.tri.length; i += 3)
+    for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) {
+      const q = p.tri[i + a] * 3,
+        r = p.tri[i + b] * 3;
+      m = Math.max(m, Math.hypot(p.pos[q] - p.pos[r], p.pos[q + 1] - p.pos[r + 1]));
+    }
+  return m;
+};
 
 test('every type builds: finite parts inside its envelope, colliders, a list, facts', () => {
   assert.ok(GBKAT.TYPEN.length >= 40);
@@ -23,8 +38,15 @@ test('every type builds: finite parts inside its envelope, colliders, a list, fa
       f = B.facts;
     const klein = T.kind === 'klein';
     // (the wild hedge's shrubs are the template's too: B.foot.straeucher, drawn by bewuchs/bw_strauch.js)
-    assert.ok(VORLAGE.includes(T.id) ? B.foot.klasse > 0 : T.id === 'wildhecke' ? B.foot.straeucher.length > 2 : B.parts.length > (T.fl ? 7 : klein ? 9 : 30), T.id + ' parts');
-    for (const p of B.parts) assert.ok(nums(p).every(Number.isFinite), T.id + ' finite ' + JSON.stringify(p).slice(0, 120));
+    if (T.frei) {
+      assert.ok(B.foot.form && B.foot.form.length > 8 && (B.foot.klasse > 0 || dreiecke(B) > 300), T.id + ' triangles ' + dreiecke(B));
+      for (const p of B.parts.filter(q => q.t === 'netz')) {
+        const L = Math.max(o.w, o.d) / 2 + 1.2;
+        for (let i = 0; i < p.pos.length; i += 3)
+          assert.ok(Math.abs(p.pos[i]) <= L && Math.abs(p.pos[i + 1]) <= L && p.pos[i + 2] > -0.7 && p.pos[i + 2] <= f.first + 0.25, T.id + ' inside ' + p.m);
+      }
+    } else assert.ok(VORLAGE.includes(T.id) ? B.foot.klasse > 0 : T.id === 'wildhecke' ? B.foot.straeucher.length > 2 : B.parts.length > (T.fl ? 7 : klein ? 9 : 30), T.id + ' parts');
+    for (const p of B.parts) assert.ok(nums(p).length && nums(p).every(Number.isFinite), T.id + ' finite ' + JSON.stringify(p).slice(0, 120));
     // nothing far outside: footprint plus overhang, porch and the rain barrel; nothing above the ridge but the sauna's flue
     const lim = Math.max(o.w, o.d) / 2 + (o.veranda || 0) + o.ueb + 1.2;
     for (const p of B.parts)
@@ -35,7 +57,8 @@ test('every type builds: finite parts inside its envelope, colliders, a list, fa
     assert.ok(B.cols.length >= (T.fl || T.id === 'holzdeck' ? 0 : klein ? 1 : 4) && B.cols.every(c => c[1] > c[0] && c[3] > c[2] && c[5] > c[4]), T.id + ' colliders');
     assert.ok(f.first > f.wand - 0.01 && f.first < 4.5 && f.grund > (klein ? 0.15 : 0.9), T.id + ' facts ' + JSON.stringify(f));
     assert.ok(B.list.length > (T.fl ? 0 : klein ? 1 : 4), T.id + ' list');
-    assert.equal(!!B.foot.drape, !!T.fl, T.id + ' areas follow the ground, nothing else does');
+    // (natur-wege: … and what is drawn along the ground as a free form: a hedge, a fence on a curve goes up and down with it)
+    assert.equal(!!B.foot.drape, !!(T.fl || T.frei), T.id + ' areas follow the ground, nothing else does');
     assert.equal(f.klein, klein);
     // (garten-zaeune, V21e: a gate is a small thing with doors – its leaves)
     if (klein) assert.ok(!f.geschlossen && (!B.doors.length || T.tor) && f.dach === 0 && f.first <= 3.5, T.id + ' small thing ' + JSON.stringify(f));
@@ -202,15 +225,21 @@ test('areas and beds: lying on the ground, their list, the practice of gardening
   const ks = L => L.map(w => w.k);
   // surfaces are cut into cells (to follow the ground), nothing stands in the walker's way, a meadow keeps its grass
   // (garten-zaeune, V21e: the fences are the group's types that are no hedge – eight more of them; a gate has two posts in the way)
-  const ZAEUNE = GBKAT.TYPEN.filter(T => T.gruppe === 'Hecken und Zäune' && !/hecke/.test(T.id)).map(T => T.id);
+  const ZAEUNE = GBKAT.TYPEN.filter(T => T.gruppe === 'Hecken und Zäune' && !/hecke|mauer/.test(T.id)).map(T => T.id);
   assert.ok(ZAEUNE.includes('zaun') && ZAEUNE.includes('sichtschutz') && ZAEUNE.length >= 10, ZAEUNE.join());
   for (const T of GBKAT.TYPEN.filter(T => T.fl)) {
     const B = GBBAU.build(T.id, {});
     // (garten-wasser2: what belongs to a water – T.amWasser – may stand in the way or carry the walker: a spring stone's boulder)
-    assert.ok(B.facts.flaeche && B.facts.klein && (T.amWasser || !B.walks.length) && (B.facts.linie ? B.cols.length === (T.tor ? 2 : 1) : (T.amWasser || !B.cols.length) && B.facts.first <= 1.4), T.id);
-    assert.equal(B.foot.bare, !['rasen', 'wiese', ...ZAEUNE].includes(T.id), T.id + ' lawn below');
+    // (natur-wege: a free form may carry the walker too – so that gravel sounds like gravel and boards like boards: flat pieces near the ground)
+    if (T.frei) assert.ok(B.walks.every(w => w[4] <= 0.2 && w[1] > w[0] && w[3] > w[2]), T.id + ' walked on');
+    assert.ok(B.facts.flaeche && B.facts.klein && (T.amWasser || T.frei || !B.walks.length) && (B.facts.linie ? (T.frei ? B.cols.length > 0 && B.cols.length <= 40 : B.cols.length === (T.tor ? 2 : 1)) : (T.amWasser || !B.cols.length) && B.facts.first <= 1.4), T.id); // (natur-linien: a curve stops the walker piece by piece)
+    // (natur-wege: a free form that is lawn or meadow itself – B.foot.klasse, the vegetation's class – has it below as those two do)
+    // (natur-flaechen: an empty list of places where the lawn goes – B.foot.bareForm – means it stays everywhere)
+    const kahl = B.foot.bare && !(B.foot.bareForm && !B.foot.bareForm.length);
+    assert.equal(kahl, !(['rasen', 'wiese', ...ZAEUNE].includes(T.id) || (T.frei && B.foot.klasse > 0)), T.id + ' lawn below');
     if (T.id === 'teich') assert.ok(B.parts.filter(p => p.m === 'w_wasser').length === 3 && B.extra.teich > 2000, 'the pond: three discs of level water');
-    assert.ok(['rasen', 'wiese', ...ZAEUNE].includes(T.id) || GBKAT.wasser(T.id) || T.amWasser || B.parts.some(p => p.t === 'plane' && p.cell <= 0.5), T.id + ' surface');
+    if (T.frei) assert.ok(B.foot.klasse > 0 || B.parts.filter(p => p.t === 'netz' && p.f).every(p => kanteMax(p) <= 0.9), T.id + ' surface follows the ground');
+    else assert.ok(['rasen', 'wiese', ...ZAEUNE].includes(T.id) || GBKAT.wasser(T.id) || T.amWasser || B.parts.some(p => p.t === 'plane' && p.cell <= 0.5), T.id + ' surface');
     assert.ok(GBLISTE.summe(B).alles > 0, T.id + ' cost');
   }
   // the same bed twice is the same bed (no random numbers), a larger one has more plants

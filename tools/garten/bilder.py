@@ -83,6 +83,8 @@ def rezept(e):
     if e['gruppe'] == 'Verrücktes':               # natur-spass: what is long is seen from its beginning, along its length
         return {'seilbahn': dict(dreh=-66, el=12, fov=34), 'wackelbruecke': dict(dreh=48, el=16, fov=32), 'boulebahn': dict(dreh=205, el=27, fov=34),
                 'freiluftkino': dict(dreh=30, el=19, fov=34), 'katapult': dict(dreh=146, el=14, fov=32)}.get(e['id'], dict(dreh=30, el=15, fov=30))
+    if e['id'].startswith(('beet-frei', 'wiese-frei', 'huegel-frei')):
+        return dict(dreh=30, el=25, fov=30)       # natur-flaechen: what grows and rises, seen from lower
     if e['id'] == 'wiese':
         return dict(dreh=35, el=24, fov=30)       # the flower meadow: its flowers seen from lower, else they are dots
     if e['fl']:
@@ -114,7 +116,12 @@ window.BT = (() => {
   // everything that gets a picture, with what the recipes need
   function liste() {
     const L = [];
-    for (const t of GBKAT.TYPEN) L.push({ art: 'bau', id: t.id, name: t.name, kind: t.kind, fl: !!t.fl, gruppe: t.gruppe, w: t.def.w, d: t.def.d, h: t.def.h });
+    for (const t of GBKAT.TYPEN) {
+      const e = { art: 'bau', id: t.id, name: t.name, kind: t.kind, fl: !!t.fl, gruppe: t.gruppe, w: t.def.w, d: t.def.d, h: t.def.h };
+      L.push(e);
+      // natur-wege: a type with cards of its own – a picture for each, in the form the card has
+      for (const k of t.karten || []) L.push(Object.assign({}, e, { id: t.id + '-' + k.id, name: k.name, typ: t.id, o: Object.assign({}, k.o, k.f ? { f: k.f } : {}) }));
+    }
     for (const v of GBKAT.VORLAGEN) L.push({ art: 'vorlage', id: v.id, name: v.name });
     const db = GPLAN.data.db;
     for (const p of db.list) L.push({ art: 'pflanze', id: p.id, name: M().fullName(p), schicht: p.schicht, form: p.form });
@@ -253,7 +260,7 @@ window.BT = (() => {
         S.wand.updateMatrixWorld(true);
       }
     } else if (e.art === 'bau') {
-      const id = GBAU.add(e.id, x, y, { az });
+      const id = GBAU.add(e.typ || e.id, x, y, { az, o: e.o || {} });
       if (!id) throw new Error('kein Typ ' + e.id);
       fromBau([id]);
     } else if (e.art === 'vorlage') {
@@ -714,6 +721,7 @@ def urteil(R, e, rz):
     # the thing changed the picture where it stands: its middle, or – for things one looks through or that lie flat – a share of its frame
     # (a string of lights, a thermometer on the wall – 5 cm deep or less – fill little of their frame: 2 % is enough there)
     duenn = e.get('art') == 'moebel' and e['mass'][2] <= 0.05
+    duenn = duenn or e.get('id') == 'weg-frei-gras'     # natur-wege: a mown path is a trace of trodden earth and shorter grass, nothing more
     if R['mitte'] < 0.3 and R['imRahmen'] < (0.02 if duenn else 0.07):
         bad.append(f"nichts zu sehen (Mitte {R['mitte']}, im Rahmen {R['imRahmen']})")
     # nothing in front of the box that stands in its place
@@ -867,6 +875,9 @@ def main(argv):
             if a.erkunden and not nur and not a.gruppe and not a.art:
                 todo = []
             log(f'{len(todo)} Bilder zu rechnen' + (' (erkunden: nichts wird gespeichert)' if a.erkunden else ''))
+            # natur-wege: the photos of gravel, bark … are fetched when the first of them is laid – here before the first picture is taken
+            if any(e['art'] == 'bau' and '-frei' in e['id'] for e in todo):
+                E("(async () => { if (!window.GBWEG3D) return false; for (const k of ['weg_kies', 'weg_splitt', 'weg_mulch', 'weg_erde']) GB3D.mat(k, {}); await GBWEG3D.bereit; return true; })()")
             def versuche_ding(e, rz, key):
                 # a catalogue thing, a group, a plant, a guild: set on the meadow; turned to other azimuths until nothing hides it
                 R, bad, used = None, ['nicht versucht'], None

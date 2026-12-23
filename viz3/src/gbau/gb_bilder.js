@@ -67,7 +67,11 @@ export const GBBILD = (() => {
   // every plant and guild; the buildings of today as the planner's site knows them; the things of the furnishing (gg/gg_dinge.js)
   function alle() {
     const L = [];
-    for (const T of GBKAT.TYPEN) L.push({ art: 'bau', id: T.id, name: T.name });
+    for (const T of GBKAT.TYPEN) {
+      L.push({ art: 'bau', id: T.id, name: T.name });
+      // natur-wege: a type with cards of its own (gb_mehr_formen.js karten) has a picture for each
+      for (const k of T.karten || []) L.push({ art: 'bau', id: T.id + '-' + k.id, name: k.name });
+    }
     for (const V of GBKAT.VORLAGEN) L.push({ art: 'vorlage', id: V.id, name: V.name });
     const GP = window.GPLAN,
       db = GP && GP.data && GP.data.db;

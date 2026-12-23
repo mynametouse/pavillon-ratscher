@@ -106,7 +106,15 @@ for (const [k, v] of Object.entries({
     bld: 'carport',
     label: 'Carport',
   },
-  eingang: { mode: 'walk', pos: [9.2, 3.7], z: 0, yaw: dirYaw(9.2, 3.7, 5.3, 2.7), pitch: 2, label: 'Vor der Tür' },
+  eingang: {
+    mode: 'walk',
+    pav: true,
+    pos: [9.2, 3.7],
+    z: 0,
+    yaw: dirYaw(9.2, 3.7, 5.3, 2.7),
+    pitch: 2,
+    label: 'Vor der Tür',
+  },
   bibliothek: {
     mode: 'walk',
     pav: true,
@@ -264,11 +272,22 @@ window.inHouseNow = () => {
     (P.feet >= G.zE - 0.3 || (x > 0 && x < 4 && y > 0 && y < 4))
   );
 };
+// a visit to the pavilion from the places menu: the phase that stood before (Falko, 23.12.2026: it is an idea, not a building of the garden)
+let vorBesuch = null;
+export function besuchEnde() {
+  if (vorBesuch === null) return;
+  // (only if nobody has set another phase meanwhile)
+  if (PHASE === LATE.PHASES.length - 1) setPhase(vorBesuch);
+  vorBesuch = null;
+}
 export function go(name) {
   const s = SPOTS[name];
   if (window.PLAY && LATE.PLAY.seated()) LATE.PLAY.stand(true);
   // a place inside the planned pavilion: show it built (the start is phase 0, the old garage – boot/boot.js)
-  if (s.pav && PHASE < LATE.PHASES.length - 1) setPhase(LATE.PHASES.length - 1);
+  if (s.pav && PHASE < LATE.PHASES.length - 1) {
+    if (vorBesuch === null) vorBesuch = PHASE;
+    setPhase(LATE.PHASES.length - 1);
+  } else if (!s.pav) besuchEnde();
   P.mode = s.mode;
   if (s.mode === 'orbit') {
     P.az = s.az;

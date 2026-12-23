@@ -1,5 +1,5 @@
 # feat/modus: the start screen (modus/modus.js) – at the start a choice of modes, already while loading (a choice made early starts once the
-# model stands); every mode started from its tile with a real mouse and ended by the next (Offene Welt, Garten & Pavillon planen with its tab
+# model stands); every mode started from its tile with a real mouse and ended by the next (Offene Welt, Garten planen with its tab
 # „Pavillon“, Grenzland, Zombie-Nacht, Ratscher von oben, Zukünfte erproben, Werkstatt Klingenholz); „Modus wechseln“ in the menu; each
 # mode's lean menu; a mode left by its own button falls back to the open world; after a reload „Weiter“ with the last mode; ?modus=garten
 # starts without the screen. Pictures in out/modus/.
@@ -114,8 +114,8 @@ with lib.browser() as b:
         time.sleep(0.4)
         m = menu_state()
         page_shot('c_menu_garten')
-        ck('the menu of the garden mode: on top „Garten & Pavillon planen“; Gestalten and the places in the garden, no tasks, no neighbours; its start page fits',
-           m['open'] and m['passt'] and m['mode'] == 'Garten & Pavillon planen' and m['gestalten'] and m['orte'] and not m['aufgaben'] and not m['nachbarn'], json.dumps(m))
+        ck('the menu of the garden mode: on top „Garten planen“; Gestalten and the places in the garden, no tasks, no neighbours; its start page fits',
+           m['open'] and m['passt'] and m['mode'] == 'Garten planen' and m['gestalten'] and m['orte'] and not m['aufgaben'] and not m['nachbarn'], json.dumps(m))
         pg.click('#mmodus .mm-b')
         time.sleep(0.5)
         st = J("({ open: !document.getElementById('modus').hidden, x: !!document.querySelector('#modus .md-x'), back: (document.querySelector('#modus .md-cont b') || {}).textContent, menu: HUD.open, now: !!document.querySelector('#modus .md-tile[data-m=garten] .md-q') })")
@@ -124,7 +124,7 @@ with lib.browser() as b:
         time.sleep(0.3)
         closed = E("document.getElementById('modus').hidden && GBAU.on")
         ck('„Modus wechseln“ opens the screen in the game: close button, „Zurück zu“ the mode running, it is marked; Esc closes it and the mode goes on',
-           st['open'] and st['x'] and st['back'] == 'Garten & Pavillon planen' and not st['menu'] and st['now'] and closed, json.dumps(st))
+           st['open'] and st['x'] and st['back'] == 'Garten planen' and not st['menu'] and st['now'] and closed, json.dumps(st))
 
         # ---- every mode in turn: the one before ends ----
         FL = """({ cur: MODUS.cur, gl: !!(window.GLSTATE && GLSTATE.on), z: !!(window.ZSTATE && ZSTATE.on), st: !!(window.STRAT && STRAT.on),
