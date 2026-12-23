@@ -1563,12 +1563,14 @@ export const VEH = (() => {
   // first visit of V16b: a word about driving
   let intro = false;
   window.TICKS.push(() => {
-    if (intro || P.mode !== 'walk' || !LOAD.ready) return;
+    // (v25-menue: not over the garden planner – it waits for the open world, like the game's other first words in game/hud.js)
+    if (intro || P.mode !== 'walk' || !LOAD.ready || document.body.dataset.gg) return;
     intro = true;
     const seen = !SAVE.once('pav-v16b'); // one-time hint
     if (!seen)
       setTimeout(
         () =>
+          document.body.dataset.gg ||
           news(
             'Neu: Fahren. Das Auto steht am Feldweg vor dem Garten, der Traktor an der Unteren Klinge (Menü: „Zum Auto“, „Zum Traktor“). ' +
               (COARSE
