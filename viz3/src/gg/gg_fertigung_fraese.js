@@ -103,12 +103,9 @@ export const GGFRAESE = (() => {
     return G;
   }
   // a small table on castors beside the machine: the blank waits there, the finished board comes to lie there
-  const WAG = { x: 0.95, y: 0.34, z: 0.742 };
+  const WAG = { x: 1.04, y: 0.4, z: M.TISCH.h };
   function wagen() {
-    const n = window.FFWAGEN ? null : null;
-    void n;
-    const N0 = M.beistell ? M.beistell() : null,
-      o = N0 ? FSTOFF.gruppe(N0, 'wagen') : new THREE.Group();
+    const o = FSTOFF.gruppe(M.beistell(), 'wagen');
     o.position.copy(ort(WAG.x, WAG.y, 0));
     return o;
   }
@@ -188,15 +185,10 @@ export const GGFRAESE = (() => {
     t = clamp(t, 0, S.prog.t);
     if (t < S.t - 1e-6) {
       // back: a fresh blank, cut again up to there
-      const F = S.feld,
+      const z = S.feld.netz(),
         n = FFELD.neu(S.B);
       S.feld = n;
-      const q = n.netz(),
-        z = F.netz();
       // the net on the graphics card stays, its numbers are written anew
-      N.g.attributes.position.array.set(q.pos);
-      N.g.attributes.normal.array.set(q.nor);
-      N.g.attributes.color.array.set(q.col);
       n.nimm(z);
       for (const k of ['position', 'normal', 'color']) {
         N.g.attributes[k].clearUpdateRanges();
@@ -568,9 +560,10 @@ export const GGFRAESE = (() => {
     if (art === 'hand') {
       K.sz.copy(m);
       K.sz.y += K.dz || 0;
-      K.sp.set(sin(K.az) * cos(K.el), sin(K.el), cos(K.az) * cos(K.el)).multiplyScalar(-K.r);
-      K.sp.z *= 1;
-      K.sp.add(K.sz);
+      K.sp
+        .set(-sin(K.az) * cos(K.el), sin(K.el), -cos(K.az) * cos(K.el))
+        .multiplyScalar(K.r)
+        .add(K.sz);
       return;
     }
     if (art === 'auto')
@@ -638,6 +631,41 @@ export const GGFRAESE = (() => {
     K.pos.lerp(K.sp, k);
     K.ziel.lerp(K.sz, k);
   }
+  // ---------------------------------------------------------------- hands ----------------------------------------------------------------
+  // while a board is carried and the view is that of the one who stands there: both hands at its ends (gg/gg_ernte_hand.js)
+  const HR = { p: v3(), z: v3(), y: v3(), pose: 'grip' },
+    HL = { p: v3(), z: v3(), y: v3(), pose: 'grip' };
+  let haendeAn = false;
+  function haende(dt) {
+    const HD = window.GGERNTEHAND,
+      da = HD && S.traegt && S.kam === 'auto' && WO.s.art === 'mensch';
+    if (!da) {
+      if (haendeAn) {
+        haendeAn = false;
+        HD.aus();
+      }
+      return;
+    }
+    R.G.updateMatrixWorld(true);
+    const l = S.prog.R.l / 2000 + 0.008;
+    for (const [h, s] of [
+      [HR, -1],
+      [HL, 1],
+    ]) {
+      // (who looks to the back has the machine's right on the left)
+      h.p.set(s * l, 0, 0.02);
+      N.o.localToWorld(h.p);
+      _d.set(-0.2 * s, -0.34, 0.1)
+        .applyQuaternion(cam.quaternion)
+        .add(cam.position);
+      h.z.copy(_d).sub(h.p).normalize();
+      h.y
+        .set(0, 0.8, 0)
+        .add(_t.set(0, 0, -0.6).applyQuaternion(cam.quaternion))
+        .normalize();
+    }
+    haendeAn = HD.zeig({ R: HR, L: HL }, dt) || haendeAn;
+  }
   // ---------------------------------------------------------------- a frame ----------------------------------------------------------------
   S.uhr = 0;
   let schatten = 0,
@@ -702,6 +730,8 @@ export const GGFRAESE = (() => {
         nah: S.lauf ? 0.9 : 0,
       });
     fahre(min(dt, 0.1));
+    kamera();
+    haende(dt);
     if (S.uhr - (S.uiT || 0) > 0.12) leiste();
     schatten -= dt;
     if (schatten <= 0) {
@@ -858,7 +888,7 @@ export const GGFRAESE = (() => {
           ? '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 3h3v10H4zM9 3h3v10H9z"/></svg>'
           : z === 'neu'
             ? '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12.7 6A5 5 0 1 0 13 9M13 3v3.4H9.6"/></svg>'
-            : '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4.5 2.8 13 8l-8.500 5.200z"/></svg>';
+            : '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4.5 2.8 13 8l-8.5 5.2z"/></svg>';
     }
     if (alles || EL.dataset.w !== S.tempo + S.kam) {
       EL.dataset.w = S.tempo + S.kam;
@@ -931,6 +961,8 @@ export const GGFRAESE = (() => {
     S.an = false;
     S.lauf = false;
     FTON.still();
+    if (haendeAn && window.GGERNTEHAND) window.GGERNTEHAND.aus();
+    haendeAn = false;
     CAMSET.fn = MAG.vor;
     cam.fov = MAG.cam.fov;
     cam.near = MAG.cam.near;

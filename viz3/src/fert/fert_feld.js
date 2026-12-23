@@ -166,10 +166,10 @@ export const FFELD = (() => {
         Z.B[v] = T - FL;
       }
     // ---- the net: first the upper sheet, then the lower ----
-    const pos = new Float32Array(N * 6),
+    let pos = new Float32Array(N * 6),
       nor = new Float32Array(N * 6),
-      uv = new Float32Array(N * 4),
-      col = new Float32Array(N * 6),
+      col = new Float32Array(N * 6);
+    const uv = new Float32Array(N * 4),
       idx = new Uint32Array((nx - 1) * (ny - 1) * 12);
     {
       let o = 0;
@@ -412,6 +412,15 @@ export const FFELD = (() => {
       frisch,
       hoehe,
       netz: () => ({ pos, nor, uv, col, idx }),
+      // goes on writing into the arrays of another field's net (the same board from the start again: the picture keeps its geometry)
+      nimm(q) {
+        q.pos.set(pos);
+        q.nor.set(nor);
+        q.col.set(col);
+        pos = q.pos;
+        nor = q.nor;
+        col = q.col;
+      },
       get weg() {
         return weg;
       },

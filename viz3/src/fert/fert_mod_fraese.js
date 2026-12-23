@@ -818,5 +818,93 @@ export const FFRAESE = (() => {
     schiebK('spannY', bx, Y, -PI / 2);
     return { netze: N.fertig(), HUB };
   }
-  return { bau, werkzeug, klemmen, LAENGE, HALTER, Z0, MITTE, VOR, RECHEN, HAUBE, DUESE, HB, HUB, FARBE };
+  // ---------------------------------------------------------------- the little table beside it ----------------------------------------------------------------
+  // castors, two shelves of birch board; below lie blanks that wait. Its top is where one puts a board down: TISCH.h
+  const TISCH = { w: 0.62, d: 0.44, h: 0.742 };
+  function beistell(vorrat = 4) {
+    const N = FNETZ.neu(),
+      { quader, zyl, rohr } = N,
+      X = TISCH.w / 2,
+      Y = TISCH.d / 2;
+    N.teil('wagen');
+    for (const x of [-X + 0.03, X - 0.03])
+      for (const y of [-Y + 0.03, Y - 0.03]) {
+        N.stoff('lack');
+        quader(x - 0.0125, x + 0.0125, y - 0.0125, y + 0.0125, 0.085, TISCH.h - 0.018, S.rahmen);
+        N.stoff('metall');
+        quader(x - 0.018, x + 0.018, y - 0.018, y + 0.018, 0.078, 0.085, S.stahl);
+        quader(x - 0.014, x - 0.011, y - 0.012, y + 0.016, 0.022, 0.08, S.stahl, { f: 0 });
+        quader(x + 0.011, x + 0.014, y - 0.012, y + 0.016, 0.022, 0.08, S.stahl, { f: 0 });
+        N.stoff('matt');
+        zyl('x', [0, y + 0.004, 0.032], 0.032, x - 0.0095, x + 0.0095, '#2b2d2f', { seg: 18, f: 0.004 });
+      }
+    N.stoff('lack');
+    for (const z of [0.2, TISCH.h - 0.033]) {
+      for (const y of [-Y + 0.03, Y - 0.03])
+        quader(-X + 0.04, X - 0.04, y - 0.0125, y + 0.0125, z - 0.0125, z + 0.0125, S.rahmen);
+      for (const x of [-X + 0.03, X - 0.03])
+        quader(x - 0.0125, x + 0.0125, -Y + 0.04, Y - 0.04, z - 0.0125, z + 0.0125, S.rahmen);
+    }
+    N.stoff('matt');
+    quader(-X + 0.012, X - 0.012, -Y + 0.012, Y - 0.012, 0.2125, 0.2275, S.holz);
+    quader(-X, X, -Y, Y, TISCH.h - 0.0205, TISCH.h, '#c39a68', { f: 0.003 });
+    // blanks waiting: oak on end, the strips as fine dark lines, each a little off the one below
+    const z0 = FNETZ.zufall(31);
+    for (let k = 0; k < vorrat; k++) {
+      const x = (z0() - 0.5) * 0.02,
+        y = (z0() - 0.5) * 0.02,
+        z = 0.2275 + k * 0.0392,
+        n = 20,
+        l = 0.512 / n;
+      for (let i = 0; i < n; i++) {
+        const t = 0.82 + 0.3 * z0();
+        quader(
+          x - 0.256 + i * l,
+          x - 0.256 + (i + 1) * l,
+          y - 0.156,
+          y + 0.156,
+          z,
+          z + 0.0385 + (z0() - 0.5) * 0.001,
+          FNETZ.hell(FNETZ.lin('#a97f4f'), t),
+          { f: 0.0006, unten: 0.72 }
+        );
+      }
+    }
+    // a hand brush hangs at its side
+    N.stoff('lack');
+    quader(X - 0.012, X + 0.008, -0.12, 0.02, 0.585, 0.615, '#b5542f', { f: 0.005 });
+    N.stoff('matt');
+    quader(X - 0.01, X + 0.006, -0.11, 0.01, 0.53, 0.586, '#c9b27c', { f: 0.002 });
+    N.stoff('metall');
+    rohr(
+      [
+        [X, 0.012, 0.61],
+        [X + 0.004, 0.012, 0.65],
+        [X - 0.006, 0.012, 0.664],
+        [X - 0.018, 0.012, 0.655],
+      ],
+      0.002,
+      S.stahl,
+      { seg: 6 }
+    );
+    return N.fertig();
+  }
+  return {
+    bau,
+    werkzeug,
+    klemmen,
+    beistell,
+    TISCH,
+    LAENGE,
+    HALTER,
+    Z0,
+    MITTE,
+    VOR,
+    RECHEN,
+    HAUBE,
+    DUESE,
+    HB,
+    HUB,
+    FARBE,
+  };
 })();
