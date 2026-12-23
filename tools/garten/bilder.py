@@ -1111,7 +1111,7 @@ def main(argv):
                 grenze = MAX_BYTES
                 if e['art'] == 'heutebaum':
                     E(f"BT.weich(5, {json.dumps(R['fuell'])})")
-                    slot, grenze = 'weich', 13000
+                    slot, grenze = 'weich', 10500   # (the soft meadow costs next to nothing; all pictures together have a limit)
                 j = J(f"BT.jpeg('{slot}', {BREIT}, {HOCH}, {grenze})")
                 data = base64.b64decode(j['url'].split(',')[1])
                 if len(data) > MAX_BYTES or jpeg_size(data) != (BREIT, HOCH):
