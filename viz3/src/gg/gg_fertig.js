@@ -192,7 +192,7 @@ export const GGFERTIG = (() => {
           w = kann(d) - 3 * i;
         if (!kann(d) || (best && best.w >= w)) continue;
         const [x, y] = LAGE.nach(it.x, it.y),
-          e = ST.items.find(q => q.typ === 'ding' && Math.hypot(q.x - x, q.y - y) < 0.05); // (moved since: not that one)
+          e = ST.items.find(q => q.typ === 'ding' && Math.hypot(q.x - x, q.y - y) < 0.12); // (moved since: not that one)
         if (e) best = { w, id: e.id, text: ruheText(d, st) };
       }
     return best;
