@@ -13,6 +13,7 @@ import { GBBLICKRAT as BR } from '../../src/gbau/gb_blickrat.js';
 import { GBKAT } from '../../src/gbau/gb_katalog.js';
 import { GBBAU } from '../../src/gbau/gb_bau.js';
 import { GBREGELN } from '../../src/gbau/gb_regeln.js';
+import { GBSTRAUCHREIN } from '../../src/gbau/gb_strauch_rein.js';
 import { GBGRUEN } from '../../src/gbau/gb_gruen.js';
 import { GBPFLANZUNG } from '../../src/gbau/gb_pflanzung.js';
 import { GBPROJ } from '../../src/gbau/gb_projekte.js';
@@ -253,6 +254,21 @@ test('one looks at what the garden is about: nothing upright right before it, th
         `${g.id}: a lantern stands before it`
       );
     }
+    // (an oven, a tall pot, a hanging chair between here and there: the laid table stood behind the pizza oven)
+    for (const l of i.items.filter(
+      it => it !== h && it.st && !(it.o && it.o.f) && (it.typ !== 'ding' || it.o.h > 1.15)
+    )) {
+      if (!/ofen|grill|kompost|insektenhotel/.test(was(l)) && l.typ !== 'ding') continue;
+      if (/lichterkette|laterne|fackel|wegweiser/.test(was(l))) continue;
+      const d = Math.hypot(l.x - p.x, l.y - p.y),
+        quer = Math.abs((l.x - p.x) * (h.y - p.y) - (l.y - p.y) * (h.x - p.x)) / Math.hypot(h.x - p.x, h.y - p.y);
+      assert.ok(
+        d > Math.hypot(h.x - p.x, h.y - p.y) ||
+          winkel((Math.atan2(l.x - p.x, l.y - p.y) * 180) / Math.PI, p.yaw) > 80 ||
+          quer > 0.6,
+        `${g.id}: ${was(l)} hides the ${was(h)}`
+      );
+    }
   }
 });
 
@@ -461,6 +477,27 @@ test('no bench at the brook stands in the elder and hazel of today', () => {
     bank = zieh([]),
     neu = zieh([[bank.x, bank.y, 1.3, 2.5]]);
   assert.ok(!neu || Math.hypot(neu.x - bank.x, neu.y - bank.y) > 1, 'it looks for another place');
+});
+test('the hedge of today stays: none of the gardens digs out hazel, elder or hawthorn for a hedge, a lawn or a place of its own', () => {
+  for (const g of ALLE)
+    for (const it of DA.get(g.id).items) {
+      const art = GBSTRAUCHREIN.art(it.typ, GBKAT.typ(it.typ), it.o || {}),
+        P = it.o && it.o.f ? umriss(it) : GBREGELN.grundriss(it, GBBAU.build(it.typ, it.o)),
+        weg = ECHT.busch.filter(b => GBSTRAUCHREIN.weicht(art, P, { x: b[0], y: b[1], r: b[2] }));
+      assert.equal(weg.length, 0, `${g.id}: ${was(it)} (${it.st}) at ${weg[0]}`);
+    }
+});
+test('a deck chair is of cloth: its foot end stays more than a metre and a quarter from the flames', () => {
+  for (const g of ALLE) {
+    const I = DA.get(g.id).items,
+      feuer = I.filter(it => /feuerkorb|feuerschale|lagerfeuer|kesselfeuer/.test(was(it)));
+    for (const s of I.filter(it => was(it) === 'liegestuhl'))
+      for (const f of feuer)
+        assert.ok(
+          Math.hypot(s.x - f.x, s.y - f.y) - 0.65 > 1.25,
+          `${g.id}: ${Math.hypot(s.x - f.x, s.y - f.y).toFixed(2)} m`
+        );
+  }
 });
 test('what one looks at from a seat: the yard is named, a goal in reach is offered, a seat that looks at the pond is left alone', () => {
   const W = {

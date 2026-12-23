@@ -425,7 +425,8 @@ export const GBIDNATUR2 = X => {
     const mitFeuer = O.kiesMitte === 'feuer' && !W.ohne.has('feuerstelle'),
       AZ = [0, 45, 90, 135, 180, 225, 270, 315];
     let nr = 0,
-      her = null; // from where one comes to the fire
+      her = null, // from where one comes to the fire
+      feuer = null;
     for (const [w, d] of mitFeuer
       ? [
           [5.8, 4.2],
@@ -438,11 +439,15 @@ export const GBIDNATUR2 = X => {
         forme = T => N.niere(w, d, W.seed + 7 * nr, { bucht: 0.2, wellig: 0.05 }).map(q => r2(ort(T, q[0], q[1]))),
         R = nah ? 11 : 17,
         z = nah ? { x: nah.cx, y: nah.cy } : ref,
-        // (a fire asks for five metres to every house, crown and border: it looks for its place first, the gravel turns round it)
+        // (a fire asks for five metres to every house, crown and border: it looks for its place first, the gravel turns round it. It stands half
+        // a metre off the middle, towards the way in: a deck chair is 1.3 m long and of cloth, its foot end stays 1.3 m from the flames)
+        zumWeg = c => kompass([c.x, c.y], L.haus ? [L.haus.ax, L.haus.ay] : L.tor),
+        mitte = c => {
+          const q = X.Z3.ring([c.x, c.y], zumWeg(c) + 180, 0.5);
+          return { x: q[0], y: q[1] };
+        },
         dreh = c =>
-          AZ.find(az =>
-            passtForm(W, 'kies', N.umriss('kies', forme({ x: c.x, y: c.y, az })), { rand: 1.2, luft: 0.6 })
-          ),
+          AZ.find(az => passtForm(W, 'kies', N.umriss('kies', forme({ ...mitte(c), az })), { rand: 1.2, luft: 0.6 })),
         f =
           mitFeuer &&
           suche(
@@ -462,7 +467,7 @@ export const GBIDNATUR2 = X => {
             }
           ),
         p = mitFeuer
-          ? f && { x: f.x, y: f.y, az: dreh(f) }
+          ? f && { ...mitte(f), az: dreh(f) }
           : stelle(
               W,
               'kies',
@@ -490,7 +495,7 @@ export const GBIDNATUR2 = X => {
         { typ: 'kies', hof: true }
       );
       fl.push(e);
-      if (mitFeuer) her = W.L.haus ? kompass([p.x, p.y], [W.L.haus.ax, W.L.haus.ay]) : kompass([p.x, p.y], W.L.tor);
+      if (mitFeuer) [her, feuer] = [zumWeg(f), [f.x, f.y]];
       // planted on two of its shores, open where one comes in
       const a0 = winkelY(p.az) + Math.PI,
         hinten = mitFeuer ? ((90 - (her + 180)) * Math.PI) / 180 : 0;
@@ -517,19 +522,19 @@ export const GBIDNATUR2 = X => {
     if (!fl.length) return false;
     if (mitFeuer) {
       const { ding, ring } = X.Z3,
-        m = [fl[0].cx, fl[0].cy],
+        m = feuer,
         st = 'kiesgarten',
         e =
           ding(W, ['feuerkorb', 'feuerschale', 'lagerfeuer'], m[0], m[1], 0, { st, spiel: 0.3, klar: 0 }) ||
           X.leg(W, 'feuerstelle', { w: 2.4, d: 2.4 }, m[0], m[1], 0, st);
       e.funken = true;
       e.typ = 'feuerstelle';
-      for (const a of [148, 212]) {
-        const z = ring(m, her + a, 1.6);
-        ding(W, ['liegestuhl', 'gartenstuhl'], z[0], z[1], m, { st, spiel: 0.5 });
+      for (const a of [152, 208]) {
+        const z = ring(m, her + a, 2.05);
+        ding(W, ['liegestuhl', 'gartenstuhl'], z[0], z[1], m, { st, spiel: 0.15 });
       }
-      const k = ring(m, her + 90, 1.7),
-        l = ring(m, her + 32, 2.1);
+      const k = ring(m, her + 100, 1.7),
+        l = ring([fl[0].cx, fl[0].cy], her + 32, 2.1);
       ding(W, ['korb', 'holzkiste'], k[0], k[1], m, { st, spiel: 0.6 });
       ding(W, ['laternen-gruppe', 'laterne'], l[0], l[1], W.L.haus ? [W.L.haus.ax, W.L.haus.ay] : W.L.tor, {
         st,

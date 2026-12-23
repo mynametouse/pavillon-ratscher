@@ -488,6 +488,7 @@ export const GBIDAT = (() => {
       id: 'bauerngarten',
       beste: [5, 2, 7], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
       foto: ['wegekreuz'],
+      bild: true,
       name: 'Bauerngarten',
       idee: 'Alles dreht sich um ein rundes Kräuterbeet: vier Beete, ein Ringweg, eine niedrige Hecke.',
       kurz: 'Wegekreuz, Kräuter, Blumen, Obst',
@@ -559,6 +560,7 @@ export const GBIDAT = (() => {
       id: 'naturgarten',
       beste: [10, 9, 3], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
       foto: ['teichplatz', 'hinten'],
+      bild: true,
       name: 'Naturgarten',
       idee: 'Ein Teich, und ringsum darf wachsen, was hier zu Hause ist.',
       kurz: 'Teich, Wiese, Wildhecke',
@@ -607,6 +609,7 @@ export const GBIDAT = (() => {
       id: 'japanisch',
       beste: [10, 2, 5], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
       foto: ['teichplatz', 'hinten'],
+      bild: true,
       name: 'Japanisch inspiriert',
       idee: 'Wenig, und das mit Bedacht: Wasser, Kies, Steine, ein Ahorn.',
       kurz: 'Kies, Wasser, Ahorn',
@@ -661,6 +664,7 @@ export const GBIDAT = (() => {
       id: 'modern',
       beste: [4, 7, 6], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
       foto: ['achse'],
+      bild: true,
       name: 'Weich und modern',
       idee: 'Eine Rasenbucht, ein Band aus Gräsern, dahinter eine Hecke wie eine Wolke.',
       kurz: 'Rasenbucht, Gräser, Wolkenhecke',
@@ -708,6 +712,7 @@ export const GBIDAT = (() => {
       id: 'landhaus',
       beste: [5, 2, 1], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
       foto: ['rabatten'],
+      bild: true,
       name: 'Englischer Landhausgarten',
       idee: 'Ein Rasen wie ein See, und an beiden Ufern Staudenbeete, die mit jedem Monat ihre Farbe wechseln.',
       kurz: 'Rasen, Staudenbeete, Rosenbögen',
@@ -764,6 +769,7 @@ export const GBIDAT = (() => {
       id: 'selbstversorger',
       beste: [1, 3, 2], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
       foto: ['kuechengarten'],
+      bild: true,
       name: 'Selbstversorger',
       idee: 'Kurze Wege von der Ernte in die Küche: Gemüse in der Sonne, Obst daneben, der Kompost in Reichweite.',
       kurz: 'Gemüse, Obst, Vorrat',
@@ -809,6 +815,7 @@ export const GBIDAT = (() => {
       id: 'mediterran',
       beste: [9, 4, 3], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
       foto: ['kiesgarten'],
+      bild: true,
       name: 'Mediterran, winterhart',
       idee: 'Warmer Kies, graues Laub und Wein über dem Tisch: ein Stück Süden, das den Winter übersteht.',
       kurz: 'Kies, Lavendel, Pergola mit Wein',
@@ -863,6 +870,7 @@ export const GBIDAT = (() => {
       id: 'wald',
       beste: [9, 8, 4], // (v25-stimmig, 23.12., looked at as plans at the real place, the best of seeds 1–10)
       foto: ['lichtung'],
+      bild: true,
       name: 'Skandinavisch, Wald',
       idee: 'Eine Lichtung zwischen Bäumen, und an ihrem Rand ein Deck in der Abendsonne.',
       kurz: 'Lichtung, Holzdeck, Sauna',
