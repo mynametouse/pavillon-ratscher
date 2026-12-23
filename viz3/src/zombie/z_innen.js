@@ -75,6 +75,7 @@ export const ZINNEN = (() => {
     }
     return S.list();
   };
+  S.neu = () => void (LIST = null); // v27-nachbarn: a house was put right (haeuser/haeuser.js neu)
   S.info = id => {
     const P = ZIPLAN.plan(id);
     if (!P) return null;

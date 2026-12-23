@@ -9,8 +9,24 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { starte } from './lauf.mjs';
-const [, , teil = 'alles', datei = ''] = process.argv,
-  speicher = datei ? JSON.parse(fs.readFileSync(datei, 'utf8')) : {};
+const [, , teil = 'alles', datei = ''] = process.argv;
+// (two starts one after the other, each in a process of its own: one model is some 800 MB)
+if (teil === 'alles') {
+  const f = path.join(os.tmpdir(), `nachbarn_${process.pid}.json`);
+  let schlecht = 0;
+  for (const t of ['erst', 'nochmal']) {
+    if (t === 'nochmal') console.log('\n---- neuer Start');
+    const p = spawnSync(process.execPath, [...process.execArgv, fileURLToPath(import.meta.url), t, f], {
+      stdio: 'inherit',
+    });
+    if (p.status !== 0) schlecht++;
+    if (!fs.existsSync(f)) break;
+  }
+  if (fs.existsSync(f)) fs.unlinkSync(f);
+  console.log('ENDE ' + JSON.stringify({ funde: schlecht }));
+  process.exit(schlecht ? 1 : 0);
+}
+const speicher = teil === 'nochmal' ? JSON.parse(fs.readFileSync(datei, 'utf8')) : {};
 const T = await starte({ suche: '?gg&bauphase=0&lage=echt', uhr: 'rechenzeit', speicher: speicher.ls || {} }),
   E = T.E,
   J = js => JSON.parse(E(`JSON.stringify(${js})`) ?? 'null'),
@@ -76,8 +92,8 @@ if (teil === 'nochmal') {
     if (d.weg) soll(J(`GBBEST.fehlt('h:' + ${JSON.stringify(k)})`), `${k}: steht nach dem neuen Start weiter nicht`);
     else
       soll(
-        !!q && q.n > 30 && q.weit < 0.002,
-        `${k}: nach dem neuen Start an seinem Platz (${q ? q.n + ' Ecken, größte Abweichung ' + fein(q.weit) + ' m' : 'nicht gefunden'})`
+        !!q && q.n > 30 && q.weit < 0.002 && Math.hypot(...q.m.map((v, i) => v - d.m[i])) < 0.01,
+        `${k}: nach dem neuen Start an seinem Platz (${q ? q.n + ' Ecken, größte Abweichung ' + fein(q.weit) + ' m, Mitte ' + fein(Math.hypot(...q.m.map((v, i) => v - d.m[i]))) + ' m neben der von vorhin' : 'nicht gefunden'})`
       );
   }
   soll(
@@ -164,6 +180,8 @@ function rueck(k, name, dx, dy, grad) {
 const tafel = () =>
   String(J(`[...document.querySelectorAll('.gg-eh')].map(e => e.parentElement.textContent).join(' ')`) || '');
 const W = rueck('nb-werkstatt', 'Huberts Werkstatt', 1.6, -1.2, 5);
+await T.ruhe(400); // (the panel is written anew with the next picture)
+T.schritt(3);
 soll(
   /Richtigstellen/.test(tafel()) &&
     /Zurück zum Grundstand/.test(tafel()) &&
@@ -174,6 +192,11 @@ soll(
   // the models that stand in it
   const g = J(
     `HEUTE.get('nb-werkstatt').glb.map(it => ({ x: it.x, y: it.y, w: HEUTE.get('nb-werkstatt') && it.nb0 ? [it.nb0.x, it.nb0.y] : null }))`
+  );
+  const b = J(`[HOF.sheds[2].bench, HOF.sheds[2].nb0 && HOF.sheds[2].nb0.b, HOF.shed]`);
+  soll(
+    !!b[1] && Math.hypot(b[0][0] - b[1][0], b[0][1] - b[1][1]) > 0.8 && b[2][0] === b[0][0],
+    'Hubert arbeitet an der Werkbank, wo sie jetzt steht'
   );
   soll(
     g.length >= 5 && g.every(q => q.w && Math.hypot(q.x - q.w[0], q.y - q.w[1]) > 0.8),
@@ -245,27 +268,59 @@ for (const [wo, q] of [
   DREI[k] = s.s;
 }
 T.schritt(20);
-soll(J('GBHAUS.S.offen') === 0 && !J('GBHAUS.S.err'), 'nichts wartet mehr');
-// ---------------- a new start with what is stored now ----------------
-if (teil === 'alles') {
-  E(
-    `GGBEST.grundZurueck('h:nb-ziegendach'); GGBEST.grundZurueck('h:nb-huetten'); GG.waehle('heute', 'nb-weissdach'); GGBEST.stehtNicht('h:nb-weissdach', true); 0`
+// a long hall of the farm with its windows and the steps before a door: fassade/fassade.js built them, they hang on the wall
+{
+  const k = J(
+    `(() => { const T = [...GBHAUS.haeuser().values()].find(t => !t.geb && [68, 67, 69, 70].includes(t.n) && GBHAUS.an(t.n)); return T ? 'haus:' + T.n : null; })()`
   );
-  T.schritt(3);
-  DREI['nb-weissdach'] = { dx: 0, dy: 0, da: 0, weg: true };
+  if (k) {
+    E(`GG.waehle('heute', '${k}'); GGBEST.schiebe(GG.sel, [1.5, 1]); 0`);
+    T.schritt(3);
+    const d = J(
+      `(() => { const L = GBHAUS.stuecke('${k}').filter(s => s.dran); let n = 0, w = 1e9, z = 0; for (const s of L) { const P = s.me.geometry.attributes.position.array; for (let i = 0; i < s.n; i++) { const a = (s.v0 + i) * 3, m = Math.hypot(P[a] - s.p[i * 3], P[a + 2] - s.p[i * 3 + 2]); n++; w = Math.min(w, m); z = Math.max(z, m); } } return { n, w, z }; })()`
+    );
+    soll(
+      d.n > 100 && Math.abs(d.w - 1.8) < 0.05 && Math.abs(d.z - 1.8) < 0.05,
+      `eine lange Halle: ihre ${d.n} Ecken Fenster und Stufen sind mitgegangen (${fein(d.w)} bis ${fein(d.z)} m)`
+    );
+    E(`GGBEST.grundZurueck('h:${k}'); 0`);
+    T.schritt(3);
+  }
+  // a dwelling one can enter: its door is where the house is now
+  const t = J(
+    `(() => { const h = HAEUSER.list().find(q => GBHAUS.haeuser().has(q.id)); return h && { id: h.id, x: h.door.x, y: h.door.y }; })()`
+  );
+  if (t) {
+    E(`GBHAUS.an(${t.id}); GG.waehle('heute', 'haus:${t.id}'); GGBEST.schiebe(GG.sel, [2, 0]); 0`);
+    for (let i = 0; i < 12; i++) {
+      T.schritt(4);
+      await T.ruhe(80);
+    }
+    const n = J(
+      `(() => { const h = HAEUSER.list().find(q => q.id === ${t.id}); return h && { x: h.door.x, y: h.door.y }; })()`
+    );
+    soll(
+      !!n && Math.abs(Math.hypot(n.x - t.x, n.y - t.y) - 2) < 0.05,
+      `ein Wohnhaus: seine Tür zum Hineingehen ist mitgegangen (${n ? fein(Math.hypot(n.x - t.x, n.y - t.y)) : '–'} m)`
+    );
+    E(`GGBEST.grundZurueck('h:haus:${t.id}'); 0`);
+    T.schritt(3);
+  }
+}
+soll(J('GBHAUS.S.offen') === 0 && !J('GBHAUS.S.err'), 'nichts wartet mehr');
+// (where the middle of their corners is, in the world: after the new start it must be the very same)
+for (const k of Object.keys(DREI)) DREI[k] = { ...DREI[k], m: J(`NB.lage(${JSON.stringify(k)})`).m };
+// ---------------- a new start with what is stored now ----------------
+E(
+  `GGBEST.grundZurueck('h:nb-ziegendach'); GGBEST.grundZurueck('h:nb-huetten'); GG.waehle('heute', 'nb-weissdach'); GGBEST.stehtNicht('h:nb-weissdach', true); 0`
+);
+T.schritt(3);
+DREI['nb-weissdach'] = { dx: 0, dy: 0, da: 0, weg: true };
+if (datei) {
   const ls = J(
-      `(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; })()`
-    ),
-    f = path.join(os.tmpdir(), `nachbarn_${process.pid}.json`);
-  fs.writeFileSync(f, JSON.stringify({ ls, soll: DREI }));
-  const p = spawnSync(process.execPath, [...process.execArgv, fileURLToPath(import.meta.url), 'nochmal', f], {
-    encoding: 'utf8',
-    env: process.env,
-    timeout: 400000,
-  });
-  fs.unlinkSync(f);
-  console.log('---- neuer Start\n' + p.stdout.trim() + (p.stderr ? '\n' + p.stderr.slice(-600) : ''));
-  if (p.status !== 0) FUND.push('nach dem neuen Start stimmt etwas nicht (siehe oben)');
+    `(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; })()`
+  );
+  fs.writeFileSync(datei, JSON.stringify({ ls, soll: DREI }));
 }
 for (const f of T.FEHLER) FUND.push('Fehler der Seite: ' + String(f).slice(0, 300));
 for (const f of FUND) console.log('\nFUND ' + f);
