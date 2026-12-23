@@ -75,6 +75,7 @@ export const FWEG = (() => {
       h.w += z.w;
       h.stand = max(h.stand, STAND[s.id]);
       if (W.neu) h.neu = W.neu;
+      if (W.allein) h.allein = true;
       if (!W.cnc) h.wie.push(W.n);
       if (!h.f && W.f) h.f = W.f;
     }
@@ -84,7 +85,7 @@ export const FWEG = (() => {
       const cnc = h.ids.filter(k => !NAME[k]);
       h.cnc = cnc.length > 1;
       h.name = h.cnc ? 'Fräsen: Flächen, Rille, Kanten' : worte(h.ids.map(k => NAME[k] || k));
-      h.allein = h.a > 0 && h.m < h.a * 0.25;
+      h.allein = h.a > 0 && (h.allein || h.m < h.a * 0.25);
       if (h.cnc) h.a = J.cnc ? J.cnc.min : h.a;
       m += h.m;
       w += h.w;

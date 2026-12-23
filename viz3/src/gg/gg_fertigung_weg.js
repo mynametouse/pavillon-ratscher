@@ -230,7 +230,7 @@ export const GGFWEG = (() => {
       return T.join('');
     }
     if (h.m >= 0.05) q(de(h.m, h.m < 3 ? 1 : 0), h.m >= 0.95 && h.m < 1.05 ? 'Minute' : 'Minuten', 'Arbeit');
-    if (h.cnc || (h.allein && h.a >= 0.5)) q(de(h.a, h.a < 3 ? 1 : 0), 'Minuten Maschine,', 'allein');
+    if (h.cnc || (h.allein && h.a >= 0.5)) q(de(h.a, h.a < 3 ? 1 : 0), 'Minuten Maschine,', 'nebenher');
     if (h.w) q(...zeit(h.w), 'warten');
     const dazu = h.wie.slice(1).map(t => t.split(',')[0]);
     if (h.f || dazu.length)
