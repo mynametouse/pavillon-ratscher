@@ -13,6 +13,7 @@
 import { FBRETT } from './fert_brett.js';
 import { FBAHN } from './fert_bahn.js';
 import { FERTIGUNG } from './fert_typen.js';
+import { FZELLE } from './fert_mod_zelle.js';
 import { WSMASCH } from '../gbau/gb_mehr_werkstatt.js';
 export const FABLAUF = (() => {
   const { max, min, floor, ceil, round } = Math;
@@ -741,7 +742,9 @@ export const FABLAUF = (() => {
       magazin = E.magazin || VOR.magazin,
       M = mass(B),
       wege = Object.assign({}, STUFEN[0].wege, E.wege || {}),
-      eigen = (s, k, f, v) => (Z[schluessel(s, k, f)] == null ? v : +Z[schluessel(s, k, f)]);
+      eigen = (s, k, f, v) => (Z[schluessel(s, k, f)] == null ? v : +Z[schluessel(s, k, f)]),
+      // what the arm cannot serve – too heavy, too long, too thin – hands lay in, and the router waits for them again
+      nein = wege.wenden === 'arm' ? FZELLE.kann(FBRETT.roh(B)) : '';
     const schritte = [],
       jeMasch = new Map(); // minutes per board on every machine that several steps share
     let cncSchritte = 0;
@@ -767,11 +770,15 @@ export const FABLAUF = (() => {
       schritte.push(z);
     }
     const S = Object.fromEntries(schritte.map(z => [z.id, z]));
+    if (nein) {
+      const h = weg(NACH.get('wenden'), 'anschlag');
+      Object.assign(S.wenden, { m: eigen('wenden', h.k, 'm', h.m), a: 0, r: 0 });
+    }
     // the router: one program for all it does; what it leaves to other machines is taken out of the program's time
     let cnc = null;
     if (cncSchritte) {
       // (the radio probe spares the typing and costs its own way round the board)
-      if (E.mass === 'taster' && S.wenden.weg !== 'arm') S.wenden.m = max(0, S.wenden.m - 0.3);
+      if (E.mass === 'taster' && (nein || S.wenden.weg !== 'arm')) S.wenden.m = max(0, S.wenden.m - 0.3);
       const P = programm(B, E.mass === 'taster' ? 'taster' : 'tippen'),
         nach = {
           'planen-o': 'planen-A',
@@ -788,7 +795,7 @@ export const FABLAUF = (() => {
             for (const q of P.schritte)
               if (q.id === nach[id] || (id === 'kante' && /^(kontur|kante)-/.test(q.id))) sek -= q.t;
       const min1 = eigen('fraese', 'cnc', 'a', max(3, sek / 60)) + S.wenden.a,
-        arm = S.wenden.weg === 'arm';
+        arm = S.wenden.weg === 'arm' && !nein;
       // there is one place on its table: while hands lay in, turn over and take out, it stands still
       cnc = { min: min1, arm, steht: arm ? 0 : S.wenden.m };
       // shown at the steps: the program's minutes where they are spent
@@ -934,6 +941,7 @@ export const FABLAUF = (() => {
       ruest,
       m: hand + ruest / max(1, floor(ganzTag)),
       cnc,
+      nein: cnc ? nein : '',
       warten,
       tage: ceil(schritte.reduce((n, z) => n + (z.w >= 480 ? ceil(z.w / TAG) : 0), 0) + 1),
       kwh,
