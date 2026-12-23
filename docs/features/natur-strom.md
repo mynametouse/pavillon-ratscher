@@ -72,6 +72,7 @@ Test-Browser. Bewegtes: vier kleine Netze je Mäher, drei je Wasserrad, eines je
 ## Tests
 
 `viz3/test/unit/natur_strom_elek.test.mjs`, `natur_strom_sonne.test.mjs`, `natur_strom_leben.test.mjs`; Browser `viz3/test/natur_strom.py` (25 Prüfungen), `garten_versorgung.py`.
+Angesehen in beiden Lagen des Gartens (`?lage=echt` und wie gezeichnet); „Zuschauen“ an der Stromzentrale bis zum Feierabend.
 Geändert: `gbau.test.mjs` (ein Gerät darf so hoch wie ein Mast sein), `garten_masse.test.mjs` (ein Gerät hat die Größe, in der es verkauft wird, keine Griffe).
 
 ## Für den Lead
