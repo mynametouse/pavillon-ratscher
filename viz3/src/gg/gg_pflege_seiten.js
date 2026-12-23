@@ -263,6 +263,7 @@ export const GGPFSEITEN = (() => {
       Z.id = 0;
       safe(() => CLOCK.ui());
     }
+    window.addEventListener('pagehide', uhrZurueck);
     function schau(id) {
       if (Z.id === id) {
         uhrZurueck();

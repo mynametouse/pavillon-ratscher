@@ -68,9 +68,9 @@ with lib.browser() as b:
             ck('the adviser has nothing against it', J("GBAU.warnings.filter(w => w.lvl === 'warn').map(w => w.text)") == [], json.dumps(J("GBAU.warnings.map(w => w.lvl + ' ' + w.text)"), ensure_ascii=False))
             # the camera looks at the largest piece from near, and what was planted has grown in
             KAM = "({ m: P.mode, r: +P.r.toFixed(1), d: +Math.min(...GBAU.state.items.filter(i => i.typ !== 'leitung').map(i => Math.hypot(i.x - P.tgt[0], i.y - P.tgt[1]))).toFixed(1) })"
-            warte("GBAU.state.items.filter(i => i.typ === 'wiese-frei').every(i => (GB3D.LIVE.get(i.id) || { group: { children: [] } }).group.children.every(m => m.scale.y > 0.999))", 30); steps(10)
-            k = J(KAM); hoch = J("GBAU.state.items.filter(i => i.typ === 'wiese-frei').map(i => (GB3D.LIVE.get(i.id) || { group: { children: [] } }).group.children.map(m => +m.scale.y.toFixed(3)))")
-            ck('the camera looks at the new meadow from near, it has grown in', k['m'] == 'orbit' and k['d'] < 2 and k['r'] < 40 and all(abs(v - 1) < 0.01 for L in hoch for v in L), json.dumps([k, hoch]))
+            warte("GGPFBILD.stand.wuchs[0] === 0", 40); steps(10)
+            k = J(KAM); w = J("GGPFBILD.stand.wuchs"); y = J("GBAU.state.items.filter(i => i.typ === 'wiese-frei').map(i => (GB3D.LIVE.get(i.id) || { group: { children: [] } }).group.children.map(m => [+m.scale.y.toFixed(3), +m.position.y.toFixed(3)]))")
+            ck('the camera looks at the new meadow from near, it has grown in', k['m'] == 'orbit' and k['d'] < 2 and k['r'] < 40 and w[1] >= m and all(abs(a - 1) < 0.01 and abs(b) < 0.02 for L in y for a, b in L), json.dumps([k, w, y]))
             shot('5_wiese')
             pg.click('#ggpflege [data-zurueck="wiese"]', timeout=20000); warte("!!GGPFLEGE.stand.L", 90); steps(4)
             ck('„Zurücknehmen“: as before', E('GBAU.state.items.length') == n0 and abs(J("GGPFLEGE.stand.R.h") - h0) < 0.01, json.dumps([E('GBAU.state.items.length'), J("GGPFLEGE.stand.R.h"), h0]))
@@ -166,7 +166,7 @@ with lib.browser() as b:
             warte(f"Math.abs(GGPFLEGE.stand.R.woche - {r0}) > 0.01", 20)
             q = J(PAN); r1 = J("({ w: GGPFLEGE.stand.R.woche, h: GGPFLEGE.stand.R.h, ms: GGPFLEGE.stand.ms, A: GGPFLEGE.stand.R.A.map(a => [a.name, +a.h.toFixed(1)]) })")
             ck('with a ready garden the numbers follow', q and abs(r1['w'] - r0) > 0.01 and len(r1['A']) >= 8, json.dumps([q and q['zahl'], r1], ensure_ascii=False))
-            print('note ms', r1['ms'], flush=True)
+            print('note ms', r1['ms'], 'again', J("(() => { const t = performance.now(); GGPFLEGE.rechne(); return +(performance.now() - t).toFixed(1); })()"), flush=True)
             shot('3_fertig')
             E("GG.ansicht('plan')"); steps(12); shot('4_plan')
         pg.keyboard.press('Escape'); steps(2)

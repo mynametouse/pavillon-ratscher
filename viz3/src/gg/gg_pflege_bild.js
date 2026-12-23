@@ -113,6 +113,33 @@ export const GGPFBILD = (() => {
     (m === GBKARTEN.material() ||
       m === GBSTAUDE.material() ||
       /^(gruen|pflanze)|laub|pflanz|blatt|karten/.test(m.name || ''));
+  // the plants of a thing: their meshes and how high they are. What lies on the ground (own) follows its slope, corner by corner: it is not made flatter,
+  // it goes down into the earth as a whole
+  function pflanzen(L) {
+    const M = [];
+    for (const m of L.group.children) {
+      if (!m.isMesh) continue;
+      const e = L.own && L.own.find(q => q.g === m.geometry);
+      if (!(e ? /^(gruen|wiese|heckelaub)$|pflanze$/.test(e.m) : pflanze(m.material))) continue;
+      const q = { m, mat: m.material, sy: m.scale.y, py: m.position.y, z0: 0, h: 0, grund: !!e };
+      if (e) for (let i = 1; i < e.base.length; i += 3) q.h = Math.max(q.h, e.base[i]);
+      else {
+        if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+        const b = m.geometry.boundingBox;
+        if (b) [q.z0, q.h] = [Math.max(0, b.min.y), b.max.y - Math.max(0, b.min.y)];
+      }
+      M.push(q);
+    }
+    return M;
+  }
+  // k: 1 as high as they are … 0 nothing to be seen
+  function hoch(q, k) {
+    if (q.grund) q.m.position.y = q.py - (1 - k) * Math.min(2.4, q.h);
+    else {
+      q.m.scale.y = q.sy * Math.max(0.02, k);
+      q.m.position.y = q.py + q.z0 * q.sy * (1 - k); // (it sinks onto its bed, not into the ground)
+    }
+  }
   function frisch(id) {
     const W = WELK.get(id);
     if (!W) return;
@@ -136,18 +163,7 @@ export const GGPFBILD = (() => {
     if (W && W.stufe === s) return;
     if (!s) return frisch(id);
     if (!W) {
-      const M = [];
-      for (const m of L.group.children)
-        if (m.isMesh && pflanze(m.material)) {
-          if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
-          M.push({
-            m,
-            mat: m.material,
-            sy: m.scale.y,
-            py: m.position.y,
-            z0: m.geometry.boundingBox ? m.geometry.boundingBox.min.y : 0,
-          });
-        }
+      const M = pflanzen(L);
       if (!M.length) return;
       WELK.set(id, (W = { L, stufe: 0, M }));
       if (window.GBBUENDEL) window.GBBUENDEL.zieht(id);
@@ -155,18 +171,18 @@ export const GGPFBILD = (() => {
     W.stufe = s;
     for (const e of W.M) {
       e.m.material = safe(() => stoff(e.mat, s), e.mat);
-      e.m.scale.y = e.sy * SINKT[s];
-      e.m.position.y = e.py + Math.max(0, e.z0) * e.sy * (1 - SINKT[s]); // (it sinks onto its bed, not into the ground)
+      hoch(e, SINKT[s]);
     }
   }
   // ---------------- what has just been planted grows in: two seconds, once the camera is there ----------------
-  const W2 = { L: [], t0: 0, zeile: null };
+  const W2 = { L: [], t0: 0, zeile: null, n: 0 };
   const ruhig = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   function wachse(ids, ab = 900) {
     if (W2.L.length) fertig();
     if (ruhig() || U.an || !ids || !ids.length) return 0;
     W2.t0 = performance.now() + ab;
     W2.L = ids.map(id => ({ id, M: null }));
+    W2.n = 0;
     // the blades of a new meadow: their kind of ground, unless another meadow shares it
     const KL = window.SITE_KLASSE || [],
       neu = new Set(ids.map(id => 'gbau:' + id));
@@ -181,19 +197,11 @@ export const GGPFBILD = (() => {
       if (!e.M) {
         const L = GB3D.LIVE.get(e.id);
         if (!L) continue; // (not built yet: it comes within a few frames)
-        e.M = [];
-        for (const m of L.group.children)
-          if (m.isMesh && pflanze(m.material)) {
-            if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
-            const z = m.geometry.boundingBox ? Math.max(0, m.geometry.boundingBox.min.y) : 0;
-            e.M.push({ m, sy: m.scale.y, py: m.position.y, z });
-          }
+        e.M = pflanzen(L);
+        W2.n += e.M.length;
         if (e.M.length && window.GBBUENDEL) window.GBBUENDEL.zieht(e.id);
       }
-      for (const q of e.M) {
-        q.m.scale.y = q.sy * k;
-        q.m.position.y = q.py + q.z * q.sy * (1 - k);
-      }
+      for (const q of e.M) hoch(q, k);
     }
     const Z = W2.zeile && zeile();
     if (Z && (window.SITE_KLASSE || []).some(q => W2.zeile.ids.has(q.id) && q.k === 31)) {
@@ -289,7 +297,14 @@ export const GGPFBILD = (() => {
       return U.an;
     },
     get stand() {
-      return { an: U.an, m: U.m, gras: U.gras, cm: U.cm, welk: [...WELK].map(([id, W]) => [id, W.stufe, W.M.length]) };
+      return {
+        an: U.an,
+        m: U.m,
+        gras: U.gras,
+        cm: U.cm,
+        wuchs: [W2.L.length, W2.n],
+        welk: [...WELK].map(([id, W]) => [id, W.stufe, W.M.length]),
+      };
     },
   };
 })();
