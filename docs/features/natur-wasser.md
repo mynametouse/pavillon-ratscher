@@ -85,21 +85,5 @@ Die Links stehen in `VSWRECHT`, die der Produkte bei jedem Produkt.
 - „Was darf es kosten?“ gibt es nur für Wasser. Strom und Wärme können dieselbe Stelle nutzen (`GGVS.teil`).
 - Der Brunnen selbst ist nicht im Preis, er steht schon. Dass er trockenfällt, wird nicht gerechnet.
 - Tropfrohr liegt auf dem Boden des Gartens, nicht auf der Erde eines Hochbeets.
-- `eslint` ist auf dem Rechner dieses Chats nicht installiert, `tools/check/lint.mjs` lief dort nicht.
-
-## Tests
-
-- `viz3/test/unit/natur_wasser.test.mjs` (15): Budget und Fälle, Rohre gegen Tabellenwerte, Pumpen, Filterkette, Frost, Formen geschlossen, alle Ausführungen mit Preis und Bauplan, Texte.
-- `viz3/test/natur_wasser.py` (35): alle Geräte im Bild, Materialien und Programme, Kreis im Plan, laufendes Wasser, Filtertafel, Abbau. Bilder in `out/natur_wasser/`.
-- Ansehen: `python3 tools/garten/wasser_blick.py 9230 [Name …]` → `out/wasser_blick/` (Namen mit `lauf-` zeigen laufendes Wasser).
-- `tools/garten/bilder.py`: eigenes Rezept für die Wassergeräte. Die Prüfung mit dem Kasten entfällt dort, weil das Gras weggenommen ist und der Kasten erst 40 cm über dem Boden beginnt.
-
-## Für den Lead
-
-Kleine Eingriffe in fremden Dateien, alle mit `natur-wasser` markiert: `gbau/gb_3d.js`, `gbau/gb_heft_bild.js`, `gbau/gb_heft.js` (Teile mit `vsw`), `gbau/gb_echt_rein.js` (was in der Erde liegt, wirft keinen
-Kontaktschatten), `shell/css/gg_versorgung.css` (am Ende), `src/modules.txt`, `tools/garten/bilder.py`.
-
-**An `versorgung`:** neu in `gg/gg_versorgung.js`, mit `natur-wasser` markiert: `GGVS.teil(gewerk, { html, klick, eingabe })` hängt etwas an die Zeile eines Gewerks (Knöpfe und Regler tragen
-`data-vst="<gewerk>"`), `GGVS.setze(P, name)` baut `{ dinge, linien, weg }` in einem Schritt ein. `gg/gg_versorgung_ort.js` kennt den Ort `waschhaus`.
-**An `strom` und `waerme`:** Wer auch Stufen nach Geld will, nimmt `vs_wasser_budget.js` als Vorlage und hängt sich mit `GGVS.teil` ein.
-**An `budget`:** „Dein Geld“ zählt die Geräte im Entwurf mit, hier ist nichts doppelt. Stufennamen und Stundensatz sind gleich. Ändert ihr sie, bitte auch hier (`STUFEN`, `STUNDE`).
+**Ladereihenfolge (23.12., 3 Uhr):** `vs/vs_wasser_budget.js` muss in `src/modules.txt` hinter `gbau/gb_werk.js` stehen. Im Stand `5bffbb44d` auf `feat/natur-versorgung` steht es noch davor, dort wird
+`smoke` deshalb rot. Einmal `feat/natur-wasser` zusammenführen behebt es.
