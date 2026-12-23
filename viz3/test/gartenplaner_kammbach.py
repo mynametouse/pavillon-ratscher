@@ -74,7 +74,7 @@ with lib.browser() as b:
     E = pg.evaluate
     J = lambda s: json.loads(E('JSON.stringify(' + s + ')'))
     # with the world around Ratscher (Kloster Veßra needs it: welt/welt.js on)
-    t0 = time.time(); pg.goto(f'http://localhost:{port}/index.html', timeout=300000, wait_until='domcontentloaded')
+    t0 = time.time(); pg.goto(f'http://localhost:{port}/index.html{lib.heute()}', timeout=300000, wait_until='domcontentloaded')
     while not E("!!(window.GAME && GAME.loaded && GAME.loaded())"):
         if [e for e in errs if e.startswith('PAGEERR')] or time.time() - t0 > 1200:
             ck('page loads', False, ' | '.join(errs[:3]) or 'time-out'); ck.errors(errs); ck.done()

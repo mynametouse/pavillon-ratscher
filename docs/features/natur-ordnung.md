@@ -58,6 +58,8 @@ Andere Module melden ihr Regal an wie bisher (`GG.bibliothek.regal`); eine Tabel
 
 ## Leiste und Werkzeuge: alt → neu
 
+(Seit V26 stehen in „Werkzeuge“ zehn Einträge mit ihren Teilen: [v26-praxis.md](v26-praxis.md).)
+
 | Alt | Neu |
 |---|---|
 | Entwürfe A B C + | nur belegte Entwürfe und + |

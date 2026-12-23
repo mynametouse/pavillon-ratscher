@@ -42,6 +42,16 @@ def boot(pg, port, query='', freeze=True, figures=False):
     if freeze: pg.evaluate("window.FREEZE = true")
     print('loaded', round(time.time() - t0), 's', flush=True)
 
+def heute(query=''):
+    """The garden as it is today – the old garage on its slab, no pavilion –, where a visitor starts, too: this is where the garden tests begin (v26-haerte).
+    On the test server the page itself would show the finished pavilion (boot/boot.js), and some sixty tests looked at a garden nobody plans in.
+    A test that needs another construction phase says so in its query (bauphase=fertig) or sets it itself (GAME.setPhase)."""
+    return query if 'bauphase=' in query else query + ('&' if '?' in query else '?') + 'bauphase=0'
+
+def garten(pg, port, query='', **kw):
+    """The start of every garden test: boot() in the garden of today."""
+    return boot(pg, port, heute(query), **kw)
+
 def shot(pg, d, name, q=0.88):
     data = pg.evaluate(f"(() => {{ GAME.shot(); return document.querySelector('#stage canvas').toDataURL('image/jpeg', {q}); }})()")
     open(os.path.join(d, name + '.jpg'), 'wb').write(base64.b64decode(data.split(',')[1])); print('shot', name, flush=True)

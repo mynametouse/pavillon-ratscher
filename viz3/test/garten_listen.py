@@ -64,7 +64,7 @@ with lib.browser() as b:
         w: p.offsetWidth, top: p.getBoundingClientRect().top }; })()"""
 
     try:
-        lib.boot(pg, port, '?modus=garten&gg=1')
+        lib.garten(pg, port, '?modus=garten&gg=1')
         E("localStorage.removeItem('pav-gbau-v1')")
         settle(10)
         st = J("""({ pan: !!document.getElementById('ggproj'), api: !!window.GGPROJEKTE && !!window.GBPROJ, gg: !!(window.GG && GG.on),
@@ -167,16 +167,18 @@ with lib.browser() as b:
         pg.keyboard.press('Escape')
         raf()
         ck('Esc closes the window first, the chosen thing stays chosen', not vis('ggproj') and E(f"!!GG.sel && GG.sel.id === {a}"), json.dumps(J("GG.sel")))
-        # ---- the frame's „Plan & Listen“ and this window take turns ----
+        # ---- v26-praxis: „Bauen: Projekte“ stands at the left like every tool, „Plan & Listen“ at the right: beside each other, neither on the other ----
         lib.werkzeug(pg, 'projekte'); raf()
         o1 = [vis('ggproj'), vis('ggpop')]
         click('#ggtop [data-gg=listen]')
-        raf(3)
+        raf(3); settle()
         o2 = [vis('ggproj'), vis('ggpop')]
-        lib.werkzeug(pg, 'projekte'); raf()
-        raf(3)
+        frei = J("(q => q('ggpop').left - q('ggproj').right)(i => document.getElementById(i).getBoundingClientRect())")
+        click('#ggproj [data-proj=zu]'); raf()
         o3 = [vis('ggproj'), vis('ggpop')]
-        ck('„Plan & Listen“ and „Projekte“ take turns under the bar', o1 == [True, False] and o2 == [False, True] and o3 == [True, False], json.dumps([o1, o2, o3]))
+        lib.werkzeug(pg, 'projekte'); raf(3)
+        o4 = [vis('ggproj'), vis('ggpop')]
+        ck('„Plan & Listen“ and „Projekte“ stand beside each other, each closes by itself', o1 == [True, False] and o2 == [True, True] and frei >= 0 and o3 == [False, True] and o4 == [True, False], json.dumps([o1, o2, frei, o3, o4]))
         # ---- „Als Text“ ----
         txt = ''
         try:

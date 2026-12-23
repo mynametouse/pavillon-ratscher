@@ -49,7 +49,7 @@ with lib.browser() as b:
       return { w: im.naturalWidth, h: im.naturalHeight, sd: Math.sqrt(Math.max(0, s2 / n - (s / n) ** 2)), kb: Math.round(u.length / 1024) }; }"""
 
     try:
-        lib.boot(pg, port, '?modus=garten&gg=1')
+        lib.garten(pg, port, '?modus=garten&gg=1')
         E("localStorage.removeItem('pav-gbau-v1')")
         settle(10)
         ck('the module is there, nothing made before it is used', E("!!window.GGGARTENPLAN && GGGARTENPLAN.S.n === 0"))

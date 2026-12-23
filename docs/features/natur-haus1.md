@@ -150,8 +150,8 @@ Gemessen im Feature-Lauf (Stufe „mittel“, Blick aus Augenhöhe, `H1.kosten()
 - In `feat/v23b` steckt dieser Zweig bis 270bb2b. Danach kamen: Stühle zum Tisch und Kissen darauf, Hauswurz, die vier gemalten Bilder (`stil.js`), Scheiben und Gewächshaus am Abend
   weniger weiß, das Auge im Bungalow und im Waschhaus wie in den anderen Häusern, V23a (29b7aa98) hineingemischt. `render/modes.js` aus `feat/v23b` behalten.
 - Einziger Konflikt dort ist `test/unit/fixtures/garten_bauten.json`: nach dem Zusammenführen neu aufzeichnen (Bungalow, Gewächshaus, Waschhaus).
-- Am Vordach des Bungalows, im Gewächshaus und im Waschhaus hängen von hier Lichterkette und Laternen (Schalter am Ort). Der Schalter „Alle Lichter an“ aus `natur-aussen` kennt sie noch
-  nicht: `GARTEN.set('lichterkette' | 'sturmlaterne' | 'gewaechshaus' | 'waschlaterne' | 'bungalow', true, true)`.
+- Am Vordach des Bungalows, im Gewächshaus und im Waschhaus hängen von hier Lichterkette und Laternen (Schalter am Ort). Seit V26 gehen sie in der Dämmerung mit an und hören auf „Alle Lichter an“
+  (`render/stimmung_lampen.js`, `LAMPEN`).
 
 ## Tests
 

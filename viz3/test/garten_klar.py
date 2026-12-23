@@ -138,7 +138,7 @@ with lib.browser() as b:
         return o
 
     try:
-        lib.boot(pg, port, '?gg')
+        lib.garten(pg, port, '?gg')
         start()
         pg.wait_for_function("GPLAN.ready", timeout=120000)
         settle(4)
@@ -170,7 +170,7 @@ with lib.browser() as b:
                 for name, js in (('haus', f"GG.waehle('bau', {S['haus']})"), ('anbau', f"GG.waehle('bau', {S['anbau']})"), ('zaun', f"GG.waehle('bau', {S['zaun']})"),
                                  ('teich', f"GG.waehle('bau', {S['teich']})"), ('bank', f"GG.waehle('bau', {S['bank']})"), ('pflanze', f"GG.waehle('pflanze', {S['pflanze']})"),
                                  ('gebaeude_heute', "GG.waehle('bestand', 'bungalow')"), ('kleines_heute', "GG.waehle('heute', 'bank')"), ('baum_heute', f"GG.waehle('baum', {S['baum']})"),
-                                 ('pavillon', "GG.waehle('pavillon', 'pavillon')")):
+                                 ('pavillon', "GAME.setPhase(GAME.PHASES.length - 1); GG.waehle('pavillon', 'pavillon')")):
                     if W != 1280 and name not in ('haus', 'pavillon', 'gebaeude_heute', 'pflanze'): continue
                     E(js); settle(5); time.sleep(0.5); settle(3)
                     sec = J("[...document.querySelectorAll('#ggeig section[data-teil]')].map(s => [s.dataset.teil, Math.round(s.getBoundingClientRect().height)])")
@@ -183,6 +183,7 @@ with lib.browser() as b:
                         ZAEHL['eig_' + g][name]['offen'] = J("(e => [e.clientHeight, e.scrollHeight, e.querySelectorAll('button, input, select, summary').length])(document.getElementById('ggeig'))")
                         bild(f'{g}_03_eig_{name}_offen')
                         E("document.querySelectorAll('#ggeig details').forEach(d => { d.open = false; })"); settle(2)
+                E("GG.waehle(null); GAME.setPhase(0)"); settle(3)
                 if W != 1280: continue
                 # ---- every view with a house chosen, and with something armed
                 for v in ('plan', 'vogel', 'fuss'):
@@ -201,7 +202,7 @@ with lib.browser() as b:
                 druck('#ggtop [data-gg=werkzeuge]'); bild(f'{g}_05_fenster_werkzeuge'); druck('#ggtop [data-gg=werkzeuge]')
                 druck('#ggtop [data-knopf=jahreszeit]'); bild(f'{g}_05_leiste_jahreszeit'); zu()
                 ansicht('plan')
-                for k in J("GG.funktionen().filter(f => GGORD.WERKZEUG[f.id]).map(f => f.id)"):
+                for k in J("GG.funktionen().filter(f => GGORD.WERKZEUG[f.id] || GGORD.REITER[f.id]).map(f => f.id)"):
                     E(f"GG.tue('{k}')"); settle(3)
                     bild(f'{g}_06_werkzeug_{k}')
                     E(f"GG.werkzeugAn('{k}') && GG.tue('{k}')"); settle(2)
@@ -278,12 +279,13 @@ with lib.browser() as b:
             ck('bar, library and lever: every button in sight, all eight shelves, and the „?“', all(v == 0 for v in r2.values()), json.dumps({k: v for k, v in r2.items() if v != 0}))
             # natur-ordnung: the buttons and tools that stood in the bar and in a row under the picture (Projekte, Jahre, Vorher | Nachher, Messen, Sonnenkarte, Platz-Finder,
             # Luftbild …) are one click away in the window „Werkzeuge“, each with a sign, its name and one sentence – none is lost, whoever hands one in
+            # (v26-praxis: ten tools; the parts of one stand under its sign as small buttons, their sentence where one points at them)
             druck('#ggtop [data-gg=werkzeuge]')
             wz = J("""(() => { const p = document.getElementById('ggpop'), r = p.getBoundingClientRect(); return { da: !p.hidden && p.dataset.k === 'werkzeuge', rollt: p.scrollHeight > p.clientHeight + 2, unter: r.top >= 60 && r.right <= innerWidth && r.bottom <= innerHeight,
-              was: [...p.querySelectorAll('[data-w], [data-knopf]')].filter(b => KL.sicht(b)).map(b => [b.dataset.w || b.dataset.knopf, b.querySelector('b').textContent, b.querySelector('small').textContent, !!b.querySelector('svg path, svg rect, svg circle')]) }; })()""")
+              was: [...p.querySelectorAll('[data-w], [data-knopf]')].filter(b => KL.sicht(b)).map(b => { const g = b.closest('.gg-wzg') || b, q = s => (b.querySelector(s) || { textContent: '' }).textContent; return [b.dataset.w || b.dataset.knopf, q('b') || b.textContent, q('small') || b.title, !!g.querySelector('svg path, svg rect, svg circle')]; }) }; })()""")
             bild('k02b_werkzeuge')
             ids = [w[0] for w in wz['was']]
-            alle = J("GG.funktionen().filter(f => GGORD.WERKZEUG[f.id]).map(f => f.id)")
+            alle = J("GG.funktionen().filter(f => GGORD.WERKZEUG[f.id] || GGORD.REITER[f.id]).map(f => f.id)")
             ck('„Werkzeuge“ opens under its button without scrolling: every tool and window of the modules, each with a sign, a name and a sentence',
                wz['da'] and not wz['rollt'] and wz['unter'] and all(k in ids for k in ('messen', 'sonne', 'zonen', 'luftbild', 'vorher', 'jahre', 'projekte')) and all(k in ids for k in alle) and all(w[1] and w[2] and w[3] for w in wz['was']),
                json.dumps(wz, ensure_ascii=False))
@@ -305,9 +307,10 @@ with lib.browser() as b:
             E("GG.waehle('bestand', 'bungalow')"); settle(5)
             bs = {q: E(REACH + f"({json.dumps('#ggeig ' + q)})") for q in ('[data-best=stil]', '[data-gbest=zieh]', '[data-gbest=weg]', '[data-gbest=ers]', '[data-umbau=farbe]', '[data-umbau=dach]', '[data-eig=zu]')}
             ck('a building of today: „Einrichten“, move, take down, replace, repaint, re-roof in sight', all(v == 0 for v in bs.values()), json.dumps(bs))
-            E("GG.waehle('pavillon', 'pavillon')"); settle(5)
+            E("GAME.setPhase(GAME.PHASES.length - 1); GG.waehle('pavillon', 'pavillon')"); settle(5)
             pv = {q: E(REACH + f"({json.dumps('#ggeig ' + q)})") for q in ('[data-pav=ph]', '[data-pav=var]', '[data-pav=go]')}
             ck('the pavilion: phases and variant as before', all(v == 0 for v in pv.values()), json.dumps(pv))
+            E("GG.waehle(null); GAME.setPhase(0)"); settle(5)
 
             # ---- D: fold-outs remember – from thing to thing and for the next visit
             E(f"GG.waehle('bau', {S['haus']})"); settle(5)

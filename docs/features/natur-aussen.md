@@ -8,7 +8,7 @@ Das Erleben (liegen, lesen, Musik) macht `verweilen`, fertige Ecken macht `szene
 ## Was neu ist
 
 - **Der Abend leuchtet.** Lampen, Kerzen und Feuer beleuchten Gras, Wege, Wände, Möbel und Gesichter um sich herum warm; Flammen flackern leicht und jede
-  anders. In der Dämmerung geht draußen alles von selbst an. In „Jahreszeit und Licht“ steht der Schalter **„Alle Lichter an“** (aus: alles dunkel).
+  anders. In der Dämmerung geht draußen alles von selbst an. In „Jahreszeit und Licht“ steht der Schalter **„Alle Lichter an“** (aus: alles dunkel; seit V26 auch am Bach und in den Häusern, `time/abend.js`).
 - **Lichterketten von Punkt zu Punkt**, gezeichnet wie ein Weg (Regal „Einrichtung“ → „Licht“): an einem Baum mit einem Seil um den Stamm, wie er wirklich
   dasteht, an einem Haus am Haken unter der Traufe (Blechgarage von heute, Bungalow, Holzhaus, Carport, geplante Bauten), sonst an eigenen Pfosten; wo sich zwei
   Ketten treffen, hängen beide an einem Pfosten. Dazwischen hängen sie durch und schwingen im Wind. Sieben Arten: Birnen, feine Lichtpunkte, Lampions, Laternen

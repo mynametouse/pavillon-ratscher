@@ -13,8 +13,6 @@ body[data-ggpflege="1"] #ggbib,body[data-ggpflege="1"] .gg-griff-schnell{display
 #ggpflege button:focus-visible,#ggpflege summary:focus-visible,#ggpflege [role=button]:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
 #ggpflege p,#ggpflege ul,#ggpflege h5{margin:0;padding:0}
 #ggpflege ul{list-style:none}
-.gg-pf-t{flex:none;display:flex;align-items:center;gap:8px;padding:12px 12px 10px 14px;border-bottom:1px solid var(--line);color:var(--pf)}
-.gg-pf-t b{flex:1;font:700 18px/1.1 var(--f-display);color:var(--ink)}
 .gg-pf-b{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 16px 16px;display:flex;flex-direction:column;gap:14px;scrollbar-width:thin}
 .gg-pf-b>*{flex:none}
 #ggpflege.gg-fenster>.gg-pf-b.gg-inhalt{padding:14px 16px 16px}
@@ -63,8 +61,6 @@ body[data-ggpflege="1"] #ggbib,body[data-ggpflege="1"] .gg-griff-schnell{display
 @media (prefers-reduced-motion:reduce){.gg-pf-m i,.gg-pf-k u{transition:none}}
 /* its pages */
 .gg-pf-n{flex:none;display:flex;gap:2px;padding:6px 10px 0;border-bottom:1px solid var(--line)}
-#ggpflege.gg-fenster>.gg-pf-t.gg-pf-t{border-bottom:0;padding:12px 12px 2px 16px}
-#ggpflege.gg-fenster>.gg-pf-t.gg-pf-t>b{font-size:18px;line-height:1.1}
 #ggpflege .gg-pf-n button{flex:0 1 auto;padding:7px 9px 8px;border:0;border-bottom:2.5px solid transparent;background:none;color:var(--muted);font-size:13px;cursor:pointer}
 #ggpflege .gg-pf-n button:hover{color:var(--ink)}
 #ggpflege .gg-pf-n button[aria-selected="true"]{color:var(--ink);font-weight:600;border-color:var(--pf)}

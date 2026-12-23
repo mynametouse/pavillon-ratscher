@@ -62,7 +62,8 @@ with lib.browser() as b:
         return ok
 
     try:
-        lib.boot(pg, port, '?modus=garten&gg=1&bauphase=0&neu=1')
+        # (the welcome only where it is what is asked for: it waits for the end of the arrival and would come in the middle of another part)
+        lib.boot(pg, port, '?modus=garten&gg=1&bauphase=0' + ('&neu=1' if not only or 'neu' in only else ''))
         E(E0)
         E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-gg-regal-v1')")
         settle(8)
@@ -178,7 +179,7 @@ with lib.browser() as b:
             pg.fill('#ggbib input', 'laterne'); raf(3); time.sleep(0.8); bild('06_suche')
             ck('everyday words find what is meant: Hütte, baeume, gemütlich abend', 'Gartenlaube' in R['Hütte']['karten'] and len(R['baeume']['karten']) >= 5 and len(R['gemütlich abend']['karten']) >= 3)
             ck('a slip of the finger is understood and said', 'Gewächshaus' in R['Gewachshuas']['karten'] and 'Gemeint' in R['Gewachshuas']['satz'], json.dumps(R['Gewachshuas'], ensure_ascii=False)[:300])
-            ck('tools and windows are found too: „sonne“ the sun map, „drucken“ the lists', 'Sonnenkarte' in R['sonne']['tun'] and 'Plan & Listen' in R['drucken']['tun'], json.dumps([R['sonne']['tun'], R['drucken']['tun']], ensure_ascii=False))
+            ck('tools and windows are found too: „sonne“ the sun map, „drucken“ the lists', 'Sonne und Platz: Sonne' in R['sonne']['tun'] and 'Plan & Listen' in R['drucken']['tun'], json.dumps([R['sonne']['tun'], R['drucken']['tun']], ensure_ascii=False))
             pg.fill('#ggbib input', ''); raf()
 
         if teil('werkzeuge'):

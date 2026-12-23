@@ -57,7 +57,7 @@ with lib.browser() as b:
 
     try:
         # ---- the workplace comes with the mode ----
-        lib.boot(pg, port, '?modus=garten&gg=1')
+        lib.garten(pg, port, '?modus=garten&gg=1')
         E("(() => { window.__ev = []; for (const k of ['gg:modus', 'gg:auswahl', 'gg:arm', 'gg:ansicht']) KERN.on(k, d => __ev.push(k + ' ' + JSON.stringify(d))); })()")
         settle(10)
         ck('the workplace is on with the mode', E("GG.on && document.body.dataset.gg === '1'"))
@@ -238,6 +238,8 @@ with lib.browser() as b:
         b2 = J("[BUILD.bungalow.dx, BUILD.bungalow.dy]")
         ck('V20u: dragging on the chosen building moves it in the draft (one step of „Rückgängig“ brings it back)',
            ae and (abs(b1[0] - b0[0]) > 0.3 or abs(b1[1] - b0[1]) > 0.3) and b2 == b0 and J("GBBEST.aend('bungalow')") is None, str([b0, b1, ae, b2]))
+        # (the pavilion is an idea for the garden of today: put up for this part, V26)
+        E("GAME.setPhase(GAME.PHASES.length - 1)"); settle()
         pg.click('#ggbib [data-regal=bestand]'); raf()
         nb = E("document.querySelectorAll('#ggbib .gg-card').length")
         # (natur-ordnung: the buildings are the first tile of „Heute“)
@@ -252,6 +254,7 @@ with lib.browser() as b:
         page_shot('07_pavillon_heute')
         E(f"document.querySelector('#ggeig [data-pav=go][data-i=\"{ph0}\"]').click()"); settle()
         pg.click('#ggeig [data-eig=zu]'); raf()
+        E("GAME.setPhase(0)"); settle()
         ck('× lets go of the selection, the properties close', E("!GG.sel") and not vis('ggeig'))
 
         # ---- drafts: a name, a copy, emptied and brought back ----
