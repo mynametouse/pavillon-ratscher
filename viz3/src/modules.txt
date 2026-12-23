@@ -227,6 +227,7 @@ gplan/gplan_model.js        # feat/gartenplaner growth, seasons, the saved plan,
 gplan/gplan_sun.js          # feat/gartenplaner the sun over the garden, shadows of crowns and buildings, shade over a day – pure (GPSUN)
 gplan/gplan_rules.js        # feat/gartenplaner the adviser: warnings with reasons (boundary, buildings, brook, frost, pollinator …), tips – pure (GPRULES)
 gplan/gp_bluete_daten.js    # natur-ernte what blooms how: form, middle, scent, bees; the beds' kinds, the trees of today – data (GPBLDATEN)
+gplan/gp_bluete_form.js    # natur-sinn a blossom of a planned tree or shrub as a small bunch of flowers – pure (GPBLFORM)
 gplan/gp_bluete.js          # natur-ernte the bloom calendar: rows, gaps, what fills them, a good place, the drawn blossoms – pure (GPBLUETE)
 gplan/gp_ernte_form.js     # natur-ernte fruit, vegetables, bunches of herbs, basket, jars, pots, plates as small models – pure (GPEFORM)
 gplan/gp_ernte_daten.js    # natur-ernte what is harvested how, dried how long, cooked into what – data (GPEDAT)

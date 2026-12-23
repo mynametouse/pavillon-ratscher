@@ -196,6 +196,15 @@ with lib.browser() as b:
             foto(f'garten_{name}_weg')
             E("GAME.orbit(250, 13, 17, [-4, 4, 1.0]); 0")
             foto(f'garten_{name}_platz')
+            if name == 'waldrandgarten':
+                # the blossoms from near: elder, guelder rose, dog rose
+                for id_ in ('holunder', 'gemeiner-schneeball', 'hundsrose'):
+                    q = J(f"(() => {{ const p = GPLAN.state.items.find(q => q.id === '{id_}'); return p ? [p.x, p.y] : null; }})()")
+                    if q:
+                        E(f"(() => {{ const g = KERN.ground({q[0]}, {q[1]}) || 0; GAME.orbit(250, 6, 3.4, [{q[0]}, {q[1]}, g + 1.7]); }})(); 0")
+                        foto('bluete_' + id_)
+                d = J("({ d: GPLAN.G3.stats.dots, t: GPLAN.G3.stats.trees + GPLAN.G3.stats.bushes })")
+                ck('blossoms on the planned shrubs', d['d'] > 20, d)
             for art in ('abend', 'winter'):
                 E(f"GGSZENEN.anblick('{art}'); 0")
                 # (the snow on the ways and the bare trees of the plan come a few seconds later)
