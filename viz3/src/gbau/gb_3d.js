@@ -10,6 +10,8 @@ import { KERN } from '../core/kern.js';
 import { ANISO, dimIndoor, grime, markDirty, patchSV, pbrMat, plain } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
 import { warmUp } from '../render/render.js';
+import { GBB3D } from './gb_budget_3d.js'; // natur-budget
+import { GBBFEIN } from './gb_budget_fein.js'; // natur-budget
 import { boardLeaf, COL, DOORS, glassLeaf, hingeDoor, rectCorners, siteUV, WALK } from '../core/geo.js';
 import { boardMat, MATS as SM } from '../garden/site_base.js';
 import { FENCE_MAT } from '../garden/fences.js';
@@ -18,8 +20,6 @@ import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
 import { GBKARTEN } from './gb_karten.js';
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: the triangles of a stone
-import { GBB3D } from './gb_budget_3d.js'; // natur-budget
-import { GBBFEIN } from './gb_budget_fein.js'; // natur-budget
 import { LAUBJAHR } from '../garden/laub_jahr.js'; // … its lawns follow the year as the garden's ground does
 import { LAUBREIN } from '../garden/laub_jahr_rein.js';
 export const GB3D = (() => {
@@ -484,9 +484,9 @@ export const GB3D = (() => {
     // garten-stile: an aged thing (o.alter 'grau' | 'moos'): the same material's tinted twin, made once (alt below)
     if (o && (o.alter === 'grau' || o.alter === 'moos'))
       return alt(key, mat(key, Object.assign({}, o, { alter: 'neu' })), o);
-    const F = GBKAT.FARBEN.find(f => f.id === o.farbe) || GBKAT.FARBEN[0];
-    const nb = GBB3D.mat(key, o, F, MC); // natur-budget: the cladding by its wood, shutters, copper
+    const nb = GBB3D.mat(key, o, GBKAT.FARBEN.find(f => f.id === o.farbe) || GBKAT.FARBEN[0], MC); // natur-budget: cladding by its wood, copper …
     if (nb) return nb;
+    const F = GBKAT.FARBEN.find(f => f.id === o.farbe) || GBKAT.FARBEN[0];
     const k = key === 'fassV' || key === 'fassH' || key === 'trim' ? key + ':' + F.id : key;
     if (MC[k]) return MC[k];
     let m;

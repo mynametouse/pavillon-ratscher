@@ -3974,12 +3974,16 @@ export const GBWERK = (() => {
       X = film(),
       T = W.leute(3);
     serie(X, L, T, { art: 'setzen', n: [0, 1] });
+    // natur-budget
+    if (g) {
+      const worte = Object.assign({ sicher: '', material: [] }, g.worte);
+      W.schritt(g.id, ph, worte, { setzt: L, film: X, minuten: 30 + L.length * 5 });
+      return;
+    }
     W.schritt(
-      g ? g.id : 'weiteres-' + ph, // natur-budget
+      'weiteres-' + ph,
       ph,
-      g
-        ? Object.assign({ sicher: '', material: [] }, g.worte)
-        : TX.weiteres({ phase: W.phase(ph) || 'Weiteres', namen: [...new Set(P.map(nm))].slice(0, 6) }),
+      TX.weiteres({ phase: W.phase(ph) || 'Weiteres', namen: [...new Set(P.map(nm))].slice(0, 6) }),
       { setzt: L, film: X, minuten: 30 + L.length * 5 }
     );
   }
