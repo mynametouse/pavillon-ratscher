@@ -34,6 +34,7 @@ export const GGFENSTER = (() => {
     klein: false, // the properties are folded because of a window
     oben: 0,
     seiten: '', // the windows at the sides
+    nb: '', // … how far they, the library and the properties reach into the picture
   };
   const $ = id => document.getElementById(id);
   const safe = (f, d) => {
@@ -236,6 +237,15 @@ export const GGFENSTER = (() => {
     merkeAn('ggschmal', H.width - l - r < 470);
     // (half of the lever, the legend of the place finder and a gap at each side of the middle)
     merkeAn('ggleg', H.width - l - r < 648);
+    // (what stands at the top – the sun's map, the aerial photo, the years – stands between the panels at the sides, not on them)
+    const nb = neben()
+      .map(v => Math.max(12, Math.round(v)) + 'px')
+      .join(' ');
+    if (nb !== S.nb) {
+      S.nb = nb;
+      host.style.setProperty('--gg-lw', nb.split(' ')[0]);
+      host.style.setProperty('--gg-rw', nb.split(' ')[1]);
+    }
     l = Math.round(l);
     r = Math.round(r);
     if (l !== S.l || r !== S.r) {
