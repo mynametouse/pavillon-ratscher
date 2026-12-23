@@ -149,6 +149,7 @@ export const GPEDAT = {
   // the colours of jam by its fruit: what is in the jar, and in the pot
   /* the cloth on the lid follows the fruit */
   MUS: {
+    apfel: ['#d3a94a', '#b88a35', 'Apfel'], birne: ['#cdb878', '#a99450', 'Birnen'],
     erdbeere: ['#b3231f', '#7f1414', 'Erdbeer'], himbeere: ['#a8203a', '#741228', 'Himbeer'], brombeere: ['#3a1430', '#250c20', 'Brombeer'], johannisbeere: ['#b01a22', '#7d1018', 'Johannisbeer'], 'johannisbeere-schwarz': ['#33122c', '#200a1c', 'Cassis'],
     stachelbeere: ['#a9a045', '#7d7a2e', 'Stachelbeer'], heidelbeere: ['#2e1a3f', '#1c0f2a', 'Heidelbeer'], aronia: ['#2a0f22', '#190812', 'Aronia'], kirsche: ['#5e0f1c', '#3a0810', 'Kirsch'], sauerkirsche: ['#8a1420', '#5c0c14', 'Sauerkirsch'], zwetsche: ['#5a2234', '#3a1422', 'Zwetschen'],
     mirabelle: ['#d99c26', '#b3761a', 'Mirabellen'], reneklode: ['#a9a03c', '#7f7a2a', 'Renekloden'], aprikose: ['#d9822a', '#b55f18', 'Aprikosen'], pfirsich: ['#d98a45', '#b5622c', 'Pfirsich'], rhabarber: ['#c0605a', '#96423e', 'Rhabarber'], quitte: ['#c9702e', '#a04f1c', 'Quitten'],

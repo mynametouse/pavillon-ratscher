@@ -559,6 +559,16 @@ export const GGJAHRE = (() => {
         L.group.add(D.pfl);
         D.pfl.updateMatrixWorld(true);
       }
+      // natur-ernte: a kitchen garden in winter has nothing above the ground – a mesh of our own, as for the cards
+      if (!D.gruen && window.GBGRUEN3D && L.B.parts.some(p => p.t === 'gruen')) {
+        D.gruen = new THREE.Mesh(new THREE.BufferGeometry(), GBGRUEN3D.material());
+        D.gruen.castShadow = D.gruen.receiveShadow = true;
+        D.gruen.visible = false;
+        D.gruen.userData.gbau = L.it.id;
+        D.geigen = true;
+        L.group.add(D.gruen);
+        D.gruen.updateMatrixWorld(true);
+      }
       D.gteile = D.gruen ? L.B.parts.filter(p => p.t === 'gruen') : [];
       if (!D.pfl && !D.gruen && !((D.laub || D.linie.length) && f)) continue;
       D.ggeo0 = D.gruen && D.gruen.geometry;
@@ -599,6 +609,7 @@ export const GGJAHRE = (() => {
         D.pfl.geometry = D.geo0;
         D.pfl.visible = true;
       }
+      if (D.geigen) D.gruen.removeFromParent(); // natur-ernte
       if (D.gruen) {
         D.gruen.geometry = D.ggeo0;
         D.gruen.visible = true;

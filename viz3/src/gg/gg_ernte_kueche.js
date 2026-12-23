@@ -1007,7 +1007,8 @@ export const GGERNTEKUECHE = (() => {
       zwei.forEach(([x, z, r, d], i) => {
         const teller = { ding: 'teller', o: { k: i }, M: an(x, z, d) };
         if (g.art === 'tee') {
-          if (i || !T.hand) L.push({ ding: 'becher', o: { k: i, c: g.tee, leer: r <= 0.05 }, M: an(x - (d ? -0.1 : 0.1), z, d + 0.5) });
+          if (i || !T.hand)
+            L.push({ ding: 'becher', o: { k: i, c: g.tee, leer: r <= 0.05 }, M: an(x - (d ? -0.1 : 0.1), z, d + 0.5) });
           return;
         }
         if (g.art === 'topf') {

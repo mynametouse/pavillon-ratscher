@@ -344,16 +344,37 @@ export const GPERNTE = (() => {
     return out;
   }
   // ---------------- the basket ----------------
+  const UNTEN = [
+      'kartoffel',
+      'kuerbis',
+      'kohl',
+      'zwiebel',
+      'moehre',
+      'quitte',
+      'apfel',
+      'birne',
+      'lauch',
+      'rhabarber',
+      'walnuss',
+      'haselnuss',
+      'knoblauch',
+      'zucchini',
+    ],
+    OBEN = ['mangold', 'gruenkohl', 'salat', 'sonnenblume'];
+  const rang = s => {
+    const i = UNTEN.indexOf(s);
+    return i >= 0 ? i : S[s].bund ? 60 : OBEN.includes(s) ? 50 + OBEN.indexOf(s) : 30;
+  };
   const korb = {
     dazu(K, s, kg, tag) {
       if (!own(S, s) || !(kg > 0)) return K;
       const e = K.find(q => q.s === s),
-        n = max(1, round((kg * 1000) / S[s].g));
+        n = v => max(1, round((v * 1000) / S[s].g));
       if (e) {
         e.kg = round((e.kg + kg) * 1000) / 1000;
-        e.n += n;
+        e.n = n(e.kg);
         e.tag = tag;
-      } else K.push({ s, kg: round(kg * 1000) / 1000, n, tag });
+      } else K.push({ s, kg: round(kg * 1000) / 1000, n: n(kg), tag });
       return K;
     },
     weg(K, s, kg) {
@@ -378,12 +399,15 @@ export const GPERNTE = (() => {
         },
         // how many of each: as many as there are, but no kind more than its share of the room
         je = K.map(q => min(q.n, max(1, round((voll / K.length) * clamp(0.00012 / gr(q), 0.12, 1.6))))),
-        ord = K.map((q, i) => i).sort(
-          (a, b) => gr(K[b]) * (S[K[b].s].bund ? 0.2 : 1) - gr(K[a]) * (S[K[a].s].bund ? 0.2 : 1)
-        );
+        // as one fills a basket: hard and heavy below, soft fruit on it, salad and herbs on top
+        ord = K.map((q, i) => i).sort((a, b) => rang(K[a].s) - rang(K[b].s) || gr(K[b]) - gr(K[a]));
       for (const i of ord)
         for (let n = 0; n < je[i] && L.length < voll + 12; n++)
-          L.push({ s: K[i].s, ding: S[K[i].s].ding, k: (i * 31 + n * 7) % 97 });
+          L.push({
+            s: K[i].s,
+            ding: S[K[i].s].ding === 'moehre' ? 'moehre-kurz' : S[K[i].s].ding,
+            k: (i * 31 + n * 7) % 97,
+          });
       return L;
     },
     text: K => K.map(q => menge(q.s, q.kg)).join(', '),
@@ -495,8 +519,7 @@ export const GPERNTE = (() => {
               : m[2] + (/n$|r$|h$/.test(m[2]) ? 'marmelade' : '-Marmelade');
         o.glaeser = max(1, floor(r.glas * (g / r.eins.kg) + 1e-6));
         o.stoff = GPBLUETE.misch(m[0], '#ffffff', 0.12);
-      } else o.name = S[q.haupt].n + '-Kompott';
-      if (r.id === 'kompott' && q.haupt === 'rhabarber') o.name = 'Rhabarberkompott';
+      } else o.name = m[2] + 'kompott';
       o.schritte = r.schritte.map(t => t.replace('Obst', S[q.haupt].n));
     } else if (r.art === 'glas') {
       const haupt = Object.keys(r.braucht)[0];

@@ -894,7 +894,7 @@ export const GPEFORM = (() => {
       }
     );
   }
-  def('moehre', [0.014, 0.17, 85, true, 0.24], (G, M, R) => {
+  const moehre = kurz => (G, M, R) => {
     const s = 0.82 + 0.34 * R(),
       Q = mal(M, gross(1, s, 1));
     ruebe(G, Q, R, {
@@ -914,15 +914,18 @@ export const GPEFORM = (() => {
         [0, 0.166],
       ],
     });
-    for (let i = 0; i < 6; i++)
+    for (let i = 0; i < (kurz ? 4 : 6); i++)
       fieder(
         G,
         mal(M, reihe(an(cos(i) * 0.003, 0.164 * s, sin(i) * 0.003), um.y(i * 1.1 + R()), um.x(0.16 + 0.24 * R()))),
         R,
-        0.085 + 0.05 * R(),
-        { paare: 3, von: 0.4, breit: 0.42, stielc: '#7f9d4a' }
+        kurz ? 0.018 + 0.012 * R() : 0.085 + 0.05 * R(),
+        { paare: kurz ? 1 : 3, von: 0.4, breit: 0.42, stielc: '#7f9d4a' }
       );
-  });
+  };
+  def('moehre', [0.014, 0.17, 85, true, 0.24], moehre(false));
+  // … as it lies in the basket: its green twisted off, a tuft left
+  def('moehre-kurz', [0.0145, 0.17, 85, true, 0.185], moehre(true));
   def('kartoffel', [0.026, 0.044, 90], (G, M, R) => {
     const k = R() * 20,
       s = 0.82 + 0.36 * R();
@@ -2958,7 +2961,9 @@ export const GPEFORM = (() => {
         w = lang ? (R() - 0.5) * 1.1 + (R() < 0.5 ? PI : 0) + PI / 2 : R() * TAU,
         rx = lang ? max(m.r, (m.l / 2) * abs(sin(w)) * 0.72) : m.r,
         rz = lang ? max(m.r, (m.l / 2) * abs(cos(w)) * 0.72) : m.r,
-        rr = min(min(form.a, form.b) * 0.86, lang ? m.l * 0.36 : m.r);
+        // very long things lie across the rim, their ends beyond it
+        ueber = !form.eckig && lang && m.l > form.a * 1.62,
+        rr = min(min(form.a, form.b) * 0.86, lang ? m.l * (ueber ? 0.3 : 0.5) : m.r);
       let best = null;
       for (let q = 0; q < 26; q++) {
         const a = R() * TAU,
@@ -2967,6 +2972,7 @@ export const GPEFORM = (() => {
           z = sin(a) * s * max(0, form.b - rr);
         if (!drin(x, z, rr * 0.9)) continue;
         let h = 0,
+          su = 0,
           n = 0;
         for (let i = 0; i < N; i++)
           for (let j = 0; j < N; j++) {
@@ -2974,16 +2980,26 @@ export const GPEFORM = (() => {
               dz = (zz(j) - z) / rz;
             if (dx * dx + dz * dz <= 1) {
               h = max(h, H[i * N + j]);
+              su += H[i * N + j];
               n++;
             }
           }
+        // it does not balance on the one highest point below it: it settles between the others
+        if (n) h = 0.42 * h + (0.58 * su) / n;
         if (!n)
           h =
             H[
               clamp(floor(((x / form.a + 1) / 2) * N), 0, N - 1) * N +
                 clamp(floor(((z / form.b + 1) / 2) * N), 0, N - 1)
             ];
-        const wert = h + 0.012 * s;
+        if (ueber) h = max(h, form.h - dick * 0.6);
+        // a vessel is narrower at its foot
+        const eng = form.eckig ? 1 : 0.62 + 0.38 * clamp(h / form.h, 0, 1),
+          zu =
+            form.eckig || ueber
+              ? 0
+              : max(0, hypot(x / max(0.01, form.a * eng - rr * 0.8), z / max(0.01, form.b * eng - rr * 0.8)) - 1),
+          wert = h + 0.012 * s + zu * 0.3;
         if (!best || wert < best.wert) best = { x, z, h, wert };
       }
       if (!best) best = { x: 0, z: 0, h: H[floor(N / 2) * N + floor(N / 2)] };

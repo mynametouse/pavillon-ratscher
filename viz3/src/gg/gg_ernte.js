@@ -528,13 +528,30 @@ export const GGERNTE = (() => {
   function naechster() {
     let best = null,
       bd = 1e9;
+    const a = (P.yaw * PI) / 180,
+      b = (P.pitch * PI) / 180,
+      fx = sin(a) * cos(b),
+      fy = cos(a) * cos(b),
+      fz = sin(b),
+      auge = P.feet + 1.6;
     for (const o of U.L) {
-      let d = 1e9;
-      for (const t of o.pts) d = min(d, hypot(t.x - P.x, t.y - P.y));
+      let d = 1e9,
+        t = null;
+      for (const q of o.pts) {
+        const e = hypot(q.x - P.x, q.y - P.y);
+        if (e < d) {
+          d = e;
+          t = q;
+        }
+      }
       d -= o.baum ? o.w / 2 : o.holz ? min(0.6, o.w / 2) : 0;
       if (d > (o.baum ? 0.5 : 1.45)) continue;
-      // ripe things first, then those that are nearly there
-      const w = max(0, d) + (o.st.reif ? 0 : 1.2);
+      // what one looks at comes first, then the nearer one; ripe things before those that are not
+      const dx = t.x - P.x,
+        dy = t.y - P.y,
+        dz = o.baum ? 0.2 : t.z + min(1.3, o.h * 0.55) - auge,
+        l = hypot(dx, dy, dz) || 1,
+        w = max(0, d) * 0.5 + 1.5 * Math.acos(clamp((dx * fx + dy * fy + dz * fz) / l, -1, 1)) + (o.st.reif ? 0 : 0.8);
       if (w < bd) {
         bd = w;
         best = o;
@@ -1002,8 +1019,17 @@ export const GGERNTE = (() => {
         (q.typ === 'beet-frei' && q.o && q.o.pflanzung === 'gemuese')
     );
   function anlegen() {
-    const w = 6.2,
-      d = 3.1,
+    // as large as the garden has room for
+    let platz = null,
+      w = 0,
+      d = 0;
+    for (const [a, b, breit] of [
+      [6.2, 3.1, 6.5],
+      [5, 2.8, 5.4],
+      [3.6, 2.4, 4.1],
+    ]) {
+      w = a;
+      d = b;
       platz = safe(
         () =>
           GGBLUETE.platzFuer({
@@ -1014,7 +1040,7 @@ export const GGERNTE = (() => {
             licht: ['sonne'],
             boden: { feuchte: ['frisch'], staunaesse: 'nein' },
             hoehe_m: [0.5, 0.6],
-            breite_m: [5.4, 5.6],
+            breite_m: [breit - 0.1, breit + 0.1],
             pflanzhoehe_m: 0.2,
             wuchs_jahre: 1,
             abstand_m: 9,
@@ -1022,6 +1048,8 @@ export const GGERNTE = (() => {
           }),
         null
       );
+      if (platz) break;
+    }
     if (!platz) {
       toast('Kein freier Platz für einen Küchengarten – im Garten steht schon viel.', 3600);
       return 0;
@@ -1048,9 +1076,11 @@ export const GGERNTE = (() => {
     if (R) R.waehle(null);
     safe(() => GB3D.sync(GBAU.state.items));
     orte(true);
-    if (!U.L.some(q => q.it === id && q.st.reif)) datum(228);
+    // out of season little of it is ripe (in winter leek and kale): then the garden is shown in the middle of August
+    const da = new Set(U.L.filter(q => q.it === id && q.st.reif).map(q => q.s)).size;
+    if (da < 6) datum(228);
     neu();
-    toast('Küchengarten angelegt, es ist Mitte August.', 3000);
+    toast(da < 6 ? 'Küchengarten angelegt – hier siehst du ihn Mitte August.' : 'Küchengarten angelegt.', 3200);
     return id;
   }
   // goes there: on foot, a step before the place, eyes on it
@@ -1073,7 +1103,11 @@ export const GGERNTE = (() => {
       P.x = x;
       P.y = y;
       P.yaw = yaw;
-      P.pitch = o.baum ? 14 : o.holz ? -12 : -34;
+      P.pitch = o.baum
+        ? 14
+        : o.holz
+          ? -12
+          : (atan2(t.z + min(1.3, o.h * 0.55) - KERN.ground(x, y) - 1.6, r) * 180) / PI;
       markDirty(true);
     };
     if (P.mode === 'walk' && !(window.GGANSICHT && GGANSICHT.fliegt)) da();
