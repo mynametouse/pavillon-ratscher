@@ -4,6 +4,8 @@
 // and not solid as long as the thing stands there; nothing of it is saved. Cost: a few matrices once, no work per frame, no draw call more.
 //   GBSTRAUCH.setze(id, typ, P, o)    the thing id with its outline P in site metres (null: gone)
 //   GBSTRAUCH.weg(id)                 the shrubs that went for it [{ x, y, r, kind }]
+//   GBSTRAUCH.versetzt(s)             v27-ferne: the shrub s was put right (gbau/gb_fernbaum.js wrote its matrices, x, y, r): is it in the way there?
+//   GBSTRAUCH.wie(s)                  its matrices while it is out of the picture (null: it is in it)
 import * as THREE from 'three';
 import { markDirty } from '../core/assets.js';
 import { COL } from '../core/geo.js';
@@ -14,6 +16,7 @@ export const GBSTRAUCH = (() => {
   const DA = new Map(), // the thing's id → the shrubs in its way
     AUS = new Set(), // the shrubs that are out of the picture now
     M0 = new Map(), // a shrub → its matrices as planted
+    WO = new Map(), // v27-ferne: the thing's id → { a, P } what it asks of the shrubs, for one that is put elsewhere later
     NULL = new THREE.Matrix4(),
     NIE = 1e9;
   function zeig(s, an) {
@@ -33,10 +36,27 @@ export const GBSTRAUCH = (() => {
   }
   function setze(id, typ, P, o) {
     const a = P ? R.art(typ, GBKAT.typ(typ), o) : null,
-      L = a ? STRAUCHREG.filter(s => R.weicht(a, P, s)) : [];
+      L = a ? STRAUCHREG.filter(s => !s.fehlt && R.weicht(a, P, s)) : [];
+    if (a) WO.set(id, { a, P });
+    else WO.delete(id);
     if (!L.length && !DA.has(id)) return;
     if (L.length) DA.set(id, L);
     else DA.delete(id);
+    ordne();
+  }
+  function versetzt(s) {
+    M0.delete(s);
+    AUS.delete(s);
+    s.phase = undefined;
+    for (const [id, { a, P }] of WO) {
+      const L = (DA.get(id) || []).filter(q => q !== s);
+      if (!s.fehlt && R.weicht(a, P, s)) L.push(s);
+      if (L.length) DA.set(id, L);
+      else DA.delete(id);
+    }
+    ordne();
+  }
+  function ordne() {
     const soll = new Set([...DA.values()].flat());
     let neu = false;
     for (const s of soll)
@@ -53,6 +73,6 @@ export const GBSTRAUCH = (() => {
       }
     if (neu) markDirty(true);
   }
-  return { setze, weg: id => DA.get(id) || [], AUS };
+  return { setze, weg: id => DA.get(id) || [], AUS, versetzt, wie: s => (AUS.has(s) ? M0.get(s) || null : null) };
 })();
 window.GBSTRAUCH = GBSTRAUCH;

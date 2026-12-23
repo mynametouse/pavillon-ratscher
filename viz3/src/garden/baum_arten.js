@@ -367,5 +367,5 @@ export const BAUMARTEN = (() => {
       borke(o, 0.5, 2);
     },
   };
-  return { LISTE, PLANER, karten, wuchs, viertel };
+  return { LISTE, PLANER, karten, wuchs, viertel, borke, kraft }; // (v27-arten: borke, kraft for gbau/gb_baumart_rein.js)
 })();

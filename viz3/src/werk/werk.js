@@ -563,10 +563,21 @@ export const WERK = (() => {
           uv.setXY(i, win[0] + a * (win[1] - win[0]), win[2] + b * (win[3] - win[2]));
         }
     }
+    // v26-fluss: both ends have one picture, both edges another (wpMats): four calls a board, not six
+    g.clearGroups();
+    for (const [von, n, m] of [
+      [0, 12, 0],
+      [12, 6, 2],
+      [18, 6, 3],
+      [24, 12, 4],
+    ])
+      g.addGroup(von, n, m);
     const me = new THREE.Mesh(g, mats);
     me.castShadow = true;
     me.receiveShadow = true;
-    me.userData.fernR = 0.12; // v26-fluss: six pictures, six calls a board – from over the garden it lies under the workshop's roof (core/assets.js CULL)
+    // … and it lies under the workshop's roof: on foot it is drawn as far as a small thing is (core/assets.js CULL), from over the garden from near only (render/fern.js)
+    me.userData.fernR = 0.12;
+    me.userData.fernO = 0.07;
     return me;
   }
   // squeeze-out: beads of glue along the joints on the top face

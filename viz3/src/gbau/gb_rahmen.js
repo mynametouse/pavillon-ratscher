@@ -120,7 +120,7 @@ export const GBRAHMEN = (() => {
     }
     return out;
   }
-  // the trees put right ([x0, y0, dx, dy, …]) and those added (['neu', id, x, y, …]) – gbau/gb_bestand_rein.js
+  // the trees put right ([x0, y0, dx, dy, …]) and those added (['neu', id, x, y, …]) – gbau/gb_bestand_rein.js; those round the garden: gbau/gb_fernbaum_rein.js
   function baeume(W, L) {
     if (!Array.isArray(L)) return L;
     return L.map(e => {
@@ -130,6 +130,9 @@ export const GBRAHMEN = (() => {
         const p = W.punkt(e[2], e[3]);
         return [e[0], e[1], p[0], p[1], ...e.slice(4)];
       }
+      // v27: a shrub of the hedge belongs to the garden and turns with it; a measured tree of the surroundings ('fern') stands where it stands
+      if (e[0] === 'strauch' && e.slice(1, 5).every(zahl) && e.length > 4)
+        return [e[0], ...W.punkt(e[1], e[2]), ...W.vektor(e[3], e[4]), ...e.slice(5)];
       if (e.length < 4 || !e.slice(0, 4).every(zahl)) return e;
       return [...W.punkt(e[0], e[1]), ...W.vektor(e[2], e[3]), ...e.slice(4)];
     });
@@ -191,7 +194,12 @@ export const GBRAHMEN = (() => {
     if (obj(v.heute)) {
       neu.heute = Object.assign({}, v.heute);
       if ('baum' in v.heute) neu.heute.baum = baeume(W, v.heute.baum);
-      if ('ding' in v.heute) neu.heute.ding = versaetze(W, v.heute.ding);
+      if ('ding' in v.heute) {
+        neu.heute.ding = versaetze(W, v.heute.ding);
+        // v27: the neighbours' buildings and the houses round the garden do not turn with it
+        for (const [k, c] of Object.entries(obj(v.heute.ding) ? v.heute.ding : {}))
+          if (/^(nb-|haus:)/.test(k)) neu.heute.ding[k] = c;
+      }
     }
     return mitMarke(v, L, neu);
   }
