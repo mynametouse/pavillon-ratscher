@@ -201,7 +201,9 @@ const T = {
       vogelmass: () => 1,
       hasLoop: () => true,
       loopVol: v => assert.ok(v),
+      vols: () => ({ gesamt: 1, umgebung: 1, natur: 1 }),
     },
+    setSound: v => (tonAn = v),
   },
 };
 globalThis.__T = T;
@@ -227,6 +229,7 @@ registerHooks({
   },
 });
 const { KLANG } = await import('../../src/audio/klang.js');
+const { KLANGPROBE } = await import('../../src/audio/klang_probe.js');
 
 let meist = { vogel: 0, klein: 0, schleife: 0 };
 function laufe(sek, dt = 0.05) {
@@ -384,4 +387,35 @@ test('cranes pass over; sound off: nothing is computed any more', () => {
   assert.equal(KLANG.stand().jobs + KLANG.S.voegel.length + KLANG.stand().schleifen.length, 0);
   assert.equal(KLANG.zeile(), '');
   tonAn = true;
+});
+test('listening to another hour: each scene has its own sound, then it is now again', () => {
+  [P.x, P.y] = [3, 12];
+  const S = {};
+  for (const { id, name } of KLANGPROBE.SZENEN) {
+    tonAn = false; // (choosing one switches the sound on)
+    assert.ok(KLANGPROBE.waehle(id), id);
+    if (id === 'jetzt') {
+      tonAn = true;
+      continue;
+    }
+    assert.ok(tonAn, 'sound on');
+    const st = laufe(40);
+    S[id] = {
+      arten: arten(st),
+      n: st.log.length,
+      art: st.schleifen.map(s => s.name.replace(/[\d.,-].*/, '') + ':' + s.art.split('|')[0]),
+    };
+    assert.ok(KLANGPROBE.zeile().startsWith('Nur der Ton: ' + name + '. Gerade'), KLANGPROBE.zeile());
+  }
+  assert.ok(S.mai.arten.size >= 9 && S.juni.arten.has('amsel') && S.juni.n > 10, 'morning and evening');
+  assert.ok(
+    S.regen.art.some(a => a.startsWith('dach')) && S.regen.arten.size < S.mai.arten.size,
+    'rain ' + S.regen.art
+  );
+  assert.ok(S.sturm.art.filter(a => a.startsWith('krone')).length >= 2, 'storm ' + S.sturm.art);
+  assert.deepEqual([...S.nacht.arten], ['waldkauz']);
+  assert.ok(S.schnee.n < 14, 'winter ' + S.schnee.n);
+  KLANGPROBE.waehle('jetzt');
+  assert.equal(KLANG.S.probe, null);
+  assert.ok(!KLANGPROBE.zeile().startsWith('Nur'));
 });

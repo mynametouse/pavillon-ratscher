@@ -1005,7 +1005,7 @@ export const KLANG = (() => {
     const k =
         W.gustK !== null
           ? W.gustK
-          : W.wind > 2.5
+          : W.wind > 2.5 && !S.probe
             ? WETTER.fall.S.gustK || 0
             : 0.5 + 0.5 * Math.sin(S.t * 0.31) * Math.sin(S.t * 0.13 + 1),
       w = W.wind + Math.max(0, W.gust - W.wind) * clamp(k, 0, 1);
@@ -1271,7 +1271,7 @@ export const KLANG = (() => {
     for (const [k, b] of BUF) if (!b.buf) BUF.delete(k);
     for (const [name, M] of LAUF) ende(name, M);
   }
-  // ---------------- „Gerade zu hören“: one line under the slider „Natur“ (Menü → Einstellungen → Ton) ----------------
+  // ---------------- „Gerade zu hören“: one line for the menu (audio/klang_probe.js) ----------------
   function zeile() {
     if (S.aus || !S.t || !audio.ready()) return '';
     const V = new Map();
@@ -1288,20 +1288,6 @@ export const KLANG = (() => {
     const L = [...W0.slice(0, 6 - D.length), ...D];
     return L.length ? 'Gerade zu hören: ' + L.join(', ') + '.' : 'Gerade ist es still.';
   }
-  const NOTIZ = (() => {
-    const box = document.querySelector('#volbox');
-    if (!box) return null;
-    const p = document.createElement('p');
-    p.className = 'mnote';
-    p.id = 'naturnote';
-    box.after(p);
-    setInterval(() => {
-      if (p.offsetParent === null) return; // (the menu is shut)
-      const z = zeile();
-      if (p.textContent !== z) p.textContent = z;
-    }, 700);
-    return p;
-  })();
   KERN.tick(takt, 'audio/klang');
   const API = {
     S,
@@ -1310,7 +1296,6 @@ export const KLANG = (() => {
     feuer,
     boden,
     zeile,
-    notiz: NOTIZ,
     takt,
     // what audio/audio.js asks: does this module do the birds, how full is the choir of the far ones (0 … 1)
     voegelHier: () => !S.aus && S.t > 0,

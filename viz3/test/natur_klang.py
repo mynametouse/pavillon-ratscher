@@ -170,12 +170,22 @@ with lib.browser() as b:
             yaw = math.degrees(math.atan2(dx, dy)); pitch = min(85, math.degrees(math.atan2(z[2], math.hypot(dx, dy)))); E(f"GAME.view({e[0]}, {e[1]}, KERN.ground({e[0]}, {e[1]}) + 1.6, {yaw}, {pitch}, 32)"); lib.shot(pg, OUT, 'kraniche'); print('      picture, programs', n0, E("GAME.R.info.programs.length"), 'flock at', z, flush=True)
         E('KLANG.probe(null); 0'); ck('… and is gone when the hour changes', not stand()['zugSichtbar'], '')
 
+    def reinhoeren():
+        # a night in December: hardly a sound – under the volume sliders one listens to a morning in May, and to now again
+        E('NK.uhr(12, 23, 1320)'); ort(3, 12); E('KLANG.probe(null); 0'); E('GAME.step(0.3)'); da = E("[...document.querySelectorAll('#hoerseg button')].map(b => b.textContent)")
+        E("HUD.setMenu(true, 'einstellungen'); document.querySelector('#hoerseg').scrollIntoView({ block: 'center' }); document.querySelector('#hoerseg [data-hoer=mai]').click(); 0"); lauf(8); st = stand(); z = E('KLANGPROBE.zeile()'); print('      buttons', da, '–', z, flush=True)
+        ck('„Reinhören“: a morning in May on a night in December, in the sound only', st['zeit']['doy'] == 135 and len(gesungen(st)) >= 4 and E("document.querySelector('#hoerseg [aria-pressed=true]').dataset.hoer") == 'mai' and z.startswith('Nur der Ton: Morgen im Mai. ') and E('CLOCK.t % 1440') > 1300,
+           json.dumps([st['zeit'], [e['art'] for e in gesungen(st)], z], ensure_ascii=False))
+        lib.page_shot(pg, OUT, 'reinhoeren')
+        E("document.querySelector('#hoerseg [data-hoer=jetzt]').click(); 0"); E('GAME.step(1.3)'); st = stand(); ck('… and it is now again', st['zeit']['doy'] == 357 and E('KLANG.S.probe') is None and E('KLANGPROBE.aktiv()') == 'jetzt', json.dumps(st['zeit']))
+        E("KLANGPROBE.waehle('sturm'); 0"); E('GAME.step(0.2)'); E('NK.uhr(6, 1, 720)'); time.sleep(1.8); E('GAME.step(0.2)'); ck('whoever turns the clock hears that hour', E('KLANGPROBE.aktiv()') == 'jetzt' and stand()['zeit']['doy'] == 152, json.dumps(stand()['zeit'])); E('HUD.setMenu(false); 0')
+
     def aus():
         E('NK.uhr(5, 20, 330)'); lauf(4); E("GAME.audio.enable(false); 0"); a = J('({ t: KLANG.S.t, n: KLANG.S.gerechnet, log: KLANG.S.log.length })'); E('GAME.step(8)'); c = J('({ t: KLANG.S.t, n: KLANG.S.gerechnet, log: KLANG.S.log.length, v: KLANG.S.voegel.length, jobs: KLANG.stand().jobs })')
         ck('sound off: nothing is computed, nobody waits', c['t'] == a['t'] and c['n'] == a['n'] and c['jobs'] == 0, json.dumps([a, c])); E("GAME.audio.enable(true); 0"); time.sleep(0.5)
         E("GAME.audio.vol('natur', 0.4); 0"); ck('the slider „Natur“ is there and kept', E("GAME.audio.vols().natur") == 0.4 and E("!!document.querySelector('#volbox input[data-vol=natur]')"), json.dumps(J('GAME.audio.vols()'))); E("GAME.audio.vol('natur', 1); 0")
 
-    for n, f in (('mai', mai), ('mittag', mittag), ('abend', abend), ('nacht', nacht), ('winter', winter), ('schritte', schritte), ('dach', dach), ('wind', wind), ('raum', raum), ('kraniche', kraniche), ('aus', aus)): teil(n, f)
+    for n, f in (('mai', mai), ('mittag', mittag), ('abend', abend), ('nacht', nacht), ('winter', winter), ('schritte', schritte), ('dach', dach), ('wind', wind), ('raum', raum), ('kraniche', kraniche), ('reinhoeren', reinhoeren), ('aus', aus)): teil(n, f)
     print('      errors of the module:', E('KLANG.S.fehler'), flush=True); ck('the module had no error', not E('KLANG.S.fehler'), str(E('KLANG.S.fehler')))
     ck.errors(errs)
 ck.done()

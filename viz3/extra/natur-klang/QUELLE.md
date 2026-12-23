@@ -34,3 +34,6 @@ Kohlmeise, Buchfink, Buntspecht und Rabenkrähe wurden mit den Aufnahmen verglic
 Uhrzeiten der Vögel (Minuten vor Sonnenaufgang): NABU-Vogeluhr, nach
 [fuersie.de](https://www.fuersie.de/lifestyle/vogeluhr-welche-voegel-zwitschern-wann-6700.html) und
 [l-iz.de](https://www.l-iz.de/melder/wortmelder/2016/05/die-nabu-vogeluhr-gibt-einen-ueberblick-ueber-die-zeitliche-abfolge-des-vogelgesangs-137922).
+
+Monate: Anteil der Tonaufnahmen jeder Art an allen Vogelaufnahmen je Monat in Deutschland, GBIF, 23.12.2026, zum Beispiel
+[Zilpzalp](https://api.gbif.org/v1/occurrence/search?mediaType=Sound&country=DE&scientificName=Phylloscopus%20collybita&facet=month&facetLimit=12&limit=0).
