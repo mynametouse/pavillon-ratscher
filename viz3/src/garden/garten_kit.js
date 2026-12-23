@@ -369,8 +369,9 @@ const anstrich = ctex(
   },
   [1 / 2.2, 1 / 2.2]
 );
-// (the dimming only counts where no light of its own reaches the room, drinnen/raumlicht.js; its numbers are the ceiling's, so both share a program)
-KM.wall = dimIndoor(plain({ color: 0xf6efe2, roughness: 0.88, map: anstrich }), 0.9, 0.85); // warm white lining of the bungalow
+// (the dimming only counts where no light of its own reaches the room, drinnen/raumlicht.js; its numbers are those of the pegboard in the old garage, a plain
+// colour with a picture too: they share a program)
+KM.wall = dimIndoor(plain({ color: 0xf6efe2, roughness: 0.88, map: anstrich }), 0.6, 0.6); // warm white lining of the bungalow
 // (natur-haus1: what light a ceiling gets comes back from the floor and the walls, not from the brown of the ground outside – pine, not orange)
 KM.ceil = dimIndoor(boardMat(0xd9b98c, 0.1, false, { wear: 0.05 }), 0.9, 0.85); // pine boards on the ceiling (Datsche)
 KM.velvet = plain({ color: 0x55705a, roughness: 0.92 }); // bottle-green upholstery
