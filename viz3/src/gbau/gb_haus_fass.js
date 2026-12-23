@@ -867,12 +867,13 @@ export const HFASS = (() => {
         schalter: [-0.44, r2(hd - 0.05), 1.12],
       });
       // ---- the porch: robe and lantern, slippers, a string of lights round its mouth; wood under the round of the barrel ----
-      D.haken([0.62, hd + 0.024, zF + 1.42], ['mantel', 'schal'], 0, 0.19);
+      // (v25-sinn: robe and slippers beside the door – it opens outwards, into them)
+      D.haken([0.7, hd + 0.024, zF + 1.42], ['mantel', 'schal'], 0, 0.19);
       D.bei([-0.62, hd + 0.024, zF + 1.28], 0, () => D.bild([0, 0, 0], 0.26, 0.2, 'tafel', 'kiefer'));
       D.laterne([-0.62, y1 - 0.2, zB], 'eisen', 0.95, 14);
       D.gefaltet([0.62, hd + 0.4, zB], 0.32, 0.24, 'streifen', 90, 2);
       for (const s of [-1, 1])
-        D.bei([-0.16 + s * 0.06, hd + 0.3, zF], s * 6, () => {
+        D.bei([0.62 + s * 0.06, hd + 0.42, zF], s * 6, () => {
           D.kasten('bunt', 'grauwolle', -0.042, 0.042, -0.13, 0.13, 0, 0.014);
           D.mach('bunt', 'taube', Q =>
             H.flaeche(

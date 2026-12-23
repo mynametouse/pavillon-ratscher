@@ -383,7 +383,7 @@ export const GGDATEN = (() => {
     {
       id: 'werkstattlampe',
       name: 'Werkstattlampe',
-      text: 'Schwere Hängelampe mit Schutzkorb an der Kette, grün lackiert.',
+      text: 'Schwere Hängelampe mit Schutzkorb an der Kette, grün lackiert; eine Akku-Birne spart das Kabel.',
       kat: 'licht',
       modell: 'hanging_industrial_lamp',
       mass: [0.55, 1.36, 0.55],
@@ -688,7 +688,7 @@ export const GGDATEN = (() => {
     {
       id: 'saunalampe',
       name: 'Saunalampe',
-      text: 'Birne hinter einem halbrunden Schirm aus Holzleisten – blendet nicht.',
+      text: 'Birne hinter einem halbrunden Schirm aus Holzleisten – blendet nicht. Hitzefest und mit 12 Volt Schutzkleinspannung am Kabel.',
       kat: 'licht',
       bau: 'saunalampe',
       mass: [0.2, 0.28, 0.11],

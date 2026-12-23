@@ -519,6 +519,18 @@ export const GBSZENEN = (() => {
       t.y = r2(t.y);
       t.w = round(t.w * 10) / 10;
     }
+    // v25-sinn: no plant in the gravel and none on the stepping stones – to the nearest spot beside them
+    const hart = teile.filter(t => /^(weg|platz)-frei$/.test(t.typ) && t.o.belag !== 'gras').map(formP);
+    for (const q of K.W) {
+      if (!hart.some(P => inP([q.x, q.y], P))) continue;
+      weit: for (let s = 0.12; s < 1.6; s += 0.12)
+        for (let i = 0; i < 12; i++) {
+          const p = [r2(q.x + sin(i * 0.5236) * s), r2(q.y + cos(i * 0.5236) * s)];
+          if (hart.some(P => inP(p, P))) continue;
+          [q.x, q.y] = p;
+          break weit;
+        }
+    }
     let r = 0.5;
     for (const t of teile) if (!t.ufer) for (const p of t.frei ? formP(t) : ecken(t)) r = max(r, hypot(p[0], p[1]));
     const L = { id, g, k, teile, pflanzen: K.W, r: r2(r), fehlt: [...aus].map(t => t.name), sucht: Z.sucht, wand: K.A };

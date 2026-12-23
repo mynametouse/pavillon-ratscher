@@ -185,7 +185,7 @@ export const INNEN_B = (H, W) => {
     {
       id: 'papierlampe',
       name: 'Papierlampe',
-      text: 'Große Kugel aus Reispapier, das Licht wird weich.',
+      text: 'Große Kugel aus Reispapier, das Licht wird weich. Mit Akku-Birne, ganz ohne Kabel.',
       kat: 'licht',
       bau: 'papierlampe',
       mass: [0.46, 0.72, 0.46],
@@ -199,7 +199,7 @@ export const INNEN_B = (H, W) => {
     {
       id: 'korblampe',
       name: 'Korblampe',
-      text: 'Schirm aus geflochtener Weide, wirft ein Muster an die Wände.',
+      text: 'Schirm aus geflochtener Weide, wirft ein Muster an die Wände. Mit Akku-Birne, ganz ohne Kabel.',
       kat: 'licht',
       bau: 'korblampe',
       mass: [0.44, 0.76, 0.44],
@@ -227,7 +227,7 @@ export const INNEN_B = (H, W) => {
     {
       id: 'stehlampe',
       name: 'Stehlampe',
-      text: 'Dreibein aus Esche mit Leinenschirm, zum Lesen.',
+      text: 'Dreibein aus Esche mit Leinenschirm, zum Lesen. Braucht eine Steckdose oder die Powerstation.',
       kat: 'licht',
       bau: 'stehlampe',
       mass: [0.49, 1.5, 0.53],
@@ -240,7 +240,7 @@ export const INNEN_B = (H, W) => {
     {
       id: 'tischlampe',
       name: 'Tischlampe',
-      text: 'Tonfuß mit Leinenschirm.',
+      text: 'Tonfuß mit Leinenschirm, darin eine Akku-Birne.',
       kat: 'licht',
       bau: 'tischlampe',
       mass: [0.27, 0.4, 0.26],
@@ -268,7 +268,7 @@ export const INNEN_B = (H, W) => {
     {
       id: 'lichterglas',
       name: 'Glas mit Lichterkette',
-      text: 'Großes Glas, darin ein Knäuel kleiner Lichter.',
+      text: 'Großes Glas, darin ein Knäuel kleiner Lichter mit Batterie.',
       kat: 'licht',
       bau: 'lichterglas',
       mass: [0.17, 0.29, 0.17],
@@ -282,7 +282,7 @@ export const INNEN_B = (H, W) => {
     {
       id: 'wandlampe',
       name: 'Wandlampe mit Gelenkarm',
-      text: 'Messing, der Arm lässt sich zum Lesen heranziehen.',
+      text: 'Messing, der Arm lässt sich zum Lesen heranziehen. Mit Akku-Birne.',
       kat: 'licht',
       bau: 'wandlampe',
       mass: [0.17, 0.35, 0.4],
@@ -1427,7 +1427,7 @@ export const INNEN_B = (H, W) => {
     birne(K, 0, 0, 1.24, 0.026, true);
     K.hof([0, 0, 1.34], 0.8, { k: 0.5, stumm: true });
     K.lampe([0, 0, 1.28], { cd: 2.6, weite: 4.4, gr: 0.18, farbe: 0xffc98a });
-    schirm(K, 0, 0, 1.2, 0.195, 0.145, 0.3);
+    schirm(K, 0, 0, 1.2, 0.195, 0.145, 0.3, 1.2);
     K.rohr(
       'textilkabel',
       [
@@ -1442,8 +1442,23 @@ export const INNEN_B = (H, W) => {
     );
   };
   // a cloth shade: r0 below, r1 above; its cloth glows through; a seam and a hem
-  function schirm(K, x, y, z, r0, r1, h) {
-    const n = 30;
+  // (v25-sinn: zs – the socket's height: from there two bent wires go round the bulb and carry the shade, which hung free in the air)
+  function schirm(K, x, y, z, r0, r1, h, zs) {
+    const n = 30,
+      zo = z + h - 0.02;
+    if (zs != null)
+      for (const s of [-1, 1])
+        K.rohr(
+          'messing',
+          [
+            [x, y + s * 0.01, zs],
+            [x, y + s * 0.045, zs + (zo - zs) * 0.25],
+            [x, y + s * 0.045, zs + (zo - zs) * 0.7],
+            [x, y, zo],
+          ],
+          0.0016,
+          { seg: 12, rad: 4 }
+        );
     for (const s of [1, -1])
       blatt(
         K,
@@ -1486,7 +1501,7 @@ export const INNEN_B = (H, W) => {
     birne(K, 0, 0, 0.23, 0.022, true);
     K.hof([0, 0, 0.3], 0.5, { k: 0.5, stumm: true });
     K.lampe([0, 0, 0.27], { cd: 1.7, weite: 3.4, gr: 0.12, farbe: 0xffc98a });
-    schirm(K, 0, 0, 0.21, 0.13, 0.085, 0.19);
+    schirm(K, 0, 0, 0.21, 0.13, 0.085, 0.19, 0.225);
   };
   BAU.windlichter = K => {
     [

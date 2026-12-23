@@ -666,6 +666,7 @@ export const VSWBAU = (() => {
       K.teil('Holzwagen');
       K.box(m, -hw + 0.04, hw - 0.04, hd, hd + 0.018, z0 + 0.11, z0 + 0.27, 'x');
       K.pipe('stahl', 'x', [0, hd + 0.04, z0 + 0.22], 0.3, 0.007, { cap: true });
+      for (const x of [-0.13, 0.13]) K.pipe('stahl', 'y', [x, hd + 0.028, z0 + 0.22], 0.024, 0.005, { cap: true }); // v25-sinn
       // the rail round the plate and a towel on it
       K.teil('Reling');
       const zr = z0 + 0.79,
@@ -961,9 +962,20 @@ export const VSWBAU = (() => {
     K.box('vsw_putz', x0 + 0.05, xo - 0.05, -hd, hd - 0.06, z0 + 1.5, z0 + 1.62, 'x');
     K.box('vsw_putz', x0 + 0.1, xo - 0.1, -hd, hd - 0.13, z0 + 1.62, z0 + 1.72, 'x');
     ganz(K, 'Ofentür', () => {
-      feuer(K, F[0], F[1], hd - 0.24, hd - 0.02, F[2], F[3], 17);
+      feuer(K, F[0], F[1], hd - 0.24, hd - 0.02, F[2] - 0.045, F[3], 17); // (v25-sinn: on the floor of its chamber)
       tuer(K, F[0], F[1], hd - 0.002, F[2], F[3]);
       luft(K, cx, hd, z0 + 0.3);
+      // (v25-sinn: the iron frame the door hangs in – a gap of 4 cm ran round it into the fire)
+      K.teil('Ofentür');
+      const r0 = 0.03,
+        r1 = 0.062;
+      for (const [a, b, c, d] of [
+        [F[0] - r1, F[1] + r1, F[2] - r1, F[2] - r0],
+        [F[0] - r1, F[1] + r1, F[3] + r0, F[3] + r1],
+        [F[0] - r1, F[0] - r0, F[2] - r0, F[3] + r0],
+        [F[1] + r0, F[1] + r1, F[2] - r0, F[3] + r0],
+      ])
+        K.box('ofen', a, b, hd - 0.02, hd + 0.006, c, d, 'x', N);
     });
     K.phase(3);
     K.teil('Ofenbank');
@@ -992,7 +1004,8 @@ export const VSWBAU = (() => {
     // the backrest, a cushion and a folded blanket
     K.teil('Lehne');
     K.box('vsw_putz', xo, xe, -hd, -hd + 0.09, z0 + 0.38, z0 + 0.86, 'x');
-    K.box('moebel', xo, xe, -hd - 0.005, -hd + 0.11, z0 + 0.86, z0 + 0.885, 'x');
+    // (v25-sinn: the board, the cushion and the blanket keep clear of the stove and of the hot pipe, which rose through the cushion)
+    K.box('moebel', xo + 0.1, xe - 0.4, -hd - 0.005, -hd + 0.11, z0 + 0.86, z0 + 0.885, 'x');
     K.teil('Kissen');
     for (const [e, t] of [
       [0, 0.035],
@@ -1002,16 +1015,16 @@ export const VSWBAU = (() => {
     ])
       K.box(
         'stoff',
-        xe - 0.46 + e,
-        xe - 0.08 - e,
+        xe - 0.86 + e,
+        xe - 0.48 - e,
         -hd + 0.16 - t / 2,
         -hd + 0.16 + t / 2,
         z0 + 0.41 + e,
         z0 + 0.77 - e,
         'z'
       );
-    K.box('teppich', xo + 0.12, xo + 0.5, -hd + 0.13, -hd + 0.42, z0 + 0.405, z0 + 0.45, 'x');
-    K.box('stoff', xo + 0.13, xo + 0.49, -hd + 0.14, -hd + 0.41, z0 + 0.45, z0 + 0.48, 'x');
+    K.box('teppich', xo + 0.1, xo + 0.44, -hd + 0.13, -hd + 0.42, z0 + 0.4, z0 + 0.45, 'x');
+    K.box('stoff', xo + 0.11, xo + 0.43, -hd + 0.14, -hd + 0.41, z0 + 0.45, z0 + 0.48, 'x');
     K.teil('Putzdeckel');
     K.box('ofen', xe - 0.3, xe - 0.16, hd - 0.04, hd - 0.032, z0 + 0.1, z0 + 0.2, 'x');
     const z1 = rohr(K, o, xe - 0.16, -hd + 0.2, z0 + 0.4, 0.15);
@@ -1330,9 +1343,10 @@ export const VSWBAU = (() => {
     K.teil('Scheitdach');
     // the roof: three rings of logs bark up, each lying over the next lower one
     for (const [r0, zz, mm] of [
-      [R + 0.03, zr + 0.05, m * 0.9],
-      [R * 0.74, zr + 0.05 + 0.27 * R * 0.36, m * 0.68],
-      [R * 0.46, zr + 0.05 + 0.27 * R * 0.72, m * 0.42],
+      // (v25-sinn: 3 cm lower – it hung above the stack)
+      [R + 0.03, zr + 0.02, m * 0.9],
+      [R * 0.74, zr + 0.02 + 0.27 * R * 0.36, m * 0.68],
+      [R * 0.46, zr + 0.02 + 0.27 * R * 0.72, m * 0.42],
     ]) {
       const g = Math.round(mm);
       for (let i = 0; i < g; i++) {

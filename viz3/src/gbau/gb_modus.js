@@ -26,6 +26,8 @@ import { LAGE } from '../core/gartenrahmen.js';
 import { GBLAGE } from './gb_lage.js';
 import { GBRAHMEN } from './gb_rahmen.js';
 import { GBREGELN } from './gb_regeln.js';
+import { GBSPATEN } from './gb_spaten_rein.js'; // v25-sinn
+import { GBSTRAUCHREIN } from './gb_strauch_rein.js'; // v25-sinn
 import { VSKERN } from '../vs/vs_kern.js'; // natur-versorgung
 import { VSWORT } from '../vs/vs_waerme_ort.js'; // natur-waerme
 import { GBLISTE } from './gb_liste.js';
@@ -369,6 +371,23 @@ export const GBAU = (() => {
       site,
       { plants, dinge, last: true } // natur-last: last – with snow and storm
     );
+    // v25-sinn: a footing, a post or a tree over a cable in the ground
+    if (ST.items.some(it => it.typ === 'leitung'))
+      U.warns.push(
+        ...GBSPATEN.pruefe(
+          ST.items.map(it => {
+            const B = it.typ === 'leitung' ? null : built(it);
+            return { ...it, name: B && B.facts.name, P: B && GBREGELN.grundriss(it, B) };
+          }),
+          plants
+        )
+      );
+    // v25-sinn: the shrubs of today that go for it, and when one may dig them out
+    for (const it of ST.items) {
+      const L = window.GBSTRAUCH ? window.GBSTRAUCH.weg(it.id) : [];
+      if (L.length)
+        U.warns.push({ id: it.id, lvl: 'hint', k: 'strauch-heute', ...GBSTRAUCHREIN.hinweis(L, built(it).facts.name) });
+    }
     // what only the terrain knows: water lies level
     for (const it of ST.items) {
       // (garten-wasser V21f: every pond; a brook's pieces lie level too – it runs down in steps)

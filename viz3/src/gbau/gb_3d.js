@@ -19,6 +19,7 @@ import { floorAt, rebuildGrids } from '../game/walkable.js'; // (floorAt: natur-
 import { GBKAT } from './gb_katalog.js';
 import { GBUFERMAT } from './gb_bachufer_mat.js'; // natur-bach
 import { GBBAU } from './gb_bau.js';
+import { GBSTRAUCH } from './gb_strauch.js'; // v25-sinn: today's shrubs make room
 import { GBKARTEN } from './gb_karten.js';
 import { GBSTAUDE } from './gb_staude.js'; // natur-stauden: near as small models, far as their pictures
 import { GBGRUEN3D } from './gb_gruen_3d.js'; // natur-flaechen: the plants of free beds and meadows
@@ -1258,9 +1259,29 @@ export const GB3D = (() => {
   function bare(L, on) {
     if (GBHUEGEL3D.liegt(L, on) || GBTEICH3D.liegt(L, on)) HUB = true; // natur-flaechen
     klasse(L, on);
+    const f = L.B.foot;
+    // v25-sinn: … and no shrub of today through its wall
+    {
+      const P = f.form ? (Array.isArray(f.form[0][0]) ? null : f.form) : null,
+        r = P ? null : rotOf(L.it);
+      GBSTRAUCH.setze(
+        L.it.id,
+        L.it.typ,
+        !on
+          ? null
+          : P
+            ? GBFORM.welt(L.it, P)
+            : [
+                [-f.hx, -f.hy],
+                [f.hx, -f.hy],
+                [f.hx, f.hy + f.ver],
+                [-f.hx, f.hy + f.ver],
+              ].map(p => toSite(r, p[0], p[1])),
+        L.it.o
+      );
+    }
     const G = window.GRASS;
     if (!G || !G.bare) return;
-    const f = L.B.foot;
     // echt-bauen gelaende: a thing may say where the lawn goes, rectangle by rectangle (a terrace and the steps before it)
     if (f.bareL) {
       const r = rotOf(L.it);

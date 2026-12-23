@@ -26,6 +26,7 @@ import { GBIDAT } from './gb_ideen_daten.js';
 import { GBANBAUREIN } from './gb_anbau_rein.js';
 import { GBFORM } from './gb_form.js'; // natur-ideen: free forms
 import { GBNATUR } from './gb_natuerlich.js';
+import { GBIDSINN } from './gb_ideen_sinn.js'; // v25-sinn
 import { GBIDNATUR } from './gb_ideen_natur.js';
 export const GBIDEEN = (() => {
   const D = GBIDAT;
@@ -4455,6 +4456,12 @@ export const GBIDEEN = (() => {
     if (W.pflanzen.length < pf0) raus += bereinige(W, [0, 10, 20]);
     // … and what a recipe laid in straight pieces gets its gentle outline
     if (W.organ && NAT.nachziehen(W)) raus += bereinige(W, null);
+    // v25-sinn: no trunk on a way, no way into a post
+    GBIDSINN.nachsehen(W.items, W.pflanzen, {
+      bau,
+      baum: id => !!(db && db.byId.get(id) && GPMODEL.isTree(db.byId.get(id))),
+      grenze: site.boundary,
+    });
     // natur-budget: the garden's buildings stand in the level „Solide“ – same place, same look, but they bear the snow and the storm
     for (const it of W.items)
       if (GBBUDGET.geht(it.typ)) {

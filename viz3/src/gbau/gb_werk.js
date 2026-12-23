@@ -3472,6 +3472,7 @@ export const GBWERK = (() => {
     serie(X, L, T, { art: 'setzen', n: (t, i) => f(i).n, n2: (t, i) => f(i).n });
     W.schritt('rinne', 7, TX.rinne({ n: R.length, l: R[0].len }), { setzt: L, film: X, minuten: 60 * R.length });
     const Fa = W.nimm('Fallrohr'),
+      Sp = W.nimm('Spritzstein'), // v25-sinn: the other side's water runs over it into the grass
       To = W.nimm('Regentonne');
     if (!Fa.length && !To.length) return;
     const Y = film(),
@@ -3479,12 +3480,17 @@ export const GBWERK = (() => {
       t = [];
     if (Fa.length)
       t.push(W.teil('fallrohr', 'Fallrohr', Fa, { kg: Fa[0].len * 1.4, mass: [8, 8, Math.round(Fa[0].len * 100)] }));
+    if (Sp.length) t.push(W.teil('spritzstein', 'Spritzstein', Sp, { kg: 9, mass: [34, 26, 5] })); // v25-sinn
     if (To.length) t.push(W.teil('regentonne', 'Regentonne', To, { kg: 9, mass: [60, 60, 95] }));
     const c = mitte(huelleVon(t[t.length - 1].p));
     Y.mal(griff(U[0], 'graben', [c[0], c[1], 0], f(0).n));
     for (const e of t) bringen(Y, e, U, f(0).n);
     Y.mal(griff(U[0], 'schrauben', halt(t[0])[0], f(0).n), griff(U[1], 'wasserwaage', [c[0], c[1], 0.94], f(0).l));
-    W.schritt('fallrohr', 7, TX.fallrohr({ l: Fa.length ? Fa[0].len : 1 }), { setzt: t, film: Y, minuten: 60 });
+    W.schritt('fallrohr', 7, TX.fallrohr({ l: Fa.length ? Fa[0].len : 1, zwei: Sp.length > 0 }), {
+      setzt: t,
+      film: Y,
+      minuten: 60,
+    });
   }
   // ---------------------------------------------------------------- inside ----------------------------------------------------------------
   // a direction into the room from a wall
