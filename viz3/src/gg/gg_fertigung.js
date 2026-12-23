@@ -17,6 +17,7 @@ import { GGFKETTE } from './gg_fertigung_kette.js';
 import { GGFPLATZ } from './gg_fertigung_platz.js';
 import { GGFBRETT } from './gg_fertigung_brett.js';
 import { GGFWEG } from './gg_fertigung_weg.js';
+import { GGFBLOCK } from './gg_fertigung_block.js';
 import { GGORD } from './gg_ordnung.js';
 export const GGFERTIGUNG = (() => {
   const K = GGFKETTE,
@@ -49,6 +50,27 @@ export const GGFERTIGUNG = (() => {
     const R = rahmen();
     if (R && R.waehle) R.waehle(null);
     return imBild(it, () => FBLENDE(() => GGFRAESE.zeig(it.id, Object.assign({ B: K.Z.B, mass: K.Z.messen }, o))));
+  }
+  // V28: the whole story, from the glued panels to the smoked board; the router is one of its chapters
+  function block(o = {}) {
+    if (U.an) zeige(false);
+    const R = rahmen();
+    if (R && R.waehle) R.waehle(null);
+    const los = () => {
+      if (
+        !FBLENDE(
+          () =>
+            GGFBLOCK.zeig(Object.assign({ B: K.Z.B, fraese }, o)) ||
+            toast('Neben der Werkstatt ist kein Platz frei. Räum etwas weg, dann geht es.', 4200)
+        )
+      )
+        return;
+    };
+    if (P.mode === 'top' && R) {
+      R.ansicht('vogel', { x: P.tgt[0], y: P.tgt[1], r: 14 });
+      setTimeout(los, 1100);
+    } else los();
+    return true;
   }
   // „Einrichten“, or away with it
   function einrichten() {
@@ -85,6 +107,7 @@ export const GGFERTIGUNG = (() => {
         akt = b && b.dataset.akt;
       if (akt === 'zu') return zeige(false);
       if (akt === 'fraese') return fraese();
+      if (akt === 'block') return void block();
       if (akt === 'einrichten') return void einrichten();
       if (akt === 'folgen') return void folgen();
       if (akt === 'weg') return void (GGFPLATZ.weg(), neu());
@@ -120,9 +143,11 @@ export const GGFERTIGUNG = (() => {
       f = document.activeElement && e.contains(document.activeElement) ? document.activeElement : null,
       wer =
         f &&
-        Object.entries(f.dataset || {}).find(([k]) => /^(stufe|gr|schritt|falt|akt|regler|zahl|weg|br|bs)$/.test(k));
+        Object.entries(f.dataset || {}).find(([k]) =>
+          /^(stufe|gr|schritt|falt|akt|regler|zahl|weg|br|bs|bedarf)$/.test(k)
+        );
     e.innerHTML = `${GGORD.kopf('fertigung', 'data-akt="zu"')}
-<div class="gg-inhalt ff">${K.html({ steht: steht(), da: (GGFPLATZ.steht() || {}).stufe, brett: GGFBRETT.html })}</div>`;
+<div class="gg-inhalt ff">${K.html({ steht: steht(), da: (GGFPLATZ.steht() || {}).stufe, brett: GGFBRETT.html, wahl: GGFBRETT.wahl(), block: true })}</div>`;
     e.querySelector('.gg-inhalt').scrollTop = y;
     GGFBRETT.an(U.an && !!e.querySelector('.ffb'));
     if (wer) {
@@ -167,6 +192,7 @@ export const GGFERTIGUNG = (() => {
     if (GG.taste) {
       GG.taste('escape', () => (GGFRAESE.zu(), true), { wenn: () => GGFRAESE.S.an, fenster: 'ggfraese' });
       GG.taste('escape', () => (GGFWEG.zu(), true), { wenn: () => GGFWEG.S.an, fenster: 'ggfweg' });
+      GG.taste('escape', () => (GGFBLOCK.zu(), true), { wenn: () => GGFBLOCK.S.an, fenster: 'ggfblock' });
     }
     // the frame's rule for windows (natur-menue): Esc, one window at one place, stepping back while something is dragged
     if (GG.melde) {
@@ -194,11 +220,19 @@ export const GGFERTIGUNG = (() => {
         offen: () => GGFWEG.S.an,
         zu: () => GGFWEG.zu(),
       });
+      GG.melde({
+        id: 'ggfblock',
+        name: 'Vom Block zum Brett',
+        platz: 'ganz',
+        el: () => document.getElementById('ggfblock'),
+        offen: () => GGFBLOCK.S.an,
+        zu: () => GGFBLOCK.zu(),
+      });
     } else if (GG.taste) GG.taste('escape', () => (zeige(false), true), { wenn: () => U.an });
   });
   // ---- on foot: before the router one can start it, before the workshop the sheet opens ----
   const vor = () => {
-    if (!rahmen() || P.mode !== 'walk' || GGFRAESE.S.an || GGFWEG.S.an || U.an) return null;
+    if (!rahmen() || P.mode !== 'walk' || GGFRAESE.S.an || GGFWEG.S.an || GGFBLOCK.S.an || U.an) return null;
     let best = null;
     for (const it of GBAU.state.items || [])
       if (it.typ === 'fert-fraese') {
@@ -230,12 +264,14 @@ export const GGFERTIGUNG = (() => {
   });
   KERN.on('gbau:modus', () => {
     if (GGFRAESE.S.an) GGFRAESE.zu();
+    if (GGFBLOCK.S.an) GGFBLOCK.zu();
     if (U.an) zeige(false);
   });
   return {
     U,
     zeige,
     fraese,
+    block,
     einrichten,
     folgen,
     meine,

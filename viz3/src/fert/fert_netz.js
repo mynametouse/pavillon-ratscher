@@ -162,9 +162,21 @@ export const FNETZ = (() => {
     // … a round one, h over the point c of the axis: from its rim f into the middle m; s: which way it looks
     function scheibe(ax, c, r, h, f, m, s = 1) {
       if (roh && r < 0.012) {
+        // (coarse: a small square, half as dark as its middle)
         const [u, v, w] = ax === 'z' ? c : ax === 'x' ? [c[1], c[2], c[0]] : [c[0], c[2], c[1]],
-          q = r * 0.85;
-        return blatt(ax, u - q, u + q, v - q, v + q, w + h + s * 0.0002, m || f, s);
+          q = r * 0.72,
+          a = farbe(f),
+          b = m ? farbe(m) : a;
+        return blatt(
+          ax,
+          u - q,
+          u + q,
+          v - q,
+          v + q,
+          w + h + s * 0.0002,
+          a.map((x, k) => (x + b[k]) / 2),
+          s
+        );
       }
       const g = G(),
         n = Math.ceil(seiten(r) * FEIN),
@@ -204,7 +216,15 @@ export const FNETZ = (() => {
       const g = G(),
         von = o.von || 0,
         bis = o.bis || TAU,
-        n = max(3, min(o.seg || 20, Math.ceil((seiten(max(...prof.map(q => q[0]))) * FEIN * abs(bis - von)) / TAU))),
+        rm = max(...prof.map(q => q[0])),
+        n = max(
+          3,
+          min(
+            o.seg || 20,
+            // (coarse: what is thick stays round, one sees its outline)
+            Math.ceil((seiten(rm) * (roh && rm > 0.018 ? 1.05 : FEIN) * abs(bis - von)) / TAU)
+          )
+        ),
         fa = Array.isArray(col) && typeof col[0] !== 'number' ? col.map(farbe) : null,
         f0 = fa ? null : farbe(col),
         A =

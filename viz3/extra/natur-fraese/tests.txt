@@ -1,2 +1,3 @@
-# V27c: the gantry router – its card picture
+# V27c: the gantry router – its card picture, the machine at work
 garten_bilder_rechnen:--nur+bau-fert-fraese
+natur_fertigung:fraese
