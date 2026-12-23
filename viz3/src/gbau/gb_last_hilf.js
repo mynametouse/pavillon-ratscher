@@ -182,13 +182,11 @@ export const GBLASTHILF = (() => {
   const kmh = v => Math.floor(v / 5) * 5;
   // why an entry is weak: a short clause
   function warum(e, R) {
-    const boe = R && R.reserve.boe ? kmh(R.reserve.boe) : 0;
     switch (e.id) {
       case 'schub':
-        return `Das Dach drückt die Wände auseinander, der Balken obenauf (${mass(e.teilQ || [7, 7])} cm) hält das nicht`.replace(
-          / \(7 × 7 cm\)/,
-          ''
-        );
+        return e.offen
+          ? 'Das Dach drückt die Pfostenreihen auseinander, die Balken darauf halten das nicht'
+          : 'Das Dach drückt die Wände auseinander, der dünne Balken obenauf hält das nicht';
       case 'first':
         return `Der Firstbalken ${mass(e.q)} cm liegt ${de(e.l, 1)} m frei und ist zu schwach`;
       case 'sparren':
@@ -209,9 +207,9 @@ export const GBLASTHILF = (() => {
         return `Der ${e.name} knickt aus`;
       case 'halt':
         return {
-          kippen: `Eine Böe kippt den Bau um${boe ? `, sicher steht er nur bis ${boe} km/h` : ''}`,
-          abheben: `Der Sturm hebt das Dach samt Bau an${boe ? `, sicher steht er nur bis ${boe} km/h` : ''}`,
-          rutschen: `Der Sturm schiebt den Bau von seinen Steinen${boe ? `, sicher steht er nur bis ${boe} km/h` : ''}`,
+          kippen: `Der Sturm wirft den Bau um, sicher steht er nur bis ${grenze(e)} km/h`,
+          abheben: `Der Sturm hebt den Bau an, sicher steht er nur bis ${grenze(e)} km/h`,
+          rutschen: `Der Sturm schiebt den Bau von seinen Steinen, sicher steht er nur bis ${grenze(e)} km/h`,
         }[e.wie];
       case 'steif-quer':
         return e.womit === 'latten'
@@ -232,24 +230,51 @@ export const GBLASTHILF = (() => {
     if (e.id === 'halt')
       return e.stufe ? { kippen: 'kippt', abheben: 'hebt ab', rutschen: 'rutscht' }[e.wie] : 'steht fest';
     if (e.id.startsWith('steif')) return e.stufe ? 'wackelt' : 'bleibt im Winkel';
-    if (e.id === 'schub') return e.stufe ? `Wand weicht ${Math.round(e.w * 1000)} mm aus` : 'hält zusammen';
+    if (e.id === 'schub')
+      return e.stufe ? `${e.offen ? 'Balken' : 'Wand'} weicht ${Math.round(e.w * 1000)} mm aus` : 'hält zusammen';
     if (e.w >= 0.0005) return `biegt sich ${Math.max(1, Math.round(e.w * 1000))} mm`;
     return e.id === 'pfosten' ? 'steht gerade' : 'biegt sich nicht';
   }
-  // the adviser's one sentence while one plans (only when something does not hold), and why
-  function satz(R, nm) {
-    if (!R) return null;
+  // what snow or gusts may do to it, the end of a clause: „49 cm Schnee können …, Böen ab 80 km/h …“ (reckoned with the usual margins, so „können“)
+  const TUT = {
+    schub: 'die Wände auseinanderdrücken',
+    first: 'den Firstbalken zu weit durchbiegen',
+    sparren: 'die Sparren überlasten',
+    auflage: 'die Auflagehölzer überlasten',
+    pfette: 'den Balken auf den Pfosten überlasten',
+    raehm: 'den Balken auf der Wand überlasten',
+    sturz: 'den Sturz über der breiten Öffnung überlasten',
+    pfosten: 'einen Pfosten knicken',
+    kippen: 'den Bau umwerfen',
+    abheben: 'den Bau anheben',
+    rutschen: 'den Bau von seinen Steinen schieben',
+    'steif-quer': 'den Bau umlegen wie ein Kartenhaus',
+    'steif-laengs': 'den Bau zur Seite drücken',
+  };
+  const grenze = e => kmh(GBLAST.boe(GBLAST.ORT.qp / Math.max(1e-6, e.eta))); // the gust it just takes, with the usual margins
+  // the worst the snow and the worst the storm does, in one go: „49 cm Schnee können …, Böen ab 80 km/h …“ ('' when it holds)
+  function befund(R) {
     const S2 = R.alle.filter(e => e.stufe > 1),
       sn = S2.find(e => !e.wind),
-      st = S2.find(e => e.wind),
-      klein = t => t.charAt(0).toLowerCase() + t.slice(1);
-    if (!S2.length) return null;
-    const a = sn ? warum(sn, R) : '',
-      b = st ? warum(st, R) : '';
-    return {
-      text: `„${nm}“ hält ${sn && st ? 'Schnee und Sturm' : sn ? 'den Schnee' : 'den Sturm'} hier so nicht. ${a}${a && b ? ', und ' + klein(b) : b}.`,
-      grund: `Gerechnet mit ${Math.round(R.last.hoch * 100)} cm gesetztem Schnee (${Math.round((R.last.s * 1000) / 9.81)} kg je m²) und Böen von ${kmh(R.last.boe)} km/h, wie sie für ${GBLAST.ORT.name} anzusetzen sind. „Härtetest“ in den Eigenschaften zeigt die schwache Stelle, ein Klick verstärkt sie.`,
-    };
+      st = S2.find(e => e.wind);
+    return [
+      sn
+        ? `${Math.round(R.last.hoch * 100)} cm Schnee können ${sn.id === 'schub' && sn.offen ? 'die Pfosten auseinanderdrücken' : TUT[sn.id]}`
+        : '',
+      st ? `Böen ab ${grenze(st)} km/h ${sn ? '' : 'können '}${TUT[st.wie || st.id]}` : '',
+    ]
+      .filter(Boolean)
+      .join(', ');
+  }
+  // the adviser's one sentence while one plans (only when something does not hold), and why
+  function satz(R, nm) {
+    const b = R ? befund(R) : '';
+    return b
+      ? {
+          text: `„${nm}“ hält so nicht: ${b}.`,
+          grund: `Gerechnet mit den üblichen Sicherheiten für ${Math.round(R.last.hoch * 100)} cm gesetzten Schnee (${Math.round((R.last.s * 1000) / 9.81)} kg je m²) und Böen von ${kmh(R.last.boe)} km/h, wie sie für ${GBLAST.ORT.name} anzusetzen sind. „Härtetest“ in den Eigenschaften zeigt die schwache Stelle, ein Klick verstärkt sie.`,
+        }
+      : null;
   }
   // how heavy that is, in things one knows
   function vergleich(kN) {
@@ -278,40 +303,44 @@ export const GBLASTHILF = (() => {
         s: `${h} cm Schnee und Böen von ${b} km/h steckt der Bau weg.${T.length ? ' Reserve: ' + T.join(', ') + '.' : ''}`,
       };
     }
-    const S2 = R.alle.filter(e => e.stufe > 1);
+    const n = R.alle.filter(e => e.stufe > 1).length;
     return {
       gut: false,
-      t:
-        S2.length > 1
-          ? `Hält nicht: ${ZAHL[S2.length] || S2.length} schwache Stellen.`
-          : 'Hält nicht: eine schwache Stelle.',
-      s:
-        S2.slice(0, 2)
-          .map(e => warum(e, R))
-          .join('. ') + '.',
+      t: n > 1 ? `Hält nicht: ${ZAHL[n] || n} schwache Stellen.` : 'Hält nicht: eine schwache Stelle.',
+      s: befund(R) + '.',
     };
   }
-  // what no beam helps against, said once at the end: a tree within reach (BAUM [{ h, d }], the nearest to it first), panes over one's head
+  // what no beam helps against, said once at the end: a tree within reach (BAUM [{ name, h, d }], the most dangerous first), panes over one's head
   function hinweise(B, R, BAUM = []) {
     const T = [],
       b = BAUM[0];
     if (b)
       T.push(
-        `Ein Baum von ${de(b.h, 0)} m steht ${de(b.d, 0)} m daneben. Fällt er im Sturm hierher, hilft kein Balken: nach jedem Sturm nach Rissen und Faulstellen schauen.`
+        `${b.name || 'Der Baum'} daneben ist ${de(b.h, 0)} m hoch und steht ${de(b.d, 0)} m weg. Gegen einen Baum, der fällt, hilft kein Balken: nach jedem Sturm nach Rissen und Faulstellen schauen.`
       );
-    if (B.o.deck === 'glas') {
+    const A = B.facts.anbau,
+      zu = ' Bei Sturm Tür und Fenster schließen, sonst drückt der Wind die Scheiben von innen heraus.';
+    if (A && A.form === 'giebel' && B.facts.glas)
+      T.push(
+        (B.o.wgdach === 'vsg'
+          ? 'Trifft ein Ast das Dach, bekommt das Sicherheitsglas Risse, bleibt aber hängen.'
+          : 'Stegplatten brechen kaum, der Sturm kann sie aber aus den Leisten ziehen: jeden Herbst die Schrauben nachsehen.') +
+          zu
+      );
+    else if (B.o.deck === 'glas') {
       // a pane of 8 mm between two rafters, held on both: the snow's share of what float glass takes for weeks (EN 16612, 45 N/mm² · 0,4 … assumed 18)
       const sp = B.parts.filter(p => p.bt === 'Sparren').map(p => (p.a0 + p.a1) / 2),
         e = [...new Set(sp.map(v => +v.toFixed(3)))].sort((x, y) => x - y),
         l = e.length > 1 ? Math.max(...e.slice(1).map((v, i) => v - e[i])) : 0.62,
-        s = ((1.35 * 0.2 + 1.5 * R.last.s) * l * l) / 8 / (0.008 ** 2 / 6) / 1000;
+        n = ((1.35 * 0.2 + 1.5 * R.last.s) * l * l) / 8 / (0.008 ** 2 / 6) / 1000 / 18,
+        cw = Math.round(l * 100);
       T.push(
-        `Die Dachscheiben (${Math.round(l * 100)} cm zwischen den Sparren) tragen den Schnee zu ${Math.round((s / 18) * 100)} %. Gegen Hagel und Äste schützt nur Sicherheitsglas, über Kopf ist es Pflicht.`
+        (n > 1
+          ? `Die Dachscheiben (${cw} cm zwischen den Sparren) sind für den Schnee zu dünn, sie brauchen mehr Sparren oder dickeres Glas.`
+          : `Die Dachscheiben (${cw} cm zwischen den Sparren) sind unter dem Schnee zu ${Math.round(n * 100)} % ausgelastet.`) +
+          (B.facts.glas ? zu : ' Wo man darunter sitzt, gehört Sicherheitsglas aufs Dach.')
       );
-    } else if (B.facts.glas)
-      T.push(
-        'Bei Sturm Tür und Fenster des Glashauses schließen: Fährt der Wind hinein, drückt er die Scheiben von innen heraus.'
-      );
+    } else if (B.facts.glas) T.push(zu.trim());
     return T;
   }
   return { plan, hinweise, euro, bau, mittel, name, warum, kurz, satz, urteil, vergleich, kmh, dazu, mass };

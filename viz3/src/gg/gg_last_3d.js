@@ -44,7 +44,7 @@ export const GGLAST3D = (() => {
   function buehne(L, R) {
     const t0 = performance.now();
     S.punkte = S.netze = 0;
-    const B = L.B,
+    const B = R.B || L.B, // (every part with its name)
       o = B.o,
       F = R0.feld(R, B),
       U = R0.ueberhoehung(R),
@@ -89,9 +89,11 @@ export const GGLAST3D = (() => {
         biegt = lang > 0.5 && (R0.DACH.has(p.bt) || R.form.linien.some(l => l.p === p) || !!R.form.schub);
       let E = { P: A.position.array, N: A.normal.array, U: A.uv.array };
       if (biegt) E = R0.feiner(E.P, E.N, E.U, 0.42);
-      const tr = R0.TRAGT[p.bt] && !/glas/.test(p.m),
-        T = tr ? nimm(TRAG, p.bt, p.m) : nimm(HAUT, p.m, p.m),
+      const tr = R0.TRAGT.has(p.bt) && !/glas/.test(p.m),
+        AW = tr ? R.form.teil.get(p) || [] : [],
+        T = tr ? nimm(TRAG, R0.schluessel(AW), p.m) : nimm(HAUT, p.m, p.m),
         deck = p.bt === 'Deckung' || p.bt === 'Firstabdeckung';
+      if (tr) T.AW = AW;
       for (let i = 0; i < E.P.length; i += 3) {
         const x = E.P[i],
           y = -E.P[i + 2],
@@ -172,11 +174,12 @@ export const GGLAST3D = (() => {
     // the timbers: one material each, their colour follows how far they are used
     const HOLZ = new THREE.Color(0xc9a56f),
       FARB = [];
-    for (const [bt, T] of TRAG) {
-      const m = mat('t:' + bt, { color: 0xc9a56f, roughness: 0.78 });
+    let nr = 0;
+    for (const T of TRAG.values()) {
+      const m = mat('t:' + nr++, { color: 0xc9a56f, roughness: 0.78 });
       m.color.copy(HOLZ);
-      dazu(T, m, { bt });
-      FARB.push({ bt, m });
+      dazu(T, m, { holz: true });
+      FARB.push({ m, L: T.AW });
     }
     // ---- the snow on the roof's skin ----
     const SCHNEE = [],
@@ -245,7 +248,16 @@ export const GGLAST3D = (() => {
         for (const p of B.parts.filter(q => q.bt === 'Auflageholz')) {
           const a = p.a;
           leg(
-            R0.decke({ a0: a[0] - 0.09, a1: a[1] + 0.09, b0: a[2], b1: a[3], zo: () => a[5], q: 0.09, k: a[0] }),
+            R0.decke({
+              a0: a[0] - 0.09,
+              a1: a[1] + 0.09,
+              b0: a[2],
+              b1: a[3],
+              zo: () => a[5],
+              q: 0.09,
+              k: a[0],
+              r: 0.11,
+            }),
             'a'
           );
         }
@@ -255,6 +267,9 @@ export const GGLAST3D = (() => {
     if (SACK) kipp.add(SACK.g);
     const LAUB = blaetter(R, B, W.d);
     group.add(LAUB.mesh);
+    // … and a tarpaulin hung between the posts of an open roof beats in the gusts
+    const PLANE = B.facts.geschlossen ? null : plane(B, W.d);
+    if (PLANE) kipp.add(PLANE.mesh);
     // ---- in place: the building's own meshes rest ----
     const war = new Map();
     for (const c of L.group.children) {
@@ -353,7 +368,7 @@ export const GGLAST3D = (() => {
       }
       // colours: from bare wood to what the timber has to bear
       for (const f of FARB) {
-        const e = R0.genutzt(R, f.bt, s, v);
+        const e = R0.genutzt(f.L, s, v);
         C.setHex(R0.hex(R0.farbe(e)));
         f.m.color.copy(HOLZ).lerp(C, (st.farbe ?? 1) * (e > 0 ? 1 : 0.35));
       }
@@ -386,6 +401,7 @@ export const GGLAST3D = (() => {
       kipp.position.y += hoch;
       if (SACK) SACK.takt(v, t, !!st.sturm);
       LAUB.takt(v, t, !!st.sturm);
+      if (PLANE) PLANE.takt(v, t);
       S.msBild = +(performance.now() - t1).toFixed(2);
     }
     const _p = new V3();
@@ -497,6 +513,56 @@ export const GGLAST3D = (() => {
     }
     takt(0, 0);
     return { g, takt };
+  }
+  // a sheet tied to the beam behind, a metre and a quarter long, loose below: hangs at rest, stands out and beats in the storm
+  function plane(B, d) {
+    const L = B.parts
+      .filter(p => p.t === 'box' && p.bt === 'Pfette' && p.a[3] - p.a[2] < 0.3)
+      .sort((a, b) => a.a[2] - b.a[2])[0];
+    if (!L) return null;
+    const PF = B.parts
+        .filter(
+          p => p.t === 'box' && p.bt === 'Pfosten' && Math.abs((p.a[2] + p.a[3]) / 2 - (L.a[2] + L.a[3]) / 2) < 0.1
+        )
+        .map(p => (p.a[0] + p.a[1]) / 2)
+        .sort((a, b) => a - b),
+      x0 = (PF[0] ?? L.a[0]) + 0.62,
+      x1 = Math.min(x0 + 1.7, (PF[1] ?? L.a[1]) - 0.62),
+      y = L.a[3] + 0.015,
+      z = L.a[4] + 0.02;
+    if (x1 - x0 < 0.7) return null;
+    const n = 12,
+      m = 9,
+      lang = 1.25,
+      g = new THREE.PlaneGeometry(x1 - x0, lang, n, m),
+      p = g.attributes.position;
+    p.setUsage(THREE.DynamicDrawUsage);
+    const mesh = new THREE.Mesh(g, mat('plane', { color: 0x47718a, roughness: 0.55, side: THREE.DoubleSide }));
+    mesh.frustumCulled = false;
+    mesh.castShadow = true;
+    const w = [d[0], -d[1]],
+      quer = Math.abs(d[1]); // blowing onto it, or along it
+    let war = -1;
+    function takt(v, t) {
+      if (v < 0.01 && war === 0) return;
+      war = v < 0.01 ? 0 : 1;
+      for (let j = 0; j <= m; j++) {
+        const s = j / m,
+          auf = Math.min(1.35, 1.9 * v * v) * (0.35 + 0.65 * quer);
+        for (let i = 0; i <= n; i++) {
+          const u = i / n,
+            k = j * (n + 1) + i,
+            wv = 0.13 * v * s * Math.sin(t * 15 - s * 5.2 + u * 4.1) + 0.05 * v * s * Math.sin(t * 27 + u * 9),
+            c = Math.cos(auf * s) * lang * s,
+            h = Math.sin(auf * s) * lang * s;
+          p.setXYZ(k, x0 + (x1 - x0) * u + w[0] * h * 0.9 + (1 - quer) * wv, z - c + wv * 0.6 * v, -y + w[1] * h + wv);
+        }
+      }
+      p.needsUpdate = true;
+      g.computeVertexNormals();
+    }
+    takt(0, 0);
+    return { mesh, takt };
   }
   // leaves and dust the gusts carry past: small double-sided flakes in one mesh
   function blaetter(R, B, d) {

@@ -397,7 +397,7 @@ export const GBLASTBAU = (() => {
         y0 = -hd + 0.25,
         y1 = hd + v - 0.25;
       for (const s of [-1, 1])
-        for (let i = 0; i < je; i++) L.push([s * (hw + 0.07), je > 1 ? y0 + ((y1 - y0) * i) / (je - 1) : 0, -s, 0]);
+        for (let i = 0; i < je; i++) L.push([s * (hw + 0.09), je > 1 ? y0 + ((y1 - y0) * i) / (je - 1) : 0, -s, 0]);
     } else {
       const xs = [min(...PF.map(p => mitte(p.a, 0))), max(...PF.map(p => mitte(p.a, 0)))],
         E = PF.slice().sort(
@@ -419,9 +419,10 @@ export const GBLASTBAU = (() => {
       K.teil('Ankerband', i);
       K.pipe('stahl', 'z', [x, y, 0.2], 0.012, 0.05, { cap: true }); // its head
       if (haus) {
-        const w = x + s * 0.07;
+        // (outside on the boards and their battens)
+        const w = x + s * 0.071;
         K.box('zink', min(x, w), max(x, w), y - 0.025, y + 0.025, 0.206, 0.213, 'x', { cast: false });
-        K.box('zink', w - 0.006, w + 0.006, y - 0.025, y + 0.025, 0.206, y > hd ? 0.245 : 0.5, 'z', { cast: false });
+        K.box('zink', w - 0.003, w + 0.003, y - 0.025, y + 0.025, 0.206, y > hd ? 0.245 : 0.5, 'z', { cast: false });
       } else
         K.stab('zink', [x, y, 0.2], [x + s * (0.26 - q), y, 0.52], [0.045, 0.006], {
           ph: 7,

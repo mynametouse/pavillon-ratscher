@@ -15,6 +15,7 @@ import { P } from '../game/walkable.js';
 import { applyCam } from '../game/camera.js';
 import { MOTION } from '../render/render.js';
 import { GBAU } from '../gbau/gb_modus.js';
+import { GPLAN } from '../gplan/gplan.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBLAST } from '../gbau/gb_last.js';
 import { GBLASTHILF as H } from '../gbau/gb_last_hilf.js';
@@ -203,7 +204,7 @@ export const GGLAST = (() => {
               ? 'überhöht: so biegt sich das Holz'
               : 'so weit biegt sich das Holz',
           sch && sch.stufe
-            ? `Die Wände weichen ${Math.round(sch.w * 1000)} mm aus, der First sackt nach.`
+            ? `Die ${sch.offen ? 'Balken auf den Pfosten' : 'Wände'} weichen ${Math.round(sch.w * 1000)} mm aus, der First sackt nach.`
             : e
               ? `Am meisten: ${esc(e.name)}, in Wirklichkeit ${Math.max(1, Math.round(e.w * 1000))} mm auf ${de(e.l, 1)} m.`
               : 'Kaum zu messen.'
@@ -223,7 +224,7 @@ export const GGLAST = (() => {
             ? `<b class="gg-last-rot">Er wackelt.</b> ${esc(H.warum(qu, R))}.`
             : ha && ha.anker
               ? `${ha.anker} Anker ziehen am Boden, der Bau zerrt und bleibt.`
-              : `Er schiebt mit ${rund(kg((ha ? 1 : 0) * L.qp * v * v * 1.1 * Math.max(4, S.L.B.o.w * S.L.B.o.h)))} gegen die Wand.`
+              : `Er drückt mit ${rund(kg(ha.kraft * v * v))} gegen den Bau und zieht mit ${rund(kg(ha.sog * v * v))} am Dach.`
       );
     } else {
       key += (S.PL ? S.PL.eur : '') + '|' + S.n + (S.vorher ? 'v' : '');
@@ -264,21 +265,20 @@ export const GGLAST = (() => {
     if (PL && PL.L.length > 1)
       h += `<button type="button" class="gg-btn acc" data-l="alles">Alles verstärken ${eur(PL.eur)}</button>`;
     h += `<button type="button" class="gg-btn" data-l="neu">${ic('neu')}Noch einmal</button><button type="button" class="gg-btn" data-l="zu">Fertig</button></div>`;
-    for (const t of safe(() => H.hinweise(S.L.B, R, umfeld()), [])) h += `<p class="gg-last-neben">${esc(t)}</p>`;
+    for (const t of safe(() => H.hinweise(R.B, R, umfeld()), [])) h += `<p class="gg-last-neben">${esc(t)}</p>`;
     h +=
       '<p class="gg-last-klein">Eine Vorbemessung mit den Lasten für Ratscher, kein Standsicherheitsnachweis. Bevor ihr baut, schaut ein Zimmermann oder Statiker darüber.</p>';
     return h;
   }
-  // the tall trees round the building: [{ name, h, d }]
+  // the tall trees round the building that could reach it: [{ name, h, d }], the most dangerous first (a tree of the site: [x, y, crown, height, kind])
+  const BAUM = { willow: 'Die Weide', cherry: 'Der Kirschbaum', apple: 'Der Apfelbaum', alder: 'Die Erle' };
   function umfeld() {
     const it = S.L.it,
-      G = window.GPLAN,
       out = [];
-    if (!G) return out;
-    for (const t of safe(() => G.site().trees, []) || []) {
-      const h = Number.isFinite(t[2]) ? t[2] : 0,
-        d = Math.hypot(t[0] - it.x, t[1] - it.y);
-      if (h > 6 && d < h) out.push({ h, d });
+    for (const t of safe(() => GPLAN.site().trees, []) || []) {
+      const h = Number.isFinite(t[3]) ? t[3] : 0,
+        d = Math.hypot(t[0] - it.x, t[1] - it.y) - Math.max(S.L.B.o.w, S.L.B.o.d) / 2;
+      if (h > 7 && d < h) out.push({ h, d: Math.max(1, d), name: BAUM[t[4]] || 'Der Baum' });
     }
     return out.sort((a, b) => b.h - b.d - (a.h - a.d));
   }

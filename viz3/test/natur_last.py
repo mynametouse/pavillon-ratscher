@@ -48,6 +48,11 @@ with lib.browser() as b:
             MISS.append(sel + ' ' + repr(ex)[:120])
             E("document.querySelector(%s).click()" % json.dumps(sel))
 
+    def page(name):
+        """the page; where the machine holds that back, the garden alone"""
+        if not lib.page_shot(pg, OUT, name):
+            lib.shot(pg, OUT, name)
+
     def bild(name, t, art='page', hold=16):
         """the film at t seconds, the weather settled, the camera where it wants to be"""
         E(f"GGLAST.S.pause = false; GGLAST.zu({t} - {hold} * 0.02); 0")
@@ -56,17 +61,44 @@ with lib.browser() as b:
         for _ in range(hold):
             E("GAME.step(0.02)")
         E("GGLAST.S.pause = true; 0")
-        E("""(() => { const S = GGLAST.S; if (S.hand || P.mode !== 'orbit') return; })(); 0""")
         if E("!!(window.SCHATTEN && SCHATTEN.settle)"):
             E("SCHATTEN.settle(); 0")
         raf()
         if art == 'page':
-            lib.page_shot(pg, OUT, name)
+            page(name)
         else:
             lib.shot(pg, OUT, name)
         st = J("GGLAST.stand()")
         E("GGLAST.S.pause = false; 0")
         return st
+
+    def lauf(name, t):
+        """the film as one sees it, step by step to t seconds, its own camera; then a picture"""
+        t0 = time.time()
+        while time.time() - t0 < 150 and E("GGLAST.S.an ? GGLAST.S.t : 1e9") < t:
+            E("for (let i = 0; i < 8; i++) GAME.step(0.025); 0")
+        if E("!!(window.SCHATTEN && SCHATTEN.settle)"):
+            E("SCHATTEN.settle(); 0")
+        raf()
+        page(name)
+        return J("GGLAST.stand()")
+
+    def teil(name, f):
+        """one part of the test: a fault in it is a failed check with a picture, and the next part runs all the same"""
+        try:
+            f()
+        except Exception as ex:
+            ck(name + ' ran to its end', False, repr(ex)[:600])
+            try:
+                lib.shot(pg, OUT, 'z_fehler_' + name)
+                E("window.GGLAST && GGLAST.ende(); 0")
+            except Exception:
+                pass
+
+    def raeume():
+        """the plan empty again"""
+        E("GGLAST.ende(); for (const it of GBAU.state.items.slice()) GBAU.remove(it.id); 0")
+        steps(3)
 
     def nahe(id_, daz=30, el=14, k=2.35):
         """the view before thing id_, a little to the side – the film's own camera starts from there"""
@@ -74,8 +106,10 @@ with lib.browser() as b:
           GAME.orbit(GBREGELN.frontDeg(it) + {daz}, {el}, Math.max(7, Math.max(B.o.w, B.o.d + B.foot.ver) * {k}), [it.x, it.y, g + 1.3]); }})(); 0""")
         steps(2)
 
-    try:
-        lib.boot(pg, port, '?gg&lage=echt&bauphase=0&wetter=heiter')
+    ZX, ZY = 1.0, -21.0
+    Z = {}
+
+    def anfang():
         E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-site')")
         E(HELP)
         E("KERN.scenario('gartenbau').run()")
@@ -85,9 +119,10 @@ with lib.browser() as b:
         steps(6)
         lib.settle_light(pg)
         E("document.querySelectorAll('#toast').forEach(e => (e.style.visibility = 'hidden'))")
-        # ---- the arbour: the adviser's sentence, the line in the properties
-        ZX, ZY = 1.0, -21.0
-        i = E(f"GBAU.add('laube', {ZX}, {ZY}, {{ az: 60 }})")
+
+    # ---- the arbour: the adviser's sentence, the line in the properties
+    def planen():
+        i = Z['i'] = E(f"GBAU.add('laube', {ZX}, {ZY}, {{ az: 60 }})")
         steps(6)
         time.sleep(0.6)
         steps(4)
@@ -104,52 +139,62 @@ with lib.browser() as b:
         ck('… and what strengthening it costs', '€' in sec, sec)
         nahe(i)
         lib.page_shot(pg, OUT, 'a_eigenschaften')
-        k0 = J("LT.zaehl()")
-        v0 = J("({ wx: WETTER.state().preset, sel: GG.sel, mode: P.mode })")
-        # ---- the film, started with the mouse
+        Z['k0'] = J("LT.zaehl()")
+        Z['v0'] = J("({ wx: WETTER.state().preset, sel: GG.sel, mode: GAME.P.mode })")
+
+    # ---- the film, started with the mouse
+    def film():
+        i, k0 = Z['i'], Z['k0']
         click('#ggeig [data-last="start"]')
         steps(4)
         st = J("GGLAST.stand()")
         ck('it starts: the stand-ins are there, the building rests', bool(st) and st['ph'] == 'schnee' and J(f"LT.bau({i})") == {'eigen': 0, 'da': True, 'tuer': False}, json.dumps([st, J(f"LT.bau({i})")]))
-        nahe(i, 34, 15)
-        s1 = bild('b_schnee_halb', 4.6)
-        s2 = bild('c_schnee_voll', 8.6)
-        ck('the snow grows to the height the place asks for', 0.15 < s1['s'] < 0.85 and s2['s'] > 0.97 and '49 cm' in E("document.querySelector('#gglast .gg-last-inhalt').innerText"), json.dumps([s1['s'], s2['s'], E("document.querySelector('#gglast .gg-last-inhalt').innerText")], ensure_ascii=False))
+        s1 = lauf('b_schnee_halb', 4.6)
+        s2 = lauf('c_schnee_voll', 8.7)
+        txt = E("document.querySelector('#gglast .gg-last-inhalt').innerText")
+        ck('the snow grows to the height the place asks for', 0.15 < s1['s'] < 0.85 and s2['s'] > 0.97 and '49 cm' in txt, json.dumps([s1['s'], s2['s'], txt], ensure_ascii=False))
         k1 = J("LT.zaehl()")
-        s3 = bild('d_holz', 12.5)
+        s3 = lauf('d_holz', 12.8)
         k2 = J("LT.zaehl()")
         txt = E("document.querySelector('#gglast').innerText")
         ck('one looks into the timber: larger than life, said how much, the weak places marked', s3['holz'] and ('-fach' in txt or 'in echt' in txt) and 'Dachschub' in txt, txt.replace('\n', ' ')[:300])
-        E("GGLAST.S.hand = false; 0")
-        s4 = bild('e_sturm_1', 16 + 6.2)
-        s5 = bild('f_sturm_2', 16 + 10.5, hold=40)
+        s4 = lauf('e_sturm_1', 16 + 6.2)
+        s5 = lauf('f_sturm_2', 16 + 10.5)
         ck('the storm: the second gust, then the full one – it slides off its stones', s4['v'] > 0.7 and s5['v'] > 0.95 and s5['los'] > 0.3 and s5['s'] == 0, json.dumps([s4, s5])[:420])
         k3 = J("LT.zaehl()")
         n = J(f"LT.netz({i})")
         ck('the cost while it is shown stays small', k1['calls'] - k0['calls'] < 45 and n['punkte'] < 90000 and k2['programs'] - k0['programs'] <= 4, json.dumps({'vorher': k0, 'schnee': k1, 'holz': k2, 'sturm': k3, 'netz': n}))
+        lauf('g_ergebnis', 32.5)
         lib.until(pg, "GGLAST.S.PL", 40)
-        s6 = bild('g_ergebnis', 31.5, hold=30)
         txt = E("document.querySelector('#gglast .gg-last-inhalt').innerText")
         ck('the verdict names the weak places and what cures them for how much', 'Hält nicht' in txt and 'Firstbalken' in txt and 'Windanker' in txt and '€' in txt and 'kein Standsicherheitsnachweis' in txt, txt.replace('\n', ' ')[:700])
-        # ---- one click: stronger, tested again
+
+    # ---- one click: stronger, tested again
+    def staerker():
+        i = Z['i']
+        if not E("!!GGLAST.S.an"):
+            E(f"GGLAST.start({i}); 0")
+            lib.until(pg, "GGLAST.S.PL", 40)
+            bild('g_ergebnis', 31.5, hold=30)
         click('#gglast [data-l="alles"]')
         steps(4)
         o = J(f"GBAU.state.items.find(q => q.id === {i}).o.stark || null")
         st = J("GGLAST.stand()")
         ck('„Alles verstärken“: in the plan at once, and the test runs again', bool(o) and 'f' in o and 'a' in o and st and st['ph'] == 'schnee' and st['art'] == 'kurz' and st['stufe'] == 0, json.dumps([o, st]))
-        nahe(i, 34, 15)
-        s7 = bild('h_verstaerkt_holz', 5.2)
-        E("GGLAST.S.hand = false; 0")
-        s8 = bild('i_verstaerkt_sturm', 6.5 + 10.5, hold=30)
+        lauf('h_verstaerkt_holz', 5.4)
+        s8 = lauf('i_verstaerkt_sturm', 6.5 + 10.5)
         ck('it stands in the full gust', s8['v'] > 0.95 and s8['los'] == 0, json.dumps(s8))
         lib.until(pg, "GGLAST.S.PL", 40)
-        s9 = bild('j_haelt', 22.5, hold=20)
+        lauf('j_haelt', 23)
         txt = E("document.querySelector('#gglast .gg-last-inhalt').innerText")
         ck('a satisfied sentence with the reserve, before and after in one line', 'Hält.' in txt and 'Reserve' in txt and 'Vorher' in txt and 'Jetzt' in txt, txt.replace('\n', ' ')[:500])
-        # ---- the end: everything as it was
+
+    # ---- the end: everything as it was
+    def ende():
+        i, v0 = Z['i'], Z['v0']
         click('#gglast [data-l="zu"]')
         steps(6)
-        v1 = J("({ wx: WETTER.state().preset, sel: GG.sel, mode: P.mode })")
+        v1 = J("({ wx: WETTER.state().preset, sel: GG.sel, mode: GAME.P.mode })")
         B1 = J(f"LT.bau({i})")
         ck('at the end the building, its door, the weather, the choice and the view are back', B1['eigen'] > 3 and not B1['da'] and B1['tuer'] and v1 == v0 and not E("!!document.getElementById('gglast')"), json.dumps([v0, v1, B1]))
         time.sleep(0.5)
@@ -160,47 +205,55 @@ with lib.browser() as b:
         E("GBAU.undo(); 0")
         steps(4)
         ck('„Rückgängig“ takes the strengthening back', not J(f"GBAU.state.items.find(q => q.id === {i}).o.stark || null"))
-        E(f"GBAU.remove({i}); 0")
-        # ---- others: a shed, a roof on posts, a glass house, a wood store, a green cube
-        for typ, o, name in [('schuppen', {}, 'schuppen'), ('sitzpavillon', {}, 'pavillon'), ('gewaechshaus', {'w': 3.2, 'd': 4.4}, 'glashaus'), ('holzlager', {}, 'holzlager'), ('pergola', {}, 'pergola')]:
-            i = E(f"GBAU.add('{typ}', {ZX}, {ZY}, {{ az: 60, o: {json.dumps(o)} }})")
-            steps(5)
-            nahe(i, 32, 15, 2.5)
-            E(f"GGLAST.start({i}); 0")
-            steps(3)
-            nahe(i, 32, 15, 2.5)
-            bild('m_' + name + '_schnee', 8.6)
-            if typ != 'schuppen':
-                bild('n_' + name + '_holz', 12.5)
-            E("GGLAST.S.hand = false; 0")
-            q = bild('o_' + name + '_sturm', 16 + 10.5, hold=36)
-            ck(name + ': the whole film without a fault', bool(q) and q['ph'] == 'sturm' and q['stufe'] == 2, json.dumps(q))
-            E("GGLAST.ende(); 0")
-            steps(2)
-            P = J(f"(() => {{ const it = GBAU.state.items.find(q => q.id === {i}), P = GBLASTHILF.plan(it.typ, it.o); for (const [k, v] of Object.entries(P.patch)) GBAU.setOpt({i}, k, v); return {{ L: P.L.map(e => e.name), st: P.nach.stufe }}; }})()")
-            steps(4)
-            nahe(i, 32, 12, 2.1)
-            lib.shot(pg, OUT, 'p_' + name + '_verstaerkt')
-            ck(name + ': strengthened it holds', P['st'] == 0, json.dumps(P, ensure_ascii=False))
-            E(f"GBAU.remove({i}); 0")
-            steps(2)
-        # ---- leaving the mode in the middle of it leaves nothing behind
+
+    # ---- others: a shed, a roof on posts, a glass house, a wood store, a pergola
+    def anderer(typ, o, name):
+        i = E(f"GBAU.add('{typ}', {ZX}, {ZY}, {{ az: 60, o: {json.dumps(o)} }})")
+        steps(5)
+        nahe(i, 32, 15, 2.5)
+        E(f"GGLAST.start({i}); 0")
+        # (the view flies there first)
+        steps(44)
+        bild('m_' + name + '_schnee', 8.6, hold=50)
+        if typ != 'schuppen':
+            bild('n_' + name + '_holz', 12.5, hold=40)
+        q = bild('o_' + name + '_sturm', 16 + 10.5, hold=50)
+        ck(name + ': the whole film without a fault', bool(q) and q['ph'] == 'sturm' and q['stufe'] == 2, json.dumps(q))
+        E("GGLAST.ende(); 0")
+        steps(2)
+        P = J(f"(() => {{ const it = GBAU.state.items.find(q => q.id === {i}), P = GBLASTHILF.plan(it.typ, it.o); for (const [k, v] of Object.entries(P.patch)) GBAU.setOpt({i}, k, v); return {{ L: P.L.map(e => e.name), st: P.nach.stufe }}; }})()")
+        steps(4)
+        nahe(i, 32, 12, 2.1)
+        lib.shot(pg, OUT, 'p_' + name + '_verstaerkt')
+        ck(name + ': strengthened it holds', P['st'] == 0, json.dumps(P, ensure_ascii=False))
+
+    # ---- leaving the mode in the middle of it leaves nothing behind
+    def mittendrin():
         i = E(f"GBAU.add('laube', {ZX}, {ZY}, {{ az: 60 }})")
         steps(4)
         E(f"GGLAST.start({i}); 0")
         steps(6)
         E("GG.beenden ? GG.beenden() : GBAU.exit(); 0")
         steps(6)
-        ck('leaving the mode ends it', not E("!!document.getElementById('gglast')") and not E("!!GGLAST.S.an") and J("WETTER.state().preset") == v0['wx'], '')
+        ck('leaving the mode ends it', not E("!!document.getElementById('gglast')") and not E("!!GGLAST.S.an") and J("WETTER.state().preset") == Z.get('v0', {}).get('wx'), '')
+
+    try:
+        lib.boot(pg, port, '?gg&lage=echt&bauphase=0&wetter=heiter')
+        teil('anfang', anfang)
+        teil('planen', planen)
+        teil('film', film)
+        teil('staerker', staerker)
+        teil('ende', ende)
+        for typ, o, name in [('schuppen', {}, 'schuppen'), ('sitzpavillon', {}, 'pavillon'), ('gewaechshaus', {'w': 3.2, 'd': 4.4}, 'glashaus'), ('holzlager', {}, 'holzlager'), ('pergola', {}, 'pergola')]:
+            teil('raeumen_' + name, raeume)
+            teil(name, lambda: anderer(typ, o, name))
+        teil('raeumen', raeume)
+        teil('mittendrin', mittendrin)
         ok, r = lib.check_gl(pg)
         ck('no broken program, at most 16 textures', ok, json.dumps({k: r[k] for k in ('programs', 'maxFrag', 'maxVert', 'broken')}))
         if MISS:
             print('note clicks by script:', MISS[:4], flush=True)
     except Exception as ex:
         ck('ran to the end', False, repr(ex)[:600])
-        try:
-            lib.page_shot(pg, OUT, 'z_fehler')
-        except Exception:
-            pass
     ck.errors(errs)
     ck.done()

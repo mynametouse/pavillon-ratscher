@@ -10,35 +10,35 @@ export const GGLASTREIN = (() => {
       return u * u * (3 - 2 * u);
     };
   // ---------------------------------------------------------------- which part is what ----------------------------------------------------------------
-  // the timbers that carry, by the answer that colours them (first the snow's, then the storm's)
-  const TRAGT = {
-    Sparren: ['sparren'],
-    Querholz: ['sparren'],
-    Auflageholz: ['auflage'],
-    Firstpfette: ['first'],
-    Pfette: ['pfette', 'schub'],
-    Fußpfette: ['pfette', 'schub'],
-    Zange: ['pfette', 'steif-quer'],
-    Verandarähm: ['pfette'],
-    Mittelpfette: ['pfette'],
-    Dachpfette: [],
-    Streichbalken: [],
-    Rähm: ['raehm', 'sturz', 'schub'],
-    Sturz: ['sturz'],
-    Pfosten: ['pfosten', 'steif-quer', 'steif-laengs'],
-    Verandapfosten: ['pfosten'],
-    Giebelpfosten: ['pfosten'],
-    Kopfband: ['steif-laengs'],
-    'Kopfband quer': ['steif-quer'],
-    Querbalken: ['steif-quer'],
-    Diagonalbrett: ['steif-quer', 'steif-laengs'],
-    Schwelle: [],
-    Riegel: [],
-    Brüstungsriegel: [],
-    Lagerholz: ['lager'],
-    Bodenbalken: ['boden'],
-    Deckbalken: [],
-  };
+  // the timbers that carry – drawn in the colours from calm to critical
+  const TRAGT = new Set([
+    'Sparren',
+    'Querholz',
+    'Auflageholz',
+    'Firstpfette',
+    'Pfette',
+    'Fußpfette',
+    'Zange',
+    'Verandarähm',
+    'Mittelpfette',
+    'Dachpfette',
+    'Streichbalken',
+    'Rähm',
+    'Sturz',
+    'Pfosten',
+    'Verandapfosten',
+    'Giebelpfosten',
+    'Kopfband',
+    'Kopfband quer',
+    'Querbalken',
+    'Diagonalbrett',
+    'Schwelle',
+    'Riegel',
+    'Brüstungsriegel',
+    'Lagerholz',
+    'Bodenbalken',
+    'Deckbalken',
+  ]);
   const DACH = new Set([
     'Sparren',
     'Querholz',
@@ -131,7 +131,7 @@ export const GGLASTREIN = (() => {
   }
   // how much larger than life the bending is drawn: so that the most one sees is about a hand's breadth – never smaller than life unless it would
   // move more than the picture bears
-  const FAKTOREN = [1, 2, 3, 5, 10, 15, 20, 30, 50];
+  const FAKTOREN = [1, 2, 3, 5, 8, 10, 15, 20];
   function ueberhoehung(R) {
     const S = R.form.schub,
       w = max(
@@ -141,7 +141,7 @@ export const GGLASTREIN = (() => {
       );
     if (w > 0.3) return { f: 0.3 / w, w, zuviel: true };
     let f = 1;
-    for (const k of FAKTOREN) if (k * w <= 0.17) f = k;
+    for (const k of FAKTOREN) if (k * w <= 0.21) f = k;
     return { f, w, zuviel: false };
   }
   // ---------------------------------------------------------------- triangles fine enough to bend ----------------------------------------------------------------
@@ -197,10 +197,10 @@ export const GGLASTREIN = (() => {
     return m(m(rausch(i, j), rausch(i + 1, j), u), m(rausch(i, j + 1), rausch(i + 1, j + 1), u), v);
   };
   // how high the snow lies at d metres from the nearest edge (share of the full height): a rounded shoulder, not a cut block
-  const schulter = (d, r = 0.22) => (d >= r ? 1 : d <= 0 ? 0.12 : 0.12 + 0.88 * sqrt(1 - (1 - d / r) ** 2));
+  const schulter = (d, r = 0.36) => (d >= r ? 1 : d <= 0 ? 0.1 : 0.1 + 0.9 * sqrt(1 - (1 - d / r) ** 2));
   // the snow on a sloping rectangle: a0 … a1 along the ridge, b0 … b1 across, zo(b) the roof's skin; offen: [edges at b0, b1, a0, a1 that are free
   // (a ridge is not)]. → { P: [a, b, z, …] on the skin, H: [share of the height …], I: triangles, rand: the skirt's share }
-  function decke({ a0, a1, b0, b1, zo, offen = [1, 1, 1, 1], q = 0.17, k = 1 }) {
+  function decke({ a0, a1, b0, b1, zo, offen = [1, 1, 1, 1], q = 0.15, k = 1, r = 0.36 }) {
     const na = max(2, Math.ceil((a1 - a0) / q)),
       nb = max(2, Math.ceil(abs(b1 - b0) / q)),
       P = [],
@@ -224,7 +224,7 @@ export const GGLASTREIN = (() => {
           offen[3] ? a1 - a : 9
         );
         P.push(a, b, zo(b));
-        H.push(schulter(d) * (0.9 + 0.2 * welle(a * 1.7 + k * 7, b * 1.7 + k * 3)));
+        H.push(schulter(d, r) * (0.9 + 0.2 * welle(a * 1.7 + k * 7, b * 1.7 + k * 3)));
       }
     const w = na + 1;
     for (let i = 0; i < nb; i++)
@@ -270,12 +270,12 @@ export const GGLASTREIN = (() => {
     return F[F.length - 1].slice(1);
   }
   const hex = c => (c[0] << 16) | (c[1] << 8) | c[2];
-  // how far a timber is used now: under this share of the snow and this gust (share of the place's), by the answers that belong to it
-  function genutzt(R, bt, schnee, boe) {
+  // how far a timber is used now: under this share of the snow and this gust (share of the place's), by its own answers (the check's form.teil) –
+  // L: [entry …]
+  function genutzt(L, schnee, boe) {
     let n = 0;
-    for (const id of TRAGT[bt] || []) {
-      const e = R.alle.find(q => q.id === id);
-      if (!e || e.menschen) continue;
+    for (const e of L) {
+      if (e.menschen) continue;
       if (e.wind) n = max(n, e.eta * boe * boe);
       else {
         const g = Number.isFinite(e.etaG) ? e.etaG : e.eta * 0.25;
@@ -284,6 +284,12 @@ export const GGLASTREIN = (() => {
     }
     return n;
   }
+  // timbers of the same use are drawn as one: a key for a part's answers (in steps of a twentieth), '' for a timber nobody worked out
+  const schluessel = L =>
+    L.filter(e => !e.menschen)
+      .map(e => (e.wind ? 'w' : 's') + Math.round(e.eta * 20))
+      .sort()
+      .join();
   // ---------------------------------------------------------------- the storm ----------------------------------------------------------------
   // the wind's speed over t seconds as a share of the place's strongest gust: a steady blow, three gusts, each harder, the last one full
   const STOSS = [
@@ -355,6 +361,7 @@ export const GGLASTREIN = (() => {
     farbe,
     hex,
     genutzt,
+    schluessel,
     STOSS,
     boe,
     halt,

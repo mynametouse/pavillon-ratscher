@@ -7,6 +7,7 @@ import { GBBAU } from '../../src/gbau/gb_bau.js';
 import { GBLISTE } from '../../src/gbau/gb_liste.js';
 import { GBLAST as L } from '../../src/gbau/gb_last.js';
 import { GBLASTBAU as LB } from '../../src/gbau/gb_last_bau.js';
+import { GBFREISTATIK } from '../../src/gbau/gb_frei_statik.js';
 import { GBLASTHILF as H } from '../../src/gbau/gb_last_hilf.js';
 import { GBREGELN } from '../../src/gbau/gb_regeln.js';
 import { GBWERK } from '../../src/gbau/gb_werk.js';
@@ -23,12 +24,18 @@ test('the loads of the place: snow zone 2 at 400 m, wind zone 1', () => {
   nah(L.sk(375), 1.127, 1e-3); // the garden's real height
   nah(L.sk(400, 3), 1.779, 1e-3); // zone 3 beginnt am Rennsteig – not here
   nah(L.sk(100), 0.85, 1e-9); // never below the zone's least
-  assert.deepEqual([0, 30, 45, 60, 70].map(L.mu1).map(v => +v.toFixed(3)), [0.8, 0.8, 0.4, 0, 0]);
+  assert.deepEqual(
+    [0, 30, 45, 60, 70].map(L.mu1).map(v => +v.toFixed(3)),
+    [0.8, 0.8, 0.4, 0, 0]
+  );
   nah(L.boe(0.5), 101.8, 0.1); // √(2 · 500 / 1,25) = 28,3 m/s
   // at the foot of a house 1 m higher: (5 + 2) / 2 = 3,5, but no more than 2 · 1 / 1,214 = 1,65
   nah(L.muSprung(1, 5, 2), 1.647, 1e-3);
   assert.equal(L.muSprung(0.4, 5, 2), 0.8);
   assert.equal(L.muSprung(9, 30, 20), 2.4);
+  // the kit for free buildings reckons with the same snow and the same wind
+  nah(GBFREISTATIK.W.schnee, 0.8 * L.sk(), 0.005);
+  assert.equal(GBFREISTATIK.W.wind, L.ORT.qp);
 });
 
 test('a beam on two supports: 6 × 12 cm, 2,60 m, 1,31 kN/m', () => {
@@ -56,7 +63,11 @@ test('an overhang: 50 cm beyond the support', () => {
   nah(T.Mfeld, (q * (l * l - a * a) ** 2) / (8 * l * l), 1e-6);
   nah(T.w(l + a), ((q * a) / (24 * EI)) * (3 * a ** 3 + 4 * a * a * l - l ** 3), 1e-7); // its end is lifted: the field is longer
   // a long one sinks
-  nah(L.traeger({ a: 0, b: 3, S: [0, 1.5], q, EI }).krag, ((q * 1.5) / (24 * EI)) * (3 * 1.5 ** 3 + 4 * 1.5 ** 3 - 1.5 ** 3), 1e-6);
+  nah(
+    L.traeger({ a: 0, b: 3, S: [0, 1.5], q, EI }).krag,
+    ((q * 1.5) / (24 * EI)) * (3 * 1.5 ** 3 + 4 * 1.5 ** 3 - 1.5 ** 3),
+    1e-6
+  );
 });
 
 test('three supports, and a load in the middle', () => {
@@ -147,6 +158,27 @@ test('every building with a roof gets an answer, with sound numbers', () => {
   for (const id of ['hochbeet', 'gemuese', 'sandkasten']) assert.equal(L.pruefe(GBBAU.build(id, {})), null, id);
 });
 
+test('a winter garden at the gable: its parts carry their names in the building plan', () => {
+  const WIRT = {
+      art: 'giebel',
+      vor: 0.5,
+      uk: [
+        [-2.95, 1.76],
+        [0, 3],
+        [2.95, 1.76],
+      ],
+      first: { x: 0, z: 3, tan: 0.42 },
+      wandOk: 2.15,
+      oeff: [],
+    },
+    B = GBBAU.build('anbau-wintergarten', { an: 'bungalow', traufe: 1.96, form: 'giebel', wirt: WIRT, w: 3.6, d: 3.1 }),
+    R = L.pruefe(B);
+  assert.ok(R && finde(R, 'first') && finde(R, 'sparren') && finde(R, 'halt'));
+  assert.equal(R.stufe, 0, JSON.stringify(R.schlimm)); // the ridge beam 8 × 16 cm on 2,9 m carries the snow
+  assert.ok(R.reserve.schneeHoch > 0.6);
+  assert.ok(R.B.parts.some(p => p.bt === 'Sparren') && !B.parts.some(p => p.bt === 'Sparren')); // (the building itself stays as it is)
+});
+
 test('more snow, longer timbers, thinner ones: always worse, never better', () => {
   const eta = (o, id) => finde(L.pruefe(GBBAU.build('pulthaus', o)), id).eta;
   assert.ok(eta({ w: 3.6, d: 4 }, 'sparren') > eta({ w: 3.6, d: 2.6 }, 'sparren') * 1.8);
@@ -177,7 +209,10 @@ test('the option is kept clean, the parts and the list follow it', () => {
   // the king posts carry the beam
   const f = n(B, 'Firstpfette')[0].a;
   for (const g of n(B, 'Giebelpfosten')) nah(g.a[5], f[4], 1e-9);
-  const Z = X => GBLISTE.rows(X).holz.filter(r => r.bez === 'Sparren').map(r => r.q.join('×'))[0];
+  const Z = X =>
+    GBLISTE.rows(X)
+      .holz.filter(r => r.bez === 'Sparren')
+      .map(r => r.q.join('×'))[0];
   assert.equal(Z(A), '6×12');
   assert.equal(Z(B), '8×16');
   assert.ok(GBLISTE.rows(B).fl.some(r => r.bez.startsWith('Windanker') && r.m2 === 4));
@@ -195,7 +230,10 @@ test('for every weak spot there is a remedy, and with all of them every building
       assert.equal(P.rest.length, 0);
       for (const e of P.L) {
         n++;
-        assert.ok(e.name && e.warum && e.aufwand && Number.isFinite(e.eur) && e.eur >= 0 && e.eur < 700, tag + ' ' + JSON.stringify(e));
+        assert.ok(
+          e.name && e.warum && e.aufwand && Number.isFinite(e.eur) && e.eur >= 0 && e.eur < 700,
+          tag + ' ' + JSON.stringify(e)
+        );
         assert.ok(!/undefined|NaN|\d,0 ×/.test(e.name + e.warum), tag + ' ' + e.name + ' ' + e.warum);
         assert.ok(e.nach < e.vor || e.stufe < 2, tag + ' ' + e.id);
       }
@@ -217,7 +255,11 @@ test('the step-by-step plan builds the stronger building too', () => {
     assert.deepEqual(GBWERK.pruefe(B, GBWERK.planVon(B)), [], T.id);
   }
   const W = GBWERK.planVon(GBBAU.build('sitzpavillon', H.plan('sitzpavillon', {}).patch));
-  for (const t of ['Windanker eindrehen', 'Kopfbänder quer einsetzen']) assert.ok(W.schritte.some(s => s.titel === t), t);
+  for (const t of ['Windanker eindrehen', 'Kopfbänder quer einsetzen'])
+    assert.ok(
+      W.schritte.some(s => s.titel === t),
+      t
+    );
 });
 
 test('the adviser says it in one sentence, only when the planner asks and only while it does not hold', () => {
@@ -228,7 +270,10 @@ test('the adviser says it in one sentence, only when the planner asks and only w
   assert.equal(w.length, 1);
   assert.equal(w[0].lvl, 'hint');
   assert.match(w[0].text, /Gartenlaube/);
-  assert.match(w[0].text, /Dach|Wände/);
+  assert.match(
+    w[0].text,
+    /^„Gartenlaube“ hält so nicht: 49 cm Schnee können die Wände auseinanderdrücken, Böen ab \d+ km\/h den Bau /
+  );
   assert.match(w[0].grund, /49 cm/);
   assert.ok(w[0].text.length < 230, w[0].text);
   assert.equal(sagt(H.plan('laube', {}).patch, { last: true }).length, 0);
@@ -244,9 +289,9 @@ test('words: a verdict with the reserve, or where it is weak', () => {
   assert.match(b.s, /Reserve: .*km\/h/);
   assert.match(H.vergleich(5.5), /Pferd/);
   const g = GBBAU.build('gewaechshaus', {}),
-    T = H.hinweise(g, L.pruefe(g), [{ h: 14, d: 6 }]);
-  assert.match(T[0], /14 m steht 6 m daneben/);
-  assert.match(T[1], /Sicherheitsglas/);
+    T = H.hinweise(g, L.pruefe(g), [{ name: 'Die Erle', h: 14, d: 6 }]);
+  assert.match(T[0], /Die Erle .*14 m hoch .*6 m weg/);
+  assert.match(T[1], /Dachscheiben .*ausgelastet.*Tür und Fenster schließen/);
 });
 
 // ---------------------------------------------------------------- the show ----------------------------------------------------------------
@@ -271,7 +316,7 @@ test('how it moves: the ridge sinks, the walls go out, the floor and the footing
   for (const T of HAEUSER) {
     const Q = L.pruefe(GBBAU.build(T.id, {})),
       U = R0.ueberhoehung(Q);
-    assert.ok(U.f * U.w <= 0.301 && U.f > 0, T.id + JSON.stringify(U));
+    assert.ok(U.f * U.w <= 0.301 && U.f > 0 && U.f <= 20, T.id + JSON.stringify(U));
   }
 });
 
@@ -293,7 +338,10 @@ test('finer triangles: no edge longer than asked, the area the same, no gap at a
       [1, 2],
       [2, 0],
     ]) {
-      const k = [v[a], v[b]].map(q => q.map(x => x.toFixed(5)).join()).sort().join('|');
+      const k = [v[a], v[b]]
+        .map(q => q.map(x => x.toFixed(5)).join())
+        .sort()
+        .join('|');
       if (rand.has(k)) rand.delete(k);
       else rand.add(k);
     }
@@ -347,7 +395,10 @@ test('the storm: three gusts, each harder, the last one full; what holds stays',
     viel = R0.farbe(1.4);
   assert.ok(ruhig[1] > ruhig[0] && viel[0] > 2.5 * viel[1]);
   // a timber's use grows with the snow, a brace's with the gust
-  const R = L.pruefe(GBBAU.build('sitzpavillon', {}));
-  assert.ok(R0.genutzt(R, 'Sparren', 1, 0) > R0.genutzt(R, 'Sparren', 0, 0));
-  assert.ok(R0.genutzt(R, 'Pfosten', 0, 1) > 1 && R0.genutzt(R, 'Pfosten', 0, 0.3) < 0.5);
+  const R = L.pruefe(GBBAU.build('sitzpavillon', {})),
+    von = (bt, i = 0) => R.form.teil.get(R.B.parts.filter(p => p.bt === bt)[i]) || [];
+  assert.ok(R0.genutzt(von('Sparren'), 1, 0) > R0.genutzt(von('Sparren'), 0, 0));
+  assert.ok(R0.genutzt(von('Pfosten'), 0, 1) > 1 && R0.genutzt(von('Pfosten'), 0, 0.3) < 0.5);
+  // each timber by its own answer: the thrust is at the eaves, not at the beams under the gables
+  assert.ok(R0.genutzt(von('Fußpfette'), 1, 0) > 1 && R0.genutzt(von('Pfette'), 1, 0) < 0.5);
 });

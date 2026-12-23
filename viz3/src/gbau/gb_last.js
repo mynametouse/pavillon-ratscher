@@ -410,19 +410,70 @@ export const GBLAST = (() => {
     if (w && w.first && w.first.z) return max(0, w.first.z - (A.wand || 0));
     return A.form === 'giebel' ? 0.4 : 1.2; // unknown: a low house (assumed)
   }
+  // a room, a porch, a winter garden at a gable (gbau/gb_wg.js) names its parts only in its own building plan: the same words for them here
+  const WORT = [
+    [/^Punktfundament/, 'Fundament'],
+    [
+      /^(Randstein|abgetragener|Trennstreifen|Streifen Dachpappe|Trittplatte|Splitt|Schotter|Kies|Bodenplatte)/,
+      'Kiesbett',
+    ],
+    [/^Schwelle/, 'Schwelle'],
+    [/^(Eckpfosten|Pfosten|Türpfosten)/, 'Pfosten'],
+    [/^(Rähm|Riegel oben)/, 'Rähm'],
+    [/^Pfette/, 'Pfette'],
+    [/^Sturzriegel/, 'Sturz'],
+    [/^Firststiel/, 'Giebelpfosten'],
+    [/^Firstpfette/, 'Firstpfette'],
+    [/^Sparren/, 'Sparren'],
+    [/^Kopfband/, 'Kopfband'],
+    [/^Brüstungsriegel/, 'Brüstungsriegel'],
+    [
+      /^(Stegplatte|Randstreifen|Überkopf|Dachscheibe|Glasscheibe Dach|Deckprofil|Firsthaube|Dachplatte|Schindel|Dachbahn|Deckung)/,
+      'Deckung',
+    ],
+    [/^(Dachschalung|Dachbrett)/, 'Dachschalung'],
+    [/^(Windbrett|Ortgang)/, 'Ortgangbrett'],
+    [/^(Traufbrett|Anschlussblech)/, 'Traufbrett'],
+    [/^Dachrinne|^Rinne/, 'Dachrinne'],
+    [/^(Fallrohr|Regentonne)/, 'Regentonne'],
+  ];
+  function benannt(B) {
+    if (typeof B.werk !== 'function' || B.parts.some(p => p.bt === 'Sparren')) return B;
+    let W = null;
+    try {
+      W = B.werk();
+    } catch (e) {}
+    if (!W || !W.teile) return B;
+    const N = new Map();
+    for (const t of W.teile)
+      if (!t.hilf) {
+        const w = WORT.find(e => e[0].test(t.name || ''));
+        for (const p of t.p)
+          N.set(p, [w ? w[1] : t.name || '', /links/.test(t.name) ? '0' : /rechts/.test(t.name) ? '1' : '']);
+      }
+    if (![...N.values()].some(e => e[0] === 'Sparren')) return B;
+    return Object.assign({}, B, {
+      parts: B.parts.map(p => {
+        const n = N.get(p);
+        return n ? Object.assign({}, p, { bt: n[0], bg: n[1] }) : p;
+      }),
+    });
+  }
   // ---------------------------------------------------------------- the check ----------------------------------------------------------------
-  function pruefe(B, opt = {}) {
-    if (!B || !B.facts || B.facts.flaeche || B.facts.linie || !B.parts) return null;
-    const o = B.o,
+  function pruefe(B0, opt = {}) {
+    if (!B0 || !B0.facts || B0.facts.flaeche || B0.facts.linie || !B0.parts) return null;
+    const B = benannt(B0),
+      o = B.o,
       sp = B.parts.filter(p => p.bt === 'Sparren' && p.t === 'prism'),
       auf = boxen(B, p => p.bt === 'Auflageholz');
     if (!sp.length && !auf.length) return null;
     const teile = [],
       ganz = [],
-      form = { flaechen: [], linien: [], schub: null, wind: null, ax: 'x' },
-      melde = (L, e) => {
+      form = { flaechen: [], linien: [], schub: null, wind: null, ax: 'x', teil: new Map() }, // teil: a part → [its answers]
+      melde = (L, e, P) => {
         e.stufe = e.stufe != null ? e.stufe : stufeVon(e.eta, e.w, e.wzul);
         L.push(e);
+        for (const p of P || []) form.teil.set(p, [...(form.teil.get(p) || []), e]);
         return e;
       };
     // ---- the roof: pitch, area, weight ----
@@ -565,25 +616,29 @@ export const GBLAST = (() => {
           S: S.map(q => ({ b: q.b, p: q.l && q.l.p })),
           first,
         });
-        melde(teile, {
-          id: 'sparren',
-          name: 'Sparren',
-          q: [br * 100, ho * 100],
-          n: LL.length,
-          l: lf / cos,
-          eta,
-          etaG,
-          w,
-          wzul: lf / cos / 300,
-          art: n1 >= max(n2, n3) ? 'bieg' : n2 >= n3 ? 'schub' : 'druck',
-          wo: ort(ax, (p.a0 + p.a1) / 2, bm, zu(bm)),
-          rechnung: [
-            `${cm([br, ho])}, alle ${de(e * 100, 0)} cm, frei über ${de(lf / cos, 2)} m${kr > 0.15 ? `, Überstand ${de(kr, 2)} m` : ''}`,
-            `Last je Sparren ${de(ed, 2)} kN je Meter (Dach ${de(gd, 2)} + Schnee ${de(s, 2)} kN/m², mit Sicherheiten)`,
-            `Moment ${de(T.M, 2)} kNm: ${de(T.M / quer(br, ho).W / 1000, 1)} von ${de(fmd(ho, km) / 1000, 1)} N/mm²`,
-            `Durchbiegung ${de(w * 1000, 0)} mm, üblich sind höchstens ${de((lf / cos / 300) * 1000, 0)} mm`,
-          ],
-        });
+        melde(
+          teile,
+          {
+            id: 'sparren',
+            name: 'Sparren',
+            q: [br * 100, ho * 100],
+            n: LL.length,
+            l: lf / cos,
+            eta,
+            etaG,
+            w,
+            wzul: lf / cos / 300,
+            art: n1 >= max(n2, n3) ? 'bieg' : n2 >= n3 ? 'schub' : 'druck',
+            wo: ort(ax, (p.a0 + p.a1) / 2, bm, zu(bm)),
+            rechnung: [
+              `${cm([br, ho])}, alle ${de(e * 100, 0)} cm, frei über ${de(lf / cos, 2)} m${kr > 0.15 ? `, Überstand ${de(kr, 2)} m` : ''}`,
+              `Last je Sparren ${de(ed, 2)} kN je Meter (Dach ${de(gd, 2)} + Schnee ${de(s, 2)} kN/m², mit Sicherheiten)`,
+              `Moment ${de(T.M, 2)} kNm: ${de(T.M / quer(br, ho).W / 1000, 1)} von ${de(fmd(ho, km) / 1000, 1)} N/mm²`,
+              `Durchbiegung ${de(w * 1000, 0)} mm, üblich sind höchstens ${de((lf / cos / 300) * 1000, 0)} mm`,
+            ],
+          },
+          LL
+        );
       }
       for (const [q, r] of dieser) {
         const z = lasten.get(q);
@@ -622,24 +677,28 @@ export const GBLAST = (() => {
           S: LX.map(l => ({ b: l.b, p: l.p })),
           first: null,
         });
-        melde(teile, {
-          id: 'auflage',
-          name: 'Auflagehölzer',
-          q: [br * 100, ho * 100],
-          n: L.length,
-          l: lf,
-          eta,
-          etaG: (eta * GG * gd) / (GG * gd + GQ * s),
-          w: Tk.wmax,
-          wzul: lf / 300,
-          art: 'bieg',
-          wo: [mitte(p.a, 0), 0, p.a[5]],
-          rechnung: [
-            `${cm([br, ho])}, alle ${de(e * 100, 0)} cm, frei über ${de(lf, 2)} m`,
-            `Schnee bleibt auf offenen Balken etwa zur Hälfte liegen: ${de(s, 2)} kN/m², dazu ${de(gd, 2)} kN/m² Holz`,
-            `Moment ${de(T.M, 2)} kNm: ${de(T.M / quer(br, ho).W / 1000, 1)} von ${de(fmd(ho, km) / 1000, 1)} N/mm² (im Freien gerechnet)`,
-          ],
-        });
+        melde(
+          teile,
+          {
+            id: 'auflage',
+            name: 'Auflagehölzer',
+            q: [br * 100, ho * 100],
+            n: L.length,
+            l: lf,
+            eta,
+            etaG: (eta * GG * gd) / (GG * gd + GQ * s),
+            w: Tk.wmax,
+            wzul: lf / 300,
+            art: 'bieg',
+            wo: [mitte(p.a, 0), 0, p.a[5]],
+            rechnung: [
+              `${cm([br, ho])}, alle ${de(e * 100, 0)} cm, frei über ${de(lf, 2)} m`,
+              `Schnee bleibt auf offenen Balken etwa zur Hälfte liegen: ${de(s, 2)} kN/m², dazu ${de(gd, 2)} kN/m² Holz`,
+              `Moment ${de(T.M, 2)} kNm: ${de(T.M / quer(br, ho).W / 1000, 1)} von ${de(fmd(ho, km) / 1000, 1)} N/mm² (im Freien gerechnet)`,
+            ],
+          },
+          L
+        );
       }
     }
     form.ax = ax;
@@ -713,26 +772,30 @@ export const GBLAST = (() => {
             : l.name === 'Rähm'
               ? 'raehm'
               : 'pfette';
-      melde(teile, {
-        id,
-        name: id === 'sturz' ? 'Sturz über der Öffnung' : NAME[l.name] || l.name,
-        q: [l.q[0] * 100, l.q[1] * 100],
-        n: 1,
-        l: lf,
-        eta,
-        etaG: (eta * GG * (z.g + g0)) / max(1e-6, ed),
-        w,
-        wzul: lf / 300,
-        art: n1 >= max(n2, n3) ? 'bieg' : n2 >= n3 ? 'schub' : 'druck',
-        teil: l.name,
-        wo: ort(axl, (S[i0].x + S[i0 + 1].x) / 2, l.b, l.zo),
-        rechnung: [
-          `${cm(l.q)}${stz ? ', Balken und Sturz tragen zusammen' : ''}, frei über ${de(lf, 2)} m${kurz < 1 ? ', die Kopfbänder nehmen ' + de(kb, 2) + ' m davon ab' : ''}`,
-          `Last ${de(ed, 2)} kN je Meter${PL.length ? ` und ${de(PL[0][1], 1)} kN in der Mitte vom Firstpfosten` : ''}`,
-          `Moment ${de(M, 2)} kNm: ${de(M / Wm / 1000, 1)} von ${de(fmd(hm, km) / 1000, 1)} N/mm²`,
-          `Durchbiegung ${de(w * 1000, 0)} mm, üblich sind höchstens ${de((lf / 300) * 1000, 0)} mm`,
-        ],
-      });
+      melde(
+        teile,
+        {
+          id,
+          name: id === 'sturz' ? 'Sturz über der Öffnung' : NAME[l.name] || l.name,
+          q: [l.q[0] * 100, l.q[1] * 100],
+          n: 1,
+          l: lf,
+          eta,
+          etaG: (eta * GG * (z.g + g0)) / max(1e-6, ed),
+          w,
+          wzul: lf / 300,
+          art: n1 >= max(n2, n3) ? 'bieg' : n2 >= n3 ? 'schub' : 'druck',
+          teil: l.name,
+          wo: ort(axl, (S[i0].x + S[i0 + 1].x) / 2, l.b, l.zo),
+          rechnung: [
+            `${cm(l.q)}${stz ? ', Balken und Sturz tragen zusammen' : ''}, frei über ${de(lf, 2)} m${kurz < 1 ? ', die Kopfbänder nehmen ' + de(kb, 2) + ' m davon ab' : ''}`,
+            `Last ${de(ed, 2)} kN je Meter${PL.length ? ` und ${de(PL[0][1], 1)} kN in der Mitte vom Firstpfosten` : ''}`,
+            `Moment ${de(M, 2)} kNm: ${de(M / Wm / 1000, 1)} von ${de(fmd(hm, km) / 1000, 1)} N/mm²`,
+            `Durchbiegung ${de(w * 1000, 0)} mm, üblich sind höchstens ${de((lf / 300) * 1000, 0)} mm`,
+          ],
+        },
+        [l.p, ...(stz ? [stz] : [])]
+      );
     };
     for (const l of erste) balken(l, ax);
     for (const l of rest) balken(l, ax);
@@ -762,21 +825,26 @@ export const GBLAST = (() => {
           aus = (5 * Hk * lh ** 4) / (384 * EI),
           i0 = halter.findIndex((v, i) => i && v - halter[i - 1] > lh - 1e-6);
         form.schub = { halter, halb, tan: TAN(neig), hoehe, aus: x => biegelinie(halter, x, Hk, EI) };
-        melde(ganz, {
-          id: 'schub',
-          name: 'Dachschub',
-          eta,
-          etaG: (eta * GG * gd) / (GG * gd + GQ * s),
-          w: aus,
-          wzul: lh / 300,
-          wo: ort(ax, (halter[i0] + halter[i0 - 1]) / 2, halb, tr.zo),
-          l: lh,
-          rechnung: [
-            `Zwei Sparren lehnen sich am First aneinander und schieben unten nach außen: ${de(Hd, 2)} kN auf jeden Meter Wand`,
-            `Der ${NAME[tr.name] || tr.name} (${cm(tr.q)}) hält das auf ${de(lh, 2)} m allein: ${de(M / quer(tr.q[1], tr.q[0]).W / 1000, 1)} von ${de(fmd(tr.q[0], km) / 1000, 1)} N/mm²`,
-            `Die Wand weicht dabei ${de(aus * 1000, 0)} mm aus, der First sinkt ${de((aus / TAN(neig)) * 1000, 0)} mm. Die Dachbretter helfen etwas mit, das ist nicht gerechnet`,
-          ],
-        });
+        melde(
+          ganz,
+          {
+            id: 'schub',
+            name: 'Dachschub',
+            offen: !B.facts.geschlossen, // (no walls: the beams on the posts give way)
+            eta,
+            etaG: (eta * GG * gd) / (GG * gd + GQ * s),
+            w: aus,
+            wzul: lh / 300,
+            wo: ort(ax, (halter[i0] + halter[i0 - 1]) / 2, halb, tr.zo),
+            l: lh,
+            rechnung: [
+              `Zwei Sparren lehnen sich am First aneinander und schieben unten nach außen: ${de(Hd, 2)} kN auf jeden Meter Wand`,
+              `Der ${NAME[tr.name] || tr.name} (${cm(tr.q)}) hält das auf ${de(lh, 2)} m allein: ${de(M / quer(tr.q[1], tr.q[0]).W / 1000, 1)} von ${de(fmd(tr.q[0], km) / 1000, 1)} N/mm²`,
+              `Die Wand weicht dabei ${de(aus * 1000, 0)} mm aus, der First sinkt ${de((aus / TAN(neig)) * 1000, 0)} mm. Die Dachbretter helfen etwas mit, das ist nicht gerechnet`,
+            ],
+          },
+          LG.filter(l => abs(abs(l.b) - halb) < 0.15).map(l => l.p)
+        );
       }
     }
     wind(B, { last, melde, teile, ganz, form, G, rand, neig, gAlles, aufPfosten, pergola });
@@ -808,6 +876,7 @@ export const GBLAST = (() => {
       schlimm,
       reserve,
       form,
+      B, // the building with every part named
     };
   }
   // ---------------------------------------------------------------- the storm ----------------------------------------------------------------
@@ -835,7 +904,8 @@ export const GBLAST = (() => {
       first = B.facts.first,
       pult = o.dach === 'pult' || o.dach === 'flach',
       latten = B.parts.some(p => p.bt === 'Latte'),
-      fund = zu ? FUND[o.fund] || FUND.punkt : FUND.loch,
+      // (a room at a gable stands on poured footings, gbau/gb_wg.js)
+      fund = zu && !(A && A.form === 'giebel') ? FUND[o.fund] || FUND.punkt : FUND.loch,
       FP = B.parts
         .filter(p => p.bt === 'Fundament')
         .map(p => (p.t === 'pipe' ? [p.c[0], p.c[1]] : [mitte(p.a, 0), mitte(p.a, 1)])),
@@ -915,6 +985,8 @@ export const GBLAST = (() => {
       wege,
       d: K.d,
       anker: AN.length,
+      kraft: S.Fh, // kN the hardest gust pushes with …
+      sog: auf * teilA, // … and pulls at the roof
       wo: an ? [0, f.hy, 0.3] : [-K.d[0] * f.hx, -K.d[1] * f.hy, 0.4],
       rechnung: [
         `Böe ${de(last.boe, 0)} km/h: ${de(qp, 2)} kN auf jeden m². Sie schiebt mit ${kurz(S.Fh)} kN und saugt am Dach mit ${kurz(auf * teilA)} kN nach oben`,
@@ -943,7 +1015,7 @@ export const GBLAST = (() => {
           ),
           diag = B.parts.filter(p => p.bt === 'Diagonalbrett' && abs(p.von[i] - p.bis[i]) > 0.2),
           latW = boxen(B, p => p.bt === 'Latte' && lang(p.a) === i),
-          Hd = GQ * (L.Fd + L.Fw / 2 + L.Fp / 2); // at the height of the plates
+          Hd = GQ * (L.Fd + L.Fw / 2 + L.Fp / 2) * (an ? 0.5 : 1); // at the height of the plates (at a house its wall holds the other half)
         let eta, wie, womit;
         if (diag.length) {
           const N = Hd / diag.reduce((s, p) => s + abs(p.von[i] - p.bis[i]) / strecke(p), 0);
@@ -966,15 +1038,19 @@ export const GBLAST = (() => {
           wie = `kein Kopfband in dieser Richtung: die ${PF.length} Pfostenschuhe allein halten ${de(MR, 1)} kNm, nötig sind ${de(Hd * h, 1)}`;
           womit = '';
         }
-        melde(ganz, {
-          id: i ? 'steif-quer' : 'steif-laengs',
-          name: i ? 'Wackeln quer' : 'Wackeln längs',
-          wind: true,
-          eta,
-          womit,
-          wo: [i ? f.hx : 0, i ? 0 : f.hy, h],
-          rechnung: [`Der Wind schiebt oben mit ${de(Hd, 2)} kN (mit Sicherheit)`, wie],
-        });
+        melde(
+          ganz,
+          {
+            id: i ? 'steif-quer' : 'steif-laengs',
+            name: i ? 'Von vorn nach hinten' : 'Zur Seite',
+            wind: true,
+            eta,
+            womit,
+            wo: [i ? f.hx : 0, i ? 0 : f.hy, h],
+            rechnung: [`Der Wind schiebt oben mit ${de(Hd, 2)} kN (mit Sicherheit)`, wie],
+          },
+          [...PF, ...kb, ...diag, ...(womit === 'latten' ? latW : [])]
+        );
         form.wind[i ? 'quer' : 'laengs'] = eta;
       }
     }
@@ -989,20 +1065,25 @@ export const GBLAST = (() => {
       if (!arg || eta > arg.eta) arg = { p, N, L, b, h, eta };
     }
     if (arg)
-      melde(teile, {
-        id: 'pfosten',
-        name: arg.p.bt === 'Giebelpfosten' ? 'Firstpfosten' : zu && arg.p.bt === 'Pfosten' ? 'Wandpfosten' : 'Pfosten',
-        q: [arg.b * 100, arg.h * 100],
-        n: aufPfosten.size,
-        l: arg.L,
-        eta: arg.eta,
-        art: 'knick',
-        wo: [mitte(arg.p.a, 0), mitte(arg.p.a, 1), (arg.p.a[4] + arg.p.a[5]) / 2],
-        rechnung: [
-          `${cm([arg.b, arg.h])}, ${de(arg.L, 2)} m hoch, trägt ${de(arg.N, 1)} kN (${de((arg.N * 1000) / 9.81, 0)} kg)`,
-          `ohne auszuknicken hielte er ${de(arg.N / max(1e-6, arg.eta), 0)} kN`,
-        ],
-      });
+      melde(
+        teile,
+        {
+          id: 'pfosten',
+          name:
+            arg.p.bt === 'Giebelpfosten' ? 'Firstpfosten' : zu && arg.p.bt === 'Pfosten' ? 'Wandpfosten' : 'Pfosten',
+          q: [arg.b * 100, arg.h * 100],
+          n: aufPfosten.size,
+          l: arg.L,
+          eta: arg.eta,
+          art: 'knick',
+          wo: [mitte(arg.p.a, 0), mitte(arg.p.a, 1), (arg.p.a[4] + arg.p.a[5]) / 2],
+          rechnung: [
+            `${cm([arg.b, arg.h])}, ${de(arg.L, 2)} m hoch, trägt ${de(arg.N, 1)} kN (${de((arg.N * 1000) / 9.81, 0)} kg)`,
+            `ohne auszuknicken hielte er ${de(arg.N / max(1e-6, arg.eta), 0)} kN`,
+          ],
+        },
+        [...aufPfosten.keys()]
+      );
   }
   // ---------------------------------------------------------------- the floor ----------------------------------------------------------------
   // joists and bearers under people: 2 kN/m² (a room full of guests); the walls go straight down through their own boards (assumed)
