@@ -1289,7 +1289,7 @@ export const GGSZDINGE = (() => {
             const a = R.r(-1.05, 1.05),
               c = M(0.18 + (k + R.r(0.1, 0.8)) * (s > 0 ? 0.15 : 0.34)),
               d = [sin(a), s * cos(a)];
-            pilz([c[0] + d[0] * r, c[1] + d[1] * r, c[2]], d, R.r(0.017, 0.034), k % 3 ? 'sz_pilz' : 'sz_pilzdunkel');
+            pilz([c[0] + d[0] * r, c[1] + d[1] * r, c[2]], d, R.r(0.022, 0.04), k % 3 ? 'sz_pilz' : 'sz_pilzdunkel');
           }
       }
       H.halme(K, 'halmgruen', [-0.35, 0.44, 0], 0.09, 9, 0.05, 0.14, R);
@@ -1316,7 +1316,7 @@ export const GGSZDINGE = (() => {
           oval: 0.09,
         });
       // a bough that still leans on it
-      H.stamm(K, 'rinde', [-0.5, 0.42, 0.03], [0.06, -0.2, 0.36], 0.038, 0.02, R, {
+      H.stamm(K, 'rinde', [-0.52, 0.44, 0.03], [0.04, -0.22, 0.56], 0.038, 0.02, R, {
         krumm: 0.04,
         seg: 7,
         n: 4,
@@ -2542,7 +2542,7 @@ export const GGSZDINGE = (() => {
     'sz-hobelbank': [1.52, 0.98, 0.74],
     'sz-bretterstapel': [1.64, 0.37, 0.54],
     'sz-pilzstaemme': [1.38, 0.91, 1.01],
-    'sz-totholz': [1.89, 0.57, 0.82],
+    'sz-totholz': [1.89, 0.59, 0.84],
   };
   for (const d of DINGE) {
     d.mass = MASS[d.id];

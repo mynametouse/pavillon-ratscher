@@ -154,26 +154,26 @@ export const GBPFLANZUNG = (() => {
       streuJe: 0.4,
     },
     // v27-insel: the sunny edge of a forest garden – everything in it is eaten, comes back every year and covers the ground: lovage and rhubarb behind, comfrey
-    // that is cut for mulch, herbs in front, strawberries that creep over the edge; daffodils flower before all of them
+    // that is cut for mulch, herbs in front, strawberries that creep over the edge. No daffodils: all of them is poisonous, and the leaves look like chives
     essbar: {
       struktur: ['rhabarber', 'liebstoeckel'],
       hoch: ['beinwell', 'liebstoeckel', 'rhabarber'],
       mitte: ['kuechensalbei', 'oregano', 'schafgarbe', 'taglilie', 'minze', 'ringelblume'],
       vorn: ['oregano', 'erdbeere', 'kuechensalbei', 'schnittlauch', 'ringelblume'],
       saum: ['erdbeere', 'thymian', 'erdbeere', 'schnittlauch'],
-      streu: ['narzisse', 'zierlauch'],
-      streuJe: 1.1,
+      streu: ['zierlauch'],
+      streuJe: 0.8,
     },
     // … and its floor in the shade: ferns, hostas (their shoots are eaten in Japan), wild garlic in spring and woodruff in May, wild strawberries where a little
-    // light comes in, cranesbill for the bumblebees all summer. No Solomon's seal and no lily of the valley beside the wild garlic: their leaves look like it, and they are poisonous
+    // light comes in, cranesbill for the bumblebees all summer. No Solomon's seal, no lily of the valley, no daffodil beside the wild garlic: their leaves look like it, and they are poisonous
     waldboden: {
       struktur: ['farn'],
       hoch: ['farn', 'funkie'],
       mitte: ['elfenblume', 'funkie', 'baerlauch', 'erdbeere', 'farn', 'storchschnabel', 'waldmeister'],
       vorn: ['elfenblume', 'erdbeere', 'waldmeister'],
       saum: ['erdbeere', 'elfenblume', 'erdbeere', 'waldmeister'],
-      streu: ['narzisse'],
-      streuJe: 0.7,
+      streu: [],
+      streuJe: 0,
       stein: 0.08,
     },
   };
