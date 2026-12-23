@@ -30,7 +30,7 @@ export const NAHHEUTE = (() => {
     const n = (i, k) => N[i * 3 + k],
       dot = (i, j) => n(i, 0) * n(j, 0) + n(i, 1) * n(j, 1) + n(i, 2) * n(j, 2);
     let c = 0;
-    for (let i = a; i + 36 <= b; ) {
+    for (let i = a; i + 36 <= b;) {
       if (++c % 400 === 0) yield;
       // six faces of six corners: opposite pairs, square to each other, each face flat
       const ja =
