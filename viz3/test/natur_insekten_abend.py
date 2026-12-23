@@ -110,7 +110,7 @@ with lib.browser() as b:
     h = J('NI.hauswand()')
     if h:
         stehe(h[0], h[1], h[2], -35, 20)
-        lib.until(pg, 'INSEKTEN.S.strasse && INSEKTEN.S.strasse.i >= INSEKTEN.S.strasse.z.length', 40)
+        lib.until(pg, 'INSEKTEN.S.strasse && INSEKTEN.S.strasse.da', 40)
         st = J('INSEKTEN.stand()')
         ck('ants on their road at the foot of the wall', st['um']['strasse'] >= 10, json.dumps(st['um']))
         speicher('44_ameisen', E("""(() => { const s = INSEKTEN.S.strasse; if (!s) return NI.bild(GAME.P.x, GAME.P.y, 1.6, GAME.P.x, GAME.P.y + 1, 0, 50);

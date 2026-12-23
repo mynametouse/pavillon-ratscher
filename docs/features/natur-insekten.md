@@ -7,14 +7,14 @@ Seele baumeln zu lassen, ob jetzt bei Tag oder Nacht“.
 ## Was neu ist
 
 **Am Tag, wo etwas blüht:** Honigbienen, drei Arten Hummeln, Schwebfliegen, Zitronenfalter, Tagpfauenauge, Kleiner Fuchs, Kohlweißling,
-Hauhechel-Bläuling, der Siebenpunkt; im Frühjahr Mauerbienen am Insektenhotel. Jede Art fliegt auf ihre Weise: die Biene pendelt vor der Blüte,
+Hauhechel-Bläuling, der Siebenpunkt; im Frühjahr Mauerbienen am Insektenhotel, und in blühenden Obstbäumen summt es. Jede Art fliegt auf ihre Weise: die Biene pendelt vor der Blüte,
 prüft, landet, krabbelt und trägt mit jeder Blüte mehr Pollen an den Hinterbeinen; die Schwebfliege steht in der Luft und schießt weg; der Falter
 gaukelt, sitzt oben auf der Blüte, lässt den Rüssel hinunter und klappt in der Sonne die Flügel auf.
 
 **Am Wasser:** Prachtlibellen auf den Halmen über dem Bach (sie fliegen eine Runde und kommen auf denselben Halm zurück), Azurjungfern am Teich,
 die Mosaikjungfer auf Streife – sie kommt auch her, bleibt vor einem stehen und schaut.
 
-**Kleine Funde:** Fliegen am Kompost, bei den Ziegen und am gedeckten Tisch; Heuhüpfer, die vor den Füßen aufspringen; eine Ameisenstraße am Fuß
+**Kleine Funde:** Fliegen am Kompost, bei den Ziegen und am gedeckten Tisch, im Spätsommer dort auch einmal eine Wespe; Heuhüpfer, die vor den Füßen aufspringen; eine Ameisenstraße am Fuß
 der Hauswand.
 
 **Am Abend und in der Nacht:** Zuckmücken tanzen als Säule über dem Bach, gegen die tiefe Sonne wie Goldstaub. Um jede Lampe, Kerze und jedes Feuer
@@ -56,6 +56,9 @@ Außerdem gilt für alles der Regler „Umgebung“.
 - **Vertrag für echte Blüten** (`stauden` und andere): `geometry.userData.blueten = [{ x, y, z, n: [nx, ny, nz], r, art }]` im Rahmen des Netzes. Alle
   sichtbaren Netze in `GB3D.LIVE` und `GP3D.group` werden gelesen, auch InstancedMesh.
 - **Weitere Orte:** `INSEKTEN.quelle(fn)`, `INSEKTEN.besuch(fn)` (wo sich ein Falter auf jemanden setzen darf, der ruht).
+- **Wo ein Falter ruht, wie hoch die Ameisen laufen:** Um eine Lampe wird einmal ausgeschnitten, was dort wirklich gezeichnet ist (in Stücken von einer
+  Millisekunde je Bild), dann fragen Strahlen nur noch diese paar hundert Dreiecke. So sitzt der Falter auf der Wand, dem Türblatt oder dem Tisch und
+  nicht dahinter, und die Straße liegt auf dem Holzdeck und nicht darunter.
 - **Lampen:** alles, was in `GLAMPS` steht und nach `GARTEN.isOn` brennt – also auch Laternen, Kerzen und Feuer aus der Bibliothek. Ihr Licht fällt auf
   die Insekten (eine Richtung je Insekt, keine neue Lampe im Bild).
 - **Keine Aufnahmen:** alle Töne sind gerechnet. Die Wellen der Grillen entstehen beim ersten Mal in Stücken von gut einer Millisekunde je Bild.
@@ -65,17 +68,21 @@ Außerdem gilt für alles der Regler „Umgebung“.
 
 - Zwei Zeichenaufrufe (nahe Insekten, ferne Punkte), zwei Programme, dazu ein kleines für die Rücklese; keine Lampe, ein Bild 512².
 - Ein nahes Insekt rund 1100 Dreiecke; Haare wachsen nur, wenn es groß im Bild ist.
-- Rechenzeit je Bild siehe „Tests“. Nichts läuft, wenn niemand fliegt; steht die Kamera, bitten nahe Insekten um jedes Bild, ferne um fünfzehn je Sekunde.
+- Rechenzeit gemessen im Feature-Lauf (Rechner ohne Grafikkarte): 0,1–0,2 ms je Bild mit rund 35 Insekten am Beet; die Rücklese der Blumen 2 bis 3 ms,
+  alle paar Meter einmal. Programme im Garten 186–189, höchstens 16 Bilder je Programm.
+- Aufgebaut wird in Schritten, sobald zum ersten Mal jemand fliegt; das Laden wird nicht länger. Nichts läuft, wenn niemand fliegt; steht die Kamera, bitten nahe Insekten um jedes Bild, ferne um fünfzehn je Sekunde.
 
 ## Tests
 
-- `viz3/test/unit/natur_insekten.test.mjs`, `natur_insekten_abend.test.mjs` (24 Prüfungen, ohne Browser).
+- `viz3/test/unit/natur_insekten.test.mjs`, `natur_insekten_abend.test.mjs` (25 Prüfungen, ohne Browser).
 - `viz3/test/natur_insekten.py` (Tag, Beet, Rasen, Töne, Buch), `viz3/test/natur_insekten_abend.py` (Bach, Abend, Lampe, Glühwürmchen, Grillen, Schalter).
 - Themenliste: `viz3/extra/natur-insekten/tests.txt`.
 
 ## Noch offen
 
-siehe Abschlussbericht des Helfers.
+- Heutige Obstbäume: Damit die Bienen in deren Blüten summen, muss `garden/trees.js` seine Liste zeigen (`window.BAUMLISTE = BAUMLISTE;`, eine Zeile).
+- Falter auf dem Zeh: greift, sobald `verweilen` (Hängematte) im selben Stand ist; andere Liegeplätze melden sich mit `INSEKTEN.besuch(fn)`.
+- Spinnennetze mit Tau macht `nah`, Vögel, Schritte, Regen und Wind macht `klang`.
 
 ## Für den Lead
 

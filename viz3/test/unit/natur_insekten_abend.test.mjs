@@ -311,3 +311,89 @@ test('the singers have their page in the book', () => {
       for (const k of ['name', 'latin', 'text', 'wo', 'wann'])
         assert.ok(A[k].length > 3 && A[k].length < 150, id + '.' + k);
 });
+
+test('what is drawn, cut out in slices and asked by rays: the near face, never the back of one, the wall and not the room behind it', () => {
+  // a box as three has it: 24 corners, 12 triangles, outward
+  const kiste = (w, h, t) => {
+      const P = [],
+        X = [];
+      for (const [u, v, n, s] of [
+        [1, 2, 0, 1],
+        [2, 1, 0, -1],
+        [2, 0, 1, 1],
+        [0, 2, 1, -1],
+        [0, 1, 2, 1],
+        [1, 0, 2, -1],
+      ]) {
+        const g = [w / 2, h / 2, t / 2],
+          b = P.length / 3;
+        for (const [i, j] of [
+          [-1, -1],
+          [1, -1],
+          [1, 1],
+          [-1, 1],
+        ]) {
+          const p = [0, 0, 0];
+          p[u] = i * g[u];
+          p[v] = j * g[v];
+          p[n] = s * g[n];
+          P.push(...p);
+        }
+        X.push(b, b + 1, b + 2, b, b + 2, b + 3);
+      }
+      return {
+        P: { count: P.length / 3, getX: i => P[i * 3], getY: i => P[i * 3 + 1], getZ: i => P[i * 3 + 2] },
+        X: { count: X.length, getX: i => X[i] },
+      };
+    },
+    // three's axes: x, up, −y; k: mirrored along x
+    netz = (w, h, t, [x, y, z], k = 1, r = 9) => ({
+      ...kiste(w, h, t),
+      m: [k, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, z, -y, 1],
+      c: [-x * k, -z, y],
+      r,
+      von: 0,
+      bis: 36,
+      beide: 0,
+    });
+  const S0 = INSREIN.schnitt([netz(1, 1, 1, [0, 0, 0])]);
+  assert.equal(S0.weiter(50), true);
+  assert.equal(S0.zahl(), 12);
+  for (const [d, n] of [
+    [
+      [1, 0, 0],
+      [-1, 0, 0],
+    ],
+    [
+      [0, 1, 0],
+      [0, -1, 0],
+    ],
+    [
+      [0, 0, -1],
+      [0, 0, 1],
+    ],
+  ]) {
+    const h = S0.strahl(-2 * d[0] + 0.1, -2 * d[1] + 0.1, -2 * d[2] + 0.1, ...d, 5);
+    assert.ok(h && Math.abs(h.d - 1.5 + (d[0] + d[1] + d[2]) * 0.1) < 1e-6, JSON.stringify(h));
+    for (let i = 0; i < 3; i++) assert.ok(Math.abs(h.n[i] - n[i]) < 1e-6, d + ' → ' + h.n);
+  }
+  // from inside: only backs
+  assert.equal(S0.strahl(0, 0, 0, 1, 0, 0, 5), null, 'the back of a face is not there');
+  // a mirrored one shows its outside just the same; the nearer of two wins; nothing nearer than ab
+  const S1 = INSREIN.schnitt([netz(1, 1, 1, [3, 0, 0], -1), netz(0.1, 1, 1, [2, 0, 0])]);
+  while (!S1.weiter(50));
+  const h = S1.strahl(0, 0, 0.1, 1, 0, 0, 5);
+  assert.ok(Math.abs(h.x - 1.95) < 1e-6 && h.n[0] < -0.99);
+  const w = S1.strahl(0, 0, 0.1, 1, 0, 0, 5, 2);
+  assert.ok(Math.abs(w.x - 2.5) < 1e-6 && w.n[0] < -0.99, JSON.stringify(w));
+  assert.equal(S1.strahl(0, 0, 0.1, 1, 0, 0, 1.5), null, 'no further than asked');
+  // only what is near is cut out, and a large mesh takes several turns
+  assert.equal(INSREIN.schnitt([netz(1, 1, 1, [30, 0, 0], 1, 1)]).weiter(50), true);
+  let uhr = 0,
+    male = 0;
+  const viel = Array.from({ length: 40 }, () => ({ ...netz(1, 1, 1, [0, 0, 0]) })),
+    S2 = INSREIN.schnitt(viel, () => (uhr += 0.3));
+  while (!S2.weiter(1)) male++;
+  assert.ok(male >= 5, 'turns: ' + male);
+  assert.equal(S2.zahl(), 480, 'and none is lost or counted twice');
+});

@@ -534,8 +534,7 @@ export const INSEKTEN = (() => {
       const p = INSORTE.ameisen(W.haus, x, y),
         key = p && p[0].map(v => v.toFixed(2)).join();
       if (!p) S.strasse = null;
-      else if (!S.strasse || S.strasse.key !== key)
-        S.strasse = { key, s: I.strasse(p, 20, R), z: p.map(q => grund(q[0], q[1])), i: 0 };
+      else if (!S.strasse || S.strasse.key !== key) S.strasse = { key, s: I.strasse(p, 20, R), z: null, da: false };
     } else S.strasse = null;
   }
   function orteNeu(x, y, doy) {
@@ -637,15 +636,25 @@ export const INSEKTEN = (() => {
       for (let i = Math.floor(R() * st); i < n; i += st) {
         const o = L[i],
           g = o.g[a.id];
-        if (!g || o.frei > 1 || o === a.site || (a.war && a.war.includes(o))) continue;
+        if (!g || o.frei > (falter ? 0 : 1) || o === a.site || (a.war && a.war.includes(o))) continue;
         // (a butterfly wants to stand on top of a head; at the side of a spike only if there is nothing else)
         if (falter && !o.oben && R() < 0.93) continue;
         const d = hyp(o.x - a.x, o.y - a.y);
         if (!weit && d > 3.5) continue;
         const e = hyp(o.x - W.beob[0], o.y - W.beob[1]);
         const w = ((g * g) / (1 + 3 * o.frei)) * (weit ? 1 / (1 + e * e * 0.08) : 1 / (0.06 + d * d)) * R();
-        // (no house in the way)
-        if (w > bw && !I.verstellt(a.x, a.y, o.x, o.y, Math.max(a.z, o.z) + 0.3, W.haus)) {
+        // (nobody sits there with their wings spread already; no house in the way)
+        if (
+          w > bw &&
+          !S.tiere.some(
+            b =>
+              b !== a &&
+              b.site &&
+              b.site !== o &&
+              hyp(b.site.x - o.x, b.site.y - o.y, b.site.z - o.z) < (falter || I.istFalter(b.id) ? 0.05 : 0.012)
+          ) &&
+          !I.verstellt(a.x, a.y, o.x, o.y, Math.max(a.z, o.z) + 0.3, W.haus)
+        ) {
           bw = w;
           best = o;
         }
@@ -795,25 +804,55 @@ export const INSEKTEN = (() => {
     herein('stechmuecke', false);
   }
   // ---------------- feeling out what stands there ----------------
-  // one ray now and then: where a moth may sit beside a lamp that burns, how high the ants' road lies
+  // where a moth may sit beside a lamp that burns, how high the ants' road lies: what is drawn there is cut out once, a millisecond a frame, then asked by
+  // rays (INSORTE.schnitt). Called every frame, does something only when there is something new near by
   function tasten() {
-    const Q = S.strasse;
-    if (Q && Q.i < Q.z.length && hyp(Q.s.P[7][0] - W.beob[0], Q.s.P[7][1] - W.beob[1]) < 7) {
-      const p = Q.s.P[Q.i],
-        g = grund(p[0], p[1]),
-        h = INSORTE.strahl(p[0], p[1], g + 0.7, 0, 0, -1, 1.2);
-      // (something stands there: no road through it)
-      Q.z[Q.i++] = h && h.z < g + 0.45 ? h.z : g;
-      return;
+    const Q = S.strasse,
+      nah = (x, y, r) => hyp(x - W.beob[0], y - W.beob[1]) < r;
+    if (Q && !Q.da) {
+      const m = Q.s.P[Q.s.P.length >> 1];
+      if (nah(m[0], m[1], 7)) {
+        const g = grund(m[0], m[1]);
+        if (!Q.schnitt)
+          Q.schnitt = INSORTE.schnitt(
+            m[0],
+            m[1],
+            g,
+            Math.min(5, 0.8 + Math.max(...Q.s.P.map(p => hyp(p[0] - m[0], p[1] - m[1]))))
+          );
+        if (!Q.schnitt.weiter(1)) return;
+        Q.z = Q.s.P.map(p => {
+          const g = grund(p[0], p[1]),
+            h = Q.schnitt.strahl(p[0], p[1], g + 0.7, 0, 0, -1, 0.75);
+          // (a step or a tub in the way: they go round below, not over it)
+          return h && h.z < g + 0.45 ? h.z : g;
+        });
+        Q.schnitt = null;
+        Q.da = true;
+        return;
+      }
     }
-    for (const l of S.um.lampe.slice(0, 4)) {
+    for (const l of S.um.lampe) {
+      if (!nah(l.x, l.y, 9)) continue;
       let q = S.rast.get(l.key);
-      if (!q || hyp(q.x - l.x, q.y - l.y, q.z - l.z) > 0.05)
-        S.rast.set(l.key, (q = { x: l.x, y: l.y, z: l.z, n: 0, L: [] }));
-      if (q.n > 14 || q.L.length > 5) continue;
-      q.n++;
-      const o = INSORTE.rast(l, R);
-      if (o && !I.drin(o.x + o.n[0] * 0.03, o.y + o.n[1] * 0.03, o.z, W.haus)) q.L.push(o);
+      const jetzt = performance.now() / 1000,
+        fort = !q || hyp(q.x - l.x, q.y - l.y, q.z - l.z) > 0.05;
+      // (once more every two minutes: something may have been put up or taken away)
+      if (fort || (q.da && jetzt - q.T > 120)) {
+        if (S.rast.size > 24) S.rast.clear();
+        q = { x: l.x, y: l.y, z: l.z, L: fort ? [] : q.L, T: jetzt, da: false, schnitt: null };
+        S.rast.set(l.key, q);
+      }
+      if (q.da) continue;
+      if (!q.schnitt) q.schnitt = INSORTE.schnitt(l.x, l.y, l.z, l.feuer ? 2.25 : 1.4);
+      if (!q.schnitt.weiter(1)) return;
+      q.L = [];
+      for (let i = 0; i < 24 && q.L.length < 7; i++) {
+        const o = INSORTE.rast(l, q.schnitt, R);
+        if (o && !I.drin(o.x + o.n[0] * 0.03, o.y + o.n[1] * 0.03, o.z, W.haus)) q.L.push(o);
+      }
+      q.schnitt = null;
+      q.da = true;
       return;
     }
   }
@@ -1227,7 +1266,7 @@ export const INSEKTEN = (() => {
       );
     }
     // the ants at the foot of the wall: only for who bends down
-    if (S.strasse && S.strasse.i >= S.strasse.z.length) {
+    if (S.strasse && S.strasse.da) {
       const Q = S.strasse;
       for (const a of Q.s.A) {
         const [x, y, hd] = I.strasseOrt(Q.s, a),
@@ -1422,7 +1461,6 @@ export const INSEKTEN = (() => {
         W.sonne[2] = sunDir.y;
         bestand();
         besuche();
-        tasten();
       }
     }
     W.v = P.mode === 'walk' ? P.speed || 0 : 0;
@@ -1436,11 +1474,9 @@ export const INSEKTEN = (() => {
     W.blick[1] = e[10];
     W.blick[2] = -e[9];
     schwaerme(dt);
-    if (S.strasse && hyp(S.strasse.s.P[7][0] - cx, S.strasse.s.P[7][1] - cy) < 6) {
-      if (S.strasse.i < S.strasse.z.length) {
-        if ((S.tastT = (S.tastT || 0) + 1) % 5 === 0) tasten();
-      } else I.strasseSchritt(S.strasse.s, dt, R);
-    }
+    tasten();
+    if (S.strasse && S.strasse.da && hyp(S.strasse.s.P[7][0] - cx, S.strasse.s.P[7][1] - cy) < 6)
+      I.strasseSchritt(S.strasse.s, dt, R);
     for (let i = S.tiere.length - 1; i >= 0; i--) {
       const a = S.tiere[i];
       I.schritt(a, dt, W);

@@ -829,11 +829,17 @@ export const INSBILD = (() => {
           s = col('#15110d');
         if (p === 0)
           return mix(mix(y, s, (1 - ss(0.2, 0.3, v)) * ss(0.2, 0.4, u)), col('#1a0f0a'), auge(u, v, 1, -0.02));
+        // (a yellow collar on both sides, spots behind; the shins too, whose colour is asked from under the breast)
         if (p === 1)
           return mix(
             mix(s, col('#3a3026'), haar(u, v, 0.8) + 0.2),
-            y,
-            ss(0.2, 0.24, v) * (1 - ss(0.27, 0.31, v)) * 0.9
+            v > 0.8 ? col('#ffc428') : y,
+            v > 0.8
+              ? ss(0.2, 0.23, u) * (1 - ss(0.33, 0.36, u))
+              : Math.max(
+                  ss(0.2, 0.24, v) * (1 - ss(0.27, 0.31, v)) * (1 - ss(0.4, 0.46, u)),
+                  1 - ss(0.05, 0.09, Math.hypot((u - 0.78) * 0.8, v - 0.16))
+                ) * 0.92
           );
         const r = u * 5.2,
           f = r - Math.floor(r),
@@ -1128,12 +1134,12 @@ export const INSBILD = (() => {
     wespe: {
       k: 'wespe',
       kopf: [0.42, 0, 0.13, 0.12, 0.075],
-      brust: [0.23, 0.01, 0.13, 0.13, 0.15],
-      leib: [0.04, 0.54, 0.145, 0.14, 0.62, 0.62],
-      neige: [0.22, 0.1],
+      brust: [0.23, 0.01, 0.128, 0.13, 0.15],
+      leib: [0.075, 0.57, 0.142, 0.135, 0.56, 0.86],
+      neige: [0.22, 0.12],
       pelz: [0.25, 0],
       glanz: 0.8,
-      fl: [1, 0.78, 0.3, 0.24, 0.1],
+      fl: [1, 0.78, 0.21, 0.24, 0.1],
       bild: ['biene', 'schlag'],
       beine: 1,
       fuehler: 0.22,
@@ -1337,7 +1343,7 @@ void main() {
   } else if ( part > 6.5 ) {
     // a hair: out of the skin and swept back, no two alike; grown only when the insect is large in the picture (thinner than a pixel it would flicker)
     float fell = ( side < 0.5 ? 0.7 * k4.z : side < 1.5 ? k4.z : k7.z ), z1 = position.y, z2 = fract( z1 * 17.31 ), z3 = fract( z1 * 91.7 );
-    float len = max( 0.0, fell - 0.12 ) * ( 0.04 + 0.06 * z2 ) * smoothstep( 38.0, 85.0, iP.w * uPx / max( distance( cameraPosition, iP.xyz ), 0.03 ) );
+    float len = max( 0.0, fell - 0.12 ) * ( k5.w < 0.5 ? 0.028 + 0.03 * z2 : 0.04 + 0.06 * z2 ) * smoothstep( 38.0, 85.0, iP.w * uPx / max( distance( cameraPosition, iP.xyz ), 0.03 ) );
     if ( len < 0.004 ) { gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 ); return; }
     rumpf( side, aT.z, aT.w, p, n, vUv );
     // (on the thorax they stand up, on the abdomen they lie back)
@@ -1362,18 +1368,19 @@ void main() {
     // pollen packed on the shins of the hind legs, the more the longer it has been out
     poll = k8.z * step( 1.5, l ) * step( 0.3, t ) * step( t, 0.7 ) * max( - iA.w, 0.0 );
     p = m + n * ( 0.017 * position.z * ( k5.w > 1.5 ? 0.45 : k5.w < 0.5 ? 0.7 : 1.0 ) * ( 1.0 + spr * 3.4 * step( t, 0.2 ) ) + 0.038 * poll );
-    vUv = vec2( mod( k7.x, 2.0 ) * 256.0 + 60.0, 384.0 + floor( k7.x * 0.5 ) * ${ZH}.0 + ${ZH - 1.5} ) / 512.0;
+    vUv = vec2( mod( k7.x, 2.0 ) * 256.0 + 58.0 + 7.0 * step( 0.5, t ), 384.0 + floor( k7.x * 0.5 ) * ${ZH}.0 + ${ZH - 1.5} ) / 512.0;
     vM = vec4( 0.0, 0.3, -1.0, 0.0 );
   } else if ( part < 4.5 && abs( side ) < 0.5 ) {
     // the tongue of bees and butterflies: at rest let down in a bow into the blossom before the forefeet, in flight rolled up under the head
-    float t = aT.z, hat = k5.w < 0.5 ? 1.0 - step( 0.5, k8.z ) : k5.w < 1.5 && k4.z > 0.5 ? 1.0 : 0.0;
+    float t = aT.z, stich = step( 2.0, k7.y ), hat = k5.w < 0.5 ? 1.0 - step( 0.5, k8.z ) : k5.w < 1.5 && ( k4.z > 0.5 || stich > 0.5 ) ? 1.0 : 0.0;
     if ( hat < 0.5 ) { gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 ); return; }
     vec3 a = vec3( 0.0, k0.x + k1.x * 0.7, k0.y - k0.w * 0.6 );
     float bo = k5.w < 0.5 ? 0.15 : 0.05, ro = 0.036 * ( 1.0 - 0.72 * t ), dw = t * 10.0;
     vec3 ab = vec3( 0.0, a.y + bo * sin( 2.7 * t ) + 0.03 * t, mix( a.z, -0.237, t * ( 0.35 + 0.65 * t ) ) );
     vec3 zu = a + vec3( 0.0, 0.03 - ro * cos( dw ) + 0.036, - 0.02 - ro * sin( dw ) );
     n = normalize( vec3( position.x, position.y * 0.6, position.y * 0.8 ) );
-    p = mix( ab, zu, luft ) + n * 0.0075 * ( 1.0 - 0.45 * t );
+    // (a mosquito's is straight and stiff)
+    p = mix( mix( ab, zu, luft ), a + vec3( 0.0, 0.3, -0.24 ) * t, stich ) + n * 0.0075 * ( 1.0 - 0.45 * t );
     vUv = vec2( mod( k7.x, 2.0 ) * 256.0 + 30.0, 384.0 + floor( k7.x * 0.5 ) * ${ZH}.0 + 5.0 ) / 512.0;
     vM = vec4( 0.0, 0.4, -1.0, 0.0 );
   } else if ( part < 4.5 ) {
@@ -1381,7 +1388,7 @@ void main() {
     vec3 a = vec3( side * k0.z * 0.35, k0.x + k1.x * 0.6, k0.y + k0.w * 0.55 ),
       d = k5.w < 0.5 ? vec3( side * 0.42, 0.86, 0.36 ) : vec3( side * ( 0.35 + 0.35 * t ), 0.8, 0.3 - 0.75 * t );
     n = normalize( vec3( position.x, 0.2, position.y ) );
-    p = a + d * la * t + n * ( k5.w < 0.5 ? 0.009 + 0.014 * step( 0.9, t ) : la > 0.5 ? 0.0062 - 0.0035 * t : 0.012 );
+    p = a + d * la * t + n * ( k5.w < 0.5 ? ( k8.z > 0.5 ? 0.0075 - 0.003 * t : 0.009 + 0.014 * step( 0.9, t ) ) : la > 0.5 ? 0.0062 - 0.0035 * t : 0.012 );
     vUv = vec2( mod( k7.x, 2.0 ) * 256.0 + 20.0, 384.0 + floor( k7.x * 0.5 ) * ${ZH}.0 + 1.5 ) / 512.0;
     vM = vec4( 0.0, 0.2, -1.0, 0.0 );
   } else {

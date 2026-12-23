@@ -21,19 +21,20 @@ HELP = """window.NI = {
       e.forEach(([k, s, fl, l], i) => I.einer((i - 4.5) * 0.05, 0, 0.02 * (i % 2), s, F, u, fl, l, K[k], 0.3, l, 0)); kam([0, -0.55, 0.22], [0, 0, 0.01], 50); }
     I.U.uPx.value = 760 / (2 * Math.tan(cam.fov * Math.PI / 360)); I.ende(); R.render(S, cam); return R.domElement.toDataURL('image/jpeg', 0.92); },
   atlas() { return NI.st.I.bild.toDataURL('image/png'); },
-  // a place on the lawn under the open sky, 4 … 9 m from a house, looking at it: [x, y, yaw]
+  // a place on the lawn, 5 … 10 m south of a house (in the sun), looking at it: [x, y, yaw]
   wiese() { const [cx, cy] = LAGE.C; let best = null; for (let r = 5; r < 22; r += 1.5) for (let a = 0; a < 6.28; a += 0.35) { const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r, k = BWKARTE.codeAt(x, y) & 31; if (k !== 18 && k !== 1) continue;
-      const S = GPLAN.site().buildings.map(b => b.foot.reduce((m, p) => [m[0] + p[0] / 4, m[1] + p[1] / 4], [0, 0])), d = S.map(p => Math.hypot(p[0] - x, p[1] - y)), m = Math.min(...d); if (m < 5 || m > 9) continue; const p = S[d.indexOf(m)];
+      const S = GPLAN.site().buildings.map(b => b.foot.reduce((m, p) => [m[0] + p[0] / 4, m[1] + p[1] / 4], [0, 0])), d = S.map(p => Math.hypot(p[0] - x, p[1] - y)), m = Math.min(...d); if (m < 5 || m > 10) continue; const p = S[d.indexOf(m)]; if (p[1] - y < m * 0.7) continue;
       if (!best || m < best[3]) best = [x, y, Math.atan2(p[0] - x, p[1] - y) * 57.2958, m]; } return best || [cx, cy - 8, 0]; },
   // two metres before the sunny long side of the nearest house: [x, y, yaw]
   hauswand() { const b = GPLAN.site().buildings.find(q => q.key === 'bungalow') || GPLAN.site().buildings[0]; if (!b) return null; const f = b.foot, mx = (f[0][0] + f[2][0]) / 2, my = (f[0][1] + f[2][1]) / 2; let best = null;
     for (let i = 0; i < 4; i++) { const p = f[i], q = f[(i + 1) % 4], x = (p[0] + q[0]) / 2, y = (p[1] + q[1]) / 2, l = Math.hypot(x - mx, y - my) || 1; if (!best || y < best[3]) best = [x + (x - mx) / l * 1.6, y + (y - my) / l * 1.6, Math.atan2(mx - x, my - y) * 57.2958, y]; } return best; },
-  // is there really a flower where the insects think there is one? seen from the side, a hand's breadth away: how much of the picture's middle has the
-  // flower's colour (0–1), and how much of the rest
-  probe(o, farbe) { const n = o.n || [0, 0, 1], w = Math.abs(n[2]) > 0.7 ? [0.6, -0.8] : [n[0], n[1]], l = Math.hypot(w[0], w[1]) || 1; NI.bild(o.x + w[0] / l * 0.26, o.y + w[1] / l * 0.26, o.z + 0.05, o.x, o.y, o.z - 0.003, 24, 0.5);
-    const c = document.querySelector('#stage canvas'), t = document.createElement('canvas'); t.width = t.height = 96; const g = t.getContext('2d'); g.drawImage(c, c.width / 2 - 96, c.height / 2 - 96, 192, 192, 0, 0, 96, 96); const d = g.getImageData(0, 0, 96, 96).data, f = [1, 3, 5].map(i => parseInt(farbe.slice(i, i + 2), 16)), fs = f[0] + f[1] + f[2];
-    let m = 0, r = 0, nm = 0, nr = 0; for (let y = 0; y < 96; y++) for (let x = 0; x < 96; x++) { const q = (y * 96 + x) * 4, a = d[q] + d[q + 1] + d[q + 2], e = Math.abs(d[q] / a - f[0] / fs) + Math.abs(d[q + 1] / a - f[1] / fs) + Math.abs(d[q + 2] / a - f[2] / fs), hit = a > 240 && e < 0.17 ? 1 : 0;
-      if (Math.abs(x - 48) < 9 && y > 42 && y < 62) { m += hit; nm++; } else if (Math.hypot(x - 48, y - 48) > 38) { r += hit; nr++; } } return [m / nm, r / nr]; },
+  // is there really a flower where the insects think there is one? seen from a hand's breadth away, once with the flowers and once without them: how much
+  // of the picture's middle has the flower's colour, [with, without]; from two sides, for a flower is a card and may stand edge-on
+  probe(o, farbe) { const n = o.n || [0, 0, 1], w0 = Math.abs(n[2]) > 0.7 ? 0.6 : Math.atan2(n[0], n[1]), M = BWBLUME.meshes.map(m => m.mesh), f = [1, 3, 5].map(i => parseInt(farbe.slice(i, i + 2), 16)), fs = f[0] + f[1] + f[2];
+    const t = document.createElement('canvas'); t.width = 36; t.height = 40; const g = t.getContext('2d', { willReadFrequently: true });
+    const blick = w => { NI.bild(o.x + Math.sin(w) * 0.26, o.y + Math.cos(w) * 0.26, o.z + 0.05, o.x, o.y, o.z - 0.003, 24, 0.3); const c = document.querySelector('#stage canvas'); g.drawImage(c, c.width / 2 - 18, c.height / 2 - 12, 36, 40, 0, 0, 36, 40);
+      const d = g.getImageData(0, 0, 36, 40).data; let m = 0; for (let q = 0; q < d.length; q += 4) { const a = d[q] + d[q + 1] + d[q + 2] + 1; if (a > 150 && Math.abs(d[q] / a - f[0] / fs) + Math.abs(d[q + 1] / a - f[1] / fs) + Math.abs(d[q + 2] / a - f[2] / fs) < 0.17) m++; } return m / (d.length / 4); };
+    let best = [0, 0]; for (const w of [w0, w0 + 1.4]) { const mit = blick(w); M.forEach(m => m.layers.disableAll()); const ohne = blick(w); M.forEach(m => m.layers.enable(0)); if (mit - ohne > best[0] - best[1]) best = [mit, ohne]; if (best[0] - best[1] > 0.3) break; } return best; },
   // draw calls of the two meshes in one frame
   zieht() { const R = GAME.R, f = R.renderBufferDirect; let n = 0; R.renderBufferDirect = function (c, s, g, m, o, gr) { if (/^insekten/.test(o.name)) n++; return f.apply(this, arguments); }; GAME.shot(); R.renderBufferDirect = f; return n; },
 }"""

@@ -2015,6 +2015,111 @@ export const INSREIN = (() => {
     heuschrecke: huepfer,
   };
   // it touches something: no wings, the legs carry it
+  // ---------------- a ray against what is drawn ----------------
+  // the triangles round a point, cut out of the drawn meshes in slices of a millisecond (a house is one mesh of a hundred thousand of them: a ray against the
+  // whole would be felt). L: [{ P, X, m, c, r, von, bis, beide }] – P, X three's attributes, m the 16 numbers of the mesh's matrix, c and r the ball in
+  // the mesh's own frame, beide: it shows both its faces. weiter(ms) → true once all is cut out; strahl(…) then asks, in the garden's axes (z up)
+  function schnitt(L, uhr = () => performance.now()) {
+    const D = [],
+      B = [];
+    let i = 0,
+      j = -1;
+    function weiter(ms) {
+      const t1 = uhr() + ms;
+      for (; i < L.length && B.length < 24000; i++, j = -1) {
+        const q = L[i],
+          { P, X, m, c, r } = q,
+          x0 = c[0] - r,
+          x1 = c[0] + r,
+          y0 = c[1] - r,
+          y1 = c[1] + r,
+          z0 = c[2] - r,
+          z1 = c[2] + r,
+          det =
+            m[0] * (m[5] * m[10] - m[9] * m[6]) -
+            m[4] * (m[1] * m[10] - m[9] * m[2]) +
+            m[8] * (m[1] * m[6] - m[5] * m[2]);
+        for (j = j < 0 ? q.von : j; j + 2 < q.bis; j += 3) {
+          if ((j & 511) < 3 && uhr() > t1) return false;
+          const a = X ? X.getX(j) : j,
+            b = X ? X.getX(j + 1) : j + 1,
+            e = X ? X.getX(j + 2) : j + 2,
+            ax = P.getX(a),
+            bx = P.getX(b),
+            ex = P.getX(e);
+          if ((ax < x0 && bx < x0 && ex < x0) || (ax > x1 && bx > x1 && ex > x1)) continue;
+          const ay = P.getY(a),
+            by = P.getY(b),
+            ey = P.getY(e);
+          if ((ay < y0 && by < y0 && ey < y0) || (ay > y1 && by > y1 && ey > y1)) continue;
+          const az = P.getZ(a),
+            bz = P.getZ(b),
+            ez = P.getZ(e);
+          if ((az < z0 && bz < z0 && ez < z0) || (az > z1 && bz > z1 && ez > z1)) continue;
+          // into the garden: x, −Z, Y; a mirrored mesh has its triangles the other way round
+          const V = (x, y, z) =>
+            D.push(
+              m[0] * x + m[4] * y + m[8] * z + m[12],
+              -(m[2] * x + m[6] * y + m[10] * z + m[14]),
+              m[1] * x + m[5] * y + m[9] * z + m[13]
+            );
+          V(ax, ay, az);
+          if (det < 0) {
+            V(ex, ey, ez);
+            V(bx, by, bz);
+          } else {
+            V(bx, by, bz);
+            V(ex, ey, ez);
+          }
+          B.push(q.beide ? 1 : 0);
+        }
+      }
+      return true;
+    }
+    // from (x, y, z) towards (dx, dy, dz), at most weit metres, nothing nearer than ab: the first face turned to us { x, y, z, n, d } or null
+    function strahl(x, y, z, dx, dy, dz, weit, ab = 0) {
+      const l = hyp(dx, dy, dz) || 1;
+      dx /= l;
+      dy /= l;
+      dz /= l;
+      let best = weit,
+        n = null;
+      for (let k = 0, o = 0; k < B.length; k++, o += 9) {
+        const e1x = D[o + 3] - D[o],
+          e1y = D[o + 4] - D[o + 1],
+          e1z = D[o + 5] - D[o + 2],
+          e2x = D[o + 6] - D[o],
+          e2y = D[o + 7] - D[o + 1],
+          e2z = D[o + 8] - D[o + 2],
+          px = dy * e2z - dz * e2y,
+          py = dz * e2x - dx * e2z,
+          pz = dx * e2y - dy * e2x,
+          det = e1x * px + e1y * py + e1z * pz;
+        // (det > 0: its face to us)
+        if (B[k] ? Math.abs(det) < 1e-12 : det < 1e-12) continue;
+        const tx = x - D[o],
+          ty = y - D[o + 1],
+          tz = z - D[o + 2],
+          u = (tx * px + ty * py + tz * pz) / det;
+        if (u < 0 || u > 1) continue;
+        const qx = ty * e1z - tz * e1y,
+          qy = tz * e1x - tx * e1z,
+          qz = tx * e1y - ty * e1x,
+          v = (dx * qx + dy * qy + dz * qz) / det;
+        if (v < 0 || u + v > 1) continue;
+        const t = (e2x * qx + e2y * qy + e2z * qz) / det;
+        if (t < ab || t >= best) continue;
+        best = t;
+        const g = det < 0 ? -1 : 1;
+        n = [(e1y * e2z - e1z * e2y) * g, (e1z * e2x - e1x * e2z) * g, (e1x * e2y - e1y * e2x) * g];
+      }
+      if (!n) return null;
+      const h = hyp(n[0], n[1], n[2]) || 1;
+      return { x: x + dx * best, y: y + dy * best, z: z + dz * best, n: n.map(q => q / h), d: best };
+    }
+    return { weiter, strahl, zahl: () => B.length };
+  }
+
   const RUHT = new Set(['sitz', 'sitzt', 'ruht', 'zurRast', 'steigt', 'oben', 'land']);
   function schritt(a, dt, W) {
     // long frames in small steps: a flight has corners a coarse step would cut
@@ -2092,6 +2197,7 @@ export const INSREIN = (() => {
     strasse,
     strasseSchritt,
     strasseOrt,
+    schnitt,
     RUHT,
   };
 })();

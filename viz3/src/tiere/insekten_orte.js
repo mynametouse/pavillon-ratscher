@@ -9,8 +9,8 @@
 //   INSORTE.amWasser(ws, H, x, y, r)   of the plants H the ones beside these waters
 //   INSORTE.dung(x, y, r)          [{ x, y, z, n, r, art, g }] what draws flies (g: how much)
 //   INSORTE.lampen(x, y, r, H)     [{ x, y, z, feuer, hell }] lamps, candles and fires that burn, not those behind the walls H
-//   INSORTE.strahl(x, y, z, dx, dy, dz, weit, ab)   what a ray meets of the things drawn near by: { x, y, z, n } or null
-//   INSORTE.rast(l, R)             where a moth may sit down beside the lamp l: one ray, { x, y, z, n } or null
+//   INSORTE.schnitt(x, y, z, r)    what is drawn within r of a point, to be asked by rays: { weiter(ms), strahl(…) } (INSREIN.schnitt)
+//   INSORTE.rast(l, schnitt, R)    where a moth may sit down beside the lamp l: one ray, { x, y, z, n } or null
 //   INSORTE.wiese(x, y, r0, r1, R) a random place in grass that is not mown short, or null
 //   INSORTE.busch(x, y)            0–1: is this a place with bushes, a hedge or tall herbs?
 //   INSORTE.blueten(key, im, sp, ze, c, r, farbe)   where the heads of a flower are in its picture (column c, row r of an atlas of sp × ze cells):
@@ -28,6 +28,7 @@ import { worldOf } from '../garden/site_base.js';
 import { STREAM } from '../garden/stream_geo.js';
 import { GOATS } from '../npc/npc.js';
 import { BWKARTE } from '../bewuchs/bw_karte.js';
+import { INSREIN } from './insekten_rein.js';
 export const INSORTE = (() => {
   const hyp = Math.hypot,
     grund = (x, y) => {
@@ -282,63 +283,62 @@ export const INSORTE = (() => {
     }
     return L;
   }
-  // ---------------- what stands there: a ray against the things near by ----------------
-  // (a moth sits on the wall, the door, the table that is really drawn, the ants walk on the plates and not below them. Rare: a handful of rays per lamp and
-  // per road, one at a time – insekten.js)
-  let NAHE = null;
-  const RC = new THREE.Raycaster(),
-    _k = new THREE.Sphere(),
-    _o = new THREE.Vector3(),
-    _r = new THREE.Vector3();
-  function netze(x, y) {
-    const t = performance.now();
-    if (NAHE && hyp(NAHE.x - x, NAHE.y - y) < 1.2 && t - NAHE.t < 15000) return NAHE.L;
-    const L = [];
-    _o.set(x, grund(x, y) + 1, -y);
+  // ---------------- what stands there ----------------
+  // (a moth sits on the wall, the door, the table that is really drawn, the ants walk on the plates and not below them.) The triangles within r of a point, of
+  // everything drawn there that one cannot look through; cut out in slices and asked by rays: INSREIN.schnitt
+  function schnitt(x, y, z, r) {
+    const L = [],
+      c = new THREE.Vector3(x, z, -y),
+      k = new THREE.Sphere(),
+      M = new THREE.Matrix4(),
+      um = new THREE.Matrix4(),
+      v = new THREE.Vector3();
+    const dazu = (g, P, m, beide) => {
+      if (k.copy(g.boundingSphere).applyMatrix4(m).center.distanceTo(c) > k.radius + r) return;
+      const X = g.index,
+        n = X ? X.count : P.count,
+        d = g.drawRange,
+        von = Math.max(0, d.start || 0),
+        bis = Math.min(n, von + (Number.isFinite(d.count) ? d.count : n));
+      um.copy(m).invert();
+      v.copy(c).applyMatrix4(um);
+      L.push({ P, X, m: m.elements.slice(), c: [v.x, v.y, v.z], r: r * um.getMaxScaleOnAxis(), von, bis, beide });
+    };
     scene.traverseVisible(o => {
-      if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.geometry || !o.geometry.attributes.position) return;
-      const m = Array.isArray(o.material) ? o.material[0] : o.material,
-        g = o.geometry;
-      if (!m || m.transparent || m.alphaTest > 0 || /^(insekten|bewuchs)/.test(o.name)) return;
-      const n = (g.index ? g.index.count : g.attributes.position.count) / 3;
-      if (n > 150000) return;
+      if (!o.isMesh || o.isSkinnedMesh || !(o.layers.mask & 1) || /^(insekten|bewuchs)/.test(o.name)) return;
+      const g = o.geometry,
+        P = g && g.attributes.position,
+        m = Array.isArray(o.material) ? o.material[0] : o.material;
+      if (!P || g.isInstancedBufferGeometry || !m) return;
+      if (m.transparent || m.alphaTest > 0 || m.visible === false || m.colorWrite === false) return;
       if (!g.boundingSphere) g.computeBoundingSphere();
-      _k.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
-      if (_k.center.distanceTo(_o) < _k.radius + 2.2) L.push([n, o]);
+      if (!o.isInstancedMesh) return dazu(g, P, o.matrixWorld, m.side === THREE.DoubleSide ? 1 : 0);
+      // (boards, plates, stones of one kind)
+      if (o.count > 1500 || P.count > 3000) return;
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, M);
+        dazu(g, P, M.premultiply(o.matrixWorld), m.side === THREE.DoubleSide ? 1 : 0);
+      }
     });
-    L.sort((p, q) => p[0] - q[0]);
-    let sum = 0;
-    NAHE = { x, y, t, L: L.filter(q => (sum += q[0]) < 260000).map(q => q[1]) };
-    return NAHE.L;
+    L.sort((p, q) => p.bis - p.von - (q.bis - q.von));
+    return INSREIN.schnitt(L);
   }
-  // from (x, y, z) towards (dx, dy, dz) at most so many metres, nothing nearer than ab: { x, y, z, n } or null
-  function strahl(x, y, z, dx, dy, dz, weit, ab = 0) {
-    const l = hyp(dx, dy, dz) || 1;
-    _o.set(x, z, -y);
-    _r.set(dx / l, dz / l, -dy / l);
-    RC.set(_o, _r);
-    RC.near = ab;
-    RC.far = weit;
-    for (const h of RC.intersectObjects(netze(x, y), false)) {
-      if (!h.face) continue;
-      const n = h.face.normal.clone().transformDirection(h.object.matrixWorld);
-      // (only what turns its face to us)
-      if (n.dot(_r) > -0.15) continue;
-      return { x: h.point.x, y: -h.point.z, z: h.point.y, n: [n.x, -n.z, n.y] };
-    }
-    // the ground
-    if (dz < 0) {
-      const g = grund(x, y),
-        t = ((g - z) * l) / dz;
-      if (t > ab && t < weit) return { x: x + (dx / l) * t, y: y + (dy / l) * t, z: g + 0.004, n: [0, 0, 1] };
-    }
-    return null;
-  }
-  // a place beside the lamp l where a moth may sit down, by one ray; null when this one met nothing
-  function rast(l, R) {
+  // a place beside the lamp l where a moth may sit down, by one ray against what was cut out round it; null when this one met nothing
+  function rast(l, S, R) {
     const w = R() * 6.283,
-      h = -1.2 + R() * 1.5;
-    return strahl(l.x, l.y, l.z, Math.cos(w), Math.sin(w), h, l.feuer ? 2.2 : 1.35, l.feuer ? 0.9 : 0.16);
+      h = -1.2 + R() * 1.5,
+      f = 1 / hyp(1, h),
+      weit = l.feuer ? 2.2 : 1.35,
+      ab = l.feuer ? 0.9 : 0.16,
+      o = S.strahl(l.x, l.y, l.z, Math.cos(w), Math.sin(w), h, weit, ab),
+      // the ground (not a mesh one could cut)
+      g = grund(l.x + Math.cos(w) * f, l.y + Math.sin(w) * f),
+      t = h < 0 ? (g - l.z) / (h * f) : 1e9;
+    // (one that is only grazed is no place)
+    if (o && o.d < t + 0.02)
+      return o.n[0] * Math.cos(w) * f + o.n[1] * Math.sin(w) * f + o.n[2] * h * f < -0.15 ? o : null;
+    if (t < ab || t > weit) return null;
+    return { x: l.x + Math.cos(w) * f * t, y: l.y + Math.sin(w) * f * t, z: g + 0.004, n: [0, 0, 1] };
   }
 
   // ---------------- the heads of a flower in its picture ----------------
@@ -577,7 +577,7 @@ export const INSORTE = (() => {
     spitze,
     dung,
     lampen,
-    strahl,
+    schnitt,
     rast,
     wiese,
     busch,

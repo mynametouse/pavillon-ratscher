@@ -151,13 +151,13 @@ with lib.browser() as b:
     w = J('INSWIESE.stand()')
     print('asked back', json.dumps(w), flush=True)
     ck('the graphics card tells where the flowers stand', w['geht'] and w['orte'] > 5, json.dumps(w))
-    Q = J("(INSWIESE.S.L || []).filter(o => Math.hypot(o.x - GAME.P.x, o.y - GAME.P.y) < 5).sort((a, b) => b.r - a.r).slice(0, 40).filter((o, i) => i % 5 === 0).map(o => ({ x: o.x, y: o.y, z: o.z, n: o.n, art: o.art, f: BWARTEN.blumen[o.art] ? BWARTEN.blumen[o.art].farbe : null }))")
+    Q = J("(INSWIESE.S.L || []).filter(o => Math.hypot(o.x - GAME.P.x, o.y - GAME.P.y) < 5).sort((a, b) => b.r - a.r).slice(0, 40).filter((o, i) => i % 6 === 0).map(o => ({ x: o.x, y: o.y, z: o.z, n: o.n, art: o.art, f: BWARTEN.blumen[o.art] ? BWARTEN.blumen[o.art].farbe : null }))")
     treffer = []
     for o in Q:
         if not o['f']: continue
         treffer.append([o['art']] + [round(v, 2) for v in J(f"NI.probe({json.dumps(o)}, '{o['f']}')")])
     print('probes', json.dumps(treffer), flush=True)
-    gut = sum(1 for t in treffer if t[1] > 0.12 and t[1] > t[2] * 1.5)
+    gut = sum(1 for t in treffer if t[1] - t[2] > 0.15)
     ck('a flower is drawn where they think there is one', len(treffer) >= 4 and gut >= len(treffer) * 0.6, f'{gut} of {len(treffer)}')
     E("INSEKTEN.debug.zwinge('biene', 10); INSEKTEN.debug.zwinge('hummel', 8); INSEKTEN.debug.zwinge('blaeuling', 4); 0")
     for i in range(60): E('GAME.step(0.1)')
