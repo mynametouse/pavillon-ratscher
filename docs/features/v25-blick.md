@@ -1,6 +1,6 @@
 # Realismus draußen: der Blick eines Fotografen (`v25-blick`)
 
-23.12.2026, Prüfer `blick` der Runde V25, Zweig `feat/natur-blick` (auf V24, 807da836). Falko, 23.12., 05:44: „Detailverliebtheit ist wirklich enorm wichtig. Natürlich muss es
+23.12.2026, Prüfer `blick` der Runde V25, Zweig `feat/natur-blick` (auf V24, b45fbbe4). Falko, 23.12., 05:44: „Detailverliebtheit ist wirklich enorm wichtig. Natürlich muss es
 immer noch flüssig laufen.“ Auftrag: die Stellen finden, an denen man sofort „Computer“ denkt, und ihre Ursache beheben.
 
 Angesehen: der Garten von heute, Abendgarten, Bienenwiese (zwei der zehn fertigen Gärten), der japanische Stil-Garten, Rundhaus, Teehaus, Baumhaus, Solarmodule, Schaltkasten und
@@ -25,6 +25,13 @@ Mähroboter, bei Tag, im Abendlicht, mit Lampen und im Schnee; dazu die Bilder d
 | Abendlicht | Kies, Blech und Rinde violett | grau bleibt grau, Blüten behalten ihre Farbe | warme Sonne und blauer Himmel addieren sich zu Violett |
 | Schnee | nur über 2,35 m und auf dem Rasen; Terrasse, Bank, Hecke, Steine kahl; Boden unterm Carport weiß | liegt auf allem, was offen steht, nichts unterm Dach | der Schnee kannte keine Dächer |
 | Wiese im Winter | im Januar so hoch wie im Juni, ocker | kurz und blass bis Ende März | der Schnitt vom September war am 1. Januar vergessen |
+| Wald in der Ferne | Bäume wie Papier: senkrecht verschmiert, olivgrün, dunkler Rand, alle gleich | einzelne Kronen mit Sonnen- und Schattenseite, jede in ihrem eigenen Grün | zwei gekreuzte Scheiben je Baum, schräg gesehen auf wenige Bildpunkte gestaucht; der Rand kam aus der Löschfarbe des Bildes |
+| Bäume im Dezember | lila, als blühten sie | graubraune Zweige | das Zweigbild (braun) wurde mit dem Faktor gefärbt, der grünes Laub grau macht |
+| Werkstatt von oben | zwei Meter breiter schwarzgrüner Hof im Rasen, auch auf der Sonnenseite | Schatten nur unter dem Dach, das heute steht | gerechnet wurde mit der geplanten Halle (11,8 × 4,6 m) statt mit dem Schuppen (5,6 × 3,3 m) |
+| Nachbarwiese von oben | schwarze Punkte | ruhige Wiese | Wildblumen und Halme, feiner als ein Bildpunkt, wurden auch aus 50 m Höhe gezeichnet |
+| Westseite des Gartens | Brennnesseln und Wiesenkerbel im Gänsemarsch quer über den gemähten Rasen | Rasen; hohes Gras nur an der echten Grenze | ein halber Meter Saum an der Grenze der alten Zeichnung |
+| Schafgarbe und Zierlauch | gelber Pfannkuchen, glatte lila Kugel | gewölbte Dolden aus kleinen Bündeln in zwei Gelbtönen, verschieden groß; Kugel aus Sternen mit Luft dazwischen | eine Scheibe je Dolde, zwei Kuppeln mit aufgemaltem Bild |
+| Baumhaus-Eiche im Winter | Äste enden in Stacheln | feine Zweige wie an den Bäumen im Garten | das Zweigbild fehlte |
 
 Bilder (links vorher, rechts nachher): `v25-blick/*.jpg`.
 
@@ -37,6 +44,11 @@ Bilder (links vorher, rechts nachher): `v25-blick/*.jpg`.
 - **Baumkrone am Bau** (`gbau/gb_krone.js`, neu): `GBKRONE` holt Äste und Laub der Garten-Eiche (`TREES.oakA`) in das Haus; Teile `eichenrinde`, `eichenlaub`. Die alten Klumpen bleiben in der
   Teileliste (`p.krone = 0`): Bauheft, Gewicht und Schritte rechnen weiter mit ihnen, gezeichnet werden sie nicht.
 - **Schnee** (`render/stimmung.js`): Feld `stimR` mit dem Rechteck des Gartens und den sechs nächsten Dächern (aus `KLANGHAUS.daecher()`), viermal je Sekunde und nur bei Schnee.
+- **Ferne Bäume** (`garden/baum_karte.js`, neu): `BAUMKARTE` hält die Zeilen für alle Baumkarten – Dorf, Weltwald, Kleinstadtgrün, Suhl, Grenzland, Zukunft (Material `geotree`) und
+  der Fichtenwald an der Klinge (`forest_far`). Ab 34 bis 50 m dreht sich die erste Scheibe zum Betrachter, die zweite klappt zusammen; näher bleibt das Kreuz. Von oben gesehen lehnt sie sich
+  zurück. Umgefahrene Bäume bleiben liegen. Der Atlas hat 512 statt 256 Punkte je Baum (Handy: 256), 7 statt 1,7 MB Grafikspeicher, kein Programm mehr.
+- **Dächer der Werkstatt** (`garden/workshop.js` `WORKS.daecher()`): was heute überdacht ist. Bodenschatten (`gb_echt.js`), Regengeräusch (`klang_haus.js`) und Schnee fragen danach. Die Umrisse in
+  `BUILD.werkstatt` bleiben, was sie sind: der Platz, den sie einnimmt.
 - **Farbabgleich** (`render/render.js`): in schwach gesättigten Tönen wird Violett zurückgenommen.
-- **Worn ground** (`garden/hof_hubert.js` `decal`): Netz mit ausgefranstem Rand, die Farbe geht am Rand in die des Rasens über.
+- **Ausgetretener Boden** (`garden/hof_hubert.js` `decal`): Netz mit ausgefranstem Rand, die Farbe geht am Rand in die des Rasens über.
 

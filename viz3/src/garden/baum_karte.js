@@ -14,8 +14,8 @@
 //   the light     (NORMAL, LICHT) a crown is a ball: its side towards the sun is lit, the other in shade, its top light, its foot under the boughs
 //                 dark. The atlas itself is drawn under a sky (licht(): bright from above, dim from below): clumps with a light and a dark side
 //   the tint      (ton()) lighter and darker, yellower and bluer greens from tree to tree
-// No program more: the lines go into the card materials there are (keys 'geotree', 'forest_far'), no draw call more, a quarter of a million fewer
-// pixels in a view of the wood across the road. The atlas has 512 pixels a tree instead of 256 (phones: 256) and is stored as sRGB: 7 MB with its levels.
+// No program more: the lines go into the card materials there are (keys 'geotree', 'forest_far'); no draw call more, beyond 50 m one plane a tree to fill instead
+// of two. The atlas has 512 pixels a tree instead of 256 (phones: 256) and is stored as sRGB: 7 MB with its levels, before 1.7.
 //   BAUMKARTE.stoff(mat, n)     patches a MeshStandardMaterial with map, alphaTest and the attribute aKind (which of the n columns), returns it
 //   BAUMKARTE.licht()           the light an atlas is drawn under; faerbe(l, [r, g, b]) tints it (garden/dorf_jahr.js: the leaves' season)
 //   BAUMKARTE.ziel(w, h)        the atlas' render target
