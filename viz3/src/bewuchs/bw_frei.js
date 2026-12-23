@@ -84,6 +84,17 @@ export const BWFREI = (() => {
     const S = {
       T,
       zellen: holen,
+      // v26-fluss: the cells of forms not seen yet, for so many ms → true: all of them are there (a handful of new ones: at once, with lege)
+      vorab(formen, ms) {
+        const t0 = performance.now();
+        if (formen.filter(f => !LAGER.has(f.k)).length < 12) return true;
+        for (const f of formen) {
+          if (LAGER.has(f.k)) continue;
+          if (performance.now() - t0 > ms) return false;
+          holen(f);
+        }
+        return true;
+      },
       neu: 0, // forms turned into cells since the last layer
       n: 0,
       lege(formen) {

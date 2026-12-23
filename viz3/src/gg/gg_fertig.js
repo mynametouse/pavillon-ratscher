@@ -24,6 +24,7 @@ import { GPSONNE } from '../gplan/gp_sonnenkarte.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBIDEEN } from '../gbau/gb_ideen.js';
 import { GBIDBLICK } from '../gbau/gb_ideen_blick.js';
+import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-fluss
 import { GGIDEEN } from './gg_ideen.js';
 import { GGDATEN } from './gg_dinge_daten.js';
 import { BUILD } from '../core/geo.js'; // v25-stimmig: one coat for the houses of today
@@ -46,6 +47,33 @@ export const GGFERTIG = (() => {
   };
   const finde = id => LISTE.find(g => g.id === id) || null,
     pause = () => new Promise(r => setTimeout(r, 0));
+  const auftrag = g => ({
+    gestalt: g.id,
+    seed: g.beste[0],
+    zeig: [
+      { zeig: g.zeig[0], sicht: g.sicht || '' },
+      { zeig: g.zeig[1], sicht: '' },
+    ],
+  });
+  // v26-fluss: the pointer rests on a card for a moment: the worker gets ready and draws this garden ahead – the click finds it done, or half done
+  let ueber = '',
+    gleich = 0;
+  if (typeof document !== 'undefined')
+    document.addEventListener(
+      'pointerover',
+      e => {
+        const k = e.target && e.target.closest && e.target.closest('.gg-card, .gg-art'),
+          b = k && k.querySelector('[data-garten]'),
+          id = b ? b.dataset.garten : '';
+        if (id === ueber) return;
+        ueber = id;
+        clearTimeout(gleich);
+        const g = finde(id);
+        if (!g || DA.has(id)) return;
+        gleich = setTimeout(() => GBENTWURF.ahne(auftrag(g)), 120);
+      },
+      { passive: true }
+    );
   // the garden on the plot as it is now: drawn in slices, kept until the plot changes
   async function idee(id) {
     const g = finde(id);
@@ -56,13 +84,13 @@ export const GGFERTIG = (() => {
     const site = GGIDEEN.site0(),
       da = DA.get(id);
     if (da && da.site === site) return da.idee;
-    const i = await GBIDEEN.erzeugeLangsam({ gestalt: id, seed: g.beste[0] }, pause);
+    const i = await GBIDEEN.erzeugeLangsam(auftrag(g), pause); // (v26-fluss: beside the page, with its places to stand – gbau/gb_entwurf.js)
     if (!i) return null;
     i.fertig = id;
     i.text = [g.idee, g.hier, i.text].filter(Boolean).join(' '); // (v25-stimmig: first what it is about, then why here, then what is there)
     // (v25-stimmig: the two places to stand – one picture by day and in the evening; what lies about in them gives way, gg/gg_ideen.js)
-    const auf = (zeig, sicht) => GBIDBLICK.platz(i, { site, db: GPLAN.data.db, zeig, sicht });
-    i.blicke = [auf(g.zeig[0], g.sicht || ''), auf(g.zeig[1], '')];
+    if (!i.blicke)
+      i.blicke = auftrag(g).zeig.map(z => GBIDBLICK.platz(i, Object.assign({ site, db: GPLAN.data.db }, z)));
     DA.set(id, { site, idee: i });
     return i;
   }
@@ -143,6 +171,12 @@ export const GGFERTIG = (() => {
     neu();
     try {
       const i = await idee(id);
+      for (const k of i && !R.gezeigt ? Object.keys(BUILD) : []) {
+        await pause(); // (v26-fluss: what a coat of paint costs reads every house of today once – one a picture, not all of them with the shelf's head)
+        try {
+          GBUMBAU.fakten(k);
+        } catch (e) {}
+      }
       // v25-fluss: made ahead in small bites, then put up a few things a picture – in one go it held the page up for two seconds
       // v25-erleben: … behind the picture of the garden there is, which dissolves when all of it stands: it comes up out of it instead of jumping in piece by piece
       const r =
@@ -294,7 +328,7 @@ export const GGFERTIG = (() => {
     }
     const b = (z, k) =>
       `<img class="gg-fertig-${k}" src="${DIR}${esc(g.id)}-${z}.jpg" alt="" loading="lazy" decoding="async">`;
-    return `<span class="gg-fertig-bild${R.abend ? ' abend' : ''}">${b('tag', 't')}${b('abend', 'a')}</span>`;
+    return `<span class="gg-fertig-bild${R.abend ? ' abend' : ''}" data-garten="${esc(g.id)}">${b('tag', 't')}${b('abend', 'a')}</span>`;
   };
   const eur = v => (Math.round(v / 100) * 100).toLocaleString('de-DE') + ' €';
   // what it costs and how many lights: as drawn, before that as on the plot of today (g.etwa)

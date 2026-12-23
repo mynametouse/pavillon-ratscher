@@ -566,6 +566,7 @@ export const WERK = (() => {
     const me = new THREE.Mesh(g, mats);
     me.castShadow = true;
     me.receiveShadow = true;
+    me.userData.fernR = 0.12; // v26-fluss: six pictures, six calls a board – from over the garden it lies under the workshop's roof (core/assets.js CULL)
     return me;
   }
   // squeeze-out: beads of glue along the joints on the top face

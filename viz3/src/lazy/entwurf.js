@@ -1,0 +1,130 @@
+// v26-fluss: draws a garden beside the page – the one a click on a card lays out (gbau/gb_entwurf.js asks; built by viz3/build.py into dist/lazy/entwurf.js,
+// loaded as a module worker). It is the page's own generator (gbau/gb_ideen.js) with the page's own plants and plot, so the same garden comes out, down to the
+// last shrub (viz3/test/unit/v26_fluss.test.mjs) – the picture just goes on meanwhile.
+// In: { nr, daten } the plants, once · { nr, site } the plot, when it changed · { nr, opt, zeig, vorab } a garden; out: { nr, idee, blicke, ms }, { nr, weg: true }
+// (drawn ahead, and given up because one is waited for) or { nr, fehler }. Several at a time: the one a click waits for goes first.
+// In: { nr, bauten: [{ typ, o }], tag } the things of that garden (gb_bau.js: a mown path of fifty metres, a house with all that is in it – up to half a second
+// each); out, one after the other: { nr, mehr: true, i, k, B } twice (k 0 for the garden, with the stalks of its meadows for that day, k 1 for the plan; null: this
+// one is built on the page), then { nr, ende: true }. In: { nr, bilder: true }, out: { nr, blatt, wiese } the painted leaves and meadow flowers (gb_gruen.js atlas,
+// gb_wiesenbild.js bild).
+import { GPMODEL } from '../gplan/gplan_model.js';
+import { GBIDEEN } from '../gbau/gb_ideen.js';
+import { GBIDBLICK } from '../gbau/gb_ideen_blick.js';
+import { GBBAU } from '../gbau/gb_bau.js';
+import { GBKAT } from '../gbau/gb_katalog.js';
+import { GBGRUEN } from '../gbau/gb_gruen.js';
+import { GBWEGGRUEN } from '../gbau/gb_weg_gruen.js';
+import { GBBAUSATZ } from '../gbau/gb_bausatz.js';
+import { GBWIESENBILD } from '../gbau/gb_wiesenbild.js';
+import { GGDATEN } from '../gg/gg_dinge_daten.js';
+import '../gbau/gb_innen.js';
+GBIDEEN.dinge = GGDATEN;
+Object.assign(GBGRUEN.ARTEN, GBWEGGRUEN.ARTEN); // the plants of the ways, as gbau/gb_weg3d.js enters them on the page
+let db = null,
+  site = null;
+const LAUF = new Map(), // nr → rank: 3 a click waits for it, 2 drawn ahead (the pointer is on its card), 1 a picture for the shelf
+  luft = ms => new Promise(r => setTimeout(r, ms));
+let zeiger = 0; // the last one drawn ahead: where the pointer has moved on, the one before is given up
+// a sentence that is asked for comes along as it is; anything else that cannot be sent stays on the page
+function packe(B) {
+  for (const q of [B, B.extra])
+    for (const k of q ? Object.keys(q) : []) if (typeof q[k] === 'function' && !q[k].length) q[k] = { sagt: q[k]() };
+  return B;
+}
+// (what stands at the brook asks the page for the brook: gb_bachufer.js; a loose thing for what its model leaves free: gg_dinge.js – it is built in no time)
+const geht = typ => {
+  const T = GBKAT.typ(typ);
+  return T && !T.ufer && typ !== 'ding' && !/^ufer/.test(typ);
+};
+// the triangles of a meadow's stalks, of the tufts along a way as gb_wiese_3d.js makes them, → what can be handed over without a copy
+function halme(B, tag) {
+  const weg = [];
+  for (const p of B.parts) {
+    if (p.t !== 'halme' && p.t !== 'bausatz' && p.t !== 'gruen') continue;
+    // (a kind only the page knows: it makes them itself)
+    if (p.t !== 'halme' && p.liste.some(e => !GBGRUEN.ARTEN[e.art])) continue;
+    const n =
+      p.t === 'halme'
+        ? GBWIESENBILD.netz(p, { tag: p.tag ?? tag, schnitt: p.schnitt })
+        : GBBAUSATZ.netz(p.liste, { tag: p.tag ?? tag, fein: p.fein ?? 1, schnitt: p.schnitt });
+    p.vorab = { tag: p.tag ?? tag, n };
+    for (const a of Object.values(n)) if (ArrayBuffer.isView(a) && !weg.includes(a.buffer)) weg.push(a.buffer);
+  }
+  return weg;
+}
+async function bauten(o, sende) {
+  LAUF.set(o.nr, 3);
+  try {
+    for (const [i, q] of o.bauten.entries()) {
+      let B = null;
+      try {
+        B = geht(q.typ) ? GBBAU.build(q.typ, q.o) : null;
+        if (B) sende({ nr: o.nr, mehr: true, i, k: 1, B: packe(B) });
+      } catch (e) {
+        B = null;
+      }
+      if (!B) sende({ nr: o.nr, mehr: true, i, k: 1, B: null });
+      try {
+        const weg = B ? halme(B, o.tag) : [];
+        sende({ nr: o.nr, mehr: true, i, k: 0, B }, weg);
+      } catch (e) {
+        sende({ nr: o.nr, mehr: true, i, k: 0, B: null });
+      }
+      await luft(0);
+    }
+  } finally {
+    LAUF.delete(o.nr);
+  }
+  return { nr: o.nr, ende: true };
+}
+export async function mach(o, sende) {
+  const t = performance.now();
+  if (o.bauten) return bauten(o, sende);
+  if (o.bilder) return { nr: o.nr, blatt: GBGRUEN.atlas(), wiese: GBWIESENBILD.bild() };
+  if (o.daten) db = GPMODEL.index(o.daten);
+  if (o.site) site = o.site;
+  if (!o.opt) return { nr: o.nr, ms: performance.now() - t };
+  const rang = o.vorab ? 2 : o.zeig ? 3 : 1;
+  LAUF.set(o.nr, rang);
+  if (o.vorab) zeiger = o.nr;
+  try {
+    const S = o.opt.site || site,
+      D = db;
+    let weg = false,
+      gewartet = 0;
+    // (nobody is held up here: a garden is always drawn to its end, however slow the machine is; an idea may take its time – its clock stands while another one
+    // goes first)
+    const uhr = () => performance.now() - gewartet,
+      opt = Object.assign({ zeit: o.opt.gestalt ? 1e9 : 8000 }, o.opt, { site: S, db: D, uhr });
+    const idee = await GBIDEEN.erzeugeLangsam(opt, async () => {
+      const w = performance.now();
+      await luft(0);
+      if (o.vorab && zeiger !== o.nr) throw (weg = true);
+      while (Math.max(...LAUF.values()) > rang) {
+        if (o.vorab) throw (weg = true);
+        await luft(15);
+      }
+      gewartet += performance.now() - w;
+    }).catch(e => {
+      if (weg) return null;
+      throw e;
+    });
+    if (weg) return { nr: o.nr, weg: true };
+    // (the places to stand of a ready-made garden: one picture by day, one in the evening)
+    const blicke =
+      idee && o.zeig ? o.zeig.map(z => GBIDBLICK.platz(idee, { site: S, db: D, zeig: z.zeig, sicht: z.sicht })) : null;
+    return { nr: o.nr, idee, blicke, ms: performance.now() - t };
+  } finally {
+    LAUF.delete(o.nr);
+  }
+}
+if (typeof document === 'undefined' && typeof self !== 'undefined' && typeof self.postMessage === 'function')
+  self.onmessage = async e => {
+    let r;
+    try {
+      r = await mach(e.data, (m, weg) => self.postMessage(m, weg || []));
+    } catch (x) {
+      r = { nr: e.data.nr, fehler: String((x && x.stack) || x) };
+    }
+    self.postMessage(r);
+  };

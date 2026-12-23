@@ -16,10 +16,14 @@ export const GBWIESE3D = (() => {
   function geo(p) {
     const t0 = performance.now(),
       tag = p.tag ?? GBKARTEN.doy(),
-      n =
-        p.t === 'halme'
-          ? GBWIESENBILD.netz(p, { tag, schnitt: p.schnitt })
-          : GBBAUSATZ.netz(p.liste, { tag, fein: p.fein ?? 1, schnitt: p.schnitt }),
+      da = p.vorab; // v26-fluss: made by the worker for this very day (lazy/entwurf.js), used once
+    if (da) p.vorab = null;
+    const n =
+        da && da.tag === tag
+          ? da.n
+          : p.t === 'halme'
+            ? GBWIESENBILD.netz(p, { tag, schnitt: p.schnitt })
+            : GBBAUSATZ.netz(p.liste, { tag, fein: p.fein ?? 1, schnitt: p.schnitt }),
       g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(n.pos, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(n.nor, 3));

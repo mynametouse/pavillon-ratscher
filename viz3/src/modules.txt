@@ -4,6 +4,7 @@
 # lights are created in pavilion/interior.js, garden/workshop_lamp.js and garden/garten_in.js (one shared). A new module goes below everything it imports – usually before boot/boot.js.
 
 boot/laden_zeit.js          # natur-laden where the time of the start goes: sums per section, module, callback, files – imports nothing (LADEZEIT)
+boot/laden_bild.js          # natur-laden the calm loading screen: picture, bar, one sentence; follows the sections of the start (LADEBILD)
 core/late.js                # LATE: what a module needs from a module further down (handed over when that one loads)
 core/save.js                # SAVE: every value kept in this browser (registry, safe reads/writes, migrations, test hooks)
 boot/laden_takt.js          # natur-fluss the start's waits go on at full speed while the page is not seen (another tab, a dark screen): a worker's clock (LADETAKT)
@@ -453,6 +454,7 @@ gbau/gb_buendel.js          # garten-buendel-plan the planned things' meshes mer
 gbau/gb_haus_schein.js      # natur-haeuser the light of a house's own lamps on its rooms in the evening, without a light (HSCHEIN)
 render/farb_buendel.js       # farb-buendel many small meshes of one kind drawn as one net, their colour and roughness in the vertices (FARBBUENDEL; ?nofarbbuendel)
 render/werte.js              # farb-buendel values all materials share (lamps, sky light, shadows, haze) handed to a shader once per picture; empty instanced meshes skipped (WERTE; ?nowerte)
+render/instanzen.js         # v26-fluss trees, hedges, cars of one kind drawn in one call instead of one per cell (INSTANZEN; ?noinstanzen)
 # feat/garten-echt: real looks on the laptop's graphics tiers (after the mode; called by gbau/gb_3d.js through window.GBECHT)
 gbau/gb_echt_rein.js        # garten-echt the shade under and round a thing on the ground: cover on a grid, softened, as triangles – pure (GBECHTREIN)
 gbau/gb_echt.js             # garten-echt … drawn: one small mesh per planned thing with the program of the figures' soft shadows (GBECHT)
@@ -500,6 +502,7 @@ gbau/gb_ideen_natur.js      # natur-ideen the generator's recipes for gardens th
 gbau/gb_ideen_sinn.js       # natur-sinn the last look at a finished garden: no trunk on a way, no way into a post – pure (GBIDSINN)
 gbau/gb_ideen.js            # feat/garten-ideen the generator: reads the plot, rooms, pieces by score and rule, paths, plants, the advisers' check – pure (GBIDEEN)
 gbau/gb_ideen_blick.js      # natur-ideen where one stands to see such a garden at its best, on foot – pure (GBIDBLICK)
+gbau/gb_entwurf.js          # v26-fluss a garden is drawn beside the page: the worker of lazy/entwurf.js, warmed up when the shelf opens (GBENTWURF)
 gg/gg_ideen.js              # feat/garten-ideen the site of today for the generator, an idea into a free draft, the shelf „Ideen“ (GGIDEEN)
 gg/gg_natuerlich.js         # natur-ideen „Natürlicher machen“: the button and the slider for a draft or the chosen thing, one step of „Rückgängig“ (GGNATUR)
 # feat/garten-griff: touching things on foot and in the Vogelblick (after the mode whose things and plants it sets)

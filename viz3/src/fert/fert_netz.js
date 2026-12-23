@@ -12,6 +12,10 @@ export const FNETZ = (() => {
     TAU = PI * 2,
     { lin, hell, mf, zufall } = F;
   const farbe = c => (typeof c === 'string' ? lin(c) : c);
+  // v26-fluss: as fine as one sees it from an arm's length (a millimetre is a pixel there) – the router had 32 000 triangles, most of them in screws, in the
+  // round of thin rods and in broken edges of a hand's breadth away: sides of a round bar by its radius, no broken edge on what is thinner than three centimetres
+  const seiten = r => (r < 0.0045 ? 5 : r < 0.007 ? 6 : r < 0.012 ? 8 : r < 0.024 ? 10 : r < 0.05 ? 14 : 20),
+    DUENN = 0.032;
   // placings in the machine's frame (z up): rows of a turn, then the shift
   const an = (x, y, z) => [1, 0, 0, 0, 1, 0, 0, 0, 1, x, y, z],
     um = {
@@ -82,7 +86,10 @@ export const FNETZ = (() => {
     function quader(x0, x1, y0, y1, z0, z1, c, o = {}) {
       const g = G(),
         col = farbe(c),
-        f = min(o.f ?? 0.0025, (x1 - x0) * 0.45, (y1 - y0) * 0.45, (z1 - z0) * 0.45),
+        f =
+          min(x1 - x0, y1 - y0, z1 - z0) < DUENN
+            ? 0
+            : min(o.f ?? 0.0025, (x1 - x0) * 0.45, (y1 - y0) * 0.45, (z1 - z0) * 0.45),
         dunkler = o.unten ? hell(col, o.unten) : col,
         E = [];
       for (let k = 0; k < 8; k++) {
@@ -126,12 +133,38 @@ export const FNETZ = (() => {
         for (const e of E) drei(g, e[0], e[1], e[2]);
       }
     }
+    // v26-fluss: a mark on a face that looks up: a line of a scale, a scratch – two triangles instead of a block of twelve
+    function strich(x0, x1, y0, y1, z, c) {
+      const g = G(),
+        f = farbe(c);
+      vier(
+        g,
+        ecke(g, x0, y0, z, 0, 0, 1, f),
+        ecke(g, x1, y0, z, 0, 0, 1, f),
+        ecke(g, x1, y1, z, 0, 0, 1, f),
+        ecke(g, x0, y1, z, 0, 0, 1, f)
+      );
+    }
+    // … a round one, h over the point c of the axis: from its rim f into the middle m; s: which way it looks
+    function scheibe(ax, c, r, h, f, m, s = 1) {
+      const g = G(),
+        n = seiten(r),
+        W = (u, v, w) => (ax === 'z' ? [u, v, w] : ax === 'x' ? [w, u, v] : [u, w, v]),
+        E = Array.from({ length: n }, (_, i) => {
+          const w = (i / n) * TAU,
+            q = W(r * cos(w), r * sin(w), h);
+          return ecke(g, c[0] + q[0], c[1] + q[1], c[2] + q[2], ...W(0, 0, s), farbe(f));
+        }),
+        o = W(0, 0, h),
+        M0 = m ? ecke(g, c[0] + o[0], c[1] + o[1], c[2] + o[2], ...W(0, 0, s), farbe(m)) : E[0];
+      for (let i = m ? 0 : 1; i < (m ? n : n - 1); i++) drei(g, M0, E[i], E[(i + 1) % n]);
+    }
     // turned about an axis: prof [[r, h] …], every length of it with an edge of its own (o.weich: one smooth skin)
     function dreh(ax, c, prof, col, o = {}) {
       const g = G(),
-        n = o.seg || 20,
         von = o.von || 0,
         bis = o.bis || TAU,
+        n = max(3, min(o.seg || 20, Math.ceil((seiten(max(...prof.map(q => q[0]))) * abs(bis - von)) / TAU))),
         fa = Array.isArray(col) && typeof col[0] !== 'number' ? col.map(farbe) : null,
         f0 = fa ? null : farbe(col),
         A =
@@ -178,6 +211,19 @@ export const FNETZ = (() => {
     // a round bar with broken ends, from h0 to h1 along an axis; c: a point of the axis
     const zyl = (ax, c, r, h0, h1, col, o = {}) => {
       const f = min(o.f ?? 0.0015, r * 0.4, (h1 - h0) * 0.4);
+      if (r < 0.012 || f < 0.0008)
+        return dreh(
+          ax,
+          c,
+          [
+            [0, h0],
+            [r, h0],
+            [r, h1],
+            [0, h1],
+          ],
+          col,
+          o
+        );
       dreh(
         ax,
         c,
@@ -197,7 +243,7 @@ export const FNETZ = (() => {
     function rohr(P, r, col, o = {}) {
       const g = G(),
         n = P.length,
-        seg = o.seg || 8;
+        seg = min(o.seg || 8, seiten(typeof r === 'function' ? r(0.5, n >> 1) : r));
       let X = null,
         vor = null;
       for (let j = 0; j < n; j++) {
@@ -297,27 +343,23 @@ export const FNETZ = (() => {
     function schraube(ax, x, y, z, r = 0.005, h = 0.004, s = 1, c = '#3b3f43') {
       const st = stoff;
       stoff = 'metall';
-      const P =
+      // (v26-fluss: its side, and a top that runs dark into the socket – bevel and depth are tenths of a millimetre)
+      dreh(
+        ax,
+        [x, y, z],
         s > 0
           ? [
               [r, 0],
-              [r, h * 0.8],
-              [r * 0.85, h],
-              [r * 0.45, h],
-              [r * 0.45, h * 0.35],
-              [0, h * 0.35],
+              [r, h],
             ]
           : [
-              [0, -h * 0.35],
-              [r * 0.45, -h * 0.35],
-              [r * 0.45, -h],
-              [r * 0.85, -h],
-              [r, -h * 0.8],
+              [r, -h],
               [r, 0],
-            ];
-      dreh(ax, [x, y, z], P, (s > 0 ? [c, c, c, '#101112', '#101112'] : ['#101112', '#101112', c, c, c]).map(farbe), {
-        seg: 10,
-      });
+            ],
+        c,
+        { seg: 10 }
+      );
+      scheibe(ax, [x, y, z], r, s * h, c, '#101112', s);
       stoff = st;
     }
     const A = {
@@ -332,6 +374,8 @@ export const FNETZ = (() => {
         return A;
       },
       quader,
+      strich,
+      scheibe,
       dreh,
       zyl,
       rohr,

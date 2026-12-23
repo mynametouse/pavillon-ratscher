@@ -235,7 +235,15 @@ function mkGrid(list, cs = 0.5) {
 }
 export let WG = null,
   CG = null;
+// v26-fluss: a new draft asks for the grids four times over (the houses, the plan, the plants' age twice): held, they are made once, when it is through
+const HALT = { n: 0, faellig: false };
+export function haltGrids(an) {
+  HALT.n = Math.max(0, HALT.n + (an ? 1 : -1));
+  if (!HALT.n && HALT.faellig) rebuildGrids();
+}
 export function rebuildGrids() {
+  if (HALT.n) return void (HALT.faellig = true);
+  HALT.faellig = false;
   WG = mkGrid(WALK);
   CG = mkGrid(COL);
 }
