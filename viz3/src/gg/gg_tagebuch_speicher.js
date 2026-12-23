@@ -118,7 +118,7 @@ export const GGTBSPEICHER = (() => {
         S.db = await datenbank();
         await lade();
         S.art = 'browser';
-        leereKorb(jetzt).catch(() => {});
+        S.korb = leereKorb(jetzt).catch(() => {});
       } catch (e) {
         S.db = null;
         S.art = 'fluechtig';
@@ -242,6 +242,7 @@ export const GGTBSPEICHER = (() => {
       eintrag: id => S.E.get(id) || null,
       standpunkt: id => S.P.get(id) || null,
       offen: () => S.offen.eintraege.size + S.offen.standpunkte.size,
+      geleert: () => S.korb || Promise.resolve(), // what was thrown away long ago is gone
       get art() {
         return S.art;
       },

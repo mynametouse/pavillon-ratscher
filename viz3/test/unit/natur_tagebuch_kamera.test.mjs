@@ -239,3 +239,66 @@ test('two photos from the same spot', () => {
   assert.equal(K.ok({ ...WAHR, fov: 300 }), false);
   assert.equal(K.ok(null), false);
 });
+
+test('photos a few degrees past each other: a level camera amid them, as close as every one of them fills the picture', () => {
+  const L = [
+      { x: 0, y: 0, z: 1.6, yaw: 358, pitch: -3, roll: 0.8, fov: 52 },
+      { x: 0.35, y: 0.05, z: 1.65, yaw: 3, pitch: -4, roll: -0.5, fov: 52 },
+      { x: -0.2, y: 0.1, z: 1.55, yaw: 1, pitch: -2, roll: 0, fov: 50 },
+    ],
+    a = 4 / 3,
+    F = L.map(kam => ({ kam, a })),
+    m = K.mitte(L);
+  assert.ok(Math.abs(K.wrap(m.yaw - 0.667)) < 0.01, 'across north: ' + m.yaw);
+  assert.equal(m.roll, 0);
+  assert.ok(m.fov > 50 && m.fov < 52 && Math.abs(m.pitch + 3) < 1e-9);
+  const c = K.gemeinsam(m, a, F, 12);
+  assert.ok(c > 0.8 && c < 0.97, 'share ' + c);
+  // from closer every corner lies on every photo; a little less close, and one of them ends inside
+  const drauf = s => {
+    const nah = { ...m, fov: K.fovVon(K.T(m.fov) * s) };
+    return F.every(q => {
+      const I = K.umkehr(K.abbildung(nah, a, q.kam, a, 12));
+      return [
+        [0, 0],
+        [a, 0],
+        [a, 1],
+        [0, 1],
+      ].every(([x, y]) => {
+        const p = K.durch(I, x, y);
+        return p[2] > 0 && p[0] > -1e-5 && p[0] < a + 1e-5 && p[1] > -1e-5 && p[1] < 1 + 1e-5;
+      });
+    });
+  };
+  assert.ok(drauf(c));
+  assert.ok(!drauf(c * 1.02));
+  // one photo alone: all of it, nothing cut
+  assert.ok(K.gemeinsam(L[1], a, [F[1]], 12) > 0.99999);
+  // looking elsewhere altogether, or upright beside lying: nothing is cut then either
+  assert.equal(K.gemeinsam(m, a, [F[0], { kam: { ...L[0], yaw: 40 }, a }], 12), 1);
+  assert.equal(K.gemeinsam(L[0], a, [F[0], { kam: L[0], a: 0.5 }], 12), 1);
+});
+
+test('the matrix the other way round leads back to the same spot', () => {
+  const A = { x: 0, y: 0, z: 1.6, yaw: 20, pitch: -4, roll: 1, fov: 55 },
+    B = { x: 0.5, y: 0.3, z: 1.7, yaw: 26, pitch: -1, roll: -2, fov: 48 },
+    M = K.abbildung(A, 1.5, B, 4 / 3, 9),
+    I = K.umkehr(M);
+  for (const [x, y] of [
+    [0, 0],
+    [1.2, 0.3],
+    [0.7, 0.9],
+  ]) {
+    const p = K.durch(M, x, y),
+      q = K.durch(I, p[0], p[1]);
+    assert.ok(Math.hypot(q[0] - x, q[1] - y) < 1e-9);
+  }
+  assert.equal(
+    K.umkehr([
+      [1, 2, 3],
+      [2, 4, 6],
+      [0, 0, 1],
+    ]),
+    null
+  );
+});

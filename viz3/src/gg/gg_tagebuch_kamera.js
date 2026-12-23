@@ -12,6 +12,9 @@
 //   GGTBKAM.strahl(k, a, u, v)     → the direction one looks through that spot
 //   GGTBKAM.loese(paare, k0, { a, fovSicher }) → { k, fehler: [per pair, in photo heights], rms, weg: metres from k0, guete, zweifel }
 //   GGTBKAM.abbildung(A, aA, B, aB, tiefe) → the 3 × 3 matrix that lays photo B over photo A (row by row, units: photo heights)
+//   GGTBKAM.umkehr(M)              → the matrix the other way round (from A's spots to B's) or null
+//   GGTBKAM.mitte([k, …])          → a level camera amid several ones
+//   GGTBKAM.gemeinsam(A, aA, [{ kam, a }], tiefe) → how much of camera A's picture, from its middle, all these photos cover (0.6 … 1)
 //   GGTBKAM.leinwand(fov, h, H)    → the angle of view of a picture H high in whose middle the photo is h high
 //   GGTBKAM.fov35(b, a)            → fov from the focal length „as with 35 mm film“
 export const GGTBKAM = (() => {
@@ -327,6 +330,62 @@ export const GGTBKAM = (() => {
     const w = H[2][0] * x + H[2][1] * y + H[2][2];
     return [(H[0][0] * x + H[0][1] * y + H[0][2]) / w, (H[1][0] * x + H[1][1] * y + H[1][2]) / w, w];
   };
+  function umkehr(M) {
+    const [a, b, c] = M[0],
+      [d, e, f] = M[1],
+      [g, h, i] = M[2],
+      D = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+    if (Math.abs(D) < 1e-12) return null;
+    return [
+      [(e * i - f * h) / D, (c * h - b * i) / D, (b * f - c * e) / D],
+      [(f * g - d * i) / D, (a * i - c * g) / D, (c * d - a * f) / D],
+      [(d * h - e * g) / D, (b * g - a * h) / D, (a * e - b * d) / D],
+    ];
+  }
+  // Photos taken by hand from „the same“ spot look a few degrees past each other. Laid into the camera of one of them the others end inside the
+  // picture; laid into a level one amid them all, each is off by half as much …
+  function mitte(L) {
+    const A = L[0],
+      m = f => L.reduce((s, k) => s + f(k), 0) / L.length;
+    return {
+      x: m(k => k.x),
+      y: m(k => k.y),
+      z: m(k => k.z),
+      yaw: norm(A.yaw + m(k => wrap(k.yaw - A.yaw))),
+      pitch: m(k => k.pitch),
+      roll: 0,
+      fov: fovVon(Math.exp(m(k => Math.log(T(k.fov))))),
+    };
+  }
+  // … and looked at a little closer the picture is full with every one of them. 1 (all of it) as well when they lie too far apart for that: then one
+  // sees where a photo ends.
+  function gemeinsam(A, aA, L, tiefe = 12, mind = 0.6) {
+    const I = L.map(q => umkehr(abbildung(A, aA, q.kam, q.a, tiefe))),
+      e = 1e-6,
+      passt = c =>
+        L.every(
+          (q, i) =>
+            I[i] &&
+            [
+              [-1, -1],
+              [1, -1],
+              [1, 1],
+              [-1, 1],
+            ].every(([x, y]) => {
+              const p = durch(I[i], (0.5 + (x * c) / 2) * aA, 0.5 + (y * c) / 2);
+              return p[2] > 0 && p[0] >= -e && p[0] <= q.a + e && p[1] >= -e && p[1] <= 1 + e;
+            })
+        );
+    if (passt(1) || !passt(mind)) return 1;
+    let lo = mind,
+      hi = 1;
+    for (let n = 0; n < 24; n++) {
+      const m = (lo + hi) / 2;
+      if (passt(m)) lo = m;
+      else hi = m;
+    }
+    return lo;
+  }
   // … as CSS: an element of the photo's size (h px high, origin top left) laid over the other's, also h px high
   function css(H, h) {
     const m = [
@@ -354,6 +413,9 @@ export const GGTBKAM = (() => {
     richte,
     abbildung,
     durch,
+    umkehr,
+    mitte,
+    gemeinsam,
     css,
     fov35,
     leinwand,

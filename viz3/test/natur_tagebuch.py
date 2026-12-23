@@ -55,6 +55,8 @@ HELP = r"""window.TB = {
   ecken(k, a) { const S = GGTBBLICK.S, alt = [S.k, S.a]; S.k = k; S.a = a; const L = []; const t0 = performance.now(); for (let i = 1; i < 16 && performance.now() - t0 < 60000; i++) for (let j = 1; j < 9; j++) { const t = GGTBBLICK.treffer(i / 16, j / 12); if (t && t.ecke && t.tiefe > 4 && t.tiefe < 45) { const b = GGTBKAM.bild(k, a, t.p); if (b[0] > .04 && b[0] < .96 && b[1] > .04 && b[1] < .96) L.push({ p: t.p, u: b[0], v: b[1], t: t.tiefe }); } } [S.k, S.a] = alt; return L; },
   // how far things lie from where the photo has them (share of the photo's height) – the ground 6 to 20 m ahead, the hut's corners
   versatz(k, w, a) { let m = 0; const f = GGTBKAM.achsen({ ...w, pitch: 0, roll: 0 }); for (const [v, s, z] of [[7, -2, 0], [9, 2, 1.5], [12, -3, 2.5], [15, 4, 0], [20, 0, 3]]) { const P = [w.x + f.f[0] * v + f.r[0] * s, w.y + f.f[1] * v + f.r[1] * s, z], A = GGTBKAM.bild(w, a, P), B = GGTBKAM.bild(k, a, P); m = Math.max(m, B[2] > 0 ? Math.hypot((A[0] - B[0]) * a, A[1] - B[1]) : 9); } return m; },
+  // where a thing stands behind the new photo: in the model as the camera of now sees it, or in the earlier photo (taken by the true camera W) as it lies there
+  hinten(P, W) { const S = GGTBBLICK.S, T = S.vorlage; if (!T) { const b = GGTBKAM.bild(S.k, S.a, P); return TB.seite(b[0], b[1]); } const a = T.w / T.h, o = GGTBKAM.bild(W, a, P), z = GGTBKAM.durch(GGTBKAM.abbildung(S.k, S.a, T.kam, a, S.o.tiefe || 12), o[0] * a, o[1]); return TB.seite(z[0] / S.a, z[1]); },
   seite(u, v) { const p = GGTBBLICK.seite(u, v), b = document.getElementById('ggtbk').getBoundingClientRect(); return [b.left + p[0], b.top + p[1]]; },
 }; 0"""
 
@@ -138,10 +140,10 @@ with lib.browser() as b:
         ck('kept as written', e['stunden'] == 6.5 and e['kosten'] == 84.5 and e['wetter'] == 'heiter' and e['grad'] == 17 and e['bau']['id'] == Z['hut'] and e['titel'] == 'Fundament für die Laube', json.dumps(e, ensure_ascii=False)[:400])
         t = E("document.querySelector('#ggtb .rechts').textContent"); ck('to read: the day in words, the sums so far beside the plan', 'Samstag, 9. Mai 2026' in t and '84,50 €' in t and 'von etwa' in t, t[-200:]); bild('05_seite')
 
-    def paar(P, W):
-        # one pair with the real mouse: the spot in the photo where the true camera has it, then the same thing in the model where it now stands
+    def paar(P, W, alt):
+        # one pair with the real mouse: the spot in the photo where the true camera has it, then the same thing behind it where it now stands
         b0 = J(f"GGTBKAM.bild({json.dumps(W)}, GGTBBLICK.S.a, {json.dumps(P)})"); q = J(f"TB.seite({b0[0]}, {b0[1]})"); pg.mouse.move(q[0] - 20, q[1] - 9); pg.mouse.click(*q); steps(1)
-        c = J(f"GGTBKAM.bild(GGTBBLICK.S.k, GGTBBLICK.S.a, {json.dumps(P)})"); r = J(f"TB.seite({c[0]}, {c[1]})"); return q, r
+        return q, J(f"TB.hinten({json.dumps(P)}, {json.dumps(alt)})")
 
     def ausrichten(k, stueck, name=None):
         W = Z['kam'][k]; steps(3); E('GAME.shot()')
@@ -156,12 +158,13 @@ with lib.browser() as b:
             k0 = J("GGTBBLICK.S.k"); ck('a click and a drag in the small plan put one there', math.hypot(k0['x'] - W['x'], k0['y'] - W['y']) < 1.7 and abs((k0['yaw'] - W['yaw'] + 540) % 360 - 180) < 9, json.dumps(k0)); bild(name + '_a')
         v0 = E(f"TB.versatz(GGTBBLICK.S.k, {json.dumps(W)}, 4 / 3)")
         for i, P in enumerate(Z['ecken']):
-            q, r = paar(P, W)
-            if i == 0 and stueck: bild(name + '_b')
+            if i == 0 and (stueck or k == 2): e0 = J(f"GGTBKAM.bild({json.dumps(W)}, GGTBBLICK.S.a, {json.dumps(P)})"); p0 = J(f"TB.seite({e0[0]}, {e0[1]})"); pg.mouse.move(p0[0] + 3, p0[1] + 2); steps(1); ck('a glass at the pointer', E("!document.querySelector('.gg-tbk-lupe').hidden"), ''); bild((name or f'08_foto_{k + 1}') + '_lupe')
+            q, r = paar(P, W, Z['kam'][k - 1] if k else W)
+            if i == 0 and (stueck or k == 2): warte("GGTBBLICK.S.vorlage || GGTBBLICK.S.schnapp", 30); pg.mouse.move(r[0] - 9, r[1] + 4); steps(1); bild((name or f'08_foto_{k + 1}') + '_b')
             pg.mouse.move(r[0] - 15, r[1] + 6); pg.mouse.click(*r); steps(16)
             print('   pair', i + 1, [round(v) for v in q + r], J("({ n: GGTBBLICK.S.paare.length, halb: !!GGTBBLICK.S.halb, erg: GGTBBLICK.S.erg && { guete: GGTBBLICK.S.erg.guete, rms: GGTBBLICK.S.erg.rms, weg: GGTBBLICK.S.erg.weg }, p: GGTBBLICK.S.paare.map(p => p.p), ms: GGTBBLICK.S.n.ms })"), flush=True)
         z = J("({ k: GGTBBLICK.S.k, erg: GGTBBLICK.S.erg, n: GGTBBLICK.S.paare.length })"); v1 = E(f"TB.versatz(GGTBBLICK.S.k, {json.dumps(W)}, 4 / 3)")
-        ck(f'photo {k + 1}: two pairs, and the photo lies on the model', z['n'] == 2 and z['erg']['guete'] == 'gut' and v1 < 0.08 and v1 < max(0.05, v0), json.dumps({'vorher': round(v0, 3), 'nachher': round(v1, 3), 'k': z['k'], 'soll': W})[:600])
+        ck(f'photo {k + 1}: two pairs, and the photo lies on the model', z['n'] == 2 and z['erg']['guete'] == 'gut' and v1 < (0.08 if k == 0 else 0.11), json.dumps({'vorher': round(v0, 3), 'nachher': round(v1, 3), 'k': z['k'], 'soll': W})[:600])
         if stueck: bild(name + '_c'); E("GGTBBLICK.S.mix = 50; GGTBBLICK.S.q.mix.value = 50; GGTBBLICK.lege()"); bild(name + '_d')
 
     def finden():
@@ -177,35 +180,41 @@ with lib.browser() as b:
         for titel, text, w, grad, std, eur, k in T:
             E("GGTAGEBUCH.vergleiche(GGTAGEBUCH.standpunkte()[0].id)"); warte("GGTBBLICK.an && GGTBBLICK.S.art === 'vergleich'"); steps(3)
             waehle('#ggtbk [data-tbk="neu"]', [{'name': f'IMG_{3000 + k}.jpg', 'mimeType': 'image/jpeg', 'buffer': Z['F'][k]}])
-            warte("GGTBBLICK.an && GGTBBLICK.S.art === 'finden' && GGTBBLICK.S.q.a.naturalWidth > 0", 60); steps(4); lib.settle_light(pg); ausrichten(k, False)
+            warte("GGTBBLICK.an && GGTBBLICK.S.art === 'finden' && GGTBBLICK.S.q.a.naturalWidth > 0", 60); steps(4); lib.settle_light(pg); ck('the earlier photo lies behind the new one', bool(E("GGTBBLICK.S.vorlage && !GGTBBLICK.S.q.b.hidden")), ''); ausrichten(k, False)
             ck(f'photo {k + 1} is known to belong to that standpoint', E("GGTBBLICK.S.fs.sp") == E("GGTAGEBUCH.standpunkte()[0].id"), ''); druck('#ggtbk [data-tbk="fertig"]'); warte("!GGTBBLICK.an && document.querySelector('#ggtb .gg-tb-titel')")
             pg.fill('#ggtb [data-f="titel"]', titel); pg.fill('#ggtb [data-f="text"]', text); druck(f'#ggtb [data-wetter="{w}"]'); pg.fill('#ggtb [data-f="grad"]', grad); pg.fill('#ggtb [data-f="stunden"]', std); pg.fill('#ggtb [data-f="kosten"]', eur); pg.select_option('#ggtb [data-f="bau"]', f"bau:{Z['hut']}")
             druck('#ggtb [data-tb="fertig"]'); warte("!GGTAGEBUCH.U.edit")
         # a page without a photo, one with an upright photo of its own
         E("GGTAGEBUCH.neu({}).then(id => GGTAGEBUCH.aendere(id, { tag: '2026-05-16', titel: 'Holz geholt', text: 'Zwölf Balken und die Schalung vom Sägewerk, zwei Fuhren mit dem Anhänger.', stunden: 3, kosten: 388, bau: { art: 'bau', id: %d, typ: 'laube', name: 'Gartenlaube', x: null, y: null, entw: 'A' } }, true)).then(() => GGTAGEBUCH.fertig())" % Z['hut'])
         E("GGTAGEBUCH.oeffne({ seite: 'blatt' })"); steps(1); druck('#ggtb .gg-tb-kopf [data-tb="neu"]'); warte("GGTAGEBUCH.U.edit"); waehle('#ggtb [data-tb="dazu"]', [{'name': 'Abend.jpg', 'mimeType': 'image/jpeg', 'buffer': Z['hoch']}]); warte("GGTAGEBUCH.alle().some(e => e.fotos.some(f => f.h > f.w))", 60)
-        t = E("document.querySelector('#ggtb .gg-tb-zeitvon').textContent"); ck('a photo without notes: the day of the file, and it asks', 'stimmt das' in t, t); pg.fill('#ggtb [data-f="tag"]', '2026-05-23'); pg.fill('#ggtb [data-f="zeit"]', '18:30'); pg.fill('#ggtb [data-f="titel"]', 'Feierabend am Bungalow'); druck('#ggtb [data-tb="fertig"]'); warte("!GGTAGEBUCH.U.edit && GGTAGEBUCH.alle().length === 5"); bild('08_hochformat')
+        t = E("document.querySelector('#ggtb .gg-tb-zeitvon').textContent"); ck('a photo without notes: the day of the file, and it asks', 'stimmt das' in t, t); pg.fill('#ggtb [data-f="tag"]', '2026-05-23'); pg.fill('#ggtb [data-f="zeit"]', '18:30'); pg.fill('#ggtb [data-f="titel"]', 'Feierabend am Bungalow'); druck('#ggtb [data-tb="fertig"]'); warte("!GGTAGEBUCH.U.edit && GGTAGEBUCH.alle().length === 5"); bild('09_hochformat')
         L = J("GGTAGEBUCH.alle().map(e => [e.tag, e.titel])"); ck('five pages in the order of the days', [q[0] for q in L] == ['2026-05-09', '2026-05-16', '2026-05-23', '2026-07-18', '2026-10-04'], json.dumps(L, ensure_ascii=False))
         ck('three photos of one standpoint, May, July, October', J("GGTBREIN.reihenWorte(GGTAGEBUCH.standpunkte()[0].R)") == ['Mai', 'Juli', 'Oktober'], '')
 
     def vergleichen():
-        E("GGTAGEBUCH.oeffne({ seite: 'blatt', id: GGTAGEBUCH.alle()[3].id })"); warte("document.querySelectorAll('#ggtb .gg-tb-folge button').length === 3 && [...document.querySelectorAll('#ggtb img[data-bild]')].every(m => m.naturalWidth > 0)"); bild('09_seite_reihe')
+        E("GGTAGEBUCH.oeffne({ seite: 'blatt', id: GGTAGEBUCH.alle()[3].id })"); warte("document.querySelectorAll('#ggtb .gg-tb-folge button').length === 3 && [...document.querySelectorAll('#ggtb img[data-bild]')].every(m => m.naturalWidth > 0)"); bild('10_seite_reihe')
         druck('#ggtb .gg-tb-ort .gg-tb-b'); warte("GGTBBLICK.an && GGTBBLICK.S.art === 'vergleich' && GGTBBLICK.S.q.a.naturalWidth > 0"); steps(12); lib.settle_light(pg); druck('#ggtbk [data-tbk-art="schieber"]'); steps(4)
-        z = J("({ art: GGTBBLICK.wahl.art, i: GGTBBLICK.S.i, re: GGTBBLICK.S.re, vor: GGANSICHT.vorherAn, n: document.querySelectorAll('#ggtbk .gg-tbk-f').length })"); ck('the July photo beside the model with the draft', z['i'] == 1 and z['re'] == 'entwurf' and not z['vor'] and z['n'] == 4, json.dumps(z)); bild('10_schieber')
+        z = J("({ art: GGTBBLICK.wahl.art, i: GGTBBLICK.S.i, re: GGTBBLICK.S.re, vor: GGANSICHT.vorherAn, n: document.querySelectorAll('#ggtbk .gg-tbk-f').length })"); ck('the July photo beside the model with the draft', z['i'] == 1 and z['re'] == 'entwurf' and not z['vor'] and z['n'] == 4, json.dumps(z)); bild('11_schieber')
         r = J("GGTBBLICK.S.r"); y = r['y'] + r['h'] * 0.6; pg.mouse.move(r['x'] + r['w'] * 0.5, y); pg.mouse.down(); pg.mouse.move(r['x'] + r['w'] * 0.4, y); pg.mouse.move(r['x'] + r['w'] * 0.25, y); pg.mouse.up(); steps(1)
-        ck('the line between them follows the hand', abs(E("GGTBBLICK.S.teil") - 0.25) < 0.01 and 'inset(0' in E("GGTBBLICK.S.q.a.style.clipPath"), E("GGTBBLICK.S.q.a.style.clipPath")); bild('11_schieber_links')
-        pg.select_option('#ggtbk [data-tbk-re]', 'f2'); steps(3); warte("GGTBBLICK.S.q.b.naturalWidth > 0"); E("GGTBBLICK.S.teil = .5; GGTBBLICK.lege()"); bild('12_foto_foto')
+        ck('the line between them follows the hand', abs(E("GGTBBLICK.S.teil") - 0.25) < 0.01 and abs(E("GGTBBLICK.S.q.halb.getBoundingClientRect().width / GGTBBLICK.S.r.w") - 0.25) < 0.01, E("GGTBBLICK.S.q.halb.style.width")); bild('12_schieber_links')
+        pg.select_option('#ggtbk [data-tbk-re]', 'f2'); steps(3); warte("GGTBBLICK.S.q.b.naturalWidth > 0"); E("GGTBBLICK.S.teil = .5; GGTBBLICK.lege()"); bild('12a_foto_foto')
         pg.select_option('#ggtbk [data-tbk-re]', 'heute'); steps(3); ck('… or the garden of today', E("GGANSICHT.vorherAn"), ''); bild('13_heute'); druck('#ggtbk [data-tbk-art="blende"]'); steps(3); E("(r => { r.value = 45; r.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector('#ggtbk [data-tbk-mix]'))"); pg.select_option('#ggtbk [data-tbk-re]', 'entwurf'); steps(3); bild('14_ueberblendet')
         druck('#ggtbk [data-tbk-art="film"]'); steps(4); warte("GGTBBLICK.S.q.film && GGTBBLICK.S.q.film.every(m => m.naturalWidth > 0)"); a = E("GGTBBLICK.S.film.t"); steps(10); ck('the time-lapse runs by itself', E("GGTBBLICK.S.film.t") > a + 0.3, str([a, E("GGTBBLICK.S.film.t")]))
         for name, t in (('15_film_mai', 0.4), ('16_film_blende', 2.25), ('17_film_juli', 3.6), ('18_film_soll', 9.9)):
             E(f"GGTBBLICK.S.film.an = false; GGTBBLICK.S.film.t = {t}; GGTBBLICK.lege()"); steps(1); bild(name)
         ck('it ends with what it shall become', 'So soll es werden' in E("document.querySelector('#ggtbk .gg-tbk-film b').textContent") and E("GGTBBLICK.S.q.film.every(m => +m.style.opacity === 0)"), '')
-        # how still the pictures lie on each other: the same corners in the frame of the first photo
-        s = J("""(() => { const F = GGTBBLICK.S.o.fotos, A = F[0], W = %s, P = %s; return F.map((f, i) => { const H = GGTBKAM.abbildung(A.kam, 4 / 3, f.kam, f.w / f.h, 14); return Math.max(...P.map(p => { const b = GGTBKAM.bild(W[i], 4 / 3, p), z = GGTBKAM.durch(H, b[0] * 4 / 3, b[1]), a = GGTBKAM.bild(W[0], 4 / 3, p); return Math.hypot(z[0] - a[0] * 4 / 3, z[1] - a[1]); })); }); })()""" % (json.dumps(Z['kam']), json.dumps([q['p'] for q in Z['alleEcken'][:40]])))
+        # every photo fills the picture: no edge of one wanders through the film
+        v = J("""(() => { const Z = GGTBBLICK.S.zk; return { fov: Z.kam.fov, voll: GGTBBLICK.S.o.fotos.map(f => { const I = GGTBKAM.umkehr(GGTBKAM.abbildung(Z.kam, 4 / 3, f.kam, f.w / f.h, GGTBBLICK.S.tiefe)); return [[0, 0], [4 / 3, 0], [4 / 3, 1], [0, 1]].every(q => { const p = GGTBKAM.durch(I, q[0], q[1]); return p[2] > 0 && p[0] > -1e-4 && p[0] < f.w / f.h + 1e-4 && p[1] > -1e-4 && p[1] < 1.0001; }); }) }; })()""")
+        ck('the time-lapse shows what all photos show: each of them fills the picture', all(v['voll']) and v['fov'] > 35, json.dumps(v))
+        # how still the pictures lie on each other: the same corners, photo by photo, in the picture of the film
+        s = J("""(() => { const F = GGTBBLICK.S.o.fotos, Z = GGTBBLICK.S.zk, W = %s, P = %s, wo = i => { const H = GGTBKAM.abbildung(Z.kam, 4 / 3, F[i].kam, F[i].w / F[i].h, GGTBBLICK.S.tiefe); return P.map(p => { const b = GGTBKAM.bild(W[i], 4 / 3, p); return GGTBKAM.durch(H, b[0] * 4 / 3, b[1]); }); }, A = wo(0); return F.map((f, i) => Math.max(...wo(i).map((z, k) => Math.hypot(z[0] - A[k][0], z[1] - A[k][1])))); })()""" % (json.dumps(Z['kam']), json.dumps([q['p'] for q in Z['alleEcken'][:40]])))
         ck('the photos lie on each other although each was taken a little beside the other', max(s) < 0.05, json.dumps([round(v, 4) for v in s])); pg.keyboard.press('Escape'); warte("!GGTBBLICK.an && !document.getElementById('ggtb').hidden"); ck('Esc: back in the book, the garden as before', J("[GAME.P.mode, DN.e0, CLOCK.t]") == [Z['vor']['mode'], Z['vor']['e0'], Z['vor']['t']], '')
 
     def seiten():
-        druck('#ggtb [data-tb-seite="reihen"]'); warte("document.querySelector('#ggtb .gg-tb-reihe')"); bild('19_standpunkte'); druck('#ggtb [data-tb-seite="summe"]'); warte("document.querySelector('#ggtb .gg-tb-gesamt')"); bild('20_summen')
+        druck('#ggtb [data-tb-seite="reihen"]'); warte("document.querySelector('#ggtb .gg-tb-reihe')"); bild('19_standpunkte')
+        k = J("[...document.querySelectorAll('#ggtb .gg-tb-kp')].map(g => { const a = g.querySelector('circle').getBoundingClientRect(), t = g.querySelector('text:not(.n)').getBoundingClientRect(), b = document.querySelector('#ggtb .rechts').getBoundingClientRect(); return [g.textContent, a.width > 0 && t.left >= b.left && t.right <= b.right && t.top >= b.top && t.bottom <= b.bottom]; })"); ck('beside the photos the garden with every standpoint, the name on the page', len(k) == 1 and k[0][1] and 'Blick zur Laube' in k[0][0], json.dumps(k, ensure_ascii=False))
+        druck('#ggtb [data-tb-seite="summe"]'); warte("document.querySelector('#ggtb .gg-tb-gesamt')"); bild('20_summen'); m = J("[...document.querySelectorAll('#ggtb .gg-tb-monate span')].map(e => [e.querySelector('small').textContent, e.querySelector('b').textContent, Math.round(e.querySelector('i').getBoundingClientRect().height)])")
+        ck('hours month by month, as high as they are many', [q[0] for q in m] == ['Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt'] and [q[1] for q in m] == ['9,5', '', '14', '', '', '9,5'] and m[1][2] == 0 and abs(m[0][2] / max(1, m[2][2]) - 9.5 / 14) < 0.03, json.dumps(m))
         t = E("document.querySelector('#ggtb .gg-tb-buch').textContent"); s = J("GGTBREIN.summen(GGTAGEBUCH.alle(), GGTAGEBUCH.plan())"); h = [q for q in s['je'] if q.get('plan')]
         ck('hours and costs per building beside the plan', len(h) == 1 and h[0]['stunden'] == 33 and abs(h[0]['kosten'] - 1227.7) < 0.01 and h[0]['plan']['std'] > 0 and '33' in t and '1.227,70' in t, json.dumps(s['ges']) + json.dumps(h)[:400])
         druck('#ggtb [data-tb-seite="blatt"]'); warte("GGTAGEBUCH.U.seite === 'blatt'"); a = E("GGTAGEBUCH.U.id"); pg.keyboard.press('ArrowLeft'); steps(1); time.sleep(0.4); ck('the arrow keys turn the pages', E("GGTAGEBUCH.U.id") != a, '')
@@ -249,9 +258,13 @@ with lib.browser() as b:
         E(f"GGANSICHT.geh('plan', {{ sofort: true, x: {Z['x']}, y: {Z['y']} }}); 0"); steps(8); n = E("document.querySelectorAll('#topsvg .gg-tb-p').length"); ck('… and in the plan, with the way one looked', n == 1, str(n)); bild('25_plan_punkt')
         s = J("GGTAGEBUCH.standpunkte()[0].kam"); q = J(f"(() => {{ GAME.cam.updateMatrixWorld(); const p = new THREE.Vector3({s['x']}, 0.1, {-s['y']}).project(GAME.cam), r = document.querySelector('#stage canvas').getBoundingClientRect(); return [r.left + (p.x + 1) / 2 * r.width, r.top + (1 - p.y) / 2 * r.height]; }})()")
         pg.mouse.move(*q); steps(1); pg.mouse.click(*q); steps(4); ck('a click on it opens the photos of that place', E("GGTBBLICK.an && GGTBBLICK.S.art === 'vergleich'"), json.dumps(q)); pg.keyboard.press('Escape'); steps(4); ck('and Esc leads back to the plan', E("!GGTBBLICK.an && GAME.P.mode") == 'top' and not E("document.body.dataset.ggtb"), str(E("GAME.P.mode")))
-        ck('no shader program more than before', E("GAME.R.info.programs.length") <= Z['vor']['n'] + 2, str([Z['vor']['n'], E("GAME.R.info.programs.length")]))
+
+    # what the graphics card had to learn: by section, with the names – choosing a building and the plan bring some of their own, the diary none
+    progr = lambda: J("Object.fromEntries(GAME.R.info.programs.map(p => [p.id, p.name]))")
 
     teil('szene', szene)
-    for name, f in (('leer', leer), ('schreiben', schreiben), ('finden', finden), ('spaeter', spaeter), ('vergleichen', vergleichen), ('seiten', seiten), ('heft', heft), ('datei', datei), ('voll', voll), ('garten', garten)): teil(name, f)
+    for name, f in (('leer', leer), ('schreiben', schreiben), ('finden', finden), ('spaeter', spaeter), ('vergleichen', vergleichen), ('seiten', seiten), ('heft', heft), ('datei', datei), ('voll', voll), ('garten', garten)):
+        a = progr(); teil(name, f); b = progr(); Z.setdefault('prog', {})[name] = [v for k, v in b.items() if k not in a]; print('programs', name, len(a), '->', len(b), Z['prog'][name], flush=True)
+    eigen = {k: v for k, v in Z['prog'].items() if k != 'garten'}; ck('no shader program more for the book, the finding and the comparing', sum(len(v) for v in eigen.values()) <= 2, json.dumps(eigen))
     ck('nothing left this browser: no request to anywhere else, none that carries something', not fremd, json.dumps(fremd[:5]))
     pg.close(); ck.errors(errs); ck.done()

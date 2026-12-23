@@ -8,8 +8,10 @@
 //   vergleich  photo and model side by side with a slider, one through the other, or all photos of the standpoint as a time-lapse that ends with
 //              „so soll es werden“; the model as it is today or with the draft, in the light of the day the photo was taken.
 // No shader, no texture, no light of its own; a spot in the model is found on the processor (rays into what stands near).
-//   GGTBBLICK.finden({ bild, w, h, fov, sicher, start, standpunkte, titel, fertig(r), ab() })     r: { kam, sp | null, name, tiefe }
+//   GGTBBLICK.finden({ bild, w, h, fov, sicher, start, standpunkte, frueher?: { bild, w, h, kam, wort }, stand?, titel, fertig(r), ab(stand) })
+//                                                                r: { kam, sp | null, name, tiefe, paare }
 //   GGTBBLICK.vergleich({ fotos: [{ id, w, h, kam, tag, zeit, wort }], i, hole(id, klein), titel, entwurf, neu(), ausrichten(i), zu() })
+//   GGTBBLICK.karte(w, h) → { M, h }: the garden of today as SVG and its measure (gg/gg_ansicht_rein.js miniMass)
 //   GGTBBLICK.zu() · .an · .S (tests)
 import * as THREE from 'three';
 import { $, cam, scene, stage } from '../core/head.js';
@@ -84,7 +86,11 @@ export const GGTBBLICK = (() => {
     film: { an: false, t: 0 },
     n: { strahlen: 0, ms: 0, netze: 0 },
     mini: null,
-    sauber: '',
+    vorlage: null, // an earlier photo from here instead of the model: { bild, w, h, kam, wort }
+    zk: null, // … the camera the photos are laid into: { kam, w, h }
+    schub: [0, 0],
+    schnapp: null, // the model's picture for the magnifying glass
+    zeiger: null,
   };
 
   // ---------------- the camera ----------------
@@ -112,6 +118,7 @@ export const GGTBBLICK = (() => {
     P.el = clamp(-k.pitch, 2, 80);
     markDirty();
     male();
+    if (S.halb) schnappe();
   }
   function fliege(k, T = 0.55) {
     if (!S.k || ruhig() || T <= 0) {
@@ -131,7 +138,7 @@ export const GGTBBLICK = (() => {
   });
 
   // ---------------- the stage: where the photo lies ----------------
-  const RAND = { finden: { l: 316, t: 58, b: 74 }, vergleich: { l: 0, t: 58, b: 138 } };
+  const RAND = { finden: { l: 316, t: 58, b: 74 }, vergleich: { l: 0, t: 58, b: 144 } };
   function lege() {
     if (!S.an) return;
     const W = Math.max(320, stage.clientWidth),
@@ -147,6 +154,7 @@ export const GGTBBLICK = (() => {
     S.r = { x: cx - w / 2, y: cy - h / 2, w, h };
     const sx = Math.round(cx - W / 2),
       sy = Math.round(cy - H / 2);
+    S.schub = [sx, sy];
     document.body.style.setProperty('--gg-tbk-x', sx + 'px');
     document.body.style.setProperty('--gg-tbk-y', sy + 'px');
     const q = S.q.rahmen;
@@ -280,6 +288,173 @@ export const GGTBBLICK = (() => {
     return { p, tiefe: Math.hypot(p[0] - S.k.x, p[1] - S.k.y, p[2] - S.k.z), ecke };
   }
 
+  // ---------------- a magnifying glass at the pointer ----------------
+  const GLAS = 168,
+    MAL = 3.2;
+  // the model's picture as it stands, once it stands (the canvas can only be read in the task it was drawn in)
+  function schnappe() {
+    clearTimeout(S.schT);
+    S.schnapp = null;
+    if (S.art !== 'finden' || !S.halb || S.vorlage) return lupe();
+    S.schT = setTimeout(() => {
+      const G = window.GAME;
+      if (!S.an || !S.halb || S.flug || S.zug || !G || !G.shot) return;
+      safe(() => {
+        G.shot();
+        const cv = G.R.domElement,
+          c = S.schC || (S.schC = document.createElement('canvas'));
+        c.width = cv.width;
+        c.height = cv.height;
+        c.getContext('2d').drawImage(cv, 0, 0);
+        S.schnapp = c;
+      });
+      lupe();
+    }, 90);
+  }
+  function lupe(e) {
+    if (e !== undefined) S.zeiger = e ? { clientX: e.clientX, clientY: e.clientY } : null;
+    const q = S.q.lupe,
+      z = S.zeiger;
+    if (!q) return;
+    const [u, v] = z ? spot(z) : [-1, -1],
+      frueher = S.halb && S.vorlage,
+      an =
+        S.art === 'finden' &&
+        !!z &&
+        !(S.zug && S.zug.los && S.zug.m < 0) &&
+        (S.halb ? !!S.schnapp || (frueher && imFoto(u, v)) : imFoto(u, v));
+    q.hidden = !an;
+    if (!an) return;
+    const b = S.el.getBoundingClientRect(),
+      x = z.clientX - b.left,
+      y = z.clientY - b.top,
+      W = b.width || 1,
+      d = Math.min(2, window.devicePixelRatio || 1),
+      n = GLAS / MAL; // how much of the page is seen through it (px)
+    q.style.left = (x + 28 + GLAS > W - 8 ? x - 28 - GLAS : x + 28) + 'px';
+    q.style.top = (y - GLAS - 22 < 58 ? y + 28 : y - GLAS - 22) + 'px';
+    if (q.width !== GLAS * d) q.width = q.height = GLAS * d;
+    const c = q.getContext('2d');
+    if (!c) return;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, q.width, q.height);
+    c.imageSmoothingQuality = 'high';
+    if (S.halb && !frueher) {
+      const m = S.schnapp.width / Math.max(1, stage.clientWidth);
+      c.drawImage(
+        S.schnapp,
+        (x - S.schub[0] - n / 2) * m,
+        (y - S.schub[1] - n / 2) * m,
+        n * m,
+        n * m,
+        0,
+        0,
+        q.width,
+        q.height
+      );
+      return faden(c, q.width);
+    }
+    const m = frueher ? S.q.b : S.q.a;
+    if (!m.naturalWidth) return;
+    let U = u,
+      V = v,
+      w = S.r.w,
+      h = S.r.h;
+    if (frueher) {
+      // the earlier photo lies there turned a little: the glass shows the spot of it that is under the pointer
+      const g = zurVorlage(u, v);
+      if (!g) return void (q.hidden = true);
+      [U, V] = g;
+      w = h * (S.vorlage.w / S.vorlage.h);
+    }
+    const mx = m.naturalWidth / w,
+      my = m.naturalHeight / h;
+    c.fillStyle = '#26231d';
+    c.fillRect(0, 0, q.width, q.height);
+    c.drawImage(
+      m,
+      U * m.naturalWidth - (n / 2) * mx,
+      V * m.naturalHeight - (n / 2) * my,
+      n * mx,
+      n * my,
+      0,
+      0,
+      q.width,
+      q.height
+    );
+    faden(c, q.width);
+  }
+  // the cross in the glass: open in the middle, so that one sees what it points at
+  function faden(c, g) {
+    const m = g / 2,
+      k = g / 168;
+    for (const [w, f] of [
+      [3.4 * k, 'rgba(0,0,0,.45)'],
+      [1.4 * k, '#fff'],
+    ]) {
+      c.lineWidth = w;
+      c.strokeStyle = f;
+      c.beginPath();
+      for (const [x, y] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        c.moveTo(m + x * 7 * k, m + y * 7 * k);
+        c.lineTo(m + x * 26 * k, m + y * 26 * k);
+      }
+      c.stroke();
+    }
+  }
+
+  // ---------------- an earlier photo from here instead of the model ----------------
+  // Two photos of the same place are more alike than a photo and a model: from the second one on the earlier photo lies behind the new one, drawn as
+  // the camera of now would have seen it. A spot in it is a way to look; how far to go along it the model knows.
+  const TIEFE = () => (S.o && S.o.tiefe) || 12;
+  function zurVorlage(u, v) {
+    const T = S.vorlage,
+      aT = T.w / T.h,
+      I = GGTBKAM.umkehr(GGTBKAM.abbildung(S.k, S.a, T.kam, aT, TIEFE()));
+    if (!I) return null;
+    const q = GGTBKAM.durch(I, u * S.a, v);
+    return q[2] > 0 ? [q[0] / aT, q[1]] : null;
+  }
+  function trefferVorlage(u, v) {
+    const q = zurVorlage(u, v),
+      T = S.vorlage;
+    if (!q || !imFoto(q[0], q[1])) return null;
+    const alt = [S.k, S.a];
+    S.k = T.kam;
+    S.a = T.w / T.h;
+    const t = safe(() => treffer(q[0], q[1]), null),
+      d = GGTBKAM.strahl(T.kam, S.a, q[0], q[1]);
+    [S.k, S.a] = alt;
+    const w = clamp(t ? t.tiefe : TIEFE(), 2, 120);
+    return { p: [T.kam.x + d[0] * w, T.kam.y + d[1] * w, T.kam.z + d[2] * w], tiefe: w, ecke: false };
+  }
+  function vorlage(an) {
+    const F = S.o.frueher;
+    S.vorlage = an && F ? F : null;
+    const b = S.q.b;
+    b.hidden = !S.vorlage;
+    if (S.vorlage && b.dataset.id !== 'v') {
+      b.dataset.id = 'v';
+      b.src = F.bild;
+    }
+    for (const k of S.el.querySelectorAll('[data-tbk-hinten]')) {
+      const da = (k.dataset.tbkHinten === 'foto') === !!S.vorlage;
+      k.classList.toggle('on', da);
+      k.setAttribute('aria-pressed', String(da));
+    }
+    const r = S.el.querySelector('.gg-tbk-fuss .gg-tbk-regler span');
+    if (r) r.textContent = S.vorlage ? F.wort : 'Modell';
+    schnappe();
+    sageStand();
+    seiteStand();
+    male();
+  }
+
   // ---------------- the light of the day the photo was taken ----------------
   const tagNr = () => Math.floor(CLOCK.t / 1440);
   function licht(tag, zeit) {
@@ -355,6 +530,10 @@ export const GGTBBLICK = (() => {
     S.halb = null;
     S.erg = null;
     S.paare = [];
+    S.basis = null;
+    S.vorlage = null;
+    S.schnapp = null;
+    S.zeiger = null;
     S.tasten.clear();
     S.nurModell = false;
     S.film = { an: false, t: 0 };
@@ -377,6 +556,11 @@ export const GGTBBLICK = (() => {
     S.el = null;
     S.q = {};
     S.mini = null;
+    clearTimeout(S.schT);
+    clearTimeout(S.planT);
+    S.zk = null;
+    if (S.schC) S.schC.width = S.schC.height = 0; // (the glass's picture is as large as the canvas)
+    S.schC = S.schnapp = null;
     if (bleibt) return true;
     CAMSET.fn = S.cam0 || null;
     S.cam0 = null;
@@ -479,7 +663,7 @@ export const GGTBBLICK = (() => {
     el.className = 'gg-tbk';
     el.dataset.art = S.art;
     el.innerHTML =
-      '<div class="gg-tbk-feld"></div><div class="gg-tbk-rahmen"><img class="gg-tbk-b" alt="" hidden draggable="false"><img class="gg-tbk-a" alt="" draggable="false"></div><svg class="gg-tbk-svg" aria-hidden="true"></svg>' +
+      '<div class="gg-tbk-feld"></div><div class="gg-tbk-rahmen"><img class="gg-tbk-b" alt="" hidden draggable="false"><div class="gg-tbk-halb"><img class="gg-tbk-a" alt="" draggable="false"></div></div><svg class="gg-tbk-svg" aria-hidden="true"></svg><canvas class="gg-tbk-lupe" hidden></canvas>' +
       '<header class="gg-tbk-kopf"></header><div class="gg-tbk-wort" role="status" aria-live="polite"></div>';
     (($('npcpanel') && $('npcpanel').parentNode) || stage).appendChild(el);
     S.el = el;
@@ -488,9 +672,11 @@ export const GGTBBLICK = (() => {
       rahmen: el.querySelector('.gg-tbk-rahmen'),
       a: el.querySelector('.gg-tbk-a'),
       b: el.querySelector('.gg-tbk-b'),
+      halb: el.querySelector('.gg-tbk-halb'),
       svg: el.querySelector('.gg-tbk-svg'),
       kopf: el.querySelector('.gg-tbk-kopf'),
       wort: el.querySelector('.gg-tbk-wort'),
+      lupe: el.querySelector('.gg-tbk-lupe'),
     };
     // what happens here stays here: the garden behind neither turns nor chooses
     for (const k of ['pointerdown', 'pointerup', 'pointermove', 'wheel', 'dblclick', 'contextmenu', 'touchstart'])
@@ -504,6 +690,7 @@ export const GGTBBLICK = (() => {
     f.addEventListener('pointermove', zieh);
     f.addEventListener('pointerup', auf);
     f.addEventListener('pointercancel', () => (S.zug = null));
+    f.addEventListener('pointerleave', () => lupe(null));
     f.addEventListener('wheel', rad, { passive: false });
   }
   const wort = t => {
@@ -531,6 +718,11 @@ export const GGTBBLICK = (() => {
     b.className = 'gg-tbk-fuss';
     b.innerHTML =
       '<label class="gg-tbk-regler"><span>Modell</span><input type="range" min="0" max="100" step="1" data-tbk-mix aria-label="Wie stark das Foto zu sehen ist"><span>Foto</span></label><span class="gg-tbk-leise">Ziehen dreht den Blick, <span class="gg-key">W</span> <span class="gg-key">A</span> <span class="gg-key">S</span> <span class="gg-key">D</span> gehen, das Mausrad zoomt</span>';
+    if (o.frueher)
+      b.insertAdjacentHTML(
+        'afterbegin',
+        `<span class="gg-tbk-hinten" role="group" aria-label="Was hinter dem Foto liegt"><button type="button" class="gg-chip sm" data-tbk-hinten="foto">Foto vom ${esc(o.frueher.wort)}</button><button type="button" class="gg-chip sm" data-tbk-hinten="modell">Modell</button></span>`
+      );
     S.el.appendChild(b);
     S.q.mix = b.querySelector('[data-tbk-mix]');
     S.q.mix.value = S.mix;
@@ -540,6 +732,16 @@ export const GGTBBLICK = (() => {
     seiteBau();
     lege();
     setze({ roll: 0, ...k });
+    // found before, or broken off: the spots are there again
+    const alt = o.stand;
+    if (alt && alt.paare && alt.paare.length) {
+      S.paare = alt.paare.map(q => ({ u: q.u, v: q.v, p: q.p.slice() }));
+      S.basis = alt.basis || null;
+      S.erg = { k: S.k, fehler: fehlerNun(), guete: '', zweifel: -1, spanne: 1, weg: 0 };
+      S.erg.guete = Math.max(...S.erg.fehler) < 0.01 ? 'gut' : 'hand';
+      if (S.paare.length > 1) seiteStand();
+    }
+    vorlage(!!o.frueher && !S.paare.length);
     sageStand();
     markDirty(true);
     return true;
@@ -564,7 +766,7 @@ export const GGTBBLICK = (() => {
   }
   const MW = 276,
     MH = 268;
-  function miniKarte() {
+  function miniKarte(w = MW, h = MH) {
     const site = GPLAN.site(),
       L = {
         grenze: site.boundary,
@@ -577,7 +779,7 @@ export const GGTBBLICK = (() => {
       tl = STREAM.tLim;
     for (let t = tl[0]; t <= tl[1]; t += 3) L.bach.push(STREAM.wpt(t, STREAM.cOff(t)));
     for (const t of site.trees) L.pflanzen.push({ x: t[0], y: t[1], r: t[2] });
-    const M = GGAR.miniMass(GGAR.rahmen(site.boundary, LAGE), MW, MH, 6);
+    const M = GGAR.miniMass(GGAR.rahmen(site.boundary, LAGE), w, h, 6);
     return { M, h: GGAR.miniBild(M, L) };
   }
   function seiteBau() {
@@ -612,7 +814,8 @@ export const GGTBBLICK = (() => {
       ['hoch', 'Höhe', 0.2, 8, 0.05],
     ])
       h += `<label class="gg-tbk-s"><span>${name}</span><input type="range" min="${a}" max="${b}" step="${st}" data-tbk-s="${k}"><output></output></label>`;
-    h += '</details></div><div class="gg-tbk-unten"><label class="gg-tbk-name"><span>Standpunkt</span>';
+    h +=
+      '</details></div><div class="gg-tbk-unten"><div data-tbk-erg role="status" aria-live="polite"></div><label class="gg-tbk-name"><span>Standpunkt</span>';
     h += `<select data-tbk-wahl><option value="">neuer Standpunkt</option>${SP.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select></label>`;
     h +=
       '<input type="text" maxlength="60" data-tbk-name aria-label="Name des Standpunkts" placeholder="Name, z. B. Blick zum Bungalow">';
@@ -684,7 +887,7 @@ export const GGTBBLICK = (() => {
     let h =
       n || S.halb
         ? ''
-        : '<p>Erst im Foto, dann dieselbe im Modell: eine Hausecke, ein Pfosten, der Fuß eines Baums. Den Rest rechnet der Garten aus.</p>';
+        : `<p>${S.vorlage ? 'Erst im neuen Foto, dann dieselbe im früheren' : 'Erst im Foto, dann dieselbe im Modell'}: eine Hausecke, ein Pfosten, der Fuß eines Baums. Den Rest rechnet der Garten aus.</p>`;
     if (n || S.halb) {
       h += '<ul class="gg-tbk-l">';
       S.paare.forEach((p, i) => {
@@ -700,13 +903,15 @@ export const GGTBBLICK = (() => {
         h += `<li class="${schlecht ? 'schlecht' : 'ok'}"><b>${i + 1}</b><span>${was}</span><button type="button" class="gg-sq sm" data-tbk-weg="${i}" aria-label="Stelle ${i + 1} entfernen" title="Diese Stelle entfernen">${ic('x', 11)}</button></li>`;
       });
       if (S.halb)
-        h += `<li class="halb"><b>${n + 1}</b><span>jetzt im Modell …</span><button type="button" class="gg-sq sm" data-tbk-weg="-1" aria-label="Zurücknehmen" title="Zurücknehmen (Esc)">${ic('x', 11)}</button></li>`;
+        h += `<li class="halb"><b>${n + 1}</b><span>${S.vorlage ? 'jetzt im früheren Foto …' : 'jetzt im Modell …'}</span><button type="button" class="gg-sq sm" data-tbk-weg="-1" aria-label="Zurücknehmen" title="Zurücknehmen (Esc)">${ic('x', 11)}</button></li>`;
       h += '</ul>';
     }
-    if (n >= 2 && !S.halb)
-      h += `<p class="gg-tbk-erg ${E ? E.guete : ''}">${E && E.guete === 'gut' ? GUT : ''}<span>${ergText()}</span></p>`;
     return h;
   }
+  const ergHtml = () =>
+    S.paare.length >= 2 && !S.halb && S.erg
+      ? `<p class="gg-tbk-erg ${S.erg.guete}">${S.erg.guete === 'gut' ? GUT : ''}<span>${ergText()}</span></p>`
+      : '';
   function ergText() {
     const E = S.erg;
     if (!E) return '';
@@ -723,9 +928,16 @@ export const GGTBBLICK = (() => {
   function sageStand() {
     if (S.art !== 'finden') return;
     const n = S.paare.length;
-    if (S.halb) wort('<b>Dieselbe Stelle im Modell</b> anklicken <span class="gg-key">Esc</span>');
-    else if (!n) wort('Eine feste Stelle <b>im Foto</b> anklicken, zum Beispiel eine Hausecke');
-    else if (n === 1) wort('Gut. Jetzt eine zweite Stelle <b>im Foto</b>, möglichst weit weg von der ersten');
+    if (S.halb)
+      wort(
+        `<b>Dieselbe Stelle ${S.vorlage ? 'im früheren Foto' : 'im Modell'}</b> anklicken <span class="gg-key">Esc</span>`
+      );
+    else if (!n)
+      wort(`Eine feste Stelle <b>im ${S.vorlage ? 'neuen ' : ''}Foto</b> anklicken, zum Beispiel eine Hausecke`);
+    else if (n === 1)
+      wort(
+        `Gut. Jetzt eine zweite Stelle <b>im ${S.vorlage ? 'neuen ' : ''}Foto</b>, möglichst weit weg von der ersten`
+      );
     else wort('');
   }
   function seiteStand() {
@@ -747,11 +959,15 @@ export const GGTBBLICK = (() => {
       c.setAttribute('cx', q.cx.toFixed(1));
       c.setAttribute('cy', q.cy.toFixed(1));
     }
-    const p = s.querySelector('[data-tbk-paare]'),
-      h = paareHtml();
-    if (p && p.dataset.h !== h) {
-      p.dataset.h = h;
-      p.innerHTML = h;
+    for (const [q, h] of [
+      ['[data-tbk-paare]', paareHtml()],
+      ['[data-tbk-erg]', ergHtml()],
+    ]) {
+      const p = s.querySelector(q);
+      if (p && p.dataset.h !== h) {
+        p.dataset.h = h;
+        p.innerHTML = h;
+      }
     }
     for (const i of s.querySelectorAll('[data-tbk-s]')) {
       const q = i.dataset.tbkS,
@@ -800,12 +1016,18 @@ export const GGTBBLICK = (() => {
       if (!imFoto(u, v)) return void wort('Erst eine Stelle <b>im Foto</b> anklicken');
       if (S.paare.length >= 12) return;
       S.halb = { u, v };
+      schnappe();
       sageStand();
       seiteStand();
       return male();
     }
-    const t = treffer(u, v);
-    if (!t) return void wort('Da ist nur Himmel. Nimm etwas Festes: eine Hausecke, einen Pfosten, den Fuß eines Baums');
+    const t = S.vorlage ? trefferVorlage(u, v) : treffer(u, v);
+    if (!t)
+      return void wort(
+        S.vorlage
+          ? 'Die Stelle muss auch im früheren Foto zu sehen sein'
+          : 'Da ist nur Himmel. Nimm etwas Festes: eine Hausecke, einen Pfosten, den Fuß eines Baums'
+      );
     // the place one walked to is what the first pairs are measured from (not the last answer: it would wander with every click)
     if (!S.basis) S.basis = { ...S.k, roll: 0 };
     S.paare.push({ u: S.halb.u, v: S.halb.v, p: t.p });
@@ -821,7 +1043,13 @@ export const GGTBBLICK = (() => {
       tief = S.paare.length
         ? S.paare.reduce((s, p) => s + Math.hypot(p.p[0] - k.x, p.p[1] - k.y, p.p[2] - k.z), 0) / S.paare.length
         : 0,
-      r = { kam: { ...k }, sp: S.fs.sp, name: (n && n.value.trim()) || blickName(), tiefe: tief || null };
+      r = {
+        kam: { ...k },
+        sp: S.fs.sp,
+        name: (n && n.value.trim()) || blickName(),
+        tiefe: tief || null,
+        paare: S.paare.map(q => ({ ...q })),
+      };
     ende();
     if (o.fertig) o.fertig(r);
   }
@@ -861,9 +1089,11 @@ export const GGTBBLICK = (() => {
       S.zug = { teil: true, id: e.pointerId };
       safe(() => S.q.feld.setPointerCapture(e.pointerId));
     });
+    wort('');
     fussBau();
     zeigeFoto(S.i, true);
     setzeArt(wahl.art === 'film' && o.fotos.length < 2 ? 'schieber' : wahl.art);
+    S.planT = setTimeout(planBild, 900);
     return true;
   }
   function fussBau() {
@@ -898,32 +1128,49 @@ export const GGTBBLICK = (() => {
     );
   }
   const foto = i => S.o.fotos[i];
-  // photo i on the left: the camera is its own
+  // a photo beside the model: the camera is its own, the photo stays as it is
+  const eigen = f => ({ kam: { ...f.kam }, w: f.w, h: f.h });
+  // photo against photo and the time-lapse: a level camera amid theirs, as close as every one of them fills the picture – the film stands still
+  function amid(L, tiefe) {
+    const z = GGTBKAM.mitte(L.map(f => f.kam)),
+      { w, h } = L[0],
+      c = GGTBKAM.gemeinsam(
+        z,
+        w / h,
+        L.map(f => ({ kam: f.kam, a: f.w / f.h })),
+        tiefe
+      );
+    return { kam: { ...z, fov: GGTBKAM.fovVon(GGTBKAM.T(z.fov) * c) }, w, h };
+  }
+  function blickAuf(q, sofort) {
+    S.zk = q;
+    S.a = q.w / q.h;
+    if (sofort || !S.k) {
+      S.flug = null;
+      S.k = { ...q.kam };
+      lege();
+      setze({ ...q.kam });
+    } else {
+      lege();
+      fliege({ ...q.kam }, 0.4);
+    }
+  }
+  // photo i on the left
   function zeigeFoto(i, sofort) {
     const f = foto(i);
     if (!f) return;
     S.i = i;
-    S.a = f.w / f.h;
     const el = S.q.a;
     el.dataset.id = f.id;
     S.o.hole(f.id).then(u => {
       if (S.an && el.dataset.id === f.id && u) el.src = u;
     });
     if (S.re === 'f' + i) S.re = 'entwurf';
-    if (sofort || !S.k) {
-      S.flug = null;
-      S.k = { ...f.kam };
-      lege();
-      setze({ ...f.kam });
-    } else {
-      lege();
-      fliege({ ...f.kam }, 0.4);
-    }
+    rechts(sofort);
     licht(f.tag, f.zeit);
-    rechts();
     marken();
   }
-  function rechts() {
+  function rechts(sofort) {
     const r = S.re;
     vorher(r === 'heute');
     const j = /^f\d+$/.test(r) ? +r.slice(1) : -1,
@@ -936,8 +1183,43 @@ export const GGTBBLICK = (() => {
         if (S.an && b.dataset.id === f.id && u) b.src = u;
       });
     }
+    // (photo against photo: nothing of the model is to be seen that could fly)
+    blickAuf(f ? amid([foto(S.i), f], S.o.tiefe) : eigen(foto(S.i)), sofort || !!f);
     male();
     markDirty(true);
+  }
+  // what it shall become, small in the row of photos: the picture of this very view
+  function planBild() {
+    clearTimeout(S.planT);
+    const t = S.an && S.art === 'vergleich' && S.q.fuss.querySelector('.gg-tbk-f.plan>i'),
+      G = window.GAME;
+    if (!t || !G || !G.shot) return;
+    if (S.flug || S.re !== 'entwurf') {
+      S.planT = setTimeout(planBild, 700);
+      return;
+    }
+    safe(() => {
+      G.shot();
+      const cv = G.R.domElement,
+        m = cv.width / Math.max(1, stage.clientWidth),
+        c = document.createElement('canvas'),
+        h = (S.r.w * 48) / 112;
+      c.width = 224;
+      c.height = 96;
+      c.getContext('2d').drawImage(
+        cv,
+        (S.r.x - S.schub[0]) * m,
+        (S.r.y - S.schub[1] + Math.max(0, S.r.h - h) * 0.45) * m,
+        S.r.w * m,
+        Math.min(h, S.r.h) * m,
+        0,
+        0,
+        c.width,
+        c.height
+      );
+      t.replaceChildren(c);
+      t.classList.add('bild');
+    });
   }
   function marken() {
     const o = S.o;
@@ -966,6 +1248,7 @@ export const GGTBBLICK = (() => {
       filmLaden();
       S.film = { an: true, t: 0 };
       S.re = 'entwurf';
+      S.q.b.hidden = true;
       vorher(false);
     } else {
       S.film.an = false;
@@ -976,16 +1259,13 @@ export const GGTBBLICK = (() => {
     filmKnopf();
     male();
   }
-  // the time-lapse: every photo in the frame of the first one's camera, laid over each other
+  // the time-lapse: every photo laid into one camera amid them all, one over the other
   function filmLaden() {
     const A = foto(0);
-    S.a = A.w / A.h;
-    S.flug = null;
-    S.k = { ...A.kam };
-    lege();
-    setze({ ...A.kam });
-    licht(A.tag, A.zeit);
+    blickAuf(eigen(A), true);
     S.tiefe = S.o.tiefe || clamp((safe(() => treffer(0.5, 0.55), null) || { tiefe: 12 }).tiefe, 4, 40);
+    blickAuf(amid(S.o.fotos, S.tiefe), true);
+    licht(A.tag, A.zeit);
     if (S.q.film) S.q.film.forEach(m => m.remove());
     S.q.film = S.o.fotos.map(f => {
       const m = document.createElement('img');
@@ -1006,8 +1286,7 @@ export const GGTBBLICK = (() => {
   }
   function filmBild() {
     const n = S.o.fotos.length + 1,
-      F = GGTBREIN.film(n, S.film.t),
-      A = foto(0);
+      F = GGTBREIN.film(n, S.film.t);
     S.q.film.forEach((m, i) => {
       const f = foto(i),
         // the one below stays full until the one above covers it; the last one gives way to the model
@@ -1016,7 +1295,7 @@ export const GGTBBLICK = (() => {
       m.style.zIndex = i === F.b ? 2 : 1;
       if (op > 0 || m.dataset.h !== String(S.r.h)) {
         m.dataset.h = String(S.r.h);
-        lageVon(m, f, A, S.tiefe);
+        lageVon(m, f, S.zk, S.tiefe);
       }
     });
     const i = F.k > 0.5 ? F.b : F.a,
@@ -1046,7 +1325,7 @@ export const GGTBBLICK = (() => {
       r = S.r;
     if (S.art === 'finden') {
       a.style.opacity = S.nurModell ? 0 : S.halb ? 0.14 : S.mix / 100;
-      a.style.clipPath = '';
+      if (S.vorlage) lageVon(b, S.vorlage, { kam: S.k, w: S.a, h: 1 }, TIEFE());
       S.q.feld.style.cursor = S.zug && S.zug.los ? 'grabbing' : 'crosshair';
       let h = '';
       const kreuz = (x, y) => `<path class="k" d="M${x - 6} ${y}h12M${x} ${y - 6}v12"/>`,
@@ -1073,22 +1352,16 @@ export const GGTBBLICK = (() => {
       return;
     }
     const art = wahl.art,
-      f = foto(S.i);
-    if (!f) return;
-    a.style.width = r.w + 'px';
-    a.style.height = r.h + 'px';
-    a.hidden = art === 'film';
-    if (art === 'schieber') {
-      const x = S.teil * 100;
-      a.style.opacity = 1;
-      a.style.clipPath = `inset(0 ${(100 - x).toFixed(2)}% 0 0)`;
-    } else {
-      a.style.clipPath = '';
-      a.style.opacity = (S.mix / 100).toFixed(3);
-    }
+      f = foto(S.i),
+      H = S.q.halb;
+    if (!f || !S.zk) return;
+    H.hidden = art === 'film';
+    H.style.width = art === 'schieber' ? (S.teil * 100).toFixed(2) + '%' : '100%';
+    if (art !== 'film') lageVon(a, f, S.zk, S.o.tiefe);
+    a.style.opacity = art === 'schieber' ? 1 : (S.mix / 100).toFixed(3);
     if (!b.hidden) {
       const g = foto(+S.re.slice(1));
-      if (g) lageVon(b, g, f, S.o.tiefe);
+      if (g) lageVon(b, g, S.zk, S.o.tiefe);
     }
     const t = S.q.teiler;
     if (t) {
@@ -1129,6 +1402,7 @@ export const GGTBBLICK = (() => {
   }
   function zieh(e) {
     const Z = S.zug;
+    lupe(e);
     if (!Z) return;
     const [u, v] = spot(e);
     if (Z.teil) {
@@ -1285,9 +1559,10 @@ export const GGTBBLICK = (() => {
     filmKnopf();
   }
   function abbrechen() {
-    const o = S.o;
+    const o = S.o,
+      stand = S.paare.length ? { k: { ...S.k }, paare: S.paare.map(q => ({ ...q })), basis: S.basis } : null;
     ende();
-    if (o.ab) o.ab();
+    if (o.ab) o.ab(stand);
   }
   function schliesse() {
     const o = S.o;
@@ -1310,6 +1585,7 @@ export const GGTBBLICK = (() => {
       return seiteStand();
     }
     if (D.tbkWeg !== undefined) return weg(+D.tbkWeg);
+    if (D.tbkHinten) return vorlage(D.tbkHinten === 'foto');
     if (D.tbkArt) return setzeArt(D.tbkArt);
     if (D.tbkI !== undefined) {
       if (D.tbkI === 'plan') {
@@ -1435,6 +1711,7 @@ export const GGTBBLICK = (() => {
     finden,
     vergleich,
     modellbild,
+    karte: miniKarte,
     zu: () => ende(),
     taste,
     treffer,

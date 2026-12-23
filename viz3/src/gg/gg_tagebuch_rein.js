@@ -5,7 +5,7 @@
 // what angle of view. NOT where: the block with the place (GPS) is never opened, and the picture kept is drawn anew without any such data.
 //   entry       { id, tag: 'JJJJ-MM-TT', zeit: 'HH:MM' | '', titel, text, wetter, grad, stunden, kosten, bau, fotos: [photo], angelegt, geaendert,
 //                 weg?: when it was thrown away (kept for 30 days) }
-//   photo       { id, w, h, b35: focal length as with 35 mm film | null, sp: id of its standpoint | null, kam: its own camera | null }
+//   photo       { id, w, h, b35: focal length as with 35 mm film | null, sp: id of its standpoint | null, kam: its own camera | null, paare?: the spots it was found by }
 //   standpoint  { id, name, kam, tiefe?, angelegt, geaendert }       cameras in the coordinates of the garden's drawing (core/gartenrahmen.js), so that they
 //                                                             keep their place whichever way the garden is shown
 //   building    { art: 'bau' | 'umbau' | 'bestand' | 'frei', id, typ, name, x, y, entw }   (art 'frei': a name of one's own)
@@ -116,7 +116,20 @@ export const GGTBREIN = (() => {
     const w = Math.round(zahl(f.w) || 0),
       h = Math.round(zahl(f.h) || 0);
     if (w < 8 || h < 8 || w > 20000 || h > 20000) return null;
-    const b = zahl(f.b35);
+    const b = zahl(f.b35),
+      // the spots by which its camera was found (photo ↔ model), to go on from there another time
+      P = (Array.isArray(f.paare) ? f.paare : [])
+        .filter(
+          q =>
+            q &&
+            zahl(q.u) !== null &&
+            zahl(q.v) !== null &&
+            Array.isArray(q.p) &&
+            q.p.length === 3 &&
+            q.p.every(z => zahl(z) !== null)
+        )
+        .slice(0, 12)
+        .map(q => ({ u: r4(clamp(q.u, 0, 1)), v: r4(clamp(q.v, 0, 1)), p: q.p.map(r4) }));
     return {
       id: f.id,
       w,
@@ -125,6 +138,7 @@ export const GGTBREIN = (() => {
       sp: kennung(f.sp) || null,
       kam: kamera(f.kam),
       zeit: okZeit(f.zeit) ? f.zeit : '',
+      ...(P.length ? { paare: P } : {}),
     };
   }
   const ARTEN = ['bau', 'umbau', 'bestand', 'frei'];
@@ -301,6 +315,33 @@ export const GGTBREIN = (() => {
         (a.name < b.name ? -1 : 1)
     );
     return { je, ges: { ...ges, stunden: r2(ges.stunden), kosten: r2(ges.kosten) } };
+  }
+
+  // month by month, without a gap from the first to the last one that has hours: [{ m: '2026-05', stunden, n }]
+  function monate(L) {
+    const M = new Map();
+    for (const e of ordne(L)) {
+      if (!(e.stunden > 0)) continue;
+      const k = e.tag.slice(0, 7),
+        q = M.get(k) || { stunden: 0, n: 0 };
+      q.stunden += e.stunden;
+      q.n++;
+      M.set(k, q);
+    }
+    const K = [...M.keys()],
+      out = [];
+    if (!K.length) return out;
+    let [j, m] = K[0].split('-').map(Number);
+    for (;;) {
+      const k = `${String(j).padStart(4, '0')}-${zwei(m)}`,
+        q = M.get(k) || { stunden: 0, n: 0 };
+      out.push({ m: k, stunden: Math.round(q.stunden * 100) / 100, n: q.n });
+      if (k >= K[K.length - 1] || out.length > 1200) return out;
+      if (++m > 12) {
+        m = 1;
+        j++;
+      }
+    }
   }
 
   // ---------------- numbers as one writes them ----------------
@@ -537,6 +578,7 @@ export const GGTBREIN = (() => {
     finde,
     schluessel,
     summen,
+    monate,
     de,
     eur,
     std,

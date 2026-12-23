@@ -45,6 +45,11 @@ test('an entry is cleaned on reading, broken ones are left out', () => {
   assert.equal(a.fotos.length, 1);
   assert.deepEqual(a.bau, { art: 'bau', name: 'Gartenlaube', id: 3, typ: 'laube', x: 1.2346, y: 2, entw: 'A' });
   assert.ok(!('ort' in a));
+  const q = R.foto(
+    foto('f111', 's111', { paare: [{ u: 0.123456, v: 2, p: [1, 2, 3.00001] }, { u: 0.5, v: 0.5, p: [1, 2] }, null] })
+  );
+  assert.deepEqual(q.paare, [{ u: 0.1235, v: 1, p: [1, 2, 3] }]);
+  assert.ok(!('paare' in R.foto(foto('f111', null))));
   assert.equal(R.eintrag({ id: 'e123', tag: '2026-02-30' }), null);
   assert.equal(R.eintrag({ id: '<b>', tag: '2026-02-03' }), null);
   assert.equal(R.eintrag(null), null);
@@ -176,6 +181,25 @@ test('hours and costs per building beside what the plan estimates', () => {
   // the sum of the rows is the sum of all
   assert.equal(+S.je.reduce((s, q) => s + q.stunden, 0).toFixed(2), S.ges.stunden);
   assert.deepEqual(R.summen([], plan).je, []);
+});
+
+test('hours month by month: the empty ones between stay, over the turn of the year too', () => {
+  const L = [
+    e('e001', '2025-11-08', { stunden: 4 }),
+    e('e002', '2025-11-29', { stunden: 2.5 }),
+    e('e003', '2026-02-14', { stunden: 1.1 }),
+    e('e004', '2026-02-15', { stunden: 1.2 }),
+    e('e005', '2026-06-01', { kosten: 80 }), // costs only: no month of work
+    e('e006', '2026-07-01', { stunden: 9, weg: 5 }), // thrown away
+  ];
+  assert.deepEqual(R.monate(L), [
+    { m: '2025-11', stunden: 6.5, n: 2 },
+    { m: '2025-12', stunden: 0, n: 0 },
+    { m: '2026-01', stunden: 0, n: 0 },
+    { m: '2026-02', stunden: 2.3, n: 2 },
+  ]);
+  assert.deepEqual(R.monate([]), []);
+  assert.deepEqual(R.monate([e('e001', '2026-05-09', { kosten: 3 })]), []);
 });
 
 test('numbers as one writes them, and read again', () => {
@@ -555,7 +579,7 @@ test('thrown away: it is kept for 30 days, then its photos go too', async () => 
   const C = GGTBSPEICHER.mach({ idb });
   await C.oeffne(T + 31 * 864e5);
   assert.equal(C.eintraege().length, 0);
-  await new Promise(r => setTimeout(r, 20));
+  await C.geleert();
   assert.equal(idb.lager.eintraege.size + idb.lager.bilder.size, 0);
 });
 
@@ -570,7 +594,7 @@ test('a photo that belongs to no page any more goes after two days, not before',
   idb.lager.eintraege.set(x.id, x);
   const A = GGTBSPEICHER.mach({ idb });
   await A.oeffne(T);
-  await new Promise(r => setTimeout(r, 40));
+  await A.geleert();
   assert.deepEqual([...idb.lager.bilder.keys()].sort(), [neu, da].sort());
 });
 

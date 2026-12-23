@@ -42,6 +42,8 @@ export const GGTAGEBUCH = (() => {
     laedt: 0, // photos on their way in
     html: {},
     urls: new Map(),
+    halbe: new Map(), // photos whose place was begun and broken off: the spots set so far
+    gross: null, // the photo shown large
     bereit: null,
     sichT: 0,
     n: 0,
@@ -101,7 +103,11 @@ export const GGTAGEBUCH = (() => {
   };
 
   // ---------------- what the plan has: for „welcher Bau“ and the estimate ----------------
-  function plan() {
+  // (kept until the draft changes: every price in it is worked out for this, and the properties ask with each drawing)
+  let planC = null;
+  for (const k of ['gbau:geaendert', 'gbau:entwurf', 'gbau:modus']) KERN.on(k, () => (planC = null));
+  const plan = () => planC || (planC = planNeu());
+  function planNeu() {
     const D = safe(() => GGPROJEKTE.daten(), null);
     if (!D) return [];
     const Z = [];
@@ -186,6 +192,20 @@ export const GGTAGEBUCH = (() => {
   });
 
   // ---------------- a photo comes in ----------------
+  async function male(b, max, q) {
+    const g = R.mass(b.width, b.height, max),
+      c = document.createElement('canvas');
+    c.width = g.w;
+    c.height = g.h;
+    const x = c.getContext('2d');
+    x.imageSmoothingQuality = 'high';
+    x.fillStyle = '#fff';
+    x.fillRect(0, 0, g.w, g.h);
+    x.drawImage(b.m || b, 0, 0, g.w, g.h);
+    const blob = await new Promise(ja => c.toBlob(ja, 'image/jpeg', q));
+    c.width = c.height = 0;
+    return { blob, w: g.w, h: g.h };
+  }
   async function lese(datei) {
     const kopf = new Uint8Array(await datei.slice(0, 393216).arrayBuffer()),
       D = R.bilddaten(kopf);
@@ -205,22 +225,8 @@ export const GGTAGEBUCH = (() => {
       });
     }
     if (!b || !b.width) return { fehler: D.art === 'heic' ? 'heic' : 'bild', name: datei.name };
-    const male = async (max, q) => {
-      const g = R.mass(b.width, b.height, max),
-        c = document.createElement('canvas');
-      c.width = g.w;
-      c.height = g.h;
-      const x = c.getContext('2d');
-      x.imageSmoothingQuality = 'high';
-      x.fillStyle = '#fff';
-      x.fillRect(0, 0, g.w, g.h);
-      x.drawImage(b.m || b, 0, 0, g.w, g.h);
-      const blob = await new Promise(ja => c.toBlob(ja, 'image/jpeg', q));
-      c.width = c.height = 0;
-      return { blob, w: g.w, h: g.h };
-    };
-    const gross = await male(MAX, 0.86),
-      klein = await male(KLEIN, 0.8);
+    const gross = await male(b, MAX, 0.86),
+      klein = await male(b, KLEIN, 0.8);
     // cut to another shape since: the lens says nothing any more
     const v = b.width / b.height,
       M = D.mass,
@@ -351,7 +357,7 @@ export const GGTAGEBUCH = (() => {
   function waehle(o = {}) {
     const i = document.createElement('input');
     i.type = 'file';
-    i.accept = 'image/*';
+    i.accept = 'image/*,.heic,.heif';
     i.multiple = !o.eins;
     i.hidden = true;
     i.dataset.ggTb = 'foto';
@@ -456,7 +462,7 @@ export const GGTAGEBUCH = (() => {
     await schreibe({ eintraege: [{ ...e, weg: Date.now(), geaendert: Date.now() }] });
     const N = A.filter(q => q.id !== id);
     U.id = N.length ? N[Math.min(i, N.length - 1)].id : null;
-    sage(`„${e.titel || R.datum(e.tag)}“ ist weggelegt.`, 'Zurückholen', async () => {
+    sage(`„${e.titel || R.datum(e.tag)}“ ist gelöscht.`, 'Zurückholen', async () => {
       const n = L.eintrag(id);
       if (!n) return;
       const z = { ...n, geaendert: Date.now() };
@@ -490,8 +496,16 @@ export const GGTAGEBUCH = (() => {
       alt = f.kam ? zurWelt(f.kam) : f.sp && S.find(s => s.id === f.sp) ? S.find(s => s.id === f.sp).kam : null,
       // the photo before it on the same day, or the building it is about, says where one stood
       nah = alt || naheBei(e),
-      fov = fovVon(f);
-    url(f.id).then(u => {
+      fov = fovVon(f),
+      halb = U.halbe.get(f.id);
+    // from the second photo of a place on: the one before it lies behind the new one (the nearest in time that has a camera of its own)
+    const s0 = f.sp && S.find(q => q.id === f.sp),
+      frueher = s0
+        ? s0.R.filter(q => q.f.id !== f.id && q.f.kam).sort(
+            (a, b) => Math.abs(R.tageZwischen(a.e.tag, e.tag)) - Math.abs(R.tageZwischen(b.e.tag, e.tag))
+          )[0]
+        : null;
+    Promise.all([url(f.id), frueher ? url(frueher.f.id) : '']).then(([u, uF]) => {
       if (!u) return sage('Das Foto ist nicht mehr da.');
       verstecke(true);
       GGTBBLICK.finden({
@@ -502,17 +516,30 @@ export const GGTAGEBUCH = (() => {
         zeit: f.zeit || e.zeit,
         fov: fov || 53,
         sicher: !!fov,
-        start: nah ? { ...nah, fov: alt && f.kam ? nah.fov : fov || nah.fov || 53 } : null,
+        start: halb ? halb.k : nah ? { ...nah, fov: alt && f.kam ? nah.fov : fov || nah.fov || 53 } : null,
         sp: f.sp,
         standpunkte: S,
+        tiefe: s0 && s0.tiefe,
+        frueher: uF
+          ? { bild: uF, w: frueher.f.w, h: frueher.f.h, kam: zurWelt(frueher.f.kam), wort: R.kurz(frueher.e.tag) }
+          : null,
         titel: e.titel || R.datum(e.tag),
-        ab: () => verstecke(false),
+        stand:
+          halb ||
+          (f.kam && f.paare ? { k: null, paare: f.paare.map(q => ({ ...q, p: punkt(LAGE.nach, q.p) })) } : null),
+        ab: st => {
+          // (broken off: the spots wait here until the page is closed)
+          if (st) U.halbe.set(f.id, st);
+          verstecke(false);
+        },
         fertig: r => {
+          U.halbe.delete(f.id);
           setzeStandpunkt(id, f.id, r).then(() => verstecke(false));
         },
       });
     });
   }
+  const punkt = (dreh, p) => [...dreh(p[0], p[1]), p[2]];
   // eight metres before the building the page is about
   function naheBei(e) {
     const b = e.bau;
@@ -561,7 +588,13 @@ export const GGTAGEBUCH = (() => {
       W.standpunkte.push(s);
     }
     W.eintraege.push(
-      R.eintrag({ ...e, fotos: e.fotos.map(f => (f.id === fid ? { ...f, sp, kam } : f)), geaendert: t })
+      R.eintrag({
+        ...e,
+        fotos: e.fotos.map(f =>
+          f.id === fid ? { ...f, sp, kam, paare: (r.paare || []).map(q => ({ ...q, p: punkt(LAGE.zurueck, q.p) })) } : f
+        ),
+        geaendert: t,
+      })
     );
     U.warte = null;
     await schreibe(W);
@@ -707,8 +740,9 @@ export const GGTAGEBUCH = (() => {
     for (const e of V.eintraege) {
       const B = [];
       for (const f of e.fotos) {
-        const b = await T.bild(f.id);
-        if (b) B.push({ id: f.id, blob: b, klein: await verkleinere(b) });
+        const b0 = await T.bild(f.id),
+          b = b0 && (await sauber(b0));
+        if (b) B.push({ id: f.id, blob: b, klein: await neuGemalt(b, KLEIN, 0.8) });
       }
       ok = await schreibe({ eintraege: [e], bilder: B });
     }
@@ -724,21 +758,23 @@ export const GGTAGEBUCH = (() => {
     );
     return { ...T, ...V, gespeichert: ok.ok };
   }
-  async function verkleinere(b) {
+  // a picture drawn anew, at most max px on its long side: nothing but the picture is left of it
+  async function neuGemalt(b, max, q) {
     try {
-      const m = await createImageBitmap(b),
-        g = R.mass(m.width, m.height, KLEIN),
-        c = document.createElement('canvas');
-      c.width = g.w;
-      c.height = g.h;
-      const x = c.getContext('2d');
-      x.imageSmoothingQuality = 'high';
-      x.drawImage(m, 0, 0, g.w, g.h);
-      m.close();
-      return await new Promise(ja => c.toBlob(ja, 'image/jpeg', 0.8));
+      const m = b instanceof Blob ? await createImageBitmap(b) : b,
+        r = await male(m, max, q);
+      if (m !== b && m.close) m.close();
+      return r.blob;
     } catch (e) {
       return null;
     }
+  }
+  // (a file someone put other pictures into: with notes of a camera in them they are drawn anew like every photo chosen here)
+  async function sauber(b) {
+    const k = new Uint8Array(await b.slice(0, 131072).arrayBuffer());
+    let t = '';
+    for (let i = 0; i < k.length; i += 8192) t += String.fromCharCode(...k.subarray(i, i + 8192));
+    return /Exif|http:\/\/ns\.adobe|Photoshop/.test(t) ? neuGemalt(b, MAX, 0.86) : b;
   }
   function dateiWahl() {
     const i = document.createElement('input');
@@ -771,7 +807,7 @@ export const GGTAGEBUCH = (() => {
       '<main class="gg-tb-buch"><i class="gg-tb-band"></i><article class="gg-tb-s links"></article><article class="gg-tb-s rechts"></article></main>' +
       `<button type="button" class="gg-tb-blaetter nach" data-tb="nach" aria-label="Seite danach" title="Seite danach (→)">${ic('rechts', 20)}</button></div>` +
       '<nav class="gg-tb-leiste" aria-label="Tage"></nav>' +
-      `<footer class="gg-tb-fuss"><span>${ic('schloss', 13)}${PRIVAT}</span><span class="gg-tb-zahl"></span></footer><div class="gg-tb-sag" role="status" aria-live="polite" hidden></div>`;
+      `<footer class="gg-tb-fuss"><span>${ic('schloss', 13)}${PRIVAT}</span><span class="gg-tb-zahl"></span></footer><div class="gg-tb-sag" role="status" aria-live="polite" hidden></div><button type="button" class="gg-tb-gross" data-tb="klein" aria-label="Foto schließen" title="Schließen (Esc)" hidden></button>`;
     (($('npcpanel') && $('npcpanel').parentNode) || stage).appendChild(el);
     U.el = el;
     for (const [k, s] of Object.entries({
@@ -783,6 +819,7 @@ export const GGTAGEBUCH = (() => {
       leiste: '.gg-tb-leiste',
       zahl: '.gg-tb-zahl',
       sag: '.gg-tb-sag',
+      gross: '.gg-tb-gross',
       vor: '.vor',
       nach: '.nach',
     }))
@@ -819,7 +856,10 @@ export const GGTAGEBUCH = (() => {
       m.dataset.da = m.dataset.bild;
       url(id, k === 'k').then(u => {
         if (u) m.src = u;
-        else m.closest('figure, button') && m.closest('figure, button').classList.add('fehlt');
+        else {
+          const f = m.closest('figure') || m.closest('button');
+          if (f) f.classList.add('fehlt');
+        }
       });
     }
   }
@@ -887,6 +927,9 @@ export const GGTAGEBUCH = (() => {
       'zahl',
       A.length ? `${A.length} ${A.length === 1 ? 'Seite' : 'Seiten'}, ${nF} ${nF === 1 ? 'Foto' : 'Fotos'}` : ''
     );
+    if (U.gross && !(e && e.fotos.some(f => f.id === U.gross))) U.gross = null;
+    U.q.gross.hidden = !U.gross;
+    fuell('gross', U.gross ? `<img data-bild="${U.gross}" alt="">` : '');
     const s = U.sagt;
     U.q.sag.hidden = !s;
     fuell(
@@ -929,7 +972,7 @@ export const GGTAGEBUCH = (() => {
   }
   function druckbild(e, i, extra = '') {
     const f = e.fotos[i];
-    return `<figure class="gg-tb-foto${f.h > f.w ? ' hoch' : ''}" style="--v:${(f.w / f.h).toFixed(4)}"><span class="ecken"></span><img data-bild="${f.id}" alt="${esc(e.titel || 'Foto vom ' + R.datum(e.tag))}">${extra}</figure>`;
+    return `<figure class="gg-tb-foto${f.h > f.w ? ' hoch' : ''}" style="--v:${(f.w / f.h).toFixed(4)}"><span class="ecken"></span><button type="button" class="gg-tb-auf" data-tb-gross="${f.id}" aria-label="Foto groß zeigen" title="Groß zeigen"><img data-bild="${f.id}" alt="${esc(e.titel || 'Foto vom ' + R.datum(e.tag))}"></button>${extra}</figure>`;
   }
   const kleine = (e, n) =>
     e.fotos.length > 1
@@ -958,7 +1001,9 @@ export const GGTAGEBUCH = (() => {
     fuell('links', h);
     // the words
     const p = plan(),
-      S = e.bau ? R.summen(A, p).je.find(q => q.key === R.schluessel(e.bau, p)) : null;
+      i = A.findIndex(q => q.id === e.id),
+      // up to this day: paging through the book the building grows
+      S = e.bau ? R.summen(A.slice(0, i + 1), p).je.find(q => q.key === R.schluessel(e.bau, p)) : null;
     let r = `<div class="gg-tb-tag">${esc(R.lang(e.tag))}${e.zeit ? `<span>${e.zeit} Uhr</span>` : ''}</div>`;
     r += `<h2>${esc(e.titel || 'Ohne Titel')}</h2>${wetterZeile(e)}`;
     r += `<div class="gg-tb-text">${
@@ -976,11 +1021,12 @@ export const GGTAGEBUCH = (() => {
     if (Z.length)
       r += `<dl class="gg-tb-werte">${Z.map(([k, v]) => `<div class="${k === 'Bau' ? 'bau' : ''}"><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
     if (S && (S.stunden || S.kosten || S.plan)) r += fortschritt(S, true);
-    r += `<footer><button type="button" class="gg-tb-l" data-tb="stift">${ic('stift', 14)}Bearbeiten</button><button type="button" class="gg-tb-l" data-tb="weg">${ic('korb', 14)}Weglegen</button><span class="gg-tb-nr">${A.findIndex(q => q.id === e.id) + 1}</span></footer>`;
+    r += `<footer><button type="button" class="gg-tb-l" data-tb="stift">${ic('stift', 14)}Bearbeiten</button><button type="button" class="gg-tb-l" data-tb="weg">${ic('korb', 14)}Löschen</button><span class="gg-tb-nr">${i + 1}</span></footer>`;
     fuell('rechts', r);
   }
   // hours and costs so far beside the estimate
   function fortschritt(S, kurz) {
+    if (!S.plan && !S.stunden && !S.kosten) return '';
     const P = S.plan,
       balken = (ist, soll, soll2) => {
         if (!(soll > 0)) return '';
@@ -993,7 +1039,7 @@ export const GGTAGEBUCH = (() => {
       ko = P
         ? `<span><b>${R.eur(S.kosten)}</b> von etwa ${R.eur(P.eigen)}${P.alles > P.eigen ? ` bis ${R.eur(P.alles)}` : ''}</span>${balken(S.kosten, P.eigen, P.alles)}`
         : `<span><b>${R.eur(S.kosten)}</b></span>`;
-    return `<div class="gg-tb-bisher">${kurz ? '<small>Bisher an diesem Bau</small>' : ''}<div>${st}</div><div>${ko}</div></div>`;
+    return `<div class="gg-tb-bisher">${kurz ? '<small>Bis hierher an diesem Bau</small>' : ''}<div>${st}</div><div>${ko}</div></div>`;
   }
 
   // ---------------- a page to write ----------------
@@ -1077,17 +1123,9 @@ export const GGTAGEBUCH = (() => {
   }
 
   // ---------------- the standpoints ----------------
+  // left every place with its photos, right the garden with all of them
   function reihenSeite() {
-    const S = SP(),
-      halb = Math.ceil(S.length / 2);
-    const eins = s => {
-      const W = R.reihenWorte(s.R);
-      return (
-        `<section class="gg-tb-reihe"><header>${karte(s.kam, 62, 104)}<div><h3>${esc(s.name)}</h3><small>${s.R.length} ${s.R.length === 1 ? 'Foto' : 'Fotos'}${s.R.length > 1 ? ', ' + esc(zeitraum(s.R[0].e.tag, s.R[s.R.length - 1].e.tag)) : ''}</small>` +
-        `<div class="gg-tb-tun"><button type="button" class="gg-tb-l" data-tb-sp="${s.id}:${s.R.length - 1}">${ic('schieber', 14)}Neben das Modell</button><button type="button" class="gg-tb-l" data-tb-hier="${s.id}">${ic('plus', 13)}Foto von hier</button></div></div></header>` +
-        `<div class="gg-tb-folge gross">${s.R.map((q, j) => `<button type="button" data-tb-sp="${s.id}:${j}" title="${esc(R.lang(q.e.tag))}"><img data-bild="${q.f.id}:k" alt=""><small>${esc(W[j])}</small></button>`).join('')}</div></section>`
-      );
-    };
+    const S = SP();
     if (!S.length) {
       fuell(
         'links',
@@ -1096,8 +1134,59 @@ export const GGTAGEBUCH = (() => {
       fuell('rechts', '');
       return;
     }
-    fuell('links', S.slice(0, halb).map(eins).join(''));
-    fuell('rechts', S.slice(halb).map(eins).join(''));
+    fuell(
+      'links',
+      S.map((s, n) => {
+        const W = R.reihenWorte(s.R),
+          k = s.R.length;
+        return (
+          `<section class="gg-tb-reihe"><header><i>${n + 1}</i><div><h3>${esc(s.name)}</h3><small>${k} ${k === 1 ? 'Foto' : 'Fotos'}${k > 1 ? ', ' + esc(zeitraum(s.R[0].e.tag, s.R[k - 1].e.tag)) : ''}</small></div>` +
+          `<div class="gg-tb-tun"><button type="button" class="gg-tb-l" data-tb-sp="${s.id}:${k - 1}">${ic('schieber', 14)}Neben das Modell</button><button type="button" class="gg-tb-l" data-tb-hier="${s.id}">${ic('plus', 13)}Foto von hier</button></div></header>` +
+          `<div class="gg-tb-folge gross">${s.R.map((q, i) => `<button type="button" data-tb-sp="${s.id}:${i}" title="${esc(R.lang(q.e.tag))}"><img data-bild="${q.f.id}:k" alt=""><small>${esc(W[i])}</small></button>`).join('')}</div></section>`
+        );
+      }).join('')
+    );
+    fuell('rechts', gartenplan(S));
+  }
+  // the garden on a page: every standpoint with its number, its name and the way one looked
+  function gartenplan(S) {
+    const B = U.q.rechts,
+      w = Math.max(300, B.clientWidth - 88),
+      h = Math.max(280, B.clientHeight - 62),
+      K = safe(() => GGTBBLICK.karte(w, h), null);
+    if (!K) return '';
+    const P = S.map((s, n) => ({ s, n: n + 1, q: GGAR.miniIch(K.M, s.kam.x, s.kam.y, s.kam.yaw, 46) })),
+      xs = safe(() => GPLAN.site().boundary, []).map(p => K.M.zu(p[0], p[1])[0]),
+      l = Math.min(...xs),
+      r = Math.max(...xs);
+    // the names stand beside the garden, on the side the place is nearer to, one below the other
+    for (const re of [false, true]) {
+      const L = P.filter(p => p.q.cx > (l + r) / 2 === re).sort((a, b) => a.q.cy - b.q.cy);
+      let y = 14;
+      for (const p of L) {
+        p.re = re;
+        p.y = y = Math.max(y, p.q.cy);
+        y += 21;
+      }
+      let u = h - 8;
+      for (const p of L.reverse()) {
+        p.y = u = Math.min(u, p.y);
+        u -= 21;
+      }
+    }
+    let k = '',
+      t = '';
+    for (const p of P) {
+      const x = p.re ? Math.max(r, p.q.cx) + 26 : Math.min(l, p.q.cx) - 26,
+        X = p.q.cx.toFixed(1),
+        Y = p.q.cy.toFixed(1);
+      k += `<polygon class="kegel" points="${p.q.kegel}"/>`;
+      t +=
+        `<g class="gg-tb-kp" data-tb-sp="${p.s.id}:${p.s.R.length - 1}" role="button" tabindex="0" aria-label="${esc(p.s.name)}: Foto neben das Modell"><title>Foto neben das Modell</title>` +
+        `<path d="M${X} ${Y}L${(x + (p.re ? -5 : 5)).toFixed(1)} ${p.y.toFixed(1)}"/><circle cx="${X}" cy="${Y}" r="10.5"/><text x="${X}" y="${Y}" dy=".35em" class="n">${p.n}</text>` +
+        `<text x="${x.toFixed(1)}" y="${p.y.toFixed(1)}" dy=".34em"${p.re ? '' : ' text-anchor="end"'}>${esc(p.s.name)}</text></g>`;
+    }
+    return `<svg class="gg-tb-plan" viewBox="0 0 ${w} ${h}" role="group" aria-label="Der Garten mit allen Standpunkten">${K.h}${k}${t}</svg>`;
   }
   function zeitraum(a, b) {
     const n = R.tageZwischen(a, b);
@@ -1118,13 +1207,27 @@ export const GGTAGEBUCH = (() => {
       h += `<section><h3>${esc(q.name)}<small>${q.n} ${q.n === 1 ? 'Seite' : 'Seiten'}${q.n > 1 ? ', ' + esc(R.kurz(q.von)) + ' bis ' + esc(R.kurz(q.bis)) : ', ' + esc(R.kurz(q.bis))}</small></h3>${fortschritt(q)}</section>`;
     h += '</div>';
     fuell('links', h);
-    const offen = p.filter(q => !S.je.some(s => s.plan === q)).slice(0, 8);
+    const offen = p.filter(q => !S.je.some(s => s.plan === q)).slice(0, 6);
     let r = `<div class="gg-tb-gesamt"><div><b>${R.de(G.stunden)}</b><span>${G.stunden === 1 ? 'Stunde' : 'Stunden'}</span></div><div><b>${R.eur(G.kosten).replace(' €', '')}</b><span>Euro</span></div><div><b>${G.tage}</b><span>${G.tage === 1 ? 'Tag' : 'Tage'} am Bau</span></div></div>`;
+    r += monatsbild(R.monate(A));
     if (offen.length)
       r += `<h3>Im Plan, noch nicht angefangen</h3><ul class="gg-tb-offen">${offen.map(q => `<li><span>${esc(q.name)}</span><small>etwa ${R.de(q.std)} Std. · ${R.eur(q.eigen)}${q.alles > q.eigen ? ' bis ' + R.eur(q.alles) : ''}</small></li>`).join('')}</ul>`;
     r +=
       '<p class="gg-tb-fein">Die Schätzung kommt aus dem Plan: Material von „mit eigenem Holz“ bis „alles gekauft“, Arbeitsstunden als Faustwert für den Selbstbau.</p>';
     fuell('rechts', r);
+  }
+
+  // when the work was done: a bar for every month, the last twelve of them
+  function monatsbild(L) {
+    if (L.length < 2) return '';
+    const Z = L.slice(-12),
+      max = Math.max(...Z.map(q => q.stunden), 1),
+      jahre = new Set(Z.map(q => q.m.slice(0, 4))).size > 1;
+    return `<h3>Stunden je Monat</h3><div class="gg-tb-monate" role="list">${Z.map((q, i) => {
+      const lang = `${R.monat(q.m + '-01')} ${q.m.slice(0, 4)}`,
+        jahr = jahre && (!i || q.m.endsWith('-01')) ? `<u>${q.m.slice(0, 4)}</u>` : '';
+      return `<span role="listitem" title="${lang}: ${q.stunden ? esc(R.std(q.stunden)) : 'keine Stunden'}"><b>${q.stunden ? R.de(q.stunden, 1) : ''}</b><i style="--h:${(q.stunden / max).toFixed(3)}"></i><small>${R.monat(q.m + '-01').slice(0, 3)}${jahr}</small></span>`;
+    }).join('')}</div>`;
   }
 
   // ---------------- the strip of days ----------------
@@ -1149,7 +1252,7 @@ export const GGTAGEBUCH = (() => {
 
   // ---------------- hand and keys ----------------
   async function klick(ev) {
-    const b = ev.target.closest('button');
+    const b = ev.target.closest('button,[data-tb-sp]');
     if (!b || b.disabled) return;
     if (ev.detail > 0 && document.activeElement === b) b.blur();
     const D = b.dataset;
@@ -1162,6 +1265,10 @@ export const GGTAGEBUCH = (() => {
       await fertig();
       U.seite = 'blatt';
       return zeig(D.tbId);
+    }
+    if (D.tbGross) {
+      U.gross = D.tbGross;
+      return render();
     }
     if (D.tbFoto !== undefined) {
       U.foto = +D.tbFoto;
@@ -1193,7 +1300,10 @@ export const GGTAGEBUCH = (() => {
     }
     const a = D.tb;
     if (a === 'zu') zu();
-    else if (a === 'neu') neu();
+    else if (a === 'klein') {
+      U.gross = null;
+      render();
+    } else if (a === 'neu') neu();
     else if (a === 'vor' || a === 'nach') blaettere(a === 'nach' ? 1 : -1);
     else if (a === 'dazu') {
       const e = eintragNun();
@@ -1286,13 +1396,20 @@ export const GGTAGEBUCH = (() => {
         a = document.activeElement,
         feld = a && ['INPUT', 'TEXTAREA', 'SELECT'].includes(a.tagName);
       if (k === 'escape') {
-        if (feld && U.el && U.el.contains(a)) a.blur();
+        if (U.gross) {
+          U.gross = null;
+          render();
+        } else if (feld && U.el && U.el.contains(a)) a.blur();
         else if (U.edit) fertig();
         else zu();
         ok = true;
       } else if (!feld && !ev.ctrlKey && !ev.metaKey && !ev.altKey && (k === 'arrowleft' || k === 'arrowright'))
         ok = blaettere(k === 'arrowleft' ? -1 : 1) || true;
-      else if (k === 'tab' && U.el) {
+      else if ((k === 'enter' || k === ' ') && a && a.classList.contains('gg-tb-kp')) {
+        const [sp, i] = a.dataset.tbSp.split(':');
+        vergleiche(sp, +i);
+        ok = true;
+      } else if (k === 'tab' && U.el) {
         // the focus stays in the book
         const F = [...U.el.querySelectorAll('button:not(:disabled),input:not([hidden]),textarea,select')].filter(
             q => q.offsetParent
@@ -1309,6 +1426,22 @@ export const GGTAGEBUCH = (() => {
   }
   window.addEventListener('keydown', taste, true);
   window.addEventListener('keyup', taste, true);
+
+  // photos dropped on the garden while the book is closed (the browser would leave the page and show the file): the book opens with them
+  const vomGarten = e =>
+    !U.auf &&
+    !GGTBBLICK.an &&
+    !!(window.GG && window.GG.on) &&
+    [...((e.dataTransfer && e.dataTransfer.types) || [])].includes('Files');
+  window.addEventListener('dragover', e => vomGarten(e) && e.preventDefault());
+  window.addEventListener('drop', e => {
+    if (!vomGarten(e) || e.defaultPrevented) return;
+    e.preventDefault();
+    const F = [...e.dataTransfer.files].filter(
+      f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|hei[cf])$/i.test(f.name)
+    );
+    if (F.length) oeffne().then(() => fotos(F));
+  });
 
   // ---------------- open and close ----------------
   function verstecke(v) {
@@ -1354,7 +1487,11 @@ export const GGTAGEBUCH = (() => {
     if (G && G.on && G.neu) G.neu();
     return true;
   }
-  KERN.on('gbau:modus', d => d && !d.on && zu());
+  KERN.on('gbau:modus', d => {
+    if (!d || d.on) return;
+    zu();
+    delete document.body.dataset.ggtb;
+  });
 
   // ---------------- the workplace: a button in the bar, a section of the properties ----------------
   function bauVon(sel) {
