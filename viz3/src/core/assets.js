@@ -828,6 +828,7 @@ export function patchSV(m) {
   m.onBeforeCompile = (sh, r) => {
     if (prev) prev(sh, r);
     if (m.svMoos) sh.uniforms.uGMoos = m.svMoos; // garten-stile (V20p): moss of „bemoost“ (grime below)
+    if (m.userData.grime) Object.assign(sh.uniforms, { uNahK: m.nahK || NAH0, uNahAn: NAHAN }); // natur-nah
     sh.uniforms.uSV = SV.tex;
     sh.uniforms.uSVMin = SV.min;
     sh.uniforms.uSVSize = SV.size;
@@ -869,10 +870,12 @@ export function patchSV(m) {
       (LGS || '') +
       (G ? GRIME_GLSL : '') +
       (G && m.svMoos ? 'uniform float uGMoos;\n' : '') +
+      (G ? 'uniform vec4 uNahK; uniform float uNahAn;\n' : '') + // natur-nah
       (G
         ? sh.fragmentShader.replace(
             '#include <map_fragment>',
             `#include <map_fragment>
+       vec2 nahS = vec2( 0.0 );${NAH_GLSL}
        { float h = vSVW.y - 0.06; float g = 1.0 - smoothstep(0.0, ${G[1].toFixed(3)}, h); float n = gNoise(vSVW.xz * 3.1 + vec2(vSVW.y * 2.3, 0.0));
          float splash = g * (0.55 + 0.45 * n);   // rain splash and soil near the ground
          vec3 dirt = vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))) * vec3(0.78, 0.72, 0.62);
@@ -916,6 +919,8 @@ export function patchSV(m) {
             : '') +
           NAHL_GLSL // natur-aussen
       );
+    // natur-nah: the fine grain's slopes added to the photo's
+    if (G) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', NFM_NAH);
     const lfb = m.userData.leak && LFB_LEAK ? LFB_LEAK : LFB_FIG;
     if (lfb && sh.fragmentShader.includes('#include <lights_fragment_begin>'))
       sh.fragmentShader = sh.fragmentShader
@@ -933,6 +938,49 @@ export function patchSV(m) {
     (m.userData.leak ? '|lk' : '');
   return m;
 }
+// natur-nah (23.12.2026): the photos of wood and stone have 500 to 1000 pixels a metre – from 50 cm a picture point of the screen is finer than theirs
+// and the grain goes soft. Within arm's reach (2.4 m) the weathered surfaces (grime) get a finer grain by rule: fibres and pores along the wood's grain,
+// sand and pits in stone, with their relief. Only there (a branch), only in shaders that have the grime already: no new program, no texture.
+// NAHAN: one switch for all of them – 1 only while render/nah.js runs on the tiers „mittel“ and „hoch“, so the fast tier pays nothing for it
+// uNahK (pbrMat): metres a repeat of the photo in both directions, z: 1 the grain runs up the picture, 2 across it, 3 stone, 0 nothing; w: how strong
+export const NAHAN = { value: 0 };
+const NAH0 = { value: new THREE.Vector4(1, 1, 0, 0) },
+  NAH_ART = {
+    larch: 2,
+    oak: 1,
+    deck: 1,
+    paintwood: 1,
+    weatherwood: 1,
+    char: 1,
+    barndoor: 1,
+    concrete: 3,
+    flagstone: 3,
+    plaster_ext: 3,
+    fibrecement: 3,
+  };
+const NFM_NAH = THREE.ShaderChunk.normal_fragment_maps.replace(
+  'mapN.xy *= normalScale;',
+  'mapN.xy = mapN.xy * normalScale + nahS;'
+);
+const NAH_GLSL = `
+       #ifdef USE_MAP
+       { float nahD = length( vViewPosition );
+         if ( uNahAn > 0.0 && nahD < 2.4 && uNahK.z > 0.5 ) {
+           float nk = ( 1.0 - smoothstep( 0.7, 2.4, nahD ) ) * uNahK.w * uNahAn; vec2 np = vMapUv * uNahK.xy;
+           if ( uNahK.z < 2.5 ) {
+             vec2 q = uNahK.z < 1.5 ? np : np.yx;   // q.x across the fibres, q.y along them, metres
+             float a = gNoise( vec2( q.x * 640.0, q.y * 9.0 ) ), a2 = gNoise( vec2( q.x * 640.0 + 0.45, q.y * 9.0 ) ), b = gNoise( vec2( q.x * 1750.0 + 7.0, q.y * 52.0 ) );
+             float po = smoothstep( 0.74, 0.95, gNoise( vec2( q.x * 1100.0 + 3.0, q.y * 31.0 ) ) );
+             diffuseColor.rgb *= ( 1.0 + nk * ( 0.30 * ( a - 0.5 ) + 0.26 * ( b - 0.5 ) ) ) * ( 1.0 - nk * 0.34 * po );
+             nahS = ( uNahK.z < 1.5 ? vec2( 1.0, 0.0 ) : vec2( 0.0, 1.0 ) ) * ( a - a2 ) * nk * 0.85;
+           } else {
+             float a = gNoise( np * 430.0 ), a2 = gNoise( np * 430.0 + vec2( 0.5, 0.0 ) ), a3 = gNoise( np * 430.0 + vec2( 0.0, 0.5 ) ), b = gNoise( np * 1250.0 + 5.0 );
+             float pit = smoothstep( 0.8, 0.96, gNoise( np * 170.0 + 9.0 ) );
+             diffuseColor.rgb *= ( 1.0 + nk * ( 0.24 * ( a - 0.5 ) + 0.3 * ( b - 0.5 ) ) ) * ( 1.0 - nk * 0.4 * pit );
+             nahS = vec2( a - a2, a - a3 ) * nk * 0.9;
+           }
+         } }
+       #endif`;
 // weathering of outdoor surfaces: soil and splash near the ground (strength k up to height h m), large soft patches (variation v)
 const GRIME_GLSL = `float gHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float gNoise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(gHash(i), gHash(i + vec2(1.0, 0.0)), u.x), mix(gHash(i + vec2(0.0, 1.0)), gHash(i + vec2(1.0, 1.0)), u.x), u.y); }
@@ -1023,6 +1071,8 @@ export function pbrMat(name, o = {}) {
     m.customProgramCacheKey = () => 'grade';
   }
   m.name = name;
+  // natur-nah: how the photo lies on the surface (patchSV reads it for the grain finer than the photo)
+  if (NAH_ART[name]) m.nahK = { value: new THREE.Vector4(tile[0], tile[1], NAH_ART[name], o.nah ?? 1) };
   if (!tm) {
     m.color.set(o.fallback ?? 0x888888);
     m.roughness = o.fbRough ?? 0.85;
