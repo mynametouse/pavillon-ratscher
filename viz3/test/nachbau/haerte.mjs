@@ -6,6 +6,7 @@
 //   node viz3/test/nachbau/haerte.mjs speichern               a plan with one of everything, saved, the page started anew with that store, the same again
 //   node viz3/test/nachbau/haerte.mjs alt V21q                a plan as V21q, V22h, V23a, V23b saved it
 //   node viz3/test/nachbau/haerte.mjs fremd                   a plan with things only a newer version knows
+//   node viz3/test/nachbau/haerte.mjs zwei                    two windows of the page at once
 //   node viz3/test/nachbau/haerte.mjs laden                   the window at the till closes
 //   node viz3/test/nachbau/haerte.mjs lecks                   the same again and again: what grows and never goes
 // MINUTEN: how long it may take (14), SUCHE: the page's address, AUS: a file for the result as JSON. Exit code 1 when something was found.

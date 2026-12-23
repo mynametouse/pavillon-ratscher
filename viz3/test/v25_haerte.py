@@ -174,6 +174,23 @@ with lib.browser() as b:
                     lauf('alt', json.dumps(A[v]['plan'], ensure_ascii=False), 5)
                     bild('alt_' + v)
                     funde(f'a plan of {v}')
+                # two windows of the page at once, and earlier states taken back
+                an()
+                lauf('zwei', '1', 4)
+                funde('two windows, earlier states')
+                # to look at: the drafts' menu with its earlier states, and what stands on the shelf „draußen“ out on the lawn
+                E('''(O => { const d = [['giesskanne', 0, 0], ['zinkeimer', 0.7, 0.2], ['tontopf', 1.2, -0.3], ['holzeimer', -0.7, 0.3], ['milchkanne', -1.2, -0.2], ['emailletopf', 0.4, 0.9], ['schneidebrett', -0.4, 0.9], ['teetablett', 1.1, 0.8]];
+                    for (const [id, x, y] of d) GGEINR.setzeFrei(id, O[0][0] + x, O[0][1] + y, 200); GGSTAENDE.merke(); })''' + f"({json.dumps(J('HAERTE.plaetze(2)'))})")
+                E("HAERTE.ruhe(6)")
+                n = E("GBAU.state.items.length"); ck('small things for outdoors stand on the lawn', n == 8, f'{n} of 8')
+                E("GG.waehle('bau', GBAU.state.items[0].id); HAERTE.ruhe(2)")
+                if E("!!document.querySelector('#ggeig [data-gb=zoom]')"): E("document.querySelector('#ggeig [data-gb=zoom]').click(); HAERTE.ruhe(8)")
+                E("GG.waehle(null); GAME.shot(); 0"); bild('draussen_auf_dem_rasen')
+                pg.click('#ggtop [data-gg=entwplus]'); E("HAERTE.ruhe(2)")
+                pg.click('#ggpop .gg-staende > summary'); E("HAERTE.ruhe(2)")
+                r = J("(e => ({ offen: !!e && e.open, zeilen: [...document.querySelectorAll('#ggpop .gg-stand')].map(l => l.textContent) }))(document.querySelector('#ggpop .gg-staende'))")
+                ck('the drafts’ menu lists the earlier states', r['offen'] and len(r['zeilen']) >= 1 and all('Zurückholen' in z for z in r['zeilen']), json.dumps(r, ensure_ascii=False)[:300])
+                bild('staende')
 
             elif TEIL == 'zufall':
                 E("HAERTE.bild = 12; 0")
@@ -237,11 +254,11 @@ with lib.browser() as b:
                         v = E("GG.ansichtNow()")
                         E(f"HAERTE.pruefe({json.dumps('Fenster ' + name)}); 0")
                         n = 0
-                        while n < 5 and (J("[...HAERTE.offen()].filter(k => !HAERTE.ruhig.has(k) && !/toast|hint|npcsub|gghin|gggriff/.test(k))") or E("!!GG.fenster")):
+                        while n < 5 and (J("HAERTE.rest()") or E("!!GG.fenster")):
                             pg.keyboard.press('Escape'); n += 1
                             E("HAERTE.ruhe(2)"); E("HAERTE.lande()")
                             if E("HUD.open"): break
-                        rest = J("[...HAERTE.offen()].filter(k => !HAERTE.ruhig.has(k) && !/toast|hint|npcsub|gghin|gggriff/.test(k))")
+                        rest = J("HAERTE.rest()")
                         menue = E("HUD.open")
                         ck(f'„{name}“ opens and goes with Esc', not rest and not menue and not E("!!GG.fenster"), json.dumps({'offen': offen, 'Esc': n, 'rest': rest, 'Menü': menue, 'Ansicht': v}, ensure_ascii=False))
                         if menue: E("HUD.setMenu(false); 0")
