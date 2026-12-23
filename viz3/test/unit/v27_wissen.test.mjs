@@ -47,17 +47,29 @@ test('protein and energy fit together, nothing keeps longer than it can', () => 
 test('sources: every one named is there, every one there is used; what nobody looked up says so', () => {
   const da = new Set(Object.keys(W.quellen)),
     benutzt = new Set(
-      [...alle.map(q => q[1]), ...W.beziehungen, ...Object.values(W.tiere), ...W.warnungen, W.boden].flatMap(q => q.quellen)
+      [...alle.map(q => q[1]), ...W.beziehungen, ...Object.values(W.tiere), ...W.warnungen, W.boden].flatMap(
+        q => q.quellen
+      )
     );
-  assert.deepEqual([...benutzt].filter(k => !da.has(k)), []);
-  assert.deepEqual([...da].filter(k => !benutzt.has(k)), []);
+  assert.deepEqual(
+    [...benutzt].filter(k => !da.has(k)),
+    []
+  );
+  assert.deepEqual(
+    [...da].filter(k => !benutzt.has(k)),
+    []
+  );
   for (const [k, q] of Object.entries(W.quellen)) {
     assert.ok(q.titel, k);
     if (k !== 'fachwissen') assert.ok(/^https?:\/\/\S+$/.test(q.url) && /^\d{4}-\d\d-\d\d$/.test(q.abgerufen), k);
   }
   // „gut“ needs something that was read
   for (const b of W.beziehungen)
-    if (b.beleg === 'gut') assert.ok(b.quellen.some(k => k !== 'fachwissen'), b.a + ' → ' + b.b);
+    if (b.beleg === 'gut')
+      assert.ok(
+        b.quellen.some(k => k !== 'fachwissen'),
+        b.a + ' → ' + b.b
+      );
 });
 
 test('sentences: whole, short, plain; what is disputed says it in words', () => {
@@ -75,12 +87,14 @@ test('sentences: whole, short, plain; what is disputed says it in words', () => 
     assert.ok(s.length <= 260, `${wo}: ${s.length} characters`);
     assert.doesNotMatch(s, /undefined|NaN|\bheilt\b|gegen Krebs|™|®/, wo);
   }
-  for (const b of W.beziehungen) if (b.beleg === 'umstritten') assert.match(b.satz, /umstritten|nicht belegt/, b.a + ' → ' + b.b);
+  for (const b of W.beziehungen)
+    if (b.beleg === 'umstritten') assert.match(b.satz, /umstritten|nicht belegt/, b.a + ' → ' + b.b);
 });
 
 test('the exact one stands before the group: whoever reads from above finds the closest sentence first', () => {
   const ids = new Set(alle.map(q => q[0])),
-    rang = v => (v === '*' ? 4 : ids.has(v) ? 0 : v.startsWith('gattung:') ? 2 : /:|^(stickstoff|obstbaum|rasen)$/.test(v) ? 3 : 1),
+    rang = v =>
+      v === '*' ? 4 : ids.has(v) ? 0 : v.startsWith('gattung:') ? 2 : /:|^(stickstoff|obstbaum|rasen)$/.test(v) ? 3 : 1,
     R = W.beziehungen.map(b => rang(b.a) + rang(b.b));
   for (let i = 1; i < R.length; i++) assert.ok(R[i] >= R[i - 1], W.beziehungen[i].a + ' → ' + W.beziehungen[i].b);
 });
@@ -110,7 +124,10 @@ test('poison and look-alikes are named where one eats', () => {
   ])
     assert.match(text(id), wort, id);
   for (const wort of [/Bärenklau/, /Goldregen/, /Narzissen/, /Farne/, /Pilze/, /Bohnen/])
-    assert.ok(W.warnungen.some(w => wort.test(w.was)), String(wort));
+    assert.ok(
+      W.warnungen.some(w => wort.test(w.was)),
+      String(wort)
+    );
   // a fern nobody named (the planned beds draw one) is never food, whatever the ostrich fern gives
   assert.ok(W.arten.farn && !W.arten.farn.isst && /giftig/.test(W.arten.farn.satz));
 });
