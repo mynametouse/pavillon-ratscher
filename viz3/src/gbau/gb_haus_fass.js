@@ -1248,7 +1248,7 @@ export const HFASS = (() => {
                 achten: 'Mit der Hand über die Bank streichen: kein Splitter, kein Metall.',
                 fehler: 'Fichte nehmen. Aus den Ästen tropft bei Hitze Harz.',
                 werkzeug: ['Akku-Kreissäge', AS, 'Schleifpapier'],
-                material: ['Leisten Espe', 'Edelstahlschrauben', 'Lichtleiste 12 Volt'],
+                material: ['Leisten Espe', 'rund 60 Edelstahlschrauben 4 × 45', 'Lichtleiste 12 Volt'],
                 min: 360,
                 innen: true,
                 aus: [

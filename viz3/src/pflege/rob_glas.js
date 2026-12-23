@@ -8,7 +8,7 @@
 // Moves: 'luke0' … (the sashes), 'zyl0' …, 'stab0' … (cylinder, rod), 'tuch0', 'leiste0' … (cloth, its bar), 'fluegel' (pflege/rob_leben_glas.js).
 import { ROBFORM } from './rob_form.js';
 export const ROBGLAS = (() => {
-  const { sin, cos, atan2, PI, max, min, hypot } = Math;
+  const { sin, cos, atan2, PI, max, min, hypot, abs } = Math;
   function dach(P) {
     const G = P.filter(p => p.m === 'dach_glas' && p.t === 'prism' && p.ax === 'y' && p.bt === 'Deckung');
     if (G.length < 2) return null;
@@ -199,8 +199,62 @@ export const ROBGLAS = (() => {
     K.fl('Versorgung', 'Umluftgebläse 15 W', 1, 'Stück');
     return D;
   }
+  // ---- a drip pipe in its beds: past every plant, a dripper at each, wet earth under it (after the room is furnished: gbau/gb_bau.js) ----
+  function tropf(K) {
+    const E = K.P.filter(p => p.m === 'erde' && p.t === 'box' && p.a[5] - p.a[4] > 0.1 && p.a[4] > 0.1),
+      Pf = K.P.filter(p => p.t === 'pflanze');
+    if (!E.length || !Pf.length) return;
+    const R = ROBFORM.kit(K),
+      { F } = R,
+      w01 = (...v) => ROBFORM.wurf(...v);
+    K.teil('Tropfrohr');
+    let lang = 0;
+    const RX = [], // where its pipes lie
+      y0 = min(...E.map(p => p.a[2])) + 0.05;
+    for (const p of E) {
+      const [x0, x1, , y1, , z] = p.a,
+        da = Pf.filter(q => q.c[0] > x0 && q.c[0] < x1 && q.c[1] > p.a[2] && q.c[1] < y1),
+        // its columns: plants that stand behind one another share a pipe
+        X = [...new Set(da.map(q => Math.round(q.c[0] * 5) / 5))]
+          .sort((a, b) => a - b)
+          .filter((v, i, L) => !i || v - L[i - 1] > 0.15);
+      const R1 = X.length > 2 ? [X[0], X[X.length - 1]] : X;
+      R1.forEach((x, i) => {
+        const xr = max(x0 + 0.05, min(x1 - 0.05, x - 0.075)),
+          L = [];
+        RX.push(xr);
+        for (let k = 0; k <= 8; k++) L.push([xr + 0.012 * sin(k * 2.3 + i), y0 + ((y1 - 0.09 - y0) * k) / 8, z + 0.009 + 0.004 * w01(k, i)]); // prettier-ignore
+        F.rohr('pe', L, 0.008, { biege: 0.12, seg: 7 });
+        F.kasten('schwarz', L[8][0] - 0.011, L[8][0] + 0.011, L[8][1] - 0.004, L[8][1] + 0.014, z, z + 0.02, 0.003);
+        lang += y1 - y0;
+        for (const q of da) {
+          if (abs(q.c[0] - x) > 0.21) continue;
+          // the spot is dark because it drips there every morning
+          const c = [xr + 0.012, q.c[1] + 0.03],
+            r = 0.07 + 0.025 * w01(q.c[1], x);
+          R.kuppel({ c, a: r, b: r * (0.86 + 0.3 * w01(q.c[1], 3)), n: 2.2, p: 2, q: 2, z0: z - 0.004, top: [[-1, z + 0.0045], [1, z + 0.0045]], ringe: 3, seg: 18, feld: 'nass' }); // prettier-ignore
+          F.dreh('schwarz', [xr - 0.012, q.c[1] + 0.03, z + 0.009], [[0, 0], [0.0105, 0], [0.0115, 0.003], [0.0115, 0.02], [0.0105, 0.023], [0, 0.023]], { ax: 'x', seg: 10 }); // prettier-ignore
+        }
+      });
+      // from pipe to pipe across the bed
+      if (R1.length > 1) F.rohr('pe', [[R1[0] - 0.075, y0, z + 0.01], [R1[1] - 0.075, y0, z + 0.01]], 0.008, { biege: 0, seg: 7 }); // prettier-ignore
+    }
+    // along the back wall from bed to bed, down to the floor between them
+    if (E.length > 1 && RX.length > 1) {
+      const [l, r] = [E[0], E[E.length - 1]].sort((a, b) => a.a[0] - b.a[0]),
+        z = l.a[5] + 0.01,
+        a = l.a[1] + 0.045,
+        b = r.a[0] - 0.045,
+        links = max(...RX.filter(x => x < a)),
+        rechts = min(...RX.filter(x => x > b));
+      F.rohr('pe', [[links, y0, z], [a, y0, z + 0.012], [a, y0, 0.03], [b, y0, 0.03], [b, y0, z + 0.012], [rechts, y0, z]], 0.008, { biege: 0.05, seg: 7 }); // prettier-ignore
+      lang += b - a + 0.9;
+    }
+    K.teil('');
+    K.fl('Versorgung', 'Tropfrohr mit Tropfern fürs Glashaus', Math.max(1, Math.round(lang)), 'm');
+  }
   // how far down the cloth reaches when it is drawn
   const tuchLang = D => D.lang - 0.2 - 0.01 - TUCH.t0;
-  return { dach, ort, luken, bau, tuchLang, TUCH };
+  return { dach, ort, luken, bau, tropf, tuchLang, TUCH };
 })();
 if (typeof window !== 'undefined') window.ROBGLAS = ROBGLAS;

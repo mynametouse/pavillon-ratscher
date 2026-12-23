@@ -1,4 +1,4 @@
-# V25 maschinen: the machines of the workshop as they stand in the garden, near and far; a whole workshop; their cards
-v25_maschinen
-v25_maschinen:werkstatt
-v25_maschinen_bilder
+# V25 maschinen: the machines in the rebuilt workshop; the shelf, a window, the duct, switching on, the watching; the sawmill in its lengths (each machine by itself: v25_maschinen, all together: v25_maschinen:werkstatt)
+v25_maschinen:halle
+v25_maschinen:fenster
+v25_maschinen:saege

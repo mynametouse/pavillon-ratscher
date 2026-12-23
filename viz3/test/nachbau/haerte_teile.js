@@ -9,8 +9,9 @@
           O = H.plaetze(6);
         zeile(L.length + ' Karten; freie Plätze ' + JSON.stringify(O));
         if (!O.length) throw new Error('kein freier Platz im Garten gefunden');
-        const kurz = /:kurz$/.test(wahl);
-        wahl = wahl.replace(/:kurz$/, '');
+        const kurz = /:kurz\b/.test(wahl),
+          um = /:um\b/.test(wahl);
+        wahl = wahl.replace(/:(kurz|um)\b/g, '');
         let M = L;
         if (/^typ=/.test(wahl)) {
           const W = wahl.slice(4).toLowerCase().split(',');
@@ -27,6 +28,8 @@
           for (let k = 0; V.length < L.length; k++) for (const g of G.values()) if (g[k]) V.push(g[k]);
           M = V.filter((e, k) => k % n === i - 1);
         }
+        // the last first: what the time did not reach before
+        if (um) M.reverse();
         const Z0 = H.zaehl();
         let k = 0;
         for (const e of M) {
@@ -704,13 +707,23 @@
       G = 'pav-gplan-v1',
       O = H.plaetze(4),
       text = k => localStorage.getItem(k),
-      // the other window writes: into the store, and this one is told
-      dort =
-        H.dort ||
-        (async (k, s) => {
+      // the other window writes into the store, and this one is told – in a real browser by the browser itself: a frame is a window, too
+      dort = async (k, s) => {
+        if (window.NACHBAU) {
           localStorage.setItem(k, s);
           window.dispatchEvent(Object.assign(new Event('storage'), { key: k, newValue: s, storageArea: localStorage }));
-        }),
+          return;
+        }
+        let f = H.q('#haerte-fenster');
+        if (!f) {
+          f = document.createElement('iframe');
+          f.id = 'haerte-fenster';
+          f.hidden = true;
+          document.body.appendChild(f);
+          await H.warte(100);
+        }
+        f.contentWindow.localStorage.setItem(k, s);
+      },
       ids = () => GBAU.state.items.map(it => it.typ + it.id).join(' ');
     await H.neuAnfang();
     H.tu('eine Laube und eine Bank hier');
@@ -755,6 +768,88 @@
     await H.ruhe(2);
     if (JSON.parse(text(K)).items.length !== 3) H.fund('Hier geplantes wird nicht gespeichert', text(K).slice(0, 200));
     await H.rund(vor, 'nach dem anderen Fenster', true);
+    await H.neuAnfang();
+    // earlier states, kept by themselves: emptied by mistake, taken back out of the drafts' menu – as a draft of its own
+    if (!window.GGSTAENDE) return;
+    H.tu('frühere Stände: planen, leeren, zurückholen');
+    localStorage.removeItem(GGSTAENDE.KEY);
+    SAVE.del(GGSTAENDE.KEY);
+    GBAU.mehrere(add => {
+      add({ typ: 'laube', x: O[0][0], y: O[0][1], az: 113.457, o: { farbe: 'rot' } });
+      add({ typ: 'gartenbank', x: O[1][0], y: O[1][1], az: 30, o: {} });
+    });
+    GPLAN.add(GPLAN.data.db.list[3].id, O[2][0], O[2][1]);
+    await H.warte(300);
+    await H.ruhe(2);
+    const plan = () =>
+        JSON.stringify([
+          GBAU.state.items.map(it => [it.typ, +it.x.toFixed(3), +it.y.toFixed(3), +it.az.toFixed(3), it.o]),
+          GPLAN.plannedGet().map(q => [q.id, +q.x.toFixed(2), +q.y.toFixed(2)]),
+        ]),
+      soll = plan(),
+      menue = async () => {
+        if (!H.q('#ggpop') || H.q('#ggpop').hidden || H.q('#ggpop').dataset.k !== 'entwplus')
+          H.klick('[data-gg=entwplus]');
+        await H.ruhe(2);
+      };
+    await menue();
+    H.klick('[data-akt=entwweg]');
+    await H.ruhe(3);
+    if (GBAU.state.items.length) H.fund('Entwurf leeren leert nicht', GBAU.state.items.length);
+    await menue();
+    const K1 = H.qa('#ggpop [data-akt^="stand:"]');
+    zeile(
+      'aufgehoben: ' +
+        GGSTAENDE.liste()
+          .map(e => [e.wann, e.name, e.inhalt].join(' · '))
+          .join(' | ')
+    );
+    if (K1.length !== 1) H.fund('Der frühere Stand steht nicht im Menü', K1.length, (H.q('#ggpop') || {}).textContent);
+    else {
+      K1[0].click();
+      await H.ruhe(4);
+      H.pruefe('früherer Stand');
+      if (GBAU.state.entw.cur !== 'B' || plan() !== soll)
+        H.fund('Der frühere Stand kommt anders zurück', GBAU.state.entw.cur, H.erst(soll, plan()));
+      zeile('zurück als Entwurf ' + GBAU.state.entw.cur + ' „' + GBAU.draftName(GBAU.state.entw.cur) + '“');
+      if (GGSTAENDE.merke()) H.fund('Derselbe Stand wird zweimal aufgehoben', GGSTAENDE.liste().length);
+    }
+    // two quick pushes on one tree of today are one step – not when a draft was changed in between (chance 3, step 678)
+    await H.neuAnfang();
+    if (window.GGBEST && GGBEST.groesse && GGBEST.groesse(1, 'h', -1)) {
+      H.tu('Baum kleiner, anderer Entwurf und zurück, Baum kleiner, Rückgängig');
+      GG.entwurf.zeige('B');
+      GG.entwurf.zeige('A');
+      const s1 = H.stand();
+      GGBEST.groesse(1, 'h', -1);
+      if (H.stand() === s1) H.fund('Der Baum wird nicht kleiner', 'Baum 1');
+      GG.verlauf.zurueck();
+      await H.ruhe(1);
+      if (H.stand() !== s1) H.fund('Rückgängig nimmt nicht das Letzte zurück', 'Baum 1', H.erst(s1, H.stand()));
+      zeile('Baum von heute: Rückgängig nimmt das Letzte zurück');
+    } else H.fund('Kein Baum von heute zum Prüfen', '');
+    await H.neuAnfang();
+    // the store is full: the earlier states give way, then it is said – once
+    H.tu('der Speicher ist voll');
+    const wo = Object.prototype.hasOwnProperty.call(localStorage, 'setItem') ? localStorage : Storage.prototype,
+      setItem = wo.setItem,
+      n0 = H.KONS.length;
+    H.gesagt().length = 0;
+    wo.setItem = function () {
+      throw new Error('QuotaExceededError');
+    };
+    GBAU.add('gartenbank', O[3][0], O[3][1], {});
+    await H.ruhe(2);
+    const satz = H.gesagt().filter(t => /hebt den Plan gerade nicht auf/.test(t));
+    if (!satz.length) H.fund('Der Speicher ist voll, und niemand sagt es', H.gesagt().join(' | '));
+    wo.setItem = setItem;
+    GBAU.add('gartenbank', O[3][0] + 2, O[3][1], {});
+    await H.ruhe(2);
+    if (JSON.parse(text(K)).items.length !== GBAU.state.items.length)
+      H.fund('Danach wird nicht mehr gespeichert', text(K).length);
+    zeile('voller Speicher: ' + (satz[0] || '–'));
+    H.KONS.length = Math.min(H.KONS.length, n0); // (that the store refused is what was asked for)
+    H.extern();
     await H.neuAnfang();
   };
   TEILE.alt = async ({ wahl, zeile }) => {

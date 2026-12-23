@@ -11,6 +11,10 @@ Falko, 23.12.2026: „wesentlich detaillierter … realistisch … dass man sich
 - **Abends nie dunkler als vorher.** Ohne Lampe bleiben die Dämmerung der Fenster und ein gleichmäßiges Grundlicht; Lampen kommen obendrauf.
 - **Sonne im Raum:** Fensterrahmen und Sprossen werfen Schatten, das Fensterkreuz liegt auf dem Boden. Scheint die Sonne herein, sieht man ihren Strahl und Staub, der darin tanzt.
 - **Dünner Stoff leuchtet,** wenn Licht dahinter steht (Vorhänge, Blätter).
+- **Winter am Fenster:** Unter −1 °C wachsen Eisblumen vom Rand der Scheiben. Brennt Ofen oder Lampe, schmelzen sie, die Scheiben beschlagen, Tropfen laufen herunter – und auf
+  einer hat jemand ein Herz gemalt.
+- **Die Katze im Bungalow liegt, wo die Sonne auf den Boden scheint,** sonst auf dem Bett. Man sieht sie nie laufen: Sie wechselt nur, wenn man nicht hinsieht.
+- **Drinnen bleibt es trocken:** Im Baumhaus lag bei Schnee eine weiße Decke auf dem Bett, bei Regen glänzten Innenböden. Beides ist weg.
 - **Böden innen** sind honigfarben statt verwittert grau (Jurte, Schäferwagen, Rundhaus, Baumhaus, Sauna, „Rohe Dielen“): Grau wird Holz nur draußen.
 - **Spuren vom Wohnen** im Bungalow: Stoßkante am Türblatt, Fingerspuren an Griff und Schalter, Ruß über dem Ofen; Wände mit Rollenanstrich. Wohnwagen: leinenartige
   Platten mit Stoßleisten. Sauna: dunkleres, honigfarbenes Holz.
@@ -24,6 +28,8 @@ Falko, 23.12.2026: „wesentlich detaillierter … realistisch … dass man sich
 | `drinnen/raumlicht.js` (`RAUMLICHT`) | wählt den Raum, in dem man steht oder in den man hineinsieht (bis 16 m), fragt den Worker, gibt die Bilder an alle Stoffe |
 | `drinnen/raeume_heute.js`, `raeume_neu.js` | die Räume von heute, die neuen Häuser, geplante Räume |
 | `drinnen/sonnenstrahl.js` (`RAUMSTRAHL`) | Sonnenstrahl und Staub |
+| `drinnen/scheiben.js` (`RAUMSCHEIBEN`) | Eisblumen und beschlagene Scheiben; Temperatur aus dem Wetter, zum Prüfen `RAUMSCHEIBEN.grad = -6` |
+| `drinnen/katze.js` (`RAUMKATZE`) | der Platz der Katze |
 | `core/assets.js` (`RAUMU`, `RAUM_GLSL`) | liest die beiden Bilder in jedem Stoff der Seite |
 
 - Die beiden Bilder liegen auf den Plätzen des gebackenen Lichts vom Pavillon (`uGIA`, `uGIB`), die im Garten von heute frei sind: **keine neue Textureinheit, keine Lampe, kein
@@ -39,7 +45,9 @@ Gemessen im Prüflauf (Rechner ohne Grafikkarte), Lauf 51266336781:
 
 - Lösen eines Raums im Worker: 7 bis 276 ms, je nach Größe; die Seite wartet nicht darauf.
 - Auf der Seite: mischen entfällt, übertragen werden zweimal 5 bis 25 KB, nur wenn sich am Licht etwas ändert (höchstens fünfmal je Sekunde).
-- Zeichenaufrufe für das Licht: 0. Strahl und Staub: 2, nur solange man im Raum ist und die Sonne hereinscheint.
+- Zeichenaufrufe für das Licht: 0. Strahl und Staub: 2, nur solange man im Raum ist und die Sonne hereinscheint. Scheiben im Winter: 1. Katze: 2 bis 3, sie ist nicht mehr mit dem
+  Haus verschmolzen.
+- Programme im Garten von heute: 180 → 181 (Lauf 51270918618). Jedes Programm der Seite hat etwas mehr Text; wie viel das am Start auf Falkos Laptop kostet, ist **nicht gemessen**.
 
 ## Noch offen
 
@@ -52,9 +60,10 @@ Gemessen im Prüflauf (Rechner ohne Grafikkarte), Lauf 51266336781:
 - `test/unit/natur_drinnen.test.mjs`: Rechenteil, alle Räume von heute, die neuen Häuser, Worker gleich Seite, Sonnenstrahl, Grundlicht am Abend an jeder Wand jedes Raums.
 - `natur_drinnen:heute`, `:neu`, `:geplant`: Bilder mit und ohne (`_ohne`), dazu mittlere Helligkeit und Anteil fast schwarzer Bildpunkte.
 - Geändert in fremden Tests: `test/natur_haeuser.py` – zwei Erwartungen nehmen statt der Lichtauflage auch das Raumlicht an, weil es sie im Raum ersetzt.
-- `fixtures/garten_bauten.json` neu: Fensterrahmen werfen Schatten (Bungalow, Holzhaus, Waschhaus), zwei Spuren im Bungalow, Spuren auf den Türblättern.
+- `natur_drinnen:winter`: Eis, Dunst, zwei fertige Gärten und ein Stilgarten, kein Schnee auf dem Bett im Baumhaus.
+- `fixtures/garten_bauten.json` neu: Fensterrahmen werfen Schatten (Bungalow, Holzhaus, Waschhaus), zwei Spuren im Bungalow, Spuren auf den Türblättern, Fußleisten mit schräger Oberkante, Katze als eigenes Ding.
 
 ## Für den Lead
 
-- `core/assets.js` ist geteilt: Die Stellen sind mit `// v25-drinnen` markiert.
+- `core/assets.js` und `render/stimmung.js` sind geteilt: Die Stellen sind mit `v25-drinnen` markiert.
 - Beim Mischen mit anderen Zweigen, die Gebäude ändern: `garten_bauten.json` neu schreiben.

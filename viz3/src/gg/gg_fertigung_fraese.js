@@ -581,7 +581,8 @@ export const GGFRAESE = (() => {
         h = glatt((u - 0.7) / 1.4),
         r = max(0, u - 2.4) % 17,
         kipp = 0.42 - 1.62 * (glatt((r - 3.2) / 3.2) - glatt((r - 11) / 3.4));
-      p = [WAG.x, WAG.y + 0.16 * h, WAG.z + 0.3 * h];
+      // (before the control panel, near the eyes)
+      p = [WAG.x + 0.12 * h, WAG.y + 0.42 * h, WAG.z + 0.34 * h];
       k = kipp * h; // (the one who looks stands at −z: + turns the upper face to him, − lifts the front edge)
       gier = h * 0.3 * sin(max(0, u - 1.4) * 0.32);
     } else if (f > 0) {
@@ -652,8 +653,8 @@ export const GGFRAESE = (() => {
       K.fov = 40;
     } else if (art === 'schluss') {
       const b = N.o.position;
-      K.sz.set(b.x, b.y - 0.012, b.z);
-      ort(WAG.x - 0.16, WAG.y + 0.98, WAG.z + 0.72, K.sp);
+      K.sz.set(b.x - 0.03, b.y - 0.045, b.z); // (the numbers stand below it)
+      ort(WAG.x - 0.05, WAG.y + 1.03, WAG.z + 0.83, K.sp);
       K.fov = 40;
     } else if (art === 'traegt') {
       // the eyes of the one who carries it: they go with the board, near enough for both hands
@@ -923,7 +924,8 @@ export const GGFRAESE = (() => {
     if (S.uhr - (S.uiT || 0) > 0.12) leiste();
     schatten -= dt;
     if (schatten <= 0) {
-      schatten = 0.12;
+      // (the whole garden throws its shadows anew: three times a second is enough for a gantry that goes 4 cm a second)
+      schatten = 0.3;
       markDirty(true);
     } else markDirty();
     const ms = performance.now() - t0;
@@ -1115,6 +1117,8 @@ export const GGFRAESE = (() => {
   }
   // ---------------------------------------------------------------- on, off ----------------------------------------------------------------
   const MAG = { vor: null, meshes: [] };
+  // (near the middle of the site the box stays where it is – garden/env.js sunFollow –, there it keeps its size)
+  const schattenUm = (x, y) => [x, y, Math.hypot(x - 2, y - 2) > 9 ? 8 : 16];
   function zeig(id, o = {}) {
     const L = GB3D.LIVE.get(id);
     if (!L) return false;
@@ -1162,6 +1166,9 @@ export const GGFRAESE = (() => {
     FREI = null;
     MAG.vor = CAMSET.fn;
     CAMSET.fn = kamera;
+    // the sun's shadows only round the machine: four times as fine, and fewer things to draw into them
+    MAG.schatten = CAMSET.schatten;
+    CAMSET.schatten = schattenUm(L.group.position.x, -L.group.position.z);
     MAG.cam = { fov: cam.fov, near: cam.near };
     leisteBau();
     EL.hidden = false;
@@ -1206,6 +1213,7 @@ export const GGFRAESE = (() => {
     if (haendeAn && window.GGERNTEHAND) window.GGERNTEHAND.aus();
     haendeAn = false;
     CAMSET.fn = MAG.vor;
+    CAMSET.schatten = MAG.schatten;
     cam.fov = MAG.cam.fov;
     cam.near = MAG.cam.near;
     K.f = null;
@@ -1245,6 +1253,7 @@ export const GGFRAESE = (() => {
     lauf,
     tempo,
     kamera: kameraWahl,
+    schattenUm,
     schritt,
     get rig() {
       return R;

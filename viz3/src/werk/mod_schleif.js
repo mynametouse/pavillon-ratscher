@@ -92,7 +92,11 @@ export const MODSCHLEIF = (() => {
       S.zyl('schleif', [xc - B / 2, 0, zt], 0.066, B, { ax: 'x', seg: 26, k: 0 });
       for (const s of [-1, 1]) S.zyl('alu', [xc + (s * B) / 2, 0, zt], 0.058, 0.012, { ax: [s, 0, 0], seg: 18 });
     });
-    for (const s of [-1, 1]) S.zyl('gummi', [xc - B / 2, s * 0.1, z + 0.06], 0.019, B, { ax: 'x', seg: 12 });
+    for (const s of [-1, 1]) {
+      S.zyl('gummi', [xc - B / 2, s * 0.1, z + 0.06], 0.019, B, { ax: 'x', seg: 12 });
+      S.zyl('stahl', [xl - 0.004, s * 0.1, z + 0.06], 0.007, xr - xl + 0.008, { ax: 'x', seg: 6, k: 0 });
+    }
+    S.zyl('stahl', [xl - 0.004, 0, zt], 0.014, xr - xl + 0.008, { ax: 'x', seg: 10, k: 0 }); // the shaft in its bearings
     S.teil('Haube');
     const h0 = z + 0.075,
       h1 = z + 0.255,
@@ -179,8 +183,20 @@ export const MODSCHLEIF = (() => {
     S.kasten('kunst', -W - 0.034, -W - 0.012, D * 0.3, D * 0.34, 1.35, 1.52, { k: 0.004 });
     S.bild('hand', [-W - 0.0128, -D * 0.24, 1.2], 0.085, 0.075, { n: 'l' });
     // louvres and plate on the front of the base
-    S.bild('kamm', [xc, D * 0.62 + 0.0008, 0.3], 0.34, 0.12);
     S.kasten('grau', -W + 0.09, W - 0.3, D * 0.62, D * 0.62 + 0.008, 0.12, 0.62, { k: 0.004 });
+    S.bild('kamm', [xc + 0.02, D * 0.62 + 0.0088, 0.26], 0.34, 0.12);
+    for (const x of [-W + 0.14, W - 0.35])
+      S.zyl('schwarz', [x, D * 0.62 + 0.008, 0.37], 0.016, 0.012, { ax: 'y', seg: 14 });
+    // a hatch before the belts, its two catches, a broad line across the head
+    const yh = D * 0.5 + 0.007;
+    S.kasten('blaugrau', -W + 0.05, xr - 0.03, D * 0.5, yh, 1.15, m.h - 0.09, { k: 0.004 });
+    S.kasten('dunkel', -W + 0.054, xr - 0.034, yh, yh + 0.0008, m.h - 0.3, m.h - 0.255, { k: 0 });
+    S.kasten('kunstrot', -W + 0.054, xr - 0.034, yh, yh + 0.0008, m.h - 0.317, m.h - 0.306, { k: 0 });
+    for (const x of [-W + 0.13, xr - 0.11])
+      S.kasten('schwarz', x - 0.026, x + 0.026, yh, yh + 0.014, 1.18, 1.215, { k: 0.004 });
+    S.bild('pfeil', [xc, yh + 0.0008, 1.3], 0.16, 0.06);
+    S.bild('ohr', [xr - 0.1, yh + 0.0008, 1.31], 0.07, 0.07);
+    S.bild('staub', [xr - 0.18, yh + 0.0008, 1.31], 0.07, 0.07);
     S.bild('schild', [-W + 0.17, D * 0.62 + 0.0088, 0.55], 0.12, 0.08);
     S.teil('Tisch');
     S.kasten('guss', xl + 0.01, xr - 0.01, -D * 0.72, D * 0.72, z - 0.13, z - 0.05, { k: 0.004 });
@@ -197,7 +213,10 @@ export const MODSCHLEIF = (() => {
     for (const s of [-1, 1]) {
       S.zyl('zink', [xl + 0.01, s * D * 0.76, z - 0.03], 0.027, xr - xl - 0.02, { ax: 'x', seg: 14 });
       for (let i = 0; i < 2; i++)
-        S.zyl('blank', [xc - B / 2, s * (D * 0.86 + i * 0.075), z - 0.018], 0.0165, B, { ax: 'x', seg: 12 });
+        S.zyl('blank', [xl + 0.02, s * (D * 0.86 + i * 0.075), z - 0.018], 0.0165, xr - xl - 0.04, {
+          ax: 'x',
+          seg: 12,
+        });
       for (const a of [xl + 0.015, xr - 0.015])
         S.kasten('blaugrau', a - 0.008, a + 0.008, s * D * 0.7, s * (D - 0.005), z - 0.06, z - 0.01, { k: 0 });
     }
@@ -322,7 +341,7 @@ export const MODSCHLEIF = (() => {
       S.notaus([0.1, 0.046, 0.02]);
     });
     S.teil('Absaugstutzen');
-    S.dreh('schwarz', [-l - R - 0.02, yc, z + hB * 0.5], [[0.075, 0], [0.07, 0.014], [0.053, 0.03], [0.052, 0.07]], { ax: [-1, 0, 0], seg: 18 }); // prettier-ignore
+    S.dreh('schwarz', [-l - R + 0.003, yc, z + hB * 0.5], [[0.075, 0], [0.075, 0.023], [0.07, 0.037], [0.053, 0.053], [0.052, 0.093]], { ax: [-1, 0, 0], seg: 18 }); // prettier-ignore
     S.teil('Brett');
     S.in({ t: [0.1, yb + 0.006, z + 0.0005], r: ['z', 0] }, () => brett(S, -0.25, 0.25, 0, 0.3, 0));
     S.teil('Kabel');

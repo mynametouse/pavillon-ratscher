@@ -333,7 +333,7 @@ test('the steps in words: runs, single ones, those pulled ahead', () => {
   const f = R.reihe;
   assert.deepEqual([f([3]), f([3, 4]), f([1, 2, 3]), f([1, 2, 3, 4, 9, 11, 13, 15]), f([1, 2, 5, 6, 7])], ['3', '3 und 4', '1 bis 3', '1 bis 4, 9, 11, 13 und 15', '1, 2 und 5 bis 7']);
   const D = blatt([vorhaben('schuppen')], '2027-04-21', { n: 3, wetter: [{ nacht: 5, vm: { T: 9, P: 9 }, nm: { T: 9, P: 9 } }, SCHOEN] });
-  assert.match(D.saetze[0], /^Schritt 1 bis \d+, 9, .* und 15 von 39 sind getan\.$/, D.saetze[0]);
+  assert.match(D.saetze[0], /^Vier Wände liegen fertig unter Dach\. Schritt 1 bis \d+, 9, .* und 15 von 39 sind getan\.$/, D.saetze[0]);
   // one line across the break at noon
   for (const t of D.P.tage) t.zeilen.forEach((z, i) => i && z.art === 'schritt' && assert.ok(z.i !== t.zeilen[i - 1].i || z.p !== t.zeilen[i - 1].p, z.titel));
 });
@@ -344,4 +344,61 @@ test('before one begins: the building office, the lines in the ground, the helpe
   assert.ok(!/Helfer/.test(k('schuppen', 0, 1)), 'alone: nobody to insure');
   assert.ok(!/Helfer|Bauamt/.test(k('schuppen', 12, 3)), 'later: it is done');
   assert.ok(!/Helfer|Bauamt/.test(k('hochbeet', 0, 3)), 'a raised bed is a favour');
+});
+
+test('on the days themselves: Saturday the shops are still open, what is done is done, on Sunday one goes on from there', () => {
+  const we = R.wochenenden('2027-04-21', 1)[0],
+    titel = tag => R.blatt({ we, H: null, n: 2, eigen: true, vor: [vorhaben('schuppen')], heute: R.zahl(tag) }).kaufTitel;
+  assert.equal(titel('2027-04-21'), 'Einkaufen bis Freitag, 23. April');
+  assert.equal(titel('2027-04-24'), 'Heute noch einkaufen');
+  assert.match(titel('2027-04-25'), /Läden sind heute zu/);
+  // Saturday is in the diary: the weekend that is left is its Sunday, and when that is done too the next one
+  const sa = R.zahl('2027-04-24'),
+    W1 = R.wochenenden('2027-04-24', 2, sa),
+    W2 = R.wochenenden('2027-04-25', 1, sa + 1);
+  assert.deepEqual(W1.map(w => [w.name, w.text]), [['Dieses Wochenende', 'Sonntag, 25. April'], ['Nächstes Wochenende', 'Sa 1. bis So 2. Mai']]);
+  assert.equal(W1[0].einkauf.text, 'Samstag, 24. April');
+  assert.deepEqual([W2[0].name, W2[0].text], ['Nächstes Wochenende', 'Sa 1. bis So 2. Mai']);
+  assert.equal(R.wochenenden('2027-04-21', 54).length, 54);
+});
+
+test('cut off after a day: the whole plan is what plane says, Saturday alone is what stood on the sheet for Saturday', () => {
+  let z0 = 11;
+  const zufall = () => ((z0 = (z0 * 1103515245 + 12345) & 0x7fffffff) >> 8) / (0x7fffffff >> 8);
+  for (let k = 0; k < 24; k++) {
+    const V = [vorhaben(['schuppen', 'pergola', 'laube', 'hochbeet'][k % 4], Math.floor(zufall() * 14)), vorhaben('gartenbank')],
+      nass = { nacht: 5, vm: { T: 9, P: zufall() < 0.5 ? 8 : 0 }, nm: { T: 9, P: zufall() < 0.5 ? 8 : 0 } },
+      D = blatt(V, '2027-04-21', { n: 1 + (k % 5), wetter: [nass, SCHOEN] }),
+      n = D.P.tage.length,
+      ende = R.bisTag(D.P, V, D.P.tage[n - 1].tag.n);
+    D.P.vor.forEach((v, p) => {
+      const e = ende[p];
+      assert.equal(e.bis, v.bis, `${k} ${v.name}`);
+      assert.deepEqual(e.nrn, v.nrn);
+      assert.ok(Math.abs(e.std - v.std) < 1e-6 && e.fertig === v.fertig, `${e.std} ${v.std}`);
+      assert.ok(Math.abs((e.rest || 0) - (v.rest || 0)) < 1e-6, `${k} ${v.name}: rest ${e.rest} ${v.rest}`);
+      assert.deepEqual([...e.vorab].sort(), [...v.vorab].sort());
+      if (v.bereit) assert.ok(Math.abs(e.bereit - v.bereit) < 1e-6, `${e.bereit} ${v.bereit}`);
+    });
+    // Saturday, then Sunday from there: nothing twice, nothing lost
+    const sa = R.bisTag(D.P, V, D.P.tage[0].tag.n),
+      nrSa = new Set(D.P.tage[0].zeilen.filter(z => z.art === 'schritt').map(z => z.p + ':' + z.nr));
+    assert.equal(sa.reduce((s, v) => s + v.nrn.length, 0), nrSa.size);
+    const so = R.plane({ vor: V.map((v, p) => ({ ...v, ab: sa[p].bis, rest: sa[p].rest, vorab: sa[p].vorab, bereit: sa[p].bereit })), n: 1 + (k % 5), tage: D.tage.slice(1) });
+    so.vor.forEach((v, p) => assert.ok(v.bis >= sa[p].bis && Math.abs(v.bis - D.P.vor[p].bis) <= 1, `${k} ${v.name}: ${v.bis} against ${D.P.vor[p].bis}`));
+  }
+});
+
+test('a garden path: tons of gravel to be ordered and earth that has to go somewhere, said before one digs', () => {
+  const f = { p: Array.from({ length: 11 }, (_, i) => [i * 4 - 20, Math.sin(i) * 1.5]), b: 1.3 },
+    weg = belag => {
+      const B = GBBAU.build('weg-frei', { belag, f });
+      return { W: R.ohnePlan('weg-frei', 'Weg', 38, B), B, E: null, ab: 0, name: 'Weg' };
+    },
+    D = blatt([weg('splitt')], '2027-05-10', { n: 3 }),
+    M = blatt([weg('mulch')], '2027-05-10', { n: 3 });
+  assert.match(D.klaeren.join(' '), /Aushub: rund (9|10) m³ Erde/);
+  assert.match(D.P.tage[0].zeilen[0].titel, /20 cm tief/);
+  assert.match(M.P.tage[0].zeilen[0].titel, /Grasnarbe/);
+  assert.ok(/rund 3 m³/.test(M.klaeren.join(' ')), M.klaeren.join(' '));
 });

@@ -11,8 +11,8 @@ was muss ins Auto?
 
 - Welches Wochenende (vor und zurück), wie viele Leute (dieselbe Wahl wie in „Echt bauen“), was gebaut wird (bis zu fünf Dinge, das wichtigste
   zuerst), wie weit es ist, eigenes Holz ja oder nein.
-- Ein Satz, was am Ende steht: „Am Sonntagnachmittag liegt der Boden.“ Darunter: „Nur an Wochenenden gebaut, steht der Schuppen am Wochenende
-  ab 15. Mai.“
+- Ein Satz, was am Ende steht: „Am Sonntagnachmittag liegt der Boden.“ Darunter: „Nur an Wochenenden gebaut, ist der Schuppen am Wochenende
+  ab 15. Mai fertig.“
 - Die zwei Tage mit Uhrzeiten. Gerechnet wird mit Tageslicht, Pausen, der Vorhersage und den Wartezeiten von Beton und Farbe.
   - Regen: niemand auf dem Dach. Wände werden liegend unter Dach gebaut, Fassadenbretter vorgestrichen.
   - Frost: kein Beton, keine Farbe. Der Satz sagt, warum es wartet.
@@ -20,12 +20,14 @@ was muss ins Auto?
   - Wartet das eine, kommt das nächste Vorhaben dran, sonst eine Gartenarbeit des Monats.
 - Eingeklappt darunter: Vorher klären · Einkaufen bis zum letzten offenen Ladentag, mit Preis, Gewicht und Fahrten · Eigenes Holz bereitlegen ·
   Einpacken · Wenn es regnet · Im Garten.
-- **Drucken:** immer genau eine Seite A4, die Schrift passt sich an. **Für die Helfer kopieren:** derselbe Plan als Text. **Geschafft:** schreibt
-  Schritte, Stunden und Wetter auf eine Seite im Tagebuch, und das nächste Wochenende fängt dort an, wo dieses aufgehört hat.
+- **Drucken:** immer genau eine Seite A4, die Schrift passt sich an. **Nachricht an Helfer:** wann, was, Wetter, was mitbringen, fertig zum
+  Verschicken. **Geschafft** (ab Samstag): schreibt Schritte, Stunden und Wetter auf eine Seite im Tagebuch, und es geht dort weiter, wo ihr
+  aufgehört habt. Am Samstagabend zählt nur der Samstag, am Sonntagabend steht das nächste Wochenende da.
 
 **Entwurf teilen** (Klick auf den Buchstaben des Entwurfs → „Teilen“). Der ganze Entwurf steckt verkleinert im Link hinter dem `#`. Diesen Teil
 schickt ein Browser an keinen Server. Wer den Link öffnet, landet im Garten und bekommt den Entwurf als „Geteilt: …“ dazu, die eigenen bleiben,
-wie sie sind. Ist er zu groß für einen Link (über 8.000 Zeichen), sagt es das Fenster und verweist auf die Datei.
+wie sie sind. Eine kleine Karte sagt, was gekommen ist, mit einem Knopf zum Hindurchgehen. Derselbe Link ein zweites Mal legt nichts doppelt an.
+Ist ein Entwurf zu groß für einen Link (über 8.000 Zeichen), sagt es das Fenster und verweist auf die Datei.
 
 ## Was behoben ist
 
@@ -36,8 +38,14 @@ wie sie sind. Ist er zu groß für einen Link (über 8.000 Zeichen), sagt es das
 | Einkaufsliste: Holz doppelt, Türen und Stufen als „Balken 5 × 75 cm“, Spaten und Vase als Einkauf, Bahnen ohne Überlappung, ein 4-m-Brett je schmaler Leiste | 1 | bereinigt, dazu Gewicht, Fahrten mit dem Anhänger, was von daheim kommt |
 | Tropfrohr oder Regner am Regenspeicher ohne Pumpe: Es kommt kein Tropfen | 1 | wird gemeldet (`vs/vs_wasser.js`) |
 | „Klein, bis etwa 800 €“ schlug im Assistenten auch etwas für 2.100 € vor | 2 | was die Grenze reißt, steht hinten; seine Bautage kommen aus dem Werkplan |
+| Ein Weg aus Naturstein stand mit derselben Arbeit da wie einer aus Gras: 2 Stunden für 8 m² | 1 | Stunden nach Belag (`GBPROJ.arbeit`): Gras 0,1, Rinde 0,3, Splitt 0,7, Naturstein 1,6, Holz 2 bis 2,2 je m² |
+| Ein Gartenweg von 40 m braucht 14 t Schotter und Splitt und wirft 10 m³ Aushub auf. Das stand nirgends | 1 | Gewicht und Bestelltag in der Einkaufsliste, „Aushub: wohin damit?“ unter „Vorher klären“ |
 | Hochbeet: lange Seite ohne Mittelpfosten, Tomaten eine Handbreit auseinander, doppelt so viel Erde wie hineinpasst | 2 | Mittelpfosten höchstens alle 1,25 m, halber Meter, 0,8 m³ |
 | Gartenbank aus fünf Querschnitten | 2 | zwei (6 × 6 und 9 × 2,8) |
+| „Edelstahlschrauben“, „Nägel“, „Winkel“ ohne Zahl und Größe in rund 30 Schritten | 2 | Zahl und Größe stehen da (Rest siehe „Noch offen“) |
+| Bauabschnitte rechneten die Kleinteile noch mit 8 %, ihre Summe passte nicht zur Liste | 2 | dieselbe Rechnung (`gb_aufbau.js`) |
+| Wer hilft, muss versichert sein. Stand nirgends | 2 | „Vorher klären“ beim ersten Wochenende eines größeren Baus |
+| Brunnenrohr, Filterrohr, Unterwasserkabel, Leitungsrohr und Wasserprobe ohne Preis: Der Brunnen war 220 € zu billig | 2 | Preise da, Brunnen 980 → 1.200 €, Zapfstelle 90 → 140 € |
 
 ## Technik
 
@@ -75,19 +83,38 @@ wie sie sind. Ist er zu groß für einen Link (über 8.000 Zeichen), sagt es das
   geöffnet werden. Kein Preis ist gegen einen Laden geprüft.
 - Aus Fachwissen, nicht nachgeschlagen: Feiertage (Thüringer Feiertagsgesetz), Schnittverbot für Hecken vom 1. März bis 30. September
   (Bundesnaturschutzgesetz § 39), Temperaturgrenzen für Beton und Farbe, Eisheilige bis 15. Mai, Gartenarbeiten der Monate für rund 375 m Höhe.
+- Helfer auf privaten Baustellen (Sozialgesetzbuch VII § 2, § 129, § 192): aus Fachwissen. Dass es die Meldepflicht gibt, zeigen die Titel dieser
+  Seiten (gesehen am 23.12.2026, Inhalt nicht gelesen): [Merkblatt für private Bauvorhaben](https://www.forchheim.de/fileadmin/user_upload/St%C3%A4dtebau_und_Mobilit%C3%A4t/Bauherreninfo/Merkblatt_f%C3%BCr_private_Bauvorhaben_-_Gesetzliche_Unfallversicherung_f%C3%BCr_privat_Helfende.pdf),
+  [Informationen der BG BAU in Leichter Sprache](https://www.bgbau.de/fileadmin/Medien-Objekte/Medien/Broschuere_Flyer/Informationen_f%C3%BCr_private_Bau_Vorhaben_leichte_Sprache.pdf),
+  [Private Helfer auf der Baustelle](https://www.deutsche-handwerks-zeitung.de/private-helfer-auf-der-baustelle-das-gilt-beim-unfallschutz-143804/).
+  Die Grenze, ab der das Fenster daran erinnert (40 Stunden Arbeit am Bau), ist angenommen.
 - Wetter: Open-Meteo (CC BY 4.0). Übliches Wetter: Mittelwerte 1991 bis 2020 aus `vs/vs_wetter.js`.
 - Anhänger: rund 500 kg Ladung bei 750 kg zulässigem Gewicht. Ab 1,1 t Schüttgut wird Liefern empfohlen.
 
 ## Noch offen
 
 - Preise gegen echte Läden prüfen, am besten mit Falkos Händlern vor Ort.
-- Die Wasserprobe vor dem Filter (10 Tage Wartezeit) hat in der Liste des Filters keinen Preis.
 - `VSSTUFEN.plan` rechnet jede Leitung pauschal mit 90 €.
 - „Fertig am“ kennt keine verregneten Wochenenden.
+- Bei Schäferwagen, Rundhaus, Teehaus, Baumhaus, Fass-Sauna und Außenküche stehen einige Schrauben und Winkel noch ohne Zahl.
 
 ## Tests
 
-- `test/unit/v25_woche.test.mjs` (18), `v25_praxis.test.mjs` (6), `v25_teilen.test.mjs` (7).
-- `test/v25_praxis.py`: das Fenster mit der Maus bei 1280 × 631, Druckseite als PDF (eine Seite), Tagebuch.
+- `test/unit/v25_woche.test.mjs` (24, darunter 24 zufällige Wetterlagen: kein Schritt steht je in einer Stunde, die ihn verbietet),
+  `v25_praxis.test.mjs` (7), `v25_teilen.test.mjs` (7: alle zehn fertigen Gärten und jede Bauart hin und zurück, abgeschnittene und böse Links).
+- `test/v25_praxis.py`: das Fenster mit der Maus bei 1280 × 631, Druckseite als PDF (eine Seite), Nachricht, Tagebuch.
+- `test/v25_teilen.py`: zwei Browser, die nichts voneinander wissen; der zweite bekommt genau den Garten des ersten.
 - Erwartungen geändert, weil die Preise jetzt stimmen: `natur_budget` (Beträge werden aus der Preisliste abgeleitet), `garten_listen`, `garten_heft`
   (ein Brett, das breiter ist als die Ware, zählt als zwei halbe).
+
+## Für den Lead
+
+- **Mischen:** Konflikt nur in `gbau/gb_liste.js`, eine Zeile, mit den Zweigen, die Maschinen mitbringen. Richtig ist beides zusammen:
+  `const klein = (holzEur + restEur - fertig) * GBKAUF.anteil(B.typ),`. In `feat/natur-v25` steht es schon so.
+- **Preise sind gestiegen.** Wer Beträge fest in Tests oder Texte schreibt, wird rot. Bitte aus `GBLISTE.summe` oder `GBBUDGET.stufen` ableiten.
+- **Für „Was ist neu?“** ein Vorschlag: „Dieses Wochenende: Wer kommt, was schafft ihr, was muss ins Auto?“ (Werkzeuge) und „Zeig deinen Garten: Link
+  kopieren und verschicken“ (Klick auf den Buchstaben des Entwurfs).
+- **Bitte einmal am echten Rechner ansehen:** die Druckseite im Browser von Falko und die Vorhersage. Testbrowser fragen kein Wetter ab, dort steht ein
+  Ersatz.
+- **Falko fragen:** Stimmen die Preise mit seinen Händlern? Baut er wirklich nur an Wochenenden? Wie viele kommen meistens (vorgewählt sind vier)?
+- Bilder: `/home/claude/natur/tafel/bilder/praxis_1` bis `praxis_7`.

@@ -808,6 +808,11 @@ export const GBHEFT = (() => {
       // panels, slabs, panes: what sizes they come in
       const pl = zu.filter(p => p.mass.art === 'platte' && massText(p));
       if (holz && bretter.length && !/platte/i.test(r.bez)) z.genau = 'Maße im Sägeplan';
+      // (v25-praxis: a roll is cut to lengths, nobody buys it 0,4 cm thick)
+      else if (pl.length && pl.length <= 3 && /pappe|bahn|folie|vlies/i.test(r.bez) && pl.every(p => p.mass.d))
+        z.genau = pl
+          .map(p => `${p.n} ${p.n === 1 ? 'Bahn' : 'Bahnen'} zu ${(p.mass.d[0] / 100).toFixed(2).replace('.', ',')} m`)
+          .join(', ');
       else if (pl.length && pl.length <= 3) z.genau = pl.map(p => `${p.n} × ${massText(p)}`).join(', ');
       else if (pl.length) z.genau = `${summe(pl.map(p => p.n))} Stück, Maße in der Teileliste`;
       // slabs: how many to fetch, how many of them stay whole

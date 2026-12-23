@@ -63,7 +63,7 @@ export const MODZUSCHNITT = (() => {
       const c = [0, 0.2, 0.03],
         R = 0.1525;
       S.profil('kunstgrau', 'x', -0.028, 0.03, rund([[c[1] - 0.17, 0.02], [c[1] + 0.17, 0.02], [c[1] + 0.165, 0.11], [c[1] + 0.06, 0.205], [c[1] - 0.08, 0.205], [c[1] - 0.2, 0.09], [c[1] - 0.24, 0.0]], 0.05, 4), { k: 0.008 }); // prettier-ignore
-      S.saegeblatt(c, 'x', R, 40, { d: 0.0028 });
+      S.los('blatt', () => S.saegeblatt(c, 'x', R, 40, { d: 0.0028 }));
       // the lower guard, clear, swung down over the blade
       S.dreh('klar', [-0.024, c[1], c[2]], [[0.05, 0], [0.163, 0], [0.163, 0.046], [0.05, 0.046]], { ax: 'x', von: 5, bis: 185, seg: 30, von2: [[0, -1, 0], [0, 0, -1]] }); // prettier-ignore
       S.motor([0.035, c[1], c[2] + 0.055], 'x', 0.058, 0.2, { st: 'kunst', rippen: 12, kasten: false, welle: 0.001 });
@@ -149,7 +149,7 @@ export const MODZUSCHNITT = (() => {
       S.kasten('fichte', kx + a, kx + b_, -0.03 + c, -0.03 + d, 0.298, 0.46, { k: 0 });
     const zz = MODFORM.zufall(q.links * 10 + q.rechts + 3);
     for (let i = 0; i < 9; i++)
-      S.in({ t: [kx - 0.13 + zz() * 0.26, -0.1 + zz() * 0.15, 0.33 + 0.02 * i * 0.6], r: [['z', zz() * 180], ['y', (zz() - 0.5) * 34]] }, () => S.kasten(i % 3 ? 'eiche' : 'fichte', -0.05 - zz() * 0.05, 0.05, -0.022, 0.022, 0, 0.026, { k: 0 })); // prettier-ignore
+      S.in({ t: [kx - 0.13 + zz() * 0.26, -0.1 + zz() * 0.15, 0.298 + 0.009 * i], r: [['z', zz() * 180], ['y', (zz() - 0.5) * 12]] }, () => S.kasten(i % 3 ? 'eiche' : 'fichte', -0.05 - zz() * 0.05, 0.05, -0.022, 0.022, 0, 0.026, { k: 0 })); // prettier-ignore
     S.teil('Späne');
     S.haufen([s - 0.02, -0.33, 0], 0.26, 0.05, { sx: 1.2, sy: 0.7, seg: 18, saat: 12 });
     S.spaene([s, -0.1, 0], [0.75, 0.45], 90, { saat: 31 });
@@ -223,6 +223,7 @@ export const MODZUSCHNITT = (() => {
     S.handrad([b - 0.05, 0.292, 0.42], 'y', 0.082);
     S.zyl('schwarz', [b - 0.27, -0.02, 0.42], 0.045, 0.012, { ax: [-1, 0, 0], seg: 18 });
     S.handrad([b - 0.312, -0.02, 0.42], [-1, 0, 0], 0.075);
+    S.zyl('blank', [b - 0.3, -0.02, 0.42], 0.009, 0.032, { ax: 'x', seg: 8, k: 0 });
     S.profil('schwarz', 'y', 0.25, 0.256, [[b - 0.17, 0.5], [b + 0.17, 0.5], [b + 0.15, 0.535], [b, 0.55], [b - 0.15, 0.535]], { k: 0.001 }); // prettier-ignore
     S.teil('Schalter');
     S.in({ t: [b + 0.18, 0.25, 0.44] }, () => {
@@ -262,7 +263,11 @@ export const MODZUSCHNITT = (() => {
       // the slide on its two rods left of the table, a fence across it
       S.teil('Schiebeschlitten');
       const c = xl - 0.2;
-      for (const x of [c - 0.1, c + 0.1]) S.zyl('chrom', [x, -0.53, z - 0.075], 0.0125, 1.06, { ax: 'y', seg: 10 });
+      for (const x of [c - 0.1, c + 0.1]) {
+        S.zyl('chrom', [x, -0.53, z - 0.075], 0.0125, 1.06, { ax: 'y', seg: 10 });
+        for (const y of [-0.19, 0.17])
+          S.kasten('schwarz', x - 0.024, x + 0.024, y - 0.035, y + 0.035, z - 0.099, z - 0.0498, { k: 0 }); // the bearings it runs on
+      }
       for (const y of [-0.5, 0.5])
         S.kasten('schwarz', c - 0.13, xl + 0.02, y - 0.02, y + 0.02, z - 0.1, z - 0.05, { k: 0.003 });
       S.kasten('alu', c - 0.15, c + 0.17, -0.26, 0.24, z - 0.05, z, { k: 0.003, lang: 'y' });
@@ -315,22 +320,25 @@ export const MODZUSCHNITT = (() => {
     const z = 0.86,
       zt = 0.56;
     S.teil('Klappgestell');
+    const zk = 0.03 + (zt - 0.05) * 0.6; // where the legs cross
     for (const s of [-1, 1]) {
       const y = s * 0.27;
       S.rohr('kunstgelb', [[-0.36, y, 0.03], [0.24, y, zt - 0.02]], 0.017, { seg: 10 }); // prettier-ignore
       S.rohr('kunst', [[0.36, y - s * 0.04, 0.03], [-0.24, y - s * 0.04, zt - 0.02]], 0.017, { seg: 10 }); // prettier-ignore
-      S.schraube([0, y + s * 0.017, 0.285], [0, s, 0], 0.013, 0.01);
+      S.schraube([0, y + s * 0.017, zk], [0, s, 0], 0.013, 0.01);
+      S.zyl('zink', [0, y - s * 0.062, zk], 0.007, 0.075, { ax: [0, s, 0], seg: 8, k: 0 }); // the bolt both legs turn on
       for (const x of [-0.36, 0.36])
         S.zyl('gummi', [x, y - (x > 0 ? s * 0.04 : 0), 0], 0.026, 0.036, { seg: 12, k: 0.005 });
     }
-    for (const x of [-0.24, 0.24]) S.rohr(x < 0 ? 'kunst' : 'kunstgelb', [[x, -0.26, zt - 0.02], [x, 0.26, zt - 0.02]], 0.017, { seg: 10 }); // prettier-ignore
-    for (const x of [-0.3, 0.3]) S.rohr(x < 0 ? 'kunstgelb' : 'kunst', [[x, -0.26, 0.085], [x, 0.26, 0.085]], 0.013, { seg: 8 }); // prettier-ignore
+    for (const x of [-0.24, 0.24]) S.rohr(x < 0 ? 'kunst' : 'kunstgelb', [[x, -0.275, zt - 0.02], [x, 0.275, zt - 0.02]], 0.017, { seg: 10 }); // prettier-ignore
+    for (const x of [-0.3, 0.3]) S.rohr(x < 0 ? 'kunstgelb' : 'kunst', [[x, -0.275, 0.085], [x, 0.275, 0.085]], 0.013, { seg: 8 }); // prettier-ignore
     S.teil('Gehäuse');
     S.kasten('kunst', -0.27, 0.27, -0.26, 0.25, zt, z - 0.05, { k: 0.02 });
     S.profil('kunstgelb', 'y', 0.25, 0.256, rund([[-0.25, zt + 0.02], [0.25, zt + 0.02], [0.25, z - 0.07], [-0.25, z - 0.07]], 0.03, 3), { k: 0.002 }); // prettier-ignore
     S.bild('schild', [-0.16, 0.2566, z - 0.12], 0.08, 0.053);
     S.bild('hand', [-0.07, 0.2566, z - 0.12], 0.06, 0.053);
     S.handrad([0.02, 0.292, zt + 0.1], 'y', 0.062);
+    S.zyl('blank', [0.02, 0.25, zt + 0.1], 0.009, 0.03, { ax: 'y', seg: 8, k: 0 });
     S.in({ t: [0.19, 0.256, zt + 0.12] }, () => S.schalter([0, 0.02, 0]));
     S.teil('Tisch');
     S.kasten('alu', -0.37, 0.37, -0.3, 0.3, z - 0.05, z, { k: 0.005, lang: 'x' });

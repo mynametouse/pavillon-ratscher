@@ -59,3 +59,10 @@
 .gg-wo-liste li.haken span::before{content:"";position:absolute;left:1px;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--muted)}
 /* v25-praxis: the link of a draft to copy by hand where there is no clipboard (gg/gg_teilen.js) */
 #ggpop .gg-teil-link{flex:1 1 100%;min-width:0;height:30px;padding:0 9px;border:1px solid var(--line);border-radius:8px;background:var(--gg-feld);color:var(--ink);font:400 12px/1 var(--f-mono)}
+/* … and the card that greets somebody who followed such a link: under the bar, in the free part of the picture */
+#ggteil{position:absolute;z-index:6;left:324px;right:12px;top:72px;margin-inline:auto;width:max-content;max-width:min(560px,calc(100% - 348px));box-sizing:border-box;padding:12px 16px 14px;background:var(--paper);color:var(--ink);border:1px solid rgba(0,0,0,.10);border-radius:14px;box-shadow:var(--gg-schatten);font:400 13px/1.45 var(--f-body)}
+#ggteil[hidden]{display:none}
+#ggteil>b{font:700 16px/1.25 var(--f-display)}
+#ggteil>p{margin:3px 0 10px}
+#ggteil>div{display:flex;gap:8px}
+#ggteil button:focus-visible{outline:2px solid var(--larch);outline-offset:2px}

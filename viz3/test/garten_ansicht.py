@@ -397,8 +397,9 @@ with lib.browser() as b:
           return { hidden: el.hidden, box: [r.left, r.top, r.width, r.height].map(Math.round), svg: [s.width, s.height].map(Math.round), garten: q('garten'), haus: q('haus'), bau: q('bau'), fl: q('flaeche') + q('teich'), pfl: q('pflanze'), bach: q('bach'),
             ich: [+ich.getAttribute('cx'), +ich.getAttribute('cy')], want: m.ich, kegel: el.querySelector('.gg-ansicht-m-kegel').getAttribute('points').split(' ').length, n: m.gezeichnet, label: el.querySelector('button').textContent }; })()""")
         ck('the small plan is shown on foot only (not in the plan, not during the flight)', h_plan and h_fly and not st['hidden'], json.dumps([h_plan, h_fly, st['hidden']]))
-        ck('it is an upright picture of about 150 × 260 px at the top left: boundary, the buildings of today, what is planned, the brook',
-           st['svg'] == [150, 262] and st['box'][0] < 40 and st['box'][1] < 220 and st['garten'] == 1 and st['haus'] >= 8 and st['bau'] >= 2 and st['fl'] >= 2 and st['pfl'] >= 1 and st['bach'] == 1, json.dumps(st))
+        # (natur-menue, 23.12.2026: smaller on purpose, so that one sees the garden – 126 px wide, 104 in a low window; it was 150 × 262)
+        ck('it is an upright picture of about 126 × 220 px at the top left: boundary, the buildings of today, what is planned, the brook',
+           st['svg'] in ([126, 220], [104, 182]) and st['box'][0] < 40 and st['box'][1] < 220 and st['garten'] == 1 and st['haus'] >= 8 and st['bau'] >= 2 and st['fl'] >= 2 and st['pfl'] >= 1 and st['bach'] == 1, json.dumps(st))
         ck('the walker stands in it where it stands in the garden, with its cone of view', dist(st['ich'], st['want']) < 0.6 and st['kegel'] == 3 and 0 < st['ich'][0] < 150 and 0 < st['ich'][1] < 262, json.dumps([st['ich'], st['want']]))
         page_shot('j_mini_fuss')
         # drawn only when something changed, the walker's dot follows
@@ -416,7 +417,8 @@ with lib.browser() as b:
         ck('it is drawn anew only when something changed: not while standing, not for walking (the dot moves), once for a new thing',
            n1 == n0 and ich2[2] == n0 and dist(ich2[:2], st['ich']) > 1.5 and dist(ich2[:2], ich2[3:5]) < 0.8 and n3['n'] == n0 + 1 and n3['bau'] == st['bau'] + 1, json.dumps([n0, n1, ich2, n3]))
         # a click in it: the walker goes there
-        r = J("(() => { const s = document.querySelector('#gg-ansicht-mini svg').getBoundingClientRect(), p = GGANSICHT.mini().zu(4, 14); return [s.left + p[0], s.top + p[1]]; })()")
+        # (natur-menue: the small plan is drawn smaller than its own units)
+        r = J("(() => { const q = document.querySelector('#gg-ansicht-mini svg'), s = q.getBoundingClientRect(), k = s.width / q.viewBox.baseVal.width, p = GGANSICHT.mini().zu(4, 14); return [s.left + p[0] * k, s.top + p[1] * k]; })()")
         pg.mouse.click(r[0], r[1])
         time.sleep(0.2)
         fl = E("GGANSICHT.fliegt")

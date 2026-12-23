@@ -151,7 +151,10 @@ export const LKAUF = (() => {
       '#kassepanel .btns{display:flex;flex-wrap:wrap;gap:6px;padding:4px 14px 14px}' +
       '#kassepanel button.b{border:1px solid var(--line,#d8d0c0);background:var(--plate,#efe9dd);color:var(--ink,#222);border-radius:999px;font:500 13px/1.25 var(--f-body,sans-serif);padding:9px 12px;cursor:pointer}' +
       '#kassepanel button.b.main{border-color:var(--accent,#9b6a2f);font-weight:700}' +
-      '#korbchip{position:absolute;z-index:4;top:12px;left:50%;transform:translateX(-50%);background:rgba(20,22,26,.66);color:#fff;border-radius:16px;padding:6px 12px;font:600 13px/1.2 var(--f-body,sans-serif);pointer-events:none;white-space:nowrap}' +
+      // (v25-haerte: at the lower right, beside the things in hand – in the middle of the top edge it lay under the clock on a laptop, „Im K“ was all one
+      // could read; with fingers the buttons for walking are down there)
+      '#korbchip{position:absolute;z-index:4;bottom:26px;right:max(12px,env(safe-area-inset-right,0px));background:rgba(20,22,26,.66);color:#fff;border-radius:16px;padding:6px 12px;font:600 13px/1.2 var(--f-body,sans-serif);pointer-events:none;white-space:nowrap}' +
+      '@media (pointer:coarse){#korbchip{top:12px;bottom:auto;left:50%;right:auto;transform:translateX(-50%)}}' +
       '#korbchip[hidden]{display:none}';
     document.head.appendChild(css);
   }

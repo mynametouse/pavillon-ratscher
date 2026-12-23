@@ -197,10 +197,10 @@ export const GBGAERTEN = [
   {
     id: 'bachgarten',
     beste: [9, 3, 8],
-    zeig: ['teichplatz', 'bachufer'],
+    zeig: ['teichplatz', 'tafelrund'], // (v25-stimmig: the deck by the pond’s path; at the brook there is no room for a bench of one’s own)
     bild: true,
     sicht: 'hinten',
-    etwa: [7300, 16],
+    etwa: [7100, 16],
     name: 'Bachgarten',
     idee: 'Vorn der Bach, hinten der Teich, dazwischen ein Weg: In diesem Garten kommt man immer ans Wasser.',
     kurz: 'Uferwiese, Teich, Plätze am Wasser',
@@ -568,7 +568,7 @@ export const GBGAERTEN = [
     beste: [2, 6, 11],
     zeig: ['tafelrund', 'feuerrund'],
     bild: true,
-    etwa: [8600, 12],
+    etwa: [8700, 12],
     name: 'Garten für lange Tafeln',
     idee: 'Alles führt zu einem langen Tisch: das Licht darüber, der Ofen daneben, die Blumen für die Vase am Rand.',
     kurz: 'Lange Tafel, Lichterketten, Lehmofen',

@@ -113,8 +113,8 @@ def rezept(e):
     if e['id'].startswith('vs-') and e['h'] < 1.5 or e['id'] == 'vs-puffer':
         # natur-versorgung: devices are small and slim – the meadow's flowers stood before them
         return dict(dreh=28, el=30 if e['h'] < 0.8 else 24, fov=(9 if e['h'] < 0.6 else 14) if e['h'] < 0.8 else 30, frei=True)  # (far away with a narrow lens: closer than 3 m the box check moves the camera)
-    if e['id'] in ('pf-beetroboter', 'pf-netz', 'pf-ventile', 'pf-karre', 'pf-huehner'):      # v25-roboter: one looks into them
-        return dict(dreh={'pf-beetroboter': 34, 'pf-netz': 38, 'pf-ventile': 16}.get(e['id'], 30), el=30 if e['id'] != 'pf-ventile' else 36, fov=26, frei=True)
+    if e['id'] in ('pf-beetroboter', 'pf-netz', 'pf-ventile', 'pf-erntearm', 'pf-huehner'):      # v25-roboter: one looks into them
+        return dict(dreh={'pf-beetroboter': 34, 'pf-netz': 24, 'pf-ventile': 16, 'pf-huehner': 36}.get(e['id'], 30), el={'pf-ventile': 36, 'pf-netz': 27, 'pf-huehner': 22, 'pf-erntearm': 18}.get(e['id'], 30), fov=26, frei=True)
     if e['kind'] == 'klein':
         return dict(dreh=28, el=30 if e['h'] < 0.8 else 24 if e['h'] < 1.6 else 20, fov=30)
     return dict(dreh=28, el=20, fov=30)           # buildings: from the front right, slightly above
@@ -312,6 +312,9 @@ window.BT = (() => {
       if (weg) { const K = GBFORM.kasten(GBFORM.umriss(oB.f)); oB.w = K[1] - K[0]; oB.d = K[3] - K[2]; }
       const id = GBAU.add(e.typ || e.id, x, y, { az, o: oB });
       if (!id) throw new Error('kein Typ ' + e.id);
+      // v25-roboter: what works is shown at work – fine rain, apples on their way, hens in their run
+      for (const [typ, m] of [['pf-mikro', 'ROBWASSERLEBEN'], ['pf-netz', 'ROBERNTELEBEN'], ['pf-huehner', 'ROBHUEHNERLEBEN'], ['pf-erntearm', 'ROBARMLEBEN']])
+        if ((e.typ || e.id) === typ && window[m]) { step(1); window[m].bild(id); step(1); }
       fromBau([id]);
     } else if (e.art === 'vorlage') {
       // the group's middle (not its first part) at the place

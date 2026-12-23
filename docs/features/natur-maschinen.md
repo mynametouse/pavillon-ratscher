@@ -22,6 +22,7 @@ Im Regal **Technik → Werkstatt** stehen zwanzig Maschinen und Möbel zum Aufst
 - Gebrauchsspuren: durchgescheuerte Kanten, blanke Tische, Staub auf allem, was nach oben zeigt, Zwingen mit Leimspuren, Kabel mit Stecker, Not-Aus. Keine Marken, das Typenschild ist ohne Namen.
 - Unter einem Dach liegen Späne am Boden, auf dem Rasen nicht.
 - Im Fenster steht eine Zeile mit Leistung, Anschluss, Luftbedarf, Lautstärke, Gewicht und Preisspanne. Woher die Zahlen sind und was angenommen ist, steht im Hinweis dazu.
+- Zu Fuß lässt sich eine Maschine **einschalten** (Taste E davor): Blatt, Trommel, Welle oder Band laufen an und nach dem Ausschalten aus, man hört sie. Eine Absaugung im Umkreis von neun Metern geht mit an.
 - „Zuschauen“ und Bauheft gibt es für jede Maschine: ablegen, ausrichten, anschließen, einstellen, Probelauf, mit dem, worauf es ankommt, und dem häufigsten Fehler.
 
 ## Technik
@@ -33,28 +34,33 @@ Im Regal **Technik → Werkstatt** stehen zwanzig Maschinen und Möbel zum Aufst
 - `werk/mod_stoff.js` (MODSTOFF): **ein** Stoff für alle Maschinen (`mw`) und einer für Scheiben (`mw_klar`), zwei kleine Bilder. Erst wenn eine Maschine steht, wird das Programm übersetzt.
 - Formen: `mod_saege.js` (Blockbandsäge, `bett`/`kopf`/`einheit` einzeln für die bewegte Säge), `mod_zuschnitt.js`, `mod_schleif.js`, `mod_neben.js`, `mod_moebel.js`, `mod_gross.js`, `mod_rohr.js`.
 - `werk/mod_schritte.js`: die Worte für Aufbau und Bauheft, gelesen von `vs/vs_werk.js` (`T.auf`).
-- Bewegliches ist ein eigenes Netz mit Namen (`los`): band, blatt, trommel, vorschub, spindel, welle, schlitten, luefter.
+- Bewegliches ist ein eigenes Netz mit Namen (`los`): band, blatt, trommel, vorschub, spindel, welle, schlitten, luefter. `werk/mod_lauf.js` (MODLAUF) treibt es an: Drehen um die eigene Mitte, Bänder über ihr
+  Muster, Geräusche aus den Schleifen der Werkstatt von heute (`audio.loopAt`). Höchstens drei zugleich, nichts wird gespeichert.
 - Kleine Eingriffe in fremden Dateien, alle mit `v25-maschinen`: gb_3d.js (Stoff, Boden eines Gebäudes), gb_modus.js (Späne unter Dach, Datenzeile, keine Maßfelder), gb_liste.js (Preis der Maschine,
   kein Zuschlag für Kleinteile), gb_werk.js (Gewicht je Teil), gb_heft.js und gb_heft_bild.js (zeichnen die Formen), gg_bibliothek.js (Regal).
 
 ## Kosten
 
-- 1.200 bis 6.800 Dreiecke je Maschine, Kappsäge mit langem Rollentisch 10.700, Blockbandsäge 11.000 (4 m) bis 12.500 (8 m, mit Spänen). Ein bis vier Zeichenaufrufe je Ding.
-- Ein neues Shader-Programm, nur wenn eine Maschine steht. Keine Rechnung je Bild.
+- 1.000 bis 6.700 Dreiecke je Ding, Absaugung mit drei Säcken 9.300, Kappsäge mit langem Rollentisch 10.700, Blockbandsäge 10.300 bis 12.500 (8 m Schienen und Späne: etwas über den verabredeten 12.000).
+- Eine ganze Werkstatt mit dreizehn Dingen kostet 18 Zeichenaufrufe und 200.000 Dreiecke, alle Durchgänge und der Schatten mitgezählt (Lauf 51268985905).
+- Höchstens drei neue Shader-Programme, und nur, wenn eine Maschine steht. Je Bild wird nur gerechnet, solange eine Maschine läuft.
 
 ## Noch offen
 
 - Preise ohne Händlerseite und alle Zahlen der Möbel sind angenommen und so gekennzeichnet.
-- Die beweglichen Teile laufen erst, wenn `werkstatt` und `fertigung` sie antreiben.
+- Der Schiebetisch der Formatsäge bewegt sich nicht, die Kappsäge läuft nicht (ihr Blatt ist kein eigenes Teil).
+- Holz wird an den Maschinen der Bibliothek nicht bearbeitet, das können die Maschinen von heute (`werk/werk.js`) und die Fräse (`fert/*`).
 
 ## Tests
 
 - `viz3/test/unit/v25_maschinen.test.mjs`: Maße, freier Platz, technische Daten, Preise, Dreiecke, Lacke, Späne, Aufbauplan, Rohr – jede Stufe.
-- `viz3/test/v25_maschinen.py` (Browser): jede Maschine nah und fern (`t_`, `n_`), `:werkstatt` zwölf zusammen mit Zahl der Zeichenaufrufe, `:saege` die Blockbandsäge in fünf Formen.
+- `viz3/test/v25_maschinen.py` (Browser): jede Maschine nah und fern (`t_`, `n_`), `:werkstatt` dreizehn zusammen mit Zahl der Zeichenaufrufe (`w_`), `:halle` in der umgebauten Werkstatt (`h_`),
+  `:fenster` Regal, Eigenschaften, Lack, Rohr zeichnen, Zuschauen (`u_`), `:saege` die Blockbandsäge in fünf Formen.
 - `viz3/test/v25_maschinen_bilder.py` rendert fehlende Kartenbilder.
-- Geänderte Erwartungen anderer Tests: `gbau.test` (eine Maschine ist eine Zeile der Liste und wenige Netze), `garten_masse.test` (eine Maschine hat keine Griffe, ihre Größe folgt der Wahl),
+- Geänderte Erwartungen anderer Tests: `gbau.test` (eine Maschine ist eine Zeile der Liste und wenige Netze mit vielen Flächen, beim Rohr zählen seine Flächen mit), `garten_masse.test` (eine Maschine hat keine Griffe, ihre Größe folgt der Wahl),
   `garten_werk.test` (sie bringt ihren Plan selbst mit).
 
 ## Für den Lead
 
 - `vs/vs_werk.js` und `garten_werk.test.mjs` sind wortgleich mit `fertigung`; in `gb_3d.js` treffen sich beide Zweige in der Zeile `const glass = …` (beide Bedingungen behalten).
+- Vorschlag für „Was ist neu?“: Name „Holzmaschinen“, Satz „Zwanzig Maschinen in allen Größen, vom Sägewerk bis zum Packtisch“, Bild `karte('bau', 'ws-bandsaege')`, Weg `regal('technik', 'Werkstatt')`.

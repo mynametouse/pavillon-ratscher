@@ -22,6 +22,7 @@ export const PROGRAMME = (() => {
     // offen: programs a picture went without; ausgelassen, alt: draws left out, drawn with the material before; langsam: the longest anyone waited (ms)
     S = {
       an: !!ext && !OFFLINE && !COARSE && !QS.has('noprogramme'),
+      offen0: false, // the first view's large things are there: pictures may be drawn before the page opens
       prueft: false,
       aus: false,
       rest: 0,
@@ -32,7 +33,10 @@ export const PROGRAMME = (() => {
       gefragt: 0,
       fehler: '',
     };
-  const GRENZE = 12000, // ms: a driver that never says „done“ is asked the old way after that
+  // the page opens when nothing is missing that fills more than this share of the first picture – a patch of 35 × 35 points of 1280 × 631. Measured: 58 of
+  // the 106 programs the first view shows, of some 200 in all.
+  const GROSS = 0.0015,
+    GRENZE = 12000, // ms: a driver that never says „done“ is asked the old way after that
     OFFEN = new Map(); // program → when a picture first went without it
   let REST = [],
     unterwegs = [],
@@ -78,10 +82,13 @@ export const PROGRAMME = (() => {
     S.rest = L.length;
     if (darf) ruht = darf;
   }
+  let zuletzt = 0;
   function hinterher() {
     if (unterwegs.length) unterwegs = unterwegs.filter(p => p.program && !bereit(p));
+    // (a twentieth of the time a picture takes, at least 6 ms: with one picture a second the rest would take minutes)
     const t0 = performance.now(),
-      bis = ruht() ? 6 : 1.5;
+      bis = ruht() ? Math.max(6, Math.min(30, 0.05 * (t0 - zuletzt))) : 1.5;
+    zuletzt = t0;
     if (unterwegs.length >= (ruht() ? ZUGLEICH : 1)) return;
     if (!buehne) {
       const lampen = [];
@@ -126,6 +133,6 @@ export const PROGRAMME = (() => {
     S.an = false;
     delete R.pavWarte;
   }
-  return { S, bereit, rest, aus };
+  return { S, GROSS, bereit, rest, aus };
 })();
 window.PROGRAMME = PROGRAMME;

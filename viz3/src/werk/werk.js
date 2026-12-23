@@ -1506,7 +1506,7 @@ export const WERK = (() => {
     [
       'glue1',
       'Verleimen: Leim, zusammenschieben, Zwingen, Zulagen',
-      'D3-Leim (wasserfest) dünn und deckend mit Rolle oder Pinsel. Offene Zeit ca. 12 min bei 15 °C. Zwingen abwechselnd unten und oben, handfest. Zulagen oben und unten (Ober-/Niederhalter) halten die Kanteln bündig.',
+      'D3-Leim (wasserfest) dünn und deckend mit Rolle oder Pinsel. Offene Zeit etwa 12 min bei 15 °C. Zwingen abwechselnd unten und oben, handfest. Zulagen oben und unten (Ober-/Niederhalter) halten die Kanteln bündig.',
     ],
     ['dry1', 'Trocknen lassen', 'Mindestens 30 min in den Zwingen, bis zum Hobeln 2 h (über Nacht ist besser).'],
     [
@@ -2285,7 +2285,7 @@ export const WERK = (() => {
             ['brush', 'Pinsel'],
           ],
           val: p.tool,
-          hint: 'Die Rolle ist schneller – die offene Zeit des Leims ist begrenzt (ca. 12 min).',
+          hint: 'Die Rolle ist schneller – die offene Zeit des Leims ist begrenzt (etwa 12 min).',
         },
       ],
       checks: [
@@ -2761,7 +2761,7 @@ export const WERK = (() => {
         faceTxt(wp, 0) +
         ' · Unterseite: ' +
         faceTxt(wp, 1) +
-        (wp.stainC ? ' · Eisenflecken müssen raus (ca. 1 mm).' : ''),
+        (wp.stainC ? ' · Eisenflecken müssen raus (etwa 1 mm).' : ''),
       gear: { req: DUST, ng: true },
       go: 'Einstellen',
       onGo: v => {
@@ -3590,8 +3590,18 @@ export const WERK = (() => {
     // (the stock lies on the lower shelf of the white bench, the finished boards on the shelf on the wall)
     RACK.op = beim(RACK.OP[ph], ph === 0 ? 'bank-weiss' : null);
     WORKS.mit(RACK.hold, 'bank-weiss');
-    SHELF.op = SHELF.OP[ph];
-    PSA.op = PSA.OP[ph];
+    // … without the lean-to there is no wall: the boards stand on the bench, the gear lies in the chest of drawers
+    const wand = ph !== 0 || !BUILD.werkstatt?.weg;
+    SHELF.op = wand ? SHELF.OP[ph] : beim([-2.45, -39.5, 1.1], 'bank-weiss');
+    PSA.op = wand ? PSA.OP[ph] : beim([-1.17, -39.5, 1], 'schubladen');
+    if (wand) {
+      SHELF.hold.position.set(0, 0, 0);
+      SHELF.hold.rotation.y = 0;
+      SHELF.hold.visible = true;
+    } else {
+      WORKS.mit(SHELF.hold, 'bank-weiss');
+      SHELF.hold.position.y += WORKS.ort(0, 0, 'bank-weiss').dz - 0.66;
+    }
     GL.hold.position.copy(ST.glue.hold.position);
     GL.hold.rotation.y = ST.glue.hold.rotation.y;
     TENT.dish.visible = !!ST.tent.op && TENT.amm > 0.02;

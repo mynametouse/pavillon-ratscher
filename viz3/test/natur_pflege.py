@@ -86,11 +86,12 @@ with lib.browser() as b:
                 # so much time we have
                 pg.click('#ggpflege [data-seite="zeit"]', timeout=20000); steps(1)
                 E("(() => { const t = document.querySelector('#ggpflege [data-ziel]'); t.value = 1; for (const k of ['input', 'change']) t.dispatchEvent(new Event(k, { bubbles: true })); })()"); steps(1)
+                warte("!!GGPFLEGE.stand.F", 60); steps(1)
                 F = J("({ r: GGPFLEGE.stand.F.reicht, w: GGPFLEGE.stand.F.woche, L: GGPFLEGE.stand.F.L.map(w => w.name), p: GGPFLEGE.stand.F.preis })")
                 ck('one hour a week: a bundle that is enough, or honestly how far it goes', len(F['L']) >= 1 and (F['w'] <= 1.03 if F['r'] else F['w'] > 1), json.dumps(F, ensure_ascii=False))
                 shot('6_zeit')
                 g0 = E('GG.verlauf ? 1 : 0')
-                pg.click('#ggpflege [data-pf="buendel"]', timeout=20000); warte("!!GGPFLEGE.stand.L", 90); steps(20)
+                pg.click('#ggpflege [data-pf="buendel"]', timeout=20000); warte("!!GGPFLEGE.stand.L && !!GGPFLEGE.stand.F", 90); steps(20)
                 w1 = J("GGPFLEGE.stand.R.woche")
                 ck('„Alles übernehmen“: the garden asks for no more than was said', abs(w1 - F['w']) < 0.12, json.dumps([w1, F['w'], J("GGPFLEGE.stand.gewohnt")]))
                 JZ = J("[...document.querySelectorAll('#ggpflege .gg-pf-jz li')].map(l => l.innerText.replace(/\\s+/g, ' '))")

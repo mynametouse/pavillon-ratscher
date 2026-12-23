@@ -92,7 +92,7 @@ test('no opening, no light; a door that opens and a lamp that burns are only add
     sol = RR.ganz(RR.loese(zimmer({ oeff: [tuer], lampen: [{ g: 'birne', c: [0, 0, 2] }] }))),
     an = S => licht(sol, RR.mische(sol, { ...TAG, ...S }), [0, 0, 0], [0, 0, 1]);
   // (only the last trace of even light every room keeps by day, so that no corner is black: raum_rein.js, the lead's rule of 23.12.2026)
-  assert.ok(an({ g: { tuer: 0 } }) < 0.3 && an({ g: { tuer: 0 } }) < 0.35 * an({ g: { tuer: 1 } }));
+  assert.ok(an({ g: { tuer: 0 } }) < 0.27 && an({ g: { tuer: 0 } }) < 0.35 * an({ g: { tuer: 1 } }));
   const auf = an({ g: { tuer: 1 } }),
     halb = an({ g: { tuer: 0.5 } });
   assert.ok(auf > halb && halb > 0.01);
@@ -129,7 +129,9 @@ await lade(
   'garden/holzhaus.js',
   'garden/bungalow.js',
   'garden/washhouse.js',
-  'drinnen/raeume_neu.js'
+  'drinnen/raeume_neu.js',
+  'drinnen/scheiben.js',
+  'drinnen/katze.js'
 );
 const { RAUMLICHT, RAEUMENEU } = globalThis,
   { HAEUSER2 } = await import('../../src/gbau/gb_mehr_haeuser.js'),
@@ -325,4 +327,63 @@ test('in the evening without a lamp no room falls below an even dusk; its corner
     const o = [B[0] - 0.035, mitte[1], Math.min(mitte[2], B[4] + 1.2)];
     assert.equal(RR.lies(sol, M, o, [-1, 0, 0]), null, id + ': the outer skin');
   }
+});
+
+test('ice and mist: every pane of a room gets its face, on the inner side, between frame and bars; open sheds have none', () => {
+  const { RAUMSCHEIBEN } = globalThis,
+    soll = { bungalow: 16, holzhaus: 4, washhouse: 1, wohnwagen: 6, garage: 0, werkstatt: 0 };
+  for (const [id, E] of RAUMLICHT.ALL) {
+    const R = E.raum(),
+      { out } = RAUMSCHEIBEN.felder({ id, rahmen: E.rahmen, sol: { R } });
+    assert.equal(out.length, soll[id], id);
+    for (const q of out) {
+      assert.ok(Math.abs(Math.hypot(...q.n) - 1) < 1e-6 && q.T.length % 3 === 0 && Math.max(...q.T) < q.V.length);
+      for (const [p, u, v] of q.V) {
+        const d = RR.tiefe(R, ...p);
+        assert.ok(d < 0.02 && d > -0.2, id + ': ' + d.toFixed(2) + ' m from the inner face of its wall');
+        // half a hand further in one is in the room
+        assert.ok(RR.tiefe(R, ...p.map((c, k) => c + q.n[k] * 0.22)) > 0, id + ' looks into the room');
+        assert.ok(u >= 0 && u <= 1 && v >= 0 && v <= 1);
+      }
+    }
+  }
+});
+
+test('the cat: where the sun falls onto the floor she finds a free place, never under a cupboard, in a wall or in the way of a door; at night none', () => {
+  const { RAUMKATZE } = globalThis,
+    E = RAUMLICHT.ALL.get('bungalow'),
+    R = E.raum(),
+    alle = () => 1,
+    zu = g => (g.startsWith('tuer') ? 0 : 1);
+  let gefunden = 0;
+  for (let az = 0; az < 360; az += 10)
+    for (const el of [8, 16, 26, 38, 52]) {
+      const a = (az * Math.PI) / 180,
+        h = (el * Math.PI) / 180,
+        w = [Math.cos(a) * Math.cos(h), Math.sin(a) * Math.cos(h), Math.sin(h)];
+      for (const an of [alle, zu]) {
+        const p = RAUMKATZE.platz(R, w, an);
+        if (!p) continue;
+        gefunden++;
+        const wo = `az ${az} el ${el}: ` + p.map(v => v.toFixed(2));
+        assert.ok(Math.abs(p[2] - R.teile[0].box[4]) < 1e-9, wo + ' on the floor');
+        // (all round her: the room is two boxes, between them is no wall)
+        for (const [dx, dy] of [
+          [0.18, 0],
+          [-0.18, 0],
+          [0, 0.18],
+          [0, -0.18],
+        ])
+          assert.ok(RR.tiefe(R, p[0] + dx, p[1] + dy, p[2] + 0.1) > 0, wo + ' in the room');
+        for (const m of R.moebel)
+          assert.ok(
+            !(p[0] > m[0] && p[0] < m[1] && p[1] > m[2] && p[1] < m[3] && m[4] < p[2] + 0.35),
+            wo + ' in a piece of furniture ' + m
+          );
+        for (const o of R.oeff.filter(q => q.g.startsWith('tuer')))
+          assert.ok(Math.hypot(p[0] - o.c[0], p[1] - o.c[1]) >= 0.55, wo + ' before a door');
+      }
+    }
+  assert.ok(gefunden > 12, 'places found ' + gefunden);
+  assert.equal(RAUMKATZE.platz(R, [0.6, 0.6, -0.1], alle), null);
 });

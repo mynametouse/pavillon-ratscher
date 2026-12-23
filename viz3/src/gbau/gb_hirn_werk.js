@@ -1137,7 +1137,7 @@ export const GBHIRNWERK = (() => {
             'Es nur an der Rückwand anschrauben. Mit zwanzig Gläsern darauf kippt es nach vorn.',
             '',
             [AS, WW, 'Bohrer 8 mm'],
-            ['Bretter 3,2 cm mit Baumkante', 'Winkel aus Stahl']
+            ['Bretter 3,2 cm mit Baumkante', 'Winkel aus Stahl, zwei je Brett']
           ),
         });
     }

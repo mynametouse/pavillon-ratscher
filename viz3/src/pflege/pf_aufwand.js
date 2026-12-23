@@ -278,7 +278,9 @@ export const PFAUF = (() => {
       spart = {};
     for (const e of team) {
       const c = Object.assign({}, ctx, { o: e.o, fl: e.fl ?? null, zahl: team.filter(q => q.key === e.key).length }),
-        S = (e.R.spart && e.R.spart(c)) || {};
+        S = Object.assign({}, (e.R.spart && e.R.spart(c)) || {});
+      // (a glasshouse airs itself, not the one beside it)
+      if (e.key === 'glashausluft' && S.lueften && n.glashaus > 1) S.lueften /= n.glashaus;
       for (const [k, v] of Object.entries(S)) if (Number.isFinite(v)) spart[k] = (spart[k] || 0) + v;
     }
     for (const [k, v] of Object.entries(spart)) {
@@ -342,6 +344,8 @@ export const PFAUF = (() => {
     }
     return `${Math.round(h)} Stunden`;
   }
-  return { flaeche, rechne, haus, wort, WOCHEN, tageDa };
+  // „1.280“, as it is written here
+  const zahl = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.');
+  return { flaeche, zahl, rechne, haus, wort, WOCHEN, tageDa };
 })();
 if (typeof window !== 'undefined') window.PFAUF = PFAUF;

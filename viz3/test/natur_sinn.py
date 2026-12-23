@@ -4,6 +4,7 @@
 #   ecken      ready-made corners whose fire, pots and plants moved
 #   strauch    a shed set into today's hedge: the shrubs in its way go, the adviser says when one may dig them out; they are back when it goes
 #   gaerten    today's garden, two ready-made ones and one of a style: from above, along the way, at dusk, in winter
+#   maschinen  what hung on nothing at the machines of the workshop and the production, from near
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9241 --serve natur_sinn:bauten
 import sys, os, json, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -111,6 +112,18 @@ with lib.browser() as b:
         bau('s_rundhaus_kamin', 'rundhaus', {}, 30, 20, 11, (0, 0, 2.6), h=14.2)
         leer()
 
+    def maschinen():
+        anfang()
+        bau('w_absaugung', 'ws-absaugung', {}, 24, 10, 2.6, (0, 0, 0.5))
+        bau('w_bohrmaschine', 'ws-bohrmaschine', {}, 40, 6, 1.5, (0, 0.1, 1.3))
+        bau('w_trockenkammer', 'ws-trockenkammer', {}, 24, 8, 3.6, (0.1, 0.4, 1.0))
+        bau('w_trommelschleifer', 'ws-trommelschleifer', {}, 30, 14, 1.9, (0, 0.1, 0.95))
+        bau('w_hobelbank', 'ws-hobelbank', {}, 20, 6, 2.6, (0, 0.2, 0.6))
+        bau('w_trockenwagen', 'fert-wagen', {}, 62, 12, 2.4, (0.2, 0, 1.0))
+        bau('w_kamera', 'fert-kamera', {}, 26, 8, 2.2, (0, 0, 1.15))
+        bau('w_fraese_rechen', 'fert-fraese', {}, 158, 26, 2.2, (0, -0.35, 0.95))
+        leer()
+
     def strauch():
         anfang()
         leer()
@@ -154,7 +167,7 @@ with lib.browser() as b:
 
     def gaerten():
         anfang()
-        for name, art, seed in (('heute', None, 0), ('abendgarten', 'abendgarten', None), ('landhaus', 'landhaus', None), ('rosenbogen', 'rosenbogen', None)):
+        for name, art, seed in (('heute', None, 0), ('abendgarten', 'abendgarten', None), ('tafelgarten', 'tafelgarten', None), ('landhaus', 'landhaus', None)):
             leer()
             if art:
                 n = J(f"""(() => {{ const S = [...GBIDEEN.D.GAERTEN, ...GBIDEEN.D.GESTALT].find(s => s.id === '{art}');
@@ -171,7 +184,8 @@ with lib.browser() as b:
             foto(f'garten_{name}_platz')
             for art in ('abend', 'winter'):
                 E(f"GGSZENEN.anblick('{art}'); 0")
-                steps(8)
+                # (the snow on the ways and the bare trees of the plan come a few seconds later)
+                steps(30, 0.25) if art == 'winter' else steps(8)
                 foto(f'garten_{name}_{art}')
                 E("GGSZENEN.anblick(''); 0")
                 steps(4)
@@ -180,6 +194,7 @@ with lib.browser() as b:
     try:
         lib.boot(pg, port, '?gg&lage=echt&bauphase=0&wetter=heiter')
         teil('bauten', bauten)
+        teil('maschinen', maschinen)
         teil('strauch', strauch)
         teil('ecken', ecken)
         teil('gaerten', gaerten)

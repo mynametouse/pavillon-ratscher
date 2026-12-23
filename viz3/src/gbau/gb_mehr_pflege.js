@@ -8,6 +8,8 @@ import { ROBMAEHER } from '../pflege/rob_maeher.js';
 import { ROBBEET } from '../pflege/rob_beet.js';
 import { ROBWASSER } from '../pflege/rob_wasser.js';
 import { ROBERNTE } from '../pflege/rob_ernte.js';
+import { ROBHUEHNER } from '../pflege/rob_huehner.js';
+import { ROBARM } from '../pflege/rob_arm.js';
 import { ROBWERK } from '../pflege/rob_werk.js';
 export const PFLEGEDING = (() => {
   const stueck = (K, bez, n = 1, e = 'Stück') => K.fl('Versorgung', bez, n, e);
@@ -144,15 +146,15 @@ export const PFLEGEDING = (() => {
       T(
         'pf-mikro',
         'Mikrosprüher über dem Beet',
-        'Kleine Drehsprüher auf Stäben legen einen feinen Regen über das Beet. Gut für Salat, Saat und Beeren, die flach wurzeln, und sparsamer als ein großer Sprenger.',
-        [3, 1.2, 0.3],
+        'Kleine Drehsprüher auf kniehohen Stäben legen einen feinen Regen über das Beet. Gut für Salat, Saat und Beeren, die flach wurzeln, und sparsamer als ein großer Sprenger.',
+        [3, 1.2, 0.61],
         {
           gr: [
             ['ein Beet', 3, 1.2],
             ['langes Beet', 6, 1.2],
             ['Doppelbeet', 4, 2.4],
           ],
-          lim: { w: [1, 10], d: [0.8, 4], h: [0.3, 0.3] },
+          lim: { w: [1, 10], d: [0.8, 4], h: [0.61, 0.61] },
           vs: {
             gewerk: 'wasser',
             art: 'mikro',
@@ -177,6 +179,32 @@ export const PFLEGEDING = (() => {
           ],
           lim: { w: [2.6, 5.4], d: [3, 5.6], h: [1.46, 1.46] },
           vs: { art: 'erntenetz', anschl: [], w: () => ({}), bedarf: () => [] },
+        }
+      ),
+      T(
+        'pf-erntearm',
+        'Erntearm (Versuch)',
+        'Ein Versuch: Eine Kamera sucht reife Tomaten, ein Arm auf der Schiene dreht sie vorsichtig ab und legt sie in die Kiste, die mitfährt. In großen Gewächshäusern gibt es so etwas, für den Garten noch nicht zu kaufen.',
+        [2.6, 1.2, 1.95],
+        {
+          flora: true,
+          vs: {
+            art: 'erntearm',
+            anschl: () => [{ id: 'ac', netz: 'ac230', p: [1.24, 0.44, 0.03], ein: true, max: 120 }],
+            w: () => ({ W: 80 }),
+            bedarf: () => [
+              { id: 'erntearm', name: 'Erntearm', netz: 'ac230', W: 80, wh: 160, wann: 'tag', monate: [7, 8, 9, 10] },
+            ],
+          },
+        }
+      ),
+      T(
+        'pf-huehner',
+        'Hühnerstall mit Sonnenklappe',
+        'Vier Hühner, die Schnecken und Küchenreste fressen und Eier legen. Die Klappe geht mit der Sonne auf und in der Dämmerung zu, Futter und Wasser reichen eine Woche. Der Stall steht auf Beinen, das Dach ist begrünt.',
+        [4.4, 2.4, 1.64],
+        {
+          vs: { art: 'huehner', anschl: [], w: () => ({}), bedarf: () => [] },
         }
       ),
     ];
@@ -245,6 +273,35 @@ export const PFLEGEDING = (() => {
       stueck(K, 'Obstkiste', 2);
       stueck(K, 'Rollsammler mit Stiel');
       stueck(K, 'Beerenkamm');
+      B.phasen = phasen(T0);
+      return Object.assign(fertig(B, q), { bare: false });
+    },
+    'pf-erntearm': (K, T0, o, B) => {
+      const q = ROBARM.bau(K);
+      K.phase(1);
+      stueck(K, 'Lärchenbretter und Folie für den Pflanztrog', 1, 'Satz');
+      stueck(K, 'Erde und Kompost für den Pflanztrog', 0.3, 'm³');
+      stueck(K, 'Tomatenpflanze mit Stab', 5);
+      K.phase(2);
+      stueck(K, 'Schiene aus Aluminium mit Zahnriemen', 2.5, 'm');
+      stueck(K, 'Stützen und Platten für die Schiene', 1, 'Satz');
+      K.phase(3);
+      stueck(K, 'Leichter Greifarm mit drei Gelenken und weicher Hand');
+      stueck(K, 'Kamera mit kleinem Rechner und Netzteil', 1, 'Satz');
+      B.phasen = phasen(T0);
+      return fertig(B, q);
+    },
+    'pf-huehner': (K, T0, o, B) => {
+      const q = ROBHUEHNER.bau(K);
+      K.phase(1);
+      stueck(K, 'Lärchenholz und Schrauben für den Hühnerstall', 1, 'Satz');
+      stueck(K, 'Folie, Substrat und Fetthenne für das Stalldach', 1, 'Satz');
+      K.phase(2);
+      stueck(K, 'Hühnerklappe mit Lichtfühler, Motor und Solarmodul', 1, 'Satz');
+      K.phase(3);
+      stueck(K, 'Futterautomat und Tränke für eine Woche', 1, 'Satz');
+      stueck(K, 'Geflügeldraht mit Pfosten und Tor', 13, 'm');
+      stueck(K, 'Huhn, legereif', 4);
       B.phasen = phasen(T0);
       return Object.assign(fertig(B, q), { bare: false });
     },

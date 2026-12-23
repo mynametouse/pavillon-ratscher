@@ -403,12 +403,19 @@ window.HAERTE = (() => {
     return L;
   }
   async function regal(fach, ort) {
-    const k = q(`#ggbib .gg-regale [data-fach="${fach}"]`);
+    const k = q(`#ggbib .gg-regale [data-fach="${fach}"]`),
+      // (a slow browser writes the shelf a few pictures later: nothing is read before it stands there)
+      steht = async f => {
+        for (let i = 0; i < 60 && !f(); i++) await bildDa();
+      };
     if (!k) return fund('Regal fehlt', fach);
     klick(k);
     await ruhe(1);
+    await steht(() => q('#ggbib').dataset.fach === fach);
+    await ruhe(1);
     if (ort && GG.bibliothek.fachId === 'dinge') {
       klick(`#ggbib .gg-ort [data-ort="${ort}"]`);
+      await steht(() => !!q(`#ggbib .gg-ort [data-ort="${ort}"].on`));
       await ruhe(1);
     }
     if (GG.bibliothek.gruppe) {
@@ -425,6 +432,7 @@ window.HAERTE = (() => {
     if (!g) return;
     const h = () => qa('#ggbib .gg-liste h5[data-gruppe]').find(e => e.dataset.gruppe === g);
     if (!h()) await regal(fach, ort);
+    for (let i = 0; i < 60 && !h(); i++) await bildDa();
     if (!h()) return fund('Gruppe fehlt', fach + ' / ' + g);
     if (h().classList.contains('zu')) {
       klick(h());
@@ -435,6 +443,7 @@ window.HAERTE = (() => {
     if (GG.bibliothek.fachId !== e.fach || (e.ort && !q(`#ggbib .gg-ort [data-ort="${e.ort}"].on`)))
       await regal(e.fach, e.ort);
     await gruppe(e.fach, e.ort, e.gruppe);
+    for (let i = 0; i < 60 && !karten(e.gruppe)[e.i]; i++) await bildDa();
     const c = karten(e.gruppe)[e.i];
     return c && e.auch ? q('.gg-auch', c) : c;
   }
@@ -531,8 +540,8 @@ window.HAERTE = (() => {
           await ruhe(1);
           pruefe(wo + ' ' + name(e) + ' = ' + w);
           // (what was not a number is written over two pictures later: gg/gg_rahmen.js)
-          for (let i = 0; i < 12 && !(parseFloat((finde(q('#ggeig'), k) || {}).value) >= lo - 1e-6); i++)
-            await bildDa();
+          const gilt = v => v >= lo - 1e-6 && v <= hi + 1e-6;
+          for (let i = 0; i < 12 && !gilt(parseFloat((finde(q('#ggeig'), k) || {}).value)); i++) await bildDa();
           const g = finde(q('#ggeig'), k);
           // (the field shows a number inside its limits again; one with a word in it, „eigene Summe“, may be empty)
           if (g && Number.isFinite(lo) && Number.isFinite(hi) && !(g.value === '' && g.placeholder)) {
@@ -948,5 +957,7 @@ window.HAERTE = (() => {
     sichtbar,
   });
   Object.defineProperty(H, 'ruhig', { get: () => RUHIG });
+  // what stands open and is a window
+  H.rest = () => [...offen()].filter(k => !(RUHIG && RUHIG.has(k)) && !NEBENHER.test(k));
   return H;
 })();

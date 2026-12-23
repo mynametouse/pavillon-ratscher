@@ -1192,7 +1192,7 @@ export const GB3D = (() => {
   KERN.tick(() => {
     let any = false;
     for (const L of LIVE.values())
-      if (istPfl(L.it) || L.B.o.qLaden) {
+      if (PFL.has(L.it.typ) || LINIE(L.it) || L.B.o.qLaden) {
         // natur-budget: (a house with flower boxes too)
         any = true;
         break;
@@ -1244,14 +1244,15 @@ export const GB3D = (() => {
     PFL.add(id); // natur-hirnholz: planters, pots of herbs
   // v25-stimmig: lavender along a path and what grows in a dry wall have their year too (a hedge of lavender stood in full bloom in January); the other hedges
   // change with their material (gb_linie_bild.js) and are not built anew
-  const istPfl = it =>
-    PFL.has(it.typ) || it.typ === 'mauer-frei' || (it.typ === 'hecke-frei' && !!it.o && it.o.hecke === 'lavendel');
+  // (every other week, and not once more when the pictures of the beds' plants have come: they need none of them)
+  const LINIE = it => it.typ === 'mauer-frei' || (it.typ === 'hecke-frei' && !!it.o && it.o.hecke === 'lavendel');
   const keyOf = it =>
     it.typ +
     (it.o && it.o.qLaden ? '|w' + GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-') : '') + // natur-budget: a house with flower boxes
     '|' +
     JSON.stringify(GBKAT.opts(it.typ, it.o)) +
-    (istPfl(it) ? '|w' + GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-') : '') +
+    (PFL.has(it.typ) ? '|w' + GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-') : '') +
+    (LINIE(it) ? '|h' + (GBKARTEN.woche() >> 1) : '') +
     (PFL.has(it.typ) && window.GGERNTE ? GGERNTE.schluessel(it.id) : '') + // natur-ernte: what was harvested here
     (GBWEG.leicht === it.id ? '|leicht' : ''); // natur-wege
   const rotOf = it => {
@@ -1515,15 +1516,75 @@ export const GB3D = (() => {
       L.doors.push(key);
     }
   }
+  // v25-fluss: a whole garden's things built ahead, a few at a time with a breath between them (gg/gg_fertig.js, gg/gg_ideen.js) – laid out in one go they
+  // held the page up for two seconds. add() takes from here what fits to the letter (same type, same options); what is left over is given back.
+  const VOR = new Map(), // key → [{ B, G }, …] (three alike: three builds)
+    VORB = new Map(); // … and once more for the plan's drawing (gb_modus.js built), which keeps builds of its own
+  async function vorbau(items, pause) {
+    let t0 = performance.now();
+    const luft = async () => {
+      if (performance.now() - t0 < 12) return;
+      await pause();
+      t0 = performance.now();
+    };
+    // (the plants' pictures first: without them every bed would be built twice, now and when they come – two seconds at most)
+    if (!GBKARTEN.bereit && items.some(q => PFL.has(q.typ)))
+      await Promise.race([GBKARTEN.lade(), new Promise(r => setTimeout(r, 2000))]);
+    t0 = performance.now();
+    for (const q of items) {
+      if (!GBKAT.typ(q.typ)) continue;
+      const it = { typ: q.typ, o: q.o }, // (no id: nothing of it has been harvested yet)
+        key = keyOf(it);
+      const reihe = VOR.get(key) || [];
+      try {
+        const B = GBBAU.build(it.typ, it.o);
+        if (!B) continue;
+        await luft();
+        if (window.GPKUECHE && PFL.has(it.typ)) GPKUECHE.beet(B, 0, GBKARTEN.doy(), null); // (as in add)
+        const v = { B, G: !B.foot.drape && (reihe.length || GEO.has(key)) ? null : merged(B) }; // (the geometry of two alike is one, unless it lies on the ground)
+        reihe.push(v);
+        VOR.set(key, reihe);
+        await luft();
+        const k = it.typ + '|' + JSON.stringify(it.o);
+        VORB.set(k, (VORB.get(k) || []).concat(GBBAU.build(it.typ, it.o)));
+        await luft();
+        // (what it is made of: the pictures of bark, bloom, stone are painted the first time something needs them)
+        for (const e of v.G ? v.G.list : []) {
+          mat(e.m, B.o);
+          await luft();
+        }
+      } catch (e) {} // (add() says what is wrong with it)
+    }
+  }
+  function vorbauWeg() {
+    for (const v of [...VOR.values()].flat()) if (v.G) for (const e of v.G.list) e.g.dispose();
+    VOR.clear();
+    VORB.clear();
+  }
+  function vorB(k) {
+    const L = VORB.get(k);
+    return L && L.shift();
+  }
+  function ausVor(it) {
+    const key = VOR.size ? keyOf(it) : '',
+      v = (VOR.get(key) || []).shift();
+    if (!v) return null;
+    if (v.G && !v.B.foot.drape && !GEO.has(key)) {
+      v.G.used = 0;
+      GEO.set(key, v.G); // (geos() counts it)
+    } else if (v.G && !v.B.foot.drape) for (const e of v.G.list) e.g.dispose();
+    return v;
+  }
   function add(it) {
-    const B = GBBAU.build(it.typ, it.o);
+    const vor = ausVor(it),
+      B = vor ? vor.B : GBBAU.build(it.typ, it.o);
     if (!B) return null;
     // natur-wege: while one of its points is dragged a free form is drawn without what is small on it (plants, loose stones) – it follows the hand
     if (GBWEG.leicht === it.id) B.parts = B.parts.filter(p => p.t !== 'gruen' && p.m !== 'weg_lose');
-    if (window.GPKUECHE && PFL.has(it.typ)) GPKUECHE.beet(B, it.id, GBKARTEN.doy(), window.GGERNTE); // natur-ernte: vegetables and herbs as real plants
+    if (window.GPKUECHE && PFL.has(it.typ) && !vor) GPKUECHE.beet(B, it.id, GBKARTEN.doy(), window.GGERNTE); // natur-ernte: vegetables and herbs as real plants
     const key = keyOf(it),
       own = !!B.foot.drape,
-      G = own ? merged(B) : geos(B, key),
+      G = own ? (vor && vor.G) || merged(B) : geos(B, key),
       group = new THREE.Group();
     group.name = 'gbau:' + it.id;
     for (const e of G.list) {
@@ -1632,9 +1693,47 @@ export const GB3D = (() => {
     rebuildGrids();
   }
   // items: [{ id, typ, x, y, az, o }] – what shall stand; everything else of ours goes
+  // v25-fluss: a whole garden rises a few things a picture, from the house outwards (gg/gg_ideen.js zeigeLangsam). After langsam() a sync writes down what is new
+  // instead of putting it up; steige() puts it up. Whatever else syncs meanwhile – a change, another draft – writes the list anew.
+  let NACH = null, // { mitte: [x, y], reihe: [items] }
+    gestiegen = false; // put up, but not settled with the rest yet
+  const steigt = () => !!NACH;
+  function langsam(mitte) {
+    NACH = { mitte, reihe: [] };
+  }
+  async function steige(sagt) {
+    const N = NACH,
+      bild = () =>
+        new Promise(r => {
+          requestAnimationFrame(() => r());
+          setTimeout(r, 80);
+        });
+    if (!N) return;
+    const alle = N.reihe.length;
+    let sch = 0;
+    while (NACH === N && N.reihe.length) {
+      const t0 = performance.now();
+      const einige = () => {
+        do add(N.reihe.shift());
+        while (N.reihe.length && performance.now() - t0 < 8);
+      };
+      if (window.GRASS && GRASS.bareBuendel) GRASS.bareBuendel(einige);
+      else einige();
+      markDirty(t0 - sch > 150); // (their shadows a few times a second)
+      if (t0 - sch > 150) sch = t0;
+      if (sagt) sagt(Math.max(0, alle - N.reihe.length), alle);
+      await bild();
+    }
+    if (NACH === N) NACH = null;
+    gestiegen = true;
+    vorbauWeg();
+    if (window.GBAU) window.GB3D.sync(window.GBAU.state.items); // (through the wrappers: gb_oeffnung.js sets the doors)
+  }
   function sync(items) {
     const want = new Map(items.map(it => [it.id, it]));
-    let changed = false;
+    let changed = gestiegen;
+    if (NACH) NACH.reihe.length = 0;
+    gestiegen = false;
     for (const id of [...LIVE.keys()]) {
       const it = want.get(id),
         L = LIVE.get(id);
@@ -1646,7 +1745,8 @@ export const GB3D = (() => {
     for (const it of items) {
       const L = LIVE.get(it.id);
       if (!L) {
-        if (add(it)) changed = true;
+        if (NACH) NACH.reihe.push(it);
+        else if (add(it)) changed = true;
       } else if (L.it.x !== it.x || L.it.y !== it.y || L.it.az !== it.az) {
         L.it.x = it.x;
         L.it.y = it.y;
@@ -1656,6 +1756,10 @@ export const GB3D = (() => {
         bare(L, true);
         changed = true;
       }
+    }
+    if (NACH) {
+      const w = it => Math.hypot(it.x - NACH.mitte[0], it.y - NACH.mitte[1]);
+      NACH.reihe.sort((a, b) => w(a) - w(b));
     }
     if (changed) {
       heben(); // natur-flaechen
@@ -1789,6 +1893,12 @@ export const GB3D = (() => {
     keyOf, // garten-griff: the store's key of an item
     vorbereiten, // garten-stile (V20p): the aged twins compiled in the background
     jahrSicht, // garten-listen
+    vorbau, // v25-fluss
+    vorbauWeg,
+    vorB,
+    langsam,
+    steige,
+    steigt,
   };
 })();
 window.GB3D = GB3D;

@@ -377,9 +377,8 @@ export const GG = (() => {
     if (P.mode !== 'top') return;
     const W = stage.clientWidth,
       H = Math.max(1, stage.clientHeight),
-      wOf = el => (el && !el.hidden && el.offsetWidth ? el.offsetWidth + 24 : 0),
-      L = wOf(G.el.bib),
-      R = wOf(G.el.eig),
+      // v25-menue: beside the library, the properties and the windows at both sides
+      [L, R] = safe(() => window.GGFENSTER.neben(), [0, 0]),
       top = 72 + ((window.GGLUFT && window.GGLUFT.hoehe) || 0), // (luftbild: its bar lies under the frame's)
       bot = 78,
       bx = [-14, 18],
@@ -1095,8 +1094,9 @@ export const GG = (() => {
         (window.GGTEILEN ? safe(() => window.GGTEILEN.html(leer), '') : '') + // v25-praxis: the draft as a link
         // garten-richtig (V20v): drafts as files (gg/gg_datei.js)
         (window.GGDATEI
-          ? `<h4>Als Datei</h4><div class="gg-akt"><button type="button" class="gg-btn" data-akt="dateieiner"${leer ? ' disabled' : ''} title="Diesen Entwurf als Datei herunterladen">Diesen Entwurf sichern</button><button type="button" class="gg-btn" data-akt="dateialle" title="Alle belegten Entwürfe in einer Datei herunterladen">Alle sichern</button><button type="button" class="gg-btn" data-akt="dateiladen"${voll ? ' disabled' : ''} title="Eine gesicherte Datei in einen freien Entwurf laden">Aus Datei laden …</button></div><p class="gg-fein">Die Datei enthält Bauten, geplante Pflanzen und was der Entwurf am Bestand ändert – zum Aufheben oder für ein anderes Gerät. Geladen wird in einen freien Entwurf, nichts wird ersetzt.</p>`
-          : '');
+          ? `<h4>Als Datei</h4><div class="gg-akt"><button type="button" class="gg-btn" data-akt="dateieiner"${leer ? ' disabled' : ''} title="Diesen Entwurf als Datei herunterladen">Diesen Entwurf sichern</button><button type="button" class="gg-btn" data-akt="dateialle" title="Alle belegten Entwürfe in einer Datei herunterladen">Alle sichern</button><button type="button" class="gg-btn" data-akt="dateiladen"${voll ? ' disabled' : ''} title="Eine gesicherte Datei in einen freien Entwurf laden">Aus Datei laden …</button></div><p class="gg-fein">${safe(() => window.GGDATEI.gesichert(), '')} Die Datei enthält Bauten, geplante Pflanzen und was der Entwurf am Bestand ändert – zum Aufheben oder für ein anderes Gerät. Geladen wird in einen freien Entwurf, nichts wird ersetzt.</p>`
+          : '') +
+        (window.GGSTAENDE ? safe(() => window.GGSTAENDE.html(), '') : ''); // v25-haerte
     }
     el.dataset.k = G.pop;
     fill(
@@ -1178,6 +1178,8 @@ export const GG = (() => {
       pop(G.pop);
       window.GGNEU.zeige();
     } else if (b.dataset.akt.startsWith('jahre:')) safe(() => window.GGJAHRE.klick(b.dataset.akt.slice(6)));
+    else if (b.dataset.akt.startsWith('stand:'))
+      safe(() => window.GGSTAENDE.hole(+b.dataset.akt.slice(6))); // v25-haerte
     else if (a === 'massplan') fenster(GBAU.massplan());
     else if (a === 'gartenplan')
       window.GGGARTENPLAN && window.GGGARTENPLAN.drucke(); // garten-listen
@@ -1198,6 +1200,7 @@ export const GG = (() => {
         });
       if (k) toast(`Entwurf ${k} ist eine Kopie von ${von} – hier weiter verändern.`, 3200);
     } else if (a === 'entwweg') {
+      safe(() => window.GGSTAENDE && window.GGSTAENDE.merke()); // v25-haerte
       if (
         gruppe('Entwurf leeren', () => {
           GBAU.clear();
@@ -1576,6 +1579,7 @@ export const GG = (() => {
     }
   }, 'gg/gg_rahmen');
   const api = {
+    kommt: () => G.on || enabled(), // v25-fluss: the mode opens (or is open) under this frame
     get on() {
       return G.on;
     },
@@ -1655,7 +1659,8 @@ export const GG = (() => {
     get bewegtSeit() {
       return performance.now() - MOTION.lastMove;
     },
-    verlauf: { schritt, zurueck, vor, gruppe },
+    // (oben: is this step the one „Rückgängig“ takes back next – v25-haerte)
+    verlauf: { schritt, zurueck, vor, gruppe, oben: s => G.hist[G.hist.length - 1] === s },
     entwurf: { neu: entwurfNeu, zeige: entwurf },
     start,
     stop,

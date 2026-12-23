@@ -3,6 +3,7 @@
 #   stehen     (default) every machine alone on the lawn: on the shelf, inside its box, few triangles, few meshes, a picture from near (t_…) and one from very near (n_…)
 #   werkstatt  a whole workshop side by side: draw calls and triangles with it and without it, pictures from far, at eye level, in the evening (w_…)
 #   halle      a workshop under its own roof: chips lie on the floor there, every machine stands on the floor; pictures into it and in it (h_…)
+#   fenster    the shelf, the properties of a machine (its data, its lacquer), the duct on the hand, watching it being set up (u_…)
 #   nur=a+b    only these machines;   saege   the band sawmill in its lengths and stands (s_…)
 # Pictures in out/v25_maschinen/.
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9212 --serve v25_maschinen[:werkstatt]
@@ -63,10 +64,10 @@ HALLE = [
     ('ws-kragarm', 2.75, -1.95, 0, {'l': 3}),
     ('ws-kappsaege', -1.2, -1.95, 0, {'links': 1, 'rechts': 1}),
     ('ws-absaugung', -3.7, -1.85, 0, {}),
-    ('ws-tischkreissaege', -2.2, 0.55, 0, {}),
-    ('ws-trommelschleifer', 0.75, 0.35, 0, {}),
+    ('ws-tischkreissaege', -1.9, 0.55, 0, {}),
+    ('ws-trommelschleifer', 0.8, 0.45, 0, {}),
     ('ws-leimtisch', 3.2, 0.7, 90, {'l': 1.6, 'zwingen': 6}),
-    ('ws-packtisch', -4.05, 0.6, 270, {'l': 1.6}),
+    ('ws-packtisch', -3.95, 0.7, 270, {'l': 1.6}),
     ('ws-rohr', -1.45, -0.55, 0, {'dn': '125', 'h': 2.1, 'f': {'p': [[-1.55, -0.55], [-1.55, 0.55], [1.55, 0.55]], 'b': 0.16}}),
 ]
 HAUS = [
@@ -75,6 +76,139 @@ HAUS = [
     ('ws-tischkreissaege', -1.1, 0.6, 0, {'breit': 0}),
     ('ws-hobelbank', 1.7, 0.7, 90, {'l': 1.5}),
 ]
+
+
+def fenster():
+    with lib.browser() as b:
+        errs = []
+        pg = lib.page(b, 1280, 631, errs, tier=os.environ.get('TIER', 'mittel'))
+        pg.set_default_timeout(120000)
+        lib.boot(pg, port, '?gg&lage=echt&modus=garten&bauphase=0')
+        E = pg.evaluate
+        J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
+
+        def settle(n=4, dt=0.05):
+            for _ in range(n):
+                E(f"GAME.step({dt})")
+            for _ in range(2):
+                E("new Promise(r => requestAnimationFrame(() => r()))")
+
+        def bild(name):
+            settle(3)
+            time.sleep(0.4)
+            settle(1)
+            lib.page_shot(pg, OUT, name)
+
+        def teil(name, fn):
+            """one part of the way through the windows: if it breaks off, the next ones are still looked at"""
+            try:
+                fn()
+            except Exception as ex:
+                import traceback
+
+                traceback.print_exc()
+                ck(name + ': the test ran to its end', False, repr(ex)[:300])
+                try:
+                    lib.page_shot(pg, OUT, 'x_' + name)
+                except Exception:
+                    pass
+
+        S = {}
+
+        def regal():
+            E("localStorage.removeItem('pav-gbau-v1')")
+            E("KERN.scenario('gartenbau').run()")
+            settle(10)
+            E(HELF)
+            E("MA.zeit(14.6); CLOCK.setRate && CLOCK.setRate('stop')")
+            lib.settle_light(pg)
+            settle(4)
+            # ---- the shelf: search in everyday words, all of the workshop side by side
+            E("GG.bibliothek.zeige('technik')")
+            settle(4)
+            bild('u_regal')
+            E("GG.bibliothek.suche('absauganlage')")
+            settle(3)
+            q = J("[...document.querySelectorAll('#ggbib .gg-card')].slice(0, 6).map(e => e.textContent)")
+            ck('the search knows „Absauganlage“', any('Absaugung' in t for t in q), json.dumps(q, ensure_ascii=False))
+            E("GG.bibliothek.suche('')")
+            # ---- chosen: its data, its choices, no measures to type
+            C = J("MA.frei()")
+            i = E(f"MA.setz('ws-tischkreissaege', {C[0]}, {C[1]}, 176, {{}})")
+            S.update(C=C, i=i)
+            E("GG.ansicht('vogel')")
+            settle(10)
+            E(f"GG.waehle('bau', {i})")
+            E(f"MA.blick({C[0]}, {C[1]}, (KERN.ground({C[0]}, {C[1]}) || 0) + 0.6, 200, 26, 4.4, 44)")
+            settle(6)
+            t = E("(document.getElementById('ggeig') || {}).textContent || ''")
+            ck('its window says what it draws, needs, weighs and costs, and offers its choices', all(k in t for k in ('2,1 kW', '620 m³/h', '145 kg', 'Bauart', 'Verbreiterung', 'Resedagrün')) and 'Maße' not in t, t[:700])
+            bild('u_eigenschaften')
+            n = E("(() => { const b = [...document.querySelectorAll('#ggeig button')].find(e => e.textContent.trim() === 'Resedagrün'); if (!b) return 'kein Knopf'; b.click(); return ''; })()")
+            settle(6)
+            o = J(f"GBAU.state.items.find(q => q.id === {i}).o")
+            ck('one click and it wears another lacquer', n == '' and o.get('lack') == 'gruen', json.dumps([n, o]))
+            bild('u_gruen')
+
+        def rohr():
+            # ---- the duct is drawn: its card takes the pencil
+            C = S['C']
+            E("GBAU.arm('ws-rohr')")
+            settle(2)
+            ck('the card of the duct begins to draw', E("window.GGZEICHNEN && GGZEICHNEN.S.typ") == 'ws-rohr', E("window.GGZEICHNEN && GGZEICHNEN.S.typ"))
+            E("GGZEICHNEN.legWeg && GGZEICHNEN.legWeg()")
+            r = E(f"GGZEICHNEN.neu('ws-rohr', [[{C[0] - 3}, {C[1] - 1.6}], [{C[0] + 0.4}, {C[1] - 1.6}], [{C[0] + 0.4}, {C[1] + 1.4}]], {{}}, {{ b: 0.16 }})")
+            settle(6)
+            v = J(f"(() => {{ const it = GBAU.state.items.find(q => q.id === {r}), L = GB3D.LIVE.get({r}); return {{ p: L.B.o.f.p, teile: L.B.parts.map(p => p.bt), lang: L.B.facts.lang }}; }})()")
+            ck('drawn from point to point: corners stay corners, two gates', len(v['p']) == 3 and all(q[2] == 1 for q in v['p']) and 'Schieber' in v['teile'] and abs(v['lang'] - 6.4) < 0.3, json.dumps(v))
+            bild('u_rohr')
+
+        def zu_fuss():
+            # ---- on foot before it: the button offers to switch it on, the blade turns and runs on
+            i = S['i']
+            E("GG.ansicht('fuss')")
+            settle(12)
+            E("MODLAUF.sammle()")
+            fehlt = J("Object.entries(MODLAUF.ART).flatMap(([id, A]) => { const T = GBKAT.typ(id), N = new Set(GBBAU.build(id, {}).parts.filter(p => p.m.startsWith('vsb:')).map(p => p.m.split(':')[1])); return [...(T && T.masch ? [] : [id]), ...Object.keys(A.los).filter(l => !N.has(l)).map(l => id + ' ' + l), ...[...N].filter(l => !A.los[l] && l !== 'schlitten').map(l => id + ' still ' + l)]; })")
+            ck('every piece that can move has its movement, every movement its piece', not fehlt, json.dumps(fehlt))
+            E(f"(() => {{ const Z = MODLAUF.S.da.get({i}), [x, y] = GB3D.toSite(Z.L.r, Z.op[0], Z.op[1] + 0.35), z = KERN.ground(x, y) || 0; GAME.P.x = x; GAME.P.y = y; GAME.view(x, y, z + 1.65, (Math.atan2(Z.L.it.x - x, Z.L.it.y - y) * 180 / Math.PI + 360) % 360, -32, 62); }})()")
+            settle(6)
+            a = J("KERN.acts().filter(a => String(a.id).startsWith('maschine:')).map(a => a.label())")
+            ck('before the saw the button says „Einschalten · Tischkreissäge“', 'Einschalten · Tischkreissäge' in a, json.dumps(a, ensure_ascii=False))
+            q0 = J(f"GB3D.LIVE.get({i}).group.children.filter(m => m.userData.vsb).map(m => m.quaternion.toArray())")
+            E(f"MODLAUF.schalte({i}, true)")
+            for _ in range(30):
+                E("GAME.step(0.05)")
+            q1 = J(f"GB3D.LIVE.get({i}).group.children.filter(m => m.userData.vsb).map(m => m.quaternion.toArray())")
+            um = J(f"(() => {{ const m = GB3D.LIVE.get({i}).group.children.find(m => m.userData.vsb), b = new THREE.Box3().setFromObject(m), g = GB3D.LIVE.get({i}).group, c = g.worldToLocal(b.getCenter(new THREE.Vector3())), c0 = m.geometry.boundingBox.getCenter(new THREE.Vector3()); return c.distanceTo(c0); }})()")
+            ck('switched on the blade turns, round its own middle', len(q0) >= 1 and q0 != q1 and um < 0.02, json.dumps([q0, q1, um]))
+            bild('u_zu_fuss')
+            E(f"MODLAUF.schalte({i}, false)")
+            for _ in range(100):
+                E("GAME.step(0.05)")
+            ck('switched off it runs out and rests', J("MODLAUF.S.an") == 0, E("MODLAUF.S.an"))
+
+        def zuschauen():
+            i = S['i']
+            E("GG.ansicht('vogel')")
+            settle(12)
+            # ---- watched while it is set up
+            an = E(f"GGSCHAU.starte({i}, {{ art: 'zuschauen', schritt: 2 }}) !== false && GGSCHAU.an")
+            lib.until(pg, "GGSCHAU.an && GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da())", 90)
+            settle(4)
+            s = J("({ n: GGSCHAU.B.N, teile: GGSCHAU.B.W.teile.map(t => t.name), titel: GGSCHAU.B.W.schritte.map(q => q.titel) })")
+            ck('it can be watched: at least five steps with its own pieces', bool(an) and s['n'] >= 5 and 'Sägeblatt' in s['teile'], json.dumps(s, ensure_ascii=False))
+            for k, name in ((2, 'u_schau_tisch'), (3, 'u_schau_blatt')):
+                E(f"(() => {{ const B = GGSCHAU.B; B.zu({k}); B.spiel(true); B.springe && B.springe(); }})()")
+                for _ in range(45):
+                    E("GAME.step(0.1)")
+                bild(name)
+            E("GGSCHAU.ende()")
+            settle(4)
+
+        for name, fn in (('regal', regal), ('rohr', rohr), ('zu_fuss', zu_fuss), ('zuschauen', zuschauen)):
+            teil(name, fn)
+        ck.errors(errs, ignore=('Texture marked for update', 'Failed to load resource'))
 
 
 def main():
@@ -140,8 +274,15 @@ def main():
                 A = 200
                 a = math.radians(A)
                 neu = E("!!GBKAT.typ('werkschuppen')")
-                h = E(f"MA.setz('werkschuppen', {X}, {Y}, {A}, {{ w: 9, d: 5, h: 2.6, zu: 'drei', licht: 'halb', boden: 'beton' }})" if neu else f"MA.setz('pulthaus', {X}, {Y}, {A}, {{ w: 6, d: 5, h: 2.6, innen: 'leer', fenster: 'zwei' }})")
+                h = E(f"MA.setz('werkschuppen', {X}, {Y}, {A}, {{ w: 9, d: 5, h: 2.6, zu: 'drei', licht: 'halb', boden: 'platten' }})" if neu else f"MA.setz('pulthaus', {X}, {Y}, {A}, {{ w: 6, d: 5, h: 2.6, innen: 'leer', fenster: 'zwei' }})")
                 steps(6)
+                # (the two planting holes and the young trees of today move aside, as the adviser offers it)
+                for _ in range(3):
+                    weg = J(f"GBPLATZ.raeumen({h})")
+                    steps(4)
+                    if not weg:
+                        break
+                    print('CLEARED', weg['text'], flush=True)
                 ids = []
                 for typ, dx, dy, fr, o in (HALLE if neu else HAUS):
                     x = X + dx * math.cos(a) + dy * math.sin(a)
@@ -150,14 +291,23 @@ def main():
                 drau = E(f"MA.setz('ws-hobel', {X + 7.5 * math.cos(a)}, {Y - 7.5 * math.sin(a)}, {A}, {{}})")
                 steps(12)
                 r = J(f"[...{json.dumps(ids)}, {drau}].map(i => {{ const L = GB3D.LIVE.get(i), it = GBAU.state.items.find(q => q.id === i); return [it.typ, !!(it.o && it.o.spaene), +(L.group.position.y - (KERN.ground(it.x, it.y) || 0)).toFixed(3)]; }})")
+                # the top of the hall's own floor over the lawn
+                boden = J(f"(() => {{ const L = GB3D.LIVE.get({h}), z = L.B.zf; return Number.isFinite(z) ? L.group.position.y + z - ({GZ}) : null; }})()")
                 print('HALL', 'werkschuppen' if neu else 'pulthaus', json.dumps(r), flush=True)
                 ck('under the roof every machine lets its chips lie, on the lawn none', all(q[1] for q in r[:-1] if q[0] != 'ws-rohr') and not r[-1][1], json.dumps(r))
-                ck('every machine stands on the floor, the one outside on the lawn', all(q[2] > 0.02 for q in r[:-1]) and abs(r[-1][2]) < 0.02, json.dumps(r))
-                bild('h_vorn', X + 3.4 * math.sin(a), Y + 3.4 * math.cos(a), GZ + 1.1, A - 12, 13, 6.5, 62)
-                bild('h_innen', X - 0.4 * math.sin(a), Y - 0.4 * math.cos(a), GZ + 1.1, A - 38, 11, 3.6 if neu else 2.6, 74)
-                bild('h_oben', X, Y, GZ + 0.8, A + 14, 34, 11, 52)
-                E(f"GB3D.LIVE.get({h}).group.visible = false")
-                bild('h_ohne_dach', X, Y, GZ + 0.8, A + 14, 42, 9.5, 52)
+                ck('every machine stands on the floor, the one outside on the lawn', all((abs(q[2] - boden) < 0.004 if boden is not None else q[2] > 0.02) for q in r[:-1]) and abs(r[-1][2]) < 0.02, json.dumps([boden, r]))
+                # (the afternoon sun comes in under the eave)
+                E("MA.zeit(16.4)")
+                lib.settle_light(pg)
+                steps(3)
+                bild('h_vorn', X, Y, GZ + 1.15, A - 10, 9, 7.4, 58)
+                bild('h_innen', X - 0.6 * math.cos(a), Y + 0.6 * math.sin(a), GZ + 1.05, A - 44, 12, 3.4 if neu else 2.5, 76)
+                bild('h_innen2', X + 1.2 * math.cos(a), Y - 1.2 * math.sin(a), GZ + 1.0, A + 46, 12, 3.2 if neu else 2.4, 76)
+                bild('h_aussen', X, Y, GZ + 0.7, A - 6, 22, 13, 44)
+                bild('h_saege', X - 1.9 * math.cos(a) + 0.55 * math.sin(a), Y + 1.9 * math.sin(a) + 0.55 * math.cos(a), GZ + 0.8, A - 22, 20, 2.6, 50)
+                # the sheets off, as while one furnishes it (gg/gg_werkstatt.js)
+                E(f"GB3D.LIVE.get({h}).group.traverse(m => {{ if (m.isMesh && (m.userData.dachhaut || {json.dumps(not neu)})) m.layers.mask = 0; }})")
+                bild('h_ohne_dach', X, Y, GZ + 0.8, A + 12, 46, 9.5, 52)
             elif ARG != 'werkstatt':
                 nur = ARG[4:].split('+') if ARG.startswith('nur=') else None
                 v0 = J('MA.zahl()')
@@ -222,5 +372,5 @@ def main():
         ck.errors(errs, ignore=('Texture marked for update', 'Failed to load resource'))
 
 
-main()
+(fenster if ARG == 'fenster' else main)()
 sys.exit(ck.done())
