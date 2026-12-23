@@ -79,6 +79,7 @@ Ist ein Entwurf zu groß für einen Link (über 8.000 Zeichen), sagt es das Fens
 - Beton erst ab 5 °C und nicht vor Nachtfrost, Farbe, Öl und Kleber ab 8 °C, Dach nur trocken und bei Böen unter 45 km/h.
 - Feiertage für Thüringen; an ihnen gilt dieselbe Ruhe wie am Sonntag. Am 24. und 31. Dezember zählen Läden bis 14 Uhr als offen.
 - „Fertig am“ rechnet ohne Regen, sonst wäre die Zahl geraten. Das steht im Satz: „wenn es trocken bleibt“.
+- Wird im ersten Schritt alles zugeschnitten (Hochbeet, Bank, Insektenhotel …), liegt an diesem Tag auch das ganze Holz bereit.
 - Was ein früherer Schritt schon brauchte, steht unter „Vom letzten Mal noch da?“ und nicht noch einmal auf der Einkaufsliste.
 - Eigenes Holz ist vorausgewählt. Dann stehen auch Latten und Pflöcke beim eigenen Holz.
 - Ein Link enthält denselben Text wie die Entwurfsdatei. So lassen sich alte Links lesen, solange sich alte Dateien lesen lassen.
@@ -106,7 +107,7 @@ Ist ein Entwurf zu groß für einen Link (über 8.000 Zeichen), sagt es das Fens
 
 ## Tests
 
-- `test/unit/v25_woche.test.mjs` (25, darunter 24 zufällige Wetterlagen: kein Schritt steht je in einer Stunde, die ihn verbietet),
+- `test/unit/v25_woche.test.mjs` (26, darunter 24 zufällige Wetterlagen: kein Schritt steht je in einer Stunde, die ihn verbietet),
   `v25_praxis.test.mjs` (8), `v25_teilen.test.mjs` (7: alle zehn fertigen Gärten und jede Bauart hin und zurück, abgeschnittene und böse Links).
 - `test/v25_praxis.py`: das Fenster mit der Maus bei 1280 × 631, Druckseite als PDF (eine Seite), Nachricht, Tagebuch.
 - `test/v25_teilen.py`: zwei Browser, die nichts voneinander wissen; der zweite bekommt genau den Garten des ersten.

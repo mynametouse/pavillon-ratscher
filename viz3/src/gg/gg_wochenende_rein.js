@@ -783,7 +783,7 @@ export const GGWOREIN = (() => {
     ];
   }
   // ---------------------------------------------------------------- what to bring ----------------------------------------------------------------
-  // vor: [{ E: GBHEFT.einkauf(…), nrn: the steps of these days, erster: the number of the first step still open, anfang: the work begins now }], eigen: the timber comes from one's own saw. The same thing
+  // vor: [{ E: GBHEFT.einkauf(…), W: its plan, nrn: the steps of these days, erster: the number of the first step still open, anfang: the work begins now }], eigen: the timber comes from one's own saw. The same thing
   // for two buildings is one line. What a step before these days needed too was bought then: nochDa, to look for and not to pay again
   // one line for the shop, with what belongs to it: a foundation is no thing one can buy, its cement and gravel are
   const kaufZeile = z => {
@@ -825,7 +825,11 @@ export const GGWOREIN = (() => {
         }
       };
     for (const v of vor) {
-      const S = new Set(v.nrn);
+      const S = new Set(v.nrn),
+        // where the first step cuts all pieces at once, all the wood lies ready for it, not only when its piece is set
+        s1 = v.W && v.W.schritte[0],
+        schnitt = s1 && /zuschneiden|sägen/i.test(s1.titel) ? [s1.nr] : [],
+        wann = (g, z) => (g.id === 'holz' ? [...schnitt, ...z.schritte] : z.schritte);
       for (const g of (v.E && v.E.gruppen) || [])
         for (const z of g.zeilen)
           // (what no step names, a solar panel, the pump itself, is bought before the work on it begins)
@@ -833,9 +837,9 @@ export const GGWOREIN = (() => {
             g.id !== 'da' &&
             (z.eur !== 0 || g.id === 'holz') &&
             !/^Reserve/.test(z.was) &&
-            (z.schritte.length ? z.schritte.some(n => S.has(n)) : v.anfang)
+            (wann(g, z).length ? wann(g, z).some(n => S.has(n)) : v.anfang)
           ) {
-            if (v.erster && z.schritte.some(n => n < v.erster)) nochDa.push(z.was);
+            if (v.erster && wann(g, z).some(n => n < v.erster)) nochDa.push(z.was);
             // (slats and pegs for a time come from the same saw)
             else dazu(g.id === 'holz' || /^(Latten?|Montagelatte|Pflöcke)\b/.test(z.was) ? holz : L, z, g.id);
           }
@@ -1241,6 +1245,7 @@ export const GGWOREIN = (() => {
         dran.map(q => ({
           E: q.E,
           nrn: q.P.nrn,
+          W: q.P.W,
           erster: (q.P.W.schritte[q.P.ab] || {}).nr + (q.P.mitten ? 1 : 0),
           anfang: !q.P.ab && !q.P.mitten,
         })),
