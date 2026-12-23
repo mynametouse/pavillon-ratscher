@@ -5,7 +5,7 @@
 //   MODSTOFF.mat('mw' | 'mw_klar')     the materials (gbau/gb_3d.js asks for them by these names)
 //   MODSTOFF.geo(q)                    the geometry of one piece MODFORM.sammler().fertig() hands out, in three's frame (x, up, −y)
 //   MODSTOFF.gruppe(S, { teile })      a group with one mesh per material; what moves (S.los) comes as a mesh or a group of its own, named by its id
-//   MODSTOFF.GLSL                      the surface as the shader reckons it (a test compares it with the preview's)
+//   MODSTOFF.GLSL                      the surface as the shader reckons it
 import * as THREE from 'three';
 import { ANISO, patchSV, plain } from '../core/assets.js';
 import { MODFORM } from './mod_form.js';
@@ -32,48 +32,62 @@ export const MODSTOFF = (() => {
     map.name = 'maschinen bilder';
     return (T = { d, map });
   }
-  // mwC the colour, mwR roughness, mwM metal, mwE what shines by itself; vMapUv in metres (in the sheet for a picture)
+  // mwC the colour, mwR roughness, mwM metal, mwE what shines by itself, mwN the normal; vMapUv in metres (in the sheet for a picture). All looks into the
+  // textures stand before the branches: Direct3D wants it so
   const GLSL = `
     float mwA = vColor.a * 16.0 + 0.004, mwD = fract( mwA ) , mwR = 0.5, mwM = 0.0, mwE = 0.0;
     int mwK = int( floor( mwA ) );
     vec3 mwC = vColor.rgb;
-    vec2 mwU = vMapUv;
-    vec4 mw1 = texture2D( uMW, mwU * 2.0 ), mw2 = texture2D( uMW, mwU.yx * 0.43 + 0.17 );
+    // an edge thinner than a pixel would dot along the outline: it takes the side that looks at the eye. (Along a soft edge the normal runs in a straight line
+    // from one side's to the other's, both of length 1: where that line has the length 1 are the two.)
+    vec3 mwN = normalize( vNormal ), mwNx = dFdx( vNormal ), mwNy = dFdy( vNormal );
+    float mwNq = max( dot( mwNx, mwNx ), dot( mwNy, mwNy ) ), mwF = smoothstep( 0.10, 0.70, mwNq );
+    if ( mwF > 0.0 ) {
+      vec3 d = normalize( dot( mwNx, mwNx ) > dot( mwNy, mwNy ) ? mwNx : mwNy ), p = vNormal - d * dot( vNormal, d );
+      p += d * sign( dot( d, vViewPosition ) ) * sqrt( max( 0.0, 1.0 - dot( p, p ) ) );
+      mwN = normalize( mix( mwN, p, mwF ) );
+    }
+    vec2 mwU = vMapUv, mwX = mwU * 2.0, mwY = mwU * 4.1;
+    if ( mwK == 2 ) { mwX = vec2( mwU.x * 1.1, mwU.y * 7.0 ); mwY = vec2( mwU.x * 0.7, mwU.y * 2.3 ); }
+    else if ( mwK == 5 ) mwX = vec2( mwU.x * 0.6, mwU.y * 11.0 );
+    else if ( mwK == 8 ) { mwX = vec2( mwU.x * 0.55, mwU.y * 5.3 ); mwY = vec2( mwU.x * 0.9, mwU.y * 13.0 ); }
+    else if ( mwK == 10 ) mwX = mwU * 9.0;
+    else if ( mwK == 12 ) { mwX = mwU * 8.0; mwY = vec2( mwU.x * 0.25, mwU.y * 3.0 ); }
+    float mwP = mwK == 11 ? 1.55 : 1.0;
+    vec4 mw1 = texture2D( uMW, mwU * 2.0 * mwP ), mw2 = texture2D( uMW, mwU.yx * 0.43 * mwP + 0.17 );
+    vec4 mw3 = texture2D( uMW, mwX ), mw4 = texture2D( uMW, mwY ), mwB = texture2D( map, mwU );
     if ( mwK == 0 ) {
       mwC *= 0.93 + 0.14 * mw2.g; mwC *= 1.0 - 0.22 * smoothstep( 0.58, 0.95, mw2.a );
       mwC = mix( mwC, mwC * 1.35 + 0.025, 0.30 * smoothstep( 0.55, 0.95, mw1.r ) );
       mwR = 0.44 + 0.22 * mw2.g + 0.06 * mw1.b;
     } else if ( mwK == 1 ) {
-      float w = smoothstep( 0.40, 0.66, 0.65 * mw1.g + 0.35 * mw2.g );
-      mwC = mix( mwC * 0.96, vec3( 0.33, 0.34, 0.35 ), 0.72 * w ); mwM = 0.65 * w; mwR = mix( 0.5, 0.36, w );
+      float w = smoothstep( 0.40, 0.66, 0.65 * mw1.g + 0.35 * mw2.g ) * ( 1.0 - mwF );
+      mwC = mix( mwC * 0.97, vec3( 0.38, 0.39, 0.40 ), 0.70 * w ); mwM = 0.40 * w; mwR = mix( 0.5, 0.38, w );
     } else if ( mwK == 2 ) {
-      float l = texture2D( uMW, vec2( mwU.x * 1.1, mwU.y * 7.0 ) ).r, m = texture2D( uMW, vec2( mwU.x * 0.7, mwU.y * 2.3 ) ).g;
-      mwC *= 0.80 + 0.16 * m + 0.16 * l; mwC = mix( mwC, mwC * vec3( 0.80, 0.70, 0.58 ), 0.55 * smoothstep( 0.62, 0.92, mw2.a ) );
-      mwR = 0.27 + 0.15 * m + 0.14 * l; mwM = 0.86;
+      mwC *= 0.88 + 0.10 * mw4.g + 0.15 * mw3.r; mwC = mix( mwC, mwC * vec3( 0.80, 0.70, 0.58 ), 0.50 * smoothstep( 0.62, 0.92, mw2.a ) );
+      mwR = 0.27 + 0.15 * mw4.g + 0.14 * mw3.r; mwM = 0.42;
     } else if ( mwK == 3 ) {
-      mwC *= 0.72 + 0.32 * mw1.b + 0.24 * mw2.g; mwR = 0.66 + 0.14 * mw2.g; mwM = 0.42;
+      mwC *= 0.76 + 0.30 * mw1.b + 0.22 * mw2.g; mwR = 0.66 + 0.14 * mw2.g; mwM = 0.28;
     } else if ( mwK == 4 ) {
-      mwC *= 0.80 + 0.30 * mw2.g + 0.08 * mw1.r; mwR = 0.42 + 0.22 * mw1.g; mwM = 0.68;
+      mwC *= 0.84 + 0.26 * mw2.g + 0.08 * mw1.r; mwR = 0.42 + 0.22 * mw1.g; mwM = 0.38;
     } else if ( mwK == 5 ) {
-      float l = texture2D( uMW, vec2( mwU.x * 0.6, mwU.y * 11.0 ) ).g;
-      mwC *= 0.84 + 0.24 * l; mwR = 0.34 + 0.16 * l; mwM = 0.82;
+      mwC *= 0.92 + 0.12 * mw3.g; mwR = 0.34 + 0.16 * mw3.g; mwM = 0.42;
     } else if ( mwK == 6 ) {
       mwC *= 0.86 + 0.28 * mw1.g; mwR = 0.84;
     } else if ( mwK == 7 ) {
       mwC *= 0.93 + 0.12 * mw2.g; mwR = 0.40 + 0.14 * mw1.g;
     } else if ( mwK == 8 ) {
-      float g = texture2D( uMW, vec2( mwU.x * 0.55, mwU.y * 5.3 ) ).g, h = texture2D( uMW, vec2( mwU.x * 0.9, mwU.y * 13.0 ) ).g;
-      mwC *= 0.62 + 0.40 * g + 0.36 * h; mwC *= mix( vec3( 1.0 ), vec3( 0.84, 0.72, 0.58 ), 0.5 * smoothstep( 0.55, 0.9, mw2.a ) ); mwR = 0.62 + 0.16 * g;
+      mwC *= 0.62 + 0.40 * mw3.g + 0.36 * mw4.g; mwC *= mix( vec3( 1.0 ), vec3( 0.84, 0.72, 0.58 ), 0.5 * smoothstep( 0.55, 0.9, mw2.a ) ); mwR = 0.62 + 0.16 * mw3.g;
     } else if ( mwK == 9 ) {
       mwC *= 0.76 + 0.34 * mw2.g + 0.12 * mw1.b; mwR = 0.96;
     } else if ( mwK == 10 ) {
-      vec4 s = texture2D( uMW, mwU * 9.0 );
-      mwC *= 0.46 + 0.52 * s.b + 0.30 * s.g + 0.22 * mw1.g; mwR = 1.0;
+      // a heap thins out grain by grain: here the fourth number says how near its edge is
+      if ( mwD > 0.03 && mwD > 0.14 + 0.44 * mw4.b + 0.42 * mw4.g ) discard;
+      mwC *= 0.46 + 0.52 * mw3.b + 0.30 * mw3.g + 0.22 * mw1.g; mwR = 1.0; mwD = 0.0;
     } else if ( mwK == 11 ) {
-      mwC *= texture2D( map, mwU ).rgb; mwR = 0.42; mw1 = texture2D( uMW, mwU * 3.1 ); mw2 = mw1;
+      mwC *= mwB.rgb; mwR = 0.42;
     } else if ( mwK == 12 ) {
-      vec4 s = texture2D( uMW, mwU * 8.0 ); float w = texture2D( uMW, vec2( mwU.x * 0.25, mwU.y * 3.0 ) ).g;
-      mwC *= 0.62 + 0.62 * s.b; mwC = mix( mwC, vec3( 0.52, 0.36, 0.19 ), 0.45 * smoothstep( 0.5, 0.85, w ) ); mwR = 0.95;
+      mwC *= 0.62 + 0.62 * mw3.b; mwC = mix( mwC, vec3( 0.52, 0.36, 0.19 ), 0.45 * smoothstep( 0.5, 0.85, mw4.g ) ); mwR = 0.95;
     } else if ( mwK == 13 ) {
       mwC *= 0.88 + 0.18 * mw2.g; mwR = 0.88;
     } else if ( mwK == 14 ) {
@@ -83,8 +97,8 @@ export const MODSTOFF = (() => {
       mwC *= 0.34 + 0.9 * smoothstep( 0.05, 0.85, r ); mwR = 0.6;
     }
     // sawdust: on what looks up, first in the hollows of the clouds, thicker the more it catches
-    vec3 mwN = inverseTransformDirection( normalize( vNormal ), viewMatrix );
-    float mwS = smoothstep( 0.60, 0.97, mwN.y ) * smoothstep( 1.02 - mwD, 1.32 - 0.8 * mwD, 0.23 + 0.36 * mw2.g + 0.34 * mw1.g + 0.27 * mw1.b );
+    float mwS = smoothstep( 0.60, 0.97, inverseTransformDirection( mwN, viewMatrix ).y );
+    mwS *= smoothstep( 1.02 - mwD, 1.32 - 0.8 * mwD, 0.23 + 0.36 * mw2.g + 0.34 * mw1.g + 0.27 * mw1.b );
     mwC = mix( mwC, vec3( 0.60, 0.43, 0.23 ) * ( 0.72 + 0.5 * mw1.b ), 0.80 * mwS );
     mwR = mix( mwR, 1.0, mwS ); mwM *= 1.0 - mwS;`;
   const M = {};
@@ -106,11 +120,20 @@ export const MODSTOFF = (() => {
       m = new THREE.MeshStandardMaterial({ color: 0xffffff, map, vertexColors: true, roughness: 0.5, metalness: 0 });
       m.onBeforeCompile = sh => {
         sh.uniforms.uMW = { value: d };
+        // thin plates one behind the other: looked up a little farther out in the sun's shadow map, else large sheets show its pattern
+        sh.vertexShader = sh.vertexShader.replace(
+          '#include <shadowmap_vertex>',
+          THREE.ShaderChunk.shadowmap_vertex.split('.shadowNormalBias').join('.shadowNormalBias * 2.4')
+        );
         sh.fragmentShader =
           'uniform sampler2D uMW;\n' +
           sh.fragmentShader
             .replace('#include <map_fragment>', '')
             .replace('#include <color_fragment>', GLSL + '\n    diffuseColor.rgb *= mwC;')
+            .replace(
+              '#include <normal_fragment_begin>',
+              '#include <normal_fragment_begin>\n    normal = mwN; nonPerturbedNormal = mwN;'
+            )
             .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mwR;')
             .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mwM;')
             .replace(
@@ -118,7 +141,7 @@ export const MODSTOFF = (() => {
               '#include <emissivemap_fragment>\n    totalEmissiveRadiance += mwC * mwE * 1.6;'
             );
       };
-      m.customProgramCacheKey = () => 'mw1';
+      m.customProgramCacheKey = () => 'mw3';
       patchSV(m);
     }
     m.name = k;

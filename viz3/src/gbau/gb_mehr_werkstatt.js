@@ -71,19 +71,26 @@ export const WSMASCH = (() => {
       aus: p(F.aus),
     });
   };
-  const mach = (id, name, rang, text, x) => {
-    const M = Object.assign({ id, name, rang, text }, x),
-      frei = M.frei;
-    if (!M.fest) M.frei = o => um(frei(o));
-    L.push(M);
-  };
   // a choice of the panel: its key, its name, the usual one, [value, word, more]
   const W = (k, name, def, opt, wenn) =>
     Object.assign(
       { k, name, def: String(def), opt: opt.map(([id, n, text]) => ({ id: String(id), name: n, text: text || '' })) },
       wenn ? { wenn } : {}
     );
-
+  // the lacquer: what a machine of old, one of today, one of a joiner's shop wears
+  const LACKE = [
+    ['blaugrau', 'Blaugrau'],
+    ['gruen', 'Resedagrün'],
+    ['grau', 'Lichtgrau'],
+    ['anthrazit', 'Anthrazit'],
+  ];
+  const mach = (id, name, rang, text, x) => {
+    const M = Object.assign({ id, name, rang, text }, x),
+      frei = M.frei;
+    if (M.lack) M.wahl = [...(M.wahl || []), W('lack', 'Lack', M.lack, LACKE, M.lackWenn)];
+    if (!M.fest) M.frei = o => um(frei(o));
+    L.push(M);
+  };
   // ---------------------------------------------------------------- the machines ----------------------------------------------------------------
   // the band sawmill: its rails come in pieces of 1, 1.5 and 2 m; the head needs 0.8 m to park, 0.4 m to run out
   const SCHIENEN = [2.5, 3.5, 4, 5, 5.5, 6.5, 7, 8],
@@ -184,6 +191,7 @@ export const WSMASCH = (() => {
     'zuschnitt',
     'Längt Bretter und Leisten ab: auf die Rollen legen, an den Anschlag schieben, kappen. Jedes Stück wird gleich lang.',
     {
+      lack: 'blaugrau',
       wahl: [
         W('links', 'Rollen links', 2, [
           [1, '1 m'],
@@ -232,7 +240,7 @@ export const WSMASCH = (() => {
           kg: round(21 + 12 + m * 14),
           preis: [520 + m * 90, 1350 + m * 200],
           quelle: qu('kapp'),
-          ann: ['stutzen', 'db', 'kg und preis des Rollentischs'],
+          ann: ['stutzen', 'db', 'Gewicht und Preis des Rollentischs'],
         };
       },
     }
@@ -251,6 +259,7 @@ export const WSMASCH = (() => {
     'zuschnitt',
     'Der Schiebetisch läuft neben dem Blatt: Kanten werden gerade und Winkel stimmen, auch bei ganzen Platten.',
     {
+      lack: 'grau',
       wahl: [
         W('schlitten', 'Schiebetisch', 2.6, [
           [1.6, '1,6 m'],
@@ -322,6 +331,8 @@ export const WSMASCH = (() => {
     'zuschnitt',
     'Schneidet Leisten auf gleiche Breite. Mit Gusstisch steht sie ruhig, auf dem Klappgestell passt sie in jede Ecke.',
     {
+      lack: 'blaugrau',
+      lackWenn: o => o.art !== 'klapp', // the folding one is of yellow plastic
       wahl: [
         W('art', 'Bauart', 'guss', [
           ['guss', 'Gusstisch', 'schwer und ruhig'],
@@ -381,7 +392,7 @@ export const WSMASCH = (() => {
           kg: q.klapp ? 32 : 131 + b * 14 + c * 22,
           preis: q.klapp ? [250, 700] : [1100 + b * 120 + c * 250, 2400 + b * 250 + c * 500],
           quelle: q.klapp ? ANN : qu('tisch'),
-          ann: q.klapp ? ['kw', 'stutzen', 'db', 'kg', 'preis'] : ['db', 'preis', 'kg der Anbauten'],
+          ann: q.klapp ? ['kw', 'stutzen', 'db', 'kg', 'preis'] : ['db', 'preis', 'Gewicht der Anbauten'],
         };
       },
     }
@@ -436,6 +447,7 @@ export const WSMASCH = (() => {
     'zuschnitt',
     'Für dicke Bohlen, Rundungen und dünnes Auftrennen. Leise, und wenig Holz wird zu Spänen.',
     {
+      lack: 'gruen',
       wahl: [
         W('rolle', 'Rollen', 50, [
           [40, '40 cm', 'schneidet 20 cm hoch'],
@@ -499,6 +511,7 @@ export const WSMASCH = (() => {
     'hobel',
     'Macht die erste Fläche gerade und die zweite genau parallel dazu. Danach passen Leisten dicht aneinander.',
     {
+      lack: 'gruen',
       wahl: [
         W('breite', 'Hobelbreite', 31, [
           [26, '26 cm', 'für 230 Volt'],
@@ -570,6 +583,7 @@ export const WSMASCH = (() => {
     'plan',
     'Schleift verleimte Platten eben. Stirnholz nur in dünnen Zügen, sonst brennt es.',
     {
+      lack: 'blaugrau',
       wahl: [
         W('breite', 'Breite', 64, [
           [41, '41 cm, offen', 'bis 81 cm in zwei Zügen'],
@@ -632,6 +646,7 @@ export const WSMASCH = (() => {
     'plan',
     'Schleift eine Platte in einem Zug fertig. Braucht 400 Volt, Druckluft und eine große Absaugung.',
     {
+      lack: 'grau',
       wahl: [
         W('breite', 'Breite', 65, [
           [65, '65 cm'],
@@ -692,6 +707,7 @@ export const WSMASCH = (() => {
     'schleif',
     'Ein breites Band läuft senkrecht und schwingt dabei: Kanten und Rundungen werden glatt, ohne Riefen.',
     {
+      lack: 'blaugrau',
       wahl: [
         W('band', 'Band', 2260, [
           [2260, '226 cm', 'für 230 Volt'],
@@ -746,6 +762,7 @@ export const WSMASCH = (() => {
     'fraes',
     'Bohrt genau senkrecht: Löcher für Griffe und Füße, mit dem Schleifzylinder auch Rundungen.',
     {
+      lack: 'gruen',
       wahl: [
         W('art', 'Bauart', 'saeule', [
           ['saeule', 'auf dem Boden'],
@@ -832,6 +849,7 @@ export const WSMASCH = (() => {
     'neben',
     'Holt Späne und Staub gleich an der Maschine weg. Eichenstaub gehört in den Sack, nicht in die Lunge.',
     {
+      lack: 'blaugrau',
       wahl: [
         W('groesse', 'Größe', 2, [
           [1, 'ein Sack', 'rollt von Maschine zu Maschine'],
@@ -1023,6 +1041,7 @@ export const WSMASCH = (() => {
     'leim',
     'Presst mehrere Platten zugleich und hält sie dabei eben. Die Zwingen bleiben an der Wand.',
     {
+      lack: 'anthrazit',
       wahl: [
         W('l', 'Länge', 1.5, [
           [1.5, '1,5 m'],
@@ -1061,6 +1080,7 @@ export const WSMASCH = (() => {
     'lager',
     'Bretter und Bohlen liegen frei auf Armen: von vorn hineinlegen, nichts einfädeln.',
     {
+      lack: 'blaugrau',
       wahl: [
         W('l', 'Länge', 3, [
           [2, '2 m'],
@@ -1094,6 +1114,7 @@ export const WSMASCH = (() => {
     'lager',
     'Platten stehen schräg darauf und rollen dahin, wo man sie braucht. Zwei Rollen lassen sich feststellen.',
     {
+      lack: 'anthrazit',
       masse: () => ({ w: 1.25, d: 0.75, h: 1.25 }),
       frei: () => ({ flaechen: vorn(1.25, 0.75, 0.8), op: [0, 0.75], ein: [0, 0.75], aus: [0, 0.75], lang: 2.5 }),
       technik: () => still(38, 120, 320),
@@ -1130,6 +1151,7 @@ export const WSMASCH = (() => {
     'regal',
     'Papierrolle, Kartons, Etiketten: Hier tritt das fertige Brett seine Reise an.',
     {
+      lack: 'grau',
       wahl: [
         W('l', 'Länge', 1.6, [
           [1.6, '1,6 m'],
@@ -1208,6 +1230,34 @@ export const WSMASCH = (() => {
     gleich = (a, b) => a[0] === b[0] && a[1] === b[1];
   // the way of the wood: from where it comes over the machine to where it goes
   const mitWeg = F => Object.assign(F, { holz: gleich(F.ein, F.aus) ? [F.ein, [0, 0]] : [F.ein, [0, 0], F.aus] });
+  // what a machine draws, blows and weighs in one line, and where the numbers are from
+  const NIMMT = {
+    kw: 'Leistung',
+    volt: 'Anschluss',
+    kg: 'Gewicht',
+    db: 'Lautstärke',
+    stutzen: 'Stutzen',
+    preis: 'Preis',
+    abgabe: 'Luftmenge',
+    maße: 'Maße',
+  };
+  function daten(t) {
+    const tsd = v => String(v).replace(/(\d)(?=(\d{3})+$)/g, '$1.'),
+      L2 = [];
+    if (t.kw) L2.push(`${de(t.kw)} kW${t.volt === 400 ? ', Drehstrom 400 V' : t.volt ? ', 230 V' : ', Benzin'}`);
+    if (t.foerdert) L2.push(`saugt ${tsd(t.foerdert)} m³/h`);
+    if (t.luft) L2.push(`braucht ${tsd(t.luft)} m³/h Absaugung`);
+    if (t.druckluft) L2.push(`Druckluft ${t.druckluft} bar`);
+    if (t.abgabe) L2.push(`${t.abgabe} l Luft in der Minute`);
+    if (t.db) L2.push(`${t.db} dB(A)`);
+    if (t.kg) L2.push(`${tsd(t.kg)} kg`);
+    L2.push(`neu ${tsd(t.preis[0])} bis ${tsd(t.preis[1])} €`);
+    const ann = (t.ann || []).map(k => NIMMT[k] || k);
+    return {
+      text: L2.join(' · '),
+      quelle: t.quelle + (ann.length && !/^Angenommen/.test(t.quelle) ? '. Angenommen: ' + ann.join(', ') : ''),
+    };
+  }
   const masch = Object.fromEntries(
     L.map(M => [
       M.id,
@@ -1218,13 +1268,14 @@ export const WSMASCH = (() => {
         masse: (o = {}) => M.masse(o || {}),
         frei: (o = {}) => mitWeg(M.frei(o || {})),
         technik: (o = {}) => M.technik(o || {}),
+        zeile: (o = {}) => daten(M.technik(o || {})),
       },
     ])
   );
   // what stands on the list: the machine's name and the choice that makes its size
   function zeile(id, o) {
     const M = BY.get(id),
-      e = (M.wahl || [])[0],
+      e = (M.wahl || []).find(p => p.k !== 'lack'),
       q = e && e.opt.find(p => p.id === String(o[e.k] ?? e.def));
     return M.name + (q ? `, ${e.name} ${q.name}` : '');
   }
@@ -1280,6 +1331,8 @@ export const WSMASCH = (() => {
       const S = MODFORM.sammler(),
         q = { o, m, t, K, B };
       let x = null;
+      S.boden(!!o.spaene);
+      if (M.lack) S.lack(LACKE.some(e => e[0] === o.lack) ? o.lack : M.lack);
       if (M.fest) x = MODELL[T0.id](S, q);
       else S.spiegel(() => (x = MODELL[T0.id](S, q)));
       const zwei = new Set(MODSCHRITTE.zwei(T0.id));
@@ -1324,6 +1377,7 @@ export const WSMASCH = (() => {
         ok: (o, r) => {
           for (const e of M.wahl || [])
             if (o[e.k] != null && e.opt.some(q => q.id === String(o[e.k]))) r[e.k] = String(o[e.k]);
+          if (o.spaene === true) r.spaene = true; // under a roof: chips lie on the floor (gb_modus.js changed)
         },
         passe: r => {
           const m = M.masse(r);

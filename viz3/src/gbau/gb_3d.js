@@ -1254,7 +1254,7 @@ export const GB3D = (() => {
       const d = floorAt(it.x, it.y, z + zb) - z - zb;
       return Math.abs(d) < 0.12 ? z + d : z;
     }
-    return T && T.vs ? Math.max(z, Math.min(z + 0.9, floorAt(it.x, it.y, z + 0.5))) : z;
+    return T && (T.vs || T.masch) ? Math.max(z, Math.min(z + 0.9, floorAt(it.x, it.y, z + 0.5))) : z; // (v25-maschinen: a machine too)
   };
   // no lawn under a building: garden/grass.js GRASS.bare(id, rect | null) – the vegetation template follows
   // natur-flaechen: a mound came, moved or went – everything lies on the ground anew

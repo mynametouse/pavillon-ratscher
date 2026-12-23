@@ -1,0 +1,21 @@
+# V25 maschinen: cards to be taken anew in the next run (new lacquers, lighter tables, no chips on the lawn)
+bau-ws-absaugung
+bau-ws-bandsaege
+bau-ws-blockbandsaege
+bau-ws-bohrmaschine
+bau-ws-breitband
+bau-ws-formatsaege
+bau-ws-hobel
+bau-ws-hobelbank
+bau-ws-kantenschleifer
+bau-ws-kappsaege
+bau-ws-kompressor
+bau-ws-kragarm
+bau-ws-leimtisch
+bau-ws-packtisch
+bau-ws-plattenwagen
+bau-ws-presse
+bau-ws-tischkreissaege
+bau-ws-trockenkammer
+bau-ws-trockenregal
+bau-ws-trommelschleifer
