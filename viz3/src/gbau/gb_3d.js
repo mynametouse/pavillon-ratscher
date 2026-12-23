@@ -38,6 +38,7 @@ import { VSWFORM } from '../vs/vs_wasser_form.js'; // natur-wasser: their shapes
 import { LAUBJAHR } from '../garden/laub_jahr.js'; // … its lawns follow the year as the garden's ground does
 import { LAUBREIN } from '../garden/laub_jahr_rein.js';
 import { GBLINBILD } from './gb_linie_bild.js'; // natur-linien: hedges, fences, walls along a curve
+import { FSTOFF } from '../fert/fert_stoff.js'; // v25-fertigung
 import { GBFORM } from './gb_form.js'; // natur-wege
 import { GBWEG } from './gb_weg.js'; // natur-wege
 import { GBWEG3D } from './gb_weg3d.js'; // natur-wege: gravel, mulch, slabs … of free forms
@@ -632,6 +633,7 @@ export const GB3D = (() => {
   function mat(key, o) {
     if (key.startsWith('vsb:')) key = key.slice(key.lastIndexOf(':') + 1); // natur-strom: a part that turns – a mesh of its own, no material of its own
     if (key.startsWith('ln_')) return GBLINBILD.mat(key); // natur-linien
+    if (key.startsWith('fert_')) return FSTOFF.mat(key.slice(5)); // v25-fertigung
     if (key.startsWith('sp:')) return mat(key.slice(key.lastIndexOf(':') + 1), o); // natur-spass: a part that moves – a mesh of its own, no material of its own
     if (key.startsWith('fun_')) return MC[key] || (MC[key] = GBSPSTOFF.mat(key) || MAT.kvh); // natur-spass
     // garten-stile: an aged thing (o.alter 'grau' | 'moos'): the same material's tinted twin, made once (alt below)
@@ -1508,7 +1510,7 @@ export const GB3D = (() => {
       group = new THREE.Group();
     group.name = 'gbau:' + it.id;
     for (const e of G.list) {
-      const glass = e.m === 'glas' || e.m === 'dach_glas' || e.m.endsWith('mw_klar'), // v25-maschinen: mw_klar
+      const glass = e.m === 'glas' || e.m === 'dach_glas' || e.m.endsWith('mw_klar') || e.m === 'fert_glas', // v25-maschinen: mw_klar, v25-fertigung: the hood
         wire = e.m === 'maschen' || e.m === 'stabmatte' || e.m === 'gel_draht', // garten-zaeune (V21e): a sheet of wire throws no shadow of a sheet
         m = (e.m.startsWith('eichen') && GBKRONE.netz(e.g, e.m)) || new THREE.Mesh(e.g, mat(e.m, B.o)); // (v25-blick)
       m.castShadow = !glass && !wire && !(own && FLAT.has(e.m)) && e.m !== 'pflanze' && e.m !== 'heckelaub';

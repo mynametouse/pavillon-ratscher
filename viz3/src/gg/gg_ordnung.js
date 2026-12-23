@@ -723,6 +723,15 @@ export const GGORD = (() => {
       such: 'gemuese obst kochen korb reif',
       bild: '<path d="M2.6 7.4h10.8l-1.3 6H3.9z"/><path d="M5 7.4C5 4.6 6.2 3 8 3s3 1.6 3 4.4"/>',
     },
+    // v25-fertigung
+    fertigung: {
+      s: 'planen',
+      r: 50,
+      name: 'Fertigung',
+      satz: 'Stirnholzbretter, fast von selbst',
+      such: 'fraese cnc werkstatt brett automatisch maschine schneidebrett stirnholz eiche',
+      bild: '<path d="M2.4 13.4h11.2M3.6 13.4V4.2h8.8v9.2"/><path d="M6.6 4.2v3h2.8v-3M8 7.2v2.3"/><path d="M5.4 11.2h5.2v2.2H5.4z"/>',
+    },
     tagebuch: {
       s: 'planen',
       r: 40,
