@@ -274,7 +274,7 @@ def main():
                 A = 200
                 a = math.radians(A)
                 neu = E("!!GBKAT.typ('werkschuppen')")
-                h = E(f"MA.setz('werkschuppen', {X}, {Y}, {A}, {{ w: 9, d: 5, h: 2.6, zu: 'drei', licht: 'halb', boden: 'beton' }})" if neu else f"MA.setz('pulthaus', {X}, {Y}, {A}, {{ w: 6, d: 5, h: 2.6, innen: 'leer', fenster: 'zwei' }})")
+                h = E(f"MA.setz('werkschuppen', {X}, {Y}, {A}, {{ w: 9, d: 5, h: 2.6, zu: 'drei', licht: 'halb', boden: 'platten' }})" if neu else f"MA.setz('pulthaus', {X}, {Y}, {A}, {{ w: 6, d: 5, h: 2.6, innen: 'leer', fenster: 'zwei' }})")
                 steps(6)
                 # (the two planting holes and the young trees of today move aside, as the adviser offers it)
                 for _ in range(3):
@@ -291,11 +291,15 @@ def main():
                 drau = E(f"MA.setz('ws-hobel', {X + 7.5 * math.cos(a)}, {Y - 7.5 * math.sin(a)}, {A}, {{}})")
                 steps(12)
                 r = J(f"[...{json.dumps(ids)}, {drau}].map(i => {{ const L = GB3D.LIVE.get(i), it = GBAU.state.items.find(q => q.id === i); return [it.typ, !!(it.o && it.o.spaene), +(L.group.position.y - (KERN.ground(it.x, it.y) || 0)).toFixed(3)]; }})")
-                # the top of the hall's own slab over the lawn
-                boden = J(f"(() => {{ const L = GB3D.LIVE.get({h}), p = L.B.parts.filter(p => p.bt === 'Bodenplatte'); return p.length ? L.group.position.y + Math.max(...p.map(q => q.a[5])) - ({GZ}) : null; }})()")
+                # the top of the hall's own floor over the lawn
+                boden = J(f"(() => {{ const L = GB3D.LIVE.get({h}), z = L.B.zf; return Number.isFinite(z) ? L.group.position.y + z - ({GZ}) : null; }})()")
                 print('HALL', 'werkschuppen' if neu else 'pulthaus', json.dumps(r), flush=True)
                 ck('under the roof every machine lets its chips lie, on the lawn none', all(q[1] for q in r[:-1] if q[0] != 'ws-rohr') and not r[-1][1], json.dumps(r))
                 ck('every machine stands on the floor, the one outside on the lawn', all((abs(q[2] - boden) < 0.004 if boden is not None else q[2] > 0.02) for q in r[:-1]) and abs(r[-1][2]) < 0.02, json.dumps([boden, r]))
+                # (the afternoon sun comes in under the eave)
+                E("MA.zeit(16.4)")
+                lib.settle_light(pg)
+                steps(3)
                 bild('h_vorn', X, Y, GZ + 1.15, A - 10, 9, 7.4, 58)
                 bild('h_innen', X - 0.6 * math.cos(a), Y + 0.6 * math.sin(a), GZ + 1.05, A - 44, 12, 3.4 if neu else 2.5, 76)
                 bild('h_innen2', X + 1.2 * math.cos(a), Y - 1.2 * math.sin(a), GZ + 1.0, A + 46, 12, 3.2 if neu else 2.4, 76)
