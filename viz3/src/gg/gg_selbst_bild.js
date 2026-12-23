@@ -499,7 +499,8 @@ export const GGSBILD = (() => {
         strich(d, w, h, x, 0, x, l, di, f);
         strich(d, w, h, x, h - l, x, h, di, f);
         if (q === 0 && c > 0) {
-          const g2 = c > 99 ? g * 0.84 : g;
+          // (three figures have to find room in one centimetre)
+          const g2 = c > 99 ? Math.min(g * 0.84, (g * 8.1 * k) / textBreite(c, g)) : g;
           schreibe(d, w, h, x - textBreite(c, g2) - 0.5 * k, h * 0.3, g2, c, f, f === ROT ? 0.085 : 0.066);
         }
       }
@@ -704,10 +705,11 @@ export const GGSBILD = (() => {
         gelb: U.mat({ color: 0xd9a514, roughness: 0.42, metalness: 0.15 }),
         dunkel: U.mat({ color: 0x24262a, roughness: 0.6 }),
         hell: U.mat({ color: 0xe8ebe6, roughness: 0.5 }),
-        glas: U.mat({ color: 0xc4ea3c, roughness: 0.08, transparent: true, opacity: 0.62 }),
+        glas: U.mat({ color: 0xaede1c, roughness: 0.08, transparent: true, opacity: 0.86 }),
         ring: U.mat({ color: 0x14140f, roughness: 0.5 }),
-        luft: U.mat({ color: 0xf6ffd2, roughness: 0.05, transparent: true, opacity: 0.94 }),
-        rand: U.mat({ color: 0x55700c, roughness: 0.3, transparent: true, opacity: 0.8 }),
+        luft: U.mat({ color: 0xe9f7a4, emissive: 0x4d5a1c, roughness: 0.12 }),
+        rand: U.mat({ color: 0x3a5205, roughness: 0.35 }),
+        glanz: U.mat({ color: 0xffffff, emissive: 0x9a9a8a, roughness: 0.2 }),
       },
       eigen = [];
     const add = (zu, G, m, o = 0) => {
@@ -727,47 +729,74 @@ export const GGSBILD = (() => {
         return G;
       },
       F = 0.036; // half of the window
-    // the body with a window in the middle, open at the top; grooves along its sides, caps at its ends
-    add(g, eins([kasten(-l / 2, -F, 0, h, t), kasten(F, l / 2, 0, h, t), kasten(-F, F, 0, h - 0.026, t)]), M.gelb);
+    // the body with a window in the middle, open at the top, and one near its end for the upright vial; grooves along its sides, caps at its ends
+    const xb = l / 2 - 0.075, // the upright vial
+      fb = 0.019;
+    add(
+      g,
+      eins([
+        kasten(-l / 2, -F, 0, h, t),
+        kasten(F, xb - fb, 0, h, t),
+        kasten(xb + fb, l / 2, 0, h, t),
+        kasten(xb - fb, xb + fb, 0, 0.0085, t),
+        kasten(xb - fb, xb + fb, h - 0.0065, h, t),
+        kasten(-F, F, 0, h - 0.026, t),
+      ]),
+      M.gelb
+    );
     add(
       g,
       eins([
         kasten(-l / 2 + 0.03, -F - 0.03, 0.017, 0.035, t + 0.0012),
-        kasten(F + 0.03, l / 2 - 0.12, 0.017, 0.035, t + 0.0012),
+        ...(xb - fb - F > 0.07 ? [kasten(F + 0.02, xb - fb - 0.02, 0.017, 0.035, t + 0.0012)] : []),
         kasten(-l / 2 - 0.004, -l / 2 + 0.01, -0.0004, h + 0.0012, t + 0.002),
         kasten(l / 2 - 0.01, l / 2 + 0.004, -0.0004, h + 0.0012, t + 0.002),
+        // the dark frame of the second window
+        kasten(xb - fb - 0.0025, xb - fb + 0.0015, 0.0065, h - 0.0045, t + 0.0016),
+        kasten(xb + fb - 0.0015, xb + fb + 0.0025, 0.0065, h - 0.0045, t + 0.0016),
+        kasten(xb - fb, xb + fb, 0.0065, 0.0105, t + 0.0016),
+        kasten(xb - fb, xb + fb, h - 0.0085, h - 0.0045, t + 0.0016),
       ]),
       M.dunkel
     );
+    // … and something light behind its glass
+    add(g, kasten(xb - fb, xb + fb, 0.0085, h - 0.0065, 0.0012), M.hell);
     // the bed of the vial: white, so that the liquid shines
     add(g, kasten(-F, F, h - 0.0262, h - 0.0165, t - 0.001), M.hell);
-    const KUGEL = new THREE.SphereGeometry(1, 20, 12);
-    function libelle(r, lang) {
+    // r, lang: the glass; strich: half the way between its two lines, halb: half the bubble (mm), rund: how far it reaches round the glass (rad)
+    function libelle(r, lang, strich, halb, rund) {
       const v = new THREE.Group(),
         z = (a, d, n, offen) => new THREE.CylinderGeometry(a, a, d, n, 1, !!offen).rotateZ(Math.PI / 2);
-      add(v, z(r, lang, 20), M.glas, 3);
+      add(v, z(r, lang, 32), M.glas, 3);
       for (const s of [-1, 1]) {
-        add(v, z(r + 0.0004, 0.0011, 20, true), M.ring).position.x = (s * GGSREIN.STRICH) / 1000;
+        add(v, z(r + 0.0004, 0.0011, 20, true), M.ring).position.x = (s * strich) / 1000;
         add(v, z(r + 0.0012, 0.0055, 16), M.dunkel).position.x = s * (lang / 2 - 0.001);
       }
+      // the bubble lies at the top of the glass: a bright oval with a dark edge, bent like the glass itself
       const bl = new THREE.Group();
-      add(bl, KUGEL, M.rand, 1).scale.set(0.0062, 0.0036, 0.0062);
-      add(bl, KUGEL, M.luft, 2).scale.set(0.0056, 0.0037, 0.0055);
-      bl.position.y = r * 0.52;
+      for (const [m, a, b, d] of [
+        [M.rand, (halb + 0.45) / 1000, rund, 0.00012],
+        [M.luft, (halb - 0.4) / 1000, rund - 0.14, 0.0002],
+        [M.glanz, (halb * 0.38) / 1000, 0.14, 0.00028],
+      ]) {
+        const G = new THREE.RingGeometry(0.02, 1, 28, 5),
+          p = G.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+          const w = p.getY(i) * b + (m === M.glanz ? -0.36 : 0);
+          p.setXYZ(i, p.getX(i) * a - (m === M.glanz ? 0.0012 : 0), Math.cos(w) * (r + d), -Math.sin(w) * (r + d));
+        }
+        G.computeVertexNormals();
+        add(bl, G, m);
+      }
       v.add(bl);
       g.add(v);
       return { v, blase: x => (bl.position.x = x / 1000) };
     }
-    const A = libelle(0.0074, 0.05),
-      B = libelle(0.0066, 0.022);
+    const A = libelle(0.0074, 0.05, GGSREIN.STRICH, 5.6, 0.82),
+      B = libelle(0.0068, 0.0335, 4.7, 3.8, 1.3);
     A.v.position.y = h - 0.0088;
-    B.v.rotation.z = Math.PI / 2;
-    B.v.position.set(l / 2 - 0.075, h * 0.5, 0);
-    add(g, new THREE.CylinderGeometry(0.0158, 0.0158, t + 0.0016, 24).rotateX(Math.PI / 2), M.dunkel).position.set(
-      l / 2 - 0.075,
-      h * 0.5,
-      0
-    );
+    B.v.rotation.z = -Math.PI / 2; // (upright the bubble rises to the level's end)
+    B.v.position.set(xb, h * 0.52, 0);
     g.name = 'selbst:waage';
     return {
       g,

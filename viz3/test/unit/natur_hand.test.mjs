@@ -11,6 +11,8 @@ const GG = new URL('../../src/gg/', import.meta.url).href,
   { GGSREIN: R } = await import(GG + 'gg_selbst_rein.js'),
   { GGSBILD } = await import(GG + 'gg_selbst_bild.js'),
   { GGSKERN } = await import(GG + 'gg_selbst_kern.js'),
+  { GGSBAU } = await import(GG + 'gg_selbst_bau.js'),
+  { GGSCHREIN: Q } = await import(GG + 'gg_schau_rein.js'),
   { GBBAU } = await import('../../src/gbau/gb_bau.js'),
   { GBWERK } = await import('../../src/gbau/gb_werk.js'),
   { GBKAT } = await import('../../src/gbau/gb_katalog.js');
@@ -300,4 +302,239 @@ test('the picture of the wood can be painted in slices and is the same', () => {
   const T = GGSBILD.bild(H);
   assert.equal(T.d.length, T.w * T.hoch * 4);
   assert.ok(T.sb > 40 && T.nb > 20);
+});
+
+// ---------------- at the building itself: a stage that only writes down where its parts are put ----------------
+function buehne(typ) {
+  const W = GBWERK.planVon(GBBAU.build(typ, {})),
+    P = Q.plane(W, { da: [0, 1, 2, 3] }),
+    LAGE = new Map();
+  return {
+    P,
+    W,
+    LAGE,
+    N: W.schritte.length,
+    i: 0,
+    gz: 0,
+    D: null,
+    G: new THREE.Group(),
+    S: { teile: new Map() },
+    bau() {},
+    loecher() {},
+    Z: { setze: (id, m, q, s, da) => LAGE.set(id, { m: m.slice(), q: q.slice(), da }), schicke() {} },
+    zuOrt: (x, y) => [x, y],
+    vonOrt: (x, y) => [x, y],
+    azOrt: a => a,
+    fuss: (x, y, z) => z,
+  };
+}
+const HAEUSER = GBKAT.TYPEN.map(t => t.id);
+const LAUBE = buehne('laube'),
+  schritt = titel => LAUBE.W.schritte.findIndex(s => s.titel.includes(titel));
+function amBau(titel, art) {
+  const T = [],
+    B = LAUBE;
+  B.i = schritt(titel);
+  B.LAGE.clear();
+  assert.ok(B.i >= 0, titel);
+  const a = R.aufgaben(B.W, B.i).find(q => q.art === art),
+    U = {
+      scene: new THREE.Scene(),
+      mat: q => new THREE.MeshStandardMaterial(q),
+      figur: () => null,
+      dirty() {},
+      ton: n => T.push(n),
+      lauf: () => ({ vol() {}, tempo() {}, aus: () => T.push('aus') }),
+      seite: () => 16 / 9,
+    };
+  assert.ok(a, titel + ': ' + art);
+  const K = GGSBAU.stelle(U, B, a);
+  K.beginne(art);
+  return {
+    K,
+    B,
+    T,
+    U,
+    a,
+    zeig(p) {
+      const q = K.P.bild(p);
+      K.zeiger(q[0], q[1]);
+    },
+    lauf(t, f) {
+      for (let i = 0; i < t * 60 && !K.fertig; i++) {
+        if (f) f();
+        K.takt(1 / 60);
+      }
+    },
+    klick() {
+      K.taste(true);
+      K.takt(1 / 60);
+      K.taste(false);
+    },
+    // a patient hand: it looks at the bubble only
+    libelle(t = 9) {
+      let da = 0;
+      for (let i = 0; i < t * 60 && da < 40; i++) {
+        const x = K.S.blase.x,
+          d = Math.max(-0.006, Math.min(0.006, x * 0.0006));
+        da = Math.abs(x) < 0.4 ? da + 1 : 0;
+        if (K.S.steht) K.zeiger(K.P.zeig[0] + d, 0);
+        else K.zeiger(0, K.P.zeig[1] - d);
+        K.takt(1 / 60);
+      }
+      return da >= 40;
+    },
+  };
+}
+// how far a part leans (mm per metre) as it was put last: its long axis turned by its quaternion
+function neigung(B, id, achse) {
+  const { q } = B.LAGE.get(id),
+    v = Q.dreheQ(q, B.P.M.get(id).a[0], [0, 0, 0]);
+  return achse === 'steht' ? Math.hypot(v[0], v[1]) * 1000 : Math.abs(v[2]) * 1000;
+}
+
+test('the level finds a real part in nearly every step that asks for it; what fits nothing is not offered', () => {
+  const Z = {};
+  let n = 0;
+  for (const typ of HAEUSER) {
+    let B = null;
+    try {
+      B = buehne(typ);
+    } catch (e) {
+      continue;
+    }
+    B.W.schritte.forEach((s, i) => {
+      const a = R.aufgaben(B.W, i).find(q => q.art === 'waage');
+      if (!a) return;
+      n++;
+      const y = GGSBAU.wofuer(B, i, a.g.an, Q.feld(B.P, Math.min(i + 1, B.N)));
+      Z[y.art] = (Z[y.art] || 0) + 1;
+      assert.equal(GGSKERN.kann('waage', B, i, a), y.art !== 'latte');
+      if (y.art === 'latte') return;
+      assert.ok(y.m && y.gruppe.includes(y.id), `${typ} ${s.titel}`);
+      assert.equal(Q.zustand(B.P, y.id, i + 1), 'steht', `${typ} ${s.titel}: ${y.id}`);
+      if (y.art === 'liegt') assert.ok(Math.abs(y.m.box[5] - a.g.an[2]) < 0.13, `${typ} ${s.titel}: ${y.id}`);
+      if (y.art === 'wand') assert.ok(y.m.l[0] > 1.2 && y.gruppe.length > 2, `${typ} ${s.titel}`);
+    });
+  }
+  assert.ok(n > 200, n + ' steps');
+  assert.ok((Z.latte || 0) / n < 0.15, JSON.stringify(Z));
+  for (const k of ['liegt', 'steht', 'wand', 'stein']) assert.ok(Z[k] > 5, k + ': ' + JSON.stringify(Z));
+});
+
+test('a bearer is brought level with a wedge: the wood itself turns, the bubble says when', () => {
+  const P = amBau('Lagerh', 'waage'),
+    { K, B } = P,
+    S = K.S;
+  assert.equal(S.ziel, 'liegt');
+  assert.ok(S.mitKeil, 'there is room for a wedge under it');
+  P.lauf(1.5);
+  assert.equal(S.ph, 'stellen');
+  const n0 = Math.abs(S.n);
+  assert.ok(n0 > 2, 'it does not lie right by itself: ' + n0);
+  nah(neigung(B, S.id), n0, 0.05, 'the beam leans as much as the level says');
+  assert.ok(P.libelle(), 'the bubble stands: ' + S.blase.x);
+  assert.ok(Math.abs(S.n) < 0.5, 'level: ' + S.n);
+  P.klick();
+  P.lauf(4);
+  assert.ok(K.fertig && R.urteil('waage', K.fertig.e).stufe >= 2, JSON.stringify(K.fertig));
+  // one who does not look at the bubble
+  K.beginne('waage');
+  P.lauf(1.6);
+  P.klick();
+  P.lauf(4);
+  const U2 = R.urteil('waage', K.fertig.e);
+  assert.ok(U2.stufe < 2 && U2.reparatur, JSON.stringify([K.fertig, U2]));
+  K.ende();
+  assert.equal(P.U.scene.children.length, 0);
+});
+
+test('a post stands upright in two directions, each held by its brace', () => {
+  const P = amBau('Giebelpfosten', 'waage'),
+    { K, B } = P,
+    S = K.S;
+  assert.equal(S.ziel, 'steht');
+  P.lauf(1.5);
+  nah(neigung(B, S.id, 'steht'), Math.hypot(...S.lehne), 0.1, 'both leans together');
+  const blick = K.P.blickAz;
+  assert.ok(P.libelle(), 'the first side: ' + S.blase.x);
+  P.klick();
+  P.lauf(3.5);
+  assert.equal(S.seite, 1, 'one goes round the corner');
+  nah(Math.abs(((K.P.blickAz - blick + 540) % 360) - 180), 90, 0.5, 'a quarter turn');
+  assert.ok(P.libelle(), 'the second side: ' + S.blase.x);
+  P.klick();
+  P.lauf(5);
+  assert.ok(K.fertig, S.ph);
+  assert.ok(Math.abs(K.fertig.e.n) < 0.6 && neigung(B, S.id, 'steht') < 0.9, JSON.stringify(K.fertig));
+  K.ende();
+  assert.equal(P.U.scene.children.length, 0);
+});
+
+test('a wall just raised moves as a whole, seen along it, and its own supports come when it stands', () => {
+  const P = amBau('Rückwand aufrichten', 'waage'),
+    { K, B } = P,
+    S = K.S;
+  assert.equal(S.ziel, 'wand');
+  P.lauf(1.5);
+  const bewegt = [...B.LAGE].filter(([, e]) => e.da && Math.abs(e.q[3]) < 1 - 1e-9).length;
+  assert.ok(bewegt >= 5, bewegt + ' parts lean together');
+  const stuetzen = B.W.schritte[B.i].setzt.filter(q => /^stuetze/.test(q));
+  assert.ok(stuetzen.length && stuetzen.every(q => B.LAGE.get(q).da === false), 'not there yet');
+  assert.ok(P.libelle());
+  P.klick();
+  P.lauf(1);
+  assert.ok(
+    stuetzen.some(q => B.LAGE.get(q).da),
+    'a support holds it'
+  );
+  P.lauf(4);
+  assert.ok(K.fertig && R.urteil('waage', K.fertig.e).stufe >= 2);
+  K.ende();
+});
+
+test('drill, screw, nail at the building: the button works, the board is drawn up, the nail goes in', () => {
+  for (const titel of ['Lagerh', 'Rückwand verschalen']) {
+    const P = amBau(titel, 'bohren'),
+      { K } = P,
+      S = K.S;
+    P.lauf(1.4, () => P.zeig([0, 0, 0]));
+    assert.ok(Math.hypot(S.lx, S.lv) < 0.001, titel + ': on the cross');
+    K.taste(true);
+    P.lauf(6);
+    K.taste(false);
+    P.lauf(2);
+    assert.ok(K.fertig && K.fertig.e.winkel < 9, titel + ' ' + JSON.stringify(K.fertig));
+    assert.ok(P.T.includes('aus'), 'the motor stops');
+    K.ende();
+  }
+  const V = amBau('Rückwand verschalen', 'schrauben'),
+    C = V.K.S.schraube;
+  assert.equal(V.K.S.oben, false, 'a board on a wall is screwed from the front');
+  V.lauf(0.3);
+  const m0 = V.B.P.M.get(V.K.S.id).c,
+    ab = () => Math.hypot(...V.B.LAGE.get(V.K.S.id).m.map((x, k) => x - m0[k])) * 1000;
+  nah(ab(), 2.6, 0.05, 'the board stands off');
+  V.K.taste(true);
+  for (let i = 0; i < 900 && !(C().sitzt() && C().senk > 0.7); i++) V.K.takt(1 / 60);
+  V.K.taste(false);
+  nah(ab(), 0, 0.05, 'the head has drawn it up');
+  V.lauf(3);
+  assert.ok(R.urteil('schrauben', V.K.fertig.e).stufe >= 2, JSON.stringify(V.K.fertig));
+  V.K.ende();
+  const N = amBau('Schnurger', 'nageln'),
+    S = N.K.S,
+    kopf = () => N.zeig(S.oben ? [0, 0, S.kopfHoch()] : [0, -S.kopfHoch(), 0]);
+  N.lauf(1.4, kopf);
+  for (const t of [0.08, 0.8, 0.8, 0.8, 0.8]) {
+    N.K.taste(true);
+    N.lauf(t, kopf);
+    N.K.taste(false);
+    N.lauf(0.5, kopf);
+  }
+  N.lauf(2);
+  assert.ok(N.K.fertig && N.K.fertig.e.krumm < 5 && N.K.fertig.e.schlaege <= 5, JSON.stringify(N.K.fertig));
+  assert.ok(N.T.filter(t => t === 'nagel').length >= 3);
+  N.K.ende();
+  assert.equal(N.U.scene.children.length, 0);
 });

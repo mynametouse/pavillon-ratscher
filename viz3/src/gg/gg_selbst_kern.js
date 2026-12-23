@@ -32,6 +32,12 @@ export const GGSKERN = (() => {
       G,
       ort,
       welt: p => [ort.x + p[0] * c - p[1] * s, ort.y + p[0] * s + p[1] * c, ort.z + p[2]],
+      zurueck(p) {
+        const dx = p[0] - ort.x,
+          dy = p[1] - ort.y;
+        return [dx * c + dy * s, -dx * s + dy * c, p[2] - ort.z];
+      },
+      nurGruppe: () => U.scene.remove(G),
       blickAz: ort.az - 90, // the compass way the worker looks
     };
     // ---- the camera: glides to where it should be; its place in the bench's frame ----
@@ -121,7 +127,8 @@ export const GGSKERN = (() => {
       GR.n[0] = -Math.sin(az);
       GR.n[1] = -Math.cos(az);
       const f = P.welt([an[0] + Z.quer, an[1] - Z.ab, 0]);
-      GR.boden = U.boden ? U.boden(f[0], f[1]) : ort.z;
+      GR.boden = P.fuss ? P.fuss(f[0], f[1]) : U.boden ? U.boden(f[0], f[1]) : ort.z;
+      GR.seite = Z.seite;
       F.stelle(f[0], f[1], GR.boden, P.blickAz);
       F.traegt(null);
       F.griff(art, GR, (P.t = (P.t || 0) + dt));
@@ -484,7 +491,7 @@ export const GGSKERN = (() => {
         S.va = v;
         if (S.an) S.tast = 0;
         if (S.tast < 0.9 && S.maus > 0.12) S.sz = clamp(S.sz + (S.an ? 0.66 : -0.8) * dt, -0.17, 0.17);
-        else S.sz = clamp((v - S.v0) * 0.36 - 0.13, -0.17, 0.17);
+        else S.sz = clamp((v - S.v0) * 0.56 - 0.13, -0.17, 0.17);
         // the arm has its mass: it follows, it does not jump
         const ds = clamp((S.sz - S.s) * Math.min(1, dt * 26), -2.6 * dt, 2.6 * dt);
         S.s += ds;

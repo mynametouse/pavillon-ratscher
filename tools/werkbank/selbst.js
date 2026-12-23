@@ -52,6 +52,10 @@ const SELBST = {
   get K() {
     return K;
   },
+  // a workplace made elsewhere (tools/werkbank/selbstbau.js)
+  setze(k) {
+    K = k;
+  },
   neu(o = {}) {
     if (K) K.ende();
     wer = o.wer ?? 1;

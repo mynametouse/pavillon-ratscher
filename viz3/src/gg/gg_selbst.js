@@ -23,6 +23,7 @@ import { GGSCHREIN as Q } from './gg_schau_rein.js';
 import { GGSREIN as R } from './gg_selbst_rein.js';
 import { GGSBILD } from './gg_selbst_bild.js';
 import { GGSKERN } from './gg_selbst_kern.js';
+import './gg_selbst_bau.js'; // GGSKERN.stelle
 export const GGSELBST = (() => {
   const { clamp, glatt } = R;
   const safe = (f, d) => {
@@ -71,9 +72,40 @@ export const GGSELBST = (() => {
     const T = GGKLANG.TON,
       SR = GGKLANG.SR,
       Z = T.zufall(art.length * 31 + 7),
-      s = art === 'saege' ? 1.2 : 0.5,
+      s = art === 'saege' ? 1.2 : art === 'stift' ? 0.5 : 1,
       x = new Float32Array(Math.round(SR * s));
-    if (art === 'saege') {
+    if (art === 'bohrer' || art === 'schrauber') {
+      // a small motor under its gears: whole rounds a second, so that the end runs into the beginning; the teeth of the gears sing
+      const f = art === 'bohrer' ? 96 : 118;
+      for (const [h, a] of [
+        [1, 0.5],
+        [2, 0.42],
+        [3, 0.2],
+        [5, 0.16],
+        [7, 0.34],
+        [8, 0.12],
+        [14, 0.2],
+        [21, 0.1],
+        [28, 0.05],
+      ]) {
+        const w = 2 * Math.PI * f * h,
+          p0 = Z() * 6.283;
+        for (let i = 0; i < x.length; i++)
+          x[i] += a * Math.sin((w * i) / SR + p0) * (1 + 0.12 * Math.sin((2 * Math.PI * 9 * i) / SR + h));
+      }
+      // … and the bit in the wood
+      const y = new Float32Array(x.length);
+      T.rauschen(y, Z, 0, s, {
+        f: 1900,
+        q: 0.8,
+        a: art === 'bohrer' ? 0.7 : 0.25,
+        env: () => 1,
+        unr: [40, 0.5],
+        hoch: 5200,
+      });
+      const n = Math.round(SR * 0.05);
+      for (let i = 0; i < x.length; i++) x[i] += y[i] * Math.min(1, i / n, (x.length - i) / n);
+    } else if (art === 'saege') {
       // 95 teeth a second at a calm stroke: each a tiny knock, over the rush of the shavings and the hum of the timber
       for (let t = 0; t < s; t += (1 / 95) * (0.9 + 0.2 * Z()))
         T.mode(x, t, 1500 + 2600 * Z(), 0.22 + 0.2 * Z(), 0.012, 0.0002);
@@ -126,6 +158,7 @@ export const GGSELBST = (() => {
     band: (p, q) => GGTON.spiele('massband', p, { laut: q.laut || 1 }),
     abschnitt: p => GGTON.spiele('abschnitt', p, { laut: 1 }),
     waage: p => GGTON.spiele('waage', p, { laut: 0.9 }),
+    schraube: p => GGTON.spiele('schrauber', p, { p: 0.5, laut: 0.7 }),
     nagel: (p, q) => GGTON.spiele('nagel', p, q),
     schlag: (p, q) => GGTON.spiele('schlag', p, q),
     gut: p => GGTON.spiele('stab', p, { f: [392, 523.25, 659.25], laut: 0.9 }),
@@ -207,6 +240,39 @@ export const GGSELBST = (() => {
     if (!best) best = { x: mx, y: H[3] + 2.4, az: 180 };
     const p = B.zuOrt(best.x, best.y);
     return { x: p[0], y: p[1], z: U.boden(p[0], p[1]), az: B.azOrt(best.az) + 90 };
+  }
+  // The meadow is mown where one works, so that no blade stands before the eyes: round the trestles, round the building. L: corners (site metres)
+  function maehe(L) {
+    const G = window.GRASS;
+    if (!G || !G.bare) return;
+    if (!L) return void G.bare('selbst', null);
+    const X = L.map(p => p[0]),
+      Y = L.map(p => p[1]),
+      x0 = Math.min(...X),
+      x1 = Math.max(...X),
+      y0 = Math.min(...Y),
+      y1 = Math.max(...Y);
+    G.bare('selbst', { c: [(x0 + x1) / 2, (y0 + y1) / 2], az: 0, hx: (x1 - x0) / 2, hy: (y1 - y0) / 2, P: L });
+  }
+  function maehePlatz(K, B, l) {
+    if (K.art === 'bank')
+      return maehe(
+        [
+          [-l - 0.9, -1.3],
+          [1.3, -1.3],
+          [1.3, 1.2],
+          [-l - 0.9, 1.2],
+        ].map(q => K.P.welt([q[0], q[1], 0]))
+      );
+    const H = B.P.bauH;
+    maehe(
+      [
+        [H[0] - 1.4, H[2] - 1.4],
+        [H[1] + 1.4, H[2] - 1.4],
+        [H[1] + 1.4, H[3] + 1.4],
+        [H[0] - 1.4, H[3] + 1.4],
+      ].map(q => B.zuOrt(q[0], q[1]))
+    );
   }
   // ---------------------------------------------------------------- the camera ----------------------------------------------------------------
   const _v = new THREE.Vector3(),
@@ -388,7 +454,9 @@ export const GGSELBST = (() => {
   const KANN = new Set(['anzeichnen', 'saegen']);
   // what of this step one can do oneself
   function aufgaben(B, i) {
-    return safe(() => R.aufgaben(B.W, i), []).filter(a => KANN.has(a.art) || (GGSKERN.kann && GGSKERN.kann(a.art)));
+    return safe(() => R.aufgaben(B.W, i), []).filter(
+      a => KANN.has(a.art) || safe(() => !!GGSKERN.kann && GGSKERN.kann(a.art, B, i, a), false)
+    );
   }
   const buehne = () => (window.GGSCHAU && window.GGSCHAU.an ? window.GGSCHAU.B : null);
   function starte(o = {}) {
@@ -405,11 +473,17 @@ export const GGSELBST = (() => {
     B.spiel(false);
     B.zu(i); // from the beginning of the step: the parts lie on their stacks
     B.hand = true;
+    los(B, i, L, { weiter: o.weiter !== false });
+    return true;
+  }
+  // G: a grip of building along on foot (gg/gg_mitbau.js) that these hands do
+  function los(B, i, L, o) {
     const w = window.GGTRUPP ? window.GGTRUPP.ich() : 0;
     S = {
       B,
       i,
       L,
+      G: o.G || null,
       k: -1,
       K: null,
       F: GGHAND.figur(w),
@@ -423,17 +497,62 @@ export const GGSELBST = (() => {
       zeig: [0, 0],
       kam: { p: cam.position.clone(), q: cam.quaternion.clone(), fov: cam.fov },
       flug: null,
-      weiter: o.weiter !== false,
-      an0: null,
+      weiter: !!o.weiter,
     };
+    if (document.pointerLockElement) safe(() => document.exitPointerLock());
     document.body.dataset.ggselbst = '1';
     oberflaeche(window.GGSCHAU.S.host || stage);
     vorher = CAMSET.fn;
     CAMSET.fn = kamera;
-    KERN.emit('selbst:start', { nr: i + 1, arten: L.map(a => a.art) });
+    KERN.emit('selbst:start', { nr: i + 1, arten: L.map(a => a.art), zuFuss: !!o.G });
     naechste();
+  }
+  // Building along on foot: E at the place gives the grip into these hands – each kind of work once per step; the next ones the figure does, or a
+  // game of skill (gg/gg_mitbau.js). When it is done the grip counts, when one gives up it waits.
+  const ZUFUSS = {
+      messen: 'anzeichnen',
+      saegen: 'saegen',
+      wasserwaage: 'waage',
+      bohren: 'bohren',
+      schrauben: 'schrauben',
+      haemmern: 'nageln',
+    },
+    gehabt = new Set();
+  function zuFuss(G) {
+    const B = buehne(),
+      art = ZUFUSS[G.art];
+    if (!B || S || !art) return false;
+    const nr = `${G.i}:${art}`;
+    if (gehabt.has(nr)) return false;
+    const st = B.W.schritte[G.i],
+      p = B.vonOrt(G.an[0], G.an[1]);
+    let a = R.aufgaben(B.W, G.i).find(q => q.art === art) || null;
+    if (art !== 'anzeichnen' && art !== 'saegen') {
+      // the grip of the plan at this very place
+      let g = null,
+        w = 0.6;
+      for (const q of (st && st.griffe) || []) {
+        if (q.art !== G.art || !Array.isArray(q.an)) continue;
+        const o = B.D && B.D.orte.get(q),
+          an = (o && o.an) || q.an,
+          d = Math.hypot(an[0] - p[0], an[1] - p[1]) + Math.abs(an[2] + B.gz - G.an[2]) * 0.5;
+        if (d < w) [g, w] = [q, d];
+      }
+      a = g && { art, g, teil: G.teil || g.teil || null, name: (a && a.name) || '' };
+    }
+    if (!a || !(KANN.has(art) || GGSKERN.kann(art, B, G.i, a))) return false;
+    gehabt.add(nr);
+    G.selbst = true; // (the figure is posed here: gg/gg_mitbau.js, person)
+    G.aus = () => {
+      if (S && S.G === G) ende({ sofort: true, ab: true });
+    };
+    los(B, G.i, [a], { G });
     return true;
   }
+  KERN.on('schau:start', d => {
+    gehabt.clear();
+    if (window.GGMIT && window.GGMIT.handwerk) for (const k in ZUFUSS) window.GGMIT.handwerk(k, zuFuss);
+  });
   // the next piece of work: at the trestles both marking and sawing happen at the same timber
   function naechste() {
     S.k++;
@@ -465,12 +584,13 @@ export const GGSELBST = (() => {
       };
     } else {
       S.holz = null;
-      S.bau = () => GGSKERN.stelle(U, S.B, a, { w: S.w });
+      S.bau = () => GGSKERN.stelle(U, S.B, a, { w: S.w, i: S.i, zuFuss: !!S.G });
     }
   }
   function bereit() {
     const a = S.L[S.k];
     S.K = S.bau();
+    safe(() => maehePlatz(S.K, S.B, clamp((a.l || 0) / 100, 0.18, 4.6)));
     S.K.beginne(a.art);
     S.K.zeiger(S.zeig[0], S.zeig[1]);
     S.ph = 'flug';
@@ -521,6 +641,7 @@ export const GGSELBST = (() => {
   function lass() {
     if (!S || S.ph === 'heim' || S.ph === 'flug') return;
     if (S.ph === 'karte') return weiter();
+    if (S.G) S.G.lass = true;
     naechste();
   }
   function heim() {
@@ -546,7 +667,7 @@ export const GGSELBST = (() => {
     return true;
   }
   function schluss(o = {}) {
-    const { B, i, erg, F } = S,
+    const { B, i, erg, F, G } = S,
       an = buehne() === B;
     CAMSET.fn = vorher;
     vorher = null;
@@ -559,7 +680,11 @@ export const GGSELBST = (() => {
     if (E) E.el.remove();
     E = null;
     delete document.body.dataset.ggselbst;
-    if (an) {
+    safe(() => maehe(null));
+    if (G) {
+      // on foot: the grip counts when something came of it, or when one leaves it to the figure
+      if (!o.ab && an) safe(() => (erg.some(Boolean) || G.lass ? G.fertig() : G.ab()));
+    } else if (an) {
       B.hand = null;
       B.zu(i);
       if (w) B.spiel(true);
@@ -644,7 +769,7 @@ export const GGSELBST = (() => {
     }
     if (S && S.flug) flugTakt(dt);
     if (!S) return;
-    andere(dt);
+    if (!S.G) andere(dt); // (on foot the others go on with their work)
     lesen();
     MOTION.lastMove = performance.now();
     markDirty();

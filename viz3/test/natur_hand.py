@@ -1,14 +1,17 @@
 # natur-hand: „Selbst machen“ (gg/gg_selbst*.js) in the garden mode where the garden really lies (`?gg=1&lage=echt`). While the arbour is built, one
 # takes the step over: the camera flies into one's own eyes, the rule is laid on, marked, squared over, sawn, with a mouse that really moves; what
 # came out is told in words and stays on the part; the film goes on. Pictures of every moment in out/natur_hand/.
-#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9223 --serve natur_hand
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9223 --serve natur_hand          the trestles: marking, sawing
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9223 --serve natur_hand:bau      at the building: level, post, drill, screw, nail
 import sys, os, time, json, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 
 port = sys.argv[1]
-OUT = lib.out('natur_hand')
-ck = lib.Checks('natur_hand')
+BAU = len(sys.argv) > 2 and 'bau' in sys.argv[2]
+NAME = 'natur_hand_bau' if BAU else 'natur_hand'
+OUT = lib.out(NAME)
+ck = lib.Checks(NAME)
 W, H = 1366, 768
 
 with lib.browser() as b:
@@ -56,6 +59,10 @@ with lib.browser() as b:
             steps(1, dt)
         return False
 
+    # what the picture costs: all passes together
+    def kosten():
+        return J("(() => { const I = GAME.R.info, a = I.autoReset; GAME.shot(); I.autoReset = false; I.reset(); GAME.shot(); const o = { calls: I.render.calls, tris: I.render.triangles, programs: (I.programs || []).length }; I.autoReset = a; return o; })()")
+
     def stand():
         return J("(S => S && { ph: S.ph, k: S.k, w: S.K && S.K.S.ph, L: S.L.map(a => a.art), stufe: S.stufe, l: S.K && S.K.H && S.K.H.l, top: S.K && S.K.top })(GGSELBST.S)")
 
@@ -72,98 +79,260 @@ with lib.browser() as b:
         time.sleep(0.4)
         E(f"GBAU.select({a}); GG.ansicht('vogel')")
         steps(30)
-        i = E("GGSCHAU.plan(GB3D.LIVE.get(%d).B).schritte.findIndex((s, i) => GGSELBST.aufgaben({ W: GGSCHAU.plan(GB3D.LIVE.get(%d).B) }, i).some(q => q.art === 'saegen' && q.b >= 5 && q.l < 230))" % (a, a))
-        E(f"GGSCHAU.starte({a}, {{ art: 'zuschauen', schritt: {i} }})")
-        lib.until(pg, "GGSCHAU.B.P.da.every(w => { const e = GGSCHAU.B.LEUTE[w]; return e && e.fig && e.fig.da(); })", 120)
-        steps(20)
-        bild('a0_film')
-        ck('the button stands in the bar of the film', E("!!document.querySelector('#ggschau .gsb-los')"))
-        # ---- taking over ----
-        n0 = J("({ calls: GAME.R.info.render.calls, tris: GAME.R.info.render.triangles })")
-        E("document.querySelector('#ggschau .gsb-los').click()")
-        ck('the film stands, one is on the way', E("GGSELBST.an && !GGSCHAU.B.laeuft && document.body.dataset.ggselbst === '1'"))
-        ok = bis('tun', 30)
-        s = stand()
-        ck('at the trestles, the first task is the marking', ok and s['ph'] == 'tun' and s['L'][:2] == ['anzeichnen', 'saegen'], json.dumps(s))
-        l, top = s['l'], s['top']
-        halte([-l + 0.012, 0.03, top], 0.8)
-        bild('b1_anlegen_daneben')
-        n1 = J("({ calls: GAME.R.info.render.calls, tris: GAME.R.info.render.triangles, null: GGSELBST.S.K.S.null })")
-        halte([-l, 0.03, top], 1.2)
-        bild('b2_anlegen')
-        ck('the zero follows the mouse to the edge', abs(E("GGSELBST.S.K.S.null")) < 0.0015 or s['w'] == 'haken', str(E("GGSELBST.S.K.S.null")))
-        klick()
-        steps(8)
-        bild('b3_unterwegs')
-        bis('strich')
-        halte([-0.03, 0.03, top], 0.6)
-        bild('b4_strich_suchen')
-        halte([0.0, 0.03, top + 0.003], 1.2)
-        bild('b5_strich')
-        klick()
-        bis('winkel')
-        halte([0.035, 0.03, top], 0.8)
-        bild('b6_winkel')
-        halte([0.0, 0.03, top + 0.002], 1.2)
-        klick()
-        steps(8)
-        bild('b7_linie')
-        bis('karte', 12)
-        steps(4)
-        bild('b8_karte')
-        s = stand()
-        t = E("(document.querySelector('.gsb-karte') || {}).innerText || ''")
-        ck('marked exactly, and a sentence of craft', s['ph'] == 'karte' and s['stufe'][0] >= 2 and 'Gut zu wissen' in t, json.dumps([s, t], ensure_ascii=False))
-        # ---- sawing, by the key E to the next task ----
-        steps(8)
-        pg.keyboard.press('e')
-        bis('ansetzen')
-        halte([0.03, 0.03, top], 0.8)
-        bild('c1_ansetzen')
-        halte([0.0011, 0.03, top], 1.2)
-        klick()
-        ck('the saw stands on the line', E("GGSELBST.S.K.S.ph === 'saegen'"), json.dumps(stand()))
-        x0, y0 = J(ZEIG + "([0.0011, 0.03, %f])" % top)
-        P = [(0.12, 'c2_saegen_anfang'), (0.45, 'c3_saegen_mitte'), (0.8, 'c4_saegen_fast')]
-        T, n = 0.0, 0
-        steps(6)
-        x0, y0 = J(ZEIG + "([0.0011, 0.03, %f])" % top)
-        while E("GGSELBST.S.K.S.ph === 'saegen'") and T < 45:
-            T += 0.05
-            pg.mouse.move(x0, y0 - H * 0.12 * (1 - math.cos(T / 1.3 * 2 * math.pi)))
-            steps(1, 0.05)
-            if P and E("GGSELBST.S.K.S.K.S.d") > P[0][0]:
-                bild(P.pop(0)[1])
-        ck('calm strokes with the mouse go through', E("GGSELBST.S.K.S.ph") in ('faellt', 'schau') and T < 40, f'{T:.1f} s')
-        steps(5)
-        bild('c5_faellt')
-        bis('karte', 12)
-        steps(4)
-        bild('c6_schnitt')
-        s = stand()
-        e = J("GGSELBST.S.erg[1]")
-        ck('a clean cut', s['stufe'][1] >= 2 and abs(e['gesamt']) < 2.7, json.dumps([s, e]))
-        teil = E("GGSELBST.S.L[1].teil")
-        ck('it stays on the part', E("GGSCHAU.B.Z.TE.get(%s).stuecke.every(q => !!q.roh)" % json.dumps(teil)))
-        ck('… and is kept', E("Object.values(GGSELBST.lies().bau)[0][%s].ab !== undefined" % json.dumps(teil)))
-        print('note cost: film', n0, 'at the trestles', n1, flush=True)
-        # ---- home ----
-        while E("!!GGSELBST.S && GGSELBST.S.ph !== 'heim'"):
+        if not BAU:
+            i = E("GGSCHAU.plan(GB3D.LIVE.get(%d).B).schritte.findIndex((s, i) => GGSELBST.aufgaben({ W: GGSCHAU.plan(GB3D.LIVE.get(%d).B) }, i).some(q => q.art === 'saegen' && q.b >= 5 && q.l < 230))" % (a, a))
+            E(f"GGSCHAU.starte({a}, {{ art: 'zuschauen', schritt: {i} }})")
+            lib.until(pg, "GGSCHAU.B.P.da.every(w => { const e = GGSCHAU.B.LEUTE[w]; return e && e.fig && e.fig.da(); })", 120)
+            steps(20)
+            bild('a0_film')
+            ck('the button stands in the bar of the film', E("!!document.querySelector('#ggschau .gsb-los')"))
+            # ---- taking over ----
+            n0 = kosten()
+            E("document.querySelector('#ggschau .gsb-los').click()")
+            ck('the film stands, one is on the way', E("GGSELBST.an && !GGSCHAU.B.laeuft && document.body.dataset.ggselbst === '1'"))
+            ok = bis('tun', 30)
+            s = stand()
+            ck('at the trestles, the first task is the marking', ok and s['ph'] == 'tun' and s['L'][:2] == ['anzeichnen', 'saegen'], json.dumps(s))
+            l, top = s['l'], s['top']
+            halte([-l + 0.012, 0.03, top], 0.8)
+            bild('b1_anlegen_daneben')
+            n1 = kosten()
+            halte([-l, 0.03, top], 1.2)
+            bild('b2_anlegen')
+            ck('the zero follows the mouse to the edge', abs(E("GGSELBST.S.K.S.null")) < 0.0015 or s['w'] == 'haken', str(E("GGSELBST.S.K.S.null")))
+            klick()
             steps(8)
-            E("GGSELBST.S.ph === 'karte' ? GGSELBST.weiter() : GGSELBST.lass()")
-        lib.until(pg, "!GGSELBST.an", 20)
-        steps(6)
-        bild('d1_film_geht_weiter')
-        ck('back in the film, at the same step, it goes on', E(f"GGSCHAU.an && GGSCHAU.B.i === {i} && GGSCHAU.B.laeuft && !GGSCHAU.B.hand && !document.querySelector('#ggselbst')"))
-        # ---- Esc gives the step back at any time ----
-        E("GGSELBST.starte()")
-        bis('tun', 30)
-        pg.keyboard.press('Escape')
-        lib.until(pg, "!GGSELBST.an", 20)
-        ck('Esc: back to watching, not out of it', E("GGSCHAU.an && !GGSELBST.an"))
-        E("GGSCHAU.ende()")
-        steps(6)
-        ck('the end leaves nothing behind', E("!GGSCHAU.an && !scene0()" .replace('scene0()', "document.querySelector('#ggselbst')")))
+            bild('b3_unterwegs')
+            bis('strich')
+            halte([-0.03, 0.03, top], 0.6)
+            bild('b4_strich_suchen')
+            halte([0.0, 0.03, top + 0.003], 1.2)
+            bild('b5_strich')
+            klick()
+            bis('winkel')
+            halte([0.035, 0.03, top], 0.8)
+            bild('b6_winkel')
+            halte([0.0, 0.03, top + 0.002], 1.2)
+            klick()
+            steps(8)
+            bild('b7_linie')
+            bis('karte', 12)
+            steps(4)
+            bild('b8_karte')
+            s = stand()
+            t = E("(document.querySelector('.gsb-karte') || {}).innerText || ''")
+            ck('marked exactly, and a sentence of craft', s['ph'] == 'karte' and s['stufe'][0] >= 2 and 'Gut zu wissen' in t, json.dumps([s, t], ensure_ascii=False))
+            # ---- sawing, by the key E to the next task ----
+            steps(8)
+            pg.keyboard.press('e')
+            bis('ansetzen')
+            halte([0.03, 0.03, top], 0.8)
+            bild('c1_ansetzen')
+            halte([0.0011, 0.03, top], 1.2)
+            klick()
+            ck('the saw stands on the line', E("GGSELBST.S.K.S.ph === 'saegen'"), json.dumps(stand()))
+            x0, y0 = J(ZEIG + "([0.0011, 0.03, %f])" % top)
+            P = [(0.12, 'c2_saegen_anfang'), (0.45, 'c3_saegen_mitte'), (0.8, 'c4_saegen_fast')]
+            T, n = 0.0, 0
+            steps(6)
+            x0, y0 = J(ZEIG + "([0.0011, 0.03, %f])" % top)
+            while E("GGSELBST.S.K.S.ph === 'saegen'") and T < 45:
+                T += 0.05
+                pg.mouse.move(x0, y0 - H * 0.12 * (1 - math.cos(T / 1.3 * 2 * math.pi)))
+                steps(1, 0.05)
+                if P and E("GGSELBST.S.K.S.K.S.d") > P[0][0]:
+                    bild(P.pop(0)[1])
+            ck('calm strokes with the mouse go through', E("GGSELBST.S.K.S.ph") in ('faellt', 'schau') and T < 40, f'{T:.1f} s')
+            steps(5)
+            bild('c5_faellt')
+            bis('karte', 12)
+            steps(4)
+            bild('c6_schnitt')
+            s = stand()
+            e = J("GGSELBST.S.erg[1]")
+            ck('a clean cut', s['stufe'][1] >= 2 and abs(e['gesamt']) < 2.7, json.dumps([s, e]))
+            teil = E("GGSELBST.S.L[1].teil")
+            ck('it stays on the part', E("GGSCHAU.B.Z.TE.get(%s).stuecke.every(q => !!q.roh)" % json.dumps(teil)))
+            ck('… and is kept', E("Object.values(GGSELBST.lies().bau)[0][%s].ab !== undefined" % json.dumps(teil)))
+            print('note cost: film', n0, 'at the trestles', n1, flush=True)
+            # ---- home ----
+            while E("!!GGSELBST.S && GGSELBST.S.ph !== 'heim'"):
+                steps(8)
+                E("GGSELBST.S.ph === 'karte' ? GGSELBST.weiter() : GGSELBST.lass()")
+            lib.until(pg, "!GGSELBST.an", 20)
+            steps(6)
+            bild('d1_film_geht_weiter')
+            ck('back in the film, at the same step, it goes on', E(f"GGSCHAU.an && GGSCHAU.B.i === {i} && GGSCHAU.B.laeuft && !GGSCHAU.B.hand && !document.querySelector('#ggselbst')"))
+            # ---- Esc gives the step back at any time ----
+            E("GGSELBST.starte()")
+            bis('tun', 30)
+            pg.keyboard.press('Escape')
+            lib.until(pg, "!GGSELBST.an", 20)
+            ck('Esc: back to watching, not out of it', E("GGSCHAU.an && !GGSELBST.an"))
+            E("GGSCHAU.ende()")
+            steps(6)
+            ck('the end leaves nothing behind', E("!GGSCHAU.an && !scene0()" .replace('scene0()', "document.querySelector('#ggselbst')")))
+        else:
+            # ================================================ at the building ================================================
+            GRIFF = "(art => { for (let n = 0; GGSELBST.S && GGSELBST.S.L[GGSELBST.S.k] && GGSELBST.S.L[GGSELBST.S.k].art !== art && n < 9; n++) { GGSELBST.S.ph = 'tun'; GGSELBST.lass(); } return GGSELBST.S && GGSELBST.S.L[GGSELBST.S.k] ? GGSELBST.S.L[GGSELBST.S.k].art : ''; })"
+
+            # the film at the step with this title, the first piece of work of this kind in one's own hands
+            def nimm(titel, art):
+                i = E("GGSCHAU.B ? GGSCHAU.B.W.schritte.findIndex(s => s.titel.includes(%s)) : -1" % json.dumps(titel))
+                E(f"GGSCHAU.B.zu({i})")
+                steps(4)
+                E("GGSELBST.starte()")
+                da = E(f"{GRIFF}('{art}')")
+                ok = bis('tun', 40)
+                steps(3)
+                print('note', titel, i, da, E("GGSELBST.S && GGSELBST.S.K && GGSELBST.S.K.S.id"), flush=True)
+                return ok and da == art
+
+            def zurueck():
+                E("GGSELBST.ende()")
+                lib.until(pg, "!GGSELBST.an", 20)
+                steps(4)
+
+            # a patient hand: the mouse a little further until the bubble stands; hoch: up and down, else left and right
+            def libelle(hoch, t=9.0, ziel=0.4):
+                q = {'x': W / 2, 'y': H / 2}
+                pg.mouse.move(q['x'], q['y'])
+                steps(2)
+                ruhig = 0
+                for _ in range(int(t / 0.05)):
+                    x = E("GGSELBST.S.K.S.blase.x")
+                    ruhig = ruhig + 1 if abs(x) < ziel else 0
+                    if ruhig > 14:
+                        break
+                    d = max(-6.0, min(6.0, x * 0.55))
+                    if abs(x) > ziel * 0.6:
+                        if hoch:
+                            q['y'] += d
+                        else:
+                            q['x'] += d
+                    pg.mouse.move(q['x'], q['y'])
+                    steps(1, 0.05)
+                return E("GGSELBST.S.K.S.blase.x")
+
+            E(f"GGSCHAU.starte({a}, {{ art: 'zuschauen', schritt: 5 }})")
+            lib.until(pg, "GGSCHAU.B.P.da.every(w => { const e = GGSCHAU.B.LEUTE[w]; return e && e.fig && e.fig.da(); })", 120)
+            steps(20)
+            n0 = kosten()
+            # ---- the level on a bearer: a wedge lifts its end ----
+            ck('the level is laid on a real bearer', nimm('Lagerh', 'waage') and E("GGSELBST.S.K.S.ziel") == 'liegt')
+            bis('stellen')
+            steps(16)
+            bild('a1_blase_am_ende')
+            x = libelle(True)
+            bild('a2_blase_steht')
+            ck('the mouse pushes the wedge in until the bubble stands between the lines', abs(x) < 1.2, str(x))
+            n1 = kosten()
+            ms = J("(() => { const K = GGSELBST.S.K, t = performance.now(); for (let i = 0; i < 60; i++) K.takt(1 / 60); return +((performance.now() - t) / 60).toFixed(3); })()")
+            print('note cost: film', n0, 'with the level', n1, 'ms per picture for hands and wood', ms, flush=True)
+            klick()
+            bis('karte', 12)
+            steps(6)
+            bild('a3_karte')
+            ck('level: as a carpenter does it, or nearly', J("GGSELBST.S.stufe")[-1] >= 2, json.dumps(J("GGSELBST.S.erg")))
+            # ---- drill and screw at the same bearer ----
+            E("GGSELBST.weiter()")
+            E(f"{GRIFF}('bohren')")
+            ok = bis('ansetzen', 30) and bis('tun', 30)
+            halte([0.02, 0.015, 0], 0.5)
+            bild('b1_bohrer_sucht')
+            halte([0, 0, 0], 1.0)
+            ck('the bit finds the cross', ok and E("Math.hypot(GGSELBST.S.K.S.lx, GGSELBST.S.K.S.lv)") < 0.002)
+            pg.mouse.down()
+            steps(22, 0.05)
+            bild('b2_bohrt')
+            bis('schau', 12)
+            pg.mouse.up()
+            steps(8)
+            bild('b3_loch')
+            bis('karte', 8)
+            ck('a pilot hole, nearly square', J("GGSELBST.S.erg").pop()['winkel'] < 9, json.dumps(J("GGSELBST.S.erg")[-1]))
+            E("GGSELBST.weiter()")
+            bis('schrauben', 30)
+            bis('tun', 30)
+            steps(10)
+            bild('c1_schraube')
+            pg.mouse.down()
+            steps(26, 0.05)
+            bild('c2_schraubt')
+            for _ in range(200):
+                if E("(c => c.sitzt() && c.senk > 0.55)(GGSELBST.S.K.S.schraube())"):
+                    break
+                steps(1, 0.04)
+            pg.mouse.up()
+            bis('karte', 8)
+            steps(8)
+            bild('c3_sitzt')
+            ck('the screw sits flush', J("GGSELBST.S.stufe")[-1] >= 2, json.dumps(J("GGSELBST.S.erg")[-1]))
+            zurueck()
+            # ---- a wall just raised, seen along it ----
+            ck('the level stands at the wall', nimm('Rückwand aufrichten', 'waage') and E("GGSELBST.S.K.S.ziel") == 'wand')
+            bis('stellen')
+            steps(16)
+            bild('d1_wand')
+            x = libelle(False)
+            bild('d2_wand_im_lot')
+            ck('the mouse pushes the wall upright', abs(x) < 1.2, str(x))
+            klick()
+            steps(26, 0.05)
+            bild('d3_strebe')
+            bis('karte', 12)
+            zurueck()
+            # ---- the gable post, up on the planks, in two directions ----
+            ck('the level stands at the gable post', nimm('Giebelpfosten', 'waage') and E("GGSELBST.S.K.S.ziel") == 'steht')
+            bis('stellen')
+            steps(14)
+            bild('e1_pfosten')
+            libelle(False)
+            klick()
+            bis('legen', 6)
+            bis('stellen', 6)
+            steps(10)
+            bild('e2_andere_seite')
+            libelle(False)
+            klick()
+            bis('karte', 12)
+            steps(4)
+            bild('e3_karte')
+            ck('upright both ways', J("GGSELBST.S.stufe")[-1] >= 2, json.dumps(J("GGSELBST.S.erg")[-1]))
+            zurueck()
+            # ---- a nail: a tap, then three blows ----
+            ck('a nail is to be driven', nimm('Schnurger', 'nageln'))
+            KOPF = "(K => K.P.bild(K.S.oben ? [0, 0, K.S.kopfHoch()] : [0, -K.S.kopfHoch(), 0]))(GGSELBST.S.K)"
+
+            def aufKopf(t):
+                for _ in range(int(t / 0.05)):
+                    u = J(KOPF)
+                    pg.mouse.move((u[0] + 1) / 2 * W, (1 - u[1]) / 2 * H)
+                    steps(1, 0.05)
+
+            aufKopf(1.4)
+            bild('f1_nagel_halten')
+            for n, t in enumerate([0.1, 0.8, 0.8, 0.8, 0.8, 0.8]):
+                if E("GGSELBST.S.K.S.ph !== 'nageln'"):
+                    break
+                pg.mouse.down()
+                aufKopf(t)
+                if n == 1:
+                    bild('f2_ausgeholt')
+                pg.mouse.up()
+                steps(3, 0.04)
+                if n == 1:
+                    bild('f3_schlag')
+                aufKopf(0.5)
+            bis('karte', 8)
+            steps(6)
+            bild('f4_sitzt')
+            ck('a tap and three or four blows', J("GGSELBST.S.stufe")[-1] >= 2, json.dumps(J("GGSELBST.S.erg")[-1]))
+            zurueck()
+            ck('the film goes on as if nothing had been', E("GGSCHAU.an && !GGSCHAU.B.hand && GGSCHAU.B.laeuft"))
+            E("GGSCHAU.ende()")
+            steps(6)
+            ck('the end leaves nothing behind', E("!GGSCHAU.an && !document.querySelector('#ggselbst') && !GAME.scene.children.some(o => o.name === 'selbst')"))
         okgl, gl = lib.check_gl(pg, 16)
         ck('no broken shader', okgl, json.dumps(gl)[:300])
     except Exception as e:

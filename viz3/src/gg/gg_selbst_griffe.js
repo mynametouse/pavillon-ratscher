@@ -18,6 +18,7 @@ export const GGSGRIFFE = (() => {
     _u = new V3(),
     _f = new V3(),
     _t = new V3(),
+    _r = new THREE.Quaternion(),
     _m = new THREE.Matrix4();
   // what the workbench wants to be seen
   const Z = {
@@ -151,7 +152,83 @@ export const GGSGRIFFE = (() => {
       },
     },
   };
-  Z.rechts = null;
+  Object.assign(NEU, {
+    // drill and driver: the machine square to the wood, as far as the hand holds it so
+    'selbst-maschine': {
+      weich: true,
+      abstand: 0.5,
+      stand(K) {
+        K.werk = Z.werk;
+        K.seite = Z.seite;
+        K.kniet = K.u < 0.62;
+        K.ab = Z.ab;
+        K.quer = Z.quer;
+      },
+      bewege(K, t, H) {
+        haltung(K, H);
+        blick(K, H);
+        if (!K.W) return;
+        const d = _d.copy(GGGRIFFE.RICHT[Z.seite]),
+          an = Z.seite === 'oben';
+        // off square: kipp[0] the back of the machine to the right, kipp[1] away from the worker (from above) or up (at a wall)
+        d.x += Math.tan(Z.kipp[0]);
+        if (an) d.z -= Math.tan(Z.kipp[1]);
+        else d.y -= Math.tan(Z.kipp[1]);
+        d.normalize();
+        punkt(K, Z.spitze, _p).addScaledVector(d, -Z.tipp);
+        richte(K.W, _p, d, GGGRIFFE.AUF[Z.seite]);
+        if (Z.dreht) K.W.g.rotateZ(Z.dreht * 0.012 * Math.sin(t * 71));
+        amWerk(K.W, H.R, 'R');
+        amWerk(K.W, H.L, an ? 'Lo' : 'L');
+      },
+    },
+    // the hammer: drawn back round the fist by Z.hub, its face on Z.spitze when it strikes; the left hand holds the nail or keeps away
+    'selbst-hammer': {
+      weich: true,
+      abstand: 0.52,
+      stand(K) {
+        K.werk = 'hammer';
+        K.seite = Z.seite;
+        K.kniet = K.u < 0.62;
+        K.ab = Z.ab;
+        K.quer = Z.quer;
+      },
+      bewege(K, t, H) {
+        haltung(K, H);
+        blick(K, H);
+        H.tp -= 0.05 * Z.hub;
+        linke(K, H.L, Z.links);
+        const W = K.W;
+        if (!W) return;
+        const an = Z.seite === 'oben',
+          weit = 1.35;
+        richte(W, punkt(K, Z.spitze, _p), GGGRIFFE.RICHT[Z.seite], GGGRIFFE.AUF[Z.seite]);
+        if (an) W.g.rotateX(0.12);
+        _r.setFromAxisAngle(_x.set(1, 0, 0), -Z.hub * weit);
+        _u.copy(W.R.p).applyQuaternion(W.g.quaternion).add(W.g.position); // about the fist
+        W.g.position.sub(_u).applyQuaternion(_r).add(_u);
+        W.g.quaternion.premultiply(_r);
+        const k = Z.hub * weit;
+        if (an) {
+          W.g.position.y += k * 0.13;
+          W.g.position.z -= k * 0.02;
+          W.g.position.x -= k * 0.06;
+        } else {
+          W.g.position.y += k * 0.03;
+          W.g.position.z -= k * 0.1;
+        }
+        amWerk(W, H.R, 'R');
+      },
+    },
+  });
+  // the stance for a place at this height: kneeling low, bent, upright
+  function haltung(K, H) {
+    const u = K.u,
+      k = (a, b, w) => a + (b - a) * clamp(w, 0, 1);
+    if (K.kniet) GGGRIFFE.knien(H, K, 0, k(0.5, 0.53, u / 0.4), k(0.62, 0.28, u / 0.6));
+    else steh(H, 0.3, 0.24, u < 0.95 ? 0.04 : 0.01, u < 1.05 ? 0.08 + (1.05 - u) * 0.95 : u > 1.5 ? 0.03 : 0.08);
+  }
+  Object.assign(Z, { rechts: null, werk: 'bohrer', seite: 'oben', tipp: 0, dreht: 0 });
   // ---- the pencil: 17 cm, flat, red, sharpened with a knife; its tip at the origin, +z the way it writes ----
   function stift(g) {
     const L = GGWERKZEUG.hol('messer').g.children[0].layers; // (the figures' tools show to the eye's camera only)
@@ -197,6 +274,12 @@ export const GGSGRIFFE = (() => {
     da = true;
     Object.assign(GGGRIFFE.ART, NEU);
     GGWERKZEUG.BAU.zimmerstift = stift;
+    // the drill with a bit of 5 mm: a pilot hole is thinner than the screw
+    GGWERKZEUG.BAU.vorbohrer = g => {
+      const q = GGWERKZEUG.BAU.bohrer(g);
+      for (const e of g.children.slice(-2)) e.scale.set(0.42, 0.42, 1);
+      return q;
+    };
   }
   return { Z, anmelden, NEU };
 })();
