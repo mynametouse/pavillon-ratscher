@@ -21,6 +21,7 @@ import { FFELD } from '../fert/fert_feld.js';
 import { FFRAESE } from '../fert/fert_mod_fraese.js';
 import { FTEILE } from '../fert/fert_mod_fraese_teile.js';
 import { FSTOFF } from '../fert/fert_stoff.js';
+import { FLEIT } from '../fert/fert_leitung.js';
 import { FSPAENE } from '../fert/fert_spaene.js';
 import { FTON } from '../fert/fert_ton.js';
 import { FABLAUF } from '../fert/fert_ablauf.js';
@@ -105,11 +106,19 @@ export const GGFRAESE = (() => {
     const p = FBAHN.platz(B)[0];
     ort(p[0], p[1], Z0, o.position);
     G.add(o);
-    g.schlauch = FSPAENE.schlauch(0.022);
-    G.add(g.schlauch.m);
+    // hoses and cables hang in bows that follow every move (fert/fert_leitung.js)
+    g.leitung = FLEIT.neu();
+    g.leit = FSTOFF.gruppe(g.leitung.netze, 'leit');
+    g.leit.traverse(m => {
+      if (!m.isMesh) return;
+      m.frustumCulled = false;
+      for (const k of ['position', 'normal']) m.geometry.attributes[k].setUsage(THREE.DynamicDrawUsage);
+    });
+    G.add(g.leit);
     g.wagen = wagen();
     G.add(g.wagen);
     R = g;
+    lage = '';
     brett(B);
     if (SP) SP.m.dispose();
     SP = FSPAENE.neu(B);
@@ -238,27 +247,15 @@ export const GGFRAESE = (() => {
         ? W.HB
         : 0;
   }
-  // ---------------------------------------------------------------- the hose ----------------------------------------------------------------
-  // from the stub on the shoe up to a holder on the beam, over the machine to the back and down to the extraction
-  const HP = Array.from({ length: 8 }, () => v3()),
-    BOGEN = M.BOGEN || [-0.13, -0.05, 1.21],
-    SAUGER = FTEILE.SAUGER || [-0.16, -0.62, 0.5];
-  function biege(wo) {
-    const x = wo.x + W.DUESE[0],
-      y = wo.y + W.DUESE[1],
-      z = Z0 + wo.absaug + (M.STUTZEN || 0.075),
-      py = wo.y - W.VOR,
-      [bx, by, bz] = BOGEN,
-      [sx, sy, sz] = SAUGER;
-    ort(x, y, z, HP[0]);
-    ort(x - 0.004, y - 0.004, z + 0.09, HP[1]);
-    ort(x + (bx - x) * 0.45 - 0.05, y + (py + by - y) * 0.35 + 0.02, max(z + 0.2, bz - 0.02), HP[2]);
-    ort(bx, py + by, bz, HP[3]);
-    ort(bx + (sx - bx) * 0.4, (py + by + sy) / 2 - 0.05, bz - 0.03, HP[4]);
-    ort(sx, min(sy, py + by - 0.1) - 0.05, sz + (bz - sz) * 0.62, HP[5]);
-    ort(sx, sy - 0.012, sz + 0.14, HP[6]);
-    ort(sx, sy, sz, HP[7]);
-    R.schlauch.biege(HP);
+  // ---------------------------------------------------------------- hoses and cables ----------------------------------------------------------------
+  let lage = '';
+  function biege(w) {
+    const key = [w.x, w.y, w.n, w.absaug].map(v => v.toFixed(4)).join();
+    if (key === lage) return; // (nothing moved)
+    lage = key;
+    R.leitung.biege({ x: w.x, y: w.y, n: w.n, b: Z0 + w.absaug });
+    for (const m of R.leit.children)
+      m.geometry.attributes.position.needsUpdate = m.geometry.attributes.normal.needsUpdate = true;
   }
   const _t = v3(),
     _n1 = v3(),
