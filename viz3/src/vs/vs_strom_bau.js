@@ -119,23 +119,36 @@ export const VSSBAU = (() => {
     xs.forEach((x, i) => {
       K.teil('Platte', String(i + 1));
       for (const y of [yF - 0.02, -yF + 0.02]) K.box('beton', x - 0.2, x + 0.2, y - 0.2, y + 0.2, -0.01, 0.05, 'x');
-      K.teil('Bock', String(i + 1));
       const u = A(x, 0.06, holz ? -0.085 : -0.066),
         ob = A(x, F.h - 0.06, holz ? -0.085 : -0.066);
       if (holz) {
-        // built at home from squared timber: rafter, two posts, a sleeper with a third slab on it, a brace; bolts, and angles on the slabs
-        K.stab('holz', A(x, -0.02, -0.085), A(x, F.h + 0.02, -0.085), [0.06, 0.08], { n: [0, s, c] });
-        for (const e of [u, ob]) K.stab('holz', [x + 0.06, e[1], 0.055], [x + 0.06, e[1], e[2] + 0.05], [0.06, 0.06]);
-        K.stab('holz', [x - 0.0, yF + 0.08, 0.1], [x - 0.0, -yF - 0.08, 0.1], [0.06, 0.08]);
-        if (zO > 1.1) K.stab('holz', [x - 0.045, u[1] - 0.06, 0.12], [x - 0.045, ob[1], ob[2] * 0.6], [0.03, 0.06]);
-        K.box('beton', x - 0.2, x + 0.2, -0.2, 0.2, 0.142, 0.192, 'x');
-        for (const e of [u, ob])
-          for (const z of [0.1, e[2] - 0.02])
-            K.pipe('stahl', 'x', [x + 0.092, e[1], z], 0.012, 0.011, { cap: true, seg: 6, cast: false });
+        // built at home from squared timber, piece by piece on its slabs: a sleeper, two posts, the rafter, a brace; a third slab on the sleeper holds it down
+        const b = String(i + 1),
+          bolzen = (y, z) => K.pipe('stahl', 'x', [x + 0.092, y, z], 0.012, 0.011, { cap: true, seg: 6, cast: false });
+        K.teil('Schwelle', b);
+        K.stab('holz', [x, yF + 0.08, 0.1], [x, -yF - 0.08, 0.1], [0.06, 0.08]);
         for (const y of [u[1], ob[1]])
           K.box('stahl', x + 0.03, x + 0.034, y - 0.03, y + 0.03, 0.05, 0.11, 'z', { cast: false });
+        for (const [e, w] of [
+          [u, 'v'],
+          [ob, 'h'],
+        ]) {
+          K.teil('Pfosten', b + w);
+          K.stab('holz', [x + 0.06, e[1], 0.055], [x + 0.06, e[1], e[2] + 0.05], [0.06, 0.06]);
+          bolzen(e[1], 0.1);
+        }
+        K.teil('Balken', b);
+        K.stab('holz', A(x, -0.02, -0.085), A(x, F.h + 0.02, -0.085), [0.06, 0.08], { n: [0, s, c] });
+        for (const e of [u, ob]) bolzen(e[1], e[2] - 0.02);
+        if (zO > 1.1) {
+          K.teil('Strebe', b);
+          K.stab('holz', [x - 0.045, u[1] - 0.06, 0.12], [x - 0.045, ob[1], ob[2] * 0.6], [0.03, 0.06]);
+        }
+        K.teil('Ballast', b);
+        K.box('beton', x - 0.2, x + 0.2, -0.2, 0.2, 0.142, 0.192, 'x');
         return;
       }
+      K.teil('Bock', String(i + 1));
       K.stab('stahl', u, ob, q, { n: [0, s, c] });
       K.stab('stahl', [x, u[1], 0.05], [x, u[1], u[2]], q);
       K.stab('stahl', [x, ob[1], 0.05], [x, ob[1], ob[2]], q);

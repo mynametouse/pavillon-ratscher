@@ -942,9 +942,10 @@ export const GGMIT = (() => {
       const h = window.PLAY && window.PLAY.hold,
         z0 = u.Z[0].von || u.Z[0],
         w = M.B.zuOrt(z0.x, z0.y);
+      // (natur-strom: half way – who begins on the far side of a post would else be too far off, and the work ended before it began)
       if (h) {
-        h.x = w[0];
-        h.y = w[1];
+        h.x = (w[0] + ICH.x) / 2;
+        h.y = (w[1] + ICH.y) / 2;
       }
     },
     work(k) {

@@ -158,24 +158,49 @@ export const VSSWERK = (() => {
             ? [
                 s(
                   1,
-                  'Böcke aus Kantholz bauen',
-                  'Schwelle, zwei Pfosten und ein schräger Balken, mit Schlossschrauben verbunden. Eine Latte schräg dazwischen macht das Dreieck steif. Am einfachsten zuerst einen Bock als Muster bauen, die anderen danach auflegen und anzeichnen.',
-                  'Alle Böcke deckungsgleich aufeinander gelegt, nichts steht über.',
+                  'Schwellen und Pfosten',
+                  'Auf jede Platte kommt ein Winkel, darauf die Schwelle: So bleibt das Holz vom nassen Boden weg. Vorn ein kurzer Pfosten, hinten ein langer, mit Schlossschrauben verbunden.',
+                  'Eine Schnur von Bock zu Bock liegt auf allen kurzen Pfosten auf, eine zweite auf allen langen.',
                   'Nur nageln. Wind rüttelt jeden Tag daran, Schlossschrauben mit Scheibe halten.',
-                  { werkzeug: ['Kappsäge', 'Bohrmaschine', 'Winkel'], minuten: 120, leute: 1 }
+                  {
+                    werkzeug: ['Kappsäge', 'Bohrmaschine', 'Wasserwaage'],
+                    minuten: 90,
+                    teile: ['Schwelle', 'Pfosten'],
+                    leute: 2,
+                  }
+                ),
+                s(
+                  1,
+                  'Schräge Balken auflegen',
+                  'Der Balken verbindet beide Pfosten und trägt später die Module. Eine Latte schräg dazwischen macht jedes Dreieck steif.',
+                  'Eine lange Latte quer darüber gelegt berührt alle Balken.',
+                  'Nach Augenmaß schrägstellen. Zwei Grad Unterschied, und die Module liegen hohl.',
+                  {
+                    werkzeug: ['Bohrmaschine', 'Schraubenschlüssel', 'Winkelmesser'],
+                    minuten: 60,
+                    teile: ['Balken', 'Strebe'],
+                    leute: 2,
+                  }
+                ),
+                s(
+                  1,
+                  'Ballast und Kreuz',
+                  'Auf jede Schwelle eine Platte als Ballast. Hinten kommt ein Kreuz aus Latten gegen den Wind von der Seite.',
+                  'Zwei gleich lange Diagonalen bedeuten: Alles steht rechtwinklig.',
+                  'Am Ballast sparen. Der Wind fasst unter die Module wie unter ein Segel.',
+                  { werkzeug: ['Akkuschrauber', 'Maßband'], minuten: 40, teile: ['Ballast', 'Kreuz'], leute: 2 }
                 ),
               ]
-            : []),
-          s(
-            1,
-            'Böcke aufstellen',
-            o.traeger === 'holz'
-              ? 'Die Dreiecke mit Winkeln auf die Platten dübeln, so bleibt das Holz vom nassen Boden weg. Auf jede Schwelle kommt eine Platte als Ballast, hinten ein Kreuz aus Latten gegen den Wind von der Seite.'
-              : 'Die Dreiecke auf die Platten dübeln. Das flache Kreuz hinten hält sie, wenn der Wind von der Seite drückt.',
-            'Zwei gleich lange Diagonalen bedeuten: Alles steht rechtwinklig.',
-            'Am Ballast sparen. Der Wind fasst unter die Module wie unter ein Segel.',
-            { werkzeug: ['Bohrhammer', 'Schraubenschlüssel'], minuten: 70, teile: ['Bock', 'Kreuz'], leute: 2 }
-          )
+            : [
+                s(
+                  1,
+                  'Böcke aufstellen',
+                  'Die Dreiecke auf die Platten dübeln. Das flache Kreuz hinten hält sie, wenn der Wind von der Seite drückt.',
+                  'Zwei gleich lange Diagonalen bedeuten: Alles steht rechtwinklig.',
+                  'Am Ballast sparen. Der Wind fasst unter die Module wie unter ein Segel.',
+                  { werkzeug: ['Bohrhammer', 'Schraubenschlüssel'], minuten: 70, teile: ['Bock', 'Kreuz'], leute: 2 }
+                ),
+              ])
         );
       L.push(...MODUL2(n));
       L.push(
@@ -617,7 +642,7 @@ export const VSSWERK = (() => {
       ),
       s(
         2,
-        'Mast aufrichten',
+        'Mast stellen',
         'Zwei schieben, zwei halten die Seile. Dann die Seile Stück für Stück spannen.',
         'Der Mast steht von zwei Seiten gesehen lotrecht.',
         'Ohne Seil aufrichten, nur mit Muskeln.',
