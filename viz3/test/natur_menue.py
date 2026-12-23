@@ -479,7 +479,9 @@ with lib.browser() as b:
                 if not i: fehlt.append(T['id']); continue
                 steps(2); raf(2); steps(1)
                 m = J("""(() => { const e = document.getElementById('ggeig'), b = MN.teile().ggeig; if (!b) return null;
-                  const R = e.getBoundingClientRect(), hin = [...e.querySelectorAll('button, b, small, span, p, em')].filter(q => { const r = q.getBoundingClientRect(); return r.width > 2 && r.height > 2 && (r.right > R.right + 1 || r.left < R.left - 1) && !q.closest('.gg-reihe-roll'); });
+                  // (what lies in a fold that is closed has a box as well, squeezed into half the width: not to be seen. All folds are opened once and looked at likewise)
+                  const R = e.getBoundingClientRect(), aus = () => [...e.querySelectorAll('button, b, small, span, p, em')].filter(q => { if (q.checkVisibility && !q.checkVisibility()) return false; const r = q.getBoundingClientRect(); return r.width > 2 && r.height > 2 && (r.right > R.right + 1 || r.left < R.left - 1); }),
+                    hin = aus(), zu = [...e.querySelectorAll('details:not([open])')]; for (const d of zu) d.setAttribute('open', ''); for (const q of aus()) if (!hin.includes(q)) hin.push(q); for (const d of zu) d.removeAttribute('open');
                   let S = e; for (const q of e.querySelectorAll('*')) if (q.scrollHeight > q.clientHeight + 3 && /auto|scroll/.test(getComputedStyle(q).overflowY)) { S = q; break; }
                   return { b, roll: S.scrollHeight - S.clientHeight, aus: hin.slice(0, 2).map(q => q.textContent.trim().slice(0, 40)), name: (e.querySelector('.gg-eh') || e).textContent.trim().slice(0, 60) }; })()""")
                 if not m: rot.append([T['id'], 'no properties'])
