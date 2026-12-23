@@ -41,9 +41,9 @@ body[data-ggvs="1"] #ggbib,body[data-ggvs="1"] .gg-griff-schnell{display:none!im
 .gg-vs-h>summary::before{content:"";position:absolute;left:2px;top:9px;width:5px;height:5px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(-45deg)}
 .gg-vs-h[open]>summary::before{transform:rotate(45deg);top:8px}
 .gg-vs-h>p{padding:0 0 5px 15px;color:var(--muted)}
-.gg-vs-h.lv1,.gg-vs-h.lv2{padding:2px 9px;background:var(--gg-warnbg);color:var(--gg-warnfg)}
+.gg-vs-h.lv1,.gg-vs-h.lv2{padding:2px 9px;background:var(--plate)}
 .gg-vs-h.lv2{background:var(--gg-badbg);color:var(--gg-badfg)}
-.gg-vs-h.lv1>p,.gg-vs-h.lv2>p{color:inherit}
+.gg-vs-h.lv2>p{color:inherit}
 .gg-vs-l>.gg-vs-h{margin-top:7px}
 .gg-vs-tagk{height:38px;border-color:var(--larch);white-space:normal}
 .gg-vs-kopf{display:flex;align-items:baseline;justify-content:space-between;margin-top:4px}
@@ -121,3 +121,28 @@ body[data-ggvs="1"] #ggbib,body[data-ggvs="1"] .gg-griff-schnell{display:none!im
 #ggeig .gg-vs-frei{margin:6px 0}
 #ggeig .gg-vs-frei .gg-btn{height:auto;min-height:28px;padding:5px 9px;white-space:normal;text-align:left;line-height:1.2}
 .gg-vs-pkt{flex:none;width:9px;height:9px;border-radius:50%;background:var(--c)}
+/* natur-wasser: what a sprinkler or a drip pipe wets (gg/gg_wasser.js) */
+#ggw-ov{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:hidden}
+#ggw-ov path{fill:rgba(28,126,214,.16);stroke:#1c7ed6;stroke-width:1.6;stroke-dasharray:7 5}
+#ggw-ov g.an path{fill:rgba(28,126,214,.26);stroke-width:2.6}
+#ggw-ov text{font:600 12px/1 var(--f-body);text-anchor:middle;fill:#0b4a86;paint-order:stroke;stroke:rgba(255,255,255,.9);stroke-width:3px;stroke-linejoin:round}
+#ggeig .gg-ws-f{margin:4px 0 6px;display:flex;flex-direction:column;gap:3px;font:400 12.5px/1.35 var(--f-body)}
+#ggeig .gg-ws-f div{display:flex;justify-content:space-between;gap:10px}
+#ggeig .gg-ws-f dt{color:var(--muted);flex:none;max-width:48%}
+#ggeig .gg-ws-f dd{margin:0;text-align:right}
+#ggeig .gg-ws-k{margin:4px 0 8px;padding-left:18px;font:400 12.5px/1.35 var(--f-body)}
+#ggeig .gg-ws-k li{margin:0 0 5px}
+#ggeig .gg-ws-k span{color:var(--muted)}
+#ggeig .gg-ws-k small{display:block;font-size:11.5px;color:var(--muted);line-height:1.4}
+#ggeig .gg-ws-t{list-style:none;margin:0 0 8px;padding:0;font:400 12.5px/1.3 var(--f-body)}
+#ggeig .gg-ws-t li{display:flex;align-items:center;gap:7px;padding:3px 0;border-top:1px solid var(--line)}
+#ggeig .gg-ws-t li::before{content:'';flex:none;width:9px;height:9px;border-radius:50%;background:#2f8f5b}
+#ggeig .gg-ws-t li.r1::before{background:#e0a100}
+#ggeig .gg-ws-t li.r2::before{background:#c2352a}
+#ggeig .gg-ws-t span{flex:1}
+#ggeig .gg-ws-t b{font-weight:500}
+#ggeig .gg-ws-l{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin:4px 0 8px;font:400 12px/1.3 var(--f-body)}
+#ggeig .gg-ws-l label{display:flex;align-items:center;gap:5px}
+#ggeig .gg-ws-l input{width:46px;margin-left:auto;padding:4px 6px;border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink);font:inherit;text-align:right}
+#ggeig .gg-ws-l small{width:42px;color:var(--muted);font-size:10.5px}
+#ggeig .gg-ws-h{margin:4px 0;font:400 12px/1.4 var(--f-body)}

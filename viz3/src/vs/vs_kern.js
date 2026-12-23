@@ -444,6 +444,7 @@ export const VSKERN = (() => {
     const knapp = M.map((e, m) => (e[g].deckung < 0.97 ? m : -1)).filter(m => m >= 0),
       schnitt = M.reduce((s, e) => s + e[g].deckung, 0) / 12;
     if (!knapp.length) return { lv: 'gut', wort: 'reicht', knapp };
+    if (Math.min(...M.map(e => e[g].deckung)) >= 0.9) return { lv: 'gut', wort: 'reicht fast immer', knapp };
     if (schnitt < 0.25) return { lv: 'fehlt', wort: 'fehlt', knapp };
     if (knapp.every(m => DURCH.includes(m)))
       return { lv: 'teil', wort: 'reicht im Winter nicht', knapp, wann: spanne(knapp) };
