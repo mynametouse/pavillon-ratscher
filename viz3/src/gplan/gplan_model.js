@@ -189,9 +189,12 @@ export const GPMODEL = (() => {
       if (st.lage) out.lage = st.lage;
     }
     const r2 = v => Math.round(v * fein) / fein;
+    // v25-haerte: a kind this version does not know (the preview had one more) is no broken plan – it waits in `fremd` and comes back where it is known
+    const fremd = [],
+      wartet = id => !!known && typeof id === 'string' && /^[a-z0-9-]{1,80}$/.test(id) && !known.has(id);
     if (Array.isArray(st.items))
-      for (const it of st.items.slice(0, ITEMS_MAX)) {
-        if (!it || typeof it !== 'object' || !okId(it.id)) continue;
+      for (const it of [...st.items, ...(Array.isArray(st.fremd) ? st.fremd : [])].slice(0, ITEMS_MAX)) {
+        if (!it || typeof it !== 'object' || !(okId(it.id) || wartet(it.id))) continue;
         if (!isNum(it.x) || !isNum(it.y) || Math.abs(it.x) > 500 || Math.abs(it.y) > 500) continue;
         const jahr = Number.isInteger(it.jahr) && it.jahr >= 1990 && it.jahr <= 2200 ? it.jahr : y0;
         const o = { id: it.id, x: r2(it.x), y: r2(it.y), jahr, st: 'geplant' };
@@ -203,8 +206,9 @@ export const GPMODEL = (() => {
           if (Number.isInteger(it.h)) o.h = it.h;
           if (it.mu === true) o.mu = true;
         } else if (st.v === 2 && Number.isInteger(it.sch) && it.sch > 0 && it.sch < 12) o.sch = it.sch;
-        out.items.push(o);
+        (wartet(it.id) ? fremd : out.items).push(o);
       }
+    if (fremd.length) out.fremd = fremd;
     if (st.v === 2 && Array.isArray(st.kuebel))
       for (const c of st.kuebel.slice(0, 200)) {
         if (!c || typeof c !== 'object' || !okId(c.id) || !LOCS.includes(c.loc)) continue;
@@ -287,10 +291,19 @@ export const GPMODEL = (() => {
   // the harvest of one plant at an age (kg, 0.1): the middle of kg_jahr, growing in from the bearing age to the final size, ±15 % by seed
   // kg a grown plant bears in a year: from the data, else a rough value by kind and form (the data leave kg_jahr empty for most plants)
   const KG_FORM = { hochstamm: 50, halbstamm: 35, busch: 18, spindel: 12 };
+  // natur-ernte: vegetables and herbs, kg a plant gives over its season in a home garden (one plant of the plan as wide as the data say: a tuft of
+  // carrots, a patch of spinach-sized herbs) – the ten-year page (gp_jahre.js) and the harvest by hand (gp_ernte.js) say the same
+  const KG_ART = {
+    tomate: 3, buschbohne: 0.3, erbse: 0.2, zucchini: 4, kuerbis: 4, kartoffel: 0.9, moehre: 0.35, zwiebel: 0.35, pfluecksalat: 0.5, mangold: 1.2,
+    gruenkohl: 1, lauch: 0.6, petersilie: 0.25, dill: 0.12, thymian: 0.15, salbei: 0.3, rosmarin: 0.3, minze: 0.4, liebstoeckel: 0.6, lavendel: 0.15,
+    ringelblume: 0.1, sonnenblume: 0.15, knoblauch: 0.05, rhabarber: 3, walderdbeere: 0.1, gartenerdbeere: 0.5, kapuzinerkresse: 0.3, baerlauch: 0.1,
+    schnittlauch: 0.2, waldmeister: 0.06,
+  }; // prettier-ignore
   function kgFull(p) {
     const e = p.ernte || {},
       t = (p.darstellung && p.darstellung.typ) || '';
     if (Array.isArray(e.kg_jahr)) return (e.kg_jahr[0] + e.kg_jahr[1]) / 2;
+    if (own(KG_ART, p.id)) return KG_ART[p.id]; // natur-ernte
     if (t === 'obstbaum') return KG_FORM[p.form] || 20;
     if (t === 'laubbaum' || t === 'nadelbaum') return 20;
     if (t === 'kletter') return 6;

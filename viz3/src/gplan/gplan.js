@@ -171,9 +171,19 @@ export const GPLAN = (() => {
   // the site changes when a building is moved in the plan view or the construction phase changes: cached by both. What stands is what
   // the phase shows: the pavilion's slab is always taken (the old garage stands on it in phase 0, the pavilion later); the garage at the
   // south end only from phase 1 (garden/garage.js) – in phase 0 its place is free and the two cherry trees there stand (Garten gestalten:
-  // the ideas start from the garden of today, Falko 3.12.2026)
+  // the ideas start from the garden of today, Falko 3.12.2026). natur-haus2: 'garage' is the old one in phase 0, 4 × 4 m, on its slab or where a
+  // draft put it (core/geo.js bldRects, gbau/gb_bestand.js)
   let siteC = null,
     siteK = '';
+  // the large house that may stand on the slab some day (an idea: phase 1 and later) – the style gardens keep its place free (gg/gg_ideen.js)
+  const pavillon = () => ({
+    key: 'pavillon',
+    name: 'Pavillon',
+    g: 'm',
+    h: 7.2,
+    gen: 'des Pavillons',
+    foot: rectCorners(pavNow()),
+  });
   function site() {
     const ph = window.PHASE | 0,
       k =
@@ -187,17 +197,24 @@ export const GPLAN = (() => {
           .join('|');
     if (siteC && k === siteK) return siteC;
     siteK = k;
-    const buildings = [
-      { key: 'pavillon', name: 'Pavillon', g: 'm', h: 7.2, gen: 'des Pavillons', foot: rectCorners(pavNow()) },
-    ];
-    // lage: the slab where it really lies (gplan/gp_sonnenkarte.js: the old garage on it in phase 0)
-    if (LAGE.an)
-      buildings[0].platte = GBLAGE.poly([
+    // heute (Falko, 23.12.2026: the large pavilion „existiert noch nicht“): in phase 0 it is the old garage that stands on the slab – or
+    // nothing, where a draft moved it (it is among the buildings below then) or took it away: the slab may be built on
+    const slab = [
         [0, 0],
         [4, 0],
         [4, 4],
         [0, 4],
-      ]);
+      ],
+      platte = LAGE.an ? GBLAGE.poly(slab) : slab,
+      buildings = [];
+    if (ph >= PHN.garage) {
+      buildings.push(pavillon());
+      // lage: the slab where it really lies (gplan/gp_sonnenkarte.js)
+      if (LAGE.an) buildings[0].platte = platte;
+    } else if (!(BUILD.garage && BUILD.garage.weg) && !(window.GBBEST && GBBEST.aend('garage'))) {
+      const [name, g, h, gen] = BLD.garage;
+      buildings.push({ key: 'garage', name, g, h, gen, foot: platte });
+    }
     // (lage: the site's border and trees are the drawing's – window.SITE –, here they are where they stand)
     const garten = GBLAGE.garten;
     for (const [k, [name, g, h, gen]] of Object.entries(BLD))
@@ -271,6 +288,21 @@ export const GPLAN = (() => {
     clearTimeout(saveT);
     saveT = setTimeout(() => SAVE.set(KEY, ST), 250);
   }
+  // v25-haerte: planted on in another window of the page – the same plants here (core/save.js folge)
+  SAVE.folge(KEY, () => {
+    const j = year();
+    ST = Object.assign(
+      M.sanitize(GBLAGE.aus(KEY, SAVE.get(KEY), GBRAHMEN.pflanzen), D.db ? new Set(D.db.byId.keys()) : null, j),
+      GBLAGE.marke()
+    );
+    U.sel = -1;
+    U.drag = null;
+    UNDO.length = REDO.length = 0;
+    changed();
+    renderSel();
+    renderUndo();
+    clearTimeout(saveT); // (read, not changed: nothing to keep)
+  });
   const viewYear = () => year() + ST.age;
   const gameMonth = () => M.monthOfDay(gday());
   // (Garten gestalten, U.still: the planner works in every view without its window – the plants follow the garden's own month)
@@ -388,12 +420,25 @@ export const GPLAN = (() => {
     if (P.mode === 'top' && SITEPLAN.S.on) SITEPLAN.drawOverlay();
     markDirty();
   };
-  // undo: the plan's items before each change (setting, moving, deleting, a guild, the planting year), at most 40
+  // undo: the plan's items before each change (setting, moving, deleting, a guild, the planting year), at most 80
   const UNDO = [],
     REDO = [];
+  // v25-haerte: several changes as one step, as GBAU.alsEins
+  let eins = null;
+  function alsEins(fn) {
+    if (eins) return fn();
+    eins = { da: false };
+    try {
+      return fn();
+    } finally {
+      eins = null;
+    }
+  }
   function snap() {
+    if (eins && eins.da) return;
+    if (eins) eins.da = true;
     UNDO.push(JSON.stringify(ST.items));
-    if (UNDO.length > 40) UNDO.shift();
+    if (UNDO.length > 80) UNDO.shift();
     REDO.length = 0;
     renderUndo();
     KERN.emit('gplan:schritt', {});
@@ -422,9 +467,13 @@ export const GPLAN = (() => {
   }
   // Garten gestalten: the planned plants (not those in the ground or being planted) belong to a draft – gbau/gb_modus.js swaps them
   const fest = it => planted(it) || !!it.sch;
+  // (v25-haerte: ST.fremd – kinds only a newer version knows, GPMODEL.sanitize; those of the draft go with it, too)
   const plannedGet = () =>
-    ST.items.filter(it => !fest(it)).map(it => ({ id: it.id, x: it.x, y: it.y, jahr: it.jahr | 0 }));
+    [...ST.items, ...(ST.fremd || [])]
+      .filter(it => !fest(it))
+      .map(it => ({ id: it.id, x: it.x, y: it.y, jahr: it.jahr | 0 }));
   function plannedSet(list) {
+    if (ST.fremd) ST.fremd = ST.fremd.filter(fest);
     ST.items = ST.items.filter(fest).concat(
       (list || [])
         .filter(e => e && typeof e.id === 'string' && Number.isFinite(e.x) && Number.isFinite(e.y))
@@ -433,6 +482,7 @@ export const GPLAN = (() => {
           return { id: e.id, x, y, jahr: e.jahr || year(), st: 'geplant' };
         })
     );
+    if (D.db && ST.items.some(it => !D.db.byId.has(it.id))) ST = M.sanitize(ST, new Set(D.db.byId.keys()), year()); // v25-haerte
     U.sel = -1;
     U.drag = null;
     UNDO.length = 0;
@@ -1554,6 +1604,7 @@ export const GPLAN = (() => {
     probe,
     undo,
     redo,
+    alsEins, // v25-haerte
     plannedGet,
     plannedSet,
     plannedClear,
@@ -1588,6 +1639,7 @@ export const GPLAN = (() => {
     shop: false,
     frameGarden,
     site,
+    pavillon,
     shadows,
     arm,
     get state() {

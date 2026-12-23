@@ -5,7 +5,7 @@ import { LATE } from '../core/late.js';
 import { SAVE } from '../core/save.js';
 import { $, cam, scene, stage, V, VARIANT } from '../core/head.js';
 import { markDirty } from '../core/assets.js';
-import { bldRects, bldSet, BUILD, inRect, rectCorners } from '../core/geo.js';
+import { bldEigen, bldRects, bldSet, BUILD, inRect, rectCorners } from '../core/geo.js';
 import { STREAM } from '../garden/stream_geo.js';
 import { dirFromAz, placeSun, S0, setSunDir, sun, sunC } from '../garden/env.js';
 import { KERN } from '../core/kern.js';
@@ -176,7 +176,7 @@ export const SITEPLAN = (() => {
   // move a building; furniture added by hand that stands inside it moves along
   function moveBld(k, dx, dy, da) {
     const B = BUILD[k];
-    const R = bldRects(B);
+    const R = bldEigen(B);
     B.extra = PLANNER.ITEMS.filter(it => it.added && !it.removed && R.some(r => inRect(r, it.x, it.y)));
     bldSet(k, dx, dy, da);
     B.extra = null;
@@ -325,7 +325,8 @@ export const SITEPLAN = (() => {
   function pickBld(e, gp) {
     _rc.setFromCamera(ndc(e), cam);
     // garten-bestand: what a draft of the garden mode changed is the draft's (gbau/gb_bestand.js), not the plan of the site's
-    const frei = k => !(window.GBBEST && GBBEST.aend(k));
+    // (natur-haus2: nor today's garage – it stands on its slab, from which the whole garden is measured; the plan of the site has the later one's place)
+    const frei = k => !(window.GBBEST && GBBEST.aend(k)) && !(k === 'garage' && (window.PHASE | 0) < 1);
     const hits = _rc.intersectObjects(
       BKEYS.filter(frei).map(k => BUILD[k].root),
       true
@@ -389,7 +390,8 @@ export const SITEPLAN = (() => {
       out = [];
     let warn = false;
     const hit = [];
-    if (R.some(r => rectsOverlap(r, PAV))) hit.push('Pavillon');
+    // (natur-haus2: today it is the old garage that stands there – it is among the buildings below)
+    if ((window.PHASE | 0) > 0 && R.some(r => rectsOverlap(r, PAV))) hit.push('Pavillon');
     for (const o of BKEYS)
       if (o !== k && bldRects(BUILD[o]).some(q => R.some(r => rectsOverlap(r, q)))) hit.push(BUILD[o].short);
     if (hit.length) {
@@ -630,6 +632,22 @@ export const SITEPLAN = (() => {
       : 'N ↑';
     b.title = a ? 'Der Plan steht am Garten ausgerichtet; Norden liegt, wohin der Pfeil zeigt' : '';
   }
+  // v25-menue: the signs the modules have drawn – distances of what is chosen (gg/gg_masse.js), names and sizes of what is planned (gbau/gb_modus.js) –
+  // as boxes [left, top, right, bottom]
+  function schilderIn(h) {
+    const B = [];
+    for (const m of h.matchAll(
+      /<g class="gg-masse-p[^"]*" transform="translate\(([-\d.]+),([-\d.]+)\)"><rect x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"/g
+    )) {
+      const [x, y, rx, ry, w, hh] = m.slice(1).map(Number);
+      B.push([x + rx, y + ry, x + rx + w, y + ry + hh]);
+    }
+    for (const m of h.matchAll(/<text class="gb-(?:lb|dim)[^"]*" x="([-\d.]+)" y="([-\d.]+)">([^<]*)</g)) {
+      const w = m[3].length * 7.5 + 8;
+      B.push([+m[1] - w / 2, +m[2] - 9, +m[1] + w / 2, +m[2] + 9]);
+    }
+    return B;
+  }
   function drawOverlay() {
     if (!svg) return;
     if (!S.on) {
@@ -647,6 +665,7 @@ export const SITEPLAN = (() => {
       'bound'
     );
     for (const k of HOOKS) if (k.draw) h += k.draw(pr, W, H) || '';
+    const schilder = schilderIn(h);
     if (S.sel) {
       const B = BUILD[S.sel];
       const H0 = heim(S.sel);
@@ -700,7 +719,7 @@ export const SITEPLAN = (() => {
         BUILD[b].rects.reduce((s, q) => s + q.hx * q.hy, 0) - BUILD[a].rects.reduce((s, q) => s + q.hx * q.hy, 0)
     ))
       if (k !== S.sel) L.push([k, 'bl']);
-    const placed = [],
+    const placed = schilder, // (v25-menue: the names of the site keep clear of them)
       W0 = SZ.w,
       H0 = SZ.h;
     const put = (p, s, cls, ang, fs = 12.5) => {
@@ -1345,4 +1364,6 @@ export const SITEPLAN = (() => {
 })();
 LATE.SITEPLAN = SITEPLAN;
 window.SITEPLAN = SITEPLAN;
+// v25-haerte: a building or a tree of today put right in another window of the page (core/save.js folge)
+SAVE.folge('pav-site', () => SITEPLAN.applySite(GBLAGE.site(), { save: false }));
 window.GEOH = { V, bldRects, rectCorners, inRect, bldSet, mkFence, rmFence }; // for tests

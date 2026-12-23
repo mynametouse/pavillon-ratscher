@@ -21,13 +21,17 @@ import { markDirty, plain } from '../core/assets.js';
 import { P } from '../game/walkable.js';
 import { applyCam, topAz } from '../game/camera.js';
 import { PLAY } from '../game/play.js';
+import { toast } from '../audio/audio.js'; // v25-haerte
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBINNEN } from '../gbau/gb_innen.js';
 import { GGDINGE } from './gg_dinge.js';
 import { GGINNEN } from './gg_innen.js';
+import { GGWAND } from './gg_dinge_wand.js'; // natur-aussen
 import { GGAR } from './gg_ansicht_rein.js';
+import { GBRAEUME } from '../gbau/gb_innen_saetze.js'; // natur-innen
+import { GGINNENRAUM } from './gg_innen_raum.js'; // natur-innen: ready rooms, walls and floor in the properties
 export const GGEINR = (() => {
   const S = { schnitt: 0, ms: 0, gesetzt: 0, gewaehlt: 0, gezogen: 0 };
   const ST = { id: 0, kat: '', cut: null, down: null, drag: null, geist: null, gaz: null, hin: false };
@@ -50,8 +54,41 @@ export const GGEINR = (() => {
   };
   const draussen = d => {
     const t = GBINNEN.ding(d);
-    return !!t && Array.isArray(t.passt) && t.passt.includes('draussen') && !t.wand && !t.decke && !t.klein;
+    // natur-aussen: also what usually leans on a wall but stands on its own (a bench)
+    // (v25-haerte: and every small thing for outdoors, not only those marked boden – a watering can, a bucket, a flower pot, a basket, a cushion lay on the
+    // shelf „draußen“, and a click on the lawn did nothing)
+    return (
+      !!t &&
+      Array.isArray(t.passt) &&
+      t.passt.includes('draussen') &&
+      (!(t.wand && (t.hoch || t.lehnt)) || GGWAND.haengt(t)) && // natur-aussen: a lamp, a wreath on the wall of a house
+      !t.decke
+    );
   };
+  // v25-haerte: a click that cannot set the thing says where it goes instead of doing nothing
+  function sagWo(d) {
+    const t = GBINNEN.ding(d);
+    if (!t) return;
+    const wo = t.decke
+        ? 'hängt an der Decke'
+        : t.lehnt
+          ? 'lehnt an einer Wand'
+          : t.wand && t.hoch
+            ? 'hängt an der Wand'
+            : t.klein
+              ? 'steht auf Tisch, Regal oder Bank'
+              : 'steht im Haus',
+      haus = [...GB3D.LIVE.keys()].some(id => !frei(id) && innen(id));
+    toast(
+      `${t.name}: ${wo}. ` +
+        (GGWAND.haengt(t)
+          ? 'Auf eine Hauswand klicken.'
+          : haus
+            ? 'In einen geplanten Raum klicken.'
+            : 'Dafür zuerst ein Haus aus dem Regal „Bauten“ setzen, dann hineinklicken.'),
+      4200
+    );
+  }
   // where a ray meets the ground: [x, y, z] in the plan's frame, or null
   const bodenHoehe = (x, y) => {
     const z = KERN.ground ? KERN.ground(x, y) : 0;
@@ -66,9 +103,11 @@ export const GGEINR = (() => {
           600
         )
       : null;
+  // natur-aussen: where a thing goes under this ray: on the ground, or – a lamp, a wreath – on the wall of a house (.wand)
+  const ort = (d, rc) => (GGWAND.haengt(GBINNEN.ding(d)) ? rc && GGWAND.unter(rc, GBINNEN.ding(d)) : bodenPunkt(rc));
   // its front towards a point (the walker, the camera): compass-like as the planned things turn (90 = front to the north)
   const zuMir = (g, px, py) => ((((Math.atan2(px - g[0], py - g[1]) * 180) / Math.PI + 90) % 360) + 360) % 360;
-  function setzeFrei(d, x, y, az) {
+  function setzeFrei(d, x, y, az, wand) {
     const t = GBINNEN.ding(d);
     if (!t) return 0;
     const m = t.mass || [0.8, 0.8, 0.8],
@@ -79,6 +118,20 @@ export const GGEINR = (() => {
         h: r1(Math.max(0.2, m[1])),
         moebel: [{ d, x: 0, y: 0, az: 90 }],
       };
+    if (wand) {
+      // natur-aussen: exactly on its wall (the garden's grid is 10 cm – the rest stands in the thing's own frame), at its height
+      az = Math.round(wand.az);
+      const a = (az * Math.PI) / 180,
+        dx = x - r1(x),
+        dy = y - r1(y);
+      o.moebel[0] = {
+        d,
+        x: +(dx * Math.sin(a) + dy * Math.cos(a)).toFixed(2),
+        y: +(dy * Math.sin(a) - dx * Math.cos(a)).toFixed(2),
+        az: 90,
+        z: +wand.z.toFixed(2),
+      };
+    }
     const id = GBAU.add('ding', r1(x), r1(y), { az: Math.round(az) % 360, o });
     if (id) {
       S.gesetzt++;
@@ -162,20 +215,38 @@ export const GGEINR = (() => {
         !(p.t === 'pipe' && p.ax === 'z' && p.c[2] + p.len / 2 > zE + 0.3)
     );
   }
-  function schnittWeg(restore = true) {
+  // natur-innen: crowns that hang over the room, or stand between it and the eye, would hide it like the roof does: not drawn for as long
+  function kronen(L) {
+    const B = window.GBBEST;
+    if (!B || !B.luft) return;
+    const R = L && L.B.innen.raum,
+      nah = R ? Math.hypot(R.w, R.d) / 2 + 2.5 : 0;
+    B.luft(
+      L
+        ? [...(window.BAUMREG || new Map()).keys()].filter(idx => {
+            const t = B.baum(idx);
+            return t && Math.hypot(t.x - L.it.x, t.y - L.it.y) < nah + t.r;
+          })
+        : null
+    );
+  }
+  function schnittWeg(restore = true, weiter = false) {
     const C = ST.cut;
     if (!C) return;
     if (restore) for (const [c, v] of C.seen) c.visible = v;
     if (C.group.parent) C.group.parent.remove(C.group);
     for (const m of C.group.children) m.geometry.dispose();
     ST.cut = null;
+    if (!weiter) kronen(null); // natur-innen
     markDirty(true);
   }
   function schnitt(id) {
     const L = LIVE(id);
     if (ST.cut && ST.cut.L === L) return;
-    schnittWeg(!!(ST.cut && ST.cut.L && ST.cut.L.group.parent));
-    if (!L || L.own || !L.B.innen) return;
+    const da = !!L && !L.own && !!L.B.innen;
+    schnittWeg(!!(ST.cut && ST.cut.L && ST.cut.L.group.parent), da);
+    if (!da) return;
+    kronen(L); // natur-innen
     const t0 = performance.now(),
       by = new Map(),
       group = new THREE.Group();
@@ -520,7 +591,8 @@ export const GGEINR = (() => {
       G0.p = null;
       return;
     }
-    G0.p = { frei: true, x: +g[0].toFixed(2), y: +g[1].toFixed(2), az: Math.round(az) };
+    if (g.wand) az = g.wand.az; // natur-aussen
+    G0.p = { frei: true, x: +g[0].toFixed(2), y: +g[1].toFixed(2), az: Math.round(az), wand: g.wand };
     if (!G0.g) return;
     if (G0.g.parent !== scene) scene.add(G0.g);
     G0.g.position.set(g[0], g[2], -g[1]);
@@ -572,9 +644,10 @@ export const GGEINR = (() => {
           return;
         }
         // with a thing armed: a click sets the preview
-        if (!ST.geist || !ST.geist.p) return;
+        if (!ST.geist || !ST.geist.p) return void (ST.geist && !ST.geist.wait && sagWo(d)); // v25-haerte
         const q = ST.geist.p;
-        if (q.frei) setzeFrei(d, q.x, q.y, q.az);
+        if (q.frei)
+          setzeFrei(d, q.x, q.y, q.az, q.wand); // natur-aussen: wand
         else setze(q.id, d, q.x, q.y, ST.gaz);
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -624,6 +697,13 @@ export const GGEINR = (() => {
     },
     true
   );
+  // the view took this pointer when it went down (a drag on the free floor turns it), so it has to hear that the pointer is up again: kept from it, the room
+  // went on turning with the mouse after every thing that was set – told as gg/gg_griff.js tells it (natur-ordnung, 23.12.2026)
+  const los = e => {
+    e.stopImmediatePropagation();
+    if (canvasOf(e))
+      e.target.dispatchEvent(new PointerEvent('pointercancel', { pointerId: e.pointerId, bubbles: true }));
+  };
   window.addEventListener(
     'pointerup',
     e => {
@@ -633,7 +713,7 @@ export const GGEINR = (() => {
       ST.drag = null;
       ST.down = null;
       if (D) {
-        e.stopImmediatePropagation();
+        los(e);
         if (D.moved && D.p) {
           const p = D.p;
           aendere(D.id, L => {
@@ -651,25 +731,31 @@ export const GGEINR = (() => {
         const B = boden(rc, ST.id && LIVE(ST.id) ? ST.id : 0, d) || boden(rc, 0, d);
         if (!B) {
           // feat/einrichtung-draussen: a thing for outdoors on free ground stands there on its own
-          const g = draussen(d) ? bodenPunkt(rc) : null;
-          if (!g) return;
+          const g = draussen(d) ? ort(d, rc) : null; // natur-aussen: ort
+          if (!g) return sagWo(d); // v25-haerte
           const cp = cam.position;
-          setzeFrei(d, g[0], g[1], ST.geist && ST.geist.p && ST.geist.p.frei ? ST.geist.p.az : zuMir(g, cp.x, -cp.z));
-          e.stopImmediatePropagation();
+          setzeFrei(
+            d,
+            g[0],
+            g[1],
+            ST.geist && ST.geist.p && ST.geist.p.frei ? ST.geist.p.az : zuMir(g, cp.x, -cp.z),
+            g.wand // natur-aussen
+          );
+          los(e);
           return;
         }
         setze(B.id, d, B.lx, B.ly);
-        e.stopImmediatePropagation();
+        los(e);
         return;
       }
       const h = dingUnter(rc);
       if (h) {
         waehle(h.id, h.i);
-        e.stopImmediatePropagation();
+        los(e);
       } else if (selM() && boden(rc, selM().id)) {
         // a click on the free floor of the room lets the thing go (the building stays chosen)
         GG.waehle('bau', selM().id);
-        e.stopImmediatePropagation();
+        los(e);
       }
     },
     true
@@ -721,7 +807,7 @@ export const GGEINR = (() => {
       // feat/einrichtung-draussen: outside every room a thing for outdoors stands where the crosshair meets the ground (within 8 m),
       // its front to the walker; the wheel turns it
       if (!drin && draussen(d)) {
-        const g = bodenPunkt(strahl(null));
+        const g = ort(d, strahl(null)); // natur-aussen: ort
         geistFrei(
           d,
           g && Math.hypot(g[0] - P.x, g[1] - P.y) < 8 ? g : null,
@@ -731,7 +817,7 @@ export const GGEINR = (() => {
     } else if (d && sicht() === 'vogel' && P.mode === 'orbit' && draussen(d) && ST.maus) {
       // in the Vogelblick it follows the pointer over free ground (on a furnished floor a click sets it into that room, as before)
       const rc = strahl(ST.maus),
-        g = boden(rc, 0, d) ? null : bodenPunkt(rc),
+        g = boden(rc, 0, d) ? null : ort(d, rc), // natur-aussen: ort
         cp = cam.position;
       geistFrei(d, g, g ? zuMir(g, cp.x, -cp.z) : 90);
     } else if (ST.geist) {
@@ -747,7 +833,9 @@ export const GGEINR = (() => {
           (dd ? dd.name : 'Ding') +
             (sicht() === 'fuss'
               ? ': Klick setzt es dort, wo du hinschaust · Mausrad dreht · Esc beendet'
-              : ': in den Raum klicken setzt es · bleibt gewählt für mehr · Esc beendet')
+              : draussen(d) && !ST.id // v25-haerte
+                ? `: Klick ${GGWAND.haengt(dd) ? 'auf eine Hauswand' : 'in den Garten oder in einen Raum'} setzt es · bleibt gewählt für mehr · Esc beendet`
+                : ': in den Raum klicken setzt es · bleibt gewählt für mehr · Esc beendet')
         );
         ST.hin = true;
       } else if (ST.hin) {
@@ -805,6 +893,7 @@ export const GGEINR = (() => {
     deko: '<path d="M26 40h12M28 40c-6-8-2-22 4-26 6 4 10 18 4 26"/>',
     geraet: '<path d="M32 6v26M26 32h12l-2 10h-8z"/>',
     draussen: '<path d="M14 38V22l18-12 18 12v16M8 38h48"/>',
+    feuer: '<path d="M32 8c8 8 10 13 10 18a10 10 0 0 1-20 0c0-4 2-6 4-8 1 3 3 4 4 4 2-5 0-9 2-14zM14 40h36"/>', // natur-aussen
   };
   const bild = d =>
     (window.GBBILD && window.GBBILD.url && window.GBBILD.url('moebel', d.id)) ||
@@ -839,7 +928,9 @@ export const GGEINR = (() => {
           const it = item(s.id),
             I = innen(s.id);
           if (!it || !I) return '';
-          const q = GBINNEN.saetze(it.typ).find(e => e.id === I.satz),
+          const q = GBINNEN.saetze(it.typ)
+              .concat(GBINNEN.raeume(it.typ))
+              .find(e => e.id === GBRAEUME.teile(I.satz).id), // natur-innen
             n = GBINNEN.kosten(I.liste).n;
           return (
             (I.satz === 'eigen' ? 'Eigene' : q ? q.name : '') +
@@ -866,6 +957,7 @@ export const GGEINR = (() => {
         return (
           `<h5 class="gg-mono">Einrichtung</h5>` +
           `<div class="gg-row" role="group" aria-label="Einrichtung">${chips}</div>` +
+          GGINNENRAUM.html(it, I) + // natur-innen
           `<p class="gb-facts">${k.n ? `${k.n} ${k.n === 1 ? 'Ding' : 'Dinge'} · rund ${eur(k.eur)} (neben den Kosten des Baus)` : 'Leer – nur was eingebaut ist'}</p>` +
           (warn.length
             ? '<ul class="gb-warns">' + warn.map(notiz).join('') + '</ul>'
@@ -879,6 +971,8 @@ export const GGEINR = (() => {
         const b = t.closest('button');
         if (!b) return;
         if (b.dataset.satz) satz(s.id, b.dataset.satz);
+        else if (b.dataset.ri)
+          GGINNENRAUM.klick(b.dataset, s.id, satz); // natur-innen
         else if (b.dataset.in === 'ein') start(s.id);
         else if (b.dataset.in === 'fertig') stop();
         neu();
@@ -950,7 +1044,7 @@ export const GGEINR = (() => {
         // the same a second time and left room for two cards
         return T
           ? `<p class="gg-leise"><b>${ST.id === id ? 'Einrichten' : 'Passt in'}:</b> ${esc(T.name)}</p>`
-          : '<p class="gg-leise">Einen Bau wählen und „Einrichten“ – dann zeigt dieses Regal, was hineinpasst.</p>';
+          : '<p class="gg-leise">Einen Bau wählen und „Einrichten“ anklicken.</p>'; // (natur-ordnung: one line)
       },
       klick(t) {
         const b = t.closest('[data-ikat]');
@@ -964,7 +1058,12 @@ export const GGEINR = (() => {
         // (kind by kind, in the order of the kinds: a group stands in one piece)
         const reihe = new Map(GGDINGE.kat.map(([k], i) => [k, i])),
           pos = d => (reihe.has(d.kat) ? reihe.get(d.kat) : 99);
-        return GBINNEN.passend(it ? it.typ : null, ST.kat || null)
+        // natur-ordnung: the shelf „Dinge“ asks for what stands outside, or – in the search – for everything
+        const ort = GG.bibliothek.ort;
+        return GBINNEN.passend(
+          ort === 'draussen' ? ort : ort === 'alle' ? null : it ? it.typ : null,
+          ort ? null : ST.kat || null
+        )
           .map((d, i) => [d, i])
           .sort((a, b) => pos(a[0]) - pos(b[0]) || a[1] - b[1])
           .map(([d]) => ({
@@ -975,7 +1074,7 @@ export const GGEINR = (() => {
             zeile: GGDINGE.zeile(d),
             text: d.text,
             gruppe: ST.kat ? '' : name[d.kat] || '',
-            such: (name[d.kat] || '') + ' Möbel Einrichtung',
+            such: (name[d.kat] || '') + ' Möbel Einrichtung ' + (d.such || ''), // natur-aussen, natur-innen: such
           }));
       },
     });
@@ -1023,6 +1122,7 @@ export const GGEINR = (() => {
     start,
     stop,
     setze,
+    setzeFrei, // natur-aussen: a thing on free ground or – with wand of GGWAND.unter – on the wall of a house
     waehle,
     dreh,
     schiebe,

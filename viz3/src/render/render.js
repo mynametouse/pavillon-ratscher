@@ -8,14 +8,25 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
+import { SMAABlendShader, SMAAWeightsShader } from 'three/examples/jsm/shaders/SMAAShader.js'; // v25-fluss
 import { N8AOPass } from 'n8ao';
 import { LATE } from '../core/late.js';
 import { SAVE } from '../core/save.js';
 import { COARSE, BASE, cam, DPR, HQ0, OFFLINE, QS, R, scene, stage, VARIANT } from '../core/head.js';
-import { CULL, FIGSH, GI, LM, LOAD, LOADLOG, markDirty, SV, VEG } from '../core/assets.js';
+import { b64bytes, CULL, FIGSH, GI, LM, LOAD, LOADLOG, markDirty, SV, VEG } from '../core/assets.js';
 import { PHN } from '../core/geo.js';
 import { GLCHECK } from '../core/detail.js';
 import { pmrem, sun, sunDir } from '../garden/env.js';
+import { LADEBILDER } from '../boot/laden_bilder.js'; // laden
+import { LADESHADER } from '../boot/laden_shader.js'; // laden
+import { LADESTUFE } from '../boot/laden_stufe.js'; // laden
+import { LADETAKT } from '../boot/laden_takt.js'; // v25-fluss
+import { MATRIZEN } from '../core/matrizen.js'; // v25-fluss
+import { PROGRAMME } from './programme.js'; // v25-fluss
+// v25-fluss: three says „level zero“ in the smoothing of the edges with a bias, for Direct3D a lookup with screen derivatives: it unrolled the four searches
+// along an edge. These pictures have one level – the same pixels
+for (const S of [SMAAWeightsShader, SMAABlendShader])
+  S.fragmentShader = S.fragmentShader.replace(/texture2D\( (\w+), (.+?), 0\.0 \)/g, 'textureLod( $1, $2, 0.0 )');
 export const TIERS = {
   hoch: { label: 'hoch', pr: Math.min(DPR, 1.5), ao: 'Medium' },
   mittel: { label: 'mittel', pr: Math.min(DPR, 1.0), ao: 'Performance' },
@@ -27,8 +38,10 @@ try {
   const t = SAVE.raw('pav-tier');
   if (TIERS[t]) TIER_USER = t;
 } catch (e) {}
+// laden: what the test of the graphics card found on this machine last time – it holds from the first line on, the test is left out
+const GEMERKT = TIER_USER || OFFLINE ? null : LADESTUFE.lies(R);
 export const RENDER = {
-  tier: TIER_USER || (HQ0 ? 'hoch' : 'mittel'),
+  tier: TIER_USER || (GEMERKT ? GEMERKT.tier : HQ0 ? 'hoch' : 'mittel'),
   composer: null,
   ao: null,
   rp: null,
@@ -79,14 +92,32 @@ function buildComposer() {
 }
 // photographic finish after tone mapping: a touch of contrast and colour (AgX alone is a little flat) and a soft lens vignette
 export const GRADE = { contrast: { value: 1.06 }, sat: { value: 1.08 }, vig: { value: 0.32 }, lift: { value: 0.0 } };
+// natur-stimmung: the mood of the moment (render/stimmung.js) – typed arrays, which three shares between the passes instead of cloning
+// them: a (colour, contrast, corners, brightness), s the tint of the shade, l of the light; all ones: the picture as before
+export const STIMFARBE = {
+  a: new Float32Array([1, 1, 1, 1]),
+  s: new Float32Array([1, 1, 1]),
+  l: new Float32Array([1, 1, 1]),
+};
 function gradePass() {
   return new ShaderPass({
-    uniforms: Object.assign({ tDiffuse: { value: null } }, GRADE),
+    uniforms: Object.assign(
+      {
+        tDiffuse: { value: null },
+        stA: { value: STIMFARBE.a },
+        stS: { value: STIMFARBE.s },
+        stL: { value: STIMFARBE.l },
+      }, // natur-stimmung
+      GRADE
+    ),
     vertexShader:
       'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform sampler2D tDiffuse; uniform float contrast, sat, vig, lift; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float contrast, sat, vig, lift; uniform vec4 stA; uniform vec3 stS, stL; varying vec2 vUv;
     void main(){ vec4 c = texture2D(tDiffuse, vUv); vec3 x = c.rgb; float l = dot(x, vec3(0.2126, 0.7152, 0.0722));
-      x = mix(vec3(l), x, sat); x = (x - 0.5) * contrast + 0.5 + lift; vec2 d = vUv - 0.5; x *= 1.0 - vig * dot(d, d) * 1.4;
+      x *= mix(mix(stS, stL, smoothstep(0.12, 0.62, l)), vec3(1.0), clamp((x.r - x.b - 0.12) * 3.0, 0.0, 0.85) * step(stS.r, 0.95)) * stA.w; l = dot(x, vec3(0.2126, 0.7152, 0.0722));
+      // v25-blick: warm sun and blue sky together turn grey things violet in the evening (gravel, tin, bark) – nothing out there is; petals (strong colours) stay
+      float hi = max(x.r, max(x.g, x.b)), lila = max(0.0, min(x.r, x.b) - x.g); x.g += 0.8 * lila * (1.0 - smoothstep(0.16, 0.38, (hi - x.g) / max(hi, 0.01)));
+      x = mix(vec3(l), x, sat * stA.x); x = (x - 0.5) * contrast * stA.y + 0.5 + lift; vec2 d = vUv - 0.5; x *= 1.0 - vig * stA.z * dot(d, d) * 1.4;
       gl_FragColor = vec4(clamp(x, 0.0, 1.0), c.a); }`,
   });
 }
@@ -234,12 +265,35 @@ export function renderFrame(kind) {
   if (window.PREFRAME) window.PREFRAME();
   if (window.FIGSHADOW) window.FIGSHADOW();
   if (RENDER.draw && RENDER.draw(kind)) return; // feat/zeitreise-regie: the time journey draws its frame (one world or the split)
+  MATRIZEN.S.bewegt = kind === 'motion'; // v25-fluss: a moving picture does not ask after what is hidden and still
+  // (a picture of the loop may leave something for the next one, a complete one may not)
+  MATRIZEN.S.schleife = kind !== undefined && LOAD.ready;
+  PROGRAMME.S.prueft = PROGRAMME.S.an && kind !== undefined && (LOAD.ready || PROGRAMME.S.offen0); // … and none of the loop's pictures waits for a shader program
   if (kind === 'motion' && MOTION.level > 0 && MOTION.comp) MOTION.comp.render();
   else if (RENDER.composer) RENDER.composer.render();
   else R.render(scene, cam);
+  MATRIZEN.S.bewegt = MATRIZEN.S.schleife = PROGRAMME.S.prueft = false;
+}
+MATRIZEN.szene(scene); // v25-fluss
+{
+  // v25-fluss: may this kind of picture be read back? three asks the graphics card anew at every question (insekten_wiese.js: several a second),
+  // and the page stands still until the card has worked off all that waits. The answer never changes.
+  const C = R.capabilities;
+  for (const k of ['textureFormatReadable', 'textureTypeReadable']) {
+    const f = C[k],
+      ja = new Set();
+    C[k] = t => {
+      if (ja.has(t)) return true;
+      const a = f(t);
+      if (a) ja.add(t);
+      return a;
+    };
+  }
+  C.textureTypeReadable(THREE.HalfFloatType); // (asked now, while nothing waits yet)
+  C.textureTypeReadable(THREE.FloatType);
 }
 // ---- GPU preparation while the loading screen is visible: compile every shader in parallel, upload every texture, then time a few frames ----
-const nextFrame = () => new Promise(r => requestAnimationFrame(() => r()));
+const nextFrame = () => LADETAKT.bild(); // v25-fluss: also while nobody looks
 // V16b2: what draws the pictures. A software renderer (no graphics card: SwiftShader, Windows' "Microsoft Basic Render Driver", llvmpipe)
 // draws every frame on the processor – seconds per frame at full size. There the lightest tier is set at once and nothing is timed:
 // timing six frames per tier took minutes and looked like a hang at "100 %" (Falko, 22.10.2026).
@@ -254,6 +308,7 @@ export const GLINFO = (() => {
 })();
 LATE.GLINFO = GLINFO;
 window.GLINFO = GLINFO;
+if (GLINFO.soft) PROGRAMME.aus(); // v25-fluss: no graphics card – everything made before the first picture, as before
 // V16b3: decided at once, not only after loading – every frame on a software renderer is cheap from the start
 if (GLINFO.soft && !TIER_USER && !OFFLINE && RENDER.tier !== 'schnell') applyTier('schnell', false);
 // and the sun's shadow map smaller and with the plain filter there: its one-time drawing took ~14 s on a PC without graphics card
@@ -261,23 +316,27 @@ if (GLINFO.soft && !OFFLINE) {
   R.shadowMap.type = THREE.PCFShadowMap;
   if (sun.shadow.mapSize.x > 1024) sun.shadow.mapSize.set(1024, 1024);
 }
+// v25-fluss: before the page opens the pictures go without what has no shader program yet, too (render/programme.js)
+const vorab = () => (PROGRAMME.S.offen0 ? 'still' : undefined);
 function timeOne() {
   const gl = R.getContext(),
     px = new Uint8Array(4),
     a = performance.now();
-  renderFrame();
+  renderFrame(vorab());
   gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
   return performance.now() - a;
 }
 function timeFrames(n) {
   const gl = R.getContext(),
     px = new Uint8Array(4),
-    ts = [];
+    ts = [],
+    t0 = performance.now();
   for (let i = 0; i < n + 2; i++) {
     const a = performance.now();
-    renderFrame();
+    renderFrame(vorab());
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
     if (i >= 2) ts.push(performance.now() - a);
+    if (ts.length && performance.now() - t0 > 600) break; // v25-fluss: a slow card has shown it by now
   }
   ts.sort((a, b) => a - b);
   return ts[Math.floor(ts.length / 2)];
@@ -288,31 +347,54 @@ function timeFrames(n) {
 // loading screen (KHR_parallel_shader_compile: readiness is asked without waiting), textures go up one by one between short pauses, and a
 // software renderer uploads only what the first picture shows (the rest when it comes into view). LOAD.alive marks progress: the boot
 // fallback opens the page only when nothing has moved for a while, never in the middle of a running step.
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sleep = ms => LADETAKT.warte(ms); // v25-fluss
 // V16b4: compile() of the whole scene handed every program to the driver in one go and the page waited until the GPU process had taken
 // them all – half a minute frozen on the test PC, minutes on Falko's laptop, and the screen still said „Modell wird aufgebaut …“ (the new text
 // is only painted after the task). Now object by object: a few new programs, then wait (without blocking) until the driver has them, paint
 // the count, go on. The same programs as before, in the render-target variant the composer uses.
-async function compileShown(say) {
+async function compileShown(say, vorBild) {
   const gl = R.getContext(),
     ext = gl.getExtension('KHR_parallel_shader_compile');
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
   // one object per material (compile() walks the whole scene for its lights on every call: objects whose materials have a program already
   // are skipped), at the end one pass over everything for the few variants left (instanced, skinned …)
+  // laden: first the shadow's programs of the finished pavilion, then the garden is set up as it will be shown (vorBild, boot/boot.js) – before the
+  // world takes its next step (game/game.js), so that what follows the building phase (the lawn's map) is worked out once
+  LADESHADER.schatten(rt);
+  if (vorBild) vorBild();
+  // v25-fluss: where the driver works beside the page the loading screen waits only for what the first pictures show (render/programme.js makes the rest
+  // behind the start screen)
+  const bilder = () => {
+      LATE.applyCam();
+      renderFrame();
+      renderFrame('motion');
+    },
+    sicht = PROGRAMME.S.an ? LADESHADER.sicht(bilder) : null,
+    hell = sicht && sicht.size > 20 ? [...sicht.values()].sort((a, b) => b[3] - a[3]) : null, // the largest things first
+    gross = hell && hell.filter(x => x[3] > PROGRAMME.GROSS);
   const objs = [],
     seen = new Set(),
     mats = o => (Array.isArray(o.material) ? o.material : [o.material]);
-  scene.traverse(o => {
-    if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material && mats(o).some(m => m && !seen.has(m))) {
-      mats(o).forEach(m => seen.add(m));
-      objs.push(o);
-    }
-  });
+  if (gross) objs.push(...gross);
+  else
+    scene.traverse(o => {
+      if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material && mats(o).some(m => m && !seen.has(m))) {
+        mats(o).forEach(m => seen.add(m));
+        objs.push(o);
+      }
+    });
   const has = o =>
     mats(o).every(m => {
       const mp = m && R.properties.get(m);
       return !m || (mp && mp.programs && mp.programs.size);
     });
+  // laden: compile() looks through its whole target scene for the lamps, every time – some ten thousand things, once per material. Here the scene
+  // stands in for itself with its lamps alone (its light, sky and haze are the real ones')
+  const lampen = [];
+  scene.traverseVisible(o => {
+    if (o.isLight) lampen.push(o);
+  });
+  const buehne = Object.create(scene, { traverseVisible: { value: f => lampen.forEach(f) } });
   const progs = () => R.info.programs || [],
     ready = p => {
       if (p._pavReady) return true;
@@ -381,7 +463,8 @@ async function compileShown(say) {
     try {
       R.setRenderTarget(rt);
       while (i < objs.length && progs().length - n0 < frei && performance.now() - t0 < 30) {
-        if (!has(objs[i])) R.compile(objs[i], cam, scene);
+        if (gross) LADESHADER.uebersetze(objs[i][0], objs[i][1], objs[i][2], buehne);
+        else if (!has(objs[i])) R.compile(objs[i], cam, buehne);
         i++;
       }
     } catch (e) {
@@ -398,22 +481,85 @@ async function compileShown(say) {
     await sleep(0);
   }
   if (ext) await settle(unterwegs, objs.length);
-  {
+  if (gross) {
+    // v25-fluss: the shadow's programs and the passes' are waited for too; then what is small in the first view, and all the rest, is written down
     const n0 = progs().length;
+    LADESHADER.schatten(rt);
+    LADESHADER.bild(bilder);
+    const noetig = new Set(progs().slice(n0));
+    for (const [, m] of gross) {
+      const mp = R.properties.get(m);
+      if (mp.programs) for (const p of mp.programs.values()) noetig.add(p);
+    }
+    await settle(
+      [...noetig].filter(p => !p._pavReady),
+      objs.length
+    );
+    const L = hell.slice(gross.length),
+      da = new Set(sicht.keys());
+    scene.traverse(o => {
+      if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material || !o.geometry) return;
+      const a = LADESHADER.art(o, o.geometry);
+      for (const m of mats(o)) {
+        const k = m && m.uuid + '|' + a;
+        if (!m || da.has(k)) continue;
+        da.add(k);
+        L.push([o, m, o.geometry]);
+      }
+    });
+    PROGRAMME.rest(L, () => performance.now() - MOTION.lastMove > 400);
+    PROGRAMME.S.offen0 = true; // (the first pictures go without what is not there yet)
+    LOADLOG.note(
+      'Shader: ' +
+        noetig.size +
+        ' für das erste Bild (' +
+        gross.length +
+        ' von ' +
+        hell.length +
+        ' Materialien), ' +
+        L.length +
+        ' danach',
+      true
+    );
+  } else {
+    // (laden: one thing for every way a material is drawn – plain, instanced, skinned … – not all ten thousand)
+    const da = new Set(),
+      rest = [];
+    scene.traverse(o => {
+      if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material || !o.geometry) return;
+      const a = LADESHADER.art(o, o.geometry);
+      let neu = false;
+      for (const m of mats(o)) {
+        const k = m && m.uuid + '|' + a;
+        if (m && !da.has(k)) {
+          da.add(k);
+          neu = true;
+        }
+      }
+      if (neu) rest.push(o);
+    });
     try {
       R.setRenderTarget(rt);
-      R.compile(scene, cam);
+      R.compile({ traverse: f => rest.forEach(f), traverseVisible() {} }, cam, scene);
     } catch (e) {
       console.warn('compile', e);
     } finally {
       R.setRenderTarget(null);
     }
-    await settle(progs().slice(n0), objs.length);
+    // laden: the shadow's programs too, now for the garden as it will be shown, and those of the passes over the picture – made with the others
+    // instead of one by one in the first picture
+    LADESHADER.schatten(rt);
+    LADESHADER.bild(bilder);
+    await settle(
+      progs().filter(p => !p._pavReady), // laden: those asked for while the files came as well (LADESHADER.frueh)
+      objs.length
+    );
   }
   tell(objs.length);
   rt.dispose();
 }
-async function uploadTextures(say, seenOnly) {
+// (laden: which textures – everything's, or only those of what the camera sees – apart from the upload)
+function texturesOf(seenOnly) {
   const set = new Set(),
     add = t => {
       if (t && t.isTexture && !t.isRenderTargetTexture && t.image && (t.image.width || t.image.data || t.image.length))
@@ -435,19 +581,26 @@ async function uploadTextures(say, seenOnly) {
         const v = m[k];
         if (v && v.isTexture) add(v);
       }
-      if (m.uniforms)
-        for (const k in m.uniforms) {
-          const u = m.uniforms[k];
+      // (laden: with the ones a material adds to its shader itself – the ground's aerial photos, 3072 × 3072: they used to be unpacked in the first
+      // picture)
+      const un = m.uniforms || (m && R.properties.get(m).uniforms);
+      if (un)
+        for (const k in un) {
+          const u = un[k];
           if (u && u.value) Array.isArray(u.value) ? u.value.forEach(add) : add(u.value);
         }
     }
   });
-  const list = [...set];
+  return [...set];
+}
+async function uploadTextures(say, seenOnly) {
+  const list = texturesOf(seenOnly);
   let n = 0,
     slice = performance.now();
+  const hoch = LADEBILDER.reihe(list); // laden: the next pictures are unpacked beside the page meanwhile
   for (const t of list) {
     try {
-      R.initTexture(t);
+      await hoch(n, () => R.initTexture(t));
     } catch (e) {}
     n++;
     if (performance.now() - slice > 40) {
@@ -485,7 +638,8 @@ export function warmUp(obj, ankunft) {
     console.warn('warmUp', e);
   }
 }
-export async function prepareGPU(say) {
+// laden: vorBild is called once every program of the scene is asked for and before the first picture is prepared
+export async function prepareGPU(say, vorBild) {
   const t0 = performance.now(),
     step = t => say && say('Grafik wird vorbereitet … ' + t);
   const soft = GLINFO.soft && !TIER_USER && !OFFLINE;
@@ -513,7 +667,12 @@ export async function prepareGPU(say) {
   // 1) all scene materials in the render-target variant the composer uses – in the background, the count on the loading screen
   step('Shader');
   LOAD.alive = performance.now();
-  await compileShown(say);
+  // laden: what only the finished pavilion shows is not waited for any more – its pictures go up one by one when the page is open (LADEBILDER.nach)
+  let spaeter = [];
+  await compileShown(say, () => {
+    if (lite && !soft && vorBild) spaeter = texturesOf(true);
+    if (vorBild) vorBild();
+  });
   // 2) textures to the GPU one by one; then (hardware) one frame with culling off for the shadow-map programs and post passes, with the hidden
   //    design variant shown for this one frame (switching variants later uploads nothing). A software renderer skips both: every texture
   //    there costs a second, and a frame of everything many more – the first picture comes first, the rest when it is seen
@@ -539,7 +698,7 @@ export async function prepareGPU(say) {
     });
     R.shadowMap.needsUpdate = true;
     LATE.applyCam();
-    renderFrame();
+    renderFrame(vorab());
     for (const o of off) o.frustumCulled = true;
     for (const o of shown) o.visible = false;
     R.shadowMap.needsUpdate = true;
@@ -553,14 +712,15 @@ export async function prepareGPU(say) {
   }
   LOAD.alive = performance.now();
   await nextFrame();
-  renderFrame();
+  renderFrame(vorab());
   await nextFrame();
   renderFrame('motion');
   await nextFrame();
   LOAD.alive = performance.now();
   // 3) pick the tier once (unless chosen by hand earlier): one probe frame first – a slow GPU goes straight to the lightest tier
   //    (still frames are drawn only when the view stops, so they may take longer; moving frames get their own, cheaper path)
-  if (!TIER_USER && !OFFLINE && !soft) {
+  if (GEMERKT && !soft && !TIER_USER) RENDER.bench = { gemerkt: GEMERKT.ms }; // laden
+  if (!TIER_USER && !OFFLINE && !soft && !GEMERKT) {
     step('Grafikkarte testen');
     LOAD.alive = performance.now();
     await nextFrame();
@@ -571,7 +731,7 @@ export async function prepareGPU(say) {
       name = 'schnell';
       applyTier(name, false);
       LATE.resize();
-      renderFrame();
+      renderFrame(vorab());
       await nextFrame();
       ms = timeOne();
       RENDER.bench[name] = Math.round(ms);
@@ -582,12 +742,13 @@ export async function prepareGPU(say) {
         name = ms > 150 ? 'schnell' : TIER_ORDER[TIER_ORDER.indexOf(name) + 1];
         applyTier(name, false);
         LATE.resize();
-        renderFrame();
+        renderFrame(vorab());
         await nextFrame();
         ms = timeFrames(name === 'schnell' ? 1 : 4);
         RENDER.bench[name] = Math.round(ms);
       }
     }
+    LADESTUFE.merke(RENDER.tier, ms); // laden: for the next visit
   }
   {
     const ms = soft ? 999 : (RENDER.bench && Object.values(RENDER.bench).pop()) || 30;
@@ -599,6 +760,13 @@ export async function prepareGPU(say) {
   if (window.GLCHECK) GLCHECK.guard(); // V16b1: a program with more textures than this GPU allows → plain ground instead of none
   RENDER.prepMs = Math.round(performance.now() - t0);
   markDirty(true);
+  // laden: the rest in the background, only while the view stands still
+  if (spaeter.length)
+    LADEBILDER.nach(
+      spaeter.filter(t => R.properties.get(t).__version !== t.version),
+      t => R.initTexture(t),
+      () => LOAD.ready && performance.now() - MOTION.lastMove > 700
+    );
 }
 // ---------------- HDRI per time of day (aligned with the modelled sun) ----------------
 const HDRI = window.HDRIMAN || {}; // {day:{file,sun_u}, ...}
@@ -615,9 +783,7 @@ export function envLoad(mode) {
   new THREE.FileLoader(LM).setResponseType('json').load(
     BASE + 'hdri/' + h.file,
     j => {
-      const bin = atob(j.b64),
-        u8 = new Uint8Array(bin.length);
-      for (let i = 0; i < u8.length; i++) u8[i] = bin.charCodeAt(i);
+      const u8 = b64bytes(j.b64); // laden (core/assets.js)
       const rl = new RGBELoader().setDataType(THREE.FloatType);
       const img = rl.parse(u8.buffer);
       if (!img) {

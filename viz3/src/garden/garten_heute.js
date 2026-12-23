@@ -5,16 +5,19 @@
 // of the kind the garden has (no new shader programs); colliders where one would bump into them.
 import * as THREE from 'three';
 import { rnd, rr, scene } from '../core/head.js';
-import { plain } from '../core/assets.js';
+import { plain, whenLoaded } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
 import { B, beam, COL, cyl, phase, tagPh } from '../core/geo.js';
 import { S0 } from './env.js';
 import { STREAM } from './stream_geo.js';
-import { GSEATS, leaf, rng } from './garten_kit.js';
+import { GSEATS, rng } from './garten_kit.js';
 import { FENCE_MAT } from './fences.js';
 import { ortBei, ortVon, worldOf } from './site_base.js';
 import { LAGE } from '../core/gartenrahmen.js';
+import { krume, trittplatten } from './boden_alt.js'; // natur-aussen
+import { canvasTex } from './hof_hubert.js'; // v25-blick
 import { heuteAn, heuteAus } from './heute_reg.js'; // garten-bestand (V20t): each thing below its own group (HEUTE)
+import { BAUMJUNG } from './baum_jung.js'; // natur-baeume
 phase(null);
 // lage (22.12.2026): with ?lage=echt each thing of today goes with the building it stands beside on the photos (ORT: the motion of that
 // building from the drawing to its real place; all null without the flag). Around the washhouse this alone does not do: it really stands 4 m
@@ -30,7 +33,6 @@ const ORT = {
   T0V = LAGE.an ? STREAM.TB - 26.1 : 0;
 const white = plain({ color: 0xf1f1ec, roughness: 0.5 }),
   pink = plain({ color: 0xd98fa0, roughness: 0.8, side: THREE.DoubleSide }),
-  tarp = plain({ color: 0xdcdcd4, roughness: 0.8 }),
   twig = plain({ color: 0x5a4a3a, roughness: 0.9 }),
   charred = plain({ color: 0x2a2420, roughness: 1 });
 // ---- the burnt-out fire place south-east of the caravan (7230, 7231: 2–3 m in front of both confirmed standpoints): charred boards and
@@ -128,6 +130,133 @@ function colAlong(s0, s1, o, half, z1, tag) {
   }
 }
 // ---- the board stack under a white tarpaulin on the garden side of the path, along it (photos 7186, 7187) ----
+// v25-blick: the tarpaulin was a smooth white box one saw from every side of the garden. Now it is a cloth: it lies on the uppermost boards, sinks a little between
+// them, falls in folds over the sides, its hem uneven, two gathered corners at each end; three cords hold it. Dust and algae where the rain runs, some leaves
+// ort(along, across, up) → a point of the site; L long, w broad, h high
+function planeUeber(ort, L, w, h) {
+  const R = rng(7186),
+    P0 = [0, 1, 2, 3, 4, 5].map(() => R() * 6.283),
+    stoff = plain({
+      roughness: 0.72,
+      side: THREE.DoubleSide,
+      map: canvasTex(512, 512, (q, W, H) => {
+        q.fillStyle = '#d6d6cd';
+        q.fillRect(0, 0, W, H);
+        for (let i = 0; i < 240; i++) {
+          const x = R() * W,
+            y = R() * H,
+            l = 20 + R() * 90,
+            g = R() * 0.5 - 0.25 + (R() < 0.5 ? Math.PI / 2 : 0);
+          for (const [d, c] of [
+            [0, `rgba(120,122,112,${0.1 + R() * 0.16})`],
+            [1.6, `rgba(252,252,248,${0.12 + R() * 0.2})`],
+          ]) {
+            q.strokeStyle = c;
+            q.lineWidth = 0.8 + R() * 1.4;
+            q.beginPath();
+            q.moveTo(x + d, y + d);
+            q.quadraticCurveTo(
+              x + Math.cos(g) * l * 0.5 + 5,
+              y + Math.sin(g) * l * 0.5 - 4,
+              x + Math.cos(g) * l + d,
+              y + Math.sin(g) * l + d
+            );
+            q.stroke();
+          }
+        }
+        // (the picture runs across the stack: its hems above and below, the top in the middle)
+        for (let i = 0; i < 150; i++) {
+          const oben = R() < 0.5,
+            l = 24 + R() * 90,
+            y = oben ? 0 : H,
+            v = q.createLinearGradient(0, y, 0, oben ? l : H - l);
+          v.addColorStop(0, `rgba(${R() < 0.6 ? '96,104,62' : '104,90,68'},${0.1 + R() * 0.2})`);
+          v.addColorStop(1, 'rgba(100,100,70,0)');
+          q.fillStyle = v;
+          q.fillRect(R() * W, oben ? 0 : H - l, 6 + R() * 40, l);
+        }
+        for (let i = 0; i < 26; i++) {
+          q.save();
+          q.translate(R() * W, H * (0.34 + R() * 0.32));
+          q.rotate(R() * 6.283);
+          q.fillStyle = ['#8a6a34', '#6f5a2e', '#a4823c', '#5d5630'][(R() * 4) | 0];
+          q.beginPath();
+          q.ellipse(0, 0, 3 + R() * 3, 1.6 + R() * 1.4, 0, 0, 6.283);
+          q.fill();
+          q.restore();
+        }
+      }),
+    }),
+    welle = (s, k) =>
+      Math.sin(s * 5.1 + P0[k]) * 0.5 + Math.sin(s * 11.3 + P0[k + 1]) * 0.3 + Math.sin(s * 23.7 + P0[k + 2]) * 0.2,
+    // a point of the cloth: t 0 … 1 from hem to hem across the stack, s along it; how far it stands off
+    punkt = (s, t, ab = 0) => {
+      const seite = t < 0.5 ? -1 : 1,
+        q = Math.abs(t - 0.5) * 2, // 0 the middle of the top … 1 the hem
+        kante = 0.46;
+      if (q < kante) {
+        const u = q / kante;
+        return [
+          s,
+          seite * u * (w / 2),
+          h + 0.012 - 0.022 * Math.sin(u * 9 + 1) ** 2 + 0.008 * welle(s, 0) - 0.05 * u ** 8 + ab,
+        ];
+      }
+      const u = (q - kante) / (1 - kante),
+        falte = 0.012 + 0.085 * u * (0.5 + 0.5 * welle(s * 1.9, seite < 0 ? 1 : 3)),
+        saum = h * (0.7 + 0.05 * welle(s * 0.9, seite < 0 ? 2 : 0));
+      return [s, seite * (w / 2 + falte + ab), h - 0.05 - u * saum];
+    },
+    netz = (n, m, f, m0 = stoff) => {
+      const pos = [],
+        uv = [],
+        idx = [];
+      for (let i = 0; i <= n; i++)
+        for (let j = 0; j <= m; j++) {
+          const [p, u, v] = f(i / n, j / m),
+            [x, y, z] = ort(...p);
+          pos.push(x, z, -y);
+          uv.push(u, v);
+          if (i < n && j < m) {
+            const a = i * (m + 1) + j;
+            idx.push(a, a + 1, a + m + 1, a + 1, a + m + 2, a + m + 1);
+          }
+        }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      const me = new THREE.Mesh(g, m0);
+      me.castShadow = me.receiveShadow = true;
+      scene.add(me);
+    };
+  netz(44, 26, (a, t) => [punkt((a - 0.5) * L, t), a * 2, t]);
+  // the ends: the cloth folded down, gathered at both corners
+  for (const e of [-1, 1])
+    netz(30, 7, (a, t) => {
+      const q = a * 2 - 1,
+        ecke = Math.abs(q) ** 6,
+        u = t;
+      return [
+        [
+          e * (L / 2 + 0.008 + u * (0.045 + 0.04 * Math.sin(q * 13 + e) + 0.02 * Math.sin(q * 29)) + 0.05 * ecke * u),
+          q * (w / 2 + 0.03 + 0.05 * u * ecke),
+          h - 0.03 * (1 - ecke) - 0.05 * ecke - u * h * (0.66 + 0.035 * Math.sin(q * 7 + e * 2) - 0.08 * ecke),
+        ],
+        0.1 + a * 0.7,
+        0.34 - t * 0.32,
+      ];
+    });
+  // the cords
+  const schnur = plain({ color: 0x4a5a6a, roughness: 0.8 });
+  for (const s of [-1.22, 0.07, 1.27])
+    for (let j = 0; j < 22; j++) {
+      const a = punkt(s + 0.02 * Math.sin(j), j / 22, 0.008),
+        b = punkt(s + 0.02 * Math.sin(j + 1), (j + 1) / 22, 0.008);
+      beam(ort(...a), ort(...b), 0.012, 0.012, schnur, { cast: false });
+    }
+}
 heuteAn('bretter', 'Bretterstapel unter Plane', { art: 'holz', az: (Math.atan2(U[0], U[1]) * 180) / Math.PI }); // garten-bestand (V20t)
 {
   const s = 17.0 + T0V,
@@ -144,27 +273,7 @@ heuteAn('bretter', 'Bretterstapel unter Plane', { art: 'holz', az: (Math.atan2(U
     h - 0.2,
     MAT.plank
   );
-  beam(at(s - L / 2, o, h - 0.04), at(s + L / 2, o, h - 0.04), w + 0.06, 0.06, tarp, { bevel: 0.02 });
-  for (const side of [-1, 1])
-    beam(
-      at(s - L / 2, o + side * (w / 2 + 0.02), h * 0.62),
-      at(s + L / 2, o + side * (w / 2 + 0.02), h * 0.62),
-      0.02,
-      h * 0.68,
-      tarp,
-      {
-        cast: false,
-      }
-    );
-  for (const e of [-1, 1])
-    beam(
-      at(s + e * (L / 2 + 0.01), o - w / 2, h * 0.7),
-      at(s + e * (L / 2 + 0.01), o + w / 2, h * 0.7),
-      0.02,
-      h * 0.55,
-      tarp,
-      { cast: false }
-    );
+  planeUeber((ds, q, z) => at(s + ds, o + q, z), L, w, h);
   colAlong(s - L / 2, s + L / 2, o, w / 2 + 0.05, h, 'boards');
 }
 heuteAus(); // garten-bestand (V20t)
@@ -229,14 +338,33 @@ heuteAn('terrasse', 'Plattenterrasse am Bach', {
       null,
     ]);
   };
-  // 5 × 5 slabs of 44 cm, a few a shade lighter or darker, sunk to 2 cm above the lawn
-  const SLABS = [0xa9a8a2, 0x9d9b94, 0xb3b1aa].map(c => plain({ color: c, roughness: 0.92 }));
-  for (let i = 0; i < 5; i++)
-    for (let j = 0; j < 5; j++) {
-      const c0 = -T.ht + i * 0.44 + 0.01,
-        d0 = -T.ho + j * 0.44 + 0.01;
-      box(c0, c0 + 0.42, d0, d0 + 0.42, -0.03, 0.02, SLABS[(i * 7 + j * 3) % 3], { cast: false });
-    }
+  // 5 × 5 slabs of 44 cm, sunk to 2 cm above the lawn (v25-blick: worn, none quite level, earth and moss along their edges – in three plain greys they
+  // shone out of the grass like a bathroom floor)
+  {
+    const L = [],
+      s = u[0] * n[1] - u[1] * n[0] > 0 ? -1 : 1; // (which way round the brook's frame is)
+    for (let i = 0; i < 5; i++)
+      for (let j = 0; j < 5; j++)
+        L.push({
+          x: s * (-T.ht + i * 0.44 + 0.22),
+          a: -T.ho + j * 0.44 + 0.22,
+          w: 0.212,
+          t: 0.212,
+          z: 0.02 + 0.004 * Math.sin(i * 2.3 + j * 4.1),
+          dick: 0.05,
+          bild: (i * 7 + j * 3) % 5,
+          um: (i + 2 * j) % 3 === 1,
+        });
+    const m = trittplatten(L, null, { bilder: 5, n: 16 }).platten,
+      X = new THREE.Vector3(s * u[0], 0, -s * u[1]),
+      Y = new THREE.Vector3(0, 1, 0),
+      [x, y] = tp(0, 0);
+    m.geometry.applyMatrix4(
+      new THREE.Matrix4().makeBasis(X, Y, new THREE.Vector3().crossVectors(X, Y)).setPosition(x, 0, -y)
+    );
+    m.castShadow = false;
+    scene.add(m);
+  }
   // the bench: two seats and the table between, along the terrace's west edge, backrest to the west; green paint
   const green = plain({ color: 0x3f8f45, roughness: 0.55 }),
     bt = -T.ht - 0.38; // the bench's middle line
@@ -620,43 +748,19 @@ heuteAus(); // garten-bestand (V20t)
 // leaves (7254–7258), one with dark berries (7248, 7249), a young apple tree (7250); two more patches dug for planting (7251–7253); one with
 // yellow leaves north of the bungalow (7212–7214). Own
 // random numbers (rng), no colliders (thin stems; a vehicle would bend them) ----
+// natur-baeume (23.12.2026): real young trees – fine twigs with hundreds of small leaves –, earth in clods and crumbs that runs out into the grass, holes
+// one can look into and what came out of them in a heap (garden/baum_jung.js; before: four spokes with single leaves as large as a hand, a disc)
 {
-  const R = rng(2610),
-    bark = plain({ color: 0x6b5a4a, roughness: 0.9 }),
-    soil = plain({ color: 0x4a3a2c, roughness: 1 }),
-    berry = plain({ color: 0x24161c, roughness: 0.4 });
-  const LEAF = {
-    red: [0xa8422e, 0xc0603a, 0x8c3a3a].map(c => plain({ color: c, roughness: 0.8, side: THREE.DoubleSide })),
-    berry: [0x7a3b2c, 0x6f7a3a].map(c => plain({ color: c, roughness: 0.8, side: THREE.DoubleSide })),
-    apple: [0x8a9a3a, 0xa2a63e].map(c => plain({ color: c, roughness: 0.8, side: THREE.DoubleSide })),
-    yellow: [0xc9a43a, 0xd8b84a, 0x9aa246].map(c => plain({ color: c, roughness: 0.8, side: THREE.DoubleSide })),
-  };
-  // natur-boden: dug with a spade, not turned on a lathe – a ragged low heap that runs out into the grass (no random numbers drawn)
-  const patch = (x, y, r) => {
-    const n = 26,
-      P = [x, 0.035, -y],
-      I = [];
-    for (let k = 0; k < 3; k++)
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * 6.2832,
-          w = r * (1 + 0.16 * Math.sin(a * 2 + x * 7) + 0.1 * Math.sin(a * 5 + y * 5) + 0.05 * Math.sin(a * 11 + x)),
-          f = [0.45, 0.82, 1.08][k];
-        P.push(
-          x + Math.cos(a) * w * f,
-          [0.045, 0.03, -0.012][k] + (k < 2 ? 0.014 * Math.sin(a * 7 + k * 2 + x * 3) : 0),
-          -(y + Math.sin(a) * w * f)
-        );
-        const j = (i + 1) % n,
-          v = 1 + (k - 1) * n;
-        if (!k) I.push(0, 1 + i, 1 + j);
-        else I.push(v + i, v + n + i, v + n + j, v + i, v + n + j, v + j);
-      }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((P.length / 3) * 2), 2));
-    g.setIndex(I);
-    g.computeVertexNormals();
-    const me = new THREE.Mesh(g, soil);
+  const bark = plain({ color: 0x6b5a4a, roughness: 0.9 }),
+    soil = plain({ color: 0xffffff, roughness: 1, map: krume(), vertexColors: true }), // (the picture: natur-aussen)
+    laub = plain({ color: 0xffffff, roughness: 0.75, vertexColors: true, side: THREE.DoubleSide }),
+    berry = plain({ color: 0x24161c, roughness: 0.4 }),
+    LAUB = [];
+  soil.name = 'erde_jung'; // (under snow it is white like the lawn round it: wetter/wx_boden.js)
+  const stelle = (g, m, x, y, wirft) => {
+    const me = new THREE.Mesh(g, m);
+    me.position.set(x, 0, -y);
+    me.castShadow = wirft;
     me.receiveShadow = true;
     scene.add(tagPh(me));
     return me;
@@ -668,11 +772,11 @@ heuteAus(); // garten-bestand (V20t)
     apple: 'Junger Apfelbaum',
     yellow: 'Junger Baum mit gelbem Laub',
   };
-  for (const [x, y, h, kind, nLeaves] of [
-    [-0.3, -10.9, 1.9, 'red', 80],
-    [-4.0, -7.2, 1.5, 'berry', 16],
-    [-4.4, -9.6, 2.0, 'apple', 22],
-    [9.1, 19.9, 1.7, 'yellow', 18], // north of the bungalow, by the east fence (7212–7214)
+  for (const [x, y, h, kind] of [
+    [-0.3, -10.9, 1.9, 'red'],
+    [-4.0, -7.2, 1.5, 'berry'],
+    [-4.4, -9.6, 2.0, 'apple'],
+    [9.1, 19.9, 1.7, 'yellow'], // north of the bungalow, by the east fence (7212–7214)
   ]) {
     // garten-bestand (V20t): each young tree a thing of its own
     // (lage: the three in the meadow with the hut they stand west of; the one by the east fence between it and the brook's bank)
@@ -681,36 +785,66 @@ heuteAus(); // garten-bestand (V20t)
       c: [x, y],
       ort: kind === 'yellow' ? bei([x, y], [9.9, 17.8]) : ORT.holzhaus,
     });
-    patch(x, y, 0.45);
-    cyl(x, y, 0, h, 0.018, bark, 6, 0.01, { col: false });
-    const nb = 4;
-    for (let i = 0; i < nb; i++) {
-      const a = (i / nb) * 6.283 + R() * 0.8,
-        z = h * (0.45 + 0.13 * i),
-        L = 0.25 + R() * 0.2;
-      beam([x, y, z], [x + Math.cos(a) * L, y + Math.sin(a) * L, z + L * 0.8], 0.012, 0.012, bark, { cast: false });
-    }
-    for (let i = 0; i < nLeaves; i++) {
-      const a = R() * 6.283,
-        z = h * (0.4 + 0.6 * R()),
-        rr2 = 0.05 + R() * 0.22 * (1.1 - (z / h) * 0.6),
-        M = LEAF[kind][i % LEAF[kind].length];
-      leaf(scene, x + Math.cos(a) * rr2, y + Math.sin(a) * rr2, z, 0.08 + R() * 0.05, a, 0.6 + R() * 0.6, M);
-    }
-    if (kind === 'berry')
-      for (let i = 0; i < 9; i++) {
-        const a = R() * 6.283,
-          z = h * (0.5 + 0.4 * R());
-        const me = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 4), berry);
-        me.position.set(x + Math.cos(a) * 0.12, z, -(y + Math.sin(a) * 0.12));
-        scene.add(tagPh(me));
-      }
+    const B = BAUMJUNG.baum(kind, h);
+    stelle(BAUMJUNG.erde(0.45, { saat: kind.length }), soil, x, y, false);
+    stelle(B.holz, bark, x, y, true);
+    if (B.beeren) stelle(B.beeren, berry, x, y, false);
+    // (the leaves stay a net of their own: the season draws a share of them)
+    const l = stelle(B.laub, laub, x, y, true);
+    l.userData.noMerge = true;
+    LAUB.push(l);
     heuteAus(); // garten-bestand (V20t)
   }
   heuteAn('pflanzloecher', 'Zwei Pflanzlöcher', { art: 'jung', ort: ORT.holzhaus }); // garten-bestand (V20t)
-  patch(-5.4, -9.3, 0.42);
-  patch(-5.0, -10.5, 0.4);
+  stelle(BAUMJUNG.erde(0.42, { loch: true, saat: 7 }), soil, -5.4, -9.3, false);
+  stelle(BAUMJUNG.erde(0.4, { loch: true, saat: 9 }), soil, -5.0, -10.5, false);
+  stelle(BAUMJUNG.haufen(0.22), soil, -5.19, -9.92, false);
   heuteAus(); // garten-bestand (V20t)
+  // no blade grows up through the dug earth (a draft that moves one leaves its place bare: it was dug there)
+  whenLoaded(() => {
+    if (!window.GRASS || !GRASS.bare) return;
+    // v25-blick: at the garden's real place the patches went along with the wooden house – the bare ground did not, and grass and daisies stood in the earth
+    const an = (O, x, y) => (O ? O.f(x, y) : [x, y]),
+      kreis = (O, x, y, r = 0.5) =>
+        Array.from({ length: 12 }, (_, i) =>
+          an(O, x + r * Math.cos((i * Math.PI) / 6), y + r * Math.sin((i * Math.PI) / 6))
+        ),
+      H = ORT.holzhaus,
+      G = bei([9.1, 19.9], [9.9, 17.8]);
+    GRASS.bare('heute:jung', {
+      // (the rect that holds them all: hx north, hy east)
+      c: an(H, -2.85, -9.1),
+      az: H ? -H.da : 0,
+      hx: 2.5,
+      hy: 3.2,
+      PP: [
+        kreis(H, -0.3, -10.9),
+        kreis(H, -4.0, -7.2),
+        kreis(H, -4.4, -9.6),
+        kreis(H, -5.4, -9.3),
+        kreis(H, -5.0, -10.5),
+        kreis(H, -5.19, -9.92, 0.24),
+      ],
+    });
+    GRASS.bare('heute:jung-yellow', { c: an(G, 9.1, 19.9), az: 0, hx: 0.6, hy: 0.6, P: kreis(G, 9.1, 19.9) });
+  });
+  // bare in winter, like the garden's other trees (garden/laub_jahr.js calls this whenever it applies a day)
+  whenLoaded(() => {
+    const LJ = window.LAUBJAHR;
+    if (!LJ || !LJ.folge) return;
+    LJ.folge(doy => {
+      const k = BAUMJUNG.anteil(doy);
+      let neu = false;
+      for (const l of LAUB) {
+        const n = k >= 1 ? Infinity : Math.round((l.geometry.index.count / 12) * k) * 12;
+        if (l.geometry.drawRange.count === n) continue;
+        l.geometry.setDrawRange(0, n);
+        l.visible = n > 0;
+        neu = true;
+      }
+      return neu;
+    });
+  });
 }
 // ---- phase 0: round concrete stepping stones in the lawn from the slab at the gate southwards (7197, 7201) – where the plan has its gravel
 // path ----

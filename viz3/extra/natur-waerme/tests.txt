@@ -1,0 +1,5 @@
+# natur waerme: stoves, chimney, insulation, the section „Wärme“ – the lamp the rooms share (garden/garten_in.js) – the power test the last run left red
+# (garten_versorgung runs on the chat's own machine and with feat/natur-v24)
+natur_waerme
+garten_innen
+natur_strom_anlage

@@ -7,6 +7,7 @@ import { B, beam, COL, cyl, PH, PH_END, phase, tagPh, WALK } from '../core/geo.j
 import { LAGE } from '../core/gartenrahmen.js';
 import { STREAM } from './stream_geo.js';
 import { GSZ, mkGroundMat } from './env.js';
+import { betonplatte, trittplatten } from './boden_alt.js'; // natur-aussen
 {
   const ST = STREAM,
     { wpt, cOff, zAtTA } = ST;
@@ -36,7 +37,8 @@ import { GSZ, mkGroundMat } from './env.js';
     ts.push(t);
     const dS = Math.min(...ST.STAIRS.map(s => Math.abs(t - s.t))),
       dB = Math.abs(t - ST.TB);
-    t += dS < 1.2 ? 0.12 : dB < 7 ? 0.3 : dB < 45 ? 0.6 : 1.2;
+    // (natur-bach: along the garden fine enough for the bays of the water's edge)
+    t += dS < 1.2 ? 0.12 : dB < 7 || (LAGE.an && t > ST.TB - 17 && t < ST.TB + 13) ? 0.3 : dB < 45 ? 0.6 : 1.2;
   }
   ts.push(ST.tLim[1]);
   const ditchMat = mkGroundMat(false),
@@ -151,7 +153,9 @@ import { GSZ, mkGroundMat } from './env.js';
   {
     const tw0 = ST.tLim[0] + 14,
       tw1 = ST.TE != null && ST.tLim[1] >= ST.TE ? ST.TE - 0.2 : ST.tLim[1] - 14, // the water from the pipe's mouth on
-      WS = [-ST.WW, -ST.WW / 2, 0, ST.WW / 2, ST.WW];
+      // natur-bach: at the real place the bank's edge swings (stream_geo.js bucht) – the sheet of water reaches under it, the ground cuts its edge
+      WB2 = ST.WW + (LAGE.an ? 0.24 : 0),
+      WS = [-WB2, -ST.WW / 2, 0, ST.WW / 2, WB2];
     for (let t0 = tw0; t0 < tw1; t0 += 30) {
       const pos = [],
         uv = [],
@@ -206,7 +210,20 @@ import { GSZ, mkGroundMat } from './env.js';
       }
       geo.computeVertexNormals();
     }
+    // natur-bach: what the brook has rolled has no facets – the corners' normals of the rounded stone, and it is grey, not brown
+    {
+      const p = geo.attributes.position,
+        n = geo.attributes.normal;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i),
+          y = p.getY(i) / 0.38, // (flattened: the normals of the flat ball)
+          z = p.getZ(i),
+          l = Math.hypot(x, y, z) || 1;
+        n.setXYZ(i, x / l, y / l, z / l);
+      }
+    }
     const mat = pbrMat('flagstone', { fallback: 0x7d786c, color: 0x9a968c, nrm: 1.0, rough: 0.75, tile: [0.6, 0.6] });
+    if (mat.map) mat.color.setRGB(0.66, 0.8, 1.06);
     const pts = [];
     for (let i = 0; i < 150; i++) {
       const t0 = ST.TB + (rnd() * 2 - 1) * 70,
@@ -249,13 +266,13 @@ import { GSZ, mkGroundMat } from './env.js';
     B(-w + 0.02, w - 0.02, -l, l, 0.025, 0.06, MAT.asphalt, { parent: g, col: false, grain: 'y' });
     phase(0, 1);
     {
-      const moss = plain({ color: 0x6d7058, roughness: 0.95 }),
-        pipeIn = plain({ color: 0x1d1f1a, roughness: 1, side: THREE.DoubleSide }),
+      const pipeIn = plain({ color: 0x1d1f1a, roughness: 1, side: THREE.DoubleSide }),
         zt = -0.24,
         aMax = ST.WB + (ST.WT - ST.WB) * (1 - Math.sqrt(-zt / ST.D)), // where the bank meets the slab's underside
         pr = LAGE.an ? 0.25 : 0.42,
         pz = -ST.D + (LAGE.an ? 0.03 : 0.08) + pr; // the pipe: Ø 84 cm (really 50 cm under the slab), its invert just above the bed
-      B(-w + 0.02, w - 0.02, -l, l, 0.025, 0.06, moss, { parent: g, col: false, grain: 'y' }); // the old slab's top, moss in the joints
+      // the old slab's top: worn, moss in its joints, crumbled edges (natur-aussen: garden/boden_alt.js; it was one flat colour)
+      for (const m of Object.values(betonplatte(w, l, ST.prof))) g.add(tagPh(m));
       // headwalls: the ditch's cross-section from the bed up to the slab, with the pipe's mouth
       const sh = new THREE.Shape();
       sh.moveTo(-aMax, zt);
@@ -359,18 +376,28 @@ import { GSZ, mkGroundMat } from './env.js';
         y = a => -a; // local y = −(distance towards the garden)
       if (s.kind === 'slab') {
         const hw = 0.33;
-        B(-hw - 0.08, hw + 0.08, y(ST.YL1), y(ST.YL0), ST.ZL - 0.14, ST.ZL, MAT.stone, { parent: g, col: false });
+        // (v25-blick: worn slabs on a little earth instead of boxes in the air, garden/boden_alt.js; one walks on them as before)
+        const L = [
+          { x: 0, a: (ST.YL0 + ST.YL1) / 2, w: hw + 0.08, t: (ST.YL1 - ST.YL0) / 2, z: ST.ZL, dick: 0.14, stein: true },
+        ];
         WALK.push([-hw - 0.08, hw + 0.08, y(ST.YL1), y(ST.YL0), ST.ZL, 'stone', null, null, null, rot]);
         for (let i = 1; i < ST.SR; i++) {
           const a0 = ST.YL1 + (i - 1) * ST.TG,
             a1 = a0 + ST.TG,
             zt = ST.ZL + i * ST.RH,
             dx = Math.sin(i * 7.1) * 0.03; // not rnd(): one sequence for the whole scene
-          B(-hw + dx, hw + dx, y(a1 + 0.02), y(a0 + 0.02), zt - 0.07, zt, MAT.conc, { parent: g, col: false });
+          L.push({ x: dx, a: (a0 + a1) / 2 + 0.02, w: hw, t: (a1 - a0) / 2, z: zt, dick: 0.07 });
           WALK.push([-hw + dx, hw + dx, y(a1 + 0.02), y(a0 + 0.02), zt, 'stone', null, null, null, rot]);
         }
-        const z6 = ST.ZL + (ST.SR - 1) * ST.RH; // the top step: a block up to the lawn
-        B(-hw, hw, y(ST.YT + 0.22), y(ST.YT - 0.04), z6 - 0.06, 0.015, MAT.conc, { parent: g, col: false });
+        // the top step: up to the lawn
+        L.push({ x: 0, a: ST.YT + 0.09, w: hw, t: 0.13, z: 0.015, dick: 0.07 });
+        // the bank under them (garden/stream_geo.js stairCut), rising to the lawn beside the top step
+        const ramp = a => {
+          const r = a <= ST.YL1 ? ST.ZL - 0.03 : ST.ZL + ((Math.min(a, ST.YT) - ST.YL1) / ST.TG) * ST.RH - 0.012,
+            k = Math.max(0, Math.min(1, (a - ST.YT + 0.06) / 0.24));
+          return r * (1 - k * k * (3 - 2 * k));
+        };
+        for (const m of Object.values(trittplatten(L, ramp))) g.add(tagPh(m));
         WALK.push([-hw, hw, y(ST.YT + 0.22), y(ST.YT - 0.04), 0.015, 'stone', null, null, null, rot]);
         continue;
       }

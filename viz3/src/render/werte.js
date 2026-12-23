@@ -12,6 +12,8 @@
 // ?nowerte: all of it off.   WERTE.pruefe() (tests): the shared values really are the same for all materials of a shader.
 import * as THREE from 'three';
 import { QS, R, scene } from '../core/head.js';
+import { PROGRAMME } from './programme.js'; // natur-fluss
+import { CSMU } from '../foto/schatten_glsl.js'; // v25-fluss
 
 export const WERTE = (() => {
   const S = { an: !QS.has('nowerte'), ganz: 0, kurz: 0, leer: 0 };
@@ -62,8 +64,31 @@ export const WERTE = (() => {
     'luftA',
     'luftS',
     'luftG',
+    // v25-fluss: the lamps close by (core/assets.js NAHLICHT: 29 vectors, handed over anew at every change of material), the switch of the
+    // near grain, the wind (wetter/wx_wind.js), the sward's maps (bewuchs/bw_halm.js, bw_karte.js: not its rings uBwR/uBwQ, those are a
+    // material's own), the ground's year (garden/boden_glsl.js), the forest's canopy (world/forest.js CU) – one object each for all
+    'uNahL',
+    'uNahAn',
+    'wxSw',
+    'wxSwD',
+    'wxGr',
+    'wxLW',
+    'uBwG',
+    'uBwS',
+    'uBwM',
+    'uBwF',
+    'uBwAB',
+    'uBwP',
+    'uBwTa',
+    'uBwTb',
+    'uBwTr',
+    'uBoB',
+    'uBoJ',
+    'uSunBox',
+    'bCan',
   ]);
-  const P = R.properties;
+  const P = R.properties,
+    PS = PROGRAMME.S;
   let bild = 1, // the number of the picture (a render of the scene with one camera)
     kam = null;
   const teile = L => ({ ganz: L, kurz: L.filter(u => !ALLE.has(u.id)) });
@@ -73,8 +98,22 @@ export const WERTE = (() => {
     if (vor) vor.call(this, r, sc, cam, rt);
   };
   const zeichne = R.renderBufferDirect;
+  // v25-fluss: by day none of the nine lamps is lit, and every pixel went through all of them. The first one that is, looked up once a picture in the list
+  // three has just gathered (one array for all the scene's pictures), goes to the shaders in csmQ.w (core/head.js); other scenes go through all of theirs
+  let lampen = null,
+    lampenBild = -1,
+    listeBild = -1;
+  function ersteLampe() {
+    if (!lampen) return 0;
+    const i = lampen.findIndex(l => !l || !l.color || l.color.r > 0 || l.color.g > 0 || l.color.b > 0);
+    return i < 0 ? lampen.length : i;
+  }
   R.renderBufferDirect = function (camera, sc, geometry, material, object, group) {
-    if (sc !== scene || !S.an) return zeichne.call(this, camera, sc, geometry, material, object, group);
+    if (sc !== scene || !S.an) {
+      CSMU.Q[3] = 0;
+      lampenBild = -1;
+      return zeichne.call(this, camera, sc, geometry, material, object, group);
+    }
     if (object.isInstancedMesh === true && object.count === 0) {
       S.leer++;
       return;
@@ -82,6 +121,10 @@ export const WERTE = (() => {
     if (camera !== kam) {
       kam = camera;
       bild++;
+    }
+    if (lampenBild !== bild) {
+      lampenBild = bild;
+      CSMU.Q[3] = ersteLampe();
     }
     const mp = P.get(material),
       p = mp.currentProgram,
@@ -98,8 +141,27 @@ export const WERTE = (() => {
         S.ganz++;
       }
     }
+    PS.aus = false;
     zeichne.call(this, camera, sc, geometry, material, object, group);
+    if (listeBild !== bild && mp.uniforms && mp.uniforms.pointLights) {
+      listeBild = bild;
+      if (mp.uniforms.pointLights.value !== lampen) {
+        lampen = mp.uniforms.pointLights.value;
+        CSMU.Q[3] = 0; // (not known yet for this picture: all of them)
+      }
+    }
     const q = mp.currentProgram;
+    if (PS.aus) {
+      // natur-fluss: its program is still being made (render/programme.js) – nothing was handed over; what wore another material before wears it a little longer
+      if (q) q._bild = 0;
+      const alt = object._pavMat;
+      if (alt && alt !== material && !group) {
+        PS.alt++;
+        zeichne.call(this, camera, sc, geometry, alt, object, null);
+      }
+      return;
+    }
+    if (object._pavMat !== material) object._pavMat = material;
     if (q !== p && q) q._bild = bild; // a shader chosen in this call: three made its list anew and handed over all of it
     mp._gemalt = bild;
   };

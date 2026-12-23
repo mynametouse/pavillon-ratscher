@@ -9,7 +9,6 @@
 // Planting in the game (gplan/gplan_game.js): the hole with its heap of soil, the vole basket, the stake, the tree disc or the mulch – simple
 // shapes in that same material with instance colours; plants in containers (the nursery, the stock) stand on pots of it.
 import * as THREE from 'three';
-import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { scene, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, plain } from '../core/assets.js';
@@ -17,53 +16,51 @@ import { COL } from '../core/geo.js';
 import { buildTreeKind, thinCards, TREES } from '../garden/trees.js';
 import { rebuildGrids } from '../game/walkable.js';
 import { GPMODEL as M } from './gplan_model.js';
+import { GPBLFORM } from './gp_bluete_form.js';
 export const GP3D = (() => {
   const S = { built: false, G: null, kinds: {}, meshes: {}, ncol: 0, stats: {}, karten: null, kartenCode: null };
-  // garten-pflanzen (V20s): the perennials, bulbs and ground covers of the plan drawn like the beds of Ratscher – the bed atlas's picture
-  // of the day on crossed cards (gbau/gb_karten.js, window.GBKARTEN: it loads later) – instead of a small bush with dots. The atlas has
-  // no drawing of every species: the nearest in look stands in (comfrey – catmint's purple spikes, chives – the onion's tubes, wild garlic
-  // and lady's mantle – soft broad leaves, clover and woodruff – a low evergreen carpet, garlic – the leek's upright leaves).
+  // garten-pflanzen (V20s), natur-stauden: the perennials, herbs, vegetables, bulbs and ground covers of the plan stand as the plants of the planned beds do
+  // (gbau/gb_staude.js: small models near, their pictures far; window.GBKARTEN loads later). Two kinds without a model of their own borrow the
+  // nearest in look: columbine – cranesbill, garlic – the leek. (k_…: the names of the kitchen
+  // plants in gplan/gp_ernte_arten.js, known to GBSTAUDE as well)
   const KARTE = {
-    'beinwell-bocking-14': 'katzenminze',
-    schnittlauch: 'zwiebel',
+    'beinwell-bocking-14': 'k_beinwell',
+    schnittlauch: 'schnittlauch',
     narzisse: 'narzisse',
-    baerlauch: 'frauenmantel',
-    kapuzinerkresse: 'tagetes',
-    schafgarbe: 'fetthenne',
+    baerlauch: 'baerlauch',
+    kapuzinerkresse: 'kapuzinerkresse',
+    schafgarbe: 'schafgarbe',
     rhabarber: 'rhabarber',
     walderdbeere: 'erdbeere',
-    weissklee: 'immergruen',
-    waldmeister: 'immergruen',
+    weissklee: 'weissklee',
+    waldmeister: 'waldmeister',
     knoblauch: 'lauch',
-    // the kitchen garden and the herbs (18.12.2026): most have their own drawing (V21o: chard, kale and lovage have their own too); the
-    // stand-ins: bush bean – the potato's leafy clump, pea – the pole bean, parsley and dill – the carrot's feathery leaves, thyme,
-    // sage and mint – catmint (the same family), rosemary – lavender, marigold – tagetes, phlox – the dahlia, columbine – catmint's blue
-    gartenerdbeere: 'erdbeere',
+    gartenerdbeere: 'k_erdbeere',
     tomate: 'tomate',
-    buschbohne: 'kartoffel',
-    erbse: 'bohne',
-    zucchini: 'kuerbis',
+    buschbohne: 'buschbohne',
+    erbse: 'erbse',
+    zucchini: 'zucchini',
     kuerbis: 'kuerbis',
     kartoffel: 'kartoffel',
     moehre: 'moehre',
     zwiebel: 'zwiebel',
-    pfluecksalat: 'salat',
+    pfluecksalat: 'k_salat',
     mangold: 'mangold',
     gruenkohl: 'gruenkohl',
     lauch: 'lauch',
-    petersilie: 'moehre',
-    dill: 'moehre',
-    thymian: 'katzenminze',
-    salbei: 'katzenminze',
-    rosmarin: 'lavendel',
-    minze: 'katzenminze',
+    petersilie: 'petersilie',
+    dill: 'dill',
+    thymian: 'thymian',
+    salbei: 'k_salbei',
+    rosmarin: 'rosmarin',
+    minze: 'minze',
     liebstoeckel: 'liebstoeckel',
     lavendel: 'lavendel',
-    ringelblume: 'tagetes',
+    ringelblume: 'ringelblume',
     sonnenblume: 'sonnenblume',
-    phlox: 'dahlie',
+    phlox: 'phlox',
     sonnenhut: 'sonnenhut_rot',
-    akelei: 'katzenminze',
+    akelei: 'storchschnabel',
   };
   let kartenWarten = false;
   const m4 = new THREE.Matrix4(),
@@ -183,7 +180,13 @@ export const GP3D = (() => {
     S.G.userData.noMerge = true;
     scene.add(S.G);
     S.dotMat = plain({ roughness: 0.7 });
-    S.dotGeo = new THREE.IcosahedronGeometry(1, 0);
+    S.dotGeo = new THREE.IcosahedronGeometry(1, 1); // (v25-sinn: a berry is round)
+    // v25-sinn: … and a blossom a small bunch of flowers
+    const B = GPBLFORM.strauss();
+    S.blGeo = new THREE.BufferGeometry();
+    S.blGeo.setAttribute('position', new THREE.BufferAttribute(B.pos, 3));
+    S.blGeo.setAttribute('normal', new THREE.BufferAttribute(B.nor, 3));
+    S.blGeo.setAttribute('uv', new THREE.BufferAttribute(B.uv, 2));
     return true;
   }
   // an instanced mesh per slot, made anew with twice the room when more plants are planned
@@ -233,9 +236,18 @@ export const GP3D = (() => {
       return ref;
     }
   }
+  // v25-blick: the greens of the plant database are picked from a palette – with so little red in them that a tree under the blue sky turned turquoise. A
+  // living leaf keeps about half as much red as green and little blue; what is really blue-grey (lavender, rosemary) stays, a needle half
+  function lebend(c, nadel) {
+    if (!(c.g > c.r) || !(c.g > c.b)) return;
+    if (!nadel && c.b > c.r * 1.08) return;
+    c.r = Math.max(c.r, c.g * (nadel ? 0.5 : 0.54));
+    c.b = Math.min(c.b, c.g * (nadel ? 0.44 : 0.27));
+  }
   // instance colour that turns the leaf picture (mean avg) towards a target colour
-  function tint(hex, avg, k = 1) {
+  function tint(hex, avg, k = 1, blatt = 0) {
     col.set(hex);
+    if (blatt) lebend(col, blatt === 2);
     col.setRGB(
       THREE.MathUtils.clamp(col.r / Math.max(0.01, avg.r), 0.3, 2.6) * k,
       THREE.MathUtils.clamp(col.g / Math.max(0.01, avg.g), 0.3, 2.6) * k,
@@ -248,12 +260,12 @@ export const GP3D = (() => {
     const C = M.colours(p, s.month),
       k = 0.92 + 0.14 * M.hash01(seed + 'c');
     if (s.leaf === 'austrieb')
-      return tint('#' + tmp.set(C.leaf).lerp(new THREE.Color('#b9d97a'), 0.45).getHexString(), avg, k);
-    return tint(C.leaf, avg, k);
+      return tint('#' + tmp.set(C.leaf).lerp(new THREE.Color('#b9d97a'), 0.45).getHexString(), avg, k, 1);
+    return tint(C.leaf, avg, k, p.darstellung && p.darstellung.typ === 'nadelbaum' ? 2 : 1);
   }
   const WAHL = new Map(); // natur-jahre
   // blossom or fruit: n dots on leaf cards of the crown (deterministic), in world space through the plant's matrix
-  function dotsOn(out, geo, mat, n, size, hex, seed) {
+  function dotsOn(out, geo, mat, n, size, hex, seed, flach = 1) {
     const C = cards(geo),
       nc = C.length / 3;
     if (!nc) return;
@@ -271,7 +283,7 @@ export const GP3D = (() => {
     for (let i = 0; i < n; i++) {
       const j = Math.floor(W[i * 2] * nc);
       v3.set(C[j * 3], C[j * 3 + 1], C[j * 3 + 2]).applyMatrix4(mat);
-      out.push([v3.x, v3.y, v3.z, size * W[i * 2 + 1], hex]);
+      out.push([v3.x, v3.y, v3.z, size * W[i * 2 + 1], hex, flach]);
     }
   }
   // the plan in 3D. list: [{ p, x, y, age (null: not in the ground in the year shown), seed, vis (the plant stands; default true), picked
@@ -290,18 +302,22 @@ export const GP3D = (() => {
     }
     if (!build()) return;
     S.G.visible = true;
+    if (!o.flott && window.GGERNTE) GGERNTE.sitzeNeu(); // natur-ernte
     const month = o.month || 6;
     const byKind = {},
       dots = [],
+      bl = [], // v25-sinn: the blossoms apart from the fruit
       cols = [],
       potList = [],
-      karten = [];
+      karten = [],
+      kueche = []; // natur-ernte
     // a plant in a container: planting size, standing on its pot
     for (const c of pots) {
       const pot = potSize(c.p);
       potList.push([c.x, c.y, c.z, pot]);
       live.push({ p: c.p, x: c.x, y: c.y, z0: c.z + pot.h * 0.92, age: 0, seed: c.seed, pot: true, picked: true });
     }
+    const KUE = window.GBGRUEN3D && window.GPKUECHE; // natur-ernte
     for (const e of live) {
       const p = e.p,
         s = M.sizeAt(p, e.age, e.seed),
@@ -319,10 +335,19 @@ export const GP3D = (() => {
           k1 = M.season(p, (m0 % 12) + 1).k;
         se.k = k0 + (k1 - k0) * (o.monatF - m0);
       }
+      // natur-ernte: the kitchen garden as real small plants (gp_ernte_arten.js, built by the plant builder of the free beds)
+      if (sh === 'herb' && KUE && KUE.fuer(p.id, KARTE[p.id])) {
+        kueche.push({ e, s, z0 });
+        continue;
+      }
       // a perennial with a picture of the bed atlas: its picture of the day (it knows the year itself)
       const GK = window.GBKARTEN;
       if (sh === 'herb' && KARTE[p.id] && GK) {
         if (GK.bereit) {
+          // natur-ernte: what was pulled is missing, what was cut is shorter (gg/gg_ernte.js)
+          const da = !o.flott && !e.pot && window.GGERNTE ? GGERNTE.rest(e) : 1;
+          if (da <= 0) continue;
+          s.h *= da;
           karten.push({ e, s, z0, art: KARTE[p.id] });
           continue;
         }
@@ -361,24 +386,32 @@ export const GP3D = (() => {
         bark.setMatrixAt(i, m4);
         const C = M.colours(e.p, month),
           kk = se.k <= 0.01 ? 0 : 0.7 + 0.3 * se.k;
-        const small = sh === 'herb';
-        if (se.bloom && C.bloom)
+        const small = sh === 'herb',
+          EG = !o.flott && !e.pot && window.GGERNTE; // natur-ernte: real fruit, hung on the leaves of this very crown (gg/gg_ernte.js)
+        if (EG) EG.sitze(e, cards(K.gpLeaf), m4);
+        if (se.bloom && C.bloom) {
+          const F = GPBLFORM.wie(e.p.id, small);
           dotsOn(
-            dots,
+            bl,
             K.gpLeaf,
             m4,
-            Math.round(THREE.MathUtils.clamp(c.r * c.r * (small ? 60 : 22), small ? 5 : 14, 170) * (e.bluete || 1)), // (natur-jahre)
-            small ? 0.025 : 0.04,
+            Math.round(
+              THREE.MathUtils.clamp(c.r * c.r * (small ? 60 : 22), small ? 5 : 14, 150) * F.n * (e.bluete || 1)
+            ), // (natur-jahre)
+            F.s,
             C.bloom,
-            e.seed
+            e.seed,
+            F.f
           );
-        if (se.fruit && C.fruit && !e.picked && e.age >= M.bearingAge(e.p))
+        }
+        if (se.fruit && C.fruit && !e.picked && e.age >= M.bearingAge(e.p) && !(EG && EG.zeichnet(e)))
           dotsOn(
             dots,
             K.gpLeaf,
             m4,
-            Math.round(THREE.MathUtils.clamp(c.r * c.r * 7, 6, 60)),
-            0.042,
+            // (v25-sinn: the berries of a shrub are small and many – a rose hip was as large as an apple)
+            Math.round(THREE.MathUtils.clamp(c.r * c.r * (e.p.schicht === 'strauch' ? 16 : 7), 6, 60)),
+            e.p.schicht === 'strauch' ? 0.017 : 0.042,
             C.fruit,
             e.seed + 'f'
           );
@@ -392,35 +425,88 @@ export const GP3D = (() => {
       for (const x of L) x.sh === 'tree' ? nt++ : nb++;
     }
     // blossom and fruit (already in world space)
-    const dm = slot('dots', dots.length, n => {
-      const m = new THREE.InstancedMesh(S.dotGeo, S.dotMat, n);
-      m.setColorAt(0, col.setRGB(1, 1, 1));
-      m.castShadow = false;
-      m.receiveShadow = true;
-      m.userData.noMerge = true;
-      S.G.add(m);
-      return m;
-    });
-    dots.forEach(([x, y, z, s, hex], i) => {
-      m4.compose(v3.set(x, y, z), q.identity(), sc.set(s, s, s));
-      dm.setMatrixAt(i, m4);
-      dm.setColorAt(i, col.set(hex));
-    });
-    dm.count = dots.length;
-    done(dm);
+    const tupfen = (name, L, geo) => {
+      if (!L.length && !S.meshes[name]) return;
+      const dm = slot(name, L.length, n => {
+        const m = new THREE.InstancedMesh(geo, S.dotMat, n);
+        m.setColorAt(0, col.setRGB(1, 1, 1));
+        m.castShadow = false;
+        m.receiveShadow = true;
+        m.userData.noMerge = true;
+        S.G.add(m);
+        return m;
+      });
+      L.forEach(([x, y, z, s, hex, f], i) => {
+        m4.compose(v3.set(x, y, z), q.setFromAxisAngle(up, (i * 2.4) % 6.283), sc.set(s, s * f, s));
+        dm.setMatrixAt(i, m4);
+        dm.setColorAt(i, col.set(hex));
+      });
+      dm.count = L.length;
+      dm.visible = L.length > 0;
+      done(dm);
+    };
+    tupfen('dots', dots, S.dotGeo);
+    // (v25-sinn: an umbel is six small bunches – one each while the years run, and in a plan with more than 700 blossoms)
+    tupfen('blueten', o.flott || bl.length > 700 ? bl : bl.flatMap(GPBLFORM.teile), S.blGeo);
     const nk = drawKarten(karten, month, o.flott);
+    drawKueche(kueche, month, o.flott); // natur-ernte
     const np = drawParts(props, potList);
     if (!o.flott) setCols(cols); // natur-jahre: not while the years run
     S.stats = {
       trees: nt,
       bushes: nb,
-      dots: dots.length,
+      dots: dots.length + bl.length,
       cols: cols.length,
       parts: np,
       pots: potList.length,
       karten: nk,
+      kueche: kueche.length, // natur-ernte
     };
     markDirty(true);
+  }
+  // natur-ernte: all kitchen plants of the plan as one mesh of the plant builder (one draw call, the program of the free beds), as they stand on the
+  // day of the garden's calendar – or in the middle of another month shown. While the years run (flott) the meshes of a month are kept.
+  const KBILD = new Map();
+  let KSTAB = [];
+  function drawKueche(L, month, flott) {
+    const G3 = window.GBGRUEN3D,
+      KUE = window.GPKUECHE;
+    KSTAB = [];
+    if (S.kueche) S.kueche.visible = !!L.length;
+    if (!L.length || !G3 || !KUE) return 0;
+    const heute = window.GBKARTEN ? GBKARTEN.doy() : 0,
+      mitte = Math.round((month - 1) * 30.44 + 15),
+      doy = !flott && Math.abs(heute - mitte) <= 16 ? heute : mitte,
+      { liste, staebe } = KUE.liste(L, doy, flott ? null : window.GGERNTE);
+    KSTAB = staebe;
+    const key =
+      doy +
+      liste
+        .map(q => '|' + q.art + (flott ? '' : q.x.toFixed(2) + ',' + q.y.toFixed(2)) + q.h.toFixed(1) + q.k)
+        .join('');
+    let g = KBILD.get(key);
+    if (!g) {
+      if (!flott || KBILD.size > 30) {
+        for (const q of KBILD.values()) q.dispose();
+        KBILD.clear();
+      }
+      g = G3.geo({
+        liste,
+        tag: doy,
+        fein: THREE.MathUtils.clamp(Math.sqrt(140 / Math.max(1, liste.length)), 0.35, 1) * (flott ? 0.6 : 1),
+      });
+      g.computeBoundingSphere();
+      KBILD.set(key, g);
+    }
+    if (!S.kueche) {
+      const m = (S.kueche = new THREE.Mesh(g, G3.material()));
+      m.name = 'gplan-kueche';
+      m.castShadow = m.receiveShadow = true;
+      m.userData.noMerge = true;
+      S.G.add(m);
+    }
+    S.kueche.geometry = g;
+    return liste.length;
   }
   // the perennials as pictures: one mesh in the shared material of the beds' pictures; a ground cover is several plants over its width
   // natur-jahre: while the years run (flott) the pictures of a month are kept: once the perennials are grown every May is the same May
@@ -434,6 +520,11 @@ export const GP3D = (() => {
     if (!L.length || !GK || !GK.bereit) return drawKarten(L, month);
     const key = month + L.map(q => '|' + q.e.i + ':' + Math.round(q.s.h * 12) + ',' + Math.round(q.s.w * 6)).join('');
     let V0 = VORRAT.get(key);
+    const ST = window.GBSTAUDE; // natur-stauden: the kept beds show their pictures of this month
+    if (V0 && V0.g.some(g => g && !ST.gilt(g, Math.round((month - 1) * 30.44 + 15)))) {
+      VORRAT.delete(key);
+      V0 = null;
+    }
     if (!V0) {
       if (VORRAT.size > 40) {
         for (const k of ['karten', 'kartenCode'])
@@ -452,10 +543,8 @@ export const GP3D = (() => {
       if (S[k]) S[k].visible = !!V0.g[i];
       if (!V0.g[i]) return;
       if (!S[k]) {
-        const m = (S[k] = new THREE.Mesh(V0.g[i], i ? GK.materialCode() : GK.material()));
+        const m = (S[k] = ST.netz(new THREE.Mesh(V0.g[i], i ? GK.materialCode() : GK.material())));
         m.name = 'gplan-karten';
-        m.castShadow = false;
-        m.receiveShadow = true;
         m.userData.noMerge = true;
         S.G.add(m);
       }
@@ -481,13 +570,16 @@ export const GP3D = (() => {
       const h0 = GK.hoehe(art) || 0.5,
         h = THREE.MathUtils.clamp(s.h / h0, 0.45, 2.2),
         boden = e.p.schicht === 'boden',
-        n = boden ? THREE.MathUtils.clamp(Math.round(s.w * s.w * 7), 1, 9) : 1,
+        // natur-ernte: a tuft of carrots, onions, leeks is several plants a hand's breadth apart – there the harvest looks for them
+        T = window.GPKUECHE && GPKUECHE.MEHR[e.p.id] > 1 ? GPKUECHE.liste([{ e, s, z0 }], doy, null).liste : null,
+        n = T && T.length ? T.length : boden ? THREE.MathUtils.clamp(Math.round(s.w * s.w * 7), 1, 9) : 1,
         k0 = Math.floor(M.hash01(e.seed + 'k') * 1e6),
         out = GK.istCode(art) ? code : atlas;
       for (let j = 0; j < n; j++) {
         const a = M.hash01(e.seed + 'a' + j) * 6.2832,
           r = n > 1 ? Math.sqrt(M.hash01(e.seed + 'r' + j)) * s.w * 0.42 : 0,
-          g = GK.karte({ art, c: [e.x + Math.cos(a) * r, e.y + Math.sin(a) * r, z0], h, k: k0 + j }, doy);
+          c = T && T.length ? [T[j].x, T[j].y, z0] : [e.x + Math.cos(a) * r, e.y + Math.sin(a) * r, z0],
+          g = GK.karte({ art, c, h, k: k0 + j }, doy);
         if (g) out.push(g);
       }
     }
@@ -497,13 +589,11 @@ export const GP3D = (() => {
       ['kartenCode', code, GK.materialCode()],
     ]) {
       if (!geos.length) continue;
-      const geo = BufferGeometryUtils.mergeGeometries(geos);
-      geos.forEach(g => g.dispose());
+      const geo = window.GBSTAUDE.fuege(geos); // natur-stauden: with what the near models need
+      if (geo !== geos[0]) geos.forEach(g => g.dispose());
       if (!geo) continue;
-      const m = new THREE.Mesh(geo, mat);
+      const m = window.GBSTAUDE.netz(new THREE.Mesh(geo, mat));
       m.name = 'gplan-karten';
-      m.castShadow = false;
-      m.receiveShadow = true;
       m.userData.noMerge = true;
       S.G.add(m);
       S[key] = m;
@@ -567,6 +657,7 @@ export const GP3D = (() => {
       if (P.mulch) lumps.push([e.x, e.y, z0, w * 0.95, 0.045, w * 0.95, 0, PART.mulch]);
       if (P.pfahl) sticks.push([e.x - 0.14, e.y + 0.03, z0 - 0.3, 0.028, 1.9, PART.pfahl]);
     }
+    for (const [x, y, z, h] of KSTAB) sticks.push([x, y, z - 0.2, 0.0125, h + 0.2, PART.pfahl]); // natur-ernte: the tomato's stake
     const L = partMesh('part:lump', lumps.length, () => new THREE.IcosahedronGeometry(1, 1));
     lumps.forEach(([x, y, z, sx, sy, sz, a, hex], i) => {
       q.setFromAxisAngle(up, a);
@@ -763,6 +854,7 @@ export const GP3D = (() => {
     tagGeo = () => TG || (TG = new THREE.BoxGeometry(1, 1, 1));
   return {
     sync,
+    vorrat: p => p && shapeOf(p) !== 'herb' && kind(kindOf(p)), // v25-fluss: the model of a tree or bush made before it is planted (0.1 to 0.2 s the first time)
     vorratWeg, // natur-jahre
     potSet,
     potSize,

@@ -47,7 +47,7 @@ HELP = r"""window.EK = {
     if (!c.length) return { n: 0 }; const m = c[0], P = GAME.R.properties.get(m.material), w = new THREE.Vector3(); m.getWorldPosition(w);
     return { n: c.length, tris: m.geometry.index.count / 3, name: m.name, mat: m.material.name, prog: P && P.currentProgram ? P.currentProgram.id : null, cast: m.castShadow, order: m.renderOrder,
       durch: m.material.transparent && !m.material.depthWrite, x: +w.x.toFixed(3), z: +w.z.toFixed(3), sichtbar: m.visible && L.group.visible, kinder: L.group.children.length }; },
-  progs: () => GAME.R.info.programs.map(p => p.id),
+  progs: () => GAME.R.info.programs.filter(p => !p.pavAnkunft).map(p => p.id),
   // a ray straight down on the ground beside thing id: what the picking of the garden mode's hand would meet among the planned things
   treffer(id, dx, dy) { const L = GB3D.LIVE.get(id), ray = new THREE.Raycaster(new THREE.Vector3(L.it.x + dx, 8, -(L.it.y + dy)), new THREE.Vector3(0, -1, 0));
     return ray.intersectObjects([L.group], true).map(h => h.object.name || h.object.material.name || '?'); },
@@ -117,7 +117,7 @@ with lib.browser() as b:
         for v in ('plan', 'fuss', 'vogel'):
             schau(v)
             E("GAME.shot()")
-        p0 = J("EK.progs()")
+        p0 = J("EK.progs()"); L0 = lib.progs_liste(pg)
         no = {k: J(f"EK.schatten({v})") for k, v in ids.items()}
         HEUTE = "(() => { let n = 0, tris = 0; GAME.scene.traverse(o => { if (o.name === 'gbecht:heute') { n++; tris += o.geometry.index.count / 3; } }); return Object.assign({ n, netz: tris }, GBECHT.S.heute); })()"
         hh0 = J(HEUTE)
@@ -150,7 +150,7 @@ with lib.browser() as b:
            all(sh[k]['n'] == 1 for k in ('laube', 'hochbeet', 'gartenbank', 'hecke', 'pergola')) and sh['kies']['n'] == 0 and sh['teich']['n'] == 0 and S['n'] == 5, json.dumps({k: s['n'] for k, s in sh.items()}))
         neu = [p for p in p1 if p not in p0]
         progs = {s['prog'] for s in sh.values() if s['n']}
-        ck('no new shader program: the shades draw with one program that was there before (the figures’ soft shadows)', not neu and len(progs) == 1 and None not in progs and progs <= set(p0), json.dumps([sorted(progs, key=str), neu, len(p0), len(p1)]))
+        ck('no new shader program: the shades draw with one program that was there before (the figures’ soft shadows)', not neu and len(progs) == 1 and None not in progs and progs <= set(p0), json.dumps([sorted(progs, key=str), neu, lib.progs_neu(L0, lib.progs_liste(pg)), len(p0), len(p1)]))
         ck('a shade casts no shadow, is see-through without writing depth and drawn before glass and wire', all(not s['cast'] and s['durch'] and s['order'] < 0 for s in sh.values() if s['n']), json.dumps({k: [s.get('cast'), s.get('durch'), s.get('order')] for k, s in sh.items()}))
         ck('at most 2 400 triangles a thing', all(s['tris'] <= 2400 for s in sh.values() if s['n']) and S['tris'] == sum(s['tris'] for s in sh.values() if s['n']), json.dumps({k: s.get('tris') for k, s in sh.items()}))
         # cost in the three views: the picture's draw calls and triangles with and without
@@ -296,7 +296,8 @@ with lib.browser() as b:
         # garden/boden_echt.js, which follows the doors – test/natur_boden.py looks at them closely)
         lib.until(pg, "!BODENECHT.jetzt().offen", 60)
         bo = J("""(() => { const W = (x, y, r) => { let m = 0; for (let i = -r; i <= r; i += 0.2) for (let j = -r; j <= r; j += 0.2) m = Math.max(m, (BODENECHT.an(x + i, y + j) || [0, 0])[1]); return +m.toFixed(2); };
-          return { gaenge: BODENECHT.jetzt().gaenge, werkstatt: W(-4.3, -36, 2.4), wiese: W(9, -20, 0.4) }; })()""")
+          const F = GPLAN.site().buildings.filter(b => b.key === 'werkstatt').flatMap(b => b.foot.map((p, i) => [(p[0] + b.foot[(i + 1) % b.foot.length][0]) / 2, (p[1] + b.foot[(i + 1) % b.foot.length][1]) / 2]));
+          return { gaenge: BODENECHT.jetzt().gaenge, werkstatt: F.length ? Math.max(...F.map(p => W(p[0], p[1], 2))) : null, wiese: W(9, -20, 0.4) }; })()""")
         print('BODEN', json.dumps(bo), flush=True)
         ck('… worn by feet between the doors and in front of the workshop’s', bo['gaenge'] >= 2 and bo['werkstatt'] > 0.3, json.dumps(bo))
 

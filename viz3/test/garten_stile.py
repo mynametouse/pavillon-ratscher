@@ -90,10 +90,11 @@ with lib.browser() as b:
         E(f"GG.waehle('bau', {a})")
         settle(3)
         u = J(UI)
-        ck('an arbour chosen: the section „Stil“ right after the thing\'s own, nine styles each with a small house, „wie im Katalog“, none on',
+        ck('an arbour chosen: the section „Stil“ right after its name, size and turning, nine styles each with a small house, „wie im Katalog“, none on',
            u and len(u['chips']) == 9 and u['svg'] == 9 and u['on'] == [] and u['was'] == 'wie im Katalog'
-           # (echt-bauen: the assistant's „Stimmen diese Maße?“ – section 'assi' – stands between the two)
-           and [q for q in u['order'] if q != 'assi'][:2] == ['bau', 'stile'], json.dumps(u, ensure_ascii=False))
+           # (echt-bauen: the assistant's „Stimmen diese Maße?“ – section 'assi' – stands between the two; natur-ordnung, 23.12.2026: size, kind and
+           # turning – what one uses most – stand open right after the name, „Stil“ is the first of the folded ones)
+           and [q for q in u['order'] if q != 'assi'][:3] == ['bau', 'bau-rest', 'stile'], json.dumps(u, ensure_ascii=False))
         page_shot('01_stile_katalog')
         E(f"GBAU.view('3d')")
         settle(4)

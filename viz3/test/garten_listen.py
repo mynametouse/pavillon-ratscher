@@ -68,8 +68,8 @@ with lib.browser() as b:
         E("localStorage.removeItem('pav-gbau-v1')")
         settle(10)
         st = J("""({ pan: !!document.getElementById('ggproj'), api: !!window.GGPROJEKTE && !!window.GBPROJ, gg: !!(window.GG && GG.on),
-          teil: ((GG.teile || []).find(t => t.id === 'projekt') || {}).order, knopf: !!document.querySelector('#ggtop [data-knopf=projekte]'), n: GGPROJEKTE.n })""")
-        ck('nothing made before it is used: no window, nothing drawn; the button in the bar and the section of the properties (order 25) registered',
+          teil: ((GG.teile || []).find(t => t.id === 'projekt') || {}).order, knopf: GG.funktionen().some(f => f.id === 'projekte'), n: GGPROJEKTE.n })""")
+        ck('nothing made before it is used: no window, nothing drawn; the button (natur-ordnung: in the window „Werkzeuge“) and the section of the properties (order 25) registered',
            not st['pan'] and st['api'] and st['gg'] and st['teil'] == 25 and st['knopf'] and st['n'] == 0, json.dumps(st))
         # a clean plan: no things, no plants of the planner
         E("GBAU.clear(); GPLAN.plannedClear && GPLAN.plannedClear()")
@@ -90,7 +90,7 @@ with lib.browser() as b:
            [it(a).get('jahr'), it(hb).get('jahr'), it(sa).get('stand')] == [None, None, None] and pi >= 0, json.dumps([it(a), it(hb), it(sa), pi]))
 
         # ---- the window: opened with the mouse from the bar ----
-        click('#ggtop [data-knopf=projekte]')
+        lib.werkzeug(pg, 'projekte'); raf()
         settle()
         p1 = J(PAN)
         d1 = J("(() => { const R = GGPROJEKTE.daten(); return { ges: R.gesamt.summe.alles, eig: R.gesamt.summe.eigen, frame: GG.summe().alles, frameE: GG.summe().eigen, n: R.gesamt.summe.n, pf: R.gesamt.pflanzN, an: R.ansteht.length }; })()")
@@ -98,7 +98,7 @@ with lib.browser() as b:
         print('panel', json.dumps(p1, ensure_ascii=False)[:900], flush=True)
         y0 = next((s for s in (p1 or {}).get('jahre', []) if s['j'] == str(H)), None)
         ck('„Projekte“ opens the window under the bar: this year with all three things and the tree, what this year asks for on top',
-           p1 is not None and vis('ggproj') and E("document.querySelector('#ggtop [data-knopf=projekte]').classList.contains('on')")
+           p1 is not None and vis('ggproj') and E("GG.werkzeugAn('projekte')")
            and y0 is not None and sorted(r['id'] for r in y0['rows'] if r['id']) == sorted([a, hb, sa]) and any(r['i'] == pi for r in y0['rows'])
            and len(p1['jetzt']) == 4 and all(r['chip'] in ('geplant', 'pflanzen') for r in p1['jetzt']) and p1['w'] <= 470 and p1['top'] >= 60,
            json.dumps(p1, ensure_ascii=False)[:600])
@@ -140,6 +140,9 @@ with lib.browser() as b:
         # ---- the section of the properties: year and state of the chosen thing ----
         E(f"GG.waehle('bau', {a})")
         settle()
+        # (natur-menue: beside a window at the right only the name of what is chosen stands there; a click on it brings the properties, the window goes)
+        click('#ggeig .gg-eh > div')
+        settle()
         SEC = '#ggeig section[data-teil=projekt]'
         # (menues-schlank: year and state stand behind the line „Wann“ – opened as a click on it does)
         E("GG.falt.setze('eig:projekt', true); GG.neu(); 0")
@@ -152,6 +155,7 @@ with lib.browser() as b:
         u1 = J(f"""(() => {{ const e = document.getElementById('ggeig'), q = s => e.querySelector('{SEC} ' + s);
           return {{ jahr: q('.gb-az b').textContent, on: (q('[aria-pressed=true]') || {{}}).textContent }}; }})()""")
         page_shot('a3_eigenschaften')
+        lib.werkzeug(pg, 'projekte'); raf(3)
         ck('the properties have „Jahr“ and „Stand“ below the thing\'s own section: year − / + and three chips',
            u0['shown'] and 'bau' in u0['teile'] and 'projekt' in u0['teile'] and u0['teile'].index('projekt') > u0['teile'].index('bau')
            and u0['jahr'] == str(H) and u0['chips'] == [['Idee', 'false'], ['geplant', 'true'], ['gebaut', 'false']], json.dumps(u0, ensure_ascii=False))
@@ -164,12 +168,12 @@ with lib.browser() as b:
         raf()
         ck('Esc closes the window first, the chosen thing stays chosen', not vis('ggproj') and E(f"!!GG.sel && GG.sel.id === {a}"), json.dumps(J("GG.sel")))
         # ---- the frame's „Plan & Listen“ and this window take turns ----
-        click('#ggtop [data-knopf=projekte]')
+        lib.werkzeug(pg, 'projekte'); raf()
         o1 = [vis('ggproj'), vis('ggpop')]
         click('#ggtop [data-gg=listen]')
         raf(3)
         o2 = [vis('ggproj'), vis('ggpop')]
-        click('#ggtop [data-knopf=projekte]')
+        lib.werkzeug(pg, 'projekte'); raf()
         raf(3)
         o3 = [vis('ggproj'), vis('ggpop')]
         ck('„Plan & Listen“ and „Projekte“ take turns under the bar', o1 == [True, False] and o2 == [False, True] and o3 == [True, False], json.dumps([o1, o2, o3]))

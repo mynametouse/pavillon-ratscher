@@ -10,10 +10,17 @@
 //   GBPROJ.pflanzEur(p)                                     rough price of one plant with its protection – an estimate, PFLANZE below
 //   GBPROJ.jahre(items, plants, { heute, von, bis })        the project list by year with sums (shape at the function)
 //   GBPROJ.text(L, o)                                       the project list as text (copy, print)
+//   GBPROJ.gleiche(rows), malName(row)                      the same thing several times over as one row (v25-stimmig), „8 × Gemähter Pfad“
+//   GBPROJ.raeumen(best)                                    { min, satz } what is to be cleared away first (v25-stimmig), or null
+//   GBPROJ.etappen(items, id)                               [[ids], [ids], [ids]] a good order over three years (v25-stimmig); id: a thing at the first place
 // garten-umbau2 (night of 15./16.12.2026): the jobs of a draft's rebuilding of buildings of today – „Bungalow neu decken“ – stand in
 // the list like the planned things, with year, state, cost and hours (o.umbau of jahre: gbau/gb_umbau_rein.js jobs).
+import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
+import { TIERE2 } from './gb_mehr_tierchen.js'; // natur-tierchen
 import { GBBAU } from './gb_bau.js';
 import { GBLISTE } from './gb_liste.js';
+import { GBUFER } from './gb_bachufer.js'; // natur-bach
+import { GBFORM } from './gb_form.js'; // v25-stimmig
 export const GBPROJ = (() => {
   const VON = 2026,
     BIS = 2040;
@@ -49,6 +56,7 @@ export const GBPROJ = (() => {
     fruehbeet: 5,
     grill: 14,
     insektenhotel: 4,
+    ...TIERE2.STUNDEN, // natur-tierchen
     // per m²
     holzdeck: 2.5,
     rasen: 0.15,
@@ -73,6 +81,10 @@ export const GBPROJ = (() => {
     'beet-frei': 0.7,
     'wiese-frei': 0.15,
     'huegel-frei': 0.35,
+    'teich-frei': 2.8,
+    'platz-frei': 1.6,
+    'rasen-frei': 0.2,
+    ...GBUFER.STUNDEN, // natur-bach, per m² of their place
     // per metre
     hecke: 0.6,
     wildhecke: 0.8,
@@ -88,22 +100,68 @@ export const GBPROJ = (() => {
     gartentor: 6,
     einfahrtstor: 5,
   };
-  const PLANSTD = new Map();
+  // v25-praxis: the list said „etwa 43 Std.“ for the shed for which the crew's timetable says „allein 15 Tage“. Both now speak of the same work, that of the work
+  // plan step by step (gbau/gb_werk.js, GBTRUPP.arbeit: the hours of one person). For the buildings it runs along a straight line over the floor area
+  // [hours, hours per m²] – worked out for four sizes of every type, within 6 % of the plan; the unit test v25_praxis checks it. Small things ask their plan.
+  const PLAN = {
+    laube: [119, 7.1],
+    'laube-veranda': [136, 5.6],
+    pulthaus: [111, 6.2],
+    kubus: [116, 6],
+    blockhaus: [97, 6.2],
+    schuppen: [89, 8.8],
+    sauna: [138, 9],
+    'sauna-veranda': [150, 6.9],
+    gewaechshaus: [107, 3.9],
+    orangerie: [118, 4.4],
+    pergola: [52, 0.6],
+    sitzpavillon: [76, 2.9],
+    'anbau-vordach': [47, 4.4],
+    'anbau-veranda': [80, 3.9],
+    'anbau-raum': [102, 6.6],
+    'anbau-wintergarten': [93, 4.2],
+    holzlager: [58, 4.6],
+    schaeferwagen: [159, 0],
+    jurte: [81, 0],
+    rundhaus: [359, 0],
+    teehaus: [262, 0],
+    baumhaus: [261, 0],
+    'fass-sauna': [83, 0],
+  };
+  // v25-praxis: a path or a place by its surface, hours of one person per m² with spade and barrow (assumed). 20 cm dug out and wheeled away, gravel wheeled in and tamped
+  // is two thirds of an hour; bark on fleece half of that, slabs, planks and slices of wood laid one by one a good hour more. It was the same for grass and for stone
+  const BELAG = {
+    'weg-frei': { kies: 0.7, splitt: 0.7, mulch: 0.3, platten: 1.6, tritt: 0.5, gras: 0.1, bohlen: 2, hirnholz: 2.2 },
+    'platz-frei': { kies: 0.75, splitt: 0.75, platten: 1.7, holz: 2.2 },
+  };
+  const PLANSTD = new Map(),
+    EXT = { std: null }; // std(B): the hours of its work plan – handed in by gbau/gb_werk.js
   function arbeit(B) {
     if (!B || !B.facts) return 0;
     const f = B.facts,
       o = B.o,
       typ = B.typ;
     let h;
-    // echt-bauen gelaende: the hours of its own work plan (kept: the plan is not worked out twice for the same thing)
-    if (f.gel && B.werk) {
+    // v25-praxis
+    if (PLAN[typ]) {
+      h = PLAN[typ][0] + PLAN[typ][1] * (f.grund || o.w * o.d);
+      return Math.max(1, Math.round(h + (B.list ? GBBDAT.stunden(B.list) : 0)));
+    }
+    if (EXT.std && !f.linie && !(B.extra && B.extra.std)) {
+      const k = typ + JSON.stringify(o);
+      if (!PLANSTD.has(k)) {
+        if (PLANSTD.size > 200) PLANSTD.clear();
+        PLANSTD.set(k, EXT.std(B) || 0);
+      }
+      if (PLANSTD.get(k) > 0) return Math.max(1, Math.round(PLANSTD.get(k)));
+    }
+    // echt-bauen gelaende: the hours of its own work plan (kept: the plan is not worked out twice for the same thing) – natur-spass: too
+    if ((f.gel || f.spass) && B.werk) {
       const k = typ + JSON.stringify(o);
       if (!PLANSTD.has(k)) {
         if (PLANSTD.size > 60) PLANSTD.clear();
-        PLANSTD.set(
-          k,
-          B.werk().schritte.reduce((s, q) => s + (q.minuten * q.leute) / 60, 0)
-        );
+        const W = B.werk(); // (natur-spass: null where the kit's crew module is not loaded)
+        PLANSTD.set(k, W ? W.schritte.reduce((s, q) => s + (q.minuten * q.leute) / 60, 0) : STD[typ] || 12);
       }
       h = PLANSTD.get(k);
     } else if (f.geschlossen)
@@ -113,9 +171,71 @@ export const GBPROJ = (() => {
       h = B.extra.std; // natur-linien: a hedge, a fence, a wall along a curve says it itself
     else if (f.linie) h = o.w * (STD[typ] || 1);
     else if (f.flaeche || typ === 'holzdeck')
-      h = (B.foot.form ? f.grund : o.w * o.d) * (STD[typ] || 0.3); // natur-flaechen: a free form's area
+      h = (B.foot.form ? f.grund : o.w * o.d) * ((BELAG[typ] && BELAG[typ][o.belag]) || STD[typ] || 0.3); // natur-flaechen: a free form's area
     else h = STD[typ] || 6;
+    if (B.list) h += GBBDAT.stunden(B.list); // natur-budget: base, shutters, insulation … take their time
     return Math.max(1, Math.round(h));
+  }
+  // v25-stimmig: small things of today that give way in the draft leave a little work before anything else (guide values in minutes): one sentence, or null
+  const RAEUM = {
+    'h:pflanzloecher': ['die zwei Pflanzlöcher verfüllen', 20],
+    'h:feuerstelle': ['die alte Feuerstelle einebnen und einsäen', 60],
+    'h:waesche': ['die Wäschestange herausnehmen', 30],
+    'h:tank': ['den Wassertank umsetzen', 30],
+    'h:bretter': ['den Bretterstapel unters Dach räumen', 60],
+    'h:liegestuhl': ['den Liegestuhl wegräumen', 5],
+  };
+  function raeumen(best) {
+    const L = Object.keys(RAEUM)
+      .filter(k => best && best[k] && best[k].weg)
+      .map(k => RAEUM[k]);
+    if (!L.length) return null;
+    const min = L.reduce((s, v) => s + v[1], 0),
+      std = Math.round(min / 30) / 2,
+      n = L.map(v => v[0]),
+      was = n.length > 1 ? n.slice(0, -1).join(', ') + ' und ' + n[n.length - 1] : n[0];
+    return {
+      min,
+      satz: `Zuerst aufräumen: ${was}, etwa ${min < 50 ? min + ' Minuten' : std === 1 ? 'eine Stunde' : de(std, std % 1 ? 1 : 0) + ' Stunden'}.`,
+    };
+  }
+  // v25-stimmig: nobody builds a garden in one summer. A good order: first what needs time and what moves earth – hedges, water, mounds, walls – with the main path
+  // and one place to sit, so that there is something to enjoy; then the other ways, places and houses; at last beds, meadows and lights, when no barrow rolls over
+  // them any more. (Trees are planted in the first year anyway, they need the longest.)   items: [{ it, B }] as jahre() takes them
+  const ZUERST = /^(hecke|wildhecke|teich|huegel|mauer|trockenmauer|hangterrasse|wasserlauf|staustufe|quellstein)/,
+    ZULETZT = /^(beet|stauden|wiese|rasen|gemuese|rosenbogen|insektenhotel|ding$)/;
+  function etappen(items, id = 0) {
+    const L = items.filter(e => e && e.it && e.B),
+      um = e => GBFORM.welt(e.it, e.B.foot.form),
+      platz = L.filter(e => /^platz/.test(e.it.typ) && e.B.foot && e.B.foot.form).map(e => ({ e, U: um(e), auf: [] })),
+      wo = new Map(platz.map(p => [p.e.it.id, p]));
+    for (const e of L) {
+      if (e.B.foot && e.B.foot.form) continue;
+      const p = platz.find(q => GBFORM.abstand(q.U, e.it.x, e.it.y) > -0.8);
+      if (p) {
+        p.auf.push(e);
+        wo.set(e.it.id, p);
+      }
+    }
+    // the place a ready-made garden is about (its seat: id), else the first one with things on it
+    let erster = wo.get(id) || platz.find(p => p.auf.length > 1) || platz[0] || null;
+    if (!erster) {
+      // (a hammock between two trees needs no paving: the first loose thing and what stands beside it)
+      const d = L.find(e => e.it.typ === 'ding');
+      erster = { auf: d ? L.filter(e => e.it.typ === 'ding' && Math.hypot(e.it.x - d.it.x, e.it.y - d.it.y) < 3) : [] };
+      for (const e of erster.auf) wo.set(e.it.id, erster);
+    }
+    const weg = L.filter(e => e.it.typ === 'weg-frei' && e.it.o.f).sort(
+        (a, b) => (b.it.o.f.b || 0) - (a.it.o.f.b || 0) || b.B.facts.grund - a.B.facts.grund
+      )[0],
+      J = [[], [], []];
+    for (const e of L) {
+      const p = wo.get(e.it.id);
+      J[ZUERST.test(e.it.typ) || e === weg || (p && p === erster) ? 0 : !p && ZULETZT.test(e.it.typ) ? 2 : 1].push(
+        e.it.id
+      );
+    }
+    return J;
   }
   // ---------------- plants: a rough price at the nursery with what protects them – an estimate ----------------
   // Guide values 2026 (our estimate from nursery price lists): fruit tree half or full standard about 45 €, small tree 30 €, shrub and
@@ -265,6 +385,26 @@ export const GBPROJ = (() => {
     R.ansteht.sort((a, b) => a.jahr - b.jahr || rang[a.art] - rang[b.art]);
     return R;
   }
+  // v25-stimmig: the same thing several times over is one line – eight mown paths are one job, four hazels one planting. rows as jahre()
+  // makes them → one row per kind, name, year and state, with the sums and mehr: [the rows], where the first of them stood
+  function gleiche(rows) {
+    const M = new Map(),
+      A = [];
+    for (const r of rows) {
+      const k = r.art === 'umbau' ? A.length : [r.art, r.name, r.jahr, r.stand || !!r.fest].join('|'),
+        g = M.get(k);
+      if (g) {
+        g.mehr.push(r);
+        for (const q of ['alles', 'eigen', 'holzEur', 'm3', 'std', 'eur']) if (q in g) g[q] += r[q];
+      } else {
+        A.push({ ...r, mehr: [r] });
+        M.set(k, A[A.length - 1]);
+      }
+    }
+    return A;
+  }
+  // „8 × Gemähter Pfad“
+  const malName = r => (r.mehr && r.mehr.length > 1 ? r.mehr.length + ' × ' : '') + r.name;
   // the years that have something (with the current one always), in order – what a list shows
   const belegt = R =>
     [R.frueher, ...R.jahre, R.spaeter].filter(F => F && (F.dinge.length || F.pflanzen.length || F.jahr === R.heute));
@@ -285,12 +425,12 @@ export const GBPROJ = (() => {
     const L = [(o.titel || 'Projekte nach Jahren – Garten bei Ratscher') + (o.datum ? ', ' + o.datum : ''), ''];
     for (const F of belegt(R)) {
       L.push(fachName(R, F));
-      for (const r of F.dinge)
+      for (const r of gleiche(F.dinge))
         L.push(
-          `  ${NAME[r.stand].padEnd(8)} ${r.name} – ${eur(r.alles)} gekauft, ${eur(r.eigen)} mit eigenem Holz, etwa ${r.std} Std.`
+          `  ${NAME[r.stand].padEnd(8)} ${malName(r)} – ${eur(r.alles)} gekauft, ${eur(r.eigen)} mit eigenem Holz, etwa ${r.std} Std.`
         );
-      for (const r of F.pflanzen)
-        L.push(`  ${(r.fest ? 'gepflanzt' : 'pflanzen').padEnd(8)} ${r.name} – etwa ${eur(r.eur)}`);
+      for (const r of gleiche(F.pflanzen))
+        L.push(`  ${(r.fest ? 'gepflanzt' : 'pflanzen').padEnd(8)} ${malName(r)} – etwa ${eur(r.eur)}`);
       if (!F.dinge.length && !F.pflanzen.length) L.push('  nichts geplant');
       if (F.summe.n)
         L.push(
@@ -313,6 +453,7 @@ export const GBPROJ = (() => {
     return L.join('\n');
   }
   return {
+    EXT, // v25-praxis
     VON,
     BIS,
     STAND,
@@ -328,11 +469,15 @@ export const GBPROJ = (() => {
     pflanzEur,
     jahre,
     belegt,
+    gleiche,
+    malName,
     de,
     eur,
     summeText,
     fachName,
     text,
+    raeumen,
+    etappen,
   };
 })();
 if (typeof window !== 'undefined') window.GBPROJ = GBPROJ;

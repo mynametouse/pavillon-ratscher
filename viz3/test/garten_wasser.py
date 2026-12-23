@@ -89,24 +89,31 @@ with lib.browser() as b:
         E("CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 13 * 60; DN.update(true)")
         # ---- the shelf
         E("0")   # (garten-gestalt3) the page answers again first: on a slow runner the start held it past the click's 30 s twice
-        pg.click('#ggbib [data-regal=flaechen]', timeout=120000)
-        raf()
-        # (natur: the free forms come first on this shelf – a card gets its picture when it comes into view)
-        for n in ('Gartenteich', 'Teich in freier Form', 'Bachlauf'):
+        # (natur-ordnung, 23.12.2026: the waters are one group of the shelf „Wege“ – ways, beds, water, fences; the pond staked out corner by corner is a small button
+        # on the card of the one drawn by hand; a card gets its picture when it comes into view)
+        lib.regal(pg, 'wege', 'Teich und Wasser', timeout=120000)
+        raf(); time.sleep(1.0)
+        ab = J("(c => c && c.querySelector('.gg-auch') ? [c.querySelector('.gg-auch').textContent, c.querySelector('.gg-auch').title] : null)([...document.querySelectorAll('#ggbib .gg-card')].find(c => c.querySelector('b').textContent === 'Naturteich'))")
+        ck('the pond in any shape: drawn by hand, and on its card the button that stakes it out', ab and ab[0] == 'abstecken', json.dumps(ab, ensure_ascii=False))
+        for n in ('Gartenteich', 'Runder Teich', 'Langer Teich', 'Bachlauf'):
             E("n => { const c = [...document.querySelectorAll('#ggbib .gg-card')].find(c => c.querySelector('b').textContent === n); if (c) c.scrollIntoView({ block: 'center' }); }", n)
-            raf(); time.sleep(1.0)
+            raf()
+            # (a slow runner needs its time to load a picture – up to a minute)
+            for _ in range(60):
+                time.sleep(1.0)
+                if E("n => { const c = [...document.querySelectorAll('#ggbib .gg-card')].find(c => c.querySelector('b').textContent === n), i = c && c.querySelector('.gg-bild img'); return !!(i && i.naturalWidth); }", n): break
         cards = J("[...document.querySelectorAll('#ggbib .gg-card')].map(c => [c.querySelector('b').textContent, !!c.querySelector('.gg-bild img'), (c.querySelector('.gg-bild img') || {}).naturalWidth || 0])")
-        want = ['Gartenteich', 'Runder Teich', 'Langer Teich', 'Teich in freier Form', 'Bachlauf']
+        want = ['Gartenteich', 'Runder Teich', 'Langer Teich', 'Bachlauf']
         got = [c for c in cards if c[0] in want]
-        ck('the shelf „Flächen & Wege“ shows five waters, each with its picture from the model',
-           sorted(c[0] for c in got) == sorted(want) and all(c[1] and c[2] == 400 for c in got), json.dumps(cards, ensure_ascii=False)[:400])
+        ck('„Teich und Wasser“ shows the ponds and the brook, each with its picture from the model',
+           sorted(c[0] for c in got) == sorted(want) and all(c[1] and c[2] == 400 for c in got), json.dumps([got, len(cards)], ensure_ascii=False))
         lib.page_shot(pg, OUT, 'a_regal')
         pa = J("['teich', 'teich-rund', 'teich-lang', 'teichfrei', 'wasserlauf', 'kies'].map(id => GGGRIFF.pflockArt({ art: 'bau', id }))")
         ck('a pond in any shape and a brook are staked out as lines, the other ponds as areas', pa == ['flaeche', 'flaeche', 'flaeche', 'linie', 'linie', 'flaeche'], json.dumps(pa))
         # ---- a round and a long pond on the lawn
         X, Y = -10, 6
         blick(250, 25, 9, X, Y)
-        p0 = E("GAME.R.info.programs.length")
+        p0 = lib.progs_liste(pg)
         rund = E(f"GBAU.add('teich-rund', {X}, {Y}, {{}})")
         lang = E(f"GBAU.add('teich-lang', {X} + 1, {Y} + 5, {{ az: 90 }})")
         steps(6)
@@ -185,10 +192,10 @@ with lib.browser() as b:
         top2 = max(w['lvl0'] for w in F2)
         ck('the highest piece taken away: the rest lies lower, at the highest of what is left', top2 < top - 0.3 and all(abs(w['lvl'] - top2) < 1e-4 and abs(w['lo'] - (top2 + 0.05)) < 1e-3 for w in F2),
            json.dumps([ih, round(top, 3), round(top2, 3), [round(w['lvl'], 3) for w in F2]]))
-        p1 = E("GAME.R.info.programs.length")
+        neu = lib.progs_neu(p0, lib.progs_liste(pg))
         bp = J("WA.bach()")
-        ck('no new shader program: all waters are drawn with the garden brook’s own', p1 == p0 and bool(bp) and bp['prog'] is not None and R['prog'] == bp['prog'] and W[0]['prog'] == bp['prog'],
-           json.dumps([p0, p1, bp, R['prog'], W[0]['prog']]))
+        ck('no new shader program: all waters are drawn with the garden brook’s own', not neu and bool(bp) and bp['prog'] is not None and R['prog'] == bp['prog'] and W[0]['prog'] == bp['prog'],
+           json.dumps([len(p0), neu, bp, R['prog'], W[0]['prog']]))
     except Exception as ex:
         ck('the test ran to its end', False, repr(ex)[:300])
         try:

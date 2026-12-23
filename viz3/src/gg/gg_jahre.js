@@ -31,9 +31,11 @@ import { GP3D } from '../gplan/gplan_3d.js';
 import { GPJAHRE as J } from '../gplan/gp_jahre.js';
 import { GBFORM } from '../gbau/gb_form.js';
 import { GBKARTEN } from '../gbau/gb_karten.js';
+import { GBSTAUDE } from '../gbau/gb_staude.js'; // natur-stauden
 import { GBPROJ } from '../gbau/gb_projekte.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBAU } from '../gbau/gb_modus.js';
+import { GGJAHREHEUTE as HEUTE } from './gg_jahre_heute.js';
 export const GGJAHRE = (() => {
   const KEY = 'pav-gjahre-v1',
     DAUER = 20, // seconds for the ten years
@@ -541,7 +543,8 @@ export const GGJAHRE = (() => {
       };
       for (const c of L.group.children) {
         if (!c.isMesh) continue;
-        if (c.material === PM) D.pfl = c;
+        if (c.material === PM && !c.renderOrder)
+          D.pfl = c; // (not those of a dug pond: natur-stauden)
         else if (c.material.name === 'gruen') D.gruen = c;
         else if (/^linie:(laub|kern)/.test(c.material.name)) D.linie.push({ m: c, geo0: c.geometry, z: null });
         else if (c.material === LM) D.laub = c;
@@ -550,16 +553,30 @@ export const GGJAHRE = (() => {
       const f = art3(L);
       D.f = f;
       D.teile = L.B.parts.filter(p => p.t === 'pflanze');
-      if (!D.pfl && D.teile.length) {
+      D.frei = GBKARTEN.teile(L.B.parts).filter(p => p.t === 'stauden' && p.m === 'pflanze'); // natur-stauden: the plants of a free bed stand on cards like the others
+      if (!D.pfl && (D.teile.length || D.frei.length)) {
         // nothing in the bed on the day it was built (a vegetable bed in winter): a mesh of our own
         D.pfl = new THREE.Mesh(new THREE.BufferGeometry(), PM);
         D.pfl.receiveShadow = true;
+        GBSTAUDE.netz(D.pfl); // natur-stauden
         D.pfl.userData.gbau = L.it.id;
         D.eigen = true;
         L.group.add(D.pfl);
         D.pfl.updateMatrixWorld(true);
       }
-      D.gteile = D.gruen ? L.B.parts.filter(p => p.t === 'gruen') : [];
+      // (teile: natur-stauden – the kinds with a model of their own stand in D.frei)
+      const gt = GBKARTEN.teile(L.B.parts).filter(p => (p.t === 'gruen' || p.t === 'bausatz') && p.m === 'gruen');
+      // natur-ernte: a kitchen garden in winter has nothing above the ground – a mesh of our own, as for the cards
+      if (!D.gruen && window.GBGRUEN3D && gt.length) {
+        D.gruen = new THREE.Mesh(new THREE.BufferGeometry(), GBGRUEN3D.material());
+        D.gruen.castShadow = D.gruen.receiveShadow = true;
+        D.gruen.visible = false;
+        D.gruen.userData.gbau = L.it.id;
+        D.geigen = true;
+        L.group.add(D.gruen);
+        D.gruen.updateMatrixWorld(true);
+      }
+      D.gteile = D.gruen ? gt : [];
       if (!D.pfl && !D.gruen && !((D.laub || D.linie.length) && f)) continue;
       D.ggeo0 = D.gruen && D.gruen.geometry;
       for (const q of D.linie) {
@@ -599,6 +616,7 @@ export const GGJAHRE = (() => {
         D.pfl.geometry = D.geo0;
         D.pfl.visible = true;
       }
+      if (D.geigen) D.gruen.removeFromParent(); // natur-ernte
       if (D.gruen) {
         D.gruen.geometry = D.ggeo0;
         D.gruen.visible = true;
@@ -747,7 +765,7 @@ export const GGJAHRE = (() => {
     if (D.was === key) return undefined;
     D.was = key;
     let g = D.bilder.get(key);
-    if (g) return g;
+    if (g && GBSTAUDE.gilt(g, w.monat * 30.4 - 15)) return g; // (gilt: natur-stauden)
     const L = [],
       doy = w.monat * 30.4 - 15,
       hoch = Math.max(0.3, ...D.teile.map(p => p.c[2]));
@@ -767,6 +785,13 @@ export const GGJAHRE = (() => {
         if (q2) L.push(q2);
       }
     }
+    // natur-stauden: a free bed
+    for (const p of D.frei) {
+      const liste = p.liste
+        .filter(e => !weg || h01(e.k, 41) >= weg * 0.75)
+        .map(e => Object.assign({}, e, { h: (e.h || 1) * s }));
+      if (liste.length) L.push(GBKARTEN.beet({ liste }, doy));
+    }
     g = zusammen(L);
     if (D.L.own) legeAuf(D.L, g, (x, y) => KERN.ground(x, y)); // a free bed lies on uneven ground
     g.computeBoundingSphere();
@@ -775,6 +800,12 @@ export const GGJAHRE = (() => {
     return g;
   }
   function zusammen(L) {
+    // natur-stauden: plants with a model carry more than places (which kind, its colour)
+    if (L.length && L[0].userData.stauden) {
+      const f = GBSTAUDE.fuege(L);
+      for (const q of L) if (q !== f) q.dispose();
+      return f;
+    }
     const g = new THREE.BufferGeometry(),
       n = L.reduce((s, q) => s + q.attributes.position.count, 0);
     for (const [k, w] of [
@@ -943,6 +974,7 @@ export const GGJAHRE = (() => {
     }
     safe(hecken);
     safe(wildZeigen);
+    safe(() => HEUTE.zeige(U.t, U.stufe));
     ZR.monat = w.monat;
     ZR.monatF = w.monatF;
     ZR.bluete = J.zustand(U.stufe, U.t, 'pflanze').bluete;
@@ -987,6 +1019,7 @@ export const GGJAHRE = (() => {
     const h = (CLOCK.t % 1440) / 60;
     if (h < 9.5 || h > 16) CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + (h < 9.5 ? 10 : 15) * 60;
     GBKARTEN.halte(GBKARTEN.doy());
+    safe(() => HEUTE.nimm());
     bar().hidden = false;
     document.body.dataset.ggJahre = '1';
     if (!SITEPLAN.hooks.includes(HOOK)) SITEPLAN.hooks.push(HOOK);
@@ -1004,6 +1037,7 @@ export const GGJAHRE = (() => {
     clearTimeout(U.neuT);
     abgeben();
     safe(() => straeucher(true));
+    safe(() => HEUTE.gib());
     netz('wild', [], null);
     netz('wiese', [], null);
     safe(() => window.GGSONNE && window.GGSONNE.heute());
@@ -1071,8 +1105,15 @@ export const GGJAHRE = (() => {
     render();
     return true;
   }
+  // a bed built anew behind our back (gbau/gb_3d.js: another week – somebody chose „Sommer“ just before –, its pictures have come): taken up again
+  const frisch = () => {
+    for (const [id, D] of DING) if (GB3D.LIVE.get(id) !== D.L) return false;
+    return true;
+  };
   KERN.tick(dt => {
-    if (!U.an || !U.spiel) return;
+    if (!U.an) return;
+    if (!frisch()) safe(neuerPlan);
+    if (!U.spiel) return;
     U.t = Math.min(J.JAHRE, U.t + (Math.min(dt, 0.12) * J.JAHRE) / DAUER);
     if (U.el) U.el.querySelector('input').value = U.t;
     // from above the view walks slowly round the garden, until somebody takes hold of it
@@ -1245,8 +1286,9 @@ export const GGJAHRE = (() => {
           .join('')}</table>`
       : `<p class="gg-leise">Noch keine Ernte in diesem Jahr${U.pl.P.some(e => e.p.ernte) ? ' – Beeren tragen ab dem zweiten, Obstbäume ab dem dritten bis fünften Jahr' : ''}.</p>`;
     const bm = Math.max(...B.mon, 0.01);
-    h += `<h4>Was wann blüht</h4><div class="gj-band" role="img" aria-label="Blüte im Lauf des Jahres">${B.mon.map((v, i) => `<span class="${B.luecken.includes(i + 1) ? 'l' : ''}" title="${MON[i]}: ${esc(B.wer[i].slice(0, 5).join(', ') || 'nichts')}"><i style="opacity:${v < 0.05 ? 0 : (0.25 + 0.75 * Math.sqrt(v / bm)).toFixed(2)}"></i>${KURZ[i]}</span>`).join('')}</div>`;
-    h += `<p class="gg-leise">${B.luecken.length ? 'Für Bienen fehlt etwas im ' + esc(B.luecken.map(i => MON[i - 1]).join(', ')) + '.' + esc(tipp(B.luecken)) : 'Von März bis Oktober finden Bienen immer etwas.'}</p>`;
+    // natur-ernte: the band is the short form – a click opens the bloom calendar (gg/gg_bluete.js)
+    h += `<h4>Was wann blüht</h4><div class="gj-band"${window.GGBLUETE ? ' data-akt="jahre:kalender" role="button" tabindex="0" style="cursor:pointer" title="Blühkalender öffnen"' : ' role="img"'} aria-label="Blüte im Lauf des Jahres">${B.mon.map((v, i) => `<span class="${B.luecken.includes(i + 1) ? 'l' : ''}" title="${MON[i]}: ${esc(B.wer[i].slice(0, 5).join(', ') || 'nichts')}"><i style="opacity:${v < 0.05 ? 0 : (0.25 + 0.75 * Math.sqrt(v / bm)).toFixed(2)}"></i>${KURZ[i]}</span>`).join('')}</div>`;
+    h += `<p class="gg-leise">${B.luecken.length ? 'Für Bienen fehlt etwas im ' + esc(B.luecken.map(i => MON[i - 1]).join(', ')) + '.' + esc(tipp(B.luecken)) : 'Von März bis Oktober finden Bienen immer etwas.'}</p>${window.GGBLUETE ? '<button type="button" class="gg-btn sm" data-akt="jahre:kalender">Blühkalender öffnen</button>' : ''}`;
     const sz = [];
     if (S.hecke)
       sz.push(
@@ -1258,6 +1300,7 @@ export const GGJAHRE = (() => {
       );
     if (S.schatten > 1) sz.push(`Unter den geplanten Bäumen liegen etwa ${Math.round(S.schatten)} m² Schatten.`);
     if (sz.length) h += `<h4>Schutz und Schatten</h4><p>${sz.map(esc).join(' ')}</p>`;
+    h += heuteHtml();
     if (U.paare.length) {
       h += `<h4>Hier wird es eng</h4><ul class="gg-hl">${U.paare
         .slice(0, 6)
@@ -1270,8 +1313,17 @@ export const GGJAHRE = (() => {
         .join('')}</ul>${U.paare.length > 6 ? `<p class="gg-leise">und ${U.paare.length - 6} weitere</p>` : ''}`;
     }
     h +=
-      '<p class="gg-fein">Geschätzt für das, was du planst – ohne den Garten von heute. Zeiten nach der Bayerischen Landesanstalt für Weinbau und Gartenbau, Erträge nach üblichen Werten; Wetter, Boden und Übung ändern viel.</p>';
+      '<p class="gg-fein">Geschätzt. Zeiten nach der Bayerischen Landesanstalt für Weinbau und Gartenbau, Erträge nach üblichen Werten; Wetter, Boden und Übung ändern viel.</p>';
     return h;
+  }
+  // the garden of today: what it asks for beside the plan
+  const stdKurz = h => (h < 0.95 ? Math.max(5, Math.round((h * 60) / 5) * 5) + ' min' : Math.round(h) + ' h');
+  function heuteHtml() {
+    const H = safe(() => HEUTE.zahlen(), null);
+    if (!H || H.gras < 20) return '';
+    const Q = J.pflegeHeute(H, U.stufe),
+      z = (n, v) => (v >= 0.05 ? `<tr><td>${esc(n)}</td><td>${stdKurz(v)}</td></tr>` : '');
+    return `<h4>Dazu der Garten von heute</h4><table class="gj-tab">${z(`Rasen mähen, etwa ${Math.round(H.gras / 50) * 50} m²`, Q.rasen)}${z('… oder zweimal im Jahr als Wiese', Q.wiese)}${z('Sträucher am Rand auslichten', Q.hecke)}${z(H.obst === 1 ? 'Der alte Obstbaum' : `Die ${H.obst} alten Obstbäume`, Q.obst)}${z('Laub rechen', Q.laub)}</table>`;
   }
   // a plant of the planner's data that blooms in the first gap
   function tipp(L) {
@@ -1291,6 +1343,7 @@ export const GGJAHRE = (() => {
     return ' Im ' + MON[m - 1] + ' hilft zum Beispiel ' + n.join(', ').replace(/, ([^,]*)$/, ' oder $1') + '.';
   }
   function klick(k) {
+    if (k === 'kalender') return void (window.GGBLUETE && window.GGBLUETE.zeige(true)); // natur-ernte
     if (J.STUFEN[k]) return stufe(k);
     if (/^j\d$/.test(k)) {
       SEITE.jahr = +k.slice(1);
@@ -1314,8 +1367,7 @@ export const GGJAHRE = (() => {
         klick: () => zeigeAn(),
         an: () => U.an,
       });
-    if (GG.taste)
-      GG.taste('Escape', () => (zeigeAn(false), true), { wenn: () => U.an && !GG.fenster && !GG.sel && !GG.armiert });
+    if (GG.taste) GG.taste('Escape', () => (zeigeAn(false), true), { wenn: () => U.an, fenster: 'ggjahre' });
   });
   return {
     zeige: zeigeAn,
@@ -1339,6 +1391,8 @@ export const GGJAHRE = (() => {
           wild: W3.wild && W3.wild.visible ? W3.wild.geometry.drawRange.count / 24 : 0,
           wiese: W3.wiese ? W3.wiese.geometry.index.count / 24 : 0,
           eng: U.paare.length,
+          heute: HEUTE.n,
+          gras: HEUTE.gras,
           bild: !!(BILD && BILD.bereit),
           dinge: DING.size,
         },

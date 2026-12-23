@@ -1,0 +1,131 @@
+# Flüssig (natur-fluss, 23.12.2026)
+
+Falko, 23.12.2026, 05:44: „Natürlich muss es immer noch flüssig laufen.“ Hier steht, was ein Bild und was der Start kosten, wie man es misst und was dagegen getan wurde. Alles hier soll man **nicht sehen** –
+bis auf eines: Ein Garten, der auf einen Klick kommt, entsteht jetzt vor den Augen, vom Haus nach außen.
+
+## Was neu ist
+
+- **Ein fertiger Garten hält die Seite nicht mehr an.** Bisher stand sie dabei bis zu 2,8 Sekunden. Jetzt werden Bauten, Beete, Bäume und gemalte Oberflächen vorab in Häppchen von 12 ms gebaut, danach erscheinen je Bild ein
+  paar Dinge, vom Bungalow nach außen, dazu die Zeile „Der Garten entsteht … 12 von 56“. Am Ende steht derselbe Garten da wie vorher.
+  (Bei Stil-Gärten und Ideen sieht man ihm dabei zu. Bei den zehn fertigen Gärten liegt seit V25b so lange das Bild des alten Gartens darüber und blendet dann über, `render/blende.js` von `erleben`.)
+- **Der Start wartet nur noch auf das, was man zuerst sieht.** Statt auf rund 190 Shader-Programme wartet der Ladeschirm auf 45 (alles, was größer als ungefähr 40 × 40 Punkte zu sehen ist). Der Rest entsteht, während man schon
+  schaut; was noch fehlt, erscheint kurz danach. Insgesamt sind es jetzt 137 statt 189 Programme, und jedes ist um ein Fünftel bis ein Viertel schneller übersetzt.
+- **Der Start geht auch weiter, wenn niemand hinsieht.** In einem verdeckten Tab oder bei dunklem Bildschirm streckte der Browser jede kleine Wartezeit auf eine volle Sekunde, und der Start wartet einige hundert Mal.
+  Im Test (Lauf 51288307593) dauert er dort **37 statt 158 Sekunden**.
+- **Neue Dinge halten kein Bild mehr an.** Braucht etwas ein Programm, das es noch nicht gibt (Planer, Pflanzplan, fertiger Garten), wird es nebenher übersetzt. So lange fehlt das Ding oder trägt noch sein altes Material.
+- **Weniger Arbeit je Bild**: weniger Zeichenaufrufe, in Bewegung gut 40 % weniger Dinge im Durchgang durch die Szene (4149 → 2390), am Tag keine Lampenrechnung je Bildpunkt, keine Schattensuche auf Flächen, die von der Sonne weg zeigen.
+
+## Technik
+
+| Datei | Aufgabe |
+|---|---|
+| `boot/laden_takt.js` (neu) | `LADETAKT`: Warten, das ein verdeckter Tab nicht streckt (die Uhr eines Workers; aus mit `?noladetakt`) |
+| `render/programme.js` (neu) | `PROGRAMME`: Programme nebenher (`KHR_parallel_shader_compile`), ein Ding ohne fertiges Programm wird ausgelassen (aus mit `?noprogramme`; ohne Grafikkarte immer aus) |
+| `boot/laden_shader.js`, `render/render.js` | was der erste Blick braucht, nach der Fläche im Bild geordnet; der Rest danach im Hintergrund |
+| `core/head.js` | alle Lampen, der Scheinwerfer und die Sonne durch eine Schleife; die Lichtrechnung steht einmal statt dreimal im Text; Lampen erst ab der ersten, die brennt (`csmQ.w`) |
+| `foto/schatten_glsl.js` | Fern- und Weitkachel des Schattens durch eine Schleife, der Nachschlag steht einmal statt viermal im Text |
+| `core/assets.js`, `core/head.js` | Schattenkarten ohne Ableitungen gelesen (`textureLod`): Direct3D rechnet dann nur den Zweig, der gebraucht wird |
+| `render/werte.js` | 19 weitere Werte, die für alle Materialien gleich sind, gehen einmal je Bild an die Grafikkarte |
+| `core/matrizen.js` | in Bewegung werden versteckte Zweige der Szene übersprungen (jedes achte Bild ganz) |
+| `render/farb_buendel.js`, `render/zmerge.js` | große, mittlere und kleine Teile in einem Netz (Ausschnitt je nach Abstand); geleerte Gruppen ruhen |
+| `gbau/gb_3d.js` | `vorbau()` baut vorab, `langsam()`/`steige()` stellt je Bild ein paar Dinge hin |
+| `gbau/gb_buendel.js` | Netze der geplanten Dinge über mehrere Bilder verteilt; freistehende Modelle (Stühle, Tische, Laternen) sind jetzt dabei |
+| `gg/gg_ideen.js`, `gg/gg_fertig.js` | `zeigeLangsam()`: Reihenfolge vom Bungalow aus, Zeile mit dem Stand |
+| `viz3/build.py` | in three: Programm noch nicht fertig → auslassen; gleicher Shader-Text bei jedem Start; Fehlerprotokolle nur nach einem Fehler (drei Rückfragen an die Grafikkarte je Programm weniger) |
+
+Es kommt kein Shader-Programm dazu. Die Bilder sind dieselben: `natur_fluss:vergleich` und `natur_fluss:bilder` legen den Stand davor daneben.
+
+## Kosten, V24 neben diesem Stand
+
+Lauf 51272891463, derselbe GitHub-Rechner nacheinander, 1280 × 631, Stufe mittel, in Bewegung; die Zeichenbefehle gehen dort ins Leere, es zählen Aufrufe und Rechenzeit der Seite. Die Dreiecke sind gleich geblieben (1,9 bis 3,0 Mio.).
+
+| Lage | Aufrufe V24 | jetzt | Rechenzeit je Bild (ms) V24 | jetzt |
+|---|---|---|---|---|
+| vom Tor zu Fuß | 512 | 481 | 16,4 | 15,6 |
+| zwischen den Häusern | 327 | 315 | 11,5 | 11,2 |
+| Wiese | 380 | 378 | 11,3 | 11,4 |
+| abends | 341 | 329 | 10,9 | 10,8 |
+| Planer | 536 | 506 | 12,7 | 12,1 |
+| Garten von oben (Plan) | 467 | 439 | 21,0 | 20,3 |
+| Stil-Garten zu Fuß | 424 | 403 | 13,0 | 12,7 |
+| fertiger Garten im Planer | 726 | 684 | 13,7 | 13,5 |
+| fertiger Garten zu Fuß | 436 | 415 | 12,9 | 12,4 |
+
+Längstes Rechenstück beim Legen eines fertigen Gartens: **1248 ms → 218 ms**. Danach kamen noch die Modelle im Garten in die Netze (im node-Nachbau 639 → 600 Aufrufe, Schatten 303 → 277; noch nicht in der Tabelle).
+
+## Der Start unter Windows
+
+Auf Falkos Laptop übersetzt Windows jeden Shader mit Microsofts Übersetzer. Unter Linux gibt es ihn nicht, darum misst `.github/workflows/fluss-direct3d.yml` auf einem Windows-Rechner mit echtem Chrome (Software-Grafik, aber
+derselbe Übersetzer, vier Kerne). Lauf 51280473169, die Seite live (V24) und dieser Zweig im Wechsel, je zweimal:
+
+| | live (V24) | dieser Zweig |
+|---|---|---|
+| erster Besuch, Shader-Schritt | 32,9 und 38,4 s | 9,7 und 9,8 s |
+| erster Besuch, Garten da nach | 65,6 und 67,0 s | 39,1 und 37,5 s |
+| zweiter Besuch, Shader-Schritt | 21,2 und 18,2 s | 8,1 und 7,1 s |
+| zweiter Besuch, Garten da nach | 44,3 und 44,4 s | 30,3 und 31,1 s |
+| ein Bild, von der Software-Grafik gezeichnet | 508 bis 532 ms | 440 bis 461 ms |
+
+Danach fielen noch zehn Programme weg (gleicher Text unter eigenem Schlüssel). Im Lauf 51283001088 dauerte der Shader-Schritt damit beim zweiten Besuch 3,4 s und beim dritten 2,8 s, der Garten war nach 22 und 20 s da.
+Vermutlich passen jetzt fast alle in den Programmspeicher von Chrome; bewiesen ist das nicht (anderer Rechner als bei der Tabelle).
+
+Die letzte Zeile sagt nichts über Falkos Laptop in Millisekunden, aber die Software arbeitet dieselben Befehle ab, die eine Grafikkarte bekäme: Je Bild sind es rund 13 % weniger.
+
+Mit den anderen Themen von V25b gemischt (Lauf 51285536119): Shader-Schritt 27,8 → 10,6 s und 16,2 → 6,8 s, Garten nach 55 → 34 s und 34 → 27 s, 139 Programme. Ein Bild kostet dort 473 bis 480 ms, live 481 bis 493: Das Neue aus
+V25 braucht den Gewinn je Bild fast auf.
+
+Ein übliches beleuchtetes Programm brauchte dort 450 ms, alle 191 nacheinander 67,5 s, zu viert nebeneinander 32 s. Woran das lag (Lauf 51268850250):
+
+| Teil eines üblichen beleuchteten Programms | Anteil |
+|---|---|
+| Schatten in der Ferne (zwei Kacheln) | 23 % |
+| Schatten der Hügel | 16 % |
+| Himmelslicht | 13 bis 30 % |
+| Lampenschleife | 12 bis 20 % |
+| naher Sonnenschatten | 10 % |
+| Schatten der Figuren | 9 % |
+| Vertex-Teil | 1 % |
+
+Vier Vermutungen haben sich dabei **nicht** bestätigt: Die Hinweise „X3595“ des Übersetzers kosteten keine Zeit (67,5 s mit und ohne sie). Eine Lampenzahl, die erst zur Laufzeit feststeht, bringt dem Übersetzer nichts.
+Und den Text um die abgeschalteten Zweige zu kürzen (55 % davon) lohnt nicht: Ein schon bekanntes Programm braucht mit und ohne sie 11 bis 16 ms.
+Und die 45 ersten Programme zum Schluss noch einmal zu machen, damit der Browser sie sicher behält, brachte nichts (zweiter Besuch 4,6 s mit, 3,4 s ohne) – wieder ausgebaut.
+
+Woher 189 → 137 Programme kommen: 13 verwitterte Hölzer, Bleche und Steine unterschieden sich nur in Zahlen, die im Text standen (jetzt Uniforms: `uGrime`, `uSvDim` in `core/assets.js`); ein Zehntel waren Zwillinge für ein- und
+zweiseitige Flächen; 15 hatten denselben Text unter eigenem Schlüssel. Was jetzt noch getrennt ist, unterscheidet sich wirklich (Farben je Eckpunkt, Instanzen, Bilder).
+
+## Noch offen
+
+- **Fertiger Garten in V25b:** Beim ersten Klick auf einen Garten steht die Seite wieder zwei- bis dreimal gut 1,7 s (Lauf 51288307593; mit Software-Grafik steht er erst nach 83 s, vorher 14 s). Das Hinstellen ist es nicht (Schritte von
+  12 bis 52 ms), sondern das **Zeichnen des Gartens davor**: `erzeugeLangsam` in `gbau/gb_ideen.js` arbeitet in Scheiben, aber einzelne Scheiben sind zu groß. Im node-Nachbau nach Aufrufern zerlegt: `rueckzug`
+  (`gb_ideen_natur3.js`) baut für die Platzsuche ein ganzes, eingerichtetes Baumhaus (`gb_haus_baum.js`, `wohnlich`), `zugang` und `rueckgrat` (`gb_ideen_natur.js`) laufen am Stück, ebenso das Lesen der Sonne (`lies`, `sonne`).
+  Abhilfe: für die Platzsuche ohne Einrichtung bauen und zwischen den Teilen eine Atempause (`yield`). Es geschieht einmal je Garten und Besuch.
+- Rechenzeit der Seite je Bild in V25b neben V24: im Mittel +4 %, im fertigen Garten abends +37 % (12,3 → 16,8 ms).
+- **Nachmessen am echten Laptop**, mit eingeschaltetem Bildschirm und dem Fenster im Vordergrund. Die 49 s vom Morgen (V23c) entstanden bei dunklem Bildschirm. Für unsichtbare Seiten streckt Chrome jede kleine Wartezeit auf eine Sekunde; vermutlich war das ein großer Teil davon.
+- Vor dem ersten Shader liegt jetzt der größere Teil des Starts: das Laden und Bauen der 836 Module (auf dem Windows-Rechner beim zweiten Besuch 16 von 31 s). Am teuersten: Bäume, Bungalow, Atelier, Gewächshaus, Fahrzeuge.
+- Beim Vorbauen eines fertigen Gartens bleiben einzelne Stücke über 50 ms: das Bild der Wiesenblumen und des Grüns (einmal je Besuch gemalt), der lange Mulchweg (jeder Span wird gesetzt, einmal für 3D und einmal für den Plan),
+  das Baumhaus.
+- Planer 506 und fertiger Garten im Planer rund 640 Aufrufe, das Budget sind 450. Was bleibt: 98 Netze der festen Häuser mit 76 Materialien, 60 Baumgruppen, 40 ferne Bäume.
+- Den Planer öffnen kostet einmal 0,2 bis 0,4 s am Stück (Umbauten, Schatten am Boden, Maßlinien, Leiste).
+
+## Am Laptop messen
+
+`tools/pruef/fluss_laptop.js`: Bildschirm an, Fenster im Vordergrund, Seite öffnen, warten, bis der Garten da ist, die ganze Datei in die Konsole einfügen (F12) und 90 Sekunden nichts anfassen. Danach
+`copy(JSON.stringify(FLUSS.ergebnis))`. Sechs Stellen: vom Tor zu Fuß, zwischen den Häusern, im Bungalow, über die Wiese, abends, im Planer. Zu jeder: Bildabstand (Mittel, 95 %, längstes), Rechenzeit der Seite je Bild, davon
+Zeichnen, Zeit der Grafikkarte (wo der Browser sie nennt), Zeichenaufrufe, Dreiecke, Rechenstücke über 50 ms, die teuersten Takte der Welt, neue Programme mit Namen, Speicher. Dazu die Startzeiten aus dem Ladeprotokoll und was der
+Übersetzer an den Shadern bemängelt. Es geht ab V22h, stellt den Speicher des Browsers zurück und bricht nach einer Sekunde ab, wenn der Bildschirm aus ist (unter 20 Bilder je Sekunde); der Entwurf wird nicht angefasst.
+
+## Tests
+
+- `viz3/test/natur_fluss.py` benutzt dieselbe Messdatei auf GitHub. Dort zeichnet der Prozessor, darum zählen Aufrufe, Dreiecke, Rechenzeit der Seite und lange Stücke. `:zahlen` (Budget), `:vergleich` (neben den Ständen aus
+  `viz3/extra/natur-fluss/basis.txt`), `:bilder` (fünf Ansichten, zwei Stufen, neben dem Stand davor), `:programme` (Programme nebenher; der Testbrowser kann das nicht, der Test spielt es nach), `:entsteht` (der Garten vom Haus nach
+  außen, drei Bilder unterwegs, am Ende derselbe wie in einem Zug), `:verdeckt` (Start in einem Tab, den niemand sieht), `:profil`, `:wer`, `:laptop`.
+- `viz3/test/natur_direct3d.py` läuft nur unter Windows, siehe `natur-fluss-direct3d.md`.
+
+## Für den Lead
+
+- Schalter, falls etwas auffällt: `?noprogramme` (alle Programme vor dem ersten Bild, wie früher), `?noladetakt`, `?nowerte`, `?nobuendelplan`.
+- Fremde Dateien mit kleinen Eingriffen (Marke `v25-fluss`): `bewuchs/bw_halm.js`, `bewuchs/bw_blume.js`, `bewuchs/bw_ferne.js`, `core/head.js`, `core/assets.js`, `core/detail.js`, `core/matrizen.js`, `foto/schatten_glsl.js`, `garden/baum_licht.js`, `garden/grass.js`, `gbau/gb_3d.js`,
+  `gbau/gb_buendel.js`, `gbau/gb_modus.js`, `gbau/gb_staude.js`, `gg/gg_dinge.js`, `gg/gg_fertig.js`, `gg/gg_ideen.js`, `gg/gg_rahmen.js`, `gplan/gplan_3d.js`, `render/farb_buendel.js`, `render/render.js`, `render/werte.js`,
+  `render/zmerge.js`, `boot/boot.js`, `boot/laden_shader.js`, `build.py`.
+- Wer ein eigenes Licht schreibt, das von hinten durchscheint (`#define RE_Direct …`), setzt dazu `#define PAV_DURCH` – sonst bekommt es auf der abgewandten Seite keine Sonne mehr.
+- Wer Materialien nach ihrem Programmschlüssel gruppiert: Innenlicht (`userData.svDim`) und Verwitterung (`userData.grime`) stehen nicht mehr darin.

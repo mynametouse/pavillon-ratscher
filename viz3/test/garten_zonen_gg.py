@@ -15,6 +15,7 @@ ck = lib.Checks('garten_zonen_gg')
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, 1280, 760, errs, tier='mittel')
+    pg.set_default_timeout(120000)  # (right after the start a slow runner holds the page's frames back)
     E = pg.evaluate
     J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
     Z = lambda: J('GGZONEN.zustand()')
@@ -53,7 +54,7 @@ with lib.browser() as b:
         """the frame draws its row of tools again in an animation frame of its own (GG.neu): wait until the chip says it, polled by time
         (on Actions the page sometimes paints late; never longer than 20 s)"""
         try:
-            pg.wait_for_function(f"(() => {{ const b = document.querySelector('#ggwerk [data-w=zonen]'); return !!b && b.getAttribute('aria-pressed') === '{soll}'; }})()",
+            pg.wait_for_function(f"String(!!((GG.funktionen && GG.werkzeugAn('zonen')))) === '{soll}'",
                                  timeout=20000, polling=200)
         except Exception as e:
             print('note chip not redrawn', soll, repr(e)[:120], flush=True)
@@ -69,13 +70,18 @@ with lib.browser() as b:
 
     try:
         lib.boot(pg, port, '?modus=garten&gg=1')
-        E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-gg-zonen-v1')")
+        E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-gg-zonen-v2')")
         settle(10)
         pg.wait_for_function("window.GPLAN && GPLAN.ready", timeout=120000)
         settle(4)
-        w = J("(() => { const b = document.querySelector('#ggwerk [data-w=zonen]'); return { on: GG.on, b: !!b, text: b ? b.textContent : '', pressed: b ? b.getAttribute('aria-pressed') : null, field: GGZONEN.zustand().sichtbar }; })()")
-        ck('the frame is on; the switch „Platz-Finder“ sits in its row of tools, on; nothing shown yet',
-           w['on'] and w['b'] and w['text'] == 'Platz-Finder' and w['pressed'] == 'true' and not w['field'], json.dumps(w))
+        # natur-ordnung (23.12.2026): the tools stand in the window „Werkzeuge“; under the picture only what is on and says something – the place finder while a
+        # thing is in the hand
+        E("document.querySelector('#ggtop [data-gg=werkzeuge]').click()"); settle()
+        w = J("(() => { const b = document.querySelector('#ggpop [data-w=zonen]'); return { on: GG.on, b: !!b, text: b ? b.querySelector('b').textContent : '', pressed: b ? b.getAttribute('aria-pressed') : null, chip: !!document.querySelector('#ggwerk [data-w=zonen]'), field: GGZONEN.zustand().sichtbar }; })()")
+        pg.keyboard.press('Escape'); settle()
+        # (v25-menue, lead 23.12.2026: off at first – the ground takes its colours only while something is set, dragged or turned)
+        ck('the frame is on; the switch „Platz-Finder“ stands in the window „Werkzeuge“, off at first; nothing shown yet, no chip in the way',
+           w['on'] and w['b'] and w['text'] == 'Platz-Finder' and w['pressed'] == 'false' and not w['chip'] and not w['field'], json.dumps(w))
 
         # ---- a card of the library arms the sauna: the field, the legend on the right under the bar
         # (since feat/garten-griff a thing armed in the Vogelblick is placed there – this part of the test works in the plan, so it goes there
@@ -114,6 +120,13 @@ with lib.browser() as b:
         pg.mouse.move(p[0], p[1]); steps(2)
         zeiger = Z()['zeiger']
         pg.mouse.down(); pg.mouse.up(); settle()
+        # (v25-menue: set, the colours fade within a second, the legend goes with them; for all the rest the switch is on)
+        E("GG.arm(null)"); settle()
+        for _ in range(12):
+            steps(1); time.sleep(0.15)
+        zf = Z()
+        ck('set and chosen: the colours and their legend are gone after a moment', not zf['sichtbar'] and not zf['legende'] and not zf['bild'] and not zf['an'], json.dumps([zf['sichtbar'], zf['legende'], zf['bild'], zf['grund']]))
+        lib.werkzeug(pg, 'zonen'); settle()
         n = fertig()
         z = Z()
         it = J("GBAU.state.items.map(i => [i.id, i.typ])")
@@ -127,23 +140,23 @@ with lib.browser() as b:
         page_shot('b_gg_plan_gewaehlt')
 
         # ---- the switch in the row of tools: off – nothing for the thing merely chosen; on again
-        E("document.querySelector('#ggwerk [data-w=zonen]').click()"); settle()
+        lib.werkzeug(pg, 'zonen'); settle()
         chip('false')
         z = Z()
-        pr = E("document.querySelector('#ggwerk [data-w=zonen]').getAttribute('aria-pressed')")
+        pr = 'true' if E("GG.werkzeugAn('zonen')") else 'false'
         ck('a click on the switch: off – the field of the chosen thing goes; the chip says so; remembered',
-           not z['an'] and not z['sichtbar'] and pr == 'false' and json.loads(E("localStorage.getItem('pav-gg-zonen-v1')")) == {'v': 1, 'an': False}, json.dumps([z['an'], pr]))
-        E("document.querySelector('#ggwerk [data-w=zonen]').click()"); settle()
+           not z['an'] and not z['sichtbar'] and pr == 'false' and json.loads(E("localStorage.getItem('pav-gg-zonen-v2')")) == {'v': 1, 'an': False}, json.dumps([z['an'], pr]))
+        lib.werkzeug(pg, 'zonen'); settle()
         chip('true')
         fertig()
-        ck('… and on again', Z()['an'] and Z()['sichtbar'] and E("document.querySelector('#ggwerk [data-w=zonen]').getAttribute('aria-pressed')") == 'true')
+        ck('… and on again', Z()['an'] and Z()['sichtbar'] and E("GG.werkzeugAn('zonen')"))
 
         # ---- Vogelblick: the mesh, the switch still in the row
         E("document.querySelector('#gghebel [data-v=vogel]').click()"); settle(6)
         steps(6)
         E("GAME.shot()")
         z = Z()
-        ck('Vogelblick: the field lies on the terrain, the switch is still there', z['netz'] and not z['bild'] and box('#ggwerk [data-w=zonen]') is not None, json.dumps([z['netz'], z['bild']]))
+        ck('Vogelblick: the field lies on the terrain, the switch is still there', z['netz'] and not z['bild'] and E("GG.werkzeugAn('zonen')"), json.dumps([z['netz'], z['bild']]))
         lib.shot(pg, OUT, 'c_gg_vogel')
         page_shot('c_gg_vogel_seite')
 
@@ -152,7 +165,7 @@ with lib.browser() as b:
         st = J("""(() => { let mesh = 0; GAME.scene.traverse(o => { if (o.name === 'gg-zonen') mesh++; });
           return { gg: !!GG.on, bild: document.querySelectorAll('.gg-zonen-bild').length, leg: document.querySelectorAll('.gg-zonen-leg').length, zeiger: document.querySelectorAll('.gg-zonen-zeiger').length, mesh }; })()""")
         ck('„Beenden“: the mode ends, nothing of the place finder is left', st == {'gg': False, 'bild': 0, 'leg': 0, 'zeiger': 0, 'mesh': 0}, json.dumps(st))
-        E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-gg-zonen-v1')")
+        E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-gg-zonen-v2')")
     except Exception as e:
         ck('the test ran through', False, repr(e)[:400])
     ck.errors(errs)

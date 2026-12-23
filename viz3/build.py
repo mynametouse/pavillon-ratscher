@@ -11,7 +11,7 @@ inline, assemble the page in dist/ (pavillon-ratscher.html = Claude artifact, in
   page: shell/parts.txt (head, css/*.css, header, panels, menu, windows, notes, tail) joined in order
   DIST=<dir> builds into another folder; PACK=0 keeps the images of the glTF models as separate files (full build)
 """
-import json, os, sys, glob, subprocess
+import json, os, sys, glob, hashlib, subprocess
 H = os.path.dirname(os.path.abspath(__file__)); SP = os.path.dirname(H)
 A = os.environ.get('PAV_ASSETS') or os.path.join(SP, 'assets'); D = os.path.join(H, os.environ.get('DIST', 'dist'))
 sys.path.insert(0, H)
@@ -94,7 +94,8 @@ def module_files():
     miss = [f for f in out if not os.path.exists(f)]
     if miss: sys.exit('modules.txt: fehlt ' + ', '.join(miss))
     return out
-main = ''.join("import './%s';\n" % os.path.relpath(f, os.path.join(H, 'src')).replace(os.sep, '/') for f in module_files())
+# laden: a mark behind each module (boot/laden_zeit.js) – so the start's log names the dear ones on every machine
+main = ''.join("import './%s';\nimport 'data:text/javascript,window.PAVZ&&PAVZ(%%22%s%%22)';\n" % (_m, _m) for _m in (os.path.relpath(f, os.path.join(H, 'src')).replace(os.sep, '/') for f in module_files()))
 open(os.path.join(H, 'src', '_main.js'), 'w').write(main)
 # ---- three.js with one small correction (docs/features/shader.md) ----
 # The number of lights in the scene is part of the key by which three finds a shader program again – also for materials that use no light at all. The shadow
@@ -121,11 +122,43 @@ def three_ohne_doppelte():
     c = 'const fog = scene.fog;\n\t\tconst geometry = object.geometry;'
     if src.count(c) != 1: sys.exit('three.module.js sieht anders aus als erwartet (neue Fassung?): ' + c)
     src = src.replace(c, c.replace('scene.fog;', 'material.fog === true ? scene.fog : null; // pavillon'))
-    ziel = os.path.join(H, 'node_modules', '.pav'); os.makedirs(ziel, exist_ok=True); f = os.path.join(ziel, 'three.module.js')
+    # natur-fluss: a program the driver is still working on holds up no picture – before three looks into it (which waits for it) it asks pavWarte (src/render/programme.js)
+    for d, e in (('program = getProgram( material, scene, object );\n\n\t\t\t}\n\n\t\t\tlet refreshProgram = false;', 'if ( _this.pavWarte !== undefined && _this.pavWarte( program, material, object, scene ) === false ) return null; // pavillon\n\n\t\t\tlet refreshProgram = false;'),
+                 ('const program = setProgram( camera, scene, geometry, material, object );\n\n\t\t\tstate.setMaterial(', 'if ( program === null ) return; // pavillon\n\n\t\t\tstate.setMaterial(')):
+        if src.count(d) != 1: sys.exit('three.module.js sieht anders aus als erwartet (neue Fassung?): ' + d[:60])
+        src = src.replace(d, d[:d.rindex('\n\n\t\t\t') + 5] + e)
+    # … and a program's text does not carry the name of the material that happened to ask for it first: the browser keeps finished programs by their text, to the letter
+    d = "'#define SHADER_NAME ' + parameters.shaderName"
+    if src.count(d) != 4: sys.exit('three.module.js sieht anders aus als erwartet (neue Fassung?): ' + d)
+    src = src.replace(d, "'#define SHADER_NAME pav'")
+    # … and one program for what is seen from one side and from both: „from both“ turns the normal of a back face round, and where back faces are not drawn there is none
+    # (a tenth of the lit programs were such twins). Back faces alone (BackSide) keep their own
+    d = 'doubleSided: material.side === DoubleSide,'
+    if src.count(d) != 1: sys.exit('three.module.js sieht anders aus als erwartet (neue Fassung?): ' + d)
+    src = src.replace(d, 'doubleSided: material.side !== BackSide, // pavillon')
+    # … and the same text is the same program, whatever its key says: a material with an addition of its own (onBeforeCompile) gets a key of its own, but seven kinds of
+    # far trees and the three rings of the sward end in the very same text. Settings (the key without the addition) and text are compared, to the letter
+    for d, e in (('function acquireProgram( parameters, cacheKey ) {\n\n\t\tlet program;\n',
+                  '\t\tconst pavText = cacheKey.slice( 0, cacheKey.length - String( parameters.customProgramCacheKey ).length ) + \'\\n\' + parameters.vertexShader + \'\\n\' + parameters.fragmentShader; // pavillon\n'),
+                 ('program = new WebGLProgram( renderer, cacheKey, parameters, bindingStates );\n', '\t\t\tprogram.pavText = pavText;\n')):
+        if src.count(d) != 1: sys.exit('three.module.js sieht anders aus als erwartet (neue Fassung?): ' + d[:60])
+        src = src.replace(d, d + e)
+    d = 'if ( preexistingProgram.cacheKey === cacheKey ) {'
+    if src.count(d) != 1: sys.exit('three.module.js sieht anders aus als erwartet (neue Fassung?): ' + d)
+    src = src.replace(d, 'if ( preexistingProgram.cacheKey === cacheKey || preexistingProgram.pavText === pavText ) {')
+    # … and no questions to the graphics card for the sake of warnings: three asked every program for three logs when it was first used, and each question waits until the
+    # card has done all that was sent to it before. Did it fail is one question (its answer comes with the uniforms); only then the logs are fetched and reported as before
+    d = 'if ( renderer.debug.checkShaderErrors ) {\n\n\t\t\tconst programLog'
+    if src.count(d) != 1: sys.exit('three.module.js sieht anders aus als erwartet (neue Fassung?): ' + d[:60])
+    src = src.replace(d, d.replace('checkShaderErrors )', 'checkShaderErrors && gl.getProgramParameter( program, gl.LINK_STATUS ) === false )'))
+    ziel = os.path.join(H, 'node_modules', '.pav'); os.makedirs(ziel, exist_ok=True)
+    f = os.path.join(ziel, 'three.%s.module.js' % hashlib.sha1(src.encode()).hexdigest()[:8]) # (natur-fluss: named by what is in it – work folders that share node_modules wrote over each other's)
     if not os.path.exists(f) or open(f, encoding='utf8').read() != src:
         open(f + '.%d' % os.getpid(), 'w', encoding='utf8').write(src); os.replace(f + '.%d' % os.getpid(), f)
     n = os.path.join(H, 'node_modules', 'three', 'examples')
-    return ['--alias:three=' + f, '--alias:three/examples=' + n, '--alias:three/addons=' + os.path.join(n, 'jsm')]
+    # laden: the rounded box worked out once per shape, the same numbers (src/boot/laden_rundbox.js); an exact path goes before the folder's alias
+    return ['--alias:three=' + f, '--alias:three/examples=' + n, '--alias:three/addons=' + os.path.join(n, 'jsm'),
+            '--alias:three/examples/jsm/geometries/RoundedBoxGeometry.js=' + os.path.join(H, 'src', 'boot', 'laden_rundbox.js')]
 cmd = ['npx', '--yes', 'esbuild@0.24.0', os.path.join(H, 'src', '_main.js'), '--bundle', '--format=esm', '--target=es2020', '--outfile=' + os.path.join(D, 'app.js'), '--log-level=warning']
 cmd += three_ohne_doppelte()
 if minify: cmd.append('--minify')
@@ -152,7 +185,7 @@ shell = shell_text()
 shell = shell.replace('<!--CREDITS-->', M['credits'])
 def page(extra_head=''):   # the first script: an error while loading is shown on the loading screen (V16b5: only while loading – after that boot.js names it, the model runs on)
     js = app.replace('</script', '<\\/script')
-    return shell.replace('<!--SCRIPTS-->', '<script>' + extra_head + 'window.addEventListener("error",e=>{if(window.PAV_LOADED||/ResizeObserver|^Script error/i.test(e.message||""))return;const l=document.getElementById("loading");if(l){l.hidden=false;l.textContent="Das 3D-Modell konnte nicht geladen werden ("+(e.message||"Fehler")+").";}});\n' + inject + '</script>\n<script type="module">\n' + js + '\n</script>')
+    return shell.replace('<!--SCRIPTS-->', '<script>' + extra_head + 'window.PAV_T0=performance.now();window.addEventListener("error",e=>{if(window.PAV_LOADED||/ResizeObserver|^Script error/i.test(e.message||""))return;const l=document.getElementById("loading");if(l){l.hidden=false;l.textContent="Das 3D-Modell konnte nicht geladen werden ("+(e.message||"Fehler")+").";}});\n' + inject + '</script>\n<script type="module">\n' + js + '\n</script>')
 open(os.path.join(D, 'pavillon-ratscher.html'), 'w').write(page())
 open(os.path.join(D, 'index.html'), 'w').write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>' + page('window.OFFLINE=!!new URLSearchParams(location.search).get("offline");') + '</body></html>')
 if not fast and os.environ.get('PACK', '1') == '1': print('packed glTF', BA.pack_gltf([os.path.join(D, s) for s in ('models', 'grass', 'chars')]))

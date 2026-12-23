@@ -121,3 +121,72 @@ test('blocked storage (private mode): no exceptions, values for this visit only'
   assert.equal(SAVE.set(K, 'y'), false);
   assert.equal(SAVE.get(K), 'y');
 });
+
+test('two windows of the page: what the other one wrote is read anew, and a window that still shows the old does not write over it (v25-haerte)', async () => {
+  const ls = fakeStorage(),
+    H = {},
+    dort = s => {
+      ls.m.set('pav-a', s);
+      H.storage({ key: 'pav-a', newValue: s });
+    };
+  globalThis.window = { localStorage: ls, addEventListener: (t, f) => (H[t] = f) };
+  globalThis.document = { hidden: true, addEventListener: (t, f) => (H[t] = f) };
+  try {
+    const { SAVE } = await import(`../../src/core/save.js?fresh=${n++}`),
+      K = SAVE.key('pav-a', { owner: 't', kind: 'json', def: null });
+    let gerufen = 0;
+    const EHER = [];
+    SAVE.folge(K, () => gerufen++);
+    // told at once, also out of sight: what stood here can still be kept, under another key – and one that stumbles stops nothing
+    SAVE.ehe(() => {
+      throw new Error('stumbles');
+    });
+    SAVE.ehe(k =>
+      EHER.push([k, SAVE.get(k), SAVE.set(SAVE.key('pav-alt', { owner: 't', kind: 'num', def: 0 }), 7), gerufen])
+    );
+    SAVE.set(K, { hier: 1 });
+    dort('{"dort":1}');
+    assert.deepEqual(EHER, [['pav-a', { dort: 1 }, true, 0]], 'before it is read, with what the other window wrote');
+    assert.equal(gerufen, 0, 'out of sight: later');
+    assert.equal(SAVE.set(K, { hier: 2 }), false);
+    assert.equal(ls.m.get('pav-a'), '{"dort":1}', 'the other window’s plan stands');
+    document.hidden = false;
+    H.visibilitychange();
+    assert.equal(gerufen, 1);
+    assert.deepEqual(SAVE.get(K), { dort: 1 }, 'not the copy of this visit');
+    assert.equal(SAVE.set(K, { dort: 1, hier: 3 }), true);
+    // both in sight: a moment later, once for several
+    dort('{"dort":2}');
+    dort('{"dort":3}');
+    await new Promise(r => setTimeout(r, 260));
+    assert.equal(gerufen, 2);
+    assert.deepEqual(SAVE.get(K), { dort: 3 });
+    // cleared elsewhere: nothing is lost here; a key nobody follows is simply read anew
+    H.storage({ key: 'pav-a', newValue: null });
+    H.storage({ key: null, newValue: null });
+    assert.deepEqual(SAVE.get(K), { dort: 3 });
+    const Q = SAVE.key('pav-b', { owner: 't', kind: 'num', def: 0 });
+    SAVE.set(Q, 1);
+    ls.m.set('pav-b', '2');
+    H.storage({ key: 'pav-b', newValue: '2' });
+    assert.equal(SAVE.get(Q), 2);
+    assert.equal(SAVE.set(Q, 3), true);
+  } finally {
+    delete globalThis.document;
+  }
+});
+
+test('what cannot be read is kept beside it before anything is written over it (v25-haerte)', async () => {
+  const { SAVE, ls } = await load('ok', { 'pav-a': '{"v":2,"neu":true}' }),
+    K = SAVE.key('pav-a', { owner: 't', kind: 'json', def: null, check: v => v === null || v.v === 1 }),
+    quiet = console.warn;
+  console.warn = () => {};
+  try {
+    assert.equal(SAVE.get(K), null);
+  } finally {
+    console.warn = quiet;
+  }
+  SAVE.set(K, { v: 1 });
+  assert.equal(ls.m.get('pav-a~alt'), '{"v":2,"neu":true}');
+  assert.deepEqual(SAVE.get(K), { v: 1 });
+});

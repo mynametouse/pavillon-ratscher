@@ -18,14 +18,15 @@ for (const deck of ['schindel', 'pappe', 'blech', 'well', 'ziegel', 'gruen']) HA
 // (natur: a free form at its limits – a bed of 40 × 40 m with every single plant – is minutes of work and says nothing about phases)
 const variants = T => (T.frei ? [{}, { w: Math.min(10, T.lim.w[1]), d: Math.min(6, T.lim.d[1]) }] : T.kind === 'haus' ? [{}, ...HAUS_VAR, { w: T.lim.w[1], d: T.lim.d[1] }, { w: T.lim.w[0], d: T.lim.d[0] }] : [{}, { w: T.lim.w[1], d: T.lim.d[1], h: T.lim.h[1] }, { w: T.lim.w[0], d: T.lim.d[0], h: T.lim.h[0] }, { dach: 'sattel', first: 'traufe' }, { dach: 'pult', regen: true }]);
 
-test('every part and every list row of every type is in exactly one phase; areas, hedges and fences have none', () => {
-  for (const T of GBKAT.TYPEN)
+// (natur-linien, 23.12.2026: hedges, fences and walls along a curve bring steps of their own – B.phasen – and keep the same laws)
+test('every part and every list row of every type is in exactly one phase; areas, hedges and fences have none unless they bring their own', () => {
+  for (const T of GBKAT.TYPEN.filter(T => !T.ohneKarte)) // (natur-versorgung: a line is laid by its tool)
     for (const o of variants(T)) {
       const B = GBBAU.build(T.id, o),
         P = GBAUFBAU.phasen(T.id, o),
         tag = T.id + ' ' + JSON.stringify(o);
       // (natur-linien: a hedge, a fence or a wall along a curve brings steps of its own – they must be whole like a building's)
-      if (T.fl && !(T.frei && P.length)) {
+      if (T.fl && !B.phasen && !(T.frei && P.length)) {
         assert.deepEqual(P, [], tag + ': an area has no phases');
         assert.ok(B.parts.every(p => p.ph === 0) && B.list.every(e => e.ph === 0), tag + ': no phase in an area\'s parts');
         continue;
@@ -65,7 +66,7 @@ test('houses and open buildings: the phases a carpenter builds in, small things 
   assert.equal(GBAUFBAU.phasen('sauna', {}).at(-1).name, 'Innenausbau und Ofen');
   assert.deepEqual(GBAUFBAU.phasen('hochbeet', {}).map(p => p.name), ['Kasten', 'Füllung', 'Bepflanzung']);
   assert.deepEqual(GBAUFBAU.phasen('gartenbank', {}).map(p => p.name), ['Seitenteile', 'Sitz und Lehne']);
-  for (const T of GBKAT.TYPEN.filter(T => !T.fl)) {
+  for (const T of GBKAT.TYPEN.filter(T => !T.ohneKarte && (!T.fl || GBBAU.build(T.id, {}).phasen))) {
     const n = GBAUFBAU.phasen(T.id, {}).length;
     assert.ok(T.kind === 'klein' ? n === 2 || n === 3 : n >= 4 && n <= 8, T.id + ' has ' + n + ' phases');
     for (const o of variants(T)) {
@@ -106,7 +107,8 @@ test('houses and open buildings: the phases a carpenter builds in, small things 
 });
 
 test('what carries stands before what it carries: foundations, floor, frame with the porch posts, rafters, roofing, façade, furnishing', () => {
-  for (const T of GBKAT.TYPEN.filter(T => T.kind === 'haus'))
+  // (natur-haeuser: !T.ganz – a wagon, a yurt, a round house have no such frame; natur_haeuser.test.mjs holds their rules)
+  for (const T of GBKAT.TYPEN.filter(T => T.kind === 'haus' && !T.ganz))
     for (const o of variants(T)) {
       const B = GBBAU.build(T.id, o),
         tag = T.id + ' ' + JSON.stringify(o) + ': ',
@@ -152,7 +154,7 @@ test('what carries stands before what it carries: foundations, floor, frame with
 
 test('cost: the phases add up to the list\'s sums, bought and with one\'s own timber', () => {
   let n = 0;
-  for (const T of GBKAT.TYPEN.filter(T => !T.fl))
+  for (const T of GBKAT.TYPEN.filter(T => !T.fl && !T.ohneKarte))
     for (const o of variants(T)) {
       const B = GBBAU.build(T.id, o),
         S = GBLISTE.summe(B),
@@ -179,7 +181,7 @@ test('cost: the phases add up to the list\'s sums, bought and with one\'s own ti
 });
 
 test('the cutting list: the list\'s timbers by cross-section, cut from timbers of 3, 4 and 5 m – nothing overfilled, every piece once', () => {
-  for (const T of GBKAT.TYPEN)
+  for (const T of GBKAT.TYPEN.filter(T => !T.ohneKarte)) // (natur-versorgung: a line is laid by its tool)
     for (const o of variants(T)) {
       const B = GBBAU.build(T.id, o),
         R = GBLISTE.rows(B),
@@ -270,7 +272,7 @@ test('packing timbers: first fit decreasing, shortened to the shortest stock len
 });
 
 test('boards by the square metre: the same wood as the list counts into the sawn timber', () => {
-  for (const T of GBKAT.TYPEN) {
+  for (const T of GBKAT.TYPEN.filter(T => !T.ohneKarte)) {
     const B = GBBAU.build(T.id, {}),
       Z = GBAUFBAU.zuschnitt(T.id, {});
     assert.ok(near(Z.bretter.reduce((s, b) => s + b.m3, 0), GBLISTE.summe(B).bretter, 1e-9), T.id + ' ' + JSON.stringify(Z.bretter) + ' vs ' + GBLISTE.summe(B).bretter);

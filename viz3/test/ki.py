@@ -265,7 +265,7 @@ with lib.browser() as b:
     ck('Microsoft refuses the key: said, the device voice speaks instead', 'Schlüssel' in (E("window.__mserr") or '') and 'FlorianMultilingual' in MS['req'][n0]['ssml'], E("window.__mserr"))
     E("STIMME.stop(); KI.settings(false); KI.configure({ voice: 'aus' })")
     # volumes: sliders in the menu, saved
-    ck('volume sliders in the menu', E("document.querySelectorAll('#volbox input[data-vol]').length") == 5)
+    ck('volume sliders in the menu', E("document.querySelectorAll('#volbox input[data-vol]').length") == 6)  # natur-klang: „Natur“ is the sixth
     E("const r = document.querySelector('#volbox input[data-vol=stimmen]'); r.value = '40'; r.dispatchEvent(new Event('input'))")
     ck('volume saved', E("JSON.parse(localStorage.getItem('pav-ton-v1') || '{}').stimmen") == 0.4, E("localStorage.getItem('pav-ton-v1')"))
     ck.errors(errs)

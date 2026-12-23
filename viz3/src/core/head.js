@@ -36,32 +36,73 @@ THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begi
 );
 // farb-buendel (22.12.2026): the lamps as a real loop. three writes the body out once per lamp – nine times the lighting maths in every
 // shader; Direct3D's compiler took a third of its time for them (630 → 430 ms per shader on Falko's laptop, some 160 shaders at the start).
-// Only while no lamp casts a shadow (a shadow map can only be chosen by a constant number: then three's way).
+// v25-fluss (23.12.2026): … and the spotlight and the sun through that very loop: what three reckons for them – colour, direction, the shadows on it – is noted
+// first, the lighting maths stand in the text once instead of three times. The sun comes last as before (garden/baum_licht.js reads what is left in
+// directLight). Only while no lamp casts a shadow (a shadow map can only be chosen by a constant number) and there is one spotlight and one sun at most:
+// else three's own way. Two things a pixel need not reckon: the sun's shadows on a surface turned away from it (what lets light through from behind –
+// leaves, garden/baum_licht.js, gbau/gb_staude.js – says PAV_DURCH and keeps them), and the lamps before the first one that is lit (csmQ.w,
+// render/werte.js: by day none of the nine is, and every pixel went through all of them).
 {
   const C = THREE.ShaderChunk,
     k = C.lights_fragment_begin,
-    i = k.indexOf('#pragma unroll_loop_start'),
-    e = '#pragma unroll_loop_end',
-    j = k.indexOf(e, i),
-    kopf = 'for ( int i = 0; i < NUM_POINT_LIGHTS; i ++ ) {',
-    teil = i >= 0 && j > i ? k.slice(i, j + e.length) : '',
-    rein = 'if ( directLight.visible ) RE_Direct(',
-    a = teil.indexOf(rein);
-  if (teil.includes(kopf) && teil.includes('getPointLightInfo(') && a > 0) {
-    const ruf = teil.slice(a, teil.indexOf(';', a) + 1);
-    C.lights_fragment_begin = k.replace(
-      teil,
-      `#if NUM_POINT_LIGHT_SHADOWS > 0
-\t${teil}
-\t#else
-\t${kopf}
-\t\tpointLight = pointLights[ i ];
-\t\tgetPointLightInfo( pointLight, geometryPosition, directLight );
-\t\t${ruf}
-\t}
-\t#endif`
-    );
-  } else console.warn('Lampen als Schleife: three-Shader geändert, aus');
+    RUF =
+      'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );',
+    teil = n => k.indexOf(`#if ( NUM_${n}_LIGHTS > 0 ) && defined( RE_Direct`),
+    [p, s, d, e] = ['POINT', 'SPOT', 'DIR', 'RECT_AREA'].map(teil),
+    rufe = (t, neu) => (t.split(RUF).length === 2 ? t.replace(RUF, neu) : ''),
+    HIN = 'getDirectionalLightInfo( directionalLight, directLight );',
+    schein = p > 0 && s > p ? rufe(k.slice(s, d), 'pavSC = directLight.color; pavSL = directLight.direction;') : '',
+    sonne =
+      d > s && e > d
+        ? rufe(
+            k.slice(d, e),
+            'pavDC = directLight.visible ? directLight.color : vec3( 0.0 ); pavDL = directLight.direction;'
+          ).replace(
+            HIN,
+            `${HIN}
+		#if ! defined( PAV_DURCH ) && ! defined( USE_CLEARCOAT ) && ! defined( TOON )
+		directLight.visible = dot( geometryNormal, directLight.direction ) > 0.0;
+		#endif`
+          )
+        : '';
+  if (schein && sonne && k.slice(p, s).includes('getPointLightInfo( pointLight, geometryPosition, directLight );'))
+    C.lights_fragment_begin =
+      k.slice(0, p) +
+      `#if defined( RE_Direct ) && NUM_POINT_LIGHTS > 0 && NUM_POINT_LIGHT_SHADOWS == 0 && NUM_SPOT_LIGHTS < 2 && NUM_DIR_LIGHTS < 2
+	vec3 pavSC = vec3( 0.0 ), pavSL = vec3( 0.0, 1.0, 0.0 ), pavDC = pavSC, pavDL = pavSL;
+${schein}${sonne}	PointLight pointLight;
+	int pavAb = 0;
+	#ifdef PAV_KASKADE
+	pavAb = int( csmQ.w );
+	#endif
+	for ( int i = pavAb; i < NUM_POINT_LIGHTS + 2; i ++ ) {
+		if ( i < NUM_POINT_LIGHTS ) {
+			pointLight = pointLights[ i ];
+			getPointLightInfo( pointLight, geometryPosition, directLight );
+		} else {
+			bool pavSonne = i > NUM_POINT_LIGHTS;
+			directLight.color = pavSonne ? pavDC : pavSC;
+			directLight.direction = pavSonne ? pavDL : pavSL;
+			directLight.visible = directLight.color != vec3( 0.0 );
+		}
+		if ( directLight.visible ) ${RUF}
+	}
+#else
+${k.slice(p, e)}#endif
+` +
+      k.slice(e);
+  else console.warn('Lampen als Schleife: three-Shader geändert, aus');
+}
+// v25-fluss (23.12.2026): a shadow map has one level – read without screen derivatives its lookups may stay inside their branch. With them Direct3D has to
+// run both sides: every pixel of the village paid for the lookups of a shadow box that ends sixteen metres from the walker (the same picture, 140 shaders)
+{
+  const C = THREE.ShaderChunk,
+    t = 'unpackRGBAToDepth( texture2D( depths, uv ) )';
+  if (C.shadowmap_pars_fragment.includes(t))
+    C.shadowmap_pars_fragment = C.shadowmap_pars_fragment
+      .split(t)
+      .join('unpackRGBAToDepth( textureLod( depths, uv, 0.0 ) )');
+  else console.warn('Schatten ohne Ableitung: three-Shader geändert, aus');
 }
 export const BASE = window.ASSET_BASE || '';
 export const V = (x, y, z) => new THREE.Vector3(x, z, -y);

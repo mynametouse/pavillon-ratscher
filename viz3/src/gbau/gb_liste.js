@@ -3,12 +3,22 @@
 // „Kostenschätzung“. The list is what gbau/gb_bau.js builds: every timber of the drawn frame with cross-section, length and count; the
 // areas of boards, roofing and glass; doors, windows, foundations, the sauna stove. Prices are rough guide values of 2026 (material from a
 // builders' merchant or a saw mill, no labour) – they give the order of magnitude, not an offer.
+import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
+import { TIERE2 } from './gb_mehr_tierchen.js'; // natur-tierchen
 import { GBKAT } from './gb_katalog.js';
+import { VSPROD } from '../vs/vs_produkte.js'; // natur-versorgung
+import { GBKETTE } from './gb_kette.js'; // natur-aussen
+import { GBUFER } from './gb_bachufer.js'; // natur-bach
+import { GBLASTBAU } from './gb_last_bau.js'; // natur-last
+import { GBSPASS } from './gb_spass.js'; // natur-spass
+import { hausPreis } from './gb_mehr_haeuser.js'; // natur-haeuser
+import { GBKAUF } from './gb_kauf.js'; // v25-praxis
 export const GBLISTE = (() => {
   const de = (v, n = 1) => v.toFixed(n).replace('.', ',');
   const eur = v => Math.round(v / 10) * 10;
   const PREIS = {
     holz_m3: 560, // construction timber, per m³
+    laerche: 1.6, // v25-praxis: … of larch, rough sawn, against spruce (assumed; planed: 1.9, gb_budget_daten.js)
     bretter_m2: 15, // rough boards 20 mm (sheathing)
     fassade_m2: 26, // cladding boards, larch or spruce, planed
     block_m2: 42, // block planks 28–44 mm
@@ -25,7 +35,8 @@ export const GBLISTE = (() => {
     sauna_m2: 38, // lining, insulation, vapour barrier
     kies_m2: 6,
     stein_m2: 55,
-    kleinteile: 0.08, // screws, brackets, hinges, paint: share of the material
+    sitz: 190, // v25-praxis: a table and two benches the plan builds itself: 0.14 m³ of planed larch (assumed; it was 380, the price of a finished set)
+    kleinteile: 0.08, // screws, brackets, hinges, paint: share of the material (v25-praxis: of what has no line in GBKAUF.ANTEIL)
   };
   const KATS = [
     'Fundament',
@@ -42,6 +53,9 @@ export const GBLISTE = (() => {
     'Ausstattung',
     'Wintergarten',
     'Material', // echt-bauen baukasten
+    'Spiel', // natur-spass
+    'Versorgung', // natur-versorgung
+    'Werkstatt', // v25-maschinen
   ];
   // the list of one building: timber rows summed by (kat, bez, q, len), area rows by (kat, bez)
   function rows(B) {
@@ -52,11 +66,14 @@ export const GBLISTE = (() => {
         const k = [e.kat, e.bez, e.q.join('×'), e.len].join('|'),
           r = T.get(k) || { kat: e.kat, bez: e.bez, q: e.q, len: e.len, n: 0 };
         r.n += e.n;
+        if (e.hs) r.hs = 1; // natur-haeuser: a row of its round houses
         T.set(k, r);
       } else {
         const k = e.kat + '|' + e.bez + '|' + e.einheit,
           r = A.get(k) || { kat: e.kat, bez: e.bez, einheit: e.einheit, m2: 0 };
         r.m2 += e.m2;
+        if (e.hs) r.hs = 1;
+        if (e.eur) r.eur = e.eur; // v25-maschinen: a machine brings its price along
         A.set(k, r);
       }
     }
@@ -71,15 +88,23 @@ export const GBLISTE = (() => {
   }
   // what one row costs (rough): returns [euro, isTimber]
   function preis(r, o) {
-    if (r.q) return [r.m3 * PREIS.holz_m3, true];
+    // (v25-praxis: what stands in the garden itself is larch or robinia, never spruce – the steps say so, the price has to)
+    if (r.q) return [r.m3 * PREIS.holz_m3 * (r.kat === 'Garten' ? PREIS.laerche : GBBDAT.balken(o)), true]; // natur-budget: an open building's frame of larch
+    const nb = GBBDAT.preis(r, o); // natur-budget: the cladding by its wood, base, copper, shutters …
+    if (nb) return nb;
     const b = r.bez;
+    const hp = r.hs && hausPreis(b); // natur-haeuser: wheels, felt, stoves … of its own houses only
+    if (hp) return [r.m2 * hp[0], hp[1]];
     if (r.kat === 'Fundament') {
+      const nl = GBLASTBAU.preis(r); // natur-last
+      if (nl) return nl;
       const f = GBKAT.FUNDAMENTE.find(e => b.startsWith(e.name.split(' (')[0]));
       // (echt-bauen assistent: the small slabs under a veranda's joists are pieces, not a poured slab by the square metre)
       if (b.startsWith('Betonplatten 30')) return [r.m2 * 3.5, false];
       if (b.startsWith('Betonplatte')) return [r.m2 * 95, false];
       return [r.m2 * (f ? f.eur : 12), false];
     }
+    if (r.kat === 'Innenausbau' && b.startsWith('Ofenrohr')) return [r.m2 * PREIS.ofenrohr_m + 180, false]; // natur-innen: as the sauna's
     if (r.kat === 'Dach') {
       if (b.startsWith('Dachschalung')) return [r.m2 * PREIS.bretter_m2, true];
       if (b.startsWith('Firstabdeckung')) return [r.m2 * 9, false];
@@ -92,13 +117,13 @@ export const GBLISTE = (() => {
         ? [r.m2 * PREIS.dielen_m2, true]
         : b.startsWith('Kies')
           ? [r.m2 * PREIS.kies_m2, false]
-          : [r.m2 * PREIS.stein_m2, false];
+          : [r.m2 * (b.startsWith('Betonplatte') ? 95 : PREIS.stein_m2), false]; // v25-werkstatt: a slab costs what it costs as a footing
     if (r.kat === 'Veranda') return [r.m2 * PREIS.dielen_m2, true];
     if (r.kat === 'Glas') return [r.m2 * PREIS.glas_m2, false];
     if (r.kat === 'Türen und Fenster')
       return b.startsWith('Fenster')
         ? [r.m2 * PREIS.fenster, false]
-        : [(b.startsWith('Doppel') ? 1.75 : 1) * PREIS.tuer + (b.includes('Glas') ? PREIS.tuerglas : 0), false];
+        : [(/^(Doppel|Schiebetor)/.test(b) ? 1.75 : 1) * PREIS.tuer + (b.includes('Glas') ? PREIS.tuerglas : 0), false]; // (v25-werkstatt: a sliding gate as wide as two leaves)
     if (r.kat === 'Regen')
       return [
         r.m2 * (b.startsWith('Dachrinne') ? PREIS.rinne_m : b.startsWith('Fallrohr') ? PREIS.fallrohr_m : PREIS.tonne),
@@ -112,6 +137,8 @@ export const GBLISTE = (() => {
           : b.startsWith('Hitzeschutz')
             ? [160, false]
             : [r.m2 * PREIS.sauna_m2, false];
+    if (r.kat === 'Ausstattung' && b === 'Tisch und zwei Bänke') return [PREIS.sitz, true]; // v25-praxis: the plan builds them, so their timber has its price
+    if (r.kat === 'Spiel') return [GBSPASS.preis(r), false]; // natur-spass
     // echt-bauen baukasten: what a free building is made of beside its timber (gbau/gb_frei.js) – rough prices of 2026, assumed
     if (r.kat === 'Material') {
       const P = [
@@ -158,6 +185,9 @@ export const GBLISTE = (() => {
       ].find(e => b.startsWith(e[0]));
       return P ? [r.m2 * P[1], P[2]] : [0, false];
     }
+    if (r.kat === 'Garten' && GBUFER.preis(r.bez) != null) return [r.m2 * GBUFER.preis(r.bez), false]; // natur-bach
+    if (r.kat === 'Versorgung') return [r.m2 * VSPROD.preis(b), false]; // natur-versorgung
+    if (r.kat === 'Werkstatt') return [r.m2 * (r.eur || 0), false]; // v25-maschinen
     if (r.kat === 'Garten') {
       // small things of the garden: [price per unit, is it wood one can saw oneself]
       const P = [
@@ -171,7 +201,7 @@ export const GBLISTE = (() => {
         ['Außenofen', 900, false],
         ['Treppe', 350, false],
         ['Einfassung', 12, false],
-        ['Tisch', 380, true],
+        ['Tisch', PREIS.sitz, true],
         ['Solardusche', 60, false],
         ['Rasensaat', 0.6, false],
         ['Blumenwiesen-Saatgut', 1, false],
@@ -194,7 +224,9 @@ export const GBLISTE = (() => {
         ['Klinker', 0.9, false],
         ['Grillrost', 90, false],
         ['Streifenfundament', 160, false],
+        ['Fundament aus Schotter und Beton', 130, false], // v25-praxis: the pit with gravel, cement, mesh
         ['Insektenhotel', 25, false],
+        ...TIERE2.PREISE, // natur-tierchen
         ['Teichfolie', 11, false],
         ['Wasserpflanzen', 70, false],
         ['Heckenpflanzen', 3.2, false],
@@ -224,6 +256,9 @@ export const GBLISTE = (() => {
         ['Lesesteine', 55, false],
         ['Polsterstauden', 3.4, false],
         ['Clematis', 19, false],
+        ['Efeu im', 3.2, false],
+        ['Farne für', 4.6, false],
+        ['Haselruten', 16, false],
         ['Lavendel', 3.4, false],
         // garten-wasser2: the spring stone with what belongs to it, by its class (gb_bau.js QUELLE)
         ['Quellstein 40', 95, false],
@@ -269,11 +304,36 @@ export const GBLISTE = (() => {
         ['Wegesplitt', 52, false],
         ['Mulch oder Häcksel', 45, true],
         ['Wegevlies', 1.6, false],
+        ['Antrittsplatte', 95, false],
         ['Randband aus Stahl', 14, false],
         ['Randholz Robinie', 9, true],
         ['Pflöcke Robinie', 1.6, true],
         ['Mähen', 0, false],
+        // natur-hirnholz: from one's own trunk (a trunk of furniture quality at the forest road; cut oneself it costs nothing)
+        ['Stammholz', 180, true],
+        ['Holzpflaster', 620, true],
+        ['Fugensand', 45, false],
+        ['Holzbauschrauben', 0.6, false],
+        ['Hartwachsöl', 5, false],
+        ['Leinöl', 8, false],
+        ['Wasserfester Holzleim', 14, false],
+        ['Tau, 22 mm', 4, false],
+        ['Bodenhülsen', 18, false],
+        ['Leuchtband', 16, false],
+        ['Gewindestange', 12, false],
+        ['Baustahl 20 mm', 6, false],
+        ['Pflanzerde', 75, false],
+        ['Kräuter und Stauden', 3.5, false],
+        ['Stehfalzblech für', 38, false],
+        ['Klinker und Schamotte', 260, false],
+        ['Herdplatte aus Guss', 320, false],
+        ['Gaskochfeld', 120, false],
+        ['Spülbecken', 140, false],
+        ['Stirnholzbrett', 90, true],
         ['Hügelerde', 22, false], // natur-flaechen
+        // natur-aussen: strings of lights by the metre, their posts
+        ...Object.values(GBKETTE.ARTEN).map(k => ['Seil und Licht: ' + k.name, k.eur, false]),
+        ['Pfosten für die Lichterkette', 14, true],
       ].find(e => b.startsWith(e[0]));
       return P ? [r.m2 * P[1], P[2]] : [0, false];
     }
@@ -289,9 +349,11 @@ export const GBLISTE = (() => {
       m3 += r.m3;
       holzEur += preis(r, B.o)[0];
     }
-    let bretter = 0;
+    let bretter = 0,
+      fertig = 0; // v25-maschinen: a machine is bought whole, no screws on top
     for (const r of R.fl) {
       const [e, wood] = preis(r, B.o);
+      if (r.kat === 'Werkstatt') fertig += e;
       if (wood) {
         holzEur += e;
         // boards as timber volume too: 20–27 mm thick
@@ -300,14 +362,16 @@ export const GBLISTE = (() => {
             r.m2 *
             (r.bez.startsWith('Lärchenbohlen')
               ? 0.04
-              : r.bez.startsWith('Rindenmulch')
-                ? 0
-                : /^(Terrassend|D)ielen/.test(r.bez) || r.kat === 'Veranda'
-                  ? 0.027
-                  : 0.02);
+              : /^(Dauben|Stirnwände)/.test(r.bez) // natur-haeuser: the barrel's staves and ends
+                ? 0.043
+                : r.bez.startsWith('Rindenmulch')
+                  ? 0
+                  : /^(Terrassend|D)ielen/.test(r.bez) || r.kat === 'Veranda'
+                    ? 0.027
+                    : 0.02);
       } else restEur += e;
     }
-    const klein = (holzEur + restEur) * PREIS.kleinteile,
+    const klein = (holzEur + restEur - fertig) * GBKAUF.anteil(B.typ), // v25-praxis: what the steps really ask for (it was 8 % for everything)
       // feat/einrichtung-draussen: a thing on its own in the garden (gbau/gb_katalog.js 'ding') is bought as it is
       ding = (B.innen && B.innen.preis) || 0;
     return {
@@ -341,7 +405,8 @@ export const GBLISTE = (() => {
                 ? `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, Höhe ${de(f.first, 2)} m`
                 : `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, Wandhöhe ${de(B.o.h, 2)} m, First ${de(f.first, 2)} m, Grundfläche ${de(f.grund)} m²`
       );
-      if (R.holz.length) L.push('  Konstruktionsholz (Querschnitt in cm, Länge in m)');
+      const lae = GBBDAT.balken(B.o) > 1; // natur-budget
+      if (R.holz.length) L.push(`  Konstruktionsholz${lae ? ' aus Lärche' : ''} (Querschnitt in cm, Länge in m)`);
       let kat = '';
       for (const r of R.holz) {
         if (r.kat !== kat) L.push('  ' + (kat = r.kat));

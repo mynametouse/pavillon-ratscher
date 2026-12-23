@@ -1,6 +1,9 @@
 // natur-insekten: who hums when, and how each kind flies (tiere/insekten_rein.js). Pure, no browser.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { GBBAU } from '../../src/gbau/gb_bau.js';
+import { GBSTAUDEBAU } from '../../src/gbau/gb_staude_bau.js';
 import { INSREIN } from '../../src/tiere/insekten_rein.js';
 
 const { ARTEN, aktiv, klima, lockt, neu, schritt, istFalter, laut, doppler, WELLEN, drin, verstellt } = INSREIN;
@@ -45,10 +48,21 @@ function welt(seed, n = 50) {
   };
 }
 
-test('nobody in winter, nobody in the rain, no day insect at night', () => {
-  for (const id of Object.keys(ARTEN))
-    for (const d of [1, 20, 40, 325, 345, 365])
-      for (const el of [50, 0, -20]) assert.equal(aktiv(id, L(d, { T: 12, el })), 0, id + ' day ' + d);
+test('nobody in winter but the winter gnats on a mild, sunny, still day; nobody in the rain, no day insect at night', () => {
+  for (const d of [1, 20, 40, 325, 345, 365]) {
+    for (const id of Object.keys(ARTEN))
+      for (const el of [50, 14, 0, -20])
+        if (id !== 'wintermuecke' || el !== 14)
+          assert.equal(aktiv(id, L(d, { T: 12, el })), 0, id + ' day ' + d + ', sun ' + el);
+    const m = o => aktiv('wintermuecke', L(d, { T: 7, el: 14, wind: 0.5, wolken: 0, ...o }));
+    assert.ok(m() > 0.9, 'day ' + d);
+    assert.ok(m({ T: 4.5 }) > 0.1 && m({ T: 4.5 }) < 0.7);
+    assert.equal(m({ T: 3.4 }), 0, 'a cold day stays a still one');
+    assert.equal(m({ regen: 0.6 }), 0);
+    assert.equal(m({ wind: 4 }), 0);
+    assert.equal(m({ wolken: 1 }), 0, 'they want the sun');
+  }
+  assert.equal(aktiv('wintermuecke', L(170, { T: 6, el: 14 })), 0, 'not in summer');
   for (const id of TAGS) {
     assert.equal(aktiv(id, L(175, { regen: 0.8 })), 0, id + ' in the rain');
     assert.equal(aktiv(id, L(175, { el: -8 })), 0, id + ' at night');
@@ -207,5 +221,239 @@ test('every kind has its page in the book: a name, one plain sentence, where and
     for (const k of ['name', 'latin', 'text', 'wo', 'wann'])
       assert.ok(typeof A[k] === 'string' && A[k].length > 3, id + '.' + k);
     assert.ok(A.text.length < 130 && /[.!]$/.test(A.text), id + ': ' + A.text);
+  }
+});
+
+test('the perennials of the beds: every kind that opens its flowers says where they are, on the plant, and the insects know it by name', () => {
+  // (gbau/gb_staude_bau.js; gb_staude.js hands the flowers of its fine models on as geometry.userData.blueten, under these names)
+  let arten = 0;
+  for (const art of Object.keys(GBSTAUDEBAU.ARTEN)) {
+    let M = null;
+    for (let tag = 105; tag < 270; tag += 15) {
+      const q = GBSTAUDEBAU.modell(art, 0, { tag }, 1);
+      if (q && q.blueten.length > (M ? M.blueten.length : 0)) M = q;
+    }
+    if (!M) continue;
+    arten++;
+    assert.ok(INSREIN.kennt(art), `${art}: no insect knows it (LOCKT in tiere/insekten_rein.js)`);
+    for (const b of M.blueten.slice(0, 24)) {
+      assert.ok(b.r > 0.003 && b.r < 0.08 && Math.abs(Math.hypot(...b.n) - 1) < 1e-6, `${art}: ${JSON.stringify(b)}`);
+      let d = 1e9;
+      for (let i = 0; i < M.n; i++)
+        d = Math.min(d, Math.hypot(M.pos[i * 3] - b.x, M.pos[i * 3 + 1] - b.y, M.pos[i * 3 + 2] - b.z));
+      assert.ok(d < 0.06, `${art}: a flower ${d.toFixed(2)} m off the plant`);
+    }
+  }
+  assert.ok(arten >= 60, `${arten} kinds in flower`);
+  // whoever they come for: bees to lavender and catmint, butterflies to the vervain, the hoverflies to yarrow – the white ones like the others
+  assert.ok(
+    lockt('lavendel', 'biene') > 0.9 &&
+      lockt('eisenkraut', 'pfauenauge') > 0.9 &&
+      lockt('schafgarbe', 'schwebfliege') > 0.9
+  );
+  for (const art of ['salbei', 'aster', 'schafgarbe'])
+    for (const id of ['biene', 'weissling', 'schwebfliege']) assert.equal(lockt(art + '_weiss', id), lockt(art, id));
+  assert.equal(lockt('t_minze', 'biene'), lockt('minze', 'biene'));
+  assert.ok(!INSREIN.kennt('gibt_es_nicht') && lockt('gibt_es_nicht', 'biene') > 0);
+});
+
+test("a plant's picture is looked for where the flowers' own program has it on the sheet, in every layout of it", () => {
+  // (the program's lines themselves, bewuchs/bw_blume.js flBlatt, read as they stand: once the sheet was laid out anew and the insects found no flower)
+  const T = fs.readFileSync(new URL('../../src/bewuchs/bw_blume.js', import.meta.url), 'utf8'),
+    i = T.indexOf('vec2 flBlatt( float cell, vec2 c ) {'),
+    k = T.slice(T.indexOf('{', i) + 1, T.indexOf('\n}', i)).replace(/\bfloat (\w+) =/g, 'const $1 =');
+  assert.ok(i > 0, 'the program says where a cell lies');
+  const flBlatt = new Function('cell', 'c', 'uFlRows', 'vec2', 'step', k),
+    vec2 = (x, y) => ({ x, y }),
+    step = (e, x) => (x < e ? 0 : 1);
+  for (const rows of [0, 16, 24])
+    for (let c = 0; c < (rows === 16 ? 128 : 192); c++) {
+      const [sp, ze, s, z] = INSREIN.zelle(c, rows);
+      for (const [x, y] of [
+        [0.5, 0.5],
+        [0.1, 0.9],
+      ]) {
+        const q = flBlatt(c, vec2((c % 8) + x, (c >> 3) + y), rows, vec2, step);
+        assert.ok(
+          Math.abs(q.x - (s + x) / sp) < 1e-9 && Math.abs(1 - q.y - (z + y) / ze) < 1e-9,
+          `cell ${c}, ${rows} rows: ${q.x} ${1 - q.y}`
+        );
+      }
+    }
+});
+
+test("tall plants right before the eye are not drawn, small ones are: the insects go by the very line of the flowers' own program", () => {
+  // (bewuchs/bw_blume.js flPlant; if the line goes or changes, INSREIN.linse has to follow: bees sat on nothing for who knelt beside them)
+  const T = fs.readFileSync(new URL('../../src/bewuchs/bw_blume.js', import.meta.url), 'utf8'),
+    m =
+      /distance\( cameraPosition, vec3\( q\.x, zr \+ 0\.5 \* hf, - q\.y \) \) < ([\d.]+) \* smoothstep\( ([\d.]+), ([\d.]+), hf \)/.exec(
+        T
+      );
+  assert.ok(m, 'the program leaves out what stands tall right before the lens');
+  const [nah, von, bis] = m.slice(1).map(Number),
+    regel = h => {
+      const k = Math.min(1, Math.max(0, (h - von) / (bis - von)));
+      return nah * k * k * (3 - 2 * k);
+    };
+  for (let h = 0; h < 1.8; h += 0.01) assert.ok(Math.abs(INSREIN.linse(h) - regel(h)) < 1e-9, `at ${h} m`);
+  // who kneels down: a daisy (10 cm), clover (15 cm) and all of a hand's length stay, however near one comes
+  for (const h of [0.05, 0.1, 0.15, 0.2])
+    assert.ok(!INSREIN.vorLinse([3, -7, h], { fx: 3, fy: -7, fz: h / 2, fh: h }), `${h} m tall, right at the eye`);
+  const R = zufall(5);
+  let weg = 0,
+    da = 0;
+  for (let i = 0; i < 20000; i++) {
+    const hf = 0.02 + R() * 1.4,
+      zr = R() * 0.8 - 0.4,
+      o = { fx: 3, fy: -7, fz: zr + 0.5 * hf, fh: hf },
+      b = [3 + (R() - 0.5) * 2, -7 + (R() - 0.5) * 2, zr + R() * 1.6],
+      fehlt = Math.hypot(b[0] - 3, b[1] + 7, b[2] - zr - 0.5 * hf) < regel(hf);
+    assert.equal(INSREIN.vorLinse(b, o, 0), fehlt, JSON.stringify([b, o]));
+    // (and a hand's breadth earlier, so that nobody is seen sitting on nothing)
+    if (fehlt) assert.ok(INSREIN.vorLinse(b, o));
+    if (fehlt) weg++;
+    else da++;
+  }
+  assert.ok(weg > 1000 && da > 1000, `${weg} ${da}`);
+  // beds, shrubs and trees are always drawn
+  assert.ok(!INSREIN.vorLinse([0, 0, 0], { x: 0, y: 0, z: 0 }));
+});
+
+test('who kneels down among the flowers: on clover the bee stays and is seen, from a tall one it flies on, and nobody goes where no flower is drawn', () => {
+  for (const id of [
+    'biene',
+    'hummel',
+    'mauerbiene',
+    'wespe',
+    'schwebfliege',
+    'marienkaefer',
+    'weissling',
+    'blaeuling',
+    'pfauenauge',
+    'pracht',
+  ]) {
+    const R = zufall(11),
+      orte = Array.from({ length: 80 }, (_, i) => {
+        const x = R() * 4 - 2,
+          y = R() * 4 - 2,
+          h = i % 2 ? 0.05 + R() * 0.15 : 0.45 + R() * 0.6;
+        return { x, y, z: h, n: [0, 0, 1], r: 0.004, oben: 1, frei: 0, w: 0, fx: x, fy: y, fz: h / 2, fh: h };
+      }),
+      auge = [9, 9, 1.6],
+      vorn = o => INSREIN.vorLinse(auge, o),
+      wahl = a => {
+        const F = orte.filter(o => !o.frei && o !== a.site && !vorn(o));
+        return F[Math.floor(R() * F.length)] || null;
+      },
+      W = {
+        R,
+        boden: () => 0,
+        beob: auge,
+        blick: [0, 1, 0],
+        v: 0,
+        wind: [0, 0],
+        sonne: [0.3, -0.6, 0.74],
+        weg: [-0.7, 0.7, 0],
+        haus: [],
+        stoert: () => false,
+        paar: () => null,
+        vorn,
+        wahl,
+        halm: wahl,
+      };
+    let hoch = 0,
+      klein = 0;
+    for (let k = 0; k < 40; k++) {
+      const a = neu(id, R() * 4 - 2, R() * 4 - 2, 0.9, R);
+      for (let t = 0; t < 60 && !a.weg && !['sitz', 'steigt'].includes(a.st); t += 0.05) schritt(a, 0.05, W);
+      if (a.weg || !a.site) continue;
+      // down beside it, the eye two hands' breadths off; it would have sat there for a while yet
+      const s = a.site;
+      a.t = 3;
+      auge[0] = s.fx + 0.25;
+      auge[1] = s.fy;
+      auge[2] = s.fz + 0.1;
+      for (let i = 0; i < 16 && !a.weg; i++) schritt(a, 0.05, W);
+      if (s.fh > 0.4) {
+        hoch++;
+        assert.ok(a.site !== s, `${id}: still on a tall one that is not drawn (${a.st})`);
+      } else {
+        klein++;
+        assert.ok(a.site === s, `${id}: chased off a small one (${a.st})`);
+      }
+      for (let i = 0; i < 300 && !a.weg; i++) {
+        schritt(a, 0.05, W);
+        assert.ok(!a.site || !vorn(a.site), `${id}: on its way to a flower that is not drawn (${a.st})`);
+      }
+      INSREIN.frei(a);
+      auge[0] = auge[1] = 9;
+    }
+    assert.ok(hoch >= 6 && klein >= 6, `${id}: ${hoch} times on a tall one, ${klein} times on a small one`);
+  }
+});
+
+test("the two cards of a lawn flower: the picture runs on each of them as the flowers' own program turns it", () => {
+  // bewuchs/bw_blume.js: a = ( aQ.z + th ) · π, dir = ( cos a, sin a ); aQ.z >= 1: dir = ( − dir.y, dir.x ); aQ.z = card (0, 1) + rot / 2
+  const dir = (z, th) => {
+    const a = (z + th) * Math.PI,
+      d = [Math.cos(a), Math.sin(a)];
+    return z >= 1 ? [-d[1], d[0]] : d;
+  };
+  for (const [rot, th] of [
+    [0.1, 0.3],
+    [0.9, 0.77],
+    [0.45, 0.02],
+  ])
+    for (const s of [0, 1]) {
+      const u = dir(rot * 0.5, th),
+        soll = dir(s + rot * 0.5, th),
+        ist = INSREIN.karte(u[0], u[1], s);
+      assert.ok(Math.hypot(soll[0] - ist[0], soll[1] - ist[1]) < 1e-9, 'card ' + s + ': ' + ist + ' for ' + soll);
+    }
+});
+
+test("bees in today's trees: on the outside of the crown, where the blossom is, high enough and not above it", () => {
+  for (const t of [
+    { x: 3, y: -8, h: 5.5, r: 2.4 },
+    { x: -11, y: 2, h: 3.2, r: 1.3 },
+    { x: 7, y: 7, h: 1.6, r: 0.8 },
+  ]) {
+    const richtung = new Set();
+    for (let i = 0; i < 42; i++) {
+      const [x, y, z, n] = INSREIN.krone(t, i),
+        d = Math.hypot(x - t.x, y - t.y);
+      assert.ok(d < t.r && d > t.r * 0.25, 'tree ' + t.h + ' m, ' + d.toFixed(2) + ' of ' + t.r);
+      assert.ok(z < t.h && z > Math.min(1.4, t.h * 0.3), 'at ' + z.toFixed(2) + ' of ' + t.h);
+      assert.ok((x - t.x) * n[0] + (y - t.y) * n[1] > 0 && n[2] > 0, 'it looks outwards');
+      richtung.add(Math.floor(((Math.atan2(y - t.y, x - t.x) + Math.PI) / (2 * Math.PI)) * 4) % 4);
+    }
+    assert.equal(richtung.size, 4, 'all round the crown');
+  }
+  // the garden's list of trees is handed over (garden/trees.js), under the name asked for (tiere/insekten_orte.js)
+  const lies = f => fs.readFileSync(new URL('../../src/' + f, import.meta.url), 'utf8');
+  assert.match(lies('garden/trees.js'), /export const BAUMLISTE = \[\];\s*window\.BAUMLISTE = BAUMLISTE;/);
+  assert.match(lies('tiere/insekten_orte.js'), /window\.BAUMLISTE/);
+});
+
+test('the insect hotel one builds: reeds and holes inside their fields, on its open side, no new material, not too many', () => {
+  for (const w of [0.5, 0.7, 1]) {
+    const B = GBBAU.build('insektenhotel', { w }),
+      L = B.parts.filter(p => p.bt === 'Löcher'),
+      rest = new Set(B.parts.filter(p => p.bt !== 'Löcher').map(p => p.m)),
+      innen = B.foot.hx - 0.06;
+    assert.ok(L.length > 120 && L.length < 520, w + ' m: ' + L.length + ' parts');
+    assert.deepEqual(
+      [...new Set(L.map(p => p.m))].filter(m => !rest.has(m)),
+      [],
+      'materials the hotel has anyway'
+    );
+    const f = B.parts.filter(p => p.bt === 'Füllung').map(p => p.a),
+      z0 = Math.min(...f.map(a => a[4])),
+      z1 = Math.max(...f.map(a => a[5]));
+    for (const p of L) {
+      assert.ok(Math.abs(p.c[0]) + p.r < innen + 1e-6, 'beside the box: ' + p.c + ' at ' + w);
+      assert.ok(p.c[2] - p.r > z0 - 1e-3 && p.c[2] + p.r < z1 + 1e-3, 'above or below its field: ' + p.c);
+      assert.ok(p.c[1] - p.len / 2 >= 0.129 && p.c[1] + p.len / 2 < 0.16, 'on the open side, under the roof: ' + p.c);
+    }
   }
 });

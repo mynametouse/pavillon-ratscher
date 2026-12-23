@@ -768,6 +768,7 @@ window.addEventListener('keydown', e => {
 setTimeout(loadLayout, 2500);
 window.PLANNER = {
   ITEMS,
+  applyItem, // natur-haus2: gbau/gb_bestand.js – the furniture in today's garage goes along when a draft moves it
   spawnItem,
   select,
   setPlan,

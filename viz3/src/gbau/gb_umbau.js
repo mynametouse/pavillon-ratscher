@@ -161,8 +161,9 @@ export const GBUMBAU = (() => {
     B.root.updateMatrixWorld(true);
     const y0 = B.root.getWorldPosition(new THREE.Vector3()).y,
       L = [];
-    // (garten-umbau V21u: in phase 0 the garage of the later phases is not shown yet – its parts are the measure for the old one too)
-    const spaeter = k === 'garage' && ph < PHN.garage && GARAGE.stand !== 'neu';
+    // (garten-umbau V21u: in phase 0 the garage of the later phases is not shown yet – its parts are read all the same: they wear the coat from their
+    // phase on. natur-haus2: today's old one is painted by garden/garage.js, its own walls are the measure – fakten below)
+    const spaeter = k === 'garage' && ph < PHN.garage;
     B.root.traverse(o => {
       if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || !o.castShadow) return;
       if (!o.material || !o.geometry || !o.geometry.attributes.position) return;
@@ -445,9 +446,11 @@ export const GBUMBAU = (() => {
     const T = teile(k);
     if (!T) return null;
     const a = AKT[k] || {},
-      g = grundVon(k) || {};
+      g = grundVon(k) || {},
+      heute = k === 'garage' && T.ph < PHN.garage; // natur-haus2: the old tin garage – 4 × 4 m under a gable roof of sheet, nothing on it
     return {
-      fassade: T.fassade,
+      fassade: heute ? r1(GARAGE.blech) : T.fassade,
+      satteldach: heute,
       dachfl: T.dachfl,
       neig: T.neig,
       kannFarbe: T.fass.length > 0,

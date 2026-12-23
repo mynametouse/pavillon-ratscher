@@ -3,7 +3,7 @@
 // rounded bush of sprigs · strauch: arching canes · gras: a clump of blades · rosette: leaves out of one point · polster: a cushion · teppich: low leaves lying close), kopf: what
 // stands at the end of a stem (korb: a daisy · aehre: a spike · dolde: a flat umbel · kugel · schale: a bowl of petals · stern: five petals · rispe · feder),
 // flach: thin stems as ribbons (meadows), zeit: days of the year for about 450 m in southern Thuringia – auf: first leaves, full height · bl: [from, to, share] in bloom · sa: seed heads · ab: dies
-// back, gone · wi: in winter 'weg' | 'steht' (dry stems) | 'gruen'. Colours as a photo in daylight shows them, not as a paint box does.
+// back, gone · wi: in winter 'weg' | 'steht' (dry stems) | 'gruen' | 'holz' (bare canes). Colours as a photo in daylight shows them, not as a paint box does.
 /* prettier-ignore */
 export const GBARTEN = {
   // ---- tall, behind or in the middle ----
@@ -11,11 +11,11 @@ export const GBARTEN = {
   eisenkraut: { h: 1.25, b: 0.45, bau: 'staude', n: 7, fuss: 0.06, neig: 0.3, glieder: 3, gruen: '#4f6a36', kopf: 'dolde', kr: 0.034, neben: 2, fb: '#7a52a8', kc: '#5b4a68', sc: '#5e4a3c', blatt: { z: 'blatt', n: 4, l: 0.11, b: 0.02, bis: 0.6, paar: true }, zeit: { auf: [115, 190], bl: [[185, 290]], sa: [292, 366], ab: [300, 325], wi: 'steht' }, weich: 1.5 },
   chinaschilf: { h: 1.7, b: 0.95, bau: 'gras', halme: 120, fuss: 0.13, breit: 0.016, steil: 0.98, bogen: 1.45, gruen: '#4a6a2c', spitzen: '#7d9a4a', kopf: 'feder', n: 11, kl: 0.3, kr: 0.05, ueber: 1.12, fb: '#a8685a', sc: '#d8c7a4', karten: 3, dick: 0.0035, zeit: { auf: [110, 200], bl: [[242, 280]], sa: [278, 366], ab: [285, 325], wi: 'steht' }, weich: 1.2, dicht: 0.55 },
   reitgras: { h: 1.45, b: 0.6, bau: 'gras', halme: 95, fuss: 0.11, breit: 0.008, lang: 0.62, steil: 1.25, bogen: 0.75, gruen: '#53742f', spitzen: '#88a04f', kopf: 'feder', n: 26, kl: 0.26, kr: 0.02, ueber: 1, neig: 0.1, fb: '#a98b6a', sc: '#c9a968', zeit: { auf: [75, 140], bl: [[165, 195]], sa: [192, 366], ab: [290, 330], wi: 'steht' }, dicht: 0.5 },
-  phlox: { h: 0.95, b: 0.45, bau: 'staude', n: 11, fuss: 0.1, neig: 0.14, dick: 0.0045, gruen: '#456a31', spitzen: '#5f8a42', kopf: 'rispe', kl: 0.14, kr: 0.07, farben: ['#d977a8', '#f1ecec', '#c9528c', '#d977a8'], sc: '#7d6248', blatt: { z: 'blatt', n: 7, l: 0.12, b: 0.03, paar: true, bis: 0.84 }, zeit: { auf: [92, 175], bl: [[188, 250]], sa: [255, 285], ab: [285, 315], wi: 'weg' } },
+  phlox: { h: 0.95, b: 0.45, bau: 'staude', n: 11, fuss: 0.1, neig: 0.14, dick: 0.0045, gruen: '#456a31', spitzen: '#5f8a42', kopf: 'rispe', kl: 0.14, kr: 0.07, farben: ['#d977a8', '#f1ecec', '#c9528c', '#d977a8'], sc: '#7d6248', blatt: { z: 'blatt', n: 7, l: 0.12, b: 0.03, paar: true, bis: 0.84 }, zeit: { auf: [92, 175], bl: [[188, 250]], sa: [255, 285], ab: [285, 315], wi: 'steht' } },
   sonnenhut_rot: { h: 0.9, b: 0.45, bau: 'staude', n: 9, fuss: 0.08, neig: 0.22, dick: 0.0045, gruen: '#45602e', spitzen: '#5c7a3c', kopf: 'korb', breit: true, kr: 0.055, hang: 0.03, fb: '#c25f92', kc: '#a5532a', km: 0.36, kh: 0.42, sc: '#2f221a', schau: 0.3, knospen: true, blatt: { z: 'blatt', n: 3, l: 0.15, b: 0.045, bis: 0.6, el: 0.4 }, grund: { z: 'blatt', n: 12, l: 0.26, b: 0.24, el: 0.95, bogen: 1 }, zeit: { auf: [100, 175], bl: [[190, 255]], sa: [250, 366], ab: [285, 320], wi: 'steht' } },
-  rose: { h: 0.85, b: 0.9, bau: 'strauch', triebe: 10, fuss: 0.09, neig: 0.62, dick: 0.005, stielc: '#5f6a38', gruen: '#3a5a2a', spitzen: '#66853f', zweige: { z: 'zweig', n: 130, l: 0.15, b: 0.78, von: 0.16, bogen: 0.7 }, kopf: 'schale', n: 30, stl: 0.1, kr: 0.04, farben: ['#e2a0b2', '#d98299', '#ecc0c8'], ringe: [[5, 1, 0.4], [5, 0.72, 0.95]], pb: 0.98, pbogen: 0.2, kc: '#d8b24a', km: 0.14, kh: 0.12, sc: '#a5432a', schau: 0.7, zeit: { auf: [92, 145], bl: [[156, 200], [215, 290, 0.55]], sa: [270, 366], ab: [300, 330], wi: 'weg' }, weich: 0.5 },
+  rose: { h: 0.85, b: 0.9, bau: 'strauch', triebe: 10, fuss: 0.09, neig: 0.62, dick: 0.005, stielc: '#5f6a38', gruen: '#3a5a2a', spitzen: '#66853f', zweige: { z: 'zweig', n: 130, l: 0.15, b: 0.78, von: 0.16, bogen: 0.7 }, kopf: 'schale', n: 30, stl: 0.1, kr: 0.04, farben: ['#e2a0b2', '#d98299', '#ecc0c8'], ringe: [[5, 1, 0.4], [5, 0.72, 0.95]], pb: 0.98, pbogen: 0.2, kc: '#d8b24a', km: 0.14, kh: 0.12, sc: '#a5432a', schau: 0.7, zeit: { auf: [92, 145], bl: [[156, 200], [215, 290, 0.55]], sa: [270, 366], ab: [300, 330], wi: 'holz' }, weich: 0.5 },
   // ---- the middle ----
-  salbei: { h: 0.5, b: 0.45, bau: 'staude', n: 26, fuss: 0.12, neig: 0.42, dick: 0.0026, gruen: '#566f40', spitzen: '#6f8a52', kopf: 'aehre', kr: 0.013, kl: 0.17, fb: '#5a3f9e', spitze: '#7a56b8', sc: '#6b5148', stielc: '#5a4668', blatt: { z: 'oval', n: 4, l: 0.075, b: 0.026, bis: 0.5, paar: true }, grund: { z: 'oval', n: 12, l: 0.13, b: 0.36, el: 0.6, bogen: 0.8 }, zeit: { auf: [88, 145], bl: [[143, 188], [238, 268, 0.6]], sa: [190, 230], ab: [290, 320], wi: 'weg' } },
+  salbei: { h: 0.5, b: 0.45, bau: 'staude', n: 26, fuss: 0.12, neig: 0.42, dick: 0.0026, gruen: '#566f40', spitzen: '#6f8a52', kopf: 'aehre', kr: 0.013, kl: 0.17, fb: '#5a3f9e', spitze: '#7a56b8', sc: '#6b5148', stielc: '#5a4668', blatt: { z: 'oval', n: 4, l: 0.075, b: 0.026, bis: 0.5, paar: true }, grund: { z: 'oval', n: 12, l: 0.13, b: 0.36, el: 0.6, bogen: 0.8 }, zeit: { auf: [88, 145], bl: [[143, 188], [238, 268, 0.6]], sa: [190, 230], ab: [290, 320], wi: 'steht' } },
   katzenminze: { h: 0.42, b: 0.6, bau: 'busch', gruen: '#7d8f70', spitzen: '#94a583', zweige: { z: 'zweig', n: 84, l: 0.19, b: 0.42, tief: 0.12, bogen: 0.5, hoch: 0.72 }, kopf: 'aehre', n: 46, stl: 0.1, tief: 0.15, kr: 0.015, kl: 0.13, fb: '#7f82c6', spitze: '#9b98d8', sc: '#8d8570', zeit: { auf: [85, 140], bl: [[140, 192], [232, 262, 0.55]], sa: [194, 228], ab: [295, 325], wi: 'weg' } },
   margerite: { h: 0.7, b: 0.42, bau: 'staude', n: 17, fuss: 0.1, neig: 0.3, dick: 0.0028, gruen: '#456531', spitzen: '#5c7d40', kopf: 'korb', kr: 0.036, fb: '#f3f1e8', kc: '#e0ac22', km: 0.32, kh: 0.14, sc: '#6b5637', schau: 0.55, knospen: true, blatt: { z: 'blatt', n: 5, l: 0.075, b: 0.016, bis: 0.75 }, grund: { z: 'oval', n: 12, l: 0.12, b: 0.3, el: 0.7 }, zeit: { auf: [80, 150], bl: [[149, 196], [235, 255, 0.3]], sa: [198, 225], ab: [295, 325], wi: 'weg' }, weich: 1.3 },
   schafgarbe: { h: 0.65, b: 0.45, bau: 'staude', n: 13, fuss: 0.11, neig: 0.24, dick: 0.0032, gruen: '#6d8253', spitzen: '#8a9c69', kopf: 'dolde', kr: 0.05, farben: ['#dcb93a', '#e2c65a', '#dcb93a'], kc: '#a9ad72', sc: '#6e4f33', blatt: { z: 'fieder', n: 4, l: 0.13, b: 0.05, bis: 0.75 }, grund: { z: 'fieder', n: 14, l: 0.19, b: 0.3, el: 0.85 }, zeit: { auf: [85, 155], bl: [[165, 232]], sa: [234, 366], ab: [290, 320], wi: 'steht' } },
@@ -49,4 +49,71 @@ export const GBARTEN = {
   w_boden: { h: 0.14, b: 0.6, bau: 'teppich', gruen: '#7b9148', spitzen: '#97ad57', zeit: { auf: [60, 110], bl: [], ab: [400, 401], wi: 'gruen' }, weich: 0.3 },
   w_rispe: { flach: true, h: 0.72, b: 0.26, bau: 'gras', halme: 16, fuss: 0.03, breit: 0.0042, lang: 0.55, steil: 1.2, bogen: 0.9, gruen: '#5b7d38', spitzen: '#86a052', kopf: 'feder', rispig: true, n: 5, kl: 0.13, kr: 0.026, ueber: 1, neig: 0.34, fb: '#97996a', sc: '#c4ae7c', zeit: { auf: [80, 140], bl: [[140, 185]], sa: [176, 366], ab: [205, 300], wi: 'steht' }, weich: 1.9, dicht: 0.35 },
   w_knaul: { flach: true, h: 0.85, b: 0.3, bau: 'gras', halme: 18, fuss: 0.035, breit: 0.0065, lang: 0.6, steil: 1.12, bogen: 1.1, gruen: '#56783a', spitzen: '#7d9850', kopf: 'feder', aehrig: true, n: 4, kl: 0.07, kr: 0.012, ueber: 1, neig: 0.25, fb: '#8f9a62', sc: '#bfa777', zeit: { auf: [78, 138], bl: [[142, 185]], sa: [176, 366], ab: [205, 300], wi: 'steht' }, weich: 1.7, dicht: 0.35 },
+  // (b is how much room a kind gets in a bed – gb_pflanzung.js plants by it; how wide its model grows stands in the kit)
+  // ---- natur-stauden: kinds that are built only by their own kit (gb_staude_d.js, gb_staude_e.js, gb_staude_f.js; bau 'eigen'): size and year stand here for the planting ----
+  // at the pond
+  t_iris: { h: 0.95, b: 0.45, bau: 'eigen', zeit: { auf: [85, 140], bl: [[146, 172]], sa: [176, 245], ab: [285, 315], wi: 'weg' } },
+  t_sumpfdotter: { h: 0.3, b: 0.4, bau: 'eigen', zeit: { auf: [66, 104], bl: [[96, 138]], ab: [250, 295], wi: 'weg' } },
+  t_segge: { h: 0.55, b: 0.6, bau: 'eigen', zeit: { auf: [75, 130], bl: [[125, 165]], sa: [165, 230], ab: [400, 401], wi: 'gruen' } },
+  t_kolben: { h: 1.7, b: 0.45, bau: 'eigen', zeit: { auf: [105, 180], bl: [[178, 212]], sa: [206, 366], ab: [285, 325], wi: 'steht' } },
+  t_schilf: { h: 1.9, b: 0.5, bau: 'eigen', zeit: { auf: [108, 192], bl: [[212, 255]], sa: [250, 366], ab: [288, 325], wi: 'steht' } },
+  t_weiderich: { h: 1.1, b: 0.45, bau: 'eigen', zeit: { auf: [105, 170], bl: [[178, 245]], sa: [246, 290], ab: [285, 315], wi: 'weg' } },
+  t_vergiss: { h: 0.25, b: 0.35, bau: 'eigen', zeit: { auf: [88, 125], bl: [[128, 238]], ab: [285, 312], wi: 'weg' } },
+  t_minze: { h: 0.35, b: 0.45, bau: 'eigen', zeit: { auf: [98, 150], bl: [[188, 264]], sa: [264, 290], ab: [285, 312], wi: 'weg' } },
+  t_hechtkraut: { h: 0.6, b: 0.4, bau: 'eigen', zeit: { auf: [118, 162], bl: [[158, 242]], ab: [272, 300], wi: 'weg' } },
+  t_tannenwedel: { h: 0.3, b: 0.3, bau: 'eigen', zeit: { auf: [108, 150], bl: [], ab: [282, 310], wi: 'weg' } },
+  t_pfennig: { h: 0.05, b: 0.45, bau: 'polster', karten: 16, n: 40, gruen: '#7f9a34', spitzen: '#a5b648', zweig: 'zweig', kr: 0.02, stl: 0.02, fb: '#e8c92a', weich: 0.1, zeit: { auf: [72, 112], bl: [[152, 208]], ab: [400, 401], wi: 'gruen' } },
+  // in the shade
+  farn: { h: 0.7, b: 0.9, bau: 'eigen', zeit: { auf: [108, 158], bl: [], ab: [292, 322], wi: 'weg' } },
+  funkie: { h: 0.5, b: 0.72, bau: 'eigen', zeit: { auf: [115, 158], bl: [[188, 230]], sa: [230, 262], ab: [282, 308], wi: 'weg' } },
+  elfenblume: { h: 0.3, b: 0.5, bau: 'eigen', zeit: { auf: [88, 122], bl: [[106, 138]], ab: [400, 401], wi: 'gruen' } },
+  astilbe: { h: 0.75, b: 0.5, bau: 'eigen', zeit: { auf: [104, 158], bl: [[176, 222]], sa: [222, 366], ab: [285, 315], wi: 'steht' } },
+  salomonssiegel: { h: 0.55, b: 0.5, bau: 'eigen', zeit: { auf: [100, 134], bl: [[130, 160]], ab: [262, 295], wi: 'weg' } },
+  // of the field's edge and the meadow, as single plants (in a meadow the w_… stand)
+  klatschmohn: { h: 0.58, b: 0.25, bau: 'eigen', zeit: { auf: [88, 140], bl: [[142, 206, 0.9]], sa: [186, 236], ab: [222, 252], wi: 'weg' } },
+  kornblume: { h: 0.6, b: 0.25, bau: 'eigen', zeit: { auf: [88, 146], bl: [[146, 226, 0.9]], sa: [212, 252], ab: [236, 264], wi: 'weg' } },
+  rotklee: { h: 0.3, b: 0.3, bau: 'eigen', zeit: { auf: [80, 128], bl: [[136, 264, 0.85]], sa: [240, 285], ab: [286, 314], wi: 'weg' } },
+  // in spring
+  tulpe: { h: 0.4, b: 0.2, bau: 'eigen', zeit: { auf: [74, 106], bl: [[108, 136]], sa: [138, 158], ab: [142, 166], wi: 'weg' } },
+  narzisse: { h: 0.38, b: 0.2, bau: 'eigen', zeit: { auf: [62, 92], bl: [[90, 118]], ab: [138, 166], wi: 'weg' } },
+  // ---- the kitchen garden (gb_staude_f.js): the year as in BWARTEN.beet; sa: what ripens ----
+  salat: { h: 0.2, b: 0.3, bau: 'eigen', zeit: { auf: [98, 138], bl: [], ab: [292, 304], wi: 'weg' } },
+  kohl: { h: 0.32, b: 0.55, bau: 'eigen', zeit: { auf: [126, 186], bl: [], ab: [326, 340], wi: 'weg' } },
+  gruenkohl: { h: 0.75, b: 0.6, bau: 'eigen', zeit: { auf: [142, 212], bl: [], ab: [400, 401], wi: 'gruen' } },
+  mangold: { h: 0.48, b: 0.5, bau: 'eigen', zeit: { auf: [112, 172], bl: [], ab: [316, 332], wi: 'weg' } },
+  moehre: { h: 0.33, b: 0.35, bau: 'eigen', zeit: { auf: [112, 188], bl: [], ab: [288, 304], wi: 'weg' } },
+  zwiebel: { h: 0.42, b: 0.25, bau: 'eigen', zeit: { auf: [92, 152], bl: [], ab: [196, 228], wi: 'weg' } },
+  lauch: { h: 0.55, b: 0.5, bau: 'eigen', zeit: { auf: [150, 248], bl: [], ab: [400, 401], wi: 'gruen' } },
+  kartoffel: { h: 0.55, b: 0.65, bau: 'eigen', zeit: { auf: [122, 170], bl: [[174, 202]], ab: [206, 244], wi: 'weg' } },
+  bohne: { h: 2.1, b: 0.45, bau: 'eigen', zeit: { auf: [134, 196], bl: [[184, 244, 0.8]], sa: [198, 290], ab: [276, 300], wi: 'weg' } },
+  tomate: { h: 1.5, b: 0.6, bau: 'eigen', zeit: { auf: [134, 206], bl: [[172, 210]], sa: [200, 296], ab: [284, 298], wi: 'weg' } },
+  // (kinds of the garden planner – natur-stauden, 23.12.2026: they stood there as another plant)
+  erbse: { h: 1.25, b: 0.35, bau: 'eigen', zeit: { auf: [96, 148], bl: [[140, 176, 0.8]], sa: [160, 206], ab: [198, 222], wi: 'weg' } },
+  buschbohne: { h: 0.42, b: 0.42, bau: 'eigen', zeit: { auf: [136, 178], bl: [[174, 212, 0.8]], sa: [190, 256], ab: [250, 282], wi: 'weg' } },
+  zucchini: { h: 0.55, b: 0.95, bau: 'eigen', zeit: { auf: [138, 190], bl: [[176, 262, 0.8]], sa: [186, 280], ab: [274, 292], wi: 'weg' } },
+  baerlauch: { h: 0.27, b: 0.3, bau: 'eigen', zeit: { auf: [54, 96], bl: [[108, 146]], sa: [142, 164], ab: [156, 182], wi: 'weg' } },
+  beinwell: { h: 0.85, b: 0.75, bau: 'eigen', zeit: { auf: [84, 140], bl: [[136, 212]], sa: [206, 246], ab: [282, 308], wi: 'weg' } },
+  kapuzinerkresse: { h: 0.28, b: 0.55, bau: 'eigen', zeit: { auf: [132, 186], bl: [[176, 284, 0.9]], sa: [262, 292], ab: [284, 296], wi: 'weg' } },
+  waldmeister: { h: 0.2, b: 0.36, bau: 'eigen', zeit: { auf: [84, 118], bl: [[114, 150]], sa: [150, 182], ab: [282, 310], wi: 'weg' } },
+  weissklee: { h: 0.17, b: 0.32, bau: 'eigen', zeit: { auf: [76, 118], bl: [[138, 270, 0.85]], sa: [246, 288], ab: [294, 320], wi: 'weg' } },
+  kuerbis: { h: 0.55, b: 1.05, bau: 'eigen', zeit: { auf: [138, 196], bl: [[182, 246, 0.8]], sa: [206, 292], ab: [274, 292], wi: 'weg' } },
+  rhabarber: { h: 0.65, b: 1.1, bau: 'eigen', zeit: { auf: [78, 124], bl: [], ab: [276, 292], wi: 'weg' } },
+  erdbeere: { h: 0.2, b: 0.36, bau: 'eigen', zeit: { auf: [76, 116], bl: [[124, 154]], sa: [156, 188], ab: [400, 401], wi: 'gruen' } },
+  // the herbs
+  schnittlauch: { h: 0.3, b: 0.26, bau: 'eigen', zeit: { auf: [72, 108], bl: [[136, 166], [212, 232, 0.3]], sa: [166, 184], ab: [298, 322], wi: 'weg' } },
+  rosmarin: { h: 0.7, b: 0.62, bau: 'eigen', zeit: { auf: [90, 160], bl: [[92, 136]], ab: [400, 401], wi: 'gruen' } },
+  kuechensalbei: { h: 0.5, b: 0.55, bau: 'eigen', zeit: { auf: [86, 142], bl: [[152, 190]], sa: [190, 212], ab: [400, 401], wi: 'gruen' } },
+  minze: { h: 0.45, b: 0.42, bau: 'eigen', zeit: { auf: [94, 150], bl: [[186, 246]], sa: [246, 276], ab: [286, 312], wi: 'weg' } },
+  petersilie: { h: 0.26, b: 0.32, bau: 'eigen', zeit: { auf: [96, 158], bl: [], ab: [318, 340], wi: 'weg' } },
+  dill: { h: 0.8, b: 0.35, bau: 'eigen', zeit: { auf: [116, 176], bl: [[178, 216]], sa: [214, 248], ab: [236, 262], wi: 'weg' } },
+  liebstoeckel: { h: 1.15, b: 0.7, bau: 'eigen', zeit: { auf: [82, 146], bl: [], ab: [292, 312], wi: 'weg' } },
+  oregano: { h: 0.4, b: 0.45, bau: 'eigen', zeit: { auf: [85, 145], bl: [[184, 246]], sa: [246, 290], ab: [290, 316], wi: 'steht' } },
+  kamille: { h: 0.42, b: 0.32, bau: 'eigen', zeit: { auf: [92, 140], bl: [[142, 218]], sa: [214, 240], ab: [236, 268], wi: 'weg' } },
+  ringelblume: { h: 0.42, b: 0.36, bau: 'eigen', zeit: { auf: [108, 158], bl: [[156, 292]], sa: [240, 296], ab: [292, 310], wi: 'weg' } },
+  // summer flowers of the older beds
+  dahlie: { h: 1.1, b: 0.8, bau: 'eigen', zeit: { auf: [136, 214], bl: [[204, 292]], ab: [290, 302], wi: 'weg' } },
+  sonnenblume: { h: 2, b: 0.55, bau: 'eigen', zeit: { auf: [128, 204], bl: [[198, 240]], sa: [242, 292], ab: [276, 296], wi: 'weg' } },
+  stockrose: { h: 1.9, b: 0.6, bau: 'eigen', zeit: { auf: [92, 186], bl: [[186, 252]], sa: [252, 296], ab: [280, 304], wi: 'weg' } },
+  tagetes: { h: 0.3, b: 0.3, bau: 'eigen', zeit: { auf: [128, 162], bl: [[146, 290]], ab: [288, 300], wi: 'weg' } },
+  geranie: { h: 0.35, b: 0.4, bau: 'eigen', zeit: { auf: [100, 136], bl: [[138, 290]], ab: [288, 300], wi: 'weg' } },
 };

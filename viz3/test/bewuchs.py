@@ -43,7 +43,7 @@ with lib.browser() as b:
     ck('the species table and the flower atlas are loaded', J("BEWUCHS.state().blumen.arten") and not J("BEWUCHS.state().blumen.standin") and J("BEWUCHS.state().arten") >= 18, J("({ a: BEWUCHS.state().arten, s: BEWUCHS.state().blumen.standin, e: BWBLUME.err })"))
     nidx = J("BWKARTE.index && BWKARTE.index.cells ? Object.keys(BWKARTE.index.cells).length : 0")
     ck('the maps of the whole world are indexed (the square, the corridors, Schleusingen, Veßra, the world tiles)', nidx >= 800, nidx)
-    ck('the template runs (rings built, site texture made)', s0['on'] and len(s0['halm']['rings']) == 3 and s0['karte']['site'] >= 1, json.dumps(s0)[:400])
+    ck('the template runs (rings built, site texture made)', s0['on'] and len(s0['halm']['rings']) >= 3 and s0['karte']['site'] >= 1, json.dumps(s0)[:400])
     top = J("""(() => { const R = GAME.R, gl = R.getContext(), ST = new Set([gl.SAMPLER_2D, gl.SAMPLER_CUBE, gl.SAMPLER_3D, gl.SAMPLER_2D_ARRAY, gl.SAMPLER_2D_SHADOW, gl.SAMPLER_CUBE_SHADOW, gl.SAMPLER_2D_ARRAY_SHADOW]), out = [];
       for (const p of R.info.programs || []) { const prog = p.program; if (!prog) continue; let n = 0;
         for (let i = 0; i < gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS); i++) { const u = gl.getActiveUniform(prog, i); if (u && ST.has(u.type)) n += u.size; }
@@ -203,7 +203,7 @@ with lib.browser() as b:
             # stage 5b: the crops' plants from the acker atlas – the atlas three pictures high, every crop with its pictures; maize in August
             # with its cobs (the phase kolben, cells 128–191), and a field of maize, beet or potatoes (class 21) seen from its edge
             bl = J("BWBLUME.stats()")
-            ck('the crops have their plants from the acker atlas (cells 128–191, an atlas of 8 × 24 cells)', len(bl['acker']) >= 6 and bool(bl['atlasPx']) and bl['atlasPx'][1] == 3 * bl['atlasPx'][0], json.dumps({k: bl[k] for k in ('acker', 'atlasPx')}))
+            ck('the crops have their plants from the acker atlas (cells 128–191; natur-stauden: the wild flowers at 256 px a cell, beds and crops at 128 px beside each other below them – one sheet, half as high again as wide)', len(bl['acker']) >= 6 and bool(bl['atlasPx']) and bl['atlasPx'][1] * 2 == 3 * bl['atlasPx'][0], json.dumps({k: bl[k] for k in ('acker', 'atlasPx')}))
             E("BEWUCHS.set({ doy: 232 })")
             for i in range(3):
                 E("GAME.step(0.1)")

@@ -8,11 +8,32 @@ import { LATE } from '../core/late.js';
 import { rnd, rr, scene, V } from '../core/head.js';
 import { ANISO, grime, markDirty, patchSV, pbrMat, plain } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
-import { B, beam, bldBegin, bldEnd, bldSet, BUILD, COL, cyl, DOORS, phase, RB, tagPh, WALK } from '../core/geo.js';
+import {
+  B,
+  beam,
+  bldBegin,
+  bldEnd,
+  bldRects,
+  bldSet,
+  BUILD,
+  COL,
+  cyl,
+  DOORS,
+  phase,
+  RB,
+  tagPh,
+  WALK,
+} from '../core/geo.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { SITELAGE } from './site_lage.js';
 import { placeGLB } from '../pavilion/interior.js';
 import { boardMat, hauswaende } from './site_base.js'; // hauswaende: echt-bauen passung
+import { abdeckung, fertig, werkstattDinge } from './details_haus2.js'; // natur-haus2
+import { satz } from './details_haus2_netz.js'; // natur-haus2
+import { haube } from './details_haus2_dinge.js'; // natur-haus2
+import { biber } from './details_haus2_werkzeug.js'; // natur-haus2
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'; // v25-werkstatt
+import { WPREIN } from '../werk/platz_rein.js'; // v25-werkstatt
 phase(null);
 export const WORKS = {
   machines: [],
@@ -34,6 +55,107 @@ bldBegin('werkstatt', 'Werkstatt Klingenholz', [-1.5, -38.725], {
 // workbench (photos of 26.10.2026); this hall with the band sawmill, the machines and the log yard comes with phase 1 (SAW_PH)
 export const SAW_PH = 1;
 phase(SAW_PH);
+// ---- v25-werkstatt (23.12.2026): the machines and the furniture of today as pieces a draft can move, turn, change and take away (werk/platz_stueck.js) ----
+// A piece: P its middle in the workshop as built (today's layout), az the compass heading there of its own x (its front looks to az − 90°), typ its kind
+// (werk/platz_rein.js TYP), F the frame of its colliders – registered with the building, so it follows when the building moves. ch: the draft's change of it
+// { dx, dy, da } in that frame (metres, degrees counter-clockwise about P) or null. Only today's layout changes (phase 0), the plan's hall stays.
+//   WORKS.stk          key → piece          piece.tf(x, y)   a point of today's layout → where the piece has it now (as built)
+//   WORKS.ort(x, y, k?) the same for any point: through piece k, or the one whose footprint of today holds the point → { x, y, a: turned by (radians), key }
+//   WORKS.mit(o, k)    lays an object of the workshop's frame so that what it holds in today's coordinates goes along with piece k
+//   WORKS.legen()      groups and collider frames where the draft has them now (quick: every step of a drag)
+//   WORKS.umgestellt() a piece was changed: places, colliders and sounds follow, the game's stations too (onLayout with 'platz')
+//   WORKS.fehlt(m)     the machine m ('saw', 'gen', 'tablesaw', 'sander') is taken away in the draft
+const STK = (WORKS.stk = new Map());
+function stueck(key, q) {
+  const S = Object.assign({ key, ch: null, weg: false, o: {}, F: { cx: q.P[0], cy: q.P[1], c: 1, s: 0 } }, q);
+  // (ers: put away, and another machine of its kind stands in the draft – the game works there)
+  const lage = () => (S.weg && S.ers ? S.ers : S.ch);
+  S.a = () => ((lage()?.da || 0) * Math.PI) / 180;
+  S.tf = (x, y) => {
+    const ch = lage();
+    if (!ch) return [x, y];
+    const a = S.a(),
+      c = Math.cos(a),
+      n = Math.sin(a),
+      dx = x - S.P[0],
+      dy = y - S.P[1];
+    return [S.P[0] + ch.dx + dx * c - dy * n, S.P[1] + ch.dy + dx * n + dy * c];
+  };
+  STK.set(key, S);
+  return S;
+}
+WORKS.ort = (x, y, key) => {
+  let S = null;
+  if ((window.PHASE | 0) < SAW_PH) {
+    if (key) S = STK.get(key) || null;
+    else for (const q of STK.values()) if (q.hat && q.hat(x, y) && (!S || q.gross < S.gross)) S = q;
+  }
+  if (!S) return { x, y, a: 0, key: null, dz: 0 };
+  const p = S.tf(x, y);
+  return { x: p[0], y: p[1], a: S.a(), key: S.key, dz: S.dz || 0 };
+};
+WORKS.mit = (o, key) => {
+  const S = (window.PHASE | 0) < SAW_PH ? STK.get(key) : null,
+    p = S ? S.tf(0, 0) : [0, 0];
+  o.position.copy(V(p[0], p[1], 0));
+  o.rotation.y = S ? S.a() : 0;
+  if (S) o.visible = !S.weg;
+};
+// its frame laid at m (as built), turned by a – in the world now, and noted for every later move of the building (core/geo.js bldSet)
+function rahmenLegen(S, m, a) {
+  const Bw = BUILD.werkstatt,
+    F = S.F,
+    r = Bw && Bw.rots.find(q => q.o === F);
+  if (!r) return;
+  r.cx0 = m[0];
+  r.cy0 = m[1];
+  r.a0 = a;
+  [F.cx, F.cy] = Bw.tf(m[0], m[1]);
+  const t = a + (Bw.da * Math.PI) / 180;
+  F.c = Math.cos(t);
+  F.s = Math.sin(t);
+}
+// a collider written down in the drawing goes into the piece's own frame (off: from there to today's layout)
+function kastenVon(i, S, off = [0, 0]) {
+  const e = COL[i];
+  e[0] += off[0] - S.P[0];
+  e[1] += off[0] - S.P[0];
+  e[2] += off[1] - S.P[1];
+  e[3] += off[1] - S.P[1];
+  e[9] = S.F;
+  return i;
+}
+// what is built after the page has loaded: one mesh per material (render/zmerge.js has been there already)
+function netzeJeStoff(g) {
+  g.updateMatrixWorld(true);
+  const inv = g.matrixWorld.clone().invert(),
+    by = new Map();
+  for (const o of g.children.slice()) {
+    if (!o.isMesh || Array.isArray(o.material)) {
+      if (!o.isMesh || new Set(o.material).size > 1) continue;
+      o.material = o.material[0];
+    }
+    const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(
+        inv.clone().multiply(o.matrixWorld)
+      ),
+      k = o.material.uuid + (o.castShadow ? 'c' : '') + (o.renderOrder || 0);
+    for (const n of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(n)) geo.deleteAttribute(n);
+    if (!by.has(k)) by.set(k, { m: o.material, cast: o.castShadow, ro: o.renderOrder || 0, L: [] });
+    by.get(k).L.push(geo);
+    g.remove(o);
+    o.geometry.dispose();
+  }
+  for (const q of by.values()) {
+    const me = new THREE.Mesh(mergeGeometries(q.L, false), q.m);
+    me.castShadow = q.cast;
+    me.receiveShadow = true;
+    me.renderOrder = q.ro;
+    me.userData.noMerge = true;
+    g.add(me);
+    q.L.forEach(x => x.dispose());
+  }
+  return g;
+}
 const C0 = COL.length,
   W0 = WALK.length,
   N0 = scene.children.length;
@@ -110,39 +232,6 @@ const C0 = COL.length,
     tarp: plain({ color: 0x3d5786, roughness: 0.9 }), // the faded blue tarpaulins of today (photos of 26.10.2026)
   };
   const DUST = {}; // sawdust patches (material and a maker, set below)
-  // a tarpaulin thrown over a machine: a box of cloth that sags a little on top, hangs out further down, with folds and an uneven hem
-  const drape = (x0, x1, y0, y1, z0, z1, parent, o = {}) => {
-    const w = x1 - x0,
-      d = y1 - y0,
-      h = z1 - z0,
-      g = new THREE.BoxGeometry(w, h, d, 12, 6, 6),
-      p = g.attributes.position,
-      sd = (o.seed || 1) * 7.3,
-      fl = o.flare ?? 0.08,
-      A = o.folds ?? 0.035;
-    for (let i = 0; i < p.count; i++) {
-      let x = p.getX(i),
-        y = p.getY(i),
-        z = p.getZ(i); // three.js frame: x across, y up, z = −site y
-      const t = (y + h / 2) / h,
-        ex = Math.abs(x) > w / 2 - 1e-4,
-        ez = Math.abs(z) > d / 2 - 1e-4;
-      if (t > 0.999) y -= (o.sag ?? 0.03) * (1 - ((2 * x) / w) ** 2) * (1 - ((2 * z) / d) ** 2);
-      else {
-        const k = 1 - t;
-        if (ex) x += Math.sign(x) * k * (fl + A * Math.sin(z * 9 + sd + x));
-        if (ez) z += Math.sign(z) * k * (fl + A * Math.sin(x * 8 + sd * 1.7));
-        if (t < 1e-3) y += (0.5 + 0.5 * Math.sin(x * 5.3 + z * 4.1 + sd)) * (o.hem ?? 0.12);
-      }
-      p.setXYZ(i, x, y, z);
-    }
-    g.computeVertexNormals();
-    const me = new THREE.Mesh(g, M.tarp);
-    me.position.copy(V((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2));
-    me.castShadow = me.receiveShadow = true;
-    (parent || scene).add(tagPh(me));
-    return me;
-  };
   grime(M.boards, 0.45, 0.5, 0.08);
   grime(M.gable, 0.3, 0.4, 0.08);
   grime(M.foot, 0.3, 0.3, 0.1);
@@ -357,12 +446,150 @@ const C0 = COL.length,
     ], // phase 0: the head between the lean-to's front posts at x −3.1 and −0.66; from SAW_PH: the plan
     cols: [],
   };
-  SAW.at = (x, y) => [x + SAW.off[0], y + SAW.off[1]]; // a point of the mill (plan) → the workshop as built in this phase
+  // v25-werkstatt: the mill is a piece of today (its middle: the middle of the rails, x along them towards the parked head, its front the engine's side).
+  // The rails have a length of their own (SAW.l, WPREIN.SAEGE), always about YM; what stands at the head's end follows it (SAW.ys)
+  const YM = (YS + YN) / 2,
+    HEUTE = WPREIN.SAEGE.HEUTE;
+  Object.assign(SAW, { l: HEUTE.l, o: HEUTE, ys: YS, yn: YN, ym: YM });
+  SAW.stk = stueck('saege', {
+    typ: 'ws-blockbandsaege',
+    name: 'Blockbandsäge',
+    P: [MX + SAW.OFF[0][0], YM + SAW.OFF[0][1]],
+    az: 180,
+    g: SAWG,
+    X: SAW,
+    cols: SAW.cols,
+    masch: 'saw',
+    baue: o => SAW.baue(o),
+  });
+  // a point of the mill (plan) → the workshop as built in this phase, where the draft has it
+  SAW.at = (x, y) =>
+    SAW.off === SAW.OFF[0] ? SAW.stk.tf(x + SAW.off[0], y + SAW.off[1]) : [x + SAW.off[0], y + SAW.off[1]];
+  SAW.dreh = () => (SAW.off === SAW.OFF[0] ? SAW.stk.a() : 0);
+  // where a log of length L lies: the south end of its zone, its middle, the north end (plan). (x of WPREIN runs south: y = YM − x)
+  SAW.stamm = (L = 4.2) => {
+    const [a, b] = WPREIN.SAEGE.zone(SAW.l);
+    return { y0: YM - b, y1: YM - a, m: YM - WPREIN.SAEGE.mitte(SAW.l, L), max: WPREIN.SAEGE.stamm(SAW.l) };
+  };
+  SAW.bett0 = new THREE.Group(); // the rails of today and of the plan: 7 m
+  SAW.bett0.userData.mergeRoot = 'werkstatt:saw:bett';
+  SAWG.add(SAW.bett0);
+  // rails of another length, on something else (o: l, stand): built when a draft asks for them, one mesh per material
+  function bett(o) {
+    const g = new THREE.Group(),
+      ys = YM - o.l / 2,
+      yn = YM + o.l / 2,
+      xa = MX - GA / 2,
+      xb = MX + GA / 2,
+      PG = q => Object.assign({ parent: g, col: false }, q),
+      n = Math.max(2, Math.ceil((o.l - 0.3) / 1.15) + 1),
+      Y = Array.from({ length: n }, (_, i) => ys + 0.15 + ((o.l - 0.3) * i) / (n - 1));
+    phase(null);
+    for (const x of [xa, xb]) B(x - 0.04, x + 0.04, ys, yn, 0.36, 0.44, M.steel, PG({ grain: 'y' }));
+    // the pieces are bolted end to end: a plate with four bolts at both rails where two meet
+    let y = ys;
+    for (const q of WPREIN.SAEGE.STUECKE[o.l].slice(0, -1)) {
+      y += q;
+      for (const [x, d] of [
+        [xa, -1],
+        [xb, 1],
+      ]) {
+        B(x + d * 0.04 - 0.004, x + d * 0.04 + 0.004, y - 0.11, y + 0.11, 0.37, 0.43, M.dark, PG());
+        for (const e of [-0.08, -0.03, 0.03, 0.08])
+          hcyl(x + d * 0.04, x + d * 0.04 + 0.014, y + e, 0.4, 0.008, M.steel, 6, g);
+      }
+    }
+    for (const q of Y) B(xa - 0.08, xb + 0.08, q - 0.04, q + 0.04, 0.3, 0.36, M.steel, PG());
+    const bein = q => {
+      for (const x of [xa, xb]) {
+        B(x - 0.03, x + 0.03, q - 0.03, q + 0.03, 0.02, 0.3, M.steel, PG());
+        B(x - 0.07, x + 0.07, q - 0.07, q + 0.07, 0.0, 0.03, M.dark, PG());
+      }
+    };
+    if (o.stand === 'fuesse') Y.forEach(bein);
+    else if (o.stand === 'fahrgestell') {
+      // a chassis: one axle a little behind the middle, small wheels under the rails (the head passes over them), a drawbar at the free end, a jack at every corner
+      const ya = YM + 0.12 * o.l;
+      hcyl(xa - 0.06, xb + 0.06, ya, 0.17, 0.028, M.steel, 10, g);
+      for (const x of [xa, xb]) {
+        B(x - 0.035, x + 0.035, ya - 0.05, ya + 0.05, 0.17, 0.32, M.steel, PG());
+        for (const d of [-0.13, 0.13]) {
+          hcyl(x + d - 0.055, x + d + 0.055, ya, 0.17, 0.17, M.rubber, 24, g);
+          hcyl(x + d - 0.058, x + d + 0.058, ya, 0.17, 0.085, M.machineL, 16, g);
+        }
+      }
+      for (const x of [xa, xb]) beam([x, yn - 0.05, 0.33], [MX, yn + 0.95, 0.33], 0.06, 0.06, M.steel, { parent: g });
+      B(MX - 0.05, MX + 0.05, yn + 0.92, yn + 1.12, 0.3, 0.38, M.dark, PG());
+      hcyl(MX - 0.02, MX + 0.02, yn + 0.8, 0.07, 0.07, M.rubber, 14, g);
+      B(MX - 0.03, MX + 0.03, yn + 0.77, yn + 0.83, 0.07, 0.34, M.steel, PG());
+      bein(Y[0]);
+      bein(Y[n - 1]);
+    } else
+      for (const q of Y)
+        for (const x of [xa, xb]) {
+          B(x - 0.11, x + 0.11, q - 0.09, q + 0.09, 0.0, 0.16, M.boards, PG({ grain: 'x' }));
+          B(x - 0.09, x + 0.09, q - 0.11, q + 0.11, 0.16, 0.3, M.boards, PG({ grain: 'y' }));
+        }
+    for (const q of [ys, yn]) B(xa - 0.04, xb + 0.04, q - 0.03, q + 0.03, 0.36, 0.5, M.orange, PG()); // end stops
+    const X = WPREIN.SAEGE.baenke(o.l);
+    X.forEach((x0, i) => {
+      const q = YM - x0;
+      B(xa - 0.04, xb + 0.04, q - 0.05, q + 0.05, 0.44, 0.5, M.dark, PG());
+      B(xa + 0.02, xa + 0.08, q - 0.04, q + 0.04, 0.5, 0.86, M.dark, PG());
+      if (X.length > 3 ? i === 1 || i === 2 : i === 0 || i === X.length - 1) {
+        B(xb - 0.16, xb - 0.08, q - 0.04, q + 0.04, 0.5, 0.74, M.yellow, PG());
+        hcyl(xb - 0.3, xb - 0.08, q, 0.7, 0.018, M.steel, 8, g);
+      }
+    });
+    if (DUST.patch) {
+      const z = SAW.stamm();
+      DUST.patch(MX, z.m + 0.2, Math.min(1, o.l / 6), 0.012, g);
+      DUST.patch(MX + 0.2, ys + 0.65, 0.6, 0.012, g);
+    }
+    return g;
+  }
+  let BETT = { k: '', g: null };
+  // the mill as the draft wants it (o: every option: rails, opening, engine, feet) – true when something was built anew
+  SAW.baue = o => {
+    const k = Object.keys(HEUTE).every(q => o[q] === HEUTE[q]) ? '' : [o.l, o.durch, o.antrieb, o.stand].join(' ');
+    if (k === BETT.k) return false;
+    if (BETT.g) {
+      SAWG.remove(BETT.g);
+      BETT.g.traverse(q => q.isMesh && q.geometry.dispose());
+    }
+    SAW.o = o;
+    SAW.l = o.l;
+    SAW.ys = YM - o.l / 2;
+    SAW.yn = YM + o.l / 2;
+    // (werk/platz_saege.js brings the model all mills are drawn from; without it – a test of this module alone – the plain one above)
+    BETT = { k, g: k ? (SAW.modell ? SAW.modell.bett(o) : bett(o)) : null };
+    if (BETT.g) {
+      SAWG.add(BETT.g);
+      if (!SAW.modell) netzeJeStoff(BETT.g);
+    }
+    if (SAW.modell) SAW.modell.kopf(!!k, o);
+    SAW.bett0.visible = !k;
+    // the head runs from its place at rest to the other end; the tarpaulin lies folded beside it
+    SAW.s0 = SAW.ys + WPREIN.SAEGE.KOPF;
+    SAW.s1 = SAW.yn - WPREIN.SAEGE.KOPF;
+    SAW.s = SAW.s0;
+    SAW.dir = 1;
+    SAW.head.position.z = -SAW.s;
+    SAW.folded.position.z = -(SAW.ys - YS);
+    const z = SAW.stamm();
+    SAW.logY0 = k ? z.y0 : -33.75;
+    SAW.logY1 = k ? z.y1 : -29.55;
+    const e = COL[SAW.cols[0]];
+    e[2] = -o.l / 2;
+    e[3] = o.l / 2;
+    markDirty(true);
+    return true;
+  };
   phase(null);
   {
     const xa = MX - GA / 2,
       xb = MX + GA / 2,
-      PG = o => Object.assign({ parent: SAWG, col: false }, o);
+      PG = o => Object.assign({ parent: SAW.bett0, col: false }, o); // (v25-werkstatt: a group of its own inside the mill's)
     for (const x of [xa, xb]) B(x - 0.04, x + 0.04, YS, YN, 0.36, 0.44, M.steel, PG({ grain: 'y' }));
     for (let y = YS + 0.15; y < YN; y += 1.15) {
       B(xa - 0.08, xb + 0.08, y - 0.04, y + 0.04, 0.3, 0.36, M.steel, PG());
@@ -387,7 +614,7 @@ const C0 = COL.length,
     }
     for (const y of [-32.0, -30.65]) {
       B(xb - 0.16, xb - 0.08, y - 0.04, y + 0.04, 0.5, 0.74, M.yellow, PG());
-      hcyl(xb - 0.3, xb - 0.08, y, 0.7, 0.018, M.steel, 8, SAWG);
+      hcyl(xb - 0.3, xb - 0.08, y, 0.7, 0.018, M.steel, 8, SAW.bett0);
     }
     SAW.logMesh = ycyl(
       SAW.logY0,
@@ -448,8 +675,10 @@ const C0 = COL.length,
     SAW.cover = new THREE.Group();
     h.add(SAW.cover);
     {
-      // draped over the frame (head frame x −0.66 … 1.06 with the engine, the push bar to the south)
-      drape(-0.76, 1.12, -0.37, 0.27, 0.34, 1.97, SAW.cover, { seed: 2, flare: 0.1, folds: 0.045, hem: 0.16 });
+      // draped over the frame (head frame x −0.66 … 1.06 with the engine, the push bar to the south), tied round with a cord
+      const S = satz(451);
+      haube(S, -0.74, 1.1, -0.36, 0.26, 0.36, 1.97, { sag: 0.03, knoten: 0.4 });
+      fertig(SAW.cover, S, { name: 'saege:plane', fern: 0.5 });
     }
     SAW.folded = new THREE.Group();
     SAW.folded.userData.mergeRoot = 'werkstatt:saw:folded'; // merged on its own: it shows only while the head is uncovered
@@ -667,6 +896,15 @@ const C0 = COL.length,
     B(x - 0.22, x + 0.12, y - 0.17, y + 0.17, 0.06, 0.36, M.black, PG());
     B(x + 0.12, x + 0.3, y - 0.16, y + 0.16, 0.08, 0.32, M.machineL, PG());
     B(x - 0.25, x + 0.2, y - 0.18, y + 0.18, 0.4, 0.52, M.black, PG());
+    // natur-haus2: the engine is bolted to two cross bars of the frame, the tank sits on two straps (both hung in the frame on nothing)
+    for (const dx of [-0.16, 0.05, 0.24])
+      B(x + dx - 0.02, x + dx + 0.02, y - 0.22, y + 0.22, 0.02, 0.085, M.dark, PG());
+    for (const dx of [-0.2, 0.15])
+      B(x + dx - 0.015, x + dx + 0.015, y - 0.215, y + 0.215, 0.385, 0.402, M.orange, PG());
+    for (const dx of [-0.2, 0.15])
+      for (const dy of [-0.21, 0.21])
+        B(x + dx - 0.012, x + dx + 0.012, y + dy - 0.012, y + dy + 0.012, 0.39, 0.5, M.orange, PG());
+    B(x - 0.15, x - 0.05, y - 0.05, y + 0.05, 0.355, 0.4, M.dark, PG());
     GEN.cols.push(COL.push([x - 0.34, x + 0.34, y - 0.24, y + 0.24, 0, 0.55, 'gen', null, null]) - 1);
     phase(SAW_PH); // the cable to the hall's machines
     beam([x - 0.3, y, 0.02], [2.9, y + 0.4, 0.02], 0.012, 0.012, M.black, { cast: false });
@@ -682,6 +920,21 @@ const C0 = COL.length,
     hidden: true,
   });
   WORKS.GEN = GEN;
+  // v25-werkstatt: the generator is a piece of today; the colliders of both go into the frames of their pieces
+  GEN.stk = stueck('aggregat', {
+    typ: 'ws-aggregat',
+    name: 'Stromaggregat',
+    P: [GEN.x + GEN.OFF[0][0], GEN.y + GEN.OFF[0][1]],
+    az: 90,
+    g: GENG,
+    X: GEN,
+    cols: GEN.cols,
+    masch: 'gen',
+  });
+  GEN.at = (x, y) =>
+    GEN.off === GEN.OFF[0] ? GEN.stk.tf(x + GEN.off[0], y + GEN.off[1]) : [x + GEN.off[0], y + GEN.off[1]];
+  for (const i of SAW.cols) kastenVon(i, SAW.stk, SAW.OFF[0]);
+  for (const i of GEN.cols) kastenVon(i, GEN.stk, GEN.OFF[0]);
   // --- V15b glue table (Leimtisch) where the first bench stood: a heavy beech top with a bench-dog grid and two hold-down bars (Niederhalter),
   //     parallel clamps on the wall above; a carpenter's bench for scraping, chamfering, oiling and the brand; the tool wall along the south wall ---
   const GT = { x0: -4.4, x1: -2.25, y0: -40.45, y1: -39.6, z: 0.86 };
@@ -1075,7 +1328,7 @@ const C0 = COL.length,
     };
     for (const [x, y, r, z] of SAW.dust) {
       phase(null); // under the band sawmill: in its group, in every phase
-      DUST.patch(x, y, r, z, SAWG);
+      DUST.patch(x, y, r, z, SAW.bett0);
       phase(SAW_PH);
     }
     for (const [x, y, r, z] of [
@@ -1119,7 +1372,8 @@ const C0 = COL.length,
     placeGLB('sledge', { x: PX[0] - 0.12, y: YF + 0.12, z: 0.04, face: 0, col: false });
   }
   // --- hand tools on benches and wall, tool chest, stool ---
-  placeGLB('vice', { x: -0.05, y: BY1 - 0.12, z: BZ, face: 180, col: false });
+  // (natur-haus2: a model stands on its lowest point, and that is the vice's bar, hanging 8.6 cm below the base plate in front of the bench's edge)
+  placeGLB('vice', { x: -0.05, y: BY1 - 0.12, z: BZ - 0.086, face: 180, col: false });
   placeGLB('handplane', { x: -1.68, y: -40.15, z: BZ, face: 8, col: false });
   placeGLB('mallet', { x: -1.62, y: -40.38, z: BZ, face: 0, col: false });
   placeGLB('screwdrivers', { x: -4.22, y: -40.36, z: 0.86, face: 90, col: false });
@@ -1166,13 +1420,32 @@ const C0 = COL.length,
     covers: {},
   };
   WORKS.T0 = T0;
+  T0.dach = []; // v25-werkstatt: the materials of the sheets on the roof (gg/gg_werkstatt.js looks in from above)
+  // v25-blick: the workshop's roofs where they stand now, as rectangles of core/geo.js – today the lean-to and its annex, later the hall. BUILD.werkstatt.rects
+  // are the ground it takes up (the hall of the plan, the log yard, the saw's rails in the open): who took them for roofs drew a dark green cloud on the lawn
+  // round the small lean-to (gbau/gb_echt.js), kept snow and rain off the open grass in a hard rectangle (render/stimmung.js, audio/klang_haus.js)
+  WORKS.daecher = () => {
+    const W = BUILD.werkstatt;
+    if (!W || W.weg) return [];
+    if ((window.PHASE | 0) >= SAW_PH) return bldRects(W).slice(0, 2);
+    return [
+      [T0.LX0 - 0.3, T0.LX1 + 0.3],
+      [T0.LX1 + 0.3, T0.EX1 + 0.15],
+    ].map(([x0, x1]) => ({
+      c: W.tf((x0 + x1) / 2, (T0.LYB + T0.LYF) / 2),
+      az: 90 - W.da,
+      hx: (x1 - x0) / 2,
+      hy: (T0.LYF - T0.LYB) / 2 + 0.36,
+    }));
+  };
   {
     const { LX0, LX1, EX1, LYB, LYF } = T0,
       ZF = 2.35,
       ZB = 1.98,
       ZF2 = 2.2,
       ZB2 = 1.88;
-    const ply = plain({ color: 0xc9a979, roughness: 0.85 }),
+    // (natur-haus2: the plywood shows its grain – the photo the hall's beech uses, the same program)
+    const ply = pbrMat('oak', { fallback: 0xc9a979, nrm: 0.25, rough: 1.05 }),
       grey = plain({ color: 0xb9bcbe, roughness: 0.6, metalness: 0.2 }),
       white = plain({ color: 0xe6e6e0, roughness: 0.6 }),
       worn = plain({ color: 0x70463a, roughness: 0.75 }),
@@ -1181,10 +1454,13 @@ const C0 = COL.length,
       green = plain({ color: 0x3b9d86, roughness: 0.7 }),
       tile = plain({ color: 0x9e5136, roughness: 0.85 }),
       alu = plain({ color: 0xc4c8ca, metalness: 0.6, roughness: 0.4 });
+    ply.color.setRGB(2.45, 3.05, 3.1); // the photo is of dark oak (mean 0.22, 0.12, 0.06): plywood is pale
+    T0.dach.push(MAT.corr, clear);
+    T0.stoff = { ply, white, worn }; // v25-werkstatt: what a bench of another size is made of
     const colBox = (x0, x1, y0, y1, z1, tag) => COL.push([x0, x1, y0, y1, 0, z1, tag, 0, SAW_PH]);
-    const legs = (x0, x1, y0, y1, z, m, d = 0.03) => {
+    const legs = (x0, x1, y0, y1, z, m, d = 0.03, parent) => {
       for (const x of [x0 + d, x1 - d])
-        for (const y of [y0 + d, y1 - d]) B(x - d, x + d, y - d, y + d, 0, z, m, { col: false });
+        for (const y of [y0 + d, y1 - d]) B(x - d, x + d, y - d, y + d, 0, z, m, { col: false, parent });
     };
     // --- floor: concrete pavers, sawdust where the machines stand ---
     B(LX0 - 0.1, EX1 + 0.05, LYB - 0.05, LYF + 0.2, -0.02, 0.012, M.pavers, { walk: 'stone', cast: false, grain: 'x' });
@@ -1196,27 +1472,69 @@ const C0 = COL.length,
     ])
       DUST.patch(x, y, r, 0.016);
     // --- the lean-to proper: three posts in front and at the back, rafters, the dark corrugated roof ---
+    // natur-haus2 (22.12.2026): battens carry the sheets (they lay from rafter to rafter, 2.4 m, on nothing), the sheets lap over each other, knee braces
+    // stiffen the open front, the posts stand on stones instead of in the wet
+    const FUSS = satz(445);
     for (const x of [LX0 + 0.06, (LX0 + LX1) / 2, LX1 - 0.06]) {
-      B(x - 0.05, x + 0.05, LYF - 0.05, LYF + 0.05, 0, ZF, MAT.kvh, { grain: 'z' });
-      B(x - 0.05, x + 0.05, LYB - 0.05, LYB + 0.05, 0, ZB, MAT.kvh, { grain: 'z' });
+      B(x - 0.05, x + 0.05, LYF - 0.05, LYF + 0.05, 0.05, ZF, MAT.kvh, { grain: 'z' });
+      B(x - 0.05, x + 0.05, LYB - 0.05, LYB + 0.05, 0.05, ZB, MAT.kvh, { grain: 'z' });
       beam([x, LYF + 0.35, ZF + 0.02], [x, LYB - 0.3, ZB - 0.02], 0.06, 0.12, MAT.kvh);
+      for (const y of [LYF, LYB])
+        FUSS.an({ x, y, dreh: FUSS.z(-6, 6) }, () =>
+          FUSS.kasten(-0.11, 0.11, -0.11, 0.11, -0.01, 0.052, 0x8f8b80, { w: 0.007 })
+        );
     }
     B(LX0, LX1, LYF - 0.06, LYF + 0.06, ZF - 0.14, ZF, MAT.kvh, { grain: 'x', col: false });
     B(LX0, LX1, LYB - 0.06, LYB + 0.06, ZB - 0.12, ZB, MAT.kvh, { grain: 'x', col: false });
-    for (let x = LX0 - 0.3; x < LX1 + 0.3; x += 0.9)
-      beam([x + 0.45, LYF + 0.4, ZF + 0.1], [x + 0.45, LYB - 0.35, ZB + 0.06], 0.92, 0.02, MAT.corr, { cast: true });
-    // back wall and the west end of plywood (the west end open towards the front)
-    B(LX0, EX1, LYB - 0.03, LYB + 0.0, 0, ZB, ply, { grain: 'x' });
-    B(LX0 - 0.03, LX0, LYB, LYF - 0.75, 0, ZB, ply, { grain: 'y' });
+    for (const [x, d, zo] of [
+      [LX0 + 0.06, 1, ZF - 0.12],
+      [(LX0 + LX1) / 2, -1, ZF - 0.12],
+      [LX1 - 0.06, 1, ZF2 - 0.1],
+    ])
+      beam([x + d * 0.02, LYF, zo - 0.5], [x + d * 0.5, LYF, zo + 0.02], 0.05, 0.08, MAT.kvh);
+    const zDach = y => ZF + 0.02 + ((ZB - ZF - 0.04) * (LYF + 0.35 - y)) / (LYF + 0.35 - LYB + 0.3) + 0.06; // the rafters' upper edge
+    for (let i = 0; i < 5; i++) {
+      const y = LYF + 0.33 - (i * (LYF - LYB + 0.56)) / 4;
+      beam([LX0 - 0.26, y, zDach(y) + 0.015], [LX1 + 0.26, y, zDach(y) + 0.015], 0.05, 0.03, MAT.kvh);
+    }
+    for (let x = LX0 - 0.3, i = 0; x < LX1 + 0.3; x += 0.9, i++) {
+      const y0 = LYF + 0.4 + ((i * 7) % 5) * 0.012,
+        y1 = LYB - 0.35 - ((i * 3) % 4) * 0.015,
+        h = 0.041 + (i % 2) * 0.006;
+      beam([x + 0.45, y0, zDach(y0) + h], [x + 0.45, y1, zDach(y1) + h], 0.96, 0.02, MAT.corr, { cast: true });
+    }
+    // back wall and the west end of plywood (the west end open towards the front); natur-haus2: sheets of 1.25 m with battens over their joints, off the
+    // ground on a sill; in the annex the wall ends below its lower roof (it came through the clear sheets)
+    B(LX0, LX1, LYB - 0.03, LYB + 0.0, 0.05, ZB, ply, { grain: 'x' });
+    B(LX1, EX1, LYB - 0.03, LYB + 0.0, 0.05, ZB2 - 0.1, ply, { grain: 'x' });
+    B(LX0 - 0.03, LX0, LYB, LYF - 0.75, 0.05, ZB, ply, { grain: 'y' });
+    B(LX0, EX1, LYB - 0.045, LYB + 0.015, 0.0, 0.05, M.fascia, { col: false });
+    B(LX0 - 0.045, LX0 + 0.015, LYB, LYF - 0.75, 0.0, 0.05, M.fascia, { col: false });
+    for (const [x, z1] of [
+      [LX0 + 1.25, ZB - 0.12],
+      [LX0 + 3.72, ZB - 0.12],
+      [LX1 + 0.62, ZB2 - 0.1],
+    ]) {
+      B(x - 0.03, x + 0.03, LYB - 0.045, LYB - 0.03, 0.05, z1, MAT.kvh, { grain: 'z', col: false });
+      for (let z = 0.2; z < z1; z += 0.38)
+        for (const d of [-0.012, 0.012])
+          FUSS.rund([x + d, LYB - 0.045, z], [x + d, LYB - 0.0485, z], 0.005, 0.0045, 0x6a5a4c, { k: 'b', seg: 6 });
+    }
     // --- the annex to the east: lower, under translucent corrugated sheets ---
-    for (const y of [LYF, LYB])
-      B(EX1 - 0.1, EX1, y - 0.05, y + 0.05, 0, y === LYF ? ZF2 : ZB2, MAT.kvh, { grain: 'z' });
+    for (const y of [LYF, LYB]) {
+      B(EX1 - 0.1, EX1, y - 0.05, y + 0.05, 0.05, y === LYF ? ZF2 : ZB2 - 0.04, MAT.kvh, { grain: 'z' });
+      FUSS.an({ x: EX1 - 0.05, y, dreh: FUSS.z(-6, 6) }, () =>
+        FUSS.kasten(-0.11, 0.11, -0.11, 0.11, -0.01, 0.052, 0x8f8b80, { w: 0.007 })
+      );
+    }
+    fertig(scene, FUSS, { name: 'werkstatt:bau', fern: 0.15 });
+    B(LX1, EX1, LYB - 0.03, LYB + 0.05, ZB2 - 0.14, ZB2 - 0.05, MAT.kvh, { grain: 'x', col: false }); // natur-haus2: a plate at the back too: the rafters lie on it
     B(LX1, EX1, LYF - 0.05, LYF + 0.05, ZF2 - 0.12, ZF2, MAT.kvh, { grain: 'x', col: false });
-    for (const x of [LX1 + 0.55, EX1 - 0.05])
-      beam([x, LYF + 0.3, ZF2 + 0.02], [x, LYB - 0.25, ZB2 - 0.02], 0.05, 0.1, MAT.kvh, { cast: true });
+    for (const x of [LX1 + 0.04, LX1 + 0.9, EX1 - 0.05])
+      beam([x, LYF + 0.3, ZF2 + 0.045], [x, LYB - 0.25, ZB2 - 0.02], 0.05, 0.1, MAT.kvh, { cast: true });
     beam(
-      [(LX1 + EX1) / 2, LYF + 0.32, ZF2 + 0.08],
-      [(LX1 + EX1) / 2, LYB - 0.28, ZB2 + 0.04],
+      [(LX1 + EX1) / 2, LYF + 0.32, ZF2 + 0.102],
+      [(LX1 + EX1) / 2, LYB - 0.28, ZB2 + 0.036],
       EX1 - LX1 + 0.3,
       0.012,
       clear,
@@ -1242,17 +1560,10 @@ const C0 = COL.length,
         B(x - 0.2, x + 0.2, LYB + 0.02, LYB + 0.2, 1.3, 1.31, alu, { col: false });
         B(x - 0.2, x + 0.2, LYB + 0.19, LYB + 0.2, 1.31, 1.4, alu, { col: false });
       }
-      placeGLB('drill', { x: -5.2, y: LYB + 0.11, z: 1.31, face: 90, col: false });
-      placeGLB('drill', { x: -4.55, y: LYB + 0.11, z: 1.31, face: 70, col: false });
-      B(-4.15, -4.11, LYB + 0.02, LYB + 0.06, 1.05, 1.65, M.yellow, { col: false });
-      for (let i = 0; i < 4; i++) {
-        const y = -39.9 + i * 0.18;
-        B(LX0 + 0.0, LX0 + 0.02, y - 0.01, y + 0.01, 1.2, 1.75, M.steel, { col: false });
-        B(LX0 + 0.02, LX0 + 0.06, y - 0.03, y + 0.03, 1.66, 1.72, M.red, { col: false });
-        B(LX0 + 0.02, LX0 + 0.06, y - 0.03, y + 0.03, 1.28 + (i % 2) * 0.08, 1.34 + (i % 2) * 0.08, M.red, {
-          col: false,
-        });
-      }
+      // (natur-haus2: along the baskets – across them their grips came out through the front)
+      placeGLB('drill', { x: -5.22, y: LYB + 0.105, z: 1.31, face: 8, col: false });
+      placeGLB('drill', { x: -4.54, y: LYB + 0.105, z: 1.31, face: 187, col: false });
+      // (natur-haus2: the hand tools with their outlines on this board, the clamps on the end wall: garden/details_haus2.js)
       placeGLB('screwdrivers', { x: -4.6, y: LYB + 0.2, z: z, face: 90, col: false });
     }
     // --- the table saw on its folding stand (feed from the east, sliding table to the north) ---
@@ -1281,7 +1592,7 @@ const C0 = COL.length,
         scene.add(tagPh(me));
         T0.ts.blade = me;
       }
-      B(cx + 0.02, cx + 0.15, by - 0.002, by + 0.002, z, z + 0.08, M.dark, { col: false }); // riving knife
+      B(cx + 0.06, cx + 0.15, by - 0.002, by + 0.002, z, z + 0.13, M.dark, { col: false }); // riving knife; the guard is bolted to it (natur-haus2)
       B(cx - 0.2, cx + 0.2, by - 0.05, by + 0.05, z + 0.12, z + 0.18, M.machineL, { col: false }); // guard
       B(cx + 0.27, cx + 0.31, cy - 0.12, cy - 0.02, 0.7, 0.8, M.red, { col: false }); // switch
       cyl(cx - 0.1, cy + 0.2, 0.55, 0.75, 0.04, M.black, 10, undefined, { col: false }); // dust port
@@ -1289,14 +1600,7 @@ const C0 = COL.length,
       B(cx - 0.2, cx + 0.2, cy - 0.13, cy + 0.13, 0.0, 0.2, M.black, { col: false }); // a tool case under the stand
       B(cx - 0.05, cx + 0.05, cy - 0.14, cy - 0.13, 0.12, 0.17, M.orange, { col: false });
     }
-    // F-clamps hanging on the middle front post, beside the mill's head (IMG_7290)
-    for (let i = 0; i < 3; i++) {
-      const x = (LX0 + LX1) / 2 - 0.07,
-        y = LYF - 0.03 + i * 0.03;
-      B(x - 0.008, x + 0.008, y - 0.008, y + 0.008, 1.05 + i * 0.06, 1.62, M.steel, { col: false });
-      B(x - 0.02, x + 0.02, y - 0.015, y + 0.015, 1.52, 1.58, M.red, { col: false });
-      B(x - 0.02, x + 0.02, y - 0.015, y + 0.015, 1.12 + i * 0.06, 1.18 + i * 0.06, M.orange, { col: false });
-    }
+    // (F-clamps hanging on the middle front post, beside the mill's head, IMG_7290: garden/details_haus2.js)
     // --- east bay: the white bench with the end-grain blanks (and the stock of glued panels) below, clamps and a shelf above ---
     {
       const x0 = -3.0,
@@ -1324,16 +1628,14 @@ const C0 = COL.length,
         );
       // tool board with F-clamps and a saw, the shelf for finished boards above
       B(x0 + 0.05, x1 - 0.05, LYB, LYB + 0.02, 1.0, 1.42, MAT.osb, { col: false });
-      for (let i = 0; i < 6; i++) {
-        const x = x0 + 0.18 + i * 0.22;
-        B(x - 0.01, x + 0.01, LYB + 0.03, LYB + 0.05, 1.02, 1.4, M.steel, { col: false });
-        B(x - 0.012, x + 0.07, LYB + 0.02, LYB + 0.06, 1.34, 1.39, M.red, { col: false });
-        B(x - 0.012, x + 0.07, LYB + 0.02, LYB + 0.06, 1.08 + (i % 3) * 0.05, 1.13 + (i % 3) * 0.05, M.black, {
-          col: false,
-        });
-      }
+      // (the clamps on it: garden/details_haus2.js)
       B(x0 + 0.05, x1 - 0.05, LYB + 0.0, LYB + 0.3, 1.5, 1.53, ply, { col: false });
-      for (const x of [x0 + 0.1, x1 - 0.1]) B(x - 0.015, x + 0.015, LYB, LYB + 0.28, 1.38, 1.5, M.dark, { col: false });
+      // (natur-haus2: brackets of flat steel, before two black plates)
+      for (const x of [x0 + 0.1, x1 - 0.1]) {
+        B(x - 0.011, x + 0.011, LYB + 0.018, LYB + 0.024, 1.33, 1.5, M.dark, { col: false });
+        B(x - 0.011, x + 0.011, LYB + 0.018, LYB + 0.27, 1.494, 1.5, M.dark, { col: false });
+        beam([x, LYB + 0.022, 1.345], [x, LYB + 0.235, 1.496], 0.016, 0.005, M.dark, { cast: false });
+      }
     }
     // --- the grey drawer cabinet (two units stacked), the glue bucket on it ---
     {
@@ -1341,10 +1643,9 @@ const C0 = COL.length,
       for (let i = 1; i < 6; i++)
         B(-1.43, -0.92, LYB + 0.6, LYB + 0.61, i * 0.18 - 0.005, i * 0.18 + 0.005, M.dark, { col: false });
       for (let i = 0; i < 6; i++)
-        B(-1.25, -1.1, LYB + 0.61, LYB + 0.63, 0.1 + i * 0.18, 0.12 + i * 0.18, alu, { col: false });
+        B(-1.25, -1.1, LYB + 0.598, LYB + 0.622, 0.1 + i * 0.18, 0.12 + i * 0.18, alu, { col: false });
       cyl(-1.1, LYB + 0.25, 1.08, 1.28, 0.12, white, 18, 0.11, { col: false }); // Holzleim D3
       cyl(-1.33, LYB + 0.18, 1.08, 1.27, 0.035, white, 12, undefined, { col: false });
-      B(-0.93, -0.88, LYB + 0.5, LYB + 0.58, 0.05, 1.1, M.yellow, { col: false }); // spirit level leaning on it
     }
     // --- the annex: the bench with the worn top, the black filing cabinet, sanding discs, a clock, a green basket below ---
     {
@@ -1362,17 +1663,9 @@ const C0 = COL.length,
         B(x1 - 0.5, x1 - 0.06, y0 + 0.47, y0 + 0.48, z + i * 0.12, z + i * 0.12 + 0.006, M.dark, { col: false });
       B(-0.75, -0.52, y0 + 0.08, y0 + 0.4, 0.18, 0.4, green, { col: false }); // basket
       cyl(-0.3, y0 + 0.3, 0.18, 0.62, 0.08, white, 14, undefined, { col: false }); // paper roll
-      placeGLB('vice', { x: -0.62, y: y1 - 0.1, z, face: 180, col: false });
-      const disc = new THREE.CircleGeometry(0.075, 20);
-      for (let i = 0; i < 8; i++) {
-        const me = new THREE.Mesh(disc, green);
-        me.position.copy(V(-0.5 + (i % 4) * 0.19, LYB + 0.012, 1.18 + Math.floor(i / 4) * 0.2));
-        scene.add(tagPh(me));
-      }
-      B(-0.05, 0.25, LYB, LYB + 0.04, 1.72, 1.84, M.black, { col: false }); // the clock
-      B(0.0, 0.2, LYB + 0.04, LYB + 0.045, 1.74, 1.82, plain({ color: 0xa9b8a2, roughness: 0.3, emissive: 0x1c2a1c }), {
-        col: false,
-      });
+      placeGLB('vice', { x: -0.62, y: y1 - 0.1, z: z - 0.086, face: 180, col: false }); // natur-haus2: its base plate on the bench, the bar hangs before the edge
+      // (the sanding discs on their nails, the clock's face: garden/details_haus2.js)
+      B(-0.05, 0.25, LYB, LYB + 0.04, 1.54, 1.66, M.black, { col: false }); // the clock
     }
     // --- the drum sander Holzmann ZS 640P (Falko: „ZS 560“; the photo IMG_7285 reads ZS 640P): red base, grey drum hood, conveyor tables
     //     east and west, the plate on the east side, where one stands to feed it ---
@@ -1382,6 +1675,17 @@ const C0 = COL.length,
       B(x0 - 0.3, x1 + 0.3, y0 + 0.1, y1 - 0.1, z - 0.04, z, M.dark, { col: false }); // conveyor bed
       B(x0 + 0.08, x1 - 0.08, y0 - 0.02, y1 + 0.02, z + 0.02, z + 0.36, M.machineL, { col: false }); // drum hood
       B(x0 + 0.05, x1 - 0.05, y0 - 0.04, y1 + 0.04, z + 0.36, z + 0.42, M.red, { col: false });
+      // natur-haus2: two columns beside the belt carry the hood, a plate the motor, a spindle the crank (all three hung in the air)
+      for (const [ya, yb] of [
+        [y0 - 0.01, y0 + 0.08],
+        [y1 - 0.08, y1 + 0.01],
+      ])
+        B(x0 + 0.12, x1 - 0.12, ya, yb, z - 0.05, z + 0.05, M.red, { col: false });
+      B(x0 + 0.18, x1 - 0.18, y1 + 0.015, y1 + 0.05, z + 0.14, z + 0.3, M.dark, { col: false });
+      cyl(x1 - 0.18, (y0 + y1) / 2, z + 0.42, z + 0.485, 0.012, M.steel, 8, undefined, { col: false });
+      B(x1 - 0.275, x1 - 0.085, (y0 + y1) / 2 - 0.007, (y0 + y1) / 2 + 0.007, z + 0.466, z + 0.474, M.steel, {
+        col: false,
+      });
       hcyl(x0 + 0.1, x1 - 0.1, y1 + 0.12, z + 0.22, 0.09, M.red, 14); // the motor on the north side
       cyl((x0 + x1) / 2, y0 + 0.15, z + 0.42, z + 0.58, 0.05, M.black, 12, undefined, { col: false }); // dust port
       {
@@ -1424,32 +1728,23 @@ const C0 = COL.length,
       scene.add(cv);
       const PC = o => Object.assign({ parent: cv, col: false }, o);
       // (over the motor on the north side and the dust port on top)
-      drape(x0 - 0.36, x1 + 0.36, y0 - 0.14, y1 + 0.27, 0.3, z + 0.62, cv, {
-        seed: 5,
-        flare: 0.06,
-        folds: 0.03,
-        sag: 0.015,
-        hem: 0.2,
-      });
-      B(x0 - 0.2, x1 + 0.2, y0 - 0.02, y1 + 0.06, z + 0.6, z + 0.62, foil, PC());
-      for (const [x, y, a] of [
-        [x0 + 0.12, y0 + 0.2, 0.3],
-        [(x0 + x1) / 2 + 0.05, y1 - 0.15, -0.2],
-        [x1 - 0.05, y0 + 0.25, 0.1],
-      ]) {
-        const me = B(x - 0.13, x + 0.13, y - 0.19, y + 0.19, z + 0.62, z + 0.65, tile, PC());
-        if (me) me.rotation.y = a;
+      {
+        const S = satz(452);
+        haube(S, x0 - 0.35, x1 + 0.35, y0 - 0.13, y1 + 0.26, 0.32, z + 0.62, { sag: 0.012, knoten: 0.55 });
+        // the clear foil over it, held by three plain tiles and a brick
+        abdeckung(S, x0, x1, y0, y1, z + 0.624);
+        fertig(cv, S, { name: 'schleifer:plane', fern: 0.5 });
       }
-      B(x0 + 0.25, x0 + 0.49, y0 + 0.02, y0 + 0.13, z + 0.62, z + 0.7, tile, PC()); // the brick
       const fd = (T0.covers.sanderOff = new THREE.Group());
       fd.userData.mergeRoot = 'werkstatt:cover:sanderOff';
       scene.add(fd);
       B(EX1 - 0.55, EX1 - 0.15, LYF - 0.45, LYF - 0.15, 0, 0.1, M.tarp, { parent: fd, col: false });
-      for (let i = 0; i < 3; i++)
-        B(EX1 - 0.5, EX1 - 0.24, LYF - 0.42, LYF - 0.18, 0.1 + i * 0.03, 0.13 + i * 0.03, tile, {
-          parent: fd,
-          col: false,
-        });
+      {
+        const S = satz(453);
+        for (let i = 0; i < 3; i++)
+          S.an({ x: EX1 - 0.36, y: LYF - 0.31, z: 0.1 + i * 0.0145, dreh: 80 + i * 7 }, () => biber(S));
+        fertig(fd, S, { name: 'schleifer:ziegel', fern: 0.2 });
+      }
     }
     // --- in front: a white storage box, the tripod work light beside the mill's head ---
     B(-0.6, -0.2, -38.5, -38.18, 0, 0.3, white, { col: false });
@@ -1465,27 +1760,7 @@ const C0 = COL.length,
     // --- protective gear on hooks at the back wall between the plywood bench and the white bench ---
     {
       const x = -3.4;
-      B(x - 0.25, x + 0.25, LYB, LYB + 0.02, 1.1, 1.7, ply, { col: false });
-      for (const dx of [-0.05, 0.05])
-        cyl(x - 0.12 + dx, LYB + 0.06, 1.48, 1.58, 0.035, plain({ color: 0xd8a21a, roughness: 0.5 }), 14, undefined, {
-          col: false,
-        });
-      B(
-        x + 0.02,
-        x + 0.14,
-        LYB + 0.03,
-        LYB + 0.08,
-        1.5,
-        1.56,
-        plain({ color: 0x9fc6d8, roughness: 0.15, transparent: true, opacity: 0.6 }),
-        {
-          col: false,
-        }
-      ); // goggles
-      B(x - 0.18, x - 0.06, LYB + 0.03, LYB + 0.1, 1.2, 1.28, white, { col: false }); // masks
-      B(x + 0.04, x + 0.16, LYB + 0.03, LYB + 0.1, 1.18, 1.27, plain({ color: 0x3b5fb0, roughness: 0.6 }), {
-        col: false,
-      }); // gloves
+      B(x - 0.25, x + 0.25, LYB, LYB + 0.02, 1.1, 1.7, ply, { col: false }); // (what hangs on it: garden/details_haus2.js)
     }
     // --- buckets by the white bench: water with the sponge, galvanised for oily rags ---
     cyl(-1.68, -39.62, 0.0, 0.28, 0.14, plain({ color: 0x2c64a8, roughness: 0.45 }), 18, 0.12, { col: false });
@@ -1504,6 +1779,45 @@ const C0 = COL.length,
     // --- the cable from the generator to the lean-to ---
     beam([-6.95, -39.2, 0.02], [-5.6, -38.7, 0.02], 0.012, 0.012, M.black, { cast: false });
     beam([-5.6, -38.7, 0.02], [-4.4, -38.55, 0.02], 0.012, 0.012, M.black, { cast: false });
+    // v25-werkstatt: a draft that moves the generator lays the cable anew, from its socket to the same post; without the generator or the lean-to there is none
+    {
+      const K = {
+        kasten: [[-6.98, -4.37, -39.23, -38.52, 0.005, 0.035]],
+        stoff: M.black,
+        war: null,
+        neu: null,
+        sig: '',
+      };
+      WORKS.kabel = () => {
+        const S = GEN.stk,
+          Bw = BUILD.werkstatt,
+          sig = phNow() === 0 && Bw && (S.ch || S.weg || Bw.weg) ? JSON.stringify([S.ch, S.weg, !!Bw.weg]) : '';
+        if (sig === K.sig || !window.WLOESEN) return;
+        K.sig = sig;
+        K.war = K.war || window.WLOESEN.heraus(Bw.root, K, Bw.pivot);
+        if (K.war) K.war.visible = !sig;
+        if (K.neu) {
+          K.neu.parent?.remove(K.neu);
+          K.neu.traverse(q => q.isMesh && q.geometry.dispose());
+          K.neu = null;
+        }
+        if (!sig || S.weg || Bw.weg) return;
+        const a = S.tf(-6.95, -39.2),
+          c = [-4.4, -38.55],
+          m = [a[0] + (c[0] - a[0]) * 0.53, a[1] + (c[1] - a[1]) * 0.53 + 0.12],
+          g = (K.neu = new THREE.Group());
+        g.position.copy(V(-Bw.pivot[0], -Bw.pivot[1], 0));
+        phase(0, SAW_PH);
+        for (const [p, q] of [
+          [a, m],
+          [m, c],
+        ])
+          beam([p[0], p[1], 0.02], [q[0], q[1], 0.02], 0.012, 0.012, M.black, { cast: false, parent: g });
+        phase(null);
+        netzeJeStoff(g);
+        Bw.root.add(g);
+      };
+    }
     // --- west of the lean-to: a worktable, the table top over the generator, the offcuts under a tarpaulin on a frame, the wheelbarrow ---
     {
       const x0 = -6.75,
@@ -1514,10 +1828,17 @@ const C0 = COL.length,
       B(x0 - 0.03, x1 + 0.03, y0 - 0.03, y1 + 0.03, 0.84, 0.87, ply, { grain: 'x' });
       B(x0 + 0.04, x1 - 0.04, y0 + 0.04, y1 - 0.04, 0.2, 0.22, ply, { col: false });
       colBox(x0 - 0.03, x1 + 0.03, y0 - 0.03, y1 + 0.03, 0.87, 'table');
-      const g = [-7.27, -39.27];
-      legs(g[0] - 0.48, g[0] + 0.48, g[1] - 0.38, g[1] + 0.38, 0.62, MAT.kvh, 0.03);
-      B(g[0] - 0.5, g[0] + 0.5, g[1] - 0.4, g[1] + 0.4, 0.62, 0.64, ply, { grain: 'x' });
-      colBox(g[0] - 0.5, g[0] + 0.5, g[1] - 0.4, g[1] + 0.4, 0.64, 'table');
+      // (v25-werkstatt: the table top over the generator goes with it: in its group, whose frame is the plan's)
+      const g = [GEN.x, GEN.y];
+      legs(g[0] - 0.48, g[0] + 0.48, g[1] - 0.38, g[1] + 0.38, 0.62, MAT.kvh, 0.03, GENG);
+      B(g[0] - 0.5, g[0] + 0.5, g[1] - 0.4, g[1] + 0.4, 0.62, 0.64, ply, { grain: 'x', parent: GENG, col: false });
+      GEN.cols.push(
+        kastenVon(
+          COL.push([g[0] - 0.5, g[0] + 0.5, g[1] - 0.4, g[1] + 0.4, 0, 0.64, 'table', 0, SAW_PH]) - 1,
+          GEN.stk,
+          GEN.OFF[0]
+        )
+      );
     }
     {
       // offcuts on a pallet, the tarpaulin over a frame of white poles, falling to the west
@@ -1525,20 +1846,7 @@ const C0 = COL.length,
         x1 = -7.9,
         y0 = -40.35,
         y1 = -38.75;
-      B(x0 + 0.1, x1 - 0.1, y0 + 0.15, y1 - 0.15, 0, 0.14, MAT.plank);
-      for (let i = 0; i < 9; i++) {
-        const a = (i % 3) * 0.5 - 0.5,
-          y = y0 + 0.3 + (i % 4) * 0.32,
-          x = (x0 + x1) / 2 + ((i * 37) % 7) * 0.08 - 0.25,
-          L = 0.6 + (i % 3) * 0.25;
-        beam(
-          [x - Math.cos(a) * L * 0.5, y - Math.sin(a) * L * 0.5, 0.18 + (i % 3) * 0.06],
-          [x + Math.cos(a) * L * 0.5, y + Math.sin(a) * L * 0.5, 0.2 + (i % 2) * 0.1],
-          0.1,
-          0.025,
-          i % 2 ? M.fresh : MAT.plank
-        );
-      }
+      // (natur-haus2: the pallet, the offcuts on it and the sheet between the poles: garden/details_haus2.js)
       for (const [x, y, h] of [
         [x0, y0, 0.75],
         [x0, y1, 0.75],
@@ -1546,38 +1854,11 @@ const C0 = COL.length,
         [x1, y1, 1.05],
       ])
         cyl(x, y, 0, h, 0.02, white, 8, undefined, { col: false });
-      beam([x1 + 0.08, (y0 + y1) / 2, 1.06], [x0 - 0.1, (y0 + y1) / 2, 0.74], y1 - y0 + 0.3, 0.02, M.tarp);
-      beam([x0 - 0.12, y0 - 0.12, 0.74], [x0 - 0.12, y0 - 0.12, 0.25], 0.5, 0.02, M.tarp, { cast: false });
       colBox(x0 - 0.1, x1 + 0.1, y0 - 0.1, y1 + 0.1, 1.06, 'stack');
     }
     {
-      // the wheelbarrow: grey tub, blue frame, one wheel to the north
+      // the wheelbarrow, one wheel to the north (natur-haus2: an open tub on bent tubes, garden/details_haus2.js; it was a closed box)
       const [x, y] = [-7.25, -36.85];
-      B(x - 0.3, x + 0.3, y - 0.35, y + 0.3, 0.38, 0.62, alu, { col: false });
-      B(x - 0.24, x + 0.24, y - 0.28, y + 0.24, 0.28, 0.38, alu, { col: false });
-      for (const dx of [-0.24, 0.24]) {
-        beam(
-          [x + dx, y - 0.95, 0.62],
-          [x + dx * 0.5, y + 0.5, 0.25],
-          0.03,
-          0.03,
-          plain({ color: 0x2a46b0, roughness: 0.5 }),
-          { cast: true }
-        );
-        beam(
-          [x + dx, y - 0.2, 0.3],
-          [x + dx, y - 0.25, 0.0],
-          0.025,
-          0.025,
-          plain({ color: 0x2a46b0, roughness: 0.5 }),
-          { cast: true }
-        );
-      }
-      const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.09, 18), M.rubber);
-      wh.rotation.z = Math.PI / 2;
-      wh.position.copy(V(x, y + 0.52, 0.19));
-      wh.castShadow = true;
-      scene.add(tagPh(wh));
       colBox(x - 0.32, x + 0.32, y - 0.4, y + 0.7, 0.62, 'barrow');
     }
     {
@@ -1590,16 +1871,196 @@ const C0 = COL.length,
       ])
         RB(x - s, x + s, y - s * 0.8, y + s * 0.8, 0, s * 1.6, 0.12, blue, { col: false });
       for (const dy of [-0.3, 0.3])
-        beam([2.75, -39.85 + dy, 0], [2.45, -39.85 + dy, 1.35], 0.03, 0.04, alu, { cast: true });
+        beam([2.99, -39.95 + dy, 0.01], [2.02, -39.95 + dy, 0.95], 0.03, 0.04, alu, { cast: true });
       for (let i = 1; i < 5; i++) {
         const t = i / 5;
-        beam([2.75 - 0.3 * t, -40.15, 1.35 * t], [2.75 - 0.3 * t, -39.55, 1.35 * t], 0.025, 0.025, alu);
+        beam([2.99 - 0.97 * t, -40.25, 0.01 + 0.94 * t], [2.99 - 0.97 * t, -39.65, 0.01 + 0.94 * t], 0.025, 0.025, alu);
       }
       B(2.9, 3.35, -39.3, -38.95, 0, 0.32, white, { col: false });
       RB(2.95, 3.4, -40.3, -39.9, 0, 0.42, 0.1, M.black, { col: false });
       colBox(1.4, 3.45, -40.45, -38.9, 0.6, 'junk');
     }
   }
+  werkstattDinge(T0); // natur-haus2: the glue-up in its clamps, the nesting box in the making, shavings, nettles, traces (garden/details_haus2.js)
+  // v25-werkstatt: what stands in the lean-to and before it, as pieces a draft can change. kasten: where their parts lie [x0, x1, y0, y1, z0, z1] – from just
+  // above the floor to before the wall, so what lies on the pavers and what hangs on the boards stays (werk/platz_loesen.js takes them out of the merged nets
+  // when a piece is moved for the first time). az: the heading of its own x, its front looks to az − 90°. los: what is drawn on its own and goes along.
+  const steht = (key, typ, name, [x0, x1, y0, y1], az, h, kasten, mehr = {}) => {
+    const quer = az % 180 === 0, // its x runs north–south
+      S = stueck(key, {
+        typ,
+        name,
+        P: [(x0 + x1) / 2, (y0 + y1) / 2],
+        az,
+        g: null,
+        kasten,
+        cols: [],
+        items: [],
+        ...mehr,
+      }),
+      m = { w: +(quer ? y1 - y0 : x1 - x0).toFixed(3), d: +(quer ? x1 - x0 : y1 - y0).toFixed(3), h };
+    S.mass = m;
+    S.gross = m.w * m.d;
+    S.hat = (x, y) => x > x0 - 0.02 && x < x1 + 0.02 && y > y0 - 0.02 && y < y1 + 0.02;
+    for (let i = C0; i < COL.length; i++) {
+      const e = COL[i];
+      if (!e || e[9] || e[8] !== SAW_PH || e[6] === 'post') continue;
+      const cx = (e[0] + e[1]) / 2,
+        cy = (e[2] + e[3]) / 2;
+      if (S.hat(cx, cy) && e[1] - e[0] < x1 - x0 + 0.5 && e[3] - e[2] < y1 - y0 + 0.5) S.cols.push(kastenVon(i, S));
+    }
+    for (const it of window.GLB_PLACED || [])
+      if (
+        it.orig &&
+        kasten.some(k => it.x > k[0] && it.x < k[1] && it.y > k[2] && it.y < k[3] && it.z > k[4] && it.z < k[5])
+      )
+        S.items.push(it);
+    return S;
+  };
+  // a bench of other measures (o: w along its front, d, h): its body anew, what lies on it stays there as long as the new top is not smaller
+  const bank = (S, beine, platte) => {
+    S.baue = o => {
+      const m = S.mass,
+        wie = o.w === m.w && o.d === m.d && o.h === m.h;
+      if (S.neu) {
+        S.neu.parent?.remove(S.neu);
+        S.neu.traverse(q => q.isMesh && q.geometry.dispose());
+        S.neu = null;
+      }
+      S.dz = o.h - m.h;
+      if (!S.g && wie) return;
+      if (!S.g) WORKS.loese(S);
+      if (!S.g) return;
+      const eng = o.w < m.w - 0.05 || o.d < m.d - 0.05;
+      for (const me of S.g.children) {
+        if (!me.isMesh || me.matrixAutoUpdate) continue;
+        me.layers.mask = me.userData.merged ? (wie ? 1 : 0) : eng ? 0 : 1;
+        const m0 = me.userData.m0 || (me.userData.m0 = me.matrix.clone());
+        me.matrix.copy(m0);
+        me.matrix.elements[13] += S.dz;
+        me.matrixWorldNeedsUpdate = true;
+      }
+      const quer = S.az % 180 === 0,
+        hx = (quer ? o.d : o.w) / 2,
+        hy = (quer ? o.w : o.d) / 2,
+        e = COL[S.cols[0]];
+      if (e) [e[0], e[1], e[2], e[3], e[5]] = [-hx, hx, -hy, hy, o.h];
+      if (wie) return;
+      const g = (S.neu = new THREE.Group()),
+        [x, y] = S.P,
+        p = BUILD.werkstatt.pivot,
+        O = { parent: g, col: false };
+      g.position.copy(V(-p[0], -p[1], 0));
+      phase(0, SAW_PH);
+      for (const i of [-1, 1])
+        for (const k of [-1, 1])
+          B(
+            x + i * (hx - 0.035) - 0.035,
+            x + i * (hx - 0.035) + 0.035,
+            y + k * (hy - 0.035) - 0.035,
+            y + k * (hy - 0.035) + 0.035,
+            0,
+            o.h - 0.03,
+            beine,
+            O
+          );
+      B(x - hx, x + hx, y - hy, y + hy, o.h - 0.03, o.h, platte, Object.assign({ grain: quer ? 'y' : 'x' }, O));
+      B(x - hx + 0.03, x + hx - 0.03, y - hy + 0.03, y + hy - 0.03, 0.2 + S.dz, 0.22 + S.dz, T0.stoff.ply, O);
+      // a rail under the top along every side: a long bench does not sag
+      for (const i of [-1, 1]) {
+        B(
+          x - hx + 0.07,
+          x + hx - 0.07,
+          y + i * (hy - 0.03) - 0.02,
+          y + i * (hy - 0.03) + 0.02,
+          o.h - 0.12,
+          o.h - 0.03,
+          beine,
+          O
+        );
+        B(
+          x + i * (hx - 0.03) - 0.02,
+          x + i * (hx - 0.03) + 0.02,
+          y - hy + 0.07,
+          y + hy - 0.07,
+          o.h - 0.12,
+          o.h - 0.03,
+          beine,
+          O
+        );
+      }
+      phase(null);
+      S.g.add(g);
+      netzeJeStoff(g);
+    };
+    return S;
+  };
+  steht(
+    'kreissaege',
+    'ws-tischkreissaege',
+    'Tischkreissäge',
+    [-4.53, -3.67, -39.21, -38.39],
+    180,
+    1.08,
+    [[-4.56, -3.64, -39.24, -38.36, 0.025, 1.25]],
+    { masch: 'tablesaw', los: () => [T0.ts.blade] }
+  );
+  steht(
+    'schleifer',
+    'ws-trommelschleifer',
+    'Trommelschleifer',
+    [-0.35, 1.0, -39.45, -38.55],
+    180,
+    1.3,
+    [[-0.38, 1.03, -39.5, -38.5, 0.025, 1.45]],
+    { masch: 'sander', los: () => [T0.covers.sander], huelle: 0.18 } // (its tarpaulin hangs wider than its body)
+  );
+  bank(
+    steht('bank-hinten', 'ws-werkbank', 'Werkbank hinten', [-5.57, -3.75, -40.47, -39.84], 90, 0.82, [
+      [-5.592, -3.7, -40.475, -39.8, 0.056, 1.03],
+    ]),
+    MAT.kvh,
+    T0.stoff.ply
+  );
+  bank(
+    steht('bank-west', 'ws-werkbank', 'Werkbank an der Westwand', [-5.57, -4.95, -39.84, -38.78], 180, 0.82, [
+      [-5.592, -4.9, -39.8, -38.74, 0.025, 1.03],
+    ]),
+    MAT.kvh,
+    T0.stoff.ply
+  );
+  bank(
+    steht('bank-weiss', 'ws-werkbank', 'Weiße Werkbank', [-3.0, -1.5, -40.47, -39.87], 90, 0.86, [
+      [-3.03, -1.47, -40.475, -39.83, 0.056, 0.995],
+    ]),
+    T0.stoff.white,
+    T0.stoff.ply
+  );
+  steht('schubladen', 'ws-schrank', 'Schubladenschrank', [-1.45, -0.9, -40.45, -39.9], 90, 1.08, [
+    [-1.468, -0.88, -40.465, -39.86, 0.025, 1.4],
+  ]);
+  bank(
+    steht('bank-anbau', 'ws-werkbank', 'Werkbank im Anbau', [-0.82, 1.08, -40.47, -39.85], 90, 0.86, [
+      [-0.85, 1.12, -40.475, -39.78, 0.056, 1.4],
+      [0.55, 1.12, -40.475, -39.78, 1.35, 1.65],
+    ]),
+    MAT.kvh,
+    T0.stoff.worn
+  );
+  bank(
+    steht('tisch', 'ws-werkbank', 'Arbeitstisch draußen', [-6.78, -5.82, -39.38, -38.67], 90, 0.87, [
+      [-6.82, -5.78, -39.42, -38.63, 0.002, 1.3],
+      [-6.95, -6.3, -38.6, -38.05, 0.002, 0.6],
+    ]),
+    MAT.kvh,
+    T0.stoff.ply
+  );
+  steht('holz', 'ws-lager', 'Holzlager', [-9.6, -7.8, -40.45, -38.65], 90, 1.06, [
+    [-9.606, -7.75, -40.52, -38.6, 0.002, 1.25],
+  ]);
+  steht('karre', 'ws-schrank', 'Schubkarre', [-7.57, -6.93, -37.25, -36.15], 90, 0.7, [
+    [-7.75, -6.75, -38.0, -35.95, 0.002, 1.0],
+  ]);
   phase(null);
   // ---- the machines: switch on/off at the "door" button (E), sound, the saw head runs along the log ----
   // The band sawmill, the table saw and the drum sander are there in every phase (today in and before the lean-to, from phase 1 in and
@@ -1621,7 +2082,7 @@ const C0 = COL.length,
       ph: BOTH.has(m.key) ? null : SAW_PH,
       var: null,
       m,
-      can: BOTH.has(m.key) ? () => !WORKS.covered(m.key) : undefined,
+      can: BOTH.has(m.key) ? () => !WORKS.covered(m.key) && !WORKS.fehlt(m.key) : undefined,
     };
   }
   WORKS.WX = [X0, X1, YB, YF];
@@ -1660,14 +2121,24 @@ const C0 = COL.length,
   WORKS.phNow = phNow;
   WORKS.cov = { saw: true, sander: true }; // today the band sawmill and the drum sander stand under tarpaulins (saved by werk/werk.js)
   WORKS.covered = k => phNow() === 0 && !!WORKS.cov[k];
-  WORKS.mpos = k => (k === 'saw' ? SAW.at(MX + 0.95, YS + 0.4) : MPL[k] ? MPL[k].op[phNow()] : null);
+  // (v25-werkstatt: where the draft has the machine)
+  const hier = (p, k) => (q => [q.x, q.y])(WORKS.ort(p[0], p[1], k)),
+    STUECK = { tablesaw: 'kreissaege', sander: 'schleifer', orb: 'bank-weiss' };
+  WORKS.mpos = k =>
+    k === 'saw' ? SAW.at(MX + 0.95, SAW.ys + 0.4) : MPL[k] ? hier(MPL[k].op[phNow()], STUECK[k]) : null;
+  WORKS.saegeKopf = () => SAW.at(MX, SAW.ys + 0.95); // beside its parked head (the tarpaulin is taken off there)
   WORKS.onLayout = []; // (ph) => …: other modules follow the phase's layout (werk/werk.js, werk/holz_saw.js, garden/workshop_lamp.js)
+  let offen = false; // v25-werkstatt: the workshop is being set up – one sees the machines, not their tarpaulins
   function showCovers() {
-    SAW.cover.visible = !!WORKS.cov.saw;
+    SAW.cover.visible = !!WORKS.cov.saw && !offen;
     SAW.folded.visible = !WORKS.cov.saw;
-    T0.covers.sander.visible = !!WORKS.cov.sander;
+    T0.covers.sander.visible = !!WORKS.cov.sander && !offen;
     T0.covers.sanderOff.visible = !WORKS.cov.sander;
   }
+  WORKS.ansehen = on => {
+    offen = on;
+    showCovers();
+  };
   // put a tarpaulin on (the machine stops, the saw head goes home first) or take it off
   WORKS.setCover = (k, on) => {
     if (!(k in WORKS.cov)) return;
@@ -1683,6 +2154,93 @@ const C0 = COL.length,
   };
   showCovers();
   const LAY = { ph: -1, tf: null };
+  // v25-werkstatt: a piece of today was changed (werk/platz_stueck.js) – its place, collider and sound, then whoever follows the layout
+  WORKS.umgestellt = () => WORKS.layout('platz');
+  WORKS.fehlt = m => {
+    if (phNow() !== 0) return false;
+    for (const S of STK.values()) if (S.masch === m) return S.weg && !S.ers;
+    return false;
+  };
+  const NIE = 1e9; // a phase no game reaches
+  // the placed models on a piece (the vice, the screwdrivers): from where they were set down as built
+  function dingeMit(S, aus) {
+    const Bw = BUILD.werkstatt,
+      sig = JSON.stringify([S.ch, aus, S.dz, Bw && [Bw.dx, Bw.dy, Bw.da]]);
+    if (!Bw || (!S.war && !S.ch && !aus && !S.dz) || S.war === sig) return;
+    S.war = sig;
+    for (const it of S.items) {
+      const q = Bw.tf(...S.tf(it.orig.x, it.orig.y)),
+        neu = {
+          x: q[0],
+          y: q[1],
+          z: it.orig.z + (S.dz || 0),
+          rot: (((it.orig.rot + Bw.da + (S.ch ? S.ch.da : 0)) % 360) + 360) % 360,
+        };
+      if (it.registered && it.root) {
+        Object.assign(it, neu);
+        if (LATE.applyItem) LATE.applyItem(it);
+        it.root.visible = it.root.visible && !aus;
+      } else it.pending = Object.assign(it.pending || {}, neu);
+    }
+  }
+  // every piece out of the building's nets (the lean-to is taken down, they stay), or one
+  WORKS.loese = nur => {
+    const Bw = BUILD.werkstatt;
+    for (const S of nur ? [nur] : STK.values())
+      if (!S.X && !S.g && Bw && window.WLOESEN) {
+        S.g = window.WLOESEN.heraus(Bw.root, S, Bw.pivot);
+        if (S.g && S.los) for (const o of S.los()) if (o) S.g.add(o);
+      }
+    if (!nur) WORKS.legen();
+  };
+  WORKS.legen = () => {
+    const ph = phNow();
+    for (const S of STK.values()) {
+      const X = S.X,
+        aus = ph === 0 && S.weg;
+      let g = S.g;
+      if (X) {
+        // the mill and the generator are drawn in the plan's coordinates: where the group's own origin comes to lie, turned about the piece's middle
+        X.off = X.OFF[ph];
+        const o = X.at(0, 0),
+          a = ph === 0 ? S.a() : 0;
+        if (!g.userData.base) g.userData.base = g.position.clone();
+        g.position.copy(g.userData.base).add(V(o[0], o[1], 0));
+        g.rotation.y = a;
+        g.visible = !aus;
+        g.updateMatrixWorld(true);
+        rahmenLegen(S, X.at(S.P[0] - X.OFF[0][0], S.P[1] - X.OFF[0][1]), a);
+      } else {
+        // what is part of the merged nets gets nets of its own the first time it is moved or put away (werk/platz_loesen.js)
+        const Bw = BUILD.werkstatt;
+        if (!g && ph === 0 && (S.ch || S.weg) && Bw && window.WLOESEN) {
+          g = S.g = window.WLOESEN.heraus(Bw.root, S, Bw.pivot);
+          if (g && S.los) for (const o of S.los()) if (o) g.add(o);
+        }
+        if (g) {
+          const p = Bw.pivot,
+            m = S.tf(p[0], p[1]);
+          g.position.copy(V(m[0] - p[0], m[1] - p[1], 0));
+          g.rotation.y = S.a();
+          g.visible = !aus;
+          g.updateMatrixWorld(true);
+        }
+        const m = S.tf(S.P[0], S.P[1]);
+        rahmenLegen(S, m, S.a());
+        dingeMit(S, aus);
+      }
+      // (what is chosen in the garden mode by a click on it: today's piece – garden/heute_reg.js)
+      if (g) g.userData.heute = ph === 0 ? 'ws-' + S.key : null;
+      for (const i of S.cols || []) {
+        const e = COL[i];
+        if (!e || !!e.fort === aus) continue;
+        if (aus) e.fort = [e[7]];
+        e[7] = aus ? NIE : e.fort[0];
+        if (!aus) e.fort = null;
+      }
+    }
+    WORKS.kabel();
+  };
   WORKS.layout = force => {
     const ph = phNow(),
       Bw = window.BUILD && BUILD.werkstatt,
@@ -1692,33 +2250,17 @@ const C0 = COL.length,
     LAY.ph = ph;
     LAY.tf = tf;
     if (newPh) {
-      for (const X of [SAW, GEN]) {
-        X.off = X.OFF[ph];
-        const g = X.g;
-        if (!g.userData.base) g.userData.base = g.position.clone();
-        g.position.copy(g.userData.base).add(V(X.off[0], X.off[1], 0));
-        g.updateMatrixWorld(true);
-        for (const i of X.cols) {
-          const e = COL[i];
-          if (!e) continue;
-          if (!e.b0) e.b0 = e.slice(0, 4);
-          e[0] = e.b0[0] + X.off[0];
-          e[1] = e.b0[1] + X.off[0];
-          e[2] = e.b0[2] + X.off[1];
-          e[3] = e.b0[3] + X.off[1];
-        }
-      }
+      WORKS.legen();
       const gm = WORKS.machines.find(m => m.key === 'gen');
       if (gm) {
-        gm.pos[0] = GEN.x + GEN.off[0];
-        gm.pos[1] = GEN.y + 0.8 + GEN.off[1];
+        [gm.pos[0], gm.pos[1]] = GEN.at(GEN.x, GEN.y + 0.8);
       }
       showCovers();
-      for (const k of BOTH) if (DOORS[k]) DOORS[k].target = 0; // a machine of the other phase's place stops
+      if (force !== 'platz') for (const k of BOTH) if (DOORS[k]) DOORS[k].target = 0; // a machine of the other phase's place stops
       if (LATE.rebuildGrids) LATE.rebuildGrids();
       for (const f of WORKS.onLayout)
         try {
-          f(ph);
+          f(ph, force === 'platz');
         } catch (e) {
           console.warn('workshop layout', e);
         }
@@ -1799,17 +2341,17 @@ const C0 = COL.length,
     try {
       const T = window.BUILD && BUILD.werkstatt ? BUILD.werkstatt.tf : (x, y) => [x, y],
         ps = T(...SAW.at(SAW.xc, SAW.s)),
-        pd = T(...MPL.sander.snd[ph]),
+        pd = T(...hier(MPL.sander.snd[ph], STUECK.sander)),
         pp = T(2.6, -38.0),
-        pg = T(GEN.x + GEN.off[0], GEN.y + GEN.off[1]);
+        pg = T(...GEN.at(GEN.x, GEN.y));
       sndSet('saw', on('saw'), ps[0], ps[1], SAW.cut ? 0.35 : 1.0);
       sndSet('saw2', on('saw'), ps[0], ps[1], SAW.cut ? 1.1 : 0.0);
       sndSet('sander', on('sander'), pd[0], pd[1], WORKS.cut.sander ? 1.0 : 0.75);
       sndSet('planer', on('planer'), pp[0], pp[1]);
       sndSet('gen', need, pg[0], pg[1]);
-      const pt = T(...MPL.tablesaw.snd[ph]),
+      const pt = T(...hier(MPL.tablesaw.snd[ph], STUECK.tablesaw)),
         pth = T(-1.55, -38.05),
-        pb = T(...MPL.orb.snd[ph]);
+        pb = T(...hier(MPL.orb.snd[ph], STUECK.orb));
       const C = WORKS.cut;
       sndSet('ts', on('tablesaw'), pt[0], pt[1], C.tablesaw ? 0.45 : 0.9);
       sndSet('ts2', on('tablesaw'), pt[0], pt[1], C.tablesaw ? 1.1 : 0.0);

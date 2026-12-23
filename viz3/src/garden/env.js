@@ -485,12 +485,22 @@ export const gpaint = mkCanvasG(GPX),
   }
   // garten-richtig (V20v): a tree put right has its worn disc where it stands (garden/heute_frueh.js)
   // garten-bestand2: none under a tree that does not stand, one under a tree added, as wide as its crown was put right
+  // (v25-blick: its shade runs out into the grass, no two alike – from above they were discs cut with a compass)
   for (const q of HEUTEFIX.gemalt().map(echt)) {
-    g.fillStyle = 'rgba(52,60,30,0.28)';
-    const c = toPx(q[0], q[1]);
-    g.beginPath();
-    g.arc(c[0], c[1], ((q[2] * 0.9) / GSZ) * p, 0, 7);
-    g.fill();
+    const c = toPx(q[0], q[1]),
+      R = ((q[2] * 1.05) / GSZ) * p;
+    for (let k = 0; k < 5; k++) {
+      const a = k * 1.257 + q[0] * 3.1,
+        x = c[0] + Math.cos(a) * R * 0.26,
+        y = c[1] + Math.sin(a) * R * 0.26,
+        r1 = R * (0.62 + 0.2 * Math.abs(Math.sin(a * 2.3 + q[1]))),
+        v = g.createRadialGradient(x, y, r1 * 0.15, x, y, r1);
+      v.addColorStop(0, 'rgba(52,60,30,0.1)');
+      v.addColorStop(0.55, 'rgba(52,60,30,0.065)');
+      v.addColorStop(1, 'rgba(52,60,30,0)');
+      g.fillStyle = v;
+      g.fillRect(x - r1, y - r1, 2 * r1, 2 * r1);
+    }
   }
   g.fillStyle = '#c9c0ae';
   padFill(g, toPx);
@@ -605,8 +615,9 @@ export function mkGroundMat(cut) {
       RD +
       '\n' +
       decl +
-      'uniform sampler2D uMask, uGravN, uGeoTex; uniform float uGK, uHasL, uCut, uL2K, uHasL2, uNoPath, uGeoOn, uGeoGain, uGeoMap, uGeoFlat, uGeoFlatK, uGeoCurve; vec3 gGeoEm = vec3( 0.0 ); float gBoH = 0.0;\nvec3 geoAlbN( vec3 c, float g ) { return uGeoMap > 0.5 ? c * g : mix( c * g, 0.62 * pow( max( c, vec3( 0.0 ) ), vec3( 0.75 ) ) * g / 0.86, uGeoCurve ); } uniform vec2 uGeoAB; uniform vec3 uGeoBox; uniform vec4 uGeoZone, uGeoPath;\nfloat lnHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat lnNoise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(lnHash(i), lnHash(i + vec2(1.0, 0.0)), u.x), mix(lnHash(i + vec2(0.0, 1.0)), lnHash(i + vec2(1.0, 1.0)), u.x), u.y); }\n' +
+      'uniform sampler2D uMask, uGravN, uGeoTex; uniform float uGK, uHasL, uCut, uL2K, uHasL2, uNoPath, uGeoOn, uGeoGain, uGeoMap, uGeoFlat, uGeoFlatK, uGeoCurve; vec3 gGeoEm = vec3( 0.0 ); float gBoH = 0.0;\nvec3 geoAlbN( vec3 c, float g ) { if ( uGeoMap > 0.5 ) return c * g; c = mix( c * g, 0.62 * pow( max( c, vec3( 0.0 ) ), vec3( 0.75 ) ) * g / 0.86, uGeoCurve ); return uGeoFlat > 0.5 ? c : c * mix( vec3( 1.0 ), vec3( 1.1, 1.04, 0.74 ), clamp( ( c.g - c.r ) * 16.0 + 0.1, 0.0, 1.0 ) ); } uniform vec2 uGeoAB; uniform vec3 uGeoBox; uniform vec4 uGeoZone, uGeoPath;\nfloat lnHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat lnNoise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(lnHash(i), lnHash(i + vec2(1.0, 0.0)), u.x), mix(lnHash(i + vec2(0.0, 1.0)), lnHash(i + vec2(1.0, 1.0)), u.x), u.y); }\n' +
       BODENGLSL.TEXT +
+      `#define boFoto( u ) texture( tDet, vec3( u, ${LY('lawn')} ) ).rgb\n` + // v25-blick: the lawn's photo, for boKorn
       BODENGLSL.LAUB +
       sh.fragmentShader
         .replace(
@@ -622,27 +633,33 @@ export function mkGroundMat(cut) {
         float gFade = smoothstep( 22.0, 75.0, length( vViewPosition ) ), bIn = smoothstep( 0.89, 0.99, gMsk.g );
         vec3 gCol = gPaint.rgb;
         // the lie of the land: a few centimetres up and down, ways a little lower – the light shows it (gBoH, metres)
-        gBoH = 0.11 * bN.x + 0.034 * bN.y + 0.007 * bN.z - 0.035 * bM.g;
-        float gM1 = lnNoise( gW * 0.115 ) * 0.62 + lnNoise( gW * 0.41 + 7.3 ) * 0.38, gM2 = lnNoise( gW * 0.032 + 3.1 );
-        vec3 gTint = mix( vec3( 0.9, 0.93, 0.82 ), vec3( 1.07, 1.06, 0.97 ), gM1 ) * mix( vec3( 1.0 ), vec3( 1.1, 1.03, 0.84 ), smoothstep( 0.55, 0.9, gM2 ) * 0.55 );   // patches: lusher, drier, clover
+        gBoH = 0.17 * bN.x + 0.052 * bN.y + 0.007 * bN.z - 0.035 * bM.g;
+        vec3 gTint = vec3( 1.0 );
+        if ( gMsk.g < 0.99 ) { float gM1 = lnNoise( gW * 0.115 ) * 0.62 + lnNoise( gW * 0.41 + 7.3 ) * 0.38, gM2 = lnNoise( gW * 0.032 + 3.1 );
+          gTint = mix( vec3( 0.9, 0.93, 0.82 ), vec3( 1.07, 1.06, 0.97 ), gM1 ) * mix( vec3( 1.0 ), vec3( 1.1, 1.03, 0.84 ), smoothstep( 0.55, 0.9, gM2 ) * 0.55 );   // patches: lusher, drier, clover
+          float gM3 = 0.55 * bN.y + 0.45 * bN.z;   // v25-blick: … and tufts of a foot to a yard: from above the neighbours' meadows were a painted board
+          gTint *= mix( vec3( 0.84, 0.88, 0.78 ), vec3( 1.14, 1.1, 1.06 ), smoothstep( 0.22, 0.78, gM3 ) ); }
         #ifdef USE_NORMALMAP
-        if ( uHasL > 0.5 ) { vec2 wq = vNormalMapUv; vec3 lawn = texture( tDet, vec3( wq, ${LY('lawn')} ) ).rgb; vec3 grav = texture( tDet, vec3( wq * uGK, ${LY('gravel')} ) ).rgb;
-          vec3 lawn2 = texture( tDet, vec3( mat2( 0.8, -0.6, 0.6, 0.8 ) * wq * 0.43 + 0.17, ${LY('lawn')} ) ).rgb;   // second, rotated sample against visible tiling
-          lawn = mix( lawn, lawn2, smoothstep( 0.3, 0.7, bN.x ) );
+        if ( uHasL > 0.5 ) { vec2 wq = vNormalMapUv; float bD = length( vViewPosition ); vec3 lawn = boKorn( wq, bN, bD ); vec3 grav = texture( tDet, vec3( wq * uGK, ${LY('gravel')} ) ).rgb;   // (v25-blick: boKorn)
           // the photo gives the grain, the map the colour: the photo over its own mean
           vec3 lm = textureLod( tDet, vec3( 0.5, 0.5, ${LY('lawn')} ), 12.0 ).rgb, dt = lawn / max( lm, vec3( 0.015 ) );
           float dl = dot( dt, vec3( 0.3, 0.59, 0.11 ) );
           dt = mix( vec3( dl ), dt, 0.55 );
           float fw = length( fwidth( gW ) );
           vec3 bC = bTon * mix( vec3( 1.0 ), dt, 1.0 - 0.35 * bZ.x );
+          // v25-blick: under the turf at one's feet (bewuchs/bw_halm.js) the ground lies in the shade of its leaves; further off the picture is the lawn
+          float bT = uBoR.z * ( 1.0 - smoothstep( uBoR.x, uBoR.y, bD ) ) * ( 1.0 - bZ.y );
+          bC *= 1.0 - 0.15 * bT;
           // bare soil: crumbly, a few small stones; clover: leaf by leaf, white heads in summer
-          float korn = boN( bQ * 31.0 ) * 0.6 + boN( bQ * 83.0 ) * 0.4, nah = 1.0 - smoothstep( 0.004, 0.03, fw );
-          bC = mix( bC, vec3( 0.150, 0.106, 0.056 ) * mix( 1.0, 0.55 + 0.9 * korn, nah ) * ( 0.8 + 0.2 * dl ), bZ.y * 0.88 );
-          bC *= 1.0 + bZ.x * nah * 0.55 * ( korn - 0.5 );
+          float korn = 0.5, nah = 1.0 - smoothstep( 0.004, 0.03, fw );
+          if ( bZ.y > 0.0 && nah > 0.0 ) korn = boN( bQ * 31.0 ) * 0.6 + boN( bQ * 83.0 ) * 0.4;
+          bC = mix( bC, vec3( 0.150, 0.106, 0.056 ) * mix( 1.0, 0.55 + 0.9 * korn, nah ) * ( 0.8 + 0.2 * dl ), smoothstep( 0.2, 0.8, bZ.y + nah * ( 1.1 * ( 0.5 - korn ) + 0.5 * ( 1.0 - dl ) ) * ( 1.0 - bZ.y ) * bZ.y * 5.0 ) * 0.9 );   // (its edge in crumbs and single blades)
+          if ( bZ.x > 0.05 && nah > 0.0 ) { vec2 bK = boKlee( bQ ); bC = mix( bC, mix( bC * 0.8, bTon * vec3( 0.86, 1.06, 0.95 ) * bK.x, bK.y ), nah * smoothstep( 0.2, 0.6, bZ.x ) ); }   // (v25-blick: leaves of three)
           if ( uHasL2 > 0.5 ) { float lit = bM.r * ( 0.7 + 0.3 * bN.y ) * ( 0.3 + 0.4 * uBoJ.x ); vec3 lf = texture( tDet, vec3( wq * uL2K, ${LY('lawn2')} ) ).rgb; bC = mix( bC, lf * vec3( 0.72, 0.7, 0.66 ), lit ); }
           if ( uBoJ.x > 0.01 ) { float me = uBoJ.x * ( 0.85 * bM.r + 0.1 * smoothstep( 0.45, 0.9, bN.x ) + 0.02 );
             vec4 l1 = boBlatt( bQ, 0.105, me, fw ), l2 = boBlatt( bQ.yx + 3.1, 0.075, 0.8 * me, fw );
             bC = mix( mix( bC, l2.rgb, l2.a ), l1.rgb, l1.a ); }
+          if ( bM.r > 0.05 && fw < 0.02 ) bC = mix( bC, vec3( 0.13, 0.1, 0.075 ), 0.85 * boZweig( bQ, 0.45 * bM.r, fw ) );
           vec3 nearC = mix( bC, grav * 1.1, gMsk.r );
           gCol = mix( gPaint.rgb, nearC, gMsk.g * ( 1.0 - gFade * 0.9 * ( 1.0 - bIn ) ) ); }
         #endif
@@ -655,6 +672,7 @@ export function mkGroundMat(cut) {
           ${BIEGUNG}
           float gKeep = max( 1.0 - smoothstep( 0.0, 18.0, gdz ), ( 1.0 - smoothstep( 8.0, 16.0, abs( go - 3.0 ) ) ) * ( 1.0 - smoothstep( 20.0, 60.0, gdz ) ) * ( 1.0 - smoothstep( 92.0, 104.0, gAlong ) ) );
           vec2 gou = vec2( uGeoAB.x * gW.x - uGeoAB.y * gW.y + uGeoBox.x, uGeoAB.y * gW.x + uGeoAB.x * gW.y + uGeoBox.y ) * uGeoBox.z;
+          ${LAGE.an ? 'gKeep *= smoothstep( -6.2, -3.6, go + 0.9 * ( bN.y - 0.5 ) );   // v25-blick: the field beyond the track is one field, in its crop up to the margin (a strip of ploughed brown ran out into the green like spilt paint)' : ''}
           if ( uGeoMap > 0.5 ) gKeep = gMsk.g;   // map: only the garden itself stays drawn as modelled
           else { vec3 oLow = geoAlbN( textureLod( uGeoTex, gou, 6.0 ).rgb, uGeoGain ), pLow = textureLod( map, vMapUv, 7.0 ).rgb;   // the modelled plots take over the real colours (20 m scale, mostly brightness)
             float lr = dot( oLow, vec3( 0.3, 0.59, 0.11 ) ) / max( dot( pLow, vec3( 0.3, 0.59, 0.11 ) ), 0.012 );
@@ -793,7 +811,23 @@ vec3 fieldCol( vec2 w ) {
   float e = min( min( lc.x, SZ.x - lc.x ), min( lc.y, SZ.y - lc.y ) );
   return mix( vec3( 0.12, 0.19, 0.055 ), c, smoothstep( 1.2, 3.5 + aa, e ) ); }
 `;
-{
+// laden (23.12.2026): with the geodata package (GEO_REAL) this land was worked out at every start – 58 000 corners of noise, five thousand blobs of
+// forest – and thrown away unseen when the real terrain stood. Now it is made only where there is no package, or late when its files are missing
+// (world/ratscher.js calls landErsatz). The shared random numbers go on exactly as before: what comes after them stands where it stood.
+function ersatzWald() {
+  const pts = [];
+  for (let i = 0; i < 14000; i++) {
+    const a = rnd() * 6.283,
+      rr2 = 450 + Math.pow(rnd(), 1.3) * 3800;
+    const x = Math.sin(a) * rr2,
+      y = Math.cos(a) * rr2;
+    const h = terrainH(x, y);
+    if (!forestAt(x, y, h) || inLake(x, y) < 1.3) continue;
+    pts.push([x, y, h]);
+  }
+  return pts;
+}
+export function landErsatz(pts = ersatzWald()) {
   const N = 240,
     SZ = 14000;
   const g = new THREE.PlaneGeometry(SZ, SZ, N, N);
@@ -855,16 +889,6 @@ vec3 fieldCol( vec2 w ) {
   tm.userData.noMerge = true;
   scene.add(tm);
   FAKEENV.push(tm);
-  const pts = [];
-  for (let i = 0; i < 14000; i++) {
-    const a = rnd() * 6.283,
-      rr2 = 450 + Math.pow(rnd(), 1.3) * 3800;
-    const x = Math.sin(a) * rr2,
-      y = Math.cos(a) * rr2;
-    const h = terrainH(x, y);
-    if (!forestAt(x, y, h) || inLake(x, y) < 1.3) continue;
-    pts.push([x, y, h]);
-  }
   // forest belts 0.45–4 km away: 20-triangle blobs in 8 sectors (frustum culled; at that distance a blob is a few pixels)
   const geo = new THREE.IcosahedronGeometry(1, 0),
     mat = new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.5 }),
@@ -890,6 +914,8 @@ vec3 fieldCol( vec2 w ) {
     FAKEENV.push(im);
   }
 }
+if (!GEO_REAL) landErsatz();
+else for (let i = ersatzWald().length * 3; i > 0; i--) rnd(); // (three numbers a blob)
 {
   const lg = new THREE.CircleGeometry(1, 64);
   const lm = new THREE.Mesh(

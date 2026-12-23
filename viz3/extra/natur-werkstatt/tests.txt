@@ -1,0 +1,7 @@
+# feat/natur-werkstatt: today's workshop set up in the garden mode – every machine and bench chosen, moved, turned, put away, other sizes, the lean-to rebuilt, a hall (docs/features/natur-werkstatt.md)
+natur_werkstatt
+# taken over as today, with its size, and back in one step (gg/gg_bestand.js planSchritt, gbau/gb_bestand.js)
+garten_richtig
+garten_bestand
+# the workshop's game in the lean-to of today: tarpaulins, machines, one step at each station
+werkstatt_heute:nogeo=1

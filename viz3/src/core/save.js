@@ -5,6 +5,8 @@
 // migrations on read, and hooks for tests and bug reports (SAVE.keys, SAVE.dump, SAVE.load, SAVE.problems). New saved values only through SAVE.
 //   const K = SAVE.key('pav-x-v1', { owner: 'x', kind: 'json', def: null, check: s => s && s.v === 1 });
 //   SAVE.get(K) → value or default · SAVE.set(K, v) → true if kept · SAVE.del(K) · SAVE.once('pav-v17') → true on the first visit only
+//   SAVE.folge(K, fn) → fn when another window of this browser has written K (v25-haerte)
+//   SAVE.ehe(fn) → fn(K) as soon as it has: this one still has what stood here before, and can keep it (v25-haerte)
 // Kinds: 'json' (any JSON value), 'text' (a string), 'num' (a finite number), 'flag' ('1' = true). The stored format is the same as before
 // SAVE existed (plain JSON or plain text), so saved states of earlier versions keep working.
 /**
@@ -52,8 +54,56 @@ export const SAVE = (() => {
     }
     return null;
   }
+  // v25-haerte: two windows of the page at once – two tabs, the site beside its preview – share one store. Each knew only what it had read at its start,
+  // and whoever kept something last wiped out what had been planned in the other. Now a window forgets its own copy when another one writes, and the
+  // owner of the key reads it anew (folge): at once while it is in sight, else when one comes back to it, before the first click. Until then it does not write.
+  /** @type {Map<string, () => void>} */
+  const FOLGT = new Map();
+  /** @type {Set<string>} */
+  const fremd = new Set();
+  /** @type {any} */
+  let fremdT = 0;
+  function folge(key, fn) {
+    FOLGT.set(key, fn);
+  }
+  /** @type {((key: string) => void)[]} */
+  const EHE = [];
+  function liesFremdes() {
+    clearTimeout(fremdT);
+    const L = [...fremd];
+    fremd.clear();
+    for (const k of L)
+      try {
+        const f = FOLGT.get(k);
+        if (f) f();
+      } catch (e) {
+        note(k, 'follow', e);
+      }
+  }
+  if (typeof document !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('storage', e => {
+      // (a key taken away elsewhere stays here: nothing is lost by another window's clearing up)
+      if (!e.key || e.newValue == null || mem.get(e.key) === e.newValue) return;
+      mem.delete(e.key);
+      if (!FOLGT.has(e.key)) return;
+      for (const f of EHE)
+        try {
+          f(e.key);
+        } catch (x) {
+          note(e.key, 'follow', x);
+        }
+      fremd.add(e.key);
+      if (document.hidden) return;
+      clearTimeout(fremdT);
+      fremdT = setTimeout(liesFremdes, 150);
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && fremd.size) liesFremdes();
+    });
+  }
   /** @param {string} key  @param {string} s  @returns {boolean} true if the browser keeps it (not only for this visit) */
   function rawSet(key, s) {
+    if (fremd.has(key)) return false; // (this window still shows what was there before)
     mem.set(key, s);
     try {
       if (ls) {
@@ -105,6 +155,11 @@ export const SAVE = (() => {
       return decode(k, s, txt);
     } catch (e) {
       note(k, 'broken value ignored', e); // the default instead of an exception – the page starts anyway
+      // v25-haerte: … and is kept beside it: what this version cannot read, a newer one may
+      try {
+        if (ls && s.kind === 'json' && ls.getItem(k + '~alt') !== txt)
+          ls.setItem(k + '~alt', /** @type {string} */ (txt));
+      } catch (e2) {}
       return clone(s.def);
     }
   }
@@ -144,6 +199,8 @@ export const SAVE = (() => {
     get,
     set,
     del: rawDel,
+    folge,
+    ehe: f => void EHE.push(f),
     once,
     raw,
     setRaw: (k, v) => rawSet(k, String(v)), // for modules that keep their own text format
@@ -169,6 +226,7 @@ window.SAVE = SAVE;
   const K = (k, owner, kind, def, check, extra) => SAVE.key(k, Object.assign({ owner, kind, def, check }, extra || {}));
   K('pav-light2', 'Licht', 'text', null); // auto | night | a fixed time of day
   K('pav-tier', 'Grafikstufe', 'text', null, oneOf('hoch', 'mittel', 'schnell'));
+  K('pav-stufe-v1', 'Laden: gemessene Grafikstufe dieses Rechners', 'json', null, obj); // laden (boot/laden_stufe.js)
   K('pav-texlevel', 'Laden: halbe Texturen nach Absturz', 'num', 1, v => v >= 1 && v <= 4);
   K('pav-loadlog', 'Ladeprotokoll', 'json', null, obj);
   K('pav-view', 'Kamera: Schulter (3) oder Augen (1)', 'text', null, oneOf('3', '1'));
@@ -264,12 +322,20 @@ window.SAVE = SAVE;
   ); // feat/cockpit (vehicles/cockpit_set.js)
   // garten-zonen: the switch „Platz-Finder“ (gg/gg_zonen.js; the module registers the same key itself)
   K(
-    'pav-gg-zonen-v1',
+    'pav-gg-zonen-v2',
     'Platz-Finder: Schalter',
     'json',
     null,
     v => v === null || (obj(v) && v.v === 1 && typeof v.an === 'boolean')
   ); // garten-zonen
+  // natur-menue: „Nur der Garten“ on foot (gg/gg_nur.js)
+  K(
+    'pav-gg-nur-v1',
+    'Garten gestalten: zu Fuß ohne Menüs',
+    'json',
+    null,
+    v => v === null || (obj(v) && v.v === 1 && typeof v.fuss === 'boolean')
+  );
   // echt-bauen spiel: badges, what was said last, the switches (gg/gg_schau_leben.js registers the same key itself with a closer check)
   K(
     'pav-leben-v1',
@@ -278,6 +344,14 @@ window.SAVE = SAVE;
     null,
     v => v === null || (obj(v) && v.v === 1 && obj(v.an) && obj(v.abz) && Array.isArray(v.alt))
   ); // echt-bauen spiel
+  // natur-verweilen: the mood of the music chosen last (gg/gg_musik.js registers the same key itself with a closer check)
+  K(
+    'pav-ggmusik-v1',
+    'Musik im Garten: die gewählte Stimmung',
+    'json',
+    null,
+    v => v === null || (obj(v) && v.v === 1 && typeof v.s === 'string')
+  );
   for (const h of [
     'pav-v14',
     'pav-v15',

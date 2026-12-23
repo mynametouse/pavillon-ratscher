@@ -379,7 +379,7 @@ export const GGSONNE = (() => {
     U.panKey = key;
     const chip = (attr, v, on, txt, tip) =>
       `<button type="button" class="gg-chip sm${on ? ' on' : ''}" data-sonne-${attr}="${v}" aria-pressed="${on}"${tip ? ` title="${esc(tip)}"` : ''}>${esc(txt)}</button>`;
-    let h = `<div class="gg-sonne-kopf"><b>Sonnenstunden</b><span class="gg-mono">am ${tg.d}. ${MON[tg.m - 1]}${K && K.max ? ' · Tag ' + GPSONNE.de(Math.round(K.max * 2) / 2) + ' h' : ''}</span></div>`;
+    let h = `<button type="button" class="gg-sq sm gg-fx" data-weg title="Schließen (Esc)" aria-label="Schließen">×</button><div class="gg-sonne-kopf"><b>Sonnenkarte</b><span class="gg-mono">Stunden Sonne am ${tg.d}. ${MON[tg.m - 1]}${K && K.max ? ' · Tag ' + GPSONNE.de(Math.round(K.max * 2) / 2) + ' h' : ''}</span></div>`;
     h += `<div class="gg-sonne-skala" aria-hidden="true"><i style="background:${GPSONNE.verlauf(2, 8)}"></i><span>&lt; 2 h</span><span>5 h</span><span>&gt; 8 h</span></div>`;
     h += '<div class="gg-sonne-reihe" role="group" aria-label="Monat">';
     for (const k of monatsChips())
@@ -403,6 +403,7 @@ export const GGSONNE = (() => {
   function klickPanel(e) {
     const b = e.target.closest('button');
     if (!b) return;
+    if ('weg' in b.dataset) return void zeige(false); // v25-menue: every window has its ×
     if ('sonneMonat' in b.dataset) monat(+b.dataset.sonneMonat);
     else if ('sonneJahre' in b.dataset) jahre(+b.dataset.sonneJahre);
     else if ('sonneGeplant' in b.dataset) geplant(b.dataset.sonneGeplant === '1');
@@ -576,6 +577,7 @@ export const GGSONNE = (() => {
       morgen: { name: 'Morgen', h: 8 },
       mittag: { name: 'Mittag', h: 13 },
       abend: { name: 'Abend', h: 19.5 },
+      nacht: { name: 'Nacht', h: 22.5 }, // natur-aussen
     };
   // heute: the game's date and clock before the first click ({ e0, t }), zeit / stunde: what was chosen
   const Z = { heute: null, zeit: '', stunde: '', menu: null, offen: false, notiz: '', hinT: 0, menuT: 0 };
@@ -598,6 +600,7 @@ export const GGSONNE = (() => {
     if (!J) return false;
     if (window.GGJAHRE && window.GGJAHRE.an) return window.GGJAHRE.tag(J.m, J.d); // natur-jahre: the next such day of the years shown
     merke();
+    if (ZUSATZ) ZUSATZ.weg(); // natur-stimmung
     setzeTag(GPSONNE.naechster(Z.heute.e0 + Math.floor(Z.heute.t / 1440), J.m, J.d));
     Z.zeit = k;
     nachZeit();
@@ -607,12 +610,23 @@ export const GGSONNE = (() => {
     const S = STUNDEN[k];
     if (!S) return false;
     merke();
+    if (ZUSATZ) ZUSATZ.weg(true); // natur-stimmung
     setzeStunde(S.h);
     Z.stunde = k;
     nachZeit();
     return true;
   }
+  // natur-stimmung: gg/gg_stimmung.js puts its moods at the top of this menu and sets day and hour through here ({ html, klick, name, weg })
+  let ZUSATZ = null;
+  function stelle(e, h) {
+    merke();
+    setzeTag(e);
+    setzeStunde(h);
+    Z.zeit = Z.stunde = '';
+    nachZeit();
+  }
   function heute() {
+    if (ZUSATZ) ZUSATZ.weg(); // natur-stimmung: the weather too
     const H = Z.heute;
     Z.zeit = '';
     Z.stunde = '';
@@ -653,6 +667,7 @@ export const GGSONNE = (() => {
     if (G && G.neu) G.neu();
   }
   const zeitName = () =>
+    (ZUSATZ && ZUSATZ.name()) || // natur-stimmung
     [Z.zeit ? ZEITEN[Z.zeit].name : '', Z.stunde ? STUNDEN[Z.stunde].name : ''].filter(Boolean).join(' · ');
   const SONNE_IC =
     '<svg class="gg-ic" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg>';
@@ -671,9 +686,19 @@ export const GGSONNE = (() => {
       el.addEventListener('click', e => {
         const b = e.target.closest('button');
         if (!b) return;
-        if (b.dataset.zeit) jahreszeit(b.dataset.zeit);
+        // v25-erleben: another hour, season or mood dissolves into the picture instead of switching (render/blende.js; the plan keeps its noon)
+        const d = b.dataset;
+        if (window.BLENDE && P.mode !== 'top' && (d.zeit || d.stunde || d.stim || 'heute' in d))
+          window.BLENDE.ueber(null, { ms: 900 });
+        if (ZUSATZ && ZUSATZ.klick(b))
+          menu(); // natur-stimmung
+        else if (b.dataset.zeit) jahreszeit(b.dataset.zeit);
         else if (b.dataset.stunde) tageszeit(b.dataset.stunde);
-        else if ('heute' in b.dataset) heute();
+        else if (b.dataset.licht) {
+          // natur-aussen: the lights of the garden
+          window.GGABEND.alle(!window.GGABEND.an);
+          menu();
+        } else if ('heute' in b.dataset) heute();
         else if ('uhr' in b.dataset) {
           // garten-klar: day and time to the minute – the game's clock, one place for time and light (the bar's own clock chip
           // gives way first when the bar is narrow)
@@ -690,13 +715,16 @@ export const GGSONNE = (() => {
     }
     const chip = (attr, k, on, txt, tip) =>
       `<button type="button" class="gg-chip sm${on ? ' on' : ''}" data-${attr}="${k}" aria-pressed="${on}" title="${esc(tip)}">${esc(txt)}</button>`;
-    let h = `<div class="gg-sonne-kopf"><b>Jahreszeit und Licht</b><span class="gg-mono">${esc(safe(() => DN.dateStr(CLOCK.t, true), ''))} · ${CLOCK.hm()} Uhr</span></div><div class="gg-sonne-reihe" role="group" aria-label="Jahreszeit">`;
+    let h = `<div class="gg-sonne-kopf"><b>Jahreszeit und Licht</b><span class="gg-mono">${esc(safe(() => DN.dateStr(CLOCK.t, true), ''))} · ${CLOCK.hm()} Uhr</span></div>${ZUSATZ ? ZUSATZ.html() : ''}<div class="gg-sonne-reihe" role="group" aria-label="Jahreszeit">`;
     for (const [k, J] of Object.entries(ZEITEN)) h += chip('zeit', k, Z.zeit === k, J.name, J.d + '. ' + MON[J.m - 1]);
     h += '</div><div class="gg-sonne-reihe" role="group" aria-label="Tageszeit">';
     for (const [k, S] of Object.entries(STUNDEN))
       h += chip('stunde', k, Z.stunde === k, S.name, GPSONNE.hm(S.h) + ' Uhr');
     if ($('clockbtn')) h += chip('uhr', '1', false, 'Uhr stellen …', 'Tag und Uhrzeit genau einstellen');
     h += '</div>';
+    // natur-aussen: all lights of the garden at once (gg/gg_dinge_abend.js) – they come on by themselves at dusk
+    if (window.GGABEND)
+      h += `<div class="gg-sonne-reihe" role="group" aria-label="Lichter im Garten">${chip('licht', '1', window.GGABEND.an, 'Alle Lichter an', 'Lichterketten, Laternen, Kerzen und Feuer – in der Dämmerung gehen sie von selbst an')}</div>`;
     if (Z.notiz) h += `<p class="gg-sonne-notiz">${esc(Z.notiz)}</p>`;
     h += `<div class="gg-sonne-reihe gg-sonne-fuss"><button type="button" class="gg-btn sm" data-heute${Z.heute ? '' : ' disabled'}>Zurück zu heute</button><button type="button" class="gg-btn sm" data-zu>Fertig</button></div>`;
     if (Z.menu.dataset.h !== h) {
@@ -766,7 +794,8 @@ export const GGSONNE = (() => {
         klick: () => zeitMenu(),
         an: () => Z.offen || !!Z.heute,
       });
-    if (GG && GG.taste) GG.taste('Escape', () => (Z.offen ? (zeitMenu(false), true) : false), { wenn: () => Z.offen });
+    if (GG && GG.taste)
+      GG.taste('Escape', () => (Z.offen ? (zeitMenu(false), true) : false), { wenn: () => Z.offen, fenster: 'ggzeit' });
   });
   function zustand() {
     const K = U.K;
@@ -830,6 +859,10 @@ export const GGSONNE = (() => {
     tageszeit,
     heute,
     zeitMenu,
+    // natur-stimmung
+    stelle,
+    zusatz: z => (ZUSATZ = z),
+    nachher: (m, d) => GPSONNE.naechster(Z.heute ? Z.heute.e0 + Math.floor(Z.heute.t / 1440) : epochTag(), m, d),
     zeit: () => ({
       zeit: Z.zeit,
       stunde: Z.stunde,

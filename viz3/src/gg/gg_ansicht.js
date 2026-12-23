@@ -149,7 +149,7 @@ export const GGANSICHT = (() => {
       }
       // garten-bestand (V20t): a small thing of today – its footprint where the draft puts it (gbau/gb_bestand.js)
       if (sel.art === 'heute' && window.GBBEST && window.GBBEST.dinge) {
-        const d = window.GBBEST.dinge().find(q => q.key === 'h:' + sel.id);
+        const d = window.GBBEST.ding('h:' + sel.id); // (v25-werkstatt: a machine too)
         if (!d) return null;
         return {
           x: d.r.c[0],
@@ -203,6 +203,7 @@ export const GGANSICHT = (() => {
           h: sel.h > 0 ? sel.h : 1.5,
           front: Number.isFinite(sel.front) ? sel.front : null,
           klein: !!sel.klein,
+          fest: sel.fest || null, // v25-pflege: a camera worked out for this place (gg/gg_pflege.js blickAuf)
         };
     } catch (e) {}
     return null;
@@ -288,7 +289,13 @@ export const GGANSICHT = (() => {
     // the frame's library (left) and properties (right), its bar and lever – as GG.planRahmen measures them
     if (G && G.on && G.el) {
       const w = el => (el && !el.hidden && el.offsetWidth ? el.offsetWidth + 24 : 0);
-      return { l: w(G.el.bib), r: w(G.el.eig), t: 72 + ((window.GGLUFT && window.GGLUFT.hoehe) || 0), b: 78 };
+      // (natur-versorgung: its panel stands in the library's place)
+      return {
+        l: Math.max(w(G.el.bib), w($('ggvs')), w($('ggpflege'))), // (v25-pflege)
+        r: w(G.el.eig),
+        t: 72 + ((window.GGLUFT && window.GGLUFT.hoehe) || 0),
+        b: 78,
+      };
     }
     const R = { l: 0, r: 0, t: 12, b: 12 },
       pan = $('gbau'),
@@ -341,7 +348,7 @@ export const GGANSICHT = (() => {
     const F = S.fl;
     if (!F || S.innen) return false;
     const B = eigeneKamera(),
-      q = GGAR.flug(F.A, B, GGAR.ease(F.t / F.T), boden);
+      q = GGAR.flug(F.A, B, GGAR.ease(F.t / F.T), boden, F.steil);
     F.d = q.d;
     cam.fov = q.fov;
     cam.near = Math.max(0.05, q.nah);
@@ -471,6 +478,8 @@ export const GGANSICHT = (() => {
     if (von === 'top' && mode !== 'top') S.planAlt = { tx: P.tx, ty: P.ty, th: P.th };
     const K = kontext(o),
       Z = v === 'plan' ? GGAR.zielPlan(K.c) : v === 'vogel' ? GGAR.zielVogel(K.c, K.wahl) : GGAR.zielFuss(K.c, K.platz);
+    // v25-erleben: the plan's noon light and the light of the hour dissolve into each other (gg/gg_hinein.js)
+    if (S.on && !o.sofort && window.GGHINEIN) window.GGHINEIN.vor(von, mode);
     setze(Z);
     S.gesetzt = null;
     S.merke = true;
@@ -710,7 +719,8 @@ export const GGANSICHT = (() => {
     el.innerHTML =
       `<svg width="${MW}" height="${MH}" viewBox="0 0 ${MW} ${MH}" role="img" aria-label="Kleiner Plan – antippen, um dort zu stehen"><title>Antippen: dort stehen</title>` +
       '<g class="gg-ansicht-m-fest"></g><polygon class="gg-ansicht-m-kegel" points=""/><circle class="gg-ansicht-m-ich" r="4.5"/></svg>' +
-      '<button type="button" class="gg-ansicht-m-fuss" title="Zum Plan (Tab)"><span>Plan</span><span class="gg-ansicht-key">Tab</span></button>';
+      '<button type="button" class="gg-ansicht-m-fuss" title="Zum Plan (Tab)"><span>Plan</span><span class="gg-ansicht-key">Tab</span></button>' +
+      '<button type="button" class="gg-ansicht-m-zu" aria-label="Kleinen Plan ein- und ausklappen"></button>'; // natur-menue
     (($('npcpanel') && $('npcpanel').parentNode) || stage).appendChild(el);
     const svg = el.querySelector('svg');
     svg.addEventListener('pointerdown', e => {
@@ -722,6 +732,21 @@ export const GGANSICHT = (() => {
       hier(p[0], p[1]);
     });
     el.querySelector('button').addEventListener('click', () => geh('plan'));
+    // natur-menue: folded to one line when it is in the way, remembered like the fold-outs of the workplace
+    const zu = el.querySelector('.gg-ansicht-m-zu'),
+      falt = () => (window.GG && window.GG.falt) || null,
+      klapp = auf => {
+        el.classList.toggle('klein', !auf);
+        zu.title = auf ? 'Kleinen Plan einklappen' : 'Kleinen Plan zeigen';
+        zu.setAttribute('aria-expanded', String(auf));
+      };
+    zu.addEventListener('click', () => {
+      const auf = el.classList.contains('klein');
+      if (falt()) falt().setze('fuss:plan', auf);
+      klapp(auf);
+      zu.blur();
+    });
+    klapp(!falt() || falt().offen('fuss:plan', true));
     S.mini = {
       el,
       fest: el.querySelector('.gg-ansicht-m-fest'),
@@ -1001,6 +1026,12 @@ export const GGANSICHT = (() => {
     platz: (x, y) => {
       const L = stehLage();
       return GGAR.freierPlatz(x, y, (a, b) => GGAR.stehFrei(a, b, L));
+    },
+    // v25-erleben: … asked for many places at once: (x, y) → may one stand there
+    eigeneKamera, // v25-erleben
+    steht: () => {
+      const L = stehLage();
+      return (x, y) => GGAR.stehFrei(x, y, L);
     },
     gruppen,
     hindernisse, // echt-bauen assistent: what may stand between the camera and a place

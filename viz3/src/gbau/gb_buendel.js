@@ -20,6 +20,7 @@
 import * as THREE from 'three';
 import { QS, scene } from '../core/head.js';
 import { markDirty } from '../core/assets.js';
+import { MATRIZEN } from '../core/matrizen.js'; // v25-fluss: is it a picture of the page's own loop
 import { GB3D } from './gb_3d.js';
 export const GBBUENDEL = (() => {
   // an: batching at all; eimer: batches drawn; dinge: things in them; solo: things drawn on their own (changed lately); teile: meshes
@@ -66,9 +67,36 @@ export const GBBUENDEL = (() => {
   function kandidat(c, id) {
     if (!c.isMesh || c.isInstancedMesh || c.isSkinnedMesh || c.isBatchedMesh) return false;
     const u = c.userData;
-    if (!(u.gbau === id || u.echt)) return false;
+    if (!(u.gbau === id || u.echt) || u.vsb) return false; // (vsb: natur-strom – a wheel, a mower: it moves)
     const m = c.material;
     return !!m && !Array.isArray(m) && c.frustumCulled !== false && !!c.geometry;
+  }
+  // v25-fluss: … and of a thing on free ground ('ding': a chair, a lantern, a table – gg/gg_innen.js hangs its model into a group of the thing's group) the
+  // model's meshes: 66 of the 639 calls of a finished garden were such single models with 20 materials. Not what burns or shines (it is switched)
+  const modell = m =>
+    m.isMesh &&
+    !m.isInstancedMesh &&
+    !m.isSkinnedMesh &&
+    !!m.userData.ding &&
+    !m.userData.flamme &&
+    !m.userData.leucht &&
+    !!m.material &&
+    !Array.isArray(m.material) &&
+    m.frustumCulled !== false;
+  function meshes(L, id) {
+    const r = [];
+    for (const c of L.group.children) {
+      if (kandidat(c, id)) r.push(c);
+      else if (c.isGroup && L.it.typ === 'ding')
+        for (const g of c.children)
+          if (g.isGroup && g.userData.ding) for (const m of g.children) if (modell(m)) r.push(m);
+    }
+    return r;
+  }
+  // whether a mesh of a thing shows, with the groups between them
+  function offen(c, D) {
+    for (let o = c; o && o !== D.L.group; o = o.parent) if (!o.visible) return false;
+    return true;
   }
   // the attributes of a geometry, or null when it cannot be merged as it is (interleaved, morphs, a draw range, tangents)
   function attrSig(g) {
@@ -112,13 +140,12 @@ export const GBBUENDEL = (() => {
       id = L.it.id;
     let h = mix(2166136261, g.visible && g.parent === scene ? 1 : 2);
     h = mix(h, g.id);
-    for (const c of g.children) {
-      if (!kandidat(c, id)) continue;
+    for (const c of meshes(L, id)) {
       const e = c.matrixWorld.elements,
         geo = c.geometry,
         p = geo.attributes.position;
       h = mix(h, c.id);
-      h = mix(h, (c.visible ? 1 : 0) | (c.castShadow ? 2 : 0) | (c.receiveShadow ? 4 : 0));
+      h = mix(h, (offen(c, { L }) ? 1 : 0) | (c.castShadow ? 2 : 0) | (c.receiveShadow ? 4 : 0));
       h = mix(h, c.material.id);
       h = mix(h, c.renderOrder);
       h = mix(h, obrId(c.onBeforeRender));
@@ -292,8 +319,8 @@ export const GBBUENDEL = (() => {
       D.next = true;
       const g = D.L.group;
       if (!(g.visible && g.parent === scene)) continue;
-      for (const c of g.children) {
-        if (!kandidat(c, id) || !c.visible) continue;
+      for (const c of meshes(D.L, id)) {
+        if (!offen(c, D)) continue;
         const sig = attrSig(c.geometry);
         if (!sig || !c.geometry.attributes.position.count) {
           if (c.boundingSphere === AUS) delete c.boundingSphere;
@@ -305,7 +332,8 @@ export const GBBUENDEL = (() => {
         n++;
       }
     }
-    let merged = 0;
+    let merged = 0,
+      rest = 0; // v25-fluss: batches left for the next picture – a whole garden at once was a quarter of a second; until then their things are drawn one by one
     for (const [k, list] of by) {
       const sig = list.map(x => x.me.id + ':' + x.D.fp).join(',');
       const B = EIMER.get(k);
@@ -318,9 +346,15 @@ export const GBBUENDEL = (() => {
         B.members = list;
         continue;
       }
+      if (merged && MATRIZEN.S.schleife && performance.now() - t0 > 10) {
+        rest++;
+        continue;
+      }
       bauEimer(k, list).sig = sig;
       merged++;
     }
+    S.rest = rest;
+    if (rest) setTimeout(markDirty, 20);
     for (const B of [...EIMER.values()]) if (!by.has(B.key)) wegEimer(B);
     // who is in now: its meshes not drawn any more, its members noted
     for (const D of DING.values()) {
@@ -361,8 +395,8 @@ export const GBBUENDEL = (() => {
       g = D.L.group;
     if (!alt || !alt.length || !(g.visible && g.parent === scene)) return false;
     let n = 0;
-    for (const c of g.children) {
-      if (!kandidat(c, id) || !c.visible) continue;
+    for (const c of meshes(D.L, id)) {
+      if (!offen(c, D)) continue;
       const sig = attrSig(c.geometry);
       if (!sig || !c.geometry.attributes.position.count) continue;
       const x = alt.find(q => q.me === c);
@@ -413,6 +447,7 @@ export const GBBUENDEL = (() => {
   const ZIEHT = new Map(); // id → when it was last moved by hand
   let timer = 0;
   function haelt(id, D, now, griff, zug) {
+    if (GB3D.steigt()) return true; // v25-fluss: a whole garden is rising: merged when it stands
     const t = ZIEHT.get(id);
     if (t != null) {
       if (zug || now - t < RUHE) return true;
@@ -462,7 +497,8 @@ export const GBBUENDEL = (() => {
       ziehen = false;
     for (const [id, D] of DING) {
       if (D.drin) continue;
-      D.halt = haelt(id, D, now, griff, zug);
+      // (v25-fluss: a model that sways or is used changes in every picture – it is drawn on its own until it has stood still for a moment)
+      D.halt = haelt(id, D, now, griff, zug) || (!D.neu && D.L.it.typ === 'ding' && now - D.seit < 600);
       if (D.halt) {
         warten++;
         if (ZIEHT.has(id)) ziehen = true;
@@ -479,6 +515,7 @@ export const GBBUENDEL = (() => {
     let tote = false;
     for (const B of EIMER.values()) if (B.loecher && B.members.some(x => DING.get(x.id) !== x.D)) tote = true;
     if (!brauche && !warten && tote && now - S.aenderung >= STILL) brauche = true;
+    if (S.rest) brauche = true; // v25-fluss
     if (brauche) neu(now, darf);
     let solo = 0,
       drin = 0;
@@ -502,7 +539,7 @@ export const GBBUENDEL = (() => {
   function zeigt(D, id) {
     const g = D.L.group;
     if (!(g.visible && g.parent === scene)) return false;
-    for (const c of g.children) if (kandidat(c, id) && c.visible) return true;
+    for (const c of meshes(D.L, id)) if (offen(c, D)) return true;
     return false;
   }
   // gb_3d.js (marked lines): a thing moved by hand (a drag: drawn on its own, no merge per frame) and put down (pose: back in)

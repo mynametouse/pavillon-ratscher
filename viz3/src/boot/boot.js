@@ -3,6 +3,8 @@
 // V16b4: every start step on its own – one that throws (a saved setting this version does not expect, a driver quirk) is logged and shown
 // under the loading text, the others and the GPU preparation still run (before, the rest of the start was skipped and the page stayed at
 // „Modell wird aufgebaut …“ for ever)
+import { LADEZEIT } from './laden_zeit.js';
+import { LADESHADER } from './laden_shader.js';
 import { SAVE } from '../core/save.js';
 import { $, cam, OFFLINE, QS, R, scene, VARIANT } from '../core/head.js';
 import { KERN } from '../core/kern.js';
@@ -21,9 +23,10 @@ import { PHASES } from '../pavilion/phases.js';
 import { setVariant } from '../pavilion/variant.js';
 import { perfTest } from '../render/perf.js';
 import { FARBBUENDEL } from '../render/farb_buendel.js';
+import { LADETAKT } from './laden_takt.js'; // v25-fluss
 import { PLAY } from '../game/play.js';
 import { VEH } from '../vehicles/vehicle.js';
-import { frame, physics } from '../game/game.js';
+import { frame, gangart, physics } from '../game/game.js';
 import { REPORT } from './report.js';
 const bootStep = (name, f) => {
   try {
@@ -65,6 +68,8 @@ bootStep('Luken', () => {
   for (const k of ['hatch', 'roofhatch']) setDoorNow(k, true);
 }); // the trapdoor and the roof hatch usually stand open
 requestAnimationFrame(frame);
+// laden: the graphics driver begins with the programs while the files are still on their way
+setTimeout(() => LADESHADER.frueh(() => !LOAD.allIn, startNr()), 0); // (v25-fluss: for the phase it will open with)
 // phase 2: ?szenario=name starts in a situation a feature registered (KERN.scenario, core/kern.js) – once the model is up
 {
   const sz = QS.get('szenario');
@@ -97,14 +102,17 @@ requestAnimationFrame(frame);
 // The model is built and the GPU prepared with the whole pavilion (bootStep 'Bauphase'), so later phases need no new shaders.
 // ?bauphase=N or ?bauphase=fertig starts elsewhere. On the test server (localhost) the default is 'fertig', so every older test keeps its
 // built pavilion; test/kern2.py checks the real start with ?bauphase=0.
+function startNr() {
+  const q = QS.get('bauphase') ?? (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'fertig' : '0'),
+    n = q === 'fertig' ? PHASES.length - 1 : parseInt(q, 10);
+  return Number.isFinite(n) ? n : 0;
+}
 let phase0Done = false;
 function startPhase() {
   if (phase0Done) return;
   phase0Done = true;
-  const q = QS.get('bauphase') ?? (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'fertig' : '0'),
-    n = q === 'fertig' ? PHASES.length - 1 : parseInt(q, 10);
   try {
-    setPhase(Number.isFinite(n) ? n : 0);
+    setPhase(startNr());
   } catch (e) {
     LOADLOG.err('Bauphase: ' + ((e && e.message) || e));
   }
@@ -117,6 +125,7 @@ const hideLoading = () => {
   if (li) li.remove();
   LOAD.ready = true;
   window.PAV_LOADED = true;
+  LADETAKT.ende(); // v25-fluss
   LOADLOG.end();
   markDirty(true);
   qualLabel();
@@ -201,6 +210,7 @@ const sayLoading = t => {
       if (diag || all || s > 25) {
         const st = all ? LOADLOG.steps : LOADLOG.steps.slice(-6);
         for (const x of st) line((x[0] / 1000).toFixed(1) + ' s  ' + x[1]);
+        if (all) for (const z of LADEZEIT.zeilen()) line(z); // laden: the sums per section
         if (all) {
           line(String(window.GLINFO ? GLINFO.renderer : '') + ' · ' + navigator.userAgent.slice(0, 110));
         }
@@ -252,11 +262,44 @@ const softHint = () => {
     2500
   );
 };
+// laden: the world's first steps behind the loading screen. What is worked out in small steps beside the game – the map of the lawn, of the blades,
+// the houses' plans, the streets' things – waited while the page loaded (game/game.js); it is done now, at most two and a half seconds, until a step
+// costs next to nothing: the page opens calm, and nothing on the lawn changes under one's eyes
+async function vorlauf() {
+  if (OFFLINE || window.FREEZE) return;
+  LADEZEIT.beginne('Vorlauf');
+  const offen = () =>
+    (window.BODENECHT && BODENECHT.jetzt().offen) || (window.BWKARTE && BWKARTE.site && BWKARTE.site.job);
+  const t0 = performance.now(),
+    grenze = GLINFO.soft ? 6000 : 2500;
+  let ruhig = 0,
+    luft = t0;
+  while (ruhig < 8 && performance.now() - t0 < grenze) {
+    const a = performance.now();
+    if (window.BWKARTE && BWKARTE.site) for (let k = 0; k < 8 && BWKARTE.site.job; k++) BWKARTE.tick();
+    KERN.update(0.033);
+    for (const fn of window.TICKS || [])
+      try {
+        fn(0.033);
+      } catch (e) {}
+    const d = performance.now() - a;
+    ruhig = d < 7 && !offen() ? ruhig + 1 : 0;
+    if (performance.now() - luft > 60) {
+      LOAD.alive = performance.now();
+      await LADETAKT.warte(0); // v25-fluss
+      luft = performance.now();
+    }
+  }
+  LOADLOG.note('Vorlauf ' + Math.round(performance.now() - t0) + ' ms' + (offen() ? ', noch nicht fertig' : ''), true);
+}
 whenLoaded(() => {
   LOAD.prepStart = performance.now();
   FARBBUENDEL.start(); // farb-buendel: the many small things drawn together, before the shaders are made
-  prepareGPU(sayLoading)
+  // laden: the garden of today is set up before the first picture is prepared, not after it: what is prepared is what is shown (before, the
+  // finished pavilion's pictures and shadow went up first, and the garden's own followed when the loading screen was gone)
+  prepareGPU(sayLoading, startPhase)
     .catch(e => console.warn('prepare', e))
+    .then(vorlauf) // laden
     .then(() => {
       hideLoading();
       softHint();
@@ -395,6 +438,7 @@ window.GAME = {
       cam.updateProjectionMatrix();
     }
   },
+  gangart, // v25-erleben: the pace the loop would take (tests)
   step(secs, f = 0, turn = 0, side = 0, run = 1) {
     for (let t = 0; t < secs - 1e-9; t += 0.025) {
       physics(0.025, f, turn, side, run);

@@ -4,6 +4,7 @@ import { MAT } from '../core/mats.js';
 import { beam, bldBegin, bldEnd, boardLeaf, COL, cyl, PH, PH_END, phase, RB, tagPh } from '../core/geo.js';
 import { placeGLB } from '../pavilion/interior.js';
 import {
+  GLAS,
   BLD,
   faceOf,
   FOOT,
@@ -26,6 +27,8 @@ import {
 // the caravan's roof stands on white-painted timber posts and beams with knee braces (Falko, 29.10.2026; photos of 26.10.2026)
 const FRAMEW = MATS.white;
 import { bulbMat, GLAMPS, GSEATS, mergeGroup, put, twin } from './garten_kit.js';
+import { carportDinge, fertig } from './details_haus2.js'; // natur-haus2
+import { satz } from './details_haus2_netz.js'; // natur-haus2
 // feat/einrichtung: the caravan's own materials (twins: the same shader programs) – the interior styles change their colours
 export const CW = {
   floor: twin(MAT.oakF),
@@ -56,30 +59,104 @@ bldBegin('carport', 'Carport mit Wohnwagen', BLD.carport.c, { short: 'Carport', 
     ['y', -hx + 0.14, -py - 0.06, py + 0.06, -1, 'pfosten'],
     ['y', hx - 0.14, -py - 0.06, py + 0.06, 1, 'pfosten'],
   ]);
+  // natur-haus2 (22.12.2026): checked as a carpenter would – every brace ends in a member. Before, the braces across the carport ended in the air (no
+  // member ran there), the sheet lay on the rafters without battens and its ribs ran across the slope
+  const k = (zh - zl) / (2 * py),
+    zr = y => zl + 0.2 + (y + py) * k; // underside of the rafters
   for (const x of xs)
     for (const sy of [-1, 1]) {
       if (!hasPost(x, sy)) continue;
       const zt = sy > 0 ? zh : zl,
         y = sy * py;
-      gB(g, x - 0.06, x + 0.06, y - 0.06, y + 0.06, 0.12, zt, FRAMEW, { grain: 'z' });
-      gB(g, x - 0.08, x + 0.08, y - 0.08, y + 0.08, 0, 0.12, MAT.galv);
-      if (x !== 0) beam([x, y, zt - 0.75], [x - Math.sign(x) * 0.7, y, zt - 0.02], 0.06, 0.1, FRAMEW, { parent: g });
-      beam([x, y, zt - 0.6], [x, y - sy * 0.55, zt - 0.02], 0.06, 0.1, FRAMEW, { parent: g });
+      gB(g, x - 0.06, x + 0.06, y - 0.06, y + 0.06, 0.1, zt, FRAMEW, { grain: 'z' });
+      // braces to the plate, both ways from the middle post; and one to the rafter that lies over the post
+      for (const d of x === 0 ? [-1, 1] : [-Math.sign(x)])
+        beam([x + d * 0.03, y, zt - 0.7], [x + d * 0.68, y, zt + 0.02], 0.06, 0.1, FRAMEW, { parent: g });
+      beam([x, y - sy * 0.03, zt - 0.62], [x, y - sy * 0.6, zr(y - sy * 0.6) + 0.03], 0.06, 0.1, FRAMEW, { parent: g });
     }
   for (const sy of [-1, 1]) {
     const zt = sy > 0 ? zh : zl;
     gB(g, -hx, hx, sy * py - 0.06, sy * py + 0.06, zt, zt + 0.2, FRAMEW, { grain: 'x' });
   } // Pfetten
-  const k = (zh - zl) / (2 * py),
-    zr = y => zl + 0.2 + (y + py) * k; // underside of the rafters
   const nR = 9;
   for (let i = 0; i < nR; i++) {
-    const x = -hx + 0.08 + (i * (b.L - 0.16)) / (nR - 1);
+    const x = xs[0] + (i * (xs[2] - xs[0])) / (nR - 1); // the first, the middle and the last lie over the posts
     beam([x, -hy - 0.25, zr(-hy - 0.25) + 0.08], [x, hy + 0.25, zr(hy + 0.25) + 0.08], 0.08, 0.16, FRAMEW, {
       parent: g,
     });
   }
-  slopeSlab(g, 0, 0, zr(0) + 0.175, b.L + 0.3, b.W + 0.5, 0.03, k * (b.W + 0.5), MAT.metal);
+  // battens across the rafters, the corrugated sheet screwed to them, its ribs down the slope
+  for (let i = 0; i < 6; i++) {
+    const y = -hy - 0.19 + (i * (b.W + 0.38)) / 5;
+    beam([-hx - 0.1, y, zr(y) + 0.175], [hx + 0.1, y, zr(y) + 0.175], 0.06, 0.03, FRAMEW, { parent: g });
+  }
+  {
+    const me = slopeSlab(g, 0, 0, zr(0) + 0.202, b.L + 0.3, b.W + 0.5, 0.012, k * (b.W + 0.5), MAT.metal),
+      p = me.geometry.attributes.position,
+      uv = me.geometry.attributes.uv;
+    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i), p.getZ(i));
+  }
+  // the sheets' ends as one sees them against the sky: waves of 76 mm, each sheet lapping over its neighbour, rust where the edge was cut; the feet of the
+  // posts: steel shoes with bolts on footings of concrete, a hand's breadth above the wet ground
+  {
+    const S = satz(401),
+      LB = b.L + 0.3,
+      W = 0.0757;
+    for (const sy of [-1, 1]) {
+      const y0 = sy * (hy + 0.25);
+      for (let t = 0; t < 7; t++) {
+        const x0 = -LB / 2 + (t * LB) / 7 - (t ? 0.05 : 0),
+          x1 = -LB / 2 + ((t + 1) * LB) / 7,
+          h = (t % 2) * 0.0025,
+          l = S.z(0.03, 0.05);
+        S.tuch(
+          Math.round(((x1 - x0) / W) * 6),
+          1,
+          (u, v) => {
+            const x = x0 + (x1 - x0) * u,
+              y = y0 + sy * (v * (0.12 + l) - 0.12);
+            return [x, y, zr(y) + 0.205 + h + 0.0085 * Math.sin((x / W) * Math.PI * 2)];
+          },
+          (x, y, z, n, v) => {
+            const q = Math.min(1, Math.max(0, v * 0.9 - 0.62 + 0.6 * Math.sin(x * 9.1 + t) * Math.sin(x * 23)));
+            return [0.4 - 0.2 * q, 0.42 - 0.31 * q, 0.43 - 0.37 * q];
+          },
+          { k: 'b', j: 0.03 }
+        );
+      }
+    }
+    for (const x of xs)
+      for (const sy of [-1, 1]) {
+        if (!hasPost(x, sy)) continue;
+        const y = sy * py;
+        S.an({ x, y, dreh: S.z(-3, 3) }, () => {
+          S.kasten(
+            -0.15,
+            0.15,
+            -0.15,
+            0.15,
+            -0.02,
+            0.045,
+            (px, py2, z, n) => {
+              const q = 0.24 + 0.1 * Math.sin(px * 31 + x) * Math.sin(py2 * 27);
+              return n[2] > 0.5 ? [q, q * 0.97, q * 0.88] : [q * 0.6, q * 0.62, q * 0.45];
+            },
+            { w: 0.008 }
+          );
+          S.kasten(-0.07, 0.07, -0.07, 0.07, 0.045, 0.052, 0x8d9497, { k: 'b' });
+          S.rund([0, 0, 0.05], [0, 0, 0.1], 0.012, 0.012, 0x7d8386, { k: 'b', seg: 8 });
+          S.kasten(-0.065, 0.065, -0.065, 0.065, 0.094, 0.101, 0x8d9497, { k: 'b' });
+          for (const s of [-1, 1]) {
+            S.kasten(-0.05, 0.05, s > 0 ? 0.06 : -0.066, s > 0 ? 0.066 : -0.06, 0.1, 0.26, [0x868c8e, 0x99a0a3], {
+              k: 'b',
+            });
+            for (const z of [0.15, 0.22])
+              S.rund([0.012, s * 0.066, z], [0.012, s * 0.074, z], 0.0095, 0.0095, 0x6e5141, { k: 'b', seg: 6 });
+          }
+        });
+      }
+    fertig(g, S, { name: 'carport:bau', fern: 0.35 });
+  }
   for (const x of xs)
     for (const sy of [-1, 1]) {
       if (!hasPost(x, sy)) continue;
@@ -290,6 +367,7 @@ bldBegin('carport', 'Carport mit Wohnwagen', BLD.carport.c, { short: 'Carport', 
           recv: false,
         });
         if (gl) gl.renderOrder = 2;
+        GLAS.push({ g: cv, run: 'x', tc: sy * (HW - 0.015), z0, z1, felder: [[x0, x1]] }); // v25-drinnen
       }
     }
     // brown/gold decor stripes, cut at the door
@@ -378,16 +456,20 @@ bldBegin('carport', 'Carport mit Wohnwagen', BLD.carport.c, { short: 'Carport', 
   gB(cv, X0 + 0.06, -1.12, -1.05, 1.05, zf, zf + 0.42, CW.wood);
   gB(cv, X0 + 0.08, -1.14, -1.03, 1.03, zf + 0.42, zf + 0.58, CW.sheet, { cast: false });
   RB(X0 + 0.1, -1.16, -1.0, 0.52, zf + 0.58, zf + 0.65, 0.03, CW.bedA, { parent: cv });
-  RB(X0 + 0.14, -1.86, 0.58, 0.96, zf + 0.6, zf + 0.74, 0.05, CW.bedB, { parent: cv });
-  RB(-1.8, -1.2, 0.58, 0.96, zf + 0.6, zf + 0.74, 0.05, CW.bedB, { parent: cv });
+  RB(X0 + 0.14, -1.86, 0.58, 0.96, zf + 0.575, zf + 0.72, 0.05, CW.bedB, { parent: cv }); // natur-haus2: on the sheet
+  RB(-1.8, -1.2, 0.58, 0.96, zf + 0.575, zf + 0.72, 0.05, CW.bedB, { parent: cv });
   for (const [x0, x1] of [
     [1.4, X1 - 0.3],
     [X0 + 0.2, -1.17],
   ])
     for (const sy of [-1, 1])
-      gB(cv, x0, x1, sy > 0 ? 0.72 : -1.05, sy > 0 ? 1.05 : -0.72, 1.95, 2.3, CW.wood, { cast: false });
-  gB(cv, 0.22, 0.83, HW + 0.03, HW + 0.4, 0.22, 0.25, MAT.galv);
-  gB(cv, 0.25, 0.8, HW + 0.36, HW + 0.4, 0.0, 0.22, MAT.galv, { cast: false }); // Einstiegstritt
+      gB(cv, x0, x1, sy > 0 ? 0.72 : -1.066, sy > 0 ? 1.066 : -0.72, 1.95, 2.3, CW.wood, { cast: false }); // natur-haus2: against the lining
+  // Einstiegstritt – natur-haus2: a tread on two bent tubes (before: a plate held up at one end only)
+  gB(cv, 0.22, 0.83, HW + 0.05, HW + 0.4, 0.22, 0.25, MAT.galv);
+  for (const x of [0.27, 0.78]) {
+    for (const y of [HW + 0.08, HW + 0.37]) gB(cv, x - 0.0125, x + 0.0125, y - 0.0125, y + 0.0125, 0.0, 0.22, MAT.galv);
+    gB(cv, x - 0.0125, x + 0.0125, HW + 0.07, HW + 0.38, 0.0, 0.025, MAT.galv, { cast: false });
+  }
   {
     const w = worldOf(b, cvx + 1.65, cvy);
     placeGLB('lantern_t', { x: w[0], y: w[1], z: zf + 0.72, face: 30, h: 0.3, col: false });
@@ -494,4 +576,5 @@ bldBegin('carport', 'Carport mit Wohnwagen', BLD.carport.c, { short: 'Carport', 
   INSIDE.push({ b, hx: 2.5, hy: 1.1, ox: cvx, oy: cvy, z0: zf - 0.1, z1: Z1 + 0.1, name: 'Wohnwagen' });
 }
 
+carportDinge(BLD.carport, rotDesc(BLD.carport)); // natur-haus2: firewood, axe, bicycle, chair … (garden/details_haus2.js)
 bldEnd(BLD.carport);

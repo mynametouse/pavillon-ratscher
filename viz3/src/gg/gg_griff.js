@@ -188,6 +188,9 @@ export const GGGRIFF = (() => {
           [rx, ry] = GBLAGE.rund(r.x, r.y, RN.r1);
         }
       } catch (e) {}
+    // natur-bach: what belongs to the brook springs to its bank
+    const uf = GBAU.uferOrt ? GBAU.uferOrt(a.id, a.o, x, y) : null;
+    if (uf) return [uf.x, uf.y, uf.az];
     // garten-anbau (V20x): a lean-to takes hold of the wall within reach – its place and its turn (the third value)
     if (!frei && GBKAT.typ(a.id) && (GBKAT.typ(a.id).anbau || GBKAT.typ(a.id).anWand) && GBAU.anbauOrt) {
       const an = GBAU.anbauOrt(a.id, a.o || {}, x, y, id);
@@ -562,6 +565,7 @@ export const GGGRIFF = (() => {
     const T = GBKAT.typ(a.id);
     if (!T) return null;
     if (T.frei) return null; // natur-wege: a free form is drawn (gg/gg_zeichnen.js)
+    if (T.ufer) return null; // natur-bach: it springs to the bank as it is
     if (T.tor) return null; // garten-zaeune (V21e): a gate is set at once
     // (T.pflock, garten-wasser V21f: a pond in any shape and a brook are staked out as lines too)
     if (T.gruppe === 'Hecken und Zäune' || a.id === 'mulchweg' || T.pflock === 'linie') return 'linie';
@@ -759,7 +763,8 @@ export const GGGRIFF = (() => {
       if (id) S.letzte = 'bau';
     } else if (a.art === 'bau') {
       if (GBKAT.typ(a.id)) {
-        id = z.tor && z.tor.zaun ? torSetze(a, z.tor) : GBAU.add(a.id, z.x, z.y, { az: z.az, o: a.o || {} });
+        id =
+          z.tor && z.tor.zaun ? torSetze(a, z.tor) : GBAU.add(a.id, z.x, z.y, { az: z.az, o: a.o || {}, stufe: true });
         // armed means placing: nothing stays chosen (R, Entf and the properties belong to the next one)
         if (id && GBAU.ui.sel) GBAU.select(0);
         // garten-griff3: … but what was just set can be taken at once (Vogelblick: a press on it drags it)
@@ -1620,6 +1625,7 @@ export const GGGRIFF = (() => {
     if (window.GGEINR && GGEINR.faengt && GGEINR.faengt(e)) return;
     if (window.GGFREI && GGFREI.faengt()) return; // echt-bauen baukasten: a building open in the kit – the pointer is the kit's
     if (window.GGZEICHNEN && GGZEICHNEN.faengt(e)) return; // natur-wege: a free form is being drawn, or one of its points is under the pointer
+    if (window.GGSZENEN && GGSZENEN.faengt()) return; // natur-szenen: a ready-made corner is held – the pointer is its
     if (!armiert()) {
       // Vogelblick: a thing under the pointer is taken (chosen, and dragged if the pointer moves); free ground is the camera's
       if (P.mode !== 'orbit' || e.target !== cv || e.button !== 0) return;
@@ -1849,6 +1855,8 @@ export const GGGRIFF = (() => {
         window.GGBEST && window.GGBEST.S.an
           ? ''
           : `<b>Verschieben</b> in den Eigenschaften lässt es ziehen · Klick daneben hebt die Auswahl auf`;
+    else if (P.mode === 'orbit' && window.GGEINR && window.GGEINR.id)
+      h = `<b>Möbel</b> anklicken und ziehen · neue links aus dem Regal setzen`; // natur-innen
     else if (P.mode === 'orbit' && linieAn())
       h = `<b>Ganze Linie</b> (${linieAn().length} Stücke) · <b>Ziehen</b> verschiebt alle · ${K('Entf')} löscht alle · Klick daneben hebt die Auswahl auf`;
     else if (P.mode === 'orbit' && gewaehlt())
@@ -1904,6 +1912,16 @@ export const GGGRIFF = (() => {
         zeiger(null);
         return;
       }
+      // natur-szenen: a ready-made corner follows the pointer: its own preview, its own line of hints (gg/gg_szenen.js)
+      if (window.GGSZENEN && GGSZENEN.fuehrt) {
+        S.hover = S.fass = null;
+        weg();
+        maleGriff(false, null);
+        malePflock(null);
+        S.hin = null;
+        zeiger(null);
+        return;
+      }
       // (the plan: only what is staked out is this module's there – single things the plan sets itself, gbau/gb_modus.js)
       const a0 = walk || mode === 'orbit' || mode === 'top' ? armiert() : null,
         a = mode === 'top' && !(a0 && pflockArt(a0)) ? null : a0,
@@ -1933,7 +1951,9 @@ export const GGGRIFF = (() => {
       if (!walk && S.fass) S.fass = null;
       if (S.zug && mode !== 'orbit') zugEnde(null, true);
       if (!a) {
-        const vogelfrei = mode === 'orbit';
+        const vogelfrei = mode === 'orbit',
+          // natur-innen: while a house is furnished from above (its roof off) its outline, ring and knob would lie across the room
+          moebel = vogelfrei && !S.zug && !!window.GGEINR && !!window.GGEINR.id;
         if (vogelfrei) {
           applyCam();
           if (!S.zug) schwebe();
@@ -1946,7 +1966,7 @@ export const GGGRIFF = (() => {
             fassen(true);
           }
         }
-        maleGriff(vogelfrei, walk && S.fass ? S.fass.c : null);
+        maleGriff(vogelfrei && !moebel, walk && S.fass ? S.fass.c : null);
         malePflock(null);
         hinweis(null);
         zeiger(null);

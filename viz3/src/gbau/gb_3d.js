@@ -10,21 +10,40 @@ import { KERN } from '../core/kern.js';
 import { ANISO, dimIndoor, grime, markDirty, patchSV, pbrMat, plain } from '../core/assets.js';
 import { MAT } from '../core/mats.js';
 import { warmUp } from '../render/render.js';
+import { GBB3D } from './gb_budget_3d.js'; // natur-budget
+import { GBBFEIN } from './gb_budget_fein.js'; // natur-budget
 import { boardLeaf, COL, DOORS, glassLeaf, hingeDoor, rectCorners, siteUV, WALK } from '../core/geo.js';
 import { boardMat, MATS as SM } from '../garden/site_base.js';
 import { FENCE_MAT } from '../garden/fences.js';
-import { rebuildGrids } from '../game/walkable.js';
+import { floorAt, rebuildGrids } from '../game/walkable.js'; // (floorAt: natur-versorgung)
 import { GBKAT } from './gb_katalog.js';
+import { GBUFERMAT } from './gb_bachufer_mat.js'; // natur-bach
 import { GBBAU } from './gb_bau.js';
+import { GBSTRAUCH } from './gb_strauch.js'; // v25-sinn: today's shrubs make room
 import { GBKARTEN } from './gb_karten.js';
+import { GBSTAUDE } from './gb_staude.js'; // natur-stauden: near as small models, far as their pictures
 import { GBGRUEN3D } from './gb_gruen_3d.js'; // natur-flaechen: the plants of free beds and meadows
 import { GBHUEGEL3D } from './gb_huegel_3d.js'; // natur-flaechen: gentle mounds are ground
+import { GBTEICH3D } from './gb_teich_3d.js'; // natur-flaechen: … and a pond lies in it
+import { GBWIESE3D } from './gb_wiese_3d.js'; // natur-flaechen: meadows, beds, pond plants from ready-made pieces
+import { INNENRAUMMAT } from './gb_innen_mat.js'; // natur-innen
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: the triangles of a stone
+import { GBSPASS } from './gb_spass.js'; // natur-spass: shapes of its own (a pumpkin, a sail)
+import { GBSPFORM } from './gb_spass_form.js'; // natur-spass: timber with broken edges, peeled trunks
+import { GBSPSTOFF } from './gb_spass_stoff.js'; // natur-spass
+import { HSTOFF } from './gb_haus_stoff.js'; // natur-haeuser
+import { VSWBILD } from '../vs/vs_wasser_bild.js'; // natur-wasser: the picture and the materials of pumps, filters, taps
+import { ROBBILD } from '../pflege/rob_bild.js'; // v25-roboter
+import { VSWFORM } from '../vs/vs_wasser_form.js'; // natur-wasser: their shapes
 import { LAUBJAHR } from '../garden/laub_jahr.js'; // … its lawns follow the year as the garden's ground does
 import { LAUBREIN } from '../garden/laub_jahr_rein.js';
 import { GBLINBILD } from './gb_linie_bild.js'; // natur-linien: hedges, fences, walls along a curve
+import { FSTOFF } from '../fert/fert_stoff.js'; // v25-fertigung
 import { GBFORM } from './gb_form.js'; // natur-wege
+import { GBWEG } from './gb_weg.js'; // natur-wege
 import { GBWEG3D } from './gb_weg3d.js'; // natur-wege: gravel, mulch, slabs … of free forms
+import { GBHIRN3D } from './gb_hirn3d.js'; // natur-hirnholz: wood cut across and along
+import { MODSTOFF } from '../werk/mod_stoff.js'; // v25-maschinen: the machines of a workshop
 export const GB3D = (() => {
   const S = { n: 0, tris: 0, ms: 0, builds: 0, drape: 0 };
   // ---------------- materials: made on first use, shared by all buildings ----------------
@@ -65,10 +84,41 @@ export const GB3D = (() => {
     'bestand:blatt': () => MAT.larch,
     'bestand:holz': () => P(0x9c8460, { roughness: 0.95 }),
     daemmung: () => P(0xcdbb86, { roughness: 1 }),
+    werk_osb: () => MAT.osb, // v25-werkstatt: plywood sheets on a workshop's sides
+    werk_estrich: () => {
+      // v25-werkstatt: a floated floor is lighter and smoother than the concrete of a footing (the same photo, the same program)
+      const m = pbrMat('concrete', { fallback: 0xb2aea6, nrm: 0.4, rough: 1.2 });
+      m.color.setRGB(1.9, 1.86, 1.78);
+      return m;
+    },
     eiche: () => MAT.oak,
     moebel: () => MAT.larch,
     liner: () => dimIndoor(boardMat(0xecc98f, 0.09, false, { wear: 0.03 }), 0.6, 0.35),
     ofen: () => MAT.blacksteel,
+    // natur-waerme (to the end mark): plain colours, no new programs
+    vsw_stein: () => P(0x8f8a80, { roughness: 0.75 }), // soapstone
+    vsw_putz: () => P(0xe6dcc6, { roughness: 0.95 }), // lime plaster
+    vsw_klinker2: () => P(0x86473a, { roughness: 0.9 }),
+    vsw_kachel: () => P(0x2f6d63, { roughness: 0.28 }),
+    vsw_kachel2: () => P(0x3f8476, { roughness: 0.28 }),
+    vsw_schiefer: () => MAT.slate,
+    vsw_email: () => P(0xe9e4d4, { roughness: 0.3 }),
+    vsw_kupfer: () => P(0xb8703f, { metalness: 0.75, roughness: 0.38 }),
+    vsw_blech: () => P(0x5d6f78, { metalness: 0.2, roughness: 0.5 }),
+    vsw_mantel: () => P(0xb9bfc2, { roughness: 0.7 }),
+    vsw_scheit2: () => P(0xb48d5e, { roughness: 0.95 }),
+    vsw_holzfaser: () => P(0xa67c4c, { roughness: 1 }),
+    vsw_hanf: () => P(0xb6a47c, { roughness: 1 }),
+    vsw_zellulose: () => P(0x8b8984, { roughness: 1 }),
+    vsw_weich: () => P(0x8a6238, { roughness: 1 }),
+    vsw_bahn: () => P(0xb9cfd6, { roughness: 0.45 }),
+    vsw_band: () => P(0x2f5f8a, { roughness: 0.5 }),
+    vsw_scheibe: () =>
+      P(0x15110d, { roughness: 0.12, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false }), // the pane of a stove
+    vsw_russ: () => P(0x3d342c, { roughness: 1 }), // the lining of a stove that has been burning: sooty, so the flames stand out
+    vsw_kohle: () => P(0x33251b, { roughness: 1 }), // a log in the fire
+    vsw_flamme: () => P(0x401a06, { emissive: 0xffa23a, emissiveIntensity: 1.7, roughness: 1 }),
+    // natur-waerme end
     ofenstein: () => P(0x7b766f, { roughness: 1 }),
     glut: () => P(0x2a1208, { emissive: 0xff6a1a, emissiveIntensity: 1.1 }),
     ton: () => MAT.pot,
@@ -173,12 +223,95 @@ export const GB3D = (() => {
     gel_schnur: () => P(0xe8632a, { roughness: 0.6 }),
     gel_folie: () => P(0x1e2124, { roughness: 0.45 }),
     gel_vlies: () => P(0xd9dcd8, { roughness: 1 }),
+    // natur-strom: solar cells, frames, cases, wires (plain materials, no new program)
+    vs_zellen: () => zellen(),
+    vs_alu: () => MAT.alu,
+    vs_rahmen: () => P(0x1c1e21, { metalness: 0.4, roughness: 0.45 }),
+    vs_dunkel: () => P(0x2b2e32, { roughness: 0.55 }),
+    vs_grau: () => P(0x8d9398, { roughness: 0.5 }),
+    vs_weiss: () => P(0xeceeec, { roughness: 0.45 }),
+    vs_regler: () => P(0x4b5a66, { roughness: 0.5 }),
+    vs_stoff: () => P(0x35393f, { roughness: 1 }),
+    vs_gelb: () => P(0xe8c21c, { roughness: 0.5 }),
+    vs_blau: () => P(0x2a5caa, { roughness: 0.5 }),
+    vs_erde: () => P(0x9dbb1e, { roughness: 0.55 }),
+    vs_glut: () => P(0xb9c3c8, { roughness: 0.25, metalness: 0.2 }),
+    vs_gruen: () => P(0x2e7d42, { emissive: 0x3fd06a, emissiveIntensity: 0.8, roughness: 0.5 }),
+    vs_anzeige: () => P(0xbfe6ee, { emissive: 0x9ad9e6, emissiveIntensity: 0.7, roughness: 0.4 }),
+    messing: () => P(0xb08d4a, { metalness: 0.75, roughness: 0.38 }),
+    vs_faser: () => P(0xc4c2bb, { roughness: 0.92 }), // fibre cement: what gets warm hangs on something that does not burn
     gruen: () => GBGRUEN3D.material(), // natur-flaechen
+    wiese: () => GBWIESE3D.material(), // natur-flaechen: a meadow's light flowers and grass
     hg_haut: () => GBHUEGEL3D.boden() || rasenMat(), // natur-flaechen: a mound's skin – the garden's own ground
+    // natur-bach: stones, plants, gravel and soil at the bank of the brook
+    u_stein: () => GBUFERMAT.stein(),
+    u_gruen: () => GBUFERMAT.gruen(),
+    u_kies: () => onGround(GBUFERMAT.kies()),
+    u_erde: () => onGround(korn('erde', 0x46362a)),
+    u_holz: () => GBUFERMAT.holz(), // silver-grey boards, slabs with a grown edge
+    u_holz2: () => GBUFERMAT.holz(true), // … darker and browner: branches, logs, some of the boards
+    u_rad: () => MAT.larch, // the water wheel: a mesh of its own, it turns (gg/gg_bachufer.js)
+    u_strahl: () => P(0xe3f0f2, { roughness: 0.12, transparent: true, opacity: 0.5, depthWrite: false }),
+    // the brook's water where it stands higher (above a step): its own material once more, hiding the brook's surface below it
+    u_wasser: () => Object.assign(stillesWasser('uferwasser', 0x1e2419, 0.34, 1), { depthWrite: true }),
+    u_licht: () => P(0xf3e9d6, { emissive: 0xffb060, emissiveIntensity: 0.12, roughness: 0.42 }), // milky glass, wax (its glow: gg/gg_bachlicht.js)
+    u_metall: () => P(0x5a4a3c, { metalness: 0.45, roughness: 0.62 }), // weathered bronze
     pflanze: () => GBKARTEN.material(), // garten-pflanzen: the plants of the beds as pictures (gbau/gb_karten.js)
     heckelaub: () => GBKARTEN.laubMaterial(), // garten-pflanzen: a cut hedge's leaf sprays (same program as the plant pictures)
     heckekern: () => GBKARTEN.kernMaterial(),
+    eichenlaub: () => GBKRONE.stoff('eichenlaub') || GBKARTEN.laubMaterial(), // v25-blick (gb_krone.js)
+    eichenrinde: () => GBKRONE.stoff('eichenrinde') || MAT.logs,
+    // natur-wasser
+    vsw: () => VSWBILD.fest(),
+    vsw_klar: () => VSWBILD.klar(),
+    vsw_nass: () => VSWBILD.nass(),
+    rob: () => ROBBILD.fest(), // v25-roboter: mower, bed robot and their friends
+    rob_netz: () => draht('netz', 0x3f5a44), // … the net under a fruit tree
+    rob_draht: () => draht('sechseck', 0x9aa1a2), // … the fine wire of a hens' run
+    rob_lampe: () => P(0xf4f0e6, { emissive: 0xffe3b4, emissiveIntensity: 0.04, roughness: 0.4 }), // … the lamp under its beam
+    vsw_lose: () => VSWBILD.lose(), // what moves: a pump's lever, a sprinkler's head (gg/gg_wasser.js)
+    mw: () => MODSTOFF.mat('mw'), // v25-maschinen
+    mw_klar: () => MODSTOFF.mat('mw_klar'),
   };
+  // natur-strom: the face of a module – 6 × 18 half cells, almost black, a hair of blue that differs from cell to cell, ten fine wires on each,
+  // the gap in the middle, the pale corners of the cells; u runs along the module's long side
+  function zellen() {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 320;
+    const q = c.getContext('2d');
+    q.fillStyle = '#0b0e13';
+    q.fillRect(0, 0, 512, 320);
+    const cw = 27,
+      ch = 50.5;
+    let s = 7;
+    const z = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 18; i++)
+      for (let j = 0; j < 6; j++) {
+        const x = 9 + i * cw + (i > 8 ? 8 : 0),
+          y = 8.5 + j * ch,
+          a = z() * 7;
+        // (v25-blick: a cell is blue-black glass, not a hole: at 20 of 255 the page's tone curve left nothing of it)
+        q.fillStyle = `rgb(${30 + a * 0.8},${34 + a},${52 + a * 1.9})`;
+        q.fillRect(x + 0.8, y + 0.8, cw - 1.6, ch - 1.6);
+        q.fillStyle = 'rgba(175,182,194,0.30)';
+        for (let k = 0; k < 10; k++) q.fillRect(x, y + 3 + k * 4.9, cw, 0.7);
+        // (cut corners on the outer side of the half cell)
+        q.fillStyle = '#0d1016';
+        const u = i % 2 ? x + cw : x;
+        for (const v of [y, y + ch]) {
+          q.beginPath();
+          q.arc(u, v, 3, 0, 7);
+          q.fill();
+        }
+      }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = ANISO;
+    const m = P(0xffffff, { map: t, roughness: 0.12, metalness: 0.1 });
+    m.name = 'vs_zellen';
+    return m;
+  }
   // garten-zaeune (V21e): a fence of wire is a thin sheet with a picture of its wires for the alpha – the material of the garden's
   // chain-link fence of today (garden/fences.js: same settings, so the same program). 'maschen': its lozenges of 5 cm; 'stab': the
   // grid of a rigid panel, upright wires every 5 cm, pairs of lying wires every 20 cm. The sheets' texture coordinates are metres.
@@ -196,7 +329,33 @@ export const GB3D = (() => {
       const q = c.getContext('2d');
       q.fillStyle = '#fff';
       // (echt-bauen gelaende: 'korb' – the basket of a gabion, a wire every 10 cm both ways)
-      if (art === 'korb')
+      if (art === 'netz')
+        // v25-roboter: a fine net, a thread every 2.5 cm both ways (its coordinates are metres, two and a half of them a repeat)
+        for (const k of [14, 46, 78, 110]) {
+          q.fillRect(k, 0, 5, n);
+          q.fillRect(0, k, n, 5);
+        }
+      else if (art === 'sechseck') {
+        // v25-roboter: chicken wire, a mesh of 25 mm: two rows of hexagons to 5 cm, their upright sides twisted
+        q.strokeStyle = '#fff';
+        const w = n / 4;
+        for (let r = -1; r < 5; r++)
+          for (let k = -1; k < 5; k++) {
+            const x = k * w + (r & 1 ? w / 2 : 0),
+              y = r * w;
+            q.lineWidth = 1.1;
+            q.beginPath();
+            q.moveTo(x, y + w * 0.68);
+            q.lineTo(x + w / 2, y + w);
+            q.lineTo(x + w, y + w * 0.68);
+            q.stroke();
+            q.lineWidth = 1.9;
+            q.beginPath();
+            q.moveTo(x, y);
+            q.lineTo(x, y + w * 0.68);
+            q.stroke();
+          }
+      } else if (art === 'korb')
         for (const k of [29, 93]) {
           q.fillRect(k, 0, 6, n);
           q.fillRect(0, k, n, 6);
@@ -210,7 +369,7 @@ export const GB3D = (() => {
       t = new THREE.CanvasTexture(c);
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       t.anisotropy = ANISO;
-      t.repeat.set(5, 5);
+      t.repeat.setScalar(art === 'netz' || art === 'sechseck' ? 10 : 5);
     }
     t.needsUpdate = true;
     const m = patchSV(
@@ -466,6 +625,17 @@ export const GB3D = (() => {
   function rasenMat() {
     RASEN = pbrMat('lawn', { fallback: 0x5f7a38, nrm: 1 });
     rasenTon();
+    // natur-linien: until its photo has come the turf would lie there black (the first wall with a bed behind it, the first terrace): it waits for it
+    const m = RASEN,
+      da = () => !m.map || !!(m.map.image && (m.map.image.width || (m.map.source && m.map.source.data)));
+    if (!da()) {
+      m.visible = false;
+      const zeig = () => {
+        m.visible = true;
+        markDirty(true);
+      };
+      KERN.until(da, 20).then(zeig, zeig);
+    }
     return RASEN;
   }
   LAUBJAHR.folge(rasenTon);
@@ -494,21 +664,38 @@ export const GB3D = (() => {
   FLAT.add('w_gischt'); // garten-wasser2: foam lies on the water
   FLAT.add('hg_haut'); // natur-flaechen: a mound is ground
   FLAT.add('gel_tief'); // echt-bauen gelaende: the dark earth of an open pit
+  FLAT.add('u_kies').add('u_erde').add('u_wasser').add('u_strahl'); // natur-bach
   function mat(key, o) {
+    if (key.startsWith('vsb:')) key = key.slice(key.lastIndexOf(':') + 1); // natur-strom: a part that turns – a mesh of its own, no material of its own
     if (key.startsWith('ln_')) return GBLINBILD.mat(key); // natur-linien
+    if (key.startsWith('fert_')) return FSTOFF.mat(key.slice(5)); // v25-fertigung
+    if (key.startsWith('sp:')) return mat(key.slice(key.lastIndexOf(':') + 1), o); // natur-spass: a part that moves – a mesh of its own, no material of its own
+    if (key.startsWith('fun_')) return MC[key] || (MC[key] = GBSPSTOFF.mat(key) || MAT.kvh); // natur-spass
     // garten-stile: an aged thing (o.alter 'grau' | 'moos'): the same material's tinted twin, made once (alt below)
     if (o && (o.alter === 'grau' || o.alter === 'moos'))
       return alt(key, mat(key, Object.assign({}, o, { alter: 'neu' })), o);
+    const nb = GBB3D.mat(key, o, GBKAT.FARBEN.find(f => f.id === o.farbe) || GBKAT.FARBEN[0], MC); // natur-budget: cladding by its wood, copper …
+    if (nb) return nb;
     const F = GBKAT.FARBEN.find(f => f.id === o.farbe) || GBKAT.FARBEN[0];
+    // natur-haeuser: shutters, wheels, cloth … – the garden's own materials in other tints (gbau/gb_haus_stoff.js)
+    const hs = HSTOFF.von(key, F);
+    if (hs) return MC[hs.k] || (MC[hs.k] = hs.mach({ THREE, MAT, SM, P, boardMat, pbrMat, korn, dimIndoor, onGround }));
     const k = key === 'fassV' || key === 'fassH' || key === 'trim' ? key + ':' + F.id : key;
     if (MC[k]) return MC[k];
     let m;
-    if (key === 'fassV') m = boardMat(F.hex, 0.14, true, { wear: 0.08 });
-    else if (key === 'fassH') m = boardMat(F.hex, 0.14, false, { wear: 0.08 });
+    // natur-nah: weathered like the garden's larch (core/mats.js: the same numbers, so its program): soil at the foot, the fine grain close up
+    if (key === 'fassV') m = grime(boardMat(F.hex, 0.14, true, { wear: 0.08 }), 0.42, 0.45, 0.07);
+    else if (key === 'fassH') m = grime(boardMat(F.hex, 0.14, false, { wear: 0.08 }), 0.42, 0.45, 0.07);
     else if (key === 'trim') m = P(F.trim, { roughness: 0.7 });
+    else if (key.startsWith('hirn_'))
+      m = GBHIRN3D.mat(key); // natur-hirnholz
     else if (key.startsWith('weg_'))
       m = GBWEG3D.mat(key, k => mat(k, {})); // natur-wege
-    else m = (FIX[key] || (() => MAT.kvh))();
+    else if (key === 'teich_pflanze')
+      m = GBKARTEN.material(); // natur-stauden: the plants of a pond
+    else if (key.startsWith('teich_'))
+      m = GBTEICH3D.mat(key, k => mat(k, {})); // natur-flaechen
+    else m = (FIX[key] || INNENRAUMMAT[key] || (() => MAT.kvh))(); // natur-innen: INNENRAUMMAT
     return (MC[k] = m);
   }
   // garten-stile: the twin of a material for an aged thing, the colour from GBSTILE.alterFarbe (gbau/gb_stile.js, through window: it loads
@@ -523,7 +710,7 @@ export const GB3D = (() => {
     ROHW = new Set(['natur', 'honig', 'grau']);
   const GRIME_ALT = [0.5, 0.55, 0.11, 0.16];
   function alt(key, base, o) {
-    const k = key + ':' + o.farbe + ':' + o.alter;
+    const k = [key, o.farbe, o.alter, o.qHolz || '', o.qDaemm || '', o.qGeruest || ''].join(':'); // (natur-budget: … its wood, lining, frame)
     if (ALT[k]) return ALT[k];
     const S = window.GBSTILE,
       c =
@@ -543,6 +730,7 @@ export const GB3D = (() => {
       m.onBeforeCompile = base.svPrev || THREE.Material.prototype.onBeforeCompile;
       m.customProgramCacheKey = base.svKeyPrev || THREE.Material.prototype.customProgramCacheKey;
       m.color.setRGB(c[0], c[1], c[2]);
+      m.nahK = base.nahK; // natur-nah
     }
     grime(m, ...GRIME_ALT, MOOS[o.alter]);
     m.name = (base.name || key) + ':' + o.alter;
@@ -589,10 +777,32 @@ export const GB3D = (() => {
   // ---------------- geometry of one part, in the group's frame (three: x = local x, y = up, z = −local y) ----------------
   const longest = (w, d, h) => (h >= w && h >= d ? 'z' : w >= d ? 'x' : 'y');
   function geoOf(p) {
+    if (p.u) return GBUFERMAT.geo(p); // natur-bach: gb_bachufer.js makes its triangles
+    if (p.mw) return MODSTOFF.geo(p.mw); // v25-maschinen: with colours, ready made
+    if (p.t === 'gruen' || p.t === 'bausatz' || p.t === 'halme') return GBWIESE3D.geo(p); // natur-flaechen: from ready-made pieces, a tenth of the time
     if (p.t === 'gruen') return GBGRUEN3D.geo(p); // natur-flaechen: indexed, with colours and the wind's hold
+    if (p.t === 'stauden') return GBKARTEN.beet(p); // natur-stauden: the plants of a free bed
+    if (p.t === 'pflanze') return GBKARTEN.karte(p) || GBKARTEN.leer(); // … and a single one (nothing: not in the bed now, no pictures yet)
+    if (p.krone !== undefined) return GBKRONE.geo(p); // v25-blick: the garden's own oak
     if (p.t === 'haut') return GBHUEGEL3D.haut(p); // natur-flaechen
+    if (p.t === 'seerosen') return GBTEICH3D.geo(p); // natur-flaechen
     let g;
-    if (p.t === 'box') {
+    if (p.vsw) {
+      // natur-wasser: a turned, bent or softened shape – its triangles come from vs/vs_wasser_form.js
+      const n = VSWFORM.netz(p);
+      g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(n.pos, 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(n.nor, 3));
+      g.setAttribute('uv', new THREE.BufferAttribute(n.uv, 2));
+      return g;
+    }
+    const nah = p.t === 'form' ? GBSPASS.netz(p) : p.fase ? GBSPFORM.holz(p) : null; // natur-spass: a shape of its own, timber seen from near
+    if (nah) {
+      g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(nah.pos, 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(nah.nor, 3));
+      g.setAttribute('uv', new THREE.BufferAttribute(nah.uv, 2));
+    } else if (p.t === 'box') {
       const [x0, x1, y0, y1, z0, z1] = p.a,
         w = x1 - x0,
         d = y1 - y0,
@@ -601,7 +811,11 @@ export const GB3D = (() => {
         cy = (y0 + y1) / 2,
         cz = (z0 + z1) / 2;
       g = new THREE.BoxGeometry(w, h, d);
-      siteUV(g, cx, cy, cz, p.g || longest(w, d, h), [w, d]);
+      // natur-nah: the picture of level boards ('fassH') is turned already – with the wall's own direction it stood upright: seams run level now
+      // the same turned picture on the slats of a sauna ('liner'): laid by their own direction the seams ran across them, like bricks – now along
+      const gr = p.g || longest(w, d, h),
+        leiste = p.m === 'liner' && [w, h, d].sort((a, b) => a - b)[1] < 0.2;
+      siteUV(g, cx, cy, cz, p.m === 'fassH' ? 'z' : leiste ? (gr === 'x' ? 'y' : 'x') : gr, [w, d]);
       g.translate(cx, cz, -cy);
     } else if (p.t === 'prism') {
       const sh = new THREE.Shape(),
@@ -613,6 +827,15 @@ export const GB3D = (() => {
       if (p.m.startsWith('dach_')) {
         const uv = g.attributes.uv;
         for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i));
+      }
+      // natur-budget: rafters and knee braces have their grain along them (every joint of the photo's boards crossed them)
+      const holz = (p.m === 'holz' || p.m === 'moebel') && GBBFEIN.laengs(p);
+      if (holz) {
+        const q = g.attributes.position,
+          n = g.attributes.normal,
+          uv = g.attributes.uv;
+        for (let i = 0; i < q.count; i++)
+          uv.setXY(i, ...holz(mir * q.getX(i), q.getY(i), p.a0 + q.getZ(i), mir * n.getX(i), n.getY(i), n.getZ(i)));
       }
       if (p.ax === 'x') {
         g.rotateY(Math.PI / 2);
@@ -642,7 +865,12 @@ export const GB3D = (() => {
         g.rotateZ(-Math.PI / 2);
       } else {
         g = new THREE.BoxGeometry(len, p.q[1], p.q[0]);
-        siteUV(g, p.von[0], p.von[2], p.von[1], 'x', [len, p.q[0]]);
+        if (!p.uv1) siteUV(g, p.von[0], p.von[2], p.von[1], 'x', [len, p.q[0]]);
+        else if (p.uv1 === 'q') {
+          // natur-strom: the glass of a solar module – one picture over the face, u up the slope; 'q': the module lies across
+          const uv = g.attributes.uv;
+          for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i));
+        }
       }
       g.applyMatrix4(new THREE.Matrix4().makeBasis(dir, hoch, side).setPosition(v0.add(v1).multiplyScalar(0.5)));
     } else if (p.t === 'pipe') {
@@ -693,25 +921,13 @@ export const GB3D = (() => {
       g = GBWEG3D.netz(p); // natur-wege: a free surface (gb_bau.js K.netz)
     } else if (p.t === 'stein') {
       // echt-bauen gelaende: a stone of a wall, a step, a slab – its triangles come from gb_gelaende.js
-      const n = GBGEL.netz(p);
+      const n = p.netz || GBGEL.netz(p); // natur-haeuser: a shape that brings its triangles along (gbau/gb_haus_kit.js)
       g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(n.pos, 3));
       g.setAttribute('normal', new THREE.BufferAttribute(n.nor, 3));
       g.setAttribute('uv', new THREE.BufferAttribute(n.uv, 2));
     } else if (p.t === 'huelle') {
       g = GBKARTEN.huelle(p); // garten-pflanzen: a cut hedge's skin of leaf sprays
-    } else if (p.t === 'pflanze') {
-      // garten-pflanzen: two crossed cards in the picture of the day (gbau/gb_karten.js), or nothing (not in the bed now, no pictures yet)
-      g = GBKARTEN.karte(p);
-      if (!g) {
-        g = new THREE.BufferGeometry();
-        for (const [k, n] of [
-          ['position', 3],
-          ['normal', 3],
-          ['uv', 2],
-        ])
-          g.setAttribute(k, new THREE.Float32BufferAttribute([], n));
-      }
     } else {
       g = new THREE.IcosahedronGeometry(p.r, p.det ?? 1);
       if (p.knorrig != null) {
@@ -740,10 +956,20 @@ export const GB3D = (() => {
       } else if (p.sz && p.sz !== 1) g.scale(1, p.sz, 1);
       g.translate(p.c[0], p.c[2], -p.c[1]);
     }
+    // natur-budget: a wall board by board, a roof tile by tile (gb_budget_fein.js) in the place of the plain shape
+    const fein = p.fein && GBBFEIN.geo(p);
+    if (fein) {
+      g.dispose();
+      g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(fein.pos, 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(fein.nor, 3));
+      g.setAttribute('uv', new THREE.BufferAttribute(fein.uv, 2));
+    }
     const n = g.index ? g.toNonIndexed() : g;
     if (n !== g) g.dispose();
     for (const k of Object.keys(n.attributes))
       if (k !== 'position' && k !== 'normal' && k !== 'uv' && !(k === 'color' && p.t === 'netz')) n.deleteAttribute(k); // natur-wege: a free surface keeps its colours
+    if (p.m === 'eichenrinde') GBKRONE.borke(n); // v25-blick
     return n;
   }
   // merged geometries of a building's options: kept while a building of that kind stands (moving and turning do not build anew)
@@ -751,8 +977,9 @@ export const GB3D = (() => {
   function merged(B) {
     const t0 = performance.now(),
       by = new Map();
-    for (const p of B.parts) {
-      const g = geoOf(p);
+    for (const p of GBKARTEN.teile(B.parts)) {
+      const g = geoOf(p); // (teile: natur-stauden)
+      if (p.fuss && !p.u) GBUFERMAT.fest(g, p.fuss, p.wasser); // natur-bach: it stands as one piece on the ground at this point
       // (a plant not in the bed today has no cards)
       if (!g.attributes.position.count) {
         g.dispose();
@@ -763,12 +990,15 @@ export const GB3D = (() => {
     }
     const G = { used: 1, list: [], tris: 0 };
     for (const [m, list] of by) {
-      const g = list.length > 1 ? BufferGeometryUtils.mergeGeometries(list, false) : list[0];
+      const fuss = GBUFERMAT.fuss(list); // natur-bach
+      const fuege = /pflanze$/.test(m) ? GBSTAUDE.fuege : q => BufferGeometryUtils.mergeGeometries(q, false); // natur-stauden
+      const g = list.length > 1 ? fuege(list) : list[0];
       if (g && list.length > 1 && list.some(q => q.userData.stk)) g.userData.stk = GBWEG3D.stuecke(list); // natur-wege
       if (list.length > 1) for (const q of list) q.dispose();
       if (!g) continue;
       g.computeBoundingSphere();
       G.list.push({ m, g });
+      if (fuss) G.list[G.list.length - 1].fuss = fuss; // natur-bach
       G.tris += (g.index ? g.index.count : g.attributes.position.count) / 3; // natur-flaechen: indexed ones too
     }
     S.ms = +(performance.now() - t0).toFixed(1);
@@ -809,16 +1039,25 @@ export const GB3D = (() => {
     L.relief = lvl > -1e8 ? lvl - lo : 0;
     const merk = GBGRUEN3D.boden(ground); // natur-flaechen: a plant's many corners ask for the same few places
     for (const e of L.own) {
+      if (e.m.startsWith('teich_')) {
+        GBTEICH3D.lege(L, e, toSite); // natur-flaechen: at its rim on the lawn, further in level
+        continue;
+      }
+      if (/^(gruen|wiese|pflanze)$/.test(e.m) && GBWIESE3D.lege(L, e, (x, y) => ground(...toSite(r, x, y)) - L.gz))
+        continue; // natur-flaechen, natur-stauden: plant by plant
       const p = e.g.attributes.position,
         b = e.base,
         flat = e.m.startsWith('w_');
-      for (let i = 0; i < p.count; i++) {
-        if (flat) p.setY(i, b[i * 3 + 1] + lvl - L.gz);
-        else {
-          const q = toSite(r, b[i * 3], -b[i * 3 + 2]);
-          p.setY(i, b[i * 3 + 1] + (e.m === 'gruen' ? merk : ground)(q[0], q[1]) - L.gz); // natur-flaechen: merk
+      if (e.fuss)
+        GBUFERMAT.stelle(e, r, toSite, ground, L.gz); // natur-bach: stones, plants, walls stay in one piece on the slope
+      else
+        for (let i = 0; i < p.count; i++) {
+          if (flat) p.setY(i, b[i * 3 + 1] + lvl - L.gz);
+          else {
+            const q = toSite(r, b[i * 3], -b[i * 3 + 2]);
+            p.setY(i, b[i * 3 + 1] + (e.m === 'gruen' ? merk : ground)(q[0], q[1]) - L.gz); // natur-flaechen: merk
+          }
         }
-      }
       p.needsUpdate = true;
       if (e.m === 'hg_haut') GBHUEGEL3D.lege(L, e, toSite); // natur-flaechen
       if (e.m.startsWith('weg_')) GBWEG3D.lege(L, e, toSite); // natur-wege: grain and tone belong to the place, not to the thing
@@ -975,7 +1214,8 @@ export const GB3D = (() => {
   KERN.tick(() => {
     let any = false;
     for (const L of LIVE.values())
-      if (PFL.has(L.it.typ)) {
+      if (PFL.has(L.it.typ) || LINIE(L.it) || L.B.o.qLaden) {
+        // natur-budget: (a house with flower boxes too)
         any = true;
         break;
       }
@@ -1009,13 +1249,34 @@ export const GB3D = (() => {
     // natur-flaechen
     'beet-frei',
     'wiese-frei',
+    'weg-frei', // natur-wege: what grows at its edges
     'huegel-frei',
+    'teich-frei',
   ]);
+  for (const T of GBKAT.TYPEN) if (T.flora) PFL.add(T.id); // natur-bach
+  PFL.add('rundhaus'); // natur-haeuser: herbs on its roof
+  for (const id of [
+    'hohlstamm',
+    'schwellenstufen',
+    'hirnkueche',
+    'hirnkueche-ecke',
+    'hirnkueche-bogen',
+    'kuechenmodul',
+  ])
+    PFL.add(id); // natur-hirnholz: planters, pots of herbs
+  // v25-stimmig: lavender along a path and what grows in a dry wall have their year too (a hedge of lavender stood in full bloom in January); the other hedges
+  // change with their material (gb_linie_bild.js) and are not built anew
+  // (every other week, and not once more when the pictures of the beds' plants have come: they need none of them)
+  const LINIE = it => it.typ === 'mauer-frei' || (it.typ === 'hecke-frei' && !!it.o && it.o.hecke === 'lavendel');
   const keyOf = it =>
     it.typ +
+    (it.o && it.o.qLaden ? '|w' + GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-') : '') + // natur-budget: a house with flower boxes
     '|' +
     JSON.stringify(GBKAT.opts(it.typ, it.o)) +
-    (PFL.has(it.typ) ? '|w' + GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-') : '');
+    (PFL.has(it.typ) ? '|w' + GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-') : '') +
+    (LINIE(it) ? '|h' + (GBKARTEN.woche() >> 1) : '') +
+    (PFL.has(it.typ) && window.GGERNTE ? GGERNTE.schluessel(it.id) : '') + // natur-ernte: what was harvested here
+    (GBWEG.leicht === it.id ? '|leicht' : ''); // natur-wege
   const rotOf = it => {
     const a = (it.az * Math.PI) / 180;
     return { cx: it.x, cy: it.y, c: Math.sin(a), s: Math.cos(a) };
@@ -1024,6 +1285,19 @@ export const GB3D = (() => {
   const ground = (x, y) => {
     const z = KERN.ground ? KERN.ground(x, y) : 0;
     return Number.isFinite(z) ? z : 0;
+  };
+  // natur-versorgung: a device stands on the floor of the building it is in
+  const boden = it => {
+    const z = ground(it.x, it.y),
+      T = GBKAT.typ(it.typ),
+      zb = (it.o && it.o.zb) || 0;
+    // natur-waerme: a stove in a building is built with the height of its floor in it (vs/vs_waerme_ort.js o.zb) – only the centimetres the boards really lie
+    // higher or lower are left
+    if (zb) {
+      const d = floorAt(it.x, it.y, z + zb) - z - zb;
+      return Math.abs(d) < 0.12 ? z + d : z;
+    }
+    return T && (T.vs || T.masch || T.aufBoden) ? Math.max(z, Math.min(z + 0.9, floorAt(it.x, it.y, z + 0.5))) : z; // (v25-maschinen: a machine too)
   };
   // no lawn under a building: garden/grass.js GRASS.bare(id, rect | null) – the vegetation template follows
   // natur-flaechen: a mound came, moved or went – everything lies on the ground anew
@@ -1037,11 +1311,31 @@ export const GB3D = (() => {
     }
   }
   function bare(L, on) {
-    if (GBHUEGEL3D.liegt(L, on)) HUB = true; // natur-flaechen
+    if (GBHUEGEL3D.liegt(L, on) || GBTEICH3D.liegt(L, on)) HUB = true; // natur-flaechen
     klasse(L, on);
+    const f = L.B.foot;
+    // v25-sinn: … and no shrub of today through its wall
+    {
+      const P = f.form ? (Array.isArray(f.form[0][0]) ? null : f.form) : null,
+        r = P ? null : rotOf(L.it);
+      GBSTRAUCH.setze(
+        L.it.id,
+        L.it.typ,
+        !on
+          ? null
+          : P
+            ? GBFORM.welt(L.it, P)
+            : [
+                [-f.hx, -f.hy],
+                [f.hx, -f.hy],
+                [f.hx, f.hy + f.ver],
+                [-f.hx, f.hy + f.ver],
+              ].map(p => toSite(r, p[0], p[1])),
+        L.it.o
+      );
+    }
     const G = window.GRASS;
     if (!G || !G.bare) return;
-    const f = L.B.foot;
     // echt-bauen gelaende: a thing may say where the lawn goes, rectangle by rectangle (a terrace and the steps before it)
     if (f.bareL) {
       const r = rotOf(L.it);
@@ -1054,6 +1348,15 @@ export const GB3D = (() => {
       return;
     }
     if (!on || !f.bare) return void G.bare('gbau:' + L.it.id, null);
+    // natur-bach: … and what has an outline without being drawn by hand
+    if (!f.form && f.bareForm)
+      return void G.bare('gbau:' + L.it.id, {
+        c: [L.it.x, L.it.y],
+        az: L.it.az,
+        hx: f.hx,
+        hy: f.hy,
+        P: GBFORM.welt(L.it, f.bareForm),
+      });
     // natur-wege: a free form clears the lawn inside its outline only (P in site metres: garden/grass.js, bewuchs/bw_karte.js)
     if (f.form) {
       const bf = f.bareForm || f.form,
@@ -1070,7 +1373,14 @@ export const GB3D = (() => {
     }
     const c = toSite(rotOf(L.it), 0, f.ver / 2);
     // (bareX, garten-wasser V21f: staked water reaches half a disc beyond both ends)
-    G.bare('gbau:' + L.it.id, { c, az: L.it.az, hx: f.hx + 0.05 + (f.bareX || 0), hy: f.hy + f.ver / 2 + 0.05 });
+    const frisch = !!(L.B.innen && L.B.innen.frisch); // natur-aussen: a chair put on the lawn wears no ring of bare earth (garden/boden_echt.js)
+    G.bare('gbau:' + L.it.id, {
+      c,
+      az: L.it.az,
+      hx: f.hx + 0.05 + (f.bareX || 0),
+      hy: f.hy + f.ver / 2 + 0.05,
+      frisch,
+    });
   }
   // garten-pflanzen (V20s): a planned lawn or meadow tells the vegetation template what grows there – window.SITE_KLASSE, read by
   // bewuchs/bw_karte.js (marked hook) when it builds its site texture: [{ id, r: rect { c, az, hx, hy }, x0, x1, y0, y1, k: class }]
@@ -1128,7 +1438,7 @@ export const GB3D = (() => {
   function pose(L, quick) {
     const it = L.it;
     L.r = rotOf(it);
-    L.gz = it.typ === 'huegel-frei' ? GBHUEGEL3D.unter(it) : ground(it.x, it.y); // natur-flaechen: a mound stands on the ground below it
+    L.gz = it.typ === 'huegel-frei' ? GBHUEGEL3D.unter(it) : boden(it); // natur-flaechen: a mound stands on the ground below it
     L.group.position.copy(V(it.x, it.y, L.gz));
     L.group.rotation.y = (-(it.az - 90) * Math.PI) / 180;
     L.group.updateMatrixWorld(true);
@@ -1139,7 +1449,7 @@ export const GB3D = (() => {
     for (const k of L.doors) {
       const d = DOORS[k];
       if (d) {
-        scene.remove(d.group);
+        scene.remove(d.halter || d.group); // natur-haeuser: a sliding leaf hangs in its holder
         d.group.traverse(o => {
           if (o.isMesh && o.geometry) o.geometry.dispose();
         });
@@ -1148,6 +1458,48 @@ export const GB3D = (() => {
     }
     L.doors = [];
   }
+  // natur-haeuser: a leaf from parts (d.teile, in the leaf's own frame: x from the hinge, y across, z up) – a wagon's door, a round one
+  function ausTeilen(teile, o) {
+    const by = new Map(),
+      G = new THREE.Group();
+    for (const p of teile) {
+      if (!by.has(p.m)) by.set(p.m, []);
+      by.get(p.m).push(geoOf(p));
+    }
+    for (const [m, L] of by) {
+      const g = L.length > 1 ? BufferGeometryUtils.mergeGeometries(L, false) : L[0];
+      if (L.length > 1) for (const q of L) q.dispose();
+      const me = new THREE.Mesh(g, mat(m, o));
+      me.castShadow = me.receiveShadow = m !== 'glas';
+      if (m === 'glas') me.renderOrder = 2;
+      G.add(me);
+    }
+    return G;
+  }
+  // … a leaf that slides along its wall by d.schiebt metres: it moves along the x axis of a holder of its own (game/walkable.js poseDoor), offen:
+  // it stands open at first
+  function schieben(D, d, r, hx, hy, a, gz) {
+    const O = new THREE.Group(),
+      g = D.group;
+    O.position.copy(V(hx, hy, gz + d.z0));
+    O.rotation.y = Math.atan2(a[1], a[0]);
+    scene.remove(g);
+    g.position.set(d.offen ? d.schiebt : 0, 0, 0);
+    g.rotation.y = 0;
+    O.add(g);
+    scene.add(O);
+    Object.assign(D, {
+      kind: 'slide',
+      halter: O,
+      x0: 0,
+      x1: d.schiebt,
+      t: d.offen ? 1 : 0,
+      target: d.offen ? 1 : 0,
+      box: [0, d.w, -0.03, 0.03, gz + d.z0, gz + d.z1],
+      fr: { cx: hx, cy: hy, c: a[0], s: a[1] },
+    });
+  }
+  // natur-haeuser end
   function makeDoors(L) {
     dropDoors(L);
     const o = L.B.o,
@@ -1155,56 +1507,139 @@ export const GB3D = (() => {
     for (const d of L.B.doors) {
       const key = 'gbau:' + L.it.id + ':' + d.key,
         h = d.z1 - d.z0,
-        leaf = d.ln
-          ? GBLINBILD.torblatt(d) // natur-linien: … in the make of its fence
-          : d.tor
-            ? torLeaf(d.w, h, o, d.dir) // garten-zaeune (V21e): a gate's leaf of pales
-            : d.glass
-              ? glassLeaf(d.w, h)
-              : boardLeaf(d.w, h, { mat: mat(o.wand === 'deckel' ? 'fassV' : 'fassH', o) }),
+        leaf = d.teile // natur-haeuser
+          ? ausTeilen(d.teile, o)
+          : d.ln
+            ? GBLINBILD.torblatt(d, m => mat(m, o)) // natur-linien: … in the make of its fence
+            : d.tor
+              ? torLeaf(d.w, h, o, d.dir) // garten-zaeune (V21e): a gate's leaf of pales
+              : d.glass
+                ? glassLeaf(d.w, h)
+                : boardLeaf(d.w, h, { mat: mat(o.wand === 'deckel' ? 'fassV' : 'fassH', o) }),
         [hx, hy] = toSite(r, d.x, d.y),
         rt = d.dreh ? gedreht(r, { x: d.x, y: d.y, w: d.dreh }) : r, // natur-linien: a gate somewhere along a curve
-        a = [d.dir * rt.c, d.dir * rt.s];
+        a = [d.dir * rt.c, d.dir * rt.s],
+        // natur-linien: it hangs over the ground at its own place, the higher of its two sides
+        gz = d.ln ? Math.max(ground(hx, hy), ground(hx + a[0] * d.w, hy + a[1] * d.w)) : L.gz;
       const D = hingeDoor(key, leaf, {
         hx,
         hy,
         a,
         w: d.w,
         sign: d.sign,
-        z0: L.gz + d.z0,
-        z1: L.gz + d.z1,
+        z0: gz + d.z0,
+        z1: gz + d.z1,
         thick: 0.06,
       });
-      D.label = d.tor ? 'Tor' : 'Tür';
+      if (d.schiebt) schieben(D, d, r, hx, hy, a, L.gz); // natur-haeuser
+      D.label = d.tor ? 'Tor' : d.name || 'Tür'; // natur-haeuser: d.name
       D.gbau = L.it.id;
+      if (!d.tor && (o.qEisen || o.qSprossen || o.qHolz || o.budget)) GBB3D.tuer(leaf, d, h, o, k => mat(k, o)); // natur-budget: ledges, smith's ironwork, glazing bars
       L.doors.push(key);
     }
   }
+  // v25-fluss: a whole garden's things built ahead, a few at a time with a breath between them (gg/gg_fertig.js, gg/gg_ideen.js) – laid out in one go they
+  // held the page up for two seconds. add() takes from here what fits to the letter (same type, same options); what is left over is given back.
+  const VOR = new Map(), // key → [{ B, G }, …] (three alike: three builds)
+    VORB = new Map(); // … and once more for the plan's drawing (gb_modus.js built), which keeps builds of its own
+  async function vorbau(items, pause) {
+    let t0 = performance.now();
+    const luft = async () => {
+      if (performance.now() - t0 < 12) return;
+      await pause();
+      t0 = performance.now();
+    };
+    // (the plants' pictures first: without them every bed would be built twice, now and when they come – two seconds at most)
+    if (!GBKARTEN.bereit && items.some(q => PFL.has(q.typ)))
+      await Promise.race([GBKARTEN.lade(), new Promise(r => setTimeout(r, 2000))]);
+    t0 = performance.now();
+    for (const q of items) {
+      if (!GBKAT.typ(q.typ)) continue;
+      const it = { typ: q.typ, o: q.o }, // (no id: nothing of it has been harvested yet)
+        key = keyOf(it);
+      const reihe = VOR.get(key) || [];
+      try {
+        const B = GBBAU.build(it.typ, it.o);
+        if (!B) continue;
+        await luft();
+        if (window.GPKUECHE && PFL.has(it.typ)) GPKUECHE.beet(B, 0, GBKARTEN.doy(), null); // (as in add)
+        const v = { B, G: !B.foot.drape && (reihe.length || GEO.has(key)) ? null : merged(B) }; // (the geometry of two alike is one, unless it lies on the ground)
+        reihe.push(v);
+        VOR.set(key, reihe);
+        await luft();
+        const k = it.typ + '|' + JSON.stringify(it.o);
+        VORB.set(k, (VORB.get(k) || []).concat(GBBAU.build(it.typ, it.o)));
+        await luft();
+        // (what it is made of: the pictures of bark, bloom, stone are painted the first time something needs them)
+        for (const e of v.G ? v.G.list : []) {
+          mat(e.m, B.o);
+          await luft();
+        }
+        // (a thing on free ground is its furnishing: gg/gg_innen.js sets it up when the thing stands)
+        if (window.GGDINGE && q.typ === 'ding')
+          for (const d of new Set(((q.o || {}).moebel || []).map(e => e.d))) if (window.GGDINGE.vorrat(d)) await luft();
+      } catch (e) {} // (add() says what is wrong with it)
+    }
+  }
+  function vorbauWeg() {
+    for (const v of [...VOR.values()].flat()) if (v.G) for (const e of v.G.list) e.g.dispose();
+    VOR.clear();
+    VORB.clear();
+  }
+  function vorB(k) {
+    const L = VORB.get(k);
+    return L && L.shift();
+  }
+  function ausVor(it) {
+    const key = VOR.size ? keyOf(it) : '',
+      v = (VOR.get(key) || []).shift();
+    if (!v) return null;
+    if (v.G && !v.B.foot.drape && !GEO.has(key)) {
+      v.G.used = 0;
+      GEO.set(key, v.G); // (geos() counts it)
+    } else if (v.G && !v.B.foot.drape) for (const e of v.G.list) e.g.dispose();
+    return v;
+  }
   function add(it) {
-    const B = GBBAU.build(it.typ, it.o);
+    const vor = ausVor(it),
+      B = vor ? vor.B : GBBAU.build(it.typ, it.o);
     if (!B) return null;
+    // natur-wege: while one of its points is dragged a free form is drawn without what is small on it (plants, loose stones) – it follows the hand
+    if (GBWEG.leicht === it.id) B.parts = B.parts.filter(p => p.t !== 'gruen' && p.m !== 'weg_lose');
+    if (window.GPKUECHE && PFL.has(it.typ) && !vor) GPKUECHE.beet(B, it.id, GBKARTEN.doy(), window.GGERNTE); // natur-ernte: vegetables and herbs as real plants
     const key = keyOf(it),
       own = !!B.foot.drape,
-      G = own ? merged(B) : geos(B, key),
+      G = own ? (vor && vor.G) || merged(B) : geos(B, key),
       group = new THREE.Group();
     group.name = 'gbau:' + it.id;
     for (const e of G.list) {
-      const glass = e.m === 'glas' || e.m === 'dach_glas',
-        wire = e.m === 'maschen' || e.m === 'stabmatte' || e.m === 'gel_draht', // garten-zaeune (V21e): a sheet of wire throws no shadow of a sheet
-        m = new THREE.Mesh(e.g, mat(e.m, B.o));
+      const glass = e.m === 'glas' || e.m === 'dach_glas' || e.m.endsWith('mw_klar') || e.m === 'fert_glas', // v25-maschinen: mw_klar, v25-fertigung: the hood
+        wire =
+          e.m === 'maschen' || e.m === 'stabmatte' || e.m === 'gel_draht' || e.m === 'rob_netz' || e.m === 'rob_draht', // garten-zaeune (V21e): a sheet of wire throws no shadow of a sheet
+        m = (e.m.startsWith('eichen') && GBKRONE.netz(e.g, e.m)) || new THREE.Mesh(e.g, mat(e.m, B.o)); // (v25-blick)
       m.castShadow = !glass && !wire && !(own && FLAT.has(e.m)) && e.m !== 'pflanze' && e.m !== 'heckelaub';
       m.receiveShadow = !glass && !wire;
       if (/^ln_(laub|bluet|beere)/.test(e.m)) m.castShadow = false; // natur-linien: the leaves' body throws the shadow
       if (e.m.startsWith('weg_')) m.castShadow = GBWEG3D.schatten(e.m); // natur-wege
+      if (e.m.startsWith('teich_')) GBTEICH3D.mesh(m, e.m); // natur-flaechen: drawn before the ground
+      if (e.m === 'wiese') m.castShadow = false; // natur-flaechen: fine grass – its shadows would close the meadow into a dark mat
+      if (/pflanze$/.test(e.m)) GBSTAUDE.netz(m); // natur-stauden: plants throw their own shadow
+      if (e.m === 'hirn_wort_x_x' || e.m === 'hirn_licht_x_x') m.castShadow = false; // natur-hirnholz: a word burnt in, light
       if (glass) m.renderOrder = 2;
       else if (wire) m.renderOrder = 1;
       m.userData.gbau = it.id;
+      if (it.typ === 'werkschuppen' && /^(dach_|schal$|wgsteg$)/.test(e.m)) m.userData.dachhaut = true; // v25-werkstatt: opened while one furnishes it
+      if (e.m.startsWith('sp:')) m.userData.sp = e.m; // natur-spass: gg/gg_spass.js finds what moves
+      if (e.m.startsWith('vsb:')) m.userData.vsb = e.m.split(':')[1]; // natur-strom: vs/vs_strom_leben.js moves it
       group.add(m);
     }
     if (window.GBECHT && window.GBECHT.sitz) window.GBECHT.sitz(group, B); // garten-echt: the thing's soft shade on the ground
+    if (B.licht && window.HSCHEIN) window.HSCHEIN.an(group, B, it.id, G.list); // natur-haeuser: its lamps light its rooms in the evening
     scene.add(group);
     const L = { it: Object.assign({}, it, { o: Object.assign({}, it.o) }), key, B, group, doors: [], tris: G.tris };
     if (own) L.own = G.list.map(e => ({ g: e.g, m: e.m, base: e.g.attributes.position.array.slice() }));
+    if (own) L.doy = GBKARTEN.doy(); // natur-wege: the day its plants were built for (gb_weg3d.js finds them again)
+    if (own) L.own.forEach((e, i) => (e.fuss = G.list[i].fuss || null)); // natur-bach
     pose(L);
     makeDoors(L);
     bare(L, true);
@@ -1218,6 +1653,7 @@ export const GB3D = (() => {
     bare(L, false);
     scene.remove(L.group);
     if (window.GBECHT && window.GBECHT.weg) window.GBECHT.weg(L.group); // garten-echt: … and its geometry given back
+    if (window.HSCHEIN) window.HSCHEIN.weg(L.group); // natur-haeuser
     if (L.own) for (const e of L.own) e.g.dispose();
     else release(L.key);
     LIVE.delete(id);
@@ -1242,13 +1678,14 @@ export const GB3D = (() => {
           MC_.push(COL.length);
           COL.push([0, 0, 0, 0, 0, -1, 'gbau', null, null, null]);
         }
-        const e = COL[MC_[nc++]];
+        const e = COL[MC_[nc++]],
+          gz = c[6] && c[6].b ? ground(...toSite(L.r, c[6].x, c[6].y)) : L.gz; // natur-linien: a field of a long fence stands on its own ground
         e[0] = c[0];
         e[1] = c[1];
         e[2] = c[2];
         e[3] = c[3];
-        e[4] = L.gz + c[4];
-        e[5] = L.gz + c[5];
+        e[4] = gz + c[4];
+        e[5] = gz + c[5];
         e[9] = c[6] ? gedreht(L.r, c[6]) : L.r; // echt-bauen baukasten: a wall standing askew in its thing
       }
       for (const w of L.B.walks) {
@@ -1282,9 +1719,48 @@ export const GB3D = (() => {
     rebuildGrids();
   }
   // items: [{ id, typ, x, y, az, o }] – what shall stand; everything else of ours goes
+  // v25-fluss: a whole garden rises a few things a picture, from the house outwards (gg/gg_ideen.js zeigeLangsam). After langsam() a sync writes down what is new
+  // instead of putting it up; steige() puts it up. Whatever else syncs meanwhile – a change, another draft – writes the list anew.
+  let NACH = null, // { mitte: [x, y], reihe: [items] }
+    gestiegen = false; // put up, but not settled with the rest yet
+  const steigt = () => !!NACH;
+  function langsam(mitte) {
+    NACH = { mitte, reihe: [] };
+  }
+  // (ms: how much of a picture's time it may take – more while a held picture covers it, render/blende.js)
+  async function steige(sagt, ms = 8) {
+    const N = NACH,
+      bild = () =>
+        new Promise(r => {
+          requestAnimationFrame(() => r());
+          setTimeout(r, 80);
+        });
+    if (!N) return;
+    const alle = N.reihe.length;
+    let sch = 0;
+    while (NACH === N && N.reihe.length) {
+      const t0 = performance.now();
+      const einige = () => {
+        do add(N.reihe.shift());
+        while (N.reihe.length && performance.now() - t0 < ms);
+      };
+      if (window.GRASS && GRASS.bareBuendel) GRASS.bareBuendel(einige);
+      else einige();
+      markDirty(t0 - sch > 150); // (their shadows a few times a second)
+      if (t0 - sch > 150) sch = t0;
+      if (sagt) sagt(Math.max(0, alle - N.reihe.length), alle);
+      await bild();
+    }
+    if (NACH === N) NACH = null;
+    gestiegen = true;
+    vorbauWeg();
+    if (window.GBAU) window.GB3D.sync(window.GBAU.state.items); // (through the wrappers: gb_oeffnung.js sets the doors)
+  }
   function sync(items) {
     const want = new Map(items.map(it => [it.id, it]));
-    let changed = false;
+    let changed = gestiegen;
+    if (NACH) NACH.reihe.length = 0;
+    gestiegen = false;
     for (const id of [...LIVE.keys()]) {
       const it = want.get(id),
         L = LIVE.get(id);
@@ -1296,7 +1772,8 @@ export const GB3D = (() => {
     for (const it of items) {
       const L = LIVE.get(it.id);
       if (!L) {
-        if (add(it)) changed = true;
+        if (NACH) NACH.reihe.push(it);
+        else if (add(it)) changed = true;
       } else if (L.it.x !== it.x || L.it.y !== it.y || L.it.az !== it.az) {
         L.it.x = it.x;
         L.it.y = it.y;
@@ -1307,11 +1784,17 @@ export const GB3D = (() => {
         changed = true;
       }
     }
+    if (NACH) {
+      const w = it => Math.hypot(it.x - NACH.mitte[0], it.y - NACH.mitte[1]);
+      NACH.reihe.sort((a, b) => w(a) - w(b));
+    }
     if (changed) {
       heben(); // natur-flaechen
       teichEbene(); // garten-wasser (V21f): the pieces of one pond at one level
       GBWEG3D.treffen(LIVE, toSite, drape); // natur-wege: where paths meet their edgings open
       setCols();
+      // natur-versorgung: (the floors of planned buildings are there only now)
+      for (const L of LIVE.values()) if (Math.abs(boden(L.it) - L.gz) > 0.01 && GBKAT.typ(L.it.typ).vs) pose(L);
       S.n = LIVE.size;
       S.tris = 0;
       for (const L of LIVE.values()) S.tris += L.tris;
@@ -1437,6 +1920,12 @@ export const GB3D = (() => {
     keyOf, // garten-griff: the store's key of an item
     vorbereiten, // garten-stile (V20p): the aged twins compiled in the background
     jahrSicht, // garten-listen
+    vorbau, // v25-fluss
+    vorbauWeg,
+    vorB,
+    langsam,
+    steige,
+    steigt,
   };
 })();
 window.GB3D = GB3D;

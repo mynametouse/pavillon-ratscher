@@ -643,6 +643,7 @@ function shed(r, i) {
   }
   S.bench = at(bu, bv);
   S.benchV = bv;
+  S.benchF = bu + 0.35; // natur-haus2: its front edge
   cbox(bu - 0.35, bu + 0.35, bv - benchL / 2, bv + benchL / 2, 0, 0.9, 'furn');
   const lcyl = (r_, h, m, x, y, z, o = {}) => {
     const me = new THREE.Mesh(new THREE.CylinderGeometry(r_, o.r2 ?? r_, h, o.seg || 14), m);
@@ -724,7 +725,7 @@ function shed(r, i) {
   };
   const [s0, , s2, s3] = SHEDS;
   if (s2) {
-    put('vice', s2, -s2.D / 2 + 0.5, s2.benchV + 0.9, 0.9, 90, { col: false });
+    put('vice', s2, s2.benchF - 0.14, s2.benchV + 0.9, 0.895 - 0.086, 90, { col: false }); // natur-haus2: on the bench, its bar before the edge
     put('toolchest', s2, -s2.D / 2 + 0.55, s2.benchV + 2.2, 0.06, 90);
     put('ladder', s2, -s2.D / 2 + 0.25, Math.min(4.2, s2.L / 2 - 1.0), 0.06, 90, { col: false });
     put('rain_barrel', s2, s2.D / 2 + 0.5, s2.L / 2 - 0.6, 0, 0);
@@ -850,10 +851,11 @@ export const GRAVEL = patchSV(
           )(31);
           q.fillStyle = '#7a7166';
           q.fillRect(0, 0, w, h);
-          for (let i = 0; i < 40; i++) {
-            q.fillStyle = `rgba(${r0() < 0.5 ? '92,80,64' : '128,120,108'},${0.25 + r0() * 0.3})`;
+          // (v25-blick: no blotches as large as the picture – they showed where it repeats; the broad light and dark is in the corners' colours)
+          for (let i = 0; i < 260; i++) {
+            q.fillStyle = `rgba(${r0() < 0.5 ? '92,80,64' : '128,120,108'},${0.12 + r0() * 0.2})`;
             q.beginPath();
-            q.ellipse(r0() * w, r0() * h, 10 + r0() * 30, 6 + r0() * 18, r0() * 3, 0, 6.3);
+            q.ellipse(r0() * w, r0() * h, 3 + r0() * 7, 2 + r0() * 5, r0() * 3, 0, 6.3);
             q.fill();
           }
           for (let i = 0; i < 2600; i++) {
@@ -869,18 +871,109 @@ export const GRAVEL = patchSV(
     )
   )
 );
+// v25-blick: worn ground has no edge cut with a knife and no two square metres alike (from the bird's eye the yard was a tiled carpet laid on the lawn). The outline
+// frays – a net of cells along the distance from it, a noise in it –, towards its rim the colour turns to that of the grass growing in (the corners' colours:
+// the lawn over the material's own mean, m.userData.saum), inside it is lighter here, darker there
+const rausch2 = (x, y) => {
+  const h = (a, b) => {
+      const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+      return v - Math.floor(v);
+    },
+    i = Math.floor(x),
+    j = Math.floor(y),
+    f = x - i,
+    g = y - j,
+    u = f * f * (3 - 2 * f),
+    v = g * g * (3 - 2 * g);
+  return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v;
+};
 export function decal(pts, m, uvScale = 1) {
-  const geo = new THREE.ShapeGeometry(new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1]))));
-  geo.rotateX(-Math.PI / 2); // (x, y) in the shape's plane → three (x, 0, −y)
-  const p = geo.attributes.position,
-    uv = geo.attributes.uv;
-  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) * uvScale, -p.getZ(i) * uvScale);
+  const X = pts.map(p => p[0]),
+    Y = pts.map(p => p[1]),
+    x0 = Math.min(...X) - 0.2,
+    y0 = Math.min(...Y) - 0.2,
+    x1 = Math.max(...X) + 0.2,
+    y1 = Math.max(...Y) + 0.2,
+    q = Math.min(0.55, Math.max(0.17, Math.sqrt(((x1 - x0) * (y1 - y0)) / 2600))),
+    nx = Math.ceil((x1 - x0) / q) + 1,
+    ny = Math.ceil((y1 - y0) / q) + 1,
+    gross = Math.min(1, ((x1 - x0) * (y1 - y0)) / 60), // (a yard frays by a foot, the chips round a block by a hand)
+    saum = m.userData.saum || [1, 1, 1],
+    F = new Float32Array(nx * ny);
+  if (!m.vertexColors) m.vertexColors = true;
+  for (let j = 0; j < ny; j++)
+    for (let i = 0; i < nx; i++) {
+      const x = x0 + i * q,
+        y = y0 + j * q;
+      let d = 1e9,
+        drin = false;
+      for (let a = 0, b = pts.length - 1; a < pts.length; b = a++) {
+        const [ax, ay] = pts[a],
+          [bx, by] = pts[b],
+          t = Math.max(
+            0,
+            Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1))
+          );
+        d = Math.min(d, Math.hypot(x - ax - (bx - ax) * t, y - ay - (by - ay) * t));
+        if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) drin = !drin;
+      }
+      F[j * nx + i] =
+        (drin ? d : -d) +
+        (0.22 + 0.38 * gross) * (0.6 * rausch2(x * 0.9, y * 0.9) + 0.4 * rausch2(x * 2.7, y * 2.7) - 0.75);
+    }
+  const pos = [],
+    uv = [],
+    col = [],
+    W = 0.35 + 0.65 * gross;
+  const ecke = (x, y, f) => {
+    const n = rausch2(x * 1.9 + 7, y * 1.9),
+      k = Math.max(0, Math.min(1, (f / W) * (0.6 + 0.8 * n))),
+      t = k * k * (3 - 2 * k),
+      h = 0.8 + 0.26 * rausch2(x * 0.32, y * 0.32) + 0.16 * n,
+      w = 0.96 + 0.08 * rausch2(x * 0.5 + 31, y * 0.5);
+    pos.push(x, 0, -y);
+    uv.push(x * uvScale, y * uvScale);
+    col.push(saum[0] + (h * w - saum[0]) * t, saum[1] + (h - saum[1]) * t, saum[2] + (h * (2 - w) - saum[2]) * t);
+  };
+  for (let j = 0; j + 1 < ny; j++)
+    for (let i = 0; i + 1 < nx; i++) {
+      const E = [
+          [i, j],
+          [i + 1, j],
+          [i + 1, j + 1],
+          [i, j + 1],
+        ].map(([a, b]) => [x0 + a * q, y0 + b * q, F[b * nx + a]]),
+        P = [];
+      for (let k = 0; k < 4; k++) {
+        const a = E[k],
+          b = E[(k + 1) % 4];
+        if (a[2] >= 0) P.push(a);
+        if (a[2] >= 0 !== b[2] >= 0) {
+          const t = a[2] / (a[2] - b[2]);
+          P.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 0]);
+        }
+      }
+      for (let k = 1; k + 1 < P.length; k++) for (const e of [P[0], P[k], P[k + 1]]) ecke(...e);
+    }
+  const geo = new THREE.BufferGeometry(),
+    n = pos.length / 3;
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute(
+    'normal',
+    new THREE.BufferAttribute(
+      Float32Array.from({ length: n * 3 }, (_, k) => (k % 3 === 1 ? 1 : 0)),
+      3
+    )
+  );
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   const me = new THREE.Mesh(geo, m);
   me.position.y = 0.012;
   me.receiveShadow = true;
   scene.add(me);
   return me;
 }
+GRAVEL.userData.saum = [0.86, 1.16, 0.4];
 decal(LAYOUT.gravel.map(pt), GRAVEL, 0.3);
 // ---- drying huts ("Trockenhütchen"): about 1.2 × 1.2 m, 2 m high, walls of pallets and boards, a little roof of old red tiles; the open
 // front towards the lane shows the stacked wood ----
@@ -1367,6 +1460,8 @@ RAMP.y1 = RAMP.ax + 0.55;
     )
   );
   const EARTH = plain(Object.assign({ color: 0x5c4b3a }, FLAT));
+  CHIPS.userData.saum = [0.6, 1.1, 0.55]; // v25-blick (decal)
+  EARTH.userData.saum = [1.9, 3.1, 1.5];
   const patch = (cx, cy, r, m, seed, sx = 1, az = 0) => {
     const pts = [],
       c = Math.cos((az * Math.PI) / 180),
@@ -1391,7 +1486,112 @@ RAMP.y1 = RAMP.ax + 0.55;
     c0 = COL.length,
     z0 = 0.45,
     z1 = 3.0;
-  B(x0, x1, y0, y1, z0, z1, WHITE);
+  // v25-blick: it has stood here for years – ribs and rivets, streaks from the roof, splash and green along its foot, leaves and water marks on top
+  // (it was a sheet of paper folded into a box)
+  const AUFBAU = plain({
+      roughness: 0.62,
+      map: canvasTex(1024, 512, (q, w, h) => {
+        const r0 = (
+            s => () =>
+              ((s = (s * 16807) % 2147483647) - 1) / 2147483646
+          )(77),
+          H = h / 2,
+          lauf = (x, y, b, l, c, a) => {
+            const v = q.createLinearGradient(0, y, 0, y + l);
+            v.addColorStop(0, `rgba(${c},${a})`);
+            v.addColorStop(1, `rgba(${c},0)`);
+            q.fillStyle = v;
+            q.fillRect(x, y, b, l);
+          };
+        q.fillStyle = '#d5d2c6';
+        q.fillRect(0, 0, w, H);
+        for (let i = 0; i < 70; i++) {
+          q.fillStyle = `rgba(${r0() < 0.5 ? '176,170,150' : '236,234,226'},${0.05 + r0() * 0.1})`;
+          q.fillRect(r0() * w, r0() * H, 30 + r0() * 160, 14 + r0() * 60);
+        }
+        for (let i = 0; i < 95; i++)
+          lauf(
+            r0() * w,
+            10 + r0() * 26,
+            1 + r0() * 6,
+            30 + r0() * r0() * 220,
+            r0() < 0.6 ? '92,94,74' : '118,92,62',
+            0.08 + r0() * 0.26
+          );
+        // the splash along its foot
+        for (let i = 0; i < 160; i++) {
+          const b = 14 + r0() * 60,
+            l = 18 + r0() * 46;
+          q.save();
+          q.translate(0, H);
+          q.scale(1, -1);
+          lauf(r0() * w, 0, b, l, r0() < 0.35 ? '84,98,56' : '104,92,72', 0.1 + r0() * 0.14);
+          q.restore();
+        }
+        for (let k = 0; k <= 10; k++) {
+          const x = (k / 10) * w;
+          q.fillStyle = 'rgba(70,70,64,0.5)';
+          q.fillRect(x - 1, 0, 2, H);
+          q.fillStyle = 'rgba(255,255,252,0.5)';
+          q.fillRect(x + 1.5, 0, 1.5, H);
+          for (let y = 14; y < H; y += 11) {
+            q.fillStyle = 'rgba(80,78,70,0.4)';
+            q.fillRect(x - 6, y, 2, 2);
+            q.fillRect(x + 6, y, 2, 2);
+          }
+        }
+        q.fillStyle = '#8f8f88';
+        q.fillRect(0, 0, w, 9);
+        q.fillRect(0, H - 13, w, 13);
+        q.fillStyle = 'rgba(60,70,40,0.45)';
+        q.fillRect(0, 9, w, 3);
+        // the roof
+        q.fillStyle = '#b9b6a8';
+        q.fillRect(0, H, w, H);
+        for (let i = 0; i < 150; i++) {
+          const x = r0() * w,
+            y = H + r0() * H,
+            r = 12 + r0() * 60;
+          q.strokeStyle = `rgba(86,82,64,${0.06 + r0() * 0.16})`;
+          q.fillStyle = `rgba(${r0() < 0.4 ? '92,100,66' : '122,114,94'},${0.05 + r0() * 0.12})`;
+          q.lineWidth = 1 + r0() * 2.5;
+          q.beginPath();
+          q.ellipse(x, y, r * 1.5, r, r0() * 3, 0, 6.3);
+          q.fill();
+          q.stroke();
+        }
+        for (let k = 0; k <= 10; k++) {
+          q.fillStyle = 'rgba(70,70,60,0.4)';
+          q.fillRect((k / 10) * w - 2, H, 3, H);
+          q.fillStyle = 'rgba(240,238,228,0.35)';
+          q.fillRect((k / 10) * w + 1.5, H, 2, H);
+        }
+        for (let i = 0; i < 420; i++) {
+          const rand2 = r0() < 0.6 ? r0() * r0() * 0.3 : r0();
+          q.fillStyle = ['#5b4526', '#7a5a2c', '#46491f', '#8a6a34'][(r0() * 4) | 0];
+          q.save();
+          q.translate(r0() * w, H + (r0() < 0.5 ? rand2 : 1 - rand2) * H);
+          q.rotate(r0() * 6.3);
+          q.fillRect(0, 0, 3 + r0() * 5, 2 + r0() * 2);
+          q.restore();
+        }
+      }),
+    }),
+    koerper = B(x0, x1, y0, y1, z0, z1, AUFBAU);
+  if (koerper) {
+    const g = koerper.geometry,
+      Q = g.attributes.position,
+      N = g.attributes.normal,
+      T = g.attributes.uv,
+      w = x1 - x0,
+      l = y1 - y0,
+      h = z1 - z0;
+    for (let i = 0; i < Q.count; i++) {
+      const u = 0.5 - Q.getZ(i) / l;
+      if (Math.abs(N.getY(i)) > 0.5) T.setXY(i, u, 0.5 * (Q.getX(i) / w + 0.5));
+      else T.setXY(i, Math.abs(N.getX(i)) > 0.5 ? u : (Q.getX(i) + w / 2) / l, 0.5 + 0.5 * (Q.getY(i) / h + 0.5));
+    }
+  }
   B(x0 + 0.1, x1 - 0.1, y0 + 0.4, y1 - 0.4, 0.05, z0, MAT.blacksteel, { col: false });
   for (const y of [y0 + 1.2, y1 - 1.2])
     for (const x of [x0 + 0.1, x1 - 0.1])
@@ -1403,7 +1603,7 @@ RAMP.y1 = RAMP.ax + 0.55;
   cv.width = 512;
   cv.height = 160;
   const c = cv.getContext('2d');
-  c.fillStyle = '#eeeeea';
+  c.fillStyle = '#d5d2c6'; // (v25-blick: as the body round it)
   c.fillRect(0, 0, 512, 160);
   c.strokeStyle = '#5c8fb0';
   c.lineWidth = 6;

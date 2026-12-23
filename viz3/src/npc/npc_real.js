@@ -887,6 +887,11 @@ export function fsAdd(fig, r, cy) {
   });
   FSD.figs.push({ fig, r, cy, ms, p: new THREE.Vector3(), d: 0 });
 }
+// v25-roboter: one that is gone for good (a device taken out of the plan, pflege/rob_schatten.js) leaves the list and lets go of its meshes
+export function fsWeg(fig) {
+  const i = FSD.figs.findIndex(f => f.fig === fig);
+  if (i >= 0) FSD.figs.splice(i, 1);
+}
 function figShadowPass() {
   const F = FSD.figs;
   for (const f of F) f.fig.fsOn = false;

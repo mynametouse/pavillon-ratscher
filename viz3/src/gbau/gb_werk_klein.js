@@ -2,7 +2,10 @@
 // A raised bed, a compost, a fire place, a swing … : three to eight steps each, every one with its own order, texts and helpers. The parts
 // are taken by their names (gbau/gb_bau.js: K.teil); the tools – components, grips, helper pieces – come from gbau/gb_werk.js, which
 // calls GBWKLEIN.plan(W, K). What the model does not draw (ground sleeves, fleece, a foundation) is said in the text („nicht gezeichnet“).
+import { TIERWERK } from './gb_werk_tierchen.js'; // natur-tierchen
 import { GBWTEXT } from './gb_werk_texte.js';
+import { GBHIRNWERK } from './gb_hirn_werk.js'; // natur-hirnholz
+import { VSWERK } from '../vs/vs_werk.js'; // natur-versorgung
 export const GBWKLEIN = (() => {
   const { S, de, m, cm, zahl, Zahl, kg, m3 } = GBWTEXT;
   const BAND = 'Maßband',
@@ -160,6 +163,7 @@ export const GBWKLEIN = (() => {
       R = rahmen(o),
       Bo = W.nimm('Bohle'),
       E = W.nimm('Eckpfosten'),
+      Mi = W.nimm('Mittelpfosten'), // v25-praxis
       Ra = W.nimm('Randbrett'),
       Er = W.nimm('Erde'),
       Pf = W.nimm('Pflanze'),
@@ -186,7 +190,7 @@ export const GBWKLEIN = (() => {
         ['Spaten', BAND, SAEGE, 'zwei Böcke'],
         [
           `${Math.ceil(n * 2 * (o.w + o.d))} m Bohlen 4 × ${de((h / n) * 100, 0)} cm`,
-          `4 Kanthölzer 7 × 7, ${cm(hv(E)[5])}`,
+          `${4 + Mi.length} Kanthölzer 7 × 7, ${cm(hv(E)[5])}`,
         ]
       ),
       { haufen: o.w * o.d * 0.06, minuten: 90 }
@@ -224,18 +228,21 @@ export const GBWKLEIN = (() => {
       1,
       S(
         'Eckpfosten und weitere Reihen',
-        `In jede Ecke innen einen Pfosten 7 × 7 cm stellen und von außen festschrauben. Dann ${n === 2 ? 'die zweite Reihe' : `noch ${zahl(n - 1)} Reihen`} aufsetzen, jede Bohle an beiden Enden mit zwei Schrauben in den Pfosten.`,
+        `In jede Ecke innen einen Pfosten 7 × 7 cm stellen und von außen festschrauben${Mi.length ? `, dazu ${Mi.length === 2 ? 'einen in die Mitte jeder langen Seite' : `${zahl(Mi.length / 2)} an jede lange Seite`}` : ''}. Dann ${n === 2 ? 'die zweite Reihe' : `noch ${zahl(n - 1)} Reihen`} aufsetzen, jede Bohle an beiden Enden mit zwei Schrauben in den Pfosten.`,
         'Die Fugen laufen ringsum auf gleicher Höhe, und jede Ecke steht senkrecht.',
-        'Nur die Bohlen untereinander verschrauben. Nasse Erde drückt kräftig nach außen, dagegen hilft nur der Pfosten.',
+        `Nur die Bohlen untereinander verschrauben. Nasse Erde drückt kräftig nach außen, dagegen hilft nur der Pfosten${Mi.length ? ', und ohne den in der Mitte bekommt die lange Seite einen Bauch' : ''}.`,
         '',
         [AS, WW, 'Schraubzwingen'],
-        [`${(n - 1) * 16 + 8} Edelstahlschrauben 6 × 100`]
+        [`${(n - 1) * 16 + 8 + Mi.length * n * 2} Edelstahlschrauben 6 × 100`]
       ),
       3,
       (X, T) => {
-        const P = einzeln(W, E, 'eckpfosten', 'Eckpfosten'),
+        const P = [...einzeln(W, E, 'eckpfosten', 'Eckpfosten'), ...einzeln(W, Mi, 'mittelpfosten', 'Mittelpfosten')],
           L = reihe.slice(1).flatMap((_, i) => bohlen(i + 1));
-        K.serie(X, P, T, { art: 'setzen', n: t => [Math.sign(mv(t)[0]), 0], orte: t => [mv(t)] });
+        // (v25-praxis: a post in the middle of a side looks out through that side)
+        const raus = t =>
+          /^mittel/.test(t.id) && o.w >= o.d ? [0, Math.sign(mv(t)[1]) || 1] : [Math.sign(mv(t)[0]) || 1, 0];
+        K.serie(X, P, T, { art: 'setzen', n: raus, orte: t => [mv(t)] });
         bretter(X, T, L, aussen, { schnell: true });
         return [...P, ...L];
       },
@@ -287,7 +294,7 @@ export const GBWKLEIN = (() => {
       3,
       S(
         'Pflanzen und angießen',
-        `Hohes auf die Nordseite, sonst steht der Salat im Schatten, und Rankendes an den Rand. ${Pf.length} Pflanzen mit einer Handbreit Abstand setzen, andrücken und kräftig angießen. Zum Schluss die Böcke wegräumen.`,
+        `Hohes auf die Nordseite, sonst steht der Salat im Schatten, und Rankendes an den Rand. ${Pf.length} Pflanzen setzen, Tomaten einen halben Meter auseinander, alles andere eine Handspanne, andrücken und kräftig angießen. Tomaten, Zucchini und Bohnen erst nach dem 15. Mai, vorher holt sie der Frost. Zum Schluss die Böcke wegräumen.`,
         'Leicht am Blatt ziehen: Sitzt die Pflanze fest, hat sie Halt in der Erde.',
         'Im ersten Jahr Salat hineinsetzen. Frischer Kompost ist zu kräftig für ihn, Tomaten, Kohl und Kürbis lieben ihn.',
         '',
@@ -428,7 +435,7 @@ export const GBWKLEIN = (() => {
       Ki = W.nimm('Kiesbett'),
       St = W.nimm('Stein'),
       As = W.nimm('Asche'),
-      Sc = W.nimm('Scheit'),
+      Sc = K.gruppen(W.nimm('Scheit')), // natur-aussen: a log is wood, bark and its charred head
       Gl = W.nimm('Glut'),
       Kl = W.nimm('Sitzklotz'),
       Hs = W.nimm('Holzstapel'),
@@ -590,7 +597,7 @@ export const GBWKLEIN = (() => {
       (X, T) => {
         const L = [
           W.teil('asche', 'Aschebett', As, { kg: 8, mass: null, lager: 'schuett' }),
-          ...einzeln(W, Sc, 'scheit', 'Scheit'),
+          ...Sc.map(([, p], i) => W.teil('scheit-' + (i + 1), 'Scheit ' + (i + 1), p)),
           W.teil('glut', 'Feuer', Gl, { kg: 0.5, mass: null, lager: 'klein' }),
         ];
         L.forEach((t, i) =>
@@ -773,7 +780,7 @@ export const GBWKLEIN = (() => {
           'Glatt gehobelte Bretter nehmen. Nass sind sie wie Eis, geriffelte oder sägeraue geben Halt.',
           'Einen festen Haltegriff daneben anbringen.',
           [AS, WW, 'Schleifklotz'],
-          ['Terrassendielen und Kantholz', 'Edelstahlschrauben']
+          ['Terrassendielen und Kantholz', 'rund 40 Edelstahlschrauben 5 × 60']
         ),
         2,
         (X, T) =>
@@ -1074,12 +1081,12 @@ export const GBWKLEIN = (() => {
       1,
       S(
         'Das Podest legen',
-        `Zuerst die unteren drei Hölzer flach auf den Schotter, obenauf die zwei querliegenden, zusammen ${cm(hk)} hoch. Mit langen Schrauben verbinden. So passt später die Gießkanne unter den Hahn.`,
+        `Zuerst die unteren drei Hölzer flach auf den Schotter, obenauf die zwei querliegenden, zusammen ${cm(hk)} hoch. An jeder Kreuzung mit zwei langen Schrauben verbinden. So passt später die Gießkanne unter den Hahn.`,
         'Die Wasserwaage liegt längs, quer und über beide Diagonalen gerade. Was hier schief ist, steht später erst recht schief.',
         'Hohlblocksteine hochkant stapeln. Sie brechen ohne Vorwarnung, massives Holz oder Beton trägt sicher.',
         'Nicht höher bauen als nötig. Ein voller Tank, der kippt, erdrückt einen Menschen.',
         [WW, AS, 'Gummihammer'],
-        [`${Kh.length} Kanthölzer`, 'Holzbauschrauben 8 × 240']
+        [`${Kh.length} Kanthölzer`, '12 Holzbauschrauben 8 × 240'] // v25-praxis: two at each of the six crossings
       ),
       2,
       (X, T) => {
@@ -1187,7 +1194,17 @@ export const GBWKLEIN = (() => {
         'Fichte aus dem Baumarkt nehmen. Im Freien fault sie nach drei Wintern, Lärche, Eiche oder Robinie halten Jahrzehnte.',
         'Das Holz liegt fest auf zwei Böcken, niemand hält es frei in der Hand.',
         [BAND, SAEGE, 'Winkel', 'Schraubzwingen'],
-        [`${de(summe([...Si, ...Le], 1), 1)} m Latten`, `${de(summe(Se, 1), 1)} m Kantholz 6 × 6`]
+        // (v25-praxis: two cross-sections – the arm rests are cut from the slats)
+        [
+          `${de(summe([...Si, ...Le, ...Se.filter(p => p.a[5] - p.a[4] < 0.03)], 1), 1)} m Latten 9 × 2,8`,
+          `${de(
+            summe(
+              Se.filter(p => p.a[5] - p.a[4] >= 0.03),
+              1
+            ),
+            1
+          )} m Kantholz 6 × 6`,
+        ]
       ),
       { minuten: 60 }
     );
@@ -2115,7 +2132,10 @@ export const GBWKLEIN = (() => {
         'Gleich zum Fest kräftig einheizen. Das Wasser in den Fugen wird zu Dampf und sprengt sie.',
         'Ein Eimer Sand oder Wasser steht daneben. Glut nie in die Mülltonne, sie glimmt noch am nächsten Tag.',
         ['Feuerzange', 'Eimer Wasser'],
-        [...(Ab.length ? [`1 Lärchenplatte 4 cm dick, ${cm(hv(Ab)[1] - hv(Ab)[0])}`] : []), 'trockenes Buchenholz']
+        [
+          ...(Ab.length ? [`Bohlen 4 cm aus Lärche, ${cm(hv(Ab)[1] - hv(Ab)[0])}`, '2 Leisten 4 × 4 cm'] : []),
+          'trockenes Buchenholz',
+        ] // v25-praxis
       ),
       2,
       (X, T) => {
@@ -2277,14 +2297,17 @@ export const GBWKLEIN = (() => {
     K.gelaender(W, 3);
     K.schluss(W, R, false);
   };
+  // natur-tierchen: nest box, feeder, heaps of leaves and of stones, hedgehog's hut
+  Object.assign(BAU, TIERWERK({ S, de, m, cm, zahl, platz, schritt, alles, hv, mv, rahmen, BAND, WW, AS, K: () => K }));
   // true: planned. The rest of the parts (none, when everything has its name) falls to the general step of its phase
   function plan(W, werkzeug) {
     const f = BAU[W.B.typ];
-    if (!f) return false;
     K = werkzeug;
+    if (GBHIRNWERK.typen.includes(W.B.typ)) return GBHIRNWERK.plan(W, K, { platz, schritt, alles }); // natur-hirnholz
+    if (!f) return VSWERK.plan(W, werkzeug, S); // natur-versorgung: a device brings its steps along
     f(W);
     return true;
   }
-  return { plan, typen: Object.keys(BAU) };
+  return { plan, typen: [...Object.keys(BAU), ...GBHIRNWERK.typen] };
 })();
 if (typeof window !== 'undefined') window.GBWKLEIN = GBWKLEIN;

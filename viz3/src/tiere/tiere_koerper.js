@@ -216,7 +216,8 @@ export const TKOERPER = (() => {
       for (let s = 0; s < sides; s++) {
         const a = row[s],
           b = row[(s + 1) % sides];
-        if (flip) B.t(ci, b, a);
+        if (flip !== !!o.zu)
+          B.t(ci, b, a); // (natur-tierchen: o.zu – the caps face outwards)
         else B.t(ci, a, b);
       }
     };
@@ -663,43 +664,57 @@ export const TKOERPER = (() => {
       y0 = Pn.hip;
     loft(
       B,
+      // v25-roboter (hens are looked at from a metre now): a deep breast, the back rising to the tail, a collar of feathers, wings, a fan
       [
-        [-0.16, 0.07, 0.018, 0.02, 'tail'],
-        [-0.12, 0.05, 0.05, 0.06, 'tail'],
-        [-0.06, 0.03, 0.085, 0.085, 'root'],
-        [0.02, 0.03, 0.09, 0.09, 'root'],
-        [0.08, 0.05, 0.075, 0.075, 'root'],
-        [0.11, 0.08, 0.04, 0.045, 'neck'],
-      ].map(([z, y, rx, ry, bn], i) => ({ p: V3(0, y0 + y, z), rx, ry, w: [W(sk, bn)], u: i / 5 })),
+        [-0.15, 0.1, 0.02, 0.028, 'tail'],
+        [-0.115, 0.072, 0.05, 0.056, 'tail'],
+        [-0.06, 0.04, 0.08, 0.08, 'root'],
+        [0.0, 0.022, 0.092, 0.092, 'root'],
+        [0.055, 0.028, 0.088, 0.092, 'root'],
+        [0.098, 0.055, 0.064, 0.074, 'root'],
+        [0.122, 0.09, 0.042, 0.05, 'neck'],
+      ].map(([z, y, rx, ry, bn], i) => ({ p: V3(0, y0 + y, z), rx, ry, w: [W(sk, bn)], u: i / 6 })),
       { part: 'body', sides: 12, sub: 2, coat, cap0: 0.01, cap1: false }
     );
     loft(
       B,
       [
-        [0.1, 0.07, 0.042, 0.045, 'neck'],
-        [0.12, 0.14, 0.032, 0.034, 'neck'],
-        [0.135, 0.2, 0.03, 0.032, 'head'],
-        [0.16, 0.215, 0.026, 0.026, 'head'],
-        [0.18, 0.21, 0.012, 0.01, 'head'],
-        [0.192, 0.205, 0.004, 0.004, 'head'],
-      ].map(([z, y, rx, ry, bn], i) => ({ p: V3(0, y0 + y, z), rx, ry, w: [W(sk, bn)], u: i / 5 })),
+        [0.08, 0.066, 0.06, 0.066, 'root', 0],
+        [0.104, 0.104, 0.052, 0.056, 'neck', 0.2],
+        [0.121, 0.146, 0.04, 0.043, 'neck', 0.45],
+        [0.132, 0.183, 0.0315, 0.033, 'neck', 0.7],
+        [0.145, 0.208, 0.0275, 0.028, 'head', 0.8],
+        [0.163, 0.213, 0.021, 0.0205, 'head', 0.88],
+        [0.176, 0.207, 0.0095, 0.0095, 'head', 0.95],
+        [0.193, 0.198, 0.0025, 0.0025, 'head', 1],
+      ].map(([z, y, rx, ry, bn, u]) => ({ p: V3(0, y0 + y, z), rx, ry, w: [W(sk, bn)], u })),
       { part: 'neck', sides: 10, sub: 2, coat, cap0: false, cap1: 0.003 }
     );
+    // wings laid on, three long feathers over the end of each; the tail: seven feathers, a fan that stands up
+    for (const sx of [1, -1]) {
+      const feder = (L, bn, part) => loft(B, L.map(([x, y, z, rx, ry], i) => ({ p: V3(x, y0 + y, z), rx, ry, w: [W(sk, bn)], u: i / (L.length - 1) })), { part, sides: 8, sub: 2, coat, cap0: 0.004, cap1: 0.003 }); // prettier-ignore
+      feder([[sx * 0.062, 0.062, 0.082, 0.012, 0.018], [sx * 0.086, 0.054, 0.03, 0.013, 0.046], [sx * 0.085, 0.06, -0.035, 0.012, 0.044], [sx * 0.066, 0.076, -0.1, 0.008, 0.024], [sx * 0.045, 0.088, -0.145, 0.004, 0.01]], 'root', 'wing'); // prettier-ignore
+      for (let k = 0; k < 3; k++) feder([[sx * 0.09, 0.03 + 0.018 * k, 0.0 - 0.012 * k, 0.004, 0.009], [sx * 0.082, 0.045 + 0.018 * k, -0.06 - 0.01 * k, 0.004, 0.01], [sx * (0.058 - 0.004 * k), 0.066 + 0.014 * k, -0.125 - 0.012 * k, 0.002, 0.005]], 'root', 'schwinge'); // prettier-ignore
+      for (let k = sx > 0 ? 0 : 1; k < 4; k++) feder([[sx * 0.007 * k, 0.082 - 0.008 * k, -0.085, 0.009, 0.016], [sx * 0.014 * k, 0.128 - 0.014 * k, -0.148 + 0.003 * k, 0.0075, 0.021], [sx * 0.022 * k, 0.182 - 0.022 * k, -0.186 + 0.004 * k, 0.003, 0.012]], 'tail', 'schwanz'); // prettier-ignore
+    }
+    ball(B, V3(0, y0 + 0.088, -0.118), 0.034, coat({ part: 'schwanz', u: 0, th: 0, x: 0, y: 0, z: 0 }), [
+      W(sk, 'tail'),
+    ]);
     // the comb along the top of the head, the wattles below the beak
     loft(
       B,
       [
-        [0.125, 0.235, 0.004, 0.012],
-        [0.145, 0.25, 0.005, 0.02],
-        [0.165, 0.24, 0.004, 0.014],
+        [0.12, 0.23, 0.003, 0.009],
+        [0.142, 0.243, 0.0045, 0.019],
+        [0.166, 0.234, 0.0035, 0.012],
       ].map(([z, y, rx, ry], i) => ({ p: V3(0, y0 + y, z), rx, ry, w: [W(sk, 'head')], u: i / 2 })),
       { part: 'comb', sides: 6, sub: 1, coat, cap0: 0.004, cap1: 0.004 }
     );
     for (const sx of [1, -1]) {
-      ball(B, V3(sx * 0.006, y0 + 0.19, 0.172), 0.008, coat({ part: 'comb', u: 0, th: 0, x: 0, y: 0, z: 0 }), [
+      ball(B, V3(sx * 0.0065, y0 + 0.184, 0.168), 0.0085, coat({ part: 'comb', u: 0, th: 0, x: 0, y: 0, z: 0 }), [
         W(sk, 'head'),
       ]);
-      ball(B, V3(sx * 0.02, y0 + 0.218, 0.158), 0.004, lin(0x2a1a0a), [W(sk, 'head')]);
+      ball(B, V3(sx * 0.0205, y0 + 0.217, 0.157), 0.004, lin(0x2a1a0a), [W(sk, 'head')]);
     }
     // legs: thigh in the body, the bare shank, three toes forward and one back
     for (const [sx, bn] of [
@@ -754,14 +769,26 @@ export const TKOERPER = (() => {
     const moving = Math.min(1, sp / 0.25);
     A.ph = (A.ph + dt * (2.2 + sp * 4)) % 1;
     const sw = Math.sin(2 * Math.PI * A.ph) * 0.5 * moving;
-    b.legL.rotation.x = sw;
-    b.legR.rotation.x = -sw;
-    b.root.position.y =
-      R.root.y + Math.abs(Math.sin(2 * Math.PI * A.ph)) * 0.01 * moving - (o.lie ? Math.min(0.1, P.hip - 0.06) : 0);
     // the head bob: forward and back with each step; pecking: down to the ground in quick jabs
-    const peck = o.graze ? Math.max(0, Math.sin(A.t * 7 + A.wag)) : 0;
-    b.neck.rotation.x = (o.graze ? 1.2 : 0) * (0.6 + 0.4 * peck) + Math.sin(4 * Math.PI * A.ph) * 0.12 * moving;
-    b.head.rotation.x = o.graze ? 0.3 : 0;
+    // (v25-roboter: she tips forward from the hip, or the beak never reached the grass; graze 0 … 1: how far down)
+    const peck = o.graze ? Math.max(0, Math.sin(A.t * 7 + A.wag)) : 0,
+      tief = (A.tief = (A.tief || 0) + ((o.graze ? +o.graze : 0) - (A.tief || 0)) * Math.min(1, dt * 7)),
+      kipp = tief * (0.7 + 0.2 * peck);
+    b.root.rotation.x = kipp;
+    for (const n of ['legL', 'legR']) {
+      // (her feet stay on the ground while the body sinks two centimetres)
+      b[n].position.y = R[n].y + 0.02 * tief * Math.cos(kipp);
+      b[n].position.z = R[n].z - 0.02 * tief * Math.sin(kipp);
+    }
+    b.legL.rotation.x = sw - kipp;
+    b.legR.rotation.x = -sw - kipp;
+    b.root.position.y =
+      R.root.y +
+      Math.abs(Math.sin(2 * Math.PI * A.ph)) * 0.01 * moving -
+      (o.lie ? Math.min(0.1, P.hip - 0.06) : 0) -
+      0.02 * tief;
+    b.neck.rotation.x = tief * (0.78 + 0.17 * peck) + Math.sin(4 * Math.PI * A.ph) * 0.12 * moving;
+    b.head.rotation.x = -0.2 * tief;
     b.head.rotation.y = (o.look || 0) * 0.8 + (o.graze ? 0 : Math.sin(A.t * 1.3 + A.wag) * 0.4);
     b.tail.rotation.x = -0.15 + Math.sin(A.t * 0.8) * 0.05;
   }
@@ -2134,12 +2161,17 @@ export const TKOERPER = (() => {
       if (q.part === 'neck' && q.u > 0.92) return lin(0xd8b880);
       const white = !!v.weiss;
       let c = white ? lin(0xe8e2d6) : lin(0x8a4a22);
-      if (!white && q.part === 'neck') c = mix(c, lin(0xb06a2c), 0.6);
-      if (!white && q.part === 'body' && q.u < 0.25) c = lin(0x2a1e18);
+      // v25-roboter: a golden collar, a lighter breast, dark ends of wings and tail; rows of feathers
+      if (!white && q.part === 'neck') c = mix(c, lin(0xb9722e), 0.5 + 0.3 * Math.sin(q.th * 9 + q.u * 5));
+      if (!white && q.part === 'body') c = mix(c, lin(0xa8602e), 0.55 * sst(0.55, 0.95, q.u));
+      if (q.part === 'schwanz') c = mix(c, white ? lin(0xcfc9bd) : lin(0x251a14), white ? 0.5 : 0.55 + 0.45 * q.u);
+      if (q.part === 'wing' || q.part === 'schwinge') c = mix(c, white ? lin(0xc9c3b7) : lin(0x4a2814), (q.part === 'wing' ? 0.18 : 0.45) + 0.3 * sst(0.4, 1, q.u) * (0.6 + 0.4 * Math.sin(q.u * 42))); // prettier-ignore
+      if (q.part === 'body' || q.part === 'neck') c = mix(c, white ? lin(0xbdb6a8) : lin(0x5c2f15), 0.16 * (0.5 + 0.5 * Math.sin(q.u * 60 + 2.2 * Math.sin(q.th * 11)))); // prettier-ignore
       return shade(c, q, 0.03, 0.08);
     },
   };
   S.PLANS = PLANS;
+  S.kit = { Builder, loft, ball, skel, W, V3, mix, sst, hash }; // natur-tierchen: the small animals of the garden are built with it (garten_tierchen_koerper.js)
   S.make = make;
   S.lin = lin;
   S.GAITS = GAITS;

@@ -4,6 +4,8 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { LADEZEIT } from '../boot/laden_zeit.js';
+import { LADETAKT } from '../boot/laden_takt.js'; // v25-fluss
 import { LATE } from './late.js';
 import { SAVE } from './save.js';
 import { LAGE } from './gartenrahmen.js';
@@ -28,6 +30,7 @@ export const LOADLOG = (() => {
           t: Math.round(performance.now() - L.t0),
           steps: L.steps.slice(-40),
           errs: L.errs.slice(-6),
+          z: LADEZEIT.kurz(), // laden: the sums per section
           tex: window.TEXHALF ? window.TEXHALF.level : 0,
           gl: window.GLINFO ? LATE.GLINFO.renderer.slice(0, 90) : '',
           ua: navigator.userAgent.slice(0, 140),
@@ -38,6 +41,7 @@ export const LOADLOG = (() => {
   };
   // a step: kept when it is a new kind of step (text before the numbers) or a second has passed since the last one
   L.note = (txt, force) => {
+    LADEZEIT.schritt(String(txt)); // laden: the section it begins
     const now = performance.now(),
       kind = String(txt)
         .replace(/[\d\s.,%()]+/g, ' ')
@@ -155,20 +159,26 @@ const breathe = () =>
       }
     };
     requestAnimationFrame(() => setTimeout(go, 0));
-    setTimeout(go, 80);
-  }); // a paint, or 80 ms in a hidden tab
+    LADETAKT.nach(document.hidden ? 4 : 80, go);
+  }); // a paint, or 80 ms (v25-fluss: in a hidden tab a moment – its own timers would make a second of it)
 async function flushLoaded() {
   LOAD.flushT = 0;
   LOAD.finished = true;
   LOAD.flushing = true;
-  let k = 0;
+  let k = 0,
+    luft = -1e9; // laden: when the page last drew itself
   while (LOAD.cbs.length) {
     const f = LOAD.cbs.shift(),
       n = ++k + LOAD.cbs.length,
       l = $('loading');
     if (l && !l.hidden && n > 1) l.textContent = 'Modell wird aufgebaut … ' + k + ' von ' + n;
     LOADLOG.note('Aufbau ' + k + '/' + n + ': ' + String(f).replace(/\s+/g, ' ').slice(0, 70), true);
-    await breathe(); // the count above is on the screen while this step runs – a step that hangs shows its number
+    // the count above is on the screen while the steps run. (laden: a breath every 120 ms, not before each of some sixty steps, most of them a
+    // millisecond long – each breath waited for the next picture. Which step hangs still stands in the log.)
+    if (performance.now() - luft > 120) {
+      await breathe();
+      luft = performance.now();
+    }
     const a = performance.now();
     try {
       f();
@@ -176,6 +186,7 @@ async function flushLoaded() {
       console.error(e);
       LOADLOG.err(e);
     }
+    LADEZEIT.bau(f, performance.now() - a); // laden
     LOAD.alive = performance.now();
     if (performance.now() - a > 400)
       LOADLOG.note('Aufbau ' + k + ' fertig nach ' + Math.round(performance.now() - a) + ' ms', true);
@@ -189,7 +200,10 @@ LM.onError = u => {
 };
 export function whenLoaded(f) {
   if (LOAD.finished) f();
-  else LOAD.cbs.push(f);
+  else {
+    LOAD.cbs.push(f);
+    LADEZEIT.merke(f); // laden: which module it belongs to
+  }
 }
 // standalone single-file version: assets come from blob URLs built from the embedded data
 if (window.EMBED_URL) {
@@ -542,6 +556,11 @@ export const TEX2 = (() => {
 // to fetch() data: URIs, so every model failed there. The parser now decodes them itself: buffers with atob, images through
 // createImageBitmap from a Blob (an <img> where that is missing). The loading manager stays busy until a model is fully parsed.
 export function b64bytes(uri) {
+  // laden: the browser's own way where it has one (Chrome since 2025) – ten times as fast, and no text of the same length in between
+  if (Uint8Array.fromBase64)
+    try {
+      return Uint8Array.fromBase64(uri.slice(uri.indexOf(',') + 1));
+    } catch (e) {}
   const s = atob(uri.slice(uri.indexOf(',') + 1));
   const u = new Uint8Array(s.length);
   for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
@@ -734,9 +753,28 @@ export const SV = {
 };
 // baked global illumination around the pavilion (test/gi.py): irradiance from sky and two bounces of sun and sky light, per light mode;
 // replaces the image-based diffuse light inside its box (E(n) = A · (1 + B·n), A log-encoded RGB, B direction term)
+// v25-drinnen: the light of the garden's room the eye is in or looks into (drinnen/raumlicht.js): daylight from its windows, what floor and walls throw back, its
+// lamps – on a small grid, in the room's own box (m: from the world into it, 0 … 1; its alpha says how deep a point lies in the room, so that the wall's
+// outer side, the roof and the lawn stay as they are). It is read through the two places of the pavilion's pictures (a shader may have
+// sixteen, and some have them all): while a room is on, those hold the room's. k: x on, y and z the range of the powers of two, w one over the light outside
+export const RAUMU = {
+  a: null,
+  b: null,
+  m: { value: new THREE.Matrix4() },
+  k: { value: new THREE.Vector4(0, 0, 1, 1) },
+};
+const giPlatz = q => ({
+  v: null,
+  get value() {
+    return RAUMU.k.value.x > 0.5 ? RAUMU[q] : this.v;
+  },
+  set value(t) {
+    this.v = t;
+  },
+});
 export const GI = {
-  a: { value: null },
-  b: { value: null },
+  a: giPlatz('a'),
+  b: giPlatz('b'),
   on: { value: 0 },
   lo: { value: 0 },
   hi: { value: 1 },
@@ -758,31 +796,33 @@ export const FIGSH = {
   range: { value: 40 },
   bias: { value: 0.001 },
 };
+// (v25-fluss: textureLod – this map and the volumes below have one level. With screen derivatives Direct3D unrolled both loops in 94 shaders and ran them for
+// every pixel, also where no figure is near)
 const FIGSH_GLSL = `uniform sampler2D uFSMap; uniform mat4 uFSMat; uniform float uFSOn, uFSTexel, uFSWTexel, uFSRange, uFSBias;
 float figSh() {
   if ( uFSOn < 0.5 ) return 1.0;
   vec3 c = ( uFSMat * vec4( vSVW, 1.0 ) ).xyz;
   if ( c.x <= 0.004 || c.x >= 0.996 || c.y <= 0.004 || c.y >= 0.996 || c.z <= 0.0 || c.z >= 1.0 ) return 1.0;
-  if ( unpackRGBAToDepth( texture2D( uFSMap, vec2( 0.5 * uFSTexel ) ) ) < 0.99 ) return 1.0;   // its corner is always empty: a map that failed (low memory) casts nothing
+  if ( unpackRGBAToDepth( textureLod( uFSMap, vec2( 0.5 * uFSTexel ), 0.0 ) ) < 0.99 ) return 1.0;   // its corner is always empty: a map that failed (low memory) casts nothing
   float z = c.z - uFSBias, bs = 0.0, bn = 0.0;
   for ( int k = 0; k < 5; k ++ ) { vec2 o = k == 0 ? vec2( 0.0 ) : vec2( k == 1 ? 5.0 : ( k == 2 ? -5.0 : 0.0 ), k == 3 ? 5.0 : ( k == 4 ? -5.0 : 0.0 ) );
-    float d = unpackRGBAToDepth( texture2D( uFSMap, c.xy + o * uFSTexel ) ); if ( d < z ) { bs += d; bn += 1.0; } }
+    float d = unpackRGBAToDepth( textureLod( uFSMap, c.xy + o * uFSTexel, 0.0 ) ); if ( d < z ) { bs += d; bn += 1.0; } }
   if ( bn < 0.5 ) return 1.0;
   float r = clamp( ( 0.0047 * ( z - bs / bn ) * uFSRange + 0.004 ) / uFSWTexel, 1.0, 5.0 );
   float s = 0.0;
-  for ( int i = -1; i <= 1; i ++ ) for ( int j = -1; j <= 1; j ++ ) s += step( z, unpackRGBAToDepth( texture2D( uFSMap, c.xy + vec2( float( i ), float( j ) ) * r * uFSTexel ) ) );
+  for ( int i = -1; i <= 1; i ++ ) for ( int j = -1; j <= 1; j ++ ) s += step( z, unpackRGBAToDepth( textureLod( uFSMap, c.xy + vec2( float( i ), float( j ) ) * r * uFSTexel, 0.0 ) ) );
   return s / 9.0; }
 `;
 // the sun is the only directional light: its shadow term gets the figures' shadow as a second factor
 const LFB_FIG = (() => {
   const s = THREE.ShaderChunk.lights_fragment_begin,
     rx =
-      /(directLight\.color \*= \( directLight\.visible && receiveShadow \) \? (?:get|sun)Shadow\( directionalShadowMap\[ i \][^;]*;)/; // feat/fotorealismus: sunShadow() – the sun's shadow in cascades (foto/schatten_glsl.js)
+      /(directLight\.color \*= \( directLight\.visible && receiveShadow \) \? (?:get|sun)Shadow\( directionalShadowMap\[ i \][^;]*;)/g; // (every place: the sun stands there twice, core/head.js) feat/fotorealismus: sunShadow() – the sun's shadow in cascades (foto/schatten_glsl.js)
   if (!rx.test(s)) {
     console.warn('Figurenschatten: three-Shader geändert, aus');
     return null;
   }
-  return s.replace(rx, '$1\n\t\tdirectLight.color *= figSh();');
+  return s.replace(rx, '$1\n\t\tif ( directLight.visible ) directLight.color *= figSh();');
 })();
 // V16a: lawn and gravel near the pavilion get only a little of the room lamps (point lights have no shadows: without this the whole gravel bed
 // glowed at night as if the walls were glass); the spill through windows and doors stays as a faint glow
@@ -806,6 +846,76 @@ vec3 lagN( vec3 v ) { return vec3( ${zeile(0, 8)}, v.y, ${zeile(2, 10)} ); }\n`;
     })()
   : null;
 const SVP = LGS ? 'lagP( vSVW )' : 'vSVW';
+// natur-aussen (23.12.2026): the small lamps of the garden – candles, lanterns, torches, fires, strings of bulbs (gg/gg_dinge_abend.js writes them). Not
+// three's point lights, which every shader reckons one by one day and night: up to NAHLICHT.n of them in one array of numbers, passed over with a
+// single comparison while nothing burns (v[3] = 0) and where none of them reaches. Diffuse light, added to the sky's – no new program, no new lamp.
+// v: [x, y, z, r] a ball round all they reach, then per lamp [x, y, z, reach] [r, g, b, softness²], in three's world
+export const NAHLICHT = { n: 14, v: { value: new Float32Array(4 * (1 + 2 * 14)) } };
+const NAHL_U = `uniform vec4 uNahL[ ${1 + 2 * NAHLICHT.n} ];\n`,
+  NAHL_GLSL = `
+       if ( uNahL[ 0 ].w > 0.0 ) { vec3 nd = vSVW - uNahL[ 0 ].xyz;
+         if ( dot( nd, nd ) < uNahL[ 0 ].w * uNahL[ 0 ].w ) { vec3 nn = normalize( inverseTransformDirection( geometryNormal, viewMatrix ) );
+           for ( int i = 1; i < ${2 * NAHLICHT.n}; i += 2 ) { vec4 np = uNahL[ i ], nc = uNahL[ i + 1 ]; if ( np.w <= 0.0 ) break;
+             vec3 nl = np.xyz - vSVW; float n2 = dot( nl, nl ), nq = n2 / ( np.w * np.w );
+             if ( nq < 1.0 ) { nq = 1.0 - nq * nq; float ns = dot( nn, nl ) * inversesqrt( n2 + nc.w );
+             #ifdef USE_ALPHATEST
+               ns = 0.24 + ( ns > 0.0 ? 0.76 * ns : -0.2 * ns ); // leaves, grass: the light of a fire comes through them
+             #else
+               ns = max( 0.0, ns * 0.82 + 0.18 );
+             #endif
+               irradiance += nc.rgb * ( nq * nq / ( n2 + nc.w ) * ns ); } } } }`;
+// v25-drinnen: in a room (RAUMU) the light of the open sky gives way to the room's own; what shines mirrors as much of the sky as comes from there
+// raumE: how much of the mean light a face gets that looks along n, for the way b it comes from (RAUMREIN.licht)
+const RAUM_KOPF = `uniform mat4 uRL; uniform vec4 uRLK;
+float raumE( vec3 b, vec3 n ) { float l = min( 0.999, length( b ) + 1e-4 ), e = 1.0 + 2.0 * l, a = ( 1.0 - l ) / ( 1.0 + l );
+  return a + ( 1.0 - a ) * ( e + 1.0 ) * pow( max( 1e-4, 0.5 + 0.5 * dot( b, n ) / l ), e ); }
+// in the lit room (1) or not: for rain and snow (render/stimmung.js), asked only while there are some
+float raumDrin( vec3 p, vec3 n ) { if ( uRLK.x < 0.5 ) return 0.0; vec3 t = ( uRL * vec4( p + n * 0.07, 1.0 ) ).xyz;
+  if ( any( lessThan( t, vec3( 0.0 ) ) ) || any( greaterThan( t, vec3( 1.0 ) ) ) ) return 0.0; return smoothstep( 0.494, 0.512, textureLod( uGIA, t, 0.0 ).a ); }
+#define RAUM_DRIN raumDrin( vSVW, inverseTransformDirection( normal, viewMatrix ) )\n`;
+const RAUM_GLSL = `
+       float rlH = 0.0;
+       if ( uRLK.x > 0.5 ) {
+         // (read 7 cm before the face: a wall's inner side gets the room's light, its outer side the garden's, however thin it is; RAUMREIN.VOR)
+         vec3 rN = normalize( inverseTransformDirection( geometryNormal, viewMatrix ) ), rt = ( uRL * vec4( vSVW + rN * 0.07, 1.0 ) ).xyz;
+         if ( all( greaterThan( rt, vec3( 0.0 ) ) ) && all( lessThan( rt, vec3( 1.0 ) ) ) ) {
+           vec4 rA = textureLod( uGIA, rt, 0.0 ); rlH = smoothstep( 0.494, 0.512, rA.a );
+           if ( rlH > 0.0 ) {
+             vec3 rB = textureLod( uGIB, rt, 0.0 ).rgb * 2.0 - 1.0, rE = exp2( mix( vec3( uRLK.y ), vec3( uRLK.z ), rA.rgb ) );
+             // (curtains, leaves, shades: what is thin and seen from both sides shines when the light stands behind it)
+             float rE1 = raumE( rB, rN );
+             if ( uSvDim.z > 0.5 ) rE1 = mix( rE1, raumE( rB, - rN ), 0.36 );
+             vec3 rF = rE * rE1;
+             irradiance *= 1.0 - rlH;
+             #if defined( RE_IndirectSpecular )
+               iblIrradiance = mix( iblIrradiance, rF, rlH );
+               vec3 rR = inverseTransformDirection( reflect( - geometryViewDir, geometryNormal ), viewMatrix );
+               // (what shines in a room mirrors the room; of the sky only a last gleam – a stove's plate was blue as the night)
+               vec3 rS = rE * raumE( rB, rR );
+               radiance = mix( radiance, mix( radiance * min( 1.0, dot( rS, vec3( 0.2126, 0.7152, 0.0722 ) ) * uRLK.w ), rS * RECIPROCAL_PI, 0.8 ), rlH );
+             #else
+               irradiance += rF * rlH;
+             #endif
+           } } }`;
+function svDimVon(m) {
+  const v = new THREE.Vector3();
+  return {
+    get value() {
+      const d = m.userData.svDim;
+      // (z, v25-drinnen: thin and seen from both sides – a curtain, a leaf; DOUBLE_SIDED no longer says so, one program serves both: build.py)
+      return v.set(d ? +d[0].toFixed(3) : 1, d ? +d[1].toFixed(3) : 0, m.side === THREE.DoubleSide ? 1 : 0);
+    },
+  };
+}
+function grimeVon(m) {
+  const v = new THREE.Vector4();
+  return {
+    get value() {
+      const g = m.userData.grime;
+      return g ? v.set(+g[0].toFixed(3), +g[1].toFixed(3), +g[2].toFixed(3), +(g[3] || 0).toFixed(3)) : v;
+    },
+  };
+}
 export function patchSV(m) {
   if (m.userData.svPatched) return m;
   m.userData.svPatched = true;
@@ -816,6 +926,7 @@ export function patchSV(m) {
   m.onBeforeCompile = (sh, r) => {
     if (prev) prev(sh, r);
     if (m.svMoos) sh.uniforms.uGMoos = m.svMoos; // garten-stile (V20p): moss of „bemoost“ (grime below)
+    if (m.userData.grime) Object.assign(sh.uniforms, { uNahK: m.nahK || NAH0, uNahAn: NAHAN }); // natur-nah
     sh.uniforms.uSV = SV.tex;
     sh.uniforms.uSVMin = SV.min;
     sh.uniforms.uSVSize = SV.size;
@@ -838,6 +949,13 @@ export function patchSV(m) {
     sh.uniforms.uFSWTexel = FIGSH.wtexel;
     sh.uniforms.uFSRange = FIGSH.range;
     sh.uniforms.uFSBias = FIGSH.bias;
+    sh.uniforms.uNahL = NAHLICHT.v; // natur-aussen
+    sh.uniforms.uRL = RAUMU.m; // v25-drinnen
+    sh.uniforms.uRLK = RAUMU.k;
+    // v25-fluss: a material's own numbers as uniforms, not in the text – thirteen kinds of weathered wood, metal and stone were thirteen programs with the
+    // same lines (Direct3D takes half a second for each). Read from userData whenever they are handed over: other modules write them there
+    sh.uniforms.uSvDim = svDimVon(m);
+    if (m.userData.grime) sh.uniforms.uGrime = grimeVon(m);
     sh.vertexShader =
       'varying vec3 vSVW;\n' +
       sh.vertexShader.replace(
@@ -851,73 +969,122 @@ export function patchSV(m) {
       );
     const G = m.userData.grime;
     sh.fragmentShader =
-      'precision highp sampler3D;\nuniform sampler3D uSV, uGIA, uGIB; uniform vec3 uSVMin, uSVSize, uGIMin, uGISize, uGITint; uniform float uSVOn, uSVFloor, uSVGain, uGIOn, uGILo, uGIHi, uGIK; varying vec3 vSVW;\n' +
+      'precision highp sampler3D;\nuniform sampler3D uSV, uGIA, uGIB; uniform vec3 uSVMin, uSVSize, uGIMin, uGISize, uGITint; uniform float uSVOn, uSVFloor, uSVGain, uGIOn, uGILo, uGIHi, uGIK; uniform vec3 uSvDim; varying vec3 vSVW;\n' +
+      RAUM_KOPF + // v25-drinnen
+      NAHL_U + // natur-aussen
       (LGS || '') +
-      (G ? GRIME_GLSL : '') +
+      (G ? 'uniform vec4 uGrime;\n' + GRIME_GLSL : '') +
       (G && m.svMoos ? 'uniform float uGMoos;\n' : '') +
+      (G ? 'uniform vec4 uNahK; uniform float uNahAn;\n' : '') + // natur-nah
       (G
         ? sh.fragmentShader.replace(
             '#include <map_fragment>',
             `#include <map_fragment>
-       { float h = vSVW.y - 0.06; float g = 1.0 - smoothstep(0.0, ${G[1].toFixed(3)}, h); float n = gNoise(vSVW.xz * 3.1 + vec2(vSVW.y * 2.3, 0.0));
+       vec2 nahS = vec2( 0.0 );${NAH_GLSL}
+       { float h = vSVW.y - 0.06; float g = 1.0 - smoothstep(0.0, uGrime.y, h); float n = gNoise(vSVW.xz * 3.1 + vec2(vSVW.y * 2.3, 0.0));
          float splash = g * (0.55 + 0.45 * n);   // rain splash and soil near the ground
          vec3 dirt = vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))) * vec3(0.78, 0.72, 0.62);
-         diffuseColor.rgb = mix(diffuseColor.rgb, dirt, splash * ${G[0].toFixed(3)});
+         diffuseColor.rgb = mix(diffuseColor.rgb, dirt, splash * uGrime.x);
          float m2 = gNoise(vSVW.xz * 0.45 + vec2(0.0, vSVW.y * 0.6)) * 0.6 + gNoise(vSVW.xz * 1.7 + vec2(vSVW.y * 2.1)) * 0.4;   // weathering patches
-         diffuseColor.rgb *= ${(1 - G[2]).toFixed(3)} + ${(2 * G[2]).toFixed(3)} * m2;${
-           G[3]
-             ? `
+         diffuseColor.rgb *= 1.0 - uGrime.z + 2.0 * uGrime.z * m2;
+         if ( uGrime.w > 0.0 ) {
          float sk = gNoise(vec2((vSVW.x + vSVW.z) * 7.0, vSVW.y * 0.45)) * 0.65 + gNoise(vec2((vSVW.x - vSVW.z) * 17.0, vSVW.y * 0.9)) * 0.35;   // rain streaks running down
-         diffuseColor.rgb *= 1.0 - ${G[3].toFixed(3)} * smoothstep(0.5, 0.9, sk);`
-             : ''
-         }${m.svMoos ? MOOS_GLSL : ''} }`
+         diffuseColor.rgb *= 1.0 - uGrime.w * smoothstep(0.5, 0.9, sk); }${m.svMoos ? MOOS_GLSL : ''} }`
           )
         : sh.fragmentShader
       ).replace(
         '#include <lights_fragment_maps>',
         `#include <lights_fragment_maps>
        float giHit = 0.0; vec3 giE = vec3( 0.0 );
-       if ( uGIOn > 0.5 ) { vec3 gt = ( ${SVP} - uGIMin ) / uGISize;
+       if ( uGIOn > 0.5 && uRLK.x < 0.5 ) { vec3 gt = ( ${SVP} - uGIMin ) / uGISize;
          if ( all( greaterThan( gt, vec3( 0.0 ) ) ) && all( lessThan( gt, vec3( 1.0 ) ) ) ) {
            vec3 nW = ${LGS ? 'lagN( normalize( inverseTransformDirection( geometryNormal, viewMatrix ) ) )' : 'normalize( inverseTransformDirection( geometryNormal, viewMatrix ) )'};
-           vec3 gA = exp2( mix( vec3( uGILo ), vec3( uGIHi ), texture( uGIA, gt ).rgb ) ); vec3 gB = ( texture( uGIB, gt ).rgb * 2.0 - 1.0 ) * 1.5;
+           vec3 gA = exp2( mix( vec3( uGILo ), vec3( uGIHi ), textureLod( uGIA, gt, 0.0 ).rgb ) ); vec3 gB = ( textureLod( uGIB, gt, 0.0 ).rgb * 2.0 - 1.0 ) * 1.5;
            vec3 ge = min( gt, 1.0 - gt ) * uGISize;   // V16a: the volume fades out over its last 1.5 m sideways (no rectangle on the lawn)
            giE = gA * max( 0.0, 1.0 + dot( gB, nW ) ) * uGIK * uGITint; giHit = smoothstep( 0.0, 1.5, min( ge.x, ge.z ) ); } }
        if ( uSVOn > 0.5 ) { vec3 st = ( ${SVP} - uSVMin ) / uSVSize;
          if ( all( greaterThan( st, vec3( 0.0 ) ) ) && all( lessThan( st, vec3( 1.0 ) ) ) ) {
-           float sv = texture( uSV, st ).r; sv = uSVFloor + ( 1.0 - uSVFloor ) * clamp( sv * uSVGain, 0.0, 1.0 );
+           float sv = textureLod( uSV, st, 0.0 ).r; sv = uSVFloor + ( 1.0 - uSVFloor ) * clamp( sv * uSVGain, 0.0, 1.0 );
            irradiance *= sv;
            #if defined( RE_IndirectSpecular )
              iblIrradiance = mix( iblIrradiance * sv, giE, giHit ); radiance *= sv;
            #endif
-         } }` +
-          (m.userData.svDim
-            ? `
-       { const vec3 LW = vec3( 0.2126, 0.7152, 0.0722 ); const float K = ${m.userData.svDim[0].toFixed(3)}, D = ${m.userData.svDim[1].toFixed(3)};
+         } }${RAUM_GLSL}` +
+          `
+       { const vec3 LW = vec3( 0.2126, 0.7152, 0.0722 ); float K = mix( uSvDim.x, 1.0, rlH ), D = uSvDim.y * ( 1.0 - rlH );   // indoors: weaker sky light with less colour (dimIndoor) – not in a room that has its own (rlH)
          irradiance = mix( irradiance, vec3( dot( irradiance, LW ) ), D ) * K;
          #if defined( RE_IndirectSpecular )
            iblIrradiance = mix( iblIrradiance, vec3( dot( iblIrradiance, LW ) ), D ) * K; radiance *= K;
          #endif
-       }`
-            : '')
+       }` +
+          NAHL_GLSL // natur-aussen
       );
+    // natur-nah: the fine grain's slopes added to the photo's
+    if (G) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', NFM_NAH);
     const lfb = m.userData.leak && LFB_LEAK ? LFB_LEAK : LFB_FIG;
     if (lfb && sh.fragmentShader.includes('#include <lights_fragment_begin>'))
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <lights_fragment_begin>', lfb)
         .replace('void main() {', (LFB_FIG ? FIGSH_GLSL : '') + (lfb === LFB_LEAK ? LEAK_GLSL : '') + 'void main() {');
   };
+  m.svObc = m.onBeforeCompile; // laden: nothing else was added to the shader as long as this is still it (boot/laden_shader.js)
   const key = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : null;
   m.svKeyPrev = key; // garten-stile (V20p): see svPrev
   m.customProgramCacheKey = () =>
     (key ? key() : '') +
     '|sv' +
-    (m.userData.svDim ? m.userData.svDim.join('_') : '') +
-    (m.userData.grime ? '|g' + m.userData.grime.join('_') : '') +
+    (m.userData.grime ? '|g' : '') + // (v25-fluss: its numbers are uniforms)
     (m.svMoos ? '|gm' : '') +
     (m.userData.leak ? '|lk' : '');
   return m;
 }
+// natur-nah (23.12.2026): the photos of wood and stone have 500 to 1000 pixels a metre – from 50 cm a picture point of the screen is finer than theirs
+// and the grain goes soft. Within arm's reach (2.4 m) the weathered surfaces (grime) get a finer grain by rule: fibres and pores along the wood's grain,
+// sand and pits in stone, with their relief. Only there (a branch), only in shaders that have the grime already: no new program, no texture.
+// NAHAN: one switch for all of them – 1 only while render/nah.js runs on the tiers „mittel“ and „hoch“, so the fast tier pays nothing for it
+// uNahK (pbrMat): metres a repeat of the photo in both directions, z: 1 the grain runs up the picture, 2 across it, 3 stone, 0 nothing; w: how strong
+export const NAHAN = { value: 0 };
+const NAH0 = { value: new THREE.Vector4(1, 1, 0, 0) },
+  NAH_ART = {
+    larch: 2,
+    oak: 1,
+    deck: 1,
+    paintwood: 1,
+    weatherwood: 1,
+    char: 1,
+    barndoor: 1,
+    concrete: 3,
+    flagstone: 3,
+    plaster_ext: 3,
+    fibrecement: 3,
+  };
+const NFM_NAH = THREE.ShaderChunk.normal_fragment_maps.replace(
+  'mapN.xy *= normalScale;',
+  'mapN.xy = mapN.xy * normalScale + nahS;'
+);
+const NAH_GLSL = `
+       #ifdef USE_MAP
+       { float nahD = length( vViewPosition ); vec2 nahG = fwidth( vMapUv ) * uNahK.xy;   // metres one pixel covers on the surface
+         if ( uNahAn > 0.0 && nahD < 2.4 && uNahK.z > 0.5 ) {
+           // each size of grain only while a pixel is finer than it: a fibre between two pixels flickers and draws patterns over the wall
+           float nk = ( 1.0 - smoothstep( 0.7, 2.4, nahD ) ) * uNahK.w * uNahAn; vec2 np = vMapUv * uNahK.xy;
+           if ( uNahK.z < 2.5 ) {
+             vec2 q = uNahK.z < 1.5 ? np : np.yx;   // q.x across the fibres, q.y along them, metres
+             vec4 da = 1.0 - smoothstep( vec4( 0.35 ), vec4( 0.9 ), ( uNahK.z < 1.5 ? nahG.x : nahG.y ) * vec4( 210.0, 640.0, 1750.0, 1100.0 ) );
+             float c = gNoise( vec2( q.x * 210.0 + 11.0, q.y * 3.0 ) );
+             float a = gNoise( vec2( q.x * 640.0, q.y * 9.0 ) ), a2 = gNoise( vec2( q.x * 640.0 + 0.45, q.y * 9.0 ) ), b = gNoise( vec2( q.x * 1750.0 + 7.0, q.y * 52.0 ) );
+             float po = smoothstep( 0.74, 0.95, gNoise( vec2( q.x * 1100.0 + 3.0, q.y * 31.0 ) ) ) * da.w;
+             diffuseColor.rgb *= ( 1.0 + nk * ( 0.17 * ( c - 0.5 ) * da.x + 0.30 * ( a - 0.5 ) * da.y + 0.26 * ( b - 0.5 ) * da.z ) ) * ( 1.0 - nk * 0.34 * po );
+             nahS = ( uNahK.z < 1.5 ? vec2( 1.0, 0.0 ) : vec2( 0.0, 1.0 ) ) * ( a - a2 ) * nk * da.y * 0.85;
+           } else {
+             vec3 da = 1.0 - smoothstep( vec3( 0.35 ), vec3( 0.9 ), max( nahG.x, nahG.y ) * vec3( 170.0, 430.0, 1250.0 ) );
+             float a = gNoise( np * 430.0 ), a2 = gNoise( np * 430.0 + vec2( 0.5, 0.0 ) ), a3 = gNoise( np * 430.0 + vec2( 0.0, 0.5 ) ), b = gNoise( np * 1250.0 + 5.0 );
+             float pit = smoothstep( 0.8, 0.96, gNoise( np * 170.0 + 9.0 ) ) * da.x;
+             diffuseColor.rgb *= ( 1.0 + nk * ( 0.24 * ( a - 0.5 ) * da.y + 0.3 * ( b - 0.5 ) * da.z ) ) * ( 1.0 - nk * 0.4 * pit );
+             nahS = vec2( a - a2, a - a3 ) * nk * da.y * 0.9;
+           }
+         } }
+       #endif`;
 // weathering of outdoor surfaces: soil and splash near the ground (strength k up to height h m), large soft patches (variation v)
 const GRIME_GLSL = `float gHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float gNoise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(gHash(i), gHash(i + vec2(1.0, 0.0)), u.x), mix(gHash(i + vec2(0.0, 1.0)), gHash(i + vec2(1.0, 1.0)), u.x), u.y); }
@@ -1008,6 +1175,8 @@ export function pbrMat(name, o = {}) {
     m.customProgramCacheKey = () => 'grade';
   }
   m.name = name;
+  // natur-nah: how the photo lies on the surface (patchSV reads it for the grain finer than the photo)
+  if (NAH_ART[name]) m.nahK = { value: new THREE.Vector4(tile[0], tile[1], NAH_ART[name], o.nah ?? 1) };
   if (!tm) {
     m.color.set(o.fallback ?? 0x888888);
     m.roughness = o.fbRough ?? 0.85;
@@ -1060,6 +1229,68 @@ export function toFloatAttrs(g) {
     g.setAttribute(n, new THREE.BufferAttribute(f, a.itemSize));
   }
   return g;
+}
+// natur-haus2 (23.12.2026): a model with bones that nobody moves (the bench vice). clone() leaves every copy on the original's skeleton, and that
+// lies at the world's origin: the vices of both workshops and of Hubert's shed were all drawn there – since the garden stands at its real place in
+// the middle of the tin garage's floor – and never on their benches. The pose of the bones goes into the mesh, the bones go.
+export function ohneKnochen(root) {
+  root.updateMatrixWorld(true);
+  const list = [];
+  root.traverse(o => o.isSkinnedMesh && list.push(o));
+  const M = new THREE.Matrix4(),
+    E = new THREE.Matrix4(),
+    T = new THREE.Matrix4(),
+    N = new THREE.Matrix3(),
+    v = new THREE.Vector3(),
+    ix = new THREE.Vector4(),
+    wt = new THREE.Vector4();
+  for (const o of list) {
+    const sk = o.skeleton,
+      a0 = o.geometry.attributes,
+      g = toFloatAttrs(o.geometry.clone()),
+      P = g.attributes.position,
+      Q = g.attributes.normal,
+      R3 = g.attributes.tangent;
+    for (let i = 0; i < P.count; i++) {
+      ix.fromBufferAttribute(a0.skinIndex, i);
+      wt.fromBufferAttribute(a0.skinWeight, i);
+      E.elements.fill(0);
+      for (let k = 0; k < 4; k++) {
+        const w = wt.getComponent(k),
+          b = ix.getComponent(k);
+        if (!w || !sk.bones[b]) continue;
+        T.multiplyMatrices(sk.bones[b].matrixWorld, sk.boneInverses[b]);
+        for (let e = 0; e < 16; e++) E.elements[e] += T.elements[e] * w;
+      }
+      M.copy(o.bindMatrixInverse).multiply(E).multiply(o.bindMatrix);
+      v.fromBufferAttribute(P, i).applyMatrix4(M);
+      P.setXYZ(i, v.x, v.y, v.z);
+      if (Q) {
+        v.fromBufferAttribute(Q, i).applyMatrix3(N.getNormalMatrix(M)).normalize();
+        Q.setXYZ(i, v.x, v.y, v.z);
+      }
+      if (R3) {
+        v.fromBufferAttribute(R3, i).transformDirection(M);
+        R3.setXYZ(i, v.x, v.y, v.z);
+      }
+    }
+    for (const n of ['skinIndex', 'skinWeight']) g.deleteAttribute(n);
+    g.boundingBox = g.boundingSphere = null;
+    const m = new THREE.Mesh(g, o.material);
+    m.name = o.name;
+    m.position.copy(o.position);
+    m.quaternion.copy(o.quaternion);
+    m.scale.copy(o.scale);
+    o.parent.add(m);
+    for (const c of o.children.slice()) m.add(c);
+    o.parent.remove(o);
+  }
+  if (list.length) {
+    const bones = [];
+    root.traverse(o => o.isBone && !(o.parent && o.parent.isBone) && bones.push(o));
+    for (const b of bones) b.parent && b.parent.remove(b);
+  }
+  return root;
 }
 function mergeByMaterial(root) {
   root.updateMatrixWorld(true);
@@ -1141,6 +1372,7 @@ export function loadModel(id, cb, matFix) {
   GLL.load(
     BASE + 'models/' + mm.file,
     g => {
+      ohneKnochen(g.scene); // natur-haus2
       g.scene.traverse(o => {
         if (o.isMesh) {
           const ms = Array.isArray(o.material) ? o.material : [o.material];
@@ -1148,6 +1380,16 @@ export function loadModel(id, cb, matFix) {
             // garten-tempo (V20u): no glTF material lets light through (KHR_materials_transmission) – with one such thing in view
             // three draws every opaque thing a second time for it (the compost bags in the workshop doubled the whole frame)
             if (mt.transmission > 0) mt.transmission = 0;
+            // natur-haus2: the panes of the lanterns – their pictures lost the channel that lets one see through (WebP without alpha): the
+            // lantern on the table was a black box, its candle never seen
+            if (mt.transparent && /glass/i.test(mt.name)) {
+              mt.map = mt.roughnessMap = mt.metalnessMap = mt.normalMap = null;
+              mt.color.set(0xc9d2cf);
+              mt.opacity = 0.14;
+              mt.roughness = 0.08;
+              mt.metalness = 0;
+              mt.depthWrite = false;
+            }
             if (mt.isMeshStandardMaterial) {
               patchSV(mt);
               if (mt.map) mt.map.anisotropy = ANISO;

@@ -12,6 +12,8 @@ import { fileURLToPath } from 'node:url';
 import { GBKAT } from '../../src/gbau/gb_katalog.js';
 import { GGDATEN } from '../../src/gg/gg_dinge_daten.js';
 import { GBINNEN } from '../../src/gbau/gb_innen.js';
+import { GBMEHR } from '../../src/gbau/gb_mehr.js';
+import '../../src/gg/gg_szenen_dinge.js'; // natur-szenen: its things stand on the same shelf
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DIR = path.join(HERE, '../../extra/garten-bilder/dist/gbau/bilder');
@@ -42,7 +44,7 @@ const HEUTE = [
 ];
 // what the increments of the brief have delivered so far (all: every entry must have its picture)
 const FERTIG = {
-  bau: () => true,
+  bau: T => !T.ohneBild, // (natur-versorgung: a line, a plain example of a device)
   vorlage: () => true,
   pflanze: () => true,
   gilde: () => true,
@@ -53,9 +55,13 @@ const FERTIG = {
 const DINGE = GGDATEN.DINGE;
 // the furnishing's own things (gbau/gb_innen.js EIGEN: the head rest) stand on the same shelf
 const EIGEN = GBINNEN.EIGEN;
+// natur-aussen: the strings of lights are no type of the catalogue's list, but every kind of them has a card and so a picture
+const MIT_KARTEN = [...GBKAT.TYPEN, GBKAT.typ('lichterkette-frei')];
 const WANT = [
   ...GBKAT.TYPEN.filter(FERTIG.bau).map(T => 'bau-' + T.id),
+  ...GBKAT.typ('lichterkette-frei').karten.map(k => 'bau-lichterkette-frei-' + k.id),
   ...GBKAT.VORLAGEN.filter(FERTIG.vorlage).map(V => 'vorlage-' + V.id),
+  ...GBMEHR.gruppen.map(V => 'vorlage-' + V.id), // (natur-bach: ready-made corners at the brook, on the shelf „Am Bach“)
   ...ARTEN.filter(FERTIG.pflanze).map(p => 'pflanze-' + p.id),
   ...GILDEN.filter(FERTIG.gilde).map(g => 'gilde-' + g.id),
   ...BESTAND.filter(FERTIG.bestand).map(k => 'bestand-' + k),
@@ -64,9 +70,10 @@ const WANT = [
   ...HEUTE.filter(FERTIG.heute).map(k => 'heute-' + k),
 ];
 const KNOWN = new Set([
-  ...GBKAT.TYPEN.map(T => 'bau-' + T.id),
-  ...GBKAT.TYPEN.flatMap(T => (T.karten || []).map(k => 'bau-' + T.id + '-' + k.id)), // natur-wege: a card per covering
+  ...GBKAT.TYPEN.filter(T => !T.ohneBild).map(T => 'bau-' + T.id),
+  ...MIT_KARTEN.flatMap(T => (T.karten || []).map(k => 'bau-' + T.id + '-' + k.id)), // natur-wege: a card per covering
   ...GBKAT.VORLAGEN.map(V => 'vorlage-' + V.id),
+  ...GBMEHR.gruppen.map(V => 'vorlage-' + V.id),
   ...ARTEN.map(p => 'pflanze-' + p.id),
   ...GILDEN.map(g => 'gilde-' + g.id),
   ...BESTAND.map(k => 'bestand-' + k),
@@ -159,9 +166,10 @@ test('GBBILD: nothing before the mode starts, the index once, url and fehlt', as
   const alle = GBBILD.alle();
   assert.equal(
     alle.length,
-    GBKAT.TYPEN.length +
-      GBKAT.TYPEN.flatMap(T => T.karten || []).length + // natur: a type with cards of its own has a picture for each
+    GBKAT.TYPEN.filter(T => !T.ohneBild).length +
+      MIT_KARTEN.flatMap(T => T.karten || []).length + // natur: a type with cards of its own has a picture for each
       GBKAT.VORLAGEN.length +
+      GBMEHR.gruppen.length +
       ARTEN.length +
       GILDEN.length +
       BESTAND.length +

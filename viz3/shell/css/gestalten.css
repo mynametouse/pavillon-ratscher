@@ -99,7 +99,7 @@ body[data-gg="1"][data-gbarm="1"][data-ggv="plan"] #stage,body[data-gg="1"][data
 /* ---- the properties ---- */
 #ggeig{position:absolute;z-index:6;top:72px;right:12px;width:312px;max-height:calc(100% - 84px);overflow-y:auto;overscroll-behavior:contain;padding:12px;scrollbar-width:thin}
 #ggeig[data-away]{display:none}
-#ggeig .gg-teil+.gg-teil{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+#ggeig .gg-teil+.gg-teil{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 #ggeig .gg-eh{display:flex;align-items:flex-start;gap:8px;margin-bottom:4px}
 #ggeig .gg-eh>div{flex:1;min-width:0}
 #ggeig .gg-eh b{display:block;font:700 16px/1.2 var(--f-display)}
@@ -218,6 +218,18 @@ body[data-gg="1"]:not([data-ggsel=""]) #ggpop[data-k="hilfe"]{right:336px;width:
 #ggpop .gg-imp button.on{outline:2px solid var(--larch);outline-offset:-1px}
 #ggpop .gg-imp b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ggpop .gg-imp span{flex:none;color:var(--muted)}
+/* v25-haerte: earlier states of the drafts (gg/gg_staende.js) */
+#ggpop .gg-staende{margin:10px 0;padding:9px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#ggpop .gg-staende>summary{display:flex;align-items:center;gap:8px;min-height:24px;font:700 14px/1.2 var(--f-display);cursor:pointer;list-style:none;border-radius:6px}
+#ggpop .gg-staende>summary::-webkit-details-marker{display:none}
+#ggpop .gg-staende>summary::after{content:"";flex:none;margin:0 4px 0 auto;width:6px;height:6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(-45deg)}
+#ggpop .gg-staende[open]>summary::after{transform:rotate(45deg);margin-top:-3px}
+#ggpop .gg-staende .gg-falt-w{font:400 12px/1.25 var(--f-body);color:var(--muted)}
+#ggpop .gg-stand{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0}
+#ggpop .gg-stand+.gg-stand{border-top:1px solid var(--line)}
+#ggpop .gg-stand>span{min-width:0}
+#ggpop .gg-stand b{display:block;font:500 13px/1.3 var(--f-body)}
+#ggpop .gg-stand small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 11.5px/1.35 var(--f-body);color:var(--muted)}
 #ggpop .gg-vgl{width:100%;border-collapse:collapse;font-size:12.5px}
 #ggpop .gg-vgl th,#ggpop .gg-vgl td{padding:4px 6px;text-align:right;font-weight:400}
 #ggpop .gg-vgl tr>th:first-child{text-align:left;color:var(--muted)}
@@ -232,6 +244,8 @@ body[data-gg="1"]:not([data-ggsel=""]) #ggpop[data-k="hilfe"]{right:336px;width:
 /* ---- the picture's own notes keep clear of the workplace ---- */
 body[data-gg="1"] .toast{top:72px;left:324px;right:12px;margin-inline:auto;width:fit-content;max-width:min(440px,calc(100% - 700px))}
 body[data-gg="1"]:not([data-ggsel=""]) .toast{right:336px}
+/* natur-budget: a window of the bar is open on the right (Plan & Listen …): the message beside it, not under it */
+body[data-gg="1"]:has(#ggpop:not([hidden],[data-k="entwplus"],[data-k="hilfe"],[data-k="werkzeuge"])) .toast{right:464px;max-width:min(440px,calc(100% - 800px))}
 body[data-gg="1"] #actrow{left:324px;right:12px;margin-inline:auto;transform:none;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 106px)}
 body[data-gg="1"]:not([data-ggsel=""]) #actrow{right:336px}
 /* something armed on foot: the hint's own „Hier setzen“ stands for the game's action button */

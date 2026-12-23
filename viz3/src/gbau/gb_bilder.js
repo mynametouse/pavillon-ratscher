@@ -13,6 +13,7 @@
 // Event: gbbild:bereit { n } when the index has arrived; the frame is asked through its queue (window.GGQ) to render again: GG.neu().
 import { KERN } from '../core/kern.js';
 import { GBKAT } from './gb_katalog.js';
+import { GBMEHR } from './gb_mehr.js';
 export const GBBILD = (() => {
   const DIR = 'gbau/bilder/';
   const ARTEN = ['bau', 'vorlage', 'pflanze', 'gilde', 'bestand', 'moebel', 'heute'];
@@ -67,12 +68,17 @@ export const GBBILD = (() => {
   // every plant and guild; the buildings of today as the planner's site knows them; the things of the furnishing (gg/gg_dinge.js)
   function alle() {
     const L = [];
+    // natur-aussen: strings of lights have cards of their own and no picture for the type
+    for (const k of (GBKAT.typ('lichterkette-frei') || {}).karten || [])
+      L.push({ art: 'bau', id: 'lichterkette-frei-' + k.id, name: k.name });
     for (const T of GBKAT.TYPEN) {
+      if (T.ohneBild) continue; // natur-versorgung
       L.push({ art: 'bau', id: T.id, name: T.name });
       // natur-wege: a type with cards of its own (gb_mehr_formen.js karten) has a picture for each
       for (const k of T.karten || []) L.push({ art: 'bau', id: T.id + '-' + k.id, name: k.name });
     }
-    for (const V of GBKAT.VORLAGEN) L.push({ art: 'vorlage', id: V.id, name: V.name });
+    // (natur-bach: … and the ready-made corners of a file's own things)
+    for (const V of GBKAT.VORLAGEN.concat(GBMEHR.gruppen)) L.push({ art: 'vorlage', id: V.id, name: V.name });
     const GP = window.GPLAN,
       db = GP && GP.data && GP.data.db;
     if (db && Array.isArray(db.list)) {
@@ -89,7 +95,9 @@ export const GBBILD = (() => {
         }
     } catch (e) {}
     // garten-bestand (V20t): the small things of today (garden/heute_reg.js)
-    for (const H of (window.HEUTE && window.HEUTE.values()) || []) L.push({ art: 'heute', id: H.key, name: H.name });
+    // (v25-werkstatt: the machines in today's workshop have no card of their own – they are chosen in it)
+    for (const H of (window.HEUTE && window.HEUTE.values()) || [])
+      if (!H.werk) L.push({ art: 'heute', id: H.key, name: H.name });
     const DG = window.GGDINGE;
     if (DG && Array.isArray(DG.liste)) for (const d of DG.liste) L.push({ art: 'moebel', id: d.id, name: d.name });
     // the furnishing's own things (gbau/gb_innen.js: the head rest) stand on the same shelf

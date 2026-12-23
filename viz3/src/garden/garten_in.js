@@ -45,7 +45,8 @@ const GARTEN = (() => {
     }
     return best && bd < 30 ? best : null;
   }
-  // seen from outside the lamp reaches less far (no shadows: the light would shine through walls and roof onto lawn and trees)
+  // seen from outside the lamp reaches less far (no shadows: the light would shine through walls and roof onto lawn and trees);
+  // l.aussen: … and how far – natur-waerme: a stove hardly beyond its own wall, its red stood on the snow behind the house
   function place(force) {
     const l = pick(),
       P = LATE.P,
@@ -56,7 +57,8 @@ const GARTEN = (() => {
     if (l) {
       const p = pos(l);
       light.position.copy(V(p[0], p[1], p[2] - 0.06));
-      light.distance = inRoom ? l.dist : l.dist * 0.68;
+      light.distance = inRoom ? l.dist : l.dist * (l.aussen ?? 0.68);
+      light.decay = l.decay || 2; // natur-innen: a lamp that stands for the light of a whole room falls off more slowly
       light.color.set(l.color);
       light.intensity = l.inten;
     } else light.intensity = 0;
@@ -238,7 +240,7 @@ const GARTEN = (() => {
           w = W(a.b, a.lx, a.ly);
         const d = P ? Math.hypot(P.x - w[0], P.y - w[1]) : 1e9;
         if (k === 'whistle' && d < 14) whistle();
-        if (k === 'crackle' && d < 6) crackle();
+        if (k === 'crackle' && d < 6 && !(LATE.KLANG && LATE.KLANG.feuer([w[0], w[1], 0.5], 'ofen'))) crackle(); // natur-klang: a fire that goes on
         if (typeof k === 'function' && d < 12) k(LATE.audio);
       },
     };

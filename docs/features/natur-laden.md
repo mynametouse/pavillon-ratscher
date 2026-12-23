@@ -1,0 +1,39 @@
+# Schneller Start (natur-laden, 23.12.2026)
+
+**Ausgang.** Falkos Laptop (Intel-Grafik, Chrome) brauchte am 23.12. um 02:25 mit V22h **91 s** bis zum Garten; bis „Aufbau 36/56“ vergingen 64 s, und das
+Ladeprotokoll sagte nicht, wofür – es behielt nur die letzten 40 Schritte.
+
+## Was die Zeit gekostet hat
+
+| Posten | was da geschah |
+|---|---|
+| **Die Welt lief beim Laden mit** | Die Bildschleife rechnete schon während des Ladens bis zu 60-mal je Sekunde die halb gebaute Welt: Nachbarn, Halme, Tiere, Autos. Die Karte des Rasens (`BODENECHT`) wurde dabei bei jeder Änderung neu gerechnet, je Mal ein bis zwei Sekunden. |
+| Module | Bäume, Bungalow, Atelier, Gewächshaus, Kombi: Netze aus tausenden Teilen, alles auf einem Kern |
+| Erdachtes Land | 58 000 Ecken Rauschen und 5 000 Waldkugeln, die weggeworfen wurden, sobald das echte Gelände da war |
+| Zusammenlegen (`zmerge`) | jedes Teil entfaltet, kopiert, verschoben, noch einmal kopiert |
+| Übersetzen der Shader | `compile()` suchte für jedes der rund 660 Materialien die ganze Szene nach Lampen ab |
+| Bilder | wurden erst beim Hochladen entpackt, eines nach dem anderen auf dem Hauptthread |
+| Erstes Bild | Schatten- und Bildprogramme einzeln übersetzt; vorbereitet wurde der fertige Pavillon, gezeigt der Garten von heute |
+| Grafikkarte testen | bei jedem Besuch neu, davor alles für die höchste Stufe vorbereitet |
+
+## Was jetzt gilt
+
+- **`LADEZEIT`** (`boot/laden_zeit.js`): Summen je Abschnitt (Seite, Module, Dateien, Aufbau, Shader, Texturen, erstes Bild, Grafikkarte testen, Vorlauf), davon der
+  Anteil, in dem die Seite rechnet; die teuersten Module und Aufbau-Schritte; Zahl und Größe der Dateien, wie viele aus dem Speicher kamen. Steht im
+  Fehlerbericht (Menü → Hilfe), im „Protokoll“ des Ladebildschirms und in `pav-loadlog` (`z`).
+- **Beim Laden steht die Welt still** (`game/game.js`). Ab der Grafikvorbereitung läuft sie höchstens ein Drittel der Zeit, kurz vor dem Öffnen rechnet
+  `vorlauf()` (`boot/boot.js`, höchstens 2,5 s) fertig, was in Scheiben entsteht: Der Rasen ändert sich nicht mehr vor den Augen.
+- **Der Garten von heute wird vorbereitet**, nicht der Pavillon. Dessen Bilder gehen nach dem Öffnen einzeln hoch, nur wenn die Kamera steht (`LADEBILDER.nach`).
+- **`LADEBILDER`**: die nächsten Bilder entpackt der Browser neben der Seite, höchstens zehn auf Vorrat. Pixel gleich (Test). `?nobilder` schaltet es ab.
+- **`LADESHADER`**: die Programme von Schatten, Umgebungsverdeckung, Farbabschluss und Kantenglättung entstehen mit den anderen. `?noshaderfrueh` schaltet es ab.
+- **`LADESTUFE`**: die gemessene Grafikstufe gilt 14 Tage (hoch) oder 3 Tage (mittel, schnell), solange Grafikkarte, Bildschirmdichte und ungefähr die Fenstergröße
+  gleich sind. `?stufe=neu` misst neu; die Wahl von Hand steht darüber.
+- **`LADENETZE`, `laden_rundbox`**: dieselben Zahlen Bit für Bit (`viz3/test/unit/natur_laden.test.mjs`), nur ohne Umwege.
+- Die gemeinsamen Zufallszahlen laufen unverändert weiter: Bäume, Gras und Blumen stehen, wo sie standen.
+
+## Messen
+
+- `python3 viz3/test/run.py --serve natur_laden:start` – ein Start wie auf der Website, Prüfungen.
+- `natur_laden:profil` – lesbarer Bau unter dem CPU-Profil, Zeit je Modul und Funktion für jeden Abschnitt (`out/natur_laden/`).
+- `natur_laden:vergleich` – der Stand aus `viz3/extra/natur-laden/basis.txt` und dieser abwechselnd auf demselben Rechner, einmal ungebremst, einmal mit
+  50 Mbit/s und langsamerem Prozessor; Bilder von vier Orten vorher und nachher.

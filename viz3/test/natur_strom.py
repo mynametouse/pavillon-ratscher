@@ -1,0 +1,163 @@
+# natur-strom: power for the garden (vs/vs_strom*.js) in the workplace, in the garden at its real place, today (phase 0): modules drawn over the carport lie
+# down on its roof, off it they stand on the ground again, a place found moves them in one step back; the best places come in seconds and are really
+# free; a switchboard in the workshop, a cable between them: the check finds nothing dangerous, four in a row at a 60-volt input it calls dangerous; the
+# section „Strom“ of the properties shows the year, the wiring, the meter, what a station starts; the shade at the place reaches the year of the core;
+# no new shader program beyond the first module. Pictures in out/natur_strom/.
+# What „Versorgung“ builds in with a click, the cupboard, the meter, the budget: natur_strom_anlage.py (a page of its own: the memory of a small machine).
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9331 --serve natur_strom
+import sys, os, json, math, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lib
+
+port = sys.argv[1]
+OUT = lib.out('natur_strom')
+ck = lib.Checks('natur_strom')
+SEC = '#ggeig section[data-teil=strom]'
+
+with lib.browser() as b:
+    errs = []
+    pg = lib.page(b, 1120, 640, errs, tier=os.environ.get('TIER', 'schnell'))  # (small: the picture of a night needs its memory)
+    lib.boot(pg, port, '?gg=1&lage=echt&bauphase=0')
+    E = pg.evaluate
+    J = lambda js: json.loads(E('JSON.stringify(' + js + ')'))
+    E("KERN.scenario('gartenbau').run(); 0")
+
+    def steps(n=4):
+        for _ in range(n):
+            E("GAME.step(0.05)")
+        for _ in range(2):
+            E("new Promise(r => requestAnimationFrame(() => r()))")
+
+    def ruhig():
+        E("GBAU.arm(null); GBAU.select(0); window.GGZONEN && GGZONEN.zeige && GGZONEN.zeige(null); 0")
+        steps(3)
+
+    def add(typ, o, x, y, az):
+        return E("GBAU.add(%s, %s, %s, { az: %s, o: %s })" % (json.dumps(typ), x, y, az, json.dumps(o)))
+
+    def it(i):
+        return J("GBAU.state.items.find(q => q.id === %d)" % i)
+
+    def bild(name, i, daz, el, r, h):
+        ruhig()
+        E("(() => { const q = GBAU.state.items.find(q => q.id === %d); GAME.orbit(((q.az + 270) %% 360) + %s, %s, %s, [q.x, q.y, %s]); })()" % (i, daz, el, r, h))
+        steps(4)
+        lib.shot(pg, OUT, name)
+
+    def seite(name):
+        E("(s => s && s.scrollIntoView())(document.querySelector('%s')); 0" % SEC)
+        steps(2)
+        lib.page_shot(pg, OUT, name)
+
+    E("window.CLOCK && (CLOCK.t = 750); 0")
+    steps(8)
+    ck('the garden of today, the mode is on', E("GBAU.on && (window.PHASE | 0) === 0"))
+    # ---- the roofs as they stand today ----
+    D = J("VSORTE.daecher().map(f => ({ n: f.name, b: f.b, h: f.h, neig: f.neig, front: VSSONNE.richtung(f.az) }))")
+    ck('roofs measured: carport, bungalow, workshop, wooden house', all(any(k in d['n'] for d in D) for k in ('Carport', 'Bungalow', 'Werkstatt', 'Holzhaus')), D)
+    # ---- the best places ----
+    P = J("VSORTE.suche({ zahl: 4 })")
+    ms = E("VSORTE.S.ms")
+    print('best places', ms, 'ms', [(p['titel'], round(p['kwh']), round(p['dez'], 1)) for p in P])
+    ck('best places: at least five, on roofs and on the ground', len(P) >= 5 and {'dach', 'boden'} <= {p['art'] for p in P}, len(P))
+    ck('… in under eight seconds even here', ms < 8000, ms)
+    ck('… four modules: 600 to 1700 kWh a year, December a small part of it', all(400 < p['kwh'] < 1750 and p['dez'] < p['kwh'] / 25 for p in P if p['front']), [(p['kwh'], p['dez']) for p in P])
+    ck('… sorted for the winter', all(P[i]['winter'] >= P[i + 1]['winter'] - 1e-6 for i in range(len(P) - 1)))
+    boden = next(p for p in P if p['art'] == 'boden')
+    car = next(p for p in P if p['art'] == 'dach' and 'Carport' in p['titel'])
+    # ---- lying down on a roof ----
+    prog0 = lib.progs_liste(pg)
+    m = add('vs-modul', dict(anz='4'), car['x'] + 0.3, car['y'] + 0.2, 10)
+    ruhig()
+    a = it(m)
+    ck('drawn over the carport: on its roof, turned with it', a['o'].get('ort') == 'dach' and a['o']['hoch'] > 2.5 and abs((a['az'] - car['az'] + 180) % 360 - 180) < 1, a)
+    bild('dach', m, 35, 26, 11, 2.4)
+    bild('dach_nah', m, 25, 34, 4.2, 3.2)
+    # (the scenery of that place first, without devices: its trees and banks bring programs of their own)
+    for daz, el, r, h in ((35, 14, 5, 1.2), (155, 12, 4.4, 1.1), (14, 6, 2.6, 1.05)):
+        E("GAME.orbit(((%s + 270) %% 360) + %s, %s, %s, [%s, %s, %s]); 0" % (boden['az'], daz, el, r, boden['x'], boden['y'], h))
+        steps(4)
+        lib.shot(pg, OUT, 'platz')
+    prog1 = lib.progs_liste(pg)
+    m2 = add('vs-modul', dict(anz='2'), boden['x'], boden['y'], boden['az'])
+    z = add('vs-zentrale', dict(sys='48x2'), boden['x'] + 5, boden['y'], boden['az'])
+    ck('on the ground they stand on their stand', it(m2)['o'].get('ort', 'boden') == 'boden' and it(m2)['o'].get('hoch', 0) == 0, it(m2))
+    bild('boden', m2, 35, 14, 5, 1.2)
+    bild('boden_hinten', m2, 155, 12, 4.4, 1.1)
+    bild('zentrale', z, 14, 6, 2.6, 1.05)
+    neu = lib.progs_neu(prog1, lib.progs_liste(pg))
+    ck('no shader program beyond the first module', len(neu) <= 1, neu)
+    # ---- wired: roof → switchboard ----
+    E("""(() => { const N = VSSUI.graph(), d = VSKERN.leitung(N, 'pv', [%d, 'pv'], [%d, 'pv']); GBAU.add('leitung', d.x, d.y, { az: d.az, o: d.o }); return 0; })()""" % (m, z))
+    ruhig()
+    W = J("VSTROM.pruefe(VSSUI.graph()).filter(w => w.wo === %d)" % m)
+    s = J("(q => ({ n: q.n, par: q.par, lv: q.S.lv, v: q.S.vocKalt }))(VSTROM.schaltung(VSSUI.graph(), VSSUI.graph().knoten.get(%d)))" % m)
+    ck('four 440 W modules at the 150-volt controller: two rows of two, right', s['n'] == 2 and s['par'] == 2 and s['lv'] < 2 and s['v'] < 150, s)
+    E("GBAU.setOpt(%d, 'schalt', 'reihe'); 0" % m)
+    W = J("VSTROM.pruefe(VSSUI.graph()).filter(w => w.wo === %d && w.lv === 2).map(w => w.text)" % m)
+    ck('all four in a row: too many volts on a frosty morning, said so', any('Frost' in t for t in W), W)
+    E("GBAU.setOpt(%d, 'schalt', 'auto'); 0" % m)
+    # ---- the cable: too thin a wire is said so ----
+    k = E("GBAU.state.items.find(q => q.typ === 'leitung').id")
+    E("GBAU.setOpt(%d, 'q', 10); 0" % k)
+    V = J("[4, 10].map(q => { GBAU.setOpt(%d, 'q', q); const N = VSSUI.graph(), m = VSTROM.messen(N, %d); return { w: m.werte.map(e => e[1]), lv: m.lv, h: VSSUI.messwerte(N, %d).length }; })" % (k, k, k))
+    verl = [float(v['w'][5].split(' ')[0].replace(',', '.')) for v in V]
+    ck('a thicker wire loses less, both are shown', verl[0] > 2 * verl[1] > 0 and all(v['h'] > 500 for v in V), V)
+    # ---- the shade reaches the core's year ----
+    J0 = J("(() => { const N = VSSUI.graph(), a = VSKERN.jahr(N, { wie: 'jahr', leute: 2 }), l = VSTROM.EXT.licht; VSTROM.EXT.licht = null; const b = VSKERN.jahr(N, { wie: 'jahr', leute: 2 }); VSTROM.EXT.licht = l; return [a, b].map(j => j.monat.map(m => m.strom.moeglich)); })()")
+    ck('the year of the core counts the shade at the place', 0 < sum(J0[0]) < sum(J0[1]), [round(sum(q)) for q in J0])
+    # ---- the properties ----
+    E("GBAU.select(%d); 0" % m)
+    steps(4)
+    ck('the section „Strom“ shows year, wiring, meter', E("(s => !!s && !!s.querySelector('.vs-jahr') && !!s.querySelector('.vs-plan') && !!s.querySelector('.vs-messen'))(document.querySelector('%s'))" % SEC))
+    E("document.querySelector('%s [data-vs-suche]').click(); 0" % SEC)
+    steps(4)
+    n = E("document.querySelectorAll('%s [data-vs-ort]').length" % SEC)
+    ck('… and the best places on a click', n >= 4, n)
+    seite('eigenschaften')
+    vor = it(m)
+    steps(1)
+    E("(L => { const i = L.findIndex(p => p.art === 'boden'); document.querySelector('%s [data-vs-ort=\"' + i + '\"]').click(); return 0; })(VSSUI.plaetze(%d))" % (SEC, m))
+    steps(4)
+    nach = it(m)
+    ck('a click moves them there, down from the roof', abs(vor['x'] - nach['x']) + abs(vor['y'] - nach['y']) > 2 and nach['o'].get('ort', 'boden') == 'boden', nach)
+    E("GBAU.undo(); 0")
+    steps(3)
+    ck('one step back: on the roof again', it(m)['o'].get('ort') == 'dach' and abs(it(m)['x'] - vor['x']) < 0.02, it(m))
+    E("GBAU.select(%d); 0" % z)
+    steps(4)
+    ck('the switchboard says what it starts, the sauna honestly', E("(s => /Tischkreissäge/.test(s.textContent) && /Buche/.test(s.textContent))(document.querySelector('%s'))" % SEC))
+    seite('zentrale_eig')
+    # ---- the small ones ----
+    x, y, az = boden['x'], boden['y'], boden['az']
+    L = [add('vs-station', dict(produkt='s3', zusatz='1'), x - 4, y, az), add('vs-maeher', dict(produkt='frei'), x - 6.5, y, az), add('vs-dose', {}, x - 8, y, az), add('vs-licht', {}, x - 9, y, az)]
+    bild('station', L[0], 25, 16, 2.3, 0.4)
+    bild('maeher', L[1], 32, 20, 2.2, 0.2)
+    bild('dose', L[2], 28, 12, 2.4, 0.45)
+    # ---- alive: the mower drives and comes home, wheels turn, lamps at dusk; only on foot ----
+    E("GBAU.remove(%d); GBAU.remove(%d); 0" % (L[1], m2))
+    mm = add('vs-maeher', dict(produkt='frei'), x, y, az)
+    w = add('vs-wind', {}, x + 4, y + 3, az)
+    ruhig()
+    E("VSLEBEN.schritt(20); 0")
+    # (v25-roboter: the mower is driven by pflege/rob_leben.js now – its own test is natur_roboter; there it already stands on its lawn in the Vogelblick)
+    ck('in the Vogelblick the wheels stand still', E("(w => !w || !w.w)(VSLEBEN.TEIL.get(%d))" % w) and E("GAME.P.mode") != 'walk')
+    E("GG.ansicht('fuss', { x: %s, y: %s }); 0" % (x + 3, y - 4))
+    steps(16)
+    E("(() => { for (let i = 0; i < 900; i++) VSLEBEN.schritt(0.1); return 0; })()")
+    pg.wait_for_function("(GAME.step(0.05), ROBLEBEN.gebiet(%d) && !ROBLEBEN.gebiet(%d).rechnet)" % (mm, mm), timeout=60000)
+    ck('the mower knows its lawn', J("ROBLEBEN.gebiet(%d)" % mm)['m2'] > 30, J("ROBLEBEN.gebiet(%d)" % mm))
+    ck('the wind wheel has turned', E("VSLEBEN.TEIL.get(%d).w" % w) > 0.5)
+    E("(z => GAME.orbit(%s, 16, 5, [z.x, z.y, 0.3]))(ROBLEBEN.S.maeher[%d]); 0" % ((az + 300) % 360, mm))
+    lib.shot(pg, OUT, 'maeht')
+    # (half past six is enough for that; the night with its lamps: natur_strom_anlage.py)
+    E("CLOCK.t = 18 * 60 + 30; 0")
+    steps(6)
+    E("GG.ansicht('fuss', { x: %s, y: %s }); 0" % (x + 3, y - 4))
+    steps(10)
+    E("(() => { for (let i = 0; i < 2500; i++) VSLEBEN.schritt(0.1); return 0; })()")
+    ck('in the evening it is home', E("ROBLEBEN.S.maeher[%d].tut" % mm) == 'laden', J("PFPLAN.fuer(%d)" % mm))
+    st = J("GB3D.S || {}")
+    print('GB3D', st, 'calls', E("GAME.R.info.render.calls"), 'programs', len(prog0), len(prog1), E("GAME.R.info.programs.length"))
+    ck.errors(errs)
+ck.done()

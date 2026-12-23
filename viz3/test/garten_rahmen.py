@@ -5,6 +5,9 @@
 # the action; what stands today can be chosen in the plan but not dragged; the pavilion's phases; drafts with names and their plants;
 # the small windows; the search; the contract for the other modules (window.GGQ: shelf, section, button, tool, key, events); the game's
 # keys stay away; leaving gives the game its corner back; `?gartenalt=1` keeps the old windows. Pictures in out/garten_rahmen/.
+# natur-ordnung (23.12.2026; Falko: „super einfach … übersichtlich … ohne überladen zu wirken“): the shelves handed in are shown as seven, a long one with its
+# groups as tiles first; the mode opens on „Gärten“; the buttons and tools of the modules stand in the window „Werkzeuge“. What the test asks of the workplace is the
+# same as before, the way there is the new one (lib.regal, lib.werkzeug).
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 8965 --serve garten_rahmen
 import sys, os, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -67,21 +70,31 @@ with lib.browser() as b:
         OWN = ['ecken', 'bauten', 'ausstattung', 'flaechen', 'hecken', 'pflanzen', 'bestand']
         ck('the shelves: corners, buildings, equipment, areas, hedges, plants, what stands today (other modules may add theirs, e.g. the ideas first)',
            [x for x in sh if x in OWN] == OWN, str(sh))
+        # eight shelves in one row, each with a sign and a word (V24: „Technik“ – power, water, heat); every shelf handed in feeds one of them
+        r7 = J("[...document.querySelectorAll('#ggbib .gg-regale [data-fach]')].map(b => [b.dataset.fach, b.textContent.trim(), !!b.querySelector('svg'), Math.round(b.getBoundingClientRect().top)])")
+        ck('one sees eight shelves in one row: Gärten, Ecken, Bauten, Wege, Pflanzen, Dinge, Technik, Heute; it opens on the ready-made gardens',
+           [q[1] for q in r7] == ['Gärten', 'Ecken', 'Bauten', 'Wege', 'Pflanzen', 'Dinge', 'Technik', 'Heute'] and all(q[2] for q in r7) and len(set(q[3] for q in r7)) == 1
+           and E("GG.bibliothek.fachId") == 'gaerten' and all(E(f"!!GGORD.fach(GGORD.fachVon('{x}'))") for x in sh), json.dumps(r7, ensure_ascii=False))
+        lib.regal(pg, 'bauten'); raf()
         cards = J("[...document.querySelectorAll('#ggbib .gg-card')].map(c => [c.querySelector('b').textContent, c.querySelector('small').textContent, !!c.querySelector('.gg-bild svg, .gg-bild img')])")
-        # (as many as the catalogue has houses, lean-tos, saunas, glass houses and open buildings: 13 until V20w, the lean-tos since)
-        soll = J("GBKAT.TYPEN.filter(T => ['Häuser', 'Anbauten', 'Sauna', 'Glashäuser', 'Offene Bauten'].includes(T.gruppe)).length")
-        ck('Bauten: a card for every building of the catalogue (13 and the lean-tos), each with a picture, size and price',
-           len(cards) == soll and soll >= 13 and all(c[2] and ' m · ' in c[1] and '€' in c[1] for c in cards), str([len(cards), soll, cards[:3]]))
+        # (every house, lean-to, sauna, glass house and open building of the catalogue; the tub and the shower stand with the sauna, the kit's beginnings under
+        # „Selbst bauen“)
+        soll = J("GBKAT.TYPEN.filter(T => ['Häuser', 'Anbauten', 'Sauna', 'Glashäuser', 'Offene Bauten'].includes(T.gruppe) || ['badezuber', 'dusche'].includes(T.id)).map(T => T.name)")
+        da = [c for c in cards if c[0] in soll]
+        ck('Bauten: a card for every building of the catalogue (13 and the lean-tos), each once, with a picture, size and price',
+           sorted(c[0] for c in da) == sorted(soll) and len(soll) >= 17 and all(c[2] and ' m · ' in c[1] and '€' in c[1] for c in da), str([len(cards), len(soll), cards[:3]]))
         page_shot('01_start')
 
         # ---- a card arms, the plan sets, the properties change ----
-        pg.click('#ggbib .gg-card >> nth=0'); settle()
+        HAUS1 = '#ggbib h5[data-gruppe="Häuser"] + .gg-grid .gg-card >> nth=0'
+        lib.regal(pg, 'bauten', 'Häuser'); raf()
+        pg.click(HAUS1); settle()
         a = J("[GG.armiert, GBAU.ui.arm, document.getElementById('gghin').hidden, document.getElementById('gghin').textContent, GG.ansichtNow()]")
         ck('a click on a card arms it; the hint names it; from the Vogelblick the plan comes by itself',
            a[0] == {'art': 'bau', 'id': 'laube'} and a[1] == 'laube' and not a[2] and 'Gartenlaube' in a[3] and a[4] == ('vogel' if E("!!window.GGGRIFF") else 'plan'), str(a))
         pg.keyboard.press('Escape'); raf()
         ck('Esc lets go of it', E("!GG.armiert && !GBAU.ui.arm && document.getElementById('gghin').hidden"))
-        pg.click('#ggbib .gg-card >> nth=0'); raf()
+        pg.click(HAUS1); raf()
         view('plan'); raf()
         fr = J("(() => { const P = GAME.P, st = document.getElementById('stage'), H = st.clientHeight, W = st.clientWidth, m = P.th / H; const X = x => W / 2 + (x - P.tx) / m, Y = y => H / 2 - (y - P.ty) / m; return [X(-14), X(18), Y(40), Y(-46), document.getElementById('ggbib').getBoundingClientRect().right, W, H, P.mode]; })()")
         ck('the plan shows the whole garden in the free part of the picture (beside the library, under the bar, over the lever)',
@@ -113,11 +126,13 @@ with lib.browser() as b:
         pg.click('#ggbib [data-regal=pflanzen]'); raf()
         pg.wait_for_function("GPLAN.ready && document.querySelectorAll('#ggbib .gg-card').length > 40", timeout=60000)
         n_all = E("document.querySelectorAll('#ggbib .gg-card').length")
-        pg.click('#ggbib [data-schicht=baum]'); raf()
-        n_tree = E("document.querySelectorAll('#ggbib .gg-card').length")
+        # (natur-ordnung: grouped by what they are for – fruit trees, berries, vegetables … –, each group a tile; the row of layers said the same a second time)
+        pg.click('#ggbib h5[data-gruppe="Obstbäume"]'); raf()
+        n_tree = E("document.querySelectorAll('#ggbib h5[data-gruppe=\"Obstbäume\"] + .gg-grid .gg-card').length")
         # counted against the data base itself (109 plants since 18.12.2026)
-        soll = J("[GPLAN.data.db.list.length + GPLAN.data.db.guilds.length, GPLAN.data.db.list.filter(p => p.schicht === 'baum').length]")
-        ck('the plants: all of the data base with the guilds; a chip shows one layer', n_all >= 49 and [n_all, n_tree] == soll, f'{n_all} {n_tree} {soll}')
+        soll = J("[GPLAN.data.db.list.length + GPLAN.data.db.guilds.length, GPLAN.data.db.list.filter(p => GGORD.pflanze(p) === 'obst').length]")
+        ck('the plants: all of the data base with the guilds; a tile opens one group, the others step back', n_all >= 49 and [n_all, n_tree] == soll
+           and E("[...document.querySelectorAll('#ggbib h5[data-gruppe]')].filter(h => h.getClientRects().length > 0).length") == 1, f'{n_all} {n_tree} {soll}')
         pg.click('#ggbib .gg-card >> nth=0'); raf()
         pid = E("GG.armiert && GG.armiert.id")
         tap(6.5, -22); tap(9.5, -27)
@@ -197,7 +212,8 @@ with lib.browser() as b:
         pg.keyboard.press('Tab'); settle(); v1 = E("GG.ansichtNow()")
         pg.keyboard.press('Tab'); settle(); v2 = E("GG.ansichtNow()")
         ck('Tab goes through the views', [v0, v1, v2] == ['fuss', 'plan', 'vogel'], str([v0, v1, v2]))
-        for k in ('j', 'i', 'k', 'g', 't', 'h', 'n', 'p', '1', '5'):
+        # (natur-menue, 23.12.2026: G is the frame's own key now – „Nur der Garten“, test/natur_menue.py)
+        for k in ('j', 'i', 'k', 't', 'h', 'n', 'p', '1', '5'):
             pg.keyboard.press(k)
         settle()
         ck('keys of the game (journal, inventory, book …) do nothing in the mode',
@@ -221,7 +237,9 @@ with lib.browser() as b:
            ae and (abs(b1[0] - b0[0]) > 0.3 or abs(b1[1] - b0[1]) > 0.3) and b2 == b0 and J("GBBEST.aend('bungalow')") is None, str([b0, b1, ae, b2]))
         pg.click('#ggbib [data-regal=bestand]'); raf()
         nb = E("document.querySelectorAll('#ggbib .gg-card').length")
-        pg.click('#ggbib .gg-card >> nth=0'); settle(5)
+        # (natur-ordnung: the buildings are the first tile of „Heute“)
+        lib.regal(pg, 'heute', 'Gebäude'); raf()
+        pg.click('#ggbib h5[data-gruppe="Gebäude"] + .gg-grid .gg-card >> nth=0'); settle(5)
         ck('the shelf „Bestand“: the pavilion and the buildings; the pavilion chosen shows in the Vogelblick with its phases',
            nb >= 5 and J("GG.sel") == {'art': 'pavillon', 'id': 'pavillon'} and E("GG.ansichtNow() === 'vogel' && !!document.querySelector('#ggeig [data-pav=ph]') && !!document.querySelector('#ggeig [data-pav=var]')"), f'{nb} {J("GG.sel")}')
         ph0 = E("PHASE")
@@ -266,8 +284,9 @@ with lib.browser() as b:
         E("document.querySelector('#ggpop .gg-hl button').click()"); raf()
         ck('a hint clicked chooses what it is about', E("!!GG.sel"), str(J("GG.sel")))
         pg.click('#ggtop [data-gg=listen]'); raf()
+        # (V23a, 23.12.2026: „Gartenplan drucken“ has come as the first of six; V23b: the budget below has a button of its own, „Geld verteilen“ – counted are the lists)
         ck('„Plan & Listen“: the four lists, what is in the plan, the drafts side by side',
-           E("['massplan', 'holz', 'pflanz', 'kauf'].every(a => !!document.querySelector('#ggpop .gg-akt button[data-akt=' + a + ']')) && document.querySelectorAll('#ggpop .gg-akt button').length <= 5 && document.querySelectorAll('#ggpop .gg-imp li').length === GBAU.state.items.length && !!document.querySelector('#ggpop .gg-vgl')"))
+           E("['massplan', 'holz', 'pflanz', 'kauf'].every(a => !!document.querySelector('#ggpop .gg-akt button[data-akt=' + a + ']')) && document.querySelectorAll('#ggpop .gg-akt button[data-akt]').length <= 6 && document.querySelectorAll('#ggpop .gg-imp li').length === GBAU.state.items.length && !!document.querySelector('#ggpop .gg-vgl')"))
         page_shot('10_listen')
         pg.keyboard.press('Escape'); raf()
         ck('Esc closes the small window first', not vis('ggpop') and E("!!GG.sel"))
@@ -280,9 +299,23 @@ with lib.browser() as b:
         # (since V20q the shelf „Einrichtung“ of feat/garten-innen is searched too: the sauna's furniture comes after the buildings)
         ck('the search finds over all shelves (the template, the two saunas first, then the furniture)',
            {'Saunaplatz', 'Saunahaus', 'Sauna mit Ruheveranda'} <= set(names[:4]) and len(names) <= 16, str(names))
+        # (natur-ordnung: everyday words, plurals, a slip of the finger – and the tools)
+        FUND = "[[...document.querySelectorAll('#ggbib .gg-card b')].map(b => b.textContent), [...document.querySelectorAll('#ggbib [data-fund] b')].map(b => b.textContent), document.querySelector('#ggbib .gg-liste').innerText.slice(0, 60)]"
+        fu = {}
+        for w in ('huette', 'Stühle', 'Gewachshuas', 'messen', 'Weihnachten'):
+            pg.fill('#ggbib input', w); raf(); fu[w] = J(FUND)
+        ck('the search understands „huette“, „Stühle“, „Weihnachten“, a slip of the finger („Gemeint ist wohl …“) and finds the tools',
+           'Gartenlaube' in fu['huette'][0] and 'Holzstuhl' in fu['Stühle'][0] and 'Gewächshaus' in fu['Gewachshuas'][0] and 'Gemeint' in fu['Gewachshuas'][2]
+           and fu['messen'][1][:1] == ['Messen'] and len(fu['Weihnachten'][0]) >= 1, json.dumps({k: [v[0][:5], v[1], v[2]] for k, v in fu.items()}, ensure_ascii=False))
+        pg.fill('#ggbib input', 'sauna'); raf()
         pg.keyboard.press('Enter'); raf()
         ck('Enter arms the first found', J("GG.armiert") == {'art': 'bau', 'id': 'v:saunaplatz'}, str(J("GG.armiert")))
         E("GG.arm(null); GG.bibliothek.zeige('bauten')"); raf()
+        # natur-ordnung: a tool found in the search is switched by Enter
+        pg.keyboard.press('b'); raf(); pg.keyboard.type('messen'); raf(); pg.keyboard.press('Enter'); raf()
+        ck('„messen“ and Enter: the tape is on, its chip stands under the picture – a click ends it', E("GG.werkzeugAn('messen') && !!document.querySelector('#ggwerk [data-w=messen]')"))
+        pg.click('#ggwerk [data-w=messen]'); raf()
+        ck('… and off: nothing stands there any more', E("!GG.werkzeugAn('messen') && !document.querySelector('#ggwerk [data-w=messen]')"))
 
         # ---- the contract for the other modules ----
         E("""(() => { window.__t = { n: 0, w: false };
@@ -295,11 +328,12 @@ with lib.browser() as b:
           }); })()""")
         raf()
         E("GG.waehle('bau', GBAU.state.items[0].id)"); raf()
-        pg.click('#ggbib [data-regal=probe]'); raf()
-        pg.click('#ggbib .gg-card >> nth=0'); raf()
+        # (natur-ordnung: a shelf nobody knows stands under its own name on „Dinge“, a button and a tool in the window „Werkzeuge“)
+        lib.regal(pg, 'dinge', 'Probe'); raf()
+        pg.click('#ggbib h5[data-gruppe="Probe"] + .gg-grid .gg-card >> nth=0'); raf()
         pg.click('#ggeig [data-probe]'); raf()
-        pg.click('#ggtop [data-knopf=probe]'); raf()
-        pg.click('#ggwerk [data-w=probe]'); raf()
+        pg.click('#ggtop [data-gg=werkzeuge]'); pg.click('#ggpop [data-knopf=probe]'); raf()
+        pg.click('#ggtop [data-gg=werkzeuge]'); pg.click('#ggpop [data-w=probe]'); raf()
         pg.keyboard.press('k'); raf()
         t = J("[__t.n, __t.w, document.querySelector('#ggwerk [data-w=probe]').getAttribute('aria-pressed'), GG.regale[0].id]")
         ck('window.GGQ: a shelf, a section of the properties, a button in the bar, a tool and a key registered later all work', t == [1111, True, 'true', 'probe'], str(t))

@@ -279,7 +279,7 @@ function laufe(o = {}) {
   const schritte = [],
     warten = []; // idle moments: one per picture
   GGTON.umgebung({ raw: () => r, ohr: () => ({ p: [2, 9, 3], r: [1, 0] }), schritt: (x, y, v) => schritte.push([x, y, v]), jetzt: () => uhr, leerlauf: f => warten.push(f), geher: o.geher && (() => o.geher(uhr)), teilort: o.teilort, wo: o.wo });
-  GGLEBEN.umgebung({ stage: new El('div'), cam: null, scene: { add(g) { this.g = g; g.parent = this; }, remove() { this.g = null; } }, mat: () => ({ dispose() {} }), save, wetter: () => ({ regen: 0, schnee: 0, temp: 15, wind: 2, wolken: 0.2, sicht: 20000 }), stunde: () => 10, hell: () => true, hund: () => ({ name: 'Hasso', x: 2, y: 3 }), heute: () => '22. Dezember 2026' });
+  GGLEBEN.umgebung({ stage: new El('div'), cam: null, scene: { add(g) { this.g = g; g.parent = this; }, remove() { this.g = null; } }, mat: () => ({ dispose() {} }), save, wetter: () => ({ regen: 0, schnee: 0, temp: 15, wind: 2, wolken: 0.2, sicht: 20000 }), stunde: () => 10, hell: () => true, hund: () => ({ name: 'Hasso', x: 2, y: 3 }), heute: () => '22. Dezember 2026', ...(o.bau ? { bau: o.bau } : {}) });
   GGTON.verbinde(KERN);
   GGLEBEN.verbinde(KERN);
   const ab = [KERN.on('leben:sagt', d => sagt.push({ t: uhr, ...d })), KERN.on('*', (d, n) => ev.push({ t: uhr, n, d }))];
@@ -394,6 +394,14 @@ test('skipped to the end and closed: only the card', () => {
   // the last step done and closed in the same moment
   laufe({ E: [...E.slice(0, 2), { t: 5, name: 'schau:phase', data: { von: 'Ausbau', zu: '' } }, { t: 5.1, name: 'schau:ende', data: { fertig: true, art: 'zuschauen' } }], nach: 3 });
   assert.equal(GGLEBEN.stand().karte, true);
+});
+
+test('a machine or a device that is set up gets no wreath, whatever its steps are called', () => {
+  // (v25-maschinen: „Tisch und Verbreiterung ausrichten“ at a table saw set off the topping-out)
+  assert.ok(GGLREIN.istStuhl('Aufstellen', 'Tisch und Verbreiterung ausrichten'));
+  const L = laufe({ bau: () => ({ plan: PLAN, name: PLAN.name, typ: 'ws-tischkreissaege', geraet: true }) });
+  assert.equal(L.ev.filter(e => e.n === 'leben:richtfest').length, 0);
+  assert.equal(GGLEBEN.stand().karte, true, 'the card at the end stays');
 });
 
 test('at four times the speed: fewer words, sounds do not pile up', () => {

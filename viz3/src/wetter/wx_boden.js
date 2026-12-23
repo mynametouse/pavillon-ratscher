@@ -11,13 +11,14 @@ import * as THREE from 'three'; // feat/zukunft
 import { markDirty } from '../core/assets.js';
 import { scene } from '../core/head.js';
 import { gpaint } from '../garden/env.js';
+import { GBWEG3D } from '../gbau/gb_weg3d.js'; // v25-blick
 const DRYC = new THREE.Color(0xb59a58); // feat/zukunft
 export const WXBODEN = (() => {
   // ground material → { c: original colour, r: original roughness, k: how much it darkens, g: how glossy it gets }; materials that are
   // not ground are remembered as such (weakly: dropped zones are not held)
   const M = new Map(),
     NO = new WeakSet();
-  const S = { dry: 0, wet: 0, shown: 0, snow: 0, snowShown: 0, frostShown: 0, lightShown: 1, scanT: 1e9 };
+  const S = { dry: 0, wet: 0, shown: 0, snow: 0, snowShown: 0, frostShown: 0, lightShown: 1, scanT: 1e9, wege: 0 };
   function kind(m, o) {
     if (!m || !m.isMeshStandardMaterial) return null;
     // the lawn's grass tufts (garden/grass.js: instanced, thinned with distance): a little darker and glossier when wet, white under
@@ -32,6 +33,11 @@ export const WXBODEN = (() => {
       return { k: 0.3, g: 0.45, dk: 0.55 };
     if (key.startsWith('roaddeck')) return { k: 0.35, g: 0.5 };
     if (key.startsWith('georoof') || key.startsWith('v16e-roof')) return { k: 0.16, g: 0.3, s: 0.9 };
+    // natur-stimmung: ways and places of gravel, chippings, bark and soil in the draft (gbau/gb_weg3d.js) lie under the snow like the lawn
+    // beside them (their wetness: render/stimmung.js)
+    if (key.startsWith('wegflur')) return { k: 0, g: 0, s: 0.9 };
+    // the dug earth round today's young trees (garden/garten_heute.js): it lay like dark holes in the snow; dark enough as it is when it rains
+    if (m.name === 'erde_jung') return { k: 0, g: 0.1, s: 0.85 };
     return null;
   }
   function scan() {
@@ -64,8 +70,15 @@ export const WXBODEN = (() => {
         paint(m, e);
       }
     });
-    // materials of zones dropped meanwhile are let go
-    for (const m of [...M.keys()]) if (!seen.has(m)) M.delete(m);
+    // materials of zones dropped meanwhile are let go – in their own colours (v25-blick, found by `sinn`: the material of a gravel way taken
+    // up in winter is used again, and the way laid in summer came out white)
+    for (const [m, e] of [...M]) {
+      if (seen.has(m)) continue;
+      m.color.copy(e.c);
+      m.emissive.copy(e.em);
+      m.roughness = e.r;
+      M.delete(m);
+    }
   }
   // hoarfrost (0–1) greys the grass most, roofs much, bare ground and roads little; a faint blue in its white
   function paint(m, e) {
@@ -89,6 +102,11 @@ export const WXBODEN = (() => {
     S.snow = snow;
     const any =
       wet > 0.01 || snow > 0.01 || frost > 0.01 || S.shown > 0.01 || S.snowShown > 0.01 || S.frostShown > 0.01;
+    // v25-blick: a way or a place laid while the snow lies is looked for at once (it stayed dark for up to six seconds and then jumped to white)
+    if (S.wege !== GBWEG3D.S.lege) {
+      S.wege = GBWEG3D.S.lege;
+      S.scanT = Math.max(S.scanT, 5.6);
+    }
     if ((S.scanT += dt) > 6 && any) {
       S.scanT = 0;
       scan();

@@ -163,7 +163,7 @@ export const WETTER = (() => {
     if (S.preset) {
       rec = WXDATA.PRESETS[S.preset];
       src = 'probe';
-      label = 'Ausprobiert: ' + (PNAME[S.preset] || S.preset);
+      label = 'Ausprobiert: ' + (PNAME[S.preset] || rec.NAME || S.preset); // (natur-stimmung: NAME)
     } else if (S.mode === 'live') {
       const now = Date.now() / 1000,
         u = gameU(),
@@ -260,7 +260,7 @@ export const WETTER = (() => {
     if (!w || !w.showers) {
       H.ph = -1;
       H.near = 0;
-      H.bow = 0;
+      H.bow = S.preset && S.rec && S.rec.BOGEN ? 1 : 0; // natur-stimmung: the shower that has just passed
       return;
     }
     H.x += (dtg * Math.max(4, 2 * w.wind)) / 6000;
@@ -378,14 +378,16 @@ export const WETTER = (() => {
     to.inside = inside || cab;
     to.storm = on && !!wx.thunder;
     WXTON.update(to, dt);
-    // wet ground: eased over a few seconds (an hour of game time passes in a minute: the data's own slope is gentle enough)
+    // wet ground: eased over a few seconds (an hour of game time passes in a minute: the data's own slope is gentle enough). Only what
+    // goes away is cut to nothing: at 60 frames a second what comes grows by less than the cut in a frame and would never begin
+    // (found by natur-last, 23.12.2026)
     const kk = snap ? 1 : 1 - Math.exp(-dt / 6);
     S.wet += ((on ? S.wetWant : 0) - S.wet) * kk;
-    if (S.wet < 0.005) S.wet = 0;
+    if (S.wet < 0.005 && !(on && S.wetWant > 0.005)) S.wet = 0;
     S.snowC += ((on ? S.snowWant : 0) - S.snowC) * kk;
-    if (S.snowC < 0.005) S.snowC = 0;
+    if (S.snowC < 0.005 && !(on && S.snowWant > 0.005)) S.snowC = 0;
     S.frostC += ((on ? S.frostWant : 0) - S.frostC) * kk;
-    if (S.frostC < 0.005) S.frostC = 0;
+    if (S.frostC < 0.005 && !(on && S.frostWant > 0.005)) S.frostC = 0;
     // the white of lying snow follows the light that falls on it (sky, sun, image light)
     const light = clamp(0.5 * scene.environmentIntensity + 0.1 * sun.intensity + 0.6 * hemi.intensity, 0, 1.6);
     WXBODEN.set(S.wet, dt, S.snowC, light, S.frostC);
@@ -474,6 +476,7 @@ export const WETTER = (() => {
   function wetness() {
     const w = S.w;
     if (!w || S.src === 'kalender') return 0;
+    if (S.preset && S.rec && S.rec.NASS) return S.rec.NASS; // natur-stimmung: „nach dem Regen“
     let r = w.rain + (Number.isFinite(w.temp) && w.temp > 0.5 ? w.snow * 0.7 : 0);
     if (S.src !== 'probe') {
       const u = gameU();
@@ -766,6 +769,18 @@ export const WETTER = (() => {
       tick(0.016);
     },
     refresh: () => fetchNow(true),
+    // v25-praxis: the hours of some days for a sheet of paper (gg/gg_wochenende.js), not for the sky: Promise of the Map of unix hours. The same requests, the same
+    // rule for test browsers; asked again after half an hour
+    tage(d0, d1) {
+      const k = 't:' + d0 + ':' + d1,
+        r = S.req.get(k);
+      if (r && r.st === 'ok' && Date.now() - r.t < 30 * 60e3) return Promise.resolve(S.store.hours);
+      return get(WXDATA.url('range', d0, d1)).then(j => {
+        WXDATA.parse(j, S.store);
+        S.req.set(k, { st: 'ok', t: Date.now() });
+        return S.store.hours;
+      });
+    },
     // tests: showers – the place in the series forced (0 between the cells with one close by, 1 under one), null: as it comes
     shower(v) {
       S.sh.force = v === null || v === undefined ? null : clamp(+v, 0, 1);

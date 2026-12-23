@@ -12,7 +12,7 @@
 // and every action whose place lies in it (game/play.js asks GBBEST.inWeg), its lamps (garden/garten_in.js), its grass cut-out
 // (garden/grass.js) and its place in the site the advisers, the ideas and the sun map read (gplan/gplan.js site()). Nothing of it is
 // thrown away: brought back, it stands as before. The workshop can be moved but not taken away (its machines, the sawmill and the
-// generator belong to the game).
+// generator belong to the game). v25-werkstatt: its building alone can go – posts, roof, walls; the machines stay (BUILD.werkstatt.nurHaus).
 //   GBBEST.KEYS                       the buildings that can change, in the order of the library
 //   GBBEST.name(key)                  'Holzhaus' …
 //   GBBEST.wegOk(key)                 may be taken away
@@ -24,6 +24,11 @@
 //   GBBEST.basis(key)                 where the plan of the site puts it { dx, dy, da }
 //   GBBEST.rechtecke(key, aend?)      its footprint rectangles with a change (default: the one applied) – for previews and the ideas
 //   GBBEST.norm(c)                    a change cleaned up, or null for none
+//   GBBEST.aufPlatte(immer?)          today's garage untouched on its slab: the change that puts the draft's garage there, else null
+//                                     (immer: also when the draft has moved it or taken it away)
+//   GBBEST.garVon(da?, m?)            natur-haus2: the change that puts the garage with its middle at m, turned by da against today – default: exactly on
+//                                     its slab. A draft's garage is kept in metres and degrees against the place of the garage of the later phases (so all
+//                                     drafts hold whatever is shown); as long as today's garden is shown it is the old tin garage that stands there
 //   GBBEST.zurueck()                  every change taken back – returns them for setze (world/siteplan.js around loading its plan)
 //   GBBEST.vorher(on)                 „Vorher“ of the workplace: the buildings of today as they are, until vorher(false)
 //   best.baeume = [idx …]             trees of today felled (their index in the site's list, garden/trees.js BAUMREG): hidden, no trunk
@@ -34,6 +39,8 @@
 // them – inWeg). The fence at the field path and the stepping stones can only be taken away. The slab terrace keeps the grass out where
 // it lies (garden/grass.js GRASS.bare); its place of today grows again (bewuchs/bw_karte.js asks GBBEST.terrasseVerlegt()).
 //   GBBEST.dinge()                    [{ key: 'h:…', name, art, fest, weg, r: footprint now }] in the order of the garden
+//                                     (v25-werkstatt: { werk: true } – with the machines of the workshop, werk/platz_stueck.js)
+//   GBBEST.ding(key)                  one of them, the workshop's too, or null
 //   GBBEST.schluessel()               every key a draft may change: the buildings, then the small things
 //   GBBEST.fest(key)                  can only be taken away
 // garten-richtig (V20v): a tree of today put right – Falko, 10.12.2026: „die großen Bäume … stehen ja teilweise nicht an der echten
@@ -80,7 +87,7 @@ import { KERN } from '../core/kern.js';
 import { markDirty, VEG, whenLoaded } from '../core/assets.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { GBLAGE } from './gb_lage.js';
-import { BUILD, bldRects, bldSet, COL, DOORS, inRect, WALK } from '../core/geo.js';
+import { BUILD, bldEigen, bldRects, bldSet, COL, DOORS, inRect, PHN, WALK } from '../core/geo.js';
 import { rebuildGrids } from '../game/walkable.js';
 import { TREEG, TREES, treeLeafLevels } from '../garden/trees.js';
 import { GARAGE } from '../garden/garage.js'; // garten-umbau (V21u): the old garage on the slab
@@ -98,7 +105,7 @@ export const GBBEST = (() => {
     washhouse: 'Waschhaus',
   };
   const KEYS = Object.keys(NAMEN);
-  const WEG_OK = new Set(['bungalow', 'holzhaus', 'garage', 'carport', 'greenhouse', 'washhouse']);
+  const WEG_OK = new Set(['bungalow', 'holzhaus', 'garage', 'carport', 'greenhouse', 'washhouse', 'werkstatt']); // (v25-werkstatt: the workshop's building; its machines stay)
   // garten-bestand (V20t): a small thing of today by its key in a draft ('h:tisch' → garden/heute_reg.js HEUTE 'tisch')
   const hDing = k =>
     typeof k === 'string' && k.startsWith('h:') && window.HEUTE ? window.HEUTE.get(k.slice(2)) || null : null;
@@ -133,10 +140,16 @@ export const GBBEST = (() => {
   // lage: where a building already stands turned as today's place (its own module put it there), its plan's offsets count from there
   const heim = k => (window.SITEPLAN && SITEPLAN.heim ? SITEPLAN.heim(k) : { dx: 0, dy: 0, da: 0 });
   // k (garten-bestand V20t): a key that can only be taken away (GBBEST.fest) keeps only that
+  // (v25-werkstatt: a machine of the workshop has choices of its own, o – werk/platz_stueck.js cleans them up)
+  let grundDa = false; // v25-werkstatt: what was put right of the garden of today has been read
   function norm(c, k) {
     if (!c || typeof c !== 'object') return null;
     const o = { dx: rV(fin(c.dx)), dy: rV(fin(c.dy)), da: winkel(c.da), weg: !!c.weg };
     if (Math.abs(o.dx) > 400 || Math.abs(o.dy) > 400) return null;
+    const H = k && c.o ? hDing(k) : null,
+      // (v25-werkstatt: what differs from its real size – all of it as long as that one is not read yet)
+      w = H && H.normO ? H.normO(c.o, (GRUNDH[k] || {}).o, !grundDa) : null;
+    if (w) return Object.assign(o, { o: w });
     if (k && hDing(k) && hDing(k).fest) return o.weg ? { dx: 0, dy: 0, da: 0, weg: true } : null;
     return o.dx || o.dy || o.da || o.weg ? o : null;
   }
@@ -145,10 +158,20 @@ export const GBBEST = (() => {
     !g
       ? c
       : !c
-        ? { dx: g.dx, dy: g.dy, da: g.da, weg: false }
-        : { dx: rV(g.dx + c.dx), dy: rV(g.dy + c.dy), da: winkel(g.da + c.da), weg: c.weg };
+        ? Object.assign({ dx: g.dx, dy: g.dy, da: g.da, weg: false }, g.o && { o: g.o })
+        : Object.assign(
+            { dx: rV(g.dx + c.dx), dy: rV(g.dy + c.dy), da: winkel(g.da + c.da), weg: c.weg },
+            (g.o || c.o) && { o: Object.assign({}, g.o, c.o) }
+          );
   const gleich = (a, b) =>
-    (!a && !b) || (!!a && !!b && a.dx === b.dx && a.dy === b.dy && a.da === b.da && a.weg === b.weg);
+    (!a && !b) ||
+    (!!a &&
+      !!b &&
+      a.dx === b.dx &&
+      a.dy === b.dy &&
+      a.da === b.da &&
+      a.weg === b.weg &&
+      JSON.stringify(a.o || 0) === JSON.stringify(b.o || 0));
   const basis = k => {
     // garten-richtig (V20w): a small thing of today – where it was put right
     if (hDing(k)) return Object.assign({ dx: 0, dy: 0, da: 0 }, GRUNDH[k] || {});
@@ -189,15 +212,15 @@ export const GBBEST = (() => {
     }
   }
   // the furniture added by hand inside it (pavilion/plan.js) – it moves along as in the plan view (world/siteplan.js moveBld)
-  function dazu(B) {
+  function dazu(B, R = bldEigen(B)) {
     const PL = window.PLANNER;
     if (!PL || !Array.isArray(PL.ITEMS)) return [];
-    const R = bldRects(B);
     return PL.ITEMS.filter(it => it.added && !it.removed && R.some(r => inRect(r, it.x, it.y)));
   }
   function wegSetzen(k, aus) {
     const B = BUILD[k];
     if (!B || !!B.weg === aus) return false;
+    if (B.nurHaus) return B.nurHaus(aus); // v25-werkstatt: only the building – what stands in it is a thing of its own (werk/platz_stueck.js)
     B.weg = aus;
     B.root.visible = !aus;
     const T = teile(k);
@@ -213,7 +236,7 @@ export const GBBEST = (() => {
       sperre(D, 'ph', aus);
       if (D.group) D.group.visible = !aus;
     }
-    for (const it of B.items.concat(aus ? (B.wegDazu = dazu(B)) : B.wegDazu || [])) {
+    for (const it of B.items.concat(aus ? (B.wegDazu = dazu(B, bldRects(B))) : B.wegDazu || [])) {
       if (it.removed) continue;
       if (it.root) it.root.visible = !aus;
       if (it.colIdx != null && COL[it.colIdx]) sperre(COL[it.colIdx], 7, aus);
@@ -245,6 +268,7 @@ export const GBBEST = (() => {
     };
   }
   function dingRecht(H, c) {
+    if (H.recht) return H.recht(c); // v25-werkstatt
     const { f } = lageVon(H, c),
       t = c || { da: 0 };
     return { c: f(H.r0.c[0], H.r0.c[1]), az: H.r0.az - t.da, hx: H.r0.hx, hy: H.r0.hy };
@@ -288,6 +312,7 @@ export const GBBEST = (() => {
     if (col) e[5] = o[5] + dz;
   }
   function dingSetzen(H, c) {
+    if (H.setze) return H.setze(c); // v25-werkstatt
     const t = c || { dx: 0, dy: 0, da: 0, weg: false },
       L = lageVon(H, t),
       bewegt = !!(t.dx || t.dy || t.da),
@@ -330,9 +355,11 @@ export const GBBEST = (() => {
   }
   const terrasseVerlegt = () => !!EFF['h:terrasse'];
   // garten-bestand2: without those that do not stand in reality (o.alle: with them, marked fehlt)
+  // v25-werkstatt: the machines of the workshop only when asked for (o.werk), and only while today's workshop stands
   function dinge(o = {}) {
     return HKEYS()
       .filter(k => o.alle || !HFEHLT.has(k))
+      .filter(k => !hDing(k).werk || (o.werk && window.WSTUECK && window.WSTUECK.da()))
       .map(k => {
         const H = hDing(k),
           c = AKT[k] || null;
@@ -344,9 +371,12 @@ export const GBBEST = (() => {
           weg: !!(c && c.weg),
           fehlt: HFEHLT.has(k),
           r: dingRecht(H, EFF[k] || null),
+          ...(H.werk && { werk: true, typ: H.typ, o: H.S.o }),
         };
       });
   }
+  // v25-werkstatt: one small thing of today by its key ('h:…'), the workshop's too, or null
+  const ding = k => (hDing(k) && dinge({ werk: true }).find(q => q.key === k)) || null;
   // ---------------- the trees of today (garden/trees.js BAUMREG, by their index in the site's list): felled in a draft, put right for good ----------------
   // A felled tree: its instances (bark, crown, every level) get an empty matrix, its trunk's collider is off. One put right (V20v):
   // its instances are shifted, its collider too. Both start from the matrix and the collider as they were built (kept at the first touch).
@@ -385,6 +415,7 @@ export const GBBEST = (() => {
       fw = THREE.MathUtils.clamp(g[1] / g0[1], fh * 0.75, fh * 1.3);
     return Math.abs(fh - 1) < 1e-4 && Math.abs(fw - 1) < 1e-4 ? null : [fw, fh];
   }
+  const LUFT = new Set(); // natur-innen: trees that are not drawn for a while (luft)
   function baumZeigen(idx) {
     const R = window.BAUMREG && window.BAUMREG.get(idx);
     if (!R) return;
@@ -417,7 +448,7 @@ export const GBBEST = (() => {
         e[14] -= d[1];
       }
       // felled: nothing of it is drawn (no size), where it stands – the mesh's sphere keeps its place
-      if (weg) for (const j of [0, 1, 2, 4, 5, 6, 8, 9, 10]) e[j] = 0;
+      if (weg || LUFT.has(idx)) for (const j of [0, 1, 2, 4, 5, 6, 8, 9, 10]) e[j] = 0; // natur-innen: LUFT
       im.setMatrixAt(i, M4);
       im.instanceMatrix.needsUpdate = true;
       NEU.add(im);
@@ -460,6 +491,20 @@ export const GBBEST = (() => {
     else FELL.delete(idx);
     baumZeigen(idx);
     return true;
+  }
+  // natur-innen: these trees are not drawn for as long, nothing else about them changes – their crowns hang over a house one furnishes from above
+  // (gg/gg_einrichten.js); null: all of them again
+  function luft(L) {
+    const soll = new Set(L || []),
+      neu = [...new Set([...LUFT, ...soll])].filter(idx => LUFT.has(idx) !== soll.has(idx));
+    if (!neu.length) return;
+    for (const idx of neu) {
+      if (soll.has(idx)) LUFT.add(idx);
+      else LUFT.delete(idx);
+      baumZeigen(idx);
+    }
+    kugeln();
+    markDirty(true);
   }
   // a tree's instances that came later (a model tree loads after the draft was laid on)
   function baeumeNach() {
@@ -948,15 +993,56 @@ export const GBBEST = (() => {
   }
   // luftbild: one building or small thing at c on its way (a drag), nothing kept – against the garden shown now (in „Vorher“ today's)
   const probe = (k, c, o) => anwenden(Object.assign({}, VOR ? {} : LAST, { [k]: c }), o);
+  // ---------------- natur-haus2: the garage of today (garden/garage.js: the old tin one, 4 × 4 m) ----------------
+  // Falko, 23.12.2026: „grundsätzlich wollen wir vom jetzigen Heute-Stand ausgehen, wo die Garage noch da steht“. Before, a draft that moved it put the
+  // garage of the later phases in its place – longer, a flat roof with solar modules, not the one that stands in his garden.
+  const heuteGar = () => !!BUILD.garage && (window.PHASE | 0) < PHN.garage;
+  // the heading of the later garage's door as it was built
+  const KOPF = () => GARAGE.headOf(GARAGE.GAR.sued) + BUILD.garage.da;
+  // where the old one stands with a change c: { c: its middle, az: the heading of its door } – null: on its slab
+  function garOrt(c) {
+    if (!c || !(c.dx || c.dy || c.da)) return null;
+    const b = basis('garage'),
+      [px, py] = BUILD.garage.pivot;
+    return { c: [px + b.dx + c.dx, py + b.dy + c.dy], az: KOPF() - b.da - c.da };
+  }
+  function garVon(da = 0, m = LAGE.nach(2, 2)) {
+    const b = basis('garage'),
+      [px, py] = BUILD.garage.pivot;
+    return {
+      dx: rV(m[0] - px - b.dx),
+      dy: rV(m[1] - py - b.dy),
+      da: winkel(KOPF() - b.da - LAGE.az(0) + da),
+    };
+  }
+  const garRecht = c => {
+    const o = garOrt(c);
+    return o ? { c: o.c, az: (((o.az + 90) % 360) + 360) % 360, hx: 2, hy: 2 } : LAGE.kasten([0, 4, 0, 4]);
+  };
+  // the footprint of 'garage' for everybody (core/geo.js bldRects): as long as today's garden is shown the square under the old one's walls
+  if (BUILD.garage) BUILD.garage.jetzt = () => (heuteGar() ? [GARAGE.recht()] : null);
+  // it moved from the frame A to where it stands now: the furniture added by hand inside it goes along (as in a building: bldSet's B.extra)
+  function garMit(A) {
+    const PL = window.PLANNER,
+      Z = GARAGE.lage(),
+      dreh = ((Math.atan2(Z.s, Z.c) - Math.atan2(A.s, A.c)) * 180) / Math.PI;
+    if (!PL || !Array.isArray(PL.ITEMS) || !PL.applyItem || !heuteGar()) return;
+    for (const it of PL.ITEMS) {
+      if (!it.added || it.removed || !it.root) continue;
+      const x = it.x - A.cx,
+        y = it.y - A.cy,
+        lx = x * A.c + y * A.s,
+        ly = -x * A.s + y * A.c;
+      if (lx < 0 || lx > 4 || ly < 0 || ly > 4) continue;
+      it.x = Z.cx + lx * Z.c - ly * Z.s;
+      it.y = Z.cy + lx * Z.s + ly * Z.c;
+      it.rot = ((((it.rot || 0) + (it.kind === 'glb' ? dreh : -dreh)) % 360) + 360) % 360;
+      PL.applyItem(it);
+    }
+  }
   function anwenden(want, o = {}) {
     const t0 = performance.now(),
       keys = [];
-    // garten-umbau (V21u): in construction phase 0 the garage still stands on the slab, and that one is none of BUILD – it goes along
-    // with the garage of the draft (GARAGE.entwurf: '' as it is, 'weg' taken away, 'neu' moved). First back to as it is, so that the
-    // loop finds the colliders of the garage of the later phases as they were.
-    const gar = BFEHLT.has('garage') ? { weg: true } : norm(want.garage),
-      garStand = !gar ? '' : gar.weg ? 'weg' : 'neu';
-    if (garStand !== GARAGE.stand) GARAGE.entwurf('');
     for (const k of KEYS) {
       const B = BUILD[k];
       if (!B) continue;
@@ -988,7 +1074,13 @@ export const GBBEST = (() => {
       }
       keys.push(k);
     }
-    GARAGE.entwurf(garStand);
+    // garten-umbau (V21u): the garage that still stands on the slab in construction phase 0 is none of BUILD – it goes with the garage of the draft
+    // (GARAGE.entwurf: '' as it is, 'weg' taken away, 'neu' moved; natur-haus2: it stands there itself)
+    {
+      const e = EFFB.garage || null,
+        A = GARAGE.lage();
+      if (GARAGE.entwurf(!e ? '' : e.weg ? 'weg' : 'neu', garOrt(e))) garMit(A);
+    }
     // garten-bestand (V20t): the small things of today
     for (const k of HKEYS()) {
       const H = hDing(k),
@@ -1058,11 +1150,18 @@ export const GBBEST = (() => {
       if (H && inRect(dingRecht(H, EFF[k]), x, y, pad)) return true;
     }
     for (const k in EFFB) {
-      if (!EFFB[k].weg || !BUILD[k]) continue;
+      // (natur-haus2: today's garage taken down – the slab is there to be built on, what stands on it now can be used; its own doors and lamps are off)
+      if (!EFFB[k].weg || !BUILD[k] || BUILD[k].nurHaus || (k === 'garage' && heuteGar())) continue;
       for (const r of bldRects(BUILD[k])) if (inRect(r, x, y, pad)) return true;
     }
     return false;
   };
+  // heute (Falko, 23.12.2026): in phase 0 the old garage stands on the slab. As long as the draft has not touched it: the change that puts the draft's
+  // garage exactly there – from there a drag, the arrows and a turn go on. null: it does not stand on the slab.
+  function aufPlatte(immer) {
+    if (!heuteGar() || (!immer && (GARAGE.stand || BFEHLT.has('garage')))) return null;
+    return Object.assign(garVon(), { weg: false });
+  }
   // the footprint with a change (default: the one applied) – where it would stand, for previews and the ideas
   function rechtecke(k, aend) {
     // garten-richtig (V20v): a tree – the square round its trunk that takes it, where the tree is shown
@@ -1076,6 +1175,8 @@ export const GBBEST = (() => {
     if (H) return [dingRecht(H, aend === undefined ? EFF[k] || null : plus(GRUNDH[k] || null, norm(aend, k)))];
     const B = BUILD[k];
     if (!B) return [];
+    // natur-haus2: null is its slab, a change where that puts the old one
+    if (k === 'garage' && heuteGar()) return [garRecht(aend === undefined ? AKT[k] || null : norm(aend))];
     const b = basis(k),
       c = aend === undefined ? AKT[k] || null : norm(aend),
       dx = b.dx + (c ? c.dx : 0),
@@ -1103,11 +1204,13 @@ export const GBBEST = (() => {
   // ---------------- garten-richtig (V20w): the small things of today put right ----------------
   // garten-bestand2: and those that do not stand in reality – small things and buildings (site.heute.ding, gbau/gb_bestand_rein.js)
   function grundDing(obj) {
+    grundDa = true;
     const hk = HKEYS(),
       Z = GBBESTREIN.dingLies(obj, {
         dinge: hk.map(k => k.slice(2)),
         fest: hk.filter(k => hDing(k).fest).map(k => k.slice(2)),
         bauten: KEYS.filter(k => WEG_OK.has(k) && BUILD[k]),
+        groesse: (k, q) => (H => (H && H.normO ? H.normO(q) : null))(hDing('h:' + k)), // v25-werkstatt
       }),
       neu = {};
     for (const k of hk) if (Z.lage[k.slice(2)]) neu[k] = Z.lage[k.slice(2)];
@@ -1157,6 +1260,7 @@ export const GBBEST = (() => {
           name: hDing(k).name,
           lage: g ? { dx: g.dx, dy: g.dy, da: g.da } : null,
           gross: null,
+          groesse: !!(g && g.o), // v25-werkstatt: another size than the model's
           fehlt: HFEHLT.has(k),
           neu: false,
         });
@@ -1190,6 +1294,7 @@ export const GBBEST = (() => {
   }
   // (V20w) the small things once everything is built (the plan of the site lays its own on when a published plan is newer)
   whenLoaded(() => {
+    grundDa = true;
     if (Object.keys(GRUNDH).length || HFEHLT.size || BFEHLT.size) return;
     try {
       const st = GBLAGE.site();
@@ -1204,6 +1309,7 @@ export const GBBEST = (() => {
     probe, // luftbild
     baum,
     baumWeg,
+    luft, // natur-innen
     grund,
     grundState,
     grundVon,
@@ -1249,6 +1355,7 @@ export const GBBEST = (() => {
     wegOk: k => WEG_OK.has(k) || !!hDing(k),
     fest: k => !!(hDing(k) && hDing(k).fest),
     dinge,
+    ding, // v25-werkstatt
     schluessel: () => KEYS.concat(HKEYS()),
     terrasseVerlegt,
     setze,
@@ -1261,6 +1368,8 @@ export const GBBEST = (() => {
     inWeg,
     basis,
     rechtecke,
+    aufPlatte,
+    garVon, // natur-haus2
     norm,
   };
 })();

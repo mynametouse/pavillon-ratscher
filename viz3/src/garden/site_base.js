@@ -241,6 +241,60 @@ function shingleTex() {
   t.anisotropy = ANISO;
   return t;
 }
+// v25-drinnen: the lining of an old caravan – thin panels with a woven face, embossed, yellowed a little in clouds; a strip over the joint every 1,1 m with
+// its small screws. In metres (the skin's picture coordinates are)
+function plattenTex() {
+  const n = 512,
+    c = document.createElement('canvas');
+  c.width = c.height = n;
+  const q = c.getContext('2d');
+  // (its own numbers: core/head.js rnd() is one sequence for the whole garden)
+  let s = 4711;
+  const r = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+  q.fillStyle = '#f4f3ee';
+  q.fillRect(0, 0, n, n);
+  for (let i = 0; i < n; i += 2)
+    for (const quer of [0, 1]) {
+      q.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '140,130,108'},${(0.05 + r() * 0.1).toFixed(3)})`;
+      if (quer) q.fillRect(0, i + (r() < 0.2 ? 1 : 0), n, 1);
+      else q.fillRect(i, 0, 1, n);
+    }
+  for (let i = 0; i < 20; i++) {
+    const x = r() * n,
+      y = r() * n,
+      l = 60 + r() * 90;
+    for (const dx of [-n, 0, n])
+      for (const dy of [-n, 0, n]) {
+        const g = q.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, l);
+        g.addColorStop(0, 'rgba(190,166,112,0.055)');
+        g.addColorStop(1, 'rgba(190,166,112,0)');
+        q.fillStyle = g;
+        q.fillRect(x + dx - l, y + dy - l, 2 * l, 2 * l);
+      }
+  }
+  q.fillStyle = 'rgba(70,62,46,0.34)';
+  q.fillRect(0, 0, 16, n);
+  q.fillStyle = '#f7f5ee';
+  q.fillRect(2, 0, 11.5, n);
+  q.fillStyle = 'rgba(255,255,255,0.8)';
+  q.fillRect(3, 0, 1.2, n);
+  for (let i = 0; i < 5; i++) {
+    const y = (i + 0.5) * (n / 5);
+    q.fillStyle = '#9d988a';
+    q.beginPath();
+    q.arc(7.6, y, 2, 0, 7);
+    q.fill();
+    q.fillStyle = '#4c483e';
+    q.fillRect(6.2, y - 0.4, 2.8, 0.8);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(1 / 1.1, 1 / 1.1);
+  t.offset.set(0.31, 0);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = ANISO;
+  return t;
+}
 export const MATS = {
   ochre: boardMat(0xc8903c, 0.095, true, { wear: 0.12 }), // Holzhaus C, Endzustand ocker
   pale: dimIndoor(boardMat(0xe9d6ad, 0.095, true, { wear: 0.05 }), 0.65, 0.5), // Innenschalung Holzhaus
@@ -249,7 +303,7 @@ export const MATS = {
   whiteRoof: plain({ color: 0xd4d3cd, roughness: 0.95 }),
   cream: plain({ color: 0xece8da, roughness: 0.42, metalness: 0.08, envMapIntensity: 0.9, side: THREE.DoubleSide }),
   creamBox: plain({ color: 0xece8da, roughness: 0.42, metalness: 0.08, envMapIntensity: 0.9 }),
-  liner: dimIndoor(plain({ color: 0xf4f1e8, roughness: 0.8, side: THREE.DoubleSide }), 0.6, 0.6),
+  liner: dimIndoor(plain({ color: 0xf4f1e8, map: plattenTex(), roughness: 0.8, side: THREE.DoubleSide }), 0.6, 0.6),
   tint: plain({
     color: 0x1b2024,
     roughness: 0.06,
@@ -402,6 +456,9 @@ export function lbox(g, run, a0, a1, t0, t1, z0, z1, m, o = {}) {
   return run === 'x' ? gB(g, a0, a1, t0, t1, z0, z1, m, o) : gB(g, t0, t1, a0, a1, z0, z1, m, o);
 }
 // window: frame + pane centred at tc in the wall thickness
+// v25-drinnen: the panes of today's windows, for ice and mist on them (drinnen/scheiben.js): { g its group, run, tc the glass' middle across the wall,
+// z0, z1, felder: [[a0, a1] …] between frame and bars }
+export const GLAS = [];
 export function lwin(
   g,
   run,
@@ -412,7 +469,8 @@ export function lwin(
   z1,
   { frame = MATS.white, fw = 0.05, depth = 0.07, mull = [], glassM = MAT.glass } = {}
 ) {
-  const fb = (p0, p1, q0, q1) => lbox(g, run, p0, p1, tc - depth / 2, tc + depth / 2, q0, q1, frame, { cast: false });
+  // (v25-drinnen: frame and bars throw a shadow – the sun lays the window's cross on the floor)
+  const fb = (p0, p1, q0, q1) => lbox(g, run, p0, p1, tc - depth / 2, tc + depth / 2, q0, q1, frame, { cast: true });
   fb(a0, a1, z0, z0 + fw);
   fb(a0, a1, z1 - fw, z1);
   fb(a0, a0 + fw, z0 + fw, z1 - fw);
@@ -423,6 +481,15 @@ export function lwin(
     recv: false,
   });
   if (gl) gl.renderOrder = 2;
+  const st = [a0 + fw - fw / 2, ...[...mull].sort((p, q) => p - q), a1 - fw + fw / 2];
+  GLAS.push({
+    g,
+    run,
+    tc,
+    z0: z0 + fw,
+    z1: z1 - fw,
+    felder: st.slice(1).map((m, i) => [st[i] + fw / 2, m - fw / 2]),
+  });
 }
 // door lining (jambs + head) on the outer face, outward direction k (+1/-1 along the thickness axis)
 export function ljamb(g, run, a0, a1, t0, t1, z0, z1, m, w = 0.05) {

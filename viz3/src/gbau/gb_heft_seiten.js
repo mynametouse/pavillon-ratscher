@@ -8,6 +8,7 @@
 import { GBHEFT } from './gb_heft.js';
 import { GBHEFTBILD } from './gb_heft_bild.js';
 import { GBHEFTSZENE } from './gb_heft_szene.js';
+import { GBTRUPP } from './gb_trupp.js'; // natur-trupp
 export const GBHEFTSEITEN = (() => {
   const { de, cm, eur, massText, dauer, wartet } = GBHEFT;
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -163,6 +164,8 @@ export const GBHEFTSEITEN = (() => {
   const absaetze = s =>
     [
       ['was', '', '', s.was],
+      // natur-trupp: where this crew lacks hands, or somebody would be in the way
+      ['trupp', IC.person, (s.trupp || {}).kopf, (s.trupp || {}).text],
       ['ja', IC.ja, 'So stimmt es:', s.achten],
       ['nein', IC.nein, 'Typischer Fehler:', s.fehler],
       ['achtung', IC.warnung, 'Sicherheit:', s.sicher],
@@ -247,7 +250,7 @@ export const GBHEFTSEITEN = (() => {
           a =>
             `<p class="${a[0]}">${a[1]}${a[1] ? '<span>' : ''}${a[2] ? `<b>${a[2]}</b> ` : ''}${esc(a[3])}${a[1] ? '</span>' : ''}</p>`
         ).join(''),
-      leute = Math.max(1, Math.min(6, s.leute || 1));
+      leute = Math.max(1, Math.min(6, (s.trupp && s.trupp.n) || s.leute || 1)); // natur-trupp: as many as work at it
     const html =
       `<article class="schritt" id="schritt-${s.nr}" style="height:${L.hoch}mm">` +
       `<header><b class="gross">${s.nr}</b><div class="t"><small>${esc(s.phase)}</small><h2>${esc(s.titel)}</h2></div><div class="meta"><span class="leute" aria-label="${leute} Personen">${IC.person.repeat(leute)}</span><span>${IC.uhr}${dauer(s.minuten || 30)}</span>${s.warten ? `<span class="wt">${IC.warten}danach ${wartet(s.warten)} warten</span>` : ''}</div></header>` +
@@ -329,7 +332,9 @@ export const GBHEFTSEITEN = (() => {
         // number, how many, what, how long; slanted ends on a second line
         E = g.reihen.map(({ pos, h, n }) => {
           const t = `${n} × ${pos.name}, ${cm(h.l)}`,
-            e = endenText(h),
+            e = [endenText(h), h.schmal ? `der Länge nach auf ${de(h.schmal)} cm Breite` : '']
+              .filter(Boolean)
+              .join(', '), // v25-praxis
             st = schritteText(pos.schritte);
           return {
             html: `${nrBlase(pos)}<span>${n} × ${esc(pos.name)}, <b>${cm(h.l)}</b>${e ? `<br><small>${esc(e)}</small>` : ''}</span><span class="r lei">${esc(st)}</span>`,
@@ -439,7 +444,10 @@ export const GBHEFTSEITEN = (() => {
       SP = GBHEFT.saege(P),
       WZ = GBHEFT.werkzeug(W),
       EK = GBHEFT.einkauf(B, W, P, SP),
-      AB = GBHEFT.ablauf(W),
+      // natur-trupp: the booklet is made for the crew one has chosen (o.trupp: { n, tempo, werkzeug, wetter }), four else
+      TR = GBTRUPP.plan(W, o.trupp),
+      MIT = GBTRUPP.ZU[TR.n],
+      AB = GBHEFT.ablauf(W, TR),
       SZ = GBHEFTSZENE.fuer(B, W, P),
       f = B.facts || {},
       bilder = [],
@@ -496,7 +504,13 @@ export const GBHEFTSEITEN = (() => {
           : f.linie && B.o
             ? `${de(B.o.w, 1)} m lang`
             : '',
-      wort = ['', 'allein', 'zu zweit', 'zu dritt', 'zu viert', 'zu fünft', 'zu sechst'],
+      andere = GBTRUPP.vergleich(W, o.trupp),
+      // „allein 21, zu zweit 12 Tage“ – the two that differ most from the crew of the booklet
+      vergleich = [1, 2, 4]
+        .filter(n => n !== TR.n && andere[n - 1].tage !== andere[TR.n - 1].tage)
+        .slice(0, 2)
+        .map(n => `${GBTRUPP.ZU[n].toLowerCase()} ${andere[n - 1].tage}`)
+        .join(', '),
       E = [
         ['Größe', gr, f.first ? `${de(f.first, 2)} m hoch` : ''],
         [
@@ -505,9 +519,9 @@ export const GBHEFTSEITEN = (() => {
           `in ${AB.phasen.length} ${AB.phasen.length === 1 ? 'Abschnitt' : 'Abschnitten'}`,
         ],
         [
-          'Arbeit',
-          `rund ${de(AB.min / 60, 0)} Std.`,
-          `etwa ${AB.tage} ${AB.tage === 1 ? 'Tag' : 'Tage'} ${wort[AB.leute] || ''} (angenommen)`,
+          MIT,
+          AB.tage > 1 ? `etwa ${AB.tage} Tage` : `rund ${de(AB.min / 60, 0) || 1} Std.`,
+          vergleich ? `${vergleich}${/\D1$/.test(vergleich) ? ' Tag' : ' Tage'}` : 'angenommen',
         ],
         SP.n ? ['Holz', `${de(SP.kauf / 1000, 0)} m`, `${SP.n} Stücke aus ${SP.staebe} Hölzern`] : null,
         EK.alles
@@ -625,11 +639,69 @@ export const GBHEFTSEITEN = (() => {
         });
       dazu('masse', 'Maße', b);
     }
+    // ---- natur-trupp: with how many? What it means in days, and for which steps one needs somebody
+    {
+      const max = Math.max(...andere.map(q => q.stunden)),
+        TAGE = andere[0].tage > 2,
+        wert = q => (TAGE ? q.tage : Math.max(1, Math.round(q.stunden))),
+        einheit = v => (TAGE ? (v === 1 ? 'Tag' : 'Tage') : v === 1 ? 'Stunde' : 'Stunden'),
+        b = [
+          abs(
+            `Dieses Heft rechnet ${MIT.toLowerCase() === 'allein' ? 'mit einem allein' : 'mit euch ' + MIT.toLowerCase()}. ${TR.satz} Zwei sind nicht doppelt so schnell wie einer, und an kleinen Stellen steht der Vierte im Weg. Alle Zeiten sind angenommen, für Leute, die nicht jeden Tag bauen${AB.warten >= 20 ? `; was trocknen oder hart werden muss, kommt dazu (${wartet(AB.warten)})` : ''}.`,
+            { nach: 3 }
+          ),
+          ...andere.map(q => {
+            const v = wert(q),
+              w = 96 * (q.stunden / max),
+              x = 32 + w;
+            return {
+              h: 7.4,
+              html:
+                `<div style="height:7.4mm"><svg class="bar" viewBox="0 0 ${BREIT} 7.4" style="height:7.4mm" role="img" aria-label="${GBTRUPP.ZU[q.n]}: etwa ${v} ${einheit(v)}">` +
+                `<text x="0" y="5" class="bl${q.n === TR.n ? ' f' : ''}">${GBTRUPP.ZU[q.n]}</text>` +
+                `<rect x="30" y="1.1" width="${w.toFixed(1)}" height="5" fill="${q.n === TR.n ? '#f08a24' : '#e9e4d8'}" stroke="#141414" stroke-width=".3"/>` +
+                `<text x="${x.toFixed(1)}" y="5" class="bl${q.n === TR.n ? ' f' : ''}">${v} ${einheit(v)}</text></svg></div>`,
+            };
+          }),
+          luft(3),
+        ],
+        HI = GBTRUPP.hilfe(W),
+        // the same trick for several steps stands once
+        G = [];
+      for (const e of HI) {
+        const v = G.find(q => q.text === e.text);
+        if (v) v.L.push(e);
+        else G.push({ text: e.text, L: [e] });
+      }
+      if (G.length) {
+        b.push(titel2('Dafür fehlt allein eine Hand', 'jemanden dazuholen, oder so', true));
+        b.push(
+          ...tabelle(
+            'hilfe',
+            [
+              { w: 20, t: 'Schritt' },
+              { w: 62, t: 'Was' },
+              { w: 18, t: 'Leute', r: 1 },
+              { w: 80, t: '  Wenn niemand da ist' },
+            ],
+            G.map(q => ({
+              zellen: [
+                schritteText(q.L.map(e => e.s.nr)),
+                q.L.map(e => e.s.titel).join(', '),
+                String(Math.max(...q.L.map(e => e.n))),
+                { t: q.text, h: `<span style="padding-left:2.5mm;display:block">${esc(q.text)}</span>`, ein: 3 },
+              ],
+            }))
+          )
+        );
+      }
+      dazu('leute', 'Mit wie vielen?', b);
+    }
     // ---- the course: all steps on one page, two beside each other
     {
       const b = [
           abs(
-            `${W.schritte.length} Schritte, zusammen rund ${de(AB.min / 60, 0)} Stunden für geübte Laien. Das sind etwa ${AB.tage} ${AB.tage === 1 ? 'Arbeitstag' : 'Arbeitstage'} zu ${AB.tag} Stunden${AB.warten ? `, dazu ${wartet(AB.warten)} Wartezeit` : ''}. Alle Zeiten sind angenommen.`,
+            `${W.schritte.length} Schritte, ${MIT.toLowerCase()} rund ${de(AB.min / 60, 0)} Stunden. Das sind etwa ${AB.tage} ${AB.tage === 1 ? 'Arbeitstag' : 'Arbeitstage'}${AB.warten ? `, dazu ${wartet(AB.warten)} Wartezeit` : ''}. Alle Zeiten sind angenommen.`,
             { nach: 3 }
           ),
         ],
@@ -718,14 +790,18 @@ export const GBHEFTSEITEN = (() => {
       const b = [
         abs(
           EK.alles
-            ? `Alles gekauft kostet das Material rund ${eur(EK.alles)}${EK.eigen < EK.alles ? `, mit Holz von der eigenen Säge rund ${eur(EK.eigen)}` : ''}. Das sind grobe Richtwerte von 2026 ohne Arbeit und ohne Lieferung. Was unter „Dazu“ steht, ist in diesen Summen und in der Reserve enthalten.`
+            ? `Alles gekauft kostet das Material rund ${eur(EK.alles)}${EK.eigen < EK.alles ? `, mit Holz von der eigenen Säge rund ${eur(EK.eigen)}` : ''}. Das sind angenommene Richtwerte vom Dezember 2026, ohne Arbeit und ohne Lieferung. Was unter „Dazu“ steht, ist in diesen Summen enthalten.`
             : 'Die Mengen kommen aus dem Plan. Preise beim Händler erfragen.',
-          { nach: 3 }
+          { nach: EK.fracht && EK.fracht.text ? 1 : 3 }
         ),
       ];
+      // v25-praxis: how it gets here
+      if (EK.fracht && EK.fracht.text) b.push(abs('Hinbringen: ' + EK.fracht.text, { nach: 3 }));
       EK.gruppen.forEach((g, i) => {
         const gross = g.zeilen.filter(
-            z => z.eur != null && (z.eur >= 0.5 || z.genau || /gebraucht|vorhanden/i.test(z.was))
+            // (v25-praxis: the many small things have their price too – they stay beside each other, only what costs something gets a row)
+            z =>
+              z.eur != null && (z.neben ? z.eur >= 40 : z.eur >= 0.5 || z.genau || /gebraucht|vorhanden/i.test(z.was))
           ),
           kleine = g.zeilen.filter(z => !gross.includes(z)),
           teil = [titel2(g.name, g.eur >= 5 ? 'rund ' + eur(Math.round(g.eur / 10) * 10) : '', true)];
@@ -764,7 +840,11 @@ export const GBHEFTSEITEN = (() => {
           );
         if (kleine.length) {
           const L = kleine.map(z => {
-            const t = (z.menge ? z.menge + ' ' : '') + z.was + (z.genau ? ' (' + z.genau + ')' : '');
+            const t =
+              (z.menge ? z.menge + ' ' : '') +
+              z.was +
+              (z.genau ? ' (' + z.genau + ')' : '') +
+              (z.eur >= 1 ? `, ${eur(Math.max(1, z.eur < 20 ? z.eur : Math.round(z.eur / 5) * 5))}` : ''); // v25-praxis: its price
             return {
               t: t[0].toUpperCase() + t.slice(1),
               s: z.schritte.length > 4 ? 'mehrere' : schritteText(z.schritte),
@@ -793,7 +873,24 @@ export const GBHEFTSEITEN = (() => {
     if (TS.length) dazu('teile', SP.n ? 'Alle anderen Teile' : 'Teile', TS);
     seitenAus();
     // ---- the steps: two on a page, in their order
-    const BL = W.schritte.map(s => schrittBlock(s, P, bilder));
+    // natur-trupp: … as long as it takes this crew, and what it does about hands that are missing or too many
+    const BL = W.schritte.map((s, i) => {
+      const r = GBTRUPP.rat(W, s, TR.n),
+        q = GBTRUPP.schau(W, s);
+      return schrittBlock(
+        {
+          ...s,
+          minuten: TR.schritte[i].min || s.minuten,
+          trupp: {
+            n: Math.min(TR.n, Math.max(q.hebt, Math.round(q.breit))),
+            kopf: MIT + ':',
+            text: r ? r.text : '',
+          },
+        },
+        P,
+        bilder
+      );
+    });
     let halb = null;
     INHALT.push(['Schritt für Schritt', seiten.length + 1]);
     const phasen = [...new Set(W.schritte.map(s => s.phase))],
@@ -912,7 +1009,7 @@ p b{font-weight:700}small,.lei{font-size:10pt}.lei{color:#4c4a45}
 .schritt>header{display:flex;align-items:flex-start;gap:3.500mm;height:14.500mm;padding-top:1.500mm;flex:none}.schritt .gross{flex:none;min-width:12mm;height:10.500mm;padding:0 1.500mm;background:#141414;color:#fff;font-size:20pt;line-height:10.500mm;text-align:center;border-radius:1mm;letter-spacing:-.020em}
 .schritt .t{flex:1;min-width:0}.schritt .t small{display:block;line-height:4.200mm;color:#4c4a45}.schritt h2{font-size:14.500pt;line-height:6.300mm;letter-spacing:-.005em;white-space:nowrap}
 .meta{display:flex;align-items:center;gap:4mm;height:10.500mm;font-size:10.500pt;white-space:nowrap}.meta .ic{margin-right:1mm}.leute .ic{width:3mm;height:5mm;margin-right:.600mm;vertical-align:-1mm}.wt{font-weight:700}
-.mitte{display:grid;gap:5mm;flex:none}.tx p{margin-bottom:2.600mm}.tx p>.ic{float:left;margin:.400mm 0 0}.tx p>span{display:block;margin-left:7mm}.tx .achtung{border:.350mm solid #141414;border-radius:1mm;padding:1.200mm 0 1.200mm 0}.tx .achtung .ic{margin-left:1.200mm}.tx .achtung span{margin-left:7mm;padding-right:1mm}
+.mitte{display:grid;gap:5mm;flex:none}.tx p{margin-bottom:2.600mm}.tx p>.ic{float:left;margin:.400mm 0 0}.tx .trupp>.ic{width:3mm;height:5mm;margin-left:1mm}.tx p>span{display:block;margin-left:7mm}.tx .achtung{border:.350mm solid #141414;border-radius:1mm;padding:1.200mm 0 1.200mm 0}.tx .achtung .ic{margin-left:1.200mm}.tx .achtung span{margin-left:7mm;padding-right:1mm}
 .spalten{display:grid;gap:6mm;margin-top:3mm;flex:1}
 .teile{list-style:none;margin-top:2.500mm;font-size:10pt;line-height:4.700mm}.teile.zwei{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;column-gap:4mm}.teile li{display:grid;grid-template-columns:9mm 1fr;column-gap:1.200mm;margin-bottom:1.700mm}.teile .pn{justify-self:start}
 .schritt>footer{display:flex;justify-content:space-between;align-items:flex-start;margin-top:auto;padding-top:1.600mm;border-top:.250mm solid #a9a59b;font-size:10pt;line-height:4.700mm;flex:none}.schritt>footer>div{width:${BREIT - 27}mm}.haken{display:flex;align-items:center;gap:2mm;font-size:10.500pt;height:6mm}.haken i{width:6mm;height:6mm;border:.450mm solid #141414;border-radius:.600mm}

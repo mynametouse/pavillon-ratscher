@@ -25,33 +25,36 @@ import { GB3D } from './gb_3d.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { GBLAGE } from './gb_lage.js';
 import { GBRAHMEN } from './gb_rahmen.js';
+import { GBFREMD } from './gb_fremd.js'; // v25-haerte
 import { GBREGELN } from './gb_regeln.js';
+import { GBFORM } from './gb_form.js';
+import { GBSPATEN } from './gb_spaten_rein.js'; // v25-sinn
+import { GBTRAUFE } from './gb_traufe_rein.js'; // v25-sinn
+import { GBSTRAUCHREIN } from './gb_strauch_rein.js'; // v25-sinn
+import { VSKERN } from '../vs/vs_kern.js'; // natur-versorgung
+import { VSWORT } from '../vs/vs_waerme_ort.js'; // natur-waerme
 import { GBLISTE } from './gb_liste.js';
+import { GBBUDGET } from './gb_budget.js'; // natur-budget
 import { GBBEST } from './gb_bestand.js';
 import { GBANBAU } from './gb_anbau.js';
+import { GBUFER } from './gb_bachufer.js'; // natur-bach
+import { GBSTOSS } from './gb_linie_stoss.js'; // natur-linien
 import { GBUMBAUREIN } from './gb_umbau_rein.js';
 import { GBHUELLE } from './gb_huelle.js'; // echt-bauen umbau
 export const GBAU = (() => {
-  const okItem = it =>
-    !!it &&
-    typeof it === 'object' &&
-    Number.isInteger(it.id) &&
-    !!GBKAT.typ(it.typ) &&
-    [it.x, it.y, it.az].every(Number.isFinite) &&
-    !!it.o &&
-    typeof it.o === 'object';
   const KS = SAVE.key('pav-gbau-v1', {
     owner: 'gbau',
     kind: 'json',
     def: null,
     // lage: a plan saved with the garden in its other place is converted (the text as it was is kept beside it)
     migrate: v => GBLAGE.aus('pav-gbau-v1', v, GBRAHMEN.plan),
-    check: v =>
-      v === null || (!!v && typeof v === 'object' && v.v === 1 && Array.isArray(v.items) && v.items.every(okItem)),
+    // (v25-haerte: single things that are not known do not break the plan: GBFREMD)
+    check: v => v === null || (!!v && typeof v === 'object' && v.v === 1 && Array.isArray(v.items)),
   });
   // entw: the drafts – cur is the one in ST.items, the others wait in rest (Falko: „Entwürfe vergleichen“)
   // best: the draft's changes to the buildings of today (gbau/gb_bestand.js – garten-bestand V20s)
-  const ST = { v: 1, nid: 1, items: [], best: {}, entw: { cur: 'A', rest: {} } };
+  // fremd: what this version does not know of the draft shown (gbau/gb_fremd.js); the waiting drafts have their own
+  const ST = { v: 1, nid: 1, items: [], best: {}, fremd: null, entw: { cur: 'A', rest: {} } };
   const SLOTS = ['A', 'B', 'C'];
   // Garten gestalten (gg/gg_rahmen.js): up to eight drafts, each with a name and with its planned plants
   const ALLE = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
@@ -79,6 +82,11 @@ export const GBAU = (() => {
     return out;
   }
   const bestN = b => Object.keys(b || {}).length;
+  // v25-haerte: a draft as it was stored, split into what this version knows and what waits (gbau/gb_fremd.js)
+  const trenne = d => {
+    const K = new Set([...GBBEST.schluessel(), 'baeume', 'umbau', 'oeff']);
+    return GBFREMD.trenne(d, GBKAT.typ, k => K.has(k));
+  };
   const U = {
     on: false,
     kat: 'bauten',
@@ -91,6 +99,8 @@ export const GBAU = (() => {
     el: null,
     bar: null,
     warns: [],
+    fremdN: 0, // v25-haerte: things of the drafts only a newer version knows
+    sagte: false, // v25-haerte: said that nothing is kept
     undo: [],
     redo: [],
     view: 'plan',
@@ -104,15 +114,22 @@ export const GBAU = (() => {
   function load() {
     const v = SAVE.get(KS);
     if (!v) return;
-    ST.items = v.items.map(it => ({ id: it.id, typ: it.typ, x: it.x, y: it.y, az: it.az, o: Object.assign({}, it.o) }));
-    ST.nid = Math.max(v.nid | 0, 1, ...ST.items.map(it => it.id + 1));
-    ST.best = bestOf(v.best);
+    // v25-haerte: what is known comes into the plan, the rest is handed on with it
+    const T = trenne(v);
+    U.fremdN = T.n;
+    ST.items = T.items.map(it => ({ id: it.id, typ: it.typ, x: it.x, y: it.y, az: it.az, o: Object.assign({}, it.o) }));
+    ST.fremd = T.fremd;
+    ST.nid = GBFREMD.nid(v.nid, T);
+    ST.best = bestOf(T.best);
     const e = v.entw;
     if (e && ALLE.includes(e.cur) && e.rest && typeof e.rest === 'object') {
       ST.entw = { cur: e.cur, rest: {}, namen: {} };
       for (const k of ALLE) {
-        if (k !== e.cur && e.rest[k] && Array.isArray(e.rest[k].items) && e.rest[k].items.every(okItem)) {
-          ST.entw.rest[k] = { items: e.rest[k].items, nid: e.rest[k].nid | 0 || 1, best: bestOf(e.rest[k].best) };
+        if (k !== e.cur && e.rest[k] && Array.isArray(e.rest[k].items)) {
+          const q = trenne(e.rest[k]);
+          U.fremdN += q.n;
+          ST.entw.rest[k] = { items: q.items, nid: GBFREMD.nid(e.rest[k].nid, q), best: bestOf(q.best) };
+          if (q.fremd) ST.entw.rest[k].fremd = q.fremd;
           if (okPfl(e.rest[k].pfl))
             ST.entw.rest[k].pfl = e.rest[k].pfl.map(q => ({ id: q.id, x: q.x, y: q.y, jahr: q.jahr | 0 }));
         }
@@ -121,8 +138,29 @@ export const GBAU = (() => {
       }
     }
   }
-  const save = () =>
-    SAVE.set(KS, { v: 1, ...GBLAGE.marke(), nid: ST.nid, items: ST.items, best: ST.best, entw: ST.entw });
+  let liest = false; // v25-haerte: the plan is being read again – nothing to keep
+  const schreib = () =>
+    SAVE.set(KS, {
+      v: 1,
+      ...GBLAGE.marke(),
+      nid: ST.nid,
+      items: ST.items,
+      best: ST.best,
+      ...(ST.fremd ? { fremd: ST.fremd } : {}),
+      entw: ST.entw,
+    });
+  function save() {
+    if (liest || schreib()) return;
+    // v25-haerte: the browser keeps nothing – its store is full, or this is a private window. First the earlier states give way (gg/gg_staende.js), and if
+    // that does not help it is said, once: an hour of planning would be gone with the window
+    if (window.GGSTAENDE && window.GGSTAENDE.weniger() && schreib()) return;
+    if (U.sagte || (SAVE.persistent() && !SAVE.problems.some(q => q.key === KS && q.what === 'write'))) return;
+    U.sagte = true;
+    toast(
+      'Dieser Browser hebt den Plan gerade nicht auf (privates Fenster oder Speicher voll). Bitte als Datei sichern: „+“ neben den Entwürfen.',
+      9000
+    );
+  }
   // lage: 10 cm along the garden's own axes, whole degrees from its „up“ (without ?lage=echt: along the site's, as ever)
   const ort1 = (x, y) => GBLAGE.rund(x, y, r1);
   const azVor = T => GBLAGE.lies(T.def.veranda > 0 ? 0 : 270); // a thing's usual heading
@@ -133,11 +171,13 @@ export const GBAU = (() => {
     const pfl = GPLAN.plannedGet ? GPLAN.plannedGet() : null;
     ST.entw.rest[ST.entw.cur] = { items: ST.items, nid: ST.nid, best: ST.best };
     if (pfl) ST.entw.rest[ST.entw.cur].pfl = pfl;
+    if (ST.fremd) ST.entw.rest[ST.entw.cur].fremd = ST.fremd;
     const n = ST.entw.rest[k] || { items: [], nid: 1, pfl: pfl ? [] : undefined };
     delete ST.entw.rest[k];
     ST.items = n.items;
     ST.nid = n.nid;
     ST.best = bestOf(n.best);
+    ST.fremd = n.fremd || null;
     ST.entw.cur = k;
     U.focus = null;
     U.sel = 0;
@@ -163,31 +203,47 @@ export const GBAU = (() => {
     k === ST.entw.cur ||
     !!(
       ST.entw.rest[k] &&
-      (ST.entw.rest[k].items.length || (ST.entw.rest[k].pfl || []).length || bestN(ST.entw.rest[k].best))
+      (ST.entw.rest[k].items.length ||
+        (ST.entw.rest[k].pfl || []).length ||
+        bestN(ST.entw.rest[k].best) ||
+        ST.entw.rest[k].fremd)
     );
   // a new draft filled with things and plants (an idea, a copy), shown at once; null when all eight are taken
   function draftNew(name, d = {}) {
     const k = ALLE.find(q => !draftUsed(q));
     if (!k) return null;
     let nid = 1;
-    const items = (d.items || [])
-      .filter(e => e && GBKAT.typ(e.typ) && [e.x, e.y].every(Number.isFinite))
+    const alt = new Map(); // natur-versorgung: old ids → new ones (a line names its two ends)
+    // (v25-haerte: what this version does not know – a file from the preview – waits in the draft instead of being left out)
+    const items = [...(d.items || []), ...((d.fremd && d.fremd.items) || [])]
+      .filter(e => e && typeof e.typ === 'string' && [e.x, e.y].every(Number.isFinite))
       .map(e => {
-        const [x, y] = ort1(e.x, e.y);
+        // (v25-haerte: where it was, to a tenth of a millimetre – a copy or a file rounded to 10 cm and whole degrees tore the corners of a fence
+        // apart that had met exactly)
+        const [x, y] = e.typ === 'leitung' ? [e.x, e.y] : [e.x, e.y].map(v => Math.round(v * 1e4) / 1e4);
+        if (Number.isInteger(e.id)) alt.set(e.id, nid);
         return {
           id: nid++,
           typ: e.typ,
           x,
           y,
-          az: Number.isFinite(e.az) ? GBLAGE.azRund(e.az) : GBLAGE.lies(270),
-          o: Object.assign({}, e.o || {}),
+          az: Number.isFinite(e.az) ? Math.round((((e.az % 360) + 360) % 360) * 1e4) / 1e4 : GBLAGE.lies(270),
+          // (v25-haerte: a copy of its own, down to the furniture and the points of a line – not the same lists in two drafts)
+          o: JSON.parse(JSON.stringify(e.o || {})),
         };
       });
+    for (const it of items)
+      if (it.typ === 'leitung')
+        for (const q of ['von', 'nach'])
+          if (Array.isArray(it.o[q]) && typeof it.o[q][0] === 'number')
+            it.o[q] = [alt.get(it.o[q][0]) || 0, it.o[q][1]];
+    const T = trenne({ items, best: d.best, fremd: { best: d.fremd && d.fremd.best } });
     ST.entw.rest[k] = {
-      items,
+      items: T.items,
       nid,
       pfl: okPfl(d.pflanzen) ? d.pflanzen.map(q => ({ id: q.id, x: q.x, y: q.y, jahr: q.jahr | 0 })) : [],
-      best: bestOf(d.best),
+      best: bestOf(T.best),
+      ...(T.fremd ? { fremd: T.fremd } : {}),
     };
     draftName(k, name || '');
     draft(k);
@@ -203,7 +259,7 @@ export const GBAU = (() => {
   // the plan shown, copied into another draft (which it replaces)
   function draftCopy(k) {
     if (!ALLE.includes(k) || k === ST.entw.cur) return false;
-    ST.entw.rest[k] = JSON.parse(JSON.stringify({ items: ST.items, nid: ST.nid, best: ST.best }));
+    ST.entw.rest[k] = JSON.parse(schnapp());
     if (GPLAN.plannedGet) ST.entw.rest[k].pfl = GPLAN.plannedGet();
     save();
     render();
@@ -216,7 +272,7 @@ export const GBAU = (() => {
   function built(it) {
     const k = it.typ + '|' + JSON.stringify(it.o);
     let e = U.built.get(it.id);
-    if (!e || e.k !== k) U.built.set(it.id, (e = { k, B: GBBAU.build(it.typ, it.o) }));
+    if (!e || e.k !== k) U.built.set(it.id, (e = { k, B: GB3D.vorB(k) || GBBAU.build(it.typ, it.o) })); // v25-fluss: vorB
     return e.B;
   }
   // the openings as lines on the outer wall (GBOEFFREIN.striche), cached while built(it) stands - the same key as built's
@@ -227,10 +283,36 @@ export const GBAU = (() => {
     return e.S;
   }
   // ---------------- changes ----------------
-  const schnapp = () => JSON.stringify({ items: ST.items, nid: ST.nid, best: ST.best });
-  function snap() {
-    U.undo.push(schnapp());
-    if (U.undo.length > 40) U.undo.shift();
+  const schnapp = () =>
+    JSON.stringify({ items: ST.items, nid: ST.nid, best: ST.best, ...(ST.fremd ? { fremd: ST.fremd } : {}) });
+  // v25-haerte: several changes as one step (GG.verlauf.gruppe): only the plan before the first of them is kept. Of forty steps three ready-made corners
+  // of fourteen things each were more: taking them back one after the other left two of the first standing. As many steps as the workplace's list has.
+  // (vor: the plan as it was before an act that turned out to change something)
+  let eins = null;
+  function alsEins(fn) {
+    if (eins) return fn();
+    eins = { da: false };
+    try {
+      return fn();
+    } finally {
+      eins = null;
+    }
+  }
+  // v25-werkstatt: what follows from the change before (the machines of a hall that was moved) belongs to its step: taken back with it
+  function dazu(fn) {
+    if (eins) return fn();
+    eins = { da: true };
+    try {
+      return fn();
+    } finally {
+      eins = null;
+    }
+  }
+  function snap(vor) {
+    if (eins && eins.da) return;
+    if (eins) eins.da = true;
+    U.undo.push(vor || schnapp());
+    if (U.undo.length > 80) U.undo.shift();
     U.redo.length = 0;
     KERN.emit('gbau:schritt', {});
   }
@@ -242,6 +324,7 @@ export const GBAU = (() => {
     ST.items = v.items;
     ST.nid = v.nid;
     ST.best = bestOf(v.best);
+    ST.fremd = v.fremd || null;
     if (!item(U.sel)) U.sel = 0;
     changed();
     return true;
@@ -254,6 +337,7 @@ export const GBAU = (() => {
     ST.items = v.items;
     ST.nid = v.nid;
     ST.best = bestOf(v.best);
+    ST.fremd = v.fremd || null;
     if (!item(U.sel)) U.sel = 0;
     changed();
     return true;
@@ -337,8 +421,46 @@ export const GBAU = (() => {
     U.warns = GBREGELN.check(
       ST.items.map(it => ({ id: it.id, typ: it.typ, x: it.x, y: it.y, az: it.az, B: built(it) })),
       site,
-      { plants, dinge }
+      { plants, dinge, last: true } // natur-last: last – with snow and storm
     );
+    // v25-sinn: a footing, a post or a tree over a cable in the ground
+    if (ST.items.some(it => it.typ === 'leitung'))
+      U.warns.push(
+        ...GBSPATEN.pruefe(
+          ST.items.map(it => {
+            const B = it.typ === 'leitung' ? null : built(it);
+            return { ...it, name: B && B.facts.name, P: B && GBREGELN.grundriss(it, B) };
+          }),
+          plants
+        )
+      );
+    // v25-sinn: what the snow slides onto from a smooth roof
+    U.warns.push(
+      ...GBTRAUFE.pruefe(
+        ST.items.flatMap(it => {
+          const B = it.typ === 'leitung' ? null : built(it),
+            m = it.o && it.o.moebel && it.o.moebel[0],
+            d = m && window.GGDATEN ? window.GGDATEN.byId.get(m.d) : null;
+          if (!B || !B.facts || !B.foot) return [];
+          const sitz = (d && d.kat === 'sitzen') || /bank|sitzpav|platz|terrasse/.test(it.typ);
+          return [
+            {
+              ...it,
+              B,
+              name: d ? d.name : B.facts.name,
+              P: GBREGELN.grundriss(it, B),
+              art: sitz ? 'sitz' : /^weg/.test(it.typ) ? 'weg' : null,
+            },
+          ];
+        })
+      )
+    );
+    // v25-sinn: the shrubs of today that go for it, and when one may dig them out
+    for (const it of ST.items) {
+      const L = window.GBSTRAUCH ? window.GBSTRAUCH.weg(it.id) : [];
+      if (L.length)
+        U.warns.push({ id: it.id, lvl: 'hint', k: 'strauch-heute', ...GBSTRAUCHREIN.hinweis(L, built(it).facts.name) });
+    }
     // what only the terrain knows: water lies level
     for (const it of ST.items) {
       // (garten-wasser V21f: every pond; a brook's pieces lie level too – it runs down in steps)
@@ -374,6 +496,12 @@ export const GBAU = (() => {
   // garten-anbau (V20x): every lean-to takes hold of the wall it stands at (its place, its turn, the height under the eaves) – or
   // stands free when none is within reach
   function anbauten() {
+    // natur-bach: what belongs to the brook stands at its bank – its place there and its turn
+    for (const it of ST.items) {
+      const T = GBKAT.typ(it.typ),
+        r = T && T.ufer ? GBUFER.ort(T, GBKAT.opts(it.typ, it.o), it.x, it.y) : null;
+      if (r) Object.assign(it, { x: r.x, y: r.y, az: r.az });
+    }
     for (const it of ST.items) {
       const T = GBKAT.typ(it.typ);
       if (!T || !(T.anbau || T.anWand)) continue;
@@ -385,9 +513,38 @@ export const GBAU = (() => {
         it.y = r.y;
         it.az = r.az;
       }
-      const full = GBKAT.opts(it.typ, o);
-      it.o = {};
-      for (const q of Object.keys(full)) if (full[q] !== T.def[q]) it.o[q] = full[q];
+      const full = GBKAT.opts(it.typ, o),
+        vor = it.o.budget ? GBKAT.opts(it.typ, it.o) : null;
+      it.o = GBKAT.knapp(it.typ, full);
+      // natur-budget: the wall gave it another measure
+      if (vor)
+        it.o = GBBUDGET.bleibt(
+          it.typ,
+          it.o,
+          Object.keys(full).filter(q => JSON.stringify(full[q]) !== JSON.stringify(vor[q]))
+        );
+    }
+  }
+  // v25-maschinen: under a roof (o.spaene) a machine drops its chips on the floor, on the lawn there are none; the duct's floor is level there
+  function spaene() {
+    const M = ST.items.filter(it => {
+      const T = GBKAT.typ(it.typ) || {};
+      return T.masch || T.aufBoden;
+    });
+    if (!M.length) return;
+    const H = ST.items.filter(it => ['haus', 'offen'].includes((GBKAT.typ(it.typ) || {}).kind)),
+      heute = GPLAN.site ? GPLAN.site().buildings : [];
+    for (const it of M) {
+      const da =
+        H.some(h => {
+          const o = GBKAT.opts(h.typ, h.o),
+            q = GBFORM.eigen(h, [[it.x, it.y]])[0];
+          return Math.abs(q[0]) < o.w / 2 && Math.abs(q[1]) < o.d / 2;
+        }) || heute.some(b => GBFORM.drin(b.foot, it.x, it.y));
+      if (!!(it.o && it.o.spaene) === da) continue;
+      it.o = Object.assign({}, it.o);
+      if (da) it.o.spaene = true;
+      else delete it.o.spaene;
     }
   }
   function changed(o = {}) {
@@ -395,6 +552,15 @@ export const GBAU = (() => {
     for (const id of [...U.oeff.keys()]) if (!item(id)) U.oeff.delete(id);
     GBBEST.setze(ST.best);
     anbauten();
+    GBSTOSS.setze(ST.items, built); // natur-linien: fences, hedges, walls that meet share a post and leave no gap
+    if (window.VSORTE) VSORTE.anlegen(ST.items); // natur-strom: modules drawn over a roof lie down on it, at a wall they hang on it
+    VSWORT.passe(ST.items, GPLAN.site ? GPLAN.site() : null, built); // natur-waerme: a stove takes floor, roof and chimney from its building
+    spaene(); // v25-maschinen
+    // natur-versorgung: cables and pipes follow their devices, those without an end go
+    if (ST.items.some(it => it.typ === 'leitung')) {
+      const w = VSKERN.folge(ST.items, GPLAN.site ? GPLAN.site() : null).weg;
+      if (w.length) ST.items = ST.items.filter(it => !w.includes(it.id));
+    }
     GB3D.sync(ST.items);
     save();
     clearTimeout(checkT);
@@ -413,6 +579,14 @@ export const GBAU = (() => {
     if (P.mode === 'top' && SITEPLAN.S.on) SITEPLAN.drawOverlay();
     markDirty();
   };
+  // natur-budget: what comes out of the library stands in the level „Solide“: it looks as on its card and bears the snow and the storm of the place from the
+  // start (Falko, 23.12.2026). A lean-to takes its measure from the wall first. What was there already, a copy, a loaded plan: as they are.
+  function solide(it) {
+    if (!GBBUDGET.geht(it.typ)) return;
+    if (GBKAT.typ(it.typ).anbau) anbauten();
+    it.o = GBBUDGET.solide(it.typ, it.o);
+  }
+  // o.stufe: from the library
   function add(typ, x, y, o = {}) {
     const T = GBKAT.typ(typ);
     if (!T) return 0;
@@ -431,10 +605,23 @@ export const GBAU = (() => {
     // echt-bauen passung: set down without a width it chooses the one that fits best at a gable
     if (typ === 'anbau-wintergarten' && !Number.isFinite(it.o.w)) it.o.wa = true;
     ST.items.push(it);
+    if (o.stufe) solide(it); // natur-budget
     U.sel = it.id;
     U.tab = 'bau';
     changed();
     return it.id;
+  }
+  // natur-versorgung: several things and lines in one step of „Rückgängig“: fn(add) – add({ typ, x, y, az, o }) → id
+  function mehrere(fn) {
+    snap();
+    const ids = [];
+    fn(e => {
+      ST.items.push({ id: ST.nid, typ: e.typ, x: e.x, y: e.y, az: e.az, o: Object.assign({}, e.o) });
+      ids.push(ST.nid);
+      return ST.nid++;
+    });
+    changed();
+    return ids;
   }
   // ---------------- ready-made groups (GBKAT.VORLAGEN): set with one tap, every part its own afterwards ----------------
   const vorOf = a => (typeof a === 'string' && a.startsWith('v:') ? GBKAT.vorlage(a.slice(2)) : null);
@@ -447,15 +634,26 @@ export const GBAU = (() => {
       return { typ, x: px, y: py, az: (((az + daz) % 360) + 360) % 360, o: Object.assign({}, o) };
     });
   }
+  // natur-bach: where a thing of the brook, or a whole corner of them (GBKAT.vorlage with ufer), takes its place at the bank – or null
+  function uferOrt(typ, o, x, y) {
+    const T = GBKAT.typ(typ);
+    if (T) return GBUFER.ort(T, GBKAT.opts(typ, o || {}), x, y);
+    const V = GBKAT.vorlage(String(typ).replace(/^v:/, ''));
+    return V && V.ufer ? GBUFER.ort(V, { w: V.ufer.breit, d: 4 }, x, y) : null;
+  }
   function addGroup(vid, x, y, az) {
     const V = GBKAT.vorlage(vid);
     if (!V) return [];
     snap();
     const ids = [];
+    // natur-bach: a corner at the brook lies along its bank
+    const uf = V.ufer ? uferOrt(vid, null, x, y) : null;
+    if (uf) [x, y, az] = [uf.x, uf.y, uf.az];
     const az1 = Number.isFinite(az) ? az : GBLAGE.lies(V.az); // lage: along the garden
     for (const e of vorItems(V, x, y, az1)) {
       const it = Object.assign({ id: ST.nid++ }, e);
       ST.items.push(it);
+      solide(it); // natur-budget
       ids.push(it.id);
     }
     U.sel = 0;
@@ -471,6 +669,23 @@ export const GBAU = (() => {
     if (!GHOST.has(k)) GHOST.set(k, GBBAU.build(typ, o || {}));
     return GHOST.get(k);
   }
+  // v25-haerte: a thing as one text, whatever the order of its options. The same choice once more, a width beyond the limit it already has: nothing changes,
+  // so it is no step of „Rückgängig“ either (one pressed Strg+Z and nothing happened)
+  // (sorted all the way down: what „Solide“ has chosen, o.budget.v, is worked out anew each time and in another order)
+  const geordnet = (k, v) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort((a, b) => (a[0] < b[0] ? -1 : 1)))
+      : v;
+  const wieEs = it => JSON.stringify([it.x, it.y, it.az, it.o], geordnet);
+  const merke = it => ({ t: wieEs(it), o: JSON.parse(JSON.stringify(it.o)) });
+  // (a lean-to takes measures from its wall, what belongs to the brook its turn from the bank: only after that it is clear whether anything changed)
+  function anders(it, war) {
+    const T = GBKAT.typ(it.typ);
+    if (T && (T.anbau || T.anWand || T.ufer)) anbauten();
+    if (wieEs(it) !== war.t) return true;
+    it.o = war.o; // the very same as in the store, down to the order
+    return false;
+  }
   function remove(id) {
     const i = ST.items.findIndex(it => it.id === id);
     if (i < 0) return false;
@@ -483,7 +698,8 @@ export const GBAU = (() => {
   function setOpt(id, k, v) {
     const it = item(id);
     if (!it) return false;
-    snap();
+    const vor = schnapp(),
+      w0 = merke(it);
     if (k === 'az') it.az = GBLAGE.azRund(v);
     else if ((k === 'x' || k === 'y') && LAGE.an) [it.x, it.y] = ort1(k === 'x' ? v : it.x, k === 'y' ? v : it.y);
     else if (k === 'x' || k === 'y') it[k] = r1(v);
@@ -509,20 +725,32 @@ export const GBAU = (() => {
         }
       }
       // keep only what the catalogue accepts (limits, combinations)
-      const full = GBKAT.opts(it.typ, it.o),
-        def = GBKAT.typ(it.typ).def;
-      it.o = {};
-      for (const q of Object.keys(full)) if (full[q] !== def[q]) it.o[q] = full[q];
+      it.o = GBKAT.knapp(it.typ, GBKAT.opts(it.typ, it.o));
+      it.o = GBBUDGET.bleibt(it.typ, it.o, [k]); // natur-budget: what stands in „Solide“ stays solid
     }
+    if (!anders(it, w0)) return true; // v25-haerte
+    snap(vor);
+    changed();
+    return true;
+  }
+  // natur-strom: to another place with another turn and options, in one step
+  function versetze(id, p) {
+    const it = item(id);
+    if (!it) return false;
+    snap();
+    [it.x, it.y] = [p.x, p.y];
+    if (Number.isFinite(p.az)) it.az = p.az;
+    if (p.o) it.o = Object.assign({}, it.o, p.o);
     changed();
     return true;
   }
   // everything planned away in one step
   function clear() {
-    if (!ST.items.length && !bestN(ST.best)) return false;
+    if (!ST.items.length && !bestN(ST.best) && !ST.fremd) return false;
     snap();
     ST.items = [];
     ST.best = {};
+    ST.fremd = null;
     U.sel = 0;
     changed();
     return true;
@@ -568,16 +796,17 @@ export const GBAU = (() => {
   function setze(id, vals) {
     const it = item(id);
     if (!it) return false;
-    snap();
+    const vor = schnapp(),
+      w0 = merke(it);
     for (const k of Object.keys(vals)) {
       if (k === 'az') it.az = ((vals.az % 360) + 360) % 360;
       else if (k === 'x' || k === 'y') it[k] = Math.round(vals[k] * 1e4) / 1e4;
       else it.o[k] = vals[k];
     }
-    const full = GBKAT.opts(it.typ, it.o),
-      def = GBKAT.typ(it.typ).def;
-    it.o = {};
-    for (const q of Object.keys(full)) if (full[q] !== def[q]) it.o[q] = full[q];
+    it.o = GBKAT.knapp(it.typ, GBKAT.opts(it.typ, it.o));
+    it.o = GBBUDGET.bleibt(it.typ, it.o, Object.keys(vals)); // natur-budget: what stands in „Solide“ stays solid
+    if (!anders(it, w0)) return true; // v25-haerte
+    snap(vor);
     changed();
     return true;
   }
@@ -623,6 +852,7 @@ export const GBAU = (() => {
     for (const w of U.warns)
       if (w.id && (w.lvl === 'warn' || w.lvl === 'hint') && flag.get(w.id) !== 'warn') flag.set(w.id, w.lvl);
     for (const it of ST.items) {
+      if (it.typ === 'leitung') continue; // natur-versorgung: gg/gg_versorgung_plan.js draws them
       const B = built(it);
       if (!B) continue;
       const on = it.id === U.sel,
@@ -640,6 +870,8 @@ export const GBAU = (() => {
       if (!B.facts.klein)
         h += `<polygon class="gb-roof${on ? ' on' : ''}" points="${pts(GBREGELN.corners(it, f.roof))}"/>`;
       h += `<polygon class="${cls}${f.form ? ' frei' : ''}" points="${pts(f.form ? GBREGELN.grundriss(it, B) : GBREGELN.corners(it, [-f.hx, f.hx, -f.hy, f.hy]))}"/>`; // natur-wege: a free form's own outline
+      // natur-spass: the rope of a zip line, the arm and the direction of a trebuchet … over the outline
+      if (B.spass && window.GBSPASS) h += window.GBSPASS.planbild(B, (lx, ly) => pr(...GB3D.toSite(r, lx, ly), 0.06));
       if (f.ver > 0)
         h += `<polygon class="gb-ver" points="${pts(GBREGELN.corners(it, [-f.hx, f.hx, f.hy, f.hy + f.ver]))}"/>`;
       if (f.door) {
@@ -681,7 +913,8 @@ export const GBAU = (() => {
           Math.hypot(fp[1][0] - fp[0][0], fp[1][1] - fp[0][1]),
           Math.hypot(fp[2][0] - fp[1][0], fp[2][1] - fp[1][1])
         );
-      if (!B.facts.klein || (!on && span > B.facts.name.length * 6.2))
+      // (v25-menue: a chosen house likewise – over a small picture of it lay its name, its two sizes and the signs of the distances)
+      if (on ? !B.facts.klein && span > B.facts.name.length * 7 : !B.facts.klein || span > B.facts.name.length * 6.2)
         h += `<text class="gb-lb${on ? ' on' : ''}" x="${c[0].toFixed(1)}" y="${c[1].toFixed(1)}">${esc(B.facts.name)}</text>`;
       if (on) {
         // sizes along two sides, the handle that turns it (natur-wege: a free form shows its own measures – gg/gg_zeichnen.js)
@@ -693,8 +926,9 @@ export const GBAU = (() => {
           ph = pr(hp[0], hp[1], 0.06),
           fr = GB3D.toSite(r, 0, f.hy + f.ver),
           pf = pr(fr[0], fr[1], 0.06);
-        if (!f.form) h += `<text class="gb-dim" x="${p1[0].toFixed(1)}" y="${p1[1].toFixed(1)}">${de(B.o.w)} m</text>`;
-        if (!f.form)
+        const gross = !f.form && span > 44; // (v25-menue: smaller than its own numbers – they stand in the properties)
+        if (gross) h += `<text class="gb-dim" x="${p1[0].toFixed(1)}" y="${p1[1].toFixed(1)}">${de(B.o.w)} m</text>`;
+        if (gross)
           h += `<text class="gb-dim" x="${p2[0].toFixed(1)}" y="${p2[1].toFixed(1)}">${de(B.o.d + f.ver)} m</text>`;
         h += `<line class="gb-hl" x1="${pf[0].toFixed(1)}" y1="${pf[1].toFixed(1)}" x2="${ph[0].toFixed(1)}" y2="${ph[1].toFixed(1)}"/>`;
         h += `<circle class="gb-h" cx="${ph[0].toFixed(1)}" cy="${ph[1].toFixed(1)}" r="9"/><text class="gb-ht" x="${ph[0].toFixed(1)}" y="${(ph[1] + 4).toFixed(1)}">↻</text>`;
@@ -811,6 +1045,10 @@ export const GBAU = (() => {
             it.az = an.az;
           }
         }
+        // natur-bach: along the brook, at its bank
+        const TU = GBKAT.typ(it.typ),
+          uf = TU && TU.ufer ? GBUFER.ort(TU, GBKAT.opts(it.typ, it.o), x, y) : null;
+        if (uf) Object.assign(it, { x: uf.x, y: uf.y, az: uf.az });
         // garten-griff3: a gate dragged onto a fence aligns with it (Alt: free) – let go there, it takes its place in the line (up)
         g.tor = !g.mit && window.GGGRIFF && GGGRIFF.torOrt ? GGGRIFF.torOrt(it, x, y, g.von) : null;
         if (g.tor && g.tor.zaun && !e.altKey) {
@@ -886,7 +1124,7 @@ export const GBAU = (() => {
         } else {
           // garten-griff3: a gate set onto a fence takes its place in the line (Alt: it stands free)
           if (!(window.GGGRIFF && GGGRIFF.torSetzen && GGGRIFF.torSetzen(typ, gp[0], gp[1], e.altKey)))
-            add(typ, gp[0], gp[1]);
+            add(typ, gp[0], gp[1], { stufe: true });
           toast(GBKAT.typ(typ).name + ' gesetzt – ziehen verschiebt, der runde Griff dreht.', 3200);
         }
         return true;
@@ -918,8 +1156,9 @@ export const GBAU = (() => {
     b.hidden = true;
     b.setAttribute('aria-label', 'Garten planen');
     b.innerHTML =
-      '<b class="gb-t">Garten &amp; Pavillon</b>' +
-      '<span class="gb-g" role="group" aria-label="Was planen"><button type="button" data-kat="pavillon" title="Der Pavillon in der Mitte: Bauphasen, Variante, Fassade, Einrichtung">Pavillon</button><button type="button" data-kat="bauten" title="Lauben, Sauna, Gewächshaus, Beete, Rasen, Teich, Hecken …">Bauten</button><button type="button" data-kat="pflanzen" title="Bäume, Sträucher, Obst – der Gartenplaner mit der Pflanzen-Datenbank">Pflanzen</button></span>' +
+      // v25-menue (Falko, 23.12.2026: the large pavilion „existiert noch nicht … nur optional hinzugefügt“): its tab stands last and is called what it is
+      '<b class="gb-t">Garten</b>' +
+      '<span class="gb-g" role="group" aria-label="Was planen"><button type="button" data-kat="bauten" title="Lauben, Sauna, Gewächshaus, Beete, Rasen, Teich, Hecken …">Bauten</button><button type="button" data-kat="pflanzen" title="Bäume, Sträucher, Obst – der Gartenplaner mit der Pflanzen-Datenbank">Pflanzen</button><button type="button" data-kat="pavillon" title="Eine Idee zum Dazunehmen: der große Pavillon mit Bauphasen, Variante, Fassade und Einrichtung">Idee: Pavillon</button></span>' +
       '<span class="gb-g" role="group" aria-label="Ansicht"><button type="button" data-view="plan" title="Draufsicht: setzen, schieben, drehen">Plan</button><button type="button" data-view="3d" title="Von schräg oben ansehen: ziehen dreht, Rad zoomt">Vogelblick</button><button type="button" data-view="walk" title="Durch den Garten gehen und hineinschauen">Zu Fuß</button></span>' +
       '<button type="button" data-gb="undo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig">↶</button>' +
       '<button type="button" class="gb-x" data-gb="exit" title="Planung beenden – das Geplante bleibt im Garten stehen">Beenden</button>';
@@ -1420,13 +1659,17 @@ export const GBAU = (() => {
         ? `<p class="gb-facts">${de(o.w)} × ${de(o.d)} m · ${de(o.w * o.d)} m²</p>`
         : f.klein
           ? `<p class="gb-facts">${de(o.w)} × ${de(o.d)} m · ${de(f.first, 2)} m hoch</p>`
-          : `<p class="gb-facts">${de(f.grund)} m² Grundfläche${f.innen ? ' · ' + de(f.innen) + ' m² innen' : ''} · First ${de(f.first, 2)} m${f.raum ? ' · ' + de(f.raum, 0) + ' m³ umbauter Raum' : ''}</p>`;
+          : `<p class="gb-facts" title="Grundfläche${f.innen ? ', Fläche innen' : ''}, Höhe des Firsts${f.raum ? ', umbauter Raum' : ''}">${de(f.grund)} m²${f.innen ? ' · innen ' + de(f.innen) + ' m²' : ''} · First ${de(f.first, 2)} m${f.raum ? ' · ' + de(f.raum, 0) + ' m³' : ''}</p>`;
+    // v25-maschinen: what it draws, blows, weighs, costs – where the numbers are from stands in the tip
+    // (v25-haerte: a machine without such a line must not keep the properties from opening)
+    if (T.masch && T.masch.zeile)
+      h += `<p class="gb-facts" title="${esc(T.masch.zeile(o).quelle)}">${esc(T.masch.zeile(o).text)}</p>`;
     cut('fakten');
     h += `<p class="gb-pos">${pos(it, dB)}</p>`;
     cut('lage');
     // echt-bauen baukasten: a free building has the size of its parts
-    if (T.id !== 'frei' && !T.frei)
-      // natur-wege: a free form has the size of its line
+    if (T.id !== 'frei' && !T.frei && T.gr.length)
+      // natur-wege: a free form has the size of its line · natur-strom: a device is as large as it is sold
       h += `<div class="gb-row"><label>Größe</label><div class="gb-chips">${T.gr.map(([n, w, d, hh]) => `<button type="button" data-gr="${w},${d}${hh ? ',' + hh : ''}" aria-pressed="${o.w === w && o.d === d && (!hh || o.h === hh)}">${esc(n)}</button>`).join('')}</div></div>`;
     cut('gr');
     // echt-bauen gelaende: the choices a type brings along (T.wahl: a wall's kind, a terrace's walls, covering, steps …)
@@ -1436,8 +1679,17 @@ export const GBAU = (() => {
     // natur-wege: a free form (a hedge, a fence, a wall): only its height
     if (T.frei && T.lim.h[0] !== T.lim.h[1])
       h += `<div class="gb-row gb-num"><label>Höhe</label><span><input type="number" data-num="h" min="${T.lim.h[0]}" max="${T.lim.h[1]}" step="0.05" value="${o.h}" aria-label="Höhe in Metern"> m</span></div>`;
-    if (T.id !== 'frei' && !T.frei)
-      h += `<div class="gb-row gb-num"><label>Maße</label><span><input type="number" data-num="w" min="${T.lim.w[0]}" max="${T.lim.w[1]}" step="0.1" value="${o.w}" aria-label="Breite in Metern"> × <input type="number" data-num="d" min="${T.lim.d[0]}" max="${T.lim.d[1]}" step="0.1" value="${o.d}" aria-label="Tiefe in Metern"> m${T.lim.h[0] === T.lim.h[1] ? '' : `, ${f.klein ? 'Höhe' : 'Wand'} <input type="number" data-num="h" min="${T.lim.h[0]}" max="${T.lim.h[1]}" step="0.05" value="${o.h}" aria-label="${f.klein ? 'Höhe' : 'Wandhöhe'} in Metern"> m`}</span></div>`;
+    // v25-haerte: a measure that is fixed is written there instead of asked for (some fifty kinds showed fields in which nothing one typed held), and the
+    // limits lie on the grid of the value: 0,86 m at most, 0,9 m shown was „too large“
+    const mass = (k, n, name) => {
+      const [a, b] = T.lim[k].map(v => Math.round(v * n) / n);
+      return a === b
+        ? de(o[k], n > 10 ? 2 : 1)
+        : `<input type="number" data-num="${k}" min="${a}" max="${b}" step="${1 / n}" value="${o[k]}" aria-label="${name} in Metern">`;
+    };
+    if (T.id !== 'frei' && !T.frei && !T.masch)
+      // (v25-maschinen: a machine is as large as its choices make it)
+      h += `<div class="gb-row gb-num"><label>Maße</label><span>${mass('w', 10, 'Breite')} × ${mass('d', 10, 'Tiefe')} m${T.lim.h[0] === T.lim.h[1] ? '' : `, ${f.klein ? 'Höhe' : 'Wand'} ${mass('h', 20, f.klein ? 'Höhe' : 'Wandhöhe')} m`}</span></div>`;
     cut('masse');
     h += `<div class="gb-row"><label>Drehen</label><div class="gb-chips"><button type="button" data-rot="-15" title="15° nach links">↺</button><button type="button" data-rot="15" title="15° nach rechts (R)">↻</button><button type="button" data-rot="90">90°</button><span class="gb-az">${f.flaeche ? '' : (T.kind === 'haus' ? 'Tür' : 'Front') + ' nach ' + GBREGELN.dirName(GBREGELN.frontDeg(it))}</span></div></div>`;
     cut('drehen');
@@ -1517,9 +1769,10 @@ export const GBAU = (() => {
       h += `<div class="gb-row"><label>Dazu</label><div class="gb-chips">${fest.has('regen') ? '' : `<button type="button" data-tog="regen" aria-pressed="${!!o.regen}" title="Dachrinne und Regentonne">Regentonne</button>`}${fest.has('innen') ? '' : `<button type="button" data-tog="innen" aria-pressed="${o.innen !== 'leer'}">eingerichtet</button>`}</div></div>`;
     cut('dazu');
     const S = GBLISTE.summe(B);
-    h += `<p class="gb-cost">${S.m3 >= 0.005 ? 'Holz ' + de(S.m3, 2) + ' m³ · ' : ''}etwa ${S.alles} € gekauft${S.eigen < S.alles ? ', ' + S.eigen + ' € mit eigenem Holz' : ''}</p>`;
+    h += `<p class="gb-cost"><span>${S.m3 >= 0.005 ? 'Holz ' + de(S.m3, 2) + ' m³ · ' : ''}etwa </span>${S.alles} € gekauft${S.eigen < S.alles ? ', ' + S.eigen + ' € mit eigenem Holz' : ''}</p>`;
     cut('kosten');
-    const ws = U.warns.filter(w => w.id === it.id);
+    // (natur-last: in the workplace the section „Schnee und Sturm“ right below says what does not hold)
+    const ws = U.warns.filter(w => w.id === it.id && !(w.k === 'last' && window.GG && window.GG.on));
     if (ws.length) h += '<ul class="gb-warns">' + ws.map(warnLi).join('') + '</ul>';
     cut('warn');
     h += `<div class="gb-row"><div class="gb-chips"><button type="button" class="acc" data-view="3d">Von außen ansehen</button><button type="button" class="acc" data-view="walk">Hingehen</button>${U.view === 'plan' ? '<button type="button" data-gb="zoom" title="Den Plan nah an dieses Teil holen – „Plan“ unten zeigt wieder den ganzen Garten">Heranholen</button>' : ''}</div></div>`;
@@ -1554,6 +1807,9 @@ export const GBAU = (() => {
       return;
     }
     if (U.tab === 'bau' && !sel()) U.tab = 'katalog';
+    // v25-fluss: under the frame of „Garten gestalten“ (gg/gg_rahmen.js) nobody sees this panel (shell/css/gestalten.css): it was written anew at every
+    // change all the same, and three times over when the mode opened
+    if (window.GG && window.GG.kommt && window.GG.kommt()) return;
     q$('.gb-entw').innerHTML =
       '<i>Entwurf</i>' +
       SLOTS.map(
@@ -1872,12 +2128,18 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     else if (d.view) view(d.view);
     else if (d.set && it) setOpt(it.id, d.set, d.set === 'veranda' ? +d.v : d.v);
     else if (d.gr && it) {
-      const [w, dd, hh] = d.gr.split(',').map(Number);
-      snap();
+      const [w, dd, hh] = d.gr.split(',').map(Number),
+        vor = schnapp(),
+        w0 = merke(it);
       it.o.w = w;
       if (hh) it.o.h = hh;
       setOptQuiet(it, 'd', dd);
-      changed();
+      it.o = GBBUDGET.bleibt(it.typ, it.o, ['w', 'd', 'h']); // natur-budget
+      if (anders(it, w0)) {
+        // v25-haerte
+        snap(vor);
+        changed();
+      }
     } else if (d.rot && it) setOpt(it.id, 'az', it.az + +d.rot);
     else if (d.tog && it) {
       if (d.tog === 'regen') setOpt(it.id, 'regen', !built(it).o.regen);
@@ -1921,10 +2183,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
   }
   function setOptQuiet(it, k, v) {
     it.o[k] = v;
-    const full = GBKAT.opts(it.typ, it.o),
-      def = GBKAT.typ(it.typ).def;
-    it.o = {};
-    for (const q of Object.keys(full)) if (full[q] !== def[q]) it.o[q] = full[q];
+    it.o = GBKAT.knapp(it.typ, GBKAT.opts(it.typ, it.o));
   }
   function onChange(e) {
     const t = e.target,
@@ -1948,23 +2207,66 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
       d = T.def.d / 2 + (T.def.veranda || 0) + 3,
       typ = U.arm;
     arm(null);
-    return add(typ, P.x + Math.sin(a) * d, P.y + Math.cos(a) * d, { az: (((P.yaw + 180 + 90) % 360) + 360) % 360 });
+    return add(typ, P.x + Math.sin(a) * d, P.y + Math.cos(a) * d, {
+      az: (((P.yaw + 180 + 90) % 360) + 360) % 360,
+      stufe: true,
+    });
   }
+  // v25-haerte: planned on in another window of the page – this one shows the same plan (core/save.js folge)
+  SAVE.folge(KS, () => {
+    if (!SAVE.get(KS)) return;
+    if (U.arm) arm(null);
+    liest = true;
+    try {
+      ST.entw = { cur: 'A', rest: {}, namen: {} };
+      load();
+      Object.assign(U, { sel: 0, focus: null, drag: null, undo: [], redo: [] });
+      U.built.clear();
+      U.oeff.clear();
+      changed();
+    } finally {
+      liest = false;
+    }
+    KERN.emit('gbau:entwurf', { k: ST.entw.cur });
+    KERN.emit('gbau:gelesen', { k: ST.entw.cur });
+    if (U.on) toast('Im anderen Fenster weitergeplant – hier steht jetzt derselbe Stand.', 3600);
+  });
   // ---------------- start and end of the mode ----------------
-  function enter() {
+  // v25-haerte: once, when the opening flight is over: something in the drafts waits for the newer version
+  function fremdSage() {
+    const n = U.fremdN;
+    U.fremdN = 0;
+    if (!n) return;
+    let t = 0;
+    const iv = setInterval(() => {
+      if (U.on && document.body.dataset.ggFlug && ++t < 60) return;
+      clearInterval(iv);
+      if (U.on)
+        toast(
+          n === 1
+            ? 'Ein Ding in deinen Entwürfen gibt es nur in der neueren Fassung. Es bleibt gespeichert und steht dort wieder da.'
+            : `${n} Dinge in deinen Entwürfen gibt es nur in der neueren Fassung. Sie bleiben gespeichert und stehen dort wieder da.`,
+          7000
+        );
+    }, 500);
+  }
+  // v: the view it begins in (the workplace gg/gg_rahmen.js takes the Vogelblick over at once, the old windows begin with the plan)
+  function enter(v = 'plan') {
     makePanel();
     if (U.on) return;
     besuchEnde(); // a visit to the pavilion ends here: planning starts from what stands
     U.on = true;
     U.bar.hidden = false;
     document.body.dataset.gbmodus = '1';
-    setKat(U.kat);
-    view(U.kat === 'pavillon' ? '3d' : 'plan'); // feat/modus: the garden mode begins with the pavilion
+    // v25-menue: never with the pavilion, whatever tab was open the last time (Falko, 23.12.2026: it is only an idea to be added)
+    setKat(U.kat === 'pavillon' ? 'bauten' : U.kat);
+    view(v);
     recheck();
     render();
     const b = $('gbaubtn');
     if (b) b.setAttribute('aria-pressed', 'true');
     KERN.emit('gbau:modus', { on: true });
+    fremdSage(); // v25-haerte
   }
   function exit() {
     if (!U.on) return;
@@ -1999,6 +2301,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     GBBEST.setze(ST.best);
     if (ST.items.length) {
       anbauten(); // echt-bauen passung: a plan from before takes the place and the form that fit now
+      GBSTOSS.setze(ST.items, built); // natur-linien
       GB3D.sync(ST.items);
       recheck();
     }
@@ -2077,11 +2380,14 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     remove,
     clear,
     setOpt,
+    versetze, // natur-strom
     setze,
     select,
     duplicate,
     ersetze, // natur-ideen
     undo,
+    alsEins, // v25-haerte
+    dazu, // v25-werkstatt
     arm,
     view,
     setKat,
@@ -2089,6 +2395,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     listText,
     massplan,
     addGroup,
+    mehrere, // natur-versorgung
     draft,
     draftCopy,
     built,
@@ -2115,6 +2422,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     treffer: gp => hit(gp),
     // garten-anbau (V20x): where a lean-to of this type would stand when set at (x, y) – at the wall within reach, or null
     anbauOrt: (typ, o, x, y, id = 0) => GBANBAU.ort({ typ, o: o || {}, id }, x, y, ST.items, built),
+    uferOrt, // natur-bach
     get on() {
       return U.on;
     },

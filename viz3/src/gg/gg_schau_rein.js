@@ -8,13 +8,19 @@
 // All in the building's own frame (x along the front, y towards the front, z up, metres); the screenplay: gg/gg_schau_buch.js, the
 // stage that shows it: gg/gg_schau_kern.js.
 export const GGSCHREIN = (() => {
-  // the four of the building team (GRIFF.wer): height for shoulders and hands
+  // the building team (GRIFF.wer: the four a plan names; natur-trupp: and two helpers): height for shoulders and hands. Who is there: P.da
   const LEUTE = [
     { id: 'falko', name: 'Falko', h: 1.8 },
     { id: 'christoph', name: 'Christoph', h: 1.79 },
     { id: 'sarah', name: 'Sarah', h: 1.68 },
     { id: 'ronald', name: 'Ronald', h: 1.76 },
+    { id: 'helfer', name: 'Helfer', wer: 'der Helfer', mit: 'dem Helfer', h: 1.8 },
+    { id: 'helferin', name: 'Helferin', wer: 'die Helferin', mit: 'der Helferin', h: 1.67 },
   ];
+  // natur-trupp: who is on the site (1 … 6): with n people, the one one plays oneself first; [] is never returned
+  const trupp = (n, ich = 0) =>
+    [ich, ...LEUTE.map((l, w) => w).filter(w => w !== ich)].slice(0, clamp(Math.round(n) || 4, 1, LEUTE.length));
+  const FORT = 4000; // where those are who are not there (metres): in nobody's way
   const RAD = Math.PI / 180,
     ZELL = 0.2, // the grid of the ways
     KOERPER = 0.24; // half a person's width
@@ -206,6 +212,7 @@ export const GGSCHREIN = (() => {
   };
   const HOLZ = /^(holz|kvh|moebel|stamm|boden|fassV|fassH|schal|trim|liner)/;
   function lagerVon(T) {
+    if (T.p[0] && /^(w_)?wasser$/.test(T.p[0].m)) return 'schuett'; // (natur-trupp: water is let in, not carried)
     if (T.lager) return T.lager;
     const m = (T.p[0] && T.p[0].m) || T.m || 'holz';
     if (/glas/.test(m)) return 'glas';
@@ -289,6 +296,21 @@ export const GGSCHREIN = (() => {
       j = Math.floor((y - G.y0) / ZELL);
     return i < 0 || j < 0 || i >= G.nx || j >= G.ny ? -1 : j * G.nx + i;
   };
+  // natur waerme: a device inside a house – nothing was stored in there, but one walks in: innen(x, y) → the height of its floor (0 the strip
+  // round it), -1 a piece of furniture (one gets past in need), null outside
+  function drinnen(P, innen) {
+    const G = P.G;
+    G.innen = new Float32Array(G.nx * G.ny);
+    for (let k = 0; k < G.innen.length; k++) {
+      const c = mitteVon(G, k),
+        h = innen(c[0], c[1]);
+      if (h == null) continue;
+      G.welt[k] = 0;
+      if (h < 0) G.lager[k] = 1;
+      else G.innen[k] = h;
+    }
+    return P;
+  }
   // every cell whose middle lies in the rectangle widened by rand
   function fuer(G, x0, x1, y0, y1, rand, f) {
     const i0 = Math.max(0, Math.ceil((x0 - rand - G.x0) / ZELL - 0.5)),
@@ -403,6 +425,7 @@ export const GGSCHREIN = (() => {
       };
     // 1: closed (walls, the world), 2: in the way, but nothing that one could not get past in need (stacks, pots, heaps)
     for (let k = 0; k < n; k++) F.zu[k] = G.welt[k] ? 1 : G.lager[k] ? 2 : 0;
+    if (G.innen) F.roh.set(G.innen); // (natur waerme: the floor of the house the device stands in)
     for (const T of P.W.teile) if (stehtVor(P, T.id, i)) trageBei(P, F, T.id, i);
     return boeden(F);
   }
@@ -878,7 +901,7 @@ export const GGSCHREIN = (() => {
   const verstreut = (T, m) => T.p.length > 2 && m.l[0] > 1.5 && m.hohl && m.lager === 'klein' && m.kg < 5; // little pieces all over the building
   const ohneLager = (T, m) =>
     verstreut(T, m) ||
-    (m.lager === 'schuett' && (T.hilf || /^(erde|sack|fl_)/.test(T.p[0].m))) ||
+    (m.lager === 'schuett' && (T.hilf || /^(erde|sack|fl_|wasser|w_wasser)/.test(T.p[0].m))) ||
     (m.lager === 'klein' && m.kg < 4 && (m.l[1] < 0.03 || (T.p.length > 2 && m.l[0] > 1.2)));
   function lagere(P) {
     const M = P.M,
@@ -1172,6 +1195,7 @@ export const GGSCHREIN = (() => {
       folge: [],
       pose: new Map(),
       geister: 0, // ways that found no way (tests)
+      da: (o.da && o.da.length ? o.da : trupp(o.leute || 4)).slice(), // natur-trupp: who is there
     };
     for (const T of W.teile) {
       if (!T.p || !T.p.length) continue;
@@ -1233,6 +1257,7 @@ export const GGSCHREIN = (() => {
       ...[...P.M].filter(([id]) => P.gesetzt.has(id) && !P.T.get(id).hilf).map(([, m]) => m.box[5])
     );
     const r = [P.bauH[0] - 9.5, P.bauH[1] + 9.5, P.bauH[2] - 9.5, P.bauH[3] + 9.5];
+    P.rast = pausen(W); // natur-trupp
     P.G = gitter(r, o.frei || (() => true));
     P.stapel = lagere(P);
     P.saege = P.stapel.find(s => s.saege);
@@ -1260,7 +1285,25 @@ export const GGSCHREIN = (() => {
     }
     return P;
   }
-  // four spots where somebody without work stands and watches: round the building, apart from each other, out of the ways to the stacks
+  // natur-trupp: the steps before which all of them take a break: between two parts of the work, not oftener than every seventh step, never in
+  // the first steps nor before the last ones
+  function pausen(W) {
+    const R2 = new Set();
+    let v = 0;
+    W.schritte.forEach((s, i) => {
+      if (i < 4 || i - v < 7 || i > W.schritte.length - 3 || s.phase === W.schritte[i - 1].phase) return;
+      R2.add(i);
+      v = i;
+    });
+    return R2;
+  }
+  // natur-trupp: other people on the same site: their places are found anew, the stacks stay
+  function besetze(P, da) {
+    P.da = da.slice();
+    P.heim = heimat(P);
+    return P;
+  }
+  // a spot for everybody without work to stand and watch: round the building, apart from each other, out of the ways to the stacks
   function heimat(P) {
     const F = { G: P.G, zu: P.G.welt.map((v, k) => v | P.G.lager[k]) },
       B = P.bauH,
@@ -1283,19 +1326,27 @@ export const GGSCHREIN = (() => {
       }
     }
     K.sort((a, b) => a.w - b.w);
-    const O = [];
+    const O = [],
+      N = Math.max(4, P.da.length); // (four places at least: the first four stand where they always stood)
     for (const weit of [1.6, 1.0, 0.6]) {
       for (const k of K) {
-        if (O.length >= 4) break;
+        if (O.length >= N) break;
         if (O.every(q => Math.hypot(q.x - k.x, q.y - k.y) > weit)) O.push(k);
       }
-      if (O.length >= 4) break;
+      if (O.length >= N) break;
     }
-    while (O.length < 4) O.push({ x: cx + O.length * 0.8 - 1.2, y: B[3] + 1.4 });
-    return O.map(q => ({ x: q.x, y: q.y, az: azVon(cx - q.x, cy - q.y) }));
+    while (O.length < N) O.push({ x: cx + O.length * 0.8 - 1.2, y: B[3] + 1.4 });
+    // natur-trupp: by person – who is not there is far away
+    return LEUTE.map((l, w) => {
+      const q = O[P.da.indexOf(w)];
+      return q ? { x: q.x, y: q.y, az: azVon(cx - q.x, cy - q.y) } : { x: FORT + w * 9, y: FORT, az: 0 };
+    });
   }
   return {
     LEUTE,
+    trupp,
+    besetze,
+    FORT,
     ZELL,
     RAD,
     KOERPER,
@@ -1330,6 +1381,7 @@ export const GGSCHREIN = (() => {
     aufWeg,
     gang,
     plane,
+    drinnen,
     stelleUm,
     achseVon,
     lage,

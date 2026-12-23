@@ -7,7 +7,7 @@
 //   kiesgarten   gravel in the form of a kidney, planted shores with boulders at its edges
 // and what a recipe still lays in straight pieces (a kitchen garden's beds, a yard) gets its gentle outline at the end: nachziehen().
 export const GBIDNATUR2 = X => {
-  const { N, F, clamp, r1, n360, de, weit, richt, ort, inP, edgeDist, feld, satz, himmel, raumFuer, platz, ziel } = X,
+  const { N, F, clamp, r1, n360, de, weit, ort, inP, edgeDist, feld, satz, raumFuer, platz, ziel, kompass } = X,
     { setz, suche, suchePfl, pflanz, rundum, legForm, passtForm, umwelt, beetGrund, wolke, istBaum, endBreite } = X,
     rnd = F.rnd,
     STUECK = {};
@@ -293,8 +293,7 @@ export const GBIDNATUR2 = X => {
   // ---------------- a clearing in the wood ----------------
   STUECK.lichtung = W => {
     if (!W.db) return false;
-    const L = W.L,
-      O = W.organ,
+    const O = W.organ,
       pal = W.pal || {},
       GR =
         W.dichte > 0.6
@@ -401,6 +400,8 @@ export const GBIDNATUR2 = X => {
   };
   // ---------------- gravel in soft forms ----------------
   // (each under 20 m² – larger gravel heats up, the adviser says), planted shores with boulders, by the pond or in the sun
+  // (v25-stimmig) O.kies: how many (two, unless it says one). O.kiesMitte: 'feuer' – gravel is a floor, so something stands on it: a basket of fire, two deck
+  // chairs with the planted shore in their back; two empty patches of gravel in a lawn looked like something forgotten there
   STUECK.kiesgarten = W => {
     const L = W.L,
       O = W.organ,
@@ -421,29 +422,68 @@ export const GBIDNATUR2 = X => {
             ],
       fl = [],
       beete = [];
-    let nr = 0;
-    for (const [w, d] of GR) {
-      if (fl.length > 1) break;
+    const mitFeuer = O.kiesMitte === 'feuer' && !W.ohne.has('feuerstelle'),
+      AZ = [0, 45, 90, 135, 180, 225, 270, 315];
+    let nr = 0,
+      her = null, // from where one comes to the fire
+      feuer = null;
+    for (const [w, d] of mitFeuer
+      ? [
+          [5.8, 4.2],
+          [5.2, 4],
+          [4.8, 3.8],
+        ]
+      : GR) {
+      if (fl.length >= (mitFeuer ? 1 : (O.kies ?? 2))) break;
       const nah = fl[0] || null,
         forme = T => N.niere(w, d, W.seed + 7 * nr, { bucht: 0.2, wellig: 0.05 }).map(q => r2(ort(T, q[0], q[1]))),
         R = nah ? 11 : 17,
         z = nah ? { x: nah.cx, y: nah.cy } : ref,
-        p = stelle(
-          W,
-          'kies',
-          w,
-          d,
-          null,
-          forme,
-          (x, y) =>
-            0.12 * feld(W, 's6', x, y) +
-            (nah
-              ? -0.4 * Math.abs(weit([x, y], [nah.cx, nah.cy]) - 6.5)
-              : ref
-                ? -0.15 * Math.abs(weit([x, y], [ref.x, ref.y]) - (teich ? 6 : 7.5))
-                : 0),
-          { rand: 1.2, luft: 0.6, box: z ? [z.x - R, z.x + R, z.y - R, z.y + R] : undefined }
-        );
+        // (a fire asks for five metres to every house, crown and border: it looks for its place first, the gravel turns round it. It stands half
+        // a metre off the middle, towards the way in: a deck chair is 1.3 m long and of cloth, its foot end stays 1.3 m from the flames)
+        zumWeg = c => kompass([c.x, c.y], L.haus ? [L.haus.ax, L.haus.ay] : L.tor),
+        mitte = c => {
+          const q = X.Z3.ring([c.x, c.y], zumWeg(c) + 180, 0.5);
+          return { x: q[0], y: q[1] };
+        },
+        dreh = c =>
+          AZ.find(az => passtForm(W, 'kies', N.umriss('kies', forme({ ...mitte(c), az })), { rand: 1.2, luft: 0.6 })),
+        f =
+          mitFeuer &&
+          suche(
+            W,
+            'feuerstelle',
+            { w: 2.4, d: 2.4 },
+            {
+              az: [0],
+              nimm: 3,
+              max: 2600,
+              wert: (x, y) =>
+                0.6 * feld(W, 'ruhe', x, y) +
+                0.35 * feld(W, 'ab', x, y) +
+                0.1 * feld(W, 's6', x, y) -
+                (ref ? 0.08 * Math.abs(weit([x, y], [ref.x, ref.y]) - 9) : 0),
+              dazu: c => dreh(c) !== undefined,
+            }
+          ),
+        p = mitFeuer
+          ? f && { ...mitte(f), az: dreh(f) }
+          : stelle(
+              W,
+              'kies',
+              w,
+              d,
+              null,
+              forme,
+              (x, y) =>
+                0.12 * feld(W, 's6', x, y) +
+                (nah
+                  ? -0.4 * Math.abs(weit([x, y], [nah.cx, nah.cy]) - 6.5)
+                  : ref
+                    ? -0.15 * Math.abs(weit([x, y], [ref.x, ref.y]) - (teich ? 6 : 7.5))
+                    : 0),
+              { rand: 1.2, luft: 0.6, box: z ? [z.x - R, z.x + R, z.y - R, z.y + R] : undefined }
+            );
       nr++;
       if (!p) continue;
       const e = legForm(
@@ -455,12 +495,19 @@ export const GBIDNATUR2 = X => {
         { typ: 'kies', hof: true }
       );
       fl.push(e);
+      if (mitFeuer) [her, feuer] = [zumWeg(f), [f.x, f.y]];
       // planted on two of its shores, open where one comes in
-      const a0 = winkelY(p.az) + Math.PI;
-      for (const [a, s] of [
-        [a0 + 0.35, 1.05],
-        [a0 + Math.PI - 0.5, 0.55],
-      ]) {
+      const a0 = winkelY(p.az) + Math.PI,
+        hinten = mitFeuer ? ((90 - (her + 180)) * Math.PI) / 180 : 0;
+      for (const [a, s] of mitFeuer
+        ? [
+            [hinten, 1.15],
+            [hinten + 1.9, 0.6],
+          ]
+        : [
+            [a0 + 0.35, 1.05],
+            [a0 + Math.PI - 0.5, 0.55],
+          ]) {
         const b = uferbeet(W, e, a - s, a + s, {
           tief: 1.5 * (O.beetTief ?? 1),
           pflanzung: O.kiesBeet || (O.beet || ['praerie'])[0],
@@ -473,6 +520,28 @@ export const GBIDNATUR2 = X => {
       }
     }
     if (!fl.length) return false;
+    if (mitFeuer) {
+      const { ding, ring } = X.Z3,
+        m = feuer,
+        st = 'kiesgarten',
+        e =
+          ding(W, ['feuerkorb', 'feuerschale', 'lagerfeuer'], m[0], m[1], 0, { st, spiel: 0.3, klar: 0 }) ||
+          X.leg(W, 'feuerstelle', { w: 2.4, d: 2.4 }, m[0], m[1], 0, st);
+      e.funken = true;
+      e.typ = 'feuerstelle';
+      for (const a of [152, 208]) {
+        const z = ring(m, her + a, 2.05);
+        ding(W, ['liegestuhl', 'gartenstuhl'], z[0], z[1], m, { st, spiel: 0.15 });
+      }
+      const k = ring(m, her + 100, 1.7),
+        l = ring([fl[0].cx, fl[0].cy], her + 32, 2.1);
+      ding(W, ['korb', 'holzkiste'], k[0], k[1], m, { st, spiel: 0.6 });
+      ding(W, ['laternen-gruppe', 'laterne'], l[0], l[1], W.L.haus ? [W.L.haus.ax, W.L.haus.ay] : W.L.tor, {
+        st,
+        spiel: 0.7,
+      });
+      (W.fenster = W.fenster || {}).kiesgarten = n360(her);
+    }
     const jap = W.gestalt === 'japanisch',
       pfl = rundum(
         W,
@@ -492,8 +561,12 @@ export const GBIDNATUR2 = X => {
     satz(
       W,
       8,
-      `${fl.length === 1 ? 'Eine Kiesfläche liegt' : fl.length + ' Kiesflächen liegen'} in weichen Formen${teich ? ' am Teich' : r ? ' ' + r.name : ''} (zusammen ${de(m2, 0)} m²), mit Steinen gefasst${beete.length ? ' und an den Ufern bepflanzt' : ''}` +
-        (pfl.length ? `; dazwischen ${[...new Set(pfl.map(t => t.p.name))].join(', ')}.` : '.')
+      (fl.length === 1
+        ? `Eine Kiesfläche von ${de(m2, 0)} m² liegt${teich ? ' am Teich' : r ? ' ' + r.name : ' frei im Garten'}, mit Steinen gefasst${beete.length ? ' und an den Seiten bepflanzt' : ''}${mitFeuer ? ', darauf ein Feuerkorb und zwei Liegestühle' : ''}`
+        : `${fl.length} Kiesflächen liegen in weichen Formen${teich ? ' am Teich' : r ? ' ' + r.name : ''} (zusammen ${de(m2, 0)} m²), mit Steinen gefasst${beete.length ? ' und an den Ufern bepflanzt' : ''}`) +
+        (pfl.length
+          ? `; ${fl.length > 1 ? 'dazwischen' : 'daneben'} ${[...new Set(pfl.map(t => t.p.name))].join(', ')}.`
+          : '.')
     );
     return true;
   };
