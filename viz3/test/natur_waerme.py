@@ -55,19 +55,20 @@ with lib.browser() as b:
         t2 = E("document.querySelector('#ggeig').textContent")
         ck('the bungalow of today has the section too', 'Wo die Wärme hingeht' in t2 and 'Raummeter' in t2, t2[-300:])
         # the fire
+        E('setView3(false, true)')
         E("GBAU.view('walk')"); steps(4)
         sicht = f"(() => {{ const l = GB3D.LIVE.get({o}), m = GB3D.mat('vsw_flamme', l.B.o); return l.group.children.filter(c => c.material === m).map(c => c.visible); }})()"
         time.sleep(.3); steps(10)
         kalt = J(sicht)
         p = J(f"(() => {{ const l = GB3D.LIVE.get({o}), h = GB3D.LIVE.get({a}), q = GB3D.toSite(l.r, 0.35, 1.3), t = GB3D.toSite(l.r, 0, 0); return [q, t]; }})()")
         (x, y), (tx, ty) = p
-        E(f'GAME.view({x}, {y}, 1.75, {math.degrees(math.atan2(tx - x, ty - y))}, -20, 65)'); steps(2)
+        E(f'GAME.view({x}, {y}, 1.98, {math.degrees(math.atan2(tx - x, ty - y))}, -20, 65)'); steps(2)
         akt = J("(KERN.acts() || []).filter(a => a && /^gg-waerme:/.test(a.id)).map(a => typeof a.label === 'function' ? a.label() : a.label)")
         E(f"(KERN.acts().find(a => a.id === 'gg-waerme:{o}') || {{ run() {{}} }}).run()"); steps(4)
         E(f"(KERN.acts().find(a => a.id === 'gg-waerme:{o}') || {{ run() {{}} }}).run()"); steps(20)
         warm = J(sicht)
         ck('the stove: lay wood, light it – the flames show only while it burns', akt and 'Holz einlegen' in (akt[0] or '') and kalt == [False] and warm == [True], json.dumps([akt, kalt, warm]))
-        E(f'GAME.view({x}, {y}, 1.75, {math.degrees(math.atan2(tx - x, ty - y))}, -20, 65)'); steps(1)
+        E(f'GAME.view({x}, {y}, 1.98, {math.degrees(math.atan2(tx - x, ty - y))}, -20, 65)'); steps(1)
         lib.shot(pg, OUT, 'b_feuer')
         ck('no more than a dozen new programs', E('GAME.R.info.programs.length') - p0 <= 14, str(E('GAME.R.info.programs.length') - p0))
         for i in J('GBAU.state.items.map(i => i.id)'):
