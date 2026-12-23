@@ -523,7 +523,7 @@ export const GPWALDLUECKEN = (() => {
             C.map(c => ({ x: c.x, y: c.y, z })),
             inn.jahrgang(Z, t).kron,
             Z.kisten,
-            L.lauf(Z.S.nord, 40)
+            L.lauf(Z.nord, 40)
           ).h
         );
       return licht.get(k);
@@ -695,7 +695,7 @@ export const GPWALDLUECKEN = (() => {
     }
     if (!K.length) return [];
     const orte = K.map(q => ({ x: q[0], y: q[1], z: 0.2 })),
-      sonne = G => L.stunden(orte, G.kron, Z.kisten, L.lauf(Z.S.nord, 40)).h,
+      sonne = G => L.stunden(orte, G.kron, Z.kisten, L.lauf(Z.nord, 40)).h,
       h1 = sonne(G1),
       h10 = sonne(G10),
       out = [];

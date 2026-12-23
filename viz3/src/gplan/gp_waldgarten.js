@@ -32,6 +32,7 @@
 //   GPWALD.vergleiche(vorher, nachher)   two results of rechne → { satz, teile: [{ was, satz, gut }] }
 //   GPWALD.pruefe(json, pflanzen)    → { ok, errors, warnings } of waldgarten.json
 import { GPMODEL as M } from './gplan_model.js';
+import { GPSUN } from './gplan_sun.js';
 import { GPJAHRE as J } from './gp_jahre.js';
 import { GPJDAT } from './gp_jahre_daten.js';
 import { GPEDAT } from './gp_ernte_daten.js';
@@ -199,7 +200,9 @@ export const GPWALD = (() => {
       S = ein.site || {},
       db = D.db,
       P = [],
-      sig = [];
+      sig = [],
+      // how the garden lies in its coordinates: the site says so, or the page has set it (gplan/gplan_sun.js)
+      nord = Number.isFinite(S.nord) ? S.nord : GPSUN.nord;
     (ein.pflanzen || []).forEach((e, i) => {
       const p = e.p || db.byId.get(e.id);
       if (!p || !Number.isFinite(e.x) || !Number.isFinite(e.y)) return;
@@ -273,9 +276,9 @@ export const GPWALD = (() => {
       '#' +
       kisten.map(b => r1(b.foot[0][0]) + ',' + r1(b.foot[0][1]) + ',' + b.h).join('|') +
       '#' +
-      (S.nord ?? '');
+      nord;
     if (LETZT && LETZT.key === key && LETZT.D === D) return Object.assign(LETZT, { ein, S });
-    return (LETZT = { key, D, S, P, B, X, kisten, ein, lauf: L.lauf(S.nord), J: new Map(), E: new Map() });
+    return (LETZT = { key, D, S, P, B, X, kisten, ein, nord, lauf: L.lauf(nord), J: new Map(), E: new Map() });
   }
   // a planned house, a hedge, a wall as a box of its height (the exact roofs: gp_sonnenkarte.js)
   const HAUS =
@@ -721,7 +724,7 @@ export const GPWALD = (() => {
           const dx = a.x - b.x,
             dy = a.y - b.y,
             d = hypot(dx, dy);
-          if (d > a.h * 8 || d < 0.5 || westlich(Z.S, dx, dy) < 0.55) continue;
+          if (d > a.h * 8 || d < 0.5 || westlich(Z.nord, dx, dy) < 0.55) continue;
           dazu(
             a,
             b,
@@ -756,7 +759,7 @@ export const GPWALD = (() => {
       const nah = new Map();
       buch(A, Bq, z.radius_m ?? null, (a, b, d, weit) => {
         // (the wind comes from the west)
-        if (z.wodurch === 'wind' && (westlich(Z.S, a.x - b.x, a.y - b.y) < 0.5 || a.h < b.h * 0.6)) return;
+        if (z.wodurch === 'wind' && (westlich(Z.nord, a.x - b.x, a.y - b.y) < 0.5 || a.h < b.h * 0.6)) return;
         // (an „alte Walnuss“ wurzelt acht Meter weit, a young one as far as its roots are by now)
         if (a.holz && NAH.has(z.wodurch) && d > max(1, a.Rw + 0.5)) return;
         const q = nah.get(b);
@@ -871,8 +874,8 @@ export const GPWALD = (() => {
           .replace(/[.!]?\s*$/, '.')
       );
   // how far a direction looks west to south-west (the wind here), 1 straight
-  function westlich(S, dx, dy) {
-    const a = (Math.atan2(dx, dy) * 180) / PI - (Number.isFinite(S.nord) ? S.nord : 0),
+  function westlich(nord, dx, dy) {
+    const a = (Math.atan2(dx, dy) * 180) / PI - nord,
       d = Math.abs(((a - 250 + 540) % 360) - 180);
     return Math.cos((d * PI) / 180);
   }
