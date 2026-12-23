@@ -330,6 +330,7 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
   function art(id, tag, andere) {
     const kn = SB.kennt(id),
       key = kn + (andere ? '#' : '');
+    if (!kn) return null; // (a kind nobody told us of: that plant is left out, not the whole bed)
     let E = ART.get(key);
     if (!E) {
       const A = SB.ARTEN[kn],
