@@ -4,6 +4,7 @@ import { WB } from "./buehne.js";
 import { mat as bauMat } from "./bau.js";
 import { GGHAND } from "../../viz3/src/gg/gg_hand.js";
 import { GGWERKZEUG } from "../../viz3/src/gg/gg_werkzeug.js";
+import { GGSARME } from "../../viz3/src/gg/gg_selbst_arme.js";
 import { GGSKERN } from "../../viz3/src/gg/gg_selbst_kern.js";
 GGHAND.umgebung({
   scene: WB.scene,
@@ -51,6 +52,21 @@ const SELBST = {
   FIG,
   get K() {
     return K;
+  },
+  // who works (0 Falko, 1 Christoph, 2 Sarah)
+  get wer() {
+    return wer;
+  },
+  set wer(n) {
+    wer = n;
+  },
+  // as in the app: of oneself only the arms (an), or the whole person, to be looked at from outside
+  ich(an) {
+    FIG.forEach((f, i) => {
+      const k = an && i === wer && K.kam;
+      WB.scene.updateMatrixWorld(true);
+      GGSARME.zeige(f, !!k, k && new T.Vector3(k.p[0], k.p[2], -k.p[1]));
+    });
   },
   // a workplace made elsewhere (tools/werkbank/selbstbau.js)
   setze(k) {
@@ -168,6 +184,7 @@ const SELBST = {
   },
   // … as a sheet
   blatt(f, spalten = 4) {
+    SELBST.ich(true);
     const z = [];
     const nimm = (n) => {
       const q = K.kam;
@@ -193,6 +210,7 @@ const SELBST = {
   },
   // one picture at the full size, stopped at the n-th of the moments
   eins(f, name) {
+    SELBST.ich(true);
     let q = null;
     const w = f((n) => {
       if (n === name && !q) {
@@ -229,6 +247,7 @@ const SELBST = {
   },
   // from anywhere: von, nach in the bench's frame
   von(v, n, fov = 45) {
+    SELBST.ich(false);
     WB.blick(K.P.welt(v), K.P.welt(n), fov, WB.W / WB.H);
     WB.bild();
   },

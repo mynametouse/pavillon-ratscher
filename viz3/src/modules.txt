@@ -532,6 +532,7 @@ gg/gg_schau_trupp.js        # natur-trupp who builds along: the row of heads, th
 gg/gg_selbst_rein.js        # natur-hand what one can do of a step, marking, the cut, the bubble, nail, drill, screw, how it came out in words – pure (GGSREIN)
 gg/gg_selbst_bild.js        # natur-hand wood out of its year rings, the rule and the square with their print, the level with its vial, sawdust (GGSBILD)
 gg/gg_selbst_griffe.js      # natur-hand the movements that follow the mouse, for the builder's figure (GGSGRIFFE)
+gg/gg_selbst_arme.js        # natur-hand what one sees of oneself: hands and arms with a closed end, the body only as a shadow (GGSARME)
 gg/gg_selbst_kern.js        # natur-hand the workplace: trestles, timber, marking, sawing, through one's own eyes; surroundings handed in (GGSKERN)
 gg/gg_selbst_bau.js         # natur-hand … at the building itself: the level on the real beam, the post with two braces, drill, screw, nail (GGSBAU)
 gg/gg_schau.js              # echt-bauen schau connection to the app: start, end, keys, the section „Echt bauen“, ?szenario=wintergarten (GGSCHAU)

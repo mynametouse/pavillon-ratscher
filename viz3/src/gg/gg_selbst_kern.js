@@ -117,6 +117,12 @@ export const GGSKERN = (() => {
     P.figur = (art, an, dt, da = true) => {
       const F = U.figur && U.figur();
       if (!F || !F.da()) return null;
+      if (!P.steht) {
+        // at a new place the person stands at once; else arms and tool would glide there through the air from the last one
+        P.steht = true;
+        F.g.visible = false;
+        F.takt(0);
+      }
       F.g.visible = da;
       if (!da) return F;
       const w = P.welt(an),
