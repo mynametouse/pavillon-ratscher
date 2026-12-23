@@ -352,7 +352,11 @@ export const GGSBAU = (() => {
       if (p[2] - gr > 1.95) {
         buehneBei(-ab, z - p[2], gr - p[2], 1);
         P.fuss = () => B.gz + z;
-      } else P.fuss = fussVon;
+        P.u = hand;
+      } else {
+        P.fuss = fussVon;
+        P.u = p[2] - gr; // how high the work lies over one's feet
+      }
       if (alt) {
         // the camera goes on from where it was
         const p0 = alt.welt(alt.K.p),
@@ -1350,7 +1354,11 @@ export const GGSBAU = (() => {
         } else if (w === 'schau') {
           if (oben) P.kamera([0.05, -0.2, 0.2], [x0(), v0(), 0], 36, 0.6);
           else P.kamera([-0.15, -0.21, 0.05], [x0(), 0, v0()], 38, 0.6);
-        } else if (oben) P.kamera([-0.22, -0.44, 0.42], [0.0, 0.01, 0.085], 52, 0.6, sofort);
+        } else if (oben)
+          // from where one's eyes are, between the two arms: kneeling a little further back, standing close above it
+          P.u < 0.62
+            ? P.kamera([-0.03, -0.5, 0.7], [0.0, 0.0, 0.1], 38, 0.6, sofort)
+            : P.kamera([-0.05, -0.36, 0.62], [0.0, 0.01, 0.06], 46, 0.6, sofort);
         else if (tief) P.kamera([-0.44, -0.3, 0.13], [0.0, -0.08, 0.0], 48, 0.6, sofort);
         else P.kamera([-0.27, -0.42, 0.16], [0.0, -0.09, 0.0], 48, 0.6, sofort);
         P.kamTakt(dt);

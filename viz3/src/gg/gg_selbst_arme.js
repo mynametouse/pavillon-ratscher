@@ -13,7 +13,7 @@ export const GGSARME = (() => {
     // where an arm is cut: the share of the way between two joints
     LANG = { von: 'UpperArm', bis: 'Forearm', ab: 0.3 },
     KURZ = { von: 'Forearm', bis: 'Hand', ab: 0.1 },
-    NAH = 0.17; // nearer to the eyes than this the upper arm would be cut by the near plane (metres to its middle line)
+    NAH = 0.135; // nearer to the eyes than this the upper arm would be cut by the near plane (metres to its middle line)
   // ---------------------------------------------------------------- the cut ----------------------------------------------------------------
   // the bones of one arm in this skeleton: the joint it is cut behind, the next one, everything from the shoulder joint on, everything that stays
   function knochen(sk, sd, W) {
@@ -242,7 +242,7 @@ export const GGSARME = (() => {
       }
     }
     for (const q of M.arme) {
-      if (an && auge) q.nah = abstand(q, auge) < (q.nah ? NAH + 0.04 : NAH);
+      if (an && auge) q.nah = abstand(q, auge) < (q.nah ? NAH + 0.03 : NAH);
       q.lang.visible = an && !q.nah;
       q.kurz.visible = an && q.nah;
     }

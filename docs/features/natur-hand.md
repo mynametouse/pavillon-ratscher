@@ -41,6 +41,10 @@ Teil, wo keins passt (Schotter, Teichmulde, Eckbank), wird sie nicht angeboten.
   Bleistiftlinien, Wasserwaage mit zwei Libellen, Späne. Alles gerechnet, keine geladenen Dateien.
 - `gg/gg_selbst_griffe.js` (GGSGRIFFE): die Griffe der Bauleute-Figur, die der Maus folgen statt einer Uhr. Angemeldet in `GGGRIFFE.ART` und
   `GGWERKZEUG.BAU`, dort ist nichts geändert.
+- `gg/gg_selbst_arme.js` (GGSARME): was man von sich selbst sieht. Aus dem Netz der Figur werden einmal die Arme herausgeschnitten, je in zwei
+  Längen (bis in den Ärmel am Oberarm; kommt der den Augen zu nahe, bis unter den Ellbogen), am Schnitt rund geschlossen, das Stoffmuster läuft
+  weiter. Beine, Rumpf und Kopf werden nicht gezeichnet, werfen aber weiter ihren Schatten. Gleiche Knochen, gleiches Material, kein neuer
+  Schattierer.
 - `gg/gg_selbst_kern.js` (GGSKERN): Arbeitsplatz mit Kamera, Zeiger und Figur; Böcke, Anzeichnen, Sägen.
 - `gg/gg_selbst_bau.js` (GGSBAU): Arbeiten am Bau. `wofuer` sucht das Teil, `stelle` baut den Platz. Bewegt werden die Teile der Bühne
   selbst (`B.Z.setze`), danach liegen sie wieder wie vorher.
