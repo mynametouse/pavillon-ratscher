@@ -78,6 +78,8 @@ Brettbild stand quer. Sie liegen jetzt waagerecht. Die gestrichene Schalung gepl
 - Neuer Name auf `window`: `NAH`. Block `# natur-nah` in `modules.txt` nach `bewuchs/bewuchs.js` (7 Dateien). Neuer Ordner `nah/` in `dist` (zwei Bilder).
 - Haken in fremden Dateien, alle mit `natur-nah` markiert: `core/assets.js` (feine Maserung, Schalter `NAHAN`), `gbau/gb_3d.js` (waagerechte Bretter, Verwitterung).
 - Die Bretter-Berichtigung ändert das Aussehen von Stülpschalung, Blockbohlen, Holzlager, Sichtschutz und Dusche: Katalogbilder davon sind veraltet.
-- Mögliche Dopplung mit `haus1`/`haus2`: Diese Schicht setzt auch an die Gebäude von heute Nägel, Moos und Netze. Setzen die Haus-Zweige dasselbe fest ein,
-  steht es doppelt da. Abschalten je Gebäude: seinen Schlüssel in `NAHHEUTE.AUS` eintragen (`render/nah_heute.js`, z. B. `'bungalow'`).
+- Gebäude von heute: Diese Schicht setzt auch an sie Nägel, Moos und Netze. In den Dokumenten von `haus1`, `haus2`, `aussen` und `haeuser` kommt davon nichts vor (nachgelesen
+  23.12., 02:06; ihren Code habe ich nicht geprüft). Bringt ein Zweig doch Eigenes mit: den Schlüssel des Gebäudes in `NAHHEUTE.AUS` eintragen
+  (`render/nah_heute.js`, z. B. `'bungalow'`). `hirnholz` baut Körper der Art `netz`, die diese Schicht nicht anfasst: keine doppelten Jahrringe.
+- **Bauphase 0:** Nichts hier setzt den Pavillon voraus. Die alte Garage auf der Platte (Phase 0) gehört `haus2` und bekommt von dieser Schicht nichts.
 - `smoke` ist auf der Basis rot (deps `gbau/gb_linie.js:13`, Unit 141, 203, 205), nicht durch diesen Zweig.

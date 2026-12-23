@@ -184,7 +184,8 @@ export const NAHHEUTE = (() => {
         x,
         y,
         r: hyp(q.hx, q.hy),
-        sig: B.dx.toFixed(2) + ',' + B.dy.toFixed(2) + ',' + B.da.toFixed(1),
+        // (the construction phase says what of it stands: the garage at the south end only from phase 1 on – teile() reads what is shown)
+        sig: B.dx.toFixed(2) + ',' + B.dy.toFixed(2) + ',' + B.da.toFixed(1) + ',p' + (window.PHASE | 0),
         an: B.root.visible && !B.weg,
       });
     }

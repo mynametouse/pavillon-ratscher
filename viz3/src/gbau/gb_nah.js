@@ -1062,7 +1062,8 @@ export const GBNAH = (() => {
         m = o.monat;
       // leaves: a few in summer, many in October – as many as a hand has not wiped off
       const laub = [0.5, 0.4, 0.3, 0.3, 0.35, 0.45, 0.45, 0.6, 1.6, 4.5, 4, 1.2][m];
-      for (let i = (A * laub * (tisch ? 0.8 : 1) + rnd()) | 0; i > 0; i--) {
+      // (a table under a roof: one or two in summer too, the wind has left them there)
+      for (let i = (A * laub * (!tisch ? 1 : laub < 1 ? 2.6 : 0.8) + rnd()) | 0; i > 0; i--) {
         const g = rnd.r(0.045, 0.095),
           q = ort(0.02);
         if (!weg(q, Z, K)) continue;

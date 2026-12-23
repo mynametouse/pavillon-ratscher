@@ -8,7 +8,7 @@ import lib
 port = sys.argv[1]
 toks = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 else []) if a]
 opts = dict(a.split('=', 1) for a in toks if '=' in a)
-WAS = [a for a in toks if '=' not in a] or ['bilder', 'kosten']
+WAS = [a for a in toks if '=' not in a] or ['bilder', 'phase', 'kosten']
 TIER = opts.get('tier', 'mittel')
 NUR = [s for s in opts.get('nur', '').split('+') if s]
 OUT = lib.out('natur_nah')
@@ -53,14 +53,20 @@ window.__N = (() => {
     try { GAME.shot(); } finally { R.renderBufferDirect = rbd; }
     return { rufe: I.M[0], dreiecke: I.M[1], programme: R.info.programs.length, texturen: R.info.memory.textures, geometrien: R.info.memory.geometries };
   };
-  return { ids, w, blick, netz, bau, kosten };
+  // how long one picture takes, the graphics finished (a pixel is read back): the shortest of n, the rest is the busy machine
+  const zeit = n => {
+    const gl = GAME.R.getContext(), b = new Uint8Array(4); let m = 1e9;
+    for (let i = 0; i < n; i++) { const a = performance.now(); GAME.shot(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); m = Math.min(m, performance.now() - a); }
+    return +m.toFixed(1);
+  };
+  return { ids, w, blick, netz, bau, kosten, zeit };
 })(); 0
 """
 with lib.browser() as b:
     errs = []
     pg = lib.page(b, 1280, 760, errs, tier=TIER)
     pg.add_init_script(GPU)
-    lib.boot(pg, port, '?gg&lage=echt&modus=garten&wetter=klar')
+    lib.boot(pg, port, '?gg&lage=echt&modus=garten&bauphase=0&wetter=klar')
     E = pg.evaluate
     J = lambda s: json.loads(E('JSON.stringify(' + s + ')') or 'null')
     def steps(n=4, dt=0.05):
@@ -88,6 +94,7 @@ with lib.browser() as b:
         steps(2); E('__N.blick(' + json.dumps(v) + '); 0')
         if E("!!(window.SCHATTEN && SCHATTEN.settle)"): E('SCHATTEN.settle(); 0')
         k = J('__N.kosten()')
+        if v.get('zeit'): k['ms'] = E('__N.zeit(5)')
         lib.shot(pg, OUT, v['n'] + suf, 0.92)
         return k
 
@@ -116,6 +123,13 @@ with lib.browser() as b:
             print('    ', v['n'], json.dumps(r), flush=True)
         ck('pictures taken', len(res['views']) >= len(VIEWS) - 3, f"{len(res['views'])} of {len(VIEWS)}")
     def vorher(): bilder(True)
+    def phase():
+        # today (?bauphase=0) the garage at the south end does not stand yet: nothing of the layer may hang where it will be one day
+        if not HAT: return
+        p = J("(() => { const B = BUILD.garage, q = B.rects[0]; return B.tf(q.c0[0], q.c0[1]); })()")
+        E(f"NAH.schalte(true); GGANSICHT.geh('fuss', {{ sofort: true, x: {p[0] + 2.6}, y: {p[1] + 2.6} }}); 0"); steps(4); E('NAH.fertig(); 0')
+        L = J("NAH.stand().quellen.filter(q => q.id === 'haus:garage').map(q => q.n)")
+        ck('phase 0: nothing on the garage of later phases', E('PHASE') == 0 and len(L) == 1 and L[0] <= 0, f"details {L}, phase {E('PHASE')}")
     def kosten():
         if HAT: print('NAH', json.dumps(J('NAH.stand()')), flush=True)
         ok, gl = lib.check_gl(pg)
