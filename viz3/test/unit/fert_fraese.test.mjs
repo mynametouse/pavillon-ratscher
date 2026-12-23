@@ -28,7 +28,7 @@ function kasten(L, fn = () => true) {
     }
   return [a, b];
 }
-const TEILE = ['fest', 'stopfen', 'portal', 'schlitten', 'pinole', 'spindel', 'absaug'],
+const TEILE = ['fest', 'portal', 'schlitten', 'pinole', 'spindel', 'absaug'],
   KOERPER = Object.fromEntries(TEILE.map(t => [t, netz(von(N, t))]));
 // the places it can be in: the corners of its travel, over every place of the magazine, at the length sensor, over the work
 const oben = n => n + ABS.hoch;
@@ -100,7 +100,7 @@ test('nothing runs into anything: at the ends of all ways, over every place of t
     for (let i = 0; i < TEILE.length; i++)
       for (let j = i + 1; j < TEILE.length; j++) {
         const [a, b] = [TEILE[i], TEILE[j]],
-          d = O[b].map((v, k) => v - O[a][k] + (a === 'fest' && b === 'stopfen' && k === 2 ? 0.0004 : 0)), // (a plug lies on the plate)
+          d = O[b].map((v, k) => v - O[a][k]),
           H = treffer(KOERPER[a], KOERPER[b], d, ERLAUBT[a + '×' + b], 0.0004, 3);
         assert.deepEqual(H, [], `${a} in ${b} at ${JSON.stringify(w)}`);
       }

@@ -24,12 +24,25 @@ export const FNETZ = (() => {
       z: a => [cos(a), -sin(a), 0, sin(a), cos(a), 0, 0, 0, 1, 0, 0, 0],
     },
     reihe = (...L) => L.reduce(F.mal, an(0, 0, 0));
+  // V27c: what is built inside fn becomes coarse: fewer sides, no broken edges, a screw is a dot – for the still picture one passes by; the same shapes stay fine
+  // for the machine one watches (fert/fert_typen.js, gg/gg_fertigung_fraese.js)
+  let GROB = false;
+  function grob(fn) {
+    const alt = GROB;
+    GROB = true;
+    try {
+      return fn();
+    } finally {
+      GROB = alt;
+    }
+  }
   function neu() {
-    const T = new Map();
+    const T = new Map(),
+      roh = GROB;
     let teil = 'fest',
       stoff = 'lack',
       M = null,
-      FEIN = 1; // V27c: how much rounder than usual (N.fein(1.6))
+      FEIN = roh ? 0.62 : 1; // V27c: how much rounder than usual (N.fein(1.6))
     const G = () => {
       const k = teil + ':' + stoff;
       let g = T.get(k);
@@ -88,7 +101,7 @@ export const FNETZ = (() => {
       const g = G(),
         col = farbe(c),
         f =
-          !o.k && min(x1 - x0, y1 - y0, z1 - z0) < DUENN // (V27c, o.k: seen from near – its edges are broken all the same)
+          (roh && min(x1 - x0, y1 - y0, z1 - z0) < 0.09) || (!o.k && min(x1 - x0, y1 - y0, z1 - z0) < DUENN) // (V27c, o.k: seen from near – its edges are broken all the same)
             ? 0
             : min(o.f ?? 0.0025, (x1 - x0) * 0.45, (y1 - y0) * 0.45, (z1 - z0) * 0.45),
         dunkler = o.unten ? hell(col, o.unten) : col,
@@ -148,6 +161,11 @@ export const FNETZ = (() => {
     }
     // … a round one, h over the point c of the axis: from its rim f into the middle m; s: which way it looks
     function scheibe(ax, c, r, h, f, m, s = 1) {
+      if (roh && r < 0.012) {
+        const [u, v, w] = ax === 'z' ? c : ax === 'x' ? [c[1], c[2], c[0]] : [c[0], c[2], c[1]],
+          q = r * 0.85;
+        return blatt(ax, u - q, u + q, v - q, v + q, w + h + s * 0.0002, m || f, s);
+      }
       const g = G(),
         n = Math.ceil(seiten(r) * FEIN),
         W = (u, v, w) => (ax === 'z' ? [u, v, w] : ax === 'x' ? [w, u, v] : [u, w, v]),
@@ -263,6 +281,7 @@ export const FNETZ = (() => {
     };
     // a hose, a cable: along points; r: number or r(t)
     function rohr(P, r, col, o = {}) {
+      if (roh && P.length > 6 && typeof r === 'number') P = P.filter((q, i) => !(i % 2) || i === P.length - 1);
       const g = G(),
         n = P.length,
         seg = min(o.seg || 8, Math.ceil(seiten(typeof r === 'function' ? r(0.5, n >> 1) : r) * FEIN));
@@ -332,6 +351,7 @@ export const FNETZ = (() => {
     }
     // V27c: a plate with broken edges (f metres), for what one sees from near
     function tafel(ax, U, h0, h1, col, f = 0.001) {
+      if (roh) return platte(ax, U, h0, h1, col);
       const g = G(),
         c = farbe(col),
         W = ax === 'z' ? (u, v, h) => [u, v, h] : ax === 'x' ? (u, v, h) => [h, u, v] : (u, v, h) => [u, h, v],
@@ -381,6 +401,7 @@ export const FNETZ = (() => {
     // V27c: a plate with one hole: A its outline, B the hole's, as many points each, in the same order seen from the hole's middle; o.oben: only its upper
     // face, o.nur: without the outer rim, o.innen: the colour inside the hole
     function ring(ax, A, B, h0, h1, col, o = {}) {
+      if (roh && A.length > 30) [A, B] = [A, B].map(L => L.filter((q, i) => !(i % 2)));
       const g = G(),
         c = farbe(col),
         ci = o.innen ? farbe(o.innen) : c,
@@ -483,6 +504,7 @@ export const FNETZ = (() => {
     }
     // a hexagon socket screw seen on a face: its head stands h over it, s: which way it looks
     function schraube(ax, x, y, z, r = 0.005, h = 0.004, s = 1, c = '#3b3f43') {
+      if (roh) return scheibe(ax, [x, y, z], r, 0, c, null, s);
       const st = stoff;
       stoff = 'metall';
       // (v26-fluss: its side, and a top that runs dark into the socket – bevel and depth are tenths of a millimetre)
@@ -507,7 +529,8 @@ export const FNETZ = (() => {
     const A = {
       teil: t => ((teil = t), A),
       stoff: s => ((stoff = s), A),
-      fein: v => ((FEIN = v), A),
+      fein: v => ((FEIN = roh ? FEIN : v), A),
+      grob: roh,
       // everything built inside fn stands turned and shifted by m
       mit(m, fn) {
         const alt = M;
@@ -668,5 +691,5 @@ export const FNETZ = (() => {
       }
     return P;
   }
-  return { neu, inK, schneide, dreiecke, rund, linie, ohren, an, um, reihe, lin, hell, mf, zufall };
+  return { neu, grob, inK, schneide, dreiecke, rund, linie, ohren, an, um, reihe, lin, hell, mf, zufall };
 })();

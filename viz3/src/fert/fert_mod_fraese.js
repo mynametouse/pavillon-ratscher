@@ -5,10 +5,10 @@
 // Metres in the machine's frame: +y the front, z up, +x the left of the one who stands before it (LI). Parts and their zeros:
 //   fest      the machine's zero            portal  y = axis − VOR (the middle of the beam)      schlitten  in the gantry, x = axis
 //   pinole    in the slide, z = the nose    spindel in the box, about its own axis               absaug     in the slide, z = the tips of the bristles
-//   stopfen   as fest: flat plugs in the empty places of the magazine
 //   FFRAESE.bau()   { netze: { 'part:surface': net } }      FFRAESE.stelle(w)   [[part, [x, y, z]] …] for w = { x, y, n, b } (axis, nose, bristles)
 import { FNETZ } from './fert_netz.js';
 import { FMASS } from './fert_mass.js';
+import { FKLEIN } from './fert_kleinteile.js';
 import { FTEILE } from './fert_mod_fraese_teile.js';
 export const FFRAESE = (() => {
   const { PI, sin, cos, min, max, sign, abs, atan2, hypot } = Math;
@@ -19,7 +19,7 @@ export const FFRAESE = (() => {
     graphit: '#3a3f43',
     dunkel: '#25292c',
     schwarz: '#17191a',
-    petrol: '#2f5f63',
+    petrol: '#234a4e',
     alu: '#c5c9cb',
     alu2: '#b0b5b8',
     stahl: '#8f9599',
@@ -79,6 +79,15 @@ export const FFRAESE = (() => {
         ? [x + q[0] + ((p[0] - q[0]) * r) / d, y + q[1] + ((p[1] - q[1]) * r) / d]
         : [x + p[0], y + p[1]];
     });
+  // a socket cap screw on a face that looks along ±ax (near ones; the others: N.schraube)
+  const kopf = (N, ax, x, y, z, s, r = 0.004, h = 0.0034, c = '#6e7579') =>
+    N.mit(
+      FNETZ.reihe(
+        FNETZ.an(x, y, z),
+        ax === 'x' ? FNETZ.um.y((s * PI) / 2) : ax === 'y' ? FNETZ.um.x((-s * PI) / 2) : FNETZ.an(0, 0, 0)
+      ),
+      () => FKLEIN.kopf(N, 0, 0, 0, r, h, c)
+    );
   // ---------------------------------------------------------------- frame, table, magazine ----------------------------------------------------------------
   function rahmen(N) {
     const { quader, tafel, scheibe, zyl, dreh, rohr, schraube, blatt } = N;
@@ -187,7 +196,7 @@ export const FFRAESE = (() => {
       );
     }
     // ---- the table: coated boards, an aluminium slot between them ----
-    const nuten = [MAG.platte[1], ...TAFEL.nuten],
+    const nuten = TAFEL.nuten,
       hb = 0.008; // half a slot's bar
     for (let k = 0; k < nuten.length; k++) {
       const y0 = nuten[k] + hb,
@@ -235,10 +244,9 @@ export const FFRAESE = (() => {
       if (da) {
         const e = [rand[i] - x, rand[i + 1] - x, y0 - my, y1 - my],
           R = richtung(n, ...e);
-        ring('z', rechteck(R, ...e, 0, x, my), kreis(R, 0.0165, x, my), z0, z1, C.alu, { nur: true });
+        ring('z', rechteck(R, ...e, 0, x, my), kreis(R, 0.0165, x, my), z0, z1, C.alu, { nur: true, oben: true });
       } else {
         blatt('z', rand[i], rand[i + 1], y0, y1, z1, C.alu);
-        blatt('z', rand[i], rand[i + 1], y0, y1, z0, C.alu, -1);
       }
     });
     blatt('y', -XI, XI, z0, z1, y1, C.alu2);
@@ -250,15 +258,17 @@ export const FFRAESE = (() => {
       N.stoff('metall');
       const e = [-0.021, 0.021, -0.021, 0.021],
         R = richtung(n, ...e);
-      ring('z', rechteck(R, ...e, 0.004, x, my), kreis(R, loch, x, my), z1, MAG.z - 0.0008, C.alu2);
-      ring('z', kreis(R, 0.0195, x, my), kreis(R, loch + 0.0002, x, my), MAG.z - 0.0008, MAG.z, C.hell);
+      ring('z', rechteck(R, ...e, 0.004, x, my), kreis(R, loch, x, my), z1, MAG.z - 0.0008, C.alu2, {
+        oben: true,
+      });
+      ring('z', kreis(R, 0.0195, x, my), kreis(R, loch + 0.0002, x, my), MAG.z - 0.0008, MAG.z, C.hell, { oben: true });
       for (const e of [-1, 1]) schraube('z', x + e * 0.0168, my + 0.0168, MAG.z - 0.0008, 0.0024, 0.0004, 1, '#6e7579');
     }
     // the places' numbers, in strokes
     N.stoff('matt');
     MAG.x.forEach((x, i) => ziffern(N, String(i + 1), x, y1 - 0.0105, z1 + 0.0002, 0.0075, '#2a2e31'));
     // flat black plugs in the empty places
-    N.teil('stopfen').stoff('matt');
+    N.stoff('matt');
     MAG.x.forEach((x, i) => {
       if (PLATZ.includes(i)) return;
       dreh(
@@ -278,7 +288,7 @@ export const FFRAESE = (() => {
     });
     // the length sensor: foot, body, the button it is touched on; its cable goes over the edge into the box behind
     const [sx, sy, sz] = MAG.sensor;
-    N.teil('fest').stoff('metall');
+    N.stoff('metall');
     quader(sx - 0.0185, sx + 0.0185, sy - 0.0185, sy + 0.0185, z1, z1 + 0.009, C.alu2, { k: 1, f: 0.0012 });
     for (const e of [-1, 1]) schraube('z', sx + e * 0.0135, sy - e * 0.0135, z1 + 0.009, 0.0024, 0.0014, 1, '#6e7579');
     N.stoff('lack');
@@ -381,6 +391,7 @@ export const FFRAESE = (() => {
       }
     });
   }
+  const DOSE = [LI * 0.155, HINTEN + 0.002, HB + 0.0375]; // where the sleeve goes into the electronics: from behind, the tall box comes over it from above
   // ---- the box with the electronics, low at the back between the two motors ----
   function kasten(N) {
     const { quader, blatt, scheibe, dreh, zyl, schraube } = N,
@@ -413,8 +424,8 @@ export const FFRAESE = (() => {
         'y',
         [LI * 0.105, h, (z0 + z1) / 2 - 0.004],
         [
-          [r, -0.0006],
           [r - 0.0032, -0.0006],
+          [r, -0.0006],
         ],
         '#191b1c',
         { seg: 20 }
@@ -429,8 +440,20 @@ export const FFRAESE = (() => {
       [b - 0.012, z0 + 0.008],
     ])
       schraube('y', x, h, z, 0.0024, 0.0013, -1, '#9aa0a4');
-    // sockets: power, network, emergency stop
+    // sockets: power, network, emergency stop; the gland the sleeve goes in at
     N.stoff('matt');
+    dreh(
+      'y',
+      [DOSE[0], h, DOSE[2]],
+      [
+        [0.0085, -0.004],
+        [0.0125, -0.004],
+        [0.0145, -0.0015],
+        [0.0145, 0],
+      ],
+      C.schwarz,
+      { seg: 16 }
+    );
     quader(RE * 0.2 - 0.011, RE * 0.2 + 0.011, HINTEN, h, z0 + 0.012, z0 + 0.03, C.schwarz);
     quader(RE * 0.14 - 0.008, RE * 0.14 + 0.008, HINTEN + 0.001, h, z0 + 0.014, z0 + 0.028, '#8d9498');
     zyl('y', [LI * 0.2, 0, z0 + 0.021], 0.0085, HINTEN + 0.001, h, C.schwarz, { f: 0 });
@@ -484,12 +507,18 @@ export const FFRAESE = (() => {
       for (let i = 0; i < 13; i++)
         scheibe('y', [-0.3 + i * 0.05, BT + 0.0075, z], 0.0024, 0.0002, '#7b8185', '#17191a');
     }
-    dreh(
-      'x',
-      [0, SP, ZM],
-      Array.from({ length: 67 }, (_, i) => [i % 2 ? 0.0052 : 0.006, -0.31 + i * (0.62 / 66)]),
-      Array.from({ length: 66 }, (_, i) => (i % 2 ? '#a9afb3' : '#d5d9db')),
-      { seg: 8 }
+    N.zyl('x', [0, SP, ZM], 0.0055, -0.312, 0.312, C.hell, { f: 0 });
+    FKLEIN.wendel(
+      N,
+      [
+        [-0.312, SP, ZM],
+        [0.312, SP, ZM],
+      ],
+      0.0062,
+      0.0125,
+      '#8d9397',
+      0.0058,
+      10
     );
     for (const s of [-1, 1])
       quader(s * 0.322 - 0.012, s * 0.322 + 0.012, BT, SP + 0.013, ZM - 0.015, ZM + 0.015, '#84898d', {
@@ -514,7 +543,7 @@ export const FFRAESE = (() => {
     // the band of light under the beam
     N.stoff('metall');
     quader(-0.31, 0.31, -0.012, 0.014, BU + 0.0016, B0, C.hell);
-    N.stoff('licht');
+    N.stoff(N.grob ? 'lack' : 'licht'); // (in the still picture the machine rests: its lamp is off)
     quader(-0.305, 0.305, -0.009, 0.011, BU, BU + 0.0016, '#ffffff', { f: 0 });
     // the x motor outside the left cheek
     motor(N, 'x', LI * (WX + 0.01), LI, SP, ZM);
@@ -529,8 +558,8 @@ export const FFRAESE = (() => {
       quader(x - 0.016, x + 0.016, -0.018, 0.018, B1, B1 + 0.008, C.dunkel, { k: 1, f: 0.0012 });
       N.stoff('matt');
       const P = [];
-      for (let i = 0; i <= 30; i++) {
-        const t = i / 30,
+      for (let i = 0; i <= 20; i++) {
+        const t = i / 20,
           t2 = t * t * (3 - 2 * t);
         P.push([
           x,
@@ -538,7 +567,7 @@ export const FFRAESE = (() => {
           B1 + 0.008 + (e[1] - B1 - 0.008) * t,
         ]);
       }
-      rohr(P, (t, i) => (i % 2 ? 0.0052 : 0.0066), C.dunkel, { seg: 8 });
+      rohr(P, (t, i) => (i % 2 ? 0.0052 : 0.0066), C.dunkel, { seg: 7 });
       // the clip round the hose
       rohr(
         Array.from({ length: 17 }, (_, i) => {
@@ -559,7 +588,9 @@ export const FFRAESE = (() => {
           [LI * 0.372, 0, ZM + 0.05],
           [LI * 0.36, -0.01, B1 + 0.0125],
           [LI * 0.342, -0.013, B1 + 0.0125],
-          [KABEL.p[0] + LI * 0.013, -0.014, B1 + 0.005],
+          [LI * 0.32, -0.0145, B1 + 0.0045],
+          [LI * 0.12, -0.0145, B1 + 0.004],
+          [KABEL.p[0] + LI * 0.014, -0.0145, B1 + 0.005],
         ],
         4
       ),
@@ -672,33 +703,42 @@ export const FFRAESE = (() => {
         [LI * 0.046, VOR - 0.02],
         [LI * 0.036, VOR - 0.004],
       ],
-      n = 12;
-    for (let i = 0; i <= n; i++) {
-      const a = (i / n) * PI;
-      K.push([LI * 0.0315 * cos(a), VOR + 0.0315 * sin(a)]);
-    }
-    K.push([RE * 0.0315, VOR - 0.02], [RE * 0.036, VOR - 0.029], [RE * 0.036, KV + 0.0075]);
-    tafel('z', K, KL, KL + KD, C.alu, 0.0014);
-    N.stoff('matt');
-    // the slit, its screw and the lever
-    blatt('y', LI * 0.0025 - 0.0011, LI * 0.0025 + 0.0011, KL + 0.0004, KL + KD - 0.0004, VOR + 0.0316, '#101213');
-    N.stoff('metall');
-    zyl('x', [0, VOR + 0.0335, KL + 0.011], 0.0042, min(LI * 0.008, LI * 0.02), max(LI * 0.008, LI * 0.02), C.stahl, {
-      f: 0,
-    });
-    N.stoff('lack');
-    rohr(
-      [
-        [LI * 0.0165, VOR + 0.0345, KL + 0.011],
-        [LI * 0.02, VOR + 0.0375, KL + 0.0125],
-        [LI * 0.034, VOR + 0.0345, KL + 0.0135],
-        [LI * 0.05, VOR + 0.024, KL + 0.014],
-        [LI * 0.054, VOR + 0.02, KL + 0.014],
-      ],
-      t => 0.0032 + 0.0016 * t,
-      C.schwarz,
-      { seg: 8 }
+      LA = 0.0115, // its two lugs in front, a slit between them
+      LV = VOR + 0.043,
+      n = 7,
+      w0 = Math.acos(LA / 0.0315);
+    for (let i = 0; i <= n; i++) K.push([LI * 0.0315 * cos((i / n) * w0), VOR + 0.0315 * sin((i / n) * w0)]);
+    K.push(
+      [LI * LA, LV],
+      [LI * 0.0012, LV],
+      [LI * 0.0012, VOR + 0.0216],
+      [RE * 0.0012, VOR + 0.0216],
+      [RE * 0.0012, LV],
+      [RE * LA, LV]
     );
+    for (let i = n; i >= 0; i--) K.push([RE * 0.0315 * cos((i / n) * w0), VOR + 0.0315 * sin((i / n) * w0)]);
+    K.push([RE * 0.0315, VOR - 0.02], [RE * 0.036, VOR - 0.029], [RE * 0.036, KV + 0.0075]);
+    tafel('z', K, KL, KL + KD, C.alu, 0.0009);
+    for (const [x, z] of [
+      [-0.03, KL + 0.034],
+      [0.038, KL + 0.034],
+      [-0.03, KL + 0.055],
+      [0.038, KL + 0.055],
+    ])
+      kopf(N, 'y', LI * x, KV + 0.0075, z, 1, 0.0036, 0.003);
+    // a screw through both lugs, its head on one side, on the other the lever that closes it
+    const ys = VOR + 0.0365,
+      zs = KL + 0.011;
+    kopf(N, 'x', RE * LA, ys, zs, RE, 0.0048, 0.0045);
+    zyl('x', [0, ys, zs], 0.0032, min(LI * LA, LI * 0.0235), max(LI * LA, LI * 0.0235), C.stahl, { f: 0 });
+    N.stoff('lack');
+    const H = [];
+    for (let i = 0; i <= 8; i++) H.push([ys + 0.0082 * cos(PI + (i / 8) * PI), zs + 0.0082 * sin(PI + (i / 8) * PI)]);
+    H.push([ys + 0.0098, zs + 0.017], [ys + 0.0135, zs + 0.036]);
+    for (let i = 0; i <= 5; i++)
+      H.push([ys + 0.0093 + 0.0043 * cos((i / 5) * PI), zs + 0.045 + 0.0043 * sin((i / 5) * PI)]);
+    H.push([ys + 0.002, zs + 0.03], [ys - 0.0062, zs + 0.01]);
+    tafel('x', H, min(LI * 0.0125, LI * 0.0205), max(LI * 0.0125, LI * 0.0205), C.schwarz, 0.0012);
     // the changer: an aluminium cylinder in two stages, a black ring on top, two air fittings
     N.stoff('metall');
     dreh(
@@ -751,17 +791,23 @@ export const FFRAESE = (() => {
       zyl('x', [0, y, z], 0.0036, min(LI * 0.029, LI * 0.037), max(LI * 0.029, LI * 0.037), C.messing, { f: 0 });
       N.stoff('matt');
       zyl('x', [0, y, z], 0.0048, min(LI * 0.037, LI * 0.044), max(LI * 0.037, LI * 0.044), C.dunkel, { f: 0 });
-      // thin hoses up between motor and box to the bracket on top
+      // thin hoses up in the gap between motor and box, over its edge into the sleeve
+      const yt = VOR + (e < 0 ? -0.032 : -0.0255),
+        xo = LI * (e < 0 ? 0.0375 : 0.0442);
       rohr(
         FNETZ.linie(
           [
-            [LI * 0.044, y, z],
-            [LI * 0.05, y - 0.001, z + 0.002],
-            [LI * 0.0545, y - 0.007, z + 0.011],
-            [LI * 0.055, VOR - 0.03 + e * 0.004, z + 0.04],
-            [LI * 0.0515, KV - 0.012 + e * 0.0036, z + 0.085],
-            [LI * 0.0505, KV - 0.02 + e * 0.0036, KO - 0.05],
-            [LI * 0.0505, KV - 0.022 + e * 0.0036, KO + 0.004],
+            [LI * 0.043, y, z],
+            [LI * 0.0485, y - 0.002, z + 0.002],
+            [LI * 0.0492, (y + yt) / 2 + 0.003, z + 0.013],
+            [LI * 0.0455, yt + 0.004, z + 0.035],
+            [LI * 0.0435, yt, z + 0.06],
+            [LI * 0.0435, yt, KU + 0.262],
+            [xo, KV + 0.0034, KU + 0.3],
+            [xo, KV + 0.0034, KO - 0.008],
+            [xo, KV - 0.006, KO + 0.009],
+            [LI * 0.0445, KV - 0.026, KO + 0.018],
+            [LI * 0.0452, KV - 0.0335, KO + 0.032],
           ],
           3
         ),
@@ -771,9 +817,16 @@ export const FFRAESE = (() => {
       );
     }
     N.stoff('metall');
-    // (two clips hold them at the box)
-    for (const z of [KU + 0.235, KO - 0.03])
-      quader(min(LI * KB, LI * 0.0555), max(LI * KB, LI * 0.0555), KV - 0.031, KV - 0.012, z, z + 0.006, C.dunkel);
+    // (a clip holds them at the box)
+    quader(
+      min(LI * 0.033, LI * 0.0485),
+      max(LI * 0.033, LI * 0.0485),
+      KV,
+      KV + 0.0072,
+      KO - 0.03,
+      KO - 0.024,
+      C.dunkel
+    );
     fraesmotor(N);
     heber(N);
   }
@@ -925,7 +978,7 @@ export const FFRAESE = (() => {
   }
   // ---------------------------------------------------------------- the shoe of the extraction ----------------------------------------------------------------
   // its frame: z = 0 the tips of the bristles, the spindle's axis at y = VOR
-  const STUTZEN = { p: [DUESE[0] + RE * 0.014, 0, ABS.borsten + 0.066], d: [RE * 0.2, 0, 0.98], r: 0.0225 };
+  const STUTZEN = { p: [DUESE[0] + RE * 0.014, 0, ABS.borsten + 0.066], d: [RE * 0.2, 0, 0.98], r: 0.0215 };
   function absaug(N) {
     const { ring, dreh, rohr, quader, zyl, scheibe } = N,
       n = 48,
@@ -963,31 +1016,31 @@ export const FFRAESE = (() => {
     );
     // the bristles: strands of unequal length in a black strip, a little spread below
     N.stoff('matt');
-    const m = 88,
-      zf = FNETZ.zufall(5),
-      A = um(0.0015, m),
-      I = um(0.0062, m);
+    const zf = FNETZ.zufall(5);
     ring('z', um(0.001, n), um(0.0068, n), z0 - 0.007, z0, C.schwarz);
-    const wand = (P, s) => {
+    const wand = (e, m, s) => {
+      const P = um(e, m),
+        // every corner a little further out at its lower end
+        U = P.map((q, i) => {
+          const a = P[(i + m - 1) % m],
+            b = P[(i + 1) % m],
+            l = hypot(b[0] - a[0], b[1] - a[1]) || 1;
+          return [q[0] + ((s * (b[1] - a[1])) / l) * 0.0018, q[1] - ((s * (b[0] - a[0])) / l) * 0.0018];
+        });
       for (let i = 0; i < m; i++) {
-        const a = P[i],
-          b = P[(i + 1) % m],
-          l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
-          u = (s * (b[1] - a[1])) / l,
-          v = (-s * (b[0] - a[0])) / l,
-          t = zf() * 0.0016,
-          w = 0.0016;
-        const Q = [
-          [a[0] + u * w, a[1] + v * w, t],
-          [b[0] + u * w, b[1] + v * w, t],
-          [b[0], b[1], z0 - 0.006],
-          [a[0], a[1], z0 - 0.006],
-        ];
-        N.vier(...(s > 0 ? Q : Q.reverse()), i % 2 ? '#1b1d1f' : '#34383b');
+        const j = (i + 1) % m,
+          t = zf() * 0.0014,
+          Q = [
+            [...U[i], t],
+            [...U[j], t],
+            [...P[j], z0 - 0.0065],
+            [...P[i], z0 - 0.0065],
+          ];
+        N.vier(...(s > 0 ? Q : Q.reverse()), ['#141617', '#1e2123', '#2a2d30', '#1a1c1e'][(zf() * 4) | 0]);
       }
     };
-    wand(A, 1);
-    wand(I, -1);
+    wand(0.0015, 150, 1);
+    wand(0.0062, 76, -1);
     // the stub beside the tool, leaning away from the motor
     N.stoff('lack');
     const [dx, dy] = DUESE,
@@ -1004,6 +1057,11 @@ export const FFRAESE = (() => {
       C.graphit,
       { seg: 24 }
     );
+    const band = k => [px - STUTZEN.d[0] * k, VOR + py, pz - STUTZEN.d[2] * k];
+    N.stoff('metall');
+    rohr([band(0.016), band(0.008)], 0.0246, C.hell, { seg: 18 });
+    kopf(N, 'y', ...band(0.012).map((v, i) => (i === 1 ? v + 0.0242 : v)), 1, 0.0034, 0.004);
+    N.stoff('lack');
     rohr(
       [
         [dx, VOR + dy, z1],
@@ -1036,8 +1094,8 @@ export const FFRAESE = (() => {
   const STAB = [LI * 0.034, RE * 0.031];
   // ---- where hose and cables leave the gantry: rings on the bendy holders (in the gantry's frame), and how they run there ----
   const BOGEN = { p: [RE * 0.25, -0.09, B1 + 0.34], d: [0, -0.7071, -0.7071], r: 0.0245 },
-    KABEL = { p: [LI * 0.312, -0.05, B1 + 0.14], d: [0, -1, 0], r: 0.0105 },
-    AB = { p: [LI * 0.045, KV - 0.034, KO + 0.03], d: [LI * 0.3, -0.15, 0.94] }; // the sleeve at the box's top (in the box's frame)
+    KABEL = { p: [0, -0.1, B1 + 0.42], d: [0, -0.6428, -0.766], r: 0.0105 },
+    AB = { p: [LI * 0.045, KV - 0.034, KO + 0.03], d: [LI * 0.1, -0.1, 0.99] }; // the sleeve at the box's top (in the box's frame)
   function bau() {
     const N = FNETZ.neu().fein(1.6);
     rahmen(N);
@@ -1053,7 +1111,6 @@ export const FFRAESE = (() => {
     const y = w.y - VOR;
     return [
       ['fest', [0, 0, 0]],
-      ['stopfen', [0, 0, 0]],
       ['portal', [0, y, 0]],
       ['schlitten', [w.x, y, 0]],
       ['pinole', [w.x, y, w.n]],
@@ -1089,6 +1146,7 @@ export const FFRAESE = (() => {
     HUB: FMASS.HUB,
     LEUCHTE: BU,
     STUTZEN,
+    DOSE,
     BOGEN,
     KABEL,
     AB,
