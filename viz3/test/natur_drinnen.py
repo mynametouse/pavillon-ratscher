@@ -26,8 +26,8 @@ HELP = r"""window.ND = (() => {
     // the light on a small white face at p that looks along n, in the room's own frame, as the materials read it
     lies: (p, n) => RAUMLICHT.lies(p, n),
     // how many of the lawn's small things (render/nah.js: leaves, pebbles, raindrops, a snail's trail) lie on the floor of the bungalow
-    boden() { if (!window.NAH || !NAH.fertig().bereit) return null; const g = NAH.mesh.geometry, b = Object.values(g.attributes).find(a => a.data).data, F = RAUMLICHT.ALL.get('bungalow').rahmen(), drin = RAUMLICHT.boden(F.cx, F.cy, 1); A = b.array, liegt = k => Math.abs(A[k + 1]) < 0.35 * Math.hypot(A[k], A[k + 1], A[k + 2]); let n = 0;
-      // (lying flat: both edges of the card are level)
+    boden() { if (!window.NAH || !NAH.fertig().bereit) return null; const g = NAH.mesh.geometry, b = Object.values(g.attributes).find(a => a.data).data, F = RAUMLICHT.ALL.get('bungalow').rahmen(), drin = RAUMLICHT.boden(F.cx, F.cy, 1); A = b.array, liegt = k => { const l = Math.hypot(A[k], A[k + 1], A[k + 2]); return l > 0.012 && Math.abs(A[k + 1]) < 0.35 * l; }; let n = 0;
+      // (lying flat, both edges of the card level – and larger than the head of a screw: those belong into the boards)
       for (let i = 0; i < g.instanceCount; i++) { const k = i * b.stride; if (A[k + 1] > 0.13 && A[k + 1] < 0.17 && liegt(k + 4) && liegt(k + 8) && drin(A[k], -A[k + 2])) n++; } return { aufDemBoden: n, alle: g.instanceCount }; },
     // the walker himself into the room (else the weather takes him to stand in the rain, and it rains in the room)
     stelle(id, x, y) { const F = RAUMLICHT.ALL.get(id).rahmen(), z = RAUMLICHT.ALL.get(id).raum().teile[0].box[4]; Object.assign(GAME.P, { x: F.cx + x * F.c - y * F.s, y: F.cy + x * F.s + y * F.c, feet: z }); return KERN.inside(GAME.P.x, GAME.P.y, GAME.P.feet); },
