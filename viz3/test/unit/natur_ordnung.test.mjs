@@ -1,0 +1,242 @@
+// natur-ordnung: seven shelves, every card of the catalogue has its place on one of them, nothing twice; the search understands everyday words, plurals and a
+// slip of the finger; every tool has a sign and a sentence (gg/gg_ordnung.js – pure).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { GGORD } from '../../src/gg/gg_ordnung.js';
+import { GBKAT } from '../../src/gbau/gb_katalog.js';
+import { GGDATEN } from '../../src/gg/gg_dinge_daten.js';
+import '../../src/gg/gg_szenen_dinge.js';
+
+// the cards as the shelves hand them in (gg/gg_bibliothek.js, gg_zeichnen.js, gg_einrichten.js)
+const VON = {
+  bauten: ['Häuser', 'Anbauten', 'Sauna', 'Glashäuser', 'Offene Bauten'],
+  ausstattung: ['Garten und Ausstattung'],
+  gelaende: ['Gelände'],
+  flaechen: ['Flächen und Beete'],
+  hecken: ['Hecken und Zäune'],
+  bach: ['Am Bach'],
+  spass: ['Verrücktes'],
+  stamm: ['Aus dem eigenen Stamm'],
+  versorgung: ['Strom', 'Wasser', 'Wärme', 'Leitungen'],
+};
+const REGAL_VON = new Map(Object.entries(VON).flatMap(([r, G]) => G.map(g => [g, r])));
+function karten() {
+  const L = [];
+  for (const T of GBKAT.TYPEN) {
+    const regal = REGAL_VON.get(T.gruppe) || 'ausstattung',
+      K =
+        T.karten && T.karten.length ? T.karten.map(k => ({ id: T.id + ':' + k.id, name: k.name, text: k.text })) : [T];
+    for (const k of K) L.push({ regal, id: k.id, art: 'bau', name: k.name, text: k.text || '', gruppe: '', typ: T });
+  }
+  for (const V of GBKAT.VORLAGEN)
+    L.push({ regal: 'ecken', id: 'v:' + V.id, art: 'bau', name: V.name, text: V.text, gruppe: '' });
+  for (const d of GGDATEN.DINGE)
+    L.push({
+      regal: 'einrichtung',
+      id: d.id,
+      art: 'moebel',
+      name: d.name,
+      text: d.text,
+      such: d.such,
+      gruppe: '',
+      ding: d,
+    });
+  for (const e of L) e.platz = GGORD.platz(e);
+  return L;
+}
+const pflanzen = () => {
+  const f = new URL('../../dist/gartenplaner/pflanzen.json', import.meta.url);
+  return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')).arten : [];
+};
+
+test('seven shelves at most, each with a sign, one short word and a longer name', () => {
+  assert.ok(GGORD.FACH.length <= 7);
+  for (const f of GGORD.FACH) {
+    assert.ok(f.name.length <= 8 && !/[ &]/.test(f.name), f.name);
+    assert.ok(GGORD.ZEICHEN[f.id].includes('<'), f.id);
+    assert.equal(GGORD.fachVon(f.regal), f.id);
+  }
+});
+
+test('every card of the catalogue and every loose thing stands on a shelf in a named group', () => {
+  const L = karten(),
+    F = new Set(GGORD.FACH.map(f => f.id));
+  assert.ok(L.length > 250, String(L.length));
+  for (const e of L) {
+    assert.ok(F.has(e.platz.fach), e.id);
+    assert.ok(e.platz.gruppe, e.id);
+  }
+  // nothing falls into a group that only bears the catalogue's own words
+  const NAMEN = new Set(Object.values(GGORD.GRUPPE).flatMap(G => Object.values(G)));
+  const fremd = L.filter(e => e.regal !== 'ecken' && !NAMEN.has(e.platz.gruppe)).map(
+    e => e.id + ' → ' + e.platz.gruppe
+  );
+  assert.deepEqual(fremd, []);
+});
+
+test('where one looks for it: some things by name', () => {
+  const L = karten(),
+    wo = name => L.filter(e => e.name === name).map(e => e.platz.fach + '/' + e.platz.gruppe);
+  assert.deepEqual(wo('Badezuber'), ['bauten/Sauna und Baden']);
+  assert.deepEqual(wo('Hochbeet'), ['wege/Beete']);
+  assert.deepEqual(wo('Kiesweg'), ['wege/Wege']);
+  assert.deepEqual(wo('Sanfter Hügel').concat(wo('Rasenhügel')), ['wege/Mauern und Hügel']);
+  assert.deepEqual(wo('Gartentor'), ['wege/Zäune und Tore']);
+  assert.deepEqual(wo('Naturteich'), ['wege/Teich und Wasser']);
+  assert.deepEqual(wo('Lagerfeuer'), ['dinge/Feuer und Grill']);
+  assert.deepEqual(wo('Hängematte im Gestell'), ['dinge/Sitzen']);
+  assert.deepEqual(wo('Schaukel'), ['dinge/Spiel und Spaß']);
+  assert.deepEqual(wo('Tipi für Kinder'), ['dinge/Spiel und Spaß']);
+  assert.deepEqual(wo('Regentonne'), ['dinge/Wasser']);
+  assert.deepEqual(wo('Insektenhotel'), ['dinge/Für Tiere']);
+});
+
+test('new topics are taken up without a change here: brook, fun, the own trunk, supply – and what nobody knows under its own name', () => {
+  const p = e => GGORD.platz(e);
+  assert.equal(
+    p({ regal: 'bach', id: 'ufer-rad', art: 'bau', typ: { gruppe: 'Am Bach' }, gruppe: 'Einzelne Dinge' }).gruppe,
+    'Am Bach'
+  );
+  assert.deepEqual(p({ regal: 'bach', id: 'v:bachplatz', art: 'bau', gruppe: 'Fertige Ecken am Bach' }).fach, 'ecken');
+  assert.equal(
+    p({ regal: 'spass', id: 'seilbahn', art: 'bau', typ: { gruppe: 'Verrücktes' } }).gruppe,
+    'Spiel und Spaß'
+  );
+  assert.equal(
+    p({ regal: 'stamm', id: 'baumtisch', art: 'bau', typ: { gruppe: 'Aus dem eigenen Stamm' } }).gruppe,
+    'Aus dem eigenen Stamm'
+  );
+  assert.equal(p({ regal: 'versorgung', id: 'vs-modul', art: 'bau', typ: { gruppe: 'Strom' } }).gruppe, 'Strom');
+  // (strings of lights from point to point come with the furniture, as cards of a type of the catalogue: gg/gg_dinge_kette.js)
+  const kette = k => ({
+    regal: 'einrichtung',
+    id: 'lichterkette-frei:' + k,
+    art: 'bau',
+    typ: { gruppe: 'Garten und Ausstattung' },
+    gruppe: 'Licht',
+  });
+  assert.equal(p(kette('birnen')).gruppe, 'Licht');
+  assert.equal(p(kette('wimpel')).gruppe, 'Deko');
+  assert.equal(p({ regal: 'bauten', id: 'jurte', art: 'bau', typ: { gruppe: 'Häuser' } }).gruppe, 'Häuser');
+  assert.deepEqual(p({ regal: 'probe', regalName: 'Probe', id: 'x1' }), { fach: 'dinge', gruppe: 'Probe', rang: 80 });
+});
+
+test('the same thing once: a straight fence is a button on the card of the drawn one, nothing is lost', () => {
+  const L = karten().filter(e => e.platz.fach === 'wege'),
+    G = GGORD.ordne(L);
+  const alle = G.flatMap(g => g.karten),
+    auch = alle.filter(e => e.auch);
+  assert.equal(alle.length + auch.length, L.length);
+  assert.ok(auch.length >= 15, String(auch.length));
+  assert.ok(auch.every(e => e.auch.wort && e.auch.sagt && !alle.includes(e.auch.e)));
+  // in one group no name stands twice
+  for (const g of G) {
+    const N = g.karten.map(e => e.name);
+    assert.deepEqual(N, [...new Set(N)], g.name);
+  }
+  assert.deepEqual(
+    G.map(g => g.name).filter(n => n !== 'Am Bach'),
+    ['Wege', 'Beete', 'Rasen und Wiese', 'Plätze', 'Teich und Wasser', 'Hecken', 'Zäune und Tore', 'Mauern und Hügel']
+  );
+});
+
+test('outside a garden bench stands once, inside both kinds may come', () => {
+  const D = karten().filter(e => e.platz.fach === 'dinge' && (!e.ding || e.ding.passt.includes('draussen')));
+  const sitz = GGORD.ordne(D, 'draussen').find(g => g.name === 'Sitzen');
+  assert.equal(sitz.karten.filter(e => e.name === 'Gartenbank').length, 1);
+  assert.equal(sitz.karten.find(e => e.name === 'Gartenbank').art, 'bau');
+});
+
+test('the groups of a long shelf fit into its table of contents: at most fifteen', () => {
+  const L = karten();
+  for (const f of GGORD.FACH) {
+    const D = L.filter(e => e.platz.fach === f.id);
+    for (const ort of ['draussen', 'drinnen']) {
+      const G = GGORD.ordne(
+        D.filter(e => f.id !== 'dinge' || !e.ding || (ort === 'draussen') === e.ding.passt.includes('draussen')),
+        ort
+      );
+      assert.ok(G.length <= 15, f.id + ' ' + G.length);
+    }
+  }
+});
+
+test('plants by what they are for', t => {
+  const P = pflanzen();
+  if (!P.length) return t.skip('no data in this checkout');
+  const g = id => GGORD.pflanze(P.find(p => p.id === id));
+  assert.equal(g('apfel-topaz'), 'obst');
+  assert.equal(g('johannisbeere-rot'), 'beeren');
+  assert.equal(g('gartenerdbeere'), 'beeren');
+  assert.equal(g('tomate'), 'gemuese');
+  assert.equal(g('kartoffel'), 'gemuese');
+  assert.equal(g('thymian'), 'kraeuter');
+  assert.equal(g('akelei'), 'blumen');
+  assert.equal(g('winterlinde'), 'baeume');
+  assert.equal(g('schlehe'), 'straeucher');
+  assert.equal(g('wein-regent'), 'klettern');
+  const n = {};
+  for (const p of P) n[GGORD.pflanze(p)] = (n[GGORD.pflanze(p)] || 0) + 1;
+  assert.ok(
+    Object.values(n).every(v => v >= 3 && v <= 40),
+    JSON.stringify(n)
+  );
+});
+
+test('the search: everyday words, plurals, umlauts typed without, a slip of the finger', () => {
+  const L = karten(),
+    f = q => GGORD.finde(q, L).treffer.map(i => L[i].name);
+  assert.equal(f('laube')[0], 'Laube mit Veranda');
+  assert.ok(f('laube').includes('Gartenlaube'));
+  assert.ok(f('Hütte').includes('Gartenlaube') && f('huette').includes('Gartenlaube'));
+  assert.ok(f('Stühle').includes('Holzstuhl') && f('stuehle').includes('Holzstuhl'));
+  assert.ok(f('Zäune').includes('Lattenzaun'));
+  assert.ok(f('weg').includes('Kiesweg') && f('Wege').includes('Kiesweg'));
+  assert.ok(f('pool').includes('Badezuber'));
+  assert.ok(f('Sofa').includes('Sofa aus Strohballen'));
+  assert.ok(f('grillen').includes('Grillplatz'));
+  assert.ok(f('mauer').includes('Trockenmauer') && f('Mauern').includes('Trockenmauer'));
+  assert.ok(f('rosen').includes('Rosenbogen'));
+  assert.ok(f('gemütlich abend').includes('Laterne am Schäferhaken'));
+  assert.ok(f('Sitzgelegenheit').includes('Gartenbank') && f('Swimmingpool').includes('Badezuber'));
+  assert.ok(f('Pflastersteine').includes('Natursteinweg') && f('Blumenbeet').includes('Staudenbeet'));
+  // a short everyday word is not met inside another one („Klo“ in „Klotz“)
+  assert.ok(!f('Klo').some(n => /klotz|klötz/i.test(n)), f('Klo').join());
+  const t = GGORD.finde('Gewachshuas', L);
+  assert.ok(t.treffer.map(i => L[i].name).includes('Gewächshaus') && t.statt === 'Gewächshaus', t.statt);
+  assert.deepEqual(GGORD.finde('xqzzw', L), { treffer: [], statt: '' });
+  assert.deepEqual(GGORD.finde('  ', L), { treffer: [], statt: '' });
+});
+
+test('the search is not a flood: one word brings the things that are meant first and few others', () => {
+  const L = karten(),
+    f = q => GGORD.finde(q, L).treffer.map(i => L[i].name);
+  const S = f('sauna');
+  assert.ok(
+    ['Saunahaus', 'Sauna mit Ruheveranda', 'Saunaplatz'].every(n => S.slice(0, 8).includes(n)),
+    S.join()
+  );
+  assert.ok(S.length <= 16, String(S.length));
+  for (const q of ['kies', 'bank', 'licht', 'teich', 'zaun', 'feuer'])
+    assert.ok(f(q).length >= 3 && f(q).length <= 70, q + ' ' + f(q).length);
+});
+
+test('asked for by an old name a shelf opens at the right place', () => {
+  for (const [id, z] of Object.entries(GGORD.ZIEL)) {
+    assert.ok(GGORD.REGAL[id], id);
+    const G = Object.values(GGORD.GRUPPE[GGORD.fachVon(id)] || {});
+    if (z.gruppe) assert.ok(G.includes(z.gruppe), id + ' ' + z.gruppe);
+  }
+  for (const id of Object.keys(GGORD.REGAL)) assert.ok((GGORD.SPEIST[id] || ['dinge']).includes(GGORD.fachVon(id)), id);
+});
+
+test('every tool has a column, a sign, a name and one short sentence; an unknown one stands under its own name', () => {
+  const S = new Set(GGORD.SPALTEN.map(s => s[0]));
+  assert.equal(S.size, 3);
+  for (const [id, w] of Object.entries(GGORD.WERKZEUG)) {
+    assert.ok(S.has(w.s) && w.bild.includes('<') && w.name && w.satz.length > 8 && w.satz.length <= 38, id);
+  }
+  assert.equal(GGORD.werkzeug('probe', 'Probe').name, 'Probe');
+  assert.equal(GGORD.werkzeug('messen').name, 'Messen');
+});
