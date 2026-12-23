@@ -1,4 +1,4 @@
-# V25 maschinen: the machines of the workshop as they stand in the garden, near and far; a whole workshop; their cards
-v25_maschinen
+# V25 maschinen: the machines under a roof; the shelf, a window, the watching; a whole workshop (each machine by itself: v25_maschinen, new cards: v25_maschinen_bilder)
+v25_maschinen:halle
+v25_maschinen:fenster
 v25_maschinen:werkstatt
-v25_maschinen_bilder

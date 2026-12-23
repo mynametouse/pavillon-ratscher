@@ -3,6 +3,7 @@
 #   stehen     (default) every machine alone on the lawn: on the shelf, inside its box, few triangles, few meshes, a picture from near (t_…) and one from very near (n_…)
 #   werkstatt  a whole workshop side by side: draw calls and triangles with it and without it, pictures from far, at eye level, in the evening (w_…)
 #   halle      a workshop under its own roof: chips lie on the floor there, every machine stands on the floor; pictures into it and in it (h_…)
+#   fenster    the shelf, the properties of a machine (its data, its lacquer), the duct on the hand, watching it being set up (u_…)
 #   nur=a+b    only these machines;   saege   the band sawmill in its lengths and stands (s_…)
 # Pictures in out/v25_maschinen/.
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9212 --serve v25_maschinen[:werkstatt]
@@ -75,6 +76,95 @@ HAUS = [
     ('ws-tischkreissaege', -1.1, 0.6, 0, {'breit': 0}),
     ('ws-hobelbank', 1.7, 0.7, 90, {'l': 1.5}),
 ]
+
+
+def fenster():
+    with lib.browser() as b:
+        errs = []
+        pg = lib.page(b, 1280, 631, errs, tier=os.environ.get('TIER', 'mittel'))
+        pg.set_default_timeout(120000)
+        lib.boot(pg, port, '?gg&lage=echt&modus=garten&bauphase=0')
+        E = pg.evaluate
+        J = lambda js: json.loads(pg.evaluate('JSON.stringify(' + js + ')'))
+
+        def settle(n=4, dt=0.05):
+            for _ in range(n):
+                E(f"GAME.step({dt})")
+            for _ in range(2):
+                E("new Promise(r => requestAnimationFrame(() => r()))")
+
+        def bild(name):
+            settle(3)
+            time.sleep(0.4)
+            settle(1)
+            lib.page_shot(pg, OUT, name)
+
+        try:
+            E("localStorage.removeItem('pav-gbau-v1')")
+            E("KERN.scenario('gartenbau').run()")
+            settle(10)
+            E(HELF)
+            E("MA.zeit(14.6); CLOCK.setRate && CLOCK.setRate('stop')")
+            lib.settle_light(pg)
+            settle(4)
+            # ---- the shelf: search in everyday words, all of the workshop side by side
+            E("GG.bibliothek.zeige('technik')")
+            settle(4)
+            bild('u_regal')
+            E("GG.bibliothek.suche('absauganlage')")
+            settle(3)
+            q = J("[...document.querySelectorAll('#ggbib .gg-card')].slice(0, 6).map(e => e.textContent)")
+            ck('the search knows „Absauganlage“', any('Absaugung' in t for t in q), json.dumps(q, ensure_ascii=False))
+            E("GG.bibliothek.suche('')")
+            # ---- chosen: its data, its choices, no measures to type
+            C = J("MA.frei()")
+            i = E(f"MA.setz('ws-tischkreissaege', {C[0]}, {C[1]}, 176, {{}})")
+            E("GG.ansicht('vogel')")
+            settle(10)
+            E(f"GG.waehle('bau', {i})")
+            E(f"MA.blick({C[0]}, {C[1]}, (KERN.ground({C[0]}, {C[1]}) || 0) + 0.6, 200, 26, 4.4, 44)")
+            settle(6)
+            t = E("(document.getElementById('ggeig') || {}).textContent || ''")
+            ck('its window says what it draws, needs, weighs and costs, and offers its choices', all(k in t for k in ('2,1 kW', '620 m³/h', '145 kg', 'Bauart', 'Verbreiterung', 'Resedagrün')) and 'Maße' not in t, t[:700])
+            bild('u_eigenschaften')
+            n = E("(() => { const b = [...document.querySelectorAll('#ggeig button')].find(e => e.textContent.trim() === 'Resedagrün'); if (!b) return 'kein Knopf'; b.click(); return ''; })()")
+            settle(6)
+            o = J(f"GBAU.state.items.find(q => q.id === {i}).o")
+            ck('one click and it wears another lacquer', n == '' and o.get('lack') == 'gruen', json.dumps([n, o]))
+            bild('u_gruen')
+            # ---- the duct is drawn: its card takes the pencil
+            E("GBAU.arm('ws-rohr')")
+            settle(2)
+            ck('the card of the duct begins to draw', E("window.GGZEICHNEN && GGZEICHNEN.S.typ") == 'ws-rohr', E("window.GGZEICHNEN && GGZEICHNEN.S.typ"))
+            E("GGZEICHNEN.legWeg && GGZEICHNEN.legWeg()")
+            r = E(f"GGZEICHNEN.neu('ws-rohr', [[{C[0] - 3}, {C[1] - 1.6}], [{C[0] + 0.4}, {C[1] - 1.6}], [{C[0] + 0.4}, {C[1] + 1.4}]], {{}}, {{ b: 0.16 }})")
+            settle(6)
+            v = J(f"(() => {{ const it = GBAU.state.items.find(q => q.id === {r}), L = GB3D.LIVE.get({r}); return {{ p: it.o.f.p, teile: L.B.parts.map(p => p.bt), lang: L.B.facts.lang }}; }})()")
+            ck('drawn from point to point: corners stay corners, two gates', len(v['p']) == 3 and all(q[2] == 1 for q in v['p']) and 'Schieber' in v['teile'] and abs(v['lang'] - 6.4) < 0.3, json.dumps(v))
+            bild('u_rohr')
+            # ---- watched while it is set up
+            an = E(f"GGSCHAU.starte({i}, {{ art: 'zuschauen', schritt: 2 }}) !== false && GGSCHAU.an")
+            lib.until(pg, "GGSCHAU.an && GGSCHAU.B.LEUTE.every(q => q.fig && q.fig.da())", 90)
+            settle(4)
+            s = J("({ n: GGSCHAU.B.N, teile: GGSCHAU.B.W.teile.map(t => t.name), titel: GGSCHAU.B.W.schritte.map(q => q.titel) })")
+            ck('it can be watched: at least five steps with its own pieces', bool(an) and s['n'] >= 5 and 'Sägeblatt' in s['teile'], json.dumps(s, ensure_ascii=False))
+            for k, name in ((2, 'u_schau_tisch'), (3, 'u_schau_blatt')):
+                E(f"(() => {{ const B = GGSCHAU.B; B.zu({k}); B.spiel(true); B.springe && B.springe(); }})()")
+                for _ in range(45):
+                    E("GAME.step(0.1)")
+                bild(name)
+            E("GGSCHAU.ende()")
+            settle(4)
+        except Exception as ex:
+            import traceback
+
+            traceback.print_exc()
+            ck('the test ran to its end', False, repr(ex)[:300])
+            try:
+                lib.page_shot(pg, OUT, 'x_fenster')
+            except Exception:
+                pass
+        ck.errors(errs, ignore=('Texture marked for update', 'Failed to load resource'))
 
 
 def main():
@@ -222,5 +312,5 @@ def main():
         ck.errors(errs, ignore=('Texture marked for update', 'Failed to load resource'))
 
 
-main()
+(fenster if ARG == 'fenster' else main)()
 sys.exit(ck.done())
