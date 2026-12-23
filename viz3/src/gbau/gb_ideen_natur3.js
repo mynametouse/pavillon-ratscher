@@ -1391,6 +1391,9 @@ export const GBIDNATUR3 = X => {
       art = O.weg.filter(id => id !== 'wegleuchten'); // (beside a seat one stands alone)
     STUECK.lichterweg(W);
     let n = uferlicht(W, st, [art]);
+    // in the middle of a farmer's garden, where the four paths meet
+    const herz = W.items.find(it => it.st === 'wegekreuz' && it.typ === 'beet-frei');
+    if (herz) ding(W, art, herz.x, herz.y, 0, { st, spiel: 0.5, imBeet: true, amHaus: true }); // (the bed took its place already: no asking for clear ground)
     // beside the seats: at the front corner of a bench, a table, an arbour one looks out of
     for (const s of W.stand.filter(q => /^(gartenbank|sitzplatz|pergola|laube|holzdeck)/.test(q.typ))) {
       if (n >= 3) break;

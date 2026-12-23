@@ -48,7 +48,7 @@ Material und Farbe, Ruheflächen, Wege mit Ziel, Blüte übers Jahr, Winterbild,
 
 ## Nachgezogen in V26 („Schön glätten, zusammenführen, Ordnung reinbringen“, 23.12.2026)
 
-- **Abends hat jeder Stil Licht:** vier bis elf warme Lichter am Hauptweg, neben dem Sitz und am anderen Ufer des Teichs, eine Art je Stil (`organ.abend`). Sie kommen als Letztes in den Garten, nichts weicht ihnen.
+- **Abends hat jeder Stil Licht:** vier bis elf warme Lichter am Hauptweg, neben dem Sitz, am anderen Ufer des Teichs und mitten im runden Bauernbeet, eine Art je Stil (`organ.abend`). Sie kommen als Letztes in den Garten, nichts weicht ihnen.
 - **In einem fertigen Garten liegt nichts herum.** Die blauen Planen über Säge und Schleifer, die Säcke, der Verschnitt unter der Plane, Wassertank, Bretterstapel, Wäschestange und Liegestuhl von heute sind weg, egal von wo man
   schaut, ebenso die rohe Platte, die Leiter und der Farbeimer am gelben Haus und die alten Dachziegel an der Garage. Man sieht die Maschinen. Unter „Heute → Kleines von heute“ gewählt, stellt „Wieder hinstellen“ eines zurück und „Alles wie heute“ alle. Die alte Feuerstelle weicht nur, wo man sie sieht.
 - **Keine Krone hängt über dem Weg.** Geplante Bäume und Sträucher stehen so weit neben den Wegen, wie sie in zehn Jahren reichen, am Hauptweg einen halben Meter mehr.
