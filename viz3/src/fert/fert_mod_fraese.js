@@ -19,7 +19,7 @@ export const FFRAESE = (() => {
     graphit: '#3a3f43',
     dunkel: '#25292c',
     schwarz: '#17191a',
-    petrol: '#2f5f63',
+    petrol: '#234a4e',
     alu: '#c5c9cb',
     alu2: '#b0b5b8',
     stahl: '#8f9599',
