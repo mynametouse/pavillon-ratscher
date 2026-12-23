@@ -27,3 +27,5 @@ natur_tagebuch
 # ein Zeichen vom Rest
 garten_rahmen
 natur_budget
+# das neue Grün und die Häuser im Bild
+v25_stimmig:kurz,selbstversorger,familiengarten
