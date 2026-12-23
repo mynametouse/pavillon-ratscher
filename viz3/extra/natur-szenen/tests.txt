@@ -1,0 +1,7 @@
+# natur-szenen: ready-made corners (gbau/gb_szenen*.js, gg/gg_szenen*.js) – shelf, preview, one click, one undo, every corner in every size;
+# :1 and :2 the pictures by day and in the evening, :karten the cards of the shelf, natur_aussen_bilder the pictures of the new single things
+natur_szenen
+natur_szenen:1
+natur_szenen:2
+natur_szenen:karten
+natur_aussen_bilder

@@ -96,3 +96,35 @@ test('the helpers: the same thing every time, a sagging line hangs under its end
   for (let i = 0; i < 30; i++) H.brocken(S, 'stein_a', [0, 0.3, 0, 0.2, 0, 0.15], R, { f: 0.3 });
   for (const p of S.P) for (let i = 0; i < p.v.length; i += 3) assert.ok(p.v[i] > -1e-6 && p.v[i] < 0.3 + 1e-6 && p.v[i + 1] > -1e-6 && p.v[i + 1] < 0.2 + 1e-6 && p.v[i + 2] > -1e-6 && p.v[i + 2] < 0.15 + 1e-6);
 });
+
+test('cards of leaves and flowers: each wears its own cell of the sheet, light falls on them as on a round bush', () => {
+  const P = D.sammler();
+  P.karte('laubkarte', H.LAUB.efeu, [[0.3, 0, 0.2, 90, 40, 0.2, 10, 30], [-0.3, 0.1, 0.3, 270, 70, 0.1]], { mitte: [0, 0, 0] });
+  P.karte('laubkarte', H.LAUB.rosmarin, [[0, 0, 0.1, 0, 90, 0.4]], { fuss: true });
+  const [a, b] = P.P.map(p => D.geo(K, p));
+  assert.equal(a.attributes.position.count, 2 * 12, 'two quads a card');
+  const [sp, zl] = H.LAUB.efeu,
+    uv = a.attributes.uv;
+  for (let i = 0; i < uv.count; i++) {
+    assert.ok(uv.getX(i) > sp / 4 && uv.getX(i) < (sp + 1) / 4, 'u ' + uv.getX(i));
+    assert.ok(uv.getY(i) > 1 - (zl + 1) / 4 && uv.getY(i) < 1 - zl / 4, 'v ' + uv.getY(i));
+  }
+  const p = a.attributes.position,
+    n = a.attributes.normal,
+    v = new THREE.Vector3(),
+    w = new THREE.Vector3(),
+    e = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  for (let i = 0; i < p.count; i += 3) {
+    for (let k = 0; k < 3; k++) {
+      e[k].fromBufferAttribute(p, i + k);
+      v.fromBufferAttribute(n, i + k);
+      assert.ok(Math.abs(v.length() - 1) < 1e-4 && v.dot(e[k]) > 0, 'lit from outside');
+    }
+    // the drawn side is the one that looks away from the middle
+    w.copy(e[1]).sub(e[0]).cross(v.copy(e[2]).sub(e[0]));
+    assert.ok(w.dot(e[0]) > 0, 'its good side outside');
+  }
+  // a spray with a foot stands on it: from the point upwards
+  b.computeBoundingBox();
+  assert.ok(Math.abs(b.boundingBox.min.y - 0.1) < 1e-6 && Math.abs(b.boundingBox.max.y - 0.5) < 1e-6);
+});

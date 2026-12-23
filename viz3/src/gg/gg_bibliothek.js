@@ -170,15 +170,21 @@ import { GBLISTE } from '../gbau/gb_liste.js';
     kurz: 'Ecken',
     order: 10,
     art: 'bau',
-    eintraege: () =>
-      GBKAT.VORLAGEN.map(V => ({
+    // natur-szenen: the ready-made corners come first, with their panel (gg/gg_szenen.js)
+    kopf: () => (window.GGSZENEN ? window.GGSZENEN.kopf() : ''),
+    klick: t => window.GGSZENEN && window.GGSZENEN.klick(t),
+    eintraege: () => [
+      ...(window.GGSZENEN ? window.GGSZENEN.karten() : []),
+      ...GBKAT.VORLAGEN.map(V => ({
         id: 'v:' + V.id,
         art: 'bau',
+        gruppe: window.GGSZENEN ? 'Größere Anlagen mit Bauten' : '', // natur-szenen
         name: V.name,
         bild: bild('vorlage', V.id) || GBAU.picVor(V),
         zeile: `${V.items.length} Teile · ${eur(V.items.reduce((s, [typ, , , , o]) => s + preis(typ, o), 0))}`,
         text: V.text,
       })),
+    ],
   });
   GG.bibliothek.regal({
     id: 'bauten',
