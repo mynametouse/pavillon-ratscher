@@ -180,7 +180,7 @@ export const VERSORGUNG = (() => {
       gruppe: 'Leitungen',
       kind: 'klein',
       frei: 'linie',
-      text: 'Kabel oder Rohr von einem Gerät zum anderen. Das Werkzeug „Versorgung“ legt sie von selbst.',
+      text: 'Kabel oder Rohr von einem Gerät zum anderen. „Versorgung“ in „Werkzeuge“ legt sie von selbst.',
       def: H({ w: 3, d: 0.1, h: 0.1 }),
       form: () => ({
         p: [

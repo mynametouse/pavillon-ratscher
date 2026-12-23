@@ -361,7 +361,7 @@ export const GGSONNE = (() => {
       el.id = 'ggsonne';
       el.className = 'gg-sonne-pan';
       el.setAttribute('role', 'group');
-      el.setAttribute('aria-label', 'Sonnenkarte');
+      el.setAttribute('aria-label', 'Sonne und Platz: Sonne');
       el.addEventListener('click', klickPanel);
       for (const k of ['pointerdown', 'pointerup', 'wheel', 'dblclick', 'contextmenu', 'touchstart'])
         el.addEventListener(k, ev => ev.stopPropagation(), { passive: true });
@@ -379,7 +379,7 @@ export const GGSONNE = (() => {
     U.panKey = key;
     const chip = (attr, v, on, txt, tip) =>
       `<button type="button" class="gg-chip sm${on ? ' on' : ''}" data-sonne-${attr}="${v}" aria-pressed="${on}"${tip ? ` title="${esc(tip)}"` : ''}>${esc(txt)}</button>`;
-    let h = `<button type="button" class="gg-sq sm gg-fx" data-weg title="Schließen (Esc)" aria-label="Schließen">×</button><div class="gg-sonne-kopf"><b>Sonnenkarte</b><span class="gg-mono">Stunden Sonne am ${tg.d}. ${MON[tg.m - 1]}${K && K.max ? ' · Tag ' + GPSONNE.de(Math.round(K.max * 2) / 2) + ' h' : ''}</span></div>`;
+    let h = `${window.GGORD.kopf('sonne', 'data-weg')}<p class="gg-sonne-was">Stunden Sonne am ${tg.d}. ${MON[tg.m - 1]}${K && K.max ? ', der Tag hat ' + GPSONNE.de(Math.round(K.max * 2) / 2) : ''}</p>`; // v26-praxis: the head of all windows
     h += `<div class="gg-sonne-skala" aria-hidden="true"><i style="background:${GPSONNE.verlauf(2, 8)}"></i><span>&lt; 2 h</span><span>5 h</span><span>&gt; 8 h</span></div>`;
     h += '<div class="gg-sonne-reihe" role="group" aria-label="Monat">';
     for (const k of monatsChips())
@@ -780,7 +780,7 @@ export const GGSONNE = (() => {
     if (GG && GG.werkzeug)
       GG.werkzeug({
         id: 'sonne',
-        name: 'Sonnenkarte',
+        name: 'Sonne',
         order: 20,
         an: () => U.an,
         schalte: v => zeige(v),

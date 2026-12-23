@@ -6,6 +6,7 @@
 //   GGGAFEN.zettel(fest, G) → the shopping list as markup · GGGAFEN.zettelText(fest, G) as plain text
 import { GBGAFESTE as FE } from '../gbau/gb_gaeste_feste.js';
 import { GBGAESTE as R } from '../gbau/gb_gaeste_rein.js';
+import { GGORD } from './gg_ordnung.js';
 export const GGGAFEN = (() => {
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const svg = (d, n = 15, k = 'gg-ic') =>
@@ -159,7 +160,7 @@ export const GGGAFEN = (() => {
     return t + `\nZusammen etwa ${FE.summe(L)} €\n`;
   }
   function html(S, o) {
-    let h = `<button type="button" class="gg-sq gg-gaeste-x" data-ga="zu" aria-label="Schließen" title="Schließen">×</button><h4>${IC}${S.zettel ? 'Einkaufszettel' : 'Gäste einladen'}</h4>`;
+    let h = GGORD.kopf('gaeste', 'data-ga="zu"', S.zettel ? '<span class="gg-kopf-s">Einkaufszettel</span>' : ''); // v26-praxis
     if (S.zettel) return h + zettel(S.fest, S.zettel);
     return h + (S.stand === 'laeuft' ? waehrend(S, o) : S.stand === 'fertig' ? nachher(S) : vorher(S));
   }

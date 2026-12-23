@@ -1,7 +1,7 @@
 // ===================== natur-innen: little things to do in a furnished room (GGINNENTUN) =====================
-// Besides sitting, lying, lamps and stoves (gg/gg_nutzen.js): read a page, stroke the cat, play a few chords, put on a record, a move at nine men's morris,
+// Besides sitting, lying, lamps and stoves (gg/gg_nutzen.js): read a page, stroke the cat, play a few chords, put on a record (the garden's one music), a move at nine men's morris,
 // a row of knitting, a brush stroke, a sip of tea. One entry of the action button for all of them: it belongs to the nearest such thing within reach.
-// The sounds are made in the Web Audio graph (plucked strings, a purr, a slow waltz of our own) – no recordings.
+// The sounds are made in the Web Audio graph (plucked strings, a purr) – no recordings.
 import { KERN } from '../core/kern.js';
 import { audio } from '../audio/audio.js';
 import { PLAY } from '../game/play.js';
@@ -10,7 +10,7 @@ import { GB3D } from '../gbau/gb_3d.js';
 import { GBINNEN } from '../gbau/gb_innen.js';
 import { GGINNEN } from './gg_innen.js';
 export const GGINNENTUN = (() => {
-  const S = { getan: 0, zuletzt: null, platte: null };
+  const S = { getan: 0, zuletzt: null };
   // read from the garden books on the shelf: true, short, for the season round
   const SEITEN = [
     '„Gießt man selten, aber gründlich, wachsen die Wurzeln in die Tiefe.“',
@@ -66,13 +66,12 @@ export const GGINNENTUN = (() => {
     }
     return { r, buf };
   }
-  function spiele(q, laut, schleife) {
+  function spiele(q, laut) {
     if (!q) return null;
     const c = q.r.ctx,
       s = c.createBufferSource(),
       g = c.createGain();
     s.buffer = q.buf;
-    s.loop = !!schleife;
     g.gain.value = laut;
     s.connect(g);
     g.connect(q.r.sfx);
@@ -130,53 +129,6 @@ export const GGINNENTUN = (() => {
     s.stop(t + 7.1);
     l.stop(t + 7.1);
   }
-  // the record: a slow waltz of our own on plucked strings, eight bars, with a little crackle
-  let WALZER = null;
-  function walzer() {
-    if (!WALZER) {
-      const T = 0.62,
-        BASS = [98, 123.5, 130.8, 146.8, 98, 82.4, 110, 146.8],
-        HOCH = [
-          [293.7, 392],
-          [293.7, 370],
-          [329.6, 392],
-          [293.7, 440],
-          [293.7, 392],
-          [329.6, 392],
-          [261.6, 329.6],
-          [293.7, 370],
-        ],
-        MEL = [
-          587.3, 0, 493.9, 554.4, 0, 440, 523.3, 493.9, 440, 440, 0, 370, 392, 440, 493.9, 392, 0, 329.6, 523.3, 493.9,
-          440, 370, 0, 0,
-        ],
-        N = [];
-      BASS.forEach((b, i) => {
-        N.push([i * 3 * T, b, 0.42]);
-        for (const k of [1, 2]) for (const f of HOCH[i]) N.push([(i * 3 + k) * T, f, 0.13]);
-      });
-      MEL.forEach((f, i) => f && N.push([i * T + 0.012, f, 0.27]));
-      WALZER = zupfen(N, 24 * T);
-      if (WALZER) {
-        const d = WALZER.buf.getChannelData(0);
-        for (let i = 0; i < 70; i++) {
-          const k = Math.floor(Math.random() * (d.length - 40)),
-            a = 0.02 + Math.random() * 0.06;
-          for (let j = 0; j < 24; j++) d[k + j] += (Math.random() * 2 - 1) * a * (1 - j / 24);
-        }
-      }
-    }
-    return WALZER;
-  }
-  function platteAus() {
-    const q = S.platte;
-    if (!q) return;
-    S.platte = null;
-    if (q.ton) {
-      q.ton.g.gain.setTargetAtTime(0, q.ton.c.currentTime, 0.12);
-      q.ton.s.stop(q.ton.c.currentTime + 0.8);
-    }
-  }
   // ---------------- what is done with which thing: [label, what happens → a thought] ----------------
   const lesen = ['Eine Seite lesen', () => seite()];
   const zug = der([
@@ -195,15 +147,14 @@ export const GGINNENTUN = (() => {
       'Ein paar Akkorde spielen',
       () => (gitarre(), 'G, D, e-Moll, C. Die tiefe Saite müsste man nachstimmen.'),
     ],
+    // v26-praxis: one music in the whole garden – the record player is a switch of the same as the radio and „Musik“ in „Werkzeuge“ (gg/gg_musik.js)
     plattenspieler: [
-      () => (S.platte ? 'Platte anhalten' : 'Eine Platte auflegen'),
-      (id, t) => {
-        if (S.platte) {
-          platteAus();
-          return null;
-        }
-        S.platte = { id, i: t.i, ton: spiele(walzer(), 0.26, true) };
-        return 'Ein langsamer Walzer, ein bisschen Knistern dazu.';
+      () => (window.GGMUSIK && window.GGMUSIK.an ? 'Platte anhalten' : 'Eine Platte auflegen'),
+      () => {
+        const M = window.GGMUSIK;
+        if (!M) return null;
+        M.schalte();
+        return M.an ? `${M.wort().name}. ${M.wort().zeile[0].toUpperCase()}${M.wort().zeile.slice(1)}.` : null;
       },
     ],
     brettspiel: ['Einen Stein setzen', () => zug()],
@@ -272,24 +223,6 @@ export const GGINNENTUN = (() => {
       },
     });
   });
-  // the record falls silent when one walks off or the player is taken away; softer outside the room
-  let acc = 0;
-  KERN.tick(dt => {
-    if (!S.platte) return;
-    acc += dt;
-    if (acc < 0.4) return;
-    acc = 0;
-    const L = GB3D.LIVE.get(S.platte.id),
-      E = GGINNEN.ALL.get(S.platte.id),
-      d = L ? Math.hypot(P.x - L.it.x, P.y - L.it.y) : 99;
-    if (!E || d > 14 || !E.things.some(q => q.i === S.platte.i && q.e.d === 'plattenspieler')) return platteAus();
-    if (S.platte.ton)
-      S.platte.ton.g.gain.setTargetAtTime(
-        0.26 * Math.max(0, Math.min(1, 1.25 - d / 9)),
-        S.platte.ton.c.currentTime,
-        0.3
-      );
-  }, 'gg/gg_innen_tun');
-  return { S, TUN, naechstes, platteAus };
+  return { S, TUN, naechstes };
 })();
 window.GGINNENTUN = GGINNENTUN;

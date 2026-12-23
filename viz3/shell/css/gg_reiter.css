@@ -1,0 +1,85 @@
+/* v26-praxis (Falko, 23.12.2026: „Schön glätten, zusammenführen, Ordnung reinbringen“): ten tools (gg/gg_ordnung.js WERKZEUG), and one head for all their
+   windows – name, tabs, × (GGORD.kopf, gg/gg_reiter.js). Stands after the files of the windows: what the parts of one tool have in common – place, size,
+   head – is said here once. */
+
+/* ---- the head (the library calls the line over a shelf .gg-kopf too, a div: hence header) ---- */
+header.gg-kopf{display:flex;align-items:center;gap:10px;flex:none;min-height:28px;color:var(--ink)}
+#p-3d header.gg-kopf>b{flex:none;font:700 16px/1.2 var(--f-display)}
+.gg-kopf-d{flex:1;min-width:0;display:flex;align-items:center;gap:14px;overflow:hidden}
+.gg-kopf-s{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 13.5px/1.35 var(--f-body)}
+.gg-kopf-x{flex:none;margin-left:auto}
+.gg-reiter{display:inline-flex;flex:none;gap:2px;padding:2px;border-radius:999px;background:var(--plate)}
+.gg-reiter button{height:24px;padding:0 9px;border:0;border-radius:999px;background:none;color:var(--muted);font:500 12.5px/1 var(--f-body);white-space:nowrap;cursor:pointer}
+.gg-reiter button:hover{color:var(--ink)}
+.gg-reiter button[aria-selected="true"]{background:var(--ink);color:var(--paper);cursor:default}
+.gg-reiter button:focus-visible{outline:2px solid var(--larch);outline-offset:1px}
+/* (windows that reach to their edge: the head has the padding) */
+#p-3d>:is(.gg-fenster:not(.gg-oben),#ggvs)>.gg-kopf{padding:10px 12px 10px 16px;border-bottom:1px solid var(--line)}
+#p-3d>:is(.gg-fenster,#ggvs)>.gg-kopf>b{flex:none}
+#p-3d>.gg-fenster>.gg-kopf+.gg-inhalt{padding-top:11px}
+#ggvs{padding-top:0}
+
+/* ---- „Gartenjahr“: three sheets at the bottom, one as high as the other ---- */
+#ggarbeiten{position:absolute;z-index:7;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom,0px));box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding:11px 13px 12px}
+#ggarbeiten[hidden]{display:none}
+#ggarbeiten button:focus-visible{outline:2px solid var(--larch);outline-offset:1px}
+body[data-gg="1"] #p-3d>#ggarbeiten{background:var(--paper)}
+#p-3d>:is(#ggbluete,#ggarbeiten,#ggernte){height:clamp(296px,47vh,380px)}
+#ggbluete .gg-bl-tafel{flex:1;min-height:0;display:flex;flex-direction:column}
+#ggbluete .gg-bl-mon{flex:none}
+#ggbluete .gg-bl-roll{flex:1;min-height:0;max-height:none}
+#ggbluete .gg-bl-fuss{flex:none}
+:is(#ggarbeiten,#ggernte) .gg-er-sp{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
+:is(#ggarbeiten,#ggernte) .gg-er-t{min-height:0}
+:is(#ggarbeiten,#ggernte) .gg-er-l{flex:1;height:auto;min-height:0}
+/* the works of a month: twelve months in a row like the head of the bloom calendar, below four columns */
+.gg-arb-m{flex:none;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px}
+.gg-arb-m .gg-chip{justify-content:center;padding:0}
+#ggarbeiten .gg-arb-sp{grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));padding-top:8px;border-top:1px solid var(--line)}
+#ggarbeiten h5{margin:0;font:700 13.5px/1.25 var(--f-display)}
+#ggarbeiten ul{list-style:none;margin:0;padding:0}
+#ggarbeiten li{padding:4px 0;font:400 12.5px/1.38 var(--f-body)}
+#ggarbeiten li+li{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+#ggarbeiten li b{font-weight:500}
+#ggarbeiten li small{color:var(--muted);font-size:11.5px;white-space:nowrap}
+#ggarbeiten p{margin:2px 0}
+@media (max-width:1100px){#ggarbeiten .gg-er-t:nth-child(3){display:flex}#ggarbeiten .gg-arb-sp{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;overflow-y:auto}#ggarbeiten .gg-er-l{overflow:visible}}
+
+/* ---- „Bauen“: the diary keeps the whole screen; its head has the tabs of „Bauen“, beside them how one looks at it ---- */
+#ggtb .gg-tb-kopf>b{margin-right:2px}
+#ggtb .gg-reiter{background:rgba(0,0,0,.24)}
+#ggtb .gg-reiter button{height:28px;padding:0 12px;color:#d9d3c3;font-size:13px}
+#ggtb .gg-reiter button:hover{color:#fff}
+#ggtb .gg-reiter button[aria-selected="true"]{background:var(--pa);color:var(--ti)}
+#ggtb .gg-reiter+.gg-tb-reiter{margin-left:6px;background:none}
+#ggtb .gg-reiter+.gg-tb-reiter button{padding:0 9px}
+#ggtb .gg-reiter+.gg-tb-reiter button[aria-pressed="true"]{background:rgba(255,255,255,.13);color:#fff}
+@media (max-width:1180px){#ggtb .gg-tb-kopf .gg-tb-l{font-size:0;gap:0}}
+
+/* ---- „Sonne und Platz“, „Vergleichen“: the panels at the top ---- */
+:is(.gg-sonne-pan#ggsonne,.gg-pfade-pan#ggpfade){width:400px}
+#ggsonne .gg-sonne-was{margin:0;font:400 12.5px/1.35 var(--f-body);color:var(--muted)}
+#p-3d>#ggreiter{gap:6px;padding:11px 12px 12px;overflow:visible;font:400 12.5px/1.45 var(--f-body)}
+#p-3d>#ggreiter>.gg-kopf{padding:0}
+#p-3d>#ggreiter p{margin:0}
+#p-3d>#ggreiter .gg-zonen-f{margin:0 3px 0 0;vertical-align:-1px}
+#p-3d>#ggreiter .gg-zonen-f:not(:first-child){margin-left:8px}
+body[data-gg="1"] #p-3d#p-3d>#ggreiter{left:var(--gg-lw,324px);top:72px;margin:0}
+body[data-gg="1"] #p-3d#p-3d>#ggreiter[data-g="platz"]{right:auto;width:400px;max-width:calc(100% - var(--gg-lw,324px) - var(--gg-rw,12px))}
+body[data-gg="1"] #p-3d#p-3d>#ggreiter[data-g="vergleichen"]{right:var(--gg-rw,12px);width:fit-content;max-width:min(470px,calc(100% - var(--gg-lw,324px) - var(--gg-rw,12px)));margin-inline:auto}
+/* (the windows at the sides: as opaque as „Projekte“ and „Versorgung“, the guests as high up as the others) */
+body[data-gg="1"] #p-3d>.gg-fenster:not(.gg-oben){background:var(--paper)}
+body[data-gg="1"] #p-3d#p-3d #gggaeste{top:var(--gg-ro,72px);max-height:calc(100% - var(--gg-ro,72px) - max(14px,env(safe-area-inset-bottom,0px)))}
+/* (the guests: the whole window rolls, its head stays) */
+#gggaeste>.gg-kopf{position:sticky;top:-14px;z-index:2;margin:-14px -14px 8px;padding:10px 12px 10px 16px;border-bottom:1px solid var(--line);background:var(--paper)}
+
+/* ---- the window „Werkzeuge“: ten names; under a tool with parts each of them, one click ---- */
+#ggpop[data-k="werkzeuge"]{width:max-content;max-width:calc(100% - 24px)}
+#ggpop[data-k="werkzeuge"] .gg-wz{grid-template-columns:repeat(3,auto);gap:4px 18px}
+.gg-wzg{margin-bottom:5px;border-radius:10px}
+.gg-wzg>.gg-fk{min-height:30px;padding-bottom:3px}
+.gg-wzt{display:flex;gap:4px;padding:0 9px 4px 36px}
+.gg-wzt .gg-chip{padding:0 9px;background:none}
+.gg-wzt .gg-chip:hover:not(.on){background:var(--plate)}
+.gg-wzt .gg-chip.on{background:var(--ink)}
+@media (max-width:899px){#ggpop[data-k="werkzeuge"] .gg-wz{grid-template-columns:repeat(2,auto)}}
