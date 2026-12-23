@@ -96,6 +96,7 @@ const HAENGT = {
   nistkasten: [S => D.nistkasten(S, { fertig: 1 }), 400],
   hufeisen: [S => D.hufeisen(S), 200],
   ofenregler: [S => O.ofenregler(S), 700],
+  schleifscheiben: [S => D.schleifscheiben(S, 0x3f7a5a, 4), 1300],
   erdsieb: [S => G.erdsieb(S), 1000],
   astschere: [S => G.astschere(S), 400],
   schluesselbrett: [S => G.schluesselbrett(S), 900],

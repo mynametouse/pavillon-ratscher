@@ -1887,20 +1887,27 @@ export function handschuhe(S, f = 0xb98a4e) {
 // used sanding discs on a nail at the origin, one over the other; the wall towards −y
 export function schleifscheiben(S, f, n = 3) {
   S.rund([0, -0.01, 0], [0, 0.026, 0.003], 0.0035, 0.0035, H.eisen, { k: 'b', seg: 5 });
+  // (the paper keeps its colour, wood dust sits in the ring that cut most; the holes for the dust are punched through)
+  const r = [0.0745, 0.075, 0.069, 0.066, 0.047, 0.044, 0];
   for (let i = 0; i < n; i++)
-    S.an({ x: S.z(-0.004, 0.004), y: 0.0022 + i * 0.0034, z: -0.05 - S.z(0, 0.004), kipp: -90, dreh: 0 }, () =>
+    S.an({ x: S.z(-0.004, 0.004), y: 0.0022 + i * 0.0034, z: -0.05 - S.z(0, 0.004), kipp: -90, dreh: 0 }, () => {
       S.drehe(
-        [
-          [0.0745, 0],
-          [0.075, 0.0012],
-          [0.055, 0.0016],
-          [0.018, 0.0014],
-          [0, 0.0014],
-        ],
-        (x, y, z) => L(f, 0xc9ab7c, Math.hypot(x, y) > 0.03 ? 0.3 + 0.6 * rausch(x * 60 + i, y * 60) : 0.1),
-        { seg: 20 }
-      )
-    );
+        (i === n - 1 ? r : [0.0745, 0.075, 0]).map((q, k) => [q, k ? 0.0012 : 0]),
+        (x, y) => {
+          const q = Math.hypot(x, y);
+          return L(f, 0xcdb48c, (q < 0.0665 && q > 0.0465 ? 0.42 : 0.1) + 0.14 * (rausch(x * 90 + i, y * 90) - 0.5));
+        },
+        { seg: 30, j: 0.04 }
+      );
+      if (i === n - 1)
+        for (let k = 0; k < 8; k++) {
+          const w = (k / 8) * TAU + 0.2;
+          S.kugel([Math.cos(w) * 0.0565, Math.sin(w) * 0.0565, 0.0013], [0.0052, 0.0052, 0.0004], 0x2c231b, {
+            n: 8,
+            m: 4,
+          });
+        }
+    });
 }
 // a finished end-grain board (Klingenholz), w × d × h, corner at the middle of its underside: blocks of maple, oak and walnut, oiled; muster 'schach' |
 // 'ziegel' | 'streifen'
