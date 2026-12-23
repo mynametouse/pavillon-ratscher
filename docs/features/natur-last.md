@@ -122,7 +122,13 @@ inzwischen sind es noch 32 000. Der Aufbau beim Start dauert einmal 50 bis 200 m
 
 ## Tests
 
-Unit: `viz3/test/unit/natur_last.test.mjs` (23). Browser: `viz3/test/natur_last.py`, Bilder in `out/natur_last/`.
+- **Unit:** `viz3/test/unit/natur_last.test.mjs` (23), gegen die Handrechnungen oben; auch in einem Probe-Merge mit V23a (27aeaf7) grün.
+- **Browser:** `viz3/test/natur_last.py`, Bilder in `out/natur_last/` (a bis k die Laube von den Eigenschaften bis „Rückgängig“, m bis p fünf andere Bauten,
+  q bis s zwei aus dem Baukasten). Lauf 51209934893 auf `c98dc6f`: 27 von 28; rot war der Vergleich der Zeichenaufrufe, der zwei verschiedene Ansichten
+  gegeneinander zählte, er zählt jetzt in derselben.
+- **Seit diesem Lauf neu und im echten Browser noch nicht gesehen:** weißer Boden im Takt des Dachs, Schneesturm, Eiszapfen, Schnee auf Tonne und Stufe, die
+  zwei Balken im Urteil, das Leuchten des Neuen, Baukasten-Bauten, Schnee am Giebelraum. Diese Stände sind mit den echten Modulen in Node durchgespielt
+  (alle Haustypen, Anbauten, sechs Baukasten-Beispiele, ohne Fehler) und mit einem kleinen eigenen Zeichner angesehen.
 
 ## Für den Lead
 
