@@ -8,8 +8,8 @@ dreimal, Musik viermal, und jedes Fenster hatte eine andere Kopfzeile. Neu ist n
 | Bisher | Jetzt |
 |---|---|
 | Vorher \| Nachher · Luftbild | **Vergleichen:** Entwurf · Heute · Luftbild (Taste V wechselt wie immer) |
-| Rundgang | **Rundgang** |
-| Jahre · Jahr | **Jahre** |
+| Rundgang · Jahre · Jahr | **Zeitraffer:** Ein Tag · Jahre (seit V27; in V26 zwei Werkzeuge) |
+| – | **Waldgarten:** Miteinander · Essen · Tiere · Aufbau (neu in V27: [v27-fenster.md](v27-fenster.md)) |
 | Verweilen · Musik · Gäste | **Genießen:** Hinsetzen · Musik · Gäste |
 | Messen | **Messen** |
 | Sonnenkarte · Platz-Finder · Laufwege | **Sonne und Platz:** Sonne · Platz · Laufwege |

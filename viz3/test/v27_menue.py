@@ -74,10 +74,10 @@ with lib.browser() as b:
         if not only or name in only: TEILE.append((name, f))
         return f
 
-    def foto_an():
+    def foto_an(wie='GGLUFT.nurBaeume'):
         for _ in range(90):
             settle(2); time.sleep(0.12)
-            if E("!!(window.GGLUFT && GGLUFT.nurBaeume && GGLUFT.zustand().zeigt) && !(window.GGANSICHT && GGANSICHT.fliegt)"): return True
+            if E(f"!!(window.GGLUFT && {wie} && GGLUFT.zustand().zeigt) && !(window.GGANSICHT && GGANSICHT.fliegt)"): return True
         return False
 
     try:
@@ -131,6 +131,11 @@ with lib.browser() as b:
                 r = finde('Hubert'); ck('„Hubert“: his workshops', any('Hubert' in x for x in r[1:3]), json.dumps(r[:6], ensure_ascii=False))
                 r = finde('Ronald'); ck('„Ronald“: his yard', any('Ronald' in x for x in r[1:3]), json.dumps(r[:6], ensure_ascii=False))
             else: print('note: no building of the neighbours is a thing of its own in this state', flush=True)
+            # v27b (Falko, 23.12.2026: „Wie kann ich denn die Grenzen verschieben? Das habe ich noch nicht rausgefunden“)
+            for q, name, was in (('Grenze', 'Grenze verschieben', 'grenze'), ('Zaun versetzen', 'Zäune versetzen', 'zaun')):
+                r = finde(q); ck(f'„{q}“ leads to „{name}“', r[1:2] == [name], json.dumps(r[:5], ensure_ascii=False))
+                pg.click('#ggbib .gg-liste .gg-card'); da = foto_an(f"GGLUFT.an && GGLUFT.zustand().was === '{was}'"); w = J("({ m: GAME.P.mode, was: GGLUFT.zustand().was, griffe: document.querySelectorAll('#topsvg .gg-luft-e').length })")
+                bild('04b_' + was); ck(f'… a click: the photo under the plan, „{name.split()[0]}“ chosen, corners to take', da and w['m'] == 'top' and w['was'] == was and w['griffe'] >= 4, json.dumps([da, w])); E('GGLUFT.zeige(false); 0'); settle(2)
             finde(''); settle(2)
 
         @teil

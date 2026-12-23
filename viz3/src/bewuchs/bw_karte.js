@@ -520,7 +520,7 @@ export const BWKARTE = (() => {
     dinge: { formen: S.site.formen, ms: S.site.ms, n: DING.n },
     err: S.err,
   });
-  Object.assign(S, { codeAt, dataAt, dingAt, want, U, siteDirty, basisNeu, tick, state, SITE, ruleAt });
+  Object.assign(S, { codeAt, dataAt, dingAt, want, U, siteDirty, basisNeu, neu: stale, tick, state, SITE, ruleAt }); // (neu, v27: something out there stands elsewhere now)
   return S;
 })();
 if (typeof window !== 'undefined') window.BWKARTE = BWKARTE;

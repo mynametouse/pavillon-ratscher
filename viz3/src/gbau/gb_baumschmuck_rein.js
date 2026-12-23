@@ -6,7 +6,7 @@
 //   GBSCHMUCK.zahl(je, r, h)        how many bunches a crown of r metres radius on a tree of h metres gets
 //   GBSCHMUCK.netz(T, o)            → { pos, nor, uv, col, je: corners of a bunch, n } – T: the tips of the twigs [x, y, z …] in the shape's own measure;
 //                                   o: { form, w, t: width and height (m), n, ux, uy: the shape's own measure per metre across and up, hex, uv: [u, v], farbe: [r, g, b], los }
-//   shapes: kerze (stands on the twig), traube (hangs from it), dolde (a plate), wolke (all round it), stern (one flower), kugel (a fruit), beeren (a bunch of berries, hangs)
+//   shapes: kerze (stands on the twig), traube (hangs from it), dolde (a plate of florets), wolke (all round it), stern (one flower), kugel (a fruit), beeren (a bunch of berries, hangs)
 export const GBSCHMUCK = (() => {
   const BL = {
     rosskastanie: ['kerze', 0.17, 0.32, 2.6],
@@ -28,7 +28,7 @@ export const GBSCHMUCK = (() => {
     brombeere: ['stern', 0.05, 0.05, 20],
   };
   const MEHR = 900, // so many bunches a crown at most
-    ECKEN = { kerze: 27, traube: 24, dolde: 21, wolke: 30, stern: 9, kugel: 60, beeren: 24 };
+    ECKEN = { kerze: 27, traube: 24, dolde: 57, wolke: 30, stern: 9, kugel: 60, beeren: 24 };
   const zahl = (je, r, h) => {
     const hk = Math.max(r, h * 0.7);
     return Math.max(24, Math.min(MEHR, Math.round(je * 2 * Math.PI * r * ((r + hk) / 2 + r / 2) * 0.8)));
@@ -84,19 +84,15 @@ export const GBSCHMUCK = (() => {
             ? [i * 2.094 + 1, -0.5, 0.14, 0.34]
             : [i * 3.14 + 0.5, -0.8, 0.07, 0.24]
       ),
-    dolde: i =>
-      i < 6
-        ? [
-            Math.sin(i * 1.047) * 0.31,
-            0.2 * (i % 2),
-            Math.cos(i * 1.047) * 0.31,
-            Math.sin(i * 1.047) * 0.35,
-            1,
-            Math.cos(i * 1.047) * 0.35,
-            0.3,
-            1,
-          ]
-        : [0, 0.5, 0, 0, 1, 0, 0.3, 1],
+    // (nineteen little florets on a shallow dome with air between them: seven larger ones looked like folded paper)
+    dolde: i => {
+      const ring = i < 1 ? 0 : i < 7 ? 1 : 2,
+        k = ring === 1 ? i * 1.047 : i * 0.5236 + 0.26,
+        r = [0, 0.2, 0.41][ring] * (0.9 + 0.2 * los1(i, 11)),
+        a = Math.sin(k),
+        b = Math.cos(k);
+      return [a * r, 0.45 - 1.6 * r * r + 0.12 * los1(i, 12), b * r, a * r * 1.3, 1, b * r * 1.3, 0.15, 1];
+    },
     wolke: i => {
       const y = 1 - (i + 0.5) / 5,
         r = Math.sqrt(1 - y * y),

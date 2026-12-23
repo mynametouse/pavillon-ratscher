@@ -1,5 +1,4 @@
-# v26-praxis: zehn Werkzeuge statt zwanzig, zusammengelegte Fenster, eine Kopfzeile
+# v27-fenster: das Fenster „Waldgarten“, die zehn Werkzeuge mit „Zeitraffer“
+v27_waldgarten
 v26_werkzeuge
 natur_menue:fenster
-natur_ordnung:suche,werkzeuge
-garten_listen

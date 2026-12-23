@@ -2,7 +2,7 @@
 
 Falko, 23.12.2026, 17:33: „ich möchte auch bestehende Bäume, wenn ich sie sehe, umsetzen können. Auch auf den Nachbargrundstücken. … auch die Gebäude auf den Nachbargrundstücken möchte ich bewegen können. Die müssen nicht so
 ausgefeilt sein, die Bewegungen, aber zumindest minimale Korrekturen. Und Bäume aller Couleur möchte ich setzen können, um erstmal den heutigen Stand hinzubekommen.“ Grundlage: V26 (live seit 23.12.2026, 17:10). V27 kommt in zwei
-Schritten: **V27a „Der Bestand stimmt“** (hier) und **V27b „Waldgarten“** (unten, folgt).
+Schritten: **V27a „Der Bestand stimmt“** (hier) und **V27b „Waldgarten“** (unten).
 
 ## V27a: was jetzt geht
 
@@ -70,4 +70,46 @@ Was rot war, und warum:
 
 - **Traktor und Carport, Weg im Unterstand:** siehe Läufe, beides älter als V27.
 - **Bäume, die andere Teile der Welt selbst zeichnen,** haben keine Nummer: der Wald an der Klinge, die Linden im Dorfkern, Stadtgrün. Ein Baum, der von weit draußen näher als 100 m rückt, bleibt eine gezeichnete Karte.
-- **Blüten und Früchte der gesetzten Bäume** (`arten` 12bb4166a) kommen mit V27b.
+
+# V27b: Waldgarten
+
+Falko, im selben Atemzug: „… dass du nochmal aus Waldgartenperspektive drüber schaust und aus Ökosystemperspektive, wie die Pflanzen untereinander interagieren, ein Ökosystem bilden können, sich nicht gegenseitig irgendwie
+Nährstoffe wegnehmen, sondern im Gegenteil Nährstoffe zuführen … auch was zum Beispiel Insekten angeht und sonstige Tiere … Also ich möchte mich auch von dem Garten ernähren können und er soll sich möglichst mit wenig Aufwand aber
+selbst erhalten können.“
+
+## Was neu ist
+
+| Was | Wo | Wer |
+|---|---|---|
+| **Fenster „Waldgarten“** mit vier Seiten und einem Regler für 1 bis 20 Jahre: **Miteinander** (Linien von Pflanze zu Pflanze: grün gibt, orange nimmt), **Essen** (zwölf Teller, der Anteil am Bedarf von zwei Menschen ehrlich), **Tiere** (wer hier wohnt, wem was fehlt), **Aufbau** (ein gezeichneter Schnitt durch die Stockwerke). „Setzen“ sucht den Platz und ist ein Schritt „Rückgängig“ | „Werkzeuge“, Spalte „Prüfen“. Dafür sind „Rundgang“ und „Jahre“ jetzt zusammen **„Zeitraffer“**; es bleiben zehn Werkzeuge, alte Namen führen weiter hin | `fenster`, [v27-fenster.md](v27-fenster.md) |
+| **Acht Pflanzinseln:** Apfel-, Nuss-, Hummel-Insel, Beeren- und Bach-Saum, Sonnenlichtung, Waldboden, Pilz-Ecke | Regal „Ecken“, Gruppe „Pflanzinseln“ (statt der fünf Karten „Gilden“) | `insel`, [v27-insel.md](v27-insel.md) |
+| **Fertiger Garten „Waldgarten“** für dieses Grundstück: Lichtung in der Sonne, Inseln ringsum, Bachrand, Waldboden unter alten Bäumen, wilde Ecke, Wein an der wärmsten Wand | Regal „Gärten“, erste Karte | `insel` |
+| **28 neue Pflanzen**, die satt machen oder anderen helfen (Ewiger Kohl, Topinambur, Guter Heinrich, Süßdolde …), zwei essbare Beetmischungen, Stämme mit Pilzen, Totholz | Regal „Pflanzen“, „Beet“, „Dinge“ | `wissen`, `insel`, `arten` (eigene Modelle) |
+| **Bäume, die schon dastehen, blühen und tragen** zur rechten Zeit; Blütenkalender, Ernte, Pflege und Berater kennen sie | überall | `arten` |
+| **Die Grenze ist zu finden:** eigene Gruppe „Grenze und Zäune“ mit zwei Karten, die Suche nach „Grenze“ führt hin (Falko: „Wie kann ich denn die Grenzen verschieben? Das habe ich noch nicht rausgefunden.“) | Regal „Heute“ | Lead |
+
+**Wer rechnet:** `gplan/gp_waldgarten*.js` (GPWALD, `netz`), rein und ohne Browser prüfbar: Paare, Licht heute und in zehn Jahren, Nährstoffe, acht Stockwerke, Lücken mit Vorschlag und Platz, Essen, Tiere, Arbeit. **Woher die Angaben kommen:**
+`viz3/extra/waldgarten/dist/gartenplaner/waldgarten.json` (`wissen`): 168 Arten, 170 Beziehungen, 35 Tiere, je mit Quelle oder dem Vermerk, dass es Gartenpraxis ist. Umstrittenes steht als umstritten da.
+
+## Nahtstellen von V27b
+
+- **Beide Hälften von V27 hängen zusammen:** Ein alter Apfel, den man als „steht schon da“ setzt, zählt sofort beim Essen, bei den Bestäubern und im Schatten. Ein Baum weit außerhalb zählt nicht. Der fertige Waldgarten geht durch den Generator:
+  Wird der Bestand berichtigt, weicht er aus; Gebäude und Bäume der Nachbarn rührt er nie an (Test `nachbau/waldgarten.mjs`).
+- **Sicherheit beim Essen:** Keine Narzissen, wo daneben geerntet wird; kein Maiglöckchen und kein Salomonssiegel neben Bärlauch; kein Stockschwämmchen (der tödliche Gift-Häubling sieht ihm gleich). Acht Warnungen stehen im Fenster, sobald ihre
+  Pflanzen im Garten sind (Bärlauch, Farne, Doldenblütler, Bohnen, Pilze …).
+- **Nichts kostet vor dem ersten Öffnen Zeit:** Daten und Rechnung kommen erst mit dem Fenster.
+
+## Behoben auf dem Weg
+
+- **Der Rasen vor einer zurückgestellten Scheune blieb trocken.** `garden/boden_echt.js` zeichnet um jede Stelle, die `GRASS.bare` meldet, einen abgetretenen Ring; Ronalds Scheune blieb dort auch nach „Zurück zum Grundstand“ gemeldet. Jetzt ist der Eintrag
+  weg, sobald sie wieder steht, und solange sie versetzt ist, bleibt der Boden ringsum, wie er war (`gbau/gb_fernhaus.js`). Nachgemessen in node: vorher 665 von 2.912 Feldern der Bodenkarte anders, jetzt keines.
+- **Beim ersten gesetzten Baum kam ein Shader-Programm dazu** (einmal ein kurzer Ruck): Blüten und Früchte laufen jetzt im Programm der Blätter (`arten`).
+- **Der Faulbaum im Bach-Saum** stand 47 cm vor der Grenze, einer braucht nach Thüringer Nachbarrecht mindestens einen Meter.
+- **Ein Zeittest von `netz`** (80 Pflanzen in höchstens 90 ms) hing vom Rechner ab: Auf GitHub waren es 129 ms. Er misst jetzt eine feste Rechnung auf demselben Rechner mit und vergleicht damit; hier 53 ms bei erlaubten 107.
+
+## Prüfen von V27b
+
+- `node viz3/test/nachbau/waldgarten.mjs klick` (rund zweieinhalb Minuten, ohne Browser): Fenster auf, vier Seiten, eine Lücke füllen und zurück, alle acht Inseln setzen und zurück, den fertigen Waldgarten laden, dazu ein gesetzter alter Apfel; danach die Seite neu, alles noch da.
+- `node tools/pruef/wald.mjs` rechnet alle Gärten und Stile durch, eine Zeile je Garten; `node viz3/test/unit/fixtures/waldgarten_beispiel.mjs` rechnet das Beispiel der Einheitentests neu (nötig, wenn sich `waldgarten.json` ändert).
+- Auf GitHub: `v27_waldgarten`, `v27_insel:garten`, `v27_insel:inseln`, `v25_haerte:nachbau=waldgarten+bestand`.
+

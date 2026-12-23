@@ -65,6 +65,7 @@ css/gg_gaeste.css
 css/gg_ordnung.css
 css/gg_menue.css
 css/gg_reiter.css
+css/gg_waldgarten.css
 css/modus.css
 css/ki.css
 css/verkehr.css

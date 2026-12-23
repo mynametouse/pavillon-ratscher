@@ -115,7 +115,8 @@ async function anfang() {
     T.schritt(2);
     await T.ruhe(30);
   }
-  E(`window.GGNEU && GGNEU.zu && GGNEU.zu(); 0`);
+  // „Was ist neu?“ comes by itself a moment later and would take the first Esc: seen and closed
+  E(`if (window.GGNEU) { if (!GGNEU.offen) GGNEU.zeige(); GGNEU.zu(); } 0`);
   await ruhe(4);
 }
 await anfang();

@@ -32,6 +32,7 @@ export const GGFENSTER = (() => {
     eng: false,
     falt: null, // the thing whose properties a window has folded ('' nothing was chosen then)
     klein: false, // the properties are folded because of a window
+    auf: '', // the thing whose properties are wanted beside a window that speaks about it itself
     oben: 0,
     seiten: '', // the windows at the sides
     nb: '', // … how far they, the library and the properties reach into the picture
@@ -190,7 +191,10 @@ export const GGFENSTER = (() => {
       rechts = W.some(w => w.platz === 'rechts');
     // the properties: only their name while a window stands at their side (or takes half of a narrow picture), and for the thing that was chosen when the
     // window opened
-    const klein = rechts || (links && H.width < 900) || (S.falt !== null && S.falt === wahl());
+    // (v27-fenster: … or while a window speaks itself about what is chosen, „Waldgarten: Miteinander“)
+    const spricht = W.some(w => w.spricht && safe(() => w.spricht(), false)),
+      klein =
+        (spricht && S.auf !== wahl()) || rechts || (links && H.width < 900) || (S.falt !== null && S.falt === wahl());
     if (klein !== S.klein) {
       S.klein = klein;
       GG.neu();
@@ -375,6 +379,7 @@ export const GGFENSTER = (() => {
     },
     entfalte() {
       S.falt = null;
+      S.auf = wahl();
       for (const w of [...S.da.values()])
         if (w.platz === 'rechts' || (w.platz === 'links' && feld().clientWidth < 900)) schliesse(w);
       GG.neu();
