@@ -15,7 +15,8 @@ export const GGSBAU = (() => {
   const { clamp, glatt, misch } = R,
     RAD = Math.PI / 180,
     Z = GGSGRIFFE.Z,
-    KANN = new Set(['waage', 'bohren', 'schrauben', 'nageln', 'einpassen']);
+    KANN = new Set(['waage', 'bohren', 'schrauben', 'nageln', 'einpassen']),
+    flachAuf = GGSGRIFFE.flachAuf;
   const flachZ = m => Math.abs(m.a[0][2]) < 0.06,
     steil = m => Math.abs(m.a[0][2]) > 0.985, // (the leaning legs of a swing are no posts)
     EINBAU = /^(platte|gestell)-/; // benches round a corner: one part with many heights, no single upper side for a level
@@ -63,6 +64,23 @@ export const GGSBAU = (() => {
     });
     return best.n;
   }
+  // Is something standing at (x, y) between the heights z0 and z1? (its box alone says little of a brace that runs aslant)
+  function belegt(B, i, x, y, z0, z1, ohne) {
+    const R0 = 0.012;
+    for (const [q, e] of B.P.M) {
+      const c = e.box;
+      if (x < c[0] - R0 || x > c[1] + R0 || y < c[2] - R0 || y > c[3] + R0 || c[4] > z1 || c[5] < z0) continue;
+      if (ohne(q) || !steht(B, q, i)) continue;
+      for (let z = z0; z < z1 + 0.01; z += 0.05)
+        if (
+          e.a.every(
+            (a, k) => Math.abs((x - e.c[0]) * a[0] + (y - e.c[1]) * a[1] + (z - e.c[2]) * a[2]) < e.l[k] / 2 + R0
+          )
+        )
+          return true;
+    }
+    return false;
+  }
   // What the level of step i is laid on or held against, by the grip's place an:
   // → { art: 'wand' a frame just raised | 'liegt' | 'steht' | 'stein' | 'latte' nothing fitting, id, m, gruppe: what moves together, hilft: the
   //     plan's own supports, neben: neighbours that come later }
@@ -71,7 +89,7 @@ export const GGSBAU = (() => {
       M = id => PL.M.get(id),
       s = B.W.schritte[i],
       N = (s.setzt || []).filter(q => PL.M.has(q) && steht(B, q, i)),
-      hilft = N.filter(q => /^(stuetze|firstlatte|hilfs|abstuetz)/.test(q)),
+      hilft = N.filter(q => /^((pfosten)?stuetze|firstlatte|hilfs|abstuetz)/.test(q)),
       L = N.filter(q => !hilft.includes(q)),
       Y = { art: 'latte', id: null, m: null, gruppe: [], hilft, neben: [] },
       quer = b => Math.hypot(Math.max(b[0] - an[0], an[0] - b[1], 0), Math.max(b[2] - an[1], an[1] - b[3], 0)),
@@ -94,6 +112,9 @@ export const GGSBAU = (() => {
             const c = M(e.q).c;
             let k = 0;
             for (const d of [0.5, 0.65, 0.8]) if (!Q.freiBei(F, c[0] + e.n[0] * d, c[1] + e.n[1] * d)) k++;
+            // (a corner post of the wall that stands already, right before it: no room for the hands)
+            const z = M(e.q).box[4] + 1.2;
+            if (belegt(B, i, c[0] + e.n[0] * 0.08, c[1] + e.n[1] * 0.08, z, z + 0.3, q => r.includes(q))) k += 5;
             return k;
           },
           e = frei(E[1]) < frei(E[0]) ? E[1] : E[0],
@@ -690,27 +711,21 @@ export const GGSBAU = (() => {
         auge = clamp(zf + 1.38, m.box[4] + Math.min(0.5, hoch * 0.4), m.box[5] - Math.min(0.12, hoch * 0.2)),
         fuss = [wand ? ZIEL.um[0] : m.c[0], wand ? ZIEL.um[1] : m.c[1], unten],
         lehne = [0, 0]; // mm per metre: seen from the first side, from the second
-      // is there room for the level beside it? (b: half the breadth, t: half the depth, seen from n)
-      function platzNeben(n, sx) {
+      // is there room beside it, so far from its middle, that deep behind its front? (n: seen from there) – for the level, for a hand
+      function platzNeben(n, sx, weit = 0.03, tief = [0.012]) {
         const [b, t] = halb(n),
-          r = [-n[1], n[0]],
-          o = b + 0.03,
-          x = ax[0] + r[0] * o * sx + n[0] * (t - 0.012),
-          y = ax[1] + r[1] * o * sx + n[1] * (t - 0.012);
-        for (const [q, e] of PL.M) {
-          if (q === id || !steht(B, q, i) || weg.has(q)) continue;
-          const c = e.box;
-          if (
-            x > c[0] - 0.012 &&
-            x < c[1] + 0.012 &&
-            y > c[2] - 0.012 &&
-            y < c[3] + 0.012 &&
-            c[4] < auge + 0.1 &&
-            c[5] > auge - 0.3
+          o = (b + weit) * sx;
+        return !tief.some(d =>
+          belegt(
+            B,
+            i,
+            ax[0] - n[1] * o + n[0] * (t - d),
+            ax[1] + n[0] * o + n[1] * (t - d),
+            auge - 0.3,
+            auge + 0.1,
+            q => q === id || weg.has(q) || ZIEL.hilft.includes(q)
           )
-            return false;
-        }
-        return true;
+        );
       }
       let seite = 0,
         hb,
@@ -718,16 +733,18 @@ export const GGSBAU = (() => {
         frei2 = true; // the other side is free too: the hand can push there
       const stellRahmen = n => {
         hb = halb(n);
-        const re = platzNeben(n, 1),
-          li = platzNeben(n, -1);
-        sx = re || !li ? 1 : -1;
-        frei2 = sx > 0 ? li : re;
+        // room for the level, and before it for the hand that holds it: at the right, else at the left, else at least for the level
+        const [re, li] = [1, -1].map(
+          k => (platzNeben(n, k) ? 1 : 0) * (platzNeben(n, k, 0.09, [-0.03]) && platzNeben(n, k, 0.15, [-0.03]) ? 2 : 1)
+        );
+        sx = re >= li ? 1 : -1;
+        frei2 = S.frei2 = platzNeben(n, -sx, 0.03, [0, 0.05, 0.1, 0.15]);
         rahmen([m.c[0], m.c[1], auge], n, 0.6 + hb[1]);
         P.G.add(W.g);
       };
       stellRahmen(n1);
-      const HW = { p: [0, 0, 0], f: [0, 0, 1], t: [0, 0.05, 1], h: 'rund', r: 0.013 }, // the hand at the level
-        HD = { p: [0, 0, 0], f: [0.1, 0.55, 0.8], fl: [1, 0, 0], h: 'flach' }; // the hand that pushes
+      const HW = { p: [0, 0, 0], f: [0, 0, 1], fl: [0, 1, 0] }, // the hand at the level
+        HD = { p: [0, 0, 0], f: [0, 0.55, 0.8], fl: [1, 0, 0] }; // the hand that pushes
       const lege = () => {
         const w0 = lehne[0] / 1000,
           w1 = lehne[1] / 1000,
@@ -749,7 +766,7 @@ export const GGSBAU = (() => {
         W.g.position.set(
           sx * (hb[0] + 0.0004) + (hh - vz) * Math.sin(wn),
           -vz * Math.cos(wn),
-          ecke || !zwei ? hb[1] - 0.012 : Math.max(0, hb[1] - 0.03)
+          hb[1] - 0.012 // flush in front, so that one hand lies on both
         );
       };
       starte = () => {
@@ -787,16 +804,14 @@ export const GGSBAU = (() => {
         Z.beuge = 0.06;
         Z.schau = [sx * hb[0], 0, 0];
         Z.seite = 'vorn';
-        // one hand flat on the free side pushes, the other holds the level against it; no room there: the hand lies on the front
-        HD.p[0] = frei2 ? -sx * (hb[0] + 0.004) + (hh - 0.12) * Math.sin(wn) : -sx * hb[0] * 0.2;
-        HD.p[1] = frei2 ? -hb[1] * 0.2 : -hb[1] - 0.004;
-        HD.p[2] = -0.13;
-        HD.f = frei2 ? [sx * 0.1, 0.55, 0.8] : [sx * 0.35, 0.05, 0.93];
-        HD.fl = frei2 ? [sx, 0, 0] : [0, 1, 0];
-        HW.p[0] = sx * (hb[0] + 0.03) + (hh - 0.3) * Math.sin(wn);
-        HW.p[1] = -(ecke || !zwei ? hb[1] - 0.012 : Math.max(0, hb[1] - 0.03)) - 0.004;
-        HW.p[2] = -0.2;
-        HW.f = [-sx * 0.35, 0.92, 0.05];
+        // One hand lies across the front, over the level and the post: it holds the one against the other. The other hand pushes, flat on the free
+        // side; where there is no room for it, it lies on the front too, below the first. (Fingers up on the front no wrist can do.)
+        const schief = z => (hh + z) * Math.sin(wn);
+        if (frei2)
+          flachAuf(HD, [-sx * hb[0] + schief(-0.13), -hb[1] * 0.2, -0.13], [sx, 0, 0], [0, 0.57, 0.82], 'kantig');
+        else
+          flachAuf(HD, [-sx * 0.01 + schief(-0.235), -hb[1], -0.235], [0, 1, 0], [sx * 0.98, 0, 0.2], 'platt', 0.033);
+        flachAuf(HW, [sx * (hb[0] + 0.026) + schief(-0.13), -hb[1], -0.13], [0, 1, 0], [-sx * 0.98, 0, 0.2]);
         Z.links = sx > 0 ? HD : HW;
         Z.rechts = sx > 0 ? HW : HD;
         P.figur('selbst-hand', [0, 0, 0], dt, S.ph !== 'strebe');
@@ -1078,11 +1093,11 @@ export const GGSBAU = (() => {
         dick = h > 0.075,
         hand = s =>
           dick
-            ? { p: [0, 0, 0], f: [-0.2 * s, 0.97, 0], fl: [0, 0, 1], h: 'flach' }
+            ? { p: [0, 0, 0], f: [0, 1, 0], fl: [0, 0, 1] }
             : { p: [0, 0, 0], f: [-0.15 * s, 0.97, -0.1], t: [0.6 * s, 0.1, 0.8], h: 'kante', r: h / 2 },
         HR = hand(1),
         HL = hand(-1),
-        FREI = { p: [0, 0, 0], f: [0.1, 0.98, 0], fl: [0, 0, -1], h: 'flach' };
+        FREI = { p: [0, 0, 0], f: [0, 1, 0], fl: [0, 0, -1] };
       S.hande = [HL, HR];
       starte = () => {
         const z = R.zufall(5 + i * 7);
@@ -1102,10 +1117,11 @@ export const GGSBAU = (() => {
         else {
           const k = S.ph === 'heran' ? 0 : S.ph === 'schau' ? 1 : 1 - glatt((Math.hypot(X.x, X.y) * 1000 - 4) / 20);
           S.nah += (k - S.nah) * Math.min(1, dt * 2);
+          // from where the head is, bent over the end of the beam: both arms come from below, the marks lie open before and behind the beam
           P.kamera(
-            [0, misch(-0.42, -0.3, S.nah), misch(0.52, 0.38, S.nah)],
-            [0, 0, 0.02],
-            misch(48, 38, S.nah),
+            [sg * misch(0.06, 0.03, S.nah), misch(-0.16, -0.14, S.nah), misch(0.8, 0.6, S.nah)],
+            [sg * misch(0.06, 0.015, S.nah), 0.01, 0.03],
+            misch(36, 30, S.nah),
             0.7,
             sofort
           );
@@ -1115,12 +1131,15 @@ export const GGSBAU = (() => {
       haende = dt => {
         const los = S.ph === 'schau',
           an = x => X.y + ((X.y2 - X.y) * -sg * x) / L2; // where the beam is across, x along it
-        const v = dick ? 0.045 : 0.014,
-          u = dick ? -0.004 : 0.006;
-        HR.p = [X.x + weitR, an(weitR) - b / 2 + v, X.z + u];
-        HL.p = [X.x - weitL, an(-weitL) - b / 2 + v, X.z + u];
+        for (const [H, x, s] of [
+          [HR, weitR, 1],
+          [HL, -weitL, -1],
+        ])
+          if (dick) flachAuf(H, [X.x + x, an(x) - b / 2 + 0.045, X.z], [0, 0, 1], [-0.2 * s, 0.97, 0]);
+          else H.p = [X.x + x, an(x) - b / 2 + 0.014, X.z + 0.006];
         // it lies: one hand rests on it, nobody's fingers are under it
-        FREI.p = [X.x + (sg > 0 ? -weitL : weitR), X.y, h + X.z + 0.003];
+        const y0 = X.y + Math.max(0, b / 2 - 0.045);
+        flachAuf(FREI, [X.x + (sg > 0 ? -weitL : weitR), y0, h + X.z], [0, 0, -1], [0.1, 0.98, 0], 'greifend');
         if (los) (sg > 0 ? HR : HL).p[1] = -b / 2 - 0.012;
         zweiter(dt);
         Z.ab = 0.5 + b / 2;
@@ -1645,8 +1664,8 @@ export const GGSBAU = (() => {
           ? { p: [0, 0, 0], f: [0.55, 0.7, -0.45], t: [-0.2, -0.3, 0.93], h: 'spitz', r: 0, kneif: true }
           : { p: [0, 0, 0], f: [0.62, 0.78, 0.05], t: [-0.05, 0, 1], h: 'spitz', r: 0, kneif: true };
         const HW = oben
-          ? { p: [-0.17, 0.02, 0.004], f: [0.3, 0.95, 0], fl: [0, 0, -1], h: 'flach' }
-          : { p: [-0.2, 0, -0.05], f: [0.2, 0.2, 0.95], fl: [0, 1, 0], h: 'flach' };
+          ? flachAuf({ p: [], f: [], fl: [] }, [-0.17, 0.02, 0], [0, 0, -1], [0.3, 0.95, 0], 'greifend')
+          : flachAuf({ p: [], f: [], fl: [] }, [-0.2, 0, -0.05], [0, 1, 0], [0.98, 0, 0.2]);
         S.hn = HN;
         haende = dt => {
           stand();
@@ -1812,6 +1831,6 @@ export const GGSBAU = (() => {
   }
   GGSKERN.stelle = stelle;
   GGSKERN.kann = (art, B, i, a) => KANN.has(art) && (!B || passt(B, i, a));
-  return { stelle, passt, wofuer, balken, KANN, unter, vonWo, fertigerStand };
+  return { stelle, passt, wofuer, balken, KANN, unter, vonWo, fertigerStand, belegt };
 })();
 if (typeof window !== 'undefined') window.GGSBAU = GGSBAU;
