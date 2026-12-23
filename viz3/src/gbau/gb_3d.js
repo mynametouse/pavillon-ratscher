@@ -279,7 +279,7 @@ export const GB3D = (() => {
     c.width = 512;
     c.height = 320;
     const q = c.getContext('2d');
-    q.fillStyle = '#07090c';
+    q.fillStyle = '#0b0e13';
     q.fillRect(0, 0, 512, 320);
     const cw = 27,
       ch = 50.5;
@@ -290,7 +290,8 @@ export const GB3D = (() => {
         const x = 9 + i * cw + (i > 8 ? 8 : 0),
           y = 8.5 + j * ch,
           a = z() * 7;
-        q.fillStyle = `rgb(${17 + a * 0.5},${20 + a * 0.7},${29 + a * 1.4})`;
+        // (v25-blick: a cell is blue-black glass, not a hole: at 20 of 255 the page's tone curve left nothing of it)
+        q.fillStyle = `rgb(${30 + a * 0.8},${34 + a},${52 + a * 1.9})`;
         q.fillRect(x + 0.8, y + 0.8, cw - 1.6, ch - 1.6);
         q.fillStyle = 'rgba(175,182,194,0.30)';
         for (let k = 0; k < 10; k++) q.fillRect(x, y + 3 + k * 4.9, cw, 0.7);

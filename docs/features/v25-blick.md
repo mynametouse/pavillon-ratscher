@@ -111,3 +111,9 @@ Neue Shader-Programme: keines. Zwei sind weggefallen: Die Halmringe teilen sich 
    sehen, was man von dort sieht, im Juni und im Januar. Dann zeigt sich, wohin die Hecke darf und wo ein Strauch stehen sollte, der im Winter blüht.
 3. **Das eigene Foto neben dem Modell.** Ein Foto vom Handy laden, das Modell stellt sich auf denselben Standpunkt, ein Schieber blendet zwischen beiden. So sieht man in einer Minute, was im Modell
    noch fehlt. Das Foto bleibt im Browser.
+
+## Für den Lead
+
+- Der Zweig enthält V25a (bd44c42a). Mischen geht darum ohne Konflikt, die eine doppelte Stelle in `bewuchs/bw_ferne.js` (auch von `fluss` geändert) ist hier schon aufgelöst.
+- Einmal selbst ansehen: Startbild des Planers, zu Fuß über den Rasen, die Stufen am Bach, Stimmung „Schnee“ in einem fertigen Garten.
+- Karte „Was ist neu?“, falls ihr eine wollt: „Der Garten sieht echter aus: Rasen aus Halmen, Wald aus Bäumen, Schnee auf Bank und Hecke.“
