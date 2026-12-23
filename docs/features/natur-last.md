@@ -110,8 +110,9 @@ Haken, alle mit `// natur-last`: `gb_katalog.js` (Option behalten), `gb_bau.js` 
 
 Vor dem Klick: nichts als die Rechnung des Beraters (1 bis 5 ms je Bau, einmal nach jeder Änderung). Die Suche nach Verstärkungen baut den Bau zehn- bis
 dreißigmal, darum läuft sie nebenher, höchstens 5 ms je Bild. Während des Films (Laube 3,0 × 2,4 m, Lauf 51209934893): 22 Netze statt der 14 des Baus,
-keine neuen Schattierungsprogramme (189 vorher und nachher), keine neuen Lichter. Alle Punkte rechnet der Prozessor: 72 000 kosteten 0,8 ms je Bild,
-inzwischen sind es noch 32 000. Der Aufbau beim Start dauert einmal 50 bis 200 ms Rechenzeit. Am Ende ist alles freigegeben.
+keine neuen Schattierungsprogramme (189 vorher und nachher), keine neuen Lichter. Alle Punkte rechnet der Prozessor: 72 000 kosteten 0,8 ms je Bild.
+Seitdem sind es mit Eiszapfen und Schnee auf der Tonne 24 Netze, aber nur noch 35 000 Punkte. Der Aufbau beim Start dauert einmal 50 bis 200 ms Rechenzeit. Am
+Ende ist alles freigegeben. Die Zeichenaufrufe des Films allein misst der Browser-Test jetzt (`LT.kosten`), die Zahl steht noch aus.
 
 ## Noch offen
 
@@ -134,7 +135,7 @@ inzwischen sind es noch 32 000. Der Aufbau beim Start dauert einmal 50 bis 200 m
 
 - **Fund in `wetter/wetter.js` (nicht meine Datei, nicht geändert):** Über etwa 33 Bildern je Sekunde wird der Boden nach einem Wetterwechsel nie weiß
   oder nass. `S.snowC += … * (1 - exp(-dt / 6))` wächst dann je Bild um weniger als 0,005, und die nächste Zeile setzt alles unter 0,005 auf 0 (ebenso
-  `S.wet`, `S.frostC`). Abhilfe: nur beim Abnehmen auf 0 setzen, etwa `if (S.snowC < 0.005 && !S.snowWant) S.snowC = 0`. Der Härtetest umgeht das, indem
+  `S.wet`, `S.frostC`). Aus dem Code gelesen; es passt zu den Bildern von Lauf 51209934893, in denen der Boden bei Schritten von 0,025 s grün blieb. Abhilfe: nur beim Abnehmen auf 0 setzen, etwa `if (S.snowC < 0.005 && !S.snowWant) S.snowC = 0`. Der Härtetest umgeht das, indem
   er `WETTER.S.snowC` im Takt des Dachs mitführt.
 - Der Schneesturm ist ein eigenes Wetter zum Ausprobieren (`WETTER.data.PRESETS.haertetest`), es steht nur während des Films dort.
 - Der Film hängt an diesen Stellen anderer Module, alle abgesichert (fehlen sie, fehlt nur ihr Teil): `WETTER.preset`, `.snap`, `.S.snowC`, `.fall.S.gustK`,
