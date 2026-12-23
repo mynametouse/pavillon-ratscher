@@ -22,7 +22,8 @@ aber ein besseres Aussehen, Langlebigkeit, höhere Qualität …“ Auftrag: `do
 - **Von Hand Gewähltes bleibt** und steht mit Schloss darunter; ein Klick löst es.
 - **„Was du dafür bekommst“** (aufklappen): wohin das Geld geht (ein Balken), die vier Stufen nebeneinander (Material, Stunden, mit Firma, Jahre je Bauteil, Schnee,
   Sturm, Pflege), woher die Zahlen kommen, Stand der Preise.
-- **„Dein Geld“** in „Plan & Listen“: eine Summe für den ganzen Garten – wie weit sie in der Reihenfolge des Bauens reicht, und „Geld verteilen“ über alle Bauten.
+- **„Dein Geld“** in „Plan & Listen“: eine Summe für den ganzen Garten – wie weit sie in der Reihenfolge des Bauens reicht, und „Geld verteilen“: Sprosse für Sprosse
+  über alle Bauten, keiner bekommt Kupfer, solange ein anderer auf Platten steht.
 - **Neues Fundament „Streifenfundament“** im Katalog, auch einzeln wählbar, mit Bauschritten, Hinweis des Beraters und Preis je Meter.
 
 ## Technik
@@ -37,6 +38,7 @@ aber ein besseres Aussehen, Langlebigkeit, höhere Qualität …“ Auftrag: `do
 | `gg/gg_budget.js` GGBUDGET | die Tafel, Vorschau beim Ziehen, „Dein Geld“ |
 
 - **Ein Teil bleibt ein Teil.** `p.fein` ändert nur, wie `GB3D.geoOf` ein Teil zeichnet. Liste, Bauplan, Bauphasen, Kollision lesen weiter den Kasten oder das Prisma.
+- Auch Bauphasen und der Film „so wird gebaut“ zeichnen über `GB3D.geoOf`, also mit denselben Brettern und Ziegeln.
 - Ohne Budget und ohne `q…`-Option (`GBBDAT.hat`) sieht und kostet jeder Bau wie vorher; ein Unit-Test hält die Preise vom 22.12. fest.
 - Jedes Brett nimmt sich ein eigenes Brett des Fotos (`fein.foto`: Brettbreite im Foto), darum läuft keine Fuge des Fotos durch ein echtes Brett.
 - Zufall kommt aus dem Ort (`zuf`), nicht aus `Math.random`: dasselbe Haus sieht immer gleich aus.
@@ -63,7 +65,7 @@ Zeile `note meshes and triangles` im Protokoll von `natur_budget_bilder`.
 ## Noch offen
 
 - Bemooste und vergraute Häuser (`alter`) nehmen für Biberschwanz und Pappe das neue Bild nur getönt.
-- Das Schaubild „so wird gebaut“ (gg_schau) zeigt die einfachen Kästen, nicht jedes Brett.
+- Häuser, die es nur in einer Bauart gibt (`T.ganz`: Jurte, Schäferwagen, Rundhaus … von `natur-haeuser`), haben keine Stufen. In „Dein Geld“ zählen sie mit ihrem Preis.
 
 ## Für den Lead
 

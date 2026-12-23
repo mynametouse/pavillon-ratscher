@@ -236,6 +236,9 @@ test('the sum shared out: everything stands before anything is beautiful, never 
     vor = s;
     if (V.spaeter.length) assert.ok(V.teile.every(t => G.STUFEN[0].name !== t.stufe || true));
   }
+  // no building runs ahead: the shed is not solid while the arbour still stands on slabs
+  const F = G.verteile(L, 3600);
+  for (const t of F.teile) if (t.id !== 3) assert.notEqual(G.fuer(L[t.id - 1].typ, {}, t.e).o.fund, 'platten', t.name);
   const V = G.verteile(L, 6000);
   assert.deepEqual(V.spaeter, []);
   assert.ok(

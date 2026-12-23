@@ -314,11 +314,13 @@ export const GBBUDGET = (() => {
     delete q.budget;
     return GBKAT.opts(typ, q);
   };
-  // does this type have such a thing: a closed or open building with options a budget can work with
-  function geht(typ) {
+  // a building (and not a path, a bed, a bench) …
+  function bauwerk(typ) {
     const T = GBKAT.typ(typ);
     return !!T && (T.kind === 'haus' || T.kind === 'offen') && !!T.def;
   }
+  // … and one a budget can work with: a yurt or a shepherd's wagon (T.ganz, gb_mehr.js) is built one way only
+  const geht = typ => bauwerk(typ) && !GBKAT.typ(typ).ganz;
   const festVon = f => new Set(f instanceof Set ? f : f || []);
   // the wished size of a building: what its options say, or what was wished before the money made it smaller
   function wunschGr(typ, o) {
@@ -812,7 +814,7 @@ export const GBBUDGET = (() => {
       if (o.stand === 'gebaut') {
         steht.n++;
         steht.eur += e.eur;
-      } else if (!geht(it.typ)) {
+      } else if (!bauwerk(it.typ)) {
         klein.n++;
         klein.eur += e.eur;
         klein.ids.push(it.id);
@@ -863,7 +865,11 @@ export const GBBUDGET = (() => {
   // to use, then beautiful – in the order of building. → { teile: [{ id, e, stufe, name }], spaeter: [ids there is no money for], rest }
   function verteile(items, eur) {
     const { Z, klein } = sortiert(items),
-      B = Z.map(z => ({ z, L: leiter(z.typ, z.o, { fest: vonHand(z.typ, z.o) }), i: 0 })).filter(b => b.L),
+      // (one that is built one way only keeps its price)
+      B = Z.map(z => {
+        const L = leiter(z.typ, z.o, { fest: vonHand(z.typ, z.o) });
+        return { z, L: L || { sprossen: [{ eur: z.eur, g: 0 }] }, i: 0, fix: !L };
+      }),
       grundB = B.reduce((s, b) => s + b.L.sprossen[0].eur, 0),
       // paths and beds keep their money when all buildings can stand beside them
       M = eur - klein.eur >= grundB ? eur - klein.eur : eur;
@@ -877,28 +883,35 @@ export const GBBUDGET = (() => {
         dabei.push(b);
       } else spaeter.push(b.z.id);
     }
+    // rung by rung over all of them: first every building gets its footing, then every one its rafters …; a level ends before the next begins
     for (let g = 1; g <= 3; g++)
-      for (const b of dabei)
-        while (b.i + 1 < b.L.sprossen.length) {
-          const n = b.L.sprossen[b.i + 1],
-            plus = n.eur - b.L.sprossen[b.i].eur;
-          if (n.g > g || plus > da) break;
-          da -= plus;
-          b.i++;
+      for (;;) {
+        let w = null;
+        for (const b of dabei) {
+          const n = b.L.sprossen[b.i + 1];
+          if (!n || n.g > g) continue;
+          const plus = n.eur - b.L.sprossen[b.i].eur;
+          if (plus <= da && (!w || REIHE[n.id] < REIHE[w.n.id])) w = { b, n, plus };
         }
+        if (!w) break;
+        da -= w.plus;
+        w.b.i++;
+      }
     return {
       teile: dabei.map(b => ({
         id: b.z.id,
         name: b.z.name,
         e: b.L.sprossen[b.i].eur,
-        stufe:
-          STUFEN[Math.max(...STUFEN.map((_, g) => (b.L.sprossen.slice(0, b.i + 1).length > letzte(b.L, g) ? g : 0)))]
-            .name,
+        stufe: b.fix
+          ? 'wie geplant'
+          : STUFEN[Math.max(...STUFEN.map((_, g) => (b.L.sprossen.slice(0, b.i + 1).length > letzte(b.L, g) ? g : 0)))]
+              .name,
       })),
       spaeter,
       rest: da,
     };
   }
+  const REIHE = Object.fromEntries(SPROSSEN.map((q, i) => [q.id, i]));
   // the last rung of a level on a ladder
   const letzte = (L, g) => L.sprossen.reduce((i, q, j) => (q.g <= g ? j : i), 0);
   const de = (v, n = 1) => (+v).toFixed(n).replace('.', ','),
