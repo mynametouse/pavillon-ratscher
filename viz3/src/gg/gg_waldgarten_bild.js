@@ -22,6 +22,23 @@ export const GGWALDBILD = (() => {
     gilde = id => (window.GBBILD && window.GBBILD.url ? window.GBBILD.url('gilde', id) : ''),
     bau = id =>
       window.GBBILD && window.GBBILD.url ? window.GBBILD.url('bau', id) || window.GBBILD.url('moebel', id) : '';
+  // a painted picture is a long text; in the page it goes by a short name, so that sixty of them on twelve plates are drawn again in no time (the slider)
+  const NAME = new Map();
+  function kurz(u) {
+    const m = /^data:(image\/(?:png|jpeg|webp));base64,/.exec(u || '');
+    if (!m) return u;
+    if (!NAME.has(u))
+      NAME.set(
+        u,
+        safe(() => {
+          const b = atob(u.slice(m[0].length)),
+            a = new Uint8Array(b.length);
+          for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
+          return URL.createObjectURL(new Blob([a], { type: m[1] }));
+        }, u)
+      );
+    return NAME.get(u);
+  }
   // three eggs, for those who keep hens
   const EIER = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g stroke="#8d6748" stroke-width="1"><path d="M23 14c7 0 13 11 13 19s-6 13-13 13-13-5-13-13 6-19 13-19z" fill="#d9ab82" transform="rotate(-14 23 32)"/><path d="M42 16c7 0 12 10 12 18s-5 12-12 12-12-4-12-12 5-18 12-18z" fill="#ecd6bb" transform="rotate(12 42 32)"/><path d="M32 26c7 0 13 10 13 17s-6 12-13 12-13-5-13-12 6-17 13-17z" fill="#e3bb94"/></g><path d="M25 36c1-4 3-6 5-7" stroke="#fff" stroke-width="2.200" stroke-linecap="round" fill="none" opacity=".7"/></svg>'); // prettier-ignore
   // what one eats of a plant: painted from its own model – else its photo
@@ -31,7 +48,7 @@ export const GGWALDBILD = (() => {
     const s = safe(() => GPERNTE.sorte(p), ''),
       q = s && GPERNTE.SORTEN[s],
       u = q ? GGERNTEBILD.bildchen(q.ding, { k: 1 }) : '';
-    if (u) return { bild: u, rund: false };
+    if (u) return { bild: kurz(u), rund: false };
     const f = pflanze(p.id);
     return f ? { bild: f, rund: true } : null;
   }
@@ -200,7 +217,7 @@ export const GGWALDBILD = (() => {
       x.fill();
       x.stroke();
     }
-    return cv.toDataURL('image/png');
+    return kurz(cv.toDataURL('image/png'));
   }
   function naechstes() {
     const k = WARTET.shift();
