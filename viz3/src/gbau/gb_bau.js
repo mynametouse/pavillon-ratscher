@@ -10,6 +10,8 @@
 //   { t: 'ball',  m, c: [x, y, z], r, sz }                      foliage, stones, fruit (sz: flattening in z)
 // m is a material key (gb_3d.js MATS). build(typ, o) → { o, parts, cols, walks, doors, foot, facts, list }.
 import { GBWG } from './gb_wg.js'; // echt-bauen
+import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
+import { GBBBAU } from './gb_budget_bau.js'; // natur-budget
 import { GBFREI } from './gb_frei.js'; // echt-bauen baukasten
 import { GBMULDE } from './gb_mulde.js'; // echt-bauen gelaende
 import { GBPASSREIN } from './gb_passung_rein.js'; // echt-bauen passung
@@ -17,8 +19,6 @@ import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: walls, terrace
 import { GBGELWERK } from './gb_gelaende_werk.js'; // echt-bauen gelaende: … and how they are built, step by step
 import { GBKAT } from './gb_katalog.js';
 import { GBMEHR } from './gb_mehr.js'; // natur
-import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
-import { GBBBAU } from './gb_budget_bau.js'; // natur-budget
 import { GBOEFFREIN } from './gb_oeffnung_rein.js'; // garten-oeffnung
 export const GBBAU = (() => {
   const TAN = d => Math.tan((d * Math.PI) / 180),

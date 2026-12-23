@@ -1112,7 +1112,6 @@ export const GB3D = (() => {
             : boardLeaf(d.w, h, { mat: mat(o.wand === 'deckel' ? 'fassV' : 'fassH', o) }),
         [hx, hy] = toSite(r, d.x, d.y),
         a = [d.dir * r.c, d.dir * r.s];
-      if (!d.tor && (o.qEisen || o.qSprossen || o.qHolz || o.budget)) GBB3D.tuer(leaf, d, h, o, k => mat(k, o)); // natur-budget: smith's ironwork, glazing bars
       const D = hingeDoor(key, leaf, {
         hx,
         hy,
@@ -1125,6 +1124,7 @@ export const GB3D = (() => {
       });
       D.label = d.tor ? 'Tor' : 'Tür';
       D.gbau = L.it.id;
+      if (!d.tor && (o.qEisen || o.qSprossen || o.qHolz || o.budget)) GBB3D.tuer(leaf, d, h, o, k => mat(k, o)); // natur-budget: ledges, smith's ironwork, glazing bars
       L.doors.push(key);
     }
   }

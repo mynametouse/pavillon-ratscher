@@ -312,6 +312,7 @@ export const GBB3D = (() => {
       const me = new THREE.Mesh(g, m);
       me.castShadow = false;
       me.receiveShadow = true;
+      me.userData.door = leaf.userData.door; // (a click on them is a click on the door)
       leaf.add(me);
     }
     return leaf;
