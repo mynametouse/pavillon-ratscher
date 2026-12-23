@@ -50,13 +50,15 @@ stellt den gemessenen Platz wieder her, „Teilen“ veröffentlicht es für all
 |---|---|---|
 | 51392607454 | 570880736 | Probelauf ohne `arten`: natur_bestand:vogel 33 von 34, gesehen (Baum bei Hubert, am Weg, Strauch, Huberts Werkstatt und Scheune, eine Halle 110 m weit; nach Strg+Z das alte Bild) |
 | 51395078975 | 05820657a (`nachbarn`) | natur_nachbarn 23 von 24, Aufrufe gegen V26, garten_bestand 28 |
-| 51395717688 | 7f2d54f4d | der gemeinsame, 15 Themen: natur_bestand:setzen,plan,fuss 35, natur_ordnung 43, garten_bestand 28, garten_griff 75, garten_luftbild 18, garten_richtig 25, natur_fluss:oben 5, v25_haerte:nachbau=schutz 5 (alte Entwürfe Ding für Ding), nachbau=heil+gross+wechsel+speichern+fremd+zwei+tueren 10; gesehen |
+| 51395717688 | 7f2d54f4d | der gemeinsame, 15 Themen: natur_bestand:vogel 34 und :setzen,plan,fuss 35, natur_ordnung 43, garten_bestand 28, garten_grenze 19, garten_griff 75, garten_luftbild 18, garten_richtig 25, natur_fluss:oben 5, v25_haerte:nachbau=schutz 5 (alte Entwürfe Ding für Ding), nachbau=heil+gross+wechsel+speichern+fremd+zwei+tueren 10; v27_menue 26 von 28, garten_bestand2 20 von 22, lage_modi 46 von 48; gesehen |
 | ohne Browser | 81b2b463a (**der Stand von V27a**) | bestand baeume+plan+fuss 125, setzen+arten 37, haeuser 263 von 264, je mit Neustart; tueren; V26 liest einen V27-Plan |
 
 Was rot war, und warum:
 
-- **Programm, behoben:** Esc legte in einem Fall die Art nicht weg, wenn daneben noch etwas gewählt war (`menue` 1985da46d: erst die Art, dann die Auswahl, dann das Luftbild).
-- **Test:** Vier Modelle in Huberts Werkstatt (Werkzeugkisten, Regenfass, Kanister) haben nach dem ersten Verschieben einen genaueren, gedrehten Kollider statt des umschließenden; der Vergleich verlangte dieselben Zahlen.
+- **Programm, behoben:** Esc legte mit der Art in der Hand auch das Luftbild weg; der nächste Zug an einer Krone ging deshalb ins Leere (`menue` 1985da46d: erst die Art, dann die Auswahl, dann das Luftbild).
+- **Test, nachgezogen:** `garten_bestand2` kannte sieben Baumarten statt 46. Vier Modelle in Huberts Werkstatt (Werkzeugkisten, Regenfass, Kanister) haben nach dem ersten Verschieben einen genaueren, gedrehten Kollider statt des
+  umschließenden; der Vergleich verlangte dieselben Zahlen.
+- **Schon in V26 so, noch offen** (`lage_modi` lief zuletzt mit V22g): Der Traktor bleibt auf der geraden Spur durchs Tor am Pfosten des Carports hängen. Ein Weg des Bauerngartens endet auf einem langsamen Rechner im Unterstand der Werkstatt.
 
 ## Prüfen
 
@@ -66,5 +68,6 @@ Was rot war, und warum:
 
 ## Offen
 
+- **Traktor und Carport, Weg im Unterstand:** siehe Läufe, beides älter als V27.
 - **Bäume, die andere Teile der Welt selbst zeichnen,** haben keine Nummer: der Wald an der Klinge, die Linden im Dorfkern, Stadtgrün. Ein Baum, der von weit draußen näher als 100 m rückt, bleibt eine gezeichnete Karte.
 - **Blüten und Früchte der gesetzten Bäume** (`arten` 12bb4166a) kommen mit V27b.
