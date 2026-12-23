@@ -5,7 +5,7 @@
 # they were done, when the garden was there. Then, in a page of its own that stands still, every program is made once more by itself, its text marked so
 # that no cache knows it: how many milliseconds it takes and what the compiler had to say; „teile“ takes one part of a shader out at a time, „umbau“ tries
 # a shorter text for the same picture. The pictures are drawn by the processor here – how long they take says nothing.
-#   options (lines key=value): nur=live,jetzt,ohne · zusatz=&noprogramme (what the page „ohne“ gets added to its address) · runden=2 · besuche=3 · was=besuche,bildzeit,einzeln,zugleich,teile,umbau,zweimal · teile=<how often each> · speicher=<kB> · query=…
+#   options (lines key=value): nur=live,jetzt,ohne · zusatz=&noprogramme (what the page „ohne“ gets added to its address) · runden=2 · besuche=3 · was=besuche,bildzeit,fertig,einzeln,zugleich,teile,umbau,zweimal · teile=<how often each> · speicher=<kB> · query=…
 import sys, os, re, json, time, gzip, base64, threading, http.server, urllib.request, urllib.error, urllib.parse, tempfile
 from playwright.sync_api import sync_playwright
 LIVE = 'https://mynametouse.github.io/pavillon-ratscher/'; SEITE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else ''
@@ -232,6 +232,36 @@ def tabelle(pg, E, liste):
         print(f"   {z['n']:44s} " + ' '.join('     –' if x is None else f'{x:6d}' for x in z['ms']) + (f'   {(sum(a) / sum(b) - 1) * 100:+5.0f} %' if a and b else '') + ('   ' + z['log'] if z['log'] else ''), flush=True)
 
 
+def fertig(pg, c, E):
+    """one click on a finished garden under Chrome's CPU profiler: the pieces that hold the page up, and what the browser itself did in them (its own functions keep
+    their names in the packed page: drawImage, texSubImage2D, readPixels … – waiting for the graphics; the page's functions are named by their place in the file)"""
+    cdp = c.new_cdp_session(pg); pg.evaluate("KERN.scenario('gartenbau').run(); 0"); pg.wait_for_timeout(8000); pg.evaluate("(() => { const g = GAME.R.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); })(); 0")
+    cdp.send('Profiler.enable'); cdp.send('Profiler.setSamplingInterval', {'interval': 1000}); cdp.send('Profiler.start'); t0 = time.time()
+    pg.evaluate("window.__F = null; GGFERTIG.zeige('familiengarten').then(r => { window.__F = r || {}; }); 0")
+    while time.time() - t0 < 120 and not pg.evaluate('!!window.__F'): pg.wait_for_timeout(500)
+    pg.wait_for_timeout(5000); P = cdp.send('Profiler.stop')['profile']; N = {n['id']: n for n in P['nodes']}; eltern = {k: n['id'] for n in P['nodes'] for k in n.get('children', [])}
+    name = lambda n: (n['callFrame']['functionName'] or '(anon)') + (f":{n['callFrame']['lineNumber']}:{n['callFrame']['columnNumber']}" if n['callFrame']['url'] else '')
+    def weg(i):
+        w = []
+        while i is not None: w.append(i); i = eltern.get(i)
+        return w
+    stuecke, jetzt, t = [], None, P['startTime']
+    for i, d in zip(P['samples'], P['timeDeltas'][1:] + [0]):
+        frei = N[i]['callFrame']['functionName'] in ('(idle)', '(root)')
+        if frei: jetzt = None
+        else:
+            if jetzt is None: jetzt = [t - P['startTime'], 0, {}]; stuecke.append(jetzt)
+            jetzt[1] += d; jetzt[2][i] = jetzt[2].get(i, 0) + d
+        t += d
+    stuecke.sort(key=lambda x: -x[1]); E['fertig'] = [[round(x[0] / 1000), round(x[1] / 1000)] for x in stuecke[:20]]; print(f"\n   a finished garden after {time.time() - t0:.0f} s, {pg.evaluate('GB3D.LIVE.size')} things; the longest pieces [at ms, ms]: {E['fertig']}", flush=True)
+    for a, ms, S in stuecke[:5]:
+        selbst, ganz = {}, {}
+        for i, d in S.items():
+            selbst[name(N[i])] = selbst.get(name(N[i]), 0) + d
+            for q in {name(N[k]) for k in weg(i)}: ganz[q] = ganz.get(q, 0) + d
+        top = lambda D, n: ' · '.join(f'{v / 1000:.0f} {k}' for k, v in sorted(D.items(), key=lambda e: -e[1])[:n]); print(f'   piece of {ms / 1000:.0f} ms at {a / 1000:.0f}: itself: {top(selbst, 9)}\n      whole: {top(ganz, 16)}', flush=True)
+
+
 with sync_playwright() as p:
     if not karte(p): print('FAIL no Direct3D on this machine'); sys.exit(1)
     S = {name: server(port, ordner) for name, port, ordner in SEITEN}
@@ -248,9 +278,11 @@ with sync_playwright() as p:
                     pg.wait_for_timeout(2000); c.close(); print('   finished programs the browser has kept: ' + ', '.join(f'{os.path.relpath(d, prof)} {sum(os.path.getsize(os.path.join(d, x)) for x in F) / 1e6:.1f} MB' for d, _, F in os.walk(prof) if F and re.search(r'GPUCache|ShaderCache|GrShader', d)), flush=True)
                 ERG[name]['besuche'].append(paar)
         for name, port, ordner in SEITEN:
-            E = ERG[name]; tun = [w for w in ('einzeln', 'zugleich', 'teile', 'umbau', 'zweimal') if w in WAS and (name == 'jetzt' or w in ('einzeln', 'zugleich'))]
+            E = ERG[name]; tun = [w for w in ('fertig', 'einzeln', 'zugleich', 'teile', 'umbau', 'zweimal') if w in WAS and (name == 'jetzt' or w in ('einzeln', 'zugleich'))]
             if not tun: continue
             c, pg, s = auf(p, name + ', the page for the compiler alone', port, tempfile.mkdtemp()); hintergrund(pg)
+            if 'fertig' in tun: fertig(pg, c, E); tun.remove('fertig')
+            if not tun: c.close(); json.dump(ERG, open(os.path.join(OUT, 'direct3d.json'), 'w'), indent=0); continue
             # the page stands still from here on and the graphics have done all they had: else every question below waits for a picture drawn by the processor (a quarter
             # of a second each – the first two runs measured that, not the compiler)
             pg.evaluate("window.FREEZE = true; 0"); pg.wait_for_timeout(1500); pg.evaluate("(() => { const g = GAME.R.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); })(); 0"); Q = json.loads(pg.evaluate(QUELLEN)); E['programme'] = Q; print(f'   {len(Q)} programs with their text', flush=True)
