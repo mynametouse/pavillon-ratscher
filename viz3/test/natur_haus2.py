@@ -55,6 +55,11 @@ with lib.browser() as b:
             k = J('__H.kosten()'); print('    ', v['n'], json.dumps(k), flush=True)
             lib.shot(pg, OUT, v['n'], 0.9)
         ck('pictures taken', True, f'{len(VIEWS)}')
+        # a model with bones was drawn at the world's origin instead of on its bench (core/assets.js ohneKnochen)
+        falsch = J("""(() => { const T = window.THREE, out = []; for (const it of window.GLB_PLACED || []) { if (it.kind !== 'glb' || !it.root || it.removed) continue;
+          let k = 0; it.root.traverse(o => { if (o.isSkinnedMesh) k++; }); const c = new T.Box3().setFromObject(it.root).getCenter(new T.Vector3());
+          if (k || Math.hypot(c.x - it.x, -c.z - it.y) > 0.35) out.push([it.type, it.bld, k, +(c.x - it.x).toFixed(2), +(-c.z - it.y).toFixed(2)]); } return out; })()""")
+        ck('every model stands where it was put', not falsch, json.dumps(falsch)[:300])
 
     for name in WAS:
         try: globals()[name]()

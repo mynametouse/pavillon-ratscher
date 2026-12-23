@@ -66,7 +66,8 @@ Aufbau, Budget, Härtetest, Tagebuch, Tiere, Strom und Wasser … (jeder Abschni
 
 - **Andere Module melden sich an wie bisher** (`regal`, `knopf`, `werkzeug`, `teil`). Ein unbekanntes Regal landet in „Dinge“ unter seinem eigenen Namen, ein unbekanntes
   Werkzeug in „Werkzeuge“, Spalte „Planen“. Soll es woandershin: eine Zeile in `REGAL`, `GRUPPE`, `KAT` oder `WERKZEUG` in `gg/gg_ordnung.js`.
-- `GG.bibliothek.zeige('<alte oder neue Kennung>', '<Gruppe>')` öffnet die richtige Stelle, `GG.bibliothek.suche('…')` sucht.
+- `GG.bibliothek.zeige('<alte oder neue Kennung>', '<Gruppe>')` öffnet die richtige Stelle, `GG.bibliothek.suche('…')` sucht. Eine so geöffnete Gruppe gilt für
+  diesen einen Besuch; danach zeigt das Regal wieder alle. Was jemand selbst anklickt, bleibt offen.
 - Gemerkt wird `pav-gg-regal-v1` (`{v:1, f:<Fach>, o:'draussen'|'drinnen'}`) und `pav-gg-neu-v1` (`{v:1, n:<Version>}`), Aufgeklapptes wie bisher in `pav-gg-klar-v1`.
 
 ## Kosten

@@ -33,6 +33,8 @@ import { LADENETZE } from '../boot/laden_netze.js'; // laden
       return;
     if (!o.geometry.attributes.uv || !o.geometry.attributes.normal) return;
     if (o.geometry.attributes.position.count > 30000) return;
+    // (colours in its vertices: the merged nets carry none, it would be drawn black – the earth round the young trees was, 23.12.)
+    if ((Array.isArray(o.material) ? o.material : [o.material]).some(m => m && m.vertexColors)) return;
     meshes.push(o);
   });
   const matsOf = o => (Array.isArray(o.material) ? o.material : [o.material]);

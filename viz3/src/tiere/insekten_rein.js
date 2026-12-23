@@ -2180,6 +2180,16 @@ export const INSREIN = (() => {
   // quarter): which way the picture runs on the first (s 0) or the second (s 1), from the first one's direction
   const karte = (ux, uy, s) => (s ? [uy, -ux] : [ux, uy]);
 
+  // ---------------- where a plant's picture lies on the flowers' sheet ----------------
+  // bewuchs/bw_blume.js flBlatt: rows > 0 – all cells of one size, eight a row; 0 – the fine sheet of 8 × 12 cells: the wild flowers (0–63) in its upper
+  // eight rows, below them at half that size the bed plants (64–127, left) and the crops (128–191, right). [cells across, cells down, column, row]
+  const zelle = (c, rows) => {
+    const s = c % 8,
+      z = c >> 3;
+    if (rows > 0) return [8, rows, s, z];
+    return c < 64 ? [8, 12, s, z] : c < 128 ? [16, 24, s, z + 8] : [16, 24, s + 8, z];
+  };
+
   // ---------------- the tips of what is cut out of a picture ----------------
   // a tuft of grass is some strips with a picture of blades on them, clear in between: its highest corners hang in the air. The picture's opacity says what is
   // to be seen: P, U, X three's attributes (corners, their places in the picture, the triangles or null), D = { n, A } the opacity, n × n numbers 0…255,
@@ -2416,6 +2426,7 @@ export const INSREIN = (() => {
     klima,
     lockt,
     neu,
+    zelle,
     spitzen,
     gast,
     schritt,

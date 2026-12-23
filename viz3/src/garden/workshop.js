@@ -1101,7 +1101,8 @@ const C0 = COL.length,
     placeGLB('sledge', { x: PX[0] - 0.12, y: YF + 0.12, z: 0.04, face: 0, col: false });
   }
   // --- hand tools on benches and wall, tool chest, stool ---
-  placeGLB('vice', { x: -0.05, y: BY1 - 0.12, z: BZ, face: 180, col: false });
+  // (natur-haus2: a model stands on its lowest point, and that is the vice's bar, hanging 8.6 cm below the base plate in front of the bench's edge)
+  placeGLB('vice', { x: -0.05, y: BY1 - 0.12, z: BZ - 0.086, face: 180, col: false });
   placeGLB('handplane', { x: -1.68, y: -40.15, z: BZ, face: 8, col: false });
   placeGLB('mallet', { x: -1.62, y: -40.38, z: BZ, face: 0, col: false });
   placeGLB('screwdrivers', { x: -4.22, y: -40.36, z: 0.86, face: 90, col: false });
@@ -1268,8 +1269,9 @@ const C0 = COL.length,
         B(x - 0.2, x + 0.2, LYB + 0.02, LYB + 0.2, 1.3, 1.31, alu, { col: false });
         B(x - 0.2, x + 0.2, LYB + 0.19, LYB + 0.2, 1.31, 1.4, alu, { col: false });
       }
-      placeGLB('drill', { x: -5.2, y: LYB + 0.11, z: 1.31, face: 90, col: false });
-      placeGLB('drill', { x: -4.55, y: LYB + 0.11, z: 1.31, face: 70, col: false });
+      // (natur-haus2: along the baskets – across them their grips came out through the front)
+      placeGLB('drill', { x: -5.22, y: LYB + 0.105, z: 1.31, face: 8, col: false });
+      placeGLB('drill', { x: -4.54, y: LYB + 0.105, z: 1.31, face: 187, col: false });
       // (natur-haus2: the hand tools with their outlines on this board, the clamps on the end wall: garden/details_haus2.js)
       placeGLB('screwdrivers', { x: -4.6, y: LYB + 0.2, z: z, face: 90, col: false });
     }
@@ -1370,7 +1372,7 @@ const C0 = COL.length,
         B(x1 - 0.5, x1 - 0.06, y0 + 0.47, y0 + 0.48, z + i * 0.12, z + i * 0.12 + 0.006, M.dark, { col: false });
       B(-0.75, -0.52, y0 + 0.08, y0 + 0.4, 0.18, 0.4, green, { col: false }); // basket
       cyl(-0.3, y0 + 0.3, 0.18, 0.62, 0.08, white, 14, undefined, { col: false }); // paper roll
-      placeGLB('vice', { x: -0.62, y: y1 - 0.1, z, face: 180, col: false });
+      placeGLB('vice', { x: -0.62, y: y1 - 0.1, z: z - 0.086, face: 180, col: false }); // natur-haus2: its base plate on the bench, the bar hangs before the edge
       // (the sanding discs on their nails, the clock's face: garden/details_haus2.js)
       B(-0.05, 0.25, LYB, LYB + 0.04, 1.54, 1.66, M.black, { col: false }); // the clock
     }
