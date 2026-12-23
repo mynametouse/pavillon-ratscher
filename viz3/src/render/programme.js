@@ -31,6 +31,8 @@ export const PROGRAMME = (() => {
       alt: 0,
       langsam: 0,
       gefragt: 0,
+      frisch: 0, // made once more for the browser's store
+      zuFrischen: 0,
       fehler: '',
     };
   // the page opens when nothing is missing that fills more than this share of the first picture – a patch of 35 × 35 points of 1280 × 631. Measured: 58 of
@@ -122,17 +124,68 @@ export const PROGRAMME = (() => {
       LOADLOG.note('Shader im Hintergrund fertig angefragt: ' + S.gefragt, true);
     }
   }
+  // The browser keeps finished programs for the next visit, but on Windows only some 6 MB of them, the latest – and the latest were those made behind the
+  // start screen: they had pushed out the very ones the next start waits for. So these are made once more when all is done and nothing moves, two at a time,
+  // beside the page, and thrown away: then they are the latest. (Measured with Chrome on Windows, docs/features/natur-fluss.md. ?noauffrischen: off)
+  let ERSTE = [],
+    ERNEUT = [],
+    fertigSeit = 0;
+  const d3d = () => {
+    const d = gl.getExtension('WEBGL_debug_renderer_info');
+    return /Direct3D/.test(String(gl.getParameter(d ? d.UNMASKED_RENDERER_WEBGL : gl.RENDERER)));
+  };
+  function erste(L) {
+    if (!S.an || QS.has('noauffrischen') || !d3d()) return;
+    ERSTE = [...L];
+    S.zuFrischen = ERSTE.length;
+  }
+  function auffrischen() {
+    ERNEUT = ERNEUT.filter(p => {
+      if (!gl.getProgramParameter(p, ext.COMPLETION_STATUS_KHR)) return true;
+      gl.deleteProgram(p);
+      return false;
+    });
+    if (ERNEUT.length >= 2 || !ruht() || document.hidden) return;
+    const alt = ERSTE.shift(),
+      T =
+        alt && alt.program
+          ? (gl.getAttachedShaders(alt.program) || []).map(x => [
+              gl.getShaderParameter(x, gl.SHADER_TYPE),
+              gl.getShaderSource(x),
+            ])
+          : [];
+    if (T.length === 2 && T.every(t => t[1])) {
+      const p = gl.createProgram();
+      if (T.some(t => t[1].includes('#define USE_MORPHTARGETS'))) gl.bindAttribLocation(p, 0, 'position'); // (as three does: to the letter the same program)
+      for (const [art, text] of T) {
+        const x = gl.createShader(art);
+        gl.shaderSource(x, text);
+        gl.compileShader(x);
+        gl.attachShader(p, x);
+        gl.deleteShader(x);
+      }
+      gl.linkProgram(p);
+      ERNEUT.push(p);
+      S.frisch++;
+    }
+    S.zuFrischen = ERSTE.length + ERNEUT.length;
+  }
   if (S.an) {
     R.pavWarte = warte;
     KERN.tick(() => {
       if (OFFEN.size) nachsehen();
       if (REST.length && LOAD.ready) hinterher();
+      else if ((ERSTE.length || ERNEUT.length) && LOAD.ready && !unterwegs.length && !OFFEN.size) {
+        const t = performance.now();
+        if (!fertigSeit) fertigSeit = t;
+        if (t - fertigSeit > 4000) auffrischen();
+      } else if (unterwegs.length) unterwegs = unterwegs.filter(p => p.program && !bereit(p));
     }, 'render/programme');
   }
   function aus() {
     S.an = false;
     delete R.pavWarte;
   }
-  return { S, GROSS, bereit, rest, aus };
+  return { S, GROSS, bereit, rest, erste, aus };
 })();
 window.PROGRAMME = PROGRAMME;

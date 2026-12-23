@@ -506,6 +506,7 @@ async function compileShown(say, vorBild) {
       }
     });
     PROGRAMME.rest(L, () => performance.now() - MOTION.lastMove > 400);
+    PROGRAMME.erste(noetig);
     PROGRAMME.S.offen0 = true; // (the first pictures go without what is not there yet)
     LOADLOG.note(
       'Shader: ' +
