@@ -24,8 +24,21 @@
 //           base, yaw where one looks (degrees clockwise from the thing's front, seen from above); 'licht': at [x, y, z] the flame or
 //           bulb, farbe, weite (m), staerke; 'feuer': at [x, y, z]; 'wasser': at [x, y, z], liter; 'nehmen': to be taken in the hand
 //   preis   rough price in € (2026, bought new; 0: made oneself)
+//   (natur-aussen, 22.12.2026) such: words the library's search finds it by;  boden: a small thing that may also stand on free ground;
+//   daemmer: a lamp that comes on by itself at dusk (solar, a sensor);  neu: true – came with natur-aussen;  gross: a centre piece (more triangles);
+//   kahl: no grass grows under it;  rasen: it stands on thin feet in the lawn, which stays as it is
 // Local frame of a thing (as a building's in gbau/gb_bau.js): x across, y deep with the front at +y, z up, the origin at the base centre.
 import { INNEN2 } from './gg_dinge_innen.js'; // natur-innen
+// natur-aussen: the things of 22.12.2026 and later live in files of their own (gg_dinge_licht.js, _feuer, _sitz …: { stoff, dinge, bau }, made
+// with the helpers of gg_dinge_hilf.js) and are only gathered here.
+import { GGHILF } from './gg_dinge_hilf.js';
+import { GGD_LICHT } from './gg_dinge_licht.js';
+import { GGD_FEUER } from './gg_dinge_feuer.js';
+import { GGD_SITZ } from './gg_dinge_sitz.js';
+import { GGD_WASSER } from './gg_dinge_wasser.js';
+import { GGD_DEKO } from './gg_dinge_deko.js';
+import { GGD_TOPF } from './gg_dinge_topf.js';
+const MEHR = [GGD_LICHT, GGD_FEUER, GGD_SITZ, GGD_WASSER, GGD_DEKO, GGD_TOPF];
 export const GGDATEN = (() => {
   const KAT = [
     ['sitzen', 'Sitzen'],
@@ -38,9 +51,13 @@ export const GGDATEN = (() => {
     ['deko', 'Deko'],
     ['geraet', 'Geräte'],
     ['draussen', 'Draußen'],
+    // natur-aussen
+    ['feuer', 'Feuer & Grill'],
+    ['wasser', 'Wasser'],
   ];
   const ORTE = ['laube', 'sauna', 'schuppen', 'glas', 'draussen'];
   const ARTEN = ['sitzen', 'liegen', 'licht', 'feuer', 'wasser', 'nehmen'];
+  ARTEN.push('tun'); // natur-aussen: something of its own (gg_dinge_tun.js): { art: 'tun', was, label, at: [x, y, z] }
   // which group a building belongs to: the catalogue's types (gbau/gb_katalog.js) and the buildings of today
   const GRUPPE = {
     laube: 'laube',
@@ -1260,6 +1277,7 @@ export const GGDATEN = (() => {
   ];
   const I2 = INNEN2({ sitz, zufall }); // natur-innen: more furniture and small things for inside (gg_dinge_innen*.js)
   DINGE.push(...I2.DINGE);
+  for (const M of MEHR) DINGE.push(...M.dinge.map(d => Object.assign({ neu: true }, d))); // natur-aussen
   const byId = new Map(DINGE.map(d => [d.id, d]));
   const gruppe = bautyp => (ORTE.includes(bautyp) ? bautyp : GRUPPE[bautyp] || null);
   // the things of a kind that belong into a building (a catalogue type, a building of today, or one of the groups); null = no filter
@@ -1345,6 +1363,9 @@ export const GGDATEN = (() => {
   //   platte  poly: [[x, y] …], z0, z1 – an outline pushed up
   //   scheibe c, r, ax – a round face with the whole picture of its material on it (a dial)
   //   netz    v: [x, y, z, …], i: [a, b, c, …] – triangles as they are
+  //   karte   z: [column, row] of a sheet of 4 × 4 pictures (gg_dinge_bilder.js: sprays of leaves, flowers), l: [[x, y, z, yaw, neig, size, roll, spin] …] –
+  //           cards that grow towards yaw, neig degrees above the level, turned by roll about that line and by spin in their own plane; fuss: the
+  //           point is the middle of the lower edge, not of the card; mitte: the middle of the bush – light falls on them as on its round outside
   // every part: m (key of STOFF), kipp: [[axis, degrees, [x, y, z]] …] (turned round a site axis through a point, in this order),
   // an: true (there only while the thing burns – flames), gl: true (it glows while the thing is on – bulbs, embers).
   const STOFF = {
@@ -1436,15 +1457,21 @@ export const GGDATEN = (() => {
     gluehbirne: { c: 0xfff2d6, glow: 0xffd28a },
     flamme: { c: 0x3a1a06, glow: 0xffa53a, zwei: true },
   };
+  for (const M of MEHR) Object.assign(STOFF, M.stoff); // natur-aussen
   // a list of parts and the calls that add to it
   function sammler() {
     const P = [];
+    let TEIL = null;
     const add = (p, o) => {
       P.push(o ? Object.assign(p, o) : p);
+      if (TEIL) Object.assign(p, TEIL); // natur-aussen
       return p;
     };
     return {
       P,
+      // natur-aussen: what follows is a piece that moves by itself (a pump's handle, a nest that swings): its name and the point it turns about;
+      // K.teil() ends it. gg_dinge.js makes meshes of its own of it (userData.teil), gg_dinge_tun.js moves them
+      teil: (name, um) => (TEIL = name ? { teil: name, um } : null),
       box: (m, x0, x1, y0, y1, z0, z1, o) => add({ t: 'box', m, a: [x0, x1, y0, y1, z0, z1] }, o),
       stab: (m, p, q, w, h, o) => add({ t: 'stab', m, p, q, w, h }, o),
       rund: (m, p, q, r, o) => add({ t: 'stab', m, p, q, w: r }, o),
@@ -1463,6 +1490,15 @@ export const GGDATEN = (() => {
       platte: (m, poly, z0, z1, o) => add({ t: 'platte', m, poly, z0, z1 }, o),
       scheibe: (m, c, r, ax, o) => add({ t: 'scheibe', m, c, r, ax }, o),
       netz: (m, v, i, o) => add({ t: 'netz', m, v, i }, o),
+      karte: (m, z, l, o) => add({ t: 'karte', m, z, l }, o), // natur-aussen
+      // natur-aussen: what is there only while a thing burns or shines – a living flame standing at c (radius r, height h, n crossed
+      // sheets; gg_dinge.js draws it with one moving shader), a soft halo of the size s round c, a pool of light on the ground
+      lohe: (c, r, h, o) => add({ t: 'lohe', m: 'lohe', c, r, h, an: true }, o),
+      hof: (c, s, o) => add({ t: 'hof', m: 'schein', c, s, an: true }, o),
+      lache: (x, y, r, o) => add({ t: 'lache', m: 'schein', c: [x, y, 0.05], r, an: true }, o),
+      // … sparks that rise from c (n of them within the radius r); a lamp said outright: cd its strength, weite how far it reaches (gg_dinge.js lichter)
+      funken: (c, r, n) => add({ t: 'funken', m: 'schein', c, r, n, an: true }),
+      lampe: (c, o) => add({ t: 'lampe', m: 'schein', c, an: true }, o),
     };
   }
   // random numbers of a thing: its own stream, so that a thing looks the same every time
@@ -2160,9 +2196,9 @@ export const GGDATEN = (() => {
         [r * 0.64, h * 0.1],
         [0, h * 0.1],
       ],
-      Object.assign({ seg: 12 }, o.kipp ? { kipp: o.kipp } : {})
+      Object.assign({ seg: o.seg || 12 }, o.kipp ? { kipp: o.kipp } : {})
     );
-    if (!o.leer) K.scheibe('erde', [x, y, z + h * 0.86], r * 0.85, 'z', { seg: 12 });
+    if (!o.leer) K.scheibe('erde', [x, y, z + h * 0.86], r * 0.85, 'z', { seg: o.seg || 12 });
     return z + h * 0.86;
   }
   // a preserving jar: glass, what is in it, a lid on a red rubber ring
@@ -2870,63 +2906,7 @@ export const GGDATEN = (() => {
       { uv: [2.1, 1.2] }
     );
   };
-  // a fire bowl of rusty steel on three flat legs: ash, logs leaning together, embers – and flames while it burns
-  BAU.feuerschale = K => {
-    const R = zufall(13);
-    K.dreh(
-      'rost',
-      [0, 0, 0.24],
-      [
-        [0, 0],
-        [0.13, 0.008],
-        [0.26, 0.05],
-        [0.345, 0.115],
-        [0.38, 0.17],
-        [0.372, 0.173],
-        [0.338, 0.121],
-        [0.255, 0.058],
-        [0.128, 0.016],
-        [0, 0.008],
-      ],
-      { seg: 28 }
-    );
-    for (const a of [90, 210, 330]) {
-      const c = Math.cos((a * Math.PI) / 180),
-        s = Math.sin((a * Math.PI) / 180);
-      K.stab('rost', [0.21 * c, 0.21 * s, 0.275], [0.3 * c, 0.3 * s, 0], 0.04, 0.006, { u: [c, s, 0.35] });
-    }
-    K.kugel('asche', [0, 0, 0.275], 0.2, { s: [1, 1, 0.1], seg: [14, 5] });
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * 6.283 + 0.3,
-        c = Math.cos(a),
-        s = Math.sin(a);
-      K.rund('rinde', [0.2 * c, 0.2 * s, 0.325], [-0.04 * c, -0.04 * s, 0.51], R.r(0.034, 0.045), { seg: 8 });
-    }
-    for (let i = 0; i < 10; i++) {
-      const a = i * 2.39996,
-        rr = 0.03 + 0.1 * Math.sqrt(i / 10);
-      K.kugel('glut', [Math.cos(a) * rr, Math.sin(a) * rr, 0.3 + R.r(0, 0.02)], R.r(0.018, 0.03), {
-        s: [1, 1, 0.7],
-        seg: [6, 4],
-        gl: true,
-      });
-    }
-    const fl = [];
-    for (let i = 0; i < 9; i++) {
-      const a = i * 2.39996,
-        rr = 0.02 + 0.09 * Math.sqrt(i / 9);
-      fl.push([
-        Math.cos(a) * rr,
-        Math.sin(a) * rr,
-        0.33 + R.r(0, 0.08),
-        i * 47,
-        R.r(78, 90),
-        R.r(0.22, 0.4),
-        R.r(-20, 20),
-      ]);
-    }
-    K.blatt('flamme', 'flamme', fl, { an: true });
-  };
+  // (the fire bowl: gg_dinge_feuer.js, natur-aussen)
   // a kettle grill: bowl and lid of black enamel with a bright rim, the lid's handle and vent, grips at the sides, three legs – two on
   // wheels –, the ash dish below
   BAU.grill = K => {
@@ -3031,6 +3011,19 @@ export const GGDATEN = (() => {
   };
   Object.assign(STOFF, I2.STOFF); // natur-innen
   Object.assign(BAU, I2.BAU); // natur-innen
+  for (const M of MEHR) Object.assign(BAU, M.bau); // natur-aussen
+  // what the things of the other files are made with besides the kit: the helpers and this file's own small makers
+  const KIT = Object.assign({}, GGHILF, {
+    zufall,
+    topf,
+    kuebel,
+    zweig,
+    krone,
+    blaetter,
+    baeumchen,
+    becher1,
+    einmachglas,
+  });
   // the parts of a built thing (made once per thing)
   const TEILE = new Map();
   function teile(id) {
@@ -3038,7 +3031,7 @@ export const GGDATEN = (() => {
     if (!d || !d.bau || !BAU[d.bau]) return null;
     if (!TEILE.has(id)) {
       const K = sammler();
-      BAU[d.bau](K, d.par || {});
+      BAU[d.bau](K, d.par || {}, KIT);
       TEILE.set(id, K.P);
     }
     return TEILE.get(id);
@@ -3317,6 +3310,48 @@ export const GGDATEN = (() => {
           [0, 1, 0.06],
           [-0.012, 0.6, 0.02],
         ],
+        // natur-aussen: a flower of five petals and one of eight round the origin, opening upwards; an ivy's leaf, a feathered one
+        stern: Array.from({ length: 10 }, (_, i) => {
+          const w = (i / 10) * 6.2832,
+            r = i % 2 ? 0.46 : 1;
+          return [Math.cos(w) * r, Math.sin(w) * r, i % 2 ? 0.05 : 0.26];
+        }).concat([[0, 0, 0]]),
+        strahl: Array.from({ length: 18 }, (_, i) => {
+          const w = (i / 18) * 6.2832,
+            r = i % 2 ? 0.6 : 1;
+          return [Math.cos(w) * r, Math.sin(w) * r, i % 2 ? 0.02 : 0.1];
+        }).concat([[0, 0, 0]]),
+        // … a funnel with five round lobes (petunia, hydrangea, hornviolet); a leaf of four triangles for foliage in bulk
+        lappen: Array.from({ length: 10 }, (_, i) => {
+          const w = (i / 10) * 6.2832,
+            r = i % 2 ? 0.78 : 1;
+          return [Math.cos(w) * r, Math.sin(w) * r, i % 2 ? 0.2 : 0.3];
+        }).concat([[0, 0, 0]]),
+        nadel: [
+          [-0.045, 0, 0],
+          [0.045, 0, 0],
+          [0.05, 0.6, 0.03],
+          [0, 1, -0.02],
+          [-0.05, 0.6, 0.03],
+        ],
+        laub: [
+          [0, 0, 0],
+          [0.29, 0.42, 0.05],
+          [0, 1, -0.06],
+          [-0.29, 0.42, 0.05],
+          [0, 0.45, -0.03],
+        ],
+        efeu: [
+          [0, 0, 0],
+          [0.34, 0.02, 0.05],
+          [0.52, 0.34, 0.07],
+          [0.24, 0.5, 0.02],
+          [0, 1, -0.05],
+          [-0.24, 0.5, 0.02],
+          [-0.52, 0.34, 0.07],
+          [-0.34, 0.02, 0.05],
+          [0, 0.38, -0.03],
+        ],
         flamme: [
           [0, 0, 0],
           [0.22, 0.18, 0],
@@ -3328,7 +3363,7 @@ export const GGDATEN = (() => {
         ],
       }[p.f || 'oval'];
       const n = F.length,
-        fan = p.f !== 'halm',
+        fan = p.f !== 'halm' && p.f !== 'nadel',
         tri = fan ? n - 1 : 3,
         pos = new Float32Array(p.l.length * tri * 9),
         uv = new Float32Array(p.l.length * tri * 6),
@@ -3409,8 +3444,115 @@ export const GGDATEN = (() => {
       }
       g = new T.BufferGeometry();
       g.setAttribute('position', new T.BufferAttribute(pos, 3));
+      if (p.uv) g.setAttribute('uv', new T.BufferAttribute(new Float32Array(p.uv), 2)); // natur-aussen
       g.setIndex(p.i);
+      // natur-aussen: flat faces (a broken stone, split wood)
+      if (p.flach) {
+        const f = g.toNonIndexed();
+        g.dispose();
+        g = f;
+      }
       g.computeVertexNormals();
+      // … a tube's first and last column are one edge: one normal
+      if (p.naht) {
+        const N = g.attributes.normal,
+          W = p.naht;
+        for (let i = 0; i < N.count; i += W) {
+          const x = N.getX(i) + N.getX(i + W - 1),
+            y = N.getY(i) + N.getY(i + W - 1),
+            z = N.getZ(i) + N.getZ(i + W - 1),
+            l = Math.hypot(x, y, z) || 1;
+          N.setXYZ(i, x / l, y / l, z / l);
+          N.setXYZ(i + W - 1, x / l, y / l, z / l);
+        }
+      }
+      // … a stone's picture in metres from its sides, each stone at another place of it
+      if (p.kasten) {
+        const P = g.attributes.position,
+          N = g.attributes.normal,
+          uv = new Float32Array(P.count * 2),
+          [du, dv] = p.dort || [0, 0];
+        for (let i = 0; i < P.count; i++) {
+          const nx = Math.abs(N.getX(i)),
+            ny = Math.abs(N.getY(i)),
+            nz = Math.abs(N.getZ(i));
+          const [a, b] =
+            ny >= nx && ny >= nz ? [P.getX(i), P.getZ(i)] : nx >= nz ? [P.getZ(i), P.getY(i)] : [P.getX(i), P.getY(i)];
+          uv[i * 2] = a + du;
+          uv[i * 2 + 1] = b + dv;
+        }
+        g.setAttribute('uv', new T.BufferAttribute(uv, 2));
+      }
+    } else if (p.t === 'karte') {
+      // natur-aussen: each card two quads, hollow like a hand (flach: one quad)
+      const pos = [],
+        uv = [],
+        nor = [],
+        e = 0.005,
+        U = [p.z[0] / 4 + e, (p.z[0] + 1) / 4 - e],
+        W = [1 - (p.z[1] + 1) / 4 + e, 1 - p.z[1] / 4 - e],
+        sp = p.flach ? [-0.5, 0.5] : [-0.5, 0, 0.5],
+        tief = p.tief ?? 0.16,
+        kr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+        mal = (a, k, b, l) => [a[0] * k + b[0] * l, a[1] * k + b[1] * l, a[2] * k + b[2] * l];
+      for (const [x, y, z, yaw, neig, gr, roll = 0, spin = 0] of p.l) {
+        const a = yaw * RAD,
+          b = neig * RAD,
+          r = roll * RAD,
+          s = spin * RAD;
+        let v = [Math.sin(a) * Math.cos(b), Math.cos(a) * Math.cos(b), Math.sin(b)],
+          u = [Math.cos(a), -Math.sin(a), 0],
+          n = kr(u, v);
+        [u, n] = [mal(u, Math.cos(r), n, Math.sin(r)), mal(n, Math.cos(r), u, -Math.sin(r))];
+        // its good side looks away from the middle
+        const m = p.fuss ? [x + (v[0] * gr) / 2, y + (v[1] * gr) / 2, z + (v[2] * gr) / 2] : [x, y, z];
+        if (p.mitte && n[0] * (m[0] - p.mitte[0]) + n[1] * (m[1] - p.mitte[1]) + n[2] * (m[2] - p.mitte[2]) < 0) {
+          n = n.map(q => -q);
+          u = u.map(q => -q);
+        }
+        if (s) [u, v] = [mal(u, Math.cos(s), v, Math.sin(s)), mal(v, Math.cos(s), u, -Math.sin(s))];
+        const P = (i, t) => {
+            const h = p.flach ? 0 : -tief * gr * (4 * i * i - 0.5) * 0.5;
+            return [0, 1, 2].map(k => (p.fuss ? [x, y, z][k] : m[k]) + u[k] * i * gr + v[k] * t * gr + n[k] * h);
+          },
+          N = q => {
+            if (!p.mitte) return n;
+            const d = [q[0] - p.mitte[0], q[1] - p.mitte[1], q[2] - p.mitte[2]],
+              l = Math.hypot(...d) || 1,
+              o = mal(d, 0.75 / l, n, 0.35),
+              lo = Math.hypot(...o) || 1;
+            return o.map(w => w / lo);
+          },
+          [t0, t1] = p.fuss ? [0, 1] : [-0.5, 0.5];
+        for (let i = 0; i + 1 < sp.length; i++) {
+          const Q = [
+            [sp[i], t0],
+            [sp[i + 1], t0],
+            [sp[i + 1], t1],
+            [sp[i], t1],
+          ];
+          for (const j of [0, 1, 2, 0, 2, 3]) {
+            const q = P(...Q[j]),
+              nn = N(q);
+            pos.push(q[0], q[2], -q[1]);
+            nor.push(nn[0], nn[2], -nn[1]);
+            uv.push(U[0] + (U[1] - U[0]) * (Q[j][0] + 0.5), Q[j][1] === t0 ? W[0] : W[1]);
+          }
+        }
+      }
+      g = new T.BufferGeometry();
+      g.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3));
+      g.setAttribute('normal', new T.BufferAttribute(new Float32Array(nor), 3));
+      g.setAttribute('uv', new T.BufferAttribute(new Float32Array(uv), 2));
+    } else if (p.t === 'lohe' || p.t === 'hof' || p.t === 'lache' || p.t === 'funken' || p.t === 'lampe') {
+      // natur-aussen: what burns and shines is no geometry of the thing (gg_dinge_schein.js draws it, gg_dinge_abend.js lets it light)
+      g = new T.BufferGeometry();
+      for (const [k, n] of [
+        ['position', 3],
+        ['normal', 3],
+        ['uv', 2],
+      ])
+        g.setAttribute(k, new T.BufferAttribute(new Float32Array(0), n));
     } else return null;
     for (const [ax, deg, at] of p.kipp || []) {
       const c = V(at || [0, 0, 0]);

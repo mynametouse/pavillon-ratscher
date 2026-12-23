@@ -1,0 +1,220 @@
+// ===================== natur-boden: the garden's ground as it lies today – the map for the shaders (BODENECHT) =====================
+// Gathers what stands where (buildings also where a draft moved them, doors, trees as they were put right, fences, posts, the brook, the
+// gate) and has garden/boden_rein.js work out where one walks and what the mower leaves: worked out when the garden is ready and again
+// whenever a footprint changes (GRASS.onFoot: a building moved, something planned, a worn patch; the phase of the building), a step per
+// frame, never while nothing changed. The old map stays until the new one is done.
+//   BODENECHT.neu()      work it out again (soon)        BODENECHT.jetzt()   { n, ms, gaenge, haeuser, offen } (tests)
+//   BODENECHT.an(x, y)   [litter, trodden, tall, damp] 0–1 at a place (tests)      ?noboden   the lawn without it (compare)
+import { QS } from '../core/head.js';
+import { markDirty } from '../core/assets.js';
+import { bldRects } from '../core/geo.js';
+import { KERN } from '../core/kern.js';
+import { LAGE } from '../core/gartenrahmen.js';
+import { STREAM } from './stream_geo.js';
+import { HEUTEFIX } from './heute_frueh.js';
+import { FENCES } from './fences.js';
+import { footHideApply, GRASS, inPoly } from './grass.js';
+import { BODENREIN } from './boden_rein.js';
+import { BODENGLSL } from './boden_glsl.js';
+export const BODENECHT = (() => {
+  const S = {
+    an: !QS.has('noboden'),
+    n: 0,
+    ms: 0,
+    schritt: null,
+    faellig: 0,
+    alt: '',
+    A: null,
+    K: null,
+    gaenge: 0,
+    haeuser: 0,
+  };
+  const G = STREAM.GARTEN,
+    mitte = [0, 1].map(i => (Math.min(...G.map(q => q[i])) + Math.max(...G.map(q => q[i]))) / 2),
+    KASTEN = { x0: Math.round(mitte[0]) - 50, y0: Math.round(mitte[1]) - 50, s: 100 };
+  // metres from the brook's bank (0 in the ditch); where it runs in a pipe there is none
+  const bach = (x, y) => {
+    for (const a of [0, 6]) if (STREAM.inDitch(x, y, a)) return Math.max(0, Math.abs(STREAM.across(x, y)) - STREAM.WT);
+    return 6;
+  };
+  function sammle() {
+    const ph = window.PHASE | 0,
+      H = [],
+      T = [], // [door, building]
+      B = window.BUILD || {};
+    for (const k in B) {
+      if (B[k].weg || (k === 'garage' && !GRASS.garageDa())) continue;
+      const L = bldRects(B[k]).map(r => ({ ...r, offen: k === 'carport', key: k }));
+      H.push(...L);
+      for (const e of B[k].doors || []) {
+        const d = window.DOORS && window.DOORS[e.key];
+        if (!d || d.label || !Number.isFinite(d.hx) || !Number.isFinite(d.hy)) continue;
+        // (a door in a wall, not one of a cupboard: near the outline; the caravan's stands inside the carport)
+        const r = L.reduce((a, q) =>
+          Math.abs(BODENREIN.vomHaus(q, d.hx, d.hy)) < Math.abs(BODENREIN.vomHaus(a, d.hx, d.hy)) ? q : a
+        );
+        if (r.offen || Math.abs(BODENREIN.vomHaus(r, d.hx, d.hy)) < 0.5)
+          T.push([BODENREIN.vorTuer(r, d.hx, d.hy, 0.55), k]);
+      }
+    }
+    // the slab with what stands on it: the old garage or (from phase 1) the pavilion's gravel bed
+    const P = GRASS.platz();
+    H.push({ ...P, key: 'platte' });
+    const Q = LAGE.nach(2.0, ph ? 5.6 : 4.75);
+    T.push([Q, 'platte']);
+    // a free form (a drawn way, a bed) keeps the grass out inside its own outline and has its own edge: nothing is worn round it – taken as its box it
+    // left metres of bare earth beside every way of a style garden (V23a). How many metres of way a draft lays is counted: who has ways walks on them
+    let angelegt = 0;
+    for (const q of GRASS.kahl()) {
+      if (q.P || q.PP) {
+        if (q.weg)
+          for (const P of q.PP || [q.P])
+            P.forEach(
+              (p, i) => (angelegt += Math.hypot(p[0] - P[(i + 1) % P.length][0], p[1] - P[(i + 1) % P.length][1]) / 2)
+            );
+      } else if (q.hx * q.hy > 0.2 && !q.frisch) H.push({ ...q, blank: true }); // natur-aussen: frisch – put on the lawn a moment ago
+    }
+    return { H, T, angelegt };
+  }
+  // the ways: from the gate to every door, from the slab over the meadow to the workshop, between the houses
+  function plan() {
+    const { H, T, angelegt } = sammle(),
+      tor = STREAM.bridgeGardenEnd,
+      // (as they stand now, also after a draft has felled or moved one; before the planner is there: as at the start)
+      baeume =
+        window.GPLAN && window.GPLAN.site
+          ? window.GPLAN.site().trees
+          : HEUTEFIX.gemalt().map(t => [...LAGE.nach(t[0], t[1]), t[2], t[3]]),
+      xs = G.map(q => q[0]),
+      ys = G.map(q => q[1]),
+      fest = H.filter(r => !r.blank && !r.offen);
+    const frei = (x, y) => {
+      if (!inPoly(x, y, G) && Math.hypot(x - tor[0], y - tor[1]) > 2.5) return -1; // nobody walks through the fence
+      if (STREAM.inDitch(x, y, 0.3)) return STREAM.onBridge(x, y) ? 1 : -1;
+      let d = 9;
+      for (const r of fest) d = Math.min(d, BODENREIN.vomHaus(r, x, y));
+      for (const t of baeume) d = Math.min(d, Math.hypot(x - t[0], y - t[1]) - 0.35);
+      return d;
+    };
+    const N = BODENREIN.gaenge({
+        kasten: [Math.min(...xs) - 1, Math.min(...ys) - 1, Math.max(...xs) + 1, Math.max(...ys) + 1],
+        frei,
+      }),
+      T1 = k => T.find(t => t[1] === k)?.[0],
+      wege = [];
+    const geh = (a, b, k) => {
+      if (!a || !b) return null;
+      const L = N.weg(a, b);
+      if (L && L.length > 2) wege.push({ L, k });
+      return L;
+    };
+    const haupt = geh(tor, T1('platte'), 0.66);
+    for (const [p, k] of T)
+      if (k !== 'platte' && k !== 'werkstatt') geh(k === 'bungalow' || k === 'carport' ? tor : T1('platte'), p, 0.5);
+    // the workshop: to the middle of its open side
+    const W = H.find(r => r.key === 'werkstatt');
+    if (W) geh(T1('platte'), BODENREIN.vorTuer(W, ...T1('platte'), 0.9), 0.46);
+    // (with a net of ways in the draft the trodden tracks and the wheel marks of today have grown over; „Vorher“ shows them again)
+    if (angelegt > 20) return { H, T, baeume, wege: [], reifen: [] };
+    return { H, T, baeume, wege, reifen: haupt ? BODENREIN.reifen(haupt) : [] };
+  }
+  function pfosten(H) {
+    const P = [];
+    for (const r of H) {
+      if (!r.offen) continue;
+      const a = (r.az * Math.PI) / 180,
+        [ux, uy, vx, vy] = [Math.sin(a), Math.cos(a), -Math.cos(a), Math.sin(a)];
+      for (const i of [-1, 0, 1])
+        for (const j of [-1, 1])
+          P.push([
+            r.c[0] + (r.hx - 0.35) * i * ux + (r.hy - 0.35) * j * vx,
+            r.c[1] + (r.hx - 0.35) * i * uy + (r.hy - 0.35) * j * vy,
+          ]);
+    }
+    return P;
+  }
+  // in two steps, a frame each: the ways, the map
+  function* arbeit() {
+    const t0 = performance.now(),
+      p = plan();
+    let ms = performance.now() - t0;
+    yield;
+    const t1 = performance.now();
+    S.A = BODENREIN.karte({
+      n: BODENGLSL.N,
+      kasten: KASTEN,
+      garten: G,
+      haeuser: p.H,
+      gaenge: p.wege,
+      tueren: p.T.map(t => t[0]),
+      reifen: p.reifen,
+      baeume: p.baeume,
+      zaeune: FENCES.map(f => f.pts).filter(q => q && q.length > 1),
+      pfosten: pfosten(p.H),
+      bach,
+    });
+    BODENGLSL.setze(S.A, KASTEN);
+    ms += performance.now() - t1;
+    (S.log ||= []).push([Math.round(t1), Math.round(ms), Math.round(performance.now() - t1)]);
+    Object.assign(S, { ms: Math.round(ms), n: S.n + 1, gaenge: p.wege.length, haeuser: p.H.length });
+    markDirty();
+  }
+  function neu(warte = 0.35) {
+    S.faellig = Math.max(S.faellig, warte);
+  }
+  let baumKey = null,
+    zaunZahl = -1,
+    phase = -1;
+  function tick(dt) {
+    if (!S.an) return;
+    if (FENCES.length !== zaunZahl) {
+      zaunZahl = FENCES.length;
+      neu();
+    }
+    const bk = window.GBBEST ? window.GBBEST.baumKey : '';
+    if (bk !== baumKey) {
+      baumKey = bk;
+      neu(1);
+    }
+    if ((window.PHASE | 0) !== phase) {
+      const erst = phase < 0;
+      phase = window.PHASE | 0;
+      if (!erst) footHideApply(); // (what grew round the pavilion's place, garden/grass.js)
+      neu();
+    }
+    if (S.schritt) {
+      if (S.schritt.next().done) S.schritt = null;
+      markDirty();
+    } else if (S.faellig > 0 && (S.faellig -= dt) <= 0) S.schritt = arbeit();
+  }
+  if (S.an) {
+    KERN.tick(tick, 'garden/boden_echt');
+    // whoever listens to the footprints goes on doing so (bewuchs/bewuchs.js)
+    const vor = GRASS.onFoot;
+    GRASS.onFoot = () => {
+      if (vor) vor();
+      neu();
+    };
+    neu(0.01);
+  }
+  const an = (x, y) => {
+    const n = BODENGLSL.N,
+      i = Math.floor(((x - KASTEN.x0) / KASTEN.s) * n),
+      j = Math.floor(((y - KASTEN.y0) / KASTEN.s) * n);
+    if (!S.A || i < 0 || j < 0 || i >= n || j >= n) return null;
+    return [0, 1, 2, 3].map(c => Math.round((S.A[4 * (j * n + i) + c] / 255) * 100) / 100);
+  };
+  return {
+    neu,
+    an,
+    jetzt: () => ({
+      an: S.an,
+      n: S.n,
+      ms: S.ms,
+      gaenge: S.gaenge,
+      haeuser: S.haeuser,
+      offen: !!S.schritt || S.faellig > 0,
+    }),
+  };
+})();
+window.BODENECHT = BODENECHT;

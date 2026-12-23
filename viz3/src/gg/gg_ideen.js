@@ -248,6 +248,42 @@ export const GGIDEEN = (() => {
     };
     return S0;
   }
+  // natur-ideen: the ground as it is in the draft that is shown (its buildings moved or pulled down), in the drawing's coordinates: what
+  // „Natürlicher machen“ (gg/gg_natuerlich.js) keeps clear of → { site, tor, ziel, tueren }
+  function umfeld() {
+    const s0 = site0(),
+      Zs = inZeichnung(GPLAN.site()),
+      best = (GBAU.state && GBAU.state.best) || {},
+      nurLook = ['umbau', 'oeff', 'baeume'],
+      anders = k => Object.keys(best).some(b => best[b] && !nurLook.includes(b) && k.startsWith(b)),
+      // the small things of today the draft has cleared away or moved
+      weg = (GBBEST.dinge ? GBBEST.dinge().filter(d => d.weg || best[d.key]) : [])
+        .map(d => GBBEST.rechtecke(d.key, null)[0])
+        .filter(Boolean)
+        .map(GBLAGE.rectZ),
+      frei = (x, y) => !weg.some(r => inRect(r, x, y, 0.3)),
+      tueren = s0.doors.filter(d => !anders(d.key)),
+      werk = tueren.find(d => d.key === 'werkstatt');
+    return {
+      site: {
+        boundary: Zs.boundary,
+        // (in phase 0 the old garage stands on the pavilion's slab, whatever GPLAN.site() plans)
+        buildings: [
+          ...Zs.buildings.filter(b => b.key !== 'garage' || anders('garage')),
+          ...(anders('garage') ? [] : s0.buildings.filter(b => b.key === 'garage')),
+        ],
+        paths: s0.paths,
+        bach: s0.bach,
+        trees: s0.trees,
+        young: s0.young.filter(t => frei(t[0], t[1])),
+        things: s0.things.filter(t => frei((t[0] + t[1]) / 2, (t[2] + t[3]) / 2)),
+        orte: s0.orte,
+      },
+      tor: s0.gate,
+      ziel: werk ? [werk.ax, werk.ay] : null,
+      tueren,
+    };
+  }
   // the generator asks here when a caller gives it no site: the garden of today, the planner's plants (once they are loaded)
   GBIDEEN.quelle = () => ({ site: GPLAN.site ? site0() : null, db: GPLAN.ready ? GPLAN.data.db : null });
   if (LAGE.an) GBIDEEN.rahmen = GBLAGE.inZeichnung;
@@ -546,7 +582,9 @@ export const GGIDEEN = (() => {
     const F = [];
     for (const it of idee.items || []) {
       const B = GBIDEEN.bau(it.typ, it.o);
-      if (B && B.foot) F.push(GBREGELN.corners(it, [-B.foot.hx, B.foot.hx, -B.foot.hy, B.foot.hy]));
+      if (B && B.foot && B.foot.form)
+        F.push(GBREGELN.grundriss(it, B)); // natur-ideen: a way's outline, not its box
+      else if (B && B.foot) F.push(GBREGELN.corners(it, [-B.foot.hx, B.foot.hx, -B.foot.hy, B.foot.hy]));
     }
     return dinge.filter(d => {
       const r0 = GBBEST.rechtecke(d.key, null)[0];
@@ -1015,6 +1053,7 @@ export const GGIDEEN = (() => {
         `<details class="gg-mehr gg-falt" data-falt="${id}"${offen(id) ? ' open' : ''}><summary><span class="gg-falt-n">${name}</span><span class="gg-falt-w">${wert}</span></summary><div class="gg-ideen-falt">${inhalt}</div></details>`;
     return (
       '<div class="gg-ideen-kopf">' +
+      (window.GGNATUR ? window.GGNATUR.kopf() : '') + // natur-ideen
       `<div class="gg-row gg-ideen-bestand" role="group" aria-label="Bestand"><button type="button" class="gg-chip sm${R.bestand ? '' : ' on'}" data-ideen-bestand="0" aria-pressed="${!R.bestand}" title="Alles von heute bleibt, wo es ist">Bestand bleibt</button><button type="button" class="gg-chip sm${R.bestand ? ' on' : ''}" data-ideen-bestand="1" aria-pressed="${R.bestand}" title="Garage (ihr Fundament bleibt), Waschhaus oder Gewächshaus dürfen für die Idee weichen – Holzhaus, Bungalow und Carport bleiben; Tisch, Bänke, Tank und junge Bäume werden weggeräumt, wo Neues hinkommt – nur im Entwurf der Idee; was je Gebäude geht, stellst du darunter ein">Bestand darf sich ändern</button></div>` +
       (R.bestand ? falt('ideen:umbau', 'Was darf sich ändern?', 'je Gebäude einstellen', umbauZeilen()) : '') +
       falt(
@@ -1035,6 +1074,7 @@ export const GGIDEEN = (() => {
     );
   }
   function klick(t) {
+    if (window.GGNATUR && window.GGNATUR.klick(t)) return; // natur-ideen
     if (t.closest('.gg-ideen-wunsch')) return;
     // a fold opened or closed: remembered at once (the browser moves it after this handler, a shelf drawn anew in between keeps it)
     const su = t.closest('summary'),
@@ -1113,6 +1153,7 @@ export const GGIDEEN = (() => {
   });
   return {
     site0,
+    umfeld, // natur-ideen
     neu,
     zeige,
     // the shelf: the wish understood (tests), a new idea as the button makes it, its state

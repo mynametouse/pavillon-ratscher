@@ -91,6 +91,7 @@ with lib.browser() as b:
         print('merged', c1, 'instead of', c0, 'triangles', inf['tris'], J("GGINNENBUENDEL.S"), flush=True)
         ck('inside: one mesh per material instead of one per thing and material', ok and c1 <= 36 and c1 < c0, f'{c1} of {c0}')
         ck('a ready room has at most 90 000 triangles', inf['tris'] <= 90000, str(inf['tris']))
+        warte("GARTEN.cur() === 'gginnen-tag'", 15)  # (it looks every third of a second who stands where)
         tag = J("[GARTEN.cur(), GARTEN.light.intensity]")
         ck('by day the shared lamp stands in for the daylight thrown back in the room', tag[0] == 'gginnen-tag' and tag[1] > 1, json.dumps(tag))
         # ---- from behind nothing of it is drawn (this arbour has no window in its back wall)

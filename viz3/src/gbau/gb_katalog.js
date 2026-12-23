@@ -1433,7 +1433,8 @@ export const GBKAT = (() => {
     fest: KLEIN_FEST,
   };
   TYPEN.push(...GBMEHR.typen(H, KLEIN_FEST)); // natur: types in files of their own (gb_mehr.js)
-  const BY = new Map([...TYPEN, DING, FREI].map(t => [t.id, t]));
+  // (natur-aussen: strings of lights – they hang on trees, houses and posts and are drawn by gg/gg_dinge_kette.js)
+  const BY = new Map([...TYPEN, DING, FREI, ...GBMEHR.allein(H, KLEIN_FEST)].map(t => [t.id, t]));
   // garten-wasser (V21f): 'teich' | 'lauf' | null for a type's id
   const wasser = id => (BY.get(id) || {}).wasser || null;
   // garten-wasser2: 'quelle' | 'stufe' | 'steg' | 'tritt' | null – what belongs to a water
@@ -1543,7 +1544,9 @@ export const GBKAT = (() => {
     // echt-bauen gelaende: the choices of a wall, a terrace … (T.wahl), and what follows from them: a free wall is as thick as its height
     // asks, a wall with a bed behind it as deep as the bank needs
     for (const e of T.wahl || []) if (e.opt.some(q => q.id === o[e.k])) r[e.k] = o[e.k];
+    if (T.rein) T.rein(o, r, T); // natur-linien: a type's own options, checked by itself (the gate of a line)
     if (T.gel) GBGEL.passe(T.gel, r);
+    if (T.passe) T.passe(r, o); // natur-flaechen: what a type of its own file sees to
     // garten-innen (to the end mark): the loose furniture (gbau/gb_innen.js) – things { d, x, y, az, z } in the building's own frame,
     // kept when each is well formed (which things exist and where they may stand GBINNEN decides); einr: the set when there is no list
     if (Array.isArray(o.moebel)) {

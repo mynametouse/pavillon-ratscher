@@ -91,7 +91,10 @@ with lib.browser() as b:
         E("0")   # (garten-gestalt3) the page answers again first: on a slow runner the start held it past the click's 30 s twice
         pg.click('#ggbib [data-regal=flaechen]', timeout=120000)
         raf()
-        time.sleep(1.5)
+        # (natur: the free forms come first on this shelf – a card gets its picture when it comes into view)
+        for n in ('Gartenteich', 'Teich in freier Form', 'Bachlauf'):
+            E("n => { const c = [...document.querySelectorAll('#ggbib .gg-card')].find(c => c.querySelector('b').textContent === n); if (c) c.scrollIntoView({ block: 'center' }); }", n)
+            raf(); time.sleep(1.0)
         cards = J("[...document.querySelectorAll('#ggbib .gg-card')].map(c => [c.querySelector('b').textContent, !!c.querySelector('.gg-bild img'), (c.querySelector('.gg-bild img') || {}).naturalWidth || 0])")
         want = ['Gartenteich', 'Runder Teich', 'Langer Teich', 'Teich in freier Form', 'Bachlauf']
         got = [c for c in cards if c[0] in want]
