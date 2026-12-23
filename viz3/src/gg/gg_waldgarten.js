@@ -53,6 +53,7 @@ export const GGWALD = (() => {
     stock: '', // the storey pointed at
     tier: '', // the animal one wants to know more about
     alle: false, // all gaps, not only the first two
+    alleT: false, // all animals, not only two rows of them
     alter0: null, // the age the planner showed before
     an0: false, // it was open a moment ago (another tab)
     hin: false, // the picture still has to go there
@@ -468,9 +469,13 @@ export const GGWALD = (() => {
     // what grows here and can be mistaken, or is poisonous
     const V = E.vorsicht || [];
     if (V.length)
-      h += `<h5>Vor dem Essen</h5>${V.slice(0, 5)
-        .map(v => acht(v.satz, v.was + ':'))
-        .join('')}`;
+      h += `<h5>Vor dem Essen</h5>${V.map(v => {
+        const a = erster(v.satz),
+          rest = v.satz.slice(a.length).trim();
+        return rest
+          ? `<details class="gg-wald-acht"><summary><b>${esc(v.was)}:</b> ${esc(a)}</summary>${esc(rest)}</details>`
+          : acht(a, esc(v.was) + ':');
+      }).join('')}`;
     return (
       h +
       `<p class="gg-wald-tipp">Der grüne Rand zeigt, wie weit der Teller zwei Menschen satt macht.${E.uebrig > 5 && E.uebrig > E.kg * 0.12 ? ` Etwa ${R.kilo(E.uebrig)} kommen auf einmal, das ist mehr, als zwei essen können.` : ''} Was gerade reif ist, steht in <button type="button" class="gg-wald-link" data-tue="ernte">Gartenjahr: Ernte</button>.</p>`
@@ -507,8 +512,17 @@ export const GGWALD = (() => {
       satz = t => [t.satz, t.nuetzt].filter(Boolean).map(q => q.replace(/([^.!?])$/, '$1.')).join(' '); // prettier-ignore
     let h = '';
     if (da.length) {
-      const w = da.find(t => t.id === U.tier);
-      h += `<h5>Wohnen hier</h5><div class="gg-wald-tiere">${da.map(t => `<button type="button" data-tier="${esc(t.id)}" aria-pressed="${t === w}" title="${esc(satz(t))}">${B.tier(t.id, t.name)}<span>${esc(t.name)}</span></button>`).join('')}</div>`;
+      // two rows, a bird beside a bee; the others when one asks – what is still missing for somebody has to be seen without rolling
+      const gross = da.filter(t => B.KOERPER[B.wer(t.id, t.name)]),
+        klein = da.filter(t => !gross.includes(t)),
+        bunt = Array.from({ length: da.length }, (_, i) => [gross[i], klein[i]])
+          .flat()
+          .filter(Boolean),
+        L = U.alleT || da.length <= 11 ? bunt : bunt.slice(0, 10),
+        w = da.find(t => t.id === U.tier);
+      h += `<h5>Wohnen hier</h5><div class="gg-wald-tiere">${L.map(t => `<button type="button" data-tier="${esc(t.id)}" aria-pressed="${t === w}" title="${esc(satz(t))}">${B.tier(t.id, t.name)}<span>${esc(t.name)}</span></button>`).join('')}</div>`;
+      if (da.length > 11)
+        h += `<button type="button" class="gg-wald-mehr weiter" data-alletiere="1" aria-expanded="${U.alleT}">${U.alleT ? 'Weniger' : `… und ${R.zahl(da.length - 10)} weitere`}</button>`;
       if (w) h += `<p class="gg-wald-monat"><b>${esc(w.name)}.</b> ${esc(satz(w))}</p>`;
     } else
       h += '<p class="gg-wald-tipp">Noch wohnt hier kaum jemand. Fang mit etwas an, das blüht oder Schutz gibt.</p>';
@@ -987,6 +1001,10 @@ export const GGWALD = (() => {
     const mo = t.closest('[data-mon]');
     if (mo) {
       U.mon = U.mon === +mo.dataset.mon ? 0 : +mo.dataset.mon;
+      return inhalt();
+    }
+    if (t.closest('[data-alletiere]')) {
+      U.alleT = !U.alleT;
       return inhalt();
     }
     const ti = t.closest('[data-tier]');

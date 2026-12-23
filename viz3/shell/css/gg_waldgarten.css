@@ -46,6 +46,9 @@
 /* what was set last, and what it changes */
 #ggwaldgarten .gg-wald-neu{margin:0 0 10px;padding:7px 11px;border-radius:10px;border-left:3px solid var(--gut);background:var(--plate);font-size:12.5px;line-height:1.4}
 #ggwaldgarten .gg-wald-acht{margin:6px 0 0;padding:6px 11px;border-radius:10px;border-left:3px solid var(--schl);background:color-mix(in srgb,var(--schl) 9%,transparent);font-size:12.5px;line-height:1.4}
+#ggwaldgarten .gg-wald-acht summary{cursor:pointer;list-style:none}
+#ggwaldgarten .gg-wald-acht summary::-webkit-details-marker{display:none}
+#ggwaldgarten .gg-wald-acht:not([open]) summary::after{content:" mehr";color:var(--muted);text-decoration:underline dotted;text-underline-offset:3px}
 /* the chosen one */
 .gg-wald-kopf{display:flex;gap:12px;align-items:center}
 .gg-wald-kopf>div{flex:1;min-width:0}

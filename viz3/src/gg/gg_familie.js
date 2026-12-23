@@ -307,7 +307,13 @@ export const GGFAM = (() => {
     ['anzucht', 'Anzucht', 'dinge/toepfe', 'Vom Samen zum Keimling', 'anzuchtschalen saatkasten'],
     // ---------------------------------------------------------------- animals and play ----------------------------------------------------------------
     ['insektenhotel', 'Insektenhotel', 'dinge/tiere', 'Für Wildbienen und Florfliegen', 'insektenhaus insektenhotel'],
-    ['unterschlupf', 'Unterschlupf', 'dinge/tiere', 'Für Igel, Eidechse und Kröte', 'igelhaus laubhaufen steinhaufen sz-totholz'],
+    [
+      'unterschlupf',
+      'Unterschlupf',
+      'dinge/tiere',
+      'Für Igel, Eidechse und Kröte',
+      'igelhaus laubhaufen steinhaufen sz-totholz',
+    ],
     [
       'bienenstock',
       'Bienenstock',
