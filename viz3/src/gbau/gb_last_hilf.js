@@ -73,7 +73,7 @@ export const GBLASTHILF = (() => {
     if (s.f)
       return [
         `Firstbalken ${mass(s.f)} cm${e.id === 'first' ? ` statt ${mass(e.q)} cm` : ''}`,
-        'zu zweit gut eine Stunde',
+        'zu zweit gut eine Stunde, im Bauplan heißt er Firstpfette',
       ];
     if (s.s) return [`Sparren ${mass(s.s)} statt ${mass(e.q)} cm`, 'nicht mehr Arbeit, nur schwerere Hölzer'];
     if (s.p) return [`Balken ${mass(s.p)} statt ${mass(e.q)} cm`, 'nicht mehr Arbeit, zu zweit auflegen'];

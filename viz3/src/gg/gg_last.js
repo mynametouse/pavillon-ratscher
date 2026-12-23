@@ -355,11 +355,15 @@ export const GGLAST = (() => {
           .join(' und ');
       h += `<p class="gg-last-vn"><b>Vorher</b> ${t(S.vorher.R)}. <b>Jetzt</b> ${t(R)}. <span>${esc(S.vorher.name)}, ${eur(S.vorher.eur)}</span></p>`;
     }
+    // the one click first: it must be seen without scrolling
+    const alle = PL && PL.L.length > 1;
+    if (alle)
+      h += `<div class="gg-last-knoepfe"><button type="button" class="gg-btn acc" data-l="alles">Alles verstärken ${eur(PL.eur)}</button><span>oder einzeln:</span></div>`;
     if (PL && PL.L.length) {
       h += '<ul class="gg-last-hilf">';
       PL.L.forEach((e, i) => {
         h +=
-          `<li class="${e.stufe > 1 ? 'nein' : 'knapp'}"><p>${esc(e.warum)}.</p><div><button type="button" class="gg-btn sm" data-l="nimm" data-i="${i}" title="${esc(e.aufwand)}"><b>${esc(e.name)}</b><span>${eur(e.eur)}</span></button>` +
+          `<li class="${e.stufe > 1 ? 'nein' : 'knapp'}"><p>${esc(e.warum)}.</p><div><button type="button" class="gg-btn sm${alle ? '' : ' acc'}" data-l="nimm" data-i="${i}" title="${esc(e.aufwand)}"><b>${esc(e.name)}</b><span>${eur(e.eur)}</span></button>` +
           (e.oder
             ? `<button type="button" class="gg-last-oder" data-l="oder" data-i="${i}" title="${esc(e.oder.aufwand)}">oder ${esc(e.oder.name)}, ${eur(e.oder.eur)}</button>`
             : '') +
@@ -370,10 +374,7 @@ export const GGLAST = (() => {
     // what nothing here cures is said, not left out
     if (PL && PL.rest.length)
       h += `<p class="gg-last-text">${PL.L.length ? 'Danach bleibt' : 'Es bleibt'}: ${esc(PL.rest.map(e => e.name).join(', '))}. Dagegen hilft nur, kleiner zu bauen oder dickere Hölzer vom Zimmermann bemessen zu lassen.</p>`;
-    h += '<div class="gg-last-knoepfe">';
-    if (PL && PL.L.length > 1)
-      h += `<button type="button" class="gg-btn acc" data-l="alles">Alles verstärken ${eur(PL.eur)}</button>`;
-    h += `<button type="button" class="gg-btn" data-l="neu">${ic('neu')}Noch einmal</button><button type="button" class="gg-btn" data-l="zu">Fertig</button></div>`;
+    h += `<div class="gg-last-knoepfe"><button type="button" class="gg-btn" data-l="neu">${ic('neu')}Noch einmal</button><button type="button" class="gg-btn" data-l="zu">Fertig</button></div>`;
     h += rechnung(R);
     for (const t of safe(() => H.hinweise(R.B, R, umfeld()), [])) h += `<p class="gg-last-neben">${esc(t)}</p>`;
     h +=

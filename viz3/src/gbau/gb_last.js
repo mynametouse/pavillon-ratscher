@@ -618,6 +618,7 @@ export const GBLAST = (() => {
           w: b => Tk.w(b) * sch,
           S: S.map(q => ({ b: q.b, p: q.l && q.l.p })),
           first,
+          oben: [p.poly[3], p.poly[2]], // the rafters' upper edge, for the snow
         });
         melde(
           teile,
