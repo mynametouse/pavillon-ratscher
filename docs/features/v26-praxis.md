@@ -44,5 +44,9 @@ dreimal, Musik viermal, und jedes Fenster hatte eine andere Kopfzeile. Neu ist n
 - `test/unit/v26_werkzeuge.test.mjs`: höchstens zehn, kein Name zweimal, jeder alte Name führt irgendwohin, die Suche findet ihn, eine Kopfzeile, kein Text nennt ein Fenster, das es
   nicht mehr gibt.
 - `test/v26_werkzeuge.py`: mit der Maus durch alle Reiter bei 1280 × 631, Platz und Größe gleich, Esc, letzter Reiter, Taste V, Suche.
-- Angepasst, weil sich der Ort geändert hat: `garten_kalender` (Reiter statt Liste), `natur_menue:fenster` („Projekte“ steht links), `natur_ordnung`, `natur_jahre`, `garten_sonne`,
-  `garten_zonen_gg` (Namen).
+- Angepasst, weil sich der Ort geändert hat: `garten_kalender` (Reiter statt Liste), `natur_menue:fenster` und `garten_listen` („Projekte“ steht links, neben „Plan & Listen“),
+  `natur_ordnung`, `natur_jahre`, `natur_ernte`, `garten_klar`, `garten_sonne`, `garten_zonen_gg`, `v25_praxis` (Namen, Knöpfe der Teile, Kopfzeile).
+
+## Offen
+
+- Wer „Gartenjahr“ aus dem Plan öffnet, sieht für „Blüte“ den Garten von oben (im Plan blüht nichts) und fliegt beim Wechsel zu „Arbeiten“ zurück in den Plan, wie bisher beim Schließen.
