@@ -42,6 +42,7 @@ export const GGD_WASSER = {
     },
     {
       id: 'zinkwannenteich',
+      kahl: true,
       name: 'Miniteich in der Zinkwanne',
       text: 'Seerose, Rohrkolben und Schwertlilie in einer alten Badewanne; ein Ast hilft Tieren wieder hinaus.',
       kat: 'wasser',
@@ -54,6 +55,7 @@ export const GGD_WASSER = {
     },
     {
       id: 'schwengelpumpe',
+      kahl: true,
       name: 'Schwengelpumpe mit Steintrog',
       text: 'Gusseiserne Pumpe auf einem Brunnenrohr, davor ein ausgehöhlter Stein. Mit E pumpen.',
       kat: 'wasser',
@@ -66,6 +68,7 @@ export const GGD_WASSER = {
     },
     {
       id: 'wasserschale',
+      kahl: true,
       name: 'Wasserschale mit Schwimmkerzen',
       text: 'Dunkle Schale auf drei Steinen, darin Blüten und kleine Kerzen – der Himmel spiegelt sich.',
       kat: 'wasser',

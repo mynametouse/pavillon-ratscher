@@ -1078,6 +1078,9 @@ export const GBINNEN = (() => {
           : o.innen === 'leer'
             ? []
             : merke(key, () => lege(R, satz)).map(e => Object.assign({}, e));
+      // natur-aussen: torches, a lamp on a hook, an arch stand in the lawn; what hangs on a wall has no foot
+      if (T0.id === 'ding' && liste.length && liste.every(e => ding(e.d).rasen || (ding(e.d).wand && ding(e.d).hoch)))
+        B.bare = false;
       // colliders: what stands on the floor and is more than a hand high (a chair, not a rug; nothing on a table or high on a wall)
       for (const e of liste) {
         const d = ding(e.d),
@@ -1100,6 +1103,10 @@ export const GBINNEN = (() => {
         offen: (T0.id === 'ding' && !!liste[0] && !!ding(liste[0].d) && ding(liste[0].d).fest) || undefined, // natur-szenen
         haengt:
           T0.id === 'ding' && !!liste[0] && !!ding(liste[0].d) && !!(ding(liste[0].d).wand && ding(liste[0].d).hoch),
+        // natur-aussen: … was put on the lawn: the grass is short below it, not trodden to the ground – that only round a fire (gb_3d.js bare)
+        frisch:
+          T0.id === 'ding' &&
+          !liste.some(e => ((ding(e.d) || {}).nutzen || []).some(n => n.art === 'feuer' && n.at[2] < 0.3)),
       };
     },
   };

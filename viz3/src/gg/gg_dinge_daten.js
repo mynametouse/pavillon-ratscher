@@ -25,7 +25,8 @@
 //           bulb, farbe, weite (m), staerke; 'feuer': at [x, y, z]; 'wasser': at [x, y, z], liter; 'nehmen': to be taken in the hand
 //   preis   rough price in € (2026, bought new; 0: made oneself)
 //   (natur-aussen, 22.12.2026) such: words the library's search finds it by;  boden: a small thing that may also stand on free ground;
-//   daemmer: a lamp that comes on by itself at dusk (solar, a sensor);  neu: true – came with natur-aussen
+//   daemmer: a lamp that comes on by itself at dusk (solar, a sensor);  neu: true – came with natur-aussen;  gross: a centre piece (more triangles);
+//   kahl: no grass grows under it;  rasen: it stands on thin feet in the lawn, which stays as it is
 // Local frame of a thing (as a building's in gbau/gb_bau.js): x across, y deep with the front at +y, z up, the origin at the base centre.
 // natur-aussen: the things of 22.12.2026 and later live in files of their own (gg_dinge_licht.js, _feuer, _sitz …: { stoff, dinge, bau }, made
 // with the helpers of gg_dinge_hilf.js) and are only gathered here.

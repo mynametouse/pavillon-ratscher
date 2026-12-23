@@ -32,6 +32,14 @@ export const GGD_LICHT = {
     suppe: { c: 0x8a4a22, r: 0.25 },
     wurst: { c: 0x8c4a2c, r: 0.45 },
     stirn: { bild: 'stirn', c: 0xcfab78 },
+    // paper lanterns, pennants of old cloth (gg_dinge_kette_rein.js)
+    lampion1: { c: 0xf2e4c8, r: 0.9, glow: 0xffb45e, kraft: 0.85, zwei: true },
+    lampion2: { c: 0xe8b7a4, r: 0.9, glow: 0xff8f6a, kraft: 0.75, zwei: true },
+    lampion3: { c: 0xc9d8b4, r: 0.9, glow: 0xb6d67e, kraft: 0.6, zwei: true },
+    lampion4: { c: 0xe9a55c, r: 0.9, glow: 0xff8a2c, kraft: 0.8, zwei: true },
+    wimpelblau: { c: 0x5f7f9c, r: 0.95, zwei: true },
+    wimpelgelb: { c: 0xdcae4e, r: 0.95, zwei: true },
+    wimpelgruen: { c: 0x7f9a72, r: 0.95, zwei: true },
     // a living flame and the shine of a lamp (drawn by gg_dinge.js: one moving shader, one additive picture)
     lohe: { c: 0xffa53a, glow: 0xffa53a, zwei: true },
     schein: { c: 0xffc070, glow: 0xffc070, zwei: true },
@@ -39,6 +47,7 @@ export const GGD_LICHT = {
   dinge: [
     {
       id: 'lichterkette-pfosten',
+      rasen: true,
       name: 'Lichterkette an zwei Pfosten',
       text: 'Fünfzehn warme Birnen, sie hängen durch wie auf einem Sommerfest; oben sammelt eine Solarzelle.',
       kat: 'licht',
@@ -52,6 +61,7 @@ export const GGD_LICHT = {
     },
     {
       id: 'laterne-haken',
+      rasen: true,
       name: 'Laterne am Schäferhaken',
       text: 'Geschmiedeter Haken in der Wiese, daran eine Glaslaterne mit Solardeckel.',
       kat: 'licht',
@@ -65,6 +75,7 @@ export const GGD_LICHT = {
     },
     {
       id: 'laternen-gruppe',
+      kahl: true,
       name: 'Drei Laternen',
       text: 'Groß, mittel, klein – aus Blech und Glas, mit Kerzen. Für die Treppe oder neben die Tür.',
       kat: 'licht',
@@ -78,6 +89,7 @@ export const GGD_LICHT = {
     },
     {
       id: 'fackeln',
+      rasen: true,
       name: 'Drei Bambusfackeln',
       text: 'Ölfackeln in der Wiese, jede steckt ein wenig anders. Einen Meter Abstand zu Zweigen halten.',
       kat: 'licht',
@@ -91,6 +103,7 @@ export const GGD_LICHT = {
     },
     {
       id: 'glaeser-licht',
+      kahl: true,
       name: 'Windlichter im Glas',
       text: 'Alte Einmachgläser mit Sand und Kerzen auf einer Baumscheibe – für den Tisch oder die Mauer.',
       kat: 'licht',
@@ -106,6 +119,7 @@ export const GGD_LICHT = {
     },
     {
       id: 'wegleuchten',
+      rasen: true,
       name: 'Wegleuchten, drei Stück',
       text: 'Niedrige Pilze aus dunklem Metall, die nur den Boden beleuchten – so bleibt der Himmel dunkel.',
       kat: 'licht',
@@ -119,6 +133,7 @@ export const GGD_LICHT = {
     },
     {
       id: 'leuchtkugeln',
+      rasen: true,
       name: 'Leuchtkugeln im Gras',
       text: 'Drei matte Kugeln, 45, 30 und 22 cm – tagsüber weiße Steine, abends kleine Monde.',
       kat: 'licht',
@@ -162,6 +177,7 @@ export const GGD_LICHT = {
     },
     {
       id: 'bodenstrahler',
+      rasen: true,
       name: 'Zwei Strahler für Baum und Hecke',
       text: 'Kleine Strahler im Gras, die einen Stamm, eine Krone oder eine Hecke von unten beleuchten.',
       kat: 'licht',
@@ -175,6 +191,7 @@ export const GGD_LICHT = {
     },
     {
       id: 'leuchtgraeser',
+      rasen: true,
       name: 'Leuchtgräser in der Wiese',
       text: 'Dreizehn dünne Halme mit je einem Lichtpunkt – sie stehen da wie Glühwürmchen.',
       kat: 'licht',
@@ -188,6 +205,7 @@ export const GGD_LICHT = {
     },
     {
       id: 'lichterbogen',
+      rasen: true,
       name: 'Lichterbogen aus Weide',
       text: 'Zwei gebogene Weidenruten mit Efeu und vierzig Lichtpunkten: der Eingang zum Fest.',
       kat: 'licht',

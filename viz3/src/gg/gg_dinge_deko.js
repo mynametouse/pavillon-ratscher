@@ -105,6 +105,7 @@ export const GGD_DEKO = {
   dinge: [
     {
       id: 'strauss-rosen',
+      kahl: true,
       name: 'Rosenstrauß im Krug',
       text: 'Gartenrosen in Apricot und Creme mit Eukalyptus und Schleierkraut, im alten Milchkrug.',
       kat: 'deko',
@@ -118,6 +119,7 @@ export const GGD_DEKO = {
     },
     {
       id: 'strauss-wiese',
+      kahl: true,
       name: 'Wiesenstrauß in der Kanne',
       text: 'Margeriten, Kornblumen, Mohn und Gräser aus der eigenen Wiese, in der Emaillekanne.',
       kat: 'deko',
@@ -131,6 +133,7 @@ export const GGD_DEKO = {
     },
     {
       id: 'strauss-dahlien',
+      kahl: true,
       name: 'Dahlien im Glas',
       text: 'Rot, orange, gelb und pflaumenblau – der Strauß für August bis zum ersten Frost.',
       kat: 'deko',
@@ -144,6 +147,7 @@ export const GGD_DEKO = {
     },
     {
       id: 'sonnenblumen-eimer',
+      kahl: true,
       name: 'Sonnenblumen im Zinkeimer',
       text: 'Fünf große Köpfe im alten Eimer, für neben die Tür oder die Bank.',
       kat: 'deko',
@@ -168,6 +172,7 @@ export const GGD_DEKO = {
     },
     {
       id: 'kerzenkranz',
+      kahl: true,
       name: 'Kerzenkranz für den Tisch',
       text: 'Vier dicke Kerzen in einem Kranz aus Tanne, Zapfen und roten Beeren.',
       kat: 'deko',
@@ -183,6 +188,7 @@ export const GGD_DEKO = {
     },
     {
       id: 'kissen-decke',
+      kahl: true,
       name: 'Kissen und Wolldecke',
       text: 'Drei Kissen und eine gefaltete Decke mit Fransen – macht aus jeder Bank einen Lieblingsplatz.',
       kat: 'deko',
@@ -196,6 +202,7 @@ export const GGD_DEKO = {
     },
     {
       id: 'picknick',
+      kahl: true,
       name: 'Picknick auf der Wiese',
       text: 'Karierte Decke, Kissen, Korb, Brot, Käse, Wein – und ein Buch, das offen liegt.',
       kat: 'deko',
@@ -233,6 +240,7 @@ export const GGD_DEKO = {
     },
     {
       id: 'windspiel',
+      rasen: true,
       name: 'Windspiel am Haken',
       text: 'Sechs Klangrohre unter einer Holzscheibe, unten ein Kupferblatt, das der Wind mitnimmt.',
       kat: 'deko',
@@ -244,6 +252,7 @@ export const GGD_DEKO = {
     },
     {
       id: 'insektenhaus',
+      rasen: true,
       name: 'Insektenhotel auf Pfosten',
       text: 'Schilf, Bambus, gebohrtes Hartholz, Lehm und Zapfen unter einem Schindeldach; Front nach Südosten.',
       kat: 'deko',
@@ -256,6 +265,7 @@ export const GGD_DEKO = {
     },
     {
       id: 'rosenbogen-alt',
+      rasen: true,
       name: 'Rankbogen voller Rosen',
       text: 'Geschmiedeter Bogen, zwei Kletterrosen haben ihn nach fünf Jahren zugewachsen.',
       kat: 'pflanze',

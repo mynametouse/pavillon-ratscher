@@ -147,7 +147,15 @@ export const GGDINGE = (() => {
                 c: 0xff8a38,
                 s: s(),
               }
-            : { p: ort([p.c[0], p.c[1], p.c[2] + p.h * 0.6]), cd: 1.5, w: 2.7, gr: 0.07, fl: 0.32, c: 0xff9c48, s: s() }
+            : {
+                p: ort([p.c[0], p.c[1], p.c[2] + p.h * 0.6]),
+                cd: 1.05,
+                w: 2.5,
+                gr: 0.09,
+                fl: 0.32,
+                c: 0xff9c48,
+                s: s(),
+              }
         );
       } else if (p.t === 'hof') {
         const o = ort(p.c);
@@ -273,7 +281,16 @@ export const GGDINGE = (() => {
     liner: () => GB3D.mat('liner', {}),
     rag: () => KM.rag,
     karo: () => KM.curtainRed,
-    glas: () => KM.glassJar,
+    // natur-aussen: clear glass keeps none of the light of the candle behind it (the jar's own material turned milky beside a flame)
+    glas: () => {
+      const c = KM.glassJar.clone();
+      delete c.userData.svPatched;
+      patchSV(c);
+      c.color.setHex(0x6a7873);
+      c.opacity = 0.3;
+      c.depthWrite = false;
+      return c;
+    },
     // natur-aussen: silver-grey boards that stood outside for years, quarry stones, clay plaster, cloth of today's bungalow
     weather: () => heller(MAT.weather, 2.1, 1.98, 1.8),
     stein_a: () => GB3D.mat('gel_stein1', {}),
@@ -420,11 +437,11 @@ export const GGDINGE = (() => {
     SMAT.set(key, m);
     return m;
   }
-  function baue(d) {
+  function baue(d, T = D.teile(d.id)) {
     const by = new Map(),
       col = new THREE.Color(),
       licht = []; // natur-aussen
-    for (const p of D.teile(d.id)) {
+    for (const p of T) {
       // natur-aussen: what burns and shines is drawn by gg_dinge_schein.js, not as a mesh of the thing
       if (LICHTTEIL.has(p.t)) {
         licht.push(p);
@@ -539,13 +556,21 @@ export const GGDINGE = (() => {
     S.geladen++;
     loadModel(d.modell, done);
   }
-  // ---- a lamp (or a stove, a fire bowl) on or off: the glowing part gets its own material (same shader program), a flame shows only
-  // while it burns ----
-  // (natur-aussen) wo: 'innen' – in a closed room only its small flames light up what is near, the room has its own lamp (garden/garten_in.js)
-  function licht(g, an, wo) {
-    const d = D.byId.get(g.userData.ding),
-      P = PROTO.get(g.userData.ding),
-      n = d && (d.nutzen || []).find(q => q.art === 'licht');
+  // natur-aussen: a group straight from parts in metres, for what is as long as one draws it (gg_dinge_kette.js) → { g, LI: its lights }; its geometry
+  // is its own: freigeben(g) when it goes
+  function ausTeilen(id, T) {
+    const g = baue({ id }, T);
+    return { g, LI: lichter({ id }, g, new THREE.Matrix4()) };
+  }
+  function freigeben(g) {
+    g.traverse(m => {
+      if (!m.isMesh) return;
+      m.geometry.dispose();
+      if (m.userData.eigen) m.material.dispose();
+    });
+  }
+  // what of a thing glows – bulbs, wax, paper – glows or goes dark
+  function glimme(g, an, farbe) {
     g.traverse(m => {
       if (!m.isMesh) return;
       if (m.userData.flamme) m.visible = !!an;
@@ -554,11 +579,20 @@ export const GGDINGE = (() => {
           m.material = dunkel(m.material);
           m.userData.eigen = true;
         }
-        m.material.emissive.setHex(an ? m.userData.glow || (n && n.farbe) || 0xffd9a0 : 0x000000);
+        m.material.emissive.setHex(an ? m.userData.glow || farbe || 0xffd9a0 : 0x000000);
         m.material.emissiveIntensity = an ? (m.userData.kraft ?? 1.4) : 0;
       }
     });
     g.userData.an = !!an;
+  }
+  // ---- a lamp (or a stove, a fire bowl) on or off: the glowing part gets its own material (same shader program), a flame shows only
+  // while it burns ----
+  // (natur-aussen) wo: 'innen' – in a closed room only its small flames light up what is near, the room has its own lamp (garden/garten_in.js)
+  function licht(g, an, wo) {
+    const d = D.byId.get(g.userData.ding),
+      P = PROTO.get(g.userData.ding),
+      n = d && (d.nutzen || []).find(q => q.art === 'licht');
+    glimme(g, an, n && n.farbe);
     // natur-aussen: its flames and halos, and what they light up
     if (P && P.LI)
       GGSCHEIN.merke(
@@ -657,6 +691,9 @@ export const GGDINGE = (() => {
     info,
     fuss, // natur-aussen
     lichter: id => (PROTO.get(id) && PROTO.get(id).LI) || null, // natur-aussen: its flames, halos and lamps (tests)
+    ausTeilen, // natur-aussen (and the two below)
+    freigeben,
+    glimme,
     S,
   };
 })();

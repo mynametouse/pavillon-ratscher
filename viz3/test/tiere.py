@@ -45,6 +45,7 @@ with lib.browser() as b:
         x0, y0 = -150, -400
         E(f"__view({x0}, {y0}, ROADS.groundAt({x0}, {y0}) + 1.5, 225, -6, 50); GAME.step(0.1)")
         E("GAME.shot()")
+        La = lib.progs_liste(pg)
         pa = progs()
         # (name, kind, variant, scale, close-up distance, eye height): November coats, the summer ones for comparison
         SHEET = [('reh_ricke_winter', 'reh', {'winter': True}, 1, 2.6, 0.75), ('reh_bock_sommer', 'reh', {'antler': True}, 1, 2.6, 0.8),
@@ -70,7 +71,7 @@ with lib.browser() as b:
         E("GAME.setView3(false, true); GAME.step(0.05)")
         pic('01_tafel_mittag')
         pb = progs()
-        ck('the bodies: no new shader program (one shared material, made at load)', pb <= pa, f'{pa} -> {pb} (load {p0})')
+        ck('the bodies: no new shader program (one shared material, made at load)', pb <= pa, f'{pa} -> {pb} (load {p0}) ' + ' · '.join(lib.progs_neu(La, lib.progs_liste(pg)))[:900])
         tri = J("window.__sheet.map(A => ({ k: A.kind, tri: (A.mesh.geometry.index ? A.mesh.geometry.index.count : A.mesh.geometry.attributes.position.count) / 3, bones: A.mesh.skeleton.bones.length, h: +(new THREE.Box3().setFromObject(A.g).getSize(new THREE.Vector3()).y).toFixed(2), l: +(new THREE.Box3().setFromObject(A.g).getSize(new THREE.Vector3()).length()).toFixed(2) }))")
         print('models', tri, flush=True)
         H = {t['k']: t['h'] for t in tri}
