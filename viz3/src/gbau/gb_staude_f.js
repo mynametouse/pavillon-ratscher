@@ -3,6 +3,7 @@
 import { GBSTAUDEKIT as K } from './gb_staude_kit.js';
 import { ton, wie, mal, add3, bogen, wehen, korbblume, stielblaetter } from './gb_staude_a.js';
 import { wahl, dom } from './gb_staude_b.js';
+import { gaense } from './gb_staude_c.js';
 import { krone, schopf, triebe, minze } from './gb_staude_d.js';
 import { schale } from './gb_staude_e.js';
 const { sin, cos, PI, min, max, sqrt, abs, round, pow, floor, hypot } = Math,
@@ -236,13 +237,13 @@ const dill = (name, w, h, o) =>
     }
   });
 dill('moe_blatt', 144, 256, {
-  n: 10,
+  n: 8,
   von: 0.2,
   lang: 1,
-  dicht: 13,
-  l: 17,
-  b: 1.5,
-  sp: 0.4,
+  dicht: 17,
+  l: 19,
+  b: 1.45,
+  sp: 0.42,
   c: ['#4a7a30', '#6a9a48', '#93b56c'],
   sc: '#7f9c55',
 });
@@ -257,6 +258,44 @@ dill('pet_blatt', 160, 192, {
   zahn: zahn(3, 0.3),
   c: ['#3c6a24', '#4f8232', '#86ab5c'],
   sc: '#7f9c55',
+});
+// dill: nothing but threads
+ATLAS.melde('dil_blatt', 144, 208, (Z, R) => {
+  const c = '#6f9a58',
+    c1 = '#8fb574';
+  Z.strich(
+    [
+      [72, 0],
+      [73, 90],
+      [72, 200],
+    ],
+    { b0: 1.9, b1: 0.9, c, c1 }
+  );
+  for (let i = 0; i < 9; i++) {
+    const t = (i + 0.4) / 9,
+      y = 40 + t * 156,
+      l = 66 * pow(1 - t, 0.62) + 8;
+    for (const s of [-1, 1]) {
+      const w = s * misch(1.1, 0.42, t) + R.um(0, 0.08),
+        E = q => [72 + sin(w) * l * q, y + cos(w) * l * q + 5 * q * q];
+      Z.strich([[72, y], E(0.5), E(1)], { b0: 1.15, b1: 0.75, c, c1 });
+      const k = max(2, round(l / 10));
+      for (let j = 1; j <= k; j++) {
+        const [x0, y0] = E(j / k),
+          m = R.v(9, 17) * (1.1 - 0.4 * (j / k));
+        for (const e of j === k ? [0.35, -0.35] : [0.72, -0.72]) {
+          const v = w + e + R.um(0, 0.12);
+          Z.strich(
+            [
+              [x0, y0],
+              [x0 + sin(v) * m, y0 + cos(v) * m],
+            ],
+            { b0: 0.95, b1: 0.6, c: c1 }
+          );
+        }
+      }
+    }
+  }
 });
 // compound leaves: leaflets along a rib
 const fieder = (name, w, h, o) =>
@@ -680,6 +719,16 @@ gefuellt('tgt_bluete', 144, {
   farbe: (R, t) =>
     blueh({ c0: '#a8480e', c1: '#e08414', c2: '#f3b62c', k: 0.14, uebergang: 0.6, s0: t * 20, spitze: 0.8 }),
 });
+gefuellt('rgl_bluete', 160, {
+  n: 92,
+  l: 0.6,
+  b: 0.17,
+  unruhe: 0.1,
+  prof: t => pow(sin(PI * pow(0.04 + 0.95 * t, 1.5)), 0.42),
+  kerbe: s => 0.05 * abs(sin(s * 5)),
+  farbe: (R, t) =>
+    blueh({ c0: '#c2560c', c1: '#ea8412', c2: '#f7a92e', k: 0.12, uebergang: 0.5, s0: t * 20, spitze: 0.85 }),
+});
 ATLAS.melde('sob_mitte', 176, 176, (Z, R) => {
   Z.rund({
     x: 88,
@@ -725,7 +774,7 @@ ATLAS.melde('sto_bluete', 176, 176, (Z, R) => {
         Q[0] = h * misch(1, 0.72, e);
         Q[1] = h * misch(1, 0.5, e);
         Q[2] = h * misch(1, 0.6, e);
-        Q[3] = 4 * sin(t * 30) * t + 5 * t;
+        Q[3] = 1.1 * sin(t * 17 + s * 3 + rausch(x * 0.05, y * 0.05) * 5) * t + 5 * t;
       },
       d: 0.75,
       g: 0.3,
@@ -912,12 +961,12 @@ const F = {
     B.ao = aoVon(0.32, 1.1, 0.3);
     B.wind = wehen(0.35, 0.1);
     krone(B, s, {
-      n: 18,
+      n: 24,
       grob: 0.6,
       el: [1.2, 1.53],
       stiel: [0.11, 0.15],
       l: [0.17, 0.25],
-      b: 0.29,
+      b: 0.25,
       zelle: 'moe_blatt',
       sc: '#8aa85c',
       sd: 0.0018,
@@ -1309,14 +1358,14 @@ const F = {
     B.ao = aoVon(0.18, 1.4, 0.26);
     B.wind = wehen(0.25, 0.05);
     krone(B, s, {
-      n: 36,
+      n: 40,
       grob: 0.5,
-      el: [0.45, 1.4],
-      stiel: [0.1, 0.16],
+      el: [0.62, 1.52],
+      stiel: [0.08, 0.15],
       l: [0.065, 0.095],
       b: 0.55,
       zelle: 'erd_blatt',
-      sc: '#a08a62',
+      sc: '#97a067',
       sd: 0.0014,
       neig: 0.55,
       ein: 0.05,
@@ -1522,10 +1571,10 @@ const F = {
       sc: '#7f9c62',
       blatt: {
         n: 10,
-        l: 0.2,
-        b: 0.052,
-        zelle: 'moe_blatt',
-        f: () => [0.78, 0.95, 1.05, 1],
+        l: 0.17,
+        b: 0.058,
+        zelle: 'dil_blatt',
+        f: () => wie(s.R, 0.12),
         el: 0.8,
         bog: 0.9,
         klein: 0.7,
@@ -1788,6 +1837,181 @@ const F = {
     });
     void g;
   },
+  ringelblume(B, s) {
+    const { R, fein } = s;
+    B.ao = aoVon(0.42, 0.9, 0.26);
+    B.wind = wehen(0.5, 0.05);
+    triebe(B, s, {
+      n: 13,
+      grob: 0.5,
+      h: 0.37,
+      fuss: 0.07,
+      neig: 0.72,
+      dick: 0.0026,
+      sc: '#86a05c',
+      blatt: {
+        n: 6,
+        l: 0.105,
+        b: 0.019,
+        zelle: 'mar_blatt',
+        f: () => (R() < s.gelb ? [1.8, 1.3, 0.5, 1] : [1.22 * R.v(0.9, 1.1), 1.24, 0.95, 1]),
+        el: 0.6,
+        bog: 0.8,
+        klein: 0.55,
+        bis: 0.93,
+      },
+      kopf: (P, a, i, w) => {
+        const n = norm(add3(P.t, [cos(a) * 0.25, 0.7, sin(a) * 0.25])),
+          r = w === 'kn' ? 0.009 : R.v(0.026, 0.033),
+          f = s.v === 1 ? [1.02, 1.3, 1.1, 1] : wie(R, 0.05);
+        if (w === 'kn' || w === 'sa')
+          return void B.kuppel({
+            c: P[3],
+            n,
+            r: w === 'kn' ? 0.009 : 0.013,
+            h: 0.011,
+            zelle: 'stiel',
+            f: ton(w === 'kn' ? '#8aa35c' : '#a39a62'),
+            seg: 6,
+            ringe: 2,
+          });
+        B.teller({
+          c: add3(P[3], n, 0.004),
+          n,
+          r,
+          zelle: 'rgl_bluete',
+          f: w === 'bl' ? f : [0.72, 0.5, 0.45, 1],
+          seg: fein > 0.7 ? 12 : 7,
+          ringe:
+            fein > 0.7
+              ? [
+                  [0.5, 0.14],
+                  [1, w === 'bl' ? 0.06 : 0.55],
+                ]
+              : [[1, 0.06]],
+          w0: R() * 6,
+          gl: 0.4,
+        });
+        if (fein > 0.7)
+          B.kuppel({
+            c: add3(P[3], n, 0.003),
+            n: [-n[0], -n[1], -n[2]],
+            r: 0.011,
+            h: 0.009,
+            zelle: 'stiel',
+            f: ton('#7f9a55'),
+            seg: 6,
+            ringe: 1,
+          });
+        if (w === 'bl') B.offen(add3(P[3], n, 0.008), n, r * 0.7);
+      },
+    });
+  },
+  kamille(B, s) {
+    const { R, fein } = s;
+    B.ao = aoVon(0.42, 0.9, 0.3);
+    B.wind = wehen(0.5, 0.09);
+    triebe(B, s, {
+      n: 15,
+      grob: 0.55,
+      h: 0.4,
+      fuss: 0.05,
+      neig: 0.62,
+      dick: 0.0014,
+      sc: '#8aa35c',
+      blatt: {
+        n: 7,
+        l: 0.062,
+        b: 0.017,
+        zelle: 'dil_blatt',
+        f: () => [0.8 * R.v(0.9, 1.1), 0.92, 0.75, 1],
+        el: 0.55,
+        bog: 0.6,
+        klein: 0.5,
+        bis: 0.92,
+        von: 0.06,
+      },
+      kopf: (P, a, i, w) => {
+        // two or three heads to a stem, each on a thread of its own
+        for (let j = 0; j < (fein > 0.7 ? 3 : 2); j++) {
+          const q = a + j * 2.1,
+            S = j
+              ? bogen(P[2], norm(add3([0, 1, 0], [cos(q), 0, sin(q)], 0.45)), R.v(0.08, 0.13), 2, -0.1)
+              : [P[3], P[3], P[3]],
+            n = norm([cos(q) * 0.35, 1, sin(q) * 0.35]);
+          if (j) B.band({ P: S, r: 0.0009, zelle: 'stiel', f: ton('#8aa35c') });
+          if (w === 'kn') {
+            B.kuppel({ c: S[2], n, r: 0.0045, h: 0.005, zelle: 'korb_mitte', f: [0.8, 1, 0.6, 1], seg: 5, ringe: 1 });
+            continue;
+          }
+          gaense(B, {
+            c: S[2],
+            n,
+            r: R.v(0.0105, 0.013),
+            R,
+            fein: 0.45,
+            zelle: 'mar_strahlen',
+            f: w === 'bl' ? wie(R, 0.03) : [0.8, 0.7, 0.55, 1],
+            el: w === 'bl' ? R.v(-0.45, -0.05) : -0.9,
+            mitte: 0.4,
+            mh: 1.15,
+          });
+          if (w === 'bl') B.offen(add3(S[2], n, 0.004), n, 0.008);
+        }
+      },
+    });
+  },
+  oregano(B, s) {
+    const { R, fein } = s;
+    B.ao = aoVon(0.4, 0.9, 0.24);
+    B.wind = wehen(0.5, 0.06);
+    triebe(B, s, {
+      n: 20,
+      grob: 0.5,
+      h: 0.38,
+      fuss: 0.1,
+      neig: 0.6,
+      dick: 0.0015,
+      sc: '#94785c',
+      blatt: {
+        n: 7,
+        l: 0.029,
+        b: 0.0115,
+        zelle: 'min_blatt',
+        f: () => wie(R, 0.16),
+        paar: true,
+        el: 0.35,
+        bog: 0.3,
+        klein: 0.45,
+        bis: 0.9,
+        von: 0.06,
+        seg: 1,
+      },
+      kopf: (P, a, i, w) => {
+        const f = w === 'bl' ? ton('#cf98be', R.v(0.94, 1.1)) : w === 'kn' ? ton('#9a7a86') : ton('#94785e');
+        for (let j = 0; j < (fein > 0.7 ? 4 : 2); j++) {
+          const q = a + j * 2.1,
+            S = j ? bogen(P[2], norm(add3([0, 1, 0], [cos(q), 0, sin(q)], 0.4)), R.v(0.09, 0.14), 1, 0) : [P[3], P[3]],
+            r = R.v(0.012, 0.018) * (w === 'kn' ? 0.7 : 1),
+            n = norm([cos(q) * 0.25, 1, sin(q) * 0.25]);
+          if (j) B.band({ P: S, r: 0.0009, zelle: 'stiel', f: ton('#94785c') });
+          B.teller({
+            c: add3(S[1], n, r * 0.5),
+            n,
+            r,
+            zelle: 'phl_dolde',
+            f,
+            f1: mal(f, 0.85, 0.85),
+            seg: 6,
+            ringe: [[1, -0.5]],
+            w0: j,
+            gl: 0.4,
+          });
+          if (w === 'bl' && !j) B.offen(add3(S[1], n, r * 0.5), n, r * 0.7);
+        }
+      },
+    });
+  },
   tagetes(B, s) {
     const { R, fein } = s,
       C = [
@@ -1914,6 +2138,9 @@ const M = {
   stockrose: [1.9, 0.6],
   tagetes: [0.3, 0.3],
   geranie: [0.35, 0.4],
+  ringelblume: [0.42, 0.36],
+  kamille: [0.42, 0.32],
+  oregano: [0.4, 0.45],
 };
 export const STAUDEN_F = Object.fromEntries(
   Object.entries(F).map(([k, bau]) => [k, { hoch: M[k][0], breit: M[k][1], bau }])

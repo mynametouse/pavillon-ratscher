@@ -184,3 +184,19 @@ test('cut stalks: as long as asked for, light, with their flower', () => {
   assert.ok(SB.stiel('rose', 1).blueten.length === 1);
   assert.equal(SB.stiel('gibtesnicht', 1), null);
 });
+
+test('nothing is invisible: a kind built only by its own kit has one, every other name leads to a kind', () => {
+  for (const [a, A] of Object.entries(GBGRUEN.ARTEN)) if (A.bau === 'eigen') assert.ok(SB.ARTEN[a] && !SB.ARTEN[a].gruen, a + ': no kit');
+  for (const [a, b] of Object.entries(SB.ALIAS)) assert.ok(SB.ARTEN[b], `${a} → ${b}`);
+  for (const a of EIGEN) assert.ok(GBGRUEN.ARTEN[a], a + ': no year');
+  assert.equal(SB.kennt('gibt_es_nicht'), null);
+});
+
+test('who hangs up fruit to pick gets the plants without theirs; the seed heads of the others stay', () => {
+  for (const [a, tag] of [['tomate', 240], ['kuerbis', 250], ['erdbeere', 170], ['bohne', 235]]) {
+    const mit = SB.modell(a, 0, { tag }, 1),
+      ohne = SB.modell(a, 0, { tag, ohne: true }, 1);
+    assert.ok(ohne.tris < mit.tris - 20, `${a}: ${mit.tris} → ${ohne.tris}`);
+  }
+  assert.equal(SB.modell('sonnenhut_rot', 0, { tag: 300, ohne: true }, 1).tris, SB.modell('sonnenhut_rot', 0, { tag: 300 }, 1).tris);
+});

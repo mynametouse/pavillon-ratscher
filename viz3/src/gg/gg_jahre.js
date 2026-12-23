@@ -542,7 +542,8 @@ export const GGJAHRE = (() => {
       };
       for (const c of L.group.children) {
         if (!c.isMesh) continue;
-        if (c.material === PM) D.pfl = c;
+        if (c.material === PM && !c.renderOrder)
+          D.pfl = c; // (not those of a dug pond: natur-stauden)
         else if (c.material.name === 'gruen') D.gruen = c;
         else if (/^linie:(laub|kern)/.test(c.material.name)) D.linie.push({ m: c, geo0: c.geometry, z: null });
         else if (c.material === LM) D.laub = c;
@@ -551,7 +552,7 @@ export const GGJAHRE = (() => {
       const f = art3(L);
       D.f = f;
       D.teile = L.B.parts.filter(p => p.t === 'pflanze');
-      D.frei = GBKARTEN.teile(L.B.parts).filter(p => p.t === 'stauden'); // natur-stauden: the plants of a free bed stand on cards like the others
+      D.frei = GBKARTEN.teile(L.B.parts).filter(p => p.t === 'stauden' && p.m === 'pflanze'); // natur-stauden: the plants of a free bed stand on cards like the others
       if (!D.pfl && (D.teile.length || D.frei.length)) {
         // nothing in the bed on the day it was built (a vegetable bed in winter): a mesh of our own
         D.pfl = new THREE.Mesh(new THREE.BufferGeometry(), PM);
@@ -562,7 +563,9 @@ export const GGJAHRE = (() => {
         L.group.add(D.pfl);
         D.pfl.updateMatrixWorld(true);
       }
-      D.gteile = D.gruen ? GBKARTEN.teile(L.B.parts).filter(p => p.t === 'gruen') : []; // (teile: natur-stauden)
+      D.gteile = D.gruen
+        ? GBKARTEN.teile(L.B.parts).filter(p => (p.t === 'gruen' || p.t === 'bausatz') && p.m === 'gruen')
+        : []; // (teile: natur-stauden)
       if (!D.pfl && !D.gruen && !((D.laub || D.linie.length) && f)) continue;
       D.ggeo0 = D.gruen && D.gruen.geometry;
       for (const q of D.linie) {

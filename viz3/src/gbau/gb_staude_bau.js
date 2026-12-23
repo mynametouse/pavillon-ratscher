@@ -30,11 +30,14 @@ export const GBSTAUDEBAU = (() => {
     k_stangenbohne: 'bohne',
   };
   // … and the kitchen plants of the harvest (gplan/gp_ernte_arten.js, natur-ernte: k_tomate …)
-  for (const a of 'tomate kuerbis kartoffel moehre zwiebel lauch salat kohl gruenkohl mangold rhabarber erdbeere petersilie dill schnittlauch thymian rosmarin minze liebstoeckel lavendel sonnenblume narzisse'.split(' '))
+  for (const a of 'tomate kuerbis kartoffel moehre zwiebel lauch salat kohl gruenkohl mangold rhabarber erdbeere petersilie dill schnittlauch thymian rosmarin minze liebstoeckel lavendel sonnenblume narzisse ringelblume'.split(
+    ' '
+  ))
     ALIAS['k_' + a] = a;
+  // (kinds other files add later are theirs to draw: page and worker must know the same ones)
   const ARTEN = {};
   for (const [id, A] of Object.entries(GBGRUEN.ARTEN))
-    if (id !== 'w_boden') ARTEN[id] = { hoch: A.h, breit: A.b, gruen: true, zellen: ['gruen'] };
+    if (RAHMEN[id]) ARTEN[id] = { hoch: A.h, breit: A.b, gruen: true, zellen: ['gruen'] };
   for (const [id, A] of Object.entries(
     Object.assign({}, STAUDEN_A, STAUDEN_B, STAUDEN_C, STAUDEN_D, STAUDEN_E, STAUDEN_F)
   ))

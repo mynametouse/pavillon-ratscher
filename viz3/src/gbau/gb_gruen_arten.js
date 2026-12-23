@@ -97,6 +97,9 @@ export const GBARTEN = {
   petersilie: { h: 0.26, b: 0.32, bau: 'eigen', zeit: { auf: [96, 158], bl: [], ab: [318, 340], wi: 'weg' } },
   dill: { h: 0.8, b: 0.35, bau: 'eigen', zeit: { auf: [116, 176], bl: [[178, 216]], sa: [214, 248], ab: [236, 262], wi: 'weg' } },
   liebstoeckel: { h: 1.15, b: 0.7, bau: 'eigen', zeit: { auf: [82, 146], bl: [], ab: [292, 312], wi: 'weg' } },
+  oregano: { h: 0.4, b: 0.45, bau: 'eigen', zeit: { auf: [85, 145], bl: [[184, 246]], sa: [246, 290], ab: [290, 316], wi: 'weg' } },
+  kamille: { h: 0.42, b: 0.32, bau: 'eigen', zeit: { auf: [92, 140], bl: [[142, 218]], sa: [214, 240], ab: [236, 268], wi: 'weg' } },
+  ringelblume: { h: 0.42, b: 0.36, bau: 'eigen', zeit: { auf: [108, 158], bl: [[156, 292]], sa: [240, 296], ab: [292, 310], wi: 'weg' } },
   // summer flowers of the older beds
   dahlie: { h: 1.1, b: 0.8, bau: 'eigen', zeit: { auf: [136, 214], bl: [[204, 292]], ab: [290, 302], wi: 'weg' } },
   sonnenblume: { h: 2, b: 0.55, bau: 'eigen', zeit: { auf: [128, 204], bl: [[198, 240]], sa: [242, 292], ab: [276, 296], wi: 'weg' } },

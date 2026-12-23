@@ -20,6 +20,45 @@ Falko, 22.12.2026: „absolutes Top-Niveau …, was Detailliertheit und wirklich
 **Blüten für Insekten:** jedes Netz mit Stauden trägt `geometry.userData.blueten = [{ x, y, z, n: [nx, ny, nz], r, art }]` in seinem Rahmen (three-Achsen, Meter), nur offene Blüten, höchstens 24 je Pflanze. Die Liste
 füllt sich, sobald die Modelle da sind (Bruchteil einer Sekunde nach dem Setzen), und folgt dem Boden.
 
+**Früchte zum Pflücken:** Wer reifes Obst und Gemüse selbst an die Pflanzen hängt (`natur-ernte`), nimmt die gemalten Früchte mit `GBSTAUDE.fruechte(false)` ab (Tomate, Bohne, Kürbis, Erdbeere). Die Namen
+`k_tomate`, `k_salat` … aus `gplan/gp_ernte_arten.js` sind bekannt und zeigen dieselben Modelle.
+
+**Neue Arten:** Eine Art gilt erst als bekannt, wenn sie in `gb_staude_rahmen.js` steht (Seite und Hintergrund-Rechner müssen dieselben kennen). Bausatz schreiben, Zeile in `gb_gruen_arten.js` (Größe, Jahr),
+`node tools/garten/stauden_rahmen.mjs <art>`. Ansehen ohne Browser: `node tools/garten/stauden_bild.mjs bild.png <art>:bluete --nah 0.6`. Arten, die nicht darin stehen, zeichnet weiter `gb_gruen.js`.
+
 ## Was neu ist
 
-(folgt mit dem Abschluss)
+- **87 Pflanzen mit eigenem Bausatz**, jede nach ihrem echten Aufbau und aus eigenen gemalten Blättern und Blüten mit Adern, Rand, Verlauf und Relief:
+  - Beet: Lavendel, Katzenminze, Steppen-Salbei, roter und gelber Sonnenhut, Fetthenne, Aster, Frauenmantel, Rose, Storchschnabel, Rittersporn, Margerite, Pfingstrose, Taglilie, Phlox, Schafgarbe,
+    Türkenmohn, Zierlauch, Purpurglöckchen, Eisenkraut, Wolfsmilch, Steinkraut, Thymian, Dahlie, Sonnenblume, Stockrose, Tagetes, Geranie, Ringelblume
+  - Gräser: Chinaschilf, Reitgras, Lampenputzergras, Federgras, Blauschwingel
+  - Frühling, Wiese, Schatten: Tulpe, Narzisse, Klatschmohn, Kornblume, Rotklee, Farn, Funkie, Elfenblume, Astilbe, Salomonssiegel
+  - Teich: Iris, Sumpfdotterblume, Segge, Rohrkolben, Schilf, Blutweiderich, Vergissmeinnicht, Wasserminze, Hechtkraut, Tannenwedel, Pfennigkraut
+  - Küchengarten: Salat, Kohl, Grünkohl, Mangold, Möhre, Zwiebel, Lauch, Kartoffel, Bohne, Tomate, Kürbis, Rhabarber, Erdbeere
+  - Kräuter: Schnittlauch, Rosmarin, Küchen-Salbei, Minze, Petersilie, Dill, Liebstöckel, Oregano, Kamille
+- **Vor dem Beet knien:** Bis etwa 8 m steht jede Pflanze als kleines Modell da, Blatt für Blatt. Gegen die Sonne leuchten die Blätter, Halme und Ähren wiegen sich im Wind des Gartens, im Inneren ist es dunkler.
+  Keine zwei Pflanzen sind gleich: drei Varianten je Art, Farbe und Größe je Pflanze, Knospen neben offenen und verblühten Blüten, einzelne gelbe Blätter.
+- **Von weitem dasselbe Bild:** Die Karten der Ferne sind Bilder genau dieser Modelle, von der Seite und von oben. Der Wechsel geht Pflanze für Pflanze durch ein Rauschmuster, im Stehen ist er zu.
+- **Das Jahr:** Austrieb, Wuchs, Knospe, Blüte, Samenstand, Winter nach den Tagen in `gb_gruen_arten.js` und `BWARTEN.beet`. Tomaten reifen von unten nach oben, Erdbeeren im Juni, Zwiebellaub knickt im Juli um.
+- **Überall dieselben Pflanzen:** freie Beete, alte Beet-Sorten, Hochbeet, Kübel, Rosenbogen, Trockenmauer, Naturteich, Gartenplaner, Zeitreise „Jahre“.
+
+## Technik
+
+| Datei in `viz3/src/gbau/` | |
+|---|---|
+| `gb_staude_kit.js` (rein) | Maler für Blätter und Blüten, ein gemeinsames Blattbild 2048 × 3072 (Farbe, Deckung) und halb so groß Relief, Durchlicht, Glanz; Baukasten für Blatt, Band, Teller, Kuppel |
+| `gb_staude_a.js` … `gb_staude_f.js` (rein) | die Bausätze der Arten |
+| `gb_staude_stiel.js` (rein) | geschnittene Stiele für Vase, Strauß, Ernte |
+| `gb_staude_rahmen.js` | Größe der Karten je Art (erzeugt: `tools/garten/stauden_rahmen.mjs`) |
+| `gb_staude_bau.js` (rein) | eine Pflanze an einem Tag des Jahres als Dreiecke |
+| `gb_staude_karte.js` (rein) | ihr Bild für die Ferne, aus denselben Dreiecken gerechnet |
+| `gb_staude_werk.js`, `lazy/stauden.js` | der Auftrag je Art, im Hintergrund-Rechner (ohne ihn: auf der Seite, Art für Art) |
+| `gb_staude.js` | im Garten: ein Netz für alle nahen Pflanzen, Karten für die Ferne, ein Shader für beides, ein Tiefen-Shader für den Schatten |
+| `gb_karten.js` | bleibt die Tür für alle (`K.pflanze`, `GBKARTEN.karte`); alte Zeichnungen aus `beete.png` nur noch für Arten ohne Modell, einzeln bei Bedarf |
+
+- Nah ist **ein** Netz: Beim Gehen wird alle paar Dezimeter gewählt, wer nah ist; nur was kommt oder geht, wird geschrieben. Grenze 60 000 Dreiecke, dann rückt der Rand näher heran.
+- Ähren, Stiele und Halme sind Bänder, die ihre Breite im Shader zum Auge drehen: rund aus jeder Richtung für zwei Dreiecke je Stück.
+- Stufen: `hoch` fein bis 2,5 m, Modell bis 8 m; `mittel` 2,1 und 7 m; `schnell` nur Karten (die neuen, schärfer).
+- Kein Licht dazu, keine fremden Modelle oder Bilder: alles in diesem Zweig gezeichnet.
+
+@@KOSTEN@@

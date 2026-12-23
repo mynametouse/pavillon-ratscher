@@ -458,7 +458,17 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
       p = E.P && E.P[0],
       o = E.nur
         ? { nur: E.nur }
-        : { nr: E.i, key: E.key, art: E.art, tag: E.soll, w: p.s.w, h: p.s.h, ob: p.o.w, bunt: E.P[1].o !== p.o, ohne: !S.fruechte };
+        : {
+            nr: E.i,
+            key: E.key,
+            art: E.art,
+            tag: E.soll,
+            w: p.s.w,
+            h: p.s.h,
+            ob: p.o.w,
+            bunt: E.P[1].o !== p.o,
+            ohne: !S.fruechte,
+          };
     if (werk()) W.postMessage(o);
     else
       setTimeout(() => {
@@ -550,7 +560,8 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
       uv = new Float32Array(n * 2),
       far = new Float32Array(n * 4),
       zus = new Float32Array(n * 4),
-      ST = [];
+      ST = [],
+      T = [];
     let i = 0;
     for (const [p, E] of L) {
       const s = p.s || 1,
@@ -599,11 +610,13 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
         }
       }
       ST.push({ E, v, i0, s, X: X2, Y, Z, t });
+      T.push(i0, 18, p.c[0], p.c[1]);
     }
     const g = new THREE.BufferGeometry();
     [pos, nor, uv, far, zus].forEach((q, j) => g.setAttribute(ATTR[j][0], new THREE.BufferAttribute(q, ATTR[j][1])));
     g.userData.stauden = ST;
     g.userData.blueten = [];
+    g.userData.stiele = T; // (gb_wiese_3d.js lege: a plant is laid on the ground at its foot, as a whole)
     return g;
   }
   // a geometry kept from before is shown again (the garden through the years keeps the beds of every month): its pictures are asked for that day;
@@ -626,13 +639,19 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
     if (L.length === 1) return L[0];
     const g = BufferGeometryUtils.mergeGeometries(L, false);
     if (!g) return null;
-    const ST = [];
-    let i = 0;
+    const ST = [],
+      T = [];
+    let i = 0,
+      alle = true;
     for (const q of L) {
       for (const e of q.userData.stauden || []) ST.push(Object.assign({}, e, { i0: e.i0 + i }));
+      const t = q.userData.stiele;
+      if (!t) alle = false;
+      else for (let j = 0; j < t.length; j += 4) T.push(t[j] + i, t[j + 1], t[j + 2], t[j + 3]);
       i += q.attributes.position.count;
     }
     g.userData = { stauden: ST, blueten: [] };
+    if (alle) g.userData.stiele = T;
     return g;
   }
 
@@ -666,6 +685,7 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
     NETZ.customDepthMaterial = tiefe(false);
     NETZ.castShadow = NETZ.receiveShadow = true;
     NETZ.frustumCulled = false;
+    NETZ.renderOrder = -5; // before the garden's ground: a dug pond's lid (gb_teich_3d.js) would cut off what stands in it
     NETZ.matrixAutoUpdate = false;
     NETZ.userData.noMerge = true;
     NETZ.raycast = () => {};

@@ -306,16 +306,21 @@ export const GBKARTEN = (() => {
   // natur-stauden: the parts of a thing as they are drawn – the plants of a free bed (gb_flaeche.js: { t: 'gruen', liste }) stand on cards and near as
   // models like all others; a meadow's many stems stay the net of gb_gruen_3d.js
   function teile(parts) {
-    if (!parts.some(p => p.t === 'gruen' && !p.schnitt)) return parts;
+    const frei = p => (p.t === 'gruen' || p.t === 'bausatz') && !p.schnitt;
+    if (!parts.some(frei)) return parts;
     const out = [];
     for (const p of parts) {
-      if (p.t !== 'gruen' || p.schnitt) {
+      if (!frei(p)) {
         out.push(p);
         continue;
       }
       const a = p.liste.filter(e => GBSTAUDE.kennt(e.art)),
         b = p.liste.filter(e => !GBSTAUDE.kennt(e.art));
-      if (a.length) out.push(Object.assign({}, p, { t: 'stauden', m: 'pflanze', liste: a }));
+      // (what stands in a dug pond is laid and drawn with it: gb_teich_3d.js)
+      if (a.length)
+        out.push(
+          Object.assign({}, p, { t: 'stauden', m: p.m === 'teich_gruen' ? 'teich_pflanze' : 'pflanze', liste: a })
+        );
       if (b.length) out.push(Object.assign({}, p, { liste: b }));
     }
     return out;
