@@ -1,13 +1,14 @@
 # natur-fluss (23.12.2026): how long Windows takes to make the page's shader programs – docs/features/natur-fluss.md.
 # On Falko's laptop 22 to 26 of the 49 seconds until the garden is there are Direct3D's compiler. No Linux machine can tell anything about it; here a real
 # Chrome on Windows draws with Windows' own software card: slow pictures, but the very compiler. The site as it is live stands beside this branch.
-# Runs only on this branch and only when viz3/extra/natur-fluss/direct3d.txt changes. Nothing is published from here.
+# Runs only on this branch and only when one of the two files below changes (the one under docs/ lets it run alone, without the branch's other tests –
+# one machine, allowed by the lead on 23.12.2026). Nothing is published from here.
 name: Direct3D
 
 on:
   push:
     branches: ['feat/natur-fluss']
-    paths: ['viz3/extra/natur-fluss/direct3d.txt']
+    paths: ['viz3/extra/natur-fluss/direct3d.txt', 'docs/features/natur-fluss-direct3d.md']
 
 concurrency:
   group: direct3d-${{ github.ref }}
@@ -58,6 +59,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
+            docs/features
             viz3/test
             viz3/extra/natur-fluss
       - uses: actions/setup-python@v5

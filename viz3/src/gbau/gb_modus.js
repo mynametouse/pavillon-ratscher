@@ -271,7 +271,7 @@ export const GBAU = (() => {
   function built(it) {
     const k = it.typ + '|' + JSON.stringify(it.o);
     let e = U.built.get(it.id);
-    if (!e || e.k !== k) U.built.set(it.id, (e = { k, B: GBBAU.build(it.typ, it.o) }));
+    if (!e || e.k !== k) U.built.set(it.id, (e = { k, B: GB3D.vorB(k) || GBBAU.build(it.typ, it.o) })); // v25-fluss: vorB
     return e.B;
   }
   // the openings as lines on the outer wall (GBOEFFREIN.striche), cached while built(it) stands - the same key as built's
@@ -1771,6 +1771,9 @@ export const GBAU = (() => {
       return;
     }
     if (U.tab === 'bau' && !sel()) U.tab = 'katalog';
+    // v25-fluss: under the frame of „Garten gestalten“ (gg/gg_rahmen.js) nobody sees this panel (shell/css/gestalten.css): it was written anew at every
+    // change all the same, and three times over when the mode opened
+    if (window.GG && window.GG.kommt && window.GG.kommt()) return;
     q$('.gb-entw').innerHTML =
       '<i>Entwurf</i>' +
       SLOTS.map(

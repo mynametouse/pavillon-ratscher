@@ -354,7 +354,7 @@ export const GBKAT = (() => {
         ['groß', 3.2, 4.4],
       ],
       lim: { w: [1.8, 4.5], d: [1.8, 6], h: [1.7, 2.3] },
-      // v25-roboter (pflege/rob_glas.js)
+      // v25-roboter (pflege/rob_glas.js): offered by „Pflege“; a plan from before stays as it was, and the card's price is the thing's
       wahl: [
         {
           k: 'klima',
@@ -363,7 +363,7 @@ export const GBKAT = (() => {
             {
               id: 'wachs',
               name: 'Von selbst',
-              text: 'Wachs im Zylinder drückt die Dachfenster auf, wenn es warm wird. Ohne Strom. Dazu Schattentuch und Umluft.',
+              text: 'Wachs im Zylinder drückt die Dachfenster auf, wenn es warm wird, ganz ohne Strom. Dazu Schattentuch, Umluft und ein Tropfrohr im Beet.',
             },
             { id: 'hand', name: 'Von Hand', text: 'Nur die Tür. An heißen Tagen muss jemand da sein.' },
           ],

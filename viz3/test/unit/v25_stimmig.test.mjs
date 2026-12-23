@@ -331,7 +331,9 @@ test('a finished garden leaves no planting hole open; of what lies about today o
 test('a garden over three years: every thing once, first the place that carries it with the main path, the beds last', () => {
   for (const g of ALLE) {
     const items = DA.get(g.id).items.map((it, i) => ({ it: { ...it, id: i + 1 }, B: GBBAU.build(it.typ, it.o) })),
-      J = GBPROJ.etappen(items),
+      // (the page asks gg/gg_fertig.js sitz() for the seat of the piece that carries the garden)
+      sitz = g.zeig && items.find(e => e.it.st === g.zeig[0] && /bank|stuhl|sessel|liege|tafel/.test(was(e.it))),
+      J = GBPROJ.etappen(items, sitz ? sitz.it.id : 0),
       typ = id => items[id - 1].it.typ,
       st = id => items[id - 1].it.st;
     assert.equal(J.length, 3);
@@ -380,7 +382,7 @@ test('in January something stands in every bed: grasses, seed heads, evergreens,
         alle += f;
         if (s && s.g > 0.3) da += f;
       }
-    assert.ok(da / alle > 0.27, `${st}: ${Math.round((100 * da) / alle)} % stand in January`);
+    assert.ok(da / alle > 0.33, `${st}: ${Math.round((100 * da) / alle)} % stand in January`);
   }
   // a rose is a shrub: canes with hips all winter, no leap when the leaves come
   for (const d of [15, 60, 80, 95, 110]) assert.ok(GBGRUEN.stufe('rose', d, 3).g >= 0.86, 'rose, day ' + d);

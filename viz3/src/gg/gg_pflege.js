@@ -242,7 +242,12 @@ export const GGPFLEGE = (() => {
       let q;
       do {
         const t1 = performance.now();
-        q = L.next();
+        try {
+          q = L.next();
+        } catch (e) {
+          console.warn('gg_pflege', e);
+          q = { done: true };
+        }
         U.msTeil = Math.max(U.msTeil, performance.now() - t1);
       } while (!q.done && performance.now() - t0 < 7);
       if (q.done) fertig(q.value);
@@ -254,10 +259,13 @@ export const GGPFLEGE = (() => {
   function suche() {
     const { E, R, K } = U;
     haeppchen(PFWEGE.suche(E, R, K), L => {
-      U.L = L;
-      U.T = safe(() => PFWEGE.leiter(E, R, K, L), []);
-      reicht();
+      U.L = L || [];
       zeichne();
+      haeppchen(PFWEGE.leiterSchritte(E, R, K, U.L), T => {
+        U.T = T || [];
+        reicht();
+        zeichne();
+      });
     });
   }
   const reicht = () => (U.F = U.T ? safe(() => PFWEGE.fuer(U.T, U.E, U.R, U.K, U.ziel), null) : null);
@@ -269,10 +277,22 @@ export const GGPFLEGE = (() => {
   // ---------------- the panel ----------------
   function kopfZahl(R) {
     const v = R.wocheVon,
-      b = R.wocheBis;
+      b = R.wocheBis,
+      // what helpers and new habits take off already
+      L = U.E.geraete || [],
+      wer = [L.length ? 'Helfer' : '', U.gewohnt.length ? 'neuen Gewohnheiten' : ''].filter(Boolean).join(' und '),
+      ohne = wer
+        ? PFAUF.rechne(
+            Object.assign({}, U.E, {
+              geraete: [],
+              gewohnt: [],
+              items: U.E.items.filter(it => !L.some(e => e.id === it.id)),
+            })
+          ).h
+        : 0;
     return (
       `<div class="gg-pf-z"><b>rund ${esc(PFAUF.wort(R.woche))}</b><span>in der Woche, Mai bis September</span>` +
-      `<small>Je nach Sorgfalt ${zahl(v)} bis ${zahl(b)}. Im ganzen Jahr sind es etwa ${Math.round(R.h)} Stunden.</small></div>`
+      `<small>Je nach Sorgfalt ${zahl(v)} bis ${zahl(b)}. Im ganzen Jahr sind es etwa ${Math.round(R.h)} Stunden${ohne - R.h > 1 ? `, ohne eure ${wer} wären es ${Math.round(ohne)}` : ''}.</small></div>`
     );
   }
   function monate(R) {
@@ -320,7 +340,7 @@ export const GGPFLEGE = (() => {
       wegeHtml(q) +
       `<ul class="gg-pf-t2">${T.map(
         t =>
-          `<li${t.id ? ` data-ding="${t.id}" role="button" tabindex="0"` : ''}><span>${esc(t.was)}${t.m2 ? `, rund ${Math.round(t.m2 / 10) * 10 || Math.round(t.m2)} m²` : ''}</span><i>${std(t.h)}</i></li>`
+          `<li${t.id ? ` data-ding="${t.id}" role="button" tabindex="0"` : ''}><span>${esc(t.was)}${t.m2 ? `, rund ${PFAUF.zahl(Math.round(t.m2 / 10) * 10 || t.m2)} m²` : ''}</span><i>${std(t.h)}</i></li>`
       ).join('')}${rest > 0 ? `<li class="mehr">und ${rest} weitere</li>` : ''}</ul>` +
       `<details class="gg-pf-w"><summary>Woher?</summary><p>${esc(q.woher[0])}</p><p>${q.woher[1] ? 'Quelle: ' + esc(q.woher[1]) + '.' : 'Angenommen, keine Quelle.'} Für diesen Garten ${std(q.von)} bis ${std(q.bis)} im Jahr${q.ohne ? `, ohne die Helfer wären es ${std(q.ohne)}` : ''}.</p></details></div>`
     );
@@ -344,7 +364,12 @@ export const GGPFLEGE = (() => {
       b < 1 ? 'kostet nichts' : a < 1 ? `bis ${euro(b)} €` : a === b ? `${euro(a)} €` : `${euro(a)} bis ${euro(b)} €`;
   const getan = w => {
     const g = U.getan.get(w);
-    return g && g.ids.some(id => GBAU.state.items.some(q => q.id === id)) ? g : null;
+    if (!g) return null;
+    const da = id => GBAU.state.items.find(q => q.id === id);
+    // (an option that was set: is it still? – „Rückgängig“ may have put it back)
+    if (g.setz && g.setz.length)
+      return g.setz.some(q => da(q.id) && GBKAT.opts(da(q.id).typ, da(q.id).o || {})[q.k] === q.v) ? g : null;
+    return g.ids.some(da) ? g : null;
   };
   function weg(w) {
     const g = getan(w.id),
@@ -464,7 +489,9 @@ export const GGPFLEGE = (() => {
     const setz = (O.setz || [])
       .map(q => {
         const it = GBAU.state.items.find(e => e.id === q.id);
-        return it && { id: q.id, k: q.k, alt: GBKAT.opts(it.typ, it.o || {})[q.k], ok: GBAU.setOpt(q.id, q.k, q.v) };
+        return (
+          it && { id: q.id, k: q.k, v: q.v, alt: GBKAT.opts(it.typ, it.o || {})[q.k], ok: GBAU.setOpt(q.id, q.k, q.v) }
+        );
       })
       .filter(q => q && q.ok);
     if (setz.length) ids = ids.concat(setz.map(q => q.id));
@@ -603,7 +630,8 @@ export const GGPFLEGE = (() => {
         : `„${w.name}“${spart || ' ist notiert'}.`,
       3400
     );
-    zeigDinge(ids);
+    // (a habit alone moves nothing, the camera neither)
+    if (ids.length) zeigDinge(ids);
     rechne();
     return ids;
   }

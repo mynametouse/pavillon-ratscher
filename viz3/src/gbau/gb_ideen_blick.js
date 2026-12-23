@@ -47,7 +47,10 @@ export const GBIDBLICK = (() => {
       teichplatz: /^teich/,
       ruhebaum: /bank/,
       rueckzug: /wagen|baumhaus/,
+      kiesgarten: /feuer/,
     },
+    // what is wide – a house, a round of four beds, borders on both sides of a lawn – needs more distance than a table
+    WEIT = new Set(['rueckzug', 'wegekreuz', 'rabatten', 'achse', 'kuechengarten', 'lichtung']),
     // slender and as high as the eye: right before the thing one looks at it cuts the picture in two
     PFOSTEN = /laterne-haken|lichterkette|fackel|wegweiser/;
   // ---------------- (v25-stimmig) nothing right before the camera ----------------
@@ -227,10 +230,9 @@ export const GBIDBLICK = (() => {
       tafel = H.find(it => was(it) === 'tafel'),
       // the seats and the main thing itself: nothing slender right before them either
       ziele = [...new Set([...(held.length ? H : []), ...haupt.filter(it => /bank|sessel|liege|stuhl/.test(was(it)))])];
-    // (a house or an arch needs more distance than a table)
     const suche = vor => {
       let best = null;
-      for (const r of zeig === 'rueckzug' ? [7, 8, 9.5] : [4.6, 5.4, 6.3, 7.4, 8.6])
+      for (const r of WEIT.has(zeig) ? [7, 8, 9.5, ...(zeig === 'rueckzug' ? [] : [11])] : [4.6, 5.4, 6.3, 7.4, 8.6])
         for (let a = 0; a < 360; a += 7.5) {
           const p = [m[0] + Math.sin(a * RAD) * r, m[1] + Math.cos(a * RAD) * r],
             yaw = kompass(p, m),

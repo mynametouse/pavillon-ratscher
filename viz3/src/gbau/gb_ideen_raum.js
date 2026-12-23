@@ -317,7 +317,7 @@ export const GBIDRAUM = X => {
   // what begins it, how long the beds go on, what is left in winter – only what is sure: the woody plants and bulbs that stand there, the beds' promise of
   // something in bloom until September (gb_pflanzung.js wahl), the kinds of a planting that stay up all winter → a sentence, or '' where nothing begins it
   const MONAT = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober'],
-    // what of a planting is left to look at in January (gb_pflanzung.js: more than a quarter of each)
+    // what of a planting is left to look at in January (gb_pflanzung.js: more than a third of each)
     GRAS = ['Gräser', 'Samenstände'],
     GRAU = 'das graue Laub des Lavendels',
     STEHT = {

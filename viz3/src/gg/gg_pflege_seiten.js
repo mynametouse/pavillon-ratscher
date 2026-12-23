@@ -347,6 +347,12 @@ export const GGPFSEITEN = (() => {
       }
       return `<div class="gg-pf-st" aria-hidden="true">${h}</div>`;
     }
+    // the lawn a mower really reaches from where it stands, once it has been round it (pflege/rob_leben.js)
+    function rasen(E) {
+      const R = E.key === 'maehroboter' && window.ROBLEBEN && window.ROBLEBEN.gebiet,
+        g = R ? safe(() => R(E.id), null) : null;
+      return g && g.m2 >= 20 ? ` Von hier erreicht er rund ${PFAUF.zahl(Math.round(g.m2 / 10) * 10)} m² Rasen.` : '';
+    }
     function automatik() {
       const L = U.E.geraete || [];
       if (!L.length) {
@@ -403,7 +409,7 @@ export const GGPFSEITEN = (() => {
         const [lv, wort, satz, fix] = st.get(E.id) || ['ok', 'läuft', ''],
           J = nun.geraet[E.id];
         h +=
-          `<li${E.id ? ` data-ding="${E.id}" role="button" tabindex="0"` : ''}><p><b>${esc(E.name)}</b><span class="gg-chip sm ${lv}">${wort}</span></p>${streifen(E, S)}<p class="s">${esc(satz || E.satz)}</p>` +
+          `<li${E.id ? ` data-ding="${E.id}" role="button" tabindex="0"` : ''}><p><b>${esc(E.name)}</b><span class="gg-chip sm ${lv}">${wort}</span></p>${streifen(E, S)}<p class="s">${esc(satz || E.satz + rasen(E))}</p>` +
           (J && m === jetzt && !satz
             ? `<p class="j">Jetzt: ${esc(J.warum)}${J.naechst && !/^beginnt/.test(J.warum) ? `, ${esc(J.naechst)}` : ''}</p>`
             : '') +

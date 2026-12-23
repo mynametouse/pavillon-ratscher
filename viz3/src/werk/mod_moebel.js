@@ -157,8 +157,8 @@ export const MODMOEBEL = (() => {
       S.kasten('buche', -W + 0.34, W - 0.38, y - 0.02, y + 0.02, 0.23, 0.37, { k: 0.004, lang: 'x' });
     // two drawers between the feet
     S.teil('Schubladen');
-    const a = -W + 0.34, // (v25-sinn: from foot to foot, they hung 2 cm beside them)
-      b = W - 0.38,
+    const a = -W + 0.338,
+      b = W - 0.378,
       mi = (a + b) / 2;
     S.kasten('fichte', a, b, -D + 0.14, D - 0.21, 0.4, 0.62, { k: 0, lang: 'x' });
     for (const [u, v] of [
@@ -291,9 +291,9 @@ export const MODMOEBEL = (() => {
       // pressure from above: spindles, or cylinders with their hose
       for (const x of xs) {
         if (q.hyd) {
-          S.zyl(st, [x, 0.018, 1.2], 0.03, H - 0.44 - 1.2, { seg: 16, k: 0.004 });
+          S.zyl(st, [x, 0.018, 1.2], 0.03, H - 0.38 - 1.2, { seg: 16, k: 0.004 }); // up to the cross piece it pushes against
           S.zyl('chrom', [x, 0.018, 1.14], 0.015, 0.07, { seg: 12 });
-          S.zyl('messing', [x, 0.045, 1.24], 0.007, 0.02, { ax: 'y', seg: 8 });
+          S.zyl('messing', [x, 0.043, 1.24], 0.008, 0.03, { ax: 'y', seg: 8 });
         } else {
           S.zyl('blank', [x, 0.018, 1.15], 0.0125, H - 0.32 - 1.15 + 0.09, { seg: 10 });
           S.kasten('schwarz', x - 0.026, x + 0.026, -0.01, 0.046, H - 0.42, H - 0.38, { k: 0.003 });
@@ -332,6 +332,7 @@ export const MODMOEBEL = (() => {
       S.zyl('gelb', [x, D - 0.18, 0.225], 0.03, 0.22, { ax: [-1, 0, 0], seg: 14 });
       S.rohr('stahl', [[x + 0.04, D - 0.12, 0.2], [x + 0.05, D - 0.1, 0.55]], 0.0095, { seg: 8 }); // prettier-ignore
       S.zyl('gummi', [x + 0.0475, D - 0.105, 0.45], 0.014, 0.11, { ax: [0.03, 0.057, 1], seg: 10, k: 0.004 });
+      S.zyl('messing', [x - 0.03, D - 0.17, 0.248], 0.008, 0.075, { ax: [0, 1, 0.16], seg: 8, k: 0 });
       S.zyl('schwarz', [x - 0.03, D - 0.1, 0.26], 0.034, 0.02, { ax: 'y', seg: 18 });
       S.bild('uhr', [x - 0.03, D - 0.0795, 0.26], 0.062, 0.062, { rund: true });
       S.kabel([[x, D - 0.2, 0.18], [x + 0.06, D - 0.3, 0.3], [xs[n - 1] + 0.03, 0.1, 0.8], [xs[n - 1], -0.1, 1.3]], { st: 'gummi', r: 0.006 }); // prettier-ignore
@@ -647,16 +648,19 @@ export const MODMOEBEL = (() => {
     const l = m.w - 2 * t - 0.5,
       x0 = -W + t + 0.12,
       R = zufall(31),
-      lagen = max(4, round((hd - 0.62) / 0.075));
+      lagen = max(5, round((hd - 0.62) / 0.057));
+    // it lies on three bearers, so that air gets under it
+    for (const x of [x0 + 0.08, x0 + l / 2, x0 + l - 0.08])
+      S.kasten('altholz', x - 0.04, x + 0.04, -D + 0.16, D - 0.12, 0.125, 0.175, { k: 0, lang: 'y' });
     for (let k = 0; k < lagen; k++) {
-      const z = 0.2 + k * 0.075;
+      const z = 0.2 + k * 0.057;
       for (const x of [x0 + 0.08, x0 + l / 2, x0 + l - 0.08])
-        S.kasten('fichte', x - 0.0125, x + 0.0125, -D + 0.18, D - 0.14, k ? z - 0.025 : 0.125, z, { k: 0 }); // (v25-sinn: the first ones from the floor)
+        S.kasten('fichte', x - 0.0125, x + 0.0125, -D + 0.18, D - 0.14, z - 0.025, z, { k: 0 });
       let y = -D + 0.18;
       while (y < D - 0.3) {
         const b = 0.15 + R() * 0.07;
         if (y + b > D - 0.12) break;
-        bohle(S, x0 + R() * 0.03, x0 + l - R() * 0.04, y, y + b, z, 0.05, 'eiche', R); // (v25-sinn: planks of 5 cm – between thinner ones the stickers hung in the air)
+        bohle(S, x0 + R() * 0.03, x0 + l - R() * 0.04, y, y + b, z, 0.032 + 0.0, 'eiche', R);
         y += b + 0.02;
       }
     }
@@ -669,19 +673,13 @@ export const MODMOEBEL = (() => {
     S.rohr('schlauchhell', [[xe + 0.1, -D + 0.2, 0.2], [W - t, -D + 0.2, 0.19], [W + 0.03, -D + 0.2, 0.17], [W + 0.05, -D + 0.2, 0.03]], 0.0095, { biege: 0.04 }); // prettier-ignore
     S.los('luefter', () => {
       for (let i = 0; i < 5; i++) S.in({ t: [x0 + l * 0.5, -D + t + 0.08, hd - 0.28], r: [['x', 22], ['y', i * 72]] }, () => S.kasten('kunst', 0.02, 0.105, -0.0015, 0.0015, -0.025, 0.025, { k: 0 })); // prettier-ignore
-      S.zyl('kunst', [x0 + l * 0.5, -D + t + 0.06, hd - 0.28], 0.028, 0.04, { ax: 'y', seg: 14 });
+      S.zyl('kunst', [x0 + l * 0.5, -D + t, hd - 0.28], 0.028, 0.1, { ax: 'y', seg: 14 });
     });
     S.ring('schwarz', [x0 + l * 0.5, -D + t + 0.08, hd - 0.28], 0.12, 0.007, { ax: 'y', seg: 22, seg2: 5 });
-    // v25-sinn: the bracket of the fan at the back wall; gauge and note sit on the door
-    S.kasten('schwarz', x0 + l * 0.5 - 0.125, x0 + l * 0.5 + 0.125, -D + t, -D + t + 0.05, hd - 0.286, hd - 0.274, {
-      k: 0,
-    });
-    for (const s of [-1, 1])
-      S.kasten('schwarz', x0 + l * 0.5 + s * 0.12 - 0.005, x0 + l * 0.5 + s * 0.12 + 0.005, -D + t, -D + t + 0.085, hd - 0.286, hd - 0.274, { k: 0 }); // prettier-ignore
     S.teil('Anzeige');
     S.kasten('kunstgrau', -W + 0.2, -W + 0.4, D + 0.044, D + 0.1, 1.3, 1.46, { k: 0.008 });
     S.bild('anzeige', [-W + 0.3, D + 0.1008, 1.405], 0.13, 0.055);
-    S.bild('zettel', [-W + 0.3, D + 0.0458, 1.58], 0.15, 0.1);
+    S.bild('zettel', [-W + 0.3, D + 0.0456, 1.6], 0.15, 0.1);
     return { cols: [[-W, W, -D, D + 0.05, 0, H]] };
   }
   return { leimtisch, hobelbank, presse, kragarm, plattenwagen, trockenregal, packtisch, kammer };

@@ -116,6 +116,7 @@ void lbRund( const in vec3 e, const in vec3 p, const in vec3 n, const in vec3 v,
 #endif
   r.indirectDiffuse += e / s * RECIPROCAL_PI * m.diffuseColor;
 }
+#define PAV_DURCH
 #undef RE_Direct
 #define RE_Direct lbLampe
 #undef RE_IndirectSpecular

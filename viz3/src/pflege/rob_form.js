@@ -303,8 +303,19 @@ export const ROBFORM = (() => {
           r = R[i],
           n = T[i].map(x => x * s),
           c = Q.reduce((e, q) => [e[0] + q[0] / m, e[1] + q[1] / m], [0, 0]),
-          u = u0 || uvIn(v.feld, 0.5, 0.5);
-        for (let k = 0; k < m; k++) drei(B, ort(r, c), ort(r, Q[k]), ort(r, Q[(k + 1) % m]), n, n, n, u, u, u);
+          u = u0 || uvIn(v.feld, 0.5, 0.5),
+          // a plate shows its picture on its broad faces: deck metres of it lie across the field, ab shifts it
+          x0 = min(...Q.map(q => q[0])),
+          y0 = min(...Q.map(q => q[1])),
+          y1 = max(...Q.map(q => q[1])),
+          U = q =>
+            v.deck && !u0
+              ? uvIn(v.feld, (q[0] - x0) / v.deck + 0.2 * ab, ((ab * 7) % 1) * 0.5 + 0.03 + (0.42 * (q[1] - y0)) / max(1e-6, y1 - y0)) // prettier-ignore
+              : u;
+        for (let k = 0; k < m; k++) {
+          const q = Q[(k + 1) % m];
+          drei(B, ort(r, c), ort(r, Q[k]), ort(r, q), n, n, n, U(c), U(Q[k]), U(q));
+        }
       }
   };
   // profiles: a rectangle with broken corners, a round one, aluminium with its slots
@@ -583,7 +594,9 @@ export const ROBFORM = (() => {
         return [
           [x, y, h(x, y)],
           n,
-          uvIn(v.feld || 'erde', pp((x - v.x0) / (v.x1 - v.x0), nx), pp((y - v.y0) / (v.y1 - v.y0), ny)),
+          v.f
+            ? zelle(v.f)
+            : uvIn(v.feld || 'erde', pp((x - v.x0) / (v.x1 - v.x0), nx), pp((y - v.y0) / (v.y1 - v.y0), ny)),
         ];
       };
     let R0 = Array.from({ length: ny + 1 }, (_, j) => P(0, j));
@@ -667,9 +680,10 @@ export const ROBFORM = (() => {
         );
       }
   };
-  // the sleeve of cloth where the trunk comes through a net: v { c, ringe: [[radius, height over the net] …], n, name }, seen from both sides
+  // the sleeve of cloth where the trunk comes through a net: v { c, ringe: [[radius, height over the net] …], n, name, f }, seen from both sides
   ART.manschette = (B, v) => {
     const f = NETZ[v.name],
+      u0 = v.f ? zelle(v.f) : null,
       z0 = f(v.c[0], v.c[1]),
       P = (i, j) => {
         const a = (i / v.n) * TAU,
@@ -683,7 +697,8 @@ export const ROBFORM = (() => {
       for (let j = 0; j + 1 < v.ringe.length; j++) {
         const E = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)],
           g = eins(kreuz(minus(E[1], E[0]), minus(E[3], E[0]))),
-          U = [uvIn('stoff', i / v.n, j / v.ringe.length), uvIn('stoff', (i + 1) / v.n, j / v.ringe.length), uvIn('stoff', (i + 1) / v.n, (j + 1) / v.ringe.length), uvIn('stoff', i / v.n, (j + 1) / v.ringe.length)]; // prettier-ignore
+          // (v.netz: of the net's own mesh, its coordinates are metres)
+          U = v.netz ? [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => [(a / v.n) * TAU * v.ringe[0][0], b * 0.07]) : u0 ? [u0, u0, u0, u0] : [uvIn('stoff', i / v.n, j / v.ringe.length), uvIn('stoff', (i + 1) / v.n, j / v.ringe.length), uvIn('stoff', (i + 1) / v.n, (j + 1) / v.ringe.length), uvIn('stoff', i / v.n, (j + 1) / v.ringe.length)]; // prettier-ignore
         for (const s of [1, -1]) {
           const n = g.map(q => q * s),
             F = E.map(e => plus(e, n, 0.0006));
@@ -751,25 +766,71 @@ export const ROBFORM = (() => {
     for (let i = 0; i < N0; i++)
       for (let j = 0; j < M; j++) {
         const E = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)];
+        // both its sides are lit from above: the sun comes through it, seen from below it glows with the shade of the rafters on it
         for (const s of [1, -1]) {
-          const F = E.map(e => [e[0].map((q, k) => q + n[k] * 0.0008 * s), e[1].map(q => q * s), e[2]]);
-          vier(
-            B,
-            F[0][0],
-            F[1][0],
-            F[2][0],
-            F[3][0],
-            F[0][1],
-            F[1][1],
-            F[2][1],
-            F[3][1],
-            F[0][2],
-            F[1][2],
-            F[2][2],
-            F[3][2]
-          );
+          const F = E.map(e => [e[0].map((q, k) => q + n[k] * 0.0008 * s), e[1], e[2]]);
+          for (const [i0, i1, i2] of [
+            [0, 1, 2],
+            [0, 2, 3],
+          ]) {
+            // prettier-ignore
+            const [a, b, c] = [F[i0], F[i1], F[i2]],
+              vorn = punkt(kreuz(minus(b[0], a[0]), minus(c[0], a[0])), n) * s > 0;
+            if (vorn) tri(B, a[0], b[0], c[0], a[1], b[1], c[1], [a[2], b[2], c[2]]);
+            else tri(B, a[0], c[0], b[0], a[1], c[1], b[1], [a[2], c[2], b[2]]);
+          }
         }
       }
+  };
+  // ripe tomatoes: v { orte: [[x, y, z, r, k] …], lose } – five soft ribs, a green star, a stalk upwards (lose: none) – always the same number of corners (TOMATE)
+  const TN = 12,
+    TM = 7,
+    TOMATE = (TN * (TM - 1) * 2 + 5 * 2 + 4) * 3;
+  ART.tomate = (B, v) => {
+    const rot = zelle('rot'),
+      gruen = zelle('halmgruen');
+    for (const [x, y, z, r, k] of v.orte) {
+      const n = v.lose
+          ? eins([wurf(k, 1) - 0.5, wurf(k, 2) - 0.5, 0.4])
+          : eins([0.3 * (wurf(k, 1) - 0.5), 0.3 * (wurf(k, 2) - 0.5), 1]),
+        [e1, e2] = quer(n),
+        P = (i, j) => {
+          const a = (i / TN) * TAU,
+            b = (j / TM) * PI,
+            rip = 1 + 0.035 * cos(5 * a) * sin(b) * (1 + cos(b)),
+            q = r * 1.06 * sin(b) * rip,
+            h = r * (0.86 * cos(b) - 0.2 * pow(max(0, cos(b)), 8)),
+            d = plus(e1.map(c => c * cos(a)), e2, sin(a)); // prettier-ignore
+          return [plus(plus([x, y, z], d, q), n, h), eins(plus(d.map(c => c * sin(b)), n, cos(b) * 1.1))]; // prettier-ignore
+        };
+      for (let i = 0; i < TN; i++)
+        for (let j = 0; j < TM; j++) {
+          const a = P(i, j),
+            b = P(i + 1, j),
+            c = P(i + 1, j + 1),
+            d = P(i, j + 1);
+          if (j) drei(B, a[0], b[0], c[0], a[1], b[1], c[1], rot, rot, rot);
+          if (j < TM - 1) drei(B, a[0], c[0], d[0], a[1], c[1], d[1], rot, rot, rot);
+        }
+      // the star of leaves on it
+      const o = plus([x, y, z], n, r * 0.72);
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * TAU + k,
+          d = plus(e1.map(c => c * cos(a)), e2, sin(a)), // prettier-ignore
+          q = plus(e1.map(c => -c * sin(a)), e2, cos(a)), // prettier-ignore
+          m = plus(plus(o, d, r * 0.42), n, r * 0.13),
+          sp = plus(plus(o, d, r * 0.92), n, r * (0.02 + 0.2 * wurf(k, i)));
+        drei(B, o, plus(m, q, r * 0.12), plus(m, q, -r * 0.12), n, n, n, gruen, gruen, gruen);
+        drei(B, plus(m, q, r * 0.12), sp, plus(m, q, -r * 0.12), n, n, n, gruen, gruen, gruen);
+      }
+      const l = v.lose ? r * 0.35 : 0.055,
+        s1 = plus(plus(o, n, l), e1, l * 0.25);
+      for (const q of [e1, e2])
+        for (const s of [1, -1]) {
+          const m = kreuz(n, q).map(c => c * s);
+          drei(B, plus(o, q, 0.0022), plus(o, q, -0.0022), s1, m, m, m, gruen, gruen, gruen);
+        }
+    }
   };
   // weeds: v { orte: [[x, y, z, size, k] …] } – a rosette of seven leaves each, always the same number of corners (KRAUT), so that one can vanish alone
   const KRAUT = 7 * 12;
@@ -903,6 +964,8 @@ export const ROBFORM = (() => {
         const w = achsen(v.ax);
         return weit([v.c], w.map(q => v.R * sqrt(max(0, 1 - q * q)) + v.r)); // prettier-ignore
       }
+      case 'tomate':
+        return v.orte.reduce((e, [x, y, z, r]) => [min(e[0], x - r * 1.15), max(e[1], x + r * 1.15), min(e[2], y - r * 1.15), max(e[3], y + r * 1.15), min(e[4], z - r * 1.1), max(e[5], z + r * 1.2 + (v.lose ? 0 : 0.03))], [1e9, -1e9, 1e9, -1e9, 1e9, -1e9]); // prettier-ignore
       case 'scheibe':
         return weit([v.c], achsen(v.ax).map(q => v.r * sqrt(max(0, 1 - q * q)) + 0.001)); // prettier-ignore
       case 'kuppel':
@@ -994,7 +1057,8 @@ export const ROBFORM = (() => {
     R.kraut = v => put(Object.assign({ art: 'kraut' }, v));
     R.apfel = v => put(Object.assign({ art: 'apfel' }, v));
     R.kette = v => put(Object.assign({ art: 'kette' }, v));
-    // a flat piece with any outline: P [[across, up] …] in its plane, along n (its thickness d), auf: what is up in it
+    // a flat piece with any outline: P [[across, up] …] in its plane, along n (its thickness d), auf: what is up in it; deck: so many metres of its field
+    // lie across it (a board with its grain)
     R.blech = (f, c, P, n, d, x = {}) => {
       const m = eins(n);
       return R.zug(f, [plus(c, m, -d / 2), plus(c, m, d / 2)], P, Object.assign({ biege: 0 }, x));
@@ -1025,6 +1089,7 @@ export const ROBFORM = (() => {
     NETZ,
     huelle,
     KRAUT,
+    TOMATE,
     erdhoehe,
     kettenlage,
     uvIn,

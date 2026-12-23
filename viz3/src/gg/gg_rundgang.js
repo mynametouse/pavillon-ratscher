@@ -75,6 +75,7 @@ export const GGRUNDGANG = (() => {
         staemme: [],
         dinge: [],
         pflanzen: [],
+        gruen: [],
         boden,
         nass: (x, y) => safe(() => STREAM.inDitch(x, y, 0.35) && !STREAM.onBridge(x, y), false),
         steht: safe(() => GGANSICHT.steht(), null),
@@ -168,6 +169,8 @@ export const GGRUNDGANG = (() => {
       if (art === 'haus' || (art === 'blick' && h > 1.3))
         W.koerper.push({ poly: ecken, z0: g - 1, z1: g + h, id: it.id });
       if (art === 'blick') continue;
+      if (art === 'beet' || art === 'wiese')
+        W.gruen.push({ poly: ecken, z0: g - 1, z1: g + (art === 'beet' ? 0.95 : 0.5), id: it.id });
       W.dinge.push({
         id: it.id,
         x: c[0],
@@ -193,7 +196,8 @@ export const GGRUNDGANG = (() => {
         if (s.h > 2.2) {
           W.kronen.push({ x: e.x, y: e.y, z: boden(e.x, e.y) + s.h * 0.65, rh: s.w / 2, rv: s.h * 0.32 });
           W.staemme.push([e.x, e.y, 0.12]);
-        }
+        } else if (s.h > 0.9)
+          W.kronen.push({ x: e.x, y: e.y, z: boden(e.x, e.y) + s.h * 0.5, rh: s.w / 2, rv: s.h * 0.48 });
       }
     // the way in: from the track through the gate (its rusty leaves stand open: garden/garten_heute.js) and over the bridge, then the widest planned way that
     // begins there – without one the way one goes today
@@ -284,7 +288,13 @@ export const GGRUNDGANG = (() => {
     else if (k === 'vor') weiter(1);
     else if (k === 'noch') vonVorn();
     else if (k === 'jahr') jahr();
-    else if (k === 'film') safe(() => window.GGFILM.start());
+    else if (k === 'film')
+      safe(() =>
+        window.GGFILM.start().then(ok => {
+          if (!ok && S.schluss && !S.filmt)
+            el.schluss.querySelector('p').textContent = 'Dieser Browser kann leider keinen Film schreiben.';
+        })
+      );
     else if (k === 'filmaus') safe(() => window.GGFILM.halt());
     else if (k === 'bleiben') ende(true);
     else ende(false);
@@ -605,7 +615,7 @@ export const GGRUNDGANG = (() => {
     const s = (performance.now() - S.filmAb) / 1000,
       rest = k > 0.04 ? (s / k) * (1 - k) : 0,
       t =
-        'Der Film wird gesichert' +
+        'Der Film wird gesichert, bitte das Fenster offen lassen' +
         (rest > 90
           ? ` – noch etwa ${Math.round(rest / 60)} Minuten`
           : rest > 0

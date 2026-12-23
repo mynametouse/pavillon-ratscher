@@ -15,8 +15,9 @@
 import * as THREE from 'three';
 
 export const MATRIZEN = (() => {
-  // bewegt: a moving picture is being drawn (render/render.js); kurz, voll: the scene's walks without and with what is hidden
-  const S = { an: !/[?&]nomatrizen\b/.test(location.search), n: 0, bewegt: false, kurz: 0, voll: 0 };
+  // bewegt: a moving picture is being drawn, schleife: one of the page's own loop (render/render.js); kurz, voll: the scene's walks without and with
+  // what is hidden
+  const S = { an: !/[?&]nomatrizen\b/.test(location.search), n: 0, bewegt: false, schleife: false, kurz: 0, voll: 0 };
   const P = THREE.Object3D.prototype,
     alt = P.updateMatrixWorld;
   let lfd = 0,

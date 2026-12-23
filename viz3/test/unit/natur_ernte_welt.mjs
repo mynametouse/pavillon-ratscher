@@ -82,7 +82,7 @@ export const SAVE = {
   key() {},
   get: k => ST.get(k) ?? null,
   set: (k, v) => ST.set(k, JSON.parse(JSON.stringify(v))),
-  folge() {}, // v25-haerte: another window of the page wrote it (core/save.js) – there is none here
+  folge() {}, // (another window of the page: there is none here)
 };
 export const siteUV = () => {};
 export const MAT = { larch: new T3.MeshStandardMaterial() };

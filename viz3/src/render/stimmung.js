@@ -70,9 +70,9 @@ export const STIMMUNG = (() => {
 	uniform vec4 stimM;
 	uniform vec4 stimN;
 	uniform vec4 stimR[ ${1 + 2 * NR} ];
-	float stDach( vec4 a, vec4 b, vec3 p ) {
+	float stDach( vec4 a, vec4 b, vec3 p, float k ) {
 		vec2 d = p.xz - a.xy;
-		return smoothstep( -0.15, 1.1, min( a.z - abs( dot( d, b.xy ) ), a.w - abs( d.x * b.y - d.y * b.x ) ) + 0.12 * sin( p.x * 5.3 ) * sin( p.z * 4.7 ) ) * step( p.y, b.z );
+		return smoothstep( -0.15, 1.1, min( a.z - abs( dot( d, b.xy ) ), a.w - abs( d.x * b.y - d.y * b.x ) ) + k ) * step( p.y, b.z );
 	}`
     );
     C.fog_fragment = C.fog_fragment.replace(
@@ -88,8 +88,15 @@ export const STIMMUNG = (() => {
     );
     // wet: what faces the sky most, walls a little – glossier, and darker as far as it soaks up water: gravel, soil and wood (rough, not
     // green) by almost a half, leaves and paint hardly
+    // (v25-drinnen: under a roof it stays dry and free of snow – core/assets.js RAUM_DRIN: in the room that has its own light; the bed of a tree house stands
+    // higher than an eaves. Asked only while it is wet or white; the block between works with what is left)
     C[WET] += `
 #ifdef USE_FOG
+	#ifdef RAUM_DRIN
+		vec4 stDrin = stimN;
+		if ( stimN.x + stimN.y > 0.003 ) stDrin.xy *= 1.0 - RAUM_DRIN;
+		#define stimN stDrin
+	#endif
 	if ( stimN.x + stimN.y > 0.003 ) {
 		float stO = dot( normal, viewMatrix[ 1 ].xyz );
 		float stU = stimN.x * ( 0.25 + 0.75 * smoothstep( 0.05, 0.75, stO ) );
@@ -104,17 +111,21 @@ export const STIMMUNG = (() => {
 			// nothing under a roof, the ground under a carport neither. A little uneven, a dusting on leaves; water and glass let it slide
 			vec3 stQ = cameraPosition + vLuft;
 			vec2 stB = step( stimR[ 0 ].xy, stQ.xz ) * step( stQ.xz, stimR[ 0 ].zw );
-			float stD = max( max( max( stDach( stimR[ 1 ], stimR[ 2 ], stQ ), stDach( stimR[ 3 ], stimR[ 4 ], stQ ) ), max( stDach( stimR[ 5 ], stimR[ 6 ], stQ ), stDach( stimR[ 7 ], stimR[ 8 ], stQ ) ) ),
-				max( stDach( stimR[ 9 ], stimR[ 10 ], stQ ), stDach( stimR[ 11 ], stimR[ 12 ], stQ ) ) );
+			float stK = 0.12 * sin( stQ.x * 5.3 ) * sin( stQ.z * 4.7 ); // (the edge a little uneven)
+			float stD = max( max( max( stDach( stimR[ 1 ], stimR[ 2 ], stQ, stK ), stDach( stimR[ 3 ], stimR[ 4 ], stQ, stK ) ), max( stDach( stimR[ 5 ], stimR[ 6 ], stQ, stK ), stDach( stimR[ 7 ], stimR[ 8 ], stQ, stK ) ) ),
+				max( stDach( stimR[ 9 ], stimR[ 10 ], stQ, stK ), stDach( stimR[ 11 ], stimR[ 12 ], stQ, stK ) ) );
 			// (what a roof keeps bare keeps its own colour: wetter/wx_boden.js damped it for the glow of the snow, it lay there like asphalt. The wind blows a
 			// little in from the sides)
 			diffuseColor.rgb *= 1.0 + stE * stD * ( 1.0 / ( 1.0 - 0.72 * stimN.y ) - 1.0 );
 			stD *= 0.93;
-			float stL = stB.x * stB.y * smoothstep( 0.55, 0.85, stO ) * smoothstep( 0.12, 0.3, roughnessFactor ) * step( emissive.r, 0.15 );
+			float stL = stB.x * stB.y * smoothstep( 0.12, 0.3, roughnessFactor ) * step( emissive.r, 0.15 );
 			stL *= 0.9 + 0.2 * sin( stQ.x * 7.3 + 1.7 * sin( stQ.z * 5.1 ) ) * sin( stQ.z * 6.7 + 1.3 * sin( stQ.x * 4.3 ) );
 			#ifdef USE_ALPHATEST
-				// (a dusting on leaves; what lies flat – the sward of a planned meadow – is gone under it: it lay there as grey plates)
-				stL *= mix( 0.62, 1.0, smoothstep( 0.93, 0.99, stO ) );
+				// (a dusting on leaves, in small clumps on steep ones too – a tuft of sedge stood in fresh green in the snow; what lies flat, like the sward of
+				// a planned meadow, is gone under it: it lay there as grey plates)
+				stL *= mix( 0.62 * smoothstep( 0.3, 0.8, stO + 0.3 * sin( stQ.x * 29.0 + stQ.y * 17.0 ) * sin( stQ.z * 31.0 - stQ.y * 13.0 ) ), 1.0, smoothstep( 0.93, 0.99, stO ) );
+			#else
+				stL *= smoothstep( 0.55, 0.85, stO );
 			#endif
 			stO = smoothstep( 0.35, 0.7, stO );
 			float stS = stimN.y * min( 1.0, max( max( stE * ( 0.35 + 0.65 * stO ), stL ) * ( 1.0 - stD ), stO * step( stimN.z, stQ.y ) ) );
@@ -123,6 +134,9 @@ export const STIMMUNG = (() => {
 			totalEmissiveRadiance *= 1.0 - 0.94 * stE * stimN.y;
 		}
 	}
+	#ifdef RAUM_DRIN
+		#undef stimN
+	#endif
 #endif
 `;
     for (const k of Object.keys(THREE.ShaderLib)) {
@@ -348,7 +362,16 @@ export const STIMMUNG = (() => {
         ey = -cam.position.z,
         weit = r => Math.hypot(r.c[0] - ex, r.c[1] - ey) - Math.max(r.hx, r.hy);
       V.set([Math.min(...X), -Math.max(...Y), Math.max(...X), -Math.min(...Y)]);
-      [...K.daecher()]
+      // v25-sinn: round a burning fire the snow has melted, a good metre far – it is kept bare like a small roof (its place as it stands in GGABEND's list)
+      const feuer = !window.GGABEND
+        ? []
+        : [...window.GGABEND.L.values()]
+            .filter(l => l.an && l.fl > 0.2 && l.cd >= 14)
+            .map(l => {
+              const h = 0.9 + 0.02 * Math.min(l.cd, 60);
+              return { c: [l.p[0], -l.p[2]], hx: h, hy: h, az: 45, plan: true, h: l.p[1] + 2.2 };
+            });
+      [...K.daecher(), ...feuer]
         .sort((a, b) => weit(a) - weit(b))
         .slice(0, NR)
         .forEach((r, i) => {

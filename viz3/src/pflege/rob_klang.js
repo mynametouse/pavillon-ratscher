@@ -3,7 +3,7 @@
 // first use (two seconds that close without a seam), water is the brook's own loop, high and soft. Nothing is played without a sound card.
 //   ROBKLANG.lauf(name, art, x, y, vol, rate)   art 'maeher' | 'motor' | 'wasser': keeps a loop at that place, starts it when it is not running
 //   ROBKLANG.still(name)                        ends it          ROBKLANG.rechne(art, n, f)  the samples (pure)
-//   ROBKLANG.einmal(art, x, y, vol, rate)       'plumps' an apple into a net or onto its like, 'klock' wood
+//   ROBKLANG.einmal(art, x, y, vol, rate)       'plumps' an apple into a net or onto its like, 'klock' wood, 'gack' a hen that talks to herself
 import { audio } from '../audio/audio.js';
 export const ROBKLANG = (() => {
   const L = new Map(),
@@ -64,7 +64,21 @@ export const ROBKLANG = (() => {
   // short sounds: a dull blow that dies away at once, or a knock on wood
   function kurz(art, n, f) {
     const o = new Float32Array(n),
-      a = rausch(n, 7),
+      a = rausch(n, 7);
+    if (art === 'gack') {
+      // a voice of a tenth of a second: its pitch climbs and falls, the throat lets two bands through
+      let ph = 0;
+      for (let i = 0; i < n; i++) {
+        const t = i / f,
+          q = 330 + 210 * Math.exp(-(((t - 0.03) / 0.028) ** 2));
+        ph += (2 * Math.PI * q) / f;
+        let y = 0;
+        for (let k = 1; k < 9; k++) y += Math.sin(k * ph) * (Math.exp(-(((k * q - 1150) / 520) ** 2)) + 0.45 * Math.exp(-(((k * q - 2700) / 600) ** 2)) + 0.12 / k); // prettier-ignore
+        o[i] = (0.5 * y + 0.06 * a[i]) * Math.min(1, t / 0.007) * Math.exp(-Math.max(0, t - 0.035) * 34);
+      }
+      return o;
+    }
+    const
       M = art === 'plumps' ? [[88, 0.8, 26], [141, 0.45, 34], [233, 0.2, 55]] : [[310, 0.6, 48], [644, 0.4, 70], [1130, 0.24, 95], [1720, 0.1, 130]]; // prettier-ignore
     let y = 0;
     for (let i = 0; i < n; i++) {

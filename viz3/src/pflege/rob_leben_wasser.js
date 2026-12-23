@@ -198,7 +198,7 @@ export const ROBWASSERLEBEN = (() => {
     KERN.act({
       id: 'rob:' + T.id,
       r: 1.7,
-      prio: 0.05,
+      prio: 2.3, // (before „anfassen“: gg/gg_griff.js)
       label: () => {
         if (PLAY.seat || P.mode !== 'walk' || (window.GGSCHAU && window.GGSCHAU.an)) return null;
         return !T.soll ? 'Ventilkasten öffnen' : S.probe > 0 ? 'Wasser zu' : 'Alle Kreise kurz laufen lassen';
@@ -327,7 +327,7 @@ export const ROBWASSERLEBEN = (() => {
         if (T.laeuft) T.feucht = Math.min(1, T.feucht + 0.5 / 26);
         zeigeNass(T);
       }
-      const an = T.laeuft && zuFuss && d < NAH;
+      const an = T.immer || (T.laeuft && zuFuss && d < NAH);
       if (T.regen) {
         const k = an ? Math.floor(t * 13) % 3 : -1;
         if (k !== T.bild) {
@@ -340,12 +340,20 @@ export const ROBWASSERLEBEN = (() => {
       else ROBKLANG.still('rob:' + T.id);
     }
   }
+  // for its card (tools/garten/bilder.py): the fine rain falls, whoever looks
+  function bild(id) {
+    const T = DA.get(+id) || DA.get(id);
+    if (!T || !T.regen) return;
+    T.immer = true;
+    T.feucht = 1;
+    zeigeNass(T);
+  }
   KERN.on('gbau:geaendert', () => {
     if (DA.size || [...GB3D.LIVE.values()].some(L => TYP.test(L.it.typ))) sammeln();
   });
   KERN.tick(dt => {
     if (DA.size) schritt(dt);
   }, 'pflege/rob_leben_wasser');
-  return { DA, S, schritt, sammeln, probe, deckel };
+  return { DA, S, schritt, sammeln, probe, deckel, bild };
 })();
 window.ROBWASSERLEBEN = ROBWASSERLEBEN;

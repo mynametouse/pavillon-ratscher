@@ -79,8 +79,9 @@ export const MODSAEGE = (() => {
     baenke.forEach((q, i) => {
       S.kasten('stahl', q - 0.026, q + 0.026, -0.4, 0.4, BANK - 0.055, BANK, { k: 0.004 });
       S.kasten('chrom', q - 0.012, q + 0.012, -0.33, 0.33, BANK - 0.003, BANK + 0.0008, { k: 0 }); // polished by the logs
-      for (const y of [-0.38, 0.38])
-        S.kasten('stahl', q - 0.022, q + 0.022, y - 0.02, y + 0.02, 0.36, BANK - 0.05, { k: 0 });
+      // (its two posts are bolted to the rails' inner sides)
+      for (const s of [-1, 1])
+        S.kasten('stahl', q - 0.022, q + 0.022, s * 0.36, s * (SPUR - 0.028), 0.36, BANK - 0.05, { k: 0 });
       // a stop at the back: it slides in its sleeve and is held by a screw
       if (i % 2 === 0 || baenke.length < 4) {
         const y = -0.355;
@@ -130,6 +131,7 @@ export const MODSAEGE = (() => {
           S.zyl('schwarz', [0, s * 0.03, 0], 0.026, 0.02, { ax: [0, s, 0], seg: 12 });
         });
         S.kasten('dunkel', q - 0.25, q + 0.25, s * 0.55, s * 0.7, 0.412, 0.418, { k: 0.002 });
+        S.kasten('dunkel', q - 0.02, q + 0.02, s * 0.545, s * 0.557, 0.24, 0.415, { k: 0 }); // it stands on the axle
         for (const e of [-1, 1])
           S.kasten('dunkel', q + e * 0.25, q + e * 0.254, s * 0.55, s * 0.7, 0.33, 0.418, { k: 0 });
       }
