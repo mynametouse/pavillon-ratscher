@@ -30,7 +30,9 @@ export const GGNUR = (() => {
   // another part of the workplace has the screen for itself: watching and building along, the diary, resting in the hammock, one's own hand, a test of strength,
   // arriving and the walk through the finished garden (natur-erleben)
   const GANZ = ['ggschau', 'ggtb', 'ruhe', 'ggselbst', 'gglast', 'rundgang', 'ankommen'],
-    besetzt = () => GANZ.some(k => !!body.dataset[k]);
+    // (… and every window handed in with platz: 'ganz' – GG.melde)
+    besetzt = () =>
+      GANZ.some(k => !!body.dataset[k]) || (!!GG && GG.gemeldet.some(w => w.platz === 'ganz' && w.offen && w.offen()));
   const an = () => !!GG && GG.on && S[welt()] && !besetzt();
   const AUGE =
     '<svg class="gg-ic" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.2 2.2l11.6 11.6M6.4 3.7A6.9 6.9 0 0 1 8 3.5c4 0 6.5 4.5 6.5 4.5a11 11 0 0 1-2 2.4M10 11.9a6 6 0 0 1-2 .6C4 12.5 1.5 8 1.5 8a11 11 0 0 1 2.6-2.9"/></svg>';
