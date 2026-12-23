@@ -86,13 +86,13 @@ export const FERTIGUNG = (() => {
     {
       masse: () => ({ w: 1.1, d: 1.1, h: 1.6 }),
       frei: () => ({
-        // (one stands before its middle; at its left the blank comes in, at its right front the screen hangs)
+        // (one stands before its middle; at its right – that is −x – the blank comes in from the little table, at its left front the screen hangs)
         flaechen: [f('person', -0.5, 0.5, 0.55, 1.4)],
         op: [0, 0.95],
-        ein: [0.75, 0.3],
-        aus: [0.75, 0.3],
+        ein: [-0.75, 0.3],
+        aus: [-0.75, 0.3],
         holz: [
-          [0.75, 0.3],
+          [-0.75, 0.3],
           [0.05, 0.1],
         ],
         lang: 0.6,
