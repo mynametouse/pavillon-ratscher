@@ -370,6 +370,7 @@ gbau/gb_wiese_3d.js         # natur-flaechen … as geometry, laid plant by plan
 gbau/gb_teich_3d.js         # natur-flaechen … laid into the closed ground: drawn before it under a lid, water over pebbles (GBTEICH3D)
 gbau/gb_spass_stoff.js     # natur-spass their materials: peeled larch, sawn ends, straw, a sail, a pumpkin's skin (GBSPSTOFF)
 gbau/gb_innen_mat.js        # natur-innen the materials of walls, ceilings and floors inside (INNENRAUMMAT)
+gbau/gb_krone.js            # v25-blick the garden's own oak as the crown of the tree house: the kit's boughs and leaves, in their season (GBKRONE)
 gbau/gb_3d.js               # feat/gartenbau the planned buildings in the 3D garden: merged by material, colliders, floors, doors (GB3D)
 gbau/gb_pavillon.js         # feat/modus the pavilion's tab in the garden mode: phase, variant, façade, furnishing, rooms (GBPAV)
 gbau/gb_passung.js          # echt-bauen passung … read from the model: walls and openings of the buildings of today, planned houses from their construction, the grids kept (GBPASSUNG)

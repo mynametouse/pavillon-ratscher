@@ -49,9 +49,15 @@ export const BEWUCHS = (() => {
   // how far and how dense per tier: dense and near – blades of three triangles per 1 m tile (together the most at one's feet), mid – of one
   // triangle per 2 m tile, only where the grass stands tall enough (docs/plans/plan_bewuchs.md 4.6)
   const SPEC = {
-    hoch: { dense: { r: 6, k: 480 }, near: { r: 14, k: 160 }, mid: { r: 40, k: 64, s: 2 } },
-    mittel: { dense: { r: 5, k: 320 }, near: { r: 10, k: 120 }, mid: { r: 28, k: 48, s: 2 } },
-    schnell: { dense: { r: 4, k: 224 }, near: { r: 7, k: 88 }, mid: { r: 18, k: 32, s: 2 } },
+    // (v25-blick: turf – short leaves of one triangle, close together)
+    hoch: { dense: { r: 6, k: 480 }, near: { r: 14, k: 160 }, mid: { r: 40, k: 64, s: 2 }, turf: { r: 7, k: 2200 } },
+    mittel: {
+      dense: { r: 5, k: 320 },
+      near: { r: 10, k: 120 },
+      mid: { r: 28, k: 48, s: 2 },
+      turf: { r: 5.6, k: 1700 },
+    },
+    schnell: { dense: { r: 4, k: 224 }, near: { r: 7, k: 88 }, mid: { r: 18, k: 32, s: 2 }, turf: { r: 4, k: 1000 } },
   };
   // the menu's switch (Grafik → „Gras und Blumen“): voll, einfach (a tier lighter and thinner), aus
   const MODES = ['voll', 'einfach', 'aus'],

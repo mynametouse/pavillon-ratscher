@@ -766,7 +766,7 @@ export const HBAUM = (() => {
           0.28
         );
       H.schlauch(
-        'stamm',
+        'eichenrinde',
         S0,
         t => {
           const z = -0.12 + t * (zK + 1.6);
@@ -778,7 +778,7 @@ export const HBAUM = (() => {
       for (let i = 0; i < 6; i++) {
         const a = i * 1.05 + 0.3;
         H.schlauch(
-          'stamm',
+          'eichenrinde',
           kurve(
             [
               [tx + Math.cos(a) * 0.22, ty + Math.sin(a) * 0.22, 0.42],
@@ -791,7 +791,12 @@ export const HBAUM = (() => {
           { seg: 8 }
         );
       }
-      const BUE = [];
+      const BUE = [],
+        // v25-blick: in 3D the crown is the garden's own oak, grown out of this trunk (gb_krone.js); the limbs and clouds of leaves below are what the booklet
+        // draws and weighs. Turned so that no bough and no leaf comes into the house, and none hangs lower than a head over the deck
+        krone = was => ({ was, art: 'oakA', c: [tx, ty, zK - 2.33], sx: 0.15, sy: 0.115, dreh: 110 }),
+        nurHeft = n0 => K.P.slice(n0).forEach(p => (p.krone = 0)),
+        nAst = K.P.length;
       for (let i = 0; i < 7; i++) {
         const a = i * 2.4 + 0.5,
           l = 1.5 + rnd(i, 1) * 1.1,
@@ -799,7 +804,7 @@ export const HBAUM = (() => {
           e = [tx + Math.cos(a) * l, ty + Math.sin(a) * l - 0.25, z + 0.95 + rnd(i, 2) * 0.7],
           m = [tx + Math.cos(a) * l * 0.45, ty + Math.sin(a) * l * 0.45 - 0.05, z + 0.32 + rnd(i, 3) * 0.1];
         const A = kurve([[tx + 0.03, ty, z - 0.05], m, e], 0.24);
-        H.schlauch('stamm', A, t => 0.115 - t * 0.075, { seg: 8 });
+        H.schlauch('eichenrinde', A, t => 0.115 - t * 0.075, { seg: 8 });
         for (const s of [-1, 1]) {
           const f = [
             m[0] + Math.cos(a + s * 0.8) * 0.95,
@@ -807,7 +812,7 @@ export const HBAUM = (() => {
             m[2] + 0.75 + rnd(i, s + 6) * 0.4,
           ];
           H.schlauch(
-            'stamm',
+            'eichenrinde',
             kurve([m, [(m[0] + f[0]) / 2, (m[1] + f[1]) / 2, (m[2] + f[2]) / 2 + 0.1], f], 0.24),
             t => 0.05 - t * 0.03,
             { seg: 6 }
@@ -817,14 +822,27 @@ export const HBAUM = (() => {
         BUE.push(e);
       }
       BUE.push([tx + 0.2, ty, zK + 2.7], [tx - 0.5, ty + 0.4, zK + 2.1], [tx + 0.7, ty - 0.5, zK + 2.2]);
+      nurHeft(nAst);
+      K.P[nAst].krone = krone('rinde');
       K.teil('Eichenlaub');
+      const nLaub = K.P.length;
       BUE.forEach((p, i) => {
         const q = 0.4 + rnd(i, 11) * 0.22,
           h = 0.28 + rnd(i, 12) * 0.14;
         // the outer leaves in clouds round the ends of the twigs, two boxes askew to one another each
-        K.huelle('heckelaub', p[0] - q, p[0] + q, p[1] - q * 0.72, p[1] + q * 0.72, p[2] - h, p[2] + h, 34, i * 97 + 5);
         K.huelle(
-          'heckelaub',
+          'eichenlaub',
+          p[0] - q,
+          p[0] + q,
+          p[1] - q * 0.72,
+          p[1] + q * 0.72,
+          p[2] - h,
+          p[2] + h,
+          34,
+          i * 97 + 5
+        );
+        K.huelle(
+          'eichenlaub',
           p[0] - q * 0.7,
           p[0] + q * 0.7,
           p[1] - q,
@@ -835,6 +853,8 @@ export const HBAUM = (() => {
           i * 89 + 41
         );
       });
+      nurHeft(nLaub);
+      K.P[nLaub].krone = krone('laub');
     }
     // ---------------- 8: what is in it ----------------
     const eingebaut = [],
@@ -1347,7 +1367,7 @@ export const HBAUM = (() => {
         anbau: null,
         vor: 2.6,
         tief: 0.16, // (the oak's roots)
-        oben: mitBaum ? r2(zE + 5.4) : r2(first + 0.4),
+        oben: mitBaum ? r2(zE + 6.35) : r2(first + 0.4), // (v25-blick: the kit's oak)
         // up the stair, over the bridge, through the door
         weg: [
           [xs, ys - 1],

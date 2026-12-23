@@ -25,6 +25,7 @@ export const BODENGLSL = (() => {
     uBoT: { value: tex },
     uBoB: { value: new THREE.Vector4(-50, -50, 0.01, 0) },
     uBoJ: { value: new THREE.Vector4(0, 0.6, 0, 0) },
+    uBoR: { value: new THREE.Vector4(0, 1, 0, 0) }, // v25-blick: the turf round the camera (bewuchs/bw_halm.js): full to x, gone at y (m), z: there
   };
   function setze(A, k) {
     tex.image.data.set(A);
@@ -33,7 +34,7 @@ export const BODENGLSL = (() => {
   }
   // the lawn as it mostly is (linear): what boTon changes from
   const BASIS = 'vec3( 0.134, 0.188, 0.033 )';
-  const TEXT = `uniform highp sampler2D uBoT; uniform highp vec4 uBoB, uBoJ;
+  const TEXT = `uniform highp sampler2D uBoT; uniform highp vec4 uBoB, uBoJ, uBoR;
 float boH( vec2 p ) { vec3 a = fract( vec3( p.xyx ) * 0.1031 ); a += dot( a, a.yzx + 33.33 ); return fract( ( a.x + a.y ) * a.z ); }
 float boN( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
   return mix( mix( boH( i ), boH( i + vec2( 1.0, 0.0 ) ), f.x ), mix( boH( i + vec2( 0.0, 1.0 ) ), boH( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }
@@ -75,13 +76,23 @@ vec4 boKarte( vec2 q ) { return texture( uBoT, ( q - uBoB.xy ) * uBoB.z ); }
   float far = smoothstep( 0.2, 0.6, fw / c );
   return vec4( mix( t, vec3( 0.23, 0.13, 0.035 ), far ), mix( k, 0.22 * m, far ) );
 }
-// clover from close by: round leaflets side by side, each a little lighter or darker, the gaps between them dark
-float boKlee( vec2 q ) {
-  vec2 p = q / 0.026, i = floor( p );
-  float e = 9.0, h = 0.0;
-  for ( int k = 0; k < 4; k ++ ) { vec2 j = i + vec2( k & 1, k >> 1 ) - step( fract( p ), vec2( 0.5 ) );
-    vec2 o = p - j - 0.2 - 0.6 * vec2( boH( j ), boH( j.yx + 9.1 ) ); float d = dot( o, o ); if ( d < e ) { e = d; h = boH( j + 4.7 ); } }
-  return mix( 0.4, 0.8 + 0.6 * h, 1.0 - smoothstep( 0.16, 0.42, e ) );
+// clover from close by: leaves of three, each its own size and turn, the higher over the lower, grass between them. x how light, y: a leaf (1) or not (0)
+// (v25-blick: round leaflets side by side made the lawn a reptile's skin)
+vec2 boKlee( vec2 q ) {
+  vec2 p = q / 0.021, i = floor( p - 0.5 ), e = vec2( 0.0 );
+  float oben = 0.0;
+  for ( int k = 0; k < 4; k ++ ) { vec2 j = i + vec2( k & 1, k >> 1 ); float h = boH( j + 4.7 );
+    if ( h < 0.3 || h < oben ) continue;
+    vec2 o = p - j - 0.5 - 0.7 * ( vec2( boH( j ), boH( j.yx + 9.1 ) ) - 0.5 );
+    float m = length( o ) / ( ( 0.5 + 0.3 * h ) * ( 0.66 + 0.34 * cos( 3.0 * atan( o.y, o.x ) + 6.2832 * boH( j + 1.9 ) ) ) );
+    if ( m < 1.0 ) { oben = h; e = vec2( ( 0.55 + 0.75 * h ) * ( 0.68 + 0.4 * smoothstep( 0.0, 0.6, m ) + 0.2 * smoothstep( 0.16, 0.0, abs( m - 0.6 ) ) ), 1.0 ); } }
+  return e;
+}
+// v25-blick: the grain of the lawn from its photo (w: its place there, one tile 1.4 m; n: boTon's noises; d: metres from the eye). Close by at its own scale, mixed
+// with itself turned, so that no tile shows; larger ones only from some metres on – at one's feet they were a smear
+vec3 boKorn( vec2 w, vec3 n, float d ) {
+  vec3 c = mix( boFoto( w ), boFoto( mat2( 0.8, -0.6, 0.6, 0.8 ) * w * 0.87 + 0.17 ), smoothstep( 0.35, 0.65, n.x ) );
+  return mix( c, boFoto( mat2( 0.6, 0.8, -0.8, 0.6 ) * w * 0.37 + 0.43 ), 0.6 * smoothstep( 4.0, 11.0, d ) );
 }
 // a twig here and there under a tree: thin, bent, grey-brown (a: how much of it covers the ground here)
 float boZweig( vec2 q, float m, float fw ) {

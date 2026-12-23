@@ -420,6 +420,8 @@ export const GBHEFTBILD = (() => {
     zitrone: [243, 228, 150],
     orange: [246, 214, 172],
     stamm: [214, 196, 172],
+    eichenrinde: [214, 196, 172], // v25-blick
+    eichenlaub: [203, 219, 190],
     ton: [234, 206, 188],
     tonne: [186, 198, 190],
     stoff: [208, 216, 221],
@@ -482,6 +484,8 @@ export const GBHEFTBILD = (() => {
     zitrone: [238, 204, 72],
     orange: [234, 146, 58],
     stamm: [140, 112, 84],
+    eichenrinde: [140, 112, 84], // v25-blick
+    eichenlaub: [100, 140, 78],
     ton: [196, 120, 84],
     tonne: [92, 118, 102],
     stoff: [150, 164, 174],

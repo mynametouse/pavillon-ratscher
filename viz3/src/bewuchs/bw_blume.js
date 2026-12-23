@@ -916,7 +916,7 @@ void flPlant( out vec3 P ) {
     S.meshes = [];
     if (!U.map) U.map = standin();
     for (const R of BWHALM.rings) {
-      if (R.tag === 'dicht') continue;
+      if (R.tag === 'dicht' || R.tag === 'rasen') continue;
       const F = R.near ? 14 : 24,
         g = patch(F, R),
         mat = material(F),
