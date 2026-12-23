@@ -8,6 +8,7 @@ import '../../src/gbau/gb_innen.js';
 import { GBLISTE } from '../../src/gbau/gb_liste.js';
 import { GBPROJ } from '../../src/gbau/gb_projekte.js';
 import { GBWERK } from '../../src/gbau/gb_werk.js';
+import { GBAUFBAU } from '../../src/gbau/gb_aufbau.js';
 import { GBBDAT } from '../../src/gbau/gb_budget_daten.js';
 import { GBBFEIN } from '../../src/gbau/gb_budget_fein.js';
 import { GBBUDGET as G } from '../../src/gbau/gb_budget.js';
@@ -342,6 +343,12 @@ test('an open building stands in the weather: the money buys a frame of larch; t
   assert.match(L(0), /Boden-Deckel-Schalung \(senkrecht\), Fichte sägerau/);
   assert.match(L(1), /Boden-Deckel-Schalung \(senkrecht\), Douglasie/);
   assert.match(L(3), /Stülpschalung \(waagerecht\), Lärche gehobelt/);
+  // what is to be sawn: the same boards as the list counts, no insulation among them
+  for (const s of G.stufen('laube', {})) {
+    const o = Object.assign({}, s.o, { moebel: [] }),
+      Z = GBAUFBAU.zuschnitt('laube', o).bretter.reduce((q, b) => q + b.m3, 0);
+    assert.ok(Math.abs(Z - GBLISTE.summe(GBBAU.build('laube', o)).bretter) < 0.01, `${s.id}: ${Z}`);
+  }
   assert.ok(!GBBAU.build('laube', { qGeruest: 'laerche' }).o.qGeruest, 'not in a house: there the frame stands dry');
 });
 

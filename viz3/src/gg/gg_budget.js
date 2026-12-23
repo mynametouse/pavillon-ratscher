@@ -297,7 +297,7 @@ export const GGBUDGET = (() => {
       alles
         ? `Es reicht für alles${G1.rest >= 50 ? `, ${eur(G1.rest)} bleiben übrig` : ''}.`
         : `So weit reicht dein Geld: ${G1.ganz} von ${n} ${n === 1 ? 'Bau' : 'Bauten'} wie geplant. Für alles fehlen ${eur(G1.summe - e)}.`
-    }${G1.steht.n ? ` ${G1.steht.n === 1 ? 'Ein Bau steht' : G1.steht.n + ' Bauten stehen'} schon.` : ''}</p>`;
+    }${G1.steht.n ? ` ${G1.steht.n === 1 ? 'Ein Bau steht' : G1.steht.n + ' Bauten stehen'} schon.` : ''}${(window.PHASE | 0) > 0 ? ' Das große Haus auf der Garagenplatte ist nur eine Idee und nicht mitgerechnet.' : ''}</p>`;
     h += `<div class="gg-akt"><button type="button" class="gg-btn" data-bgg="verteile" title="Erst steht alles fest und trocken, dann hält alles lange, zuletzt wird es schön">Geld verteilen</button></div></div>`;
     return h;
   }
