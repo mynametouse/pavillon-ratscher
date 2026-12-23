@@ -280,7 +280,8 @@ export const GGINNENRAUM = (() => {
         const I = L.B.innen,
           R = I && I.raum;
         if (!R || !R.tuer || !L.B.facts) continue;
-        if (L.B.facts.glas) {
+        // (… and the room one furnishes from above, its roof off)
+        if (L.B.facts.glas || (P.mode !== 'walk' && window.GGEINR && window.GGEINR.id === id)) {
           glas.push(id);
           continue;
         }

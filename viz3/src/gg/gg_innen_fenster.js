@@ -275,6 +275,8 @@ export const GGINNENFENSTER = (() => {
     id: 0,
   };
   GLAMPS.push(aussen);
+  // a house one furnishes from above: its roof is off, one looks at the lamps themselves
+  const dachlos = h => P.mode !== 'walk' && !!window.GGEINR && window.GGEINR.id === h.id;
   // o: the place that counts, auge: where one looks from (both site metres)
   function lampe(o, auge) {
     let best = null,
@@ -306,7 +308,9 @@ export const GGINNENFENSTER = (() => {
       R = L.B.innen.raum,
       dx = auge[0] - L.r.cx,
       dy = auge[1] - L.r.cy,
-      q = GBINNENLICHT.lampe(R, dx * L.r.c + dy * L.r.s, -dx * L.r.s + dy * L.r.c),
+      q = dachlos(h)
+        ? { x: 0, y: 0, z: 1.9, reicht: Math.hypot(R.w, R.d) / 2 + 0.6 }
+        : GBINNENLICHT.lampe(R, dx * L.r.c + dy * L.r.s, -dx * L.r.s + dy * L.r.c),
       inten = +(0.55 + 1.5 * h.staerke).toFixed(2);
     let hellste = best;
     for (const l of GLAMPS)
@@ -315,6 +319,7 @@ export const GGINNENFENSTER = (() => {
       aussen.id === h.id &&
       aussen.sig === h.sig &&
       Math.abs(aussen.inten - inten) < 0.05 &&
+      aussen.dist === q.reicht &&
       Math.hypot(aussen.lx - q.x, aussen.ly - q.y) < 0.03
     )
       return;
@@ -343,7 +348,7 @@ export const GGINNENFENSTER = (() => {
   function waende(o) {
     const zu = [];
     for (const h of H.values()) {
-      if (!h.zk || glas(h.L)) continue;
+      if (!h.zk || glas(h.L) || dachlos(h)) continue;
       const R = h.L.B.innen.raum,
         r = h.L.r,
         in_ = (x, y, s = 0.05) => {

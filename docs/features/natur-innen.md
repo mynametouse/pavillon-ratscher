@@ -34,7 +34,7 @@ Die fünf Stile unter „Einrichten“ färben Bretter und Balken mit.
 - **Eine Zeile sagt, was der Raum kann:** „2 Schlafplätze · 4 Sitzplätze · Ofen · 0,4 m³ Stauraum · 9,4 m² Boden frei“.
 
 **Einrichten von oben mit freiem Blick:** Solange das Dach ab ist, verschwinden auch Baumkronen über dem Raum, der gelbe Ring, die Griffe und die rot-grünen Flächen des Platz-Finders;
-die Zeile unten spricht von den Möbeln. „Fertig eingerichtet“ bringt alles zurück.
+die Zeile unten spricht von den Möbeln. „Fertig eingerichtet“ bringt alles zurück. Am Abend brennen dabei die Lampen, so sieht man die gewählte Stimmung gleich von oben.
 
 **82 neue Dinge** im Regal „Einrichtung“, mit Suchwörtern: Betten, Sofa, Fellsessel, Hängesitz, Truhenbank, Kaminofen mit Sichtfenster, kleine Küche, Waschtisch, Bücherregale,
 sechs Lampen, Kerzen, Vorhänge, Kelim und Flechtteppiche, Bettzeug, Staffelei und Malzeug, Werkbank und Werkzeugwand, Gitarre, Plattenspieler, Mühlebrett, Kinderzelt, Pflanzen, Bilder …
