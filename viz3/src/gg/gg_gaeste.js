@@ -146,6 +146,7 @@ export const GGGAESTE = (() => {
     S.wahl = -1;
     S.zettel = null;
     S.ms = S.msMax = 0;
+    nachbarnFort(S.nachbarn);
     neuesF();
     FIG.lade(S.F.G, (i, f) => {
       S.figs[i] = f;
@@ -265,6 +266,7 @@ export const GGGAESTE = (() => {
     DING.weg();
     S.figs = [];
     regen(false);
+    nachbarnFort(false);
     tagZurueck();
   }
   function weg(still) {
@@ -285,6 +287,30 @@ export const GGGAESTE = (() => {
       zeichne();
     }
     markDirty(true);
+  }
+  // ---------------- Hubert and Ronald are among the guests: the two of every day are not to be seen meanwhile (as game/quests.js steers them) ----------------
+  let NB = [];
+  function nachbarnFort(an) {
+    const W = (window.NPC || {}).NPCS,
+      L = window.LIFE;
+    for (const w of NB.splice(0)) {
+      w.ctl = null;
+      w.away = false;
+      w.fig.g.visible = true;
+      safe(() => L.force(w.name, null));
+    }
+    if (!an || !W) return;
+    for (const w of [W.hubert, W.ronald]) {
+      if (!w || !w.fig || w.keep) continue;
+      safe(() => L.force(w.name, 'off'));
+      w.ctl = () => {
+        w.away = true;
+        w.v = 0;
+        w.fig.g.visible = false;
+        return true;
+      };
+      NB.push(w);
+    }
   }
   let nass = false;
   function regen(an) {

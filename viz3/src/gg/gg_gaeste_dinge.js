@@ -315,52 +315,84 @@ export const GGGADING = (() => {
         glut: Array.from({ length: 16 }, (_, i) => t(new THREE.DodecahedronGeometry(0.035, 0), 0xffffff, Math.cos(i * 2.4) * 0.17 * Math.sqrt((i + 0.5) / 16), Math.sin(i * 2.4) * 0.17 * Math.sqrt((i + 0.5) / 16), 0.2)), // prettier-ignore
       };
     },
-    // ---- a tent for two: a tunnel, the door in front
+    // ---- a tent for two: a tunnel over three poles, the cloth drawn in a little between them, the door in front
     zeltauf: v => {
-      const F = [[0x66804c, 0x4d6339], [0xc4934a, 0xa3732f], [0x5f7d99, 0x47617a]][v % 3], m = 14, SP = [[-1.12, 0.32, 0.24], [-0.95, 0.66, 0.78], [-0.45, 0.78, 1.08], [0.35, 0.8, 1.14], [0.86, 0.76, 1.04]]; // prettier-ignore
-      const pt = (k, i) => {
+      const F = [[0x66804c, 0x4d6339], [0xc4934a, 0xa3732f], [0x5f7d99, 0x47617a]][v % 3], // prettier-ignore
+        BO = [[-1.12, 0.3, 0.22], [-0.95, 0.66, 0.78], [-0.45, 0.78, 1.08], [0.35, 0.8, 1.14], [0.86, 0.76, 1.04]], // prettier-ignore
+        K = new THREE.CatmullRomCurve3(BO.map(q => new THREE.Vector3(...q))),
+        m = 26, // round the arch
+        n = 20; // along it
+      const SP = Array.from({ length: n + 1 }, (_, k) => {
+        const q = K.getPoint(k / n),
+          e = 1 - 0.022 * Math.sin((((k / n) * 4) % 1) * Math.PI) ** 2;
+        return [q.x, q.y * e, q.z * e];
+      });
+      const pt = (k, i, e = 1) => {
         const w = Math.PI * (i / m),
           [y, a, h] = SP[k];
-        return [Math.cos(w) * a, y, Math.pow(Math.sin(w), 0.82) * h];
+        return [Math.cos(w) * a * e, y, Math.pow(Math.max(0, Math.sin(w)), 0.82) * h * e];
+      };
+      const D3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+      const nm = (k, i) => {
+        const a = D3(pt(Math.min(n, k + 1), i), pt(Math.max(0, k - 1), i)),
+          b = D3(pt(k, Math.min(m, i + 1)), pt(k, Math.max(0, i - 1))),
+          c = [b[1] * a[2] - b[2] * a[1], b[2] * a[0] - b[0] * a[2], b[0] * a[1] - b[1] * a[0]],
+          p = pt(k, i),
+          l = Math.hypot(...c) * (c[0] * p[0] + c[2] * (p[2] + 0.1) < 0 ? -1 : 1) || 1;
+        return c.map(q => q / l);
       };
       // three bands of cloth, one above the other, and the door: with a lamp inside the lower ones glow more
-      const BD = [0, 1, 2, 3].map(() => ({ pos: [], col: [] }));
-      const dreieck = (a, b, c, f, k) => {
-        for (const q of [a, b, c]) {
+      const BD = [0, 1, 2, 3].map(() => ({ pos: [], nor: [], col: [] }));
+      const dreieck = (P3, N3, f, k) => {
+        P3.forEach((q, j) => {
+          const w = N3[j] || N3[0];
           BD[k].pos.push(q[0], q[2], -q[1]);
+          BD[k].nor.push(w[0], w[2], -w[1]);
           C.set(f);
           BD[k].col.push(C.r, C.g, C.b);
-        }
+        });
       };
-      const band = i => (i < 3 || i > m - 4 ? 0 : i < 5 || i > m - 6 ? 1 : 2);
-      for (let k = 0; k + 1 < SP.length; k++)
+      const band = i => (Math.min(i, m - 1 - i) < 5 ? 0 : Math.min(i, m - 1 - i) < 9 ? 1 : 2);
+      for (let k = 0; k < n; k++)
         for (let i = 0; i < m; i++) {
-          const a = pt(k, i),
-            b = pt(k, i + 1),
-            c = pt(k + 1, i + 1),
-            d = pt(k + 1, i),
-            f = i > 3 && i < m - 4 ? F[0] : F[1];
-          dreieck(a, d, b, f, band(i));
-          dreieck(b, d, c, f, band(i));
+          const E = [[k, i], [k, i + 1], [k + 1, i + 1], [k + 1, i]], // prettier-ignore
+            [a, b, c, d] = E.map(q => pt(...q)),
+            [na, nb, nc, nd] = E.map(q => nm(...q)),
+            f = i > 6 && i < m - 7 ? F[0] : F[1];
+          dreieck([a, d, b], [na, nd, nb], f, band(i));
+          dreieck([b, d, c], [nb, nd, nc], f, band(i));
         }
-      // front (with a lighter door) and back
+      // front: a rim of cloth and in it the lighter door; back
+      const tuer = i => {
+          const q = pt(n, i, 0.8);
+          return [q[0], q[1] + 0.03, Math.max(0.05, q[2])];
+        },
+        VOR = [[0, 1, 0]],
+        HINT = [[0, -1, 0]];
       for (let i = 0; i < m; i++) {
-        const e = SP.length - 1,
-          tuer = i > 2 && i < m - 3;
-        dreieck([0, SP[e][0] + 0.02, 0.02], pt(e, i + 1), pt(e, i), tuer ? 0xd8cdb2 : F[1], tuer ? 3 : band(i));
-        dreieck([0, SP[0][0], 0.02], pt(0, i), pt(0, i + 1), F[1], 0);
+        dreieck([pt(n, i), tuer(i + 1), pt(n, i + 1)], VOR, F[1], band(i));
+        dreieck([pt(n, i), tuer(i), tuer(i + 1)], VOR, F[1], band(i));
+        dreieck([[0, SP[n][0] + 0.045, 0.05], tuer(i + 1), tuer(i)], VOR, 0xd8cdb2, 3);
+        dreieck([[0, SP[0][0], 0.02], pt(0, i), pt(0, i + 1)], HINT, F[1], 0);
       }
-      const stoff = BD.map(({ pos, col }) => {
+      const stoff = BD.map(({ pos, nor, col }) => {
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-        g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
         g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
-        g.computeVertexNormals();
+        g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
         return g;
       });
-      const seile = [];
-      for (const [x, y] of [[1, 1.35], [-1, 1.35], [0.85, -1.6], [-0.85, -1.6]]) seile.push(stab([x * 0.62, y > 0 ? 0.7 : -0.9, y > 0 ? 0.72 : 0.5], [x * 1.12, y, 0.02], 0.004, 0xe8e2d0, 4), stab([x * 1.12, y, 0], [x * 1.16, y, 0.1], 0.009, STAHL, 5)); // prettier-ignore
-      return { stoff0: [stoff[0]], stoff1: [stoff[1]], stoff2: [stoff[2]], stoff3: [stoff[3]], matt: seile };
+      const L = [];
+      for (const [x, y] of [[1, 1.35], [-1, 1.35], [0.85, -1.6], [-0.85, -1.6]]) L.push(stab([x * 0.62, y > 0 ? 0.7 : -0.9, y > 0 ? 0.72 : 0.5], [x * 1.12, y, 0.02], 0.004, 0xe8e2d0, 4), stab([x * 1.12, y, 0], [x * 1.16, y, 0.1], 0.006, STAHL, 5)); // prettier-ignore
+      // the poles in their sleeves, the zip of the door
+      for (const k of [5, 10, 15, 20])
+        for (let i = 0; i < m; i += 2) L.push(stab(pt(k, i, 1.008), pt(k, i + 2, 1.008), 0.008, F[1], 5));
+      for (let i = 2; i < m - 2; i++) {
+        const [a, b] = [tuer(i), tuer(i + 1)];
+        L.push(stab([a[0], a[1] + 0.006, a[2]], [b[0], b[1] + 0.006, b[2]], 0.006, 0x4a4438, 4));
+      }
+      return { stoff0: [stoff[0]], stoff1: [stoff[1]], stoff2: [stoff[2]], stoff3: [stoff[3]], matt: L };
     },
     // ---- a bicycle: its front looks along y
     rad: v => {
