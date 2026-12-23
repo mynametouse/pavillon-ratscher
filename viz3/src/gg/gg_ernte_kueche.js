@@ -1072,12 +1072,29 @@ export const GGERNTEKUECHE = (() => {
   const HERD = {
     ich: [1.48, 0.99],
     platte: [2.21, 1.0],
-    glas: [1.87, 1.236],
-    korb: [2.05, 1.57],
+    glas: [1.87, 1.21],
+    korb: [1.975, 1.57],
     boden: 0.14,
     topf: 1.057,
     brett: 1.041,
   };
+  // the kitchen of natur-haus1 has a real bowl in the sink, a tap and a pot of its own on that plate: then mine stands in front of it on the enamel
+  const kueche1 = () =>
+    !!(window.HAUS1 && window.HAUS1.LISTE && window.HAUS1.LISTE.some(q => q.haus === 'bungalow' && q.key === 'spuele'));
+  const platteOrt = () => (kueche1() ? imHaus(1.955, 1.01, HERD.brett + 0.001) : imHaus(...HERD.platte, HERD.topf));
+  // the basket stands on a board across the sink
+  const BRETT0 = [0.335, 0.46, 0.018];
+  function spuelbrett() {
+    const [l, w, h] = BRETT0,
+      m = holz([[-l / 2, l / 2, -w / 2, w / 2, 0, h]]);
+    m.position.copy(imHaus(1.9675, 1.58, HERD.brett + (kueche1() ? 0.005 : 0.001)));
+    m.rotation.y = PI / 2 - (BLD.bungalow.az * PI) / 180;
+    m.name = 'ernte:spuelbrett';
+    return m;
+  }
+  const korbHoch = () => HERD.brett + (kueche1() ? 0.005 : 0.001) + BRETT0[2];
+  // where the jars stand, in the frame of their group: four behind each other, the next four beside them
+  const glasOrt = i => [i < 4 ? 0 : -0.1, -(i % 4) * 0.095];
   const imHaus = (x, y, z) => V(...worldOf(BLD.bungalow, x, y), z);
   const hausDa = () => {
     const b = window.BUILD && window.BUILD.bungalow;
@@ -1105,7 +1122,8 @@ export const GGERNTEKUECHE = (() => {
     const Ms = [],
       L = [];
     for (let i = 0; i < g.glaeser; i++) {
-      const M = F.reihe(F.an(0.006 * sin(i * 5), 0, -i * 0.095), F.um.y(0.16 * sin(i * 2.3)));
+      const [gx, gz] = glasOrt(i),
+        M = F.reihe(F.an(gx + 0.006 * sin(i * 5), 0, gz), F.um.y(0.16 * sin(i * 2.3)));
       Ms.push(M);
       if (i < voll)
         L.push({ ding: 'glas', o: { k: i % 4, c: g.c, d: g.d, stoff: g.stoff || undefined, deckel: g.deckel }, M });
@@ -1151,7 +1169,7 @@ export const GGERNTEKUECHE = (() => {
   function amHerd(q, g, sofort) {
     const b = BLD.bungalow,
       [x, y] = worldOf(b, ...HERD.ich),
-      platte = imHaus(...HERD.platte, HERD.topf);
+      platte = platteOrt();
     raeum(U.koch && U.koch.g);
     raeum(U.tisch && U.tisch.g);
     U.tisch = null;
@@ -1165,6 +1183,10 @@ export const GGERNTEKUECHE = (() => {
       grp.add(topf);
       scene.add(grp);
       grp.updateMatrixWorld(true);
+      const br = spuelbrett();
+      scene.add(br);
+      br.updateMatrixWorld(true);
+      grp.attach(br);
       U.koch = {
         g: grp,
         topf,
@@ -1204,7 +1226,7 @@ export const GGERNTEKUECHE = (() => {
       const [bx, by] = worldOf(b, HERD.ich[0] - 0.3, HERD.ich[1]);
       platz(x, y, HERD.boden + 1.6, b.az, -33, [bx, by, HERD.boden]);
       blick();
-      const kp = imHaus(...HERD.korb, HERD.brett),
+      const kp = imHaus(...HERD.korb, korbHoch()),
         nimmt = g.nimmt.slice(0, 4),
         ueber = h => v3(platte.x, platte.y + h, platte.z),
         ort = [platte.x, -platte.z],
@@ -1212,7 +1234,7 @@ export const GGERNTEKUECHE = (() => {
           {
             d: 0.6,
             an: () => {
-              G.korbAn('boden', kp.x, -kp.z, HERD.brett);
+              G.korbAn('boden', kp.x, -kp.z, korbHoch());
               G.fuelle();
               if (SFX.click) SFX.click();
               PLAY.think(g.schritte[0], 3000);
@@ -1265,7 +1287,7 @@ export const GGERNTEKUECHE = (() => {
           d: 0.95,
           lauf(k) {
             const a = ueber(0.17),
-              z = U.tisch.g.localToWorld(v3(0, 0.17, -i * 0.095));
+              z = U.tisch.g.localToWorld(v3(glasOrt(i)[0], 0.17, glasOrt(i)[1]));
             if (k < 0.55) hp.lerpVectors(a, z, glatt(k / 0.55));
             else hp.copy(z);
             hp.y += 0.05 * sin(min(1, k / 0.55) * PI);
@@ -1275,7 +1297,7 @@ export const GGERNTEKUECHE = (() => {
             herdGlaeser(g, i + 1);
             topfZeig(1 - (0.85 * (i + 1)) / g.glaeser);
             GGFEUER.klang('wasser', ort, 0.35);
-            dampfe(U.tisch.g.localToWorld(v3(0, 0.12, -i * 0.095)), 1, 0.5);
+            dampfe(U.tisch.g.localToWorld(v3(glasOrt(i)[0], 0.12, glasOrt(i)[1])), 1, 0.5);
           },
         });
       L.push({ d: 0.3 });
