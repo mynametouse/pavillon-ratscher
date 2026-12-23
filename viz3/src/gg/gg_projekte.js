@@ -79,7 +79,10 @@ export const GGPROJEKTE = (() => {
   const umbauNun = () => (GBAU.state.best || {}).umbau || null;
   // v25-stimmig: the garden over three years, one step of „Rückgängig“ (gbau/gb_projekte.js etappen); what is built keeps its year
   function etappen() {
-    const E = GBPROJ.etappen(GBAU.state.items.map(it => ({ it, B: safe(() => GBAU.built(it), null) }))),
+    const E = GBPROJ.etappen(
+        GBAU.state.items.map(it => ({ it, B: safe(() => GBAU.built(it), null) })),
+        safe(() => ((window.GGFERTIG && window.GGFERTIG.sitz()) || {}).id, 0)
+      ),
       H = Math.min(BIS - 2, heute());
     GBAU.mehrere(() =>
       E.forEach((L, i) => {

@@ -25,6 +25,8 @@ HELP = r"""window.VS25 = {
     if (!W) return null; const G = GBFORM.laenge(W.L), a = GBNATUR.bei(W.L, G * s).p, b = GBNATUR.bei(W.L, Math.min(G, G * s + 6)).p;
     return { x: a[0], y: a[1], yaw: (Math.atan2(b[0] - a[0], b[1] - a[1]) * 180) / Math.PI }; },
   mitte: () => LAGE.nach(-1.5, -8),
+  stil(id) { const [zeig, sicht = ''] = GBIDEEN.D.GESTALT.find(g => g.id === id).foto, p = GBIDBLICK.platz(VS25i, { site: GGIDEEN.site0(), db: GPLAN.data.db, zeig, sicht });
+    if (!p) return null; const [x, y] = LAGE.nach(p.x, p.y); return { x, y, yaw: LAGE.az(p.yaw) }; },
 }; 0"""
 with lib.browser() as b:
     errs = []
@@ -82,7 +84,7 @@ with lib.browser() as b:
         open(os.path.join(OUT, 'site_echt.json'), 'w', encoding='utf-8').write(E('JSON.stringify(GGIDEEN.site0())'))
         if not NUR or 'regal' in NUR:
             # the shelf: what it is about under every name, the photos as they are in the repository
-            E("GG.bibliothek.zeige('ideen'); GG.neu(); 0"); raf(3); time.sleep(1.5); steps(4)
+            E("GG.bibliothek.zeige('ideen'); GG.neu(); 0"); raf(3); warte('GGIDEEN.regal.stileFertig', 300); raf(3); time.sleep(1.0); steps(4)
             txt = E("[...document.querySelectorAll('#ggbib .gg-card')].map(e => e.title).join(' | ')")
             fehlt = [i for i in J('GGFERTIG.liste.map(g => g.idee)') + J('GBIDEEN.D.GESTALT.map(g => g.idee)') if i not in txt]
             ck('the shelf: the card of every garden and style says its idea first', not fehlt, json.dumps(fehlt[:3], ensure_ascii=False))
@@ -136,9 +138,10 @@ with lib.browser() as b:
                 pg.screenshot(path=os.path.join(OUT, 'regal_3.jpg'), type='jpeg', quality=88)
             E("GGANSICHT.geh('vogel', { sofort: true, ganz: true }); 0"); steps(6)
             bild(gid + '_1_oben', f'GAME.orbit(203, 60, 60, [{m[0]}, {m[1]}, 0])')
-            p, q = (J('GGFERTIG.platz(0)'), J('GGFERTIG.platz(1)')) if gid in fertig else (J('VS25.auf(0.3)'), J('VS25.auf(0.62)'))
+            # (a style: from where the piece that carries it is seen best, gbau/gb_ideen_daten.js foto – the photo of its card)
+            p, q = (J('GGFERTIG.platz(0)'), J('GGFERTIG.platz(1)')) if gid in fertig else (J(f"VS25.stil('{gid}')") or J('VS25.auf(0.3)'), J('VS25.auf(0.62)'))
             if p:
-                bild(gid + '_2_tag', zu_fuss(p), gid + '-tag' if gid in fertig else None)
+                bild(gid + '_2_tag', zu_fuss(p), gid + '-tag' if gid in fertig else 'stil-' + gid)
             a = J('VS25.auf(0.38)')
             if a:
                 bild(gid + '_3_weg', zu_fuss(a, -8, 62))

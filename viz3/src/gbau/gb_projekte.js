@@ -11,7 +11,7 @@
 //   GBPROJ.jahre(items, plants, { heute, von, bis })        the project list by year with sums (shape at the function)
 //   GBPROJ.text(L, o)                                       the project list as text (copy, print)
 //   GBPROJ.raeumen(best)                                    { min, satz } what is to be cleared away first (v25-stimmig), or null
-//   GBPROJ.etappen(items)                                   [[ids], [ids], [ids]] a good order over three years (v25-stimmig)
+//   GBPROJ.etappen(items, id)                               [[ids], [ids], [ids]] a good order over three years (v25-stimmig); id: a thing at the first place
 // garten-umbau2 (night of 15./16.12.2026): the jobs of a draft's rebuilding of buildings of today – „Bungalow neu decken“ – stand in
 // the list like the planned things, with year, state, cost and hours (o.umbau of jahre: gbau/gb_umbau_rein.js jobs).
 import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
@@ -155,7 +155,7 @@ export const GBPROJ = (() => {
   // them any more. (Trees are planted in the first year anyway, they need the longest.)   items: [{ it, B }] as jahre() takes them
   const ZUERST = /^(hecke|wildhecke|teich|huegel|mauer|trockenmauer|hangterrasse|wasserlauf|staustufe|quellstein)/,
     ZULETZT = /^(beet|stauden|wiese|rasen|gemuese|rosenbogen|insektenhotel|ding$)/;
-  function etappen(items) {
+  function etappen(items, id = 0) {
     const L = items.filter(e => e && e.it && e.B),
       um = e => GBFORM.welt(e.it, e.B.foot.form),
       platz = L.filter(e => /^platz/.test(e.it.typ) && e.B.foot && e.B.foot.form).map(e => ({ e, U: um(e), auf: [] })),
@@ -168,8 +168,8 @@ export const GBPROJ = (() => {
         wo.set(e.it.id, p);
       }
     }
-    // (the generator puts the piece that carries a garden first)
-    let erster = platz.find(p => p.auf.length > 1) || platz[0] || null;
+    // the place a ready-made garden is about (its seat: id), else the first one with things on it
+    let erster = wo.get(id) || platz.find(p => p.auf.length > 1) || platz[0] || null;
     if (!erster) {
       // (a hammock between two trees needs no paving: the first loose thing and what stands beside it)
       const d = L.find(e => e.it.typ === 'ding');
