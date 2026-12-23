@@ -128,6 +128,18 @@ with lib.browser() as b:
                 PROJ.append(gid); E('GGPROJEKTE.oeffne(); 0'); raf(3); time.sleep(0.3)
                 t, u0 = E("document.querySelector('#ggproj').innerText"), E('GBAU.ui.undo.length')
                 lib.page_shot(pg, OUT, 'projekte_1')
+                # the same thing several times over is one line: its „+“ moves all of them and is one step, its count shows them one by one
+                Z = J("""(() => { const L = [...document.querySelectorAll('#ggproj .gg-projekte-jetzt li')], n = z => z.querySelector('.gg-projekte-n').textContent, M = L.find(z => z.dataset.mehr && z.querySelector('[data-proj="j+"]'));
+                  return { n: L.length, doppelt: L.map(n).filter((a, i, A) => A.indexOf(a) !== i), mehr: M ? M.dataset.mehr : '', name: M ? n(M) : '' }; })()""")
+                jahre = lambda: J(f"[{Z['mehr']}].map(id => GBPROJ.jahrOf(GBAU.state.items.find(i => i.id === id), GGPROJEKTE.heute()) - GGPROJEKTE.heute())")
+                knopf = lambda q: E(f"document.querySelector('#ggproj .gg-projekte-jetzt li[data-mehr=\"{Z['mehr']}\"] {q}').click(); 0")
+                v0 = jahre(); knopf('[data-proj="j+"]'); steps(4); raf(3); v1, s1 = jahre(), E('GBAU.ui.undo.length') - u0
+                E('GBAU.undo(); 0'); steps(4); raf(3); v2 = jahre()
+                E('GGPROJEKTE.zu(); GGPROJEKTE.oeffne(); 0'); raf(3); knopf('.gg-projekte-zahl'); raf(3); time.sleep(0.2)
+                e1 = J(f"[{Z['mehr']}].filter(id => document.querySelector('#ggproj .gg-projekte-jetzt li.teil[data-id=\"' + id + '\"]')).length"); lib.page_shot(pg, OUT, 'projekte_1_einzeln')
+                knopf('.gg-projekte-zahl'); raf(3)
+                ck('the project list: the same thing several times over is one line, one click moves all of them, one step back; the count shows them one by one',
+                   not Z['doppelt'] and len(v0) > 1 and set(v0) == {0} and set(v1) == {1} and set(v2) == {0} and s1 == 1 and e1 == len(v0) and E("document.querySelectorAll('#ggproj li.teil').length") == 0, json.dumps([Z, v0, v1, v2, s1, e1], ensure_ascii=False))
                 E("(e => { e.scrollTop = 1e6; })(document.querySelector('#ggproj .gg-projekte-in').scrollHeight > document.querySelector('#ggproj .gg-projekte-in').clientHeight + 4 ? document.querySelector('#ggproj .gg-projekte-in') : document.querySelector('#ggproj')); 0"); raf(2); lib.page_shot(pg, OUT, 'projekte_1_unten')
                 E("document.querySelector('#ggproj [data-proj=etappen]').click(); 0"); steps(8); raf(3); time.sleep(0.4)
                 j, u1 = J('GBAU.state.items.map(i => GBPROJ.jahrOf(i, 0))'), E('GBAU.ui.undo.length')
