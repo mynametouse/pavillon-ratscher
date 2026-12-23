@@ -19,7 +19,7 @@
 //   GBSZENEN.kosten(L)                  { eur, std, dinge }     rough price and hours
 // U (the surroundings, all optional): { grenze: [[x, y] …], bauten: [{ key, name, gen, h, P }], baeume: [{ x, y, r (trunk), R (crown), h, name }],
 //   dinge: [{ name, P }], geplant: [{ name, P, fl }], wege: [[[x, y] …] …], bach: (x, y) → metres from its axis, boden: (x, y) → z, nord: heading of true
-//   north, sonne: (monat, stunde) → { az, el } }
+//   north, sonne: (monat, stunde) → { az, el }, docke: (corner, place) moves the place to where a canopy leaning on a house will really stand }
 // Deterministic: the same id, size and mixture always make the same corner.
 import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
@@ -1064,7 +1064,10 @@ export const GBSZENEN = (() => {
           const a = anker(id, q.x, q.y, U),
             w = a.az != null ? { az: a.az, wort: WORT.wand } : richtung(id, a.x, a.y, U);
           if (offen && zugestellt(a.x, a.y, blickVon(w.az), R, U)) continue;
-          const r = setze(L, { x: a.x, y: a.y, az: w.az }, U, a.baum ? { baum: a.baum } : null);
+          // (v26-zusammen: a canopy before a low eave stands free, up to a metre and a half from the wall – the corner is weighed where it will stand)
+          const S = { x: a.x, y: a.y, az: w.az };
+          if (a.fang === 'wand' && U.docke) U.docke(L, S);
+          const r = setze(L, S, U, a.baum ? { baum: a.baum } : null);
           if (r.lv > (best.length ? 0 : knappst)) continue;
           best.push({
             x: r2(a.x),
