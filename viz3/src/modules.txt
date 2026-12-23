@@ -387,6 +387,7 @@ gg/gg_innen.js              # feat/garten-innen the things in the buildings in 3
 gg/gg_feuer.js              # feat/garten-innen fire, stoves, the Aufguss, the shower: state, light, glow, flames, smoke, steam, sounds (GGFEUER)
 gg/gg_dinge_tun.js         # natur-aussen pieces that move: a wind chime that rings, a pump's handle and its water (GGTUN)
 gg/gg_nutzen.js             # feat/garten-innen using them: sit, lie, lamps with the shared garden light (GGNUTZEN)
+gg/gg_dinge_wand_rein.js    # natur-aussen a wall seen square on: windows, shutters, doors, and where between them a lamp or a flower box has room – pure (GGWANDREIN)
 gg/gg_dinge_wand.js         # natur-aussen a lamp or a wreath takes hold of the wall of a house (GGWAND)
 gg/gg_szenen.js             # natur-szenen ready-made corners: on the shelf, at the pointer as they will stand, set with one click, by evening light (GGSZENEN)
 gg/gg_einrichten.js         # feat/garten-innen furnishing in the mode: properties, the shelf „Einrichtung“, setting and choosing from above and on foot (GGEINR)

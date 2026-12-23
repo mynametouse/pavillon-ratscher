@@ -296,6 +296,18 @@ def main():
                     haengt[f'garage{i}'] = J(f"NA.hang('wandlaterne', [{a[0]}, {a[1]}, (KERN.ground({a[0]}, {a[1]}) || 0) + 1.7], [{q[0]}, {q[1]}, (KERN.ground({a[0]}, {a[1]}) || 0) + 1.7])")
                 print('HANG', json.dumps(haengt), flush=True)
                 ck('lamps and a wreath take hold of the walls of the houses, at the height one points to', all(haengt[k] and haengt[k]['id'] and 0.4 < haengt[k]['z'] < 2.4 for k in ('links', 'rechts', 'kranz', 'kasten1', 'kasten2', 'ampel', 'garage0', 'garage1')), json.dumps(haengt))
+                # held to the middle of a window: a lamp goes to the bare wall beside it (and its shutters), a flower box under it
+                fe = J("(() => { const W = GBHUELLE.waende('bungalow').find(w => w.ops.some(o => o.s > 0.5) && w.ops.some(o => o.s < 0.3)), o = W.ops.find(q => q.s > 0.5), l = Math.hypot(W.b[0] - W.a[0], W.b[1] - W.a[1]), e = [(W.b[0] - W.a[0]) / l, (W.b[1] - W.a[1]) / l], t = (o.a0 + o.a1) / 2 - W.a0; return { p: [W.a[0] + e[0] * t, W.a[1] + e[1] * t], e, n: W.n, b: o.a1 - o.a0, s: o.s, h: o.h }; })()")
+                nebenan = {}
+                for d, hoch in (('wandlaterne', 1.5), ('wandleuchte', 1.4), ('blumenkasten', 1.35)):
+                    zb = E(f"KERN.ground({fe['p'][0]} + {fe['n'][0]}, {fe['p'][1]} + {fe['n'][1]}) || 0")
+                    h_ = J(f"NA.hang('{d}', [{fe['p'][0]} + {fe['n'][0]} * 3, {fe['p'][1]} + {fe['n'][1]} * 3, {zb + hoch}], [{fe['p'][0]}, {fe['p'][1]}, {zb + hoch}])")
+                    nebenan[d] = h_ and {'u': round((h_['p'][0] - fe['p'][0]) * fe['e'][0] + (h_['p'][1] - fe['p'][1]) * fe['e'][1], 2), 'z': h_['z'], 'id': h_['id']}
+                print('AT THE WINDOW', json.dumps(nebenan), json.dumps(fe), flush=True)
+                ck('held to a window: the lamps hang beside it, the flower box under it', all(nebenan.values()) and all(abs(nebenan[d]['u']) > fe['b'] / 2 + 0.07 for d in ('wandlaterne', 'wandleuchte')) and abs(nebenan['blumenkasten']['u']) < 0.25 and nebenan['blumenkasten']['z'] + 0.34 < fe['s'] + 0.2, json.dumps(nebenan))
+                for h_ in nebenan.values():
+                    if h_:
+                        E(f"GBAU.remove({h_['id']})")
                 # the wreath hangs on the front door: it goes with the leaf when that opens, and back with it
                 wo = f"GB3D.LIVE.get({(haengt['kranz'] or {}).get('id') or -1})"
                 w0 = J(f"{wo} ? {wo}.group.position.toArray() : null")
