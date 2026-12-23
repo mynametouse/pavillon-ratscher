@@ -62,7 +62,7 @@ Jahr rechnen etwa 35 ms, die Tafel mit allen Stufen etwa 90 bis 180 ms, eine Stu
 
 ## Für den Lead
 
-- Der Branch enthält `feat/natur-strom`, `-wasser` und `-waerme` (Stand 23.12., 02:40). Einmal diesen Branch zusammenführen genügt.
+- Der Branch enthält `feat/natur-strom`, `-wasser` und `-waerme` (Stand 23.12., 02:40). Neuere Commits von Wasser und Wärme danach einzeln zusammenführen.
 - Kleine Eingriffe, im Code mit `natur-versorgung` markiert: `gb_katalog`, `gb_mehr`, `gb_liste`, `gb_modus`, `gb_3d`, `gb_bau`, `gb_regeln`, `gb_werk_klein`, `gb_bilder`, `gg_ansicht`, `gg_bibliothek`, `gg_datei`,
   `gg_zonen`, `modules.txt`, `parts.txt`, `tools/garten/bilder.py`.
 - Konflikte sind am ehesten in `modules.txt`, `parts.txt` und `gbau/bilder/index.json` zu erwarten: beide Seiten behalten.
