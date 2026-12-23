@@ -222,6 +222,7 @@ gbau/gb_flaeche.js          # natur-flaechen beds, meadows, mounds … with a na
 gplan/gp_jahre.js           # natur-jahre a planned garden over ten years: growth, crowding, care, harvest, bloom, privacy – pure (GPJAHRE)
 gbau/gb_mehr_formen.js     # natur paths, beds, meadows, places, mounds, hedges, fences, walls in free forms – pure
 gbau/gb_mehr_haeuser.js    # natur more buildings for the library – pure
+gbau/gb_kette.js           # natur-aussen strings of lights, lanterns, pennants from point to point: what holds them, how they hang – pure (GBKETTE)
 gbau/gb_mehr_aussen.js     # natur more things for outside – pure
 gbau/gb_mehr_bach.js       # natur what makes the banks of the brook beautiful – pure
 gbau/gb_mehr.js            # natur gathers the types that live in files of their own – pure (GBMEHR)
@@ -283,6 +284,19 @@ gg/gg_geist.js              # feat/garten-griff the translucent preview of a cat
 gg/gg_griff.js              # feat/garten-griff on foot: the preview at the crosshair, wheel, click, Q, Alt, E takes up; Vogelblick: setting, choosing, dragging, the ring; staking out (GGGRIFF)
 gg/gg_schnell.js            # feat/garten-griff the quick bar: eight things at hand on foot and in the Vogelblick, keys 1–8, kept through SAVE (GGSCHNELL)
 # feat/garten-modelle: the things of the garden mode's library – furniture and small things, free models (CC0) and built ones
+# natur-aussen: the things for outside of 22.12.2026, each kind in a file of its own (pure; gathered by gg/gg_dinge_daten.js)
+gg/gg_dinge_hilf.js         # natur-aussen what they are made with: grown posts, split logs, broken stones, cushions, thrown cloths – pure (GGHILF)
+gg/gg_dinge_licht.js        # natur-aussen light for the evening: strings of bulbs, lanterns, torches, jars, lamps along the way – pure
+gg/gg_dinge_feuer.js        # natur-aussen fire: burning log, basket, kettle, stone barbecue, clay oven – pure
+gg/gg_dinge_sitz.js         # natur-aussen places to sit and lie: armchair, lounger, bench round a tree, stone, logs, egg chair, straw – pure
+gg/gg_dinge_bilder.js       # natur-aussen the pictures they wear, drawn when first used: end grain, straw, wicker, fleece (GGBILDER)
+gg/gg_dinge_topf.js         # natur-aussen plants in things: herb crates, hanging basket, espalier pear, bean wigwam, tubs – pure
+gg/gg_dinge_wasser.js       # natur-aussen water in small things: bird bath, zinc tub pond, hand pump, bowl with candles – pure
+gg/gg_dinge_blumen.js       # natur-aussen flowers one recognises, built petal by petal; bouquets, sprigs – pure (GGBLUMEN)
+gg/gg_dinge_deko.js         # natur-aussen what makes it cosy: bouquets, wreaths, cushions, picnic, laid table, wind chime, insect house, rose arch – pure
+gg/gg_dinge_abend_rein.js   # natur-aussen which small lamps light up what, how a flame flickers – pure (GGLICHTREIN)
+gg/gg_dinge_abend.js        # natur-aussen the lamps of the evening: what they light up, the switch for all of them (GGABEND)
+gg/gg_dinge_schein.js       # natur-aussen flames that move, halos, sparks, only while something burns (GGSCHEIN)
 gg/gg_dinge_daten.js        # feat/garten-modelle the things: kind, size, where they belong, what one does with them – pure (GGDATEN)
 gg/gg_dinge.js              # feat/garten-modelle a thing as a group in metres, loaded or built when first used; lamps, seats' places (GGDINGE)
 # feat/garten-aufbau: „Aufbau zeigen“ – a planned building phase by phase, with a cutting list (after the gbau/ modules it reads)
@@ -328,8 +342,12 @@ gg/gg_oeffnung.js           # garten-oeffnung „Fenster und Türen“ in the pr
 gbau/gb_innen.js            # feat/garten-innen the furnishing as data: sets laid out for the room, rules, use points; registers with GBBAU – pure (GBINNEN)
 gg/gg_innen.js              # feat/garten-innen the things in the buildings in 3D, loaded when near or chosen (GGINNEN)
 gg/gg_feuer.js              # feat/garten-innen fire, stoves, the Aufguss, the shower: state, light, glow, flames, smoke, steam, sounds (GGFEUER)
+gg/gg_dinge_tun.js         # natur-aussen pieces that move: a wind chime that rings, a pump's handle and its water (GGTUN)
 gg/gg_nutzen.js             # feat/garten-innen using them: sit, lie, lamps with the shared garden light (GGNUTZEN)
+gg/gg_dinge_wand.js         # natur-aussen a lamp or a wreath takes hold of the wall of a house (GGWAND)
 gg/gg_einrichten.js         # feat/garten-innen furnishing in the mode: properties, the shelf „Einrichtung“, setting and choosing from above and on foot (GGEINR)
+gg/gg_dinge_kette_rein.js   # natur-aussen a string of lights in parts: posts, rope round a trunk, hooks, cord, bulbs, lampions, lanterns, pennants, leaves – pure (GGKETTEREIN)
+gg/gg_dinge_kette.js        # natur-aussen … drawn between trees, houses and posts; their cards with the lamps on the shelf „Einrichtung“ (GGKETTE)
 # echt-bauen werkplan: how every planned building is really built, part by part and hand by hand (after the furnishing whose things it places)
 gbau/gb_werk_texte.js       # echt-bauen werkplan what is said at every step: what, how one sees it is right, the usual mistake, tools, material – pure (GBWTEXT)
 gbau/gb_werk_klein.js       # echt-bauen werkplan the small things' plans (raised bed, swing, grill …), called by gb_werk.js – pure (GBWKLEIN)

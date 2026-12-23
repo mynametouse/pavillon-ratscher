@@ -1435,7 +1435,8 @@ export const GBKAT = (() => {
     fest: KLEIN_FEST,
   };
   TYPEN.push(...GBMEHR.typen(H, KLEIN_FEST)); // natur: types in files of their own (gb_mehr.js)
-  const BY = new Map([...TYPEN, DING, FREI].map(t => [t.id, t]));
+  // (natur-aussen: strings of lights – they hang on trees, houses and posts and are drawn by gg/gg_dinge_kette.js)
+  const BY = new Map([...TYPEN, DING, FREI, ...GBMEHR.allein(H, KLEIN_FEST)].map(t => [t.id, t]));
   // garten-wasser (V21f): 'teich' | 'lauf' | null for a type's id
   const wasser = id => (BY.get(id) || {}).wasser || null;
   // garten-wasser2: 'quelle' | 'stufe' | 'steg' | 'tritt' | null – what belongs to a water

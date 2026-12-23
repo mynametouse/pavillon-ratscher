@@ -99,7 +99,8 @@ test('what belongs where: groups of buildings, the filter, the library line, a s
   // seats at a sitting height (the upper bench of a sauna higher); every seat and bed within the thing
   for (const d of D.DINGE)
     for (const n of d.nutzen || [])
-      if (n.art === 'sitzen') assert.ok(n.eye > 0.9 && n.eye < (d.kat === 'sitzen' && d.bau ? 1.85 : 1.45), d.id + ' eye ' + n.eye);
+      // (natur-aussen: on a picnic blanket one sits on the ground)
+      if (n.art === 'sitzen') assert.ok(n.eye > (d.id === 'picknick' ? 0.75 : 0.9) && n.eye < (d.kat === 'sitzen' && d.bau ? 1.85 : 1.45), d.id + ' eye ' + n.eye);
 });
 
 test('built things: their parts make sound geometry in the size the data states, standing on z = 0, within the budget', () => {
@@ -124,7 +125,9 @@ test('built things: their parts make sound geometry in the size the data states,
       assert.equal(g.attributes.uv.count, P.count, d.id + ': uv');
       tris += P.count / 3;
       // the meshes gg_dinge.js makes of them: one per photo material or picture, one per glowing stuff, the plain colours in two
-      groups.add(st.glow ? (p.an ? 'an:' : 'gl:') + p.m : st.mat || (st.bild ? 'bild:' + st.bild : st.zwei ? 'pal2' : 'pal1'));
+      // (natur-aussen: the living flames and the shine of gg_dinge_schein.js are drawn only while a thing burns – by day none of them counts)
+      if (p.m !== 'lohe' && p.m !== 'schein')
+        groups.add(st.glow ? (p.an ? 'an:' : 'gl:') + p.m : st.mat || (st.bild ? 'bild:' + st.bild : st.zwei ? 'pal2' : 'pal1'));
       if (!p.an) for (let i = 0; i < P.count; i++) box.expandByPoint(v.fromBufferAttribute(P, i));
     }
     const sz = box.getSize(new THREE.Vector3()),

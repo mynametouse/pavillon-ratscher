@@ -686,6 +686,9 @@ export const GBREGELN = (() => {
         continue;
       }
       // ---- other buildings ----
+      // natur-aussen: a lamp on a wall, a wreath on a door touch their house on purpose
+      const anWand = q => !!(q.B && q.B.innen && q.B.innen.haengt) || !!(GBKAT.typ(typeOf(q)) || {}).luft; // … a string of lights hangs over everything
+      if (anWand(it)) continue;
       for (const b of (site && site.buildings) || []) {
         // garten-anbau (V20x): a lean-to stands at its house on purpose
         if (o.an && o.an === b.key) continue;
@@ -719,6 +722,7 @@ export const GBREGELN = (() => {
       }
       for (const other of items) {
         if (other === it || other.id < it.id || other.B.facts.flaeche) continue;
+        if (anWand(other)) continue; // natur-aussen
         const of = grundriss(other, other.B); // natur-wege
         // garten-anbau (V20x): a lean-to and the planned house it leans on
         if (o.an === 'p:' + other.id || other.B.o.an === 'p:' + it.id) continue;
