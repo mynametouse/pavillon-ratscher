@@ -1,4 +1,4 @@
-# V25b, the first complete state of the second load: fifteen helpers' newest states together on top of V25a. In this order every one of the eighteen machines
+# V25b, the first complete state of the second load: fifteen helpers' newest states together on top of V25a. In this order every one of the eighteen machines (run 1, 09:38)
 # has about fourteen minutes (rest[i::k] in feat.yml). Not here, green in the helpers' own rounds on nearly this state: v25_stimmig, garten_zonen_gg,
 # v25_blick:gaerten,bauten, garten_heft, v25_maschinen_bilder.
 farb_buendel
