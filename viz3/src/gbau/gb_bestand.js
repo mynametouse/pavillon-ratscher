@@ -91,16 +91,16 @@
 import * as THREE from 'three';
 import { V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
-import { markDirty, VEG, whenLoaded } from '../core/assets.js';
+import { markDirty, whenLoaded } from '../core/assets.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { GBLAGE } from './gb_lage.js';
 import { BUILD, bldEigen, bldRects, bldSet, COL, DOORS, inRect, PHN, WALK } from '../core/geo.js';
 import { rebuildGrids } from '../game/walkable.js';
-import { TREEG, TREES, treeLeafLevels } from '../garden/trees.js';
 import { GARAGE } from '../garden/garage.js'; // garten-umbau (V21u): the old garage on the slab
 import { GBUMBAU } from './gb_umbau.js';
 import { GBHUELLE } from './gb_huelle.js'; // echt-bauen umbau
 import { GBBESTREIN } from './gb_bestand_rein.js';
+import { GBBAUMART } from './gb_baumart.js'; // v27-arten
 import { GBFERN } from './gb_fernbaum.js'; // v27-ferne: the trees round the garden and today's shrubs
 import { GBFERNREIN } from './gb_fernbaum_rein.js';
 import { GBHAUS } from './gb_fernhaus.js'; // v27-nachbarn: the neighbours' buildings and the houses round the garden
@@ -467,6 +467,7 @@ export const GBBEST = (() => {
       if (d) {
         e[12] += d[0];
         e[14] -= d[1];
+        if (NEUM.has(idx)) e[13] = GBBAUMART.boden(e[12], -e[14]) - 0.03; // v27-arten: up and down the slopes
       }
       // felled: nothing of it is drawn (no size), where it stands – the mesh's sphere keeps its place
       if (weg || LUFT.has(idx)) for (const j of [0, 1, 2, 4, 5, 6, 8, 9, 10]) e[j] = 0; // natur-innen: LUFT
@@ -555,7 +556,8 @@ export const GBBEST = (() => {
     if (GBFERN.art(idx)) return GBFERN.baum(idx); // v27-ferne
     const t = window.SITE && window.SITE.trees && window.SITE.trees[idx];
     if (!t || !(window.BAUMREG && window.BAUMREG.has(idx))) return null;
-    const o = BAUM0[idx] || [t[0], t[1]],
+    // (v27-arten: an added tree where it stands – the site's list has it turned back into the old drawing, ten metres off)
+    const o = BAUM0[idx] || (NEUB.has(idx) ? [NEUB.get(idx).x, NEUB.get(idx).y] : [t[0], t[1]]),
       d = RUECK.get(idx) || null,
       g0 = GR0[idx] || [t[3], t[2]];
     return {
@@ -575,196 +577,88 @@ export const GBBEST = (() => {
       gross: GROSS.has(idx),
       fehlt: GFEHLT.has(idx),
       neu: NEUB.has(idx),
+      art: NEUB.has(idx) ? NEUB.get(idx).art : null, // v27-arten
       wo: GBFERN.wo(o[0] + (d ? d[0] : 0), o[1] + (d ? d[1] : 0)), // v27-ferne: 'garten' | 'nachbar' | 'umgebung'
     };
   }
-  // ---------------- garten-bestand2: trees the model lacks – built like a near tree of garden/trees.js, one set of meshes each ----------------
-  const NEUM = new Map(), // idx → { art, ms: its meshes, lod: its two sets of levels, col: index in COL, ib: the bark that carries its place, da }
-    ZW = new Map(), // leaf cards of the kit → their twin for the added trees
+  // ---------------- garten-bestand2: trees the model lacks ----------------
+  // v27-arten: they are drawn by gbau/gb_baumart.js – one set of nets a kind for all of them, whatever their number; here: where each stands, its trunk
+  const NEUM = new Map(), // idx → { art, im, i: its place in the kind's mesh (metres: crown radius, height, crown radius), z: the ground, col: index in COL }
+    COLFREI = [], // places in COL given up
     AUF = new THREE.Vector3(0, 1, 0),
     Q4 = new THREE.Quaternion(),
-    S4 = new THREE.Vector3(),
-    FARBE = new THREE.Color();
+    S4 = new THREE.Vector3();
+  // the shape a kind has (its crown's radius to its height) – null for a kind there is not
   const kitOf = art => {
-    const A = GBBESTREIN.ARTEN[art];
-    return (A && TREES[A.kit]) || null;
+    const A = Object.prototype.hasOwnProperty.call(GBBESTREIN.ARTEN, art) ? GBBESTREIN.ARTEN[art] : null;
+    return A ? { H: 1, R: A.r / A.h } : null;
   };
-  // the same turn and the same shade of green whenever a tree is built: from its number
+  // the same turn whenever a tree is built: from its number
   const wuerfel = (id, k) => {
     const v = Math.sin((id + 1) * 12.9898 + k * 78.233) * 43758.5453;
     return v - Math.floor(v);
   };
-  // The leaf cards of a kind are shared by every tree of that kind in the game – never changed. The added trees draw a twin of
-  // them: the same vertices, an index of its own in a shuffled order, so that the season can thin their crowns (the first share of
-  // the cards is drawn) as garden/laub_jahr.js does for the trees the garden was built with.
-  function zwilling(g, kit) {
-    let t = ZW.get(g);
-    if (t) return t;
-    if (!g.index) return g;
-    t = new THREE.BufferGeometry();
-    for (const [n, a] of Object.entries(g.attributes)) t.setAttribute(n, a);
-    const ix = g.index.array.slice(),
-      n = Math.floor(ix.length / 6);
-    let s = 20261215;
-    const z = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
-    for (let i = n - 1; i > 0; i--) {
-      const j = Math.floor(z() * (i + 1));
-      if (i === j) continue;
-      for (let q = 0; q < 6; q++) {
-        const v = ix[i * 6 + q];
-        ix[i * 6 + q] = ix[j * 6 + q];
-        ix[j * 6 + q] = v;
-      }
-    }
-    t.setIndex(new THREE.BufferAttribute(ix, 1));
-    t.boundingBox = g.boundingBox ? g.boundingBox.clone() : null;
-    t.boundingSphere = g.boundingSphere ? g.boundingSphere.clone() : null;
-    t.name = (g.name || 'leaves') + ' (added trees)';
-    t.userData.karten = n;
-    t.userData.kit = kit;
-    ZW.set(g, t);
-    return t;
-  }
-  function neuBauen(t) {
-    const A = GBBESTREIN.ARTEN[t.art],
-      K = kitOf(t.art);
-    if (!K || !K.bg || !K.lg) return null;
-    const LG = treeLeafLevels(K),
-      ib = new THREE.InstancedMesh(K.bg, K.bark, 1),
-      il = new THREE.InstancedMesh(zwilling(LG[0], A.kit), K.leaf, 1),
-      ms = [ib, il],
-      hell = 0.86 + wuerfel(t.id, 1) * 0.2;
-    il.setColorAt(0, FARBE.setRGB(hell, hell, hell));
-    il.instanceMatrix = ib.instanceMatrix;
-    // three levels each for bark and crown, as a near cell of the garden's trees
-    const lv = [1, 2].map(j => [
-      new THREE.InstancedMesh(j === 1 ? K.bgMid : K.bgFar, K.bark, 1),
-      new THREE.InstancedMesh(zwilling(LG[j], A.kit), K.leaf, 1),
-    ]);
-    for (const [b, l] of lv) {
-      b.instanceMatrix = l.instanceMatrix = ib.instanceMatrix;
-      l.instanceColor = il.instanceColor;
-      ms.push(b, l);
-    }
-    for (const im of ms) {
-      im.castShadow = true;
-      im.receiveShadow = true;
-      im.frustumCulled = true;
-      im.userData.noMerge = true;
-      if (im.material === K.leaf) im.customDepthMaterial = K.depth;
-    }
-    COL.push([0, 0, 0, 0, 0, 4, 'tree', undefined, undefined]);
-    return {
-      art: t.art,
-      kit: A.kit,
-      ms,
-      ib,
-      farbe: il.instanceColor,
-      hell,
-      lod: [
-        { ms: [ib, lv[0][0], lv[1][0]], d: [30, 110], sh: 1 },
-        { ms: [il, lv[0][1], lv[1][1]], d: [30, 110], sh: 1 },
-      ],
-      col: COL.length - 1,
-      da: false,
-    };
-  }
-  // an added tree where and as large as t says (built at the first time, shown again after it was taken out)
+  // an added tree where and as large as t says (its place in the nets at the first time)
   function neuStellen(idx, t) {
     let R = NEUM.get(idx);
     if (R && R.art !== t.art) {
       // (a felling in this draft belongs to the draft, not to the kind: it stays across the new kind)
       const weg = FELL.has(idx);
       neuWeg(idx);
-      NEUM.delete(idx);
       if (weg) FELL.add(idx);
       R = null;
     }
     if (!R) {
-      R = neuBauen(t);
-      if (!R) return false;
+      R = {
+        art: t.art,
+        col: COLFREI.length ? COLFREI.pop() : COL.push([0, 0, 0, 0, 0, 4, 'tree', undefined, undefined]) - 1,
+      };
       NEUM.set(idx, R);
     }
-    const K = kitOf(t.art),
-      sy = t.h / K.H,
-      sx = THREE.MathUtils.clamp(t.r / K.R, sy * 0.75, sy * 1.3),
-      rad = kitDick(t.h);
+    [R.im, R.i] = GBBAUMART.platz(idx, t);
+    R.z = GBBAUMART.boden(t.x, t.y);
+    const rad = kitDick(t.h),
+      e = COL[R.col];
     Q4.setFromAxisAngle(AUF, wuerfel(t.id, 0) * 6.283);
-    M4.compose(V(t.x, t.y, 0), Q4, S4.set(sx, sy, sx));
-    R.ib.setMatrixAt(0, M4);
-    R.ib.instanceMatrix.needsUpdate = true;
-    M0.set(mk(R.ib, 0), M4.clone());
+    M4.compose(V(t.x, t.y, R.z - 0.03), Q4, S4.set(t.r, t.h, t.r));
+    R.im.setMatrixAt(R.i, M4);
+    R.im.instanceMatrix.needsUpdate = true;
+    M0.set(mk(R.im, R.i), M4.clone());
     C0.set(idx, [t.x - rad, t.x + rad, t.y - rad, t.y + rad]);
-    if (!R.da) {
-      R.da = true;
-      for (const im of R.ms) TREEG.add(im);
-      for (const L of R.lod) VEG.add(L);
-    }
-    window.BAUMREG.set(idx, { inst: [[R.ib, 0]], col: R.col });
+    [e[0], e[1], e[2], e[3]] = C0.get(idx);
+    e[4] = R.z;
+    e[5] = R.z + 4;
+    window.BAUMREG.set(idx, { inst: [[R.im, R.i]], col: R.col });
     RUECK.delete(idx);
     baumZeigen(idx);
-    LAUBK = '';
     return true;
   }
   function neuWeg(idx) {
     const R = NEUM.get(idx);
-    if (!R || !R.da) return;
-    R.da = false;
-    for (const im of R.ms) TREEG.remove(im);
-    for (const L of R.lod) {
-      const i = VEG.lod.indexOf(L);
-      if (i >= 0) VEG.lod.splice(i, 1);
-    }
+    if (!R) return;
+    NEUM.delete(idx);
+    GBBAUMART.raus(idx);
     if (COL[R.col]) sperre(COL[R.col], 7, true);
+    COLFREI.push(R.col);
     window.BAUMREG.delete(idx);
     FELL.delete(idx);
     RUECK.delete(idx);
     C0.delete(idx);
-    M0.delete(mk(R.ib, 0));
+    M0.delete(mk(R.im, R.i));
   }
-  // What the season asks of the added trees' leaves (garden/laub_jahr.js works the year out and sets the trees the garden was built
-  // with; these follow it): how many of their cards are drawn, and their colour – each tree's own shade times the season's factor.
-  let LAUBK = '';
-  function laub() {
-    const LJ = window.LAUBJAHR;
-    if (!NEUM.size || !LJ || !LJ.jetzt || !LJ.blatt) return;
-    let J = null;
-    try {
-      J = LJ.jetzt();
-    } catch (e) {}
-    if (!J || J.aus || J.doy == null || !J.arten) return;
-    const k = J.doy + ':' + [...NEUM].map(([i, R]) => i + R.art + (R.da ? 1 : 0)).join(',');
-    if (k === LAUBK) return;
-    LAUBK = k;
-    let neu = false;
-    for (const g of ZW.values()) {
-      const Z = J.arten[g.userData.kit];
-      if (!Z) continue;
-      const n = g.userData.karten | 0,
-        zahl = !Z.sichtbar ? 0 : Z.anteil >= 1 ? Infinity : Math.max(1, Math.round(n * Z.anteil)) * 6;
-      if (g.drawRange.count !== zahl) {
-        g.setDrawRange(0, zahl);
-        neu = true;
-      }
+  // the land around is there later than the plan of the site: the trees out there step onto it
+  function nachBoden() {
+    let n = 0;
+    for (const [idx, R] of NEUM) {
+      const t = NEUB.get(idx);
+      if (!t || RUECK.has(idx) || Math.abs(GBBAUMART.boden(t.x, t.y) - R.z) < 0.04) continue;
+      neuStellen(idx, t);
+      n++;
     }
-    for (const R of NEUM.values()) {
-      let B = null;
-      try {
-        B = LJ.blatt(R.kit);
-      } catch (e) {}
-      const f = B && Array.isArray(B.faktor) ? B.faktor : null;
-      if (!f || !R.farbe) continue;
-      const a = R.farbe.array;
-      for (let i = 0; i < 3; i++) {
-        const v = R.hell * f[i];
-        if (Math.abs(a[i] - v) > 1e-5) {
-          a[i] = v;
-          R.farbe.needsUpdate = true;
-          neu = true;
-        }
-      }
+    if (n) {
+      rebuildGrids();
+      markDirty(true);
     }
-    if (neu) markDirty(true);
   }
   // ---------------- garten-richtig (V20v): the trees put right ----------------
   const gleichM = (A, B) =>
@@ -859,7 +753,7 @@ export const GBBEST = (() => {
         }
       for (const [idx, t0] of Z.N) {
         const t = neuOk(t0);
-        if (t && neuGleich(NEUB.get(idx), t) && NEUM.get(idx) && NEUM.get(idx).da) continue;
+        if (t && neuGleich(NEUB.get(idx), t) && NEUM.has(idx)) continue;
         if (t && neuStellen(idx, t)) NEUB.set(idx, t);
         else if (NEUB.has(idx)) {
           neuWeg(idx);
@@ -869,8 +763,6 @@ export const GBBEST = (() => {
       NR = Math.max(Z.nr | 0, ...[...NEUB.values()].map(t => t.id + 1), 0);
       for (const i of zeig) baumZeigen(i);
       kugeln();
-      // (a tree added in winter is bare at once)
-      if (NEUM.size) laub();
     }
     // the site's list has each tree where it stands and as large as it is; the added trees follow the site's own
     const T = (window.SITE && window.SITE.trees) || [];
@@ -958,6 +850,7 @@ export const GBBEST = (() => {
     const A = GBBESTREIN.ARTEN[art],
       K = kitOf(art);
     if (!A || !K || !Number.isFinite(x) || !Number.isFinite(y)) return -1;
+    if (NEUB.size >= GBBESTREIN.MAX_NEU || NR >= GBBESTREIN.MAX_NR) return -1; // v27-arten
     let idx = -1;
     baumAend(Z => {
       const id = Z.nr;
@@ -1021,14 +914,15 @@ export const GBBEST = (() => {
   KERN.on('phase', nachPhase);
   // models that come later (a model of the building loads after the draft was laid on, a thing set into it): hidden and without collider
   // too – looked at twice a second while something is taken away
+  const bodenBis = 180e3; // v27-arten
   let acc = 0;
   KERN.tick(dt => {
     acc += dt;
     if (acc < 0.5) return;
     acc = 0;
     if (FELL.size || RUECK.size || GROSS.size || GFEHLT.size) baeumeNach();
-    // garten-bestand2: the added trees wear the season
-    if (NEUM.size) laub();
+    // v27-arten: in the first minutes the land around may still come (their season: gbau/gb_baumart.js)
+    if (NEUM.size && performance.now() < bodenBis) nachBoden();
     for (const k of KEYS) {
       const B = BUILD[k];
       if (!B || !B.weg) continue;
@@ -1401,6 +1295,7 @@ export const GBBEST = (() => {
     baumGroesse,
     baumFehlt,
     baumNeu,
+    baumZahl: () => NEUB.size, // v27-arten: so many added trees stand
     baumEntf,
     baumArt,
     baumProbe,
@@ -1437,7 +1332,7 @@ export const GBBEST = (() => {
       k,
     wegOk: k => WEG_OK.has(k) || (!!hDing(k) && !nachbar(k)),
     nachbar, // v27-nachbarn
-    fest: k => !!(hDing(k) && hDing(k).fest),
+    fest: k => !!(hDing(k) && hDing(k).fest) || (bIdx(k) != null && GBFERN.nurWeg(bIdx(k))), // (v27-ferne: a strewn shrub)
     dinge,
     ding, // v25-werkstatt
     schluessel: () => KEYS.concat(HKEYS().filter(k => !nachbar(k))),

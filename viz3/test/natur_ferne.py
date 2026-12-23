@@ -131,6 +131,30 @@ with lib.browser() as b:
             lib.page_shot(pg, OUT, '4_vogel_steht_nicht')
             knopf('[data-gbest="doch"]')
             ck('„Steht doch“ holt ihn zurück', J(f'FB.bild({i})') == v2 and sel() == ['baum', i], sel())
+            # ---------------- a shrub the map's growth has strewn: it can only be taken out ----------------
+            w = J("(() => { const L = []; if (window.BWSTRAUCH && BWSTRAUCH.G) BWSTRAUCH.umkreis(GAME.cam.position.x, -GAME.cam.position.z, 140, (x, y, h) => h > 1.2 && L.push([x, y, h])); return L.slice(0, 60); })()")
+            print('gestreute Sträucher in der Nähe', len(w), J('window.BWSTRAUCH ? BWSTRAUCH.state() : null'), flush=True)
+            g = None
+            for x, y, h in w[:12]:
+                E(f'GAME.orbit(20, 40, 18, [{x}, {y}, 1])')
+                steps(2)
+                g = J(f"(() => {{ const p = FB.pix({x}, {y}, (KERN.ground({x}, {y}) || 0) + {h} * 0.5), t = p && GGBEST.treffer({{ target: FB.cv(), clientX: p[0], clientY: p[1] }}); return t && t.art === 'baum' && t.id >= 3e6 ? {{ id: t.id, p }} : null; }})()")
+                if g:
+                    break
+            if w:
+                ck('ein gestreuter Strauch ist unter dem Zeiger', g is not None, w[:2])
+            if g:
+                n0 = J('BWSTRAUCH.state().placed')
+                E(f"GG.waehle('baum', {g['id']})")
+                steps(3)
+                lib.page_shot(pg, OUT, '4b_strauch')
+                knopf('[data-gbest="fehlt"]')
+                steps(3)
+                n1 = J('BWSTRAUCH.state().placed')
+                lib.page_shot(pg, OUT, '4c_strauch_weg')
+                pg.keyboard.press('Control+z')
+                steps(3)
+                ck('„Steht nicht (mehr)“ nimmt ihn weg, Strg+Z holt ihn zurück', n1 < n0 and J('BWSTRAUCH.state().placed') == n0, [n0, n1, J('BWSTRAUCH.state().placed')])
             # ---------------- the plan ----------------
             sicht('plan')
             q = J(f'GBBEST.baum({i})')
