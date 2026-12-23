@@ -197,7 +197,7 @@
     "b": "baerlauch1",
     "wirkung": "hilft",
     "wodurch": "schatten",
-    "staerke": 0.67,
+    "staerke": 0.68,
     "abstand_m": 1.1,
     "satz": "Die Haselnuss gibt dem Bärlauch den Schatten, den er mag.",
     "beleg": "gut",
@@ -208,7 +208,7 @@
     "b": "baerlauch2",
     "wirkung": "hilft",
     "wodurch": "schatten",
-    "staerke": 0.67,
+    "staerke": 0.68,
     "abstand_m": 1,
     "satz": "Die Haselnuss gibt dem Bärlauch den Schatten, den er mag.",
     "beleg": "gut",
@@ -233,17 +233,6 @@
     "staerke": 0.65,
     "abstand_m": 1,
     "satz": "Das Laub der Haselnuss bleibt liegen: Es hält den Boden feucht und düngt den Bärlauch.",
-    "beleg": "gut",
-    "zaehlt": true
-   },
-   {
-    "a": "beinwell1",
-    "b": "apfel1",
-    "wirkung": "hilft",
-    "wodurch": "mulch",
-    "staerke": 0.56,
-    "abstand_m": 2.3,
-    "satz": "Zwei- bis dreimal im Jahr geschnitten und unter den Apfel gelegt, düngt der Beinwell ihn mit rund 10 g Stickstoff und hält den Boden feucht.",
     "beleg": "gut",
     "zaehlt": true
    },
@@ -281,6 +270,17 @@
     "zaehlt": true
    },
    {
+    "a": "beinwell1",
+    "b": "apfel1",
+    "wirkung": "hilft",
+    "wodurch": "mulch",
+    "staerke": 0.23,
+    "abstand_m": 2.3,
+    "satz": "Zwei- bis dreimal im Jahr geschnitten und unter den Apfel gelegt, hält der Beinwell den Boden feucht und gibt rund 4 g Stickstoff im Jahr.",
+    "beleg": "gut",
+    "zaehlt": true
+   },
+   {
     "a": "kohl1",
     "b": "kohl2",
     "wirkung": "stoert",
@@ -307,7 +307,7 @@
     "b": "baerlauch2",
     "wirkung": "hilft",
     "wodurch": "schatten",
-    "staerke": 0.15,
+    "staerke": 0.14,
     "abstand_m": 3.5,
     "satz": "Der Erbsenstrauch gibt dem Bärlauch den Schatten, den er mag.",
     "beleg": "gut",
@@ -378,18 +378,18 @@
     "breit": 3.4,
     "naehr": "satt",
     "licht": "gut",
-    "sonne_h": 15.7,
-    "sonne_h_10": 15.7,
+    "sonne_h": 15.5,
+    "sonne_h_10": 15.5,
     "n": {
      "braucht": 6,
-     "bekommt": 7.5
+     "bekommt": 6.8
     },
     "traegt": 1,
     "kg": 6.9,
     "saetze": [
      "Der Apfel steht richtig: 15½ Stunden Sonne am Tag im Juni, und der Boden reicht ihm.",
      "Der Apfel ‚Rewena‘ und der Apfel ‚Rebella‘ befruchten sich gegenseitig, die Bienen fliegen die 6 m.",
-     "Zwei- bis dreimal im Jahr geschnitten und unter den Apfel gelegt, düngt der Beinwell ihn mit rund 10 g Stickstoff und hält den Boden feucht."
+     "Zwei- bis dreimal im Jahr geschnitten und unter den Apfel gelegt, hält der Beinwell den Boden feucht und gibt rund 4 g Stickstoff im Jahr."
     ]
    },
    "apfel2": {
@@ -400,8 +400,8 @@
     "breit": 3.3,
     "naehr": "satt",
     "licht": "gut",
-    "sonne_h": 15.3,
-    "sonne_h_10": 14.8,
+    "sonne_h": 15,
+    "sonne_h_10": 14.6,
     "n": {
      "braucht": 6,
      "bekommt": 7.3
@@ -409,8 +409,9 @@
     "traegt": 1,
     "kg": 5.96,
     "saetze": [
-     "Der Apfel steht richtig: 15½ Stunden Sonne am Tag im Juni, und der Boden reicht ihm.",
-     "Zwei Pflanzen Weißklee geben ihm Stickstoff: rund 1,4 g im Jahr, 3 % dessen, was er braucht."
+     "Der Apfel steht richtig: 15 Stunden Sonne am Tag im Juni, und der Boden reicht ihm.",
+     "Zwei Pflanzen Weißklee geben ihm Stickstoff: rund 1,4 g im Jahr, 3 % dessen, was er braucht.",
+     "Der Apfel ‚Rewena‘ und der Apfel ‚Rebella‘ befruchten sich gegenseitig, die Bienen fliegen die 6 m."
     ]
    },
    "erbse1": {
@@ -421,8 +422,8 @@
     "breit": 2.5,
     "naehr": "satt",
     "licht": "gut",
-    "sonne_h": 14.2,
-    "sonne_h_10": 13.1,
+    "sonne_h": 14.1,
+    "sonne_h_10": 13,
     "n": {
      "braucht": 1,
      "bekommt": 2.6
@@ -442,7 +443,7 @@
     "naehr": "satt",
     "licht": "gut",
     "sonne_h": 15,
-    "sonne_h_10": 12.3,
+    "sonne_h_10": 12.2,
     "n": {
      "braucht": 1,
      "bekommt": 1.9
@@ -450,7 +451,7 @@
     "traegt": 1,
     "kg": 2.3,
     "saetze": [
-     "Die Goumi steht richtig: 15 Stunden Sonne am Tag im Juni, und der Boden reicht ihr."
+     "Der Goumi steht richtig: 15 Stunden Sonne am Tag im Juni, und der Boden reicht ihm."
     ]
    },
    "johannis1": {
@@ -462,7 +463,7 @@
     "naehr": "knapp",
     "licht": "gut",
     "sonne_h": 13,
-    "sonne_h_10": 11.6,
+    "sonne_h_10": 11.2,
     "n": {
      "braucht": 6,
      "bekommt": 4.7
@@ -481,8 +482,8 @@
     "breit": 1.4,
     "naehr": "knapp",
     "licht": "gut",
-    "sonne_h": 11.2,
-    "sonne_h_10": 9.7,
+    "sonne_h": 10.9,
+    "sonne_h_10": 9.6,
     "n": {
      "braucht": 6,
      "bekommt": 4.7
@@ -501,8 +502,8 @@
     "breit": 0.8,
     "naehr": "satt",
     "licht": "gut",
-    "sonne_h": 12.7,
-    "sonne_h_10": 10.7,
+    "sonne_h": 12.6,
+    "sonne_h_10": 10.4,
     "n": {
      "braucht": 11,
      "bekommt": 10.7
@@ -542,8 +543,8 @@
     "naehr": "satt",
     "licht": "gut",
     "zuhell": true,
-    "sonne_h": 10,
-    "sonne_h_10": 8.2,
+    "sonne_h": 9.8,
+    "sonne_h_10": 8.5,
     "n": {
      "braucht": 6,
      "bekommt": 30.2
@@ -565,7 +566,7 @@
     "naehr": "satt",
     "licht": "gut",
     "zuhell": true,
-    "sonne_h": 9.5,
+    "sonne_h": 9.6,
     "sonne_h_10": 8.1,
     "n": {
      "braucht": 6,
@@ -586,8 +587,8 @@
     "breit": 0.4,
     "naehr": "knapp",
     "licht": "gut",
-    "sonne_h": 13.9,
-    "sonne_h_10": 9.1,
+    "sonne_h": 13.8,
+    "sonne_h_10": 9,
     "n": {
      "braucht": 6,
      "bekommt": 4.2
@@ -608,7 +609,7 @@
     "naehr": "knapp",
     "licht": "gut",
     "sonne_h": 13.3,
-    "sonne_h_10": 9.5,
+    "sonne_h_10": 9.4,
     "n": {
      "braucht": 6,
      "bekommt": 3.9
@@ -628,8 +629,8 @@
     "breit": 0.4,
     "naehr": "knapp",
     "licht": "gut",
-    "sonne_h": 11.2,
-    "sonne_h_10": 8.4,
+    "sonne_h": 10.9,
+    "sonne_h_10": 8.3,
     "n": {
      "braucht": 6,
      "bekommt": 4.1
@@ -649,8 +650,8 @@
     "breit": 0.7,
     "naehr": "satt",
     "licht": "gut",
-    "sonne_h": 10.1,
-    "sonne_h_10": 7.7,
+    "sonne_h": 9.7,
+    "sonne_h_10": 7.1,
     "n": {
      "braucht": 2,
      "bekommt": 1.7
@@ -658,7 +659,7 @@
     "traegt": 1,
     "kg": 0,
     "saetze": [
-     "Der Weißklee steht richtig: 10 Stunden Sonne am Tag im Juni, und der Boden reicht ihm."
+     "Der Weißklee steht richtig: 9½ Stunden Sonne am Tag im Juni, und der Boden reicht ihm."
     ]
    },
    "klee2": {
@@ -689,8 +690,8 @@
     "breit": 0.5,
     "naehr": "knapp",
     "licht": "gut",
-    "sonne_h": 10.7,
-    "sonne_h_10": 7.8,
+    "sonne_h": 11,
+    "sonne_h_10": 8,
     "n": {
      "braucht": 20,
      "bekommt": 12.5
@@ -709,8 +710,8 @@
     "breit": 0.5,
     "naehr": "knapp",
     "licht": "gut",
-    "sonne_h": 9.5,
-    "sonne_h_10": 6.6,
+    "sonne_h": 9.3,
+    "sonne_h_10": 6.8,
     "n": {
      "braucht": 20,
      "bekommt": 12.8
@@ -718,7 +719,7 @@
     "traegt": 0.85,
     "kg": 0.85,
     "saetze": [
-     "Etwas knapp versorgt (64 %). Ein Liter Kompost im Frühling gleicht das aus."
+     "Etwas knapp versorgt (64 %). Im Frühling drei Liter Kompost und eine Handvoll Hornspäne je m², dann wird er groß."
     ]
    },
    "b:0": {
@@ -770,7 +771,7 @@
      "b:2"
     ],
     "m2": 55.8,
-    "satz": "Laubbaum."
+    "satz": "Ein Baum von heute."
    },
    {
     "id": "unterkrone",
@@ -783,7 +784,7 @@
      "b:1"
     ],
     "m2": 74.3,
-    "satz": "3 × Apfel, Sal-Weide."
+    "satz": "2 × Apfel, dazu zwei Bäume von heute."
    },
    {
     "id": "strauch",
@@ -835,7 +836,7 @@
      "bau:7"
     ],
     "m2": 12,
-    "satz": "12 m² Beete."
+    "satz": "12 m² Gemüsebeet."
    },
    {
     "id": "kletter",
@@ -865,22 +866,77 @@
       "id": "bau:kompost",
       "name": "Kompost",
       "n": 1,
-      "warum": "Eine Kammer gibt im Jahr rund 350 Liter, genug für etwa 90 m² Beet.",
+      "warum": "Eine Kammer gibt im Jahr rund 350 Liter: drei Liter je m² für gut 100 m² Beet.",
       "platz": null
      },
      {
       "id": "bau:pf-huehner",
       "name": "Hühnerstall",
       "n": 1,
-      "warum": "Vier Hühner düngen mit ihrem Mist rund 100 m² und legen Eier; Futter muss man zukaufen.",
+      "warum": "Ihr Mist bringt den Stickstoff, der dem Kompost fehlt, und Eier gibt es dazu; Futter muss man zukaufen.",
       "platz": null
      }
     ],
     "keys": []
    },
    {
+    "id": "stickstoff",
+    "wichtig": 2,
+    "titel": "Zu wenige Stickstoffsammler",
+    "satz": "Die Stickstoffsammler decken erst 2 % dessen, was Bäume und Beeren brauchen, und zwei Pflanzen sind knapp versorgt. Solche Sträucher düngen ihre Nachbarn von selbst.",
+    "fuellt": [
+     {
+      "id": "sanddorn-weiblich",
+      "name": "Sanddorn (weiblich)",
+      "n": 2,
+      "warum": "Holt Stickstoff aus der Luft, ist essbar und füttert Vögel im Winter.",
+      "platz": null
+     },
+     {
+      "id": "goumi",
+      "name": "Goumi (Vielblütige Ölweide)",
+      "n": 2,
+      "warum": "Holt Stickstoff aus der Luft, gibt Beeren und nährt Bienen (April–Mai).",
+      "platz": null
+     },
+     {
+      "id": "erbsenstrauch",
+      "name": "Erbsenstrauch",
+      "n": 2,
+      "warum": "Holt Stickstoff aus der Luft, gibt Samen und nährt Bienen (Mai).",
+      "platz": null
+     }
+    ],
+    "keys": [
+     "johannis1",
+     "johannis2"
+    ]
+   },
+   {
+    "id": "bluete:10",
+    "wichtig": 2,
+    "titel": "Blüten im Oktober",
+    "satz": "Im Oktober blüht nichts – für Hummeln und Bienen fehlt etwas.",
+    "fuellt": [
+     {
+      "id": "kapuzinerkresse",
+      "name": "Kapuzinerkresse",
+      "n": 9,
+      "warum": "Blüht im Oktober.",
+      "platz": null
+     },
+     {
+      "id": "ringelblume",
+      "name": "Ringelblume",
+      "n": 5,
+      "warum": "Blüht im Oktober und verträgt Halbschatten.",
+      "platz": null
+     }
+    ]
+   },
+   {
     "id": "boden",
-    "wichtig": 3,
+    "wichtig": 2,
     "titel": "Offener Boden",
     "satz": "Unter Bäumen und Sträuchern sind rund 30 von 32 m² offen. Dort wächst Gras, das jungen Pflanzen Wasser und Stickstoff nimmt. Bodendecker oder eine Lage Laub helfen.",
     "fuellt": [
@@ -914,28 +970,6 @@
      "johannis1",
      "johannis2",
      "hasel1"
-    ]
-   },
-   {
-    "id": "bluete:10",
-    "wichtig": 2,
-    "titel": "Blüten im Oktober",
-    "satz": "Im Oktober blüht nichts – für Hummeln und Bienen fehlt etwas.",
-    "fuellt": [
-     {
-      "id": "kapuzinerkresse",
-      "name": "Kapuzinerkresse",
-      "n": 9,
-      "warum": "Blüht im Oktober.",
-      "platz": null
-     },
-     {
-      "id": "ringelblume",
-      "name": "Ringelblume",
-      "n": 5,
-      "warum": "Blüht im Oktober und verträgt Halbschatten.",
-      "platz": null
-     }
     ]
    },
    {
@@ -1509,6 +1543,7 @@
      }
     }
    ],
+   "alt_kg": 41.1,
    "ohne": [],
    "verlauf": [
     {
@@ -1593,73 +1628,73 @@
      "kg": 112,
      "energie": 0.0385,
      "eiweiss": 0.0412,
-     "vitc": 0.2352
+     "vitc": 0.2351
     },
     {
      "jahr": 13,
      "kg": 116,
      "energie": 0.0396,
      "eiweiss": 0.0415,
-     "vitc": 0.2387
+     "vitc": 0.2385
     },
     {
      "jahr": 14,
      "kg": 120,
      "energie": 0.0407,
      "eiweiss": 0.0417,
-     "vitc": 0.2421
+     "vitc": 0.2419
     },
     {
      "jahr": 15,
      "kg": 124,
      "energie": 0.0418,
      "eiweiss": 0.042,
-     "vitc": 0.2454
+     "vitc": 0.2452
     },
     {
      "jahr": 16,
      "kg": 128,
      "energie": 0.0429,
-     "eiweiss": 0.0423,
-     "vitc": 0.2488
+     "eiweiss": 0.0422,
+     "vitc": 0.2485
     },
     {
      "jahr": 17,
      "kg": 132,
      "energie": 0.044,
      "eiweiss": 0.0425,
-     "vitc": 0.2523
+     "vitc": 0.2519
     },
     {
      "jahr": 18,
      "kg": 136,
      "energie": 0.045,
      "eiweiss": 0.0428,
-     "vitc": 0.2556
+     "vitc": 0.2553
     },
     {
      "jahr": 19,
      "kg": 140,
      "energie": 0.0461,
      "eiweiss": 0.043,
-     "vitc": 0.259
+     "vitc": 0.2586
     },
     {
      "jahr": 20,
      "kg": 144,
      "energie": 0.0472,
      "eiweiss": 0.0433,
-     "vitc": 0.2624
+     "vitc": 0.2619
     }
    ],
    "mehr": [
     {
      "id": "hasel",
-     "satz": "Die Haselnuss bringt ausgewachsen rund 3,5 kg Nüsse im Jahr, Energie für zwei Menschen für 2 Tage – und sie macht kaum Arbeit."
+     "satz": "Drei Pflanzen Haselnuss bringen ausgewachsen rund 11 kg Nüsse im Jahr: Energie für zwei Menschen für 6 Tage, bei wenig Arbeit."
     },
     {
      "id": "kartoffel",
-     "satz": "10 m² Kartoffeln geben rund 46 kg: Energie für zwei Menschen für 6 Tage, und sie lagern 6 Monate."
+     "satz": "10 m² Kartoffel geben rund 46 kg: Energie für zwei Menschen für 6 Tage, und sie lagern 6 Monate."
     },
     {
      "id": "bau:pf-huehner",
@@ -1667,14 +1702,14 @@
     },
     {
      "id": "erbsenstrauch",
-     "satz": "Eiweiß: der Erbsenstrauch hat 25 g in 100 g, 10 m² geben rund 0,65 kg."
+     "satz": "10 m² Erbsenstrauch geben rund 0,65 kg mit 0,2 kg Eiweiß: So viel brauchen zwei Menschen in 2 Tagen."
     },
     {
      "id": "johannisbeere-schwarz",
      "satz": "Vitamin C im Winter: die Schwarze Johannisbeere, 177 mg in 100 g, eingemacht oder getrocknet."
     }
    ],
-   "satz": "Nach fünf Jahren kommen rund 86 kg im Jahr zusammen. Für zwei Menschen sind das 3 % der Energie (10 Tage satt), 3 % des Eiweißes und 20 % des Vitamin C."
+   "satz": "Nach fünf Jahren kommen rund 86 kg im Jahr zusammen, davon 41 kg von den alten Obstbäumen. Für zwei Menschen sind das 3 % der Energie (10 Tage satt), 3 % des Eiweißes und 20 % des Vitamin C."
   },
   "tiere": [
    {
@@ -1687,7 +1722,7 @@
      "Insektenhotel"
     ],
     "fehlt": [],
-    "satz": "Alles da: das ganze Flugjahr über Blüten und ein Insektenhotel."
+    "satz": "Alles da: Blüten das ganze Flugjahr über und ein Insektenhotel."
    },
    {
     "id": "igel",
@@ -1914,7 +1949,7 @@
      ]
     },
     {
-     "satz": "Der Erbsenstrauch, die Goumi und der Weißklee holen Stickstoff aus der Luft und geben den Nachbarn rund 28 g im Jahr – so viel wie 14 Liter Kompost.",
+     "satz": "Der Erbsenstrauch, der Goumi und der Weißklee holen Stickstoff aus der Luft und geben den Nachbarn rund 28 g im Jahr – so viel, wie in 200 g Hornspänen steckt.",
      "keys": [
       "erbse1",
       "goumi1",
@@ -1934,17 +1969,12 @@
      "luecke": "kompost"
     },
     {
-     "satz": "Unter Bäumen und Sträuchern sind rund 30 von 32 m² offen. Dort wächst Gras, das jungen Pflanzen Wasser und Stickstoff nimmt. Bodendecker oder eine Lage Laub helfen.",
+     "satz": "Die Stickstoffsammler decken erst 2 % dessen, was Bäume und Beeren brauchen, und zwei Pflanzen sind knapp versorgt. Solche Sträucher düngen ihre Nachbarn von selbst.",
      "keys": [
-      "apfel1",
-      "apfel2",
-      "erbse1",
-      "goumi1",
       "johannis1",
-      "johannis2",
-      "hasel1"
+      "johannis2"
      ],
-     "luecke": "boden"
+     "luecke": "stickstoff"
     },
     {
      "satz": "Im Oktober blüht nichts – für Hummeln und Bienen fehlt etwas.",
@@ -1956,7 +1986,7 @@
   }
  },
  "vergleich": {
-  "satz": "2,8 kg mehr Ernte im Jahr, ein Zuhause für Hummeln und 1½ Stunden mehr Arbeit im Jahr.",
+  "satz": "2,8 kg mehr Ernte im Jahr, neu zu Hause: Hummeln und 1½ Stunden mehr Arbeit im Jahr.",
   "teile": [
    {
     "was": "essen",
@@ -1965,7 +1995,7 @@
    },
    {
     "was": "tiere",
-    "satz": "Ein Zuhause für Hummeln.",
+    "satz": "Neu zu Hause: Hummeln.",
     "gut": true
    },
    {

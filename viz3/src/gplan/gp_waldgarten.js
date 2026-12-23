@@ -17,7 +17,7 @@
 //                  sonne_h_10 (in ten years), n: { braucht, bekommt } (g nitrogen a year for each m² it covers), traegt: 0 … 1, kg, heute?, saetze: […] } }
 //     schichten: [{ id, name, stand: 'da' | 'duenn' | 'fehlt', keys, m2, satz }]        eight, from above down
 //     luecken:   [{ id, wichtig: 3 … 1, titel, satz, fuellt: [{ id: plant | 'bau:<typ>', name, n, warum, platz: null }] }]        the most important first
-//     essen:     { kg, gegessen, uebrig, anteil: { energie, eiweiss, vitc }, tage, monate: [12 × { frisch, lager: [{ id, name, kg }], anteil, kg, teller }],
+//     essen:     { kg, gegessen, uebrig, anteil: { energie, eiweiss, vitc }, tage, alt_kg (of the trees of today), monate: [12 × { frisch, lager: [{ id, name, kg }], anteil, kg, teller }],
 //                  verlauf: [{ jahr, kg, energie, eiweiss, vitc }] 1 … 20, mehr: [{ satz, id }], satz, ohne: [names whose food values are not known] }
 //     tiere:     [{ id, name, stand: 'wohnt' | 'kommt' | 'fehlt', satz, nuetzt, hat: […], fehlt: [{ satz, id }] }]
 //     bluete:    { monate: [12 × { wert, wer: [names] }], luecken: [months] }
@@ -44,23 +44,39 @@ export const GPWALD = (() => {
     clamp = (v, a, b) => max(a, min(b, v)),
     r1 = v => round(v * 10) / 10,
     r2 = v => round(v * 100) / 100;
-  // ---------------- what the balance of nutrients is reckoned with (rules of thumb, docs/features/natur-waldgarten.md says where each comes from) ----------------
+  // ---------------- what the balance of nutrients is reckoned with (rules of thumb of garden and orchard advice; where a number is only assumed it says so) ----------------
   // A square metre of soil gives so much nitrogen in a year; whoever roots there shares it by what he needs – the grass too. Nitrogen stands for all of them:
   // it is what runs short first on loam.
   const N = {
     // g a year for each m² a plant covers itself, by zehrt 0 … 3: herbs and vegetables, trees and shrubs (an orchard gets 40 to 60 kg a hectare)
     kraut: [2, 6, 11, 20],
     holz: [1, 3, 6, 10],
-    boden: 8, // what fresh loam gives by itself, g a m² (waldgarten.json boden.stickstoff_g_m2 wins)
-    gras: 12, // what grass takes where it grows, its roots a hand deep
+    boden: 8, // what fresh loam gives by itself, g a m²
+    gras: 12, // what grass takes where it grows, its roots a hand deep (assumed)
     grasTief: 0.25,
-    ankommt: 0.4, // of what a legume takes from the air, so much gets into the soil by leaves, roots and cuttings
-    laub: { mild: 2.5, sauer: 1, hemmend: 0 }, // g a m² under a grown crown, where the leaves stay
-    mulch: 5, // g in a kg of fresh cuttings
-    kompost: 2, // g in a litre of ripe compost that plants get in the end
+    ankommt: 0.4, // of what a legume takes from the air, so much gets into the soil by leaves, roots and cuttings (assumed)
+    laub: { mild: 2.5, sauer: 1, hemmend: 0 }, // g a m² under a grown crown, where the leaves stay (assumed)
+    mulch: 4 * 0.4, // g in a kg of fresh cuttings that arrive in the first year
+    kompost: 1, // g in a litre of ripe compost that plants get, when it is given every year (assumed: little at first, more with the years)
+    kompostM2: 3, // litres a m² and year, more is too much phosphorus
+    huhn: 700 * 0.4, // g a hen's dung brings a year, what gets lost taken off
     satt: 0.85,
     knapp: 0.55,
   };
+  // what waldgarten.json says about the soil wins (boden: stickstoff_g_m2, bedarf_g_m2 { gemuese, gehoelz }, mulch_g_n_kg, mulch_wirkt, kompost_l_m2, huhn_g_n)
+  function saetzeBoden(D) {
+    if (D.N) return D.N;
+    const b = D.boden,
+      q = b.bedarf_g_m2 || {};
+    return (D.N = Object.assign({}, N, {
+      kraut: q.gemuese || (Array.isArray(q) ? q : N.kraut),
+      holz: q.gehoelz || N.holz,
+      boden: b.stickstoff_g_m2 || N.boden,
+      mulch: b.mulch_g_n_kg ? b.mulch_g_n_kg * (b.mulch_wirkt ?? 0.4) : N.mulch,
+      kompostM2: b.kompost_l_m2 || N.kompostM2,
+      huhn: b.huhn_g_n ? b.huhn_g_n * 0.4 : N.huhn,
+    }));
+  }
   const FLUG = 60, // metres a bee carries pollen between two trees for certain
     LICHT = { sonne: 1, halbschatten: 0, schatten: 0 };
   // ---------------- the data ----------------
@@ -272,6 +288,7 @@ export const GPWALD = (() => {
   function jahrgang(Z, t) {
     const da = Z.J.get(t);
     if (da) return da;
+    const N = saetzeBoden(Z.D);
     const K = [];
     for (const e of Z.P) {
       const a = e.alter + t - e.ab;
@@ -324,7 +341,7 @@ export const GPWALD = (() => {
       k.Rw = max(0.15, k.R * (WURZEL[u.form] || 1.35) + 0.05);
       k.A = PI * k.Rw * k.Rw;
       k.eigen = max(k.holz ? 0.4 : 0.03, PI * k.R * k.R);
-      k.je = ((k.holz ? Z.D.boden.bedarf_holz_g_m2 || N.holz : Z.D.boden.bedarf_g_m2 || N.kraut)[z] ?? 6) * 1;
+      k.je = max(1, (k.holz ? N.holz : N.kraut)[z] ?? 6);
       k.bedarf = k.je * k.eigen;
       k.dicht = k.bedarf / k.A;
       k.sammelt = ((k.w.gibt || {}).stickstoff_g_m2 || 0) > 0;
@@ -351,7 +368,7 @@ export const GPWALD = (() => {
     const orte = K.slice(0, nP).map(k => ({ x: k.x, y: k.y, z: k.z, selbst: k.kr })),
       H = L.stunden(orte, kron, Z.kisten, Z.lauf);
     // roots: a plant's soil is shared with everybody who roots at the same depth there, by what each needs
-    const boden = Z.D.boden.stickstoff_g_m2 || N.boden,
+    const boden = N.boden,
       gibt = [];
     for (let i = 0; i < K.length; i++) {
       const a = K[i];
@@ -362,7 +379,7 @@ export const GPWALD = (() => {
         if (d < a.Rw + b.Rw) {
           const S = linse(a.Rw, b.Rw, d),
             gleich = 1 - Math.abs(a.tiefe - b.tiefe) / max(a.tiefe, b.tiefe);
-          if (S > 0 && gleich > 0) {
+          if (S > 0.002 && gleich > 0) {
             const u = ((S / a.A) * gleich * b.dicht) / a.dicht,
               v = ((S / b.A) * gleich * a.dicht) / b.dicht;
             a.weg.push([b, u]);
@@ -399,13 +416,16 @@ export const GPWALD = (() => {
       let g = 0;
       const n = 14,
         r0 = k.holz ? 0.25 : k.R,
-        r1w = max(k.Rw, r0 + 0.15);
+        r1w = max(k.Rw, r0 + 0.15),
+        nah = deck.filter(
+          q => q !== k && Math.abs(q.x - k.x) < r1w + q.R + 0.3 && Math.abs(q.y - k.y) < r1w + q.R + 0.3
+        );
       for (let i = 0; i < n; i++) {
         const r = sqrt(r0 * r0 + ((r1w * r1w - r0 * r0) * (i + 0.5)) / n),
           w = i * 2.39996,
           x = k.x + Math.cos(w) * r,
           y = k.y + Math.sin(w) * r;
-        if (!deck.some(q => q !== k && hypot(q.x - x, q.y - y) < q.R * 1.1 + 0.05) && !bett.some(P => inP(P, x, y)))
+        if (!nah.some(q => (q.x - x) ** 2 + (q.y - y) ** 2 < (q.R * 1.1 + 0.05) ** 2) && !bett.some(P => inP(P, x, y)))
           g++;
       }
       k.gras = g / n;
@@ -424,18 +444,19 @@ export const GPWALD = (() => {
     // cuttings of comfrey are laid where they are needed most within three steps; they lie on the grass there and keep it down
     for (const a of nP1) {
       const kg = a.w.gibt && a.w.gibt.mulch_kg;
-      if (!kg || a.w.stockwerk === 'krone') continue;
+      if (!kg || a.sammelt || a.w.stockwerk === 'krone') continue;
       let best = null,
         bw = 0;
       for (const b of nP1) {
-        if (b === a || b.sammelt || (b.w.zehrt ?? 1) < 1 || (b.w.gibt && b.w.gibt.mulch_kg)) continue;
+        // (a wild rose does without; what is cut from a hazel goes to the fruit)
+        if (b === a || b.sammelt || (b.w.zehrt ?? 1) < (a.holz ? 2 : 1) || (b.w.gibt && b.w.gibt.mulch_kg)) continue;
         const d = hypot(a.x - b.x, a.y - b.y);
         if (d > 3 + b.R) continue;
         const v = (b.je * (b.holz ? 2 : 1)) / (1 + 0.4 * max(0, d - b.R));
         if (v > bw) [best, bw] = [b, v];
       }
       if (!best) continue;
-      const q = kg * a.f * N.mulch * 0.8;
+      const q = kg * a.f * N.mulch;
       best.von.push([a, 'mulch', q]);
       best.bekommt += q;
     }
@@ -447,10 +468,11 @@ export const GPWALD = (() => {
       k.haus = Z.kisten.map((b, j) => [b, H.nimmt(i, kron.length + j)]).filter(q => q[1] >= 0.7);
     }
     // compost and the hens' dung: beds and high feeders first, then whoever lacks most
-    let topf = kompost(Z, t);
+    const huhn = Z.X.some(e => e.typ === 'pf-huehner');
+    let topf = kompost(Z, t, N);
     const topf0 = topf;
     for (const b of bed) {
-      const g = min(topf, b.m2 * max(0, N.kraut[3] * 0.7 - boden));
+      const g = min(topf, b.m2 * max(0, min(N.kompostM2 * N.kompost + (huhn ? 6 : 0), N.kraut[3] * 0.75 - boden)));
       topf -= g;
       b.bekommt = boden + (b.m2 ? g / b.m2 : 0);
     }
@@ -459,7 +481,8 @@ export const GPWALD = (() => {
       .sort((a, b) => a.bekommt / a.bedarf - b.bekommt / b.bedarf);
     for (const k of arm) {
       k.fehlt = k.bedarf - k.bekommt;
-      const g = min(topf, k.fehlt);
+      // (never more than a bed can take: what a high feeder lacks then has to come from horn meal, hens or legumes)
+      const g = min(topf, k.fehlt, max(0.5, k.eigen) * (N.kompostM2 * N.kompost + (huhn ? 6 : 0)));
       topf -= g;
       k.kompost = g;
       k.bekommt += g;
@@ -506,12 +529,12 @@ export const GPWALD = (() => {
   }
   // vegetable beds, and what they carry
   const beete = (Z, t) => Z.X.filter(e => e.g && e.g.art === 'gemuese').map(e => ({ e, m2: e.m2, t }));
-  function kompost(Z, t) {
+  function kompost(Z, t, N) {
     let g = 0;
     for (const e of Z.X) {
       if (e.typ === 'kompost') g += 350 * max(1, round(+e.o.w || 1)) * N.kompost;
       else if (e.typ === 'pf-trommel') g += 120 * N.kompost;
-      else if (e.typ === 'pf-huehner') g += 4 * 700 * 0.4; // a hen leaves about 700 g nitrogen a year, two fifths of it feed plants
+      else if (e.typ === 'pf-huehner') g += 4 * N.huhn;
     }
     return t < 1 ? g * 0.5 : g;
   }
@@ -561,8 +584,10 @@ export const GPWALD = (() => {
             b,
             'hilft',
             'mulch',
-            q * 3,
-            `Zwei- bis dreimal im Jahr geschnitten und unter ${T.den(name(b, a))} gelegt, düngt ${T.der(name(a, b))} ${T.ihn(b.e.name)} mit ${viel(g)} g Stickstoff und hält den Boden feucht.`
+            min(a.holz ? 0.4 : 0.8, q * 3),
+            a.holz
+              ? `Was man ${T.dem(name(a, b))} abschneidet, unter ${T.den(name(b, a))} gelegt, hält den Boden feucht und gibt ${viel(g)} g Stickstoff im Jahr.`
+              : `Zwei- bis dreimal im Jahr geschnitten und unter ${T.den(name(b, a))} gelegt, hält ${T.der(name(a, b))} den Boden feucht und gibt ${viel(g)} g Stickstoff im Jahr.`
           );
         else if (was === 'boden' && q >= 0.04 && !b.sammelt)
           dazu(
@@ -626,11 +651,13 @@ export const GPWALD = (() => {
             'hilft',
             'befruchter',
             (f.muss ? 1 : 0.6) * (f.d <= 30 ? 1 : 1 - (0.5 * (f.d - 30)) / 30),
-            a.p && a.p.id === b.p.id
-              ? `${{ m: 'Der', f: 'Die', n: 'Das' }[T.art(a.e.name)]} zweite ${a.e.name} in ${d} m Entfernung bestäubt ${{ m: 'diesen', f: 'diese', n: 'dieses' }[T.art(b.e.name)]}: So ${f.muss ? 'gibt es überhaupt Früchte' : 'tragen beide mehr'}.`
-              : beide
-                ? `${T.gross(T.der(voll(a)))} und ${T.der(voll(b))} befruchten sich gegenseitig, die Bienen fliegen die ${d} m.`
-                : `${T.gross(T.der(voll(a)))} befruchtet ${T.den(voll(b))}, die Bienen fliegen die ${d} m.`,
+            a.heute
+              ? `${{ m: 'Der', f: 'Die', n: 'Das' }[T.art(a.e.name)]} alte ${a.e.name} in ${d} m Entfernung befruchtet ${T.den(voll(b))}: So ${f.muss ? 'gibt es überhaupt Früchte' : 'trägt ' + T.er(b.e.name) + ' mehr'}.`
+              : a.p && a.p.id === b.p.id
+                ? `${{ m: 'Der', f: 'Die', n: 'Das' }[T.art(a.e.name)]} zweite ${a.e.name} in ${d} m Entfernung bestäubt ${{ m: 'diesen', f: 'diese', n: 'dieses' }[T.art(b.e.name)]}: So ${f.muss ? 'gibt es überhaupt Früchte' : 'tragen beide mehr'}.`
+                : beide
+                  ? `${T.gross(T.der(voll(a)))} und ${T.der(voll(b))} befruchten sich gegenseitig, die Bienen fliegen die ${d} m.`
+                  : `${T.gross(T.der(voll(a)))} befruchtet ${T.den(voll(b))}, die Bienen fliegen die ${d} m.`,
             beide ? { beide: true } : {}
           );
       }
@@ -671,9 +698,16 @@ export const GPWALD = (() => {
       const A = alle(D.wer(z.a)),
         Bq = A.length ? alle(D.wer(z.b)) : [];
       if (!Bq.length) continue;
+      const nah = new Map();
       buch(A, Bq, z.radius_m ?? null, (a, b, d, weit) => {
+        // (the wind comes from the west)
+        if (z.wodurch === 'wind' && (westlich(Z.S, a.x - b.x, a.y - b.y) < 0.5 || a.h < b.h * 0.6)) return;
+        const q = nah.get(b);
+        if (!q || d < q[1]) nah.set(b, [a, d, weit]);
+      });
+      for (const [b, [a, d, weit]] of nah) {
         const s = a.key + '>' + b.key + ':' + z.wodurch;
-        if (schon.has(s) || (z.beide && schon.has(b.key + '>' + a.key + ':' + z.wodurch))) return;
+        if (schon.has(s) || (z.beide && schon.has(b.key + '>' + a.key + ':' + z.wodurch))) continue;
         schon.add(s);
         dazu(
           a,
@@ -681,7 +715,7 @@ export const GPWALD = (() => {
           z.wirkung,
           z.wodurch,
           (z.beleg === 'gut' ? 0.8 : z.beleg === 'erfahrung' ? 0.5 : 0.25) * (1 - (0.5 * d) / max(0.5, weit)),
-          z.beleg === 'umstritten' && !/umstritten|nicht belegt|nicht durch Versuche/i.test(z.satz)
+          z.beleg === 'umstritten' && !/umstritten|belegt|versuch|widersprüchlich/i.test(z.satz)
             ? z.satz.replace(/[.!]\s*$/, '') + ' – das ist umstritten.'
             : z.satz,
           {
@@ -692,7 +726,7 @@ export const GPWALD = (() => {
             ...(z.quellen ? { quellen: z.quellen } : {}),
           }
         );
-      });
+      }
     }
     for (const a of K) {
       const g = a.w.grund,
@@ -770,7 +804,8 @@ export const GPWALD = (() => {
       { K, nP } = G,
       zehn = new Map(G10.K.slice(0, G10.nP).map(k => [k.key, k.sonne])),
       hin = new Map();
-    for (const q of Pa) if (q.zaehlt) (hin.get(q.b) || hin.set(q.b, []).get(q.b)).push(q);
+    for (const q of Pa)
+      if (q.zaehlt) for (const k of q.beide ? [q.b, q.a] : [q.b]) (hin.get(k) || hin.set(k, []).get(k)).push(q);
     for (let i = 0; i < K.length; i++) {
       const k = K[i],
         n = k.e.name,
@@ -790,7 +825,6 @@ export const GPWALD = (() => {
         continue;
       }
       const [mind, gut] = (k.w.licht && k.w.licht.braucht_h) || [0, 0],
-        Er = T.gross(T.er(n)),
         nehmer = nimmt(Z, K, k);
       if (k.licht === 'dunkel')
         S.push(
@@ -805,16 +839,20 @@ export const GPWALD = (() => {
           `${T.gross(T.der(n))} mag es schattig, hier scheint die Sonne ${T.stunden(k.sonne)} am Tag. Unter einem Baum oder Strauch fühlt ${T.er(n)} sich wohler.`
         );
       const q = k.bekommt / k.bedarf,
-        // litres of compost that make up for what is missing
-        l = max(0, k.bedarf - k.bekommt) / N.kompost,
-        liter = l < 1.5 ? 'ein Liter' : l < 30 ? `rund ${T.zahl(l, 0)} Liter` : `rund ${T.zahl(l / 10, 0)} Eimer`,
-        gras = k.wieGras / k.teilt > 0.4;
+        gras = k.wieGras / k.teilt > 0.4,
+        rat = k.holz
+          ? 'Eine Lage Kompost und Laub auf die Baumscheibe gleicht das aus.'.replace(
+              'Baumscheibe',
+              k.baum ? 'Baumscheibe' : 'Erde darunter'
+            )
+          : k.je > 12
+            ? `Im Frühling drei Liter Kompost und eine Handvoll Hornspäne je m², dann wird ${T.er(n)} groß.`
+            : 'Eine Schaufel Kompost im Frühling gleicht das aus.';
       if (k.naehr !== 'satt')
         S.push(
-          `${k.naehr === 'hungert' ? `${Er} hungert: ${T.gross(T.er(n))} bekommt nur ${T.prozent(q)} der Nährstoffe, die ${T.er(n)} braucht.` : `Etwas knapp versorgt (${T.prozent(q)}).`}${gras ? ` Das Gras ringsum nimmt am meisten: Boden frei halten und mit Laub oder Rasenschnitt abdecken.` : ` ${T.gross(liter)} Kompost im Frühling ${l < 1.5 ? 'gleicht' : 'gleichen'} das aus.`}`
+          `${k.naehr === 'hungert' ? `${T.gross(T.der(n))} hungert: ${T.gross(T.er(n))} bekommt nur ${T.prozent(q)} der Nährstoffe, die ${T.er(n)} braucht.` : `Etwas knapp versorgt (${T.prozent(q)}).`} ${gras ? 'Das Gras ringsum nimmt am meisten: Boden frei halten und mit Laub oder Rasenschnitt abdecken.' : rat}`
         );
-      else if (k.kompost > k.bedarf * 0.1)
-        S.push(`Satt, weil ${T.er(n)} Kompost bekommt: ${T.zahl(max(1, k.kompost / N.kompost), 0)} Liter im Jahr.`);
+      else if (k.kompost > k.bedarf * 0.1) S.push(`Satt, weil ${T.er(n)} jedes Jahr Kompost bekommt.`);
       if (k.gehemmt > 0.2)
         S.push(
           ...Pa.filter(e => e.b === k.key && e.wodurch === 'hemmstoff')
@@ -898,35 +936,38 @@ export const GPWALD = (() => {
     ['pilz', 'Pilze am Stamm', 1, 0],
   ];
   function schichten(Z, G) {
-    const by = new Map(STOCK.map(s => [s[0], { n: 0, m2: 0, keys: [], wer: new Map(), bau: 0 }]));
+    const by = new Map(STOCK.map(s => [s[0], { n: 0, m2: 0, keys: [], wer: new Map(), alt: 0, bau: new Map() }]));
     for (const k of G.K) {
       const q = by.get(k.w.stockwerk);
       if (!q) continue;
       q.n++;
       q.m2 += PI * k.R * k.R;
       q.keys.push(k.key);
-      q.wer.set(k.e.name, (q.wer.get(k.e.name) || 0) + 1);
+      if (k.heute) q.alt++;
+      else q.wer.set(k.e.name, (q.wer.get(k.e.name) || 0) + 1);
     }
     for (const e of Z.X) {
       if (!e.g) continue;
-      const s = {
-        gemuese: 'wurzel',
-        stauden: 'staude',
-        wiese: 'staude',
-        ranke: 'kletter',
-        hecke: 'strauch',
-        wildhecke: 'strauch',
-      }[e.g.art];
+      const [s, wort] =
+        {
+          gemuese: ['wurzel', 'Gemüsebeet'],
+          stauden: ['staude', 'Beet'],
+          wiese: ['staude', 'Blumenwiese'],
+          ranke: ['kletter', 'Rankpflanzen'],
+          hecke: ['strauch', 'Hecke'],
+          wildhecke: ['strauch', 'Hecke'],
+        }[e.g.art] || [];
       if (!s) continue;
       const q = by.get(s);
-      q.bau += e.m2;
+      q.bau.set(wort, (q.bau.get(wort) || 0) + e.m2);
       q.m2 += e.m2;
       q.keys.push(e.key);
     }
     return STOCK.map(([id, nm, genug, m2genug]) => {
       const q = by.get(id),
-        da = q.n >= genug || q.bau > 4 || (m2genug && q.m2 >= m2genug && q.n > 2),
-        st = da ? 'da' : q.n || q.bau ? 'duenn' : 'fehlt',
+        bau = [...q.bau.values()].reduce((s, v) => s + v, 0),
+        da = q.n >= genug || bau > 4 || (m2genug && q.m2 >= m2genug && q.n > 2),
+        st = da ? 'da' : q.n || bau ? 'duenn' : 'fehlt',
         L3 = [...q.wer.entries()].sort((a, b) => b[1] - a[1]).map(e => (e[1] > 1 ? e[1] + ' × ' : '') + e[0]);
       return {
         id,
@@ -941,12 +982,23 @@ export const GPWALD = (() => {
                 unterkrone: 'Kleine Bäume wie Apfel, Quitte oder Kornelkirsche fehlen.',
                 strauch: 'Sträucher fehlen: Beeren, Nüsse und Verstecke für Vögel.',
                 staude: 'Stauden und Kräuter fehlen.',
-                boden: 'Der Boden liegt offen: Bodendecker fehlen.',
+                boden: 'Bodendecker fehlen: Unter Bäumen und Sträuchern liegt der Boden offen oder ist Gras.',
                 wurzel: 'Wurzeln und Knollen fehlen – sie bringen am meisten Kalorien je m².',
                 kletter: 'Nichts klettert: An Wand, Zaun oder Baum ist noch Platz nach oben.',
                 pilz: 'Keine Pilze: Ein beimpfter Stamm im Schatten trägt drei bis fünf Jahre.',
               }[id]
-            : `${L3.slice(0, 3).join(', ')}${L3.length > 3 ? ` und ${L3.length === 4 ? 'eine weitere Art' : T.anzahl(L3.length - 3) + ' weitere Arten'}` : ''}${q.bau ? (L3.length ? ', dazu ' : '') + `${T.zahl(q.bau, 0)} m² Beete` : ''}${st === 'duenn' ? ' – noch dünn' : ''}.`,
+            : `${T.gross(
+                [
+                  L3.slice(0, 3).join(', ') +
+                    (L3.length > 3
+                      ? ` und ${L3.length === 4 ? 'eine weitere Art' : T.anzahl(L3.length - 3) + ' weitere Arten'}`
+                      : ''),
+                  q.alt ? (q.alt === 1 ? 'ein Baum von heute' : T.anzahl(q.alt) + ' Bäume von heute') : '',
+                  [...q.bau.entries()].map(([w, m]) => `${T.zahl(m, 0)} m² ${w}`).join(' und '),
+                ]
+                  .filter(Boolean)
+                  .join(', dazu ')
+              )}${st === 'duenn' ? ' – noch dünn' : ''}.`,
       };
     });
   }
@@ -991,7 +1043,7 @@ export const GPWALD = (() => {
       satz:
         q > 0.75
           ? `Unter Bäumen und Sträuchern ist der Boden zu ${T.prozent(q)} bewachsen: Er bleibt feucht, und Unkraut findet kaum Platz.`
-          : `Unter Bäumen und Sträuchern sind rund ${T.zahl(m2, 0)} von ${T.zahl(ganz, 0)} m² offen. Dort wächst Gras, das jungen Pflanzen Wasser und Stickstoff nimmt. Bodendecker oder eine Lage Laub helfen.`,
+          : `Unter Bäumen und Sträuchern ${q < 0.05 ? `ist der Boden überall offen, rund ${T.zahl(m2, 0)} m²` : `sind rund ${T.zahl(m2, 0)} von ${T.zahl(ganz, 0)} m² offen`}. Dort wächst Gras, das jungen Pflanzen Wasser und Stickstoff nimmt. Bodendecker oder eine Lage Laub helfen.`,
     };
   }
   const inP = (P, x, y) => {
@@ -1172,13 +1224,14 @@ export const GPWALD = (() => {
         by.set('gemuese|bunt', q);
       }
     }
-    return { L: [...by.values()].filter(q => q.kg > 0.005), je, ohne: [...ohne] };
+    const alt = Z.B.reduce((s, e) => s + (je.get(e.key) || 0), 0);
+    return { L: [...by.values()].filter(q => q.kg > 0.005), je, alt, ohne: [...ohne] };
   }
   function essenVon(Z, t) {
     let E = Z.E.get(t);
     if (E) return E;
     const q = posten(Z, t);
-    E = Object.assign(EB.jahr(q.L), { L: q.L, je: q.je, ohne: q.ohne });
+    E = Object.assign(EB.jahr(q.L), { L: q.L, je: q.je, alt_kg: r1(q.alt), ohne: q.ohne });
     Z.E.set(t, E);
     return E;
   }
@@ -1198,7 +1251,9 @@ export const GPWALD = (() => {
             vitc: e.anteil.vitc,
           };
         })),
-      { L: Lp, je, ...rest } = E;
+      rest = { ...E };
+    delete rest.L;
+    delete rest.je;
     return Object.assign({ jahr: t }, rest, { verlauf, mehr: LU.mehr(Z, E), satz: essSatz(E, t) });
   }
   const wann = t =>
@@ -1212,7 +1267,7 @@ export const GPWALD = (() => {
     const a = E.anteil,
       viel2 = E.uebrig > E.kg * 0.25 && E.uebrig > 15;
     return (
-      `${wann(t)} kommen rund ${T.kg(E.kg)} im Jahr zusammen. Für zwei Menschen sind das ${T.prozent(a.energie)} der Energie${E.tage >= 2 ? ` (${E.tage} Tage satt)` : ''}, ${T.prozent(a.eiweiss)} des Eiweißes und ${T.prozent(a.vitc)} des Vitamin C.` +
+      `${wann(t)} kommen rund ${T.kg(E.kg)} im Jahr zusammen${E.alt_kg > 10 && E.alt_kg > E.kg * 0.25 ? `, davon ${T.kg(E.alt_kg)} von den alten Obstbäumen` : ''}. Für zwei Menschen sind das ${T.prozent(a.energie)} der Energie${E.tage >= 2 ? ` (${E.tage} Tage satt)` : ''}, ${T.prozent(a.eiweiss)} des Eiweißes und ${T.prozent(a.vitc)} des Vitamin C.` +
       (viel2 ? ` Rund ${T.kg(E.uebrig)} sind zu viel auf einmal: einkochen, mosten, verschenken.` : '')
     );
   }
@@ -1304,7 +1359,7 @@ export const GPWALD = (() => {
     if (g > 5)
       dazu(
         2 + min(2, g / 60),
-        `${T.gross(T.liste([...new Set(samml.map(k => k.e.name))].slice(0, 3).map(T.der)))} ${new Set(samml.map(k => k.e.name)).size > 1 ? 'holen' : 'holt'} Stickstoff aus der Luft und ${new Set(samml.map(k => k.e.name)).size > 1 ? 'geben' : 'gibt'} den Nachbarn rund ${T.zahl(g, 0)} g im Jahr – so viel wie ${T.zahl(max(1, g / N.kompost), 0)} Liter Kompost.`,
+        `${T.gross(T.liste([...new Set(samml.map(k => k.e.name))].slice(0, 3).map(T.der)))} ${new Set(samml.map(k => k.e.name)).size > 1 ? 'holen' : 'holt'} Stickstoff aus der Luft und ${new Set(samml.map(k => k.e.name)).size > 1 ? 'geben' : 'gibt'} den Nachbarn rund ${T.zahl(g, 0)} g im Jahr – so viel, wie in ${T.zahl(max(10, round(g / 0.14 / 10) * 10), 0)} g Hornspänen steckt.`,
         samml.map(k => k.key)
       );
     if (!R.bluete.luecken.length) dazu(2.6, 'Von März bis Oktober blüht in jedem Monat etwas für Bienen und Hummeln.');
@@ -1376,8 +1431,8 @@ export const GPWALD = (() => {
       neu = b.tiere.filter(q => q.stand === 'wohnt' && (!A.has(q.id) || A.get(q.id).stand !== 'wohnt')),
       B = wo(b),
       weg = a.tiere.filter(q => q.stand === 'wohnt' && (!B.has(q.id) || B.get(q.id).stand !== 'wohnt'));
-    if (neu.length) dazu('tiere', `ein Zuhause für ${T.liste(neu.slice(0, 3).map(q => q.name))}`, true, 1.8);
-    if (weg.length) dazu('tiere', `kein Zuhause mehr für ${T.liste(weg.slice(0, 3).map(q => q.name))}`, false, 2);
+    if (neu.length) dazu('tiere', `neu zu Hause: ${T.liste(neu.slice(0, 3).map(q => q.name))}`, true, 1.8);
+    if (weg.length) dazu('tiere', `nicht mehr zu Hause: ${T.liste(weg.slice(0, 3).map(q => q.name))}`, false, 2);
     const h = b.arbeit.std_jahr - a.arbeit.std_jahr;
     if (Math.abs(h) >= 0.4)
       dazu(

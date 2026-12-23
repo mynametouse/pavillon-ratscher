@@ -56,6 +56,11 @@ export const GPWALDTIERE = (() => {
     H.totholz =
       n.holz || Z.X.some(e => /ufer-wurzel|hohlstamm|holzhausen/.test(e.typ)) ? ['altes Holz', 'altes Holz'] : false;
     H.laub = n.laub ? ['Laubhaufen', 'ein Laubhaufen'] : false;
+    // (what earthworms live on: the leaves under any tree)
+    H.streu =
+      hat(k => k.h > 1.5 && (!k.p || k.p.laub !== 'immergruen')) || n.kompost
+        ? ['Laub', 'Laub unter Bäumen und Sträuchern']
+        : false;
     H.stein = n.stein ? ['warme Steine', 'warme Steine'] : false;
     H['offene-erde'] = n.sand ? ['offene Erde', 'offene Erde'] : false;
     const hohl = namen(k => !k.heute && HOHL.test(k.p.id));
@@ -118,7 +123,7 @@ export const GPWALDTIERE = (() => {
           const ok = monate.length ? lueck.length <= monate.length * 0.34 : bl.monate.some(m => m.wert >= 1.5);
           return {
             ja: ok,
-            was: ['Blüten', `${lueck.length ? 'fast das ganze' : 'das ganze'} Flugjahr über Blüten`],
+            was: ['Blüten', `Blüten ${lueck.length ? 'fast ' : ''}das ganze Flugjahr über`],
             fehlt: [`Blüten ${T.im(lueck.length ? lueck : monate)}`, 'bluete:' + (lueck[0] || monate[0] || 3)],
           };
         }
@@ -147,7 +152,7 @@ export const GPWALDTIERE = (() => {
         }
         return best || { ja: false, was: [], fehlt: [] };
       };
-      const N = eins(b.nahrung),
+      const N = eins((b.nahrung || []).map(q => (q === 'laub' ? 'streu' : q))),
         W = eins(b.wohnung),
         nass = !b.wasser || !!H.wasser,
         stand = N.ja && W.ja && nass ? 'wohnt' : N.ja ? 'kommt' : 'fehlt',
@@ -160,6 +165,7 @@ export const GPWALDTIERE = (() => {
         name: t.name,
         stand,
         nuetzt: t.nuetzt || '',
+        ...(t.satz ? { wissen: t.satz } : {}),
         hat: hat.map(q => q[0]),
         fehlt: fehlt.map(([was, i, o]) =>
           Object.assign(

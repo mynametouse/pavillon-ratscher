@@ -43,18 +43,41 @@ export const EIN = {
     { key: 'b:2', art: 'tree', x: 8.31, y: 26.18, h: 12, r: 3.8 },
   ],
   bauten: [
-    { key: 'bau:7', typ: 'gemuese', name: 'Gemüsebeet', x: 5, y: -14, az: 0, o: { w: 4, d: 3 }, arten: { kartoffel: 14, gruenkohl: 6 } },
+    {
+      key: 'bau:7',
+      typ: 'gemuese',
+      name: 'Gemüsebeet',
+      x: 5,
+      y: -14,
+      az: 0,
+      o: { w: 4, d: 3 },
+      arten: { kartoffel: 14, gruenkohl: 6 },
+    },
     { key: 'bau:8', typ: 'insektenhotel', name: 'Insektenhotel', x: -10, y: -6, az: 90, o: {} },
   ],
 };
 export const rechne = (ein = EIN) => GPWALD.rechne({ ...ein, site: SITE, daten: GPWALD.daten(ROH) });
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const aus = rechne(),
-    mehr = { ...EIN, bauten: [...EIN.bauten, { key: 'bau:9', typ: 'kompost', name: 'Kompost', x: -11, y: -2, az: 0, o: { w: 1 } }] },
+    mehr = {
+      ...EIN,
+      bauten: [...EIN.bauten, { key: 'bau:9', typ: 'kompost', name: 'Kompost', x: -11, y: -2, az: 0, o: { w: 1 } }],
+    },
     vergleich = GPWALD.vergleiche(aus, rechne(mehr)),
     platz = GPWALD.platz({ ...EIN, site: SITE, daten: GPWALD.daten(ROH) }, 'goumi');
   delete aus.ms;
-  const text = JSON.stringify({ _hinweis: 'Beispiel für GPWALD (gplan/gp_waldgarten.js), mit den Testdaten waldgarten_mini.json gerechnet; geschrieben von waldgarten_beispiel.mjs', ein: EIN, aus, vergleich, platz }, null, 1);
+  const text = JSON.stringify(
+    {
+      _hinweis:
+        'Beispiel für GPWALD (gplan/gp_waldgarten.js), mit den Testdaten waldgarten_mini.json gerechnet; geschrieben von waldgarten_beispiel.mjs',
+      ein: EIN,
+      aus,
+      vergleich,
+      platz,
+    },
+    null,
+    1
+  );
   fs.writeFileSync(path.join(HIER, 'waldgarten_beispiel.json'), text + '\n');
   console.log('geschrieben', text.length, 'Zeichen');
 }

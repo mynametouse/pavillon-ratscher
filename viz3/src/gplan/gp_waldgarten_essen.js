@@ -54,7 +54,16 @@ export const GPWALDESSEN = (() => {
         teller: 0,
       })),
       Q = L.filter(q => q.kg > 0 && q.monate && q.monate.length),
-      stock = []; // { q, kg, noch: months it still keeps }
+      stock = [], // { q, kg, noch: months it still keeps }
+      // what does not keep, by month and kind; what goes into the cellar, by month
+      FRISCH = M.map((_, i) => {
+        const B = new Map();
+        for (const q of Q)
+          if (!(q.lagert > 0) && q.monate.includes(i + 1))
+            (B.get(q.gruppe) || B.set(q.gruppe, []).get(q.gruppe)).push(q);
+        return [...B.entries()];
+      }),
+      KELLER = M.map((_, i) => Q.filter(q => q.lagert > 0 && q.monate.includes(i + 1)));
     let uebrig = 0;
     const iss = (m, q, kg, frisch, zaehlt) => {
       if (!(kg > 1e-6) || !zaehlt) return;
@@ -75,9 +84,8 @@ export const GPWALDESSEN = (() => {
         zaehlt = r >= 12,
         frei = Object.assign({}, HOECHSTENS);
       // what does not keep first
-      for (const g of Object.keys(frei)) {
-        const F = Q.filter(q => q.gruppe === g && !(q.lagert > 0) && q.monate.includes(m + 1)),
-          S = F.reduce((s, q) => s + (q.kg * q.essbar) / q.monate.length, 0),
+      for (const [g, F] of FRISCH[m]) {
+        const S = F.reduce((s, q) => s + (q.kg * q.essbar) / q.monate.length, 0),
           k = S > frei[g] ? frei[g] / S : 1;
         for (const q of F) {
           const da = (q.kg * q.essbar) / q.monate.length;
@@ -86,9 +94,8 @@ export const GPWALDESSEN = (() => {
         }
         frei[g] -= S * k;
       }
-      for (const q of Q)
-        if (q.lagert > 0 && q.monate.includes(m + 1))
-          stock.push({ q, kg: (q.kg * q.essbar) / q.monate.length, noch: 1 + Math.round(q.lagert), neu: true });
+      for (const q of KELLER[m])
+        stock.push({ q, kg: (q.kg * q.essbar) / q.monate.length, noch: 1 + Math.round(q.lagert), neu: true });
       // the cellar: spread over the months it keeps, what ends first goes first
       stock.sort((a, b) => a.noch - b.noch);
       for (const s of stock) {
