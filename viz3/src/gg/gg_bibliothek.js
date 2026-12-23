@@ -486,7 +486,12 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
   // the heading of a group; with a picture it is a tile of the table of contents
   const ueber = (g, auf, kachel, zurueck) => {
     const t = GGORD.TITEL[g.name],
-      e = kachel ? (t && g.karten.find(k => k.id === t && k.bild)) || g.karten.find(k => k.bild) : null;
+      fremd = kachel && t && t.includes('/') && window.GBBILD ? window.GBBILD.url(...t.split('/')) : '',
+      e = fremd
+        ? { bild: fremd }
+        : kachel
+          ? (t && g.karten.find(k => k.id === t && k.bild)) || g.karten.find(k => k.bild)
+          : null;
     return (
       `<h5 class="gg-mono gg-gr${auf ? '' : ' zu'}" data-gruppe="${esc(g.name)}" data-n="${g.karten.length}" role="button" tabindex="0" aria-expanded="${auf}" title="${auf ? (zurueck ? 'Zurück zu allen Gruppen' : 'Einklappen') : 'Aufklappen'}">` +
       (kachel ? `<span class="gg-gb">${bildchen((e && e.bild) || '')}</span>` : '') +
