@@ -155,8 +155,8 @@ export const FERN = (() => {
     return out;
   }
   // ---- altlasten (23.12.2026): on foot, too, the furniture of a closed house is not drawn – by day, from more than GEH_D m outside its walls. Since the
-  // rooms were furnished in detail (V23b to V25) they were half a million triangles; from the garden gate 220,000 of them lay behind walls, 30 calls. What
-  // one sees of a room is what hangs at its windows: curtains carry no mark (garden/details_haus2_innen.js) and stay. In the evening the lit rooms show
+  // rooms were furnished in detail (V23b to V25) they are 420,000 triangles; from the garden gate 163,000 of them lay behind walls, 17 calls (counted in
+  // node, tier „hoch“). What one sees of a room is what hangs at its windows: curtains carry no mark (garden/details_haus2_innen.js) and stay. In the evening the lit rooms show
   // from afar and everything stays; a door that opens brings all of it back. ----
   const GEH_D = 22;
   // the building a mesh lies in: the one it was made for (userData.drin), or the one its box fits into

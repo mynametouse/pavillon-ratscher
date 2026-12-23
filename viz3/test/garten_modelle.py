@@ -72,7 +72,7 @@ SETUP = """window.GM = (() => {
         window.FOVX = fov; GAME.view(px, py, pz, (AZ - 90 + 35 + 180) % 360, -15, fov);
         const inf = GGDINGE.info(id) || {};
         R[id] = { ok: true, w: +w.toFixed(3), h: +h.toFixed(3), d: +dp.toFixed(3), base: +(box.min.y - top).toFixed(3), topz: +(box.max.y - top).toFixed(3), offx: +ce.x.toFixed(3), offy: +(-ce.z).toFixed(3),
-          tris: inf.tris, tex: inf.tex, meshes: inf.meshes, mass: inf.mass, geos, lamp: !!inf.leuchtet };
+          tris: inf.tris, tex: inf.tex, meshes: inf.meshes, teile: (() => { const s = new Set(); g.traverse(m => m.isMesh && m.userData.teil && s.add(m.userData.teil)); return s.size; })(), mass: inf.mass, geos, lamp: !!inf.leuchtet };
         DIRTY.shadow = true; DIRTY.frame = true;
       });
     } catch (e) { R[id] = { ok: false, why: String(e && e.stack || e).slice(0, 400) }; }
@@ -159,8 +159,9 @@ with lib.browser() as b:
         heavy = [f"{i}: {r['tris']}" for i, r in okr.items() if r['tris'] > 8000 and (byid[i]['bau'] or byid[i]['modell'] in own)]
         old = [f"{i}: {r['tris']}" for i, r in okr.items() if r['tris'] > 8000 and byid[i]['modell'] and byid[i]['modell'] not in own]
         # images: what a model brings (a built thing uses the page's materials – nothing new to load)
-        many = [f"{i}: {r['tex']} images, {r['meshes']} meshes" for i, r in okr.items() if (r['tex'] > 8 and byid[i]['modell']) or not 1 <= r['meshes'] <= 6]
-        ck('new models and built things: at most 8 000 triangles, 6 meshes; a model at most 8 images',
+        # meshes: a part that moves by itself (a pump's handle and its jet, userData.teil) is a mesh of its own and does not count against the six
+        many = [f"{i}: {r['tex']} images, {r['meshes']} meshes ({r['teile']} moving)" for i, r in okr.items() if (r['tex'] > 8 and byid[i]['modell']) or not 1 <= r['meshes'] - r['teile'] <= 6]
+        ck('new models and built things: at most 8 000 triangles, 6 meshes that stand still; a model at most 8 images',
            not heavy and not many, ' | '.join(heavy[:8] + many[:8]) + (' (older models over it: ' + ', '.join(old) + ')' if old else ''))
         tot = sum(r['tris'] for r in okr.values())
         print('COST things', len(okr), 'triangles', tot, 'mean', round(tot / max(1, len(okr))), 'meshes', sum(r['meshes'] for r in okr.values()), flush=True)
@@ -177,10 +178,12 @@ with lib.browser() as b:
         lamps = [d['id'] for d in data if okr.get(d['id'], {}).get('lamp')]
         lst = []
         for i in lamps:
-            lst.append(J(f"""(() => {{ let g = null; GGDINGE.bau('{i}', q => (g = q)); const see = () => {{ let fl = 0, em = 0; g.traverse(m => {{ if (!m.isMesh) return; if (m.userData.flamme && m.visible) fl++; if (m.userData.leucht) em += m.material.emissiveIntensity; }}); return [fl, +em.toFixed(2)]; }};
+            # what burns or shines: a flame of its own, a part that glows, or (since natur-aussen) an entry of GGSCHEIN, which draws the living
+            # flames, halos and sparks of all things with one shader – lanterns, candles, torches and the grill have nothing else
+            lst.append(J(f"""(() => {{ let g = null; const s0 = GGSCHEIN.S.an; GGDINGE.bau('{i}', q => (g = q)); const see = () => {{ let fl = 0, em = 0; g.traverse(m => {{ if (!m.isMesh) return; if (m.userData.flamme && m.visible) fl++; if (m.userData.leucht) em += m.material.emissiveIntensity; }}); return [fl, +em.toFixed(2), GGSCHEIN.S.an - s0]; }};
               const a = see(); GGDINGE.licht(g, true); const b = see(); GGDINGE.licht(g, false); const c = see(); GGDINGE.weg(g); return {{ id: '{i}', off: a, on: b, off2: c }}; }})()"""))
-        ck('lamps, stoves, fire: dark at first, on (the glowing part or the flame), off again',
-           (bool(lamps) or bool(ONLY)) and all(x['off'] == [0, 0] and (x['on'][0] > 0 or x['on'][1] > 0) and x['off2'] == [0, 0] for x in lst), json.dumps(lst))
+        ck('lamps, stoves, fire: dark at first, on (the glowing part, the flame or its entry in GGSCHEIN), off again',
+           (bool(lamps) or bool(ONLY)) and all(x['off'] == [0, 0, 0] and max(x['on']) > 0 and x['off2'] == [0, 0, 0] for x in lst), json.dumps(lst))
         # a seat's place in the garden: a chair at (10, 20) turned so that its front looks east
         if not ONLY:
             p = J("GGDINGE.platz('holzstuhl', 0, { x: 10, y: 20, z: 1, az: 180 })")

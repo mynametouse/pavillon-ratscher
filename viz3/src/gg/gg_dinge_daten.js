@@ -3356,6 +3356,23 @@ export const GGDATEN = (() => {
           [-0.29, 0.42, 0.05],
           [0, 0.45, -0.03],
         ],
+        // parsley: three lobes
+        drei: [
+          [0, 0, 0],
+          [0.5, 0.36, 0.05],
+          [0.2, 0.55, 0.01],
+          [0, 1, -0.05],
+          [-0.2, 0.55, 0.01],
+          [-0.5, 0.36, 0.05],
+          [0, 0.4, -0.02],
+        ],
+        // a leaf of a few centimetres (thyme, sage, mint in bulk): two triangles, folded along the midrib like `laub`
+        klein: [
+          [0, 0, 0],
+          [0.29, 0.42, 0.05],
+          [0, 1, -0.06],
+          [-0.29, 0.42, 0.05],
+        ],
         efeu: [
           [0, 0, 0],
           [0.34, 0.02, 0.05],
@@ -3378,8 +3395,19 @@ export const GGDATEN = (() => {
         ],
       }[p.f || 'oval'];
       const n = F.length,
-        fan = p.f !== 'halm' && p.f !== 'nadel',
-        tri = fan ? n - 1 : 3,
+        fan = p.f !== 'halm' && p.f !== 'nadel' && p.f !== 'klein',
+        flach =
+          p.f === 'klein'
+            ? [
+                [0, 1, 2],
+                [0, 2, 3],
+              ]
+            : [
+                [0, 1, 2],
+                [0, 2, 4],
+                [4, 2, 3],
+              ],
+        tri = fan ? n - 1 : flach.length,
         pos = new Float32Array(p.l.length * tri * 9),
         uv = new Float32Array(p.l.length * tri * 6),
         m4 = new T.Matrix4(),
@@ -3407,11 +3435,7 @@ export const GGDATEN = (() => {
             put(L, (k + 1) % (n - 1));
           }
         else
-          for (const [a, b, c] of [
-            [0, 1, 2],
-            [0, 2, 4],
-            [4, 2, 3],
-          ]) {
+          for (const [a, b, c] of flach) {
             put(L, a);
             put(L, b);
             put(L, c);

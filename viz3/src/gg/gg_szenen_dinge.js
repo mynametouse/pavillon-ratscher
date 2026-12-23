@@ -360,7 +360,8 @@ export const GGSZDINGE = (() => {
         q = r * sqrt((i + 0.4) / n),
         z = c[2] + h * R.r(0.82, 1.08),
         p = [c[0] + cos(a) * q, c[1] + sin(a) * q, z];
-      if (stiel) K.rund(stiel, [c[0] + cos(a) * q * 0.45, c[1] + sin(a) * q * 0.45, c[2]], p, 0.0016, { seg: 3 });
+      if (stiel)
+        K.rund(stiel, [c[0] + cos(a) * q * 0.45, c[1] + sin(a) * q * 0.45, c[2]], p, 0.0016, { seg: 3, offen: true });
       K.kugel(m, p, g * R.r(0.8, 1.15), { seg, s: [1, 1, 0.9] });
     }
   }
@@ -798,7 +799,8 @@ export const GGSZDINGE = (() => {
         hh = t => 0.15 + 0.56 * pow(t / T, 0.9),
         P = (t, r, z) => [cos(w0 - t) * r - 0.12, sin(w0 - t) * r - 0.07, z];
       // one stone of the wall: bent with it, from the angle a to b, its faces a little uneven, its upper edges worn off
-      const stein = (m, a, b, z, zo, dick, oben) => {
+      // (zu: earth lies against its inner side and the next course on its top – those two sides are not made)
+      const stein = (m, a, b, z, zo, dick, oben, zu) => {
         const n = b - a > 0.42 ? 2 : 1, // (a long one round a tight bend is bent in its middle)
           V = [],
           I = [],
@@ -829,13 +831,15 @@ export const GGSZDINGE = (() => {
         const M = 2 * (n + 1);
         for (let l = 0; l < 2; l++)
           for (let k = 0; k < M; k++) {
+            if (zu && k > n && k < M - 1) continue;
             const p = l * M + k,
               q = l * M + ((k + 1) % M);
             I.push(p, p + M, q, q, p + M, q + M);
           }
-        for (let k = 1; k + 1 < M; k++) I.push(2 * M, 2 * M + k + 1, 2 * M + k);
-        K.netz(m, V, I, { flach: true });
+        if (!zu) for (let k = 1; k + 1 < M; k++) I.push(2 * M, 2 * M + k + 1, 2 * M + k);
+        if (m) K.netz(m, V, I, { flach: true });
       };
+      const boden = u => hh(u) - 0.035; // how high the earth lies behind it
       // the wall, course by course: stone against stone, every joint over the middle of the stone below; each course begins further up the ramp
       const LAGE = [0, 0.088, 0.164, 0.252, 0.33, 0.416, 0.492, 0.578, 0.654, 0.735],
         FUGE = 0.0045;
@@ -860,14 +864,20 @@ export const GGSZDINGE = (() => {
             // the first stone of a course is a low one: a step half as high
             hoch = erster ? z + (zo - z) * 0.55 : zo + R.r(-0.003, 0.003),
             deck = hh((t + e) / 2) < zo + (LAGE[l + 2] ?? zo + 0.08) * 0.5 - zo * 0.5;
+          const stoff = R() < 0.34 ? 'stein_b' : 'stein_a',
+            dick = R.r(0.115, 0.14) + (deck ? 0.012 : 0),
+            zu = !deck && boden(t) > zo + 0.008;
+          // (the inner turn's foot stands in the earth of the outer one, earth on both sides: nobody sees those stones, they are not made)
+          const drin = zu && t >= TAU && boden(t - TAU) > zo + 0.02;
           stein(
-            R() < 0.34 ? 'stein_b' : 'stein_a',
+            drin ? null : stoff,
             t + FUGE / r / 2,
             e - FUGE / r / 2,
             z + (l ? 0.002 : 0),
             hoch - 0.002,
-            R.r(0.115, 0.14) + (deck ? 0.012 : 0),
-            deck
+            dick,
+            deck,
+            zu
           );
           da.push(t, e);
           t = e;
@@ -893,13 +903,24 @@ export const GGSZDINGE = (() => {
           });
         }
       }
-      // the earth: a ramp from wall to wall
-      const boden = u => hh(u) - 0.035;
+      // the earth: a ramp from wall to wall, and what one sees of it through the joints
       H.flaeche(
         K,
         'erde',
-        64,
-        4,
+        48,
+        1,
+        (u, v) => {
+          const q = u * T,
+            unten = q < TAU ? 0 : boden(q - TAU) - 0.03;
+          return P(q, rr(q) - 0.042, unten + (boden(q) - unten) * v);
+        },
+        { um: true }
+      );
+      H.flaeche(
+        K,
+        'erde',
+        48,
+        3,
         (u, v) => {
           const q = u * T,
             ra = rr(q) - 0.04,
@@ -917,20 +938,20 @@ export const GGSZDINGE = (() => {
       };
       const A = {
         minze: c => (
-          busch(K, 'blattdunkel', 'laub', c, 0.18, 0.082, 44, R, { dicht: 2.0, weit: 70 }),
-          busch(K, 'blatt', 'laub', c, 0.15, 0.078, 24, R, { dicht: 2.5, weit: 58 })
+          busch(K, 'blattdunkel', 'klein', c, 0.18, 0.082, 44, R, { dicht: 2.0, weit: 70 }),
+          busch(K, 'blatt', 'klein', c, 0.15, 0.078, 24, R, { dicht: 2.5, weit: 58 })
         ),
-        petersilie: c => busch(K, 'blatthell', 'feige', c, 0.15, 0.08, 30, R, { dicht: 1.8, weit: 66 }),
+        petersilie: c => busch(K, 'blatthell', 'drei', c, 0.15, 0.08, 30, R, { dicht: 1.8, weit: 66 }),
         schnittlauch: c => (
           busch(K, 'halmgruen', 'halm', c, 0.09, 0.3, 54, R, { weit: 26 }),
-          koepfe(K, 'sz_lila', c, 0.1, 0.3, 8, 0.015, R, 'stiel', [6, 4])
+          koepfe(K, 'sz_lila', c, 0.1, 0.3, 8, 0.015, R, 'stiel', [5, 3])
         ),
         salbei: c => (
-          busch(K, 'blattgrau', 'laub', c, 0.19, 0.105, 54, R, { dicht: 1.6, weit: 62 }),
+          busch(K, 'blattgrau', 'klein', c, 0.19, 0.105, 54, R, { dicht: 1.6, weit: 62 }),
           koepfe(K, 'sz_lila', c, 0.12, 0.3, 8, 0.009, R, 'stiel')
         ),
         thymian: c => (
-          busch(K, 'sz_thymian', 'laub', c, 0.18, 0.038, 70, R, { dicht: 1.6, weit: 74 }),
+          busch(K, 'sz_thymian', 'klein', c, 0.18, 0.038, 70, R, { dicht: 1.6, weit: 74 }),
           koepfe(K, 'sz_rosa', c, 0.16, 0.066, 16, 0.0075, R)
         ),
         rosmarin: c => (
@@ -938,7 +959,7 @@ export const GGSZDINGE = (() => {
           busch(K, 'sz_nadelhell', 'nadel', c, 0.08, 0.12, 34, R, { dicht: 3.2, weit: 40 })
         ),
         ringel: c => (
-          busch(K, 'blatthell', 'laub', c, 0.12, 0.09, 22, R, { dicht: 1.2, weit: 66 }),
+          busch(K, 'blatthell', 'klein', c, 0.12, 0.09, 22, R, { dicht: 1.2, weit: 66 }),
           K.blatt(
             'sz_ocker',
             'strahl',
@@ -960,8 +981,11 @@ export const GGSZDINGE = (() => {
               q = 0.15 * sqrt((i + 0.5) / 15),
               z = c[2] + R.r(0.3, 0.38),
               p = [c[0] + cos(a) * q, c[1] + sin(a) * q, z];
-            K.rund('stiel', [c[0] + cos(a) * q * 0.4, c[1] + sin(a) * q * 0.4, c[2]], p, 0.0014, { seg: 3 });
-            K.kugel('sz_lila', p, 0.0085, { s: [1, 1, 3.6], seg: [4, 4] });
+            K.rund('stiel', [c[0] + cos(a) * q * 0.4, c[1] + sin(a) * q * 0.4, c[2]], p, 0.0014, {
+              seg: 3,
+              offen: true,
+            });
+            K.kugel('sz_lila', p, 0.0085, { s: [1, 1, 3.6], seg: [4, 3] });
           }
         },
       };
@@ -998,7 +1022,7 @@ export const GGSZDINGE = (() => {
         [0.43, 0.7],
       ]) {
         const c = ort(s, v);
-        busch(K, 'blatt', 'laub', c, 0.12, 0.05, 20, R, { dicht: 0.5, weit: 78 });
+        busch(K, 'blatt', 'klein', c, 0.12, 0.05, 20, R, { dicht: 0.5, weit: 78 });
         if (s < 0.24)
           K.blatt(
             'altweiss',
@@ -1028,9 +1052,9 @@ export const GGSZDINGE = (() => {
           [0.135, 0.05],
           [0, 0.04],
         ],
-        { seg: 20 }
+        { seg: 16 }
       );
-      K.scheibe('nass', [w[0], w[1], 0.066], 0.146, 'z', { seg: 20 });
+      K.scheibe('nass', [w[0], w[1], 0.066], 0.146, 'z', { seg: 16 });
       for (let i = 0; i < 7; i++) {
         const q = R() * T * 0.8;
         H.halme(K, 'halmgruen', P(q, rr(q) + 0.09, 0), 0.05, 7, 0.05, 0.12, R);
