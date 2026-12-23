@@ -1,10 +1,5 @@
-# V24: supply (power, water, heat) together with the second wave, the shelf „Technik“; the properties of a house with one tile more and the diary inside „Wann“; building by hand
+# V24, follow-up to run 51257405367: the supply in the garden of today (bauphase=0), the news cards, the diary inside „Wann“; the rest was green there
 garten_versorgung
 natur_wasser
-natur_strom
-natur_waerme
 natur_ordnung
-garten_klar
 natur_tagebuch
-garten_listen
-natur_hand:bau
