@@ -341,6 +341,40 @@ test('Beete und Stämme: Erdbeeren im Waldboden zählen nach ihrer Zahl, Pilze a
   assert.equal(EB.haltbar({ lagert_monate: 0.2, wie: 'frisch | eingemacht' }), 11);
   assert.equal(EB.haltbar({ lagert_monate: 3, wie: 'frisch' }), 3);
 });
+test('Beete zum Essen: die essbaren zählen, das Falterbeet nicht; ein dichtes Beet trägt nicht mehr als seine Fläche', () => {
+  const beet = (pflanzung, arten, m = {}) => ({
+      key: 'b',
+      typ: 'beet-frei',
+      x: 4,
+      y: 4,
+      o: { w: 3, d: 2, pflanzung },
+      flaeche: 6,
+      arten,
+      ...m,
+    }),
+    kg = b => garten([], { bauten: [b], jahr: 3 }).essen.kg;
+  assert.equal(kg(beet('falter', { baerlauch: 20, erdbeere: 5 })), 0, 'a border for butterflies is no kitchen garden');
+  assert.equal(kg(beet('waldboden', { farn: 12 })), 0, 'a fern is no food');
+  const e = kg(beet('essbar', { erdbeere: 10 })),
+    v = kg(beet('essbar', { erdbeere: 400 }));
+  assert.ok(e > 0.5 && v > e && v < e * 6, `${e} kg, ${v} kg`);
+});
+test('Vorsicht: die Warnungen stehen dort, wo wächst, wovon sie sprechen; alle zusammen in den Daten', () => {
+  const W = {
+      ...ROH.wald,
+      warnungen: [
+        { was: 'Bärlauch', satz: 'Nur selbst gepflanzten essen.', quellen: ['x'] },
+        { was: 'Pilze', satz: 'Nur vom eigenen Stamm.', quellen: ['x'] },
+        { was: 'Riesen-Bärenklau', satz: 'Nicht anfassen.', quellen: ['x'] },
+      ],
+    },
+    D2 = GPWALD.daten({ ...ROH, wald: W }),
+    was = m => garten([], { daten: D2, ...m }).essen.vorsicht.map(q => q.was);
+  assert.equal(D2.warnungen.length, 3);
+  assert.deepEqual(was({}), []);
+  assert.deepEqual(was({ pflanzen: [pf('baerlauch', 0, 0)] }), ['Bärlauch']);
+  assert.deepEqual(was({ bauten: [{ key: 'p', typ: 'ding', x: 6, y: 0, o: { moebel: [{ d: 'sz-pilzstaemme' }] } }] }), ['Pilze']); // prettier-ignore
+});
 test('Der Regler: jedes Jahr dieselbe Geschichte, Bäume tragen mit den Jahren mehr', () => {
   const ein = { ...EIN, site: SITE, daten: D },
     R = GPWALD.rechne({ ...ein, jahr: 10 }),
@@ -436,10 +470,23 @@ test('Lücken: jede sagt einen ganzen Satz und hat etwas, das sie füllt; das Wi
       assert.ok(/^(bau|ding):/.test(f.id) || D.db.byId.has(f.id), f.id);
     }
   }
+  for (const l of R.luecken) assert.ok(l.satz.split(/(?<=[.!:]) /)[0].length <= 92, l.satz);
+  for (const m of R.essen.mehr) assert.ok(m.n >= 1 && m.n <= 24, m.satz);
   const leer = garten([]);
   assert.equal(leer.luecken[0].id, 'anfang');
   assert.equal(leer.essen.kg, 0);
   assert.equal(leer.boden.bedeckt, null);
+  // the beginning feeds: a tree with a partner among the old ones, berries one eats from the bush
+  const F = garten([], { site: SITE }).luecken[0].fuellt;
+  assert.match(F[0].id, /^apfel-/);
+  assert.ok(F.slice(1).every(f => f.n === 1 && !/schlehe|weissdorn/.test(f.id)));
+  // months without blossoms: nobody proposes what blooms there already; what needs a second one says so
+  const himbeere = garten([pf('himbeere-herbst', 0, 0)]).luecken.filter(l => l.id.startsWith('bluete'));
+  for (const l of himbeere)
+    assert.ok(!l.fuellt.some(f => f.id === 'himbeere-herbst' && /fast nur/.test(l.satz)), l.satz);
+  const wein = garten([pf('hasel', 0, 0), pf('hasel', 4, 0)]).luecken.flatMap(l => l.fuellt);
+  for (const f of wein.filter(q => /^sanddorn-weiblich|^kiwibeere-weiki/.test(q.id)))
+    assert.match(f.warum, /Trägt nur, wenn /);
 });
 test('Sätze: nirgends ein leeres Wort, jeder endet, keiner zweimal bei einer Pflanze', () => {
   for (const R of [

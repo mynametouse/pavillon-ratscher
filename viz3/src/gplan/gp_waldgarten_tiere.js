@@ -29,6 +29,8 @@ export const GPWALDTIERE = (() => {
   };
   const NUESSE = /^(hasel|walnuss|stieleiche|rotbuche|hainbuche|esskastanie|edelkastanie|winterlinde)/,
     HOHL = /^(brombeere|himbeere|holunder|topinambur|sonnenblume|hundsrose)/;
+  // (a small thing of the library, by its name)
+  const ding = e => (e.typ === 'ding' && ((e.o.moebel || [])[0] || {}).d) || '';
   // each thing: [short, for a list · in a sentence]
   function merkmale(Z, G) {
     const H = {},
@@ -64,7 +66,7 @@ export const GPWALDTIERE = (() => {
     H.stein = n.stein ? ['warme Steine', 'warme Steine'] : false;
     H['offene-erde'] = n.sand ? ['offene Erde', 'offene Erde'] : false;
     const hohl = namen(k => !k.heute && HOHL.test(k.p.id));
-    H.stengel = Z.X.some(e => e.typ === 'insektenhotel')
+    H.stengel = Z.X.some(e => /insektenhotel|insektenhaus/.test(e.typ + ding(e)))
       ? ['Insektenhotel', 'ein Insektenhotel']
       : hohl.length
         ? ['hohle Stängel', `hohle Stängel (${wort(hohl)})`]
@@ -76,7 +78,9 @@ export const GPWALDTIERE = (() => {
         ? ['Wasserlauf', 'der Wasserlauf']
         : bach
           ? ['Bach', 'der Bach']
-          : false;
+          : Z.X.some(e => /vogeltraenke|wasserschale|vogelbad/.test(e.typ + ding(e)))
+            ? ['Wasserschale', 'eine Wasserschale']
+            : false;
     H.kompost = n.kompost ? ['Kompost', 'der Kompost'] : false;
     H.igelhaus = n.igelhaus ? ['Igelhaus', 'das Igelhaus'] : false;
     H.gebaeude = (S.buildings || []).length ? ['alte Gebäude', 'die alten Gebäude'] : false;
