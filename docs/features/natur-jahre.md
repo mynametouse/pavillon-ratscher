@@ -105,6 +105,11 @@ und `gp_jahre*.js`. `natur-ernte` und `natur-stauden` haben eigene markierte Ste
 anderen Jahreszeit, wuchsen die Beete nicht mit (`gb_3d.js` baut sie nach dem Tageswechsel neu, `gg_jahre.js` nimmt sie jetzt wieder auf). Die Sonnenkarte
 kennt die gewachsenen Bäume noch nicht.
 
+**Stand 03:00:** `feat/v23b` (29a9e83) ist hier eingemischt, ohne Konflikt; `natur_jahre` darauf 14/14. GitHub-Lauf 51218870437 (vor dem Einmischen): alles grün
+außer einer Prüfung in `garten_klar` (Hilfefenster „?“, gehört nicht hierher, auf V23b behoben). Auf V23b sind in `garten_klar` zwei andere rot, beide nicht von hier:
+der Budget-Block (303 px) lässt die Eigenschaften eines Hauses rollen (`budget`), und das Menü „Jahreszeit“ hat mit „Nacht“ vier statt drei Tageszeiten (`aussen` –
+die Erwartung im Test ist veraltet).
+
 - Reihenfolge egal; `git merge` läuft gegen `natur-flaechen`, `natur-linien`, `natur-baeume` ohne Konflikt in meinen Dateien, nur `modules.txt` braucht beide
   Seiten (`gplan/gp_jahre.js` muss **nach** `gbau/gb_form.js` stehen, `gg/gg_jahre.js` **vor** `gg/gg_projekte.js` – sonst käme der Knopf „Jahr“ wieder).
 - `natur-flaechen` und `natur-linien` stoßen untereinander in `gb_mehr_formen.js` zusammen: `TEILE = [WEGE, FLAECHEN, LINIEN]`, ein `LINIEN`.
