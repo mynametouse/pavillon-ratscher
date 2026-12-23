@@ -6,6 +6,7 @@
 import { KERN } from '../core/kern.js';
 import { COL, BUILD, DOORS } from '../core/geo.js';
 import { markDirty } from '../core/assets.js';
+import { BASE } from '../core/head.js';
 import { STREAM } from '../garden/stream_geo.js';
 import { FENCES } from '../garden/fences.js';
 import { setPhase } from '../game/walkable.js';
@@ -879,7 +880,8 @@ export const GGIDEEN = (() => {
         ...(klein ? [klein === 1 ? 'ein kleines Ding weggeräumt' : klein + ' kleine Dinge weggeräumt'] : []),
       ];
     toast(
-      `Idee „${idee.name}“ in Entwurf ${r.entwurf} – auf dem Garten von heute${was.length ? ', ' + undListe(was) : ''} (Bauphase 0: ${idee.best && idee.best.garage ? 'die Platte der Garage bleibt' : 'die alte Garage steht auf der Platte'}).`,
+      // (v25-stimmig: said plainly)
+      `„${idee.name}“ liegt jetzt in Entwurf ${r.entwurf}, auf dem Garten von heute${was.length ? ': ' + undListe(was) : ''}. ${idee.best && idee.best.garage ? 'Die Platte der Garage bleibt.' : 'Die Garage bleibt auf ihrer Platte.'}`,
       5200
     );
     return r;
@@ -1060,7 +1062,12 @@ export const GGIDEEN = (() => {
   const stilKarte = (c, i) => ({
     id: 'stil' + i + '-' + c.G.id,
     name: c.G.name,
-    bild: c.svg,
+    // (v25-stimmig: a photo as the ten gardens have one, the plan under it – shown while one points at the card; with „Bestand darf sich ändern“ the garden is
+    // another one: only its plan)
+    bild:
+      c.G.bild && !R.bestand
+        ? `<span class="gg-fertig-bild gg-stil-bild">${c.svg}<img class="gg-fertig-t" src="${BASE}gaerten/stil-${esc(c.G.id)}.jpg" alt="" loading="lazy" decoding="async"></span>`
+        : c.svg,
     zeile: zeile(c.idee),
     text: `${c.G.idee || c.G.kurz + '.'} ${(c.idee.umbau || []).length ? undListe(c.idee.umbau) + '. ' : ''}${c.G.text}`, // (v25-stimmig)
     gruppe: R.bestand ? 'Acht Stile – mit Umbau' : 'Acht Stile – ganze Gärten',

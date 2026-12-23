@@ -63,7 +63,7 @@ export const GBPAV = (() => {
         )
         .join('') +
       '</div>';
-    h += `<p class="gb-cost">Bis hierher etwa ${eur(upK)} gekauft, ${eur(upE)} mit eigenem Holz · ganz fertig ${eur(allK)} bzw. ${eur(allE)}</p>`;
+    h += `<p class="gb-cost">Bis hierher etwa ${eur(upK)} gekauft, ${eur(upE)} mit eigenem Holz · ganz fertig ${eur(allK)} oder ${eur(allE)}</p>`;
     h +=
       '<div class="gb-chips"><button type="button" data-pav="info">Bauweise, Material und Kosten dieser Phase</button></div>';
     h += '<h4>Variante</h4><div class="gb-chips">';

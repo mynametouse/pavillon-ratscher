@@ -197,7 +197,7 @@ export const GBGAERTEN = [
   {
     id: 'bachgarten',
     beste: [9, 3, 8],
-    zeig: ['teichplatz', 'bachufer'],
+    zeig: ['teichplatz', 'tafelrund'], // (v25-stimmig: the deck by the pond’s path; at the brook there is no room for a bench of one’s own)
     bild: true,
     sicht: 'hinten',
     etwa: [7100, 16],

@@ -25,6 +25,11 @@ HELP = r"""window.VS25 = {
     if (!W) return null; const G = GBFORM.laenge(W.L), a = GBNATUR.bei(W.L, G * s).p, b = GBNATUR.bei(W.L, Math.min(G, G * s + 6)).p;
     return { x: a[0], y: a[1], yaw: (Math.atan2(b[0] - a[0], b[1] - a[1]) * 180) / Math.PI }; },
   mitte: () => LAGE.nach(-1.5, -8),
+  // the best places for a photo of a style, more than three metres apart (gbau/gb_ideen_daten.js foto)
+  stil(id) { const [zeig, sicht = ''] = GBIDEEN.D.GESTALT.find(g => g.id === id).foto, L = [], O = [];
+    GBIDBLICK.platz(VS25i, { site: GGIDEEN.site0(), db: GPLAN.data.db, zeig, sicht, liste: L });
+    for (const e of L.sort((a, b) => b.w - a.w)) if (O.length < 3 && O.every(o => Math.hypot(o.x - e.x, o.y - e.y) > 3)) O.push(e);
+    return O.map(p => { const [x, y] = LAGE.nach(p.x, p.y); return { x, y, yaw: LAGE.az(p.yaw) }; }); },
 }; 0"""
 with lib.browser() as b:
     errs = []
@@ -82,7 +87,7 @@ with lib.browser() as b:
         open(os.path.join(OUT, 'site_echt.json'), 'w', encoding='utf-8').write(E('JSON.stringify(GGIDEEN.site0())'))
         if not NUR or 'regal' in NUR:
             # the shelf: what it is about under every name, the photos as they are in the repository
-            E("GG.bibliothek.zeige('ideen'); GG.neu(); 0"); raf(3); time.sleep(1.5); steps(4)
+            E("GG.bibliothek.zeige('ideen'); GG.neu(); 0"); raf(3); warte('GGIDEEN.regal.stileFertig', 300); raf(3); time.sleep(1.0); steps(4)
             txt = E("[...document.querySelectorAll('#ggbib .gg-card')].map(e => e.title).join(' | ')")
             fehlt = [i for i in J('GGFERTIG.liste.map(g => g.idee)') + J('GBIDEEN.D.GESTALT.map(g => g.idee)') if i not in txt]
             ck('the shelf: the card of every garden and style says its idea first', not fehlt, json.dumps(fehlt[:3], ensure_ascii=False))
@@ -136,9 +141,12 @@ with lib.browser() as b:
                 pg.screenshot(path=os.path.join(OUT, 'regal_3.jpg'), type='jpeg', quality=88)
             E("GGANSICHT.geh('vogel', { sofort: true, ganz: true }); 0"); steps(6)
             bild(gid + '_1_oben', f'GAME.orbit(203, 60, 60, [{m[0]}, {m[1]}, 0])')
-            p, q = (J('GGFERTIG.platz(0)'), J('GGFERTIG.platz(1)')) if gid in fertig else (J('VS25.auf(0.3)'), J('VS25.auf(0.62)'))
+            # (a style: from where the piece that carries it is seen best, gbau/gb_ideen_daten.js foto – the photo of its card)
+            p, q = (J('GGFERTIG.platz(0)'), J('GGFERTIG.platz(1)')) if gid in fertig else ((J(f"VS25.stil('{gid}')") + [J('VS25.auf(0.3)')])[0], J('VS25.auf(0.62)'))
             if p:
-                bild(gid + '_2_tag', zu_fuss(p), gid + '-tag' if gid in fertig else None)
+                bild(gid + '_2_tag', zu_fuss(p), gid + '-tag' if gid in fertig else 'stil-' + gid)
+            for n, z in enumerate(J(f"VS25.stil('{gid}')")[1:] if gid not in fertig else []):  # (two more to choose from)
+                bild(f'{gid}_2_tag_{n + 2}', zu_fuss(z), f'stil-{gid}-{n + 2}')
             a = J('VS25.auf(0.38)')
             if a:
                 bild(gid + '_3_weg', zu_fuss(a, -8, 62))
@@ -170,7 +178,7 @@ with lib.browser() as b:
             E("GGFERTIG.abend(false); GGSONNE.jahreszeit('winter'); VS25.uhr(12.4); 0"); steps(10); raf(2); time.sleep(0.5); steps(10)
             if p:
                 bild(gid + '_7_winter', zu_fuss(p))
-            lav = J("GBAU.state.items.filter(i => i.typ === 'hecke-frei' && i.o.hecke === 'lavendel').map(i => GB3D.keyOf(i).includes('|w' + GBKARTEN.woche()))")
+            lav = J("GBAU.state.items.filter(i => i.typ === 'hecke-frei' && i.o.hecke === 'lavendel').map(i => GB3D.keyOf(i).includes('|h' + (GBKARTEN.woche() >> 1)))")
             if lav:
                 ck(f'{gid}: the lavender along the path has its winter too', all(lav), json.dumps(lav))
             neu = [e for e in errs[n0:] if '404' not in e and 'marked for update' not in e]
