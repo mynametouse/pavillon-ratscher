@@ -200,6 +200,13 @@ with lib.browser() as b:
                 ck('the drafts’ menu lists the earlier states', r['offen'] and len(r['zeilen']) >= 1 and all('Zurückholen' in z for z in r['zeilen']), json.dumps(r, ensure_ascii=False)[:300])
                 bild('staende')
 
+            elif TEIL == 'heil':
+                # (v26: with the worker that draws the gardens, which the replica does not have)
+                lauf('heil', '1', 9)
+                bild('heil')
+                funde('what was broken once')
+                gl('what was broken once')
+
             elif TEIL == 'zufall':
                 E("HAERTE.bild = 12; 0")
                 r = lauf('zufall', REST or '5', MIN)
