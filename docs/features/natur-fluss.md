@@ -70,6 +70,9 @@ Vermutlich passen jetzt fast alle in den Programmspeicher von Chrome; bewiesen i
 
 Die letzte Zeile sagt nichts über Falkos Laptop in Millisekunden, aber die Software arbeitet dieselben Befehle ab, die eine Grafikkarte bekäme: Je Bild sind es rund 13 % weniger.
 
+Mit den anderen Themen von V25b gemischt (Lauf 51285536119): Shader-Schritt 27,8 → 10,6 s und 16,2 → 6,8 s, Garten nach 55 → 34 s und 34 → 27 s, 139 Programme. Ein Bild kostet dort 473 bis 480 ms, live 481 bis 493: Das Neue aus
+V25 braucht den Gewinn je Bild fast auf.
+
 Ein übliches beleuchtetes Programm brauchte dort 450 ms, alle 191 nacheinander 67,5 s, zu viert nebeneinander 32 s. Woran das lag (Lauf 51268850250):
 
 | Teil eines üblichen beleuchteten Programms | Anteil |
