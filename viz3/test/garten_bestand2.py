@@ -286,12 +286,19 @@ with lib.browser() as b:
         steps(2)
         raf(2)
         ew = J("RI.eig()")
+        maschinen = "WPLATZ.liste().filter(e => !e.weg).length"
+        m0 = E(maschinen)
         E("GGBEST.stehtNicht('werkstatt')")
         steps(2)
-        ck('the workshop cannot be taken out of today (its machines belong to the game): no such button, and the call does nothing; „Zurück zum Grundstand“ had put the greenhouse where the model has it',
-           'fehlt' not in ew['kn'] and 'zieh' in ew['kn'] and not E("GBBEST.fehlt('werkstatt')") and 'greenhouse' not in g5['bld'] and g5['g']['dx'] == 0 and g5['g']['dy'] == 0
+        w1, m1 = E("!!GBBEST.fehlt('werkstatt')"), E(maschinen)
+        E("GGBEST.stehtNicht('werkstatt', false)")
+        steps(2)
+        w2, m2 = E("!!GBBEST.fehlt('werkstatt')"), E(maschinen)
+        # (since V25 the shelter goes by itself and its machines stay: BUILD.werkstatt.nurHaus)
+        ck('the workshop of today: its building can be taken out of today, its machines stay where they are; „Steht doch“ brings it back; „Zurück zum Grundstand“ had put the greenhouse where the model has it',
+           'fehlt' in ew['kn'] and 'zieh' in ew['kn'] and w1 and not w2 and m0 > 2 and m1 == m0 == m2 and 'greenhouse' not in g5['bld'] and g5['g']['dx'] == 0 and g5['g']['dy'] == 0
            and J("SITEPLAN.siteState().bld") == BLD0 and nah(J("RI.bau('greenhouse')")['dx'], g0['dx'], 0.011),
-           json.dumps([ew['kn'], g5]))
+           json.dumps([ew['kn'], [m0, m1, m2], [w1, w2], g5]))
 
         # ================= 2 the size of a tree =================
         planAuf(t['x'], t['y'])
@@ -657,8 +664,8 @@ with lib.browser() as b:
           [{xs}, {ys}, 0, 0, 900, 0.01], ['nr', 'viele'], [], null, 7, ['neu']], ding: {{ tank: {{ weg: 'ja' }}, 'bau:werkstatt': {{ weg: true }}, 'bau:gibtsnicht': {{ weg: true }}, unsinn: 4, bank: [1, 2] }} }} }} }})""")
         steps(4)
         p4 = J(f"({{ liste: GBBEST.grundState(), ding: GBBEST.grundDingState(), i: RI.baum({i}), band: GBBEST.baumBand({i}), n: SITE.trees.length, w: GBBEST.fehlt('werkstatt'), tank: RI.ding('tank').fehlt }})")
-        ck('a plan with broken values: unknown kinds, broken numbers, places far outside, the workshop and nonsense are left out; a height beyond the limits becomes the highest a tree can be, with a crown in its shape – nothing breaks',
-           p4['n'] == N0 and p4['ding'] == {} and not p4['w'] and not p4['tank'] and p4['i']['h'] == 35 and p4['band']['r'][0] - 1e-6 <= p4['i']['r'] <= p4['band']['r'][1] + 1e-6
+        ck('a plan with broken values: unknown kinds, broken numbers, places far outside and nonsense are left out (the workshop’s building may go, as every building may); a height beyond the limits becomes the highest a tree can be, with a crown in its shape – nothing breaks',
+           p4['n'] == N0 and p4['ding'] == {'bau:werkstatt': {'weg': True}} and p4['w'] and not p4['tank'] and p4['i']['h'] == 35 and p4['band']['r'][0] - 1e-6 <= p4['i']['r'] <= p4['band']['r'][1] + 1e-6
            and p4['liste'] == [[xs, ys, 0, 0, 35, p4['i']['r']]],
            json.dumps(p4))
         E("SITEPLAN.applyFull(" + json.dumps(dict(pl, ts=8)) + ")")
