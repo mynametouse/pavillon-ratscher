@@ -130,7 +130,8 @@ await lade(
   'garden/bungalow.js',
   'garden/washhouse.js',
   'drinnen/raeume_neu.js',
-  'drinnen/scheiben.js'
+  'drinnen/scheiben.js',
+  'drinnen/katze.js'
 );
 const { RAUMLICHT, RAEUMENEU } = globalThis,
   { HAEUSER2 } = await import('../../src/gbau/gb_mehr_haeuser.js'),
@@ -346,4 +347,43 @@ test('ice and mist: every pane of a room gets its face, on the inner side, betwe
       }
     }
   }
+});
+
+test('the cat: where the sun falls onto the floor she finds a free place, never under a cupboard, in a wall or in the way of a door; at night none', () => {
+  const { RAUMKATZE } = globalThis,
+    E = RAUMLICHT.ALL.get('bungalow'),
+    R = E.raum(),
+    alle = () => 1,
+    zu = g => (g.startsWith('tuer') ? 0 : 1);
+  let gefunden = 0;
+  for (let az = 0; az < 360; az += 10)
+    for (const el of [8, 16, 26, 38, 52]) {
+      const a = (az * Math.PI) / 180,
+        h = (el * Math.PI) / 180,
+        w = [Math.cos(a) * Math.cos(h), Math.sin(a) * Math.cos(h), Math.sin(h)];
+      for (const an of [alle, zu]) {
+        const p = RAUMKATZE.platz(R, w, an);
+        if (!p) continue;
+        gefunden++;
+        const wo = `az ${az} el ${el}: ` + p.map(v => v.toFixed(2));
+        assert.ok(Math.abs(p[2] - R.teile[0].box[4]) < 1e-9, wo + ' on the floor');
+        // (all round her: the room is two boxes, between them is no wall)
+        for (const [dx, dy] of [
+          [0.18, 0],
+          [-0.18, 0],
+          [0, 0.18],
+          [0, -0.18],
+        ])
+          assert.ok(RR.tiefe(R, p[0] + dx, p[1] + dy, p[2] + 0.1) > 0, wo + ' in the room');
+        for (const m of R.moebel)
+          assert.ok(
+            !(p[0] > m[0] && p[0] < m[1] && p[1] > m[2] && p[1] < m[3] && m[4] < p[2] + 0.35),
+            wo + ' in a piece of furniture ' + m
+          );
+        for (const o of R.oeff.filter(q => q.g.startsWith('tuer')))
+          assert.ok(Math.hypot(p[0] - o.c[0], p[1] - o.c[1]) >= 0.55, wo + ' before a door');
+      }
+    }
+  assert.ok(gefunden > 12, 'places found ' + gefunden);
+  assert.equal(RAUMKATZE.platz(R, [0.6, 0.6, -0.1], alle), null);
 });

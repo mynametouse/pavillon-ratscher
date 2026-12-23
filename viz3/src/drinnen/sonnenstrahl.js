@@ -32,7 +32,7 @@ export const RAUMSTRAHL = (() => {
           v = (y + 0.5) / n;
         let a;
         if (x < n) a = Math.pow(Math.max(0, 1 - Math.hypot(u, v * 2 - 1)), 1.5) * 1.3;
-        else a = Math.pow(1 - Math.pow(Math.abs(u), 3), 1.5) * Math.min(1, v / 0.04) * Math.pow(1 - v, 0.6);
+        else a = Math.pow(1 - Math.pow(Math.abs(u), 3), 1.5) * Math.min(1, v / 0.04) * Math.pow(1 - v, 1.7); // (gone well before the floor: there its cut edges would show)
         d[(y * 2 * n + x) * 4 + 3] = Math.round(255 * Math.max(0, Math.min(1, a)));
       }
     const t = new THREE.DataTexture(d, 2 * n, n, THREE.RGBAFormat);
@@ -164,7 +164,8 @@ export const RAUMSTRAHL = (() => {
     }
     sp.position.needsUpdate = sp.normal.needsUpdate = true;
     // ---- the beams: a face along each of them, turned about its way until it looks at the eye ----
-    let k0 = 0;
+    let k0 = 0,
+      weit = 0;
     for (let i = 0; i < NB; i++) {
       const b = L[i];
       if (!b) {
@@ -179,6 +180,7 @@ export const RAUMSTRAHL = (() => {
       if (Q.lengthSq() < 1e-6) Q.copy(X);
       Q.normalize();
       const breit = Math.abs(richtung(U, b.u, F).dot(Q)) * b.hu + Math.abs(richtung(U, b.v, F).dot(Q)) * b.hv + 0.04;
+      weit = Math.max(weit, breit);
       welt(C, b.c[0], b.c[1], b.c[2], F);
       for (let k = 0; k < 4; k++) {
         const s = k === 1 || k === 2 ? breit : -breit,
@@ -188,7 +190,7 @@ export const RAUMSTRAHL = (() => {
       }
     }
     bp.position.needsUpdate = bp.normal.needsUpdate = true;
-    M.strahl.material.opacity = 0.062 * k0 * J.k;
+    M.strahl.material.opacity = ((0.096 * k0) / (1 + 1.4 * weit)) * J.k; // (a broad band of windows would lay milk over the whole room)
     M.staub.material.opacity = 0.9 * Math.min(1, 0.55 + 0.45 * k0) * J.k;
   }
   function takt(dt) {

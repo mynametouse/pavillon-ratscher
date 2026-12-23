@@ -88,8 +88,15 @@ export const STIMMUNG = (() => {
     );
     // wet: what faces the sky most, walls a little – glossier, and darker as far as it soaks up water: gravel, soil and wood (rough, not
     // green) by almost a half, leaves and paint hardly
+    // (v25-drinnen: under a roof it stays dry and free of snow – core/assets.js RAUM_DRIN: in the room that has its own light; the bed of a tree house stands
+    // higher than an eaves. Asked only while it is wet or white; the block between works with what is left)
     C[WET] += `
 #ifdef USE_FOG
+	#ifdef RAUM_DRIN
+		vec4 stDrin = stimN;
+		if ( stimN.x + stimN.y > 0.003 ) stDrin.xy *= 1.0 - RAUM_DRIN;
+		#define stimN stDrin
+	#endif
 	if ( stimN.x + stimN.y > 0.003 ) {
 		float stO = dot( normal, viewMatrix[ 1 ].xyz );
 		float stU = stimN.x * ( 0.25 + 0.75 * smoothstep( 0.05, 0.75, stO ) );
@@ -127,6 +134,9 @@ export const STIMMUNG = (() => {
 			totalEmissiveRadiance *= 1.0 - 0.94 * stE * stimN.y;
 		}
 	}
+	#ifdef RAUM_DRIN
+		#undef stimN
+	#endif
 #endif
 `;
     for (const k of Object.keys(THREE.ShaderLib)) {

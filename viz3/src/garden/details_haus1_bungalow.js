@@ -7,7 +7,8 @@ import * as THREE from 'three';
 import { V } from '../core/head.js';
 import { MAT } from '../core/mats.js';
 import { gB, MATS, SINK } from './site_base.js';
-import { GACTS, GLAMPS, KM, leaf, plant, pot, put, rng, soft } from './garten_kit.js';
+import { tagPh } from '../core/geo.js';
+import { GACTS, GLAMPS, KM, leaf, mergeGroup, plant, pot, put, rng, soft } from './garten_kit.js';
 import { HAUS1 } from './details_haus1.js';
 import { HD } from './details_haus1_dinge.js';
 import { HS } from './details_haus1_stoff.js';
@@ -195,10 +196,42 @@ export const WOHNEN = (() => {
     const S = MATS.white,
       o = { cast: false, bevel: 0.004 },
       fuss = (run, c, dir, a0, a1) => {
-        const c0 = Math.min(c, c + dir * 0.014),
-          c1 = Math.max(c, c + dir * 0.014);
-        if (run === 'x') gB(g, a0, a1, c0, c1, zf, zf + 0.062, S, Object.assign({ grain: 'x' }, o));
-        else gB(g, c0, c1, a0, a1, zf, zf + 0.062, S, Object.assign({ grain: 'y' }, o));
+        // v25-drinnen: planed to a slope on top, as such boards are – and a slope that looks into the room catches no sun through the foot of the wall behind it
+        // (a level edge lay so close to the wall's inner face that its shadow missed it: short white dashes along the floor)
+        const P = [
+            [0.014, 0],
+            [0.014, 0.04],
+            [0.0005, 0.062],
+          ],
+          pos = [],
+          nor = [],
+          uv = [],
+          ort = (a, t, z) => (run === 'x' ? [a, zf + z, -(c + dir * t)] : [c + dir * t, zf + z, -a]);
+        for (let i = 0; i < 2; i++) {
+          const [p, q] = [P[i], P[i + 1]],
+            l = Math.hypot(q[0] - p[0], q[1] - p[1]),
+            nt = (q[1] - p[1]) / l, // (into the room) and up
+            nz = (p[0] - q[0]) / l,
+            n = run === 'x' ? [0, nz, -dir * nt] : [dir * nt, nz, 0],
+            E = [
+              [a0, ...p],
+              [a1, ...p],
+              [a1, ...q],
+              [a0, ...q],
+            ],
+            // seen from the room its corners go round to the left
+            D = (run === 'x') === dir < 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2];
+          for (const k of D) {
+            pos.push(...ort(...E[k]));
+            nor.push(...n);
+            uv.push(E[k][2], E[k][0]);
+          }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        put(g, geo, S, 0, 0, 0, { cast: false });
       };
     const e = -2.4; // the east stub's inner face
     fuss('x', yi1, -1, xi0, -0.27);
@@ -1426,7 +1459,7 @@ export const WOHNEN = (() => {
             fm: F(0xc9a04a, 0.95),
           }
         );
-        hier(G, -0.76, AY + 0.98, bm + 0.166, 152, q => katze(q));
+        // (the cat sleeps here too, when no sun falls onto the floor: katzeAuf below)
         bettzeug(G, xi0 + 0.42, xi0 + 1.94, AY + 0.031, AY + 1.615, bm - 0.008, KM.duvet, MAT.linen);
         // pillows, dented where a head lay
         for (const [y, k, s] of [
@@ -1531,10 +1564,29 @@ export const WOHNEN = (() => {
     // little flags under the beam between the room and the annex
     nah(g, 0.16, G => wimpel(G, [-2.36, -2.425, 2.088], [1.36, -2.425, 2.088], 15, 0.045, [0, 1]), { cast: false });
     da('wimpel', 'Wimpelkette aus Stoffresten am Balken zum Anbau');
+    katzeAuf(g, [-0.76, AY + 0.98, bm + 0.166], 152);
     da('katze', 'Katze, die auf dem Plaid schläft');
     da('plaid', 'Wollplaid am Fußende');
     da('baer', 'Teddybär auf dem Bett');
     da('wecker', 'Wecker mit Glocken');
+  }
+  // v25-drinnen: the cat is a thing of its own, no part of the bed – she lies where the sun is (drinnen/katze.js moves her while nobody looks)
+  const KATZE = { g: null, bett: null };
+  function katzeAuf(g, p, dreh) {
+    const K = new THREE.Group();
+    K.name = 'katze';
+    g.add(K);
+    nah(K, 0.16, G => katze(G), { cast: false });
+    mergeGroup(K);
+    K.traverse(o => o.isMesh && tagPh(o));
+    KATZE.g = K;
+    KATZE.bett = { p, dreh };
+    KATZE.lege = (q, w) => {
+      K.position.copy(V(...q));
+      K.rotation.y = (w * Math.PI) / 180;
+      K.updateMatrixWorld(true);
+    };
+    KATZE.lege(p, dreh);
   }
   // a tabby cat asleep, curled up: its middle at 0, 0, 0, the head towards −y
   function katze(g) {
@@ -2513,6 +2565,6 @@ export const WOHNEN = (() => {
     HI.rund(L, -1.34, 1.13, 0.07, z, 0.04, 1);
     HI.rund(L, -1.29, 0.97, 0.06, z, 0.04, 1);
   }
-  return { bungalow, sofa, couchtisch, tischtuch, vogel, baer, spuele };
+  return { bungalow, sofa, couchtisch, tischtuch, vogel, baer, spuele, KATZE };
 })();
 window.WOHNEN = WOHNEN;

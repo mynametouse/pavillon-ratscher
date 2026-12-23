@@ -155,7 +155,7 @@ export const RAEUMENEU = (() => {
         ],
         moebel: dinge(B, T),
         farbe: FARBE[L.it.typ] || { boden: DIELE, wand: HOLZ, decke: HOLZ },
-        hell: { 'fass-sauna': 0.8 }[L.it.typ] || 1,
+        hell: { 'fass-sauna': 0.8, teehaus: 1.35 }[L.it.typ] || 1,
         lampen: [
           ...(gross ? [{ g: 'gross', c: gross.c }] : []),
           ...(klein.length ? [{ g: 'klein', orte: klein.map(l => [...l.c, l.k]) }] : []),
@@ -168,7 +168,7 @@ export const RAEUMENEU = (() => {
         const e = echt(id),
           rec = gross && e && GLAMPS.find(l => l.key === e),
           // (cosy, not lit up: the dusk itself brings the rest, raum_rein.js; the sauna's one lamp is small and shaded)
-          st = L.it.typ === 'fass-sauna' ? 0.5 : 0.92,
+          st = { 'fass-sauna': 0.8, teehaus: 1.3 }[L.it.typ] || 1.1,
           warm = k => [1, 0.56, 0.22].map(v => v * k * st * d);
         return [
           ...(gross
@@ -318,7 +318,7 @@ export const RAEUMENEU = (() => {
         dy = y - F.cy;
       if (Math.abs(dx) + Math.abs(dy) > 12) continue;
       const d = RR.tiefe(E.sol.R, dx * F.c + dy * F.s, -dx * F.s + dy * F.c, z + 0.3 - F.z);
-      if (d > 0) return Math.min(1, d / 0.4) * (L.it.typ === 'teehaus' ? 0.6 : 0.8);
+      if (d > 0) return Math.min(1, d / 0.4) * (E.nacht > 0.3 ? 0.45 : 0.8);
     }
     return 0;
   });
