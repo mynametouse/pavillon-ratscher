@@ -1,6 +1,2 @@
-# feat/natur-v26l: was im Folgelauf von V26 (51356620703) rot war – vier Grenzen in Tests, kein Fehler im Programm
+# feat/natur-v26l: der letzte offene Test vor V26 (51363120864: die vier anderen grün, hier zählte der Test auf dem langsamen Rechner nur zwei von drei Schritten)
 natur_fluss:entsteht
-natur_fluss:stehen
-natur_tagebuch
-# (von „zusammen“: der Hinweis auf den weichenden Strauch gehört dazu)
-garten_ideen_regal

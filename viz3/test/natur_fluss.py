@@ -272,15 +272,17 @@ if 'entsteht' in WAS:
         ck('no step of it holds the page up (16 ms and the thing it is at: none over 130 ms)', max(x[1] for x in L) < 130, str(sorted(x[1] for x in L)))
         F = J('GBENTWURF.stand'); x = pg.evaluate("GBAU.state.items.filter(i => i.typ === 'ding' || /^ufer/.test(i.typ)).length"); ck('drawn and built beside the page', F['n'] >= 1 and F['bauten'] == 2 * (n - x) and not F['fehler'], json.dumps(F) + f' of {n} things {x} are built here') # (v26-fluss: each for the garden and for the plan)
         # v26-fluss: the next garden in its three steps, a picture of each (on a slow machine it is one dissolve: the steps are asked for here)
-        pg.evaluate("""(() => { const W = window.__W = { P: [], r: null }, B = BLENDE, los = B.los; GGIDEEN.wellen.immer = true; B.S.immer = true; const f = GB3D.sync; const el = () => document.getElementById('blende');
+        pg.evaluate("""(() => { const W = window.__W = { P: [], r: null, n: GGIDEEN.wellen.n }, B = BLENDE, los = B.los; GGIDEEN.wellen.immer = true; B.S.immer = true; const f = GB3D.sync; const el = () => document.getElementById('blende');
           const o = new MutationObserver(() => { const e = el(); if (e && e.classList.contains('weg') && !o.da) { o.da = 1; GAME.shot(); W.P.push([GB3D.LIVE.size, document.querySelector('#stage canvas').toDataURL('image/jpeg', 0.88)]); } else if (!e || !e.classList.contains('weg')) o.da = 0; }); setTimeout(function w() { if (el()) o.observe(el(), { attributes: true, attributeFilter: ['class'] }); else setTimeout(w, 50); }, 10);
           GGFERTIG.zeige('rosenbogen').then(r => { W.r = r || {}; }); W.zu = () => { o.disconnect(); GGIDEEN.wellen.immer = false; }; })(); 0"""); t0 = time.time()
         # (the last one dissolves by itself once what is under it is ready, counted in pictures: here one or two a second)
-        while time.time() - t0 < 240 and not pg.evaluate('__W.r && __W.P.length > 2'): pg.wait_for_timeout(500)
+        while time.time() - t0 < 240 and not pg.evaluate('__W.r && (__W.P.length > 2 || !BLENDE.an)'): pg.wait_for_timeout(500)
         pg.wait_for_timeout(1500); pg.evaluate('__W.zu(); 0')
         P = J('__W.P'); print('   the steps of the next garden, things at each:', [x[0] for x in P], round(time.time() - t0), 's', flush=True)
         for k, (m, d) in enumerate(P): open(os.path.join(OUT, f'wellen_{k + 1}_{m}_dinge.jpg'), 'wb').write(base64.b64decode(d.split(',')[1]))
-        ck('the next garden comes up in three steps: its ground, what is built, what grows', len(P) == 3 and P[0][0] < P[1][0] < P[2][0], str([x[0] for x in P])); pg.evaluate("GGFERTIG.zeige('familiengarten'); 0"); pg.wait_for_timeout(1000)
+        # (23.12.2026: where one picture takes longer than 2.8 s – GitHub, once in two runs – a step is passed by while the picture before it still stands: gg/gg_ideen.js welle;
+        # the program counts them itself)
+        w = pg.evaluate('GGIDEEN.wellen.n - __W.n'); ck('the next garden comes up in three steps: its ground, what is built, what grows', w == 2 and 2 <= len(P) <= 3 and all(x[0] < y[0] for x, y in zip(P, P[1:])) and P[-1][0] == J('GBAU.state.items.length'), str([w, [x[0] for x in P]])); pg.evaluate("GGFERTIG.zeige('familiengarten'); 0"); pg.wait_for_timeout(1000)
         while time.time() - t0 < 400 and pg.evaluate("GGFERTIG.stand.laeuft || GGFERTIG.stand.gezeigt !== 'familiengarten'"): pg.wait_for_timeout(500)
         # the same garden in one go
         Z = "(() => { let t = 0; for (const l of GB3D.LIVE.values()) t += l.tris; return [GB3D.LIVE.size, Math.round(t), GAME.COL.filter(c => c[6] === 'gbau' && c[5] > c[4]).length, GAME.WALK.filter(w => w[4] > -49 && w[9]).length]; })()"
