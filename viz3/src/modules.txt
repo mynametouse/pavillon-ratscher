@@ -439,6 +439,8 @@ wetter/wetter.js            # feat/wetter live as the default, switchable to the
 audio/klang_rein.js         # natur-klang when what sounds: the birds' year and day, steps, roofs, crowns, the way to the ear – pure (KLANGREIN)
 audio/klang_voegel.js       # natur-klang the birds' voices built after their songs, every strophe anew – pure (KLANGVOGEL)
 audio/klang_schritte.js     # natur-klang footsteps by what lies under them, every step anew – pure (KLANGSCHRITT)
+audio/klang_wetter.js       # natur-klang rain on every kind of roof, wind in every kind of crown, the brook, drops, fire: loops and single sounds made of numbers – pure (KLANGWETTER)
+audio/klang_haus.js         # natur-klang the roofs of the garden, their eaves and downpipes, the room one stands in and its open door (KLANGHAUS)
 audio/klang.js              # natur-klang … connected to the garden: who sits where, the ear, computing in slices, steps, rooms (KLANG)
 # feat/bewuchs: the vegetation template below this line (after the world, the garden's lawn and the wind it reads; docs/plans/plan_bewuchs.md)
 bewuchs/bw_phaeno.js        # feat/bewuchs the year of the vegetation: heights, cuts, colours per kind of area – pure (BWPHAENO)

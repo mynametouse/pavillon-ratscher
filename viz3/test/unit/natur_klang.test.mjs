@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { KLANGREIN as K } from '../../src/audio/klang_rein.js';
 import { KLANGVOGEL as V } from '../../src/audio/klang_voegel.js';
 import { KLANGSCHRITT as F } from '../../src/audio/klang_schritte.js';
+import { KLANGWETTER as R } from '../../src/audio/klang_wetter.js';
 
 // days in the garden (minutes of the day, summer time where it holds)
 const MAI = { doy: 140, auf: 315, unter: 1263 },
@@ -239,5 +240,89 @@ test('footsteps: as loud as they should be, no click, no two alike', () => {
       assert.ok(x.length < F.SR * 0.6);
       letzt = x;
     }
+  }
+});
+
+// ---------------- rain, wind, rooms ----------------
+test('rain: louder and denser with its amount; no rain, no sound', () => {
+  assert.equal(K.regen(0).v, 0);
+  let vor = 0;
+  for (const mm of [0.2, 1, 4, 12]) {
+    const r = K.regen(mm);
+    assert.ok(r.v > vor, mm + ' mm/h');
+    vor = r.v;
+    const e = r.w.reduce((a, w) => a + w * w, 0);
+    assert.ok(Math.abs(e - 1) < 0.02, 'the shares add up in power: ' + e);
+  }
+  assert.ok(K.regen(0.2).w[0] > 0.95 && K.regen(12).w[2] > 0.95);
+});
+test('wind: 6 dB and more from a breeze to a fresh wind, nothing in a calm', () => {
+  assert.ok(K.windLaut(0.4) < -70);
+  assert.ok(K.windLaut(8) - K.windLaut(2) > 12 && K.windLaut(18) < -14);
+});
+test('walls keep the garden out, an open door lets it in', () => {
+  for (const w of Object.keys(K.WAND)) {
+    const zu = K.raum(w, 0),
+      halb = K.raum(w, 0.5),
+      auf = K.raum(w, 1);
+    assert.ok(zu.v < halb.v && halb.v < auf.v && zu.lp < halb.lp && halb.lp < auf.lp, w);
+  }
+  assert.ok(K.raum('holz', 0).v < K.raum('glas', 0).v && K.raum('holz', 0).lp < 700);
+});
+// the middle of a sound's energy (Hz), by the zero crossings of the loop
+const mitte = x => {
+  let n = 0;
+  for (let i = 1; i < x.length; i++) if (x[i - 1] < 0 !== x[i] < 0) n++;
+  return (n * R.SR) / (2 * x.length);
+};
+test('every covering has its own sound: glass bright, tiles hiss, shingles dull, a tarpaulin deep', () => {
+  const f = Object.fromEntries(['glas', 'ziegel', 'blech', 'schindel', 'plane'].map(a => [a, mitte(R.ganz(a, 1))]));
+  assert.ok(
+    f.glas > 2300 &&
+      f.glas > f.blech &&
+      f.ziegel > f.schindel &&
+      f.blech > f.schindel &&
+      f.schindel > f.plane &&
+      f.plane < 700,
+    JSON.stringify(f)
+  );
+});
+test('every crown has its own wind: the aspen brighter than the oak, the needles far below', () => {
+  const f = Object.fromEntries(['flirr', 'laubwind', 'nadel', 'kahl'].map(a => [a, mitte(R.ganz(a))]));
+  assert.ok(f.flirr > f.laubwind && f.laubwind > 1.5 * f.nadel && f.kahl < f.laubwind, JSON.stringify(f));
+});
+test('loops: no seam, no overload, a downpour louder than single drops; made in slices', () => {
+  for (const art of Object.keys(R.ARTEN)) {
+    const x = R.ganz(art, 1);
+    let pk = 0,
+      e = 0,
+      sprung = 0; // the largest step from one sample to the next
+    for (let i = 0; i < x.length; i++) {
+      assert.ok(Number.isFinite(x[i]), art);
+      pk = Math.max(pk, Math.abs(x[i]));
+      e += x[i] * x[i];
+      if (i) sprung = Math.max(sprung, Math.abs(x[i] - x[i - 1]));
+    }
+    const rms = 10 * Math.log10(e / x.length);
+    assert.ok(pk <= 0.96 && pk > 0.05, art + ' peak ' + pk);
+    assert.ok(Math.abs(rms - R.ARTEN[art].db) < 1.5, art + ' ' + rms.toFixed(1) + ' dB');
+    assert.ok(Math.abs(x[0] - x[x.length - 1]) <= sprung, art + ' closes without a jump');
+  }
+  const laut = d => R.ganz('blech', d).reduce((a, v) => a + v * v, 0);
+  assert.ok(laut(0) < laut(1) && laut(1) < laut(2));
+  const r = R.schleife('nadel');
+  let n = 0;
+  while (!r.weiter(0)) if (++n > 5000) break;
+  assert.ok(n > 20 && n < 5000, 'slices ' + n);
+});
+test('drops and cracks: short, clean', () => {
+  const Z = V.zufall(3);
+  for (const x of [
+    ...['stein', 'boden', 'wasser', 'laub', 'blech'].map(a => R.tropfen(a, Z)),
+    R.knacken('feuer', Z),
+    R.knacken('holz', Z),
+  ]) {
+    assert.ok(x.length < R.SR * 0.4 && Math.abs(x[x.length - 1]) < 0.005);
+    assert.ok(x.every(v => Math.abs(v) <= 0.98));
   }
 });

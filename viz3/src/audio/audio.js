@@ -99,6 +99,7 @@ export const audio = (() => {
   function applyVols() {
     if (!UV || !ctx) return;
     for (const k of Object.keys(UV)) UV[k].gain.setTargetAtTime(VOLS[k] * VOLS[k], ctx.currentTime, 0.05);
+    if (natIn) natIn.gain.setTargetAtTime(VOLS.natur * VOLS.natur, ctx.currentTime, 0.05); // natur-klang
   }
   let mufF = null,
     mufG = null,
@@ -113,6 +114,7 @@ export const audio = (() => {
     vox,
     mus,
     nat, // natur-klang: birds, wind, rain, the brook – a part of the surroundings with a slider of its own
+    natIn, // natur-klang: … and what of it sounds in the room itself (rain overhead, a stove): not muffled there
     UV = null,
     on = false,
     vis = true,
@@ -296,6 +298,8 @@ export const audio = (() => {
     nat = gain(1); // natur-klang
     nat.connect(UV.natur);
     UV.natur.connect(amb);
+    natIn = gain(1);
+    natIn.connect(UV.umgebung);
     applyVols();
     loadAll();
     scheduleOneShots();
@@ -757,9 +761,10 @@ export const audio = (() => {
     const openEG = DOOR.eg ? DOOR.eg.t > 0.5 : false,
       openOG = DOOR.ogE ? DOOR.ogE.t > 0.5 : false,
       inOG = P.feet > G.zU - 0.2;
-    ambLP.frequency.setTargetAtTime(inside ? ((inOG ? openOG : openEG) ? 5500 : 900) : 16000, t, 0.25);
-    amb.gain.setTargetAtTime(inside ? 0.55 : 1, t, 0.25);
-    wetBus.gain.setTargetAtTime(inside ? 0.22 : 0.0, t, 0.2);
+    const RT = LATE.KLANG && LATE.KLANG.raumton(); // natur-klang: the garden's houses by their walls and by how far their doors stand open
+    ambLP.frequency.setTargetAtTime(RT ? RT.lp : inside ? ((inOG ? openOG : openEG) ? 5500 : 900) : 16000, t, 0.25);
+    amb.gain.setTargetAtTime(RT ? RT.v : inside ? 0.55 : 1, t, 0.25);
+    wetBus.gain.setTargetAtTime(RT ? RT.hall : inside ? 0.22 : 0.0, t, 0.2);
     const day = tod !== 'dusk',
       K = klang(); // natur-klang
     if (loops.amb_birds_day)
@@ -844,6 +849,7 @@ export const audio = (() => {
     setTime(m) {
       tod = m;
     },
+    zeit: () => tod, // natur-klang
     at,
     voice,
     loopAt,
@@ -876,7 +882,7 @@ export const audio = (() => {
     },
     muffle,
     raw() {
-      return ctx ? { ctx, sfx, amb, nat, master, wet: wetBus, vox, mus } : null; // natur-klang: nat
+      return ctx ? { ctx, sfx, amb, nat, natIn, master, wet: wetBus, vox, mus } : null; // natur-klang: nat, natIn
     },
     buf(k) {
       return ctx && has(k) ? pick(k) : null;

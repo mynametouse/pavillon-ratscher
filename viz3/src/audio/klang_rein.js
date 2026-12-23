@@ -7,7 +7,8 @@
 //   KLANGREIN.gehoer(d, o)        what is left of a sound at d metres: { v, lp, hall }     o: { ref, laub: metres of leaves in between, hinten: 0 … 1 behind one }
 //   KLANGREIN.belag(B)            the step for a ground: B { t: 'boden' | 'holz' | 'stein' | 'leiter', art, dach, nass, schnee, frost, laub, hohl } → { art, nass } | null
 //   KLANGREIN.dach(deck)          what rain sounds like on a covering
-//   KLANGREIN.krone(art, Z)       what the wind sounds like in a crown
+//   KLANGREIN.krone(art, Z)       what the wind sounds like in a crown · .windLaut(m/s) how loud
+//   KLANGREIN.regen(mm/h)         how loud, how dense · .raum(wand, auf) what a house leaves of the garden
 // The times are those of the hills of southern Thuringia (the garden lies at 375 m, 50.47° N). When a kind starts before sunrise: NABU's „Vogeluhr“ (black
 // redstart 70 min, song thrush 55, robin 50, blackbird and yellowhammer 45, great tit 30, starling 15, chaffinch 10).
 export const KLANGREIN = (() => {
@@ -645,21 +646,74 @@ export const KLANGREIN = (() => {
   };
   const dach = deck => DACH[deck] || 'schindel';
 
+  // ---------------- inside ----------------
+  // what a house leaves of the garden: walls of … shut, and with the door open (auf 0 … 1) → { v: loudness, lp: the highest note, hall: the room's own echo }
+  const WAND = {
+    holz: { v: 0.15, lp: 560, hall: 0.12 },
+    massiv: { v: 0.13, lp: 480, hall: 0.2 },
+    blech: { v: 0.34, lp: 1500, hall: 0.34 },
+    glas: { v: 0.4, lp: 2900, hall: 0.2 },
+    wagen: { v: 0.24, lp: 900, hall: 0.08 },
+  };
+  function raum(wand, auf = 0) {
+    const W = WAND[wand] || WAND.holz,
+      k = Math.pow(clamp(auf, 0, 1), 0.7);
+    return { v: W.v + (0.7 - W.v) * k, lp: W.lp * Math.pow(7500 / W.lp, k), hall: W.hall * (1 - 0.4 * k) };
+  }
+
+  // ---------------- how hard it rains, how hard it blows ----------------
+  // mm/h → { v: 0 … 1 loudness, w: the shares of single drops, steady rain, a downpour }
+  function regen(mm) {
+    if (!(mm > 0.03)) return { v: 0, w: [0, 0, 0] };
+    const x = clamp((Math.log2(mm / 0.35) / Math.log2(9 / 0.35)) * 2, 0, 2),
+      s = v => Math.sqrt(Math.max(0, v));
+    return { v: clamp(0.42 + 0.2 * Math.log2(1 + mm), 0, 1.15), w: [s(1 - x), s(1 - Math.abs(x - 1)), s(x - 1)] };
+  }
+  // m/s in the crown → its loudness in dB at 8 m (a breath is hardly there, a storm drowns the voices)
+  const windLaut = w => (w < 0.7 ? -80 : Math.max(-80, -45 + 26 * Math.log10(w / 1.6)));
+
   // ---------------- in the crowns ----------------
   // garden/trees.js kinds and the names of the plan → the voice of the wind in it; laub: 0 bare … 1 in full leaf, gelb: 0 green … 1 dry and brown
   function krone(art, Z = {}) {
     const a = String(art || '').toLowerCase(),
       laub = Z.laub === undefined ? 1 : Z.laub,
       gelb = Z.gelb || 0;
-    if (/pine|fir|fichte|kiefer|l[aä]rche|tanne|eibe|thuja|nadel|spruce|larch/.test(a)) return { art: 'nadel', v: 1 };
-    if (/schilf|rohrkolben|gr[aä]s|chinaschilf|bambus/.test(a)) return { art: 'halm', v: 0.8 };
+    if (
+      /pine|\bfir\b|fichte|kiefer|l[aä]rche|tanne|eibe|thuja|nadel|spruce|larch|pinus|picea|abies|taxus|larix|juniperus/.test(
+        a
+      )
+    )
+      return { art: 'nadel', v: 1 };
+    if (/schilf|rohrkolben|gr[aä]s|chinaschilf|bambus|miscanthus|phragmites|typha/.test(a))
+      return { art: 'halm', v: 0.8 };
     if (laub < 0.12) return { art: 'kahl', v: 0.55 };
-    if (/aspen|birke|espe|pappel|weide|willow/.test(a)) return { art: 'flirr', v: 0.45 + 0.55 * laub };
+    if (/aspen|birke|espe|pappel|weide|willow|betula|populus|salix/.test(a))
+      return { art: 'flirr', v: 0.45 + 0.55 * laub };
     // oak and beech keep their dry leaves
-    if (/oak|eiche|buche|hain/.test(a) && gelb > 0.45) return { art: 'trocken', v: 0.5 + 0.5 * laub };
+    if (/oak|eiche|buche|hain|quercus|fagus|carpinus/.test(a) && gelb > 0.45)
+      return { art: 'trocken', v: 0.5 + 0.5 * laub };
     if (gelb > 0.7) return { art: 'trocken', v: 0.3 + 0.6 * laub };
     return { art: 'laub', v: 0.35 + 0.65 * laub };
   }
-  return { VOEGEL, linie, tagesgang, gesang, wetter, stunde, chor, gehoer, BELAG, belag, DACH, dach, krone, lage };
+  return {
+    VOEGEL,
+    linie,
+    tagesgang,
+    gesang,
+    wetter,
+    stunde,
+    chor,
+    gehoer,
+    BELAG,
+    belag,
+    DACH,
+    dach,
+    WAND,
+    raum,
+    regen,
+    windLaut,
+    krone,
+    lage,
+  };
 })();
 if (typeof window !== 'undefined') window.KLANGREIN = KLANGREIN;

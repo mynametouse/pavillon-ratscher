@@ -442,7 +442,9 @@ export const GGFEUER = (() => {
       if (acc > 0.35) {
         const w = welt(q, q.x, q.y, q.z),
           d = o && w ? Math.hypot(o[0] - w[0], o[1] - w[1]) : 99;
-        if (d < 9) klang('knistern', w);
+        // natur-klang: a fire that goes on, with its cracks (audio/klang.js); without it the short bursts as before
+        if (d < 14 && !(window.KLANG && window.KLANG.feuer(w, q.art === 'feuer' ? 'lagerfeuer' : 'ofen')) && d < 9)
+          klang('knistern', w);
         if (q.flue && Math.random() < 0.6) puff(q.id, q.flue[0], q.flue[1], q.flue[2] + 0.05, false);
         else if (q.art === 'feuer' && !q.flue && q.i < 0 && Math.random() < 0.5) puff(q.id, q.x, q.y, q.z + 0.7, false);
         glut(q);

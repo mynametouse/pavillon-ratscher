@@ -238,7 +238,7 @@ const GARTEN = (() => {
           w = W(a.b, a.lx, a.ly);
         const d = P ? Math.hypot(P.x - w[0], P.y - w[1]) : 1e9;
         if (k === 'whistle' && d < 14) whistle();
-        if (k === 'crackle' && d < 6) crackle();
+        if (k === 'crackle' && d < 6 && !(LATE.KLANG && LATE.KLANG.feuer([w[0], w[1], 0.5], 'ofen'))) crackle(); // natur-klang: a fire that goes on
         if (typeof k === 'function' && d < 12) k(LATE.audio);
       },
     };
