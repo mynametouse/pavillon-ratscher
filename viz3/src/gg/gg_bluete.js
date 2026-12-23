@@ -389,11 +389,11 @@ export const GGBLUETE = (() => {
     }
     return { zu, wege, leer };
   }
-  function setze(id) {
+  // the best free place for a plant – or for a bed as wide as one (gg/gg_ernte.js) → { x, y, punkte } or null
+  function platzFuer(p) {
     const db = GPLAN.ready ? GPLAN.data.db : null,
-      p = db && db.byId.get(id),
       S = safe(() => GPLAN.site(), null);
-    if (!p || !S) return null;
+    if (!p || !S || !db) return null;
     const q = sperren(),
       mo = p.bluete ? p.bluete.monate[0] : 6,
       tag = { y: GPLAN.year(), m: Math.max(4, Math.min(9, mo)), d: 21 },
@@ -415,16 +415,22 @@ export const GGBLUETE = (() => {
           }),
         null
       ),
-      lauf = GPSONNE.lauf(Object.assign({}, tag, { m: 6 })),
-      W = B.platz(p, Object.assign({}, S, { paths: S.paths.concat(q.wege) }), {
-        pflanzen: GPLAN.entries().map(e => ({ x: e.x, y: e.y, p: e.p })),
-        sperren: q.zu,
-        leer: q.leer,
-        legal: db.legal,
-        sonne: H
-          ? (x, y) => safe(() => GPSONNE.punkt(x, y, Object.assign({}, tag, { m: 6 }), H, { lauf }).h, undefined)
-          : null,
-      });
+      lauf = GPSONNE.lauf(Object.assign({}, tag, { m: 6 }));
+    return B.platz(p, Object.assign({}, S, { paths: S.paths.concat(q.wege) }), {
+      pflanzen: GPLAN.entries().map(e => ({ x: e.x, y: e.y, p: e.p })),
+      sperren: q.zu,
+      leer: q.leer,
+      legal: db.legal,
+      sonne: H
+        ? (x, y) => safe(() => GPSONNE.punkt(x, y, Object.assign({}, tag, { m: 6 }), H, { lauf }).h, undefined)
+        : null,
+    });
+  }
+  function setze(id) {
+    const db = GPLAN.ready ? GPLAN.data.db : null,
+      p = db && db.byId.get(id);
+    if (!p) return null;
+    const W = platzFuer(p);
     if (!W) {
       toast('Kein freier Platz für ' + M.fullName(p) + ' – im Garten steht schon viel.', 3400);
       return null;
@@ -589,6 +595,8 @@ export const GGBLUETE = (() => {
     },
     waehle,
     setze,
+    platzFuer,
+    sammle,
     blick,
     get an() {
       return U.an;

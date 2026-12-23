@@ -1,4 +1,7 @@
-# natur-ernte: the bloom calendar (gg/gg_bluete.js), from the bed to the plate; the neighbours that could break
+# natur-ernte: the bloom calendar (gg/gg_bluete.js), from the bed to the plate (gg/gg_ernte*.js); the neighbours that could break: the planned plants in 3D,
+# the free beds, the frame of the workplace
 natur_ernte:bluete
+natur_ernte:ernte
+natur_flaechen
+gartenplaner
 garten_rahmen
-garten_sonne

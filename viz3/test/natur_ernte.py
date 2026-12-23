@@ -52,7 +52,7 @@ with lib.browser() as b:
         # the mouse over May: the garden blooms in May, away from it everything is as before
         r = J("(() => { const r = document.querySelector('#ggbluete [data-m=\"5\"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()")
         pg.mouse.move(r[0], r[1]); warte(0.5, 8); lib.settle_light(pg); d = J(TAG); z = J("GGBLUETE.zustand()")
-        ck('the mouse over May shows the garden in the middle of May', d[1:] == [5, 15] and z['zeigt'] == 5, json.dumps([t0, d])); seite('kalender_mai'); bild('mai_vogel')
+        ck('the mouse over May shows the garden on the best day of May', d[1] == 5 and 3 <= d[2] <= 29 and z['zeigt'] == 5, json.dumps([t0, d])); seite('kalender_mai'); bild('mai_vogel')
         pg.mouse.move(640, 200); warte(0.6, 6); d = J(TAG); ck('away from it the garden has its own day again', d == t0, json.dumps([t0, d]))
         # one click sets the first suggestion at a good place; one step back takes the whole group away
         v = z['vorschlaege'] or J("GGBLUETE.zustand().vorschlaege"); n0 = J("GPLAN.state.items.length")
@@ -79,9 +79,64 @@ with lib.browser() as b:
         pg.keyboard.press('Escape'); steps(2); pg.keyboard.press('Escape'); warte(0.5, 6)
         z = J("GGBLUETE.zustand()"); d = J(TAG); ck('Esc closes it, the garden has its own day and age again', not z['an'] and d == t0 and J("GPLAN.state.age") == 0, json.dumps([z['an'], d, t0, J("GPLAN.state.age")]))
 
+    # ---- from the bed into the basket ----
+    def lauf_bis(stufe, n=80):
+        for _ in range(n):
+            if E(f"GGERNTE.U.lauf && GGERNTE.U.lauf.stufe === {json.dumps(stufe)}"): return True
+            if not E("!!GGERNTE.U.lauf"): return False
+            E('GAME.step(0.08)')
+        return False
+    def lauf_ende(n=160):
+        for _ in range(n):
+            if not E("!!GGERNTE.U.lauf"): return True
+            E('GAME.step(0.1)')
+        return False
+    def nah(o, ab=1.5, h=1.25, seite=0.0):
+        """a look at one place of harvest from the walker's side"""
+        return f"(() => {{ const o = GGERNTE.U.L.find(q => q.key === {json.dumps(o)}), t = o.pts[0], a = Math.atan2(P.x - t.x, P.y - t.y) + {seite}, x = t.x + Math.sin(a) * {ab}, y = t.y + Math.cos(a) * {ab}, z = KERN.ground(x, y) + {h}; GAME.view(x, y, z, Math.atan2(t.x - x, t.y - y) * 180 / Math.PI, Math.atan2(t.z + o.h * 0.45 - z, {ab}) * 180 / Math.PI, 52); }})()"
+    def ernte():
+        p0 = E("GAME.R.info.programs.length")
+        try: pg.wait_for_function("window.AVATAR && AVATAR.ready", timeout=60000)
+        except Exception: print('note: the figure is not loaded yet', flush=True)
+        klick('#ggwerk [data-w="ernte"]'); warte(0.8, 6); z = J("GGERNTE.zustand()")
+        ck('„Ernten“ opens the sheet; in winter it says that nothing is ripe', z['an'] and not z['reif'] and 'nichts reif' in E("document.querySelector('#ggernte .gg-er-satz').textContent"), json.dumps(z)[:300]); seite('ernte_winter')
+        n0 = J("GBAU.state.items.length"); klick('#ggernte [data-akt="anlegen"]'); warte(1.5, 12); warte(0.6, 6); lib.settle_light(pg)
+        z = J("GGERNTE.zustand()"); arten = sorted({q['s'] for q in z['reif']}); print('     ', json.dumps(z, ensure_ascii=False)[:1200], flush=True)
+        ck('one click lays out a kitchen garden, it is the middle of August, tomatoes, beans, carrots and herbs are ripe', J("GBAU.state.items.length") == n0 + 1 and 220 <= z['tag'] <= 235 and {'tomate', 'moehre', 'thymian'} <= set(arten), json.dumps([z['tag'], arten]))
+        W = J("GBAU.state.items.map(i => [i.id, i.typ, i.x, i.y])")[-1]; ck('… inside the garden', J(f"GPLAN.RULES.inPoly({W[2]}, {W[3]}, GPLAN.site().boundary)"), json.dumps(W)); seite('ernte_blatt'); bild('ernte_vogel')
+        klick('#ggernte [data-hin="tomate"]'); warte(2.4, 14); lib.settle_light(pg); warte(0.5, 6)
+        ck('„Hin“ goes there on foot', E("P.mode") == 'walk' and J("Math.min(...GGERNTE.U.L.filter(o => o.s === 'tomate').map(o => Math.hypot(o.x - P.x, o.y - P.y)))") < 1.6, json.dumps([E("P.mode"), J("[P.x, P.y]")])); z = J("GGERNTE.zustand()")
+        print('      near', z['nah'], 'far', z['fern'], json.dumps(z['n']), flush=True); ck('the fruit near by is drawn as models', z['nah'] > 4000 and z['nah'] < 90000, str(z['nah'])); seite('ernte_fuss')
+        ids = {q['s']: q['key'] for q in z['reif']}
+        x, y = W[2], W[3]; bild('beet_sued', fuss(x, y - 3.6, 0, -16, 60, 1.65)); bild('beet_schraeg', fuss(x - 3.4, y - 2.4, 52, -20, 55, 1.6))
+        bild('tomaten_nah', nah(ids['tomate'], 0.85, 0.9)); bild('thymian_nah', nah(ids['thymian'], 0.8, 0.75))
+        if 'zucchini' in ids: bild('zucchini_nah', nah(ids['zucchini'], 1.2, 1.1))
+        # E: the hand picks, the basket fills
+        def pflueck(s, name, grip=1):
+            key = ids[s]; E(f"GGERNTE.hin({json.dumps(key)}); 0"); warte(0.3, 8)
+            lab = J("(() => { const b = document.getElementById('doorbtn'); return b ? b.textContent : ''; })()"); st = J(f"GGERNTE.U.L.find(o => o.key === {json.dumps(key)}).st"); k0 = J(f"(GGERNTE.Z.korb.find(q => q.s === {json.dumps(s)}) || {{ kg: 0 }}).kg")
+            pg.keyboard.press('e'); steps(3)
+            if not E("!!GGERNTE.U.lauf"): print('note: E did not start it, label', lab, flush=True); E(f"GGERNTE.ernte({json.dumps(key)}); 0")
+            an = E("!!GGERNTE.U.lauf"); warte(0.3, 4); ok = lauf_bis(f'halt{grip}'); E('GAME.step(0.06)'); lib.settle_light(pg); seite('griff_' + name); h = J("GGERNTE.zustand().haende"); lauf_bis(f'los{grip}'); seite('korb_' + name)
+            lauf_ende(); warte(0.3, 6); k1 = J(f"(GGERNTE.Z.korb.find(q => q.s === {json.dumps(s)}) || {{ kg: 0 }}).kg")
+            ck(f'{name}: E says what it does, the hand goes there, the basket gets exactly these', an and ok and st['menge'] in lab and abs(k1 - k0 - st['kg']) < 0.002, json.dumps([lab, st['menge'], k0, k1, 'Hände' if h else 'ohne Hände'], ensure_ascii=False)); return key, h
+        k, h = pflueck('tomate', 'tomaten'); ck('one sees one’s own hands', h, '')
+        r = J(f"GGERNTE.U.L.find(o => o.key === {json.dumps(k)}).st"); ck('the same plant has to ripen again', not r['reif'] and r['warum'] == 'gerade' and 'Gerade geerntet' in r['satz'], json.dumps(r, ensure_ascii=False)[:300])
+        n1 = J("(() => { const l = GB3D.LIVE.get(%d); return l.B.parts.filter(p => p.t === 'gruen').reduce((s, p) => s + p.liste.length, 0); })()" % W[0]); pflueck('moehre', 'moehren'); n2 = J("(() => { const l = GB3D.LIVE.get(%d); return l.B.parts.filter(p => p.t === 'gruen').reduce((s, p) => s + p.liste.length, 0); })()" % W[0])
+        ck('pulled carrots are gone from the bed', n2 < n1, json.dumps([n1, n2])); bild('nach_moehren', nah(ids['moehre'], 1.0, 1.0)); pflueck('thymian', 'thymian', 0)
+        for s in ('salat', 'zwiebel', 'kartoffel', 'zucchini', 'kohl'):
+            if s in ids: E(f"GGERNTE.ernte({json.dumps(ids[s])}, true); 0"); steps(1)
+        z = J("GGERNTE.zustand()"); ck('the basket shows what lies in it', z['inhalt'] > 8000 and len(z['korb']) >= 6, json.dumps([z['inhalt'], z['korb']])[:400])
+        E("P.pitch = -38; 0"); steps(4); seite('korb_getragen'); E("GGERNTE.U.trage = false; GGERNTE.korbAn('boden', P.x + 0.2, P.y + 1.1, KERN.ground(P.x + 0.2, P.y + 1.1)); 0"); steps(2); bild('korb_voll', "GAME.view(P.x, P.y + 0.35, KERN.ground(P.x, P.y) + 0.95, 14, -46, 46)")
+        # not ripe: one sentence
+        g = J("GGERNTE.U.L.filter(o => !o.st.reif && o.st.warum === 'frueh').map(o => [o.key, o.s, o.st.satz])"); r = E(f"GGERNTE.ernte({json.dumps(g[0][0])})") if g else None; txt = E("(document.getElementById('subs') || document.querySelector('.think') || {}).textContent") or ''
+        ck('what is not ripe says so in a sentence', bool(g) and r is False and 'noch nicht reif' in g[0][2], json.dumps([g[:2], txt], ensure_ascii=False)[:400])
+        p1 = E("GAME.R.info.programs.length"); print('      programs', p0, p1, 'calls', J("GAME.R.info.render.calls"), 'tris', J("GAME.R.info.render.triangles"), flush=True); ck('no flood of new shader programs', p1 - p0 <= 8, json.dumps([p0, p1])); klick('#ggwerk [data-w="ernte"]') if E("GGERNTE.an && !document.querySelector('#ggwerk').offsetParent") is None else E("GGERNTE.zeige(false); 0"); steps(3)
+
     try:
         E("window.GPRULESX = GPLAN.RULES; 0")
         teil('bluete', bluete)
+        teil('ernte', ernte)
     except Exception as ex:
         import traceback; traceback.print_exc(); ck('ran through', False, repr(ex)[:400])
     ck.errors([e for e in errs if '404' not in e]); ck.done()

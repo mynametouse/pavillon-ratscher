@@ -2,10 +2,10 @@
    library, the properties, the quick bar and the tools' row make room; the lever of the views stands over the sheet. The .gg-* pieces: gestalten.css. */
 #ggbluete{position:absolute;z-index:7;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom,0px));box-sizing:border-box;display:flex;flex-direction:column;gap:7px;padding:11px 13px 12px;background:color-mix(in srgb,var(--paper) 98%,transparent)}
 #ggbluete[hidden]{display:none}
-body[data-ggbluete="1"] #ggbib,body[data-ggbluete="1"] #ggeig,body[data-ggbluete="1"] #ggwerk,body[data-ggbluete="1"] .gg-griff-schnell,body[data-ggbluete="1"] #gg-ansicht-mini,body[data-ggbluete="1"] #geoattr,body[data-ggbluete="1"] #topscale,body[data-ggbluete="1"] .gg-sonne-pan{display:none!important}
-body[data-ggbluete="1"] #gghebel,body[data-ggbluete="1"] #gghin{left:12px!important;right:12px!important;bottom:calc(var(--gg-bl-h,300px) + 22px)}
-body[data-ggbluete="1"] #gghin,body[data-ggbluete="1"] #actrow{bottom:calc(var(--gg-bl-h,300px) + 78px)!important}
-body[data-ggbluete="1"] .toast{left:12px;right:12px;max-width:min(560px,calc(100% - 40px))}
+body:is([data-ggbluete="1"],[data-ggernte="1"]) #ggbib,body:is([data-ggbluete="1"],[data-ggernte="1"]) #ggeig,body:is([data-ggbluete="1"],[data-ggernte="1"]) #ggwerk,body:is([data-ggbluete="1"],[data-ggernte="1"]) .gg-griff-schnell,body:is([data-ggbluete="1"],[data-ggernte="1"]) #gg-ansicht-mini,body:is([data-ggbluete="1"],[data-ggernte="1"]) #geoattr,body:is([data-ggbluete="1"],[data-ggernte="1"]) #topscale,body:is([data-ggbluete="1"],[data-ggernte="1"]) .gg-sonne-pan{display:none!important}
+body:is([data-ggbluete="1"],[data-ggernte="1"]) #gghebel,body:is([data-ggbluete="1"],[data-ggernte="1"]) #gghin{left:12px!important;right:12px!important;bottom:calc(var(--gg-bl-h,300px) + 22px)}
+body:is([data-ggbluete="1"],[data-ggernte="1"]) #gghin,body:is([data-ggbluete="1"],[data-ggernte="1"]) #actrow{bottom:calc(var(--gg-bl-h,300px) + 78px)!important}
+body:is([data-ggbluete="1"],[data-ggernte="1"]) .toast{left:12px;right:12px;max-width:min(560px,calc(100% - 40px))}
 #ggbluete button:focus-visible{outline:2px solid var(--larch);outline-offset:1px}
 .gg-bl-i{flex:none;width:15px;height:15px;vertical-align:-3px}
 .gg-bl-k{display:flex;align-items:center;gap:14px;min-height:28px}
@@ -61,3 +61,36 @@ body[data-ggbluete="1"] .toast{left:12px;right:12px;max-width:min(560px,calc(100
 .gg-bl-v small{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:11.5px;line-height:1.35;color:var(--muted)}
 .gg-bl-v .gg-btn{flex:none}
 @media (max-width:1100px){.gg-bl-leg{display:none}.gg-bl-v:nth-of-type(3){display:none}}
+/* natur-ernte: „Vom Beet auf den Teller“ (#ggernte, viz3/src/gg/gg_ernte.js) – the same place and paper: ripe now, the basket, the stores, the recipes */
+#ggernte{position:absolute;z-index:7;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom,0px));box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding:11px 13px 12px;background:color-mix(in srgb,var(--paper) 96%,transparent)}
+#ggernte[hidden]{display:none}
+#ggernte button:focus-visible{outline:2px solid var(--larch);outline-offset:1px}
+.gg-er-k{display:flex;align-items:center;gap:12px;min-height:28px}
+.gg-er-k>b{flex:none;font:700 16px/1.2 var(--f-display)}
+.gg-er-satz{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 13.5px/1.35 var(--f-body)}
+.gg-er-sp{display:grid;grid-template-columns:minmax(190px,1fr) minmax(200px,1.1fr) minmax(210px,1.15fr) minmax(250px,1.6fr);gap:13px}
+.gg-er-t{min-width:0;display:flex;flex-direction:column;gap:5px}
+.gg-er-t+.gg-er-t{padding-left:13px;border-left:1px solid var(--line)}
+.gg-er-t h4{margin:0;font:700 13.5px/1.25 var(--f-display)}
+.gg-er-l{height:clamp(112px,21vh,176px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;display:flex;flex-direction:column;gap:4px;align-items:stretch}
+.gg-er-l>.gg-btn{flex:none;align-self:flex-start;margin-top:3px}
+.gg-er-l p{margin:2px 0}
+.gg-er-z{flex:none;display:flex;align-items:center;gap:8px;width:100%;min-height:42px;padding:1px 9px 1px 3px;border:1px solid transparent;border-radius:10px;background:none;color:var(--ink);text-align:left;cursor:pointer;font:400 12.5px/1.25 var(--f-body)}
+.gg-er-z:hover{border-color:var(--line);background:color-mix(in srgb,var(--plate) 55%,transparent)}
+.gg-er-z img,.gg-er-s img,.gg-er-r img{flex:none;width:36px;height:36px}
+.gg-er-z span{flex:1;min-width:0}
+.gg-er-z b{display:block;font:500 13px/1.25 var(--f-body)}
+.gg-er-z small,.gg-er-r small{color:var(--muted);font-size:11.5px;line-height:1.35}
+.gg-er-z i{flex:none;padding:2px 9px;border-radius:999px;background:var(--gg-okbg);color:var(--gg-ok);font:500 11.5px/1.4 var(--f-body)}
+.gg-er-b{font-size:11.5px}
+.gg-er-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:3px}
+.gg-er-s{display:flex;flex-direction:column;align-items:center;min-width:0;padding:2px 3px 4px;border-radius:9px;background:color-mix(in srgb,var(--plate) 45%,transparent);text-align:center}
+.gg-er-s b{max-width:100%;font:400 11.5px/1.25 var(--f-body);overflow-wrap:anywhere}
+.gg-er-r{flex:none;display:flex;align-items:center;gap:8px;padding:3px 7px 3px 3px;border:1px solid var(--line);border-radius:11px;background:var(--gg-feld)}
+.gg-er-r.zu{opacity:.62}
+.gg-er-r span{flex:1;min-width:0}
+.gg-er-r b{display:block;font:500 13px/1.25 var(--f-body)}
+.gg-er-r small{display:block}
+.gg-er-r .gg-btn{flex:none}
+.gg-er-knoepfe{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
+@media (max-width:1100px){.gg-er-sp{grid-template-columns:1fr 1fr 1.3fr}.gg-er-sp>.gg-er-t:nth-child(3){display:none}}

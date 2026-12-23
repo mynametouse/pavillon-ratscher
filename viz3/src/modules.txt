@@ -336,6 +336,8 @@ gbau/gb_werk.js             # echt-bauen werkplan the plan of a building: compon
 # feat/garten-listen: the project list with year and state, the year slider, the garden plan to print (after the frame whose queue it uses)
 gbau/gb_projekte.js         # feat/garten-listen year and state of every planned thing, the project list by year with cost, wood and work – pure (GBPROJ)
 gg/gg_jahre.js              # natur-jahre „Jahre“: the draft from today to ten years – slider, play, care, the page (GGJAHRE)
+gg/gg_ernte_bild.js        # natur-ernte the harvest drawn: many small models in one net, little pictures of them (GGERNTEBILD)
+gg/gg_ernte.js             # natur-ernte harvesting by hand, ripe fruit on the plants, the basket, the sheet „Vom Beet auf den Teller“ (GGERNTE)
 gg/gg_projekte.js           # feat/garten-listen the window „Projekte“ under the bar, year and state in the properties (GGPROJEKTE)
 gg/gg_gartenplan.js         # feat/garten-listen the garden plan as a page to print: plan with measures, pictures of the views, years, lists, hints (GGGARTENPLAN)
 gg/gg_heft.js               # echt-bauen heft the building booklet from the garden: window with progress, print or PDF, one file; GGHEFT.oeffne(id) (GGHEFT)
@@ -599,6 +601,7 @@ vehicles/cockpit_set.js     # feat/cockpit the settings: graphics while moving (
 vehicles/cockpit_build.js   # feat/cockpit the inside of a car as geometry: dashboard, cluster, wheel, seats, doors, mirrors, wipers (CPBUILD)
 vehicles/cockpit_cluster.js # feat/cockpit the faces: the instrument cluster and the navi's screen as canvas textures (CPFACE)
 vehicles/cockpit_hands.js   # feat/cockpit the driver's arms (the zombie night's first-person body) on the wheel and the lever (CPHANDS)
+gg/gg_ernte_hand.js        # natur-ernte one's own hands while harvesting and cooking: the arms of zombie/z_fp.js (GGERNTEHAND)
 vehicles/cockpit_mirror.js  # feat/cockpit real mirrors: interior and door mirrors from one small render target (CPMIRROR)
 vehicles/cockpit.js         # feat/cockpit the driver's view: cluster, wheel and hands, mirrors, wipers, indicators, navi (COCKPIT)
 # feat/schleusingen-ansicht: Schleusingen after private views from the street – the Markt (the facade values go into the town through

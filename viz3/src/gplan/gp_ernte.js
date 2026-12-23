@@ -25,7 +25,10 @@ export const GPERNTE = (() => {
   function sorte(p) {
     if (!p) return null;
     if (MERK.has(p.id)) return MERK.get(p.id);
-    const k = p.ernte || D.ZUSATZ[p.id] ? SK.find(q => p.id === q || p.id.startsWith(q + '-') || (q.length > 5 && p.id.startsWith(q))) : null,
+    const k =
+        p.ernte || D.ZUSATZ[p.id]
+          ? SK.find(q => p.id === q || p.id.startsWith(q + '-') || (q.length > 5 && p.id.startsWith(q)))
+          : null,
       s = p.id === 'kohl' ? 'kohl' : k ? D.VON[k] : null;
     MERK.set(p.id, s);
     return s;
@@ -45,7 +48,19 @@ export const GPERNTE = (() => {
   };
   // the plants of a planned bed gathered to what one harvests in one go: L [{ n, art, x, y, z, h }] (GPKUECHE.pflanzen), soll: the kilos the whole bed
   // gives in a year (gp_jahre.js; none: as the plants say) → [{ art, s, p, k, x, y, z, pts, n: [numbers] }]
-  const HAND = { moehre: 6, zwiebel: 5, lauch: 4, kartoffel: 3, salat: 2, mangold: 2, erdbeere: 4, petersilie: 2, schnittlauch: 2, thymian: 2, ringelblume: 2 };
+  const HAND = {
+    moehre: 6,
+    zwiebel: 5,
+    lauch: 4,
+    kartoffel: 3,
+    salat: 2,
+    mangold: 2,
+    erdbeere: 4,
+    petersilie: 2,
+    schnittlauch: 2,
+    thymian: 2,
+    ringelblume: 2,
+  };
   function gruppen(L, db, soll) {
     const V = [];
     for (const q of L) {
@@ -53,7 +68,7 @@ export const GPERNTE = (() => {
       if (v && fenster(v.p)) V.push(Object.assign({ v }, q));
     }
     const roh = V.reduce((a, q) => a + kgJahr(q.v.p, 3, 'b'), 0),
-      f = soll && roh ? clamp(soll / roh, 0.25, 2.5) : 1,
+      f = soll && roh ? clamp(soll / roh, 0.08, 2.5) : 1,
       out = [];
     while (V.length) {
       const a = V.shift(),
@@ -74,7 +89,17 @@ export const GPERNTE = (() => {
         G.push(V.splice(bi, 1)[0]);
       }
       const m = k => G.reduce((x, q) => x + q[k], 0) / G.length;
-      out.push({ art: a.art, s: a.v.s, p: a.v.p, k: f * G.length, x: m('x'), y: m('y'), z: m('z'), pts: G.map(q => ({ x: q.x, y: q.y, z: q.z, h: q.h || 1 })), n: G.map(q => q.n) });
+      out.push({
+        art: a.art,
+        s: a.v.s,
+        p: a.v.p,
+        k: f * G.length,
+        x: m('x'),
+        y: m('y'),
+        z: m('z'),
+        pts: G.map(q => ({ x: q.x, y: q.y, z: q.z, h: q.h || 1 })),
+        n: G.map(q => q.n),
+      });
     }
     return out;
   }
@@ -144,26 +169,54 @@ export const GPERNTE = (() => {
       const bis = (f[0] - doy + 366) % 366,
         vor = bis < 200;
       if (vor && bis <= 45)
-        return { reif: false, warum: 'frueh', in: bis, satz: `${q.n}: noch nicht reif. Hier ist es ${wann(f[0])} so weit. Reif heißt: ${q.reif}.`, gruen: q.gruen ? clamp(1 - bis / q.gruen, 0, 1) : 0 };
+        return {
+          reif: false,
+          warum: 'frueh',
+          in: bis,
+          satz: `${q.n}: noch nicht reif. Hier ist es ${wann(f[0])} so weit. Reif heißt: ${q.reif}.`,
+          gruen: q.gruen ? clamp(1 - bis / q.gruen, 0, 1) : 0,
+        };
       return {
         reif: false,
         warum: vor ? 'frueh' : 'vorbei',
         in: bis,
-        satz: vor ? `${q.n} gibt es hier ab ${wann(f[0])}.` : `${q.n}: für dieses Jahr vorbei. Wieder ab ${wann(f[0])}.`,
+        satz: vor
+          ? `${q.n} gibt es hier ab ${wann(f[0])}.`
+          : `${q.n}: für dieses Jahr vorbei. Wieder ab ${wann(f[0])}.`,
       };
     }
     if (mS && genommen >= voll * 0.97)
-      return { reif: false, warum: 'leer', satz: q.ganz ? 'Schon geerntet – hier ist Platz für etwas Neues.' : `Alles gepflückt. Nächstes Jahr gibt es wieder ${q.n}.` };
+      return {
+        reif: false,
+        warum: 'leer',
+        satz: q.ganz
+          ? 'Schon geerntet – hier ist Platz für etwas Neues.'
+          : `Alles gepflückt. Nächstes Jahr gibt es wieder ${q.n}.`,
+      };
     if (mS && o.tag - mS.t < q.alle && !q.ganz) {
       const n = q.alle - (o.tag - mS.t);
-      return { reif: false, warum: 'gerade', in: n, satz: `Gerade geerntet. In ${n === 1 ? 'einem Tag' : n + ' Tagen'} ist wieder etwas reif.` };
+      return {
+        reif: false,
+        warum: 'gerade',
+        in: n,
+        satz: `Gerade geerntet. In ${n === 1 ? 'einem Tag' : n + ' Tagen'} ist wieder etwas reif.`,
+      };
     }
     // what ripened since the last time: at most three pickings hang at once
     const seit = mS ? o.tag - mS.t : (doy - f[0] + 366) % 366,
       st = q.ganz ? 1 : clamp(floor(seit / q.alle) + (mS ? 0 : 1), 1, 3),
       kg = min(voll - genommen, je * st),
       n = max(1, round((kg * 1000) / q.g));
-    return { reif: true, warum: 'reif', kg: round(kg * 1000) / 1000, n, voll, saison, satz: `${q.n}: reif – ${q.reif}.`, menge: menge(o.s, kg) };
+    return {
+      reif: true,
+      warum: 'reif',
+      kg: round(kg * 1000) / 1000,
+      n,
+      voll,
+      saison,
+      satz: `${q.n}: reif – ${q.reif}.`,
+      menge: menge(o.s, kg),
+    };
   }
   // „etwa 400 g Tomaten“, „2 Bund Thymian“, „ein Kürbis“
   function menge(s, kg) {
@@ -175,7 +228,9 @@ export const GPERNTE = (() => {
     }
     if (q.g >= 300) {
       const n = max(1, round((kg * 1000) / q.g));
-      return n === 1 ? (/^(Kürbis|Kohlkopf|Kopf|Bund)/.test(q.e) ? 'ein ' : 'eine ') + q.e : n + ' ' + (q.e.startsWith('Kopf') ? 'Köpfe Salat' : q.e.startsWith('Bund') ? 'Bund ' + q.n : q.n);
+      return n === 1
+        ? (/^(Kürbis|Kohlkopf|Kopf|Bund)/.test(q.e) ? 'ein ' : 'eine ') + q.e
+        : n + ' ' + (q.e.startsWith('Kopf') ? 'Köpfe Salat' : q.e.startsWith('Bund') ? 'Bund ' + q.n : q.n);
     }
     return gewicht(kg) + ' ' + q.n;
   }
@@ -209,7 +264,10 @@ export const GPERNTE = (() => {
         kk = floor(u1 * 4),
         O = { k: kk };
       if (reif < 1) O.reif = round(reif * 4) / 4;
-      let x, y, z, M,
+      let x,
+        y,
+        z,
+        M,
         ding = q.ding,
         nn = 1;
       i++;
@@ -228,7 +286,8 @@ export const GPERNTE = (() => {
           O.k = kk % 2;
           z += 0.1;
           M = reihe(an(o.x + x, o.z + z, -(o.y + y)), um.y(Math.atan2(cos(w), -sin(w))));
-        } else if (m.liegt) M = reihe(an(o.x + x, o.z + z, -(o.y + y)), um.y(u3 * 6.28), um.x(PI / 2)); // a pod hangs down
+        } else if (m.liegt)
+          M = reihe(an(o.x + x, o.z + z, -(o.y + y)), um.y(u3 * 6.28), um.x(PI / 2)); // a pod hangs down
         else M = reihe(an(o.x + x, o.z + z - m.h, -(o.y + y)), um.y(u3 * 6.28));
       } else if (art === 'krone' || art === 'strauch') {
         // on the leaves of this very crown, on its outside; without them nothing (nothing hangs in the air)
@@ -254,7 +313,14 @@ export const GPERNTE = (() => {
         M = reihe(an(o.x + x, o.z + z, -(o.y + y)), um.y(u3 * 6.28), um.x((u2 - 0.5) * 0.3), gross(gr));
       } else {
         // on the ground round the plant, in its heart, under the crown
-        const R = art === 'kopf' ? 0 : art === 'fall' ? (o.w / 2) * r * sqrt(u2) : art === 'rand' ? o.w * r * (0.74 + 0.36 * u3) : o.w * r * (n > 1 ? 0.7 + 0.5 * u3 : 0.5);
+        const R =
+          art === 'kopf'
+            ? 0
+            : art === 'fall'
+              ? (o.w / 2) * r * sqrt(u2)
+              : art === 'rand'
+                ? o.w * r * (0.74 + 0.36 * u3)
+                : o.w * r * (n > 1 ? 0.7 + 0.5 * u3 : 0.5);
         x = cos(w) * R;
         y = sin(w) * R;
         z = art === 'erde' ? -m.h * 0.3 : 0;
@@ -312,8 +378,12 @@ export const GPERNTE = (() => {
         },
         // how many of each: as many as there are, but no kind more than its share of the room
         je = K.map(q => min(q.n, max(1, round((voll / K.length) * clamp(0.00012 / gr(q), 0.12, 1.6))))),
-        ord = K.map((q, i) => i).sort((a, b) => gr(K[b]) * (S[K[b].s].bund ? 0.2 : 1) - gr(K[a]) * (S[K[a].s].bund ? 0.2 : 1));
-      for (const i of ord) for (let n = 0; n < je[i] && L.length < voll + 12; n++) L.push({ s: K[i].s, ding: S[K[i].s].ding, k: (i * 31 + n * 7) % 97 });
+        ord = K.map((q, i) => i).sort(
+          (a, b) => gr(K[b]) * (S[K[b].s].bund ? 0.2 : 1) - gr(K[a]) * (S[K[a].s].bund ? 0.2 : 1)
+        );
+      for (const i of ord)
+        for (let n = 0; n < je[i] && L.length < voll + 12; n++)
+          L.push({ s: K[i].s, ding: S[K[i].s].ding, k: (i * 31 + n * 7) % 97 });
       return L;
     },
     text: K => K.map(q => menge(q.s, q.kg)).join(', '),
@@ -330,7 +400,10 @@ export const GPERNTE = (() => {
       t = trocken(s, tage),
       n = q ? q.n : 'Apfelringe',
       rest = ceil((D.TROCKNEN[s] || 8) - tage);
-    if (t >= 1) return s === 'ring' ? 'Apfelringe: ledrig und süß – fertig.' : `${n}: raschelt beim Anfassen – fertig getrocknet.`;
+    if (t >= 1)
+      return s === 'ring'
+        ? 'Apfelringe: ledrig und süß – fertig.'
+        : `${n}: raschelt beim Anfassen – fertig getrocknet.`;
     if (tage < 1) return `${n}: gerade aufgehängt. Etwa ${D.TROCKNEN[s] || 8} Tage, luftig und im Schatten.`;
     return `${n}: ${t < 0.5 ? 'noch weich' : 'fast trocken'}. Noch ${rest === 1 ? 'einen Tag' : rest + ' Tage'}.`;
   }
@@ -347,7 +420,9 @@ export const GPERNTE = (() => {
       }
       let haupt = null;
       if (r.eins) {
-        const L = r.eins.aus.filter(s => korb.hat(K, s) >= r.eins.kg * 0.24).sort((a, b) => korb.hat(K, b) - korb.hat(K, a));
+        const L = r.eins.aus
+          .filter(s => korb.hat(K, s) >= r.eins.kg * 0.24)
+          .sort((a, b) => korb.hat(K, b) - korb.hat(K, a));
         if (L.length) {
           haupt = L[0];
           // less than the recipe's kilo: as many jars as it gives
@@ -358,7 +433,8 @@ export const GPERNTE = (() => {
         const L = r.wahl.aus.filter(s => korb.hat(K, s) > 0),
           m = r.wahl.n;
         if (L.length < m) fehlt.push([r.wahl.aus[0], 0.1, true]);
-        for (const s of L.slice(0, 3)) nimmt.push([s, S[s].bund ? S[s].g / 1000 : min(korb.hat(K, s), DAUERND[s] || 0.15), true]);
+        for (const s of L.slice(0, 3))
+          nimmt.push([s, S[s].bund ? S[s].g / 1000 : min(korb.hat(K, s), DAUERND[s] || 0.15), true]);
       }
       return { r, haupt, geht: !fehlt.length, nimmt, fehlt };
     });
@@ -381,13 +457,30 @@ export const GPERNTE = (() => {
   function gericht(q) {
     const r = q.r,
       g = q.nimmt.reduce((a, e) => a + (e[2] ? 0 : e[1]), 0),
-      o = { id: r.id, art: r.art, name: r.name, min: r.min, schritte: r.schritte, wort: r.wort, c: r.c, d: r.d, stuecke: r.stuecke, inhalt: r.inhalt, fuer: r.fuer };
+      o = {
+        id: r.id,
+        art: r.art,
+        name: r.name,
+        min: r.min,
+        schritte: r.schritte,
+        wort: r.wort,
+        c: r.c,
+        d: r.d,
+        stuecke: r.stuecke,
+        inhalt: r.inhalt,
+        fuer: r.fuer,
+      };
     if (q.haupt) {
       const m = MUS(q.haupt);
       o.c = m[0];
       o.d = m[1];
       if (r.id === 'marmelade') {
-        o.name = m[2] === 'Holunder' || m[2] === 'Quitten' ? m[2] + 'gelee' : m[2] === 'Obst' ? 'Marmelade' : m[2] + (/n$|r$|h$/.test(m[2]) ? 'marmelade' : '-Marmelade');
+        o.name =
+          m[2] === 'Holunder' || m[2] === 'Quitten'
+            ? m[2] + 'gelee'
+            : m[2] === 'Obst'
+              ? 'Marmelade'
+              : m[2] + (/n$|r$|h$/.test(m[2]) ? 'marmelade' : '-Marmelade');
         o.glaeser = max(1, floor(r.glas * (g / r.eins.kg) + 1e-6));
         o.stoff = GPBLUETE.misch(m[0], '#ffffff', 0.12);
       } else o.name = S[q.haupt].n + '-Kompott';
@@ -403,7 +496,19 @@ export const GPERNTE = (() => {
     // what is in the soup shows
     const dazu = q.nimmt.filter(e => e[2]).map(e => e[0]);
     if (dazu.length && (r.art === 'topf' || r.art === 'pfanne')) {
-      const F = { bohne: '#5f8f36', lauch: '#a9c06a', zwiebel: '#e9dcb6', kohl: '#b9c98e', mangold: '#3f6a30', gruenkohl: '#3c5f3c', zucchini: '#9db35a', erbse: '#79ad48', moehre: '#dd7420', tomate: '#cf3a1c', knoblauch: '#efe6cf' };
+      const F = {
+        bohne: '#5f8f36',
+        lauch: '#a9c06a',
+        zwiebel: '#e9dcb6',
+        kohl: '#b9c98e',
+        mangold: '#3f6a30',
+        gruenkohl: '#3c5f3c',
+        zucchini: '#9db35a',
+        erbse: '#79ad48',
+        moehre: '#dd7420',
+        tomate: '#cf3a1c',
+        knoblauch: '#efe6cf',
+      };
       const L = dazu.map(s => F[s]).filter(Boolean);
       if (L.length && o.stuecke) o.stuecke = [...(o.stuecke || []).slice(0, 2), ...L];
     }
@@ -426,12 +531,26 @@ export const GPERNTE = (() => {
     const num = (x, a, b) => typeof x === 'number' && Number.isFinite(x) && x >= a && x <= b,
       tagOk = x => Number.isInteger(x) && x > 0 && x < 200000;
     for (const e of (Array.isArray(v.korb) ? v.korb : []).slice(0, 60))
-      if (e && own(S, e.s) && num(e.kg, 0.001, 500)) o.korb.push({ s: e.s, kg: round(e.kg * 1000) / 1000, n: max(1, round((e.kg * 1000) / S[e.s].g)), tag: tagOk(e.tag) ? e.tag : 1 });
+      if (e && own(S, e.s) && num(e.kg, 0.001, 500))
+        o.korb.push({
+          s: e.s,
+          kg: round(e.kg * 1000) / 1000,
+          n: max(1, round((e.kg * 1000) / S[e.s].g)),
+          tag: tagOk(e.tag) ? e.tag : 1,
+        });
     for (const e of (Array.isArray(v.trocken) ? v.trocken : []).slice(0, 40))
-      if (e && (e.s === 'ring' || (own(S, e.s) && own(D.TROCKNEN, e.s))) && tagOk(e.tag)) o.trocken.push({ s: e.s, tag: e.tag });
+      if (e && (e.s === 'ring' || (own(S, e.s) && own(D.TROCKNEN, e.s))) && tagOk(e.tag))
+        o.trocken.push({ s: e.s, tag: e.tag });
     for (const e of (Array.isArray(v.glaeser) ? v.glaeser : []).slice(0, 48))
       if (e && typeof e.name === 'string' && e.name.length <= 40 && /^#[0-9a-f]{6}$/i.test(e.c || '') && tagOk(e.tag))
-        o.glaeser.push({ name: e.name.replace(/[<>&"]/g, ''), c: e.c, d: /^#[0-9a-f]{6}$/i.test(e.d || '') ? e.d : e.c, stoff: /^#[0-9a-f]{6}$/i.test(e.stoff || '') ? e.stoff : null, tag: e.tag, st: !!e.st });
+        o.glaeser.push({
+          name: e.name.replace(/[<>&"]/g, ''),
+          c: e.c,
+          d: /^#[0-9a-f]{6}$/i.test(e.d || '') ? e.d : e.c,
+          stoff: /^#[0-9a-f]{6}$/i.test(e.stoff || '') ? e.stoff : null,
+          tag: e.tag,
+          st: !!e.st,
+        });
     if (typeof v.platz === 'string' && /^[a-z0-9:-]{1,40}$/i.test(v.platz)) o.platz = v.platz;
     if (v.geerntet && typeof v.geerntet === 'object' && !Array.isArray(v.geerntet))
       for (const [k, e] of Object.entries(v.geerntet).slice(-400))
@@ -441,7 +560,9 @@ export const GPERNTE = (() => {
         }
     if (v.jahr && typeof v.jahr === 'object' && !Array.isArray(v.jahr))
       for (const [j, m] of Object.entries(v.jahr).slice(0, 60))
-        if (/^\d{4}$/.test(j) && m && typeof m === 'object') for (const [s, kg] of Object.entries(m)) if (own(S, s) && num(kg, 0, 10000)) (o.jahr[j] = o.jahr[j] || {})[s] = round(kg * 1000) / 1000;
+        if (/^\d{4}$/.test(j) && m && typeof m === 'object')
+          for (const [s, kg] of Object.entries(m))
+            if (own(S, s) && num(kg, 0, 10000)) (o.jahr[j] = o.jahr[j] || {})[s] = round(kg * 1000) / 1000;
     return o;
   }
   // a harvest entered: where, what, how much

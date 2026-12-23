@@ -22,7 +22,14 @@ export const GGERNTEBILD = (() => {
   };
   const glas = () => {
     if (!GLAS) {
-      GLAS = plain({ color: 0xe8f2f0, transparent: true, opacity: 0.2, depthWrite: false, roughness: 0.08, envMapIntensity: 1.6 });
+      GLAS = plain({
+        color: 0xe8f2f0,
+        transparent: true,
+        opacity: 0.2,
+        depthWrite: false,
+        roughness: 0.08,
+        envMapIntensity: 1.6,
+      });
       GLAS.name = 'ernte-glas';
     }
     return GLAS;
@@ -212,7 +219,8 @@ export const GGERNTEBILD = (() => {
         ord.push([t, T[i] + T[j] + T[k]]);
       }
       ord.sort((p, q) => p[1] - q[1]);
-      const s = v => Math.round(255 * Math.min(1, Math.max(0, v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055)));
+      const s = v =>
+        Math.round(255 * Math.min(1, Math.max(0, v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055)));
       for (const [t] of ord) {
         const i = g.idx[t * 3],
           j = g.idx[t * 3 + 1],
@@ -221,7 +229,8 @@ export const GGERNTEBILD = (() => {
           nz = -g.nor[i * 3] * sy + g.nor[i * 3 + 2] * cy,
           ny = g.nor[i * 3 + 1],
           l = 0.42 + 0.85 * Math.max(0, -0.45 * nx + 0.7 * ny + 0.55 * nz);
-        x2.fillStyle = x2.strokeStyle = `rgb(${s(g.col[i * 3] * l * 1.25)},${s(g.col[i * 3 + 1] * l * 1.25)},${s(g.col[i * 3 + 2] * l * 1.25)})`;
+        x2.fillStyle =
+          x2.strokeStyle = `rgb(${s(g.col[i * 3] * l * 1.25)},${s(g.col[i * 3 + 1] * l * 1.25)},${s(g.col[i * 3 + 2] * l * 1.25)})`;
         x2.beginPath();
         x2.moveTo(ox + X[i] * m, oy + Y[i] * m);
         x2.lineTo(ox + X[j] * m, oy + Y[j] * m);

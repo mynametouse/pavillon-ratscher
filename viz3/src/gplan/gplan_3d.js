@@ -290,6 +290,7 @@ export const GP3D = (() => {
     }
     if (!build()) return;
     S.G.visible = true;
+    if (!o.flott && window.GGERNTE) GGERNTE.sitzeNeu(); // natur-ernte
     const month = o.month || 6;
     const byKind = {},
       dots = [],
@@ -368,7 +369,9 @@ export const GP3D = (() => {
         bark.setMatrixAt(i, m4);
         const C = M.colours(e.p, month),
           kk = se.k <= 0.01 ? 0 : 0.7 + 0.3 * se.k;
-        const small = sh === 'herb';
+        const small = sh === 'herb',
+          EG = !o.flott && !e.pot && window.GGERNTE; // natur-ernte: real fruit, hung on the leaves of this very crown (gg/gg_ernte.js)
+        if (EG) EG.sitze(e, cards(K.gpLeaf), m4);
         if (se.bloom && C.bloom)
           dotsOn(
             dots,
@@ -379,7 +382,7 @@ export const GP3D = (() => {
             C.bloom,
             e.seed
           );
-        if (se.fruit && C.fruit && !e.picked && e.age >= M.bearingAge(e.p))
+        if (se.fruit && C.fruit && !e.picked && e.age >= M.bearingAge(e.p) && !(EG && EG.zeichnet(e)))
           dotsOn(
             dots,
             K.gpLeaf,
@@ -446,14 +449,22 @@ export const GP3D = (() => {
       doy = !flott && Math.abs(heute - mitte) <= 16 ? heute : mitte,
       { liste, staebe } = KUE.liste(L, doy, flott ? null : window.GGERNTE);
     KSTAB = staebe;
-    const key = doy + liste.map(q => '|' + q.art + (flott ? '' : q.x.toFixed(2) + ',' + q.y.toFixed(2)) + q.h.toFixed(1) + q.k).join('');
+    const key =
+      doy +
+      liste
+        .map(q => '|' + q.art + (flott ? '' : q.x.toFixed(2) + ',' + q.y.toFixed(2)) + q.h.toFixed(1) + q.k)
+        .join('');
     let g = KBILD.get(key);
     if (!g) {
       if (!flott || KBILD.size > 30) {
         for (const q of KBILD.values()) q.dispose();
         KBILD.clear();
       }
-      g = G3.geo({ liste, tag: doy, fein: THREE.MathUtils.clamp(Math.sqrt(140 / Math.max(1, liste.length)), 0.35, 1) * (flott ? 0.6 : 1) });
+      g = G3.geo({
+        liste,
+        tag: doy,
+        fein: THREE.MathUtils.clamp(Math.sqrt(140 / Math.max(1, liste.length)), 0.35, 1) * (flott ? 0.6 : 1),
+      });
       g.computeBoundingSphere();
       KBILD.set(key, g);
     }
