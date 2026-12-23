@@ -1273,7 +1273,9 @@ export const GGERNTE = (() => {
           ? `<p class="gg-leise">${Bd.length ? 'Als Nächstes: ' + esc(S[Bd[0].s].n) + ' ab ' + esc(E.wann(E.fenster(Bd[0].p)[0])) + '.' : 'Nichts gepflanzt, was man ernten kann.'}</p>`
           : '<p class="gg-leise">Noch wächst hier nichts zum Ernten.</p>';
     }
-    if (!hatBeet()) h += '<button type="button" class="gg-btn" data-akt="anlegen">Küchengarten anlegen</button>';
+    if (!hatBeet())
+      h +=
+        '<button type="button" class="gg-btn acc" data-akt="anlegen" title="Ein Beet mit Gemüse, Kräutern und Erdbeeren an einem sonnigen Platz">Küchengarten anlegen</button>';
     else if (R.length < 3 && doy() !== 228)
       h += '<button type="button" class="gg-btn sm" data-akt="august">Mitte August zeigen</button>';
     if (Bd.length && R.length)
