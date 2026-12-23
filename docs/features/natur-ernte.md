@@ -13,8 +13,9 @@ blüht, wo Lücken sind, welche Pflanze sie füllt“.
   Kirsche, Apfel).
 - **Mit der Maus über einen Monat:** der Garten im Bild blüht in diesem Monat; ein Klick hält ihn fest, Esc lässt los.
 - **Lücken** (März bis Oktober, nichts blüht) sind schraffiert. Darunter stehen drei Pflanzen, die sie füllen und zu genau diesem Garten passen: Lehmboden,
-  pH um 6, −20 °C, Spätfrost im Tal. „Setzen“ pflanzt sie an einen guten Platz – Sonne gerechnet, Grenzabstand nach Thüringer Recht, neben dem Weg oder den
-  anderen Pflanzen, Stauden als lockere Gruppe zu fünft. Ein Schritt „Rückgängig“ nimmt die Gruppe zurück.
+  pH um 6, −20 °C, Spätfrost im Tal. „Setzen“ pflanzt sie an einen guten Platz – Sonne gerechnet (auch so, wie der Berater rechnet: er hat danach nichts
+  einzuwenden), Grenzabstand nach Thüringer Recht, neben dem Weg oder den anderen Pflanzen, Stauden als lockere Gruppe zu fünft. Ein Schritt „Rückgängig“
+  nimmt die Gruppe zurück.
 - Solange der Kalender offen ist, stehen die Pflanzen so groß da wie in fünf Jahren – frisch gepflanzt sieht man nur Erde.
 
 - In „Jahre“ (Seite „Pflege, Ernte und Blüte“) öffnet das schmale Blühband jetzt diesen Kalender; es gibt nur noch den einen ausführlichen.
@@ -22,7 +23,8 @@ blüht, wo Lücken sind, welche Pflanze sie füllt“.
 ### Ernten
 - Knopf **Ernten** neben dem Blühkalender: das Blatt „Vom Beet auf den Teller“ mit vier Spalten – jetzt reif, im Korb, Vorrat, Kochen und Einmachen. Jedes Ding
   hat ein kleines Bild, das aus seinem eigenen Modell gemalt ist.
-- **Küchengarten anlegen** setzt ein Beet von etwa 6 × 3 m an den besten freien, sonnigen Platz und zeigt den Garten Mitte August: Tomaten und Bohnen am Stab
+- **Küchengarten anlegen** setzt ein Beet von etwa 6 × 3 m an den besten freien, sonnigen Platz und zeigt den Garten im Hochsommer (außerhalb davon springt er auf
+  Mitte August, „zurück zum heutigen Tag“ steht im Blatt): Tomaten und Bohnen am Stab
   hinten, davor Zucchini, Mangold, Kohl, dann Kartoffeln, Möhren, Salat, Zwiebeln, Lauch, vorne Erdbeeren und Kräuter. Es ist eine neue Bepflanzung
   („Küchengarten“) des freien Beets und liegt auch in der Bibliothek.
 - Gemüse und Kräuter sind jetzt überall echte kleine Pflanzen statt gekreuzter Bilder: im Plan, in Gemüsebeet, Hochbeet, Frühbeet, Gewächshaus.
@@ -30,10 +32,13 @@ blüht, wo Lücken sind, welche Pflanze sie füllt“.
   Boden, unter dem alten Apfelbaum liegt im September Fallobst.
 - **Zu Fuß E:** Man kniet oder steht davor, die eigene Hand pflückt, schneidet mit der Schere, zieht oder gräbt, der Weidenkorb füllt sich mit genau diesen
   Dingen. Gezogene Möhren fehlen danach im Beet, geschnittene Kräuter sind kürzer und wachsen nach. Was nicht reif ist, sagt es in einem Satz.
+- Was im Spiel selbst gepflanzt wurde, steht nach dem Pflücken auch im Erntebuch des Planers („Ernte 2027: 2,3 kg …“) – und verschwindet dort wieder, wenn man
+  aus einem Sommer, der noch kommt, zurückkehrt.
 
 ### Trocknen und einmachen
 - Unter dem Vordach des Bungalows, östlich der Haustür, steht ein Holzgestell. Kräuter hängen dort kopfüber an Haken und werden mit den Tagen des Kalenders
-  blasser, Apfelringe hängen auf der Schnur. „Eine Woche später“ lässt die Zeit vergehen; was raschelt, kommt in Gläser.
+  blasser, Apfelringe hängen auf der Schnur. „Eine Woche später“ lässt die Zeit vergehen; was raschelt, kommt in Gläser. Auf dem unteren Brett stehen ein
+  Steinzeugtopf mit blauer Blume, Garn und die Schere.
 - Tomatensoße, Marmelade (33 Sorten Obst, jede in ihrer Farbe) und Apfelmus werden **am Herd im Bungalow** eingekocht: Topf auf der freien Platte, Korb auf der
   Spüle, die Hand rührt mit dem Kochlöffel und füllt Glas um Glas. Die Gläser haben ein beschriftetes Etikett mit Datum; „Gläser ins Regal bringen“ stellt sie
   vor die Haustür ins Gestell. Steht im Entwurf kein Bungalow mehr, wird am Feuer eingekocht.
@@ -51,7 +56,7 @@ blüht, wo Lücken sind, welche Pflanze sie füllt“.
 | `gplan/gp_bluete_daten.js` (rein) | je Pflanze Blütenform, Farbe der Mitte, wie auffällig, Duft, Bienen; die Arten der Beete; die Bäume von heute |
 | `gplan/gp_bluete.js` (rein) | Zeilen, Monate, Lücken, Vorschläge, der Platz, die gezeichneten Blüten und Streifen (SVG), Erntetage aus den Worten der Daten |
 | `gg/gg_bluete.js` | das Blatt, der Monat im Garten (setzt den Tag des Spiels wie das Menü „Jahreszeit“ und stellt ihn zurück), „Setzen“ |
-| `gplan/gp_ernte_form.js` (rein) | 87 kleine Modelle als Dreiecke mit Eckfarben: Obst, Gemüse, Kräuterbunde, Korb, Gläser, Geschirr, Dreibein |
+| `gplan/gp_ernte_form.js` (rein) | 91 kleine Modelle als Dreiecke mit Eckfarben: Obst, Gemüse, Kräuterbunde, Korb, Gläser, Geschirr, Dreibein |
 | `gplan/gp_ernte_daten.js` (rein) | je Sorte Handgriff, Gewicht, Abstand der Ernten, Reifezeichen, Rat; Trockentage; Rezepte; Farben der Marmeladen |
 | `gplan/gp_ernte.js` (rein) | reif oder nicht (mit Satz), Mengen, wo die Früchte sitzen, Korb, Trocknen, Rezepte, gespeicherter Stand |
 | `gplan/gp_ernte_arten.js` (rein) | Gemüse und Kräuter als Arten des Pflanzen-Baukastens (`gbau/gb_gruen.js`), die Reihen des Küchengartens |
@@ -79,7 +84,8 @@ sprudelnd kochen, Gelierprobe, heiß und randvoll füllen – REWE, „Marmelade
   nur, wenn sich der Tag, der Entwurf oder die nächsten Pflanzen ändern; ein Blick alle 0,4 s.
 - Küchengarten 6 × 3 m: etwa 25 000 Dreiecke in einem Aufruf (dasselbe Programm wie die freien Beete), Gemüsebeet 4,2 × 2,7 m etwa 18 000.
 - Korb 12 600 Dreiecke, sein Inhalt bis etwa 30 000; Regal, Kochstelle und Tisch je zwei bis fünf Aufrufe und nur, solange sie gebraucht werden.
-- Keine eigenen Shader-Programme, keine neuen Lichter. Gemessene Zeiten im Browser: siehe „Noch offen“.
+- Keine eigenen Shader-Programme, keine neuen Lichter. Neu ist nur, dass das Grün der geplanten Beete schon da ist, sobald der Plan ein Küchenkraut enthält
+  (ein Programm, im Lauf 51212356836 gemessen: 132 → 133). Zeiten am Regal, am Feuer und am Tisch: siehe „Noch offen“.
 
 ## Entscheidungen
 
@@ -97,9 +103,27 @@ sprudelnd kochen, Gelierprobe, heiß und randvoll füllen – REWE, „Marmelade
 
 - `viz3/test/unit/natur_ernte.test.mjs` (14): Zeiten, Sätze, Mengen gleich der Zehn-Jahres-Seite, Überwintern von Lauch und Grünkohl, Reihen im Umriss, nichts
   hängt ohne Blatt in der Luft, Korb, Trocknen, Tee, Rezepte, gespeicherter Stand. `natur_ernte_form.test.mjs` (5): alle Modelle.
-- `viz3/test/unit/natur_ernte_ablauf.test.mjs` (7): der ganze Weg ohne Browser – pflücken, einkochen am Herd, am Feuer kochen, essen, aufhängen, abnehmen – mit den
-  echten Modulen und einer nachgestellten Seite (`natur_ernte_welt.mjs`).
+- `viz3/test/unit/natur_ernte_ablauf.test.mjs` (8): der ganze Weg ohne Browser – pflücken, einkochen am Herd, am Feuer kochen, essen, aufhängen, abnehmen,
+  Erntebuch – mit den echten Modulen und einer nachgestellten Seite (`natur_ernte_welt.mjs`).
 - `viz3/test/natur_ernte.py:ernte`, `:vorrat`, `:feuer` im Browser mit E, mit Bildern.
-- `viz3/test/unit/natur_ernte_bluete.test.mjs` (11): jede Pflanze hat ihre Blüte, Erntetage aus den Worten, Lücken des Gartens von heute, Vorschläge für jede
+- `viz3/test/unit/natur_ernte_bluete.test.mjs` (12): jede Pflanze hat ihre Blüte, Erntetage aus den Worten, Lücken des Gartens von heute, Vorschläge für jede
   Lücke, vier Pflanzen schließen alle, guter Platz (Grenze, Haus, Weg, Bach, Krone, Sonne, leeres Beet), Streifen.
 - `viz3/test/natur_ernte.py:bluete` im Browser mit der Maus.
+- Geänderte ältere Tests: `gartenbau.py` (zwei Zählungen sehen jetzt auch das Material `gruen`: Gemüse in geplanten Beeten sind echte Pflanzen statt Karten);
+  `gartenplaner.py` (die Taste heißt „Pflücken · 2,3 kg Äpfel“ statt „Ernten“ und braucht ein paar Griffe; ein Programm mehr, wenn es das Grün der Beete ist).
+
+## Noch offen
+
+- **Im Browser gesehen und grün:** der Blühkalender (14 von 14, zweimal). **Im Browser gesehen:** das Blatt „Vom Beet auf den Teller“, der angelegte
+  Küchengarten von oben, reife Äpfel am gepflanzten Baum, Pflücken bis zum Ende. **Noch nicht im Browser gelaufen:** die eigenen Hände, Aufhängen und Regal,
+  Feuer, Herd, Tisch. Diese Bilder sind bisher nur aus den echten Modulen ohne Browser gezeichnet, der Ablauf läuft als Unit-Test. Im Lauf 51212356836 brach
+  der Browser-Test vorher ab (Fehler im Test selbst und ein Küchengarten, der Anfang Juni blieb); beides ist behoben.
+- Aufrufe, Dreiecke und Zeiten dort sind nicht gemessen; der Test schreibt sie ins Protokoll.
+- Das Kartenbild `bau-beet-frei-gemuese.jpg` ist aus den echten Modulen, aber nicht mit `tools/garten/bilder.py` entstanden; beim nächsten Bilderlauf ersetzen.
+- Die gezogene Möhre hat das Kraut des Baukastens (`gb_gruen.js`), auch wenn `natur-stauden` sie im Beet feiner zeichnet.
+
+## Zusammen mit den Nachbarn
+
+- `natur-stauden`: seine feineren Pflanzen gewinnen (`GBSTAUDE.kennt`). Solange echte Früchte hängen, ruft `gg/gg_ernte.js` `GBSTAUDE.fruechte(false)`, und die
+  Stäbe von Tomate und Bohne kommen nur noch von dort – nichts doppelt. Gerechnet: Rispen sitzen am Stiel, Bohnen 3 bis 6 cm vom Laub, Erdbeeren am Boden.
+- `natur-jahre`: dieselben Mengen und Tage (`GPJAHRE`, `GPJDAT`); in „Jahre“ verschwinden meine Früchte, die Punkte des Planers kommen zurück.
