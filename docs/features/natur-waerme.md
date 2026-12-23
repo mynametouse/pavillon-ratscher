@@ -13,7 +13,9 @@ Auftrag: `docs/plans/auftraege/versorgung-gemeinsam.md`, Teil `waerme`. Branch `
   bei Frost zu tun ist, Annahmen. „Ofen hineinstellen“ sucht den besten Platz an der Wand; „Platz schaffen“ räumt Möbel weg, die näher als 40 cm stehen.
 - **Gedämmte Häuser sind innen verschalt** (Wände, Giebel, Dachschräge) statt mit offenen Ständern.
 - **Die Öfen brennen:** Holz einlegen, anzünden, nachlegen; Feuer hinter der Scheibe, warmes Licht, Knistern, Rauch aus dem Schornstein.
-- **Bauanleitung** für jedes Gerät („Zuschauen“, „Selbst bauen“).
+- **Bauanleitung** für jedes Gerät („Zuschauen“, „Selbst bauen“). Steht das Gerät in einem geplanten Haus, zeigt das Haus beim Zuschauen nur seinen Boden, danach ist alles wieder da.
+- **Holzlager:** Der Holzhausen sagt, wie viele Raummeter er fasst und wie lange sie trocknen müssen.
+- **Sonne durchs Glas** zählt als Wärme mit, warmes Wasser aus dem Feuer kostet Holz.
 
 ## Technik
 
@@ -45,6 +47,18 @@ Ein Ofen: 8–14 Zeichenaufrufe, 1 100–3 700 Dreiecke. Holzhausen: 6 Aufrufe, 
 
 - `garten_masse`: Ein Gerät mit fester Größe hat keine Griffe (0 statt 2 oder 8).
 - `tools/garten/bilder.py`: bei kleinen Geräten Gras weg, längere Brennweite, Schwelle 0,9.
+
+## Noch offen
+
+- Beim Zuschauen in einem Haus stehen die Leute neben dem Boden oder im Rand davon.
+- `GBWERK.pruefe` meldet bei Öfen auf einem erhöhten Hausboden „hängt in der Luft“: Die Prüfung kennt nur den Erdboden (`ruht` in `gb_werk.js`). Der Film läuft trotzdem.
+- Die Thüringer Feuerungsverordnung im Wortlaut gegen die Muster-Fassung prüfen.
+
+## Für den Lead
+
+Kleine Stellen in Dateien anderer: `gb_3d.js` (Materialien `vsw_*`), `gb_bau.js` und `gb_katalog.js` (`innenhaut`), `gb_modus.js` (`VSWORT.passe` in `changed`), `gb_mehr_versorgung.js`
+(Kartenbild je Gerät), `gg_feuer.js` (`raum`), `gg_versorgung_ort.js` (Abstand zur Wand aus `vs.abstand`), `modules.txt`, `shell/parts.txt`.
+Reihenfolge in `modules.txt`: `vs/`-Dateien vor dem Katalog, nur `vs_waerme_ort.js` nach `gb_bau`.
 
 ## Tests
 
