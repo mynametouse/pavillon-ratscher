@@ -23,7 +23,7 @@ HELP = r"""window.FBF = {
   img: {},
   own(o) { for (let a = o; a; a = a.parent) if (a.isSkinnedMesh || a.isBone) return 'figur';
     for (let a = o; a; a = a.parent) { const u = a.userData || {}, nm = a.name || '';
-      if (u.door) return 'tuer'; if (u.gbau != null || nm.startsWith('gbau:')) return 'gbau'; if (u.heute != null) return 'heute';
+      if (u.door) return 'tuer'; if (u.gbau != null || nm.startsWith('gbau:')) return 'gbau'; if (u.heute === 'ws-saege') return 'saege'; if (u.heute != null) return 'heute'; // (since V25 the mill is a thing of today)
       if (nm.startsWith('stil:') || nm.startsWith('kombi')) return 'stil'; if (nm === 'saw') return 'saege'; if (u.bldRoot) return 'bld'; if (u.mergeRoot) return 'merge'; }
     return o.isInstancedMesh ? 'inst' : 'sonst'; },
   run() { CULL.scanT = CULL.fullT = 0; GAME.shot(); // the list as after a few seconds in this view (CULL scans every 2–6 s)
@@ -62,8 +62,8 @@ HELP = r"""window.FBF = {
   // the thing of today (visible) whose largest piece is smallest on screen, with some pieces culled: its key and where to click it: on that
   // largest piece (it stays; a smaller one may be culled at the next decision, and the click then meets the lawn – two of four runs, 22.12.2026)
   ziel() { const C = GAME.cam, sk = GAME.R.domElement.height / 2 / Math.tan(C.fov * Math.PI / 360), roots = [], best = [];
-    for (const H of HEUTE.values()) if (H.root.visible) roots.push(H.root);
-    for (const H of HEUTE.values()) { if (!H.root.visible) continue; const E = CULL.list.filter(e => { for (let a = e.o; a; a = a.parent) if (a === H.root) return true; return false; });
+    for (const H of HEUTE.values()) if (H.root && H.root.visible) roots.push(H.root); // (a piece of the workshop has no net of its own until it is moved, V25)
+    for (const H of HEUTE.values()) { if (!H.root || !H.root.visible) continue; const E = CULL.list.filter(e => { for (let a = e.o; a; a = a.parent) if (a === H.root) return true; return false; });
       const big = E.find(e => e.big); if (!big || !E.some(e => e.far) || !big.o.visible) continue;
       const c = big.c.clone().applyMatrix4(big.o.matrixWorld);
       best.push({ key: H.key, o: big.o, px: big.r * sk / c.distanceTo(C.position), c, n: E.length, far: E.filter(e => e.far).length }); }
@@ -185,7 +185,7 @@ with lib.browser() as b:
         progs0 = E("GAME.R.info.programs.length")
         FB = J("FERNBUENDEL")
         print('FERNBUENDEL', json.dumps(FB), flush=True)
-        ck('FERN is on (render/fern.js), the doors and the saw merged at load (render/fern_buendel.js)', E("FERN.on && FERN.PX === 1.5") and FB['on'] and FB['tueren'] >= 8 and FB['saege'] >= 10
+        ck('FERN is on (render/fern.js), the doors and the saw merged at load (render/fern_buendel.js)', E("FERN.on && FERN.PX === 1.9") and FB['on'] and FB['tueren'] >= 8 and FB['saege'] >= 10
            and FB['nachher'] < FB['vorher'], json.dumps(FB))
         ck('merging at load is quick (under 150 ms here)', FB['ms'] < 150, json.dumps(FB['ms']))
         B = measure(pg, 'fern', imgsB, off=True, idee_a=A['idee'])
