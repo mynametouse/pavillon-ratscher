@@ -32,6 +32,12 @@ Mähroboter, bei Tag, im Abendlicht, mit Lampen und im Schnee; dazu die Bilder d
 | Westseite des Gartens | Brennnesseln und Wiesenkerbel im Gänsemarsch quer über den gemähten Rasen | Rasen; hohes Gras nur an der echten Grenze | ein halber Meter Saum an der Grenze der alten Zeichnung |
 | Schafgarbe und Zierlauch | gelber Pfannkuchen, glatte lila Kugel | gewölbte Dolden aus kleinen Bündeln in zwei Gelbtönen, verschieden groß; Kugel aus Sternen mit Luft dazwischen | eine Scheibe je Dolde, zwei Kuppeln mit aufgemaltem Bild |
 | Baumhaus-Eiche im Winter | Äste enden in Stacheln | feine Zweige wie an den Bäumen im Garten | das Zweigbild fehlte |
+| Hohes Gras im Gegenlicht | schwarze Stäbe vor der Sonne | grüne Halme, durch die das Licht scheint | jeder Halm wurde nur von einer Seite beleuchtet |
+| Bretterstapel unter der Plane | weißer Kasten | Tuch mit Falten, Schnüren, Staub und ein paar Blättern | ein Quader mit einer Farbe |
+| Dorf und Felder von oben | blaugraues Gras neben dem warmen Grün des Gartens | ein Grün | Luftbild vom April, aus dem Flugzeug bläulich |
+| Wiesen und Beete im Schnee | Grasnarbe geplanter Wiesen und Seggen sattgrün auf dem Schnee | Narbe unter dem Schnee, auf steilen Blättern kleine Hauben | Schnee lag nur auf dem Rasen |
+| Kieswege im Schnee | ein im Winter gelegter Weg blieb sechs Sekunden dunkel; ein im Winter entfernter kam im Sommer weiß wieder | sofort weiß, im Sommer kiesfarben | neue Flächen wurden nur alle sechs Sekunden gesucht, alte nicht zurückgestellt (Fund von `sinn`) |
+| Herbst | die Luft leer | im Oktober und November fällt bei Wind ab und zu ein Blatt | gab es nicht |
 
 Bilder (links vorher, rechts nachher): `v25-blick/*.jpg`.
 
@@ -49,6 +55,12 @@ Bilder (links vorher, rechts nachher): `v25-blick/*.jpg`.
   zurück. Umgefahrene Bäume bleiben liegen. Der Atlas hat 512 statt 256 Punkte je Baum (Handy: 256), 7 statt 1,7 MB Grafikspeicher, kein Programm mehr.
 - **Dächer der Werkstatt** (`garden/workshop.js` `WORKS.daecher()`): was heute überdacht ist. Bodenschatten (`gb_echt.js`), Regengeräusch (`klang_haus.js`) und Schnee fragen danach. Die Umrisse in
   `BUILD.werkstatt` bleiben, was sie sind: der Platz, den sie einnimmt.
+- **Durchscheinende Halme** (`bewuchs/bw_halm.js`, Uniform `uBwL`): hohes Gras bekommt das Licht von der Seite, auf der die Sonne steht; wer von der anderen Seite schaut, sieht das
+  Durchscheinende, etwas dunkler und gelber. Kurzer Rasen und Feldfrüchte bleiben, wie sie waren.
+- **Luftbild** (`world/ratscher.js` `geoWarm`, `garden/env.js` `geoAlbN`): nur die grünen Bildpunkte werden rund ums Dorf etwas wärmer, zwischen 500 und 1.000 m läuft das aus. Der Plan zeigt das
+  Foto unverändert.
+- **Fallende Blätter** (`garden/laubfall.js`, neu, `LAUBFALL`): höchstens 28 Blätter in einem Zeichenaufruf, mit dem Stoff der Blätter, die schon am Boden liegen. Nur von Mitte Oktober bis Ende
+  November, bei Wind mehr, unter kahlen Bäumen keine; fordert nie von sich aus ein Bild an. Aus mit `?nolaubfall`.
 - **Farbabgleich** (`render/render.js`): in schwach gesättigten Tönen wird Violett zurückgenommen.
 - **Ausgetretener Boden** (`garden/hof_hubert.js` `decal`): Netz mit ausgefranstem Rand, die Farbe geht am Rand in die des Rasens über.
 
