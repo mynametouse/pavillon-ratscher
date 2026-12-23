@@ -4,6 +4,7 @@
 #   ecken      ready-made corners whose fire, pots and plants moved
 #   strauch    a shed set into today's hedge: the shrubs in its way go, the adviser says when one may dig them out; they are back when it goes
 #   gaerten    today's garden, two ready-made ones and one of a style: from above, along the way, at dusk, in winter
+#   blueten    of these only the one full of shrubs (only when asked for)
 #   maschinen  what hung on nothing at the machines of the workshop and the production, from near
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9241 --serve natur_sinn:bauten
 import sys, os, json, time
@@ -160,11 +161,22 @@ with lib.browser() as b:
         E(f"GBAU.add('gewaechshaus', {X}, {Y}, {{ az: 90 }}); 0")
         j = E(f"GBAU.add('gartenbank', {X} + 2.1, {Y}, {{ az: 0 }})")
         steps(4)
-        w = J("GBAU.warnings.filter(w => w.k === 'dachlawine')")
+        # (the planner works its hints out a moment after a change, by itself: wait for that, not for a call of ours)
+        DL = "GBAU.warnings.filter(w => w.k === 'dachlawine')"
+
+        def bis(n):
+            try:
+                pg.wait_for_function(DL + f".length === {n}", timeout=20000)
+            except Exception:
+                pass
+
+        bis(1)
+        w = J(DL)
         ck('the adviser says what the snow slides onto', len(w) == 1 and 'rutscht der Schnee' in w[0]['text'], json.dumps(w, ensure_ascii=False)[:400])
         E(f"GBAU.remove({j}); 0")
         steps(4)
-        ck('… and nothing when nothing is there', J("GBAU.warnings.filter(w => w.k === 'dachlawine').length") == 0)
+        bis(0)
+        ck('… and nothing when nothing is there', J(DL + '.length') == 0, J(DL))
         leer()
 
     def ecken():
@@ -179,9 +191,11 @@ with lib.browser() as b:
             foto('ecke_' + id_)
         leer()
 
-    def gaerten():
+    def gaerten(nur=None):
         anfang()
         for name, art, seed in (('abendgarten', 'abendgarten', None), ('tafelgarten', 'tafelgarten', None), ('landhaus', 'landhaus', None), ('waldrandgarten', 'waldrandgarten', None)):
+            if nur and name not in nur:
+                continue
             leer()
             if art:
                 n = J(f"""(() => {{ const S = [...GBIDEEN.D.GAERTEN, ...GBIDEEN.D.GESTALT].find(s => s.id === '{art}');
@@ -203,6 +217,18 @@ with lib.browser() as b:
                     if q:
                         E(f"(() => {{ const g = KERN.ground({q[0]}, {q[1]}) || 0; GAME.orbit(250, 6, 3.4, [{q[0]}, {q[1]}, g + 1.7]); }})(); 0")
                         foto('bluete_' + id_)
+                # one umbel from as near as one's own nose: the outermost one of an elder at the height of the eyes
+                q = J("""(() => { let m = null; GAME.scene.getObjectByName('gplan').traverse(o => { if (o.isInstancedMesh && o.visible && o.geometry.attributes.position.count === 180) m = o; });
+                  const H = GPLAN.state.items.filter(q => GPBLFORM.wie(q.id).f < 1); if (!m || !H.length) return null;
+                  const a = m.instanceMatrix.array; let b = null;
+                  for (let i = 0; i < m.count; i++) { const x = a[16 * i + 12], y = -a[16 * i + 14], z = a[16 * i + 13], h = z - (KERN.ground(x, y) || 0);
+                    if (h < 1.3 || h > 2.6) continue;
+                    for (const p of H) { const d = Math.hypot(x - p.x, y - p.y); if (d < 2.6 && (!b || d > b.d)) b = { d, x, y, z, w: Math.round(90 - Math.atan2(y - p.y, x - p.x) * 180 / Math.PI) }; } }
+                  return b; })()""")
+                ck('an umbel hangs at the height of the eyes', bool(q), q)
+                if q:
+                    E(f"GAME.orbit({q['w']}, 14, 1.1, [{q['x']}, {q['y']}, {q['z']}]); 0")
+                    foto('bluete_nah')
                 d = J("({ d: GPLAN.G3.stats.dots, t: GPLAN.G3.stats.trees + GPLAN.G3.stats.bushes })")
                 ck('blossoms on the planned shrubs', d['d'] > 20, d)
             for art in ('abend', 'winter'):
@@ -224,6 +250,8 @@ with lib.browser() as b:
         teil('strauch', strauch)
         teil('ecken', ecken)
         teil('gaerten', gaerten)
+        if 'blueten' in only:
+            teil('blueten', lambda: gaerten(['waldrandgarten']))
         ok, r = lib.check_gl(pg)
         ck('no broken program, at most 16 textures', ok, json.dumps({k: r[k] for k in ('programs', 'maxFrag', 'maxVert', 'broken')}))
     except Exception as ex:

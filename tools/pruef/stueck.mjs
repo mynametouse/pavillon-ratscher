@@ -143,26 +143,33 @@ export function tueren(B, K) {
     // the way in and the way out, seen from the leaf's middle
     if (d.tor) continue;
     const m = d.x + (d.dir * d.w) / 2,
-      br = Math.min(0.28, d.w / 2 - 0.05);
+      br = Math.min(0.28, d.w / 2 - 0.05),
+      // (one stoops as far as the door makes one, no further: a barrel's and a yurt's are low)
+      kopfhoehe = Math.min(1.8, d.z1 - d.z0 - 0.1);
     const zw = B.doors.length > 1 && B.doors[1].dir !== B.doors[0].dir ? (B.doors[0].x + B.doors[1].x) / 2 : m;
     if (zw !== m && d !== B.doors[0]) continue;
     for (const [name, y0, y1] of [
       ['vor', d.y + 0.08, d.y + 1.1],
       ['hinter', d.y - 0.52, d.y - 0.12],
     ]) {
-      const T = quader(zw - br, zw + br, y0, y1, d.z0 + 0.28, d.z0 + 1.8),
+      const T = quader(zw - br, zw + br, y0, y1, d.z0 + 0.28, d.z0 + kopfhoehe),
         im = K.filter(k => !RAHMEN.test(k.p.bt || '') && !weich(k) && kreuzt(k.box, T.box, 0) && nah(k, T, 0)).filter(
           k => groesse(k.box) > 0.08
         );
       if (!im.length) continue;
-      const u = Math.min(...im.map(k => k.box[4])) - d.z0,
-        kopf = u > 1.2;
-      if (kopf && u > d.z1 - d.z0 - 0.1) continue; // (no lower than the door itself: a yurt's is low)
+      // how high it begins there – looked for slice by slice: a ring or a barrel goes all the way round, its box says nothing
+      let u = 0.28;
+      while (
+        u < kopfhoehe - 0.04 &&
+        !im.some(k => nah(k, quader(zw - br, zw + br, y0, y1, d.z0 + u, d.z0 + u + 0.06), 0))
+      )
+        u += 0.06;
+      const kopf = u > 1.2;
       // half a metre beside it is enough to get in: a narrow place, no closed one
       let gasse = false;
       if (!kopf)
         for (let c = zw - d.w / 2 + 0.25; c <= zw + d.w / 2 - 0.25 + 1e-6; c += 0.03) {
-          const G = quader(c - 0.25, c + 0.25, y0, y1, d.z0 + 0.28, d.z0 + 1.8);
+          const G = quader(c - 0.25, c + 0.25, y0, y1, d.z0 + 0.28, d.z0 + kopfhoehe);
           if (!im.some(k => nah(k, G, 0))) gasse = true;
         }
       if (gasse) continue;
@@ -281,13 +288,17 @@ export function heiss(K, facts = {}) {
     if (a && m < lim - 0.005)
       out.push({
         k: 'heiss',
-        lv: m < 0.05 ? 1 : 2,
+        lv: m < 0.05 ? 1 : m < lim * 0.8 ? 2 : 3,
         text: `${was} ist ${m < 0.005 ? 'an' : cm(m) + ' neben'} ${nameVon(b)} (${b.p.m}): das verkohlt mit der Zeit, ${Math.round(lim * 100)} cm Luft oder ein Blech dazwischen`,
         wo: mitte(b.box),
         mass: m,
       });
   };
-  seht(R, 'Das heiße Rohr', 0.12);
+  seht(
+    R.filter(k => !M.includes(k)), // (the collar round it is no pipe)
+    'Das heiße Rohr',
+    0.12
+  );
   seht(O, 'Der Ofen', 0.055);
   // the pipe's end above the roof
   if (R.length && facts.first && facts.geschlossen) {

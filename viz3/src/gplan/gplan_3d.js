@@ -446,7 +446,8 @@ export const GP3D = (() => {
       done(dm);
     };
     tupfen('dots', dots, S.dotGeo);
-    tupfen('blueten', bl, S.blGeo);
+    // (v25-sinn: an umbel is six small bunches – one each while the years run, and in a plan with more than 700 blossoms)
+    tupfen('blueten', o.flott || bl.length > 700 ? bl : bl.flatMap(GPBLFORM.teile), S.blGeo);
     const nk = drawKarten(karten, month, o.flott);
     drawKueche(kueche, month, o.flott); // natur-ernte
     const np = drawParts(props, potList);

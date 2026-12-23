@@ -83,7 +83,14 @@ test('a blossom is a bunch of flowers, seen from every side; the flat ones of el
     assert.ok(q[0] * a[0] + q[1] * a[1] + q[2] * a[2] > 0, 'petal ' + i + ' looks outwards');
     assert.ok(Math.hypot(...b) < 1.12 && Math.hypot(...a) > 0.6);
   }
-  assert.ok(GPBLFORM.wie('holunder').s > GPBLFORM.wie('hundsrose').s && GPBLFORM.wie('holunder').f < 0.6);
+  const H = GPBLFORM.wie('holunder'),
+    R = GPBLFORM.wie('hundsrose');
+  assert.ok(H.s > R.s && H.f < 0.6);
+  // an umbel is drawn as six small bunches within its own breadth, a rose as one
+  const D = GPBLFORM.teile([1, 2, 3, H.s, '#fff', H.f]);
+  assert.ok(D.length === 6 && GPBLFORM.teile([1, 2, 3, R.s, '#fff', R.f]).length === 1);
+  for (const [x, y, z, s] of D)
+    assert.ok(Math.hypot(x - 1, z - 3) + s < H.s * 1.2 && Math.abs(y - 2) < 0.03 && s < 0.035);
 });
 test('no loose thing hangs in the air', () => {
   assert.equal(zeig(offen(dinge(m)).filter(f => f.lv === 1)), '');
