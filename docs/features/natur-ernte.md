@@ -17,6 +17,31 @@ blüht, wo Lücken sind, welche Pflanze sie füllt“.
   anderen Pflanzen, Stauden als lockere Gruppe zu fünft. Ein Schritt „Rückgängig“ nimmt die Gruppe zurück.
 - Solange der Kalender offen ist, stehen die Pflanzen so groß da wie in fünf Jahren – frisch gepflanzt sieht man nur Erde.
 
+- In „Jahre“ (Seite „Pflege, Ernte und Blüte“) öffnet das schmale Blühband jetzt diesen Kalender; es gibt nur noch den einen ausführlichen.
+
+### Ernten
+- Knopf **Ernten** neben dem Blühkalender: das Blatt „Vom Beet auf den Teller“ mit vier Spalten – jetzt reif, im Korb, Vorrat, Kochen und Einmachen. Jedes Ding
+  hat ein kleines Bild, das aus seinem eigenen Modell gemalt ist.
+- **Küchengarten anlegen** setzt ein Beet von etwa 6 × 3 m an den besten freien, sonnigen Platz und zeigt den Garten Mitte August: Tomaten und Bohnen am Stab
+  hinten, davor Zucchini, Mangold, Kohl, dann Kartoffeln, Möhren, Salat, Zwiebeln, Lauch, vorne Erdbeeren und Kräuter. Es ist eine neue Bepflanzung
+  („Küchengarten“) des freien Beets und liegt auch in der Bibliothek.
+- Gemüse und Kräuter sind jetzt überall echte kleine Pflanzen statt gekreuzter Bilder: im Plan, in Gemüsebeet, Hochbeet, Frühbeet, Gewächshaus.
+- **Reif sieht man:** Tomaten hängen in Rispen, unten rot, oben grün; Äpfel, Kirschen, Beeren an den Blättern genau dieser Krone; Kürbis und Zucchini liegen am
+  Boden, unter dem alten Apfelbaum liegt im September Fallobst.
+- **Zu Fuß E:** Man kniet oder steht davor, die eigene Hand pflückt, schneidet mit der Schere, zieht oder gräbt, der Weidenkorb füllt sich mit genau diesen
+  Dingen. Gezogene Möhren fehlen danach im Beet, geschnittene Kräuter sind kürzer und wachsen nach. Was nicht reif ist, sagt es in einem Satz.
+
+### Trocknen und einmachen
+- Unter dem Vordach des Bungalows, östlich der Haustür, steht ein Holzgestell. Kräuter hängen dort kopfüber an Haken und werden mit den Tagen des Kalenders
+  blasser, Apfelringe hängen auf der Schnur. „Eine Woche später“ lässt die Zeit vergehen; was raschelt, kommt in Gläser.
+- Tomatensoße, Marmelade (33 Sorten Obst, jede in ihrer Farbe) und Apfelmus werden am Feuer eingekocht. Die Gläser haben ein beschriftetes Etikett mit Datum,
+  kühlen auf dem Tisch ab und stehen dann im Regal.
+
+### Kochen am Feuer
+- „Kochen“ im Blatt: an der Feuerstelle des Entwurfs (gibt es keine, wird eine gesetzt) steht ein Dreibein. Gemüseeintopf, Tomatensuppe, Kompott im Topf,
+  Gemüsepfanne und Bratkartoffeln auf dem Rost, Kartoffeln in der Glut, Stockbrot. Die Hände geben hinein, was im Korb ist, es dampft und zischt.
+- Danach ist der Tisch neben dem Feuer gedeckt: Schüsseln, Becher, Brot, Ringelblumen, eine Kerze. E: hinsetzen und essen.
+
 ## Technik
 
 | Datei | |
@@ -24,7 +49,27 @@ blüht, wo Lücken sind, welche Pflanze sie füllt“.
 | `gplan/gp_bluete_daten.js` (rein) | je Pflanze Blütenform, Farbe der Mitte, wie auffällig, Duft, Bienen; die Arten der Beete; die Bäume von heute |
 | `gplan/gp_bluete.js` (rein) | Zeilen, Monate, Lücken, Vorschläge, der Platz, die gezeichneten Blüten und Streifen (SVG), Erntetage aus den Worten der Daten |
 | `gg/gg_bluete.js` | das Blatt, der Monat im Garten (setzt den Tag des Spiels wie das Menü „Jahreszeit“ und stellt ihn zurück), „Setzen“ |
+| `gplan/gp_ernte_form.js` (rein) | 87 kleine Modelle als Dreiecke mit Eckfarben: Obst, Gemüse, Kräuterbunde, Korb, Gläser, Geschirr, Dreibein |
+| `gplan/gp_ernte_daten.js` (rein) | je Sorte Handgriff, Gewicht, Abstand der Ernten, Reifezeichen, Rat; Trockentage; Rezepte; Farben der Marmeladen |
+| `gplan/gp_ernte.js` (rein) | reif oder nicht (mit Satz), Mengen, wo die Früchte sitzen, Korb, Trocknen, Rezepte, gespeicherter Stand |
+| `gplan/gp_ernte_arten.js` (rein) | Gemüse und Kräuter als Arten des Pflanzen-Baukastens (`gbau/gb_gruen.js`), die Reihen des Küchengartens |
+| `gg/gg_ernte_bild.js` | viele Dinge in einem Netz, ferne Dinge als 20 Dreiecke, die kleinen Bilder im Blatt |
+| `gg/gg_ernte.js` | Orte der Ernte, Früchte am Baum, Pflücken, Korb, Blatt, Zeitsprung |
+| `gg/gg_ernte_kueche.js` | Regal, Etiketten, Kochen, Tisch, Essen, Dampf |
+| `gg/gg_ernte_hand.js` | die eigenen Hände (Arme aus `zombie/z_fp.js`) |
 | `shell/css/gg_ernte.css` | Stile |
+
+Haken (mit `natur-ernte` markiert): `gplan/gplan_3d.js` (Küchenpflanzen, echte Früchte statt Punkten), `gbau/gb_3d.js` (Beete, was geerntet ist),
+`gbau/gb_flaeche.js` (Bepflanzung „Küchengarten“), `gplan/gplan_game.js` (die alte Pflege-Aktion „Ernten“ tritt zurück), `gplan/gplan_model.js` (Mengen für
+Gemüse und Kräuter), `gg/gg_jahre.js` (Band öffnet den Kalender).
+
+**Mengen und Zeiten** sind die der Zehn-Jahres-Seite: Erntetage aus `pflanzen.json`, Kilo aus `GPMODEL.kgFull` und `GPJDAT.GEMUESE`, auf die einzelnen Ernten der
+Saison verteilt. Die Kilo je Gemüse- und Kräuterpflanze sind eigene Schätzwerte, die Daten hatten dafür keine.
+
+**Quellen** (gelesen am 23.12.2026): Kräuter schneiden und trocknen – Landwirtschaftskammer Salzburg, „Kräuter ernten und trocknen“; Marmelade 2 : 1, vier Minuten
+sprudelnd kochen, Gelierprobe, heiß und randvoll füllen – REWE, „Marmelade selber machen“. Kochzeiten, Stückgewichte und Gläser je Kilo sind Küchenerfahrung.
+
+**Gespeichert** wird unter `pav-ernte-v1` (Korb, Vorrat, was gepflückt ist).
 
 ## Entscheidungen
 

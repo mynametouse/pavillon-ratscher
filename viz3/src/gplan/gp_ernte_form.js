@@ -2220,6 +2220,36 @@ export const GPEFORM = (() => {
       }
     });
   }
+  // slices that fry in a pan or lie on a plate: o.inhalt [[colour, how many, radius]], weit: how far they spread, y0: what they lie on, hauf: heaped
+  function bratgut(G, M, R, o, weit, y0, hauf = 0) {
+    (o.inhalt || []).forEach(([f, n, s], j) => {
+      for (let i = 0; i < n; i++) {
+        const a = (i + j * 0.41) * 2.39996 + j * 1.7,
+          w = weit * sqrt((i + 0.3) / n),
+          q = s * (0.8 + 0.4 * R()),
+          b = o.braun ?? 0.6;
+        dreh(
+          G,
+          reihe(
+            M,
+            an(cos(a) * w, y0 + 0.006 * R() + j * 0.003 + hauf * (1 - w / weit), sin(a) * w),
+            um.y(R() * 6),
+            um.x((R() - 0.5) * 0.7),
+            um.z((R() - 0.5) * 0.5)
+          ),
+          [
+            [0, 0],
+            [q * 0.92, 0.0008],
+            [q, 0.0045],
+            [q * 0.9, 0.008],
+            [0, 0.0085],
+          ],
+          7,
+          (t, g) => mf(lin(f), lin('#7a4a1e'), b * (abs(t - 0.5) > 0.3 ? 0.55 : 0.2) * rausch(g * 2, i, t, j + 2))
+        );
+      }
+    });
+  }
   // an iron pan, 28 cm, its long handle to +x; o.inhalt: what fries in it
   const PFANNE = { r: 0.132, h: 0.04 };
   def('pfanne', [0.145, 0.05, 2200], (G, M, R, o) => {
@@ -2258,33 +2288,7 @@ export const GPEFORM = (() => {
       () => hell(EISEN, 0.9),
       { flach: 0.45 }
     );
-    (o.inhalt || []).forEach(([f, n, s], j) => {
-      for (let i = 0; i < n; i++) {
-        const a = (i + j * 0.41) * 2.39996 + j * 1.7,
-          w = 0.1 * sqrt((i + 0.3) / n),
-          q = s * (0.8 + 0.4 * R()),
-          b = o.braun ?? 0.6;
-        dreh(
-          G,
-          reihe(
-            M,
-            an(cos(a) * w, 0.006 + 0.006 * R() + j * 0.003, sin(a) * w),
-            um.y(R() * 6),
-            um.x((R() - 0.5) * 0.7),
-            um.z((R() - 0.5) * 0.5)
-          ),
-          [
-            [0, 0],
-            [q * 0.92, 0.0008],
-            [q, 0.0045],
-            [q * 0.9, 0.008],
-            [0, 0.0085],
-          ],
-          7,
-          (t, g) => mf(lin(f), lin('#7a4a1e'), b * (abs(t - 0.5) > 0.3 ? 0.55 : 0.2) * rausch(g * 2, i, t, j + 2))
-        );
-      }
-    });
+    bratgut(G, M, R, o, 0.1, 0.006);
   });
   // a hazel stick with bread dough wound round its peeled end; o.gar 0 … 1: from dough to golden brown. The stick along +y, the dough at its top
   def('stockbrot', [0.03, 1.1, 250], (G, M, R, o) => {
@@ -2381,8 +2385,14 @@ export const GPEFORM = (() => {
       (t, a, r, y) => (y > 0.052 ? RAND : hell(KERAMIK, 0.96))
     );
     if (o.c)
-      suppe(G, mal(M, an(0, 0.043, 0)), R, 0.067, Object.assign({}, o, { stuecke: (o.stuecke || []).slice(0, 4) }));
-    if (o.kraut)
+      suppe(
+        G,
+        mal(M, an(0, 0.043 - 0.027 * (o.leer || 0), 0)),
+        R,
+        0.067 - 0.024 * (o.leer || 0),
+        Object.assign({}, o, { stuecke: (o.stuecke || []).slice(0, 4) })
+      );
+    if (o.kraut && !(o.leer > 0.5))
       for (let i = 0; i < 9; i++)
         blatt(G, reihe(M, an((R() - 0.5) * 0.06, 0.0455, (R() - 0.5) * 0.06), um.y(R() * 6), um.x(PI / 2 - 0.3)), {
           l: 0.013,
@@ -2392,6 +2402,224 @@ export const GPEFORM = (() => {
           bogen: 0.4,
           farbe: () => lin('#3f7f2c'),
         });
+  });
+  // a portion from the pan, heaped on a plate (its own origin: the plate's)
+  def('portion', [0.08, 0.04, 200], (G, M, R, o) =>
+    bratgut(
+      G,
+      M,
+      R,
+      { inhalt: (o.inhalt || []).map(([f, n, q]) => [f, max(1, round(n * (o.rest ?? 1) * 0.7)), q]), braun: 0.8 },
+      0.062,
+      0.011,
+      0.012
+    )
+  );
+  // a spoon of quark with chives
+  def('quark', [0.03, 0.02, 60], (G, M, R) => {
+    const w = lin('#f3efe4');
+    dreh(
+      G,
+      M,
+      [
+        [0, 0],
+        [0.026, 0.0006],
+        [0.03, 0.006],
+        [0.021, 0.014],
+        [0.008, 0.0195],
+        [0, 0.021],
+      ],
+      16,
+      (t, g) => hell(w, 0.92 + 0.12 * rausch(g * 2, t * 4, 1, 3)),
+      { wo: (g, t) => 1 + 0.09 * sin(g * 3 + t * 4) }
+    );
+    for (let i = 0; i < 16; i++) {
+      const g = R() * TAU,
+        q = 0.024 * sqrt(R());
+      rohr(
+        G,
+        reihe(M, an(cos(g) * q, 0.0185 - q * 0.42, sin(g) * q), um.y(R() * 6), um.z(PI / 2 - 0.2)),
+        [
+          [0, -0.0022, 0],
+          [0, 0.0022, 0],
+        ],
+        0.0007,
+        4,
+        () => lin('#4a8a34')
+      );
+    }
+  });
+  // a grate on three chains under the tripod, for the pan: its middle at the origin, the chains meet o.auf above it
+  def('rost', [0.21, 0.02, 1800], (G, M, R, o) => {
+    const e = () => hell(EISEN, 0.8),
+      r = 0.205,
+      auf = o.auf ?? 0.42;
+    rohr(
+      G,
+      M,
+      Array.from({ length: 33 }, (_, i) => [cos((i / 32) * TAU) * r, 0, sin((i / 32) * TAU) * r]),
+      0.0048,
+      6,
+      e
+    );
+    for (let i = -4; i <= 4; i++) {
+      const x = (i / 4.7) * r,
+        z = sqrt(max(0, r * r - x * x));
+      rohr(
+        G,
+        M,
+        [
+          [x, 0.004, -z],
+          [x, 0.004, z],
+        ],
+        0.0032,
+        5,
+        e
+      );
+    }
+    for (let i = 0; i < 3; i++) {
+      const g = (i / 3) * TAU + 0.5;
+      rohr(
+        G,
+        M,
+        [
+          [cos(g) * r, 0, sin(g) * r],
+          [cos(g) * r * 0.5, auf * 0.5, sin(g) * r * 0.5],
+          [0, auf, 0],
+        ],
+        0.0021,
+        5,
+        t => hell(EISEN, 0.8 + 0.3 * sin(t * 260))
+      );
+    }
+  });
+  // a stump to sit on: bark round it, the rings on top
+  def('klotz', [0.18, 0.43, 9000], (G, M, R, o) => {
+    const k = R() * 9,
+      h = o.h || 0.43,
+      r = o.r || 0.175,
+      rinde = lin('#5d4a38'),
+      furche = lin('#2f251c'),
+      holzc = lin('#c79f6a');
+    dreh(
+      G,
+      M,
+      [
+        [0, 0],
+        [r * 1.04, 0.002],
+        [r * 1.02, h * 0.3],
+        [r, h * 0.7],
+        [r * 0.99, h - 0.006],
+        [r * 0.965, h],
+        [r * 0.7, h + 0.0004],
+        [r * 0.36, h + 0.0005],
+        [0, h + 0.0005],
+      ],
+      40,
+      (t, g, q, y) =>
+        q < r * 0.97 && y > h * 0.9
+          ? hell(holzc, 0.78 + 0.3 * abs(sin((q / r) * 34 + rausch(g, 1, 2, k) * 3)))
+          : mf(furche, rinde, clamp(0.35 + 0.8 * rausch(g * 7, y * 9, 2, k), 0, 1)),
+      { wo: (g, t) => 1 + 0.025 * sin(g * 5 + k) + 0.014 * sin(g * 13 + t * 5) }
+    );
+  });
+  // a linen runner along x, o.l × o.b m, two woven stripes at each end
+  def('laeufer', [0.5, 0.002, 200], (G, M, R, o) => {
+    const l = o.l || 0.96,
+      b = o.b || 0.3,
+      nx = 48,
+      nz = 10,
+      P = [],
+      C = [],
+      I = [],
+      g = lin(o.c || '#ece4d2'),
+      q = lin(o.d || '#a24a38');
+    for (let i = 0; i <= nx; i++)
+      for (let j = 0; j <= nz; j++) {
+        const x = (i / nx - 0.5) * l,
+          e = l / 2 - abs(x);
+        P.push([x, 0.0016 + 0.0009 * sin(i * 1.7 + j) * (e < 0.02 ? 0 : 1), (j / nz - 0.5) * b]);
+        C.push(hell((e > 0.04 && e < 0.062) || (e > 0.078 && e < 0.09) ? q : g, 0.93 + 0.1 * ((i + j) % 2)));
+      }
+    for (let i = 0; i < nx; i++)
+      for (let j = 0; j < nz; j++) {
+        const a0 = i * (nz + 1) + j;
+        I.push(a0, a0 + 1, a0 + nz + 1, a0 + 1, a0 + nz + 2, a0 + nz + 1);
+      }
+    stueck(G, M, P, I, C);
+  });
+  // a candle in a jar, burnt down a little (its flame: gg/gg_ernte_kueche.js)
+  def('kerze', [0.024, 0.07, 90], (G, M, R) => {
+    dreh(
+      G,
+      M,
+      [
+        [0, 0.004],
+        [0.0225, 0.004],
+        [0.023, 0.01],
+        [0.0228, 0.052],
+        [0.0215, 0.0555],
+        [0.014, 0.0525],
+        [0, 0.0515],
+      ],
+      18,
+      () => lin('#f0e6cc')
+    );
+    rohr(
+      G,
+      M,
+      [
+        [0, 0.051, 0],
+        [0.0006, 0.06, 0.0004],
+      ],
+      0.0009,
+      4,
+      () => lin('#2a2420')
+    );
+  });
+  // a small bowl of a basket for bread: slices leaning in it
+  def('brotkorb', [0.11, 0.07, 500], (G, M, R) => {
+    dreh(
+      G,
+      M,
+      [
+        [0, 0.003],
+        [0.075, 0],
+        [0.082, 0.004],
+        [0.1, 0.045],
+        [0.103, 0.052],
+        [0.098, 0.051],
+        [0.079, 0.01],
+        [0, 0.008],
+      ],
+      36,
+      (t, g, r, y) => hell(lin('#b98d55'), 0.72 + 0.4 * abs(sin(g * 18 + (floor(y * 180) % 2) * 1.6)))
+    );
+    for (let i = 0; i < 5; i++) {
+      const krume = lin('#e3cda0'),
+        rinde = lin('#8a5a2c');
+      dreh(
+        G,
+        reihe(
+          M,
+          an(-0.046 + i * 0.021, 0.051, (i % 2) * 0.008 - 0.004),
+          um.z(0.5 + 0.04 * i),
+          um.x(PI / 2),
+          gross(0.86, 1, 0.7)
+        ),
+        [
+          [0, 0],
+          [0.05, 0],
+          [0.053, 0.004],
+          [0.053, 0.009],
+          [0.05, 0.0125],
+          [0, 0.0125],
+        ],
+        20,
+        (t, g, r) =>
+          r > 0.0485 ? hell(rinde, 0.8 + 0.3 * R()) : hell(krume, 0.88 + 0.2 * rausch(g * 6, r * 200, i, 2))
+      );
+    }
   });
   def('becher', [0.042, 0.09, 300], (G, M, R, o) => {
     dreh(

@@ -24,7 +24,7 @@ with lib.browser() as b:
     def klick(sel):
         """a real click; where the machine is too slow for one, a click by script (said)"""
         try: pg.click(sel, timeout=15000)
-        except Exception as ex: print('note click by script', sel, repr(ex)[:160], flush=True); E(f"document.querySelector({json.dumps(sel)}).click()")
+        except Exception as ex: print('note click by script', sel, repr(ex)[:900], flush=True); E(f"document.querySelector({json.dumps(sel)}).click()")
         steps(2)
     def fuss(x, y, yaw, pitch, fov=60, h=1.6): return f"GAME.view({x}, {y}, KERN.ground({x}, {y}) + {h}, {yaw}, {pitch}, {fov})"
     if not E("!!(window.GG && GG.on)"): E("KERN.scenario('gartenbau').run()")
@@ -133,10 +133,59 @@ with lib.browser() as b:
         ck('what is not ripe says so in a sentence', bool(g) and r is False and 'noch nicht reif' in g[0][2], json.dumps([g[:2], txt], ensure_ascii=False)[:400])
         p1 = E("GAME.R.info.programs.length"); print('      programs', p0, p1, 'calls', J("GAME.R.info.render.calls"), 'tris', J("GAME.R.info.render.triangles"), flush=True); ck('no flood of new shader programs', p1 - p0 <= 8, json.dumps([p0, p1])); klick('#ggwerk [data-w="ernte"]') if E("GGERNTE.an && !document.querySelector('#ggwerk').offsetParent") is None else E("GGERNTE.zeige(false); 0"); steps(3)
 
+    # ---- hanging up, jars, the fire, the table ----
+    def korb(L):
+        E("GGERNTE.leere(); 0")
+        for s, kg in L: E(f"GGERNTE.E.korb.dazu(GGERNTE.Z.korb, {json.dumps(s)}, {kg}, GGERNTE.tag()); 0")
+        E("GGERNTE.korbDa(); GGERNTE.fuelle(); GGERNTE.neu(true); 0"); steps(2)
+    def spiel_bis(js, n=120, dt=0.08):
+        for _ in range(n):
+            if E(js): return True
+            if not E("!!GGERNTEKUECHE.SP.L || !!GGERNTEKUECHE.U.warte"): return False
+            E(f'GAME.step({dt})')
+        return False
+    def spiel_ende(n=400):
+        for _ in range(n):
+            if not E("!!GGERNTEKUECHE.SP.L || !!GGERNTEKUECHE.U.warte"): return True
+            E('GAME.step(0.1)')
+        return False
+    def regalbild(name, ab=1.55, h=1.35, dreh=0.0, fov=50):
+        bild(name, f"(() => {{ const r = GGERNTEKUECHE.U.regal, w = r.localToWorld(new r.position.constructor(Math.sin({dreh}) * {ab}, 1.12, 0.14 + Math.cos({dreh}) * {ab})), m = r.localToWorld(new r.position.constructor(0, 1.12, 0.14)); GAME.view(w.x, -w.z, KERN.ground(w.x, -w.z) + {h}, Math.atan2(m.x - w.x, -(m.z - w.z)) * 180 / Math.PI, Math.atan2(m.y - KERN.ground(w.x, -w.z) - {h}, {ab}) * 180 / Math.PI, {fov}); }})()")
+    def vorrat():
+        E("GGERNTE.datum(200); GGERNTE.zeige(true); 0"); warte(0.6, 6); korb([('thymian', 0.075), ('salbei', 0.07), ('minze', 0.07), ('lavendel', 0.08), ('ringelblume', 0.03), ('apfel', 1.2)]); seite('vorrat_korb')
+        klick('#ggernte [data-akt="aufhaengen"]'); ok = spiel_bis("P.mode === 'walk' && GGERNTEKUECHE.SP.i === 2 && GGERNTEKUECHE.SP.t > 0.5", 160); E('GAME.step(0.05)'); lib.settle_light(pg); seite('aufhaengen_hand'); spiel_ende(); warte(0.4, 6)
+        z = J("GGERNTEKUECHE.zustand()"); print('     ', json.dumps(z, ensure_ascii=False)[:900], flush=True)
+        ck('the bunches hang on the rail, one hook each, the basket has none left', ok and len(z['trocken']) >= 9 and not z['spielt'] and J("GGERNTE.Z.korb.map(q => q.s)") == ['apfel'], json.dumps([len(z['trocken']), J("GGERNTE.Z.korb.map(q => q.s)")]))
+        r = J("(() => { const p = GGERNTEKUECHE.U.regal.position; return [p.x, -p.z, p.y - KERN.ground(p.x, -p.z)]; })()"); ck('the rack stands on the ground under the porch', abs(r[2]) < 0.03, json.dumps(r)); regalbild('regal_frisch'); regalbild('regal_nah', 0.75, 1.5, 0.35, 48)
+        E("GGERNTEKUECHE.ringe(); GGERNTEKUECHE.regalInhalt(true); 0"); steps(3); E("GGERNTE.zeige(true); 0"); steps(2); klick('#ggernte [data-akt="woche"]'); warte(0.5, 6); z = J("GGERNTEKUECHE.zustand()")
+        ck('a week later the bunches are a week drier', all(q['tage'] == 7 for q in z['trocken']), json.dumps(z['trocken'])[:300]); E("GGERNTE.tage(3); GGERNTEKUECHE.regalInhalt(); 0"); warte(0.4, 4); regalbild('regal_zehn_tage'); seite('vorrat_blatt')
+        n0 = len(z['trocken']); n = E("GGERNTEKUECHE.abnehmen()"); warte(0.3, 4); z = J("GGERNTEKUECHE.zustand()"); ck('what rustles goes into jars with a label', n >= 4 and len(z['trocken']) == n0 - n and len(z['glaeser']) >= 3, json.dumps([n, z['glaeser']], ensure_ascii=False)); regalbild('regal_glaeser', 0.95, 1.2)
+    def koche(rid, name, phase=None):
+        E("GGERNTE.zeige(true); GGERNTE.neu(true); 0"); steps(2); klick(f'#ggernte [data-akt="koche"][data-r="{rid}"]')
+        ok = spiel_bis("P.mode === 'walk' && !!GGERNTEKUECHE.U.koch", 200)
+        if phase: phase()
+        n = E("GGERNTEKUECHE.SP.L ? GGERNTEKUECHE.SP.L.length : 0"); spiel_bis(f"GGERNTEKUECHE.SP.i === {n - 2} && GGERNTEKUECHE.SP.t > 2.4", 300); lib.settle_light(pg); steps(1); seite('koch_' + name); z = J("GGERNTEKUECHE.zustand()"); spiel_ende(); warte(0.4, 5); return ok, z
+    def tischbild(name, ab=1.35, h=1.42, dreh=0.5):
+        bild(name, f"(() => {{ const r = GGERNTEKUECHE.U.tisch.g, w = r.localToWorld(new r.position.constructor(Math.sin({dreh}) * {ab}, 0.74, Math.cos({dreh}) * {ab})), m = r.localToWorld(new r.position.constructor(0, 0.74, 0)); GAME.view(w.x, -w.z, KERN.ground(w.x, -w.z) + {h}, Math.atan2(m.x - w.x, -(m.z - w.z)) * 180 / Math.PI, Math.atan2(m.y - KERN.ground(w.x, -w.z) - {h}, {ab}) * 180 / Math.PI, 50); }})()")
+    def feuer():
+        p0 = E("GAME.R.info.programs.length"); E("GGERNTE.datum(228); GGERNTE.zeige(true); 0"); warte(0.6, 6); korb([('kartoffel', 1.6), ('moehre', 0.5), ('zwiebel', 0.4), ('lauch', 0.4), ('zucchini', 0.6), ('tomate', 1.6), ('rosmarin', 0.035), ('schnittlauch', 0.025), ('erdbeere', 1.1)]); seite('kochen_blatt')
+        def zutat(): spiel_bis("GGERNTEKUECHE.SP.i >= 2 && GGERNTEKUECHE.SP.t > 0.7", 120); lib.settle_light(pg); steps(1); seite('koch_zutaten')
+        n0 = J("GBAU.state.items.length"); ok, z = koche('eintopf', 'eintopf', zutat); print('     ', json.dumps(z, ensure_ascii=False)[:700], flush=True)
+        ck('a fire place is set, the pot hangs over it, it steams', ok and J("GBAU.state.items.length") == n0 + 1 and z['koch'] and z['koch']['voll'] > 0.8 and z['dampf'] > 1, json.dumps([z['koch'], z['dampf']]))
+        z = J("GGERNTEKUECHE.zustand()"); ck('then the table beside it is laid', z['tisch'] and z['tisch']['name'] == 'Gemüseeintopf' and not z['tisch']['leer'], json.dumps(z['tisch'], ensure_ascii=False)); seite('tisch_vom_feuer'); tischbild('tisch_eintopf'); tischbild('tisch_weit', 3.4, 1.7, 0.9)
+        ck('one sits down and eats: five spoons, then the bowl is empty', bool(E("GGERNTEKUECHE.iss()"))); spiel_bis("GGERNTEKUECHE.SP.i === 2 && GGERNTEKUECHE.SP.t > 0.35", 80); lib.settle_light(pg); steps(1); seite('essen'); spiel_ende(); warte(0.3, 4); z = J("GGERNTEKUECHE.zustand()"); ck('… empty', z['tisch'] and z['tisch']['leer'] and z['tisch']['rest'] < 0.05, json.dumps(z['tisch'], ensure_ascii=False))
+        for rid, nm in (('pfanne', 'pfanne'), ('stockbrot', 'stockbrot'), ('glutkartoffeln', 'glut')):
+            ok, z = koche(rid, nm); ck(nm + ': cooked over the fire', ok and bool(z['koch']), json.dumps(z['koch'])); tischbild('tisch_' + nm, 1.15, 1.4, 0.35)
+        ok, z = koche('marmelade', 'marmelade'); z = J("GGERNTEKUECHE.zustand()"); ck('jam: hot into jars, they cool on the table', len(z['glaeser']) >= 3 and all('Erdbeer' in g for g in z['glaeser']), json.dumps(z['glaeser'], ensure_ascii=False)); tischbild('tisch_glaeser', 1.0, 1.35, 0.3)
+        E("GGERNTEKUECHE.insRegal(); GGERNTEKUECHE.zumRegal(); 0"); warte(0.6, 8); regalbild('regal_marmelade', 0.95, 1.2)
+        p1 = E("GAME.R.info.programs.length"); print('      programs', p0, p1, 'calls', J("GAME.R.info.render.calls"), flush=True); ck('no flood of new shader programs at the fire', p1 - p0 <= 10, json.dumps([p0, p1]))
+
     try:
         E("window.GPRULESX = GPLAN.RULES; 0")
         teil('bluete', bluete)
         teil('ernte', ernte)
+        teil('vorrat', vorrat)
+        teil('feuer', feuer)
     except Exception as ex:
         import traceback; traceback.print_exc(); ck('ran through', False, repr(ex)[:400])
     ck.errors([e for e in errs if '404' not in e]); ck.done()

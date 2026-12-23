@@ -377,7 +377,13 @@ export const GPBLUETE = (() => {
   // ---------------- a good place ----------------
   // how many of a kind one sets together: a tree alone, perennials in threes and fives
   function anzahl(p) {
-    if (p.schicht === 'baum' || p.schicht === 'kleinbaum' || p.schicht === 'strauch' || p.schicht === 'kletter')
+    if (
+      p.einzeln || // (one big thing: a bed, a fire place – gg/gg_ernte.js)
+      p.schicht === 'baum' ||
+      p.schicht === 'kleinbaum' ||
+      p.schicht === 'strauch' ||
+      p.schicht === 'kletter'
+    )
       return 1;
     const w = (p.breite_m[0] + p.breite_m[1]) / 2;
     return p.form === 'zwiebel' && w < 0.2 ? 9 : w < 0.36 ? 7 : w < 0.75 ? 5 : 3;

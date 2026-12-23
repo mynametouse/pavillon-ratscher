@@ -947,10 +947,22 @@ export const GGERNTE = (() => {
     markDirty(true);
     return doy();
   }
+  // back from the time travel: what was hung up there has hung as long as it did; what was picked in a summer to come is not picked yet
+  function zurueck() {
+    if (!U.heim || DN.e0 !== U.e0) return;
+    const d = DN.e0 - U.heim.e0,
+      t = tag() - d;
+    if (!d) return;
+    for (const q of [...Z.trocken, ...Z.glaeser, ...Z.korb]) if (q.tag > t) q.tag -= d;
+    for (const [k, q] of Object.entries(Z.geerntet)) if (q.t > t) delete Z.geerntet[k];
+    U.ver++;
+  }
   function heim() {
     if (!U.heim) return;
+    zurueck();
     if (DN.e0 === U.e0) DN.e0 = U.heim.e0;
     U.heim = null;
+    speichere();
     if (CLOCK.ui) CLOCK.ui();
     safe(() => GPLAN.view3d());
     safe(() => GB3D.sync(GBAU.state.items));
@@ -961,8 +973,9 @@ export const GGERNTE = (() => {
   }
   // days pass while something dries (gg/gg_ernte_kueche.js)
   function tage(n) {
+    if (!U.heim) U.heim = { e0: DN.e0, t: CLOCK.t };
     DN.e0 += n;
-    if (U.heim) U.e0 = DN.e0;
+    U.e0 = DN.e0;
     if (CLOCK.ui) CLOCK.ui();
     safe(() => GPLAN.view3d());
     safe(() => GB3D.sync(GBAU.state.items));
@@ -995,6 +1008,7 @@ export const GGERNTE = (() => {
             pflanzhoehe_m: 0.2,
             wuchs_jahre: 1,
             abstand_m: 9,
+            einzeln: true,
           }),
         null
       );
@@ -1222,7 +1236,11 @@ export const GGERNTE = (() => {
     if (d && !d.on) zeige(false);
   });
   window.addEventListener('pagehide', () => {
-    if (U.heim && DN.e0 === U.e0) DN.e0 = U.heim.e0;
+    if (U.heim && DN.e0 === U.e0) {
+      zurueck();
+      DN.e0 = U.heim.e0;
+      U.heim = null;
+    }
     safe(() => SAVE.set(KEY, Z));
   });
   (window.GGQ = window.GGQ || []).push(GG => {
@@ -1240,6 +1258,7 @@ export const GGERNTE = (() => {
   });
   return {
     U,
+    E,
     get Z() {
       return Z;
     },

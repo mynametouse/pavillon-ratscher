@@ -338,6 +338,7 @@ gbau/gb_projekte.js         # feat/garten-listen year and state of every planned
 gg/gg_jahre.js              # natur-jahre „Jahre“: the draft from today to ten years – slider, play, care, the page (GGJAHRE)
 gg/gg_ernte_bild.js        # natur-ernte the harvest drawn: many small models in one net, little pictures of them (GGERNTEBILD)
 gg/gg_ernte.js             # natur-ernte harvesting by hand, ripe fruit on the plants, the basket, the sheet „Vom Beet auf den Teller“ (GGERNTE)
+gg/gg_ernte_kueche.js      # natur-ernte the drying rack under the porch, jars with labels, cooking over the fire, the laid table (GGERNTEKUECHE)
 gg/gg_projekte.js           # feat/garten-listen the window „Projekte“ under the bar, year and state in the properties (GGPROJEKTE)
 gg/gg_gartenplan.js         # feat/garten-listen the garden plan as a page to print: plan with measures, pictures of the views, years, lists, hints (GGGARTENPLAN)
 gg/gg_heft.js               # echt-bauen heft the building booklet from the garden: window with progress, print or PDF, one file; GGHEFT.oeffne(id) (GGHEFT)
