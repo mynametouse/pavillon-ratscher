@@ -555,7 +555,7 @@ export const GGFRAESE = (() => {
         r = max(0, u - 2.4) % 17,
         kipp = 0.42 - 1.62 * (glatt((r - 3.2) / 3.2) - glatt((r - 11) / 3.4));
       p = [WAG.x, WAG.y + 0.16 * h, WAG.z + 0.3 * h];
-      k = -kipp * h;
+      k = kipp * h; // (the one who looks stands at −z: + turns the upper face to him, − lifts the front edge)
       gier = h * 0.3 * sin(max(0, u - 1.4) * 0.32);
     } else if (f > 0) {
       p = bogen(B, W0, q(f), 0.24, 0.5);
@@ -596,7 +596,7 @@ export const GGFRAESE = (() => {
       m = ort(0, 0.02, Z0 + 0.06, PV);
     let art = S.kam;
     if (art === 'hand') {
-      K.sz.copy(m);
+      K.sz.copy(S.fertig ? N.o.position : m);
       K.sz.y += K.dz || 0;
       K.sp
         .set(-sin(K.az) * cos(K.el), sin(K.el), -cos(K.az) * cos(K.el))
