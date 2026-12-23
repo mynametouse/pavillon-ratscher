@@ -149,7 +149,7 @@ export const MODZUSCHNITT = (() => {
       S.kasten('fichte', kx + a, kx + b_, -0.03 + c, -0.03 + d, 0.298, 0.46, { k: 0 });
     const zz = MODFORM.zufall(q.links * 10 + q.rechts + 3);
     for (let i = 0; i < 9; i++)
-      S.in({ t: [kx - 0.13 + zz() * 0.26, -0.1 + zz() * 0.15, 0.33 + 0.02 * i * 0.6], r: [['z', zz() * 180], ['y', (zz() - 0.5) * 34]] }, () => S.kasten(i % 3 ? 'eiche' : 'fichte', -0.05 - zz() * 0.05, 0.05, -0.022, 0.022, 0, 0.026, { k: 0 })); // prettier-ignore
+      S.in({ t: [kx - 0.13 + zz() * 0.26, -0.1 + zz() * 0.15, 0.312 + 0.02 * i * 0.6], r: [['z', zz() * 180], ['y', (zz() - 0.5) * 34]] }, () => S.kasten(i % 3 ? 'eiche' : 'fichte', -0.05 - zz() * 0.05, 0.05, -0.022, 0.022, 0, 0.026, { k: 0 })); // prettier-ignore
     S.teil('Späne');
     S.haufen([s - 0.02, -0.33, 0], 0.26, 0.05, { sx: 1.2, sy: 0.7, seg: 18, saat: 12 });
     S.spaene([s, -0.1, 0], [0.75, 0.45], 90, { saat: 31 });

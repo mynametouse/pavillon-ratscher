@@ -103,6 +103,9 @@ with lib.browser() as b:
         bau('j_ofenbank', 'vs-ofenbank', {}, 22, 16, 3.4, (0.1, 0, 0.7))
         bau('k_holzhausen', 'vs-holzhausen', {}, 20, 10, 5.0, (0, 0, 1.2))
         bau('l_wegweiser', 'wegweiser', {}, 60, 6, 2.6, (0, 0, 1.3))
+        bau('g_kueche_rohr', 'hirnkueche', {'feuer': 'holz', 'dach2': 'mit'}, 34, 12, 6.0, (0, 0, 2.0))
+        bau('g_kueche_bogen', 'hirnkueche-bogen', {'feuer': 'holz', 'dach2': 'mit'}, 150, 24, 6.5, (0, 0, 2.2))
+        bau('a_laube_traufe', 'laube', {'first': 'traufe'}, 60, 6, 5.0, (0, 1.2, 1.7))
         bau('m_insektenhaus', 'ding', DING('insektenhaus'), 28, 14, 2.6, (0, 0, 1.2))
         bau('n_lagerfeuer', 'ding', DING('lagerfeuer'), 200, 24, 2.6, (0, 0, 0.15))
         bau('o_pizzaofen', 'ding', DING('pizzaofen'), 14, 6, 3.0, (0, 0, 0.7))
@@ -167,7 +170,7 @@ with lib.browser() as b:
 
     def gaerten():
         anfang()
-        for name, art, seed in (('heute', None, 0), ('abendgarten', 'abendgarten', None), ('tafelgarten', 'tafelgarten', None), ('landhaus', 'landhaus', None)):
+        for name, art, seed in (('abendgarten', 'abendgarten', None), ('tafelgarten', 'tafelgarten', None), ('landhaus', 'landhaus', None), ('waldrandgarten', 'waldrandgarten', None)):
             leer()
             if art:
                 n = J(f"""(() => {{ const S = [...GBIDEEN.D.GAERTEN, ...GBIDEEN.D.GESTALT].find(s => s.id === '{art}');

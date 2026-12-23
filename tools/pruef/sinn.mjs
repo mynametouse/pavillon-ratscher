@@ -16,7 +16,9 @@ import { pruefeGarten } from './garten.mjs';
 import { pruefeBau } from './stueck.mjs';
 import { WURZEL, welt } from './welt.mjs';
 // what looks wrong to the tool and is right: [type, kind of finding, part of the text, why]
-export const BEKANNT = [];
+export const BEKANNT = [
+  ['platz-frei', 'schwebt', 'boden hält an nichts', 'ein Holzdeck auf Stelzlagern: ringsum bleibt eine Schattenfuge'],
+];
 const V = new URL('viz3/', WURZEL),
   lies = f => JSON.parse(fs.readFileSync(new URL(f, V), 'utf8'));
 // what a module takes from the page's window without importing it (in the page everything is loaded): its module is loaded here as well
