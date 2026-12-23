@@ -59,13 +59,14 @@ Bauen im Rechner, ein Aufruf mit Geometrie (überlasteter Chat-Rechner; auf dem 
 | Beet 5,2 × 2,8 m | – | 45 ms | 20 ms |
 | Beet 12 × 8 m | 2 548 ms | 143 bis 267 ms | 22 ms |
 | Beet 40 × 40 m | 28 000 ms | 291 bis 556 ms | 77 ms |
-| Wiese 12 × 8 m | 299 ms | 52 ms | 33 ms |
+| Wiese 12 × 8 m (vor dem Blütenbogen) | 299 ms | 52 ms | 33 ms |
+| Wiese 24 × 11 m | – | 173 ms | – |
 | Teich 12 × 7 m | – | 132 ms | 101 ms |
 
 Gemessen auf GitHub (Lauf 51211004840): Beet 5,2 × 2,8 m 11 ms, 12 × 8 m **62 ms**, 40 × 40 m 339 ms, beim Ziehen 4, 15 und 73 ms.
 
-Beim Zeichnen: ein Beet hat etwa 60 000 Dreiecke in vier bis sechs Aufrufen, der Naturteich 52 000 in zwölf. Eine Wiese von 24 × 11 m hat 50 000 statt 108 000 Dreiecke und
-doppelt so viele Blüten, in zwei Aufrufen und ohne Schatten; nah am Rand stehen höchstens 260 Pflanzen Blatt für Blatt gebaut, weiter innen leichte. Kein neues Shader-Programm:
+Beim Zeichnen: ein Beet hat etwa 60 000 Dreiecke in vier bis sechs Aufrufen, der Naturteich 52 000 in zwölf. Große Wiesen haben 37 000 bis 55 000 statt
+108 000 Dreiecke und doppelt so viele Pflanzen (2 300), in zwei Aufrufen und ohne Schatten; nah am Rand stehen etwa 260 Pflanzen Blatt für Blatt gebaut, weiter innen leichte. Kein neues Shader-Programm:
 der Blütenbogen nutzt das der Stauden mit einem anderen Bild.
 
 ## Tests
