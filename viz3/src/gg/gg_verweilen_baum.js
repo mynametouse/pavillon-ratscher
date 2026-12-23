@@ -30,6 +30,24 @@ export const GGVBAUM = (() => {
     _a = new THREE.Vector3(),
     _b = new THREE.Vector3(),
     _d = new THREE.Vector3();
+  // of a tree's net only what lies 0.6 to 2.8 m above the ground: a few hundred triangles instead of all its boughs
+  function brusthoehe(G, sy) {
+    const P = G.attributes.position,
+      I = G.index ? G.index.array : null,
+      n = I ? I.length : P.count,
+      idx = [];
+    for (let k = 0; k < n; k += 3) {
+      const [a, b, c] = I ? [I[k], I[k + 1], I[k + 2]] : [k, k + 1, k + 2],
+        h = P.getY(a) * sy;
+      if (h > 0.6 && h < 2.8) idx.push(a, b, c);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', P);
+    g.setIndex(idx);
+    if (!G.boundingSphere) G.computeBoundingSphere();
+    g.boundingSphere = G.boundingSphere;
+    return g;
+  }
   function netze(x, y) {
     const L = [];
     for (const reg of (window.BAUMREG || new Map()).values())
@@ -37,7 +55,10 @@ export const GGVBAUM = (() => {
         if (!im || !im.getMatrixAt || !im.geometry || (im.material && im.material.alphaTest > 0)) continue;
         im.getMatrixAt(i, _m);
         if (Math.abs(_m.elements[12] - x) + Math.abs(_m.elements[14] + y) > 0.6) continue;
-        const M = new THREE.Mesh(im.geometry, HOLZ);
+        const M = new THREE.Mesh(
+          brusthoehe(im.geometry, Math.hypot(_m.elements[4], _m.elements[5], _m.elements[6])),
+          HOLZ
+        );
         M.matrixAutoUpdate = false;
         M.matrixWorld.copy(im.matrixWorld).multiply(_m);
         L.push(M);
