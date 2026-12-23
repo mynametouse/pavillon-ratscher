@@ -10,7 +10,7 @@ import { GBNAH } from '../gbau/gb_nah.js';
 export const NAHBODEN = (() => {
   const CELL = 1.25,
     BLOCK = 6,
-    { floor, min, max, hypot, cos, sin, PI } = Math,
+    { floor, max, hypot, cos, sin, PI } = Math,
     clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   // soft noise of the place, 0 … 1 (value noise, two octaves), k: which one
   const hash = (a, b, k) => {
@@ -111,11 +111,13 @@ export const NAHBODEN = (() => {
       return RASEN.has(k) ? 1 : WIESE.has(k) ? 0.6 : 0;
     };
     // ---- tufts of short grass between the blades ----
-    for (let i = n(74); i > 0; i--) {
+    // (thick where one bends down to it, thinner further off: each tuft has its own range, most of them a short one)
+    for (let i = n(330); i > 0; i--) {
       const [x, y] = ort(),
         g = waechst(x, y);
-      if (!g || !rnd.oft(g * (0.5 + 0.7 * feld(x, y, 0.5, 3)))) continue;
-      const h = rnd.r(0.028, 0.062) * (0.75 + 0.6 * feld(x, y, 1.3, 9)),
+      if (!g || !rnd.oft(g * (0.45 + 0.8 * feld(x, y, 0.5, 3)))) continue;
+      const fern = 1.15 + 1.9 * rnd() ** 2.1,
+        h = rnd.r(0.024, 0.058) * (0.72 + 0.75 * feld(x, y, 1.3, 9)) * (fern > 2.4 ? 1.25 : 1),
         a = rnd() * 2 * PI,
         nn = [cos(a), sin(a), 0.12];
       P.push({
@@ -126,12 +128,12 @@ export const NAHBODEN = (() => {
         w: h * rnd.r(1, 1.35),
         h,
         a: 1,
-        t: ton(0.98),
-        r: 2.7,
+        t: ton(1.02),
+        r: fern,
         art: 2,
       });
       // a drop of dew on two or three of its tips
-      if (rnd.oft(0.75))
+      if (rnd.oft(0.4))
         for (let k = 0; k < 2; k++)
           D.push({
             perle: 1,

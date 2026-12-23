@@ -449,6 +449,7 @@ render/nah_rein.js          # natur-nah when dew lies, drops hang, a snail's tra
 gbau/gb_nah.js              # natur-nah where screws, sawn ends, cracks, moss, streaks and webs sit on a thing, from its parts and the compass – pure (GBNAH)
 render/nah_boden.js         # natur-nah the ground one stands on: tufts, clover, daisies, pebbles, leaves, an ants' road – pure (NAHBODEN)
 render/nah_heute.js         # natur-nah the buildings of today read back from their merged meshes, box by box (NAHHEUTE)
+render/nah_tuer.js          # natur-nah what holds a door: straps, pins, a sliding bolt, the bar's feet – one small mesh on the leaf while one is near (NAHTUER)
 render/nah.js               # natur-nah the layer round the eye: one instanced mesh of small pictures and threads, one program (NAH; ?nonah)
 # feat/strassen: the furniture of the roads below this line (after the parked things, the traffic and the weather; before the frame loop)
 strassen/strassen_modelle.js # feat/strassen delineators, guard rails, traffic signs, street lamps, power poles and towers as geometry – pure (STRMOD)

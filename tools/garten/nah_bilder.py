@@ -17,7 +17,7 @@ OUT = os.path.join(ROOT, 'viz3', 'extra', 'natur-nah', 'dist', 'nah')
 S = 1024
 # name: [x, y, w, h (px, from the top left), real width (m)] – the height follows from the pixels
 CELLS = {
-    'moos1': [0, 0, 256, 256, 0.15], 'moos2': [256, 0, 256, 256, 0.17], 'algen': [512, 0, 256, 256, 0.4], 'hirn': [768, 0, 256, 256, 0.2],
+    'moos1': [0, 0, 256, 256, 0.15], 'moos2': [256, 0, 256, 256, 0.17], 'algen': [512, 0, 256, 256, 0.4], 'hirn': [768, 0, 256, 256, 0.16],
     'moosband': [0, 256, 512, 128, 0.5], 'spritz': [0, 384, 512, 128, 0.62],
     'flechte1': [512, 256, 128, 128, 0.07], 'flechte2': [640, 256, 128, 128, 0.05], 'flechte3': [768, 256, 128, 128, 0.06], 'flechte4': [896, 256, 128, 128, 0.08],
     'schnecke': [512, 384, 512, 64, 0.6], 'riss1': [512, 448, 512, 32, 0.42], 'riss2': [512, 480, 512, 32, 0.42],
@@ -165,14 +165,14 @@ def hirn():
     wel = np.zeros((h, w))
     for k in range(2, 9): wel += np.cos(k * a + rng.uniform(0, 6.28)) / k * rng.uniform(0.5, 1)
     n = fbm(h, w, 30, 3, wrap=False); q = r * (1 + 0.018 * wel) + 1.6 * n * st(4, 60, r)
-    kanten = np.cumsum(np.concatenate([[2.2], rng.uniform(2.6, 5.4, 26), rng.uniform(1.9, 3.9, 60)])); i = np.searchsorted(kanten, q); i = clip(i, 0, len(kanten) - 1)
+    kanten = np.cumsum(np.concatenate([[3.0], rng.uniform(4.6, 9.6, 14), rng.uniform(3.6, 7.2, 50)])); i = np.searchsorted(kanten, q); i = clip(i, 0, len(kanten) - 1)
     a0 = np.where(i > 0, kanten[np.maximum(i - 1, 0)], 0); t = clip((q - a0) / np.maximum(kanten[i] - a0, 1e-3), 0, 1)  # 0 spring wood … 1 late wood
     dunkel = st(0.35, 0.93, t) * (1 - st(0.95, 1.0, t) * 0.55); jahr = np.random.default_rng(5).uniform(-0.08, 0.08, len(kanten) + 1)[i]
     C = ton((222, 188, 134), (166, 112, 62), dunkel * 0.95 + jahr + 0.05 * rau(h, w, 0.6)); kern = st(66, 40, q); C = C * (1 - 0.16 * kern[..., None] * np.array([0.5, 0.9, 1.25]))
     # rays, the saw's faint arcs, grime that settles in the pores
     str_ = nd.map_coordinates(rng.standard_normal((40, 1400)), [np.minimum(r / 6, 39), (a + np.pi) / (2 * np.pi) * 1399], order=1); C *= (1 + 0.05 * str_)[..., None]
-    saege = np.sin((x * 0.86 + y * 0.5 + 9 * np.sin(y / 70)) * 0.9); C *= (1 + 0.022 * saege)[..., None]; C *= (0.93 + 0.07 * st(-1.4, 0.6, fbm(h, w, 18, 3, wrap=False)))[..., None]
-    H = -1.5 * (1 - dunkel) + 0.28 * saege + 0.35 * rau(h, w, 0.7)
+    saege = np.sin((x * 0.86 + y * 0.5 + 9 * np.sin(y / 70)) * 0.9); C *= (1 + 0.012 * saege)[..., None]; C *= (0.93 + 0.07 * st(-1.4, 0.6, fbm(h, w, 18, 3, wrap=False)))[..., None]
+    H = -0.75 * (1 - dunkel) + 0.12 * saege + 0.22 * rau(h, w, 0.9)
     # drying cracks from the pith outward
     dun = np.zeros((h, w)); b0 = rng.uniform(0, 6.28)
     for k in range(6):
@@ -211,9 +211,10 @@ def harz():
 
 
 def kanten():
-    # worn edge: bare light wood, broken, with nicks – v 0.5 lies on the edge
-    h, w = groesse('kante'); y, x = raster(h, w); d = abs(y - h / 2); n = 0.55 * nd.gaussian_filter1d(rng.standard_normal(w), 26, mode='wrap') * 9 + 0.45 * nd.gaussian_filter1d(rng.standard_normal(w), 4, mode='wrap') * 3.6
-    b = 3.0 + 2.1 * n[None, :] + 0.9 * rau(h, w, 1.4); A = st(b + 2.6, b - 1.2, d) * (0.45 + 0.4 * st(-1, 1, fbm(h, w, 7, 3))); leg('kante', ton((188, 156, 110), (232, 208, 166), 0.5 + 0.3 * rau(h, w, 0.9)), A * st(0, 4, y) * st(0, 4, h - y), None, np.full((h, w), 0.8))
+    # the bevel along a sawn edge, rubbed light and nicked: the top of the cell (v 1) lies on the edge, there the surface bends away
+    h, w = groesse('kante'); y, x = raster(h, w); n = 0.55 * nd.gaussian_filter1d(rng.standard_normal(w), 26, mode='wrap') * 9 + 0.45 * nd.gaussian_filter1d(rng.standard_normal(w), 4, mode='wrap') * 3.6
+    b = 15.0 + 3.4 * n[None, :] + 1.2 * rau(h, w, 1.4); A = st(b + 5, b - 3, y) * (0.66 + 0.3 * st(-1, 1, fbm(h, w, 7, 3)))
+    H = np.cumsum(np.broadcast_to(1.75 * st(17, 3, np.arange(h) + 0.5)[:, None], (h, w)), axis=0) + 0.3 * rau(h, w, 1.1); leg('kante', ton((178, 144, 98), (226, 198, 152), 0.5 + 0.3 * rau(h, w, 0.9)), A, H, np.full((h, w), 0.72))
     h, w = groesse('dichtung'); y, x = raster(h, w); d = (y - h / 2) / (h / 2); leg('dichtung', ton((14, 14, 15), (46, 46, 48), 0.5 - 0.9 * d + 0.1 * rau(h, w, 1)), st(0.98, 0.72, abs(d)), 3.4 * np.sqrt(clip(1 - d * d, 0, 1)), np.full((h, w), 0.48))
     h, w = groesse('fuge'); y, x = raster(h, w); d = abs(y - h / 2) + 0.8 * nd.gaussian_filter1d(rng.standard_normal(w), 6, mode='wrap')[None, :] * 3; leg('fuge', np.tile(np.array([18, 14, 10]) / 255, (h, w, 1)), st(5.4, 1.0, d) * 0.85, -3 * st(5, 1, d), np.full((h, w), 0.97))
 

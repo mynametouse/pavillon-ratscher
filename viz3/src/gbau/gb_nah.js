@@ -338,7 +338,7 @@ export const GBNAH = (() => {
   }
   // ---------------- screws and nails: only where wood lies on wood ----------------
   // for a board (or a sheet of boards) and one of its broad faces: what holds it from behind, and the places of the fasteners
-  // → [{ q: point on the face, K: the timber behind }]
+  // → [{ q: point on the face, K: the timber behind, l, b: where that is along and across the board, reihe: 1 for a row along it }]
   function halt(K, f, G, T, L) {
     const out = [],
       n = f.n;
@@ -431,19 +431,19 @@ export const GBNAH = (() => {
                     : [0.12, 0.5, 0.88];
           for (const w of wo) {
             const s = a + br * w;
-            if (s > q0 + 0.004 && s < q1 - 0.004) out.push({ l: m, q: s, K: B });
+            if (s > q0 + 0.004 && s < q1 - 0.004) out.push({ l: m, q: s, K: B, reihe: 0 });
           }
         }
       } else {
         const m = (q0 + q1) / 2,
           len = l1 - l0,
           k = max(1, round((len - 0.08) / 0.42));
-        for (let i = 0; i <= k; i++) out.push({ l: l0 + 0.04 + ((len - 0.08) * i) / k, q: m, K: B });
+        for (let i = 0; i <= k; i++) out.push({ l: l0 + 0.04 + ((len - 0.08) * i) / k, q: m, K: B, reihe: 1 });
       }
     }
     // (a slanting timber fills only part of its box: ask at the very place)
     return out
-      .map(e => ({ q: add(add(f.c, lang, e.l), quer, e.q), K: e.K }))
+      .map(e => ({ q: add(add(f.c, lang, e.l), quer, e.q), K: e.K, l: e.l, b: e.q, reihe: e.reihe }))
       .filter(e => [0.008, 0.016, 0.026, 0.036, 0.046].some(t => e.K.drin(add(e.q, n, -(D + t)))));
   }
   // ---------------- the whole: a generator, a few steps a frame ----------------
@@ -469,7 +469,8 @@ export const GBNAH = (() => {
     const nord = n => welt(az, n[0], n[1])[1],
       // is the face open to the air at this point (nothing within d metres before it)
       frei = (q, n, K, d = 0.006) => !G.in(add(q, n, d), K),
-      weg = (q, n, K) => frei(q, n, K, 0.006) && frei(q, n, K, 0.03),
+      // (right on it as well: a casing may lie two millimetres proud over a batten and hide what is on it)
+      weg = (q, n, K) => frei(q, n, K, 0.0012) && frei(q, n, K, 0.006) && frei(q, n, K, 0.03),
       // outside or in a room: a point under a roof with walls round it counts as inside (houses only)
       foot = B.foot || {},
       haus = B.facts && B.facts.geschlossen,
@@ -503,7 +504,7 @@ export const GBNAH = (() => {
           [0, -0.0065],
         ]) {
           const w = add(add(q, f.u, a), f.v, b);
-          if (!frei(w, f.n, K, 0.006) || !K.drin(add(w, f.n, -0.004))) return false;
+          if (!frei(w, f.n, K, 0.0012) || !frei(w, f.n, K, 0.006) || !K.drin(add(w, f.n, -0.004))) return false;
         }
         return frei(q, f.n, K, 0.012) && frei(q, f.n, K, 0.03);
       };
@@ -517,26 +518,23 @@ export const GBNAH = (() => {
         if (K.e ? !f.breit : !f.brett) continue;
         if (K.m === 'schal' && K.D < 0.008) continue; // the inner side of a cladding: the same boards, nailed from outside
         const innen = drinnen(f.c),
-          S = halt(K, f, G, traegt, L);
+          // (a row along the board first: what crosses it close to one of its heads needs none of its own)
+          S = halt(K, f, G, traegt, L).sort((a, b) => b.reihe - a.reihe),
+          sitzt = [],
+          weit = min(0.2, K.L * 0.35);
         for (const s of S) {
           const j = 0.0016,
             q = add(add(s.q, f.u, rnd.r(-j, j) * 2), f.v, rnd.r(-j, j));
+          if (sitzt.some(e => abs(e.b - s.b) < 0.03 && abs(e.l - s.l) < weit)) continue;
           if (eng(q) || !platz(q, f, K)) continue;
+          sitzt.push(s);
           const zk = zelle(q);
           if (!gitterS.has(zk)) gitterS.set(zk, []);
           gitterS.get(zk).push(q);
-          // cladding of today is nailed or screwed in stainless steel; an old thing has nails that rust
+          // one kind for the whole thing: outside screws of stainless steel, in a room yellow ones, an old thing has nails that rust
           const alt = alter > 0.85,
-            z = alt
-              ? 'nagelalt'
-              : K.a === 'lack' && K.tafel
-                ? 'nagel'
-                : K.m === 'boden'
-                  ? 'torx'
-                  : K.m === 'moebel'
-                    ? 'torx'
-                    : 'kreuz',
-            g = z === 'nagel' ? 0.0095 : z === 'nagelalt' ? 0.0112 : 0.0125,
+            z = alt ? 'nagelalt' : innen ? 'kreuz' : 'torx',
+            g = (z === 'nagelalt' ? 0.0138 : z === 'kreuz' ? 0.0135 : 0.0155) * (K.B < 0.05 ? 0.86 : 1),
             w = rnd() * 2 * PI,
             d = add(mal(f.u, Math.cos(w)), f.v, Math.sin(w));
           D.push({
@@ -554,7 +552,7 @@ export const GBNAH = (() => {
           });
           aus.n.schrauben++;
           // rust runs from old nails, on a wall and outside
-          if (!innen && abs(f.n[2]) < 0.3 && rnd.oft(alt ? 0.6 : z === 'nagel' ? 0.22 * alter : 0.02)) {
+          if (!innen && abs(f.n[2]) < 0.3 && rnd.oft(alt ? 0.6 : 0.03)) {
             const h = rnd.r(0.03, 0.11) * (alt ? 1.2 : 0.7);
             D.push({
               z: rnd.oft(0.5) ? 'rost1' : 'rost2',
@@ -584,7 +582,7 @@ export const GBNAH = (() => {
         if (f.stirn && !K.tafel && !f.kappe) {
           const w = f.hu * 2,
             h = f.hv * 2;
-          if (w < 0.012 || h < 0.012 || w > 0.4 || h > 0.4) continue;
+          if (w < 0.012 || h < 0.012 || w > 0.4 || h > 0.4 || (f.n[2] < -0.5 && f.c[2] < 0.35)) continue;
           // open in its middle and near two of its corners, or it is no end one sees
           let n = 0;
           for (const [a, b] of [
@@ -595,7 +593,7 @@ export const GBNAH = (() => {
             if (frei(add(add(f.c, f.u, f.hu * a), f.v, f.hv * b), f.n, K, 0.005)) n++;
           if (n < 2) continue;
           // the pith lies somewhere: under a squared timber's middle or far beside a board's – a window into the big picture of a trunk
-          const bz = 0.2,
+          const bz = 0.16,
             wu = min(1, w / bz),
             wv = min(1, h / bz),
             kern = min(w, h) > 0.065,
@@ -606,7 +604,9 @@ export const GBNAH = (() => {
             hell = rnd.r(0.86, 1.06) * (drinnen(f.c) ? 0.95 : 1 - 0.18 * alter),
             t = grau
               ? [0.56 * hell, 0.55 * hell, 0.55 * hell]
-              : [hell, hell * rnd.r(0.94, 1), hell * rnd.r(0.88, 0.98)];
+              : K.m === 'holz'
+                ? [0.8 * hell, 0.71 * hell * rnd.r(0.95, 1), 0.6 * hell * rnd.r(0.9, 1)]
+                : [0.92 * hell, 0.85 * hell * rnd.r(0.95, 1), 0.76 * hell * rnd.r(0.9, 1)];
           D.push({
             z: 'hirn',
             p: f.c,
@@ -879,7 +879,7 @@ export const GBNAH = (() => {
             if (b - a < 0.05 || abs(r) > f.hu) continue;
             const q = add(add(f.c, f.u, r + rnd.r(-0.004, 0.004)), f.v, (a + b) / 2 + rnd.r(-0.004, 0.004));
             if (!platz(q, f, K)) continue;
-            D.push({ z: 'nagel', p: q, n: f.n, u: f.u, w: 0.0092, h: 0.0092, a: 0.92, t, r: 3.6, l: 3, me: 0.05 });
+            D.push({ z: 'nagel', p: q, n: f.n, u: f.u, w: 0.0112, h: 0.0112, a: 0.92, t, r: 3.6, l: 3, me: 0.05 });
             aus.n.schrauben++;
             if (rnd.oft(0.16 * alter)) {
               const h = rnd.r(0.03, 0.12);
@@ -916,25 +916,25 @@ export const GBNAH = (() => {
         if (!weg(add(q, nb, -0.006), na, K) || !weg(add(q, na, -0.006), nb, K)) continue;
         const l = min(h[g] * 2 - 0.02, 1.4),
           m = add(q, e[g], rnd.r(-1, 1) * (h[g] - l / 2 - 0.01)),
-          br = 0.006 + 0.004 * rnd(),
+          br = 0.0065 + 0.0035 * rnd(),
           u0 = rnd(),
-          t = grau ? [0.78, 0.76, 0.72] : [1, 0.98, 0.94];
+          t = grau ? [0.66, 0.65, 0.63] : K.m === 'holz' ? [0.86, 0.77, 0.64] : [1, 0.95, 0.88];
         for (const [n, r] of [
           [na, nb],
           [nb, na],
         ])
           D.push({
             z: 'kante',
-            p: add(m, r, -br * 0.42),
+            p: add(m, r, -br * 0.5),
             n,
-            u: e[g],
+            u: dot(cross(n, e[g]), r) > 0 ? e[g] : mal(e[g], -1),
             w: l,
             h: br,
-            a: 0.3 + 0.3 * alter,
+            a: 0.62 + 0.2 * alter,
             t,
             r: 3.4,
             l: 1,
-            uv: [u0, 0.18, u0 + l / 0.5, 0.82],
+            uv: [u0, 0.03, u0 + l / 0.5, 0.985],
             kachel: 1,
           });
       }
@@ -964,6 +964,44 @@ export const GBNAH = (() => {
                 r: 4.4,
                 l: 1,
               });
+      for (const f of K.F) {
+        if (!f.breit || abs(f.n[2]) > 0.3 || drinnen(add(f.c, f.n, 0.05))) continue;
+        const waag = abs(f.u[2]) < 0.5 ? f.u : f.v,
+          hw = waag === f.u ? f.hu : f.hv,
+          hh = waag === f.u ? f.hv : f.hu,
+          u0 = rnd();
+        D.push({
+          z: 'spritz',
+          p: add(f.c, Z, -hh + 0.045),
+          n: f.n,
+          u: norm(cross(Z, f.n)),
+          w: hw * 2,
+          h: 0.09,
+          a: 0.34 + 0.2 * alter,
+          t: [1.5, 1.5, 1.5],
+          r: 4.6,
+          l: 0,
+          uv: [u0, 0.02, u0 + (hw * 2) / 0.62, 0.98],
+          kachel: 1,
+        });
+        for (let i = min(10, 1 + hw * hh * 14) | 0; i > 0; i--) {
+          const g = rnd.r(0.05, 0.12),
+            d = rnd() * 2 * PI,
+            q = add(add(f.c, waag, rnd.r(-1, 1) * max(0, hw - g / 2)), Z, (rnd() ** 1.6 * 2 - 1) * max(0, hh - g / 2));
+          D.push({
+            z: 'puenktchen',
+            p: q,
+            n: f.n,
+            u: add(mal(waag, Math.cos(d)), Z, Math.sin(d)),
+            w: g,
+            h: g,
+            a: rnd.r(0.12, 0.3),
+            t: [1.9, 1.9, 1.85],
+            r: 3.2,
+            l: 0,
+          });
+        }
+      }
     }
     // what lies on a level top under the open sky or a roof: dew and drops, a leaf on the table, a snail's trail across a slab, a bird's greeting
     function liegt(K) {
@@ -1053,7 +1091,7 @@ export const GBNAH = (() => {
     }
     const gruen = (hell = 1) => {
       const t = rnd.r(0.72, 1.12) * hell;
-      return [t * rnd.r(0.92, 1.1), t, t * rnd.r(0.8, 1.05)];
+      return [t * rnd.r(0.76, 0.96), t * 0.95, t * rnd.r(0.72, 0.98)];
     };
     for (const K of L) {
       if (++k % 10 === 0) yield aus;
@@ -1079,14 +1117,15 @@ export const GBNAH = (() => {
           hoch = senk ? cross(n, waag) : f.v,
           hw = abs(dot(f.u, waag)) * f.hu + abs(dot(f.v, waag)) * f.hv,
           hh = abs(dot(f.u, hoch)) * f.hu + abs(dot(f.v, hoch)) * f.hv,
-          unten = z - hh;
+          unten = z - hh,
+          h0 = senk && unten < 0 ? min(hh, -hh - unten / max(0.7, hoch[2])) : -hh; // (what stands in the ground begins at the ground)
         // ---- the foot of a wall: splashes of soil all round, moss and algae only where it stays damp ----
         if (senk && unten < 0.42 && hw > 0.05 && (stein || K.a === 'lack' || K.a === 'holz') && hh > 0.03) {
-          const top = min(hh * 2, 0.24 - max(0, unten) * 0.35);
+          const top = min(hh - h0, 0.24 - max(0, unten) * 0.35);
           if (top > 0.05 && hw * 2 > 0.12)
             for (let a = -hw; a < hw - 0.02; a += 0.6) {
               const w = min(0.6, hw - a),
-                q = add(add(f.c, waag, a + w / 2), hoch, -hh + top / 2);
+                q = add(add(f.c, waag, a + w / 2), hoch, h0 + top / 2);
               if (!weg(add(q, hoch, -top * 0.2), n, K) && !weg(add(q, waag, w * 0.3), n, K)) continue;
               const u0 = rnd();
               D.push({
@@ -1127,19 +1166,45 @@ export const GBNAH = (() => {
                     u: mal(waag, rnd.oft(0.5) ? 1 : -1),
                     w,
                     h,
-                    a: (0.35 + 0.55 * alter) * fe,
+                    a: (0.45 + 0.5 * alter) * fe,
                     t: gruen(),
                     r: 7,
                     l: 0,
                   });
               }
             // moss: a band at the very foot (stone more than painted wood), cushions above it
-            if (stein || fe > 0.5)
+            if (!stein && fe > 0.5)
+              for (let a = -hw; a < hw - 0.03; a += 0.09) {
+                if (!rnd.oft(fe * 0.4 * (0.4 + 0.6 * alter))) continue;
+                const s = min(0.018 + 0.05 * rnd() ** 1.7, hh * 1.6),
+                  q = add(
+                    add(f.c, waag, clamp(a + 0.09 * rnd(), -hw + s / 2, hw - s / 2)),
+                    hoch,
+                    -hh + s * rnd.r(0.42, 0.62)
+                  ),
+                  d = rnd() * 2 * PI;
+                if (!weg(q, n, K)) continue;
+                D.push({
+                  z: rnd.oft(0.5) ? 'moos3' : 'moos2',
+                  p: q,
+                  n,
+                  u: add(mal(waag, Math.cos(d)), hoch, Math.sin(d)),
+                  w: s,
+                  h: s,
+                  a: 1,
+                  t: gruen(0.92),
+                  r: 6.5,
+                  l: 2,
+                });
+                aus.n.moos++;
+              }
+            if (stein)
               for (let a = -hw; a < hw - 0.03; a += 0.34) {
-                if (!rnd.oft(fe * (stein ? 0.85 : 0.6) * (0.4 + 0.6 * alter))) continue;
+                if (!rnd.oft(fe * 0.85 * (0.4 + 0.6 * alter))) continue;
                 const w = min(rnd.r(0.2, 0.42), hw - a),
-                  h = min(hh * 2, rnd.r(0.035, 0.085) * (stein ? 1.25 : 0.9)),
-                  q = add(add(f.c, waag, a + w / 2), hoch, -hh + h / 2);
+                  h = min(hh - h0, rnd.r(0.045, 0.105)),
+                  q = add(add(f.c, waag, a + w / 2), hoch, h0 + h / 2 - 0.004);
+                if (h < 0.02) continue;
                 if (!weg(q, n, K)) continue;
                 const u0 = rnd();
                 D.push({
@@ -1496,14 +1561,25 @@ export const GBNAH = (() => {
           c = [(a.c[0] + b.c[0]) / 2, (a.c[1] + b.c[1]) / 2, a.hi[2] - R - rnd.r(0.06, 0.3)];
         if (!setze(c, R)) continue;
         // before the pales, spun from one to the next
-        const nn = norm(cross(h, Z)),
-          s =
-            max(
-              ...latten[i].F.filter(f => abs(dot(f.n, nn)) > 0.9).map(f => dot([f.c[0] - c[0], f.c[1] - c[1], 0], nn))
-            ) + 0.006;
-        aus.netze.push({ c: add(c, nn, s), n: nn, R });
-        rad(F, add(c, nn, s), h, Z, R, rnd);
-        n++;
+        const n0 = norm(cross(h, Z)),
+          vor = rnd.oft(0.5) ? 1 : -1;
+        for (const v of [vor, -vor]) {
+          const nn = mal(n0, v),
+            s =
+              max(...a.F.filter(f => dot(f.n, nn) > 0.9).map(f => dot([f.c[0] - c[0], f.c[1] - c[1], 0], nn))) + 0.006,
+            m = add(c, nn, s);
+          if (
+            !isFinite(s) ||
+            [0, 1, 2, 3, 4, 5, 6, 7].some(k =>
+              G.in(add(add(m, h, R * Math.cos((k * PI) / 4)), Z, R * Math.sin((k * PI) / 4)), null)
+            )
+          )
+            continue;
+          aus.netze.push({ c: m, n: nn, R });
+          rad(F, m, h, Z, R, rnd);
+          n++;
+          break;
+        }
       }
     }
     // c) under the eaves: the corner of rafter and wall (or purlin), a tangle in every third or fourth field
@@ -1554,6 +1630,61 @@ export const GBNAH = (() => {
     aus.n.netze = n;
     yield aus;
   }
+  // ---------------- what holds a door, in its leaf's frame: x from the hinge, y up, z through it (render/nah_tuer.js makes the mesh) ----------------
+  // → [{ t: 'band' | 'zyl' | 'platte', … }]
+  // the side the leaf swings to carries the knuckles (one sees them when the door is shut), the other side the bolt
+  function tuer(w, h, sign, glas) {
+    const L = [],
+      s = sign > 0 ? -1 : 1,
+      d = glas ? 0.035 : 0.03, // half the leaf's thickness
+      gx = w - (glas ? 0.1 : 0.09),
+      gz = glas ? 0.05 : 0.045, // where the bar stands (core/geo.js)
+      gh = glas ? 0.12 : 0.145;
+    if (h < 0.9 || w < 0.45) return L;
+    if (glas)
+      for (const y of [0.2, h * 0.52, h - 0.22]) {
+        L.push({ t: 'zyl', c: [-0.004, y, s * (d + 0.004)], r: 0.0085, l: 0.1, ax: 'y' });
+        for (const e of [-1, 1])
+          L.push({ t: 'zyl', c: [-0.004, y + e * 0.055, s * (d + 0.004)], r: 0.006, l: 0.012, ax: 'y' });
+        L.push({ t: 'platte', c: [0.022, y, s * (d + 0.0012)], h: [0.017, 0.045, 0.0012] });
+      }
+    else {
+      const l = min(w * 0.62, 0.56);
+      for (const y of [0.24, h - 0.27]) {
+        L.push({ t: 'band', y, z: s * d, s, l, b0: 0.021, b1: 0.0125, d: 0.0045 });
+        L.push({ t: 'zyl', c: [-0.006, y, s * (d + 0.0085)], r: 0.0105, l: 0.05, ax: 'y' });
+        L.push({ t: 'zyl', c: [-0.006, y, s * (d + 0.0085)], r: 0.0062, l: 0.082, ax: 'y' });
+        for (const x of [0.045, l * 0.5, l - 0.055])
+          L.push({
+            t: 'zyl',
+            c: [x, y, s * (d + 0.0062)],
+            r: 0.0085,
+            l: 0.0045,
+            ax: 'z',
+            r2: s > 0 ? 0.0062 : 0.0085,
+            r1: s > 0 ? 0.0085 : 0.0062,
+          });
+      }
+      // the sliding bolt inside, at chest height: a plate, the rod with its knob, two guides
+      const y = min(h - 0.5, 1.42),
+        x = w - 0.1;
+      L.push({ t: 'platte', c: [x, y, -s * (d + 0.001)], h: [0.062, 0.021, 0.001] });
+      L.push({ t: 'zyl', c: [x + 0.012, y, -s * (d + 0.0085)], r: 0.0052, l: 0.15, ax: 'x' });
+      L.push({ t: 'zyl', c: [x - 0.018, y + 0.011, -s * (d + 0.0115)], r: 0.0045, l: 0.022, ax: 'y' });
+      for (const e of [-0.042, 0.042])
+        L.push({ t: 'platte', c: [x + e, y, -s * (d + 0.0075)], h: [0.006, 0.0125, 0.0068] });
+    }
+    // the bar's feet, both sides; a plate with a rim behind it
+    for (const e of [-1, 1]) {
+      for (const v of [-1, 1])
+        L.push({ t: 'zyl', c: [gx, 1.05 + v * gh, e * ((gz + d) / 2)], r: 0.0065, l: gz - d + 0.004, ax: 'z' });
+      if (!glas) {
+        L.push({ t: 'platte', c: [gx, 0.79, e * (d + 0.0011)], h: [0.019, 0.034, 0.0011] });
+        L.push({ t: 'zyl', c: [gx, 0.797, e * (d + 0.0028)], r: 0.0075, l: 0.0026, ax: 'z' });
+      }
+    }
+    return L;
+  }
   // all at once (tests, pictures)
   function alles(B, o) {
     const g = erzeuge(B, o);
@@ -1561,5 +1692,5 @@ export const GBNAH = (() => {
     while (!r.done) r = g.next();
     return r.value;
   }
-  return { erzeuge, alles, koerper, gitter, halt, feucht, welt, zufall, bretter, rad, winkelnetz, art };
+  return { erzeuge, alles, koerper, gitter, halt, feucht, welt, zufall, bretter, rad, winkelnetz, art, tuer };
 })();

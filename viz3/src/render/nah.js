@@ -18,6 +18,7 @@ import { NAHBODEN } from './nah_boden.js';
 import { NAHHEUTE } from './nah_heute.js';
 import { NAHZELLEN } from './nah_zellen.js';
 import { NAHREIN } from './nah_rein.js';
+import { NAHTUER } from './nah_tuer.js';
 import { RENDER, warmUp } from './render.js';
 export const NAH = (() => {
   const S = {
@@ -117,7 +118,10 @@ varying vec2 vNu; varying vec4 vNt, vNm; varying vec3 vNx, vNy;
 	if ( vNm.x < 0.0 ) {
 		vec4 nTe = texture2D( tNah, vNu ); nNr = texture2D( tNahN, vNu ).xyz;
 		diffuseColor = vec4( nTe.rgb * vNt.rgb, nTe.a * vNt.a );
-		if ( vNm.z > 0.5 ) { if ( nTe.a < 0.45 ) discard; diffuseColor.a = 1.0; }
+		if ( vNm.z > 0.5 ) { // thin blades lose their cover in the smaller pictures: the threshold goes down with them
+			vec2 nPi = fwidth( vNu ) * 1024.0; if ( nTe.a * ( 1.0 + 0.55 * max( 0.0, log2( max( nPi.x, nPi.y ) ) ) ) < 0.45 ) discard;
+			diffuseColor.a = 1.0;
+		}
 	} else {
 		float nLa = vNu.x * vNm.x, nHa = fract( sin( floor( nLa ) * 12.9898 + vNm.x * 78.233 ) * 43758.5453 );
 		diffuseColor = vec4( vNt.rgb, vNt.a * min( 1.0, vNm.z * 1.6 ) * ( 1.0 - 0.6 * smoothstep( 0.4, 1.0, abs( vNu.y ) ) ) );
@@ -421,6 +425,7 @@ varying vec2 vNu; varying vec4 vNt, vNm; varying vec3 vNx, vNy;
       F: r.value.F,
       M: L.group.matrixWorld.clone(),
       W: r.value.W,
+      T: L.doors.map(k => window.DOORS[k]).filter(Boolean),
       n: r.value.n,
       netze: r.value.netze,
     };
@@ -488,10 +493,13 @@ varying vec2 vNu; varying vec4 vNt, vNm; varying vec3 vNx, vNy;
     scene.add(me);
     return me;
   }
+  // (a list: the plates of a thing and what holds its doors, each on its leaf)
   function metallWeg(q) {
     if (!q || !q.B) return;
-    scene.remove(q.B);
-    q.B.geometry.dispose();
+    for (const b of q.B) {
+      if (b.parent) b.parent.remove(b);
+      b.geometry.dispose();
+    }
     q.B = null;
   }
   // a web's hub and the way it faces, in site metres (x east, y north, z up)
@@ -518,7 +526,11 @@ varying vec2 vNu; varying vec4 vNt, vNm; varying vec3 vNx, vNy;
           q.job = q.g = null;
           q.P = r.value ? packe(r.value.D, r.value.F || [], r.value.M || EINS) : null;
           metallWeg(q);
-          q.B = r.value && r.value.W && r.value.W.length ? metall(r.value.W, r.value.M || EINS) : null;
+          q.B = r.value && r.value.W && r.value.W.length ? [metall(r.value.W, r.value.M || EINS)] : [];
+          for (const t of (r.value && r.value.T) || []) {
+            const b = NAHTUER.beschlag(t);
+            if (b) q.B.push(b);
+          }
           q.G = r.value && r.value.P ? packe(r.value.P, [], r.value.M || EINS, true) : null;
           q.zahl = r.value && r.value.n;
           q.netze = r.value && r.value.netze ? r.value.netze.map(w => netzOrt(w, r.value.M)) : [];
@@ -650,7 +662,7 @@ varying vec2 vNu; varying vec4 vNt, vNm; varying vec3 vNx, vNy;
     for (let i = 0; i < AM.n; i++, o += ST) ameise(AM.road, i, performance.now() / 1000, M.D, o);
     zeige(M, o);
     zeige(PFL, g);
-    for (const q of Q.values()) if (q.B) q.B.visible = q.an && q.d < WEIT;
+    for (const q of Q.values()) for (const b of q.B || []) b.visible = q.an && q.d < WEIT;
     if (o || g || S.n || S.p) markDirty();
     S.n = o / ST;
     S.p = g / ST;
@@ -671,7 +683,7 @@ varying vec2 vNu; varying vec4 vNt, vNm; varying vec3 vNx, vNy;
   const verberge = () => {
     if (!MESH || !(MESH.me.visible || PFL.me.visible)) return;
     MESH.me.visible = PFL.me.visible = false;
-    for (const q of Q.values()) if (q.B) q.B.visible = false;
+    for (const q of Q.values()) for (const b of q.B || []) b.visible = false;
     markDirty();
   };
   const bereich = () => (RENDER.tier === 'schnell' ? 0.55 : RENDER.tier === 'mittel' ? 0.92 : 1);
@@ -806,6 +818,23 @@ varying vec2 vNu; varying vec4 vNt, vNm; varying vec3 vNx, vNy;
       an: q.an,
     })),
   });
+  // the ants' road nearest to a place (tests, pictures): the middle of it, or null
+  function strasse(x, y) {
+    const B = NAHBODEN.BLOCK,
+      o = boden();
+    let best = null,
+      bd = 1e9;
+    for (let i = Math.floor(x / B) - 4; i <= Math.floor(x / B) + 4; i++)
+      for (let j = Math.floor(y / B) - 4; j <= Math.floor(y / B) + 4; j++) {
+        const R = NAHBODEN.strasse(i, j, o),
+          d = R ? Math.hypot(R.p[7][0] - x, R.p[7][1] - y) : 1e9;
+        if (d < bd) {
+          bd = d;
+          best = R;
+        }
+      }
+    return best && best.p[7];
+  }
   const probe = w => {
     PROBE = w || null;
     wetterJetzt();
@@ -818,6 +847,7 @@ varying vec2 vNu; varying vec4 vNt, vNm; varying vec3 vNx, vNy;
     fertig,
     stand,
     wetter: probe,
+    strasse,
     neu: () => (schmutz = true),
     monat,
     get mesh() {

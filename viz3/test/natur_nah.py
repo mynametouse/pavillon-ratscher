@@ -102,9 +102,16 @@ with lib.browser() as b:
                 q = J(f"__N.netz('{v['netz']}', {v.get('i', 0)}, {v.get('ab', 0.5)}, {v['f']})")
                 if not q: print('note no web at', v['netz'], flush=True); continue
                 v = dict(v, **q)
+            if 'ameisen' in v:
+                if not HAT: continue
+                q = J(f"(() => {{ const q = LAGE.nach({v['ameisen'][0]}, {v['ameisen'][1]}), p = NAH.strasse(q[0], q[1]); return p && [p[0], p[1], KERN.ground(p[0], p[1])]; }})()")
+                if not q: print('note no ants near', flush=True); continue
+                v = dict(v, w=1, v=[q[0] - 0.22, q[1] - 0.24, q[2] + 0.3], z=[q[0], q[1], q[2]])
+            if HAT and 'probe' in v: E('NAH.wetter(' + json.dumps(v['probe']) + '); 0')
             fuss(v)
             r = {'vorher': nimm(v, False, '_vorher')}
             if HAT and not nur_vorher: r['nachher'] = nimm(v, True, '_nachher')
+            if HAT and 'probe' in v: E('NAH.wetter(null); 0')
             res['views'][v['n']] = r
             print('    ', v['n'], json.dumps(r), flush=True)
         ck('pictures taken', len(res['views']) >= len(VIEWS) - 3, f"{len(res['views'])} of {len(VIEWS)}")

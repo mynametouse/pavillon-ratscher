@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GBBAU } from '../../src/gbau/gb_bau.js';
 import { GBNAH } from '../../src/gbau/gb_nah.js';
+import { NAHBODEN } from '../../src/render/nah_boden.js';
 import { NAHREIN } from '../../src/render/nah_rein.js';
 import { NAHZELLEN } from '../../src/render/nah_zellen.js';
 
@@ -39,7 +40,8 @@ test('a screw only where wood lies on wood: a board under its head, a timber thi
           traegt = true;
       assert.ok(traegt, `${typ}: something to hold it behind ${d.p.map(v => v.toFixed(3))}`);
       // and nothing before it: one can see it
-      assert.ok(!K.some(k => k.drin(add(d.p, d.n, 0.01))), `${typ}: open to the air`);
+      for (const t of [0.0015, 0.01])
+        assert.ok(!K.some(k => k.drin(add(d.p, d.n, t))), `${typ}: open to the air, ${t} m before it`);
     }
   }
 });
@@ -170,4 +172,71 @@ test('brackets below the beam, shoes on the footing, pegs in the braces – on o
     );
   }
   assert.equal(bau('laube', {}).A.W.length, 0, 'none in the walls of a house');
+});
+
+test('one row where two timbers lie close behind a board, and one kind of head outside', () => {
+  for (const typ of ['laube', 'pulthaus', 'lattenzaun']) {
+    const { A, K } = bau(typ, {}),
+      S = A.D.filter(d => SCHRAUBE.has(d.z) && !d.be);
+    let geprueft = 0;
+    const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+    for (const k of K) {
+      if ((k.a !== 'holz' && k.a !== 'lack') || k.tafel || k.D > 0.046 || k.L < 0.7) continue;
+      // face by face (a pale is a prism, a board a box): the heads on this very surface – a casing over a batten has its own
+      for (const f of k.F) {
+        if (k.e ? !f.breit : !f.brett) continue;
+        const auf = S.map(d => ({ d, w: add(d.p, f.c, -1) }))
+          .filter(
+            ({ d, w }) =>
+              dot(d.n, f.n) > 0.99 &&
+              Math.abs(dot(w, f.n)) < 0.0005 &&
+              Math.abs(dot(w, f.u)) < f.hu &&
+              Math.abs(dot(w, f.v)) < f.hv
+          )
+          .map(({ w }) => [dot(w, f.u), dot(w, f.v)]);
+        for (let i = 0; i < auf.length; i++)
+          for (let j = i + 1; j < auf.length; j++) {
+            if (Math.abs(auf[i][1] - auf[j][1]) > 0.024) continue;
+            const l = Math.abs(auf[i][0] - auf[j][0]);
+            geprueft++;
+            assert.ok(l > 0.18, `${typ}: two rows ${l.toFixed(3)} m apart on ${k.bt || k.m}`);
+          }
+      }
+    }
+    assert.ok(geprueft > 3, typ + ': pairs looked at ' + geprueft);
+    const arten = new Set(S.filter(d => !d.t).map(d => d.z));
+    assert.equal(arten.size, 1, typ + ': ' + [...arten]);
+  }
+});
+
+test('what holds a door sits on its leaf: straps where it swings to, the bolt on the other side, nothing on a hatch', () => {
+  for (const sign of [1, -1]) {
+    const w = 0.85,
+      h = 1.95,
+      T = GBNAH.tuer(w, h, sign, false),
+      B = T.filter(p => p.t === 'band');
+    assert.equal(B.length, 2);
+    for (const b of B) {
+      assert.ok(b.l < w * 0.7 && b.y - b.b0 > 0 && b.y + b.b0 < h, 'on the leaf');
+      assert.equal(Math.sign(b.z), sign > 0 ? -1 : 1, 'on the side it swings to');
+    }
+    const riegel = T.find(p => p.t === 'zyl' && p.ax === 'x');
+    assert.ok(riegel && Math.sign(riegel.c[2]) === (sign > 0 ? 1 : -1), 'the bolt inside');
+    for (const p of T) if (p.c) assert.ok(p.c[0] > -0.02 && p.c[0] < w + 0.03 && p.c[1] > 0 && p.c[1] < h);
+    assert.ok(!GBNAH.tuer(w, h, sign, true).some(p => p.t === 'band'), 'a glazed leaf has barrels');
+  }
+  assert.equal(GBNAH.tuer(0.4, 0.6, 1, false).length, 0);
+});
+
+test('the ground: dense round the feet and thinner further off, nothing on a path, the same cell again the same', () => {
+  const o = { monat: 5, klasse: () => 18 },
+    P = [];
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) P.push(...NAHBODEN.zelle(i, j, o).P);
+  const m2 = 16 * NAHBODEN.CELL ** 2,
+    gras = P.filter(d => d.z.startsWith('gras')),
+    ab = r => gras.filter(d => d.r > r).length / m2;
+  assert.ok(ab(0) > 150 && ab(0) < 420, 'tufts a square metre ' + ab(0).toFixed(0));
+  assert.ok(ab(2.2) < ab(0) * 0.45 && ab(2.2) > 20, 'seen from 2.2 m ' + ab(2.2).toFixed(0));
+  assert.ok(!NAHBODEN.zelle(1, 1, { monat: 5, klasse: () => 0 }).P.length, 'no grass on gravel');
+  assert.deepEqual(NAHBODEN.zelle(2, 3, o), NAHBODEN.zelle(2, 3, o));
 });
