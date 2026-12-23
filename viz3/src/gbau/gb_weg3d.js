@@ -397,10 +397,11 @@ vec2 wgU2 = vec2( 0.0 );
           stoff: o.belag || '',
           platz: /^platz/.test(L.it.typ),
           E: weg ? site([p[0], p[p.length - 1]]) : [],
-          deckt:
-            (L.own.some(e => FLUR[e.m] && e.m !== 'weg_erde') || !!L.B.deckt) &&
-            o.belag !== 'gras' &&
-            !/^(beet|wiese|rasen)/.test(L.it.typ),
+          // does it cover the ground (a mown path, single stones do not; soil and plants of beds and meadows are no way either)
+          deckt: weg
+            ? !/^(gras|tritt)$/.test(o.belag)
+            : (L.own.some(e => FLUR[e.m] && e.m !== 'weg_erde') || !!L.B.deckt) &&
+              !/^(beet|wiese|rasen|huegel)/.test(L.it.typ),
           // (single stones cover only their own places)
           steine:
             weg && o.belag === 'tritt' ? L.B.foot.bareForm.map(site).map(S => ({ P: S, K: GBFORM.kasten(S) })) : null,

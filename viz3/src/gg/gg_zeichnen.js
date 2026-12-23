@@ -56,6 +56,7 @@ export const GGZEICHNEN = (() => {
     druck: null, // the button is down: { x, y, t, gp }
     nahm: -1e9, // when it last took a press
     nach: null, // the band that fades after a line was finished
+    fangt: '', // what would take hold of the line's end now: 'tuer' | 'weg' | ''
     maus: { x: 0, y: 0, auf: false, alt: false, gp: null },
     zug: null, // a handle held: { id, wie, i, p, b, p0, b0, los, … }
     wahl: null, // the point chosen: { id, i }
@@ -963,6 +964,7 @@ export const GGZEICHNEN = (() => {
       W = Object.fromEntries(KL.map(k => [k, '']));
     let schild = '',
       ort = null;
+    S.fangt = '';
     if (S.typ) {
       const T = GBKAT.typ(S.typ),
         zu = T.frei === 'flaeche',
@@ -978,7 +980,10 @@ export const GGZEICHNEN = (() => {
       } else if (gp) {
         const f = zu ? null : fange(gp, S.typ, 0, S.maus.alt),
           q = f ? f.p : gp;
-        if (f) W.fang = kreise(Bd, [f.p], 9);
+        if (f) {
+          W.fang = kreise(Bd, [f.p], 9);
+          S.fangt = f.tuer ? 'tuer' : 'weg';
+        }
         if (p.length) {
           const l = p[p.length - 1];
           if (Math.hypot(q[0] - l[0], q[1] - l[1]) > 0.05) p.push([q[0], q[1]]);
@@ -993,6 +998,7 @@ export const GGZEICHNEN = (() => {
           for (const e of [st.roh[0], st.roh[st.roh.length - 1]]) {
             const f = fange(e, S.typ, 0, false);
             if (f) W.fang += kreise(Bd, [f.p], 9);
+            S.fangt = f ? (f.tuer ? 'tuer' : 'weg') : ''; // (the last one: where the hand is)
           }
       }
       if (L && L.length > 1) {
@@ -1107,7 +1113,8 @@ export const GGZEICHNEN = (() => {
       const nm = S.karte && S.karte.name ? S.karte.name : (GBKAT.typ(S.typ) || {}).name || '';
       if (P.mode === 'walk')
         t = `${nm} · Klick setzt einen Punkt · Doppelklick: fertig · Rücktaste: zurück · Q legt weg`;
-      else if (S.strich && S.strich.zieht) t = `${nm} · loslassen: fertig`;
+      else if (S.strich && S.strich.zieht)
+        t = `${nm} · loslassen: ${S.fangt === 'tuer' ? 'führt gerade auf die Tür zu' : S.fangt === 'weg' ? 'mündet in den anderen Weg' : 'fertig'}`;
       else if (S.strich)
         t = `${nm} · Klick: Punkt · Doppelklick oder Eingabe: fertig · Rücktaste: Punkt zurück · Esc verwirft`;
       else
