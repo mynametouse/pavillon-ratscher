@@ -189,6 +189,9 @@ with lib.browser() as b:
                 E(f"GGSZENEN.anblick('{art}'); 0")
                 # (the snow on the ways and the bare trees of the plan come a few seconds later)
                 steps(30, 0.25) if art == 'winter' else steps(8)
+                if art == 'winter' and name in ('abendgarten', 'tafelgarten'):
+                    f = J("(() => { const D = STIMMUNG.state().dach, L = [...GGABEND.L.values()].filter(l => l.an && l.fl > 0.2 && l.cd >= 14); return { feuer: L.length, frei: L.filter(l => [0, 1, 2, 3, 4, 5].some(i => Math.hypot(D[4 + i * 8] - l.p[0], D[5 + i * 8] - l.p[2]) < 0.3)).length, cd: L.map(l => Math.round(l.cd)) }; })()")
+                    ck(f'{name}: round the burning fire the snow has melted', f['feuer'] >= 1 and f['frei'] >= 1, f)
                 foto(f'garten_{name}_{art}')
                 E("GGSZENEN.anblick(''); 0")
                 steps(4)
