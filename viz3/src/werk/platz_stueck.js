@@ -161,6 +161,8 @@ export const WSTUECK = (() => {
     return true;
   }
   Bw().nurHaus = haus;
+  // (render/nah_heute.js reads nails and joints back from the nets: again when a piece has left them)
+  Bw().stand = () => (window.WLOESEN ? window.WLOESEN.n : 0);
   // what the advisers and the plan read as its ground plan: as soon as a draft changes the workshop, today's lean-to and what stands outside it – until
   // then the plan's own rectangles, as always
   const geaendert = () => da() && [...WORKS.stk.values()].some(S => S.ch || S.weg || (S.c && S.c.o));
