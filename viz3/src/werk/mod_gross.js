@@ -256,7 +256,7 @@ export const MODGROSS = (() => {
       W = m.w / 2,
       b = W - q.bl - 0.05, // the blade
       z = 0.9,
-      st = 'grau',
+      st = 'blaugrau',
       L = s / 2,
       dk = s < 2 ? 0.42 : 0.52; // half the case
     S.teil('Gehäuse');

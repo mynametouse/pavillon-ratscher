@@ -190,19 +190,14 @@ export const MODNEBEN = (() => {
     S.profil('tuch', 'z', 0.92, 1.72, P, { k: 0, quer: true });
     for (const z of [0.9, 1.72]) S.zyl(st, [x1, 0, z], 0.2, 0.05, { seg: 28 });
     S.zyl(st, [x1, 0, 1.77], 0.1, 0.03, { seg: 18 });
-    S.dreh(
-      'klar',
-      [x1, 0, 0],
-      [
-        [0, 0.52],
-        [0.13, 0.525],
-        [0.17, 0.56],
-        [0.175, 0.88],
-      ],
-      { seg: 20 }
-    );
-    S.dreh('span', [x1, 0, 0], [[0, 0.53], [0.12, 0.535], [0.16, 0.565], [0.16, 0.62], [0.1, 0.645], [0, 0.65]], { seg: 18 }); // prettier-ignore
-    S.ring('schwarz', [x1, 0, 0.885], 0.18, 0.008, { seg: 24, seg2: 5 });
+    // the pan for the finest dust, held by three clips
+    S.dreh(st, [x1, 0, 0], [[0, 0.7], [0.15, 0.703], [0.172, 0.722], [0.176, 0.885], [0.19, 0.89], [0.19, 0.9]], { seg: 24 }); // prettier-ignore
+    for (const a of [30, 150, 270]) S.in({ t: [x1, 0, 0.9], r: ['z', a] }, () => S.kasten('zink', 0.186, 0.206, -0.013, 0.013, -0.035, 0.03, { k: 0.002 })); // prettier-ignore
+    S.bild('schild', [x1, 0.2, 1.745], 0.1, 0.034, { teil: [0, 0.5] });
+    // the lever that beats the pleats clean
+    S.zyl('schwarz', [x1, 0, 1.79], 0.03, 0.03, { seg: 14 });
+    S.rohr('stahl', [[x1, 0, 1.81], [x1 + 0.12, 0.02, 1.815]], 0.006, { seg: 8 }); // prettier-ignore
+    S.knauf([x1 + 0.12, 0.02, 1.815], 'z', 0.016);
     S.teil('Rahmen');
     for (const [x, y] of [
       [x0 - 0.27, -0.27],
@@ -215,7 +210,20 @@ export const MODNEBEN = (() => {
     }
     for (const y of [-0.27, 0.27]) S.kasten('schwarz', x0 - 0.27, x0 + 0.27, y - 0.015, y + 0.015, 1.47, 1.5, { k: 0 });
     for (const x of [x0 - 0.27, x0 + 0.27]) S.kasten('schwarz', x - 0.015, x + 0.015, -0.27, 0.27, 1.47, 1.5, { k: 0 });
-    S.kasten('schwarz', x0 + 0.27, x1 + 0.03, -0.015, 0.015, 1.2, 1.23, { k: 0 });
+    // an arm from the frame carries the filter
+    S.kasten('schwarz', x0 + 0.255, x0 + 0.285, -0.27, 0.27, 1.2, 1.23, { k: 0 });
+    S.kasten('schwarz', x0 + 0.285, x1 - 0.18, -0.015, 0.015, 1.2, 1.23, { k: 0 });
+    S.dreh(
+      'schwarz',
+      [x1, 0, 1.2],
+      [
+        [0.19, 0],
+        [0.196, 0],
+        [0.196, 0.03],
+        [0.19, 0.03],
+      ],
+      { seg: 28 }
+    );
     S.teil('Schalter');
     S.in({ t: [x0 + 0.27, 0.29, 1.3] }, () => {
       S.schalter([0, 0.045, 0]);
@@ -224,51 +232,6 @@ export const MODNEBEN = (() => {
     S.kabel([[x0 + 0.27, 0.25, 1.24], [x0 + 0.29, 0.1, 0.9], [x0 + 0.3, -0.3, 0.02], [W - 0.05, -0.36, 0.008]]); // prettier-ignore
     S.stecker([W - 0.05, -0.36, 0], -10);
     return { cols: [[-W, W, -m.d / 2, m.d / 2, 0, m.h]] };
-  }
-
-  // ---- pipes: spiral duct along points [x, y] at the height z, a drop with a gate at every end; e: { z: how far down, seite } ----
-  function rohre(S, P, dn, z, enden) {
-    const r = dn / 2000 + 0.002,
-      n = P.length;
-    S.teil('Rohr');
-    const W = P.map(p => [p[0], p[1], z]);
-    for (const [i, e] of [
-      [0, enden[0]],
-      [n - 1, enden[1]],
-    ]) {
-      if (!e) continue;
-      const q = [P[i][0], P[i][1], e];
-      if (i) W.push(q);
-      else W.unshift(q);
-    }
-    S.rohr('zink', W, r, { biege: r * 2.6, seg: 18, zu: false });
-    // seams where the pieces meet, straps that hold it
-    for (let i = 0; i + 1 < W.length; i++) {
-      const a = W[i],
-        b = W[i + 1],
-        l = hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]),
-        d = [0, 1, 2].map(c => (b[c] - a[c]) / (l || 1)),
-        k = max(1, round(l / 1.5));
-      for (let j = 0; j <= k; j++) {
-        const t = min(l - r * 3.4, max(r * 3.4, (j * l) / k));
-        if (l < r * 7) continue;
-        const c = [0, 1, 2].map(e => a[e] + d[e] * t);
-        S.dreh('zink', c.map((v, e) => v - d[e] * 0.02), [[r + 0.001, 0], [r + 0.004, 0.003], [r + 0.004, 0.037], [r + 0.001, 0.04]], { ax: d, seg: 18 }); // prettier-ignore
-      }
-    }
-    // the gate and a piece of hose at a drop
-    for (const [i, e] of [
-      [0, enden[0]],
-      [n - 1, enden[1]],
-    ]) {
-      if (!e) continue;
-      const [x, y] = P[i];
-      S.teil('Schieber');
-      S.kasten('alu', x - r - 0.03, x + r + 0.03, y - r - 0.02, y + r + 0.02, e + 0.05, e + 0.064, { k: 0.002 });
-      S.kasten('blank', x + r + 0.01, x + r + 0.09, y - r * 0.8, y + r * 0.8, e + 0.0545, e + 0.0595, { k: 0 });
-      S.kasten('kunstrot', x + r + 0.085, x + r + 0.1, y - r * 0.8, y + r * 0.8, e + 0.049, e + 0.065, { k: 0.002 });
-      S.ring('zink', [x, y, e], r + 0.003, 0.004, { seg: 18, seg2: 5 });
-    }
   }
 
   // ---------------------------------------------------------------- the compressor ----------------------------------------------------------------
@@ -434,5 +397,5 @@ export const MODNEBEN = (() => {
     S.kabel([[0.05, -0.3, zh], [0.1, -0.33, zh - 0.3], [0.09, -0.3, 0.05], [0.22, -0.28, 0.008]]); // prettier-ignore
     return {};
   }
-  return { absaugung, rohre, kompressor, bohr, stutzen };
+  return { absaugung, kompressor, bohr, stutzen };
 })();
