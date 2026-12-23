@@ -1306,7 +1306,7 @@ export const GBIDNATUR3 = X => {
   // ---------------- lights along the ways ----------------
   // on alternating sides, seven to nine metres apart, where the way bends rather than where a ruler says; every place has one at its entrance
   STUECK.lichterweg = W => {
-    const O = W.organ.licht || {},
+    const O = W.organ.licht || W.organ.abend || {},
       ids = O.weg || ['laterne-haken', 'laterne'],
       st = 'lichterweg',
       je = O.abstand || 7.5;
@@ -1336,6 +1336,8 @@ export const GBIDNATUR3 = X => {
             p = [q.p[0] - q.v[1] * vz * (k.b / 2 + 0.42), q.p[1] + q.v[0] * vz * (k.b / 2 + 0.42)];
           // (beside the ways, not on the round places they lead to)
           if (!nahe(p) || W.flaechen.some(a => a.hof && inP(p, a.poly))) continue;
+          // (v26-stimmig: nor in the hazel and elder of today)
+          if ((W.L.site.busch || []).some(b => weit(b, p) < 0.55 * b[2])) continue;
           e = ding(W, ids, p[0], p[1], q.p, { st, spiel: 0.25, imBeet: true, klar: 0.1 });
           if (e) break;
         }
@@ -1352,6 +1354,64 @@ export const GBIDNATUR3 = X => {
     satz(W, 5, `Am Abend führen ${de(out.length, 0)} Lichter vom Tor an den Platz.`);
     return true;
   };
+  // (v25-stimmig) a light at the far shore of the pond, seen from the bench: it stands in the water a second time (ids: what stands first, what second)
+  function uferlicht(
+    W,
+    st,
+    ids = [
+      ['laternen-gruppe', 'laterne'],
+      ['laterne', 'sturmlaterne'],
+    ]
+  ) {
+    let alle = 0;
+    for (const t of W.flaechen.filter(a => a.typ === 'teich')) {
+      const b = W.stand.find(s => s.typ === 'gartenbank' && s.st === 'teichplatz');
+      if (!b) continue;
+      const hin = kompass([b.cx, b.cy], [t.cx, t.cy]);
+      let n = 0;
+      for (const da of [-34, 30, 0, -58, 56]) {
+        if (n >= ids.length) break;
+        const a = hin + da,
+          r = X.Z2.strahl(t.poly, [t.cx, t.cy], Math.PI / 2 - (a * Math.PI) / 180);
+        if (ding(W, ids[n], ...ring([t.cx, t.cy], a, r + 0.55), [b.cx, b.cy], { st, spiel: 0.6 })) n++;
+      }
+      alle += n;
+    }
+    return alle;
+  }
+  // ---------------- v26-stimmig: a style in the evening ----------------
+  // The lead, 23.12.2026: „warm, wenig, dort, wo man geht und sitzt … eine Art je Stil“. The ten gardens glow, the styles lay in the dark. It comes last of all,
+  // when everything stands (gbau/gb_ideen.js): nothing gives way to a light, the garden is the same as without. organ.abend: { weg: [its kind], abstand, max }
+  // (organ.licht is the ten gardens' own: there the beds keep places free for the lanterns)
+  STUECK.abendlicht = W => {
+    const O = W.organ.abend,
+      st = 'lichterweg';
+    if (!O || W.stuecke.includes(st)) return false;
+    const E0 = W.items.length,
+      art = O.weg.filter(id => id !== 'wegleuchten'); // (beside a seat one stands alone)
+    STUECK.lichterweg(W);
+    let n = uferlicht(W, st, [art]);
+    // in the middle of a farmer's garden, where the four paths meet
+    const herz = W.items.find(it => it.st === 'wegekreuz' && it.typ === 'beet-frei');
+    if (herz) ding(W, art, herz.x, herz.y, 0, { st, spiel: 0.5, imBeet: true, amHaus: true }); // (the bed took its place already: no asking for clear ground)
+    // beside the seats: at the front corner of a bench, a table, an arbour one looks out of
+    for (const s of W.stand.filter(q => /^(gartenbank|sitzplatz|pergola|laube|holzdeck)/.test(q.typ))) {
+      if (n >= 3) break;
+      const { hx = 0.9, hy = 0.5, ver = 0 } = (s.B && s.B.foot) || {};
+      for (const [x, y] of [
+        [hx + 0.35, hy + ver],
+        [-hx - 0.35, hy + ver],
+        [hx + 0.35, 0],
+        [-hx - 0.35, 0],
+      ])
+        if (ding(W, art, ...ort(s.it, x, y), n360(s.it.az - 90), { st, spiel: 0.5, imBeet: true })) {
+          n++;
+          break;
+        }
+    }
+    if (W.items.length > E0 && !W.stuecke.includes(st)) W.stuecke.push(st);
+    return W.items.length > E0;
+  };
   // ---------------- small things where one sits ----------------
   STUECK.ecken = W => {
     const O = W.organ.licht || {},
@@ -1360,28 +1420,7 @@ export const GBIDNATUR3 = X => {
     // a bench of the catalogue gets a lantern beside it
     for (const s of W.stand.filter(q => q.typ === 'gartenbank').slice(0, 3))
       ding(W, ['laternen-gruppe', 'laterne'], ...ort(s.it, 1.45, 0.05), n360(s.it.az - 90), { st, spiel: 0.5 });
-    // (v25-stimmig) a light at the far shore of the pond, seen from the bench: it stands in the water a second time
-    for (const t of W.flaechen.filter(a => a.typ === 'teich')) {
-      const b = W.stand.find(s => s.typ === 'gartenbank' && s.st === 'teichplatz');
-      if (!b) continue;
-      const hin = kompass([b.cx, b.cy], [t.cx, t.cy]);
-      let n = 0;
-      for (const da of [-34, 30, 0, -58, 56]) {
-        if (n > 1) break;
-        const a = hin + da,
-          r = X.Z2.strahl(t.poly, [t.cx, t.cy], Math.PI / 2 - (a * Math.PI) / 180);
-        if (
-          ding(
-            W,
-            n ? ['laterne', 'sturmlaterne'] : ['laternen-gruppe', 'laterne'],
-            ...ring([t.cx, t.cy], a, r + 0.55),
-            [b.cx, b.cy],
-            { st, spiel: 0.6 }
-          )
-        )
-          n++;
-      }
-    }
+    uferlicht(W, st);
     // light balls or grasses of light in the meadow
     for (const f of (W.flaechen || []).filter(a => a.art === 'wiese').slice(0, O.kugeln || 0)) {
       const a = 360 * rnd(f.cx * 3, W.seed),

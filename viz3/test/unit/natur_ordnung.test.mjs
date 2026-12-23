@@ -271,3 +271,15 @@ test('every tool has a column, a sign, a name and one short sentence; an unknown
   assert.equal(GGORD.werkzeug('probe', 'Probe').name, 'Probe');
   assert.equal(GGORD.werkzeug('messen').name, 'Messen');
 });
+
+test('„Was ist neu?“: every picture a card names is in the library’s pictures (a card without one stands there empty)', async () => {
+  const { readFileSync } = await import('node:fs'),
+    lies = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8'),
+    da = JSON.parse(lies('extra/garten-bilder/dist/gbau/bilder/index.json')),
+    L = [...lies('src/gg/gg_neu.js').matchAll(/karte\('(\w+)', '([^']+)'\)/g)].map(m => m[1] + '-' + m[2]);
+  assert.ok(L.length >= 3, 'cards with a picture of the library: ' + L.length);
+  assert.deepEqual(
+    L.filter(k => !da[k]),
+    []
+  );
+});

@@ -57,7 +57,7 @@ export const GGNEU = (() => {
     {
       name: 'Eine Karte je Art',
       satz: 'Zaun, Bank, Laterne: je eine Karte, darin alle Ausführungen',
-      bild: () => karte('bau', 'zaun-frei:kastanie'),
+      bild: () => karte('bau', 'zaun-frei-kastanie'),
       hin: regal('wege', 'Zaun, Hecke, Mauer'),
     },
     {
@@ -78,7 +78,7 @@ export const GGNEU = (() => {
     {
       name: 'Das Gartenjahr',
       satz: 'Blüte, Arbeiten und Ernte Monat für Monat an einem Ort',
-      bild: () => karte('bau', 'beet-frei:stauden'),
+      bild: () => karte('bau', 'beet-frei-stauden'),
       hin: GG => GG.tue('bluete'),
     },
     {
@@ -90,7 +90,7 @@ export const GGNEU = (() => {
     {
       name: 'Rosen aus der Nähe',
       satz: 'Blüten mit Blättern und Mitte statt Sternen aus Papier',
-      bild: () => karte('bau', 'beet-frei:rosen'),
+      bild: () => karte('bau', 'beet-frei-rosen'),
       hin: regal('wege', 'Beete und Wiesen'),
     },
   ];

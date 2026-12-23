@@ -120,6 +120,7 @@ boot/laden_netze.js         # natur-laden the parts of many meshes written strai
 render/zmerge.js            # merges the static meshes created so far (later modules are not merged)
 werk/platz_loesen.js        # v25-werkstatt one piece of the workshop taken out of the merged nets when a draft moves it (WLOESEN)
 werk/platz_stueck.js        # v25-werkstatt the machines and the furniture of today's workshop as things of today a draft can change (WSTUECK)
+werk/platz_kram.js          # v26-stimmig tarpaulins, sacks and offcuts at the workshop as one thing of today a draft clears away (WKRAM)
 # feat/garten-buendel-fern
 render/fern_buendel.js      # garten-buendel-fern the parts of each door (leaf, frame of a pane …) and of the band saw's head merged per material inside their moving group, once at load (FERNBUENDEL, ?nobuendelfern)
 render/fern_rein.js         # garten-buendel-fern how big a small thing is on screen; the largest piece of each thing of today – pure, imports nothing (FERNREIN)

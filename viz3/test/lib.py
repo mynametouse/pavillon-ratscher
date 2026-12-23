@@ -100,8 +100,6 @@ def karte(pg, name):
     exactly the variant asked for). → its place among '#ggbib .gg-card', -1 when there is none. The word stays in the search: karte(pg, '') empties it."""
     pg.evaluate("n => { if (document.querySelector('#ggbib.zu')) document.querySelector('#ggbib [data-bib=auf]').click(); GG.bibliothek.suche(n); }", name)
     pg.evaluate("new Promise(r => requestAnimationFrame(() => r()))")
-    # (emptied: the keys belong to the garden again, not to the field)
-    if not name: pg.evaluate("document.activeElement && document.activeElement.blur()")
     return pg.evaluate("n => (n ? [...document.querySelectorAll('#ggbib .gg-card')].findIndex(c => c.querySelector('b').textContent === n) : -1)", name)
 
 def art(pg, familie, name, timeout=60000):

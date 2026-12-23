@@ -2122,7 +2122,8 @@ const C0 = COL.length,
   };
   WORKS.phNow = phNow;
   WORKS.cov = { saw: true, sander: true }; // today the band sawmill and the drum sander stand under tarpaulins (saved by werk/werk.js)
-  WORKS.covered = k => phNow() === 0 && !!WORKS.cov[k];
+  let rein = false; // v26-stimmig: a finished garden – the sheets are put away (werk/platz_kram.js), the machines can be used
+  WORKS.covered = k => phNow() === 0 && !!WORKS.cov[k] && !rein;
   // (v25-werkstatt: where the draft has the machine)
   const hier = (p, k) => (q => [q.x, q.y])(WORKS.ort(p[0], p[1], k)),
     STUECK = { tablesaw: 'kreissaege', sander: 'schleifer', orb: 'bank-weiss' };
@@ -2132,11 +2133,16 @@ const C0 = COL.length,
   WORKS.onLayout = []; // (ph) => …: other modules follow the phase's layout (werk/werk.js, werk/holz_saw.js, garden/workshop_lamp.js)
   let offen = false; // v25-werkstatt: the workshop is being set up – one sees the machines, not their tarpaulins
   function showCovers() {
-    SAW.cover.visible = !!WORKS.cov.saw && !offen;
-    SAW.folded.visible = !WORKS.cov.saw;
-    T0.covers.sander.visible = !!WORKS.cov.sander && !offen;
-    T0.covers.sanderOff.visible = !WORKS.cov.sander;
+    SAW.cover.visible = !!WORKS.cov.saw && !offen && !rein;
+    SAW.folded.visible = !WORKS.cov.saw && !rein;
+    T0.covers.sander.visible = !!WORKS.cov.sander && !offen && !rein;
+    T0.covers.sanderOff.visible = !WORKS.cov.sander && !rein;
   }
+  WORKS.rein = on => {
+    rein = !!on;
+    showCovers();
+  };
+  WORKS.sauber = () => rein;
   WORKS.ansehen = on => {
     offen = on;
     showCovers();
