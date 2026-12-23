@@ -9,7 +9,6 @@
 // Planting in the game (gplan/gplan_game.js): the hole with its heap of soil, the vole basket, the stake, the tree disc or the mulch – simple
 // shapes in that same material with instance colours; plants in containers (the nursery, the stock) stand on pots of it.
 import * as THREE from 'three';
-import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { scene, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, plain } from '../core/assets.js';
@@ -19,26 +18,24 @@ import { rebuildGrids } from '../game/walkable.js';
 import { GPMODEL as M } from './gplan_model.js';
 export const GP3D = (() => {
   const S = { built: false, G: null, kinds: {}, meshes: {}, ncol: 0, stats: {}, karten: null, kartenCode: null };
-  // garten-pflanzen (V20s): the perennials, bulbs and ground covers of the plan drawn like the beds of Ratscher – the bed atlas's picture
-  // of the day on crossed cards (gbau/gb_karten.js, window.GBKARTEN: it loads later) – instead of a small bush with dots. The atlas has
-  // no drawing of every species: the nearest in look stands in (comfrey – catmint's purple spikes, chives – the onion's tubes, wild garlic
-  // and lady's mantle – soft broad leaves, clover and woodruff – a low evergreen carpet, garlic – the leek's upright leaves).
+  // garten-pflanzen (V20s), natur-stauden: the perennials, herbs, vegetables, bulbs and ground covers of the plan stand as the plants of the planned beds do
+  // (gbau/gb_staude.js: small models near, their pictures far; window.GBKARTEN loads later). The few kinds without a model of their own borrow the nearest
+  // in look: comfrey – sage's broad cushion, columbine – cranesbill, nasturtium – tagetes, wild garlic – lily of the plantain kind, garlic –
+  // the leek, bush bean – the potato's leafy clump, pea – the pole bean, courgette – the pumpkin, white clover – the red one, woodruff – barrenwort. (k_…: the names of the kitchen
+  // plants in gplan/gp_ernte_arten.js, known to GBSTAUDE as well)
   const KARTE = {
-    'beinwell-bocking-14': 'katzenminze',
-    schnittlauch: 'zwiebel',
+    'beinwell-bocking-14': 'kuechensalbei',
+    schnittlauch: 'schnittlauch',
     narzisse: 'narzisse',
-    baerlauch: 'frauenmantel',
+    baerlauch: 'funkie',
     kapuzinerkresse: 'tagetes',
-    schafgarbe: 'fetthenne',
+    schafgarbe: 'schafgarbe',
     rhabarber: 'rhabarber',
     walderdbeere: 'erdbeere',
-    weissklee: 'immergruen',
-    waldmeister: 'immergruen',
+    weissklee: 'rotklee',
+    waldmeister: 'elfenblume',
     knoblauch: 'lauch',
-    // the kitchen garden and the herbs (18.12.2026): most have their own drawing (V21o: chard, kale and lovage have their own too); the
-    // stand-ins: bush bean – the potato's leafy clump, pea – the pole bean, parsley and dill – the carrot's feathery leaves, thyme,
-    // sage and mint – catmint (the same family), rosemary – lavender, marigold – tagetes, phlox – the dahlia, columbine – catmint's blue
-    gartenerdbeere: 'erdbeere',
+    gartenerdbeere: 'k_erdbeere',
     tomate: 'tomate',
     buschbohne: 'kartoffel',
     erbse: 'bohne',
@@ -47,23 +44,23 @@ export const GP3D = (() => {
     kartoffel: 'kartoffel',
     moehre: 'moehre',
     zwiebel: 'zwiebel',
-    pfluecksalat: 'salat',
+    pfluecksalat: 'k_salat',
     mangold: 'mangold',
     gruenkohl: 'gruenkohl',
     lauch: 'lauch',
-    petersilie: 'moehre',
-    dill: 'moehre',
-    thymian: 'katzenminze',
-    salbei: 'katzenminze',
-    rosmarin: 'lavendel',
-    minze: 'katzenminze',
+    petersilie: 'petersilie',
+    dill: 'dill',
+    thymian: 'thymian',
+    salbei: 'k_salbei',
+    rosmarin: 'rosmarin',
+    minze: 'minze',
     liebstoeckel: 'liebstoeckel',
     lavendel: 'lavendel',
-    ringelblume: 'tagetes',
+    ringelblume: 'ringelblume',
     sonnenblume: 'sonnenblume',
-    phlox: 'dahlie',
+    phlox: 'phlox',
     sonnenhut: 'sonnenhut_rot',
-    akelei: 'katzenminze',
+    akelei: 'storchschnabel',
   };
   let kartenWarten = false;
   const m4 = new THREE.Matrix4(),
@@ -434,6 +431,11 @@ export const GP3D = (() => {
     if (!L.length || !GK || !GK.bereit) return drawKarten(L, month);
     const key = month + L.map(q => '|' + q.e.i + ':' + Math.round(q.s.h * 12) + ',' + Math.round(q.s.w * 6)).join('');
     let V0 = VORRAT.get(key);
+    const ST = window.GBSTAUDE; // natur-stauden: the kept beds show their pictures of this month
+    if (V0 && V0.g.some(g => g && !ST.gilt(g, Math.round((month - 1) * 30.44 + 15)))) {
+      VORRAT.delete(key);
+      V0 = null;
+    }
     if (!V0) {
       if (VORRAT.size > 40) {
         for (const k of ['karten', 'kartenCode'])
@@ -452,10 +454,8 @@ export const GP3D = (() => {
       if (S[k]) S[k].visible = !!V0.g[i];
       if (!V0.g[i]) return;
       if (!S[k]) {
-        const m = (S[k] = new THREE.Mesh(V0.g[i], i ? GK.materialCode() : GK.material()));
+        const m = (S[k] = ST.netz(new THREE.Mesh(V0.g[i], i ? GK.materialCode() : GK.material())));
         m.name = 'gplan-karten';
-        m.castShadow = false;
-        m.receiveShadow = true;
         m.userData.noMerge = true;
         S.G.add(m);
       }
@@ -497,13 +497,11 @@ export const GP3D = (() => {
       ['kartenCode', code, GK.materialCode()],
     ]) {
       if (!geos.length) continue;
-      const geo = BufferGeometryUtils.mergeGeometries(geos);
-      geos.forEach(g => g.dispose());
+      const geo = window.GBSTAUDE.fuege(geos); // natur-stauden: with what the near models need
+      if (geo !== geos[0]) geos.forEach(g => g.dispose());
       if (!geo) continue;
-      const m = new THREE.Mesh(geo, mat);
+      const m = window.GBSTAUDE.netz(new THREE.Mesh(geo, mat));
       m.name = 'gplan-karten';
-      m.castShadow = false;
-      m.receiveShadow = true;
       m.userData.noMerge = true;
       S.G.add(m);
       S[key] = m;

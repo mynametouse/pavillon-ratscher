@@ -31,6 +31,7 @@ import { GP3D } from '../gplan/gplan_3d.js';
 import { GPJAHRE as J } from '../gplan/gp_jahre.js';
 import { GBFORM } from '../gbau/gb_form.js';
 import { GBKARTEN } from '../gbau/gb_karten.js';
+import { GBSTAUDE } from '../gbau/gb_staude.js'; // natur-stauden
 import { GBPROJ } from '../gbau/gb_projekte.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBAU } from '../gbau/gb_modus.js';
@@ -541,7 +542,8 @@ export const GGJAHRE = (() => {
       };
       for (const c of L.group.children) {
         if (!c.isMesh) continue;
-        if (c.material === PM) D.pfl = c;
+        if (c.material === PM && !c.renderOrder)
+          D.pfl = c; // (not those of a dug pond: natur-stauden)
         else if (c.material.name === 'gruen') D.gruen = c;
         else if (/^linie:(laub|kern)/.test(c.material.name)) D.linie.push({ m: c, geo0: c.geometry, z: null });
         else if (c.material === LM) D.laub = c;
@@ -550,16 +552,20 @@ export const GGJAHRE = (() => {
       const f = art3(L);
       D.f = f;
       D.teile = L.B.parts.filter(p => p.t === 'pflanze');
-      if (!D.pfl && D.teile.length) {
+      D.frei = GBKARTEN.teile(L.B.parts).filter(p => p.t === 'stauden' && p.m === 'pflanze'); // natur-stauden: the plants of a free bed stand on cards like the others
+      if (!D.pfl && (D.teile.length || D.frei.length)) {
         // nothing in the bed on the day it was built (a vegetable bed in winter): a mesh of our own
         D.pfl = new THREE.Mesh(new THREE.BufferGeometry(), PM);
         D.pfl.receiveShadow = true;
+        GBSTAUDE.netz(D.pfl); // natur-stauden
         D.pfl.userData.gbau = L.it.id;
         D.eigen = true;
         L.group.add(D.pfl);
         D.pfl.updateMatrixWorld(true);
       }
-      D.gteile = D.gruen ? L.B.parts.filter(p => p.t === 'gruen') : [];
+      D.gteile = D.gruen
+        ? GBKARTEN.teile(L.B.parts).filter(p => (p.t === 'gruen' || p.t === 'bausatz') && p.m === 'gruen')
+        : []; // (teile: natur-stauden)
       if (!D.pfl && !D.gruen && !((D.laub || D.linie.length) && f)) continue;
       D.ggeo0 = D.gruen && D.gruen.geometry;
       for (const q of D.linie) {
@@ -747,7 +753,7 @@ export const GGJAHRE = (() => {
     if (D.was === key) return undefined;
     D.was = key;
     let g = D.bilder.get(key);
-    if (g) return g;
+    if (g && GBSTAUDE.gilt(g, w.monat * 30.4 - 15)) return g; // (gilt: natur-stauden)
     const L = [],
       doy = w.monat * 30.4 - 15,
       hoch = Math.max(0.3, ...D.teile.map(p => p.c[2]));
@@ -767,6 +773,13 @@ export const GGJAHRE = (() => {
         if (q2) L.push(q2);
       }
     }
+    // natur-stauden: a free bed
+    for (const p of D.frei) {
+      const liste = p.liste
+        .filter(e => !weg || h01(e.k, 41) >= weg * 0.75)
+        .map(e => Object.assign({}, e, { h: (e.h || 1) * s }));
+      if (liste.length) L.push(GBKARTEN.beet({ liste }, doy));
+    }
     g = zusammen(L);
     if (D.L.own) legeAuf(D.L, g, (x, y) => KERN.ground(x, y)); // a free bed lies on uneven ground
     g.computeBoundingSphere();
@@ -775,6 +788,12 @@ export const GGJAHRE = (() => {
     return g;
   }
   function zusammen(L) {
+    // natur-stauden: plants with a model carry more than places (which kind, its colour)
+    if (L.length && L[0].userData.stauden) {
+      const f = GBSTAUDE.fuege(L);
+      for (const q of L) if (q !== f) q.dispose();
+      return f;
+    }
     const g = new THREE.BufferGeometry(),
       n = L.reduce((s, q) => s + q.attributes.position.count, 0);
     for (const [k, w] of [
