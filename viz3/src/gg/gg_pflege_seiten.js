@@ -3,8 +3,10 @@
 //                  it in the garden day by day (gg/gg_pflege_bild.js). The reckoning: pflege/pf_urlaub.js
 //   „Automatik“    every device of the draft: does it run (power, water, a line to it), who does what when in a week, the rules they all keep (pflege/pf_plan.js)
 // Made by gg/gg_pflege.js: GGPFSEITEN.neu(H) with H = { U: its state, esc, std, zeichen, preisWort, weg, getan, neu: draw the page again }
-//   → { urlaub(), automatik(), probe(), zeigTag(d), spiele(an?), aus(), klick(hat) → true when it was theirs, tag(v) the slider }
+//   → { urlaub(), automatik(), probe(), zeigTag(d), spiele(an?), aus(), klick(hat) → true when it was theirs, tag(v) the slider,
+//       schau(id) „Zuschauen“, schaubar(ids) → id or 0, schauKnopf(id) }
 import { SAVE } from '../core/save.js';
+import { CLOCK } from '../time/clock.js';
 import { P } from '../game/walkable.js';
 import { VSWETTER } from '../vs/vs_wetter.js';
 import { VSNUTZ } from '../vs/vs_nutzung.js';
@@ -226,8 +228,63 @@ export const GGPFSEITEN = (() => {
     function aus() {
       halt();
       u.tag = 0;
+      uhrZurueck();
       safe(() => GGPFBILD.weg());
     }
+
+    // ---------------- „Zuschauen“: the clock goes to where a device begins, the camera to it; whoever leaves the page has his own hour back ----------------
+    const Z = { alt: null, id: 0 };
+    // minutes from now until it begins by its week (0: it is at it), null: not in this season
+    function beginnt(E) {
+      if (!E || E.immer || E.ruht) return null;
+      const h = PFPLAN.quelle.jetzt().stunde,
+        wt = PFPLAN.tag().wt;
+      for (let d = 0; d < 8; d++) {
+        const t = E.tage[(wt + d) % 7];
+        if (!t) continue;
+        if (d === 0 && h >= t[0] && h < t[1] - 0.5) return 0;
+        if (d * 24 + t[0] > h) return Math.round((d * 24 + t[0] - h) * 60) + 1;
+      }
+      return null;
+    }
+    // (a clock at a tap and a drip line work without anything to be seen)
+    const STILL = new Set(['giessuhr', 'tropfrohr']);
+    // of these things of the draft the first one that can be watched
+    const schaubar = ids => {
+      const W = safe(() => PFPLAN.woche(PFPLAN.tag().m), []) || [],
+        L = (U.E.geraete || []).filter(e => ids.includes(e.id) && !STILL.has(e.key) && laeuft(e)[0] !== 'bad');
+      const e = L.find(q => beginnt(W.find(w => w.id === q.id)) !== null);
+      return e ? e.id : 0;
+    };
+    function uhrZurueck() {
+      if (Z.alt === null) return;
+      CLOCK.t = Z.alt;
+      Z.alt = null;
+      Z.id = 0;
+      safe(() => CLOCK.ui());
+    }
+    function schau(id) {
+      if (Z.id === id) {
+        uhrZurueck();
+        H.neu();
+        return false;
+      }
+      const war = Z.alt;
+      if (war !== null) CLOCK.t = war; // (from one to the next: always from one's own hour)
+      const min = beginnt(PFPLAN.woche(PFPLAN.tag().m).find(q => q.id === id)),
+        F = window.GG;
+      if (min === null) return false;
+      if (Z.alt === null) Z.alt = CLOCK.t;
+      Z.id = id;
+      CLOCK.t += min;
+      safe(() => CLOCK.ui());
+      if (F && F.on && F.ansichtNow && F.ansichtNow() !== 'fuss')
+        safe(() => F.ansicht('vogel', { fokus: { art: 'bau', id } }));
+      H.neu();
+      return true;
+    }
+    const schauKnopf = id =>
+      `<button type="button" class="gg-btn sm" data-schau="${id}" aria-pressed="${Z.id === id}">${Z.id === id ? 'Uhr zurückstellen' : 'Zuschauen'}</button>`;
 
     // ---------------- „Automatik“ ----------------
     // the month the week is shown for: this one, or July while everything rests
@@ -341,6 +398,7 @@ export const GGPFSEITEN = (() => {
           (J && m === jetzt && !satz
             ? `<p class="j">Jetzt: ${esc(J.warum)}${J.naechst && !/^beginnt/.test(J.warum) ? `, ${esc(J.naechst)}` : ''}</p>`
             : '') +
+          (!fix && m === jetzt && E.id && schaubar([E.id]) ? schauKnopf(E.id) : '') +
           (fix ? `<button type="button" class="gg-btn sm" data-fix="${fix}:${E.id}">${FIX[fix]()}</button>` : '') +
           '</li>';
       }
@@ -377,6 +435,10 @@ export const GGPFSEITEN = (() => {
         safe(() => H.fix(was, +id));
         return true;
       }
+      if ((b = hat('schau'))) {
+        safe(() => schau(+b.dataset.schau));
+        return true;
+      }
       if ((b = hat('am'))) {
         U.auto = +b.dataset.am;
         H.neu();
@@ -389,7 +451,7 @@ export const GGPFSEITEN = (() => {
       zeigTag(v);
       if (lief) H.neu();
     }
-    return { urlaub, automatik, probe, zeigTag, spiele, aus, klick, tag, laeuft };
+    return { urlaub, automatik, probe, zeigTag, spiele, aus, klick, tag, laeuft, schaubar, schau, schauKnopf };
   }
   return { neu };
 })();

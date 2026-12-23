@@ -106,6 +106,13 @@ with lib.browser() as b:
             ck('… and only between two hours after sunrise and two before dusk', all(t is None or (t[0] >= 7 and t[1] <= 19.5) for w in r if w[0] == 'maehroboter' for t in w[1]), json.dumps(r))
             print('note adviser', json.dumps(J("GBAU.warnings.map(w => w.lvl + ' ' + w.text)"), ensure_ascii=False), 'product', J("GBAU.state.items.filter(i => i.typ === 'vs-maeher').map(i => i.o)"), 'camera', J("({ m: P.mode, r: +P.r.toFixed(1) })"), flush=True)
             shot('8_automatik')
+            # „Zuschauen“: the clock goes to where it begins, once more and it is back
+            u0 = J("CLOCK.t"); pg.click('#ggpflege [data-schau]', timeout=20000); steps(30)
+            Z = J("({ t: +CLOCK.t.toFixed(0), an: (GBAU.state.items.filter(i => i.typ === 'vs-maeher').map(i => PFPLAN.fuer(i.id)))[0], r: +P.r.toFixed(1) })")
+            ck('„Zuschauen“: the clock stands where the mower begins, the camera is near', Z['t'] % 1440 >= 600 and (Z['an'] or {}).get('warum') is not None and Z['r'] < 20, json.dumps(Z, ensure_ascii=False))
+            shot('8_zuschauen')
+            pg.click('#ggpflege [data-schau]', timeout=20000); steps(2)
+            ck('… and once more puts the clock back', abs(J("CLOCK.t") - u0) < 5, json.dumps([u0, J("CLOCK.t")]))
             # a drip line with a clock: its line comes with it, the pressure it lacks with one click more – then everything runs
             LI = "[...document.querySelectorAll('#ggpflege .gg-pf-team li')].map(l => [l.querySelector('b').textContent, l.querySelector('.gg-chip').textContent])"
             print('note tropf', json.dumps(J("(w => w && [w.id, +w.h.toFixed(2), w.preis, w.tun.dazu.map(d => d.typ)])((GGPFLEGE.stand.L || []).find(w => w.id === 'tropf'))")), flush=True)

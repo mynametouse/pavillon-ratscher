@@ -346,8 +346,10 @@ export const GGPFLEGE = (() => {
     return g && g.ids.some(id => GBAU.state.items.some(q => q.id === id)) ? g : null;
   };
   function weg(w) {
-    if (w.an || getan(w.id))
-      return `<li class="an"><p>${zeichen(w.art)}<b>${esc(w.name)}</b></p><div class="gg-pf-r"><span>${w.tun && w.tun.gewohnt && !getan(w.id) ? 'So macht ihr es.' : 'Steht im Entwurf.'}</span><button type="button" class="gg-btn sm" data-zurueck="${esc(w.id)}">Zurücknehmen</button></div></li>`;
+    const g = getan(w.id),
+      s = g ? safe(() => WEITER.schaubar(g.ids), 0) : 0;
+    if (w.an || g)
+      return `<li class="an"><p>${zeichen(w.art)}<b>${esc(w.name)}</b></p><div class="gg-pf-r"><span>${w.tun && w.tun.gewohnt && !g ? 'So macht ihr es.' : 'Steht im Entwurf.'}</span>${s ? WEITER.schauKnopf(s) : ''}<button type="button" class="gg-btn sm" data-zurueck="${esc(w.id)}">Zurücknehmen</button></div></li>`;
     const mehr = [
       preisWort(w.preis),
       w.wh ? `${w.wh} Wh Strom am Tag` : '',
@@ -758,7 +760,7 @@ export const GGPFLEGE = (() => {
   }
   function seite(id) {
     if (!SEITE[id]) return U.seite;
-    if (U.seite === 'urlaub' && id !== 'urlaub') WEITER.aus();
+    if (id !== U.seite) WEITER.aus();
     U.seite = id;
     for (const b of U.el ? U.el.querySelectorAll('.gg-pf-n [data-seite]') : [])
       b.setAttribute('aria-selected', String(b.dataset.seite === id));
