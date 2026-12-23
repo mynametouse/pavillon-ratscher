@@ -962,6 +962,7 @@ export const VSWBAU = (() => {
   const FILTER = {
     garten: ['sieb'],
     eisen: ['sieb', 'eisen'],
+    klein: ['sieb', 'fein', 'kohle', 'uf'],
     trink: ['sieb', 'fein', 'kohle', 'uf', 'uv'],
     voll: ['sieb', 'eisen', 'fein', 'kohle', 'uf', 'uv'],
     osmose: ['sieb', 'eisen', 'fein', 'kohle', 'osmose', 'uv'],
@@ -1241,6 +1242,13 @@ export const VSWBAU = (() => {
               { seg: 20 }
             );
         bez(xm, k, 1.68);
+      } else if (k === 'uf' && o.stufen === 'klein') {
+        // the cheap way: a cartridge of hollow fibres in a bowl like the two before it
+        kopf(xm, 'dunkelblau');
+        kanne_(xm, 0.27);
+        F.zyl('weiss', [xm, yr, zr - 0.322], 0.034, 0.25, { seg: 20 });
+        for (const z of [0.012, 0.226]) F.ring('blau', [xm, yr, zr - 0.322 + z], 0.0345, 0.003, { seg: 20 });
+        bez(xm, k, 1.68);
       } else if (k === 'uf') {
         const u = 0.45;
         F.dreh(
@@ -1493,7 +1501,7 @@ export const VSWBAU = (() => {
     if (n('sieb')) mat(K, 'Rückspülfilter 100 µm mit Manometer', 1);
     if (n('eisen')) kauf(K, 'filter-eisen');
     if (n('fein')) kauf(K, 'filter-drei');
-    if (n('uf')) kauf(K, 'filter-uf');
+    if (n('uf')) kauf(K, o.stufen === 'klein' ? 'filter-keim' : 'filter-uf');
     if (n('osmose')) kauf(K, 'filter-osmose');
     if (n('uv')) kauf(K, n('uf') ? 'filter-uv-led' : 'filter-uv');
     mat(K, 'Kugelhahn ¾ Zoll', 2);
@@ -1907,7 +1915,82 @@ export const VSWBAU = (() => {
       },
     };
   }
+  // a used tank of 1000 litres in its cage: what transport firms give away. A dark cover keeps the light out, else the water turns green
+  function gitterTank(K, o, B) {
+    const F = VSWFORM.kit(K),
+      hw = o.w / 2,
+      hd = o.d / 2,
+      z0 = 0.2,
+      zp = z0 + 0.14, // the pallet's top
+      h = zp + 1.0;
+    K.phase(1);
+    K.teil('Sockelstein');
+    for (const x of [-hw + 0.12, 0, hw - 0.12])
+      for (const e of [-1, 1])
+        F.kasten('beton', x - 0.1, x + 0.1, e > 0 ? 0.004 : -hd + 0.03, e > 0 ? hd - 0.03 : -0.004, 0, z0, 0.01);
+    K.phase(2);
+    K.teil('Palette');
+    for (const y of [-hd + 0.05, 0, hd - 0.05]) {
+      K.box('kiste', -hw, hw, y - 0.05, y + 0.05, z0, z0 + 0.022, 'x');
+      for (const x of [-hw + 0.08, 0, hw - 0.08])
+        K.box('kiste', x - 0.07, x + 0.07, y - 0.05, y + 0.05, z0 + 0.022, zp - 0.04, 'x');
+    }
+    for (const x of [-hw + 0.08, 0, hw - 0.08]) K.box('kiste', x - 0.07, x + 0.07, -hd, hd, zp - 0.04, zp - 0.022, 'y');
+    for (let i = 0; i < 7; i++) {
+      const y = -hd + 0.055 + (i * (o.d - 0.11)) / 6;
+      K.box('kiste', -hw, hw, y - 0.045, y + 0.045, zp - 0.022, zp, 'x');
+    }
+    K.teil('Tank');
+    F.kasten('weiss', -hw + 0.03, hw - 0.03, -hd + 0.03, hd - 0.03, zp, h - 0.06, 0.07);
+    F.dreh('schwarz', [0, 0, h - 0.062], [[0.11, 0], [0.11, 0.03], [0.1, 0.045], [0, 0.047]], { seg: 24 }); // prettier-ignore
+    K.teil('Gitter');
+    const R = 0.0075,
+      ring = z => F.rohr('zink', [[-hw + 0.012, -hd + 0.012, z], [hw - 0.012, -hd + 0.012, z], [hw - 0.012, hd - 0.012, z], [-hw + 0.012, hd - 0.012, z], [-hw + 0.012, -hd + 0.012, z]], R, { biege: 0.06, seg: 6 }); // prettier-ignore
+    for (let i = 0; i < 6; i++) ring(zp + 0.03 + i * 0.178);
+    for (let i = 0; i < 7; i++) {
+      const x = -hw + 0.09 + (i * (o.w - 0.18)) / 6;
+      for (const y of [-hd + 0.01, hd - 0.01]) F.rohr('zink', [[x, y, zp], [x, y, h - 0.07]], R, { seg: 6 }); // prettier-ignore
+    }
+    for (let i = 0; i < 5; i++) {
+      const y = -hd + 0.1 + (i * (o.d - 0.2)) / 4;
+      for (const x of [-hw + 0.01, hw - 0.01]) F.rohr('zink', [[x, y, zp], [x, y, h - 0.07]], R, { seg: 6 }); // prettier-ignore
+    }
+    for (const y of [-0.24, 0.24]) F.rohr('zink', [[-hw + 0.012, y, h - 0.07], [-hw + 0.04, y, h - 0.03], [hw - 0.04, y, h - 0.03], [hw - 0.012, y, h - 0.07]], R, { biege: 0.03, seg: 6 }); // prettier-ignore
+    K.teil('Hülle');
+    // dark cloth over the upper two thirds, its lower edge a little uneven
+    F.kasten('tank', -hw - 0.004, hw + 0.004, -hd - 0.004, hd + 0.004, zp + 0.36, h - 0.012, 0.035);
+    K.phase(3);
+    K.teil('Zulauf');
+    const xr = hw - 0.1,
+      yr = -hd - 0.06;
+    F.dreh('zink', [xr, yr, 0.02], [[0.04, 0], [0.04, 1.98], [0.036, 1.98]], { seg: 16 }); // prettier-ignore
+    F.dreh('grau', [xr, yr, h - 0.02], [[0.04, 0], [0.056, 0.006], [0.056, 0.15], [0.04, 0.156]], { seg: 18 }); // prettier-ignore
+    F.rohr('grau', [[xr, yr, h + 0.06], [xr - 0.13, yr, h + 0.07], [xr - 0.2, -hd + 0.16, h + 0.08], [xr - 0.2, -hd + 0.2, h - 0.03]], 0.016, { biege: 0.05 }); // prettier-ignore
+    for (const z of [0.6, 1.8]) {
+      F.ring('zink', [xr, yr, z], 0.041, 0.005, { seg: 16 });
+      F.kasten('zink', xr - 0.006, xr + 0.006, yr + 0.03, yr + 0.052, z - 0.012, z + 0.012, 0.002);
+    }
+    K.teil('Rohrhalter');
+    K.box('moebel', xr - 0.035, xr + 0.035, yr + 0.05, yr + 0.058, 0, 1.96, 'z');
+    K.teil('Hahn');
+    // the outlet low in the middle: a black valve with its red lever, a brass tap screwed to it
+    F.dreh('schwarz', [0, hd - 0.05, zp + 0.09], [[0, 0], [0.05, 0], [0.05, 0.05], [0.036, 0.055], [0.036, 0.11], [0, 0.112]], { ax: 'y', seg: 18 }); // prettier-ignore
+    F.kasten('rot', -0.012, 0.012, hd - 0.005, hd + 0.035, zp + 0.13, zp + 0.2, 0.004);
+    hahn(F, [0, hd + 0.06, zp + 0.09]);
+    F.bild('keintrink', [0.32, hd + 0.0046, zp + 0.62], 0.12, 0.09);
+    kanne(K, F, 0, hd + 0.21, 0, -1);
+    kauf(K, 'ibc');
+    kauf(K, 'regendieb');
+    mat(K, 'Lichtdichte Hülle für den Gitterbehälter', 1);
+    mat(K, 'Auslaufhahn für den Gitterbehälter', 1);
+    mat(K, 'Hinweisschild „Kein Trinkwasser“', 1);
+    mat(K, 'Betonsteine als Sockel', 6);
+    K.col(-hw, hw, -hd - 0.06, hd, 0, h);
+    B.top = 2.0;
+    B.info = { wasser: { art: 'regen', l: 1000, strahl: { p: [0, hd + 0.168, zp + 0.015], bis: 0.24, art: 'regen' } } };
+  }
   function regenTank(K, T0, o, B) {
+    if (o.bauart === 'gitter') return gitterTank(K, o, B);
     const F = VSWFORM.kit(K),
       hw = o.w / 2,
       hd = o.d / 2,
@@ -2530,7 +2613,30 @@ export const VSWBAU = (() => {
     for (let i = 0; i < n; i++)
       K.box('moebel', -hw + x0, hw - x0, -hd + x0 + i * 0.09 + 0.004, -hd + x0 + i * 0.09 + 0.082, 0.065, 0.089, 'x');
     K.walk(-hw + 0.05, hw - 0.05, -hd + 0.05, hd - 0.05, 0.089);
-    if (!kab) {
+    if (o.bauart === 'sack') {
+      // a post with an arm, on it a black bag of twenty litres that lay in the sun since morning
+      K.phase(2);
+      K.teil('Pfosten');
+      const y = -hd + 0.12;
+      K.box('moebel', -0.045, 0.045, y - 0.045, y + 0.045, 0.089, 2.3, 'z');
+      K.box('moebel', -0.035, 0.035, y + 0.045, y + 0.6, 2.2, 2.27, 'y');
+      K.stab('moebel', [0, y + 0.03, 1.86], [0, y + 0.42, 2.21], [0.05, 0.05]);
+      K.phase(3);
+      K.teil('Duschsack');
+      const ys = y + 0.5;
+      F.ring('stahl', [0, ys, 2.19], 0.018, 0.004, { ax: 'x', seg: 14 });
+      F.rohr('stahl', [[-0.17, ys, 2.12], [0, ys, 2.175], [0.17, ys, 2.12]], 0.005, { biege: 0.03 }); // prettier-ignore
+      F.dreh('schwarz', [0, ys, 1.62], [[0, 0], [0.09, 0.012], [0.16, 0.05], [0.185, 0.12], [0.19, 0.24], [0.17, 0.38], [0.15, 0.46], [0.15, 0.495, 1], [0, 0.5]], { seg: 22 }); // prettier-ignore
+      F.bild('warm', [0, ys + 0.1895, 1.86], 0.05, 0.05);
+      F.rohr('schwarz', [[0.03, ys, 1.63], [0.035, ys + 0.02, 1.5], [0.03, ys + 0.1, 1.42]], 0.007, { biege: 0.05 }); // prettier-ignore
+      F.dreh('weiss', [0.03, ys + 0.13, 1.385], [[0, 0], [0.03, 0], [0.032, 0.006], [0.014, 0.04], [0.009, 0.06], [0, 0.06]], { ax: [0, -0.62, 0.78], seg: 18 }); // prettier-ignore
+      kauf(K, 'duschsack');
+      mat(K, 'Haken und Schrauben für den Duschsack', 1);
+      K.holz('Garten', 'Dusche: Pfosten', [9, 9], 2.9, 1);
+      K.holz('Garten', 'Dusche: Arm und Strebe', [7, 7], 1.2, 1);
+      K.col(-0.05, 0.05, y - 0.05, y + 0.05, 0, 2.3);
+      B.top = 2.3;
+    } else if (!kab) {
       K.phase(2);
       K.teil('Säule');
       const y = -hd + 0.16;
@@ -2748,12 +2854,15 @@ export const VSWBAU = (() => {
     }
     K.fl('Garten', 'Kies 16/32 unter dem Rost', o.w * o.d);
     K.holz('Garten', 'Dusche: Rost', [8, 2.4], o.w - 2 * x0, n);
-    const strahl = {
-      p: kab ? [0, -hd + 0.394, 1.98] : [0, -hd + 0.47, 1.895],
-      bis: 0.1,
-      art: kab ? 'kabine' : 'sonne',
-    };
-    B.info = { wasser: { art: 'dusche', bauart: kab ? 'kabine' : 'sonne', strahl } };
+    const strahl =
+      o.bauart === 'sack'
+        ? { p: [0.03, -hd + 0.76, 1.37], bis: 0.1, art: 'sack' }
+        : {
+            p: kab ? [0, -hd + 0.394, 1.98] : [0, -hd + 0.47, 1.895],
+            bis: 0.1,
+            art: kab ? 'kabine' : 'sonne',
+          };
+    B.info = { wasser: { art: 'dusche', bauart: o.bauart || 'sonne', strahl } };
   }
 
   // ---------------------------------------------------------------- the sink ----------------------------------------------------------------
@@ -3097,6 +3206,110 @@ export const VSWBAU = (() => {
   }
 
   // ---------------------------------------------------------------- the dry toilet in its little house ----------------------------------------------------------------
+  // the bought one: a white seat with its front parting, a box behind
+  function sitz(F, yt, zb) {
+    F.kasten('emaille', -0.23, 0.23, yt - 0.33, yt + 0.3, zb, zb + 0.36, 0.06);
+    F.kasten('emaille', -0.2, 0.2, yt - 0.33, yt - 0.12, zb + 0.34, zb + 0.5, 0.04);
+    F.dreh(
+      'weiss',
+      [0, yt + 0.06, zb + 0.36],
+      [
+        [0.1, 0.022],
+        [0.1, 0.008],
+        [0.135, 0],
+        [0.18, 0.004],
+        [0.185, 0.016],
+        [0.17, 0.028],
+        [0.12, 0.03],
+        [0.1, 0.022],
+      ],
+      { seg: 32 }
+    );
+    F.dreh(
+      'schwarz',
+      [0, yt + 0.06, zb + 0.3605],
+      [
+        [0.1, 0],
+        [0, 0.0004],
+      ],
+      { seg: 28 }
+    );
+    F.dreh(
+      'weiss',
+      [0, yt - 0.1, zb + 0.55],
+      [
+        [0, 0],
+        [0.18, 0.002],
+        [0.185, 0.014],
+        [0.17, 0.024],
+        [0, 0.026],
+      ],
+      { ax: [0, 0.95, 0.3], seg: 30 }
+    );
+  }
+  // the bench one builds oneself: larch boards, in it the white insert that parts the two, a lid, sawdust beside it
+  function sitzbank(K, F, yt, zb, ohne) {
+    const b = 0.29,
+      y0 = yt - 0.32,
+      y1 = yt + 0.24,
+      h = zb + 0.42;
+    if (ohne) K.phase(1);
+    K.teil('Sitzkasten');
+    for (let i = 0; i < 3; i++) {
+      const z0 = zb + 0.012 + i * 0.13,
+        z1 = z0 + 0.126;
+      K.box('moebel', -b, b, y1 - 0.024, y1, z0, z1, 'x');
+      K.box('moebel', -b, b, y0, y0 + 0.024, z0, z1, 'x');
+      for (const s of [-1, 1])
+        K.box('moebel', s > 0 ? b - 0.024 : -b, s > 0 ? b : -b + 0.024, y0 + 0.024, y1 - 0.024, z0, z1, 'y');
+    }
+    K.box('moebel', -b - 0.012, b + 0.012, y0 - 0.006, y0 + 0.1, h - 0.024, h, 'x');
+    K.box('moebel', -b - 0.012, b + 0.012, y1 - 0.09, y1 + 0.014, h - 0.024, h, 'x');
+    for (const s of [-1, 1])
+      K.box('moebel', s > 0 ? 0.2 : -b - 0.012, s > 0 ? b + 0.012 : -0.2, y0 + 0.1, y1 - 0.09, h - 0.024, h, 'y');
+    if (ohne) K.phase(2);
+    K.teil('Einsatz');
+    const ym = (y0 + 0.1 + y1 - 0.09) / 2;
+    F.kasten('weiss', -0.202, 0.202, y0 + 0.098, y1 - 0.088, h - 0.03, h + 0.003, 0.002);
+    F.dreh('schwarz', [0, ym - 0.05, h + 0.0031], [[0.095, 0], [0, 0.0004]], { seg: 26 }); // prettier-ignore
+    F.dreh('grau', [0, ym + 0.105, h + 0.0031], [[0.062, 0], [0.03, 0.0003], [0, 0.0004]], { seg: 22 }); // prettier-ignore
+    F.dreh('harz', [0, ym, h + 0.003], [[0.115, 0.018], [0.12, 0.004], [0.15, 0], [0.185, 0.004], [0.19, 0.014], [0.175, 0.024], [0.13, 0.025], [0.115, 0.018]], { seg: 30 }); // prettier-ignore
+    // the lid leans open at the back
+    F.dreh('harz', [0, y0 + 0.045, h + 0.19], [[0, 0], [0.18, 0], [0.184, 0.008], [0.18, 0.018], [0, 0.018]], { ax: [0, 0.97, 0.24], seg: 30 }); // prettier-ignore
+  }
+  // a bucket of sawdust with its scoop
+  function streu(F, x, y, z) {
+    F.dreh('ocker', [x, y, z], [[0, 0.01], [0.1, 0.01], [0.102, 0], [0.115, 0.24], [0.119, 0.25], [0.112, 0.25], [0.098, 0.02], [0, 0.18]], { seg: 20 }); // prettier-ignore
+    F.dreh('harz', [x, y, z + 0.19], [[0.108, 0], [0.06, 0.03], [0, 0.036]], { seg: 14 }); // prettier-ignore
+  }
+  // only the toilet, for a room that is there: the washhouse, a shed
+  function kloAllein(K, F, o, B) {
+    const selbst = o.produkt === 'trenneinsatz';
+    if (selbst) sitzbank(K, F, 0.03, 0, true);
+    else {
+      K.phase(1);
+      K.teil('Toilette');
+      sitz(F, 0, 0);
+      K.phase(2);
+      K.teil('Lüfter');
+      F.rohr('anthrazit', [[0, -0.31, 0.42], [0, -0.33, 0.42], [0, -0.33, 1.3]], 0.0375, { biege: 0.02, seg: 14 }); // prettier-ignore
+    }
+    K.teil('Streueimer');
+    streu(F, 0.43, 0.1, 0);
+    if (selbst) {
+      kauf(K, 'trenneinsatz');
+      mat(K, 'Kanister 10 l mit Schlauch', 1);
+      mat(K, 'Klobrille und Scharniere', 1);
+      K.fl('Garten', 'Lärchenbohlen für den Sitzkasten', 1.3);
+    } else {
+      kauf(K, 'trenntoilette');
+      mat(K, 'Lüftungsrohr DN 75', 2.8, 'm');
+    }
+    mat(K, 'Komposteimer mit Deckel', 1);
+    K.col(-0.3, 0.3, -0.3, 0.28, 0, 0.45);
+    B.top = selbst ? 0.64 : 1.32;
+    B.info = { wasser: { art: 'toilette', selbst } };
+  }
   function klo(K, T0, o, B) {
     const F = VSWFORM.kit(K),
       hw = o.w / 2,
@@ -3104,6 +3317,7 @@ export const VSWBAU = (() => {
       zb = 0.16,
       zv = 2.28,
       zh = 2.06;
+    if (o.huette === 'ohne') return kloAllein(K, F, o, B);
     K.phase(1);
     K.teil('Fundament');
     for (const x of [-hw + 0.15, 0, hw - 0.15])
@@ -3243,47 +3457,13 @@ export const VSWBAU = (() => {
         [0.002, 0.0135]
       );
     }
-    K.teil('Toilette');
-    // the white seat with its front parting, a box behind; paper, a bucket of straw with a scoop
-    const yt = -hd + 0.42;
-    F.kasten('emaille', -0.23, 0.23, yt - 0.33, yt + 0.3, zb, zb + 0.36, 0.06);
-    F.kasten('emaille', -0.2, 0.2, yt - 0.33, yt - 0.12, zb + 0.34, zb + 0.5, 0.04);
-    F.dreh(
-      'weiss',
-      [0, yt + 0.06, zb + 0.36],
-      [
-        [0.1, 0.022],
-        [0.1, 0.008],
-        [0.135, 0],
-        [0.18, 0.004],
-        [0.185, 0.016],
-        [0.17, 0.028],
-        [0.12, 0.03],
-        [0.1, 0.022],
-      ],
-      { seg: 32 }
-    );
-    F.dreh(
-      'schwarz',
-      [0, yt + 0.06, zb + 0.3605],
-      [
-        [0.1, 0],
-        [0, 0.0004],
-      ],
-      { seg: 28 }
-    );
-    F.dreh(
-      'weiss',
-      [0, yt - 0.1, zb + 0.55],
-      [
-        [0, 0],
-        [0.18, 0.002],
-        [0.185, 0.014],
-        [0.17, 0.024],
-        [0, 0.026],
-      ],
-      { ax: [0, 0.95, 0.3], seg: 30 }
-    );
+    const yt = -hd + 0.42,
+      selbst = o.produkt === 'trenneinsatz';
+    if (selbst) sitzbank(K, F, yt, zb);
+    else {
+      K.teil('Toilette');
+      sitz(F, yt, zb);
+    }
     K.teil('Lüfter');
     F.rohr(
       'anthrazit',
@@ -3382,7 +3562,9 @@ export const VSWBAU = (() => {
       ],
       { ax: 'y', seg: 22 }
     );
-    kauf(K, 'trenntoilette');
+    kauf(K, selbst ? 'trenneinsatz' : 'trenntoilette');
+    if (selbst) K.fl('Garten', 'Lärchenbohlen für den Sitzkasten', 1.3);
+    if (selbst) mat(K, 'Klobrille und Scharniere', 1);
     mat(K, 'Lüftungsrohr DN 75', 2.8, 'm');
     mat(K, 'Komposteimer mit Deckel', 1);
     K.holz('Wände', 'Pfosten', [7, 7], 2.12, 2);
@@ -3402,7 +3584,7 @@ export const VSWBAU = (() => {
     K.col(tw / 2, hw, hd - 0.04, hd, 0, 2.3);
     K.col(-hw, -tw / 2, hd - 0.04, hd, 0, 2.3);
     B.top = 2.72;
-    B.info = { wasser: { art: 'toilette' } };
+    B.info = { wasser: { art: 'toilette', selbst } };
   }
 
   // ---------------------------------------------------------------- the reed bed ----------------------------------------------------------------
@@ -3994,6 +4176,63 @@ export const VSWBAU = (() => {
     B.info = { wasser: { art: 'tropf', m } };
   }
 
+  // ---------------------------------------------------------------- water from home ----------------------------------------------------------------
+  function kanisterRegal(K, T0, o, B) {
+    const F = VSWFORM.kit(K),
+      n = +o.zahl === 4 ? 4 : 2,
+      hw = o.w / 2,
+      hd = o.d / 2,
+      zt = 0.8;
+    K.phase(1);
+    for (const sx of [-1, 1])
+      for (const sy of [-1, 1]) {
+        K.teil('Bein', `${sx}${sy}`);
+        K.box('moebel', sx * (hw - 0.03) - 0.025, sx * (hw - 0.03) + 0.025, sy * (hd - 0.03) - 0.025, sy * (hd - 0.03) + 0.025, 0, zt - 0.024, 'z'); // prettier-ignore
+      }
+    K.teil('Zarge');
+    for (const y of [-hd + 0.03, hd - 0.03])
+      K.box('moebel', -hw + 0.055, hw - 0.055, y - 0.011, y + 0.011, zt - 0.114, zt - 0.024, 'x');
+    for (const x of [-hw + 0.03, hw - 0.03])
+      K.box('moebel', x - 0.011, x + 0.011, -hd + 0.055, hd - 0.055, zt - 0.114, zt - 0.024, 'y');
+    K.teil('Regalbrett');
+    for (const z of [0.2, zt]) {
+      const e = z === zt ? 0.012 : -0.056;
+      for (let i = 0; i < 3; i++) {
+        const y0 = -hd + 0.004 + (i * (o.d - 0.008)) / 3;
+        if (z !== zt && i === 1) K.box('moebel', -hw + 0.004, hw - 0.004, y0 + 0.002, y0 + o.d / 3 - 0.006, z - 0.022, z, 'x');
+        else K.box('moebel', -hw - e, hw + e, y0 + (z !== zt && !i ? 0.054 : 0.002), y0 + o.d / 3 - (z !== zt && i ? 0.058 : 0.006), z - 0.022, z, 'x'); // prettier-ignore
+      }
+    }
+    K.phase(2);
+    const einer = (x, z, name) => {
+      // food-safe white, a screw cap on top, a grip, a tap low in front
+      K.teil('Kanister', name);
+      F.kasten('weiss', x - 0.13, x + 0.13, -0.15, 0.13, z, z + 0.33, 0.035);
+      F.dreh('blau', [x + 0.06, 0.05, z + 0.325], [[0, 0], [0.034, 0], [0.034, 0.03], [0.03, 0.034], [0, 0.034]], { seg: 20 }); // prettier-ignore
+      F.rohr('weiss', [[x - 0.09, -0.03, z + 0.32], [x - 0.09, -0.03, z + 0.375], [x + 0.02, -0.03, z + 0.375], [x + 0.02, -0.03, z + 0.32]], 0.012, { biege: 0.025, seg: 10 }); // prettier-ignore
+      F.dreh('blau', [x, 0.128, z + 0.045], [[0, 0], [0.017, 0], [0.017, 0.012], [0.011, 0.014], [0.011, 0.05], [0, 0.052]], { ax: 'y', seg: 14 }); // prettier-ignore
+      F.dreh('blau', [x, 0.166, z + 0.015], [[0.007, 0], [0.01, 0], [0.01, 0.035], [0, 0.035]], { seg: 12 }); // prettier-ignore
+      F.kasten('rot', x - 0.022, x + 0.022, 0.158, 0.174, z + 0.056, z + 0.066, 0.003);
+    };
+    for (let i = 0; i < n; i++) einer(((i % 2) - 0.5) * 0.36, i < 2 ? zt : 0.2, String(i + 1));
+    K.teil('Glas');
+    F.m = 'vsw_klar';
+    F.dreh('hellblau', [hw - 0.05, 0.1, zt], [[0, 0.004], [0.026, 0.004], [0.027, 0], [0.033, 0.11], [0.031, 0.11], [0.0255, 0.01], [0, 0.01]], { seg: 18 }); // prettier-ignore
+    F.m = 'vsw';
+    kauf(K, 'kanister-20', n);
+    K.holz('Garten', 'Kanisterregal: Beine', [5, 5], zt, 4);
+    K.fl('Garten', 'Lärchenbohlen für das Kanisterregal', 0.9);
+    K.col(-hw, hw, -hd, hd, 0, zt + 0.35);
+    B.top = zt + 0.4;
+    B.info = {
+      wasser: {
+        art: 'kanister',
+        l: 20 * n,
+        strahl: { p: [-0.18, 0.166, zt + 0.012], bis: zt - 0.28, art: 'kanister' },
+      },
+    };
+  }
+
   // ---------------------------------------------------------------- where the pipes meet them ----------------------------------------------------------------
   const an = (id, netz, x, y, z, ein, max = 1500) => ({ id, netz, p: [x, y, z], ein, max });
   // (druck and filter are turned over, their connections too)
@@ -4021,9 +4260,10 @@ export const VSWBAU = (() => {
           an('rein', 'kalt', -o.w / 2 + 0.1, y, 0, true),
           an('raus', trink ? 'trink' : 'kalt', o.w / 2 - 0.075, y, 0, false),
         ];
-      if (L.includes('eisen') || L.includes('uf') || L.includes('osmose'))
+      if (L.includes('eisen') || (L.includes('uf') && o.stufen !== 'klein') || L.includes('osmose'))
         A.push(an('spuel', 'ab', 0, y + 0.1, 0, false));
-      if (L.length > 1) A.push(an('strom', 'ac230', o.w / 2 - 0.2, -o.d / 2 + 0.12, 1.5, true, 100));
+      if (L.some(k => ['eisen', 'osmose', 'uv'].includes(k)))
+        A.push(an('strom', 'ac230', o.w / 2 - 0.2, -o.d / 2 + 0.12, 1.5, true, 100));
       return um(A);
     },
     'vs-tischfilter': () => [],
@@ -4036,10 +4276,10 @@ export const VSWBAU = (() => {
       an('fuell', 'kalt', -0.36, 0, 0, true),
       an('ab', 'kalt', P[o.produkt].w.m[0] / 2 + 0.1, 0, 0, false),
     ],
-    'vs-regentank': o => [
-      an('dach', 'regen', o.w / 2 - 0.08, -o.d / 2 - 0.02, 1.9, true),
-      an('ab', 'kalt', 0, o.d / 2 - 0.02, 0.43, false),
-    ],
+    'vs-regentank': o =>
+      o.bauart === 'gitter'
+        ? [an('dach', 'regen', o.w / 2 - 0.1, -o.d / 2 - 0.06, 1.9, true), an('ab', 'kalt', 0, o.d / 2 + 0.06, 0.43, false)] // prettier-ignore
+        : [an('dach', 'regen', o.w / 2 - 0.08, -o.d / 2 - 0.02, 1.9, true), an('ab', 'kalt', 0, o.d / 2 - 0.02, 0.43, false)], // prettier-ignore
     'vs-warmwasser': o => {
       const a = warmArt(o),
         A =
@@ -4071,7 +4311,9 @@ export const VSWBAU = (() => {
             an('warm', 'warm', 0.075, y + 0.064, 0, true),
             an('ab', 'ab', 0, 0, 0, false),
           ]
-        : [an('kalt', 'kalt', 0.4, y + 0.02, 0, true), an('ab', 'ab', 0, 0, 0, false)];
+        : o.bauart === 'sack'
+          ? [an('ab', 'ab', 0, 0, 0, false)]
+          : [an('kalt', 'kalt', 0.4, y + 0.02, 0, true), an('ab', 'ab', 0, 0, 0, false)];
     },
     'vs-spuele': o => {
       const xb = -o.w / 2 + 0.38;
@@ -4081,7 +4323,13 @@ export const VSWBAU = (() => {
         an('ab', 'ab', xb, -0.16, 0, false),
       ];
     },
-    'vs-toilette': o => [an('strom', 'dc12', 0, -o.d / 2, 0.6, true, 5)],
+    'vs-kanister': () => [],
+    'vs-toilette': o =>
+      o.produkt === 'trenneinsatz'
+        ? []
+        : o.huette === 'ohne'
+          ? [an('strom', 'dc12', 0, -0.3, 0.3, true, 5)]
+          : [an('strom', 'dc12', 0, -o.d / 2, 0.6, true, 5)],
     'vs-schilfbeet': o => [an('zu', 'ab', -o.w / 2 - 0.3, 0, 0, true), an('ab', 'ab', o.w / 2 + 0.22, 0, 0, false)],
     'vs-zapfstelle': o => [an('zu', 'kalt', 0, o.bauart === 'frost' ? -0.12 : -0.19, 0, true)],
     'vs-regner': () => [an('zu', 'kalt', 0.46, -0.3, 0, true)],
@@ -4103,6 +4351,7 @@ export const VSWBAU = (() => {
     'vs-zapfstelle': zapfstelle,
     'vs-regner': regner,
     'vs-tropf': tropf,
+    'vs-kanister': kanisterRegal,
   };
   return { klein, anschl, FILTER, BREIT, breite, pumpeArt, warmArt, tropfReihen };
 })();

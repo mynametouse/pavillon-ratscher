@@ -33,6 +33,13 @@ B = {
     'zapf-uhr': ('vs-zapfstelle', {'bauart': 'uhr'}, 30, 16, 2.4, .5),
     'tropf': ('vs-tropf', {}, 30, 26, 3.0, .05),
     'regner': ('vs-regner', {}, 30, 24, 1.3, .1),
+    # the cheap ways
+    'g-filter': ('vs-filter', {'stufen': 'klein'}, 16, 8, 3.8, 1.05),
+    'g-gitter': ('vs-regentank', {'bauart': 'gitter'}, 30, 16, 4.0, .75),
+    'g-sack': ('vs-dusche', {'bauart': 'sack'}, 32, 8, 4.4, 1.1),
+    'g-klo': ('vs-toilette', {'huette': 'ohne', 'produkt': 'trenneinsatz'}, 30, 26, 2.4, .35),
+    'g-klo2': ('vs-toilette', {'huette': 'ohne'}, 30, 20, 2.6, .5),
+    'g-kanister': ('vs-kanister', {'zahl': '4'}, 28, 14, 2.6, .65),
     # with the water running (gg/gg_wasser.js)
     'lauf-pumpe': ('vs-brunnen', {'produkt': 'pumpe-hand'}, 40, 14, 2.0, .5),
     'lauf-spuele': ('vs-spuele', {}, 22, 26, 1.9, .95),

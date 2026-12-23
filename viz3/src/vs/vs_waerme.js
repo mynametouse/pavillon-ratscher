@@ -340,6 +340,11 @@ export const VSWAERME = (() => {
     const k = N.knoten.get(id);
     if (k && k.T && k.o && k.o.innen === 'sauna')
       L.push({ name: 'Saunaofen', kw: 13, eta: 0.65, art: 'dauer', kg: 80, sauna: true });
+    // … as have a wagon, a yurt, a round house (vs_waerme_arten.js)
+    else if (k && k.T && k.T.ganz) {
+      const S = VSWHAUS.vonKnoten(k, null);
+      if (S && S.ofen) L.push(Object.assign({}, S.ofen));
+    }
     if (N.kanten.some(e => e.netz === 'heiz')) {
       const I = N.inseln(['heiz'], { haus: false }).find(i =>
         i.knoten.some(q => q.id === id || (q.im === id && q.art === 'speicher'))
@@ -463,13 +468,14 @@ export const VSWAERME = (() => {
     return R;
   }
   const zelle = (S, Q) => ({ S, G: VSWHAUS.verlust(S).h, glas: S.glas || 0, Q, t: 5, sp: 0, pu: 0 });
-  // heated is where a stove stands; the others are summer rooms. The room people live in counts even without one (then heat is missing)
+  // heated is where a stove stands; the others are summer rooms. The room people live in counts even without one (then heat is missing). A yurt or a wagon
+  // with its own little stove is for guests: it is warm when somebody lights it, and no reason to call the garden's heat short
   function start(N, nu) {
     const H = [];
     for (const k of N.knoten.values()) {
       if (!k.haus) continue;
       const Q = quellen(N, k.id);
-      if (!Q.length && !k.wohnen && k !== N.wohnen) continue;
+      if (Q.every(q => q.eingebaut && !q.sauna) && !k.wohnen && k !== N.wohnen) continue;
       const S = haus(N, k.id);
       if (S) H.push(Object.assign(zelle(S, Q), { id: k.id }));
     }
@@ -551,6 +557,13 @@ export const VSWAERME = (() => {
             'Die Dämmung gehört zu keinem Gebäude.',
             'Stell das Wandstück in das Gebäude, das gedämmt werden soll.'
           );
+        else if (h.T && h.T.ganz)
+          add(
+            1,
+            k.id,
+            `${h.name}: Diese Platten passen hier nicht hinein.`,
+            'Das Haus hat einen eigenen Aufbau, ohne Fächer zwischen Ständern. Was es wärmer macht, steht in seinen Eigenschaften unter „Wärme“.'
+          );
         else {
           const t = VSWHAUS.taupunkt(k.w.warm);
           add(
@@ -610,6 +623,17 @@ export const VSWAERME = (() => {
         }
       }
       const S = haus(N, h.id);
+      if (S && S.sommer) {
+        add(2, k.id, `${h.name}: Hier gehört kein Ofen hinein.`, S.sommer);
+        continue;
+      }
+      if (S && S.ofen && k.w.kw)
+        add(
+          1,
+          k.id,
+          `${h.name}: Hier steht schon ein Ofen.`,
+          'Ein Raum, ein Feuer: Zwei Öfen ziehen einander die Luft weg.'
+        );
       if (S && k.w.kw) {
         const v = VSWHAUS.verlust(S),
           last = VSWHAUS.last(S),

@@ -4054,8 +4054,8 @@ export const GBBAU = (() => {
     if (T0.kind !== 'klein' && o.innen && o.innen !== 'leer' && INNEN[o.innen])
       extra = INNEN[o.innen](K, o, B, X) || null;
     if (T0.kind === 'haus') ausbau(K, o, B, extra); // garten-innen: strike plate, window sills and handles, the sauna's guard and vents
-    if (T0.kind === 'haus' && o.innenhaut) VSWBAU.innenhaut(K, o, B, cut); // natur-waerme: an insulated house is boarded inside
     const innen = X ? X.bau(T0, o, B, K, extra) : null; // garten-innen: the room, the list of things, their colliders
+    if (T0.kind === 'haus' && o.innenhaut) VSWBAU.innenhaut(K, o, B, cut); // natur-waerme: an insulated house is boarded inside (where its room is not yet)
     const hw = o.w / 2,
       hd = o.d / 2,
       tan = TAN(o.neig),

@@ -5,6 +5,7 @@ import { VSWHAUS as H } from '../../src/vs/vs_waerme_haus.js';
 import { VSWHOLZ as W } from '../../src/vs/vs_waerme_holz.js';
 import { VSWAERME as V } from '../../src/vs/vs_waerme.js';
 import { VSWORT } from '../../src/vs/vs_waerme_ort.js';
+import { VSWART } from '../../src/vs/vs_waerme_arten.js';
 import { VSKERN } from '../../src/vs/vs_kern.js';
 import { VSPROD } from '../../src/vs/vs_produkte.js';
 import { GBKAT } from '../../src/gbau/gb_katalog.js';
@@ -222,7 +223,7 @@ test('watching a stove go into a house: people walk on its floor and round its f
       return t < -0.6 ? null : x > 1 && y > 0.6 ? -1 : t > 0 ? 0.25 : 0;
     },
     zu = (x, y) => innen(x, y) === null, // for the material the whole house is closed
-    P = SR.plane(W0, { frei: zu, innen }),
+    P = SR.drinnen(SR.plane(W0, { frei: zu }), innen),
     F = SR.feld(P, 0);
   assert.ok(Math.abs(SR.hoeheWeich(F, -1, -0.8) - 0.25) < 1e-6);
   assert.equal(SR.hoehe(F, 0, -2.8), 0);
@@ -233,4 +234,84 @@ test('watching a stove go into a house: people walk on its floor and round its f
   }
   // without a house nothing changes
   assert.equal(SR.plane(W0, { frei: zu }).G.innen, undefined);
+});
+
+// the library's houses with a build-up of their own (feat/natur-haeuser): type and options as their catalogue entries have them
+const GANZ = {
+  schaeferwagen: { w: 2.3, d: 4.8, h: 1.95, fenster: 'eins', tuer: 'einfach', innen: 'wagen' },
+  jurte: { w: 5, d: 5, h: 1.8, neig: 30, fenster: 'keine', tuer: 'einfach', innen: 'jurte' },
+  rundhaus: { w: 5.2, d: 5.2, h: 2.15, neig: 22, mauer: 'scheit', innen: 'rund' },
+  teehaus: { w: 3.6, d: 2.9, h: 2.15, neig: 32, wand2: 'papier', innen: 'tee' },
+  baumhaus: { w: 2.7, d: 2.5, h: 1.95, neig: 38, stelz: 'mittel', innen: 'baum' },
+  'fass-sauna': { w: 2.2, d: 2.4, h: 1.9, innen: 'fass' },
+};
+const ganz = (id, x) => [{ id, name: id, kind: 'haus', ganz: true }, Object.assign({}, GANZ[id], x)];
+
+test('wagon, yurt, round house, tea house, tree house, barrel: each loses heat as it is built, and says what helps', () => {
+  assert.deepEqual(VSWART.KENNT.slice().sort(), Object.keys(GANZ).sort());
+  const kw = id => H.last(H.vonO(...ganz(id)));
+  // the wagon has insulation and is small, a yurt of 5 m with one layer of felt wants 4 … 5 kW at −15 °C, paper keeps nothing
+  assert.ok(kw('schaeferwagen') > 0.8 && kw('schaeferwagen') < 1.7, kw('schaeferwagen'));
+  assert.ok(kw('jurte') > 3.5 && kw('jurte') < 5.5, kw('jurte'));
+  assert.ok(kw('rundhaus') > 2.5 && kw('rundhaus') < 4.5, kw('rundhaus'));
+  assert.ok(kw('teehaus') > 4.5, kw('teehaus'));
+  for (const id of Object.keys(GANZ)) {
+    const S = H.vonO(...ganz(id)),
+      v = H.verlust(S);
+    assert.ok(Number.isFinite(v.h) && v.h > 15 && v.h < 220, id + ' ' + v.h);
+    assert.ok(Math.abs(v.teile.reduce((s, t) => s + t.anteil, 0) - 1) < 1e-9, id);
+    assert.ok(S.annahme.length && S.V > 5 && S.grund > 3 && S.cwirk > 50, id);
+    // what is said to help does help
+    for (const e of S.hilft) if (e.S) assert.ok(H.verlust(e.S).h < v.h * 0.99, id + ': ' + e.text);
+    // a board of insulation changes nothing in them, and no lining is put in
+    assert.equal(H.verlust(H.vonO(...ganz(id), { stoff: 'holzfaser', cm: 16 })).h, v.h);
+    // larger is more
+    const g = ganz(id);
+    assert.ok(H.verlust(H.vonO(g[0], Object.assign({}, g[1], { w: g[1].w * 1.15, d: g[1].d * 1.15 }))).h > v.h, id);
+  }
+  // a second layer of felt: a fifth to a third less
+  const J = H.vonO(...ganz('jurte')),
+    zwei = 1 - H.verlust(J.hilft[0].S).h / H.verlust(J).h;
+  assert.ok(zwei > 0.18 && zwei < 0.35, zwei);
+  // their own stoves: there with the furniture, gone with it; none where a fire does not belong
+  assert.deepEqual(
+    Object.keys(GANZ).filter(id => H.vonO(...ganz(id)).ofen),
+    ['schaeferwagen', 'jurte', 'rundhaus', 'fass-sauna']
+  );
+  assert.equal(H.vonO(...ganz('jurte', { innen: 'leer' })).ofen, null);
+  assert.ok(H.vonO(...ganz('teehaus')).sommer && H.vonO(...ganz('baumhaus')).sommer);
+  // the yurt is warm in two hours on a January morning, clay takes longer than the first evening
+  const auf = id => H.aufheizen(H.vonO(...ganz(id)), H.vonO(...ganz(id)).ofen, { ta: -3, t0: 0, dauer: 180 });
+  assert.ok(auf('jurte').min > 60 && auf('jurte').min < 150, auf('jurte').min);
+  assert.equal(auf('rundhaus').min, null);
+  // a house nobody told us about: its box
+  assert.match(H.vonO({ id: 'xy', name: 'X', kind: 'haus', ganz: true }, { w: 4, d: 3, h: 2.2 }).annahme[0], /Umriss/);
+});
+
+test('a stove set into a round or arched house finds floor, roof and the mouth of its chimney', () => {
+  for (const id of Object.keys(GANZ)) {
+    const [T, o] = ganz(id),
+      M = VSWART.mass(T, o),
+      mitte = VSWORT.geplant(T, o, 0, 0),
+      rand = VSWORT.geplant(T, o, M.quer ? 0 : o.w / 2 - 0.3, M.quer ? o.d / 2 - 0.3 : 0);
+    assert.ok(M.zb > 0.2 && M.traufe > M.zb + 0.8 && M.first > M.traufe, id + JSON.stringify(M));
+    assert.ok(Math.abs(mitte.zd - M.first) < 1e-6 && rand.zd < mitte.zd && rand.zd > M.traufe - 1e-6, id);
+    assert.ok(Math.abs(mitte.zk - M.first - 0.4) < 1e-6 && rand.zk === mitte.zk, id);
+  }
+});
+
+test('what a bigger budget builds in counts: 6 cm in walls and roof, the floor stays cold', () => {
+  const T = GBKAT.typ('blockhaus'),
+    o = GBKAT.opts('blockhaus', { w: 4.6, d: 3.4 }),
+    S0 = H.vonO(T, o),
+    S6 = H.vonO(T, Object.assign({}, o, { qDaemm: 'faser' })),
+    S16 = H.vonO(T, Object.assign({}, o, { qDaemm: 'faser' }), { stoff: 'holzfaser', cm: 16 }),
+    u = (S, k) => S.teile.find(t => t.k === k).U;
+  assert.ok(S6.schon && !S0.schon && !S16.schon);
+  assert.ok(u(S6, 'wand') > 0.45 && u(S6, 'wand') < 0.7 && u(S6, 'dach') < 0.7);
+  assert.equal(u(S6, 'boden'), u(S0, 'boden'));
+  const [a, b, c] = [S0, S6, S16].map(S => H.verlust(S).h);
+  assert.ok(c < b && b < a * 0.62, [a, b, c].join(' '));
+  // boards for the looks keep a little, too
+  assert.ok(u(H.vonO(T, Object.assign({}, o, { iw: 'weiss' })), 'wand') < u(S0, 'wand'));
 });
