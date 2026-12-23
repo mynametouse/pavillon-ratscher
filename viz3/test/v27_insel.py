@@ -68,11 +68,11 @@ with lib.browser() as b:
               g.fillRect(0, 0, k.width, k.height); g.drawImage(c, 0, 0, k.width, k.height); return k.toDataURL('image/jpeg', 0.82); })()""")
             open(os.path.join(KARTEN, karte + '.jpg'), 'wb').write(base64.b64decode(d.split(',')[1]))
 
-    def berater():
+    def berater(auch=()):  # auch: notes a place brings with it (the brook's „loose things … put away before a flood“ at the island for its bank)
         E('GBAU.recheck(); 0'); steps(4); time.sleep(0.3); raf(2)
         st = J("""({ warn: GBAU.warnings.filter(w => w.lvl === 'warn' || w.lvl === 'hint').map(w => w.lvl + ' ' + w.k + ': ' + w.text),
               pw: GPLAN.warnings.map(w => w.level + ' ' + w.key + ': ' + w.text) })""")
-        bad = [w for w in st['warn'] if w.split(' ')[0] == 'warn' or w.split(' ')[1].rstrip(':') not in MIT_DEM_DING]
+        bad = [w for w in st['warn'] if w.split(' ')[0] == 'warn' or w.split(' ')[1].rstrip(':') not in MIT_DEM_DING | set(auch)]
         return bad + [w for w in st['pw'] if w.split(' ')[0] == 'warn' or w.split(' ')[1].rstrip(':') not in PFL_MIT]
 
     def zu_fuss(p, neig=-7, fov=58, hoch=1.62):
@@ -138,7 +138,7 @@ with lib.browser() as b:
                 E(f"GAME.setView3(false); GGANSICHT.geh('fuss', {{ sofort: true, x: {pz[0]}, y: {pz[1]}, yaw: 0 }}); 0"); steps(10)
                 v = f"(() => {{ const p = [{pz[0]}, {pz[1]}], g = KERN.ground({q['x']}, {q['y']}), Z = Math.max(KERN.ground(p[0], p[1]) + 1.2, g + {h}), d = Math.hypot({q['x']} - p[0], {q['y']} - p[1]); GAME.view(p[0], p[1], Z, (Math.atan2({q['x']} - p[0], {q['y']} - p[1]) * 180 / Math.PI + 360) % 360, -Math.atan2(Z - g - {z}, d) * 180 / Math.PI, {fov}); DIRTY.shadow = true; DIRTY.frame = true; }})()"
                 bild(f'{i}_{w}', v)
-            bad = berater(); neu = [e for e in errs[n0:] if '404' not in e and 'marked for update' not in e]
+            bad = berater({'bach'} if i == 'insel-bach' else ()); neu = [e for e in errs[n0:] if '404' not in e and 'marked for update' not in e]
             ck(f"{i}: {q['ort']}", q['lv'] < 2 and not bad and not neu, json.dumps({'Text': q['text'], 'fällt weg': q['weg'], 'Berater': bad[:3], 'Fehler': [e[:200] for e in neu[:3]]}, ensure_ascii=False))
             E("for (const it of GBAU.state.items.slice()) GBAU.remove(it.id); GPLAN.plannedClear && GPLAN.plannedClear(); GG.waehle(null); GG.arm(null); 0"); steps(4)
 
