@@ -65,7 +65,8 @@ je Pfad, nie über 40 KB.
   mit `boden` in `bw_halm.js`, `bw_blume.js`, `bw_karte.js`, `grass.js` sind hier gelöst (`imFleck` und `pad` gelten beide). **Ohne `boden`: Stand bc36979.**
 - `boden` malt die Pfade von heute (geschätzt, fest); diese hier entstehen durch Gehen und liegen darüber. „So würde man laufen“ geht lieber auf den Pfaden von heute.
 - Rot im Prüfpaket (13 Unit-Tests in `garten_bilder`, `garten_gestalt`, `garten_heft`, `garten_listen`, `garten_masse`, `garten_werk`, `garten_zaeune`, `natur_ideen` …) sind auch auf
-  `feat/natur-wege` 6827ece allein rot: dieselbe Liste, nicht von diesem Zweig. In `modules.txt` stehen `gb_weg_gruen.js` und `gb_weg.js` jetzt vor `gb_linie.js`.
+  `feat/natur-wege` 6827ece allein rot: dieselbe Liste, nicht von diesem Zweig. In `natur_wege` ist eine Prüfung rot (Platten,
+  die auf einem Kiesweg enden) – ebenso auf `feat/natur-wege` 5bdafe2 allein (Lauf 51207461156). Lauf dieses Zweigs: 51212032556. In `modules.txt` stehen `gb_weg_gruen.js` und `gb_weg.js` jetzt vor `gb_linie.js`.
 - Schlüssel `pav-pfade-v1` meldet das Modul selbst an; Zeile für `core/save.js`, wenn gewünscht:
   `K('pav-pfade-v1', 'Pfade im Garten: wo oft gegangen wird', 'json', null, v => v === null || (obj(v) && v.v === 1 && typeof v.d === 'string'));`
 - Neue Namen: `GGPFREIN`, `GGPFADE`, `GGPFADEPLAN`. Aus: `?nopfade`.
