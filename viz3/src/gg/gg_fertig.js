@@ -266,8 +266,9 @@ export const GGFERTIG = (() => {
         ? `<p class="gg-fertig-hier" role="status">${wird ? `„${esc(wird.name)}“ wird angelegt …` : esc(R.fehler)}</p>`
         : da
           ? `<p class="gg-fertig-hier"><b>${esc(g.name)}</b> ${esc(g.hier)}</p>` +
-            '<div class="gg-row"><button type="button" class="gg-btn pri sm" data-fertig="hin">Hineingehen</button>' +
-            '<button type="button" class="gg-btn sm" data-fertig="hin2">Zum zweiten Platz</button>' +
+            // v25-erleben: the garden shows itself – with its second place, so that button went
+            '<div class="gg-row"><button type="button" class="gg-btn pri sm" data-fertig="rundgang" title="Ein ganzer Tag in einer Minute: vom Tor bis in die Nacht">Rundgang</button>' +
+            '<button type="button" class="gg-btn sm" data-fertig="hin">Hineingehen</button>' +
             (s ? `<button type="button" class="gg-btn sm" data-fertig="ruhe">${esc(s.text)}</button>` : '') +
             '</div>'
           : '') +
@@ -280,6 +281,7 @@ export const GGFERTIG = (() => {
     const a = b.dataset.fertig;
     if (a === 'tag' || a === 'abend') abend(a === 'abend');
     else if (a === 'ruhe') ruhe();
+    else if (a === 'rundgang') return (window.GGRUNDGANG && window.GGRUNDGANG.start(), true);
     else hin(a === 'hin2' ? 1 : 0);
     neu();
     return true;

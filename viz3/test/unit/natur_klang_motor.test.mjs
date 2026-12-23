@@ -112,6 +112,7 @@ const T = {
   kern: {
     KERN: {
       tick: f => takte.push(f),
+      on() {}, // (klang_haus.js reads the roofs anew when the draft changes)
       ground: () => 0,
       surface: () => null,
       inside: (x, y) => Object.entries(HAUS).some(([k, r]) => k !== 'carport' && inR(r, x, y)),

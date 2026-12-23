@@ -1,0 +1,42 @@
+/* natur-erleben – „Rundgang“ (viz3/src/gg/gg_rundgang.js) and the dissolve between two pictures (viz3/src/render/blende.js) */
+#blende{position:absolute;inset:0;width:100%;height:100%;opacity:0;visibility:hidden;pointer-events:none;transform-origin:50% 46%}
+#blende.da{opacity:1;visibility:visible;animation:gr-naeher 4s linear both;will-change:opacity,transform}
+#blende.da.weg{opacity:0}
+@keyframes gr-naeher{from{transform:none}to{transform:scale(1.022)}}
+body[data-rundgang="1"] #p-3d>*{transition:opacity .5s ease}
+body[data-rundgang="1"] #p-3d>:not(#stage):not(#ggrund):not(#menu){opacity:0!important;pointer-events:none!important}
+body[data-rundgang="1"] header.top{display:none}
+#ggrund{position:absolute;inset:0;z-index:40;color:#fbf4e4;font:500 13px/1.3 var(--f-body);cursor:none;overflow:hidden}
+#ggrund.wach,#ggrund.ende{cursor:default}
+/* where one is and what time it is: low on the left, there for a moment */
+#ggrund .gr-ort{position:absolute;left:max(34px,3.2vw);bottom:max(34px,5vh);display:flex;flex-direction:column;gap:3px;text-shadow:0 1px 3px rgba(0,0,0,.7),0 2px 22px rgba(0,0,0,.5);opacity:0;transform:translateY(8px);
+transition:opacity 1s ease,transform 1.2s cubic-bezier(.2,.7,.2,1)}
+#ggrund .gr-ort.da{opacity:1;transform:none}
+#ggrund .gr-ort b{font:500 30px/1.12 var(--f-display);letter-spacing:.003em}
+#ggrund .gr-ort span{font:500 14px/1.3 var(--f-body);opacity:.86;font-variant-numeric:tabular-nums}
+/* the small bar: only while the pointer moves */
+#ggrund .gr-leiste{position:absolute;right:max(26px,2.4vw);bottom:max(26px,4vh);display:flex;align-items:center;gap:2px;padding:5px 5px 5px 14px;border-radius:999px;background:linear-gradient(180deg,rgba(52,44,34,.52),rgba(26,21,16,.6));
+box-shadow:0 10px 34px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,244,220,.14);backdrop-filter:blur(14px) saturate(1.25);opacity:0;transition:opacity .6s ease}
+#ggrund.wach .gr-leiste,#ggrund .gr-leiste:focus-within{opacity:1}
+#ggrund.ende .gr-leiste{display:none}
+#ggrund .gr-leiste button{display:grid;place-items:center;width:38px;height:38px;padding:0;border:0;border-radius:999px;background:none;color:inherit;cursor:pointer}
+#ggrund .gr-leiste button:hover{background:rgba(255,240,212,.14)}
+#ggrund button:focus-visible{outline:2px solid #ffd58a;outline-offset:2px}
+#ggrund .gr-weg{display:flex;gap:4px;margin-right:8px}
+#ggrund .gr-weg i{display:block;width:17px;height:3px;border-radius:2px;background:rgba(255,240,212,.26);overflow:hidden}
+#ggrund .gr-weg u{display:block;height:100%;background:#ffe2ab;transform:scaleX(0);transform-origin:0 50%}
+#ggrund .gr-weg .war u{transform:none}
+/* the end: the last picture stands, one is asked */
+#ggrund .gr-schluss{position:absolute;left:50%;bottom:max(46px,9vh);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;width:min(560px,90vw);text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.7),0 2px 26px rgba(0,0,0,.6);
+animation:gr-kommt 1.4s ease both}
+#ggrund .gr-schluss[hidden]{display:none}
+@keyframes gr-kommt{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translate(-50%,0)}}
+#ggrund .gr-schluss h2{margin:0;font:500 40px/1.12 var(--f-display);color:inherit}
+#ggrund .gr-schluss p{margin:0 0 12px;font:500 16px/1.4 var(--f-body);opacity:.9}
+#ggrund .gr-schluss div{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#ggrund .gr-schluss button{height:42px;padding:0 20px;border:1px solid rgba(255,240,212,.34);border-radius:999px;background:rgba(30,25,19,.46);color:#fbf4e4;font:500 14px/1 var(--f-body);cursor:pointer;backdrop-filter:blur(10px);text-shadow:none}
+#ggrund .gr-schluss button:hover{background:rgba(70,58,42,.6)}
+#ggrund .gr-schluss .gr-haupt{border-color:transparent;background:#fbf1da;color:#2b2419}
+#ggrund .gr-schluss .gr-haupt:hover{background:#fff}
+#ggrund .gr-schluss button[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){#blende.da,#ggrund .gr-schluss{animation:none}}

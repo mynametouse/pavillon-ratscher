@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { LATE } from '../core/late.js';
 import { KERN } from '../core/kern.js';
 import { SAVE } from '../core/save.js';
-import { $, BASE, stage } from '../core/head.js';
+import { $, BASE, cam, stage } from '../core/head.js';
 import { DOOR, G, ORT, P } from '../game/walkable.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { opt } from '../game/player.js';
@@ -336,8 +336,41 @@ export const audio = (() => {
       if (!has('amb_wind')) startSynthWind();
     }, 2500);
   }
+  // v25-erleben: where one listens from above the garden planned, and on the way down into it. It was a fixed point beside the pavilion: whoever looked at the
+  // other end of the garden heard its middle, and going in changed nothing – the plan sounded like the lawn. Now the ear goes with the camera: half the way
+  // down to what one looks at (never higher than 30 m), its own place on foot. hoch: 0 on the ground … 1 from forty metres up. null: as everywhere else
+  const OHR = { x: 0, y: 0, z: 0, yaw: 0, hoch: 0 };
+  let ohrDa = false;
+  function hoere() {
+    const D = document.body.dataset,
+      flug = D.ggFlug === '1' || D.rundgang === '1';
+    ohrDa = flug || (!!(window.GG && window.GG.on) && P.mode !== 'walk');
+    if (!ohrDa) return;
+    const m = cam.matrixWorld.elements,
+      // the camera looks along −z of its own axes
+      f = [-m[8], -m[9], -m[10]],
+      c = cam.position,
+      g = KERN.ground ? KERN.ground(c.x, -c.z) : 0,
+      h = Math.max(0, c.y - (Number.isFinite(g) ? g : 0)),
+      e = h <= 2.5 ? h : Math.min(30, 2.5 + (h - 2.5) * 0.5),
+      weg = Math.min((h - e) / Math.max(0.12, -f[1]), h > 60 ? 1e4 : 70);
+    OHR.x = c.x + f[0] * weg;
+    OHR.y = -(c.z + f[2] * weg);
+    OHR.z = c.y + f[1] * weg;
+    // (straight down the top of the picture says where ahead is)
+    OHR.yaw = Math.hypot(f[0], f[2]) > 0.06 ? Math.atan2(f[0], -f[2]) : Math.atan2(m[4], -m[6]);
+    const k = THREE.MathUtils.clamp((h - 2.5) / 38, 0, 1);
+    OHR.hoch = k * k * (3 - 2 * k);
+  }
   // ---- positional one-shots and loops (stereo pan from the view direction, distance attenuation, air damping) ----
   function spatial(x, y, ref = 8) {
+    if (ohrDa) {
+      const dx = x - OHR.x,
+        dy = y - OHR.y,
+        d = Math.hypot(dx, dy, Math.max(0, OHR.z - 1.6)) || 0.01,
+        pan = ((dx * Math.cos(OHR.yaw) - dy * Math.sin(OHR.yaw)) / d) * Math.min(1, d / 2);
+      return { pan, vol: 1 / (1 + (d / ref) * (d / ref)), dist: d, lp: Math.max(900, 14000 - d * 160) };
+    }
     const top = P.mode === 'top',
       lx = P.mode === 'walk' ? P.x : top ? P.tx : LAGE.C[0] + Math.sin((P.az * Math.PI) / 180) * P.r * 0.5,
       ly = P.mode === 'walk' ? P.y : top ? P.ty : LAGE.C[1] + Math.cos((P.az * Math.PI) / 180) * P.r * 0.5;
@@ -755,7 +788,9 @@ export const audio = (() => {
     const t = ctx.currentTime,
       show = vis && stage.offsetParent !== null;
     master.gain.setTargetAtTime(show ? 1 : 0, t, 0.15);
-    const inside = insideNow(),
+    hoere(); // v25-erleben
+    const hoch = ohrDa ? OHR.hoch : 0,
+      inside = hoch > 0.02 ? false : insideNow(),
       high = P.mode === 'walk' ? THREE.MathUtils.clamp(P.feet / G.zD, 0, 1) : 0.6;
     windMul = 0.75 + high * 1.0;
     forest = window.FOREST && LATE.FOREST.amb ? LATE.FOREST.amb() : 0;
@@ -763,9 +798,22 @@ export const audio = (() => {
     const openEG = DOOR.eg ? DOOR.eg.t > 0.5 : false,
       openOG = DOOR.ogE ? DOOR.ogE.t > 0.5 : false,
       inOG = P.feet > G.zU - 0.2;
-    const RT = LATE.KLANG && LATE.KLANG.raumton(); // natur-klang: the garden's houses by their walls and by how far their doors stand open
-    ambLP.frequency.setTargetAtTime(RT ? RT.lp : inside ? ((inOG ? openOG : openEG) ? 5500 : 900) : 16000, t, 0.25);
-    amb.gain.setTargetAtTime(RT ? RT.v : inside ? 0.55 : 1, t, 0.25);
+    const RT = hoch > 0.02 ? null : LATE.KLANG && LATE.KLANG.raumton(); // natur-klang: the garden's houses by their walls and by how far their doors stand open
+    // v25-erleben: from above the garden is quieter and duller (down to 45 %, 2600 Hz); coming down it opens
+    ambLP.frequency.setTargetAtTime(
+      hoch > 0
+        ? 16000 * Math.pow(2600 / 16000, hoch)
+        : RT
+          ? RT.lp
+          : inside
+            ? (inOG ? openOG : openEG)
+              ? 5500
+              : 900
+            : 16000,
+      t,
+      0.25
+    );
+    amb.gain.setTargetAtTime(hoch > 0 ? 1 - 0.55 * hoch : RT ? RT.v : inside ? 0.55 : 1, t, 0.25);
     wetBus.gain.setTargetAtTime(RT ? RT.hall : inside ? 0.22 : 0.0, t, 0.2);
     const K = klang(), // natur-klang
       hier = K ? K.tag() : null, // natur-klang: listening to another hour (audio/klang_probe.js)
@@ -802,6 +850,7 @@ export const audio = (() => {
     } catch (e) {}
   }
   return {
+    ohr: () => (ohrDa ? OHR : null), // v25-erleben: { x, y, z, yaw (rad), hoch } from above and in flight, null: as before
     enable(v) {
       on = v;
       if (v) {

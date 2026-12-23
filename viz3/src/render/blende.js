@@ -1,0 +1,121 @@
+// ===================== natur-erleben 2: one picture dissolves into the next (BLENDE) =====================
+// Where the light, the hour or the place changes at once, the page used to jump – and showed the half-finished picture while sky, light and shadows were
+// worked out anew. Here the picture of now is laid over the view, whatever is to change changes under it, and only when that is done it dissolves.
+// It moves a breath nearer meanwhile (the page's compositor does that, also while the processor is busy), so that the wait does not look like a halt.
+//   BLENDE.halte()              keeps the picture of now over the view
+//   BLENDE.los(ms)              lets it dissolve
+//   BLENDE.bald(o)              … by itself, as soon as the light under it is ready; o as below
+//   BLENDE.ueber(fn, o)         both: fn() changes something under it; o: { ms: how long it dissolves, min: at least held (s), max: at most (s) }
+//   BLENDE.an                   is one shown?
+// One small canvas, made at first use; nothing runs while none is shown.
+import { stage } from '../core/head.js';
+import { KERN } from '../core/kern.js';
+import { markDirty } from '../core/assets.js';
+import { cv } from '../game/input.js';
+import { applyCam } from '../game/camera.js';
+import { DN } from '../time/daynight.js';
+import { renderFrame } from './render.js';
+export const BLENDE = (() => {
+  const S = { an: false, n: 0, ms: 0, wartet: null };
+  let el = null,
+    uhr = 0;
+  function halte(kind = 'still') {
+    try {
+      const t0 = performance.now();
+      if (!el) {
+        el = document.createElement('canvas');
+        el.id = 'blende';
+        el.setAttribute('aria-hidden', 'true');
+        stage.appendChild(el);
+      }
+      clearTimeout(uhr);
+      const k = Math.min(1, 1600 / Math.max(1, cv.width)),
+        w = Math.max(1, Math.round(cv.width * k)),
+        h = Math.max(1, Math.round(cv.height * k));
+      if (el.width !== w || el.height !== h) {
+        el.width = w;
+        el.height = h;
+      }
+      // (what WebGL drew can only be read in the same task)
+      applyCam();
+      renderFrame(kind);
+      el.getContext('2d').drawImage(cv, 0, 0, w, h);
+      el.style.transition = '';
+      el.className = '';
+      void el.offsetWidth; // (its slow way nearer begins anew)
+      el.className = 'da';
+      S.an = true;
+      S.n++;
+      S.ms = Math.round(performance.now() - t0);
+      return true;
+    } catch (e) {
+      weg();
+      return false;
+    }
+  }
+  function weg() {
+    clearTimeout(uhr);
+    S.an = false;
+    S.wartet = null;
+    if (!el) return;
+    el.className = '';
+    el.width = el.height = 1; // (gives its memory back)
+  }
+  function los(ms = 800) {
+    if (!S.an || !el) return;
+    el.style.transition = `opacity ${ms}ms ease-in-out`;
+    el.classList.add('weg');
+    clearTimeout(uhr);
+    uhr = setTimeout(weg, ms + 80);
+    markDirty();
+  }
+  // it dissolves by itself as soon as what is under it is ready
+  function bald(o = {}) {
+    if (S.an) S.wartet = { t: 0, bilder: 0, min: o.min ?? 0.12, max: o.max ?? 2.2, ms: o.ms ?? 700, fertig: o.fertig };
+  }
+  function ueber(fn, o = {}) {
+    // (a second change while the first one is still held: the same picture stays)
+    if (!S.wartet) halte(o.kind);
+    bald(o);
+    let r;
+    try {
+      r = fn && fn();
+    } catch (e) {
+      weg();
+      throw e;
+    }
+    markDirty(true);
+    return r;
+  }
+  // the light of the new hour is there: sky, the light from all sides, the shade worked out for it
+  const bereit = () => {
+    try {
+      return !DN.active || DN.ready();
+    } catch (e) {
+      return true;
+    }
+  };
+  KERN.tick(dt => {
+    const w = S.wartet;
+    if (!w) return;
+    w.t += dt;
+    w.bilder++;
+    if (w.t < w.max && (w.t < w.min || w.bilder < 3 || !bereit())) return void markDirty();
+    S.wartet = null;
+    los(w.ms);
+    if (w.fertig) w.fertig();
+  }, 'render/blende');
+  return {
+    halte,
+    los,
+    bald,
+    ueber,
+    weg,
+    bereit,
+    S,
+    get an() {
+      return S.an;
+    },
+  };
+})();
+window.BLENDE = BLENDE;
