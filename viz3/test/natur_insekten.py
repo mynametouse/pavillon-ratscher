@@ -51,11 +51,21 @@ with lib.browser() as b:
     for i in range(30):
         E('GAME.step(0.1)')
         if i % 10 == 9: time.sleep(0.5)
+    # the perennials' models come from a worker, and they name their flowers when a picture is drawn (gbau/gb_staude.js): the insects have to notice by themselves
+    karten = {}
+    for i in range(30):
+        E('GAME.shot(); 0')
+        for k in range(8): E('GAME.step(0.1)')
+        karten = J("INSEKTEN.debug.orte().filter(o => !o.wiese).reduce((a, o) => (a[o.art] = (a[o.art] || 0) + 1, a), {})")
+        if sum(karten.values()) > 10 and not E('window.GBSTAUDE ? GBSTAUDE.S.offen : 0'): break
+        time.sleep(0.5)
+    print('perennials', json.dumps(J("window.GBSTAUDE ? { bereit: GBSTAUDE.S.bereit, offen: GBSTAUDE.S.offen, nah: GBSTAUDE.S.nah, fehler: GBSTAUDE.S.fehler } : null")), json.dumps(karten), flush=True)
+    E('INSEKTEN.debug.neu(); 0')
+    for i in range(12): E('GAME.step(0.1)')
     st = J('INSEKTEN.stand()')
     print('stand', json.dumps(st), flush=True)
     ck('no error in the module', not st['err'], st['err'])
     ck('blossoms found', st['orte'] > 20, f"{st['orte']} places")
-    karten = J("INSEKTEN.debug.orte().filter(o => !o.wiese).reduce((a, o) => (a[o.art] = (a[o.art] || 0) + 1, a), {})")
     ck('blossoms read from the drawn bed', sum(karten.values()) > 10, json.dumps(karten))
     ck('bees and bumblebees at the bed', st['zahl'].get('biene', 0) >= 2 and st['zahl'].get('biene', 0) + st['zahl'].get('hummel', 0) >= 3, json.dumps(st['zahl']))
     # let them work for a while: bees sit down on the drawn blossoms
@@ -152,7 +162,9 @@ with lib.browser() as b:
     # ---- the discovery book ----
     ev = J("KERN.events().filter(e => e.name === 'tiere:entdeckt').map(e => [e.data.id, e.data.title, e.data.text])")
     print('book', json.dumps(ev, ensure_ascii=False), flush=True)
-    ck('entered in the discovery book with a sentence', any(e[0] in ('biene', 'hummel') and len(e[2] or '') > 20 for e in ev), json.dumps(ev, ensure_ascii=False)[:300])
+    # (which of the insects one makes out first is chance, and birds and others stand in the same book)
+    INS = J('Object.keys(INSREIN.ARTEN)')
+    ck('entered in the discovery book with a sentence', any(e[0] in INS and len(e[2] or '') > 20 for e in ev), json.dumps(ev, ensure_ascii=False)[:300])
 
     # ---- the lawn of today: clover and daisies ----
     r = J('NI.wiese()')
@@ -193,12 +205,16 @@ with lib.browser() as b:
         E('GAME.step(0.1)')
     if knie:
         E(f"PLAY.sit({{ x: {knie[1]}, y: {knie[2] - 0.3}, eye: {knie[3] + 0.3}, yaw: 0, pitch: -45, kind: 'sit' }}); 0")
-        for i in range(16): E('GAME.step(0.1)')
+        # (down on the knees takes half a second; a step alone does not move the camera, a picture does – and the insects go by the camera)
+        for i in range(8): E('GAME.step(0.1)')
+        E('GAME.shot(); 0')
+        for i in range(14): E('GAME.step(0.1)')
         vorn = J("""(() => { const c = GAME.cam.position, b = [c.x, -c.z, c.y], T = INSEKTEN.S.tiere.filter(a => a.site && a.site.fh && ['sitz', 'land', 'steigt', 'oben'].includes(a.st));
           return { auge: b.map(v => +v.toFixed(2)), da: T.length, vorn: T.filter(a => INSREIN.vorLinse(b, a.site, 0)).map(a => [a.id, a.st, a.site.fh]) }; })()""")
         lib.shot(pg, OUT, '39_knien')
         E('PLAY.stand(true); 0')
         for i in range(8): E('GAME.step(0.1)')
+        E('GAME.shot(); 0')
     ck('who kneels down: nobody sits on a flower that is not drawn there', bool(vorn) and not vorn['vorn'] and vorn['auge'][2] < knie[3] + 0.6, json.dumps([knie, vorn]))
     E("for (const k of ['biene', 'hummel', 'blaeuling']) INSEKTEN.debug.zwinge(k, null); 0")
     # who sits still for a while gets a visit
