@@ -3,6 +3,7 @@
 //   G, or the eye at the lever of the views: everything goes but the garden – bar, library, windows, handles, measures, colours on the ground. G, Esc or the
 //      small button at the lower right brings all of it back exactly as it was. Planning and walking remember each for itself; walking also for the next
 //      visit (planning always begins with its menus, so that nobody stands before an empty page and wonders).
+//      One can go on working without the menus: a click takes a thing as ever, only then its handles show; Esc lets go of it, the next Esc brings the menus.
 //   Something is dragged, turned, drawn: library and windows are gone until the button is let go. Something is in the hand to be set: they are a breath of
 //      themselves while the pointer is over the garden, and there again when it comes back to them. A slider in the properties moves: only the library goes.
 //   The hiding itself is one rule for all children of the 3D view's panel (shell/css/gg_menue.css) – a window added later needs nothing.
@@ -11,6 +12,7 @@ import { KERN } from '../core/kern.js';
 import { SAVE } from '../core/save.js';
 import { markDirty } from '../core/assets.js';
 import { P } from '../game/walkable.js';
+import { GBAU } from '../gbau/gb_modus.js';
 import { GGFREIN as F } from './gg_fenster_rein.js';
 export const GGNUR = (() => {
   let GG = null;
@@ -18,7 +20,7 @@ export const GGNUR = (() => {
     ok = v => v === null || (!!v && v.v === 1 && typeof v.fuss === 'boolean');
   if (!SAVE.keys().some(k => k.key === KEY))
     SAVE.key(KEY, { owner: 'Garten gestalten: zu Fuß ohne Menüs', kind: 'json', def: null, check: ok });
-  const S = { planen: false, fuss: false, el: null, ruhe: 0, war: null };
+  const S = { planen: false, fuss: false, el: null, ruhe: 0, war: null, greif: false, sel: null };
   const body = document.body;
   try {
     const v = SAVE.get(KEY);
@@ -58,11 +60,20 @@ export const GGNUR = (() => {
     S.ruhe = performance.now() + (lang ? 3800 : 2600);
   }
   function male() {
-    const x = an();
+    const x = an(),
+      // something was taken while the menus are away: its handles show
+      g = x && !!(GG.sel || GG.armiert);
+    if (S.greif !== g) body.dataset.gggreif = (S.greif = g) ? '1' : '';
     if (S.war === x) return;
     S.war = x;
     body.dataset.ggnur = x ? '1' : '';
     if (x) weg('');
+    else if (GG && GG.on && S.sel) {
+      // what was chosen before is chosen again
+      const q = S.sel;
+      if (!GG.sel && (q.art !== 'bau' || GBAU.state.items.some(it => it.id === q.id))) GG.waehle(q.art, q.id);
+      S.sel = null;
+    }
     if (GG && GG.el.bib) {
       const b = knopf();
       b.hidden = !x;
@@ -77,8 +88,12 @@ export const GGNUR = (() => {
     const w = welt();
     S[w] = !!v;
     if (v) {
-      // nothing stays in the hand, no list hangs open: it is a look at the garden (windows and what is chosen are there again afterwards)
+      // nothing stays in the hand or marked: it is a look at the garden (the windows and what is chosen are there again afterwards)
       if (GG.armiert) GG.arm(null);
+      if (GG.sel && !S.war) {
+        S.sel = { art: GG.sel.art, id: GG.sel.id };
+        GG.waehle(null);
+      }
       if (document.activeElement && document.activeElement !== body) document.activeElement.blur();
     }
     if (w === 'fuss')
@@ -86,6 +101,14 @@ export const GGNUR = (() => {
         SAVE.set(KEY, { v: 1, fuss: S.fuss });
       } catch (e) {}
     male();
+    return true;
+  }
+  // Esc while the menus are away: what is in the hand, what is chosen, then the menus (a drag is ended by the handles themselves)
+  function esc() {
+    if (Z.weg === 'zieht') return false;
+    if (GG.armiert) GG.arm(null);
+    else if (GG.sel) GG.waehle(null);
+    else return setze(false);
     return true;
   }
   // ---------------- stepping back ----------------
@@ -166,10 +189,12 @@ export const GGNUR = (() => {
     KERN.on('gg:modus', d => {
       S.planen = false;
       S.war = null;
+      S.sel = null;
       weg('');
       if (d && d.on) male();
       else {
-        body.dataset.ggnur = '';
+        body.dataset.ggnur = body.dataset.gggreif = '';
+        S.greif = false;
         if (S.el) S.el.hidden = true;
       }
     });
@@ -177,6 +202,7 @@ export const GGNUR = (() => {
   });
   return {
     setze,
+    esc,
     get an() {
       return an();
     },

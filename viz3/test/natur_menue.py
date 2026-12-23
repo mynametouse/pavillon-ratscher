@@ -156,6 +156,16 @@ with lib.browser() as b:
             pg.keyboard.press('g'); settle(4); time.sleep(0.3); pl = J("Object.keys(MN.teile())"); bild('13_plan_nur')
             pg.keyboard.press('g'); settle(3); E("GG.ansicht('vogel', { ganz: true })"); lande(); E("GG.waehle('bau', GBAU.state.items[0].id)"); lande()
             ck('G in the plan: the drawing, its scale and the line with its sources stay, nothing else', set(pl) <= {'ggnur', 'topsvg', 'topscale', 'geoattr'} and 'geoattr' in pl, json.dumps(pl))
+            # working without the menus: a click takes the thing and shows its handles, Esc lets go of it, the next Esc brings the menus with what was chosen before
+            k = J("GGFENSTER.dingKasten()"); o = J("(() => { const r = MN.host().getBoundingClientRect(); return [r.left, r.top]; })()")
+            pg.keyboard.press('g'); settle(4); w0 = J("({ sel: GG.sel, greif: document.body.dataset.gggreif || '' })")
+            pg.mouse.click(o[0] + (k[0] + k[2]) / 2, o[1] + (k[1] + k[3]) / 2); settle(5); time.sleep(0.3)
+            w1 = J("({ sel: GG.sel && GG.sel.art, an: GGNUR.an, griff: getComputedStyle(document.getElementById('gggriff')).visibility, t: Object.keys(MN.teile()) })"); bild('14_ohne_menues_anfassen')
+            pg.keyboard.press('Escape'); settle(4); w2 = J("({ sel: GG.sel, an: GGNUR.an })")
+            pg.keyboard.press('Escape'); settle(5); w3 = J("({ sel: GG.sel && GG.sel.art, an: GGNUR.an, menu: !!HUD.open })")
+            ck('without the menus one can go on working: a click shows the handles, no window comes; Esc lets go, the next Esc brings the menus back',
+               w0 == {'sel': None, 'greif': ''} and w1['sel'] in ('bau', 'bestand', 'pflanze') and w1['an'] and w1['griff'] == 'visible' and not ({'ggeig', 'ggbib', 'ggtop'} & set(w1['t'])) and w2 == {'sel': None, 'an': True} and w3 == {'sel': 'bau', 'an': False, 'menu': False},
+               json.dumps([w0, w1, w2, w3]))
             # the properties fold to their name, and stay so for the next thing
             h0 = J("MN.teile().ggeig"); pg.click('#ggeig .gg-eh > div'); settle(4)
             h1 = J("MN.teile().ggeig"); bild('12_eigenschaften_klein'); E("GG.waehle('bau', GBAU.state.items[1].id)"); lande()

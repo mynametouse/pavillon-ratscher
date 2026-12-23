@@ -739,6 +739,7 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
     // B: the search (the library opens if it was folded away)
     suche(q) {
       if (!B.el) return;
+      if (window.GGNUR && window.GGNUR.an) window.GGNUR.setze(false); // (B while the menus are away)
       auf();
       B.el.classList.remove('zu');
       const i = B.el.querySelector('input');

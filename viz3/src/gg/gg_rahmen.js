@@ -933,6 +933,7 @@ export const GG = (() => {
   }
   // ---------------- the small window under the bar: hints, plan and lists, the drafts ----------------
   function pop(k) {
+    if (G.pop !== k && window.GGNUR && window.GGNUR.an) window.GGNUR.setze(false); // natur-menue: asked for a window – the menus are back
     G.pop = G.pop === k ? null : k;
     render();
   }
@@ -1337,7 +1338,8 @@ export const GG = (() => {
         return;
       }
       const mod = e.ctrlKey || e.metaKey;
-      if (k === 'escape' && window.GGNUR && window.GGNUR.an) return (window.GGNUR.setze(false), stop()); // natur-menue: the menus first
+      // natur-menue: „Nur der Garten“ – what is chosen lets go, then the menus come back (not a window one does not see)
+      if (k === 'escape' && window.GGNUR && window.GGNUR.an && safe(() => window.GGNUR.esc(), false)) return stop();
       for (const t of G.tasten) {
         if (t.key !== k || (t.o.ansicht && t.o.ansicht !== v) || !!t.o.strg !== mod) continue;
         if (k === 'escape' && t.o.fenster) continue; // natur-menue: the windows after what is in the hand, the one opened last first

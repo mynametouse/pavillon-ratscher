@@ -3,9 +3,10 @@
    the other modules. A window handed in with GG.melde needs nothing from here but a class: see .gg-fenster at the end. */
 
 /* ---- „Nur der Garten“: one rule for everything in the panel of the 3D view, also for what comes later; the action on foot stays, small; the plan keeps its
-   drawing, the scale and the line with its sources ---- */
+   drawing, the scale, a photo or a map laid under it and the line with its sources. A thing taken while the menus are away has its handles (gggreif) ---- */
 body[data-ggnur="1"] #p-3d>:not(#stage):not(#ggnur):not(#loading):not(#menu):not(#actrow):not(#npcpanel):not(#npcsub):not(#talkbtn):not(#machwin):not(#topsvg):not(#topscale):not(#geoattr):not(.vw-bleibt),
-body[data-ggnur="1"] #stage>:not(canvas){opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity .16s,visibility 0s .16s}
+body[data-ggnur="1"] #stage>#gggaeste,body[data-ggnur="1"] #stage .gg-griff-schnell,
+body[data-ggnur="1"]:not([data-gggreif="1"]) #stage>:not(canvas):not(.gg-luft-bild):not(.gg-sonne-bild){opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity .16s,visibility 0s .16s}
 body[data-ggnur="1"] #p-3d>#actrow{left:12px;right:12px;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 28px);opacity:.82}
 #ggnur{position:absolute;z-index:9;right:14px;bottom:max(14px,env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:8px;box-sizing:border-box;height:34px;padding:0 9px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:rgba(24,24,22,.62);color:#f1f2ec;font:500 12.5px/1 var(--f-body);cursor:pointer;opacity:.5;transition:opacity .35s}
 #ggnur[hidden]{display:none}
