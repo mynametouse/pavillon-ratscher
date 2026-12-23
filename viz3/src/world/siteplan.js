@@ -632,6 +632,22 @@ export const SITEPLAN = (() => {
       : 'N ↑';
     b.title = a ? 'Der Plan steht am Garten ausgerichtet; Norden liegt, wohin der Pfeil zeigt' : '';
   }
+  // v25-menue: the signs the modules have drawn – distances of what is chosen (gg/gg_masse.js), names and sizes of what is planned (gbau/gb_modus.js) –
+  // as boxes [left, top, right, bottom]
+  function schilderIn(h) {
+    const B = [];
+    for (const m of h.matchAll(
+      /<g class="gg-masse-p[^"]*" transform="translate\(([-\d.]+),([-\d.]+)\)"><rect x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"/g
+    )) {
+      const [x, y, rx, ry, w, hh] = m.slice(1).map(Number);
+      B.push([x + rx, y + ry, x + rx + w, y + ry + hh]);
+    }
+    for (const m of h.matchAll(/<text class="gb-(?:lb|dim)[^"]*" x="([-\d.]+)" y="([-\d.]+)">([^<]*)</g)) {
+      const w = m[3].length * 7.5 + 8;
+      B.push([+m[1] - w / 2, +m[2] - 9, +m[1] + w / 2, +m[2] + 9]);
+    }
+    return B;
+  }
   function drawOverlay() {
     if (!svg) return;
     if (!S.on) {
@@ -649,6 +665,7 @@ export const SITEPLAN = (() => {
       'bound'
     );
     for (const k of HOOKS) if (k.draw) h += k.draw(pr, W, H) || '';
+    const schilder = schilderIn(h);
     if (S.sel) {
       const B = BUILD[S.sel];
       const H0 = heim(S.sel);
@@ -702,7 +719,7 @@ export const SITEPLAN = (() => {
         BUILD[b].rects.reduce((s, q) => s + q.hx * q.hy, 0) - BUILD[a].rects.reduce((s, q) => s + q.hx * q.hy, 0)
     ))
       if (k !== S.sel) L.push([k, 'bl']);
-    const placed = [],
+    const placed = schilder, // (v25-menue: the names of the site keep clear of them)
       W0 = SZ.w,
       H0 = SZ.h;
     const put = (p, s, cls, ang, fs = 12.5) => {
@@ -1347,4 +1364,6 @@ export const SITEPLAN = (() => {
 })();
 LATE.SITEPLAN = SITEPLAN;
 window.SITEPLAN = SITEPLAN;
+// v25-haerte: a building or a tree of today put right in another window of the page (core/save.js folge)
+SAVE.folge('pav-site', () => SITEPLAN.applySite(GBLAGE.site(), { save: false }));
 window.GEOH = { V, bldRects, rectCorners, inRect, bldSet, mkFence, rmFence }; // for tests

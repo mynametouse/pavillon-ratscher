@@ -49,8 +49,11 @@ export const GBECHTREIN = (() => {
     'dach_glas',
     'maschen',
     'stabmatte',
+    'rob_netz', // v25-roboter
+    'rob_draht',
     'pflanze',
     'heckelaub',
+    'eichenlaub', // v25-blick
     'rasen1',
     'rasen2',
     'fl_erde',

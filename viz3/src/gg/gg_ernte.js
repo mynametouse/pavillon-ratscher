@@ -67,6 +67,7 @@ export const GGERNTE = (() => {
   if (!SAVE.keys().some(k => k.key === KEY))
     SAVE.key(KEY, { owner: 'Ernte: Korb, Vorrat, was gepflückt ist', kind: 'json', def: null, check: ok });
   let Z = E.sanitize(safe(() => SAVE.get(KEY), null));
+  SAVE.folge(KEY, () => (Z = E.sanitize(SAVE.get(KEY)))); // v25-haerte: picked in another window of the page
   let spT = 0;
   function speichere() {
     clearTimeout(spT);
@@ -1376,7 +1377,7 @@ export const GGERNTE = (() => {
   (window.GGQ = window.GGQ || []).push(GG => {
     if (!GG) return;
     if (GG.werkzeug) GG.werkzeug({ id: 'ernte', name: 'Ernten', order: 23, an: () => U.an, schalte: v => zeige(v) });
-    if (GG.taste) GG.taste('escape', () => (zeige(false), true), { wenn: () => U.an });
+    if (GG.taste) GG.taste('escape', () => (zeige(false), true), { wenn: () => U.an, fenster: 'ggernte' });
     if (GG.hilfe && GG.hilfe.zeile)
       GG.hilfe.zeile({
         id: 'ernte',

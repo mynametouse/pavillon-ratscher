@@ -196,7 +196,8 @@ export const HSCHAEFER = (() => {
       Rs = Ru + RIPPE, // the sheathing's underside
       Rb = Rs + SCH + 0.003, // the skin
       ov = o.ueb,
-      wE = Math.asin((hw + ov) / (Ru + 0.05)), // the arch's end
+      // the arch's end (v25-haerte: at most where it hangs almost straight down – a narrow wagon with a wide overhang had no roof edge at all)
+      wE = Math.asin(Math.min(0.94, (hw + ov) / (Ru + 0.05))),
       ogv = 0.3, // the roof's overhang in front (over the steps) and behind
       ogh = 0.14,
       ya = y0 - ogh,
@@ -321,6 +322,8 @@ export const HSCHAEFER = (() => {
     // boards along the wagon, no two of one width
     for (const [p, q, i] of bretter(-hw + CL, hw - CL, 0.135, 0.003, 11))
       K.box('boden', p, q, y0 + CL, y1 - CL, zJ1, zf - rnd(i, 5) * 0.0015, 'y', { cast: false });
+    // (v25-drinnen: inside they are oiled; the veranda's are the weather's)
+    K.box('diele_oel', -hw + T, hw - T, y0 + T, y1 - T, zf - 0.003, zf + 0.0015, 'y', { cast: false });
     K.fl('Boden', 'Dielen 27 mm', (o.w - 2 * CL) * (o.d - 2 * CL));
     K.fl('Boden', 'Bodendämmung Holzfaser 8 cm', (o.w - 0.1) * o.d);
     K.walk(-hw + T - 0.02, hw - T + 0.02, y0 + T - 0.02, y1 + 0.03, zf);
@@ -1054,12 +1057,14 @@ export const HSCHAEFER = (() => {
       D.teppich([0.02, (kv + yi1) / 2 - 0.12, zf], Math.min(1.9, yi1 - kv - 0.9), 0.62, 'flicken', 90);
       D.fertig('Läufer');
       // light: a lamp under the roof, small ones over the berth
-      const ly = (kv + yi1) / 2 + 0.05;
+      // (v25-sinn: under the rib that is nearest – between two of them it hung in the air)
+      const lm = (kv + yi1) / 2 + 0.05,
+        ly = rip.reduce((a, b) => (Math.abs(b - lm) < Math.abs(a - lm) ? b : a));
       D.pendel([0.06, ly, hoehe(Ru, 0) - 0.002], 0.2, 'papier', 0.15);
       const bx = [-0.92, -0.5, 0, 0.5, 0.92].map(q => q * (xi - 0.06));
       D.lichterkette(
         bx.map(x => [x, yi0 + 0.05, hoehe(Ru - 0.03, x)]),
-        { je: 0.22, k: 0.22, durchhang: 0.12 }
+        { je: 0.22, k: 0.22, durchhang: 0.12, haken: 0.13 }
       );
       D.fertig('Lichter');
       eingebaut.push({
@@ -1124,7 +1129,7 @@ export const HSCHAEFER = (() => {
           yb - 0.05,
           zc + Math.cos(a) * (Ru - 0.012),
         ]),
-        { je: 0.24, k: 0.3, durchhang: 0.04 }
+        { je: 0.24, k: 0.3, durchhang: 0.04, haken: 0.13 }
       );
       D.fertig('Außenschmuck', { aussen: true });
       K.fl('Ausstattung', 'Textilien, Geschirr, Lampen, Kleines', 1, 'Satz');
@@ -1132,7 +1137,7 @@ export const HSCHAEFER = (() => {
     if (ofenDa) {
       K.phase(8);
       const ox = -xi + 0.34,
-        oy = yi1 - 0.46;
+        oy = yi1 - 0.41; // (v25-sinn: 5 cm further on – the pipe went through the edge of a rib)
       K.teil('Hitzeschutz');
       K.box('zink', -xi + 0.035, -xi + 0.039, oy - 0.42, oy + 0.42, zf + 0.06, zf + 1.35, null, { cast: false });
       for (const dy of [-0.36, 0.36])
@@ -1320,7 +1325,7 @@ export const HSCHAEFER = (() => {
       extra: { flue: O ? O.flue : null, kg },
       innen,
       licht: D.licht,
-      lichtRaum: { box: [-xi, xi, yi0, yi1, zf - 0.005, hoehe(Rs, 0)] },
+      lichtRaum: { box: [-xi, xi, yi0, yi1, zf - 0.005, hoehe(Rs, 0)], bogen: [zc, Rs] }, // (bogen: v25-drinnen, the vault)
       phasen: phasen(o, ver, ofenDa),
       bau: bauweise({
         o,
@@ -1717,7 +1722,7 @@ export const HSCHAEFER = (() => {
             'Das Blech bündig mit der Schalung schneiden. Es muss vorn 3 cm überstehen, damit das Wasser abtropft.',
           sicher: 'Blechkanten schneiden wie Messer: Handschuhe tragen, bei Wind nicht arbeiten.',
           werkzeug: ['Blechschere', 'Falzzange', 'Handschuhe', 'Leiter'],
-          material: [`${nB} Bahnen`, 'Trennvlies', 'Haften und Schrauben'],
+          material: [`${nB} Bahnen`, 'Trennvlies', `rund ${nB * 12} Haften mit Schrauben`],
           min: 360,
           art: 'legen',
           fest: 'klopfen',
@@ -1753,7 +1758,7 @@ export const HSCHAEFER = (() => {
           achten: 'Unten steht die Schalung über die Querbalken hinaus: das Wasser tropft frei ab.',
           fehler: 'Die Deckleisten durch beide Bretter schrauben. Dann reißt das Holz, wenn es im Sommer schwindet.',
           werkzeug: [SAEGE, 'Stichsäge', AS, WW],
-          material: ['Lärchen- oder Fichtenbretter 22 mm', 'Edelstahlschrauben'],
+          material: ['Lärchen- oder Fichtenbretter 22 mm', 'rund 400 Edelstahlschrauben 4 × 45'],
           min: 480,
           aus: [
             ['Schalung', 'Schalbretter', { je: 6 }],

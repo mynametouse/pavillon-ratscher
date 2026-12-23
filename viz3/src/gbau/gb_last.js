@@ -219,6 +219,7 @@ export const GBLAST = (() => {
     fassH: 480,
     liner: 430,
     beton: 2300,
+    werk_estrich: 2300, // v25-werkstatt: its steel is tied to the footings (gb_werk_werkbau.js): the slab holds the posts down
     platte: 2500,
     klinker: 1900,
     glas: 1250, // drawn 8 mm for 4 mm of glass
@@ -283,6 +284,8 @@ export const GBLAST = (() => {
     'Auflageholz',
     'Wandanschluss',
     'Dachrinne',
+    'Lichtplatte', // v25-werkstatt: clear sheets and the battens under them
+    'Dachlatte',
   ]);
   const TRAEGT = new Set([
     'Rähm',
@@ -909,7 +912,8 @@ export const GBLAST = (() => {
       pult = o.dach === 'pult' || o.dach === 'flach',
       latten = B.parts.some(p => p.bt === 'Latte'),
       // (a room at a gable stands on poured footings, gbau/gb_wg.js)
-      fund = zu && !(A && A.form === 'giebel') ? FUND[o.fund] || FUND.punkt : FUND.loch,
+      // (v25-werkstatt: … and so do the posts of a workshop, walls or not)
+      fund = zu && !(A && A.form === 'giebel') && B.typ !== 'werkschuppen' ? FUND[o.fund] || FUND.punkt : FUND.loch,
       FP = B.parts
         .filter(p => p.bt === 'Fundament')
         .map(p => (p.t === 'pipe' ? [p.c[0], p.c[1]] : [mitte(p.a, 0), mitte(p.a, 1)])),

@@ -2,7 +2,8 @@
 //   node tools/garten/gaerten_karten.mjs                 the plan of each garden, drawn by the generator on the plot at its real place → <id>.svg
 //                                                        (a card shows it as long as its garden has no photos), and what the card says about price and lights
 //   node tools/garten/gaerten_karten.mjs --fotos ORDNER  takes over the photos of the browser test (viz3/test/natur_gaerten.py → out/natur_gaerten/karten/,
-//                                                        <id>-tag.jpg and <id>-abend.jpg) and marks these gardens with `bild: true`
+//                                                        <id>-tag.jpg and <id>-abend.jpg) and marks these gardens with `bild: true`; v25-stimmig: also
+//                                                        the photo of each style (viz3/test/v25_stimmig.py → stil-<id>.jpg, gbau/gb_ideen_daten.js)
 // Run it again when the generator, the catalogue's free types or the seeds (`beste`) have changed.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -37,6 +38,21 @@ if (k > 0) {
     daten = setze(daten, g.id, 'bild', 'true');
     console.log(g.id, P.map(p => Math.round(fs.statSync(path.join(ZIEL, p)).size / 1024) + ' KB').join(' · '));
   }
+  const STILE = fileURLToPath(new URL('src/gbau/gb_ideen_daten.js', V)),
+    { GBIDAT } = await M('gbau/gb_ideen_daten.js');
+  let stile = fs.readFileSync(STILE, 'utf8');
+  for (const g of GBIDAT.GESTALT) {
+    const p = `stil-${g.id}.jpg`;
+    if (!fs.existsSync(path.join(von, p))) continue;
+    fs.copyFileSync(path.join(von, p), path.join(ZIEL, p));
+    if (!g.bild)
+      stile = stile.replace(
+        new RegExp(`(\n      id: '${g.id}',\n      beste: [^\n]*\n      foto: [^\n]*\n)`),
+        '$1      bild: true,\n'
+      );
+    console.log('Stil', g.id, Math.round(fs.statSync(path.join(ZIEL, p)).size / 1024) + ' KB');
+  }
+  fs.writeFileSync(STILE, stile);
 } else {
   const { GBIDEEN: G } = await M('gbau/gb_ideen.js'),
     { GBIDBLICK } = await M('gbau/gb_ideen_blick.js'),

@@ -195,8 +195,14 @@ export const GBREGELN = (() => {
   const darunter = (a, b) =>
     (DACH.has(typeOf(a)) && typeOf(b) === 'ding') ||
     (DACH.has(typeOf(b)) && typeOf(a) === 'ding') ||
+    imBeet(a, b) ||
+    imBeet(b, a) ||
     offen(a, b) ||
     offen(b, a);
+  // v25-pflege: what waters a bed lies in it; a hose is no building
+  const SCHLAUCH = /^(vs-tropf|pf-mikro)$/,
+    BEETE = /^(hochbeet|gemuese|fruehbeet|gewaechshaus|orangerie|stauden)$/,
+    imBeet = (a, b) => SCHLAUCH.test(typeOf(a)) && BEETE.test(typeOf(b));
   // … and an arch, a string of lights between two posts: another thing may stand between what is solid of it (gb_innen.js offen)
   const offen = (a, b) => {
     const F = a.B && a.B.innen && a.B.innen.offen;
@@ -362,7 +368,12 @@ export const GBREGELN = (() => {
   const frontDeg = it => (((it.az - 90) % 360) + 360) % 360;
   const dirName = deg => SUN[Math.round(GPSUN.wahr(deg) / 45) % 8];
   const typeOf = it => it.typ || (it.B && it.B.typ);
-  const geraet = it => !!(GBKAT.typ(typeOf(it)) || {}).vs; // natur-waerme: what belongs to the supply (stove, tank, battery)
+  const geraet = it => (T => !!(T.vs || T.masch))(GBKAT.typ(typeOf(it)) || {}); // natur-waerme: what belongs to the supply (stove, tank, battery); v25-werkstatt: a machine
+  // v25-werkstatt: two workshops wall to wall (a hall and its annex) – what overlaps is their eaves
+  const tiefIn = (A, B) =>
+    A.some(p => inP(p, B) && Math.min(...B.map((q, i) => segDist(p, q, B[(i + 1) % B.length]))) > 0.75);
+  const anbauWerk = (a, b, A, B) =>
+    typeOf(a) === 'werkschuppen' && typeOf(b) === 'werkschuppen' && !tiefIn(A, B) && !tiefIn(B, A);
   function check(items, site, x = {}) {
     items = items.filter(it => it.typ !== 'leitung'); // natur-versorgung: a cable in the ground – vs/vs_kern.js checks it
     // natur-strom: a device of the supply on a roof, at a wall or in a building is where it belongs – vs/vs_kern.js checks it
@@ -463,7 +474,7 @@ export const GBREGELN = (() => {
         }
       }
       // ---- the brook ----
-      if (site && site.brook && !f.flaeche) {
+      if (site && site.brook && !f.flaeche && !SCHLAUCH.test(typeOf(it))) {
         const db = Math.min(...foot.map(p => site.brook(p[0], p[1])));
         // natur-szenen: a bench, a lantern, a tray is no building – one word for all the loose things there (below), not one each
         if (db < 10 && typeOf(it) === 'ding') lose.push([it.id, db]);
@@ -769,6 +780,7 @@ export const GBREGELN = (() => {
         if (o.an === 'p:' + other.id || other.B.o.an === 'p:' + it.id) continue;
         if (GBGEL.vertraegt(it, other)) continue; // echt-bauen gelaende: walls meet, steps lead up to a terrace
         if (darunter(it, other)) continue; // natur-szenen: a bench under a canopy, a table in a pergola
+        if (anbauWerk(it, other, foot, of)) continue; // v25-werkstatt
         if (overlap(foot, of))
           add(
             it.id,
@@ -815,7 +827,8 @@ export const GBREGELN = (() => {
       // ---- trees standing in the garden today ----
       const inTree = ((site && site.trees) || []).filter(t => inP([t[0], t[1]], foot)).length;
       // (natur-szenen: a bench round a trunk has its tree in the middle on purpose)
-      if (inTree && !(o.moebel && o.moebel[0] && o.moebel[0].d === 'baumbank'))
+      if (inTree && typeOf(it) !== 'pf-netz' && !(o.moebel && o.moebel[0] && o.moebel[0].d === 'baumbank'))
+        // (v25-roboter: so has the harvest net)
         add(
           it.id,
           'warn',
@@ -826,6 +839,7 @@ export const GBREGELN = (() => {
       // ---- planned plants and trees ----
       const tooClose = [];
       for (const p of x.plants || []) {
+        if (typeOf(it) === 'pf-netz' && p.tree) continue; // v25-roboter: it belongs under a tree
         if (inP([p.x, p.y], foot))
           add(
             it.id,
@@ -1069,6 +1083,15 @@ export const GBREGELN = (() => {
             'Funkenflug: keine Äste über oder dicht neben der Mündung – 2,5 m Abstand von der ausgewachsenen Krone.'
           );
       }
+      // natur-innen: a stove somebody put into a room
+      if (f.ofen && !f.feuer)
+        add(
+          it.id,
+          'hint',
+          'ofen',
+          `Holzofen in „${nm}“: vor dem ersten Anheizen nimmt der bevollmächtigte Bezirksschornsteinfeger Ofen und Ofenrohr ab.`,
+          `Abstände zu Holz nach dem Typenschild des Ofens, davor eine Platte, die nicht brennt. Das Rohr geht doppelwandig durch das Dach und endet 40 cm über dem First oder einen Meter von der Dachhaut (${QUELLE.feuer}).`
+        );
       // ---- open fire and the tub's stove: sparks ----
       if (f.funken) {
         // an open fire throws sparks farther than a stove's flue with its cap; buildings of today and planned ones

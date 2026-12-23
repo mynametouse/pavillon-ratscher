@@ -1,0 +1,344 @@
+// ===================== natur-fertigung 13: the sheet's first page – minutes per board, where it jams, the four stages (GGFKETTE) =====================
+// Falko, 23.12.2026: „… wie können Stirnholzbretter möglichst automatisiert hergestellt werden“. One number first: how much work a board still is. Under it one
+// sentence where it jams, a row of bars (how many boards a day every part of the chain lets through; the line is what comes out at the end), then the two
+// things one can do: watch the router, set it up. Everything else is folded away: each step with its ways, money, one's own numbers, where the numbers are from.
+//   GGFKETTE.Z                what is chosen, kept in this browser: { stufe, wege, stunden, satz, strom, zahlen, B }
+//   GGFKETTE.html()           the page        .klick(e) .eingabe(e)   → true when the page has to be drawn anew        .rechnung()   the reckoning (FABLAUF)
+import { SAVE } from '../core/save.js';
+import { FBRETT } from '../fert/fert_brett.js';
+import { FABLAUF as A } from '../fert/fert_ablauf.js';
+export const GGFKETTE = (() => {
+  const { max, min, round, floor, abs } = Math;
+  const KEY = 'pav-fertigung-v1',
+    obj = v => !!v && typeof v === 'object' && !Array.isArray(v),
+    safe = (f, d) => {
+      try {
+        return f();
+      } catch (e) {
+        console.warn('fertigung', e);
+        return d;
+      }
+    };
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const de = (v, n = 0) => v.toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: n });
+  const eur = ([a, b]) => (round(a) === round(b) ? `${de(round(a))} €` : `${de(rund(a))}–${de(rund(b))} €`);
+  const rund = v => (v >= 2000 ? round(v / 100) * 100 : v >= 100 ? round(v / 10) * 10 : round(v));
+  // ---------------------------------------------------------------- what is kept ----------------------------------------------------------------
+  const STD = {
+    v: 1,
+    stufe: 'halb',
+    wege: null,
+    stunden: A.VOR.stunden,
+    satz: A.VOR.satz,
+    strom: A.VOR.strom,
+    zahlen: {},
+    B: null,
+    steht: null,
+  };
+  function sauber(v) {
+    const Z = Object.assign({}, STD, { zahlen: {} });
+    if (!obj(v) || v.v !== 1) return Z;
+    if (A.STUFEN.some(s => s.id === v.stufe) || v.stufe === 'eigen') Z.stufe = v.stufe;
+    if (obj(v.wege)) {
+      Z.wege = {};
+      for (const s of A.SCHRITTE) if (s.wege.some(w => w.k === v.wege[s.id])) Z.wege[s.id] = v.wege[s.id];
+    }
+    if (Z.stufe === 'eigen' && !Z.wege) Z.stufe = 'halb';
+    const zahl = (x, a, b, d) => (Number.isFinite(+x) ? max(a, min(b, +x)) : d);
+    Z.stunden = zahl(v.stunden, 1, 12, STD.stunden);
+    Z.satz = zahl(v.satz, 0, 200, STD.satz);
+    Z.strom = zahl(v.strom, 0, 2, STD.strom);
+    if (obj(v.zahlen))
+      for (const [k, x] of Object.entries(v.zahlen).slice(0, 80))
+        if (/^[a-z-]+\.[a-z]+\.[mawp]$/.test(k) && Number.isFinite(+x)) Z.zahlen[k] = max(0, min(20000, +x));
+    if (obj(v.B)) Z.B = FBRETT.ok(v.B);
+    // what „Einrichten“ has set (gg_fertigung_platz.js looks whether it still stands)
+    if (obj(v.steht) && Array.isArray(v.steht.keys))
+      Z.steht = { stufe: String(v.steht.stufe), keys: v.steht.keys.slice(0, 30) };
+    return Z;
+  }
+  if (!SAVE.keys().some(k => k.key === KEY))
+    SAVE.key(KEY, {
+      owner: 'Fertigung: gewählte Stufe, eigene Zahlen, das Brett',
+      kind: 'json',
+      def: null,
+      check: v => v === null || (obj(v) && v.v === 1),
+    });
+  const Z = sauber(safe(() => SAVE.get(KEY), null));
+  if (!Z.B) Z.B = FBRETT.ok({});
+  let spT = 0;
+  function merke() {
+    clearTimeout(spT);
+    spT = setTimeout(() => safe(() => SAVE.set(KEY, Object.assign({}, Z)), 0), 250);
+    alt = null;
+  }
+  // ---------------------------------------------------------------- the reckoning ----------------------------------------------------------------
+  const wege = () => (Z.stufe === 'eigen' ? Z.wege : A.STUFEN.find(s => s.id === Z.stufe).wege);
+  const E = (w = wege()) => ({ B: Z.B, wege: w, stunden: Z.stunden, satz: Z.satz, strom: Z.strom, zahlen: Z.zahlen });
+  let alt = null;
+  function rechnung() {
+    if (alt) return alt;
+    const J = A.rechne(E()),
+      H = A.rechne(E(A.STUFEN[0].wege)),
+      i = A.STUFEN.findIndex(s => s.id === Z.stufe),
+      davor = i > 1 ? A.rechne(E(A.STUFEN[i - 1].wege)) : null;
+    return (alt = {
+      J,
+      H,
+      gegen: Z.stufe === 'heute' ? null : A.lohnt(H, J, E()),
+      davor: davor ? { name: A.STUFEN[i - 1].name, L: A.lohnt(davor, J, E()) } : null,
+      rat: A.rat(E()),
+    });
+  }
+  // ---------------------------------------------------------------- sentences ----------------------------------------------------------------
+  const tagText = w =>
+    w >= 1440
+      ? `${de(w / 1440, 1)} ${w >= 2160 ? 'Tage' : 'Tag'}`
+      : w >= 60
+        ? `${de(w / 60, 1)} ${w >= 90 ? 'Stunden' : 'Stunde'}`
+        : `${de(w)} Minuten`;
+  const amTag = v => (v < 3 ? de(v, 1) : de(floor(v + 1e-9)));
+  function klemmtSatz(J) {
+    const k = J.klemmt,
+      s = J.S[k.id];
+    if (k.art === 'mensch') {
+      const g = J.gruppen.slice().sort((a, b) => b.m - a.m);
+      return [
+        'Es klemmt an deinen Händen.',
+        `Die meiste Zeit kosten ${g[0].kurz} (${de(g[0].m)} Minuten) und ${g[1].kurz} (${de(g[1].m)}).`,
+      ];
+    }
+    if (k.cnc) return ['Jetzt bremst die Fräse.', `Sie braucht ${de(J.cnc.min)} Minuten für ein Brett.`];
+    if (k.art === 'platz') {
+      const platz = k.p === 1 ? 'und es gibt nur einen Platz' : `Platz ist für ${de(k.p)}`,
+        worte = {
+          leimen: `Jedes Brett liegt ${tagText(s.w)} unter Druck, ${platz}.`,
+          trocknen: `Jedes Brett ruht ${tagText(s.w)}, ${platz}.`,
+          oelen: `Jedes Brett steht ${tagText(s.w)} zum Trocknen, ${platz}.`,
+          waessern: `Jedes Brett trocknet ${tagText(s.w)}, ${platz}.`,
+        };
+      return [`Es klemmt ${A.BEI[k.id]}.`, worte[k.id] || ''];
+    }
+    return [`Es klemmt ${A.BEI[k.id]}.`, `${k.name} läuft den ganzen Tag.`];
+  }
+  // how the router spends the day meanwhile
+  function fraeseSatz(J) {
+    if (!J.cnc || J.klemmt.cnc) return '';
+    const frei = 1 - (J.proTag * J.cnc.min) / (J.cnc.arm ? J.cnc.kap * J.cnc.min : J.T);
+    if (frei < 0.12) return '';
+    return `Die Fräse bremst nicht: Sie könnte ${amTag(J.cnc.kap)} am Tag${J.cnc.arm ? ', die Nacht mitgezählt' : ''}.`;
+  }
+  // ---------------------------------------------------------------- the page ----------------------------------------------------------------
+  const F = { gruppe: null, schritt: null };
+  const ZEI = {
+    warn: '<svg class="ff-ic" width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 15 14H1z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 6.2v3.6M8 11.6v.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    winkel: '<i class="ff-wi" aria-hidden="true"></i>',
+  };
+  const ART = { hand: 'von Hand', hilfe: 'mit Vorrichtung', maschine: 'Maschine', auto: 'von selbst' };
+  function kette(J) {
+    const oben = max(12, min(30, J.proTag * 2.6, max(...J.gruppen.map(g => min(g.kap, 60))))),
+      pos = v => min(100, (v / oben) * 100),
+      eng = J.klemmt.art === 'mensch' ? 'hand' : (J.gruppen.find(g => g.ids.includes(J.klemmt.id)) || {}).id,
+      zeile = (id, name, kap, m, titel) => {
+        const e = id === eng,
+          zu = kap > oben * 1.005;
+        return `<${id === 'hand' ? 'div' : 'button type="button" aria-expanded="' + (F.gruppe === id) + '"'} class="ff-z${e ? ' eng' : ''}${F.gruppe === id ? ' auf' : ''}" data-gr="${id}" title="${esc(titel)}">
+<span class="ff-n">${esc(name)}</span><span class="ff-bahn"><i style="width:${max(1.5, pos(kap)).toFixed(1)}%"${zu ? ' class="mehr"' : ''}></i></span><span class="ff-k">${amTag(kap)}</span><span class="ff-m">${m == null ? '' : m < 0.95 ? '–' : de(m)}</span></${id === 'hand' ? 'div' : 'button'}>`;
+      };
+    let h = `<div class="ff-kette" style="--ff-t:${pos(J.proTag).toFixed(1)}%"><div class="ff-kopf"><span></span><span>Bretter am Tag</span><span class="ff-m">Minuten Arbeit</span></div>`;
+    h += zeile(
+      'hand',
+      'Deine Hände',
+      J.grenzen.find(g => g.art === 'mensch').kap,
+      J.hand,
+      'Alle Handgriffe zusammen, am Tag geteilt durch die Zeit je Brett'
+    );
+    for (const g of J.gruppen) {
+      h += zeile(g.id, g.name, g.kap, g.m, `${g.name}: am engsten ist ${g.von.name}, ${amTag(g.kap)} am Tag`);
+      if (F.gruppe === g.id) h += schritte(J, g);
+    }
+    return h + '</div>';
+  }
+  const wort = z => {
+    const t = [];
+    if (z.m >= 0.05) t.push(`${de(z.m, z.m < 10 ? 1 : 0)} min Arbeit`);
+    if (z.a >= 0.05) t.push(`${de(z.a, z.a < 10 ? 1 : 0)} min Maschine`);
+    if (z.w) t.push(`${tagText(z.w)} warten${z.p ? `, ${de(z.p)} ${z.p === 1 ? 'Platz' : 'Plätze'}` : ''}`);
+    return t.join(' · ') || 'läuft mit';
+  };
+  function schritte(J, g) {
+    return `<div class="ff-schritte">${g.ids
+      .map(id => {
+        const z = J.S[id],
+          s = A.SCHRITTE.find(q => q.id === id),
+          auf = F.schritt === id;
+        return `<div class="ff-s${auf ? ' auf' : ''}"><button type="button" class="ff-sk" data-schritt="${id}" aria-expanded="${auf}"><b>${esc(z.name)}</b><span>${esc(z.W.n)}</span><small>${wort(z)}</small></button>${
+          auf ? wegeHtml(J, s, z) : ''
+        }</div>`;
+      })
+      .join('')}</div>`;
+  }
+  function wegeHtml(J, s, z) {
+    const zeile = w => {
+      const an = w.k === z.weg,
+        L = w.mit.map(([typ, o]) => A.masch(typ).technik(o).preis),
+        p = L.reduce((q, e) => [q[0] + e[0], q[1] + e[1]], w.eur.slice()),
+        t = an ? wort(z) : wort({ m: w.m, a: w.a, w: w.w, p: w.p });
+      return `<label class="ff-w${an ? ' an' : ''}"><input type="radio" name="ff-${s.id}" value="${w.k}" data-weg="${s.id}"${an ? ' checked' : ''}><span><b>${esc(w.n)}</b>${w.neu ? `<em>${w.neu}</em>` : ''}<small>${ART[w.art]} · ${w.cnc ? 'im Programm der Fräse' : t}${p[1] ? ` · ${eur(p)}` : ''}</small>${an ? `<small class="ff-f">Aufpassen: ${esc(w.f)}</small>` : ''}</span></label>`;
+    };
+    const W = z.W,
+      feld = (f, name, v, eh, teil = 1) =>
+        `<label>${name}<input type="number" min="0" step="any" inputmode="decimal" value="${String(round((v / teil) * 10) / 10)}" data-zahl="${A.schluessel(s.id, W.k, f)}" data-teil="${teil}"><span>${eh}</span></label>`;
+    const eigen = Object.keys(Z.zahlen).some(k => k.startsWith(`${s.id}.${W.k}.`));
+    return `<div class="ff-wege"><p class="gg-leise">${esc(s.satz.replace(/^./, c => c.toUpperCase()))}.</p>${s.wege.map(zeile).join('')}${
+      W.cnc
+        ? ''
+        : `<div class="ff-eigen"><span>Bei dir:</span>${feld('m', 'Arbeit', z.m, 'min')}${W.a ? feld('a', 'Maschine', z.a, 'min') : ''}${W.w ? feld('w', 'Warten', z.w, 'Std.', 60) + feld('p', 'Plätze', z.p, '') : ''}${eigen ? `<button type="button" class="ff-link" data-akt="zahl-weg" data-id="${s.id}.${W.k}.">zurücksetzen</button>` : ''}</div>`
+    }</div>`;
+  }
+  function geld(R) {
+    const { J, gegen, davor } = R;
+    if (!gegen)
+      return `<p>Das ist der Stand, mit dem alles andere verglichen wird: ${de(J.m)} Minuten je Brett, Strom ${de(J.strom, 2)} €, Leim, Öl und Schleifpapier rund ${de(J.vb)} €.</p>`;
+    const nach = gegen.L.slice().sort((a, b) => b.eur[1] - a.eur[1]);
+    return `<table class="ff-tab"><tbody>${nach
+      .map(q => `<tr><td>${esc(q.name)}${q.n > 1 ? ` × ${q.n}` : ''}</td><td>${eur(q.eur)}</td></tr>`)
+      .join('')}<tr class="sum"><td>Dazu zu kaufen</td><td>${eur(gegen.eur)}</td></tr></tbody></table>
+<p>${gegen.ab ? `Je Brett bleiben ${de(gegen.minuten)} Minuten und bei ${de(Z.satz)} € die Stunde rund ${de(gegen.jeBrett)} € übrig. Bezahlt hat es sich nach <b>${de(rund(gegen.ab[0]))} bis ${de(rund(gegen.ab[1]))} Brettern</b>.` : 'Bei diesem Stundensatz rechnet es sich nicht.'}</p>${
+      davor && davor.L.ab
+        ? `<p>Gegen „${esc(davor.name)}“ gerechnet: ${eur(davor.L.eur)} mehr für ${de(davor.L.minuten)} Minuten weniger je Brett, das braucht <b>${de(rund(davor.L.ab[0]))} bis ${de(rund(davor.L.ab[1]))} Bretter</b>.</p>`
+        : ''
+    }<p class="gg-leise">Strom ${de(J.kwh, 1)} kWh, ${de(J.strom, 2)} € je Brett. Standfläche der Maschinen ${de(J.platz)} m², dazu der Platz zum Arbeiten.</p>`;
+  }
+  const falten = {};
+  const auf = (id, name, wert, inhalt) => {
+    const o = window.GG && GG.falt ? GG.falt.offen('fert:' + id) : !!falten[id];
+    return `<section class="ff-falt${o ? ' auf' : ''}"><button type="button" data-falt="${id}" aria-expanded="${o}"><b>${name}</b><span>${wert}</span>${ZEI.winkel}</button>${o ? `<div class="ff-fi">${inhalt()}</div>` : ''}</section>`;
+  };
+  function html(teile = {}) {
+    const R = rechnung(),
+      { J, rat } = R,
+      st = A.STUFEN.find(s => s.id === Z.stufe),
+      [wo, warum] = klemmtSatz(J),
+      fs = fraeseSatz(J);
+    const B = Z.B;
+    return `<div class="ff-stufen" role="group" aria-label="Stufe">${A.STUFEN.map(s => `<button type="button" data-stufe="${s.id}" aria-pressed="${s.id === Z.stufe}">${esc(s.name)}</button>`).join('')}</div>
+<p class="ff-satz">${st ? esc(st.satz) : 'Eigene Mischung.'}</p>
+<div class="ff-gross"><div><b>${de(J.m)}</b><span>Minuten Arbeit<br>je Brett</span></div><div><b>${amTag(J.proTag)}</b><span>Bretter<br>am Tag</span></div><div><b>${de(J.tage)}</b><span>Tage bis<br>zum Paket</span></div></div>
+<p class="ff-klemmt">${ZEI.warn}<span><b>${esc(wo)}</b> ${esc(warum)} ${esc(fs)}</span></p>
+<div class="ff-knoepfe"><button type="button" class="gg-btn acc" data-akt="fraese">Der Fräse zusehen</button>${Z.stufe === 'heute' ? '' : teile.da === Z.stufe ? `<button type="button" class="gg-btn" data-akt="folgen">Dem Holz folgen</button>` : `<button type="button" class="gg-btn" data-akt="einrichten">Einrichten</button>`}</div>
+${teile.steht || ''}
+${kette(J)}
+${
+  rat
+    ? `<p class="ff-rat">${
+        rat.gut
+          ? `<b>Am meisten bringt jetzt ${rat.cnc ? 'die Fräse' : A.BEI[rat.id]}:</b> ${esc(rat.cnc ? 'Tisch-CNC, einlegen auf zwei Plätzen' : rat.n)}. ${rat.minuten >= 1 ? `${de(rat.minuten)} Minuten weniger je Brett` : `${de(rat.mehr, 1)} Bretter mehr am Tag`}, ${eur(rat.eur)}, bezahlt nach ${de(rund(rat.ab[0]))} bis ${de(rund(rat.ab[1]))} Brettern. <button type="button" class="ff-link" data-akt="rat">So rechnen</button>`
+          : `<b>Mehr Maschine lohnt hier kaum.</b> Am ehesten ${A.BEI[rat.id]}: ${esc(rat.n)}, ${de(max(0, rat.minuten))} Minuten weniger, bezahlt erst nach ${rat.ab ? de(rund(rat.ab[0])) : 'sehr vielen'} Brettern.`
+      }</p>`
+    : ''
+}
+${auf('brett', 'Das Brett', `${de(B.l / 10, 1)} × ${de(B.b / 10, 1)} × ${de(B.h / 10, 1)} cm`, teile.brett || (() => ''))}
+${auf('geld', 'Kosten', R.gegen ? (R.gegen.ab ? `bezahlt ab etwa ${de(rund(R.gegen.ab[0]))} Brettern` : 'rechnet sich nicht') : 'heute', () => geld(R))}
+${auf(
+  'zahlen',
+  'Meine Zahlen',
+  `${de(Z.stunden, 1)} Stunden, ${de(Z.satz)} €`,
+  () => `<div class="ff-regler"><label for="ff-std">Arbeitstag</label><input id="ff-std" type="range" min="1" max="12" step="0.5" value="${Z.stunden}" data-regler="stunden"><output>${de(Z.stunden, 1)} Std.</output>
+<label for="ff-satz">Eine Stunde ist wert</label><input id="ff-satz" type="range" min="0" max="80" step="1" value="${Z.satz}" data-regler="satz"><output>${de(Z.satz)} €</output>
+<label for="ff-strom">Strom je kWh</label><input id="ff-strom" type="range" min="0.1" max="0.8" step="0.01" value="${Z.strom}" data-regler="strom"><output>${de(Z.strom, 2)} €</output></div>
+<p class="gg-leise">Minuten, Wartezeiten und Plätze änderst du bei jedem Schritt oben. ${Object.keys(Z.zahlen).length ? `${Object.keys(Z.zahlen).length} eigene Zahlen. <button type="button" class="ff-link" data-akt="zahlen-weg">Alle zurücksetzen</button>` : 'Alles bleibt in diesem Browser.'}</p>`
+)}
+${auf('quelle', 'Woher die Zahlen sind', '', () => `<p>Gerechnet ist die Fräszeit: jede Bahn mit ihrem Vorschub, jeder Werkzeugwechsel, bei höchstens 3 Metern in der Minute.</p><p>Angenommen sind alle anderen Minuten, Wartezeiten und Preise, für ein Brett von 50 × 30 × 3,5 cm und einen Menschen mit Übung (Stand 23.12.2026). Miss eine Woche mit und trag deine Zahlen ein, dann stimmt die Rechnung für dich.</p><p>Leim braucht Druck und Ruhe, Öl braucht Luft. Diese drei Tage macht keine Maschine kürzer, sie lassen sich nur mit mehr Plätzen überbrücken.</p>`)}`;
+  }
+  // ---------------------------------------------------------------- what is done with it ----------------------------------------------------------------
+  function setzeWege(w) {
+    const gl = A.STUFEN.find(s => A.SCHRITTE.every(q => s.wege[q.id] === w[q.id]));
+    if (gl) Z.stufe = gl.id;
+    else {
+      Z.stufe = 'eigen';
+      Z.wege = w;
+    }
+    merke();
+  }
+  function klick(e) {
+    const b = e.target.closest('button,[data-gr]');
+    if (!b) return false;
+    const d = b.dataset;
+    if (d.stufe) {
+      Z.stufe = d.stufe;
+      F.schritt = null;
+      merke();
+      return true;
+    }
+    if (d.gr && d.gr !== 'hand') {
+      F.gruppe = F.gruppe === d.gr ? null : d.gr;
+      F.schritt = null;
+      return true;
+    }
+    if (d.schritt) {
+      F.schritt = F.schritt === d.schritt ? null : d.schritt;
+      return true;
+    }
+    if (d.falt) {
+      if (window.GG && GG.falt) GG.falt.setze('fert:' + d.falt, !GG.falt.offen('fert:' + d.falt));
+      else falten[d.falt] = !falten[d.falt];
+      return true;
+    }
+    if (d.akt === 'rat') {
+      const r = rechnung().rat;
+      if (r) setzeWege(r.wege);
+      return true;
+    }
+    if (d.akt === 'zahl-weg') {
+      for (const k of Object.keys(Z.zahlen)) if (k.startsWith(d.id)) delete Z.zahlen[k];
+      merke();
+      return true;
+    }
+    if (d.akt === 'zahlen-weg') {
+      Z.zahlen = {};
+      merke();
+      return true;
+    }
+    return false;
+  }
+  function eingabe(e) {
+    const t = e.target,
+      d = t.dataset || {};
+    if (d.weg && e.type === 'change') {
+      const w = Object.assign({}, wege(), { [d.weg]: t.value }),
+        W = A.weg(
+          A.SCHRITTE.find(s => s.id === d.weg),
+          t.value
+        );
+      // the router needs somebody or something that puts the board in; without it nothing is left for an arm
+      if (W.cnc && w.wenden === 'hand') w.wenden = 'zwei';
+      setzeWege(w);
+      return true;
+    }
+    if (d.regler) {
+      Z[d.regler] = +t.value;
+      merke();
+      if (e.type === 'change') return true;
+      const o = t.nextElementSibling;
+      if (o)
+        o.textContent =
+          d.regler === 'stunden'
+            ? `${de(Z.stunden, 1)} Std.`
+            : d.regler === 'satz'
+              ? `${de(Z.satz)} €`
+              : `${de(Z.strom, 2)} €`;
+      return false;
+    }
+    if (d.zahl && e.type === 'change') {
+      const v = parseFloat(String(t.value).replace(',', '.'));
+      if (Number.isFinite(v)) Z.zahlen[d.zahl] = max(0, v) * (+d.teil || 1);
+      else delete Z.zahlen[d.zahl];
+      merke();
+      return true;
+    }
+    return false;
+  }
+  return { Z, F, E, html, klick, eingabe, rechnung, merke, wege, sauber, de, eur, esc, amTag, klemmtSatz, abs };
+})();
+window.GGFKETTE = GGFKETTE;

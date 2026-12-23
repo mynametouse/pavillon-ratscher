@@ -65,12 +65,22 @@ const WLAMP = (() => {
   let lph = -1;
   const S = { on: false, k: 0, away: 0 },
     wp = new THREE.Vector3();
+  // v25-werkstatt: the lean-to taken down in a draft – the floodlight hangs in the workshop planned instead (o: { x, y, z, a } as the workshop was built,
+  // werk/platz.js says where); without one (false) there is none; null: from its rafter, as today
+  const FL = { p: flood.position.clone(), o: null };
+  function haenge(o) {
+    if (JSON.stringify(o) === JSON.stringify(FL.o)) return;
+    FL.o = o;
+    flood.position.copy(o ? V(o.x, o.y, o.z) : FL.p);
+    flood.rotation.set(o ? 0 : 0.35, o ? o.a : 0, 0);
+    lph = -1;
+  }
   window.TICKS.push(dt => {
     const ph = (window.PHASE | 0) < SAW_PH ? 0 : 1;
     if (ph !== lph) {
       lph = ph;
-      light.position.copy(LP[ph]);
-      for (const o of flood.children) o.visible = ph === 0;
+      light.position.copy(ph === 0 && FL.o ? V(FL.o.x, FL.o.y, FL.o.z - 0.13) : LP[ph]);
+      for (const o of flood.children) o.visible = ph === 0 && FL.o !== false;
       markDirty(true);
     }
     const dark =
@@ -82,7 +92,7 @@ const WLAMP = (() => {
       typeof P !== 'undefined' && P.mode === 'walk' && Math.hypot(P.x - wp.x, P.y + wp.z) < 6.6 && P.feet < 3;
     if (near) S.away = 0;
     else S.away += dt;
-    const want = dark && (near || (S.on && S.away < 20));
+    const want = dark && (near || (S.on && S.away < 20)) && !(ph === 0 && FL.o === false);
     if (want !== S.on) {
       S.on = want;
       if (want && window.SFX && SFX.click) SFX.click();
@@ -95,6 +105,6 @@ const WLAMP = (() => {
       markDirty();
     }
   });
-  return { light, S };
+  return { light, S, haenge };
 })();
 window.WLAMP = WLAMP;

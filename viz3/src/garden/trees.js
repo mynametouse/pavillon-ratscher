@@ -287,9 +287,13 @@ const GLBT = { fir: [], smalltree: [] };
 // natur-baeume: every tree and shrub of the garden as it was planted, { kind, x, y, h, r, phEnd, idx } – what lies under them follows it
 export const BAUMLISTE = [];
 window.BAUMLISTE = BAUMLISTE; // (natur-insekten: bees in the fruit trees of today while they are in blossom, tiere/insekten_orte.js)
+// v25-sinn: the shrubs of today, the ones that make room for what is planned (gbau/gb_strauch.js): { kind, x, y, h, r, inst: [[InstancedMesh, i] …], col }
+export const STRAUCHREG = [];
+window.STRAUCHREG = STRAUCHREG;
 // phEnd: the tree is there until that construction phase only (a tree of today where the plan builds) – own group, collider until then
 // idx: the index of a tree of today in S0.trees (garten-bestand: BAUMREG)
-function addTreeInst(kind, x, y, h, r, phEnd, idx) {
+// s: a shrub's entry in STRAUCHREG (v25-sinn)
+function addTreeInst(kind, x, y, h, r, phEnd, idx, s) {
   BAUMLISTE.push({ kind, x, y, h, r, phEnd, idx });
   const reg = baumReg(idx);
   if (phEnd != null && TREES[kind]) {
@@ -318,8 +322,8 @@ function addTreeInst(kind, x, y, h, r, phEnd, idx) {
   }
   const K = TREES[kind];
   if (!K) return;
-  K.items.push([x, y, h, r, undefined, idx]);
-  treeTrunks.push([x, y, Math.min(0.28, 0.06 + h * 0.012), undefined, idx]);
+  K.items.push([x, y, h, r, undefined, idx, s]);
+  treeTrunks.push([x, y, Math.min(0.28, 0.06 + h * 0.012), undefined, idx, s]);
 }
 // distant trees: a third of the leaf cards, each card enlarged (same crown density from afar, a third of the triangles)
 function zufallKarte(q) {
@@ -398,6 +402,7 @@ function flushTreeInst() {
       grp.forEach(({ a }, i) => {
         const [x, y, h, r] = a;
         if (a[5] != null && BAUMREG.has(a[5])) BAUMREG.get(a[5]).inst.push([ib, i]); // garten-bestand
+        if (a[6]) a[6].inst.push([ib, i]); // v25-sinn
         const sy = h / K.H,
           sx = THREE.MathUtils.clamp(r / K.R, sy * 0.75, sy * 1.3);
         q.setFromAxisAngle(up, rnd() * 6.283);
@@ -444,8 +449,9 @@ function flushTreeInst() {
       }
     }
   }
-  for (const [x, y, rad, ph, idx] of treeTrunks) {
+  for (const [x, y, rad, ph, idx, s] of treeTrunks) {
     if (idx != null && BAUMREG.has(idx)) BAUMREG.get(idx).col = COL.length; // garten-bestand
+    if (s) s.col = COL.length; // v25-sinn
     COL.push([x - rad, x + rad, y - rad, y + rad, 0, 4, 'tree', ph != null ? 0 : undefined, ph]);
   }
   // V17g: the glTF fir and apple trees thin their twigs and leaves beyond 30 / 40 m, the apples draw no boughs beyond 45 m (inside the crown)
@@ -578,7 +584,9 @@ function strauch(w, x, y, h, r) {
           : v < 0.66
             ? ['bushC', 0.98, 0.98]
             : ['bushD', 0.62, 1.12];
-  addTreeInst(kind, x, y, h * f, r * g);
+  const s = { kind, x, y, h: h * f, r: r * g, inst: [], col: null };
+  STRAUCHREG.push(s); // v25-sinn
+  addTreeInst(kind, x, y, s.h, s.r, undefined, undefined, s);
 }
 function hedges() {
   bankBushes();

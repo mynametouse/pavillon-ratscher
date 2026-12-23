@@ -72,6 +72,9 @@ export const GBWEG3D = (() => {
       saum: 0.2,
       moos: 0.75,
       hell: 1.5,
+      // (v25-stimmig: the bed between slabs. Drawn towards the eye by the slope of the view it rose above its own slabs from ten metres on: a path of stone
+      // looked like bark from the bird's eye, a stone terrace like bare earth)
+      vor: [0, -1],
     },
   };
   const flach = key => !!FLUR[key];
@@ -175,6 +178,16 @@ uniform vec4 wgK;
 uniform float wgG0;
 float wgM = 0.0, wgT2 = 0.0;
 vec2 wgU2 = vec2( 0.0 );
+// v25-blick: what the wind leaves on it – a dry leaf or a scrap of bark in a cell of a hand's breadth or two, each its own shape and turn (rgb, cover)
+float wgHs( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+vec4 wgFund( vec2 q, float fw ) {
+  vec2 p = q / 0.42, i = floor( p ); float a = wgHs( i + 7.1 ), b = wgHs( i.yx + 19.7 ), w = wgHs( i + 41.3 ) * 6.2832;
+  vec2 o = ( fract( p ) - 0.5 - 0.7 * vec2( a - 0.5, b - 0.5 ) ) * 0.42, d = mat2( cos( w ), - sin( w ), sin( w ), cos( w ) ) * o;
+  float l = mix( 0.012, 0.03, a ); d.y += ( b - 0.5 ) * d.x * d.x * 22.0;
+  float e = length( vec2( d.x / l, d.y / ( l * mix( 0.28, 0.62, b ) * ( 1.0 - 0.55 * d.x / l ) ) ) );
+  vec3 c = mix( vec3( 0.21, 0.125, 0.045 ), vec3( 0.105, 0.062, 0.03 ), wgHs( i + 3.3 ) ) * ( 0.8 + 0.4 * smoothstep( 0.0, 0.004, abs( d.y ) ) );
+  return vec4( c, step( wgHs( i + 11.9 ), 0.3 ) * ( 1.0 - smoothstep( 0.85, 1.0 + fw / l, e ) ) );
+}
 `,
     FARBGANG = `{ vec2 wgP = vMapUv * wgK.x;   // metres of the garden
   vec4 wgN = texture2D( wgRausch, wgP * 0.145 ), wgF = texture2D( wgRausch, wgP * 0.83 );
@@ -185,6 +198,7 @@ vec2 wgU2 = vec2( 0.0 );
   vec4 wgC = mix( wgA, wgB, wgT2 );
   float wgH = clamp( ( wgC.a - ${A0.toFixed(2)} ) / ${(1 - A0).toFixed(2)}, 0.0, 1.0 );   // how high the grain stands here
   float wgHell = vColor.r, wgS = ( vColor.a - 0.5 ) * 1.2;   // metres inside the edge
+  float wgFw = length( fwidth( wgP ) );
   bool wgFest = vColor.a > 0.995;   // it ends at an edging, or it is far from the edge
   float wgE = wgS + ( wgN.g - 0.5 ) * 0.24 + ( wgF.g - 0.5 ) * 0.12;
   float wgD = wgFest ? 1.0 : smoothstep( 0.0, wgK.y, wgE );   // the cover, 0 to 1
@@ -204,6 +218,9 @@ vec2 wgU2 = vec2( 0.0 );
     float wgQ = max( wgFest ? 0.0 : 1.0 - smoothstep( 0.05, 0.42, wgE ), wgK.z * wgMoos ) * ( 1.0 - 0.8 * wgH );
     wgG = mix( wgG, wgErde * 1.25, wgQ * wgG0 );
     diffuseColor.rgb *= wgG * vec3( vColor.r, vColor.g, vColor.g * vColor.g / max( vColor.r, 0.001 ) ) * mix( 0.6, 1.0, smoothstep( 0.0, 0.2, wgR ) );
+    // v25-blick: a place is not of one tone – swept pale here, damp and dark there, warmer and greyer by the load; a leaf now and then
+    diffuseColor.rgb *= ( 0.78 + 0.3 * wgN.a + 0.16 * wgF.r ) * mix( vec3( 1.05, 1.0, 0.92 ), vec3( 0.95, 1.0, 1.04 ), smoothstep( 0.3, 0.7, wgN.g ) );
+    if ( wgFw < 0.03 ) { vec4 wgL = wgFund( wgP, wgFw ); diffuseColor.rgb = mix( diffuseColor.rgb, wgL.rgb, wgL.a * ( 1.0 - smoothstep( 0.015, 0.03, wgFw ) ) ); }
   }
   diffuseColor.a = 1.0; }`,
     NORMALE = `vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0, mapN2 = texture2D( normalMap, wgU2 ).xyz * 2.0 - 1.0;
@@ -223,8 +240,7 @@ vec2 wgU2 = vec2( 0.0 );
     m.normalScale.set(B.nrm, B.nrm);
     // drawn a little towards the eye, so that the ground below never flickers through
     m.polygonOffset = true;
-    m.polygonOffsetFactor = -2;
-    m.polygonOffsetUnits = -4;
+    [m.polygonOffsetFactor, m.polygonOffsetUnits] = B.vor || [-2, -4];
     m.name = key;
     const K = new THREE.Vector4(B.kachel, B.saum, B.moos, B.hell);
     m.onBeforeCompile = sh => {

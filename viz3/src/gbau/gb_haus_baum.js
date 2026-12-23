@@ -195,6 +195,10 @@ export const HBAUM = (() => {
     for (const [p, q, i] of bretter(-hd - 0.05, yv, 0.14, 0.005, 5))
       for (const [a, b] of frei(cx - hw - 0.1, cx + hw + 0.1, luecke(p, q)))
         if (b - a > 0.04) K.box('boden', a, b, p, q, zD0, ZP - rnd(i, 1) * 0.002, 'x');
+    // (v25-drinnen: under the roof the boards have kept their colour)
+    K.box('diele_hell', cx - hw + 0.045, cx + hw - 0.045, -hd + 0.045, hd - 0.045, ZP - 0.004, ZP + 0.0015, 'x', {
+      cast: false,
+    });
     for (const [p, q, i] of bretter(yL0, ym + LA / 2, 0.14, 0.005, 8))
       K.box('boden', xL, xL + LA, p, q, zD0, ZP - rnd(i, 2) * 0.002, 'x');
     K.fl('Boden', 'Dielen Lärche 32 mm', r2((o.w + 0.2) * (o.d + VV) + LA * LA));
@@ -766,7 +770,7 @@ export const HBAUM = (() => {
           0.28
         );
       H.schlauch(
-        'stamm',
+        'eichenrinde',
         S0,
         t => {
           const z = -0.12 + t * (zK + 1.6);
@@ -778,7 +782,7 @@ export const HBAUM = (() => {
       for (let i = 0; i < 6; i++) {
         const a = i * 1.05 + 0.3;
         H.schlauch(
-          'stamm',
+          'eichenrinde',
           kurve(
             [
               [tx + Math.cos(a) * 0.22, ty + Math.sin(a) * 0.22, 0.42],
@@ -791,7 +795,12 @@ export const HBAUM = (() => {
           { seg: 8 }
         );
       }
-      const BUE = [];
+      const BUE = [],
+        // v25-blick: in 3D the crown is the garden's own oak, grown out of this trunk (gb_krone.js); the limbs and clouds of leaves below are what the booklet
+        // draws and weighs. Turned so that no bough and no leaf comes into the house, and none hangs lower than a head over the deck
+        krone = was => ({ was, art: 'oakA', c: [tx, ty, zK - 2.33], sx: 0.15, sy: 0.115, dreh: 110 }),
+        nurHeft = n0 => K.P.slice(n0).forEach(p => (p.krone = 0)),
+        nAst = K.P.length;
       for (let i = 0; i < 7; i++) {
         const a = i * 2.4 + 0.5,
           l = 1.5 + rnd(i, 1) * 1.1,
@@ -799,7 +808,7 @@ export const HBAUM = (() => {
           e = [tx + Math.cos(a) * l, ty + Math.sin(a) * l - 0.25, z + 0.95 + rnd(i, 2) * 0.7],
           m = [tx + Math.cos(a) * l * 0.45, ty + Math.sin(a) * l * 0.45 - 0.05, z + 0.32 + rnd(i, 3) * 0.1];
         const A = kurve([[tx + 0.03, ty, z - 0.05], m, e], 0.24);
-        H.schlauch('stamm', A, t => 0.115 - t * 0.075, { seg: 8 });
+        H.schlauch('eichenrinde', A, t => 0.115 - t * 0.075, { seg: 8 });
         for (const s of [-1, 1]) {
           const f = [
             m[0] + Math.cos(a + s * 0.8) * 0.95,
@@ -807,7 +816,7 @@ export const HBAUM = (() => {
             m[2] + 0.75 + rnd(i, s + 6) * 0.4,
           ];
           H.schlauch(
-            'stamm',
+            'eichenrinde',
             kurve([m, [(m[0] + f[0]) / 2, (m[1] + f[1]) / 2, (m[2] + f[2]) / 2 + 0.1], f], 0.24),
             t => 0.05 - t * 0.03,
             { seg: 6 }
@@ -817,14 +826,27 @@ export const HBAUM = (() => {
         BUE.push(e);
       }
       BUE.push([tx + 0.2, ty, zK + 2.7], [tx - 0.5, ty + 0.4, zK + 2.1], [tx + 0.7, ty - 0.5, zK + 2.2]);
+      nurHeft(nAst);
+      K.P[nAst].krone = krone('rinde');
       K.teil('Eichenlaub');
+      const nLaub = K.P.length;
       BUE.forEach((p, i) => {
         const q = 0.4 + rnd(i, 11) * 0.22,
           h = 0.28 + rnd(i, 12) * 0.14;
         // the outer leaves in clouds round the ends of the twigs, two boxes askew to one another each
-        K.huelle('heckelaub', p[0] - q, p[0] + q, p[1] - q * 0.72, p[1] + q * 0.72, p[2] - h, p[2] + h, 34, i * 97 + 5);
         K.huelle(
-          'heckelaub',
+          'eichenlaub',
+          p[0] - q,
+          p[0] + q,
+          p[1] - q * 0.72,
+          p[1] + q * 0.72,
+          p[2] - h,
+          p[2] + h,
+          34,
+          i * 97 + 5
+        );
+        K.huelle(
+          'eichenlaub',
           p[0] - q * 0.7,
           p[0] + q * 0.7,
           p[1] - q,
@@ -835,6 +857,8 @@ export const HBAUM = (() => {
           i * 89 + 41
         );
       });
+      nurHeft(nLaub);
+      K.P[nLaub].krone = krone('laub');
     }
     // ---------------- 8: what is in it ----------------
     const eingebaut = [],
@@ -1003,7 +1027,7 @@ export const HBAUM = (() => {
       D.bei([(FV.a0 + FV.a1) / 2, yF, ZP + 0.6], 180, () => D.bild([0, 0, 0], 0.3, 0.24, 'tafel', 'kiefer'));
       D.haken([Math.min(Q - 0.2, door.a1 + 0.24), yF, ZP + 1.5], ['hut', 'tasche'], 180, 0.17);
       D.bei([cx - xi * 0.36, -yi, ZP + 1.32], 0, () => D.bild([0, 0, 0], 0.36, 0.36, 'landkarte', 'nuss'));
-      D.wimpel([L + 0.05, ky + 0.12, zE + 0.02], [Q - 0.05, ky + 0.12, zE + 0.02], 10, undefined, 0.1);
+      D.wimpel([L + 0.012, ky + 0.12, zE + 0.02], [Q - 0.012, ky + 0.12, zE + 0.02], 10, undefined, 0.1); // (v25-sinn: from wall to wall)
       D.fertig('Wandschmuck');
       D.rundteppich([cx + 0.06, (ky + yi) / 2 - 0.02, ZP], Math.min(0.62, (yi - ky) / 2 - 0.06));
       D.fertig('Teppich');
@@ -1347,7 +1371,7 @@ export const HBAUM = (() => {
         anbau: null,
         vor: 2.6,
         tief: 0.16, // (the oak's roots)
-        oben: mitBaum ? r2(zE + 5.4) : r2(first + 0.4),
+        oben: mitBaum ? r2(zE + 6.35) : r2(first + 0.4), // (v25-blick: the kit's oak)
         // up the stair, over the bridge, through the door
         weg: [
           [xs, ys - 1],
@@ -1361,7 +1385,10 @@ export const HBAUM = (() => {
       extra: {},
       innen,
       licht: D.licht,
-      lichtRaum: { box: [cx - hw + 0.05, cx + hw - 0.05, -hd + 0.05, hd - 0.05, ZP - 0.01, zR(0) - 0.02] },
+      lichtRaum: {
+        box: [cx - hw + 0.05, cx + hw - 0.05, -hd + 0.05, hd - 0.05, ZP - 0.01, zR(0) - 0.02],
+        first: [cx, zUnter(cx + hw, yc), zUnter(cx, yc)], // v25-drinnen: the ridge's place, the roof at the wall and under the ridge
+      },
       phasen: phasen(q, o, eing),
       bau: bauweise(q, o, eing, { x0: -GW / 2, x1: GW / 2, y0: Math.min(-hd - 0.3, ys - 0.4), y1: yv }),
       rat: () => [
@@ -1606,7 +1633,7 @@ export const HBAUM = (() => {
           fehler: 'An der Traufe nur eine Lage. Dort läuft das meiste Wasser, deshalb unten doppelt beginnen.',
           sicher: 'Wer auf dem Dach arbeitet, ist mit einem Gurt am First gesichert.',
           werkzeug: ['Hammer', 'Akku-Kreissäge', 'Sicherungsgurt', 'Dachleiter'],
-          material: ['Bretter 20 mm', 'Lärchenschindeln', 'Edelstahlnägel'],
+          material: ['Bretter 20 mm', 'Lärchenschindeln', 'Edelstahlnägel, zwei je Schindel'],
           min: 1080,
           art: 'legen',
           aus: [
@@ -1623,7 +1650,7 @@ export const HBAUM = (() => {
           achten: 'Keine zwei Kanten laufen gleich, trotzdem bleibt nirgends eine Lücke.',
           fehler: 'Die Rinde dranlassen. Darunter leben Käfer, und nach zwei Jahren fällt sie ab.',
           werkzeug: ['Akku-Kreissäge', AS, 'Schäleisen'],
-          material: ['Bretter mit Baumkante', 'Edelstahlschrauben', '4 gerade Äste'],
+          material: ['Bretter mit Baumkante', 'rund 80 Edelstahlschrauben 5 × 60', '4 gerade Äste'],
           min: 720,
           aus: [
             ['Schwartenbrett', 'Schwartenbretter', { je: 4 }],

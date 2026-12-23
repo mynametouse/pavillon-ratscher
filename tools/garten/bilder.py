@@ -55,7 +55,7 @@ MONAT = {'narzisse': 4, 'pfluecksalat': 5, 'erbse': 7, 'lavendel': 7, 'tomate': 
 ENG = {'zucchini': 0.6, 'kuerbis': 0.5}      # set closer in the picture: they are drawn narrower than the room they take in the bed
 
 
-WASSER = {'vs-' + k for k in 'brunnen druck filter tischfilter wassertank erdtank regentank warmwasser dusche spuele toilette zapfstelle regner tropf kanister'.split()}     # natur-wasser
+WASSER = {'pf-mikro'} | {'vs-' + k for k in 'brunnen druck filter tischfilter wassertank erdtank regentank warmwasser dusche spuele toilette zapfstelle regner tropf kanister'.split()}     # natur-wasser
 
 
 def rezept(e):
@@ -108,11 +108,13 @@ def rezept(e):
         return dict(dreh=35, el=40, fov=30)       # areas, pond, paths: from above
     if e['gruppe'] == 'Aus dem eigenen Stamm' and not e['fl']:
         return dict(dreh=28, el=30 if e['h'] < 0.8 else 24 if e['h'] < 1.6 else 18, fov=30, frei=True)   # natur-hirnholz: low seats and tables would drown in the meadow
-    if e['id'] in WASSER and (max(e['w'], e['d']) < 2.3 or e['id'] == 'vs-tropf'):
+    if e['id'] in WASSER and (max(e['w'], e['d']) < 2.3 or e['id'] in ('vs-tropf', 'pf-mikro')):
         return dict(dreh=24, el=42 if e['h'] < 0.9 else 30, fov=30, frei=True, nah=True)     # natur-wasser: a tap, a pump, a vessel: the hay round it is taken away, so no box is asked (it starts 40 cm up, higher than many of them)
     if e['id'].startswith('vs-') and e['h'] < 1.5 or e['id'] == 'vs-puffer':
         # natur-versorgung: devices are small and slim – the meadow's flowers stood before them
         return dict(dreh=28, el=30 if e['h'] < 0.8 else 24, fov=(9 if e['h'] < 0.6 else 14) if e['h'] < 0.8 else 30, frei=True)  # (far away with a narrow lens: closer than 3 m the box check moves the camera)
+    if e['id'] in ('pf-beetroboter', 'pf-netz', 'pf-ventile', 'pf-erntearm', 'pf-huehner', 'pf-karre'):      # v25-roboter: one looks into them
+        return dict(dreh={'pf-beetroboter': 34, 'pf-netz': 24, 'pf-ventile': 16, 'pf-huehner': 36}.get(e['id'], 30), el={'pf-ventile': 36, 'pf-netz': 27, 'pf-huehner': 22, 'pf-erntearm': 18, 'pf-karre': 24}.get(e['id'], 30), fov=26, frei=True)
     if e['kind'] == 'klein':
         return dict(dreh=28, el=30 if e['h'] < 0.8 else 24 if e['h'] < 1.6 else 20, fov=30)
     return dict(dreh=28, el=20, fov=30)           # buildings: from the front right, slightly above
@@ -310,6 +312,14 @@ window.BT = (() => {
       if (weg) { const K = GBFORM.kasten(GBFORM.umriss(oB.f)); oB.w = K[1] - K[0]; oB.d = K[3] - K[2]; }
       const id = GBAU.add(e.typ || e.id, x, y, { az, o: oB });
       if (!id) throw new Error('kein Typ ' + e.id);
+      // v25-roboter: what works is shown at work – fine rain, apples on their way, hens in their run
+      for (const [typ, m] of [['pf-mikro', 'ROBWASSERLEBEN'], ['pf-netz', 'ROBERNTELEBEN'], ['pf-huehner', 'ROBHUEHNERLEBEN'], ['pf-erntearm', 'ROBARMLEBEN']])
+        if ((e.typ || e.id) === typ && window[m]) { step(1); window[m].bild(id); step(1); }
+      // … the harvest net round a young apple tree: without one nobody sees what it is for
+      if ((e.typ || e.id) === 'pf-netz' && window.ROBERNTE) {
+        const M = ROBERNTE.masse(GBKAT.opts('pf-netz', oB)), p = GB3D.toSite(GB3D.rotOf({ x, y, az }), M.stamm[0], M.stamm[1]);
+        GPLAN.setShow(true); GPLAN.setAge(5); GPLAN.add('apfel-rebella', p[0], p[1], { quiet: true }); GPLAN.changed({ now: true }); step(3);
+      }
       fromBau([id]);
     } else if (e.art === 'vorlage') {
       // the group's middle (not its first part) at the place
@@ -783,7 +793,7 @@ def urteil(R, e, rz):
         return bad
     # the thing changed the picture where it stands: its middle, or – for things one looks through or that lie flat – a share of its frame
     # (a string of lights, a thermometer on the wall – 5 cm deep or less – fill little of their frame: 2 % is enough there)
-    duenn = (e.get('art') == 'moebel' and e['mass'][2] <= 0.05) or e['id'] in ('vs-regner', 'vs-tropf')     # natur-wasser: a hose, thin pipes
+    duenn = (e.get('art') == 'moebel' and e['mass'][2] <= 0.05) or e['id'] in ('vs-regner', 'vs-tropf', 'pf-mikro')     # natur-wasser: a hose, thin pipes
     duenn = duenn or str(e.get('id')).startswith('lichterkette-frei')  # natur-aussen: a cord with bulbs between two posts
     duenn = duenn or e.get('id') == 'weg-frei-gras'     # natur-wege: a mown path is a trace of trodden earth and shorter grass, nothing more
     duenn = duenn or str(e.get('id')).startswith('rasen-frei')     # natur-flaechen: small flowers in a lawn, a steel edge – the lawn itself is the one of today
@@ -953,11 +963,19 @@ def main(argv):
             # natur-aussen: so is the photo of the lawn on the stage – the first things for outside stood on black
             if any(e.get('rasen') for e in todo):
                 E("(async () => { const m = GB3D.mat('gel_rasen', {}); for (let i = 0; i < 250 && !(m.map && m.map.image && m.map.image.width); i++) await new Promise(r => setTimeout(r, 100)); BT.step(4); return !!(m.map && m.map.image); })()")
+            if any(re.match(r'(pf-|vs-maeher)', e.get('typ') or e['id']) for e in todo):     # v25-roboter: their picture is painted beside the page
+                E("(async () => { if (!window.ROBBILD) return false; GB3D.mat('rob', {}); await ROBBILD.bereit; return true; })()")
+                # (the bed robot's vegetables: their models and pictures come from a worker)
+                E("(async () => { if (!window.GBSTAUDE || !GBKAT.typ('pf-beetroboter')) return false; const id = GBAU.add('pf-beetroboter', 0, 60, { az: 0, o: {} }); BT.step(2); await GBSTAUDE.fertig(); BT.step(2); await GBSTAUDE.fertig(); GBAU.remove(id); return true; })()")
             # natur-hirnholz: the pictures of cut wood are painted between frames – all of them before the first picture is taken
             E('''(async L => { if (!window.GBHIRN3D) return false; for (const [t, o] of L) { const B = GBBAU.build(t, o); if (B) for (const p of B.parts) if (p.m.startsWith('hirn_')) GB3D.mat(p.m, {}); } await GBHIRN3D.bereit; return true; })(''' + json.dumps([[e.get('typ') or e['id'], e.get('o') or {}] for e in todo if e['art'] == 'bau']) + ')')
             def versuche_ding(e, rz, key):
                 # a catalogue thing, a group, a plant, a guild: set on the meadow; turned to other azimuths until nothing hides it
                 R, bad, used = None, ['nicht versucht'], None
+                if e['id'] == 'pf-erntearm':     # v25-roboter: tomatoes are red in August, not on the first of June (its plants come from a worker: loaded first)
+                    E("(async () => { BT.tag0 = DN.e0; DN.e0 = Date.UTC(2026, 7, 20) / 864e5 - Math.floor(CLOCK.t / 1440); DN.update(true); const id = GBAU.add('pf-erntearm', 0, 60, { az: 0, o: {} }); BT.step(2); await GBSTAUDE.fertig(); BT.step(2); await GBSTAUDE.fertig(); GBAU.remove(id); BT.step(2); return true; })()")
+                elif E("BT.tag0 !== undefined"):
+                    E("DN.e0 = BT.tag0; BT.tag0 = undefined; DN.update(true); BT.step(2)")
                 if e['art'] == 'moebel' and not pg.evaluate(f"BT.hole({json.dumps(e['id'])})"):
                     return None, ['Modell nicht geladen'], None
                 for dw in AUSWEICH:

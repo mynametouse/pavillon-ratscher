@@ -344,6 +344,7 @@ export const GBKAT = (() => {
         tuer: 'glas',
         fenster: 'keine',
         innen: 'gewaechshaus',
+        klima: 'hand', // (v25-roboter; by hand unless one asks: a greenhouse planned before stays what it was, look and price)
         regen: true,
         fund: 'platten',
       }),
@@ -353,6 +354,21 @@ export const GBKAT = (() => {
         ['groß', 3.2, 4.4],
       ],
       lim: { w: [1.8, 4.5], d: [1.8, 6], h: [1.7, 2.3] },
+      // v25-roboter (pflege/rob_glas.js): offered by „Pflege“; a plan from before stays as it was, and the card's price is the thing's
+      wahl: [
+        {
+          k: 'klima',
+          name: 'Lüftung',
+          opt: [
+            {
+              id: 'wachs',
+              name: 'Von selbst',
+              text: 'Wachs im Zylinder drückt die Dachfenster auf, wenn es warm wird, ganz ohne Strom. Dazu Schattentuch, Umluft und ein Tropfrohr im Beet.',
+            },
+            { id: 'hand', name: 'Von Hand', text: 'Nur die Tür. An heißen Tagen muss jemand da sein.' },
+          ],
+        },
+      ],
       fest: ['fenster', 'wand', 'deck'],
     },
     {
@@ -1498,6 +1514,17 @@ export const GBKAT = (() => {
         .map(e => ({ a: n2(e.a, -9, 9), b: n2(e.b, -9, 9), s: n2(e.s, 0, 5), h: n2(e.h, 0, 5), tuer: !!e.tuer })),
     };
   }
+  // v25-haerte: what of a thing's options has to be kept (full: as opts gave them): what differs from the type's own – and what would come back as something
+  // else. The type's own value need not be the usual one for what was chosen: a hut with a saddle roof of 25° changed to a mono-pitch roof of 25° was
+  // kept without its pitch and came back with 10°, a chestnut fence of 1.05 m with 1 m
+  function knapp(typ, full) {
+    const D = BY.get(typ).def,
+      r = {};
+    for (const k of Object.keys(full)) if (full[k] !== D[k]) r[k] = full[k];
+    const w = opts(typ, r);
+    for (const k of Object.keys(full)) if (!(k in r) && w[k] !== full[k]) r[k] = full[k];
+    return r;
+  }
   function opts(typ, o = {}) {
     const T = BY.get(typ);
     if (!T) return null;
@@ -1516,7 +1543,10 @@ export const GBKAT = (() => {
       if (f) Object.assign(r, { f }, GBFORM.mass(f));
       if (o.skizze === true) r.skizze = true; // natur-flaechen: its outline is being drawn at this moment – never kept (gg/gg_zeichnen.js)
     }
+    const f0 = r.f;
     if (T.ok) T.ok(o, r); // natur-versorgung: a type keeps and cleans further options of its own
+    // (v25-haerte: a type that straightened its line – a pipe turns in elbows – has the box of the straight one, now and when it is read again)
+    if (T.frei && r.f && r.f !== f0) Object.assign(r, GBFORM.mass(r.f));
     r.w = r1(r.w);
     r.d = r1(r.d);
     r.h = Math.round(r.h * 20) / 20;
@@ -1525,7 +1555,7 @@ export const GBKAT = (() => {
     if (o.stand === 'idee' || o.stand === 'geplant' || o.stand === 'gebaut') r.stand = o.stand;
     for (const k of ['farbe', 'deck', 'wand', 'fund', 'tuer', 'fenster'])
       if (!fest.has(k) && OK[k].has(o[k])) r[k] = o[k];
-    if (T.kind === 'haus' || T.id === 'sitzpavillon') {
+    if (T.kind === 'haus' || T.id === 'sitzpavillon' || T.dachwahl) {
       if (!fest.has('dach') && ['sattel', 'pult', 'flach'].includes(o.dach)) r.dach = o.dach;
       if (!fest.has('first') && ['giebel', 'traufe'].includes(o.first)) r.first = o.first;
     }
@@ -1536,7 +1566,8 @@ export const GBKAT = (() => {
     if (r.dach === 'flach') r.neig = 2;
     else if (r.dach === 'pult') r.neig = clamp(Math.round(r.neig), 5, 25);
     else if (r.dach === 'sattel') r.neig = clamp(Math.round(r.neig), 15, 45);
-    if (Number.isFinite(o.ueb)) r.ueb = clamp(r1(o.ueb), 0.05, 0.6);
+    // (v25-haerte: in steps of 5 cm; the type's own stays what it is, none on a bench: what was kept once comes back as it was)
+    if (Number.isFinite(o.ueb) && o.ueb !== D.ueb) r.ueb = clamp(Math.round(o.ueb * 20) / 20, 0.05, 0.6);
     if (!fest.has('veranda') && Number.isFinite(o.veranda)) r.veranda = o.veranda <= 0 ? 0 : clamp(r1(o.veranda), 1, 3);
     // a mono-pitch roof rises towards the porch: gently
     if (r.veranda > 0 && r.dach === 'pult') r.neig = Math.min(r.neig, 12);
@@ -1779,6 +1810,7 @@ export const GBKAT = (() => {
     FENSTER,
     DACH,
     opts,
+    knapp,
     typ,
     nameOf,
     vorlage,

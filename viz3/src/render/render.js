@@ -115,6 +115,8 @@ function gradePass() {
     fragmentShader: `uniform sampler2D tDiffuse; uniform float contrast, sat, vig, lift; uniform vec4 stA; uniform vec3 stS, stL; varying vec2 vUv;
     void main(){ vec4 c = texture2D(tDiffuse, vUv); vec3 x = c.rgb; float l = dot(x, vec3(0.2126, 0.7152, 0.0722));
       x *= mix(mix(stS, stL, smoothstep(0.12, 0.62, l)), vec3(1.0), clamp((x.r - x.b - 0.12) * 3.0, 0.0, 0.85) * step(stS.r, 0.95)) * stA.w; l = dot(x, vec3(0.2126, 0.7152, 0.0722));
+      // v25-blick: warm sun and blue sky together turn grey things violet in the evening (gravel, tin, bark) – nothing out there is; petals (strong colours) stay
+      float hi = max(x.r, max(x.g, x.b)), lila = max(0.0, min(x.r, x.b) - x.g); x.g += 0.8 * lila * (1.0 - smoothstep(0.16, 0.38, (hi - x.g) / max(hi, 0.01)));
       x = mix(vec3(l), x, sat * stA.x); x = (x - 0.5) * contrast * stA.y + 0.5 + lift; vec2 d = vUv - 0.5; x *= 1.0 - vig * stA.z * dot(d, d) * 1.4;
       gl_FragColor = vec4(clamp(x, 0.0, 1.0), c.a); }`,
   });

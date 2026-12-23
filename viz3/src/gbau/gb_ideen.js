@@ -26,6 +26,7 @@ import { GBIDAT } from './gb_ideen_daten.js';
 import { GBANBAUREIN } from './gb_anbau_rein.js';
 import { GBFORM } from './gb_form.js'; // natur-ideen: free forms
 import { GBNATUR } from './gb_natuerlich.js';
+import { GBIDSINN } from './gb_ideen_sinn.js'; // v25-sinn
 import { GBIDNATUR } from './gb_ideen_natur.js';
 export const GBIDEEN = (() => {
   const D = GBIDAT;
@@ -173,11 +174,8 @@ export const GBIDEEN = (() => {
   }
   function knapp(typ, o) {
     const T = GBKAT.typ(typ),
-      full = GBKAT.opts(typ, o || {}),
-      r = {};
-    if (!T || !full) return {};
-    for (const k of Object.keys(full)) if (full[k] !== T.def[k]) r[k] = full[k];
-    return r;
+      full = GBKAT.opts(typ, o || {});
+    return T && full ? GBKAT.knapp(typ, full) : {}; // v25-haerte
   }
   const SUMME = new Map();
   function summe(typ, o) {
@@ -342,19 +340,24 @@ export const GBIDEEN = (() => {
   }
   // coarse sun hours on the ground (0.3 m up, every metre): 21 June, 21 March (bare crowns shade half), and the evening hours of June
   function sonne(L, site) {
-    const cast = [];
-    for (const b of L.S.buildings) cast.push({ foot: b.foot, h: b.h || 3 });
-    for (const q of site.neigh || []) cast.push({ foot: q, h: 6 });
+    const cast = [],
+      heute = new Set(); // v25-sinn: what stands today – not the big pavilion, which is only an idea and kept free for (L.S has both)
+    for (const b of L.S.buildings) {
+      cast.push({ foot: b.foot, h: b.h || 3 });
+      if (!(site.reserve || []).includes(b)) heute.add(cast[cast.length - 1]);
+    }
+    for (const q of site.neigh || []) cast.push({ foot: q, h: 6, nachbar: 1 });
     for (const t of site.trees || [])
       cast.push({ x: t[0], y: t[1], c: { zb: t[3] * 0.35, zc: t[3] * 0.65, a: t[3] * 0.32, r: t[2] } });
     const Z = 0.3,
       { nx, ny } = L;
-    const lauf = (m, d, t0, t1, step, feld, kahl, abend) => {
+    const lauf = (m, d, t0, t1, step, feld, kahl, abend, nur) => {
       for (let t = t0; t <= t1 + 1e-6; t += step) {
         const s = GPSUN.sun(2026, m, d, t);
         if (s.el < 5) continue;
         const sh = [];
         for (const k of cast) {
+          if (nur && k.foot && k.c === undefined && k.nachbar === undefined && !heute.has(k)) continue;
           if (k.foot) {
             const p = GPSUN.boxShadow(k.foot, k.h, s.az, s.el, Z);
             if (!p) continue;
@@ -401,6 +404,10 @@ export const GBIDEEN = (() => {
         }
     };
     lauf(6, 21, 5.5, 21, 0.75, L.s6, false, L.ab);
+    // v25-sinn: June as it is today – what grows in a bed goes by it (gb_ideen_natur.js pflanzungFuer); where things go is still weighed with the pavilion there
+    if ((site.reserve || []).length)
+      lauf(6, 21, 5.5, 21, 0.75, (L.s6h = new Float32Array(L.s6.length)), false, null, true);
+    else L.s6h = L.s6;
     lauf(3, 21, 7, 18.5, 0.75, L.s3, true, null);
   }
   // ---- garden rooms along the plot's length (the brook's strip is room 0); k inner rooms, cut at the edges of today's buildings ----
@@ -1438,6 +1445,9 @@ export const GBIDEEN = (() => {
   // ------------------------------------------------------------- plants -------------------------------------------------------------
   // the grown crown as the advisers take it (gplan/gplan_model.js: the size varies a little with the plant's place)
   const kroneVon = (p, x, y) => GPMODEL.sizeAt(p, 999, GPMODEL.seedOf({ id: p.id, x, y })).w / 2;
+  // v25-stimmig: what one sits, lies or eats at – no shrub grows into it (a hazel had swallowed half of a hanging chair)
+  const SITZT = /stuhl|sessel|liege|bank|haengematte|tisch|tafel|garnitur/,
+    zumSitzen = it => SITZT.test(it.o && it.o.moebel && it.o.moebel[0] ? it.o.moebel[0].d : it.typ);
   // ---- may a plant stand here? the plant adviser's rules that depend on the place (boundary, buildings, paths, brook, crowns, light)
   // and the building adviser's (no crown over a roof, a bed, a pond, a fire) ----
   function passtPfl(W, p, x, y, q = {}) {
@@ -1475,6 +1485,7 @@ export const GBIDEEN = (() => {
       if (inP([x, y], s.poly)) return false;
       const d = edgeDist(x, y, s.poly);
       if (d < (woody ? 0.7 : 0.4)) return false;
+      if (woody && !tree && d < 0.85 * R && zumSitzen(s.it)) return false; // (v25-stimmig)
       if (s.vor && inP([x, y], s.vor)) return false;
       if (!tree) continue;
       if ((!s.klein || s.typ === 'hochbeet') && d < R + 0.35) return false;
@@ -1491,6 +1502,7 @@ export const GBIDEEN = (() => {
       const weich = a.typ === 'wiese' || a.typ === 'rasen',
         inn = inP([x, y], a.poly);
       if (inn && !(a.typ === 'wiese' && woody && q.inWiese !== false)) return false;
+      if (inn && a.art === 'huegel') return false; // (v25-stimmig: a mound is for flowers, no shrub on it)
       if (a.typ === 'rasen' && !inn && edgeDist(x, y, a.poly) < 0.8) return false;
       const d = inn ? 0 : edgeDist(x, y, a.poly);
       if (!weich && d < (woody ? 0.7 : 0.3)) return false;
@@ -4134,12 +4146,12 @@ export const GBIDEEN = (() => {
     'bachufer',
     'feuerrund', // (natur-ideen: before the lawn to play on – it needs five metres to everything)
     'spielwiese',
+    'teichplatz', // (v25-stimmig: before the table, which may stand beside it)
     'tafelrund',
     'haengeplatz',
     'rueckzug',
     'sitzplatz',
     'spielrasen',
-    'teichplatz',
     'kiesgarten',
     'pausenplatz',
     'feuerplatz',
@@ -4151,6 +4163,7 @@ export const GBIDEEN = (() => {
     'obstwiese',
     'waldgarten',
     'beeren',
+    'ruhebaum', // (v25-stimmig, gb_ideen_raum.js)
     'gehoelz',
   ];
   // (natur-ideen: the bed round the seat and those in the bends come first – hedges and meadows answer them)
@@ -4162,6 +4175,7 @@ export const GBIDEEN = (() => {
     'wegbeete',
     'sichthecke',
     'wildhecke',
+    'jungwuchs', // (v25-stimmig: before the meadows – the island round the young trees of today)
     'bachwiese',
     'wiesen',
     'bienen',
@@ -4455,6 +4469,13 @@ export const GBIDEEN = (() => {
     if (W.pflanzen.length < pf0) raus += bereinige(W, [0, 10, 20]);
     // … and what a recipe laid in straight pieces gets its gentle outline
     if (W.organ && NAT.nachziehen(W)) raus += bereinige(W, null);
+    // v25-sinn: no trunk on a way, no way into a post
+    GBIDSINN.nachsehen(W.items, W.pflanzen, {
+      bau,
+      baum: id => !!(db && db.byId.get(id) && GPMODEL.isTree(db.byId.get(id))),
+      grenze: site.boundary,
+      gut: () => !pruefe({ items: [], pflanzen: W.pflanzen }, site, db, {}).some(e => !e.ok),
+    });
     // natur-budget: the garden's buildings stand in the level „Solide“ – same place, same look, but they bear the snow and the storm
     for (const it of W.items)
       if (GBBUDGET.geht(it.typ)) {
@@ -4488,10 +4509,12 @@ export const GBIDEEN = (() => {
           ? `${WEGNAME_N[W.organ.weg.belag] || 'Der Weg'} schwingt vom Tor durch den ganzen Garten zur Werkstatt, schmalere Wege zweigen zu den Türen und Plätzen ab (${W.wegLang} m).`
           : `${WEGNAME[W.wegArt] || 'Ein Weg'} führt vom Tor zu den Türen und Plätzen (${W.wegLang} m).`
       );
+    if (W.organ) saetze.push(NAT.jahrSatz(W)); // v25-stimmig: when it begins, how long it blooms, what stands in winter
     return {
       v: 1,
       name: nameVon(W, thema),
-      text: (G ? G.text + ' ' : '') + saetze.join(' '),
+      text: (G ? G.text + ' ' : '') + saetze.filter(Boolean).join(' '),
+      idee: (G && G.idee) || undefined, // v25-stimmig: the garden in one sentence
       thema,
       gestalt: G ? G.id : undefined,
       hier: (G && G.hier) || undefined, // natur-ideen: why it suits this plot
@@ -4798,6 +4821,13 @@ export const GBIDEEN = (() => {
       gemuese: '#9a7a4c',
       steingarten: '#b9b3a2',
       leer: '#8a6a48',
+      // (v25-stimmig: each planting in the colour it has when it blooms)
+      rosen: '#d8909c',
+      weiss: '#b9c4ae',
+      falter: '#b48cc0',
+      graeser: '#cdb878',
+      bauern: '#d99a68',
+      feucht: '#7f9fb5',
     },
     'wiese-frei': { bunt: '#d5e39c', margerite: '#dfe8b8', mohn: '#e3dba0', hoch: '#cbd48a' },
   };
@@ -4809,6 +4839,12 @@ export const GBIDEEN = (() => {
     gemuese: ['#7fa24a', '#b5cc6d', '#c65a3a'],
     steingarten: ['#d9d4c6', '#8d8778', '#b78fb0'],
     leer: [],
+    rosen: ['#c2405e', '#f0c3cb', '#7d6bb0', '#e9e2ec'],
+    weiss: ['#ffffff', '#f4f3e4', '#dfe6e6', '#8fa394'],
+    falter: ['#8d57a8', '#e0a9d0', '#f0cf72', '#6d6fb8'],
+    graeser: ['#e6d8a4', '#a98f4e', '#f0e8c8', '#8f9a5a'],
+    bauern: ['#e0653a', '#f2c14b', '#d9558a', '#f6ead2'],
+    feucht: ['#5a6fc0', '#b45fa8', '#f0c83c', '#6f9a5a'],
   };
   function skizzeFrei(it) {
     const f = it.o.f,

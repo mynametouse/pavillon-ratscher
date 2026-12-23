@@ -43,6 +43,7 @@ css/gg_huelle.css
 css/gg_projekte.css
 css/gg_sonne.css
 css/gg_ernte.css
+css/gg_fertigung.css
 css/gg_stimmung.css
 css/gg_luftbild.css
 css/gg_zonen.css
@@ -51,13 +52,17 @@ css/gg_szenen.css
 css/gg_frei.css
 css/gg_assistent.css
 css/gg_versorgung.css
+css/gg_pflege.css
 css/gg_leben.css
 css/gg_waerme.css
 css/gg_verweilen.css
+css/gg_rundgang.css
 css/gg_jahre.css
 css/gg_tagebuch.css
+css/gg_wochenende.css
 css/gg_gaeste.css
 css/gg_ordnung.css
+css/gg_menue.css
 css/modus.css
 css/ki.css
 css/verkehr.css

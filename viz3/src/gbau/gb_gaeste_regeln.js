@@ -5,10 +5,14 @@
 //   { art: 'bank', n, bei: [x, y] }   seats beside a place        { art: 'breiter', id, b }     a path of the draft made wider
 //   { art: 'schirm', bei: [x, y] }    a sunshade at the seats     { art: 'tisch', bei: [x, y] } a second table for the food
 //   { art: 'licht', L: [[x, y] …] }   lanterns along the way to the gate
-//   GBGAREGELN.befunde(F, o) → [five findings]      o: { sonne(x, y) → true in the sun at four, nachbarn: [{ name, x, y }], lampen: [[x, y] …] }
+//   { art: 'klo', typ, bei }          a toilet of the plan            { art: 'mietklo', bei }     a hired one, for the party only
+//   { art: 'grill', bei }             a bigger grill                  { art: 'dach', n, bei }     an open roof
+//   GBGAREGELN.befunde(F, o) → [five findings]      o: { sonne(x, y) → true in the sun at four, nachbarn: [{ name, x, y }], lampen: [[x, y] …], klotyp: the plan's
+//                                                   toilet if it knows one, alle: true → every finding, the five that matter marked with oben }
 //   GBGAREGELN.laut(quellen, x, y) → dB(A)          quellen: [{ x, y, lw }]
-// Sources: the noise of people from VDI 3770 (talking: sound power 65 dB(A), raised voice 70, loud 75; children calling 87 while they call), spread over
-// the ground L = Lw − 20 lg(r) − 8; the values to go by are those of the TA Lärm no. 6.1 for villages and mixed areas (60 dB(A) by day, 45 from 22 o'clock) –
+// Sources: the noise of people from VDI 3770 (talking: sound power 65 dB(A), raised voice 70, loud 75) and, for a child at play over a longer time, 78 dB(A) (Freizeitlärmstudie
+// Sachsen, umwelt.sachsen.de), spread over the ground L = Lw − 20 lg(r) − 8; beside parked cars 3.05 m must stay free (§ 12 StVO as the courts read it: 2.55 m and 25 cm
+// on each side, leaflet „Enge Straßenstelle“, portawestfalica.de); a grill: charcoal glows after 15 to 25 minutes (baur.de), a load of sausages about 12; the values to go by are those of the TA Lärm no. 6.1 for villages and mixed areas (60 dB(A) by day, 45 from 22 o'clock) –
 // for a private party a yardstick, not a law. Two people side by side need 1.20 m of path (one alone 60 cm).
 export const GBGAREGELN = (() => {
   const ZWEI = 1.2;
@@ -28,6 +32,7 @@ export const GBGAREGELN = (() => {
     'elf',
     'zwölf',
   ];
+  const ESSEN = { Salate: 'Salat und etwas vom Grill', 'Torte und Salate': 'Torte, Salat und etwas vom Grill' };
   const zahl = n => WORT[n] || String(n);
   // „einmal“, „zweimal“ … „15-mal“
   const mal = n => (n < WORT.length ? WORT[n] + 'mal' : n + '-mal');
@@ -217,7 +222,7 @@ export const GBGAREGELN = (() => {
         'leer',
         'hinweis',
         'Hier war niemand',
-        `„${q.name}“ blieb den ganzen ${F.D.von >= 17 * 60 ? 'Abend' : 'Nachmittag'} leer${d > 8 ? `, ${Math.round(d)} m von den anderen entfernt` : ''}. ${d > 8 ? 'Ein Ort für ruhige Stunden zu zweit – oder näher heranholen.' : 'Vielleicht fehlt ein Tisch, Schatten oder ein Weg dorthin.'}`,
+        `„${q.name}“ blieb ${F.D.von >= 17 * 60 ? 'den ganzen Abend' : F.D.bis > 19 * 60 ? 'das ganze Fest über' : 'den ganzen Nachmittag'} leer${d > 8 ? `, ${Math.round(d)} m von den anderen entfernt` : ''}. ${d > 8 ? 'Ein Ort für ruhige Stunden zu zweit – oder näher heranholen.' : 'Vielleicht fehlt ein Tisch, Schatten oder ein Weg dorthin.'}`,
         q.ort,
         1.8
       );
@@ -226,10 +231,10 @@ export const GBGAREGELN = (() => {
     // ---- the neighbours ----
     if (o.nachbarn && o.nachbarn.length) {
       const reden = M.reden / Math.max(1, F.s), // how many talk at the same time, on average
-        kinder = F.G.filter(a => a.kind).length,
+        toben = M.toben / Math.max(1, F.s), // … and how many children run about
         Q = [{ x: m[0], y: m[1], lw: F.D.laut + 10 * Math.log10(Math.max(0.5, reden)) }];
-      if (kinder) Q.push({ x: m[0], y: m[1], lw: 87 + 10 * Math.log10(kinder * 0.04) }); // each of them calls out loud a twenty-fifth of the time
-      Q.push({ x: m[0], y: m[1], lw: 68 }); // the small radio
+      if (toben > 0) Q.push({ x: m[0], y: m[1], lw: 78 + 10 * Math.log10(Math.max(0.05, toben)) });
+      Q.push({ x: m[0], y: m[1], lw: M.moment.tanz && M.moment.tanz.ging ? 78 : 68 }); // the small radio, louder for the dance
       const b = o.nachbarn
           .map(q => ({ q, d: Math.hypot(q.x - m[0], q.y - m[1]), db: laut(Q, q.x, q.y) }))
           .sort((a, c) => c.db - a.db)[0],
@@ -248,7 +253,7 @@ export const GBGAREGELN = (() => {
       F.db = db;
     }
     // ---- the way home in the dark ----
-    if (F.D.bis > 22 * 60 && o.lampen) {
+    if (F.D.bis > 22 * 60 && !F.D.bett && o.lampen) {
       const w = W.heimweg || [];
       const dunkel = w.filter(p => !o.lampen.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 5));
       if (w.length && dunkel.length > w.length * 0.4)
@@ -265,7 +270,7 @@ export const GBGAREGELN = (() => {
     }
     // ---- eaten? ----
     if (F.tisch) {
-      const s = F.G.filter(a => a.satt).length;
+      const s = F.G.filter(a => a.gegessen).length;
       zu(
         s < n * 0.6 ? 42 : 12,
         'essen',
@@ -273,7 +278,7 @@ export const GBGAREGELN = (() => {
         s < n * 0.6 ? 'Nicht alle kamen ans Essen' : 'Alle sind satt geworden',
         s < n * 0.6
           ? `Nur ${zahl(s)} von ${zahl(n)} holten sich etwas. Der Tisch steht vielleicht zu weit weg oder zu eng.`
-          : `${s === n ? 'Alle ' + zahl(n) : gross(zahl(s)) + ' von ' + zahl(n)} holten sich ${F.D.tisch === 'Käse und Wein' ? 'Käse und Wein' : F.D.tisch === 'Salate' ? 'etwas vom Grill und Salat' : 'Kuchen'}.`,
+          : `${s === n ? 'Alle ' + zahl(n) : gross(zahl(s)) + ' von ' + zahl(n)} holten sich ${F.D.kessel ? 'Gulasch und Salat' : ESSEN[F.D.tisch] || F.D.tisch}.`,
         tisch,
         1.6
       );
@@ -301,12 +306,160 @@ export const GBGAREGELN = (() => {
           2
         );
     }
+    klo(F, zu, m, o);
+    ankunft(F, zu);
+    grillen(F, zu, S);
+    nacht(F, zu, m);
+    wetter(F, zu, m);
+    wegeKueche(F, zu);
+    flaechen(F, zu, m);
     // what is missing first; of what is good at least one
     L.sort((a, b) => b.w - a.w);
     const gut = L.find(q => q.lv === 'gut'),
       T = L.slice(0, 5);
     if (gut && !T.includes(gut)) T[T.length - 1] = gut;
-    return T;
+    for (const q of T) q.oben = true;
+    return o.alle ? T.concat(L.filter(q => !q.oben)) : T;
+  }
+  // ---- the quiet place ----
+  function klo(F, zu, m, o) {
+    const K = F.mess.klo,
+      n = F.n,
+      B = (F.P0.busch || [])[0],
+      lang = (F.D.bett || F.D.bis) - F.D.von;
+    if (!F.klos.length) {
+      if (!K.busch && !K.ohne && !K.haus && lang < 240) return;
+      const wo = B ? [B.x, B.y] : m;
+      zu(
+        n >= 4 ? 64 + Math.min(20, n) : 38,
+        'klo',
+        n >= 4 && lang >= 180 ? 'fehlt' : 'hinweis',
+        'Keine Toilette',
+        `${K.busch ? `${gross(mal(K.busch))} verschwand jemand hinter den Büschen` : 'Ein stilles Örtchen gibt es im Plan nicht'}${K.kinder ? ', und die Kinder mussten sich gedulden' : ''}. Für ein Fest lässt sich ein Häuschen mieten, auf Dauer hilft eine Komposttoilette.`,
+        wo,
+        2,
+        o.klotyp
+          ? { art: 'klo', name: 'Toilette aufstellen', typ: o.klotyp, bei: wo }
+          : { art: 'mietklo', name: 'Häuschen fürs Fest mieten', bei: wo }
+      );
+      return;
+    }
+    const S = F.klos[0],
+      d = Math.round(Math.hypot(S.x - m[0], S.y - m[1])),
+      ort = [S.q.x, S.q.y];
+    if (K.max >= 3)
+      zu(49 + K.max * 2, 'klo', 'hinweis', 'Schlange vor der Toilette', `${gross(zahl(K.max))} warteten zugleich. Bei ${zahl(n)} Gästen hilft ein zweites Häuschen – oder Geduld.`, ort, 1.8); // prettier-ignore
+    else
+      zu(d > 35 ? 36 : 19, 'klo', d > 35 ? 'hinweis' : 'gut', d > 35 ? 'Weiter Weg zur Toilette' : 'Die Toilette liegt richtig', `${gross(mal(K.mal))} benutzt, ${d} m vom Festplatz. ${d > 35 ? 'Im Dunkeln ist das weit – ein paar Laternen am Weg helfen.' : 'Nah genug und doch nicht mittendrin.'}`, ort, 1.8); // prettier-ignore
+  }
+  // ---- cars on the lane ----
+  function ankunft(F, zu) {
+    const K = F.mess.parken,
+      St = F.N.W.strasse;
+    if (!St) return;
+    const A = F.autos.filter(q => !q.rad),
+      wo = A.length ? [A[0].x, A[0].y] : F.N.W.zugang[0];
+    if (K.ohne)
+      zu(52, 'parken', 'hinweis', K.ohne === 1 ? 'Ein Auto fand keinen Platz' : `${gross(zahl(K.ohne))} Autos fanden keinen Platz`, `Am Weg vor dem Tor ist Platz für ${zahl(St.plaetze.length)} ${St.plaetze.length === 1 ? 'Auto' : 'Autos'}. Die Übrigen parkten im Dorf und kamen zu Fuß. Fahrgemeinschaften helfen, oder eine Absprache mit dem Bauern.`, wo, 3); // prettier-ignore
+    else if (A.length) {
+      const frei = St.b / 2 + St.plaetze[0].o - 0.9;
+      zu(frei < 3.05 ? 54 : 13, 'parken', frei < 3.05 ? 'hinweis' : 'gut', frei < 3.05 ? 'Der Weg ist zugeparkt' : 'Platz für alle Autos', `${A.length === 1 ? 'Ein Auto stand' : gross(zahl(A.length)) + ' Autos standen'} am Feldrand, daneben ${frei < 3.05 ? 'blieben nur' : 'blieben'} ${de(frei, 2)} m frei. Traktor und Rettungswagen brauchen 3,05 m.`, wo, 3); // prettier-ignore
+    }
+  }
+  // ---- how long the last one waits for his sausage, where the smoke goes ----
+  function grillen(F, zu, S) {
+    const g = F.grill;
+    if (!g) return;
+    const n = F.G.reduce((s, a) => s + (a.kind ? 1 : 2), 0),
+      p = F.kohle.platz,
+      r = Math.ceil(n / p),
+      wo = [g.q.x, g.q.y],
+      name = F.N.W.grill.name || 'Grill';
+    if (F.D.kessel)
+      zu(12, 'grill', 'gut', 'Ein Kessel für alle', `${gross(zahl(n))} Schüsseln auf einmal, zwei Stunden hing er dafür über dem Feuer. Wer rühren wollte, stand nie allein.`, wo, 1.6); // prettier-ignore
+    else if (r >= 3)
+      zu(47, 'grill', 'hinweis', 'Der Grill ist klein für so viele', `Auf den ${name} passen etwa ${p} Würste. Für ${n} Stück braucht es ${zahl(r)} Runden: Die Letzten essen gut ${(r - 1) * 12} Minuten nach den Ersten.`, wo, 1.6, F.N.W.grill.da ? null : { art: 'grill', name: 'Grillplatz dazustellen', bei: wo }); // prettier-ignore
+    else zu(12, 'grill', 'gut', 'Der Grill reicht', `${n} Stück in ${r === 1 ? 'einer Runde' : zahl(r) + ' Runden'}, die Glut braucht vorher gut 20 Minuten.`, wo, 1.6); // prettier-ignore
+    // most days the wind comes from the south-west (about 240°): its plume goes the other way
+    const in_ = S.filter(s => {
+      const d = Math.hypot(s.x - wo[0], s.y - wo[1]),
+        w = ((((Math.atan2(s.x - wo[0], s.y - wo[1]) * 180) / Math.PI - 60) % 360) + 540) % 360;
+      return d > 0.5 && d < 9 && Math.abs(w - 180) < 32;
+    });
+    if (S.length && in_.length > S.length * 0.4)
+      zu(41, 'rauch', 'hinweis', 'Der Rauch zieht zu den Gästen', `Meist weht der Wind aus Südwesten. ${in_.length === S.length ? 'Alle Sitzplätze liegen' : gross(zahl(in_.length)) + ' von ' + zahl(S.length) + ' Sitzplätzen liegen'} dann im Rauch ${F.D.kessel ? 'des Feuers' : 'des Grills'}. Besser auf die andere Seite der Runde damit.`, wo, 2); // prettier-ignore
+  }
+  // ---- tents, beds ----
+  function nacht(F, zu, m) {
+    if (!F.D.bett) return;
+    const B = F.mess.bett,
+      z = F.zelte[0],
+      wo = z ? [z.x, z.y] : m,
+      wer = [B.zelt && `${zahl(B.zelt)} im Zelt`, B.haus && `${zahl(B.haus)} im Bett`].filter(Boolean).join(', ');
+    if (B.auto + B.ohne)
+      zu(57, 'schlafen', 'hinweis', 'Nicht für alle ein Schlafplatz', `${B.auto ? `${gross(zahl(B.auto))} ${B.auto === 1 ? 'schlief' : 'schliefen'} im Auto` : ''}${B.auto && B.ohne ? ', ' : ''}${B.ohne ? `${B.auto ? zahl(B.ohne) : gross(zahl(B.ohne))} ${B.ohne === 1 ? 'ging' : 'gingen'} noch in der Nacht nach Hause` : ''}. Für jedes weitere Zelt braucht es eine ebene freie Fläche von drei mal drei Metern.`, wo, 2.4); // prettier-ignore
+    else if (wer) zu(20, 'schlafen', 'gut', 'Alle haben gut geschlafen', `${gross(wer)}. Die Zelte standen eben und weit genug vom Feuer.`, wo, 2.4); // prettier-ignore
+  }
+  // ---- a shower ----
+  function wetter(F, zu, m) {
+    const Q = F.mess.regen,
+      D = F.N.W.dach || [];
+    if (Q) {
+      const n = Q.trocken + Q.nass;
+      if (Q.nass)
+        zu(60, 'regen', 'hinweis', 'Beim Schauer wurden sie nass', `${Q.trocken ? `${gross(zahl(Q.trocken))} von ${zahl(n)} fanden` : 'Niemand fand'} ein Dach. Ein offener Sitzpavillon oder ein Vordach am Haus rettet das nächste Fest.`, m, 2.2, { art: 'dach', name: 'Offenen Sitzpavillon dazustellen', n: Q.nass, bei: m }); // prettier-ignore
+      else zu(21, 'regen', 'gut', 'Der Schauer stört nicht', `Alle ${zahl(n)} fanden ein Dach.`, D[0] || m, 2.2);
+    } else if (!D.length && (F.D.bett || F.D.bis) - F.D.von >= 240 && !F.D.winter)
+      zu(24, 'regen', 'hinweis', 'Kein Dach, falls es regnet', 'Im Garten gibt es keinen Platz, an dem alle einen Schauer abwarten können.', m, 2.2, { art: 'dach', name: 'Offenen Sitzpavillon dazustellen', n: F.n, bei: m }); // prettier-ignore
+  }
+  // ---- plates and bowls to and fro ----
+  function wegeKueche(F, zu) {
+    const K = F.mess.kueche,
+      h = F.N.W.haus,
+      w = Math.round(K.weit);
+    if (!K.mal || !h || !w) return;
+    if (w > 22)
+      zu(37 + Math.min(12, (w - 22) / 3), 'kueche', 'hinweis', 'Weit bis zur Küche', `Vom Tisch bis zur Tür im ${h.name} sind es ${w} m. ${gross(mal(K.mal))} trug jemand Schüsseln und Teller hin und her. Ein Tablett hilft, ein Servierwagen oder ein Festplatz näher am Haus.`, [h.x, h.y], 2); // prettier-ignore
+    else zu(11, 'kueche', 'gut', 'Kurzer Weg zur Küche', `${w} m vom Tisch bis zur Tür im ${h.name}, da bleibt der Kaffee heiß.`, [h.x, h.y], 2); // prettier-ignore
+  }
+  // ---- what they wanted to do and could not ----
+  const FEHLT = {
+    spiel: 'Kein Platz für Wikingerschach',
+    foto: 'Zu eng fürs Gruppenfoto',
+    tanz: 'Keine Tanzfläche',
+    polonaise: 'Keine Runde für die Polonaise',
+    schatzsuche: 'Zu wenig Verstecke',
+    topfschlagen: 'Kein Platz zum Spielen',
+    film: 'Kein Platz für die Leinwand',
+    zelte: 'Kein Platz für Zelte',
+    rundgang: 'Wenig zu zeigen',
+    anstossen: 'Kein Platz für einen Kreis',
+    staendchen: 'Kein Platz für einen Kreis',
+  };
+  function flaechen(F, zu, m) {
+    const Q = Object.values(F.mess.moment),
+      gut = [];
+    for (const q of Q) {
+      if (!q.ging && FEHLT[q.id] && !/noch zu wenige|gerade niemand|noch keine Kinder|genug Betten/.test(q.grund))
+        zu(43, 'flaeche-' + q.id, 'hinweis', FEHLT[q.id], q.grund, m, 2.4);
+      else if (q.ging && ['spiel', 'tanz', 'foto', 'film', 'topfschlagen', 'schatzsuche', 'polonaise'].includes(q.id)) gut.push(q.name); // prettier-ignore
+    }
+    const s = F.P0.spiel;
+    if (s && s.klein && F.mess.moment.spiel && F.mess.moment.spiel.ging)
+      zu(27, 'flaeche-klein', 'hinweis', 'Ein kleines Spielfeld', `Für Wikingerschach blieben ${de(s.w)} × ${de(s.d)} m Rasen. Das richtige Feld misst 5 × 8 m.`, [s.x, s.y], 3); // prettier-ignore
+    if (gut.length) {
+      const l = gut.length > 1 ? gut.slice(0, -1).join(', ') + ' und ' + gut[gut.length - 1] : gut[0],
+        wo = s || F.P0.tanz || F.P0.foto;
+      zu(
+        17,
+        'flaechen',
+        'gut',
+        'Platz zum Feiern',
+        `${l}: Dafür war genug freie Fläche da.`,
+        wo ? [wo.x, wo.y] : m,
+        2.6
+      );
+    }
   }
   // a free place for something w × d near a point: nothing closed under it, on no path, a way to it. → [x, y] or null
   function platzFuer(N, bei, w, d, weg = 1.2) {

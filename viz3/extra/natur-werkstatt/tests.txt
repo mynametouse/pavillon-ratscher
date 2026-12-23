@@ -1,0 +1,6 @@
+# feat/natur-werkstatt: today's workshop set up in the garden mode – every machine and bench chosen, moved, turned, put away, other sizes, the lean-to rebuilt, a hall (docs/features/natur-werkstatt.md)
+natur_werkstatt
+# the roof of a hall opened by both, the workshop and the production (gg/gg_werkstatt.js oeffneDach)
+natur_fertigung:einrichten
+# the workshop's game in the lean-to of today: tarpaulins, machines, one step at each station
+werkstatt_heute:nogeo=1

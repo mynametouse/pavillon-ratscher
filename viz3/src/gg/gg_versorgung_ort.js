@@ -14,6 +14,8 @@ import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBFORM } from '../gbau/gb_form.js';
 import { GBBEST } from '../gbau/gb_bestand.js';
 import { GBZONEN } from '../gbau/gb_zonen.js';
+import { GBAU } from '../gbau/gb_modus.js';
+import { VSWORT } from '../vs/vs_waerme_ort.js'; // natur-waerme
 export const GGVSORT = (() => {
   const rechteck = (x, y, az, w, d, rand = 0) =>
     GBFORM.welt({ x, y, az }, [
@@ -117,7 +119,8 @@ export const GGVSORT = (() => {
               const vorn = GBFORM.welt({ x, y, az }, [[0, q.d / 2 + 0.35]])[0],
                 eng = stoesst(rechteck(vorn[0], vorn[1], az, q.w * 0.8, 0.5), K) ? 1 : 0,
                 raum = INSIDE.some(i => inLocal(i.b, x, y, i.hx - 0.1, i.hy - 0.1, i.ox, i.oy)) ? 3 : 0, // in a room, not under the porch
-                w = raum + Math.min(tuer, 2) - eng * 1.5 - tief * 0.5;
+                sparren = VSWORT.imWeg({ typ, o, x, y, az }, GBAU.state.items, S, GBAU.built) ? 1 : 0, // natur-waerme: its pipe goes between two rafters
+                w = raum + Math.min(tuer, 2) - eng * 1.5 - tief * 0.5 - sparren;
               if (!best || w > best.w) best = { w, x, y, az };
             }
           }
@@ -197,10 +200,12 @@ export const GGVSORT = (() => {
     // nearly as much; the lawn stays free that way
     function platzStrom({ typ, o }) {
       if (typ !== 'vs-modul' || !window.VSORTE || !window.VSORTE.suche) return null;
+      // (natur-strom: modules set flat for the whole year are judged by the year)
+      const ganz = !!o && o.winkel === 'jahr';
       let L = [];
       try {
         const q = GBKAT.opts(typ, o);
-        L = window.VSORTE.suche({ zahl: +q.anz, produkt: q.produkt, nach: 'winter' }) || [];
+        L = window.VSORTE.suche({ zahl: +q.anz, produkt: q.produkt, nach: ganz ? 'jahr' : 'winter' }) || [];
       } catch (e) {
         console.warn('gg_versorgung_ort', e);
       }
@@ -208,7 +213,7 @@ export const GGVSORT = (() => {
       const n0 = belegt.length,
         eig = reiheRasen({ typ, o, n: 1 })[0];
       belegt.length = n0;
-      if (eig) {
+      if (eig && window.VSORTE.frei({ typ, x: eig.x, y: eig.y, az: eig.az, o })) {
         const e = window.VSORTE.ertrag({ typ, x: eig.x, y: eig.y, az: eig.az, o });
         if (e) L.push({ art: 'boden', x: eig.x, y: eig.y, az: eig.az, o: {}, monat: e.monat });
       }
@@ -221,7 +226,7 @@ export const GGVSORT = (() => {
       // what comes from November to February, less for a long cable
       const h = N.wohnen ? N.wohnen.p : [0, 0],
         w = p =>
-          (p.monat[10] + p.monat[11] + p.monat[0] + p.monat[1]) *
+          (ganz ? p.monat.reduce((a, b) => a + b, 0) : p.monat[10] + p.monat[11] + p.monat[0] + p.monat[1]) *
           (p.art === 'dach' ? 1.18 : 1) *
           (1 - 0.012 * Math.max(0, Math.hypot(p.x - h[0], p.y - h[1]) - 8)),
         p = frei.sort((x, y) => w(y) - w(x))[0];

@@ -92,13 +92,16 @@ with lib.browser() as b:
     PROGS = "GAME.R.info.programs.length"
 
     try:
-        E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-gg-zonen-v1')")
+        E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-gg-zonen-v2')")
         E("if (!DN.active) GAME.setMode('auto'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 13 * 60; CLOCK.setRate && CLOCK.setRate('stop'); DN.update(true)")
         lib.settle_light(pg)
         st = J(REST)
         z = Z()
-        ck('nothing before the mode: no picture, no legend, no mesh, nothing shown; the switch is on by default',
-           st == {'bild': 0, 'leg': 0, 'zeiger': 0, 'mesh': 0} and not z['sichtbar'] and z['an'] and not z['netz'], json.dumps([st, z['an']]))
+        # (v25-menue, lead 23.12.2026: the switch is off at first – the ground takes its colours while something is set, dragged or turned; what follows here
+        # looks at them for longer, so it is switched on)
+        ck('nothing before the mode: no picture, no legend, no mesh, nothing shown; the switch is off by default',
+           st == {'bild': 0, 'leg': 0, 'zeiger': 0, 'mesh': 0} and not z['sichtbar'] and not z['an'] and not z['netz'], json.dumps([st, z['an']]))
+        E("GGZONEN.schalte(true)")
         E("KERN.scenario('gartenbau').run()")
         steps(10)
         pg.wait_for_function("window.GPLAN && GPLAN.ready", timeout=120000)
@@ -287,7 +290,7 @@ with lib.browser() as b:
         E("document.querySelector('#ggzonen [data-zonen=schalter]').click()")
         steps(3)
         fertig()
-        saved = E("localStorage.getItem('pav-gg-zonen-v1')")
+        saved = E("localStorage.getItem('pav-gg-zonen-v2')")
         ck('the switch by a click: on again, the field is back, remembered', Z()['sichtbar'] and Z()['an'] and saved and json.loads(saved) == {'v': 1, 'an': True}, str(saved))
 
         # ---- by hand: any thing, an item, nothing
@@ -329,7 +332,7 @@ with lib.browser() as b:
         ck('the mode again: the field is worked out anew and shown', n2 >= 1 and Z()['bild'] and Z()['fertig'], f'steps {n2}')
         E("GBAU.arm(null); GBAU.exit()")
         steps(3)
-        E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-gg-zonen-v1')")
+        E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-gg-zonen-v2')")
     except Exception as e:
         ck('the test ran through', False, repr(e)[:400])
     ck.errors(errs)

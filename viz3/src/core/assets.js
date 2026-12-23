@@ -753,9 +753,28 @@ export const SV = {
 };
 // baked global illumination around the pavilion (test/gi.py): irradiance from sky and two bounces of sun and sky light, per light mode;
 // replaces the image-based diffuse light inside its box (E(n) = A · (1 + B·n), A log-encoded RGB, B direction term)
+// v25-drinnen: the light of the garden's room the eye is in or looks into (drinnen/raumlicht.js): daylight from its windows, what floor and walls throw back, its
+// lamps – on a small grid, in the room's own box (m: from the world into it, 0 … 1; its alpha says how deep a point lies in the room, so that the wall's
+// outer side, the roof and the lawn stay as they are). It is read through the two places of the pavilion's pictures (a shader may have
+// sixteen, and some have them all): while a room is on, those hold the room's. k: x on, y and z the range of the powers of two, w one over the light outside
+export const RAUMU = {
+  a: null,
+  b: null,
+  m: { value: new THREE.Matrix4() },
+  k: { value: new THREE.Vector4(0, 0, 1, 1) },
+};
+const giPlatz = q => ({
+  v: null,
+  get value() {
+    return RAUMU.k.value.x > 0.5 ? RAUMU[q] : this.v;
+  },
+  set value(t) {
+    this.v = t;
+  },
+});
 export const GI = {
-  a: { value: null },
-  b: { value: null },
+  a: giPlatz('a'),
+  b: giPlatz('b'),
   on: { value: 0 },
   lo: { value: 0 },
   hi: { value: 1 },
@@ -845,13 +864,46 @@ const NAHL_U = `uniform vec4 uNahL[ ${1 + 2 * NAHLICHT.n} ];\n`,
                ns = max( 0.0, ns * 0.82 + 0.18 );
              #endif
                irradiance += nc.rgb * ( nq * nq / ( n2 + nc.w ) * ns ); } } } }`;
-const SVD0 = new THREE.Vector2(1, 0);
+// v25-drinnen: in a room (RAUMU) the light of the open sky gives way to the room's own; what shines mirrors as much of the sky as comes from there
+// raumE: how much of the mean light a face gets that looks along n, for the way b it comes from (RAUMREIN.licht)
+const RAUM_KOPF = `uniform mat4 uRL; uniform vec4 uRLK;
+float raumE( vec3 b, vec3 n ) { float l = min( 0.999, length( b ) + 1e-4 ), e = 1.0 + 2.0 * l, a = ( 1.0 - l ) / ( 1.0 + l );
+  return a + ( 1.0 - a ) * ( e + 1.0 ) * pow( max( 1e-4, 0.5 + 0.5 * dot( b, n ) / l ), e ); }
+// in the lit room (1) or not: for rain and snow (render/stimmung.js), asked only while there are some
+float raumDrin( vec3 p, vec3 n ) { if ( uRLK.x < 0.5 ) return 0.0; vec3 t = ( uRL * vec4( p + n * 0.07, 1.0 ) ).xyz;
+  if ( any( lessThan( t, vec3( 0.0 ) ) ) || any( greaterThan( t, vec3( 1.0 ) ) ) ) return 0.0; return smoothstep( 0.494, 0.512, textureLod( uGIA, t, 0.0 ).a ); }
+#define RAUM_DRIN raumDrin( vSVW, inverseTransformDirection( normal, viewMatrix ) )\n`;
+const RAUM_GLSL = `
+       float rlH = 0.0;
+       if ( uRLK.x > 0.5 ) {
+         // (read 7 cm before the face: a wall's inner side gets the room's light, its outer side the garden's, however thin it is; RAUMREIN.VOR)
+         vec3 rN = normalize( inverseTransformDirection( geometryNormal, viewMatrix ) ), rt = ( uRL * vec4( vSVW + rN * 0.07, 1.0 ) ).xyz;
+         if ( all( greaterThan( rt, vec3( 0.0 ) ) ) && all( lessThan( rt, vec3( 1.0 ) ) ) ) {
+           vec4 rA = textureLod( uGIA, rt, 0.0 ); rlH = smoothstep( 0.494, 0.512, rA.a );
+           if ( rlH > 0.0 ) {
+             vec3 rB = textureLod( uGIB, rt, 0.0 ).rgb * 2.0 - 1.0, rE = exp2( mix( vec3( uRLK.y ), vec3( uRLK.z ), rA.rgb ) );
+             // (curtains, leaves, shades: what is thin and seen from both sides shines when the light stands behind it)
+             float rE1 = raumE( rB, rN );
+             if ( uSvDim.z > 0.5 ) rE1 = mix( rE1, raumE( rB, - rN ), 0.36 );
+             vec3 rF = rE * rE1;
+             irradiance *= 1.0 - rlH;
+             #if defined( RE_IndirectSpecular )
+               iblIrradiance = mix( iblIrradiance, rF, rlH );
+               vec3 rR = inverseTransformDirection( reflect( - geometryViewDir, geometryNormal ), viewMatrix );
+               // (what shines in a room mirrors the room; of the sky only a last gleam – a stove's plate was blue as the night)
+               vec3 rS = rE * raumE( rB, rR );
+               radiance = mix( radiance, mix( radiance * min( 1.0, dot( rS, vec3( 0.2126, 0.7152, 0.0722 ) ) * uRLK.w ), rS * RECIPROCAL_PI, 0.8 ), rlH );
+             #else
+               irradiance += rF * rlH;
+             #endif
+           } } }`;
 function svDimVon(m) {
-  const v = new THREE.Vector2();
+  const v = new THREE.Vector3();
   return {
     get value() {
       const d = m.userData.svDim;
-      return d ? v.set(+d[0].toFixed(3), +d[1].toFixed(3)) : SVD0;
+      // (z, v25-drinnen: thin and seen from both sides – a curtain, a leaf; DOUBLE_SIDED no longer says so, one program serves both: build.py)
+      return v.set(d ? +d[0].toFixed(3) : 1, d ? +d[1].toFixed(3) : 0, m.side === THREE.DoubleSide ? 1 : 0);
     },
   };
 }
@@ -898,6 +950,8 @@ export function patchSV(m) {
     sh.uniforms.uFSRange = FIGSH.range;
     sh.uniforms.uFSBias = FIGSH.bias;
     sh.uniforms.uNahL = NAHLICHT.v; // natur-aussen
+    sh.uniforms.uRL = RAUMU.m; // v25-drinnen
+    sh.uniforms.uRLK = RAUMU.k;
     // v25-fluss: a material's own numbers as uniforms, not in the text – thirteen kinds of weathered wood, metal and stone were thirteen programs with the
     // same lines (Direct3D takes half a second for each). Read from userData whenever they are handed over: other modules write them there
     sh.uniforms.uSvDim = svDimVon(m);
@@ -915,7 +969,8 @@ export function patchSV(m) {
       );
     const G = m.userData.grime;
     sh.fragmentShader =
-      'precision highp sampler3D;\nuniform sampler3D uSV, uGIA, uGIB; uniform vec3 uSVMin, uSVSize, uGIMin, uGISize, uGITint; uniform float uSVOn, uSVFloor, uSVGain, uGIOn, uGILo, uGIHi, uGIK; uniform vec2 uSvDim; varying vec3 vSVW;\n' +
+      'precision highp sampler3D;\nuniform sampler3D uSV, uGIA, uGIB; uniform vec3 uSVMin, uSVSize, uGIMin, uGISize, uGITint; uniform float uSVOn, uSVFloor, uSVGain, uGIOn, uGILo, uGIHi, uGIK; uniform vec3 uSvDim; varying vec3 vSVW;\n' +
+      RAUM_KOPF + // v25-drinnen
       NAHL_U + // natur-aussen
       (LGS || '') +
       (G ? 'uniform vec4 uGrime;\n' + GRIME_GLSL : '') +
@@ -941,7 +996,7 @@ export function patchSV(m) {
         '#include <lights_fragment_maps>',
         `#include <lights_fragment_maps>
        float giHit = 0.0; vec3 giE = vec3( 0.0 );
-       if ( uGIOn > 0.5 ) { vec3 gt = ( ${SVP} - uGIMin ) / uGISize;
+       if ( uGIOn > 0.5 && uRLK.x < 0.5 ) { vec3 gt = ( ${SVP} - uGIMin ) / uGISize;
          if ( all( greaterThan( gt, vec3( 0.0 ) ) ) && all( lessThan( gt, vec3( 1.0 ) ) ) ) {
            vec3 nW = ${LGS ? 'lagN( normalize( inverseTransformDirection( geometryNormal, viewMatrix ) ) )' : 'normalize( inverseTransformDirection( geometryNormal, viewMatrix ) )'};
            vec3 gA = exp2( mix( vec3( uGILo ), vec3( uGIHi ), textureLod( uGIA, gt, 0.0 ).rgb ) ); vec3 gB = ( textureLod( uGIB, gt, 0.0 ).rgb * 2.0 - 1.0 ) * 1.5;
@@ -954,12 +1009,12 @@ export function patchSV(m) {
            #if defined( RE_IndirectSpecular )
              iblIrradiance = mix( iblIrradiance * sv, giE, giHit ); radiance *= sv;
            #endif
-         } }` +
+         } }${RAUM_GLSL}` +
           `
-       { const vec3 LW = vec3( 0.2126, 0.7152, 0.0722 );   // indoors: weaker sky light with less colour (dimIndoor)
-         irradiance = mix( irradiance, vec3( dot( irradiance, LW ) ), uSvDim.y ) * uSvDim.x;
+       { const vec3 LW = vec3( 0.2126, 0.7152, 0.0722 ); float K = mix( uSvDim.x, 1.0, rlH ), D = uSvDim.y * ( 1.0 - rlH );   // indoors: weaker sky light with less colour (dimIndoor) – not in a room that has its own (rlH)
+         irradiance = mix( irradiance, vec3( dot( irradiance, LW ) ), D ) * K;
          #if defined( RE_IndirectSpecular )
-           iblIrradiance = mix( iblIrradiance, vec3( dot( iblIrradiance, LW ) ), uSvDim.y ) * uSvDim.x; radiance *= uSvDim.x;
+           iblIrradiance = mix( iblIrradiance, vec3( dot( iblIrradiance, LW ) ), D ) * K; radiance *= K;
          #endif
        }` +
           NAHL_GLSL // natur-aussen

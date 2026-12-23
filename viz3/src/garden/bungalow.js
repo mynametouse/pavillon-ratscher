@@ -1484,6 +1484,9 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
   gB(g, xi1 - 0.05, xi1 - 0.028, SW[1] - 0.007, SW[1] + 0.007, SW[2] - 0.026, SW[2] + 0.026, KM.bakelite, {
     cast: false,
   });
+  // v25-drinnen: the paint round the switch, where one feels for it in the dark; over the stove what came out when it was fed
+  HAUS1.spur(g, 'griff', '-x', xi1, SW[1] + 0.012, SW[2] - 0.014, 0.24, 0.17, { dreh: 0.3 });
+  HAUS1.spur(g, 'russ', '-y', 0.1, yi1, 1.72, 0.74, 0.76);
   H.haengt(WAE, [[-0.5, -0.1, 1.33, 1.67]], () => picture(g, 'x', -0.3, AY0 + T, 1.5, 0.34, 0.27, 3, '+y', MAT.black));
   drape(
     'N1',
@@ -1726,6 +1729,9 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     sBlatt = HD.brettertuer(0.8, 1.88, MATS.white);
   paletteize(nBlatt);
   paletteize(sBlatt);
+  // v25-drinnen: shoes have pushed them open, hands have held them (the back door: its boards lie 4 mm behind the middle, either side of the cat's flap)
+  HAUS1.tuerSpuren(nBlatt, 0.9, 0.022);
+  HAUS1.tuerSpuren(sBlatt, 0.8, 0.0052);
   ldoor('bungalowN', b, nBlatt, {
     lx: hx - 0.03,
     ly: -0.45,

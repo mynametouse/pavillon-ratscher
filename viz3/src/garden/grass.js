@@ -136,6 +136,8 @@ const MOW = {
 };
 MOW.grid = new Float32Array(MOW.nx * MOW.ny).fill(NaN); // cut time per cell
 MOW.sh = new Int8Array(MOW.nx * MOW.ny); // the stripe: +1 lighter, -1 darker
+MOW.rob = new Uint8Array(MOW.nx * MOW.ny); // v25-roboter: cut by the robot mower: 1 … 180 the heading of its lanes (degrees + 1), 255 no lanes, 0 not its own
+MOW.streif = 0.75; // m: three of its lanes side by side in one direction
 MOW.hash = new Map(); // 1 m cells → packed (entry << 17 | instance)
 const mowKey = (cx, cy) => (cx + 2048) * 4096 + (cy + 2048);
 function mowReg(e, ei) {
@@ -243,7 +245,7 @@ function tintPaint(t, i0 = 0, i1 = MOW.nx - 1, j0 = 0, j1 = MOW.ny - 1) {
         p = ((MOW.ny - 1 - cy) * MOW.nx + cx) * 4,
         tc = MOW.grid[g];
       const a = tc >= 0 ? Math.max(0, 1 - Math.max(0, t - tc) / MOW.grow) : 0;
-      const col = TINT.col[MOW.sh[g]] || TINT.col[0];
+      const col = MOW.rob[g] ? robFarbe(MOW.rob[g], cx, cy) : TINT.col[MOW.sh[g]] || TINT.col[0];
       d[p] = col[0];
       d[p + 1] = col[1];
       d[p + 2] = col[2];
@@ -254,6 +256,49 @@ function tintPaint(t, i0 = 0, i1 = MOW.nx - 1, j0 = 0, j1 = MOW.ny - 1) {
   TINT.tex.needsUpdate = true;
   if (any) TINT.mesh.visible = true;
   markDirty();
+}
+// v25-roboter: the lanes of the robot mower: how much of a cell lies in a light stripe
+const ROBF = [0, 0, 0];
+function robFarbe(w, cx, cy) {
+  let h = 0;
+  if (w < 255) {
+    const a = ((w - 1) * Math.PI) / 180,
+      s = Math.sin(a),
+      c = Math.cos(a);
+    for (let q = 0; q < 9; q++) {
+      const x = MOW.x0 + (cx + 0.17 + 0.33 * (q % 3)) * MOW.c,
+        y = MOW.y0 + (cy + 0.17 + 0.33 * ((q / 3) | 0)) * MOW.c;
+      h += Math.floor((x * c - y * s) / MOW.streif) & 1 ? -1 : 1;
+    }
+    h /= 9;
+  }
+  for (let i = 0; i < 3; i++) ROBF[i] = TINT.col[0][i] + (TINT.col[h > 0 ? 1 : -1][i] - TINT.col[0][i]) * Math.abs(h);
+  return ROBF;
+}
+// v25-roboter: whole lots of cells at once (pflege/rob_leben.js): L [{ z: cells of the grid, von?, bis?: only these of them, t: cut at (minutes), w: 1 … 180 | 255 }]
+function robot(L, t) {
+  let i0 = 1e9,
+    i1 = -1,
+    j0 = 1e9,
+    j1 = -1;
+  for (const l of L)
+    for (let q = l.von || 0; q < (l.bis ?? l.z.length); q++) {
+      const g = l.z[q],
+        i = g % MOW.nx,
+        j = (g / MOW.nx) | 0;
+      if (gravelMask(MOW.x0 + (i + 0.5) * MOW.c, MOW.y0 + (j + 0.5) * MOW.c) > 0.3) continue;
+      MOW.grid[g] = l.t;
+      MOW.sh[g] = 0;
+      MOW.rob[g] = l.w; // (t: -1e9 gives a cell back to the tall grass)
+      if (i < i0) i0 = i;
+      if (i > i1) i1 = i;
+      if (j < j0) j0 = j;
+      if (j > j1) j1 = j;
+    }
+  if (i1 < 0) return;
+  tintPaint(t, i0, i1, j0, j1);
+  for (const e of FOOTHIDE.list) mowApplyGrid(e, t);
+  mowFlush();
 }
 function cut(x, y, r, t, shade = 0) {
   if (!(Number.isFinite(x) && Number.isFinite(y) && r > 0 && Number.isFinite(t))) return 0;
@@ -278,6 +323,7 @@ function cut(x, y, r, t, shade = 0) {
       if (!(old > t - 720)) fresh++;
       MOW.grid[j] = t;
       MOW.sh[j] = sh;
+      MOW.rob[j] = 0; // v25-roboter
     }
   tintPaint(t, i0, i1, j0, j1);
   // the instances
@@ -328,7 +374,7 @@ function grow(t) {
     if (!(MOW.grid[j] >= 0)) continue;
     if (MOW.grid[j] < t - MOW.grow) {
       MOW.grid[j] = NaN;
-      MOW.sh[j] = 0;
+      MOW.sh[j] = MOW.rob[j] = 0;
     }
     any = true;
   }
@@ -394,6 +440,7 @@ function cutLoad(s, t) {
   }
   MOW.grid = g;
   MOW.sh = sh;
+  MOW.rob.fill(0); // v25-roboter: (its lanes are laid anew, pflege/rob_leben.js)
   MOW.t = t;
   for (const e of FOOTHIDE.list) mowApplyGrid(e, t);
   mowFlush();
@@ -462,6 +509,8 @@ function bareBuendel(fn) {
 }
 Object.assign(GRASS, {
   cut,
+  robot, // v25-roboter
+  rasenAt: (x, y) => !(gravelMask(x, y) > 0.3 || STREAM.zAt(x, y) < -0.04),
   grow,
   cutSave,
   cutLoad,

@@ -1,0 +1,244 @@
+// ===================== natur-fertigung 10: „Fertigung“ – end-grain boards as automatically as it goes (GGFERTIGUNG) =====================
+// Falko, 23.12.2026, 5:44: „… wie können Stirnholzbretter möglichst automatisiert hergestellt werden … Das natürlich trennen von der Gartenpflege, sondern eher
+// auf die Werkstatt beziehen.“ One tool in the row, one sheet: how many minutes of work a board costs, where it jams, four ready stages, the router at work.
+//   GGFERTIGUNG.zeige(bool)   .fraese(o)  puts the router into the draft if there is none and shows it at work      .zustand()  (tests)
+import { $, stage } from '../core/head.js';
+import { KERN } from '../core/kern.js';
+import { toast } from '../audio/audio.js';
+import { P } from '../game/walkable.js';
+import { GBKAT } from '../gbau/gb_katalog.js';
+import { GBBAU } from '../gbau/gb_bau.js';
+import { GBAU } from '../gbau/gb_modus.js';
+import { WPREIN } from '../werk/platz_rein.js';
+import { WPLATZ } from '../werk/platz.js';
+import { FPLATZ } from '../fert/fert_platz.js';
+import { FBLENDE, GGFRAESE } from './gg_fertigung_fraese.js';
+import { GGFKETTE } from './gg_fertigung_kette.js';
+import { GGFPLATZ } from './gg_fertigung_platz.js';
+import { GGFBRETT } from './gg_fertigung_brett.js';
+import { GGFWEG } from './gg_fertigung_weg.js';
+export const GGFERTIGUNG = (() => {
+  const K = GGFKETTE,
+    U = { an: false, el: null };
+  const rahmen = () => (window.GG && window.GG.on ? window.GG : null);
+  const meine = typ => (GBAU.state.items || []).find(q => q.typ === typ) || null;
+  // from the plan one goes into the picture first: its lines and names would lie over everything
+  function imBild(it, los) {
+    const R = rahmen();
+    if (P.mode !== 'top' || !R) return los();
+    R.ansicht('vogel', { x: it.x, y: it.y, r: 12 });
+    setTimeout(los, 1100);
+    return true;
+  }
+  function fraese(o = {}) {
+    let it = meine('fert-fraese');
+    if (!it) {
+      const id = GGFPLATZ.fraese();
+      it = GBAU.state.items.find(q => q.id === id);
+      if (!it) {
+        toast(
+          'Neben der Werkstatt ist kein Platz frei. Stell die Tisch-CNC aus der Bibliothek selbst auf, dann läuft sie dort.',
+          5200
+        );
+        return false;
+      }
+      toast('Die Fräse steht jetzt bei der Werkstatt.', 2600);
+    }
+    if (U.an) zeige(false);
+    const R = rahmen();
+    if (R && R.waehle) R.waehle(null);
+    return imBild(it, () => FBLENDE(() => GGFRAESE.zeig(it.id, Object.assign({ B: K.Z.B }, o))));
+  }
+  // „Einrichten“, or away with it
+  function einrichten() {
+    const R = rahmen(),
+      r = GGFPLATZ.richte(K.Z.stufe === 'eigen' ? 'halb' : K.Z.stufe);
+    if (R && R.waehle) R.waehle(null);
+    if (!r) toast('Für diese Stufe ist kein Platz frei. Räum etwas weg oder nimm eine kleinere.', 4200);
+    neu();
+    return r;
+  }
+  // through the hall, from machine to machine; it comes back to this sheet
+  function folgen() {
+    zeige(false);
+    const R = rahmen();
+    if (R && R.waehle) R.waehle(null);
+    const s = GGFPLATZ.steht(),
+      it = s && GBAU.state.items.find(q => 'g:' + q.id === s.keys[0]);
+    if (!it) return void zeige(true);
+    imBild(it, () => FBLENDE(() => GGFWEG.zeig(0)) || zeige(true));
+  }
+  function mache() {
+    if (U.el) return U.el;
+    const e = (U.el = document.createElement('section')),
+      R = rahmen(),
+      bib = R && R.el && R.el.bib;
+    e.id = 'ggfertigung';
+    e.className = 'gg-fenster';
+    e.dataset.platz = 'links';
+    e.hidden = true;
+    e.setAttribute('aria-label', 'Fertigung');
+    ((bib && bib.parentNode) || ($('npcpanel') && $('npcpanel').parentNode) || stage).appendChild(e);
+    e.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-akt]'),
+        akt = b && b.dataset.akt;
+      if (akt === 'zu') return zeige(false);
+      if (akt === 'fraese') return fraese();
+      if (akt === 'einrichten') return void einrichten();
+      if (akt === 'folgen') return void folgen();
+      if (akt === 'weg') return void (GGFPLATZ.weg(), neu());
+      if (GGFBRETT.klick(ev) || K.klick(ev)) neu();
+      // a fold that was opened stands at the top, with all it has to say
+      const f = ev.target.closest('[data-falt]');
+      if (f) {
+        const q = e.querySelector(`.ff-falt.auf [data-falt="${f.dataset.falt}"]`),
+          i = e.querySelector('.gg-inhalt');
+        if (q) i.scrollTop += q.getBoundingClientRect().top - i.getBoundingClientRect().top - 2;
+      }
+    });
+    for (const k of ['input', 'change'])
+      e.addEventListener(k, ev => {
+        const r = GGFBRETT.eingabe(ev, e);
+        if (r === 'neu' || (!r && K.eingabe(ev))) neu();
+      });
+    for (const k of ['pointerdown', 'pointerup', 'wheel', 'dblclick', 'contextmenu', 'touchstart'])
+      e.addEventListener(k, ev => ev.stopPropagation(), { passive: true });
+    return e;
+  }
+  function steht() {
+    const s = GGFPLATZ.steht();
+    if (!s) return '';
+    const name = { halb: 'Halb automatisch', zelle: 'Zelle', linie: 'Linie' }[s.stufe] || '';
+    return `<p class="ff-steht"><b>${name}</b> steht im Garten: ${s.n} Maschinen ${s.dach ? 'unter einem Dach' : 'auf einem gepflasterten Platz'}, die Pfeile zeigen den Weg des Holzes. <button type="button" class="ff-link" data-akt="weg">Wieder wegräumen</button></p>`;
+  }
+  // drawn anew where it stands: the scroll and the focus stay
+  function neu() {
+    const e = mache(),
+      alt = e.querySelector('.gg-inhalt'),
+      y = alt ? alt.scrollTop : 0,
+      f = document.activeElement && e.contains(document.activeElement) ? document.activeElement : null,
+      wer =
+        f &&
+        Object.entries(f.dataset || {}).find(([k]) => /^(stufe|gr|schritt|falt|akt|regler|zahl|weg|br|bs)$/.test(k));
+    e.innerHTML = `<header><b>Fertigung</b><button type="button" class="gg-sq sm" data-akt="zu" aria-label="Schließen">×</button></header>
+<div class="gg-inhalt ff">${K.html({ steht: steht(), da: (GGFPLATZ.steht() || {}).stufe, brett: GGFBRETT.html })}</div>`;
+    e.querySelector('.gg-inhalt').scrollTop = y;
+    GGFBRETT.an(U.an && !!e.querySelector('.ffb'));
+    if (wer) {
+      const q = e.querySelector(`[data-${wer[0]}="${wer[1]}"]${f.type === 'radio' ? '[value="' + f.value + '"]' : ''}`);
+      if (q) q.focus({ preventScroll: true });
+    }
+  }
+  // What a stage needs is built in the pauses while one reads, a machine at a time: the first „Einrichten“ and the first look at the router then come at once.
+  const DA = new Set();
+  let wartet = 0;
+  function vorbau() {
+    clearTimeout(wartet);
+    const A = U.an && FPLATZ.aufstellung(K.Z.stufe === 'eigen' ? 'halb' : K.Z.stufe),
+      L = [['fert-fraese', 0, 0, 0, {}], ...((A && A.L) || [])],
+      q = U.an && L.find(e => /^fert-/.test(e[0]) && !DA.has(e[0] + JSON.stringify(e[4])));
+    if (!q) return;
+    const tu = () => {
+      if (!U.an) return;
+      DA.add(q[0] + JSON.stringify(q[4]));
+      if (GBKAT.typ(q[0])) GBBAU.build(q[0], GBKAT.opts(q[0], q[4]));
+      wartet = setTimeout(vorbau, 350);
+    };
+    wartet = setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(tu, { timeout: 4000 }) : tu()), 500);
+  }
+  function zeige(v = !U.an) {
+    U.an = !!v;
+    neu();
+    U.el.hidden = !U.an;
+    if (U.an) document.body.dataset.ggfertigung = '1';
+    else delete document.body.dataset.ggfertigung;
+    GGFPLATZ.linie(U.an && !!GGFPLATZ.steht());
+    GGFPLATZ.dach(U.an);
+    if (!U.an) GGFBRETT.an(false);
+    vorbau();
+    const R = rahmen();
+    if (R && R.neu) R.neu();
+  }
+  (window.GGQ = window.GGQ || []).push(GG => {
+    if (!GG) return;
+    if (GG.werkzeug)
+      GG.werkzeug({ id: 'fertigung', name: 'Fertigung', order: 40, an: () => U.an, schalte: v => zeige(v) });
+    if (GG.taste) {
+      GG.taste('escape', () => (GGFRAESE.zu(), true), { wenn: () => GGFRAESE.S.an, fenster: 'ggfraese' });
+      GG.taste('escape', () => (GGFWEG.zu(), true), { wenn: () => GGFWEG.S.an, fenster: 'ggfweg' });
+    }
+    // the frame's rule for windows (natur-menue): Esc, one window at one place, stepping back while something is dragged
+    if (GG.melde) {
+      GG.melde({
+        id: 'ggfertigung',
+        name: 'Fertigung',
+        platz: 'links',
+        el: () => U.el,
+        offen: () => U.an,
+        zu: () => zeige(false),
+      });
+      GG.melde({
+        id: 'ggfraese',
+        name: 'Die Fräse bei der Arbeit',
+        platz: 'ganz',
+        el: () => document.getElementById('ggfraese'),
+        offen: () => GGFRAESE.S.an,
+        zu: () => GGFRAESE.zu(),
+      });
+      GG.melde({
+        id: 'ggfweg',
+        name: 'Dem Holz folgen',
+        platz: 'ganz',
+        el: () => document.getElementById('ggfweg'),
+        offen: () => GGFWEG.S.an,
+        zu: () => GGFWEG.zu(),
+      });
+    } else if (GG.taste) GG.taste('escape', () => (zeige(false), true), { wenn: () => U.an });
+  });
+  // ---- on foot: before the router one can start it, before the workshop the sheet opens ----
+  const vor = () => {
+    if (!rahmen() || P.mode !== 'walk' || GGFRAESE.S.an || GGFWEG.S.an || U.an) return null;
+    let best = null;
+    for (const it of GBAU.state.items || [])
+      if (it.typ === 'fert-fraese') {
+        const d = Math.hypot(it.x - P.x, it.y - P.y);
+        if (d < 2.4 && (!best || d < best.d)) best = { d, x: it.x, y: it.y, id: it.id };
+      }
+    if (best) return best;
+    const G = WPLATZ.gebaeude();
+    if (!G) return null;
+    // … in front of its open side, a step away from the roof's edge
+    const q = WPREIN.lokal(G, P.x, P.y),
+      dx = Math.max(0, Math.abs(q[0]) - G.l / 2),
+      dy = Math.abs(q[1]) - G.d / 2;
+    if (dx > 0.5 || dy < 0 || dy > 2.4) return null;
+    const p = WPREIN.welt(G, Math.max(-G.l / 2, Math.min(G.l / 2, q[0])), (Math.sign(q[1]) * G.d) / 2);
+    return { d: dy, x: p[0], y: p[1], id: 0 };
+  };
+  KERN.act({
+    id: 'fertigung',
+    r: 2.6,
+    prio: -0.4,
+    label: () => (v => (v ? (v.id ? 'Der Fräse zusehen' : 'Fertigung planen: Bretter fast von selbst') : null))(vor()),
+    pos: () => (v => (v ? [v.x, v.y, P.feet + 1.1] : [0, 0, -99]))(vor()),
+    run: () => {
+      const v = vor();
+      if (v && v.id) fraese();
+      else zeige(true);
+    },
+  });
+  KERN.on('gbau:modus', () => {
+    if (GGFRAESE.S.an) GGFRAESE.zu();
+    if (U.an) zeige(false);
+  });
+  return {
+    U,
+    zeige,
+    fraese,
+    einrichten,
+    folgen,
+    meine,
+    zustand: () => ({ an: U.an, fraese: GGFRAESE.S.an, B: K.Z.B, stufe: K.Z.stufe }),
+  };
+})();
+window.GGFERTIGUNG = GGFERTIGUNG;

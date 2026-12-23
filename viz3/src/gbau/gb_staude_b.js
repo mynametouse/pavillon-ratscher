@@ -968,7 +968,7 @@ function rose(B, s) {
         const wi = R() * P2,
           d = norm(add3(e.t, [cos(wi) * (j ? 0.8 : 0.15), 0.35, sin(wi) * (j ? 0.8 : 0.15)])),
           S = bogen(e, d, R.v(0.03, 0.055), 1, 0),
-          art = j ? (R() < 0.6 ? 'kn' : w) : w,
+          art = j ? (R() < 0.6 && s.bl > 0.04 ? 'kn' : w) : w, // (v25-stimmig: no bud beside the hips of January)
           nn = norm(add3(S.t, [cos(wi) * 0.4, 0.3, sin(wi) * 0.4])),
           f = ton(farbe, R.v(0.92, 1.1));
         B.band({ P: S, r: 0.0017, zelle: 'stiel', f: ton('#7b7a45') });

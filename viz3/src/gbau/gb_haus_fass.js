@@ -167,7 +167,7 @@ export const HFASS = (() => {
             // (its inner side: the same board, dimmed as everything indoors)
             if (eing)
               K.prism(
-                'liner',
+                'saunaholz',
                 'y',
                 w === 'h' ? y + t / 2 : y - t / 2 - 0.002,
                 w === 'h' ? y + t / 2 + 0.002 : y - t / 2,
@@ -306,7 +306,7 @@ export const HFASS = (() => {
         [0, -1, 0]
       );
       H.lochwand(
-        'liner',
+        'saunaholz',
         -q - 0.02,
         q + 0.02,
         FZ - q - 0.02,
@@ -368,7 +368,7 @@ export const HFASS = (() => {
         [-hd + 0.03, hd - 0.03],
         [hd + 0.03, y1 - 0.03],
       ])
-        K.box(a < 0 ? 'liner' : 'boden', p, r, a, b, zF - 0.026, zF - rnd(i, 6) * 0.001, 'y');
+        K.box(a < 0 ? 'saunaholz' : 'boden', p, r, a, b, zF - 0.026, zF - rnd(i, 6) * 0.001, 'y');
     K.walk(-fb, fb, -hd + 0.02, y1 - 0.02, zF);
     K.fl('Boden', 'Terrassendielen Lärche als Laufrost', r2(2 * fb * (y1 + hd)));
     K.teil('Verandabank');
@@ -533,7 +533,7 @@ export const HFASS = (() => {
       // the staves from inside: dimmed as indoors
       K.teil('Innenseite');
       H.flaeche(
-        'liner',
+        'saunaholz',
         (u, v) => {
           const a = u * TAU;
           return [Math.cos(a) * (Ri - 0.002), hd - 0.022 - (2 * hd - 0.044) * v, zA + Math.sin(a) * (Ri - 0.002)];
@@ -547,11 +547,11 @@ export const HFASS = (() => {
           sp = (a, b) => (s > 0 ? [a, b] : [-b, -a]);
         K.teil('Saunabank', s < 0 ? 'links' : 'rechts');
         for (const [p, r, i] of bretter(bi, be, 0.092, 0.016, 20 + s, 0.05))
-          K.box('liner', ...sp(p, r), yb0, ye, zS - 0.028, zS - rnd(i, 9) * 0.001, 'y');
-        K.box('liner', ...sp(bi, bi + 0.028), yb0, ye, zS - 0.1, zS - 0.028, 'y');
+          K.box('saunaholz', ...sp(p, r), yb0, ye, zS - 0.028, zS - rnd(i, 9) * 0.001, 'y');
+        K.box('saunaholz', ...sp(bi, bi + 0.028), yb0, ye, zS - 0.1, zS - 0.028, 'y');
         for (const y of stellen(yb0 + 0.12, ye - 0.12, 0.8))
           K.prism(
-            'liner',
+            'saunaholz',
             'y',
             y - 0.018,
             y + 0.018,
@@ -574,7 +574,7 @@ export const HFASS = (() => {
           const a = w * RAD,
             r = Ri - 0.035;
           H.stab(
-            'liner',
+            'saunaholz',
             [s * Math.cos(a) * r, yb0, zA + Math.sin(a) * r],
             [s * Math.cos(a) * r, ye, zA + Math.sin(a) * r],
             [0.078, 0.022],
@@ -748,14 +748,14 @@ export const HFASS = (() => {
         );
       K.teil('Ofengitter');
       for (const z of [0.3, 0.52, 0.74]) {
-        K.box('liner', xO - 0.27, xO - 0.246, yO - 0.3, hd - 0.06, zF + z, zF + z + 0.045, 'y');
-        K.box('liner', xO - 0.27, 0.86, yO - 0.324, yO - 0.3, zF + z, zF + z + 0.045, 'x');
+        K.box('saunaholz', xO - 0.27, xO - 0.246, yO - 0.3, hd - 0.06, zF + z, zF + z + 0.045, 'y');
+        K.box('saunaholz', xO - 0.27, 0.86, yO - 0.324, yO - 0.3, zF + z, zF + z + 0.045, 'x');
       }
       for (const [x, y] of [
         [xO - 0.258, yO - 0.312],
         [xO - 0.258, hd - 0.09],
       ])
-        K.box('liner', x - 0.018, x + 0.018, y - 0.018, y + 0.018, zF, zF + 0.8, 'z');
+        K.box('saunaholz', x - 0.018, x + 0.018, y - 0.018, y + 0.018, zF, zF + 0.8, 'z');
       K.col(xO - 0.26, R, yO - 0.32, hd, 0, zA + 0.7);
       fest.push([r2(xO - 0.27), r2(Ri), r2(yO - 0.324), r2(hd - 0.05), 0, 0.9]);
       K.fl('Sauna', 'Saunaofen für Holz, 40 kg Steine, Rohr, Gitter', 1, 'Satz');
@@ -867,12 +867,13 @@ export const HFASS = (() => {
         schalter: [-0.44, r2(hd - 0.05), 1.12],
       });
       // ---- the porch: robe and lantern, slippers, a string of lights round its mouth; wood under the round of the barrel ----
-      D.haken([0.62, hd + 0.024, zF + 1.42], ['mantel', 'schal'], 0, 0.19);
+      // (v25-sinn: robe and slippers beside the door – it opens outwards, into them)
+      D.haken([0.7, hd + 0.024, zF + 1.42], ['mantel', 'schal'], 0, 0.19);
       D.bei([-0.62, hd + 0.024, zF + 1.28], 0, () => D.bild([0, 0, 0], 0.26, 0.2, 'tafel', 'kiefer'));
       D.laterne([-0.62, y1 - 0.2, zB], 'eisen', 0.95, 14);
       D.gefaltet([0.62, hd + 0.4, zB], 0.32, 0.24, 'streifen', 90, 2);
       for (const s of [-1, 1])
-        D.bei([-0.16 + s * 0.06, hd + 0.3, zF], s * 6, () => {
+        D.bei([0.62 + s * 0.06, hd + 0.42, zF], s * 6, () => {
           D.kasten('bunt', 'grauwolle', -0.042, 0.042, -0.13, 0.13, 0, 0.014);
           D.mach('bunt', 'taube', Q =>
             H.flaeche(
@@ -1247,7 +1248,7 @@ export const HFASS = (() => {
                 achten: 'Mit der Hand über die Bank streichen: kein Splitter, kein Metall.',
                 fehler: 'Fichte nehmen. Aus den Ästen tropft bei Hitze Harz.',
                 werkzeug: ['Akku-Kreissäge', AS, 'Schleifpapier'],
-                material: ['Leisten Espe', 'Edelstahlschrauben', 'Lichtleiste 12 Volt'],
+                material: ['Leisten Espe', 'rund 60 Edelstahlschrauben 4 × 45', 'Lichtleiste 12 Volt'],
                 min: 360,
                 innen: true,
                 aus: [

@@ -49,6 +49,8 @@ ist eine wichtige Sache“. Auftrag: `docs/plans/auftraege/natur-gemeinsam.md`, 
 
 ## Teil 2: zehn Gärten zum Wohlfühlen, bei Tag und am Abend
 
+Seit V25 folgt jeder Garten einem Gedanken. Die Regeln dafür, die Standpunkte und das Aufräumen stehen in `docs/features/v25-stimmig.md`; die Zahlen und Namen hier sind der Stand davor.
+
 Falko, 23.12.2026: „ich finde noch mehr vorgefertigte Designs und auch schöne Dekorationen in der Nacht, also auch Beleuchtung … alles was sozusagen
 gemütlich macht“. Im Regal „Ideen“ stehen sie zuerst, Gruppe „Zum Wohlfühlen“.
 

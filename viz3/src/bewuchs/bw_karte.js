@@ -425,6 +425,9 @@ export const BWKARTE = (() => {
       const u = Math.floor((gx - g.x0) / g.res),
         v = g.h - 1 - Math.floor((gy - g.y0) / g.res);
       c = u >= 0 && v >= 0 && u < g.w && v < g.h ? g.px[v * g.w + u] : dataAt(x, y);
+      // (v25-blick: … and the hem along the drawing's border is lawn, too: half a metre wide it ran two to four metres inside the real one – a single file of
+      // weeds straight across the mown lawn. What nobody mows along the real border: garden/boden_rein.js)
+      if (ECHT && (c & 31) === 7) c = 1 | (5 << 5);
       // the old brook and its bank at the north border are lawn today, as far as the real channel leaves them
       if (ECHT && gy > 17) {
         if ([0, 7, 8, 3, 9, 10].includes(c & 31)) c = 1 | (5 << 5);

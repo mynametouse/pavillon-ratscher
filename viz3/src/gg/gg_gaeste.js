@@ -1,20 +1,18 @@
 // ===================== natur-gaeste 6: „Gäste einladen“ – a party in one's own draft (GGGAESTE) =====================
-// Falko, 22.12.2026: „Gäste und Gartenfest – bis zwölf Leute kommen, nehmen deine Wege, sitzen, grillen. Du siehst, ob Platz und Wege reichen.“ The button
-// „Gäste“ of the workplace: what kind of party, how many. The garden as it is planned and as it stands becomes the grid of gbau/gb_gaeste_rein.js, the
-// guests come over the bridge, the clock runs through the afternoon or the evening in a few minutes, one looks on from above, in the plan (every
-// guest a dot) or walks among them. Then five findings with a mark in the plan and, where one click helps, the click. Nothing exists before the button is
-// pressed and nothing stays after „Schließen“.
-//   GGGAESTE.lade(fest, n, { k }) · .ende() (they all go, findings) · .gleich() (worked out to the end at once) · .weg() · .hilf(i) · .S
+// Falko, 22.12.2026: „Gäste und Gartenfest – bis zwölf Leute kommen, nehmen deine Wege, sitzen, grillen. Du siehst, ob Platz und Wege reichen.“ and 23.12.: „stimmungsvolle
+// Effekte mit Gästen oder Lichter am Abend und lustige Interaktionen, aber auch realistische Simulationen bei typischen Partys“. The button „Gäste“ of the workplace: what is
+// celebrated (nine occasions, from coffee to a summer night in tents), how many come. The garden as it is planned and as it stands becomes the grid of
+// gbau/gb_gaeste_netz.js, the guests drive up, walk in, live through the afternoon or the evening in a few minutes; one looks on from above, in the plan (every
+// guest a dot) or stands among them. Then plain findings with a mark in the plan and, where one click helps, the click. Nothing exists before the button is
+// pressed and nothing stays after „Schließen“: the clock, the date and the weather are put back.
+//   GGGAESTE.lade(fest, n, { k, still }) · .mach(id) a moment now · .sprung(i) to a point of the programme · .ende() (they all go) · .gleich() (worked out to the end)
+//   · .weg() · .hilf(i) · .S      KERN.scenario('gartenfest')
 import * as THREE from 'three';
 import { $, cam } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
-import { COL } from '../core/geo.js';
 import { LAGE } from '../core/gartenrahmen.js';
-import { STREAM } from '../garden/stream_geo.js';
-import { GSEATS } from '../garden/garten_kit.js';
-import { worldOf } from '../garden/site_base.js';
-import { P, floorAt, phOk, toWorld } from '../game/walkable.js';
+import { P } from '../game/walkable.js';
 import { toast } from '../audio/audio.js';
 import { CLOCK } from '../time/clock.js';
 import { DN } from '../time/daynight.js';
@@ -22,28 +20,37 @@ import { SITEPLAN } from '../world/siteplan.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GPSONNE } from '../gplan/gp_sonnenkarte.js';
 import { GPSUN } from '../gplan/gplan_sun.js';
-import { GBKAT } from '../gbau/gb_katalog.js';
-import { GBFORM } from '../gbau/gb_form.js';
-import { GBREGELN } from '../gbau/gb_regeln.js';
 import { GBINNEN } from '../gbau/gb_innen.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBGAESTE as R } from '../gbau/gb_gaeste_rein.js';
+import { GBGANETZ as NZ } from '../gbau/gb_gaeste_netz.js';
+import { GBGAPLATZ as PL } from '../gbau/gb_gaeste_platz.js';
 import { GBGAREGELN as B } from '../gbau/gb_gaeste_regeln.js';
+import { GGGAWELT as WELT } from './gg_gaeste_welt.js';
 import { GGGAFIG as FIG } from './gg_gaeste_fig.js';
 import { GGGATON as TON } from './gg_gaeste_ton.js';
+import { GGGADING as DING } from './gg_gaeste_dinge.js';
 import { GGGASTIM as STIM } from './gg_gaeste_stimmung.js';
+import { GGGASZENE as SZENE } from './gg_gaeste_szene.js';
+import { GGGASPIEL as SPIEL } from './gg_gaeste_spiel.js';
+import { GGGAFEN as FEN } from './gg_gaeste_fenster.js';
 export const GGGAESTE = (() => {
   const S = {
-    stand: '',
+    stand: '', // '' | 'laeuft' | 'fertig'
     fest: 'kaffee',
     n: 4,
     k: 1,
+    nachbarn: false,
+    schauer: false,
+    mietklo: false, // a hired toilet stands there at the next party
     F: null,
-    L: [],
+    P0: null,
+    L: [], // the findings
     figs: [],
     offen: false,
     wahl: -1,
+    zettel: null, // the guests the shopping list is for
     ms: 0,
     msMax: 0,
     welt: null,
@@ -57,361 +64,126 @@ export const GGGAESTE = (() => {
       return d;
     }
   };
-  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const rahmen = () => (window.GG && window.GG.on ? window.GG : null);
-  // ---------------------------------------------------------------- the garden as it is ----------------------------------------------------------------
-  const kreis = (x, y, r) =>
-    Array.from({ length: 8 }, (_, i) => [x + Math.cos(i * 0.7854) * r, y + Math.sin(i * 0.7854) * r]);
-  // what of the plan nobody walks into: beds, water, hedges
-  const ZU =
-      /gemuese|stauden|hochbeet|fruehbeet|teich|wasserlauf|hecke|beet|steingarten|kompost|quellstein|brunnen|vogelbad/,
-    WEGE = /^(mulchweg|trittsteine|weg-frei|holzsteg)$/,
-    PLATZ = /^(kies|platten|holzdeck|sitzplatz|pergola|sitzpavillon|feuerstelle|platz-frei)$/,
-    NICHTS =
-      /^(rasen|rasen-frei|kies|platten|holzdeck|platz-frei|zaun.*|.*zaun|sichtschutz|stabmatte|maschendraht|hecke.*|wildhecke|.*tor|holzlager|wassertank|kompost|sitzplatz|gartenbank|ding)$/;
-  // the outline of a planned thing on the site
-  function umriss(it, D) {
-    if (it.o && it.o.f && Array.isArray(it.o.f.p)) {
-      const U = safe(() => GBFORM.welt(it, GBFORM.umriss(it.o.f)), null);
-      if (U && U.length > 2) return U.map(q => [q[0], q[1]]);
-    }
-    const f = D.foot;
-    return GBREGELN.corners(it, [-f.hx, f.hx, -f.hy, f.hy + (f.ver || 0)]);
+  const blickAz = PL.blickAz;
+  const boden = WELT.boden;
+  // ---------------------------------------------------------------- the day of the party ----------------------------------------------------------------
+  // a summer party in December would be a sad thing: outside its season it moves to a day that suits it (21 June, 18 December), with weather to match
+  let V0 = null, // what was before: clock, date, light, weather
+    HOLE = 0;
+  const wetter = () => safe(() => window.WETTER.state().preset, null);
+  function tagFuer(D) {
+    const e = DN.e0 + Math.floor(V0.t / 1440),
+      m = new Date(e * 864e5).getUTCMonth() + 1;
+    if (D.winter ? m === 12 || m === 1 : m >= 5 && m <= 9) return e;
+    return D.winter ? GPSONNE.naechster(e, 12, 18) : GPSONNE.naechster(e, 6, 21);
   }
-  function welt() {
-    const T = GPLAN.site(),
-      rand = T.boundary,
-      kb = R.kasten(rand);
-    // the way in: from the track over the bridge into the garden
-    const e = STREAM.bridgeGardenEnd,
-      c = STREAM.BR.c,
-      l = Math.hypot(e[0] - c[0], e[1] - c[1]) || 1,
-      u = [(e[0] - c[0]) / l, (e[1] - c[1]) / l],
-      zugang = [
-        [c[0] - u[0] * (l + 1.2), c[1] - u[1] * (l + 1.2)],
-        [c[0], c[1]],
-        [e[0] + u[0] * 1.6, e[1] + u[1] * 1.6],
-      ];
-    const W = {
-      rand,
-      zugang,
-      zu: [],
-      zuF: null,
-      teuer: [],
-      wege: [],
-      plaetze: [],
-      sitze: [],
-      orte: [],
-      tisch: null,
-      grill: null,
-    };
-    const nah = q => q[0] > kb[0] - 3 && q[0] < kb[1] + 3 && q[1] > kb[2] - 3 && q[1] < kb[3] + 3;
-    // ---- the brook with its bank
-    W.zuF = (x, y) => safe(() => STREAM.inDitch(x, y) && !STREAM.onBridge(x, y), false);
-    // ---- the houses of today
-    const haeuser = T.buildings.filter(
-      b => b.foot && nah(b.foot[0]) && !(b.key === 'pavillon' && (window.PHASE | 0) < 1)
-    );
-    for (const b of haeuser) if (b.key !== 'carport') W.zu.push(b.foot);
-    // ---- everything one bumps into: walls, fences, furniture, trunks, planned things
-    for (const q of COL) {
-      if (!phOk(q) || q[5] <= q[4]) continue;
-      const m = toWorld(q, (q[0] + q[1]) / 2, (q[2] + q[3]) / 2);
-      if (!nah(m) || !Number.isFinite(m[0])) continue;
-      const g = safe(() => KERN.ground(m[0], m[1]), 0) || 0;
-      if (q[5] < g + 0.18 || q[4] > g + 1.8) continue;
-      W.zu.push([toWorld(q, q[0], q[2]), toWorld(q, q[1], q[2]), toWorld(q, q[1], q[3]), toWorld(q, q[0], q[3])]);
-    }
-    for (const t of T.trees) W.zu.push(kreis(t[0], t[1], 0.18));
-    // ---- plants of the plan that one does not walk through
-    if (GPLAN.ready)
-      for (const it of GPLAN.state.items) {
-        const p = GPLAN.data.db.byId.get(it.id);
-        if (p && !/boden|kraut|stauden|zwiebel/i.test(String(p.schicht || p.layer || '')))
-          W.zu.push(kreis(it.x, it.y, 0.22));
-      }
-    // ---- today's paths
-    T.paths.forEach((L, i) => {
-      if (L.length > 1)
-        W.wege.push({
-          id: null,
-          name: i ? 'Gartenweg' : 'Weg vom Tor',
-          L,
-          b: Math.max(T.pathW || 0.6, 0.6),
-          art: 'heute',
-        });
-    });
-    // ---- the plan
-    for (const it of GBAU.state.items) {
-      const D = safe(() => GBAU.built(it), null);
-      if (!D) continue;
-      const Y = GBKAT.typ(it.typ) || {},
-        U = umriss(it, D),
-        name = D.facts.name || Y.name || 'Ding';
-      if (WEGE.test(it.typ)) {
-        const o = GBKAT.opts(it.typ, it.o) || {},
-          f = it.o && it.o.f;
-        const L =
-          f && Array.isArray(f.p)
-            ? safe(() => GBFORM.welt(it, GBFORM.kurve(f.p, false, 0.5)), null)
-            : [
-                [-o.w / 2, 0],
-                [o.w / 2, 0],
-              ].map(q => GB3D.toSite(GB3D.rotOf(it), q[0], q[1]));
-        if (L && L.length > 1)
-          W.wege.push({
-            id: it.id,
-            name,
-            L,
-            b: f ? f.b || 1 : o.d,
-            art: it.typ,
-            breiter: it.typ === 'weg-frei' || it.typ === 'mulchweg',
-          });
-        continue;
-      }
-      if (/^wiese/.test(it.typ)) W.teuer.push(U);
-      else if (ZU.test(it.typ)) W.zu.push(U);
-      else if (D.facts.geschlossen) W.zu.push(GBREGELN.corners(it, [-D.foot.hx, D.foot.hx, -D.foot.hy, D.foot.hy]));
-      if (PLATZ.test(it.typ)) W.plaetze.push({ id: it.id, name, P: U });
-      const spiel =
-        it.typ === 'sandkasten' || /spa(ß|ss)|spiel/i.test((Y.gruppe || '') + (D.facts.spass ? 'spass' : ''));
-      if ((!NICHTS.test(it.typ) && !D.facts.linie) || spiel) {
-        const f = GB3D.toSite(GB3D.rotOf(it), 0, D.foot.hy + (D.foot.ver || 0) + 0.7);
-        W.orte.push({ id: it.id, name, x: f[0], y: f[1], art: it.typ, spiel, r: 3.5 });
-        const o = W.orte[W.orte.length - 1];
-        // (one stands in front of it and looks at it)
-        o.steh = f;
-        o.x = it.x;
-        o.y = it.y;
-        o.r = Math.hypot(D.foot.hx, D.foot.hy) + 2;
-      }
-      // the seats in it: what gb_innen.js knows as places to use
-      const I = D.innen;
-      if (I && I.raum) {
-        const r = GB3D.rotOf(it),
-          gz = safe(() => KERN.ground(it.x, it.y), 0) || 0;
-        for (const q of safe(() => GBINNEN.nutzenR(I.raum, I.liste), []) || []) {
-          if (!['sitzen', 'liegen', 'schaukeln', 'baden'].includes(q.art)) continue;
-          if (I.raum.tuer) continue; // inside a closed house nobody sits at a garden party
-          const [x, y] = GB3D.toSite(r, q.x, q.y);
-          W.sitze.push({
-            id: it.id + ':' + q.i + ':' + q.k,
-            gr: 'p' + it.id,
-            name,
-            x,
-            y,
-            yaw: (((q.yaw + it.az - 90) % 360) + 360) % 360,
-            z: gz + (I.raum.zf || 0),
-            h: q.art === 'sitzen' ? Math.max(0.3, (q.eye || 1.21) - 0.76) : q.art === 'schaukeln' ? 0.5 : 0.42,
-            art: q.art,
-            feuer: it.typ === 'feuerstelle',
-            bau: it.id,
-            lx: q.x,
-            ly: q.y,
-            pivot: q.pivot || 0,
-          });
-        }
-      }
-      if (it.typ === 'grill' || (it.typ === 'ding' && I && (I.liste || []).some(q => q.d === 'grill'))) {
-        const f = GBREGELN.frontDeg(it),
-          t = it.typ === 'grill' && D.foot.hx > 0.7 ? GB3D.toSite(GB3D.rotOf(it), -0.3, 0) : [it.x, it.y];
-        W.grill = { x: t[0], y: t[1], yaw: (f + 180) % 360, vor: D.foot.hy + 0.42, da: true };
-      }
-    }
-    // ---- the seats of today outdoors
-    for (const s of GSEATS) {
-      if (!s.b || s.b.weg || s.kind === 'lie') continue;
-      const [x, y] = worldOf(s.b, s.lx, s.ly);
-      if (!nah([x, y]) || T.buildings.some(b => b.foot && (R.inP(b.foot, x, y) || R.zumRand(b.foot, x, y) < 0.2)))
-        continue;
-      W.sitze.push({
-        id: 'h:' + s.key,
-        gr: 'h:' + s.key,
-        name: 'Bank von heute',
-        x,
-        y,
-        yaw: (((s.b.az + (s.yaw || 0)) % 360) + 360) % 360,
-        z: safe(() => KERN.ground(x, y), 0) || 0,
-        h: Math.max(0.3, (s.eye || 1.2) - 0.72 - (s.eye > 1.6 ? s.eye - 1.2 : 0)),
-        art: 'sitzen',
-      });
-    }
-    // ---- worth a look today: the brook, the glass house
-    const m = R.kasten(rand);
-    void m;
-    for (const b of haeuser)
-      if (b.key === 'greenhouse' || b.key === 'holzhaus' || (b.key === 'pavillon' && (window.PHASE | 0) > 4)) {
-        const q = [
-          b.foot.reduce((s, p) => s + p[0], 0) / b.foot.length,
-          b.foot.reduce((s, p) => s + p[1], 0) / b.foot.length,
-        ];
-        W.orte.push({ id: 'h:' + b.key, name: b.name, x: q[0], y: q[1], art: 'haus', r: 4.5 });
-      }
-    const w0 = T.paths[0];
-    if (w0 && w0.length > 2) {
-      // beside the bridge one looks into the water
-      const q = [e[0] + u[0] * 0.9 + u[1] * 3.2, e[1] + u[1] * 0.9 - u[0] * 3.2];
-      W.orte.push({ id: 'h:bach', name: 'Bach', x: q[0] - u[0] * 3, y: q[1] - u[1] * 3, steh: q, art: 'bach', r: 4 });
-    }
-    return W;
+  function setzeTag(D) {
+    if (!V0) V0 = { t: CLOCK.t, e0: DN.e0, wx: wetter() };
+    if (!DN.active && window.GAME && GAME.setMode) safe(() => GAME.setMode('auto'));
+    const e = tagFuer(D);
+    HOLE = Math.floor(V0.t / 1440) * 1440;
+    DN.e0 = e - Math.floor(V0.t / 1440);
+    safe(() => window.WETTER.preset(D.winter ? 'schnee' : 'heiter'));
+    if (D.winter) safe(() => window.WETTER.snap()); // (the snow lies there already)
+    return new Date(e * 864e5);
   }
-  // where the party goes: the middle of the seats that lie together, else the first place on the way that is wide enough
-  function stelle(W, N) {
-    const Z = N.sitze.filter(s => s.art === 'sitzen');
-    if (Z.length) {
-      let best = Z[0],
-        bn = -1;
-      for (const s of Z) {
-        const n = Z.filter(q => Math.hypot(q.x - s.x, q.y - s.y) < 6).length + (String(s.gr)[0] === 'p' ? 1.5 : 0);
-        if (n > bn) {
-          bn = n;
-          best = s;
-        }
-      }
-      const L = Z.filter(q => Math.hypot(q.x - best.x, q.y - best.y) < 6);
-      return [L.reduce((s, q) => s + q.x, 0) / L.length, L.reduce((s, q) => s + q.y, 0) / L.length];
-    }
-    const L = W.wege[0] ? W.wege[0].L : W.zugang;
-    return L[Math.min(L.length - 1, Math.floor(L.length * 0.6))];
+  function tagZurueck() {
+    if (!V0) return;
+    DN.e0 = V0.e0;
+    CLOCK.t = V0.t;
+    safe(() => window.WETTER.preset(V0.wx));
+    V0 = null;
+    safe(() => CLOCK.ui());
+    safe(() => DN.update(true));
   }
-  const blickAz = yaw => (((yaw + 270) % 360) + 360) % 360; // a person looks at the thing's front: its az
+  // the sun of a day: when it is up and down, in minutes of our clocks
+  const licht = d => safe(() => GPSUN.dayLight(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()), {}) || {};
+  const MONAT = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember']; // prettier-ignore
+  // ---------------------------------------------------------------- the party ----------------------------------------------------------------
   // the garden with what the host puts out
-  function richte(fest) {
+  function richte(fest, n = S.n) {
     const t0 = performance.now(),
-      W = welt();
-    // (somebody who looks at a thing stands in front of it if there is room)
-    let N = R.netz(W);
-    const m = stelle(W, N),
-      frei = (bei, w, d, weg) => B.platzFuer(N, bei, w, d, weg);
-    const rechteck = (x, y, az, w, d) => GBREGELN.corners({ x, y, az }, [-w / 2, w / 2, -d / 2, d / 2]);
-    const P0 = { fest, tisch: null, grill: null, pfosten: [], laternen: [], m };
-    const tp = frei(m, 2.2, 1.9, 1.6) || frei(m, 1.5, 1.2, 1);
-    if (tp) {
-      const yaw = R.azVon(tp[0] - m[0], tp[1] - m[1]); // one comes from the seats
-      W.tisch = { x: tp[0], y: tp[1], yaw, vor: 0.8 };
-      P0.tisch = { x: tp[0], y: tp[1], az: blickAz(yaw) };
-      W.zu.push(rechteck(tp[0], tp[1], P0.tisch.az, 1.2, 0.74));
-      N = R.netz(W);
-    }
-    if (R.FESTE[fest].grill) {
-      if (!W.grill) {
-        const g = frei(tp || m, 1.6, 1.9, 2.1);
-        if (g) {
-          const yaw = R.azVon(g[0] - (tp || m)[0], g[1] - (tp || m)[1]);
-          W.grill = { x: g[0], y: g[1], yaw, vor: 0.78 };
-          W.zu.push(kreis(g[0], g[1], 0.36));
-          N = R.netz(W);
-        }
-      }
-      if (W.grill) P0.grill = { x: W.grill.x, y: W.grill.y, az: blickAz(W.grill.yaw), da: !!W.grill.da };
-    }
-    // four poles round the place, on free ground
-    const mitte = tp ? [(m[0] + tp[0]) / 2, (m[1] + tp[1]) / 2] : m,
-      dreh = LAGE.az(0);
-    for (const [a, b] of [
-      [-1, -1],
-      [1, -1],
-      [1, 1],
-      [-1, 1],
-    ]) {
-      const w = (dreh * Math.PI) / 180,
-        x = mitte[0] + a * 3.1 * Math.cos(w) + b * 2.7 * Math.sin(w),
-        y = mitte[1] - a * 3.1 * Math.sin(w) + b * 2.7 * Math.cos(w),
-        q = R.nahe(
-          N,
-          x,
-          y,
-          1.6,
-          (u, v) => N.weg[N.zelle(u, v)] < 0 && P0.pfosten.every(p => Math.hypot(p[0] - u, p[1] - v) > 2.6),
-          0.2
-        );
-      if (q) P0.pfosten.push(q);
-    }
-    for (const p of P0.pfosten) W.zu.push(kreis(p[0], p[1], 0.05));
-    N = R.netz(W);
-    for (const o of N.orte)
+      W = WELT.lies(),
+      r = PL.richte(W, fest, n, { klo: S.mietklo });
+    for (const o of r.N.orte)
       if (o.steh) {
-        const q = R.nahe(N, o.steh[0], o.steh[1], 1.4);
+        // (somebody who looks at a thing stands in front of it if there is room)
+        const q = R.nahe(r.N, o.steh[0], o.steh[1], 1.4);
         if (q) o.zuP = q;
       }
-    // the way home, a point every two metres
-    const H = R.pfad(N, mitte, W.zugang[0]) || R.pfad(N, R.nahe(N, mitte[0], mitte[1], 4) || mitte, W.zugang[0]) || [];
-    W.heimweg = [];
-    W.heimLang = 0;
-    let s = 0;
-    for (let i = 0; i + 1 < H.length; i++) {
-      const l = Math.hypot(H[i + 1][0] - H[i][0], H[i + 1][1] - H[i][1]);
-      for (; s < l; s += 2)
-        W.heimweg.push([H[i][0] + ((H[i + 1][0] - H[i][0]) * s) / l, H[i][1] + ((H[i + 1][1] - H[i][1]) * s) / l]);
-      s -= l;
-      W.heimLang += l;
-    }
     S.netzMs = Math.round(performance.now() - t0);
-    return { W, N, P0 };
+    return { W, N: r.N, P0: r.P0 };
   }
-  // ---------------------------------------------------------------- the party ----------------------------------------------------------------
-  let V0 = null, // what was before: the clock, the light
-    HOLE = null;
-  const boden = (x, y) => {
-    const g = safe(() => KERN.ground(x, y), 0) || 0;
-    return safe(() => floorAt(x, y, g + 0.05), g);
-  };
+  let ANF = null; // how this party began: { N, o } – to go back in it
   function lade(fest = S.fest, n = S.n, o = {}) {
     weg(true);
     S.fest = R.FESTE[fest] ? fest : 'kaffee';
     S.n = R.ZAHLEN.includes(n) ? n : Math.max(1, Math.min(12, n | 0));
     S.k = o.k || 1 + Math.floor(Math.random() * 1e6);
-    const { W, N, P0 } = richte(S.fest);
+    const D = R.FESTE[S.fest],
+      { W, N, P0 } = richte(S.fest, S.n + (S.nachbarn ? 2 : 0)),
+      tag = setzeTag(D),
+      L = licht(tag);
     S.welt = W;
     S.P0 = P0;
-    const d = safe(() => new Date(GPLAN.gameDay() * 864e5), new Date()),
-      tag = { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() },
-      auf = safe(() => GPSUN.dayLight(tag.y, tag.m, tag.d).set, 21.4) || 21.4;
-    S.F = R.fest(N, { fest: S.fest, n: S.n, k: S.k, dunkel: auf * 60 + 12 });
+    S.tag = tag;
+    ANF = {
+      N,
+      o: {
+        fest: S.fest,
+        n: S.n,
+        k: S.k,
+        P0,
+        nachbarn: S.nachbarn,
+        schauer: S.schauer && !D.winter ? D.von + Math.min(130, ((D.bett || D.bis) - D.von) * 0.38) : 0,
+        dunkel: (L.set || 21.4) * 60 + 12,
+        hell: (L.rise || 5) * 60 - 20,
+      },
+    };
     S.stand = 'laeuft';
     S.L = [];
     S.wahl = -1;
+    S.zettel = null;
     S.ms = S.msMax = 0;
-    if (!V0) V0 = { t: CLOCK.t, an: DN.active };
-    if (!DN.active && window.GAME && GAME.setMode) safe(() => GAME.setMode('auto'));
-    HOLE = Math.floor(V0.t / 1440) * 1440;
-    CLOCK.t = HOLE + S.F.min;
-    if (P0.tisch) safe(() => STIM.auf(Object.assign({ z: boden }, P0)));
-    S.figs = [];
+    nachbarnFort(S.nachbarn);
+    neuesF();
     FIG.lade(S.F.G, (i, f) => {
       S.figs[i] = f;
     });
     hook(true);
     // nothing chosen: no measures and no place finder over the party
-    const G0 = rahmen();
-    if (G0) safe(() => (G0.arm(null), G0.waehle(null)));
-    // a look at the place, not from the plan's far height – unless one stands in the garden
     const G = rahmen();
+    if (G) safe(() => (G.arm(null), G.waehle(null)));
+    // a look at the place, not from the plan's far height – unless one stands in the garden
     if (G && P.mode !== 'walk' && !o.still)
-      safe(() => G.ansicht('vogel', { x: P0.m[0], y: P0.m[1], r: 15, fokus: null }));
+      safe(() => G.ansicht('vogel', { x: P0.mi[0], y: P0.mi[1], r: 17, fokus: null }));
+    TON.stimmen(S.F.G.some(a => a.kind));
     KERN.emit('gaeste:kommen', { fest: S.fest, n: S.n });
     zeichne();
     markDirty(true);
     return true;
   }
+  // the party from its beginning, in the same garden, with the same people
+  function neuesF() {
+    S.F = R.fest(ANF.N, ANF.o);
+    CLOCK.t = HOLE + S.F.min;
+    const z = (x, y) => boden(x, y);
+    safe(() => STIM.auf(S.P0, S.F, z));
+    safe(() => SZENE.auf(S.P0, S.F, z));
+    SPIEL.an(S.F, {
+      figs: () => S.figs,
+      boden: z,
+      P0: S.P0,
+      datum: `${S.F.D.name}, ${S.tag.getUTCDate()}. ${MONAT[S.tag.getUTCMonth()]}`,
+    });
+  }
   function auswerten() {
     const F = S.F;
     if (!F) return;
     const T = GPLAN.site(),
-      d = safe(() => new Date(GPLAN.gameDay() * 864e5), new Date()),
-      y = d.getUTCFullYear();
-    const H = safe(
-      () =>
-        GPSONNE.hindernisse({
-          site: T,
-          phase: window.PHASE | 0,
-          items: GBAU.state.items,
-          bau: it => GBAU.built(it),
-          pflanzen: [],
-          monat: 6,
-        }),
-      []
-    );
+      y = S.tag.getUTCFullYear();
+    const H = safe(() => GPSONNE.hindernisse({ site: T, phase: window.PHASE | 0, items: GBAU.state.items, bau: it => GBAU.built(it), pflanzen: [], monat: 6 }), []); // prettier-ignore
     const sonne = (x, yy) => {
       const p = safe(() => GPSONNE.punkt(x, yy, { y, m: 6, d: 21 }, H, { z0: 0.8 }), null);
       return !!p && p.zeiten.some(z => z[0] <= 16 && z[1] >= 16);
@@ -428,9 +200,19 @@ export const GGGAESTE = (() => {
           (it.typ === 'ding' && ((it.o || {}).moebel || []).some(q => (GBINNEN.ding(q.d) || {}).kat === 'licht'))
       )
       .map(it => [it.x, it.y]);
-    S.L = B.befunde(F, { sonne, nachbarn, lampen });
+    const kat = window.GBKAT;
+    S.L = B.befunde(F, {
+      sonne,
+      nachbarn,
+      lampen,
+      klotyp: kat && kat.typ('vs-toilette') ? 'vs-toilette' : null,
+      alle: true,
+    });
     S.stand = 'fertig';
     S.wahl = -1;
+    S.mehr = false;
+    delete document.body.dataset.gggaeste;
+    ruhe();
     KERN.emit('gaeste:fertig', { fest: S.fest, n: S.n, befunde: S.L.map(q => q.k) });
     zeichne();
     markDirty(true);
@@ -442,31 +224,114 @@ export const GGGAESTE = (() => {
   // worked out to the end without waiting
   function gleich() {
     if (S.stand !== 'laeuft') return;
+    S.F.wirt = null;
     R.durch(S.F);
     auswerten();
   }
-  function weg(still) {
-    if (S.F) {
+  // to a point of the programme: forward at once; back means once more from the beginning
+  function sprung(i) {
+    const F = S.F;
+    if (S.stand !== 'laeuft' || !F || !F.programm[i]) return false;
+    const p = F.programm[i],
+      ziel = (p.min0 ?? p.min) - 1.5;
+    if (F.M && !F.M.aus && F.M.id === p.id) return true;
+    if (F.min > ziel) {
       schaukelWeg();
       feuer(false);
-      FIG.weg();
-      STIM.weg();
-      TON.weg();
+      neuesF();
+    }
+    S.F.wirt = null;
+    R.durch(S.F, ziel);
+    S.F.E.length = 0;
+    CLOCK.t = HOLE + S.F.min;
+    for (const f of S.figs) if (f) f.bz = undefined;
+    zeichne();
+    markDirty(true);
+    return true;
+  }
+  function mach(id) {
+    if (S.stand !== 'laeuft') return false;
+    const ok = SPIEL.los(id);
+    zeichne();
+    return ok;
+  }
+  // figures, things, sounds away; the findings stay
+  function ruhe() {
+    schaukelWeg();
+    feuer(false);
+    FIG.weg();
+    SZENE.weg();
+    STIM.weg();
+    TON.weg();
+    SPIEL.weg();
+    DING.weg();
+    S.figs = [];
+    kino = false;
+    trocken(false);
+    nachbarnFort(false);
+    tagZurueck();
+  }
+  function weg(still) {
+    if (S.F && S.stand === 'laeuft') {
+      const v = V0;
+      if (still) V0 = null; // (the next party begins at once: the day is put back after that one)
+      ruhe();
+      if (still) V0 = v;
     }
     S.figs = [];
-    S.F = null;
-    S.welt = null;
+    S.F = S.welt = S.P0 = null;
     S.L = [];
     S.stand = '';
     S.wahl = -1;
     hook(false);
-    if (V0 && !still) {
-      CLOCK.t = V0.t;
-      V0 = null;
-      DN.update && safe(() => DN.update(true));
+    if (!still) {
+      tagZurueck();
+      zeichne();
     }
-    if (!still) zeichne();
     markDirty(true);
+  }
+  // ---------------- Hubert and Ronald are among the guests: the two of every day are not to be seen meanwhile (as game/quests.js steers them) ----------------
+  let NB = [];
+  function nachbarnFort(an) {
+    const W = (window.NPC || {}).NPCS,
+      L = window.LIFE;
+    for (const w of NB.splice(0)) {
+      w.ctl = null;
+      w.away = false;
+      w.fig.g.visible = true;
+      safe(() => L.force(w.name, null));
+    }
+    if (!an || !W) return;
+    for (const w of [W.hubert, W.ronald]) {
+      if (!w || !w.fig || w.keep) continue;
+      safe(() => L.force(w.name, 'off'));
+      w.ctl = () => {
+        w.away = true;
+        w.v = 0;
+        w.fig.g.visible = false;
+        return true;
+      };
+      NB.push(w);
+    }
+  }
+  // ---------------- the shower: it pours at once; when it moves on, the clouds break and with a low sun a rainbow stands opposite it ----------------
+  let nass = false,
+    bogen = 0; // seconds it still stands there
+  function regen(an) {
+    if (an === nass) return;
+    nass = an;
+    bogen = an ? 0 : 30;
+    safe(() => {
+      if (an) window.WETTER.preset('schauer');
+      window.WETTER.shower(an ? 1 : 0);
+    });
+  }
+  function trocken(auch) {
+    if (!nass && !bogen) return;
+    nass = false;
+    bogen = 0;
+    safe(() => window.WETTER.shower(null));
+    if (auch) safe(() => window.WETTER.preset('heiter'));
   }
   // ---------------- the swing swings: its ropes and seats give way to a pair of its own that hangs from the beam ----------------
   let SCHW = [];
@@ -561,45 +426,72 @@ export const GGGAESTE = (() => {
   }
   // ---------------- a frame ----------------
   let hz = 0,
-    ton = 0,
-    zuPlan = 0;
+    zuPlan = 0,
+    musik = '',
+    kino = false;
+  const KLANG = new Set(['zischen', 'zuenden', 'klotz', 'plumps', 'topf', 'klopf', 'konfetti', 'puste', 'blitz', 'zettel', 'schatz', 'rascheln', 'wespe', 'abstellen', 'klingel', 'tuer', 'klirren']); // prettier-ignore
+  function hoeren(e) {
+    const g = e.kind ? 'k' : e.g;
+    if (e.art === 'lachen') TON.spiele('lachen-' + g, e.x, e.y, 0.9);
+    else if (e.art === 'reden' || e.art === 'gruss') TON.spiele(g, e.x, e.y, e.art === 'gruss' ? 1 : 0.75);
+    else if (e.art === 'beifall') TON.spiele('beifall', e.x, e.y, 1);
+    else if (e.art === 'lied') TON.spiele(e.lied, e.x, e.y, 1);
+    else if (e.art === 'feuer') TON.spiele('zuenden', e.x, e.y, 1);
+    else if (e.art === 'tanzmusik') {
+      musik = e.an ? (e.stueck === 'polonaise' ? 'polonaise' : 'tanz') : '';
+      if (e.an && TON.S.radio) radio(); // (one music at a time)
+    } else if (KLANG.has(e.art)) TON.spiele(e.art, e.x, e.y, 1);
+  }
   function takt(dt) {
     if (S.stand !== 'laeuft' || !(dt > 0)) return;
     const F = S.F,
-      t0 = performance.now();
+      t0 = performance.now(),
+      war = F.M && F.M.id;
     F.takt(Math.min(dt, 0.25));
     CLOCK.t = HOLE + F.min;
-    const wein = F.art === 'wein' ? 'wein' : F.art === 'grill' ? 'glas' : '';
+    // (rain and the piano to the film by what is, not by what is told: a jump in the programme leaves that out)
+    if (!!F.regen !== nass) regen(!!F.regen);
+    const film = !!(F.film && F.M && F.M.id === 'film' && S.P0.leinwand);
+    if (film !== kino) {
+      kino = film;
+      if (TON.S.radio !== film) TON.radio(film, film ? S.P0.leinwand.x : 0, film ? S.P0.leinwand.y : 0, 'mapleleaf');
+    }
     schaukeln();
-    // who looks at whom: the one who speaks in one's circle
+    const spaet = F.min > F.dunkel - 28 && F.min < F.hell;
+    // who looks at whom: the one who speaks in one's circle, the host who speaks to him
     for (const a of F.G) {
       const f = S.figs[a.i];
       if (!f) continue;
       a.schau = null;
-      if (a.zust === 'sitzt' && a.tun && a.tun.s) {
-        const q = F.G.find(
-          b => b !== a && b.redet && b.zust === 'sitzt' && b.tun && b.tun.s && b.tun.s.gr === a.tun.s.gr
-        );
+      if (a.zuWirt && F.wirt) a.schau = [F.wirt.x, F.wirt.y];
+      else if (a.zust === 'sitzt' && a.tun && a.tun.s && !a.tun.M) {
+        const q = F.G.find(b => b !== a && b.redet && b.zust === 'sitzt' && b.tun && b.tun.s && b.tun.s.gr === a.tun.s.gr); // prettier-ignore
         if (q) a.schau = [q.x, q.y];
       }
       if (f.naehe < 60 || (F.nr + a.i) % 5 === 0 || f.bz === undefined) f.bz = boden(a.x, a.y);
-      if (a.x < -9000) continue;
-      f.zeige(a, f.bz, dt, F, a.kind ? '' : wein);
+      f.zeige(a, f.bz, dt, F);
     }
     FIG.schatten(S.figs);
-    // the lights come on at dusk; the embers glow while somebody stands at the grill and a while after
-    STIM.licht(F.min > F.dunkel - 28);
-    if (F.min > F.dunkel - 28 && !FEUER.length) feuer(true);
-    STIM.grillt(F.grillt !== null && F.G[F.grillt].zust === 'grillt');
+    // the lights come on at dusk; the fire place of the plan burns when the guests have lit it
+    STIM.licht(spaet);
+    feuer(F.feuerAn || (spaet && !F.D.feuer && F.eile === 1));
     STIM.takt(dt);
-    // what there is to hear
-    ton += dt;
+    SZENE.takt(dt, spaet);
+    // what there is to hear, to see, to read
     for (const e of F.E.splice(0)) {
-      const g = e.kind ? 'k' : e.g;
-      if (e.art === 'lachen') TON.spiele('lachen-' + g, e.x, e.y, 0.9);
-      else if (e.art === 'klirren') TON.spiele('klirren', e.x, e.y, 0.8);
-      else TON.spiele(g, e.x, e.y, e.art === 'gruss' ? 1 : 0.75);
+      const f = e.wer !== undefined && S.figs[e.wer]; // (his face goes with what one hears)
+      if (f && e.art === 'lachen') f.lacht = F.s + 1.8;
+      else if (f && e.art === 'gruss') f.spricht = F.s + 0.9;
+      hoeren(e);
+      SZENE.los(e);
+      SPIEL.horch(e);
     }
+    if (bogen && (bogen -= dt) <= 0) {
+      bogen = 1;
+      trocken(true);
+    }
+    klangbild(F);
+    SPIEL.takt(dt);
     TON.takt();
     // the small card: the hour and how many are there, four times a second
     hz += dt;
@@ -607,6 +499,7 @@ export const GGGAESTE = (() => {
       hz = 0;
       kopf();
     }
+    if ((F.M && F.M.id) !== war) programmNeu();
     zuPlan += dt;
     if (P.mode === 'top' && zuPlan > 0.08) {
       zuPlan = 0;
@@ -618,6 +511,35 @@ export const GGGAESTE = (() => {
     S.msMax = Math.max(S.msMax * 0.999, ms);
     if (F.ende) auswerten();
   }
+  // what goes on for a while: a car, the fire, the grill, the band
+  let kb = 0;
+  function klangbild(F) {
+    kb++;
+    if (kb % 6) return;
+    let n = 0;
+    for (const A of F.autos) {
+      const faehrt = !A.rad && (A.zust === 'kommt' || A.zust === 'faehrt') && n < 2;
+      if (faehrt) n++;
+      TON.dauer('auto' + A.nr, faehrt ? 'motor' : null, A.x, A.y, { laut: 0.16 + A.v * 0.012, rate: 0.75 + A.v * 0.085, nah: 4 }); // prettier-ignore
+    }
+    const f = S.P0.feuer,
+      g = F.grill && F.grill.q;
+    TON.dauer('feuer', F.feuerAn && f && !f.da ? 'knistern' : null, f ? f.x : 0, f ? f.y : 0, { laut: 0.5, nah: 2 });
+    TON.dauer('rost', g && F.rost.length ? 'knistern' : null, g ? g.x : 0, g ? g.y : 0, {
+      laut: 0.22,
+      rate: 1.7,
+      nah: 1.6,
+    });
+    const M = F.M,
+      m = musik && M && (M.id === 'tanz' || M.id === 'polonaise') ? musik : '';
+    const t = S.P0.tisch || { x: S.P0.m[0], y: S.P0.m[1] };
+    TON.dauer('band', m || null, t.x, t.y, { laut: 0.42, nah: 5, musik: true });
+    const lied = M && { staendchen: 'hoch', gitarre: 'gitarre', tanz: 'tanz', polonaise: 'polonaise' }[M.id];
+    if (lied && !M.bereit) {
+      M.bereit = true;
+      TON.bereit(lied);
+    }
+  }
   KERN.tick(takt, 'gg/gg_gaeste');
   // ---------------------------------------------------------------- in the plan ----------------------------------------------------------------
   const HOOK = {
@@ -626,15 +548,21 @@ export const GGGAESTE = (() => {
       let h = '';
       const p2 = (x, y) => pr(x, y, 0.06).map(v => v.toFixed(1));
       if (S.stand === 'laeuft') {
+        for (const A of S.F.autos) {
+          if (A.rad || A.zust === 'fern' || A.zust === 'weg') continue;
+          const [x, y] = p2(A.x, A.y),
+            v = p2(A.x + Math.sin((A.az * Math.PI) / 180) * 2.2, A.y + Math.cos((A.az * Math.PI) / 180) * 2.2);
+          h += `<path class="gg-gaeste-a" d="M${2 * x - v[0]} ${2 * y - v[1]}L${v[0]} ${v[1]}"/>`;
+        }
         for (const a of S.F.G) {
-          if (a.zust === 'draussen' || a.zust === 'weg') continue;
+          if (a.zust === 'draussen' || a.zust === 'weg' || a.drin) continue;
           const [x, y] = p2(a.x, a.y);
           h += `<circle class="gg-gaeste-p${a.kind ? ' kind' : ''}" cx="${x}" cy="${y}" r="${a.kind ? 4 : 5.5}"/>`;
         }
         return h;
       }
       S.L.forEach((q, i) => {
-        if (!q.ort) return;
+        if (!q.ort || !(q.oben || S.wahl === i)) return;
         const [x, y] = p2(q.ort[0], q.ort[1]),
           e = p2(q.ort[0] + q.r, q.ort[1]),
           r = Math.max(13, Math.hypot(e[0] - x, e[1] - y));
@@ -644,6 +572,9 @@ export const GGGAESTE = (() => {
     },
   };
   function hook(an) {
+    // (while a party is on its own keys and its window are enough: the bar of things makes room)
+    if (an) document.body.dataset.gggaeste = '1';
+    else delete document.body.dataset.gggaeste;
     const i = SITEPLAN.hooks.indexOf(HOOK);
     if (an && i < 0) SITEPLAN.hooks.push(HOOK);
     if (!an && i >= 0) SITEPLAN.hooks.splice(i, 1);
@@ -713,8 +644,19 @@ export const GGGAESTE = (() => {
           const id = GBAU.add('ding', p[0], p[1], { az: LAGE.az(90), o });
           if (id) ids.push(id);
         }
+      } else if (A.art === 'klo' || A.art === 'grill' || A.art === 'dach') {
+        const [typ, w, d, min] = { klo: [A.typ, 2, 2.4, 0], grill: ['grill', 2.6, 2.4, 1.5], dach: ['sitzpavillon', 4.4, 4.4, 2.5] }[A.art]; // prettier-ignore
+        const q = NZ.platz(N, A.bei, w, d, { min, max: 24, az: [LAGE.az(90), LAGE.az(0), LAGE.az(270), LAGE.az(180)] }),
+          id = q && GBAU.add(typ, q.x, q.y, { az: q.az });
+        if (id) ids.push(id);
       }
     };
+    if (A.art === 'mietklo') {
+      S.mietklo = q.erledigt = true;
+      toast('Bestellt. Beim nächsten Fest steht ein Häuschen am Rand.', 4200);
+      zeichne();
+      return [];
+    }
     if (G && G.verlauf && G.verlauf.gruppe) G.verlauf.gruppe(A.name, setze);
     else setze();
     if (!ids.length) {
@@ -722,82 +664,35 @@ export const GGGAESTE = (() => {
       return false;
     }
     q.erledigt = true;
-    toast(A.name + ': erledigt. Mit „Noch einmal einladen“ zeigt sich, ob es reicht.', 4200);
+    toast(A.name + ': erledigt. „Noch einmal“ zeigt, ob es reicht.', 4200);
     zeichne();
     return ids;
   }
   // ---------------------------------------------------------------- the window ----------------------------------------------------------------
-  const IC =
-    '<svg class="gg-ic" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.6" cy="5" r="2.3"/><path d="M1.5 13.5c0-2.6 1.7-4.2 4.1-4.2s4.1 1.6 4.1 4.2"/><circle cx="11.3" cy="6" r="1.8"/><path d="M11.6 9.6c1.8 0 2.9 1.2 2.9 3.2"/></svg>';
   let el = null;
-  const uhr = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(Math.floor(m) % 60).padStart(2, '0');
-  function html() {
-    let h = `<button type="button" class="gg-sq gg-gaeste-x" data-ga="zu" aria-label="Schließen" title="Schließen">×</button><h4>${IC}Gäste einladen</h4>`;
-    if (S.stand === 'laeuft') {
-      h += `<p class="gg-gaeste-lauf"><b data-ga-uhr>${uhr(S.F.min)}</b><span data-ga-da></span></p>`;
-      h += '<p class="gg-leise" data-ga-was></p>';
-      h += `<div class="gg-akt"><button type="button" class="gg-btn pri" data-ga="fuss">${P.mode === 'walk' ? 'Von oben zusehen' : 'Dazugehen'}</button><button type="button" class="gg-btn" data-ga="gleich" title="Das Fest zu Ende rechnen und gleich sehen, was der Garten braucht">Gleich auswerten</button>`;
-      h += `<button type="button" class="gg-chip${TON.S.radio ? ' on' : ''}" data-ga="radio" aria-pressed="${TON.S.radio}">Radio</button></div>`;
-      return h;
-    }
-    if (S.stand === 'fertig') {
-      const f = R.FESTE[S.fest];
-      h += `<p class="gg-leise">${esc(f.name)} mit ${S.n} Gästen – das hat sich gezeigt:</p><ol class="gg-gaeste-l">`;
-      S.L.forEach((q, i) => {
-        h += `<li class="${q.lv}${S.wahl === i ? ' an' : ''}"><button type="button" class="gg-gaeste-z" data-ga="zeig" data-i="${i}" title="Im Plan zeigen"><i>${i + 1}</i><span><b>${esc(q.titel)}</b>${esc(q.text)}</span></button>`;
-        if (q.abhilfe)
-          h += `<button type="button" class="gg-btn sm" data-ga="hilf" data-i="${i}"${q.erledigt ? ' disabled' : ''}>${q.erledigt ? 'Erledigt' : esc(q.abhilfe.name)}</button>`;
-        h += '</li>';
-      });
-      h +=
-        '</ol><div class="gg-akt"><button type="button" class="gg-btn pri" data-ga="nochmal">Noch einmal einladen</button><button type="button" class="gg-btn" data-ga="anders">Anderes Fest</button></div>';
-      h +=
-        '<p class="gg-fein">Lautstärke nach VDI 3770 geschätzt, Richtwerte der TA Lärm für Dörfer. Schatten für den 21. Juni gerechnet.</p>';
-      return h;
-    }
-    h += '<h5>Was wird gefeiert?</h5><div class="gg-gaeste-r">';
-    for (const k in R.FESTE)
-      h += `<button type="button" class="gg-chip${S.fest === k ? ' on' : ''}" data-ga="fest" data-k="${k}" aria-pressed="${S.fest === k}">${esc(R.FESTE[k].name)}</button>`;
-    h += '</div><h5>Wie viele kommen?</h5><div class="gg-gaeste-r">';
-    for (const n of R.ZAHLEN)
-      h += `<button type="button" class="gg-chip${S.n === n ? ' on' : ''}" data-ga="n" data-n="${n}" aria-pressed="${S.n === n}">${n}</button>`;
-    const f = R.FESTE[S.fest],
-      min = Math.round((f.bis - f.von) / R.TAKT / 60),
-      kd = R.kinderZahl(S.fest, S.n);
-    h += `</div><p class="gg-leise">${uhr(f.von)} bis ${uhr(f.bis)} Uhr, in etwa ${min} Minuten zu erleben${kd ? ` · ${kd === 1 ? 'ein Kind ist' : kd + ' Kinder sind'} dabei` : ''}. Tisch und Essen${f.grill ? ', Grill' : ''} und Lichterkette stellst du für das Fest hin, danach ist alles wieder weg.</p>`;
-    h += '<div class="gg-akt"><button type="button" class="gg-btn pri" data-ga="los">Einladen</button></div>';
-    return h;
-  }
+  const blick = () => ({ zuFuss: P.mode === 'walk', radio: TON.S.radio, TASTEN: SPIEL.TASTEN });
+  const html = () => FEN.html(S, blick());
   function kopf() {
     if (!el || el.hidden || S.stand !== 'laeuft') return;
-    const F = S.F,
-      da = F.G.filter(a => a.zust !== 'draussen' && a.zust !== 'weg').length,
-      set = (k, t) => {
-        const e = el.querySelector('[data-ga-' + k + ']');
-        if (e && e.textContent !== t) e.textContent = t;
-      };
-    set('uhr', uhr(F.min));
-    set('da', da === F.n ? `alle ${F.n} sind da` : F.min < F.D.von + 45 ? `${da} von ${F.n} sind da` : `noch ${da} da`);
-    const n = f => F.G.filter(f).length,
-      T = [
-        [n(a => a.zust === 'sitzt'), 'sitzen', 'sitzt'],
-        [n(a => a.zust === 'steht' && a.tun && a.tun.Q), 'stehen zusammen', 'steht herum'],
-        [n(a => a.zust === 'wartet'), 'stehen am Essen an', 'holt sich Essen'],
-        [n(a => a.zust === 'steht' && a.tun && a.tun.ort), 'schauen sich um', 'schaut sich um'],
-        [n(a => a.zust === 'boden'), 'sitzen im Gras', 'sitzt im Gras'],
-        [n(a => a.kind && a.rennt), 'toben', 'tobt'],
-      ].filter(q => q[0]);
-    set(
-      'was',
-      T.map(q => q[0] + ' ' + (q[0] === 1 ? q[2] : q[1])).join(' · ') ||
-        (da ? 'Sie sind unterwegs' : 'Gleich kommen die Ersten über die Brücke')
-    );
+    const set = (k, t) => {
+      const e = el.querySelector('[data-ga-' + k + ']');
+      if (e && e.textContent !== t) e.textContent = t;
+    };
+    set('uhr', FEN.uhr(S.F.min));
+    set('da', FEN.wieViele(S.F));
+    set('was', FEN.was(S.F));
+  }
+  function programmNeu() {
+    const e = el && !el.hidden && el.querySelector('[data-ga-prog]');
+    if (e) e.innerHTML = FEN.programm(S.F);
   }
   function zeichne() {
     if (!el) return;
     el.hidden = !S.offen;
     if (S.offen) {
+      const y = el.scrollTop;
       el.innerHTML = html();
+      el.scrollTop = y;
       kopf();
     }
     if (SITEPLAN.S && SITEPLAN.S.on) safe(() => SITEPLAN.drawOverlay());
@@ -814,6 +709,7 @@ export const GGGAESTE = (() => {
     ($('stage') || document.body).appendChild(el);
     for (const k of ['pointerdown', 'pointerup', 'wheel', 'dblclick', 'contextmenu', 'touchstart'])
       el.addEventListener(k, e => e.stopPropagation(), { passive: true });
+    el.addEventListener('toggle', e => e.target.matches('.gg-gaeste-d') && (S.mehr = e.target.open), true);
     el.addEventListener('click', e => {
       const b = e.target.closest('[data-ga]');
       if (!b) return;
@@ -822,6 +718,7 @@ export const GGGAESTE = (() => {
       if (k === 'zu') schalte(false);
       else if (k === 'fest') S.fest = b.dataset.k;
       else if (k === 'n') S.n = +b.dataset.n;
+      else if (k === 'nachbarn' || k === 'schauer') S[k] = !S[k];
       else if (k === 'los') lade();
       else if (k === 'nochmal') lade(S.fest, S.n, { k: S.k });
       else if (k === 'anders') weg();
@@ -830,31 +727,40 @@ export const GGGAESTE = (() => {
       else if (k === 'fuss') dazu();
       else if (k === 'zeig') zeig(+b.dataset.i);
       else if (k === 'hilf') hilf(+b.dataset.i);
-      if (['fest', 'n', 'radio', 'fuss'].includes(k)) zeichne();
+      else if (k === 'mach') mach(b.dataset.k);
+      else if (k === 'sprung') sprung(+b.dataset.i);
+      else if (k === 'zettel') S.zettel = R.gaeste(S.fest, S.n, S.k, { nachbarn: S.nachbarn });
+      else if (k === 'zettelzu') S.zettel = null;
+      else if (k === 'kopieren') kopieren();
+      if (['fest', 'n', 'radio', 'fuss', 'nachbarn', 'schauer', 'zettel', 'zettelzu'].includes(k)) {
+        zeichne();
+        if (k === 'zettel' || k === 'zettelzu') el.scrollTop = 0;
+      }
       if (b.blur) b.blur();
     });
   }
+  function kopieren() {
+    const t = FEN.zettelText(S.fest, S.zettel),
+      ok = () => toast('Einkaufszettel kopiert.', 2600),
+      nein = () => toast('Das Kopieren hat der Browser nicht erlaubt.', 3600);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, nein);
+    else nein();
+  }
   function radio() {
     const t = S.P0 && S.P0.tisch;
+    if (window.GGMUSIK && window.GGMUSIK.an && !TON.S.radio) safe(() => window.GGMUSIK.schalte(false)); // (one music at a time)
     TON.radio(!TON.S.radio, t ? t.x : 0, t ? t.y : 0, S.fest === 'wein' ? 'gymnopedie' : 'mapleleaf');
   }
   // among them: a few steps from the place, looking at it
   function dazu() {
     const G = rahmen(),
-      m = S.P0 && S.P0.m;
+      m = S.P0 && S.P0.mi;
     if (!G || !m) return;
-    if (P.mode === 'walk') return void G.ansicht('vogel', { x: m[0], y: m[1], r: 15, fokus: null });
+    if (P.mode === 'walk') return void G.ansicht('vogel', { x: m[0], y: m[1], r: 17, fokus: null });
     const N = S.F.N;
     let q = null;
     for (const r of [6, 5, 4, 7.5]) {
-      q = R.nahe(
-        N,
-        m[0] + (cam.position.x - m[0] > 0 ? 1 : -1) * r * 0.7,
-        m[1] + (-cam.position.z - m[1] > 0 ? 1 : -1) * r * 0.7,
-        2,
-        (x, y) => R.gerade(N, [x, y], R.nahe(N, m[0], m[1], 3) || m),
-        0.4
-      );
+      q = R.nahe(N, m[0] + (cam.position.x - m[0] > 0 ? 1 : -1) * r * 0.7, m[1] + (-cam.position.z - m[1] > 0 ? 1 : -1) * r * 0.7, 2, (x, y) => R.gerade(N, [x, y], R.nahe(N, m[0], m[1], 3) || m) && S.F.G.every(a => Math.hypot(a.x - x, a.y - y) > 0.9), 0.4); // prettier-ignore
       if (q) break;
     }
     if (!q) q = R.nahe(N, m[0], m[1], 6, null, 0.4) || m;
@@ -873,18 +779,34 @@ export const GGGAESTE = (() => {
     if (!v) weg();
     zeichne();
   }
+  // a scene of the game's menu, and ?szenario=gartenfest: the garden as it is planned, friends come for the evening, and one stands among them
+  async function szenario() {
+    if (!GBAU.on) GBAU.enter();
+    await KERN.until(() => rahmen() && safe(() => GPLAN.site().buildings.length, 0) > 0, 20).catch(() => {});
+    if (!rahmen()) return void toast('Für ein Gartenfest ist das Fenster zu klein.', 3600);
+    schalte(true);
+    lade('grill', 8, { still: true });
+    dazu();
+  }
+  KERN.scenario('gartenfest', { label: 'Gartenfest mit Freunden', order: 12, run: () => szenario() });
   (window.GGQ = window.GGQ || []).push(GG => {
     if (!GG) return;
     if (GG.leiste && GG.leiste.knopf)
       GG.leiste.knopf({
         id: 'gaeste',
         order: 32,
-        html: () => IC + '<span>Gäste</span>',
+        html: () => FEN.IC + '<span>Gäste</span>',
         klick: () => schalte(),
         an: () => S.offen,
       });
-    if (GG.taste)
-      GG.taste('escape', () => (S.stand === 'laeuft' ? false : (schalte(false), true)), { wenn: () => S.offen });
+    if (GG.taste) {
+      GG.taste('escape', () => (S.stand === 'laeuft' ? false : (schalte(false), true)), {
+        wenn: () => S.offen,
+        fenster: 'gggaeste', // natur-menue
+      });
+      // on foot among them: 1 to 6 start something
+      for (const [z, id] of SPIEL.TASTEN) GG.taste(z, e => (e && e.repeat ? true : (mach(id), true)), { ansicht: 'fuss', wenn: () => S.stand === 'laeuft' }); // prettier-ignore
+    }
   });
   KERN.on('gg:modus', d => {
     if (!(d && d.on) && (S.offen || S.F)) schalte(false);
@@ -896,6 +818,6 @@ export const GGGAESTE = (() => {
   KERN.on('gbau:entwurf', () => {
     if (S.F) weg();
   });
-  return { S, lade, ende, gleich, weg, hilf, zeig, schalte, dazu, radio, welt, richte, takt, html, FIG, TON, STIM };
+  return { S, lade, ende, gleich, sprung, mach, weg, hilf, zeig, schalte, dazu, radio, richte, takt, html, WELT, FIG, TON, DING, STIM, SZENE, SPIEL, FEN }; // prettier-ignore
 })();
 window.GGGAESTE = GGGAESTE;

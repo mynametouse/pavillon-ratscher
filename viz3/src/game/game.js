@@ -37,7 +37,7 @@ import {
   walkBounds,
 } from './walkable.js';
 import { CAM3, headHit, lastPlace, opt, placeName, setLastPlace, setStance, setStepZ, stepZ } from './player.js';
-import { applyCam, cam3Update, ORBMAX, resize, setBob } from './camera.js';
+import { applyCam, cam3Update, CAMSET, ORBMAX, resize, setBob } from './camera.js';
 import { joy, keys, qualLabel, slowWalk } from './input.js';
 import { audio, toast } from '../audio/audio.js';
 import { PERF } from '../render/perf.js';
@@ -69,7 +69,9 @@ export function frame(now) {
   }
 }
 function frame0(now) {
-  const dt = Math.min(0.12, (now - last) / 1000);
+  // (v25-erleben: while the walk is written into a film every picture lasts a thirtieth of a second – gg/gg_film.js)
+  const film = !!window.GGFILM && window.GGFILM.an,
+    dt = Math.min(film ? 1 / 30 : 0.12, (now - last) / 1000);
   last = now; // slow frames are split into substeps below, so walking keeps its real speed
   if (P3D.hidden || window.FREEZE) {
     P3D.away = !window.FREEZE;
@@ -100,8 +102,9 @@ function frame0(now) {
     side += joy.x * 0.8;
   }
   {
-    const n = Math.max(1, Math.ceil(dt / 0.034));
-    for (let i = 0; i < n; i++) physics(dt / n, f, turn, side, keys.has('shift') ? 1.9 : slowWalk ? 0.56 : 1);
+    const n = Math.max(1, Math.ceil(dt / 0.034)),
+      g = gangart(dt, f, side); // v25-erleben
+    for (let i = 0; i < n; i++) physics(dt / n, f, turn, side, keys.has('shift') ? 1.9 : slowWalk ? 0.56 : g);
   }
   if (P.mode === 'walk' && !(window.VEH && VEH.cur)) cam3Update(dt);
   adaptExposure(dt);
@@ -146,6 +149,7 @@ function frame0(now) {
       }
       if (window.VEG) VEG.update(cam.position);
       renderFrame('motion');
+      if (film) window.GGFILM.bild();
       if (window.STANDBILD) STANDBILD.halt(); // standbild (render/standbild.js): the view moves – the average starts anew
       DIRTY.frame = DIRTY.echt = false;
       MOTION.stillDue = true;
@@ -204,6 +208,15 @@ const FPS = {
     }
   },
 };
+// v25-erleben: in the garden one plans one sets off at a stroll (1.65 m/s) and gets into the usual pace only on a longer way. It was 2.5 m/s from the first step:
+// the figure jogged through beds and past the bench, nine kilometres an hour. Outside the planner, with Shift and with Caps Lock everything is as it was
+let gehtSeit = 0;
+export function gangart(dt, f, side) {
+  if (document.body.dataset.gbmodus !== '1' || P.mode !== 'walk') return 1;
+  gehtSeit = f > 0 ? Math.min(5, gehtSeit + dt) : f || side ? Math.max(0, gehtSeit - 2 * dt) : 0;
+  const k = Math.min(1, Math.max(0, (gehtSeit - 3) / 1.5));
+  return 0.66 + 0.34 * k * k * (3 - 2 * k);
+}
 export function physics(dt, f, turn, side, run) {
   if (P.mode === 'orbit') {
     if (f || turn || side) {
@@ -418,13 +431,17 @@ export function physics(dt, f, turn, side, run) {
     );
   else if (!(window.VEH && VEH.sun())) {
     // V17g: walking, the shadow box covers a point 6 m ahead (env.js moves it in larger steps now)
-    if (P.mode === 'walk') {
+    // v25-erleben: a film camera says where the shadows are wanted (gg/gg_rundgang.js: from above over the whole garden)
+    if (CAMSET.fn && CAMSET.schatten) sunFollow(...CAMSET.schatten);
+    else if (P.mode === 'walk') {
       const a = (P.yaw * Math.PI) / 180;
       sunFollow(P.x + Math.sin(a) * 6, P.y + Math.cos(a) * 6, 16, P.x, P.y);
     } else sunFollow(P.tgt[0], P.tgt[1], window.GBECHT ? window.GBECHT.kasten(P.r) : 16); // garten-echt: from far the box covers the Vogelblick
   }
   if (window.WORKS && WORKS.update && WORKS.update(dt)) markDirty();
-  if (P.mode === 'walk') STREAM.listen(P.x, P.y);
+  const ohr = audio.ohr(); // v25-erleben: above the garden planned one listens from where the camera is
+  if (ohr) STREAM.listen(ohr.x, ohr.y);
+  else if (P.mode === 'walk') STREAM.listen(P.x, P.y);
   else if (P.mode === 'top') STREAM.listen(P.tx, P.ty);
   else
     STREAM.listen(

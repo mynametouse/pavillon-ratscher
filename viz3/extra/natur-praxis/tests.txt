@@ -1,0 +1,4 @@
+# v25-praxis: das Fenster „Dieses Wochenende“, dazu die Themen, deren Stunden und Preise sich geändert haben
+v25_praxis
+natur_tagebuch
+garten_aufbau

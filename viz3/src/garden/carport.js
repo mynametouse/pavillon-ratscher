@@ -4,6 +4,7 @@ import { MAT } from '../core/mats.js';
 import { beam, bldBegin, bldEnd, boardLeaf, COL, cyl, PH, PH_END, phase, RB, tagPh } from '../core/geo.js';
 import { placeGLB } from '../pavilion/interior.js';
 import {
+  GLAS,
   BLD,
   faceOf,
   FOOT,
@@ -366,6 +367,7 @@ bldBegin('carport', 'Carport mit Wohnwagen', BLD.carport.c, { short: 'Carport', 
           recv: false,
         });
         if (gl) gl.renderOrder = 2;
+        GLAS.push({ g: cv, run: 'x', tc: sy * (HW - 0.015), z0, z1, felder: [[x0, x1]] }); // v25-drinnen
       }
     }
     // brown/gold decor stripes, cut at the door

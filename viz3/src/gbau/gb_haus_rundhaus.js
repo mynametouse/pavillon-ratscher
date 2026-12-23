@@ -336,6 +336,17 @@ export const HRUNDHAUS = (() => {
     }
     K.fl('Boden', 'Dielen 27 mm', r2(Math.PI * Ri * Ri));
     K.fl('Boden', 'Blähton als trockene Schüttung', r2(Math.PI * Ri * Ri));
+    // (v25-drinnen: oiled boards inside, not the terrace's grey ones)
+    H.tafel(
+      'diele_oel',
+      Array.from({ length: 48 }, (_, i) => [
+        (Ri + 0.02) * Math.cos((i / 24) * Math.PI),
+        (Ri + 0.02) * Math.sin((i / 24) * Math.PI),
+      ]),
+      { o: [0, 0, ZF - 0.002], eu: [1, 0, 0], ev: [0, 1, 0] },
+      0.0035,
+      { uvd: true }
+    );
     H.rundboden([0, 0], Ri + 0.02, ZF, 13);
     // the threshold stone and a step of one broad stone before the door
     K.teil('Schwellenstein');
@@ -961,7 +972,7 @@ export const HRUNDHAUS = (() => {
         for (const x of [-0.06, 0, 0.06]) D.holz('ofen', x - 0.004, x + 0.004, y + 0.036, y + 0.045, 0.29, 0.55, 'z');
       });
       K.teil('Ofenrohr');
-      const zm2 = zU(rO) + 0.95;
+      const zm2 = Math.max(zU(rO) + 0.95, zK + 0.8); // (natur-waerme: 40 cm over the highest point, the dome – 1. BImSchV § 19)
       H.dreh(
         'lehm',
         [ox, oy, zo - 0.03],
@@ -971,6 +982,7 @@ export const HRUNDHAUS = (() => {
           [0.21, 0.56],
           [0.21, 0.62],
           [0.17, 0.64],
+          [0.084, 0.655], // v25-sinn: closed up to the pipe, which stood free in it
         ],
         { seg: 18, glatt: true }
       );
@@ -1224,7 +1236,7 @@ export const HRUNDHAUS = (() => {
       if (gross) {
         const rh = Ri - (eng ? 0.88 : 1.0),
           [hx, hy] = pol(132, rh, 0);
-        D.haengesessel([hx, hy, ZF + 0.42], zSp(rh) - 0.05, 132 + 90);
+        D.haengesessel([hx, hy, ZF + 0.42], zSp(rh) - 0.03, 132 + 90);
         D.fertig('Hängesessel');
         K.fl('Ausstattung', 'Hängesessel aus Weide', 1, 'Stück');
         fest.push([r2(hx - 0.44), r2(hx + 0.44), r2(hy - 0.44), r2(hy + 0.44), 0.4, 1.7]);
@@ -1258,8 +1270,9 @@ export const HRUNDHAUS = (() => {
         'bunt',
         'nuss',
         [
-          [-ro, ty * 0.6, zR - 0.1],
-          [ro, ty * 0.6, zR - 0.1],
+          // (v25-sinn: right above the lamp, from rim to rim)
+          [-Math.sqrt(ro * ro - ty * ty), ty, zR - 0.115],
+          [Math.sqrt(ro * ro - ty * ty), ty, zR - 0.115],
         ],
         0.014,
         7
@@ -1366,7 +1379,7 @@ export const HRUNDHAUS = (() => {
         'bunt',
         'eisen',
         [
-          [lx, ly, zSp(R + 0.2) - 0.07],
+          [lx, ly, zU(R + 0.2) + 0.01], // (v25-sinn: up to the boards – it hung on nothing)
           [lx, ly, ZF + 1.86],
         ],
         0.003,
@@ -1456,7 +1469,7 @@ export const HRUNDHAUS = (() => {
       extra: { flue: O ? O.flue : null },
       innen: innenL,
       licht: D.licht,
-      lichtRaum: { rund: [0, 0, Ri + 0.03, ZF - 0.005, zU(ro) + 0.03] },
+      lichtRaum: { rund: [0, 0, Ri + 0.03, ZF - 0.005, zU(ro) + 0.03], kegel: [zU(Ri), zU(0)] }, // (kegel: v25-drinnen, the roof at the wall and over the middle)
       phasen: phasen(q, o, eing),
       bau: bauweise(q, o, eing, { R, Ra, dW, dH, gross, ro, zR: r3(zR - 0.12) }),
       rat: () => [
@@ -1703,7 +1716,7 @@ export const HRUNDHAUS = (() => {
           fehler: 'Eine Seite zuerst fertig machen. Der Ring wandert und die letzten Stangen passen nicht mehr.',
           sicher: 'Unter dem Kegel steht niemand, solange das Gerüst abgesenkt wird.',
           werkzeug: ['Stechbeitel', AS, 'Leiter', 'Gerüst'],
-          material: [`${q.nS} Stangen Ø 14 cm`, 'Holzbauschrauben'],
+          material: [`${q.nS} Stangen Ø 14 cm`, `${q.nS * 2} Holzbauschrauben 8 × 200`],
           min: 600,
           leute: 4,
           aus: [['Rundholzsparren', 'Sparren', { je: 2 }]],

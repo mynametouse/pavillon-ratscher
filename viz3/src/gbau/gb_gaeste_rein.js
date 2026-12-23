@@ -1,26 +1,26 @@
 // ===================== natur-gaeste 1: guests in the garden – who comes, where they walk, what they do (GBGAESTE, pure) =====================
-// Falko, 22.12.2026: „Gäste und Gartenfest – bis zwölf Leute kommen, nehmen deine Wege, sitzen, grillen. Du siehst, ob Platz und Wege reichen.“
-// A party is worked out here without a page and without three.js (viz3/test/unit/natur_gaeste.test.mjs): the garden as a grid of 25 cm (what is
-// built, planted or water is closed), the guests as people of 40 cm who look for a way, give way, queue, sit, stand together, eat, play and leave.
-// gg/gg_gaeste.js reads the garden, calls takt(dt) and shows them; gb_gaeste_regeln.js says afterwards what the garden lacks.
-//   GBGAESTE.netz(W)               the grid of a garden: W = { rand, zugang: [[x, y] …], zu: [polygon …], wege: [{ id, name, L, b, art }], plaetze: [{ id, name, P }],
-//                                  zuF(x, y) closed by a rule, teuer: [polygon …] walked round if possible,
-//                                  sitze: [{ id, gr, name, x, y, yaw, h, art }], orte: [{ id, gr, name, x, y, art }], grill, tisch: { x, y, yaw } }
-//   GBGAESTE.gaeste(fest, n, k)    who comes: [{ i, fig, g, h, kind, gruppe }]
-//   GBGAESTE.fest(N, { fest, n, k })  → F: F.takt(dt) one step · F.G the guests { x, y, az, v, tun … } · F.min the time of day in minutes ·
-//                                  F.ende all have left · F.mess what was measured on the way
-//   GBGAESTE.durch(F)              the whole party at once (0.1 s steps) → F
+// Falko, 22.12.2026: „Gäste und Gartenfest – bis zwölf Leute kommen, nehmen deine Wege, sitzen, grillen. Du siehst, ob Platz und Wege reichen.“ and 23.12.:
+// „realistische Simulationen bei typischen Partys wie Toilettenbedarfe, Essen mitbringen, kochen, grillen, Lagerfeuer, Musik, parken, anreisen, abreisen, übernachten“.
+// A party is worked out here without a page and without three.js (viz3/test/unit/natur_gaeste*.test.mjs): the garden as a grid (gb_gaeste_netz.js), the guests as
+// people of 40 cm who arrive by car, bicycle or on foot (gb_gaeste_anreise.js), carry in what they bring, look for a way, give way, queue, sit, stand together, eat, need
+// a toilet, light the grill and the fire, take part in what is on (gb_gaeste_programm.js), sleep in tents and go home. gg/gg_gaeste.js reads the garden, calls
+// takt(dt) and shows them; gb_gaeste_regeln.js says afterwards what the garden lacks.
+//   GBGAESTE.gaeste(fest, n, k, { nachbarn })   who comes: [{ i, fig, name, g, h, alter, kind, gruppe, bringt }]
+//   GBGAESTE.fest(N, { fest, n, k, P0, dunkel, hell, nachbarn, schauer })  → F: F.takt(dt) one step · F.G the guests { x, y, az, v, zust, tun, pose, … } · F.min the
+//                                  time of day in minutes (past midnight: over 1440) · F.ende all have left · F.mess what was measured on the way · F.E what happened
+//                                  · F.M the moment that is on · F.mach(id) starts one now · F.wirt = { x, y, v } the host, if he is in the garden himself
+//   GBGAESTE.durch(F, min)         the whole party at once, or up to a minute (0.1 s steps) → F
 // Metres, x east, y north; az compass degrees (0 north, 90 east) of where somebody looks. The same k: the same party.
+import { GBGAFESTE } from './gb_gaeste_feste.js';
+import { GBGANETZ as NZ } from './gb_gaeste_netz.js';
+import { GBGAANREISE as AN } from './gb_gaeste_anreise.js';
+import { GBGAPROG as PR } from './gb_gaeste_programm.js';
 export const GBGAESTE = (() => {
-  const Z = 0.25, // cell of the grid
-    LEIB = 0.21, // half a person: that much nothing closed comes near to his middle
-    NAH = 0.46, // two people never closer than this …
+  const NAH = 0.46, // two people never closer than this …
     ENG = 0.33, // … but when one squeezes past sideways
+    LUECKE = 0.345, // between two in a queue there is just room for one
     TAKT = 0.75; // minutes of the party in a second one watches
-  const RAD = Math.PI / 180;
-  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-  const azVon = (dx, dy) => ((Math.atan2(dx, dy) / RAD) % 360) + (dx < 0 ? 360 : 0);
-  const dreh = (a, b) => ((((b - a) % 360) + 540) % 360) - 180;
+  const { Z, LEIB, RAD, clamp, azVon, dreh, inP, zumRand, zurLinie, kasten, netz, nahe, pfad, gerade } = NZ;
   const wuerfel = k => {
     let a = (Math.imul((k | 0) + 1, 2654435761) ^ 0x5bd1e995) >>> 0;
     return () => {
@@ -30,51 +30,27 @@ export const GBGAESTE = (() => {
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   };
-  const FESTE = {
-    kaffee: { name: 'Kaffee am Nachmittag', von: 15 * 60, bis: 18 * 60, tisch: 'Kuchen', grill: false, laut: 66 },
-    grill: { name: 'Grillabend', von: 17.5 * 60, bis: 22.6 * 60, tisch: 'Salate', grill: true, laut: 70 },
-    kinder: { name: 'Kindergeburtstag', von: 15 * 60, bis: 18.5 * 60, tisch: 'Kuchen', grill: false, laut: 68 },
-    wein: { name: 'Weinabend', von: 19 * 60, bis: 23 * 60, tisch: 'Käse und Wein', grill: false, laut: 67 },
-  };
-  const ZAHLEN = [2, 4, 8, 12];
-  // the figures of the streets and the village (chars/*.json): no likeness of anybody, their age as it looks, their height
-  const FIGUREN = [
-    { fig: 'vk_f02', g: 'f', h: 1.68, alter: 44 },
-    { fig: 'vk_m07', g: 'm', h: 1.78, alter: 48 },
-    { fig: 'vk_f14', g: 'f', h: 1.63, alter: 58 },
-    { fig: 'vk_m02', g: 'm', h: 1.81, alter: 39 },
-    { fig: 'dorf_heike', g: 'f', h: 1.7, alter: 36 },
-    { fig: 'dorf_jens', g: 'm', h: 1.84, alter: 33 },
-    { fig: 'dorf_ingrid', g: 'f', h: 1.62, alter: 66 },
-    { fig: 'dorf_gerhard', g: 'm', h: 1.74, alter: 68 },
-    { fig: 'vk_f15', g: 'f', h: 1.69, alter: 35 },
-    { fig: 'dorf_uwe', g: 'm', h: 1.77, alter: 55 },
-    { fig: 'dorf_katrin', g: 'f', h: 1.66, alter: 41 },
-    { fig: 'dorf_manfred', g: 'm', h: 1.72, alter: 62 },
-  ];
-  // children: the youngest figures, small, with a bigger head and clothes of their own colours (gg/gg_gaeste_fig.js)
-  const KINDER = [
-    { fig: 'vk_m16', g: 'm', h: 1.24, alter: 8, farbe: 0 },
-    { fig: 'vk_m20', g: 'm', h: 1.36, alter: 10, farbe: 1 },
-    { fig: 'vk_m16', g: 'm', h: 1.31, alter: 9, farbe: 2 },
-    { fig: 'vk_m20', g: 'm', h: 1.18, alter: 7, farbe: 3 },
-    { fig: 'vk_m16', g: 'm', h: 1.4, alter: 11, farbe: 4 },
-    { fig: 'vk_m20', g: 'm', h: 1.27, alter: 8, farbe: 5 },
-  ];
+  const { FESTE, ZAHLEN, FIGUREN, KINDER, NACHBARN } = GBGAFESTE;
+  // what one has in the glass
+  const GETRAENK = { kaffee: 'tasse', offen: 'tasse', kinder: 'tasse', grill: 'bier', geburtstag: 'wein', wein: 'wein', film: 'limo', gluehwein: 'becher', nacht: 'bier' }; // prettier-ignore
+  const TELLER = { kaffee: 'kuchen', offen: 'kuchen', kinder: 'kuchen', grill: 'salat', geburtstag: 'kuchen', wein: 'kaese', film: 'popcorn', gluehwein: 'keks', nacht: 'salat' }; // prettier-ignore
   const kinderZahl = (fest, n) =>
     fest === 'kinder'
       ? Math.min(KINDER.length, Math.max(1, Math.round(n * 0.5)))
-      : fest === 'wein' || n < 8
+      : ['wein', 'film'].includes(fest) || n < 8
         ? 0
         : n < 12
           ? 1
           : 2;
-  function gaeste(fest, n, k = 1) {
+  // who comes: o.nachbarn – Hubert and Ronald come over too (they are guests number n + 1 and n + 2)
+  function gaeste(fest, n, k = 1, o = {}) {
     const R = wuerfel(k * 7 + n),
+      D = FESTE[fest] || FESTE.kaffee,
       nk = kinderZahl(fest, n),
-      ab = Math.floor(R() * FIGUREN.length),
+      F = D.winter ? FIGUREN.filter(q => q.warm) : FIGUREN,
+      ab = Math.floor(R() * F.length),
       L = [];
-    for (let i = 0; i < n - nk; i++) L.push(Object.assign({ kind: false }, FIGUREN[(ab + i) % FIGUREN.length]));
+    for (let i = 0; i < n - nk; i++) L.push(Object.assign({ kind: false }, F[(ab + i) % F.length]));
     for (let i = 0; i < nk; i++) L.push(Object.assign({ kind: true }, KINDER[i]));
     // small groups: two or three who come together, a child always with a grown-up
     const E = L.filter(q => !q.kind),
@@ -82,284 +58,22 @@ export const GBGAESTE = (() => {
       out = [];
     let gr = 0;
     while (E.length) {
-      const m = Math.min(E.length, R() < 0.25 ? 1 : R() < 0.8 ? 2 : 3);
-      for (const q of E.splice(0, m)) out.push(Object.assign(q, { gruppe: gr }));
+      const m = D.einzeln ? 1 + (R() < 0.6) : R() < 0.25 ? 1 : R() < 0.8 ? 2 : 3;
+      for (const q of E.splice(0, Math.min(E.length, m))) out.push(Object.assign(q, { gruppe: gr }));
       gr++;
     }
     K.forEach((q, i) => out.push(Object.assign(q, { gruppe: i % gr })));
     out.sort((a, b) => a.gruppe - b.gruppe);
-    return out.map((q, i) => Object.assign(q, { i }));
-  }
-
-  // ---------------------------------------------------------------- the grid ----------------------------------------------------------------
-  const inP = (P, x, y) => {
-    let c = false;
-    for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
-      const a = P[i],
-        b = P[j];
-      if (a[1] > y !== b[1] > y && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) c = !c;
-    }
-    return c;
-  };
-  const strecke = (x, y, a, b) => {
-    const ux = b[0] - a[0],
-      uy = b[1] - a[1],
-      l = ux * ux + uy * uy,
-      t = l ? clamp(((x - a[0]) * ux + (y - a[1]) * uy) / l, 0, 1) : 0;
-    return Math.hypot(a[0] + ux * t - x, a[1] + uy * t - y);
-  };
-  const zumRand = (P, x, y) => {
-    let d = 1e9;
-    for (let i = 0; i < P.length; i++) d = Math.min(d, strecke(x, y, P[i], P[(i + 1) % P.length]));
-    return d;
-  };
-  const zurLinie = (L, x, y) => {
-    let d = 1e9;
-    for (let i = 0; i + 1 < L.length; i++) d = Math.min(d, strecke(x, y, L[i], L[i + 1]));
-    return d;
-  };
-  const kasten = P => {
-    const q = [1e9, -1e9, 1e9, -1e9];
-    for (const [x, y] of P) {
-      if (x < q[0]) q[0] = x;
-      if (x > q[1]) q[1] = x;
-      if (y < q[2]) q[2] = y;
-      if (y > q[3]) q[3] = y;
-    }
-    return q;
-  };
-  function netz(W) {
-    const b = kasten(W.rand.concat(W.zugang)),
-      x0 = b[0] - 1,
-      y0 = b[2] - 1,
-      nx = Math.ceil((b[1] + 1 - x0) / Z),
-      ny = Math.ceil((b[3] + 1 - y0) / Z),
-      n = nx * ny,
-      zu = new Uint8Array(n).fill(1),
-      weg = new Int16Array(n).fill(-1),
-      platz = new Int16Array(n).fill(-1),
-      frei = new Float32Array(n),
-      kost = new Float32Array(n);
-    const mx = i => x0 + (i + 0.5) * Z,
-      my = j => y0 + (j + 0.5) * Z;
-    const ueber = (P, m, f) => {
-      const q = kasten(P),
-        i0 = Math.max(0, Math.floor((q[0] - m - x0) / Z)),
-        i1 = Math.min(nx - 1, Math.floor((q[1] + m - x0) / Z)),
-        j0 = Math.max(0, Math.floor((q[2] - m - y0) / Z)),
-        j1 = Math.min(ny - 1, Math.floor((q[3] + m - y0) / Z));
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) f(j * nx + i, mx(i), my(j));
-    };
-    ueber(W.rand, 0, (c, x, y) => {
-      if (inP(W.rand, x, y) && zumRand(W.rand, x, y) > 0.3) zu[c] = 0;
+    if (o.nachbarn) for (const q of NACHBARN) out.push(Object.assign({ kind: false, gruppe: gr }, q));
+    // each group brings something, the first of it carries it in
+    let bei = 0;
+    out.forEach((q, i) => {
+      q.i = i;
+      q.bringt = !i || out[i - 1].gruppe !== q.gruppe ? D.bringt[bei++ % D.bringt.length] || null : null;
     });
-    // (a cell is 25 cm: its middle a little farther off than half a person, so that no point of an open cell is too near)
-    const M = LEIB + Z * 0.5;
-    for (const P of W.zu)
-      ueber(P, M, (c, x, y) => {
-        if (!zu[c] && (inP(P, x, y) || zumRand(P, x, y) < M)) zu[c] = 1;
-      });
-    // what is closed by a rule of its own (the brook's ditch)
-    if (W.zuF) for (let c = 0; c < n; c++) if (!zu[c] && W.zuF(mx(c % nx), my((c / nx) | 0))) zu[c] = 1;
-    // the way in stays open: over the bridge, through the gate
-    ueber(W.zugang, 1, (c, x, y) => {
-      if (zurLinie(W.zugang, x, y) < 0.8) zu[c] = 0;
-    });
-    W.wege.forEach((w, k) =>
-      ueber(w.L, w.b / 2, (c, x, y) => {
-        if (zurLinie(w.L, x, y) <= Math.max(0.2, w.b / 2)) weg[c] = k;
-      })
-    );
-    W.plaetze.forEach((p, k) =>
-      ueber(p.P, 0, (c, x, y) => {
-        if (inP(p.P, x, y)) platz[c] = k;
-      })
-    );
-    // how far to the nearest closed cell (two sweeps)
-    for (let c = 0; c < n; c++) frei[c] = zu[c] ? 0 : 1e3;
-    const D = Z * Math.SQRT2;
-    for (let j = 1; j < ny - 1; j++)
-      for (let i = 1; i < nx - 1; i++) {
-        const c = j * nx + i;
-        frei[c] = Math.min(frei[c], frei[c - 1] + Z, frei[c - nx] + Z, frei[c - nx - 1] + D, frei[c - nx + 1] + D);
-      }
-    for (let j = ny - 2; j > 0; j--)
-      for (let i = nx - 2; i > 0; i--) {
-        const c = j * nx + i;
-        frei[c] = Math.min(frei[c], frei[c + 1] + Z, frei[c + nx] + Z, frei[c + nx + 1] + D, frei[c + nx - 1] + D);
-      }
-    for (let c = 0; c < n; c++)
-      kost[c] = (weg[c] >= 0 ? 1 : platz[c] >= 0 ? 1.08 : 1.55) + (frei[c] < 0.6 ? (0.6 - frei[c]) * 1.6 : 0);
-    // where one does not like to walk: a flower meadow, the edge of the bank
-    for (const P of W.teuer || [])
-      ueber(P, 0, (c, x, y) => {
-        if (weg[c] < 0 && inP(P, x, y)) kost[c] += 2.6;
-      });
-    const N = { W, x0, y0, nx, ny, zu, weg, platz, frei, kost, gut: new Uint8Array(n) };
-    N.zelle = (x, y) => {
-      const i = Math.floor((x - x0) / Z),
-        j = Math.floor((y - y0) / Z);
-      return i < 0 || j < 0 || i >= nx || j >= ny ? -1 : j * nx + i;
-    };
-    N.offen = (x, y) => {
-      const c = N.zelle(x, y);
-      return c >= 0 && !zu[c];
-    };
-    N.mitte = c => [mx(c % nx), my((c / nx) | 0)];
-    // what one can get to from the gate
-    const s = N.zelle(W.zugang[0][0], W.zugang[0][1]),
-      Q = [s];
-    N.gut[s] = 1;
-    while (Q.length) {
-      const c = Q.pop();
-      for (const d of [1, -1, nx, -nx])
-        if (c + d >= 0 && c + d < n && !zu[c + d] && !N.gut[c + d]) {
-          N.gut[c + d] = 1;
-          Q.push(c + d);
-        }
-    }
-    N.arb = { g: new Float32Array(n), von: new Int32Array(n), st: new Uint32Array(n), nr: 0, hf: [], hc: [] };
-    N.sitze = (W.sitze || [])
-      .map(q => Object.assign({ wer: null, zuP: null, mal: 0 }, q))
-      .filter(q => {
-        // the place one sits down from: in front of the seat, else the nearest open place around it
-        const v = q.art === 'boden' ? 0 : 0.62,
-          p = nahe(N, q.x + Math.sin(q.yaw * RAD) * v, q.y + Math.cos(q.yaw * RAD) * v, 0.4) || nahe(N, q.x, q.y, 1.6);
-        q.zuP = p;
-        return !!p;
-      });
-    N.orte = (W.orte || [])
-      .map(q => {
-        const p = nahe(N, q.x, q.y, q.r || 3.2);
-        return p ? Object.assign({ mal: 0 }, q, { zuP: p }) : null;
-      })
-      .filter(Boolean);
-    return N;
-  }
-  // the nearest open place (reached from the gate) to a point, within r; ok(x, y) may refuse one
-  function nahe(N, x, y, r = 3, ok = null, luft = 0) {
-    let best = null,
-      bd = 1e9;
-    const m = Math.ceil(r / Z),
-      i0 = Math.floor((x - N.x0) / Z),
-      j0 = Math.floor((y - N.y0) / Z);
-    for (let dj = -m; dj <= m; dj++)
-      for (let di = -m; di <= m; di++) {
-        const i = i0 + di,
-          j = j0 + dj;
-        if (i < 0 || j < 0 || i >= N.nx || j >= N.ny) continue;
-        const c = j * N.nx + i;
-        if (!N.gut[c] || N.frei[c] < luft) continue;
-        const [cx, cy] = N.mitte(c),
-          d = Math.hypot(cx - x, cy - y);
-        if (d < bd && d <= r && (!ok || ok(cx, cy))) {
-          bd = d;
-          best = [cx, cy];
-        }
-      }
-    return best;
-  }
-  // the cheapest way (A*): paths first, clear of walls; extra(c): more cost of a cell. → [[x, y] …] or null
-  function pfad(N, a, b, extra = null) {
-    const s = N.zelle(a[0], a[1]),
-      e = N.zelle(b[0], b[1]),
-      { nx, kost, zu } = N,
-      A = N.arb;
-    if (s < 0 || e < 0 || zu[e]) return null;
-    if (s === e) return [a.slice(0, 2), b.slice(0, 2)];
-    const nr = ++A.nr,
-      { g, von, st, hf, hc } = A,
-      ex = e % nx,
-      ey = (e / nx) | 0;
-    let hn = 0;
-    const h = c => {
-      const dx = Math.abs((c % nx) - ex),
-        dy = Math.abs(((c / nx) | 0) - ey);
-      return Math.max(dx, dy) + 0.4142 * Math.min(dx, dy);
-    };
-    const rein = (f, c) => {
-      let i = hn++;
-      while (i > 0) {
-        const p = (i - 1) >> 1;
-        if (hf[p] <= f) break;
-        hf[i] = hf[p];
-        hc[i] = hc[p];
-        i = p;
-      }
-      hf[i] = f;
-      hc[i] = c;
-    };
-    const raus = () => {
-      const c = hc[0],
-        f = hf[--hn],
-        q = hc[hn];
-      let i = 0;
-      for (;;) {
-        let k = 2 * i + 1;
-        if (k >= hn) break;
-        if (k + 1 < hn && hf[k + 1] < hf[k]) k++;
-        if (hf[k] >= f) break;
-        hf[i] = hf[k];
-        hc[i] = hc[k];
-        i = k;
-      }
-      hf[i] = f;
-      hc[i] = q;
-      return c;
-    };
-    const DD = [1, -1, nx, -nx, nx + 1, nx - 1, -nx + 1, -nx - 1];
-    g[s] = 0;
-    st[s] = nr;
-    von[s] = -1;
-    rein(h(s), s);
-    let da = false;
-    while (hn) {
-      const c = raus();
-      if (c === e) {
-        da = true;
-        break;
-      }
-      for (let k = 0; k < 8; k++) {
-        const q = c + DD[k];
-        if (q < 0 || q >= zu.length || zu[q]) continue;
-        if (k > 3 && (zu[c + (k === 4 || k === 6 ? 1 : -1)] || zu[c + (k < 6 ? nx : -nx)])) continue;
-        const v = g[c] + (k > 3 ? 1.4142 : 1) * (kost[q] + (extra ? extra(q) : 0));
-        if (st[q] !== nr || v < g[q] - 1e-4) {
-          g[q] = v;
-          st[q] = nr;
-          von[q] = c;
-          rein(v + h(q), q);
-        }
-      }
-    }
-    if (!da) return null;
-    const C = [];
-    for (let c = e; c >= 0; c = von[c]) C.push(c);
-    C.reverse();
-    // straight where that costs no more than the cells did: no staircase
-    const P = [a.slice(0, 2)];
-    let i = 0;
-    while (i < C.length - 1) {
-      let j = Math.min(C.length - 1, i + 24);
-      for (; j > i + 1; j--) if (gerade(N, P[P.length - 1], N.mitte(C[j]), (g[C[j]] - g[C[i]]) * Z * 1.03)) break;
-      P.push(N.mitte(C[j]));
-      i = j;
-    }
-    P[P.length - 1] = b.slice(0, 2);
-    return P;
-  }
-  // may one walk straight from a to b, and does it cost no more than max?
-  function gerade(N, a, b, max = 1e9) {
-    const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
-      n = Math.max(1, Math.ceil(l / 0.1));
-    let k = 0;
-    for (let i = 1; i <= n; i++) {
-      const c = N.zelle(a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n);
-      if (c < 0 || N.zu[c]) return false;
-      k += (N.kost[c] * l) / n;
-      if (k > max) return false;
-    }
-    return true;
+    if (fest === 'geburtstag') out[0].star = true;
+    if (fest === 'kinder') (out.find(q => q.kind) || out[0]).star = true;
+    return out;
   }
 
   // ---------------------------------------------------------------- the party ----------------------------------------------------------------
@@ -368,51 +82,88 @@ export const GBGAESTE = (() => {
   function fest(N, o = {}) {
     const art = FESTE[o.fest] ? o.fest : 'kaffee',
       D = FESTE[art],
-      n = clamp(Math.round(o.n || 4), 1, 12),
-      R = wuerfel((o.k || 1) * 31 + n),
+      n0 = clamp(Math.round(o.n || 4), 1, 12),
+      R = wuerfel((o.k || 1) * 31 + n0),
       zuf = (a, b) => a + (b - a) * R(),
       wahl = L => L[Math.floor(R() * L.length)],
       W = N.W,
+      P0 = o.P0 || {},
+      St = W.strasse || null,
       tor = W.zugang[0],
-      dauer = D.bis - D.von;
+      hof = W.zugang[W.zugang.length - 1],
+      dauer = D.bis - D.von,
+      abend = (D.bett || D.bis) - D.von; // (a party over night: its first evening)
     for (const s of N.sitze) {
       s.wer = null;
       s.mal = 0;
     }
-    for (const q of N.orte) q.mal = 0;
+    for (const q of N.orte) q.mal = q.wer = 0;
     const mess = {
       weg: W.wege.map(() => ({ mal: 0, eng: 0, orte: [] })),
       platz: W.plaetze.map(() => 0),
       stau: new Map(), // cell of 1 m → seconds somebody could not go on
       schlange: { max: 0, s: 0, mal: 0 },
-      sitz: { max: 0, ohne: 0, ohneWer: new Set(), s: 0 },
+      sitz: { max: 0, ohne: 0, ohneWer: new Set() },
       runden: [],
       reden: 0, // seconds of talking, all together (for the noise)
+      toben: 0, // seconds of children running about
       weite: 0,
       kommt: 0,
       geht: 0,
+      klo: { mal: 0, busch: 0, haus: 0, ohne: 0, kinder: 0, s: 0, max: 0, weit: 0 },
+      grill: { erste: 0, letzte: 0, portionen: 0, gewartet: 0, wer: new Set() },
+      kueche: { mal: 0, weit: 0 },
+      parken: { autos: 0, ohne: 0 },
+      bett: { zelt: 0, haus: 0, auto: 0, ohne: 0 },
+      moment: {}, // id → { name, ging, grund }
+      regen: null,
     };
     const F = {
       art,
       D,
-      n,
       N,
+      P0,
+      mess,
       k: o.k || 1,
+      n: n0,
       min: D.von - 4,
       s: 0,
-      nr: 0,
+      nr: 0, // prettier-ignore
       G: [],
-      E: [], // what happened (for the ear): { art, x, y, g, kind }
+      E: [], // what happened (for the ear and the eye): { art, x, y, … }
       runden: [],
-      mess,
       ende: false,
       tisch: null,
-      grillt: null,
+      grill: null,
+      ausgabe: null, // where one gets one's sausage
+      klos: [],
+      grillt: null, // who stands at the grill (or stirs the kettle)
+      topf: 0, // how far the kettle is, 0 … 1
+      kohle: { zust: 'kalt', min: 0, platz: Math.max(6, (W.grill && W.grill.rost) || 10) }, // 'kalt' → 'an' (flames) → 'glut' → 'aus'
+      rost: [], // what lies on it: { art, min, dreh }
+      fertig: 0,
+      soll: 0,
+      bitteAb: 0, // seconds: when somebody is next asked to help himself
+      auftisch: (D.haus || []).map(was => ({ was, wer: -1, s: 0 })), // what is on the table, in the order it came there
+      gaben: 0,
+      feuerAn: false,
+      kueche: null,
+      zelte: (P0.zelte || []).map(z => ({ x: z.x, y: z.y, az: z.az, auf: 0, da: false, bringer: null })),
+      M: null,
+      programm: D.prog.filter(q => n0 >= (PR.AB[q[1]] || 1)).map(q => ({ min: q[0], id: q[1], name: q[2], war: false })), // prettier-ignore
       dunkel: o.dunkel || 21.6 * 60, // when it gets dark, minutes
-      zeitlupe: 1,
+      hell: 1440 + (o.hell || 5 * 60),
+      eile: 1, // how fast the clock goes: 1 the usual, 30 at night
+      kommen: !D.einzeln, // the first ones are on their way
+      regen: false,
+      wirt: null,
+      wespe: null,
     };
-    // ---- the table with the food and the grill, where they stand: { x, y, yaw } the place in front of it, looking at it
-    const station = q => {
+    if (o.schauer) F.programm.push({ min: o.schauer, id: 'schauer', name: 'Regenschauer', war: false });
+    F.programm.sort((a, b) => a.min - b.min);
+    const istDunkel = () => F.min > F.dunkel && F.min < F.hell;
+    // ---- something people queue at: { x, y, az } the place in front of it, looking at it
+    const station = (q, art) => {
       if (!q) return null;
       const v = q.vor || 0.75,
         p = nahe(N, q.x - Math.sin(q.yaw * RAD) * v, q.y - Math.cos(q.yaw * RAD) * v, 1.6);
@@ -431,21 +182,42 @@ export const GBGAESTE = (() => {
         }
         if (L.length > best.length) best = L;
       }
-      return { x: p[0], y: p[1], q, az: azVon(q.x - p[0], q.y - p[1]), platz: [p, ...best], L: [], t: 0 };
+      return { art, x: p[0], y: p[1], q, az: azVon(q.x - p[0], q.y - p[1]), platz: [p, ...best], L: [], drin: null, mal: 0 }; // prettier-ignore
     };
-    F.tisch = station(W.tisch);
-    F.grill = D.grill ? station(W.grill) : null;
+    F.tisch = station(W.tisch, 'tisch');
+    F.klos = (W.klos || []).map(q => station(q, 'klo')).filter(Boolean);
+    if (D.grill && W.grill) {
+      F.grill = station(W.grill, 'grill');
+      // the sausages are handed out beside it, not where the one at the grill stands
+      if (F.grill)
+        F.ausgabe = [90, -90, 180, 135, -135]
+          .map(w => station({ x: W.grill.x, y: W.grill.y, yaw: W.grill.yaw + w, vor: 0.95 }, 'wurst'))
+          .filter(s => s && Math.hypot(s.x - F.grill.x, s.y - F.grill.y) > 0.75)
+          .sort((a, b) => b.platz.length - a.platz.length)[0];
+    }
+    if (W.haus && !W.haus.zuP) W.haus.zuP = nahe(N, W.haus.x, W.haus.y, 2.2);
+    const haus = W.haus && W.haus.zuP ? W.haus : null;
     // ---- the guests
-    const G = gaeste(art, n, F.k);
-    const gruppen = 1 + Math.max(...G.map(q => q.gruppe));
+    const G = gaeste(art, n0, F.k, o),
+      gruppen = 1 + Math.max(...G.map(q => q.gruppe));
+    F.n = G.length;
     // the last group stays to the end, the others leave one after the other
-    const geh = Array.from({ length: gruppen }, (_, i) => D.bis - 10 - ((gruppen - 1 - i) / gruppen) * dauer * 0.2),
+    const geh = Array.from({ length: gruppen }, (_, i) => D.bis - 10 - ((gruppen - 1 - i) / gruppen) * Math.min(80, dauer * 0.2)), // prettier-ignore
       reihe = Array.from({ length: gruppen }, (_, i) => i);
     for (let i = gruppen - 1; i > 0; i--) {
       const j = Math.floor(R() * (i + 1));
       [reihe[i], reihe[j]] = [reihe[j], reihe[i]];
     }
+    // (whoever's birthday it is does not leave first)
+    if (G[0].star && reihe[0] !== gruppen - 1) reihe[reihe.indexOf(gruppen - 1)] = reihe[0];
+    if (G[0].star) reihe[0] = gruppen - 1;
+    const bleibt = G.map(() => 0);
     for (const q of G) {
+      const mit = F.G.filter(p => p.gruppe === q.gruppe),
+        ab = D.einzeln
+          ? D.von - 2 + (q.gruppe / gruppen) * dauer * 0.5 + mit.length * 0.9
+          : D.von - 3 + q.gruppe * Math.min(5, 22 / gruppen) + mit.length * 0.5;
+      if (!mit.length) bleibt[q.gruppe] = zuf(70, 110);
       F.G.push(
         Object.assign(q, {
           x: tor[0],
@@ -456,20 +228,29 @@ export const GBGAESTE = (() => {
           vy: 0,
           tempo: q.kind ? zuf(1.25, 1.45) : q.alter > 60 ? zuf(0.85, 0.98) : zuf(1.05, 1.25),
           zust: 'draussen',
-          ab:
-            D.von -
-            3 +
-            q.gruppe * Math.min(9, (dauer * 0.14) / gruppen) +
-            F.G.filter(p => p.gruppe === q.gruppe).length * 0.9,
-          heim: geh[reihe[q.gruppe]],
+          ab,
+          heim: D.einzeln ? Math.min(D.bis - 4, ab + bleibt[q.gruppe]) : geh[reihe[q.gruppe]],
           tun: null, // what he is about: { art, … }
+          dann: null, // called for something: that comes next
+          pose: null,
+          pt: 0, // since when, seconds
+          drin: null, // 'auto' | 'zelt' | 'haus' | 'klo' | 'busch': not to be seen
           pfad: null,
           pi: 0,
           t: 0,
           stau: 0,
           warten: 0,
           satt: false,
-          teller: false,
+          frueh: false, // has had his breakfast
+          hoch: false, // is on his feet from a seat: the place in front of it is his
+          harrt: 0, // seconds he waits for that place
+          teller: null, // what is on the plate
+          glas: null, // what is in the glass
+          traegt: q.bringt,
+          hunger: D.grill ? (q.kind ? 1 : 2) : 0,
+          blase: ab + (q.kind ? zuf(65, 100) : zuf(75, 125)),
+          begruesst: false,
+          winkte: false,
           redet: false,
           rennt: false,
           gesehen: new Set(),
@@ -478,15 +259,40 @@ export const GBGAESTE = (() => {
         })
       );
     }
-    const da = a => a.zust !== 'draussen' && a.zust !== 'weg';
+    F.soll = F.grill ? F.G.reduce((s, a) => s + a.hunger, 0) : 0;
+    const da = a => !a.drin && a.zust !== 'draussen' && a.zust !== 'weg' && a.zust !== 'faehrt';
     const steht = a => a.v < 0.05;
+    const pose = (a, p) => {
+      if (a.pose !== p) {
+        a.pose = p;
+        a.pt = F.s;
+      }
+    };
+    const wort = (a, anlass, m) => {
+      if (a) F.E.push(Object.assign({ art: 'wort', wer: a.i, x: a.x, y: a.y, anlass }, m));
+    };
+    const lachen = (L, m) => {
+      for (const a of L.slice().sort(() => R() - 0.5).slice(0, m)) F.E.push({ art: 'lachen', x: a.x, y: a.y, g: a.g, kind: a.kind, wer: a.i }); // prettier-ignore
+    };
+    const getraenk = a => (a.kind ? 'saft' : GETRAENK[art]);
+    const platzFrei0 = (x, y, a, r) =>
+      F.G.every(b => b === a || !da(b) || Math.hypot(b.x - x, b.y - y) >= r) &&
+      !(F.wirt && Math.hypot(F.wirt.x - x, F.wirt.y - y) < r);
+    // … nor on its way there
+    const platzFrei = (x, y, a, r) =>
+      F.G.every(b => {
+        if (b === a || !da(b)) return true;
+        const T = b.dann || b.tun;
+        return Math.hypot((T && T.ziel ? T.ziel[0] : b.x) - x, (T && T.ziel ? T.ziel[1] : b.y) - y) >= r;
+      }) && !(F.wirt && Math.hypot(F.wirt.x - x, F.wirt.y - y) < r);
     // ---------------- where to stand together ----------------
     function neueRunde(a) {
-      // near where the others are: the table, the seats, the grill – not on a path
+      // near where the others are: the table, the seats, the grill, the fire – not on a path
       const um = [];
       if (F.tisch) um.push(F.tisch);
       for (const s of N.sitze) if (s.wer !== null) um.push(s);
-      if (F.grillt !== null) um.push(F.G[F.grillt]);
+      if (F.grillt !== null && F.G[F.grillt].zust === 'grillt') um.push(F.G[F.grillt]);
+      if (F.feuerAn && P0.feuer) for (let i = 0; i < (D.winter ? 9 : 3); i++) um.push(P0.feuer);
       for (const q of N.orte) if (q.schoen) um.push(q);
       if (!um.length) um.push(a);
       for (let v = 0; v < 14; v++) {
@@ -496,9 +302,10 @@ export const GBGAESTE = (() => {
           x = u.x + Math.sin(w * RAD) * r,
           y = u.y + Math.cos(w * RAD) * r,
           c = N.zelle(x, y);
-        if (c < 0 || !N.gut[c] || N.weg[c] >= 0 || N.frei[c] < 0.9) continue;
+        if (c < 0 || !N.gut[c] || N.aussen[c] || N.weg[c] >= 0 || N.frei[c] < 0.9) continue;
         if (F.runden.some(q => Math.hypot(q.x - x, q.y - y) < 2.6)) continue;
-        if (F.tisch && F.tisch.platz.some(p => Math.hypot(p[0] - x, p[1] - y) < 1.5)) continue;
+        if ([F.tisch, F.ausgabe, ...F.klos].some(S => S && S.platz.some(p => Math.hypot(p[0] - x, p[1] - y) < 1.5)))
+          continue;
         const Q = { x, y, w: R() * 360, L: Array(RUNDE).fill(null) };
         Q.p = Q.L.map((_, i) => {
           const b = Q.w + i * 72,
@@ -513,23 +320,25 @@ export const GBGAESTE = (() => {
       }
       return null;
     }
+    const nb = (Q, i) => (Q.L[(i + 1) % RUNDE] !== null) + (Q.L[(i + RUNDE - 1) % RUNDE] !== null);
     function rundePlatz(Q) {
       // beside somebody who stands there already
       const frei = Q.L.map((v, i) => (v === null && Q.p[i] ? i : -1)).filter(i => i >= 0);
       return frei.sort((a, b) => nb(Q, b) - nb(Q, a))[0] ?? -1;
     }
-    const nb = (Q, i) => (Q.L[(i + 1) % RUNDE] !== null) + (Q.L[(i + RUNDE - 1) % RUNDE] !== null);
     // ---------------- what next ----------------
     function sitzFuer(a, spiel = false) {
       let best = null,
         bw = -1e9;
-      const dunkel = F.min > F.dunkel - 25;
+      const spaet = F.min > F.dunkel - 25;
       for (const s of N.sitze) {
-        if (s.wer !== null || (s.art === 'schaukeln') !== spiel || s.art === 'baden') continue;
+        if (s.wer !== null || (s.art === 'schaukeln') !== spiel || s.art === 'baden' || s.nur) continue;
+        if (s.art === 'boden' && (!F.feuerAn || a.alter > 60)) continue;
         let w = -Math.hypot(s.x - a.x, s.y - a.y) * 0.12 + R() * 2;
         for (const q of N.sitze) if (q.wer !== null && q.gr === s.gr) w += F.G[q.wer].gruppe === a.gruppe ? 2.2 : 1.3;
         if (s.art === 'liegen') w -= a.teller ? 9 : 1.5;
-        if (s.feuer && dunkel) w += 2.5;
+        if (s.art === 'boden') w -= a.teller ? 4 : 0.4;
+        if (s.feuer && (spaet || F.feuerAn)) w += 2.5;
         if (s.innen) w -= 2;
         if (w > bw) {
           bw = w;
@@ -538,23 +347,62 @@ export const GBGAESTE = (() => {
       }
       return best;
     }
+    // at the table, but not where the queue stands
+    const tischPlatz = (a, r = 1.15) => {
+      const T = F.tisch;
+      if (!T) return null;
+      for (const w of [0, 90, -90, 45, -45]) {
+        const g = (T.q.yaw + w + zuf(-15, 15)) * RAD,
+          p = nahe(N, T.q.x + Math.sin(g) * r, T.q.y + Math.cos(g) * r, 0.8, (x, y) => platzFrei(x, y, a, 0.6) && T.platz.every(q => Math.hypot(q[0] - x, q[1] - y) > 0.5)); // prettier-ignore
+        if (p) return p;
+      }
+      return nahe(N, T.x, T.y, 2, (x, y) => platzFrei(x, y, a, 0.5));
+    };
     const einTun = {
+      // in through the gate and say hello – to the host, if he is there himself
+      gruss(a) {
+        const w = F.wirt && Math.hypot(F.wirt.x - hof[0], F.wirt.y - hof[1]) < 14 ? F.wirt : null,
+          p = w
+            ? nahe(N, w.x, w.y, 2.6, (x, y) => Math.hypot(x - w.x, y - w.y) > 0.95 && platzFrei(x, y, a, 0.7))
+            : nahe(N, hof[0] + zuf(-1.6, 1.6), hof[1] + zuf(-1.6, 1.6), 3, (x, y) => platzFrei(x, y, a, 0.8));
+        return { art: 'gruss', ziel: p || hof, dauer: 2.6 + R() * 1.4, wichtig: true, wirt: !!w };
+      },
+      // what they brought to the table; a tent to where it will stand
+      bringen(a) {
+        const was = a.traegt,
+          i = was === 'zelt' ? F.zelte.findIndex(z => z.bringer === null) : -1;
+        if (i >= 0) {
+          const z = F.zelte[i],
+            p = nahe(N, z.x, z.y, 2.4, (x, y) => platzFrei(x, y, a, 0.6));
+          if (p) {
+            z.bringer = a.i;
+            return { art: 'bringen', ziel: p, dauer: 1.6, wichtig: true, blick: [z.x, z.y], danach: b => ab_(b) };
+          }
+        }
+        const p = tischPlatz(a) || nahe(N, hof[0], hof[1], 3);
+        if (!p) return null;
+        return { art: 'bringen', ziel: p, dauer: 1.5, wichtig: true, blick: F.tisch ? [F.tisch.q.x, F.tisch.q.y] : p, danach: b => ab_(b) }; // prettier-ignore
+      },
       sitzen(a, spiel) {
         const s = sitzFuer(a, spiel);
         if (!s) {
           if (!spiel) {
             mess.sitz.ohne++;
+            if (!mess.sitz.ohneWer.has(a.i) && a.teller) wort(a, 'keinPlatz');
             mess.sitz.ohneWer.add(a.i);
           }
           return null;
         }
         s.wer = a.i;
         s.mal++;
+        // an old one falls asleep after the meal
+        const doest = !spiel && a.alter > 66 && a.satt && !a.teller && s.art !== 'boden' && F.min > D.essen[1] - 60 && R() < 0.4; // prettier-ignore
         return {
           art: s.art === 'schaukeln' ? 'schaukeln' : 'sitzen',
           s,
           ziel: s.zuP,
-          dauer: spiel ? zuf(14, 26) : zuf(26, 60),
+          doest,
+          dauer: spiel ? zuf(14, 26) : doest ? zuf(55, 80) : zuf(26, 60),
         };
       },
       runde(a) {
@@ -579,15 +427,36 @@ export const GBGAESTE = (() => {
         return { art: 'schauen', ort: q, ziel: p, dauer: zuf(6, 13) };
       },
       holen(a) {
-        const T = F.tisch;
-        if (!T || T.L.length >= T.platz.length) return null;
+        const S = F.tisch;
+        if (!S || S.L.length >= S.platz.length) return null;
         // (he joins the queue when he gets there: whoever comes first is first)
-        return { art: 'holen', T, ziel: T.platz[T.L.length], dauer: 0 };
+        return { art: 'holen', S, ziel: S.platz[S.L.length], dauer: 0 };
+      },
+      // a sausage: at the grill, if some are ready or on it
+      wurst(a) {
+        const S = F.ausgabe;
+        if (!S || a.hunger <= 0 || (F.fertig <= 0 && !F.rost.length) || S.L.length >= S.platz.length) return null;
+        return { art: 'wurst', S, ziel: S.platz[S.L.length], dauer: 0 };
       },
       grillen(a) {
         if (!F.grill || F.grillt !== null || a.kind) return null;
         F.grillt = a.i;
-        return { art: 'grillen', ziel: [F.grill.x, F.grill.y], dauer: ((D.von + dauer * 0.6 - F.min) / TAKT) | 0 };
+        return { art: 'grillen', ziel: [F.grill.x, F.grill.y], dauer: zuf(70, 95) };
+      },
+      anfeuern(a) {
+        const f = P0.feuer,
+          p = nahe(N, f.x, f.y, 2.2, (x, y) => Math.hypot(x - f.x, y - f.y) > 0.8);
+        if (!p || a.kind) return null;
+        F.zuendet = a.i;
+        return { art: 'anfeuern', ziel: p, dauer: 4.5, wichtig: true, blick: [f.x, f.y], danach: brennt };
+      },
+      // hands to the fire
+      waermen(a) {
+        const f = P0.feuer;
+        if (!f || !F.feuerAn) return null;
+        const r = D.winter ? 1.35 : (f.r || 1.6) + 0.65,
+          L = PR.ring(N, f.x, f.y, r, 9).filter(p => platzFrei(p[0], p[1], a, 0.62) && N.sitze.every(s => s.wer === null || Math.hypot(s.x - p[0], s.y - p[1]) > 0.7)); // prettier-ignore
+        return L.length ? { art: 'waermen', ziel: wahl(L), blick: [f.x, f.y], dauer: zuf(14, 34) } : null;
       },
       fangen(a) {
         // children run: to a free place on the lawn, away from the table and the paths
@@ -597,8 +466,9 @@ export const GBGAESTE = (() => {
             x = a.x + Math.sin(w * RAD) * r,
             y = a.y + Math.cos(w * RAD) * r,
             c = N.zelle(x, y);
-          if (c < 0 || !N.gut[c] || N.weg[c] >= 0 || N.frei[c] < 0.8) continue;
+          if (c < 0 || !N.gut[c] || N.aussen[c] || N.weg[c] >= 0 || N.frei[c] < 0.8) continue;
           if (F.tisch && Math.hypot(x - F.tisch.x, y - F.tisch.y) < 2.5) continue;
+          if (F.feuerAn && Math.hypot(x - P0.feuer.x, y - P0.feuer.y) < 3) continue;
           // not down at the gate or at the brook
           if (Math.hypot(x - tor[0], y - tor[1]) < 9) continue;
           return { art: 'fangen', ziel: [x, y], dauer: zuf(0.2, 1.6), rennt: true };
@@ -614,54 +484,177 @@ export const GBGAESTE = (() => {
       },
       boden(a) {
         // no seat left: on the grass, near the others
+        if (D.winter) return null;
         const u = F.tisch || a,
-          p = nahe(
-            N,
-            u.x + zuf(-5, 5),
-            u.y + zuf(-5, 5),
-            3,
-            (x, y) => N.weg[N.zelle(x, y)] < 0 && platzFrei(x, y, a, 1),
-            0.6
-          );
+          p = nahe(N, u.x + zuf(-5, 5), u.y + zuf(-5, 5), 3, (x, y) => N.weg[N.zelle(x, y)] < 0 && platzFrei(x, y, a, 1), 0.6); // prettier-ignore
         return p ? { art: 'boden', ziel: p, dauer: zuf(20, 40) } : null;
       },
       stehen(a) {
-        const p = nahe(
-          N,
-          a.x + zuf(-1.5, 1.5),
-          a.y + zuf(-1.5, 1.5),
-          2.5,
-          (x, y) => N.weg[N.zelle(x, y)] < 0 && platzFrei(x, y, a, 0.8)
-        );
+        const p = nahe(N, a.x + zuf(-1.5, 1.5), a.y + zuf(-1.5, 1.5), 2.5, (x, y) => N.weg[N.zelle(x, y)] < 0 && platzFrei(x, y, a, 0.8)); // prettier-ignore
         return { art: 'stehen', ziel: p || [a.x, a.y], dauer: zuf(3, 7) };
       },
-      gehen: () => ({ art: 'gehen', ziel: tor, dauer: 0 }),
+      // one of them helps: more from the kitchen, later the plates back
+      kueche(a) {
+        if (!haus || F.kueche !== null || a.kind || !F.tisch) return null;
+        const spaet = F.min > D.essen[1];
+        F.kueche = a.i;
+        const rein = {
+          art: 'kueche',
+          ziel: haus.zuP,
+          tuer: 'haus',
+          dauer: zuf(4, 8),
+          wichtig: true,
+          danach(b) {
+            mess.kueche.mal++;
+            F.kueche = null;
+            if (spaet) return null;
+            b.traegt = wahl(art === 'kaffee' || art === 'offen' ? ['kaffee', 'schuessel'] : ['schuessel', 'getraenke', 'brot']); // prettier-ignore
+            return einTun.bringen(b);
+          },
+        };
+        if (!mess.kueche.weit) {
+          const P = pfad(N, haus.zuP, [F.tisch.x, F.tisch.y]) || [];
+          for (let i = 1; i < P.length; i++) mess.kueche.weit += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); // prettier-ignore
+        }
+        if (!spaet) return rein;
+        const p = tischPlatz(a);
+        if (!p) {
+          F.kueche = null;
+          return null;
+        }
+        return { art: 'abraeumen', ziel: p, dauer: 3, wichtig: true, blick: [F.tisch.q.x, F.tisch.q.y], danach: b => ((b.traegt = 'geschirr'), rein) }; // prettier-ignore
+      },
+      klo(a) {
+        const K = mess.klo;
+        if (F.klos.length) {
+          const S = F.klos.filter(q => q.L.length < q.platz.length).sort((p, q) => p.L.length * 6 + Math.hypot(p.x - a.x, p.y - a.y) - q.L.length * 6 - Math.hypot(q.x - a.x, q.y - a.y))[0]; // prettier-ignore
+          return S ? { art: 'klo', S, ziel: S.platz[S.L.length], wichtig: true, dauer: 0 } : null;
+        }
+        const zurueck = b => {
+          b.blase = F.min + zuf(60, 100);
+          return null;
+        };
+        const B = (P0.busch || []).filter(q => !F.G.some(b => b.tun && b.tun.busch === q));
+        if (!a.kind && B.length) {
+          const q = B[Math.floor(R() * Math.min(2, B.length))];
+          return { art: 'klo', busch: q, ziel: [q.x, q.y], tuer: 'busch', dauer: zuf(4, 7), wichtig: true, danach: zurueck }; // prettier-ignore
+        }
+        // a child must hold on (and tells everybody)
+        if (a.kind) K.kinder++;
+        K.ohne++;
+        a.blase = F.min + zuf(35, 60);
+        wort(a, 'mussMal');
+        return { art: 'hampeln', ziel: [a.x, a.y], dauer: 6 };
+      },
+      winken(a) {
+        const p = nahe(N, hof[0] + zuf(-1, 1), hof[1] + zuf(-1, 1), 2.5, (x, y) => platzFrei(x, y, a, 0.7)) || hof;
+        return { art: 'winken', ziel: p, dauer: zuf(1.8, 2.8), wichtig: true };
+      },
+      gehen(a) {
+        const A = a.auto === undefined ? null : F.autos[a.auto];
+        if (A && A.rad) return { art: 'einsteigen', ziel: nahe(N, A.x, A.y, 2) || tor, dauer: 0, wichtig: true };
+        if (A) {
+          const s = AN.sitz(A, A.leute.indexOf(a.i), N);
+          return { art: 'einsteigen', s, ziel: s.zuP, dauer: 0, wichtig: true };
+        }
+        return { art: 'gehen', ziel: (St && St.fuss) || tor, dauer: 0, wichtig: true };
+      },
     };
-    const platzFrei = (x, y, a, r) =>
-      F.G.every(
-        b =>
-          b === a ||
-          !da(b) ||
-          Math.hypot(
-            (b.tun && b.tun.ziel ? b.tun.ziel[0] : b.x) - x,
-            (b.tun && b.tun.ziel ? b.tun.ziel[1] : b.y) - y
-          ) >= r
-      );
+    // he puts down what he carries
+    function ab_(a) {
+      const w = a.traegt;
+      a.traegt = null;
+      if (!w) return null;
+      if (w === 'geschenk') F.gaben++;
+      if (w !== 'zelt') F.auftisch.push({ was: w, wer: a.i, s: F.s });
+      F.E.push({ art: 'abstellen', was: w, x: a.x, y: a.y });
+      if (a.bringt === w && !a.stolz) {
+        a.stolz = true;
+        wort(a, 'bringt', { was: w });
+      }
+      return null;
+    }
+    function brennt() {
+      if (F.feuerAn) return null;
+      F.feuerAn = true;
+      F.E.push({ art: 'feuer', x: P0.feuer.x, y: P0.feuer.y });
+      return null;
+    }
+    // he goes: waves at the gate, then to his car, his bicycle or down the lane
+    function heim(a) {
+      // his tent comes with him
+      const z = F.zelte.find(q => q.bringer === a.i && q.auf > 0 && !F.G.some(b => b.drin === 'zelt' && b.tun && F.zelte[b.tun.zelt] === q)); // prettier-ignore
+      if (z && !z.packt) {
+        z.packt = true;
+        const p = nahe(N, z.x, z.y, 3, (x, y) => platzFrei(x, y, a, 0.6));
+        if (p && start(a, { art: 'packen', ziel: p, dauer: 7, wichtig: true, blick: [z.x, z.y], zelt: z, danach: b => ((z.auf = 0), (z.da = false), (b.traegt = 'zelt'), null) })) return true; // prettier-ignore
+      }
+      if (!a.winkte) {
+        a.winkte = true;
+        a.teller = a.glas = null;
+        if (start(a, einTun.winken(a))) return true;
+      }
+      return start(a, einTun.gehen(a)) || warte(a, 2);
+    }
+    function warte(a, s) {
+      a.zust = 'steht';
+      a.t = 0;
+      a.tun = { art: 'stehen', dauer: s, ziel: [a.x, a.y] };
+      return true;
+    }
+    // the table just now: from when until when one may help oneself, and who has had something from it. The morning after a night in the tents is another meal.
+    const tafel = () => (D.fruehstueck && F.min > 1440 ? [D.fruehstueck[0] - 6, D.fruehstueck[1]] : D.essen),
+      hatte = a => (D.fruehstueck && F.min > 1440 ? a.frueh : a.gegessen);
     function naechstes(a) {
-      const u = (F.min - D.von) / dauer,
-        essen = F.tisch && u > (F.grill ? 0.2 : 0.1) && u < 0.72,
+      if (a.dann) {
+        const T = a.dann;
+        a.dann = null;
+        if ((!T.M || !T.M.aus || T.bis) && start(a, T)) return true;
+        if (T.s && T.s.wer === a.i) T.s.wer = null;
+      }
+      pose(a, null);
+      if (!a.begruesst) return start(a, einTun.gruss(a)) || warte(a, 2);
+      if (F.min >= a.heim) return heim(a);
+      if (a.traegt === 'zelt' && F.min > 1440) a.traegt = null;
+      if (a.traegt) {
+        const T = einTun.bringen(a);
+        if (T && start(a, T)) return true;
+        ab_(a);
+      }
+      if (F.min >= a.blase && !a.teller) {
+        const T = einTun.klo(a);
+        if (T && start(a, T)) return true;
+        if (T) lass(a, T);
+        if (F.min >= a.blase) a.blase = F.min + 10;
+      }
+      const u = (F.min - D.von) / abend,
+        nacht = D.auf && F.min > 1440,
+        [t0, t1] = tafel(),
+        essen = F.tisch && F.min >= t0 && F.min < t1,
+        // whoever has had nothing yet gets hungrier: hardly anybody goes home from coffee and cake without a piece (at the open garden many do)
+        lust = hatte(a) || D.einzeln ? 0 : 16 * clamp((F.min - t0) / (0.55 * (t1 - t0)), 0, 1),
         L = [];
-      if (F.min >= a.heim) return start(a, einTun.gehen(a));
-      if (a.teller) L.push(['sitzen', 9], ['runde', 1], ['boden', a.kind ? 2 : 0.6]);
-      else if (a.kind) {
+      // (a kettle that is done needs nobody any more once they all have had a bowl)
+      const braucht = F.grill && F.grillt === null && F.kohle.zust !== 'aus' && (!D.kessel || F.kohle.zust !== 'glut' || F.G.some(hungrig)); // prettier-ignore
+      if (braucht && !a.kind && !nacht && F.min >= (D.grillAb || D.essen[0] - 34)) L.push(['grillen', 30]);
+      if (P0.feuer && D.feuer && !F.feuerAn && F.min >= D.feuer - 4 && !nacht && F.zuendet === undefined && !a.kind) L.push(['anfeuern', 40]); // prettier-ignore
+      if (a.teller) {
+        // first a sausage to the salad
+        if (a.hunger > 0 && a.teller === 'salat' && F.ausgabe && (F.fertig > 0 || F.rost.length)) L.push(['wurst', 14]);
+        L.push(['sitzen', 9], ['runde', 1], ['boden', a.kind ? 2 : 0.6]);
+        if (F.feuerAn && D.winter) L.push(['waermen', 6]);
+      } else if (a.kind) {
         L.push(['fangen', a.letztes === 'fangen' ? 3 : 2], ['schaukeln', 4], ['spielzeug', 3], ['schauen', 0.6]);
-        if (essen && !a.satt) L.push(['holen', 2.5]);
+        if (essen && !a.satt) L.push(['holen', 2.5 + lust]);
+        if (a.hunger > 0 && F.fertig > 0) L.push(['wurst', 25]);
       } else {
-        if (F.grill && F.grillt === null && u < 0.5) L.push(['grillen', 30]);
-        if (essen && !a.satt) L.push(['holen', 3.5]);
+        if (essen && !a.satt) L.push(['holen', 3.5 + lust]);
+        if (a.hunger > 0 && F.fertig > 0) L.push(['wurst', mess.grill.wer.has(a.i) ? 4 : 25]);
         L.push(['sitzen', a.letztes === 'sitzen' ? 0.8 : 3 + u * 3], ['runde', a.letztes === 'runde' ? 0.4 : 2.2]);
-        L.push(['schauen', a.letztes === 'schauen' ? 1.4 : 2.4 * (1.15 - u)]);
+        L.push(['schauen', (a.letztes === 'schauen' ? 1.4 : 2.4 * (1.15 - Math.min(1, u))) * (istDunkel() ? 0.15 : D.schauen || 1)]); // prettier-ignore
         if (u > 0.4 && R() < 0.12) L.push(['schaukeln', 1]);
+        if (F.feuerAn) L.push(['waermen', D.winter ? 5 : 1.8]);
+        if (haus && F.kueche === null && F.auftisch.length && u > 0.08 && mess.kueche.mal < 2 + u * 7) L.push(['kueche', 0.9]); // prettier-ignore
       }
       while (L.length) {
         let s = 0;
@@ -676,7 +669,7 @@ export const GBGAESTE = (() => {
         // wanted a seat with the plate in his hand and found none
         if (k === 'sitzen' && a.teller) L.push(['runde', 3], ['boden', 2]);
       }
-      return start(a, einTun.stehen(a));
+      return start(a, einTun.stehen(a)) || warte(a, 3);
     }
     // give back what somebody had for himself
     function lass(a, T) {
@@ -687,17 +680,32 @@ export const GBGAESTE = (() => {
         if (i >= 0) T.Q.L[i] = null;
         if (T.Q.L.every(v => v === null)) F.runden = F.runden.filter(q => q !== T.Q);
       }
-      if (T.T) {
-        const i = T.T.L.indexOf(a.i);
-        if (i >= 0) T.T.L.splice(i, 1);
+      if (T.S) {
+        const i = T.S.L.indexOf(a.i);
+        if (i >= 0) T.S.L.splice(i, 1);
+        if (T.S.drin === a.i) T.S.drin = null;
+        a.dran = 0;
       }
       if (T.art === 'grillen' && F.grillt === a.i) F.grillt = null;
+      if ((T.art === 'kueche' || T.art === 'abraeumen') && F.kueche === a.i) F.kueche = null;
       if (T.art === 'schauen') T.ort.wer = Math.max(0, (T.ort.wer || 1) - 1);
       if (a.tun === T) a.tun = null;
       a.redet = false;
     }
-    // people who stand or sit are in the way of a new route
-    const steher = a => {
+    // he is free again
+    function frei(a) {
+      const T = a.tun;
+      pose(a, null);
+      a.zust = 'steht';
+      lass(a, T);
+      naechstes(a);
+    }
+    // somebody who stands in the way steps aside
+    function weiter(a) {
+      if (a.zust === 'steht' && a.tun && !a.tun.wichtig) frei(a);
+    }
+    // people who stand or sit are in the way of a new route; whoever is stuck in a narrow place rather goes round than wait for the others there
+    const steher = (a, fest = false) => {
       const S = F.G.filter(b => b !== a && da(b) && steht(b));
       if (!S.length) return null;
       const M = new Set();
@@ -708,9 +716,10 @@ export const GBGAESTE = (() => {
             if (c >= 0) M.add(c);
           }
       }
-      return c => (M.has(c) ? 4 : 0);
+      return c => (!M.has(c) ? 0 : fest && N.frei[c] < 0.7 ? 30 : 4);
     };
     function start(a, T) {
+      if (!T || !T.ziel) return false;
       const P = pfad(N, [a.x, a.y], T.ziel, steher(a));
       if (!P) return false;
       a.tun = T;
@@ -720,7 +729,6 @@ export const GBGAESTE = (() => {
       a.stau = 0;
       a.neuT = true;
       a.rennt = !!T.rennt;
-      a.az0 = null;
       return true;
     }
     // ---------------- arrived ----------------
@@ -736,9 +744,24 @@ export const GBGAESTE = (() => {
         mess.geht++;
         return;
       }
+      if (T.art === 'einsteigen' && !T.s) return AN.eingestiegen(F, a);
       if (T.art === 'gruss') {
         a.zust = 'gruesst';
-        F.E.push({ art: 'gruss', x: a.x, y: a.y, g: a.g, kind: a.kind });
+        a.begruesst = true;
+        F.E.push({ art: 'gruss', x: a.x, y: a.y, g: a.g, kind: a.kind, wer: a.i });
+        if (!F.G.some(b => b !== a && b.gruppe === a.gruppe && b.begruesst)) wort(a, 'hallo', { wirt: T.wirt });
+        return;
+      }
+      if (T.tuer) {
+        // in through a door, into a tent, behind the bushes
+        a.zust = 'drin';
+        a.drin = T.tuer;
+        if (a.traegt === 'geschirr') a.traegt = null;
+        if (T.art === 'klo') {
+          mess.klo.mal++;
+          mess.klo[T.tuer] = (mess.klo[T.tuer] || 0) + 1;
+          if (T.tuer === 'busch') F.E.push({ art: 'rascheln', x: a.x, y: a.y });
+        }
         return;
       }
       if (T.s) {
@@ -746,34 +769,49 @@ export const GBGAESTE = (() => {
         a.von = [a.x, a.y, a.az];
         return;
       }
-      if (T.art === 'holen') {
-        const S = T.T,
+      if (T.S) {
+        const S = T.S,
           p = S.platz[S.L.length];
         if (T.drin) {
           a.zust = 'wartet';
           return;
         }
         T.mal = (T.mal || 0) + 1;
-        if (!p || T.mal > 5) {
-          a.zust = 'steht';
-          a.tun = { art: 'stehen', dauer: 4, ziel: [a.x, a.y] };
-        } else if (Math.hypot(p[0] - a.x, p[1] - a.y) > 0.85) {
+        if (!p || T.mal > 5) warte(a, 4);
+        else if (Math.hypot(p[0] - a.x, p[1] - a.y) > 0.85) {
           T.ziel = p;
-          if (!start(a, T)) a.tun = { art: 'stehen', dauer: 4, ziel: [a.x, a.y] };
+          if (!start(a, T)) warte(a, 4);
         } else {
           S.L.push(a.i);
-          mess.schlange.mal++;
+          if (S.art === 'tisch') mess.schlange.mal++;
           a.zust = 'wartet';
         }
         return;
       }
-      a.zust = T.art === 'grillen' ? 'grillt' : T.art === 'boden' ? 'boden' : 'steht';
-      if (T.ort) T.ort.mal++;
+      if (T.M) {
+        a.zust = 'moment';
+        return;
+      }
+      a.zust = T.art === 'grillen' ? 'grillt' : T.art === 'boden' ? 'boden' : T.art === 'winken' ? 'winkt' : 'steht';
+      if (T.art === 'winken') {
+        F.E.push({ art: 'gruss', x: a.x, y: a.y, g: a.g, kind: a.kind, wer: a.i });
+        if (!F.G.some(b => b !== a && b.gruppe === a.gruppe && b.winkte)) wort(a, 'tschuess');
+      }
+      if (T.art === 'waermen') pose(a, 'warm');
+      if (T.art === 'hampeln') pose(a, 'hampelt');
+      if (T.art === 'anfeuern' || T.art === 'packen') pose(a, 'kniet');
+      if (T.art === 'grillen') wort(a, D.kessel ? 'kessel' : 'grill');
+      if (T.ort) {
+        T.ort.mal++;
+        if (T.art === 'schauen' && R() < 0.6) wort(a, R() < 0.5 ? 'ort' : 'staunt', { ort: T.ort });
+      }
     }
     // where he looks while he stands
     function blick(a) {
       const T = a.tun;
       if (!T) return a.az;
+      if (T.az !== undefined) return T.az;
+      if (T.blick) return Math.hypot(T.blick[0] - a.x, T.blick[1] - a.y) > 0.05 ? azVon(T.blick[0] - a.x || 1e-9, T.blick[1] - a.y) : a.az; // prettier-ignore
       if (T.art === 'runde') {
         let x = 0,
           y = 0,
@@ -790,8 +828,9 @@ export const GBGAESTE = (() => {
       }
       if (T.ort) return azVon(T.ort.x - a.x, T.ort.y - a.y);
       if (T.art === 'grillen') return F.grill.az;
-      if (T.art === 'holen') return T.T.L[0] === a.i ? T.T.az : azVon(T.T.x - a.x, T.T.y - a.y);
-      if (T.art === 'gruss') return azVon(tor[0] - a.x, tor[1] - a.y) + 150;
+      if (T.S) return T.S.L[0] === a.i ? T.S.az : azVon(T.S.x - a.x || 1e-9, T.S.y - a.y);
+      if (T.art === 'gruss') return T.wirt && F.wirt ? azVon(F.wirt.x - a.x, F.wirt.y - a.y) : azVon(tor[0] - a.x, tor[1] - a.y) + 150; // prettier-ignore
+      if (T.art === 'winken') return F.wirt ? azVon(F.wirt.x - a.x, F.wirt.y - a.y) : F.tisch ? azVon(F.tisch.x - a.x, F.tisch.y - a.y) : a.az; // prettier-ignore
       if (T.art === 'boden' && F.tisch) return azVon(F.tisch.x - a.x, F.tisch.y - a.y);
       return a.az;
     }
@@ -804,12 +843,23 @@ export const GBGAESTE = (() => {
       const m = a.stau > 5 ? ENG : NAH;
       for (const b of F.G) {
         if (b === a || !da(b)) continue;
+        // (people in a queue let one through between them)
         const d = Math.hypot(b.x - x, b.y - y);
-        if (d < m && d < Math.hypot(b.x - a.x, b.y - a.y) - 1e-6) return false;
+        if (d < (b.zust === 'wartet' ? Math.min(m, LUECKE) : m) && d < Math.hypot(b.x - a.x, b.y - a.y) - 1e-6) return false; // prettier-ignore
+        // (the place where somebody who is getting up will stand in a moment)
+        const z = stehtAuf(b);
+        if (z && Math.hypot(z[0] - x, z[1] - y) < Math.min(m, Math.hypot(z[0] - a.x, z[1] - a.y) - 1e-6)) return false;
+      }
+      const w = F.wirt;
+      if (w) {
+        const d = Math.hypot(w.x - x, w.y - y);
+        if (d < 0.55 && d < Math.hypot(w.x - a.x, w.y - a.y) - 1e-6) return false;
       }
       return true;
     }
+    const stehtAuf = b => (b.zust === 'auf' && b.hoch && b.tun && b.tun.s ? b.tun.aufP || b.tun.s.zuP : null);
     const WINKEL = [0, 22, -22, 45, -45, 70, -70, 100, -100];
+    const TRAEGE = { getraenke: 0.75, zelt: 0.8, torteK: 0.7, torte: 0.85 }; // what is heavy or must not tip slows one down
     function denke(a) {
       // where to: the next point of the way, a bit to the right of somebody who comes towards one
       const P = a.pfad;
@@ -826,15 +876,15 @@ export const GBGAESTE = (() => {
         letzte = a.pi === P.length - 1;
       dx /= l;
       dy /= l;
-      let v = a.rennt ? a.tempo * 2.05 : a.tempo;
+      let v = (a.rennt ? a.tempo * 2.05 : a.tempo) * (TRAEGE[a.traegt] || 1);
       if (letzte) v = Math.min(v, 0.3 + l * 1.3);
       const c = N.zelle(a.x, a.y),
         k = c >= 0 ? N.weg[c] : -1;
       let sx = 0,
         sy = 0,
         weicht = false;
-      for (const b of F.G) {
-        if (b === a || !da(b)) continue;
+      for (const b of F.wirt ? F.G.concat([F.wirt]) : F.G) {
+        if (b === a || (b !== F.wirt && !da(b))) continue;
         const rx = b.x - a.x,
           ry = b.y - a.y,
           d = Math.hypot(rx, ry);
@@ -907,7 +957,7 @@ export const GBGAESTE = (() => {
         break;
       }
       // the last step: somebody stands there – near enough
-      if (rest < 0.55 && a.stau > 1.2 && !a.tun.s && a.tun.art !== 'holen') return an(a);
+      if (rest < 0.55 && a.stau > 1.2 && !a.tun.s && !a.tun.S) return an(a);
       // does he get on? what is left of the way must have become shorter within a second and a half
       const nun = (P.length - a.pi) * 1e3 + Math.hypot(P[a.pi][0] - a.x, P[a.pi][1] - a.y);
       if (a.neuT || a.zr === undefined || nun < a.zr - 0.15) {
@@ -930,146 +980,479 @@ export const GBGAESTE = (() => {
       } else a.stau = Math.max(0, a.stau - dt * 0.5);
       if (a.stau > 1.2 && (!a.umT || F.s - a.umT > 3)) {
         a.umT = F.s;
-        const Q = pfad(N, [a.x, a.y], a.tun.ziel, steher(a));
+        const Q = pfad(N, [a.x, a.y], a.tun.ziel, steher(a, true));
         if (Q) {
           a.pfad = Q;
           a.pi = 1;
           a.neu = a.neuT = true;
         }
       }
-      if (a.stau > 12 && a.tun.art !== 'gehen') {
-        // it does not work: something else
+      if (a.stau > 12) {
+        // it does not work: something else (whoever wants to go home or to his place tries again)
         const T = a.tun;
-        lass(a, T);
-        a.zust = 'steht';
-        a.tun = { art: 'stehen', dauer: 1.5, ziel: [a.x, a.y] };
-        a.t = 0;
-        a.stau = 0;
+        if (['gehen', 'einsteigen', 'gruss', 'winken'].includes(T.art)) {
+          a.stau = 6;
+          if (T.art === 'gruss' || T.art === 'winken') return an(a);
+        } else {
+          lass(a, T);
+          a.stau = 0;
+          warte(a, 1.5);
+        }
       }
       // which path he is on (each walk counts once)
       const c = N.zelle(a.x, a.y),
         k = c >= 0 ? N.weg[c] : -1;
+      // (a walk along it counts, not a step across)
       if (k !== a.aufWeg) {
-        if (k >= 0) mess.weg[k].mal++;
         a.aufWeg = k;
+        a.wegL = 0;
+      } else if (k >= 0 && a.wegL < 2.5) {
+        a.wegL += st;
+        if (a.wegL >= 2.5) mess.weg[k].mal++;
+      }
+    }
+    // ---------------- the grill: flames, embers, one load after the other ----------------
+    function rost() {
+      const K = F.kohle,
+        g = F.grillt === null ? null : F.G[F.grillt],
+        dran = !!g && g.zust === 'grillt';
+      if (!F.grill) return;
+      if (K.zust === 'aus') {
+        if (dran && g.tun) g.tun.dauer = Math.min(g.tun.dauer, g.t + 3); // (nobody stands at a cold grill)
+        return;
+      }
+      if (K.zust === 'kalt') {
+        if (dran) {
+          K.zust = 'an';
+          K.min = F.min;
+          F.E.push({ art: 'zuenden', x: F.grill.q.x, y: F.grill.q.y });
+        }
+        return;
+      }
+      if (D.kessel) return kessel(K, dran ? g : null);
+      if (K.zust === 'an') {
+        if (F.min - K.min > 18) K.zust = 'glut';
+        return;
+      }
+      if (dran && !F.rost.length && F.soll > 0 && F.fertig < 5) {
+        const m = Math.min(K.platz, F.soll);
+        for (let i = 0; i < m; i++) F.rost.push({ art: i % 5 === 4 ? 'steak' : i % 9 === 7 ? 'spiess' : 'wurst', min: F.min, dreh: 0 }); // prettier-ignore
+        F.soll -= m;
+        F.E.push({ art: 'zischen', x: F.grill.q.x, y: F.grill.q.y });
+      }
+      if (F.rost.length) {
+        const t = F.min - F.rost[0].min;
+        if (dran && t > 5.5 && !F.rost[0].dreh) {
+          for (const q of F.rost) q.dreh = F.s;
+          F.E.push({ art: 'zischen', x: F.grill.q.x, y: F.grill.q.y });
+        }
+        if (dran && t > 11) {
+          if (!mess.grill.portionen) wort(g, 'wurst');
+          mess.grill.portionen += F.rost.length;
+          F.fertig += F.rost.length;
+          F.rost = [];
+          rufe();
+        }
+      } else if (F.soll <= 0 && F.fertig <= 0) K.zust = 'aus';
+      if (dran) selbst(g);
+      if (F.min > D.essen[1] + 45) {
+        F.rost = [];
+        F.fertig = 0;
+        K.zust = 'aus';
+      }
+    }
+    // „Die ersten sind fertig!“ – whoever has had none yet comes first
+    function rufe() {
+      const L = F.G.filter(
+        b =>
+          da(b) &&
+          b.hunger > 0 &&
+          !b.dann &&
+          b.i !== F.grillt &&
+          b.begruesst &&
+          !(b.tun && (b.tun.wichtig || b.tun.S)) &&
+          F.min < b.heim - 5
+      ).sort((p, q) => mess.grill.wer.has(p.i) - mess.grill.wer.has(q.i));
+      for (const b of L.slice(0, Math.min(F.fertig, F.ausgabe ? F.ausgabe.platz.length : 0))) b.dann = einTun.wurst(b);
+    }
+    // „Stefan, hol dir auch was!“ – whoever has had nothing yet is called, one after the other, as soon as there is room at the front
+    const hungrig = a => da(a) && a.begruesst && a.hunger > 0 && !mess.grill.wer.has(a.i) && F.min < a.heim - 5,
+      nichts = a => da(a) && a.begruesst && !hatte(a) && F.min < a.heim - 8;
+    function bittet() {
+      if (F.s < F.bitteAb) return;
+      F.bitteAb = F.s + 2.5;
+      const kann = a => !a.dann && !(a.tun && (a.tun.wichtig || a.tun.S)) && a.zust !== 'grillt',
+        ruf = (S, wer, tun) => {
+          const a = S && S.L.length < Math.min(3, S.platz.length) ? F.G.find(b => wer(b) && kann(b)) : null;
+          if (!a) return false;
+          a.dann = einTun[tun](a);
+          const b = F.G.find(
+            q => q !== a && da(q) && !q.kind && !q.teller && steht(q) && Math.hypot(q.x - S.x, q.y - S.y) < 5
+          );
+          if (a.dann && b && R() < 0.5) wort(b, 'ruft', { name: a.name });
+          return !!a.dann;
+        };
+      if (F.fertig > 0 && ruf(F.ausgabe, hungrig, 'wurst')) return;
+      const [t0, t1] = tafel();
+      if (!D.einzeln && F.min > t0 + (F.min > 1440 ? 10 : 0.4 * (t1 - t0)) && F.min < t1) ruf(F.tisch, nichts, 'holen');
+    }
+    // the kettle: two hours over the fire (beef needs one and a half to two), then there is enough for all of them at once. g: who stirs
+    function kessel(K, g) {
+      if (K.zust === 'an') {
+        F.topf = clamp((F.min - K.min) / 118, 0, 1);
+        if (g && !K.kostet && F.topf > 0.55) {
+          K.kostet = true;
+          wort(g, 'kostet');
+        }
+        if (F.topf < 1) return;
+        K.zust = 'glut';
+        F.fertig = mess.grill.portionen = F.soll;
+        F.soll = 0;
+        const a = g || F.G.find(b => da(b) && b.begruesst);
+        if (a) wort(a, 'gulasch');
+        rufe();
+        return;
+      }
+      if (g) selbst(g);
+      if (g && g.tun && !F.G.some(hungrig)) g.tun.dauer = Math.min(g.tun.dauer, g.t + 3); // he may go to the others
+      // (over the embers it stays warm until they go to bed: nobody has to go to sleep hungry)
+      if (F.fertig <= 0 || F.min > (D.bett ? D.bett - 12 : D.essen[1] + 45)) {
+        F.fertig = 0;
+        K.zust = 'aus';
+      }
+    }
+    // the one at the grill eats last, standing: when the others have had theirs, or when nobody has come for a while
+    function selbst(g) {
+      if (F.fertig <= 0 || g.hunger <= 0 || g.teller || F.ausgabe?.L.length) return;
+      if (mess.grill.erste && F.min > mess.grill.erste + 26) return isst(g);
+      if (F.G.every(b => b === g || !da(b) || mess.grill.wer.has(b.i) || !b.hunger)) isst(g);
+    }
+    function isst(a) {
+      F.fertig--;
+      a.hunger--;
+      a.satt = a.gegessen = true;
+      a.teller = D.kessel ? 'gulasch' : 'wurst';
+      if (!mess.grill.erste) mess.grill.erste = F.min;
+      if (!mess.grill.wer.has(a.i)) {
+        mess.grill.wer.add(a.i);
+        mess.grill.letzte = F.min;
+      }
+    }
+    // ---------------- at the front of the queue ----------------
+    function dran(a, S, dt) {
+      a.dran = (a.dran || 0) + dt;
+      if (S.art === 'tisch') {
+        if (a.dran < (a.kind ? 4 : 5.5)) return;
+        S.L.shift();
+        a.satt = a.gegessen = true;
+        if (D.fruehstueck && F.min > 1440) a.frueh = true;
+        a.teller = a.frueh ? 'fruehstueck' : TELLER[art];
+        a.glas = a.glas || getraenk(a);
+        F.E.push({ art: 'klirren', x: a.x, y: a.y, g: a.g });
+      } else if (S.art === 'wurst') {
+        if (F.fertig <= 0) {
+          mess.grill.gewartet += dt;
+          if (a.dran > 26) {
+            S.L.shift();
+            a.dran = 0;
+            frei(a);
+          }
+          return;
+        }
+        if (a.dran < 1.8) return;
+        S.L.shift();
+        isst(a);
+      } else {
+        // the toilet: free? then in
+        if (S.drin !== null) return;
+        S.L.shift();
+        S.drin = a.i;
+        S.mal++;
+        mess.klo.mal++;
+        a.zust = 'drin';
+        a.drin = 'klo';
+        a.t = 0;
+        a.dran = 0;
+        a.tun.dauer = a.kind ? zuf(3, 4.5) : zuf(3, 5.5);
+        a.tun.danach = b => ((b.blase = F.min + zuf(60, 100)), null);
+        F.E.push({ art: 'tuer', x: S.q.x, y: S.q.y });
+        return;
+      }
+      a.dran = 0;
+      a.zust = 'steht';
+      a.tun = null;
+      naechstes(a);
+    }
+    // ---------------- one of them ----------------
+    function einer(a, dt) {
+      a.t += dt;
+      const T = a.tun;
+      if (a.zust === 'weg' || a.zust === 'faehrt') return;
+      if (a.zust === 'draussen') {
+        const p = (St && St.fuss) || tor;
+        if (F.min >= a.ab && platzFrei0(p[0], p[1], a, 0.8)) {
+          a.x = p[0];
+          a.y = p[1];
+          a.zust = 'steht';
+          mess.kommt++;
+          naechstes(a);
+        }
+        return;
+      }
+      if (a.zust === 'drin') {
+        if (a.drin === 'auto' || !T || !(T.bis !== undefined ? F.min >= T.bis : a.t > T.dauer)) return;
+        // out again, as soon as there is room in front of the door
+        const z = T.S ? [T.S.x, T.S.y] : T.ziel,
+          p = nahe(N, z[0], z[1], 1.7, (x, y) => platzFrei0(x, y, a, 0.5));
+        if (!p) return;
+        a.x = p[0];
+        a.y = p[1];
+        a.drin = null;
+        a.zust = 'steht';
+        a.v = 0;
+        if (T.art === 'schlafen') {
+          a.satt = false;
+          a.teller = null;
+          a.blase = F.min + zuf(0, 12);
+          a.tun = { art: 'strecken', ziel: p, dauer: 3 };
+          a.t = 0;
+          lass(a, T);
+          pose(a, 'streckt');
+          if (R() < 0.6) wort(a, 'morgen');
+          return;
+        }
+        if (T.S) F.E.push({ art: 'tuer', x: T.S.q.x, y: T.S.q.y });
+        fertig(a, T);
+        return;
+      }
+      if (a.zust === 'geht') {
+        if (a.dann && !T.wichtig) {
+          lass(a, T);
+          a.zust = 'steht';
+          naechstes(a);
+          return;
+        }
+        lauf(a, dt);
+        return;
+      }
+      if (a.zust === 'moment') {
+        const d = dreh(a.az, blick(a));
+        a.az += d * Math.min(1, dt * 3.6);
+        return;
+      }
+      a.v = 0;
+      a.vx = a.vy = 0;
+      if (a.zust === 'setzt' || a.zust === 'auf') {
+        const u = clamp(a.t / 0.95, 0, 1),
+          w = a.zust === 'setzt' ? u : 1 - u,
+          s = T.s,
+          z = (a.zust === 'auf' && T.aufP) || s.zuP,
+          e = w * w * (3 - 2 * w);
+        if (a.zust === 'auf' && !a.hoch) {
+          // somebody stands in front of the seat, or the neighbour is just getting up to the same place: wait. After two seconds he steps aside.
+          const [x, y] = s.zuP,
+            nah = (p, q) => Math.hypot(p - x, q - y) < NAH,
+            aufBeinen = b => !['sitzt', 'schaukelt', 'auf'].includes(b.zust) && !(b.zust === 'setzt' && b.sitz > 0.5),
+            b = F.G.find(q => q !== a && da(q) && (stehtAuf(q) ? nah(...stehtAuf(q)) : aufBeinen(q) && nah(q.x, q.y)));
+          a.t = 0;
+          a.harrt += dt;
+          if ((b || (F.wirt && nah(F.wirt.x, F.wirt.y))) && a.harrt < 25) {
+            if (b && a.harrt > 2) weiter(b);
+            // (a queue stands there and does not move: up to a free place beside it)
+            const p = a.harrt > 3 ? nahe(N, x, y, 0.9, (p, q) => platzFrei0(p, q, a, 0.5) && F.G.every(c => c === a || !stehtAuf(c) || Math.hypot(stehtAuf(c)[0] - p, stehtAuf(c)[1] - q) > NAH)) : null; // prettier-ignore
+            if (!p) return;
+            T.aufP = p;
+          }
+          a.harrt = 0;
+          a.hoch = true;
+          return;
+        }
+        a.x = z[0] + (s.x - z[0]) * e;
+        a.y = z[1] + (s.y - z[1]) * e;
+        a.sitz = e;
+        if (a.zust === 'setzt') a.az = a.von[2] + dreh(a.von[2], s.yaw) * Math.min(1, u * 1.6);
+        if (u < 1) return;
+        if (a.zust === 'setzt') {
+          if (T.art === 'einsteigen') {
+            a.sitz = 0;
+            AN.eingestiegen(F, a);
+            return;
+          }
+          a.zust = T.art === 'schaukeln' ? 'schaukelt' : 'sitzt';
+          a.t = 0;
+          if (T.doest) pose(a, 'doest');
+          if (R() < 0.3) F.E.push({ art: 'klirren', x: a.x, y: a.y, g: a.g });
+        } else {
+          a.hoch = false;
+          a.sitz = 0;
+          a.zust = 'steht';
+          lass(a, T);
+          naechstes(a);
+        }
+        return;
+      }
+      // turn to what one looks at
+      if (a.zust !== 'sitzt' && a.zust !== 'schaukelt') {
+        const d = dreh(a.az, blick(a));
+        a.az += d * Math.min(1, dt * 3.2);
+      }
+      if (a.zust === 'wartet') {
+        const S = T.S,
+          i = S.L.indexOf(a.i),
+          p = S.platz[i];
+        if (a.dann && !T.wichtig) return frei(a);
+        // somebody who came later stands nearer to the front already: he goes first
+        const b = S.L[i + 1] === undefined ? null : F.G[S.L[i + 1]],
+          weg = Math.hypot(p[0] - a.x, p[1] - a.y);
+        if (b && b.zust === 'wartet' && weg > 0.5 && Math.hypot(p[0] - b.x, p[1] - b.y) < weg - 0.2) {
+          S.L[i] = b.i;
+          S.L[i + 1] = a.i;
+          return;
+        }
+        // the queue moves up
+        if (Math.hypot(p[0] - a.x, p[1] - a.y) > 0.2 && platzFrei0(p[0], p[1], a, 0.62)) {
+          T.ziel = p;
+          T.drin = true;
+          a.pfad = [[a.x, a.y], p];
+          a.pi = 1;
+          a.zust = 'geht';
+          a.neu = a.neuT = true;
+          return;
+        }
+        if (S.art === 'klo') mess.klo.s += dt;
+        else if (i > 0) mess.schlange.s += dt;
+        if (i === 0 && Math.hypot(p[0] - a.x, p[1] - a.y) < 1) dran(a, S, dt);
+        return;
+      }
+      if (T && T.doest && a.t > 4 && !T.schnarcht) {
+        T.schnarcht = true;
+        wort(a, 'schnarch');
+      }
+      if (a.t > (T ? T.dauer : 0) || a.dann || (F.min >= a.heim && a.t > 2 && !(T && T.wichtig))) {
+        if (T && T.wichtig && a.dann && a.t <= T.dauer) return;
+        a.letztes = T ? T.art : '';
+        if (T && T.s) {
+          a.teller = null;
+          a.zust = 'auf';
+          a.t = 0;
+          a.redet = false;
+          pose(a, null);
+          return;
+        }
+        if (T && (T.art === 'runde' || T.art === 'boden' || T.art === 'waermen')) a.teller = null;
+        fertig(a, T);
+      }
+    }
+    // done with it: what belongs to it next, else something new
+    function fertig(a, T) {
+      const w = T && T.danach ? T.danach(a) : null;
+      a.zust = 'steht';
+      pose(a, null);
+      lass(a, T);
+      if (w && start(a, w)) return;
+      naechstes(a);
+    }
+    // ---------------- the moments ----------------
+    const api = { F, N, P0, R, zuf, wahl, da, getraenk, wort, lachen, pose, tischPlatz, geht, platzFrei, platzFrei0, start, frei, weiter, naechstes, dt: 0.1 }; // prettier-ignore
+    api.jetzt = (M, t) => M.u0 < t && M.u >= t;
+    AN.plane(F, api);
+    // a moment now; → it, or { grund } why not
+    F.mach = (id, m = {}) => {
+      if (F.M && !F.M.aus) F.M.schluss();
+      const M = PR.mache(F, api, id, m);
+      if (!M.grund) F.M = M;
+      else if (M.warten && m.wartet) return M;
+      const q = mess.moment[id];
+      if (!q || !q.ging) mess.moment[id] = { id, name: M.name, ging: !M.grund, grund: M.grund || '' };
+      F.E.push({ art: 'moment', id, name: M.name, grund: M.grund || '' });
+      return M;
+    };
+    function programm(dt) {
+      if (F.M) {
+        F.M.takt(dt);
+        if (!F.M.aus) return;
+        if (F.M.id === 'schlafen') F.nacht = true;
+        F.M = null;
+      }
+      const q = F.programm.find(p => !p.war && F.min >= p.min);
+      if (!q) return;
+      // as long as hardly anybody is there it waits, but not for ever
+      const L = F.G.filter(a => da(a) && a.begruesst).length;
+      if (q.id !== 'schlafen' && L < Math.max(2, F.n * 0.5) && F.min < q.min + 25) return;
+      // first everybody eats: while something is ready and somebody has had none, the next thing waits a while (a shower does not)
+      if (q.id !== 'schlafen' && q.id !== 'schauer') {
+        if (F.fertig > 0 && F.min < q.min + 24 && F.G.some(hungrig)) return;
+        if (F.tisch && !D.einzeln && F.min > D.essen[0] + 25 && F.min < Math.min(q.min + 12, D.essen[1]) && F.G.some(nichts)) return; // prettier-ignore
+      }
+      q.war = true;
+      if (F.min > q.min + 60 && q.id !== 'schlafen') return;
+      const M = F.mach(q.id, { name: q.name, wartet: F.min < (q.min0 ?? q.min) + 60 });
+      q.ging = !M.grund;
+      if (M.warten && F.min < (q.min0 ?? q.min) + 60) {
+        q.war = false;
+        q.min0 = q.min0 ?? q.min;
+        q.min = F.min + 3;
       }
     }
     // ---------------- one step ----------------
     function schritt(dt) {
       F.s += dt;
       F.nr++;
-      F.min += dt * TAKT;
-      for (const a of F.G) {
-        a.t += dt;
-        const T = a.tun;
-        if (a.zust === 'draussen') {
-          if (F.min >= a.ab && platzFrei0(tor[0], tor[1], a, 0.8)) {
-            a.x = tor[0];
-            a.y = tor[1];
-            a.zust = 'steht';
-            mess.kommt++;
-            // to the first place inside the gate and say hello
-            const w = W.zugang[W.zugang.length - 1],
-              p = nahe(N, w[0] + zuf(-1.6, 1.6), w[1] + zuf(-1.6, 1.6), 3, (x, y) => platzFrei(x, y, a, 0.8)) || w;
-            if (!start(a, { art: 'gruss', ziel: p, dauer: 3 + R() * 2 })) naechstes(a);
-          }
-          continue;
+      // the night goes by in a few seconds while they all sleep
+      // while they arrive it runs slower (forty metres on foot are not half an hour)
+      const nacht = F.nacht && F.min < D.auf - 2 && F.G.every(a => a.zust === 'weg' || (a.drin && a.drin !== 'auto')); // prettier-ignore
+      if (F.kommen && (F.min > D.von + 40 || F.G.every(a => a.begruesst && !a.traegt))) F.kommen = false;
+      F.eile = nacht ? 30 : F.kommen ? 0.42 : 1;
+      F.min += dt * TAKT * F.eile;
+      api.dt = dt;
+      AN.takt(F, dt, api);
+      programm(dt);
+      rost();
+      if (F.tisch || F.ausgabe) bittet();
+      if (D.feuer && P0.feuer && !F.feuerAn && F.min > D.feuer + 22 && F.min < 1440) brennt();
+      for (const z of F.zelte) if (z.packt && z.auf > 0 && F.G[z.bringer].zust === 'steht') z.auf = Math.max(0.02, z.auf - dt / 7); // prettier-ignore
+      if (D.fruehstueck && !F.frueh && F.min > D.fruehstueck[0] - 14) {
+        F.frueh = true;
+        F.auftisch = ['broetchen', 'kaffee', 'obst', 'eier'].map(was => ({ was, wer: -1, s: F.s }));
+      }
+      if (F.feuerAn && ((F.nacht && F.eile > 1) || F.min > D.bis - 3)) F.feuerAn = false;
+      for (const a of F.G) einer(a, dt);
+      // a wasp at the cake
+      if (F.wespe) {
+        if (F.s > F.wespe.bis) {
+          const a = F.G[F.wespe.wer];
+          if (a.pose === 'wedelt') pose(a, null);
+          F.wespe = null;
         }
-        if (a.zust === 'weg') continue;
-        if (a.zust === 'geht') {
-          lauf(a, dt);
-          continue;
-        }
-        a.v = 0;
-        a.vx = a.vy = 0;
-        if (a.zust === 'setzt' || a.zust === 'auf') {
-          const u = clamp(a.t / 0.95, 0, 1),
-            w = a.zust === 'setzt' ? u : 1 - u,
-            s = T.s,
-            e = w * w * (3 - 2 * w);
-          if (a.zust === 'auf' && a.t < 0.05 && !platzFrei0(s.zuP[0], s.zuP[1], a, NAH)) {
-            a.t = 0; // somebody stands in front of the seat: wait
-            continue;
-          }
-          a.x = s.zuP[0] + (s.x - s.zuP[0]) * e;
-          a.y = s.zuP[1] + (s.y - s.zuP[1]) * e;
-          a.sitz = e;
-          if (a.zust === 'setzt') a.az = a.von[2] + dreh(a.von[2], s.yaw) * Math.min(1, u * 1.6);
-          if (u >= 1) {
-            if (a.zust === 'setzt') {
-              a.zust = T.art === 'schaukeln' ? 'schaukelt' : 'sitzt';
-              a.t = 0;
-              if (R() < 0.3) F.E.push({ art: 'klirren', x: a.x, y: a.y, g: a.g });
-            } else {
-              a.sitz = 0;
-              lass(a, T);
-              a.zust = 'steht';
-              naechstes(a);
-            }
-          }
-          continue;
-        }
-        // turn to what one looks at
-        if (a.zust !== 'sitzt' && a.zust !== 'schaukelt') {
-          const d = dreh(a.az, blick(a));
-          a.az += d * Math.min(1, dt * 3.2);
-        }
-        if (a.zust === 'wartet') {
-          const S = T.T,
-            i = S.L.indexOf(a.i),
-            p = S.platz[i];
-          // the queue moves up
-          if (Math.hypot(p[0] - a.x, p[1] - a.y) > 0.2 && platzFrei0(p[0], p[1], a, 0.62)) {
-            T.ziel = p;
-            T.drin = true;
-            a.pfad = [[a.x, a.y], p];
-            a.pi = 1;
-            a.zust = 'geht';
-            a.neu = a.neuT = true;
-            continue;
-          }
-          if (i > 0) mess.schlange.s += dt;
-          if (i === 0 && Math.hypot(p[0] - a.x, p[1] - a.y) < 1) {
-            a.dran = (a.dran || 0) + dt;
-            if (a.dran > (a.kind ? 4 : 5.5)) {
-              a.dran = 0;
-              S.L.shift();
-              a.satt = true;
-              a.teller = true;
-              F.E.push({ art: 'klirren', x: a.x, y: a.y, g: a.g });
-              T.T = null;
-              naechstes(a);
-            }
-          }
-          continue;
-        }
-        if (a.t > (T ? T.dauer : 0) || (F.min >= a.heim && a.t > 2)) {
-          a.letztes = T ? T.art : '';
-          if (T && T.s) {
-            a.teller = false;
-            a.zust = 'auf';
-            a.t = 0;
-            a.redet = false;
-            continue;
-          }
-          if (T && (T.art === 'runde' || T.art === 'boden')) a.teller = false;
-          lass(a, T);
-          naechstes(a);
+      } else if (!D.winter && F.min < 19 * 60 && F.nr % 50 === 0 && R() < 0.1) {
+        const a = F.G.find(b => b.zust === 'sitzt' && b.teller === 'kuchen' && !b.pose);
+        if (a) {
+          F.wespe = { wer: a.i, bis: F.s + 3.4 };
+          pose(a, 'wedelt');
+          wort(a, 'wespe');
+          F.E.push({ art: 'wespe', x: a.x, y: a.y });
         }
       }
       gespraech(dt);
-      const S = N.sitze.reduce((m, s) => m + (s.wer !== null && s.art !== 'schaukeln' ? 1 : 0), 0);
+      let S = 0;
+      for (const s of N.sitze) if (s.wer !== null && s.art === 'sitzen') S++;
       mess.sitz.max = Math.max(mess.sitz.max, S);
-      if (F.tisch)
-        mess.schlange.max = Math.max(mess.schlange.max, F.tisch.L.filter(i => F.G[i].zust === 'wartet').length);
-      for (const a of F.G)
-        if (da(a) && a.v < 0.05) {
+      if (F.tisch) mess.schlange.max = Math.max(mess.schlange.max, F.tisch.L.filter(i => F.G[i].zust === 'wartet').length); // prettier-ignore
+      for (const K of F.klos) mess.klo.max = Math.max(mess.klo.max, K.L.length);
+      for (const a of F.G) {
+        if (!da(a)) continue;
+        if (a.kind && a.rennt) mess.toben += dt;
+        if (a.v < 0.05) {
           const c = N.zelle(a.x, a.y);
           if (c >= 0 && N.platz[c] >= 0) mess.platz[N.platz[c]] += dt;
         }
-      if (F.G.every(a => a.zust === 'weg')) F.ende = true;
+      }
+      if (F.G.every(a => a.zust === 'weg')) {
+        if (F.M) F.M.schluss();
+        F.M = null;
+        F.ende = true;
+      }
     }
-    const platzFrei0 = (x, y, a, r) => F.G.every(b => b === a || !da(b) || Math.hypot(b.x - x, b.y - y) >= r);
     // who speaks: in every circle and at every table one after the other, two at a big one
     let gT = 0;
     const redner = new Map();
@@ -1081,9 +1464,13 @@ export const GBGAESTE = (() => {
       const T = new Map();
       for (const a of F.G) {
         const k =
-          a.zust === 'steht' && a.tun && a.tun.Q ? a.tun.Q : a.zust === 'sitzt' && a.tun.s ? 's:' + a.tun.s.gr : null;
+          a.zust === 'steht' && a.tun && a.tun.Q
+            ? a.tun.Q
+            : a.zust === 'sitzt' && a.tun.s && !a.tun.M && !a.tun.doest
+              ? 's:' + a.tun.s.gr
+              : null;
         if (!k) {
-          if (a.zust !== 'gruesst') a.redet = false;
+          if (a.zust !== 'gruesst' && a.zust !== 'moment') a.redet = false;
           continue;
         }
         if (!T.has(k)) T.set(k, []);
@@ -1101,19 +1488,20 @@ export const GBGAESTE = (() => {
             a = wahl(w.length ? w : L);
           a.redet = true;
           if (L.length > 4) wahl(L).redet = true;
-          if (q && R() < 0.3) F.E.push({ art: 'lachen', x: a.x, y: a.y, g: a.g, kind: a.kind });
+          if (q && R() < 0.3) F.E.push({ art: 'lachen', x: a.x, y: a.y, g: a.g, kind: a.kind, wer: a.i });
           else F.E.push({ art: 'reden', x: a.x, y: a.y, g: a.g, kind: a.kind, wer: a.i });
+          if (R() < 0.3) wort(a, 'plausch');
           q = { a, bis: F.s + 2.2 + R() * 5 };
           redner.set(k, q);
           if (R() < 0.12) F.E.push({ art: 'klirren', x: a.x, y: a.y, g: a.g });
         }
       }
-      if (F.E.length > 60) F.E.splice(0, F.E.length - 60);
+      if (F.E.length > 90) F.E.splice(0, F.E.length - 90);
     }
     F.takt = dt => {
       if (F.ende) return;
       let r = Math.min(dt, 1);
-      while (r > 1e-6) {
+      while (r > 1e-6 && !F.ende) {
         const d = Math.min(0.1, r);
         schritt(d);
         r -= d;
@@ -1121,17 +1509,24 @@ export const GBGAESTE = (() => {
     };
     // everybody goes home now
     F.schluss = () => {
+      if (F.M) F.M.schluss();
+      F.M = null;
+      for (const q of F.programm) q.war = true;
       for (const a of F.G) {
         a.heim = Math.min(a.heim, F.min);
+        a.dann = null;
         if (a.zust === 'draussen') a.zust = 'weg';
+        if (a.drin === 'auto' && F.autos[a.auto].zust === 'fern') a.zust = 'weg';
+        if (a.tun && a.tun.bis) a.tun.bis = Math.min(a.tun.bis, F.min + 2);
       }
+      for (const A of F.autos) if (A.zust === 'fern') A.zust = 'weg';
     };
     return F;
   }
-  // the whole party at once; nobody is left behind by a mistake: after twice the time it ends
-  function durch(F) {
-    const max = ((F.D.bis - F.D.von) / TAKT) * 2;
-    while (!F.ende && F.s < max) F.takt(0.1);
+  // the whole party at once, or up to a minute; nobody is left behind by a mistake: after twice the time it ends
+  function durch(F, min = 1e9) {
+    const max = F.s + ((F.D.bis - F.D.von) / TAKT) * 2;
+    while (!F.ende && F.s < max && F.min < min) F.takt(0.1);
     return F;
   }
   return {
@@ -1139,6 +1534,8 @@ export const GBGAESTE = (() => {
     ZAHLEN,
     FIGUREN,
     KINDER,
+    GETRAENK,
+    TELLER,
     Z,
     LEIB,
     NAH,
