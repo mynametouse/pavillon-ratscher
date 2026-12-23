@@ -34,6 +34,7 @@ import { GGECKEN } from './gg_ecken.js';
 import { SITELAGE } from '../garden/site_lage.js';
 import { FENCE_KINDS } from '../garden/fences.js';
 import { toast } from '../audio/audio.js';
+import { GGORD } from './gg_ordnung.js';
 export const GGLUFT = (() => {
   // where the photo lies: its edges in world coordinates
   const X0 = -64,
@@ -534,7 +535,7 @@ export const GGLUFT = (() => {
     }
     // v26-praxis: the head of all windows, with the tabs of „Vergleichen“
     U.pan.innerHTML =
-      window.GGORD.kopf('luftbild', 'data-luft="zu"') +
+      GGORD.kopf('luftbild', 'data-luft="zu"') +
       `<div class="gg-luft-z"><label class="gg-luft-regler" title="Amtliches Luftbild vom 7. April 2024 © GDI-Th, dl-de/by-2-0"><span>Modell</span><input type="range" min="0" max="100" step="5" value="${U.mix}" data-luft-mix aria-label="Wie stark das Luftbild zu sehen ist"><span>Foto <small>April 2024</small></span></label>` +
       `<div class="gg-luft-was" role="group" aria-label="Was richtiggestellt wird">${wahl('dinge', 'Häuser und Dinge')}${wahl('zaun', 'Zäune')}${wahl('grenze', 'Grenze')}</div>` +
       (LAGE.an

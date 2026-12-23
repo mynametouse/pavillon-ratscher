@@ -61,7 +61,8 @@ with lib.browser() as b:
         return ok
 
     try:
-        lib.boot(pg, port, '?modus=garten&gg=1&bauphase=0&neu=1')
+        # (the welcome only where it is what is asked for: it waits for the end of the arrival and would come in the middle of another part)
+        lib.boot(pg, port, '?modus=garten&gg=1&bauphase=0' + ('&neu=1' if not only or 'neu' in only else ''))
         E(E0)
         E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-gg-regal-v1')")
         settle(8)

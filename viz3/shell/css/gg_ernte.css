@@ -8,8 +8,6 @@ body:is([data-ggbluete="1"],[data-ggernte="1"],[data-ggarbeiten="1"]) #gghin,bod
 body:is([data-ggbluete="1"],[data-ggernte="1"],[data-ggarbeiten="1"]) .toast{left:12px;right:12px;max-width:min(560px,calc(100% - 40px))}
 #ggbluete button:focus-visible{outline:2px solid var(--larch);outline-offset:1px}
 .gg-bl-i{flex:none;width:15px;height:15px;vertical-align:-3px}
-.gg-bl-k{display:flex;align-items:center;gap:14px;min-height:28px}
-.gg-bl-k>b{flex:none;font:700 16px/1.2 var(--f-display)}
 .gg-bl-satz{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 13.5px/1.35 var(--f-body)}
 .gg-bl-leg{flex:none;display:flex;gap:13px;font:400 12px/1 var(--f-body);color:var(--muted)}
 .gg-bl-leg span{display:inline-flex;align-items:center;gap:4px}
@@ -65,9 +63,6 @@ body:is([data-ggbluete="1"],[data-ggernte="1"],[data-ggarbeiten="1"]) .toast{lef
 #ggernte{position:absolute;z-index:7;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom,0px));box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding:11px 13px 12px;background:color-mix(in srgb,var(--paper) 96%,transparent)}
 #ggernte[hidden]{display:none}
 #ggernte button:focus-visible{outline:2px solid var(--larch);outline-offset:1px}
-.gg-er-k{display:flex;align-items:center;gap:12px;min-height:28px}
-.gg-er-k>b{flex:none;font:700 16px/1.2 var(--f-display)}
-.gg-er-satz{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 13.5px/1.35 var(--f-body)}
 .gg-er-sp{display:grid;grid-template-columns:minmax(190px,1fr) minmax(200px,1.1fr) minmax(210px,1.15fr) minmax(250px,1.6fr);gap:13px}
 .gg-er-t{min-width:0;display:flex;flex-direction:column;gap:5px}
 .gg-er-t+.gg-er-t{padding-left:13px;border-left:1px solid var(--line)}

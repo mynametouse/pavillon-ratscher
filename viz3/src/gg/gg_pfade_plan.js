@@ -27,6 +27,7 @@ import { GBBEST } from '../gbau/gb_bestand.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GGPFREIN as RN } from './gg_pfade_rein.js';
 import { GGPFADE } from './gg_pfade.js';
+import { GGORD } from './gg_ordnung.js';
 export const GGPFADEPLAN = (() => {
   const U = {
     an: false,
@@ -383,7 +384,7 @@ export const GGPFADEPLAN = (() => {
     const chip = (a, v, on, t, tip) =>
       `<button type="button" class="gg-chip sm${on ? ' on' : ''}" data-pf-${a}="${v}" aria-pressed="${on}"${tip ? ` title="${esc(tip)}"` : ''}>${esc(t)}</button>`;
     let h =
-      window.GGORD.kopf('pfade', 'data-weg') + // v26-praxis: the head of all windows
+      GGORD.kopf('pfade', 'data-weg') + // v26-praxis: the head of all windows
       '<div class="gg-pfade-reihe" role="group" aria-label="Welche Wege">' +
       chip('art', 'gegangen', !w, 'Gegangen', 'wo die Wiese vom Laufen dünner geworden ist') +
       chip(

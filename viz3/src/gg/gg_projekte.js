@@ -29,6 +29,7 @@ import { GBAU } from '../gbau/gb_modus.js';
 import { GBPROJ } from '../gbau/gb_projekte.js';
 import { GBUMBAUREIN } from '../gbau/gb_umbau_rein.js';
 import { GBUMBAU } from '../gbau/gb_umbau.js';
+import { GGORD } from './gg_ordnung.js';
 export const GGPROJEKTE = (() => {
   const U = { auf: false, el: null, html: '', n: 0, wer: '', dran: 0 };
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -258,7 +259,7 @@ export const GGPROJEKTE = (() => {
     el.hidden = true;
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-label', 'Bauen: Projekte');
-    el.innerHTML = window.GGORD.kopf('projekte', 'data-proj="zu"') + '<div class="gg-projekte-in gg-inhalt"></div>';
+    el.innerHTML = GGORD.kopf('projekte', 'data-proj="zu"') + '<div class="gg-projekte-in gg-inhalt"></div>';
     (($('npcpanel') && $('npcpanel').parentNode) || stage).appendChild(el);
     el.addEventListener('click', klick);
     // what happens in the window stays there (the picture behind neither turns nor zooms nor takes the mouse)

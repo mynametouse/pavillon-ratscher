@@ -25,6 +25,7 @@ import { GGTBDATEI } from './gg_tagebuch_datei.js';
 import { GGTBSPEICHER } from './gg_tagebuch_speicher.js';
 import { GGTBHEFT } from './gg_tagebuch_heft.js';
 import { GGTBBLICK } from './gg_tagebuch_blick.js';
+import { GGORD } from './gg_ordnung.js';
 export const GGTAGEBUCH = (() => {
   const L = GGTBSPEICHER.mach();
   const MAX = 1600,
@@ -901,7 +902,7 @@ export const GGTAGEBUCH = (() => {
     fuell(
       'kopf',
       // v26-praxis: the tabs of „Bauen“ here too, the book itself keeps the whole screen
-      window.GGORD.reiter('tagebuch') +
+      GGORD.reiter('tagebuch') +
         '<span class="gg-tb-reiter" role="group" aria-label="Ansicht">' +
         [
           ['blatt', 'Blättern'],

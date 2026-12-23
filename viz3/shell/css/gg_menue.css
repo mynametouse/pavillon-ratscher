@@ -126,7 +126,7 @@ body[data-gg="1"]:not([data-ggschnell="1"]) #p-3d:has(>#ggpop:not([hidden])):has
 /* ---- the × at the upper right, where the older small windows had none ---- */
 #p-3d .gg-fx{position:absolute;right:8px;top:8px;border-color:transparent;background:none;color:var(--muted)}
 #p-3d .gg-fx:hover{background:var(--plate);color:var(--ink)}
-:is(.gg-sonne-kopf,.gg-pfade-kopf){padding-right:28px}
+.gg-sonne-kopf{padding-right:28px}
 
 /* ---- the plan has its scale and its sources at the lower left: a window at the left ends above them ---- */
 body[data-gg="1"][data-ggv="plan"] #p-3d>:is(#ggvs,#ggassi,.gg-fenster[data-platz="links"]){bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 74px)}

@@ -31,6 +31,7 @@ import { PFORT } from '../pflege/pf_ort.js';
 import { GGPFBILD } from './gg_pflege_bild.js';
 import { GGPFSEITEN } from './gg_pflege_seiten.js';
 import { GGJAHREHEUTE } from './gg_jahre_heute.js';
+import { GGORD } from './gg_ordnung.js';
 export const GGPFLEGE = (() => {
   const KEY = SAVE.key('pav-pflege-v1', {
     owner: 'gg/gg_pflege',
@@ -934,7 +935,7 @@ export const GGPFLEGE = (() => {
     el.className = 'gg-fenster';
     el.dataset.platz = 'links';
     el.setAttribute('aria-label', 'Pflege: wie viel Arbeit dieser Garten macht');
-    el.innerHTML = `${window.GGORD.kopf('pflege', 'data-pf="zu"')}<div class="gg-pf-n" role="tablist">${SEITEN.map(([id, n]) => `<button type="button" role="tab" data-seite="${id}" aria-selected="${id === U.seite}">${n}</button>`).join('')}</div><div class="gg-pf-b gg-inhalt"></div>`;
+    el.innerHTML = `${GGORD.kopf('pflege', 'data-pf="zu"')}<div class="gg-pf-n" role="tablist">${SEITEN.map(([id, n]) => `<button type="button" role="tab" data-seite="${id}" aria-selected="${id === U.seite}">${n}</button>`).join('')}</div><div class="gg-pf-b gg-inhalt"></div>`;
     (G && G.el && G.el.bib ? G.el.bib : stage.lastChild).after(el);
     U.el = el;
     el.addEventListener('click', klick);

@@ -29,6 +29,7 @@ import { GBAU } from '../gbau/gb_modus.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GGBLUETE } from './gg_bluete.js';
 import { GGERNTEBILD as B } from './gg_ernte_bild.js';
+import { GGORD } from './gg_ordnung.js';
 export const GGERNTE = (() => {
   const F = B.F,
     S = E.SORTEN,
@@ -1254,7 +1255,7 @@ export const GGERNTE = (() => {
     el.hidden = false;
     // v26-praxis: the head of all windows, with the tabs of „Gartenjahr“
     let h =
-      window.GGORD.kopf(
+      GGORD.kopf(
         'ernte',
         'data-akt="zu"',
         `<span class="gg-kopf-s">${esc(datumText())}: ${
