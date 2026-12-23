@@ -217,6 +217,7 @@ gbau/gb_flaeche.js          # natur-flaechen beds, meadows, mounds … with a na
 gplan/gp_jahre.js           # natur-jahre a planned garden over ten years: growth, crowding, care, harvest, bloom, privacy – pure (GPJAHRE)
 gbau/gb_mehr_formen.js     # natur paths, beds, meadows, places, mounds, hedges, fences, walls in free forms – pure
 gbau/gb_mehr_haeuser.js    # natur more buildings for the library – pure
+gbau/gb_kette.js           # natur-aussen strings of lights, lanterns, pennants from point to point: what holds them, how they hang – pure (GBKETTE)
 gbau/gb_mehr_aussen.js     # natur more things for outside – pure
 gbau/gb_mehr_bach.js       # natur what makes the banks of the brook beautiful – pure
 gbau/gb_mehr.js            # natur gathers the types that live in files of their own – pure (GBMEHR)
@@ -338,6 +339,8 @@ gg/gg_dinge_tun.js         # natur-aussen pieces that move: a wind chime that ri
 gg/gg_nutzen.js             # feat/garten-innen using them: sit, lie, lamps with the shared garden light (GGNUTZEN)
 gg/gg_dinge_wand.js         # natur-aussen a lamp or a wreath takes hold of the wall of a house (GGWAND)
 gg/gg_einrichten.js         # feat/garten-innen furnishing in the mode: properties, the shelf „Einrichtung“, setting and choosing from above and on foot (GGEINR)
+gg/gg_dinge_kette_rein.js   # natur-aussen a string of lights in parts: posts, rope round a trunk, hooks, cord, bulbs, lampions, lanterns, pennants, leaves – pure (GGKETTEREIN)
+gg/gg_dinge_kette.js        # natur-aussen … drawn between trees, houses and posts; their cards with the lamps on the shelf „Einrichtung“ (GGKETTE)
 # echt-bauen werkplan: how every planned building is really built, part by part and hand by hand (after the furnishing whose things it places)
 gbau/gb_werk_texte.js       # echt-bauen werkplan what is said at every step: what, how one sees it is right, the usual mistake, tools, material – pure (GBWTEXT)
 gbau/gb_werk_klein.js       # echt-bauen werkplan the small things' plans (raised bed, swing, grill …), called by gb_werk.js – pure (GBWKLEIN)

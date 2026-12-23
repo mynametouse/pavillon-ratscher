@@ -1,0 +1,146 @@
+// natur-aussen: strings of lights from point to point – what holds them, how they hang, what they are made of (gbau/gb_kette.js, gg/gg_dinge_kette_rein.js)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { GBKETTE as KT } from '../../src/gbau/gb_kette.js';
+import { GBBAU } from '../../src/gbau/gb_bau.js';
+import { GBKAT } from '../../src/gbau/gb_katalog.js';
+import { GBLISTE } from '../../src/gbau/gb_liste.js';
+import { GBREGELN } from '../../src/gbau/gb_regeln.js';
+import { GGDATEN as D } from '../../src/gg/gg_dinge_daten.js';
+import { GGKETTEREIN as R } from '../../src/gg/gg_dinge_kette_rein.js';
+
+const GK = { THREE, RoundedBoxGeometry };
+const U = {
+  baeume: [[0, 0, 2.5, 9]],
+  waende: [{ a: [10, -3], b: [10, 3], n: [-1, 0], z: 2.45 }],
+};
+
+test('a point at a tree is tied to it, one at a house hangs on its wall, everywhere else stands a post', () => {
+  const St = KT.stuetzen(
+    [
+      [0.7, 0.4],
+      [5, 0.2],
+      [9.3, 0.5],
+    ],
+    U,
+    { h: 2.4 }
+  );
+  assert.deepEqual(
+    St.map(s => s.art),
+    ['baum', 'pfosten', 'wand']
+  );
+  assert.deepEqual([St[0].x, St[0].y], [0, 0], 'at the trunk, not at the point');
+  assert.ok(Math.abs(St[2].x - 9.95) < 1e-9 && Math.abs(St[2].y - 0.5) < 0.01, 'just before the wall: ' + St[2].x);
+  assert.ok(St[2].z < 2.45 && St[2].z > 2, 'under the eaves');
+});
+
+test('a cord longer than 7 m gets posts in between; points close together do not make a forest of posts', () => {
+  const lang = KT.stuetzen([[0, 20], [20, 20]], {}, { h: 2.4 });
+  assert.equal(lang.length, 4);
+  for (let i = 1; i < lang.length; i++) assert.ok(Math.hypot(lang[i].x - lang[i - 1].x, 0) <= 7.2);
+  const eng = KT.stuetzen(
+    Array.from({ length: 21 }, (_, i) => [i * 0.4, 20 + Math.sin(i)]),
+    {},
+    { h: 2.4 }
+  );
+  assert.ok(eng.length <= 4 && eng.length >= 3, 'posts ' + eng.length);
+  assert.ok(Math.abs(eng[eng.length - 1].x - 8) < 1e-9, 'it ends where it was drawn');
+});
+
+test('the cord begins and ends at its hooks and sags as one with weight does', () => {
+  const a = [0, 0, 2.4],
+    b = [6, 0, 2.4],
+    B = KT.bogen(a, b, 0.075);
+  assert.deepEqual(B(0), a);
+  assert.ok(B(1).every((v, i) => Math.abs(v - b[i]) < 1e-9));
+  const tief = 2.4 - B(0.5)[2];
+  assert.ok(tief > 0.45 && tief < 0.9, 'sag over 6 m: ' + tief);
+  assert.ok(2.4 - KT.bogen(a, [3, 0, 2.4], 0.075)(0.5)[2] < tief * 0.55, 'a short one sags less');
+  // between a high and a low hook the lowest point lies nearer to the low one
+  const C = KT.bogen([0, 0, 3], [6, 0, 2], 0.075);
+  let t0 = 0;
+  for (let t = 0; t <= 1; t += 0.01) if (C(t)[2] < C(t0)[2]) t0 = t;
+  assert.ok(t0 > 0.55, 'lowest at ' + t0);
+  for (const s of Object.keys(KT.ARTEN)) assert.ok(KT.ARTEN[s].eur > 0 && KT.ARTEN[s].text.length > 40, s);
+});
+
+test('every kind in parts: known stuffs, finite, not too many triangles, light where it hangs', () => {
+  const St = [
+    { art: 'baum', x: 100, y: 50, z: 2.5, zb: 1, r: 0.12 },
+    { art: 'pfosten', x: 104.5, y: 51, z: 2.4, zb: 1.1 },
+    { art: 'wand', x: 109, y: 50, z: 2.3, zb: 1.2, n: [-1, 0] },
+  ];
+  for (const [id, A] of Object.entries(KT.ARTEN)) {
+    const P = R.teile(St, { kette: id }, [100, 50, 1]),
+      box = new THREE.Box3(),
+      v = new THREE.Vector3();
+    let tris = 0;
+    for (const p of P) {
+      assert.ok(D.STOFF[p.m], id + ': stuff ' + p.m);
+      if (['lohe', 'hof', 'funken', 'lampe'].includes(p.t)) continue;
+      const g = D.geo(GK, p),
+        q = g.attributes.position;
+      tris += q.count / 3;
+      assert.ok(q.array.every(Number.isFinite), id + ': ' + p.t + ' of ' + p.m);
+      for (let i = 0; i < q.count; i++) box.expandByPoint(v.fromBufferAttribute(q, i));
+    }
+    if (process.env.V) console.log(id, Math.round(tris), box.min.toArray().map(q => +q.toFixed(2)), box.max.toArray().map(q => +q.toFixed(2)), P.length);
+    assert.ok(tris < 9500 && tris > 900, id + ': triangles ' + tris);
+    // it reaches from the trunk to the wall, its feet stand on the ground there
+    assert.ok(box.min.x < 0 && box.max.x > 8.9 && box.max.x < 9.05, id + ': ' + box.min.x + ' … ' + box.max.x);
+    assert.ok(Math.abs(box.min.y - 0.1) < 0.12, id + ': foot at ' + box.min.y);
+    const L = P.filter(p => p.t === 'lampe' || p.t === 'lohe');
+    if (A.licht) assert.ok(L.length >= 4 && L.length < 14, id + ': lamps ' + L.length);
+    else assert.equal(L.length, 0);
+    for (const p of L) assert.ok(p.c[2] > 1.2 && p.c[2] < 2.6, id + ': a lamp at ' + p.c[2]);
+    // the same string looks the same every time
+    assert.equal(JSON.stringify(R.teile(St, { kette: id }, [100, 50, 1])), JSON.stringify(P));
+  }
+});
+
+test('a cut through a tree: the trunk is found among boughs, the rope lies round it', () => {
+  const ring = (x, y, r, n) =>
+    Array.from({ length: n }, (_, i) =>
+      [i, i + 1].map(k => [x + r * Math.cos((k / n) * 2 * Math.PI), y + r * 1.1 * Math.sin((k / n) * 2 * Math.PI)])
+    );
+  const S = R.scheibe([...ring(3, 4, 0.13, 14), ...ring(3.4, 4.2, 0.04, 8), ...ring(2.7, 3.6, 0.05, 8)]);
+  assert.ok(Math.hypot(S.x - 3, S.y - 4) < 0.01 && Math.abs(S.r - 0.136) < 0.01, JSON.stringify([S.x, S.y, S.r]));
+  assert.ok(S.um.length > 10);
+  for (const p of S.um) {
+    const d = Math.hypot(p[0] - 3, p[1] - 4);
+    assert.ok(d > 0.13 && d < 0.165, 'rope at ' + d);
+  }
+  assert.equal(R.scheibe([]), null);
+});
+
+test('in the catalogue: built, listed with its price, nothing the adviser minds when it hangs at a house', () => {
+  const T = GBKAT.typ(KT.ID);
+  assert.ok(T && T.frei === 'linie' && T.karten.length === Object.keys(KT.ARTEN).length);
+  const o = GBKAT.opts(KT.ID, { kette: 'lampions', f: { p: [[-3, 0], [3, 0]], b: 0.2 } }),
+    B = GBBAU.build(KT.ID, o),
+    s = GBLISTE.summe(B);
+  assert.equal(B.facts.name.length > 3, true);
+  assert.ok(s.alles > 80 && s.alles < 160, 'costs ' + JSON.stringify(s));
+  const haus = [
+      [-2, -2],
+      [2, -2],
+      [2, 2],
+      [-2, 2],
+    ],
+    M = GBREGELN.check([{ id: 1, typ: KT.ID, x: 0, y: 0, az: 90, B }], {
+      boundary: [
+        [-30, -30],
+        [30, -30],
+        [30, 30],
+        [-30, 30],
+      ],
+      buildings: [{ key: 'haus', name: 'Haus', g: 'n', h: 3, foot: haus }],
+      paths: [[[-5, -1], [5, 1]]],
+    });
+  assert.deepEqual(
+    M.filter(m => m.lvl !== 'gut').map(m => m.k),
+    []
+  );
+});

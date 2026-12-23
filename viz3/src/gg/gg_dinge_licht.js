@@ -32,6 +32,14 @@ export const GGD_LICHT = {
     suppe: { c: 0x8a4a22, r: 0.25 },
     wurst: { c: 0x8c4a2c, r: 0.45 },
     stirn: { bild: 'stirn', c: 0xcfab78 },
+    // paper lanterns, pennants of old cloth (gg_dinge_kette_rein.js)
+    lampion1: { c: 0xf2e4c8, r: 0.9, glow: 0xffb45e, kraft: 0.85, zwei: true },
+    lampion2: { c: 0xe8b7a4, r: 0.9, glow: 0xff8f6a, kraft: 0.75, zwei: true },
+    lampion3: { c: 0xc9d8b4, r: 0.9, glow: 0xb6d67e, kraft: 0.6, zwei: true },
+    lampion4: { c: 0xe9a55c, r: 0.9, glow: 0xff8a2c, kraft: 0.8, zwei: true },
+    wimpelblau: { c: 0x5f7f9c, r: 0.95, zwei: true },
+    wimpelgelb: { c: 0xdcae4e, r: 0.95, zwei: true },
+    wimpelgruen: { c: 0x7f9a72, r: 0.95, zwei: true },
     // a living flame and the shine of a lamp (drawn by gg_dinge.js: one moving shader, one additive picture)
     lohe: { c: 0xffa53a, glow: 0xffa53a, zwei: true },
     schein: { c: 0xffc070, glow: 0xffc070, zwei: true },

@@ -82,6 +82,8 @@ def rezept(e):
         return dict(dreh=60, el=18, fov=30)       # along their length, at an angle
     if e['id'].startswith(('beet-frei', 'wiese-frei', 'huegel-frei')):
         return dict(dreh=30, el=25, fov=30)       # natur-flaechen: what grows and rises, seen from lower
+    if e['id'].startswith('lichterkette-frei'):
+        return dict(dreh=18, el=7, fov=30)        # natur-aussen: one looks up to them
     if e['id'] == 'wiese':
         return dict(dreh=35, el=24, fov=30)       # the flower meadow: its flowers seen from lower, else they are dots
     if e['fl']:
@@ -202,6 +204,7 @@ window.BT = (() => {
   // returns { pts: flat [x, y, z …] of what is to be seen, n }
   function setze(e, x, y, front, rz, blick) {
     const az = (((front + 90) % 360) + 360) % 360, pts = [];
+    const it0 = id => (GBAU.state.items.find(q => q.id === id) || {}).typ;
     const fromBau = ids => {
       const v = new T.Vector3();
       for (const id of ids) {
@@ -209,6 +212,16 @@ window.BT = (() => {
         if (!L) continue;
         L.group.updateMatrixWorld(true);
         const n0 = pts.length;
+        // natur-aussen: a string of lights hangs in a group of its own (gg/gg_dinge_kette.js), lit for its picture
+        if (window.GGKETTE && it0(id) === GBKETTE.ID) {
+          GGKETTE.sofort(true);
+          const g = GGKETTE.gruppe(id);
+          if (g) {
+            GGSCHEIN.U.uT.value = 3.7; g.updateMatrixWorld(true); GGSCHEIN.schreibe(); GGABEND.sofort();
+            g.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); pts.push(v.x, -v.z, v.y); } });
+          }
+          continue;
+        }
         L.group.traverse(o => {
           if (!o.isMesh || !o.geometry) return;
           const p = o.geometry.attributes.position;
@@ -722,6 +735,7 @@ def urteil(R, e, rz):
     # the thing changed the picture where it stands: its middle, or – for things one looks through or that lie flat – a share of its frame
     # (a string of lights, a thermometer on the wall – 5 cm deep or less – fill little of their frame: 2 % is enough there)
     duenn = e.get('art') == 'moebel' and e['mass'][2] <= 0.05
+    duenn = duenn or str(e.get('id')).startswith('lichterkette-frei')  # natur-aussen: a cord with bulbs between two posts
     duenn = duenn or e.get('id') == 'weg-frei-gras'     # natur-wege: a mown path is a trace of trodden earth and shorter grass, nothing more
     if R['mitte'] < 0.3 and R['imRahmen'] < (0.02 if duenn else 0.07):
         bad.append(f"nichts zu sehen (Mitte {R['mitte']}, im Rahmen {R['imRahmen']})")
