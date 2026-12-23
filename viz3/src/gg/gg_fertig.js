@@ -34,7 +34,7 @@ export const GGFERTIG = (() => {
   GBIDEEN.dinge = GGDATEN; // (the generator's loose things: lanterns, chairs, the hammock)
   const LISTE = GBIDEEN.D.GAERTEN || [],
     DA = new Map(), // id → { site, idee } the gardens drawn, each for the site it was drawn for (idee.blicke: the places to stand)
-    R = { abend: false, gezeigt: null, vorher: null, laeuft: null, fehler: '' };
+    R = { abend: false, gezeigt: null, vorher: null, laeuft: null, fehler: '', feuer: new Set() };
   const esc = s =>
     String(s == null ? '' : s).replace(
       /[&<>"']/g,
@@ -98,9 +98,17 @@ export const GGFERTIG = (() => {
       const it = !q.brennt && G.state.items.find(e => e.id === q.id);
       if (!it || it.typ !== 'ding' || !it.o.moebel || !LAGERFEUER.has(it.o.moebel[0].d)) continue;
       if (!q.holz) FE.einlegen(q.key);
-      if (FE.anzuenden(q.key)) n++;
+      if (!FE.anzuenden(q.key)) continue;
+      R.feuer.add(q.key);
+      n++;
     }
     return n;
+  }
+  // … and goes out with the evening: by day, and in the next garden, nothing burns that nobody lit (its last ember is due with the next beat)
+  function feuerAus() {
+    const FE = window.GGFEUER;
+    if (FE) for (const k of R.feuer) if (FE.Q.get(k)?.brennt) FE.Q.get(k).rest = 0;
+    R.feuer.clear();
   }
   const feuerBald = () => {
     feuerAn();
@@ -115,6 +123,7 @@ export const GGFERTIG = (() => {
       stelle(abendZeit());
       feuerBald();
     } else {
+      feuerAus();
       const t = R.vorher;
       stelle(Number.isFinite(t) && t > 7 * 60 && t < 19 * 60 ? t : 15.5 * 60);
       R.vorher = null;
@@ -299,7 +308,7 @@ export const GGFERTIG = (() => {
       id: 'fertig-' + g.id,
       name: g.name,
       bild: bild(g),
-      zeile: R.laeuft === g.id ? 'wird angelegt …' : `${zahlen(g)} · ${g.charakter}`, // (a narrow card cuts the end off)
+      zeile: R.laeuft === g.id ? 'wird angelegt …' : zahlen(g),
       text: `${g.idee || g.kurz + '.'} ${g.hier} ${g.text}`,
       gruppe: 'Zum Wohlfühlen',
       such:
@@ -308,19 +317,12 @@ export const GGFERTIG = (() => {
         ' ' +
         g.kurz +
         ' ' +
-        g.charakter,
+        g.charakter +
+        ' ' +
+        (g.such || ''),
       an: () => R.gezeigt === g.id && GGIDEEN.regal.gezeigt === g.name,
       klick: () => zeige(g.id),
     }));
-  // (v25-stimmig: the button says where it leads)
-  const ZWEI = {
-    tafelrund: 'Zum Tisch',
-    feuerrund: 'Zum Feuer',
-    rueckzug: 'Zum Wagen',
-    bachufer: 'Zum Bach',
-    ruhebaum: 'Zur Rundbank',
-    teichplatz: 'Zum Teich',
-  };
   function kopf() {
     if (!LISTE.length) return '';
     const g = finde(R.gezeigt),
@@ -338,10 +340,9 @@ export const GGFERTIG = (() => {
         : da
           ? // (v25-stimmig: its idea in one sentence; why it suits this plot says the card's own text)
             `<p class="gg-fertig-hier" title="${esc(g.hier)}"><b>${esc(g.name)}</b> ${esc(g.idee || g.hier)}</p>` +
-            // v25-erleben: the garden shows itself; then one's own ways into it: to its first place, to its second (v25-stimmig: the button says where it leads)
+            // v25-erleben: the garden shows itself; then one's own way into it (v26-stimmig: the walk leads to its second place too – one button less)
             '<div class="gg-row"><button type="button" class="gg-btn pri sm" data-fertig="rundgang" title="Ein ganzer Tag in einer Minute: vom Tor bis in die Nacht">Rundgang</button>' +
             '<button type="button" class="gg-btn sm" data-fertig="hin">Hineingehen</button>' +
-            `<button type="button" class="gg-btn sm" data-fertig="hin2">${esc(ZWEI[g.zeig[1]] || 'Zum zweiten Platz')}</button>` +
             (s ? `<button type="button" class="gg-btn sm" data-fertig="ruhe">${esc(s.text)}</button>` : '') +
             (T
               ? `<button type="button" class="gg-chip sm${T.an ? ' on' : ''}" data-fertig="ton" aria-pressed="${T.an}" title="Bungalow, Holzhaus, Waschhaus, Werkstatt, Garage und Carport tragen heute fünf Farben. Ein gemeinsamer Anstrich bringt am meisten Ruhe in den Garten: rund ${eur(T.eur)} Farbe.">Alle Häuser in ${esc(T.name)}</button>`
@@ -362,7 +363,7 @@ export const GGFERTIG = (() => {
     } else if (a === 'ruhe') ruhe();
     else if (a === 'ton') streiche(!(ton() || {}).an);
     else if (a === 'rundgang') return (window.GGRUNDGANG && window.GGRUNDGANG.start(), true);
-    else hin(a === 'hin2' ? 1 : 0);
+    else hin(0);
     neu();
     return true;
   }

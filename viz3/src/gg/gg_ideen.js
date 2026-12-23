@@ -123,7 +123,7 @@ export const GGIDEEN = (() => {
   const kleines = () => {
     try {
       return GBBEST.dinge()
-        .filter(d => !d.fehlt)
+        .filter(d => !d.fehlt && d.key !== 'h:kram') // (v26-stimmig: behind the workshop, nothing is planned there)
         .map(d => {
           const r = GBBEST.rechtecke(d.key, null)[0];
           return r && { key: d.key, name: d.name, P: rectCorners(GBLAGE.rectZ(r)).map(p => p.map(r2)) };
@@ -635,7 +635,7 @@ export const GGIDEEN = (() => {
   // only, as the other small things that give way; idee.blicke: the places to stand of a ready-made garden
   function raeumeAuf(idee) {
     try {
-      const da = new Set(weichtDinge().map(d => (d.fehlt ? '' : d.key))),
+      const da = new Set((GBBEST.dinge ? GBBEST.dinge() : []).map(d => (d.fehlt ? '' : d.key))),
         fort = GBIDBLICK.reste(idee, idee.site0 || site0(), idee.blicke).filter(k => da.has(k));
       if (fort.length)
         idee.best = Object.assign(Object.fromEntries(fort.map(k => [k, { weg: true }])), idee.best || {});
@@ -1164,10 +1164,10 @@ export const GGIDEEN = (() => {
       c.G.bild && !R.bestand
         ? `<span class="gg-fertig-bild gg-stil-bild">${c.svg}<img class="gg-fertig-t" src="${BASE}gaerten/stil-${esc(c.G.id)}.jpg" alt="" loading="lazy" decoding="async"></span>`
         : c.svg,
-    zeile: zeile(c.idee),
+    zeile: `${eur(c.idee.kosten.alles)} · ${GBIDBLICK.lichter(c.idee)} Lichter`, // (v26-stimmig: as the ten gardens say it)
     text: `${c.G.idee || c.G.kurz + '.'} ${(c.idee.umbau || []).length ? undListe(c.idee.umbau) + '. ' : ''}${c.G.text}`, // (v25-stimmig)
     gruppe: R.bestand ? 'Acht Stile – mit Umbau' : 'Acht Stile – ganze Gärten',
-    such: 'stil gestaltung ganzer garten vorschlag ' + c.G.name + ' ' + c.G.kurz,
+    such: 'stil gestaltung ganzer garten vorschlag ' + c.G.name + ' ' + c.G.kurz + ' ' + (c.G.such || ''),
     an: () => R.gezeigt === c.idee,
     klick: immer =>
       karteKommt(
@@ -1369,7 +1369,8 @@ export const GGIDEEN = (() => {
       if (r && r.ok) {
         gewachsen(idee);
         R.letzte = null;
-        R.status = `„${idee.name}“ liegt in Entwurf ${r.entwurf}. So sieht der Garten in zehn Jahren aus.`; // (v25-stimmig)
+        // (its name and what it is about stand right above: gg/gg_fertig.js kopf)
+        R.status = `Liegt in Entwurf ${r.entwurf}. So sieht der Garten in zehn Jahren aus.`;
       }
       return r;
     },
