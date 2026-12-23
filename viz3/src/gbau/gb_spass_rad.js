@@ -61,6 +61,82 @@ export const GBSPRAD = (() => {
   const neu = (R = R0) => ({ R, th: 0, w: 0, m: new Float64Array(N), voll: 1.4 * R * R, weg: 0, t: 0 });
   // where the bucket i is: 0 at the top, π/2 in front, half way down
   const lage = (S, i) => (((S.th + (i * TAU) / N) % TAU) + TAU) % TAU;
+  // The bucket at the angle a, seen from the side (the axle at y = z = 0): the floor, its own board in front (its outer end stands back against the
+  // way it turns, so that it still holds its water below half way), the open rim, the board behind
+  const VORN = 1.45, // where a board begins at the floor and ends at the rim, in sixteenths of a turn from its bucket's beginning
+    HINTEN = 0.45;
+  const kuebel = (R, a) => {
+    const c = TAU / N,
+      am = (q, w) => [q * Math.sin(w), q * Math.cos(w)],
+      ri = R - KRANZ + 0.016,
+      ra = R - 0.008;
+    return [
+      am(ri, a + (VORN - 1) * c),
+      am(ri, a + (VORN - 0.5) * c),
+      am(ri, a + VORN * c),
+      am(ra, a + HINTEN * c),
+      am(ra, a + (HINTEN - 0.5) * c),
+      am(ra, a + (HINTEN - 1) * c),
+    ];
+  };
+  // what of it lies below the height z: its area, and from where to where it reaches there
+  const unter = (Q, z) => {
+    let F = 0,
+      l = 1e9,
+      r = -1e9;
+    const P = [];
+    Q.forEach((q, k) => {
+      const w = Q[(k + 1) % Q.length];
+      if (q[1] <= z) P.push(q);
+      if (q[1] <= z !== w[1] <= z) {
+        const y = q[0] + ((w[0] - q[0]) * (z - q[1])) / (w[1] - q[1]);
+        P.push([y, z]);
+        l = Math.min(l, y);
+        r = Math.max(r, y);
+      }
+    });
+    P.forEach((q, k) => {
+      const w = P[(k + 1) % P.length];
+      F += q[0] * w[1] - w[0] * q[1];
+    });
+    return [Math.abs(F) / 2, l, r];
+  };
+  // it is full when the water stands at the lower end of its open side
+  const lippe = Q => Math.min(Q[3][1], Q[4][1], Q[5][1]) - 0.001;
+  // how many litres it holds at the angle a: none any more where its lip lies below the floor
+  const FASST = new Map();
+  function fasst(R, a) {
+    if (!FASST.has(R))
+      FASST.set(
+        R,
+        Float32Array.from({ length: 257 }, (_, k) => {
+          const Q = kuebel(R, (k / 256) * TAU),
+            z = lippe(Q);
+          // (upside down the open side is below)
+          return z <= Math.min(Q[0][1], Q[1][1], Q[2][1]) ? 0 : unter(Q, z)[0] * B * 1000;
+        })
+      );
+    const T = FASST.get(R),
+      u = (a / TAU) * 256,
+      k = Math.min(255, Math.floor(u));
+    return T[k] + (T[k + 1] - T[k]) * (u - k);
+  }
+  // where the water stands in the bucket i: [y from, y to, z] from the axle, null: nothing in it
+  function pegel(S, i) {
+    if (S.m[i] < 0.004) return null;
+    const Q = kuebel(S.R, lage(S, i)),
+      soll = (S.m[i] * 1e-3) / B; // the area its litres take
+    let z0 = Math.min(...Q.map(q => q[1])),
+      z1 = lippe(Q);
+    if (z1 <= z0) return null;
+    for (let k = 0; k < 16; k++) {
+      const z = (z0 + z1) / 2;
+      if (unter(Q, z)[0] < soll) z0 = z;
+      else z1 = z;
+    }
+    const [, l, r] = unter(Q, z1);
+    return r > l ? [l, r, z1] : null;
+  }
   function schritt(S, dt, q) {
     const n = Math.max(1, Math.ceil(dt / 0.01)),
       h = dt / n,
@@ -87,8 +163,8 @@ export const GBSPRAD = (() => {
       S.weg += zu;
       for (let i = 0; i < N; i++) {
         const a = lage(S, i);
-        // tilting it empties: from 85° on it holds less and less, at 150° nothing
-        const haelt = a < 1.48 ? S.voll : a < 2.62 ? S.voll * Math.pow((2.62 - a) / 1.14, 1.3) : a < 6 ? 0 : S.voll;
+        // tilting it empties: past half way down its lip sinks below the water
+        const haelt = Math.min(S.voll, fasst(S.R, a));
         if (S.m[i] > haelt) {
           S.weg += S.m[i] - haelt;
           S.m[i] = haelt;
@@ -178,14 +254,14 @@ export const GBSPRAD = (() => {
           xw + s * b2 - (s > 0 ? 0 : 0.028),
           xw + s * b2 + (s > 0 ? 0.028 : 0)
         );
-      // the floor board, then the bucket's front: it leans forward, so that it holds the water till half way down
+      // the floor board, then the bucket's own board (kuebel above)
       holz(
         [at(R - KRANZ, a), at(R - KRANZ + 0.016, a), at(R - KRANZ + 0.016, a + c), at(R - KRANZ, a + c)],
         xw - b2,
         xw + b2
       );
-      const p = at(R - KRANZ + 0.012, a + c * 0.72),
-        q = at(R - 0.006, a + c * 1.28),
+      const p = at(R - KRANZ + 0.012, a + c * VORN),
+        q = at(R - 0.006, a + c * HINTEN),
         l = Math.hypot(q[0] - p[0], q[1] - p[1]),
         n = [(-(q[1] - p[1]) / l) * 0.008, ((q[0] - p[0]) / l) * 0.008];
       holz(
@@ -662,6 +738,8 @@ export const GBSPRAD = (() => {
     plan,
     neu,
     lage,
+    pegel,
+    fasst,
     schritt,
     hammer,
     bau,

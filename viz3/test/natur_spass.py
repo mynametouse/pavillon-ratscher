@@ -51,6 +51,10 @@ HELP = """window.TS = {
     }
     return b.a; },
   uhr(h) { CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + h * 60; DN.update(true); },
+  // how far the last bones of the fingers are from the middle of what the hands hold: [left, right], metres
+  faust() { const F = AVATAR.fig, A = GGSPASS.arm, v = new THREE.Vector3(), d = (s, z, r) => z ? +Math.max(...['Index', 'Middle', 'Ring', 'Pinky'].map(n => { F.B[s + 'Hand' + n + '3'].getWorldPosition(v).sub(z);
+      if (r) v.addScaledVector(r, -v.dot(r)); return v.length(); })).toFixed(3) : null;
+    F.g.updateMatrixWorld(true); return [d('Left', A.l && A.L, A.dl), d('Right', A.r && A.R, A.dr)]; },
   // what a thing costs in this view: draw calls and triangles with it less those without it
   kosten(id) { const L = GB3D.LIVE.get(id), R = GAME.R, mess = () => { GAME.shot(); const ar = R.info.autoReset; R.info.autoReset = false; R.info.reset(); GAME.shot(); const o = [R.info.render.calls, R.info.render.triangles]; R.info.autoReset = ar; return o; };
     const a = mess(); L.group.visible = false; GAME.step(0.025); const b = mess(); L.group.visible = true; GAME.step(0.025); return [a[0] - b[0], a[1] - b[1]]; },
@@ -152,6 +156,9 @@ with lib.browser() as b:
                 if k == 0 and r['x'] > l * 0.45:
                     k = 1
                     bild('17_seilbahn_faehrt')
+                    fa = J("TS.faust()")
+                    ck('both fists lie round the bar', None not in fa and max(fa) < 0.05, json.dumps(fa))
+                    von_aussen(i, [a[0] + r['x'] + 1.6, 0.95, r['auge'] + 0.25], [a[0] + r['x'], 0, r['auge'] + 0.12], '1c_seilbahn_haende', 44)
                     von_aussen(i, [a[0] + l * 0.5, -6.5, 1.5], [a[0] + r['x'], 0, 1.5], '18_seilbahn_faehrt_aussen')
                 if k == 1 and abs(r['phi']) > 0.3 and r['x'] > l * 0.6:
                     k = 2
@@ -225,6 +232,9 @@ with lib.browser() as b:
             steps(14)
             ck('E sits one down on the board', l0 == 'Schaukeln' and E("!!PLAY.seat") and E("GGSPASS.S.nutzt") == 'riesenschaukel', str(l0))
             bild('33_schaukel_sitzt')
+            fa = J("TS.faust()")
+            ck('both fists lie round the ropes', None not in fa and max(fa) < 0.05, json.dumps(fa))
+            von_aussen(i, [0.95, 1.25, sp['sitz'] + 1.0], [0, 0, sp['sitz'] + 0.62], '37_schaukel_haende', 40)
             # in rhythm with the real keys: W forward, S back
             taste, k, hoch, bilder = None, 0, 0, 0
             # (from a standstill to 40° it takes a grown-up about ten times to and fro, half a minute)
@@ -463,7 +473,7 @@ with lib.browser() as b:
             n0 = J("GAME.R.info.programs.length")
             pg.keyboard.press('e')
             spur = []
-            for n in range(44):
+            for n in range(60):
                 steps(5)
                 spur.append(J(f"(() => {{ const Z = TS.X({i}).z; return [+Z.front.toFixed(2), +Z.S.w.toFixed(2), GGSPRAD.S.toene]; }})()"))
                 if n in (6, 12, 13, 14, 15):

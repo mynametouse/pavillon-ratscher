@@ -209,13 +209,15 @@ export const GGSPKUGEL = (() => {
       vor = Math.sin(u) * 0.62,
       z = P.feet + 1.34 - Math.cos(u) * 0.62,
       p = [P.x + f[0] * vor + r[0] * 0.25, P.y + f[1] * vor + r[1] * 0.25, z];
-    GGSPASS.arme(null, p, { zu: X.z.zieht ? 0.5 : 0.15 });
+    const lege = c => {
+      const q = lokal(X, c[0], c[1]);
+      X.dreh(name(X.z.nr), heim(X, X.z.nr), [q[0], q[1], c[2] - X.hoch(0)], 0);
+    };
+    GGSPASS.arme(null, p, X.z.zieht ? { zu: 0.42, ball: { r: X.z.Q[X.z.nr].r || 0.037, setze: lege } } : { zu: 0.15 });
     if (!X.z.zieht) return;
-    // (the ball in the palm: the thing's own frame)
-    const k = X.z.Q[X.z.nr],
-      q = lokal(X, p[0] + f[0] * 0.05, p[1] + f[1] * 0.05);
-    X.dreh(name(X.z.nr), heim(X, X.z.nr), [q[0], q[1], p[2] - 0.06 - X.hoch(0)], 0);
-    k.hand = true;
+    // (with one's own eyes there is no figure to hold it: about where the hand would be)
+    lege([p[0] + f[0] * 0.05, p[1] + f[1] * 0.05, p[2] - 0.1]);
+    X.z.Q[X.z.nr].hand = true;
   }
   const lokal = (X, x, y) => {
     const r = X.L.r,

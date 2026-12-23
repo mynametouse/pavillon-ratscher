@@ -400,12 +400,16 @@ export const GBSPASS = (() => {
   // braces, a round axle, the arm, a crate of field stones, a sling, a winch. It throws towards its front (local +y). All measures grow
   // with its length (3,1 m: axle 1,5 m high, arm 2,0 + 0,5 m, a pumpkin of 1,6 kg).
   const KG = [45, 60, 75, 90]; // stones in the crate for the 3,1 m one, in four fillings
+  // where the winch sits: over the last cross sill, as high as one's hands want it
+  const WINDE = { y: 0.12, z: 0.72, r: 0.062, griff: 0.25 },
+    WINDE_W = (55 * Math.PI) / 180; // how its handles stand at rest: one of them leans away from whoever turns it
   function katapultMass(o) {
     const s = o.d / 3.1,
       n = KG[['1', '2', '3', '4'].indexOf(o.gewicht)] || 60;
     return {
       s,
-      yA: r2(0.3 * s), // the axle over the ground plan
+      // the axle over the ground plan: so far in front that the tip of the arm with its nail passes the winch on its way down
+      yA: r2(WINDE.y - o.d / 2 + WINDE.r + 0.03 + Math.sqrt(Math.pow(2 * s + 0.1, 2) - Math.pow(1.5 * s - WINDE.z, 2))),
       lang: r2(2 * s),
       kurz: r2(0.5 * s),
       achse: r2(1.5 * s),
@@ -560,7 +564,9 @@ export const GBSPASS = (() => {
       }));
     schlinge.push({ t: 'form', art: 'beutel', m: 'sp:schlinge:stoff', c: [0, yA, zB], r: 0.1 * s, sz: 1 });
     // ---- what stands still: the trough, the winch with its handles, a crate of pumpkins ----
-    const yR0 = yA - 1.75 * s,
+    const a1 = R.gespannt(M),
+      yT = yA + M.lang * Math.cos(a1), // where the tip lies when the arm is down
+      yR0 = yT + 0.02,
       yR1 = yA + 0.35 * s,
       rinne = [-1, 1].map(x => ({
         t: 'prism',
@@ -575,26 +581,84 @@ export const GBSPASS = (() => {
           [x * 0.005, 0.12],
         ],
       })),
-      yW = -hy + 0.3,
-      winde = [{ t: 'pipe', m: 'scheit', ax: 'x', c: [0, yW, 0.36], len: 2 * xF + 0.3, r: 0.045, seg: 12, cap: true }];
+      // the winch: a drum on two braced posts, two crosses of handles, a ratchet; its rope runs down under a roller below the tip of the
+      // arm (from there it pulls the arm down – straight from the winch it would only pull it back)
+      yW = -hy + WINDE.y,
+      zW = WINDE.z,
+      yR = yT - 0.06,
+      winde = [
+        { t: 'pipe', m: 'sp:winde:scheit', ax: 'x', c: [0, yW, zW], len: 2 * xF + 0.2, r: 0.042, seg: 12, cap: true },
+        // the rope lies coiled on it
+        { t: 'pipe', m: 'sp:winde:fun_schnur', ax: 'x', c: [0, yW, zW], len: 0.15, r: WINDE.r, seg: 14, cap: true },
+        { t: 'pipe', m: 'scheit', ax: 'x', c: [0, yR, 0.15], len: 2 * xF - 0.1, r: 0.034, seg: 12, cap: true },
+        {
+          t: 'form',
+          art: 'schnur',
+          m: 'fun_schnur',
+          c: [0, yR, 0.15],
+          r: 0.0055,
+          p: [
+            [0, yW + 0.055, zW - 0.03],
+            [0, (yW + yR) / 2 + 0.005, (zW + 0.1) / 2],
+            [0, yR - 0.03, 0.135],
+            [0, yR - 0.012, 0.112],
+            [0, yR + 0.012, 0.112],
+            [0, yR + 0.034, 0.135],
+            [0, yR + 0.04, 0.155],
+          ],
+        },
+        // its end with the hook, lying ready beside the trough's mouth (gg_spass_wurf.js: it follows the arm down)
+        {
+          t: 'stab',
+          m: 'sp:zug:fun_schnur',
+          von: [0, yR + 0.04, 0.155],
+          bis: [0, yR + 0.18, 0.155],
+          q: [0.011, 0.011],
+          rund: 6,
+        },
+        { t: 'pipe', m: 'sp:zug:stahl', ax: 'x', c: [0, yR + 0.196, 0.155], len: 0.012, r: 0.018, seg: 10, cap: true },
+      ],
+      rad = [];
+    for (let i = 0; i < 12; i++) {
+      const w = (i / 12) * 2 * Math.PI;
+      rad.push([yW + 0.074 * Math.cos(w), zW + 0.074 * Math.sin(w)]);
+      rad.push([yW + 0.056 * Math.cos(w + 0.07), zW + 0.056 * Math.sin(w + 0.07)]);
+    }
+    winde.push({ t: 'prism', m: 'sp:winde:stahl', ax: 'x', a0: xF - 0.085, a1: xF - 0.073, poly: rad });
+    winde.push({
+      t: 'stab',
+      m: 'stahl',
+      von: [xF - 0.06, yW + 0.03, zW + 0.13],
+      bis: [xF - 0.079, yW - 0.012, zW + 0.072],
+      q: [0.012, 0.02],
+    });
     for (const x of [-1, 1]) {
-      winde.push({ t: 'box', m: 'holz', a: [x * xF - 0.03, x * xF + 0.03, yW - 0.05, yW + 0.05, zS, 0.46], g: 'z' });
-      for (const w of [0.3, 0.3 + Math.PI / 2]) {
-        const c = Math.cos(w) * 0.2,
-          e = Math.sin(w) * 0.2,
-          x1 = x * (xF + 0.11);
+      winde.push({
+        t: 'box',
+        m: 'holz',
+        a: [x * xF - 0.04, x * xF + 0.04, yW - 0.05, yW + 0.05, zS, zW + 0.09],
+        g: 'z',
+      });
+      winde.push({
+        t: 'stab',
+        m: 'holz',
+        von: [x * xF, yW + 0.44, zS + 0.01],
+        bis: [x * xF, yW + 0.03, zW - 0.14],
+        q: [0.06, 0.06],
+      });
+      for (const w of [WINDE_W, WINDE_W + Math.PI / 2]) {
+        const c = Math.cos(w) * WINDE.griff,
+          e = Math.sin(w) * WINDE.griff;
         winde.push({
           t: 'stab',
-          m: 'stiel',
-          von: [x1, yW - c, 0.36 - e],
-          bis: [x1, yW + c, 0.36 + e],
-          q: [0.026, 0.026],
-          rund: 6,
+          m: 'sp:winde:fun_esche',
+          von: [x * 0.2, yW - c, zW - e],
+          bis: [x * 0.2, yW + c, zW + e],
+          q: [0.03, 0.03],
+          rund: 8,
         });
       }
     }
-    // (the rope from the winch lies coiled on it)
-    winde.push({ t: 'pipe', m: 'stab', ax: 'x', c: [0, yW, 0.36], len: 0.16, r: 0.062, seg: 14, cap: true });
     const kx = -hx + 0.02,
       ky = -hy + 0.42,
       kiste = [];
@@ -651,7 +715,7 @@ export const GBSPASS = (() => {
         {
           id: 'arm',
           titel: 'Rinne, Winde und Wurfarm einbauen',
-          was: `Die Gleitrinne liegt zwischen den Schwellen, hinten sitzt die Winde. Der Wurfarm aus gerader Esche misst ${de(M.lang + M.kurz)} m und dreht sich um die Achse: ${cm(M.lang)} cm auf der Wurfseite, ${cm(M.kurz)} cm auf der Gewichtsseite. Die Achse mit Seife einreiben.`,
+          was: `Die Gleitrinne liegt zwischen den Schwellen, hinten steht die Winde mit Sperrklinke. Ihr Seil läuft unter der Rolle durch zum Arm: So zieht es ihn nach unten und nicht nur nach hinten. Der Wurfarm aus gerader Esche misst ${de(M.lang + M.kurz)} m und dreht sich um die Achse: ${cm(M.lang)} cm auf der Wurfseite, ${cm(M.kurz)} cm auf der Gewichtsseite. Die Achse mit Seife einreiben.`,
           achten: 'Von Hand gedreht läuft der Arm frei durch und berührt nirgends den Rahmen.',
           fehler: 'Fichte mit Ästen nehmen. Der Arm bricht am Ast, und zwar beim Wurf.',
           sicher: 'Niemand greift in den Rahmen, solange der Kasten hängt.',
@@ -689,7 +753,17 @@ export const GBSPASS = (() => {
           `Wurfarm, Winde und Rinne einbauen, den Kasten mit ${steine} kg Feldsteinen füllen, die Schlinge anknoten. Zum Zielen dreht man das ganze Gestell mit einem Hebel.`,
         ],
       },
-      spass: { art: 'katapult', M, hx, hy, winde: [0, yW, 0.36], kiste: [kx, ky, 0.3], gewicht: +o.gewicht || 2 },
+      spass: {
+        art: 'katapult',
+        M,
+        hx,
+        hy,
+        winde: [0, yW, zW],
+        griff: [0.2, WINDE.griff * 0.84, WINDE_W],
+        rolle: [0, yR + 0.04, 0.155],
+        kiste: [kx, ky, 0.3],
+        gewicht: +o.gewicht || 2,
+      },
       info: { gewicht: steine },
       hoch: zT + 0.1,
       liste: [

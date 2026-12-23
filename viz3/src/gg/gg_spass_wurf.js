@@ -59,10 +59,77 @@ export const GGSPWURF = (() => {
     // the stones lie higher in a fuller crate
     X.z.pose = [a, b, c];
   }
-  // where the pouch lies while the arm comes down: it hangs, then drags along the trough
+  const weich = (a, b, x) => {
+    const u = klemm((x - a) / (b - a), 0, 1);
+    return u * u * (3 - 2 * u);
+  };
+  // where the pouch lies while the arm comes down: it hangs along the arm, and below it sinks into the trough
   function beutel(M, a) {
-    const s = (M.achse + M.lang * Math.sin(a) - M.boden) / M.schlinge;
-    return s >= 1 ? -Math.PI / 2 : -Math.asin(klemm(s, -1, 1));
+    const s = (M.achse + M.lang * Math.sin(a) - M.boden) / M.schlinge,
+      liegt = -Math.asin(klemm(s, -1, 1)),
+      u = weich(0.72, 0.985, (a - RUHE[0]) / (R.gespannt(M) - RUHE[0]));
+    return a - Math.PI + (liegt - a + Math.PI) * u;
+  }
+  // ---- the winch: seven pulls of a quarter turn each with both fists on its handles; while they reach for the next ones the pawl holds ----
+  const ZUEGE = 7,
+    VIERTEL = Math.PI / 2;
+  // k: 0 … 1 of the whole → e how much is wound, th the drum's angle, h the angle of the hands, auf how far they are off the handles
+  function zug(X, k) {
+    const s = klemm((k - 0.07) / 0.92, 0, 1) * ZUEGE,
+      i = Math.min(ZUEGE - 1, Math.floor(s)),
+      u = s - i,
+      z = weich(0, 0.66, u),
+      r = i < ZUEGE - 1 ? weich(0.7, 1, u) : 0;
+    return {
+      e: (i + z) / ZUEGE,
+      th: (i + z) * VIERTEL,
+      h: X.sp.griff[2] + VIERTEL * (z - r),
+      auf: Math.sin(Math.PI * r),
+    };
+  }
+  // the drum turned by th, the rope from the roller to the arm at the angle a; k: how far its hook has come to the arm (0: it lies ready)
+  function winde(X, th, a, k) {
+    const M = X.sp.M,
+      W = X.sp.winde,
+      [, y0, z0] = X.sp.rolle,
+      l = M.lang * 0.97,
+      by = y0 + 0.14 + (M.yA + l * Math.cos(a) - 0.03 * Math.sin(a) - y0 - 0.14) * k,
+      bz = z0 + (M.achse + l * Math.sin(a) + 0.03 * Math.cos(a) - z0) * k,
+      L = Math.hypot(by - y0, bz - z0) || 1,
+      u = [(by - y0) / L, (bz - z0) / L];
+    X.dreh('winde', W, W, th % (2 * Math.PI));
+    X.biege('zug', (x, y, z, o, m) => {
+      const hook = m.userData.sp.endsWith(':stahl'),
+        // along the rope and across it, from how it lies when nobody uses it
+        t = hook ? L + (y - y0 - 0.14) : ((y - y0) / 0.14) * L,
+        q = z - z0;
+      o[0] = x;
+      o[1] = y0 + u[0] * t - u[1] * q;
+      o[2] = z0 + u[1] * t + u[0] * q;
+    });
+  }
+  // whoever winds stands behind it, bent a little, both hands on the handles
+  function haende(X, H, k) {
+    const [gx, gr] = X.sp.griff,
+      [, wy, wz] = X.sp.winde,
+      r = gr + 0.05 * H.auf,
+      c = Math.cos(H.h),
+      s = Math.sin(H.h),
+      p = x => {
+        const q = welt(X, x, wy + r * c);
+        return [q[0], q[1], X.hoch(wz + r * s)];
+      },
+      n = welt(X, 0, 0),
+      v = welt(X, 0, c),
+      d = [v[0] - n[0], v[1] - n[1], s];
+    GGSPASS.arme(p(-gx), p(gx), {
+      l: d,
+      r: d,
+      zu: 1 - 0.55 * H.auf,
+      vor: 0.35,
+      ell: [0.55, 0.8, 0.3],
+      beuge: 0.52 * weich(0, 0.06, k) * (1 - weich(0.97, 1, k)),
+    });
   }
   const kugelBei = (X, a, b) => {
     const p = R.kugel(X.sp.M, [a, b]);
@@ -86,38 +153,57 @@ export const GGSPWURF = (() => {
   }
   // ---- loading ----
   const laden = {
-    hold: X => (X.z.st === 'ruhe' ? 3.4 : 0),
+    hold: X => (X.z.st === 'ruhe' ? 4.6 : 0),
     start(X) {
+      const M = X.sp.M,
+        q = R.ruhe(M),
+        p = welt(X, 0, X.sp.winde[1] - 0.44);
       X.z.st = 'spannt';
       X.z.von = X.z.pose ? X.z.pose[0] : RUHE[0];
       X.z.klick = 0;
       setze(X, X.z.von, X.z.pose ? X.z.pose[1] % (2 * Math.PI) : RUHE[1], RUHE[2]);
+      // the pumpkin first: it lies in the trough where the pouch will come down
+      legKugel(X, q[0], q[1]);
+      X.z.hin = { x: P.x, y: P.y, yaw: P.yaw, pitch: P.pitch, zx: p[0], zy: p[1], k: 0 };
       X.laeuft(() => {});
       if (SFX.pick) SFX.pick();
     },
     work(X, k) {
       const M = X.sp.M,
         a1 = R.gespannt(M),
-        e = k * k * (3 - 2 * k),
-        a = X.z.von + (a1 - X.z.von) * e,
-        b = beutel(M, a);
-      setze(X, a, b, RUHE[2]);
-      if (k > 0.12) legKugel(X, a, b);
-      const n = Math.floor(e * 17);
+        H = zug(X, k),
+        a = X.z.von + (a1 - X.z.von) * H.e,
+        h = X.z.hin;
+      // a step up to the winch, the eyes on it
+      if (h && h.k < 1) {
+        h.k = weich(0, 0.07, k);
+        P.x = h.x + (h.zx - h.x) * h.k;
+        P.y = h.y + (h.zy - h.y) * h.k;
+        P.yaw = h.yaw + diff(kurs(X), h.yaw) * h.k;
+        P.pitch = h.pitch + (-16 - h.pitch) * h.k;
+      }
+      setze(X, a, beutel(M, a), RUHE[2]);
+      winde(X, H.th, a, weich(0, 0.06, k));
+      haende(X, H, k);
+      // the pawl over the teeth of its wheel
+      const n = Math.floor((H.th / VIERTEL) * 3 + 0.02);
       if (n > X.z.klick) {
         X.z.klick = n;
         const q = welt(X, 0, X.sp.winde[1]);
-        GGSPKLANG.spiele('ratsche', q[0], q[1], { rate: 1 + e * 0.12 });
+        GGSPKLANG.spiele('ratsche', q[0], q[1], { rate: 1 + H.e * 0.12 });
         if (n % 6 === 0) GGSPKLANG.spiele('knarr', q[0], q[1], { vol: 0.6 });
       }
     },
     cancel(X) {
+      GGSPASS.arme(null);
       loesen(X);
     },
     run(X) {
       const M = X.sp.M,
         q = R.ruhe(M);
+      GGSPASS.arme(null);
       setze(X, q[0], q[1], q[2]);
+      winde(X, ZUEGE * VIERTEL, q[0], 1);
       legKugel(X, q[0], q[1]);
       X.z.st = 'bereit';
       zielen(X);
@@ -136,11 +222,14 @@ export const GGSPWURF = (() => {
       const k = Math.min(1, t / 1.6),
         a = a0 + (RUHE[0] - a0) * k * k * (3 - 2 * k);
       setze(X, a, beutel(X.sp.M, a), RUHE[2]);
+      winde(X, (ZUEGE * VIERTEL * (a - RUHE[0])) / (R.gespannt(X.sp.M) - RUHE[0]), a, 1 - weich(0.9, 1, k));
       if (k >= 1) ruhe(X);
     });
   }
   function ruhe(X) {
     setze(X, ...RUHE);
+    X.zurueck('winde');
+    X.gerade('zug');
     X.z.st = 'ruhe';
     X.laeuft(null);
   }
@@ -221,6 +310,7 @@ export const GGSPWURF = (() => {
       k = kurs(X) * GRAD,
       f = [Math.sin(k), Math.cos(k)];
     X.z.st = 'wurf';
+    X.gerade('zug');
     let t = 0,
       flug = null,
       rums = false,

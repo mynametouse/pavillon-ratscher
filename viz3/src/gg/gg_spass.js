@@ -8,7 +8,8 @@
 //     .dreh(name, von, nach, winkel, achse) turned about a point and set down at another · .laeuft(fn | null) called every frame while it moves
 //   GGSPASS.nutze({ X, ende, taste, tick })   the one use going on – Esc ends it · GGSPASS.schluss()
 //   GGSPASS.arme(l, r, g)   both hands of the figure at two points of the world (null: that arm as it is), until arme(null); g: how they hold –
-//     { l, r: the direction each thumb points along what is held, zu: how far the fingers close 0 … 1, vor: how much the hand reaches forward, ell: where the elbow goes }
+//     { l, r: the direction each thumb points along what is held, zu: how far the fingers close 0 … 1, vor: how much the hand reaches forward, ell: where the elbow goes,
+//       ball: { r, setze(p) } what lies in the hand instead: told every frame where its middle is, beuge: bent forward (rad) }
 //   GGSPASS.neige({ p, phi, knie, ruecken })   the seated figure swings: its hips at the point p, leaning back by phi (rad), lower legs
 //     stretched by knie, back bent by ruecken – until neige(null)
 import * as THREE from 'three';
@@ -281,6 +282,8 @@ export const GGSPASS = (() => {
       zu: 0,
       vor: 0,
       ell: null,
+      ball: null,
+      beuge: 0,
     },
     KIPP = { an: false, p: new THREE.Vector3(), phi: 0, knie: 0, ruecken: 0 };
   function arme(l, r, g = null) {
@@ -290,6 +293,8 @@ export const GGSPASS = (() => {
     ARM.zu = g ? (g.zu === undefined ? 1 : g.zu) : 0;
     ARM.vor = (g && g.vor) || 0;
     ARM.ell = (g && g.ell) || null;
+    ARM.ball = (g && g.ball) || null;
+    ARM.beuge = (g && g.beuge) || 0;
     ARM.dl = g && g.l ? V(...g.l).normalize() : null;
     ARM.dr = g && g.r ? V(...g.r).normalize() : null;
     if (l) ARM.L.copy(V(l[0], l[1], l[2]));
@@ -319,6 +324,16 @@ export const GGSPASS = (() => {
     bone.quaternion.copy(_x.multiply(_w));
     bone.updateMatrixWorld(true);
   }
+  // the lowest bone of the back that does not carry the legs too (in some skeletons they hang on it)
+  function rumpf(F) {
+    const B = F.B;
+    for (const b of [B.Spine, B.Spine1, B.Spine2]) {
+      let p = b && B.LeftUpLeg;
+      while (p && p !== b) p = p.parent;
+      if (b && !p) return b;
+    }
+    return null;
+  }
   // the figure sits upright over its feet (game/avatar.js); on something that swings it turns about its hips
   function kippe(F) {
     F.g.rotation.order = 'YXZ';
@@ -331,9 +346,16 @@ export const GGSPASS = (() => {
     }
     F.g.getWorldQuaternion(_x);
     const quer = new THREE.Vector3(1, 0, 0).applyQuaternion(_x);
-    drehe(F, F.B.Spine || F.B.Spine1, quer, KIPP.ruecken);
+    drehe(F, rumpf(F), quer, KIPP.ruecken);
     drehe(F, F.B.LeftLeg, quer, KIPP.knie);
     drehe(F, F.B.RightLeg, quer, KIPP.knie);
+  }
+  // standing, bent forward over what one works at; the head stays up a little
+  function beuge(F, w) {
+    F.g.getWorldQuaternion(_x);
+    const quer = new THREE.Vector3(1, 0, 0).applyQuaternion(_x);
+    drehe(F, rumpf(F), quer, -w);
+    drehe(F, F.B.Neck, quer, w * 0.35);
   }
   const _a = new THREE.Vector3(),
     _b = new THREE.Vector3(),
@@ -438,6 +460,14 @@ export const GGSPASS = (() => {
     for (const n of ['Index', 'Middle', 'Ring', 'Pinky'])
       [1.1, 1.25, 0.75].forEach((w, i) => drehe(F, B[seite + 'Hand' + n + (i + 1)], quer, w * ARM.zu));
     [0.3, 0.45, 0.5].forEach((w, i) => drehe(F, B[seite + 'HandThumb' + (i + 1)], laengs, w * ARM.zu));
+    // a ball lies in front of the palm, where the hand really is
+    if (ARM.ball && !daumen) {
+      const L = lage(E, K),
+        c = E.getWorldPosition(new THREE.Vector3())
+          .addScaledVector(L.f, L.l * 0.95)
+          .addScaledVector(new THREE.Vector3().crossVectors(L.f, L.t), -s * (ARM.ball.r + 0.017));
+      ARM.ball.setze([c.x, -c.z, c.y]);
+    }
   }
   KERN.tick(
     () => {
@@ -447,6 +477,7 @@ export const GGSPASS = (() => {
       if (!F || !F.g.visible || !F.B || !F.sv) return;
       safe(() => {
         if (KIPP.an && PLAY.seat) kippe(F);
+        else if (ARM.beuge) beuge(F, ARM.beuge);
         // (the figure looks along −z of its group: its left is −x)
         if (ARM.l) hand(F, 'Left', ARM.L, -1, ARM.dl);
         if (ARM.r) hand(F, 'Right', ARM.R, 1, ARM.dr);
@@ -531,6 +562,8 @@ export const GGSPASS = (() => {
     get nutzung() {
       return N;
     },
+    // (tests) where the hands are and what they hold
+    arm: ARM,
     // (tests) the thing of an id as registered now
     ding: id => DA.get(id) || null,
   };

@@ -13,7 +13,7 @@ bewegt sich nach gerechneter Physik, klingt und wird mit **E** benutzt; Esc oder
 | **Murmelbahn** | Kugel loslassen: drei gespaltene Stämme mit Rinne, eine gedrechselte Schale, dann 27, 36 oder 63 gestimmte Klangstäbe – Bach, „Jesus bleibet meine Freude“. Die nächste Kugel hinterher ergibt einen Kanon. Glocke, Eimer, wieder hochtragen. |
 | **Glockenrad** | Wasser aufdrehen: Steigrohr, Rinne, oberschlächtiges Wasserrad, Kammrad, Stiftwalze, sieben Hämmer an Kupferrohren – „Fuchs, du hast die Gans gestohlen“ (Ernst Anschütz, geboren in Goldlauter bei Suhl). |
 | **Seilbahn** | Auf der Karte vom Start zum Ziel ziehen, Leiter hoch, aufsitzen, abstoßen; die Feder bremst, den Sitz holt man am Seil zurück. |
-| **Kürbis-Katapult** | Laden, umsehen zum Zielen, Steine nachlegen, loslassen; der Kürbis platzt in echte Schalenstücke, ein Fähnchen steckt am weitesten Wurf. |
+| **Kürbis-Katapult** | Kürbis in die Rinne, dann den Arm mit beiden Händen an der Winde herunterdrehen, Zug um Zug (das Seil läuft unter einer Rolle durch, eine Sperrklinke hält). Umsehen zum Zielen, Steine nachlegen, loslassen; der Kürbis platzt in echte Schalenstücke, ein Fähnchen steckt am weitesten Wurf. |
 | **Riesenschaukel** | Schwung holen mit W und S, im Schwung abspringen – die Weite wird gemessen. |
 | **Freiluftkino** | Auf Strohballen setzen, „Film ab“: ein eigener Stummfilm aus Scherenschnitten (67 Sekunden, „Der Fuchs und der Mond“) mit Spieluhr. Nach Sonnenuntergang. |
 | **Boule-Bahn** | E halten und loslassen; gerollt, halb hoch oder hoch. Die Kugeln stoßen sich, der Nächste am Schweinchen wird genannt. |
@@ -37,6 +37,10 @@ Rippen, Stiel und Sommersprossen, Stroh, ein altes Segel mit Nähten und Ösen, 
   Walze läuft über 32 Zapfen an 8 Stäben viermal langsamer; 46 Stifte sind das Lied.
 - Film: eine Leinwand von 320 × 192 Punkten, 16 Bilder je Sekunde, nur solange er läuft; er liegt als Licht auf dem Segel, der Schein auf den
   Zuschauern ist das **geliehene** Gartenlicht (`KERN.lights.borrow`).
+- Hände: `GGSPASS.arme(l, r, { l, r, zu, vor, ell, ball, beuge })` legt die Hände der Figur an zwei Punkte und schließt Finger und Daumen um das, was
+  dort verläuft (Schaukelseile, Haltegriff, Griffe der Winde) oder um eine Kugel; `beuge` neigt den Oberkörper. Rechnet am Skelett, gilt für alle Figuren.
+- Kübel des Wasserrads: Wie viel einer hält, folgt aus seiner Form (`fasst`), der Wasserspiegel liegt waagerecht darin (`pegel`).
+- Rings um die Dinge bleibt die Wiese kurz (`foot.bare`), außer unter Seilbahn und Wackelbrücke.
 - Haken in gemeinsamen Dateien, alle mit `// natur-spass` markiert: `gb_3d.js` (Stoffe `fun_`/`sp:`, Formen, Holz mit `fase`), `gb_modus.js` (Zeichnung
   im Plan), `gb_regeln.js`, `gb_liste.js`, `gb_masse.js`, `gb_aufbau.js`, `gb_projekte.js`, `gb_mehr_aussen.js` (Abschnitt Spaß), `modules.txt`,
   `tools/garten/bilder.py` (Blickwinkel der Karten).
@@ -50,7 +54,8 @@ Rippen, Stiel und Sommersprossen, Stroh, ein altes Segel mit Nähten und Ösen, 
 ## Tests
 
 - `node --test viz3/test/unit/natur_spass.test.mjs`: Physik gegen Handrechnung (Energie, Schwingungsdauer, Wasserbilanz, Takt, Reihenfolge der Töne),
-  jedes Ding trägt sich und seine Leute, Bauplan nach den Regeln aller Pläne, Preise, ganze Dreiecke.
+  der Wurfarm geht an der Winde vorbei und das Seil zieht ihn immer nach unten, jedes Ding trägt sich und seine Leute, Bauplan nach den Regeln aller
+  Pläne, Preise, ganze Dreiecke, keine Form nach innen gestülpt.
 - `viz3/test/natur_spass.py` in Teilen (`murmel rad seilbahn katapult schaukel kino boule bruecke`): mit echten Tasten benutzt, Bilder von nah, von
   fern und als Folge in `out/natur_spass/`.
 - `viz3/test/natur_spass_bilder.py`: rechnet die Karten der Bibliothek auf Actions (danach `tools/garten/bilder.py --index`).

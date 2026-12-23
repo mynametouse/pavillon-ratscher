@@ -157,6 +157,28 @@ test('the trebuchet: it throws forward, farther with more stones, never more tha
   nah(E(q) + arbeit, E0, 0.02, 'energy');
 });
 
+test('the trebuchet is wound down: its arm passes the winch, and from under the roller the rope pulls it down all the way', () => {
+  for (const o of formen(TYPEN.find(T => T.id === 'katapult'))) {
+    const { M, winde: W, rolle: Q } = GBBAU.build('katapult', o).spass,
+      a1 = R.gespannt(M);
+    for (let i = 0; i <= 80; i++) {
+      const a = Math.PI / 2 + ((a1 - Math.PI / 2) * i) / 80,
+        u = [Math.cos(a), Math.sin(a)],
+        // the drum as seen from the axle, the point of the arm (with its nail) next to it
+        w = [W[1] - M.yA, W[2] - M.achse],
+        t = Math.max(0, Math.min(M.lang + 0.1, w[0] * u[0] + w[1] * u[1])),
+        frei = Math.hypot(w[0] - u[0] * t, w[1] - u[1] * t) - 0.062;
+      assert.ok(frei > 0.02, `${o.d} m, ${Math.round(a * 57.3)}°: ${frei.toFixed(3)} m between arm and drum`);
+      const h = [u[0] * M.lang * 0.97, u[1] * M.lang * 0.97],
+        z = [Q[1] - M.yA - h[0], Q[2] - M.achse - h[1]];
+      assert.ok(
+        (h[0] * z[1] - h[1] * z[0]) / Math.hypot(...z) > 0.2,
+        `${o.d} m, ${Math.round(a * 57.3)}°: the rope pulls it down`
+      );
+    }
+  }
+});
+
 test('the swing: the period of the pendulum, slower when it goes high; rhythm lifts it, the wrong rhythm brakes, left alone it dies down', () => {
   const l = 3;
   nah(R.periode(l), 2 * Math.PI * Math.sqrt(l / 9.81), 1e-9);
@@ -362,6 +384,31 @@ test('the water wheel: it hesitates, then settles; it never gives more than the 
     }
     assert.ok(S.w === 0 && aus < 12, tag + 'stops after ' + aus);
   }
+});
+
+test('the water stands in its bucket: level, inside the wheel, as much of it as the bucket holds, never over its lip', () => {
+  const S = W.neu();
+  let n = 0;
+  for (let t = 0; t < 14; t += 0.05) {
+    W.schritt(S, 0.05, W.QN);
+    for (let i = 0; i < W.N; i++) {
+      const p = W.pegel(S, i);
+      if (!p) continue;
+      n++;
+      const [y0, y1, z] = p,
+        a = W.lage(S, i);
+      assert.ok(y1 > y0 && y1 - y0 < 0.26, `${y0} … ${y1}`);
+      for (const y of [y0, y1]) {
+        const r = Math.hypot(y, z);
+        assert.ok(
+          r < S.R && r > S.R - W.KRANZ - 0.01,
+          `t ${t.toFixed(2)} bucket ${i}: ${r.toFixed(3)} m from the axle`
+        );
+      }
+      assert.ok(a < 2.7 || a > 6, 'nothing left below ' + a);
+    }
+  }
+  assert.ok(n > 400, n + ' levels looked at');
 });
 
 test('the drum: a pin for every note, each lifts its hammer and lets it fall in the order of the tune; pinion and cogs mesh', () => {

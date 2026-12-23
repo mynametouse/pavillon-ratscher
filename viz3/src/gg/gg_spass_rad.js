@@ -53,21 +53,15 @@ export const GGSPRAD = (() => {
       p = X.z.nass.eimer.geometry.attributes.position,
       b = R.B / 2 - 0.004;
     for (let i = 0; i < R.N; i++) {
-      const f = Sr.m[i] / Sr.voll,
-        a = R.lage(Sr, i) + 0.2,
-        q = Pl.R - R.KRANZ * 0.5,
-        y = Pl.yA + q * Math.sin(a) + 0.01,
-        z = Pl.zA + q * Math.cos(a) + (f - 0.62) * 0.1,
-        // near the top the boards stand before and behind it, half way down the floor and the open side
-        l = f > 0.02 ? 0.5 * (0.13 + 0.07 * Math.abs(Math.cos(a))) * Math.min(1, f * 4) : 0;
+      const [y0, y1, z] = R.pegel(Sr, i) || [0, 0, 0];
       [
-        [-b, -l],
-        [b, -l],
-        [b, l],
-        [-b, -l],
-        [b, l],
-        [-b, l],
-      ].forEach(([u, v], k) => p.setXYZ(i * 6 + k, Pl.xw + u, z, -(y + v)));
+        [-b, y0],
+        [b, y0],
+        [b, y1],
+        [-b, y0],
+        [b, y1],
+        [-b, y1],
+      ].forEach(([u, v], k) => p.setXYZ(i * 6 + k, Pl.xw + u, Pl.zA + z, -(Pl.yA + v)));
     }
     p.needsUpdate = true;
   }

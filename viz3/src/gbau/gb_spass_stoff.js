@@ -313,7 +313,7 @@ export const GBSPSTOFF = (() => {
       grime(pbrMat('larch', { fallback: 0xd9c193, color: 0xfff0d2, nrm: 0.35, rough: 0.7, env: 0.7 }), 0.2, 0.4, 0.05),
     // larch that is always wet: dark, a little shine – the water wheel
     fun_nass: () =>
-      grime(pbrMat('larch', { fallback: 0x7a5a3c, color: 0xa07a56, nrm: 0.7, rough: 0.42, env: 0.9 }), 0.2, 0.6, 0.1),
+      grime(pbrMat('larch', { fallback: 0x7a5a3c, color: 0x97836a, nrm: 0.7, rough: 0.42, env: 0.9 }), 0.2, 0.6, 0.1),
     // water in the air
     fun_strahl: () =>
       plain({
@@ -349,7 +349,7 @@ export const GBSPSTOFF = (() => {
       t.repeat.set(2.2, 2.2);
       return plain({ color: 0xffffff, map: t, roughness: 1 });
     },
-    fun_kupfer: () => plain({ color: 0xc07a4c, metalness: 0.85, roughness: 0.38 }),
+    fun_kupfer: () => plain({ color: 0xd99c7c, metalness: 0.95, roughness: 0.34 }),
     fun_messing: () => plain({ color: 0xc9a157, metalness: 0.9, roughness: 0.34 }),
   };
   function mat(key) {
