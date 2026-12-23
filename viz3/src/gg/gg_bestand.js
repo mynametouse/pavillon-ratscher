@@ -944,7 +944,7 @@ export const GGBEST = (() => {
   }
   function nimmMit(idx) {
     const b = GBBEST.baum(idx);
-    if (!b || b.fehlt || b.weg || !zuFuss() || S.traegt) return false;
+    if (!b || b.fehlt || b.weg || !zuFuss() || S.traegt || GBBEST.fest('b:' + idx)) return false;
     const c0 = aendOf('b:' + idx);
     S.traegt = { idx, c0, x0: b.x - c0.dx, y0: b.y - c0.dy, c: null, sch: 0, name: b.name };
     GGr.hinweis(`${b.name}: steht, wohin du schaust · Klick setzt ihn ab · Q lässt ihn, wo er war`);
@@ -1014,7 +1014,7 @@ export const GGBEST = (() => {
       if (S.traegt) return S.traegt.name + ' hier absetzen';
       const s = GGr.sel,
         b = s && s.art === 'baum' && !GGr.armiert ? GBBEST.baum(s.id) : null;
-      return b && !b.weg && !b.fehlt ? b.name + ' umsetzen' : null;
+      return b && !b.weg && !b.fehlt && !GBBEST.fest('b:' + s.id) ? b.name + ' umsetzen' : null;
     },
     pos() {
       const s = GGr && GGr.sel,
@@ -1251,9 +1251,11 @@ export const GGBEST = (() => {
           : (b.t && !b.gross ? b.woher + '. ' : '') +
             (b.richtig
               ? `Richtiggestellt: ${de(weit)} m neben dem Platz ${b.t ? 'im Modell' : 'aus dem Luftbild'}.`
-              : 'Steht er in echt woanders? Ziehen oder die Pfeiltasten stellen ihn richtig.')
+              : GBBEST.fest(k)
+                ? ''
+                : 'Steht er in echt woanders? Ziehen oder die Pfeiltasten stellen ihn richtig.')
       }${anders} Das gilt überall – in jedem Entwurf und im Spiel – und bleibt auf diesem Gerät gespeichert.</span></p><div class="gg-akt">`;
-    if (!b.weg)
+    if (!b.weg && !GBBEST.fest(k))
       h += fuss
         ? kn(
             'data-gbest="mit"',
@@ -1290,7 +1292,7 @@ export const GGBEST = (() => {
         )
         .join('')}</div>`;
     }
-    if (!b.neu && !b.weg) h += fehltFrage(b.t === 'strauch' ? 'den Strauch' : 'den Baum');
+    if (!b.neu && !b.weg) h += fehltFrage(b.t === 'strauch' || b.t === 'wild' ? 'den Strauch' : 'den Baum');
     // garten-bestand2: a tree the model lacks – set from here (one button; the kinds behind it), in the plan or the Vogelblick
     const a = GGr.armiert && GGr.armiert.art === 'heutebaum' ? GGr.armiert.id : null;
     h += `<p class="gg-fein">Fehlt im Modell ein Baum? <button type="button" class="gg-btn sm${S.arten ? ' on' : ''}" data-gbest="arten" aria-pressed="${S.arten ? 'true' : 'false'}" title="Art wählen, dann im Plan oder im Vogelblick dorthin klicken, wo er in echt steht">Baum ergänzen …</button></p>`;
@@ -1317,7 +1319,7 @@ export const GGBEST = (() => {
     const k = s.id;
     if (!GGr || !GBBEST.fehlt(k)) return '';
     const { ic } = GGr,
-      strauch = istBaum(k) && (GBBEST.baum(+k.slice(2)) || {}).t === 'strauch', // v27-ferne
+      strauch = istBaum(k) && /^(strauch|wild)$/.test((GBBEST.baum(+k.slice(2)) || {}).t), // v27-ferne
       pub = SITEPLAN.S.published,
       ph = (pub && pub.site && pub.site.heute) || {},
       hier = SITEPLAN.siteState().heute || {},
