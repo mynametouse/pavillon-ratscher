@@ -9,8 +9,9 @@
           O = H.plaetze(6);
         zeile(L.length + ' Karten; freie Plätze ' + JSON.stringify(O));
         if (!O.length) throw new Error('kein freier Platz im Garten gefunden');
-        const kurz = /:kurz$/.test(wahl);
-        wahl = wahl.replace(/:kurz$/, '');
+        const kurz = /:kurz\b/.test(wahl),
+          um = /:um\b/.test(wahl);
+        wahl = wahl.replace(/:(kurz|um)\b/g, '');
         let M = L;
         if (/^typ=/.test(wahl)) {
           const W = wahl.slice(4).toLowerCase().split(',');
@@ -27,6 +28,8 @@
           for (let k = 0; V.length < L.length; k++) for (const g of G.values()) if (g[k]) V.push(g[k]);
           M = V.filter((e, k) => k % n === i - 1);
         }
+        // the last first: what the time did not reach before
+        if (um) M.reverse();
         const Z0 = H.zaehl();
         let k = 0;
         for (const e of M) {
@@ -811,6 +814,21 @@
       zeile('zurück als Entwurf ' + GBAU.state.entw.cur + ' „' + GBAU.draftName(GBAU.state.entw.cur) + '“');
       if (GGSTAENDE.merke()) H.fund('Derselbe Stand wird zweimal aufgehoben', GGSTAENDE.liste().length);
     }
+    // two quick pushes on one tree of today are one step – not when a draft was changed in between (chance 3, step 678)
+    await H.neuAnfang();
+    if (window.GGBEST && GGBEST.groesse && GGBEST.groesse(1, 'h', -1)) {
+      H.tu('Baum kleiner, anderer Entwurf und zurück, Baum kleiner, Rückgängig');
+      GG.entwurf.zeige('B');
+      GG.entwurf.zeige('A');
+      const s1 = H.stand();
+      GGBEST.groesse(1, 'h', -1);
+      if (H.stand() === s1) H.fund('Der Baum wird nicht kleiner', 'Baum 1');
+      GG.verlauf.zurueck();
+      await H.ruhe(1);
+      if (H.stand() !== s1) H.fund('Rückgängig nimmt nicht das Letzte zurück', 'Baum 1', H.erst(s1, H.stand()));
+      zeile('Baum von heute: Rückgängig nimmt das Letzte zurück');
+    } else H.fund('Kein Baum von heute zum Prüfen', '');
+    await H.neuAnfang();
     // the store is full: the earlier states give way, then it is said – once
     H.tu('der Speicher ist voll');
     const wo = Object.prototype.hasOwnProperty.call(localStorage, 'setItem') ? localStorage : Storage.prototype,
