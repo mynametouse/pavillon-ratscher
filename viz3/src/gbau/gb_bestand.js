@@ -146,7 +146,7 @@ export const GBBEST = (() => {
     const o = { dx: rV(fin(c.dx)), dy: rV(fin(c.dy)), da: winkel(c.da), weg: !!c.weg };
     if (Math.abs(o.dx) > 400 || Math.abs(o.dy) > 400) return null;
     const H = k && c.o ? hDing(k) : null,
-      w = H && H.normO ? H.normO(c.o) : null;
+      w = H && H.normO ? H.normO(c.o, (GRUNDH[k] || {}).o) : null; // (v25-werkstatt: what differs from its real size)
     if (w) return Object.assign(o, { o: w });
     if (k && hDing(k) && hDing(k).fest) return o.weg ? { dx: 0, dy: 0, da: 0, weg: true } : null;
     return o.dx || o.dy || o.da || o.weg ? o : null;
@@ -156,10 +156,10 @@ export const GBBEST = (() => {
     !g
       ? c
       : !c
-        ? { dx: g.dx, dy: g.dy, da: g.da, weg: false }
+        ? Object.assign({ dx: g.dx, dy: g.dy, da: g.da, weg: false }, g.o && { o: g.o })
         : Object.assign(
             { dx: rV(g.dx + c.dx), dy: rV(g.dy + c.dy), da: winkel(g.da + c.da), weg: c.weg },
-            c.o && { o: c.o }
+            (g.o || c.o) && { o: Object.assign({}, g.o, c.o) }
           );
   const gleich = (a, b) =>
     (!a && !b) ||
@@ -1192,6 +1192,7 @@ export const GBBEST = (() => {
         dinge: hk.map(k => k.slice(2)),
         fest: hk.filter(k => hDing(k).fest).map(k => k.slice(2)),
         bauten: KEYS.filter(k => WEG_OK.has(k) && BUILD[k]),
+        groesse: (k, q) => (H => (H && H.normO ? H.normO(q) : null))(hDing('h:' + k)), // v25-werkstatt
       }),
       neu = {};
     for (const k of hk) if (Z.lage[k.slice(2)]) neu[k] = Z.lage[k.slice(2)];
@@ -1241,6 +1242,7 @@ export const GBBEST = (() => {
           name: hDing(k).name,
           lage: g ? { dx: g.dx, dy: g.dy, da: g.da } : null,
           gross: null,
+          groesse: !!(g && g.o), // v25-werkstatt: another size than the model's
           fehlt: HFEHLT.has(k),
           neu: false,
         });

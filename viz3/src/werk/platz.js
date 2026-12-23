@@ -241,7 +241,7 @@ export const WPLATZ = (() => {
       const it = S.weg
           ? [S.typ, ...(DAFUER[S.typ] || [])].map(t => L.find(q => q.typ === t)).find(Boolean) || null
           : null,
-        e = it ? WSTUECK.imBau(WSTUECK.aenderung('h:ws-' + S.key, { x: it.x, y: it.y, az: it.az })) : null,
+        e = it ? WSTUECK.imBau(WSTUECK.aenderung('h:ws-' + S.key, { x: it.x, y: it.y, az: it.az }, true)) : null,
         E = it && it.typ !== S.typ ? eintrag('g:' + it.id) : null;
       if (E && E.op) e.op = WSTUECK.zurueck(E.op[0], E.op[1]).map(r2); // (a larger one: one stands where its own kind says)
       S.ersId = it ? it.id : 0;
