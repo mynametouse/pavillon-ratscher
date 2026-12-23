@@ -51,10 +51,10 @@ test('nobody in winter but the winter gnats on a mild, sunny, still day; nobody 
       for (const el of [50, 14, 0, -20])
         if (id !== 'wintermuecke' || el !== 14)
           assert.equal(aktiv(id, L(d, { T: 12, el })), 0, id + ' day ' + d + ', sun ' + el);
-    const m = o => aktiv('wintermuecke', L(d, { T: 6, el: 14, wind: 0.5, wolken: 0, ...o }));
+    const m = o => aktiv('wintermuecke', L(d, { T: 7, el: 14, wind: 0.5, wolken: 0, ...o }));
     assert.ok(m() > 0.9, 'day ' + d);
-    assert.ok(m({ T: 3.6 }) > 0.1 && m({ T: 3.6 }) < 0.7);
-    assert.equal(m({ T: 1.6 }), 0, 'a cold day stays a still one');
+    assert.ok(m({ T: 4.5 }) > 0.1 && m({ T: 4.5 }) < 0.7);
+    assert.equal(m({ T: 3.4 }), 0, 'a cold day stays a still one');
     assert.equal(m({ regen: 0.6 }), 0);
     assert.equal(m({ wind: 4 }), 0);
     assert.equal(m({ wolken: 1 }), 0, 'they want the sun');

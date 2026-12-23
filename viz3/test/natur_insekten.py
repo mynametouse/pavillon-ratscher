@@ -221,7 +221,7 @@ with lib.browser() as b:
     E("INSEKTEN.debug.lage({ regen: 1.2 }); 0"); nichts('in the rain')
     E("INSEKTEN.debug.lage(null); NI.tag(1, 14, 12); 0"); nichts('in January')
     # ---- but on a mild, sunny winter day a few gnats dance in the low sun ----
-    E("NI.tag(12, 23, 12, 10); INSEKTEN.debug.lage({ T: 5, wind: 0.4, wolken: 0, regen: 0 }); INSEKTEN.debug.neu(); 0")
+    E("NI.tag(12, 23, 12, 10); INSEKTEN.debug.lage({ T: 7, wind: 0.4, wolken: 0, regen: 0 }); INSEKTEN.debug.neu(); 0")
     lib.settle_light(pg)
     da = bis(E, "INSEKTEN.S.schwarm.length > 0 && INSEKTEN.S.schwarm[0].id === 'wintermuecke'")
     s = J('INSEKTEN.stand()')
