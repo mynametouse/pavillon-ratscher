@@ -80,6 +80,7 @@ with lib.browser() as b:
     x0, y0 = ort
     speicher('11_beet_kniend', E(f'NI.bild({x0} + 0.3, {y0} - 1.75, 0.95, {x0}, {y0} - 0.4, 0.42, 42)'))
     # close to one that sits, one in the air
+    FALTER = ('pfauenauge', 'fuchs_kl', 'zitronenfalter', 'weissling', 'blaeuling')
     def nah(name, f, d=0.17, fov=30):
         for i in range(80):
             q = J(f"INSEKTEN.debug.tiere().filter(t => {f})")
@@ -95,7 +96,14 @@ with lib.browser() as b:
         q = math.hypot(n[0], n[1]) or 1
         nx, ny = n[0] / q, n[1] / q
         nx, ny = nx * 0.87 - ny * 0.5, ny * 0.87 + nx * 0.5
-        speicher(name, E(f"NI.bild({t['x']} + {nx * d}, {t['y']} + {ny * d}, {t['z']} + {d * 0.5}, {t['x']}, {t['y']}, {t['z']}, {fov})"))
+        hoch = 0.5
+        if t['st'] == 'sitz' and abs((t['n'] or [0, 0, 0])[2]) > 0.7 and t['id'] in FALTER:
+            # (a butterfly on top of a head: from above and before it, where no other spike stands in the way)
+            f = t['f']
+            q = math.hypot(f[0], f[1]) or 1
+            nx, ny = (f[0] * 0.8 - f[1] * 0.6) / q * 0.75, (f[1] * 0.8 + f[0] * 0.6) / q * 0.75
+            hoch = 0.8
+        speicher(name, E(f"NI.bild({t['x']} + {nx * d}, {t['y']} + {ny * d}, {t['z']} + {d * hoch}, {t['x']}, {t['y']}, {t['z']}, {fov})"))
     nah('20_biene_sitzt', "t.id === 'biene' && t.st === 'sitz'")
     nah('21_hummel_sitzt', "t.id === 'hummel' && t.st === 'sitz'")
     nah('22_biene_fliegt', "t.id === 'biene' && (t.st === 'zu' || t.st === 'pruef')")
@@ -108,6 +116,14 @@ with lib.browser() as b:
     st = J("INSEKTEN.S.tiere.filter(a => INSREIN.istFalter(a.id) && a.st === 'sitz' && a.site).map(a => a.site.oben || 0)")
     print('butterflies on top of a head', st, flush=True)
     speicher('26_beet_falter', E(f'NI.bild({x0} + 0.3, {y0} - 1.9, 1.15, {x0}, {y0} - 0.2, 0.5, 46)'))
+    # two of a kind meet on the wing and whirl round each other
+    E("INSEKTEN.debug.zwinge('weissling', 7); 0")
+    if bis(E, 'INSEKTEN.S.tiere.some(a => a.tanz && a.tanz.a === a && a.tanz.r < 0.2)', 500):
+        q = J('INSEKTEN.S.tiere.filter(a => a.tanz && a.tanz.a === a && a.tanz.r < 0.2).map(a => [a.tanz.x, a.tanz.y, a.tanz.z])[0]')
+        speicher('27_zwei_wirbeln', E(f'NI.bild({q[0]} + 0.35, {q[1]} - 0.85, {q[2]} + 0.1, {q[0]}, {q[1]}, {q[2]}, 32)'))
+        ck('two whites whirl round each other', True)
+    else:
+        ck('two whites whirl round each other', False, json.dumps(J("INSEKTEN.S.tiere.filter(a => a.id === 'weissling').map(a => a.st)")))
     E("for (const k of ['pfauenauge', 'zitronenfalter', 'blaeuling', 'fuchs_kl', 'weissling']) INSEKTEN.debug.zwinge(k, null); 0")
 
     # ---- the sound ----

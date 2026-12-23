@@ -1815,6 +1815,7 @@ export const INSEKTEN = (() => {
           st: a.st,
           blueten: a.blueten,
           art: a.site ? a.site.art : '',
+          f: a.f.map(v => +v.toFixed(2)),
           n: a.site
             ? a.site.n.map(v => +v.toFixed(2))
             : a.rast && a.st === 'ruht'
