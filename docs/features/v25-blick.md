@@ -117,8 +117,10 @@ Neue Shader-Programme: keines. Zwei sind weggefallen: Die Halmringe teilen sich 
 | 51269048826 | e1e5a96d | v25_blick und garten_jahr grün; Unit `natur_klang_motor` rot, Attrappe ergänzt |
 | 51278346091 | ad5fc10a | Rauchtest grün, bewuchs 27/27, Gärten und Bauten 3/3; „heute“ rot durch einen Schreibfehler im Test selbst |
 | 51285946318 | 8417fcdc, mit V25a bd44c42a | v25_blick 4/4 und 3/3, natur_stimmung 23/23; Unit `natur_ernte_ablauf` rot wie in bd44c42a, in 6b1bca0a behoben und hier eingemischt |
+| 51329820598 (V26) | be20c1f3 | v25_blick:bluete,heute 4/4, gaerten,bauten 3/3, natur_insekten, gartenplaner, natur_stimmung 23/23, alle Einheitentests grün; Zahl der Shader-Programme gleich |
+| 51339435334 (V26) | ded33d01 | natur_stimmung 23/23, Rauchtest, alle Einheitentests grün; v25_blick:tor,bluete @TOR@; natur_bach @BACH@; `garten_heute` rot durch den Test selbst (siehe unten) |
 
-Nach dem letzten Lauf kamen noch dazu: der Endstand von V25a (6b1bca0a, dort grün) und zwei hellere Farbwerte für die Solarzellen (`gbau/gb_3d.js`), im Browser nicht mehr angesehen.
+Nach dem letzten V25-Lauf kamen noch dazu: der Endstand von V25a (6b1bca0a, dort grün) und zwei hellere Farbwerte für die Solarzellen (`gbau/gb_3d.js`), im Browser nicht mehr angesehen.
 
 ## Geänderte Tests
 
@@ -128,6 +130,7 @@ Nach dem letzten Lauf kamen noch dazu: der Endstand von V25a (6b1bca0a, dort gr�
 | `bewuchs` | mindestens drei Ringe statt genau drei | es gibt einen vierten |
 | `garten_jahr` | Atlas 1920 × 384 statt 960 × 192, gemalt 4- oder 5-mal | die Bäume sind doppelt so fein gemalt; einmal mehr, wenn das Zweigbild eintrifft |
 | `natur_haeuser` (Unit) | „Laub“ heißt am Baumhaus `eichenlaub`, die Rinde `eichenrinde` | neue Teile |
+| `garten_heute` (V26) | startet mit `lib.garten` (wie bei `haerte`) und lässt die Maschinen der Werkstatt aus | seit V25a stehen auch sie unter den Dingen von heute, haben aber keine eigene Gruppe, solange sie niemand bewegt; der Test brach daran ab |
 | `natur_klang_motor` (Unit) | Attrappe kennt `WORKS.daecher` | der Regen fragt jetzt nach den Dächern der Werkstatt |
 
 ## Entscheidungen
