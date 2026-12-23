@@ -168,7 +168,8 @@ Keiner der vorhandenen Tests wurde geändert. `garten_griff`, `garten_griff_gg`,
 - **Eine ganze Linie umfärben** oder drehen (Haken 15, Rest).
 - **Tor herauslöschen** schließt den Zaun nicht (Absicht, siehe oben); „Zaun schließen“ als Knopf wäre denkbar.
 - **Tor im Plan unter dem Zeiger**: der Umriss zeigt den Platz in der Linie, das Schild („reiht sich ein“) gibt es dort nicht
-  (der Plan zeichnet seine Umrisse selbst).
+  (der Plan zeichnet seine Umrisse selbst, `gbau/gb_modus.js` `draw`); der Text steht jetzt in `GGGRIFF.schildTor`, der Plan
+  müsste in `draw` danach `GGGEIST.zeige(…, { schild: true, mass: schildTor(…) })` rufen – außerhalb der erlaubten Dateien.
 - **Zu Fuß mit gefangener Maus** ist der Doppelklick über Zeit und Blickrichtung erkannt – am echten Rechner nicht geprüft
   (die Tests laufen mit freier Maus).
 - **Pflanzen**: nichts geändert (Greifen und Setzen wie bisher).
