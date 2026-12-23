@@ -988,6 +988,7 @@ const headOf = G => {
 };
 export const GARAGE = {
   GAR,
+  alt: ALTG, // the old one on the slab, all its parts
   leaves: [...GAR.alt.leaves, ...GAR.sued.leaves],
   tube: TUBE,
   light: [...LAGE.nach(2.0, 2.0), HW - 0.16], // where the tube's light shines from

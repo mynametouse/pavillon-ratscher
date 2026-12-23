@@ -1,4 +1,8 @@
-# natur-ideen: the swinging style gardens and „Natürlicher machen“ (gg/gg_natuerlich.js); the neighbours: the shelf „Ideen“, the styles, their variants
+# natur-ideen: the ready-made gardens to feel at home in, by day and in the evening (gg/gg_fertig.js; ten gardens in three parts, side by side), the swinging
+# style gardens and „Natürlicher machen“ (gg/gg_natuerlich.js); the neighbours: the shelf „Ideen“, the styles, their variants
+natur_gaerten:abendgarten,duftgarten,rosenbogen,sternengarten
+natur_gaerten:haengematte,bachgarten,waldrandgarten
+natur_gaerten:bienenwiese,familiengarten,tafelgarten
 natur_ideen
 garten_ideen_regal
 garten_gestalt

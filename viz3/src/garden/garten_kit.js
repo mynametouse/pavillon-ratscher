@@ -304,7 +304,8 @@ export const KM = {
 };
 KM.glassJar.depthWrite = false;
 KM.wall = dimIndoor(plain({ color: 0xf6efe2, roughness: 0.85 }), 0.7, 0.45); // warm white lining of the bungalow
-KM.ceil = dimIndoor(boardMat(0xd9b98c, 0.1, false, { wear: 0.05 }), 0.75, 0.25); // pine boards on the ceiling (Datsche)
+// (natur-haus1: what light a ceiling gets comes back from the floor and the walls, not from the brown of the ground outside – pine, not orange)
+KM.ceil = dimIndoor(boardMat(0xd9b98c, 0.1, false, { wear: 0.05 }), 0.9, 0.85); // pine boards on the ceiling (Datsche)
 KM.velvet = plain({ color: 0x55705a, roughness: 0.92 }); // bottle-green upholstery
 KM.velvet.userData.own = true; // feat/einrichtung: the styles recolour it – not into the palette
 // the same material for use indoors: less sky light (as the walls of the site buildings, dimIndoor), one copy per material

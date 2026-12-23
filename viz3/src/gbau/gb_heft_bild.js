@@ -381,6 +381,18 @@ export const GBHEFTBILD = (() => {
     ofen: [186, 188, 190],
     reifen: [170, 170, 172],
   };
+  // natur-budget: what more money buys
+  Object.assign(HELL, {
+    kupfer: [236, 204, 182],
+    eiche: [226, 204, 174],
+    laden: [196, 210, 198],
+    daemmung: [240, 230, 196],
+    lampe: [250, 230, 180],
+    gel_stein1: [222, 218, 206],
+    gel_stein2: [208, 206, 200],
+    gel_stein3: [224, 214, 198],
+    gel_fuge: [186, 182, 174],
+  });
   // … and the finished building on the title page, a little stronger
   const KRAFT = {
     holz: [226, 191, 138],
@@ -430,6 +442,17 @@ export const GBHEFTBILD = (() => {
     ofen: [84, 86, 90],
     reifen: [70, 70, 72],
   };
+  // natur-budget
+  Object.assign(KRAFT, {
+    kupfer: [190, 116, 74],
+    eiche: [172, 130, 84],
+    laden: [74, 104, 84],
+    lampe: [246, 208, 130],
+    gel_stein1: [178, 171, 156],
+    gel_stein2: [150, 147, 138],
+    gel_stein3: [180, 164, 140],
+    gel_fuge: [112, 106, 98],
+  });
   const DURCH = { glas: 0.3, dach_glas: 0.3, wgsteg: 0.42 }; // panes: how much of them covers what stands behind
   const GLASFARBE = { glas: [186, 214, 226], dach_glas: [186, 214, 226], wgsteg: [206, 220, 224] };
   const NEU = [240, 138, 36], // what this step adds: orange, a clear middle grey without colour

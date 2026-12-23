@@ -99,7 +99,10 @@ export function houseAt(x0, y0, feet) {
 }
 // natur-haus2: the garden's rooms that asked for it (the wooden house, the caravan, the old tin garage) → how far the eye opens there: 0 not at all, 1 as in
 // the pavilion, more in a dark shed
-const raum = (x, y, feet) => (houseAt(x, y, feet) ? 1 : GROOMS.reduce((k, f) => Math.max(k, +f(x, y, feet + 1)), 0));
+// (natur-haus1: the bungalow and the washhouse say it themselves – garden/details_haus1_licht.js, there as what the hour's 2 would become)
+const haus1 = (x, y, feet) => (window.FENSTERLICHT ? window.FENSTERLICHT.auge(x, y, feet, 2) - 1 : 0);
+const raum = (x, y, feet) =>
+  houseAt(x, y, feet) ? 1 : GROOMS.reduce((k, f) => Math.max(k, +f(x, y, feet + 1)), haus1(x, y, feet));
 export function adaptExposure(dt, snap, pos) {
   const M = MODES[MODE];
   if (!M) return;
