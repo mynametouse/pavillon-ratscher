@@ -746,7 +746,7 @@ export const GBWEG = (() => {
         const q = Z.bei(((i + 0.5) / n) * G),
           f = 0.72 + 0.5 * rnd(i, k),
           e = rnd(i, k + 1),
-          c = e > 0.86 ? [0.11 * f, 0.075 * f, 0.07 * f] : [0.27 * f, (0.105 + 0.03 * e) * f, 0.07 * f],
+          c = e > 0.88 ? [0.15 * f, 0.085 * f, 0.06 * f] : [0.27 * f, (0.105 + 0.03 * e) * f, 0.07 * f],
           a = (rnd(i, k + 2) - 0.5) * 0.05;
         quader(
           S,
@@ -978,7 +978,7 @@ export const GBWEG = (() => {
     return FORMEN;
   }
   // places in the joints: scattered points along the way that lie beside every slab, [x, y, r 0 … 1]
-  function fugen(L, b, FORMEN, k, je = 55) {
+  function fugen(L, b, FORMEN, k, je = 80) {
     const Z = zug(L),
       out = [],
       D = FORMEN.map(P => ({ P, K: F.kasten(P) }));

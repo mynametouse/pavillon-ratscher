@@ -24,7 +24,7 @@ export const GBWEGGRUEN = (() => {
     weg_loewenzahn: { h: 0.13, b: 0.24, bau: 'rosette', gruen: '#4b6f2a', spitzen: '#74983e', grund: { z: 'fieder', n: 9, l: 0.13, b: 0.3, innen: 0.95, aussen: 0.14, bogen: 0.45, seg: 2, r0: 0.008 }, kopf: 'korb', n: 3, fuss: 0.012, ueber: 1, neig: 0.18, dick: 0.0022, kr: 0.0185, fb: '#ecc01c', kc: '#dfa816', km: 0.42, kh: 0.22, sc: '#d9d6c8', schau: 0.45, zeit: { auf: [70, 105], bl: [[98, 142], [230, 262, 0.25]], sa: [128, 156], ab: [300, 328], wi: 'weg' }, weich: 0.5 },
     weg_moos: { h: 0.009, b: 0.13, bau: 'polster', karten: 7, n: 0, gruen: '#4d6322', spitzen: '#87993c', zeit: IMMER, weich: 0 },
     // (the thyme of the beds, lower and trodden on: between slabs it stays flat)
-    weg_thymian: { h: 0.022, b: 0.22, bau: 'polster', karten: 8, n: 17, gruen: '#566b3a', spitzen: '#82955a', zweig: 'zweig', kr: 0.0125, stl: 0.008, buesch: true, farben: ['#b57ab0', '#c793c0', '#a86ea8'], zeit: { auf: [75, 120], bl: [[153, 208]], ab: [400, 401], wi: 'gruen' }, weich: 0.05 },
+    weg_thymian: { h: 0.018, b: 0.22, bau: 'polster', karten: 8, n: 17, gruen: '#566b3a', spitzen: '#82955a', zweig: 'zweig', kr: 0.0125, stl: 0.008, buesch: true, farben: ['#b57ab0', '#c793c0', '#a86ea8'], zeit: { auf: [75, 120], bl: [[153, 208]], ab: [400, 401], wi: 'gruen' }, weich: 0.05 },
   };
   for (const A of Object.values(ARTEN)) if (!A.fb && A.farben) A.fb = A.farben[0];
 
@@ -49,7 +49,7 @@ export const GBWEGGRUEN = (() => {
     // beside slabs: the lawn's edge, thyme and moss creeping onto the stone
     platten: [
       ['weg_gras', 0.46, -0.05, 0.05, 0.65, 1.1],
-      ['weg_thymian', 0.2, -0.02, 0.07, 0.8, 1.6],
+      ['weg_thymian', 0.22, -0.02, 0.07, 0.5, 1.1],
       ['weg_gras_hoch', 0.08, -0.1, -0.02, 0.7, 1.1],
       ['weg_moos', 0.1, -0.01, 0.06, 0.6, 1.1],
       ['weg_klee', 0.08, -0.08, 0.02, 0.7, 1.1],
@@ -58,7 +58,7 @@ export const GBWEGGRUEN = (() => {
     // round a stepping stone: the turf closes in over its rim
     tritt: [
       ['weg_gras', 0.62, -0.03, 0.03, 0.5, 0.95],
-      ['weg_thymian', 0.16, 0.0, 0.05, 0.7, 1.2],
+      ['weg_thymian', 0.18, 0.0, 0.05, 0.45, 0.95],
       ['weg_klee', 0.09, -0.05, 0.0, 0.6, 0.95],
       ['weg_gaense', 0.07, -0.07, -0.01, 0.8, 1.15],
       ['weg_moos', 0.06, 0.0, 0.05, 0.7, 1.1],
@@ -108,14 +108,15 @@ export const GBWEGGRUEN = (() => {
       const a = 0.5 + 0.5 * welle(q[0] * 1.1 + q[1] * 0.7, k),
         b = 0.5 + 0.5 * welle(q[1] * 1.3 - q[0] * 0.6 + 5, k + 1),
         r = rnd(i, k + 2),
-        art = a > 0.55 && r < 0.72 ? 'weg_thymian' : b > 0.52 && r < 0.7 ? 'weg_moos' : r < 0.42 ? 'weg_gras' : null;
+        art = a > 0.58 && r < 0.66 ? 'weg_thymian' : b > 0.52 && r < 0.6 ? 'weg_moos' : r < 0.3 ? 'weg_gras' : null;
       if (!art) return;
       out.push({
         art,
         x: q[0],
         y: q[1],
         z: o.z || 0,
-        h: art === 'weg_gras' ? mix(0.4, 0.75, rnd(i, k + 3)) : mix(0.65, 1.25, rnd(i, k + 3)),
+        // (several small cushions run along a joint, none sits on it like a ball)
+        h: art === 'weg_gras' ? mix(0.4, 0.75, rnd(i, k + 3)) : mix(0.42, 0.95, Math.pow(rnd(i, k + 3), 1.4)),
         k: 1 + Math.floor(rnd(i, k + 4) * 9973),
       });
     });
