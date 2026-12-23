@@ -134,12 +134,17 @@ with lib.browser() as b:
         # two free spots on the floor: in front of the door way's side, away from the table
         spots = [(R['hw'] - 0.4, 0.05), (-R['hw'] + 0.45, 0.25)]
         put = []
+        az0 = E("GAME.P.az")
         for (x, y) in spots:
             E("GI.cam()")
             sx, sy = J(f"GI.scr({a}, {x}, {y}, 0)")
             pg.mouse.click(sx, sy)
             steps(4)
             put.append(J(f"GI.liste({a})"))
+        # (natur-ordnung, 23.12.2026: the view was not told that the pointer is up again – the room turned with the mouse on its way to the second spot, and
+        # the second stool stood a metre off its click whenever a frame came in between, run 51233548944)
+        az1 = E("GAME.P.az")
+        ck('the room stands still while the mouse goes from one spot to the next', abs(az1 - az0) < 0.01, json.dumps([az0, az1]))
         lib.shot(pg, OUT, 'a2_hocker_gesetzt')
         last = put[-1]
         new = [e for e in last if e['d'] == 'hocker' and e not in L0]

@@ -169,7 +169,6 @@ window.SAVE = SAVE;
   const K = (k, owner, kind, def, check, extra) => SAVE.key(k, Object.assign({ owner, kind, def, check }, extra || {}));
   K('pav-light2', 'Licht', 'text', null); // auto | night | a fixed time of day
   K('pav-tier', 'Grafikstufe', 'text', null, oneOf('hoch', 'mittel', 'schnell'));
-  K('pav-ladeliste-v1', 'Laden: Dateien des letzten Starts', 'json', null, obj); // laden (shell/vorladen.js)
   K('pav-stufe-v1', 'Laden: gemessene Grafikstufe dieses Rechners', 'json', null, obj); // laden (boot/laden_stufe.js)
   K('pav-texlevel', 'Laden: halbe Texturen nach Absturz', 'num', 1, v => v >= 1 && v <= 4);
   K('pav-loadlog', 'Ladeprotokoll', 'json', null, obj);

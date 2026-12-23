@@ -625,26 +625,10 @@ export async function prepareGPU(say, vorBild) {
   }
   LOAD.alive = performance.now();
   await nextFrame();
-  // laden: what the first picture costs, the page's part and the graphics card's apart, and whether a program was still missing
-  for (const art of [undefined, 'motion']) {
-    const n0 = R.info.programs.length,
-      a = performance.now();
-    renderFrame(art);
-    const b = performance.now(),
-      gl = R.getContext();
-    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-    LOADLOG.note(
-      (art ? 'Bild in Bewegung: ' : 'erstes Bild: ') +
-        Math.round(b - a) +
-        ' ms Seite, ' +
-        Math.round(performance.now() - b) +
-        ' ms Grafikkarte, ' +
-        (R.info.programs.length - n0) +
-        ' Programme nachträglich',
-      true
-    );
-    await nextFrame();
-  }
+  renderFrame();
+  await nextFrame();
+  renderFrame('motion');
+  await nextFrame();
   LOAD.alive = performance.now();
   // 3) pick the tier once (unless chosen by hand earlier): one probe frame first – a slow GPU goes straight to the lightest tier
   //    (still frames are drawn only when the view stops, so they may take longer; moving frames get their own, cheaper path)
