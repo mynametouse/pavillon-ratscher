@@ -100,11 +100,12 @@ export const INSEKTEN = (() => {
       biene: { n: 11, halb: 16 },
       hummel: { n: 5, halb: 18 },
       schwebfliege: { n: 4, halb: 14 },
-      zitronenfalter: { n: 1, halb: 9 },
-      pfauenauge: { n: 1.2, halb: 9 },
-      fuchs_kl: { n: 1.2, halb: 9 },
-      weissling: { n: 1.6, halb: 9 },
-      blaeuling: { n: 1.6, halb: 12 },
+      // (from a grown-up's height one sees the butterflies and hears the bees)
+      zitronenfalter: { n: 1.3, halb: 9 },
+      pfauenauge: { n: 1.6, halb: 9 },
+      fuchs_kl: { n: 1.6, halb: 9 },
+      weissling: { n: 2.8, halb: 9 },
+      blaeuling: { n: 2.2, halb: 12 },
       marienkaefer: { n: 1.2, halb: 30 },
       mauerbiene: { n: 4, halb: 9 },
       // (never more than one)
@@ -118,7 +119,7 @@ export const INSEKTEN = (() => {
       azur: U => Math.min(5, U.halm.filter(h => h.art === 'teich').length / 3),
       fliege: U => Math.min(8, U.dung.reduce((a, d) => a + d.g, 0) * 1.5),
       motte: U => Math.min(7, U.lampe.length * 2.4),
-      leucht: U => U.gras * 38,
+      leucht: U => U.gras * 60,
       heuschrecke: U => U.gras * 4,
     },
     // how far off a kind may be before it is let go (m; the others 17)
@@ -556,7 +557,7 @@ export const INSEKTEN = (() => {
       const p = INSORTE.ameisen(W.haus, x, y),
         key = p && p[0].map(v => v.toFixed(2)).join();
       if (!p) S.strasse = null;
-      else if (!S.strasse || S.strasse.key !== key) S.strasse = { key, s: I.strasse(p, 20, R), z: null, da: false };
+      else if (!S.strasse || S.strasse.key !== key) S.strasse = { key, s: I.strasse(p, 64, R), z: null, da: false };
     } else S.strasse = null;
   }
   function orteNeu(x, y, doy) {
@@ -735,8 +736,8 @@ export const INSEKTEN = (() => {
     // along the brook and wherever the grass stands high, most of them a few steps off
     leucht: () => {
       const b = S.um.nass.find(w => w.art === 'bach'),
-        // half of them where one looks
-        vor = R() < 0.5 ? 4 + R() * 9 : 0,
+        // most of them where one looks
+        vor = R() < 0.6 ? 4 + R() * 9 : 0,
         mx = W.beob[0] + W.blick[0] * vor,
         my = W.beob[1] + W.blick[1] * vor,
         q = vor ? 11 : 26;
@@ -875,8 +876,11 @@ export const INSEKTEN = (() => {
     // the front of an insect hotel, the rim of a bird bath, the top of a table
     *nest(w, o) {
       w.L = yield* INSORTE.front(o, yield* ausschneiden(o.x, o.y, o.g + 0.9, 1.4));
-      w.da = true;
-      S.neu = true;
+      // (nothing there: its model is still on the way – again in a while, a few times)
+      w.mal = (w.mal || 0) + 1;
+      w.ab = S.zeit + 3 * w.mal;
+      w.da = w.L.length > 0 || w.mal > 6;
+      if (w.L.length) S.neu = true;
     },
     *lampe(w, l) {
       const q = yield* ausschneiden(l.x, l.y, l.z, l.feuer ? 2.25 : 1.4),
@@ -908,7 +912,8 @@ export const INSEKTEN = (() => {
     const nah = (x, y, r) => hyp(x - W.beob[0], y - W.beob[1]) < r,
       zu = (M, key) => {
         if (!M.has(key)) {
-          if (M.size > 24) M.clear();
+          // (the oldest is forgotten, never all at once: that would start over again and again)
+          if (M.size > 120) M.delete(M.keys().next().value);
           M.set(key, { L: [], da: false });
         }
         return M.get(key);
@@ -926,9 +931,10 @@ export const INSEKTEN = (() => {
     }
     for (const o of S.um.nist) {
       const w = zu(S.nest, o.key);
-      if (!w.da) return ARBEIT.nest(w, o);
+      if (!w.da && !(S.zeit < w.ab)) return ARBEIT.nest(w, o);
     }
-    for (const l of S.um.lampe) {
+    // (the nearest six: a garden full of candles is no work for the whole evening)
+    for (const l of S.um.lampe.slice(0, 6)) {
       if (!nah(l.x, l.y, 9)) continue;
       const w = zu(S.rast, l.key),
         fort = hyp(w.x - l.x, w.y - l.y, w.z - l.z);
@@ -1341,7 +1347,7 @@ export const INSEKTEN = (() => {
           s.x + Q.sx + Q.x[i],
           s.y + Q.sy + Q.y[i],
           s.z + Q.z[i],
-          s.id === 'wintermuecke' ? 0.0082 : 0.0062,
+          s.id === 'wintermuecke' ? 0.0086 : 0.0074,
           FARBE[s.id],
           Q.v[j] * 0.014,
           Q.v[j + 1] * 0.014,
@@ -1434,6 +1440,7 @@ export const INSEKTEN = (() => {
     // the ants at the foot of the wall: only for who bends down
     if (S.strasse && S.strasse.da) {
       const Q = S.strasse;
+      let nahe = 0;
       for (const a of Q.s.A) {
         const [x, y, hd] = I.strasseOrt(Q.s, a),
           i = Math.min(Q.z.length - 1, Math.round((a.s / (Q.s.lang || 1)) * (Q.z.length - 1))),
@@ -1443,7 +1450,8 @@ export const INSEKTEN = (() => {
         if (d > 4.5 || !_fr.containsPoint(_v)) continue;
         zu++;
         const g = (A.ameise.lang * px) / Math.max(d, 0.05);
-        if (g > 2.6)
+        // (at most three dozen with legs and feelers)
+        if (g > 2.6 && nahe++ < 36)
           B.einer(
             x,
             y,
@@ -1617,7 +1625,9 @@ export const INSEKTEN = (() => {
         // (a lamp in a room counts where its light falls out of a window)
         S.um.innen = La.innen || [];
         for (const l of S.um.innen) if (S.fenster.has(l.key)) La.push(...S.fenster.get(l.key).L);
-        S.um.lampe = La;
+        // the nearest first
+        for (const l of La) l.d = hyp(l.x - cx, l.y - cy);
+        S.um.lampe = La.sort((p, q) => p.d - q.d);
         S.klein = Math.min(1, nk) * I.sst(9, 14, S.L.T);
         for (const a of S.tiere)
           if (a.id === 'motte' && a.L && a.st !== 'weg' && !S.um.lampe.some(l => l.key === a.L.key)) {
