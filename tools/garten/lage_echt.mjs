@@ -102,6 +102,7 @@ for (let t = -20; t <= 60; t += 10) {
 const S = {
   v: 1,
   phase: 0,
+  nord: Math.round((LAGE.nord - achse) * 1e3) / 1e3, // how the drawing lies to the sun (GPSUN.nord while the ideas are worked out)
   boundary: bd,
   buildings: ALT.buildings.map(b => ({ ...b, foot: b.foot.map(p => R(T[b.key](p))) })),
   reserve: ALT.reserve,
@@ -155,6 +156,7 @@ if (process.argv.includes('--pruefe')) {
         C = [b].flat(9).filter(v => typeof v === 'number');
       if (A.length !== C.length || A.some((v, i) => Math.abs(v - C[i]) > 0.06)) weg.push(was);
     };
+  gleich('Himmelsrichtung', da.nord, S.nord);
   gleich('Grenze', da.boundary, S.boundary);
   gleich('Tor', da.gate, S.gate);
   gleich('Bach', da.bach.line, S.bach.line);
@@ -181,7 +183,7 @@ if (process.argv.includes('--pruefe')) {
   process.exit(weg.length ? 1 : 0);
 }
 const neu =
-  (aus > 0 ? JSON.stringify(rund(JSON.parse(fs.readFileSync(process.argv[aus + 1], 'utf8')))) : JSON.stringify(S)) +
+  JSON.stringify(aus > 0 ? { ...rund(JSON.parse(fs.readFileSync(process.argv[aus + 1], 'utf8'))), nord: S.nord } : S) +
   '\n';
 fs.writeFileSync(ZIEL, neu);
 console.log(ZIEL, JSON.parse(neu).things.length + ' Dinge');

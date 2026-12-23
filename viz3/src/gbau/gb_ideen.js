@@ -835,7 +835,7 @@ export const GBIDEEN = (() => {
   }
   const feld = (W, F, x, y) => W.L.at(W.L[F], x, y);
   const weit = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-  const satz = (W, g, t) => W.saetze.push({ g, t });
+  const satz = (W, g, t) => W.saetze.push({ g, t }); // (t: a text, or a function that writes it when the garden is done)
   const HIMMEL = ['Norden', 'Nordosten', 'Osten', 'Südosten', 'Süden', 'Südwesten', 'Westen', 'Nordwesten'];
   const himmel = deg => HIMMEL[Math.round(n360(GPSUN.wahr(deg)) / 45) % 8]; // (lage: the true heading)
   // the rooms a piece would like, best first. p: weights for sun, quiet, evening sun, near the house, near the workshop; platz: the
@@ -1629,13 +1629,15 @@ export const GBIDEEN = (() => {
       );
       if (b) ziel(W, ort(b.it, 0, 1.1), 1);
     }
-    const namen = [...new Set(gesetzt.map(t => t.p.name))];
-    satz(
-      W,
-      6,
-      `${gesetzt.length === 1 ? 'Ein Obstbaum steht' : gesetzt.length + ' Obstbäume stehen'} ${r && r.name ? r.name : 'im Garten'} (${namen.join(', ')}): volle Sonne, Platz für jede Krone, die Grenzabstände des Nachbarrechts eingehalten` +
-        (gesetzt.some(t => t.id === 'apfel-rebella') ? '; die beiden Apfelsorten befruchten einander.' : '.')
-    );
+    // (natur-ideen: written at the end – the advisers may have taken one of them out again, a crown over a bed)
+    satz(W, 6, () => {
+      const da = gesetzt.filter(t => W.pflanzen.some(q => q.id === t.id && q.x === t.x && q.y === t.y)),
+        namen = [...new Set(da.map(t => t.p.name))];
+      return da.length
+        ? `${da.length === 1 ? 'Ein Obstbaum steht' : da.length + ' Obstbäume stehen'} ${r && r.name ? r.name : 'im Garten'} (${namen.join(', ')}): volle Sonne, Platz für jede Krone, die Grenzabstände des Nachbarrechts eingehalten` +
+            (da.some(t => t.id === 'apfel-rebella') ? '; die beiden Apfelsorten befruchten einander.' : '.')
+        : '';
+    });
     return true;
   };
   function entferne(W, t) {
@@ -4289,7 +4291,20 @@ export const GBIDEEN = (() => {
   // (gg/gg_ideen.js). rahmen(f) runs a slice of the work with the sun and the words for directions of that frame (gbau/gb_lage.js inZeichnung).
   let dinge = null; // natur-ideen: the library of loose things (GGDATEN), handed over by a module further down (gg/gg_fertig.js) or a test
   let rahmen = null;
-  const schritt = g => (rahmen ? rahmen(() => g.next()) : g.next());
+  // (natur-ideen) without the app round it – the unit tests, tools/garten/gaerten_karten.mjs – the site itself says how the drawing lies to the sun
+  // (site.nord, in the app: gplan/gplan.js): the same garden has to come out there, down to the last shrub
+  const imRahmen = (site, f) => {
+    if (rahmen) return rahmen(f);
+    if (!site || !Number.isFinite(site.nord)) return f();
+    const nord = GPSUN.nord;
+    GPSUN.nord = site.nord;
+    try {
+      return f();
+    } finally {
+      GPSUN.nord = nord;
+    }
+  };
+  const schritt = (g, opt) => imRahmen(opt.site || opt._q.site, () => g.next());
   // (the site is read before – outside that frame)
   const mitQuelle = opt => Object.assign({}, opt, { _q: quelle ? quelle() || {} : {} });
   function* lauf(opt = {}) {
@@ -4443,8 +4458,9 @@ export const GBIDEEN = (() => {
     }
     const saetze = W.saetze
       .sort((a, b) => b.g - a.g)
-      .slice(0, 3)
-      .map(s => s.t);
+      .map(s => (typeof s.t === 'function' ? s.t() : s.t))
+      .filter(Boolean)
+      .slice(0, 3);
     if (W.wegLang > 6)
       saetze.push(
         W.organ
@@ -4483,18 +4499,20 @@ export const GBIDEEN = (() => {
   }
   // one garden: { site, db, thema | themen: { id: 0…1 }, dichte: 0…1, seed, muss: [types], ohne: [types], stil, zeit (ms), vermeide }
   function erzeuge(opt) {
-    const g = lauf(mitQuelle(opt));
-    let r = schritt(g);
-    while (!r.done) r = schritt(g);
+    const o = mitQuelle(opt),
+      g = lauf(o);
+    let r = schritt(g, o);
+    while (!r.done) r = schritt(g, o);
     return r.value;
   }
   // the same garden in slices: pause() is awaited between the steps (the page stays alive)
   async function erzeugeLangsam(opt, pause) {
-    const g = lauf(mitQuelle(opt));
-    let r = schritt(g);
+    const o = mitQuelle(opt),
+      g = lauf(o);
+    let r = schritt(g, o);
     while (!r.done) {
       if (pause) await pause(r.value);
-      r = schritt(g);
+      r = schritt(g, o);
     }
     return r.value;
   }
@@ -4554,7 +4572,7 @@ export const GBIDEEN = (() => {
         geschwungen: true,
       });
     };
-    return rahmen ? rahmen(tun) : tun();
+    return imRahmen(site, tun);
   }
   // ------------------------------------------------------------- the wish in words -------------------------------------------------------------
   // without AI: German key words (gb_ideen_daten.js WORTE) → themes, things that must be in, pieces; „ohne“, „kein“, „nicht“ in the two
@@ -4909,7 +4927,7 @@ export const GBIDEEN = (() => {
     erzeuge,
     erzeugeLangsam,
     schwinge, // natur-ideen
-    pruefe,
+    pruefe: (E, site, db, o) => (rahmen ? pruefe(E, site, db, o) : imRahmen(site, () => pruefe(E, site, db, o))), // (natur-ideen: site.nord)
     wert, // garten-umbau (V21u): how much garden an idea makes (weighing its variants)
     skizze: (idee, site, o) => {
       if (!rahmen) return skizze(idee, site, o);

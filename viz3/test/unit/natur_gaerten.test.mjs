@@ -13,6 +13,7 @@ import { GBKAT } from '../../src/gbau/gb_katalog.js';
 import { GBIDEEN as G } from '../../src/gbau/gb_ideen.js';
 import { GBIDBLICK as B } from '../../src/gbau/gb_ideen_blick.js';
 import { GPMODEL } from '../../src/gplan/gplan_model.js';
+import { GPSUN } from '../../src/gplan/gplan_sun.js';
 import { GGDATEN } from '../../src/gg/gg_dinge_daten.js';
 import '../../src/gbau/gb_innen.js';
 G.dinge = GGDATEN;
@@ -48,6 +49,18 @@ test('the real place: the fixture is what the modules of the app say', () => {
   for (const b of ECHT.buildings)
     for (const p of b.foot) assert.ok(F.drin(ECHT.boundary, p[0], p[1]), b.key + ' stands in the garden');
 });
+test('the sun stands as at the real place: the site says how the drawing lies to it, as gplan/gplan.js does in the app', () => {
+  const S = L.find(g => g.id === 'duftgarten'), // (sun-loving plants: it came out with other shrubs under a sun 20° off)
+    ohne = () => ({ ...ECHT, nord: undefined }), // (each time a new one: the generator keeps what it has read of a site)
+    teile = g => JSON.stringify([g.items, g.pflanzen]);
+  assert.ok(ECHT.nord < -15 && ECHT.nord > -25, 'nord ' + ECHT.nord);
+  GPSUN.nord = ECHT.nord;
+  const app = mach(S, ohne());
+  GPSUN.nord = 0;
+  assert.equal(teile(DA.get(S.id)), teile(app));
+  assert.equal(GPSUN.nord, 0, 'put back');
+  assert.notEqual(teile(mach(S, ohne())), teile(app));
+});
 test('ten gardens, each with its own idea, a reason, a price and a place to look from', () => {
   assert.ok(L.length >= 8, L.length + ' gardens');
   assert.equal(new Set(L.map(g => g.name)).size, L.length);
@@ -62,6 +75,16 @@ test('ten gardens, each with its own idea, a reason, a price and a place to look
     assert.ok(S.hier.length > 60 && /[.!]$/.test(S.hier), S.id + ': why here');
     assert.ok(!/undefined|NaN|null/.test(g.text + S.hier), S.id + ': ' + g.text);
     assert.equal(g.name, S.name);
+    // (the trees the text names are there: the advisers take one out now and then)
+    const obst = /(Ein|\d+) Obstb(?:aum|äume) steh(?:t|en) [^(]*\(([^)]*)\)/.exec(g.text);
+    if (obst) {
+      const da = g.pflanzen.map(p => DB.byId.get(p.id).name),
+        namen = obst[2].split(', ');
+      assert.ok(
+        namen.every(n => da.includes(n)) && da.filter(n => namen.includes(n)).length >= (+obst[1] || 1),
+        S.id + ': ' + obst[0] + ' – ' + da.join(', ')
+      );
+    }
     // (the card says about what it costs and how many lights it has before it is drawn)
     assert.ok(
       Math.abs(S.etwa[0] - g.kosten.alles) <= 0.1 * g.kosten.alles,

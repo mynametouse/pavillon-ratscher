@@ -244,6 +244,7 @@ export const GGIDEEN = (() => {
     S0 = {
       v: 1,
       phase: 0,
+      nord: LAGE.an ? Math.round((GBLAGE.NORD - GBLAGE.achse) * 1e3) / 1e3 : 0, // natur-ideen: how the drawing lies to the sun (GPSUN.nord)
       boundary: bd,
       buildings,
       reserve,

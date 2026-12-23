@@ -78,6 +78,9 @@ with lib.browser() as b:
         ab['Bach'] = round(max([min(weit(p, q) for q in S['bach']['line']) for p in X['bach']['line']] or [0]), 2)
         ab['Bäume'] = [len(X['trees']), len(S['trees']), round(max(min(weit(p, q) for q in S['trees']) for p in X['trees']), 2)]
         ab['Dinge'] = [len(X['things']), len(S['things'])]
+        ab['Nord'] = round(abs((S.get('nord') or 0) - X['nord']), 3)  # (the sun: tools and unit tests draw with the fixture's)
+        # (a small thing more or less moves a shrub or a chair: said here, checked by what the card says – then tools/garten/lage_echt.mjs --aus)
+        ab['Kleines anders'] = sorted({k['key'] for k in S['klein']} ^ {k['key'] for k in X['klein']})
         json.dump(S, open(os.path.join(OUT, 'lage_im_browser.json'), 'w'))
         ck('the plot of today is the one the gardens were chosen on', all(v < 0.6 for v in ab.values() if not isinstance(v, list)) and ab['Bäume'][2] < 0.6, json.dumps(ab, ensure_ascii=False))
 
@@ -116,6 +119,8 @@ with lib.browser() as b:
             g = json.loads(E(f"GGFERTIG.idee('{gid}').then(i => JSON.stringify({{ n: i.items.length, p: i.pflanzen.length, l: GBIDBLICK.lichter(i), name: i.name, eur: i.kosten.alles, offen: i.wegOffen }}))"))
             hier, bad = E('GBAU.state.items.length'), berater()
             ck(f"{gid}: drawn and laid, all of it is there, every place has its path, the advisers content", bool(r and r.get('ok')) and hier == g['n'] and hier > 25 and not g['offen'] and not bad, json.dumps({'s': dt, 'im Entwurf': hier, 'Garten': g, 'Berater': bad[:4]}, ensure_ascii=False))
+            e = J(f"GGFERTIG.liste.find(g => g.id === '{gid}').etwa")
+            ck(f'{gid}: price and lights are what its card said before', abs(e[0] - g['eur']) <= 0.1 * g['eur'] and abs(e[1] - g['l']) <= 2, json.dumps({'Karte': e, 'Garten': [g['eur'], g['l']]}))
             m = J('NG.mitte()')
             E("GGANSICHT.geh('vogel', { sofort: true, ganz: true }); 0"); steps(6)
             bild(gid + '_1_vogel', f'GAME.orbit(203, 58, 56, [{m[0]}, {m[1]}, 0])')
