@@ -83,6 +83,8 @@ export const GGSZENEN = (() => {
   function heutig(b) {
     const ph = window.PHASE | 0,
       e = { key: b.key, name: b.name, gen: b.gen, h: b.h, P: b.foot };
+    // (V23b: GPLAN.site() names the old garage itself as long as it stands on the slab)
+    if (b.key === 'garage' && ph < 1 && !GARAGE.stand) return Object.assign(e, { alt: true });
     if (b.key !== 'pavillon' || ph >= 5) return e;
     // (a draft took the garage away or moved it: then it is not on the slab)
     if (ph > 0 || GARAGE.stand) return null;
@@ -95,6 +97,7 @@ export const GGSZENEN = (() => {
     try {
       for (const h of GBANBAU.hosts(GBAU.state.items, null, GBAU.built)) {
         if (h.key === 'pavillon' && (window.PHASE | 0) < 5) continue;
+        if (bauten.some(b => b.alt && b.key === h.key)) continue; // (the tin garage's three closed sides: below)
         const bau = bauten.find(b => b.key === h.key) || { key: h.key, name: h.name, gen: '', P: h.P };
         for (const w of h.W || []) L.push({ p: w.a, q: w.b, n: w.n, bau, dock: true });
       }
