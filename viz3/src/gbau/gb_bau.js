@@ -1442,8 +1442,8 @@ export const GBBAU = (() => {
       if (n > 2)
         for (const a of Q)
           if (along === 'x')
-            K.box(m, a, a + l, b0 + 0.03 + l, b1 - 0.03 - l, zt - 0.073, zt - 0.028, 'y', { cast: false });
-          else K.box(m, b0 + 0.03 + l, b1 - 0.03 - l, a, a + l, zt - 0.073, zt - 0.028, 'x', { cast: false });
+            K.box(m, a, a + l, b0 + 0.03 + l, b1 - 0.03 - l, zt - 0.078, zt - 0.028, 'y', { cast: false });
+          else K.box(m, b0 + 0.03 + l, b1 - 0.03 - l, a, a + l, zt - 0.078, zt - 0.028, 'x', { cast: false });
     }
   }
   // a plant in a terracotta pot: kind 'zitrus' | 'olive' | 'feige' | 'lorbeer' | 'tomate' | 'salat'

@@ -42,6 +42,8 @@ export function haken() {
   if (an) return;
   an = true;
   globalThis.window = globalThis.window || globalThis;
+  globalThis.addEventListener ||= () => {};
+  globalThis.removeEventListener ||= () => {};
   registerHooks({
     load(url, ctx, next) {
       if (url.startsWith(SRC)) {
