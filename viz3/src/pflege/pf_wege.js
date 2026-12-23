@@ -340,8 +340,8 @@ export const PFWEGE = (() => {
   // a device of pf_geraete.js the catalogue knows, for a kind of work
   const geraet = (K, tut) =>
     Object.entries(PFGERAET).find(([k, g]) => g.tut.includes(tut) && !EIGEN.has(k) && K.kennt([].concat(g.typ)[0]));
-  // (micro sprinklers do what „Tropfrohr mit Uhr“ does, only wetter)
-  const EIGEN = new Set(['maehroboter', 'giessuhr', 'tropfrohr', 'sprenger', 'mikrosprueher']),
+  // (micro sprinklers do what „Tropfrohr mit Uhr“ does, only wetter; a glasshouse's own sashes are an option of that house – the opener is offered for it)
+  const EIGEN = new Set(['maehroboter', 'giessuhr', 'tropfrohr', 'sprenger', 'mikrosprueher', 'glashausluft']),
     // some are of use only beside others
     ERST = {
       ventilkasten: E => E.items.filter(it => /^(vs-tropf|vs-regner|pf-mikro)$/.test(it.typ)).length >= 3,
@@ -395,7 +395,7 @@ export const PFWEGE = (() => {
               x: { n: 1 },
             };
           }
-          const L = orte(g.ort, E, K, K.ding(typ, g.o || {}).o);
+          const L = orte(g.ort || ORT[key], E, K, K.ding(typ, g.o || {}).o);
           return L.length
             ? {
                 dazu: L.map(p => ({ typ, x: p.x, y: p.y, az: p.az, o: Object.assign({}, g.o, p.o), statt: true })),
@@ -408,9 +408,13 @@ export const PFWEGE = (() => {
     return out;
   }
   // (a sentence for those that do not bring one)
-  const SATZ = {
-    beetroboter: 'Nimmt den Platz eines Beets ein und sät, gießt und hackt dort von morgens bis abends.',
-  };
+  const ORT = { erntenetz: 'baum' },
+    SATZ = {
+      beetroboter: 'Nimmt den Platz eines Beets ein und sät, gießt und hackt dort von morgens bis abends.',
+      ventilkasten: 'Öffnet am Morgen einen Kreis nach dem anderen, damit der Druck für jeden reicht.',
+      fuehlermast: 'Meldet der Uhr, wann die Erde trocken ist. Nach Regen bleibt das Wasser zu.',
+      erntenetz: 'Was fällt, rollt in die Kiste. Bücken muss sich keiner mehr.',
+    };
   function orte(ort, E, K, o = {}) {
     const beete = E.items.filter(it => /^(gemuese|hochbeet)$/.test(it.typ)),
       glas = E.items.filter(it => it.typ === 'gewaechshaus' || it.typ === 'orangerie');
