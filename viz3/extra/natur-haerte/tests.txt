@@ -1,7 +1,5 @@
-# v25-haerte: everything once, on the collected V25 – every card from both ends and chance on the model without a browser (several runs side by side);
-# in a real one what is kept, every view and window, and the drafts menu of an older test
-v25_haerte:nachbau=karten:um
-v25_haerte:nachbau=karten
+# v25-haerte: the repairs of the fourth run on the collected V25b – chance and every card on the model without a browser (several runs side by side); in a
+# real one the till, a full plan saved and read again, two windows, an old tab, the earlier states
 v25_haerte:nachbau=zufall+zwei
-v25_haerte:speichern+wechsel
-garten_richtig
+v25_haerte:nachbau=karten:um
+v25_haerte:laden+speichern
