@@ -342,13 +342,13 @@ export const GB3D = (() => {
           for (let k = -1; k < 5; k++) {
             const x = k * w + (r & 1 ? w / 2 : 0),
               y = r * w;
-            q.lineWidth = 1.5;
+            q.lineWidth = 1.1;
             q.beginPath();
             q.moveTo(x, y + w * 0.68);
             q.lineTo(x + w / 2, y + w);
             q.lineTo(x + w, y + w * 0.68);
             q.stroke();
-            q.lineWidth = 2.6;
+            q.lineWidth = 1.9;
             q.beginPath();
             q.moveTo(x, y);
             q.lineTo(x, y + w * 0.68);

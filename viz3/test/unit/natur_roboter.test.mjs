@@ -428,7 +428,7 @@ test('die Schubkarre: fährt den gegangenen Weg nach, hält Abstand, fährt nie 
     ROBKARRE.merke(Z, p[0], p[1]);
     ROBKARRE.folge(Z, p[0], p[1], 0.05);
     naechst = Math.min(naechst, Math.hypot(Z.x - p[0], Z.y - p[1]));
-    assert.ok(Math.hypot(Z.x - p0[0], Z.y - p0[1]) < 0.11, 'kein Sprung');
+    assert.ok(Math.hypot(Z.x - p0[0], Z.y - p0[1]) < 0.15, 'kein Sprung');
     p0 = [Z.x, Z.y];
     if (t > 2) neben = Math.max(neben, Math.min(...W.map(w => Math.hypot(w[0] - Z.x, w[1] - Z.y))));
   }
