@@ -21,10 +21,10 @@ export const GBGAERTEN = [
   // v27-insel (Falko, 23.12.2026: „aus Waldgartenperspektive …“): the plot as a clearing with islands round it, each a small community of its own
   {
     id: 'waldgarten',
-    beste: [17, 12, 5],
+    beste: [21, 12, 18],
     zeig: ['waldlichtung', 'tafelrund'],
     sicht: 'vorn',
-    etwa: [10400, 13],
+    etwa: [12600, 17],
     name: 'Waldgarten',
     such: 'Permakultur Selbstversorger Selbstversorgung essbar ernähren Ökosystem Gilde Mischkultur Obst Beeren Nüsse Kräuter Insekten Tiere wenig Arbeit',
     idee: 'Eine Lichtung in der Sonne, ringsum Inseln aus Obst, Beeren und Kräutern, die einander helfen.',

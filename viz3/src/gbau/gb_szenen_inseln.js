@@ -263,7 +263,7 @@ export const GBSZINSELN = (() => {
     {
       id: 'insel-bach',
       name: 'Bach-Saum',
-      kurz: 'Holunder, Weide und Maibeeren am Wasser',
+      kurz: 'Holunder, Maibeeren und Mädesüß am Wasser',
       gut: 'Was nasse Füße mag und trotzdem schmeckt: Holunderblüten, Maibeeren im Juni, Minze. Die Wurzeln halten das Ufer.',
       sucht: 'bach',
       nah: 0,
@@ -308,7 +308,8 @@ export const GBSZINSELN = (() => {
         );
         H.stell(['steinbank', 'stammbank', 'bank'], 0.02, 0.15, K.r(-7, 7), { kern: true });
         H.baum('holunder', -3.9 * f, 0.7 * f);
-        if (K.g > 0) H.baum('korbweide', -6.3, 2.2);
+        // (half shade under the alders: no willow, it wants the sun; the brimstone lays its eggs on nothing but this one)
+        if (K.g > 0) H.baum('faulbaum', -6.0, 1.9);
         if (K.g > 1) H.baum('schwarzerle', 6.6, 1.9);
         H.setz('maibeere', 3.6, 0.95);
         H.setz('maibeere', 2.55, -0.45);
