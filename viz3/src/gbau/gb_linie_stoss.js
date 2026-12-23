@@ -5,7 +5,7 @@
 // whose middle is met.
 //   o.an = { a?, e?, m? }   a, e: the line's beginning and end { s?: metres cut off, q?: [x, y] led on to here (its own frame), ohne?: no post of its own there, stumpf?: the
 //                           hedge goes on into another one – no rounded end, n?: [x, y] its left there, where it is cut askew along a wall, k: whom it meets }; m: [metres] posts it has to have, because another fence begins there
-//   GBSTOSS.finde(items, { opts, haeuser })   → Map id → o.an (only of lines that meet something)      haeuser: [[[x, y] …] …] outlines in site metres
+//   GBSTOSS.finde(items, { opts, haeuser, merk? })   → Map id → o.an (only of lines that meet something)      haeuser: [[[x, y] …] …] outlines in site metres
 //   GBSTOSS.wand(q, tol, haeuser)             the place on a building's wall near q: { p, ende: 'wand', w } or null (gg/gg_zeichnen.js: an end takes hold of it)
 //   GBSTOSS.haeuser(items, built)             the outlines that count now: today's buildings and fence, the planned buildings, straight fences and hedges
 //   GBSTOSS.setze(items, built)               writes o.an of every line → true when one changed (gbau/gb_modus.js, before things are built)
@@ -58,6 +58,7 @@ export const GBSTOSS = (() => {
       hb = it.typ === 'zaun-frei' ? 0.05 : it.typ === 'mauer-frei' ? GBLINIE.halb(o) : o.f.b / 2,
       tor = Number.isFinite(o.tor) && W.G > 2.2 ? [o.tor - (o.torw + 0.1) / 2, o.tor + (o.torw + 0.1) / 2] : null;
     const D = { it, o, L, G: W.G, hb, rang: RANG[it.typ], tor, po: POST[o.zaun] || POST.zaun };
+    D.K = GBFORM.kasten(L);
     // its two ends: the place, the direction out of it
     D.E = {
       a: { p: L[0], t: weg(L[Math.min(3, n - 1)], L[0]) },
@@ -67,6 +68,9 @@ export const GBSTOSS = (() => {
   }
   // the outline of a line, `ein` metres inside its skin (a hedge, a wall; below 0: outside) all round, its ends led on by vor = [at the beginning, at the end]
   function umriss(D, ein, vor = [0, 0]) {
+    const key = [ein, ...vor].map(r3).join(),
+      U = D.U || (D.U = new Map());
+    if (U.has(key)) return U.get(key);
     const L = D.L.slice(),
       mehr = (k, v) => {
         // (longer: a point more; shorter: points taken off)
@@ -79,7 +83,9 @@ export const GBSTOSS = (() => {
       };
     if (Math.abs(vor[0] - ein) > 0.001) mehr('a', vor[0] - ein);
     if (Math.abs(vor[1] - ein) > 0.001) mehr('e', vor[1] - ein);
-    return GBFORM.band(L, Math.max(0.02, 2 * (D.hb - ein)), { kappe: 0 }).P;
+    const P = GBFORM.band(L, Math.max(0.02, 2 * (D.hb - ein)), { kappe: 0 }).P;
+    U.set(key, P);
+    return P;
   }
   // the side of an outline an end stands at: v along it, u into it (units)
   function kante(P, q) {
@@ -124,11 +130,11 @@ export const GBSTOSS = (() => {
     return Math.abs(c) < 0.5 || Math.abs(c) > 0.998 ? null : [v[0] / c, v[1] / c];
   }
   // how an end is cut back or led on until it stands at an outline P: { s } or { q }
-  function anUmriss(D, k, P) {
+  function anUmriss(D, k, P, hoechstens = 3) {
     const L = k === 'e' ? D.L.slice().reverse() : D.L,
       E = L[0],
       t = D.E[k].t,
-      weit = Math.min(3, D.G - 0.6);
+      weit = Math.min(hoechstens, D.G - 0.6);
     if (drin(P, E)) {
       // back along the way until it is outside
       let s = 0;
@@ -153,18 +159,53 @@ export const GBSTOSS = (() => {
     }
     return bis(D, k, F.p);
   }
-  // an end means what it touches, or what it runs towards – not a wall it runs along
+  // an end means what it touches, or what it runs towards – not what it runs along
   function meint(E, p, d) {
     if (d < 0.13) return true;
     const v = [p[0] - E.p[0], p[1] - E.p[1]];
     return (v[0] * E.t[0] + v[1] * E.t[1]) / (Math.hypot(...v) || 1) > 0.42;
   }
+  // … a fence before a hedge or drawn over an old one, a hedge along a wall: its way there and the other's side point the same way (less than 17° between them)
+  const laengs = (t, v) => Math.abs(t[0] * v[0] + t[1] * v[1]) > 0.955;
+  function neben(D, k, Q, f) {
+    let i = 0,
+      s = 0;
+    while (i + 2 < Q.L.length && s + abst(Q.L[i], Q.L[i + 1]) < f.s) s += abst(Q.L[i], Q.L[++i]);
+    const a = Q.L[i],
+      b = Q.L[i + 1],
+      l = abst(a, b) || 1,
+      v = [(b[0] - a[0]) / l, (b[1] - a[1]) / l],
+      E = D.E[k];
+    return laengs(E.t, v) && Math.abs((E.p[0] - f.p[0]) * v[1] - (E.p[1] - f.p[1]) * v[0]) > Math.max(0.15, Q.hb * 0.7);
+  }
+  // half the breadth of an outline (a building metres, a fence of today centimetres): no end is cut back by more than it takes to get through
+  function halbBreit(P) {
+    let A = 0,
+      U = 0;
+    P.forEach((p, i) => {
+      const q = P[(i + 1) % P.length];
+      A += (p[0] * q[1] - q[0] * p[1]) / 2;
+      U += abst(p, q);
+    });
+    return U ? Math.abs(A) / U : 0;
+  }
+  const durch = h => clamp(4 * h + 0.25, 0.35, 3);
   function finde(items, x) {
     const opts = x.opts || GBKAT.opts,
       H = x.haeuser || [],
       A = items
         .filter(it => it.typ in RANG)
-        .map(it => lies(it, opts))
+        .map(it => {
+          // (x.merk: the lines as they lay last time – most of a plan did not change)
+          const m = x.merk && x.merk.get(it.id),
+            k =
+              x.merk &&
+              [it.typ, it.x, it.y, it.az, JSON.stringify(it.o, (n, v) => (n === 'an' ? undefined : v))].join('|');
+          if (m && m.k === k) return m.D && Object.assign(m.D, { it });
+          const D = lies(it, opts);
+          if (x.merk) x.merk.set(it.id, { k, D });
+          return D;
+        })
         .filter(Boolean),
       out = new Map(),
       an = (D, k, v) => {
@@ -181,16 +222,26 @@ export const GBSTOSS = (() => {
         for (const P of H) {
           const f = fuss(P, E, true),
             d = drin(P, E) ? 0 : f.d;
-          if (d < WAND && meint(D.E[k], f.p, d) && (!best || d < best.d)) best = { P, d };
+          if (d >= WAND || !meint(D.E[k], f.p, d) || (best && d >= best.d)) continue;
+          // (along a wall, or along a fence of today: not meant)
+          if ((d > 0 || halbBreit(P) < 0.2) && laengs(D.E[k].t, kante(P, E).v)) continue;
+          best = { P, d };
         }
         if (!best)
           A.forEach((Q, j) => {
             if (j === i) return;
+            const r = NAH + Q.hb;
+            if (E[0] < Q.K[0] - r || E[0] > Q.K[1] + r || E[1] < Q.K[2] - r || E[1] > Q.K[3] + r) return;
             const f = fuss(Q.L, E, false),
               d = Math.max(0, f.d - Q.hb),
               // near the other's end it means the end
               je = f.s < Math.max(0.3, Q.hb) ? 'a' : f.s > Q.G - Math.max(0.3, Q.hb) ? 'e' : null;
-            if (d >= NAH || !(meint(D.E[k], je ? Q.E[je].p : f.p, d) || (je && meint(Q.E[je], D.E[k].p, d)))) return;
+            if (
+              d >= NAH ||
+              neben(D, k, Q, f) ||
+              !(meint(D.E[k], je ? Q.E[je].p : f.p, d) || (je && meint(Q.E[je], D.E[k].p, d)))
+            )
+              return;
             if (!best || d < best.d - 1e-6 || (d < best.d + 0.02 && je && !best.je))
               best = { Q, j, d, s: f.s, p: f.p, je };
           });
@@ -222,14 +273,12 @@ export const GBSTOSS = (() => {
         zaun = D.rang === 0;
       if (t.P) {
         // at a building's wall: the last post stands at it, the leaves almost touch it, the stones do
-        const z0 = anUmriss(D, k, aussen(t.P, 0.03));
+        const w = durch(halbBreit(t.P)),
+          z0 = anUmriss(D, k, aussen(t.P, 0.03), w);
         if (!z0) continue;
         const { u, v } = kante(t.P, danach(D, k, z0)),
-          z = anUmriss(
-            D,
-            k,
-            aussen(t.P, zaun ? postVor(D, k, u) : D.rang === 1 ? 0.07 : D.o.mauer === 'friesen' ? 0.075 : 0.044)
-          ),
+          vor = zaun ? postVor(D, k, u) : D.rang === 1 ? 0.07 : D.o.mauer === 'friesen' ? 0.075 : 0.044,
+          z = anUmriss(D, k, aussen(t.P, vor), w),
           n = zaun ? null : schraeg(D, k, v);
         if (z) an(D, k, { ...z, ...(n ? { n } : {}), k: 'haus' });
         continue;
@@ -263,7 +312,8 @@ export const GBSTOSS = (() => {
       } else if (D.rang === 2 && Q.rang === 2 && t.je && gerade(t)) an(D, k, { ...bis(D, k, Q.E[t.je].p), k: 'mauer' });
       else {
         // into the leaves of a hedge, up to the stones of a wall, up to the boards of a fence
-        const z0 = anUmriss(D, k, umriss(Q, -0.03, v));
+        const w = durch(Q.hb),
+          z0 = anUmriss(D, k, umriss(Q, -0.03, v), w);
         if (!z0) continue;
         const K = kante(umriss(Q, 0, v), danach(D, k, z0)),
           ein =
@@ -280,7 +330,7 @@ export const GBSTOSS = (() => {
                 : D.rang === 1
                   ? 0
                   : -0.02,
-          z = anUmriss(D, k, umriss(Q, ein, v)),
+          z = anUmriss(D, k, umriss(Q, ein, v), w),
           n = zaun ? null : schraeg(D, k, K.v);
         if (z) an(D, k, { ...z, ...(n ? { n } : {}), k: ['zaun', 'hecke', 'mauer'][Q.rang] });
       }
@@ -382,10 +432,12 @@ export const GBSTOSS = (() => {
     return out;
   }
   const gleich = (a, b) => JSON.stringify(a || null) === JSON.stringify(b || null);
+  const MERK = new Map();
   function setze(items, built) {
     if (!items.some(it => it.typ in RANG)) return false;
     let neu = false;
-    const M = finde(items, { haeuser: haeuser(items, built) });
+    for (const id of [...MERK.keys()]) if (!items.some(it => it.id === id)) MERK.delete(id);
+    const M = finde(items, { haeuser: haeuser(items, built), merk: MERK });
     for (const it of items) {
       if (!(it.typ in RANG)) continue;
       const v = M.get(it.id);

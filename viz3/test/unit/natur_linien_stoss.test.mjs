@@ -119,6 +119,23 @@ test('only what is meant: nothing takes hold of a wall it runs along, of a line 
   frei([neu('hecke-frei', [[0, 0], [5, 0]], {}, 0.4), neu('hecke-frei', [[0, 0.65], [5, 0.65]], {}, 0.4)]);
   frei([neu('zaun-frei', [[0, 0], [4, 0]]), neu('zaun-frei', [[5, 0], [5, 5]])]);
   frei([neu('zaun-frei', [[3, 0], [8, 0]])], [H]);
+  // a new fence drawn by hand over the wire fence of today keeps its length, one that ends at it does not cross it
+  const draht = F.band([[0, 0], [6, 0.3], [14, 0]], 0.05, { kappe: 0 }).P;
+  frei([neu('zaun-frei', [[0.05, 0.08], [1.2, -0.12], [3, 0.3], [6, 0.2], [10, 0.25], [13.9, -0.07]])], [draht]);
+  const [Q] = bau([neu('zaun-frei', [[3, 0.3], [3.2, 5]], { zaun: 'lattenzaun' })], [draht]), nahe = Q.p(/^ln_/).reduce((m, q) => Math.min(m, abst(draht, q[0], q[1])), 9);
+  assert.ok(Q.an.a.k === 'haus' && nahe > -0.005 && nahe < 0.065, nahe.toFixed(3));
+  // a fence close before a hedge, or in the middle of it, as long as the hedge: not bent into it, not cut
+  frei([neu('hecke-frei', [[0, 0], [8, 0]], {}, 0.6), neu('zaun-frei', [[0.05, 0.36], [8, 0.38]])]);
+  const hz = [neu('hecke-frei', [[0, 0], [8, 0]], {}, 0.6), neu('zaun-frei', [[0.2, 0.05], [2, 0.1], [7.8, -0.1]])], M = GBSTOSS.finde(hz, { haeuser: [] }), W = o => L.linie(o.f, 0.1, o.an).G;
+  assert.ok(Math.abs(W({ ...hz[1].o, an: M.get(hz[1].id) }) - W(hz[1].o)) < 0.05);
+  // along a wall, a palm before it
+  frei([neu('zaun-frei', [[2.08, -1.6], [2.1, 1.6]])], [H]);
+  // whatever is drawn: no end is moved by more than it takes to get to or through what it meets
+  for (let i = 0; i < 60; i++) {
+    const w = i * 0.7, r = 0.4 + ((i * 37) % 23) / 10, a = neu('zaun-frei', [[-6, 0], [6, 0.4]]), b = neu(i % 3 ? 'zaun-frei' : 'hecke-frei', [[r * Math.cos(w), r * Math.sin(w) * 0.3], [r * Math.cos(w) + 5 * Math.cos(w * 1.7), 5 * Math.sin(w * 1.7)]], {}, i % 3 ? 0.12 : 0.6), an = GBSTOSS.finde([a, b], { haeuser: [] }).get(b.id);
+    const v = L.linie(b.o.f), n = L.linie(b.o.f, 0.1, an);
+    assert.ok(Math.hypot(v.at(0).x - n.at(0).x, v.at(0).y - n.at(0).y) < 1.05 && n.G > v.G - 1.05, `${i}: ${v.G.toFixed(2)} → ${n.G.toFixed(2)} ${JSON.stringify(an)}`);
+  }
 });
 
 test('worked out from the plan: the same twice, gone when they part; the gate stays where it is; a fence is stronger than its option', () => {

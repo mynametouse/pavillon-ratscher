@@ -283,6 +283,7 @@ test('a hedge of cut wood keeps between its stakes and below its height; a band 
   const H = g.liste.map(e => e.h);
   assert.ok(Math.max(...H) > 1.5 * Math.min(...H) && new Set(H.map(h => h.toFixed(2))).size > 15, H.map(h => h.toFixed(2)).join());
   const n = tag => GBGRUEN.netz(g.liste, { tag, fein: g.fein }), J = n(195), farbe = N => { let v = 0; for (let i = 0; i < N.col.length; i += 4) if (N.col[i + 2] > 1.25 * N.col[i + 1] && N.col[i + 2] > 1.15 * N.col[i]) v++; return v / (N.col.length / 4); };
+  for (const tag of [20, 100, 155, 195, 258, 340]) for (const N of [n(tag)]) assert.ok([N.pos, N.nor, N.uv, N.col].every(a => a.every(Number.isFinite)), 'every corner is a number, day ' + tag);
   assert.ok(farbe(J) > 0.12 && farbe(n(20)) < 0.01 && farbe(n(258)) < 0.01, [J, n(20), n(258)].map(N => farbe(N).toFixed(3)).join());
   assert.ok(n(155).idx.length > n(258).idx.length * 1.5 && n(20).idx.length > 9000, 'stalks in June, only the cushions after the cut');
   let spitze = 0;

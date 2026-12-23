@@ -69,7 +69,8 @@ export const LINIENLAVENDEL = (() => {
     for (let i = 0; i < n; i++) {
       const u = (i + 0.5) / n,
         az = i * 2.399963 + R() * 0.7,
-        el = misch(1.5, 0.3, pow(u, 0.75)) + (R() - 0.5) * 0.34,
+        // (never past the vertical: the cosine below is raised to a power)
+        el = Math.min(1.55, misch(1.5, 0.3, pow(u, 0.75)) + (R() - 0.5) * 0.34),
         l = (0.1 + 0.065 * R()) * gross * (0.7 + 0.3 * s.g),
         aus = Q.B * rund(az) * (0.78 + 0.3 * R()),
         t = pow(cos(Math.max(0, el)), 0.8),
@@ -110,7 +111,7 @@ export const LINIENLAVENDEL = (() => {
     for (let i = 0; i < m; i++) {
       const u = R(),
         az = R() < 0.3 ? seite + (R() - 0.5) * 2 : i * 2.399963 + R() * 0.9,
-        el = misch(1.52, 0.66, pow(u, 0.8)) + (R() - 0.5) * 0.16,
+        el = Math.min(1.55, misch(1.52, 0.66, pow(u, 0.8)) + (R() - 0.5) * 0.16),
         r0 = Q.B * rund(az) * 0.72 * cos(el) * 1.15,
         lg = (0.17 + 0.13 * R()) * gross * (0.6 + 0.4 * da),
         krumm = 0.05 + 0.1 * R();
