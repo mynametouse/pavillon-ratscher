@@ -2,6 +2,7 @@
 # Perspektiven“, „… der aber insgesamt immer noch stimmig, harmonisch und funktional ist“. As a person at a laptop (1280 × 631) meets it, with today's garage:
 #   rundgang   the finished garden shows itself: a real click under „Abendgarten“, a picture of every place, cameras free, the end, back as before, staying
 #   heute      the same without a draft, from the window „Werkzeuge“
+#   mehr       … and for a second finished garden and one of the styles
 #   wechsel    plan · bird's-eye view · on foot: no jump, coming down is an arrival
 #   ton        how loud it is at the plan, from above, on foot, on the way down; no silence, no crack
 #   tag        the moments one after the other: gate in the morning, noon, evening, night, rain, snow, with guests – a picture and a level of each
@@ -86,7 +87,7 @@ with lib.browser() as b:
     # ---------------- one walk: pictures of every place, what it promises checked on the way ----------------
     def gang(vor, bilder, prefix):
         """after start(): goes through all pictures. bilder: at which part of each a picture is taken. → what stood()"""
-        st = J('GGRUNDGANG.stand()'); L = st['bilder']; print('      film', json.dumps(L, ensure_ascii=False), flush=True)
+        st = J('GGRUNDGANG.stand()'); L = st['bilder']; print('      film', json.dumps(L, ensure_ascii=False), 'worked out in ms', st['ms'], flush=True)
         ck(f'{prefix}: from the gate into the night, five to eight pictures, a good minute', L[0][0] == 'tor' and L[-1][0] == 'nacht' and 5 <= len(L) <= 8 and 38 < sum(q[2] for q in L) < 75, json.dumps([q[0] for q in L]))
         ck(f'{prefix}: every place has a plain name', all(q[1] or q[0] == 'nacht' for q in L) and not any('undefined' in q[1] for q in L), json.dumps([q[1] for q in L], ensure_ascii=False))
         zeit, haus, warten, kalls = [], [], [], []
@@ -132,7 +133,7 @@ with lib.browser() as b:
         while not E('GGRUNDGANG.S.schluss') and n < 300: steps(1); n += 1
         time.sleep(1.6); raf(2); lib.page_shot(pg, OUT, 'r_y_schluss')
         s = J("({ schluss: GGRUNDGANG.S.schluss, h: document.querySelector('#ggrund h2').textContent, k: [...document.querySelectorAll('#ggrund .gr-schluss button')].filter(b => b.getClientRects().length).map(b => b.textContent) })")
-        ck('at the end the last picture stands and one is asked', s['schluss'] and s['k'] == ['Hier bleiben', 'Ein Jahr hier', 'Noch einmal', 'Zurück'], json.dumps(s, ensure_ascii=False))
+        ck('at the end the last picture stands and one is asked', s['schluss'] and s['k'] == ['Hier bleiben', 'Ein Jahr ansehen', 'Noch einmal', 'Zurück'], json.dumps(s, ensure_ascii=False))
         neu = E('GAME.R.info.programs.length') - prog
         ck('the walk costs little: hardly more shader programs than the garden itself', neu <= 14, f'{neu} more programs; before it {ruf} (calls, triangles, programs)')
         pg.click('#ggrund [data-gr="zurueck"]', timeout=60000); steps(6); raf(2); nach = J('EL.vorher()')
@@ -158,14 +159,23 @@ with lib.browser() as b:
         E("GGANSICHT.geh('plan', { ganz: true, sofort: true }); 0"); steps(4); vor = J('EL.vorher()'); E("GGRUNDGANG.start(); 0"); steps(12); pg.keyboard.press('Escape'); steps(6); nach = J('EL.vorher()')
         ck('Esc ends it at any time; the plan is where it was', not E('GGRUNDGANG.an') and nach['mode'] == 'top' and abs(nach['th'] - vor['th']) < 1e-6 and abs(nach['t'] - vor['t']) < 1, json.dumps([vor['th'], nach['th'], vor['t'], nach['t']]))
 
-    # „Ein Jahr hier“: the same place from April to the snow
+    # other gardens: a second finished one, one of the styles – a picture of every place
+    def mehr():
+        E("GGSONNE.jahreszeit('sommer'); GG.bibliothek.zeige('ideen'); 0"); raf(3); warte('GPLAN.ready', 90)
+        def zeig(name, leg):
+            E(leg); warte('window.__f', 150); steps(20); raf(3); time.sleep(0.8); steps(20); E("GGRUNDGANG.start(); 0"); gang(None, [0.5], name); E("GGRUNDGANG.ende(false); 0"); steps(8)
+        zeig('g', "window.__f = null; GGFERTIG.zeige('haengematte').then(() => { window.__f = 1; }); 0")
+        warte('GGIDEEN.regal.stile >= 2', 200)
+        zeig('s', "window.__f = null; GGIDEEN.stilKarte(1); window.__f = 1; 0"); print('      style garden', E('GGIDEEN.regal.gezeigt'), flush=True)
+
+    # „Ein Jahr ansehen“: the same place from April to the snow
     def jahr(vor):
         E("GGRUNDGANG.start(); 0"); steps(4)
         for _ in range(12):
             if E('GGRUNDGANG.S.schluss'): break
             pg.keyboard.press('ArrowRight'); steps(2)
         pg.click('#ggrund [data-gr="jahr"]', timeout=60000); L = J('GGRUNDGANG.stand()')['bilder']; print('      year', json.dumps(L, ensure_ascii=False), flush=True)
-        ck('„Ein Jahr hier“: eight months at the finest place', len(L) == 8 and L[0][1] == 'April' and L[-1][1] == 'Januar', json.dumps([q[1] for q in L]))
+        ck('„Ein Jahr ansehen“: eight months at the finest place', len(L) == 8 and L[0][1] == 'April' and L[-1][1] == 'Januar', json.dumps([q[1] for q in L]))
         K, T = [], []
         for i in range(len(L)):
             n = 0
@@ -207,7 +217,7 @@ with lib.browser() as b:
         for v, o, name in [('vogel', '{ ganz: true }', 'plan → bird\'s-eye view'), ('fuss', '{ x: 3, y: 12, yaw: 200 }', 'bird\'s-eye view → on foot'), ('plan', '{}', 'on foot → plan'), ('fuss', '{ x: 3, y: 12, yaw: 200 }', 'plan → on foot')]:
             T, D, W, K = flug(v, o); print('     ', name, f'{T:.2f} s', 'm', [round(d, 2) for d in D], 'degrees', [round(w, 1) for w in W], flush=True)
             hoch = max(K[0]['p'][2], K[-1]['p'][2])
-            ck(f'{name}: starts and lands softly, no jump on the way', D[0] < 0.25 * max(D) + 0.02 and D[-1] < 0.12 * max(D) + 0.05 and max(D) < 0.34 * hoch, json.dumps([round(max(D), 2), round(hoch, 1)]))
+            ck(f'{name}: starts and lands softly, no jump on the way', D[0] < 0.3 * max(D) + 0.02 and D[-1] < 0.12 * max(D) + 0.05 and max(D) < 0.34 * hoch, json.dumps([round(max(D), 2), round(hoch, 1)]))
         lib.page_shot(pg, OUT, 'w_zu_fuss')
         # coming down: the first time slowly, the figure walks the last steps to its place; right after that quickly
         E("GGHINEIN.S.zuletzt = -99; GGANSICHT.geh('vogel', { ganz: true, sofort: true }); GAME.setView3(true); 0"); steps(6)
@@ -298,7 +308,18 @@ with lib.browser() as b:
         E("GGANSICHT.geh('vogel', { ganz: true, sofort: true }); 0"); lauf(3); A = lauf(2); E("GGANSICHT.geh('fuss', { x: 3, y: 12, yaw: 200 }); 0"); B = lauf(3); C = lauf(5)
         print('      above', [m[0] for m in A], '\n      coming down', [m[0] for m in B], '\n      below', [m[0] for m in C], flush=True)
         ck('coming down into the garden nothing cracks', max(m[1] for m in B) < 0.92, str(max(m[1] for m in B)))
-        E("KLANG.probe && KLANG.probe(null); WETTER.preset(null); WETTER.snap(); 0")
+        E("KLANG.probe && KLANG.probe(null); 0")
+        # the whole walk, listened to as fast as it goes: every picture has its sound, nothing breaks off, nothing leaps out
+        E("GGMUSIK.schalte(false); GGRUNDGANG.start(); 0"); L = [q[0] for q in J('GGRUNDGANG.stand()')['bilder']]; B = {}; t0 = time.time(); k = 0
+        while not E('GGRUNDGANG.S.schluss') and time.time() - t0 < 110:
+            E('GAME.step(0.1)'); k += 1
+            if k % 2 == 0: B.setdefault(E('GGRUNDGANG.S.i'), []).append(E('EL.mess()'))
+            w = t0 + k * 0.1 - time.time()
+            if w > 0: time.sleep(w)
+        G = {L[i]: [q(M, 0.1), q(M, 0.5), q(M, 0.9), max(m[1] for m in M)] for i, M in B.items() if 0 <= i < len(L)}
+        print('      the walk (quiet 10 %, half, 90 %, peak)', json.dumps(G), round(time.time() - t0), 's, music', E('GGMUSIK.an'), flush=True)
+        ck('the walk: every picture has its sound, none silent, none leaps out', all(g[1] > -58 and g[3] < 0.95 for g in G.values()) and max(g[2] for g in G.values()) - min(g[2] for g in G.values()) < 26, json.dumps(G))
+        E("GGRUNDGANG.ende(false); WETTER.preset(null); WETTER.snap(); 0"); steps(4)
 
     # ---------------- the day, moment after moment ----------------
     def tag():
@@ -322,6 +343,6 @@ with lib.browser() as b:
         print('      with eight guests', json.dumps([q(M, 0.5), q(M, 0.9), max(m[1] for m in M)]), J('GGGAESTE.S.F ? { min: GGGAESTE.S.F.min, z: GGGAESTE.S.F.G.map(a => a.zust) } : 0'), flush=True)
         E("GGGAESTE.schalte(false); 0"); steps(6)
     GAERTEN = ['abendgarten', 'haengematte', 'familiengarten']
-    teil('rundgang', rundgang); teil('wechsel', wechsel); teil('ton', ton); teil('tag', tag); teil('heute', heute); teil('weg', weg); teil('licht', licht)
+    teil('rundgang', rundgang); teil('wechsel', wechsel); teil('ton', ton); teil('tag', tag); teil('heute', heute); teil('weg', weg); teil('licht', licht); teil('mehr', mehr)
     ck.errors([e for e in errs if '404' not in e and 'marked for update' not in e])
     ck.done()

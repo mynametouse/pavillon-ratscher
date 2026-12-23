@@ -5,7 +5,7 @@
 //                  last steps to its place, one hears them on the ground that lies there, and the garden's sound opens on the way (audio/audio.js: the ear
 //                  goes with the camera)
 //   the plan       its light is always that of noon; leaving or entering it the two pictures dissolve into each other instead of switching
-//   the first time whoever chose „Garten planen“ on the start page comes in by the gate, a few steps at eye height, then the picture dissolves into the garden
+//   the first time whoever chose „Garten planen“ on the start page comes in by the gate and over the bridge at eye height, then the picture dissolves into the garden
 //                  from above; the tools come to hand up there
 //   GGHINEIN.vor(von, zu)       gg_ansicht.js asks it right before a flight changes the view (P.mode of both)
 //   GGHINEIN.ankommen(immer)    the first time; immer: also without the click on the start page
@@ -31,7 +31,8 @@ export const GGHINEIN = (() => {
     KURZ = 0.95, // … when one was there a moment ago
     EBEN = 14, // s: a moment
     WEG = 1.35, // m the figure walks at the end
-    TOR = 2.9; // s in by the gate
+    TOR = 3.8, // s in by the gate …
+    TORWEG = 5.4; // … and how far (m)
   const S = {
     immer: false,
     uhr: 0,
@@ -172,7 +173,7 @@ export const GGHINEIN = (() => {
     S.gewaehlt = false;
     if ((!wollte && !immer) || S.da || P.mode !== 'orbit' || CAMSET.fn || !geht()) return false;
     const W = safe(() => GGRUNDGANG.lies(), null),
-      A = W && safe(() => GGRUNDREIN.ankommen(W, { weg: 3.4 }), null);
+      A = W && safe(() => GGRUNDREIN.ankommen(W, { weg: TORWEG }), null);
     if (!A) return false;
     // (the way up to the whole garden is not flown: it would lead through the trees at the gate)
     if (GGANSICHT.fliegt) {
@@ -182,7 +183,7 @@ export const GGHINEIN = (() => {
     }
     S.da = true;
     S.n.tor++;
-    S.tor = { kam: A.kam, t: 0 };
+    S.tor = { kam: A.kam, t: 0, tritt: 0 };
     CAMSET.fn = torKamera;
     document.body.dataset.ankommen = '1';
     markDirty(true);
@@ -248,6 +249,12 @@ export const GGHINEIN = (() => {
       if (!BLENDE.S.wartet) S.tor.t += dt;
       MOTION.lastMove = performance.now();
       markDirty();
+      const n = Math.floor((S.tor.t / TOR) * (TORWEG / 0.74));
+      if (n > S.tor.tritt) {
+        S.tor.tritt = n;
+        const p = S.tor.kam(S.tor.t / (TOR + 0.4)).p;
+        safe(() => window.KLANG.schrittBei(p[0], p[1], 0.26));
+      }
       if (S.tor.t >= TOR) torZu(true);
     }
   }, 'gg/gg_hinein');

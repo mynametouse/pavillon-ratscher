@@ -9,8 +9,8 @@ fertige Garten verdient einen Moment, in dem er sich zeigt.
   Tor, man geht hinein, bückt sich zu dem, was blüht, sieht das Stück, das den Garten trägt, das Ganze von oben, die tiefe Sonne, die Lichter, die angehen, und die Nacht darüber – ein Tag in
   rund einer Minute, mit den Geräuschen der Stunde und der leisen Gitarre. Er geht für jeden Entwurf und ohne Entwurf für den Garten von heute. Alle Bedienteile sind weg; eine kleine Leiste kommt mit
   der Maus. Leertaste hält an, Pfeile gehen vor und zurück, Esc beendet ihn: Ansicht, Uhr, Wetter und Musik sind wieder wie vorher.
-- Am Ende steht das letzte Bild und fragt: **Hier bleiben** (man sitzt abends am schönsten Platz, die Bedienteile bleiben weg) · **Ein Jahr hier** · **Noch einmal** · **Zurück**.
-- **„Ein Jahr hier“:** derselbe Platz an acht Tagen von April bis in den Januarschnee, die Kamera steht fast, nur das Jahr geht weiter – eine halbe Minute.
+- Am Ende steht das letzte Bild und fragt: **Hier bleiben** (man sitzt abends am schönsten Platz, die Bedienteile bleiben weg) · **Ein Jahr ansehen** · **Noch einmal** · **Zurück**.
+- **„Ein Jahr ansehen“:** derselbe Platz an acht Tagen von April bis in den Januarschnee, die Kamera steht fast, nur das Jahr geht weiter – eine halbe Minute.
 - **Hineingehen:** Der Weg hinunter in den Garten dauert 1,65 s statt 0,6 s (gleich danach noch einmal: 0,95 s), führt über die Kronen statt hindurch, die Figur geht die letzten Schritte zu ihrem
   Platz, man hört sie auf dem Belag, der dort liegt, und der Klang des Gartens öffnet sich. Ein Klick oder eine Taste beendet es sofort.
 - **Ankommen:** Wer auf der Startseite „Garten planen“ wählt, geht beim ersten Mal drei Sekunden durchs Tor herein, dann erscheint der ganze Garten von oben und die Werkzeuge kommen dazu.
