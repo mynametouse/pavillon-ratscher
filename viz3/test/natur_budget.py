@@ -174,16 +174,17 @@ with lib.browser() as b:
         ck('only what one planned costs money: no pavilion, nothing that stands today', E("window.PHASE | 0") == 0 and len(g1['zeilen']) == 2
            and not any(w in z[1] for z in g1['zeilen'] for w in ('Pavillon', 'Dachterrasse', 'Garage', 'Bungalow')), json.dumps([E("window.PHASE | 0"), g1['zeilen']], ensure_ascii=False))
         page_shot('05_geld')
-        E("(() => { const t = document.querySelector('#ggpop [data-bgg=summe]'); t.value = 3600; t.dispatchEvent(new Event('change', { bubbles: true })); })()")
+        E("(() => { const t = document.querySelector('#ggpop [data-bgg=summe]'); t.value = 4500; t.dispatchEvent(new Event('change', { bubbles: true })); })()")
         settle(2)
         g2 = J(GELD)
-        ck('3.600 €: it says how far that goes and what is missing', g2 and g2['summe'] == 3600 and g2['zeilen'][0][0] == 'ja' and g2['zeilen'][1][0] != 'ja' and 'fehlen' in g2['text'], json.dumps(g2, ensure_ascii=False))
+        # (v25-praxis: 4500 instead of 3600 – screws, gravel, paint are counted now, the simplest shed and arbour cost 4270 € together)
+        ck('4.500 €: it says how far that goes and what is missing', g2 and g2['summe'] == 4500 and g2['zeilen'][0][0] == 'ja' and g2['zeilen'][1][0] != 'ja' and 'fehlen' in g2['text'], json.dumps(g2, ensure_ascii=False))
         v0, n5 = [opts(a), opts(s2)], E("__st")
         click('#ggpop [data-bgg=verteile]')
         settle(4)
         v1 = [opts(a), opts(s2)]
         both = E(f"[{a}, {s2}].reduce((s, i) => s + GBLISTE.summe(GBAU.built(GBAU.state.items.find(q => q.id === i))).alles, 0)")
-        ck('„Geld verteilen“: both buildings get their share, together no more than there is', all(o.get('budget') for o in v1) and both <= 3600, json.dumps([both, [o.get('budget', {}).get('e') for o in v1]]))
+        ck('„Geld verteilen“: both buildings get their share, together no more than there is', all(o.get('budget') for o in v1) and both <= 4500, json.dumps([both, [o.get('budget', {}).get('e') for o in v1]]))
         # (its place, whether or not its four seconds are over on a slow machine)
         t6 = J("""(() => { const t = document.getElementById('toast'), z = t.hidden; t.hidden = false;
           const a = t.getBoundingClientRect(), b = document.getElementById('ggpop').getBoundingClientRect(); t.hidden = z; return [a.left, a.right, b.left, t.textContent]; })()""")

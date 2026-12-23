@@ -331,6 +331,7 @@ gbau/gb_bau.js              # feat/gartenbau the construction of a building from
 vs/vs_kern.js                # natur-versorgung the supply as a graph: needs, islands, the year, the check, laying lines – pure (VSKERN)
 vs/vs_strom_jetzt.js         # natur-strom what flows at this moment: volts and amperes at the points where a meter can be held – pure (VSJETZT)
 vs/vs_waerme_ort.js          # natur-waerme a stove takes the floor's and the roof's height, the chimney's mouth from the building it stands in – pure (VSWORT)
+gbau/gb_kauf.js             # v25-praxis what the steps of a building ask for beside the list: prices, weights, what one has, trips with the trailer – pure, imports nothing (GBKAUF)
 gbau/gb_liste.js            # feat/gartenbau timber and material list, rough cost – pure (GBLISTE)
 vs/vs_stufen.js              # natur-versorgung the ladder of steps, what stands, what a step brings, its price – pure (VSSTUFEN)
 gbau/gb_trupp.js            # natur-trupp how many build: what goes on at the same time, tricks for one alone, hours and days – pure (GBTRUPP)

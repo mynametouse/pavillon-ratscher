@@ -10,6 +10,7 @@
 //   GBHEFT.stand(W, nr)       what stands after step nr, what is new, what goes
 // Works with every plan that keeps the contract, whatever its building. Nothing here is a structural calculation.
 import { GBLISTE } from './gb_liste.js';
+import { GBKAUF } from './gb_kauf.js'; // v25-praxis
 export const GBHEFT = (() => {
   const de = (v, n = 1) => {
       const s = (+v).toFixed(n);
@@ -165,8 +166,15 @@ export const GBHEFT = (() => {
     istHolz = t => (t.lager === 'holz' || t.lager === 'bretter') && HOLZ.has(t.m) && !KEINS.test(t.name);
   const BREIT = 25; // cm: no board is wider – a wider one drawn in one piece is several beside each other
   // the single timbers a piece is made of: [{ q, l, enden, kurz, n }] – mostly one, a pair of corner boards two, the frame of a bench many
+  // v25-praxis: drawn in one piece, made of boards: a step is two planks, a door's lining a board of 28 mm (the model draws it over the post); the leaf of
+  // a door is bought or built by itself and is no beam of 5 × 75 cm
+  function alsBrett(t, h) {
+    if (/^(tritt)?stufe/i.test(t.name) && h.q[0] > 6) return { ...h, q: [4, h.q[1]] };
+    if (/^futterbrett/i.test(t.name) && h.q[0] > 4) return { ...h, q: [2.8, h.q[1]] };
+    return h;
+  }
   function hoelzer(t) {
-    if (!istHolz(t)) return [];
+    if (!istHolz(t) || t.tuer) return [];
     const L = [],
       teile = (t.p || []).filter(p => HOLZ.has(p.m)),
       dazu = (h, n) => {
@@ -190,8 +198,10 @@ export const GBHEFT = (() => {
       }
       // thinner than 8 mm is no board: the model draws the boards' back, seen from inside, as a skin of 4 mm
       if (!h || !(h.l > 20) || !(h.q[0] >= 0.8)) return;
-      const k = h.q[0] < 3.5 && h.q[1] > BREIT ? Math.ceil(h.q[1] / 20) : 1;
+      h = alsBrett(t, h); // v25-praxis
+      const k = h.q[0] <= 6 && h.q[1] > BREIT ? Math.ceil(h.q[1] / 20) : 1; // (v25-praxis: planks too, not only boards)
       if (k > 1) h.q = [h.q[0], rund1(h.q[1] / k)];
+      if (h.q[0] > 24 || (h.q[0] > 6 && h.q[1] > 26)) return; // (v25-praxis: no trunk is sawn like that – a cradle, a roof, a chest drawn as one body)
       dazu(h, k);
     });
     return L.sort((a, b) => b.l - a.l);
@@ -404,7 +414,7 @@ export const GBHEFT = (() => {
       // many lengths and many pieces: fewer starts, so that it stays a matter of a moment
       runden =
         TYP.length === 1
-          ? 3
+          ? 30 // (v25-praxis: 3 were too few – six posts of 78 cm came out of two timbers of 4 m instead of one of 5 m)
           : Math.max(6, Math.min(70, Math.round(2.2e8 / (TYP.length * max * 3 * (summe / max + 1)))));
     for (let r = 0; r < runden; r++) {
       const c = zahl.slice(),
@@ -457,6 +467,19 @@ export const GBHEFT = (() => {
         g.reihen.push({ pos: p, h, n: p.n * h.n });
         g.n += p.n * h.n;
       }
+    // v25-praxis: the few narrow pieces of a cladding (the wedges under a sloping roof) come out of its boards, sawn lengthways – not each width out of a
+    // board of 4 m of its own
+    for (const [k, g] of [...G]) {
+      if (!g.brett || g.n > 24 || !g.reihen.every(r => /^(fass|schal)/.test(r.pos.m) && r.h.l < 700)) continue;
+      const w = [...G.values()]
+        .filter(e => e !== g && e.brett && Math.abs(e.q[0] - g.q[0]) < 0.05 && e.q[1] >= g.q[1] && e.n > g.n)
+        .sort((a, b) => a.q[1] - b.q[1])[0];
+      if (!w) continue;
+      for (const r of g.reihen) w.reihen.push({ ...r, h: { ...r.h, schmal: g.q[1] } });
+      for (const p of g.pos) if (!w.pos.includes(p)) w.pos.push(p);
+      w.n += g.n;
+      G.delete(k);
+    }
     const gruppen = [...G.values()].sort(
         (a, b) => a.brett - b.brett || b.q[0] * b.q[1] - a.q[0] * a.q[1] || b.q[1] - a.q[1]
       ),
@@ -466,7 +489,8 @@ export const GBHEFT = (() => {
       const S = g.reihen.flatMap(({ pos, h }) =>
         pos.ids.flatMap(id => Array.from({ length: h.n }, (_, i) => ({ l: h.l, pos, h, id, i })))
       );
-      g.name = `${g.brett ? 'Bretter' : 'Balken'} ${de(g.q[0])} × ${de(g.q[1])} cm`;
+      // (v25-praxis: wider than three times its thickness it is sold as a plank)
+      g.name = `${g.brett ? 'Bretter' : g.q[1] > 3 * g.q[0] ? 'Bohlen' : 'Balken'} ${de(g.q[0])} × ${de(g.q[1])} cm`;
       g.staebe = packe(S, lager);
       // what is cut from one timber lies in the order of its numbers
       for (const b of g.staebe) {
@@ -582,6 +606,7 @@ export const GBHEFT = (() => {
     ['klein', 'Schrauben, Verbinder, Dichtung, Farbe'],
     ['innen', 'Einrichtung und Pflanzen'],
     ['hilf', 'Nur für die Bauzeit'],
+    ['da', 'Kein Einkauf: aus dem Garten oder von daheim'], // v25-praxis
   ];
   const WOHIN = [
     ['hilf', /pflöcke|pflock|brettstück|schalbrett|als stütze|maurerschnur|heringe|plane\b|bleistift|fugenkreuz/i],
@@ -653,7 +678,8 @@ export const GBHEFT = (() => {
   }
   const schrittVon = (P, f) => [...new Set(P.liste.filter(f).flatMap(p => p.schritte))].sort((a, b) => a - b);
   // → { gruppen: [{ id, name, eur, zeilen: [{ was, menge, genau, schritte, eur }] }], alles, eigen, holz }
-  function einkauf(B, W, P, SP) {
+  // v25-praxis: fracht: what it weighs and how often the trailer goes (GBKAUF.fracht); every line has a price, what belongs to a line of the list stands with it
+  function einkauf(B, W, P, SP, opt = {}) {
     const G = new Map(GEWERKE.map(([id, name]) => [id, { id, name, eur: 0, zeilen: [] }])),
       R = B && B.list ? GBLISTE.rows(B) : { holz: [], fl: [] },
       S = B && B.list ? GBLISTE.summe(B) : null,
@@ -669,20 +695,42 @@ export const GBHEFT = (() => {
       // boards the list counts by the square metre, and by the metre
       flaeche = R.fl.filter(r => r.einheit === 'm²' && preis(r)[1]),
       balkenEur = summe(R.holz.filter(r => !istBrett(r)).map(r => preis(r)[0])),
-      brettEur = summe(R.holz.filter(istBrett).map(r => preis(r)[0])),
-      m3 = summe(balken.map(raum));
+      brettEur = summe(R.holz.filter(istBrett).map(r => preis(r)[0]));
+    // v25-praxis: planks the list counts by the square metre („Lärchenbohlen 4 cm“) are the same timber as the planks of the saw plan: one line, with their price
+    const weg = new Set(),
+      bohlenEur = new Map();
+    for (const r of flaeche) {
+      const d = /bohle/i.test(r.bez) && (r.bez.match(/(\d+(?:,\d+)?) cm/) || [])[1],
+        L = d ? balken.filter(g => Math.abs(g.q[0] - parseFloat(d.replace(',', '.'))) < 0.3 && g.q[1] > 9) : [];
+      if (!L.length) continue;
+      weg.add(r);
+      const m2 = summe(L.map(g => g.lfm * g.q[1]));
+      for (const g of L) {
+        bohlenEur.set(g, (bohlenEur.get(g) || 0) + (preis(r)[0] * g.lfm * g.q[1]) / m2);
+        if (/lärche/i.test(r.bez)) g.holzart = 'Lärche';
+      }
+    }
     const zeileVon = (g, e) => ({
-      was: g.name,
+      was: g.name + (g.holzart ? ', ' + g.holzart : ''),
       menge: stangen(g.zahl),
       genau: `${g.n} Stück im Bau, zusammen ${de(g.lfm / 1000, 1)} m`,
       schritte: schritteVon(g.pos),
       eur: e,
     });
+    const m3b = summe(balken.filter(g => !bohlenEur.has(g)).map(raum)); // (v25-praxis)
     for (const g of balken)
-      HOLZ_.push(zeileVon(g, m3 ? ((balkenEur + (bretter.length ? 0 : brettEur)) * raum(g)) / m3 : 0));
+      HOLZ_.push(
+        zeileVon(
+          g,
+          bohlenEur.has(g)
+            ? bohlenEur.get(g)
+            : m3b
+              ? ((balkenEur + (bretter.length ? 0 : brettEur)) * raum(g)) / m3b
+              : 0
+        )
+      );
     // few kinds of boards: as bars too; many: by the area as the list has them, the sizes stand in the saw plan
-    const alsStangen = bretter.length > 0 && bretter.length <= 6,
-      weg = new Set();
+    const alsStangen = bretter.length > 0 && bretter.length <= 6;
     if (alsStangen) {
       const m2 = g => (g.lfm / 1000) * (g.q[1] / 100),
         ganz = summe(bretter.map(m2)),
@@ -723,6 +771,10 @@ export const GBHEFT = (() => {
         st = r.einheit === 'Stück' || r.einheit === 'Satz',
         z = {
           was: r.bez.replace(/ \(.*?\)$/, ''),
+          bez: r.bez, // v25-praxis
+          roh: r.m2,
+          kg: GBKAUF.gewicht({ was: r.bez, menge: r.m2, einheit: r.einheit }),
+          lose: /^m³|^t$/.test(r.einheit) && !holz,
           menge: `${st ? Math.round(r.m2) : de(r.m2)} ${r.einheit}`,
           einheit: r.einheit,
           genau: '',
@@ -760,22 +812,48 @@ export const GBHEFT = (() => {
     // ---- what the steps ask for besides: into the row it belongs to, or as a row of its own
     const nomTeile = P.liste.filter(p => p.holz && p.holz.length).flatMap(p => nomen(p.name)),
       HZ = G.get('hilf').zeilen,
-      endet = (a, b) => a !== b && (a.endsWith(b) || b.endsWith(a));
-    for (const m of material(W)) {
+      endet = (a, b) => a !== b && (a.endsWith(b) || b.endsWith(a)),
+      // v25-praxis: what only moves in at the end (a table, the tools of a shed) is not bought for the building; the step that sorts the timber names all of it once
+      // more; what is sold with a line of the list (the hinges of a door) stands with that line
+      zieht = s => (s.dinge && s.dinge.length > 0) || /einräumen|einrichten$/i.test(s.titel || ''),
+      sortiert = s => /sortier/i.test(s.titel || ''),
+      namen = R.fl.map(r => r.bez),
+      zuZeile = (z, L) => (z.schritte = [...new Set([...z.schritte, ...L])].sort((a, b) => a - b)),
+      DA = G.get('da').zeilen;
+    for (const m of material({ schritte: W.schritte.filter(sortiert) })) {
+      const z = ZL.find(q => q.k.some(b => nomen(m.was).includes(b)));
+      if (z && !z.schritte.length) zuZeile(z, m.schritte);
+    }
+    for (const m of material({ schritte: W.schritte.filter(s => !zieht(s) && !sortiert(s)) })) {
       const k = nomen(m.was),
         kopf = k[0] || wurzel(m.was),
-        id = wohin(m.was);
+        id = wohin(m.was),
+        K0 = GBKAUF.zeile(m);
       if (/kaffee|kuchen/i.test(m.was)) continue;
+      if (K0.da) {
+        DA.push({ was: m.was, menge: mengeText(m), genau: '', schritte: m.schritte, eur: null, k });
+        continue;
+      }
+      const dabei = GBKAUF.gehoert(m.was, namen),
+        zd = dabei && ZL.find(q => q.bez === dabei);
+      if (zd) {
+        zuZeile(zd, m.schritte);
+        zd.dabei = [...(zd.dabei || []), `${mengeText(m)} ${m.was}`.trim()];
+        continue;
+      }
       // timber and boards: all in the saw plan
-      if (id !== 'hilf' && SP.n && (nomTeile.includes(kopf) || /^(balken|kanth[oö]lz|sägeholz)/i.test(m.was))) continue;
+      if (id !== 'hilf' && SP.n && (nomTeile.includes(kopf) || /^(balken|kanth[oö]lz|sägeholz|holz \d)/i.test(m.was)))
+        continue;
       if (id === 'holz' && SP.n && (/^(brett|diel|rauspund|bohle)/i.test(m.was) || nomTeile.some(a => endet(a, kopf))))
         continue;
+      if (SP.n && !K0.hilf && (/^regalbrett/i.test(m.was) || (K0.eur == null && nomTeile.some(a => endet(a, kopf)))))
+        continue; // v25-praxis: a shelf's cheeks
       const gemein = q => m.schritte.some(n => q.schritte.includes(n));
       const z =
         ZL.find(q => q.k.includes(kopf)) ||
         ZL.find(q => gemein(q) && kopf.length > 3 && kopf !== 'band' && q.k.some(b => endet(b, kopf)));
       if (z) {
-        z.schritte = [...new Set([...z.schritte, ...m.schritte])].sort((a, b) => a - b);
+        zuZeile(z, m.schritte);
         // the size of a screw, the count of a set, the tons of gravel stand only in the steps
         if (
           m.menge != null &&
@@ -783,10 +861,43 @@ export const GBHEFT = (() => {
           (m.einheit || (!z.teile.length && (/\d\s*×\s*\d/.test(m.was) || z.einheit === 'Satz')))
         )
           z.genau = (z.genau ? z.genau + ', ' : '') + `${mengeText(m)} ${m.was}`.trim();
+        // v25-praxis: with the overlaps and the offcuts of the steps it is more than the bare area of the list: buy that much
+        else if (
+          m.menge != null &&
+          m.einheit &&
+          m.einheit === z.einheit &&
+          m.menge > z.roh * 1.03 &&
+          m.menge < z.roh * 1.7
+        ) {
+          z.menge = `${de(m.menge)} ${z.einheit}`;
+          z.genau = z.genau || 'mit Überlappung und Verschnitt';
+        }
         continue;
       }
-      G.get(id).zeilen.push({ was: m.was, menge: mengeText(m), genau: '', schritte: m.schritte, eur: null, k });
+      G.get(K0.hilf ? 'hilf' : id).zeilen.push({
+        was: m.was,
+        menge: mengeText(m),
+        genau: '',
+        schritte: m.schritte,
+        eur: K0.eur,
+        kg: K0.kg,
+        lose: /schotter|kies|splitt|sand|erde|zement/i.test(m.was),
+        k,
+        neben: true,
+      });
     }
+    const EZ = material({ schritte: W.schritte.filter(zieht) });
+    if (EZ.length)
+      DA.push({
+        was: 'Zieht am Ende ein: ' + EZ.map(m => `${mengeText(m)} ${m.was}`.trim()).join(', '),
+        menge: '',
+        genau: '',
+        schritte: [...new Set(EZ.flatMap(m => m.schritte))],
+        eur: null,
+        k: [],
+      });
+    for (const z of ZL)
+      if (z.dabei) z.genau = (z.genau ? z.genau + ', ' : '') + 'dazu ' + [...new Set(z.dabei)].join(', ');
     // a row of the list no piece and no material leads to: the step that speaks of it
     for (const z of [...ZL, ...HOLZ_])
       if (!z.schritte.length && z.k)
@@ -805,17 +916,36 @@ export const GBHEFT = (() => {
         da = HZ.find(q => q.k && q.k.includes(wurzel(p.name.split(/[\s,]/)[0])));
       if (da) da.genau = da.genau || `${gr}, ${lang} m lang`;
       else
-        HZ.push({ was: `${p.name}, ${gr}`, menge: `${p.n} × ${lang} m`, genau: '', schritte: p.schritte, eur: null });
+        HZ.push({
+          was: `${p.name}, ${gr}`,
+          menge: `${p.n} × ${lang} m`,
+          genau: '',
+          schritte: p.schritte,
+          eur: p.n * lang.replace(',', '.') * 0.9,
+          neben: true,
+        });
     }
-    const klein8 = S ? S.alles - summe([...G.values()].flatMap(g => g.zeilen).map(z => z.eur || 0)) : 0;
+    // v25-praxis: the small things have their price now; what the list allows beyond them is a reserve. Should they come to more than it allows (an unusual
+    // size), they share what there is, so that the sum stays the list's
+    const neben = [...G.values()].flatMap(g => g.zeilen).filter(z => z.neben && z.eur > 0),
+      fest = summe(
+        [...G.values()]
+          .flatMap(g => g.zeilen)
+          .filter(z => !z.neben)
+          .map(z => z.eur || 0)
+      ),
+      klein0 = summe(neben.map(z => z.eur)),
+      klein8 = S ? S.alles - fest - klein0 : 0;
     if (S && klein8 > 0)
-      G.get('klein').zeilen.push({
-        was: 'Kleinteile und Reserve (überschlägig 8 %)',
-        menge: '',
-        genau: '',
-        schritte: [],
-        eur: klein8,
-      });
+      G.get('klein').zeilen.push({ was: 'Reserve für Kleinteile', menge: '', genau: '', schritte: [], eur: klein8 });
+    else if (S && klein8 < 0 && klein0 > 0 && !opt.roh)
+      for (const z of neben) z.eur *= Math.max(0, S.alles - fest) / klein0;
+    // what has to be carried here: the timber by the weight of its pieces, everything else by its lines
+    const holzKg = summe(W.teile.filter(t => !t.hilf && istHolz(t) && !t.tuer).map(t => t.kg || 0)),
+      F = [{ was: 'Holz', kg: holzKg, lang: Math.max(0, ...SP.gruppen.flatMap(g => g.staebe.map(b => b.L / 1000))) }];
+    for (const g of G.values())
+      if (g.id !== 'da' && g.id !== 'holz')
+        for (const z of g.zeilen) if (z.kg > 0) F.push({ was: z.was.replace(/ \d.*$/, ''), kg: z.kg, lose: !!z.lose });
     const gruppen = [...G.values()].filter(g => g.zeilen.length);
     for (const g of gruppen) g.eur = summe(g.zeilen.map(z => z.eur || 0));
     return {
@@ -825,6 +955,7 @@ export const GBHEFT = (() => {
       holz: S ? S.holzEur : 0,
       rund: S ? S.rund : 0,
       m3: S ? S.m3 : 0,
+      fracht: GBKAUF.fracht(F), // v25-praxis
     };
   }
   // ---------------------------------------------------------------- the course of the work ----------------------------------------------------------------

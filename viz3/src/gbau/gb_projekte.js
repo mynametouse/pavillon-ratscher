@@ -96,13 +96,55 @@ export const GBPROJ = (() => {
     gartentor: 6,
     einfahrtstor: 5,
   };
-  const PLANSTD = new Map();
+  // v25-praxis: the list said „etwa 43 Std.“ for the shed for which the crew's timetable says „allein 15 Tage“. Both now speak of the same work, that of the work
+  // plan step by step (gbau/gb_werk.js, GBTRUPP.arbeit: the hours of one person). For the buildings it runs along a straight line over the floor area
+  // [hours, hours per m²] – worked out for four sizes of every type, within 6 % of the plan; the unit test v25_praxis checks it. Small things ask their plan.
+  const PLAN = {
+    laube: [119, 7.1],
+    'laube-veranda': [136, 5.6],
+    pulthaus: [111, 6.2],
+    kubus: [116, 6],
+    blockhaus: [97, 6.2],
+    schuppen: [89, 8.8],
+    sauna: [138, 9],
+    'sauna-veranda': [150, 6.9],
+    gewaechshaus: [107, 3.9],
+    orangerie: [118, 4.4],
+    pergola: [52, 0.6],
+    sitzpavillon: [76, 2.9],
+    'anbau-vordach': [47, 4.4],
+    'anbau-veranda': [80, 3.9],
+    'anbau-raum': [102, 6.6],
+    'anbau-wintergarten': [93, 4.2],
+    holzlager: [58, 4.6],
+    schaeferwagen: [159, 0],
+    jurte: [81, 0],
+    rundhaus: [359, 0],
+    teehaus: [262, 0],
+    baumhaus: [261, 0],
+    'fass-sauna': [83, 0],
+  };
+  const PLANSTD = new Map(),
+    EXT = { std: null }; // std(B): the hours of its work plan – handed in by gbau/gb_werk.js
   function arbeit(B) {
     if (!B || !B.facts) return 0;
     const f = B.facts,
       o = B.o,
       typ = B.typ;
     let h;
+    // v25-praxis
+    if (PLAN[typ]) {
+      h = PLAN[typ][0] + PLAN[typ][1] * (f.grund || o.w * o.d);
+      return Math.max(1, Math.round(h + (B.list ? GBBDAT.stunden(B.list) : 0)));
+    }
+    if (EXT.std && !f.linie && !(B.extra && B.extra.std)) {
+      const k = typ + JSON.stringify(o);
+      if (!PLANSTD.has(k)) {
+        if (PLANSTD.size > 200) PLANSTD.clear();
+        PLANSTD.set(k, EXT.std(B) || 0);
+      }
+      if (PLANSTD.get(k) > 0) return Math.max(1, Math.round(PLANSTD.get(k)));
+    }
     // echt-bauen gelaende: the hours of its own work plan (kept: the plan is not worked out twice for the same thing) – natur-spass: too
     if ((f.gel || f.spass) && B.werk) {
       const k = typ + JSON.stringify(o);
@@ -320,6 +362,7 @@ export const GBPROJ = (() => {
     return L.join('\n');
   }
   return {
+    EXT, // v25-praxis
     VON,
     BIS,
     STAND,
