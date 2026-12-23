@@ -825,12 +825,49 @@ export const GGKOERPER = (() => {
     );
     return H;
   }
-  // the buttons of the shirt: small discs down the front strip → [{ p, n }]
+  // where the buttons of the shirt sit, down the front strip: frames for gestellt (z out of the cloth)
   const knoepfe = () =>
-    [-0.46, -0.375, -0.29, -0.205, -0.12, -0.035, 0.045].map(x => ({
-      p: HEMD.punktAuf(x, 0, 0.0021),
-      n: HEMD.senkrecht(x, 0),
-    }));
+    [-0.46, -0.375, -0.29, -0.205, -0.12, -0.035, 0.045].map(l => {
+      const z = HEMD.senkrecht(l, 0),
+        y = ein(kreuz(z, [1, 0, 0]));
+      return { o: HEMD.punktAuf(l, 0, 0.002), x: kreuz(y, z), y, z };
+    });
+  // a button of horn, 12 mm: a round rim, a shallow dish, four holes. uv x: 0.5 the horn, 0.9 a hole
+  function knopf() {
+    const dreh = (x, y, R, seg, u) => {
+      const pos = [],
+        uv = [],
+        idx = [];
+      R.forEach(([h, a], i) => {
+        for (let k = 0; k < seg; k++) {
+          const w = (k / seg) * 2 * PI,
+            o = (i - 1) * seg,
+            n = (k + 1) % seg;
+          pos.push(x + cos(w) * a, y + sin(w) * a, h);
+          uv.push(u, 0.5);
+          if (i) idx.push(o + k, o + n, o + seg + k, o + n, o + seg + n, o + seg + k);
+        }
+      });
+      const P = Float32Array.from(pos),
+        I = Uint32Array.from(idx);
+      return { pos: P, nor: normalen(P, I), uv: Float32Array.from(uv), idx: I };
+    };
+    const HORN = [
+        [0, 0.0053],
+        [0.0012, 0.006],
+        [0.0023, 0.0058],
+        [0.0027, 0.0049],
+        [0.0021, 0.004],
+        [0.0019, 0.0001],
+      ],
+      LOCH = [
+        [0.0019, 0.00085],
+        [0.0021, 0.0001],
+      ],
+      L = [dreh(0, 0, HORN, 18, 0.5)];
+    for (const a of [-1, 1]) for (const b of [-1, 1]) L.push(dreh(a * 0.0014, b * 0.0014, LOCH, 7, 0.9));
+    return zusammen(L);
+  }
   function fussAn(F, B) {
     const r = PI / 180,
       s = ein(minus(B.knie, B.knoechel)), // up the shin
@@ -1003,6 +1040,7 @@ export const GGKOERPER = (() => {
     fuss,
     hand,
     liegend,
+    knopf,
     TON,
     HEMD,
     LAGE: LAGE_K,
