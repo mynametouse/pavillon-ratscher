@@ -1253,6 +1253,9 @@ export const GBLINIE = (() => {
     B.drape = true;
     B.name = Z.name;
     B.phasen = PHASEN.zaun(o.zaun, Z, P, X, x);
+    // (a fence of two steps: what grows on it and round its feet belongs to the last)
+    const letzte = Math.max(...Object.keys(B.phasen).map(Number));
+    for (const q of [...K.P, ...K.L]) if (q.ph > letzte) q.ph = letzte;
     B.info = Object.assign(
       { lang: r2(W.G), pfosten: P.length, felder: X.FE.length, std: r1(X.lang * (Z.std || 1) + (x.licht ? 6 : 0)) },
       x

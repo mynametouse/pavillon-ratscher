@@ -63,7 +63,7 @@ Eigene sind nach Bauart zwei: eines für Holz, Rinde und Stein, eines für Blät
 
 ## Tests
 
-- `viz3/test/unit/natur_linien.test.mjs` (20 Tests): Pfosten, Netze, Außenseiten, Höhen, Dreiecke, Gehen, Tore, Hecken, Mauern, Sträucher, Rosen, Efeu, Gras, Sitz, Grenzabstand.
+- `viz3/test/unit/natur_linien.test.mjs` (21 Tests): Pfosten, Netze, Außenseiten, Höhen, Dreiecke, Gehen, Tore, Hecken, Mauern, Sträucher, Rosen, Efeu, Gras, Sitz, Grenzabstand.
 - `viz3/test/natur_linien.py` (Browser): jede Sorte steht, Zeichenaufrufe, Programme, der Gehende hält an und kommt durchs Tor, Rasen, Berater, Bilder nah und fern.
 - `viz3/test/natur_linien_bilder.py`: die Kartenbilder, gerechnet auf GitHub Actions.
 - Geänderte Erwartungen: `garten_zaeune` (drei Sorten mehr im Regal), `garten_aufbau` (liegende Linien dürfen eigene Schritte mitbringen und halten dann dieselben
