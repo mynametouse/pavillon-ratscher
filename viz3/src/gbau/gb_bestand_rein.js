@@ -460,9 +460,9 @@ export const GBBESTREIN = (() => {
     brombeere: {
       name: 'Brombeere',
       gruppe: 'strauch',
-      h: 1.6,
-      r: 1.4,
-      alt: [2.4, 2.8],
+      h: 1.8,
+      r: 1.5,
+      alt: [2.4, 2.6],
       kit: 'bushD',
       pflanze: 'brombeere-dornenlos',
       satz: 'lange Bögen, dichtes Gestrüpp',
@@ -479,7 +479,8 @@ export const GBBESTREIN = (() => {
     if (k === 3) return A.alt.slice();
     const f = k === 0 ? 0.42 : 0.7,
       s = A.gruppe === 'strauch' || A.r / A.h < 0.24 ? 1 : k === 0 ? 0.84 : 0.93,
-      h = Math.max(1.5, Math.round(A.h * f * 2) / 2);
+      // (no shrub below a metre and a half: the medium one of a low kind then stands halfway to the grown one)
+      h = Math.max(1.5, Math.round(A.h * f * 2) / 2, k === 1 ? Math.round((1.5 + A.h) * 5) / 10 : 0);
     return [h, Math.max(0.4, Math.round((A.r * h * s * 20) / A.h) / 20)];
   }
   const H_MIN = 1.5,
@@ -490,7 +491,8 @@ export const GBBESTREIN = (() => {
     WEIT = 80, // a tree is put right by this many metres at most
     RAND = 400, // nothing of the garden lies further out
     NAH = 0.3, // a stored entry names the tree the site has within this distance
-    MAX_NEU = 400; // (v27-arten: 200)
+    MAX_NEU = 400, // so many added trees may stand (v27-arten: 200) …
+    MAX_NR = 5000; // … and so many numbers are given: none twice, also after taking some out again
   const fin = v => (Number.isFinite(+v) ? +v : 0);
   const r2 = v => Math.round(v * 100) / 100;
   const klemm = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -528,12 +530,12 @@ export const GBBESTREIN = (() => {
     for (const e of L) {
       if (!Array.isArray(e)) continue;
       if (e[0] === 'nr') {
-        if (Number.isInteger(e[1]) && e[1] >= 0 && e[1] <= MAX_NEU) Z.nr = Math.max(Z.nr, e[1]);
+        if (Number.isInteger(e[1]) && e[1] >= 0 && e[1] <= MAX_NR) Z.nr = Math.max(Z.nr, e[1]);
         continue;
       }
       if (e[0] === 'neu') {
         const [, id, x, y, art, h, r] = e;
-        if (!Number.isInteger(id) || id < 0 || id >= MAX_NEU || Z.N.has(n0 + id)) continue;
+        if (!Number.isInteger(id) || id < 0 || id >= MAX_NR || Z.N.has(n0 + id) || Z.N.size >= MAX_NEU) continue;
         if (typeof art !== 'string' || !Object.prototype.hasOwnProperty.call(ARTEN, art)) continue;
         if (![x, y, h, r].every(Number.isFinite) || Math.abs(x) > RAND || Math.abs(y) > RAND || !(h > 0) || !(r > 0))
           continue;
@@ -638,6 +640,9 @@ export const GBBESTREIN = (() => {
     groesse,
     H_MIN,
     H_MAX,
+    MAX_NEU,
+    MAX_NR,
+    RAND,
     baumLies,
     baumListe,
     hoehe,
