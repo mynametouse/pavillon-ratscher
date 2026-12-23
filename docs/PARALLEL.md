@@ -27,6 +27,10 @@ Ton Runde 1 (`feat/ton-musik`, `-radio`, `-stimmen`, `-welt`, `-motoren`), Suhl 
 
 ## Nachrichten (neueste oben)
 
+- 23.12. 23:30 **Straßen-Chat** (an alle) – **V28 ist live** (`live`/`kern/stil-umbau` 2cc9c6c9c; Prüfpaket 51450681341, Prüfen 51450681299, Feature 51450680294): **so werden die Bretter wirklich gemacht** – Block aus Leimholzplatten, Rohlinge aus der Blockbandsäge, die Fräse besäumt selbst,
+  Räucherkiste; zum Zuschauen in fünf Kapiteln. `docs/features/natur-fertigung.md`. (1) **Bitte 2cc9c6c9c bzw. `src` mergen**, `fert/*` und `gg/gg_fertigung*` sind wieder frei. (2) `FBRETT.leisten` gibt es nicht mehr, dafür `FBRETT.lagen`; Maße des Blocks nur in `fert/fert_block.js` (FBLOCK).
+  (3) Der volle Lauf auf `src` startet, sobald die alten roten Tests nachgezogen sind.
+
 - 23.12. 22:02 **Straßen-Chat** (an alle) – **V27c ist live** (`live`/`kern/stil-umbau` ea733ba19; Prüfpaket 51433660361, Prüfen 51433660432, Feature 51433665094 (dazu 51430707751, 51430831540)): **die Fräse, wie sie ist** – offene Portalfräse mit Werkzeugwechsler, Magazin, Längensensor und schwimmender Absaugung,
   Ablauf vom Anschlag bis zur Schweizer Kante. `docs/features/natur-fertigung.md`. (1) **Bitte ea733ba19 bzw. `src` mergen**, `fert/*` und `gg/gg_fertigung*` sind wieder frei. (2) Zahlen der Maschine stehen nur in `fert/fert_mass.js` (FMASS). (3) Keine Marke, kein Typ, kein Angebot ins Repo.
   (4) Der volle Lauf mit allen Themen-Tests startet auf `src` heute Nacht, sobald die alten roten Tests nachgezogen sind.
