@@ -278,9 +278,10 @@ with lib.browser() as b:
             ck('bar, library and lever: every button in sight, all eight shelves, and the „?“', all(v == 0 for v in r2.values()), json.dumps({k: v for k, v in r2.items() if v != 0}))
             # natur-ordnung: the buttons and tools that stood in the bar and in a row under the picture (Projekte, Jahre, Vorher | Nachher, Messen, Sonnenkarte, Platz-Finder,
             # Luftbild …) are one click away in the window „Werkzeuge“, each with a sign, its name and one sentence – none is lost, whoever hands one in
+            # (v26-praxis: ten tools; the parts of one stand under its sign as small buttons, their sentence where one points at them)
             druck('#ggtop [data-gg=werkzeuge]')
             wz = J("""(() => { const p = document.getElementById('ggpop'), r = p.getBoundingClientRect(); return { da: !p.hidden && p.dataset.k === 'werkzeuge', rollt: p.scrollHeight > p.clientHeight + 2, unter: r.top >= 60 && r.right <= innerWidth && r.bottom <= innerHeight,
-              was: [...p.querySelectorAll('[data-w], [data-knopf]')].filter(b => KL.sicht(b)).map(b => [b.dataset.w || b.dataset.knopf, b.querySelector('b').textContent, b.querySelector('small').textContent, !!b.querySelector('svg path, svg rect, svg circle')]) }; })()""")
+              was: [...p.querySelectorAll('[data-w], [data-knopf]')].filter(b => KL.sicht(b)).map(b => { const g = b.closest('.gg-wzg') || b, q = s => (b.querySelector(s) || { textContent: '' }).textContent; return [b.dataset.w || b.dataset.knopf, q('b') || b.textContent, q('small') || b.title, !!g.querySelector('svg path, svg rect, svg circle')]; }) }; })()""")
             bild('k02b_werkzeuge')
             ids = [w[0] for w in wz['was']]
             alle = J("GG.funktionen().filter(f => GGORD.WERKZEUG[f.id]).map(f => f.id)")

@@ -2,9 +2,9 @@
    windows – name, tabs, × (GGORD.kopf, gg/gg_reiter.js). Stands after the files of the windows: what the parts of one tool have in common – place, size,
    head – is said here once. */
 
-/* ---- the head ---- */
-.gg-kopf{display:flex;align-items:center;gap:10px;flex:none;min-height:28px;color:var(--ink)}
-#p-3d .gg-kopf>b{flex:none;font:700 16px/1.2 var(--f-display)}
+/* ---- the head (the library calls the line over a shelf .gg-kopf too, a div: hence header) ---- */
+header.gg-kopf{display:flex;align-items:center;gap:10px;flex:none;min-height:28px;color:var(--ink)}
+#p-3d header.gg-kopf>b{flex:none;font:700 16px/1.2 var(--f-display)}
 .gg-kopf-d{flex:1;min-width:0;display:flex;align-items:center;gap:14px;overflow:hidden}
 .gg-kopf-s{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 13.5px/1.35 var(--f-body)}
 .gg-kopf-x{flex:none;margin-left:auto}
@@ -16,6 +16,7 @@
 /* (windows that reach to their edge: the head has the padding) */
 #p-3d>:is(.gg-fenster:not(.gg-oben),#ggvs)>.gg-kopf{padding:10px 12px 10px 16px;border-bottom:1px solid var(--line)}
 #p-3d>:is(.gg-fenster,#ggvs)>.gg-kopf>b{flex:none}
+#p-3d>.gg-fenster>.gg-kopf+.gg-inhalt{padding-top:11px}
 #ggvs{padding-top:0}
 
 /* ---- „Gartenjahr“: three sheets at the bottom, one as high as the other ---- */
@@ -44,9 +45,7 @@ body[data-gg="1"] #p-3d>#ggarbeiten{background:var(--paper)}
 #ggarbeiten p{margin:2px 0}
 @media (max-width:1100px){#ggarbeiten .gg-er-t:nth-child(3){display:flex}#ggarbeiten .gg-arb-sp{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;overflow-y:auto}#ggarbeiten .gg-er-l{overflow:visible}}
 
-/* ---- „Bauen“: the projects have the place of „Dieses Wochenende“ ---- */
-#ggproj .gg-projekte-in>:first-child{margin-top:10px}
-/* the diary keeps the whole screen; its head has the tabs of „Bauen“, beside them how one looks at it */
+/* ---- „Bauen“: the diary keeps the whole screen; its head has the tabs of „Bauen“, beside them how one looks at it ---- */
 #ggtb .gg-tb-kopf>b{margin-right:2px}
 #ggtb .gg-reiter{background:rgba(0,0,0,.24)}
 #ggtb .gg-reiter button{height:28px;padding:0 12px;color:#d9d3c3;font-size:13px}
@@ -58,14 +57,15 @@ body[data-gg="1"] #p-3d>#ggarbeiten{background:var(--paper)}
 @media (max-width:1180px){#ggtb .gg-tb-kopf .gg-tb-l{font-size:0;gap:0}}
 
 /* ---- „Sonne und Platz“, „Vergleichen“: the panels at the top ---- */
-:is(.gg-sonne-pan#ggsonne,.gg-pfade-pan#ggpfade){width:384px}
+:is(.gg-sonne-pan#ggsonne,.gg-pfade-pan#ggpfade){width:400px}
 #ggsonne .gg-sonne-was{margin:0;font:400 12.5px/1.35 var(--f-body);color:var(--muted)}
-#p-3d>#ggreiter{gap:6px;padding:10px 12px 11px 14px;overflow:visible;font:400 12.5px/1.45 var(--f-body)}
+#p-3d>#ggreiter{gap:6px;padding:11px 12px 12px;overflow:visible;font:400 12.5px/1.45 var(--f-body)}
+#p-3d>#ggreiter>.gg-kopf{padding:0}
 #p-3d>#ggreiter p{margin:0}
 #p-3d>#ggreiter .gg-zonen-f{margin:0 3px 0 0;vertical-align:-1px}
 #p-3d>#ggreiter .gg-zonen-f:not(:first-child){margin-left:8px}
 body[data-gg="1"] #p-3d#p-3d>#ggreiter{left:var(--gg-lw,324px);top:72px;margin:0}
-body[data-gg="1"] #p-3d#p-3d>#ggreiter[data-g="platz"]{right:auto;width:384px;max-width:calc(100% - var(--gg-lw,324px) - var(--gg-rw,12px))}
+body[data-gg="1"] #p-3d#p-3d>#ggreiter[data-g="platz"]{right:auto;width:400px;max-width:calc(100% - var(--gg-lw,324px) - var(--gg-rw,12px))}
 body[data-gg="1"] #p-3d#p-3d>#ggreiter[data-g="vergleichen"]{right:var(--gg-rw,12px);width:fit-content;max-width:min(470px,calc(100% - var(--gg-lw,324px) - var(--gg-rw,12px)));margin-inline:auto}
 /* (the guests: the whole window rolls, its head stays) */
 #gggaeste>.gg-kopf{position:sticky;top:-14px;z-index:2;margin:-14px -14px 8px;padding:10px 12px 10px 16px;border-bottom:1px solid var(--line);background:var(--paper)}

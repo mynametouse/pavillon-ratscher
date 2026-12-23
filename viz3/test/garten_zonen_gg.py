@@ -77,7 +77,7 @@ with lib.browser() as b:
         # natur-ordnung (23.12.2026): the tools stand in the window „Werkzeuge“; under the picture only what is on and says something – the place finder while a
         # thing is in the hand
         E("document.querySelector('#ggtop [data-gg=werkzeuge]').click()"); settle()
-        w = J("(() => { const b = document.querySelector('#ggpop [data-w=zonen]'); return { on: GG.on, b: !!b, text: b ? b.querySelector('b').textContent : '', pressed: b ? b.getAttribute('aria-pressed') : null, chip: !!document.querySelector('#ggwerk [data-w=zonen]'), field: GGZONEN.zustand().sichtbar }; })()")
+        w = J("(() => { const b = document.querySelector('#ggpop [data-w=zonen]'); return { on: GG.on, b: !!b, text: b ? b.textContent : '', pressed: b ? b.getAttribute('aria-pressed') : null, chip: !!document.querySelector('#ggwerk [data-w=zonen]'), field: GGZONEN.zustand().sichtbar }; })()")
         pg.keyboard.press('Escape'); settle()
         # (v25-menue, lead 23.12.2026: off at first – the ground takes its colours only while something is set, dragged or turned)
         ck('the frame is on; the switch „Platz-Finder“ stands in the window „Werkzeuge“, off at first; nothing shown yet, no chip in the way',

@@ -264,7 +264,8 @@ export const GGWOCHE = (() => {
         `<details class="gg-wo-falt" data-wo-falt="${k.id}"${U.falt[k.id] ? ' open' : ''}><summary><span>${esc(k.titel)}</span>${k.wert ? `<i>${esc(k.wert)}</i>` : ''}</summary>${BL.kasten(k)}</details>`;
     let h =
       `<div class="gg-wo-wann"><button type="button" class="gg-sq sm" data-wo="frueher" aria-label="Ein Wochenende früher" title="Ein Wochenende früher"${U.i ? '' : ' disabled'}>${PFEIL(-1)}</button>` +
-      `<div><b>${esc(we.text)}</b><small>${esc(we.fest)}</small></div>` +
+      // (v26-praxis: the head says „Bauen“, so which weekend it is stands here)
+      `<div><b>${esc(we.text)}</b><small>${esc([U.i < 2 ? we.name : '', we.fest].filter(Boolean).join(' · '))}</small></div>` +
       `<button type="button" class="gg-sq sm" data-wo="spaeter" aria-label="Ein Wochenende später" title="Ein Wochenende später"${U.i < 40 ? '' : ' disabled'}>${PFEIL(1)}</button></div>`;
     if (!D.vor0.length)
       return (
@@ -305,9 +306,6 @@ export const GGWOCHE = (() => {
     U.html = h + f;
     const I = U.el.querySelector('.gg-inhalt'),
       y = I.scrollTop;
-    U.el.querySelector('header>b').textContent = /^(Dieses|Nächstes)/.test(D.we.name)
-      ? D.we.name
-      : 'Ein späteres Wochenende';
     I.innerHTML = h;
     I.scrollTop = y;
     U.el.querySelector('footer').innerHTML = f;
