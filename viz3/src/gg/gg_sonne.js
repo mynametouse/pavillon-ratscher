@@ -379,7 +379,7 @@ export const GGSONNE = (() => {
     U.panKey = key;
     const chip = (attr, v, on, txt, tip) =>
       `<button type="button" class="gg-chip sm${on ? ' on' : ''}" data-sonne-${attr}="${v}" aria-pressed="${on}"${tip ? ` title="${esc(tip)}"` : ''}>${esc(txt)}</button>`;
-    let h = `<div class="gg-sonne-kopf"><b>Sonnenstunden</b><span class="gg-mono">am ${tg.d}. ${MON[tg.m - 1]}${K && K.max ? ' · Tag ' + GPSONNE.de(Math.round(K.max * 2) / 2) + ' h' : ''}</span></div>`;
+    let h = `<button type="button" class="gg-sq sm gg-fx" data-weg title="Schließen (Esc)" aria-label="Schließen">×</button><div class="gg-sonne-kopf"><b>Sonnenkarte</b><span class="gg-mono">Stunden Sonne am ${tg.d}. ${MON[tg.m - 1]}${K && K.max ? ' · Tag ' + GPSONNE.de(Math.round(K.max * 2) / 2) + ' h' : ''}</span></div>`;
     h += `<div class="gg-sonne-skala" aria-hidden="true"><i style="background:${GPSONNE.verlauf(2, 8)}"></i><span>&lt; 2 h</span><span>5 h</span><span>&gt; 8 h</span></div>`;
     h += '<div class="gg-sonne-reihe" role="group" aria-label="Monat">';
     for (const k of monatsChips())
@@ -403,6 +403,7 @@ export const GGSONNE = (() => {
   function klickPanel(e) {
     const b = e.target.closest('button');
     if (!b) return;
+    if ('weg' in b.dataset) return void zeige(false); // v25-menue: every window has its ×
     if ('sonneMonat' in b.dataset) monat(+b.dataset.sonneMonat);
     else if ('sonneJahre' in b.dataset) jahre(+b.dataset.sonneJahre);
     else if ('sonneGeplant' in b.dataset) geplant(b.dataset.sonneGeplant === '1');
@@ -793,7 +794,8 @@ export const GGSONNE = (() => {
         klick: () => zeitMenu(),
         an: () => Z.offen || !!Z.heute,
       });
-    if (GG && GG.taste) GG.taste('Escape', () => (Z.offen ? (zeitMenu(false), true) : false), { wenn: () => Z.offen });
+    if (GG && GG.taste)
+      GG.taste('Escape', () => (Z.offen ? (zeitMenu(false), true) : false), { wenn: () => Z.offen, fenster: 'ggzeit' });
   });
   function zustand() {
     const K = U.K;

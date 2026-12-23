@@ -645,9 +645,8 @@ export const GGORD = (() => {
       s: 'pruefen',
       r: 20,
       name: 'Platz-Finder',
-      satz: 'Wo das Gewählte stehen darf',
+      satz: 'Immer zeigen, wo etwas passt',
       such: 'erlaubt grenze abstand ort stelle',
-      mit: 'arm', // (on from the start: it says something only while a thing is in the hand)
       bild: '<path d="M8 14s-4.3-4-4.3-7.4a4.3 4.3 0 0 1 8.6 0C12.3 10 8 14 8 14z"/><path d="M6.2 6.7 7.5 8l2.4-2.6"/>',
     },
     sonne: {
@@ -690,6 +689,15 @@ export const GGORD = (() => {
       such: 'reihenfolge jahr kosten arbeit zeitplan',
       bild: '<rect x="2.4" y="3" width="11.2" height="10.6" rx="1.4"/><path d="M2.4 6.4h11.2M5.4 1.9v2.2M10.6 1.9v2.2M5 9h2.4M5 11.3h5"/>',
     },
+    // v25-praxis
+    wochenende: {
+      s: 'planen',
+      r: 12,
+      name: 'Dieses Wochenende',
+      satz: 'Wer kommt, was ihr schafft',
+      such: 'samstag sonntag heute wetter regen einkaufen helfer plan arbeit naechstes',
+      bild: '<rect x="2.4" y="3" width="11.2" height="10.6" rx="1.4"/><path d="M2.4 6.4h11.2M5.4 1.9v2.2M10.6 1.9v2.2"/><path d="m5.2 10 1.9 1.8 3.8-3.6"/>',
+    },
     versorgung: {
       s: 'planen',
       r: 20,
@@ -698,6 +706,15 @@ export const GGORD = (() => {
       such: 'solar leitung kabel rohr heizung akku technik',
       bild: '<path d="M5.4 2v3.4M10.6 2v3.4M3.8 5.4h8.4v2.2a4.2 4.2 0 0 1-8.4 0zM8 11.8V14"/>',
     },
+    // v25-pflege
+    pflege: {
+      s: 'planen',
+      r: 25,
+      name: 'Pflege',
+      satz: 'Wie viel Arbeit das macht',
+      such: 'arbeit aufwand zeit stunden maehen giessen jaeten automatik roboter urlaub weniger',
+      bild: '<path d="M3 13C3 6.5 7 3 13.5 2.5 13.5 9.5 10 13 5.5 13 4.5 13 3.8 12.7 3.3 12.2"/><path d="M2.5 14.2C4 10.5 6.5 8 10 6"/>',
+    },
     ernte: {
       s: 'planen',
       r: 30,
@@ -705,6 +722,15 @@ export const GGORD = (() => {
       satz: 'Was reif ist, vom Beet auf den Teller',
       such: 'gemuese obst kochen korb reif',
       bild: '<path d="M2.6 7.4h10.8l-1.3 6H3.9z"/><path d="M5 7.4C5 4.6 6.2 3 8 3s3 1.6 3 4.4"/>',
+    },
+    // v25-fertigung
+    fertigung: {
+      s: 'planen',
+      r: 50,
+      name: 'Fertigung',
+      satz: 'Stirnholzbretter, fast von selbst',
+      such: 'fraese cnc werkstatt brett automatisch maschine schneidebrett stirnholz eiche',
+      bild: '<path d="M2.4 13.4h11.2M3.6 13.4V4.2h8.8v9.2"/><path d="M6.6 4.2v3h2.8v-3M8 7.2v2.3"/><path d="M5.4 11.2h5.2v2.2H5.4z"/>',
     },
     tagebuch: {
       s: 'planen',
@@ -733,6 +759,8 @@ export const GGORD = (() => {
     Licht: 'laternen-gruppe',
     Deko: 'strauss-dahlien',
     'Kissen und Betten': 'kissen-decke',
+    // (a picture that is no card of the group: art/id as GBBILD.url takes them)
+    'Bäume von heute': 'pflanze/winterlinde',
   };
   // ---------------------------------------------------------------- the properties ----------------------------------------------------------------
   // sections of other modules that bring no line of their own (`falt`) and are not what one looks for first: one line until it is clicked

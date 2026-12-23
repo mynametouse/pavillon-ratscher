@@ -8,7 +8,8 @@
 export const VSWERK = (() => {
   const vorn = [0, 1];
   function plan(W, K, S) {
-    const v = W.T0.vs;
+    // v25-maschinen (werk), v25-fertigung (auf): a machine of the workshop brings its steps along too, in the same words
+    const v = W.T0.vs || W.T0.werk || W.T0.auf;
     if (!v) return false;
     if (v.werk) {
       v.werk(W, K, S);

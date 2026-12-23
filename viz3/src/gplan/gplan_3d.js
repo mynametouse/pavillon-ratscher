@@ -229,9 +229,18 @@ export const GP3D = (() => {
       return ref;
     }
   }
+  // v25-blick: the greens of the plant database are picked from a palette – with so little red in them that a tree under the blue sky turned turquoise. A
+  // living leaf keeps about half as much red as green and little blue; what is really blue-grey (lavender, rosemary) stays, a needle half
+  function lebend(c, nadel) {
+    if (!(c.g > c.r) || !(c.g > c.b)) return;
+    if (!nadel && c.b > c.r * 1.08) return;
+    c.r = Math.max(c.r, c.g * (nadel ? 0.5 : 0.54));
+    c.b = Math.min(c.b, c.g * (nadel ? 0.44 : 0.27));
+  }
   // instance colour that turns the leaf picture (mean avg) towards a target colour
-  function tint(hex, avg, k = 1) {
+  function tint(hex, avg, k = 1, blatt = 0) {
     col.set(hex);
+    if (blatt) lebend(col, blatt === 2);
     col.setRGB(
       THREE.MathUtils.clamp(col.r / Math.max(0.01, avg.r), 0.3, 2.6) * k,
       THREE.MathUtils.clamp(col.g / Math.max(0.01, avg.g), 0.3, 2.6) * k,
@@ -244,8 +253,8 @@ export const GP3D = (() => {
     const C = M.colours(p, s.month),
       k = 0.92 + 0.14 * M.hash01(seed + 'c');
     if (s.leaf === 'austrieb')
-      return tint('#' + tmp.set(C.leaf).lerp(new THREE.Color('#b9d97a'), 0.45).getHexString(), avg, k);
-    return tint(C.leaf, avg, k);
+      return tint('#' + tmp.set(C.leaf).lerp(new THREE.Color('#b9d97a'), 0.45).getHexString(), avg, k, 1);
+    return tint(C.leaf, avg, k, p.darstellung && p.darstellung.typ === 'nadelbaum' ? 2 : 1);
   }
   const WAHL = new Map(); // natur-jahre
   // blossom or fruit: n dots on leaf cards of the crown (deterministic), in world space through the plant's matrix

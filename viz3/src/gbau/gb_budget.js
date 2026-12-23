@@ -855,8 +855,10 @@ export const GBBUDGET = (() => {
       q = voll(typ, o);
     if (!T || q.dach === 'pergola' || q.deck === 'glas') return null;
     const stark = q.qBalken === 'stark',
-      b = stark ? 0.08 : 0.06,
-      h = stark || q.deck === 'gruen' ? 0.16 : 0.12,
+      // (rafters the adviser of gb_last_hilf.js chose, in cm, count as what they are) // v25-werkstatt
+      wahl = q.stark && q.stark.s,
+      b = wahl ? wahl[0] / 100 : stark ? 0.08 : 0.06,
+      h = wahl ? wahl[1] / 100 : stark || q.deck === 'gruen' ? 0.16 : 0.12,
       quer = q.dach === 'sattel' && q.first === 'giebel',
       l = q.dach === 'sattel' ? (quer ? q.w : q.d) / 2 : q.d + (q.veranda || 0),
       e = 0.64,

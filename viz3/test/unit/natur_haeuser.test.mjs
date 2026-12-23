@@ -126,7 +126,7 @@ test('materials: known keys only, few of them', () => {
     for (const m of M)
       if (!S.has(m))
         assert.ok(
-          /^(holz|boden|schal|beton|platte|stahl|zink|glas|kies|dach_\w+|moebel|liner|ofen|ofenstein|glut|ton|erde|stamm|scheit|scheitend|stoff|teppich|tasse|lampe|tonne|reifen|laub|asche|wasser|kiesel1|kiesel2|stroh|eiche|daemmung|trim|trimw|fassV|fassH|klinker|sand|weide1|weide2|stab|stiel|kiste|blatt\w*|bl_\w+|gel_\w+|pflanze|heckelaub|heckekern|zitrone|orange|tomate|maschen|draht)$/.test(
+          /^(holz|boden|schal|beton|platte|stahl|zink|glas|kies|dach_\w+|moebel|liner|ofen|ofenstein|glut|ton|erde|stamm|scheit|scheitend|stoff|teppich|tasse|lampe|tonne|reifen|laub|asche|wasser|kiesel1|kiesel2|stroh|eiche|daemmung|trim|trimw|fassV|fassH|klinker|sand|weide1|weide2|stab|stiel|kiste|blatt\w*|bl_\w+|gel_\w+|pflanze|heckelaub|heckekern|eichenlaub|eichenrinde|zitrone|orange|tomate|maschen|draht)$/.test(
             m
           ),
           tag + ': material ' + m

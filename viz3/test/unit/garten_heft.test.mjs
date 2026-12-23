@@ -382,7 +382,8 @@ test('every building of the catalogue that has a plan gets a booklet', { skip: !
     for (const g of H.SP.gruppen)
       for (const b of g.staebe) {
         assert.ok(b.stuecke.reduce((s, e) => s + e.l + 4, 10) <= b.L, T.id);
-        for (const e of b.stuecke) da.set(e.id, (da.get(e.id) || 0) + 1);
+        // (v25-praxis: a board wider than those one buys is made of two beside each other, each of them counts half)
+        for (const e of b.stuecke) da.set(e.id, (da.get(e.id) || 0) + 1 / (e.h.teil || 1));
       }
     WERKSTATT(W, (t, L) => assert.equal(da.get(t.id) || 0, L.reduce((s, h) => s + h.n, 0), `${T.id}: ${t.id}`));
     // no skin of the 3D model among the boards

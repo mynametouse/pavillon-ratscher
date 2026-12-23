@@ -1,0 +1,133 @@
+# v25-stimmig (Falko, 23.12.2026: „… der aber insgesamt immer noch stimmig, harmonisch und funktional ist“): the ten ready-made gardens and the eight styles as a
+# landscape architect walks through them, at the garden's real place: from above, from the place to stand by day, along the main path, at the second place, in the
+# evening, from the seat, in winter. The checks are few (laid, the advisers content, no page error, the lamps on); the pictures are the point.
+# Pictures: out/v25_stimmig/<id>_1_oben … _7_winter.jpg; …/karten/<id>-tag.jpg, <id>-abend.jpg as natur_gaerten.py makes them (tools/garten/gaerten_karten.mjs --fotos)
+#   v25_stimmig:abendgarten,duftgarten    these (ids of GBGAERTEN and of the styles)      v25_stimmig    all of them, about 40 minutes
+import sys, os, json, time, base64
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lib
+port = sys.argv[1]
+NUR = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 else []) if a]
+OUT = lib.out('v25_stimmig')
+KARTEN = os.path.join(OUT, 'karten'); os.makedirs(KARTEN, exist_ok=True)
+ck = lib.Checks('v25_stimmig')
+MIT_DEM_DING = {'aussenbereich', 'ofen', 'feuer-regel', 'frost', 'ufer-frei', 'wagen-recht', 'baumhaus-fall'}  # (notes that come with a thing itself, as in gb_ideen.js ERLAUBT)
+PFL_MIT = {'frost', 'boden', 'schutz'}
+T0 = time.time()
+HELP = r"""window.VS25 = {
+  uhr(h) { CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + Math.round(h * 60); DN.update(true); },
+  sonne: () => DN.sky(DN.jdOf(CLOCK.t)).sunEl,
+  // the main path of the draft: a place on it, s of its length from the gate, and where it leads
+  auf(s) { const W = GBAU.state.items.filter(it => it.typ === 'weg-frei' && it.o.f).map(it => ({ b: it.o.f.b, L: GBFORM.welt(it, GBFORM.kurve(it.o.f.p, false, 0.5)) }))
+      .filter(w => GBFORM.laenge(w.L) > 34).sort((a, b) => b.b - a.b)[0];
+    if (!W) return null; const G = GBFORM.laenge(W.L), a = GBNATUR.bei(W.L, G * s).p, b = GBNATUR.bei(W.L, Math.min(G, G * s + 6)).p;
+    return { x: a[0], y: a[1], yaw: (Math.atan2(b[0] - a[0], b[1] - a[1]) * 180) / Math.PI }; },
+  mitte: () => LAGE.nach(-1.5, -8),
+}; 0"""
+with lib.browser() as b:
+    errs = []
+    pg = lib.page(b, 1280, 768, errs, tier='mittel')
+    lib.boot(pg, port, '?gg&lage=echt&modus=garten&bauphase=0')
+    E = pg.evaluate
+    J = lambda s: json.loads(E('JSON.stringify(' + s + ')') or 'null')
+
+    def steps(n=6, dt=0.05):
+        for _ in range(n):
+            E(f'GAME.step({dt})')
+
+    def raf(n=2):
+        for _ in range(n):
+            E('new Promise(r => requestAnimationFrame(() => r()))')
+
+    def warte(js, s=150):
+        t0 = time.time()
+        while time.time() - t0 < s:
+            if E(js):
+                return round(time.time() - t0, 1)
+            steps(2); raf(1); time.sleep(0.3)
+        return None
+
+    def bild(name, v=None, karte=None):
+        if v:
+            E(v + '; 0'); steps(4); E(v + '; 0')
+        lib.shot(pg, OUT, name); print('    ', round(time.time() - T0), 's', flush=True)
+        if karte:  # the photo of the card, made small by the browser itself (as natur_gaerten.py does)
+            d = E("""(() => { GAME.shot(); const c = document.querySelector('#stage canvas'), k = document.createElement('canvas');
+              k.width = 600; k.height = Math.round((600 * c.height) / c.width); const g = k.getContext('2d'); g.imageSmoothingQuality = 'high';
+              g.fillRect(0, 0, k.width, k.height); g.drawImage(c, 0, 0, k.width, k.height); return k.toDataURL('image/jpeg', 0.82); })()""")
+            open(os.path.join(KARTEN, karte + '.jpg'), 'wb').write(base64.b64decode(d.split(',')[1]))
+
+    def berater():
+        E('GBAU.recheck(); 0'); steps(4); time.sleep(0.3); raf(2)
+        st = J("""({ warn: GBAU.warnings.filter(w => w.lvl === 'warn' || w.lvl === 'hint').map(w => w.lvl + ' ' + w.k + ': ' + w.text),
+              pw: GPLAN.warnings.map(w => w.level + ' ' + w.key + ': ' + w.text) })""")
+        bad = [w for w in st['warn'] if w.split(' ')[0] == 'warn' or w.split(' ')[1].rstrip(':') not in MIT_DEM_DING]
+        return bad + [w for w in st['pw'] if w.split(' ')[0] == 'warn' or w.split(' ')[1].rstrip(':') not in PFL_MIT]
+
+    def zu_fuss(p, neig=-7, fov=58):
+        E(f"GGANSICHT.geh('fuss', {{ sofort: true, x: {p['x']}, y: {p['y']}, yaw: {p['yaw']} }}); 0"); steps(24); raf(2); time.sleep(0.4); steps(8)
+        return f"GAME.view({p['x']}, {p['y']}, KERN.ground({p['x']}, {p['y']}) + 1.62, {p['yaw']}, {neig}, {fov})"
+
+    try:
+        E(HELP)
+        E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-gplan-v1'); 0")
+        E('GAME.setView3(false); 0')  # (through one's own eyes: no figure in the picture)
+        E("GGSONNE.jahreszeit('sommer'); VS25.uhr(17.6); document.querySelectorAll('#toast').forEach(e => e.style.visibility = 'hidden'); 0")
+        steps(8); lib.settle_light(pg)
+        E("GG.bibliothek.zeige('ideen')"); raf(3); warte('GPLAN.ready', 90); raf(3)
+        fertig = J('GGFERTIG.liste.map(g => g.id)'); stile = J("GBIDEEN.D.GESTALT.map(g => ({ id: g.id, s: g.beste[0] }))")
+        m = J('VS25.mitte()')
+        for gid in [i for i in fertig + [s['id'] for s in stile] if not NUR or i in NUR]:
+            n0, t0 = len(errs), time.time()
+            E("GGFERTIG.abend(false); GGSONNE.jahreszeit('sommer'); VS25.uhr(17.6); 0"); steps(4)
+            if gid in fertig:
+                r = json.loads(E(f"GGFERTIG.zeige('{gid}').then(r => JSON.stringify(r))")) or {}
+            else:
+                s = [q['s'] for q in stile if q['id'] == gid][0]
+                E(f"window.VS25i = GBIDEEN.erzeuge({{ gestalt: '{gid}', seed: {s} }}); 0")
+                r = {'ok': J("(r => !!r && r.ok !== false)(GGIDEEN.zeige(VS25i, { still: true, bleib: true }))")}
+                E("GPLAN.setAge && GPLAN.setAge(10); 0")  # (a style is shown grown, as its card does)
+            steps(12); raf(3); time.sleep(0.8); steps(12)
+            bad = berater()
+            ck(f'{gid}: laid, the advisers content', bool(r.get('ok')) and E('GBAU.state.items.length') > 20 and not bad, json.dumps({'s': round(time.time() - t0, 1), 'Teile': E('GBAU.state.items.length'), 'Berater': bad[:4]}, ensure_ascii=False))
+            E("GGANSICHT.geh('vogel', { sofort: true, ganz: true }); 0"); steps(6)
+            bild(gid + '_1_oben', f'GAME.orbit(203, 60, 60, [{m[0]}, {m[1]}, 0])')
+            p, q = (J('GGFERTIG.platz(0)'), J('GGFERTIG.platz(1)')) if gid in fertig else (J('VS25.auf(0.3)'), J('VS25.auf(0.62)'))
+            if p:
+                bild(gid + '_2_tag', zu_fuss(p), gid + '-tag' if gid in fertig else None)
+            a = J('VS25.auf(0.38)')
+            if a:
+                bild(gid + '_3_weg', zu_fuss(a, -8, 62))
+            if q:
+                bild(gid + '_4_zwei', zu_fuss(q))
+            E("GGFERTIG.abend(true); 0"); steps(10); raf(2); E('window.GGABEND && GGABEND.sofort(); GGFERTIG.feuerAn(); 0'); steps(16)
+            ck(f'{gid}: in the evening the sun is down', J('VS25.sonne()') < -1, str(J('VS25.sonne()')))
+            if p:
+                v = zu_fuss(p); E('window.GGABEND && GGABEND.sofort(); GGFERTIG.feuerAn(); 0'); steps(8)
+                bild(gid + '_5_abend', v, gid + '-abend' if gid in fertig else None)
+            if gid in fertig and J('GGFERTIG.sitz()'):
+                E("window.__ruhe = null; GGFERTIG.ruhe().then(r => { window.__ruhe = r; }); 0"); warte('window.__ruhe !== null', 60); steps(16)
+                ck(f"{gid}: „{J('GGFERTIG.sitz()')['text']}“", E('window.__ruhe === true && !!PLAY.seat'))
+                bild(gid + '_6_sitz'); E('PLAY.seat && PLAY.stand(true); 0'); steps(8)
+            # one coat of paint for all houses of today: a click on the shelf, one step of „Rückgängig“ takes it back
+            if gid in fertig:
+                E("GGFERTIG.abend(false); GG.bibliothek.zeige('ideen'); GG.neu(); 0"); steps(6); raf(3)
+                T, u0 = J('(t => t && ({ name: t.name, eur: t.eur, an: t.an }))(GGFERTIG.ton())'), E('GBAU.ui.undo.length')
+                pg.evaluate("document.querySelector('#ggbib [data-fertig=ton]').click()"); steps(12); raf(3); time.sleep(0.6); steps(12)
+                an, u1 = J('GGFERTIG.ton().an'), E('GBAU.ui.undo.length')
+                E("GGANSICHT.geh('vogel', { sofort: true, ganz: true }); 0"); steps(6)
+                bild(gid + '_8_ein_ton', f'GAME.orbit(203, 60, 60, [{m[0]}, {m[1]}, 0])')
+                E('GBAU.undo(); 0'); steps(8); raf(2)
+                ck(f'{gid}: all houses in one colour with one click, and back with one step', bool(T) and not T['an'] and an and u1 == u0 + 1 and not J('GGFERTIG.ton().an'), json.dumps({'Ton': T, 'an': an, 'Schritte': u1 - u0}, ensure_ascii=False))
+            # the bones of the garden: a clear noon in January
+            E("GGFERTIG.abend(false); GGSONNE.jahreszeit('winter'); VS25.uhr(12.4); 0"); steps(10); raf(2); time.sleep(0.5); steps(10)
+            if p:
+                bild(gid + '_7_winter', zu_fuss(p))
+            neu = [e for e in errs[n0:] if '404' not in e and 'marked for update' not in e]
+            ck(f'{gid}: no page error', not neu, json.dumps([e[:240] for e in neu[:4]]))
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        ck('the test ran through', False, str(e)[:300])
+    ck.errors([e for e in errs if '404' not in e and 'marked for update' not in e])
+    ck.done()

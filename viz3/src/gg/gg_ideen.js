@@ -921,7 +921,7 @@ export const GGIDEEN = (() => {
         0,
         6
       );
-      R.status = `${nm}: „${idee.name}“, Pflanzen nach 10 Jahren.`;
+      R.status = `${nm}: „${idee.name}“. So sieht der Garten in zehn Jahren aus.`; // (v25-stimmig)
       zeigeImRahmen(idee);
       gewachsen(idee);
     } catch (e) {
@@ -1042,7 +1042,7 @@ export const GGIDEEN = (() => {
     name: c.G.name,
     bild: c.svg,
     zeile: zeile(c.idee),
-    text: `${c.G.kurz}. ${c.idee.name}: ${(c.idee.umbau || []).length ? undListe(c.idee.umbau) + '. ' : ''}${c.G.text}`,
+    text: `${c.G.idee || c.G.kurz + '.'} ${(c.idee.umbau || []).length ? undListe(c.idee.umbau) + '. ' : ''}${c.G.text}`, // (v25-stimmig)
     gruppe: R.bestand ? 'Acht Stile – mit Umbau' : 'Acht Stile – ganze Gärten',
     such: 'stil gestaltung ganzer garten vorschlag ' + c.G.name + ' ' + c.G.kurz,
     an: () => R.gezeigt === c.idee,
@@ -1050,7 +1050,7 @@ export const GGIDEEN = (() => {
       zeigeImRahmen(c.idee);
       gewachsen(c.idee);
       R.letzte = { gestalt: c.G.id, seed: c.idee.seed };
-      R.status = `${c.G.name}: „${c.idee.name}“, Pflanzen nach 10 Jahren.`;
+      R.status = `${c.G.idee || c.G.name + '.'} So sieht der Garten in zehn Jahren aus.`; // (v25-stimmig)
       neuZeichnen();
     },
   });
@@ -1230,7 +1230,7 @@ export const GGIDEEN = (() => {
       if (r && r.ok) {
         gewachsen(idee);
         R.letzte = null;
-        R.status = `„${idee.name}“ liegt in Entwurf ${r.entwurf}, Pflanzen nach 10 Jahren.`;
+        R.status = `„${idee.name}“ liegt in Entwurf ${r.entwurf}. So sieht der Garten in zehn Jahren aus.`; // (v25-stimmig)
       }
       return r;
     },
