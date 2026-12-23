@@ -98,9 +98,9 @@ export const WPLATZ = (() => {
   // ---------------- the building it stands in ----------------
   // today's lean-to with its annex: x along its length (heading 90° in the drawing), the front (north) open, the annex open to the east
   const HEUTE_BAU = { x0: -5.6, x1: 1.2, y0: -40.5, y1: -38.0, h: 2.2, offen: ['n', 'o'] };
-  function gebaeude() {
+  function heuteBau() {
     const B = BUILD.werkstatt;
-    if (!WSTUECK.da() || !B || GBBEST.weg('werkstatt')) return null;
+    if (!WSTUECK.da() || !B) return null;
     const q = HEUTE_BAU,
       m = B.tf((q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2);
     return {
@@ -111,16 +111,62 @@ export const WPLATZ = (() => {
       l: WPREIN.r2(q.x1 - q.x0),
       d: q.y1 - q.y0,
       h: q.h,
-      innen: [
-        [
-          [q.x0, q.y0],
-          [q.x1, q.y0],
-          [q.x1, q.y1],
-          [q.x0, q.y1],
-        ].map(p => B.tf(p[0], p[1])),
-      ],
       offen: q.offen.slice(),
     };
+  }
+  // the planned workshops of the draft (gbau/gb_mehr_werkbau.js), one with its neighbour in line as one room (a hall and its annex)
+  const istBau = it => it.typ === 'werkschuppen';
+  function geplante() {
+    const L = GBAU.state.items.filter(istBau).map(it => {
+      const o = GBKAT.opts(it.typ, it.o),
+        auf = k => o[k] === 'offen' || o[k] === 'tor';
+      return {
+        key: 'g:' + it.id,
+        x: it.x,
+        y: it.y,
+        az: it.az,
+        l: o.w - 0.12,
+        d: o.d - 0.12,
+        h: o.h,
+        offen: [auf('sv') && 'n', auf('sh') && 's', auf('sr') && 'o', auf('sl') && 'w'].filter(Boolean),
+      };
+    });
+    const out = [];
+    for (const G of L.sort((a, b) => b.l * b.d - a.l * a.d)) {
+      const M = out.find(A => {
+        const p = WPREIN.lokal(A, G.x, G.y),
+          gerade = Math.abs(((G.az - A.az + 540) % 360) - 180) < 3,
+          luecke = Math.abs(p[0]) - (A.l + G.l) / 2;
+        return gerade && Math.abs(p[1]) < 0.4 && luecke < 0.4 && luecke > -0.4;
+      });
+      if (!M) {
+        out.push(G);
+        continue;
+      }
+      const p = WPREIN.lokal(M, G.x, G.y),
+        a = Math.min(-M.l / 2, p[0] - G.l / 2),
+        b = Math.max(M.l / 2, p[0] + G.l / 2),
+        s = p[0] > 0 ? 'o' : 'w',
+        m = welt(M, (a + b) / 2, 0);
+      M.offen = M.offen.filter(q => q !== s).concat(G.offen.includes(s) ? s : []);
+      Object.assign(M, { x: m[0], y: m[1], l: b - a, d: Math.min(M.d, G.d) });
+    }
+    return out;
+  }
+  // where the machines are: the building most of them stand in (a planned one goes before today's lean-to once that is taken down)
+  function gebaeude() {
+    const L = geplante(),
+      H = heuteBau();
+    if (H && !GBBEST.weg('werkstatt')) L.push(H);
+    if (!L.length) return null;
+    const S = liste().filter(E => !E.weg);
+    let best = null;
+    for (const G of L) {
+      G.innen = [viereck(G, [-G.l / 2, G.l / 2, -G.d / 2, G.d / 2])];
+      const n = S.filter(E => WPREIN.innen([E.x, E.y], G.innen[0])).length;
+      if (!best || n > best.n) best = { n, G };
+    }
+    return best.G;
   }
   // ---------------- what is wrong, a free place ----------------
   function pruefe(key) {
@@ -188,6 +234,6 @@ export const WPLATZ = (() => {
     FN.add(fn);
     return () => FN.delete(fn);
   };
-  return { liste, eintrag, setze, setzeAlle, platz, pruefe, gebaeude, gute, an, masch };
+  return { liste, eintrag, setze, setzeAlle, platz, pruefe, gebaeude, heuteBau, istBau, gute, an, masch };
 })();
 window.WPLATZ = WPLATZ;

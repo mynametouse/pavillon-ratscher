@@ -113,6 +113,9 @@ export const GGBEST = (() => {
   }
   // ---------------- the footprint: middle, direction of the long side, length and depth (all its rectangles together) ----------------
   function umriss(k) {
+    // v25-werkstatt: the workshop's own is that of its lean-to – what is written down for it is the hall and the yard of the plan
+    const H = k === 'werkstatt' && window.WPLATZ && window.WPLATZ.heuteBau();
+    if (H) return { x: H.x, y: H.y, az: H.az, w: H.l, d: H.d };
     const R = rechte(k);
     if (!R.length) return null;
     const g = R.reduce((a, r) => (r.hx * r.hy > a.hx * a.hy ? r : a)),
@@ -444,7 +447,7 @@ export const GGBEST = (() => {
     // (v25-werkstatt: its place only – the size chosen for a machine stays)
     return setze(k, c.weg || c.o ? Object.assign({ weg: c.weg }, c.o && { o: c.o }) : null);
   }
-  // the types that can stand in its place: buildings, open buildings and a few areas
+  // the types that can stand in its place: buildings, open buildings and a few areas (v25-werkstatt: a workshop first in the workshop's)
   const ERSATZ = [
     'laube',
     'pulthaus',
@@ -842,7 +845,7 @@ export const GGBEST = (() => {
     if (S.ersetzen === k && !weg) {
       const U = umriss(k);
       h += `<div class="gg-best-ers"><p class="gg-note"><span>Statt ${esc(GBBEST.name(k))} (${U ? de(U.w) + ' × ' + de(U.d) + ' m' : ''}) – in seiner Größe, so weit der Typ es zulässt:</span></p><div class="gg-best-liste">`;
-      for (const id of ERSATZ) {
+      for (const id of k === 'werkstatt' ? ['werkschuppen', ...ERSATZ] : ERSATZ) {
         const T = GBKAT.typ(id);
         if (!T) continue;
         const bild = window.GBBILD && GBBILD.url ? GBBILD.url('bau', id) : '';

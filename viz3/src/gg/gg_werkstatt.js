@@ -35,6 +35,11 @@ export const GGWERK = (() => {
   }
   const key = s => stueck(s) || geplant(s);
   const imBau = s => !!s && s.art === 'bestand' && s.id === 'werkstatt' && WSTUECK.da();
+  // … or a workshop planned in the draft
+  const neuBau = s => {
+    const it = s && s.art === 'bau' && GBAU.state.items.find(q => q.id === s.id);
+    return !!it && WPLATZ.istBau(it);
+  };
   // ---------------- the size of a machine of today ----------------
   const WORT = { kloetze: 'Klötze', fuesse: 'Stahlfüße', fahrgestell: 'Fahrgestell' };
   const kn = (attr, icon, text, title) =>
@@ -103,14 +108,17 @@ export const GGWERK = (() => {
     }
     GGr.neu();
   }
-  // ---------------- the workshop chosen: what stands in it ----------------
+  // ---------------- the workshop chosen: what stands in it, its building made anew ----------------
   function bauHtml(s) {
-    if (!imBau(s) || !GGr || GBBEST.weg('werkstatt')) return '';
-    const L = WPLATZ.liste(),
-      best = GBAU.state.best || {},
-      anders = Object.keys(best).some(k => k.startsWith('h:ws-')),
+    const neu = neuBau(s);
+    if (!GGr || !(neu || imBau(s))) return '';
+    const L = WPLATZ.liste();
+    if (!L.length) return '';
+    const best = GBAU.state.best || {},
+      weg = !!(best.werkstatt && best.werkstatt.weg),
+      anders = weg || Object.keys(best).some(k => k.startsWith('h:ws-')),
       W = WPLATZ.pruefe().slice(0, 1);
-    return (
+    let h =
       '<h4>Einrichten</h4><p class="gg-note">' +
       GGr.ic('werk', 14) +
       '<span>Ein Stück wählen, dann ziehen; R dreht, Pfeiltasten schieben 10 cm.</span></p><div class="gb-chips gg-werk-liste">' +
@@ -120,25 +128,124 @@ export const GGWERK = (() => {
       ).join('') +
       '</div>' +
       (W.length ? `<p class="gg-note warn">${GGr.ic('warn', 14)}<span>${esc(W[0].text)}</span></p>` : '') +
-      (anders
-        ? `<div class="gg-akt">${kn('data-gw="heute"', 'undo', 'Alles wie heute', 'Maschinen und Bänke stehen wieder, wo sie heute stehen')}</div>`
-        : '')
-    );
+      '<div class="gg-akt">' +
+      kn(
+        'data-gw="gut"',
+        'check',
+        'Gute Aufstellung',
+        'Bänke an die Wände, Maschinen in der Reihenfolge der Arbeit: Lager, Zuschnitt, Leimen, Hobeln, Schleifen, Ölen'
+      );
+    if (anders)
+      h += kn(
+        'data-gw="heute"',
+        'undo',
+        'Alles wie heute',
+        'Unterstand, Maschinen und Bänke stehen wieder, wie sie heute stehen'
+      );
+    h += '</div>';
+    if (!neu && !weg)
+      h +=
+        '<h4>Umbauen</h4><p class="gg-fein">Länge, Tiefe, Höhe, Dach und jede Wand frei wählen. Die Maschinen bleiben stehen.</p><div class="gg-akt">' +
+        kn(
+          'data-gw="umbau"',
+          'haus',
+          'Unterstand umbauen',
+          'Der Unterstand wird ein Bauwerk des Entwurfs, in den Maßen von heute – dann an den Seiten ziehen oder Maße wählen'
+        ) +
+        kn(
+          'data-gw="halle"',
+          'haus',
+          'Neue Halle',
+          'Eine geschlossene Werkstatt, 8 × 5 m, mit Schiebetor und Fenstern an seiner Stelle – jedes Maß lässt sich danach ändern'
+        ) +
+        '</div>';
+    return h;
   }
   function bauKlick(t) {
     const b = t.closest('[data-gw-st],[data-gw]');
     if (!b) return;
     if (b.dataset.gwSt) return void waehle(b.dataset.gwSt);
-    if (b.dataset.gw === 'heute') {
-      wieHeute();
-      GGr.neu();
-    }
+    const a = b.dataset.gw;
+    if (a === 'heute') wieHeute();
+    else if (a === 'gut')
+      WPLATZ.gute().then(L => {
+        toast(
+          L.length
+            ? `${L.length === 1 ? 'Ein Stück steht' : L.length + ' Stücke stehen'} jetzt anders – in der Reihenfolge der Arbeit. „Rückgängig“ stellt alles zurück.`
+            : 'Besser geht es hier nicht: Alles steht schon gut.',
+          3600
+        );
+        GGr.neu();
+      });
+    else if (a === 'umbau') umbauen(false);
+    else if (a === 'halle') umbauen(true);
+    GGr.neu();
+  }
+  // today's lean-to becomes a building of the draft: its two bays in their measures, or a closed hall in their place – one step of „Rückgängig“
+  function umbauen(halle) {
+    const H = WPLATZ.heuteBau();
+    if (!H) return 0;
+    let ids = [];
+    const tu = () => {
+      GBAU.bestand('werkstatt', Object.assign({ dx: 0, dy: 0, da: 0 }, GBBEST.aend('werkstatt'), { weg: true }));
+      ids = GBAU.mehrere(add => {
+        const setz = (u, v, o) => {
+          const p = WPREIN.welt(H, u, v);
+          add({ typ: 'werkschuppen', x: Math.round(p[0] * 1e4) / 1e4, y: Math.round(p[1] * 1e4) / 1e4, az: H.az, o });
+        };
+        // (its back wall stays where it is, the hall reaches further to the front)
+        if (halle)
+          setz(0, -H.d / 2 + 2.5, {
+            w: 8,
+            d: 5,
+            h: 2.5,
+            zu: 'rund',
+            dach: 'sattel',
+            neig: 20,
+            licht: 'halb',
+            boden: 'beton',
+          });
+        else {
+          setz(-0.9, 0, { w: 5, d: 2.6, h: 2 });
+          setz(2.5, 0, {
+            w: 1.8,
+            d: 2.6,
+            h: 1.9,
+            neig: 7,
+            ueb: 0.3,
+            licht: 'ganz',
+            zu: 'einzeln',
+            sh: 'platten',
+            sl: 'offen',
+          });
+        }
+      });
+    };
+    if (GGr && GGr.on && GGr.verlauf) GGr.verlauf.gruppe(halle ? 'Neue Werkstatthalle' : 'Unterstand umbauen', tu);
+    else tu();
+    if (ids[0] && GGr) GGr.waehle('bau', ids[0]);
+    if (ids[0])
+      toast(
+        halle
+          ? 'Halle gesetzt. Säge und Aggregat stehen noch wie heute: „Gute Aufstellung“ ordnet alles um das neue Gebäude.'
+          : 'Der Unterstand ist jetzt ein Bauwerk des Entwurfs: an den Seiten ziehen oder rechts Maße, Dach und Wände wählen.',
+        5200
+      );
+    return ids[0] || 0;
   }
   const waehle = k => GGr && (k.startsWith('h:') ? GGr.waehle('heute', k.slice(2)) : GGr.waehle('bau', +k.slice(2)));
   function wieHeute() {
     const L = {};
-    for (const k of Object.keys(GBAU.state.best || {})) if (k.startsWith('h:ws-')) L[k] = null;
-    return Object.keys(L).length ? GBAU.bestand(L) : false;
+    for (const k of Object.keys(GBAU.state.best || {})) if (k.startsWith('h:ws-') || k === 'werkstatt') L[k] = null;
+    const neu = GBAU.state.items.filter(WPLATZ.istBau).map(it => it.id),
+      tu = () => {
+        for (const id of neu) GBAU.remove(id);
+        if (Object.keys(L).length) GBAU.bestand(L);
+      };
+    if (!neu.length && !Object.keys(L).length) return false;
+    if (GGr && GGr.on && GGr.verlauf) GGr.verlauf.gruppe('Werkstatt wie heute', tu);
+    else tu();
+    return true;
   }
   // ---------------- the floor: room that has to stay free, the way of the wood ----------------
   const F = { g: new THREE.Group(), sig: '', mats: null };
@@ -214,7 +321,7 @@ export const GGWERK = (() => {
   function zeichne() {
     const s = GGr && GGr.on && VON_OBEN() ? GGr.sel : null,
       k = key(s),
-      ganz = imBau(s);
+      ganz = imBau(s) || neuBau(s);
     if (!k && !ganz) {
       if (F.g.visible) {
         F.g.visible = false;
@@ -251,15 +358,32 @@ export const GGWERK = (() => {
     F.g.visible = true;
     markDirty();
   }
+  // … and of a planned workshop: everything of its roof and its covering above the beams
+  let NEUD = '';
+  function neuDach(ab) {
+    const L = window.GB3D && window.GB3D.LIVE,
+      ids = ab ? GBAU.state.items.filter(WPLATZ.istBau).map(it => it.id) : [],
+      sig = ids.join() + '|' + (L ? ids.map(id => L.get(id) && L.get(id).key).join() : '');
+    if (sig === NEUD || !L) return;
+    NEUD = sig;
+    for (const e of L.values())
+      if (e.it.typ === 'werkschuppen')
+        for (const me of e.group.children)
+          if (me.isMesh && me.userData.dachhaut) me.layers.mask = ids.includes(e.it.id) ? 0 : 1;
+    markDirty(true);
+  }
   function nach() {
     const s = GGr && GGr.on ? GGr.sel : null;
     WSTUECK.dach(VON_OBEN() && (imBau(s) || !!stueck(s)));
+    neuDach(VON_OBEN() && (neuBau(s) || !!key(s)));
     zeichne();
   }
   (window.GGQ = window.GGQ || []).push(GG => {
     GGr = GG;
     GG.eigenschaften.teil({ id: 'werk-groesse', order: 10.5, fuer: s => !!key(s), html, klick });
     GG.eigenschaften.teil({ id: 'werk-einrichten', order: 10.5, fuer: imBau, html: bauHtml, klick: bauKlick });
+    // (a planned workshop: under its own measures)
+    GG.eigenschaften.teil({ id: 'werk-einrichten-neu', order: 12.5, fuer: neuBau, html: bauHtml, klick: bauKlick });
   });
   for (const e of ['gg:auswahl', 'gg:modus', 'gbau:modus', 'gbau:ansicht', 'gg:flug', 'werk:platz', 'phase'])
     KERN.on(e, () => setTimeout(nach, 0));
@@ -272,6 +396,7 @@ export const GGWERK = (() => {
     stueck,
     waehle,
     wieHeute,
+    umbauen,
     groesse,
     nach,
     boden: F.g,

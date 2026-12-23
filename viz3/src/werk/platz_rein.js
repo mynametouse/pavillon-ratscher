@@ -403,11 +403,16 @@ export const WPREIN = (() => {
         Math.max(0, Math.min(A[1], B[1]) - Math.max(A[0], B[0])) *
         Math.max(0, Math.min(A[3], B[3]) - Math.max(A[2], B[2])),
       raus = (A, w) => (A[1] - A[0]) * (A[3] - A[2]) - flaeche2(A, w);
-    const innen = [-hu, hu, -hv, hv];
+    const innen = [-hu, hu, -hv, hv],
+      tore = G.tore || []; // before and behind a gate nothing stands: [x0, x1, y0, y1] in the building's frame
     // what takes part: with its body and its areas; the ones outside keep their place
     const S = L.filter(E => !E.weg).map(E => {
       const p = lokal(P0, E.x, E.y),
-        fest = DRAUSSEN.has(E.typ) || E.typ === 'ws-blockbandsaege' || E.name === 'Schubkarre',
+        // (a table or a barrow that stands outside today is there for a reason: only what runs on electricity comes in)
+        fest =
+          DRAUSSEN.has(E.typ) ||
+          E.name === 'Schubkarre' ||
+          (!(E.technik && E.technik.volt) && (Math.abs(p[0]) > hu + 0.25 || Math.abs(p[1]) > hv + 0.25)),
         q0 = ((Math.round((G.az - E.az) / 90) % 4) + 4) % 4,
         T = {
           E,
@@ -443,6 +448,7 @@ export const WPREIN = (() => {
         M = [K[0] - 0.04, K[1] + 0.04, K[2] - 0.04, K[3] + 0.04];
       let c = raus(K, innen) * 60;
       for (const Z of stehen) c += flaeche2(M, Z.K) * 120;
+      for (const Z of tore) c += flaeche2(K, Z) * 25;
       if (c > 30) return c + 100;
       for (const f of T.fl) {
         const R = legt(f.r, u, v, q),
@@ -483,36 +489,62 @@ export const WPREIN = (() => {
                   : 9;
         c += Math.abs(d - 0.03) * 5;
       }
-      if (T.soll !== undefined) c += Math.abs(u - T.soll) * 0.7;
+      if (T.soll !== undefined) c += Math.abs(u - T.soll) * (T.wand ? 0.8 : 1.6);
       return c;
     };
-    // the walls' cabinets and benches first, then the free machines, twice round
-    const reihe = [...drin.filter(T => T.wand), ...drin.filter(T => !T.wand)],
+    // Several ways to begin – walls first, machines first, the large first, from the other end –, three rounds each; the best of them, and today's own layout
+    // when nothing is better
+    const war = new Map(S.map(T => [T, { u: T.u, v: T.v, q: T.q }])),
       da = S.filter(T => T.fest),
-      war = new Map(S.map(T => [T, { u: T.u, v: T.v, q: T.q }]));
-    for (let runde = 0; runde < 3; runde++)
-      for (const T of reihe) {
-        const steht = runde ? S.filter(Z => Z !== T) : [...da, ...reihe.slice(0, reihe.indexOf(T))];
-        let best = null;
-        for (let q = 0; q < 4; q++) {
-          const w = q % 2 ? T.k[3] - T.k[2] : T.k[1] - T.k[0],
-            d = q % 2 ? T.k[1] - T.k[0] : T.k[3] - T.k[2],
-            U = [],
-            V = [];
-          for (let u = -hu + w / 2 + 0.03; u <= hu - w / 2 - 0.029; u += 0.15) U.push(u);
-          for (let v = -hv + d / 2 + 0.03; v <= hv - d / 2 - 0.029; v += 0.15) V.push(v);
-          U.push(hu - w / 2 - 0.03);
-          V.push(hv - d / 2 - 0.03);
-          for (const u of U)
-            for (const v of V) {
-              const c = kosten(T, u, v, q, steht);
-              if (!best || c < best.c - 1e-6) best = { c, u, v, q };
-            }
+      summe = () =>
+        drin.reduce(
+          (c, T) =>
+            c +
+            kosten(
+              T,
+              T.u,
+              T.v,
+              T.q,
+              S.filter(Z => Z !== T)
+            ),
+          0
+        ),
+      gross = T => (T.k[1] - T.k[0]) * (T.k[3] - T.k[2]),
+      reihen = [
+        [...drin.filter(T => T.wand), ...drin.filter(T => !T.wand)],
+        [...drin.filter(T => !T.wand), ...drin.filter(T => T.wand)],
+        drin.slice().sort((x, y) => gross(y) - gross(x)),
+        drin.slice().reverse(),
+      ];
+    let bester = { c: summe() - 0.5, L: null };
+    for (const reihe of reihen) {
+      for (let runde = 0; runde < 3; runde++)
+        for (const T of reihe) {
+          const steht = runde ? S.filter(Z => Z !== T) : [...da, ...reihe.slice(0, reihe.indexOf(T))];
+          let best = null;
+          for (let q = 0; q < 4; q++) {
+            const w = q % 2 ? T.k[3] - T.k[2] : T.k[1] - T.k[0],
+              d = q % 2 ? T.k[1] - T.k[0] : T.k[3] - T.k[2],
+              U = [],
+              V = [];
+            for (let u = -hu + w / 2 + 0.03; u <= hu - w / 2 - 0.029; u += 0.15) U.push(u);
+            for (let v = -hv + d / 2 + 0.03; v <= hv - d / 2 - 0.029; v += 0.15) V.push(v);
+            U.push(hu - w / 2 - 0.03);
+            V.push(hv - d / 2 - 0.03);
+            for (const u of U)
+              for (const v of V) {
+                const c = kosten(T, u, v, q, steht);
+                if (!best || c < best.c - 1e-6) best = { c, u, v, q };
+              }
+          }
+          if (best) T.setz(best.u, best.v, best.q);
+          yield T.E.key;
         }
-        if (best) T.setz(best.u, best.v, best.q);
-        if (!runde) da.push(T);
-        yield T.E.key;
-      }
+      const c = summe();
+      if (c < bester.c) bester = { c, L: drin.map(T => [T, T.u, T.v, T.q]) };
+    }
+    for (const [T, u, v, q] of bester.L || drin.map(T => [T, war.get(T).u, war.get(T).v, war.get(T).q]))
+      T.setz(u, v, q);
     // what stays outside makes room when the building or a machine now stands on it
     for (const T of S.filter(Z => Z.fest)) {
       const stoert = () =>
@@ -529,6 +561,7 @@ export const WPREIN = (() => {
               if (best && weg >= best.weg) continue;
               const K = legt(T.k, u, v, q);
               if (flaeche2([K[0] - 0.3, K[1] + 0.3, K[2] - 0.3, K[3] + 0.3], innen) > 0.01) continue;
+              if (tore.some(Z => flaeche2(K, Z) > 0.01)) continue;
               if (
                 S.some(
                   Z =>
