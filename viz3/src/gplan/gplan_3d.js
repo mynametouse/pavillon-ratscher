@@ -21,7 +21,8 @@ export const GP3D = (() => {
   // garten-pflanzen (V20s), natur-stauden: the perennials, herbs, vegetables, bulbs and ground covers of the plan stand as the plants of the planned beds do
   // (gbau/gb_staude.js: small models near, their pictures far; window.GBKARTEN loads later). The few kinds without a model of their own borrow the nearest
   // in look: comfrey – sage's broad cushion, columbine – cranesbill, marigold and nasturtium – tagetes, wild garlic – lily of the plantain kind, garlic –
-  // the leek, bush bean – the potato's leafy clump, pea – the pole bean, courgette – the pumpkin, white clover – the red one, woodruff – barrenwort.
+  // the leek, bush bean – the potato's leafy clump, pea – the pole bean, courgette – the pumpkin, white clover – the red one, woodruff – barrenwort. (k_…: the names of the kitchen
+  // plants in gplan/gp_ernte_arten.js, known to GBSTAUDE as well)
   const KARTE = {
     'beinwell-bocking-14': 'kuechensalbei',
     schnittlauch: 'schnittlauch',
@@ -34,7 +35,7 @@ export const GP3D = (() => {
     weissklee: 'rotklee',
     waldmeister: 'elfenblume',
     knoblauch: 'lauch',
-    gartenerdbeere: 'erdbeere',
+    gartenerdbeere: 'k_erdbeere',
     tomate: 'tomate',
     buschbohne: 'kartoffel',
     erbse: 'bohne',
@@ -43,14 +44,14 @@ export const GP3D = (() => {
     kartoffel: 'kartoffel',
     moehre: 'moehre',
     zwiebel: 'zwiebel',
-    pfluecksalat: 'salat',
+    pfluecksalat: 'k_salat',
     mangold: 'mangold',
     gruenkohl: 'gruenkohl',
     lauch: 'lauch',
     petersilie: 'petersilie',
     dill: 'dill',
     thymian: 'thymian',
-    salbei: 'kuechensalbei',
+    salbei: 'k_salbei',
     rosmarin: 'rosmarin',
     minze: 'minze',
     liebstoeckel: 'liebstoeckel',

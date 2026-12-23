@@ -1093,7 +1093,7 @@ const F = {
         gl: 0.7,
       });
     }
-    const p = round(22 * max(s.sa, s.bl * 0.4) * misch(1, fein, 0.4));
+    const p = s.ohne ? 0 : round(22 * max(s.sa, s.bl * 0.4) * misch(1, fein, 0.4));
     for (let i = 0; i < p; i++) {
       const a = i * 2.39996 + 1,
         t = misch(0.16, 0.92, R()),

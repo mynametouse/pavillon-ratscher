@@ -6,7 +6,7 @@
 //   GBSTAUDEBAU.kennt(art)                     the name of its model, or null ('beetrose' → 'rose')
 //   GBSTAUDEBAU.stiel(art, k, l)               a cut stalk with its flower (gb_staude_stiel.js), or null
 //   GBSTAUDEBAU.zustand(art, v, tag)           { g, bl, kn, vb, sa, tr, gelb } or null (nothing above the ground)
-//   GBSTAUDEBAU.modell(art, v, { tag } | { stufe }, fein)  → { n, tris, pos, nor, uv, far, zus, idx, blueten, zellen, hoch, breit } or null
+//   GBSTAUDEBAU.modell(art, v, { tag, ohne } | { stufe }, fein)  → { n, tris, pos, nor, uv, far, zus, idx, blueten, zellen, hoch, breit } or null
 import { GBSTAUDEKIT as K } from './gb_staude_kit.js';
 import { GBGRUEN } from './gb_gruen.js';
 import { STAUDEN_A } from './gb_staude_a.js';
@@ -26,7 +26,12 @@ export const GBSTAUDEBAU = (() => {
     beetrose: 'rose',
     bodendeckerrose: 'rose',
     vergissmeinnicht: 't_vergiss',
+    k_salbei: 'kuechensalbei',
+    k_stangenbohne: 'bohne',
   };
+  // … and the kitchen plants of the harvest (gplan/gp_ernte_arten.js, natur-ernte: k_tomate …)
+  for (const a of 'tomate kuerbis kartoffel moehre zwiebel lauch salat kohl gruenkohl mangold rhabarber erdbeere petersilie dill schnittlauch thymian rosmarin minze liebstoeckel lavendel sonnenblume narzisse'.split(' '))
+    ALIAS['k_' + a] = a;
   const ARTEN = {};
   for (const [id, A] of Object.entries(GBGRUEN.ARTEN))
     if (id !== 'w_boden') ARTEN[id] = { hoch: A.h, breit: A.b, gruen: true, zellen: ['gruen'] };
@@ -39,6 +44,8 @@ export const GBSTAUDEBAU = (() => {
     ' '
   ))
     if (ARTEN[id]) ARTEN[id].bunt = true;
+  // what ripens on these can be left out (z.ohne): who hangs up fruit to pick brings his own
+  for (const id of ['tomate', 'bohne', 'kuerbis', 'erdbeere']) ARTEN[id].frucht = true;
   for (const [id, A] of Object.entries(ARTEN)) A.rahmen = RAHMEN[id] || [A.breit * 0.9, A.hoch * 1.35];
   const kennt = art => (ARTEN[art] ? art : ALIAS[art] || null);
   // the picture of gb_gruen.js as one cell of the big one
@@ -95,8 +102,9 @@ export const GBSTAUDEBAU = (() => {
       A = id && ARTEN[id];
     if (!A) return null;
     if (A.gruen) return ausGruen(id, A, v, z, fein);
-    const S = z.stufe ? STUFEN[z.stufe] : zustand(id, v, z.tag ?? 160);
+    const S = z.stufe ? Object.assign({}, STUFEN[z.stufe]) : zustand(id, v, z.tag ?? 160);
     if (!S) return null;
+    if (z.ohne && A.frucht) Object.assign(S, { sa: 0, ohne: true });
     const B = new K.Bau();
     A.bau(B, Object.assign({ R: K.zufall(saat(id, v)), fein, v }, S));
     return B.fertig();

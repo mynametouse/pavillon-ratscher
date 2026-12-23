@@ -16,6 +16,7 @@
 //                                     build it anew)
 //   GBSTAUDE.material()               the cards' material · .netz(mesh) makes a mesh with such a geometry one of ours (shadow)
 //   GBSTAUDE.stiel(art, k, o)         a cut stalk with its flower: { geo, mat, l, blueten } – foot at 0, upwards y (bunches, harvest, vases)
+//   GBSTAUDE.fruechte(false)          plants without what ripens on them (someone else hangs it up to be picked)
 //   GBSTAUDE.S                        { arten, bereit, nah, tris, ecken, ms … } · .fertig() → Promise: everything asked for has come (tests, pictures)
 import * as THREE from 'three';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -41,6 +42,7 @@ export const GBSTAUDE = (() => {
     werkMs: 0,
     voll: 0,
     fehler: '',
+    fruechte: true,
   };
   const { min, max, floor, hypot, sin, cos, sqrt, round, abs } = Math;
   // metres from the eye: [fine … coarse] a band, [near … cards] a band – by the render tier; „schnell“ has cards only
@@ -456,7 +458,7 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
       p = E.P && E.P[0],
       o = E.nur
         ? { nur: E.nur }
-        : { nr: E.i, key: E.key, art: E.art, tag: E.soll, w: p.s.w, h: p.s.h, ob: p.o.w, bunt: E.P[1].o !== p.o };
+        : { nr: E.i, key: E.key, art: E.art, tag: E.soll, w: p.s.w, h: p.s.h, ob: p.o.w, bunt: E.P[1].o !== p.o, ohne: !S.fruechte };
     if (werk()) W.postMessage(o);
     else
       setTimeout(() => {
@@ -1061,6 +1063,12 @@ void RE_Direct_Staude( const in IncidentLight directLight, const in vec3 geometr
     bilder,
     altesBild,
     netzBereit: nahNetz,
+    // whoever hangs up fruit to pick (natur-ernte) takes the painted ones off the plants: tomatoes, beans, pumpkins, strawberries
+    fruechte(an) {
+      if (S.fruechte === !!an) return;
+      S.fruechte = !!an;
+      for (const E of ART.values()) if (E.A.frucht) auftrag(E);
+    },
     get netzNah() {
       return NETZ;
     },
