@@ -99,7 +99,11 @@ with lib.browser() as b:
         ck('flies at the compost', st['zahl'].get('fliege', 0) >= 2, json.dumps([st['zahl'], st['um']]))
         nah('43_fliege', "t.id === 'fliege' && t.st === 'sitz'", 0.1, 26, 0.6)
         E("GBAU.undo && GBAU.undo(); 0")
-    q = J("INSORTE.dung(LAGE.C[0], LAGE.C[1], 80).filter(o => o.art === 'tisch').map(o => [o.x, o.y, o.z])[0] || null")
+    # a table of its own on the lawn (the one of today may stand indoors, where no wasp comes)
+    E("window.NIT2 = GBAU.add('tisch-holz', LAGE.nach(6.5, -10)[0], LAGE.nach(6.5, -10)[1], { az: 90 }); GBAU.select(0); 0")
+    lib.until(pg, "[...GB3D.LIVE.values()].some(e => e.it.typ === 'tisch-holz')", 20)
+    q = J("INSORTE.dung(LAGE.nach(6.5, -10)[0], LAGE.nach(6.5, -10)[1], 3).filter(o => o.art === 'tisch').map(o => [o.x, o.y, o.z])[0] || null")
+    ck('the table is known as one', bool(q), json.dumps(J("[...GB3D.LIVE.values()].map(e => e.it.typ)")))
     if q:
         E('NI.tag(8, 28, 13, 20)')
         lib.settle_light(pg)
@@ -130,7 +134,10 @@ with lib.browser() as b:
         st = J('INSEKTEN.stand()')
         ck('ants on their road at the foot of the wall', st['um']['strasse'] >= 10, json.dumps(st['um']))
         speicher('44_ameisen', E("""(() => { const s = INSEKTEN.S.strasse; if (!s) return NI.bild(GAME.P.x, GAME.P.y, 1.6, GAME.P.x, GAME.P.y + 1, 0, 50);
-          const p = s.s.P[5], q = s.s.P[8], z = s.z[6], mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, dx = GAME.P.x - mx, dy = GAME.P.y - my, l = Math.hypot(dx, dy) || 1; return NI.bild(mx + dx / l * 0.24, my + dy / l * 0.24, z + 0.17, mx, my, z, 40); })()"""))
+          // (where the most of them are)
+          const O = s.s.A.map(a => INSREIN.strasseOrt(s.s, a)), n = O.map(o => O.filter(q => Math.hypot(q[0] - o[0], q[1] - o[1]) < 0.12).length), [mx, my] = O[n.indexOf(Math.max(...n))],
+            i = s.s.P.reduce((b, p, k) => Math.hypot(p[0] - mx, p[1] - my) < Math.hypot(s.s.P[b][0] - mx, s.s.P[b][1] - my) ? k : b, 0), z = s.z[i], dx = GAME.P.x - mx, dy = GAME.P.y - my, l = Math.hypot(dx, dy) || 1;
+          return NI.bild(mx + dx / l * 0.2, my + dy / l * 0.2, z + 0.13, mx, my, z, 36); })()"""))
 
     # ---- midges in the low sun ----
     E('NI.tag(6, 25, 20, 25); INSEKTEN.debug.lage({ wind: 0.4, T: 18 }); 0')

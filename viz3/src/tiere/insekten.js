@@ -118,7 +118,7 @@ export const INSEKTEN = (() => {
       azur: U => Math.min(5, U.halm.filter(h => h.art === 'teich').length / 3),
       fliege: U => Math.min(8, U.dung.reduce((a, d) => a + d.g, 0) * 1.5),
       motte: U => Math.min(7, U.lampe.length * 2.4),
-      leucht: U => U.gras * 38,
+      leucht: U => U.gras * 60,
       heuschrecke: U => U.gras * 4,
     },
     // how far off a kind may be before it is let go (m; the others 17)
@@ -556,7 +556,7 @@ export const INSEKTEN = (() => {
       const p = INSORTE.ameisen(W.haus, x, y),
         key = p && p[0].map(v => v.toFixed(2)).join();
       if (!p) S.strasse = null;
-      else if (!S.strasse || S.strasse.key !== key) S.strasse = { key, s: I.strasse(p, 20, R), z: null, da: false };
+      else if (!S.strasse || S.strasse.key !== key) S.strasse = { key, s: I.strasse(p, 64, R), z: null, da: false };
     } else S.strasse = null;
   }
   function orteNeu(x, y, doy) {
@@ -735,8 +735,8 @@ export const INSEKTEN = (() => {
     // along the brook and wherever the grass stands high, most of them a few steps off
     leucht: () => {
       const b = S.um.nass.find(w => w.art === 'bach'),
-        // half of them where one looks
-        vor = R() < 0.5 ? 4 + R() * 9 : 0,
+        // most of them where one looks
+        vor = R() < 0.6 ? 4 + R() * 9 : 0,
         mx = W.beob[0] + W.blick[0] * vor,
         my = W.beob[1] + W.blick[1] * vor,
         q = vor ? 11 : 26;
@@ -1341,7 +1341,7 @@ export const INSEKTEN = (() => {
           s.x + Q.sx + Q.x[i],
           s.y + Q.sy + Q.y[i],
           s.z + Q.z[i],
-          s.id === 'wintermuecke' ? 0.0082 : 0.0062,
+          s.id === 'wintermuecke' ? 0.0086 : 0.0074,
           FARBE[s.id],
           Q.v[j] * 0.014,
           Q.v[j + 1] * 0.014,
@@ -1434,6 +1434,7 @@ export const INSEKTEN = (() => {
     // the ants at the foot of the wall: only for who bends down
     if (S.strasse && S.strasse.da) {
       const Q = S.strasse;
+      let nahe = 0;
       for (const a of Q.s.A) {
         const [x, y, hd] = I.strasseOrt(Q.s, a),
           i = Math.min(Q.z.length - 1, Math.round((a.s / (Q.s.lang || 1)) * (Q.z.length - 1))),
@@ -1443,7 +1444,8 @@ export const INSEKTEN = (() => {
         if (d > 4.5 || !_fr.containsPoint(_v)) continue;
         zu++;
         const g = (A.ameise.lang * px) / Math.max(d, 0.05);
-        if (g > 2.6)
+        // (at most three dozen with legs and feelers)
+        if (g > 2.6 && nahe++ < 36)
           B.einer(
             x,
             y,

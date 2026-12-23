@@ -248,7 +248,7 @@ export const INSORTE = (() => {
           const q = an((h01(i, 3) - 0.5) * f.hx, f.hy + 0.4 + h01(i, 4));
           ab(q[0], q[1], grund(q[0], q[1]) + 0.02, 0.1, 'stall', 0.8);
         }
-      } else if (/^(grill|sitzplatz|picknick)/.test(t)) {
+      } else if (/^(grill|sitzplatz|picknick|essplatz|tisch)/.test(t)) {
         // the table (things of the furnishing: a cup, a plate)
         const q = an((h01(1, 5) - 0.5) * 0.5, (h01(2, 6) - 0.5) * 0.4);
         ab(q[0], q[1], g + 0.755, 0.2, 'tisch', 0.35);
