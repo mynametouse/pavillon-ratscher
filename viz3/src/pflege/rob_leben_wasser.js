@@ -298,6 +298,14 @@ export const ROBWASSERLEBEN = (() => {
   // ---------------- the frame ----------------
   let takt = 0;
   function schritt(dt) {
+    for (const T of DA.values()) {
+      // (a thing with plants is built anew every week, without a word: gbau/gb_3d.js)
+      const L = GB3D.LIVE.get(T.id);
+      if (L && L !== T.L) {
+        sammeln();
+        break;
+      }
+    }
     t += dt;
     const zuFuss = P.mode === 'walk';
     if (S.probe > 0) S.probe = Math.max(0, S.probe - dt);

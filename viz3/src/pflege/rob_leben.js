@@ -307,6 +307,14 @@ export const ROBLEBEN = (() => {
   // ---------------- the frame ----------------
   let pruef = 0;
   function schritt(dt) {
+    for (const T of DA.values()) {
+      // (a thing with plants is built anew every week, without a word: gbau/gb_3d.js)
+      const L = GB3D.LIVE.get(T.id);
+      if (L && L !== T.L) {
+        sammeln();
+        break;
+      }
+    }
     t += dt;
     if (neuAb && t > neuAb) {
       neuAb = 0;
