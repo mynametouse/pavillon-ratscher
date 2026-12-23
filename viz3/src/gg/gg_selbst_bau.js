@@ -17,7 +17,8 @@ export const GGSBAU = (() => {
     Z = GGSGRIFFE.Z,
     KANN = new Set(['waage', 'bohren', 'schrauben', 'nageln', 'einpassen']);
   const flachZ = m => Math.abs(m.a[0][2]) < 0.06,
-    steil = m => Math.abs(m.a[0][2]) > 0.985; // (the leaning legs of a swing are no posts)
+    steil = m => Math.abs(m.a[0][2]) > 0.985, // (the leaning legs of a swing are no posts)
+    EINBAU = /^(platte|gestell)-/; // benches round a corner: one part with many heights, no single upper side for a level
   // ---------------------------------------------------------------- where exactly ----------------------------------------------------------------
   // the stage as it will be when this step is done: every part of it sits
   function fertigerStand(B, i) {
@@ -109,6 +110,7 @@ export const GGSBAU = (() => {
       const m = M(q),
         d = Math.abs(m.box[5] - an[2]) + quer(m.box) * 0.5;
       if (
+        EINBAU.test(q) ||
         m.l[0] < (m.lager === 'stein' ? 0.36 : 0.28) ||
         !flachZ(m) ||
         m.lager === 'schuett' ||
@@ -190,7 +192,7 @@ export const GGSBAU = (() => {
       }
     }
     const u = unter(B, an, i);
-    return u && flachZ(M(u)) && M(u).l[0] > 0.36 && M(u).l[1] < 0.5 ? nimm('liegt', u) : Y;
+    return u && !EINBAU.test(u) && flachZ(M(u)) && M(u).l[0] > 0.36 && M(u).l[1] < 0.5 ? nimm('liegt', u) : Y;
   }
   // the part a hole goes into: what the step has put there, else whatever stands there, by the way from an to its box
   function woran(B, i, an) {
