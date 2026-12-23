@@ -422,7 +422,8 @@ export const GBINNEN = (() => {
     } else if (id === 'gartenbank') {
       const bw = hw - 0.06;
       for (const x of o.w >= 1.1 ? [-bw / 2, bw / 2] : [0]) sitz(x, 0.1, 0.45, 0, 'Hinsetzen');
-    } else if (T0.def.innen === 'sitz') {
+    } else if (T0.def.innen === 'sitz' || id === 'sitzplatz') {
+      // natur-gaeste: the gravel seat 'sitzplatz' is built by the same INNEN.sitz – until now nobody could sit down there
       // the table and benches of a seat (gbau/gb_bau.js INNEN.sitz)
       const zf = 0,
         tl = Math.min(1.6, o.w - 1.4),

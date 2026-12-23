@@ -546,6 +546,13 @@ gg/gg_spass_steg.js        # natur-spass the walkway that rocks under one's step
 gg/gg_spass_murmel.js      # natur-spass letting the balls of the marble run go: notes, bowl, bell, the pail carried up again (GGSPMURMEL)
 gg/gg_spass_rad.js         # natur-spass the tap of the water wheel: water, wheel, drum, hammers, tubes, drops (GGSPRAD)
 gg/gg_spass_film.js        # natur-spass the open-air cinema: projector, beam, a silent film of our own (GGSPFILM)
+# natur-gaeste: guests and a garden party in one's own draft
+gbau/gb_gaeste_rein.js      # natur-gaeste the garden as a grid, the guests: ways, giving way, seats, circles, food, play – pure (GBGAESTE)
+gbau/gb_gaeste_regeln.js    # natur-gaeste what a party tells about a garden: seats, widths, queues, shade, noise, remedies – pure (GBGAREGELN)
+gg/gg_gaeste_fig.js         # natur-gaeste the guests as figures: shared files and clips, levels of detail, children (GGGAFIG)
+gg/gg_gaeste_ton.js         # natur-gaeste quiet voices, laughter, glasses – computed; the small radio (GGGATON)
+gg/gg_gaeste_stimmung.js    # natur-gaeste table, food, grill, light string, lanterns – there while the party is on (GGGASTIM)
+gg/gg_gaeste.js             # natur-gaeste „Gäste“: the garden read, the party shown, the window, the marks, the remedies (GGGAESTE)
 # feat/welt-dinge: what the aerial photo shows besides buildings, in 3D (after the village, the vehicles and the villagers' cars; before the traffic)
 dinge/dinge_modelle.js      # feat/welt-dinge models: parked cars of five body types without a brand, trailers, pools, bales, woodpiles …; one material, warm programs (DMOD)
 dinge/dinge_zeit.js         # feat/welt-dinge when a parking place has a car: shares by kind, weekday and hour, a place's habit – pure (DZEIT)

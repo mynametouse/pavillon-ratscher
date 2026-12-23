@@ -1,0 +1,4 @@
+# natur-gaeste: a party in one's own draft (viz3/test/natur_gaeste.py), and what it could break: using things, the frame's bar, the sun map
+natur_gaeste
+garten_innen_nutzen
+garten_klar

@@ -51,6 +51,7 @@ css/gg_leben.css
 css/gg_verweilen.css
 css/gg_jahre.css
 css/gg_tagebuch.css
+css/gg_gaeste.css
 css/modus.css
 css/ki.css
 css/verkehr.css
