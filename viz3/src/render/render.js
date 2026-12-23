@@ -12,10 +12,13 @@ import { N8AOPass } from 'n8ao';
 import { LATE } from '../core/late.js';
 import { SAVE } from '../core/save.js';
 import { COARSE, BASE, cam, DPR, HQ0, OFFLINE, QS, R, scene, stage, VARIANT } from '../core/head.js';
-import { CULL, FIGSH, GI, LM, LOAD, LOADLOG, markDirty, SV, VEG } from '../core/assets.js';
+import { b64bytes, CULL, FIGSH, GI, LM, LOAD, LOADLOG, markDirty, SV, VEG } from '../core/assets.js';
 import { PHN } from '../core/geo.js';
 import { GLCHECK } from '../core/detail.js';
 import { pmrem, sun, sunDir } from '../garden/env.js';
+import { LADEBILDER } from '../boot/laden_bilder.js'; // laden
+import { LADESHADER } from '../boot/laden_shader.js'; // laden
+import { LADESTUFE } from '../boot/laden_stufe.js'; // laden
 export const TIERS = {
   hoch: { label: 'hoch', pr: Math.min(DPR, 1.5), ao: 'Medium' },
   mittel: { label: 'mittel', pr: Math.min(DPR, 1.0), ao: 'Performance' },
@@ -27,8 +30,10 @@ try {
   const t = SAVE.raw('pav-tier');
   if (TIERS[t]) TIER_USER = t;
 } catch (e) {}
+// laden: what the test of the graphics card found on this machine last time – it holds from the first line on, the test is left out
+const GEMERKT = TIER_USER || OFFLINE ? null : LADESTUFE.lies(R);
 export const RENDER = {
-  tier: TIER_USER || (HQ0 ? 'hoch' : 'mittel'),
+  tier: TIER_USER || (GEMERKT ? GEMERKT.tier : HQ0 ? 'hoch' : 'mittel'),
   composer: null,
   ao: null,
   rp: null,
@@ -309,12 +314,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // them all – half a minute frozen on the test PC, minutes on Falko's laptop, and the screen still said „Modell wird aufgebaut …“ (the new text
 // is only painted after the task). Now object by object: a few new programs, then wait (without blocking) until the driver has them, paint
 // the count, go on. The same programs as before, in the render-target variant the composer uses.
-async function compileShown(say) {
+async function compileShown(say, vorBild) {
   const gl = R.getContext(),
     ext = gl.getExtension('KHR_parallel_shader_compile');
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
   // one object per material (compile() walks the whole scene for its lights on every call: objects whose materials have a program already
   // are skipped), at the end one pass over everything for the few variants left (instanced, skinned …)
+  // laden: first the shadow's programs of the finished pavilion, then the garden is set up as it will be shown (vorBild, boot/boot.js) – before the
+  // world takes its next step (game/game.js), so that what follows the building phase (the lawn's map) is worked out once
+  LADESHADER.schatten(rt);
+  if (vorBild) vorBild();
   const objs = [],
     seen = new Set(),
     mats = o => (Array.isArray(o.material) ? o.material : [o.material]);
@@ -329,6 +338,13 @@ async function compileShown(say) {
       const mp = m && R.properties.get(m);
       return !m || (mp && mp.programs && mp.programs.size);
     });
+  // laden: compile() looks through its whole target scene for the lamps, every time – some ten thousand things, once per material. Here the scene
+  // stands in for itself with its lamps alone (its light, sky and haze are the real ones')
+  const lampen = [];
+  scene.traverseVisible(o => {
+    if (o.isLight) lampen.push(o);
+  });
+  const buehne = Object.create(scene, { traverseVisible: { value: f => lampen.forEach(f) } });
   const progs = () => R.info.programs || [],
     ready = p => {
       if (p._pavReady) return true;
@@ -397,7 +413,7 @@ async function compileShown(say) {
     try {
       R.setRenderTarget(rt);
       while (i < objs.length && progs().length - n0 < frei && performance.now() - t0 < 30) {
-        if (!has(objs[i])) R.compile(objs[i], cam, scene);
+        if (!has(objs[i])) R.compile(objs[i], cam, buehne);
         i++;
       }
     } catch (e) {
@@ -415,21 +431,48 @@ async function compileShown(say) {
   }
   if (ext) await settle(unterwegs, objs.length);
   {
-    const n0 = progs().length;
+    // (laden: one thing for every way a material is drawn – plain, instanced, skinned … – not all ten thousand)
+    const da = new Set(),
+      rest = [];
+    scene.traverse(o => {
+      if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material || !o.geometry) return;
+      const a = LADESHADER.art(o, o.geometry);
+      let neu = false;
+      for (const m of mats(o)) {
+        const k = m && m.uuid + '|' + a;
+        if (m && !da.has(k)) {
+          da.add(k);
+          neu = true;
+        }
+      }
+      if (neu) rest.push(o);
+    });
     try {
       R.setRenderTarget(rt);
-      R.compile(scene, cam);
+      R.compile({ traverse: f => rest.forEach(f), traverseVisible() {} }, cam, scene);
     } catch (e) {
       console.warn('compile', e);
     } finally {
       R.setRenderTarget(null);
     }
-    await settle(progs().slice(n0), objs.length);
+    // laden: the shadow's programs too, now for the garden as it will be shown, and those of the passes over the picture – made with the others
+    // instead of one by one in the first picture
+    LADESHADER.schatten(rt);
+    LADESHADER.bild(() => {
+      LATE.applyCam();
+      renderFrame();
+      renderFrame('motion');
+    });
+    await settle(
+      progs().filter(p => !p._pavReady), // laden: those asked for while the files came as well (LADESHADER.frueh)
+      objs.length
+    );
   }
   tell(objs.length);
   rt.dispose();
 }
-async function uploadTextures(say, seenOnly) {
+// (laden: which textures – everything's, or only those of what the camera sees – apart from the upload)
+function texturesOf(seenOnly) {
   const set = new Set(),
     add = t => {
       if (t && t.isTexture && !t.isRenderTargetTexture && t.image && (t.image.width || t.image.data || t.image.length))
@@ -451,19 +494,26 @@ async function uploadTextures(say, seenOnly) {
         const v = m[k];
         if (v && v.isTexture) add(v);
       }
-      if (m.uniforms)
-        for (const k in m.uniforms) {
-          const u = m.uniforms[k];
+      // (laden: with the ones a material adds to its shader itself – the ground's aerial photos, 3072 × 3072: they used to be unpacked in the first
+      // picture)
+      const un = m.uniforms || (m && R.properties.get(m).uniforms);
+      if (un)
+        for (const k in un) {
+          const u = un[k];
           if (u && u.value) Array.isArray(u.value) ? u.value.forEach(add) : add(u.value);
         }
     }
   });
-  const list = [...set];
+  return [...set];
+}
+async function uploadTextures(say, seenOnly) {
+  const list = texturesOf(seenOnly);
   let n = 0,
     slice = performance.now();
+  const hoch = LADEBILDER.reihe(list); // laden: the next pictures are unpacked beside the page meanwhile
   for (const t of list) {
     try {
-      R.initTexture(t);
+      await hoch(n, () => R.initTexture(t));
     } catch (e) {}
     n++;
     if (performance.now() - slice > 40) {
@@ -501,7 +551,8 @@ export function warmUp(obj, ankunft) {
     console.warn('warmUp', e);
   }
 }
-export async function prepareGPU(say) {
+// laden: vorBild is called once every program of the scene is asked for and before the first picture is prepared
+export async function prepareGPU(say, vorBild) {
   const t0 = performance.now(),
     step = t => say && say('Grafik wird vorbereitet … ' + t);
   const soft = GLINFO.soft && !TIER_USER && !OFFLINE;
@@ -529,7 +580,12 @@ export async function prepareGPU(say) {
   // 1) all scene materials in the render-target variant the composer uses – in the background, the count on the loading screen
   step('Shader');
   LOAD.alive = performance.now();
-  await compileShown(say);
+  // laden: what only the finished pavilion shows is not waited for any more – its pictures go up one by one when the page is open (LADEBILDER.nach)
+  let spaeter = [];
+  await compileShown(say, () => {
+    if (lite && !soft && vorBild) spaeter = texturesOf(true);
+    if (vorBild) vorBild();
+  });
   // 2) textures to the GPU one by one; then (hardware) one frame with culling off for the shadow-map programs and post passes, with the hidden
   //    design variant shown for this one frame (switching variants later uploads nothing). A software renderer skips both: every texture
   //    there costs a second, and a frame of everything many more – the first picture comes first, the rest when it is seen
@@ -569,14 +625,31 @@ export async function prepareGPU(say) {
   }
   LOAD.alive = performance.now();
   await nextFrame();
-  renderFrame();
-  await nextFrame();
-  renderFrame('motion');
-  await nextFrame();
+  // laden: what the first picture costs, the page's part and the graphics card's apart, and whether a program was still missing
+  for (const art of [undefined, 'motion']) {
+    const n0 = R.info.programs.length,
+      a = performance.now();
+    renderFrame(art);
+    const b = performance.now(),
+      gl = R.getContext();
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    LOADLOG.note(
+      (art ? 'Bild in Bewegung: ' : 'erstes Bild: ') +
+        Math.round(b - a) +
+        ' ms Seite, ' +
+        Math.round(performance.now() - b) +
+        ' ms Grafikkarte, ' +
+        (R.info.programs.length - n0) +
+        ' Programme nachträglich',
+      true
+    );
+    await nextFrame();
+  }
   LOAD.alive = performance.now();
   // 3) pick the tier once (unless chosen by hand earlier): one probe frame first – a slow GPU goes straight to the lightest tier
   //    (still frames are drawn only when the view stops, so they may take longer; moving frames get their own, cheaper path)
-  if (!TIER_USER && !OFFLINE && !soft) {
+  if (GEMERKT && !soft && !TIER_USER) RENDER.bench = { gemerkt: GEMERKT.ms }; // laden
+  if (!TIER_USER && !OFFLINE && !soft && !GEMERKT) {
     step('Grafikkarte testen');
     LOAD.alive = performance.now();
     await nextFrame();
@@ -604,6 +677,7 @@ export async function prepareGPU(say) {
         RENDER.bench[name] = Math.round(ms);
       }
     }
+    LADESTUFE.merke(RENDER.tier, ms); // laden: for the next visit
   }
   {
     const ms = soft ? 999 : (RENDER.bench && Object.values(RENDER.bench).pop()) || 30;
@@ -615,6 +689,13 @@ export async function prepareGPU(say) {
   if (window.GLCHECK) GLCHECK.guard(); // V16b1: a program with more textures than this GPU allows → plain ground instead of none
   RENDER.prepMs = Math.round(performance.now() - t0);
   markDirty(true);
+  // laden: the rest in the background, only while the view stands still
+  if (spaeter.length)
+    LADEBILDER.nach(
+      spaeter.filter(t => R.properties.get(t).__version !== t.version),
+      t => R.initTexture(t),
+      () => LOAD.ready && performance.now() - MOTION.lastMove > 700
+    );
 }
 // ---------------- HDRI per time of day (aligned with the modelled sun) ----------------
 const HDRI = window.HDRIMAN || {}; // {day:{file,sun_u}, ...}
@@ -631,9 +712,7 @@ export function envLoad(mode) {
   new THREE.FileLoader(LM).setResponseType('json').load(
     BASE + 'hdri/' + h.file,
     j => {
-      const bin = atob(j.b64),
-        u8 = new Uint8Array(bin.length);
-      for (let i = 0; i < u8.length; i++) u8[i] = bin.charCodeAt(i);
+      const u8 = b64bytes(j.b64); // laden (core/assets.js)
       const rl = new RGBELoader().setDataType(THREE.FloatType);
       const img = rl.parse(u8.buffer);
       if (!img) {

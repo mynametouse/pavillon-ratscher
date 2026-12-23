@@ -129,7 +129,7 @@ export const GGSPIEL = (() => {
     const B = buehne(),
       M = mit();
     GEHER.length = 0;
-    if (B && B.zuOrt && M && M.A) for (const a of M.A) if (!a.ich) GEHER.push([a.w, ...B.zuOrt(a.x, a.y)]);
+    if (B && B.zuOrt && M && M.A) for (const a of M.DA || M.A) if (!a.ich) GEHER.push([a.w, ...B.zuOrt(a.x, a.y)]);
     return GEHER;
   }
   function teilort(id) {
@@ -154,7 +154,10 @@ export const GGSPIEL = (() => {
       OHR.r[1] = -e[2] / l;
       return OHR;
     },
-    schritt: (x, y, laut) => audio.at('step_grass', x, y, { vol: laut, ref: 7, rate: 0.93 + Math.random() * 0.14 }),
+    // (natur-klang: by what lies there – gravel, boards, wet grass; the recording until its sound is ready)
+    schritt: (x, y, laut) =>
+      (window.KLANG && window.KLANG.schrittBei(x, y, laut)) ||
+      audio.at('step_grass', x, y, { vol: laut, ref: 7, rate: 0.93 + Math.random() * 0.14 }),
     wo: kopf,
     geher,
     teilort,
@@ -180,6 +183,14 @@ export const GGSPIEL = (() => {
     stunde: () => (tagt() ? (CLOCK.t % 1440) / 60 : null),
     hell: () => (tagt() && DN.state ? DN.state.sunEl > 0 : undefined),
     kopf,
+    da(w) {
+      const B = buehne();
+      return !(B && B.P && B.P.da) || B.P.da.includes(w); // natur-trupp
+    },
+    satz(plan) {
+      const E = plan && window.GGTRUPP && window.GGTRUPP.plan(plan);
+      return E ? E.satz : '';
+    },
     bau,
     boden: (x, y) => KERN.ground(x, y),
     hund() {

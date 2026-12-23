@@ -1,6 +1,8 @@
 // natur-insekten: who hums when, and how each kind flies (tiere/insekten_rein.js). Pure, no browser.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { GBBAU } from '../../src/gbau/gb_bau.js';
 import { INSREIN } from '../../src/tiere/insekten_rein.js';
 
 const { ARTEN, aktiv, klima, lockt, neu, schritt, istFalter, laut, doppler, WELLEN, drin, verstellt } = INSREIN;
@@ -45,10 +47,21 @@ function welt(seed, n = 50) {
   };
 }
 
-test('nobody in winter, nobody in the rain, no day insect at night', () => {
-  for (const id of Object.keys(ARTEN))
-    for (const d of [1, 20, 40, 325, 345, 365])
-      for (const el of [50, 0, -20]) assert.equal(aktiv(id, L(d, { T: 12, el })), 0, id + ' day ' + d);
+test('nobody in winter but the winter gnats on a mild, sunny, still day; nobody in the rain, no day insect at night', () => {
+  for (const d of [1, 20, 40, 325, 345, 365]) {
+    for (const id of Object.keys(ARTEN))
+      for (const el of [50, 14, 0, -20])
+        if (id !== 'wintermuecke' || el !== 14)
+          assert.equal(aktiv(id, L(d, { T: 12, el })), 0, id + ' day ' + d + ', sun ' + el);
+    const m = o => aktiv('wintermuecke', L(d, { T: 7, el: 14, wind: 0.5, wolken: 0, ...o }));
+    assert.ok(m() > 0.9, 'day ' + d);
+    assert.ok(m({ T: 4.5 }) > 0.1 && m({ T: 4.5 }) < 0.7);
+    assert.equal(m({ T: 3.4 }), 0, 'a cold day stays a still one');
+    assert.equal(m({ regen: 0.6 }), 0);
+    assert.equal(m({ wind: 4 }), 0);
+    assert.equal(m({ wolken: 1 }), 0, 'they want the sun');
+  }
+  assert.equal(aktiv('wintermuecke', L(170, { T: 6, el: 14 })), 0, 'not in summer');
   for (const id of TAGS) {
     assert.equal(aktiv(id, L(175, { regen: 0.8 })), 0, id + ' in the rain');
     assert.equal(aktiv(id, L(175, { el: -8 })), 0, id + ' at night');
@@ -207,5 +220,71 @@ test('every kind has its page in the book: a name, one plain sentence, where and
     for (const k of ['name', 'latin', 'text', 'wo', 'wann'])
       assert.ok(typeof A[k] === 'string' && A[k].length > 3, id + '.' + k);
     assert.ok(A.text.length < 130 && /[.!]$/.test(A.text), id + ': ' + A.text);
+  }
+});
+
+test("the two cards of a lawn flower: the picture runs on each of them as the flowers' own program turns it", () => {
+  // bewuchs/bw_blume.js: a = ( aQ.z + th ) · π, dir = ( cos a, sin a ); aQ.z >= 1: dir = ( − dir.y, dir.x ); aQ.z = card (0, 1) + rot / 2
+  const dir = (z, th) => {
+    const a = (z + th) * Math.PI,
+      d = [Math.cos(a), Math.sin(a)];
+    return z >= 1 ? [-d[1], d[0]] : d;
+  };
+  for (const [rot, th] of [
+    [0.1, 0.3],
+    [0.9, 0.77],
+    [0.45, 0.02],
+  ])
+    for (const s of [0, 1]) {
+      const u = dir(rot * 0.5, th),
+        soll = dir(s + rot * 0.5, th),
+        ist = INSREIN.karte(u[0], u[1], s);
+      assert.ok(Math.hypot(soll[0] - ist[0], soll[1] - ist[1]) < 1e-9, 'card ' + s + ': ' + ist + ' for ' + soll);
+    }
+});
+
+test("bees in today's trees: on the outside of the crown, where the blossom is, high enough and not above it", () => {
+  for (const t of [
+    { x: 3, y: -8, h: 5.5, r: 2.4 },
+    { x: -11, y: 2, h: 3.2, r: 1.3 },
+    { x: 7, y: 7, h: 1.6, r: 0.8 },
+  ]) {
+    const richtung = new Set();
+    for (let i = 0; i < 42; i++) {
+      const [x, y, z, n] = INSREIN.krone(t, i),
+        d = Math.hypot(x - t.x, y - t.y);
+      assert.ok(d < t.r && d > t.r * 0.25, 'tree ' + t.h + ' m, ' + d.toFixed(2) + ' of ' + t.r);
+      assert.ok(z < t.h && z > Math.min(1.4, t.h * 0.3), 'at ' + z.toFixed(2) + ' of ' + t.h);
+      assert.ok((x - t.x) * n[0] + (y - t.y) * n[1] > 0 && n[2] > 0, 'it looks outwards');
+      richtung.add(Math.floor(((Math.atan2(y - t.y, x - t.x) + Math.PI) / (2 * Math.PI)) * 4) % 4);
+    }
+    assert.equal(richtung.size, 4, 'all round the crown');
+  }
+  // the garden's list of trees is handed over (garden/trees.js), under the name asked for (tiere/insekten_orte.js)
+  const lies = f => fs.readFileSync(new URL('../../src/' + f, import.meta.url), 'utf8');
+  assert.match(lies('garden/trees.js'), /export const BAUMLISTE = \[\];\s*window\.BAUMLISTE = BAUMLISTE;/);
+  assert.match(lies('tiere/insekten_orte.js'), /window\.BAUMLISTE/);
+});
+
+test('the insect hotel one builds: reeds and holes inside their fields, on its open side, no new material, not too many', () => {
+  for (const w of [0.5, 0.7, 1]) {
+    const B = GBBAU.build('insektenhotel', { w }),
+      L = B.parts.filter(p => p.bt === 'Löcher'),
+      rest = new Set(B.parts.filter(p => p.bt !== 'Löcher').map(p => p.m)),
+      innen = B.foot.hx - 0.06;
+    assert.ok(L.length > 120 && L.length < 520, w + ' m: ' + L.length + ' parts');
+    assert.deepEqual(
+      [...new Set(L.map(p => p.m))].filter(m => !rest.has(m)),
+      [],
+      'materials the hotel has anyway'
+    );
+    const f = B.parts.filter(p => p.bt === 'Füllung').map(p => p.a),
+      z0 = Math.min(...f.map(a => a[4])),
+      z1 = Math.max(...f.map(a => a[5]));
+    for (const p of L) {
+      assert.ok(Math.abs(p.c[0]) + p.r < innen + 1e-6, 'beside the box: ' + p.c + ' at ' + w);
+      assert.ok(p.c[2] - p.r > z0 - 1e-3 && p.c[2] + p.r < z1 + 1e-3, 'above or below its field: ' + p.c);
+      assert.ok(p.c[1] - p.len / 2 >= 0.129 && p.c[1] + p.len / 2 < 0.16, 'on the open side, under the roof: ' + p.c);
+    }
   }
 });

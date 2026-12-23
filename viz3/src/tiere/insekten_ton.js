@@ -3,12 +3,12 @@
 // overtones, so it is made here – a honey bee 230 times a second, a bumblebee 160, a fly 190 and nervous, a gnat 500 and thin. Each of the
 // nearest five has a voice of its own: how loud by how far it is from the ear (a bee is hardly heard beyond three metres), from the side
 // where it flies, higher when it comes and lower when it goes (Doppler), higher when it lands, turns or climbs (insekten_rein.js: ton);
-// silent while it sits. Over a bed in full bloom on a warm day the many further ones make one soft hum; from the meadow in high summer the
-// grasshoppers. Everything goes through the surroundings' bus of audio/audio.js: its slider, the sound switch and the walls of a house (muffled
+// silent while it sits. Over a bed in full bloom on a warm day the many further ones make one soft hum. (Crickets and grasshoppers:
+// tiere/insekten_sang.js.) Everything goes through the surroundings' bus of audio/audio.js: its slider, the sound switch and the walls of a house (muffled
 // indoors) hold for it. Without a running sound nothing is made and nothing is worked out.
 //   INSTON.schritt(dt, insects, L, zieht)   each frame; L: the moment (insekten.js lage), zieht: how rich the flowers are for bees round one
 //   (the overtones by kind, the loudness by distance and the Doppler shift are pure: INSREIN.WELLEN, .laut(d), .doppler(v))
-//   INSTON.stand()                          { an, stimmen, summen, zirpen, gebaut }
+//   INSTON.stand()                          { an, stimmen, summen, gebaut }
 import { cam } from '../core/head.js';
 import { audio } from '../audio/audio.js';
 import { INSREIN } from './insekten_rein.js';
@@ -17,13 +17,10 @@ export const INSTON = (() => {
     stimmen: [],
     summ: null,
     summBau: null,
-    zirp: [],
-    zirpT: 4,
     t: 0,
     gebaut: 0,
     an: false,
     summLaut: 0,
-    zirpen: 0,
     max: 0,
   };
   const MAX = 5,
@@ -77,8 +74,8 @@ export const INSTON = (() => {
     lp.connect(g);
     if (pn) {
       g.connect(pn);
-      pn.connect(r.amb);
-    } else g.connect(r.amb);
+      pn.connect(r.nat || r.amb);
+    } else g.connect(r.nat || r.amb);
     const f = grund(a);
     o1.frequency.value = f;
     o2.frequency.value = f * 1.009;
@@ -237,7 +234,7 @@ export const INSTON = (() => {
       g.gain.value = 0;
       s.connect(f);
       f.connect(g);
-      g.connect(r.amb);
+      g.connect(r.nat || r.amb);
       s.start(t, Math.random() * 7);
       S.summ = { s, g };
     }
@@ -253,72 +250,41 @@ export const INSTON = (() => {
       }
     }
   }
-  // ---------------- grasshoppers of the meadow by day, from July on (the crickets of the night are in audio/audio.js) ----------------
-  function zirpBuf(r, i) {
-    if (S.zirp[i]) return S.zirp[i];
-    const c = r.ctx,
-      sr = c.sampleRate,
-      verse = 6 + i * 2,
-      gap = 0.12 + i * 0.045,
-      n = Math.floor(sr * (verse * gap + 0.1)),
-      b = c.createBuffer(1, n, sr),
-      d = b.getChannelData(0);
-    // each verse a few strokes of the leg over the wing: rushing, high, growing louder through the song
-    let h1 = 0,
-      h2 = 0;
-    for (let k = 0; k < n; k++) {
-      const t = k / sr,
-        v = Math.floor(t / gap),
-        u = t - v * gap,
-        l = gap * 0.62;
-      const x = Math.random() * 2 - 1;
-      // (twice what is left after taking the low away)
-      h1 += (x - h1) * 0.55;
-      const y = x - h1;
-      h2 += (y - h2) * 0.5;
-      const w = y - h2;
-      if (v >= verse || u > l) continue;
-      const strich = Math.pow(Math.abs(Math.sin((u / l) * Math.PI * (3 + i))), 1.6);
-      d[k] = w * strich * Math.sin((u / l) * Math.PI) * (0.35 + (0.65 * v) / verse) * 0.8;
+  // ---------------- a moth knocks against the glass of the lamp ----------------
+  function klopfen(r, tiere) {
+    for (const a of tiere) {
+      if (a.id !== 'motte' || !a.stoss || a.stoss === a.stossT) continue;
+      a.stossT = a.stoss;
+      const dx = a.x - ohr.x,
+        dy = a.y - ohr.y,
+        d = Math.hypot(dx, dy, a.z - ohr.z);
+      if (d > 5) continue;
+      const c = r.ctx;
+      if (!S.klopf) {
+        const n = Math.floor(c.sampleRate * 0.05),
+          b = c.createBuffer(1, n, c.sampleRate),
+          q = b.getChannelData(0);
+        for (let i = 0; i < n; i++) {
+          const t = i / c.sampleRate;
+          q[i] =
+            (Math.random() * 2 - 1) * 0.5 * Math.exp(-t * 420) + Math.sin(t * 6.2832 * 1450) * Math.exp(-t * 170) * 0.6;
+        }
+        S.klopf = b;
+      }
+      const s = c.createBufferSource(),
+        g = c.createGain(),
+        p = c.createStereoPanner ? c.createStereoPanner() : null;
+      s.buffer = S.klopf;
+      s.playbackRate.value = 0.85 + Math.random() * 0.5;
+      g.gain.value = 0.028 / (1 + d * d * 0.5);
+      s.connect(g);
+      if (p) {
+        p.pan.value = clamp((dx * ohr.rx + dy * ohr.ry) / (d || 1), -0.9, 0.9);
+        g.connect(p);
+        p.connect(r.nat || r.amb);
+      } else g.connect(r.nat || r.amb);
+      s.start();
     }
-    S.gebaut++;
-    return (S.zirp[i] = b);
-  }
-  function zirpen(r, dt, L) {
-    S.zirpT -= dt;
-    if (S.zirpT > 0) return;
-    // from the end of June to the middle of October, warm and dry, the sun up
-    const k = L
-      ? INSREIN.trapez(L.doy, 172, 192, 262, 288) *
-        INSREIN.sst(15, 21, L.T) *
-        INSREIN.sst(2, 9, L.el) *
-        (1 - INSREIN.sst(0.02, 0.2, L.regen || 0))
-      : 0;
-    if (k < 0.05 || !S.wiese) {
-      S.zirpT = 3;
-      return;
-    }
-    S.zirpT = (1.3 + Math.random() * 4.5) / k;
-    const o = S.wiese();
-    if (!o) return;
-    const c = r.ctx,
-      s = c.createBufferSource(),
-      g = c.createGain(),
-      dx = o[0] - ohr.x,
-      dy = o[1] - ohr.y,
-      d = Math.max(1, Math.hypot(dx, dy)),
-      p = c.createStereoPanner ? c.createStereoPanner() : null;
-    s.buffer = zirpBuf(r, Math.floor(Math.random() * 3));
-    s.playbackRate.value = 0.92 + Math.random() * 0.16;
-    g.gain.value = (0.1 * k) / (1 + (d / 5) * (d / 5));
-    s.connect(g);
-    if (p) {
-      p.pan.value = clamp((dx * ohr.rx + dy * ohr.ry) / d, -0.9, 0.9);
-      g.connect(p);
-      p.connect(r.amb);
-    } else g.connect(r.amb);
-    s.start(c.currentTime + 0.02);
-    S.zirpen++;
   }
   function schritt(dt, tiere, L, zieht) {
     const r = roh();
@@ -344,8 +310,8 @@ export const INSTON = (() => {
     S.t += dt;
     hoere();
     stimmen(r, dt, tiere);
+    klopfen(r, tiere);
     summen(r, L, zieht);
-    zirpen(r, dt, L);
   }
   return {
     S,
@@ -355,7 +321,6 @@ export const INSTON = (() => {
       stimmen: S.stimmen.length,
       arten: S.stimmen.map(v => v.art),
       summen: +S.summLaut.toFixed(3),
-      zirpen: S.zirpen,
       gebaut: S.gebaut,
       max: +S.max.toFixed(4),
     }),

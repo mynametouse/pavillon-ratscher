@@ -201,7 +201,7 @@ export const GBNATUR = (() => {
     G = { site, bd: site.boundary, x0: f.x0, y0: f.y0, nx, ny, n, q: Q, d, f, bach: f.bach, ditch, K: f.K };
     for (const b of [...(site.buildings || []), ...(site.reserve || [])]) if (b.foot) stempel(G, d, b.foot);
     for (const t of site.trees || []) stempel(G, d, { x: t[0], y: t[1], r: 0.4 });
-    for (const t of site.young || []) stempel(G, d, { x: t[0], y: t[1], r: 0.3 });
+    for (const t of site.young || []) stempel(G, d, { x: t[0], y: t[1], r: Math.max(0.3, (t[2] || 0.5) - 0.2) });
     for (const q of site.things || []) stempel(G, d, kiste(q));
     for (const o of site.orte || []) if (o.k !== 'bachplatz') stempel(G, d, { x: o.x, y: o.y, r: o.r });
     GRUND.set(site, G);
@@ -1345,7 +1345,8 @@ export const GBNATUR = (() => {
       if (l < 0.7) return;
       // where it ends: a door gets the last steps straight up to it
       const e = c.P[c.P.length - 1],
-        t = c.zu ? null : (o.tueren || []).find(q => weit([q.ax, q.ay], e) < 1.9);
+        // (not a door whose step lies in the next house: the glass house stands a metre from the wash house)
+        t = c.zu ? null : (o.tueren || []).find(q => weit([q.ax, q.ay], e) < 1.9 && E.klar(q.ax, q.ay) >= 0.2);
       let P = c.P.map(p => [p[0], p[1]]),
         ende = null;
       if (t) {
@@ -1368,6 +1369,13 @@ export const GBNATUR = (() => {
             e[1] + ((m[1] - e[1]) / d) * (randD(h, e[0], e[1]) + 0.35),
           ]);
         }
+      }
+      // (a straight piece two metres wide may reach under a roof: the way ends before the wall)
+      if (!ende) {
+        const Q = gleich(P, 0.25);
+        let n = Q.length;
+        while (n > 3 && E.klar(Q[n - 1][0], Q[n - 1][1]) < 0.3) n--;
+        if (n < Q.length) P = Q.slice(0, n);
       }
       const wo = { k: k0 * 31 + i * 7, welle: sp.welle, ende };
       let K = null;

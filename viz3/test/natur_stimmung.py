@@ -97,10 +97,18 @@ with lib.browser() as b:
                 LACHEN = "(() => { const L = STIMDINGE.S.lachen, W = GBAU.state.items.find(i => i.typ === 'weg-frei'), U = GBFORM.welt(W, GBFORM.umriss(W.o.f)), Q = L.filter(l => l.plan === W.id); return { alle: L.length, weg: Q.length, daneben: Q.filter(l => GBFORM.abstand(U, l.x, l.y) < l.r * 0.5).length, hoch: Q.map(l => +(l.z - KERN.ground(l.x, l.y)).toFixed(3)), geplant: L.filter(l => l.plan).length, tropfen: STIMDINGE.S.tropfen }; })()"
                 q = J(LACHEN)
                 ck('puddles lie on the winding gravel way, none beside it, none in the air', q['weg'] > 0 and q['daneben'] == 0 and all(-0.05 < h < 0.2 for h in q['hoch']), json.dumps(q))
-                E("GGANSICHT.vorher(true); 0"); steps(14)
-                q1 = J(LACHEN)
-                E("GGANSICHT.vorher(false); 0"); steps(14)
-                q2 = J(LACHEN)
+                # (audio/klang_haus.js keeps its list of roofs for up to 2.5 s, the drips follow it then)
+                def warte(gut):
+                    t0 = time.time()
+                    while True:
+                        steps(6)
+                        x = J(LACHEN)
+                        if gut(x) or time.time() - t0 > 12: return x
+                        time.sleep(0.3)
+                E("GGANSICHT.vorher(true); 0")
+                q1 = warte(lambda x: x['geplant'] == 0 and x['tropfen'] < q['tropfen'])
+                E("GGANSICHT.vorher(false); 0")
+                q2 = warte(lambda x: x['weg'] == q['weg'] and x['tropfen'] == q['tropfen'])
                 ck('„Vorher“: nothing planned drips or stands in puddles, and it all comes back', q1['geplant'] == 0 and q1['tropfen'] < q['tropfen'] and q2['weg'] == q['weg'] and q2['tropfen'] == q['tropfen'], json.dumps([q['tropfen'], q1, q2]))
             if k == 'schnee':
                 q = J("(() => { for (const l of GB3D.LIVE.values()) { let m = null; l.group.traverse(o => { if (o.material && o.material.name === 'weg_kies') m = o.material; }); if (m) return [+m.emissive.r.toFixed(3), +m.emissive.b.toFixed(3)]; } return null; })()")

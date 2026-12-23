@@ -16,6 +16,8 @@ import { GB3D } from '../gbau/gb_3d.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBINNEN } from '../gbau/gb_innen.js';
 import { GGDINGE } from './gg_dinge.js';
+import { GGINNENRAUM } from './gg_innen_raum.js'; // natur-innen
+import { GGINNENBUENDEL } from './gg_innen_buendel.js'; // natur-innen
 export const GGINNEN = (() => {
   const S = { gebaut: 0, dinge: 0, fehlt: 0, eigen: 0, ms: 0, lite: false }; // counted for the tests and the feature doc
   const NAH = 35;
@@ -65,7 +67,25 @@ export const GGINNEN = (() => {
     const d = GBINNEN.ding(id);
     if (!d) return cb(null);
     if (d.bau === 'innen') return cb(eigen(id));
-    GGDINGE.bau(id, cb, { schatten: false });
+    GGDINGE.bau(id, cb, { schatten: FREI }); // natur-aussen: under the open sky a thing throws a shadow
+  }
+  // natur-aussen: a thing on its own in the garden (FREI: the one being loaded is one) sits on the ground – its soft shade as every planned
+  // building has it (gbau/gb_echt.js; it goes with the thing's group, GBECHT.weg)
+  let FREI = false;
+  function schattig(L, d) {
+    const E = window.GBECHT;
+    if (L.it.typ !== 'ding') return;
+    // what lies on the ground or stands low over it (a tray of candles, a bowl, a blanket): no grass grows through it
+    const t = GGDINGE.finde(d),
+      f = L.B.foot;
+    if (t && t.kahl && f && !f.bare && window.GRASS && GRASS.bare) {
+      f.bare = true;
+      GRASS.bare('gbau:' + L.it.id, { c: [L.it.x, L.it.y], az: L.it.az, hx: f.hx + 0.02, hy: f.hy + 0.02 });
+    }
+    // (what hangs on a wall has no foot)
+    if ((t && t.wand && t.hoch) || !E || !E.sitz || L.group.children.some(c => c.userData && c.userData.echt)) return;
+    const B = GGDINGE.fuss(d);
+    if (B) E.sitz(L.group, B);
   }
   function weg(t) {
     if (!t || !t.g) return;
@@ -81,6 +101,7 @@ export const GGINNEN = (() => {
     g.position.set(e.x, zf + (e.z || 0), -e.y);
     g.rotation.set(0, -rad(e.az - 90), 0);
     g.userData.innen = { i: t.i };
+    if (t.d && t.d.seil) GGINNENRAUM.seil(t, g); // natur-innen: the cord from the rafters down to a lamp
     g.updateMatrixWorld(true);
   }
   const sigOf = I => JSON.stringify(I.liste) + '|' + (lite() ? 1 : 0);
@@ -91,6 +112,7 @@ export const GGINNEN = (() => {
       old = ALL.get(id),
       zf = I.raum.zf,
       group = old ? old.group : new THREE.Group();
+    if (old) GGINNENBUENDEL.loese(old); // natur-innen
     group.name = 'gginnen:' + id;
     if (group.parent !== L.group) L.group.add(group);
     const E = { id, L, sig: sigOf(I), group, things: [], wait: 0 };
@@ -110,6 +132,7 @@ export const GGINNEN = (() => {
         return;
       }
       E.wait++;
+      FREI = L.it.typ === 'ding'; // natur-aussen
       machen(e.d, g => {
         E.wait--;
         if (!g) {
@@ -125,6 +148,7 @@ export const GGINNEN = (() => {
         group.add(g);
         stelle(t, zf);
         S.dinge++;
+        schattig(L, e.d); // natur-aussen
         KERN.emit('gginnen:ding', { id, i });
         markDirty(true);
       });
@@ -139,6 +163,7 @@ export const GGINNEN = (() => {
   function raeume(id) {
     const E = ALL.get(id);
     if (!E) return;
+    GGINNENBUENDEL.loese(E); // natur-innen
     for (const t of E.things) weg(t);
     E.things = [];
     if (E.group.parent) E.group.parent.remove(E.group);
@@ -183,6 +208,8 @@ export const GGINNEN = (() => {
         vis = !ph || ph.ph >= 8;
       }
       if (vis && window.GBBUENDEL && !window.GBBUENDEL.innen(E.L)) vis = false; // garten-buendel-plan: a closed house seen from far
+      if (vis && !GGINNENBUENDEL.sichtbar(E.L)) vis = false; // natur-innen: no opening faces the camera
+      GGINNENBUENDEL.takt(E); // natur-innen: one mesh per material while nobody furnishes
       if (E.group.visible !== vis) {
         E.group.visible = vis;
         markDirty(true);
@@ -206,7 +233,7 @@ export const GGINNEN = (() => {
     let tris = 0,
       meshes = 0;
     E.group.traverse(m => {
-      if (!m.isMesh) return;
+      if (!m.isMesh || m.userData.ruht) return; // natur-innen: ruht – drawn by its room's merged mesh
       meshes++;
       const ge = m.geometry;
       tris += (ge.index ? ge.index.count : ge.attributes.position.count) / 3;

@@ -76,7 +76,7 @@ export const DORFJAHR = (() => {
   function espenTon() {
     if (ESP.komp !== undefined) return ESP.komp;
     const K = TREES.aspen,
-      B = K && K.leaf && LAUBJAHR.gelbesBild(K.leaf) ? LAUBJAHR.bildMittel(K.leaf.map) : null;
+      B = K && K.leaf && LAUBJAHR.gelbesBild(K.leaf) ? LAUBJAHR.bildMittel(K.leaf.map, K.leaf.color) : null; // natur-baeume: as the tint shows it
     ESP.komp = B ? B.roh.map((v, i) => THREE.MathUtils.clamp(B.gruen[i] / Math.max(0.004, v), 0.05, 2.6)) : null;
     return ESP.komp;
   }
@@ -264,7 +264,7 @@ export const DORFJAHR = (() => {
       cm.position.set(c.x, bb.min.y, c.z + 150);
       cm.lookAt(c.x, bb.min.y, c.z);
       // the veil of a bare crown: the leaves' own colour (picture × the kind's tint) turned to the grey-brown of twigs
-      const B = laubig ? LAUBJAHR.bildMittel(K.leaf.map) : null,
+      const B = laubig ? LAUBJAHR.bildMittel(K.leaf.map, K.leaf.color) : null, // natur-baeume: as the tint shows it
         lc = K.leaf.color,
         reisig = B ? LAUBREIN.schleier([B.roh[0] * lc.r, B.roh[1] * lc.g, B.roh[2] * lc.b]) : null;
       return { art: TK[i], sc, licht, rinde, laub, zw, cm, reisig, komp: TK[i] === 'aspen' ? espenTon() : null };

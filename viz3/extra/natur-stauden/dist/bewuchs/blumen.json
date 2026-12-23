@@ -1,0 +1,1016 @@
+{
+ "v": 1,
+ "bild": "blumen.png",
+ "groesse_px": 2048,
+ "zelle_px": 256,
+ "spalten": 8,
+ "zeilen": 8,
+ "hinweis": "Zelle (Spalte, Zeile) von oben links; eine Pflanze von der Seite, Stängelfuß unten in der Mitte, die Pflanze füllt die Höhe der Zelle; breite = Anteil der Zellbreite, den sie bedeckt (Alpha ≥ 0,5); farbe = mittlere Farbe (sRGB); toenen: Grasähren hell und fast neutral gezeichnet – mit der Farbe der Art / farbe multiplizieren. Erzeugt von tools/bewuchs/pflanzen/atlas.py (eigene Zeichnung).",
+ "zellen": [
+  {
+   "zelle": [
+    0,
+    0
+   ],
+   "id": "loewenzahn-blatt",
+   "bild": "blatt",
+   "arten": [
+    "loewenzahn",
+    "wegwarte",
+    "wiesenpippau"
+   ],
+   "breite": 0.969,
+   "oben": 0.883,
+   "deckung": 0.2872,
+   "farbe": "#567c36"
+  },
+  {
+   "zelle": [
+    1,
+    0
+   ],
+   "id": "loewenzahn-knospe",
+   "bild": "knospe",
+   "arten": [
+    "loewenzahn"
+   ],
+   "breite": 0.742,
+   "oben": 1.0,
+   "deckung": 0.1382,
+   "farbe": "#607e3d"
+  },
+  {
+   "zelle": [
+    2,
+    0
+   ],
+   "id": "loewenzahn-bluete",
+   "bild": "bluete",
+   "arten": [
+    "loewenzahn"
+   ],
+   "breite": 0.875,
+   "oben": 0.973,
+   "deckung": 0.2003,
+   "farbe": "#858d34"
+  },
+  {
+   "zelle": [
+    3,
+    0
+   ],
+   "id": "loewenzahn-samen",
+   "bild": "samen",
+   "arten": [
+    "loewenzahn"
+   ],
+   "breite": 0.516,
+   "oben": 1.0,
+   "deckung": 0.1459,
+   "farbe": "#a4b18f"
+  },
+  {
+   "zelle": [
+    4,
+    0
+   ],
+   "id": "gaensebluemchen-bluete",
+   "bild": "bluete",
+   "arten": [
+    "gaensebluemchen"
+   ],
+   "breite": 0.688,
+   "oben": 0.973,
+   "deckung": 0.1882,
+   "farbe": "#8a956c"
+  },
+  {
+   "zelle": [
+    5,
+    0
+   ],
+   "id": "weissklee-bluete",
+   "bild": "bluete",
+   "arten": [
+    "weissklee"
+   ],
+   "breite": 0.969,
+   "oben": 0.973,
+   "deckung": 0.1819,
+   "farbe": "#82976a"
+  },
+  {
+   "zelle": [
+    6,
+    0
+   ],
+   "id": "klee-blatt",
+   "bild": "blatt",
+   "arten": [
+    "weissklee",
+    "rotklee"
+   ],
+   "breite": 0.992,
+   "oben": 0.957,
+   "deckung": 0.2595,
+   "farbe": "#57803c"
+  },
+  {
+   "zelle": [
+    7,
+    0
+   ],
+   "id": "rotklee-bluete",
+   "bild": "bluete",
+   "arten": [
+    "rotklee"
+   ],
+   "breite": 0.883,
+   "oben": 0.973,
+   "deckung": 0.1789,
+   "farbe": "#685f4a"
+  },
+  {
+   "zelle": [
+    0,
+    1
+   ],
+   "id": "hahnenfuss-bluete",
+   "bild": "bluete",
+   "arten": [
+    "hahnenfuss"
+   ],
+   "breite": 0.703,
+   "oben": 0.977,
+   "deckung": 0.1168,
+   "farbe": "#6b7f35"
+  },
+  {
+   "zelle": [
+    1,
+    1
+   ],
+   "id": "lappig-blatt",
+   "bild": "blatt",
+   "arten": [
+    "hahnenfuss",
+    "storchschnabel"
+   ],
+   "breite": 0.969,
+   "oben": 0.953,
+   "deckung": 0.2681,
+   "farbe": "#4a7130"
+  },
+  {
+   "zelle": [
+    2,
+    1
+   ],
+   "id": "wiesenschaumkraut-bluete",
+   "bild": "bluete",
+   "arten": [
+    "wiesenschaumkraut"
+   ],
+   "breite": 0.508,
+   "oben": 0.965,
+   "deckung": 0.063,
+   "farbe": "#778665"
+  },
+  {
+   "zelle": [
+    3,
+    1
+   ],
+   "id": "spitzwegerich-bluete",
+   "bild": "bluete",
+   "arten": [
+    "spitzwegerich"
+   ],
+   "breite": 0.547,
+   "oben": 0.957,
+   "deckung": 0.1126,
+   "farbe": "#5d6f44"
+  },
+  {
+   "zelle": [
+    4,
+    1
+   ],
+   "id": "spitzwegerich-blatt",
+   "bild": "blatt",
+   "arten": [
+    "spitzwegerich"
+   ],
+   "breite": 0.969,
+   "oben": 0.82,
+   "deckung": 0.2742,
+   "farbe": "#44632f"
+  },
+  {
+   "zelle": [
+    5,
+    1
+   ],
+   "id": "breitwegerich-bluete",
+   "bild": "bluete",
+   "arten": [
+    "breitwegerich"
+   ],
+   "breite": 0.445,
+   "oben": 0.973,
+   "deckung": 0.1082,
+   "farbe": "#607642"
+  },
+  {
+   "zelle": [
+    6,
+    1
+   ],
+   "id": "margerite-bluete",
+   "bild": "bluete",
+   "arten": [
+    "margerite"
+   ],
+   "breite": 0.727,
+   "oben": 0.957,
+   "deckung": 0.1187,
+   "farbe": "#6e8555"
+  },
+  {
+   "zelle": [
+    7,
+    1
+   ],
+   "id": "margerite-samen",
+   "bild": "samen",
+   "arten": [
+    "margerite"
+   ],
+   "breite": 0.547,
+   "oben": 0.977,
+   "deckung": 0.1067,
+   "farbe": "#667442"
+  },
+  {
+   "zelle": [
+    0,
+    2
+   ],
+   "id": "lanzett-blatt",
+   "bild": "blatt",
+   "arten": [
+    "margerite",
+    "glockenblume",
+    "flockenblume",
+    "kornblume",
+    "weidenroeschen"
+   ],
+   "breite": 0.539,
+   "oben": 0.977,
+   "deckung": 0.1341,
+   "farbe": "#557b3b"
+  },
+  {
+   "zelle": [
+    1,
+    2
+   ],
+   "id": "glockenblume-bluete",
+   "bild": "bluete",
+   "arten": [
+    "glockenblume"
+   ],
+   "breite": 0.922,
+   "oben": 0.973,
+   "deckung": 0.1051,
+   "farbe": "#647067"
+  },
+  {
+   "zelle": [
+    2,
+    2
+   ],
+   "id": "storchschnabel-bluete",
+   "bild": "bluete",
+   "arten": [
+    "storchschnabel"
+   ],
+   "breite": 0.742,
+   "oben": 0.977,
+   "deckung": 0.1657,
+   "farbe": "#506b4a"
+  },
+  {
+   "zelle": [
+    3,
+    2
+   ],
+   "id": "flockenblume-bluete",
+   "bild": "bluete",
+   "arten": [
+    "flockenblume"
+   ],
+   "breite": 0.641,
+   "oben": 0.973,
+   "deckung": 0.1173,
+   "farbe": "#606348"
+  },
+  {
+   "zelle": [
+    4,
+    2
+   ],
+   "id": "wiesenpippau-bluete",
+   "bild": "bluete",
+   "arten": [
+    "wiesenpippau"
+   ],
+   "breite": 0.773,
+   "oben": 0.973,
+   "deckung": 0.1017,
+   "farbe": "#677f33"
+  },
+  {
+   "zelle": [
+    5,
+    2
+   ],
+   "id": "vogelwicke-bluete",
+   "bild": "bluete",
+   "arten": [
+    "vogelwicke"
+   ],
+   "breite": 0.648,
+   "oben": 0.973,
+   "deckung": 0.124,
+   "farbe": "#60765b"
+  },
+  {
+   "zelle": [
+    6,
+    2
+   ],
+   "id": "labkraut-bluete",
+   "bild": "bluete",
+   "arten": [
+    "labkraut"
+   ],
+   "breite": 0.727,
+   "oben": 0.977,
+   "deckung": 0.091,
+   "farbe": "#b9c3a8"
+  },
+  {
+   "zelle": [
+    7,
+    2
+   ],
+   "id": "johanniskraut-bluete",
+   "bild": "bluete",
+   "arten": [
+    "johanniskraut"
+   ],
+   "breite": 0.758,
+   "oben": 0.961,
+   "deckung": 0.0914,
+   "farbe": "#7d833a"
+  },
+  {
+   "zelle": [
+    0,
+    3
+   ],
+   "id": "schafgarbe-bluete",
+   "bild": "bluete",
+   "arten": [
+    "schafgarbe"
+   ],
+   "breite": 0.609,
+   "oben": 0.973,
+   "deckung": 0.0887,
+   "farbe": "#647a51"
+  },
+  {
+   "zelle": [
+    1,
+    3
+   ],
+   "id": "dolde-trocken",
+   "bild": "samen",
+   "arten": [
+    "schafgarbe",
+    "rainfarn"
+   ],
+   "breite": 0.664,
+   "oben": 0.977,
+   "deckung": 0.054,
+   "farbe": "#84755b"
+  },
+  {
+   "zelle": [
+    2,
+    3
+   ],
+   "id": "fieder-blatt",
+   "bild": "blatt",
+   "arten": [
+    "schafgarbe",
+    "wilde_moehre",
+    "wiesenkerbel",
+    "rainfarn",
+    "klatschmohn",
+    "kamille"
+   ],
+   "breite": 1.0,
+   "oben": 0.891,
+   "deckung": 0.2586,
+   "farbe": "#46692f"
+  },
+  {
+   "zelle": [
+    3,
+    3
+   ],
+   "id": "wilde_moehre-bluete",
+   "bild": "bluete",
+   "arten": [
+    "wilde_moehre"
+   ],
+   "breite": 0.547,
+   "oben": 0.977,
+   "deckung": 0.0776,
+   "farbe": "#7d8e6a"
+  },
+  {
+   "zelle": [
+    4,
+    3
+   ],
+   "id": "wilde_moehre-samen",
+   "bild": "samen",
+   "arten": [
+    "wilde_moehre"
+   ],
+   "breite": 0.648,
+   "oben": 0.977,
+   "deckung": 0.0811,
+   "farbe": "#6f6d47"
+  },
+  {
+   "zelle": [
+    5,
+    3
+   ],
+   "id": "baerenklau-bluete",
+   "bild": "bluete",
+   "arten": [
+    "baerenklau"
+   ],
+   "breite": 0.703,
+   "oben": 0.977,
+   "deckung": 0.1593,
+   "farbe": "#718a58"
+  },
+  {
+   "zelle": [
+    6,
+    3
+   ],
+   "id": "baerenklau-samen",
+   "bild": "samen",
+   "arten": [
+    "baerenklau"
+   ],
+   "breite": 0.648,
+   "oben": 0.977,
+   "deckung": 0.0782,
+   "farbe": "#808857"
+  },
+  {
+   "zelle": [
+    7,
+    3
+   ],
+   "id": "baerenklau-blatt",
+   "bild": "blatt",
+   "arten": [
+    "baerenklau"
+   ],
+   "breite": 0.961,
+   "oben": 0.883,
+   "deckung": 0.3581,
+   "farbe": "#4c7132"
+  },
+  {
+   "zelle": [
+    0,
+    4
+   ],
+   "id": "wiesenkerbel-bluete",
+   "bild": "bluete",
+   "arten": [
+    "wiesenkerbel"
+   ],
+   "breite": 0.711,
+   "oben": 0.977,
+   "deckung": 0.1549,
+   "farbe": "#72875a"
+  },
+  {
+   "zelle": [
+    1,
+    4
+   ],
+   "id": "wiesenkerbel-samen",
+   "bild": "samen",
+   "arten": [
+    "wiesenkerbel"
+   ],
+   "breite": 0.688,
+   "oben": 0.973,
+   "deckung": 0.0784,
+   "farbe": "#5c653a"
+  },
+  {
+   "zelle": [
+    2,
+    4
+   ],
+   "id": "rainfarn-bluete",
+   "bild": "bluete",
+   "arten": [
+    "rainfarn"
+   ],
+   "breite": 0.656,
+   "oben": 0.973,
+   "deckung": 0.1204,
+   "farbe": "#5d6c2e"
+  },
+  {
+   "zelle": [
+    3,
+    4
+   ],
+   "id": "wegwarte-bluete",
+   "bild": "bluete",
+   "arten": [
+    "wegwarte"
+   ],
+   "breite": 0.602,
+   "oben": 0.988,
+   "deckung": 0.0965,
+   "farbe": "#678283"
+  },
+  {
+   "zelle": [
+    4,
+    4
+   ],
+   "id": "klatschmohn-bluete",
+   "bild": "bluete",
+   "arten": [
+    "klatschmohn"
+   ],
+   "breite": 0.641,
+   "oben": 1.0,
+   "deckung": 0.1236,
+   "farbe": "#74512f"
+  },
+  {
+   "zelle": [
+    5,
+    4
+   ],
+   "id": "klatschmohn-frucht",
+   "bild": "frucht",
+   "arten": [
+    "klatschmohn"
+   ],
+   "breite": 0.531,
+   "oben": 0.973,
+   "deckung": 0.0701,
+   "farbe": "#707146"
+  },
+  {
+   "zelle": [
+    6,
+    4
+   ],
+   "id": "kornblume-bluete",
+   "bild": "bluete",
+   "arten": [
+    "kornblume"
+   ],
+   "breite": 0.727,
+   "oben": 0.973,
+   "deckung": 0.0885,
+   "farbe": "#627671"
+  },
+  {
+   "zelle": [
+    7,
+    4
+   ],
+   "id": "kamille-bluete",
+   "bild": "bluete",
+   "arten": [
+    "kamille"
+   ],
+   "breite": 0.922,
+   "oben": 0.973,
+   "deckung": 0.0947,
+   "farbe": "#8a9a68"
+  },
+  {
+   "zelle": [
+    0,
+    5
+   ],
+   "id": "herbstzeitlose-bluete",
+   "bild": "bluete",
+   "arten": [
+    "herbstzeitlose"
+   ],
+   "breite": 0.914,
+   "oben": 1.0,
+   "deckung": 0.2238,
+   "farbe": "#a18aa3"
+  },
+  {
+   "zelle": [
+    1,
+    5
+   ],
+   "id": "herbstzeitlose-blatt",
+   "bild": "blatt",
+   "arten": [
+    "herbstzeitlose"
+   ],
+   "breite": 0.477,
+   "oben": 0.973,
+   "deckung": 0.2422,
+   "farbe": "#58843f"
+  },
+  {
+   "zelle": [
+    2,
+    5
+   ],
+   "id": "distel-bluete",
+   "bild": "bluete",
+   "arten": [
+    "distel"
+   ],
+   "breite": 0.406,
+   "oben": 0.977,
+   "deckung": 0.0732,
+   "farbe": "#5d6d4a"
+  },
+  {
+   "zelle": [
+    3,
+    5
+   ],
+   "id": "distel-samen",
+   "bild": "samen",
+   "arten": [
+    "distel"
+   ],
+   "breite": 0.367,
+   "oben": 0.965,
+   "deckung": 0.0848,
+   "farbe": "#878f6b"
+  },
+  {
+   "zelle": [
+    4,
+    5
+   ],
+   "id": "distel-blatt",
+   "bild": "blatt",
+   "arten": [
+    "distel"
+   ],
+   "breite": 0.602,
+   "oben": 0.973,
+   "deckung": 0.2267,
+   "farbe": "#466234"
+  },
+  {
+   "zelle": [
+    5,
+    5
+   ],
+   "id": "brennnessel-blatt",
+   "bild": "blatt",
+   "arten": [
+    "brennnessel"
+   ],
+   "breite": 0.445,
+   "oben": 0.977,
+   "deckung": 0.1837,
+   "farbe": "#4d693a"
+  },
+  {
+   "zelle": [
+    6,
+    5
+   ],
+   "id": "springkraut-bluete",
+   "bild": "bluete",
+   "arten": [
+    "springkraut"
+   ],
+   "breite": 0.328,
+   "oben": 0.973,
+   "deckung": 0.1174,
+   "farbe": "#767451"
+  },
+  {
+   "zelle": [
+    7,
+    5
+   ],
+   "id": "springkraut-blatt",
+   "bild": "blatt",
+   "arten": [
+    "springkraut"
+   ],
+   "breite": 0.414,
+   "oben": 0.977,
+   "deckung": 0.1156,
+   "farbe": "#637a43"
+  },
+  {
+   "zelle": [
+    0,
+    6
+   ],
+   "id": "fingerhut-bluete",
+   "bild": "bluete",
+   "arten": [
+    "fingerhut"
+   ],
+   "breite": 0.289,
+   "oben": 0.973,
+   "deckung": 0.072,
+   "farbe": "#73655b"
+  },
+  {
+   "zelle": [
+    1,
+    6
+   ],
+   "id": "fingerhut-blatt",
+   "bild": "blatt",
+   "arten": [
+    "fingerhut"
+   ],
+   "breite": 0.969,
+   "oben": 0.867,
+   "deckung": 0.5007,
+   "farbe": "#4f6641"
+  },
+  {
+   "zelle": [
+    2,
+    6
+   ],
+   "id": "maedesuess-bluete",
+   "bild": "bluete",
+   "arten": [
+    "maedesuess"
+   ],
+   "breite": 0.547,
+   "oben": 1.0,
+   "deckung": 0.1175,
+   "farbe": "#737d5b"
+  },
+  {
+   "zelle": [
+    3,
+    6
+   ],
+   "id": "maedesuess-blatt",
+   "bild": "blatt",
+   "arten": [
+    "maedesuess"
+   ],
+   "breite": 0.516,
+   "oben": 0.977,
+   "deckung": 0.1335,
+   "farbe": "#485b32"
+  },
+  {
+   "zelle": [
+    4,
+    6
+   ],
+   "id": "weidenroeschen-bluete",
+   "bild": "bluete",
+   "arten": [
+    "weidenroeschen"
+   ],
+   "breite": 0.453,
+   "oben": 0.977,
+   "deckung": 0.1274,
+   "farbe": "#795b56"
+  },
+  {
+   "zelle": [
+    5,
+    6
+   ],
+   "id": "weidenroeschen-samen",
+   "bild": "samen",
+   "arten": [
+    "weidenroeschen"
+   ],
+   "breite": 0.484,
+   "oben": 0.973,
+   "deckung": 0.0794,
+   "farbe": "#857d60"
+  },
+  {
+   "zelle": [
+    6,
+    6
+   ],
+   "id": "farn-blatt",
+   "bild": "blatt",
+   "arten": [
+    "farn"
+   ],
+   "breite": 0.695,
+   "oben": 0.973,
+   "deckung": 0.2798,
+   "farbe": "#4f7b36"
+  },
+  {
+   "zelle": [
+    7,
+    6
+   ],
+   "id": "heidelbeere-blatt",
+   "bild": "blatt",
+   "arten": [
+    "heidelbeere"
+   ],
+   "breite": 0.969,
+   "oben": 0.902,
+   "deckung": 0.1877,
+   "farbe": "#5b853a"
+  },
+  {
+   "zelle": [
+    0,
+    7
+   ],
+   "id": "gras-rispe",
+   "bild": "aehre",
+   "arten": [
+    "wiesenrispe",
+    "jaehrige_rispe",
+    "gemeine_rispe",
+    "rotschwingel",
+    "glatthafer",
+    "goldhafer",
+    "wiesenschwingel",
+    "rohrglanzgras"
+   ],
+   "breite": 0.461,
+   "oben": 0.957,
+   "deckung": 0.0652,
+   "farbe": "#b5b6a3",
+   "toenen": true
+  },
+  {
+   "zelle": [
+    1,
+    7
+   ],
+   "id": "gras-rispe-reif",
+   "bild": "reif",
+   "arten": [
+    "wiesenrispe",
+    "jaehrige_rispe",
+    "gemeine_rispe",
+    "rotschwingel",
+    "glatthafer",
+    "goldhafer",
+    "wiesenschwingel",
+    "rohrglanzgras"
+   ],
+   "breite": 0.625,
+   "oben": 0.973,
+   "deckung": 0.056,
+   "farbe": "#b5b6a3",
+   "toenen": true
+  },
+  {
+   "zelle": [
+    2,
+    7
+   ],
+   "id": "gras-aehrenrispe",
+   "bild": "aehre",
+   "arten": [
+    "fuchsschwanz",
+    "lieschgras",
+    "ruchgras"
+   ],
+   "breite": 0.469,
+   "oben": 0.977,
+   "deckung": 0.0538,
+   "farbe": "#b4b5a2",
+   "toenen": true
+  },
+  {
+   "zelle": [
+    3,
+    7
+   ],
+   "id": "gras-aehre",
+   "bild": "aehre",
+   "arten": [
+    "weidelgras",
+    "kammgras",
+    "quecke"
+   ],
+   "breite": 0.445,
+   "oben": 0.965,
+   "deckung": 0.0455,
+   "farbe": "#adaf9b",
+   "toenen": true
+  },
+  {
+   "zelle": [
+    4,
+    7
+   ],
+   "id": "gras-knaeuel",
+   "bild": "aehre",
+   "arten": [
+    "knaulgras"
+   ],
+   "breite": 0.414,
+   "oben": 0.973,
+   "deckung": 0.0561,
+   "farbe": "#b1b2a0",
+   "toenen": true
+  },
+  {
+   "zelle": [
+    5,
+    7
+   ],
+   "id": "gras-schmiele",
+   "bild": "aehre",
+   "arten": [
+    "straussgras",
+    "honiggras",
+    "rasenschmiele",
+    "drahtschmiele",
+    "windhalm"
+   ],
+   "breite": 0.453,
+   "oben": 0.957,
+   "deckung": 0.0822,
+   "farbe": "#b9baa7",
+   "toenen": true
+  },
+  {
+   "zelle": [
+    6,
+    7
+   ],
+   "id": "gras-schilf",
+   "bild": "aehre",
+   "arten": [
+    "schilf"
+   ],
+   "breite": 0.531,
+   "oben": 0.988,
+   "deckung": 0.1066,
+   "farbe": "#b4b5a2",
+   "toenen": true
+  },
+  {
+   "zelle": [
+    7,
+    7
+   ],
+   "id": "gras-segge",
+   "bild": "aehre",
+   "arten": [
+    "segge",
+    "binse"
+   ],
+   "breite": 0.352,
+   "oben": 0.977,
+   "deckung": 0.1136,
+   "farbe": "#a9aa92",
+   "toenen": true
+  }
+ ]
+}

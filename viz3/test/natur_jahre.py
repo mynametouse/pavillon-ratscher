@@ -53,11 +53,14 @@ with lib.browser() as b:
           return {{ apfel: h({R['apfel']}), hecke: +(m.scale.y * (hi - lo)).toFixed(2), voll: m.geometry.drawRange.count === Infinity ? 1 : m.geometry.drawRange.count / m.geometry.attributes.position.count, kern: k.visible,
             hoch: GB3D.LIVE.get({R['hoch']}).group.visible, e0: DN.e0, t: CLOCK.t, age: GPLAN.state.age, prog: GAME.R.info.programs.length, z: GGJAHRE.zustand(),
             grau: [...GB3D.LIVE.values()].reduce((n, q) => n + q.group.children.filter(c => c.userData && c.userData.ggGrau0).length, 0) }}; }})()"""
+        E("GAME.shot()")
         a = J(SZ)
+        BAUM = "(() => { const o = []; for (const [i, R] of BAUMREG) for (const [im, j] of R.inst) o.push(...[0, 5, 13].map(k => +im.instanceMatrix.array[j * 16 + k].toFixed(4))); return o; })()"
+        baum0 = J(BAUM)
         PROG0 = J("GAME.R.info.programs.map(p => p.name + ' ' + p.cacheKey.length)")
         E("window.__geo = [...GB3D.LIVE.values()].map(L => L.group.children.map(c => c.geometry && c.geometry.uuid).join())")
         bild('0_heute')
-        pg.click('#ggtop [data-knopf=jahre]', timeout=8000)
+        lib.werkzeug(pg, 'jahre', timeout=20000)  # (natur-ordnung: in the window „Werkzeuge“)
         st()
         h0 = J(SZ)
         ck('„Jahre“ opens the bar at today: a whip of a tree, a low thin hedge, the raised bed of in two years away',
@@ -77,6 +80,9 @@ with lib.browser() as b:
         bild('3_zehnter_sommer')
         ck('time grows the garden: tree taller, hedge at its height and closed, the raised bed there, wood grey',
            h0['apfel'] < m4['apfel'] < m9['apfel'] and m4['hecke'] > 1.7 and m4['voll'] > 0.98 and m4['kern'] and m4['hoch'] and m9['grau'] > 0, json.dumps([h0['apfel'], m4['apfel'], m9['apfel'], m4['hecke'], m4['voll'], m4['hoch'], m9['grau']]))
+        b9 = J(BAUM)
+        ck('the trees of today grow too: every one higher after nine years, none more than twice', all(1.0 < y / x < 2 for x, y in zip(baum0[1::3], b9[1::3]) if x) and len(b9) > 20,
+           json.dumps([round(y / x, 2) for x, y in zip(baum0[1::3], b9[1::3]) if x][:40]))
         ck('the meadow flowers in the first summer and in the fifth', w0['wiese'] > 20 and m4['z']['wiese'] > 20 and w0['bild'], json.dumps([w0['wiese'], m4['z']['wiese']]))
         # the page and the care
         E("GG.zeigeFenster('jahre')")
@@ -92,8 +98,10 @@ with lib.browser() as b:
            and E("document.querySelectorAll('#ggpop .gj-tab tr').length") > 6, json.dumps([s1, s2, zw['wild']], ensure_ascii=False))
         E("GG.zeigeFenster('listen'); document.querySelector('#ggpop [data-akt=zu]').click()")
         bild('5_wenig_zeit')
+        gw = J("GGJAHRE.zustand()")['gras']
         E("GGJAHRE.stufe('normal')")
-        ck('normal care: nothing wild', J("GGJAHRE.zustand()")['wild'] == 0)
+        zn = J("GGJAHRE.zustand()")
+        ck('normal care: nothing wild, the lawn of today mown; without time it is a wild margin', zn['wild'] == 0 and zn['gras'] == 0 and gw == 7, json.dumps([zn['gras'], gw]))
         # ten years played
         n0 = E("GB3D.S ? GB3D.S.builds : 0")
         E("GGJAHRE.zeit(0); GGJAHRE.spiele(true)")
@@ -117,9 +125,21 @@ with lib.browser() as b:
         st()
         z = J(SZ)
         same = E("JSON.stringify(window.__geo) === JSON.stringify([...GB3D.LIVE.values()].map(L => L.group.children.map(c => c.geometry && c.geometry.uuid).join()))")
-        ck('closed: date, clock, ages, hedge, things and meshes as before', z['e0'] == a['e0'] and abs(z['t'] - a['t']) < 30 and z['age'] == a['age'] and z['hecke'] == a['hecke'] and z['voll'] == a['voll'] and z['hoch'] and z['grau'] == 0 and same,
+        ck('closed: date, clock, ages, hedge, things and meshes as before', z['e0'] == a['e0'] and abs(z['t'] - a['t']) < 30 and z['age'] == a['age'] and z['hecke'] == a['hecke'] and z['voll'] == a['voll'] and z['hoch'] and z['grau'] == 0 and same and J(BAUM) == baum0 and not E("SITE_KLASSE.some(q => q.id === 'jahre:heute')"),
            json.dumps([a, z, same])[:900])
         bild('6_wieder_heute')
+        # opened right after another season was chosen: the beds are built anew for today, and the years take them up again
+        E("GGSONNE.jahreszeit('herbst')")
+        st(10)
+        E("GGJAHRE.zeige(true)")
+        st(10)
+        E(f"GGJAHRE.zeit({juni(4)})")
+        st(6)
+        fr = E(f"(() => {{ const L = GB3D.LIVE.get({R['beet']}), m = L.group.children.find(c => c.material === GBKARTEN.material()); return !!m && !!L.group.parent && !window.__geo.some(q => q.includes(m.geometry.uuid)); }})()")
+        n1 = E("GB3D.S.builds")
+        st(30)
+        ck('opened from another season: the beds follow the years, nothing is built over and over', fr and E("GB3D.S.builds") == n1, json.dumps([fr, n1]))
+        E("GGJAHRE.zeige(false)")
     except Exception as e:
         ck('the test ran through', False, repr(e)[:400])
         lib.page_shot(pg, OUT, '99_fehler')

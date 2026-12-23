@@ -3,6 +3,7 @@
 // Inspirationen generiert, bis auf die Bauten, die bereits fest sind in der Ausgangslage“. Themes, the pieces a garden is made of, colour
 // schemes, the plants an idea may set, the German key words of a wish, name and sentence patterns, the curated gardens. The rules that
 // place all this are gbau/gb_ideen.js.
+import { GBGAERTEN } from './gb_ideen_gaerten.js'; // natur-ideen: the gardens to feel at home in
 export const GBIDAT = (() => {
   // ---- themes: name, one line, what a garden of this theme is made of. stuecke: [piece, weight 0…1 – how much it belongs, from which
   // density on it is tried]; the order is the order of placing (what needs the most room and has the strictest rules first) ----
@@ -160,6 +161,20 @@ export const GBIDAT = (() => {
     wegbeete: { name: 'Beete am Weg', typen: [] },
     sitzbeet: { name: 'Beet am Sitzplatz', typen: [] },
     wolkenhecke: { name: 'Wolkenhecke', typen: [] },
+    // (gb_ideen_natur3.js)
+    feuerrund: { name: 'Feuerplatz', typen: ['feuerstelle'] },
+    tafelrund: { name: 'Tisch unter Lichtern', typen: [] },
+    haengeplatz: { name: 'Hängematte', typen: [] },
+    duftrund: { name: 'Kräuterrund', typen: [] },
+    waldrand: { name: 'Waldrand', typen: [] },
+    saum: { name: 'Blumensaum', typen: [] },
+    bachufer: { name: 'Plätze am Bach', typen: [] },
+    bogenweg: { name: 'Rosenbögen', typen: ['rosenbogen'] },
+    bienenhuegel: { name: 'Hügel', typen: [] },
+    spielwiese: { name: 'Spielwiese', typen: [] },
+    sternplatz: { name: 'Sternenplatz', typen: [] },
+    lichterweg: { name: 'Lichter am Weg', typen: [] },
+    ecken: { name: 'Kleines', typen: [] },
     lichtung: { name: 'Lichtung', typen: [] },
     gehoelz: { name: 'Gehölze', typen: [] },
   };
@@ -942,6 +957,9 @@ export const GBIDAT = (() => {
     ],
   };
   return {
+    GAERTEN: GBGAERTEN,
+    // a garden's plan by its id: one of the eight styles, or one of the gardens to feel at home in
+    gestalt: id => GESTALT.find(g => g.id === id) || GBGAERTEN.find(g => g.id === id) || null,
     NAMEN_N,
     THEMEN,
     STUECKE,

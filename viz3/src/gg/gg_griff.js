@@ -188,6 +188,9 @@ export const GGGRIFF = (() => {
           [rx, ry] = GBLAGE.rund(r.x, r.y, RN.r1);
         }
       } catch (e) {}
+    // natur-bach: what belongs to the brook springs to its bank
+    const uf = GBAU.uferOrt ? GBAU.uferOrt(a.id, a.o, x, y) : null;
+    if (uf) return [uf.x, uf.y, uf.az];
     // garten-anbau (V20x): a lean-to takes hold of the wall within reach – its place and its turn (the third value)
     if (!frei && GBKAT.typ(a.id) && (GBKAT.typ(a.id).anbau || GBKAT.typ(a.id).anWand) && GBAU.anbauOrt) {
       const an = GBAU.anbauOrt(a.id, a.o || {}, x, y, id);
@@ -562,6 +565,7 @@ export const GGGRIFF = (() => {
     const T = GBKAT.typ(a.id);
     if (!T) return null;
     if (T.frei) return null; // natur-wege: a free form is drawn (gg/gg_zeichnen.js)
+    if (T.ufer) return null; // natur-bach: it springs to the bank as it is
     if (T.tor) return null; // garten-zaeune (V21e): a gate is set at once
     // (T.pflock, garten-wasser V21f: a pond in any shape and a brook are staked out as lines too)
     if (T.gruppe === 'Hecken und Zäune' || a.id === 'mulchweg' || T.pflock === 'linie') return 'linie';
@@ -1620,6 +1624,7 @@ export const GGGRIFF = (() => {
     if (window.GGEINR && GGEINR.faengt && GGEINR.faengt(e)) return;
     if (window.GGFREI && GGFREI.faengt()) return; // echt-bauen baukasten: a building open in the kit – the pointer is the kit's
     if (window.GGZEICHNEN && GGZEICHNEN.faengt(e)) return; // natur-wege: a free form is being drawn, or one of its points is under the pointer
+    if (window.GGSZENEN && GGSZENEN.faengt()) return; // natur-szenen: a ready-made corner is held – the pointer is its
     if (!armiert()) {
       // Vogelblick: a thing under the pointer is taken (chosen, and dragged if the pointer moves); free ground is the camera's
       if (P.mode !== 'orbit' || e.target !== cv || e.button !== 0) return;
@@ -1896,6 +1901,16 @@ export const GGGRIFF = (() => {
       }
       // natur-wege: a free form is drawn: its own preview, its own line of hints (gg/gg_zeichnen.js)
       if (window.GGZEICHNEN && GGZEICHNEN.fuehrt) {
+        S.hover = S.fass = null;
+        weg();
+        maleGriff(false, null);
+        malePflock(null);
+        S.hin = null;
+        zeiger(null);
+        return;
+      }
+      // natur-szenen: a ready-made corner follows the pointer: its own preview, its own line of hints (gg/gg_szenen.js)
+      if (window.GGSZENEN && GGSZENEN.fuehrt) {
         S.hover = S.fass = null;
         weg();
         maleGriff(false, null);

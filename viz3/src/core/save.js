@@ -169,6 +169,8 @@ window.SAVE = SAVE;
   const K = (k, owner, kind, def, check, extra) => SAVE.key(k, Object.assign({ owner, kind, def, check }, extra || {}));
   K('pav-light2', 'Licht', 'text', null); // auto | night | a fixed time of day
   K('pav-tier', 'Grafikstufe', 'text', null, oneOf('hoch', 'mittel', 'schnell'));
+  K('pav-ladeliste-v1', 'Laden: Dateien des letzten Starts', 'json', null, obj); // laden (shell/vorladen.js)
+  K('pav-stufe-v1', 'Laden: gemessene Grafikstufe dieses Rechners', 'json', null, obj); // laden (boot/laden_stufe.js)
   K('pav-texlevel', 'Laden: halbe Texturen nach Absturz', 'num', 1, v => v >= 1 && v <= 4);
   K('pav-loadlog', 'Ladeprotokoll', 'json', null, obj);
   K('pav-view', 'Kamera: Schulter (3) oder Augen (1)', 'text', null, oneOf('3', '1'));
@@ -278,6 +280,14 @@ window.SAVE = SAVE;
     null,
     v => v === null || (obj(v) && v.v === 1 && obj(v.an) && obj(v.abz) && Array.isArray(v.alt))
   ); // echt-bauen spiel
+  // natur-verweilen: the mood of the music chosen last (gg/gg_musik.js registers the same key itself with a closer check)
+  K(
+    'pav-ggmusik-v1',
+    'Musik im Garten: die gewählte Stimmung',
+    'json',
+    null,
+    v => v === null || (obj(v) && v.v === 1 && typeof v.s === 'string')
+  );
   for (const h of [
     'pav-v14',
     'pav-v15',

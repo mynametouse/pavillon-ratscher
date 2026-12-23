@@ -378,14 +378,16 @@ export const WETTER = (() => {
     to.inside = inside || cab;
     to.storm = on && !!wx.thunder;
     WXTON.update(to, dt);
-    // wet ground: eased over a few seconds (an hour of game time passes in a minute: the data's own slope is gentle enough)
+    // wet ground: eased over a few seconds (an hour of game time passes in a minute: the data's own slope is gentle enough). Only what
+    // goes away is cut to nothing: at 60 frames a second what comes grows by less than the cut in a frame and would never begin
+    // (found by natur-last, 23.12.2026)
     const kk = snap ? 1 : 1 - Math.exp(-dt / 6);
     S.wet += ((on ? S.wetWant : 0) - S.wet) * kk;
-    if (S.wet < 0.005) S.wet = 0;
+    if (S.wet < 0.005 && !(on && S.wetWant > 0.005)) S.wet = 0;
     S.snowC += ((on ? S.snowWant : 0) - S.snowC) * kk;
-    if (S.snowC < 0.005) S.snowC = 0;
+    if (S.snowC < 0.005 && !(on && S.snowWant > 0.005)) S.snowC = 0;
     S.frostC += ((on ? S.frostWant : 0) - S.frostC) * kk;
-    if (S.frostC < 0.005) S.frostC = 0;
+    if (S.frostC < 0.005 && !(on && S.frostWant > 0.005)) S.frostC = 0;
     // the white of lying snow follows the light that falls on it (sky, sun, image light)
     const light = clamp(0.5 * scene.environmentIntensity + 0.1 * sun.intensity + 0.6 * hemi.intensity, 0, 1.6);
     WXBODEN.set(S.wet, dt, S.snowC, light, S.frostC);

@@ -14,8 +14,7 @@ import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUti
 import { cam, scene, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, plain } from '../core/assets.js';
-import { sun, sunDir } from '../garden/env.js';
-import { GRASS } from '../garden/grass.js';
+import { NOPATH, sun, sunDir } from '../garden/env.js';
 import { STREAM } from '../garden/stream_geo.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
@@ -28,7 +27,7 @@ import { STIMMUNG } from './stimmung.js';
 import { STIMREIN } from './stimmung_rein.js';
 export const STIMDINGE = (() => {
   const { sst } = STIMREIN;
-  const S = { an: false, warm: false, tropfen: 0, pfuetzen: 0, netze: 0, dampf: 0, acc: 0 };
+  const S = { an: false, warm: false, tropfen: 0, pfuetzen: 0, netze: 0, dampf: 0, acc: 0, trittN: -1 };
   let seed = 9173;
   const rnd = () => {
     seed = (seed * 16807) % 2147483647;
@@ -284,7 +283,7 @@ export const STIMDINGE = (() => {
         y = -34 + rnd() * 56;
       if (!frei(x, y, da)) continue;
       const g = new THREE.PlaneGeometry(1, 1),
-        d = 0.14 + 0.16 * rnd();
+        d = 0.07 + 0.08 * rnd(); // a hand or two across
       g.rotateX(-Math.PI / 2);
       g.scale(d * 2, 1, d * 1.6);
       g.rotateX((rnd() - 0.5) * 0.3);
@@ -349,33 +348,55 @@ export const STIMDINGE = (() => {
         g.translate(p.x, p.y, p.z);
         L.push(g);
       };
-    const st = GPLAN.site() || {};
-    // the trodden tracks of today – with a net of ways in the draft they have grown over (garden/boden_echt.js counts the same way)
-    let angelegt = 0;
-    for (const q of GRASS.kahl ? GRASS.kahl() : [])
-      if (q.weg)
-        for (const F of q.PP || (q.P ? [q.P] : []))
-          F.forEach(
-            (p, i) => (angelegt += Math.hypot(p[0] - F[(i + 1) % F.length][0], p[1] - F[(i + 1) % F.length][1]) / 2)
-          );
-    for (const p of angelegt > 20 ? [] : st.paths || [])
-      for (let i = 1; i < p.length; i++) {
-        const n = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]) / 3.2;
-        for (let k = 0; k < n; k++) {
-          if (rnd() < 0.45) continue;
-          const t = (k + rnd()) / n,
-            x = p[i - 1][0] + (p[i][0] - p[i - 1][0]) * t + (rnd() - 0.5) * 0.3,
-            y = p[i - 1][1] + (p[i][1] - p[i - 1][1]) * t + (rnd() - 0.5) * 0.3;
-          if ((st.buildings || []).some(b => b.foot && innen(x, y, b.foot, 0.5))) continue;
-          lache(
-            x,
-            y,
-            boden(x, y) + 0.018,
-            0.2 + 0.3 * rnd() * rnd(),
-            Math.atan2(p[i][1] - p[i - 1][1], p[i][0] - p[i - 1][0])
-          );
+    const st = GPLAN.site() || {},
+      haus = (x, y) => (st.buildings || []).some(b => b.foot && innen(x, y, b.foot, 0.5));
+    if (NOPATH.value) {
+      // today (phase 0) there is no gravel way yet, only what people have trodden in the lawn (garden/boden_echt.js; under a net of planned
+      // ways it has grown over): water stands where the earth is bare, along the track
+      const E = window.BODENECHT,
+        tritt = (x, y) => (E && (E.an(x, y) || [])[1]) || 0,
+        R = st.boundary || [],
+        xs = R.map(q => q[0]),
+        ys = R.map(q => q[1]),
+        x0 = Math.min(...xs),
+        y0 = Math.min(...ys);
+      for (let i = 0; i < 3000 && R.length > 2 && lachen.length < 9; i++) {
+        const x = x0 + rnd() * (Math.max(...xs) - x0),
+          y = y0 + rnd() * (Math.max(...ys) - y0);
+        if (tritt(x, y) < 0.6 || !innen(x, y, R, 0) || haus(x, y)) continue;
+        if (lachen.some(q => Math.hypot(q.x - x, q.y - y) < 2.6)) continue;
+        let az = 0,
+          am = -1;
+        for (let a = 0; a < 3.1; a += 0.785) {
+          const u = 0.5 * Math.cos(a),
+            v = 0.5 * Math.sin(a),
+            q = tritt(x + u, y + v) + tritt(x - u, y - v);
+          if (q > am) {
+            am = q;
+            az = a;
+          }
         }
+        lache(x, y, boden(x, y) + 0.018, 0.17 + 0.17 * rnd(), az);
       }
+    } else
+      for (const p of st.paths || [])
+        for (let i = 1; i < p.length; i++) {
+          const n = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]) / 3.2;
+          for (let k = 0; k < n; k++) {
+            if (rnd() < 0.45) continue;
+            const t = (k + rnd()) / n,
+              x = p[i - 1][0] + (p[i][0] - p[i - 1][0]) * t + (rnd() - 0.5) * 0.3,
+              y = p[i - 1][1] + (p[i][1] - p[i - 1][1]) * t + (rnd() - 0.5) * 0.3;
+            if (haus(x, y)) continue;
+            lache(
+              x,
+              y,
+              boden(x, y) + 0.018,
+              0.2 + 0.3 * rnd() * rnd(),
+              Math.atan2(p[i][1] - p[i - 1][1], p[i][0] - p[i - 1][0])
+            );
+          }
+        }
     // planned gravel and stone: where a ray from above meets the thing itself, near the ground and level, all round the puddle – so it lies
     // on a drawn way however it winds, and at its height
     const bx = new THREE.Box3(),
@@ -514,6 +535,20 @@ export const STIMDINGE = (() => {
       }
     }
     return L;
+  }
+  // the sound keeps its list of roofs for some seconds (one hidden by „Vorher“ comes back in it later than the event): when what it says has
+  // changed, the drips are laid anew
+  let dachL = null,
+    dachN = 0;
+  function daecherNeu() {
+    const K = window.KLANGHAUS,
+      D = K && K.daecher && K.daecher();
+    if (!D || D === dachL) return;
+    dachL = D;
+    let n = D.length;
+    for (const q of D) for (const t of q.traufen || []) n += q.h + 3 * t[0] + 5 * t[1] + 7 * t[2] + 11 * t[3];
+    if (Math.abs(n - dachN) > 1e-6) ALT.traufe = true;
+    dachN = n;
   }
   function traufen() {
     ALT.traufe = false;
@@ -659,11 +694,18 @@ export const STIMDINGE = (() => {
       }
       // puddles
       const pn = nass > 0.45;
+      if (pn && NOPATH.value && window.BODENECHT) {
+        // (the map of what is trodden is worked out over some frames after every change: once it is done, the puddles follow it)
+        const n = BODENECHT.jetzt().n;
+        if (n !== S.trittN) ALT.pf = true;
+        S.trittN = n;
+      }
       if (pn && ALT.pf) pfuetzen();
       schau(PF, pn);
       if (PF && pn) PFM.opacity = 0.88 * sst(0.45, 0.8, nass);
       // drips
       const tr = walk && nass > 0.35 && (rain > 0.1 || nass > 0.5);
+      if (tr) daecherNeu();
       if (tr && ALT.traufe) traufen();
       let nahT = false;
       if (tr && TROPF)

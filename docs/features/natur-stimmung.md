@@ -28,7 +28,7 @@ Gilt, solange der Gartenplaner offen ist, mit dem Tageslauf und dem echten Wette
 - **Dunst:** Wald und Hügel stehen in Ebenen hintereinander, morgens und abends mehr, nach Regen weniger (die Luft ist gewaschen).
 - **Bodennebel** auf Wiese und Bach an klaren, windstillen Morgen, am dichtesten bei Sonnenaufgang, weg, wenn die Sonne etwa 16° hoch steht; im Spätsommer und Herbst
   am kräftigsten. Er liegt gut einen Meter hoch: im Stehen sieht man darüber die Kronen, vom Vogelblick ziehen Bänke über die Felder. Am Bach dichtere Schwaden.
-- **Tau** bis gegen neun: die Wiese blitzt, wenn man sich bewegt, gegen die Sonne am stärksten. Dazu flache Spinnennetze im Gras, nur im Morgenlicht.
+- **Tau** bis gegen neun: die Wiese blitzt, wenn man sich bewegt, gegen die Sonne am stärksten. Dazu kleine Spinnennetze im Gras, nur im Morgenlicht.
 - **Regen und danach:** alles, was offen liegt, glänzt, und was Wasser aufsaugt, wird dunkler: Kies, Erde und Holz fast um die Hälfte, Laub und Lack kaum. Die tiefe Sonne spiegelt
   sich in der nassen Wiese, die Wolken in den Pfützen auf Trampelpfaden und geplantem Kies. Tropfen von den Dachkanten der Häuser von heute, der alten Garage und der geplanten
   Bauten (in der Nähe, zu Fuß), letzte Tropfen blitzen im Gras.
@@ -85,9 +85,9 @@ sie hängt nicht davon ab, was der Rechner nebenher tut. **Auf dem Laptop selbst
 | Morgennebel, zu Fuß | 1394 ms | 1367 ms | −2 % |
 
 - Das heißt: im Rahmen der Streuung (±5 % zwischen zwei Seitenaufrufen) gleich schnell. Schneller wird durch die Stimmungen nichts.
-- Genauer ist der Vergleich im selben Aufruf, aus und an im Wechsel, elf Runden: **Morgennebel +1,6 %, Schnee im Vogelblick +2,6 %.** Frühere, kürzere Reihen lagen für Nebel zwischen
-  +0,2 und +4,5 %, für Nässe zwischen −1,8 und +1,2 %, für Schnee zwischen −2,2 und +4,7 % mit einem Ausreißer von +12 % (sechs Runden, stark gestreut). Ziel waren höchstens 5 %.
-- Danach kamen noch Pfützen mit Himmelsspiegelung und die dunklere Nässe dazu (ein paar Rechenschritte mehr, nur wenn es nass ist); dafür ist nicht neu gemessen.
+- Genauer ist der Vergleich im selben Aufruf, aus und an im Wechsel, elf Runden: **Morgennebel +1,6 %, nach dem Regen +3,2 % zu Fuß und +2,8 % im
+  Vogelblick, Schnee im Vogelblick +2,6 %.** Frühere, kürzere Reihen lagen für Nebel zwischen +0,2 und +4,5 %, für Schnee zwischen −2,2 und +4,7 % mit einem Ausreißer von +12 %
+  (sechs Runden, stark gestreut). Ziel waren höchstens 5 %.
 - Zeichenaufrufe: Nebel +6, nach dem Regen +3, Abend 0 (von rund 450).
 - **Ein** eigenes Shader-Programm (Tau und Tropfen), beim Öffnen des Planers vorgewärmt; erlaubt waren zwei.
 - Im Stand wird nichts neu gezeichnet. Bewegung nur in der Nähe: Tropfen bis 13 m, Dampf bis 14 m, beides nur zu Fuß und mit höchstens 15 Bildern je Sekunde.
@@ -127,15 +127,20 @@ Seite, 195 Shader-Programme, und es greift ineinander:
 
 ## Für den Lead
 
-- **Zusammenführen:** nimm den neuesten Stand von `feat/natur-stimmung`; er enthält V23a (64d54c7). Am besten nach `aussen`, `haus1` und `haus2`. Probe mit `git merge-tree` am 23.12. um
-  04:00 gegen alle Zweige der Nacht: ohne Konflikt mit `feat/v23b`, `kern/stil-umbau` und den meisten `feat/natur-*`. Nur zwei Listen brauchen eine Hand, jeweils beide Zeilen behalten:
-  `shell/parts.txt` (`ernte`, `gaeste`, `strom`, `tagebuch`, `versorgung`, `wasser`) und `modules.txt` (`nah`, `pfade`, `strom`, `tagebuch`, `versorgung`, `wasser`).
-  `css/gg_stimmung.css` steht hinter `css/gg_sonne.css`. Beim Probieren fiel auf: `haus1` und `haus2` kollidieren miteinander in `render/modes.js` (`adaptExposure`, beide öffnen
-  drinnen das Auge).
-- **`GPLAN.site()` mit `garage` in Bauphase 0** ist berücksichtigt (`STIMDINGE`, `kanten()`): Traufen der alten Garage mit der neuen und mit der bisherigen Kennung.
+- **Bitte den neuen Stand einmischen:** in `feat/natur-zusammen` steckt von diesem Thema nur der allererste Commit (86e84b65, 02:01). Seitdem neu: klare Luft, Glanz und dunkle Wolkenwand
+  nach dem Regen, Pfützen mit Himmel, richtig dunkler nasser Kies, Tropfen genau an den Traufen, blaue Dämmerung ohne Violett, leuchtende Fenster geplanter Häuser, Schnee auch auf
+  geplanten Wegen, Stimmungen bei festem Licht und in „Jahre“.
+- **Es geht ohne Handarbeit:** dieser Zweig enthält seit dem 23.12. um 05:00 `feat/natur-zusammen` (1c3574af, also auch V23b b908f798), die zwei Überschneidungen sind gelöst.
+  `git merge origin/feat/natur-stimmung` genügt. Ohne V23c ist 01e2b2b9 der letzte Stand (Lauf 51237744271, alles grün).
+- **Von dort übernommen:** Pfützen in Bauphase 0 nur auf blanken Trampelpfaden (`BODENECHT`), kleine zarte Netze. `render/stimmung_klang.js` gibt es nicht mehr, den Regen macht `klang`;
+  sein `KLANG.voegelHier()` dort wird nicht mehr gebraucht.
+- **V23c im Browser:** `natur_stimmung` läuft auf dem zusammengeführten Stand durch (Stufe „mittel“, halbe Bilder), keine Fehler auf der Seite, 202 bis 208 Shader-Programme.
+- **Zwei Unit-Tests sind in V23c rot, auch ohne diesen Zweig:** `garten_bilder` (vier fehlende Kartenbilder, steht schon in `natur-zusammen.md`) und `garten_passung`, „… nor through a
+  planned house“: Anbauten am `schaeferwagen` gehen durch dessen Boden und Deichsel (91 von 1152 Fällen).
 - **Reihenfolge in `modules.txt`:** der Block muss hinter `foto/luft.js` und `wetter/wetter.js` stehen, denn er ergänzt deren Zeilen. Passt der Text nicht mehr, steht in der Konsole
   „Stimmung: three-Shader geändert, Nebel und Nässe aus“, und der Rest läuft weiter.
 - **Neue `window`-Namen:** `STIMMUNG`, `STIMDINGE`, `STIMLAMPEN`, `GGSTIMMUNG`. Adresse `?nostimmung`. Kein neuer Speicherplatz. Ereignis `stimmung` (`{ mood }`).
+- **`GPLAN.site()` mit `garage` in Bauphase 0** ist berücksichtigt (`STIMDINGE`, `kanten()`): Traufen der alten Garage mit der neuen und mit der bisherigen Kennung.
 - **`wetter` ist rot, aber nicht durch diesen Zweig:** dieselben drei Prüfungen fallen in `feat/natur-klang` durch (Lauf 51213911579 dort, 51214148892 hier): „storm: the lawn and
   the flowers bend“, „no new shader program while the weather changed“ (ein Programm mehr), „… and gone by noon in the sun“ (Reif).
 - **Nebenbei gefunden, nicht angefasst:** `GRADE` in `render/render.js` wirkt nach dem Start nicht mehr. `ShaderPass` kopiert die Zahlen beim Anlegen, deshalb kommen die Werte, die

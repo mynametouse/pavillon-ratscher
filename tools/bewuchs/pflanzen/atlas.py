@@ -7,7 +7,8 @@ drawn procedurally – stems, leaves, petals, umbels, heads, soft shading – no
 writes OUT_DIR/blumen.png (1024 x 1024 RGBA, 8 x 8 cells of 128 px, cell (c, r) from the top left; one plant in side view, its stem foot at
 the bottom centre, the plant filling the cell's height; straight alpha with the colour bled into the transparent pixels, so mipmaps get no
 dark or white halo) and OUT_DIR/blumen.json (cell -> species and frame, the share of the width it covers, its mean colour).
-OUT_DIR defaults to viz3/extra/bewuchs-pflanzen/dist/bewuchs. With --sheets: sheets to judge it (1:1 with labels, 1:4, a meadow at the
+OUT_DIR defaults to viz3/extra/bewuchs-pflanzen/dist/bewuchs. natur-stauden (23.12.2026): the sheet of the page is the fine one,
+    ZELLE=256 python3 tools/bewuchs/pflanzen/atlas.py viz3/extra/natur-stauden/dist/bewuchs   (2048 x 2048, it lies over the older). With --sheets: sheets to judge it (1:1 with labels, 1:4, a meadow at the
 sizes a plant has on screen, the colour channels without alpha).
 
 Drawing: each cell is painted at 4x (512 px) with the painter's algorithm in sRGB, darkened towards the foot (it stands in grass), given a
@@ -21,7 +22,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
 SS = 4
-CELL = 128
+CELL = int(os.environ.get('ZELLE', '128'))  # natur-stauden: blumen.png is made with ZELLE=256 (beete.py and acker.py stay at 128)
 N = CELL * SS
 GRID = 8
 
@@ -67,6 +68,7 @@ class Painter:
 
     def __init__(self, seed, k=1.0):
         self.k = k  # the whole drawing scaled about the stem foot (the fit to the cell, see draw_cell)
+        self.stiel = 1.0  # natur-stauden: how thick stems are drawn (HOCH)
         self.im = Image.new('RGBA', (N, N), (0, 0, 0, 0))
         self.dr = ImageDraw.Draw(self.im)
         self.rng = np.random.default_rng(seed)
@@ -158,7 +160,7 @@ class Painter:
         d = ImageDraw.Draw(lay)
         c8 = to8(col) + (int(255 * op),)
         for a, b in segs:
-            d.line([self.P(*a), self.P(*b)], fill=c8, width=max(1, int(round(width_px * self.k))))
+            d.line([self.P(*a), self.P(*b)], fill=c8, width=max(1, int(round(width_px * self.k * N / 512))))
         self.im = Image.alpha_composite(self.im, lay)
         self.dr = ImageDraw.Draw(self.im)
 
@@ -203,6 +205,7 @@ class Painter:
         towards the light"""
         if len(path) < 2:
             return
+        w0, w1 = (max(w * self.stiel, min(w, 0.0062)) for w in (w0, w1))  # natur-stauden: tall kinds have thin stems
         L, R = [], []
         n = len(path)
         for i, p in enumerate(path):
@@ -773,8 +776,8 @@ def f_weissklee_bluete(p):
 
 def f_rotklee_bluete(p):
     stems = []
-    for k in range(p.ri(4, 5)):
-        stems.append((p.r(0.6, 0.95), p.r(-0.3, 0.3)))
+    for k in range(p.ri(7, 8)):
+        stems.append((p.r(0.5, 0.95), p.r(-0.36, 0.36)))
     stems.sort(key=lambda h: -h[0])
     for top, u in stems:
         path = stem_path(p, p.r(-0.04, 0.04), u, top - 0.08, p.r(-0.1, 0.1))
@@ -784,10 +787,10 @@ def f_rotklee_bluete(p):
             s = 1 if p.r() < 0.5 else -1
             q = (pt[0] + s * 0.07, pt[1] + 0.03)
             p.stroke([pt, q], 0.008, 0.006, hx('#6a8a44'), hl=0)
-            trefoil(p, q, 0.075, hx('#4f7f34'))
+            trefoil(p, q, 0.062, hx('#4f7f34'))
         h = (path[-1][0], path[-1][1] + 0.04)
-        trefoil(p, (h[0], h[1] - 0.04), 0.06, hx('#4a7a32'))
-        p.globe(h, 0.068, C['rotklee'], count=60, fl=0.33, elong=2.0, squash=1.15, dark=0.55)
+        trefoil(p, (h[0], h[1] - 0.04), 0.042, hx('#4a7a32'))
+        p.globe(h, p.r(0.033, 0.041), C['rotklee'], count=60, fl=0.33, elong=2.0, squash=1.15, dark=0.55)
 
 
 def buttercup(p, c, rad, nrm):
@@ -807,25 +810,25 @@ def f_hahnenfuss_bluete(p):
         q = (p.r(-0.18, 0.18), p.r(0.04, 0.12))
         p.stroke([(0, 0), q], 0.008, 0.006, hx('#5a8a3a'), hl=0)
         p.palmate(q, p.r(0.06, 0.08), p.jit(hx('#4c7a30')), lobes=5, cut=0.7, tilt=p.r(0.4, 0.6), rot=p.r(0, 6.28))
-    for k in range(3):
-        u_top = p.r(-0.2, 0.2)
+    for k in range(4):
+        u_top = p.r(-0.26, 0.26)
         path = stem_path(p, p.r(-0.03, 0.03), u_top, p.r(0.7, 0.85), p.r(-0.06, 0.06))
         p.stroke(path, 0.012, 0.007, hx('#6a9244'))
         leaves_along(p, path, [0.35], 0.09, 0.03, hx('#4f7d34'), shape='lanzett', ang=0.6)
-        for b in range(p.ri(2, 3)):
-            t = p.r(0.5, 0.8)
+        for b in range(p.ri(3, 5)):
+            t = p.r(0.42, 0.85)
             pt, d = p.at(path, t)
             s = 1 if b % 2 else -1
-            tip = (pt[0] + s * p.r(0.12, 0.22), pt[1] + p.r(0.12, 0.25))
+            tip = (pt[0] + s * p.r(0.06, 0.2), pt[1] + p.r(0.08, 0.24))
             br = p.bez(pt, (pt[0] + s * 0.05, (pt[1] + tip[1]) / 2 + 0.05), tip, 10)
             p.stroke(br, 0.008, 0.006, hx('#6a9244'), hl=0)
-            buttercup(p, (tip[0], tip[1] + 0.01), p.r(0.038, 0.048), p.head_normal(0.7, 0.5, side=s * 0.3))
-        buttercup(p, (path[-1][0], path[-1][1] + 0.01), p.r(0.04, 0.05), p.head_normal(0.7, 0.45))
-    for k in range(3):  # buds and fruit heads
+            buttercup(p, (tip[0], tip[1] + 0.01), p.r(0.021, 0.027), p.head_normal(0.7, 0.5, side=s * 0.3))
+        buttercup(p, (path[-1][0], path[-1][1] + 0.01), p.r(0.023, 0.029), p.head_normal(0.7, 0.45))
+    for k in range(5):  # buds and fruit heads
         u = p.r(-0.3, 0.3)
         path = stem_path(p, 0, u, p.r(0.55, 0.95), p.r(-0.05, 0.05))
         p.stroke(path, 0.007, 0.005, hx('#6a9244'), hl=0)
-        p.ball(path[-1][0], path[-1][1], 0.014, hx('#7aa040'), hl=0.25)
+        p.ball(path[-1][0], path[-1][1], 0.009, hx('#7aa040'), hl=0.25)
 
 
 def f_lappig_blatt(p):
@@ -850,9 +853,9 @@ def f_wiesenschaumkraut_bluete(p):
     for k in range(5):
         a = p.r(-1.3, 1.3)
         p.pinnate((0, 0), a, p.r(0.12, 0.2), 0.08, hx('#527f36'), pairs=3, leaflet='rund', bend=0.1, foreshort=p.r(0.6, 1))
-    for k in range(p.ri(2, 3)):
-        u_top = p.r(-0.12, 0.12)
-        top = p.r(0.72, 0.84)
+    for k in range(p.ri(4, 5)):
+        u_top = p.r(-0.24, 0.24)
+        top = p.r(0.58, 0.88)
         path = stem_path(p, p.r(-0.02, 0.02), u_top, top, p.r(-0.04, 0.04))
         p.stroke(path, 0.012, 0.008, hx('#6a8f48'))
         for t in (0.3, 0.55):
@@ -864,7 +867,7 @@ def f_wiesenschaumkraut_bluete(p):
         fl = []
         for i in range(7):
             a = 2 * math.pi * i / 7 + p.r(-0.3, 0.3)
-            rr = 0.04 + 0.1 * (1 - i / 7)
+            rr = 0.02 + 0.06 * (1 - i / 7)
             h = -0.03 + i * 0.014
             fl.append((math.sin(a) * rr, h + math.cos(a) * 0.012, i))
         fl.sort(key=lambda q: q[1])
@@ -872,9 +875,9 @@ def f_wiesenschaumkraut_bluete(p):
             q = (tip[0] + du, tip[1] + dv + 0.02)
             p.stroke([(tip[0], tip[1] - 0.02), q], 0.005, 0.004, hx('#7a9a56'), hl=0)
             if i < 5:
-                crucifer(p, (q[0], q[1] + 0.005), p.r(0.05, 0.06), p.head_normal(0.55, 0.6, side=du * 3), hx('#dcc6ec'))
+                crucifer(p, (q[0], q[1] + 0.005), p.r(0.027, 0.034), p.head_normal(0.55, 0.6, side=du * 3), hx('#dcc6ec'))
             else:
-                p.ball(q[0], q[1] + 0.008, 0.012, mix(C['lila_hell'], hx('#a0b070'), 0.5), hl=0.15)
+                p.ball(q[0], q[1] + 0.006, 0.008, mix(C['lila_hell'], hx('#a0b070'), 0.5), hl=0.15)
 
 
 def plantain_leaf(p, base, a, L, c, fore, broad=False):
@@ -966,20 +969,20 @@ def leafy_herb(p, stems, top_rng, leaf_len, leaf_w, col, shape='lanzett', teeth=
 
 
 def f_margerite_bluete(p):
-    paths = leafy_herb(p, 5, (0.55, 0.88), 0.11, 0.032, hx('#4a7a32'), teeth=4, basal=6)
+    paths = leafy_herb(p, 9, (0.5, 0.92), 0.11, 0.032, hx('#4a7a32'), teeth=4, basal=6)
     heads = sorted([(path[-1], path) for path in paths], key=lambda q: -q[0][1])
     for tip, path in heads:
-        margerite_head(p, (tip[0] * 1.15, tip[1] + 0.02), p.r(0.09, 0.11), p.head_normal(0.62, 0.55, side=tip[0] * 0.8))
+        margerite_head(p, (tip[0] * 1.35, tip[1] + 0.01), p.r(0.038, 0.047), p.head_normal(0.62, 0.55, side=tip[0] * 0.8))
 
 
 def f_margerite_samen(p):
-    paths = leafy_herb(p, p.ri(3, 4), (0.75, 0.92), 0.11, 0.03, hx('#5a7a38'), teeth=4, basal=5, stem_col=hx('#6f8a44'))
+    paths = leafy_herb(p, p.ri(6, 7), (0.6, 0.94), 0.11, 0.03, hx('#5a7a38'), teeth=4, basal=5, stem_col=hx('#6f8a44'))
     for path in paths:
         tip = path[-1]
         nrm = p.head_normal(0.7, 0.5)
         # withered rays hanging down, the disc brown and domed
-        p.rays((tip[0], tip[1] + 0.01), nrm, 0.018, 0.06, 0.016, 14, hx('#b0a080'), cup=-0.6, droop=0.8, shape='linear', jitter=0.3)
-        p.disc((tip[0], tip[1] + 0.012), nrm, 0.032, hx('#a07830'), dome=0.9, hl=0.15)
+        p.rays((tip[0], tip[1] + 0.01), nrm, 0.012, 0.038, 0.01, 12, hx('#b0a080'), cup=-0.6, droop=0.8, shape='linear', jitter=0.3)
+        p.disc((tip[0], tip[1] + 0.012), nrm, 0.02, hx('#a07830'), dome=0.9, hl=0.15)
 
 
 def f_lanzett_blatt(p):
@@ -995,7 +998,7 @@ def campanula(p, base, ang, size, col):
 
 
 def f_glockenblume_bluete(p):
-    paths = leafy_herb(p, p.ri(2, 3), (0.55, 0.7), 0.09, 0.022, hx('#4f7d34'), ts=[0.15, 0.3, 0.45], basal=4)
+    paths = leafy_herb(p, p.ri(3, 4), (0.55, 0.75), 0.09, 0.022, hx('#4f7d34'), ts=[0.15, 0.3, 0.45], basal=4)
     for path in paths:
         # a loose panicle: thin branches each with a bell
         for b in range(p.ri(3, 4)):
@@ -1005,8 +1008,8 @@ def f_glockenblume_bluete(p):
             tip = (pt[0] + s * p.r(0.08, 0.2), pt[1] + p.r(0.1, 0.25))
             br = p.bez(pt, (pt[0] + s * 0.04, (pt[1] + tip[1]) / 2 + 0.04), tip, 10)
             p.stroke(br, 0.006, 0.005, hx('#6a8a48'), hl=0)
-            campanula(p, tip, s * p.r(0.2, 0.8), p.r(0.075, 0.09), p.jit(C['violett'], 0.05))
-        campanula(p, path[-1], p.r(-0.3, 0.3), 0.085, C['violett'])
+            campanula(p, tip, s * p.r(0.2, 0.8), p.r(0.055, 0.068), p.jit(C['violett'], 0.05))
+        campanula(p, path[-1], p.r(-0.3, 0.3), 0.066, C['violett'])
 
 
 def geranium(p, c, rad, nrm):
@@ -1029,9 +1032,9 @@ def f_storchschnabel_bluete(p):
         q = (p.r(-0.25, 0.25), p.r(0.12, 0.45))
         p.stroke([(p.r(-0.03, 0.03), 0), q], 0.01, 0.007, hx('#5a8a3a'), hl=0)
         p.palmate(q, p.r(0.08, 0.12), p.jit(hx('#4a7a2e')), lobes=7, cut=0.8, tilt=p.r(0.35, 0.6), rot=p.r(0, 6.28), teeth=4)
-    for k in range(p.ri(3, 4)):
-        u = p.r(-0.25, 0.25)
-        path = stem_path(p, p.r(-0.03, 0.03), u, p.r(0.65, 0.82), p.r(-0.08, 0.08))
+    for k in range(p.ri(5, 6)):
+        u = p.r(-0.3, 0.3)
+        path = stem_path(p, p.r(-0.03, 0.03), u, p.r(0.55, 0.85), p.r(-0.08, 0.08))
         p.stroke(path, 0.013, 0.008, hx('#5f8a3c'))
         pt, d = p.at(path, 0.6)
         p.palmate(pt, 0.07, hx('#4c7c30'), lobes=7, cut=0.8, tilt=0.5, rot=p.r(0, 6.28))
@@ -1040,9 +1043,9 @@ def f_storchschnabel_bluete(p):
             q = (tip[0] + s * p.r(0.04, 0.08), tip[1] + p.r(0.05, 0.12))
             p.stroke([tip, q], 0.006, 0.005, hx('#6a8a48'), hl=0)
             if p.r() < 0.8:
-                geranium(p, q, p.r(0.075, 0.09), p.head_normal(0.6, 0.6, side=s * 0.4))
+                geranium(p, q, p.r(0.04, 0.048), p.head_normal(0.6, 0.6, side=s * 0.4))
             else:
-                p.ball(q[0], q[1], 0.018, hx('#6a7aa0'), hl=0.2)
+                p.ball(q[0], q[1], 0.011, hx('#6a7aa0'), hl=0.2)
 
 
 def knapweed(p, c, rad, nrm, col):
@@ -1057,9 +1060,9 @@ def knapweed(p, c, rad, nrm, col):
 
 
 def f_flockenblume_bluete(p):
-    paths = leafy_herb(p, p.ri(2, 3), (0.62, 0.8), 0.11, 0.025, hx('#4c7a34'), ts=[0.1, 0.25, 0.4, 0.55], basal=4)
+    paths = leafy_herb(p, p.ri(4, 5), (0.55, 0.85), 0.11, 0.025, hx('#4c7a34'), ts=[0.1, 0.25, 0.4, 0.55], basal=4)
     for path in paths:
-        for b in range(p.ri(1, 2)):
+        for b in range(p.ri(2, 3)):
             t = p.r(0.55, 0.85)
             pt, d = p.at(path, t)
             s = 1 if b % 2 else -1
@@ -1067,32 +1070,32 @@ def f_flockenblume_bluete(p):
             br = p.bez(pt, (pt[0] + s * 0.04, (pt[1] + tip[1]) / 2 + 0.04), tip, 10)
             p.stroke(br, 0.008, 0.006, hx('#5f8a3c'), hl=0)
             if p.r() < 0.75:
-                knapweed(p, tip, p.r(0.06, 0.075), p.head_normal(0.75, 0.45), p.jit(C['purpur'], 0.05))
+                knapweed(p, tip, p.r(0.032, 0.039), p.head_normal(0.75, 0.45), p.jit(C['purpur'], 0.05))
             else:
-                p.ball(tip[0], tip[1], 0.025, hx('#6a5034'), hl=0.15)
-        knapweed(p, path[-1], p.r(0.065, 0.08), p.head_normal(0.75, 0.45), C['purpur'])
+                p.ball(tip[0], tip[1], 0.015, hx('#6a5034'), hl=0.15)
+        knapweed(p, path[-1], p.r(0.034, 0.042), p.head_normal(0.75, 0.45), C['purpur'])
 
 
 def f_wiesenpippau_bluete(p):
     loewenzahn_rosette(p, 0.3)
     paths = []
-    for k in range(p.ri(2, 3)):
-        u = p.r(-0.12, 0.12)
+    for k in range(p.ri(3, 4)):
+        u = p.r(-0.2, 0.2)
         path = stem_path(p, p.r(-0.02, 0.02), u, p.r(0.55, 0.7), p.r(-0.05, 0.05))
         p.stroke(path, 0.015, 0.01, hx('#6a9a44'))
         leaves_along(p, path, [0.2, 0.42], 0.13, 0.04, hx('#5a8a38'), teeth=3, ang=0.5)
         paths.append(path)
     for path in paths:
         tip = path[-1]
-        for b in range(p.ri(4, 6)):
+        for b in range(p.ri(9, 13)):
             s = -1 + 2 * (b % 2)
-            q = (tip[0] + s * p.r(0.04, 0.22), tip[1] + p.r(0.12, 0.3))
+            q = (tip[0] + s * p.r(0.02, 0.2), tip[1] + p.r(0.05, 0.3))
             br = p.bez(tip, (tip[0] + s * 0.03, (tip[1] + q[1]) / 2), q, 8)
             p.stroke(br, 0.007, 0.006, hx('#6a9a44'), hl=0)
             if p.r() < 0.8:
-                dandelion_head(p, q, p.r(0.045, 0.058), nrm=p.head_normal(0.7, 0.5, side=s * 0.3), col=hx('#f2c418'))
+                dandelion_head(p, q, p.r(0.015, 0.02), nrm=p.head_normal(0.7, 0.5, side=s * 0.3), col=hx('#f2c418'))
             else:
-                dandelion_bud(p, q, 0.016, s * 0.3)
+                dandelion_bud(p, q, 0.008, s * 0.3)
 
 
 def f_vogelwicke_bluete(p):
@@ -1161,23 +1164,23 @@ def hypericum(p, c, rad, nrm):
 
 def f_johanniskraut_bluete(p):
     paths = []
-    for k in range(p.ri(3, 4)):
-        u = p.r(-0.15, 0.15)
+    for k in range(p.ri(4, 5)):
+        u = p.r(-0.22, 0.22)
         path = stem_path(p, p.r(-0.03, 0.03), u, p.r(0.62, 0.78), p.r(-0.05, 0.05))
         p.stroke(path, 0.012, 0.008, hx('#8a7a40'), col1=hx('#7a8a44'))
         leaves_along(p, path, [0.15, 0.3, 0.45, 0.58], 0.07, 0.03, hx('#4f7d34'), shape='oval', opp=True, alt=False, ang=0.9)
         paths.append(path)
     for path in paths:
         tip = path[-1]
-        for b in range(p.ri(5, 7)):
+        for b in range(p.ri(9, 12)):
             s = p.r(-1, 1)
             q = (tip[0] + s * p.r(0.03, 0.18), tip[1] + p.r(0.04, 0.2))
             br = p.bez(tip, (tip[0] + s * 0.04, (tip[1] + q[1]) / 2), q, 8)
             p.stroke(br, 0.005, 0.004, hx('#6a7a3a'), hl=0)
             if p.r() < 0.75:
-                hypericum(p, q, p.r(0.04, 0.05), p.head_normal(0.7, 0.55, side=s * 0.3))
+                hypericum(p, q, p.r(0.021, 0.027), p.head_normal(0.7, 0.55, side=s * 0.3))
             else:
-                p.ball(q[0], q[1], 0.012, hx('#e0a020'), hl=0.25)
+                p.ball(q[0], q[1], 0.008, hx('#e0a020'), hl=0.25)
 
 
 def corymb(p, tip, width, count, florets, col, head_r, height=0.05, dome=0.3, rays_col=None, ray_w=0.004, flat=0.35):
@@ -1215,23 +1218,23 @@ def feathery_leaf(p, base, a, L, c, fore=1.0):
 def f_schafgarbe_bluete(p):
     rosette(p, 6, 0.25, 0.4, 0.1, hx('#4c7c34'), spread=1.2, fn=lambda p, b, a, L, c, f: feathery_leaf(p, b, a, L, c, f))
     paths = []
-    for k in range(p.ri(2, 3)):
-        u = p.r(-0.15, 0.15)
-        path = stem_path(p, p.r(-0.03, 0.03), u, p.r(0.72, 0.86), p.r(-0.05, 0.05))
+    for k in range(p.ri(4, 5)):
+        u = p.r(-0.26, 0.26)
+        path = stem_path(p, p.r(-0.03, 0.03), u, p.r(0.6, 0.9), p.r(-0.05, 0.05))
         p.stroke(path, 0.014, 0.01, hx('#6f8a50'))
         for t in (0.2, 0.38, 0.55):
             pt, d = p.at(path, t)
             feathery_leaf(p, pt, math.atan2(d[0], d[1]) + (0.7 if p.r() < 0.5 else -0.7), 0.13, hx('#4f7d38'))
         paths.append(path)
     for path in sorted(paths, key=lambda q: q[-1][1]):
-        corymb(p, path[-1], p.r(0.12, 0.16), 26, 7, C['weiss'], 0.016, height=0.05)
+        corymb(p, path[-1], p.r(0.066, 0.092), 24, 7, C['weiss'], 0.011, height=0.032, ray_w=0.003)
 
 
 def f_dolde_trocken(p):
     # dry stems with flat brown heads (Schafgarbe, Rainfarn in autumn and winter)
     paths = []
-    for k in range(p.ri(3, 4)):
-        u = p.r(-0.2, 0.2)
+    for k in range(p.ri(4, 5)):
+        u = p.r(-0.26, 0.26)
         path = stem_path(p, p.r(-0.03, 0.03), u, p.r(0.75, 0.88), p.r(-0.08, 0.08))
         p.stroke(path, 0.013, 0.009, hx('#8a7a5e'), col1=hx('#9a8a6a'))
         for t in (0.25, 0.45, 0.62):
@@ -1240,7 +1243,7 @@ def f_dolde_trocken(p):
                       bend=0.3, fine=0.6, rachis=hx('#7a6a4e'))
         paths.append(path)
     for path in paths:
-        corymb(p, path[-1], p.r(0.1, 0.14), 22, 6, hx('#6e5a42'), 0.016, height=0.045, rays_col=hx('#8a7a5e'))
+        corymb(p, path[-1], p.r(0.062, 0.088), 20, 6, hx('#6e5a42'), 0.011, height=0.032, rays_col=hx('#8a7a5e'))
 
 
 def f_fieder_blatt(p):
@@ -1290,9 +1293,9 @@ def umbel(p, tip, rad, rays_n, flowers_n, col, height=0.06, dome=0.15, ray_col=N
 def f_wilde_moehre_bluete(p):
     rosette(p, 5, 0.2, 0.32, 0.12, hx('#4c7c30'), fn=lambda p, b, a, L, c, f: p.pinnate(b, a, L, L * 0.35, c, pairs=5, sub=3, fine=0.8, foreshort=f))
     paths = []
-    for k in range(p.ri(2, 3)):
-        u = p.r(-0.18, 0.18)
-        path = stem_path(p, p.r(-0.02, 0.02), u, p.r(0.72, 0.85), p.r(-0.06, 0.06))
+    for k in range(p.ri(4, 5)):
+        u = p.r(-0.28, 0.28)
+        path = stem_path(p, p.r(-0.02, 0.02), u, p.r(0.6, 0.9), p.r(-0.06, 0.06))
         p.stroke(path, 0.013, 0.009, hx('#6a8a48'))
         pt, d = p.at(path, 0.35)
         p.pinnate(pt, math.atan2(d[0], d[1]) + (0.7 if p.r() < 0.5 else -0.7), 0.15, 0.06, hx('#4f7d34'), pairs=5, sub=2, fine=0.8)
@@ -1301,16 +1304,16 @@ def f_wilde_moehre_bluete(p):
         # the bracts below the umbel (pinnate, thread-like) and the white umbel with its dark middle floret
         tip = path[-1]
         for s in (-1, -0.4, 0.4, 1):
-            p.stroke([tip, (tip[0] + s * 0.06, tip[1] - 0.02)], 0.003, 0.002, hx('#7a9456'), hl=0)
-        umbel(p, tip, p.r(0.13, 0.16), 24, 14, C['weiss'], height=0.05, dome=0.1, fl_r=0.008, center=hx('#4a1a3a'), outer_big=0.4)
+            p.stroke([tip, (tip[0] + s * 0.035, tip[1] - 0.012)], 0.003, 0.002, hx('#7a9456'), hl=0)
+        umbel(p, tip, p.r(0.068, 0.088), 22, 12, C['weiss'], height=0.034, dome=0.1, fl_r=0.0055, center=hx('#4a1a3a'), outer_big=0.4)
 
 
 def f_wilde_moehre_samen(p):
     rosette(p, 4, 0.18, 0.28, 0.1, hx('#5a7a3a'), fn=lambda p, b, a, L, c, f: p.pinnate(b, a, L, L * 0.35, c, pairs=5, sub=3, fine=0.8, foreshort=f))
     paths = []
-    for k in range(3):
-        u = p.r(-0.18, 0.18)
-        path = stem_path(p, p.r(-0.02, 0.02), u, p.r(0.75, 0.86), p.r(-0.06, 0.06))
+    for k in range(5):
+        u = p.r(-0.26, 0.26)
+        path = stem_path(p, p.r(-0.02, 0.02), u, p.r(0.62, 0.9), p.r(-0.06, 0.06))
         p.stroke(path, 0.013, 0.009, hx('#7f8a52'), col1=hx('#8f8a5e'))
         pt, d = p.at(path, 0.35)
         p.pinnate(pt, math.atan2(d[0], d[1]) + 0.8, 0.12, 0.05, hx('#6a7a44'), pairs=4, sub=2, fine=0.8)
@@ -1318,7 +1321,7 @@ def f_wilde_moehre_samen(p):
     for path in paths:
         tip = path[-1]
         # the bird's nest: rays curved inwards, the bristly fruits brown-green
-        umbel(p, tip, p.r(0.1, 0.12), 24, 12, hx('#7a6a48'), height=0.06, dome=-0.35, concave=0.9, fl_r=0.01, ray_col=hx('#8a8456'),
+        umbel(p, tip, p.r(0.055, 0.068), 22, 11, hx('#7a6a48'), height=0.036, dome=-0.35, concave=0.9, fl_r=0.0062, ray_col=hx('#8a8456'),
               seeds=True)
 
 
@@ -1328,26 +1331,26 @@ def f_baerenklau_bluete(p):
         p.stroke([(0, 0), q], 0.014, 0.01, hx('#6a8a44'), hl=0)
         p.palmate(q, p.r(0.1, 0.13), p.jit(hx('#4c7a30')), lobes=5, cut=0.55, tilt=p.r(0.4, 0.6), rot=p.r(0, 6.28), teeth=4)
     paths = []
-    for k in range(2):
-        u = p.r(-0.15, 0.15)
+    for k in range(3):
+        u = p.r(-0.2, 0.2)
         path = stem_path(p, p.r(-0.02, 0.02), u, p.r(0.72, 0.84), p.r(-0.05, 0.05))
         p.stroke(path, 0.02, 0.013, hx('#6a8a44'))
         pt, d = p.at(path, 0.4)
         p.palmate((pt[0] + 0.08 * (1 if u < 0 else -1), pt[1] + 0.02), 0.09, hx('#4a7a30'), lobes=5, cut=0.55, tilt=0.5, rot=p.r(0, 6.28))
         paths.append(path)
     for path in paths:
-        umbel(p, path[-1], p.r(0.16, 0.19), 18, 16, hx('#efebdd'), height=0.04, dome=0.05, fl_r=0.009, outer_big=0.9)
+        umbel(p, path[-1], p.r(0.095, 0.115), 18, 14, hx('#efebdd'), height=0.03, dome=0.05, fl_r=0.0062, outer_big=0.9)
     # a smaller side umbel
     pt, d = p.at(paths[0], 0.7)
     q = (pt[0] - 0.12, pt[1] + 0.08)
     p.stroke([pt, q], 0.01, 0.008, hx('#6a8a44'), hl=0)
-    umbel(p, q, 0.08, 10, 10, hx('#ebe6d6'), height=0.03, dome=0.05, fl_r=0.008)
+    umbel(p, q, 0.055, 10, 10, hx('#ebe6d6'), height=0.022, dome=0.05, fl_r=0.0055)
 
 
 def f_baerenklau_samen(p):
     paths = []
-    for k in range(2):
-        u = p.r(-0.15, 0.15)
+    for k in range(3):
+        u = p.r(-0.2, 0.2)
         path = stem_path(p, p.r(-0.02, 0.02), u, p.r(0.74, 0.86), p.r(-0.05, 0.05))
         p.stroke(path, 0.02, 0.013, hx('#7a8a4c'), col1=hx('#8a8a56'))
         pt, d = p.at(path, 0.35)
@@ -1355,7 +1358,7 @@ def f_baerenklau_samen(p):
         paths.append(path)
     for path in paths:
         # flat round fruits, pale green-brown, in loose umbellets
-        umbel(p, path[-1], p.r(0.15, 0.18), 16, 7, hx('#b8b08a'), height=0.045, dome=0.05, fl_r=0.012, ray_col=hx('#8a9056'))
+        umbel(p, path[-1], p.r(0.09, 0.11), 16, 7, hx('#b8b08a'), height=0.032, dome=0.05, fl_r=0.0078, ray_col=hx('#8a9056'))
 
 
 def f_baerenklau_blatt(p):
@@ -1392,13 +1395,14 @@ def f_wiesenkerbel_bluete(p):
         pt, d = p.at(path, 0.5)
         p.pinnate(pt, math.atan2(d[0], d[1]) + (0.8 if p.r() < 0.5 else -0.8), 0.12, 0.06, hx('#5a8a38'), pairs=4, sub=2, fine=0.8)
         tip = path[-1]
-        umbel(p, tip, p.r(0.12, 0.15), 11, 12, hx('#f6f5ee'), height=0.05, dome=0.12, fl_r=0.0075, umbellet_r=0.032)
-        # a side umbel
-        q0, d = p.at(path, 0.8)
-        s = 1 if p.r() < 0.5 else -1
-        q = (q0[0] + s * 0.1, q0[1] + 0.06)
-        p.stroke([q0, q], 0.007, 0.006, hx('#6a8a44'), hl=0)
-        umbel(p, q, 0.08, 8, 10, hx('#f2f1e8'), height=0.04, dome=0.12, fl_r=0.007, umbellet_r=0.026)
+        umbel(p, tip, p.r(0.052, 0.066), 11, 9, hx('#f6f5ee'), height=0.03, dome=0.12, fl_r=0.0046, umbellet_r=0.015)
+        # side umbels, as many as branches
+        for k, t in enumerate((0.62, 0.72, 0.82, 0.92)):
+          q0, d = p.at(path, t)
+          s = 1 if (k + int(tip[0] * 97)) % 2 else -1
+          q = (q0[0] + s * p.r(0.06, 0.13), q0[1] + p.r(0.05, 0.11))
+          p.stroke([q0, q], 0.007, 0.006, hx('#6a8a44'), hl=0)
+          umbel(p, q, 0.046, 8, 8, hx('#f2f1e8'), height=0.026, dome=0.12, fl_r=0.0044, umbellet_r=0.013)
 
 
 def f_wiesenkerbel_samen(p):
@@ -1429,8 +1433,8 @@ def f_wiesenkerbel_samen(p):
 
 def f_rainfarn_bluete(p):
     paths = []
-    for k in range(p.ri(3, 4)):
-        u = p.r(-0.18, 0.18)
+    for k in range(p.ri(4, 5)):
+        u = p.r(-0.24, 0.24)
         path = stem_path(p, p.r(-0.03, 0.03), u, p.r(0.75, 0.88), p.r(-0.05, 0.05))
         p.stroke(path, 0.015, 0.011, hx('#5a7a3a'), col1=hx('#6a7a3e'))
         for t in (0.12, 0.28, 0.44, 0.6):
@@ -1441,15 +1445,15 @@ def f_rainfarn_bluete(p):
     for path in paths:
         tip = path[-1]
         heads = []
-        for k in range(18):
+        for k in range(26):
             a = p.r(0, 6.28)
-            rr = 0.11 * math.sqrt(p.r(0, 1))
-            heads.append((math.sin(a) * rr, (tip[0] + math.cos(a) * rr, tip[1] + 0.05 + math.sin(a) * rr * 0.12)))
+            rr = 0.075 * math.sqrt(p.r(0, 1))
+            heads.append((math.sin(a) * rr, (tip[0] + math.cos(a) * rr, tip[1] + 0.034 + math.sin(a) * rr * 0.12)))
         heads.sort()
         for z, q in heads:
             p.stroke([tip, ((tip[0] + q[0]) / 2, (tip[1] + q[1]) / 2), q], 0.004, 0.003, hx('#6a8a48'), hl=0)
         for z, q in heads:
-            p.ball(q[0], q[1], p.r(0.013, 0.016), p.jit(C['gold'], 0.05), hl=0.25, dark=0.6)
+            p.ball(q[0], q[1], p.r(0.0078, 0.0098), p.jit(C['gold'], 0.05), hl=0.25, dark=0.6)
 
 
 def chicory(p, c, rad, nrm):
@@ -1461,26 +1465,26 @@ def chicory(p, c, rad, nrm):
 def f_wegwarte_bluete(p):
     loewenzahn_rosette(p, 0.22)
     paths = []
-    for k in range(p.ri(2, 3)):
-        u = p.r(-0.15, 0.15)
+    for k in range(p.ri(3, 4)):
+        u = p.r(-0.2, 0.2)
         path = stem_path(p, p.r(-0.02, 0.02), u, p.r(0.82, 0.95), p.r(-0.05, 0.05))
         p.stroke(path, 0.013, 0.009, hx('#6a8a4e'))
         paths.append(path)
     for path in paths:
         # stiff zigzag branches with flowers sitting in the axils
-        for b in range(p.ri(3, 4)):
-            t = p.r(0.35, 0.8)
+        for b in range(p.ri(5, 7)):
+            t = p.r(0.3, 0.9)
             pt, d = p.at(path, t)
             s = 1 if b % 2 else -1
             q = (pt[0] + s * p.r(0.1, 0.18), pt[1] + p.r(0.08, 0.16))
             p.stroke([pt, ((pt[0] + q[0]) / 2 + s * 0.01, (pt[1] + q[1]) / 2 - 0.01), q], 0.008, 0.006, hx('#6a8a4e'), hl=0)
-            chicory(p, q, p.r(0.05, 0.06), p.head_normal(0.4, 0.7, side=s * 0.45))
+            chicory(p, q, p.r(0.028, 0.034), p.head_normal(0.4, 0.7, side=s * 0.45))
             if p.r() < 0.6:
                 mid = ((pt[0] + q[0]) / 2, (pt[1] + q[1]) / 2)
                 p.ball(mid[0], mid[1] + 0.01, 0.011, hx('#7a8a5a'), hl=0.2)
-        chicory(p, path[-1], 0.055, p.head_normal(0.5, 0.65))
+        chicory(p, path[-1], 0.032, p.head_normal(0.5, 0.65))
         pt, d = p.at(path, 0.55)
-        chicory(p, (pt[0] + 0.02, pt[1]), 0.05, p.head_normal(0.3, 0.8, side=-0.3))
+        chicory(p, (pt[0] + 0.02, pt[1]), 0.03, p.head_normal(0.3, 0.8, side=-0.3))
 
 
 def poppy(p, c, rad, nrm):
@@ -1522,42 +1526,42 @@ def f_klatschmohn_bluete(p):
     for k in range(4):
         a = p.r(-1.2, 1.2)
         p.leaf((0, 0), a, p.r(0.18, 0.26), 0.07, p.jit(hx('#5a8040')), teeth=5, tooth=0.6, bend=-0.1 * (1 if a > 0 else -1), foreshort=p.r(0.6, 1))
-    stems = sorted([(top, u) for top, u in zip((0.86, 0.74, 0.64, 0.8), (-0.26, 0.24, -0.05, 0.08))][: p.ri(3, 4)], key=lambda q: -q[0])
+    stems = sorted([(top, u) for top, u in zip((0.9, 0.78, 0.62, 0.84, 0.7, 0.55), (-0.27, 0.25, -0.06, 0.09, -0.17, 0.16))][: p.ri(5, 6)], key=lambda q: -q[0])
     for top, u in stems:
         path = stem_path(p, p.r(-0.03, 0.03), u, top + p.r(-0.03, 0.03), p.r(-0.04, 0.04))
         p.stroke(path, 0.012, 0.009, hx('#6a8f48'))
         leaves_along(p, path, [0.2, 0.4], 0.1, 0.035, hx('#5a8040'), teeth=4, ang=0.55)
-        poppy(p, (path[-1][0], path[-1][1] + 0.02), p.r(0.085, 0.1), p.head_normal(0.7, 0.45, side=u * 0.6))
-    for k in range(2):
+        poppy(p, (path[-1][0], path[-1][1] + 0.02), p.r(0.058, 0.07), p.head_normal(0.7, 0.45, side=u * 0.6))
+    for k in range(3):
         u = p.r(-0.3, 0.3)
         top = p.r(0.5, 0.68)
         path = stem_path(p, 0, u, top, p.r(-0.05, 0.05))
         # the hook at the top
         hook = p.bez(path[-1], (path[-1][0] + 0.03, path[-1][1] + 0.04), (path[-1][0] + 0.05, path[-1][1] - 0.01), 8)
         p.stroke(path + hook[1:], 0.009, 0.007, hx('#6a8f48'), hl=0)
-        poppy_bud(p, hook[-1], 0.022)
+        poppy_bud(p, hook[-1], 0.017)
 
 
 def f_klatschmohn_frucht(p):
     for k in range(3):
         a = p.r(-1.2, 1.2)
         p.leaf((0, 0), a, p.r(0.15, 0.22), 0.06, p.jit(hx('#6a8044')), teeth=5, tooth=0.6, foreshort=p.r(0.6, 1))
-    stems = sorted([(p.r(0.62, 0.86), p.r(-0.25, 0.25)) for _ in range(4)], key=lambda q: -q[0])
+    stems = sorted([(p.r(0.62, 0.86), p.r(-0.25, 0.25)) for _ in range(6)], key=lambda q: -q[0])
     for top, u in stems:
         path = stem_path(p, p.r(-0.03, 0.03), u, top, p.r(-0.06, 0.06))
         p.stroke(path, 0.011, 0.009, hx('#7a9050'))
         tip = path[-1]
         # the pepper-pot capsule with its flat lid of stigma rays
-        p.ellipse(tip[0], tip[1] + 0.035, 0.026, 0.04, 0, hx('#6a8a5a'), grad=((tip[0] - 0.02, tip[1] + 0.06), (tip[0] + 0.02, tip[1] + 0.01), hx('#9ab08a'), hx('#5a7a4a')))
-        p.ellipse(tip[0], tip[1] + 0.075, 0.03, 0.009, 0, hx('#5a6a4a'), n=16)
+        p.ellipse(tip[0], tip[1] + 0.024, 0.017, 0.027, 0, hx('#6a8a5a'), grad=((tip[0] - 0.02, tip[1] + 0.06), (tip[0] + 0.02, tip[1] + 0.01), hx('#9ab08a'), hx('#5a7a4a')))
+        p.ellipse(tip[0], tip[1] + 0.052, 0.02, 0.0065, 0, hx('#5a6a4a'), n=16)
         for s in range(6):
             a = math.pi * s / 6
-            p.stroke([(tip[0], tip[1] + 0.077), (tip[0] + math.cos(a) * 0.028, tip[1] + 0.074 + math.sin(a) * 0.006)], 0.003, 0.002,
+            p.stroke([(tip[0], tip[1] + 0.054), (tip[0] + math.cos(a) * 0.019, tip[1] + 0.052 + math.sin(a) * 0.004)], 0.003, 0.002,
                      hx('#3a3a2a'), hl=0)
     # one last flower
     path = stem_path(p, 0, 0.18, 0.55, 0.03)
     p.stroke(path, 0.01, 0.008, hx('#6a8f48'))
-    poppy(p, (path[-1][0], path[-1][1] + 0.015), 0.06, p.head_normal(0.6, 0.5))
+    poppy(p, (path[-1][0], path[-1][1] + 0.015), 0.055, p.head_normal(0.6, 0.5))
 
 
 def cornflower(p, c, rad, nrm):
@@ -1574,23 +1578,23 @@ def cornflower(p, c, rad, nrm):
 
 def f_kornblume_bluete(p):
     paths = []
-    for k in range(p.ri(3, 4)):
-        u = p.r(-0.2, 0.2)
+    for k in range(p.ri(5, 6)):
+        u = p.r(-0.28, 0.28)
         path = stem_path(p, p.r(-0.03, 0.03), u, p.r(0.62, 0.8), p.r(-0.06, 0.06))
         p.stroke(path, 0.01, 0.007, hx('#7a9070'))
         leaves_along(p, path, [0.15, 0.32, 0.5], 0.12, 0.018, hx('#6a8a62'), shape='linear', ang=0.45)
         paths.append(path)
     for path in paths:
-        for b in range(p.ri(1, 2)):
+        for b in range(p.ri(1, 3)):
             pt, d = p.at(path, p.r(0.6, 0.85))
             s = 1 if b % 2 else -1
             q = (pt[0] + s * p.r(0.08, 0.15), pt[1] + p.r(0.1, 0.18))
             p.stroke([pt, ((pt[0] + q[0]) / 2, (pt[1] + q[1]) / 2 + 0.02), q], 0.007, 0.005, hx('#7a9070'), hl=0)
             if p.r() < 0.7:
-                cornflower(p, q, p.r(0.055, 0.065), p.head_normal(0.6, 0.6, side=s * 0.4))
+                cornflower(p, q, p.r(0.033, 0.04), p.head_normal(0.6, 0.6, side=s * 0.4))
             else:
-                p.ellipse(q[0], q[1], 0.018, 0.024, 0, hx('#6a8a5a'), n=12)
-        cornflower(p, path[-1], p.r(0.06, 0.07), p.head_normal(0.65, 0.55))
+                p.ellipse(q[0], q[1], 0.012, 0.017, 0, hx('#6a8a5a'), n=12)
+        cornflower(p, path[-1], p.r(0.036, 0.043), p.head_normal(0.65, 0.55))
 
 
 def chamomile(p, c, rad, nrm, old=False):
@@ -1604,8 +1608,8 @@ def chamomile(p, c, rad, nrm, old=False):
 
 def f_kamille_bluete(p):
     paths = []
-    for k in range(p.ri(4, 5)):
-        u = p.r(-0.22, 0.22)
+    for k in range(p.ri(6, 7)):
+        u = p.r(-0.28, 0.28)
         path = stem_path(p, p.r(-0.03, 0.03), u, p.r(0.55, 0.72), p.r(-0.08, 0.08))
         p.stroke(path, 0.01, 0.007, hx('#6a9048'))
         for t in (0.2, 0.4, 0.6):
@@ -1618,7 +1622,7 @@ def f_kamille_bluete(p):
             s = p.r(-1, 1)
             q = (tip[0] + s * p.r(0.05, 0.18), tip[1] + p.r(0.06, 0.22))
             p.stroke([tip, ((tip[0] + q[0]) / 2, (tip[1] + q[1]) / 2 + 0.01), q], 0.006, 0.005, hx('#6a9048'), hl=0)
-            chamomile(p, q, p.r(0.036, 0.045), p.head_normal(0.7, 0.5, side=s * 0.4), old=p.r() < 0.35)
+            chamomile(p, q, p.r(0.027, 0.034), p.head_normal(0.7, 0.5, side=s * 0.4), old=p.r() < 0.35)
 
 
 def colchicum(p, base, top, col, open_=0.5):
@@ -1694,11 +1698,11 @@ def thistle_plant(p, seed=False, flowers=True):
         return
     for path in paths:
         tip = path[-1]
-        for b in range(p.ri(3, 5)):
+        for b in range(p.ri(5, 8)):
             s = p.r(-1, 1)
             q = (tip[0] + s * p.r(0.05, 0.18), tip[1] + p.r(0.06, 0.22))
             p.stroke([tip, ((tip[0] + q[0]) / 2, (tip[1] + q[1]) / 2 + 0.01), q], 0.007, 0.005, hx('#6a8a4a'), hl=0)
-            thistle_head(p, q, p.r(0.045, 0.058), hx('#b05aa8'), seed=seed)
+            thistle_head(p, q, p.r(0.03, 0.038), hx('#b05aa8'), seed=seed)
 
 
 def f_distel_bluete(p):
@@ -1759,12 +1763,12 @@ def impatiens_plant(p, flowers):
                        foreshort=p.r(0.55, 1.0))
         if flowers:
             tip = path[-1]
-            for k in range(p.ri(6, 8)):
+            for k in range(p.ri(9, 12)):
                 s = p.r(-1, 1)
                 q0 = (tip[0] + s * p.r(0.02, 0.12), tip[1] - p.r(0.0, 0.1))
                 q = (q0[0] + s * 0.04, q0[1] - p.r(0.02, 0.05))
                 p.stroke([tip, q0, q], 0.004, 0.003, hx('#9a6a5a'), hl=0)
-                impatiens_flower(p, q, p.r(0.05, 0.065), p.jit(hx('#d25a9c'), 0.07))
+                impatiens_flower(p, q, p.r(0.03, 0.038), p.jit(hx('#d25a9c'), 0.07))
             for k in range(2):
                 q = (tip[0] + p.r(-0.08, 0.08), tip[1] - p.r(0.12, 0.2))
                 p.ellipse(q[0], q[1], 0.008, 0.025, p.r(-0.5, 0.5), hx('#7a9a54'), n=10)
@@ -1788,11 +1792,11 @@ def f_fingerhut_bluete(p):
     p.stroke(path, 0.016, 0.008, hx('#6a7a4a'))
     leaves_along(p, path, [0.08, 0.18, 0.28], 0.12, 0.05, hx('#5a7e4e'), shape='eilanz', ang=0.6)
     # one-sided spike of hanging bells, large below, buds at the top
-    n = 22
+    n = 28
     for i in range(n):
         t = 0.36 + 0.62 * i / (n - 1)
         pt, d = p.at(path, t)
-        size = 0.085 * (1 - 0.6 * (i / n)) * p.r(0.9, 1.05)
+        size = 0.062 * (1 - 0.6 * (i / n)) * p.r(0.9, 1.05)
         s = 1 if i % 3 else -1
         if i > n - 5:
             p.ellipse(pt[0] + s * 0.012, pt[1], 0.01, 0.016, 0, mix(hx('#c4508e'), hx('#8a9a5a'), 0.5), n=10)
@@ -1850,14 +1854,14 @@ def f_maedesuess_blatt(p):
 
 
 def willowherb_plant(p, stage):
-    shoots = sorted([(p.r(0.85, 0.97), p.r(-0.1, 0.1)) for _ in range(p.ri(2, 3))], key=lambda q: q[1])
+    shoots = sorted([(p.r(0.72, 0.97), p.r(-0.2, 0.2)) for _ in range(p.ri(4, 5))], key=lambda q: q[1])
     for top, u in shoots:
         path = stem_path(p, p.r(-0.03, 0.03), u, top, p.r(-0.03, 0.03))
         p.stroke(path, 0.016, 0.008, hx('#7a4a40'), col1=hx('#8a5a4a'))
         t_fl = 0.62
         ts = [0.08 + 0.06 * i for i in range(10)]
         leaves_along(p, path, [t for t in ts if t < t_fl], 0.13, 0.025, hx('#3e6a30') if stage != 'samen' else hx('#6a7a3a'), ang=0.5)
-        n = 12
+        n = 18
         for i in range(n):
             t = t_fl + (0.98 - t_fl) * i / (n - 1)
             pt, d = p.at(path, t)
@@ -1866,10 +1870,10 @@ def willowherb_plant(p, stage):
             if stage == 'bluete':
                 if i < 3:  # pods below the flowers
                     p.stroke([pt, (pt[0] + s * 0.05, pt[1] + 0.07)], 0.006, 0.004, hx('#8a4a5a'), hl=0)
-                elif i < n - 3:
-                    q = (pt[0] + s * 0.055, pt[1] + 0.015)
+                elif i < n - 5:
+                    q = (pt[0] + s * 0.036, pt[1] + 0.01)
                     p.stroke([pt, q], 0.005, 0.004, hx('#8a4a5a'), hl=0)
-                    crucifer(p, q, p.r(0.048, 0.056), p.head_normal(0.3, 0.8, side=s * 0.6), p.jit(hx('#d64a9c'), 0.05))
+                    crucifer(p, q, p.r(0.026, 0.031), p.head_normal(0.3, 0.8, side=s * 0.6), p.jit(hx('#d64a9c'), 0.05))
                 else:
                     p.ellipse(q[0] - s * 0.015, q[1], 0.008, 0.016, 0, hx('#a0507a'), n=10)
             else:
@@ -1933,39 +1937,50 @@ G_CULM = hx('#c8ccb4')
 G_SPK = hx('#e6e2d2')
 
 
-def culms(p, count, top_rng, spread=0.18, col=G_CULM, w=0.009, nod=0.0):
+def culms(p, count, top_rng, spread=0.18, col=G_CULM, w=0.0052, nod=0.0, halme=5):
+    # natur-stauden: a few blades at the foot (the card's tint turns green there), culms as thin as they are
+    for k in range(halme):
+        a = p.r(-0.75, 0.75)
+        p.leaf((p.r(-0.03, 0.03), 0), a * 0.7, p.r(0.2, 0.42), 0.012, p.jit(mul(col, 0.86), 0.08), shape='linear', bend=-0.45 * (1 if a > 0 else -1), rib=False)
     paths = []
     for k in range(count):
         u = p.r(-spread, spread)
         top = p.r(*top_rng)
         path = stem_path(p, p.r(-0.02, 0.02), u + nod * 0.5 * (1 if u > 0 else -1), top, p.r(-0.04, 0.04) + nod * (1 if u > 0 else -1))
-        p.stroke(path, w, w * 0.6, mul(col, 0.92), col1=col, hl=0)
+        p.stroke(path, w, w * 0.55, mul(col, 0.9), col1=col, hl=0)
+        # one narrow leaf standing off the culm
+        q, d = p.at(path, p.r(0.3, 0.5))
+        s = 1 if p.r() < 0.5 else -1
+        p.leaf(q, math.atan2(d[0], d[1]) + s * 0.45, p.r(0.12, 0.2), 0.009, mul(col, 0.88), shape='linear', bend=0.5 * s, rib=False)
         paths.append(path)
     return paths
 
 
+def spikelet(p, q, ang, L, w, col):
+    p.ellipse(q[0] + math.sin(ang) * L * 0.5, q[1] + math.cos(ang) * L * 0.5, w, L * 0.5, -ang, col, n=10)
+
+
 def f_gras_rispe(p, ripe=False):
-    paths = culms(p, p.ri(3, 4), (0.85, 0.97), nod=0.12 if ripe else 0.0)
+    paths = culms(p, p.ri(4, 5), (0.84, 0.97), nod=0.1 if ripe else 0.02)
     for path in paths:
-        # whorls of branches along the upper 45 %, spikelets along each branch
-        for i in range(5):
-            t = 0.55 + 0.45 * i / 5
+        # whorls of hair-thin branches along the upper quarter, a pyramid that narrows to the tip, spikelets on their outer half
+        n = 8
+        for i in range(n):
+            t = 0.74 + 0.25 * i / n
             pt, d = p.at(path, t)
             base = math.atan2(d[0], d[1])
             for s in (-1, 1):
-                for j in range(p.ri(1, 2)):
-                    L = 0.16 * (1 - (t - 0.55) / 0.5) * p.r(0.7, 1.1) + 0.03
-                    a = base + s * (p.r(0.35, 0.7) if not ripe else p.r(0.6, 1.1))
-                    tip = (pt[0] + math.sin(a) * L, pt[1] + math.cos(a) * L - (0.05 * L / 0.16 if ripe else 0))
-                    br = p.bez(pt, (pt[0] + math.sin(a) * L * 0.5, pt[1] + math.cos(a) * L * 0.55), tip, 8)
-                    p.stroke(br, 0.004, 0.0025, G_CULM, hl=0)
-                    for k in range(p.ri(3, 5)):
-                        q, dd = p.at(br, 0.35 + 0.65 * k / 4)
-                        ang = math.atan2(dd[0], dd[1]) + (0.6 if ripe else 0.25) * s
-                        p.ellipse(q[0] + math.sin(ang) * 0.008, q[1] + math.cos(ang) * 0.008, 0.0045, 0.012, -ang,
-                                  mul(p.jit(G_SPK, 0.06), 0.9 + 0.1 * (k % 2)), n=10)
-        tip = path[-1]
-        p.ellipse(tip[0], tip[1] + 0.008, 0.004, 0.012, 0, G_SPK, n=10)
+                for j in range(p.ri(1, 3)):
+                    L = 0.088 * (1 - 0.86 * i / n) * p.r(0.6, 1.1) + 0.012
+                    a = base + s * (p.r(0.45, 0.95) if not ripe else p.r(0.7, 1.25))
+                    tip = (pt[0] + math.sin(a) * L, pt[1] + math.cos(a) * L - (0.25 * L if ripe else 0.06 * L))
+                    br = p.bez(pt, (pt[0] + math.sin(a) * L * 0.5, pt[1] + math.cos(a) * L * 0.6), tip, 8)
+                    p.stroke(br, 0.0022, 0.0014, mul(G_CULM, 0.95), hl=0)
+                    for k in range(p.ri(4, 6)):
+                        q, dd = p.at(br, 0.4 + 0.6 * k / 5)
+                        ang = math.atan2(dd[0], dd[1]) + (0.5 if ripe else 0.2) * s * p.r(0.2, 1.4)
+                        spikelet(p, q, ang, 0.0125, 0.0026, mul(p.jit(G_SPK, 0.09), p.r(0.72, 1.0)))
+        spikelet(p, path[-1], 0, 0.014, 0.0026, G_SPK)
 
 
 def f_gras_rispe_reif(p):
@@ -1973,85 +1988,82 @@ def f_gras_rispe_reif(p):
 
 
 def f_gras_aehrenrispe(p):
-    paths = culms(p, p.ri(3, 4), (0.82, 0.97))
+    paths = culms(p, p.ri(4, 5), (0.8, 0.97))
     for path in paths:
         _, d = p.at(path, 1)
         ang = math.atan2(d[0], d[1])
-        base = path[-1]
-        L = p.r(0.16, 0.24)
-        head = [(base[0] + math.sin(ang) * L * t, base[1] + math.cos(ang) * L * t - L) for t in np.linspace(0, 1, 10)]
-        p.stroke(head, 0.03, 0.022, mul(G_SPK, 0.85), col1=G_SPK, hl=0.15)
-        # the fuzzy surface: many short bristles and the hanging anthers
-        segs = []
-        for k in range(60):
-            t = p.r(0.02, 0.98)
-            q = (head[0][0] + (head[-1][0] - head[0][0]) * t, head[0][1] + (head[-1][1] - head[0][1]) * t)
-            a = p.r(0, 6.28)
-            segs.append((q, (q[0] + math.cos(a) * 0.02, q[1] + math.sin(a) * 0.012)))
-        p.soft_lines(segs, mix(G_SPK, (1, 1, 1), 0.3), 1.6, 0.7)
-        an = [(head[0][0] + p.r(-0.017, 0.017), head[0][1] + p.r(0, L), 0.004, hx('#b8a8b0')) for _ in range(14)]
-        p.dots(an)
+        L = p.r(0.1, 0.16)
+        base = (path[-1][0] - math.sin(ang) * L, path[-1][1] - math.cos(ang) * L)
+        # a slim cylinder of hundreds of tiny spikelets, darker on the side away from the light
+        for k in range(150):
+            t = k / 149
+            r = 0.0098 * min(1, 5 * t + 0.35) * min(1, 5 * (1 - t) + 0.25)
+            o = p.r(-1, 1)
+            q = (base[0] + math.sin(ang) * L * t + o * r, base[1] + math.cos(ang) * L * t)
+            spikelet(p, q, ang + o * 0.7, 0.0105, 0.0022, mul(p.jit(G_SPK, 0.06), 0.96 - 0.2 * max(0, o)))
 
 
 def f_gras_aehre(p):
-    paths = culms(p, p.ri(3, 4), (0.86, 0.97))
+    paths = culms(p, p.ri(4, 5), (0.84, 0.97))
     for path in paths:
         _, d = p.at(path, 1)
         ang = math.atan2(d[0], d[1])
         top = path[-1]
-        L = p.r(0.22, 0.3)
+        L = p.r(0.18, 0.25)
         base = (top[0] - math.sin(ang) * L, top[1] - math.cos(ang) * L)
-        # spikelets alternating left and right of the axis, edge-on (Weidelgras, Quecke)
-        n = 9
+        # flat spikelets alternating left and right of the axis (Weidelgras, Quecke)
+        n = 13
         for i in range(n):
             t = i / (n - 1)
             q = (base[0] + math.sin(ang) * L * t, base[1] + math.cos(ang) * L * t)
             s = 1 if i % 2 else -1
-            a = ang + s * 0.35
-            p.ellipse(q[0] + math.sin(a) * 0.012, q[1] + math.cos(a) * 0.012, 0.007, 0.02, -a, mul(p.jit(G_SPK, 0.05), 0.92), n=12)
-        p.stroke([base, top], 0.004, 0.003, G_CULM, hl=0)
+            for m in range(3):
+                spikelet(p, q, ang + s * (0.18 + 0.2 * m), 0.0235 * (1 - 0.35 * t), 0.0028, mul(p.jit(G_SPK, 0.05), 0.96 - 0.09 * m))
 
 
 def f_gras_knaeuel(p):
-    paths = culms(p, p.ri(3, 4), (0.84, 0.96), w=0.01)
+    paths = culms(p, p.ri(3, 5), (0.82, 0.96), w=0.006)
     for path in paths:
         tip = path[-1]
         _, d = p.at(path, 1)
         base_a = math.atan2(d[0], d[1])
+
+        def ball(c, r):
+            for k in range(46):
+                a, q = p.r(0, 6.283), math.sqrt(p.r()) * r
+                spikelet(p, (c[0] + math.cos(a) * q, c[1] + math.sin(a) * q * 0.85), p.r(-0.7, 0.7), 0.0125, 0.003, mul(p.jit(G_SPK, 0.07), 0.66 + 0.34 * (0.5 + 0.5 * math.sin(a))))
         # a one-sided panicle: a few stiff branches ending in dense clusters
-        for k in range(p.ri(3, 4)):
-            t = 0.82 + 0.18 * k / 3
+        for k in range(p.ri(2, 3)):
+            t = 0.86 + 0.12 * k / 3
             pt, dd = p.at(path, t)
             s = 1 if k % 2 else -1
-            L = 0.09 * (1.2 - k * 0.2)
-            a = base_a + s * 0.7
+            L = 0.055 * (1.2 - k * 0.25)
+            a = base_a + s * 0.75
             q = (pt[0] + math.sin(a) * L, pt[1] + math.cos(a) * L)
-            p.stroke([pt, q], 0.004, 0.003, G_CULM, hl=0)
-            p.globe(q, 0.03, mul(G_SPK, 0.92), count=22, fl=0.5, elong=1.3, dark=0.6)
-        p.globe((tip[0], tip[1] + 0.025), 0.034, G_SPK, count=26, fl=0.5, elong=1.3, dark=0.6)
+            p.stroke([pt, q], 0.0026, 0.002, G_CULM, hl=0)
+            ball(q, 0.0165)
+        ball((tip[0], tip[1] + 0.008), 0.02)
 
 
 def f_gras_schmiele(p):
-    paths = culms(p, p.ri(4, 5), (0.8, 0.96), w=0.007)
-    dots = []
+    paths = culms(p, p.ri(4, 6), (0.8, 0.96), w=0.0046)
     for path in paths:
-        # a big airy panicle: very fine branches, tiny shining spikelets
-        for i in range(6):
-            t = 0.45 + 0.55 * i / 6
+        # a big airy panicle: branches like hairs, tiny shining spikelets at their ends
+        n = 8
+        for i in range(n):
+            t = 0.64 + 0.35 * i / n
             pt, d = p.at(path, t)
             base = math.atan2(d[0], d[1])
             for s in (-1, 1):
                 for j in range(p.ri(2, 3)):
-                    L = 0.22 * (1 - (t - 0.45) / 0.6) * p.r(0.6, 1.1) + 0.03
+                    L = 0.13 * (1 - 0.8 * i / n) * p.r(0.55, 1.1) + 0.02
                     a = base + s * p.r(0.4, 1.0)
                     tip = (pt[0] + math.sin(a) * L, pt[1] + math.cos(a) * L)
                     br = p.bez(pt, (pt[0] + math.sin(a) * L * 0.5, pt[1] + math.cos(a) * L * 0.6), tip, 8)
-                    p.stroke(br, 0.0032, 0.002, G_CULM, hl=0, op=0.9)
-                    for k in range(p.ri(4, 7)):
-                        q, dd = p.at(br, p.r(0.3, 1.0))
-                        dots.append((q[0] + p.r(-0.006, 0.006), q[1] + p.r(-0.004, 0.004), p.r(0.004, 0.006),
-                                     mul(p.jit(G_SPK, 0.08), p.r(0.85, 1.05))))
-    p.dots(dots)
+                    p.stroke(br, 0.0019, 0.0013, mul(G_CULM, 0.95), hl=0)
+                    for k in range(p.ri(4, 6)):
+                        q, dd = p.at(br, p.r(0.45, 1.0))
+                        spikelet(p, (q[0] + p.r(-0.004, 0.004), q[1]), p.r(-0.6, 0.6), 0.0085, 0.0024, mul(p.jit(G_SPK, 0.08), p.r(0.74, 1.04)))
 
 
 def f_gras_schilf(p):
@@ -2184,12 +2196,20 @@ def fit_of(im):
     return float(np.clip(min(0.975 / top, 0.97 / max(side, 1e-3)), 0.6, 2.2))
 
 
+# natur-stauden: kinds half a metre tall and taller – drawn with stems as thin as they are (a few millimetres, not a centimetre)
+HOCH = ('hahnenfuss rotklee margerite glockenblume storchschnabel flockenblume wiesenpippau labkraut johanniskraut schafgarbe dolde wilde wiesenkerbel rainfarn '
+        'wegwarte klatschmohn kornblume kamille wiesenschaumkraut distel fingerhut maedesuess weidenroeschen spitzwegerich').split()
+
+
 def draw_cell(fn, seed):
+    st = 0.5 if any(fn.__name__.startswith('f_' + h) for h in HOCH) else 1.0
     p = Painter(seed)
+    p.stiel = st
     fn(p)
     k = fit_of(p.im)
     if abs(k - 1) > 0.02:  # the same plant again (same seed), scaled to fill the cell
         p = Painter(seed, k)
+        p.stiel = st
         fn(p)
     arr = np.asarray(p.im, np.float32) / 255.0  # sRGB, straight alpha, mostly binary at 4x
     rgb, a = arr[..., :3], arr[..., 3]
@@ -2198,6 +2218,8 @@ def draw_cell(fn, seed):
     ao = 0.76 + 0.24 * np.clip(v / 0.3, 0, 1) ** 0.8  # mild: the template darkens the roots too
     if not getattr(fn, 'no_ao', False):  # cereal ears sit on top of the stalks: no darkening at their foot
         rgb = rgb * ao[:, None, None]
+    if st < 1:  # natur-stauden: stalks and leaves as dark as the grass they stand in (they were pale mint in it), the petals as they are
+        rgb = rgb * (1 - 0.13 * np.clip((rgb[..., 1] - np.maximum(rgb[..., 0], rgb[..., 2])) * 8, 0, 1))[..., None]
     rng = np.random.default_rng(seed + 991)
     noise = rng.normal(0, 1, (N // 2, N // 2)).astype(np.float32)
     noise = np.kron(noise, np.ones((2, 2), np.float32))

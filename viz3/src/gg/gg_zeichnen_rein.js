@@ -9,6 +9,9 @@
 //   GGZREIN.dazu(p, i, q) .ohne(p, i, zu) .ecke(p, i)   one point more after i · one less (null: too few) · sharp or round
 //   GGZREIN.ruhiger(p, zu) .geschwungener(p, zu, k)     calmer · livelier; ends stay, points are chosen anew
 //   GGZREIN.magnet(q, D, tol)        D: other ways [{ id, L, b }] → { p, id, ende } the place on one that catches q, or null
+//   GGZREIN.tuer(q, D, tol)          D: doors [{ id, p: its middle on the wall's face, v: the way out of it, unit }] → { p, id, tuer: d } or null
+//   GGZREIN.zurTuer(p, i, d)         the points p with their beginning (i = 0) or end (i = 1) led straight up to the door d
+//   GGZREIN.vorWand(a, b, P)         where the way from a (outside) to b first meets the outline P: a door's place on the wall's face
 import { GBFORM } from '../gbau/gb_form.js';
 export const GGZREIN = (() => {
   const F = GBFORM,
@@ -231,7 +234,48 @@ export const GGZREIN = (() => {
     }
     return best;
   }
+  // a door takes hold of an end that comes near it or near the last step before it
+  function tuer(q, D, tol) {
+    let best = null;
+    for (const d of D || []) {
+      const t = clamp((q[0] - d.p[0]) * d.v[0] + (q[1] - d.p[1]) * d.v[1], -0.5, 0.9),
+        w = abst(q, [d.p[0] + d.v[0] * t, d.p[1] + d.v[1] * t]);
+      if (w < tol && (!best || w < best.w)) best = { p: vor(d, 0.05), id: d.id, tuer: d, w };
+    }
+    return best;
+  }
+  const vor = (d, m) => [r3(d.p[0] + d.v[0] * m), r3(d.p[1] + d.v[1] * m)];
+  function zurTuer(p, i, d) {
+    const P = i ? p.slice().reverse() : p.slice(),
+      z = vor(d, 0.05),
+      a = vor(d, 1.25);
+    // what the hand drew in the last metre and a half before the door goes; the way swings into the straight step before it
+    let j = 1;
+    while (j < P.length - 1 && abst(P[j], z) < 1.9) j++;
+    const rest = P.slice(j),
+      R = abst(rest[0], z) > 1.6 ? [z, a, ...rest] : [z, ...rest];
+    return i ? R.reverse() : R;
+  }
+  function vorWand(a, b, P) {
+    let t0 = 1;
+    P.forEach((q, i) => {
+      const w = P[(i + 1) % P.length],
+        ux = b[0] - a[0],
+        uy = b[1] - a[1],
+        vx = w[0] - q[0],
+        vy = w[1] - q[1],
+        n = ux * vy - uy * vx;
+      if (Math.abs(n) < 1e-9) return;
+      const t = ((q[0] - a[0]) * vy - (q[1] - a[1]) * vx) / n,
+        s = ((q[0] - a[0]) * uy - (q[1] - a[1]) * ux) / n;
+      if (t > 0 && t < t0 && s >= 0 && s <= 1) t0 = t;
+    });
+    return [a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0];
+  }
   return {
+    tuer,
+    zurTuer,
+    vorWand,
     ruhig,
     anpassen,
     vonHand,

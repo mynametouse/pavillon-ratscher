@@ -8,6 +8,7 @@ import { scene, VARIANT } from '../core/head.js';
 import { MAT } from '../core/mats.js';
 import { sky } from '../garden/env.js';
 import { WORKS } from '../garden/workshop.js';
+import { LADENETZE } from '../boot/laden_netze.js'; // laden
 (function () {
   const skip = new Set();
   Object.values(window.DOORS).forEach(d => d.group && d.group.traverse(o => skip.add(o)));
@@ -38,20 +39,29 @@ import { WORKS } from '../garden/workshop.js';
   const groupsOf = (o, g) =>
     Array.isArray(o.material) && g.groups.length
       ? g.groups
-      : [{ start: 0, count: g.attributes.position.count, materialIndex: 0 }];
-  const baseKey = (o, m) =>
-    m.uuid +
-    (o.castShadow ? 'c' : 'n') +
-    (o.renderOrder || 0) +
-    '|' +
-    (o.userData.ph ?? '') +
-    '|' +
-    (o.userData.phEnd ?? '') +
-    '|' +
-    ((r => (r ? r.userData.bldRoot || r.userData.mergeRoot : ''))(rootOf(o)) || '');
+      : [{ start: 0, count: g.index ? g.index.count : g.attributes.position.count, materialIndex: 0 }];
+  // laden: looked up once per mesh (its variant, its building, what else its bucket depends on), not again for every group and pass
+  const INFO = new Map();
+  for (const o of meshes) {
+    const r = rootOf(o);
+    INFO.set(o, {
+      v: varOf(o),
+      r,
+      k:
+        (o.castShadow ? 'c' : 'n') +
+        (o.renderOrder || 0) +
+        '|' +
+        (o.userData.ph ?? '') +
+        '|' +
+        (o.userData.phEnd ?? '') +
+        '|' +
+        ((r ? r.userData.bldRoot || r.userData.mergeRoot : '') || ''),
+    });
+  }
+  const baseKey = (o, m) => m.uuid + INFO.get(o).k;
   const varKeys = new Set();
   for (const o of meshes) {
-    if (!varOf(o)) continue;
+    if (!INFO.get(o).v) continue;
     const ms = matsOf(o);
     const gs = Array.isArray(o.material) && o.geometry.groups.length ? o.geometry.groups : [{ materialIndex: 0 }];
     for (const gr of gs) if (ms[gr.materialIndex]) varKeys.add(baseKey(o, ms[gr.materialIndex]));
@@ -59,18 +69,16 @@ import { WORKS } from '../garden/workshop.js';
   const buckets = new Map();
   const kill = [];
   for (const o of meshes) {
-    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(),
-      rt = rootOf(o);
-    g.applyMatrix4(rt ? toRoot(rt).clone().multiply(o.matrixWorld) : o.matrixWorld);
+    // laden: which corners go where – written into the nets in one go below (boot/laden_netze.js), not unfolded and copied part by part
+    const g = o.geometry,
+      rt = INFO.get(o).r,
+      m4 = rt ? toRoot(rt).clone().multiply(o.matrixWorld) : o.matrixWorld;
     const mats = matsOf(o),
-      v = varOf(o);
+      v = INFO.get(o).v;
     for (const gr of groupsOf(o, g)) {
       const m = mats[gr.materialIndex];
       if (!m) continue;
       const bk = baseKey(o, m);
-      const Pa = g.attributes.position.array,
-        Na = g.attributes.normal.array,
-        Ua = g.attributes.uv.array;
       for (const t of v ? [v] : varKeys.has(bk) ? ['A', 'B'] : ['']) {
         const key = bk + '|' + t;
         if (!buckets.has(key))
@@ -82,38 +90,25 @@ import { WORKS } from '../garden/workshop.js';
             phEnd: o.userData.phEnd,
             v: t,
             root: rt,
-            p: [],
-            n: [],
-            u: [],
+            s: [],
           });
         const b = buckets.get(key);
         // echt-bauen umbau: where the parts of a building's hull lie in the merged mesh (garden/huelle.js) – [part, first vertex, vertices]
         if (o.userData.hue) (b.t || (b.t = [])).push([o.userData.hue, b.vn || 0, gr.count]);
         b.vn = (b.vn || 0) + gr.count;
-        b.p.push(Pa.subarray(gr.start * 3, (gr.start + gr.count) * 3));
-        b.n.push(Na.subarray(gr.start * 3, (gr.start + gr.count) * 3));
-        b.u.push(Ua.subarray(gr.start * 2, (gr.start + gr.count) * 2));
+        const voll = g.index ? g.index.count : g.attributes.position.count;
+        b.s.push({ g, m: m4, von: gr.start, n: Math.max(0, Math.min(gr.count, voll - gr.start)) });
       }
     }
     kill.push(o);
   }
   for (const o of kill) o.parent.remove(o);
-  const cat = arrs => {
-    let L = 0;
-    for (const a of arrs) L += a.length;
-    const out = new Float32Array(L);
-    let k = 0;
-    for (const a of arrs) {
-      out.set(a, k);
-      k += a.length;
-    }
-    return out;
-  };
   for (const b of buckets.values()) {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(cat(b.p), 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(cat(b.n), 3));
-    g.setAttribute('uv', new THREE.BufferAttribute(cat(b.u), 2));
+    const g = new THREE.BufferGeometry(),
+      N = LADENETZE.fuege(b.s);
+    g.setAttribute('position', new THREE.BufferAttribute(N.p, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(N.n, 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(N.u, 2));
     g.computeBoundingSphere();
     const me = new THREE.Mesh(g, b.m);
     me.castShadow = b.cast;
@@ -122,6 +117,7 @@ import { WORKS } from '../garden/workshop.js';
     me.matrixAutoUpdate = false;
     me.userData.merged = true;
     if (b.t) me.userData.hueT = b.t; // echt-bauen umbau
+    if (b.m.userData.fernR) me.userData.fernR = b.m.userData.fernR; // natur-haus1: small things, drawn from near only (garden/details_haus1.js)
     if (b.ph !== undefined) me.userData.ph = b.ph;
     if (b.phEnd !== undefined) me.userData.phEnd = b.phEnd;
     if (b.v) {

@@ -93,7 +93,8 @@ test('a window in and out again: the hull has its new opening, and taken back it
     const c = R.dazu(null, W(k), w, 'fenster', a, 0.6, s),
       vor = jetztKurz(k),
       d0 = drei(k);
-    assert.ok(parseInt(vor.netze, 10) < 80, 'merged: ' + vor.netze); // (43 and 1255 before)
+    // (43 of 1255 at first; natur-haus1: the small things, the cloth and the light in the windows are meshes of their own – 91 of 5264)
+    assert.ok(parseInt(vor.netze, 10) < 100, 'merged: ' + vor.netze);
     assert.ok(c && c.id === 1, k);
     setze(k, c.c);
     const S = HUELLE.stand(k);

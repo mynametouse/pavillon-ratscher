@@ -89,11 +89,13 @@ export const GBAUFBAU = (() => {
       'Fundament',
       o.fund === 'beton'
         ? 'Erdreich abtragen, Schotter verdichten, einschalen und die Platte mit einer Baustahlmatte gießen. Erst weiterbauen, wenn der Beton nach einigen Tagen trägt.'
-        : o.fund === 'schraub'
-          ? `${stueck(P, 'Fundament')} Schraubfundamente lotrecht eindrehen und die Köpfe auf eine Höhe bringen – vorher klären, dass dort keine Leitung liegt. ${DIAG}`
-          : o.fund === 'platten'
-            ? `${stueck(P, 'Fundament')} Gehwegplatten in ein verdichtetes Kiesbett legen, alle auf eine Höhe. ${DIAG}`
-            : `${stueck(P, 'Fundament')} Punktfundamente auf verdichtetem Schotter setzen und mit Schnur und Wasserwaage auf eine Höhe bringen. ${DIAG}`,
+        : o.fund === 'streifen'
+          ? `Unter den Außenwänden und der Mitte 30 cm breite Gräben ausheben, 80 cm tief, damit der Frost nicht darunterkommt. Stahl einlegen, betonieren, oben waagerecht abziehen. ${DIAG}` // natur-budget
+          : o.fund === 'schraub'
+            ? `${stueck(P, 'Fundament')} Schraubfundamente lotrecht eindrehen und die Köpfe auf eine Höhe bringen – vorher klären, dass dort keine Leitung liegt. ${DIAG}`
+            : o.fund === 'platten'
+              ? `${stueck(P, 'Fundament')} Gehwegplatten in ein verdichtetes Kiesbett legen, alle auf eine Höhe. ${DIAG}`
+              : `${stueck(P, 'Fundament')} Punktfundamente auf verdichtetem Schotter setzen und mit Schnur und Wasserwaage auf eine Höhe bringen. ${DIAG}`,
     ],
     2: (o, P) => [
       'boden',
@@ -517,6 +519,7 @@ export const GBAUFBAU = (() => {
     const out = [];
     for (const r of GBLISTE.rows(B).fl) {
       if (r.einheit !== 'm²') continue;
+      if (r.bez.startsWith('Dämmung')) continue; // natur-budget: no wood to saw
       const b = r.bez,
         dicke =
           r.kat === 'Garten'
@@ -525,11 +528,13 @@ export const GBAUFBAU = (() => {
               : b.startsWith('Dielen')
                 ? 0.027
                 : 0
-            : r.kat === 'Veranda' || (r.kat === 'Boden' && /^(Terrassend|D)ielen/.test(b))
-              ? 0.027
-              : r.kat === 'Wände' || (r.kat === 'Dach' && b.startsWith('Dachschalung'))
-                ? 0.02
-                : 0;
+            : /^(Dauben|Stirnwände)/.test(b) // natur-haeuser: the barrel's staves and ends
+              ? 0.043
+              : r.kat === 'Veranda' || (/^(Boden|Material)$/.test(r.kat) && /^(Terrassend|D)ielen/.test(b)) // (natur-spass: the kit's decks too)
+                ? 0.027
+                : r.kat === 'Wände' || (r.kat === 'Dach' && b.startsWith('Dachschalung'))
+                  ? 0.02
+                  : 0;
       if (dicke) out.push({ kat: r.kat, bez: b, m2: r.m2, dicke, m3: r.m2 * dicke });
     }
     return out;

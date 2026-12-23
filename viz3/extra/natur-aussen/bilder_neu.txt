@@ -1,0 +1,15 @@
+# card pictures to render anew although they exist: the thing has changed since (viz3/test/natur_aussen_bilder.py) – empty this list when the new ones are in
+# (the seven strings of lights, bau-lichterkette-frei-…, are cut from pictures of the garden in the evening, natur_aussen:kette k_nacht_… – not from the tool)
+moebel-fasshortensie
+moebel-stiefelblumen
+moebel-terrakotta-gruppe
+moebel-rosenbogen-alt
+moebel-lichterbogen
+moebel-bohnentipi
+moebel-erdbeerturm
+moebel-spalierbirne
+moebel-tomatendach
+moebel-leuchtkugeln
+moebel-tafel
+bau-feuerstelle
+moebel-radio  # natur-verweilen: das Bild im Ordner ist vorläufig

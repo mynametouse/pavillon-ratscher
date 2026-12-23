@@ -30,7 +30,7 @@ export const GPGAME = (() => {
   // what comes next at a plan item: a planting step or the most urgent care
   function next(it, p, gd) {
     if (it.st === 'gepflanzt') {
-      const c = M.careOf(it, p, gd);
+      const c = M.careOf(it, p, gd).filter(k => k !== 'ernten' || !(window.GGERNTE && GGERNTE.zeichnet({ p }))); // natur-ernte: by hand (gg/gg_ernte.js)
       return c.length ? { kind: 'care', k: c[0] } : null;
     }
     const k = M.plantSteps(p)[it.sch || 0];

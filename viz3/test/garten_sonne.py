@@ -6,7 +6,7 @@
 # „Zurück zu heute“); the tool off: nothing shown; „Beenden“: back to today, nothing left. Pictures (optional by design)
 # in out/garten_sonne/.
 #   PAV_LOCK_WAIT=3600 bash tools/browser_lock.sh python3 viz3/test/run.py --port 9080 --serve garten_sonne
-import sys, os, time, json, base64
+import sys, os, time, json, base64, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 
@@ -79,7 +79,8 @@ with lib.browser() as b:
     def chip(sel, soll):
         # the frame draws its row of tools again in an animation frame of its own (GG.neu): polled by time, never longer than 20 s
         try:
-            pg.wait_for_function(f"(() => {{ const b = document.querySelector('{sel}'); return !!b && b.getAttribute('aria-pressed') === '{soll}'; }})()",
+            # (natur-ordnung: the row under the picture holds only what is on – off means its chip is gone)
+            pg.wait_for_function(f"(() => {{ const b = document.querySelector('{sel}'); return '{soll}' === 'false' ? !b : !!b && b.getAttribute('aria-pressed') === '{soll}'; }})()",
                                  timeout=20000, polling=200)
         except Exception as e:
             print('note chip not redrawn', sel, soll, repr(e)[:120], flush=True)
@@ -104,13 +105,16 @@ with lib.browser() as b:
             klick('#gghebel [data-v=plan]')
         warte(PLAN_DA, 80)
         settle(4)
-        w = J("(() => { const b = document.querySelector('#ggwerk [data-w=sonne]'); const z = GGSONNE.zustand(); return { on: GG.on, view: GG.ansichtNow(), b: !!b, text: b ? b.textContent : '', pressed: b ? b.getAttribute('aria-pressed') : null, an: z.an, rech: z.stat.rechnungen, bild: document.querySelectorAll('.gg-sonne-bild').length, pan: document.querySelectorAll('.gg-sonne-pan').length }; })()")
-        ck('the frame is on (plan); the tool „Sonnenkarte“ sits in its row, off; nothing worked out, nothing drawn',
+        # natur-ordnung (23.12.2026): the tools stand in one window, „Werkzeuge“, each with its sentence
+        pg.click('#ggtop [data-gg=werkzeuge]'); settle()
+        w = J("(() => { const b = document.querySelector('#ggpop [data-w=sonne] b') && document.querySelector('#ggpop [data-w=sonne]'); const z = GGSONNE.zustand(); return { on: GG.on, view: GG.ansichtNow(), b: !!b, text: b ? b.querySelector('b').textContent : '', pressed: b ? b.getAttribute('aria-pressed') : null, an: z.an, rech: z.stat.rechnungen, bild: document.querySelectorAll('.gg-sonne-bild').length, pan: document.querySelectorAll('.gg-sonne-pan').length }; })()")
+        pg.keyboard.press('Escape'); settle()
+        ck('the frame is on (plan); the tool „Sonnenkarte“ stands in the window „Werkzeuge“, off; nothing worked out, nothing drawn',
            w['on'] and w['view'] == 'plan' and w['b'] and w['text'] == 'Sonnenkarte' and w['pressed'] == 'false' and not w['an'] and w['rech'] == 0
            and w['bild'] == 0 and w['pan'] == 0, json.dumps(w, ensure_ascii=False))
 
         # ---- the tool with the mouse: on – the map in the plan, the panel with the game's month
-        klick('#ggwerk [data-w=sonne]')
+        lib.werkzeug(pg, 'sonne'); settle()
         chip('#ggwerk [data-w=sonne]', 'true')
         z = Z()
         gm = E("new Date(GPLAN.gameDay() * 864e5).getUTCMonth() + 1")
@@ -218,13 +222,15 @@ with lib.browser() as b:
         # ---- season and evening at one click: the button in the bar, its menu; Winter, Abend (dark: said in the hint), Sommer, back
         vor = J("({ d: DN.dateStr(CLOCK.t, true), t: CLOCK.t, e: DN.e0 })")
         kn = box('#ggtop [data-knopf=jahreszeit]')
-        uhr = box('#ggtop [data-gg=uhr]')
-        ck('the button „Jahreszeit“ sits in the bar before the clock', kn and uhr and kn[2] <= uhr[0] + 1, json.dumps([kn, uhr]))
+        uhr = E("(document.querySelector('#ggtop [data-knopf=jahreszeit] .gg-zeit') || {}).textContent || ''")
+        # (natur-ordnung: season and clock are one button – both set the light)
+        ck('the season\'s button sits in the bar and says the day and the time', kn and re.search(r'\d\d:\d\d', uhr), json.dumps([kn, uhr]))
         klick('#ggtop [data-knopf=jahreszeit]')
         warte("GGSONNE.zeit().offen", 30)
         mz = box('#ggzeit')
-        ck('a click opens its menu under the button: four seasons, three times of day, „Zurück zu heute“ (not yet: nothing changed)',
-           mz and kn and mz[1] >= kn[3] and E("document.querySelectorAll('#ggzeit [data-zeit]').length") == 4 and E("document.querySelectorAll('#ggzeit [data-stunde]').length") == 3
+        # (natur-aussen, V23b: „Nacht“ has come as the fourth hour)
+        ck('a click opens its menu under the button: four seasons, four times of day, „Zurück zu heute“ (not yet: nothing changed)',
+           mz and kn and mz[1] >= kn[3] and E("document.querySelectorAll('#ggzeit [data-zeit]').length") == 4 and E("document.querySelectorAll('#ggzeit [data-stunde]').length") == 4
            and E("document.querySelector('#ggzeit [data-heute]').disabled") is True, json.dumps([mz, kn]))
         klick('#ggzeit [data-zeit=winter]')
         klick('#ggzeit [data-stunde=abend]')
@@ -250,7 +256,7 @@ with lib.browser() as b:
         ck('Esc (or „Fertig“) closes the menu', not E("GGSONNE.zeit().offen"))
 
         # ---- the tool off with the mouse: nothing shown, nothing worked out any more
-        klick('#ggwerk [data-w=sonne]')
+        lib.werkzeug(pg, 'sonne'); settle()
         chip('#ggwerk [data-w=sonne]', 'false')
         r0 = Z()['stat']['rechnungen']
         E(f"GBAU.add('schuppen', {g[0] + 5}, {g[1]}, {{ az: 0 }})")
@@ -261,7 +267,7 @@ with lib.browser() as b:
            json.dumps([zf['an'], zf['bild'], zf['panel'], zf['stat']['rechnungen'], r0]))
 
         # ---- „Beenden“ in the bar: nothing left
-        klick('#ggwerk [data-w=sonne]')
+        lib.werkzeug(pg, 'sonne'); settle()
         chip('#ggwerk [data-w=sonne]', 'true')
         vor = J("({ t: CLOCK.t, e: DN.e0 })")
         E("GGSONNE.jahreszeit('winter')"); settle()

@@ -629,6 +629,8 @@ export const GBIDEEN = (() => {
     const poly = eckenVon(it, rect),
       rad = Math.hypot(Math.max(-rect[0], rect[1]), Math.max(-rect[2], rect[3])),
       vorP = vor ? eckenVon(it, vor) : null;
+    // natur-ideen: the small things of today as the adviser knows them (site.klein): a surface may lie under them, nothing stands on one
+    if (!F.flaeche && (L.site.klein || []).some(k => polyDist(poly, k.P) < 0.05)) return false;
     // what stands already: no overlap, a metre between buildings, sparks, free doors
     for (const s of W.stand) {
       const dc = Math.hypot(s.cx - x, s.cy - y);
@@ -1466,7 +1468,8 @@ export const GBIDEEN = (() => {
       if (s.B.facts.feuer && d0 < R + 2.9) return false;
       if (s.funken && d0 < R + 3.4) return false;
     }
-    if (W.wegD && W.wegD[k] < (woody ? 0.7 : 0.3)) return false; // natur-ideen: off the swinging ways
+    // natur-ideen: off the swinging ways – a tree so far that nobody ducks under its lowest boughs, a shrub with its whole width
+    if (W.wegD && W.wegD[k] < (tree ? clamp(0.62 * R, 0.9, 2.3) : woody ? clamp(R, 0.7, 1.7) : 0.3)) return false;
     for (const a of W.flaechen) {
       if (a.weg && a.form) continue;
       if (Math.hypot(a.cx - x, a.cy - y) > a.rad + R + 1) continue;
@@ -3992,7 +3995,7 @@ export const GBIDEEN = (() => {
     for (const w of GBREGELN.check(
       items.filter(it => it.B),
       S,
-      { plants }
+      { plants, dinge: site.klein || [] }
     ))
       out.push({
         art: 'bau',
@@ -4037,6 +4040,7 @@ export const GBIDEEN = (() => {
       );
       if (!M.length) break;
       for (const m of M) W.weil.push(m.art + ':' + m.k);
+      if (W.opt.log) for (const m of M) W.opt.log('raus', m.k, m.text, m.art === 'bau' ? W.items[m.i] : m.i);
       const raus = new Set(),
         prs = new Set();
       for (const m of M) {
@@ -4107,6 +4111,16 @@ export const GBIDEEN = (() => {
     'gaestehaus',
     'laube',
     'orangerie',
+    'duftrund',
+    'waldrand',
+    'sternplatz',
+    'bienenhuegel',
+    'bachufer',
+    'feuerrund', // (natur-ideen: before the lawn to play on – it needs five metres to everything)
+    'spielwiese',
+    'tafelrund',
+    'haengeplatz',
+    'rueckzug',
     'sitzplatz',
     'spielrasen',
     'teichplatz',
@@ -4124,7 +4138,20 @@ export const GBIDEEN = (() => {
     'gehoelz',
   ];
   // (natur-ideen: the bed round the seat and those in the bends come first – hedges and meadows answer them)
-  const NACHHER = ['sitzbeet', 'raumteiler', 'wegbeete', 'sichthecke', 'wildhecke', 'bachwiese', 'wiesen', 'bienen'];
+  const NACHHER = [
+    'sitzbeet',
+    'raumteiler',
+    'bogenweg',
+    'saum',
+    'wegbeete',
+    'sichthecke',
+    'wildhecke',
+    'bachwiese',
+    'wiesen',
+    'bienen',
+    'lichterweg',
+    'ecken',
+  ];
   // natur-ideen (Falko, 22.12.2026: „alles ist sehr gerade, eckig …“): a style that says `organ` lays out its garden in free forms – these recipes
   // (gbau/gb_ideen_natur.js) take the place of those above, which go on finding the places of what stands
   const NAT = GBIDNATUR({
@@ -4158,6 +4185,9 @@ export const GBIDEEN = (() => {
     rundum,
     istBaum: p => GPMODEL.isTree(p),
     endBreite: p => GPMODEL.finalSize(p).w,
+    dinge: () => dinge,
+    typ: id => GBKAT.typ(id), // (does the catalogue have it today?)
+    raumName: (W, x, y) => (W.RM.R[W.RM.raum[W.L.idx(x, y)]] || {}).name || 'im Garten',
     BIT: { BAUT, RES, WEG, STAMM, DING, BACH, ORT },
   });
   const rezept = (W, id) => (W.organ && NAT.STUECK[id]) || STUECK[id];
@@ -4174,6 +4204,15 @@ export const GBIDEEN = (() => {
     'rabatten',
     'lichtung',
     'kiesgarten',
+    // (natur-ideen, gb_ideen_natur3.js)
+    'duftrund',
+    'waldrand',
+    'sternplatz',
+    'spielwiese',
+    'bienenhuegel',
+    'feuerrund',
+    'haengeplatz',
+    'tafelrund',
   ];
   // feat/garten-gestalt: the pieces of a design style, by its density (as the main theme of a mixture)
   function stueckListeG(G, dichte, muss, ohne, R, extra = []) {
@@ -4214,13 +4253,25 @@ export const GBIDEEN = (() => {
     return { vor: VORHER.filter(id => set.has(id)), nach: NACHHER.filter(id => set.has(id)) };
   }
   function nameVon(W, thema) {
-    const L = ((W.organ && D.NAMEN_N[thema]) || D.NAMEN[thema] || []).filter(([, braucht]) =>
-      braucht.every(s => W.stuecke.includes(s))
-    );
+    const E = (D.GAERTEN || []).find(g => g.id === thema);
+    if (E) return E.name; // natur-ideen
+    const A = (W.organ && D.NAMEN_N[thema]) || D.NAMEN[thema] || [],
+      L = A.filter(([, braucht]) => braucht.every(s => W.stuecke.includes(s)));
     if (!L.length)
       return (D.THEMEN.find(t => t.id === thema) || (D.GESTALT || []).find(g => g.id === thema) || { name: 'Garten' })
         .name;
-    return W.R.pick(L)[0].replace(/\{wo:(\w+)\}/g, (_, s) => (W.plaetze[s] && W.plaetze[s].name) || 'im Garten');
+    let e = W.R.pick(L);
+    // natur-ideen: the chosen gardens of a style (beste) bear names of their own wherever the houses stand: the first one looks from the top of the
+    // list, the last one from its end, one between from the middle on
+    const S = (D.GESTALT || []).find(g => g.id === thema),
+      k = S && S.beste ? S.beste.indexOf(W.seed) : -1;
+    if (k >= 0) {
+      const n = A.length,
+        letzter = k > 0 && k === S.beste.length - 1,
+        von = Math.floor((k * n) / S.beste.length);
+      e = A.map((_, i) => A[letzter ? n - 1 - i : (von + i) % n]).find(q => L.includes(q));
+    }
+    return e[0].replace(/\{wo:(\w+)\}/g, (_, s) => (W.plaetze[s] && W.plaetze[s].name) || 'im Garten');
   }
   const WEGNAME_N = {
     kies: 'Ein Kiesweg',
@@ -4236,6 +4287,7 @@ export const GBIDEEN = (() => {
   let quelle = null;
   // lage: the ideas are drawn in the garden's own frame, as Falko's drawing has it – the site comes in it, the things are handed out turned
   // (gg/gg_ideen.js). rahmen(f) runs a slice of the work with the sun and the words for directions of that frame (gbau/gb_lage.js inZeichnung).
+  let dinge = null; // natur-ideen: the library of loose things (GGDATEN), handed over by a module further down (gg/gg_fertig.js) or a test
   let rahmen = null;
   const schritt = g => (rahmen ? rahmen(() => g.next()) : g.next());
   // (the site is read before – outside that frame)
@@ -4247,10 +4299,12 @@ export const GBIDEEN = (() => {
     if (!site || !site.boundary) return null;
     const uhr = opt.uhr || (() => (typeof performance !== 'undefined' ? performance.now() : 0)),
       t0 = uhr(),
-      zeit = opt.zeit ?? 1200,
+      // (natur-ideen: a style's garden or a ready-made one is always drawn to its end, on a slow machine too – in slices; cut short it lost its fruit trees
+      // and looked different from its plan and its photo)
+      zeit = opt.zeit ?? (opt.gestalt ? 30000 : 1200),
       knappZeit = () => uhr() - t0 > zeit,
       // feat/garten-gestalt: a design style (D.GESTALT) is the garden's only theme
-      G = opt.gestalt ? (D.GESTALT || []).find(g => g.id === opt.gestalt) || null : null,
+      G = opt.gestalt ? D.gestalt(opt.gestalt) : null,
       themen = G
         ? { [G.id]: 1 }
         : opt.themen && Object.keys(opt.themen).length
@@ -4403,6 +4457,8 @@ export const GBIDEEN = (() => {
       text: (G ? G.text + ' ' : '') + saetze.join(' '),
       thema,
       gestalt: G ? G.id : undefined,
+      hier: (G && G.hier) || undefined, // natur-ideen: why it suits this plot
+      lichter: W.lichter || 0,
       themen,
       seed,
       dichte,
@@ -4441,6 +4497,64 @@ export const GBIDEEN = (() => {
       r = schritt(g);
     }
     return r.value;
+  }
+  // natur-ideen: a garden of straight pieces (a theme, a wish) in gentle bends – ways, beds, meadows and hedges at the same place, what stands stays. The
+  // straight one is kept where the advisers have more against the bends. q: { site, db, spiel: 0…1 } → the same idea, changed or not
+  function schwinge(idee, q = {}) {
+    const m = quelle ? quelle() || {} : {},
+      site = q.site || m.site,
+      db = q.db || m.db || null;
+    if (!idee || idee.geschwungen || !site || !idee.items.some(it => ['mulchweg', 'kies', 'platten'].includes(it.typ)))
+      return idee;
+    const tun = () => {
+      const werk = (site.doors || []).find(d => d.key === 'werkstatt'),
+        alt = idee.items.map((it, i) => Object.assign({ id: i + 1 }, it)),
+        fehler = L => pruefe({ items: L, pflanzen: idee.pflanzen }, site, db, {}).filter(e => !e.ok).length,
+        vorher = fehler(idee.items);
+      let items = null;
+      // (a bend can bring a bed under a crown: then a calmer one, then a livelier one)
+      for (const spiel of q.spiel === undefined ? [0.5, 0.2, 0.8] : [q.spiel]) {
+        const r = GBNATUR.entwurf(alt, {
+          site,
+          tor: site.gate,
+          ziel: werk ? [werk.ax, werk.ay] : null,
+          tueren: site.doors || [],
+          pflanzen: idee.pflanzen.map(p => {
+            const a = db && db.byId.get(p.id);
+            return { x: p.x, y: p.y, tree: !!a && GPMODEL.isTree(a) };
+          }),
+          k: idee.seed || 1,
+          spiel,
+        });
+        if (!r || !r.dazu.length) return idee;
+        const weg = new Set(r.weg.map(it => it.id)),
+          L = alt
+            .filter(it => !weg.has(it.id))
+            .concat(r.dazu)
+            .map(it => ({ typ: it.typ, x: it.x, y: it.y, az: it.az, o: it.o, st: it.st }));
+        if (fehler(L) <= vorher) {
+          items = L;
+          break;
+        }
+      }
+      if (!items) return idee;
+      let alles = 0,
+        eigen = 0;
+      for (const it of items) {
+        const k = summe(it.typ, it.o);
+        alles += k.alles;
+        eigen += k.eigen;
+      }
+      return Object.assign(idee, {
+        items,
+        kosten: { alles: Math.round(alles / 10) * 10, eigen: Math.round(eigen / 10) * 10 },
+        text: (idee.text || '')
+          .replace('Ein Mulchweg mit Trittplatten führt', 'Ein Mulchweg schwingt')
+          .replace(/Ein (Kiesweg|Plattenweg|Weg) führt/, 'Ein $1 schwingt'),
+        geschwungen: true,
+      });
+    };
+    return rahmen ? rahmen(tun) : tun();
   }
   // ------------------------------------------------------------- the wish in words -------------------------------------------------------------
   // without AI: German key words (gb_ideen_daten.js WORTE) → themes, things that must be in, pieces; „ohne“, „kein“, „nicht“ in the two
@@ -4794,6 +4908,7 @@ export const GBIDEEN = (() => {
     berater,
     erzeuge,
     erzeugeLangsam,
+    schwinge, // natur-ideen
     pruefe,
     wert, // garten-umbau (V21u): how much garden an idea makes (weighing its variants)
     skizze: (idee, site, o) => {
@@ -4808,6 +4923,12 @@ export const GBIDEEN = (() => {
     zufall,
     STUECK,
     ERLAUBT,
+    set dinge(d) {
+      dinge = d || null;
+    },
+    get dinge() {
+      return dinge;
+    },
     set quelle(f) {
       quelle = typeof f === 'function' ? f : null;
     },

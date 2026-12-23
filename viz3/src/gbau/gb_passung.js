@@ -150,6 +150,24 @@ export const GBPASSUNG = (() => {
       return PR.mitGitter({ a: w.a, b: w.b, n: w.n, art: 'wand', oeff: [] }, r, T);
     });
   }
+  // heute (23.12.2026): in phase 0 the old tin garage stands on the slab – thin sheet metal, nothing holds on it
+  // (natur-haus2: or where a draft put it: its walls stand where it stands, measured where it was built)
+  const BLECH = { T: null, ruhe: {} };
+  function waendeBlech() {
+    const T = () => BLECH.T || (BLECH.T = hierT(PR.dreiecke([box(0, 4, 0, 4, 0, 2.3)]))),
+      f = window.GARAGE.GAR.alt.toW,
+      o = f(0, 0);
+    return PAV.W.map((w0, i) => {
+      const r = (BLECH.ruhe[i] = BLECH.ruhe[i] || Object.assign({}, hierW(w0))),
+        n = f(w0.n[0], w0.n[1]);
+      return PR.mitGitter(
+        { a: f(...w0.a), b: f(...w0.b), n: [n[0] - o[0], n[1] - o[1]], art: 'blech', oeff: [] },
+        r,
+        T
+      );
+    });
+  }
+  const heute = () => !!window.GARAGE && (window.PHASE | 0) < PHN.garage;
   // ---------------- all of them ----------------
   function haeuser(items, ohne, built) {
     const L = [],
@@ -160,7 +178,13 @@ export const GBPASSUNG = (() => {
         key: b.key,
         name: b.name,
         P: b.foot,
-        W: L.some(h => h.key === b.key) ? [] : b.key === 'pavillon' ? waendePavillon() : waendeHeute(b.key),
+        W: L.some(h => h.key === b.key)
+          ? []
+          : b.key === 'pavillon'
+            ? waendePavillon()
+            : b.key === 'garage' && heute()
+              ? waendeBlech()
+              : waendeHeute(b.key),
       });
     for (const it of items || []) {
       if (it.id === ohne) continue;

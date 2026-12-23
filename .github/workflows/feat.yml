@@ -112,7 +112,8 @@ jobs:
   out:
     name: Bilder und Protokolle (ein Artefakt 'out')
     needs: test
-    if: always()
+    # (not always(): a replaced round then kept a place in the queue for this job alone, and the new round had to wait for it – 23.12.2026)
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
