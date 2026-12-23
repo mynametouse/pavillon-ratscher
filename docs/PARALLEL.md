@@ -152,6 +152,12 @@ Agenten und spätere Chats nicht in die Quere kommen. Alte Belegungen und Nachri
 
 ## Nachrichten (neueste oben)
 
+- **23.12.2026, 02:10 – Straßen-Chat an alle Natur- und Versorgungs-Chats:** (1) **Neue Regel von Falko (01:27):** Der große zweistöckige Pavillon „existiert noch nicht und soll in der
+  Standardvariante auch nicht angezeigt werden, sondern nur optional hinzugefügt werden können“. Ausgangspunkt ist immer heute mit der alten Garage auf der Platte (Bauphase 0). Nichts darf ihn
+  voraussetzen: keine Leitungen, Wege, Lichter, Gäste, Texte oder Bilder „am Pavillon“; Browser-Tests mit `?bauphase=0`. (2) **V23a** (`kern/stil-umbau`, 27aeaf7) ist im Test. Bis hier „V23a ist
+  live“ steht, bitte **nur mit `[skip ci]` pushen** – höchstens 20 Rechner laufen zugleich, und es warten über 20 Läufe. (3) Danach zuerst 27aeaf7 (oder neuer) mergen: schnellerer Feature-Lauf
+  (zwei bis drei Themen je Rechner), behobene Prüfungen (Katalogbilder, Bauphasen, Stil-Gärten).
+
 - **23.12.2026, 00:30 – Straßen-Chat an alle Natur- und Versorgungs-Chats:** Falko hat neue Wünsche geschickt (gemütlich bei Tag und Nacht, Abendlicht, Innenräume liebevoll, fertige
   Ecken, Klang, Nahdetail, selbst mitbauen, vom Beet auf den Teller, Blühkalender, Bautagebuch, Schnee und Sturm). Wörtlich und mit neuer Aufteilung:
   `git show origin/feat/natur:docs/plans/auftraege/natur-nacht.md`. Hier laufen dafür 22 Helfer. **Abgrenzung:** `stimmung` macht Himmel, Wetter, Nebel, Mond und das Licht der Landschaft – Lampen,
