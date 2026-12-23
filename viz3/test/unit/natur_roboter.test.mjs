@@ -1,12 +1,14 @@
 // v25-roboter: the garden's helpers – how the mower finds its way (pflege/rob_plan.js), their bodies (pflege/rob_form.js, rob_maeher.js), their picture
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 globalThis.window = globalThis.window || globalThis;
 const { ROBPLAN: P } = await import('../../src/pflege/rob_plan.js');
 const { ROBFORM } = await import('../../src/pflege/rob_form.js');
 const { ROBMAL } = await import('../../src/pflege/rob_bild_rein.js');
 const { ROBMAEHER } = await import('../../src/pflege/rob_maeher.js');
 const { ROBBEET } = await import('../../src/pflege/rob_beet.js');
+const { ROBWASSER } = await import('../../src/pflege/rob_wasser.js');
 const { ROBERNTE } = await import('../../src/pflege/rob_ernte.js');
 const { ROBGLAS } = await import('../../src/pflege/rob_glas.js');
 const { ROBHUEHNER } = await import('../../src/pflege/rob_huehner.js');
@@ -465,5 +467,34 @@ test('das Bild wird in Scheiben gemalt, kein Feld bleibt leer', () => {
     const c = (((y + h / 2) | 0) * ROBFORM.N + ((x + w / 2) | 0)) * 4;
     assert.ok(M.farbe[c] + M.farbe[c + 1] + M.farbe[c + 2] < 760, k);
     assert.ok(ROBMAL.MALEN[k], k);
+  }
+});
+test('der feine Regen der Kreisregner: fällt im Bogen bis auf die Erde, bleibt im Kreis, nichts unter dem Boden, wenige Dreiecke', () => {
+  const B = GBBAU.build('pf-mikro', { w: 3.2, d: 1.2 }),
+    { koepfe, r } = B.extra.vs.dreh;
+  assert.ok(koepfe.length >= 3);
+  for (const k of [0, 1, 2]) {
+    const { pos, uv } = ROBWASSER.regen(koepfe, r, k);
+    assert.equal(pos.length / 3, uv.length / 2);
+    assert.ok(pos.every(Number.isFinite) && uv.every(u => u >= 0 && u <= 1));
+    assert.ok(pos.length / 9 / koepfe.length < 1300, `${pos.length / 9} Dreiecke`);
+    let tief = 9,
+      weit = 0;
+    for (let i = 0; i < pos.length; i += 3) {
+      const [x, z, y] = [pos[i], pos[i + 1], -pos[i + 2]];
+      assert.ok(z >= -0.003, `unter dem Boden: ${z}`);
+      tief = Math.min(tief, z);
+      weit = Math.max(weit, Math.min(...koepfe.map(q => Math.hypot(x - q[0], y - q[1]))));
+    }
+    assert.ok(tief < 0.03 && weit < r * 1.2, `tief ${tief}, weit ${weit}`);
+  }
+});
+test('jeder Antrieb merkt, wenn sein Ding still neu gebaut wurde (Pflanzen geladen, neue Woche)', () => {
+  const D = new URL('../../src/pflege/', import.meta.url),
+    L = readdirSync(D).filter(f => /^rob_leben.*\.js$/.test(f));
+  assert.ok(L.length >= 9, L.join());
+  for (const f of L) {
+    const s = readFileSync(new URL(f, D), 'utf8');
+    assert.match(s, /GB3D\.LIVE\.get\(T\.id\)[\s\S]{0,80}!== T\.L\)[\s\S]{0,40}sammeln\(\)/, f);
   }
 });

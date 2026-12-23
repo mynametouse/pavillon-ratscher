@@ -194,6 +194,7 @@ with lib.browser() as b:
             von(i, [2.3, 2.5, 1.75], [0.1, 0, 0.55], '30_beet', 45)
             kosten(i, 'beet')
             # its rounds: a picture in the middle of each
+            sicht = []
             for was, sek, name, a, z, fov in (
                 ('giessen', 24, '31_giesst', None, None, 45), ('hacken', 21, '32_hackt', None, None, 45),
                 ('messen', 24.5, '33_misst', None, None, 45), ('saeen', 14, '34_saat', None, None, 45), ('giessen', 3.3, '35_regal', [-0.75, 0.75, 1.2], [-1.5, 0.05, 0.62], 45)):
@@ -212,6 +213,9 @@ with lib.browser() as b:
                     E(f"(() => {{ for (let k = 0; k < 16; k++) ROBBEETLEBEN.schritt(0.05); return 0; }})()")
                     von(i, [p['x'] + 0.55, p['y'] + 0.95, 1.2], [p['x'], p['y'], 0.5], name, fov)
                 print('Runde', was, json.dumps(p), flush=True)
+                # (what stands in the garden, not what the runtime holds: gb_3d.js builds a thing with plants anew without a word)
+                sicht.append(J(f"(L => ({{ x: L.find(m => m.userData.vsb === 'portal').position.x, nass: L.some(m => m.userData.vsb === 'strahl' && m.visible) }}))(GB3D.LIVE.get({i}).group.children)"))
+            ck('the portal that one sees drives along the bed, and water falls when it waters', max(e['x'] for e in sicht) - min(e['x'] for e in sicht) > 0.3 and sicht[0]['nass'] and not sicht[1]['nass'], sicht)
             E(f"(() => {{ for (let k = 0; k < 2400; k++) ROBBEETLEBEN.schritt(0.05); return 0; }})()")
             von(i, [0.9, 1.7, 1.65], [0.2, -0.1, 0.45], '36_nass', 50)
             n = J(f"(T => ({{ nass: T.nass.reduce((a, b) => a + (b > 0.4 ? 1 : 0), 0) / T.nass.length, was: T.was }}))(ROBBEETLEBEN.DA.get({i}))")
@@ -261,6 +265,7 @@ with lib.browser() as b:
             von(i, [1.3, -1.9, 1.4], [0.2, 0, 0.3], '46_mikro', 50)
             von(i, [0.75, -1.25, 0.95], [0.2, 0, 0.45], '47_mikro_nah', 50)
             ck('the earth under them is wet', E(f"ROBWASSERLEBEN.DA.get({i}).feucht") > 0.4)
+            ck('… and their fine rain is seen', E(f"GB3D.LIVE.get({i}).group.children.filter(m => m.name === 'rob regen' && m.visible).length") == 1)
         # ---------------------------------------------------------------- the harvest net under the old apple tree ----------------------------------------------------------------
         if teil('ernte'):
             E("TS.leer(); TS.tag(9, 17, 14)")
