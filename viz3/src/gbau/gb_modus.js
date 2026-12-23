@@ -12,7 +12,7 @@ import { $, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, whenLoaded } from '../core/assets.js';
 import { P } from '../game/walkable.js';
-import { go } from '../game/player.js';
+import { go, besuchEnde } from '../game/player.js';
 import { toast } from '../audio/audio.js';
 import { SITEPLAN } from '../world/siteplan.js';
 import { GPLAN } from '../gplan/gplan.js';
@@ -609,7 +609,7 @@ export const GBAU = (() => {
   }
   // ---------------- the plan view (hooks of world/siteplan.js) ----------------
   const active = () => U.on && P.mode === 'top';
-  const C = (it, B) => GBREGELN.corners(it, GBREGELN.wallRect(B));
+  const C = (it, B) => GBREGELN.grundriss(it, B); // natur-wege: a free form by its outline, everything else its rectangle
   const handle = (it, B) => GB3D.toSite(GB3D.rotOf(it), 0, B.foot.hy + B.foot.ver + Math.max(1.2, wpp() * 34));
   const wpp = () => (SITEPLAN.wpp ? SITEPLAN.wpp() : P.th / Math.max(1, stage.clientHeight));
   function draw(pr) {
@@ -794,7 +794,10 @@ export const GBAU = (() => {
         // garten-masse: the 3-m line, in line with what stands, a round distance to a neighbour (Alt: free)
         const [x, y] = ort1(gp[0] + g.dx, gp[1] + g.dy),
           // (garten-griff3: a whole line moves in steps of 10 cm – one piece snapping would pull the others along)
-          s = window.GGMASSE && GGMASSE.raste ? GGMASSE.raste(it, x, y, { frei: e.altKey || !!g.mit }) : null;
+          s =
+            window.GGMASSE && GGMASSE.raste
+              ? GGMASSE.raste(it, x, y, { frei: e.altKey || !!g.mit || !!built(it).foot.form })
+              : null; // natur-wege: a free form has no side that could snap
         it.x = s ? s.x : x;
         it.y = s ? s.y : y;
         // garten-anbau (V20x): a lean-to takes hold of the wall it is dragged to (Alt: it stands free)
@@ -913,7 +916,7 @@ export const GBAU = (() => {
     const b = document.createElement('nav');
     b.id = 'gbbar';
     b.hidden = true;
-    b.setAttribute('aria-label', 'Garten & Pavillon planen');
+    b.setAttribute('aria-label', 'Garten planen');
     b.innerHTML =
       '<b class="gb-t">Garten &amp; Pavillon</b>' +
       '<span class="gb-g" role="group" aria-label="Was planen"><button type="button" data-kat="pavillon" title="Der Pavillon in der Mitte: Bauphasen, Variante, Fassade, Einrichtung">Pavillon</button><button type="button" data-kat="bauten" title="Lauben, Sauna, Gewächshaus, Beete, Rasen, Teich, Hecken …">Bauten</button><button type="button" data-kat="pflanzen" title="Bäume, Sträucher, Obst – der Gartenplaner mit der Pflanzen-Datenbank">Pflanzen</button></span>' +
@@ -1951,6 +1954,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
   function enter() {
     makePanel();
     if (U.on) return;
+    besuchEnde(); // a visit to the pavilion ends here: planning starts from what stands
     U.on = true;
     U.bar.hidden = false;
     document.body.dataset.gbmodus = '1';
@@ -1983,7 +1987,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     redraw();
     KERN.emit('gbau:modus', { on: false });
   }
-  KERN.scenario('gartenbau', { label: 'Garten & Pavillon planen', order: 13, run: () => enter() });
+  KERN.scenario('gartenbau', { label: 'Garten planen', order: 13, run: () => enter() });
   whenLoaded(() => {
     const b = $('gbaubtn');
     if (b)

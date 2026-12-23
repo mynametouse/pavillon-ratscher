@@ -149,7 +149,14 @@ import { GBPAV } from '../gbau/gb_pavillon.js';
     id: 'pavillon',
     order: 10,
     fuer: s => s.art === 'pavillon',
-    html: () => kopf('Pavillon', 'Aussichtshaus auf der Garagenplatte') + `<div class="gg-pav">${GBPAV.html()}</div>`,
+    // (today the old garage stands on the slab; the large house on it is only an idea: folded away under it – Falko, 23.12.2026)
+    html: () =>
+      (window.PHASE | 0) > 0
+        ? kopf('Haus mit Dachterrasse', 'Zukunftsidee auf der Garagenplatte') +
+          `<div class="gg-pav"><div class="gg-row"><button type="button" class="gg-chip" data-pav="go" data-i="0">Garage von heute zurück</button></div>${GBPAV.html()}</div>`
+        : kopf('Garage', 'Blechgarage auf der Betonplatte, 4 × 4 m') +
+          '<p class="gg-leise">Steht heute hier. Die Platte bleibt, die Garage darf weichen: Im Regal „Ideen“ mit „Bestand darf sich ändern“ versetzt ein Vorschlag sie oder nimmt sie weg.</p>' +
+          `<details class="gg-mehr gg-falt" data-falt="pavillon"${GG.falt && GG.falt.offen('pavillon') ? ' open' : ''}><summary><span class="gg-falt-n">Zukunftsidee</span><span class="gg-falt-w">Haus mit Dachterrasse</span></summary><div class="gg-pav">${GBPAV.html()}</div></details>`,
     klick(t) {
       const b = t.closest('button');
       if (b && b.dataset.pav) GBPAV.click(b, E.el, () => GG.neu());

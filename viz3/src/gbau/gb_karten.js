@@ -35,7 +35,9 @@ export const GBKARTEN = (() => {
     x ^= x >>> 16;
     return (x >>> 0) / 4294967296;
   };
+  let gehalten = null; // natur-jahre: the day the beds were built for, held while the years run (gg/gg_jahre.js draws their pictures)
   function doy() {
+    if (gehalten !== null) return gehalten;
     if (!window.DN || !window.CLOCK || !DN.jdOf) return 160;
     const d = new Date((DN.jdOf(CLOCK.t) - 2440587.5) * 864e5);
     return (d - Date.UTC(d.getUTCFullYear(), 0, 1)) / 864e5 + 1;
@@ -579,6 +581,7 @@ export const GBKARTEN = (() => {
   };
   return {
     S,
+    halte: d => (gehalten = Number.isFinite(d) ? d : null), // natur-jahre
     lade,
     hoehe,
     material,

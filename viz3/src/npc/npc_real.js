@@ -83,7 +83,7 @@ export function prepModel(model, h, o = {}) {
   });
   // its programs right after the builder's own changes to the materials (a microtask, before any frame) – hair and lashes too – not
   // in the first frame that shows the person (render/render.js warmUp)
-  queueMicrotask(() => warmUp(model));
+  queueMicrotask(() => warmUp(model, true));
   return s;
 }
 const camNear = (g, d) => {
@@ -836,7 +836,7 @@ function realTractor(gl) {
   // (inner is not in the scene yet, so 'world' above means the inner group's own frame – where the wheel pivots are added)
   const seat = seatBox ? { back: -((seatBox.min.x + seatBox.max.x) / 2), top: seatBox.max.y - 0.04 } : null;
   // its programs now, while it arrives, not in the first frame that shows it (as realPerson; the late „Tractor_02“ in tiere, handy, gartenplaner)
-  queueMicrotask(() => warmUp(inner));
+  queueMicrotask(() => warmUp(inner, true));
   return { inner, wheels, seat };
 }
 // TR: Hubert's TRACTOR or Ronald's MOWER (keep: parts of the low-poly one that stay, the mower's cutter bar)

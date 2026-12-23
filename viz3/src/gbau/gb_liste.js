@@ -276,6 +276,7 @@ export const GBLISTE = (() => {
         ['Randholz Robinie', 9, true],
         ['Pflöcke Robinie', 1.6, true],
         ['Mähen', 0, false],
+        ['Hügelerde', 22, false], // natur-flaechen
       ].find(e => b.startsWith(e[0]));
       return P ? [r.m2 * P[1], P[2]] : [0, false];
     }
@@ -335,11 +336,13 @@ export const GBLISTE = (() => {
       L.push(
         f.linie
           ? `${f.name}: ${de(f.lang || B.o.w)} m lang, ${de(B.o.h, 2)} m hoch` // natur-linien: f.lang – the way along a curve
-          : f.flaeche
-            ? `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, ${de(B.o.w * B.o.d)} m²`
-            : f.klein
-              ? `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, Höhe ${de(f.first, 2)} m`
-              : `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, Wandhöhe ${de(B.o.h, 2)} m, First ${de(f.first, 2)} m, Grundfläche ${de(f.grund)} m²`
+          : B.foot && B.foot.form && f.flaeche // natur-wege: a free form
+            ? `${f.name}: ${f.lang ? de(f.lang) + ' m lang, ' + de(f.breit) + ' m breit, ' : ''}${de(f.grund)} m²`
+            : f.flaeche
+              ? `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, ${de(B.o.w * B.o.d)} m²`
+              : f.klein
+                ? `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, Höhe ${de(f.first, 2)} m`
+                : `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, Wandhöhe ${de(B.o.h, 2)} m, First ${de(f.first, 2)} m, Grundfläche ${de(f.grund)} m²`
       );
       if (R.holz.length) L.push('  Konstruktionsholz (Querschnitt in cm, Länge in m)');
       let kat = '';

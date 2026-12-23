@@ -108,12 +108,64 @@ export const GBIDEEN = (() => {
   const kompass = (a, b) => n360((Math.atan2(b[0] - a[0], b[1] - a[1]) * 180) / Math.PI);
   // ---- the catalogue: constructions by type and options (cached), options as GBAU keeps them (only what differs from the type) ----
   const BAUTEN = new Map();
+  // natur-ideen: a free form is built of thousands of stones and stalks – here only its outline, its measures and its cost are asked for. What does
+  // not depend on the size comes from a small piece with the same choices, really built once
+  const PROBE = new Map();
+  function probe(typ, q) {
+    const T = GBKAT.typ(typ),
+      o = Object.assign({}, q);
+    for (const k of ['f', 'w', 'd', 'jahr', 'stand', 'muend']) delete o[k];
+    const b = T.frei === 'linie' ? q.f.b : 0,
+      k = typ + '|' + b + '|' + JSON.stringify(o);
+    if (!PROBE.has(k)) {
+      const f =
+        T.frei === 'linie'
+          ? {
+              p: [
+                [-4, 0],
+                [0, 0.6],
+                [4, 0],
+              ],
+              b,
+            }
+          : { p: GBFORM.rund(4.4, 3.2, 3), zu: true };
+      PROBE.set(k, GBBAU.build(typ, Object.assign(o, { f })));
+    }
+    return PROBE.get(k);
+  }
+  function bauFrei(typ, o) {
+    const q = GBKAT.opts(typ, o);
+    if (!q || !q.f) return null;
+    const Pr = probe(typ, q),
+      P = GBFORM.umriss(q.f),
+      facts = Object.assign({}, Pr.facts, {
+        grund: Math.round(GBFORM.inhalt(P) * 100) / 100,
+        umfang: Math.round(GBFORM.laenge(P, true) * 100) / 100,
+      });
+    if (!q.f.zu) facts.lang = Math.round(GBFORM.laenge(GBFORM.kurve(q.f.p)) * 100) / 100;
+    return Object.assign({}, Pr, {
+      o: q,
+      parts: [],
+      cols: [],
+      foot: Object.assign({}, Pr.foot, {
+        hx: q.w / 2,
+        hy: q.d / 2,
+        form: P,
+        roof: [-q.w / 2, q.w / 2, -q.d / 2, q.d / 2],
+        bareForm: null,
+      }),
+      facts,
+      mal: q.f.zu ? facts.grund / Pr.facts.grund : facts.lang / Pr.facts.lang, // how much more of it there is than in the sample
+      probe: Pr,
+    });
+  }
   function bau(typ, o) {
     const k = typ + '|' + JSON.stringify(o || {});
     let B = BAUTEN.get(k);
     if (B === undefined) {
       if (BAUTEN.size > 800) BAUTEN.clear();
-      B = GBBAU.build(typ, o || {}) || null;
+      const T = GBKAT.typ(typ);
+      B = (T && T.frei ? bauFrei(typ, o || {}) : GBBAU.build(typ, o || {})) || null;
       BAUTEN.set(k, B);
     }
     return B;
@@ -131,7 +183,10 @@ export const GBIDEEN = (() => {
     const k = typ + '|' + JSON.stringify(o || {});
     if (!SUMME.has(k)) {
       const B = bau(typ, o);
-      SUMME.set(k, B ? GBLISTE.summe(B) : { alles: 0, eigen: 0 });
+      if (B && B.probe) {
+        const S = GBLISTE.summe(B.probe);
+        SUMME.set(k, { alles: S.alles * B.mal, eigen: S.eigen * B.mal });
+      } else SUMME.set(k, B ? GBLISTE.summe(B) : { alles: 0, eigen: 0 });
     }
     return SUMME.get(k);
   }
@@ -3316,7 +3371,10 @@ export const GBIDEEN = (() => {
     const WEG = new Set(['kies', 'mulchweg', 'platten']);
     let fl = 0;
     for (const it of idee.items)
-      if (it.o && it.o.w && it.o.d && !(WEG.has(it.typ) && Math.min(it.o.w, it.o.d) <= 1.01)) fl += it.o.w * it.o.d;
+      if (it.o && it.o.f) {
+        if (it.o.f.zu) fl += GBFORM.inhalt(GBFORM.umriss(it.o.f)); // natur-ideen
+      } else if (it.o && it.o.w && it.o.d && !(WEG.has(it.typ) && Math.min(it.o.w, it.o.d) <= 1.01))
+        fl += it.o.w * it.o.d;
     const G = idee.gestalt ? D.GESTALT.find(g => g.id === idee.gestalt) : null,
       haupt = G ? (G.stuecke.find(e => e[1] >= 1) || [])[0] : null;
     return Math.round(
@@ -3900,7 +3958,7 @@ export const GBIDEEN = (() => {
   // ---- the advisers of the app look at an idea: [{ art: 'bau' | 'pflanze', i: index or indices, lvl, k, text, ok }] – ok: a tip, a
   // praise or a note that belongs to the thing. Nothing else may be left. ----
   function pruefe(idee, site, db, o = {}) {
-    // o: { alter: ages (years) at which the plant adviser looks, pflanzen: false – only the building adviser }
+    // o: { alter: ages (years) at which the plant adviser looks, pflanzen: false – only the building adviser, echt: every free form really built }
     const S = berater(site),
       out = [],
       items = idee.items.map((it, i) => ({
@@ -3909,7 +3967,7 @@ export const GBIDEEN = (() => {
         x: it.x,
         y: it.y,
         az: it.az,
-        B: bau(it.typ, it.o),
+        B: o.echt ? GBBAU.build(it.typ, it.o) : bau(it.typ, it.o),
       })),
       plants = [];
     if (db)
@@ -4156,12 +4214,23 @@ export const GBIDEEN = (() => {
     return { vor: VORHER.filter(id => set.has(id)), nach: NACHHER.filter(id => set.has(id)) };
   }
   function nameVon(W, thema) {
-    const L = (D.NAMEN[thema] || []).filter(([, braucht]) => braucht.every(s => W.stuecke.includes(s)));
+    const L = ((W.organ && D.NAMEN_N[thema]) || D.NAMEN[thema] || []).filter(([, braucht]) =>
+      braucht.every(s => W.stuecke.includes(s))
+    );
     if (!L.length)
       return (D.THEMEN.find(t => t.id === thema) || (D.GESTALT || []).find(g => g.id === thema) || { name: 'Garten' })
         .name;
     return W.R.pick(L)[0].replace(/\{wo:(\w+)\}/g, (_, s) => (W.plaetze[s] && W.plaetze[s].name) || 'im Garten');
   }
+  const WEGNAME_N = {
+    kies: 'Ein Kiesweg',
+    splitt: 'Ein Splittweg',
+    mulch: 'Ein Weg aus Rindenmulch',
+    platten: 'Ein Plattenweg',
+    tritt: 'Ein Weg aus Trittsteinen',
+    gras: 'Ein gemähter Weg',
+    bohlen: 'Ein Bohlenweg',
+  };
   const WEGNAME = { mulchweg: 'Ein Mulchweg mit Trittplatten', kies: 'Ein Kiesweg', platten: 'Ein Plattenweg' };
   // a provider of site and plants for callers that give none (gg/gg_ideen.js sets it: the live garden of today, the planner's data)
   let quelle = null;
@@ -4211,7 +4280,7 @@ export const GBIDEEN = (() => {
       wegArt: T.weg,
       thema,
       pal: G ? G.pal || {} : null,
-      fuell: G ? G.fuell || 'wiese' : null,
+      fuell: G ? (opt.organ !== false && G.organ && G.organ.fuell) || G.fuell || 'wiese' : null,
       gestalt: G ? G.id : null,
       versetzt: [],
       organ: G && G.organ && opt.organ !== false ? G.organ : null, // natur-ideen
@@ -4296,7 +4365,12 @@ export const GBIDEEN = (() => {
     if (W.organ) NAT.restFuellen(W);
     else if (G) restFuellen(W);
     yield 'gefüllt';
+    const pf0 = W.pflanzen.length;
     raus += bereinige(W, null);
+    // natur-ideen: a tree went for a bed – an apple that lost its partner may not stay alone
+    if (W.pflanzen.length < pf0) raus += bereinige(W, [0, 10, 20]);
+    // … and what a recipe laid in straight pieces gets its gentle outline
+    if (W.organ && NAT.nachziehen(W)) raus += bereinige(W, null);
     // what the advisers still say (notes that belong to the things), the cost, name and text
     const reste = pruefe({ items: W.items, pflanzen: W.pflanzen }, site, db, { pflanzen: false }),
       hinweise = [],
@@ -4318,7 +4392,11 @@ export const GBIDEEN = (() => {
       .slice(0, 3)
       .map(s => s.t);
     if (W.wegLang > 6)
-      saetze.push(`${WEGNAME[W.wegArt] || 'Ein Weg'} führt vom Tor zu den Türen und Plätzen (${W.wegLang} m).`);
+      saetze.push(
+        W.organ
+          ? `${WEGNAME_N[W.organ.weg.belag] || 'Der Weg'} schwingt vom Tor durch den ganzen Garten zur Werkstatt, schmalere Wege zweigen zu den Türen und Plätzen ab (${W.wegLang} m).`
+          : `${WEGNAME[W.wegArt] || 'Ein Weg'} führt vom Tor zu den Türen und Plätzen (${W.wegLang} m).`
+      );
     return {
       v: 1,
       name: nameVon(W, thema),

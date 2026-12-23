@@ -47,9 +47,13 @@ function sauber(items, wo) {
     assert.equal(F.kreuzt(P) && !linie(it), false, w + ' crosses itself');
     for (const p of P) assert.ok(F.abstand(SITE.boundary, p[0], p[1]) > 0.05, w + ' leaves the plot');
     for (const b of [...SITE.buildings, ...SITE.reserve]) {
-      // (a way may brush the wall of the door it leads to; the place kept free for the pavilion is no wall)
+      // (a way may brush the wall of the door it leads to; the place kept free for the pavilion is no wall: the old garage stands on it today,
+      // its door 0.85 m inside that rim)
       const tief = Math.max(...P.map(p => F.abstand(b.foot, p[0], p[1])));
-      assert.ok(tief < (it.typ === 'weg-frei' ? 0.35 : 0.05), `${w} lies ${tief.toFixed(2)} m inside ${b.key}`);
+      assert.ok(
+        tief < (it.typ === 'weg-frei' ? (b.key === 'pavillon' ? 0.9 : 0.35) : 0.05),
+        `${w} lies ${tief.toFixed(2)} m inside ${b.key}`
+      );
     }
     for (const t of SITE.trees)
       if (!weich(it)) assert.ok(!F.drin(P, t[0], t[1]), w + ' runs over a trunk');

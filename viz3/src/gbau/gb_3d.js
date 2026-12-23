@@ -18,6 +18,7 @@ import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
 import { GBKARTEN } from './gb_karten.js';
 import { GBGRUEN3D } from './gb_gruen_3d.js'; // natur-flaechen: the plants of free beds and meadows
+import { GBHUEGEL3D } from './gb_huegel_3d.js'; // natur-flaechen: gentle mounds are ground
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: the triangles of a stone
 import { LAUBJAHR } from '../garden/laub_jahr.js'; // … its lawns follow the year as the garden's ground does
 import { LAUBREIN } from '../garden/laub_jahr_rein.js';
@@ -49,7 +50,14 @@ export const GB3D = (() => {
     dach_glas: () => MAT.glass,
     // echt-bauen: twin-wall panels of polycarbonate – milky, a little of what stands behind them shows
     wgsteg: () =>
-      P(0xe9f1f2, { roughness: 0.35, transparent: true, opacity: 0.46, side: THREE.DoubleSide, depthWrite: false }),
+      P(0xe9f1f2, {
+        roughness: 0.35,
+        transparent: true,
+        opacity: 0.46,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        forceSinglePass: true, // (ruckler: three draws a see-through two-sided thing twice otherwise)
+      }),
     // echt-bauen umbau: a wall of a building of today while it is opened or closed (gbau/gb_huelle_plan.js; on the stage in its own boards)
     'bestand:aussen': () => MAT.larch,
     'bestand:innen': () => P(0xe6ddc8, { roughness: 0.9 }),
@@ -166,6 +174,7 @@ export const GB3D = (() => {
     gel_folie: () => P(0x1e2124, { roughness: 0.45 }),
     gel_vlies: () => P(0xd9dcd8, { roughness: 1 }),
     gruen: () => GBGRUEN3D.material(), // natur-flaechen
+    hg_haut: () => GBHUEGEL3D.boden() || rasenMat(), // natur-flaechen: a mound's skin – the garden's own ground
     pflanze: () => GBKARTEN.material(), // garten-pflanzen: the plants of the beds as pictures (gbau/gb_karten.js)
     heckelaub: () => GBKARTEN.laubMaterial(), // garten-pflanzen: a cut hedge's leaf sprays (same program as the plant pictures)
     heckekern: () => GBKARTEN.kernMaterial(),
@@ -213,6 +222,7 @@ export const GB3D = (() => {
         roughness: 0.55,
         metalness: 0.25,
         depthWrite: false,
+        forceSinglePass: true, // (ruckler: one pass like the fence of today, render/farb_buendel.js – else twice the calls and a program of its own)
       })
     );
     m.name = 'draht:' + art;
@@ -482,6 +492,7 @@ export const GB3D = (() => {
     'w_blatt',
   ]);
   FLAT.add('w_gischt'); // garten-wasser2: foam lies on the water
+  FLAT.add('hg_haut'); // natur-flaechen: a mound is ground
   FLAT.add('gel_tief'); // echt-bauen gelaende: the dark earth of an open pit
   function mat(key, o) {
     if (key.startsWith('ln_')) return GBLINBILD.mat(key); // natur-linien
@@ -579,6 +590,7 @@ export const GB3D = (() => {
   const longest = (w, d, h) => (h >= w && h >= d ? 'z' : w >= d ? 'x' : 'y');
   function geoOf(p) {
     if (p.t === 'gruen') return GBGRUEN3D.geo(p); // natur-flaechen: indexed, with colours and the wind's hold
+    if (p.t === 'haut') return GBHUEGEL3D.haut(p); // natur-flaechen
     let g;
     if (p.t === 'box') {
       const [x0, x1, y0, y1, z0, z1] = p.a,
@@ -752,6 +764,7 @@ export const GB3D = (() => {
     const G = { used: 1, list: [], tris: 0 };
     for (const [m, list] of by) {
       const g = list.length > 1 ? BufferGeometryUtils.mergeGeometries(list, false) : list[0];
+      if (g && list.length > 1 && list.some(q => q.userData.stk)) g.userData.stk = GBWEG3D.stuecke(list); // natur-wege
       if (list.length > 1) for (const q of list) q.dispose();
       if (!g) continue;
       g.computeBoundingSphere();
@@ -807,6 +820,7 @@ export const GB3D = (() => {
         }
       }
       p.needsUpdate = true;
+      if (e.m === 'hg_haut') GBHUEGEL3D.lege(L, e, toSite); // natur-flaechen
       if (e.m.startsWith('weg_')) GBWEG3D.lege(L, e, toSite); // natur-wege: grain and tone belong to the place, not to the thing
       e.g.computeBoundingSphere();
     }
@@ -995,6 +1009,7 @@ export const GB3D = (() => {
     // natur-flaechen
     'beet-frei',
     'wiese-frei',
+    'huegel-frei',
   ]);
   const keyOf = it =>
     it.typ +
@@ -1011,7 +1026,18 @@ export const GB3D = (() => {
     return Number.isFinite(z) ? z : 0;
   };
   // no lawn under a building: garden/grass.js GRASS.bare(id, rect | null) – the vegetation template follows
+  // natur-flaechen: a mound came, moved or went – everything lies on the ground anew
+  let HUB = false;
+  function heben() {
+    if (!HUB) return;
+    HUB = false;
+    for (const L of LIVE.values()) {
+      pose(L);
+      if (L.doors.length) makeDoors(L);
+    }
+  }
   function bare(L, on) {
+    if (GBHUEGEL3D.liegt(L, on)) HUB = true; // natur-flaechen
     klasse(L, on);
     const G = window.GRASS;
     if (!G || !G.bare) return;
@@ -1039,6 +1065,7 @@ export const GB3D = (() => {
         hy: f.hy,
         P: viele ? null : GBFORM.welt(L.it, bf),
         PP: viele ? bf.map(p => GBFORM.welt(L.it, p)) : null,
+        weg: /^weg/.test(L.it.typ), // (natur-boden: a net of ways ends the trodden tracks of today)
       });
     }
     const c = toSite(rotOf(L.it), 0, f.ver / 2);
@@ -1101,7 +1128,7 @@ export const GB3D = (() => {
   function pose(L, quick) {
     const it = L.it;
     L.r = rotOf(it);
-    L.gz = ground(it.x, it.y);
+    L.gz = it.typ === 'huegel-frei' ? GBHUEGEL3D.unter(it) : ground(it.x, it.y); // natur-flaechen: a mound stands on the ground below it
     L.group.position.copy(V(it.x, it.y, L.gz));
     L.group.rotation.y = (-(it.az - 90) * Math.PI) / 180;
     L.group.updateMatrixWorld(true);
@@ -1284,6 +1311,7 @@ export const GB3D = (() => {
       }
     }
     if (changed) {
+      heben(); // natur-flaechen
       teichEbene(); // garten-wasser (V21f): the pieces of one pond at one level
       GBWEG3D.treffen(LIVE, toSite, drape); // natur-wege: where paths meet their edgings open
       setCols();
@@ -1332,7 +1360,10 @@ export const GB3D = (() => {
         e[9] = null;
       }
       rebuildGrids();
-    } else setCols();
+    } else {
+      heben(); // natur-flaechen
+      setCols();
+    }
     markDirty(true);
     return !hidden;
   }

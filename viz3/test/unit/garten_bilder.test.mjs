@@ -160,7 +160,7 @@ test('GBBILD: nothing before the mode starts, the index once, url and fehlt', as
   assert.equal(
     alle.length,
     GBKAT.TYPEN.length +
-      GBKAT.TYPEN.reduce((n, T) => n + (T.karten || []).length, 0) + // natur: a card per kind
+      GBKAT.TYPEN.flatMap(T => T.karten || []).length + // natur: a type with cards of its own has a picture for each
       GBKAT.VORLAGEN.length +
       ARTEN.length +
       GILDEN.length +

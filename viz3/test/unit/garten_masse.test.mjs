@@ -14,7 +14,7 @@ const site = {
 const it = (id, typ, x, y, o = {}, az = 90) => ({ id, typ, x, y, az, o });
 const withB = i => Object.assign({}, i, { B: GBBAU.build(i.typ, i.o) });
 const near = (a, b, eps = 1e-9, msg = '') => assert.ok(Math.abs(a - b) <= eps, `${msg} ${a} ≠ ${b}`);
-const foot = i => GBREGELN.corners(i, GBREGELN.wallRect(GBBAU.build(i.typ, i.o)));
+const foot = i => GBREGELN.grundriss(i, GBBAU.build(i.typ, i.o)); // (natur-wege: a free form by its outline, everything else its rectangle)
 const onPoly = (p, P) => Math.min(...P.map((q, j) => {
   const r = P[(j + 1) % P.length], ux = r[0] - q[0], uy = r[1] - q[1], t = Math.max(0, Math.min(1, ((p[0] - q[0]) * ux + (p[1] - q[1]) * uy) / (ux * ux + uy * uy)));
   return Math.hypot(q[0] + ux * t - p[0], q[1] + uy * t - p[1]);

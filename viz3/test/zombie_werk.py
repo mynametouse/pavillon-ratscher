@@ -23,7 +23,7 @@ with lib.browser() as b:
         try:
             E("GAME.shot()"); pg.screenshot(path=os.path.join(OUT, name + '.png')); print('page shot', name, flush=True)
         except Exception as e: print('page shot failed', name, e)
-    progs = lambda: E("GAME.R.info.programs.length")
+    progs = lambda: E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
     # in front of the garden bench, looking at it (the zombie night is on: ?szenario=zombie)
     def to_bench():
         E("""(() => { const b = ZWERK.gardenBench(), P = GAME.P; P.x = b.x; P.y = b.y; P.feet = GAME.floorAt(P.x, P.y, 0.5);
@@ -35,6 +35,7 @@ with lib.browser() as b:
     E("PLAY.give(ZWAFFE.thing('spaten'))")
     steps(0.6); E("GAME.shot()")
     time.sleep(2.0); steps(0.3); E("GAME.shot()")
+    L0 = lib.progs_liste(pg)
     p0 = progs()
     print('programs at the start', p0, flush=True)
     if 'bank' in SECT:
@@ -158,7 +159,7 @@ with lib.browser() as b:
         steps(0.3)
         E("GAME.shot()")
         p1 = progs()
-        ck('no new shader programs (the workbench, the nail board)', p1 <= p0, f'{p0} → {p1}')
+        ck('no new shader programs (the workbench, the nail board)', p1 <= p0, f'{p0} → {p1} ' + ' · '.join(lib.progs_neu(L0, lib.progs_liste(pg)))[:900])
         # ---- a cellar bench in a village house: first its drawer is searched, then one crafts there ----
         cand = J("""(() => { GAME.go('dorf'); const P = GAME.P;
           return ZHAUS.doors().map(h => ({ id: h.id, d: Math.hypot(h.door.x - P.x, h.door.y - P.y) })).filter(o => o.d > 4)
