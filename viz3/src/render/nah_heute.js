@@ -210,10 +210,10 @@ export const NAHHEUTE = (() => {
         hx: q.hx - 0.36,
         hy: q.hy - 0.36,
       })),
-      L = window.RAUMLICHT;
+      raum = window.RAUMLICHT && window.RAUMLICHT.boden(h.x, h.y, h.r);
     return p =>
       (p[2] > 0.3 && R.some(q => inRect(q, p[0], p[1]))) ||
-      !!(L && L.imRaum(...h.B.tf(p[0] + h.B.pivot[0], p[1] + h.B.pivot[1]), p[2]));
+      !!(raum && raum(...h.B.tf(p[0] + h.B.pivot[0], p[1] + h.B.pivot[1]), p[2]));
   }
   function* baue(h, monat) {
     const P = yield* teile(h.B.root);
