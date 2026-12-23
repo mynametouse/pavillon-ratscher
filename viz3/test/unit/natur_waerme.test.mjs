@@ -90,7 +90,7 @@ test('Taupunkt: 20 °C und 50 % geben 9,3 °C; innen dichter als außen bleibt t
   assert.equal(H.taupunkt(GUT, { bremse: false, aussen: 'pappe' }).nass, true);
 });
 
-test('Holz: Werte des LfL-Merkblatts, ein Sommer zum Trocknen, rund zwei Jahre', () => {
+test('Holz: Werte des LWF-Merkblatts, ein Sommer zum Trocknen, rund zwei Jahre', () => {
   // leaflet 12: spruce 1333, pine 1516, beech 1885, oak 1929 kWh per Raummeter at 20 % water
   for (const [a, w] of [
     ['fichte', 1333],

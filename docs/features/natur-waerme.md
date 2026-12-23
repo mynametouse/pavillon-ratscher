@@ -47,7 +47,7 @@ Speicherofen gibt weiter. Aufheizen in den ersten drei Stunden zählt nicht als 
 
 **Quellen:** Thüringer Feuerungsverordnung vom 10.8.2009, zuletzt geändert 16.6.2021, im Wortlaut gelesen am 23.12.2026: § 3 Verbrennungsluft (eine Öffnung von 150 cm² ins Freie oder zwei von 75 cm²),
 § 4 (7) 40 cm zu Brennbarem oder unter 85 °C, § 4 (8) Platte 50 cm vor und 30 cm neben der Feuerraumöffnung, § 9 (1) Mündung 40 cm über First, 80 cm bei weicher Bedachung. 1. BImSchV § 19 (Mündung).
-LfL-Merkblatt 12 (Heizwerte), LWF-Merkblatt 20 (Trocknen, Spalten), Händlerseiten in `vs_produkte_waerme.js`.
+LWF-Merkblätter 12 (Heizwerte) und 20 (Trocknen, Spalten), Händlerseiten in `vs_produkte_waerme.js`.
 
 **Annahmen:** Aufbau der Wände von Bungalow, Holzhaus und Waschhaus (Bretter ohne Dämmung), Luftwechsel, Stunden je Raummeter, Zuwachs 8 Festmeter je Hektar und Jahr auf 2,3 ha, ein Drittel davon
 Brennholz, Größe des Ofens im Bungalow (5 kW), mehrere Gewichte und Wirkungsgrade (steht am Produkt), Kleinmaterial, 75 € für das Zuluftrohr. Was die Feuerstätte darf, sagt am Ende der
@@ -95,5 +95,8 @@ Reihenfolge in `modules.txt`: `vs/`-Dateien vor dem Katalog, nur `vs_waerme_ort.
 `viz3/test/unit/natur_waerme.test.mjs` (15), `viz3/test/natur_waerme.py` (18 Prüfungen: Ofen und Dämmung mit einem Klick, Rohr zwischen den Sparren, Feuer, Zuschauen im
 geplanten Haus und im Holzhaus, alles wieder zu).
 
-Stand 23.12.2026, 06:40, auf `feat/natur-v24` 27663aa45: Einzeltests 1709 von 1710 (der rote, `natur_klang_motor`, ist mit dem neuesten V24 grün), `natur_waerme` 18 von 18, `garten_versorgung` 33 von 33
-(mit `nogeo=1`: Mit der weiten Landschaft braucht die Seite im Software-Renderer über 7 GB, dann beendet der 8-GB-Rechner den Grafikprozess, und Tests werden aus diesem Grund rot).
+Stand 23.12.2026, 06:55, auf `feat/natur-v24` 8b7d966b4 (V24-Kandidat), eigener Rechner: `natur_waerme` 18 von 18, `natur_strom_anlage` 27 von 27, `garten_versorgung` 36 von 36 (mit `nogeo=1`: Mit der weiten
+Landschaft braucht die Seite im Software-Renderer über 7 GB, dann beendet der 8-GB-Rechner den Grafikprozess).
+
+Lauf 51257794820 (8691d2b5f): `natur_waerme` und `natur_strom` grün. Rot: `natur_strom_anlage` 24 von 27 – einmal zeigte das Messgerät noch auf den vorigen Punkt (hier zweimal nicht nachstellbar), und zwei
+Programme des Bachufers zählten mit (Zählung berichtigt). `smoke`: ein Zeittest des Platz-Finders über 150 ms (`garten_zonen`, langsamer Rechner).
