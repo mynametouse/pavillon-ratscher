@@ -145,7 +145,8 @@ test('trees stand where a seat looks out of the garden onto the neighbours’ ya
   assert.ok(n >= 8 && gut >= 0.7 * n, `${gut} of ${n} gardens`);
 });
 test('lanterns stand along the ways to where one sits, not on the way to the compost or the shed', () => {
-  for (const g of L) {
+  // (v26: the eight styles too – a few, warm, where one walks and sits)
+  for (const g of ALLE) {
     const I = DA.get(g.id).items,
       am = I.filter(it => it.st === 'lichterweg'),
       dunkel = I.filter(it => ['kompost', 'schuppen'].includes(it.typ));
@@ -155,6 +156,20 @@ test('lanterns stand along the ways to where one sits, not on the way to the com
         dunkel.every(k => Math.hypot(k.x - l.x, k.y - l.y) > 4),
         g.id
       );
+  }
+  // a style's lights come last of all: without them the garden is the same, and nobody pays for a floodlight
+  for (const g of S) {
+    const A = g.organ.abend,
+      n = DA.get(g.id).items.filter(it => it.st === 'lichterweg').length;
+    assert.ok(n <= 12, `${g.id}: ${n} lights`);
+    g.organ.abend = undefined;
+    const ohne = G.erzeuge({ site: ECHT, db: DB, gestalt: g.id, seed: g.beste[0], zeit: 1e9 });
+    g.organ.abend = A;
+    assert.deepEqual(
+      DA.get(g.id).items.filter(it => it.st !== 'lichterweg'),
+      ohne.items,
+      g.id + ': nothing gives way to a light'
+    );
   }
   // one kind of lamp along the ways of a garden
   for (const g of L)
@@ -315,24 +330,26 @@ test('nothing upright within 2,5 m before the camera, and no wall over a third o
     }
   }
 });
-test('a finished garden leaves no planting hole open; of what lies about today only that gives way which one looks at', () => {
+test('a finished garden leaves no planting hole open, and nothing of today lies about in it; the old fire place goes where one looks at it', () => {
   for (const g of ALLE) {
     const weg = B.reste(DA.get(g.id), ECHT);
-    assert.ok(weg.includes('h:pflanzloecher'), g.id);
+    // (v26, the lead: blue tarpaulins, canisters and builders' clutter have no business in a finished garden, wherever one looks from)
+    for (const k of ['pflanzloecher', 'kram', 'waesche', 'liegestuhl', 'tank', 'bretter'])
+      assert.ok(weg.includes('h:' + k), `${g.id}: ${k}`);
     // the table, the bench, the terrace, the fence, the young trees stay
     for (const k of weg)
       assert.ok(
-        ['h:pflanzloecher', 'h:waesche', 'h:liegestuhl', 'h:tank', 'h:bretter', 'h:feuerstelle'].includes(k),
+        ['h:pflanzloecher', 'h:kram', 'h:waesche', 'h:liegestuhl', 'h:tank', 'h:bretter', 'h:feuerstelle'].includes(k),
         k
       );
   }
-  const klein = ECHT.klein.find(k => k.key === 'h:waesche'),
+  const klein = ECHT.klein.find(k => k.key === 'h:feuerstelle'),
     m = F.mitte(klein.P),
     leer = { items: [], pflanzen: [] },
     offen = { ...ECHT, buildings: [] };
-  assert.deepEqual(B.reste(leer, offen), ['h:pflanzloecher'], 'nobody looks at the washing post');
-  assert.ok(B.reste(leer, offen, [{ x: m[0], y: m[1] - 5, yaw: 0 }]).includes('h:waesche'), 'it stands in the picture');
-  assert.ok(!B.reste(leer, offen, [{ x: m[0], y: m[1] - 5, yaw: 180 }]).includes('h:waesche'), 'behind one’s back');
+  assert.ok(!B.reste(leer, offen).includes('h:feuerstelle'), 'nobody looks at the old fire place');
+  assert.ok(B.reste(leer, offen, [{ x: m[0], y: m[1] - 5, yaw: 0 }]).includes('h:feuerstelle'), 'it is in the picture');
+  assert.ok(!B.reste(leer, offen, [{ x: m[0], y: m[1] - 5, yaw: 180 }]).includes('h:feuerstelle'), 'behind one’s back');
   // … and the project list says it in one line
   assert.equal(GBPROJ.raeumen({}), null);
   assert.equal(
@@ -477,6 +494,21 @@ test('no bench at the brook stands in the elder and hazel of today', () => {
     bank = zieh([]),
     neu = zieh([[bank.x, bank.y, 1.3, 2.5]]);
   assert.ok(!neu || Math.hypot(neu.x - bank.x, neu.y - bank.y) > 1, 'it looks for another place');
+});
+test('nobody walks through a crown: planned trees and shrubs stay off the main way as far as they reach after ten years', () => {
+  for (const g of ALLE) {
+    const i = DA.get(g.id),
+      W = i.items
+        .filter(it => it.typ === 'weg-frei')
+        .map(it => ({ L: F.welt(it, F.kurve(it.o.f.p, false, 0.3)), b: it.o.f.b })),
+      haupt = W.reduce((a, b) => (F.laenge(b.L) > F.laenge(a.L) ? b : a));
+    for (const p of i.pflanzen) {
+      const S = GPMODEL.sizeAt(DB.byId.get(p.id), 10);
+      if (S.h < 1.3 || DB.byId.get(p.id).schicht === 'kletter') continue;
+      const d = Math.min(...haupt.L.map(q => Math.hypot(q[0] - p.x, q[1] - p.y))) - haupt.b / 2;
+      assert.ok(d > S.w / 2 - 0.4, `${g.id}: ${p.id} hangs ${(S.w / 2 - d).toFixed(1)} m over the main way`);
+    }
+  }
 });
 test('the hedge of today stays: none of the gardens digs out hazel, elder or hawthorn for a hedge, a lawn or a place of its own', () => {
   for (const g of ALLE)

@@ -123,7 +123,7 @@ export const GGIDEEN = (() => {
   const kleines = () => {
     try {
       return GBBEST.dinge()
-        .filter(d => !d.fehlt)
+        .filter(d => !d.fehlt && d.key !== 'h:kram') // (v26-stimmig: behind the workshop, nothing is planned there)
         .map(d => {
           const r = GBBEST.rechtecke(d.key, null)[0];
           return r && { key: d.key, name: d.name, P: rectCorners(GBLAGE.rectZ(r)).map(p => p.map(r2)) };
@@ -635,7 +635,7 @@ export const GGIDEEN = (() => {
   // only, as the other small things that give way; idee.blicke: the places to stand of a ready-made garden
   function raeumeAuf(idee) {
     try {
-      const da = new Set(weichtDinge().map(d => (d.fehlt ? '' : d.key))),
+      const da = new Set((GBBEST.dinge ? GBBEST.dinge() : []).map(d => (d.fehlt ? '' : d.key))),
         fort = GBIDBLICK.reste(idee, idee.site0 || site0(), idee.blicke).filter(k => da.has(k));
       if (fort.length)
         idee.best = Object.assign(Object.fromEntries(fort.map(k => [k, { weg: true }])), idee.best || {});

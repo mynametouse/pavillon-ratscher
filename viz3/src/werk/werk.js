@@ -3541,7 +3541,7 @@ export const WERK = (() => {
       prio: 0.3,
       pos: COVER[k].pos,
       label: () => {
-        if (!ON || !PH0() || WORKS.fehlt(k)) return null;
+        if (!ON || !PH0() || WORKS.fehlt(k) || WORKS.sauber()) return null; // (v26-stimmig: put away in a finished garden)
         if (WORKS.cov[k]) return 'Plane abnehmen (' + COVER[k].name + ')';
         if (DOOR[k] && DOOR[k].target > 0.5) return null;
         if (k === 'saw' && window.HOLZSAW && LATE.HOLZSAW.cutting && LATE.HOLZSAW.cutting()) return null;

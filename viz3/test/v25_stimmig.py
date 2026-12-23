@@ -10,12 +10,14 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 port = sys.argv[1]
 NUR = [a for a in (sys.argv[2].split(',') if len(sys.argv) > 2 else []) if a]
+KURZ = 'kurz' in NUR  # (without winter, paint and second choices: how a garden looks by day and in the evening)
+NUR = [a for a in NUR if a != 'kurz']
 OUT = lib.out('v25_stimmig')
 KARTEN = os.path.join(OUT, 'karten'); os.makedirs(KARTEN, exist_ok=True)
 ck = lib.Checks('v25_stimmig')
 MIT_DEM_DING = {'aussenbereich', 'ofen', 'feuer-regel', 'frost', 'ufer-frei', 'wagen-recht', 'baumhaus-fall'}  # (notes that come with a thing itself, as in gb_ideen.js ERLAUBT)
 PFL_MIT = {'frost', 'boden', 'schutz'}
-T0 = time.time(); PROJ = []
+T0 = time.time(); PROJ, KRAM = [], []
 HELP = r"""window.VS25 = {
   uhr(h) { CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + Math.round(h * 60); DN.update(true); },
   sonne: () => DN.sky(DN.jdOf(CLOCK.t)).sunEl,
@@ -123,6 +125,17 @@ with lib.browser() as b:
             ck(f'{gid}: laid, the advisers content', bool(r.get('ok')) and E('GBAU.state.items.length') > 20 and not bad, json.dumps({'s': round(time.time() - t0, 1), 'Teile': E('GBAU.state.items.length'), 'Berater': bad[:4]}, ensure_ascii=False))
             weg = J("Object.entries(GBAU.state.best || {}).filter(([k, c]) => k.startsWith('h:') && c.weg).map(([k]) => k)")
             ck(f'{gid}: the two planting holes of today are filled in the draft, the project list says so', 'h:pflanzloecher' in weg and 'Pflanzlöcher verfüllen' in J('(GBPROJ.raeumen(GBAU.state.best) || {}).satz || ""'), json.dumps(weg))
+            # v26: nothing of today lies about in it – the tarpaulins and sacks at the workshop, seen from the main way
+            kr = J("(() => { const K = WKRAM, n = K.S.g; return { weg: K.weg, netze: n ? n.children.length : 0, zu: !!n && !n.visible, plane: WORKS.T0.covers.sander.visible, col: K.col.length, frei: K.col.every(([e]) => e[7] > 1e6), liste: GBBEST.dinge().filter(d => d.weg).map(d => d.key) }; })()")
+            ck(f'{gid}: the workshop is tidy, no tarpaulin, no sacks', kr['weg'] and kr['zu'] and kr['netze'] > 1 and not kr['plane'] and kr['col'] >= 2 and kr['frei'] and 'h:tank' in kr['liste'], json.dumps(kr))
+            if not KRAM:
+                KRAM.append(gid); w = J("(q => ({ x: q[0], y: q[1] }))(BUILD.werkstatt.tf(-2, -30.5))"); w['yaw'] = J(f"(q => (Math.atan2(q[0] - {w['x']}, q[1] - {w['y']}) * 180 / Math.PI + 360) % 360)(BUILD.werkstatt.tf(-2, -39))")
+                bild('kram_1_weg', zu_fuss(w, -4, 62))
+                E("GBAU.bestand('h:kram', null); 0"); steps(6)
+                bild('kram_2_wie_heute', zu_fuss(w, -4, 62))
+                da = J("(() => { const K = WKRAM; return { weg: K.weg, zu: !!K.S.g && !K.S.g.visible, plane: WORKS.T0.covers.sander.visible, frei: K.col.some(([e]) => e[7] > 1e6) }; })()")
+                E('GBAU.undo(); 0'); steps(6)
+                ck('„Wie heute“ brings the tarpaulins and sacks back, one step takes them away again', not da['weg'] and not da['zu'] and da['plane'] and not da['frei'] and J('WKRAM.weg'), json.dumps(da))
             if gid in fertig and not PROJ:
                 # the project list of the first garden: what is cleared away first, the garden over three years with one click and back with one step
                 PROJ.append(gid); E('GGPROJEKTE.oeffne(); 0'); raf(3); time.sleep(0.3)
@@ -158,7 +171,7 @@ with lib.browser() as b:
             p, q = (J('GGFERTIG.platz(0)'), J('GGFERTIG.platz(1)')) if gid in fertig else ((J(f"VS25.stil('{gid}')") + [J('VS25.auf(0.3)')])[0], J('VS25.auf(0.62)'))
             if p:
                 bild(gid + '_2_tag', zu_fuss(p), gid + '-tag' if gid in fertig else 'stil-' + gid)
-            for n, z in enumerate(J(f"VS25.stil('{gid}')")[1:] if gid not in fertig else []):  # (two more to choose from)
+            for n, z in enumerate(J(f"VS25.stil('{gid}')")[1:] if gid not in fertig and not KURZ else []):  # (two more to choose from)
                 bild(f'{gid}_2_tag_{n + 2}', zu_fuss(z), f'stil-{gid}-{n + 2}')
             a = J('VS25.auf(0.38)')
             if a:
@@ -170,12 +183,14 @@ with lib.browser() as b:
             if p:
                 v = zu_fuss(p); E('window.GGABEND && GGABEND.sofort(); GGFERTIG.feuerAn(); 0'); steps(8)
                 bild(gid + '_5_abend', v, gid + '-abend' if gid in fertig else None)
+            if gid not in fertig and q:  # v26: the styles have lights along the way now
+                bild(gid + '_6_weg_abend', zu_fuss(a, -8, 62) if a else zu_fuss(q))
             if gid in fertig and J('GGFERTIG.sitz()'):
                 E("window.__ruhe = null; GGFERTIG.ruhe().then(r => { window.__ruhe = r; }); 0"); warte('window.__ruhe !== null', 60); steps(16)
                 ck(f"{gid}: „{J('GGFERTIG.sitz()')['text']}“", E('window.__ruhe === true && !!PLAY.seat'))
                 bild(gid + '_6_sitz'); E('PLAY.seat && PLAY.stand(true); 0'); steps(8)
             # one coat of paint for all houses of today: a click on the shelf, one step of „Rückgängig“ takes it back
-            if gid in fertig:
+            if gid in fertig and not KURZ:
                 E("GGFERTIG.abend(false); GG.bibliothek.zeige('ideen'); GG.neu(); 0"); steps(6); raf(3)
                 T, u0 = J('(t => t && ({ name: t.name, eur: t.eur, an: t.an }))(GGFERTIG.ton())'), E('GBAU.ui.undo.length')
                 # (from the garden's middle, low enough to see the walls)
@@ -189,7 +204,7 @@ with lib.browser() as b:
                 ck(f'{gid}: all houses in one colour with one click, and back with one step', bool(T) and not T['an'] and an and u1 == u0 + 1 and not J('GGFERTIG.ton().an'), json.dumps({'Ton': T, 'an': an, 'Schritte': u1 - u0}, ensure_ascii=False))
             # the bones of the garden: a clear noon in January
             E("GGFERTIG.abend(false); GGSONNE.jahreszeit('winter'); VS25.uhr(12.4); 0"); steps(10); raf(2); time.sleep(0.5); steps(10)
-            if p:
+            if p and not KURZ:
                 bild(gid + '_7_winter', zu_fuss(p))
             lav = J("GBAU.state.items.filter(i => i.typ === 'hecke-frei' && i.o.hecke === 'lavendel').map(i => GB3D.keyOf(i).includes('|h' + (GBKARTEN.woche() >> 1)))")
             if lav:

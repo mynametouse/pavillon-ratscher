@@ -501,6 +501,7 @@ export const GBIDAT = (() => {
       // natur-ideen: laid out in free forms (gbau/gb_ideen_natur.js) – weg: the main path, neben: side paths, pfad: the round; beet: what the beds
       // along the ways are planted with, wiese: the kinds of meadow; schwung: how far a way swings (m), bogen: how far its large bends go
       organ: {
+        abend: { weg: ['laterne-haken'], abstand: 9, max: 7 }, // (v26-stimmig: a few lights where one walks and sits, one kind a style – gb_ideen_natur3.js abendlicht)
         weg: { b: 1.3, belag: 'kies', rand: 'holz' },
         neben: { b: 0.9, belag: 'kies', rand: 'holz' },
         beet: ['bauern'],
@@ -571,6 +572,7 @@ export const GBIDAT = (() => {
       fuell: 'wiese',
       dichte: 0.85,
       organ: {
+        abend: { weg: ['wegleuchten', 'laterne'], abstand: 9, max: 4 },
         weg: { b: 1.4, belag: 'mulch', rand: 'weich' },
         neben: { b: 0.85, belag: 'mulch', rand: 'weich' },
         pfad: { b: 0.9, belag: 'gras', rand: 'weich' },
@@ -620,6 +622,7 @@ export const GBIDAT = (() => {
       fuell: 'rasen',
       dichte: 0.6,
       organ: {
+        abend: { weg: ['laterne'], abstand: 8.5, max: 6 },
         weg: { b: 1.2, belag: 'kies', rand: 'stein' },
         neben: { b: 0.8, belag: 'tritt', rand: 'weich' },
         pfad: { b: 0.8, belag: 'tritt', rand: 'weich' },
@@ -675,6 +678,7 @@ export const GBIDAT = (() => {
       fuell: 'rasen',
       dichte: 0.6,
       organ: {
+        abend: { weg: ['wegleuchten', 'laterne'], abstand: 7, max: 5 },
         weg: { b: 1.4, belag: 'splitt', rand: 'stahl' }, // (v25-stimmig: as crisp as hedge and grasses; field stones belong to the farmer's garden)
         neben: { b: 1, belag: 'splitt', rand: 'stahl' },
         beet: ['graeser'],
@@ -723,6 +727,7 @@ export const GBIDAT = (() => {
       fuell: 'rasen',
       dichte: 0.8,
       organ: {
+        abend: { weg: ['laterne-haken'], abstand: 9, max: 8 },
         weg: { b: 1.4, belag: 'kies', rand: 'klinker' },
         neben: { b: 0.9, belag: 'kies', rand: 'klinker' },
         pfad: { b: 1, belag: 'gras', rand: 'weich' },
@@ -780,6 +785,7 @@ export const GBIDAT = (() => {
       fuell: 'wiese',
       dichte: 0.85,
       organ: {
+        abend: { weg: ['laterne-haken'], abstand: 10, max: 6 },
         weg: { b: 1.3, belag: 'mulch', rand: 'holz' },
         neben: { b: 0.9, belag: 'mulch', rand: 'weich' },
         beet: ['kraeuter'],
@@ -826,6 +832,7 @@ export const GBIDAT = (() => {
       fuell: 'kies',
       dichte: 0.7,
       organ: {
+        abend: { weg: ['laterne'], abstand: 8.5, max: 7 },
         weg: { b: 1.3, belag: 'splitt', rand: 'stein' },
         neben: { b: 0.85, belag: 'splitt', rand: 'stein' },
         fuell: 'wiese',
@@ -881,6 +888,7 @@ export const GBIDAT = (() => {
       fuell: 'wiese',
       dichte: 0.75,
       organ: {
+        abend: { weg: ['laterne-haken'], abstand: 10, max: 6 },
         weg: { b: 1.3, belag: 'mulch', rand: 'weich' },
         neben: { b: 0.8, belag: 'mulch', rand: 'weich' },
         pfad: { b: 0.8, belag: 'tritt', rand: 'weich' },

@@ -179,6 +179,7 @@ export const GBPROJ = (() => {
   // v25-stimmig: small things of today that give way in the draft leave a little work before anything else (guide values in minutes): one sentence, or null
   const RAEUM = {
     'h:pflanzloecher': ['die zwei Pflanzlöcher verfüllen', 20],
+    'h:kram': ['Planen, Säcke und Reste an der Werkstatt wegräumen', 120], // (v26-stimmig: werk/platz_kram.js)
     'h:feuerstelle': ['die alte Feuerstelle einebnen und einsäen', 60],
     'h:waesche': ['die Wäschestange herausnehmen', 30],
     'h:tank': ['den Wassertank umsetzen', 30],

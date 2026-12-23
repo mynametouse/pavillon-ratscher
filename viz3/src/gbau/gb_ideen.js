@@ -4475,7 +4475,17 @@ export const GBIDEEN = (() => {
       baum: id => !!(db && db.byId.get(id) && GPMODEL.isTree(db.byId.get(id))),
       grenze: site.boundary,
       gut: () => !pruefe({ items: [], pflanzen: W.pflanzen }, site, db, {}).some(e => !e.ok),
+      // (v26-stimmig: what stands in soft forms; the old gardens in straight pieces stay as they are)
+      krone: W.organ
+        ? id => {
+            const p = db && db.byId.get(id),
+              S = p && GPMODEL.sizeAt(p, 10);
+            return S && S.h > 1.3 && p.schicht !== 'kletter' ? S.w / 2 : 0;
+          }
+        : null,
     });
+    // v26-stimmig: a style's few lights for the evening come last of all, when everything stands: nothing gives way to them
+    if (W.organ && NAT.STUECK.abendlicht(W)) raus += bereinige(W, null);
     // natur-budget: the garden's buildings stand in the level „Solide“ – same place, same look, but they bear the snow and the storm
     for (const it of W.items)
       if (GBBUDGET.geht(it.typ)) {
