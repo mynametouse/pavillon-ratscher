@@ -519,7 +519,10 @@ export const GGWALD = (() => {
           return `<li class="gg-wald-z fehlt">${tiere(wer)}<p>${esc(q)}<small>${esc(N.length > 3 ? N.slice(0, 3).join(', ') + ` und ${N.length - 3} weitere` : R.liste(N))}</small></p>${s ? knopfSetzen(s) : ''}</li>`;
         })
         .join('')}</ul>`;
-    return h;
+    return (
+      h +
+      '<p class="gg-wald-tipp">Was in welchem Monat blüht, steht in <button type="button" class="gg-wald-link" data-tue="bluete">Gartenjahr: Blüte</button>.</p>'
+    );
   }
   // the garden along its length: 0 at one end, 1 at the other
   function laenge(S) {
