@@ -14,7 +14,7 @@ import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUti
 import { cam, scene, V } from '../core/head.js';
 import { KERN } from '../core/kern.js';
 import { markDirty, plain } from '../core/assets.js';
-import { sun, sunDir } from '../garden/env.js';
+import { NOPATH, sun, sunDir } from '../garden/env.js';
 import { STREAM } from '../garden/stream_geo.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GPLAN } from '../gplan/gplan.js';
@@ -290,8 +290,27 @@ export const STIMDINGE = (() => {
         g.translate(p.x, p.y, p.z);
         L.push(g);
       };
-    const st = GPLAN.site() || {};
-    for (const p of st.paths || [])
+    const st = GPLAN.site() || {},
+      haus = (x, y) => (st.buildings || []).some(b => b.foot && innen(x, y, b.foot, 0.5));
+    // today the garden has no gravel ways, only the ones people have trodden in the lawn (natur-boden): water stands where the earth is bare
+    const E = NOPATH.value ? window.BODENECHT : null,
+      R = E && st.boundary && st.boundary.length > 2 ? st.boundary : null;
+    if (R) {
+      const xs = R.map(q => q[0]),
+        ys = R.map(q => q[1]),
+        x0 = Math.min(...xs),
+        y0 = Math.min(...ys),
+        da = [];
+      for (let i = 0; i < 3000 && da.length < 9; i++) {
+        const x = x0 + rnd() * (Math.max(...xs) - x0),
+          y = y0 + rnd() * (Math.max(...ys) - y0),
+          k = innen(x, y, R, 0) && E.an(x, y);
+        if (!k || !(k[1] > 0.6) || haus(x, y) || da.some(q => Math.hypot(q[0] - x, q[1] - y) < 2.6)) continue;
+        da.push([x, y]);
+        lache(x, y, boden(x, y) + 0.018, 0.12 + 0.14 * rnd());
+      }
+    }
+    for (const p of NOPATH.value ? [] : st.paths || [])
       for (let i = 1; i < p.length; i++) {
         const n = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]) / 3.2;
         for (let k = 0; k < n; k++) {
@@ -299,7 +318,7 @@ export const STIMDINGE = (() => {
           const t = (k + rnd()) / n,
             x = p[i - 1][0] + (p[i][0] - p[i - 1][0]) * t + (rnd() - 0.5) * 0.3,
             y = p[i - 1][1] + (p[i][1] - p[i - 1][1]) * t + (rnd() - 0.5) * 0.3;
-          if ((st.buildings || []).some(b => b.foot && innen(x, y, b.foot, 0.5))) continue;
+          if (haus(x, y)) continue;
           lache(x, y, boden(x, y) + 0.018, 0.16 + 0.22 * rnd());
         }
       }
@@ -505,7 +524,8 @@ export const STIMDINGE = (() => {
       const pn = nass > 0.45;
       if (pn && (neu || !PF)) pfuetzen();
       schau(PF, pn);
-      if (PF && pn) PFM.opacity = 0.82 * sst(0.45, 0.8, nass);
+      // (in the dusk a shimmer only: at a flat angle the picture of the sky in them stood on the dark lawn as white discs)
+      if (PF && pn) PFM.opacity = 0.82 * sst(0.45, 0.8, nass) * sst(0.15, 0.8, hell());
       // drips
       const tr = walk && nass > 0.35 && (rain > 0.1 || nass > 0.5);
       if (tr && (neu || !TROPF)) traufen();
