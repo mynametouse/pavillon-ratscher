@@ -34,6 +34,7 @@ Mähroboter, bei Tag, im Abendlicht, mit Lampen und im Schnee; dazu die Bilder d
 | Baumhaus-Eiche im Winter | Äste enden in Stacheln | feine Zweige wie an den Bäumen im Garten | das Zweigbild fehlte |
 | Hohes Gras im Gegenlicht | schwarze Stäbe vor der Sonne | grüne Halme, durch die das Licht scheint | jeder Halm wurde nur von einer Seite beleuchtet |
 | Bretterstapel unter der Plane | weißer Kasten | Tuch mit Falten, Schnüren, Staub und ein paar Blättern | ein Quader mit einer Farbe |
+| Felder neben dem Garten von oben | eine grüne oder gelbe Fläche | Fahrgassen: alle 18 m zwei Radspuren, in der Richtung, in der auf dem Luftbild gedrillt ist | auf dem Foto sind die Felder frisch gesät und kahl |
 | Dorf und Felder von oben | blaugraues Gras neben dem warmen Grün des Gartens | ein Grün | Luftbild vom April, aus dem Flugzeug bläulich |
 | Wiesen und Beete im Schnee | Grasnarbe geplanter Wiesen und Seggen sattgrün auf dem Schnee | Narbe unter dem Schnee, auf steilen Blättern kleine Hauben | Schnee lag nur auf dem Rasen |
 | Kieswege im Schnee | ein im Winter gelegter Weg blieb sechs Sekunden dunkel; ein im Winter entfernter kam im Sommer weiß wieder | sofort weiß, im Sommer kiesfarben | neue Flächen wurden nur alle sechs Sekunden gesucht, alte nicht zurückgestellt (Fund von `sinn`) |
@@ -65,3 +66,39 @@ Bilder (links vorher, rechts nachher): `v25-blick/*.jpg`.
 - **Farbabgleich** (`render/render.js`): in schwach gesättigten Tönen wird Violett zurückgenommen.
 - **Ausgetretener Boden** (`garden/hof_hubert.js` `decal`): Netz mit ausgefranstem Rand, die Farbe geht am Rand in die des Rasens über.
 
+
+## Was es kostet
+
+@@KOSTEN@@
+
+Neue Shader-Programme: keines. Zwei sind weggefallen: Die Halmringe teilen sich jetzt eines statt drei.
+
+## Geänderte Tests
+
+| Test | Änderung | Warum |
+|---|---|---|
+| `v25_blick` (neu) | 50 Ansichten in drei Teilen (`heute`, `gaerten`, `bauten`), mit Aufrufen, Dreiecken und Programmen je Bild | die Bilder dieser Runde |
+| `bewuchs` | mindestens drei Ringe statt genau drei | es gibt einen vierten |
+| `garten_jahr` | Atlas 1920 × 384 statt 960 × 192, gemalt 4- oder 5-mal | die Bäume sind doppelt so fein gemalt; einmal mehr, wenn das Zweigbild eintrifft |
+| `natur_haeuser` (Unit) | „Laub“ heißt am Baumhaus `eichenlaub`, die Rinde `eichenrinde` | neue Teile |
+| `natur_klang_motor` (Unit) | Attrappe kennt `WORKS.daecher` | der Regen fragt jetzt nach den Dächern der Werkstatt |
+
+## Entscheidungen
+
+- **Die geplante Halle der Werkstatt bleibt für den Planer, wo sie ist.** Schatten, Schnee und Regen richten sich nach dem Schuppen von heute, der freie Platz für Neues weiter nach dem Umriss des Plans.
+- **Lieber die Ursache als die Stelle:** Ferne Bäume, Schnee und Wiesen gelten überall in der Welt, nicht nur in Falkos Blick. Dorf, Weltwald, Suhl, Grenzland und Zukunft bekommen dieselben Bäume.
+- **Plan und Karte bleiben, wie sie waren** (Kronen von oben, Luftbild).
+- **Blätter fallen selten.** Im Schnitt ein Dutzend in der Luft oder eben gelandet, nur nahe am Betrachter, nur im Herbst, nie im Vogelblick.
+
+## Offen
+
+- `BUILD.werkstatt` beschreibt weiter die geplante Halle (11,8 × 4,6 m). Platzregeln und Gras richten sich danach.
+- Von hoch oben ist das Luftbild unter den Häusern des Dorfs verwischt (dort standen im Foto die Dächer).
+
+## Drei Dinge, an die Falko noch nicht gedacht hat
+
+1. **Es fällt etwas herunter.** Im Herbst wurden die Kronen dünner und am Boden lag Laub, aber dazwischen geschah nichts. Gebaut (`LAUBFALL`).
+2. **Der Garten vom Sofa aus.** Den größten Teil des Jahres sieht man seinen Garten durchs Fenster. Vorschlag: im Plan auf ein Fenster von Bungalow, Holzhaus oder Wohnwagen klicken und
+   sehen, was man von dort sieht, im Juni und im Januar. Dann zeigt sich, wohin die Hecke darf und wo ein Strauch stehen sollte, der im Winter blüht.
+3. **Das eigene Foto neben dem Modell.** Ein Foto vom Handy laden, das Modell stellt sich auf denselben Standpunkt, ein Schieber blendet zwischen beiden. So sieht man in einer Minute, was im Modell
+   noch fehlt. Das Foto bleibt im Browser.
