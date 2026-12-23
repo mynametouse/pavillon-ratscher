@@ -866,7 +866,10 @@ export const GGIDEEN = (() => {
   }
   // … and then put up a few things a picture, from the house outwards
   // (blende, v25-erleben: all that behind the picture of the garden as it was, which dissolves when the new one stands – the options of render/blende.js bald)
-  async function zeigeLangsam(idee, wie = zeigeImRahmen, blende = null) {
+  // (v25-erleben: one garden after the other – a card clicked while a finished one still rises waits for it)
+  let zuvor = Promise.resolve();
+  const zeigeLangsam = (...a) => (zuvor = zuvor.catch(() => 0).then(() => einen(...a)));
+  async function einen(idee, wie = zeigeImRahmen, blende = null) {
     const sagt = (n, von) => toast(von ? `Der Garten entsteht … ${n} von ${von}` : 'Der Garten entsteht …', 1500),
       H = BUILD.bungalow && BUILD.bungalow.descs && BUILD.bungalow.descs[0] && BUILD.bungalow.descs[0].b;
     sagt();
