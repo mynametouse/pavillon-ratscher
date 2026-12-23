@@ -141,7 +141,7 @@ with lib.browser() as b:
         steps(3)
         # (garten-pflanzen, V20s: the raised bed's plants are pictures of the bed atlas – fewer triangles than the balls they replaced)
         st = J(f"""(() => {{ const W = GBAU.warnings, i = GB3D.info({hb}), z = GB3D.info({bz}); let karten = 0;
-          GB3D.LIVE.get({hb}).group.traverse(o => {{ if (o.isMesh && o.material && o.material.name === 'pflanzen-karten') karten++; }}); return {{ tris: i.tris, ztris: z.tris, first: i.facts.first, karten, bereit: GBKARTEN.bereit,
+          GB3D.LIVE.get({hb}).group.traverse(o => {{ if (o.isMesh && o.material && (o.material.name === 'pflanzen-karten' || o.material.name === 'gruen')) karten++; }}); return {{ tris: i.tris, ztris: z.tris, first: i.facts.first, karten, bereit: GBKARTEN.bereit,
           klein: document.querySelectorAll('#topsvg .gb-f.klein').length, roofs: document.querySelectorAll('#topsvg .gb-roof').length, n: GBAU.state.items.length,
           dach: !!document.querySelector('#gbau [data-set=dach]'), tuer: !!document.querySelector('#gbau [data-set=tuer]'), h: !!document.querySelector('#gbau [data-num=h]'),
           name: (document.querySelector('#gbau .gb-selh b') || {{}}).textContent, cards: document.querySelectorAll('#gbau .gb-card').length,
@@ -218,8 +218,9 @@ with lib.browser() as b:
         E("GBAU.recheck()")
         # garten-pflanzen (V20s): a lawn is no green plane any more – the vegetation template's mown lawn grows there (the class stamped
         # for bewuchs/bw_karte.js: window.SITE_KLASSE); a bed is planted with the pictures of the bed atlas (gbau/gb_karten.js)
+        # natur-ernte (23.12.2026): vegetables and herbs of the planned beds are real small plants now (material 'gruen'), no pictures any more
         st = J(f"""(() => {{ const L = GB3D.LIVE.get({rs}), K = (window.SITE_KLASSE || []).find(q => q.id === 'gbau:{rs}'), G = GB3D.LIVE.get({gm});
-          let karten = 0; G.group.traverse(o => {{ if (o.isMesh && o.material && o.material.name === 'pflanzen-karten') karten++; }});
+          let karten = 0; G.group.traverse(o => {{ if (o.isMesh && o.material && (o.material.name === 'pflanzen-karten' || o.material.name === 'gruen')) karten++; }});
           const W = GBAU.warnings; return {{ own: L.own.length, klasse: K ? K.k : null, rect: K ? [K.r.hx, K.r.hy] : null, cols: L.B.cols.length, fl: document.querySelectorAll('#topsvg .gb-f.fl').length,
             tipp: W.filter(w => w.id === {gm} && w.lvl === 'tipp').length, tris: GB3D.info({gm}).tris, karten, bereit: GBKARTEN.bereit, h: !!document.querySelector('#gbau [data-num=h]'),
             name: (document.querySelector('#gbau .gb-selh b') || {{}}).textContent }}; }})()""")

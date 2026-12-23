@@ -104,7 +104,8 @@ test('every covering with every edging is built, priced and listed; nothing is N
           assert.ok(Math.max(...p.tri) < p.pos.length / 3);
           if (p.stk) assert.equal(p.stk.length, p.tri.length / 3, 'every triangle belongs to a piece');
         }
-      assert.ok(tri < 13 * 900, `${belag} ${rand}: ${tri} triangles for 13 m`);
+      assert.ok(tri < 13 * (belag === 'hirnholz' ? 1700 : 900), // (natur-hirnholz: every slice of wood is one of its own)
+        `${belag} ${rand}: ${tri} triangles for 13 m`);
       assert.ok(B.foot.form.length > 20 && B.foot.drape);
       if (belag !== 'gras') assert.ok(GBLISTE.summe(B).alles > 0, belag + ' costs something');
       const t = GBLISTE.text([{ B }]);

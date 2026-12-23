@@ -145,7 +145,7 @@ export const GGFERTIG = (() => {
     if (da.blick[k] === undefined) {
       const o = { site: da.site, db: GPLAN.data.db, abend: !!n || R.abend },
         [a, b] = g.zeig,
-        auf = zeig => GBIDBLICK.platz(da.idee, Object.assign({ zeig }, o));
+        auf = zeig => GBIDBLICK.platz(da.idee, Object.assign({ zeig, sicht: zeig === a ? g.sicht : '' }, o));
       da.blick[k] = n ? auf(b) : auf(a) || auf(b);
     }
     const p = da.blick[k];
@@ -187,12 +187,14 @@ export const GGFERTIG = (() => {
     let best = null;
     for (const [i, st] of g.zeig.entries())
       for (const it of da.idee.items) {
-        if (it.st !== st || it.typ !== 'ding' || !it.o.moebel) continue;
-        const d = it.o.moebel[0].d,
-          w = kann(d) - 3 * i;
-        if (!kann(d) || (best && best.w >= w)) continue;
+        const bank = it.typ === 'gartenbank'; // (a bench of the catalogue has its seats built in: gbau/gb_innen.js)
+        if (it.st !== st || !(bank || (it.typ === 'ding' && it.o.moebel))) continue;
+        const d = bank ? 'bank' : it.o.moebel[0].d,
+          k = bank ? 1 : kann(d),
+          w = k - 3 * i;
+        if (!k || (best && best.w >= w)) continue;
         const [x, y] = LAGE.nach(it.x, it.y),
-          e = ST.items.find(q => q.typ === 'ding' && Math.hypot(q.x - x, q.y - y) < 0.12); // (moved since: not that one)
+          e = ST.items.find(q => q.typ === it.typ && Math.hypot(q.x - x, q.y - y) < 0.12); // (moved since: not that one)
         if (e) best = { w, id: e.id, text: ruheText(d, st) };
       }
     return best;

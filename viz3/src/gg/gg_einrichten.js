@@ -29,6 +29,8 @@ import { GGDINGE } from './gg_dinge.js';
 import { GGINNEN } from './gg_innen.js';
 import { GGWAND } from './gg_dinge_wand.js'; // natur-aussen
 import { GGAR } from './gg_ansicht_rein.js';
+import { GBRAEUME } from '../gbau/gb_innen_saetze.js'; // natur-innen
+import { GGINNENRAUM } from './gg_innen_raum.js'; // natur-innen: ready rooms, walls and floor in the properties
 export const GGEINR = (() => {
   const S = { schnitt: 0, ms: 0, gesetzt: 0, gewaehlt: 0, gezogen: 0 };
   const ST = { id: 0, kat: '', cut: null, down: null, drag: null, geist: null, gaz: null, hin: false };
@@ -880,7 +882,9 @@ export const GGEINR = (() => {
           const it = item(s.id),
             I = innen(s.id);
           if (!it || !I) return '';
-          const q = GBINNEN.saetze(it.typ).find(e => e.id === I.satz),
+          const q = GBINNEN.saetze(it.typ)
+              .concat(GBINNEN.raeume(it.typ))
+              .find(e => e.id === GBRAEUME.teile(I.satz).id), // natur-innen
             n = GBINNEN.kosten(I.liste).n;
           return (
             (I.satz === 'eigen' ? 'Eigene' : q ? q.name : '') +
@@ -907,6 +911,7 @@ export const GGEINR = (() => {
         return (
           `<h5 class="gg-mono">Einrichtung</h5>` +
           `<div class="gg-row" role="group" aria-label="Einrichtung">${chips}</div>` +
+          GGINNENRAUM.html(it, I) + // natur-innen
           `<p class="gb-facts">${k.n ? `${k.n} ${k.n === 1 ? 'Ding' : 'Dinge'} · rund ${eur(k.eur)} (neben den Kosten des Baus)` : 'Leer – nur was eingebaut ist'}</p>` +
           (warn.length
             ? '<ul class="gb-warns">' + warn.map(notiz).join('') + '</ul>'
@@ -920,6 +925,8 @@ export const GGEINR = (() => {
         const b = t.closest('button');
         if (!b) return;
         if (b.dataset.satz) satz(s.id, b.dataset.satz);
+        else if (b.dataset.ri)
+          GGINNENRAUM.klick(b.dataset, s.id, satz); // natur-innen
         else if (b.dataset.in === 'ein') start(s.id);
         else if (b.dataset.in === 'fertig') stop();
         neu();
@@ -1021,7 +1028,7 @@ export const GGEINR = (() => {
             zeile: GGDINGE.zeile(d),
             text: d.text,
             gruppe: ST.kat ? '' : name[d.kat] || '',
-            such: (name[d.kat] || '') + ' Möbel Einrichtung ' + (d.such || ''), // natur-aussen: such
+            such: (name[d.kat] || '') + ' Möbel Einrichtung ' + (d.such || ''), // natur-aussen, natur-innen: such
           }));
       },
     });

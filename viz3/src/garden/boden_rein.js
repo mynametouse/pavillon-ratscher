@@ -72,7 +72,7 @@ export const BODENREIN = (() => {
   // ---------- where one walks ----------
   // Nobody walks a straight line over a meadow and nobody opens a second track beside the first: the ways are looked for on a grid, round
   // the buildings, over ground that is a little harder to walk here and there, and a way that is there already is easier than the grass.
-  // o: { kasten: [x0, y0, x1, y1], frei(x, y): metres to the next thing in the way (negative: in it), q } → { weg(a, b) → [[x, y] …] | null }
+  // o: { kasten: [x0, y0, x1, y1], frei(x, y): metres to the next thing in the way (negative: in it), leicht(x, y): 1 on grass, less on a made path, q } → { weg(a, b) → [[x, y] …] | null }
   function gaenge(o) {
     const q = o.q || 0.6,
       [x0, y0, x1, y1] = o.kasten,
@@ -86,7 +86,11 @@ export const BODENREIN = (() => {
           y = y0 + (j + 0.5) * q,
           d = o.frei(x, y);
         K[j * nx + i] =
-          d < 0.3 ? 1e6 : (0.75 + 0.9 * rausch(x * 0.23 + 40, y * 0.23)) * (1 + 1.6 * (1 - ss(0.3, 1.3, d)));
+          d < 0.3
+            ? 1e6
+            : (0.75 + 0.9 * rausch(x * 0.23 + 40, y * 0.23)) *
+              (1 + 1.6 * (1 - ss(0.3, 1.3, d))) *
+              (o.leicht ? o.leicht(x, y) : 1);
       }
     const zelle = p =>
       clamp(Math.floor((p[1] - y0) / q), 0, ny - 1) * nx + clamp(Math.floor((p[0] - x0) / q), 0, nx - 1);
@@ -195,7 +199,8 @@ export const BODENREIN = (() => {
   //   offen, blank }] (offen: a roof on posts; blank: ground kept bare, no wall), gaenge: [{ L: [[x, y] …], k }] (k how much used), tueren: [[x, y] …], reifen: [[[x, y] …] …],
   //   baeume: [[x, y, r, h] …], zaeune: [[[x, y] …] …], pfosten: [[x, y] …], bach(x, y): metres to the edge of the bank (0 in the bed) }
   // → Uint8Array(4 n²)
-  function karte(o) {
+  // stufen(o): the same in steps (a generator, its value is the map) – for the page, a step per frame
+  function* stufen(o) {
     const n = o.n,
       { x0, y0, s } = o.kasten,
       m = n / s,
@@ -218,12 +223,14 @@ export const BODENREIN = (() => {
     {
       const g = 8,
         w = Math.ceil(n / g) + 1,
-        G = new Float32Array(w * w);
+        G = new Float32Array(w * w),
+        W = new Float32Array(w * w); // metres to the bank
       for (let j = 0; j < w; j++)
         for (let i = 0; i < w; i++) {
           const x = x0 + (i * g) / m,
             y = y0 + (j * g) / m,
             d = o.bach ? o.bach(x, y) : 1e3;
+          W[j * w + i] = Math.min(d, 9);
           G[j * w + i] =
             1.1 * (0.6 * rausch(x * 0.13, y * 0.13 + 9) + 0.4 * rausch(x * 0.42 + 5, y * 0.42) - 0.52) +
             0.75 * (1 - ss(0, 5.5, d)) -
@@ -236,9 +243,17 @@ export const BODENREIN = (() => {
           const u = (i % g) / g,
             a = b + ((i / g) | 0);
           F[j * n + i] = (G[a] * (1 - u) + G[a + 1] * u) * (1 - v) + (G[a + w] * (1 - u) + G[a + w + 1] * u) * v;
+          // 3) along the brook the grass stands long towards the water
+          const d = (W[a] * (1 - u) + W[a + 1] * u) * (1 - v) + (W[a + w] * (1 - u) + W[a + w + 1] * u) * v;
+          if (d < 2.6) {
+            const x = x0 + (i + 0.5) / m,
+              y = y0 + (j + 0.5) / m;
+            mehr(j * n + i, 2, 0.95 * (1 - ss(0.1, 1.5 + 1.0 * rausch(x * 0.7, y * 0.7 + 2), d)));
+          }
         }
       }
     }
+    yield;
     // 2) under the crowns: litter, shade and moss; round the trunk the mower keeps away
     for (const t of o.baeume || []) {
       const r = t[2] > 0 ? t[2] : 2.5,
@@ -251,13 +266,7 @@ export const BODENREIN = (() => {
         if (d < 1.1) mehr(k, 2, (0.95 - 0.35 * rausch(x * 2.1, y * 2.1)) * (1 - ss(0.35, 0.95, d)));
       });
     }
-    // 3) along the brook: the grass stands long towards the water
-    if (o.bach)
-      flaeche(x0, y0, x0 + s, y0 + s, (k, x, y) => {
-        const d = o.bach(x, y);
-        if (d > 2.6) return;
-        mehr(k, 2, 0.95 * (1 - ss(0.1, 1.5 + 1.0 * rausch(x * 0.7, y * 0.7 + 2), d)));
-      });
+    yield;
     // 4) along fences and the border: a ragged strip nobody mows
     const strich = (P, breit, k0, zu) => {
       for (let i = 0; i + (zu ? 0 : 1) < P.length; i++) {
@@ -274,6 +283,7 @@ export const BODENREIN = (() => {
     };
     for (const Z of o.zaeune || []) strich(Z, 0.45, 0.85, false);
     if (o.garten && o.garten.length > 2) strich(o.garten, 0.75, 0.8, true);
+    yield;
     // 5) round the buildings: tufts along the wall, moss on the side the sun does not reach, thin and pale under an open roof
     for (const r of o.haeuser || []) {
       const R = Math.hypot(r.hx, r.hy) + 1.8;
@@ -309,6 +319,7 @@ export const BODENREIN = (() => {
       flaeche(p[0] - 0.4, p[1] - 0.4, p[0] + 0.4, p[1] + 0.4, (k, x, y) => {
         mehr(k, 2, 0.8 * (1 - ss(0.12, 0.34, Math.hypot(x - p[0], y - p[1]) * (0.7 + 0.6 * rausch(x * 3, y * 3)))));
       });
+    yield;
     // 6) trodden: ways that swing, wider and narrower, here worn to the ground and there hardly to be seen; nothing long stands in them
     const tritt = (k, v) => {
       mehr(k, 1, v);
@@ -357,10 +368,11 @@ export const BODENREIN = (() => {
           Math.max(ay, by) + 0.4,
           (k, x, y) => {
             const d = zurStrecke(x, y, ax, ay, bx, by);
-            if (d < 0.36) tritt(k, aus * (0.5 + 0.6 * rausch(x * 0.7, y * 0.7 + 50)) * (1 - ss(0.08, 0.3, d)));
+            if (d < 0.36) tritt(k, aus * (0.25 + 0.75 * rausch(x * 0.7, y * 0.7 + 50)) * (1 - ss(0.08, 0.3, d)));
           }
         );
       }
+    yield;
     // no wall, no way: nothing outside; the map's rim stays as usual (what lies beyond it reads the rim)
     for (let j = 0; j < n; j++)
       for (let i = 0; i < n; i++) {
@@ -370,6 +382,13 @@ export const BODENREIN = (() => {
         A[4 * k + 3] = r ? 128 : clamp(Math.round(128 + 127 * F[k]), 0, 255);
       }
     return A;
+  }
+  function karte(o) {
+    const G = stufen(o);
+    for (;;) {
+      const r = G.next();
+      if (r.done) return r.value;
+    }
   }
   // two lines beside a way, half a track apart (the wheels of a car that drives in along it), for the first `lang` metres
   function reifen(L, lang = 9, halb = 0.72) {
@@ -386,5 +405,5 @@ export const BODENREIN = (() => {
     }
     return [glatt(l, 8), glatt(r, 8)];
   }
-  return { karte, gaenge, glatt, reifen, vorTuer, vomHaus, zurStrecke, rausch };
+  return { karte, stufen, gaenge, glatt, reifen, vorTuer, vomHaus, zurStrecke, rausch };
 })();

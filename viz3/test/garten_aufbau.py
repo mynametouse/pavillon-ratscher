@@ -111,12 +111,12 @@ with lib.browser() as b:
         tb = E(f"(() => {{ const t0 = performance.now(); for (let k = 0; k < 40; k++) GBAUFBAU.zeige({a}, 1 + (k * 3) % 8); return (performance.now() - t0) / 40; }})()")
         print('ms per change', round(tb, 3), flush=True)
         # ---- X-ray: everything there, cladding and roofing translucent – one material; of a phase too
-        p0 = E("(GAME.R.info.programs || []).length")
+        p0 = E("(GAME.R.info.programs || []).filter(p => !p.pavAnkunft).length")
         E(f"GBAUFBAU.zeige({a}, null); GBAUFBAU.roentgen({a}, true)")
         steps(2)
         x = J(f"({STATE})({a})")
         lib.shot(pg, OUT, 'a_roentgen')
-        p1 = E("(GAME.R.info.programs || []).length")
+        p1 = E("(GAME.R.info.programs || []).filter(p => !p.pavAnkunft).length")
         look(a, daz=32, el=62, k=2.2)
         lib.shot(pg, OUT, 'a_roentgen_oben')
         look(a)
@@ -344,7 +344,7 @@ with lib.browser() as b:
            and v2['st']['n'] == 5 and v2['same'] and v2['name'].startswith('5 von 8') and v3['st']['n'] == 5 and v4['hidden'] and v4['st']['id'] == 0 and v4['s'] == -1,
            json.dumps([v1, v2, v3, v4], ensure_ascii=False))
         ck('every control is reached by a real click', not MISS, ' | '.join(MISS[:3]))
-        print('cost', J("GGAUFBAU.S"), 'programs', p0, '->', E("(GAME.R.info.programs || []).length"), flush=True)
+        print('cost', J("GGAUFBAU.S"), 'programs', p0, '->', E("(GAME.R.info.programs || []).filter(p => !p.pavAnkunft).length"), flush=True)
         E("GBAU.state.items.slice().forEach(i => GBAU.remove(i.id))")
         steps(2)
         E("GBAU.exit()")

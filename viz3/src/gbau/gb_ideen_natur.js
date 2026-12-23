@@ -1020,6 +1020,12 @@ export const GBIDNATUR = X => {
           {},
           'teichplatz'
         );
+      // the pond's own front is where its beach lies, the reeds stand at its back (gb_teich.js): the front to the bay with the bench
+      for (const it of e.its)
+        if (it.typ === 'teich-frei') {
+          const q = F.legen(e.form, { zu: true, az: n360(kompass([e.cx, e.cy], ort(T, 0, gr.d)) - 90) });
+          if (q) Object.assign(it, { x: q.x, y: q.y, az: q.az, o: Object.assign({}, it.o, q.o) });
+        }
       r.last += 70;
       platz(W, 'teichplatz', e, r);
       W.ankerE = W.ankerE || e;

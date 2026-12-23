@@ -9,6 +9,7 @@
 //   GBAUFBAU.zuschnitt(typ, o) → { gruppen: [{ q, name, stuecke, n, lfm, plan: { staebe, zahl, lfm, rest } }], lfm, kauf, rest, bretter }
 //   GBAUFBAU.text(typ, o)      → the cutting list as text; GBAUFBAU.blatt(typ, o) → a sheet to print (phases, cutting list, sketches)
 //   GBAUFBAU.zeige(id, n)      → the planned thing with this id built up to its phase n (null: whole again) – drawn by gg/gg_aufbau.js
+import { TIERE2 } from './gb_mehr_tierchen.js'; // natur-tierchen
 import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
 import { GBLISTE } from './gb_liste.js';
@@ -373,6 +374,7 @@ export const GBAUFBAU = (() => {
           `Feuerwanne und Rost zwischen die Mauern legen${o.w >= 1.5 ? ', daneben die Ablage aus Lärche' : ''}. Den Mörtel einige Tage trocknen lassen, bevor das erste Feuer brennt.`,
       ],
     ],
+    ...TIERE2.SCHRITTE, // natur-tierchen
     insektenhotel: [
       [
         'Pfosten',
@@ -528,11 +530,13 @@ export const GBAUFBAU = (() => {
               : b.startsWith('Dielen')
                 ? 0.027
                 : 0
-            : r.kat === 'Veranda' || (r.kat === 'Boden' && /^(Terrassend|D)ielen/.test(b))
-              ? 0.027
-              : r.kat === 'Wände' || (r.kat === 'Dach' && b.startsWith('Dachschalung'))
-                ? 0.02
-                : 0;
+            : /^(Dauben|Stirnwände)/.test(b) // natur-haeuser: the barrel's staves and ends
+              ? 0.043
+              : r.kat === 'Veranda' || (/^(Boden|Material)$/.test(r.kat) && /^(Terrassend|D)ielen/.test(b)) // (natur-spass: the kit's decks too)
+                ? 0.027
+                : r.kat === 'Wände' || (r.kat === 'Dach' && b.startsWith('Dachschalung'))
+                  ? 0.02
+                  : 0;
       if (dicke) out.push({ kat: r.kat, bez: b, m2: r.m2, dicke, m3: r.m2 * dicke });
     }
     return out;

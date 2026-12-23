@@ -1,0 +1,5 @@
+# natur-tierchen: the garden's small animals (viz3/test/natur_tierchen.py) and the neighbours they could disturb: the animals of the region
+natur_tierchen:garten
+natur_tierchen:nah
+natur_tierchen:dinge
+tiere:bau,flucht

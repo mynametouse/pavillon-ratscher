@@ -53,7 +53,7 @@ vec3 boTon( vec2 q, vec4 M, out vec3 z, out vec3 n ) {
   // trodden: thin and straw-pale, in the middle the soil shows
   float g = M.g + ( 0.45 * n.y + 0.55 * n.z - 0.5 ) * 0.55 * smoothstep( 0.04, 0.3, M.g );
   c = mix( c, vec3( 0.226, 0.202, 0.082 ), 0.8 * smoothstep( 0.1, 0.62, g ) );
-  z.y = smoothstep( 0.6, 0.8, g );
+  z.y = smoothstep( 0.52, 0.88, g );
   // tall tufts: a fuller, darker green
   c = mix( c, vec3( 0.082, 0.138, 0.022 ), 0.6 * M.b * ( 1.0 - z.y ) );
   return c;
@@ -74,6 +74,22 @@ vec4 boKarte( vec2 q ) { return texture( uBoT, ( q - uBoB.xy ) * uBoB.z ); }
   t *= 1.0 - 0.35 * ( 1.0 - smoothstep( 0.0, 0.05, abs( d.y ) ) );   // the rib
   float far = smoothstep( 0.2, 0.6, fw / c );
   return vec4( mix( t, vec3( 0.23, 0.13, 0.035 ), far ), mix( k, 0.22 * m, far ) );
+}
+// clover from close by: round leaflets side by side, each a little lighter or darker, the gaps between them dark
+float boKlee( vec2 q ) {
+  vec2 p = q / 0.026, i = floor( p );
+  float e = 9.0, h = 0.0;
+  for ( int k = 0; k < 4; k ++ ) { vec2 j = i + vec2( k & 1, k >> 1 ) - step( fract( p ), vec2( 0.5 ) );
+    vec2 o = p - j - 0.2 - 0.6 * vec2( boH( j ), boH( j.yx + 9.1 ) ); float d = dot( o, o ); if ( d < e ) { e = d; h = boH( j + 4.7 ); } }
+  return mix( 0.4, 0.8 + 0.6 * h, 1.0 - smoothstep( 0.16, 0.42, e ) );
+}
+// a twig here and there under a tree: thin, bent, grey-brown (a: how much of it covers the ground here)
+float boZweig( vec2 q, float m, float fw ) {
+  vec2 p = q / 0.62, i = floor( p ); float a = boH( i + 5.3 ), b = boH( i.yx + 23.9 ), w = a * 6.2832;
+  vec2 o = ( fract( p ) - 0.5 - 0.3 * vec2( a - 0.5, b - 0.5 ) ) * 0.62, d = mat2( cos( w ), - sin( w ), sin( w ), cos( w ) ) * o;
+  float l = 0.07 + 0.12 * b, y = d.y + 0.9 * ( b - 0.5 ) * d.x * d.x / l, z = abs( d.x - 0.3 * l ) - 0.35 * l, br = 0.0045 * ( 1.0 - 0.6 * d.x / l );
+  float s = 1.0 - smoothstep( br, br + fw, abs( y ) ), ast = ( 1.0 - smoothstep( 0.0025, 0.0025 + fw, abs( y - 0.7 * ( d.x - 0.1 * l ) ) ) ) * step( 0.1 * l, d.x ) * step( d.x, 0.55 * l );
+  return step( boH( i + 8.8 ), m ) * max( s * step( abs( d.x ), l ), ast ) * ( 1.0 - smoothstep( 0.006, 0.02, fw ) );
 }
 `;
   return { U, N, TEXT, LAUB, BASIS, setze, tex };

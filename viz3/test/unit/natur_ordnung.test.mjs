@@ -163,8 +163,15 @@ test('the groups of a long shelf fit into its table of contents: at most fifteen
   for (const f of GGORD.FACH) {
     const D = L.filter(e => e.platz.fach === f.id);
     for (const ort of ['draussen', 'drinnen']) {
+      // (inside the library shows what fits into a room, and the stoves, tanks and sockets of „Versorgung“: gg/gg_bibliothek.js)
       const G = GGORD.ordne(
-        D.filter(e => f.id !== 'dinge' || !e.ding || (ort === 'draussen') === e.ding.passt.includes('draussen')),
+        D.filter(e =>
+          f.id !== 'dinge'
+            ? true
+            : ort === 'draussen'
+              ? !e.ding || e.ding.passt.includes('draussen')
+              : e.regal === 'versorgung' || (!!e.ding && e.ding.passt.some(p => p !== 'draussen'))
+        ),
         ort
       );
       assert.ok(G.length <= 15, f.id + ' ' + G.length);

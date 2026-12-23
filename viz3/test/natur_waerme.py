@@ -27,7 +27,7 @@ with lib.browser() as b:
         for _ in range(3):
             E("new Promise(r => requestAnimationFrame(() => r()))")
 
-    PROG = {'n': 0}
+    PROG = {'n': 0, 'neu': []}
 
     def ruhe():
         """until the garden round it has loaded what it still loads: the number of shader programs rests"""
@@ -43,9 +43,13 @@ with lib.browser() as b:
 
     def klick(js):
         """one of our own clicks: how many shader programs come with it"""
-        n = ruhe()
+        ruhe()
+        alt = set(J('GAME.R.info.programs.map(p => p.id)'))
         E(js); steps(6); time.sleep(.3); steps(2)
-        PROG['n'] += E('GAME.R.info.programs.length') - n
+        neu = [p for p in J('GAME.R.info.programs.map(p => [p.id, p.name])') if p[0] not in alt]
+        # (what every fire of the garden shares – the soft flames and the plume of smoke, gg/gg_dinge_schein.js, gg/gg_feuer_rauch.js – comes with the first one)
+        PROG['neu'] += [p[1] for p in neu]
+        PROG['n'] = len(PROG['neu']) - (2 if E('!!window.GGSCHEIN') else 0)
 
     try:
         E("KERN.scenario('gartenbau').run()")
@@ -118,9 +122,7 @@ with lib.browser() as b:
         ck('the stove: lay wood, light it – the flames show only while it burns', akt and 'Holz einlegen' in (akt[0] or '') and kalt == [False, False] and sum(warm) == 1, json.dumps([akt, kalt, warm]))
         E(f'GAME.view({x}, {y}, 1.98, {math.degrees(math.atan2(tx - x, ty - y))}, -20, 65)'); steps(1)
         lib.shot(pg, OUT, 'b_feuer')
-        # (since V23b the stove burns with the soft flames and the smoke all fires of the garden share: gg-schein and gginnen-puff, made when the first fire is lit –
-        # nothing of its own any more)
-        ck('stove, insulation and fire bring no shader program beyond the flames and the smoke every fire shares', PROG['n'] <= 2, str(PROG['n']))
+        ck('stove, insulation and fire bring at most one new shader program', PROG['n'] <= 1, json.dumps([PROG['n'], PROG['neu']]))
         # ---- watching how the stove is put up: the house opens to its floor, people walk on it, afterwards all is there again ----
         ganz = f"(() => {{ const g = GB3D.LIVE.get({a}).group; return g.children.filter(c => !(c.name || '').startsWith('gginnen:')).map(c => c.visible); }})()"  # (the furniture comes and goes with the distance)
         vorher = J(ganz)

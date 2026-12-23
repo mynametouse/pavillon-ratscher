@@ -1,0 +1,31 @@
+/* natur-gaeste: the window „Gäste einladen“ (#gggaeste, viz3/src/gg/gg_gaeste.js) and the marks in the plan. The .gg-* pieces come from gestalten.css. */
+#gggaeste{position:absolute;z-index:8;top:68px;right:12px;width:min(372px,calc(100% - 24px));max-height:calc(100% - 196px);overflow-y:auto;overscroll-behavior:contain;padding:14px;scrollbar-width:thin}
+#gggaeste[hidden]{display:none}
+#gggaeste button:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
+#gggaeste .gg-gaeste-x{position:absolute;top:10px;right:10px}
+#gggaeste h4{display:flex;align-items:center;gap:7px;margin:0 30px 8px 0;font:700 14px/1.2 var(--f-display)}
+#gggaeste h5{margin:10px 0 6px;font:500 10.5px/1.2 var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+#gggaeste p{margin:6px 0}
+#gggaeste .gg-gaeste-r{display:flex;flex-wrap:wrap;gap:6px}
+#gggaeste .gg-gaeste-lauf{display:flex;align-items:baseline;gap:10px;margin:2px 0}
+#gggaeste .gg-gaeste-lauf b{font:700 26px/1 var(--f-display);font-variant-numeric:tabular-nums}
+#gggaeste .gg-gaeste-lauf span{color:var(--muted)}
+#gggaeste .gg-gaeste-l{list-style:none;margin:8px 0;padding:0;display:grid;gap:7px}
+#gggaeste .gg-gaeste-l li{display:grid;justify-items:end;gap:6px;padding:8px 10px;border-radius:11px;background:var(--gg-warnbg);color:var(--gg-warnfg)}
+#gggaeste .gg-gaeste-l li.gut{background:var(--gg-okbg);color:var(--gg-okfg)}
+#gggaeste .gg-gaeste-l li.fehlt{background:var(--gg-badbg);color:var(--gg-badfg)}
+#gggaeste .gg-gaeste-l li.an{box-shadow:0 0 0 2px var(--gg-sel)}
+#gggaeste .gg-gaeste-z{display:grid;grid-template-columns:20px 1fr;gap:8px;width:100%;padding:0;border:0;background:none;color:inherit;font:400 12.5px/1.4 var(--f-body);text-align:left;cursor:pointer}
+#gggaeste .gg-gaeste-z i{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:currentColor;font:600 11px/1 var(--f-body);font-style:normal}
+#gggaeste .gg-gaeste-z i{color:inherit;background:color-mix(in srgb,currentColor 16%,transparent)}
+#gggaeste .gg-gaeste-z b{display:block;font:600 13px/1.3 var(--f-body)}
+.gg-gaeste-p{fill:var(--gg-sel);stroke:#2b2a26;stroke-width:1.6}
+.gg-gaeste-p.kind{fill:#e2703a}
+.gg-gaeste-m .r{fill:var(--gg-warn);fill-opacity:.14;stroke:var(--gg-warn);stroke-width:1.5;stroke-dasharray:5 4}
+.gg-gaeste-m .n{fill:var(--gg-warn);stroke:var(--paper);stroke-width:1.5}
+.gg-gaeste-m text{fill:#fff;font:600 11.5px var(--f-body);text-anchor:middle}
+.gg-gaeste-m.gut .r{fill:var(--gg-ok);stroke:var(--gg-ok)}
+.gg-gaeste-m.gut .n{fill:var(--gg-ok)}
+.gg-gaeste-m.fehlt .r{fill:var(--gg-bad);stroke:var(--gg-bad)}
+.gg-gaeste-m.fehlt .n{fill:var(--gg-bad)}
+.gg-gaeste-m.an .r{stroke:var(--gg-sel);stroke-width:3;stroke-dasharray:none}

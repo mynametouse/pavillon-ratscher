@@ -1476,7 +1476,7 @@ export const GGMIT = (() => {
       _v[2] = b.z + 1.35;
       o.blick = _v;
     }
-    if (a.ich && !M.schau) return;
+    if (a.ich && (!M.schau || (M.hand && M.hand.G.selbst))) return; // natur-hand: one's own hands pose the figure (gg/gg_selbst.js)
     M.B.zeigePerson(a.w, o, dt);
   }
   // those without work: out of the way, near by

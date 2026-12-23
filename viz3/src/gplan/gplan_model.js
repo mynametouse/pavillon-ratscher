@@ -287,10 +287,19 @@ export const GPMODEL = (() => {
   // the harvest of one plant at an age (kg, 0.1): the middle of kg_jahr, growing in from the bearing age to the final size, ±15 % by seed
   // kg a grown plant bears in a year: from the data, else a rough value by kind and form (the data leave kg_jahr empty for most plants)
   const KG_FORM = { hochstamm: 50, halbstamm: 35, busch: 18, spindel: 12 };
+  // natur-ernte: vegetables and herbs, kg a plant gives over its season in a home garden (one plant of the plan as wide as the data say: a tuft of
+  // carrots, a patch of spinach-sized herbs) – the ten-year page (gp_jahre.js) and the harvest by hand (gp_ernte.js) say the same
+  const KG_ART = {
+    tomate: 3, buschbohne: 0.3, erbse: 0.2, zucchini: 4, kuerbis: 4, kartoffel: 0.9, moehre: 0.35, zwiebel: 0.35, pfluecksalat: 0.5, mangold: 1.2,
+    gruenkohl: 1, lauch: 0.6, petersilie: 0.25, dill: 0.12, thymian: 0.15, salbei: 0.3, rosmarin: 0.3, minze: 0.4, liebstoeckel: 0.6, lavendel: 0.15,
+    ringelblume: 0.1, sonnenblume: 0.15, knoblauch: 0.05, rhabarber: 3, walderdbeere: 0.1, gartenerdbeere: 0.5, kapuzinerkresse: 0.3, baerlauch: 0.1,
+    schnittlauch: 0.2, waldmeister: 0.06,
+  }; // prettier-ignore
   function kgFull(p) {
     const e = p.ernte || {},
       t = (p.darstellung && p.darstellung.typ) || '';
     if (Array.isArray(e.kg_jahr)) return (e.kg_jahr[0] + e.kg_jahr[1]) / 2;
+    if (own(KG_ART, p.id)) return KG_ART[p.id]; // natur-ernte
     if (t === 'obstbaum') return KG_FORM[p.form] || 20;
     if (t === 'laubbaum' || t === 'nadelbaum') return 20;
     if (t === 'kletter') return 6;

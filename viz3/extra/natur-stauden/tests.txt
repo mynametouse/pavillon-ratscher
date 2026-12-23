@@ -1,0 +1,7 @@
+# natur-stauden (23.12.2026): the plants of the beds near and far, the older beds, the year, the kinds one by one (viz3/test/natur_stauden.py)
+natur_stauden:beet,alt,jahr
+natur_stauden:arten
+# neighbours that draw plants of their own beds: the pond (natur-flaechen), the years (natur-jahre), the planned things
+natur_flaechen:teich
+natur_jahre
+gartenbau

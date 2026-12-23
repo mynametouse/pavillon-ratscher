@@ -210,8 +210,14 @@ export const GGORD = (() => {
     'lichterkette-frei': 'dinge/licht',
     'lichterkette-frei:wimpel': 'dinge/deko',
     insektenhotel: 'dinge/tiere',
+    nistkasten: 'dinge/tiere', // natur-tierchen
+    futterhaus: 'dinge/tiere',
+    laubhaufen: 'dinge/tiere',
+    steinhaufen: 'dinge/tiere',
+    igelhaus: 'dinge/tiere',
     // the loose things
     regentonne: 'dinge/wasser',
+    klappkiste: 'dinge/geraet', // (outside it was the only one of its group – no tile for one thing)
     sonnenschirm: 'dinge/sitzen',
     haengematte: 'dinge/sitzen',
     feuerschale: 'dinge/feuer',
@@ -397,6 +403,22 @@ export const GGORD = (() => {
     ['zelt', 'zelt tipi jurte'],
     ['bett schlafen uebernachten', 'bett schlaf'],
     ['haengematte liegen', 'haengematte liege'],
+    // the second wave (V23c)
+    ['zipline seilrutsche', 'seilbahn'],
+    ['kino leinwand beamer film', 'freiluftkino'],
+    ['boccia petanque', 'boule'],
+    ['kugelbahn murmeln', 'murmelbahn'],
+    ['schleuder', 'katapult'],
+    ['outdoorkueche sommerkueche gartenkueche', 'aussenkueche kuechenmodul'],
+    ['baumstamm holzscheibe stirnholz', 'stamm hirnholz baumscheibe'],
+    ['bauwagen zirkuswagen wohnwagen', 'schaeferwagen'],
+    ['fasssauna saunafass', 'fass sauna'],
+    ['wassermuehle muehlrad', 'wasserrad'],
+    ['bachufer ufer', 'bach ufer wasser'],
+    ['wegzeichen schild', 'wegweiser'],
+    ['vogelhaus vogelhaeuschen meisenkasten brutkasten', 'nistkasten vogelfutterhaus'],
+    ['igel', 'igelhaus laubhaufen'],
+    ['eidechse blindschleiche', 'lesesteinhaufen trockenmauer'],
   ];
   const norm = t =>
     String(t || '')

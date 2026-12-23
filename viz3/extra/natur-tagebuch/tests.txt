@@ -1,0 +1,5 @@
+# natur-tagebuch: the building diary (gg/gg_tagebuch*.js) and the neighbours it could break: the bar and the keys, the views, the project list
+natur_tagebuch
+garten_rahmen
+garten_ansicht_gg
+garten_listen

@@ -326,6 +326,7 @@ function sammle() {
         von: g.start,
         bis: g.start + g.count,
         M: Array.isArray(o.material) ? o.material[g.materialIndex] : o.material,
+        nurSchatten: !!o.userData.nurSchatten,
       });
   });
   return L;
@@ -420,6 +421,7 @@ function male(x0, y0, w, h) {
     nr = new Float32Array(N * 3),
     da = new Uint8Array(N);
   for (const q of L) {
+    if (q.nurSchatten) continue; // natur-hand: one's own body, seen through one's own eyes
     const n = q.wp.length / 3,
       S = [];
     for (let i = 0; i < n; i++) {

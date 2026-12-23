@@ -22,6 +22,7 @@ import { GBMEHR } from './gb_mehr.js'; // natur
 import { VSWBAU } from '../vs/vs_waerme_bau.js'; // natur-waerme
 import { GBFORM } from './gb_form.js'; // natur-wege
 import { GBOEFFREIN } from './gb_oeffnung_rein.js'; // garten-oeffnung
+import { GBLASTBAU } from './gb_last_bau.js'; // natur-last
 export const GBBAU = (() => {
   const TAN = d => Math.tan((d * Math.PI) / 180),
     COS = d => Math.cos((d * Math.PI) / 180);
@@ -119,14 +120,14 @@ export const GBBAU = (() => {
       bt = n || '';
       bg = g == null ? '' : String(g);
     };
-    // (natur-versorgung: stab too – the devices' slanted bars belong to a phase)
+    // (natur-versorgung: stab too – the devices' slanted bars belong to a phase; one that says itself where it belongs keeps it: a log in the fire)
     for (const f of ['box', 'prism', 'pipe', 'ball', 'plane', 'stein', 'holz', 'fl', 'pflanze', 'huelle', 'stab']) {
       const put = K[f],
         A = f === 'holz' || f === 'fl' ? L : P;
       K[f] = (...a) => {
         const n = A.length;
         put(...a);
-        if (f === 'stab' && a[4] && a[4].ph != null) return; // (natur-aussen: a bar that says its phase and its name itself keeps them)
+        if (f === 'stab' && A.length > n && A[n].ph != null) return;
         if (A.length > n) A[n].ph = phBy && phBy[a[0]] != null ? phBy[a[0]] : ph;
         // echt-bauen werkplan
         if (bt && A === P && A.length > n) {
@@ -2022,7 +2023,12 @@ export const GBBAU = (() => {
           if (s < 0) kuebelFree(K, (x0 + x1) / 2, y, zf + 0.2, 'tomate');
           else if (i % 2)
             for (const dx of [-0.2, 0, 0.2])
-              K.pflanze('salat', [(x0 + x1) / 2 + dx, y, zf + 0.2], 1, i * 10 + dx * 50 + 7);
+              K.pflanze(
+                'salat',
+                [(x0 + x1) / 2 + dx, y, zf + 0.2],
+                wuchs('salat', i * 10 + Math.round(dx * 5)) || 0.5,
+                i * 10 + dx * 50 + 7
+              ); // natur-stauden: sizes
           else
             for (const dx of [-0.18, 0.12])
               K.pflanze('erdbeere', [(x0 + x1) / 2 + dx, y, zf + 0.2], 1, i * 10 + dx * 50 + 3);
@@ -2181,6 +2187,26 @@ export const GBBAU = (() => {
       ['chinaschilf', 0.05],
       ['beetrose', 0.08],
     ];
+  // natur-stauden: a row of vegetables is no row of tin soldiers. The size of the plant at place n of a bed: heads of lettuce and cabbage differ by about a
+  // quarter, one in ten is missing (cut, or eaten by a slug), one in twelve has just been planted again; the others differ less. 0: a gap
+  const KOEPFE = { salat: 1, kohl: 1, gruenkohl: 1, mangold: 1 },
+    LUECKE = {
+      salat: 0.1,
+      kohl: 0.09,
+      gruenkohl: 0.08,
+      mangold: 0.08,
+      zwiebel: 0.05,
+      lauch: 0.05,
+      moehre: 0.04,
+      erdbeere: 0.05,
+      kartoffel: 0.04,
+    };
+  function wuchs(art, n, k = 0) {
+    const r = rnd(n, 61 + k);
+    if (r < (LUECKE[art] || 0)) return 0;
+    if (!KOEPFE[art]) return 0.86 + 0.26 * rnd(n, 67 + k);
+    return r > 0.92 ? 0.42 + 0.2 * rnd(n, 71 + k) : 0.76 + 0.46 * rnd(n, 67 + k);
+  }
   // a wild fruit hedge (Wildobst-Hecke): ids of BWARTEN.straeucher with shares
   const WILDHECKE = [
     ['hasel', 0.2],
@@ -2856,14 +2882,18 @@ export const GBBAU = (() => {
             art = GEMUESE[(b * 5 + r * 3) % GEMUESE.length],
             step = GEMUESE_AB[art] || 0.3,
             xs = spread(-hw + 0.2, hw - 0.2, step);
-          xs.forEach((x, i) =>
-            K.pflanze(
-              art,
-              [x + (rnd(i + r * 50 + b * 500, 1) - 0.5) * 0.05, y + (rnd(i + r * 50 + b * 500, 2) - 0.5) * 0.04, 0.05],
-              1,
-              i + r * 97 + b * 997
-            )
-          );
+          xs.forEach((x, i) => {
+            const n = i + r * 50 + b * 500,
+              gr = wuchs(art, n), // natur-stauden
+              q = KOEPFE[art] ? 2 : 1;
+            if (gr)
+              K.pflanze(
+                art,
+                [x + (rnd(n, 1) - 0.5) * 0.05 * q, y + (rnd(n, 2) - 0.5) * 0.04 * q, 0.05],
+                gr,
+                i + r * 97 + b * 997
+              );
+          });
         }
       }
       for (const s of [-1, 1]) {
@@ -3649,7 +3679,12 @@ export const GBBAU = (() => {
       K.teil('Pflanze');
       for (const x of spread(-hw + 0.15, hw - 0.15, 0.22))
         for (const y of spread(-hd + 0.18, hd - 0.18, 0.24))
-          K.pflanze('salat', [x, y, 0.12], 0.6, Math.round(x * 97 + y * 31));
+          K.pflanze(
+            'salat',
+            [x, y, 0.12],
+            0.6 * (wuchs('salat', Math.round(x * 97 + y * 31), 9) || 0.7),
+            Math.round(x * 97 + y * 31)
+          ); // natur-stauden: sizes
       for (let i = 0; i < n; i++) {
         const x0 = -hw + i * lw;
         K.teil('Deckfenster', i);
@@ -3930,13 +3965,12 @@ export const GBBAU = (() => {
       xs.forEach((x, i) => {
         if (i === 0 || i === xs.length - 1) kuebelFree(K, x, 0, h - 0.07, 'tomate');
         else
-          for (const y of spread(-hd + 0.22, hd - 0.22, 0.3))
-            K.pflanze(
-              i % 2 ? 'salat' : i % 4 ? 'zwiebel' : 'erdbeere',
-              [x, y, h - 0.07],
-              1,
-              Math.round(x * 97 + y * 31) + i
-            );
+          for (const y of spread(-hd + 0.22, hd - 0.22, 0.3)) {
+            const art = i % 2 ? 'salat' : i % 4 ? 'zwiebel' : 'erdbeere',
+              n = Math.round(x * 97 + y * 31) + i,
+              gr = wuchs(art, n, 5); // natur-stauden
+            if (gr) K.pflanze(art, [x + (rnd(n, 73) - 0.5) * 0.05, y + (rnd(n, 79) - 0.5) * 0.06, h - 0.07], gr, n);
+          }
       });
       K.col(-hw, hw, -hd, hd, 0, h);
       K.fl('Garten', 'Lärchenbohlen 4 cm', 2 * (o.w + o.d) * h);
@@ -4296,7 +4330,7 @@ export const GBBAU = (() => {
       first: r2(first),
       dach: B.RF ? r2(B.RF.area) : 0,
       feuer: o.innen === 'sauna',
-      funken: typ === 'feuerstelle' || typ === 'badezuber' || typ === 'grill',
+      funken: typ === 'feuerstelle' || typ === 'badezuber' || typ === 'grill' || !!B.feuer2, // (natur-hirnholz: an outdoor kitchen with a hearth)
       klein: T0.kind === 'klein',
       flaeche: !!T0.fl,
       linie: T0.gruppe === 'Hecken und Zäune' || (!!T0.gel && T0.pflock === 'linie'), // (echt-bauen gelaende: a wall is a line too)
@@ -4307,6 +4341,7 @@ export const GBBAU = (() => {
       glas: o.wand === 'glas',
       anbau: B.anbau || null, // garten-anbau (V20x): a lean-to { art, an: the wall it leans on, wand, licht, neig, flacher, tiefer }
     };
+    GBLASTBAU.anwenden(K, T0, o, B, facts); // natur-last: stronger rafters, a ridge beam, braces, ground anchors
     // natur-wege: a free form (gb_form.js) – its outline, its real area, a line's length and width
     const form = o.f ? GBFORM.umriss(o.f) : null;
     if (form) {

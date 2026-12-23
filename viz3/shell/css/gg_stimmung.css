@@ -1,0 +1,15 @@
+/* natur-stimmung (gg/gg_stimmung.js): the seven moods as small painted skies at the top of the menu „Jahreszeit und Licht“ */
+.gg-stim{display:grid;grid-template-columns:repeat(4,1fr);gap:7px 6px;padding-bottom:9px;border-bottom:1px solid var(--line)}
+.gg-stim-b{appearance:none;border:0;background:none;padding:0;margin:0;cursor:pointer;display:flex;flex-direction:column;gap:4px;align-items:stretch;color:var(--ink);font:500 10.5px/1.15 var(--f-body);text-align:center}
+.gg-stim-b i{display:block;height:40px;border-radius:9px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);background-size:cover;transition:transform .15s}
+.gg-stim-b:hover i{transform:translateY(-1px)}
+.gg-stim-b[aria-pressed="true"] i{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--ink)}
+.gg-stim-b[aria-pressed="true"] span{font-weight:700}
+.gg-stim-b:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:9px}
+.gg-stim-nebel i{background:linear-gradient(180deg,#b9cbd8 0,#f3dfc3 42%,#f7f1e6 60%,#dfe3dc 74%,#9fb08f 100%)}
+.gg-stim-mittag i{background:radial-gradient(circle at 74% 24%,#fffbe0 0 9%,rgba(255,251,224,0) 26%),linear-gradient(180deg,#4f94d6 0,#b8dcf4 60%,#8fbf52 61%,#6ea23b 100%)}
+.gg-stim-regen i{background:linear-gradient(115deg,transparent 46%,rgba(255,120,90,.55) 47%,rgba(255,226,110,.6) 50%,rgba(120,200,140,.55) 53%,rgba(110,140,230,.5) 56%,transparent 57%),linear-gradient(180deg,#76889a 0,#c5d2d8 60%,#4f7d46 61%,#35602f 100%)}
+.gg-stim-abend i{background:radial-gradient(circle at 30% 58%,#fff1c4 0 8%,rgba(255,206,120,.75) 14%,rgba(255,180,90,0) 44%),linear-gradient(180deg,#6f8db8 0,#f2b06c 58%,#6d6a2c 61%,#4b5222 100%)}
+.gg-stim-lampen i{background:radial-gradient(circle at 64% 60%,#ffe2a0 0 6%,rgba(255,180,84,.6) 12%,rgba(255,160,60,0) 36%),linear-gradient(180deg,#131d3c 0,#3d4a78 56%,#1b2620 61%,#121a15 100%)}
+.gg-stim-herbst i{background:radial-gradient(circle at 22% 66%,#d9731f 0 16%,transparent 17%),radial-gradient(circle at 52% 62%,#e3a32b 0 20%,transparent 21%),radial-gradient(circle at 82% 66%,#b8501f 0 15%,transparent 16%),linear-gradient(180deg,#a9c3d8 0,#f0e2c6 62%,#8c7b36 63%,#6b5b27 100%)}
+.gg-stim-schnee i{background:radial-gradient(circle at 24% 30%,#fff 0 3%,transparent 4%),radial-gradient(circle at 60% 20%,#fff 0 3%,transparent 4%),radial-gradient(circle at 82% 42%,#fff 0 3%,transparent 4%),linear-gradient(180deg,#8eb2d4 0,#dbe8f1 58%,#fff 60%,#e4edf5 100%)}

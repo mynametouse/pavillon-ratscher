@@ -1,5 +1,4 @@
-# natur waerme: stoves, chimney, insulation, the section „Wärme“; the neighbours it could break
+# natur waerme: stoves, chimney, insulation, the section „Wärme“ – and the two that meet it in the same panel
 natur_waerme
-gartenbau
-garten_innen
-garten_oeffnung
+garten_versorgung
+natur_strom
