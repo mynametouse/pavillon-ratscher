@@ -209,6 +209,8 @@ gbau/gb_mehr_haeuser.js    # natur more buildings for the library – pure
 gbau/gb_mehr_aussen.js     # natur more things for outside – pure
 gbau/gb_bachufer_bild.js   # natur-bach what grows at the bank as one picture, painted here; the gravel – pure (GBUFERBILD)
 gbau/gb_bachufer.js        # natur-bach stones, herbs, water plants as triangles; where a thing takes its place at the brook – pure (GBUFER)
+gbau/gb_bachrand.js        # natur-bach the brook's own edge along the garden: stones, grass, moss, the trees' roots, never evenly – pure (GBBACHRAND)
+gbau/gb_bachspiel.js       # natur-bach a small step with its splashing, a water wheel, roots and driftwood, a bird bath with a basket – pure (BACHSPIEL)
 gbau/gb_bachdinge.js       # natur-bach wild herbs, stepping stones, a plank bridge, a bench, lights at the brook – pure (BACHDINGE)
 gbau/gb_mehr_bach.js       # natur what makes the banks of the brook beautiful – pure
 gbau/gb_mehr.js            # natur gathers the types that live in files of their own – pure (GBMEHR)
@@ -311,6 +313,7 @@ gg/gg_innen.js              # feat/garten-innen the things in the buildings in 3
 gg/gg_feuer.js              # feat/garten-innen fire, stoves, the Aufguss, the shower: state, light, glow, flames, smoke, steam, sounds (GGFEUER)
 gg/gg_bachlicht.js          # natur-bach candles and lanterns at the brook by night: halo, pool of light, their trail on the water, one mesh (GGBACHLICHT)
 gg/gg_bachleben.js          # natur-bach the things at the brook in use: seats, the wheel turning, the splashing, the lights (GGBACHLEBEN)
+gg/gg_bachrand.js          # natur-bach the brook's own edge, drawn stretch by stretch while the garden is planned (GGBACHRAND)
 gg/gg_nutzen.js             # feat/garten-innen using them: sit, lie, lamps with the shared garden light (GGNUTZEN)
 gg/gg_einrichten.js         # feat/garten-innen furnishing in the mode: properties, the shelf „Einrichtung“, setting and choosing from above and on foot (GGEINR)
 # echt-bauen werkplan: how every planned building is really built, part by part and hand by hand (after the furnishing whose things it places)

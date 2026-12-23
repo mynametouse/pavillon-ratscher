@@ -5,6 +5,7 @@
 // pool of light and its trail on the water: gbau/gb_bachlicht.js. Seats: B.info.ufer.sitze: [{ x, y, z (the eye), yaw, name }].
 import { GBFORM } from './gb_form.js';
 import { GBUFER } from './gb_bachufer.js';
+import { BACHSPIEL } from './gb_bachspiel.js';
 export const BACHDINGE = h => {
   const { familie, frei, geroell, VORN } = h,
     { rnd } = GBFORM,
@@ -27,12 +28,12 @@ export const BACHDINGE = h => {
           sz,
           rot: rnd(k, 3) * PI,
           n: 10,
-          hart: 9,
-          platt: 0.95,
+          hart: 12,
+          platt: 1.25, // (cut lower than a boulder's top: level enough to stand on)
           kipp: [(rnd(k, 4) - 0.5) * 0.05, (rnd(k, 5) - 0.5) * 0.05],
           moos: 0.45 + 0.4 * rnd(k, 6),
           tief: 0.5,
-          dz: zTop - r * sz * 0.585,
+          dz: zTop - r * sz * (o.platt != null ? 0.95 - 0.35 * o.platt - 0.02 : 0.5),
           unter: 0.26,
           det: r > 0.14 ? 2 : 1,
         },
@@ -105,6 +106,7 @@ export const BACHDINGE = h => {
       co = Math.cos(rot),
       si = Math.sin(rot),
       f = { fuss: o.fuss || [x, y], wasser: o.wasser },
+      f0 = Object.assign({ ph: 0 }, f), // (a bar takes no phase by itself)
       P = (a, c, z) => [x + a * co - c * si, y + a * si + c * co, z0 + z],
       e = q => U.eckig(b * q, b * q, 0.006, 1),
       zd = hh * 0.66;
@@ -122,7 +124,7 @@ export const BACHDINGE = h => {
           P(sa * b * 0.46, sc * b * 0.46, 0.012),
           P(sa * b * 0.46, sc * b * 0.46, zd),
           [0.009, 0.009],
-          f
+          f0
         );
     for (const [a0, c0, a1, c1] of [
       [-1, -1, 1, -1],
@@ -135,7 +137,7 @@ export const BACHDINGE = h => {
         P(a0 * b * 0.46, c0 * b * 0.46, zd * 0.5),
         P(a1 * b * 0.46, c1 * b * 0.46, zd * 0.5),
         [0.005, 0.005],
-        f
+        f0
       );
     // the roof: a pyramid with a chimney, a ring to carry it by
     teil(
@@ -248,7 +250,6 @@ export const BACHDINGE = h => {
       hw = o.w / 2,
       P = GBFORM.kurve(GBFORM.rund(o.w * 0.98, o.d * 0.97, k, { wellig: 0.2 }), true, 0.28),
       S = [];
-    K.phase(0);
     // two or three groups of brook stones at the water's edge, never in a row
     const n = Math.max(1, Math.round(o.w / 1.9));
     for (let i = 0; i < n; i++)
@@ -312,7 +313,6 @@ export const BACHDINGE = h => {
       S = [],
       foam = [],
       lampen = [];
-    K.phase(0);
     for (let i = 0; i <= n; i++) {
       const a = L / 2 - i * st,
         x = 0.17 * Math.sin(i * 1.7 + k) + (rnd(i, k) - 0.5) * 0.07,
@@ -325,7 +325,7 @@ export const BACHDINGE = h => {
         sz: nass ? 0.95 : 0.55,
         unter: nass ? 0.3 : 0.12,
         ton: U.ton(o.stein, k + i),
-        hart: o.stein === 'grau' ? 6 : 10,
+        hart: o.stein === 'grau' ? 8 : 13,
         moos: nass ? 0.3 : 0.5,
         s: [1.12 + 0.2 * rnd(i, k + 2), 0.92 + 0.12 * rnd(i, k + 3)],
         rot: (rnd(i, k + 4) - 0.5) * 0.8,
@@ -410,7 +410,6 @@ export const BACHDINGE = h => {
       buckel = 0.022 * o.d,
       zBalken = y => zB + 2 * R + buckel * (1 - Math.pow(y / hd, 2)); // … and where the planks lie on them
     // two flat stones at each bank, half in the ground, the beams on them
-    K.phase(1);
     for (const sy of [-1, 1])
       for (const sx of [-1, 1]) {
         const y = sy * (hd - 0.2);
@@ -438,7 +437,6 @@ export const BACHDINGE = h => {
     }
     K.holz('Garten', 'Rundholz Lärche, geschält', [17, 17], o.d, 2);
     // the planks: each a little longer, broader, turned, finger-wide gaps
-    K.phase(2);
     const ab = 0.147,
       n = Math.floor((o.d - 0.06) / ab),
       y0 = -((n - 1) * ab) / 2;
@@ -478,7 +476,6 @@ export const BACHDINGE = h => {
     K.fl('Garten', 'Trittplatten Naturstein, dick', 2, 'Stück');
     // a handrail of peeled branches on one side
     if (o.gelaender === 'ast') {
-      K.phase(3);
       const x = hw - 0.05,
         ze = 0.92;
       for (const y of [-hd + 0.28, 0.02, hd - 0.28]) {
@@ -517,7 +514,6 @@ export const BACHDINGE = h => {
       K.holz('Garten', 'Handlauf und Pfosten aus Ästen, entrindet', [6, 6], 1.2, 5);
     }
     // ferns, sedge and grass at the four corners, moss-grown stones at the water
-    K.phase(0);
     let i = 0;
     for (const sy of [-1, 1])
       for (const sx of [-1, 1]) {
@@ -571,7 +567,6 @@ export const BACHDINGE = h => {
       gr = { fuss: [0, by] },
       lampen = [],
       S = [];
-    K.phase(0);
     // fine gravel, swept thin towards the grass
     const P = GBFORM.kurve(GBFORM.rund(o.w * 0.9, 1.7, k, { wellig: 0.16 }), true, 0.26).map(q => [
         q[0],
@@ -584,7 +579,6 @@ export const BACHDINGE = h => {
     Z.saum(R);
     K.fl('Garten', 'Kies 8/32 gewaschen, 5 cm', GBFORM.inhalt(P));
     // two hewn blocks carry the slab
-    K.phase(1);
     for (const sx of [-1, 1]) {
       flach(Z, sx * l * 0.66, by, 0.392, 0.225, k + sx + 3, {
         fuss: [0, by],
@@ -601,7 +595,6 @@ export const BACHDINGE = h => {
     }
     K.fl('Garten', 'Uferstein Findlinge', 0.22, 't');
     // the slab: grown edges, a hand thick, grey from the weather
-    K.phase(2);
     brett(Z, 'u_holz', [0, by, 0.386], brettform(l, 0.205, k, { n: 14, wellig: 0.11 }), 0.07, gr, { unten: true, k });
     K.holz('Garten', 'Bohle mit Baumkante (Eiche oder Lärche)', [42, 7], l * 2, 1);
     if (o.lehne === 'mit') {
@@ -636,7 +629,6 @@ export const BACHDINGE = h => {
     // a stone to sit on, nearer to the water
     const sx0 = -hw * 0.5,
       sy0 = Z.y(1.62);
-    K.phase(1);
     flach(Z, sx0, sy0, 0.36, 0.33, k + 21, {
       sz: 0.98,
       s: [1.16, 0.92],
@@ -664,7 +656,6 @@ export const BACHDINGE = h => {
       S.push([x, Z.y(a), r]);
     }
     // a willow basket with a rolled blanket, a cushion on the slab
-    K.phase(0);
     const kx = -l - 0.34,
       ky = by - 0.02,
       kf = { fuss: [kx, ky] };
@@ -752,7 +743,7 @@ export const BACHDINGE = h => {
     Z.liste();
     K.col(-l, l, by - 0.2, by + 0.2, 0, 0.45);
     B.drape = true;
-    B.bareForm = P;
+    B.bareForm = GBFORM.kurve(GBFORM.rund(o.w * 1.02, o.d * 1.05, k + 2, { wellig: 0.08 }), true, 0.3);
     B.top = 1;
     B.info = {
       ufer: {
@@ -774,7 +765,6 @@ export const BACHDINGE = h => {
       lampen = [],
       S = [],
       foam = [];
-    K.phase(0);
     const auf = (x, a, r, zt, nass, i) => {
       flach(Z, x, Z.y(a), zt, r, k + i * 7, {
         wasser: nass,
@@ -1021,7 +1011,7 @@ export const BACHDINGE = h => {
       lim: { w: [2, 9], d: [3.6, 3.6] },
       wahl: [steinWahl],
       bau: lichter,
-      ufer: { quer: true, versatz: LICHT_AB, karte: [-2.4, 2.5, 0.9, 1.6, -0.3, -0.45, 46] },
+      ufer: { quer: true, versatz: LICHT_AB, rand: 0.9, karte: [-2.4, 2.5, 0.9, 1.6, -0.3, -0.45, 46] },
       rat: (B, quelle) => [
         [
           'tipp',
@@ -1033,5 +1023,8 @@ export const BACHDINGE = h => {
       ],
     },
   ];
+  // the tools go on to the other things at the water (gb_bachspiel.js)
+  const W = { flach, bepflanze, grasreihe, schaum, laterne, windlicht, brettform, brett, ast, rohr, FREI, abendWahl };
+  DATEN.push(...BACHSPIEL(Object.assign({}, h, W)));
   return { DATEN };
 };

@@ -1,0 +1,195 @@
+// ===================== natur-bach: the brook's own edge along the garden, drawn (GGBACHRAND) =====================
+// Falko, 22.12.2026: „alles … sehr gerade, eckig“ – the brook ran between two ruled lines. While the garden is planned its edge is that of a brook:
+// gbau/gb_bachrand.js says what lies and grows there, here it is built stretch by stretch (12 m each, one after the other between frames, only while the
+// camera is near) with the two materials of the things at the bank – no program of its own. What is planned at the brook takes its place: its stretch of
+// the edge is left out; piped crossings and today's steps stay free. Built anew when the week of the year or the plan at the brook changes.
+//   GGBACHRAND.S { an, stuecke, tris, ms } · .schalte(false) as it was before (?nobachrand)
+import * as THREE from 'three';
+import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { cam, QS, scene, V } from '../core/head.js';
+import { LAGE } from '../core/gartenrahmen.js';
+import { KERN } from '../core/kern.js';
+import { markDirty } from '../core/assets.js';
+import { GBKAT } from '../gbau/gb_katalog.js';
+import { GBKARTEN } from '../gbau/gb_karten.js';
+import { GBUFER } from '../gbau/gb_bachufer.js';
+import { GBBACHRAND } from '../gbau/gb_bachrand.js';
+import { GBUFERMAT } from '../gbau/gb_bachufer_mat.js';
+import { GB3D } from '../gbau/gb_3d.js';
+export const GGBACHRAND = (() => {
+  const S = { an: !QS.has('nobachrand'), stuecke: 0, tris: 0, ms: 0 };
+  const LANG = 12, // m of brook a stretch
+    NAH = 70; // m from the camera: farther away none is built
+  let modus = false,
+    BAEUME = null;
+  const ST = new Map(); // number of the stretch → { key, group, tris, x, y }
+  // the trees near the brook as [t, a]
+  function baeume() {
+    if (BAEUME) return BAEUME;
+    const B = window.STREAM,
+      T = (window.SITE && window.SITE.trees) || [];
+    BAEUME = T.map(q => {
+      const p = LAGE.nach(q[0], q[1]),
+        [t, o] = B.loc(p[0], p[1]);
+      return [t, o - B.cOff(t)];
+    }).filter(q => Math.abs(q[1]) < 4);
+    return BAEUME;
+  }
+  // what is planned at the brook: [from, to, side (1, −1, 0: both)]
+  function belegt() {
+    const L = [];
+    for (const l of GB3D.LIVE.values()) {
+      const T = GBKAT.typ(l.it.typ);
+      if (!T || !T.ufer || !l.group.visible) continue;
+      const r = GBUFER.ort(T, l.B.o, l.it.x, l.it.y);
+      if (!r) continue;
+      const h = l.B.o.w / 2;
+      // (lights and a step leave the edge as it is, only their middle is kept free)
+      const f = T.ufer.quer ? (T.ufer.rand ?? 0.8) : 0.97;
+      L.push([+(r.t - h * f).toFixed(1), +(r.t + h * f).toFixed(1), T.ufer.quer ? 0 : 1]);
+    }
+    return L;
+  }
+  function weg(i, bleibt) {
+    const s = ST.get(i);
+    if (!s) return;
+    scene.remove(s.group);
+    for (const m of s.group.children) m.geometry.dispose();
+    if (!bleibt && window.GRASS && GRASS.bare) GRASS.bare('ufer:rand:' + i, null);
+    S.tris -= s.tris;
+    ST.delete(i);
+    S.stuecke = ST.size;
+  }
+  function baue(i, t0, t1, zu, key) {
+    const w0 = performance.now(),
+      B = window.STREAM,
+      A = GBUFER.abschnitt(),
+      tm = (t0 + t1) / 2,
+      v = GBUFER.lauf(tm),
+      c = B.wpt(tm, B.cOff(tm)),
+      r = { cx: c[0], cy: c[1], c: v[0], s: v[1] }, // x along the brook, y to the left of it
+      ort = (t, a) => {
+        const p = B.wpt(t, B.cOff(t) + a),
+          dx = p[0] - c[0],
+          dy = p[1] - c[1];
+        return [dx * r.c + dy * r.s, -dx * r.s + dy * r.c];
+      },
+      // y runs to the left of upstream: is that away from the garden?
+      links = ort(tm, 1)[1] < 0,
+      frei = (t, sd) =>
+        A.frei.some(q => t > q[0] + 0.1 && t < q[1] - 0.1) &&
+        !zu.some(q => t > q[0] && t < q[1] && (!q[2] || q[2] === sd));
+    const P = GBBACHRAND.stueck({ S: B, t0, t1, frei, baeume: baeume(), ort });
+    if (!links) for (const p of P) if (p.u && p.u.hin != null) p.u.hin = -p.u.hin;
+    const by = new Map();
+    for (const p of P) {
+      const g = GBUFERMAT.geo(p);
+      if (!g.attributes.position.count) {
+        g.dispose();
+        continue;
+      }
+      if (!by.has(p.m)) by.set(p.m, []);
+      by.get(p.m).push(g);
+    }
+    const G = new THREE.Group(),
+      ground = (x, y) => {
+        const z = KERN.ground(x, y);
+        return Number.isFinite(z) ? z : 0;
+      },
+      toSite = (q, x, y) => [q.cx + x * q.c - y * q.s, q.cy + x * q.s + y * q.c];
+    let tris = 0;
+    G.name = 'ufer:rand';
+    G.position.copy(V(c[0], c[1], 0));
+    G.rotation.y = Math.atan2(v[1], v[0]);
+    for (const [m, list] of by) {
+      const fuss = GBUFERMAT.fuss(list),
+        g = list.length > 1 ? BufferGeometryUtils.mergeGeometries(list, false) : list[0];
+      if (list.length > 1) for (const q of list) q.dispose();
+      GBUFERMAT.stelle({ g, base: g.attributes.position.array.slice(), fuss }, r, toSite, ground, 0);
+      g.computeBoundingSphere();
+      const me = new THREE.Mesh(g, GB3D.mat(m, {}));
+      me.castShadow = m === 'u_stein';
+      me.receiveShadow = true;
+      me.userData.noMerge = true;
+      me.raycast = () => {};
+      G.add(me);
+      tris += g.attributes.position.count / 3;
+    }
+    // the scanned tufts and ferns of the banks (garden/grass.js) make room for it
+    if (!ST.has(i) && window.GRASS && GRASS.bare) {
+      const L = [],
+        R = [];
+      for (let k = 0; k <= 12; k++) {
+        const t = t0 + ((t1 - t0) * k) / 12;
+        L.push(B.wpt(t, B.cOff(t) - B.WT - 0.05));
+        R.unshift(B.wpt(t, B.cOff(t) + B.WT - 0.1));
+      }
+      GRASS.bare('ufer:rand:' + i, {
+        c: [c[0], c[1]],
+        az: (Math.atan2(v[0], v[1]) * 180) / Math.PI,
+        hx: (t1 - t0) / 2 + 0.4,
+        hy: B.WT + 0.5,
+        P: L.concat(R),
+      });
+    }
+    weg(i, true);
+    scene.add(G);
+    G.updateMatrixWorld(true);
+    ST.set(i, { key, group: G, tris, x: c[0], y: c[1] });
+    S.stuecke = ST.size;
+    S.tris += tris;
+    S.ms = Math.round(performance.now() - w0);
+    markDirty(true);
+  }
+  // one stretch a call: the nearest that is not as it should be
+  function schritt() {
+    const B = window.STREAM;
+    if (!B || !B.cOff) return;
+    if (!modus || !S.an) {
+      if (ST.size) {
+        for (const i of [...ST.keys()]) weg(i);
+        markDirty(true);
+      }
+      return;
+    }
+    const A = GBUFER.abschnitt(),
+      von = A.von - 3,
+      bis = A.bis + 3,
+      n = Math.max(1, Math.round((bis - von) / LANG)),
+      l = (bis - von) / n,
+      zu = belegt(),
+      woche = GBKARTEN.woche ? GBKARTEN.woche() : 0;
+    for (let i = 0; i < n; i++) {
+      const t0 = von + i * l,
+        t1 = t0 + l,
+        c = B.wpt((t0 + t1) / 2, B.cOff((t0 + t1) / 2));
+      if (Math.hypot(cam.position.x - c[0], cam.position.z + c[1]) > NAH && !ST.has(i)) continue;
+      const Q = zu.filter(q => q[1] > t0 && q[0] < t1),
+        key = woche + '|' + JSON.stringify(Q);
+      if (ST.has(i) && ST.get(i).key === key) continue;
+      baue(i, t0, t1, Q, key);
+      return;
+    }
+  }
+  KERN.on('gg:modus', d => {
+    modus = !!(d && (d.an ?? d.on ?? true));
+  });
+  let acc = 0;
+  KERN.tick(dt => {
+    acc += dt;
+    if (acc < 0.25) return;
+    acc = 0;
+    if (window.GG && 'on' in window.GG) modus = !!window.GG.on;
+    schritt();
+  }, 'gg/gg_bachrand');
+  return {
+    S,
+    ST,
+    schalte(v) {
+      S.an = !!v;
+      schritt();
+    },
+    schritt,
+  };
+})();
+window.GGBACHRAND = GGBACHRAND;

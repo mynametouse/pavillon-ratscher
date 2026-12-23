@@ -104,6 +104,7 @@ uniform float uUW; float uMoos, uNass;
       })
     );
     m.name = 'ufer:gruen';
+    m.color.setRGB(0.97, 0.96, 0.84); // (a touch warmer: beside the meadow the leaves looked bluish)
     dazu(m, 'ufergruen', sh => {
       // the crown's light on both sides of a card
       sh.fragmentShader = sh.fragmentShader.replace(

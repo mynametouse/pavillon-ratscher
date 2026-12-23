@@ -8,6 +8,7 @@ import { GBLISTE } from '../../src/gbau/gb_liste.js';
 import { GBREGELN } from '../../src/gbau/gb_regeln.js';
 import { GBUFER } from '../../src/gbau/gb_bachufer.js';
 import { GBUFERBILD } from '../../src/gbau/gb_bachufer_bild.js';
+import { GBBACHRAND } from '../../src/gbau/gb_bachrand.js';
 
 const TYPEN = GBKAT.TYPEN.filter(T => T.ufer);
 const varianten = T => {
@@ -192,4 +193,39 @@ test('the picture of the plants: every cell painted, clear round the plant, the 
   const K = GBUFERBILD.kies();
   assert.equal(K.w * K.h * 4, K.data.length);
   for (let i = 3; i < K.data.length; i += 4) if (K.data[i] !== 255) assert.fail('a hole in the gravel');
+});
+
+test("the brook's own edge: stones, grass and roots on both sides, uneven, clear of what is built and planned, the same every time", () => {
+  const o = {
+      S: { ufer: () => 0.52, WW: 0.52 },
+      t0: 0,
+      t1: 12,
+      frei: (t, sd) => !(t > 4 && t < 7) && !(sd > 0 && t > 9 && t < 10),
+      baeume: [
+        [2, 1.8],
+        [5.5, 2], // stands where something is built
+        [8.4, -1.6],
+      ],
+      ort: (t, a) => [t - 6, -a],
+    },
+    P = GBBACHRAND.stueck(o);
+  assert.ok(P.length > 60, String(P.length));
+  let tris = 0;
+  const arten = new Set();
+  for (const p of P) {
+    const n = GBUFER.netz(p);
+    tris += n.n;
+    for (const v of n.pos) if (!Number.isFinite(v)) assert.fail(p.u.art || p.u.f);
+    arten.add(p.u.art || p.u.f);
+    if (p.u.f === 'pflanze' || p.u.f === 'fels') {
+      const t = p.c[0] + 6;
+      assert.ok(!(t > 4.2 && t < 6.8), `${p.u.art || p.u.f} at ${t}: something is built there`);
+      assert.ok(!(p.c[1] < 0 && t > 9.2 && t < 9.8), `${p.u.art || p.u.f} at ${t}: something is planned there`);
+    }
+  }
+  assert.ok(tris > 5000 && tris < 20000, tris + ' triangles in 12 m');
+  for (const a of ['fels', 'randgras', 'kiesel', 'rohr', 'moos'])
+    assert.ok(arten.has(a), a + ' is missing: ' + [...arten]);
+  assert.equal(P.filter(p => p.u.f === 'rohr').length >= 6, true, 'roots of the two free trees');
+  assert.deepEqual(JSON.stringify(GBBACHRAND.stueck(o)), JSON.stringify(P));
 });

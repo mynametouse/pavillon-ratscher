@@ -852,15 +852,28 @@ export const GBUFERBILD = (() => {
           punkt(i, j, F('#9a8061', 0.72 + g * 0.5), 1);
         }
     },
-    // foam behind a stone: bubbles close together in streaks along the flow, clear between them
+    // foam behind a stone: lace the current draws out – threads closing round dark holes, a few bubbles, thinning out downstream and to the sides
     schaum(x, y, w, h) {
-      for (let k = 0; k < 560; k++) {
-        const t = rnd(),
-          bahn = Math.floor(rnd() * 5),
-          px = x + w * (0.12 + 0.19 * bahn) + rr(-6, 6) * (0.4 + t) + 3 * Math.sin(t * 9 + bahn * 2),
-          py = y + 3 + t * (h - 6);
-        if (rnd() < t * 0.55) continue;
-        perle(px, py, rr(0.8, 2.6) * (1.15 - 0.5 * t), F('#e9efee', rr(0.86, 1)), 0.2);
+      for (let j = y; j < y + h; j++)
+        for (let i = x; i < x + w; i++) {
+          const u = ((i + 0.5 - x) / w) * 2 - 1,
+            v = (y + h - j - 0.5) / h, // 0 at the stone … 1 downstream
+            n1 = rausch(i * 0.15 + 3, j * 0.075 + 1),
+            n2 = rausch(i * 0.34 + 21, j * 0.19 + 7),
+            faden = 1 - Math.abs(2 * (n1 * 0.6 + n2 * 0.4) - 1) * 5,
+            da = (1 - Math.pow(Math.abs(u), 2.4)) * ss(0, 0.07, v) * (1 - 0.95 * ss(0.3, 1, v)),
+            q = faden * (0.5 + 0.7 * da) - (1 - da) * 0.95;
+          punkt(i, j, F('#dde6e4', 0.78 + 0.26 * n2), clamp(q * 1.7, 0, 1));
+        }
+      for (let k = 0; k < 95; k++) {
+        const t = Math.pow(rnd(), 1.8);
+        perle(
+          x + w / 2 + rr(-1, 1) * w * 0.36 * (1 - t * 0.5),
+          y + h - 3 - t * (h - 12),
+          rr(0.7, 1.9) * (1.1 - 0.5 * t),
+          F('#e9efee', rr(0.84, 1)),
+          0.2
+        );
       }
     },
     // wickerwork: flat strands over and under each other, the holes between them open

@@ -206,9 +206,39 @@ export const STREAM = (() => {
   // the open brook: from the zone's western edge to the pipe's mouth (the ditch ends there at a headwall, garden/stream.js)
   const tLim = [tZone[0], Math.min(tZone[1], TE)];
   const kD = t => (t > TE ? 0 : ss(tZone[0], tZone[0] + 15, t) * (1 - ss(tZone[1] - 15, tZone[1], t)));
+  // natur-bach (23.12.2026): no ditch in a meadow has ruled edges – its foot and the water's edge swing by up to a hand and a half, on either side by
+  // themselves: little bays, spits. Straight where something is built (crossings, today's steps), on the bed and at the top. Only at the real place: as
+  // drawn every number stays as it was. bucht(t, side): how far the bank is pushed towards the water there (m); ufer(t, side): the
+  // water's edge, its distance from the centre line.
+  const ruhe = t => {
+    let k = 1;
+    for (const q of QUER) k = Math.min(k, ss(0.3, 1.5, Math.max(q[0] - t, t - q[1])));
+    return k * ss(0.2, 1.6, TE - t);
+  };
+  const bucht = (t, sd) => {
+    if (!ECHT) return 0;
+    const f = sd > 0 ? 0 : 41.7;
+    let k = ruhe(t);
+    if (sd > 0) for (const s of STAIRS) k *= ss(SW + 0.1, SW + 0.9, Math.abs(t - s.t));
+    return (
+      k *
+      (0.075 * Math.sin((t + f) * 1.31 + 0.6) +
+        0.055 * Math.sin((t + f) * 2.93 + 1.9) +
+        0.032 * Math.sin((t + f) * 6.1 + 0.3) +
+        0.02)
+    );
+  };
+  const buchtig = (t, a) => {
+    if (!ECHT) return a;
+    const q = Math.abs(a);
+    if (q < 0.12 || q > 1.9) return a;
+    const w = ss(0.12, 0.42, q) * (1 - ss(0.75, 1.9, q));
+    return a + Math.sign(a) * bucht(t, Math.sign(a)) * w;
+  };
+  const ufer = (t, sd) => WW - bucht(t, sd);
   function zAtTA(t, o) {
     const a = o - cOff(t);
-    let z = prof(a);
+    let z = prof(buchtig(t, a));
     if (a > 0 && z < 0) {
       const c = stairCut(t, a);
       if (c) z += (Math.min(z, c[1]) - z) * c[0];
@@ -269,11 +299,13 @@ export const STREAM = (() => {
   // ground painting (colour map and detail mask of the 240 m ground): bands between two offsets from the meandering centre line
   function band(g, toPx, a0, a1, step = 1) {
     const L = [],
-      R = [];
+      R = [],
+      f0 = typeof a0 === 'function' ? a0 : () => a0, // natur-bach: an edge may swing
+      f1 = typeof a1 === 'function' ? a1 : () => a1;
     for (let t = tLim[0]; t <= tLim[1] + step; t += step) {
       const tt = Math.min(t, tLim[1]);
-      L.push(toPx(...wpt(tt, cOff(tt) + a0)));
-      R.push(toPx(...wpt(tt, cOff(tt) + a1)));
+      L.push(toPx(...wpt(tt, cOff(tt) + f0(tt))));
+      R.push(toPx(...wpt(tt, cOff(tt) + f1(tt))));
     }
     g.beginPath();
     L.forEach((q, i) => (i ? g.lineTo(...q) : g.moveTo(...q)));
@@ -281,6 +313,13 @@ export const STREAM = (() => {
     g.closePath();
     g.fill();
   }
+  // natur-bach: how far a painted band's edge at the half width w lies outside its line: it follows the water's edge and has its own unrest
+  const rand = (t, sd, w) =>
+    -bucht(t, sd) +
+    ruhe(t) *
+      (0.1 + 0.05 * w) *
+      (Math.sin(t * 0.83 + sd * 2 + w * 5) * 0.6 + Math.sin(t * 2.17 + sd + w * 9) * 0.4) *
+      ss(0.45, 0.75, w);
   function paint(g, toPx) {
     // banks shaded green, lower banks earthy, wet margin at the water
     for (const [w, c] of [
@@ -292,7 +331,16 @@ export const STREAM = (() => {
       [WW, '#4f4b3c'],
     ]) {
       g.fillStyle = c;
-      band(g, toPx, -w, w, 0.7);
+      // natur-bach: … each tone with an edge of its own at the real place
+      if (ECHT)
+        band(
+          g,
+          toPx,
+          t => -w - rand(t, -1, w),
+          t => w + rand(t, 1, w),
+          0.35
+        );
+      else band(g, toPx, -w, w, 0.7);
     }
   }
   function paintMask(g, toPx) {
@@ -301,7 +349,18 @@ export const STREAM = (() => {
     g.fillStyle = 'rgb(0,255,0)';
     band(g, toPx, -(WT + 0.4), WT + 0.4, 0.7); // near detail on the banks
     g.fillStyle = 'rgb(255,0,0)';
-    band(g, toPx, -0.62, 0.62, 0.5); // gravel bed
+    // gravel bed (natur-bach: at the real place its margin comes and goes – here the grass reaches the water, there a spit of pebbles lies)
+    if (ECHT) {
+      const kies = (t, sd) =>
+        ufer(t, sd) - 0.05 + ruhe(t) * 0.42 * Math.pow(Math.max(0, Math.sin(t * 0.61 + sd * 1.3 + 0.5) - 0.15), 1.4);
+      band(
+        g,
+        toPx,
+        t => -kies(t, -1),
+        t => kies(t, 1),
+        0.25
+      );
+    } else band(g, toPx, -0.62, 0.62, 0.5);
     g.fillStyle = 'rgb(0,0,255)';
     band(g, toPx, -(WT - 0.08), WT - 0.08, 0.5); // the flat ground is cut away here (the ditch mesh takes over)
     for (const s of STAIRS) {
@@ -358,6 +417,8 @@ export const STREAM = (() => {
     wpt,
     cOff,
     prof,
+    bucht, // natur-bach
+    ufer, // natur-bach
     zAt,
     zAtTA,
     across,

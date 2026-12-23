@@ -94,13 +94,22 @@ with lib.browser() as b:
                 uhr(h); E(HELP + '; 0')
                 il = setz('ufer-lichter', t2); steps(14); ql = J(f'NB.lage({il})'); r = J('({ n: GGBACHLICHT.S.lampen, an: GGBACHLICHT.S.an, da: GAME.scene.getObjectByName("ufer:schein").visible, quads: GGBACHLICHT.S.quads })')
                 if name == 'nacht': ck('by night they burn', r['an'] > 0.9 and r['da'], json.dumps(r))
-                bild('6_lichter_' + name, ql['t'] - 2.6, 2.7, 1.35, 1.9, -0.4, -0.5, 52); bild('6_lichter_nah_' + name, ql['t'] - 1.5, 1.7, 0.5, 1.4, -0.35, -0.55, 50); bild('6_lichter_laengs_' + name, ql['t'] - 4.6, 0.25, 0.7, 4.6, 0.0, -0.5, 46); E(f'GBAU.remove({il})'); warte(0.2)
+                bild('6_lichter_' + name, ql['t'] - 3.1, 1.35, 0.95, 2.6, -0.45, -0.5, 52); bild('6_lichter_nah_' + name, ql['t'] - 1.5, 1.7, 0.5, 1.4, -0.35, -0.55, 50); bild('6_lichter_laengs_' + name, ql['t'] - 4.6, 0.25, 0.7, 4.6, 0.0, -0.5, 46); E(f'GBAU.remove({il})'); warte(0.2)
                 for id in ('ufer-bank', 'ufer-bruecke', 'ufer-tritte', 'ufer-stufe', 'ufer-rad', 'ufer-traenke'):
                     if id not in ID or (name == 'daemmerung' and id != 'ufer-bank'): continue
                     i = setz(id, t2); steps(12); blick_auf(ID[id], J(f'NB.lage({i})')['t'], '7_' + id[5:] + '_' + name); E(f'GBAU.remove({i})'); warte(0.2)
             k1 = J('NB.kosten()'); print('KOSTEN nachts', json.dumps(k1), flush=True)
+            # ---------------- several things together, as one would live there: from the far bank, along the brook, from the meadow ----------------
+            B = [setz('ufer-bank', t2 - 1.6), setz('ufer-stufe', t2 + 2.2), setz('ufer-lichter', t1 - 1.6, {'w': 2.4}), setz('ufer-tritte', t1 + 1.6)]; steps(20); T0 = [J(f'NB.lage({i})')['t'] for i in B]; print('ZUSAMMEN', T0, flush=True)
+            for name, h in (('nacht', 22.6), ('abendsonne', 19.9)):
+                uhr(h); steps(6); bild('8_zusammen_ufer_' + name, t2 - 4.4, -1.35, 0.9, 5.2, 1.0, -0.3, 56); bild('8_zusammen_laengs_' + name, t2 - 5.6, 0.7, 0.95, 6.5, 0.3, -0.5, 54); bild('8_zusammen_zurueck_' + name, t1 + 5.0, 0.9, 1.0, -6.0, 0.2, -0.5, 54)
         else:
-            E('NB.ruhig()'); k0 = J('NB.kosten()'); bild('0_heute_quer', t1 + 1.6, -1.5, 0.95, -1.6, 1.5, -0.4, 55); bild('0_heute_laengs', t2 - 5.5, 3.6, 1.55, 6, 0.8, -0.6, 52)
+            # ---------------- the brook's own edge along the garden ----------------
+            for _ in range(24): E('GAME.step(0.3)')
+            r = J('GGBACHRAND.S'); print('RAND', json.dumps(r), flush=True); ck('the edge of the brook is there: a few stretches, not too dear', r['stuecke'] >= 2 and 12000 < r['tris'] < 70000, json.dumps(r))
+            E('GGBACHRAND.schalte(false)'); steps(3); kk = J('NB.kosten()'); E('GGBACHRAND.schalte(true)')
+            for _ in range(24): E('GAME.step(0.3)')
+            E('NB.ruhig()'); k0 = J('NB.kosten()'); print('KOSTEN Rand', json.dumps({'ohne': kk, 'mit': k0}), flush=True); bild('0_heute_quer', t1 + 1.6, -1.5, 0.95, -1.6, 1.5, -0.4, 55); bild('0_heute_laengs', t2 - 5.5, 3.6, 1.55, 6, 0.8, -0.6, 52)
             # ---------------- every type set by hand somewhere near: it springs to the bank ----------------
             for n, T in enumerate(TYP):
                 i = E(f"NB.setze('{T['id']}', {t1 if n % 2 else t2}, {{}}, {3.6 if n % 3 else -0.4})"); warte(); q = J(f'NB.lage({i})')

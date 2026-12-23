@@ -173,7 +173,9 @@ export const GB3D = (() => {
     u_holz2: () => GBUFERMAT.holz(true), // … darker and browner: branches, logs, some of the boards
     u_rad: () => MAT.larch, // the water wheel: a mesh of its own, it turns (gg/gg_bachufer.js)
     u_strahl: () => P(0xe3f0f2, { roughness: 0.12, transparent: true, opacity: 0.5, depthWrite: false }),
-    u_licht: () => P(0xffe2a8, { emissive: 0xffb866, emissiveIntensity: 0.55, roughness: 0.5 }),
+    // the brook's water where it stands higher (above a step): its own material once more, hiding the brook's surface below it
+    u_wasser: () => Object.assign(stillesWasser('uferwasser', 0x1e2419, 0.34, 1), { depthWrite: true }),
+    u_licht: () => P(0xf3e9d6, { emissive: 0xffb060, emissiveIntensity: 0.12, roughness: 0.42 }), // milky glass, wax (its glow: gg/gg_bachlicht.js)
     u_metall: () => P(0x5a4a3c, { metalness: 0.45, roughness: 0.62 }), // weathered bronze
     pflanze: () => GBKARTEN.material(), // garten-pflanzen: the plants of the beds as pictures (gbau/gb_karten.js)
     heckelaub: () => GBKARTEN.laubMaterial(), // garten-pflanzen: a cut hedge's leaf sprays (same program as the plant pictures)
@@ -492,7 +494,7 @@ export const GB3D = (() => {
   ]);
   FLAT.add('w_gischt'); // garten-wasser2: foam lies on the water
   FLAT.add('gel_tief'); // echt-bauen gelaende: the dark earth of an open pit
-  FLAT.add('u_kies').add('u_erde'); // natur-bach
+  FLAT.add('u_kies').add('u_erde').add('u_wasser').add('u_strahl'); // natur-bach
   function mat(key, o) {
     // garten-stile: an aged thing (o.alter 'grau' | 'moos'): the same material's tinted twin, made once (alt below)
     if (o && (o.alter === 'grau' || o.alter === 'moos'))

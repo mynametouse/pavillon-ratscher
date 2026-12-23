@@ -20,7 +20,7 @@ import { GB3D } from '../gbau/gb_3d.js';
 import { GBUFER } from '../gbau/gb_bachufer.js';
 export const GGBACHLICHT = (() => {
   const S = { lampen: 0, an: 0, quads: 0 };
-  const GLANZ = 11, // glints per flame
+  const GLANZ = 13, // of the trail on the water: five long soft pieces, eight glints on them
     ZELLEN = 4, // the pool's cells across
     WEIT = 60; // m: farther away nothing trembles
   let LAMPEN = [], // { x, y, z, k, s: its seed, laterne, boden, wz }
@@ -199,30 +199,33 @@ export const GGBACHLICHT = (() => {
         x0 = weg(-2.2 * SIG),
         x1 = weg(2.2 * SIG);
       for (let i = 0; i < GLANZ; i++) {
-        const e = (i + 0.5) / GLANZ,
-          x = x0 + (x1 - x0) * (e + 0.03 * Math.sin(t * 1.9 + i * 2.4 + l.s * 13)),
+        const weich = i < 5,
+          e = weich ? (i + 0.5) / 5 : (i - 4.5) / 8,
+          x = x0 + (x1 - x0) * (e + (weich ? 0 : 0.035 * Math.sin(t * 1.9 + i * 2.4 + l.s * 13))),
           th = (Math.atan2(H, D - x) - Math.atan2(h, x)) / 2,
           w = Math.exp((-th * th) / (2 * SIG * SIG)),
-          zit = Math.max(0, 0.55 + 0.6 * Math.sin(t * (2.1 + (i % 3) * 0.7) + i * 2.7 + l.s * 17)),
-          seit = 0.05 * Math.sin(t * 1.3 + i * 4.1 + l.s * 7) * (0.4 + e),
+          zit = weich ? 0.62 : Math.max(0, 0.5 + 0.65 * Math.sin(t * (2.1 + (i % 3) * 0.7) + i * 2.7 + l.s * 17)),
+          seit = (weich ? 0.012 : 0.045) * Math.sin(t * 1.3 + i * 4.1 + l.s * 7) * (0.4 + e),
           px = l.x + ux * x - uz * seit,
           pz = -l.y + uz * x + ux * seit,
-          nass = l.offen && S0 && Math.abs(S0.across(px, -pz)) < S0.WW - 0.035,
-          b = 0.03 + 0.05 * e + 0.02 * Math.sin(i * 5.3 + l.s * 3),
-          tief = 0.012 + 0.02 * e,
+          nass = l.offen && S0 && Math.abs(S0.across(px, -pz)) < S0.WW - 0.02,
+          b = weich ? 0.05 + 0.03 * e : 0.028 + 0.05 * e + 0.02 * Math.sin(i * 5.3 + l.s * 3),
+          tief = weich ? (x1 - x0) * 0.17 + 0.03 : 0.012 + 0.02 * e,
           // steeper views see less of it
-          f = nass ? hell * w * zit * (0.3 + 0.9 * Math.pow(1 - H / Math.hypot(H, D - x), 1.5)) : 0;
+          f = nass ? hell * w * zit * (0.45 + 0.9 * Math.pow(1 - H / Math.hypot(H, D - x), 1.3)) : 0;
         if (f < 0.004) quad(o + 2 + i, NULL, NULL, NULL, 0, 0, 0);
-        else
+        else {
+          const g = weich ? 0.95 : 2.6;
           quad(
             o + 2 + i,
-            [px, l.wz + 0.014, pz],
+            [px, l.wz + (weich ? 0.011 : 0.015), pz],
             [-uz * b, 0, ux * b],
             [ux * tief, 0, uz * tief],
-            2.3 * f,
-            1.25 * f,
-            0.42 * f
+            g * f,
+            g * 0.54 * f,
+            g * 0.18 * f
           );
+        }
       }
       const p = 0.34 * hell * (l.laterne ? 1 : 0.8);
       for (let z = 0; z < ZELLEN * ZELLEN; z++) {

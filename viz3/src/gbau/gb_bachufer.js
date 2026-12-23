@@ -669,6 +669,8 @@ export const GBUFER = (() => {
     maedesuess: { name: 'Mädesüß', h: 1.15, r: 0.28, wo: [0.8, 9], eur: 4.5 },
     lichtnelke: { name: 'Kuckucks-Lichtnelke', h: 0.5, r: 0.16, wo: [0.7, 9], eur: 3.5 },
     gras: { name: 'Ufergras', h: 0.3, r: 0.2, wo: [0.6, 9], eur: 0 },
+    randgras: { name: 'Ufergras', h: 0.3, r: 0.18, wo: [0.4, 9], eur: 0 },
+    moos: { name: 'Moos', h: 0.05, r: 0.16, wo: [0.4, 9], eur: 0 },
   };
   const MALT = {
     thymian(M, x, y, s, k, d) {
@@ -1344,6 +1346,32 @@ export const GBUFER = (() => {
         });
       }
     },
+    // the grass at the very edge, few broad blades hanging over the water (the brook's natural edge: many of them, each cheap)
+    randgras(M, x, y, s, k, d, o = {}) {
+      M.fuss(x, y);
+      const n = Math.round(13 * Math.min(1.5, s)),
+        w = Math.max(0.3, wuchs(d));
+      for (let j = 0; j < n; j++) {
+        const a0 = j * 2.399963 + rnd(k, 251),
+          q = (j + 0.5) / n,
+          alt = rnd(k + j, 252) > w;
+        klinge(
+          M,
+          [x + Math.cos(a0) * 0.09 * q * s, y + Math.sin(a0) * 0.05 * q * s, -0.015],
+          (o.hin ?? a0) + (rnd(k + j, 253) - 0.5) * 2.1,
+          0.15 + 0.6 * rnd(k + j, 254),
+          (0.2 + 0.26 * rnd(k + j, 255)) * s,
+          0.0088,
+          alt ? 'stroh' : 'halm',
+          0.9 + 0.9 * rnd(k + j, 256),
+          0.72 + 0.4 * rnd(k + j, 257)
+        );
+      }
+    },
+    // a cushion of moss, flat, alone
+    moos(M, x, y, s, k) {
+      polster(M, x, y, 0.15 * s, 0.04 * s, 'mattemoos', 'mattemoos', k, { m: 0, t: [0.86, 0.95, 0.8] });
+    },
     // the grass of the bank, bowing: o.hin (rad): over to that side
     gras(M, x, y, s, k, d, o = {}) {
       M.fuss(x, y);
@@ -1484,7 +1512,9 @@ export const GBUFER = (() => {
       rau = u.rau || 0,
       k = u.k || 1;
     let s = 0;
-    M.fuss(p.c[0], p.c[1]);
+    // (lose: every point lies on its own ground, its z over it – a root along the bank)
+    if (u.lose) M.fuss();
+    else M.fuss(p.c[0], p.c[1]);
     for (let i = 0; i < L.length; i++) {
       const a = L[Math.max(0, i - 1)],
         b = L[Math.min(L.length - 1, i + 1)],
@@ -1935,6 +1965,9 @@ export const GBUFER = (() => {
     ['Schäferhaken', 22],
     ['Weidenkorb mit Wolldecke', 75],
     ['Holzbauschrauben Edelstahl', 0.45],
+    ['Wasserrad', 85],
+    ['Vogeltränke', 78],
+    ['Weidenkorb, bepflanzt', 38],
     ...Object.values(ART).map(a => ['Pflanze ' + a.name, a.eur]),
   ];
   const preis = bez => {
@@ -1950,6 +1983,10 @@ export const GBUFER = (() => {
     'ufer-bruecke': 3.4,
     'ufer-bank': 1.5,
     'ufer-lichter': 0.3,
+    'ufer-stufe': 0.7,
+    'ufer-rad': 1.2,
+    'ufer-wurzel': 0.6,
+    'ufer-traenke': 0.7,
   };
   // T: the type (nothing when it is none of ours), db: metres from the brook's middle to its nearest corner → [[lvl, k, text, grund] …]
   function rat(T, B, db, quelle) {
