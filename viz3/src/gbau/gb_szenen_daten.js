@@ -4,7 +4,7 @@
 //   id, name, kurz (one line), gut (what it is good for), gruppe
 //   sucht   where it turns by itself: 'morgen' | 'abend' | 'sued' | 'blick' | 'bach' | 'wand' | 'baum' | 'sterne'
 //   tief    (wand) how far its middle stands from the wall         feuer: an open fire – not close to a house      nah: 0 … 1 how much it likes a house near
-//   baue(K) sets it with the kit of gb_szenen.js. The corner's frame: x to the right, y ahead (where one looks), w a turn clockwise or the point looked at.
+//   baue(K) sets it with the kit of gb_szenen.js (K.wand: a lamp for the wall behind it). The corner's frame: x to the right, y ahead (where one looks), w a turn clockwise or the point looked at.
 // Every thing is named with what may stand in for it (['feuerkorb', 'feuerschale']): what another branch brings is used as soon as it is there.
 // Nothing stands in a row: places are given as a hand would set them, the kit's chance (K.r) moves them a little with every mixture.
 export const GBSZDATEN = (() => {
@@ -581,6 +581,8 @@ export const GBSZDATEN = (() => {
         if (K.g > 0) K.stell(['blumenampel', 'lorbeer'], -w / 2 - 0.45, -0.45, K.r(-20, 20));
         K.stell(['terrakotta-gruppe', 'lorbeer'], w / 2 + 0.45, 0.55, -20);
         K.stell(['windspiel', 'laterne'], K.gr(0.9, 1.05, 1.6), 1.15, K.r(-20, 20));
+        K.wand(['wandlaterne'], K.gr(-w / 2 - 0.3, -w / 2 - 0.35, -w / 2 - 0.4), 1.75);
+        if (K.g > 0) K.wand(['wandlaterne'], w / 2 + 0.35, 1.75);
         streu(K, ['baerlauch', 'waldmeister', 'minze'], K.gr(4, 6, 8), 1.8, 2.3, -45, 30);
       },
     },
@@ -745,6 +747,8 @@ export const GBSZDATEN = (() => {
         K.stell(['terrakotta-gruppe', 'kraeuterkisten', 'lorbeer'], K.gr(0.5, 0.65, 1.05), -1.15, K.r(-15, 15));
         if (K.g > 0) K.stell(['wasserschale', 'holzbottich'], 1.8, 0.7, 0);
         K.stell(L_DREI, -0.65, -1.2, K.r(-20, 20));
+        K.wand(['wandlaterne'], K.r(-0.25, 0.25), 1.8);
+        if (K.g > 1) K.wand(['wandlaterne'], 1.6, 1.8);
         K.stell(L_GLAS, 0.95, 1.05, 0);
         if (K.g > 1) K.stell(['schaukelstuhl'], 2.7, 0.3, [0, 0.4], { auf: [[KISSEN3, 0, 0.02, 0, 'sitz']] });
         streu(
@@ -1131,6 +1135,7 @@ export const GBSZDATEN = (() => {
         if (K.g > 0) K.stell(['sz-bretterstapel', 'klappkiste'], -1.95, -0.75, K.r(-8, 8));
         if (K.g > 1) K.stell(['holzfass'], 2.55, 0.0, 0);
         K.stell(['laterne'], K.gr(0.95, 1.05, 1.3), -1.1, 0);
+        K.wand(['wandleuchte', 'wandlaterne'], K.r(-0.2, 0.2), 1.95);
         if (K.g > 0) K.stell(['zinkeimer'], 0.55, 1.05, 0);
         streu(
           K,

@@ -7,7 +7,8 @@
 // The corner's own frame: x to the right, y ahead – ahead is where one looks from its best seat –, metres, the middle at the origin; w: a thing's
 // turn, clockwise seen from above, 0 = it looks ahead (as its front does). A site heading az of the corner is that of its x axis, as a building's.
 //   GBSZENEN.LISTE                      the corners: { id, name, kurz, gut, sucht, … }
-//   GBSZENEN.baue(id, { g, k })         the layout: { teile: [T], pflanzen: [{ id, x, y }], r, id, g, k }      g: 0 | 1 | 2 (klein, mittel, groß), k: the mixture
+//   GBSZENEN.baue(id, { g, k })         the layout: { teile: [T], pflanzen: [{ id, x, y }], wand: [{ d, x, z }], r, id, g, k }      g: 0 | 1 | 2 (klein, mittel,
+//                                       groß), k: the mixture; wand: lamps for the wall it stands at
 //       T = { typ, o, x, y, w, hx, hy, vor, fl, kern, name, d? }     fl: lies on the ground · linie: a fence, a gate · kern: the corner is nothing without it ·
 //       dach: a roof, things stand under it · um: it goes round a trunk · los: it stands in another thing on purpose (a gate in its arch)
 //   GBSZENEN.setze(L, { x, y, az }, U, { baum })  … at a place of the garden U: { items: [{ typ, x, y, az, o, i }], pflanzen, weg: [names left out], lv, text,
@@ -320,6 +321,12 @@ export const GBSZENEN = (() => {
       if (Array.isArray(w) && !t.zu) t.zu = w;
       return lege(t);
     }
+    // a lamp for the wall behind the corner: at x along it, z above the ground (gg_szenen.js finds the wall; on free ground there is none)
+    const A = [];
+    const wand = (ids, x, z) => {
+      const id = nimm(ids, 'ding');
+      if (id) A.push({ d: id, x: r2(x), z });
+    };
     const pflanze = (id, x, y, q = {}) => void W.push(Object.assign({ id, x: r2(x), y: r2(y) }, q));
     // a point on a ring about the middle: angle clockwise from ahead
     const ring = (a, R0, mx = 0, my = 0) => [mx + sin(rad(a)) * R0, my + cos(rad(a)) * R0];
@@ -330,6 +337,8 @@ export const GBSZENEN = (() => {
       r,
       T,
       W,
+      A,
+      wand,
       oft: p => R() < p,
       eins: L => L[Math.floor(R() * L.length) % L.length],
       misch: L => {
@@ -451,7 +460,7 @@ export const GBSZENEN = (() => {
     }
     let r = 0.5;
     for (const t of teile) for (const p of t.frei ? formP(t) : ecken(t)) r = max(r, hypot(p[0], p[1]));
-    const L = { id, g, k, teile, pflanzen: K.W, r: r2(r), fehlt: [...aus].map(t => t.name), sucht: Z.sucht };
+    const L = { id, g, k, teile, pflanzen: K.W, r: r2(r), fehlt: [...aus].map(t => t.name), sucht: Z.sucht, wand: K.A };
     if (MEMO.size > 80) MEMO.delete(MEMO.keys().next().value);
     MEMO.set(key, L);
     return L;
@@ -912,6 +921,11 @@ export const GBSZENEN = (() => {
       const B = sagt(t.typ, t.o);
       eur += B.eur;
       std += B.std;
+      dinge++;
+    }
+    for (const q of L.wand || []) {
+      eur += ding(q.d).preis || 0;
+      std += 0.5;
       dinge++;
     }
     for (const p of L.pflanzen) {

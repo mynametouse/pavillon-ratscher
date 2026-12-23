@@ -34,7 +34,9 @@ import { GBAU } from '../gbau/gb_modus.js';
 import { GBSZENEN } from '../gbau/gb_szenen.js';
 import { GGGRIFFREIN as RN } from './gg_griff_rein.js';
 import { GGGEIST } from './gg_geist.js';
+import { GGDATEN } from './gg_dinge_daten.js';
 import { GGDINGE } from './gg_dinge.js';
+import { GGWAND } from './gg_dinge_wand.js';
 import { GGSZBILD } from './gg_szenen_bild.js';
 export const GGSZENEN = (() => {
   const S = {
@@ -455,6 +457,50 @@ export const GGSZENEN = (() => {
   // ---------------------------------------------------------------- set, turn, change ----------------------------------------------------------------
   const stand = () =>
     JSON.stringify(GBAU.state.items.map(it => [it.id, it.x, it.y, it.az])) + (GPLAN.state.items || []).length;
+  // the corner's lamps on the wall behind it, if there is one within three metres: a ray from in front of it finds the place (gg_dinge_wand.js), stored as
+  // gg_einrichten.js setzeFrei does – the garden's grid of 10 cm, the rest in the thing's own frame
+  function anWand(Q, z) {
+    const out = [],
+      Z = GBSZENEN.finde(Q.id);
+    if (!Q.wand || !Q.wand.length || !Z.tief) return out;
+    const r1 = v => Math.round(v * 10) / 10,
+      rc = new THREE.Raycaster(),
+      dir = new THREE.Vector3();
+    for (const q of Q.wand) {
+      const d = GGDATEN.byId.get(q.d),
+        [x, y] = GBSZENEN.welt(z, q.x, -Z.tief + 1.1),
+        [bx, by] = GBSZENEN.welt(z, q.x, -Z.tief);
+      dir.set(bx - x, 0, -(by - y)).normalize();
+      rc.set(new THREE.Vector3(x, boden(x, y) + q.z, -y), dir);
+      const p = d && GGWAND.unter(rc, d);
+      if (!p || Math.hypot(p[0] - x, p[1] - y) > 3) continue;
+      const az = Math.round(p.wand.az),
+        w = (az * Math.PI) / 180,
+        dx = p[0] - r1(p[0]),
+        dy = p[1] - r1(p[1]);
+      out.push({
+        typ: 'ding',
+        x: r1(p[0]),
+        y: r1(p[1]),
+        az: az % 360,
+        o: {
+          w: r1(Math.max(0.3, d.mass[0] + 0.2)),
+          d: r1(Math.max(0.3, d.mass[2] + 0.2)),
+          h: r1(Math.max(0.2, d.mass[1])),
+          moebel: [
+            {
+              d: q.d,
+              x: +(dx * Math.sin(w) + dy * Math.cos(w)).toFixed(2),
+              y: +(dy * Math.sin(w) - dx * Math.cos(w)).toFixed(2),
+              az: 90,
+              z: +p.wand.z.toFixed(2),
+            },
+          ],
+        },
+      });
+    }
+    return out;
+  }
   function setze() {
     const E = S.erg,
       Z = GBSZENEN.finde(S.id);
@@ -467,10 +513,13 @@ export const GGSZENEN = (() => {
       Q = L();
     let ids = [],
       n = 0;
+    const lampen = anWand(Q, z);
     const tue = () => {
       ids = GBAU.ersetze(
         [],
-        E.items.map(it => ({ typ: it.typ, x: it.x, y: it.y, az: it.az, o: JSON.parse(JSON.stringify(it.o)) }))
+        E.items
+          .map(it => ({ typ: it.typ, x: it.x, y: it.y, az: it.az, o: JSON.parse(JSON.stringify(it.o)) }))
+          .concat(lampen)
       );
       const db = GPLAN.data && GPLAN.data.db,
         pf = db ? E.pflanzen.filter(p => db.byId.get(p.id)) : [];
@@ -568,14 +617,16 @@ export const GGSZENEN = (() => {
   // ---------------------------------------------------------------- where it lies best ----------------------------------------------------------------
   const ORT = new Map();
   function orte(id) {
+    // (a large one asks for more room than a small one)
     const U = umfeld(),
-      k = id + '|' + UK;
+      g = S.id === id ? S.g : 1,
+      k = id + '|' + g + '|' + UK;
     if (!ORT.has(k)) {
       if (ORT.size > 60) ORT.clear();
       const t0 = performance.now();
       let r = [];
       try {
-        r = GBSZENEN.plaetze(id, U, 3);
+        r = GBSZENEN.plaetze(id, U, 3, GBSZENEN.baue(id, { g, k: 0 }));
       } catch (e) {
         console.warn('GGSZENEN', id, e);
       }

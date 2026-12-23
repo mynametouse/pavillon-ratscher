@@ -243,6 +243,23 @@ test('it is laid out and fitted in fast enough to follow the pointer', () => {
   assert.ok(ms < 25, ms.toFixed(1) + ' ms');
 });
 
+test('a corner at a wall brings lamps for the wall, and they are in its price', () => {
+  for (const Z of G.LISTE) {
+    const L = G.baue(Z.id, { g: 1, k: 0 });
+    if (Z.sucht !== 'wand') {
+      assert.equal(L.wand.length, 0, Z.id + ': no wall, no lamp on it');
+      continue;
+    }
+    assert.ok(Z.tief > 1 && L.wand.length >= 1, Z.id);
+    for (const q of L.wand) {
+      const d = GGDATEN.byId.get(q.d);
+      assert.ok(d.wand && d.hoch && q.z > 1.5 && q.z < 2.1 && Math.abs(q.x) < L.r, Z.id + ': ' + q.d);
+    }
+    const ohne = Object.assign({}, L, { wand: [] });
+    assert.ok(G.kosten(L).eur > G.kosten(ohne).eur + 40, Z.id + ': the lamps cost something');
+  }
+});
+
 test('without a picture a corner is drawn from above, day and evening', () => {
   for (const Z of G.LISTE) for (const a of [false, true]) {
     const s = GGSZBILD.skizze(G.baue(Z.id, { g: 1, k: 0 }), a);
