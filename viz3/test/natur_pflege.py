@@ -95,6 +95,15 @@ with lib.browser() as b:
             ck('„Automatik“: the mower, whether it runs, its week in stripes', len(A['d']) >= 1 and 'Mähroboter' in A['d'][0] and A['n'] >= 3 and A['z'] != '', json.dumps(A, ensure_ascii=False))
             ck('… and only between two hours after sunrise and two before dusk', all(t is None or (t[0] >= 7 and t[1] <= 19.5) for w in r if w[0] == 'maehroboter' for t in w[1]), json.dumps(r))
             shot('8_automatik')
+            # a drip line with a clock: its line comes with it, the pressure it lacks with one click more – then everything runs
+            LI = "[...document.querySelectorAll('#ggpflege .gg-pf-team li')].map(l => [l.querySelector('b').textContent, l.querySelector('.gg-chip').textContent])"
+            E("GGPFLEGE.tue('tropf')"); steps(4); warte("!!GGPFLEGE.stand.L", 90); steps(20)
+            L1 = J(LI); ln = J("GBAU.state.items.filter(i => i.typ === 'leitung').map(i => [i.o.netz, i.o.von && i.o.von[0], i.o.nach && i.o.nach[0]])")
+            ck('a drip line with a clock: the clock has its water line, what is missing is said', any('Gießuhr' in n and w == 'Druck fehlt' for n, w in L1) and any(x[0] == 'kalt' for x in ln), json.dumps([L1, ln], ensure_ascii=False))
+            pg.click('#ggpflege [data-fix^="druck"]', timeout=20000); steps(4); warte("!!GGPFLEGE.stand.L", 90); steps(20)
+            L2 = J(LI); z = E("document.querySelector('#ggpflege .gg-pf-z b').textContent")
+            ck('„Druckstation dazu“: everything runs', all(w == 'läuft' for _, w in L2) and z == 'Alles läuft', json.dumps([z, L2, J("GBAU.state.items.map(i => i.typ)")], ensure_ascii=False))
+            shot('8_alles_laeuft')
             # nobody is there for four weeks in a hot July: once without and once with helpers, day by day in the garden, and everything back afterwards
             ZU = "({ t: Math.round(CLOCK.t), e0: DN.e0, nah: GBSTAUDE.S.an, kl: (window.SITE_KLASSE || []).filter(k => k.id === 'pflege:gras').length })"
             vor = J(ZU)
@@ -114,7 +123,8 @@ with lib.browser() as b:
             shot('9_urlaub_ohne')
             pg.click('#ggpflege [data-wer="mit"]', timeout=20000); steps(20)
             S = J("({ kl: (window.SITE_KLASSE || []).filter(k => k.id === 'pflege:gras').map(k => [k.k, k.rang]) })")
-            ck('… with helpers it stays short where the mower goes', any(r == 1 and k == 17 for k, r in S['kl']), json.dumps(S))
+            W2 = J("GGPFBILD.stand.welk")
+            ck('… with helpers it stays short where the mower goes, the raised bed is fresh', any(r == 1 and k == 17 for k, r in S['kl']) and W2 == [], json.dumps([S, W2]))
             shot('10_urlaub_mit')
             pg.click('#ggpflege [data-pf="spiel"]', timeout=20000)
             t0 = time.time()
@@ -124,7 +134,7 @@ with lib.browser() as b:
             pg.click('#ggpflege [data-seite="arbeit"]', timeout=20000); steps(4)
             nach = J(ZU)
             ck('leaving the page puts date, light, lawn and plants back', nach == vor and J("GGPFBILD.stand.welk.length") == 0, json.dumps([vor, nach]))
-            E("for (let i = 0; i < 12 && GBAU.state.items.length > %d; i++) GG.verlauf.zurueck()" % n0); steps(6); warte("!!GGPFLEGE.stand.L", 90)
+            E("for (let i = 0; i < 20 && GBAU.state.items.length > %d; i++) GG.verlauf.zurueck()" % n0); steps(6); warte("!!GGPFLEGE.stand.L", 90)
             ck('undone step by step, the draft is empty again', E('GBAU.state.items.length') == n0, str(E('GBAU.state.items.length')))
         if 'arbeit' in SEC:
             # a ready garden: more to do, other works; the numbers follow the draft by themselves
