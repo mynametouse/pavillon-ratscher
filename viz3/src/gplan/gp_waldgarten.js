@@ -24,7 +24,8 @@
 //                  vorsicht: [{ was, satz }] poison and look-alikes among what grows here (all of them: GPWALD.daten(…).warnungen) }
 //     tiere:     [{ id, name, stand: 'wohnt' | 'kommt' | 'fehlt', satz, nuetzt, hat: […], fehlt: [{ satz, id }] }]
 //     bluete:    { monate: [12 × { wert, wer: [names] }], luecken: [months] }
-//     boden:     { satz, bedeckt: 0 … 1 | null, offen_m2, kompost_l }        arbeit: { std_jahr, std_woche, erst, pflanzen?: { jung, reif } (hours), mon: [12], groesste: [{ name, h }], satz }
+//     boden:     { satz, bedeckt: 0 … 1 | null, offen_m2, kompost_l }        arbeit: { std_jahr, std_woche, erst, pflanzen?: { jung, reif } (hours), mon: [12], groesste: [{ name, h }], satz,
+//                  selbst: { mehrjaehrig: 0 … 1, satz } | null (does the garden keep itself) }
 //     saetze:    { gut: [{ satz, keys }], fehlt: [{ satz, keys, luecke }], kurz } }
 //   GPWALD.essen(ein, jahr)          → essen of another year, without the pairs again (the slider)
 //   GPWALD.luecken(ein)              → as in rechne, each with a place already
@@ -387,6 +388,9 @@ export const GPWALD = (() => {
       k.bedarf = k.je * k.eigen;
       k.dicht = k.bedarf / k.A;
       k.sammelt = ((k.w.gibt || {}).stickstoff_g_m2 || 0) > 0;
+      // how far it covers the ground: what makes runners closes the gaps round it by itself, some fifteen centimetres a year (own estimate)
+      k.weit =
+        k.R * 1.1 + 0.05 + (!k.holz && u.form === 'auslaeufer' && k.p.form !== 'einjaehrig' ? min(0.6, 0.15 * k.a) : 0);
       k.teilt = 1; // how many times its own need roots in its soil
       k.von = [];
       k.weg = [];
@@ -459,16 +463,13 @@ export const GPWALD = (() => {
       const n = 14,
         r0 = k.holz ? 0.25 : k.R,
         r1w = max(k.Rw, r0 + 0.15),
-        nah = deck.filter(
-          q => q !== k && Math.abs(q.x - k.x) < r1w + q.R + 0.3 && Math.abs(q.y - k.y) < r1w + q.R + 0.3
-        );
+        nah = deck.filter(q => q !== k && Math.abs(q.x - k.x) < r1w + q.weit && Math.abs(q.y - k.y) < r1w + q.weit);
       for (let i = 0; i < n; i++) {
         const r = sqrt(r0 * r0 + ((r1w * r1w - r0 * r0) * (i + 0.5)) / n),
           w = i * 2.39996,
           x = k.x + Math.cos(w) * r,
           y = k.y + Math.sin(w) * r;
-        if (!nah.some(q => (q.x - x) ** 2 + (q.y - y) ** 2 < (q.R * 1.1 + 0.05) ** 2) && !bett.some(P => inP(P, x, y)))
-          g++;
+        if (!nah.some(q => (q.x - x) ** 2 + (q.y - y) ** 2 < q.weit * q.weit) && !bett.some(P => inP(P, x, y))) g++;
       }
       k.gras = g / n;
       const gleich = 1 - Math.abs(k.tiefe - N.grasTief) / max(k.tiefe, N.grasTief);
@@ -762,7 +763,9 @@ export const GPWALD = (() => {
     for (const z of (D.wald && D.wald.beziehungen) || []) {
       if (z.a === 'rasen' || z.b === 'rasen' || z.wodurch === 'stickstoff' || z.wodurch === 'befruchter') continue; // (reckoned above, from the distances)
       const A = alle(D.wer(z.a)),
-        Bq = A.length ? alle(D.wer(z.b)) : [];
+        // (what helps „Gemüse“ or „Beeren“ is no news for a phlox or a willow that happens to stand in the same storey)
+        nurEssbar = /^\w+:/.test(z.b) && /Gemüse|Beere/.test(z.satz),
+        Bq = A.length ? alle(D.wer(z.b)).filter(k => !nurEssbar || (k.w.isst || []).length) : [];
       if (!Bq.length) continue;
       const nah = new Map();
       buch(A, Bq, z.radius_m ?? null, (a, b, d, weit) => {
@@ -1110,17 +1113,12 @@ export const GPWALD = (() => {
   }
   // ---------------- the ground under trees and shrubs: grown over, or grass and bare earth ----------------
   function bodenSatz(Z, G) {
-    // (what makes runners closes the gaps by itself: some fifteen centimetres a year, own estimate)
     const deck = G.K.filter(
         k =>
           !k.heute &&
           (k.w.stockwerk === 'boden' || k.w.stockwerk === 'staude' || k.w.stockwerk === 'wurzel') &&
           k.p.form !== 'einjaehrig'
-      ).map(k => ({
-        x: k.x,
-        y: k.y,
-        weit: k.R * 1.15 + 0.05 + (k.w.wurzel.form === 'auslaeufer' ? min(0.6, 0.15 * k.a) : 0),
-      })),
+      ),
       bett = Z.X.filter(e => e.P && e.g && /stauden|gemuese|wildhecke/.test(e.g.art)).map(e => e.P);
     let ganz = 0,
       zu = 0;
@@ -1475,6 +1473,7 @@ export const GPWALD = (() => {
       reif = M2.reduce((s, q) => s + q[1], 0) / 60,
       ruhig = M2.length > 4 && M2.length > Z.P.length * 0.7 && jung > reif * 1.3 && jung > 2;
     return {
+      selbst: selbst(Z),
       std_jahr: r1(R.h),
       std_woche: r1(R.woche),
       erst: r1(R.erst),
@@ -1496,6 +1495,26 @@ export const GPWALD = (() => {
                 ? ` Die Pflanzen selbst wollen im ersten Jahr ${PFAUF.wort(jung)}, ausgewachsen noch ${PFAUF.wort(reif)}.`
                 : ''
             }`,
+    };
+  }
+  // does the garden keep itself? What comes back every year, what is sown again, what has to be renewed first (waldgarten.json bleibt_jahre)
+  function selbst(Z) {
+    const n = Z.P.length,
+      jahre = q => q.w.bleibt_jahre ?? (q.p.form === 'einjaehrig' ? 1 : 15),
+      neu = Z.P.filter(q => jahre(q) <= 2),
+      // (runners renew themselves)
+      alt = Z.P.filter(q => jahre(q) > 2 && jahre(q) <= 6 && (q.w.wurzel || {}).form !== 'auslaeufer').sort(
+        (a, b) => jahre(a) - jahre(b)
+      )[0];
+    if (!n) return null;
+    const satz =
+      n === 1
+        ? `${T.gross(T.der(Z.P[0].name))} ${neu.length ? 'wird jedes Jahr neu gesät' : 'kommt jedes Jahr von selbst wieder'}.`
+        : `${neu.length === n ? 'Alle Pflanzen sät oder setzt man jedes Jahr neu' : neu.length ? `${T.gross(T.anzahl(n - neu.length))}${n - neu.length === 1 ? 'e' : ''} von ${T.anzahl(n)} Pflanzen ${n - neu.length === 1 ? 'kommt' : 'kommen'} jedes Jahr von selbst wieder, ${neu.length === 1 ? 'eine sät' : T.anzahl(neu.length) + ' sät'} man neu` : `Alle ${T.anzahl(n)} Pflanzen kommen jedes Jahr von selbst wieder`}.`;
+    return {
+      mehrjaehrig: r2(1 - neu.length / n),
+      satz:
+        satz + (alt ? ` Als Erstes erneuert man ${T.den(alt.name)}, nach etwa ${T.anzahl(jahre(alt))} Jahren.` : ''),
     };
   }
   // ---------------- the whole ----------------
@@ -1578,6 +1597,8 @@ export const GPWALD = (() => {
         1.2 + R.essen.anteil.vitc,
         `${wann(round(R.jahr))} deckt der Garten ${T.prozent(R.essen.anteil.vitc)} des Vitamin C, das zwei Menschen brauchen.`
       );
+    const s = R.arbeit.selbst;
+    if (s && K.length > 5 && s.mehrjaehrig >= 0.9) dazu(1.8 + s.mehrjaehrig * 0.5, s.satz);
     const wohl = K.length ? nimm(k => k.licht === 'gut' && k.naehr === 'satt').length / K.length : 0;
     if (K.length > 3 && wohl > 0.7)
       dazu(1 + wohl, `${T.prozent(wohl)} der Pflanzen stehen richtig: genug Licht, genug Nahrung.`);
@@ -1607,8 +1628,8 @@ export const GPWALD = (() => {
       );
     const lu = a.bluete.luecken.filter(m => !b.bluete.luecken.includes(m)),
       ln = b.bluete.luecken.filter(m => !a.bluete.luecken.includes(m));
-    if (lu.length) dazu('bluete', `Blüten auch im ${T.monate(lu)}`, true, 2.4);
-    if (ln.length) dazu('bluete', `im ${T.monate(ln)} blüht nichts mehr`, false, 2.4);
+    if (lu.length) dazu('bluete', `Blüten auch ${T.im(lu)}`, true, 2.4);
+    if (ln.length) dazu('bluete', `${T.im(ln)} blüht nichts mehr`, false, 2.4);
     const hu = zahl(a, k => k.naehr === 'hungert') - zahl(b, k => k.naehr === 'hungert'),
       du = zahl(a, k => k.licht === 'dunkel') - zahl(b, k => k.licht === 'dunkel'),
       pf = n => (n === 1 ? 'eine Pflanze' : T.anzahl(n) + ' Pflanzen');

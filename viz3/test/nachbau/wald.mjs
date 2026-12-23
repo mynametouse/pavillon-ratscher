@@ -14,20 +14,20 @@ await E(
   `fetch(new URL('gartenplaner/waldgarten.json', document.baseURI)).then(r => r.ok ? r.json() : null).then(j => { window.WALDJSON = j; }).catch(() => {})`
 );
 console.log('waldgarten.json', E('window.WALDJSON ? Object.keys(WALDJSON.arten).length + " Arten" : "nicht da"'));
-E(
-  `window.WD = GPWALD.daten({ db: GPLAN.data.db, wald: WALDJSON }); GPWALD.arten = window.GBBESTREIN ? GBBESTREIN.ARTEN : null; 0`
-);
+E(`window.WD = GPWALD.daten({ db: GPLAN.data.db, wald: WALDJSON }); 0`);
 const zeile = (n, R, ms) => {
   const K = Object.values(R.je).filter(k => !k.heute);
   console.log(
     `${n}: ${K.length} Pflanzen, ${Object.values(R.je).length - K.length} Bäume von heute, ${R.paare.length} Paare, ${Math.round(R.essen.kg)} kg, ${R.tiere.filter(t => t.stand === 'wohnt').length} Tiere, ${ms.toFixed(0)} ms\n   ${R.saetze.kurz}`
   );
   for (const k of K) if (k.saetze.some(s => /undefined|NaN/.test(s))) FUND.push(n + ': ' + k.saetze.join(' '));
+  for (const v of R.essen.vorsicht) console.log('   Vorsicht: ' + v.was);
 };
 const rechne = (n, plan) => {
   E(`window.WE = { daten: WD, site: GPLAN.site(), jahr: 5, pflanzen: ${plan}.pflanzen.map((q, i) => ({ key: 'p' + i, id: q.id, x: q.x, y: q.y })),
     bauten: ${plan}.items.map((it, i) => ({ key: 'bau:' + i, typ: it.typ, name: it.name, x: it.x, y: it.y, az: it.az, o: it.o,
-      P: it.o && it.o.f ? GBFORM.welt(it, GBFORM.umriss(it.o.f)).map(p => [p[0], p[1]]) : null })) }; 0`);
+      P: it.o && it.o.f ? GBFORM.welt(it, GBFORM.umriss(it.o.f)).map(p => [p[0], p[1]]) : null,
+      arten: window.GGBLUETE && GGBLUETE.arten && /beet|gewaechshaus/.test(it.typ) ? GGBLUETE.arten(GBAU.built(it)) : null })) }; 0`);
   const t = performance.now();
   E('window.WR = GPWALD.rechne(WE); 0');
   const ms = performance.now() - t;

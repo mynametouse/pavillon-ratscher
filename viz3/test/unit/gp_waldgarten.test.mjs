@@ -375,6 +375,25 @@ test('Vorsicht: die Warnungen stehen dort, wo wächst, wovon sie sprechen; alle 
   assert.deepEqual(was({ pflanzen: [pf('baerlauch', 0, 0)] }), ['Bärlauch']);
   assert.deepEqual(was({ bauten: [{ key: 'p', typ: 'ding', x: 6, y: 0, o: { moebel: [{ d: 'sz-pilzstaemme' }] } }] }), ['Pilze']); // prettier-ignore
 });
+test('Hält er sich selbst: was wiederkommt, was man neu sät; Ausläufer drängen mit den Jahren das Gras zurück', () => {
+  const R = garten([pf('apfel-rebella', 0, 0), pf('johannisbeere-rot', 4, 0), pf('buschbohne', 2, 4)]);
+  assert.equal(R.arbeit.selbst.mehrjaehrig, 0.67);
+  assert.match(R.arbeit.selbst.satz, /^Zwei von drei Pflanzen kommen jedes Jahr von selbst wieder, eine sät man neu\./);
+  assert.equal(garten([]).arbeit.selbst, null);
+  // the same currant, with six strawberries round it: young they are no carpet, five years on there is hardly any grass left at its roots
+  const beere = [0, 1, 2, 3, 4, 5].map(i => pf('walderdbeere', Math.cos(i * 1.047) * 0.9, Math.sin(i * 1.047) * 0.9)),
+    strauch = pf('johannisbeere-rot', 0, 0),
+    satt = (P, jahr) => {
+      const k = je(garten(P, { jahr }), 'johannisbeere');
+      return k.n.bekommt / k.n.braucht;
+    };
+  assert.ok(
+    satt([strauch, ...beere], 5) > satt([strauch], 5) + 0.05,
+    `${satt([strauch], 5)} → ${satt([strauch, ...beere], 5)}`
+  );
+  const v = GPWALD.vergleiche(garten([strauch]), garten([strauch, ...beere]));
+  assert.ok(!/im [A-Z][a-zä]+ bis/.test(v.satz + v.teile.map(q => q.satz).join(' ')), v.satz);
+});
 test('Der Regler: jedes Jahr dieselbe Geschichte, Bäume tragen mit den Jahren mehr', () => {
   const ein = { ...EIN, site: SITE, daten: D },
     R = GPWALD.rechne({ ...ein, jahr: 10 }),
