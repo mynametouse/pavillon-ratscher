@@ -10,100 +10,225 @@ import { FMASS } from './fert_mass.js';
 import { FTEILE } from './fert_mod_fraese_teile.js';
 import { FFRAESE } from './fert_mod_fraese.js';
 export const FLEIT = (() => {
-  const { sin, cos, PI, hypot, abs } = Math,
+  const { sin, cos, PI, hypot, abs, sqrt, min, max, floor } = Math,
     { VOR, WEG } = FMASS,
     M = FFRAESE,
     LI = M.LI;
   const SAUGER = FTEILE.SAUGER || [-LI * 0.28, -0.555, 0.6]; // the upper end of the fixed hose behind the stand
   // the lengths of the four pieces, a little more than each needs where its ends are farthest apart; the radii of hose and sleeve
   const weit = hypot(M.BOGEN.p[0] - SAUGER[0], WEG.y[1] - VOR + M.BOGEN.p[1] - SAUGER[1], M.BOGEN.p[2] - SAUGER[2]),
-    LANG = { schuh: 0.72, sauger: weit * 1.01, kasten: 0.48, steuerung: 0.98 },
+    LANG = { schuh: 0.72, sauger: weit * 1.01, kasten: 0.48, steuerung: 0.965 },
     RS = 0.0232,
     RK = 0.0088;
-  // a bow from A (direction a) to B (direction b) of the length L: n + 1 points at even distances
-  const FEIN = 40;
-  function bogen(A, a, B, b, L, n, um = 1) {
-    const P = k => {
-      const Q = [];
-      for (let i = 0; i <= FEIN; i++) {
-        const t = i / FEIN,
-          u = 1 - t,
-          c0 = u * u * u,
-          c1 = 3 * u * u * t,
-          c2 = 3 * u * t * t,
-          c3 = t * t * t;
-        Q.push([0, 1, 2].map(j => c0 * A[j] + c1 * (A[j] + a[j] * k) + c2 * (B[j] - b[j] * k * um) + c3 * B[j]));
+  // A bow from A (direction a) to B (direction b), a cubic curve whose two arms grow until it is L long; into P from the point `o` on: n + 1 points at even
+  // distances. In every picture of a running machine there are four of them: plain numbers, no arrays. The points of the curve are straight lines in the
+  // arms' length k (G + k H), so that a piece between two of them is √(g + 2 k m + k² h) long.
+  const FEIN = 24,
+    X = new Float64Array(3 * FEIN + 3), // G
+    Y = new Float64Array(3 * FEIN + 3), // H
+    Q = new Float64Array(3 * FEIN), // g, m, h of every piece
+    S = new Float64Array(FEIN + 1); // the way so far
+  function bogenIn(P, o, A, a, B, b, L, n, um) {
+    for (let i = 0; i <= FEIN; i++) {
+      const t = i / FEIN,
+        u = 1 - t,
+        c1 = 3 * u * u * t,
+        c2 = 3 * u * t * t,
+        ca = u * u * u + c1,
+        cb = c2 + t * t * t;
+      for (let j = 0; j < 3; j++) {
+        X[i * 3 + j] = ca * A[j] + cb * B[j];
+        Y[i * 3 + j] = c1 * a[j] - c2 * b[j] * um;
       }
-      return Q;
-    };
-    const lang = Q => {
-      let s = 0;
-      for (let i = 1; i < Q.length; i++)
-        s += hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1], Q[i][2] - Q[i - 1][2]);
-      return s;
-    };
-    // the longer the arms of the curve, the longer the bow
-    let lo = 0.02,
-      hi = 2.4;
-    for (let i = 0; i < 15; i++) {
-      const m = (lo + hi) / 2;
-      if (lang(P(m)) < L) lo = m;
-      else hi = m;
     }
-    const Q = P((lo + hi) / 2),
-      S = [0];
-    for (let i = 1; i < Q.length; i++)
-      S.push(S[i - 1] + hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1], Q[i][2] - Q[i - 1][2]));
-    const R = [];
+    for (let i = 0; i < FEIN; i++) {
+      let g = 0,
+        m = 0,
+        h = 0;
+      for (let j = 0; j < 3; j++) {
+        const x = X[i * 3 + 3 + j] - X[i * 3 + j],
+          y = Y[i * 3 + 3 + j] - Y[i * 3 + j];
+        g += x * x;
+        m += x * y;
+        h += y * y;
+      }
+      Q[i * 3] = g;
+      Q[i * 3 + 1] = m;
+      Q[i * 3 + 2] = h;
+    }
+    // (the length grows ever faster with k: from the far end Newton's steps run down to it)
+    let k = 2.4;
+    for (let r = 0; r < 12; r++) {
+      let l = -L,
+        d = 0;
+      for (let i = 0; i < FEIN * 3; i += 3) {
+        const e = sqrt(Q[i] + 2 * k * Q[i + 1] + k * k * Q[i + 2]) || 1e-9;
+        l += e;
+        d += (Q[i + 1] + k * Q[i + 2]) / e;
+      }
+      const neu = d > 1e-6 ? max(0.02, k - l / d) : 0.02,
+        weg = abs(neu - k);
+      k = neu;
+      if (weg < 1e-6) break;
+    }
+    for (let i = 0; i < FEIN; i++) S[i + 1] = S[i] + sqrt(Q[i * 3] + 2 * k * Q[i * 3 + 1] + k * k * Q[i * 3 + 2]);
     let j = 0;
     for (let i = 0; i <= n; i++) {
       const s = (S[FEIN] * i) / n;
       while (j < FEIN - 1 && S[j + 1] < s) j++;
-      const t = (s - S[j]) / (S[j + 1] - S[j] || 1);
-      R.push([0, 1, 2].map(q => Q[j][q] + (Q[j + 1][q] - Q[j][q]) * t));
+      const t = (j + (s - S[j]) / (S[j + 1] - S[j] || 1)) / FEIN,
+        u = 1 - t,
+        c1 = 3 * u * u * t,
+        c2 = 3 * u * t * t,
+        ca = u * u * u + c1,
+        cb = c2 + t * t * t;
+      for (let q = 0; q < 3; q++) P[(o + i) * 3 + q] = ca * A[q] + cb * B[q] + k * (c1 * a[q] - c2 * b[q] * um);
     }
-    return R;
   }
-  const NS = [28, 32],
-    NK = [20, 28];
-  function wege(w) {
+  // (tests, trying out) the same as a list of points
+  function bogen(A, a, B, b, L, n, um = 1) {
+    const P = new Float64Array(3 * n + 3);
+    bogenIn(P, 0, A, a, B, b, L, n, um);
+    return liste(P);
+  }
+  const liste = P => Array.from({ length: P.length / 3 }, (_, i) => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]);
+  const NS = [28, 32], // pieces of the hose before and behind its ring, of the sleeve
+    NK = [20, 28],
+    AB = [0, 0, -1],
+    REIN = [0, 0.94, -0.34],
+    A0 = [0, 0, 0],
+    R0 = [0, 0, 0];
+  function saugWeg(w, P) {
     const gy = w.y - VOR,
-      { STUTZEN: s, BOGEN: g, KABEL: k, AB: o } = M,
-      ring = B => [B.p[0], gy + B.p[1], B.p[2]];
+      { STUTZEN: s, BOGEN: g } = M;
     // (the hose is slipped 18 mm over the stub)
-    const A = bogen(
-        [0, 1, 2].map(i => [w.x, w.y, w.b][i] + s.p[i] - s.d[i] * 0.018),
-        s.d,
-        ring(g),
-        g.d,
-        LANG.schuh,
-        NS[0],
-        1
-      ),
-      B = bogen(ring(g), g.d, SAUGER, [0, 0, -1], LANG.sauger, NS[1], 0.2),
-      C = bogen([w.x + o.p[0], gy + o.p[1], w.n + o.p[2]], o.d, ring(k), k.d, LANG.kasten, NK[0], 1.5),
-      D = bogen(ring(k), k.d, M.DOSE, [0, 0.94, -0.34], LANG.steuerung, NK[1], 0.4);
-    return { saug: A.concat(B.slice(1)), kabel: C.concat(D.slice(1)) };
+    A0[0] = w.x + s.p[0] - s.d[0] * 0.018;
+    A0[1] = w.y + s.p[1] - s.d[1] * 0.018;
+    A0[2] = w.b + s.p[2] - s.d[2] * 0.018;
+    R0[0] = g.p[0];
+    R0[1] = gy + g.p[1];
+    R0[2] = g.p[2];
+    bogenIn(P, 0, A0, s.d, R0, g.d, LANG.schuh, NS[0], 1);
+    bogenIn(P, NS[0], R0, g.d, SAUGER, AB, LANG.sauger, NS[1], 0.2);
   }
-  // a frame that goes along a line without turning: tangent, two directions across
-  function rahmen(P) {
-    const n = P.length,
-      F = [];
-    let X = null;
-    for (let i = 0; i < n; i++) {
-      const a = P[i ? i - 1 : 0],
-        b = P[i < n - 1 ? i + 1 : i],
-        d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
-        l = hypot(...d) || 1,
-        T = d.map(v => v / l);
-      if (!X) X = abs(T[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
-      const q = X[0] * T[0] + X[1] * T[1] + X[2] * T[2];
-      X = X.map((v, j) => v - T[j] * q);
-      const lx = hypot(...X) || 1;
-      X = X.map(v => v / lx);
-      F.push([X, [T[1] * X[2] - T[2] * X[1], T[2] * X[0] - T[0] * X[2], T[0] * X[1] - T[1] * X[0]]]);
+  function kabelWeg(w, P) {
+    const gy = w.y - VOR,
+      { KABEL: g, AB: o } = M;
+    A0[0] = w.x + o.p[0];
+    A0[1] = gy + o.p[1];
+    A0[2] = w.n + o.p[2];
+    R0[0] = g.p[0];
+    R0[1] = gy + g.p[1];
+    R0[2] = g.p[2];
+    bogenIn(P, 0, A0, o.d, R0, g.d, LANG.kasten, NK[0], 1.5);
+    bogenIn(P, NK[0], R0, g.d, M.DOSE, REIN, LANG.steuerung, NK[1], 1.2);
+  }
+  function wege(w) {
+    const a = new Float64Array(3 * (NS[0] + NS[1] + 1)),
+      b = new Float64Array(3 * (NK[0] + NK[1] + 1));
+    saugWeg(w, a);
+    kabelWeg(w, b);
+    return { saug: liste(a), kabel: liste(b) };
+  }
+  // two directions across a line at every point (six numbers), carried along without turning round it; `st`: every st-th point counts
+  function rahmen(P, F, st) {
+    const n = P.length / 3;
+    let x = 0,
+      y = 0,
+      z = 0;
+    for (let i = 0; i < n; i += st) {
+      const a = max(0, i - st) * 3,
+        b = min(n - 1, i + st) * 3;
+      let u = P[b] - P[a],
+        v = P[b + 1] - P[a + 1],
+        w = P[b + 2] - P[a + 2],
+        l = hypot(u, v, w) || 1;
+      u /= l;
+      v /= l;
+      w /= l;
+      if (!i) {
+        x = abs(u) < 0.9 ? 1 : 0;
+        y = 1 - x;
+      }
+      const q = x * u + y * v + z * w;
+      x -= u * q;
+      y -= v * q;
+      z -= w * q;
+      l = hypot(x, y, z) || 1;
+      x /= l;
+      y /= l;
+      z /= l;
+      const f = (i / st) * 6;
+      F[f] = x;
+      F[f + 1] = y;
+      F[f + 2] = z;
+      F[f + 3] = v * z - w * y;
+      F[f + 4] = w * x - u * z;
+      F[f + 5] = u * y - v * x;
     }
-    return F;
+  }
+  // a tube of k corners round a line (three's frame: y up)
+  function rund(g, P, F, st, k, r) {
+    const n = F.length / 6,
+      { pos, nor } = g;
+    for (let i = 0; i <= k; i++) {
+      const w = (i / k) * 2 * PI,
+        u = cos(w),
+        v = sin(w);
+      for (let j = 0; j < n; j++) {
+        const f = j * 6,
+          p = j * st * 3,
+          e = (j * (k + 1) + i) * 3,
+          a = F[f] * u + F[f + 3] * v,
+          b = F[f + 1] * u + F[f + 4] * v,
+          c = F[f + 2] * u + F[f + 5] * v;
+        pos[e] = P[p] + a * r;
+        pos[e + 1] = P[p + 2] + c * r;
+        pos[e + 2] = -P[p + 1] - b * r;
+        nor[e] = a;
+        nor[e + 1] = c;
+        nor[e + 2] = -b;
+      }
+    }
+  }
+  // the wire in the hose's wall: a band wound round it, seen from outside and through the hose from inside
+  function draht(g, P, F, st, nw, kw, br) {
+    const n = F.length / 6,
+      { pos, nor } = g;
+    for (let j = 0; j < nw; j++) {
+      const t = (j / (nw - 1)) * (n - 1),
+        i = min(n - 2, floor(t)),
+        e = t - i,
+        p = i * st * 3,
+        q = p + st * 3,
+        f = i * 6,
+        w = (j / kw) * 2 * PI,
+        u = cos(w),
+        v = sin(w),
+        tx = P[q] - P[p],
+        ty = P[q + 1] - P[p + 1],
+        tz = P[q + 2] - P[p + 2],
+        lt = br / (hypot(tx, ty, tz) || 1);
+      let a = (F[f] * (1 - e) + F[f + 6] * e) * u + (F[f + 3] * (1 - e) + F[f + 9] * e) * v,
+        b = (F[f + 1] * (1 - e) + F[f + 7] * e) * u + (F[f + 4] * (1 - e) + F[f + 10] * e) * v,
+        c = (F[f + 2] * (1 - e) + F[f + 8] * e) * u + (F[f + 5] * (1 - e) + F[f + 11] * e) * v;
+      const l = hypot(a, b, c) || 1;
+      a /= l;
+      b /= l;
+      c /= l;
+      for (let k = 0; k < 4; k++) {
+        const s = k & 1 ? lt : -lt,
+          innen = k > 1,
+          r = innen ? RS + 0.0002 : RS + 0.0003,
+          o = (j * 4 + k) * 3;
+        pos[o] = P[p] + tx * (e + s) + a * r;
+        pos[o + 1] = P[p + 2] + tz * (e + s) + c * r;
+        pos[o + 2] = -(P[p + 1] + ty * (e + s) + b * r);
+        nor[o] = innen ? -a : a;
+        nor[o + 1] = innen ? -c : c;
+        nor[o + 2] = innen ? b : -b;
+      }
+    }
   }
   const leer = (nv, idx, col) => ({
     pos: new Float32Array(nv * 3),
@@ -127,27 +252,27 @@ export const FLEIT = (() => {
     for (let i = 0; i < nv; i++) c.set(f(i), i * 3);
     return c;
   };
-  const FEINHEIT = { k1: 14, k2: 8, steig: 0.024, kw: 8, br: 0.0011, jede: 1 }, // corners round the hose, the sleeve; from turn to turn of the wire, corners a turn
-    GROB = { k1: 8, k2: 5, steig: 0.05, kw: 6, br: 0.002, jede: 2 }; // … of the still picture, with every second ring
+  const FEINHEIT = { k1: 14, k2: 8, steig: 0.024, kw: 8, br: 0.0011, st: 1 }, // corners round the hose, the sleeve; from turn to turn of the wire, corners a turn
+    GROB = { k1: 8, k2: 5, steig: 0.05, kw: 6, br: 0.002, st: 2 }; // … of the still picture, with every second ring
   function neu(roh = false) {
-    const { k1: K1, k2: K2, steig: STEIG, kw: KW, br, jede } = roh ? GROB : FEINHEIT,
-      ns = (NS[0] + NS[1]) / jede + 1,
-      nk = (NK[0] + NK[1]) / jede + 1,
-      windungen = Math.floor((LANG.schuh + LANG.sauger) / STEIG),
-      nw = windungen * KW + 1,
+    const { k1, k2, steig, kw, br, st } = roh ? GROB : FEINHEIT,
+      ns = NS[0] + NS[1] + 1,
+      nk = NK[0] + NK[1] + 1,
+      rs = (ns - 1) / st + 1,
+      rk = (nk - 1) / st + 1,
+      nw = floor((LANG.schuh + LANG.sauger) / steig) * kw + 1,
       hell = FNETZ.lin('#c9cdd0'),
       d1 = FNETZ.lin('#1b1d1f'),
       d2 = FNETZ.lin('#2b2e31'),
       I = [];
-    // the wire: a narrow band on the hose, seen from outside and through the hose from inside
     for (let j = 0; j < nw - 1; j++) {
       const a = j * 4;
       I.push(a, a + 1, a + 4, a + 1, a + 5, a + 4, a + 2, a + 6, a + 3, a + 3, a + 6, a + 7);
     }
     const glas = leer(
-        ns * (K1 + 1),
-        rohrIdx(ns, K1),
-        farben(ns * (K1 + 1), () => [1, 1, 1])
+        rs * (k1 + 1),
+        rohrIdx(rs, k1),
+        farben(rs * (k1 + 1), () => [1, 1, 1])
       ),
       metall = leer(
         nw * 4,
@@ -155,62 +280,31 @@ export const FLEIT = (() => {
         farben(nw * 4, () => hell)
       ),
       matt = leer(
-        nk * (K2 + 1),
-        rohrIdx(nk, K2),
-        farben(nk * (K2 + 1), i => (Math.floor(i / (K2 + 1)) % 2 ? d1 : d2))
-      );
-    let alt = null;
-    // corner i of a net: the point p shifted by r along the direction (three's frame: y up)
-    const setz = (g, i, p, q, r) => {
-      g.pos[i * 3] = p[0] + q[0] * r;
-      g.pos[i * 3 + 1] = p[2] + q[2] * r;
-      g.pos[i * 3 + 2] = -(p[1] + q[1] * r);
-      g.nor[i * 3] = q[0];
-      g.nor[i * 3 + 1] = q[2];
-      g.nor[i * 3 + 2] = -q[1];
-    };
-    const rund = (g, P, F, k, r) => {
-      for (let j = 0; j < P.length; j++)
-        for (let i = 0; i <= k; i++) {
-          const w = (i / k) * 2 * PI,
-            u = cos(w),
-            v = sin(w),
-            [X, Y] = F[j];
-          setz(g, j * (k + 1) + i, P[j], [X[0] * u + Y[0] * v, X[1] * u + Y[1] * v, X[2] * u + Y[2] * v], r);
-        }
-    };
+        rk * (k2 + 1),
+        rohrIdx(rk, k2),
+        farben(rk * (k2 + 1), i => (floor(i / (k2 + 1)) % 2 ? d1 : d2))
+      ),
+      PS = new Float64Array(ns * 3),
+      PK = new Float64Array(nk * 3),
+      FS = new Float64Array(rs * 6),
+      FK = new Float64Array(rk * 6),
+      alt = [NaN, NaN, NaN, NaN];
     function biege(w) {
-      if (alt && ['x', 'y', 'n', 'b'].every(q => abs(alt[q] - w[q]) < 1e-5)) return false;
-      alt = { x: w.x, y: w.y, n: w.n, b: w.b };
-      const W = wege(w),
-        ab = P => (jede > 1 ? P.filter((q, i) => !(i % jede)) : P),
-        S = ab(W.saug),
-        KA = ab(W.kabel),
-        F = rahmen(S);
-      rund(glas, S, F, K1, RS);
-      rund(matt, KA, rahmen(KA), K2, RK);
-      for (let j = 0; j < nw; j++) {
-        const t = (j / (nw - 1)) * (S.length - 1),
-          i = Math.min(S.length - 2, Math.floor(t)),
-          e = t - i,
-          a = (j / KW) * 2 * PI,
-          u = cos(a),
-          v = sin(a),
-          p = [0, 1, 2].map(q => S[i][q] + (S[i + 1][q] - S[i][q]) * e),
-          l = hypot(S[i + 1][0] - S[i][0], S[i + 1][1] - S[i][1], S[i + 1][2] - S[i][2]) || 1,
-          T = [0, 1, 2].map(q => (S[i + 1][q] - S[i][q]) / l),
-          q0 = [0, 1, 2].map(
-            k => (F[i][0][k] * (1 - e) + F[i + 1][0][k] * e) * u + (F[i][1][k] * (1 - e) + F[i + 1][1][k] * e) * v
-          ),
-          lq = hypot(...q0) || 1,
-          q = q0.map(k => k / lq),
-          m = q.map(k => -k),
-          o = s => [p[0] + T[0] * br * s, p[1] + T[1] * br * s, p[2] + T[2] * br * s];
-        setz(metall, j * 4, o(-1), q, RS + 0.0003);
-        setz(metall, j * 4 + 1, o(1), q, RS + 0.0003);
-        setz(metall, j * 4 + 2, o(-1), m, -RS - 0.0002);
-        setz(metall, j * 4 + 3, o(1), m, -RS - 0.0002);
+      if (abs(alt[0] - w.x) + abs(alt[1] - w.y) + abs(alt[2] - w.n) + abs(alt[3] - w.b) < 1e-5) return false;
+      const oben = !(abs(alt[0] - w.x) + abs(alt[1] - w.y) + abs(alt[3] - w.b) < 1e-5); // (z alone moves only the sleeve)
+      alt[0] = w.x;
+      alt[1] = w.y;
+      alt[2] = w.n;
+      alt[3] = w.b;
+      if (oben) {
+        saugWeg(w, PS);
+        rahmen(PS, FS, st);
+        rund(glas, PS, FS, st, k1, RS);
+        draht(metall, PS, FS, st, nw, kw, br);
       }
+      kabelWeg(w, PK);
+      rahmen(PK, FK, st);
+      rund(matt, PK, FK, st, k2, RK);
       return true;
     }
     return { netze: { 'leit:glas': glas, 'leit:metall': metall, 'leit:matt': matt }, biege };
