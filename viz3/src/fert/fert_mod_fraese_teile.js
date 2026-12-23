@@ -6,7 +6,7 @@
 //   FTEILE.klemmen(l, b)         { netze, HUB }  stop and clamps round a blank of l × b mm (l along y, b along x; its middle at 0/0, z = 0 the table): parts spann
 //                                (stays), spannX (right, closes towards +x) and spannY (at the back, closes towards +y) – drawn closed, open they stand HUB away
 //   FTEILE.beistell(n), .TISCH   the little table beside it with n blanks that wait
-//   FTEILE.gestell(), .SAUGER, .GESTELL   the stand (part „fest“), the upper end of its hose, the boxes it takes up
+//   FTEILE.gestell(), .SAUGER, .SCHIRM, .GESTELL   the stand (part „fest“), the upper end of its hose, the face of its screen, the boxes it takes up
 import { FNETZ } from './fert_netz.js';
 import { FMASS } from './fert_mass.js';
 import { FKLEIN } from './fert_kleinteile.js';
@@ -470,7 +470,7 @@ export const FTEILE = (() => {
     N.teil('spann');
     // front left the fixed corner: 14 mm of it stay free, so that no chip gets between
     const lang = min(0.186, 2 * Y - 0.008),
-      quer = min(0.142, 2 * X - 0.008),
+      quer = min(0.112, 2 * X - 0.008),
       halt = nut.filter(y => y < Y - 0.03 && y > Y - lang + 0.012);
     // (its frame looks into the blank: left the edge runs the other way round)
     wo(li * X, Y, dl, () =>
@@ -486,7 +486,7 @@ export const FTEILE = (() => {
       winkel(
         N,
         ...(li > 0 ? [-quer, -0.014] : [0.014, quer]),
-        [0.036, quer - 0.022].map(v => -li * v),
+        [0.034, quer - 0.018].map(v => -li * v),
         vorn
       )
     );
@@ -591,6 +591,7 @@ export const FTEILE = (() => {
     // the stand and what is under it, part „fest“ in the machine’s frame; the end of its hose; the boxes it takes up
     gestell: FGESTELL.bau,
     SAUGER: FGESTELL.SAUGER,
+    SCHIRM: FGESTELL.SCHIRM,
     GESTELL: FGESTELL.MASS,
   };
 })();
