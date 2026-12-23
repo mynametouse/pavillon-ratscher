@@ -53,6 +53,7 @@ export const GGBUCH = (() => {
     hub: [0, 0], // how far each hand has given way
     ms: 0,
     gemalt: 0,
+    malMs: 0, // the slowest page
     blaetter: 0,
     fertig: false,
   };
@@ -134,7 +135,8 @@ export const GGBUCH = (() => {
   function seite(nr) {
     let t = TEX.get(nr);
     if (t) return t;
-    const s = S.seiten[nr];
+    const t0 = performance.now(),
+      s = S.seiten[nr];
     t = bild(
       leinwand(PW, PH, q => {
         papier(q);
@@ -144,6 +146,7 @@ export const GGBUCH = (() => {
     );
     TEX.set(nr, t);
     S.gemalt++;
+    S.malMs = Math.max(S.malMs, Math.round(performance.now() - t0));
     return t;
   }
   // which pages may be wanted next, the nearest first
@@ -822,6 +825,8 @@ export const GGBUCH = (() => {
       bilder: TEX.size,
       kerze: S.kerze,
       ms: S.ms,
+      malMs: S.malMs,
+      hell: S.hell === undefined ? null : +S.hell.toFixed(2),
       blaetter: S.blaetter,
       held: HELD.obj === (T && T.g),
       sitzt: !!PLAY.seat,

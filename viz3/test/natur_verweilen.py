@@ -230,7 +230,7 @@ def main():
                 steps(20, 0.1)
                 ck('in the evening a candle stands beside the reader', E("GGBUCH.S.kerze") and E("GGBUCH.offen"))
                 bild('buch_kerze')
-                print('READING', json.dumps(J("({ calls: GAME.R.info.render.calls, programs: NV.progs(), bilder: GGBUCH.TEX.size, ms: GGBUCH.S.ms })")), 'programs before', p0, flush=True)
+                print('READING', json.dumps(J("({ calls: GAME.R.info.render.calls, programs: NV.progs(), bilder: GGBUCH.TEX.size, ms: GGBUCH.S.ms, malMs: GGBUCH.S.malMs, hell: GGBUCH.S.hell })")), 'programs before', p0, flush=True)
                 E(f"CLOCK.t = {t1}; DN.update(true)")
                 pg.keyboard.press('Escape')
                 steps(12, 0.1)
