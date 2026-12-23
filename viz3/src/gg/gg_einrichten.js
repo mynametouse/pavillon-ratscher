@@ -1026,7 +1026,7 @@ export const GGEINR = (() => {
       klick(t) {
         const m = selM(),
           b = t.closest('button');
-        if (!m || !b) return;
+        if (!m || !b || (window.GGTAUSCH && window.GGTAUSCH.auf(t))) return; // (v26-menue: „8 Arten“ only shows the rest of them)
         const a = b.dataset.m;
         if (a === 'zu') GG.waehle('bau', m.id);
         else if (a === 'l') dreh(m.id, m.i, -15);

@@ -582,7 +582,11 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
     let h = F.id === 'dinge' ? ortWahl() : '';
     // the head of the shelf itself; one of another shelf handed in only over its own cards
     if (F.id !== 'dinge' || B.ort === 'drinnen') h += kopfVon(regal(F.regal));
-    if (eine) for (const id of new Set(eine.karten.map(e => e.regal.id))) if (id !== F.regal) h += kopfVon(regal(id));
+    // (v26-menue: most of them – among the benches the two of one's own trunk do not bring its question along)
+    if (eine)
+      for (const id of new Set(eine.karten.map(e => e.regal.id)))
+        if (id !== F.regal && eine.karten.filter(e => e.regal.id === id).length * 2 > eine.karten.length)
+          h += kopfVon(regal(id));
     if (leer() && F.id !== 'heute' && (!kachel || eine))
       h += start(
         F.id === 'gaerten' ? 'Karte anklicken – schon steht der Garten.' : 'Karte anklicken, dann in den Garten setzen.'
@@ -647,7 +651,8 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
       r = GGORD.finde(q, L),
       // a tool only when it is really meant: one found by a slip of the finger gives way to cards
       tun = tt.statt && r.treffer.length && !r.statt ? [] : tt.treffer.slice(0, 4).map(i => T[i]);
-    let h = '';
+    // (what is made of one's own trunk stands with its kind; asked for as a whole it comes with its question „Was wird aus diesem Stamm?“)
+    let h = q === GGORD.ZIEL.stamm.suche ? kopfVon(regal('stamm')) : '';
     if (r.statt || (!r.treffer.length && tt.statt))
       h += `<p class="gg-leise">Gemeint ist wohl „${esc(r.statt || tt.statt)}“:</p>`;
     if (tun.length) {
@@ -939,13 +944,16 @@ import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
       k,
       () => {
         const a = imStreifen(),
-          L = [...a.parentNode.children],
+          s = a || B.el.querySelector('.gg-arten .gg-art.on') || B.el.querySelector('.gg-arten .gg-art');
+        // (opened with the mouse: the first arrow goes to the one that is taken)
+        if (!a) return (s && s.focus(), true);
+        const L = [...a.parentNode.children],
           n = Math.max(1, L.filter(e => e.offsetTop === L[0].offsetTop).length),
           z = L[L.indexOf(a) + d(n)];
         if (z) z.focus();
         return true;
       },
-      { wenn: () => !!imStreifen() }
+      { wenn: () => !!imStreifen() || (!!B.arten && !istZu() && !GG.sel && !GG.armiert) }
     );
   GG.taste(
     'escape',

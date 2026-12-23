@@ -80,9 +80,11 @@ with lib.browser() as b:
         # (every house, lean-to, sauna, glass house and open building of the catalogue; the tub and the shower stand with the sauna, the kit's beginnings under
         # „Selbst bauen“)
         soll = J("GBKAT.TYPEN.filter(T => ['Häuser', 'Anbauten', 'Sauna', 'Glashäuser', 'Offene Bauten'].includes(T.gruppe) || ['badezuber', 'dusche'].includes(T.id)).map(T => T.name)")
+        # (v26-menue: a building with kinds – Gartenlaube, Sauna, Dusche – is one card under the name of its family)
+        soll = sorted(set(E("L => L.map(n => { const T = GBKAT.TYPEN.find(T => T.name === n), f = GGFAM.von({ art: 'bau', id: T.id }); return f ? f.name : n; })", soll)))
         da = [c for c in cards if c[0] in soll]
-        ck('Bauten: a card for every building of the catalogue (13 and the lean-tos), each once, with a picture, size and price',
-           sorted(c[0] for c in da) == sorted(soll) and len(soll) >= 17 and all(c[2] and ' m · ' in c[1] and '€' in c[1] for c in da), str([len(cards), len(soll), cards[:3]]))
+        ck('Bauten: a card for every kind of building of the catalogue, each once, with a picture, size and price',
+           sorted(c[0] for c in da) == soll and len(soll) >= 12 and all(c[2] and ' m · ' in c[1] and '€' in c[1] for c in da), str([len(cards), len(soll), cards[:3]]))
         page_shot('01_start')
 
         # ---- a card arms, the plan sets, the properties change ----
@@ -297,8 +299,8 @@ with lib.browser() as b:
         pg.keyboard.type('sauna'); raf()
         names = J("[...document.querySelectorAll('#ggbib .gg-card b')].map(b => b.textContent)")
         # (since V20q the shelf „Einrichtung“ of feat/garten-innen is searched too: the sauna's furniture comes after the buildings)
-        ck('the search finds over all shelves (the template, the two saunas first, then the furniture)',
-           {'Saunaplatz', 'Saunahaus', 'Sauna mit Ruheveranda'} <= set(names[:4]) and len(names) <= 16, str(names))
+        ck('the search finds over all shelves (the template and the sauna, one card with its kinds, first; then the furniture)',
+           {'Saunaplatz', 'Sauna'} <= set(names[:4]) and names.count('Sauna') == 1 and len(names) <= 16, str(names))
         # (natur-ordnung: everyday words, plurals, a slip of the finger – and the tools)
         FUND = "[[...document.querySelectorAll('#ggbib .gg-card b')].map(b => b.textContent), [...document.querySelectorAll('#ggbib [data-fund] b')].map(b => b.textContent), document.querySelector('#ggbib .gg-liste').innerText.slice(0, 60)]"
         fu = {}

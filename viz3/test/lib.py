@@ -76,12 +76,26 @@ def regal(pg, fach, gruppe=None, timeout=60000):
     if pg.evaluate("!!document.querySelector('#ggbib.zu')"): pg.click('#ggbib [data-bib=auf]', timeout=timeout)
     pg.click(f'#ggbib .gg-regale [data-fach={fach}]', timeout=timeout)
     if gruppe:
+        # (v26-menue: fewer groups; a name of before leads to the one its things stand in now)
+        gruppe = pg.evaluate("a => (window.GGORD && GGORD.gruppe ? GGORD.gruppe(a[0], a[1]) : a[1])", [fach, gruppe])
         h = f'#ggbib h5[data-gruppe="{gruppe}"]'
         pg.wait_for_selector(h, timeout=timeout, state='attached')
         # (another group stands open there from last time: a second click on the sign leads back to all of them)
         if not pg.evaluate("s => document.querySelector(s).getClientRects().length", h): pg.click(f'#ggbib .gg-regale [data-fach={fach}]', timeout=timeout)
         pg.wait_for_selector(h, timeout=timeout)
         if pg.evaluate("s => document.querySelector(s).classList.contains('zu')", h): pg.click(h, timeout=timeout)
+
+def karte(pg, name):
+    """… the card of one variant by its own name – „Kiesweg“, „Lattenzaun“ – (v26-menue: the shelves have one card per kind; the search shows a kind's card as
+    exactly the variant asked for). → its place among '#ggbib .gg-card', -1 when there is none. The word stays in the search: karte(pg, '') empties it."""
+    pg.evaluate("n => { if (document.querySelector('#ggbib.zu')) document.querySelector('#ggbib [data-bib=auf]').click(); GG.bibliothek.suche(n); }", name)
+    pg.evaluate("new Promise(r => requestAnimationFrame(() => r()))")
+    return pg.evaluate("n => (n ? [...document.querySelectorAll('#ggbib .gg-card')].findIndex(c => c.querySelector('b').textContent === n) : -1)", name)
+
+def art(pg, familie, name, timeout=60000):
+    """… a variant with two real clicks: „13 Arten“ on the kind's card (its group is open), then its picture in the strip."""
+    pg.click(f'#ggbib .gg-grid:not([hidden]) .gg-card:has(b:text-is("{familie}")) [data-arten]', timeout=timeout)
+    pg.click(f'#ggbib .gg-arten .gg-art:has(b:text-is("{name}"))', timeout=timeout)
 
 def settle_light(pg, tries=80):
     """After changing the clock or the light mode: wait until the day/night textures (sky, image light, baked GI mix) are there."""
