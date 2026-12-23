@@ -213,7 +213,7 @@ export const ROBHUEHNERLEBEN = (() => {
   function deckel(T) {
     const n = T.dreh.nest,
       k = T.nest * T.nest * (3 - 2 * T.nest);
-    Q.setFromAxisAngle(X, (-n.auf * PI * k) / 180);
+    Q.setFromAxisAngle(X, (n.auf * PI * k) / 180);
     U.set(n.um[0], n.um[2], -n.um[1]);
     R.copy(U).applyQuaternion(Q);
     for (const q of T.m.nest || []) {
@@ -262,7 +262,7 @@ export const ROBHUEHNERLEBEN = (() => {
     KERN.act({
       id: 'rob:' + T.id,
       r: 1.5,
-      prio: 0.04,
+      prio: 2.3, // (before „anfassen“: gg/gg_griff.js)
       label: () => {
         if (PLAY.seat || P.mode !== 'walk' || (window.GGSCHAU && window.GGSCHAU.an)) return null;
         const p = lokal(T);
@@ -458,13 +458,14 @@ export const ROBHUEHNERLEBEN = (() => {
     let graze = 0,
       roll = 0;
     if (pick) {
-      if (h.tut === 'pickt' || h.tut === 'frisst') graze = sin(t * 0.9 + h.i * 2) > -0.6 ? 1 : 0;
+      if (h.tut === 'pickt' || h.tut === 'frisst')
+        graze = sin(t * 0.9 + h.i * 2) > -0.6 ? (h.tut === 'frisst' && !T.korn ? 0.55 : 1) : 0; // (the trough hangs higher)
       else if (bad) roll = 0.22 * sin(t * 11) * max(0, sin(t * 1.1 + h.i));
     }
     const liegt = bad || h.auf === 'stange' || (pick && h.tut === 'ruht');
     h.A.anim(dt, h.v, { graze, lie: liegt ? 1 : 0, look: h.tut === 'schaut' ? 0.2 * sin(t * 1.7 + h.i) : 0 });
     // drinking: the beak in the cup, then the head thrown back
-    if (pick && h.tut === 'trinkt') h.A.b.neck.rotation.x = sin(t * 1.7 + h.i) > 0.1 ? 0.6 + 0.05 * sin(t * 9) : -0.35;
+    if (pick && h.tut === 'trinkt') h.A.b.neck.rotation.x = sin(t * 1.7 + h.i) > 0.1 ? 1 + 0.06 * sin(t * 9) : -0.35;
     const im = h.auf ? 0 : boden(T, h.x, h.y);
     // (in the bath it lies half in the sand; on the perch the feet are under it)
     g.position.set(h.x, im + h.z - (bad ? 0.03 : 0), -h.y);

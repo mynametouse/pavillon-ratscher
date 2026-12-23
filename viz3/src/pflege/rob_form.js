@@ -594,7 +594,9 @@ export const ROBFORM = (() => {
         return [
           [x, y, h(x, y)],
           n,
-          uvIn(v.feld || 'erde', pp((x - v.x0) / (v.x1 - v.x0), nx), pp((y - v.y0) / (v.y1 - v.y0), ny)),
+          v.f
+            ? zelle(v.f)
+            : uvIn(v.feld || 'erde', pp((x - v.x0) / (v.x1 - v.x0), nx), pp((y - v.y0) / (v.y1 - v.y0), ny)),
         ];
       };
     let R0 = Array.from({ length: ny + 1 }, (_, j) => P(0, j));
@@ -695,7 +697,8 @@ export const ROBFORM = (() => {
       for (let j = 0; j + 1 < v.ringe.length; j++) {
         const E = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)],
           g = eins(kreuz(minus(E[1], E[0]), minus(E[3], E[0]))),
-          U = u0 ? [u0, u0, u0, u0] : [uvIn('stoff', i / v.n, j / v.ringe.length), uvIn('stoff', (i + 1) / v.n, j / v.ringe.length), uvIn('stoff', (i + 1) / v.n, (j + 1) / v.ringe.length), uvIn('stoff', i / v.n, (j + 1) / v.ringe.length)]; // prettier-ignore
+          // (v.netz: of the net's own mesh, its coordinates are metres)
+          U = v.netz ? [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => [(a / v.n) * TAU * v.ringe[0][0], b * 0.07]) : u0 ? [u0, u0, u0, u0] : [uvIn('stoff', i / v.n, j / v.ringe.length), uvIn('stoff', (i + 1) / v.n, j / v.ringe.length), uvIn('stoff', (i + 1) / v.n, (j + 1) / v.ringe.length), uvIn('stoff', i / v.n, (j + 1) / v.ringe.length)]; // prettier-ignore
         for (const s of [1, -1]) {
           const n = g.map(q => q * s),
             F = E.map(e => plus(e, n, 0.0006));

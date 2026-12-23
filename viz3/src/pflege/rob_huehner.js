@@ -117,7 +117,7 @@ export const ROBHUEHNER = (() => {
         { biege: 0 }
       );
     for (const x of [fe.a - 0.012, fe.b + 0.012]) R.zug('weiss', [[x, y1 + 0.006, fe.z0], [x, y1 + 0.006, fe.z1]], eck(0.026, 0.034), { biege: 0, auf: [1, 0, 0] }); // prettier-ignore
-    K.box('maschen', fe.a, fe.b, y1 - 0.004, y1 - 0.002, fe.z0, fe.z1, 'z', { cast: false });
+    K.box('rob_draht', fe.a, fe.b, y1 - 0.004, y1 - 0.002, fe.z0, fe.z1, 'z', { cast: false });
     // perches inside, straw on the floor
     for (const [y, z] of [[y0 + 0.24, 0.86], [y0 + 0.52, 0.78]]) R.zug('holz', [[x0 + 0.02, y, z], [x1 - 0.02, y, z]], ROBFORM.rund(0.022, 8), { biege: 0, lang: 1.1 }); // prettier-ignore
     const S = [];
@@ -305,7 +305,7 @@ export const ROBHUEHNER = (() => {
         353 + s
       );
     }
-    R.erdbett({ x0: sx0, x1: sx0 + 0.6, y0: sy0, y1: sy0 + 0.5, z: 0.07, c: 0.06, k: 4, rau: 0.018, feld: 'stoff' });
+    R.erdbett({ x0: sx0, x1: sx0 + 0.6, y0: sy0, y1: sy0 + 0.5, z: 0.07, c: 0.06, k: 4, rau: 0.018, f: 'sand' });
     K.teil('Auslauf');
     // posts of robinia, wire between them, a rail above; the gate in front
     const Z = M.zaun,
@@ -331,8 +331,8 @@ export const ROBHUEHNER = (() => {
     const netz = (a, b) => {
       const l = hypot(b[0] - a[0], b[1] - a[1]);
       if (Math.abs(a[1] - b[1]) < 1e-6)
-        K.box('maschen', a[0], b[0], a[1] - 0.001, a[1] + 0.001, 0.015, Z, 'z', { cast: false });
-      else K.box('maschen', a[0] - 0.001, a[0] + 0.001, a[1], b[1], 0.015, Z, 'z', { cast: false });
+        K.box('rob_draht', a[0], b[0], a[1] - 0.001, a[1] + 0.001, 0.015, Z, 'z', { cast: false });
+      else K.box('rob_draht', a[0] - 0.001, a[0] + 0.001, a[1], b[1], 0.015, Z, 'z', { cast: false });
       F.rohr('zink', [[a[0], a[1], Z - 0.004], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Z - 0.012], [b[0], b[1], Z - 0.004]], 0.0018, { biege: 0, seg: 4 }); // prettier-ignore
       return l;
     };
@@ -346,7 +346,7 @@ export const ROBHUEHNER = (() => {
     for (const z of [0.09, Z - 0.03]) brett([tor[0], ye, z], [tor[1], ye, z], 0.03, 0.055, [0, 0, 1], 370 + z);
     for (const x of [tor[0] + 0.03, tor[1] - 0.03]) brett([x, ye, 0.05], [x, ye, Z], 0.05, 0.03, [0, 1, 0], 374 + x);
     brett([tor[0] + 0.04, ye + 0.002, 0.13], [tor[1] - 0.04, ye + 0.002, Z - 0.07], 0.022, 0.05, [0, 0, 1], 377);
-    K.box('maschen', tor[0] + 0.05, tor[1] - 0.05, ye - 0.017, ye - 0.015, 0.1, Z - 0.05, 'z', { cast: false });
+    K.box('rob_draht', tor[0] + 0.05, tor[1] - 0.05, ye - 0.017, ye - 0.015, 0.1, Z - 0.05, 'z', { cast: false });
     for (const z of [0.22, Z - 0.16])
       F.dreh(
         'dunkel',

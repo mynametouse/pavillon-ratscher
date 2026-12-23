@@ -255,6 +255,7 @@ export const GB3D = (() => {
     vsw_nass: () => VSWBILD.nass(),
     rob: () => ROBBILD.fest(), // v25-roboter: mower, bed robot and their friends
     rob_netz: () => draht('netz', 0x3f5a44), // … the net under a fruit tree
+    rob_draht: () => draht('sechseck', 0x9aa1a2), // … the fine wire of a hens' run
     rob_lampe: () => P(0xf4f0e6, { emissive: 0xffe3b4, emissiveIntensity: 0.04, roughness: 0.4 }), // … the lamp under its beam
     vsw_lose: () => VSWBILD.lose(), // what moves: a pump's lever, a sprinkler's head (gg/gg_wasser.js)
   };
@@ -319,7 +320,27 @@ export const GB3D = (() => {
           q.fillRect(k, 0, 5, n);
           q.fillRect(0, k, n, 5);
         }
-      else if (art === 'korb')
+      else if (art === 'sechseck') {
+        // v25-roboter: chicken wire, a mesh of 25 mm: two rows of hexagons to 5 cm, their upright sides twisted
+        q.strokeStyle = '#fff';
+        const w = n / 4;
+        for (let r = -1; r < 5; r++)
+          for (let k = -1; k < 5; k++) {
+            const x = k * w + (r & 1 ? w / 2 : 0),
+              y = r * w;
+            q.lineWidth = 1.5;
+            q.beginPath();
+            q.moveTo(x, y + w * 0.68);
+            q.lineTo(x + w / 2, y + w);
+            q.lineTo(x + w, y + w * 0.68);
+            q.stroke();
+            q.lineWidth = 2.6;
+            q.beginPath();
+            q.moveTo(x, y);
+            q.lineTo(x, y + w * 0.68);
+            q.stroke();
+          }
+      } else if (art === 'korb')
         for (const k of [29, 93]) {
           q.fillRect(k, 0, 6, n);
           q.fillRect(0, k, n, 6);
@@ -333,7 +354,7 @@ export const GB3D = (() => {
       t = new THREE.CanvasTexture(c);
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       t.anisotropy = ANISO;
-      t.repeat.set(art === 'netz' ? 10 : 5, art === 'netz' ? 10 : 5);
+      t.repeat.setScalar(art === 'netz' || art === 'sechseck' ? 10 : 5);
     }
     t.needsUpdate = true;
     const m = patchSV(
@@ -1486,7 +1507,8 @@ export const GB3D = (() => {
     group.name = 'gbau:' + it.id;
     for (const e of G.list) {
       const glass = e.m === 'glas' || e.m === 'dach_glas',
-        wire = e.m === 'maschen' || e.m === 'stabmatte' || e.m === 'gel_draht' || e.m === 'rob_netz', // garten-zaeune (V21e): a sheet of wire throws no shadow of a sheet
+        wire =
+          e.m === 'maschen' || e.m === 'stabmatte' || e.m === 'gel_draht' || e.m === 'rob_netz' || e.m === 'rob_draht', // garten-zaeune (V21e): a sheet of wire throws no shadow of a sheet
         m = new THREE.Mesh(e.g, mat(e.m, B.o));
       m.castShadow = !glass && !wire && !(own && FLAT.has(e.m)) && e.m !== 'pflanze' && e.m !== 'heckelaub';
       m.receiveShadow = !glass && !wire;

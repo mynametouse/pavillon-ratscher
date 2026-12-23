@@ -58,7 +58,7 @@ export const ROBERNTELEBEN = (() => {
     KERN.act({
       id: 'rob:' + id,
       r: 1.9,
-      prio: 0.04,
+      prio: 2.3, // (before „anfassen“: gg/gg_griff.js)
       label: () => {
         if (PLAY.seat || P.mode !== 'walk' || (window.GGSCHAU && window.GGSCHAU.an) || !reif(T)) return null;
         if (amBaum(T)) return T.F.length + T.warte.length < 3 ? 'Am Ast rütteln' : null;
