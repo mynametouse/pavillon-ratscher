@@ -41,7 +41,8 @@ ist eine wichtige Sache“. Auftrag: `docs/plans/auftraege/natur-gemeinsam.md`, 
 - **Fehlt eine freie Art im Katalog** (`rasen-frei`, `platz-frei`, `teich-frei`, `huegel-frei`, Hecke „wild“, Beet „schatten“ …), steht die nächste alte dafür da oder
   gar nichts (Rasen: der Grund des Gartens ist Rasen). Kommt die Art dazu, nehmen die Gärten sie ohne weitere Änderung.
 - Der Berater prüft jeden Garten wie bisher; ein Baum, der seinen Befruchter verloren hat, geht mit ihm.
-- Ausgesuchte Gärten je Stil: `beste` in `gb_ideen_daten.js`, als Pläne angesehen (23.12.).
+- Ausgesuchte Gärten je Stil: `beste` in `gb_ideen_daten.js`, als Pläne angesehen (23.12.). Jeder trägt einen eigenen Namen, wo immer die Gebäude stehen.
+- Der Hauptweg ist überall mindestens 1,1 m breit: wo eine Wand oder ein Stamm ihn einengt, schwingt er weniger oder lässt eine Biegung aus.
 
 ## Teil 2: zehn Gärten zum Wohlfühlen, bei Tag und am Abend
 
@@ -65,7 +66,9 @@ gemütlich macht“. Im Regal „Ideen“ stehen sie zuerst, Gruppe „Zum Wohlf
 - **Ein Klick legt den Garten auf dem Grundstück von heute an** (rund eine Sekunde, in Scheiben) und in einen freien Entwurf. Nichts ist vorgezeichnet: steht ein
   Gebäude anders, passt sich der Garten an; derselbe Grund ergibt immer denselben Garten.
 - „Am Abend“ stellt die Uhr auf eine knappe halbe Stunde nach Sonnenuntergang, die Lichter gehen von selbst an (`GGABEND`), das Lagerfeuer brennt (`GGFEUER`).
-  „Hineingehen“ und „Zum zweiten Platz“ stellen einen zu Fuß an die schönste Stelle.
+  „Hineingehen“ und „Zum zweiten Platz“ stellen einen zu Fuß an die schönste Stelle, der dritte Knopf setzt oder legt einen gleich hin („In die Hängematte
+  legen“, „Ans Feuer setzen“, „An die Tafel setzen“ …; die Aktion des Möbels aus `gg/gg_nutzen.js`).
+- Im Regal bleiben zwei Gruppen offen, die zehn Gärten und die acht Stile (`offen: 2` beim Anmelden des Regals, `gg/gg_bibliothek.js`); alles Weitere ist eingeklappt.
 - Jeder Garten hat einen Satz, warum er hier passt (`hier`).
 
 | Datei | Inhalt |

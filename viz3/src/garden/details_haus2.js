@@ -1217,6 +1217,10 @@ export function werkstattDinge({ LX0, LX1, EX1, LYB, LYF }) {
   boden(F, 'saegemehl', -4.95, -39.1, bo + 0.0012, 0.34, 0.5, 200);
   boden(F, 'saegemehl', LX0 + 0.36, -39.62, zp + 0.0015, 0.22, 0.16, 60);
   boden(F, 'saegemehl', 0.42, -40.05, za + 0.0015, 0.16, 0.14, 120);
+  // … and the fine dust that settles where nobody wipes: on the shelf, on both cabinets
+  boden(F, 'saegemehl', -2.3, LYB + 0.15, 1.5312, 0.34, 0.12, 3);
+  boden(F, 'saegemehl', 0.8, LYB + 0.27, za + 0.7012, 0.2, 0.2, 90);
+  boden(F, 'saegemehl', -1.175, LYB + 0.32, 1.0812, 0.26, 0.24, 180);
   boden(F, 'laub', EX1 - 0.4, LYF + 0.02, bo + 0.001, 0.36, 0.18, 10);
   boden(F, 'laub', LX0 + 0.25, LYF - 0.1, bo + 0.001, 0.3, 0.3, 100);
   boden(F, 'oel', -3.25, -38.5, bo + 0.001, 0.2, 0.18, 40);

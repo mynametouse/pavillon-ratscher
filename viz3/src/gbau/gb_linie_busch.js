@@ -41,7 +41,7 @@ export const LINIENBUSCH = W => {
       beeren: zelle(2, 3, 4),
       rose: zelle(3, 3, 4),
     },
-    LAUB = [1.3, 1.22, 1.08], // the picture's leaves in June light
+    LAUB = [1.24, 1.42, 1.04], // the picture's leaves in June light
     KERN = [0.075, 0.575], // a dense place in the picture 'hecke' (its hornbeam tuft)
     // (some flowers have more than one picture)
     feld = (z, w) => (Array.isArray(Z[z][0]) ? Z[z][Math.floor(w * Z[z].length)] : Z[z]);
@@ -109,6 +109,7 @@ export const LINIENBUSCH = W => {
           z: H * (0.26 + 0.16 * rnd(kk, 18)),
           r: R * (0.34 + 0.14 * rnd(kk, 19)),
           h: H * 0.18,
+          licht: true, // (one sees through the low ones)
         });
     }
     // ---- places on the crown: on every lobe, where no other lobe covers them ----
@@ -135,7 +136,7 @@ export const LINIENBUSCH = W => {
     let flaeche = 0;
     // … and a dark body in every lobe: it fills the inside and throws the shadow (a loose bush has none)
     LAPPEN.forEach((L, i) => {
-      if (o.kern === false) return;
+      if (o.kern === false || L.licht) return;
       const f = i ? 0.52 : 0.66,
         punkt = (a, b) => {
           const w = (TAU * a) / 7,

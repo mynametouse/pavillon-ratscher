@@ -8,6 +8,7 @@ import '../../src/gbau/gb_innen.js';
 import { GBLISTE } from '../../src/gbau/gb_liste.js';
 import { GBPROJ } from '../../src/gbau/gb_projekte.js';
 import { GBWERK } from '../../src/gbau/gb_werk.js';
+import { GBAUFBAU } from '../../src/gbau/gb_aufbau.js';
 import { GBBDAT } from '../../src/gbau/gb_budget_daten.js';
 import { GBBFEIN } from '../../src/gbau/gb_budget_fein.js';
 import { GBBUDGET as G } from '../../src/gbau/gb_budget.js';
@@ -323,6 +324,32 @@ test('the order of the money: what carries and the roof, then insulation, then b
   // the ring of 3 × 2,4 m, 30 cm wide, and one strip under the middle
   assert.ok(Math.abs(m[0].m2 - (2 * 3 + 2 * 1.8 + 1.8)) < 0.02, String(m[0].m2));
   assert.ok(!B.list.some(r => r.kat === 'Fundament' && r.bez.startsWith('Punkt')));
+});
+
+test('an open building stands in the weather: the money buys a frame of larch; the list names the wood', () => {
+  for (const typ of ['pergola', 'sitzpavillon', 'holzlager', 'anbau-vordach']) {
+    const St = G.stufen(typ, {}),
+      a = St[0].o,
+      b = St.find(s => s.id === 'hochwertig').o;
+    assert.equal(b.qGeruest, 'laerche', typ);
+    assert.ok(G.jahre(typ, b).wand >= G.jahre(typ, a).wand + 20, typ);
+    assert.match(G.satz(typ, a), /ölen/);
+    assert.doesNotMatch(G.satz(typ, b), /ölen/);
+  }
+  const L = i =>
+    GBBAU.build('laube', G.stufen('laube', {})[i].o)
+      .list.map(r => r.bez)
+      .join('|');
+  assert.match(L(0), /Boden-Deckel-Schalung \(senkrecht\), Fichte sägerau/);
+  assert.match(L(1), /Boden-Deckel-Schalung \(senkrecht\), Douglasie/);
+  assert.match(L(3), /Stülpschalung \(waagerecht\), Lärche gehobelt/);
+  // what is to be sawn: the same boards as the list counts, no insulation among them
+  for (const s of G.stufen('laube', {})) {
+    const o = Object.assign({}, s.o, { moebel: [] }),
+      Z = GBAUFBAU.zuschnitt('laube', o).bretter.reduce((q, b) => q + b.m3, 0);
+    assert.ok(Math.abs(Z - GBLISTE.summe(GBBAU.build('laube', o)).bretter) < 0.01, `${s.id}: ${Z}`);
+  }
+  assert.ok(!GBBAU.build('laube', { qGeruest: 'laerche' }).o.qGeruest, 'not in a house: there the frame stands dry');
 });
 
 test('one sentence for every level: money, years, ten years – and the money adds up', () => {

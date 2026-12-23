@@ -88,6 +88,7 @@ garden/grass.js             #
 garden/heute_reg.js         # garten-bestand (V20t) the small things of today as things of their own: group, colliders, seats (HEUTE)
 garden/garten_heute.js      # the garden of today: small things on Falko's photos of 26.10.2026 (brush pile, table, parasol, board, stack, logs)
 render/render.js            # render pipeline, quality tiers, HDRI image light, baked GI (and its day/night mixing)
+garden/baum_ao.js           # natur-baeume leaves keep a quarter of the still picture's ambient occlusion – a crown has its own shade (BAUMAO)
 render/modes.js             # light moods day/gold/dusk, setMode (auto/night → time/daynight.js)
 render/standbild.js         # standbild (16.12.2026) a still view drawn again with the camera shifted by a fraction of a pixel, averaged – smooth edges, calm leaves (STANDBILD, ?nostandbild)
 game/walkable.js            # the walkable model: player state P, phases, walk surfaces and colliders, floor, doors, collision
@@ -245,6 +246,7 @@ gbau/gb_bausatz.js          # natur-flaechen meadows and pond plants from ready-
 gbau/gb_wiesenbild.js       # natur-flaechen a meadow from a few steps away: a painted sheet of flowers and grass, light plants from it, the daisies of a lawn – pure (GBWIESENBILD)
 gplan/gp_ernte_arten.js    # natur-ernte the kitchen garden as kinds of that plant builder: tomato, lettuce, thyme … – data (GPKUECHE)
 gbau/gb_linie_zaeune.js     # natur-linien more kinds of fence for a curve: pales on rails, a paddock's poles, grown branches, lattice, slats, wire – pure, imports nothing (LINIENZAEUNE)
+gbau/gb_linie_farn.js       # natur-linien ferns in the joints, ivy on walls and fences – pure (LINIENFARN)
 gbau/gb_linie_mauer.js      # natur-linien dry-stone walls along a curve: every stone its own body, what grows in the joints, earth or slabs on top – pure (LINIENMAUER)
 gbau/gb_linie_busch.js      # natur-linien shrubs that grow as they like, a hedge of cut wood, climbers on a fence – pure (LINIENBUSCH)
 gbau/gb_linie.js            # natur-linien hedges, fences and walls along a curve: posts, pales, rods, leaves, stones as nets – pure (GBLINIE)

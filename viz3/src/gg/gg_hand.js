@@ -1050,7 +1050,9 @@ export const GGHAND = (() => {
         sk = P.h / 1.8,
         hAn = hoeheZu(D, o) - b,
         // higher than the arms work well: up on a platform, so that the place is at the height of the chest
-        hoch = hAn > 1.8 * sk ? clamp(Math.ceil((hAn - (D.hoehe || 1.38) * sk) * 10 - 1e-6) / 10, 0.3, 1.7) : 0;
+        // (natur-trupp: for a sign to somebody up there one does not climb)
+        hoch =
+          hAn > 1.8 * sk && !D.geste ? clamp(Math.ceil((hAn - (D.hoehe || 1.38) * sk) * 10 - 1e-6) / 10, 0.3, 1.7) : 0;
       const k = (K = {
         art,
         D,

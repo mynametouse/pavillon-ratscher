@@ -731,6 +731,8 @@ export const INSBILD = (() => {
       },
       pracht(p, u, v) {
         if (p === 0) return mix(col('#1a4a6a'), col('#1a0e0c'), auge(u, v, 1, 0.1));
+        // (black legs: their colour is asked from under the breast)
+        if (p === 1 && v > 0.8 && u < 0.42) return col('#101318');
         const g = 0.5 + 0.5 * Math.cos(v * 4 + u * 2);
         return mix(mix(col('#0a2a5e'), col('#146a78'), g), col('#07142a'), ss(0.6, 1, v) * 0.8);
       },
@@ -738,6 +740,7 @@ export const INSBILD = (() => {
         const b = col('#4aa6e6'),
           s = col('#17181c');
         if (p === 0) return mix(b, col('#22405c'), auge(u, v, 1, 0.15));
+        if (p === 1 && v > 0.8 && u < 0.42) return s;
         if (p === 1) return mix(b, s, 1 - ss(0.12, 0.18, v) + ss(0.26, 0.3, v) * (1 - ss(0.38, 0.42, v)));
         const r = u * 8,
           f = r - Math.floor(r);

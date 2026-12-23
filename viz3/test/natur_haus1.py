@@ -24,9 +24,9 @@ HELP = """window.H1 = (() => {
     blick(k, e, t, fov) { const p = W(k, e[0], e[1]), q = W(k, t[0], t[1]), dx = q[0] - p[0], dy = q[1] - p[1]; GAME.view(p[0], p[1], e[2], Math.atan2(dx, dy) * 180 / Math.PI, Math.atan2(t[2] - e[2], Math.hypot(dx, dy)) * 180 / Math.PI, fov || 60); GAME.step(0.05); return p; },
     // what a ray from a to b (building frame) meets first: metres from a, or null
     strahl(k, a, b) { const p = W(k, a[0], a[1]), q = W(k, b[0], b[1]), A = V(p[0], p[1], a[2]), B = V(q[0], q[1], b[2]), d = B.clone().sub(A), l = d.length(); RC.set(A, d.normalize()); RC.far = l; RC.layers.enableAll(); const h = RC.intersectObjects(netze(k), false)[0]; return h ? h.distance : null; },
-    kosten() { const I = GAME.R.info, eins = () => { I.autoReset = false; I.reset(); GAME.shot(); const o = { calls: I.render.calls, tris: I.render.triangles }; I.autoReset = true; return o; };
+    kosten() { const I = GAME.R.info, eins = () => { I.autoReset = false; I.reset(); GAME.shot(); const o = { calls: I.render.calls, tris: I.render.triangles }; I.autoReset = true; const T = [0, 0, 0].map(() => { const t = performance.now(); GAME.shot(); return performance.now() - t; }); o.ms = Math.round(T.sort((p, q) => p - q)[1]); return o; };
       const a = eins(), R = ['bungalow', 'greenhouse', 'washhouse'].map(k => BUILD[k].root); R.forEach(r => (r.visible = false)); const b = eins(); R.forEach(r => (r.visible = true));
-      return { all: a, ohne: b, haus1: { calls: a.calls - b.calls, tris: a.tris - b.tris }, programme: I.programs.length, texturen: I.memory.textures }; } }; })()"""
+      return { all: a, ohne: b, haus1: { calls: a.calls - b.calls, tris: a.tris - b.tris, ms: a.ms - b.ms }, programme: I.programs.length, texturen: I.memory.textures }; } }; })()"""
 
 with lib.browser() as b:
     pg = lib.page(b, int(opts.get('w', 1100)), int(opts.get('h', 700)), errs, tier=opts.get('tier', 'mittel'))

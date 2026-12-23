@@ -11,7 +11,9 @@ const GG = new URL('../../src/gg/', import.meta.url).href,
   { GBTRUPP: T } = await import('../../src/gbau/gb_trupp.js'),
   { GGSCHREIN: R } = await import(GG + 'gg_schau_rein.js'),
   { GGSCHBUCH: Q } = await import(GG + 'gg_schau_buch.js'),
-  { GGDABEI } = await import(GG + 'gg_hand_dabei.js');
+  { GGDABEI } = await import(GG + 'gg_hand_dabei.js'),
+  { GGGRIFFE } = await import(GG + 'gg_hand_griffe.js'),
+  { GGGESTEN } = await import(GG + 'gg_hand_gesten.js');
 const W = GBWERK.planVon(GBBAU.build('laube', {})),
   WAND = W.schritte.findIndex(s => s.richtet);
 // the step i of the garden house with n people, played from three steps before (nobody comes from far away)
@@ -203,6 +205,8 @@ test('a break now and then: everybody at the table with a mug; signs only with f
         }
   }
   assert.ok(zeichen > 0, 'somebody free shows the two with the long board how far');
+  // … and nobody climbs a platform for it (gg/gg_hand.js griffStart)
+  for (const g of GGGESTEN.ART) assert.equal(GGGRIFFE.ART[g].geste, true, g);
 });
 
 test('how much longer alone: the sentence, the comparison, and where a second pair of hands is needed', () => {

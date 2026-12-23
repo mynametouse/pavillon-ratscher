@@ -206,7 +206,8 @@ export const FENSTERLICHT = (() => {
       ],
       G = GRUND.get(g);
     if (G) {
-      const me = neu(g, netz([scheibe]), lampen, vorhang, 1);
+      // (the lamp itself lights the room behind the pane a little, garden/garten_in.js: the glow only lifts what one sees)
+      const me = neu(g, netz([scheibe]), lampen, vorhang, 0.42);
       G.Q.push({ ...vorFenster(Wd, o, weit), lampen, vorhang, k: 1, me });
       return me;
     }
@@ -257,7 +258,7 @@ export const FENSTERLICHT = (() => {
   const auge = (x, y, z, e) =>
     e !== 1 &&
     INSIDE.some(i => RAEUME.includes(i.b) && z >= i.z0 - 0.2 && z <= i.z1 && inLocal(i.b, x, y, i.hx, i.hy, i.ox, i.oy))
-      ? 1 + (e - 1) * 0.8
+      ? 1 + (e - 1) * 0.65
       : 1;
   // how strongly the lamps of e burn, behind its curtain, 0 … 1
   function staerke(e, G) {
@@ -305,7 +306,7 @@ export const FENSTERLICHT = (() => {
       if (an === B.an) continue;
       B.an = an;
       B.me.visible = an > 0.01;
-      farbe(B.me.material, an * 1.25);
+      farbe(B.me.material, an);
       neuN = true;
     }
     return neuN;

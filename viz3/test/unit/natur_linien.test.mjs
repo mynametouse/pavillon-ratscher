@@ -184,8 +184,9 @@ test('hedges: a closed dark body under a skin of leaves, as high and wide as ask
 
 test('a wall along a curve: every stone sound and turned outwards, as high as asked, thick enough for its height, always the same', () => {
   for (const mauer of MIDS) {
-    const o = { f: S, mauer, h: 0.8 }, B = GBBAU.build('mauer-frei', o), C = GBBAU.build('mauer-frei', o), N = linien(B);
-    assert.ok(new Set(N.map(p => p.m)).size === 1, mauer + ': one material');
+    const o = { f: S, mauer, h: 0.8 }, B = GBBAU.build('mauer-frei', o), C = GBBAU.build('mauer-frei', o), N = linien(B).filter(p => p.m === 'ln_stein');
+    // (all its stones one material; the ferns in it a second, the seat of a sitting wall a third)
+    assert.deepEqual([...new Set(linien(B).map(p => p.m))].filter(m => m !== 'ln_laub:ef'), mauer === 'sitz' ? ['ln_stein', 'ln_holz'] : ['ln_stein'], mauer);
     for (const p of N) {
       const r = pruefeNetz(p, mauer + ' ' + p.bt);
       assert.ok(r.falsch < r.n * 0.02, `${mauer} ${p.bt}: ${r.falsch} of ${r.n} turned the wrong way`);
@@ -195,7 +196,7 @@ test('a wall along a curve: every stone sound and turned outwards, as high as as
     assert.ok(tris(B) < 60000, `${mauer}: ${tris(B)} triangles`);
     // the trade's thickness: about 35 cm and a quarter of the height, a wall to sit on is 40 cm broad
     assert.ok(B.extra.dick >= 0.34 + 0.24 * B.o.h - 0.05 || mauer === 'sitz', `${mauer}: ${B.extra.dick}`);
-    assert.deepEqual(N.map(p => [...p.pos.slice(0, 60)]), linien(C).map(p => [...p.pos.slice(0, 60)]));
+    assert.deepEqual(N.map(p => [...p.pos.slice(0, 60)]), linien(C).filter(p => p.m === 'ln_stein').map(p => [...p.pos.slice(0, 60)]));
     assert.deepEqual(Object.keys(B.phasen), ['1', '2', '3']);
     assert.ok(GBLISTE.summe(B).alles > 300, mauer + ' ' + GBLISTE.summe(B).alles);
     assert.equal(B.facts.linie, true);
@@ -292,7 +293,30 @@ test('roses on a fence: at every third post, along the fence and over it, never 
     }
     assert.ok(GBLISTE.summe(B).alles > GBLISTE.summe(ohne).alles);
   }
-  assert.equal(GBKAT.opts('zaun-frei', { ranke: 'efeu' }).ranke, 'ohne');
+  assert.equal(GBKAT.opts('zaun-frei', { ranke: 'hopfen' }).ranke, 'ohne');
+});
+
+test('roses climb before the fence and hang over it: below its top no leaf grows through the boards', () => {
+  const G = { p: [[-4, 0], [4, 0]], b: 0.12 }, B = GBBAU.build('zaun-frei', { f: G, zaun: 'lattenzaun', h: 1.1, ranke: 'rosen' });
+  let vorn = 0, hinten = 0, durch = 0;
+  for (const p of linien(B).filter(q => q.m === 'ln_laub:so')) for (let i = 0; i < p.pos.length; i += 18) { // a card: two triangles, its middle
+    let y = 0, z = 0; for (let j = 0; j < 6; j++) { y -= p.pos[i + j * 3 + 2] / 6; z += p.pos[i + j * 3 + 1] / 6; }
+    if (z > 1.05) continue;
+    if (y > 0.05) vorn++; else if (y < -0.03) hinten++; else durch++;
+  }
+  assert.ok(vorn > 200 && hinten > 20 && durch < 0.06 * (vorn + hinten), [vorn, hinten, durch].join());
+});
+
+test('grass stands at a fence’s feet where nobody mows: thick at the posts, none in the gate, none if so wished', () => {
+  const W = L.linie(S), q = W.at(6);
+  for (const zaun of Object.keys(L.ZAEUNE)) {
+    const B = GBBAU.build('zaun-frei', { f: S, zaun, tor: 6 }), g = B.parts.filter(p => p.t === 'gruen');
+    assert.equal(g.length, 1, zaun);
+    assert.ok(g[0].liste.length > W.G * 2 && g[0].liste.every(t => GBGRUEN.ARTEN[t.art] && abstandZug(W, t.x, t.y) < 0.2 && Math.hypot(t.x - q.x, t.y - q.y) > 0.3 && t.h > 0.2), zaun);
+    assert.ok(GBGRUEN.netz(g[0].liste, { tag: 165, fein: g[0].fein }).idx.length / 3 < 16000, zaun);
+    assert.ok(!GBBAU.build('zaun-frei', { f: S, zaun, tor: 6, saum: 'kahl' }).parts.some(p => p.t === 'gruen'));
+  }
+  assert.equal(GBKAT.opts('zaun-frei', { saum: 'beton' }).saum, 'gras');
 });
 test('the options: a gate only as metres along the line, its width within reason, unknown kinds fall back', () => {
   const o = GBKAT.opts('zaun-frei', { zaun: 'gibt-es-nicht', tor: 'x', torw: 9, holz: 'neu' });
@@ -341,4 +365,53 @@ test('the adviser about a wall: what it weighs and how it is set; near the borde
   assert.deepEqual(rat('mauer-frei', o, 15), ['bach', 'mauer']);
   assert.deepEqual(rat('zaun-frei', { ...o, zaun: 'zaun' }, 15), ['bach', 'zaun']);
   assert.ok(!rat('hecke-frei', { ...o, hecke: 'wild', h: 1.8 }, 15).includes('bach'));
+});
+
+test('ivy and ferns: close to the wall, never inside it, never in the gap; behind a wall with a bed only on its free side', () => {
+  const W = L.linie(S), q = W.at(6), blatt = B => linien(B).filter(p => p.m === 'ln_laub:ef');
+  for (const mauer of Object.keys(L.MAUERN)) {
+    const B = GBBAU.build('mauer-frei', { f: { ...S, b: 0.6 }, mauer, tor: 6, wuchs: 'efeu' }), N = blatt(B), T = B.extra.dick;
+    assert.equal(N.length, 1, mauer);
+    let hoch = 0, tief = 0, n = 0;
+    for (let i = 0; i < N[0].pos.length; i += 3) {
+      const x = N[0].pos[i], z = N[0].pos[i + 1], y = -N[0].pos[i + 2], d = abstandZug(W, x, y);
+      assert.ok(d < T / 2 + 0.75 && z > -0.2 && z < B.o.h + 0.5, [mauer, d, z].join());
+      assert.ok(Math.hypot(x - q.x, y - q.y) > 0.12, 'the gap stays free');
+      hoch = Math.max(hoch, z); n++;
+      if (z < B.o.h * 0.6 && d < T / 2 - 0.2 * B.o.h - 0.16) tief++; // (a leaf's corner may reach into a joint)
+    }
+    assert.ok(hoch > B.o.h * 0.8 && tief < n * 0.02 && n / 3 < 14000, [mauer, hoch, tief, n].join());
+    assert.ok(GBLISTE.rows(B).fl.some(z => /^Efeu/.test(z.bez) && z.m2 > 5), mauer);
+  }
+  // the earth of the bed lies on the left: there no ivy
+  const B = GBBAU.build('mauer-frei', { f: { p: [[-4, 0], [4, 0]], b: 0.6 }, mauer: 'hang', hang: 'links', wuchs: 'efeu' });
+  let hinten = 0;
+  for (const p of blatt(B)) for (let i = 0; i < p.pos.length; i += 3) if (-p.pos[i + 2] > B.extra.dick / 2 + 0.05 && p.pos[i + 1] < B.o.h * 0.7) hinten++;
+  assert.equal(hinten, 0);
+  // a fence full of ivy keeps its gate free
+  const Z = GBBAU.build('zaun-frei', { f: S, zaun: 'maschendraht', tor: 6, ranke: 'efeu' });
+  assert.equal(blatt(Z).length, 1);
+  for (const p of blatt(Z)) for (let i = 0; i < p.pos.length; i += 3) assert.ok(Math.hypot(p.pos[i] - q.x, -p.pos[i + 2] - q.y) > 0.15);
+  assert.equal(blatt(GBBAU.build('mauer-frei', { f: { ...S, b: 0.6 }, wuchs: 'ohne' })).length, 0);
+});
+
+test('a seat of oak lies on the sitting wall, inside its breadth, level, one every five metres – and none if so wished', () => {
+  for (const [lang, n] of [[2.4, 1], [5, 1], [11, 2]]) {
+    const f = { p: [[-lang / 2, 0], [0, 0.25], [lang / 2, 0]], b: 0.5 }, W = L.linie(f), B = GBBAU.build('mauer-frei', { f, mauer: 'sitz', h: 0.45 }), N = linien(B).filter(p => p.m === 'ln_holz');
+    assert.equal(N.length, 1);
+    let u = 9, o = 0;
+    for (let i = 0; i < N[0].pos.length; i += 3) {
+      const z = N[0].pos[i + 1];
+      u = Math.min(u, z); o = Math.max(o, z);
+      assert.ok(abstandZug(W, N[0].pos[i], -N[0].pos[i + 2]) < B.extra.dick / 2 + 0.06);
+    }
+    assert.ok(u > 0.44 && o < 0.53, [u, o].join());
+    // where one sits: on the boards
+    assert.ok(B.extra.sitze.length === n && B.extra.sitze.every(q => abstandZug(W, q[0], q[1]) < 0.1 && Math.abs(q[2] - o) < 0.01 && Math.abs(Math.hypot(q[3], q[4]) - 1) < 1e-2), JSON.stringify(B.extra.sitze));
+    const z = GBLISTE.rows(B).holz.find(r => /^Sitzbretter/.test(r.bez));
+    assert.ok(z && z.len <= 1.65 && z.len > 1.2 && z.n % n === 0 && z.n / n >= 3 && z.n / n <= 4, JSON.stringify(z));
+  }
+  const f = { p: [[-3, 0], [3, 0]], b: 0.5 };
+  assert.ok(!GBBAU.build('mauer-frei', { f, mauer: 'sitz', sitz: 'stein' }).parts.some(p => p.m === 'ln_holz'));
+  assert.ok(!GBBAU.build('mauer-frei', { f, mauer: 'trocken' }).parts.some(p => p.m === 'ln_holz'));
 });

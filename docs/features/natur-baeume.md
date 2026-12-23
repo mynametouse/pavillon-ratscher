@@ -24,6 +24,10 @@ Einzelblätter, die frei in der Luft hingen.
 - **Der Winter:** kahle Kronen haben jetzt feines Reisig mit Knospen (vorher ab 30 m nur dicke Äste), die Birke dunkelrot, die Weide gelb. Es wirft keinen
   Schatten: die Wintersonne erreicht den Boden.
 - **Am Boden:** Laub ab Oktober, jeden Tag mehr, dicht am Stamm und dünn am Rand, im Winter braun und weniger; Blütenblätter im Mai, Fallobst ab Ende August.
+- **Kein schwarzer Klumpen mehr** (die große Erle neben dem gelben Holzhaus): Im stehenden Bild dunkelt die Seite alles ab, was dicht beieinander steht
+  (`n8ao`). In einer Krone steht alles dicht beieinander – das nahm der Erle gut ein Fünftel ihres Lichts, auch den Blättern in der Sonne, und in Bewegung
+  war es jedes Mal weg. Blätter bekommen davon nur noch ein Viertel (`garden/baum_ao.js`). Dazu das Licht, das sonnige Blätter ins Innere weitergeben,
+  weniger Plakatgrün und ein lockererer Wuchs. Ihr Schatten war ein Zehntel so hell wie der Rasen, jetzt ein Fünftel, wie auf einem Foto.
 - **Am Stamm:** weicher Wurzelanlauf mit Moos, Flechten auf den Ästen, Astlöcher, abgestorbene Zweige; die Rinde hat ihren richtigen Maßstab.
 - **Kein Baum gleicht dem nächsten:** jeder steht ein wenig schief, hat sein eigenes Grün und schwankt im Wind in seinem eigenen Takt (`wetter/wx_wind.js`).
 - **Nichts springt mehr in die Ferne:** Blattkarten wachsen oder verschwinden auf dem Weg zur nächsten Stufe, Baum für Baum.
@@ -35,6 +39,7 @@ Einzelblätter, die frei in der Luft hingen.
 | `garden/baum_arten.js` (neu, rein) | `BAUMARTEN.LISTE`: die Arten – Voreinstellung des Baukastens, Wuchs, Laub, Rinde, Höhe |
 | `garden/baum_krone.js` (neu, rein) | `BAUMKRONE`: Licht einer Krone (einmal beim Bauen: Strahlen in 26 Richtungen durch ein Gitter), Normalen und Grüntöne der Blätter, Rinde mit Moos und Flechten, Wurzelanlauf, Astlöcher |
 | `garden/baum_licht.js` (neu) | `BAUMLICHT.blatt`: wie Blätter Licht nehmen – ein paar Zeilen im vorhandenen Blattstoff (Durchlicht, Korn, Übergang der Stufen) |
+| `garden/baum_ao.js` (neu) | `BAUMAO`: Blätter bekommen nur ein Viertel der Bild-Verdeckung – der Blattstoff schreibt eine Marke in den Alphakanal, die Mischung von `n8ao` liest sie; ohne neuen Durchgang, `?baumao=aus` schaltet es ab |
 | `garden/baum_apfel.js` (neu, rein) | `BAUMAPFEL`: wo auf den Ästen des Apfelbaum-Modells ein Blattzweig sitzt (467 Stellen, aus dem Modell abgeleitet) |
 | `garden/baum_boden.js` (neu) | `BAUMBODEN`: Laub, Blütenblätter, Fallobst – erst gebaut, wenn die Jahreszeit danach fragt |
 | `garden/trees.js` | nutzt die vier; `treeLeafLevels` gibt jeder Karte mit, was aus ihr wird; `blattStoff`, `BAUMLISTE` |
@@ -47,6 +52,8 @@ Einzelblätter, die frei in der Luft hingen.
 - Im Garten tragen die Arten, die auch das Dorf zeichnet, einen eigenen Blattstoff mit demselben Programm (`laub_jahr.js`, `GETEILT`) – nur so können sie im
   Winter Reisig zeigen, ohne dass sich im Dorf etwas ändert.
 - **Sträucher sind ein Netz:** die dünnen Stämme liegen im Netz des Laubs (`einNetz`), ein Zeichenaufruf statt zwei.
+- **Ein Blatt ist matt:** der Blattstoff rechnet jede Lampe einmal und liest die Himmelskarte einmal statt dreimal. Den Glanz einer lackierten Fläche, den
+  three sonst für jeden Bildpunkt ausrechnet, sah man auf dem Laub nur als grauen Schleier.
 - **Keine neuen Lichter, keine Nachbearbeitung.** Alles, was eine Krone plastisch macht, wird einmal beim Laden gerechnet und steht in den Eckpunkten.
 - Jeder Baum wird beim Laden nur noch einmal erzeugt (vorher zweimal: erst die Voreinstellung, dann die Art).
 
@@ -75,7 +82,11 @@ Zusammen: 5 % weniger Aufrufe im ganzen Bild, Gartenbäume 13 % weniger Aufrufe 
 
 ## Noch offen
 
-<!-- OFFEN -->
+- **Im Garten ergänzte Bäume** (Bestand → Baum dazu) folgen dem Jahr weiter in `gbau/gb_bestand.js`: Farbe und Laubmenge stimmen, sie blühen aber nicht und haben
+  im Winter kein Reisig. Wenn `laub()` dort Stoff, Anteil und Farbe von `LAUBJAHR.stoff(art)` und `LAUBJAHR.blatt(art)` (`karten`, `zeigt`) nimmt, tragen sie dasselbe wie ihre Nachbarn.
+- **Geplante Obstbäume** blühen mit den eigenen Punkten des Planers, nicht mit `laub_bluete`.
+- **Ferne Bäume** jenseits von 100 m bleiben Karten (`world/ratscher.js`) und wirken flacher als die Kronen davor.
+- Feine Zweige der Rinde enden bei 30 m; dahinter tragen nur noch die Blattkarten die Krone.
 
 ## Tests
 

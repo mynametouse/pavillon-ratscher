@@ -197,9 +197,40 @@ export const GBFLAECHE = (() => {
     for (const q of GBFORM.streu(P, max(0.25, Math.sqrt(A / 700)), 1)) d = max(d, GBFORM.abstand(P, q[0], q[1]));
     return d;
   };
+  // the area of a rubber band round an outline: a bed much smaller than that is bent
+  function bauch(P) {
+    const L = P.map(q => [q[0], q[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]),
+      halb = Q => {
+        const H = [];
+        for (const q of Q) {
+          while (H.length > 1) {
+            const a = H[H.length - 2],
+              b = H[H.length - 1];
+            if ((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]) > 0) break;
+            H.pop();
+          }
+          H.push(q);
+        }
+        return H.slice(0, -1);
+      };
+    return GBFORM.inhalt([...halb(L), ...halb(L.reverse())]);
+  }
   const PFLANZUNG = [
     { id: 'stauden', name: 'Stauden', text: 'blüht von Mai bis Oktober, in Gruppen gepflanzt' },
     { id: 'praerie', name: 'Präriebeet', text: 'Gräser und Sonnenhut, luftig, kaum Pflege' },
+    { id: 'rosen', name: 'Rosenbeet', text: 'Rosen in drei Höhen, Lavendel und Rittersporn dazwischen' },
+    {
+      id: 'weiss',
+      name: 'Mondbeet',
+      text: 'weiße Blüten, silbernes Laub – leuchtet noch in der Dämmerung, Phlox duftet am Abend',
+    },
+    { id: 'falter', name: 'Schmetterlingsbeet', text: 'Nektar von Mai bis Oktober für Falter und Hummeln' },
+    { id: 'graeser', name: 'Gräserbeet', text: 'bewegt sich bei jedem Wind, steht den Winter über im Raureif' },
+    {
+      id: 'bauern',
+      name: 'Bauerngartenbeet',
+      text: 'Stockrosen, Dahlien, Pfingstrosen, Ringelblumen – auch für die Vase',
+    },
     { id: 'schatten', name: 'Schattenbeet', text: 'Farne, Funkien, Astilben – unter Bäumen und an der Nordseite' },
     { id: 'kraeuter', name: 'Kräuterbeet', text: 'Salbei, Thymian, Rosmarin, Schnittlauch, Ringelblumen' },
     { id: 'steingarten', name: 'Steingarten', text: 'Findlinge im Splitt, Polster und Gräser, trocken und sonnig' },
@@ -215,9 +246,9 @@ export const GBFLAECHE = (() => {
       leer = o.pflanzung === 'leer',
       gemuese = o.pflanzung === 'gemuese',
       fels = o.pflanzung === 'steingarten',
-      // a kitchen garden to harvest (natur-ernte): in a bed with straight sides straight rows, the tall ones behind (gplan/gp_ernte_arten.js garten);
-      // in one with bends rows that follow the edge, the tall ones in the middle (gb_pflanzung.js gemuese)
-      gerade = gemuese && !o.skizze && A > 0.82 * o.w * o.d, // (a natural outline fills 0.7 to 0.77 of its box, one with soft corners 0.87 and more)
+      // a kitchen garden to harvest (natur-ernte): straight rows, the tall ones behind (gplan/gp_ernte_arten.js garten); in a bed bent like a kidney or a
+      // sickle straight rows would be cut to pieces – there they follow the edge, the tall ones in the middle (gb_pflanzung.js gemuese)
+      gerade = gemuese && !o.skizze && A > 0.88 * bauch(P),
       Q = leer
         ? { pflanzen: [], D: tiefste(P, A) }
         : gerade
@@ -311,6 +342,11 @@ export const GBFLAECHE = (() => {
     B.top = leer ? 0.15 : fels ? 0.7 : 1.2;
     B.name = {
       praerie: 'Präriebeet',
+      rosen: 'Rosenbeet',
+      weiss: 'Mondbeet',
+      falter: 'Schmetterlingsbeet',
+      graeser: 'Gräserbeet',
+      bauern: 'Bauerngartenbeet',
       schatten: 'Schattenbeet',
       kraeuter: 'Kräuterbeet',
       steingarten: 'Steingarten',
@@ -428,6 +464,36 @@ export const GBFLAECHE = (() => {
             o: { pflanzung: 'praerie' },
           },
           {
+            id: 'rosen',
+            name: 'Rosenbeet',
+            text: 'Rosen in drei Höhen, zu ihren Füßen Lavendel, dazwischen Rittersporn und Salbei.',
+            o: { pflanzung: 'rosen' },
+          },
+          {
+            id: 'weiss',
+            name: 'Mondbeet',
+            text: 'Weiße Blüten über silbernem Laub: Sie leuchten noch, wenn es dunkel wird. Neben der Bank.',
+            o: { pflanzung: 'weiss' },
+          },
+          {
+            id: 'falter',
+            name: 'Schmetterlingsbeet',
+            text: 'Sonnenhut, Fetthenne, Oregano, Eisenkraut – von Mai bis Oktober voller Falter und Hummeln.',
+            o: { pflanzung: 'falter' },
+          },
+          {
+            id: 'bauern',
+            name: 'Bauerngartenbeet',
+            text: 'Stockrosen, Dahlien, Pfingstrosen und Ringelblumen bunt durcheinander – genug für die Vase.',
+            o: { pflanzung: 'bauern' },
+          },
+          {
+            id: 'graeser',
+            name: 'Gräserbeet',
+            text: 'Chinaschilf, Reitgras, Federgras: jeder Windhauch ist zu sehen, im Winter Raureif.',
+            o: { pflanzung: 'graeser' },
+          },
+          {
             id: 'schatten',
             name: 'Schattenbeet',
             text: 'Farne, Funkien, Astilben, Elfenblumen – unter Bäumen und an der Nordseite.',
@@ -541,16 +607,36 @@ export const GBFLAECHE = (() => {
       {
         id: 'rasen-frei',
         name: 'Rasen',
-        text: 'Kurz gemähter Rasen in jeder Form – als Insel in der hohen Wiese, mit oder ohne Kante.',
+        text: 'Kurz gemähter Rasen in jeder Form, mit Gänseblümchen und Klee oder ganz grün – als Insel in der hohen Wiese, mit oder ohne Kante.',
         w: 6.5,
         d: 5,
         k: 5,
         wellig: 0.16,
         lim: { w: [1, 60], d: [1, 60], h: [0.1, 0.1] },
-        wahl: [wahl('rand', 'Rand', 'weich', RAENDER)],
+        wahl: [
+          wahl('gras', 'Gras', 'kraeuter', [
+            {
+              id: 'kraeuter',
+              name: 'mit Blüten',
+              text: 'Gänseblümchen, Weißklee, Ehrenpreis – alle drei Wochen gemäht',
+            },
+            { id: 'kurz', name: 'nur Gras', text: 'dicht und grün, zum Spielen, jede Woche gemäht' },
+          ]),
+          wahl('rand', 'Rand', 'weich', RAENDER),
+        ],
         karten: [
-          { id: 'weich', name: 'Rasen', text: 'läuft in die Wiese aus', o: { rand: 'weich' } },
-          { id: 'stahl', name: 'Rasen mit Stahlkante', text: 'klarer Rand zum Beet', o: { rand: 'stahl' } },
+          {
+            id: 'kraeuter',
+            name: 'Blumenrasen',
+            text: 'Gänseblümchen, Klee und Ehrenpreis im kurzen Gras – zum Barfußlaufen.',
+            o: { gras: 'kraeuter', rand: 'weich' },
+          },
+          {
+            id: 'stahl',
+            name: 'Rasen mit Stahlkante',
+            text: 'dichtes Gras, klarer Rand zum Beet',
+            o: { gras: 'kurz', rand: 'stahl' },
+          },
         ],
         zeichen: { fuell: '#9cc26a' },
       },
@@ -608,11 +694,11 @@ export const GBFLAECHE = (() => {
         out.push([
           'tipp',
           'kueche',
-          `Küchengarten ${de(A)} m²: ${n} Pflanzen in ${Object.keys(I.arten).length} Arten, das Hohe ${I.gerade ? 'hinten' : 'in der Mitte'}.`,
+          `Küchengarten ${de(A)} m²: ${n} Pflanzen in ${Object.keys(I.arten).length} Arten, ${I.gerade ? 'das Hohe hinten' : 'die Reihen folgen dem Bogen'}.`,
           'Möhren, Zwiebeln und Salat ab April, Tomaten, Bohnen und Zucchini erst nach den Eisheiligen Mitte Mai: auf 400 m friert es bis dahin. Im nächsten Jahr die Reihen tauschen, dann bleibt der Boden gesund. ' +
             (I.gerade
               ? 'Die hohe Reihe gehört nach Norden, damit sie den Salat nicht beschattet.'
-              : 'Salat und Erdbeeren stehen am Rand, da kommt man von allen Seiten heran.'),
+              : 'Was man oft schneidet, steht am Rand, da kommt man von allen Seiten heran.'),
         ]);
       else if (n)
         out.push([

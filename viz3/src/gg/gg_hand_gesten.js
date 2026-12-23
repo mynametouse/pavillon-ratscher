@@ -217,6 +217,8 @@ export const GGGESTEN = (() => {
       tiefe: p => p,
     },
   });
-  return { ART: ['trinken', 'winken', 'halt', 'daumen', 'stirn'] };
+  const ARTEN = ['trinken', 'winken', 'halt', 'daumen', 'stirn'];
+  for (const a of ARTEN) ART[a].geste = true; // (done from where one stands: no platform for it)
+  return { ART: ARTEN };
 })();
 if (typeof window !== 'undefined') window.GGGESTEN = GGGESTEN;

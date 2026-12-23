@@ -290,8 +290,8 @@ test('every kind of work is heard with one, two and six people, never more than 
     KERN.emit('schau:ende', { fertig: false, art: 'zuschauen', minuten: 1 });
     KERN.update(0.05);
     B.ende();
-    // (a grip of a tenth of a second in the time lapse is not to be told from the one before it)
-    const G = griffe.filter(g => KLINGT[g.art] && g.b - g.a > 0.2);
+    // (a grip that the time lapse makes shorter than a third of a second is not to be told from the one before it)
+    const G = griffe.filter(g => KLINGT[g.art] && g.b - g.a > 0.33);
     assert.ok(G.length > 12, n + ' people: hardly any work');
     for (const g of G)
       assert.ok(

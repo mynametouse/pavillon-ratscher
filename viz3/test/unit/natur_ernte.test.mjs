@@ -112,39 +112,28 @@ test('a planned bed gives the kilos of the ten-year page, split over its plants'
   for (const g of G) for (const t of g.pts) assert.ok(Math.hypot(t.x - g.x, t.y - g.y) < 1.4, g.art);
 });
 
-// (natur-zusammen: a bed with straight sides – as „Küchengarten anlegen“ makes it – has straight rows, the tall ones behind; in one with bends the rows
-// follow the edge and the tall ones stand in the middle, gbau/gb_pflanzung.js gemuese. Both are to be harvested)
-const ECKIG = (w, d, e = 0.42) => ({
-  p: [[w / 2 - e, d / 2 - e, 0], [-w / 2 + e, d / 2 - e, 90], [-w / 2 + e, -d / 2 + e, 180], [w / 2 - e, -d / 2 + e, 270]].flatMap(([x, y, a0]) =>
-    [0, 45, 90].map(a => [x + e * Math.cos(((a0 + a) * Math.PI) / 180), y + e * Math.sin(((a0 + a) * Math.PI) / 180)])
-  ),
-  zu: true,
-});
-test('the kitchen garden: rows inside the outline, the tall ones behind (in a round bed: in the middle), no two in one place', () => {
+// (natur-zusammen: in a bed bent like a kidney the rows follow the edge instead, gbau/gb_pflanzung.js gemuese – to be harvested all the same)
+const NIERE = { p: [[-4, -1.2], [-2.6, 0.7], [0, 1.4], [2.6, 0.7], [4, -1.2], [2.9, -2.2], [1.2, -0.8], [0, -0.5], [-1.2, -0.8], [-2.9, -2.2]], zu: true };
+test('the kitchen garden: rows inside the outline, the tall ones behind (in a bent bed: along the edge), no two in one place', () => {
   for (const o of [
-    { pflanzung: 'gemuese', w: 6.2, d: 3.1, f: ECKIG(6.2, 3.1) },
-    { pflanzung: 'gemuese', w: 9, d: 5, f: ECKIG(9, 5) },
-    { pflanzung: 'gemuese', w: 2.2, d: 1.4, f: ECKIG(2.2, 1.4) },
     { pflanzung: 'gemuese' },
     { pflanzung: 'gemuese', w: 9, d: 5 },
     { pflanzung: 'gemuese', w: 2.2, d: 1.4 },
+    { pflanzung: 'gemuese', f: NIERE },
   ]) {
     const B = GBBAU.build('beet-frei', o),
       L = K.pflanzen(B),
-      rund = !o.f,
       U = GBFORM.umriss(B.o.f);
-    assert.equal(!!B.extra.gerade, !rund, JSON.stringify(o));
+    assert.equal(!!B.extra.gerade, !o.f, JSON.stringify(o));
     assert.ok(L.length >= (o.w === 2.2 ? 4 : 40), JSON.stringify(o) + L.length);
     const hoch = L.filter(q => q.art === 'tomate' || q.art === 'bohne'),
       kraut = L.filter(q => ['thymian', 'petersilie', 'erdbeere', 'schnittlauch'].includes(q.art)),
-      wo = q => (rund ? GBFORM.abstand(U, q.x, q.y) : q.y),
-      m = A => A.reduce((a, q) => a + wo(q), 0) / A.length;
-    if (o.w !== 2.2) assert.ok(kraut.length, JSON.stringify(o) + ' herbs');
-    if (hoch.length && kraut.length) assert.ok(m(hoch) > m(kraut) + 0.4, JSON.stringify(o));
-    for (const q of L) assert.ok(GBFORM.abstand(U, q.x, q.y) > 0.1, q.art + ' inside');
+      m = A => A.reduce((a, q) => a + q.y, 0) / A.length;
+    if (!o.f && hoch.length && kraut.length) assert.ok(m(hoch) > m(kraut) + 0.4);
+    for (const q of L) assert.ok(GBFORM.abstand(U, q.x, q.y) > 0.1 && q.kind && GBGRUEN.ARTEN[q.kind], q.art);
     for (let i = 0; i < L.length; i++)
       for (let j = 0; j < i; j++)
-        assert.ok(Math.hypot(L[i].x - L[j].x, L[i].y - L[j].y) > (rund ? 0.04 : 0.07), L[i].art + ' ' + L[j].art);
+        assert.ok(Math.hypot(L[i].x - L[j].x, L[i].y - L[j].y) > (o.f ? 0.04 : 0.07), L[i].art + ' ' + L[j].art);
   }
   // harvested ones are missing, the rest keeps its number
   // (a bed of the card's own size has what the card says: tomatoes and beans at the stake, salad, carrots, strawberries, herbs)

@@ -90,13 +90,15 @@ def rezept(e):
         return dict(dreh=60, el=18, fov=30)       # along their length, at an angle
     if e['id'].startswith('lichterkette-frei'):
         return dict(dreh=18, el=7, fov=30)        # natur-aussen: one looks up to them
-    if e['id'].startswith(('beet-frei', 'wiese-frei', 'huegel-frei', 'teich-frei')):
-        return dict(dreh=30, el=30 if e['id'].startswith('teich') else 25, fov=30)       # natur-flaechen: what grows and rises, seen from lower
+    if e['id'].startswith(('beet-frei', 'wiese-frei', 'huegel-frei')):
+        return dict(dreh=30, el=25, fov=30)       # natur-flaechen: what grows and rises, seen from lower
     if e['gruppe'] == 'Verrücktes':               # natur-spass: what is long is seen from its beginning, along its length
         return {'seilbahn': dict(dreh=-66, el=12, fov=34), 'wackelbruecke': dict(dreh=48, el=16, fov=32), 'boulebahn': dict(dreh=205, el=27, fov=34),
                 'freiluftkino': dict(dreh=30, el=19, fov=34), 'katapult': dict(dreh=146, el=14, fov=32)}.get(e['id'], dict(dreh=30, el=15, fov=30))
     if e['id'] == 'wiese':
         return dict(dreh=35, el=24, fov=30)       # the flower meadow: its flowers seen from lower, else they are dots
+    if e['id'].startswith('teich-frei'):
+        return dict(dreh=30, el=30, fov=30)       # natur-flaechen: one looks over its plants into the water
     if e['fl']:
         return dict(dreh=35, el=40, fov=30)       # areas, pond, paths: from above
     if e['kind'] == 'klein':
@@ -130,7 +132,7 @@ window.BT = (() => {
       const e = { art: 'bau', id: t.id, name: t.name, kind: t.kind, fl: !!t.fl, gruppe: t.gruppe, w: t.def.w, d: t.def.d, h: t.def.h };
       if (GBKAT.TYPEN.includes(t)) L.push(e);
       // natur-wege: a type with cards of its own – a picture for each, in the form the card has
-      for (const k of t.karten || []) L.push(Object.assign({}, e, { id: t.id + '-' + k.id, name: k.name, typ: t.id, o: Object.assign({}, k.o, k.f ? { f: k.f } : {}) }));
+      for (const k of t.karten || []) L.push(Object.assign({}, e, { id: t.id + '-' + k.id, name: k.name, typ: t.id, o: Object.assign({}, k.o, k.f ? { f: k.f } : {}, k.bild || {}) })); // (natur-linien: k.bild – options for the picture alone)
     }
     for (const v of GBKAT.VORLAGEN) L.push({ art: 'vorlage', id: v.id, name: v.name });
     const db = GPLAN.data.db;
@@ -755,6 +757,7 @@ def urteil(R, e, rz):
     duenn = e.get('art') == 'moebel' and e['mass'][2] <= 0.05
     duenn = duenn or str(e.get('id')).startswith('lichterkette-frei')  # natur-aussen: a cord with bulbs between two posts
     duenn = duenn or e.get('id') == 'weg-frei-gras'     # natur-wege: a mown path is a trace of trodden earth and shorter grass, nothing more
+    duenn = duenn or str(e.get('id')).startswith('rasen-frei')     # natur-flaechen: small flowers in a lawn, a steel edge – the lawn itself is the one of today
     if R['mitte'] < 0.3 and R['imRahmen'] < (0.02 if duenn else 0.07):
         bad.append(f"nichts zu sehen (Mitte {R['mitte']}, im Rahmen {R['imRahmen']})")
     # nothing in front of the box that stands in its place
@@ -821,7 +824,8 @@ def main(argv):
                 pg.wait_for_function('window.GPLAN && GPLAN.ready', timeout=120000)
                 # garten-pflanzen (V20s): the plants of beds and the planner's perennials are pictures of the bed atlas – loaded first
                 E("window.GBKARTEN ? GBKARTEN.lade().then(() => 1) : 0")
-                E("window.GBLINBILD && GBLINBILD.lade ? GBLINBILD.lade().then(() => 1) : 0")  # natur-linien: the leaves of the hedges
+                E("window.GBLINBILD && GBLINBILD.lade ? GBLINBILD.lade().then(() => 1) : 0")  # natur-linien: the leaves of the hedges, the turf behind a wall
+                E("(async () => { const m = GB3D.mat('gel_rasen', {}); for (let i = 0; i < 250 && !(m.map && m.map.image && m.map.image.width); i++) await new Promise(r => setTimeout(r, 100)); return 1; })()")
                 E(JS.replace('BODEN_HOCH', str(BODEN_HOCH)).replace('BODEN_GROSS', str(BODEN_GROSS)) + '\n0')
                 # the model view, eyes instead of the figure, a June afternoon, the clock stands
                 E("GBAU.view('3d'); GAME.setView3 && GAME.setView3(false); BT.step(2)")

@@ -375,7 +375,7 @@ export function jacke(S, art = 'regen') {
     };
   // the body: a bag hanging from its neck, its folds deeper towards the hem
   S.tuch(
-    46,
+    44,
     22,
     (u, t) => {
       const w = u * TAU,
@@ -429,16 +429,27 @@ export function jacke(S, art = 'regen') {
       form: d => 1 + 0.08 * Math.sin(d[0] * 9 + ph) - (d[1] > 0.2 && d[2] > -0.2 ? 0.1 : 0),
     });
     S.kugel([0.004, 0.064, -0.068], [0.05, 0.026, 0.036], 0x4a3a12, { n: 12, m: 7 });
-  } else
-    S.rohr(
-      Array.from({ length: 11 }, (_, i) => {
-        const w = Math.PI * (0.08 + (0.84 * i) / 10);
-        return [Math.cos(w) * 0.062, 0.078 - 0.055 * Math.sin(w), -0.075 + 0.045 * Math.sin(w)];
-      }),
-      0.0175,
-      f,
-      { k: D.k, seg: 7 }
+  } else {
+    // folded over: from the crease round the neck down onto the shoulders, open in front, its two points lower; dark inside the neck
+    const breit = art === 'strick' ? 0.03 : 0.036;
+    S.tuch(
+      28,
+      5,
+      (u, v) => {
+        const w = (104 + u * 332) * (Math.PI / 180),
+          e = Math.pow(Math.abs(2 * u - 1), 4),
+          q = v + 0.12 * Math.sin(v * Math.PI);
+        return [
+          Math.cos(w) * (0.043 + breit * q) * (1 + 0.1 * e * v),
+          Math.max(wand + 0.004, -0.003 + Math.sin(w) * (0.037 + 0.026 * q) + 0.012 * e * v),
+          -0.046 - 0.008 * Math.sin(w) - v * (0.034 + 0.038 * e) - 0.012 * v * v * Math.abs(Math.cos(w)),
+        ];
+      },
+      (x, y, z) => mal(f(x, y, z), 0.94),
+      { k: D.k, dicke: 0.0045, j: 0.02 }
     );
+    S.kugel([0, -0.004, -0.058], [0.041, 0.034, 0.003], 0x1f2226, { n: 16, m: 4 });
+  }
   // the placket with its buttons, a pocket each side
   const vorn = z => wand + 0.01 + tief(Math.max(0, (-z - 0.04) / D.l)) * 2;
   S.tuch(

@@ -519,6 +519,7 @@ export const GBAUFBAU = (() => {
     const out = [];
     for (const r of GBLISTE.rows(B).fl) {
       if (r.einheit !== 'm²') continue;
+      if (r.bez.startsWith('Dämmung')) continue; // natur-budget: no wood to saw
       const b = r.bez,
         dicke =
           r.kat === 'Garten'

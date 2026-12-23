@@ -11,6 +11,7 @@
 #   wiese    a path mown through a high meadow: what grows there is not on the path
 #   form     „ruhiger“, „geschwungener“, Belag and Rand in the properties
 #   bilder   every covering and edging, from above and from eye height (pictures to look at)
+#   gezeichnet  the garden as it was drawn (?lage=alt): the doors and a way up to one of them once more
 # Pictures in out/natur_wege/.
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9201 --serve natur_wege            (some: natur_wege:ziehen+punkte)
 import sys, os, time, json, math, base64, random
@@ -150,19 +151,22 @@ with lib.browser() as b:
         raf(2)
         return True
 
-    lib.boot(pg, port, '?gg&lage=echt&bauphase=0')
-    E(HELP)
-    E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-site')")
-    E("KERN.scenario('gartenbau').run()")
-    steps(10)
-    for _ in range(30):
-        steps(2)
-        if E("!!(window.GG && GG.on)"):
-            break
-        time.sleep(0.5)
-    E("(window.GG && GG.falt && GG.falt.alles && GG.falt.alles(true)), 0")
-    E("TW.leer()")
-    steps(4)
+    def start(q):
+        lib.boot(pg, port, q)
+        E(HELP)
+        E("localStorage.removeItem('pav-gbau-v1'); localStorage.removeItem('pav-site')")
+        E("KERN.scenario('gartenbau').run()")
+        steps(10)
+        for _ in range(30):
+            steps(2)
+            if E("!!(window.GG && GG.on)"):
+                break
+            time.sleep(0.5)
+        E("(window.GG && GG.falt && GG.falt.alles && GG.falt.alles(true)), 0")
+        E("TW.leer()")
+        steps(4)
+
+    start('?gg&lage=echt&bauphase=0')
     Q = J("TW.platz(14, 9, -2, -14)") or J("TW.platz(11, 7, -2, -14)") or {'x': -2, 'y': -14}
     CX, CY = Q['x'], Q['y']
     print('open lawn at', CX, CY, flush=True)
@@ -402,7 +406,7 @@ with lib.browser() as b:
         bild('12_platten_auf_kies', ui=False)
 
     # ------------------------------------------------------------------ up to a door
-    def tuer():
+    def tuer(name='13_tuer'):
         E("TW.leer()")
         D = J("GGZEICHNEN.tueren.map(d => ({ id: d.id, p: d.p, v: d.v }))")
         ck('the doors of today are known, each on its wall', len(D) >= 4 and all(abs(math.hypot(*d['v']) - 1) < 0.01 for d in D), D)
@@ -433,7 +437,13 @@ with lib.browser() as b:
         q = (p[0] + v[0] * 3.4 + n[0] * 1.6, p[1] + v[1] * 3.4 + n[1] * 1.6)
         az = math.degrees(math.atan2(p[0] - q[0], p[1] - q[1]))
         E(f"GAME.setView3 && GAME.setView3(false, true); GAME.view({q[0]}, {q[1]}, 1.65, {az}, -24, 62)")
-        bild('13_tuer', ui=False)
+        bild(name, ui=False)
+
+    # … and in the garden as it was drawn, not at its real place: the same doors, each on its wall, a way up to one of them
+    def gezeichnet():
+        start('?gg&lage=alt&bauphase=0')
+        ck('?lage=alt: everything stands as drawn', J("LAGE.nach(3, 5)") == [3, 5], J("LAGE.nach(3, 5)"))
+        tuer('17_tuer_wie_gezeichnet')
 
     # ------------------------------------------------------------------ a path mown through a high meadow
     def wiese():
@@ -511,7 +521,7 @@ with lib.browser() as b:
             bild(f'2{n}_{belag}_{rand}_nah', ui=False)
         print('missing pictures', E("GBWEG3D.S.fehlt.join(',')"), flush=True)
 
-    for nm, fn in (('ziehen', ziehen), ('punkte', punkte), ('klicks', klicks), ('vogel', vogel), ('gabel', gabel), ('tuer', tuer), ('wiese', wiese), ('form', form), ('bilder', bilder)):
+    for nm, fn in (('ziehen', ziehen), ('punkte', punkte), ('klicks', klicks), ('vogel', vogel), ('gabel', gabel), ('tuer', tuer), ('wiese', wiese), ('form', form), ('bilder', bilder), ('gezeichnet', gezeichnet)):
         teil(nm, fn)
     ck.errors(errs)
     ck.done()
