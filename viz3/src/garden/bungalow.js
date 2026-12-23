@@ -29,11 +29,12 @@ import {
 import { HUELLE } from './huelle.js'; // echt-bauen umbau
 import { HAUS1 } from './details_haus1.js'; // natur-haus1
 import { HD } from './details_haus1_dinge.js'; // natur-haus1
+import { HS } from './details_haus1_stoff.js'; // natur-haus1
+import { WOHNEN } from './details_haus1_bungalow.js'; // natur-haus1
+import { FENSTERLICHT } from './details_haus1_licht.js'; // natur-haus1
 import {
   armchair,
   bareBulb,
-  bookMesh,
-  bookRow,
   bulbMat,
   curtain,
   GACTS,
@@ -65,6 +66,8 @@ export const BW = {
   throw: twin(MAT.woolLight),
   rug: twin(MAT.rug),
 };
+// natur-haus1: a coarse weave on the upholstery, whatever colour the style gives it
+BW.sofa.map = KM.velvet.map = HS.gewebe();
 export const BUNG = {};
 // natur-haus1: what one sees from inside and outside (gutters)
 const DBL = { zinc: plain({ color: 0x9aa1a4, metalness: 0.65, roughness: 0.42, side: THREE.DoubleSide }) },
@@ -221,7 +224,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
       zs: 1.8,
       traegt: 'sparren',
       last: hy / 2 + 0.45,
-      innen: [steht(1.52, 2.34, 1.8, 'die Garderobe')],
+      innen: [steht(1.5, 2.36, 2.02, 'die Garderobe')],
     }),
     WN = wand({
       id: 'N',
@@ -237,7 +240,11 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
       first: 0,
       last: 0.6,
       ops: mitId('N', OPS.N),
-      innen: [steht(0.62, 2.4, 1.06, 'die Küche'), steht(-0.86, -0.6, 1.2, 'der Lichtschalter', 1.05)],
+      innen: [
+        steht(0.62, 2.4, 1.06, 'die Küche'),
+        steht(-0.86, -0.6, 1.2, 'der Lichtschalter', 1.05),
+        steht(0.62, 1.13, 1.78, 'das Gewürzbord', 1.2),
+      ],
       aussen: [
         steht(0.55, 1.32, 0.98, 'der Gartenstuhl'),
         steht(0.7, 0.86, 2.08, 'die Außenlampe', 1.82),
@@ -975,7 +982,11 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     wt = 0.04;
   gB(g, KX + 0.05, xi1, 0.62, yi1, zf, zf + 0.1, MAT.black, { cast: false });
   gB(g, 0.57, xi1, KY + 0.05, yi1, zf, zf + 0.1, MAT.black, { cast: false });
-  gB(g, KX + 0.02, xi1, 1.17, yi1, zf + 0.1, kz, KM.front);
+  // (natur-haus1: the bowl of the sink hangs in it)
+  gB(g, KX + 0.02, xi1, 1.17, yi1, zf + 0.1, kz - 0.14, KM.front);
+  gB(g, KX + 0.02, 1.93, 1.17, yi1, kz - 0.14, kz, KM.front);
+  gB(g, 1.93, xi1, 1.17, 1.36, kz - 0.14, kz, KM.front);
+  gB(g, 1.93, xi1, 1.8, yi1, kz - 0.14, kz, KM.front);
   gB(g, 0.55, KX + 0.02, KY + 0.02, yi1, zf + 0.1, kz, KM.front);
   // doors and drawers: slightly proud panels with dark gaps, handles
   const panelX = (y0, y1, z1, z2, m = KM.front) => {
@@ -1006,18 +1017,18 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     panelY(x0, x1, zf + 0.68, kz);
   }
   // worktop (oak, butcher block) with the sink cut-out look
-  gB(g, KX - 0.02, xi1, 1.15, yi1, kz, kz + wt, BW.wood, { grain: 'y', cast: false });
+  for (const [x0, x1, y0, y1] of [
+    [KX - 0.02, 1.95, 1.15, yi1],
+    [2.25, xi1, 1.15, yi1],
+    [1.95, 2.25, 1.15, 1.38],
+    [1.95, 2.25, 1.78, yi1],
+  ])
+    gB(g, x0, x1, y0, y1, kz, kz + wt, BW.wood, { grain: 'y', cast: false });
   gB(g, 0.53, KX - 0.02, KY - 0.02, yi1, kz, kz + wt, BW.wood, { grain: 'x', cast: false });
-  gB(g, 1.9, 2.3, 1.32, 1.84, kz + wt, kz + wt + 0.006, SINK, { cast: false });
-  gB(g, 1.95, 2.25, 1.37, 1.79, kz + wt + 0.006, kz + wt + 0.008, MAT.blacksteel, { cast: false });
-  cyl(2.32, 1.58, kz + wt, kz + wt + 0.24, 0.012, SINK, 8, undefined, { parent: g, col: false });
-  beam([2.32, 1.58, kz + wt + 0.24], [2.16, 1.58, kz + wt + 0.2], 0.022, 0.022, SINK, { parent: g });
-  cyl(2.32, 1.5, kz + wt, kz + wt + 0.07, 0.018, SINK, 8, undefined, { parent: g, col: false });
   // enamel cooker (two hotplates, oven) between the door and the sink; whistling kettle on it
   gB(g, KX + 0.02, xi1 - 0.01, 0.64, 1.15, zf, kz + wt, KM.enamel);
   gB(g, KX, KX + 0.02, 0.68, 1.11, zf + 0.18, zf + 0.62, KM.enamel, { cast: false });
   gB(g, KX - 0.004, KX, 0.73, 1.06, zf + 0.26, zf + 0.52, MAT.black, { cast: false });
-  gB(g, KX - 0.02, KX - 0.008, 0.72, 1.07, zf + 0.6, zf + 0.615, MAT.steel, { cast: false });
   for (const y of [0.74, 0.86, 0.98, 1.08])
     cyl(KX - 0.012, y, zf + 0.72, zf + 0.75, 0.016, MAT.black, 10, undefined, { parent: g, col: false });
   const plateM = new THREE.MeshStandardMaterial({
@@ -1103,8 +1114,6 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
       return true;
     },
   });
-  // tea towel on the oven rail
-  gB(g, KX - 0.03, KX - 0.02, 0.92, 1.04, zf + 0.42, zf + 0.615, KM.curtainRed, { cast: false });
   // tiles over the worktops (not where the windows are)
   const tz = kz + wt;
   H.lw(WN, 0.62, 1.15, xi1 - 0.008, xi1, tz, zf + 1.5, KM.tiles, { cast: false });
@@ -1131,10 +1140,6 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     );
   for (const xx of [1.5, 1.7])
     gB(g, xx, xx + 0.01, yi1 - 0.2, yi1 - 0.06, zf + 1.365, zf + 1.43, BW.wood, { cast: false });
-  for (let i = 0; i < 4; i++)
-    mug(g, 1.82 + i * 0.12, yi1 - 0.12, zf + 1.365, i % 2 ? KM.porcelain : KM.enamelGreen, 90);
-  const jarFill = [KM.cream, MAT.logEnd, KM.straw, MAT.rust];
-  for (let i = 0; i < 4; i++) jar(g, 1.55 + i * 0.18, yi1 - 0.12, zf + 1.685, 0.05, 0.16, jarFill[i]);
   // on the counter: Klingenholz end-grain board, bread box, fruit bowl, a jar with wooden spoons; herbs on the window sill
   gB(g, 0.72, 1.12, 1.9, 2.2, tz, tz + 0.04, KM.endgrain, { cast: false, bevel: 0.004 });
   gB(g, 1.47, 1.77, 2.06, yi1 - 0.02, tz, tz + 0.16, BW.wood);
@@ -1146,11 +1151,6 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     const w = W(2.1, 2.12);
     placeGLB('bowl', { x: w[0], y: w[1], z: tz, face: 0, w: 0.28, col: false });
   }
-  for (let i = 0; i < 3; i++)
-    H.kleid('N2', () => {
-      const zs = pot(g, xi1 - 0.09, 1.3 + i * 0.25, 1.12, 0.06, 0.1);
-      plant(g, xi1 - 0.09, 1.3 + i * 0.25, zs, 0.14, i === 1 ? 'spiky' : 'herb', R);
-    });
   cyl(1.32, 2.3, tz, tz + 0.14, 0.05, KM.terracottaDark, 12, undefined, { parent: g, col: false });
   for (let i = 0; i < 3; i++)
     beam([1.32, 2.3, tz + 0.1], [1.32 + (i - 1) * 0.03, 2.3 + (i - 1) * 0.02, tz + 0.33], 0.012, 0.02, BW.wood, {
@@ -1268,7 +1268,6 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     ],
     [-0.95, yi1 - 0.1, 1.45, 1.75]
   );
-  H.kleid('W0', () => gB(g, -1.7, -0.2, yi1 - 0.07, yi1 - 0.05, 1.96, 1.98, BW.wood, { cast: false }));
   // radio cabinet west of the back door: old valve radio, a succulent, a framed photo
   gB(g, xi0, xi0 + 0.38, 0.56, 1.3, zf, zf + 0.7, BW.wood);
   gB(g, xi0 + 0.38, xi0 + 0.39, 0.6, 0.92, zf + 0.06, zf + 0.64, BW.wood, { cast: false });
@@ -1277,9 +1276,6 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     const rz = zf + 0.7;
     gB(g, xi0 + 0.06, xi0 + 0.3, 0.62, 1.06, rz, rz + 0.25, BW.wood, { bevel: 0.012 });
     gB(g, xi0 + 0.3, xi0 + 0.305, 0.66, 0.92, rz + 0.08, rz + 0.22, KM.straw, { cast: false });
-    gB(g, xi0 + 0.3, xi0 + 0.305, 0.66, 1.02, rz + 0.03, rz + 0.06, KM.porcelain, { cast: false });
-    for (const y of [0.95, 1.0])
-      cyl(xi0 + 0.31, y, rz + 0.12, rz + 0.14, 0.014, KM.bakelite, 10, undefined, { parent: g, col: false });
     const w = W(xi0 + 0.2, 1.18);
     placeGLB('succulent', { x: w[0], y: w[1], z: rz, face: 0, h: 0.22, col: false });
   }
@@ -1379,8 +1375,6 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
   put(g, new THREE.CylinderGeometry(0.075, 0.11, 0.16, 16, 1, true), nightMat, xi0 + 0.15, -2.1, zf + 0.82, {
     cast: false,
   });
-  gB(g, xi0 + 0.2, xi0 + 0.36, -1.98, -1.84, zf + 0.52, zf + 0.555, MAT.rust, { cast: false });
-  cyl(xi0 + 0.3, -2.17, zf + 0.52, zf + 0.62, 0.03, KM.glassJar, 10, undefined, { parent: g, col: false });
   // the bed for two (160 × 200), head at the back wall, in the annex
   const bx0 = xi0,
     bx1 = xi0 + 2.0,
@@ -1403,10 +1397,8 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     [by0 + 0.84, by1 - 0.08],
   ])
     soft(g, bx0 + 0.08, bx0 + 0.45, y0, y1, bm - 0.01, bm + 0.15, 0.06, MAT.linen, { puff: 0.03 });
-  soft(g, bx1 - 0.5, bx1 - 0.08, by0 + 0.05, by1 - 0.05, bm + 0.1, bm + 0.15, 0.02, MAT.wool);
   // ---- the annex's north end: reading chair by the window, floor lamp, low book shelf, side table with a mug, basket ----
   armchair(g, 0.24, 1.0, AY0 + 0.14, AY0 + 0.94, zf, KM.velvet, '-y');
-  soft(g, 0.3, 0.62, AY0 + 0.32, AY0 + 0.5, zf + 0.42, zf + 0.72, 0.06, KM.cream, { ry: 0.3 });
   lcol(r, 0.24, 1.0, AY0 + 0.14, AY0 + 0.94, zf, zf + 0.95, 'chair');
   GL('side_table', -0.1, AY0 + 0.38, zf, 0, { h: 0.5 });
   mug(g, -0.1, AY0 + 0.38, zf + 0.5, KM.enamelGreen, 40);
@@ -1426,7 +1418,6 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     put(g, new THREE.CylinderGeometry(0.13, 0.18, 0.24, 18, 1, true), lampMat, lx, ly, zf + 1.48, { cast: false });
     lcol(r, lx - 0.15, lx + 0.15, ly - 0.15, ly + 0.15, zf, zf + 1.6, 'lamp');
   }
-  const books = [];
   {
     const sx0b = AX1 - T - 0.26,
       sx1b = AX1 - T,
@@ -1435,11 +1426,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     for (const zs of [zf + 0.33, zf + 0.66])
       gB(g, sx0b, sx1b, -3.32, y1 - 0.04, zs, zs + 0.025, BW.wood, { cast: false });
     for (const yy of [-3.32, y1 - 0.06]) gB(g, sx0b, sx1b, yy, yy + 0.02, zf, zf + 0.685, BW.wood, { cast: false });
-    for (const zs of [zf + 0.025, zf + 0.355])
-      bookRow(books, 'y', -3.29, y1 - 0.07, sx1b - 0.23, sx1b - 0.01, zs, 0.29, R);
     lcol(r, sx0b, sx1b, -3.32, y1 - 0.04, zf, zf + 0.69, 'shelf');
-    const zs = pot(g, sx0b + 0.13, -2.75, zf + 0.685, 0.08, 0.13);
-    plant(g, sx0b + 0.13, -2.75, zs, 0.2, 'herb', R);
   }
   H.haengt(WAS, [[-3.33, -2.87, 1.3, 1.66]], () => picture(g, 'y', -3.1, xi0, 1.48, 0.4, 0.3, 2, '+x'));
   drape(
@@ -1463,11 +1450,6 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     [1.07, -1.19],
   ])
     gB(g, x - 0.022, x + 0.022, y - 0.022, y + 0.022, zf, zf + 0.72, BW.wood, { grain: 'z', cast: false });
-  gB(g, 0.5, 1.0, -1.62, -1.3, zf + 0.75, zf + 0.752, KM.curtainRed, { cast: false });
-  {
-    const zs = pot(g, 0.75, -1.46, zf + 0.752, 0.055, 0.09, KM.porcelain);
-    plant(g, 0.75, -1.46, zs, 0.13, 'geranium', R);
-  }
   for (const [lx, f] of [
     [1.42, 180],
     [0.08, 0],
@@ -1480,20 +1462,7 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
   gB(g, 1.55, 2.32, ey, ey + 0.34, zf + 0.38, zf + 0.42, BW.wood, { bevel: 0.005 });
   for (const x of [1.58, 2.29]) gB(g, x - 0.02, x + 0.02, ey, ey + 0.34, zf, zf + 0.38, BW.wood, { cast: false });
   gB(g, 1.6, 2.28, ey, ey + 0.32, zf + 0.12, zf + 0.14, BW.wood, { cast: false });
-  for (const [x, m] of [
-    [1.72, MAT.black],
-    [1.86, MAT.black],
-    [2.08, MAT.rust],
-    [2.2, MAT.rust],
-  ])
-    soft(g, x - 0.05, x + 0.05, ey + 0.04, ey + 0.3, zf + 0.14, zf + 0.24, 0.03, m);
   gB(g, 1.52, 2.34, ey, ey + 0.025, zf + 1.56, zf + 1.66, BW.wood, { cast: false });
-  for (const x of [1.66, 1.88, 2.1, 2.28])
-    cyl(x, ey + 0.05, zf + 1.6, zf + 1.62, 0.012, MAT.brass, 6, undefined, { parent: g, col: false });
-  garment(g, 1.68, ey + 0.08, zf + 1.6, 0.42, 0.8, 0.09, KM.cloth[1]);
-  garment(g, 1.98, ey + 0.08, zf + 1.6, 0.38, 0.62, 0.07, KM.cloth[3]);
-  cyl(2.18, ey + 0.2, zf + 1.48, zf + 1.495, 0.17, KM.straw, 20, undefined, { parent: g, col: false });
-  cyl(2.18, ey + 0.2, zf + 1.495, zf + 1.6, 0.09, KM.straw, 16, 0.08, { parent: g, col: false });
   lcol(r, 1.52, 2.34, ey, ey + 0.36, zf, zf + 0.45, 'bench');
   // light switch (porcelain rotary switch) on the front wall, east of the door
   const SW = [xi1 - 0.02, -0.66, 1.12];
@@ -1517,7 +1486,6 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     ],
     [xi1 - 0.1, -1.55, 1.45, 1.5]
   );
-  H.kleid('N1', () => gB(g, xi1 - 0.07, xi1 - 0.05, -2.25, -0.85, 1.96, 1.98, BW.wood, { cast: false }));
   drape(
     'S1',
     'hinten',
@@ -1530,10 +1498,8 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
     ],
     [xi0 + 0.1, 0.97, 1.45, 1.6]
   );
-  H.kleid('S1', () => gB(g, xi0 + 0.05, xi0 + 0.07, 0.35, 1.6, 1.96, 1.98, BW.wood, { cast: false }));
   // ---- the bare bulb in the middle of the room ----
   const bulb = bareBulb(g, 0.1, -0.15, zw - 0.02, 1.9);
-  bookMesh(g, books, R);
   // ---- lamps and places for the interactive part (garden/garten_in.js) ----
   const porchMat = bulbMat(0xfff2d6); // the porch lantern (built further down)
   const inLoc = (x, y, ox, oy, ex, ey2) => {
@@ -2261,48 +2227,34 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
       g,
       0.09,
       G => {
-        const ztisch = zf + 0.752;
-        hier(G, 0.53, -1.38, ztisch, 8, q => HD.zeitung(q));
+        const ztisch = zf + 0.754;
+        hier(G, 0.553, -1.37, ztisch, 8, q => HD.zeitung(q));
         hier(G, 0.93, -1.63, ztisch, 0, q => HD.teller(q));
         hier(G, 0.98, -1.34, ztisch, 0, q => HD.becher(q, KM.enamelRed));
         hier(G, 0.92, 2.05, tz + 0.04, 10, q => HD.brot(q));
         hier(G, 1.24, 2.33, tz, 0, q => HD.flasche(q, 0x6b7a3a));
         hier(G, 1.4, 2.35, tz, 0, q => HD.flasche(q, 0xd8cfae, 0.13, 0.026));
-        hier(G, 0.72, AY0 + T + 0.06, 0.95, 0, q => HD.kerze(q));
-        for (const [x, y, w] of [
-          [1.36, -2.02, 78],
-          [1.24, -2.06, 98],
-        ])
-          hier(G, x, y, zf, w, q => HD.pantoffel(q, HAUS1.F(0x7a6a5a, 0.95)));
       },
       { cast: false }
     );
-    // a kitchen clock over the coats: it goes by the time of the game (looked at twice a second while somebody is in the house)
-    H.haengt(WE, [[1.81, 2.05, 1.8, 2.06]], () =>
+    // a kitchen clock over the keys: it goes by the time of the game (looked at twice a second while somebody is in the house)
+    const uhr = [xi1, -0.73, 1.87];
+    H.haengt(WN, [[-0.84, -0.62, 1.76, 1.98]], () =>
       nah(
         g,
         0.12,
         G => {
-          const u = HAUS1.aufFeld(new THREE.CircleGeometry(0.098, 32), 'uhr');
-          put(G, u, HAUS1.bild(), 1.93, -hy + T + 0.021, 1.93, { ry: Math.PI, cast: false });
-          put(
-            G,
-            new THREE.TorusGeometry(0.102, 0.011, 7, 32),
-            HAUS1.F(0x9c3a30, 0.4, 0.1),
-            1.93,
-            -hy + T + 0.016,
-            1.93,
-            { cast: false }
-          );
-          put(
-            G,
-            new THREE.CylinderGeometry(0.1, 0.1, 0.018, 28),
-            HAUS1.F(0x9c3a30, 0.5, 0.1),
-            1.93,
-            -hy + T + 0.01,
-            1.93,
-            { rx: Math.PI / 2, cast: false }
-          );
+          const [x, y, z] = uhr,
+            rot = HAUS1.F(0x9c3a30, 0.4, 0.1);
+          put(G, HAUS1.aufFeld(new THREE.CircleGeometry(0.098, 32), 'uhr'), HAUS1.bild(), x - 0.021, y, z, {
+            ry: -Math.PI / 2,
+            cast: false,
+          });
+          put(G, new THREE.TorusGeometry(0.102, 0.011, 7, 32), rot, x - 0.016, y, z, { ry: Math.PI / 2, cast: false });
+          put(G, new THREE.CylinderGeometry(0.1, 0.1, 0.018, 28), rot, x - 0.01, y, z, {
+            rz: Math.PI / 2,
+            cast: false,
+          });
         },
         { cast: false }
       )
@@ -2311,8 +2263,8 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
       const Z = [0.056, 0.082].map((l, i) => {
         const geo = new THREE.BoxGeometry(i ? 0.0045 : 0.007, l, 0.0015);
         geo.translate(0, l / 2 - 0.012, 0);
-        const me = put(g, geo, HAUS1.F(0x1c1a18, 0.5), 1.93, -hy + T + 0.0235 + i * 0.002, 1.93, {
-          ry: Math.PI,
+        const me = put(g, geo, HAUS1.F(0x1c1a18, 0.5), uhr[0] - 0.0235 - i * 0.002, uhr[1], uhr[2], {
+          ry: -Math.PI / 2,
           cast: false,
         });
         me.userData.noMerge = true;
@@ -2321,8 +2273,8 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
       GACTS.push({
         key: 'uhr',
         b,
-        lx: 1.93,
-        ly: -2.3,
+        lx: uhr[0] - 0.1,
+        ly: uhr[1],
         z: 1.9,
         r: 0.1,
         label: () => null,
@@ -2335,8 +2287,8 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
           const m = Math.floor(C.t) % 720;
           if (m === st.m) return false;
           st.m = m;
-          Z[0].rotation.set(0, Math.PI, (-m / 720) * Math.PI * 2);
-          Z[1].rotation.set(0, Math.PI, (-(m % 60) / 60) * Math.PI * 2);
+          Z[0].rotation.set(0, -Math.PI / 2, (-m / 720) * Math.PI * 2);
+          Z[1].rotation.set(0, -Math.PI / 2, (-(m % 60) / 60) * Math.PI * 2);
           return true;
         },
       });
@@ -2347,12 +2299,80 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
       ['zeitung', 'Zeitung und Kaffee auf dem Tisch'],
       ['brot', 'Brot mit Messer und Krümeln'],
       ['flaschen', 'Ölflasche und Salz'],
-      ['kerze', 'Kerze'],
-      ['pantoffeln', 'Filzpantoffeln'],
       ['uhr', 'Küchenuhr'],
     ])
       da(n);
   }
+  // natur-haus1: the room lived in (garden/details_haus1_bungalow.js)
+  WOHNEN.bungalow({
+    g,
+    r,
+    R,
+    H,
+    W: { WW, WE, WN, WS, WAS, WAE, WAN },
+    zf,
+    xi0,
+    xi1,
+    yi1,
+    AX: AX1 - T,
+    AY: AY0 + T,
+    zw,
+    za,
+    KX,
+    KY,
+    kz,
+    tz,
+  });
+  // … and in the evening the light of its lamps falls out of the windows onto terrace and lawn, the lanterns outside have their pool of light
+  // (garden/details_haus1_licht.js: pictures over the ground, no lights)
+  for (const [Wd, id, lampen, vorhang] of [
+    [WN, 'N1', [['bungalow', 1]], 'nordost'],
+    [WN, 'N2', [['bungalow', 0.8]]],
+    [WS, 'S1', [['bungalow', 1]], 'hinten'],
+    [WW, 'W0', [['bungalow', 1]], 'sofa'],
+    [WW, 'W1', [['bungalow', 0.8]]],
+    [
+      WAE,
+      'AE0',
+      [
+        ['bungalow', 0.5],
+        ['nachttisch', 0.6],
+      ],
+      'anbau',
+    ],
+    [
+      WAE,
+      'AE1',
+      [
+        ['bungalow', 0.5],
+        ['leselampe', 0.75],
+      ],
+    ],
+    [
+      WAN,
+      'AN0',
+      [
+        ['bungalow', 0.35],
+        ['leselampe', 0.6],
+      ],
+    ],
+  ])
+    H.kleid(id, () =>
+      FENSTERLICHT.fenster(
+        g,
+        Wd,
+        Wd.ops.find(o => o.id === id),
+        lampen,
+        vorhang
+      )
+    );
+  H.kleid('N0', () =>
+    FENSTERLICHT.fenster(g, WN, { a0: -0.34, a1: 0.34, s: 1.06, h: 1.9 }, [['bungalow', 0.75]], null, 2.6)
+  );
+  FENSTERLICHT.lache(g, hx + 0.95, 0.7, 0.096, 1.7, [['aussen', 1]]);
+  FENSTERLICHT.lache(g, hx + 0.9, 0, 0.1, 2.4, [['lichterkette', 0.75]]);
+  FENSTERLICHT.lache(g, hx + 0.45, 1.2, 0.104, 0.95, [['sturmlaterne', 0.9]]);
+  FENSTERLICHT.wache(b);
   // feat/einrichtung: the style layer hangs here (it moves with the building in the plan view)
   BUNG.anchor = siteGroup(b);
   Object.assign(BUNG, { inside, xi0, xi1, yi0: -hy + T, yi1, zw, AX1, AY0, T, bulb: [0.1, -0.15, 1.9], R });

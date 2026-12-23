@@ -42,6 +42,11 @@ garden/huelle.js            # echt-bauen umbau: the hulls of the buildings of to
 # natur-haus1: used by the bungalow, the greenhouse and the washhouse below while they build
 garden/details_haus1.js     # natur-haus1 small things and traces of weather at the three buildings: one mesh per material, drawn from near, one picture each (HAUS1)
 garden/details_haus1_dinge.js # natur-haus1 the things themselves: broom, lantern, tub, tools, cloth, crumbs (HD)
+garden/details_haus1_stoff.js # natur-haus1 cloth: one picture of fabrics, cushions, blankets, towels, coats, hats, shoes (HS)
+garden/details_haus1_innen.js # natur-haus1 printed things (books, labels, games, little pictures), soft shadows, flowers, kitchen pieces (HI)
+garden/details_haus1_licht.js # natur-haus1 in the evening the lamps' light falls out of the windows: pictures on the ground, no lights (FENSTERLICHT)
+garden/details_haus1_garten.js # natur-haus1 greenhouse and washhouse: beds, tomatoes, cucumbers, potting shelf; toilet, basin, mirror, barrel, ivy, wood (WERKEL)
+garden/details_haus1_bungalow.js # natur-haus1 the bungalow lived in: what stands, lies and hangs where (WOHNEN)
 garden/carport.js           # 
 garden/holzhaus.js          # 
 garden/greenhouse.js        # 

@@ -4,8 +4,46 @@ Falko, 22.12.2026: „beim Bungalow vorne … da gibt es irgendwie so einen Quer
 Dieser Querbalken von einem Giebelende zum anderen unterhalb, den gibt es nicht.“ – „prüfe auch, was physisch Sinn macht, was nicht Sinn macht“ –
 „dass du dich bitte um Details kümmerst, ja, also wirklich schöne kleine Details, sowohl in den Gebäuden als auch um die Gebäude herum“.
 
-Dateien: `garden/bungalow.js`, `garden/greenhouse.js`, `garden/washhouse.js`, `garden/details_haus1.js`. Alles gilt heute (Bauphase 0) und in
-allen späteren Phasen, außer wo es dabeisteht.
+Falko, 23.12.2026, 00:06: „Auch die Gebäude von innen, die bestehenden oder auch die neuen, sollen wesentlich detaillierter sein und liebevoll ausgestattet und
+realistisch und detailreich und möglichst so, dass man sich einfach grundsätzlich wohlfühlen kann in dem Garten“ – „auch Beleuchtung, ob jetzt an den Gebäuden, in dem
+auf den Wiesen … stimmungsvolle Kerzen, stimmungsvolle Lichter, alles was sozusagen gemütlich macht“.
+
+Alles gilt heute (Bauphase 0) und in allen späteren Phasen, außer wo es dabeisteht. Was wo steht, bleibt Falkos Angabe (Küche gleich hinter der Haustür, dahinter das
+Sofa, taubenblauer Schrank, Bett im Anbau, nackte Glühbirne); neu ist, was daraus einen Ort macht, den jemand mag.
+
+## Was neu ist
+
+**Bungalow innen**
+- **Sofaecke** (Stil „Wie heute“): Sofa mit gerollten Armlehnen, Kordelnähten und eingesessenen Polstern in grobem Gewebe; Kissen aus Häkelquadraten, mit
+  Kreuzstichblume, in Salbei; Wollplaid über Lehne und Sitz mit Fransen. Couchtisch mit Tee auf dem Stövchen, Tassen, Keksen, Spielkarten, Kreuzworträtsel,
+  Heft und Schallplatte auf dem Brett darunter.
+- **Küche:** eingelassene Spüle mit Becken und gebogenem Hahn, Bürste, Seife, Schwamm; Schalen, Gläser, Tassen am Haken, beschriftete Vorratsgläser; Gewürzbord mit
+  Kelle, Löffel, Wender, Schneebesen und Pfanne; Geschirrtücher am Haken und an der Ofenstange; Kaffeemühle, Eier, Salzkasten, Topf, Brettchen; Kinderbild, Rezept und
+  Karte am Kühlschrank; Kräutersträuße zum Trocknen; Basilikum, Schnittlauch und Petersilie auf der Fensterbank; Flickenteppich.
+- **Tisch:** kariertes Tuch, dessen Ecken überhängen, Blumenstrauß in der Emaillekanne, Schlüsselbund, Streichhölzer, Zeitung, Brot auf dem Teller.
+- **Garderobe:** gelbe Regenjacke, Karojacke, Lodenmantel mit Schal; Strohhut, Filzhut und Wollmütze auf der Ablage; Bank mit Strickkissen und Arbeitshandschuhen,
+  Wanderschuhe, Halbschuhe, Gummistiefel auf der Matte, Filzpantoffeln.
+- **Lesen:** Bücher mit eigenen Rücken (30 verschiedene, eins lehnt), Spieleschachteln, aufgeschlagenes Buch mit Brille, geschnitzter Vogel, Grünlilie; Zopfkissen
+  und Häkeldecke am Sessel.
+- **Schlafen:** Plaid am Fußende, zwei Kissen, Teddybär; Wecker mit Glocken, Bücher, Wasserglas.
+- **Wände und Fenster:** Fuß- und Deckenleisten, Türbekleidungen, Vorhangstangen mit Ringen, kleine Bilder in Rahmen, Wanderkarte, Barometer, Küchenuhr (geht nach
+  der Spielzeit), Röhrenradio mit Skala; Teelichter, Steine, bunte Flaschen, Fernglas auf den Fensterbänken; Ofenbesteck.
+- **Weiche Schatten**, wo etwas steht, liegt oder hängt, in Ecken und unter der Decke (`HI.amBoden`, `anWand` …) – ein Bild, ein Netz.
+
+**Bungalow außen:** Matte, Klappstuhl, Blechtischchen mit Sturmlaterne, Buch und Becher, Zinkwanne mit Hauswurz, Töpfe, Besen (fällt um, wenn man ihn anstößt), Windspiel (klingt),
+Lichterkette, Emailleschild, Thermometer, Näpfe, Katzenklappe; hinten Hackklotz mit Axt und Spänen, Korb mit Anmachholz; Spaten und Rechen an der Westwand; Spritzwasser, Algen,
+ausgeblichene Farbe, Rost unter den Bändern, Laub, Fußspuren. Haustür mit Sprossen und Gardine, Hintertür aus Brettern mit Riegeln.
+
+**Abends:** Aus den Fenstern fällt warmes Licht auf Terrasse und Rasen, die Scheiben leuchten; jede Laterne draußen hat ihren Lichtkreis. Zugezogene Vorhänge halten das Licht drin.
+Neu anzuzünden: Sturmlaterne und Lichterkette vorn, die Laterne im Waschhaus.
+
+**Gewächshaus:** Beete aus Bohlen mit Erde und Stroh (vorher massive Bretterkästen), Tomaten an Schnüren mit gefiederten Blättern, Rispen von reif bis grün und Blüten, Gurken mit gelappten
+Blättern, Früchten und Ranken, Salat, Tagetes, Basilikum, Holzetiketten; Topfbank mit gestapelten Tontöpfen, Saattütchen, Schnur, Kelle, Sprühflasche, Erdsack; Gelbtafeln, Thermometer,
+Schnecke an der Scheibe; Algen, Wasserstreifen und Staub auf dem Glas; Unkraut und Moos in den Ritzen der Platten.
+
+**Waschhaus:** WC aus Porzellan mit Holzbrille und Spülkasten, Waschbecken mit Messinghahn, Spiegel, der spiegelt, Handtücher, Seife, Zahnputzbecher, Rollenhalter, Wandbrett mit Blumenglas,
+Wasserkanister mit Hahn, Eimer und Schrubber, Laterne am Sparren. Außen Rinne an der niedrigen Traufe, Fallrohr in die Regentonne aus Dauben, Gießkanne am Hahn, Holzstapel unter dem
+Dachüberstand, Efeu an der Ecke, Matte, Gartenclogs, Spritzwasserrand.
 
 ## Der Querbalken ist weg
 
@@ -32,20 +70,40 @@ allen späteren Phasen, außer wo es dabeisteht.
 | Ofenrohr | eine waagerechte Platte steckte halb im Dach | ein Blech in der Dachschräge mit Kragen |
 | Brennholzstapel | das Deckbrett steckte unter der obersten Reihe | es liegt auf den höchsten Scheiten, zwei Steine darauf |
 | Wandfuß | Schalung und Betonplatte stießen offen aneinander | ein Sockelbrett, von dem das Wasser abtropft |
+| Gewächshaus, Beete | massive Bretterkästen, die Erde steckte darin | Bohlen, Pfosten und Erde, in der etwas wächst |
+| Gewächshaus, Tomaten | die Pfähle stießen durch das Dachglas; Farne aus dem Wald im Gurkenbeet | Schnüre am Draht unter dem Dach; Salat, Tagetes, Basilikum |
+| Waschhaus, Regentonne | stand unter der hohen Traufe, von der kein Tropfen läuft | unter der Rinne der niedrigen Traufe im Norden |
 
 ## Technik
 
-- `garden/bungalow.js` `H.dach(…)`: das ganze Dachholz entsteht mit den Dachüberständen `u` – schneidet ein Entwurf den Überstand zurück
-  (`HUELLE.baue`), sind Pfetten und Sparren entsprechend kürzer. `ZR(y)` ist die Dachebene, alles Holz hängt darunter.
-- Die Anbau-Planung (`gbau/gb_passung*.js`) misst den Giebel am Modell; vor dem Vordergiebel ist jetzt bis unter die Sparren frei.
+| Datei | was |
+|---|---|
+| `garden/details_haus1.js` `HAUS1` | Kleines zusammenfassen (`nah`), Spuren von Wetter und Gebrauch als Bild (`spur`, `band`), Schilder und Skalen |
+| `garden/details_haus1_dinge.js` `HD` | die Dinge selbst: Besen, Laterne, Wanne, Werkzeug, Türen … |
+| `garden/details_haus1_stoff.js` `HS` | ein Bild mit 17 Stoffen, Stich für Stich gerechnet; Kissen, Decken, Handtücher, Jacken, Hüte, Schuhe |
+| `garden/details_haus1_innen.js` `HI` | ein Bild für alles Gedruckte (Buchrücken, Etiketten, Spiele, Bildchen); weiche Schatten, Bücher, Blumen, Topfpflanzen, Küchenzeug |
+| `garden/details_haus1_bungalow.js` `WOHNEN` | was im Bungalow wo steht; Sofa und Couchtisch ruft `stil_bauten.js` (Stil „Wie heute“) |
+| `garden/details_haus1_garten.js` `WERKEL` | Gewächshaus und Waschhaus |
+| `garden/details_haus1_licht.js` `FENSTERLICHT` | das Licht aus den Fenstern: Bilder über dem Boden, keine Lampen |
+
+- **Ein Netz je Material und Reichweite:** `HAUS1.nah(g, r, fn)` gibt kleinen Dingen Zwillinge der Palette (gleiches Shader-Programm); `render/zmerge.js` fasst alle Dinge eines Hauses
+  zusammen und merkt sich, was zu welcher Wand gehört (`garden/huelle.js`: ein zugemachtes Fenster nimmt Fensterbank und Vorhangstange mit). Tassen werden ab 20 m gezeichnet, Eimer ab 60 m. Dafür eine
+  Zeile in `render/zmerge.js` (`// natur-haus1`: `fernR` vom Material aufs Netz).
+- **Keine neuen Lichter, keine neuen Shader-Programme** außer dem additiven Bild des Fensterlichts (wie die Lichtkreise der Dorflaternen, `world/village_props.js`). Tagsüber ist es unsichtbar.
+- `H.dach(…)`: das ganze Dachholz entsteht mit den Dachüberständen `u` – schneidet ein Entwurf den Überstand zurück (`HUELLE.baue`), sind Pfetten und Sparren kürzer.
+- Die Anbau-Planung (`gbau/gb_passung*.js`) misst den Giebel am Modell; vor dem Vordergiebel ist bis unter die Sparren frei.
+- Die Pflanzen des Gewächshauses zogen Zufallszahlen aus dem gemeinsamen Strom der Seite: sie werden weiter gezogen, damit alles danach steht, wo es stand.
 
 ## Geänderte Tests
 
 - `test/unit/garten_passung.test.mjs`: am Vordergiebel hing der Balken in 1,72 m Höhe im Weg; jetzt sind die Sparren das Tiefste (2,45 m, 1,5 m
   neben dem First). Ein Satteldach passt dort weiterhin nicht: die Lampe neben der Tür hängt im Weg.
+- `test/unit/garten_huelle.test.mjs`: Grenze der Netze je Haus 80 → 100 (Kleines, Stoffe und Fensterlicht sind eigene Netze: 91 von 5264 Teilen).
+- `test/unit/daten/haeuser_heute.json`: dazu Lichterkette und Windspiel am Vordach, Rinne und Fallrohr am Waschhaus.
 - `test/unit/daten/haeuser_heute.json` (Hülle des Bungalows aus dem Modell) und `test/unit/fixtures/garten_bauten.json` (Prüfsumme der Teile):
   neu aus dem Modell gelesen, nur die Zeilen dieser drei Gebäude.
 
 ## Tests
 
-- `viz3/test/natur_haus1.py` (Bilder in `out/natur_haus1/`), dazu `garten`, `garten_anbau`, `garten_huelle` (`viz3/extra/natur-haus1/tests.txt`).
+- `viz3/test/unit/natur_haus1.test.mjs`: Bilder ohne Überschneidung, Fensterlicht, nichts steckt in Wand, Boden oder Decke, die Wege sind frei.
+- `viz3/test/natur_haus1.py` (Bilder in `out/natur_haus1/`: außen, innen, abends), dazu `garten`, `garten_anbau`, `garten_huelle` (`viz3/extra/natur-haus1/tests.txt`).

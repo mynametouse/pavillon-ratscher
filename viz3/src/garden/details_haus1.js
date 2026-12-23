@@ -561,7 +561,7 @@ export const HAUS1 = (() => {
         1 - (Y + e + (1 - v0 - uv.getY(i) * (v1 - v0)) * (H - 2 * e)) / SN
       );
     if (o.dreh) geo.rotateZ(o.dreh);
-    const me = new THREE.Mesh(geo, spuren());
+    const me = new THREE.Mesh(geo, klasse(spuren(), 1));
     if (an === 'auf') {
       me.rotation.x = -Math.PI / 2 + (o.kipp || 0);
       me.position.copy(V(x, y, z + ab));
@@ -611,6 +611,8 @@ export const HAUS1 = (() => {
     eigenes = m => m.name === 'garten-palette' || m.name.startsWith('haus1-') || m === KM.glassJar;
   function klasse(m, k) {
     if (!eigenes(m) || m.userData.fernR) return m;
+    // (the pictures and the glass have few triangles: one mesh each, whatever hangs on them)
+    if (m.name !== 'garten-palette') k = 1;
     if (!ZW[k].has(m)) {
       const c = twin(m);
       c.name = m.name;
@@ -624,6 +626,7 @@ export const HAUS1 = (() => {
   }
   function nah(g, r, fn, o = {}) {
     const G = new THREE.Group();
+    G.name = 'haus1';
     fn(G);
     paletteize(G, o.eigen || []);
     G.traverse(me => {
@@ -669,7 +672,7 @@ export const HAUS1 = (() => {
         new THREE.CatmullRomCurve3(P.map(p => V(...p))),
         n || Math.max(4, P.length * 4),
         r,
-        seg,
+        r < 0.0028 ? Math.min(seg, 3) : seg,
         false
       ),
       m,
@@ -694,7 +697,15 @@ export const HAUS1 = (() => {
   const stab = (g, p, q, r, m, n = 7, r1 = r, o = {}) => {
     const a = V(...p),
       b = V(...q),
-      geo = new THREE.CylinderGeometry(r1, r, a.distanceTo(b), n),
+      // (a thread, a stalk, a needle: nobody sees its ends)
+      geo = new THREE.CylinderGeometry(
+        r1,
+        r,
+        a.distanceTo(b),
+        r < 0.0035 ? Math.min(n, 4) : n,
+        1,
+        Math.max(r, r1) < 0.0045
+      ),
       me = new THREE.Mesh(geo, m);
     me.position.copy(a).add(b).multiplyScalar(0.5);
     me.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.sub(a).normalize());

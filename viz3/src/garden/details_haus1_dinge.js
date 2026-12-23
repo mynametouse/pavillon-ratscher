@@ -383,7 +383,7 @@ export const HD = (() => {
     K.forEach((p, i) => {
       if (i % 2 === 0 || i >= K.length - 1) return;
       zyl(g, p[0], p[1], p[2] - 0.022, p[2] + 0.002, 0.0065, F(0x2c2a26, 0.7), 6);
-      kugel(birnen, p[0], p[1], p[2] - 0.037, 0.015, m, [1, 1.2, 1], 8);
+      kugel(birnen, p[0], p[1], p[2] - 0.037, 0.015, m, [1, 1.2, 1], 6);
     });
     return birnen;
   }
@@ -501,7 +501,7 @@ export const HD = (() => {
         if (x1 > kl[1]) T.b(kl[1], x1, kl[2], kl[3], -0.004 + d, 0.018 + d, m);
       } else T.b(x0, x1, 0.006, h - 0.006, -0.004 + d, 0.018 + d, m);
     }
-    T.b(0.006, w - 0.006, kl[3] + 0.03, h - 0.008, -0.0045, 0.0145, F(0x6b675c, 0.95), N); // what one sees between the boards
+    T.b(0.006, w - 0.006, kl[3] + 0.03, h - 0.008, -0.0015, 0.0145, F(0x6b675c, 0.95), N); // what one sees between the boards
     for (const y of [0.34, h - 0.32]) T.b(0.03, w - 0.03, y, y + 0.12, -0.024, -0.004, m, N);
     const q = new THREE.BoxGeometry(0.11, Math.hypot(w - 0.2, h - 0.78), 0.018);
     T.m(q, m, w / 2, (0.46 + h - 0.32) / 2, -0.013, [0, 0, -Math.atan2(w - 0.2, h - 0.78)]);

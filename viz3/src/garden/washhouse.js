@@ -19,6 +19,9 @@ import {
   slopeSlab,
 } from './site_base.js';
 import { HUELLE } from './huelle.js';
+import { bulbMat, GLAMPS, paletteize } from './garten_kit.js'; // natur-haus1
+import { WERKEL } from './details_haus1_garten.js'; // natur-haus1
+import { FENSTERLICHT } from './details_haus1_licht.js'; // natur-haus1
 bldBegin('washhouse', 'Waschhaus', BLD.washhouse.c, { short: 'Waschhaus', pad: 0.15 });
 // ===== Waschhaus (2,0 × 2,4 m) nördlich vom Gewächshaus vor der großen Erle: Holz, Pultdach mit Dachpappe, Tür zur Gartenseite (West), Toilette, Waschbecken, Regentonne =====
 // The front towards the garden is painted (photos 26.10.2026, Falko 30.10.): three boards side by side – sage green with a blue coral shape and
@@ -162,7 +165,7 @@ function muralPlane(parent, mat, u0, u1, w, z0, z1, pos, rotY, v0 = 0, v1 = 1) {
       traegt: 'sparren',
       last: hy + 0.25,
       innen: [{ a0: -0.47, a1: 0.12, z0: z0, z1: z0 + 1.6, name: 'das Waschbecken mit dem Spiegel' }],
-      aussen: [{ a0: 0.22, a1: 0.88, z0: 0, z1: 0.97, name: 'die Regentonne' }],
+      aussen: [{ a0: -0.94, a1: 0.72, z0: 0, z1: 0.78, name: 'der Holzstapel' }],
     }),
     WN = wand({
       id: 'N',
@@ -181,6 +184,7 @@ function muralPlane(parent, mat, u0, u1, w, z0, z1, pos, rotY, v0 = 0, v1 = 1) {
       last: hy + 0.25,
       ops: [{ id: 'N0', art: 'fenster', a0: -0.25, a1: 0.25, s: z0 + 1.4, h: z0 + 1.78 }],
       innen: [{ a0: -0.1, a1: 0.8, z0: z0 + 1.25, z1: z0 + 1.28, name: 'das Wandbrett' }],
+      aussen: [{ a0: 0.2, a1: 0.8, z0: 0, z1: 0.9, name: 'die Regentonne' }],
     }),
     seite = d =>
       wand(
@@ -250,20 +254,40 @@ function muralPlane(parent, mat, u0, u1, w, z0, z1, pos, rotY, v0 = 0, v1 = 1) {
     slopeSlab(G, 0, ym, zm + 0.145, b.L + 0.24, b.W + (u.S + u.N) + 0.04, 0.012, -(zTop(ya) - zTop(ye)), MATS.felt);
   });
   cyl(hx - 0.35, 0.2, zl + 0.1, zh + 0.75, 0.04, MAT.steel, 12, undefined, { parent: g });
-  cyl(0.55, -hy - 0.42, 0, 0.95, 0.3, MAT.black, 20, undefined, { parent: g });
-  gB(g, 0.22, 0.88, -hy - 0.75, -hy - 0.72, 0.9, 0.97, MAT.black, { cast: false });
   H.kleid('W0', () => gB(g, -hx - 0.7, -hx, -0.5, 0.5, 0, 0.08, MAT.conc, { cast: false })); // the step goes with its door
   // interior: WC at the east wall facing the door, washbasin with tap and mirror on the south wall, shelf on the north wall, water canister
-  gB(g, 0.5, 0.92, -0.23, 0.23, z0, z0 + 0.42, MATS.white, { bevel: 0.02 });
-  gB(g, 0.48, 0.94, -0.25, 0.25, z0 + 0.42, z0 + 0.46, MATS.white, { cast: false });
-  gB(g, 0.76, 0.94, -0.21, 0.21, z0 + 0.46, z0 + 0.85, MATS.white, { cast: false });
   gB(g, -0.45, 0.1, -hy + T, -hy + T + 0.4, z0, z0 + 0.8, MAT.larchIn, { grain: 'z' });
   gB(g, -0.47, 0.12, -hy + T, -hy + T + 0.42, z0 + 0.8, z0 + 0.83, MAT.oak, { cast: false });
-  cyl(-0.18, -hy + T + 0.22, z0 + 0.83, z0 + 0.95, 0.17, MATS.white, 20, 0.12, { parent: g, cast: false });
-  gB(g, -0.22, -0.14, -hy + T + 0.02, -hy + T + 0.12, z0 + 0.95, z0 + 1.15, MAT.steel, { cast: false });
-  gB(g, -0.4, 0.05, -hy + T, -hy + T + 0.01, z0 + 1.15, z0 + 1.6, MATS.white, { cast: false });
   gB(g, -0.1, 0.8, hy - T - 0.25, hy - T, z0 + 1.25, z0 + 1.28, MAT.oak, { cast: false });
-  gB(g, 0.55, 0.9, 0.35, 0.72, z0, z0 + 0.4, MATS.blue, { cast: false });
+  // natur-haus1: what stands and hangs in it and round it (garden/details_haus1_garten.js); the lantern over the basin is lit by hand
+  const flamme = bulbMat(0xffd59a);
+  WERKEL.waschhaus({ g, H, W: { WS, WN, WW, WO }, hx, hy, T, z0, zTop, flamme });
+  H.kleid('N0', () => FENSTERLICHT.fenster(g, WN, WN.ops[0], [['waschlaterne', 0.6]], null, 2.4));
+  GLAMPS.push({
+    key: 'waschlaterne',
+    b,
+    lx: -0.46,
+    ly: -0.8,
+    z: 1.98,
+    mat: flamme,
+    glow: 3.2,
+    dist: 3.4,
+    inten: 3,
+    color: 0xffb765,
+    sw: [-0.46, -0.8, 1.7],
+    label: 'Laterne',
+    room: (x, y, z) => {
+      const a = (b.az * Math.PI) / 180,
+        dx = x - b.c[0],
+        dy = y - b.c[1];
+      return (
+        z < 2.4 &&
+        Math.abs(dx * Math.sin(a) + dy * Math.cos(a)) < hx &&
+        Math.abs(-dx * Math.cos(a) + dy * Math.sin(a)) < hy
+      );
+    },
+    r: 1.3,
+  });
   lwalk(r, -hx, hx, -hy, hy, z0 + 0.01, 'stone');
   H.boden('W0', () => lwalk(r, -hx - 0.7, -hx, -0.5, 0.5, 0.08, 'stone'));
   H.lwc(WS, -hx, hx, -hy - 0.02, -hy + T, 0, zh);
@@ -272,8 +296,9 @@ function muralPlane(parent, mat, u0, u1, w, z0, z1, pos, rotY, v0 = 0, v1 = 1) {
   H.lwc(WO, -hy, hy, hx - T, hx + 0.02, 0, zh);
   lcol(r, 0.48, 0.94, -0.25, 0.25, z0, z0 + 0.85, 'wc');
   lcol(r, -0.47, 0.12, -hy + T, -hy + T + 0.42, z0, z0 + 0.95, 'sink');
-  lcol(r, 0.55, 0.9, 0.35, 0.74, z0, z0 + 0.4, 'canister');
-  lcol(r, 0.25, 0.85, -hy - 0.72, -hy - 0.12, 0, 0.95, 'barrel');
+  lcol(r, 0.55, 0.9, 0.45, 0.76, z0, z0 + 0.5, 'canister');
+  lcol(r, 0.2, 0.8, hy + 0.1, hy + 0.7, 0, 0.9, 'barrel');
+  lcol(r, -0.92, 0.68, -hy - 0.4, -hy, 0, 0.78, 'wood');
   // the painted front: the boards left and right of the door on the west wall (local x = -hx; u runs north to south, as seen from the
   // garden), the middle board on the door leaf (its outside is the leaf's -z face)
   const MURAL = muralTexture(),
@@ -323,5 +348,6 @@ function muralPlane(parent, mat, u0, u1, w, z0, z1, pos, rotY, v0 = 0, v1 = 1) {
   });
   INSIDE.push({ b, hx, hy, ox: 0, oy: 0, z0: 0, z1: zh + 0.3, name: 'Waschhaus' });
   FOOT.push({ b, hx: hx + 0.1, hy: hy + 0.1, ox: 0, oy: 0 });
+  paletteize(g, []); // natur-haus1
 }
 bldEnd(BLD.washhouse);

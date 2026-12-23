@@ -57,7 +57,7 @@ with lib.browser() as b:
               return { n, aus, quer }; })()""")
             ck(f'phase {ph}: nothing hangs across under the front gable – free up to rafters and purlins, free from side to side', not r['aus'] and r['quer'] == 0, json.dumps(r))
         E('GAME.setPhase(0)')
-        r = J("""({ first: H1.strahl('bungalow', [3.4, 0, 2.5], [3.4, 0, 3.2]), pfetteW: H1.strahl('bungalow', [3.4, 2.45, 1.6], [3.4, 2.45, 2.3]), pfetteO: H1.strahl('bungalow', [3.4, -2.45, 1.6], [3.4, -2.45, 2.3]), sparren: H1.strahl('bungalow', [3.1, 1.2, 2.2], [3.1, 1.2, 3.0]), feld: H1.strahl('bungalow', [3.4, 1.2, 2.2], [3.4, 1.2, 3.0]) })""")
+        r = J("""({ first: H1.strahl('bungalow', [3.0, 0, 2.5], [3.0, 0, 3.2]), pfetteW: H1.strahl('bungalow', [3.4, 2.45, 1.6], [3.4, 2.45, 2.3]), pfetteO: H1.strahl('bungalow', [3.4, -2.45, 1.6], [3.4, -2.45, 2.3]), sparren: H1.strahl('bungalow', [3.1, 1.2, 2.2], [3.1, 1.2, 3.0]), feld: H1.strahl('bungalow', [3.4, 1.2, 2.2], [3.4, 1.2, 3.0]) })""")
         ck('the porch is carried: the ridge purlin and the two plates run out of the house, rafters on them, boards between the rafters', all(v is not None for v in r.values()) and abs(2.5 + r['first'] - 2.91) < 0.03 and abs(1.6 + r['pfetteW'] - 1.93) < 0.03 and abs(1.6 + r['pfetteO'] - 1.93) < 0.03 and r['feld'] - r['sparren'] > 0.08, json.dumps(r))
         # the leaves of the house doors swing without touching anything of their building (points of the leaf from step to step)
         t = J("""(() => { const T = window.THREE, out = {}; for (const [k, key] of [['bungalow', 'bungalowN'], ['bungalow', 'bungalowS'], ['greenhouse', 'greenhouse'], ['washhouse', 'washhouse']]) { const D = DOORS[key], R = new T.Raycaster(), L = []; BUILD[k].root.traverse(o => { if (o.isMesh && !o.userData.door && o.visible) L.push(o); }); R.layers.enableAll(); let n = 0; const wo = [];
@@ -69,7 +69,7 @@ with lib.browser() as b:
         E('GAME.setPhase(0)')
         uhr(14.5)
         for v in [
-            ('vorn', 'bungalow', [9.0, 0.4, 1.65], [2.5, 0, 1.7], 55),
+            ('vorn', 'bungalow', [6.9, 1.5, 1.65], [2.5, -0.1, 1.55], 60),
             ('vorn_ost', 'bungalow', [7.0, -4.6, 1.65], [2.0, -0.6, 1.6], 60),
             ('vorn_west', 'bungalow', [6.4, 4.4, 1.65], [2.2, 0.4, 1.6], 60),
             ('vorn_unten', 'bungalow', [4.6, -1.4, 1.2], [2.9, 0.6, 2.5], 75),
@@ -104,13 +104,15 @@ with lib.browser() as b:
         print('KOSTEN innen', json.dumps(J('H1.kosten()')), flush=True)
         uhr(20.4)
         bild('abend_vorn', 'bungalow', [7.4, 3.0, 1.65], [2.4, 0.2, 1.5], 60)
-        # in the evening with the lamps on: the light in the windows, the room by lamplight, by the fire
+        # late in the evening with the lamps on: the light in the windows, the room by lamplight, by the fire
+        uhr(22.2)
         E("GARTEN.set('bungalow', true, true); GAME.step(0.4)")
         for v in [
-            ('abend_fenster', 'bungalow', [7.0, 4.6, 1.65], [2.2, 0.6, 1.3], 60),
-            ('abend_innen', 'bungalow', [2.15, 0.0, 1.62], [-1.6, 0.1, 1.15], 76),
-            ('abend_sofa', 'bungalow', [0.15, -0.2, 1.5], [-1.4, 1.9, 0.72], 60),
-            ('abend_kueche', 'bungalow', [0.3, 0.1, 1.6], [1.95, 1.95, 1.05], 64),
+            ('nacht_vorn', 'bungalow', [7.0, 4.6, 1.65], [2.2, 0.6, 1.3], 60),
+            ('nacht_west', 'bungalow', [1.4, 7.0, 1.65], [0.2, 2.5, 1.0], 62),
+            ('nacht_innen', 'bungalow', [2.15, 0.0, 1.62], [-1.6, 0.1, 1.15], 76),
+            ('nacht_sofa', 'bungalow', [0.15, -0.2, 1.5], [-1.4, 1.9, 0.72], 60),
+            ('nacht_kueche', 'bungalow', [0.3, 0.1, 1.6], [1.95, 1.95, 1.05], 64),
         ]: bild(*v)
         E("GARTEN.set('bungalow', false, true); GAME.step(0.1)")
         E('GAME.setPhase(30)')
