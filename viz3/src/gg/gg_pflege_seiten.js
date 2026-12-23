@@ -34,11 +34,29 @@ export const GGPFSEITEN = (() => {
         N = window.GGVS ? safe(() => window.GGVS.graph(), null) : null,
         L = N ? [...N.knoten.values()] : [],
         an = id => (N ? N.kanten.filter(e => (e.von && e.von[0] === id) || (e.nach && e.nach[0] === id)) : []);
-      let J = null;
+      // how much of a month's power is there. Only that month, not the whole year: a tenth of a second instead of one or two
+      const mon = new Map();
       const strom = m => {
         if (!L.some(k => typeof k.id === 'number' && (k.gewerk === 'strom' || k.art === 'pumpe'))) return 1;
-        J = J || safe(() => VSKERN.jahr(N, nutz), null);
-        return J ? J.monat[m - 1].strom.deckung : 1;
+        if (!mon.has(m)) {
+          let da = 0,
+            soll = 0;
+          safe(() =>
+            VSKERN.lauf(
+              N,
+              nutz,
+              (mm, d, h, r) => {
+                if (d < 4) return; // (the first days fill the battery)
+                da += r.strom.gedeckt || 0;
+                soll += r.strom.bedarf || 0;
+              },
+              m - 1,
+              1
+            )
+          );
+          mon.set(m, soll > 1e-6 ? Math.min(1, da / soll) : 1);
+        }
+        return mon.get(m);
       };
       const tank = L.filter(k => k.art === 'regen' || (k.art === 'tank' && typeof k.id === 'number')),
         druck = L.some(k => k.art === 'druck'),
@@ -198,6 +216,11 @@ export const GGPFSEITEN = (() => {
     }
 
     // ---------------- „Automatik“ ----------------
+    // the month the week is shown for: this one, or July while everything rests
+    const monat = () => {
+      const j = PFPLAN.tag().m;
+      return U.auto || (j >= 4 && j <= 10 ? j : 7);
+    };
     // does it get what it needs: [level, words, what is missing, what a click would do about it]
     function laeuft(e) {
       const v = versorgung(),
@@ -206,8 +229,14 @@ export const GGPFSEITEN = (() => {
       if (B.includes('strom') && da) {
         if (!v.an(e.id).some(q => ['ac230', 'dc12', 'dc48'].includes(q.netz)))
           return ['bad', 'kein Strom', 'Es fehlt ein Kabel zum Haus oder zum Speicher.', 'leitung'];
-        const d = Math.min(...[5, 6, 7, 8].map(v.strom));
-        if (d < 0.8) return ['warn', 'Strom knapp', `Im Sommer reicht der Strom nur zu ${Math.round(d * 100)} %.`];
+        const m = monat(),
+          d = v.strom(m);
+        if (d < 0.8)
+          return [
+            'warn',
+            'Strom knapp',
+            `Im ${VSWETTER.NAME[m - 1]} reicht der Strom nur zu ${Math.round(d * 100)} %.`,
+          ];
       }
       if (B.includes('wasser')) {
         if (v.wasser.art === 'keins')
@@ -260,7 +289,7 @@ export const GGPFSEITEN = (() => {
         );
       }
       const jetzt = PFPLAN.tag().m,
-        m = U.auto || (jetzt >= 4 && jetzt <= 10 ? jetzt : 7),
+        m = monat(),
         W = PFPLAN.woche(m),
         S = PFPLAN.sonne(PFPLAN.tag({ m, d: 15 })),
         st = new Map(L.map(e => [e.id, laeuft(e)])),
