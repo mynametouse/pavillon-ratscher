@@ -161,6 +161,7 @@ export const INSEKTEN = (() => {
       fliege: [0.05, 0.045, 0.04],
       stechmuecke: [0.12, 0.1, 0.08],
       zuckmuecke: [0.2, 0.17, 0.13],
+      wintermuecke: [0.24, 0.2, 0.15],
       motte: [0.2, 0.15, 0.1],
       leucht: [0.5, 1, 0.16],
       marienkaefer: [0.5, 0.05, 0.02],
@@ -794,7 +795,7 @@ export const INSEKTEN = (() => {
     for (const a of S.tiere) da[a.id] = (da[a.id] || 0) + 1;
     for (const id of Object.keys(A)) {
       // (the midges dance by the dozen, the ants walk their road: they are no single insects)
-      if (id === 'zuckmuecke' || id === 'ameise') continue;
+      if (TANZT.includes(id) || id === 'ameise') continue;
       if (id === 'stechmuecke' && S.zwang[id] === undefined) {
         muecke(da[id] || 0);
         continue;
@@ -1061,11 +1062,22 @@ export const INSEKTEN = (() => {
   }
 
   // ---------------- a dancing column of midges in the evening, small ones round each lamp ----------------
+  const TANZT = ['zuckmuecke', 'wintermuecke'];
   function schwaerme(dt) {
-    const k = S.zwang.zuckmuecke !== undefined ? S.zwang.zuckmuecke : I.aktiv('zuckmuecke', S.L);
+    // (the two never meet: the midges of a summer evening, the winter gnats at noon)
+    let k = 0,
+      id = '';
+    for (const q of TANZT) {
+      const w = S.zwang[q] !== undefined ? S.zwang[q] : I.aktiv(q, S.L);
+      if (w > k) {
+        k = w;
+        id = q;
+      }
+    }
     if (!k) S.schwarm.length = 0;
     else {
-      S.schwarm = S.schwarm.filter(s => hyp(s.x - W.beob[0], s.y - W.beob[1]) < 24);
+      const winter = id === 'wintermuecke';
+      S.schwarm = S.schwarm.filter(s => s.id === id && hyp(s.x - W.beob[0], s.y - W.beob[1]) < 24);
       if (S.schwarm.length < (k > 0.5 ? 2 : 1) && !(S.schwarmT > 0)) {
         S.schwarmT = 3;
         // towards the low sun, where one sees them: over the water if there is some, else over the open grass
@@ -1081,8 +1093,31 @@ export const INSEKTEN = (() => {
           y = p.y;
           z = p.z + 1.15;
         }
+        if (winter) {
+          // in the lee: of a few places the one with a hedge or a shrub beside it
+          let best = -1;
+          for (let i = 0; i < 6; i++) {
+            const w = w0 + (R() - 0.5) * 1.2,
+              e = 3.4 + R() * 4.5,
+              px = W.beob[0] + Math.sin(w) * e,
+              py = W.beob[1] + Math.cos(w) * e,
+              g = INSORTE.busch(px, py) + R() * 0.2;
+            if (g > best) {
+              best = g;
+              x = px;
+              y = py;
+            }
+          }
+          z = grund(x, y) + 0.85;
+        }
         if (!I.drin(x, y, z, W.haus))
-          S.schwarm.push({ x, y, z, s: I.schwarm(Math.round(46 + 50 * Math.min(1, k)), R) });
+          S.schwarm.push({
+            id,
+            x,
+            y,
+            z,
+            s: I.schwarm(Math.round((winter ? 16 : 46) + (winter ? 26 : 50) * Math.min(1, k)), R),
+          });
       }
       S.schwarmT = (S.schwarmT || 0) - dt;
       for (const s of S.schwarm) {
@@ -1306,15 +1341,15 @@ export const INSEKTEN = (() => {
           s.x + Q.sx + Q.x[i],
           s.y + Q.sy + Q.y[i],
           s.z + Q.z[i],
-          0.0062,
-          FARBE.zuckmuecke,
+          s.id === 'wintermuecke' ? 0.0082 : 0.0062,
+          FARBE[s.id],
           Q.v[j] * 0.014,
           Q.v[j + 1] * 0.014,
           Q.v[j + 2] * 0.014,
           0
         );
       }
-      sehen('zuckmuecke', _v.distanceTo(cam.position), dt);
+      sehen(s.id, _v.distanceTo(cam.position), dt);
     }
     // small ones round a lamp: a few dots that never come to rest
     if (S.um.lampe.length && S.klein > 0)
@@ -1449,6 +1484,7 @@ export const INSEKTEN = (() => {
       azur: ['Hufeisen-Azurjungfer', 'Hufeisen-Azurjungfer'],
       fliege: ['Stubenfliege', 'Stubenfliege'],
       zuckmuecke: ['Zuckmücken', 'Zuckm%C3%BCcken'],
+      wintermuecke: ['Wintermücken', 'Winterm%C3%BCcken'],
       stechmuecke: ['Gemeine Stechmücke', 'Gemeine_Stechm%C3%BCcke'],
       motte: ['Hausmutter', 'Hausmutter_(Schmetterling)'],
       leucht: ['Kleiner Leuchtkäfer', 'Kleiner_Leuchtk%C3%A4fer'],
@@ -1481,6 +1517,7 @@ export const INSEKTEN = (() => {
     azur: 3,
     fliege: 1.7,
     zuckmuecke: 9,
+    wintermuecke: 7,
     stechmuecke: 0.7,
     motte: 3,
     leucht: 14,

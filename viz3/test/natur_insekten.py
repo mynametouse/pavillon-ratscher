@@ -204,6 +204,15 @@ with lib.browser() as b:
         ck('nobody ' + name, not s['zahl'] and s['nah'] + s['fern'] == 0 and E('NI.zieht()') == 0, json.dumps(s['zahl']) + ' ' + json.dumps(s['lage']))
     E("INSEKTEN.debug.lage({ regen: 1.2 }); 0"); nichts('in the rain')
     E("INSEKTEN.debug.lage(null); NI.tag(1, 14, 12); 0"); nichts('in January')
+    # ---- but on a mild, sunny winter day a few gnats dance in the low sun ----
+    E("NI.tag(12, 23, 12, 10); INSEKTEN.debug.lage({ T: 5, wind: 0.4, wolken: 0, regen: 0 }); INSEKTEN.debug.neu(); 0")
+    lib.settle_light(pg)
+    da = bis(E, "INSEKTEN.S.schwarm.length > 0 && INSEKTEN.S.schwarm[0].id === 'wintermuecke'")
+    s = J('INSEKTEN.stand()')
+    ck('winter gnats in the sun, and nobody else', da and not s['zahl'], json.dumps([s['zahl'], s['um'], s['lage']]))
+    speicher('36_wintermuecken', E("""(() => { const s = INSEKTEN.S.schwarm[0], P = GAME.P; if (!s) return NI.bild(P.x, P.y, 1.6, P.x, P.y + 1, 1.6, 60);
+      const dx = s.x - P.x, dy = s.y - P.y, l = Math.hypot(dx, dy) || 1; return NI.bild(s.x - dx / l * 2.6, s.y - dy / l * 2.6, s.z + 0.45, s.x, s.y, s.z + 0.5, 46); })()"""))
+    E("INSEKTEN.debug.lage(null); 0")
     E("NI.tag(7, 9, 11); GAME.P.mode = 'top'; document.body.dataset.mode = 'top'; 0"); nichts('in the plan view')
 
     ok, gl = lib.check_gl(pg)

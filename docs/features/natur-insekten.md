@@ -30,7 +30,9 @@ und die nächste zuerst; wer stehen bleibt, hört sie nach zehn bis zwanzig Seku
 **Besuch:** Wer eine halbe Minute still sitzt oder liegt, bekommt tagsüber Besuch: Ein Falter setzt sich in der Hängematte auf den Zeh, sonst auf den Tisch,
 die Lehne oder das Geländer, auf das man gerade schaut.
 
-**Wann nichts fliegt:** im Winter, bei Regen, bei Kälte (jede Art hat ihre eigene Grenze: Hummeln ab 5 °C, Bienen ab 10 °C, Glühwürmchen ab
+**Im Winter:** Nur an milden, stillen, sonnigen Tagen (ab etwa 3 °C) tanzt eine kleine Säule Wintermücken in der tiefen Sonne, am liebsten vor einer Hecke.
+
+**Wann nichts fliegt:** sonst im Winter, bei Regen, bei Kälte (jede Art hat ihre eigene Grenze: Hummeln ab 5 °C, Bienen ab 10 °C, Glühwürmchen ab
 10–14 °C), bei Wind, in der Draufsicht und außerhalb des Gartens.
 
 **Schalter:** Menü → Einstellungen → Ton → **„Insekten“: an – leise – aus**. „Leise“ heißt: kein Summen, keine Mücke am Ohr, Grillen gedämpft.

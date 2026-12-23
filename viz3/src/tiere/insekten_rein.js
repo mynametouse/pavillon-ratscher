@@ -306,6 +306,26 @@ export const INSREIN = (() => {
         wo: 'Als Säule über dem Bach, einem Weg oder einem Busch.',
         wann: 'An milden, windstillen Abenden von April bis Oktober.',
       },
+      // the only ones of the cold half: a small column in the low sun of a mild, still winter day (they would dance at zero degrees too; here it
+      // takes a few more, so that a cold day stays a still one)
+      wintermuecke: {
+        name: 'Wintermücken',
+        latin: 'Trichoceridae',
+        jahr: [
+          [303, 325, 367, 368, 1],
+          [-1, 0, 50, 72, 1],
+        ],
+        el: [2, 5, 35, 45],
+        T: [2.5, 5],
+        wind: [1.2, 3],
+        sonne: 1,
+        lang: 0.007,
+        spann: 0.013,
+        v: 0.6,
+        text: 'Wintermücken tanzen, wenn sonst nichts mehr fliegt: Etwas Sonne und milde Luft genügen ihnen. Sie stechen nicht.',
+        wo: 'Als kleine Säule in der Sonne, vor einer Hecke oder über dem Weg.',
+        wann: 'An milden, sonnigen Wintertagen von November bis Februar.',
+      },
       stechmuecke: {
         name: 'Stechmücke',
         latin: 'Culex pipiens',
