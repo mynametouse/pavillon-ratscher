@@ -13,8 +13,10 @@
 // garten-umbau2 (night of 15./16.12.2026): the jobs of a draft's rebuilding of buildings of today – „Bungalow neu decken“ – stand in
 // the list like the planned things, with year, state, cost and hours (o.umbau of jahre: gbau/gb_umbau_rein.js jobs).
 import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
+import { TIERE2 } from './gb_mehr_tierchen.js'; // natur-tierchen
 import { GBBAU } from './gb_bau.js';
 import { GBLISTE } from './gb_liste.js';
+import { GBUFER } from './gb_bachufer.js'; // natur-bach
 export const GBPROJ = (() => {
   const VON = 2026,
     BIS = 2040;
@@ -50,6 +52,7 @@ export const GBPROJ = (() => {
     fruehbeet: 5,
     grill: 14,
     insektenhotel: 4,
+    ...TIERE2.STUNDEN, // natur-tierchen
     // per m²
     holzdeck: 2.5,
     rasen: 0.15,
@@ -77,6 +80,7 @@ export const GBPROJ = (() => {
     'teich-frei': 2.8,
     'platz-frei': 1.6,
     'rasen-frei': 0.2,
+    ...GBUFER.STUNDEN, // natur-bach, per m² of their place
     // per metre
     hecke: 0.6,
     wildhecke: 0.8,
@@ -99,15 +103,13 @@ export const GBPROJ = (() => {
       o = B.o,
       typ = B.typ;
     let h;
-    // echt-bauen gelaende: the hours of its own work plan (kept: the plan is not worked out twice for the same thing)
-    if (f.gel && B.werk) {
+    // echt-bauen gelaende: the hours of its own work plan (kept: the plan is not worked out twice for the same thing) – natur-spass: too
+    if ((f.gel || f.spass) && B.werk) {
       const k = typ + JSON.stringify(o);
       if (!PLANSTD.has(k)) {
         if (PLANSTD.size > 60) PLANSTD.clear();
-        PLANSTD.set(
-          k,
-          B.werk().schritte.reduce((s, q) => s + (q.minuten * q.leute) / 60, 0)
-        );
+        const W = B.werk(); // (natur-spass: null where the kit's crew module is not loaded)
+        PLANSTD.set(k, W ? W.schritte.reduce((s, q) => s + (q.minuten * q.leute) / 60, 0) : STD[typ] || 12);
       }
       h = PLANSTD.get(k);
     } else if (f.geschlossen)

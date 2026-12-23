@@ -1,0 +1,83 @@
+/* „Härtetest“ (natur-last, gg/gg_last.js): the card on the right with its four parts (snow, into the timber, storm, verdict), the marks at the
+   timbers, the line in the properties. While it runs, the workplace of the garden mode and the game's corner are away. */
+body[data-gglast] #ggtop,body[data-gglast] #ggbib,body[data-gglast] #ggeig,body[data-gglast] #gghebel,body[data-gglast] #ggwerk,body[data-gglast] #gghin,body[data-gglast] #ggpop,body[data-gglast] #ggproj,body[data-gglast] #gg-ansicht-mini,body[data-gglast] #hudtr,body[data-gglast] .hint,body[data-gglast] #geoattr,body[data-gglast] #topscale,body[data-gglast] #gbbar,body[data-gglast] #gbau,body[data-gglast] #actrow,body[data-gglast] #hotbar,body[data-gglast] .gg-griff-schnell,body[data-gglast] #qtrack{display:none!important}
+#gglast{position:absolute;inset:0;z-index:7;pointer-events:none;color:var(--ink);font:400 13px/1.45 var(--f-body);overflow:hidden}
+#gglast .gg-last-karte{pointer-events:auto;position:absolute;top:12px;right:12px;width:330px;max-height:calc(100% - 24px);display:flex;flex-direction:column;overflow:hidden;background:var(--paper);background:color-mix(in srgb,var(--paper) 96%,transparent);border:1px solid rgba(0,0,0,.10);border-radius:14px;box-shadow:var(--gg-schatten)}
+#gglast button:focus-visible{outline:2px solid var(--larch);outline-offset:2px}
+#gglast header{display:flex;align-items:flex-start;gap:6px;padding:13px 12px 0 16px}
+#gglast header>div{flex:1;min-width:0}
+#gglast h3{margin:3px 0 0;font:700 19px/1.2 var(--f-display);text-wrap:balance}
+.gg-last-weg{display:flex;gap:3px;padding:11px 16px 0}
+.gg-last-weg button{flex:1 1 0;min-width:0;padding:0;border:0;background:none;color:var(--muted);font:500 11.5px/1.25 var(--f-body);text-align:left;cursor:pointer}
+.gg-last-weg i{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.gg-last-weg i b{display:block;height:100%;width:0;background:var(--larch)}
+.gg-last-weg span{display:block;margin-top:4px}
+.gg-last-weg button:hover i{background:var(--muted)}
+.gg-last-weg [aria-current="step"]{color:var(--ink)}
+.gg-last-weg [aria-current="step"] span{font-weight:600}
+.gg-last-inhalt{padding:12px 16px 15px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#gglast p{margin:0}
+.gg-last-zahl{display:flex;align-items:baseline;gap:9px}
+.gg-last-zahl b{font:700 30px/1.05 var(--f-display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.gg-last-zahl span{color:var(--muted);font-size:12.5px;line-height:1.3}
+#gglast .gg-last-text{margin-top:7px;font-size:13.5px;line-height:1.45}
+.gg-last-rot{color:var(--gg-bad);font-weight:600}
+.gg-last-skala{display:grid;grid-template-columns:1fr 1fr 1fr;margin-top:11px;color:var(--muted);font-size:11.5px}
+.gg-last-skala i{grid-column:1/4;height:8px;margin-bottom:4px;border-radius:4px;background:linear-gradient(90deg,rgb(92,146,118),rgb(122,168,96) 25%,rgb(214,186,72) 48%,rgb(226,140,44) 62%,rgb(206,62,38) 78%,rgb(168,26,30))}
+.gg-last-skala span:nth-of-type(2){text-align:center}
+.gg-last-skala span:nth-of-type(3){text-align:right}
+.gg-last-urteil{font:700 20px/1.2 var(--f-display)}
+.gg-last-urteil.gut{color:var(--gg-ok)}
+.gg-last-urteil.knapp{color:var(--gg-warn)}
+.gg-last-urteil.nein{color:var(--gg-bad)}
+/* two bars: how much it holds; the line in the middle is what the place asks for */
+.gg-last-latten{margin-top:12px;font-size:12.5px}
+.gg-last-latten>div{display:grid;grid-template-columns:50px 1fr 88px;align-items:center;gap:8px;margin-top:5px}
+.gg-last-latten i{position:relative;height:12px;border-radius:3px;background:var(--line);overflow:hidden}
+.gg-last-latten i b{position:absolute;left:0;top:0;bottom:0;border-radius:3px 0 0 3px;background:var(--gg-ok)}
+.gg-last-latten .knapp i b{background:var(--gg-warn)}
+.gg-last-latten .nein i b{background:var(--gg-bad)}
+.gg-last-latten i s{position:absolute;left:0;bottom:0;height:4px;background:var(--ink);opacity:.45}
+.gg-last-latten em{position:absolute;left:calc(50% - 1px);top:0;bottom:0;width:2px;background:var(--ink)}
+.gg-last-latten strong{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+#gglast .gg-last-latten p{display:flex;align-items:center;gap:7px;margin:7px 0 0 58px;color:var(--muted);font-size:11.5px}
+.gg-last-latten p em{position:static;flex:none;width:2px;height:11px}
+#gglast .gg-last-vn{margin-top:10px;padding:8px 10px;border-radius:9px;background:var(--gg-okbg);color:var(--gg-okfg);font-size:12.5px}
+.gg-last-vn span{display:block;opacity:.85}
+.gg-last-hilf{list-style:none;margin:12px 0 0;padding:0}
+.gg-last-hilf li{padding:9px 0 9px 11px;border-top:1px solid var(--line);position:relative;font-size:12.5px;line-height:1.4}
+.gg-last-hilf li::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:2px;background:var(--gg-warn)}
+.gg-last-hilf li.nein::before{background:var(--gg-bad)}
+.gg-last-hilf div{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:6px}
+#gglast .gg-last-hilf .gg-btn{height:auto;min-height:28px;padding:5px 9px;white-space:normal;text-align:left;justify-content:flex-start}
+.gg-last-hilf .gg-btn b{font-weight:600}
+.gg-last-hilf .gg-btn span{white-space:nowrap;color:var(--muted)}
+.gg-last-hilf small{display:block;margin-top:3px;color:var(--muted);font-size:11.5px}
+.gg-last-oder{padding:0;border:0;background:none;color:var(--muted);font:400 12px/1.3 var(--f-body);text-align:left;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.gg-last-oder:hover{color:var(--ink)}
+.gg-last-knoepfe{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px}
+.gg-last-knoepfe>span{margin-left:4px;color:var(--muted);font-size:12.5px}
+#gglast .gg-last-hilf .gg-btn.acc span{color:inherit;opacity:.85}
+.gg-last-rech{margin-top:12px;border-top:1px solid var(--line);font-size:12px;line-height:1.45}
+.gg-last-rech summary{padding:9px 0 3px;cursor:pointer;font-weight:600;color:var(--ink)}
+.gg-last-rech p{color:var(--muted)}
+.gg-last-rech h4{display:flex;justify-content:space-between;gap:8px;margin:9px 0 2px;font:600 12px/1.35 var(--f-body)}
+.gg-last-rech h4 b{font-weight:600;font-variant-numeric:tabular-nums}
+.gg-last-rech h4.gut b{color:var(--gg-ok)}
+.gg-last-rech h4.knapp b{color:var(--gg-warn)}
+.gg-last-rech h4.nein b{color:var(--gg-bad)}
+.gg-last-rech ul{margin:0;padding:0;list-style:none;color:var(--muted)}
+.gg-last-rech li{padding:1px 0;overflow-wrap:anywhere}
+#gglast .gg-last-neben{margin-top:10px;padding-top:9px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+#gglast .gg-last-klein{margin-top:11px;font-size:11.5px;line-height:1.4;color:var(--muted)}
+/* the marks: a small sign over the place, its point on it */
+.gg-last-marken{position:absolute;inset:0}
+.gg-last-marken>span{position:absolute;left:0;top:0;margin:-34px 0 0 -14px;display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:8px;background:var(--paper);color:var(--ink);font:400 12px/1 var(--f-body);white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.3);border-left:4px solid var(--gg-ok);transition:opacity .25s}
+.gg-last-marken>span::after{content:"";position:absolute;left:8px;bottom:-5px;width:10px;height:10px;background:inherit;transform:rotate(45deg);z-index:-1}
+.gg-last-marken b{font-weight:600}
+.gg-last-marken .knapp{border-left-color:var(--gg-warn)}
+.gg-last-marken .nein{border-left-color:var(--gg-bad)}
+.gg-last-marken .neu{border-left-color:#e8921c}
+/* in the properties */
+.gg-last-ein p{margin:0 0 8px;font-size:12.5px;line-height:1.4}
+@media (prefers-reduced-motion:reduce){.gg-last-marken>span{transition:none}}

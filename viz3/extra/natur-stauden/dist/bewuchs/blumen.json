@@ -64,10 +64,10 @@
    "arten": [
     "loewenzahn"
    ],
-   "breite": 0.516,
-   "oben": 1.0,
-   "deckung": 0.1459,
-   "farbe": "#a4b18f"
+   "breite": 0.664,
+   "oben": 0.973,
+   "deckung": 0.1425,
+   "farbe": "#86976a"
   },
   {
    "zelle": [
@@ -125,10 +125,10 @@
    "arten": [
     "rotklee"
    ],
-   "breite": 0.797,
+   "breite": 0.883,
    "oben": 0.973,
-   "deckung": 0.2202,
-   "farbe": "#775c54"
+   "deckung": 0.1789,
+   "farbe": "#685f4a"
   },
   {
    "zelle": [
@@ -140,10 +140,10 @@
    "arten": [
     "hahnenfuss"
    ],
-   "breite": 0.734,
+   "breite": 0.703,
    "oben": 0.977,
-   "deckung": 0.1192,
-   "farbe": "#7e8f38"
+   "deckung": 0.1168,
+   "farbe": "#6b7f35"
   },
   {
    "zelle": [
@@ -171,10 +171,10 @@
    "arten": [
     "wiesenschaumkraut"
    ],
-   "breite": 0.562,
-   "oben": 0.977,
-   "deckung": 0.0723,
-   "farbe": "#899579"
+   "breite": 0.508,
+   "oben": 0.965,
+   "deckung": 0.063,
+   "farbe": "#778665"
   },
   {
    "zelle": [
@@ -188,8 +188,8 @@
    ],
    "breite": 0.547,
    "oben": 0.957,
-   "deckung": 0.1272,
-   "farbe": "#697e4d"
+   "deckung": 0.1126,
+   "farbe": "#5d6f44"
   },
   {
    "zelle": [
@@ -204,7 +204,7 @@
    "breite": 0.969,
    "oben": 0.82,
    "deckung": 0.2742,
-   "farbe": "#4e7237"
+   "farbe": "#44632f"
   },
   {
    "zelle": [
@@ -231,10 +231,10 @@
    "arten": [
     "margerite"
    ],
-   "breite": 0.75,
-   "oben": 0.977,
-   "deckung": 0.1502,
-   "farbe": "#95a478"
+   "breite": 0.727,
+   "oben": 0.957,
+   "deckung": 0.1187,
+   "farbe": "#6e8555"
   },
   {
    "zelle": [
@@ -246,10 +246,10 @@
    "arten": [
     "margerite"
    ],
-   "breite": 0.664,
+   "breite": 0.547,
    "oben": 0.977,
-   "deckung": 0.1266,
-   "farbe": "#74804a"
+   "deckung": 0.1067,
+   "farbe": "#667442"
   },
   {
    "zelle": [
@@ -280,10 +280,10 @@
    "arten": [
     "glockenblume"
    ],
-   "breite": 0.953,
-   "oben": 0.977,
-   "deckung": 0.1158,
-   "farbe": "#6c7972"
+   "breite": 0.922,
+   "oben": 0.973,
+   "deckung": 0.1051,
+   "farbe": "#647067"
   },
   {
    "zelle": [
@@ -295,10 +295,10 @@
    "arten": [
     "storchschnabel"
    ],
-   "breite": 0.727,
+   "breite": 0.742,
    "oben": 0.977,
-   "deckung": 0.1666,
-   "farbe": "#5b775b"
+   "deckung": 0.1657,
+   "farbe": "#506b4a"
   },
   {
    "zelle": [
@@ -310,10 +310,10 @@
    "arten": [
     "flockenblume"
    ],
-   "breite": 0.742,
+   "breite": 0.641,
    "oben": 0.973,
-   "deckung": 0.1313,
-   "farbe": "#6f6655"
+   "deckung": 0.1173,
+   "farbe": "#606348"
   },
   {
    "zelle": [
@@ -325,10 +325,10 @@
    "arten": [
     "wiesenpippau"
    ],
-   "breite": 0.609,
-   "oben": 0.969,
-   "deckung": 0.0938,
-   "farbe": "#848e32"
+   "breite": 0.773,
+   "oben": 0.973,
+   "deckung": 0.1017,
+   "farbe": "#677f33"
   },
   {
    "zelle": [
@@ -357,8 +357,8 @@
    ],
    "breite": 0.727,
    "oben": 0.977,
-   "deckung": 0.0956,
-   "farbe": "#b9c6a6"
+   "deckung": 0.091,
+   "farbe": "#b9c3a8"
   },
   {
    "zelle": [
@@ -370,10 +370,10 @@
    "arten": [
     "johanniskraut"
    ],
-   "breite": 0.539,
-   "oben": 0.984,
-   "deckung": 0.0907,
-   "farbe": "#93913c"
+   "breite": 0.758,
+   "oben": 0.961,
+   "deckung": 0.0914,
+   "farbe": "#7d833a"
   },
   {
    "zelle": [
@@ -386,9 +386,9 @@
     "schafgarbe"
    ],
    "breite": 0.609,
-   "oben": 0.977,
-   "deckung": 0.0834,
-   "farbe": "#758c5f"
+   "oben": 0.973,
+   "deckung": 0.0887,
+   "farbe": "#647a51"
   },
   {
    "zelle": [
@@ -401,10 +401,10 @@
     "schafgarbe",
     "rainfarn"
    ],
-   "breite": 0.656,
+   "breite": 0.664,
    "oben": 0.977,
-   "deckung": 0.0674,
-   "farbe": "#817258"
+   "deckung": 0.054,
+   "farbe": "#84755b"
   },
   {
    "zelle": [
@@ -436,10 +436,10 @@
    "arten": [
     "wilde_moehre"
    ],
-   "breite": 0.57,
+   "breite": 0.547,
    "oben": 0.977,
-   "deckung": 0.0859,
-   "farbe": "#95a382"
+   "deckung": 0.0776,
+   "farbe": "#7d8e6a"
   },
   {
    "zelle": [
@@ -451,10 +451,10 @@
    "arten": [
     "wilde_moehre"
    ],
-   "breite": 0.469,
-   "oben": 1.0,
-   "deckung": 0.0883,
-   "farbe": "#706c47"
+   "breite": 0.648,
+   "oben": 0.977,
+   "deckung": 0.0811,
+   "farbe": "#6f6d47"
   },
   {
    "zelle": [
@@ -466,10 +466,10 @@
    "arten": [
     "baerenklau"
    ],
-   "breite": 0.719,
+   "breite": 0.703,
    "oben": 0.977,
-   "deckung": 0.1587,
-   "farbe": "#7b9163"
+   "deckung": 0.1593,
+   "farbe": "#718a58"
   },
   {
    "zelle": [
@@ -481,10 +481,10 @@
    "arten": [
     "baerenklau"
    ],
-   "breite": 0.609,
+   "breite": 0.648,
    "oben": 0.977,
-   "deckung": 0.0816,
-   "farbe": "#8b8e62"
+   "deckung": 0.0782,
+   "farbe": "#808857"
   },
   {
    "zelle": [
@@ -511,10 +511,10 @@
    "arten": [
     "wiesenkerbel"
    ],
-   "breite": 0.695,
+   "breite": 0.711,
    "oben": 0.977,
-   "deckung": 0.174,
-   "farbe": "#879b6f"
+   "deckung": 0.1549,
+   "farbe": "#72875a"
   },
   {
    "zelle": [
@@ -528,8 +528,8 @@
    ],
    "breite": 0.688,
    "oben": 0.973,
-   "deckung": 0.092,
-   "farbe": "#656d41"
+   "deckung": 0.0784,
+   "farbe": "#5c653a"
   },
   {
    "zelle": [
@@ -541,10 +541,10 @@
    "arten": [
     "rainfarn"
    ],
-   "breite": 0.594,
+   "breite": 0.656,
    "oben": 0.973,
-   "deckung": 0.1158,
-   "farbe": "#6e7b33"
+   "deckung": 0.1204,
+   "farbe": "#5d6c2e"
   },
   {
    "zelle": [
@@ -556,10 +556,10 @@
    "arten": [
     "wegwarte"
    ],
-   "breite": 0.531,
-   "oben": 0.973,
-   "deckung": 0.0943,
-   "farbe": "#6e8a91"
+   "breite": 0.602,
+   "oben": 0.988,
+   "deckung": 0.0965,
+   "farbe": "#678283"
   },
   {
    "zelle": [
@@ -571,10 +571,10 @@
    "arten": [
     "klatschmohn"
    ],
-   "breite": 0.672,
+   "breite": 0.641,
    "oben": 1.0,
-   "deckung": 0.1394,
-   "farbe": "#7f5330"
+   "deckung": 0.1236,
+   "farbe": "#74512f"
   },
   {
    "zelle": [
@@ -586,10 +586,10 @@
    "arten": [
     "klatschmohn"
    ],
-   "breite": 0.57,
-   "oben": 0.977,
-   "deckung": 0.0762,
-   "farbe": "#777c4e"
+   "breite": 0.531,
+   "oben": 0.973,
+   "deckung": 0.0701,
+   "farbe": "#707146"
   },
   {
    "zelle": [
@@ -601,10 +601,10 @@
    "arten": [
     "kornblume"
    ],
-   "breite": 0.828,
-   "oben": 0.965,
-   "deckung": 0.1216,
-   "farbe": "#596f87"
+   "breite": 0.727,
+   "oben": 0.973,
+   "deckung": 0.0885,
+   "farbe": "#627671"
   },
   {
    "zelle": [
@@ -616,10 +616,10 @@
    "arten": [
     "kamille"
    ],
-   "breite": 0.617,
-   "oben": 0.961,
-   "deckung": 0.0791,
-   "farbe": "#9bab76"
+   "breite": 0.922,
+   "oben": 0.973,
+   "deckung": 0.0947,
+   "farbe": "#8a9a68"
   },
   {
    "zelle": [
@@ -661,10 +661,10 @@
    "arten": [
     "distel"
    ],
-   "breite": 0.477,
-   "oben": 0.961,
-   "deckung": 0.0808,
-   "farbe": "#6b7c55"
+   "breite": 0.406,
+   "oben": 0.977,
+   "deckung": 0.0732,
+   "farbe": "#5d6d4a"
   },
   {
    "zelle": [
@@ -676,10 +676,10 @@
    "arten": [
     "distel"
    ],
-   "breite": 0.43,
-   "oben": 0.969,
-   "deckung": 0.0952,
-   "farbe": "#8a936c"
+   "breite": 0.367,
+   "oben": 0.965,
+   "deckung": 0.0848,
+   "farbe": "#878f6b"
   },
   {
    "zelle": [
@@ -693,8 +693,8 @@
    ],
    "breite": 0.602,
    "oben": 0.973,
-   "deckung": 0.2338,
-   "farbe": "#52723d"
+   "deckung": 0.2267,
+   "farbe": "#466234"
   },
   {
    "zelle": [
@@ -721,10 +721,10 @@
    "arten": [
     "springkraut"
    ],
-   "breite": 0.375,
+   "breite": 0.328,
    "oben": 0.973,
-   "deckung": 0.1277,
-   "farbe": "#7b7256"
+   "deckung": 0.1174,
+   "farbe": "#767451"
   },
   {
    "zelle": [
@@ -753,8 +753,8 @@
    ],
    "breite": 0.289,
    "oben": 0.973,
-   "deckung": 0.0854,
-   "farbe": "#806b65"
+   "deckung": 0.072,
+   "farbe": "#73655b"
   },
   {
    "zelle": [
@@ -769,7 +769,7 @@
    "breite": 0.969,
    "oben": 0.867,
    "deckung": 0.5007,
-   "farbe": "#597349"
+   "farbe": "#4f6641"
   },
   {
    "zelle": [
@@ -783,8 +783,8 @@
    ],
    "breite": 0.547,
    "oben": 1.0,
-   "deckung": 0.124,
-   "farbe": "#79825d"
+   "deckung": 0.1175,
+   "farbe": "#737d5b"
   },
   {
    "zelle": [
@@ -798,8 +798,8 @@
    ],
    "breite": 0.516,
    "oben": 0.977,
-   "deckung": 0.1456,
-   "farbe": "#556438"
+   "deckung": 0.1335,
+   "farbe": "#485b32"
   },
   {
    "zelle": [
@@ -811,10 +811,10 @@
    "arten": [
     "weidenroeschen"
    ],
-   "breite": 0.344,
+   "breite": 0.453,
    "oben": 0.977,
-   "deckung": 0.1002,
-   "farbe": "#855f5e"
+   "deckung": 0.1274,
+   "farbe": "#795b56"
   },
   {
    "zelle": [
@@ -826,10 +826,10 @@
    "arten": [
     "weidenroeschen"
    ],
-   "breite": 0.297,
-   "oben": 0.992,
-   "deckung": 0.0476,
-   "farbe": "#82785a"
+   "breite": 0.484,
+   "oben": 0.973,
+   "deckung": 0.0794,
+   "farbe": "#857d60"
   },
   {
    "zelle": [

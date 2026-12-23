@@ -223,6 +223,84 @@ test('the strip no mower reaches: left free where one walks', () => {
   const b = S.kiste();
   assert.ok(b[3] < 0.25 && b[2] > -0.7, 'on the right of the way');
 });
+test('the strip no mower reaches: what grows beside a wall ends before it', () => {
+  // (o.wand: how far the wall lies from the line; the line runs along +x, the wall towards +y)
+  for (const [wand, seed] of [
+    [0, 2],
+    [0.045, 31],
+    [0.185, 12],
+    [-0.08, 6],
+  ]) {
+    const S = satz(seed + 500);
+    D.saum(
+      S,
+      [
+        [0, 0],
+        [6, 0],
+      ],
+      { dicht: 13, tief: 0.5, hoch: 0.85, seed, nessel: 0.85, wand }
+    );
+    const P = S.netze().m.p;
+    let n = 0,
+      weit = -9;
+    for (let i = 0; i < P.length; i += 3) {
+      weit = Math.max(weit, -P[i + 2]);
+      if (-P[i + 2] > wand) n++;
+    }
+    assert.ok(P.length > 9000, 'something grows there');
+    assert.equal(n, 0, `wall at ${wand}: ${n} points behind it, the farthest at ${weit.toFixed(3)}`);
+  }
+});
+test('the cord round a tarpaulin lies on the cloth all the way round', () => {
+  for (const [seed, B] of [
+    [1, [-0.55, 0.55, -0.4, 0.4, 0.2, 1.3]],
+    [7, [-0.7, 0.7, -0.45, 0.45, 0.25, 1.9]],
+    [12, [-0.4, 0.9, -0.3, 0.5, 0.1, 1.0]],
+  ]) {
+    const S = satz(seed);
+    D.haube(S, ...B);
+    const { g, m } = S.netze(),
+      cx = (B[0] + B[1]) / 2,
+      cy = (B[2] + B[3]) / 2,
+      SEG = 6,
+      N = 96;
+    // where the cloth lies on the way from the middle out to a point of the cord (height kept): the farthest triangle hit
+    const tuch = (dx, dy, z) => {
+      let weit = 0;
+      for (let k = 0; k < g.i.length; k += 3) {
+        const T = [0, 1, 2].map(j => {
+          const q = g.i[k + j] * 3;
+          return [g.p[q] - cx, -g.p[q + 2] - cy, g.p[q + 1] - z];
+        });
+        if (T.every(q => q[2] > 0) || T.every(q => q[2] < 0)) continue;
+        // along d = (dx, dy, 0): solve a + u·e1 + v·e2 = t·d
+        const [a, b, c] = T,
+          e1 = b.map((v, i) => v - a[i]),
+          e2 = c.map((v, i) => v - a[i]),
+          h = [dy * e2[2], -dx * e2[2], dx * e2[1] - dy * e2[0]],
+          det = e1[0] * h[0] + e1[1] * h[1] + e1[2] * h[2];
+        if (Math.abs(det) < 1e-12) continue;
+        const s = a.map(v => -v),
+          u = (s[0] * h[0] + s[1] * h[1] + s[2] * h[2]) / det,
+          q = [s[1] * e1[2] - s[2] * e1[1], s[2] * e1[0] - s[0] * e1[2], s[0] * e1[1] - s[1] * e1[0]],
+          v = (dx * q[0] + dy * q[1]) / det,
+          t = (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) / det;
+        if (u >= -1e-6 && v >= -1e-6 && u + v <= 1 + 1e-6 && t > weit) weit = t;
+      }
+      return weit;
+    };
+    let tief = 9;
+    for (let i = 0; i < N; i++) {
+      const M = [0, 0, 0];
+      for (let k = 0; k < SEG; k++) for (let j = 0; j < 3; j++) M[j] += m.p[(i * SEG + k) * 3 + j] / SEG;
+      const x = M[0] - cx,
+        y = -M[2] - cy,
+        l = Math.hypot(x, y);
+      tief = Math.min(tief, l - tuch(x / l, y / l, M[1]));
+    }
+    assert.ok(tief > -0.001, `set ${seed}: the cord's middle ${(tief * 1000).toFixed(1)} mm off the cloth`);
+  }
+});
 test('the stains: every field painted, none reaches into another', () => {
   const Z = Object.entries(ZELLE);
   for (const [k, z] of Z) {

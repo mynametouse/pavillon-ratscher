@@ -14,6 +14,7 @@
 //   bluete(pl, jahr, stufe)    { mon: [12 values], wer: [12 lists of names], luecken: [months 3 … 10 in which bees find nothing] }
 //   sicht(pl, t)               { hecke: m, dicht: m closed and at least 1.8 m high, ab: years until that, schatten: m² under crowns }
 //   wiese(alter, stufe)        [{ art, k }] shares of a meadow's flowers
+//   baumHeute(art, h, t, stufe)  { h, b }: a tree of today after t years, times today's · pflegeHeute(H, stufe) hours for the garden of today
 import { GPMODEL as M } from './gplan_model.js';
 import { GPJDAT as D } from './gp_jahre_daten.js';
 import { GBFORM } from '../gbau/gb_form.js';
@@ -209,6 +210,35 @@ export const GPJAHRE = (() => {
   // hours of a range: normal – the middle of what the source says, with love – its upper end, little time – not half of its lower end
   const wahl = ([a, b], stufe) => (stufe === 'liebe' ? b : stufe === 'wenig' ? a * 0.45 : (a + b) / 2);
   // ---------------- the hours ----------------
+  // how many m² of full work a large lawn or meadow is
+  function grossFl(art, m2) {
+    const R = D.FLAECHEN[art].min;
+    return m2 <= D.GROSS.m2 ? m2 : D.GROSS.m2 + ((m2 - D.GROSS.m2) * D.GROSS[art]) / ((R[0] + R[1]) / 2);
+  }
+  // ---------------- the garden of today ----------------
+  // a tree that stands today, h metres high: how much higher and wider it is after t years (1: as today)
+  function baumHeute(art, h, t, stufe) {
+    const A = D.HEUTE[art] || D.HEUTE.tree,
+      // fruit trees are pruned, the border's bushes cut back: they stay as they are unless nobody has the time
+      halt = art === 'hecke' ? (stufe === 'wenig' ? 1 : 0) : A.obst && stufe !== 'wenig' ? 0.4 : 1,
+      H = Math.max(A.h, h * 1.04),
+      k = (A.je * halt) / (A.h * 0.6),
+      n = H - (H - h) * Math.exp(-k * Math.max(0, t));
+    return { h: n / h, b: Math.pow(n / h, 0.85) };
+  }
+  // what it asks for in a year: H { gras: m² of grass, obst: fruit trees, hecke: m of bushes, laub: m² of crown } → { rasen, wiese, obst, hecke, laub } hours
+  function pflegeHeute(H, stufe0) {
+    const s = stufeOk(stufe0),
+      F = D.FLAECHEN,
+      std = (art, m2) => (grossFl(art, m2) * wahl(F[art].min, s)) / 60;
+    return {
+      rasen: std('rasen', H.gras || 0),
+      wiese: std('wiese', H.gras || 0),
+      obst: (H.obst || 0) * wahl(D.EINZELN.obstbaum.h, s),
+      hecke: ((H.hecke || 0) * 1.2 * wahl(F.wildhecke.min, s)) / 60,
+      laub: s === 'wenig' ? 0 : ((H.laub || 0) * D.LAUB.min) / 60,
+    };
+  }
   const obst = p => !!(p.darstellung && p.darstellung.typ === 'obstbaum');
   const beere = p => !obst(p) && p.schicht === 'strauch' && (p.funktionen || []).includes('ertrag');
   const ranke = p => p.schicht === 'kletter';
@@ -236,7 +266,7 @@ export const GPJAHRE = (() => {
       if (R) {
         let m2 = f.m2;
         if ((f.art === 'rasen' || f.art === 'wiese') && summe[f.art] > D.GROSS.m2)
-          m2 *= (D.GROSS.m2 * Math.pow(summe[f.art] / D.GROSS.m2, D.GROSS.hoch)) / summe[f.art];
+          m2 *= grossFl(f.art, summe[f.art]) / summe[f.art];
         dazu(f.art, R.name, m2 * wahl(R.min, stufe) * (a < 1 ? R.jung[0] : a < 2 ? R.jung[1] : 1), R.mon);
       }
       const G = D.GIESSEN;
@@ -476,5 +506,7 @@ export const GPJAHRE = (() => {
     kg,
     druck,
     MANN,
+    baumHeute,
+    pflegeHeute,
   };
 })();

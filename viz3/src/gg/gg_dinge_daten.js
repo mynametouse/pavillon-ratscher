@@ -29,7 +29,6 @@
 //   daemmer: a lamp that comes on by itself at dusk (solar, a sensor);  neu: true – came with natur-aussen;  gross: a centre piece (more triangles);
 //   kahl: no grass grows under it;  rasen: it stands on thin feet in the lawn, which stays as it is
 // Local frame of a thing (as a building's in gbau/gb_bau.js): x across, y deep with the front at +y, z up, the origin at the base centre.
-import { INNEN2 } from './gg_dinge_innen.js'; // natur-innen
 // natur-aussen: the things of 22.12.2026 and later live in files of their own (gg_dinge_licht.js, _feuer, _sitz …: { stoff, dinge, bau }, made
 // with the helpers of gg_dinge_hilf.js) and are only gathered here.
 import { GGHILF } from './gg_dinge_hilf.js';
@@ -41,6 +40,7 @@ import { GGD_DEKO } from './gg_dinge_deko.js';
 import { GGD_TOPF } from './gg_dinge_topf.js';
 import { GGD_MUSIK } from './gg_dinge_musik.js'; // natur-verweilen
 const MEHR = [GGD_LICHT, GGD_FEUER, GGD_SITZ, GGD_WASSER, GGD_DEKO, GGD_TOPF, GGD_MUSIK];
+import { INNEN2 } from './gg_dinge_innen.js'; // natur-innen
 export const GGDATEN = (() => {
   const KAT = [
     ['sitzen', 'Sitzen'],
@@ -96,6 +96,13 @@ export const GGDATEN = (() => {
     terrasse: 'draussen',
     garten: 'draussen',
     ding: 'draussen', // feat/einrichtung-draussen: a thing for outdoors on its own (gbau/gb_katalog.js)
+    // natur-haeuser: the round and the small houses (gbau/gb_mehr_haeuser.js)
+    schaeferwagen: 'laube',
+    jurte: 'laube',
+    rundhaus: 'laube',
+    teehaus: 'laube',
+    baumhaus: 'laube',
+    'fass-sauna': 'sauna',
   };
   const L = 'laube',
     S = 'sauna',
@@ -1280,9 +1287,9 @@ export const GGDATEN = (() => {
       preis: 45,
     },
   ];
+  for (const M of MEHR) DINGE.push(...M.dinge.map(d => Object.assign({ neu: true }, d))); // natur-aussen
   const I2 = INNEN2({ sitz, zufall }); // natur-innen: more furniture and small things for inside (gg_dinge_innen*.js)
   DINGE.push(...I2.DINGE);
-  for (const M of MEHR) DINGE.push(...M.dinge.map(d => Object.assign({ neu: true }, d))); // natur-aussen
   const byId = new Map(DINGE.map(d => [d.id, d]));
   const gruppe = bautyp => (ORTE.includes(bautyp) ? bautyp : GRUPPE[bautyp] || null);
   // the things of a kind that belong into a building (a catalogue type, a building of today, or one of the groups); null = no filter
@@ -3015,8 +3022,6 @@ export const GGDATEN = (() => {
       { uv: [0.47, 1.35] }
     );
   };
-  Object.assign(STOFF, I2.STOFF); // natur-innen
-  Object.assign(BAU, I2.BAU); // natur-innen
   for (const M of MEHR) Object.assign(BAU, M.bau); // natur-aussen
   // what the things of the other files are made with besides the kit: the helpers and this file's own small makers
   const KIT = Object.assign({}, GGHILF, {
@@ -3030,6 +3035,8 @@ export const GGDATEN = (() => {
     becher1,
     einmachglas,
   });
+  Object.assign(STOFF, I2.STOFF); // natur-innen
+  Object.assign(BAU, I2.BAU); // natur-innen
   // the parts of a built thing (made once per thing)
   const TEILE = new Map();
   function teile(id) {

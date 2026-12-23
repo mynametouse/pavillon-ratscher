@@ -110,8 +110,9 @@ def zweig(B, P, d0, d1, c):
     return Q
 
 
-def bueschel(R, S, n, lang, f, dunkel=0.42, rund=0.96, holz=(92, 78, 58)):
-    """a round dense tuft seen from outside: leaves from the depth (dark) to the front (light), mostly pointing outwards and up"""
+def bueschel(R, S, n, lang, f, dunkel=0.42, rund=0.96, holz=(92, 78, 58), wirr=0.9):
+    """a round dense tuft seen from outside: leaves from the depth (dark) to the front (light), mostly pointing outwards and up (wirr: how far each turns
+    from that – the skin of a cut hedge is no rosette)"""
     N = Z * SS
     B = Image.new('RGBA', (N, N))
     m = N / 2
@@ -125,7 +126,7 @@ def bueschel(R, S, n, lang, f, dunkel=0.42, rund=0.96, holz=(92, 78, 58)):
         a = R.uniform(0, 6.283)
         r = (m * rund - l * 0.62) * math.sqrt(R.random()) * (1 if t < 0.75 else 0.92)
         x, y = m + math.sin(a) * r, m - math.cos(a) * r
-        w = a + R.uniform(-0.9, 0.9) if r > m * 0.25 else R.uniform(-1.6, 1.6)
+        w = a + R.uniform(-wirr, wirr) if r > m * 0.25 else R.uniform(-1.6, 1.6)
         g = 1 + R.uniform(-0.12, 0.12)
         lege(B, R.choice(S), x - math.sin(w) * l * 0.4, y + math.cos(w) * l * 0.4, w, l, R.uniform(0.5, 1.0), (f[0] * g, f[1], f[2] * (2 - g)), dunkel + (1 - dunkel) * t ** 1.3 * R.uniform(0.86, 1.08), 0.55, licht=R.uniform(-0.12, 0.12))
     return B
@@ -206,8 +207,8 @@ def hecke(o):
     hb, bx = satz(o, 'LeafSet014'), satz(o, 'LeafSet002')
     G = (0.60, 0.72, 0.42)
     fertig([
-        bueschel(R, hb, 150, 118 * SS / 2, G, 0.36),                                   # hornbeam: 256 px are 30 cm, a leaf 6 to 8 cm
-        trieb(R, hb, (0.78, 0.92, 0.55), 118 * SS / 2, 11, krumm=0.12, neben=2),       # … a young shoot, lighter
+        bueschel(R, hb, 520, 60 * SS / 2, G, 0.3, wirr=2.3),                           # hornbeam, cut twice a year: 256 px are 30 cm, a leaf 3 to 4 cm
+        trieb(R, hb, (0.78, 0.92, 0.55), 66 * SS / 2, 17, krumm=0.12, neben=2),        # … a young shoot, lighter
         bueschel(R, bx, 150, 122 * SS / 2, (0.62, 0.72, 0.55), 0.34, holz=(80, 82, 52)), # box: twigs of 4 cm, 256 px are 18 cm
         trieb(R, bx, (0.92, 1.0, 0.72), 150 * SS / 2, 10, (104, 110, 62), 0.1, 3),
     ], 'hecke')

@@ -49,6 +49,8 @@ gemütlich macht … so, dass man sich einfach grundsätzlich wohlfühlen kann i
   `gg_szenen.js`). Kein Rezept, kein Platzvorschlag und keine Ortsangabe braucht den Pavillon.
 - Anlehnen geht nur an echte Wände: die gemessenen Hauswände (`GBANBAU.hosts`), geplante Häuser und die drei geschlossenen Seiten der alten Garage. Der
   Regenplatz sucht nur Wände, an denen das Vordach andocken kann (`dock`), die südliche Ecke eine Wand in der Sonne (`wandHin`).
+- Sträucher zählen mit (`U.straeucher`): die Hecke am Zaun und die Büsche am Bachufer (`BAUMLISTE` in `garden/trees.js`) und was von selbst gewachsen ist (`BWKARTE`). Gepflanzten
+  weicht eine Ecke aus, wilde verschwinden unter ihr, und kein vorgeschlagener Platz schaut in einen Busch (`zugestellt`).
 - Findet das Vordach seinen Platz an der Wand (unter der Traufe, auf dem Dach oder frei davor), geht die ganze Ecke mit (`andocken()` in `gg_szenen.js`). Vorher rückte
   nur das Dach, und seine hintere Pfostenreihe stand vor der Bank. Bis 3,3 m Breite hat es vorn nur zwei Eckpfosten.
 - Lichter kommen von natur-aussen (`GGABEND`), hier entsteht kein eigenes Punktlicht und kein neues Shader-Programm.
@@ -79,14 +81,18 @@ Gemessen am echten Ort, Stufe „mittel“, jede Ecke in mittlerer Größe, dass
 Die Vorschau am Zeiger braucht 57 ms für Aufstellen und Einpassen auf GitHubs langsamem Rechner und kein neues Programm. Kartenbilder: zwei je Ecke, je höchstens
 38 kB, erst geladen, wenn das Regal offen ist.
 
+## Gesehen
+
+Lauf 51239308933 (Stand f255241c in V23b): `natur_szenen` 32/32, `:1`, `:2` und `:karten` je 3/3. Alle 120 Bilder und die 48 Karten angesehen: Regenplatz mit freier Sicht, Bänke am
+Bach frei, Komposthaufen, flache Karodecke, dichte Kräuterspirale, Winterecke im Schnee, kein Halm durch Decke, Kies und Platten. Die Karten im Regal stammen aus diesem Lauf.
+
 ## Noch offen
 
-- **Kartenbilder:** Die 48 Bilder im Regal stammen aus dem Lauf 51213006303 und zeigen den Stand davor. Im Lauf 51229845399 war alles Laub flach grau (Fehler in
-  `garden/baum_ao.js`, inzwischen behoben), seine Bilder taugen nicht dafür. `natur_szenen:karten` nimmt alle neu auf, die Winterecke im Dezember mit Schnee: aus dem Artefakt
-  nach `extra/natur-szenen/dist/gbau/szenen/` kopieren und bei den vier zusätzlichen Ecken ihre Kennung in `DA` (`gg/gg_szenen_bild.js`) eintragen. Bis dahin zeigen
-  deren Karten eine Zeichnung von oben. Ebenso vier Einzelbilder (`moebel-sz-tipi`, `-buch`, `-wiesendecke`, `-hackklotz`) nach `extra/garten-bilder/`.
-- **Im Browser noch nicht gesehen:** die Dezember-Ansicht, die dichte Kräuterspirale, der neue Regenplatz, der Komposthaufen, die flache Wiesendecke, das neue Brot und die
-  vier zusätzlichen Ecken. Sie sind gezeichnet und durch Unit-Tests geprüft.
+- **Im Browser noch nicht gesehen:** die Platzsuche mit Sträuchern (danach gebaut, Unit-Tests grün) und die vier zusätzlichen Ecken, die erst mit ihren Themen erscheinen. Ihre
+  Karten zeigen bis dahin eine Zeichnung von oben: nach dem Lauf die Bilder aus `natur_szenen/karten/` in `extra/natur-szenen/dist/gbau/szenen/` legen und die Kennungen in `DA`
+  (`gg/gg_szenen_bild.js`) eintragen.
+- **Bibliotheksbilder einzelner Dinge** sind veraltet, weil sich die Dinge geändert haben: Tipi, Buch, Wiesendecke, Hackklotz, Kräuterspirale, Brotzeit und der Kompost. Die Zeile
+  `natur_aussen_bilder:--nur+…` in `extra/natur-szenen/tests.txt` rechnet sie neu; danach nach `extra/garten-bilder/` kopieren und die Zeile streichen.
 
 ## Tests
 

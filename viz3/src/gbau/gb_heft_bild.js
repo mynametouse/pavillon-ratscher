@@ -13,6 +13,7 @@
 //   GBHEFTBILD.marken(B, M)     numbers with leader lines, placed so that nothing overlaps
 //   GBHEFTBILD.svg(B, o)        the picture as an SVG (o.png(w, h, rgba) → data URL)
 // Frame of the parts as in gbau/gb_bau.js: x along the front, +y to the front, z up, metres. Parallel projection: what is parallel stays so.
+import { VSWFORM } from '../vs/vs_wasser_form.js'; // natur-wasser
 export const GBHEFTBILD = (() => {
   const PXMM = 8, // picture pixels for a millimetre on paper
     FLACH = Math.cos((32 * Math.PI) / 180); // edges between faces flatter than this show only as an outline
@@ -268,11 +269,63 @@ export const GBHEFTBILD = (() => {
     for (const e of K.E) e[4] = 0;
     return K;
   }
+  // natur-haeuser: a shape that brings its triangles along (gbau/gb_haus_kit.js) – its corners welded, its edges found as of any other body
+  function ausNetz(p) {
+    const { pos, n } = p.netz,
+      M = new Map(),
+      V = [],
+      F = [],
+      ecke = i => {
+        const q = [pos[i], -pos[i + 2], pos[i + 1]],
+          k = q.map(v => Math.round(v * 2000)).join();
+        if (!M.has(k)) {
+          M.set(k, V.length);
+          V.push(q);
+        }
+        return M.get(k);
+      };
+    for (let t = 0; t < n; t++) {
+      const v = [0, 3, 6].map(j => ecke(t * 9 + j));
+      if (v[0] === v[1] || v[1] === v[2] || v[0] === v[2]) continue;
+      F.push({ v, n: norm(kreuz(sub(V[v[1]], V[v[0]]), sub(V[v[2]], V[v[0]]))) });
+    }
+    return F.length ? fertig(V, F, { blatt: !!p.duenn }) : null;
+  }
+  // natur-hirnholz: a piece of a trunk (gb_bau.js K.netz) – its triangles, corners at the same place joined
+  function netz(p) {
+    const V = [],
+      M = new Map(),
+      I = [];
+    for (let i = 0; i < p.pos.length; i += 3) {
+      const q = [p.pos[i], p.pos[i + 1], p.pos[i + 2]],
+        k = q.map(v => Math.round(v * 2000)).join();
+      if (!M.has(k)) {
+        M.set(k, V.length);
+        V.push(q);
+      }
+      I.push(M.get(k));
+    }
+    const F = [];
+    for (let i = 0; i < p.tri.length; i += 3) {
+      const v = [I[p.tri[i]], I[p.tri[i + 1]], I[p.tri[i + 2]]];
+      if (v[0] === v[1] || v[1] === v[2] || v[2] === v[0]) continue;
+      F.push({ v, n: norm(kreuz(sub(V[v[1]], V[v[0]]), sub(V[v[2]], V[v[0]]))) });
+    }
+    return F.length ? fertig(V, F) : null;
+  }
   function koerper(p) {
     let K = KOERPER.get(p);
     if (K !== undefined) return K;
     K = null;
-    if (p.t === 'box') {
+    if (p.netz) {
+      KOERPER.set(p, (K = ausNetz(p)));
+      return K;
+    }
+    if (p.vsw) {
+      // natur-wasser: a turned or bent shape by its own triangles, coarse
+      const n = VSWFORM.grob(p.vsw);
+      if (n.F.length) K = fertig(n.V, n.F, { blatt: p.vsw.art === 'bild' || p.vsw.art === 'schilf' });
+    } else if (p.t === 'box') {
       const a = p.a;
       if (a[1] > a[0] && a[3] > a[2] && a[5] > a[4])
         K = quader(
@@ -305,6 +358,8 @@ export const GBHEFTBILD = (() => {
         K = fertig(V, [{ v: V.map((_, i) => i), n: [0, 0, 1] }], { blatt: true });
       } else K = rohr(p);
     } else if (p.t === 'ball') K = kugel(p);
+    else if (p.t === 'netz')
+      K = netz(p); // natur-hirnholz
     else if (p.t === 'pflanze')
       // a plant of a bed is a picture in the app: here a slender bush of its height
       K = kugel({
@@ -325,6 +380,11 @@ export const GBHEFTBILD = (() => {
         [{ v: [0, 1, 2, 3], n: [0, 0, 1] }],
         { blatt: true }
       );
+    }
+    // natur-tierchen: loose leaves, seeds, twigs – seen from both sides, without lines of their own (where another thing begins there is a fine one)
+    if (K && p.blatt) {
+      K.blatt = true;
+      K.E = [];
     }
     KOERPER.set(p, K);
     return K;
@@ -481,6 +541,7 @@ export const GBHEFTBILD = (() => {
     if (art === 'haus') return HAUS;
     if (art === 'boden') return GRUND;
     if (DURCH[m]) return GLASFARBE[m];
+    if (m && m.startsWith('hirn_')) m = m.startsWith('hirn_rinde') ? 'stamm' : 'moebel'; // natur-hirnholz
     return (
       (art === 'kraft' && KRAFT[m]) || HELL[m] || (m && m.startsWith('w_stein') ? [205, 203, 196] : [228, 224, 214])
     );
@@ -576,7 +637,7 @@ export const GBHEFTBILD = (() => {
         const N3 = k.N,
           vorn = new Float32Array(N3.length / 3);
         for (let j = 0, f = 0; j < N3.length; j += 3, f++) vorn[f] = N3[j] * zx + N3[j + 1] * zy + N3[j + 2] * zz;
-        D.push({ e, i: i + 1, k, P, m: p.m, c: e.farbe || farbe(p.m, e.art), glas: !!DURCH[p.m], vorn });
+        D.push({ e, i: i + 1, k, P, m: p.m, c: e.farbe || farbe(p.hm || p.m, e.art), glas: !!DURCH[p.m], vorn });
       }
     });
     // how strongly light and shade differ: clearly on what is new, softly on what stands already

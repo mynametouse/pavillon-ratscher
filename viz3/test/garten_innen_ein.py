@@ -84,7 +84,7 @@ with lib.browser() as b:
         # the properties draw their sections on the next frame: wait for the sets
         warte("!!document.querySelector('#ggeig [data-teil=innen] [data-satz]')", 30)
         sec = J("""(() => { const s = document.querySelector('#ggeig [data-teil="innen"]'); return s ? { chips: [...s.querySelectorAll('[data-satz]')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')),
-          kosten: (s.querySelector('.gb-facts') || {}).textContent || '', ein: !!s.querySelector('[data-in="ein"]'), ok: !!s.querySelector('.gg-note.ok') } : null; })()""")
+          kosten: [...s.querySelectorAll('.gb-facts')].map(e => e.textContent).filter(t => /Ding/.test(t)).join(' | '), ein: !!s.querySelector('[data-in="ein"]'), ok: !!s.querySelector('.gg-note.ok') } : null; })()""")
         lib.page_shot(pg, OUT, 'a0_abschnitt')
         ck('the arbour\'s section „Einrichtung“: the three sets (Gemütlich chosen), things and cost beside the building\'s, all fits, „Einrichten“',
            sec and sec['chips'] == ['Schlicht', 'Gemütlich*', 'Leer'] and 'Dinge' in sec['kosten'] and '€' in sec['kosten'] and sec['ein'] and sec['ok'], json.dumps(sec, ensure_ascii=False))

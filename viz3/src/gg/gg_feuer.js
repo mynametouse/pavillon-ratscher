@@ -29,12 +29,14 @@ export const GGFEUER = (() => {
   //   sauna, zuber, i (index of a thing, or −1), holz: 0 | 1, brennt, rest (s of burning left), t (°C, sauna), rh (%), rec (light) }
   const Q = new Map();
   const BRENN = 600; // seconds a fire burns on one load of wood (sped up: a real one burns about an hour)
-  const L = id => GB3D.LIVE.get(id) || null;
+  const L = id => GB3D.LIVE.get(id) || null,
+    // natur-waerme: a stove of the supply is a thing of its own (vs/vs_waerme_bau.js: B.extra.feuer) – its place counts from the ground
+    raum = l => (l.B.innen && l.B.innen.raum) || { zf: 0, hw: 3, hd: 3 };
   const welt = (q, x, y, z) => {
     const l = L(q.id);
     if (!l) return null;
     const p = GB3D.toSite(l.r, x, y);
-    return [p[0], p[1], l.gz + l.B.innen.raum.zf + z];
+    return [p[0], p[1], l.gz + raum(l).zf + z];
   };
   function quelle(key, o) {
     let q = Q.get(key);
@@ -69,7 +71,7 @@ export const GGFEUER = (() => {
         b: { c: [l.it.x, l.it.y], az: l.it.az },
         lx: q.x,
         ly: q.y,
-        z: l.gz + l.B.innen.raum.zf + q.z + 0.15,
+        z: l.gz + raum(l).zf + q.z + 0.15,
         mat: null,
         glow: 0,
         dist: q.art === 'feuer' ? 7 : 3.4,
@@ -86,7 +88,7 @@ export const GGFEUER = (() => {
             dy = y - r.cy,
             lx = dx * r.c + dy * r.s,
             ly = -dx * r.s + dy * r.c,
-            R = ll.B.innen.raum;
+            R = raum(ll);
           return Math.abs(lx) <= R.hw + 0.3 && Math.abs(ly) <= R.hd + 0.3;
         },
         r: 1,
@@ -247,7 +249,7 @@ export const GGFEUER = (() => {
     const F = feld(art === 2 ? 1 : 0);
     if (F.L.length >= MENGE) return;
     const w = GB3D.toSite(l.r, x, y);
-    F.L.push(GGRAUCH.neu(art, w[0], w[1], l.gz + l.B.innen.raum.zf + z));
+    F.L.push(GGRAUCH.neu(art, w[0], w[1], l.gz + raum(l).zf + z));
     if (!F.m.parent) l.group.parent.add(F.m);
     S.puffs++;
   }
@@ -424,7 +426,7 @@ export const GGFEUER = (() => {
     }
     if (!w) {
       const m = new THREE.Mesh(WGEO, WMAT),
-        R = l.B.innen.raum,
+        R = raum(l),
         hgt = brause[2] - 0.05;
       m.scale.set(1, hgt, 1);
       m.position.set(brause[0], R.zf + 0.05 + hgt / 2, -brause[1]);
@@ -519,7 +521,9 @@ export const GGFEUER = (() => {
         const w = welt(q, q.x, q.y, q.z),
           d = o && w ? Math.hypot(o[0] - w[0], o[1] - w[1]) : 99;
         if (w) [q.wx, q.wy] = w;
-        if (d < 9) klang('knistern', w);
+        // natur-klang: a fire that goes on, with its cracks (audio/klang.js); without it the short bursts as before
+        if (d < 14 && !(window.KLANG && window.KLANG.feuer(w, q.art === 'feuer' ? 'lagerfeuer' : 'ofen')) && d < 9)
+          klang('knistern', w);
         glut(q);
       }
     }

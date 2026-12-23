@@ -29,11 +29,12 @@ HELP = """window.NI = {
   // two metres before the sunny long side of the nearest house: [x, y, yaw]
   hauswand() { const b = GPLAN.site().buildings.find(q => q.key === 'bungalow') || GPLAN.site().buildings[0]; if (!b) return null; const f = b.foot, mx = (f[0][0] + f[2][0]) / 2, my = (f[0][1] + f[2][1]) / 2; let best = null;
     for (let i = 0; i < 4; i++) { const p = f[i], q = f[(i + 1) % 4], x = (p[0] + q[0]) / 2, y = (p[1] + q[1]) / 2, l = Math.hypot(x - mx, y - my) || 1; if (!best || y < best[3]) best = [x + (x - mx) / l * 1.6, y + (y - my) / l * 1.6, Math.atan2(mx - x, my - y) * 57.2958, y]; } return best; },
-  // is there really a flower where the insects think there is one? seen from a hand's breadth away, once with the flowers and once without them: how much
+  // is there really a flower where the insects think there is one? seen from close by (not closer than 70 cm: right before the lens no flower is
+  // drawn, bewuchs/bw_blume.js – so with a long lens), once with the flowers and once without them: how much
   // of the few millimetres round the place is drawn by the flowers (0–1) – by comparing the two pictures, not by the colour: a plantain's spike is as
   // green and brown as the lawn behind it. From two sides, for a flower is a card and may stand edge-on
-  probe(o) { const n = o.n || [0, 0, 1], w0 = Math.abs(n[2]) > 0.7 ? 0.6 : Math.atan2(n[0], n[1]), M = BWBLUME.meshes.map(m => m.mesh), t = document.createElement('canvas'); t.width = 36; t.height = 40; const g = t.getContext('2d', { willReadFrequently: true });
-    const blick = w => { NI.bild(o.x + Math.sin(w) * 0.26, o.y + Math.cos(w) * 0.26, o.z + 0.05, o.x, o.y, o.z - 0.003, 24, 0.3); const c = document.querySelector('#stage canvas'); g.drawImage(c, c.width / 2 - 18, c.height / 2 - 14, 36, 40, 0, 0, 36, 40); return g.getImageData(0, 0, 36, 40).data; };
+  probe(o, d = 0.85, fov = 7.4) { const n = o.n || [0, 0, 1], w0 = Math.abs(n[2]) > 0.7 ? 0.6 : Math.atan2(n[0], n[1]), M = BWBLUME.meshes.map(m => m.mesh), t = document.createElement('canvas'); t.width = 36; t.height = 40; const g = t.getContext('2d', { willReadFrequently: true });
+    const blick = w => { NI.bild(o.x + Math.sin(w) * d, o.y + Math.cos(w) * d, o.z + 0.2 * d, o.x, o.y, o.z - 0.003, fov, 0.3); const c = document.querySelector('#stage canvas'); g.drawImage(c, c.width / 2 - 18, c.height / 2 - 14, 36, 40, 0, 0, 36, 40); return g.getImageData(0, 0, 36, 40).data; };
     let best = 0; for (const w of [w0, w0 + 1.4]) { const mit = blick(w); M.forEach(m => m.layers.disableAll()); const ohne = blick(w); M.forEach(m => m.layers.enable(0)); let k = 0; for (let q = 0; q < mit.length; q += 4) if (Math.abs(mit[q] - ohne[q]) + Math.abs(mit[q + 1] - ohne[q + 1]) + Math.abs(mit[q + 2] - ohne[q + 2]) > 24) k++;
       best = Math.max(best, k / (mit.length / 4)); if (best > 0.5) break; } return best; },
   // draw calls of the two meshes in one frame

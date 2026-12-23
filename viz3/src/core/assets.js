@@ -852,6 +852,7 @@ export function patchSV(m) {
   m.onBeforeCompile = (sh, r) => {
     if (prev) prev(sh, r);
     if (m.svMoos) sh.uniforms.uGMoos = m.svMoos; // garten-stile (V20p): moss of „bemoost“ (grime below)
+    if (m.userData.grime) Object.assign(sh.uniforms, { uNahK: m.nahK || NAH0, uNahAn: NAHAN }); // natur-nah
     sh.uniforms.uSV = SV.tex;
     sh.uniforms.uSVMin = SV.min;
     sh.uniforms.uSVSize = SV.size;
@@ -893,10 +894,12 @@ export function patchSV(m) {
       (LGS || '') +
       (G ? GRIME_GLSL : '') +
       (G && m.svMoos ? 'uniform float uGMoos;\n' : '') +
+      (G ? 'uniform vec4 uNahK; uniform float uNahAn;\n' : '') + // natur-nah
       (G
         ? sh.fragmentShader.replace(
             '#include <map_fragment>',
             `#include <map_fragment>
+       vec2 nahS = vec2( 0.0 );${NAH_GLSL}
        { float h = vSVW.y - 0.06; float g = 1.0 - smoothstep(0.0, ${G[1].toFixed(3)}, h); float n = gNoise(vSVW.xz * 3.1 + vec2(vSVW.y * 2.3, 0.0));
          float splash = g * (0.55 + 0.45 * n);   // rain splash and soil near the ground
          vec3 dirt = vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))) * vec3(0.78, 0.72, 0.62);
@@ -940,6 +943,8 @@ export function patchSV(m) {
             : '') +
           NAHL_GLSL // natur-aussen
       );
+    // natur-nah: the fine grain's slopes added to the photo's
+    if (G) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', NFM_NAH);
     const lfb = m.userData.leak && LFB_LEAK ? LFB_LEAK : LFB_FIG;
     if (lfb && sh.fragmentShader.includes('#include <lights_fragment_begin>'))
       sh.fragmentShader = sh.fragmentShader
@@ -958,6 +963,53 @@ export function patchSV(m) {
     (m.userData.leak ? '|lk' : '');
   return m;
 }
+// natur-nah (23.12.2026): the photos of wood and stone have 500 to 1000 pixels a metre – from 50 cm a picture point of the screen is finer than theirs
+// and the grain goes soft. Within arm's reach (2.4 m) the weathered surfaces (grime) get a finer grain by rule: fibres and pores along the wood's grain,
+// sand and pits in stone, with their relief. Only there (a branch), only in shaders that have the grime already: no new program, no texture.
+// NAHAN: one switch for all of them – 1 only while render/nah.js runs on the tiers „mittel“ and „hoch“, so the fast tier pays nothing for it
+// uNahK (pbrMat): metres a repeat of the photo in both directions, z: 1 the grain runs up the picture, 2 across it, 3 stone, 0 nothing; w: how strong
+export const NAHAN = { value: 0 };
+const NAH0 = { value: new THREE.Vector4(1, 1, 0, 0) },
+  NAH_ART = {
+    larch: 2,
+    oak: 1,
+    deck: 1,
+    paintwood: 1,
+    weatherwood: 1,
+    char: 1,
+    barndoor: 1,
+    concrete: 3,
+    flagstone: 3,
+    plaster_ext: 3,
+    fibrecement: 3,
+  };
+const NFM_NAH = THREE.ShaderChunk.normal_fragment_maps.replace(
+  'mapN.xy *= normalScale;',
+  'mapN.xy = mapN.xy * normalScale + nahS;'
+);
+const NAH_GLSL = `
+       #ifdef USE_MAP
+       { float nahD = length( vViewPosition ); vec2 nahG = fwidth( vMapUv ) * uNahK.xy;   // metres one pixel covers on the surface
+         if ( uNahAn > 0.0 && nahD < 2.4 && uNahK.z > 0.5 ) {
+           // each size of grain only while a pixel is finer than it: a fibre between two pixels flickers and draws patterns over the wall
+           float nk = ( 1.0 - smoothstep( 0.7, 2.4, nahD ) ) * uNahK.w * uNahAn; vec2 np = vMapUv * uNahK.xy;
+           if ( uNahK.z < 2.5 ) {
+             vec2 q = uNahK.z < 1.5 ? np : np.yx;   // q.x across the fibres, q.y along them, metres
+             vec4 da = 1.0 - smoothstep( vec4( 0.35 ), vec4( 0.9 ), ( uNahK.z < 1.5 ? nahG.x : nahG.y ) * vec4( 210.0, 640.0, 1750.0, 1100.0 ) );
+             float c = gNoise( vec2( q.x * 210.0 + 11.0, q.y * 3.0 ) );
+             float a = gNoise( vec2( q.x * 640.0, q.y * 9.0 ) ), a2 = gNoise( vec2( q.x * 640.0 + 0.45, q.y * 9.0 ) ), b = gNoise( vec2( q.x * 1750.0 + 7.0, q.y * 52.0 ) );
+             float po = smoothstep( 0.74, 0.95, gNoise( vec2( q.x * 1100.0 + 3.0, q.y * 31.0 ) ) ) * da.w;
+             diffuseColor.rgb *= ( 1.0 + nk * ( 0.17 * ( c - 0.5 ) * da.x + 0.30 * ( a - 0.5 ) * da.y + 0.26 * ( b - 0.5 ) * da.z ) ) * ( 1.0 - nk * 0.34 * po );
+             nahS = ( uNahK.z < 1.5 ? vec2( 1.0, 0.0 ) : vec2( 0.0, 1.0 ) ) * ( a - a2 ) * nk * da.y * 0.85;
+           } else {
+             vec3 da = 1.0 - smoothstep( vec3( 0.35 ), vec3( 0.9 ), max( nahG.x, nahG.y ) * vec3( 170.0, 430.0, 1250.0 ) );
+             float a = gNoise( np * 430.0 ), a2 = gNoise( np * 430.0 + vec2( 0.5, 0.0 ) ), a3 = gNoise( np * 430.0 + vec2( 0.0, 0.5 ) ), b = gNoise( np * 1250.0 + 5.0 );
+             float pit = smoothstep( 0.8, 0.96, gNoise( np * 170.0 + 9.0 ) ) * da.x;
+             diffuseColor.rgb *= ( 1.0 + nk * ( 0.24 * ( a - 0.5 ) * da.y + 0.3 * ( b - 0.5 ) * da.z ) ) * ( 1.0 - nk * 0.4 * pit );
+             nahS = vec2( a - a2, a - a3 ) * nk * da.y * 0.9;
+           }
+         } }
+       #endif`;
 // weathering of outdoor surfaces: soil and splash near the ground (strength k up to height h m), large soft patches (variation v)
 const GRIME_GLSL = `float gHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float gNoise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(gHash(i), gHash(i + vec2(1.0, 0.0)), u.x), mix(gHash(i + vec2(0.0, 1.0)), gHash(i + vec2(1.0, 1.0)), u.x), u.y); }
@@ -1048,6 +1100,8 @@ export function pbrMat(name, o = {}) {
     m.customProgramCacheKey = () => 'grade';
   }
   m.name = name;
+  // natur-nah: how the photo lies on the surface (patchSV reads it for the grain finer than the photo)
+  if (NAH_ART[name]) m.nahK = { value: new THREE.Vector4(tile[0], tile[1], NAH_ART[name], o.nah ?? 1) };
   if (!tm) {
     m.color.set(o.fallback ?? 0x888888);
     m.roughness = o.fbRough ?? 0.85;
@@ -1100,6 +1154,68 @@ export function toFloatAttrs(g) {
     g.setAttribute(n, new THREE.BufferAttribute(f, a.itemSize));
   }
   return g;
+}
+// natur-haus2 (23.12.2026): a model with bones that nobody moves (the bench vice). clone() leaves every copy on the original's skeleton, and that
+// lies at the world's origin: the vices of both workshops and of Hubert's shed were all drawn there – since the garden stands at its real place in
+// the middle of the tin garage's floor – and never on their benches. The pose of the bones goes into the mesh, the bones go.
+export function ohneKnochen(root) {
+  root.updateMatrixWorld(true);
+  const list = [];
+  root.traverse(o => o.isSkinnedMesh && list.push(o));
+  const M = new THREE.Matrix4(),
+    E = new THREE.Matrix4(),
+    T = new THREE.Matrix4(),
+    N = new THREE.Matrix3(),
+    v = new THREE.Vector3(),
+    ix = new THREE.Vector4(),
+    wt = new THREE.Vector4();
+  for (const o of list) {
+    const sk = o.skeleton,
+      a0 = o.geometry.attributes,
+      g = toFloatAttrs(o.geometry.clone()),
+      P = g.attributes.position,
+      Q = g.attributes.normal,
+      R3 = g.attributes.tangent;
+    for (let i = 0; i < P.count; i++) {
+      ix.fromBufferAttribute(a0.skinIndex, i);
+      wt.fromBufferAttribute(a0.skinWeight, i);
+      E.elements.fill(0);
+      for (let k = 0; k < 4; k++) {
+        const w = wt.getComponent(k),
+          b = ix.getComponent(k);
+        if (!w || !sk.bones[b]) continue;
+        T.multiplyMatrices(sk.bones[b].matrixWorld, sk.boneInverses[b]);
+        for (let e = 0; e < 16; e++) E.elements[e] += T.elements[e] * w;
+      }
+      M.copy(o.bindMatrixInverse).multiply(E).multiply(o.bindMatrix);
+      v.fromBufferAttribute(P, i).applyMatrix4(M);
+      P.setXYZ(i, v.x, v.y, v.z);
+      if (Q) {
+        v.fromBufferAttribute(Q, i).applyMatrix3(N.getNormalMatrix(M)).normalize();
+        Q.setXYZ(i, v.x, v.y, v.z);
+      }
+      if (R3) {
+        v.fromBufferAttribute(R3, i).transformDirection(M);
+        R3.setXYZ(i, v.x, v.y, v.z);
+      }
+    }
+    for (const n of ['skinIndex', 'skinWeight']) g.deleteAttribute(n);
+    g.boundingBox = g.boundingSphere = null;
+    const m = new THREE.Mesh(g, o.material);
+    m.name = o.name;
+    m.position.copy(o.position);
+    m.quaternion.copy(o.quaternion);
+    m.scale.copy(o.scale);
+    o.parent.add(m);
+    for (const c of o.children.slice()) m.add(c);
+    o.parent.remove(o);
+  }
+  if (list.length) {
+    const bones = [];
+    root.traverse(o => o.isBone && !(o.parent && o.parent.isBone) && bones.push(o));
+    for (const b of bones) b.parent && b.parent.remove(b);
+  }
+  return root;
 }
 function mergeByMaterial(root) {
   root.updateMatrixWorld(true);
@@ -1181,6 +1297,7 @@ export function loadModel(id, cb, matFix) {
   GLL.load(
     BASE + 'models/' + mm.file,
     g => {
+      ohneKnochen(g.scene); // natur-haus2
       g.scene.traverse(o => {
         if (o.isMesh) {
           const ms = Array.isArray(o.material) ? o.material : [o.material];
@@ -1188,6 +1305,16 @@ export function loadModel(id, cb, matFix) {
             // garten-tempo (V20u): no glTF material lets light through (KHR_materials_transmission) – with one such thing in view
             // three draws every opaque thing a second time for it (the compost bags in the workshop doubled the whole frame)
             if (mt.transmission > 0) mt.transmission = 0;
+            // natur-haus2: the panes of the lanterns – their pictures lost the channel that lets one see through (WebP without alpha): the
+            // lantern on the table was a black box, its candle never seen
+            if (mt.transparent && /glass/i.test(mt.name)) {
+              mt.map = mt.roughnessMap = mt.metalnessMap = mt.normalMap = null;
+              mt.color.set(0xc9d2cf);
+              mt.opacity = 0.14;
+              mt.roughness = 0.08;
+              mt.metalness = 0;
+              mt.depthWrite = false;
+            }
             if (mt.isMeshStandardMaterial) {
               patchSV(mt);
               if (mt.map) mt.map.anisotropy = ANISO;

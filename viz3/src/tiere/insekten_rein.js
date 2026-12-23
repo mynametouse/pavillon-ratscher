@@ -11,7 +11,8 @@
 //   INSREIN.lockt(art, id)   0–1: how much a kind of plant in bloom draws this insect
 //   INSREIN.neu(id, x, y, z, R)      an insect in the air; R: () => 0…1
 //   INSREIN.schritt(a, dt, W)        one step. W: { R, boden(x, y), wahl(a, weit) → place | null, beob: [x, y, z], v (m/s), blick: [x, y, z] where
-//                                    one looks, wind: [x, y], sonne: [x, y, z] towards the sun, weg: [x, y, z] where it goes home, stoert(a, r);
+//                                    one looks, wind: [x, y], sonne: [x, y, z] towards the sun, weg: [x, y, z] where it goes home, stoert(a, r),
+//                                    vorn(o): is the plant of this place right before the eye (then it is not drawn: vorLinse);
 //                                    wasser(a, weit), halm(a), dung(a), lampe(a), rast(a, lamp), gras(a) → place | null (tiere/insekten_orte.js) }
 //   a: { id, x, y, z, vx, vy, vz, f: [forward], u: [up], st, laut (0–1 the buzz), ton (factor on its pitch), fl (wing angle, rad),
 //        blur (0–1: wings a blur), weg: true when it has left }
@@ -2180,6 +2181,16 @@ export const INSREIN = (() => {
   // quarter): which way the picture runs on the first (s 0) or the second (s 1), from the first one's direction
   const karte = (ux, uy, s) => (s ? [uy, -ux] : [ux, uy]);
 
+  // ---------------- where a plant's picture lies on the flowers' sheet ----------------
+  // bewuchs/bw_blume.js flBlatt: rows > 0 – all cells of one size, eight a row; 0 – the fine sheet of 8 × 12 cells: the wild flowers (0–63) in its upper
+  // eight rows, below them at half that size the bed plants (64–127, left) and the crops (128–191, right). [cells across, cells down, column, row]
+  const zelle = (c, rows) => {
+    const s = c % 8,
+      z = c >> 3;
+    if (rows > 0) return [8, rows, s, z];
+    return c < 64 ? [8, 12, s, z] : c < 128 ? [16, 24, s, z + 8] : [16, 24, s + 8, z];
+  };
+
   // ---------------- the tips of what is cut out of a picture ----------------
   // a tuft of grass is some strips with a picture of blades on them, clear in between: its highest corners hang in the air. The picture's opacity says what is
   // to be seen: P, U, X three's attributes (corners, their places in the picture, the triangles or null), D = { n, A } the opacity, n × n numbers 0…255,
@@ -2355,7 +2366,29 @@ export const INSREIN = (() => {
   }
 
   const RUHT = new Set(['sitz', 'sitzt', 'ruht', 'zurRast', 'steigt', 'oben', 'land']);
+  // tall plants of lawn and meadow are not drawn right before the eye (bewuchs/bw_blume.js flPlant „nothing before the lens“): how near, by the height of the
+  // plant – a daisy or a clover never goes, one of 60 cm and more within 70 cm of its middle
+  const linse = h => 0.7 * sst(0.2, 0.6, h);
+  // b the eye, o a place on such a plant: fx, fy, fz its middle, fh its height; mehr: so much earlier than the program (m). Places without these (beds,
+  // shrubs, trees, tables) are always drawn
+  function vorLinse(b, o, mehr = 0.05) {
+    const r = o.fh > 0 ? linse(o.fh) : 0;
+    return r > 0 && hyp(b[0] - o.fx, b[1] - o.fy, b[2] - o.fz) < r + mehr;
+  }
+  // whoever is on the way to a flower that goes out of sight looks for another; who sits there flies on (a ladybird opens its wing cases first)
+  const UNTERWEGS = new Set(['zu', 'pruef', 'land', 'flug']);
+  function weiter(a) {
+    if (UNTERWEGS.has(a.st)) {
+      frei(a);
+      a.st = 'frei';
+    } else if (a.st === 'sitz') a.t = 0;
+    else if (a.st === 'steigt' || a.st === 'oben') {
+      a.t = a.st === 'oben' ? Math.min(a.t, 0.5) : 0.5;
+      a.st = 'oben';
+    }
+  }
   function schritt(a, dt, W) {
+    if (a.site && a.site.fh && W.vorn && W.vorn(a.site)) weiter(a);
     // long frames in small steps: a flight has corners a coarse step would cut
     let rest = Math.min(dt, 0.12);
     a.alter += rest;
@@ -2416,8 +2449,11 @@ export const INSREIN = (() => {
     klima,
     lockt,
     neu,
+    zelle,
     spitzen,
     gast,
+    linse,
+    vorLinse,
     schritt,
     frei,
     trapez,

@@ -34,7 +34,7 @@ export const GBINNENRAUM = (() => {
     CASE = 0.055; // width of the casing round an opening
   const hat = (L, id) => L.find(e => e.id === id) || null;
   // which rooms can be finished inside: closed ones with boarded walls (glass houses and the sauna's own lining stay)
-  const kann = (T0, o) => !!T0 && T0.kind === 'haus' && o.wand !== 'glas' && o.innen !== 'sauna' && !T0.ganzEigen;
+  const kann = (T0, o) => !!T0 && T0.kind === 'haus' && o.wand !== 'glas' && o.innen !== 'sauna' && !T0.ganz; // (natur-haeuser: a wagon, a yurt … are finished inside by their own file)
   // what applies: the option, else the set's look, else bare
   function look(o, satz) {
     const s = satz || {};
@@ -57,6 +57,17 @@ export const GBINNENRAUM = (() => {
   }
   function baue(K, T0, o, B, T, L) {
     if (!kann(T0, o) || !B.WALLS || !B.OPS) return 0;
+    // natur-budget: an insulated house is lined already, under its rafters too (gb_budget_bau.js daemmung) – those boards get the finish, no second skin
+    // before them; and a floor one paid more for stays unless another is asked for
+    const zu = !!o.qDaemm && K.P.some(p => p.bt === 'Innenverkleidung'),
+      Dk = hat(DECKE, L.decke) || DECKE[0],
+      flach = !!Dk.flach; // (then it hangs below the lined roof, that stays as it is)
+    if (zu)
+      for (const p of K.P) {
+        if (p.bt === 'Innendecke' && Dk.mat && !flach) p.m = Dk.mat;
+        if (p.bt === 'Innenverkleidung' && L.wand !== 'roh')
+          p.m = p.m === 'schal' ? 'iw_' + L.wand : hat(WAND, L.wand).leiste;
+      }
     const hw = o.w / 2 - T,
       hd = o.d / 2 - T,
       zf = B.zf,
@@ -68,14 +79,12 @@ export const GBINNENRAUM = (() => {
       still = { cast: false };
     K.phase(8);
     // ---- floor: boards or tiles on the subfloor, 3 mm to be seen ----
-    if (L.boden !== 'roh') {
+    if (L.boden !== 'roh' && (!o.qBoden || hat(BODEN, o.ib))) {
       K.teil('Bodenbelag');
       K.box('ib_' + L.boden, -hw, hw, -hd, hd, zf - 0.004, zf + 0.0028, 'x', still);
       K.fl('Innenausbau', hat(BODEN, L.boden).name, 4 * hw * hd);
     }
     // ---- ceiling: boards between the rafters, just under the sheathing ----
-    const Dk = hat(DECKE, L.decke) || DECKE[0],
-      flach = !!Dk.flach;
     if (flach) {
       K.teil('Deckenbretter');
       const zd = Math.min(TOP('v'), TOP('h'), TOP('l'), TOP('r')) - 0.004;
@@ -87,7 +96,7 @@ export const GBINNENRAUM = (() => {
         K.box(mk, s > 0 ? hw - D - 0.018 : -hw, s > 0 ? hw : -hw + D + 0.018, -hd, hd, zd - 0.018, zd, 'y', still);
       }
       K.fl('Innenausbau', 'Decke: ' + Dk.name, 4 * hw * hd);
-    } else if (L.decke !== 'roh' && o.deck !== 'glas') {
+    } else if (L.decke !== 'roh' && o.deck !== 'glas' && !zu) {
       const m = Dk.mat,
         tv = (o.deck === 'gruen' ? 0.16 : 0.12) / Math.cos((o.neig * Math.PI) / 180) - 0.004,
         t = 0.004;
@@ -131,7 +140,7 @@ export const GBINNENRAUM = (() => {
         K.fl('Innenausbau', 'Decke: ' + hat(DECKE, L.decke).name, 4 * hw * hd);
       }
     }
-    if (L.wand === 'roh') return 0;
+    if (L.wand === 'roh') return zu ? D : 0;
     // ---- walls ----
     const m = 'iw_' + L.wand,
       ml = hat(WAND, L.wand).leiste;
@@ -156,7 +165,7 @@ export const GBINNENRAUM = (() => {
         zt = TOP(k) - 0.002;
       K.teil('Innenverkleidung', k);
       const putze = (a0, a1, z0, z1) => {
-        if (a1 - a0 < 0.004 || z1 - z0 < 0.004) return;
+        if (zu || a1 - a0 < 0.004 || z1 - z0 < 0.004) return;
         wb(m, k, a0, a1, 0, D, z0, z1, 'z');
         flaeche += (a1 - a0) * (z1 - z0);
       };
@@ -168,7 +177,7 @@ export const GBINNENRAUM = (() => {
         putze(a, b, q.h, zt);
       }
       // under a mono-pitch or flat roof: the open strip between plate and sheathing, the rafters run through it
-      if (!flach && !sattel && (k === 'v' || k === 'h'))
+      if (!zu && !flach && !sattel && (k === 'v' || k === 'h'))
         wb(
           m,
           k,
@@ -183,9 +192,8 @@ export const GBINNENRAUM = (() => {
           'z'
         );
       // the triangle of the gable, the wedge under a mono-pitch roof
-      if (flach) {
-        // (nobody sees the gable over a flat ceiling)
-      } else if (sattel && (giebel ? k === 'v' || k === 'h' : k === 'l' || k === 'r')) {
+      if (zu || flach); // (lined up to the ridge; nobody sees the gable over a flat ceiling)
+      else if (sattel && (giebel ? k === 'v' || k === 'h' : k === 'l' || k === 'r')) {
         const half = giebel ? o.w / 2 : o.d / 2,
           t = half - T,
           p = k === 'v' ? [hd - D, hd] : k === 'h' ? [-hd, -hd + D] : k === 'r' ? [hw - D, hw] : [-hw, -hw + D];
@@ -251,6 +259,7 @@ export const GBINNENRAUM = (() => {
         for (const x of [a - 0.012, b]) wb(ml, k, x, x + 0.012, -0.062, D, z0, q.op.h, 'z');
         wb(ml, k, a, b, -0.062, D, q.op.h, q.op.h + 0.012, k === 'v' || k === 'h' ? 'x' : 'y');
       }
+      if (zu) continue; // (with skirting boards)
       K.teil('Sockelleiste', k);
       const boden = ops.filter(q => q.s < zf + 0.01).map(q => ({ a0: q.op.a0 - CASE, a1: q.op.a1 + CASE }));
       for (const [a, b] of gaps(-e, e, boden)) {
@@ -297,7 +306,7 @@ export const GBINNENRAUM = (() => {
           still
         );
       }
-    K.fl('Innenausbau', 'Wände innen: ' + hat(WAND, L.wand).name, flaeche);
+    if (!zu) K.fl('Innenausbau', 'Wände innen: ' + hat(WAND, L.wand).name, flaeche);
     return D;
   }
   const istFlach = id => !!(hat(DECKE, id) || {}).flach;

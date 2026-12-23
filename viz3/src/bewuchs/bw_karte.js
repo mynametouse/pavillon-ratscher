@@ -21,6 +21,7 @@ import { markDirty } from '../core/assets.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { NOPATH } from '../garden/env.js';
 import { gravelMask, GRASS, inPoly } from '../garden/grass.js';
+import { BODENREIN } from '../garden/boden_rein.js'; // natur-boden
 import { STREAM } from '../garden/stream_geo.js';
 import { HOF } from '../garden/hof_hubert.js';
 import { worldOf } from '../garden/site_base.js';
@@ -323,7 +324,9 @@ export const BWKARTE = (() => {
   sTex.generateMipmaps = false;
   U.tBwS.value = sTex;
   const basis = new Uint8Array(SW * SH), // the code without any thing
-    marke = new Uint8Array(SW * SH), // 1: nothing ever (the ditch, the bridge, the gravel of the middle) · 2: inside Falko's garden
+    // 1: nothing ever (the water, the bridge, the gravel of the middle) · 2: inside Falko's garden · 4: the brook's bank (its growth stays, whatever is
+    // planned across it)
+    marke = new Uint8Array(SW * SH),
     klasse = new Uint8Array(SW * SH), // a class that something planned gives the place (a lawn, a meadow)
     DING = BWFREI.schicht({ x0: SITE.x0, y0: SITE.y0, res: SR, w: SW, h: SH });
   S.site = { res: SR, w: SW, h: SH, px: null, job: null, n: 0, formen: 0, ms: 0 };
@@ -362,7 +365,10 @@ export const BWKARTE = (() => {
     klasse.fill(0);
     for (const q of window.SITE_KLASSE || []) {
       const Z = DING.zellen(BWFREI.ausRect(q.r, 0, 0, 'K'));
-      for (let i = 0; i < Z.length; i++) klasse[Z[i]] = q.k;
+      // (nur: natur-jahre – only where one of these kinds grows)
+      if (q.nur) {
+        for (let i = 0; i < Z.length; i++) if (q.nur.includes((klasse[Z[i]] || basis[Z[i]]) & 31)) klasse[Z[i]] = q.k;
+      } else for (let i = 0; i < Z.length; i++) klasse[Z[i]] = q.k;
     }
     S.site.formen = L.length;
     zusammen();
@@ -376,7 +382,7 @@ export const BWKARTE = (() => {
       let c = basis[i];
       const m = marke[i],
         t = T[i];
-      if (klasse[i]) c = klasse[i] | (c & 0xe0 || 0x60);
+      if (klasse[i] && !(m & 4)) c = klasse[i] | (c & 0xe0 || 0x60);
       if (!(c & 31) || m & 1 || t > 2) c = 0;
       // a lawn inside Falko's garden is his own (class 18): it grows until he mows it
       else if ((c & 31) === 1 && m & 2) c = (c & 0xe0) | 18;
@@ -394,7 +400,18 @@ export const BWKARTE = (() => {
       v = Math.floor((y - SITE.y0) / SR);
     return u >= 0 && v >= 0 && u < SW && v < SH ? DING.T[v * SW + u] : 0;
   }
-  // the ground's code at a place; + 256: nothing ever grows there, + 512: inside Falko's garden
+  // natur-boden: the banks of the brook are overgrown down to the water – tall and lush at its edge, grass above; bare only the bridge, the stairs and
+  // a drive over it
+  function uferCode(x, y) {
+    const [t] = STREAM.loc(x, y),
+      a = Math.abs(STREAM.across(x, y)),
+      r = BODENREIN.rausch(x * 0.8, y * 0.8);
+    if (STREAM.quer(t, 0.5) || a < 0.62 + 0.25 * r) return 0;
+    if (STREAM.STAIRS.some(q => Math.abs(t - q.t) < STREAM.SW + 0.3)) return 0;
+    if (Math.abs(t - STREAM.TERR.t) < STREAM.TERR.ht + 0.3) return 18 | (3 << 5); // before the seat at the water the view stays open
+    return a < 1.0 ? 18 | (6 << 5) : a < 1.35 + 0.8 * r ? 8 | (3 << 5) : 18 | (5 << 5);
+  }
+  // the ground's code at a place; + 256: nothing ever grows there, + 512: inside Falko's garden, + 1024: the brook's bank
   function siteCode(x, y) {
     // the garden map (or the rules) …
     let c;
@@ -420,7 +437,12 @@ export const BWKARTE = (() => {
     // natur-boden: in the garden of today only the slab with the old garage keeps the grass out, later the pavilion with its gravel
     if (NOPATH.value ? gx > 0 && gx < 4 && gy > 0 && gy < 4 : gx > -1.0 && gx < 6.8 && gy > -1.0 && gy < 5.0)
       return nie;
-    if (STREAM.inDitch(x, y, 0.2) || STREAM.onBridge(x, y)) return nie;
+    if (STREAM.onBridge(x, y)) return nie;
+    if (STREAM.inDitch(x, y, 0.2)) {
+      c = ECHT ? uferCode(x, y) : 0;
+      if (!c) return nie;
+      c |= 1024;
+    }
     if (!NOPATH.value && gravelMask(x, y) > 0.08) return nie;
     if (inPoly(x, y, STREAM.GARTEN)) c |= 512;
     const T = STREAM.TERR;
@@ -453,6 +475,7 @@ export const BWKARTE = (() => {
     marke.set(J.m);
     st.px = st.px || new Uint8Array(SW * SH);
     st.job = null;
+    if ((window.SITE_KLASSE || []).some(q => q.nur)) dinge = true; // (they ask what grew there)
     zusammen();
     return false;
   }

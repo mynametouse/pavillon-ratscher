@@ -109,7 +109,19 @@ test('Gießen: Beet und Hecke nur in den ersten zwei Sommern, Gemüse immer; Sta
 test('Großer Rasen braucht je Quadratmeter weniger als ein kleiner', () => {
   const h = m => J.pflege(J.plan([ding('rasen', { w: m, d: 1 })], []), 3, 'normal').h / m;
   assert.ok(h(400) < h(50) * 0.6);
-  assert.ok(Math.abs(h(20) - h(50)) < 1e-9);
+  assert.ok(Math.abs(h(20) - h(30)) < 1e-9);
+});
+test('Der Garten von heute: junge Bäume wachsen, alte kaum, Obst bleibt in Form, die Hecke nur ohne Schnitt', () => {
+  const g = (a, h, s = 'normal') => J.baumHeute(a, h, 10, s).h;
+  assert.ok(g('tree', 8) > 1.25 && g('tree', 8) < 1.8, String(g('tree', 8)));
+  assert.ok(g('tree', 22) < 1.05);
+  assert.ok(g('apple', 6) < g('apple', 6, 'wenig') && g('apple', 6, 'wenig') < 1.3);
+  assert.equal(g('hecke', 3), 1);
+  assert.ok(g('hecke', 3, 'wenig') > 1.3);
+  assert.equal(J.baumHeute('tree', 10, 0).h, 1);
+  const H = J.pflegeHeute({ gras: 1500, obst: 3, hecke: 60, laub: 300 }, 'normal');
+  assert.ok(H.rasen > 15 && H.rasen < 35 && H.wiese < H.rasen / 1.5, JSON.stringify(H));
+  assert.equal(J.pflegeHeute({ laub: 300 }, 'wenig').laub, 0);
 });
 test(
   'Ernte: der Apfel trägt nicht im ersten, aber im vierten bis sechsten Jahr, dann mehr; Tomaten jedes Jahr',

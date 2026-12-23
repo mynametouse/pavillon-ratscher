@@ -16,6 +16,7 @@ import { GBFORM } from './gb_form.js'; // natur
 import { GBBDAT } from './gb_budget_daten.js'; // natur-budget
 import { GBMEHR } from './gb_mehr.js'; // natur
 import { GBOEFFREIN } from './gb_oeffnung_rein.js'; // garten-oeffnung
+import { GBLASTBAU } from './gb_last_bau.js'; // natur-last
 import { GBFREI } from './gb_frei.js'; // echt-bauen baukasten
 import { GBFREIBSP } from './gb_frei_beispiele.js'; // echt-bauen baukasten
 import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: what the size of a wall or terrace follows from
@@ -1515,6 +1516,7 @@ export const GBKAT = (() => {
       if (f) Object.assign(r, { f }, GBFORM.mass(f));
       if (o.skizze === true) r.skizze = true; // natur-flaechen: its outline is being drawn at this moment – never kept (gg/gg_zeichnen.js)
     }
+    if (T.ok) T.ok(o, r); // natur-versorgung: a type keeps and cleans further options of its own
     r.w = r1(r.w);
     r.d = r1(r.d);
     r.h = Math.round(r.h * 20) / 20;
@@ -1544,12 +1546,16 @@ export const GBKAT = (() => {
     if (!fest.has('innen') && (o.innen === 'leer' || o.innen === D.innen)) r.innen = o.innen;
     // garten-stile: the age of houses and open buildings (small things, areas, hedges stay new)
     if ((T.kind === 'haus' || T.kind === 'offen') && ['neu', 'grau', 'moos'].includes(o.alter)) r.alter = o.alter;
+    // natur-last: what was made stronger against snow and storm (gbau/gb_last_bau.js)
+    const stark = GBLASTBAU.norm(o.stark, T);
+    if (stark) r.stark = stark;
     // echt-bauen gelaende: the choices of a wall, a terrace … (T.wahl), and what follows from them: a free wall is as thick as its height
     // asks, a wall with a bed behind it as deep as the bank needs
     for (const e of T.wahl || []) if (e.opt.some(q => q.id === o[e.k])) r[e.k] = o[e.k];
     if (T.rein) T.rein(o, r, T); // natur-linien: a type's own options, checked by itself (the gate of a line)
     if (T.gel) GBGEL.passe(T.gel, r);
-    if (T.passe) T.passe(r, o); // natur-flaechen: what a type of its own file sees to
+    // natur-flaechen, natur-haeuser: what a type of its own file sees to, what follows from its choices (a round house is as deep as it is wide)
+    if (T.passe) T.passe(r, o);
     // garten-innen (to the end mark): the loose furniture (gbau/gb_innen.js) – things { d, x, y, az, z } in the building's own frame,
     // kept when each is well formed (which things exist and where they may stand GBINNEN decides); einr: the set when there is no list
     if (Array.isArray(o.moebel)) {
@@ -1648,6 +1654,8 @@ export const GBKAT = (() => {
       if (o.nutz === 4) r.nutz = 4;
       if (['neu', 'grau', 'moos'].includes(o.alter)) r.alter = o.alter;
     }
+    // natur-waerme: boarded inside over its insulation (vs/vs_waerme_ort.js sets it while an insulation stands in the house)
+    if (T.kind === 'haus' && o.innenhaut === true && r.wand !== 'glas' && r.innen !== 'sauna') r.innenhaut = true;
     if (T.kind === 'haus') {
       const oe = o.oeffv === GBOEFFREIN.stand(r) ? GBOEFFREIN.norm(o.oeff, r, T) : null,
         du = T.anbau === 'raum' ? GBOEFFREIN.durchNorm(o.durch, r) : null;
@@ -1759,7 +1767,7 @@ export const GBKAT = (() => {
       ];
     return V;
   };
-  const vorlage = id => VORLAGEN.find(v => v.id === id) || freiVor(id);
+  const vorlage = id => VORLAGEN.find(v => v.id === id) || GBMEHR.gruppen.find(v => v.id === id) || freiVor(id); // natur-bach: corners at the brook
   return {
     TYPEN,
     VORLAGEN,

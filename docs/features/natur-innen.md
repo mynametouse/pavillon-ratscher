@@ -132,13 +132,13 @@ Gemessen im Test (`out/natur_innen/kosten.json`), Stufe „mittel“:
 ## Noch offen
 
 - Die Sauna kennt nur ihre eigene Verkleidung, die Glashäuser haben keine Wahl für Wände.
-- Nach jeder Änderung im Entwurf rechnet `garden/boden_echt.js` seine Karte neu (hier 270 ms in einem Bild); `feat/natur-boden` verteilt das schon auf mehrere Bilder.
 - Vorhänge lassen sich in den Planungsgebäuden nicht zuziehen.
 - In der Werkstatt Klingenholz wächst der Ast einer Robinie durch die Wand (nicht Teil dieses Auftrags).
 
 ## Für den Lead
 
-- Der Zweig enthält `feat/natur-aussen` (mit V23b, Stand 82b961485) und `feat/natur-haus1`; er lässt sich nach diesen beiden ohne Konflikte zusammenführen.
+- Der Zweig enthält `feat/natur-v24` (Stand c1daaf2ad) und lässt sich dort ohne Konflikte zusammenführen. In V23c steckt er bis 8f4d2d783; **neu seitdem:** Licht aus Fenstern und Tür als ein
+  gemaltes Bild je Haus, freier Blick beim Einrichten von oben (auch am Abend beleuchtet), Ofenrohr durchs Dach, Ausbau als eigene Schritte in „Echt bauen“, Test wartet auf die Knöpfe.
 - **`core/matrizen.js`** (nicht angefasst): nach `lookAt` bleibt bei der Kamera eine halb gerechnete Matrix liegen, wenn sie genau in die gemerkte Stellung zurückkehrt; `matrix` wird dann nicht neu
   zusammengesetzt, obwohl `matrixWorldNeedsUpdate` steht. Eine Zeile dort würde genügen; in `tools/garten/bilder.py` steht als Umweg `delete cam._ort`.
 - Kleine markierte Stellen (`// natur-innen`): `gbau/gb_innen.js`, `gb_katalog.js`, `gb_3d.js`, `gg/gg_dinge.js`, `gg_dinge_daten.js`, `gg_einrichten.js`, `gg_innen.js`, `gg_nutzen.js`, `gg_feuer.js`,

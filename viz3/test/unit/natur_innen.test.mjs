@@ -122,6 +122,28 @@ test('a room and a winter garden at a house are empty until one furnishes them',
   assert.ok(GBBAU.build('anbau-wintergarten', { einr: 'wintergarten' }).innen.liste.length >= 6);
 });
 
+test('an insulated house (natur-budget) is lined once: its boards take the colour, no second skin, no second skirting; houses of a file of their own stay as they are', () => {
+  const teile = (o, bt) => GBBAU.build('laube', o).parts.filter(p => p.bt === bt),
+    D = { qDaemm: 'faser' },
+    a = teile(D, 'Innenverkleidung'),
+    b = teile({ ...D, iw: 'weiss', ik: 'weiss' }, 'Innenverkleidung');
+  assert.ok(a.length > 8);
+  assert.equal(b.length, a.length);
+  assert.ok(b.some(p => p.m === 'iw_weiss') && !b.some(p => p.m === 'schal'));
+  assert.ok(teile({ ...D, iw: 'weiss', ik: 'weiss' }, 'Innendecke').every(p => p.m === 'ic_weiss'));
+  assert.equal(teile({ ...D, iw: 'weiss' }, 'Sockelleiste').length, 0);
+  assert.ok(teile({ ...D, iw: 'weiss' }, 'Bekleidung').length > 0);
+  // the lamp on the wall hangs before the lining, not in it
+  assert.ok(GBINNEN.von('laube', D).raum.inS > 0.01);
+  // oak one paid for stays, unless another floor is asked for
+  assert.equal(teile({ qBoden: 'eiche', einr: 'leseecke' }, 'Bodenbelag').length, 0);
+  assert.equal(teile({ qBoden: 'eiche', ib: 'fliesen' }, 'Bodenbelag').length, 1);
+  for (const T of GBKAT.TYPEN.filter(T => T.ganz)) {
+    assert.ok(!GBINNENRAUM.kann(T, {}), T.id);
+    assert.ok(!GBBAU.build(T.id, { iw: 'weiss' }).parts.some(p => /^i[wbcl]_/.test(p.m)), T.id);
+  }
+});
+
 test('a lit room from outside: the light lies before its windows, never in the house; panes look outwards; the lamp reaches just to the walls', () => {
   for (const T of TYPEN) {
     const R = GBBAU.build(T.id, {}).innen.raum,

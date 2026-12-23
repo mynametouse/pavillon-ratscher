@@ -163,7 +163,7 @@ export const WETTER = (() => {
     if (S.preset) {
       rec = WXDATA.PRESETS[S.preset];
       src = 'probe';
-      label = 'Ausprobiert: ' + (PNAME[S.preset] || S.preset);
+      label = 'Ausprobiert: ' + (PNAME[S.preset] || rec.NAME || S.preset); // (natur-stimmung: NAME)
     } else if (S.mode === 'live') {
       const now = Date.now() / 1000,
         u = gameU(),
@@ -260,7 +260,7 @@ export const WETTER = (() => {
     if (!w || !w.showers) {
       H.ph = -1;
       H.near = 0;
-      H.bow = 0;
+      H.bow = S.preset && S.rec && S.rec.BOGEN ? 1 : 0; // natur-stimmung: the shower that has just passed
       return;
     }
     H.x += (dtg * Math.max(4, 2 * w.wind)) / 6000;
@@ -476,6 +476,7 @@ export const WETTER = (() => {
   function wetness() {
     const w = S.w;
     if (!w || S.src === 'kalender') return 0;
+    if (S.preset && S.rec && S.rec.NASS) return S.rec.NASS; // natur-stimmung: „nach dem Regen“
     let r = w.rain + (Number.isFinite(w.temp) && w.temp > 0.5 ? w.snow * 0.7 : 0);
     if (S.src !== 'probe') {
       const u = gameU();

@@ -7,7 +7,7 @@ aber ein besseres Aussehen, Langlebigkeit, höhere Qualität …“ Auftrag: `do
 ## Was neu ist
 
 - **Abschnitt „Budget“** in den Eigenschaften jedes geplanten Hauses und offenen Baus (nach „Stil“, vor den Maßen), zugeklappt eine Zeile („Budget 2.670 € · 4 Stufen“, mit Stufe
-  „2.690 € · Solide“, dazwischen „3.100 € · Solide +“): vier Stufen mit Preis (Einfach · Solide ·
+  „2.970 € · Solide“, dazwischen „3.400 € · Solide +“): vier Stufen mit Preis (Einfach · Solide ·
   Hochwertig · Besonders), ein Regler, eine freie Zahl. Beim Ziehen baut sich das Haus im Garten mit; Loslassen ist ein Schritt von „Rückgängig“.
 - **Ein Satz je Stand:** was es kostet, wie lange es hält, was in zehn Jahren daran zu tun ist („Kostet 1.980 € Material und hält etwa 20 Jahre, dann braucht es ein
   neues Dach; in zehn Jahren musst du einmal streichen, zweimal die Dachpappe nachkleben und zweimal das Haus neu ausrichten.“). Beim Zeigen auf eine Stufe steht der
@@ -33,22 +33,39 @@ aber ein besseres Aussehen, Langlebigkeit, höhere Qualität …“ Auftrag: `do
   für ihn. Hinter jedem Bau steht seine Stufe. Gezählt wird nur, was im Entwurf geplant ist: Der große Pavillon ist eine Idee und kein Posten, was heute steht auch nicht.
 - **Neues Fundament „Streifenfundament“** im Katalog, auch einzeln wählbar, mit Bauschritten, Hinweis des Beraters und Preis je Meter.
 
+## Aus der Bibliothek: „Solide“ von Anfang an
+
+Falko, 23.12.2026: Die Bauten sollen physikalisch Sinn ergeben. Was neu gesetzt wird, steht in der Stufe Solide: Klick, Ziehen, Tasten 1 bis 8, größere Anlagen mit Bauten, fertige
+Gärten, „Was soll es werden?“ und Ersetzen eines Baus von heute.
+
+- **Es sieht aus wie auf der Karte.** Solide endet auf Dach, Tür, Fenster und Fassade des Katalogs (Sprossen `dach1`, `tuer1`, `fenster1`, `wand1`); der Kubus behält sein Gründach. Dazu
+  kommen Windanker, stärkere Sparren, Firstbalken, dickere Hölzer unter dem Boden und Bleche.
+- **Ein Preis:** Karte, Leiste und Budget-Zeile rechnen alle mit `GBLISTE` über dieselben Optionen. Laube 2.670 → 2.970 €, Kubus 3.230 → 3.500 €, Pulthaus 3.670 → 4.110 €, Sauna 5.270 →
+  5.480 €, Pergola 380 → 420 €, Holzlager 530 → 700 €.
+- **Ohne eigene Summe:** `o.budget = { s: 'solide', v }`. Der Bau kostet, was er kostet; erst Regler, Stufe oder Zahl setzen eine Summe `e`.
+- **Unverändert:** gespeicherte Pläne, Kopien, schon stehende Bauten und `GBAU.add` ohne `stufe: true`.
+- **Schnell:** Die Werte der 17 Katalogbauten stehen fertig in `gb_budget_solide.js`. Nach Änderungen an Leiter, Preisen oder der Rechnung von `natur-last`:
+  `node tools/garten/solide.mjs schreib`, der Unit-Test „from the library“ merkt es. Andere Größen oder Dächer (fertige Gärten, Anbauten an ihrer Wand) rechnet die Leiter, höchstens
+  0,2 s je Form, danach aus dem Speicher.
+- **Es wächst mit** (`GBBUDGET.bleibt`, Haken in `gb_modus.js`: `setze`, `setOpt`, Schnellgrößen, Anbau an neuer Wand): Andere Größe, anderes Dach, andere Tür oder Fenster bekommen gleich
+  passende Hölzer, im selben Schritt von „Rückgängig“. Ohne das hielten Laube, Blockhaus, Gewächshaus, Orangerie und Sitzpavillon anderthalbmal so groß nicht mehr. Von Hand
+  Gewähltes bleibt. Rechenzeit im Mittel 0,06 bis 0,08 s je Änderung. Grenze: eine Laube mit Veranda ab etwa 16 m², dort liegt der First auf dem Türsturz und
+  keine Verstärkung reicht; das sagt „Schnee und Sturm“.
+- **Eigene Summe bleibt, was sie ist:** Wird der Bau danach teurer, steht zugeklappt „2.970 € · 930 € drüber“, geöffnet wie bisher „Einfacher bauen“ oder „Budget erhöhen“.
+
 ## Schnee und Sturm: eine Rechnung im ganzen Planer
 
-Ob ein Bau den Schnee und den Sturm von Ratscher aushält, sagt allein „Schnee und Sturm“ (`feat/natur-last`, `gb_last.js`). Dieser Zweig fragt es zur Laufzeit
-(`window.GBLAST`, `window.GBLASTHILF`) und importiert nichts davon: Beide Zweige laufen auch allein, zusammen brauchen sie keine Handarbeit.
+Ob ein Bau den Schnee und den Sturm von Ratscher aushält, sagt allein „Schnee und Sturm“ (`natur-last`, `gb_last.js`, `gb_last_hilf.js`).
 
-- **Zusammen:** Einfach bekommt so viele Windanker und Querstreben, dass der Sturm es nicht umwirft; trägt sein Dach den Schnee nicht, steht es im Satz („ab 25 cm Schnee
-  das Dach abkehren“) und in der Tabelle. Ab Solide hält jeder Bau alles: Die Sprosse der Sparren kauft gleich das Tragwerk für das schwerste Dach, das später kommen kann
-  (Firstbalken, dickere Hölzer unter dem Boden …), gesucht von `GBLASTHILF.plan`. Was die Wände auch verstärkt nicht tragen, wird nicht verkauft: statt der
-  Ziegel das leichte Stehfalzblech, bei sehr großen Lauben keine Veranda (ihr First stünde sonst auf dem Türsturz). Auf dem Streifenfundament fallen die Anker weg, dort halten Gewindestangen im Beton.
-  Gerechnet für alle 17 Bauten mit Stufen in Kataloggröße: Laube Einfach 25 cm und 105 km/h, Solide über 97 cm und 125 km/h, Hochwertig über 97 cm und 170 km/h. Gefordert sind
-  49 cm und 100 km/h.
-- **Allein:** kein Wort über Zentimeter und km/h. Die einfachen Formeln in `gb_budget.js` (`schnee`, `sturm`) wählen nur Fundament und Sparren; sie sehen den Schub des Dachs auf
-  die Wände und das Wegrutschen nicht und waren deshalb als Zahl für Menschen zu freundlich.
+- Einfach bekommt so viele Windanker und Querstreben, dass der Sturm es nicht umwirft; trägt sein Dach den Schnee nicht, steht es im Satz („ab 25 cm Schnee das Dach abkehren“) und in der
+  Tabelle. Ab Solide hält jeder Bau alles: Die Sprosse der Sparren kauft gleich das Tragwerk für das schwerste Dach, das später kommen kann, gesucht von `GBLASTHILF.plan`.
+- Was die Wände auch verstärkt nicht tragen, wird nicht verkauft: statt der Ziegel das leichte Stehfalzblech, bei sehr großen Lauben keine Veranda, beim großen Blockhaus keine Doppeltür unter
+  dem First. Auf dem Streifenfundament fallen die Anker weg, dort halten Gewindestangen im Beton.
+- Gerechnet für alle 17 Bauten mit Stufen in Kataloggröße: Laube Einfach 25 cm und 105 km/h, Solide über 97 cm und 125 km/h, Hochwertig über 97 cm und 170 km/h. Gefordert sind 49 cm und
+  100 km/h.
 - **Verstärken-Knopf von `natur-last`:** gilt als von Hand gewählt und bleibt in jeder Stufe, mit Schloss.
 - Das Streifenfundament kennt `gb_last.js` nicht; `gb_budget.js` trägt es in `GBLAST.FUND` nach (5 kN je Streifen, vorsichtig).
-- Die Anker heißen, kosten und zählen in beiden Zweigen gleich („Windanker (Erdschraube 80 cm, Stahlband)“, 28 €, Annahme von `natur-last`).
+- Die Anker heißen, kosten und zählen überall gleich („Windanker (Erdschraube 80 cm, Stahlband)“, 28 €, Annahme von `natur-last`).
 
 ## Technik
 
@@ -59,6 +76,7 @@ Ob ein Bau den Schnee und den Sturm von Ratscher aushält, sagt allein „Schnee
 | `gbau/gb_budget_fein.js` GBBFEIN | die Oberfläche eines Teils Brett für Brett, Ziegel für Ziegel – rein, Dreiecke als Zahlenfelder |
 | `gbau/gb_budget_3d.js` GBB3D | Materialien (Fotos im gewählten Ton, vier kleine gemalte Bilder 512 px), Beschläge und Sprossen am Türblatt |
 | `gbau/gb_budget.js` GBBUDGET | Leiter, Stufen, freie Summe, Satz, Töpfe, Tragwerk mit `natur-last`, ganzer Garten – rein |
+| `gbau/gb_budget_solide.js` GBBSOLIDE | die Katalogbauten in „Solide“, geschrieben von `tools/garten/solide.mjs` |
 | `gg/gg_budget.js` GGBUDGET | die Tafel, Vorschau beim Ziehen, „Dein Geld“ |
 
 - **Ein Teil bleibt ein Teil.** `p.fein` ändert nur, wie `GB3D.geoOf` ein Teil zeichnet. Liste, Bauplan, Bauphasen, Kollision lesen weiter den Kasten oder das Prisma.
@@ -87,13 +105,11 @@ Zeile `note meshes and triangles` im Protokoll von `natur_budget_bilder`.
 ## Tests
 
 - `viz3/test/unit/natur_budget.test.mjs` – alte Pläne unverändert, Leiter, Reihenfolge, freie Summe, Statik je Stufe, Satz, Oberflächen bleiben bei ihrem Teil, Bauplan-Gesetze.
-- Der Test „with ‚Schnee und Sturm‘ in the planner“ prüft erst nach dem Zusammenführen mit `feat/natur-last` etwas: Ab Solide hält jeder Bau (alle Typen in
-  Kataloggröße, fünf auch 5 × 4 und 6 × 4 m), Einfach hält den Sturm. Ohne den
-  Zweig prüft er, dass nichts über Schnee behauptet wird. Am Probe-Zusammenschluss (`git merge-tree`, Stand 474402f) gelaufen.
+- Der Unit-Test prüft Schnee und Sturm mit: Ab Solide hält jeder Bau (alle Typen in Kataloggröße, fünf auch 5 × 4 und 6 × 4 m), Einfach hält den Sturm.
 - `viz3/test/natur_budget.py` – die Bedienung mit echter Maus. `viz3/test/natur_budget_bilder.py` – dieselben Häuser in allen Stufen nebeneinander und von nah
   (`?gg&lage=echt&modus=garten`), für das Auge.
 - Beide Browser-Tests beginnen im Garten von heute (`?bauphase=0`).
-- Geänderte Erwartungen: die Tabelle hat allein 8 statt 10 Zeilen (Schnee und Sturm nur mit `natur-last`); „Geld verteilen“ rechnet mit 3.600 statt 3.300 €, weil vier Windanker
+- Geänderte Erwartungen: „Geld verteilen“ rechnet mit 3.600 statt 3.300 €, weil vier Windanker
   112 statt 48 € kosten; ein Glashaus hat eine Sprosse weniger, weil Sockel und Streifenfundament zusammen gekauft werden; ein Schraubfundament darf die Stunden senken.
 
 ## Noch offen

@@ -296,6 +296,21 @@ export const GGSCHREIN = (() => {
       j = Math.floor((y - G.y0) / ZELL);
     return i < 0 || j < 0 || i >= G.nx || j >= G.ny ? -1 : j * G.nx + i;
   };
+  // natur waerme: a device inside a house – nothing was stored in there, but one walks in: innen(x, y) → the height of its floor (0 the strip
+  // round it), -1 a piece of furniture (one gets past in need), null outside
+  function drinnen(P, innen) {
+    const G = P.G;
+    G.innen = new Float32Array(G.nx * G.ny);
+    for (let k = 0; k < G.innen.length; k++) {
+      const c = mitteVon(G, k),
+        h = innen(c[0], c[1]);
+      if (h == null) continue;
+      G.welt[k] = 0;
+      if (h < 0) G.lager[k] = 1;
+      else G.innen[k] = h;
+    }
+    return P;
+  }
   // every cell whose middle lies in the rectangle widened by rand
   function fuer(G, x0, x1, y0, y1, rand, f) {
     const i0 = Math.max(0, Math.ceil((x0 - rand - G.x0) / ZELL - 0.5)),
@@ -410,6 +425,7 @@ export const GGSCHREIN = (() => {
       };
     // 1: closed (walls, the world), 2: in the way, but nothing that one could not get past in need (stacks, pots, heaps)
     for (let k = 0; k < n; k++) F.zu[k] = G.welt[k] ? 1 : G.lager[k] ? 2 : 0;
+    if (G.innen) F.roh.set(G.innen); // (natur waerme: the floor of the house the device stands in)
     for (const T of P.W.teile) if (stehtVor(P, T.id, i)) trageBei(P, F, T.id, i);
     return boeden(F);
   }
@@ -1365,6 +1381,7 @@ export const GGSCHREIN = (() => {
     aufWeg,
     gang,
     plane,
+    drinnen,
     stelleUm,
     achseVon,
     lage,

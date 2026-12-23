@@ -16,9 +16,9 @@ import { MAT } from '../core/mats.js';
 import { KM, PAL } from '../garden/garten_kit.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GGDATEN } from './gg_dinge_daten.js';
-import { INNENBILD, INNENMAT, INNENWELT } from './gg_dinge_innen_bild.js'; // natur-innen
 import { GGBILDER } from './gg_dinge_bilder.js'; // natur-aussen
 import { GGSCHEIN } from './gg_dinge_schein.js'; // natur-aussen: flames that move, halos, sparks – and the lamps that light what is near
+import { INNENBILD, INNENMAT, INNENWELT } from './gg_dinge_innen_bild.js'; // natur-innen
 
 export const GGDINGE = (() => {
   const D = GGDATEN,

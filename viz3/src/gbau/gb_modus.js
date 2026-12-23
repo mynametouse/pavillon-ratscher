@@ -26,9 +26,14 @@ import { LAGE } from '../core/gartenrahmen.js';
 import { GBLAGE } from './gb_lage.js';
 import { GBRAHMEN } from './gb_rahmen.js';
 import { GBREGELN } from './gb_regeln.js';
+import { VSKERN } from '../vs/vs_kern.js'; // natur-versorgung
+import { VSWORT } from '../vs/vs_waerme_ort.js'; // natur-waerme
 import { GBLISTE } from './gb_liste.js';
+import { GBBUDGET } from './gb_budget.js'; // natur-budget
 import { GBBEST } from './gb_bestand.js';
 import { GBANBAU } from './gb_anbau.js';
+import { GBUFER } from './gb_bachufer.js'; // natur-bach
+import { GBSTOSS } from './gb_linie_stoss.js'; // natur-linien
 import { GBUMBAUREIN } from './gb_umbau_rein.js';
 import { GBHUELLE } from './gb_huelle.js'; // echt-bauen umbau
 export const GBAU = (() => {
@@ -170,10 +175,12 @@ export const GBAU = (() => {
     const k = ALLE.find(q => !draftUsed(q));
     if (!k) return null;
     let nid = 1;
+    const alt = new Map(); // natur-versorgung: old ids → new ones (a line names its two ends)
     const items = (d.items || [])
       .filter(e => e && GBKAT.typ(e.typ) && [e.x, e.y].every(Number.isFinite))
       .map(e => {
-        const [x, y] = ort1(e.x, e.y);
+        const [x, y] = e.typ === 'leitung' ? [e.x, e.y] : ort1(e.x, e.y);
+        if (Number.isInteger(e.id)) alt.set(e.id, nid);
         return {
           id: nid++,
           typ: e.typ,
@@ -183,6 +190,11 @@ export const GBAU = (() => {
           o: Object.assign({}, e.o || {}),
         };
       });
+    for (const it of items)
+      if (it.typ === 'leitung')
+        for (const q of ['von', 'nach'])
+          if (Array.isArray(it.o[q]) && typeof it.o[q][0] === 'number')
+            it.o[q] = [alt.get(it.o[q][0]) || 0, it.o[q][1]];
     ST.entw.rest[k] = {
       items,
       nid,
@@ -337,7 +349,7 @@ export const GBAU = (() => {
     U.warns = GBREGELN.check(
       ST.items.map(it => ({ id: it.id, typ: it.typ, x: it.x, y: it.y, az: it.az, B: built(it) })),
       site,
-      { plants, dinge }
+      { plants, dinge, last: true } // natur-last: last – with snow and storm
     );
     // what only the terrain knows: water lies level
     for (const it of ST.items) {
@@ -374,6 +386,12 @@ export const GBAU = (() => {
   // garten-anbau (V20x): every lean-to takes hold of the wall it stands at (its place, its turn, the height under the eaves) – or
   // stands free when none is within reach
   function anbauten() {
+    // natur-bach: what belongs to the brook stands at its bank – its place there and its turn
+    for (const it of ST.items) {
+      const T = GBKAT.typ(it.typ),
+        r = T && T.ufer ? GBUFER.ort(T, GBKAT.opts(it.typ, it.o), it.x, it.y) : null;
+      if (r) Object.assign(it, { x: r.x, y: r.y, az: r.az });
+    }
     for (const it of ST.items) {
       const T = GBKAT.typ(it.typ);
       if (!T || !(T.anbau || T.anWand)) continue;
@@ -385,9 +403,17 @@ export const GBAU = (() => {
         it.y = r.y;
         it.az = r.az;
       }
-      const full = GBKAT.opts(it.typ, o);
+      const full = GBKAT.opts(it.typ, o),
+        vor = it.o.budget ? GBKAT.opts(it.typ, it.o) : null;
       it.o = {};
       for (const q of Object.keys(full)) if (full[q] !== T.def[q]) it.o[q] = full[q];
+      // natur-budget: the wall gave it another measure
+      if (vor)
+        it.o = GBBUDGET.bleibt(
+          it.typ,
+          it.o,
+          Object.keys(full).filter(q => JSON.stringify(full[q]) !== JSON.stringify(vor[q]))
+        );
     }
   }
   function changed(o = {}) {
@@ -395,6 +421,14 @@ export const GBAU = (() => {
     for (const id of [...U.oeff.keys()]) if (!item(id)) U.oeff.delete(id);
     GBBEST.setze(ST.best);
     anbauten();
+    GBSTOSS.setze(ST.items, built); // natur-linien: fences, hedges, walls that meet share a post and leave no gap
+    if (window.VSORTE) VSORTE.anlegen(ST.items); // natur-strom: modules drawn over a roof lie down on it, at a wall they hang on it
+    VSWORT.passe(ST.items, GPLAN.site ? GPLAN.site() : null); // natur-waerme: a stove takes floor, roof and chimney from its building
+    // natur-versorgung: cables and pipes follow their devices, those without an end go
+    if (ST.items.some(it => it.typ === 'leitung')) {
+      const w = VSKERN.folge(ST.items, GPLAN.site ? GPLAN.site() : null).weg;
+      if (w.length) ST.items = ST.items.filter(it => !w.includes(it.id));
+    }
     GB3D.sync(ST.items);
     save();
     clearTimeout(checkT);
@@ -413,6 +447,14 @@ export const GBAU = (() => {
     if (P.mode === 'top' && SITEPLAN.S.on) SITEPLAN.drawOverlay();
     markDirty();
   };
+  // natur-budget: what comes out of the library stands in the level „Solide“: it looks as on its card and bears the snow and the storm of the place from the
+  // start (Falko, 23.12.2026). A lean-to takes its measure from the wall first. What was there already, a copy, a loaded plan: as they are.
+  function solide(it) {
+    if (!GBBUDGET.geht(it.typ)) return;
+    if (GBKAT.typ(it.typ).anbau) anbauten();
+    it.o = GBBUDGET.solide(it.typ, it.o);
+  }
+  // o.stufe: from the library
   function add(typ, x, y, o = {}) {
     const T = GBKAT.typ(typ);
     if (!T) return 0;
@@ -431,10 +473,23 @@ export const GBAU = (() => {
     // echt-bauen passung: set down without a width it chooses the one that fits best at a gable
     if (typ === 'anbau-wintergarten' && !Number.isFinite(it.o.w)) it.o.wa = true;
     ST.items.push(it);
+    if (o.stufe) solide(it); // natur-budget
     U.sel = it.id;
     U.tab = 'bau';
     changed();
     return it.id;
+  }
+  // natur-versorgung: several things and lines in one step of „Rückgängig“: fn(add) – add({ typ, x, y, az, o }) → id
+  function mehrere(fn) {
+    snap();
+    const ids = [];
+    fn(e => {
+      ST.items.push({ id: ST.nid, typ: e.typ, x: e.x, y: e.y, az: e.az, o: Object.assign({}, e.o) });
+      ids.push(ST.nid);
+      return ST.nid++;
+    });
+    changed();
+    return ids;
   }
   // ---------------- ready-made groups (GBKAT.VORLAGEN): set with one tap, every part its own afterwards ----------------
   const vorOf = a => (typeof a === 'string' && a.startsWith('v:') ? GBKAT.vorlage(a.slice(2)) : null);
@@ -447,15 +502,26 @@ export const GBAU = (() => {
       return { typ, x: px, y: py, az: (((az + daz) % 360) + 360) % 360, o: Object.assign({}, o) };
     });
   }
+  // natur-bach: where a thing of the brook, or a whole corner of them (GBKAT.vorlage with ufer), takes its place at the bank – or null
+  function uferOrt(typ, o, x, y) {
+    const T = GBKAT.typ(typ);
+    if (T) return GBUFER.ort(T, GBKAT.opts(typ, o || {}), x, y);
+    const V = GBKAT.vorlage(String(typ).replace(/^v:/, ''));
+    return V && V.ufer ? GBUFER.ort(V, { w: V.ufer.breit, d: 4 }, x, y) : null;
+  }
   function addGroup(vid, x, y, az) {
     const V = GBKAT.vorlage(vid);
     if (!V) return [];
     snap();
     const ids = [];
+    // natur-bach: a corner at the brook lies along its bank
+    const uf = V.ufer ? uferOrt(vid, null, x, y) : null;
+    if (uf) [x, y, az] = [uf.x, uf.y, uf.az];
     const az1 = Number.isFinite(az) ? az : GBLAGE.lies(V.az); // lage: along the garden
     for (const e of vorItems(V, x, y, az1)) {
       const it = Object.assign({ id: ST.nid++ }, e);
       ST.items.push(it);
+      solide(it); // natur-budget
       ids.push(it.id);
     }
     U.sel = 0;
@@ -513,7 +579,19 @@ export const GBAU = (() => {
         def = GBKAT.typ(it.typ).def;
       it.o = {};
       for (const q of Object.keys(full)) if (full[q] !== def[q]) it.o[q] = full[q];
+      it.o = GBBUDGET.bleibt(it.typ, it.o, [k]); // natur-budget: what stands in „Solide“ stays solid
     }
+    changed();
+    return true;
+  }
+  // natur-strom: to another place with another turn and options, in one step
+  function versetze(id, p) {
+    const it = item(id);
+    if (!it) return false;
+    snap();
+    [it.x, it.y] = [p.x, p.y];
+    if (Number.isFinite(p.az)) it.az = p.az;
+    if (p.o) it.o = Object.assign({}, it.o, p.o);
     changed();
     return true;
   }
@@ -578,6 +656,7 @@ export const GBAU = (() => {
       def = GBKAT.typ(it.typ).def;
     it.o = {};
     for (const q of Object.keys(full)) if (full[q] !== def[q]) it.o[q] = full[q];
+    it.o = GBBUDGET.bleibt(it.typ, it.o, Object.keys(vals)); // natur-budget: what stands in „Solide“ stays solid
     changed();
     return true;
   }
@@ -623,6 +702,7 @@ export const GBAU = (() => {
     for (const w of U.warns)
       if (w.id && (w.lvl === 'warn' || w.lvl === 'hint') && flag.get(w.id) !== 'warn') flag.set(w.id, w.lvl);
     for (const it of ST.items) {
+      if (it.typ === 'leitung') continue; // natur-versorgung: gg/gg_versorgung_plan.js draws them
       const B = built(it);
       if (!B) continue;
       const on = it.id === U.sel,
@@ -640,6 +720,8 @@ export const GBAU = (() => {
       if (!B.facts.klein)
         h += `<polygon class="gb-roof${on ? ' on' : ''}" points="${pts(GBREGELN.corners(it, f.roof))}"/>`;
       h += `<polygon class="${cls}${f.form ? ' frei' : ''}" points="${pts(f.form ? GBREGELN.grundriss(it, B) : GBREGELN.corners(it, [-f.hx, f.hx, -f.hy, f.hy]))}"/>`; // natur-wege: a free form's own outline
+      // natur-spass: the rope of a zip line, the arm and the direction of a trebuchet … over the outline
+      if (B.spass && window.GBSPASS) h += window.GBSPASS.planbild(B, (lx, ly) => pr(...GB3D.toSite(r, lx, ly), 0.06));
       if (f.ver > 0)
         h += `<polygon class="gb-ver" points="${pts(GBREGELN.corners(it, [-f.hx, f.hx, f.hy, f.hy + f.ver]))}"/>`;
       if (f.door) {
@@ -811,6 +893,10 @@ export const GBAU = (() => {
             it.az = an.az;
           }
         }
+        // natur-bach: along the brook, at its bank
+        const TU = GBKAT.typ(it.typ),
+          uf = TU && TU.ufer ? GBUFER.ort(TU, GBKAT.opts(it.typ, it.o), x, y) : null;
+        if (uf) Object.assign(it, { x: uf.x, y: uf.y, az: uf.az });
         // garten-griff3: a gate dragged onto a fence aligns with it (Alt: free) – let go there, it takes its place in the line (up)
         g.tor = !g.mit && window.GGGRIFF && GGGRIFF.torOrt ? GGGRIFF.torOrt(it, x, y, g.von) : null;
         if (g.tor && g.tor.zaun && !e.altKey) {
@@ -886,7 +972,7 @@ export const GBAU = (() => {
         } else {
           // garten-griff3: a gate set onto a fence takes its place in the line (Alt: it stands free)
           if (!(window.GGGRIFF && GGGRIFF.torSetzen && GGGRIFF.torSetzen(typ, gp[0], gp[1], e.altKey)))
-            add(typ, gp[0], gp[1]);
+            add(typ, gp[0], gp[1], { stufe: true });
           toast(GBKAT.typ(typ).name + ' gesetzt – ziehen verschiebt, der runde Griff dreht.', 3200);
         }
         return true;
@@ -1425,8 +1511,8 @@ export const GBAU = (() => {
     h += `<p class="gb-pos">${pos(it, dB)}</p>`;
     cut('lage');
     // echt-bauen baukasten: a free building has the size of its parts
-    if (T.id !== 'frei' && !T.frei)
-      // natur-wege: a free form has the size of its line
+    if (T.id !== 'frei' && !T.frei && T.gr.length)
+      // natur-wege: a free form has the size of its line · natur-strom: a device is as large as it is sold
       h += `<div class="gb-row"><label>Größe</label><div class="gb-chips">${T.gr.map(([n, w, d, hh]) => `<button type="button" data-gr="${w},${d}${hh ? ',' + hh : ''}" aria-pressed="${o.w === w && o.d === d && (!hh || o.h === hh)}">${esc(n)}</button>`).join('')}</div></div>`;
     cut('gr');
     // echt-bauen gelaende: the choices a type brings along (T.wahl: a wall's kind, a terrace's walls, covering, steps …)
@@ -1517,9 +1603,10 @@ export const GBAU = (() => {
       h += `<div class="gb-row"><label>Dazu</label><div class="gb-chips">${fest.has('regen') ? '' : `<button type="button" data-tog="regen" aria-pressed="${!!o.regen}" title="Dachrinne und Regentonne">Regentonne</button>`}${fest.has('innen') ? '' : `<button type="button" data-tog="innen" aria-pressed="${o.innen !== 'leer'}">eingerichtet</button>`}</div></div>`;
     cut('dazu');
     const S = GBLISTE.summe(B);
-    h += `<p class="gb-cost">${S.m3 >= 0.005 ? 'Holz ' + de(S.m3, 2) + ' m³ · ' : ''}etwa ${S.alles} € gekauft${S.eigen < S.alles ? ', ' + S.eigen + ' € mit eigenem Holz' : ''}</p>`;
+    h += `<p class="gb-cost">${S.m3 >= 0.005 ? '<span>Holz ' + de(S.m3, 2) + ' m³ · </span>' : ''}etwa ${S.alles} € gekauft${S.eigen < S.alles ? ', ' + S.eigen + ' € mit eigenem Holz' : ''}</p>`;
     cut('kosten');
-    const ws = U.warns.filter(w => w.id === it.id);
+    // (natur-last: in the workplace the section „Schnee und Sturm“ right below says what does not hold)
+    const ws = U.warns.filter(w => w.id === it.id && !(w.k === 'last' && window.GG && window.GG.on));
     if (ws.length) h += '<ul class="gb-warns">' + ws.map(warnLi).join('') + '</ul>';
     cut('warn');
     h += `<div class="gb-row"><div class="gb-chips"><button type="button" class="acc" data-view="3d">Von außen ansehen</button><button type="button" class="acc" data-view="walk">Hingehen</button>${U.view === 'plan' ? '<button type="button" data-gb="zoom" title="Den Plan nah an dieses Teil holen – „Plan“ unten zeigt wieder den ganzen Garten">Heranholen</button>' : ''}</div></div>`;
@@ -1877,6 +1964,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
       it.o.w = w;
       if (hh) it.o.h = hh;
       setOptQuiet(it, 'd', dd);
+      it.o = GBBUDGET.bleibt(it.typ, it.o, ['w', 'd', 'h']); // natur-budget
       changed();
     } else if (d.rot && it) setOpt(it.id, 'az', it.az + +d.rot);
     else if (d.tog && it) {
@@ -1948,7 +2036,10 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
       d = T.def.d / 2 + (T.def.veranda || 0) + 3,
       typ = U.arm;
     arm(null);
-    return add(typ, P.x + Math.sin(a) * d, P.y + Math.cos(a) * d, { az: (((P.yaw + 180 + 90) % 360) + 360) % 360 });
+    return add(typ, P.x + Math.sin(a) * d, P.y + Math.cos(a) * d, {
+      az: (((P.yaw + 180 + 90) % 360) + 360) % 360,
+      stufe: true,
+    });
   }
   // ---------------- start and end of the mode ----------------
   function enter() {
@@ -1999,6 +2090,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     GBBEST.setze(ST.best);
     if (ST.items.length) {
       anbauten(); // echt-bauen passung: a plan from before takes the place and the form that fit now
+      GBSTOSS.setze(ST.items, built); // natur-linien
       GB3D.sync(ST.items);
       recheck();
     }
@@ -2077,6 +2169,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     remove,
     clear,
     setOpt,
+    versetze, // natur-strom
     setze,
     select,
     duplicate,
@@ -2089,6 +2182,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     listText,
     massplan,
     addGroup,
+    mehrere, // natur-versorgung
     draft,
     draftCopy,
     built,
@@ -2115,6 +2209,7 @@ ${warn.length ? '<p style="margin-top:10px;color:#b3261e"><b>Offene Warnungen de
     treffer: gp => hit(gp),
     // garten-anbau (V20x): where a lean-to of this type would stand when set at (x, y) – at the wall within reach, or null
     anbauOrt: (typ, o, x, y, id = 0) => GBANBAU.ort({ typ, o: o || {}, id }, x, y, ST.items, built),
+    uferOrt, // natur-bach
     get on() {
       return U.on;
     },

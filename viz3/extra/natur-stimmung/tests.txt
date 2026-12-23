@@ -1,0 +1,3 @@
+# feat/natur-stimmung: the garden's moods (render/stimmung*.js, gg/gg_stimmung.js) and the menu they sit in
+natur_stimmung
+garten_sonne

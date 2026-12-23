@@ -111,7 +111,7 @@ export const INNEN_A = (H, W) => {
       name: 'Hängesitz aus Tuch',
       text: 'Sitztuch am Holzstab, hängt an einem Seil vom Sparren.',
       kat: 'sitzen',
-      bau: 'haengesessel',
+      bau: 'haengetuch',
       mass: [0.94, 1.64, 0.78],
       decke: true,
       seil: 0.006,
@@ -869,7 +869,7 @@ export const INNEN_A = (H, W) => {
       p.q = f(p.q);
     }
   }
-  BAU.haengesessel = K => {
+  BAU.haengetuch = K => {
     // hangs: z = 0 is its lowest point, the rope goes up to its top
     const zs = 1.18,
       zt = 1.66;

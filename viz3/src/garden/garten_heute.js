@@ -630,6 +630,7 @@ heuteAus(); // garten-bestand (V20t)
     laub = plain({ color: 0xffffff, roughness: 0.75, vertexColors: true, side: THREE.DoubleSide }),
     berry = plain({ color: 0x24161c, roughness: 0.4 }),
     LAUB = [];
+  soil.name = 'erde_jung'; // (under snow it is white like the lawn round it: wetter/wx_boden.js)
   const stelle = (g, m, x, y, wirft) => {
     const me = new THREE.Mesh(g, m);
     me.position.set(x, 0, -y);
@@ -673,6 +674,28 @@ heuteAus(); // garten-bestand (V20t)
   stelle(BAUMJUNG.erde(0.4, { loch: true, saat: 9 }), soil, -5.0, -10.5, false);
   stelle(BAUMJUNG.haufen(0.22), soil, -5.19, -9.92, false);
   heuteAus(); // garten-bestand (V20t)
+  // no blade grows up through the dug earth (a draft that moves one leaves its place bare: it was dug there)
+  whenLoaded(() => {
+    if (!window.GRASS || !GRASS.bare) return;
+    const kreis = (x, y, r = 0.5) =>
+      Array.from({ length: 12 }, (_, i) => [x + r * Math.cos((i * Math.PI) / 6), y + r * Math.sin((i * Math.PI) / 6)]);
+    GRASS.bare('heute:jung', {
+      // (the rect that holds them all: hx north, hy east)
+      c: [-2.85, -9.1],
+      az: 0,
+      hx: 2.5,
+      hy: 3.2,
+      PP: [
+        kreis(-0.3, -10.9),
+        kreis(-4.0, -7.2),
+        kreis(-4.4, -9.6),
+        kreis(-5.4, -9.3),
+        kreis(-5.0, -10.5),
+        kreis(-5.19, -9.92, 0.24),
+      ],
+    });
+    GRASS.bare('heute:jung-yellow', { c: [9.1, 19.9], az: 0, hx: 0.6, hy: 0.6, P: kreis(9.1, 19.9) });
+  });
   // bare in winter, like the garden's other trees (garden/laub_jahr.js calls this whenever it applies a day)
   whenLoaded(() => {
     const LJ = window.LAUBJAHR;

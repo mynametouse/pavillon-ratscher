@@ -54,20 +54,27 @@ export const GBLINBILD = (() => {
     // from which day to which flowers and berries are seen: March/April, May, June, roses, autumn
     ZEIT = { fr: [96, 128], ma: [122, 158], ju: [146, 188], ro: [150, 288], he: [232, 345] };
   function blattwerk(art, dicht) {
-    const m = patchSV(
-      new THREE.MeshStandardMaterial({
-        map: bild(BILDER[art] || 'wild'),
-        alphaTest: 0.42,
-        vertexColors: true,
-        roughness: 0.92, // (a sheen of the sky would turn the greens grey)
-        metalness: 0,
-        envMapIntensity: 0.55,
-      })
-    );
+    const m = new THREE.MeshStandardMaterial({
+      map: bild(BILDER[art] || 'wild'),
+      alphaTest: 0.42,
+      vertexColors: true,
+      roughness: 0.92,
+      metalness: 0,
+      envMapIntensity: 0.55,
+    });
+    // a skin of leaves whose corners all look about the same way shines as one body: the sun's highlight lay over the middle of a cut hedge as a pale veil,
+    // as strong as the green itself (4 % mirrored of a leaf that throws back 6 to 10 %). Real leaves break it up: a fifth is left.
+    m.onBeforeCompile = sh => {
+      sh.fragmentShader = sh.fragmentShader.replace(
+        '#include <lights_fragment_end>',
+        '#include <lights_fragment_end>\n  reflectedLight.directSpecular *= 0.2; reflectedLight.indirectSpecular *= 0.2;'
+      );
+    };
+    m.customProgramCacheKey = () => 'linienblatt';
+    patchSV(m);
     m.userData.art = art;
     m.userData.bild = BILDER[art] || 'wild';
     m.userData.dicht = dicht;
-    if (ZEIT[art]) m.roughness = 0.62;
     return m;
   }
   const NEU = {

@@ -79,7 +79,7 @@ function footRects() {
         ys = c.map(q => q[1]);
       R.push({
         r,
-        pad: -0.1, // natur-boden: the outline has a hand's breadth of air round the wall – the grass grows up to it
+        pad: k === 'carport' ? -0.55 : -0.1, // natur-boden: the outline has a hand's breadth of air round the wall – the grass grows up to it
         x0: Math.min(...xs) - 0.2,
         x1: Math.max(...xs) + 0.2,
         y0: Math.min(...ys) - 0.2,
@@ -97,6 +97,7 @@ function footHideOne(e, R) {
     const x = e.pos[i * 2],
       y = e.pos[i * 2 + 1];
     let h = e.kind === 'plant' && !((window.PHASE | 0) > 0) && inRect(amPavillonrand, x, y) ? 1 : 0; // natur-boden: the tufts and ferns along the pavilion's edge stood in a row in the open lawn
+    if (GRASS.zertreten && GRASS.zertreten(x, y)) h = 1; // natur-pfade: nothing tall stands on a trodden path (gg/gg_pfade.js)
     if (!h)
       for (const q of R)
         if (x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1 && imFleck(q.r, x, y, 0.12)) {
@@ -459,7 +460,7 @@ Object.assign(GRASS, {
   bw: BW,
   garageDa,
   platz,
-  kahl: () => [...BARE.values()],
+  kahl: () => [...BARE].map(([id, r]) => ({ ...r, id })),
 }); // feat/bewuchs: footRects, bw; natur-boden: garageDa …
 GRASS.imFleck = imFleck; // natur-wege
 window.GRASS = GRASS;

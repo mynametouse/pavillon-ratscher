@@ -223,6 +223,141 @@ test('every kind has its page in the book: a name, one plain sentence, where and
   }
 });
 
+test("a plant's picture is looked for where the flowers' own program has it on the sheet, in every layout of it", () => {
+  // (the program's lines themselves, bewuchs/bw_blume.js flBlatt, read as they stand: once the sheet was laid out anew and the insects found no flower)
+  const T = fs.readFileSync(new URL('../../src/bewuchs/bw_blume.js', import.meta.url), 'utf8'),
+    i = T.indexOf('vec2 flBlatt( float cell, vec2 c ) {'),
+    k = T.slice(T.indexOf('{', i) + 1, T.indexOf('\n}', i)).replace(/\bfloat (\w+) =/g, 'const $1 =');
+  assert.ok(i > 0, 'the program says where a cell lies');
+  const flBlatt = new Function('cell', 'c', 'uFlRows', 'vec2', 'step', k),
+    vec2 = (x, y) => ({ x, y }),
+    step = (e, x) => (x < e ? 0 : 1);
+  for (const rows of [0, 16, 24])
+    for (let c = 0; c < (rows === 16 ? 128 : 192); c++) {
+      const [sp, ze, s, z] = INSREIN.zelle(c, rows);
+      for (const [x, y] of [
+        [0.5, 0.5],
+        [0.1, 0.9],
+      ]) {
+        const q = flBlatt(c, vec2((c % 8) + x, (c >> 3) + y), rows, vec2, step);
+        assert.ok(
+          Math.abs(q.x - (s + x) / sp) < 1e-9 && Math.abs(1 - q.y - (z + y) / ze) < 1e-9,
+          `cell ${c}, ${rows} rows: ${q.x} ${1 - q.y}`
+        );
+      }
+    }
+});
+
+test("tall plants right before the eye are not drawn, small ones are: the insects go by the very line of the flowers' own program", () => {
+  // (bewuchs/bw_blume.js flPlant; if the line goes or changes, INSREIN.linse has to follow: bees sat on nothing for who knelt beside them)
+  const T = fs.readFileSync(new URL('../../src/bewuchs/bw_blume.js', import.meta.url), 'utf8'),
+    m =
+      /distance\( cameraPosition, vec3\( q\.x, zr \+ 0\.5 \* hf, - q\.y \) \) < ([\d.]+) \* smoothstep\( ([\d.]+), ([\d.]+), hf \)/.exec(
+        T
+      );
+  assert.ok(m, 'the program leaves out what stands tall right before the lens');
+  const [nah, von, bis] = m.slice(1).map(Number),
+    regel = h => {
+      const k = Math.min(1, Math.max(0, (h - von) / (bis - von)));
+      return nah * k * k * (3 - 2 * k);
+    };
+  for (let h = 0; h < 1.8; h += 0.01) assert.ok(Math.abs(INSREIN.linse(h) - regel(h)) < 1e-9, `at ${h} m`);
+  // who kneels down: a daisy (10 cm), clover (15 cm) and all of a hand's length stay, however near one comes
+  for (const h of [0.05, 0.1, 0.15, 0.2])
+    assert.ok(!INSREIN.vorLinse([3, -7, h], { fx: 3, fy: -7, fz: h / 2, fh: h }), `${h} m tall, right at the eye`);
+  const R = zufall(5);
+  let weg = 0,
+    da = 0;
+  for (let i = 0; i < 20000; i++) {
+    const hf = 0.02 + R() * 1.4,
+      zr = R() * 0.8 - 0.4,
+      o = { fx: 3, fy: -7, fz: zr + 0.5 * hf, fh: hf },
+      b = [3 + (R() - 0.5) * 2, -7 + (R() - 0.5) * 2, zr + R() * 1.6],
+      fehlt = Math.hypot(b[0] - 3, b[1] + 7, b[2] - zr - 0.5 * hf) < regel(hf);
+    assert.equal(INSREIN.vorLinse(b, o, 0), fehlt, JSON.stringify([b, o]));
+    // (and a hand's breadth earlier, so that nobody is seen sitting on nothing)
+    if (fehlt) assert.ok(INSREIN.vorLinse(b, o));
+    if (fehlt) weg++;
+    else da++;
+  }
+  assert.ok(weg > 1000 && da > 1000, `${weg} ${da}`);
+  // beds, shrubs and trees are always drawn
+  assert.ok(!INSREIN.vorLinse([0, 0, 0], { x: 0, y: 0, z: 0 }));
+});
+
+test('who kneels down among the flowers: on clover the bee stays and is seen, from a tall one it flies on, and nobody goes where no flower is drawn', () => {
+  for (const id of [
+    'biene',
+    'hummel',
+    'mauerbiene',
+    'wespe',
+    'schwebfliege',
+    'marienkaefer',
+    'weissling',
+    'blaeuling',
+    'pfauenauge',
+    'pracht',
+  ]) {
+    const R = zufall(11),
+      orte = Array.from({ length: 80 }, (_, i) => {
+        const x = R() * 4 - 2,
+          y = R() * 4 - 2,
+          h = i % 2 ? 0.05 + R() * 0.15 : 0.45 + R() * 0.6;
+        return { x, y, z: h, n: [0, 0, 1], r: 0.004, oben: 1, frei: 0, w: 0, fx: x, fy: y, fz: h / 2, fh: h };
+      }),
+      auge = [9, 9, 1.6],
+      vorn = o => INSREIN.vorLinse(auge, o),
+      wahl = a => {
+        const F = orte.filter(o => !o.frei && o !== a.site && !vorn(o));
+        return F[Math.floor(R() * F.length)] || null;
+      },
+      W = {
+        R,
+        boden: () => 0,
+        beob: auge,
+        blick: [0, 1, 0],
+        v: 0,
+        wind: [0, 0],
+        sonne: [0.3, -0.6, 0.74],
+        weg: [-0.7, 0.7, 0],
+        haus: [],
+        stoert: () => false,
+        paar: () => null,
+        vorn,
+        wahl,
+        halm: wahl,
+      };
+    let hoch = 0,
+      klein = 0;
+    for (let k = 0; k < 40; k++) {
+      const a = neu(id, R() * 4 - 2, R() * 4 - 2, 0.9, R);
+      for (let t = 0; t < 60 && !a.weg && !['sitz', 'steigt'].includes(a.st); t += 0.05) schritt(a, 0.05, W);
+      if (a.weg || !a.site) continue;
+      // down beside it, the eye two hands' breadths off; it would have sat there for a while yet
+      const s = a.site;
+      a.t = 3;
+      auge[0] = s.fx + 0.25;
+      auge[1] = s.fy;
+      auge[2] = s.fz + 0.1;
+      for (let i = 0; i < 16 && !a.weg; i++) schritt(a, 0.05, W);
+      if (s.fh > 0.4) {
+        hoch++;
+        assert.ok(a.site !== s, `${id}: still on a tall one that is not drawn (${a.st})`);
+      } else {
+        klein++;
+        assert.ok(a.site === s, `${id}: chased off a small one (${a.st})`);
+      }
+      for (let i = 0; i < 300 && !a.weg; i++) {
+        schritt(a, 0.05, W);
+        assert.ok(!a.site || !vorn(a.site), `${id}: on its way to a flower that is not drawn (${a.st})`);
+      }
+      INSREIN.frei(a);
+      auge[0] = auge[1] = 9;
+    }
+    assert.ok(hoch >= 6 && klein >= 6, `${id}: ${hoch} times on a tall one, ${klein} times on a small one`);
+  }
+});
+
 test("the two cards of a lawn flower: the picture runs on each of them as the flowers' own program turns it", () => {
   // bewuchs/bw_blume.js: a = ( aQ.z + th ) · π, dir = ( cos a, sin a ); aQ.z >= 1: dir = ( − dir.y, dir.x ); aQ.z = card (0, 1) + rot / 2
   const dir = (z, th) => {

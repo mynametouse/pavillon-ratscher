@@ -1,0 +1,16 @@
+# V23b, what has changed after the last run (branch feat/v23b5): furnishing a room, the insects of the evening, lamps on walls, the hanging lamp, the menus' last fixes, the start
+garten_innen_ein
+garten_innen
+natur_insekten_abend
+natur_insekten
+natur_ordnung
+garten_innen_nutzen
+garten_listen_plan
+natur_laden:start
+natur_aussen:haus
+natur_aussen:kette
+garten_griff
+natur_verweilen
+farb_buendel
+garten_huelle
+natur_haus2

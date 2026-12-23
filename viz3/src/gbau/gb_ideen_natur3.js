@@ -197,8 +197,7 @@ export const GBIDNATUR3 = X => {
   // ================================================ the pieces ================================================
   // ---------------- the fire: a ring of seats, a wall one sits on in its back ----------------
   STUECK.feuerrund = W => {
-    const L = W.L,
-      O = W.organ,
+    const O = W.organ,
       o = { w: 2.4, d: 2.4 };
     for (const r of [3.3, 3, 2.7]) {
       const p = suche(W, 'feuerstelle', o, {
@@ -258,11 +257,11 @@ export const GBIDNATUR3 = X => {
       const R0 = merk(W, 'feuerrund', hof || e, 60);
       W.feuerE = { e, hof, m, r, her, mauer };
       ziel(W, hof ? m : ring(m, her, r), 2, 2.4);
-      satz(
-        W,
-        8,
-        `Das Feuer liegt frei ${R0 ? R0.name : 'im Garten'}, ${de(L.at(L.dBau, p.x, p.y), 0)} m vom nächsten Bau und ${de(Math.max(0, L.at(L.krD, p.x, p.y)), 0)} m von der nächsten Krone; ringsum ${mauer ? 'Sessel, Stammbänke und eine niedrige Sitzmauer' : 'Sessel und Bänke'} auf ${O.platz === 'splitt' ? 'Splitt' : 'Kies'}.`
-      );
+      // (at the end: the garden's own tree house or cherry tree may stand nearer than what is there today)
+      satz(W, 8, () => {
+        const q = X.naechst(W, p.x, p.y);
+        return `Das Feuer liegt frei ${R0 ? R0.name : 'im Garten'}, ${de(q.bau, 0)} m vom nächsten Bau und ${de(q.krone, 0)} m von der nächsten Krone; ringsum ${mauer ? 'Sessel, Stammbänke und eine niedrige Sitzmauer' : 'Sessel und Bänke'} auf ${O.platz === 'splitt' ? 'Splitt' : 'Kies'}.`;
+      });
       return true;
     }
     return false;
@@ -354,7 +353,6 @@ export const GBIDNATUR3 = X => {
   // ---------------- the hammock ----------------
   STUECK.haengeplatz = W => {
     const L = W.L,
-      O = W.organ,
       st = 'haengeplatz',
       S = L.site,
       kronen = (S.trees || []).filter(t => inP([t[0], t[1]], S.boundary) && t[2] > 2.4 && L.at(L.dB, t[0], t[1]) > 10);
@@ -543,7 +541,6 @@ export const GBIDNATUR3 = X => {
   STUECK.waldrand = W => {
     if (!W.db) return false;
     const L = W.L,
-      O = W.organ,
       st = 'waldrand',
       pal = W.pal || {},
       ids = (pal.gehoelz || []).filter(id => W.db.byId.has(id)),
@@ -578,15 +575,58 @@ export const GBIDNATUR3 = X => {
     }
     if (out.length < 2) return false;
     const baeume = out.slice(),
-      str = [];
+      str = [],
+      aus = seite > 0 ? 270 : 90,
+      // how open it lies before a bench at z that looks to `aus`: ground in its view that no house and no crown takes
+      E = umwelt(W),
+      offen = z => {
+        let v = 0;
+        for (const a of [-34, -17, 0, 17, 34])
+          for (const d of [2.5, 4, 5.5, 7, 9]) {
+            const p = ring(z, aus + a, d);
+            if (
+              E.innen(p[0], p[1]) > 0.4 &&
+              E.klar(p[0], p[1]) > 0.5 &&
+              !baeume.some(t => weit([t.x, t.y], p) < t.r * 0.9)
+            )
+              v++;
+            else if (d < 5) v -= 1.5;
+          }
+        return v;
+      };
+    // the bench at the edge, under a crown, looking out over the garden – set before the shrubs, they keep out of its view
+    let T = baeume[0],
+      bank = null;
+    for (const c of baeume
+      .map(t => ({ t, z: ring([t.x, t.y], aus, Math.max(1.6, t.r * 0.75)) }))
+      .map(c => Object.assign(c, { v: offen(c.z) }))
+      .sort((a, b) => b.v - a.v)) {
+      bank = ding(W, ['stammbank', 'baumbank', 'bank'], c.z[0], c.z[1], aus, {
+        st,
+        spiel: 1.5,
+        luft: 0.3,
+        auf: [[['kissen-decke'], 0.4, 0, 0, 'sitz']],
+      });
+      if (!bank) continue;
+      T = c.t;
+      break;
+    }
+    const imBlick = (x, y, r) => {
+      if (!bank) return false;
+      const d = weit([bank.cx, bank.cy], [x, y]),
+        w = Math.abs(((kompass([bank.cx, bank.cy], [x, y]) - aus + 540) % 360) - 180);
+      return d < r + 1.3 || (d < 9 && w < 38 + (60 * r) / Math.max(1, d));
+    };
     for (let i = 0; i < strauch.length * 2 && str.length < n + 2; i++) {
       const id = strauch[i % strauch.length],
         t = baeume[i % baeume.length],
+        rs = endBreite(W.db.byId.get(id)) / 2,
         c = suchePfl(W, id, {
           box: [t.x - 6.5, t.x + 6.5, t.y - 6.5, t.y + 6.5],
           schritt: 0.5,
           max: 260,
           wert: (x, y) => {
+            if (imBlick(x, y, rs)) return -Infinity;
             let v = -0.8 * Math.abs(weit([x, y], [t.x, t.y]) - (t.r * 0.72 + 0.9)) - 0.12 * seite * (x - t.x);
             for (const u of str) if (weit([u.x, u.y], [x, y]) < 0.8 * (u.r + 1)) v -= 3;
             return v;
@@ -594,22 +634,12 @@ export const GBIDNATUR3 = X => {
         });
       if (c) str.push(pflanz(W, id, c.x, c.y, st));
     }
-    // the bench at the edge, looking out over the garden
-    const T = baeume.slice().sort((a, b) => a.y - b.y)[Math.floor(baeume.length / 2)],
-      aus = seite > 0 ? 270 : 90,
-      z = ring([T.x, T.y], aus, Math.max(1.6, T.r * 0.75));
-    const bank = ding(W, ['stammbank', 'baumbank', 'bank'], z[0], z[1], aus, {
-      st,
-      spiel: 1.5,
-      luft: 0.3,
-      auf: [[['kissen-decke'], 0.4, 0, 0, 'sitz']],
-    });
     const e = { cx: T.x, cy: T.y, rad: T.r, poly: kreis(T.x, T.y, T.r) };
     merk(W, 'waldrand', e, 90);
     if (bank) {
       ding(W, ['laternen-gruppe', 'laterne'], ...ort(bank.it, 1.35, 0.2), aus, { st, spiel: 0.6 });
       ziel(W, ort(bank.it, 0, 1.1), 2, 1.6);
-    } else ziel(W, z, 2, 2);
+    } else ziel(W, ring([T.x, T.y], aus, Math.max(1.6, T.r * 0.75)), 2, 2);
     W.waldE = { baeume, str, seite, aus };
     satz(
       W,
@@ -791,13 +821,12 @@ export const GBIDNATUR3 = X => {
     return out;
   }
   // ---------------- a small house to withdraw to (natur-haeuser), as soon as the catalogue has it: a shepherd's wagon by the hammock, a tree house by the lawn ----
-  // organ.haus: { typ: [types, the first the catalogue has], o, bei: the piece it belongs to, abstand: metres to it, satz: what it is good for }
+  // organ.haus: { typ: [types, the first the catalogue has], name, o, bei: the piece it belongs to, abstand: metres to it, satz: what it is good for }
   STUECK.rueckzug = W => {
     const H = W.organ.haus,
       typ = H && H.typ.find(t => X.typ(t) && !W.ohne.has(t));
     if (!typ) return false;
-    const L = W.L,
-      a = W.plaetze[H.bei],
+    const a = W.plaetze[H.bei],
       T = X.typ(typ),
       tief = (T.def.d || 3) / 2;
     const e = setz(
@@ -828,11 +857,7 @@ export const GBIDNATUR3 = X => {
     if (!e) return false;
     platz(W, 'rueckzug', e, raumVon(W, e.cx, e.cy));
     ziel(W, e.tuer || [e.cx, e.cy], 2);
-    satz(
-      W,
-      8,
-      `${T.name} ${X.raumName(W, e.cx, e.cy)}, ${H.satz}, ${de(L.at(L.dBau, e.cx, e.cy), 0)} m vom nächsten Bau.`
-    );
+    satz(W, 8, `${H.name || T.name} ${X.raumName(W, e.cx, e.cy)}, ${H.satz}.`);
     return true;
   };
   // ---------------- arches of roses in a row ----------------
@@ -962,8 +987,7 @@ export const GBIDNATUR3 = X => {
   };
   // ---------------- a lawn to play on ----------------
   STUECK.spielwiese = W => {
-    const L = W.L,
-      st = 'spielwiese';
+    const st = 'spielwiese';
     for (const [w, d] of [
       [11, 7.4],
       [9.5, 6.6],
@@ -1100,11 +1124,10 @@ export const GBIDNATUR3 = X => {
           st,
           profil: wolke(2, W.seed),
         });
-      satz(
-        W,
-        9,
-        `Hier ist der Himmel am weitesten: ${de(Math.max(0, L.at(L.krD, m[0], m[1])), 0)} m bis zur nächsten Krone, ${de(L.at(L.dBau, m[0], m[1]), 0)} m bis zum nächsten Bau. Zwei Liegen auf einem runden Holzdeck, ringsum nur kniehohe Gräser; die Lichter am Weg bleiben unten.`
-      );
+      satz(W, 9, () => {
+        const q = X.naechst(W, m[0], m[1]);
+        return `Hier ist der Himmel am weitesten: ${de(q.krone, 0)} m bis zur nächsten Krone, ${de(q.bau, 0)} m bis zum nächsten Bau. Zwei Liegen auf einem runden Holzdeck, ringsum nur kniehohe Gräser; die Lichter am Weg bleiben unten.`;
+      });
       return true;
     }
     return false;

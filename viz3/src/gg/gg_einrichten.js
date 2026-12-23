@@ -1046,7 +1046,7 @@ export const GGEINR = (() => {
             zeile: GGDINGE.zeile(d),
             text: d.text,
             gruppe: ST.kat ? '' : name[d.kat] || '',
-            such: (name[d.kat] || '') + ' Möbel Einrichtung ' + (d.such || ''), // natur-aussen: such
+            such: (name[d.kat] || '') + ' Möbel Einrichtung ' + (d.such || ''), // natur-aussen, natur-innen: such
           }));
       },
     });

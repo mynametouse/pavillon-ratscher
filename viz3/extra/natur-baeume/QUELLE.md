@@ -9,3 +9,5 @@
 - `laub_weide`, `laub_birke`, `laub_reisig` (kahler Zweig mit Knospen): ganz gezeichnet (kein Foto).
 - `laub_boden`: gefallenes Laub und Blütenblätter, aus den Blättern derselben drei Zweige zusammengelegt.
 - Neu malen: `python3 tools/garten/baum_bilder.py` (Rezepte in `tools/garten/baum_blatt.mjs`).
+- Die Karten der Obstbäume und der jungen Bäume im Regal (`viz3/extra/garten-bilder/dist/gbau/bilder/pflanze-<Obstsorte>.jpg`, `heute-jung-*.jpg`, `heute-pflanzloecher.jpg`):
+  ganz gerechnet von `tools/garten/obst_karten.mjs`, kein Foto, kein fremdes Modell.

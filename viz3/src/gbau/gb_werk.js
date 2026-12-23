@@ -19,6 +19,8 @@ import { GBINNENRAUM } from './gb_innen_raum.js'; // natur-innen
 import { GBAUFBAU } from './gb_aufbau.js';
 import { GBWTEXT } from './gb_werk_texte.js';
 import { GBWKLEIN } from './gb_werk_klein.js';
+import { GBLASTBAU } from './gb_last_bau.js'; // natur-last
+import { GBWHAUS } from './gb_haus_werk.js'; // natur-haeuser
 import { GGDATEN } from '../gg/gg_dinge_daten.js';
 export const GBWERK = (() => {
   const TX = GBWTEXT.T,
@@ -107,6 +109,7 @@ export const GBWERK = (() => {
   const anzahl = (lo, hi, b) => Math.max(1, Math.round((hi - lo) / b));
   const strecke = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
   const vol = p => {
+    if (p.t === 'netz') return p.vol || 0; // natur-hirnholz: a piece of a trunk brings its volume along
     if (p.t === 'box') return (p.a[1] - p.a[0]) * (p.a[3] - p.a[2]) * (p.a[5] - p.a[4]);
     if (p.t === 'prism') return inhalt(p.poly) * (p.a1 - p.a0);
     if (p.t === 'stab') return p.q[0] * p.q[1] * strecke(p.von, p.bis);
@@ -135,7 +138,7 @@ export const GBWERK = (() => {
       );
     }
     let h;
-    if (p.t === 'box' || p.t === 'huelle' || p.t === 'stein')
+    if (p.t === 'box' || p.t === 'huelle' || p.t === 'stein' || (p.t === 'netz' && p.a))
       h = p.a; // (echt-bauen gelaende: a stone brings its box along)
     else if (p.t === 'pipe') {
       const R = Math.max(p.r, p.r2 || 0),
@@ -847,7 +850,13 @@ export const GBWERK = (() => {
     W.schritt(
       'platz',
       0,
-      TX.vorbereiten({ das: DAS[W.B.typ] || W.B.facts.name, w: R[1] - R[0], d: R[3] - R[2], lfm: H.lfm, liste: H.L }),
+      TX.vorbereiten({
+        das: DAS[W.B.typ] || (W.B.bau && W.B.bau.das) || W.B.facts.name,
+        w: R[1] - R[0],
+        d: R[3] - R[2],
+        lfm: H.lfm,
+        liste: H.L,
+      }),
       {
         setzt: [b],
         film: X,
@@ -4006,7 +4015,8 @@ export const GBWERK = (() => {
     W.schritt(
       'weiteres-' + ph,
       ph,
-      TX.weiteres({ phase: W.phase(ph) || 'Weiteres', namen: [...new Set(P.map(nm))].slice(0, 6) }),
+      GBLASTBAU.schritt(P.map(nm)) || // natur-last: braces across, ground anchors
+        TX.weiteres({ phase: W.phase(ph) || 'Weiteres', namen: [...new Set(P.map(nm))].slice(0, 6) }),
       { setzt: L, film: X, minuten: 30 + L.length * 5 }
     );
   }
@@ -4721,10 +4731,13 @@ export const GBWERK = (() => {
     schluss,
     kiesflaeche,
     tischUndBaenke,
+    abstand, // natur-haeuser
+    fern, // natur-haeuser
   };
   function bauplan(W) {
     W.rest = ph => rest(W, ph);
     const T = W.T0;
+    if (W.B.bau) return void GBWHAUS.plan(W, WERKZEUG); // natur-haeuser: a house of a file of its own names its steps
     if (T.kind === 'haus') return haus(W);
     if (T.kind === 'offen') return offen(W);
     if (GBWKLEIN.plan(W, WERKZEUG)) {
@@ -4770,8 +4783,10 @@ export const GBWERK = (() => {
           );
         return paare.get(k);
       },
+      // natur waerme: a stove set into a house stands on its floor (vs/vs_waerme_ort.js zb), its chimney goes through its roof (zd)
+      boden = 0.031 + ((B && B.o && B.o.zb) || 0),
       // on the ground, or on the wall of the house it leans on
-      ruht = t => !t.p.length || K(t).h[4] <= 0.031 || (wand != null && K(t).h[2] <= wand);
+      ruht = t => !t.p.length || K(t).h[4] <= boden || (wand != null && K(t).h[2] <= wand);
     for (const t of W.teile) {
       if (T.has(t.id)) sag(`Teil ${t.id}: doppelte Kennung`);
       T.set(t.id, t);

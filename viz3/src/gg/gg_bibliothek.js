@@ -19,12 +19,25 @@ import { GBAU } from '../gbau/gb_modus.js';
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBBAU } from '../gbau/gb_bau.js';
 import { GBLISTE } from '../gbau/gb_liste.js';
+import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
 
 (() => {
   const { esc, eur, de, ic } = GG;
   // fach: the shelf shown; auf: which group is open on a long shelf { fach: name }; ort: things for outside or for inside; wach: the library was touched
   // (until then nothing is drawn that costs time: the style gardens of the shelf „Gärten“)
-  const B = { fach: '', q: '', ort: 'draussen', auf: {}, wach: false, zu: false, shown: [], tun: [], el: null };
+  // gast: the shelf whose group was opened by the programme (a link, „Was ist neu?“) and not by a click on its tile – left once, it shows all its groups again
+  const B = {
+    fach: '',
+    q: '',
+    ort: 'draussen',
+    auf: {},
+    gast: '',
+    wach: false,
+    zu: false,
+    shown: [],
+    tun: [],
+    el: null,
+  };
   // garten-klar: a shelf with more cards than this is a long one
   const LANG = 24;
   // the shelf and the place looked at last, kept for the next visit
@@ -68,7 +81,7 @@ import { GBLISTE } from '../gbau/gb_liste.js';
     if (!PREIS.has(k)) {
       let v = 0;
       try {
-        v = GBLISTE.summe(GBBAU.build(typ, o || {})).alles;
+        v = GBLISTE.summe(GBBAU.build(typ, GBBUDGET.solide(typ, o))).alles; // natur-budget: as it will stand
       } catch (e) {}
       PREIS.set(k, v);
     }
@@ -246,6 +259,15 @@ import { GBLISTE } from '../gbau/gb_liste.js';
     order: 50,
     art: 'bau',
     eintraege: () => typen(['Hecken und Zäune']),
+  });
+  // natur-versorgung: devices for power, water and heat
+  GG.bibliothek.regal({
+    id: 'versorgung',
+    name: 'Versorgung',
+    kurz: 'Technik',
+    order: 55,
+    art: 'bau',
+    eintraege: () => typen(['Strom', 'Wasser', 'Wärme'], true),
   });
   GG.bibliothek.regal({
     id: 'pflanzen',
@@ -612,6 +634,8 @@ import { GBLISTE } from '../gbau/gb_liste.js';
       if (rb) {
         // (the shelf that is shown already: back to all its groups)
         if (rb.dataset.fach === B.fach && !B.q) B.auf[B.fach] = '';
+        if (B.gast) B.auf[B.gast] = '';
+        B.gast = '';
         B.fach = rb.dataset.fach;
         leere();
         merke();
@@ -642,6 +666,7 @@ import { GBLISTE } from '../gbau/gb_liste.js';
           l = el.querySelector('.gg-liste');
         if (l.classList.contains('kacheln') || l.classList.contains('eine')) {
           B.auf[B.fach] = auf ? gr.dataset.gruppe : '';
+          B.gast = '';
           zuOberst();
         } else GG.falt.setze('bib:' + fach().regal + ':' + gr.dataset.gruppe, auf);
         return GG.neu();
@@ -706,6 +731,7 @@ import { GBLISTE } from '../gbau/gb_liste.js';
         B.fach = f.id;
         B.auf[f.id] =
           gruppe || (Z && Z.gruppe) || (GGORD.REGAL[id] || GGORD.fach(id) ? '' : (regal(id) || {}).name) || '';
+        B.gast = B.auf[f.id] ? f.id : '';
         if (Z && Z.ort) B.ort = Z.ort;
         B.wach = true;
       }

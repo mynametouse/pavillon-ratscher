@@ -43,12 +43,16 @@ export const GGSCHKERN = (() => {
       const pos = new Float32Array(n * 3),
         nor = new Float32Array(n * 3),
         uv = new Float32Array(n * 2);
+      // natur-hirnholz: pieces with a tone per point keep it
+      const fk = (L.find(e => e.g.attributes.color) || { g: { attributes: {} } }).g.attributes.color,
+        col = fk ? new Float32Array(n * fk.itemSize).fill(1) : null;
       const N = { m, lo: 1e9, hi: -1, voll: false, pos: null, nor: null, mesh: null };
       let v = 0;
       for (const { E, g } of L) {
         const c = g.attributes.position.count;
         pos.set(g.attributes.position.array.subarray(0, c * 3), v * 3);
         nor.set(g.attributes.normal.array.subarray(0, c * 3), v * 3);
+        if (col && g.attributes.color) col.set(g.attributes.color.array.subarray(0, c * fk.itemSize), v * fk.itemSize);
         if (g.attributes.uv) uv.set(g.attributes.uv.array.subarray(0, c * 2), v * 2);
         E.stuecke.push({ N, v, n: c, bp: pos.slice(v * 3, (v + c) * 3), bn: nor.slice(v * 3, (v + c) * 3) });
         v += c;
@@ -61,6 +65,7 @@ export const GGSCHKERN = (() => {
       geo.setAttribute('position', N.pos);
       geo.setAttribute('normal', N.nor);
       geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      if (col) geo.setAttribute('color', new THREE.BufferAttribute(col, fk.itemSize));
       geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 40);
       const mesh = (N.mesh = new THREE.Mesh(geo, U.mat(m))),
         glas = GLAS.has(m);
@@ -540,6 +545,12 @@ export const GGSCHKERN = (() => {
             von: T.von || 0,
           });
         }
+    // natur waerme: the inside of the house the device stands in – its floor, its furniture
+    if (U.innen)
+      R.drinnen(P, (x, y) => {
+        const q = zuOrt(x, y);
+        return U.innen(q[0], q[1]);
+      });
     const N = W.schritte.length,
       Z = puffer(U, LOCH ? { teile: W.teile.filter(T => !LOCH.M.has(T.id)) } : W, P.folge),
       G = new THREE.Group(),
