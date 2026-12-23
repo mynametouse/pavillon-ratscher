@@ -1,7 +1,8 @@
 // ===================== natur-insekten: how the small ones look (INSBILD) =====================
 // A bee is 13 mm long: a few pixels from two metres, forty when one kneels before the lavender. So all kinds share ONE body – head, thorax,
-// abdomen as rings, six jointed legs, feelers, four wing plates (about 460 triangles) – whose measures, colours and wings come from a table
-// per kind in the vertex shader, and ONE picture of 512² painted here at the first use: the wings of the butterflies from above and below,
+// abdomen as rings, six jointed legs, feelers, a tongue that is let down into the blossom, four wing plates and a coat of single hairs for the furry
+// ones, grown only when one is near enough to see them (about 1100 triangles) – whose measures, colours and wings come from a table per kind in the
+// vertex shader, and ONE picture of 512² painted here at the first use: the wings of the butterflies from above and below,
 // the veined wings of bee, fly and dragonfly, the smear of a wing that beats 230 times a second, and a strip per kind for the body (hair,
 // bands, eyes). One instanced mesh for everybody near, one cloud of points for everybody far off, for midges and glow-worms: two draw calls
 // and two small programs in all (no lamps, no image light in them: the sun, the sky from above, the ground from below; the sun's own shadow
@@ -64,7 +65,7 @@ export const INSBILD = (() => {
       'M0 .48C.3 .5 .6 .54 .74 .62C.78 .74 .66 .9 .46 .94C.24 .95 .08 .8 0 .58Z',
     ],
   };
-  function male(cv) {
+  function* malen(cv) {
     cv.width = cv.height = N;
     const x = cv.getContext('2d', { willReadFrequently: true });
     x.clearRect(0, 0, N, N);
@@ -173,6 +174,7 @@ export const INSBILD = (() => {
       x.lineWidth = lw;
       x.stroke(path(FORM[form][i], w));
     };
+    yield;
     // ---- brimstone: sulphur yellow, an orange dot on each wing; from below a pale green leaf with ribs ----
     falter(
       'zitrone',
@@ -203,6 +205,7 @@ export const INSBILD = (() => {
       },
       'rgba(120,140,60,.55)'
     );
+    yield;
     // ---- peacock: rust red with four eyes; from below nearly black ----
     falter(
       'pfau',
@@ -268,6 +271,7 @@ export const INSBILD = (() => {
       },
       'rgba(0,0,0,.35)'
     );
+    yield;
     // ---- small tortoiseshell: orange, black and yellow patches along the front, a row of blue moons round the edge ----
     const monde = (w, P) => {
       for (const [a, b] of P) {
@@ -338,6 +342,7 @@ export const INSBILD = (() => {
       },
       'rgba(20,12,8,.4)'
     );
+    yield;
     // ---- small white: cream white, a grey tip, black dots; the hind wing yellowish from below ----
     falter(
       'weiss',
@@ -372,6 +377,7 @@ export const INSBILD = (() => {
       },
       'rgba(120,120,80,.45)'
     );
+    yield;
     // ---- common blue: the male from above; from below grey-brown with ringed dots and orange moons ----
     falter(
       'blau',
@@ -444,6 +450,7 @@ export const INSBILD = (() => {
       },
       'rgba(70,60,50,.3)'
     );
+    yield;
     // ---- a moth: brown-grey, two pale wavy lines and a kidney spot ----
     inCell('motte', w => {
       for (const i of [1, 0]) {
@@ -466,6 +473,7 @@ export const INSBILD = (() => {
       }
       schuppen(w, w, 22);
     });
+    yield;
     // ---- the clear wings: a membrane one hardly sees, brown veins ----
     const haut = (r, f, v, mem, vein) =>
       inCell(r, (w, h) => {
@@ -517,6 +525,7 @@ export const INSBILD = (() => {
       'rgba(206,210,210,.22)',
       'rgba(52,46,40,.75)'
     );
+    yield;
     // the smear of a wing too quick to see: a soft fan, denser where the stroke turns round (top and bottom edge)
     inCell('schlag', (w, h) => {
       const im = x.createImageData(w, h);
@@ -538,6 +547,7 @@ export const INSBILD = (() => {
       const [x0, y0] = RECT.schlag;
       x.putImageData(im, x0, y0);
     });
+    yield;
     // ---- dragonflies: long, a net of fine cells, the dark mark near the tip ----
     const libelle = (r, breit, mem, vein, mal, netz) =>
       inCell(r, (w, h) => {
@@ -578,11 +588,18 @@ export const INSBILD = (() => {
       });
     libelle('mosaik', false, 'rgba(206,214,206,.2)', 'rgba(34,28,20,.5)', 'rgba(40,26,16,.95)', 0.5);
     libelle('mosaik_h', true, 'rgba(206,214,206,.2)', 'rgba(34,28,20,.5)', 'rgba(40,26,16,.95)', 0.5);
+    yield;
     libelle('azur', false, 'rgba(214,222,226,.18)', 'rgba(40,40,44,.45)', 'rgba(30,30,34,.9)', 0.4);
-    libelle('pracht', true, 'rgba(24,44,92,.93)', 'rgba(70,120,190,.45)', null, 0.5);
+    libelle('pracht', true, 'rgba(13,24,54,.95)', 'rgba(44,84,140,.42)', null, 0.5);
 
-    // ---------------- the bodies: a strip of 256 × 12 px per kind – along it head (48 px), thorax (64), abdomen (144); down from the back to the belly
-    const col = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)],
+    // ---------------- the bodies: a strip of 256 × 10 px per kind – along it head (48 px), thorax (64), abdomen (144); down from the back to the belly
+    // (asked for sixty thousand pixels: each colour is taken apart once)
+    const COL = new Map(),
+      col = h => {
+        let c = COL.get(h);
+        if (!c) COL.set(h, (c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))));
+        return c;
+      },
       mix = (a, b, k) => [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * Math.max(0, Math.min(1, k))),
       ss = (a, b, v) => {
         const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
@@ -592,6 +609,8 @@ export const INSBILD = (() => {
     const haar = (u, v, k) =>
       (h01(Math.floor(u * 190), Math.floor(v * 16)) - 0.5) * k +
       (h01(Math.floor(u * 60), Math.floor(v * 9) + 7) - 0.5) * k * 0.7;
+    // (on the face, where the strip runs together in a point, no grain)
+    const flaum = (u, v, k) => haar(u, v, k) * ss(0.06, 0.34, u);
     const auge = (u, v, farbe, gross = 0) =>
       ss(0.27 - gross, 0.36 - gross, v) *
       (1 - ss(0.66 + gross, 0.76 + gross, v)) *
@@ -602,8 +621,8 @@ export const INSBILD = (() => {
     const K = {
       biene(p, u, v) {
         if (p === 0)
-          return mix(mix(col('#6a4a26'), col('#8a6a3c'), haar(u, v, 1) + 0.5), col('#120d0a'), auge(u, v, 1));
-        if (p === 1) return mix(col('#7a5628'), col('#b08a4e'), 0.45 + haar(u, v, 1.1) - v * 0.3);
+          return mix(mix(col('#6a4a26'), col('#8a6a3c'), flaum(u, v, 1) + 0.5), col('#120d0a'), auge(u, v, 1));
+        if (p === 1) return mix(col('#7a5628'), col('#b08a4e'), 0.45 + haar(u, v, 0.45) - v * 0.3);
         // dark rings with pale felt behind each, the first ones amber
         const r = u * 5.4,
           f = r - Math.floor(r),
@@ -616,7 +635,7 @@ export const INSBILD = (() => {
       erd(p, u, v) {
         const s = col('#15110f'),
           g = col('#d99e1c');
-        if (p === 0) return mix(mix(s, col('#2e2620'), haar(u, v, 1) + 0.4), col('#080606'), auge(u, v, 1));
+        if (p === 0) return mix(mix(s, col('#2e2620'), flaum(u, v, 1) + 0.4), col('#080606'), auge(u, v, 1));
         if (p === 1) return mix(mix(g, s, ss(0.2, 0.34, u + haar(u, v, 0.1))), s, ss(0.7, 0.9, v));
         const w = col('#ece6d6');
         let c = mix(s, g, ss(0.17, 0.23, u + haar(u, v, 0.06)) * (1 - ss(0.4, 0.46, u + haar(u, v, 0.06))));
@@ -625,14 +644,14 @@ export const INSBILD = (() => {
       },
       stein(p, u, v) {
         const s = col('#141011');
-        if (p === 0) return mix(mix(s, col('#2a2224'), haar(u, v, 1) + 0.4), col('#070506'), auge(u, v, 1));
+        if (p === 0) return mix(mix(s, col('#2a2224'), flaum(u, v, 1) + 0.4), col('#070506'), auge(u, v, 1));
         if (p === 1) return mix(s, col('#2c2424'), 0.3 + haar(u, v, 0.9));
         return mix(mix(s, col('#c8481a'), ss(0.62, 0.7, u + haar(u, v, 0.08))), s, ss(0.8, 1, v) * 0.7);
       },
       acker(p, u, v) {
         const o = col('#b0621e');
         if (p === 0)
-          return mix(mix(col('#6a4a34'), col('#94704e'), haar(u, v, 1) + 0.4), col('#0c0807'), auge(u, v, 1));
+          return mix(mix(col('#6a4a34'), col('#94704e'), flaum(u, v, 1) + 0.4), col('#0c0807'), auge(u, v, 1));
         if (p === 1) return mix(mix(o, col('#d08a3c'), haar(u, v, 1) + 0.3), col('#a08a6c'), ss(0.55, 0.85, v));
         const r = u * 5,
           f = r - Math.floor(r);
@@ -642,7 +661,7 @@ export const INSBILD = (() => {
       },
       schweb(p, u, v) {
         if (p === 0)
-          return mix(mix(col('#d8b84c'), col('#7a5a28'), haar(u, v, 0.6)), col('#6a1f16'), auge(u, v, 1, 0.12));
+          return mix(mix(col('#d8b84c'), col('#7a5a28'), flaum(u, v, 0.6)), col('#6a1f16'), auge(u, v, 1, 0.12));
         if (p === 1) {
           // bronze with dull stripes along it
           const st = 0.5 + 0.5 * Math.cos(v * 26);
@@ -713,7 +732,7 @@ export const INSBILD = (() => {
       pracht(p, u, v) {
         if (p === 0) return mix(col('#1a4a6a'), col('#1a0e0c'), auge(u, v, 1, 0.1));
         const g = 0.5 + 0.5 * Math.cos(v * 4 + u * 2);
-        return mix(mix(col('#0e3a78'), col('#1f8a9a'), g), col('#0a1c34'), ss(0.6, 1, v) * 0.8);
+        return mix(mix(col('#0a2a5e'), col('#146a78'), g), col('#07142a'), ss(0.6, 1, v) * 0.8);
       },
       azur(p, u, v) {
         const b = col('#4aa6e6'),
@@ -756,7 +775,7 @@ export const INSBILD = (() => {
       mauer(p, u, v) {
         // the red mason bee: foxy felt, the abdomen copper with a dark end
         if (p === 0)
-          return mix(mix(col('#2a211c'), col('#d8ccb4'), haar(u, v, 1.2) + 0.35), col('#0c0908'), auge(u, v, 1));
+          return mix(mix(col('#2a211c'), col('#d8ccb4'), flaum(u, v, 1.2) + 0.35), col('#0c0908'), auge(u, v, 1));
         if (p === 1) return mix(col('#7c4a22'), col('#bb8040'), 0.45 + haar(u, v, 1.2) - v * 0.2);
         const f = (u * 5) % 1;
         return mix(mix(col('#b4531a'), col('#2b1a13'), ss(0.55, 0.85, u)), col('#7a3412'), ss(0.75, 0.95, f) * 0.6);
@@ -784,10 +803,56 @@ export const INSBILD = (() => {
         const f = (u * 7) % 1;
         return mix(col('#5c4a38'), col('#c8b898'), (1 - ss(0.12, 0.3, f)) * 0.9 + ss(0.6, 0.9, v) * 0.4);
       },
+      grille(p, u, v) {
+        // the field cricket: a shining black head, the short wings brown with a pale yellow root
+        if (p === 0) return mix(col('#120f0e'), col('#3a2e26'), auge(u, v, 1) * 0.25 + (0.5 + flaum(u, v, 0.5)) * 0.2);
+        if (p === 1) return mix(col('#15110f'), col('#2c241e'), 0.4 + haar(u, v, 0.6));
+        const w = 1 - ss(0.42, 0.52, v),
+          ader = 0.5 + 0.5 * Math.cos(u * 34 + Math.sin(v * 21) * 2);
+        return mix(
+          mix(col('#2a211b'), col('#5c4a34'), ss(0.6, 0.9, v)),
+          mix(mix(col('#3a2616'), col('#6e4c28'), ader * 0.7), col('#c89a44'), 1 - ss(0.05, 0.14, u)),
+          w * (1 - ss(0.66, 0.74, u))
+        );
+      },
+      heupferd(p, u, v) {
+        // the great green bush-cricket: leaf green, a rusty line along the back
+        const g = mix(col('#5c9a2a'), col('#86c040'), 0.5 + haar(u * 0.6, v, 0.35) + v * 0.3),
+          r = 1 - ss(0.03, 0.09, v);
+        if (p === 0) return mix(mix(g, col('#8a5a30'), r * 0.8), col('#6a5a2a'), auge(u, v, 1, -0.04));
+        if (p === 1) return mix(g, col('#8a5a30'), r);
+        return mix(mix(g, col('#c6d88a'), ss(0.6, 0.95, v)), col('#4a7a22'), ss(0.8, 1, (u * 8) % 1) * 0.5);
+      },
+      wespe(p, u, v) {
+        // the common wasp: yellow and black, each ring with a black band and a dot on both sides
+        const y = col('#f0c01c'),
+          s = col('#15110d');
+        if (p === 0)
+          return mix(mix(y, s, (1 - ss(0.2, 0.3, v)) * ss(0.2, 0.4, u)), col('#1a0f0a'), auge(u, v, 1, -0.02));
+        // (a yellow collar on both sides, spots behind; the shins too, whose colour is asked from under the breast)
+        if (p === 1)
+          return mix(
+            mix(s, col('#3a3026'), haar(u, v, 0.8) + 0.2),
+            v > 0.8 ? col('#ffc428') : y,
+            v > 0.8
+              ? ss(0.2, 0.23, u) * (1 - ss(0.33, 0.36, u))
+              : Math.max(
+                  ss(0.2, 0.24, v) * (1 - ss(0.27, 0.31, v)) * (1 - ss(0.4, 0.46, u)),
+                  1 - ss(0.05, 0.09, Math.hypot((u - 0.78) * 0.8, v - 0.16))
+                ) * 0.92
+          );
+        const r = u * 5.2,
+          f = r - Math.floor(r),
+          pk = 1 - ss(0.05, 0.085, Math.hypot((f - 0.55) * 0.2, v - 0.3)),
+          sp = ss(0.0, 0.06, 0.1 - v) * (1 - ss(0.62, 0.8, f)),
+          b = 1 - ss(0.26 + 0.1 * Math.cos(v * 9), 0.34 + 0.1 * Math.cos(v * 9), f);
+        return mix(mix(y, s, Math.max(b, pk * 0.95, sp)), col('#e8c040'), ss(0.8, 1, v) * 0.4);
+      },
     };
     const im = x.createImageData(256, ZH);
-    KOERPER.forEach((k, r) => {
-      const f = K[k];
+    for (let r = 0; r < KOERPER.length; r++) {
+      yield;
+      const f = K[KOERPER[r]];
       for (let j = 0; j < ZH; j++)
         for (let i = 0; i < 256; i++) {
           const p = i < 48 ? 0 : i < 112 ? 1 : 2,
@@ -798,10 +863,17 @@ export const INSBILD = (() => {
           im.data[o + 3] = 255;
         }
       x.putImageData(im, (r % 2) * 256, 384 + (r >> 1) * ZH);
-    });
+    }
     return cv;
   }
-  const ZH = 12; // how high a strip is (px)
+  const ganz = g => {
+      for (;;) {
+        const q = g.next();
+        if (q.done) return q.value;
+      }
+    },
+    male = cv => ganz(malen(cv));
+  const ZH = 10; // how high a strip is (px)
   const KOERPER = [
     'biene',
     'erd',
@@ -823,6 +895,9 @@ export const INSBILD = (() => {
     'ameise',
     'hopper',
     'muecke',
+    'grille',
+    'heupferd',
+    'wespe',
   ];
 
   // ---------------- the kinds' measures (in body lengths) ----------------
@@ -830,7 +905,7 @@ export const INSBILD = (() => {
   // half height, a, b (how it swells: sin(π·uᵃ)ᵇ)] · neige: how far the abdomen hangs in flight, at rest (rad) · pelz: hair on thorax, abdomen ·
   // glanz · fl: [mode 0 butterfly · 1 bee and fly · 2 dragonfly · 3 damselfly, length, width, root y, root z] · hfl: the hind wings (dragonflies) ·
   // bild: the wings' cell above, below (dragonflies: fore, hind) · beine, fuehler: length · hoeschen: 1 carries pollen on its hind legs ·
-  // sprung: 1 hind legs to jump with
+  // sprung: 1 hind legs to jump with, the wings like a roof along the body · falt: 1 a moth, its wings laid back at rest
   const T = {
     biene: {
       k: 'biene',
@@ -957,6 +1032,7 @@ export const INSBILD = (() => {
       glanz: 0.02,
       fl: [0, 1.05, 1.2, 0.26, 0.09],
       bild: ['motte', 'motte'],
+      falt: 1,
       beine: 0.8,
       fuehler: 0.36,
     },
@@ -1008,7 +1084,7 @@ export const INSBILD = (() => {
       neige: [0.02, 0],
       pelz: [0, 0],
       glanz: 0.35,
-      fl: [1, 0.72, 0.2, 0.12, 0.09],
+      fl: [1, 0.72, 0.19, 0.16, 0.1],
       bild: ['fliege', 'schlag'],
       beine: 0.8,
       fuehler: 0.3,
@@ -1026,6 +1102,47 @@ export const INSBILD = (() => {
       bild: ['fliege', 'schlag'],
       beine: 2.3,
       fuehler: 0.3,
+    },
+    grille: {
+      k: 'grille',
+      kopf: [0.39, 0.0, 0.155, 0.145, 0.12],
+      brust: [0.2, 0.01, 0.16, 0.135, 0.13],
+      leib: [0.12, 0.62, 0.17, 0.135, 0.5, 0.3],
+      neige: [0, 0.02],
+      pelz: [0, 0],
+      glanz: 0.9,
+      fl: [1, 0, 0, 0, 0],
+      bild: ['biene', 'schlag'],
+      beine: 0.72,
+      fuehler: 0.62,
+      sprung: 1,
+    },
+    heupferd: {
+      k: 'heupferd',
+      kopf: [0.42, 0.02, 0.078, 0.11, 0.085],
+      brust: [0.25, 0.045, 0.082, 0.105, 0.16],
+      leib: [0.1, 0.56, 0.07, 0.09, 0.5, 0.35],
+      neige: [0, -0.02],
+      pelz: [0, 0],
+      glanz: 0.45,
+      fl: [1, 1.22, 0.3, 0.24, 0.12],
+      bild: ['fliege', 'schlag'],
+      beine: 0.95,
+      fuehler: 1.25,
+      sprung: 1,
+    },
+    wespe: {
+      k: 'wespe',
+      kopf: [0.42, 0, 0.13, 0.12, 0.075],
+      brust: [0.23, 0.01, 0.128, 0.13, 0.15],
+      leib: [0.075, 0.57, 0.142, 0.135, 0.56, 0.86],
+      neige: [0.22, 0.12],
+      pelz: [0.25, 0],
+      glanz: 0.8,
+      fl: [1, 0.78, 0.21, 0.24, 0.1],
+      bild: ['biene', 'schlag'],
+      beine: 1,
+      fuehler: 0.22,
     },
   };
   const KIND = Object.fromEntries(Object.keys(T).map((k, i) => [k, i])),
@@ -1045,13 +1162,14 @@ export const INSBILD = (() => {
       a.set([t.fl[1], t.fl[2], t.fl[3], t.fl[0]], o + 20);
       a.set([RID.indexOf(t.bild[0]), RID.indexOf(t.bild[1]), h[0], h[1]], o + 24);
       a.set([KOERPER.indexOf(t.k), t.beine, t.pelz[1], t.fuehler], o + 28);
-      a.set([t.fl[4], h[2], t.hoeschen || 0, t.sprung || 0], o + 32);
+      a.set([t.fl[4], h[2], t.hoeschen || t.falt || 0, t.sprung || 0], o + 32);
     });
     return a;
   }
 
   // ---------------- the shared body as triangles ----------------
-  // aT: [part, side, u, angle]; parts: 0 head, 1 thorax, 2 abdomen, 3 leg, 4 feeler, 5 fore wing, 6 hind wing. aQ: more per part
+  // aT: [part, side, u, angle]; parts: 0 head, 1 thorax, 2 abdomen, 3 leg, 4 feeler (side 0: the tongue), 5 fore wing, 6 hind wing, 7 a hair (side:
+  // the part it grows on). aQ: more per part
   function netz() {
     const T4 = [],
       Q = [],
@@ -1062,11 +1180,11 @@ export const INSBILD = (() => {
       Q.push(...q);
       return n++;
     };
-    const RUND = 9;
+    const RUND = 12;
     for (const [part, ringe] of [
-      [0, 5],
-      [1, 6],
-      [2, 10],
+      [0, 7],
+      [1, 7],
+      [2, 13],
     ]) {
       const s = n;
       for (let i = 0; i <= ringe; i++)
@@ -1105,11 +1223,41 @@ export const INSBILD = (() => {
           I.push(a, b, a + 3, b, b + 3, a + 3);
         }
     }
+    // the tongue: a thin rod in six pieces
+    {
+      const s = n;
+      for (let k = 0; k <= 6; k++)
+        for (let e = 0; e < 3; e++) v([4, 0, k / 6, 0], [Math.cos((e / 3) * 6.2832), Math.sin((e / 3) * 6.2832), 1]);
+      for (let k = 0; k < 6; k++)
+        for (let e = 0; e < 3; e++) {
+          const a = s + k * 3 + e,
+            b = s + k * 3 + ((e + 1) % 3);
+          I.push(a, b, a + 3, b, b + 3, a + 3);
+        }
+    }
+    // the coat: single hairs, a sliver each, scattered evenly over head, thorax and abdomen (the back more than the belly)
+    for (const [part, zahl] of [
+      [0, 70],
+      [1, 330],
+      [2, 330],
+    ])
+      for (let i = 0; i < zahl; i++) {
+        const u =
+            part === 2
+              ? 0.05 + 0.9 * ((i + 0.5) / zahl)
+              : Math.acos(1 - 2 * (0.06 + 0.88 * ((i + 0.5) / zahl))) / Math.PI,
+          ph = i * 2.39996 + part + (h01(i, 40 + part) - 0.5) * 0.4;
+        if (Math.cos(ph) < -0.7 && i % 3) continue;
+        const a = v([7, part, u, ph], [-1, h01(i, part), 0]);
+        v([7, part, u, ph], [1, h01(i, part), 0]);
+        v([7, part, u, ph], [0, h01(i, part), 1]);
+        I.push(a, a + 1, a + 2);
+      }
     // wings last: they are seen through (drawn over the body of the same insect)
     for (const part of [6, 5])
       for (const side of [-1, 1]) {
         const s = n,
-          nu = 4,
+          nu = 7,
           nc = 4;
         for (let i = 0; i <= nu; i++) for (let j = 0; j <= nc; j++) v([part, side, i / nu, j / nc], [0, 0, 0]);
         for (let i = 0; i < nu; i++)
@@ -1131,7 +1279,7 @@ export const INSBILD = (() => {
   }
 
   const LICHT = /* glsl */ `#include <packing>
-uniform vec3 uL, uSo, uHi, uBo; uniform sampler2D tSM; uniform mat4 uSMx; uniform vec3 uSMw;
+uniform vec3 uL, uSo, uHi, uBo, uLa; uniform sampler2D tSM; uniform mat4 uSMx; uniform vec3 uSMw;
 // is the sun on it? one look into the sun's own shadow map (its share of the atlas in uSMw.y; 0: no map)
 float sonnig( vec3 p ) {
   if ( uSMw.x < 0.5 ) return 1.0;
@@ -1142,53 +1290,67 @@ float sonnig( vec3 p ) {
   return step( c.z - uSMw.z, d );
 }
 `;
-  const VS = /* glsl */ `attribute vec4 aT; attribute vec4 iP, iF, iU, iA;
-uniform vec4 uK[ ${NK * NV} ]; uniform vec4 uR[ ${RID.length} ]; uniform float uZ;
+  const VS = /* glsl */ `attribute vec4 aT; attribute vec4 iP, iF, iU, iA, iL;
+uniform vec4 uK[ ${NK * NV} ]; uniform vec4 uR[ ${RID.length} ]; uniform float uZ, uPx;
 ${LICHT}
-varying vec2 vUv, vUv2; varying vec3 vN, vV; varying vec4 vM; varying vec3 vSo;
+varying vec2 vUv, vUv2; varying vec3 vN, vV; varying vec4 vM; varying vec3 vSo, vLa;
 // vM: x what it is (0 body, 1 a wing with a picture, 2 a clear wing, 3 the smear), y shine, z hair, w glow
 float schwell( float u, float a, float b ) { return pow( max( sin( 3.14159 * pow( u, a ) ), 0.0 ), b ); }
 vec2 feld( vec4 r, vec2 q ) { return mix( r.xy, r.zw, q ); }
+vec4 k0, k1, k2, k3, k4, k5, k6, k7, k8; float neig;
+// a point of the body: head (0), thorax (1), abdomen (2); u from the front to the back, ph round it (0: the back)
+void rumpf( float part, float u, float ph, out vec3 p, out vec3 n, out vec2 uv ) {
+  float sp = sin( ph ), cp = cos( ph ), r, y, dr;
+  if ( part < 1.5 ) {
+    r = sin( 3.14159 * u ); y = cos( 3.14159 * u );
+    vec4 h = part < 0.5 ? vec4( k0.zw, k1.x, 0.0 ) : vec4( k2.xy, k1.w, 0.0 );
+    vec3 c = part < 0.5 ? vec3( 0.0, k0.xy ) : vec3( 0.0, k1.yz );
+    p = c + vec3( sp * r * h.x, y * h.z, cp * r * h.y );
+    n = normalize( vec3( sp * r / h.x, y / h.z, cp * r / h.y ) );
+  } else {
+    // (rings closer together at both ends)
+    float w = 0.5 - 0.5 * cos( 3.14159 * u );
+    r = schwell( w, k3.z, k3.w );
+    dr = schwell( min( w + 0.02, 1.0 ), k3.z, k3.w ) - schwell( max( w - 0.02, 0.0 ), k3.z, k3.w );
+    if ( w < 0.005 || w > 0.995 ) r = 0.0;
+    u = w;
+    p = vec3( sp * r * k3.x, - w * k2.w, cp * r * k3.y );
+    n = normalize( vec3( sp / k3.x, dr / ( 0.04 * k2.w ), cp / k3.y ) );
+    if ( w < 0.005 ) n = vec3( 0.0, 1.0, 0.0 );
+    if ( w > 0.995 ) n = vec3( 0.0, -1.0, 0.0 );
+    float cn = cos( neig * ( 0.4 + 0.8 * w ) ), sn = sin( neig * ( 0.4 + 0.8 * w ) );
+    p.yz = vec2( p.y * cn + p.z * sn, p.y * sn + p.z * cn );
+    n.yz = vec2( n.y * cn + n.z * sn, n.y * sn + n.z * cn );
+    p += vec3( 0.0, k2.z, k1.z );
+  }
+  float v = acos( clamp( cp, -1.0, 1.0 ) ) / 3.14159;
+  float x0 = part < 0.5 ? 0.0 : part < 1.5 ? 48.0 : 112.0, x1 = part < 0.5 ? 47.0 : part < 1.5 ? 111.0 : 255.0;
+  uv = vec2( mod( k7.x, 2.0 ) * 256.0 + mix( x0 + 0.8, x1 - 0.3, u ), 384.0 + floor( k7.x * 0.5 ) * ${ZH}.0 + mix( 0.8, ${ZH - 0.8}, v ) ) / 512.0;
+}
 void main() {
   int k = int( iA.x + 0.5 ) * ${NV};
-  vec4 k0 = uK[ k ], k1 = uK[ k + 1 ], k2 = uK[ k + 2 ], k3 = uK[ k + 3 ], k4 = uK[ k + 4 ], k5 = uK[ k + 5 ], k6 = uK[ k + 6 ], k7 = uK[ k + 7 ], k8 = uK[ k + 8 ];
+  k0 = uK[ k ]; k1 = uK[ k + 1 ]; k2 = uK[ k + 2 ]; k3 = uK[ k + 3 ]; k4 = uK[ k + 4 ]; k5 = uK[ k + 5 ]; k6 = uK[ k + 6 ]; k7 = uK[ k + 7 ]; k8 = uK[ k + 8 ];
   float part = aT.x, side = aT.y, luft = iA.z, bild = iA.y, poll = 0.0;
   vec3 p = vec3( 0.0 ), n = vec3( 0.0, 0.0, 1.0 );
   vM = vec4( 0.0, k4.w, 0.0, 0.0 );
   vUv = vUv2 = vec2( 0.0 );
   // the abdomen breathes; it hangs in flight
-  float neig = mix( k4.y, k4.x, luft ) + 0.05 * sin( uZ * 9.0 + bild * 40.0 ) * ( 1.0 - luft );
+  neig = mix( k4.y, k4.x, luft ) + 0.05 * sin( uZ * 9.0 + bild * 40.0 ) * ( 1.0 - luft );
   if ( part < 2.5 ) {
-    float u = aT.z, ph = aT.w, sp = sin( ph ), cp = cos( ph );
-    float r, y, dr, dy; vec2 q; vec3 c;
-    if ( part < 1.5 ) {
-      r = sin( 3.14159 * u ); y = cos( 3.14159 * u );
-      vec4 h = part < 0.5 ? vec4( k0.zw, k1.x, 0.0 ) : vec4( k2.xy, k1.w, 0.0 );
-      c = part < 0.5 ? vec3( 0.0, k0.xy ) : vec3( 0.0, k1.yz );
-      p = c + vec3( sp * r * h.x, y * h.z, cp * r * h.y );
-      n = normalize( vec3( sp * r / h.x, y / h.z, cp * r / h.y ) );
-    } else {
-      // (rings closer together at both ends)
-      float w = 0.5 - 0.5 * cos( 3.14159 * u );
-      r = schwell( w, k3.z, k3.w );
-      dr = schwell( min( w + 0.02, 1.0 ), k3.z, k3.w ) - schwell( max( w - 0.02, 0.0 ), k3.z, k3.w );
-      if ( w < 0.005 || w > 0.995 ) r = 0.0;
-      u = w;
-      p = vec3( sp * r * k3.x, - w * k2.w, cp * r * k3.y );
-      n = normalize( vec3( sp / k3.x, dr / ( 0.04 * k2.w ), cp / k3.y ) );
-      if ( w < 0.005 ) n = vec3( 0.0, 1.0, 0.0 );
-      if ( w > 0.995 ) n = vec3( 0.0, -1.0, 0.0 );
-      float cn = cos( neig * ( 0.4 + 0.8 * w ) ), sn = sin( neig * ( 0.4 + 0.8 * w ) );
-      p.yz = vec2( p.y * cn + p.z * sn, p.y * sn + p.z * cn );
-      n.yz = vec2( n.y * cn + n.z * sn, n.y * sn + n.z * cn );
-      p += vec3( 0.0, k2.z, k1.z );
-    }
-    float v = acos( clamp( cp, -1.0, 1.0 ) ) / 3.14159;
-    float x0 = part < 0.5 ? 0.0 : part < 1.5 ? 48.0 : 112.0, x1 = part < 0.5 ? 47.0 : part < 1.5 ? 111.0 : 255.0;
-    float row = k7.x;
-    vUv = vec2( mod( row, 2.0 ) * 256.0 + mix( x0 + 0.8, x1 - 0.3, u ), 384.0 + floor( row * 0.5 ) * ${ZH}.0 + mix( 0.8, ${ZH - 0.8}, v ) ) / 512.0;
+    rumpf( part, aT.z, aT.w, p, n, vUv );
     vM.z = part < 1.5 ? k4.z : k7.z;
     if ( part < 0.5 ) vM.yz = vec2( max( k4.w, 0.5 ), k4.z * 0.5 );
+  } else if ( part > 6.5 ) {
+    // a hair: out of the skin and swept back, no two alike; grown only when the insect is large in the picture (thinner than a pixel it would flicker)
+    float fell = ( side < 0.5 ? 0.7 * k4.z : side < 1.5 ? k4.z : k7.z ), z1 = position.y, z2 = fract( z1 * 17.31 ), z3 = fract( z1 * 91.7 );
+    float len = max( 0.0, fell - 0.12 ) * ( k5.w < 0.5 ? 0.028 + 0.03 * z2 : 0.04 + 0.06 * z2 ) * smoothstep( 38.0, 85.0, iP.w * uPx / max( distance( cameraPosition, iP.xyz ), 0.03 ) );
+    if ( len < 0.004 ) { gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 ); return; }
+    rumpf( side, aT.z, aT.w, p, n, vUv );
+    // (on the thorax they stand up, on the abdomen they lie back)
+    vec3 ri = normalize( n + vec3( 0.55 * ( z1 - 0.5 ), - ( side < 1.5 ? 0.35 : 0.95 ) - 0.3 * z2, 0.55 * ( z3 - 0.5 ) ) ), qu = normalize( cross( ri, vec3( 0.13, 0.97, 0.2 ) ) );
+    p += position.z > 0.5 ? ri * len : qu * position.x * 0.0034 - n * 0.006;
+    n = normalize( n + ri * 0.5 );
+    vM = vec4( 0.0, 0.0, 0.28, 0.0 );
   } else if ( part < 3.5 ) {
     // a leg: hip under the thorax, the knee out and up, the foot on the ground; in flight they hang down and back
     float l = aT.z, t = aT.w, ll = k7.y;
@@ -1205,15 +1367,28 @@ void main() {
     n = normalize( vec3( position.x, position.y * 0.7, position.y ) );
     // pollen packed on the shins of the hind legs, the more the longer it has been out
     poll = k8.z * step( 1.5, l ) * step( 0.3, t ) * step( t, 0.7 ) * max( - iA.w, 0.0 );
-    p = m + n * ( 0.017 * position.z * ( k5.w > 1.5 ? 0.45 : k5.w < 0.5 ? 0.7 : 1.0 ) * ( 1.0 + spr * 1.6 * step( t, 0.2 ) ) + 0.052 * poll );
-    vUv = vec2( mod( k7.x, 2.0 ) * 256.0 + 60.0, 384.0 + floor( k7.x * 0.5 ) * ${ZH}.0 + ${ZH - 1.5} ) / 512.0;
+    p = m + n * ( 0.017 * position.z * ( k5.w > 1.5 ? 0.45 : k5.w < 0.5 ? 0.7 : 1.0 ) * ( 1.0 + spr * 3.4 * step( t, 0.2 ) ) + 0.038 * poll );
+    vUv = vec2( mod( k7.x, 2.0 ) * 256.0 + 58.0 + 7.0 * step( 0.5, t ), 384.0 + floor( k7.x * 0.5 ) * ${ZH}.0 + ${ZH - 1.5} ) / 512.0;
     vM = vec4( 0.0, 0.3, -1.0, 0.0 );
+  } else if ( part < 4.5 && abs( side ) < 0.5 ) {
+    // the tongue of bees and butterflies: at rest let down in a bow into the blossom before the forefeet, in flight rolled up under the head
+    float t = aT.z, stich = step( 2.0, k7.y ), hat = k5.w < 0.5 ? 1.0 - step( 0.5, k8.z ) : k5.w < 1.5 && ( k4.z > 0.5 || stich > 0.5 ) ? 1.0 : 0.0;
+    if ( hat < 0.5 ) { gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 ); return; }
+    vec3 a = vec3( 0.0, k0.x + k1.x * 0.7, k0.y - k0.w * 0.6 );
+    float bo = k5.w < 0.5 ? 0.15 : 0.05, ro = 0.036 * ( 1.0 - 0.72 * t ), dw = t * 10.0;
+    vec3 ab = vec3( 0.0, a.y + bo * sin( 2.7 * t ) + 0.03 * t, mix( a.z, -0.237, t * ( 0.35 + 0.65 * t ) ) );
+    vec3 zu = a + vec3( 0.0, 0.03 - ro * cos( dw ) + 0.036, - 0.02 - ro * sin( dw ) );
+    n = normalize( vec3( position.x, position.y * 0.6, position.y * 0.8 ) );
+    // (a mosquito's is straight and stiff)
+    p = mix( mix( ab, zu, luft ), a + vec3( 0.0, 0.3, -0.24 ) * t, stich ) + n * 0.0075 * ( 1.0 - 0.45 * t );
+    vUv = vec2( mod( k7.x, 2.0 ) * 256.0 + 30.0, 384.0 + floor( k7.x * 0.5 ) * ${ZH}.0 + 5.0 ) / 512.0;
+    vM = vec4( 0.0, 0.4, -1.0, 0.0 );
   } else if ( part < 4.5 ) {
     float t = aT.z, la = k7.w;
     vec3 a = vec3( side * k0.z * 0.35, k0.x + k1.x * 0.6, k0.y + k0.w * 0.55 ),
       d = k5.w < 0.5 ? vec3( side * 0.42, 0.86, 0.36 ) : vec3( side * ( 0.35 + 0.35 * t ), 0.8, 0.3 - 0.75 * t );
     n = normalize( vec3( position.x, 0.2, position.y ) );
-    p = a + d * la * t + n * ( k5.w < 0.5 ? 0.009 + 0.014 * step( 0.9, t ) : 0.012 );
+    p = a + d * la * t + n * ( k5.w < 0.5 ? ( k8.z > 0.5 ? 0.0075 - 0.003 * t : 0.009 + 0.014 * step( 0.9, t ) ) : la > 0.5 ? 0.0062 - 0.0035 * t : 0.012 );
     vUv = vec2( mod( k7.x, 2.0 ) * 256.0 + 20.0, 384.0 + floor( k7.x * 0.5 ) * ${ZH}.0 + 1.5 ) / 512.0;
     vM = vec4( 0.0, 0.2, -1.0, 0.0 );
   } else {
@@ -1223,10 +1398,13 @@ void main() {
       // butterfly: the plate holds both wings of a side; hinged on the body, the tips lag behind the stroke (iU.w: its speed)
       if ( hint > 0.5 ) { gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 ); return; }
       float th = iF.w - 0.3 * iU.w * s * s, cs = cos( th ), sn = sin( th );
-      vec3 d = vec3( side * cs, 0.0, sn );
-      p = w + d * s * k5.x + vec3( 0.0, ( 0.47 - c ) * k5.y, 0.0 );
+      // (a moth at rest lays them back over its abdomen, one over the other)
+      float zk = k8.z * ( 1.0 - luft ) * 1.02, cz = cos( zk ), sz = sin( zk );
+      vec3 d = vec3( side * cs * cz, - sz, sn * cz ), ch = vec3( side * sz * 0.9, cz, 0.0 );
+      p = w + d * s * k5.x + ch * ( 0.47 - c ) * k5.y;
+      p.z += zk * ( 0.012 * side - 0.05 * s );
       // (a little hollow, not a sheet of card)
-      vec3 o = vec3( - side * sn, 0.0, cs );
+      vec3 o = normalize( cross( d, ch ) ) * side;
       p += o * ( 0.05 * sin( 3.14159 * s ) * ( 1.0 - 1.6 * abs( c - 0.45 ) ) * k5.x );
       n = o;
       vec4 r0 = uR[ int( k6.x + 0.5 ) ], r1 = uR[ int( k6.y + 0.5 ) ];
@@ -1244,9 +1422,13 @@ void main() {
       vec3 d = vec3( side * sn, - cs, 0.03 ), e = vec3( side * cs, sn, -0.2 );
       vec3 pr = w + d * s * k5.x * 0.98 + e * ( ( 0.36 - c ) * -1.0 ) * k5.y * 0.72 * ( iF.w > 0.2 ? 1.0 : 0.8 );
       pr.z += 0.02;
+      // like a roof along the body: the ridge above the back, the leaf hanging down beside it, narrow towards its round end
+      if ( k8.w > 0.5 ) { float q = sin( 1.5708 * s ); pr = vec3( side * ( 0.012 + 0.075 * sqrt( c ) ), w.y - q * k5.x, w.z + 0.035 - q * 0.05 - ( 0.08 + 0.92 * c ) * k5.y * ( 0.75 + 0.25 * q ) * sqrt( max( 0.0, 1.0 - pow( q, 7.0 ) ) ) ); }
       if ( bl > 0.5 ) { p = pf; n = normalize( cross( vec3( 1.0, 0.0, 0.0 ), fw ) ); vUv = feld( uR[ int( k6.y + 0.5 ) ], vec2( s, c ) ); vM = vec4( 3.0, 0.0, 0.0, 0.0 ); }
-      else { p = pr; n = normalize( vec3( side * 0.2, 0.0, 1.0 ) ); vUv = feld( uR[ int( k6.x + 0.5 ) ], vec2( s, iF.w > 0.2 ? c : c ) ); vM = vec4( 2.0, 0.9, 0.0, 0.0 ); }
+      else { p = pr; n = normalize( k8.w > 0.5 ? vec3( side, 0.0, 0.45 ) : vec3( side * 0.2, 0.0, 1.0 ) ); vUv = feld( uR[ int( k6.x + 0.5 ) ], vec2( s, c ) ); vM = vec4( 2.0, 0.9, 0.0, 0.0 ); }
       vUv2 = vUv;
+      // (the leaf in the colours of the body: back and side of the abdomen's strip)
+      if ( k8.w > 0.5 && bl < 0.5 ) { vUv = vUv2 = vec2( mod( k7.x, 2.0 ) * 256.0 + 124.0 + 120.0 * s, 384.0 + floor( k7.x * 0.5 ) * ${ZH}.0 + 0.8 + ${ZH * 0.62} * c ); vM = vec4( 0.0, 0.16, 0.0, 0.0 ); }
     } else {
       // dragonfly: four wings of their own, the hind pair half a beat behind; damselflies fold them over the back at rest
       float L = hint > 0.5 ? k6.z : k5.x, B = hint > 0.5 ? k6.w : k5.y;
@@ -1272,16 +1454,19 @@ void main() {
   vN = Rr * n.x + F * n.y + U * n.z;
   vV = cameraPosition - wp;
   vSo = uSo * sonnig( iP.xyz + U * iP.w * 0.6 );
+  vLa = iL.xyz;
   vM.w = poll > 0.0 ? - poll : max( iA.w, 0.0 );
   gl_Position = projectionMatrix * viewMatrix * vec4( wp, 1.0 );
 }`;
-  const FS = /* glsl */ `uniform sampler2D tB; uniform vec3 uL, uHi, uBo;
-varying vec2 vUv, vUv2; varying vec3 vN, vV; varying vec4 vM; varying vec3 vSo;
+  const FS = /* glsl */ `uniform sampler2D tB; uniform vec3 uL, uHi, uBo, uLa;
+varying vec2 vUv, vUv2; varying vec3 vN, vV; varying vec4 vM; varying vec3 vSo, vLa;
 // the picture, never so small that the strips of two kinds run together
 vec4 hol( vec2 uv, float mx ) { vec2 a = dFdx( uv ) * 512.0, b = dFdy( uv ) * 512.0; return textureLod( tB, uv, clamp( 0.5 * log2( max( dot( a, a ), dot( b, b ) ) + 1e-6 ) - 0.35, 0.0, mx ) ); }
 void main() {
   vec3 v = normalize( vV ), n = normalize( vN );
   vec3 c; float a = 1.0;
+  // a lamp near by (its direction, as long as it is strong)
+  float ls = length( vLa ); vec3 la = ls > 1e-4 ? vLa / ls : n;
   if ( vM.x < 0.5 ) {
     vec4 t = hol( vUv, 2.0 );
     vec3 col = vM.z < -0.5 ? t.rgb * 0.45 : t.rgb;
@@ -1291,13 +1476,14 @@ void main() {
     // hair lets the light creep round, chitin does not
     c = col * ( vSo * max( 0.0, ( nl + 0.35 * hair ) / ( 1.0 + 0.35 * hair ) ) * 0.3183 + amb );
     c += col * vSo * hair * 0.22 * pow( 1.0 - nv, 2.0 ) * max( 0.0, nl + 0.6 );
+    c += col * uLa * ls * ( 0.05 + max( 0.0, ( dot( n, la ) + 0.3 ) / 1.3 ) );
     float g = max( vM.y, 0.0 ) * ( 1.0 - 0.75 * hair );
     vec3 h = normalize( uL + v );
     c += g * ( vSo * pow( max( dot( n, h ), 0.0 ), 38.0 ) * 0.22 + uHi * 0.35 * pow( 1.0 - nv, 3.0 ) * max( 0.0, n.y + 0.4 ) );
     // a furry outline is never sharp
     a = mix( 1.0, smoothstep( 0.0, 0.42, nv + 0.12 ), hair * 0.85 );
     // the light of a glow-worm: the pale end of its belly
-    c += max( vM.w, 0.0 ) * vec3( 0.55, 1.0, 0.12 ) * smoothstep( 0.55, 0.8, t.g ) * 6.0;
+    c += max( vM.w, 0.0 ) * vec3( 0.55, 1.0, 0.12 ) * smoothstep( 0.55, 0.8, t.g ) * 2.6;
   } else {
     vec4 t = hol( gl_FrontFacing ? vUv : vUv2, vM.x > 2.5 ? 2.0 : 3.5 );
     if ( t.a < 0.012 ) discard;
@@ -1307,7 +1493,7 @@ void main() {
     vec3 amb = mix( uBo, uHi, n.y * 0.5 + 0.5 );
     // light from the other side shines through (a butterfly against the sun glows)
     float durch = vM.x < 1.5 ? 0.5 : 0.8;
-    c = t.rgb * ( vSo * ( max( nl, 0.0 ) + durch * max( - nl, 0.0 ) ) * 0.3183 + amb );
+    c = t.rgb * ( vSo * ( max( nl, 0.0 ) + durch * max( - nl, 0.0 ) ) * 0.3183 + amb + uLa * ls * ( 0.12 + 0.88 * abs( dot( n, la ) ) ) );
     vec3 h = normalize( uL + v );
     float sp = pow( abs( dot( n, h ) ), 60.0 );
     // a clear wing flashes in the sun, with a breath of colour
@@ -1315,7 +1501,7 @@ void main() {
     if ( vM.x > 1.5 && vM.x < 2.5 ) {
       c += vSo * sp * ( 0.9 + 0.5 * cos( vec3( 0.0, 2.1, 4.2 ) + dot( n, v ) * 14.0 ) ) * 0.9;
       a = min( 1.0, a * ( 1.0 + 1.6 * sp ) );
-    } else if ( vM.x < 1.5 && vM.y > 0.9 ) c += vSo * sp * vec3( 0.12, 0.3, 0.5 ) + uHi * vec3( 0.02, 0.07, 0.16 );
+    } else if ( vM.x < 1.5 && vM.y > 0.9 ) c += vSo * sp * vec3( 0.12, 0.3, 0.5 ) + uHi * vec3( 0.006, 0.022, 0.055 );
   }
   gl_FragColor = vec4( c, a );
   #include <tonemapping_fragment>
@@ -1336,14 +1522,16 @@ void main() {
   // the way it flies, as a streak on the picture
   vec4 e = projectionMatrix * viewMatrix * vec4( position + iV.xyz, 1.0 );
   vec2 d = ( e.xy / max( e.w, 1e-3 ) - gl_Position.xy / max( gl_Position.w, 1e-3 ) ) * uPx * 0.5;
-  float w = abs( iV.w ), glut = step( iV.w, 0.0 ) * step( 1e-6, w ) ;
-  float gr = max( iC.w * px, 0.0 ), sm = max( gr, glut > 0.5 ? 2.2 : 1.35 );
+  float w = abs( iV.w ), glut = step( iV.w, 0.0 ) * step( 1e-6, w );
+  // against the low sun tiny wings light up like gold dust
+  float gegen = pow( max( dot( normalize( position - cameraPosition ), uL ), 0.0 ), 10.0 );
+  float gr = max( iC.w * px, 0.0 ), sm = max( gr, glut > 0.5 ? 2.5 : 1.35 );
   float l = min( length( d ), 14.0 );
   vS = vec3( l > 0.6 ? normalize( d ) : vec2( 1.0, 0.0 ), l / ( sm + l ) );
   gl_PointSize = min( ( sm + l ) * ( glut > 0.5 ? 4.0 : 1.25 ), 64.0 );
   // smaller than a pixel: fainter, not bigger
-  float deck = min( 1.0, gr * gr / ( sm * sm ) + 0.12 ) * ( sm / ( sm + 0.6 * l ) );
-  vC = vec4( iC.rgb * ( uSo * sonnig( position ) * 0.16 + mix( uBo, uHi, 0.6 ) ), deck * ( glut > 0.5 ? 0.0 : 1.0 ) );
+  float deck = min( 1.0, gr * gr / ( sm * sm ) + 0.2 ) * ( sm / ( sm + 0.6 * l ) );
+  vC = vec4( iC.rgb * ( uSo * sonnig( position ) * ( 0.16 + 0.75 * gegen ) + mix( uBo, uHi, 0.6 ) + uLa * max( iV.w, 0.0 ) ), deck * ( glut > 0.5 ? 0.0 : 1.0 ) );
   vG = glut * w * iC.rgb;
 }`;
   const PFS = /* glsl */ `varying vec4 vC; varying vec3 vG; varying vec3 vS;
@@ -1356,7 +1544,7 @@ void main() {
     if ( a < 0.004 ) discard;
     gl_FragColor = vec4( vC.rgb, a );
   } else {
-    float d = dot( q, q ), k = exp( - d * 26.0 ) * 5.0 + exp( - d * 5.0 ) * 0.35;
+    float d = dot( q, q ), k = exp( - d * 26.0 ) * 5.0 + exp( - d * 5.0 ) * 0.55;
     if ( d > 1.0 ) discard;
     gl_FragColor = vec4( vG * k * ( 1.0 - d ), 1.0 );
   }
@@ -1372,10 +1560,11 @@ void main() {
 
   // the picture as data, its colours not multiplied by their cover (a browser does that before the screen's curve is taken off: a clear wing
   // came out five times too dark), and under the clear pixels the mean colour of their wing, so that no edge turns dark in the smaller pictures
-  function daten(cv) {
+  function* daten(cv) {
     const im = cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, N, N),
       d = new Uint8Array(im.data.buffer.slice(0));
     for (const [x0, y0, x1, y1] of Object.values(RECT)) {
+      yield;
       let r = 0,
         g = 0,
         b = 0,
@@ -1402,9 +1591,13 @@ void main() {
     return d;
   }
 
-  function neu({ nah = 48, fern = 260 } = {}) {
-    const cv = male(document.createElement('canvas')),
-      tB = new THREE.DataTexture(daten(cv), N, N, THREE.RGBAFormat, THREE.UnsignedByteType);
+  // everything made piece by piece: each next() a millisecond or two, the finished thing as its return value (whoever is in no hurry spreads it over some
+  // frames); neu(o) the same at once
+  function* bauen({ nah = 48, fern = 260 } = {}) {
+    const cv = yield* malen(document.createElement('canvas'));
+    yield;
+    const tB = new THREE.DataTexture(yield* daten(cv), N, N, THREE.RGBAFormat, THREE.UnsignedByteType);
+    yield;
     tB.colorSpace = THREE.SRGBColorSpace;
     tB.generateMipmaps = true;
     tB.minFilter = THREE.LinearMipmapLinearFilter;
@@ -1415,6 +1608,8 @@ void main() {
       uSo: { value: new THREE.Color(3.4, 3.2, 2.9) },
       uHi: { value: new THREE.Color(0.55, 0.65, 0.8) },
       uBo: { value: new THREE.Color(0.18, 0.2, 0.12) },
+      // the light of lamps and candles
+      uLa: { value: new THREE.Color(1, 0.66, 0.34) },
       uZ: { value: 0 },
       uPx: { value: 700 },
       tB: { value: tB },
@@ -1435,7 +1630,7 @@ void main() {
     };
     const g = netz(),
       A = {};
-    for (const k of ['iP', 'iF', 'iU', 'iA']) {
+    for (const k of ['iP', 'iF', 'iU', 'iA', 'iL']) {
       A[k] = new THREE.InstancedBufferAttribute(new Float32Array(nah * 4), 4).setUsage(THREE.DynamicDrawUsage);
       g.setAttribute(k, A[k]);
     }
@@ -1473,7 +1668,8 @@ void main() {
     const p1 = A.iP.array,
       f1 = A.iF.array,
       u1 = A.iU.array,
-      a1 = A.iA.array;
+      a1 = A.iA.array,
+      l1 = A.iL.array;
     return {
       nah: nm,
       fern: pm,
@@ -1487,8 +1683,9 @@ void main() {
         n1 = n2 = 0;
       },
       // one near: site coordinates (x east, y north, z up); f, u forward and up; fl the wing angle, bl the blur (butterflies: how fast the
-      // wing moves, −1…1), art the row of the table, muster 0–1, luft 1 in flight – 0 sitting, glut the glow
-      einer(x, y, z, gr, f, u, fl, bl, art, muster, luft, glut) {
+      // wing moves, −1…1), art the row of the table, muster 0–1, luft 1 in flight – 0 sitting, glut the glow, lampe [x, y, z] towards a lamp, as long
+      // as its light is strong there
+      einer(x, y, z, gr, f, u, fl, bl, art, muster, luft, glut, lampe) {
         if (n1 >= nah) return false;
         const o = n1++ * 4;
         p1[o] = x;
@@ -1507,10 +1704,14 @@ void main() {
         a1[o + 1] = muster;
         a1[o + 2] = luft;
         a1[o + 3] = glut || 0;
+        l1[o] = lampe ? lampe[0] : 0;
+        l1[o + 1] = lampe ? lampe[2] : 0;
+        l1[o + 2] = lampe ? -lampe[1] : 0;
         return true;
       },
-      // one far: colour linear [r, g, b], gr its size (m), (vx, vy, vz) the way it flew while the picture was taken (m); glut > 0: a light
-      punkt(x, y, z, gr, c, vx, vy, vz, glut) {
+      // one far: colour linear [r, g, b], gr its size (m), (vx, vy, vz) the way it flew while the picture was taken (m); glut > 0: a light;
+      // lampe: how strongly a lamp near by lights it
+      punkt(x, y, z, gr, c, vx, vy, vz, glut, lampe) {
         if (n2 >= fern) return false;
         const i = n2++,
           a = B.position.array,
@@ -1526,14 +1727,14 @@ void main() {
         d[i * 4] = vx;
         d[i * 4 + 1] = vz;
         d[i * 4 + 2] = -vy;
-        d[i * 4 + 3] = glut ? -glut : 0;
+        d[i * 4 + 3] = glut ? -glut : lampe || 0;
         return true;
       },
       ende() {
         g.instanceCount = n1;
         nm.visible = n1 > 0;
         if (n1)
-          for (const k of ['iP', 'iF', 'iU', 'iA']) {
+          for (const k of ['iP', 'iF', 'iU', 'iA', 'iL']) {
             A[k].clearUpdateRanges();
             A[k].addUpdateRange(0, n1 * 4);
             A[k].needsUpdate = true;
@@ -1549,6 +1750,7 @@ void main() {
       },
     };
   }
-  return { KIND, T, RECT, KOERPER, male, neu };
+  const neu = o => ganz(bauen(o));
+  return { KIND, T, RECT, KOERPER, male, bauen, neu };
 })();
 if (typeof window !== 'undefined') window.INSBILD = INSBILD;
