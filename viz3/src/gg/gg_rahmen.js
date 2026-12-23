@@ -1658,7 +1658,8 @@ export const GG = (() => {
     get bewegtSeit() {
       return performance.now() - MOTION.lastMove;
     },
-    verlauf: { schritt, zurueck, vor, gruppe },
+    // (oben: is this step the one „Rückgängig“ takes back next – v25-haerte)
+    verlauf: { schritt, zurueck, vor, gruppe, oben: s => G.hist[G.hist.length - 1] === s },
     entwurf: { neu: entwurfNeu, zeige: entwurf },
     start,
     stop,

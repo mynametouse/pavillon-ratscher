@@ -191,6 +191,9 @@ export const GGBEST = (() => {
   // ---------------- garten-richtig (V20v): a tree put right – for good, everywhere; one step of „Rückgängig“ ----------------
   const stand = () => JSON.stringify(GBBEST.grundState());
   let letzter = null; // the last such step { idx, name, t, s }: pushes that follow at once are the same step
+  // v25-haerte: … as long as it is still the last one: after another change, in another draft (whose steps begin anew) the push had no step of its own, and
+  // „Rückgängig“ took back something else
+  const oben = s => !GGr || !GGr.verlauf || !GGr.verlauf.oben || GGr.verlauf.oben(s);
   // garten-bestand2: one change of the trees of today (fn changes them through GBBEST) – kept in this browser at once, one step of
   // „Rückgängig“ (the whole list before and after)
   function baumSchritt(idx, name, fn) {
@@ -207,6 +210,7 @@ export const GGBEST = (() => {
       letzter.idx === idx &&
       letzter.name === name &&
       now - letzter.t < 1500 &&
+      oben(letzter.s) &&
       JSON.stringify(letzter.s.nach) === war
     ) {
       // the push before this one, a moment ago: one step
@@ -327,7 +331,8 @@ export const GGBEST = (() => {
     const war = JSON.stringify(SITEPLAN.siteState()),
       neu = grundMit(k, d),
       t = performance.now();
-    if (letzterG && letzterG.k === k && t - letzterG.t < 1500 && letzterG.war === war) letzterG.s.nach = neu;
+    if (letzterG && letzterG.k === k && t - letzterG.t < 1500 && letzterG.war === war && oben(letzterG.s))
+      letzterG.s.nach = neu;
     else {
       const s = {
         name: GBBEST.name(k) + ' richtiggestellt',
