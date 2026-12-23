@@ -92,8 +92,8 @@ if (teil === 'nochmal') {
     if (d.weg) soll(J(`GBBEST.fehlt('h:' + ${JSON.stringify(k)})`), `${k}: steht nach dem neuen Start weiter nicht`);
     else
       soll(
-        !!q && q.n > 30 && q.weit < 0.002,
-        `${k}: nach dem neuen Start an seinem Platz (${q ? q.n + ' Ecken, größte Abweichung ' + fein(q.weit) + ' m' : 'nicht gefunden'})`
+        !!q && q.n > 30 && q.weit < 0.002 && Math.hypot(...q.m.map((v, i) => v - d.m[i])) < 0.01,
+        `${k}: nach dem neuen Start an seinem Platz (${q ? q.n + ' Ecken, größte Abweichung ' + fein(q.weit) + ' m, Mitte ' + fein(Math.hypot(...q.m.map((v, i) => v - d.m[i]))) + ' m neben der von vorhin' : 'nicht gefunden'})`
       );
   }
   soll(
@@ -308,6 +308,8 @@ T.schritt(20);
   }
 }
 soll(J('GBHAUS.S.offen') === 0 && !J('GBHAUS.S.err'), 'nichts wartet mehr');
+// (where the middle of their corners is, in the world: after the new start it must be the very same)
+for (const k of Object.keys(DREI)) DREI[k] = { ...DREI[k], m: J(`NB.lage(${JSON.stringify(k)})`).m };
 // ---------------- a new start with what is stored now ----------------
 E(
   `GGBEST.grundZurueck('h:nb-ziegendach'); GGBEST.grundZurueck('h:nb-huetten'); GG.waehle('heute', 'nb-weissdach'); GGBEST.stehtNicht('h:nb-weissdach', true); 0`

@@ -68,7 +68,7 @@ if WAS == 'hand':
         def liegt(k): return J(pg, f"((SITEPLAN.siteState().heute || {{}}).ding || {{}})['{k}'] || null")
         # from the garden, as it is today
         pg.evaluate("GG.ansicht('fuss'); 0"); pg.evaluate(von_garten); ruhe(pg); g0 = bild(pg, 'garten_vorher')
-        W = zug('nb-werkstatt', 'Huberts Werkstatt', 60, -46); tafel = pg.evaluate("(document.querySelector('.gg-eig, #gg-eig, [data-gg=eig]') || document.body).innerText")
+        W = zug('nb-werkstatt', 'Huberts Werkstatt', 60, -46); tafel = pg.evaluate("[...document.querySelectorAll('.gg-eh')].map(e => e.parentElement.textContent).join(' ')")
         ck('its panel: „Richtigstellen“, everywhere – nothing of a draft, removing or costs', 'Richtigstellen' in tafel and 'Zurück zum Grundstand' in tafel and 'Abreißen' not in tafel, tafel[:200].replace('\n', ' · '))
         S = zug('nb-scheune', 'Ronalds lange Scheune', -70, 30, 34)
         pg.evaluate("GG.waehle(null); GG.ansicht('fuss'); 0"); pg.evaluate(von_garten); ruhe(pg); g1 = bild(pg, 'garten_nachher'); z = anders(pg, g0, g1, 'garten_unterschied'); print('   from the garden:', z and round(z[0], 2), '% of the points differ')

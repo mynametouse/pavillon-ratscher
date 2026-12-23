@@ -130,6 +130,17 @@ export const GBHAUS = (() => {
         teil = a => (a ? a.array.slice(v0 * 3, (v0 + n) * 3) : null);
       return { me, v0, n, dran: !!dran, p: teil(A.position), q: teil(A.normal), t: teil(A.aTan) };
     });
+    if (H.haus && L.length) {
+      // (its lowest and highest corner: before it was built its height was only a guess)
+      let z0 = 1e9,
+        z1 = -1e9;
+      for (const s of L)
+        for (let i = 1; i < s.p.length; i += 3) {
+          z0 = Math.min(z0, s.p[i]);
+          z1 = Math.max(z1, s.p[i]);
+        }
+      H.hoch = [z0, z1];
+    }
     STUECKE.set(H.key, L);
     return L;
   }
@@ -384,16 +395,18 @@ export const GBHAUS = (() => {
     const bewegt = !!(t.dx || t.dy || t.da);
     if (bewegt || aus) LAGE.set(H.key, { L, dz, aus });
     else LAGE.delete(H.key);
-    if (!stellen(H, L, dz, aus, bewegt)) S.offen++; // (its nets are not built yet: tick)
-    einzelne(H, L, dz, aus);
-    umrisse(H, L, aus);
+    H.letzt = [t, L, dz, aus];
+    // (its nets are not built yet: all of it once they are – they are built from the very numbers umrisse changes)
+    if (stellen(H, L, dz, aus, bewegt)) {
+      einzelne(H, L, dz, aus);
+      umrisse(H, L, aus);
+    } else S.offen++;
     S.bewegt = LAGE.size;
     S.netze = KUGEL.size;
     key = LAGE.size
       ? [...LAGE].map(([k, q]) => k + ':' + (q.aus ? 'weg' : [...q.L.f(0, 0), q.L.th].map(v => v.toFixed(3)))).join('|')
       : '';
     SPAET.set(H.key, performance.now());
-    H.letzt = [t, L, dz, aus];
   }
   let acc = 0;
   KERN.tick(dt => {
@@ -405,8 +418,7 @@ export const GBHAUS = (() => {
       S.offen = 0;
       for (const H of HEUTE.values())
         if (H.haus && H.haus.geb && H.letzt && !STUECKE.has(H.key)) {
-          const [t, L, dz, aus] = H.letzt;
-          stellen(H, L, dz, aus, !!(t.dx || t.dy || t.da));
+          mit(H, ...H.letzt);
           markDirty(true);
         }
     }
@@ -425,14 +437,20 @@ export const GBHAUS = (() => {
         continue;
       }
       if (W.HOF && W.HOF.kahlNeu) W.HOF.kahlNeu();
+      // (no grass where it stands now – at its old place too, once it is back: the map of what grows was made while it stood elsewhere)
       const q = LAGE.get(k);
-      if (window.GRASS && window.GRASS.bare) {
-        const c = q && !q.aus ? q.L.f(H.r0.c[0], H.r0.c[1]) : null;
+      if (window.GRASS && window.GRASS.bare)
         window.GRASS.bare(
           'heute:' + k,
-          c ? { c, az: H.r0.az - (q.L.th * 180) / Math.PI, hx: H.r0.hx + 0.15, hy: H.r0.hy + 0.15 } : null
+          q && q.aus
+            ? null
+            : {
+                c: q ? q.L.f(H.r0.c[0], H.r0.c[1]) : H.r0.c.slice(),
+                az: H.r0.az - (q ? (q.L.th * 180) / Math.PI : 0),
+                hx: H.r0.hx + 0.15,
+                hy: H.r0.hy + 0.15,
+              }
         );
-      }
     }
   }, 'gbau/gb_fernhaus');
   // ---------------- a ray ----------------
@@ -645,7 +663,7 @@ export const GBHAUS = (() => {
           hy: (Math.max(...ys) - Math.min(...ys)) / 2,
         },
       };
-      PROBE.set(T.n, q);
+      if (!T.geb || (window.GEB && window.GEB.ready)) PROBE.set(T.n, q); // (built: from here on its height is known)
     }
     return q;
   }
