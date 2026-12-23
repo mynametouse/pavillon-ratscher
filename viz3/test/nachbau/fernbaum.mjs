@@ -124,8 +124,7 @@ async function lauf() {
     ],
     ['Strauch', `STRAUCHREG.map((s, i) => 2000000 + i)`],
   ];
-  const BILDER = {},
-    NETZE = J('FB.netze()');
+  const BILDER = {};
   for (const [name, filter] of Z) {
     const k = await suche(name, filter);
     if (!pruefe(`${name}: einer ist zu sehen und unter dem Zeiger`, !!k)) continue;
@@ -149,6 +148,11 @@ async function lauf() {
       html.slice(0, 160)
     );
     pruefe(`${name}: „Fällen“ gibt es nur für die eigenen`, !/Fällen/.test(html));
+    // (within one breath – the page goes on building other things meanwhile)
+    const nz = J(
+      `(() => { const a = FB.netze(); GGBEST.richte(${idx}, { dx: 1, dy: 0 }); const n = FB.netze(); GG.verlauf.zurueck(); return [a, n]; })()`
+    );
+    pruefe(`${name}: kein Netz mehr als vorher`, nz[0] === nz[1] && gleich(J(`FB.bild(${idx})`), vor), nz);
     // a drag moves it
     const n0 = J('GG.verlauf ? 1 : 0'),
       p = k.p;
@@ -228,7 +232,6 @@ async function lauf() {
     );
     BILDER[idx] = g1;
   }
-  pruefe('kein Netz mehr als vorher', J('FB.netze()') === NETZE, [NETZE, J('FB.netze()')]);
   // ---------------- Entf at the neighbours' says that it does not stand there – it never fells it in a draft ----------------
   const WEG = [];
   if (WAHL.Nachbar) {
