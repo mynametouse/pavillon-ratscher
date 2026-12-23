@@ -665,8 +665,9 @@ bldBegin('bungalow', 'Bungalow', b0.c, {
         k = (X1 - X0 + 0.03) / n;
       for (let i = 0; i < n; i++)
         for (const sy of [-1, 1]) {
+          // (roofSlab: the caps' shingles run up the slope as those of the roof do – test/garten_umbau.py)
           const x0 = X0 - 0.015 + i * k,
-            me = slopeSlab(
+            me = roofSlab(
               G,
               x0 + k / 2 + 0.012,
               (sy * 0.13) / 2,

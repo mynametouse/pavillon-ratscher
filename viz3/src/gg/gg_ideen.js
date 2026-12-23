@@ -402,9 +402,9 @@ export const GGIDEEN = (() => {
       '</div>'
     );
   }
-  // the variants of a style garden: as it stands, and up to three changes the settings allow (which ones: by the seed – so the next garden
+  // the variants of a style garden: as it stands, and a few changes the settings allow (which ones: by the seed – so the next garden
   // tries others), one building at a time
-  const UMBAU_STRAF = { weg: 10, versetzen: 15, anbau: 6 };
+  const UMBAU_STRAF = { weg: 10, versetzen: 15, anbau: 3 };
   function versatz(k, s0) {
     const d = (s0.doors || []).find(d => d.key === k || d.key.startsWith(k));
     let rects = s0.buildings.filter(b => b.key === k).map(b => b.foot),
@@ -459,7 +459,13 @@ export const GGIDEEN = (() => {
       C[i] = C[j];
       C[j] = t;
     }
-    return [{ weg: [], versetzen: [], straf: 0 }, ...C.slice(0, 3)].map(v => Object.assign({ anbau: [] }, v));
+    // (23.12.2026: every garden weighs the add-ons the settings allow, beside two buildings that go or move; by chance alone the swinging
+    // gardens' new seeds had none left – Falko, 20.12.: „angebaut und verändert“)
+    return [
+      { weg: [], versetzen: [], straf: 0 },
+      ...C.filter(v => !v.anbau).slice(0, 2),
+      ...C.filter(v => v.anbau),
+    ].map(v => Object.assign({ anbau: [] }, v));
   }
   // a move of the generator (turned by da round the old centre, then shifted) as a draft's change of the building (gbau/gb_bestand.js:
   // turned round its own pivot, shifted on top of where the plan of the site puts it)
@@ -1126,7 +1132,38 @@ export const GGIDEEN = (() => {
     out.push(...R.karten.map((c, i) => karte(c, 'Deine Ideen', i)));
     for (const [i, c] of (R.kur || []).entries())
       out.push(karte(c, 'Ausgesucht – ganze Gärten, angesehen und für gut befunden', i));
+    out.push(pavillon());
     return out;
+  }
+  // the large house on the slab: „das war eher so eine Spinnerei zu Beginn … optional und zur Inspiration kann es … integriert werden“ (Falko,
+  // 23.12.2026). It stands from the click on the card until the next one or until another idea is shown; the garden starts with the garage every time.
+  function pavillon() {
+    const da = (window.PHASE | 0) > 0,
+      GG = window.GG;
+    let bild = '';
+    try {
+      bild = (window.GBBILD && window.GBBILD.url && window.GBBILD.url('bestand', 'pavillon')) || '';
+    } catch (e) {
+      bild = '';
+    }
+    return {
+      id: 'pavillon-idee',
+      name: 'Haus mit Dachterrasse',
+      bild,
+      zeile: da ? 'steht zur Probe da · nochmal klicken: weg' : 'zwei Stockwerke · nur zur Inspiration',
+      text: 'Eine Zukunftsidee: Bibliothek unten, Arbeitszimmer oben, Terrasse auf dem Dach – statt der Garage auf ihrer Platte. Genehmigt wäre das hier wohl nicht.',
+      gruppe: 'Zur Inspiration – groß geträumt',
+      such: 'pavillon aussichtshaus turm bibliothek dachterrasse idee zukunft',
+      an: () => (window.PHASE | 0) > 0,
+      klick: () => {
+        const weg = (window.PHASE | 0) > 0;
+        setPhase(weg ? 0 : 999);
+        if (weg) GG.waehle(null);
+        else GG.waehle('pavillon', 'pavillon');
+        if (GG.ansichtNow() !== 'fuss') GG.ansicht('vogel');
+        neuZeichnen();
+      },
+    };
   }
   (window.GGQ = window.GGQ || []).push(GG => {
     GG.bibliothek.regal({ id: 'ideen', name: 'Ideen', order: 5, kopf, klick, eintraege });
