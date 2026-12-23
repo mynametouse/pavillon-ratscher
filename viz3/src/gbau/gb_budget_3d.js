@@ -267,6 +267,12 @@ export const GBB3D = (() => {
         );
       return MC[k];
     }
+    // an open building's frame of larch: the beams' photo in the wood's own red
+    if (key === 'holz' && o && o.qGeruest)
+      return (
+        MC['holz:laerche'] ||
+        (MC['holz:laerche'] = pbrMat('larch', { color: 0xe2bd9c, nrm: 0.5, rough: 0.9, env: 0.6, fallback: 0xb98a5e }))
+      );
     if (key === 'dach_ziegel' && o && o.qDeck === 'biber') return gemalt(MC, 'biber', 512, 0.88);
     if (key === 'dach_schindel' && o && o.form !== 'giebel' && GBBDAT.hat(o)) return gemalt(MC, 'schindel', 512, 0.95);
     if (key === 'dach_well' && o && o.form !== 'giebel' && GBBDAT.hat(o))

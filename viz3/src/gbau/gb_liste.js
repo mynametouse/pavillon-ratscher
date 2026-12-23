@@ -72,7 +72,7 @@ export const GBLISTE = (() => {
   }
   // what one row costs (rough): returns [euro, isTimber]
   function preis(r, o) {
-    if (r.q) return [r.m3 * PREIS.holz_m3, true];
+    if (r.q) return [r.m3 * PREIS.holz_m3 * GBBDAT.balken(o), true]; // natur-budget: an open building's frame of larch
     const nb = GBBDAT.preis(r, o); // natur-budget: the cladding by its wood, base, copper, shutters …
     if (nb) return nb;
     const b = r.bez;
@@ -320,7 +320,8 @@ export const GBLISTE = (() => {
               ? `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, Höhe ${de(f.first, 2)} m`
               : `${f.name}: ${de(B.o.w)} × ${de(B.o.d)} m, Wandhöhe ${de(B.o.h, 2)} m, First ${de(f.first, 2)} m, Grundfläche ${de(f.grund)} m²`
       );
-      if (R.holz.length) L.push('  Konstruktionsholz (Querschnitt in cm, Länge in m)');
+      const lae = GBBDAT.balken(B.o) > 1; // natur-budget
+      if (R.holz.length) L.push(`  Konstruktionsholz${lae ? ' aus Lärche' : ''} (Querschnitt in cm, Länge in m)`);
       let kat = '';
       for (const r of R.holz) {
         if (r.kat !== kat) L.push('  ' + (kat = r.kat));

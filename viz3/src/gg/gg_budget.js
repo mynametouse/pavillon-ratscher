@@ -135,7 +135,7 @@ export const GGBUDGET = (() => {
       ? ''
       : F.naechste
         ? `<button type="button" class="gg-budget-n" data-bg="dazu" data-e="${F.naechste.eur}" title="Dazunehmen"><b>+ ${eur(F.naechste.plus)}</b><span>${esc(F.naechste.was)}<small>${esc(F.naechste.nutzen)}</small></span></button>`
-        : `<p class="gg-budget-t leise">Mehr braucht dieses Haus nicht${F.rest >= 50 ? ` – ${eur(F.rest)} bleiben übrig` : ''}.</p>`;
+        : `<p class="gg-budget-t leise">Mehr braucht es nicht${F.rest >= 50 ? ` – ${eur(F.rest)} bleiben übrig` : ''}.</p>`;
   // where the money goes: one bar, the parts in the order a house is built
   function balken(typ, o) {
     const L = R.toepfe(typ, o);

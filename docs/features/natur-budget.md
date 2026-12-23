@@ -21,6 +21,8 @@ aber ein besseres Aussehen, Langlebigkeit, höhere Qualität …“ Auftrag: `do
   Schwänzen, jeder in seinem Rot, Firstziegel in Mörtel, Bretter einzeln überlappt mit Schattenfuge, Gesims über Fenstern und Türen, Kupfer, Eichenfass, Hahn.
 - **Auch drinnen:** Einfach zeigt die rohe Rückseite der Bretter, Solide gehobeltes Holz, ab Hochwertig sind Wände, Giebel und Dach mit Profilbrettern verkleidet, mit Leisten über
   jeder Fuge und einer Fußleiste.
+- **Offene Bauten** (Pergola, Sitzpavillon, Holzlager, Vordach, Veranda) stehen im Wetter: Hochwertig heißt dort Pfosten und Balken aus Lärche, etwa 20 Jahre länger und kein Öl.
+- **Die Holzliste nennt das Holz** (Fichte sägerau, Douglasie, Lärche gehobelt, Gerüst aus Lärche), damit man das Richtige kauft.
 - **Von Hand Gewähltes bleibt** und steht mit Schloss darunter; ein Klick löst es.
 - **„Was du dafür bekommst“** (aufklappen): wohin das Geld geht (ein Balken), die vier Stufen nebeneinander (Material, Stunden, mit Firma, Jahre je Bauteil, Pflege, mit
   `natur-last` auch Schnee und Sturm), woher die Zahlen kommen, Stand der Preise.
@@ -66,7 +68,7 @@ Ob ein Bau den Schnee und den Sturm von Ratscher aushält, sagt allein „Schnee
 ## Preise und Jahre
 
 Grobe Richtwerte für Material mit Steuer, Stand Dezember 2026, ohne Marken. Quellen stehen bei den Zahlen in `gb_budget_daten.js` (gelesen am 22. und 23.12.2026); was dort
-„Annahme“ heißt, ist unsere Schätzung – vor allem Fassadenholz, Dämmung, Beschläge, Schnitzwerk, die Rhythmen der Pflege. Nichts davon ersetzt
+„Annahme“ heißt, ist unsere Schätzung – vor allem Fassadenholz, Balken aus Lärche (1,9-mal so teuer wie Fichte), Dämmung, Beschläge, Schnitzwerk, die Rhythmen der Pflege. Nichts davon ersetzt
 einen Statiker.
 
 ## Kosten beim Zeichnen

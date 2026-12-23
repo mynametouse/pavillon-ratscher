@@ -325,6 +325,26 @@ test('the order of the money: what carries and the roof, then insulation, then b
   assert.ok(!B.list.some(r => r.kat === 'Fundament' && r.bez.startsWith('Punkt')));
 });
 
+test('an open building stands in the weather: the money buys a frame of larch; the list names the wood', () => {
+  for (const typ of ['pergola', 'sitzpavillon', 'holzlager', 'anbau-vordach']) {
+    const St = G.stufen(typ, {}),
+      a = St[0].o,
+      b = St.find(s => s.id === 'hochwertig').o;
+    assert.equal(b.qGeruest, 'laerche', typ);
+    assert.ok(G.jahre(typ, b).wand >= G.jahre(typ, a).wand + 20, typ);
+    assert.match(G.satz(typ, a), /ölen/);
+    assert.doesNotMatch(G.satz(typ, b), /ölen/);
+  }
+  const L = i =>
+    GBBAU.build('laube', G.stufen('laube', {})[i].o)
+      .list.map(r => r.bez)
+      .join('|');
+  assert.match(L(0), /Boden-Deckel-Schalung \(senkrecht\), Fichte sägerau/);
+  assert.match(L(1), /Boden-Deckel-Schalung \(senkrecht\), Douglasie/);
+  assert.match(L(3), /Stülpschalung \(waagerecht\), Lärche gehobelt/);
+  assert.ok(!GBBAU.build('laube', { qGeruest: 'laerche' }).o.qGeruest, 'not in a house: there the frame stands dry');
+});
+
 test('one sentence for every level: money, years, ten years – and the money adds up', () => {
   for (const T of TYPEN)
     for (const s of G.stufen(T.id, {})) {

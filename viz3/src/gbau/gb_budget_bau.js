@@ -856,6 +856,11 @@ export const GBBBAU = (() => {
   // ---------------------------------------------------------------- the whole ----------------------------------------------------------------
   function dazu(K, T0, o, B) {
     if (!B || !GBBDAT.hat(o)) return;
+    // the list says which boards to buy
+    if (T0.kind === 'haus' && o.wand !== 'glas')
+      for (const e of K.L)
+        if (!e.q && e.kat === 'Wände' && GBBDAT.SCHALUNG.some(s => e.bez.startsWith(s)))
+          e.bez += ', ' + GBBDAT.HOLZ[o.qHolz || ''];
     if (T0.kind === 'haus' && B.WALLS) {
       if (o.qSockel) {
         sockel(K, o, B);

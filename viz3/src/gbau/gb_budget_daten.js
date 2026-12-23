@@ -13,6 +13,7 @@ export const GBBDAT = (() => {
       { id: 'fichte', name: 'Fichte, sägerau' },
       { id: 'laerche', name: 'Lärche, gehobelt' },
     ],
+    qGeruest: [{ id: 'laerche', name: 'Gerüst aus Lärche' }],
     qBalken: [{ id: 'stark', name: 'Sparren 8 × 16 cm, Pfosten 12 × 12 cm' }],
     qAnker: [{ id: 'erd', name: 'Windanker an den Ecken' }],
     qSockel: [{ id: 'stein', name: 'Sockel aus Feldsteinen' }],
@@ -35,6 +36,7 @@ export const GBBDAT = (() => {
   // where an option makes sense (T: the type, r: its options so far)
   const PASST = {
     qHolz: () => true,
+    qGeruest: T => T.kind === 'offen', // (in a house the frame stands dry: spruce is right there)
     qBalken: (T, r) => r.deck !== 'glas' && r.dach !== 'pergola',
     qAnker: (T, r) => T.kind === 'haus' && (r.fund === 'platten' || r.fund === 'punkt'), // (screws and a slab hold by themselves)
     qSockel: T => T.kind === 'haus' && !T.anbau,
@@ -164,6 +166,10 @@ export const GBBDAT = (() => {
   ];
   const zeile = b => ZEILEN.find(e => b.startsWith(e[0])) || null;
   const SCHALUNG = ['Boden-Deckel-Schalung', 'Stülpschalung', 'Blockbohlen', 'Schalung der Brüstung'];
+  // … and what its rows are called in the list, so that one buys the right boards
+  const HOLZ = { fichte: 'Fichte sägerau', '': 'Douglasie', laerche: 'Lärche gehobelt' };
+  // beams of larch cost about 1.050 € per m³ against 560 for spruce (assumed)
+  const balken = o => (o && o.qGeruest === 'laerche' ? 1.9 : 1);
   // GBLISTE.preis asks here first: [euro, is it wood] or null
   function preis(r, o) {
     if (r.q) return null;
@@ -196,6 +202,7 @@ export const GBBDAT = (() => {
   };
   // cladding: softwood in the weather 40–50 years, hardwood 60–80 (fh) – with a roof that shelters it, behind paint or as heartwood
   const WAND = { fichte: [30, 'an'], '': [45, 'fh'], laerche: [60, 'an'] };
+  const GERUEST = { '': [30, 'an'], laerche: [50, 'an'] }; // posts and beams under a roof, open to wind and rain
   const FUND = {
     platten: [15, 'an'], // frost lifts them: level them anew
     punkt: [50, 'an'],
@@ -406,6 +413,9 @@ export const GBBDAT = (() => {
   return {
     SCHRITTE,
     STREIFEN,
+    SCHALUNG,
+    HOLZ,
+    balken,
     OPT,
     KEYS,
     PASST,
@@ -415,7 +425,7 @@ export const GBBDAT = (() => {
     ROHBAU,
     HAND,
     QUELLE,
-    JAHRE: { dach: DACH, wand: WAND, fund: FUND, rinne: RINNE },
+    JAHRE: { dach: DACH, wand: WAND, geruest: GERUEST, fund: FUND, rinne: RINNE },
     ANSTRICH,
     opts,
     budgetOk,
