@@ -90,6 +90,12 @@ with lib.browser() as b:
     W = J("VSTROM.pruefe(VSSUI.graph()).filter(w => w.wo === %d && w.lv === 2).map(w => w.text)" % m)
     ck('all four in a row: too many volts on a frosty morning, said so', any('Frost' in t for t in W), W)
     E("GBAU.setOpt(%d, 'schalt', 'auto'); 0" % m)
+    # ---- the cable: too thin a wire is said so ----
+    k = E("GBAU.state.items.find(q => q.typ === 'leitung').id")
+    E("GBAU.setOpt(%d, 'q', 10); 0" % k)
+    V = J("[4, 10].map(q => { GBAU.setOpt(%d, 'q', q); const N = VSSUI.graph(), m = VSTROM.messen(N, %d); return { w: m.werte.map(e => e[1]), lv: m.lv, h: VSSUI.messwerte(N, %d).length }; })" % (k, k, k))
+    verl = [float(v['w'][5].split(' ')[0].replace(',', '.')) for v in V]
+    ck('a thicker wire loses less, both are shown', verl[0] > 2 * verl[1] > 0 and all(v['h'] > 500 for v in V), V)
     # ---- the shade reaches the core's year ----
     J0 = J("(() => { const N = VSSUI.graph(), a = VSKERN.jahr(N, { wie: 'jahr', leute: 2 }), l = VSTROM.EXT.licht; VSTROM.EXT.licht = null; const b = VSKERN.jahr(N, { wie: 'jahr', leute: 2 }); VSTROM.EXT.licht = l; return [a, b].map(j => j.monat.map(m => m.strom.moeglich)); })()")
     ck('the year of the core counts the shade at the place', 0 < sum(J0[0]) < sum(J0[1]), [round(sum(q)) for q in J0])
