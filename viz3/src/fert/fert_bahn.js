@@ -52,7 +52,7 @@ export const FBAHN = (() => {
       nr: M.NR.fase,
       name: 'Fasenfräser',
       mass: '45°',
-      r: 15,
+      r: 14,
       schaft: 8,
       schneiden: 2,
       rpm: 15000,
