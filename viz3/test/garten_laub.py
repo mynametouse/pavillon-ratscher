@@ -84,8 +84,9 @@ with lib.browser() as b:
           return { fern, alle, nah, andere: andere.slice(0, 4) }; })()""")
         ck('the village’s far aspens are drawn with the pictures of its other broadleaf trees (a card is bark and leaves in one – no tint): none wears the yellow picture',
            D['fern'] > 100 and V['fern'] == 0 and V['alle'] > D['fern'] and D['art'] not in D['ersatz'] and len(D['ersatz']) >= 2, json.dumps([D, V['fern'], V['alle']]))
+        # (natur-baeume, 23.12.2026: a little less green in the tint, their leaves let light through now)
         ck('the village’s 3D aspens are tinted to summer green on their leaves, its other trees keep their colours',
-           (D['nah'] == 0 or (len(V['nah']) > 0 and all(c[1] > c[0] * 3 for c in V['nah']))) and all(abs(c[0] - c[1]) < 0.02 and abs(c[1] - c[2]) < 0.02 for c in V['andere']), json.dumps([D['nah'], V['nah'], V['andere']]))
+           (D['nah'] == 0 or (len(V['nah']) > 0 and all(c[1] > c[0] * 2.2 for c in V['nah']))) and all(abs(c[0] - c[1]) < 0.02 and abs(c[1] - c[2]) < 0.02 for c in V['andere']), json.dumps([D['nah'], V['nah'], V['andere']]))
         # ---- the old apple trees: a crown of leaves over the model's boughs
         Ap = J("LB.aepfel()")
         # (natur-baeume: the crown grows on the model's own boughs – it is as large as the model stands, not a kit tree scaled down)
