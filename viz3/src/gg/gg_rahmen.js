@@ -698,7 +698,8 @@ export const GG = (() => {
   // garten-klar: the bar never cuts off its right end („Beenden“ was out of sight at 1280 px). When it does not fit, the least needed
   // goes first: the second cost, the title, the word „Entwurf“, the word „Werkzeuge“, the clock (their signs stay). Measured only when the
   // bar's content or width changed.
-  const ENG = ['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7']; // (e6, e7 – v25-menue, a narrow window: the words of „Plan & Listen“ and of the adviser)
+  // (e6 … e10 – v25-menue, a narrow window: the words of „Plan & Listen“ and of the adviser, the gaps, the draft's name, the lines between and „Wiederholen“)
+  const ENG = ['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7', 'e8', 'e9', 'e10'];
   let engH = null,
     engW = -1;
   function engen() {

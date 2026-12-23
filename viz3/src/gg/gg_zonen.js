@@ -582,7 +582,9 @@ export const GGZONEN = (() => {
     // v25-menue: the chosen thing moved or turned by a key or a button (not: painted, made larger) – its ground for a moment
     const it = gewaehlt(),
       l = it ? [it.id, it.x, it.y, it.az].join('|') : '';
-    if (it && U.lage !== l && U.lage.startsWith(it.id + '|')) U.nachT = jetzt();
+    // … let go after a drag: at once (the properties come back to where the legend stood)
+    if (it && U.lage !== l && U.lage.startsWith(it.id + '|') && !(U.ziel && U.ziel.grund === 'zieht'))
+      U.nachT = jetzt();
     U.lage = l;
   });
   // (… and where it stood, from the moment it was chosen)
