@@ -159,7 +159,8 @@ export const GGFEUER = (() => {
       b: 0.4 * g,
       s: sd,
     });
-    if (!q.zuber)
+    if (!q.zuber) {
+      Pk.push({ a: 'rauch', p: [w[0], w[1], z + 0.6], w: 1.5, h: 3.7, k: 1, fl: 0, s: sd });
       for (let i = 0; i < 16; i++)
         Pk.push({
           a: 'funke',
@@ -168,6 +169,7 @@ export const GGFEUER = (() => {
           h: 0.013,
           s: i + sd,
         });
+    }
     GGSCHEIN.frei(k, Pk, [
       {
         p: [w[0], w[1], z + 0.45 * g],
@@ -217,7 +219,7 @@ export const GGFEUER = (() => {
   const ROT = new THREE.Quaternion(),
     ZA = new THREE.Vector3(0, 0, 1),
     COL0 = new THREE.Color();
-  function puff(id, x, y, z, dampf, feuer) {
+  function puff(id, x, y, z, dampf) {
     const l = L(id);
     if (!l) return;
     if (!PGEO) PGEO = new THREE.PlaneGeometry(1, 1);
@@ -245,7 +247,6 @@ export const GGFEUER = (() => {
     p.dreh = Math.random() * 6.283;
     p.w = (Math.random() - 0.5) * 0.6;
     p.farbe = dampf ? 0xf4f4f2 : 0x9a968f;
-    p.glut = !dampf && !!feuer; // natur-aussen: over an open fire
     l.group.parent.add(p.m);
     S.puffs++;
   }
@@ -271,13 +272,6 @@ export const GGFEUER = (() => {
       // the light of the day on it: grey by day, dim at dusk, nearly unseen at night
       const hell = THREE.MathUtils.clamp(0.14 + (sun.visible ? sun.intensity : 0) * 0.26, 0.14, 1);
       p.m.material.color.copy(COL0.setHex(p.farbe).multiplyScalar(hell));
-      // natur-aussen: … and red from below while it is just over the flames
-      if (p.glut) {
-        const g = Math.pow(Math.max(0, 1 - u * 3.4), 2) * (1 - hell) * 0.42;
-        p.m.material.color.r += g;
-        p.m.material.color.g += g * 0.34;
-        p.m.material.color.b += g * 0.08;
-      }
     }
     return any;
   }
@@ -477,17 +471,7 @@ export const GGFEUER = (() => {
           d = o && w ? Math.hypot(o[0] - w[0], o[1] - w[1]) : 99;
         if (d < 9) klang('knistern', w);
         if (q.flue && Math.random() < 0.6) puff(q.id, q.flue[0], q.flue[1], q.flue[2] + 0.05, false);
-        else if (q.art === 'feuer' && !q.flue && q.i < 0 && Math.random() < 0.5)
-          puff(q.id, q.x, q.y, q.z + 0.7, false, true);
-        else if (
-          q.art === 'feuer' &&
-          !q.flue &&
-          q.i >= 0 &&
-          L(q.id) &&
-          L(q.id).it.typ === 'ding' &&
-          Math.random() < 0.3
-        )
-          puff(q.id, q.x, q.y, q.z + 0.6, false, true); // natur-aussen
+        // (natur-aussen: an open fire's smoke is drawn with its flames, gg_dinge_schein.js)
         glut(q);
       }
     }

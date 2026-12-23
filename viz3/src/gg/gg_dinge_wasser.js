@@ -60,7 +60,7 @@ export const GGD_WASSER = {
       text: 'Gusseiserne Pumpe auf einem Brunnenrohr, davor ein ausgehöhlter Stein. Mit E pumpen.',
       kat: 'wasser',
       bau: 'schwengelpumpe',
-      mass: [0.9, 1.19, 1.47],
+      mass: [0.91, 1.19, 1.47],
       passt: [D],
       nutzen: [{ art: 'tun', was: 'pumpen', label: 'Pumpen', at: [0, -0.4, 0.95] }],
       such: 'Pumpe Brunnen Handpumpe Trog Wasser Gießen',
