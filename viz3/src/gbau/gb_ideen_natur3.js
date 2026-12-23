@@ -824,7 +824,7 @@ export const GBIDNATUR3 = X => {
     return out;
   }
   // ---------------- a small house to withdraw to (natur-haeuser), as soon as the catalogue has it: a shepherd's wagon by the hammock, a tree house by the lawn ----
-  // organ.haus: { typ: [types, the first the catalogue has], o, bei: the piece it belongs to, abstand: metres to it, satz: what it is good for }
+  // organ.haus: { typ: [types, the first the catalogue has], name, o, bei: the piece it belongs to, abstand: metres to it, satz: what it is good for }
   STUECK.rueckzug = W => {
     const H = W.organ.haus,
       typ = H && H.typ.find(t => X.typ(t) && !W.ohne.has(t));
@@ -861,11 +861,7 @@ export const GBIDNATUR3 = X => {
     if (!e) return false;
     platz(W, 'rueckzug', e, raumVon(W, e.cx, e.cy));
     ziel(W, e.tuer || [e.cx, e.cy], 2);
-    satz(
-      W,
-      8,
-      `${T.name} ${X.raumName(W, e.cx, e.cy)}, ${H.satz}, ${de(L.at(L.dBau, e.cx, e.cy), 0)} m vom nächsten Bau.`
-    );
+    satz(W, 8, `${H.name || T.name} ${X.raumName(W, e.cx, e.cy)}, ${H.satz}.`);
     return true;
   };
   // ---------------- arches of roses in a row ----------------
