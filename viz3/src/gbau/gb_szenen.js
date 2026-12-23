@@ -639,16 +639,27 @@ export const GBSZENEN = (() => {
     hasel: 1.7,
     salweide: 2,
     schwarzerle: 4,
+    faulbaum: 1.25,
+    erbsenstrauch: 1.6,
   };
   // v27-insel: how far from the boundary the neighbour law wants it (regeln.json, m) – a shrub 1 m, these more
   const GRENZE = { 'apfel-rebella': 2, 'apfel-rewena': 2, mispel: 2, schwarzerle: 2, salweide: 1.5 };
+  // v27-insel: what an animal moves into wants the sun or the lee: in an island its front turns to within 22° of that compass direction
+  const FRONT = { insektenhotel: 165, steinhaufen: 180, igelhaus: 130, nistkasten: 112 };
+  function nachHimmel(t, S, U) {
+    if (FRONT[t.typ] == null) return;
+    const f = blickVon(S.az + t.w),
+      z = wahrZuPlan(U, FRONT[t.typ]),
+      d = n360(f - z + 180) - 180;
+    if (abs(d) > 22) t.w = n360(t.w - d + (d < 0 ? -22 : 22));
+  }
   // … a plant at p (the garden's metres) too near to it, or on the slope of the brook, moves towards the corner's middle, at most 1.2 m, or stays out (null)
   function vonDerGrenze(id, p, S, g, bach) {
     const need = WUCHS[id] ? (GRENZE[id] || 1) + 0.02 : 0.4,
       l = hypot(S.x - p[0], S.y - p[1]) || 1;
     for (let s = 0; s <= min(1.2, l); s += 0.15) {
       const q = [p[0] + ((S.x - p[0]) / l) * s, p[1] + ((S.y - p[1]) / l) * s];
-      if (inP(q, g) && randD(q, g) >= need && !(bach && bach(q[0], q[1]) < 2.4)) return q;
+      if (inP(q, g) && randD(q, g) >= need && !(bach && bach(q[0], q[1]) < 3)) return q;
     }
     return null;
   }
@@ -687,6 +698,7 @@ export const GBSZENEN = (() => {
     T.forEach((t, i) => {
       if (L.teile[i].an) t.an = T[L.teile.indexOf(L.teile[i].an)];
     });
+    if ((BY.get(L.id) || {}).gruppe === 'insel') for (const t of T) nachHimmel(t, S, U);
     const aus = new Set(entflechte(T, H, 1.4));
     // (what spans something – a gate, an arch over a way – stays where it is, or stays away)
     for (const t of T) if (t.los && H.some(h => h.art !== 'weg' && schub(ecken(t), h.P))) aus.add(t);
@@ -1031,6 +1043,8 @@ export const GBSZENEN = (() => {
         if (fest && fest.baum === t) continue;
         if (d < R * 0.75) p -= 2.5;
         else if (d < R + (t.R || 1.5) && Z.sucht === 'sterne') p -= 1.5;
+        // (v27-insel: berries at the brook want half the day's light: not under the alders)
+        if (Z.hell) p -= Z.hell * max(0, min(1, ((t.R || 1.5) + R * 0.6 - d) / R));
       }
       for (const t of U.straeucher || []) {
         if (t.wild) continue;
@@ -1096,6 +1110,7 @@ export const GBSZENEN = (() => {
     // the best that really hold the whole corner, not two of them side by side
     function waehle(L0) {
       L0.sort((a, b) => b.p - a.p);
+      const dunkel = []; // (v27-insel: where a shrub that wants light would stand under a crown – only if there is nothing better)
       // (first those with a free view ahead; one that looks into a shrub only where there is no other)
       for (const offen of (U.straeucher || []).length ? [true, false] : [false]) {
         for (const q of L0.slice(0, offen ? 90 : 60)) {
@@ -1109,7 +1124,7 @@ export const GBSZENEN = (() => {
           if (a.fang === 'wand' && U.docke) U.docke(L, S);
           const r = setze(L, S, U, a.baum ? { baum: a.baum } : null);
           if (r.lv > (best.length ? 0 : knappst)) continue;
-          best.push({
+          (Z.hell && r.pflanzen.some(unterKrone) ? dunkel : best).push({
             x: r2(a.x),
             y: r2(a.y),
             az: w.az,
@@ -1118,8 +1133,16 @@ export const GBSZENEN = (() => {
             lv: r.lv,
           });
         }
+        if (!best.length && dunkel.length) best.push(...dunkel.slice(0, n));
         if (best.length) break;
       }
+    }
+    function unterKrone(p) {
+      return (
+        (WUCHS[p.id] || 0) >= 0.5 &&
+        p.id !== 'faulbaum' &&
+        (U.baeume || []).some(t => (t.h || 5) > 3.5 && hypot(t.x - p.x, t.y - p.y) < (t.R || 1.5) * 0.9)
+      );
     }
   }
   const HIMMEL = [
