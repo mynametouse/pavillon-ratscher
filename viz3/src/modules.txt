@@ -31,6 +31,7 @@ pavilion/interior_ladder.js # variant B furnishing
 garden/site_lage.js         # lage the site's data as they really lie: border, trees, buildings of today, fence (SITELAGE; ?lage=echt)
 garden/stream_geo.js        # the stream: shared geometry (STREAM)
 gbau/gb_rahmen.js           # lage saved plans in the garden's two frames (the drawing, the real place): converted there and back – pure, imports nothing (GBRAHMEN)
+gbau/gb_fremd.js            # v25-haerte what a saved plan holds that this version does not know: kept beside it and handed on – pure, imports nothing (GBFREMD)
 gbau/gb_lage.js             # lage what the planner's modules share with the garden at its real place: rounding and headings along the garden, the border, computing in the drawing, stored plans (GBLAGE)
 gbau/gb_bestand_rein.js     # feat/garten-bestand2 the garden of today put right: the format in the plan of the site (trees, small things, buildings), sizes – pure (GBBESTREIN)
 garden/heute_frueh.js       # garten-richtig the trees of today put right, read from this browser's plan before the ground is painted (HEUTEFIX)

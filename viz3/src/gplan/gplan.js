@@ -452,9 +452,13 @@ export const GPLAN = (() => {
   }
   // Garten gestalten: the planned plants (not those in the ground or being planted) belong to a draft – gbau/gb_modus.js swaps them
   const fest = it => planted(it) || !!it.sch;
+  // (v25-haerte: ST.fremd – kinds only a newer version knows, GPMODEL.sanitize; those of the draft go with it, too)
   const plannedGet = () =>
-    ST.items.filter(it => !fest(it)).map(it => ({ id: it.id, x: it.x, y: it.y, jahr: it.jahr | 0 }));
+    [...ST.items, ...(ST.fremd || [])]
+      .filter(it => !fest(it))
+      .map(it => ({ id: it.id, x: it.x, y: it.y, jahr: it.jahr | 0 }));
   function plannedSet(list) {
+    if (ST.fremd) ST.fremd = ST.fremd.filter(fest);
     ST.items = ST.items.filter(fest).concat(
       (list || [])
         .filter(e => e && typeof e.id === 'string' && Number.isFinite(e.x) && Number.isFinite(e.y))
@@ -463,6 +467,7 @@ export const GPLAN = (() => {
           return { id: e.id, x, y, jahr: e.jahr || year(), st: 'geplant' };
         })
     );
+    if (D.db && ST.items.some(it => !D.db.byId.has(it.id))) ST = M.sanitize(ST, new Set(D.db.byId.keys()), year()); // v25-haerte
     U.sel = -1;
     U.drag = null;
     UNDO.length = 0;

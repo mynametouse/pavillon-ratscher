@@ -590,10 +590,103 @@
     zeile('neu geladen: ' + (n ? n + ' Unterschiede' : 'alles gleich'));
   };
   // a plan as V21, V22 or V23 saved it, opened now (fixtures/entwuerfe_alt.json); at the real place it lies turned with the garden
+  // the plan of a newer version in this one (preview and site share one store): what is unknown here is kept, through every way a draft can go
+  // (gbau/gb_fremd.js). The runner put it into the store (haerte.mjs): beside every unknown thing there is a known one at the same place
+  TEILE.fremd = async ({ wahl, zeile }) => {
+    const P = JSON.parse(wahl),
+      U = GBAU.state,
+      fremde = d => ((d && d.fremd && d.fremd.items) || []).map(it => it.typ + it.id).sort(),
+      gibt = L =>
+        L.filter(it => /^neu-/.test(it.typ) || it.o.haengt)
+          .map(it => it.typ + it.id)
+          .sort(),
+      gleich = (a, b, was) => {
+        if (JSON.stringify(a) !== JSON.stringify(b)) H.fund('Unbekanntes geht verloren', was, JSON.stringify([a, b]));
+      },
+      rest = k => (k === U.entw.cur ? U : U.entw.rest[k]),
+      text = () => JSON.parse(localStorage.getItem('pav-gbau-v1'));
+    zeile(`${U.items.length} von ${P.items.length} Dingen bekannt, ${fremde(U).length} warten`);
+    if (U.items.length !== P.items.length - gibt(P.items).length)
+      H.fund('Bekanntes fehlt', U.items.length + ' von ' + P.items.length);
+    gleich(fremde(U), gibt(P.items), 'beim Laden');
+    gleich(fremde(U.entw.rest.B), gibt(P.entw.rest.B.items), 'beim Laden, Entwurf B');
+    gleich(U.fremd && U.fremd.best, { 'neu-brunnen': { weg: true } }, 'beim Laden, der Garten von heute');
+    // it was turned with the garden: the known thing at the same place says where to
+    for (const it of U.fremd.items.filter(q => /^neu-/.test(q.typ))) {
+      const b = U.items.find(q => q.id === it.o.wie);
+      if (!b || Math.hypot(b.x - it.x, b.y - it.y) > 1e-3 || Math.abs(b.az - it.az) > 1e-3)
+        H.fund('Unbekanntes liegt woanders', JSON.stringify([it, b]));
+    }
+    if (GPLAN.data.db.byId.has('neue-art') || !GPLAN.plannedGet().some(q => q.id === 'neue-art'))
+      H.fund('Unbekanntes geht verloren', 'eine Pflanze, beim Laden');
+    // the one sentence about it
+    let satz = '';
+    for (let i = 0; i < 30 && !satz; i++) {
+      await H.warte(300);
+      satz = (/[^.>]*neueren Fassung[^<]*/.exec(document.body.innerHTML) || [''])[0];
+    }
+    if (!satz) H.fund('Niemand sagt etwas dazu', 'beim Start');
+    zeile('gesagt: ' + satz);
+    const A = fremde(U),
+      B = fremde(U.entw.rest.B),
+      o = H.plaetze(3);
+    H.tu('eine Bank dazu');
+    GBAU.add('gartenbank', o[0][0], o[0][1], {});
+    await H.ruhe(2);
+    gleich(fremde(text()), A, 'nach einer Änderung im Speicher');
+    if (new Set([...U.items, ...U.fremd.items].map(it => it.id)).size !== U.items.length + U.fremd.items.length)
+      H.fund('Zwei Dinge mit einer Nummer', 'nach dem Setzen');
+    for (const k of ['B', 'A']) {
+      H.tu('Entwurf ' + k);
+      GG.entwurf.zeige(k);
+      await H.ruhe(3);
+      H.pruefe('Entwurf ' + k);
+      gleich([fremde(rest('A')), fremde(rest('B'))], [A, B], 'Entwurf ' + k);
+      gleich(
+        [...GPLAN.plannedGet(), ...(U.entw.rest[k === 'A' ? 'B' : 'A'].pfl || [])].map(q => q.id).sort(),
+        ['neue-art'],
+        'die Pflanze, Entwurf ' + k
+      );
+    }
+    H.tu('Als neuen Entwurf kopieren');
+    const vor = U.items.length;
+    H.klick('[data-gg=entwplus]');
+    await H.ruhe(2);
+    H.klick('[data-akt=entwkopie]');
+    await H.ruhe(3);
+    if (U.entw.cur === 'A' || U.items.length !== vor) H.fund('Kopie fehlt', U.entw.cur + ' ' + U.items.length);
+    gleich(fremde(U).length, A.length, 'Kopie');
+    H.tu('als Datei und zurück');
+    const t = GGDATEI.text(['A', 'B']),
+      r = GGDATEI.lies(t);
+    await H.ruhe(3);
+    if (!r.ok || r.n !== 2 || r.fremd !== A.length + B.length - 1)
+      H.fund('Datei', JSON.stringify(r), 'erwartet ' + (A.length + B.length - 1) + ' unbekannte');
+    gleich(
+      r.namen.map(k => fremde(rest(k)).length),
+      [A.length, B.length],
+      'Datei'
+    );
+    H.tu('Entwurf leeren und zurück');
+    GG.entwurf.zeige('A');
+    await H.ruhe(2);
+    const st = H.stand();
+    GG.verlauf.gruppe('Entwurf leeren', () => GBAU.clear());
+    await H.ruhe(2);
+    gleich(fremde(U), [], 'geleert ist geleert');
+    await H.rund(st, 'Entwurf leeren', true);
+    GG.verlauf.zurueck();
+    await H.ruhe(2);
+    gleich(fremde(U), A, 'geleert und zurückgeholt');
+    gleich(fremde(text()), A, 'geleert und zurückgeholt, im Speicher');
+    H.pruefe('fremd');
+  };
   TEILE.alt = async ({ wahl, zeile }) => {
     const P = JSON.parse(wahl),
       I = GBAU.state.items,
       nah = (a, b) => Math.abs(a - b) < 2e-3;
+    // (what leans on a wall took hold of it while the plan was read; it is written with the next change – here a name)
+    GBAU.draftName(GBAU.state.entw.cur, GBAU.draftName(GBAU.state.entw.cur));
     H.pruefe('alter Plan');
     if (I.length !== P.items.length) H.fund('Dinge fehlen', I.length + ' statt ' + P.items.length);
     let fest = 0;
@@ -716,29 +809,35 @@
     const O = H.plaetze(6),
       misst = () => ({ ...H.zaehl(), hoerer: H.hoerer ? H.hoerer() : 0 }),
       EGAL = { objekte: 2, netze: 2, geometrien: 2, texturen: 1, programme: 0, elemente: 6, hoerer: 1 };
+    // n times, and as many times more as long as something still grows (up to five rounds): a stock that is filled once stops growing, what sways
+    // (birds, cars) comes down again – so the lowest of the second half of each round is what counts
     async function oft(was, tun, n = 6) {
       if (!reicht()) return void zeile('Zeit um vor: ' + was);
-      H.tu(was + ` (${n}-mal)`);
-      const M = [];
-      for (let i = 0; i < n; i++) {
-        try {
-          await tun(i);
-        } catch (e) {
-          H.fund('Der Test selbst ist gestolpert', was + ' ' + String(e.stack || e).slice(0, 400));
-          return;
+      const M = [],
+        tief = (r, k) => Math.min(...M.slice(r * n + (n >> 1), (r + 1) * n).map(m => m[k]));
+      let mehr = [];
+      for (let r = 0; r < 5 && reicht(); r++) {
+        H.tu(was + ` (${n}-mal)`);
+        for (let i = 0; i < n; i++) {
+          try {
+            await tun(r * n + i);
+          } catch (e) {
+            H.fund('Der Test selbst ist gestolpert', was + ' ' + String(e.stack || e).slice(0, 400));
+            return;
+          }
+          await H.ruhe(2);
+          GAME.shot();
+          H.pruefe(was);
+          M.push(misst());
         }
-        await H.ruhe(2);
-        GAME.shot();
-        H.pruefe(was);
-        M.push(misst());
+        if (!r) continue;
+        mehr = Object.keys(M[0])
+          .map(k => [k, (tief(r, k) - tief(r - 1, k)) / n])
+          .filter(([k, d]) => d > EGAL[k] / 3);
+        if (!mehr.length) break;
       }
-      const a = M[2],
-        b = M[n - 1],
-        mehr = Object.keys(a)
-          .map(k => [k, (b[k] - a[k]) / (n - 3)])
-          .filter(([k, d]) => d > EGAL[k]);
       zeile(
-        `${was}: ${Object.keys(a)
+        `${was}: ${Object.keys(M[0])
           .map(k => `${k} ${M.map(m => m[k]).join(' ')}`)
           .join(' · ')}`
       );
@@ -746,7 +845,7 @@
         H.fund(
           'wird jedes Mal mehr: ' + mehr.map(e => e[0]).join(', '),
           was,
-          mehr.map(([k, d]) => `${k} +${d.toFixed(1)} je Mal`).join(', ')
+          mehr.map(([k, d]) => `${k} +${d.toFixed(1)} je Mal nach ${M.length}-mal`).join(', ')
         );
     }
     // things set and taken away, one of every kind of building
