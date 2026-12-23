@@ -1005,15 +1005,18 @@ export const GGFBLOCK = (() => {
   const TON = { leimen: 'holz', saegen: 'holz', rauch: 'holz', oel: 'tick' };
   const ton1 = s =>
     FTON.klang(/zwingen|loesen|keile/.test(s.id) ? 'ratsche' : s.id === 'schale' ? 'luft' : TON[s.kap] || 'holz', 0.55);
+  // an arm reaches seven tenths of a metre: what is farther from the eye goes by itself – better no hands than hands that hold nothing
+  const reicht = (o, m) => o.getWorldPosition(p2).distanceTo(cam.position) - m < 0.72;
   function haende(dt) {
     if (!S.haende || S.kam === 'ganz') return GGFHAND.aus();
     R.G.updateMatrixWorld(true);
-    if (S.traegt && S.mass) return GGFHAND.tragen(S.traegt, S.mass, dt);
-    if (R.rolle.visible && W.s.i && W.s.i < 4) {
+    if (S.traegt && S.mass)
+      return reicht(S.traegt, min(S.mass.l, S.mass.b)) ? GGFHAND.tragen(S.traegt, S.mass, dt) : GGFHAND.aus();
+    if (R.rolle.visible && W.s.i && W.s.i < 4 && reicht(R.rolle, 0.18)) {
       p1.set(0, 0.112, -0.18).applyQuaternion(R.rolle.quaternion).add(R.rolle.position);
       return GGFHAND.greifen(R.G, p1, dt);
     }
-    if (S.wischt && R.lappen.visible) {
+    if (S.wischt && R.lappen.visible && reicht(R.lappen, 0)) {
       p1.copy(R.lappen.position);
       p1.y += 0.03;
       return GGFHAND.greifen(R.G, p1, dt, true);
