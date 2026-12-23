@@ -24,6 +24,25 @@ den Rasenmäher herausholen und den Rasen mähen, Werkzeug in den Regalen, Benzi
 Ereignisse: `garage:start` beim Anspringen, `garage:gemaeht` `{ m2, gesamt }` beim Abstellen (und alle 10 m² während des Mähens, dann mit
 `laeuft: true`) – die Aufgabe „Rasen mähen“ nutzt `garage:start`, weitere Aufgaben können darauf aufbauen.
 
+## Die Garage in einem Entwurf des Gartens (natur-haus2, 23.12.2026)
+
+Falko, 23.12.2026, 01:27: „grundsätzlich wollen wir vom jetzigen Heute-Stand ausgehen, wo die Garage noch da steht“; 20.12.2026: die Garage darf versetzt werden, die
+Betonplatte bleibt. Bis dahin kam beim Verschieben die Garage der späteren Phasen (länger, Flachdach mit Solarmodulen), und der goldene Umriss passte zu keiner von
+beiden. Jetzt gilt: **solange der Garten von heute gezeigt wird (Bauphase < `PHN.garage`), ist „Garage“ überall die alte.**
+
+- **Ein starrer Körper:** `GARAGE.entwurf(stand, ort)` stellt die Gruppe `garage-alt` samt Inhalt, Torflügeln, Leuchtröhre, Laterne, Radio und Hocker an `ort` (Mitte und
+  Himmelsrichtung des Tors), mit ihren Kollisionskästen (`e[9]`, ein gemeinsamer Rahmen) und einem eigenen Betonsockel mit Boden. `GAR.alt.toW/toL/axes`, `light`, `switch`,
+  `home`, `bare`, `inside` rechnen mit diesem Rahmen, Mäher und Kanister gehen bei jedem Schritt mit (`garage_play.js` `mitziehen`), auch beim Ziehen. Ohne Änderung
+  steht alles auf die letzte Stelle wie gebaut. Saum, Laub am Rand und der Eimer gehören zur Platte und bleiben liegen.
+- **Grundriss:** `bldRects(BUILD.garage)` und `GBBEST.rechtecke('garage', …)` geben das Quadrat 4 × 4 m unter ihren Wänden (`BUILD.garage.jetzt`); `bldEigen` gibt den der
+  späteren Garage. Umriss, Berater (`GPLAN.site()`), Rasen, Anbau-Wände (`gb_passung.js`: Blech, trägt nichts), Lichterketten, Lieblingsecken, Wege und „Ersetzen“ lesen ihn.
+- **Gespeichert** wird wie bisher `best.garage = { dx, dy, da }`, bezogen auf den Platz der späteren Garage – alte Entwürfe und die Stil-Gärten gelten weiter, und ab
+  `PHN.garage` steht dort die spätere mit derselben Mitte und Torseite. `GBBEST.garVon(da, mitte)` rechnet einen Platz von heute in diese Zahlen um.
+- **Umbauen:** eigene Wandfläche (`GARAGE.blech`, 35 m²), das Satteldach bleibt, kein Wort von Solarmodulen.
+- **Zu Fuß:** „Alte Garage“ heißt der Ort, wo sie steht, die leere Platte „Platte der alten Garage“; der Sprungpunkt liegt vor ihrem Tor.
+
+Geprüft in `viz3/test/unit/heute_garage.test.mjs` (gezeichnete und echte Lage) und `viz3/test/heute_garage.py`.
+
 ## Testen
 
 ```bash

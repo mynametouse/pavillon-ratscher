@@ -20,6 +20,46 @@ function zapfen(K, c, g, kipp) {
   pr.push([0, g]);
   K.dreh('zapfen', c, pr, { seg: 6, kipp });
 }
+// knife and fork, cut out of a sheet as they are stamped: outlines in metres, the handle towards −y
+const MESSER = [
+    [-0.0062, -0.1],
+    [0.0062, -0.1],
+    [0.0068, -0.022],
+    [0.0042, 0],
+    [0.0085, 0.014],
+    [0.009, 0.072],
+    [0.0052, 0.102],
+    [-0.0022, 0.107],
+    [-0.0046, 0.1],
+    [-0.0046, 0],
+    [-0.0068, -0.022],
+  ],
+  GABEL = [
+    [-0.0058, -0.095],
+    [0.0058, -0.095],
+    [0.0034, -0.012],
+    [0.0032, 0.03],
+    [0.0112, 0.049],
+    ...[0, 1, 2, 3].flatMap(i => [
+      [0.0118 - i * 0.00675, 0.066],
+      [0.0118 - i * 0.00675, 0.096],
+      [0.0085 - i * 0.00675, 0.096],
+      [0.0085 - i * 0.00675, 0.066],
+    ]),
+    [-0.0112, 0.049],
+    [-0.0032, 0.03],
+    [-0.0034, -0.012],
+  ];
+function besteck(K, P, x, y, z, s, dreh) {
+  // s: on which side of the table one sits – the handle towards the one who eats
+  K.platte(
+    'silbern',
+    P.map(([a, b]) => [x + a, y - b * s]),
+    z + 0.001,
+    z + 0.0034,
+    { kipp: [['z', dreh, [x, y, 0]]] }
+  );
+}
 // a candle in a glass jar standing on (x, y, z): r, h of the jar, kh how much wax is left
 function glaslicht(K, x, y, z, r, h, kh, o = {}) {
   K.dreh('glas', [x, y, z], H.glasForm(r, h, 0.002), { seg: 12 });
@@ -65,6 +105,9 @@ export const GGD_DEKO = {
   stoff: {
     keramik: { c: 0xe3d8c2, r: 0.42 },
     keramikblau: { c: 0x55748a, r: 0.34 },
+    // (not all metal: a mirror shows the blue of the night, spoons by candlelight are warm)
+    silbern: { c: 0xb6b8b8, r: 0.4, me: 0.3 },
+    kruste: { c: 0xd9a868, r: 0.95 },
     creme1: { c: 0xf6e9d2, r: 0.8, zwei: true },
     creme2: { c: 0xeccfa4, r: 0.8, zwei: true },
     rosa1: { c: 0xf0c3b0, r: 0.8, zwei: true },
@@ -124,7 +167,7 @@ export const GGD_DEKO = {
       text: 'Margeriten, Kornblumen, Mohn und Gräser aus der eigenen Wiese, in der Emaillekanne.',
       kat: 'deko',
       bau: 'strausswiese',
-      mass: [0.35, 0.5, 0.32],
+      mass: [0.35, 0.5, 0.33],
       klein: true,
       boden: true,
       passt: [D, L, G],
@@ -165,6 +208,8 @@ export const GGD_DEKO = {
       bau: 'tuerkranz',
       mass: [0.54, 0.61, 0.14],
       wand: true,
+      tuer: true,
+      haft: [0.24, 0.04, 0.6],
       hoch: 1.35,
       passt: [D, L],
       such: 'Kranz Tür Haustür Willkommen Wand Weide',
@@ -1077,12 +1122,9 @@ export const GGD_DEKO = {
             [px + 0.006, py, z + 0.02, -30, 5, 0.045, 0],
             [px, py + 0.02, z + 0.02, 10, 3, 0.04, 0],
           ]);
-          K.box('blank', px + s * -0.165 - 0.006, px + s * -0.165 + 0.006, py - 0.09, py + 0.1, z + 0.001, z + 0.004, {
-            kipp: [['z', R.r(-3, 3), [px, py, 0]]],
-          });
-          K.box('blank', px + s * 0.162 - 0.007, px + s * 0.162 + 0.007, py - 0.1, py + 0.105, z + 0.001, z + 0.003, {
-            kipp: [['z', R.r(-3, 3), [px, py, 0]]],
-          });
+          // (he who sits there has the fork at his left hand)
+          besteck(K, GABEL, px + s * 0.165, py, z, s, R.r(-3, 3));
+          besteck(K, MESSER, px - s * 0.162, py, z, s, R.r(-3, 3));
           K.dreh(
             'glas',
             [px + s * 0.17, py - s * 0.15, z],
@@ -1141,6 +1183,13 @@ export const GGD_DEKO = {
       glaslicht(K, 0.99, 0.03, z, 0.04, 0.095, 0.05);
       K.box('hirn', -0.8, -0.5, -0.075, 0.085, z, z + 0.018, { r: 0.005, g: 'x' });
       K.kugel('brot', [-0.65, 0.005, z + 0.055], 0.075, { s: [1.4, 0.8, 0.62], seg: [12, 7] });
+      // cut crosswise before it went into the oven
+      for (const [q, h] of [
+        [-0.048, 0.0385],
+        [0, 0.0445],
+        [0.048, 0.0385],
+      ])
+        K.kugel('kruste', [-0.65 + q, 0.005, z + 0.055 + h], 0.03, { s: [0.24, 1.05, 0.14], seg: [7, 4] });
       K.dreh(
         'glas',
         [0.62, 0.02, z],
@@ -1451,7 +1500,7 @@ export const GGD_DEKO = {
         else B.kopf(K, R, 'roeschen', p, aus, R.r(0.046, 0.064), i % 3 ? ROSA : CREME);
       });
       for (const s of [-1, 1]) {
-        H.fleck(K, 'erde', [s * w, 0, 0.002], 0.27, 0.04, R, { n: 22, oval: 1.25, wild: 0.24, kruemel: 5 });
+        H.fleck(K, 'erdreich', [s * w, 0, 0.002], 0.27, 0.04, R, { n: 22, oval: 1.25, wild: 0.24, kruemel: 5 });
         H.halme(K, 'halmgruen', [s * w, 0.28, 0], 0.08, 12, 0.08, 0.2, R);
         H.halme(K, 'halmgruen', [s * w, -0.28, 0], 0.08, 12, 0.08, 0.2, R);
       }

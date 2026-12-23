@@ -227,7 +227,7 @@ with lib.browser() as b:
         name = E(f"GPLAN.M.fullName(GPLAN.data.db.byId.get('{G['apple']}'))")
         # the figure 1.3 m south of the apple, looking at it (and down a little)
         E(f"GAME.view({it['x']}, {it['y'] - 1.3}, 1.7, 0, -24, 62); GAME.step(0.1); GAME.shot()")
-        pA = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
+        pA = lib.progs_liste(pg)
         labels = []
         for k in steps:
             best = J("GAME.step(0.05).best"); labels.append(best)
@@ -247,8 +247,8 @@ with lib.browser() as b:
         # (since „Garten gestalten“ the planner also says gplan:schritt {} for every step of „Rückgängig“ – counted here are the steps of planting)
         ck('planting: events gplan:schritt for each step and gplan:gepflanzt with the plant',
            'gplan:gepflanzt' in json.dumps(evs) and sum(1 for e in evs if e[0] == 'gplan:schritt' and (e[1] or {}).get('schritt')) == len(steps), json.dumps(evs)[:300])
-        E("GAME.step(0.1); GAME.shot()"); pB = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
-        ck('planting: no new shader programs for hole, heap, stake and the young tree', pB <= pA, f'{pA} -> {pB}')
+        E("GAME.step(0.1); GAME.shot()"); pB = lib.progs_neu(pA, lib.progs_liste(pg))
+        ck('planting: no new shader programs for hole, heap, stake and the young tree', not pB, json.dumps([len(pA), pB]))
         lib.shot(pg, OUT, 'k_gepflanzt')
         # „im Garten: aus“ hides only the planned plants
         E("GPLAN.setShow(false); GAME.step(0.1)"); s1 = J("GPLAN.G3.stats")

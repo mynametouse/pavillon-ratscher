@@ -74,11 +74,13 @@ with lib.browser() as b:
         # (V23b: folded to one line at first, like „Stil“ – the panel has to do without scrolling at 1280 × 760)
         zu = J(f"(s => s && [s.querySelector('details').open, s.querySelector('summary').textContent])(document.querySelector('{SEC}'))")
         ck('at first „Budget“ is one line with the sum', bool(zu) and zu[0] is False and 'Budget' in zu[1] and '€' in zu[1], json.dumps(zu, ensure_ascii=False))
+        ck('folded, it holds no levels yet: a click on a house does not wait for them', E(f"document.querySelectorAll('{SEC} [data-s]').length") == 0)
         click(f'{SEC} summary')
         settle(3)
         u = J(UI)
+        # (natur-ordnung, 23.12.2026: size and turning come first now, then the folded sections)
         ck('an arbour chosen: „Budget“ right after „Stil“, four prices that rise, no level on yet, the sum is what it costs now',
-           u and [q for q in u['order'] if not q.startswith('assi')][:3] == ['bau', 'stile', 'budget'] and len(u['preise']) == 4 and u['preise'] == sorted(u['preise']) and u['preise'][3] > 2.5 * u['preise'][0]
+           u and [q for q in u['order'] if not q.startswith('assi')][:4] == ['bau', 'bau-rest', 'stile', 'budget'] and len(u['preise']) == 4 and u['preise'] == sorted(u['preise']) and u['preise'][3] > 2.5 * u['preise'][0]
            and u['zahl'] == E(f"GBLISTE.summe(GBAU.built(GBAU.state.items.find(q => q.id === {a}))).alles"), json.dumps(u, ensure_ascii=False))
         E("GBAU.view('3d')")
         settle(4)
@@ -184,6 +186,10 @@ with lib.browser() as b:
         v1 = [opts(a), opts(s2)]
         both = E(f"[{a}, {s2}].reduce((s, i) => s + GBLISTE.summe(GBAU.built(GBAU.state.items.find(q => q.id === i))).alles, 0)")
         ck('„Geld verteilen“: both buildings get their share, together no more than there is', all(o.get('budget') for o in v1) and both <= 3600, json.dumps([both, [o.get('budget', {}).get('e') for o in v1]]))
+        # (its place, whether or not its four seconds are over on a slow machine)
+        t6 = J("""(() => { const t = document.getElementById('toast'), z = t.hidden; t.hidden = false;
+          const a = t.getBoundingClientRect(), b = document.getElementById('ggpop').getBoundingClientRect(); t.hidden = z; return [a.left, a.right, b.left, t.textContent]; })()""")
+        ck('the message says who got what, beside the window and not under it', 324 <= t6[0] < t6[1] <= t6[2] and 'Geräteschuppen: ' in t6[3], json.dumps(t6, ensure_ascii=False))
         page_shot('06_verteilt')
         pg.keyboard.press('Control+z')
         settle(4)

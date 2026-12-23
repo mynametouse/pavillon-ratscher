@@ -366,6 +366,51 @@ test('one sentence for every level: money, years, ten years – and the money ad
   assert.match(G.satz('laube', G.stufen('laube', {})[0].o), /ein neues Dach.*Dachpappe nachkleben.*neu ausrichten/);
 });
 
+test('the folded line needs no ladder: the price and the number of levels, the same as the ladder says', () => {
+  for (const T of TYPEN) {
+    assert.equal(G.anzahl(T.id, {}), G.stufen(T.id, {}).length, T.id);
+    assert.equal(G.kosten(T.id, {}), preis(T.id, {}), T.id);
+  }
+  const o = { deck: 'blech', tuer: 'doppelglas' },
+    fest = G.vonHand('laube', o);
+  assert.equal(G.anzahl('laube', o, { fest }), G.stufen('laube', o, { fest }).length);
+  // the plan remembers which level the sum bought, and nothing else in that place
+  const s = b => (GBKAT.opts('laube', { budget: Object.assign({ e: 3000 }, b) }).budget || {}).s;
+  assert.deepEqual(
+    [s({ s: 'solide+' }), s({ s: '<b>' }), s({ s: 7 }), s({})],
+    ['solide+', undefined, undefined, undefined]
+  );
+});
+
+test('the grain of a rafter and of a knee brace runs along it, on one board of the photo: no joint crosses it', () => {
+  const br = GBBDAT.FOTO.larch[0];
+  let n = 0;
+  for (const typ of ['laube', 'pulthaus', 'sitzpavillon', 'anbau-vordach', 'gewaechshaus'])
+    for (const p of GBBAU.build(typ, {}).parts) {
+      if (p.t !== 'prism') continue;
+      const f = GBBFEIN.laengs(p);
+      if (!['Sparren', 'Kopfband'].includes(p.bt)) {
+        if (/schalung|innenseite|Deckung/.test(p.bt || '')) assert.equal(f, null, `${typ} ${p.bt}: a surface`);
+        continue;
+      }
+      n++;
+      const L = Math.max(
+        ...p.poly.map((q, i) => Math.hypot(...[0, 1].map(k => q[k] - p.poly[(i + 1) % p.poly.length][k])))
+      );
+      for (const na of [1, 0]) {
+        const Q = p.poly.flatMap(([b, z]) => [p.a0, p.a1].map(a => f(b, z, a, 0, 0, na))),
+          [u, v] = [0, 1].map(k => Q.map(q => q[k]));
+        assert.equal(
+          Math.floor(Math.min(...u) / br),
+          Math.floor((Math.max(...u) - 1e-9) / br),
+          `${typ} ${p.bt}: one board`
+        );
+        assert.ok(Math.max(...v) - Math.min(...v) >= L - 1e-6, `${typ} ${p.bt}: along its length`);
+      }
+    }
+  assert.ok(n > 40, String(n));
+});
+
 test('drawn board by board: every part keeps its place, no broken triangle, only where money was thought about', () => {
   for (const p of GBBAU.build('laube', {}).parts) assert.ok(!p.fein, 'a plan from before is drawn as ever');
   const gesehen = new Set();

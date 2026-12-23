@@ -46,6 +46,8 @@ Stirnholzbrett, Kaffee. Kein Logo, keine Schrift. Die Plätze, die das Werkstatt
 - Durch Nagellöcher im Blech blinkt am Tag der Himmel. Abends brennt die Laterne am Haken, sobald jemand kommt (Schalter „Laterne an/aus“), und durch das offene Tor
   fällt ihr Licht auf die Wiese. Die Leuchtröhre am Torschalter bleibt, wie sie war.
 - Außen die Leiter am Haken, Beulen im Blech, Rost und Algen; innen Ölfleck, Reifenspuren, Spinnweben.
+- Im Planer bleibt sie sie selbst: Verschoben und gedreht steht dieselbe Garage mit allem Inhalt da, ihr Umriss liegt genau unter den Wänden
+  (`docs/features/garage.md`, „Die Garage in einem Entwurf des Gartens“).
 
 **Carport und rund um die Häuser.** Brennholz unter der Plane, Hackklotz mit Axt, Fahrrad, grüner Stuhl, Gasflasche, Schwalbennest; an der Hütte Bank mit Katze (streicheln),
 Farbe und Leiter, Nistkasten, Wespennest, Rinne mit Fallrohr; Brennnesseln, wo kein Mäher hinkommt.

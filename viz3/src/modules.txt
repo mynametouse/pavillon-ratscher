@@ -3,8 +3,11 @@
 # module needs from further down goes through LATE, core/late.js). The order matters: meshes before render/zmerge.js get merged; point
 # lights are created in pavilion/interior.js, garden/workshop_lamp.js and garden/garten_in.js (one shared). A new module goes below everything it imports – usually before boot/boot.js.
 
+boot/laden_zeit.js          # natur-laden where the time of the start goes: sums per section, module, callback, files – imports nothing (LADEZEIT)
 core/late.js                # LATE: what a module needs from a module further down (handed over when that one loads)
 core/save.js                # SAVE: every value kept in this browser (registry, safe reads/writes, migrations, test hooks)
+boot/laden_bilder.js        # natur-laden textures from pictures: unpacked by the browser's helpers just ahead of their upload – imports nothing (LADEBILDER)
+boot/laden_stufe.js         # natur-laden the quality tier the graphics test found, kept for the next visits on the same machine (LADESTUFE)
 core/matrizen.js             # farb-buendel the matrices of what stands still are not worked out anew in every picture (MATRIZEN; ?nomatrizen)
 core/gartenrahmen.js         # lage the garden turned to its real place against the world: the one place that knows the turn (LAGE; ?lage=echt)
 core/head.js                # renderer, scene, camera, query flags, small helpers (THREE also on window)
@@ -39,6 +42,7 @@ render/schatten_wahl_netz.js # garten-buendel-schatten the parts of one thing as
 render/schatten_wahl.js     # garten-buendel-schatten the sun's shadow pass leaves out calls that put nothing into the map one could see: empty instanced meshes, shadows under two texels (SCHATTENWAHL)
 garden/site_base.js         # existing garden buildings: helpers and materials
 garden/garten_kit.js        # feat/garten: furnishing kit for the garden buildings (small things, canvas textures, lamp/seat registries)
+garden/boden_alt.js         # natur-aussen old ground: the picture of dug earth, the weathered concrete slab at the gate with its overgrown edges (BODENALT)
 garden/huelle.js            # echt-bauen umbau: the hulls of the buildings of today as a function of their openings – walls as data, built anew when a draft opens or closes something (HUELLE)
 # natur-haus1: used by the bungalow, the greenhouse and the washhouse below while they build
 garden/details_haus1.js     # natur-haus1 small things and traces of weather at the three buildings: one mesh per material, drawn from near, one picture each (HAUS1)
@@ -85,8 +89,10 @@ garden/baum_krone.js        # natur-baeume a crown's light worked out once: norm
 garden/baum_licht.js        # natur-baeume how leaves take the light: a few lines in the kit's leaf material (BAUMLICHT)
 garden/trees.js             # 
 garden/grass.js             # 
+garden/baum_jung.js         # natur-baeume the young trees of today: stem, twigs, small leaves; the earth they were set into – pure (BAUMJUNG)
 garden/heute_reg.js         # garten-bestand (V20t) the small things of today as things of their own: group, colliders, seats (HEUTE)
 garden/garten_heute.js      # the garden of today: small things on Falko's photos of 26.10.2026 (brush pile, table, parasol, board, stack, logs)
+boot/laden_shader.js        # natur-laden the programs of the sun's shadow and of the passes over the picture made with the others, not in the first picture (LADESHADER)
 render/render.js            # render pipeline, quality tiers, HDRI image light, baked GI (and its day/night mixing)
 garden/baum_ao.js           # natur-baeume leaves keep a quarter of the still picture's ambient occlusion – a crown has its own shade (BAUMAO)
 render/modes.js             # light moods day/gold/dusk, setMode (auto/night → time/daynight.js)
@@ -102,6 +108,7 @@ pavilion/phases.js          # construction phases with materials and costs (data
 pavilion/phaseui.js         # 
 npc/npc.js                  # Hubert, Ronald, goats, tractor: walkers, dialogue UI
 npc/npc_real.js             # rigged glTF figures for the neighbours, figure shadows
+boot/laden_netze.js         # natur-laden the parts of many meshes written straight into one net, bit for bit as three would – pure (LADENETZE)
 render/zmerge.js            # merges the static meshes created so far (later modules are not merged)
 # feat/garten-buendel-fern
 render/fern_buendel.js      # garten-buendel-fern the parts of each door (leaf, frame of a pane …) and of the band saw's head merged per material inside their moving group, once at load (FERNBUENDEL, ?nobuendelfern)
@@ -378,6 +385,7 @@ gg/gg_stile.js              # feat/garten-stile the section „Stil“ of the pr
 gg/gg_loch_rein.js          # echt-bauen a hole in the ground as one sees it: its inside thrown onto the opening – pure (GGLOCHREIN)
 gg/gg_mulde.js              # echt-bauen gelaende … drawn, for the holes that carry `mulde` (GGMULDE)
 gg/gg_loch.js               # echt-bauen the holes of a building show, drawn from that (GGLOCH)
+gg/gg_ordnung.js            # natur-ordnung what stands where: seven shelves, their groups, the same thing once, the search with everyday words, the tools – pure, imports nothing (GGORD)
 gg/gg_rahmen.js             # Garten gestalten: bar, views, one undo, drafts, keys, the contract for the other modules (GG)
 gg/gg_bibliothek.js         # Garten gestalten: the library – shelves, search, cards; arms what is set next (GG.bibliothek)
 gg/gg_eigenschaften.js      # Garten gestalten: the properties of what is chosen – thing, plant, pavilion, building of today (GG.eigenschaften)
@@ -387,6 +395,7 @@ gg/gg_luftbild.js           # luftbild the official aerial photo over the plan, 
 gg/gg_zeichnen_rein.js      # natur-wege the stroke of a hand calmed, points on a line, calmer and livelier, what the pointer takes – pure (GGZREIN)
 gg/gg_zeichnen.js           # natur-wege free forms drawn by hand in the plan and the Vogelblick, their points as handles, the section „Form“ (GGZEICHNEN)
 gg/gg_linien.js             # natur-linien the section „Durchgang“ of the properties: a gate or a gap anywhere along a fence, a hedge, a wall (GGLINIEN)
+gg/gg_neu.js                # natur-ordnung „Was ist neu?“: six pictures at the first start of a new version (GGNEU)
 gg/gg_datei.js              # garten-richtig drafts as files: one or all saved as a download, loaded into free drafts (GGDATEI)
 gg/gg_anbau.js              # garten-anbau a lean-to in the properties: where it leans, how it was fitted; the veranda's railings (GGANBAU)
 gg/gg_umbau.js              # garten-umbau a building of today in the properties: paint the façade, cover the roof anew, what it takes (GGUMBAU)
@@ -398,9 +407,11 @@ gg/gg_oeffnung.js           # garten-oeffnung „Fenster und Türen“ in the pr
 # feat/garten-innen: furnishing the planned buildings with real things and using them (after the things, the phases and the mode they read)
 gbau/gb_innen.js            # feat/garten-innen the furnishing as data: sets laid out for the room, rules, use points; registers with GBBAU – pure (GBINNEN)
 gg/gg_innen.js              # feat/garten-innen the things in the buildings in 3D, loaded when near or chosen (GGINNEN)
+gg/gg_feuer_rauch.js        # natur-verweilen smoke and steam as many small pale clouds: how one looks and moves – pure (GGRAUCH)
 gg/gg_feuer.js              # feat/garten-innen fire, stoves, the Aufguss, the shower: state, light, glow, flames, smoke, steam, sounds (GGFEUER)
 gg/gg_dinge_tun.js         # natur-aussen pieces that move: a wind chime that rings, a pump's handle and its water (GGTUN)
 gg/gg_nutzen.js             # feat/garten-innen using them: sit, lie, lamps with the shared garden light (GGNUTZEN)
+gg/gg_dinge_wand_rein.js    # natur-aussen a wall seen square on: windows, shutters, doors, and where between them a lamp or a flower box has room – pure (GGWANDREIN)
 gg/gg_dinge_wand.js         # natur-aussen a lamp or a wreath takes hold of the wall of a house (GGWAND)
 gg/gg_szenen.js             # natur-szenen ready-made corners: on the shelf, at the pointer as they will stand, set with one click, by evening light (GGSZENEN)
 gg/gg_einrichten.js         # feat/garten-innen furnishing in the mode: properties, the shelf „Einrichtung“, setting and choosing from above and on foot (GGEINR)
@@ -447,6 +458,7 @@ gg/gg_hand_dabei.js         # natur-trupp the tool comes along in the hand, to i
 gg/gg_hand.js               # echt-bauen hand the people who build: stand, walk, carry, work (GGHAND)
 gg/gg_schau_rein.js         # echt-bauen schau the building site: measures of the parts, stacks on free ground, a grid for the ways – pure (GGSCHREIN)
 gg/gg_schau_buch.js         # echt-bauen schau the screenplay of a step: who fetches, carries, sets and fixes what when, the film's time, the best view – pure (GGSCHBUCH)
+gg/gg_schau_mahd.js         # natur-trupp the building site is mown as long as somebody builds: two metres round it, a step round the stacks (GGMAHD)
 gg/gg_schau_kern.js         # echt-bauen schau the stage: all parts in one mesh per material, people, wheelbarrows, the camera; surroundings handed in (GGSCHKERN)
 gg/gg_schau_ui.js           # echt-bauen schau the bar, the card of the step, who does what (GGSCHUI)
 gg/gg_schau_trupp.js        # natur-trupp who builds along: the row of heads, the choice kept, the timetable of a plan (GGTRUPP)

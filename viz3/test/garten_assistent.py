@@ -66,7 +66,10 @@ with lib.browser() as b:
         raf()
         landen()
         # ---- the entry
-        ck('on top of the library stands „Was soll es werden?“', E("(() => { const b = document.querySelector('#ggbib .gg-assi-start'); return !!b && b.offsetHeight > 30 && /Was soll es werden/.test(b.textContent); })()"))
+        # (natur-ordnung, 23.12.2026: it stands on the shelf „Bauten“, where one looks for a building – and gives its place to the cards everywhere else)
+        ck('on the other shelves the entry is not in the way', E("getComputedStyle(document.querySelector('#ggbib .gg-assi-start')).display") == 'none')
+        lib.regal(pg, 'bauten'); steps(1); raf()
+        ck('on top of the shelf „Bauten“ stands „Was soll es werden?“', E("(() => { const b = document.querySelector('#ggbib .gg-assi-start'); return !!b && b.offsetHeight > 30 && /Was soll es werden/.test(b.textContent); })()"))
         bild('a_bibliothek')
         t0 = time.time()
         pg.click('#ggbib .gg-assi-start')
@@ -151,7 +154,7 @@ with lib.browser() as b:
         ck('the adviser has no objection (the path before the door takes a bend – the assistant said so)', all(k == 'weg' for k in w), json.dumps(w))
         voll += [('steht', q) for q in J(PRUEF)]
         landen()
-        n = J("({ b: GGASSI.U.blick, bar: getComputedStyle(document.querySelector('.gg-griff-schnell')).display })")
+        n = J("({ b: GGASSI.U.blick, bar: (e => (e && !e.hidden ? getComputedStyle(e).display : 'none'))(document.querySelector('.gg-griff-schnell')) })")
         # … and the picture really gets there (not the workplace's own view of what is chosen)
         steps(30, 0.05)
         pj = J("({ az: GAME.P.az, r: GAME.P.r, x: GAME.P.tgt[0], y: GAME.P.tgt[1] })")

@@ -1,6 +1,6 @@
 // ===================== natur-aussen: the pictures the new things wear, drawn in the page when first used (GGBILDER) =====================
 // Each: (q, c, rnd) → [repeat across, repeat up] in pictures per metre (q the canvas' context, c the canvas – set its size –, rnd a stream of random
-// numbers). At most 512 px, nothing loaded. gg_dinge.js bild() asks here first.
+// numbers). At most 1024 px, nothing loaded. gg_dinge.js bild() asks here first.
 import { GGHILF } from './gg_dinge_hilf.js';
 export const GGBILDER = (() => {
   const TAU = Math.PI * 2;
@@ -23,37 +23,61 @@ export const GGBILDER = (() => {
     q.save();
     q.translate(x, y);
     q.rotate(a);
-    for (const s of [-1, 1]) {
+    // the outline of one half, g times as wide and long
+    const halb = (s, g = 1) => {
       q.beginPath();
-      q.moveTo(0, 0);
+      q.moveTo(0, (g - 1) * l * 0.5);
       for (let i = 1; i <= n; i++) {
         const t = i / n,
           z = o.zahn && i % 2 && i < n ? 1.16 : 1;
-        q.lineTo(M(t) + s * W(t) * z, -t * l - (z > 1 ? l * 0.02 : 0));
+        q.lineTo(M(t) + s * W(t) * z * g, -t * l * g - (z > 1 ? l * 0.02 : 0) + (g - 1) * l * 0.5);
       }
-      for (let i = n - 1; i >= 0; i--) q.lineTo(M(i / n), (-i / n) * l);
+      for (let i = n - 1; i >= 0; i--) q.lineTo(M(i / n), (-i / n) * l * g + (g - 1) * l * 0.5);
       q.closePath();
-      // the half towards the light (upper left) and the one away from it
-      const hell = s * Math.cos(a) - Math.sin(a) * 0.4 < 0;
-      q.fillStyle = hsl(F[0] - (hell ? 3 : 0), F[1], F[2] * (hell ? 1.2 : 0.84));
+    };
+    // its shade on the leaves below it (too faint to count where nothing is painted yet: the cards are cut at a third)
+    if (l > 12)
+      for (const g of [1.16, 1.07])
+        for (const s of [-1, 1]) {
+          halb(s, g);
+          q.fillStyle = hsl(F[0] + 14, 45, 5, 0.12);
+          q.fill();
+        }
+    for (const s of [-1, 1]) {
+      halb(s);
+      // the half towards the light (upper left) and the one away from it; each rises from the midrib and falls to its edge, the tip a little paler
+      const hell = s * Math.cos(a) - Math.sin(a) * 0.4 < 0,
+        k = hell ? 1.13 : 0.86,
+        g = q.createLinearGradient(0, -l * 0.42, (s * b) / 2, -l * 0.6);
+      g.addColorStop(0, hsl(F[0] + 2, F[1], F[2] * k * 0.88));
+      g.addColorStop(0.45, hsl(F[0] - (hell ? 3 : 0), F[1], F[2] * k * 1.08));
+      g.addColorStop(1, hsl(F[0] - 2, F[1] * 0.94, F[2] * k * 0.92));
+      q.fillStyle = g;
       q.fill();
     }
     q.lineCap = 'round';
     const v = o.rippen ?? 4;
-    q.strokeStyle = hsl(F[0] - 8, F[1] * 0.7, Math.min(82, F[2] * 1.55), 0.55);
-    q.lineWidth = Math.max(0.5, b * 0.03);
-    q.beginPath();
-    for (let i = 1; i <= v; i++) {
-      const t = (i - 0.35) / (v + 0.6),
-        u = Math.min(0.97, t + 0.2);
-      for (const s of [-1, 1]) {
-        q.moveTo(M(t), -t * l);
-        q.lineTo(M(u) + s * W(u) * 0.86, -u * l);
+    // side veins: a fine dark furrow, a finer light line beside it
+    if (v)
+      for (const [f, d, w] of [
+        [hsl(F[0] + 8, F[1], F[2] * 0.6, 0.4), 0, 0.034],
+        [hsl(F[0] - 8, F[1] * 0.8, Math.min(76, F[2] * 1.45), 0.34), -0.011, 0.02],
+      ]) {
+        q.strokeStyle = f;
+        q.lineWidth = Math.max(0.35, b * w);
+        q.beginPath();
+        for (let i = 1; i <= v; i++) {
+          const t = (i - 0.35) / (v + 0.6),
+            u = Math.min(0.97, t + 0.2);
+          for (const s of [-1, 1]) {
+            q.moveTo(M(t), (-t + d) * l);
+            q.quadraticCurveTo(M(t) + s * W(t) * 0.5, (-t - 0.07 + d) * l, M(u) + s * W(u) * 0.9, (-u + d) * l);
+          }
+        }
+        q.stroke();
       }
-    }
-    q.stroke();
-    q.strokeStyle = hsl(F[0] - 10, F[1] * 0.65, Math.min(86, F[2] * 1.75), 0.85);
-    q.lineWidth = Math.max(0.7, b * 0.06);
+    q.strokeStyle = hsl(F[0] - 10, F[1] * 0.72, Math.min(80, F[2] * 1.5), 0.62);
+    q.lineWidth = Math.max(0.5, b * 0.036);
     q.beginPath();
     q.moveTo(0, 0);
     for (let i = 1; i <= 5; i++) q.lineTo(M(i / 5.3), (-i / 5.3) * l);
@@ -111,7 +135,11 @@ export const GGBILDER = (() => {
   }
   // the cells of a sheet, each drawn round its own middle
   function bogen(q, c, rnd, ZELLEN, MAL) {
-    c.width = c.height = 512;
+    // (twice as fine where the machine is not a slow one: a leaf of 10 cm has 70 px then)
+    const w = typeof window !== 'undefined' && window.GAME,
+      g = w && w.RENDER && w.RENDER.tier === 'schnell' ? 1 : 2;
+    c.width = c.height = 512 * g;
+    q.scale(g, g);
     for (const [k, [x, y]] of Object.entries(ZELLEN)) {
       if (!MAL[k]) continue;
       q.save();
@@ -128,7 +156,26 @@ export const GGBILDER = (() => {
   const GRUEN = [98, 38, 31];
   const LAUB = {
     busch: (q, R) => buschel(q, R, 30, 24, 34, 0.56, GRUEN, { zahn: 0 }),
-    gross: (q, R) => buschel(q, R, 13, 40, 52, 0.66, [100, 40, 30], { zahn: 11, rippen: 6, p: 0.68, r: 62 }),
+    // broad toothed leaves over each other like shingles, their tips hanging to the lower edge, the upper ones on top
+    gross: (q, R) => {
+      for (const [y, m, w, k] of [
+        [66, 3, 58, 0.78],
+        [46, 4, 82, 0.9],
+        [25, 4, 84, 1],
+        [7, 3, 56, 1.08],
+      ])
+        for (let i = 0; i < m; i++) {
+          const x = 64 + ((i - (m - 1) / 2) * w) / (m - 1) + (R() - 0.5) * 9,
+            a = Math.PI - ((x - 64) / 64) * 0.95 + (R() - 0.5) * 0.4,
+            l = (46 + R() * 9) * (0.94 + 0.1 * k);
+          blatt(q, x, y + R() * 8, l, a, l * (0.6 + R() * 0.1), [101 + R() * 9, 38 + R() * 6, 28 * k + R() * 6], {
+            zahn: 9,
+            rippen: 6,
+            p: 0.7,
+            krumm: (R() - 0.5) * 0.24,
+          });
+        }
+    },
     fein: (q, R) => buschel(q, R, 95, 9, 15, 0.5, [96, 36, 32], { rippen: 0, r: 60 }),
     silber: (q, R) => {
       for (let i = 0; i < 46; i++) {
@@ -241,16 +288,35 @@ export const GGBILDER = (() => {
       }
     },
     basilikum: (q, R) => buschel(q, R, 21, 27, 37, 0.7, [94, 50, 36], { p: 0.66, rippen: 4, krumm: 0.05, r: 60 }),
+    // a spur of the pear: oval leaves with a fine tip, each on its own long stalk, air between them – the dark ones behind, the light ones in front
     birne: (q, R) => {
-      strich(q, 64, 126, 62, 60, 4.2, 'hsl(28,22%,32%)', 5);
-      for (let i = 0; i < 13; i++) {
-        const t = i / 12,
-          a = (i % 2 ? 1 : -1) * (1.65 - t * 1.5) + (R() - 0.5) * 0.3,
-          y = 100 - t * 38;
-        blatt(q, 63, y, 45 + R() * 14, a, 27 + R() * 6, [99 + R() * 9, 42, 21 + t * 14 + R() * 5], {
-          zahn: 10,
+      strich(q, 64, 126, 63, 78, 4, 'hsl(28,22%,32%)', 4);
+      for (const [i, [y, w, stiel, l]] of [
+        [106, -1.8, 13, 35],
+        [105, 1.78, 14, 35],
+        [98, -1.28, 21, 36],
+        [97, 1.24, 22, 36],
+        [88, -0.8, 27, 36],
+        [86, 0.76, 27, 37],
+        [80, -0.3, 29, 37],
+        [80, 0.26, 24, 36],
+        [103, -1.42, 5, 29],
+        [101, 1.5, 6, 29],
+        [92, -0.62, 8, 30],
+        [90, 0.7, 9, 30],
+        [84, 0.02, 7, 31],
+      ].entries()) {
+        const a = w + (R() - 0.5) * 0.22,
+          L = l * (0.92 + R() * 0.16),
+          b = L * (0.54 + R() * 0.08),
+          x = 64 + Math.sin(a) * stiel,
+          h = y - Math.cos(a) * stiel;
+        strich(q, 64, y + 3, x, h, 1.5, 'hsl(82,36%,42%)', Math.sin(a) * 2);
+        blatt(q, x, h, L, a * 1.08, b, [98 + R() * 9, 44, 23 + (i > 7 ? 11 : 0) + i * 0.3 + R() * 5], {
           rippen: 5,
-          p: 0.72,
+          p: 0.74,
+          e: 0.86,
+          krumm: i % 2 ? 0.07 : -0.07,
         });
       }
     },

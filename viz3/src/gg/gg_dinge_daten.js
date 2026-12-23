@@ -17,7 +17,8 @@
 //   decke   it hangs from the ceiling: the origin is at its top, the thing below it
 //   klein   it stands on a table, bench or shelf rather than on the floor
 //   leucht  a lamp's model: part of the name of the material that glows when it is on (a material that glows by itself is found
-//           without it);  flamme: … of the material that is only there while it burns;  docht: [x, y, z] where a small flame burns
+//           without it);  schirm: which of its meshes is the milky glass round the bulb (0: the first);
+//           flamme: … of the material that is only there while it burns;  docht: [x, y, z] where a small flame burns
 //           while the lamp is on (lanterns, candles – models without a flame of their own)
 //   passt   where it belongs: 'laube' | 'sauna' | 'schuppen' | 'glas' | 'draussen'
 //   nutzen  what one does with it: [{ art, at, … }] – art 'sitzen' | 'liegen': at [x, y] the seat, eye the eyes above the thing's
@@ -366,6 +367,7 @@ export const GGDATEN = (() => {
       mass: [0.43, 0.95, 0.43],
       decke: true,
       leucht: 'globe',
+      schirm: 0,
       passt: [L, G, U],
       nutzen: [{ art: 'licht', at: [0, 0, -0.75], farbe: 0xffe2b8, weite: 6, staerke: 1.6 }],
       preis: 70,
@@ -3513,13 +3515,18 @@ export const GGDATEN = (() => {
             const h = sp.length < 3 ? 0 : -tief * gr * (4 * i * i - 0.5) * 0.5;
             return [0, 1, 2].map(k => (p.fuss ? [x, y, z][k] : m[k]) + u[k] * i * gr + v[k] * t * gr + n[k] * h);
           },
+          // (leaves lie turned to the sky, also below the middle of their bush: a normal that looks at the ground would leave them black)
           N = q => {
-            if (!p.mitte) return n;
-            const d = [q[0] - p.mitte[0], q[1] - p.mitte[1], q[2] - p.mitte[2]],
-              l = Math.hypot(...d) || 1,
-              o = mal(d, 0.75 / l, n, 0.35),
-              lo = Math.hypot(...o) || 1;
-            return o.map(w => w / lo);
+            let o = n[2] < 0 ? n.map(w => -w) : n.slice();
+            if (p.mitte) {
+              const d = [q[0] - p.mitte[0], q[1] - p.mitte[1], q[2] - p.mitte[2]];
+              o = mal(d, 0.75 / (Math.hypot(...d) || 1), n, 0.35);
+            }
+            const lo = Math.hypot(...o) || 1;
+            o = o.map(w => w / lo);
+            o[2] = o[2] < 0 ? 0.2 + 0.2 * o[2] : 0.2 + 0.8 * o[2];
+            const l1 = Math.hypot(...o);
+            return o.map(w => w / l1);
           },
           [t0, t1] = p.fuss ? [0, 1] : [-0.5, 0.5];
         for (let i = 0; i + 1 < sp.length; i++) {

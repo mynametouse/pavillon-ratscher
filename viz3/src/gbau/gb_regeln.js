@@ -360,7 +360,8 @@ export const GBREGELN = (() => {
   function check(items, site, x = {}) {
     const out = [],
       add = (id, lvl, k, text, grund) => out.push({ id, lvl, k, text, grund: grund || '' });
-    const closed = items.filter(it => it.B.facts.geschlossen);
+    const closed = items.filter(it => it.B.facts.geschlossen),
+      lose = []; // natur-szenen: [id, metres to the brook] of the loose things there
     let atBoundary = 0;
     // garten-wasser2: brooks as chains with their spring stones – worked out once per check, when a water asks
     let WP = null;
@@ -444,7 +445,9 @@ export const GBREGELN = (() => {
       // ---- the brook ----
       if (site && site.brook && !f.flaeche) {
         const db = Math.min(...foot.map(p => site.brook(p[0], p[1])));
-        if (db < 10)
+        // natur-szenen: a bench, a lantern, a tray is no building – one word for all the loose things there (below), not one each
+        if (db < 10 && typeOf(it) === 'ding') lose.push([it.id, db]);
+        else if (db < 10)
           add(
             it.id,
             db < 5 ? 'warn' : 'hint',
@@ -553,7 +556,7 @@ export const GBREGELN = (() => {
             'Als Treppe aus flachen Becken bauen, jedes waagerecht mit 5 bis 15 cm Fall zum nächsten – so bleibt Wasser stehen, wenn die Pumpe aus ist, und Vögel können trinken. Die Folie an den Rändern hochziehen (Kapillarsperre), sonst saugt der Rasen den Lauf leer. Pumpe: je 10 cm Bachbreite rund 1000 bis 1500 Liter in der Stunde; ein Solarmodul reicht für ein Rinnsal. Das Becken am Ende muss das Wasser fassen, das im Lauf unterwegs ist. ' +
               (hatQ
                 ? 'Pumpe, Schlauch und Becken stehen beim Quellstein dieses Laufs in der Materialliste – einmal je Lauf.'
-                : 'Pumpe, Schlauch und Becken kommen mit einem Quellstein in die Materialliste (Regal „Flächen & Wege“): ihn an den Anfang des Laufs setzen – einmal je Lauf.')
+                : 'Pumpe, Schlauch und Becken kommen mit einem Quellstein in die Materialliste (Regal „Wege“): ihn an den Anfang des Laufs setzen – einmal je Lauf.')
           );
           // garten-wasser2: this piece ends in a pond
           if (wplan().muendet.has(it.id))
@@ -1268,6 +1271,15 @@ export const GBREGELN = (() => {
           );
       }
     }
+    // ---- natur-szenen: loose things by the brook, all together ----
+    if (lose.length)
+      add(
+        lose.reduce((a, b) => (b[1] < a[1] ? b : a))[0],
+        'hint',
+        'bach',
+        `${lose.length === 1 ? 'Ein loses Ding steht' : lose.length + ' lose Dinge stehen'} nah am Bach (${de(Math.min(...lose.map(q => q[1])))} m) – vor Hochwasser wegräumen.`,
+        `Im Gewässerrandstreifen (im Außenbereich 10 m, im Ort 5 m) darf nichts auf Dauer liegen, was Hochwasser forttragen kann. Bank, Laterne und Kissen für die Zeit, in der man dort sitzt, sind kein Bauwerk (${QUELLE.bach}).`
+      );
     // ---- the whole plan: building law in the Außenbereich ----
     if (closed.length) {
       const sum = closed.reduce((s, it) => s + it.B.facts.grund, 0);

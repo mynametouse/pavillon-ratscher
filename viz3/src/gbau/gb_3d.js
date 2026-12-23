@@ -631,6 +631,15 @@ export const GB3D = (() => {
         const uv = g.attributes.uv;
         for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i));
       }
+      // natur-budget: rafters and knee braces have their grain along them (every joint of the photo's boards crossed them)
+      const holz = (p.m === 'holz' || p.m === 'moebel') && GBBFEIN.laengs(p);
+      if (holz) {
+        const q = g.attributes.position,
+          n = g.attributes.normal,
+          uv = g.attributes.uv;
+        for (let i = 0; i < q.count; i++)
+          uv.setXY(i, ...holz(mir * q.getX(i), q.getY(i), p.a0 + q.getZ(i), mir * n.getX(i), n.getY(i), n.getZ(i)));
+      }
       if (p.ax === 'x') {
         g.rotateY(Math.PI / 2);
         g.translate(p.a0, 0, 0);

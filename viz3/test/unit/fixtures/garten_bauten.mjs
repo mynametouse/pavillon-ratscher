@@ -31,6 +31,8 @@ const STUMM = {
   'garden/grass.js': {},
   'garden/laub_jahr.js': {},
   'gplan/gplan.js': { GPLAN: '{ site: null, ready: false }' },
+  // (natur-haus2: STUMM_DAZU – further ones a test wants silent, set before this file is read)
+  ...globalThis.STUMM_DAZU,
 };
 const ERSATZ = Object.fromEntries(Object.entries(STUMM).map(([f, werte]) => [f, new Set(Object.keys(werte))]));
 for (const d of readdirSync(new URL('src', WURZEL), { withFileTypes: true }))
@@ -116,7 +118,8 @@ export async function lade(...module) {
       getElementById: () => null,
       hidden: false,
     });
-    G.location = { search: '', hash: '', pathname: '/', hostname: 'localhost', href: 'http://localhost/' };
+    // (natur-haus2: SUCHE – the address's parameters, set before the first call: '?lage=echt' the garden at its real place)
+    G.location = { search: G.SUCHE || '', hash: '', pathname: '/', hostname: 'localhost', href: 'http://localhost/' };
     G.addEventListener = G.removeEventListener = () => {};
     G.dispatchEvent = () => true;
     G.matchMedia = () => ({ matches: false, addEventListener() {} });

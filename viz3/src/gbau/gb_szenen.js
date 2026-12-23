@@ -186,7 +186,12 @@ export const GBSZENEN = (() => {
     function bau(ids, x, y, w = 0, o = {}, q = {}) {
       const typ = nimm(ids, 'bau');
       if (!typ) return null;
-      const B = sagt(typ, o);
+      // (a house takes a while to build: where it stands follows from its measures, its price is asked for later)
+      const Ty = GBKAT.typ(typ),
+        voll = Ty.kind === 'haus' ? GBKAT.opts(typ, o) : null,
+        B = voll
+          ? { hx: voll.w / 2, hy: voll.d / 2, ver: voll.veranda || 0, fl: false, linie: false, name: Ty.name }
+          : sagt(typ, o);
       if (!B) return null;
       return lege(
         Object.assign(
@@ -298,6 +303,15 @@ export const GBSZENEN = (() => {
         (atan2(b[0] - a[0], b[1] - a[1]) * 180) / PI - 90
       );
     }
+    // a thing of the brook's bank (gbau/gb_mehr_bach.js: stepping stones, a water wheel, lights): x along the bank; how far ahead the water is only the garden
+    // knows – setze() puts it there, the garden mode lets it take hold of the bank exactly. No brook near: it stays away.
+    function ufer(ids, x, o = {}) {
+      const typ = nimm(ids, 'bau');
+      if (!typ || !GBKAT.typ(typ).ufer) return null;
+      const t = bau([typ], x, 0, 0, o, { ufer: true, leise: true });
+      if (t) t.fl = true;
+      return t;
+    }
     // a loose thing: ids – the first one there is; w: its turn or a point it looks at; q.auf: what stands on it: [ids, x, y, turn, z] in its own frame
     // (x to its right, y to its front); z: a height, 'sitz' – on its seat –, else its top
     function stell(ids, x, y, w = 0, q = {}) {
@@ -383,6 +397,7 @@ export const GBSZENEN = (() => {
       beet,
       wiese,
       linie,
+      ufer,
       seil,
       stell,
       pflanze,
@@ -505,7 +520,7 @@ export const GBSZENEN = (() => {
       t.w = round(t.w * 10) / 10;
     }
     let r = 0.5;
-    for (const t of teile) for (const p of t.frei ? formP(t) : ecken(t)) r = max(r, hypot(p[0], p[1]));
+    for (const t of teile) if (!t.ufer) for (const p of t.frei ? formP(t) : ecken(t)) r = max(r, hypot(p[0], p[1]));
     const L = { id, g, k, teile, pflanzen: K.W, r: r2(r), fehlt: [...aus].map(t => t.name), sucht: Z.sucht, wand: K.A };
     if (MEMO.size > 80) MEMO.delete(MEMO.keys().next().value);
     MEMO.set(key, L);
@@ -584,6 +599,50 @@ export const GBSZENEN = (() => {
     const o = Object.assign({}, t.o, { f: Object.assign({}, t.o.f, { p }) });
     return Object.assign({}, t, { o });
   }
+  // how far from a wall a plant wants to stand (m): half of what it grows to, a little of it over the eaves
+  const WUCHS = {
+    'apfel-rebella': 3.3,
+    'apfel-rewena': 3.1,
+    felsenbirne: 1.6,
+    mispel: 1.9,
+    holunder: 2,
+    korbweide: 1.6,
+    kornelkirsche: 2,
+    hundsrose: 1.2,
+    aronia: 1,
+    'johannisbeere-gold': 1,
+    'brombeere-dornenlos': 1,
+    'johannisbeere-rot': 0.7,
+    'himbeere-herbst': 0.5,
+  };
+  // a plant at p (the corner's frame) moves away from a house it would grow into: at most two metres – or it stays out (null)
+  function vonDerWand(p, r, H) {
+    let [x, y] = p;
+    for (let n = 0; n < 6; n++) {
+      let b = null;
+      for (const h of H) {
+        if (h.art !== 'bau') continue;
+        const drin = inP([x, y], h.P);
+        for (let i = 0; i < h.P.length; i++) {
+          const a = h.P[i],
+            c = h.P[(i + 1) % h.P.length],
+            ux = c[0] - a[0],
+            uy = c[1] - a[1],
+            t = max(0, min(1, ((x - a[0]) * ux + (y - a[1]) * uy) / (ux * ux + uy * uy || 1))),
+            f = [a[0] + ux * t, a[1] + uy * t],
+            d = hypot(x - f[0], y - f[1]) * (drin ? -1 : 1);
+          if (d < r && (!b || abs(d) < abs(b.d))) b = { d, f };
+        }
+      }
+      if (!b) return hypot(x - p[0], y - p[1]) <= 2 ? [x, y] : null;
+      const l = abs(b.d) || 1e-3,
+        s = b.d < 0 ? -1 : 1;
+      if (l < 1e-2) return null;
+      x += (((x - b.f[0]) * s) / l) * (r - b.d + 0.05);
+      y += (((y - b.f[1]) * s) / l) * (r - b.d + 0.05);
+    }
+    return null;
+  }
   function setze(L, S, U = {}, q0 = null) {
     const H = hindernisse(S, L.r, U),
       T = L.teile.map(t => Object.assign({}, t));
@@ -607,6 +666,23 @@ export const GBSZENEN = (() => {
     T.forEach((t0, i) => {
       // (lanterns in the boughs only where there are boughs)
       if (t0.seil === 'baum' && !(q0 && q0.baum)) return;
+      // (what belongs to the bank: straight ahead at the water, if the corner looks at a brook near by)
+      if (t0.ufer) {
+        const bd = U.bach ? U.bach(S.x, S.y) : 99;
+        if (!(bd < 16)) return;
+        t0.y = r2(bd - t0.hy - (GBKAT.typ(t0.typ).ufer.vorn || 0));
+        const [x, y] = welt(S, t0.x, t0.y);
+        items.push({
+          typ: t0.typ,
+          x: r2(x),
+          y: r2(y),
+          az: round(n360(S.az + t0.w) * 10) / 10,
+          o: t0.o,
+          name: t0.name,
+          i,
+        });
+        return;
+      }
       const raus = aus.has(t0) ? 'eng' : draussen(t0) ? 'grenze' : '';
       if (raus) {
         if (!t0.leise) weg.push(t0.name);
@@ -620,12 +696,18 @@ export const GBSZENEN = (() => {
       items.push({ typ: t.typ, x: r2(x), y: r2(y), az: round(n360(S.az + t.w) * 10) / 10, o: t.o, name: t.name, i });
     });
     const steht = T.filter(t => !aus.has(t) && !t.fl && !t.linie).map(t => ecken(t, 0.05));
-    const pflanzen = [];
+    const pflanzen = [],
+      // (the corner's own trees – the one it sits under and the kind that one needs for its blossom – only where none stands yet)
+      hatBaum =
+        !!(q0 && q0.baum) ||
+        L.pflanzen.some(
+          q => q.baum && (U.baeume || []).some(t => hypot(t.x - welt(S, q.x, q.y)[0], t.y - welt(S, q.x, q.y)[1]) < 2.6)
+        );
     L.pflanzen.forEach((q, i) => {
-      const p = welt(S, q.x, q.y),
-        z = [q.x, q.y];
-      // the corner's own tree: not where one stands already
-      if (q.baum && ((q0 && q0.baum) || (U.baeume || []).some(t => hypot(t.x - p[0], t.y - p[1]) < 2.6))) return;
+      if (q.baum && hatBaum) return;
+      const z = vonDerWand([q.x, q.y], WUCHS[q.id] || 0.2, H);
+      if (!z) return;
+      const p = welt(S, z[0], z[1]);
       if (g && (!inP(p, g) || randD(p, g) < 0.4)) return;
       if (H.some(h => inP(z, h.P)) || steht.some(P => inP(z, P))) return;
       pflanzen.push({ id: q.id, x: r2(p[0]), y: r2(p[1]), i });
@@ -1010,7 +1092,9 @@ export const GBSZENEN = (() => {
     if (std <= 18) return 'ein Wochenende';
     if (std <= 32) return 'ein Wochenende zu zweit';
     if (std <= 60) return 'zwei Wochenenden zu zweit';
-    return 'eine Woche Urlaub zu zweit';
+    if (std <= 95) return 'eine Woche Urlaub zu zweit';
+    if (std <= 170) return 'zwei Wochen Urlaub zu zweit';
+    return 'ein Sommer an den Wochenenden, zu zweit';
   }
   const preisWort = e =>
     'etwa ' +
@@ -1018,7 +1102,8 @@ export const GBSZENEN = (() => {
     ' €';
 
   return {
-    LISTE: GBSZDATEN.SZENEN,
+    // (a corner made round something another branch brings is there when that is)
+    LISTE: GBSZDATEN.SZENEN.filter(z => !z.braucht || z.braucht.every(da)),
     GRUPPEN: GBSZDATEN.GRUPPEN,
     GROESSEN: ['klein', 'mittel', 'groß'],
     finde: id => BY.get(id) || null,

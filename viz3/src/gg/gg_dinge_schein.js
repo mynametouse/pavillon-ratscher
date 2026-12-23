@@ -5,7 +5,8 @@
 // it is worked out in gg_dinge_abend.js (GGABEND).
 //   GGSCHEIN.merke(g, an, punkte, lampen)   a thing (its group) burns or goes out; both in the thing's own frame as gg_dinge.js collects them
 //   GGSCHEIN.frei(key, punkte, lampen)      the same in the world (site metres) for what is no thing: a fire place, a string of lights; null: gone
-//   a point: { a: 'feuer' | 'kerze' | 'hof' | 'funke', p: [x, y, z] (site axes: z up), w, h, k: strength, c: 0x… (halo), fl: flicker 0 … 1, s: number }
+//   a point: { a: 'feuer' | 'kerze' | 'hof' | 'funke' | 'rauch', p: [x, y, z] (site axes: z up), w, h, k: strength, c: 0x… (halo), fl: flicker 0 … 1, s: number,
+//              vor: a halo so far before its middle, towards the eye (m, below 0.49: written behind the comma of its kind) }
 //   a lamp: { p, cd, w: reach, gr: size, fl, c, s } → GGABEND.melde
 // The clock runs only while something burns, and a still picture is drawn anew only when flames are near the camera.
 import * as THREE from 'three';
@@ -17,11 +18,11 @@ import { warmUp } from '../render/render.js';
 import { GGABEND } from './gg_dinge_abend.js';
 export const GGSCHEIN = (() => {
   const S = { an: 0, n: 0, bauten: 0, warm: false };
-  const U = { uT: { value: 0 }, uK: { value: 1 }, uH: { value: 1 } };
+  const U = { uT: { value: 0 }, uK: { value: 1 }, uH: { value: 1 }, uR: { value: 0.2 } };
   const AN = new Map(), // group → { k: its name for the lamps, punkte, lampen, n: lamps noted }
     WELT = new Map(); // key → points in the world
   let nr = 0;
-  const ART = { feuer: 0, kerze: 1, hof: 2, funke: 3 };
+  const ART = { feuer: 0, kerze: 1, hof: 2, funke: 3, rauch: 4 };
   let MAT = null,
     FELD = null,
     neu = true;
@@ -39,8 +40,8 @@ export const GGSCHEIN = (() => {
         void main() {
           vec3 q = aP.xyz, R = vec3( viewMatrix[ 0 ][ 0 ], viewMatrix[ 1 ][ 0 ], viewMatrix[ 2 ][ 0 ] ), O = vec3( viewMatrix[ 0 ][ 1 ], viewMatrix[ 1 ][ 1 ], viewMatrix[ 2 ][ 1 ] );
           vec2 g = aG.yz; float k = aG.w, fuss = 0.5;
-          if ( aG.x < 1.5 ) {
-            // flames stand upright and turn to the eye; seen from above they lean a little towards it
+          if ( aG.x < 1.5 || aG.x > 3.5 ) {
+            // flames and smoke stand upright and turn to the eye; seen from above they lean a little towards it
             R = normalize( vec3( R.x, 0.0001, R.z ) ); O = normalize( mix( vec3( 0.0, 1.0, 0.0 ), O, 0.28 ) ); fuss = 0.0;
           } else if ( aG.x > 2.5 ) {
             // a spark: rises, swirls, dies – and starts again somewhere else
@@ -51,8 +52,8 @@ export const GGSCHEIN = (() => {
             k *= step( 0.35, b ) * smoothstep( 0.0, 0.06, t ) * ( 1.0 - t ) * ( 0.55 + 0.45 * sin( uT * 31.0 + a * 9.0 ) );
             g *= 0.6 + 0.8 * b;
           } else {
-            // a halo lies in front of its lamp, not in it
-            vec3 z = cameraPosition - q; q += z * min( 0.4, min( 0.09, g.x * 0.4 ) / max( 0.05, length( z ) ) );
+            // a halo lies in front of its lamp, not in it – that of a glowing ball, a paper lantern just before its skin: brightest in the middle
+            vec3 z = cameraPosition - q; float vor = aG.x - 2.0; q += z * min( 0.4, ( vor > 0.001 ? vor : min( 0.09, g.x * 0.4 ) ) / max( 0.05, length( z ) ) );
           }
           vec3 w = q + R * ( position.x * g.x ) + O * ( ( position.y - fuss ) * g.y );
           vUv = vec2( position.x + 0.5, position.y ); vC = vec4( aC.rgb, aP.w ); vA = vec3( aG.x, k, aB > -90.0 ? smoothstep( -0.02, 0.10 + g.y * 0.22, w.y - aB ) : 1.0 );
@@ -61,7 +62,7 @@ export const GGSCHEIN = (() => {
           vA.y *= 1.0 - aC.w * mix( sh( j ), sh( j + 1.0 ), e );
           gl_Position = projectionMatrix * viewMatrix * vec4( w, 1.0 );
         }`,
-      fragmentShader: `uniform float uT, uK, uH; varying vec2 vUv; varying vec4 vC; varying vec3 vA;
+      fragmentShader: `uniform float uT, uK, uH, uR; varying vec2 vUv; varying vec4 vC; varying vec3 vA;
         float fh( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
         float fn( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
           return mix( mix( fh( i ), fh( i + vec2( 1.0, 0.0 ) ), f.x ), mix( fh( i + vec2( 0.0, 1.0 ) ), fh( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }
@@ -93,9 +94,17 @@ export const GGSCHEIN = (() => {
             // the glow round a lamp as an eye sees it: tight and bright, then wide and faint
             float r = min( 1.0, length( vec2( x, v * 2.0 - 1.0 ) ) ), w = 1.0 - r;
             c = vC.rgb * ( 0.62 * exp( -r * r * 26.0 ) + 0.2 * w * w * w + 0.05 * w * w ) * w * uH;
-          } else {
+          } else if ( vA.x < 3.5 ) {
             float r = min( 1.0, length( vec2( x, v * 2.0 - 1.0 ) ) );
             c = vec3( 1.0, 0.36, 0.07 ) * ( 1.0 - r ) * ( 1.0 - r ) * 5.0 * uK;
+          } else {
+            // the smoke of an open fire: thin pale threads that rise, sway, spread and fade; the fire's red on them only just over the flames
+            float r = uT * 0.34 + s * 9.0, b = 0.13 + 0.8 * pow( v, 0.75 );
+            x -= ( fn( vec2( v * 1.2 - r * 0.55, s * 3.1 ) ) - 0.45 ) * 0.95 * v;
+            float n = fb( vec2( x * 1.5 / b + s * 7.0, v * 2.3 - r * 1.5 ) ), m = fb( vec2( x * 3.6 / b - s, v * 5.2 - r * 2.5 ) );
+            float e = 1.0 - smoothstep( 0.15, 1.0, abs( x ) / b );
+            f = e * smoothstep( 0.36, 0.86, n + 0.34 * ( m - 0.5 ) ) * smoothstep( 0.0, 0.1, v ) * pow( 1.0 - v, 1.35 ) * ( 1.0 - smoothstep( 0.82, 1.0, abs( vUv.x - 0.5 ) * 2.0 ) );
+            c = ( vec3( 0.52, 0.54, 0.58 ) * uR + vec3( 1.0, 0.36, 0.1 ) * 0.09 * uK * ( 1.0 - smoothstep( 0.02, 0.3, v ) ) ) * f;
           }
           gl_FragColor = vec4( c * vA.y * vA.z, 1.0 );
         }`,
@@ -166,7 +175,7 @@ export const GGSCHEIN = (() => {
     const setz = (q, x, y, z, s) => {
       const art = ART[q.a];
       F.A.aP.setXYZW(i, x, y, z, (q.s ?? 0.37) + ((x * 0.37 + z * 0.61) % 1)); // the same thing elsewhere burns to another rhythm
-      F.A.aG.setXYZW(i, art, q.w * s, q.h * s, q.k ?? 1);
+      F.A.aG.setXYZW(i, art === 2 ? 2 + Math.min(0.48, (q.vor || 0) * s) : art, q.w * s, q.h * s, q.k ?? 1);
       C.setHex(q.c ?? 0xffa850);
       F.A.aC.setXYZW(i, C.r, C.g, C.b, q.fl ?? 0);
       // the glow ends softly where the ground is (a sheet that dips into the lawn would be cut off along a line)
@@ -211,6 +220,7 @@ export const GGSCHEIN = (() => {
     const d = sun.visible ? Math.min(1, Math.max(0, sun.intensity) / 1.4) : 0;
     U.uH.value = 1 - 0.88 * d;
     U.uK.value = 1.9 / Math.max(0.7, R.toneMappingExposure || 1.5);
+    U.uR.value = 0.035 + 0.3 * d; // smoke has no light of its own: pale by day, a breath of grey at night
   }
   const SIG = new Map();
   const lage = g => {

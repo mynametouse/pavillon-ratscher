@@ -2112,9 +2112,141 @@ export const INSREIN = (() => {
     heuschrecke: huepfer,
   };
   // it touches something: no wings, the legs carry it
+  // a place on the outside of a crown, where one can still see who flies there: t { x, y, h, r } a tree (over 2.5 m high) or a shrub, i its number →
+  // [x, y, z over the ground, the way out]
+  function krone(t, i) {
+    const h01 = (a, b, c = 0) => {
+        const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
+        return s - Math.floor(s);
+      },
+      a = h01(i, t.x) * TAU,
+      v = h01(i, t.y, 1),
+      z = t.h > 2.5 ? Math.min(t.h * 0.75, 1.5 + v * 2.6) : t.h * (0.35 + 0.55 * v),
+      q =
+        t.r *
+        (0.7 + 0.24 * h01(i, t.x, 2)) *
+        Math.sqrt(Math.max(0.15, 1 - Math.pow(Math.abs(z / t.h - 0.55) * 1.5, 2)));
+    return [t.x + Math.cos(a) * q, t.y + Math.sin(a) * q, z, [Math.cos(a) * 0.7, Math.sin(a) * 0.7, 0.5]];
+  }
+
+  // the upright panes in a net of quads, two triangles each: P (three's attribute), X its index or null, m the 16 numbers of the mesh's matrix →
+  // [{ x, y, z (the middle, garden axes), n (outwards, by the way the triangles run), b, h (width, height) }]; what lies flat (light on the ground) is none
+  function scheiben(P, X, m) {
+    const L = [],
+      N = X ? X.count : P.count,
+      p = [0, 0, 0].map(() => [0, 0, 0]);
+    for (let i = 0; i + 5 < N; i += 6) {
+      const lo = [1e9, 1e9, 1e9],
+        hi = [-1e9, -1e9, -1e9];
+      for (let k = 0; k < 6; k++) {
+        const j = X ? X.getX(i + k) : i + k,
+          a = P.getX(j),
+          b = P.getY(j),
+          c = P.getZ(j),
+          q = [
+            m[0] * a + m[4] * b + m[8] * c + m[12],
+            -(m[2] * a + m[6] * b + m[10] * c + m[14]),
+            m[1] * a + m[5] * b + m[9] * c + m[13],
+          ];
+        if (k < 3) p[k] = q;
+        for (let e = 0; e < 3; e++) {
+          lo[e] = Math.min(lo[e], q[e]);
+          hi[e] = Math.max(hi[e], q[e]);
+        }
+      }
+      const u = [0, 1, 2].map(e => p[1][e] - p[0][e]),
+        v = [0, 1, 2].map(e => p[2][e] - p[0][e]),
+        n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]],
+        l = hyp(n[0], n[1], n[2]);
+      if (!(l > 1e-6) || Math.abs(n[2]) > 0.5 * l) continue;
+      const q = hyp(n[0], n[1]),
+        b = hyp(hi[0] - lo[0], hi[1] - lo[1]),
+        h = hi[2] - lo[2];
+      // (a pane closed in a draft is as small as nothing)
+      if (b < 0.15 || h < 0.15) continue;
+      L.push({
+        x: (lo[0] + hi[0]) / 2,
+        y: (lo[1] + hi[1]) / 2,
+        z: (lo[2] + hi[2]) / 2,
+        n: [n[0] / q, n[1] / q, 0],
+        b,
+        h,
+      });
+    }
+    return L;
+  }
+
   // a flower of lawn and meadow is two cards that stand square to each other (bewuchs/bw_blume.js flPlant: the second turned by half a turn, then by a
   // quarter): which way the picture runs on the first (s 0) or the second (s 1), from the first one's direction
   const karte = (ux, uy, s) => (s ? [uy, -ux] : [ux, uy]);
+
+  // ---------------- the tips of what is cut out of a picture ----------------
+  // a tuft of grass is some strips with a picture of blades on them, clear in between: its highest corners hang in the air. The picture's opacity says what is
+  // to be seen: P, U, X three's attributes (corners, their places in the picture, the triangles or null), D = { n, A } the opacity, n × n numbers 0…255,
+  // the first row at v = 0. The highest place to be seen of each strip, apart from each other: [[x, y, z] …] in the mesh's own frame (y up)
+  function spitzen(P, U, X, D, zahl = 6) {
+    const N = X ? X.count : P.count,
+      K = [],
+      platz = w => Math.min(D.n - 1, Math.floor((w - Math.floor(w)) * D.n)),
+      zu = (u, v) => D.A[platz(v) * D.n + platz(u)] > 127;
+    let top = -1e9,
+      unten = 1e9,
+      ecke = -1e9;
+    for (let i = 0; i < P.count; i++) {
+      const y = P.getY(i);
+      if (y < unten) unten = y;
+      if (y > ecke) ecke = y;
+    }
+    for (let t = 0; t + 2 < N; t += 3) {
+      const a = X ? X.getX(t) : t,
+        b = X ? X.getX(t + 1) : t + 1,
+        c = X ? X.getX(t + 2) : t + 2,
+        ya = P.getY(a),
+        yb = P.getY(b),
+        yc = P.getY(c);
+      // (nothing down there would be taken)
+      if (Math.max(ya, yb, yc) < unten + (ecke - unten) * 0.4) continue;
+      const ua = U.getX(a),
+        ub = U.getX(b),
+        uc = U.getX(c),
+        va = U.getY(a),
+        vb = U.getY(b),
+        vc = U.getY(c),
+        kante = Math.max(Math.hypot(ub - ua, vb - va), Math.hypot(uc - ua, vc - va), Math.hypot(uc - ub, vc - vb)),
+        // as fine as the picture is there, sixteen steps at the most
+        m = Math.max(1, Math.min(16, Math.ceil((kante * D.n) / 1.5)));
+      let y = -1e9,
+        q0 = 0,
+        r0 = 0;
+      for (let i = 0; i <= m; i++)
+        for (let j = 0; j <= m - i; j++) {
+          const q = i / m,
+            r = j / m,
+            e = 1 - q - r,
+            h = e * ya + q * yb + r * yc;
+          if (h > y && zu(e * ua + q * ub + r * uc, e * va + q * vb + r * vc)) {
+            y = h;
+            q0 = q;
+            r0 = r;
+          }
+        }
+      if (y < -1e8) continue;
+      const e0 = 1 - q0 - r0;
+      K.push([e0 * P.getX(a) + q0 * P.getX(b) + r0 * P.getX(c), y, e0 * P.getZ(a) + q0 * P.getZ(b) + r0 * P.getZ(c)]);
+      top = Math.max(top, y);
+    }
+    K.sort((p, q) => q[1] - p[1]);
+    const L = [],
+      weit = (top - unten) * 0.12;
+    for (const q of K) {
+      if (L.length >= zahl || q[1] < unten + (top - unten) * 0.5) break;
+      if (L.every(o => Math.hypot(o[0] - q[0], o[2] - q[2]) > weit)) L.push(q);
+    }
+    return L;
+  }
+  // who visits somebody that rests (insekten.js besuche) comes for him, not for flowers: it is none of those that belong here, as long as it is on its way to
+  // him or sits there and the weather lets it
+  const gast = (a, L) => !!(a.besuch && a.site && a.site.art === 'besuch' && aktiv(a.id, L) > 0.1);
 
   // ---------------- a ray against what is drawn ----------------
   // the triangles round a point, cut out of the drawn meshes in slices of a millisecond (a house is one mesh of a hundred thousand of them: a ray against the
@@ -2284,6 +2416,8 @@ export const INSREIN = (() => {
     klima,
     lockt,
     neu,
+    spitzen,
+    gast,
     schritt,
     frei,
     trapez,
@@ -2300,6 +2434,8 @@ export const INSREIN = (() => {
     strasseSchritt,
     strasseOrt,
     schnitt,
+    krone,
+    scheiben,
     karte,
     RUHT,
   };

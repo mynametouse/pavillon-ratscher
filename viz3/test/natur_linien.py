@@ -23,7 +23,7 @@ HELP = r"""window.LT = {
     return { teile: o, n: Object.keys(o).length, lang: L.B.facts.lang, name: L.B.facts.name, cols: L.B.cols.length }; },
   zaehl() { const R = GAME.R, rbd = R.renderBufferDirect, I = [0, 0, 0, 0]; R.renderBufferDirect = function (c, s, g, m, o, gr) { const n = g.index ? g.index.count : g.attributes.position ? g.attributes.position.count : 0; const k = s ? 0 : 2;
       I[k]++; I[k + 1] += Math.round(Math.min(n, g.drawRange.count) / 3) * (o.isInstancedMesh ? o.count : 1); return rbd.call(this, c, s, g, m, o, gr); };
-    try { R.shadowMap.needsUpdate = true; GAME.shot(); } finally { R.renderBufferDirect = rbd; } return { calls: I[0], tris: I[1], shCalls: I[2], shTris: I[3], programs: R.info.programs.length }; },
+    try { R.shadowMap.needsUpdate = true; GAME.shot(); } finally { R.renderBufferDirect = rbd; } return { calls: I[0], tris: I[1], shCalls: I[2], shTris: I[3], programs: R.info.programs.filter(p => !p.pavAnkunft).length }; },
   // walks from (x0, y0) towards (x1, y1) for t seconds → how far along that way he came
   geh(x0, y0, x1, y1, t = 3) { const P = GAME.P, l = Math.hypot(x1 - x0, y1 - y0); P.mode = 'walk'; P.x = x0; P.y = y0; P.feet = KERN.ground(x0, y0); P.vz = 0; P.yaw = P.body = Math.atan2(x1 - x0, y1 - y0) * 180 / Math.PI; P.pitch = 0;
     GAME.sim(1, 0, 0, t); return +(((P.x - x0) * (x1 - x0) + (P.y - y0) * (y1 - y0)) / l).toFixed(2); },
@@ -80,7 +80,9 @@ with lib.browser() as b:
             steps(8)
             E("GG.waehle(null)")
             steps(3)
-            E("(async () => { for (let i = 0; i < 100; i++) { if ([...GBLINBILD.M.values()].every(m => !m.map || (m.map.image && m.map.image.width))) return; await new Promise(r => setTimeout(r, 100)); } })()")
+            # (every picture of this thing, not only those of the leaves: the turf behind the first wall with a bed fetches the lawn's photo only now. One that never
+            # comes stays red: after 30 s the check below reads what is there)
+            E(f"(async () => {{ const M = [...GBLINBILD.M.values()]; GB3D.LIVE.get({i}).group.traverse(x => {{ if (x.isMesh && x.userData.gbau) M.push(x.material); }}); for (let n = 0; n < 300; n++) {{ if (M.every(m => !m.map || (m.map.image && (m.map.image.width || m.map.source.data)))) return; await new Promise(r => setTimeout(r, 100)); }} }})()")
             T[art] = J(f"LT.teile({i})")
             # (every kind near; far and at the gate with ‚natur_linien:alle‘ – a picture takes this machine half a minute)
             bild(f'{art}_nah', ZX - 1.6, ZY - 3.0, ZX + 0.6, ZY, zh=0.6 if h > 0.6 else 0.2, fov=52)

@@ -383,6 +383,19 @@ vec2 wgU2 = vec2( 0.0 );
     }
     return (L.pflIdx = { w, Q, n: v });
   }
+  // the plants of a drawn part: [x, y, first corner, the one after its last]. What is put together from ready-made pieces knows its stalks itself
+  // (natur-flaechen, gbau/gb_wiese_3d.js); else they are counted out by building once more
+  function staende(L, e) {
+    const T = e.g.userData.stiele;
+    if (T) {
+      const Q = [];
+      for (let i = 0; i < T.length; i += 4) Q.push([T[i + 2], T[i + 3], T[i], T[i] + T[i + 1]]);
+      return Q;
+    }
+    if (e.m !== 'gruen') return [];
+    const J = pflanzen(L);
+    return J.n === e.g.attributes.position.count ? J.Q : [];
+  }
   function treffen(LIVE, toSite, drape) {
     const D = [];
     for (const L of LIVE.values()) if (L.B.foot.form && L.B.walks.length) hebe(L, toSite);
@@ -416,8 +429,8 @@ vec2 wgU2 = vec2( 0.0 );
       const istHart = m => PLATTE.test(m) || (m === 'weg_holz' && d.art === 'bohlen'),
         T = d.L.own.filter(e => (WEG.test(e.m) || e.m === 'weg_holz' || PLATTE.test(e.m)) && e.g.userData.stk),
         flur = d.art && d.art !== 'gras' && d.art !== 'tritt' ? d.L.own.filter(e => FLUR[e.m]) : [],
-        gruen = d.L.own.find(e => e.m === 'gruen');
-      if (!T.length && !flur.length && !gruen) continue;
+        gruen = d.L.own.filter(e => e.m === 'gruen' || e.m === 'wiese'); // (natur-flaechen: a meadow's stalks are a part of their own)
+      if (!T.length && !flur.length && !gruen.length) continue;
       const N = D.filter(
           o =>
             o !== d &&
@@ -487,12 +500,13 @@ vec2 wgU2 = vec2( 0.0 );
         }
       // what grows here does not grow on a way
       const wege = N.filter(o => o.art);
-      if (gruen && wege.length) {
-        const J = pflanzen(d.L),
-          p = gruen.g.attributes.position;
+      if (gruen.length && wege.length) {
         let weg = 0;
-        if (J.n === p.count)
-          for (const [x, y, v0, v1] of J.Q) {
+        for (const e of gruen) {
+          const p = e.g.attributes.position,
+            Q = staende(d.L, e);
+          let n = 0;
+          for (const [x, y, v0, v1] of Q) {
             const q = toSite(d.L.r, x, y);
             if (
               !wege.some(o =>
@@ -503,9 +517,11 @@ vec2 wgU2 = vec2( 0.0 );
             )
               continue;
             for (let v = v0; v < v1; v++) p.setY(v, p.getY(v) - 3);
-            weg++;
+            n++;
           }
-        if (weg) fertig(gruen);
+          if (n) fertig(e);
+          weg += n;
+        }
         S.pflanzen = weg;
       }
       S.treffen++;

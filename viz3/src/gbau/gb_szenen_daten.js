@@ -4,6 +4,8 @@
 //   id, name, kurz (one line), gut (what it is good for), gruppe
 //   sucht   where it turns by itself: 'morgen' | 'abend' | 'sued' | 'blick' | 'bach' | 'wand' | 'baum' | 'sterne'
 //   tief    (wand) how far its middle stands from the wall; dock: only a wall a canopy takes hold of; wandHin: the true heading the wall should face
+//   braucht: what it is made round (without it the corner is not on the shelf)     haus: it brings a house with it – a price of its own
+//   winter: at its best in the cold (its pictures are December's, in summer the shelf offers a look at it)
 //   feuer: an open fire – not close to a house      nah: 0 … 1 how much it likes a house near
 //   baue(K) sets it with the kit of gb_szenen.js (K.wand: a lamp for the wall behind it). The corner's frame: x to the right, y ahead (where one looks), w a turn clockwise or the point looked at.
 // Every thing is named with what may stand in for it (['feuerkorb', 'feuerschale']): what another branch brings is used as soon as it is there.
@@ -17,7 +19,7 @@ export const GBSZDATEN = (() => {
     ['ruhe', 'Zum Ausruhen'],
     ['tisch', 'Am Tisch'],
     ['garten', 'Blühend und nützlich'],
-    ['spiel', 'Für Kinder und Hände'],
+    ['spiel', 'Spielen und werken'],
   ];
   // things that light the evening, each with what stands in for it
   const L_HAKEN = ['laterne-haken', 'laterne'],
@@ -166,13 +168,13 @@ export const GBSZDATEN = (() => {
         if (K.g > 0) e(L_HAKEN, 318, R0 + 1.15, K.r(0, 360));
         // a warm back: a soft bed behind the logs, lights over it
         if (K.g > 0) {
-          K.beet(sichel(K, R0 + 1.3, R0 + 2.5, 138, 246), K.eins(['praerie', 'stauden']));
+          K.beet(sichel(K, R0 + 1.3, R0 + 2.5, 138, 246), K.eins(['graeser', 'praerie', 'stauden']));
           K.seil(K.eins(['birnen', 'laternen', 'birnen']), [
             K.ring(236, R0 + 1.2),
             K.ring(192, R0 + 1.35),
             K.ring(147, R0 + 1.25),
           ]);
-        } else streu(K, ['schafgarbe', 'lavendel', 'salbei'], 5, R0 + 1.1, R0 + 1.5, 150, 240);
+        } else streu(K, ['schafgarbe', 'phlox', 'salbei'], 5, R0 + 1.1, R0 + 1.5, 150, 240);
       },
     },
     {
@@ -214,6 +216,13 @@ export const GBSZDATEN = (() => {
           );
           seite = K.oft(0.8) ? -seite : seite;
         }
+        // a signpost where it begins, a glowing trunk where it ends
+        if (K.g > 0) {
+          const a0 = neben(F, 0.02, K.breit('lichterbogen', 1.9) / 2 + 0.75),
+            z = neben(F, 0.98, seite * (b / 2 + 0.45));
+          K.bau(['wegweiser'], a0.x, a0.y, a0.w, { h: 1.5 });
+          K.bau(['stammlampe'], z.x, z.y, z.w);
+        }
         const q = neben(F, 0.02, -(K.breit('lichterbogen', 1.9) / 2 + 0.55));
         K.stell(L_DREI, q.x, q.y, q.w + 250);
         // small beds in the inside of its bends, a bench half way
@@ -230,7 +239,10 @@ export const GBSZDATEN = (() => {
         );
         for (const [t, s] of M) {
           const m = neben(F, t, s * Math.sign(-a) * (b / 2 + 1.25));
-          K.beet(K.rund(m.x, m.y, K.r(2.6, 3.4), K.r(1.3, 1.7), m.w + 90), K.eins(['stauden', 'praerie']));
+          K.beet(
+            K.rund(m.x, m.y, K.r(2.6, 3.4), K.r(1.3, 1.7), m.w + 90),
+            K.eins(['weiss', 'weiss', 'graeser', 'stauden'])
+          );
         }
         if (K.g > 0) {
           const s = Math.sign(a),
@@ -240,7 +252,7 @@ export const GBSZDATEN = (() => {
         }
         for (let i = 0; i < K.gr(3, 5, 7); i++) {
           const v = neben(F, K.r(0.12, 0.92), (K.oft(0.5) ? 1 : -1) * (b / 2 + K.r(0.25, 0.4)));
-          K.pflanze(K.eins(['lavendel', 'schafgarbe', 'akelei']), v.x, v.y);
+          K.pflanze(K.eins(['salbei', 'schafgarbe', 'akelei']), v.x, v.y);
         }
       },
     },
@@ -298,9 +310,9 @@ export const GBSZDATEN = (() => {
         if (K.g > 1) K.stell(L_HAKEN, 2.0, 0.95, 30);
         K.pflanze('hundsrose', K.r(-0.5, 0.5), -3.0);
         if (K.g > 0) {
-          K.pflanze('lavendel', 2.05, 0.05);
-          K.pflanze('lavendel', 1.95, 0.42);
-          K.pflanze('lavendel', -1.95, 0.25);
+          K.pflanze('salbei', 2.05, 0.05);
+          K.pflanze('salbei', 1.95, 0.45);
+          K.pflanze('salbei', -1.95, 0.25);
         }
       },
     },
@@ -312,6 +324,7 @@ export const GBSZDATEN = (() => {
       gruppe: 'feuer',
       sucht: 'blick',
       feuer: true,
+      winter: true,
       nah: 1,
       baue(K) {
         K.platz(
@@ -349,8 +362,9 @@ export const GBSZDATEN = (() => {
             [K.r(-0.2, 0.2), -2.6],
             [2.75, 0.4],
           ]);
-        K.pflanze('eibe', -3.1, -2.4);
-        if (K.g > 0) K.pflanze('eibe', 3.25, -2.7);
+        // (red hips in the snow; no yew – deadly to goats, and children live here)
+        K.pflanze('hundsrose', -3.3, -2.5);
+        if (K.g > 0) K.pflanze('hundsrose', 3.4, -2.8);
       },
     },
     {
@@ -393,6 +407,44 @@ export const GBSZDATEN = (() => {
           1.0,
           'gras'
         );
+      },
+    },
+    {
+      id: 'kino',
+      name: 'Kinoabend unter Sternen',
+      kurz: 'Leinwand, Strohballen, Decken und Lichter',
+      gut: 'Ein alter Film, eine Decke um die Schultern, und in der Pause sieht man die Milchstraße.',
+      gruppe: 'feuer',
+      sucht: 'blick',
+      braucht: ['freiluftkino'],
+      nah: 0.6,
+      baue(K) {
+        // (short grass where one walks and sits, whatever grows around)
+        const w = K.gr(3.6, 4.4, 5.4),
+          d = K.gr(6, 7.2, 8);
+        K.maehen(0, -0.2, w + K.gr(1.6, 2.2, 2.8), d + 1.6);
+        // (its screen stands at its back, the rows look at it: turned, so that the corner looks ahead at the film)
+        K.bau(['freiluftkino'], 0, 0, 180, { w, d, h: K.gr(3, 3.2, 3.5) }, { kern: true });
+        // for those who lie: a blanket in front of the first row; cushions beside the bales
+        K.stell(
+          ['sz-wiesendecke', 'teppich'],
+          K.gr(-w / 2 - 1.15, -w / 2 - 1.2, -w / 2 - 1.25),
+          K.gr(-0.2, 0.1, 0.3),
+          K.r(-14, 6)
+        );
+        K.stell(['kissen-decke', 'kissen'], w / 2 + 0.55, -0.6, K.r(150, 200));
+        if (K.g > 1) K.stell(['strohsofa', 'bank'], w / 2 + 1.35, 0.35, [0, d / 2]);
+        // apples and something hot on a stump, light only behind the rows
+        K.stell(KLOTZ, w / 2 + 0.6, -1.75, 0, { auf: [[['apfelschale', 'schale'], 0, 0, K.r(0, 90)]] });
+        K.stell(L_DREI, -w / 2 - 0.65, -d / 2 + 0.5, K.r(-30, 30));
+        K.stell(L_HAKEN, w / 2 + 0.7, -d / 2 + 0.35, 0);
+        if (K.g > 0) K.stell(['fackeln', 'laterne'], -w / 2 - 1.0, -d / 2 - 0.65, 20);
+        K.seil(K.eins(['punkte', 'birnen']), [
+          [-w / 2 - 0.4, -d / 2 - 0.9],
+          [w / 2 + 0.5, -d / 2 - 0.75],
+        ]);
+        K.wiese(sichel(K, d / 2 + 1.1, d / 2 + K.gr(2, 2.6, 3.2), 52, 128), 'hoch');
+        if (K.g > 0) K.wiese(sichel(K, d / 2 + 1.1, d / 2 + 2.4, 236, 300), 'margerite');
       },
     },
     // ================================================================ rest ================================================================
@@ -443,7 +495,17 @@ export const GBSZDATEN = (() => {
           0.5,
           'tritt'
         );
-        streu(K, ['narzisse', 'walderdbeere', 'akelei', 'waldmeister'], K.gr(8, 12, 17), 0.75, 1.75, 105, 255);
+        if (K.g > 0) K.beet(sichel(K, 0.85, K.gr(1.8, 2.1, 2.7), 128, 232), 'schatten');
+        streu(
+          K,
+          ['narzisse', 'walderdbeere', 'akelei', 'waldmeister'],
+          K.gr(8, 7, 10),
+          0.8,
+          1.75,
+          K.gr(105, 78, 74),
+          K.gr(255, 124, 126)
+        );
+        if (K.g > 0) streu(K, ['walderdbeere', 'waldmeister', 'narzisse'], K.gr(0, 5, 7), 0.85, 1.7, 238, 284);
       },
     },
     {
@@ -481,8 +543,8 @@ export const GBSZDATEN = (() => {
           1.0,
           'gras'
         );
-        // the grove
-        const B = ['felsenbirne', 'pfaffenhuetchen', 'mispel', 'gemeiner-schneeball', 'quitte', 'aronia'],
+        // the grove: what one may pick and eat, content with half a day of sun
+        const B = ['felsenbirne', 'aronia', 'mispel', 'johannisbeere-gold', 'holunder', 'brombeere-dornenlos'],
           n = K.gr(3, 4, 5);
         for (let i = 0; i < n; i++) {
           const p = K.ring(105 + (170 * (i + K.r(0.25, 0.75))) / n, K.gr(3, 3.7, 4.4) + K.r(-0.25, 0.4));
@@ -493,7 +555,7 @@ export const GBSZDATEN = (() => {
     {
       id: 'abendbank',
       name: 'Bank für den Sonnenuntergang',
-      kurz: 'Eine Bank, Lavendel und der Westen',
+      kurz: 'Eine Bank, Salbeiduft und der Westen',
       gut: 'Der Platz für die letzte halbe Stunde des Tages, zu zweit und mit einem Glas in der Hand.',
       gruppe: 'ruhe',
       sucht: 'abend',
@@ -507,21 +569,28 @@ export const GBSZDATEN = (() => {
           'weich',
           K.r(-10, 10)
         );
-        K.stell(BANK, K.gr(0, -0.1, -0.35), -0.3, K.r(-6, 6), {
-          kern: true,
-          auf: [
-            [KISSEN2, -0.5, 0.03, K.r(-8, 8), 'sitz'],
-            [KISSEN3, 0.02, 0.03, K.r(-8, 8), 'sitz'],
-            [DECKE, 0.52, 0.04, K.r(-12, 12), 'sitz'],
-          ],
-        });
+        // now and then one that swings from its beam
+        if (K.g > 0 && K.k % 3 === 2 && K.gibt(['schwebebank']))
+          K.bau(['schwebebank'], K.gr(0, -0.15, -0.4), -0.5, K.r(-4, 4), {}, { kern: true });
+        else
+          K.stell(BANK, K.gr(0, -0.1, -0.35), -0.3, K.r(-6, 6), {
+            kern: true,
+            auf: [
+              [KISSEN2, -0.5, 0.03, K.r(-8, 8), 'sitz'],
+              [KISSEN3, 0.02, 0.03, K.r(-8, 8), 'sitz'],
+              [DECKE, 0.52, 0.04, K.r(-12, 12), 'sitz'],
+            ],
+          });
         K.stell(KLOTZ, K.gr(1.08, 1.02, 0.8), -0.02, 0, { auf: [[['sz-wein', 'becher'], 0, 0, K.r(-30, 30)]] });
         if (K.g > 1) K.stell(SESSEL, 1.55, -0.1, [0.5, 2.2], { auf: [[KISSEN, 0, 0.02, 0, 'sitz']] });
         K.stell(L_HAKEN, K.gr(-1.15, -1.3, -1.55), 0.15, 0);
         K.stell(L_GLAS, K.gr(1.2, 1.25, 1.4), 0.75, 0);
         if (K.g > 0) K.stell(['fasshortensie', 'lorbeer'], -1.85, -0.75, 0);
         if (K.g > 1) K.stell(['feuerkorb', 'feuerschale'], 0.25, 1.75, 0);
-        K.beet(sichel(K, K.gr(1.25, 1.45, 1.8), K.gr(2.2, 2.8, 3.4), 118, 244, 0, -0.1), 'stauden');
+        K.beet(
+          sichel(K, K.gr(1.25, 1.45, 1.8), K.gr(2.2, 2.8, 3.4), 118, 244, 0, -0.1),
+          K.eins(['stauden', 'falter', 'graeser'])
+        );
         for (const [x, y] of [
           [1.6, 0.35],
           [1.85, 0.05],
@@ -530,7 +599,7 @@ export const GBSZDATEN = (() => {
           [1.95, 0.55],
           [-1.45, 1.15],
         ].slice(0, K.gr(3, 5, 6)))
-          K.pflanze('lavendel', x + K.gr(-0.1, 0.05, 0.55) * Math.sign(x) + K.r(-0.07, 0.07), y + K.r(-0.08, 0.08));
+          K.pflanze('salbei', x + K.gr(-0.1, 0.05, 0.55) * Math.sign(x) + K.r(-0.07, 0.07), y + K.r(-0.08, 0.08));
         K.weg(
           r2p([
             [0.2, 1.45],
@@ -566,6 +635,9 @@ export const GBSZDATEN = (() => {
         if (K.g > 0) K.stell(GRAESER, -1.95, 0.95, 30);
         if (K.g > 0) K.stell(['windspiel', 'laterne'], 1.25, -0.75, K.r(-30, 30));
         if (K.g > 1) K.stell(['wasserschale', 'holzbottich'], 2.45, -0.85, 0);
+        // lights and stepping stones at the water itself
+        if (K.g > 0) K.ufer(['ufer-lichter'], K.gr(0, 1.1, 1.6));
+        if (K.g > 1) K.ufer(['ufer-tritte'], -2.2);
         K.stell(['korb'], -0.75, 0.55, 20);
         K.weg(
           r2p([
@@ -577,8 +649,9 @@ export const GBSZDATEN = (() => {
           'tritt'
         );
         K.wiese(sichel(K, 1.6, K.gr(2.6, 3.3, 4.2), 105, 262, 0, -0.1), 'bunt');
-        K.pflanze('korbweide', -2.7, K.r(-0.6, 0.2));
-        streu(K, ['baerlauch', 'waldmeister', 'akelei'], K.gr(4, 7, 9), 1.3, 2.0, 280, 335);
+        // (behind the benches, two crowns' width off: its twigs hang over the meadow, not across the seats)
+        K.pflanze('korbweide', -3.2, K.r(-2.9, -2.5));
+        streu(K, ['minze', 'baerlauch', 'beinwell-bocking-14'], K.gr(4, 7, 9), 1.3, 2.0, 280, 335);
       },
     },
     {
@@ -592,10 +665,12 @@ export const GBSZDATEN = (() => {
       dock: true,
       nah: 1,
       baue(K) {
-        const w = K.gr(2.6, 3.4, 4.6);
+        // (up to 3.3 m the roof stands on its two corner posts and nothing is in the view; the wide one has three bays: the bench, the way
+        // in, the armchair)
+        const w = K.gr(2.6, 3.3, 4.6);
         K.platz(0, 0, w + 0.6, 2.3, K.eins(['platten', 'splitt']), 'weich', 0);
         K.bau(['anbau-vordach'], 0, -0.25, 0, { w, d: 1.8 }, { kern: true, dach: true });
-        K.stell(BANK, K.gr(-0.3, -0.62, -1.15), -0.72, 0, {
+        K.stell(BANK, K.gr(-0.3, -0.62, -1.42), -0.62, 0, {
           kern: true,
           auf: [
             [KISSEN, 0.45, 0.02, K.r(-6, 6), 'sitz'],
@@ -603,24 +678,84 @@ export const GBSZDATEN = (() => {
             [DECKE, -0.55, 0.03, K.r(-6, 6), 'sitz'],
           ],
         });
-        K.stell(['beistelltisch', 'hocker'], K.gr(0.92, 0.56, 0.02), -0.72, K.r(-8, 8), {
+        K.stell(['beistelltisch', 'hocker'], K.gr(0.92, 0.5, -0.22), -0.66, K.r(-8, 8), {
           auf: [
             [['becher'], -0.08, -0.12, 20],
-            [['sz-buch', 'schale'], 0.06, 0.08, 15],
+            // (a game of nine men's morris, left in the middle)
+            [K.k % 2 ? ['brettspiel', 'sz-buch'] : ['sz-buch', 'schale'], 0.06, 0.08, K.k % 2 ? 0 : 15],
           ],
         });
-        if (K.g > 0) K.stell(SESSEL, K.gr(0, 1.24, 0.95), -0.5, K.r(-24, -10), { auf: [[FELL, 0, 0.02, 0, 'sitz']] });
+        // (between two posts it looks straight ahead, else towards the bench)
+        if (K.g > 0)
+          K.stell(SESSEL, K.gr(0, 1.12, 1.49), -0.42, K.g > 1 ? K.r(-5, 5) : K.r(-24, -10), {
+            auf: [[FELL, 0, 0.02, 0, 'sitz']],
+          });
         K.stell(['regentonne', 'holzfass'], w / 2 + 0.42, -0.65, 0);
-        if (K.g > 1) K.stell(['stiefelblumen', 'gummistiefel'], -1.75, 0.15, K.r(-20, 20));
-        else K.stell(['gummistiefel'], K.gr(0.35, -0.95, 0), 0.0, K.r(-14, 14));
-        K.stell(L_DREI, -w / 2 - 0.2, 0.6, K.r(-10, 30));
-        if (K.g > 1) K.stell(['holzkiste'], 1.8, -0.85, 0);
-        if (K.g > 0) K.stell(['blumenampel', 'geranien'], -w / 2 - 0.45, -0.45, K.r(-20, 20));
+        if (K.g > 1) K.stell(['stiefelblumen', 'gummistiefel'], -w / 2 - 0.35, 0.05, K.r(-20, 20));
+        else K.stell(['gummistiefel'], K.gr(0.35, -0.95, 0), 0.1, K.r(-14, 14));
+        K.stell(L_DREI, -w / 2 - 0.25, 0.75, K.r(-10, 30));
+        if (K.g > 1) K.stell(['holzkiste'], 0.42, -0.85, 0);
+        if (K.g > 0) K.stell(['blumenampel', 'geranien'], -w / 2 - 0.45, -0.5, K.r(-20, 20));
         K.stell(['terrakotta-gruppe', 'geranien', 'lorbeer'], w / 2 + 0.45, 0.55, -20);
-        K.stell(['windspiel', 'laterne'], K.gr(0.9, 1.05, 1.6), 1.15, K.r(-20, 20));
+        // (beside the front, not before it)
+        K.stell(['windspiel', 'laterne'], w / 2 + 0.75, 1.35, K.r(-20, 20));
         K.wand(['wandlaterne'], K.gr(-w / 2 - 0.3, -w / 2 - 0.35, -w / 2 - 0.4), 1.75);
         if (K.g > 0) K.wand(['wandlaterne'], w / 2 + 0.35, 1.75);
         streu(K, ['baerlauch', 'waldmeister', 'minze'], K.gr(4, 6, 8), 1.8, 2.3, -45, 30);
+      },
+    },
+    {
+      id: 'schaeferwagen',
+      name: 'Schäferwagen am Feuer',
+      kurz: 'Ein Zimmer auf Rädern, davor zwei Sessel',
+      gut: 'Einschlafen mit dem Knistern draußen: der Wagen steht auf Platten und zieht um, wenn du es willst.',
+      gruppe: 'ruhe',
+      sucht: 'blick',
+      braucht: ['schaeferwagen'],
+      haus: true,
+      feuer: true,
+      nah: 0.2,
+      baue(K) {
+        const d = K.gr(3.6, 4.8, 6.2),
+          y = -d / 2 - 0.9;
+        // its door looks where the corner looks, steps come down to the fire
+        K.bau(['schaeferwagen'], K.gr(-0.9, -1.1, -1.2), y, K.r(-7, 3), { w: K.gr(2.1, 2.3, 2.4), d }, { kern: true });
+        K.platz(
+          0.55,
+          1.35,
+          K.gr(3.2, 3.7, 4.4),
+          K.gr(2.9, 3.2, 3.6),
+          K.eins(['splitt', 'kies', 'mulch']),
+          'weich',
+          K.r(-15, 15)
+        );
+        K.stell(['feuerkorb', 'feuerschale'], 0.75, 1.95, K.r(0, 60), { kern: true });
+        K.stell(SESSEL, 1.75, 0.55, [0.7, 2], { kern: true, auf: [[FELL, 0, 0.02, 0, 'sitz']] });
+        if (K.g > 0) K.stell(SESSEL, -0.65, 1.15, [0.7, 2.1], { auf: [[KISSEN2, 0, 0.02, K.r(-6, 6), 'sitz']] });
+        K.stell(KLOTZ, K.gr(0.55, 0.62, 0.65), 0.45, 0, { auf: [[['teetablett', 'becher'], 0, 0, K.r(-20, 20)]] });
+        K.stell(['holzkiste'], 0.75, -1.05, K.r(-8, 8));
+        K.stell(['gummistiefel'], K.gr(0.75, 0.8, 0.85), -0.35, K.r(60, 110));
+        K.stell(['kraeuterkisten', 'pflanzkasten-hoch'], K.gr(1.55, 1.8, 2.0), K.gr(-1.5, -1.9, -2.2), [3, -1]);
+        K.stell(L_HAKEN, 2.35, 1.6, 0);
+        K.stell(L_DREI, -2.35, 0.35, K.r(-30, 30));
+        if (K.g > 1) K.stell(['haengesessel', 'schaukelstuhl'], 2.9, -0.35, [0.5, 2.5]);
+        // a string of lights from the wagon's corner over the fire to two posts
+        K.seil(K.eins(['birnen', 'laternen']), [
+          [0.45, -1.0 - K.gr(0.5, 0.8, 1)],
+          [2.75, K.r(2.4, 2.8)],
+          [-1.9, 2.9],
+        ]);
+        K.wiese(sichel(K, d / 2 + 0.9, d / 2 + K.gr(2, 2.7, 3.2), 150, 262, -1, y), 'bunt');
+        streu(K, ['salbei', 'thymian', 'phlox'], K.gr(3, 5, 7), 0.4, 0.8, 200, 330, -2.55, y + 0.4);
+        K.weg(
+          r2p([
+            [0.7, 2.9],
+            [1.3, 3.9],
+            [0.6, K.gr(4.6, 5.2, 6.2)],
+          ]),
+          0.5,
+          'tritt'
+        );
       },
     },
     // ================================================================ at the table ================================================================
@@ -662,7 +797,7 @@ export const GBSZDATEN = (() => {
         if (K.g > 0) K.stell(K.eins([['fasshortensie'], ['erdbeerturm']]).concat('zitrone'), 1.85, 0.95, 0);
         K.stell(['giesskanne'], K.gr(-1.2, -1.4, -1.65), 0.45, K.r(20, 120));
         if (K.g > 1) K.stell(['blumenampel', 'geranien'], -2.0, 1.45, 30);
-        if (K.g > 0) K.beet(sichel(K, 2.05, 3.1, 146, 218, 0, 0), 'stauden');
+        if (K.g > 0) K.beet(sichel(K, 2.05, 3.1, 146, 218, 0, 0), K.eins(['kraeuter', 'bauern', 'stauden']));
         for (const id of ['schnittlauch', 'petersilie', 'thymian'].slice(0, K.gr(1, 2, 3))) {
           const p = K.ring(K.r(282, 330), K.gr(1.85, 2.15, 2.6));
           K.pflanze(id, p[0], p[1]);
@@ -779,15 +914,26 @@ export const GBSZDATEN = (() => {
         K.stell(['sonnenblumen-eimer', 'lorbeer'], K.gr(-2.25, -2.4, -2.9), -1.75, 0);
         if (K.g > 1) K.stell(['sitzkloetze', 'hocker'], 2.1, 1.75, [0, 0]);
         if (K.g > 1) K.stell(['kesselfeuer', 'feuerschale'], 3.6, 1.9, 0);
-        K.beet(sichel(K, K.gr(3.1, 3.5, 4.1), K.gr(3.9, 4.6, 5.3), 196, 262), 'praerie');
-        streu(K, ['salbei', 'thymian', 'rosmarin'], K.gr(2, 4, 5), K.gr(3, 3.3, 3.9), K.gr(3.3, 3.7, 4.3), 105, 140);
+        K.beet(
+          sichel(K, K.gr(3.1, 3.5, 4.1), K.gr(3.9, 4.6, 5.3), 196, 262),
+          K.eins(['kraeuter', 'praerie', 'graeser'])
+        );
+        streu(
+          K,
+          ['salbei', 'thymian', 'schnittlauch'],
+          K.gr(2, 4, 5),
+          K.gr(3, 3.3, 3.9),
+          K.gr(3.3, 3.7, 4.3),
+          105,
+          140
+        );
       },
     },
     {
       id: 'sueden',
       name: 'Südliche Ecke',
       kurz: 'Olive, Zitrone, Kies und eine warme Wand',
-      gut: 'Ein Stück Italien an der Hauswand: Stein, der die Wärme bis in die Nacht hält, und der Duft von Rosmarin.',
+      gut: 'Ein Stück Italien an der Hauswand: Stein, der die Wärme bis in die Nacht hält, und der Duft von Thymian.',
       gruppe: 'tisch',
       sucht: 'wand',
       tief: 1.75,
@@ -817,7 +963,7 @@ export const GBSZDATEN = (() => {
         if (K.g > 1) K.stell(['schaukelstuhl'], 2.7, 0.3, [0, 0.4], { auf: [[KISSEN3, 0, 0.02, 0, 'sitz']] });
         streu(
           K,
-          ['lavendel', 'rosmarin', 'salbei', 'thymian'],
+          ['thymian', 'salbei', 'schafgarbe'],
           K.gr(5, 8, 11),
           K.gr(2.1, 2.5, 3.1),
           K.gr(2.4, 2.9, 3.6),
@@ -871,7 +1017,7 @@ export const GBSZDATEN = (() => {
         );
         streu(
           K,
-          ['lavendel', 'salbei', 'liebstoeckel', 'minze', 'ringelblume'],
+          ['salbei', 'thymian', 'schnittlauch', 'minze', 'ringelblume'],
           K.gr(5, 8, 12),
           K.gr(2.1, 2.4, 2.8),
           K.gr(2.4, 2.9, 3.5),
@@ -910,7 +1056,10 @@ export const GBSZDATEN = (() => {
         if (K.gibt(['rosenbogen-alt'])) K.stell(['rosenbogen-alt'], 0, 0, 0, { kern: true });
         else K.bau(['rosenbogen'], 0, 0, 0, {}, { kern: true });
         K.bau(['gartentor'], 0, 0, 0, { w: 1 }, { kern: true, los: true });
-        const zaun = K.eins(['kastanie', 'weidenzaun', 'kastanie', 'spaltzaun']);
+        // roses in the beds, now and then on the fence too
+        const zaun = K.eins(['kastanie', 'weidenzaun', 'kastanie', 'spaltzaun']),
+          pflanzung = K.eins(['rosen', 'bauern', 'rosen', 'weiss']),
+          ranke = K.oft(0.6) ? 'rosen' : 'ohne';
         for (const s of [-1, 1])
           K.linie(
             'zaun-frei',
@@ -921,7 +1070,7 @@ export const GBSZDATEN = (() => {
               [s * (m + l), -0.75 + K.r(-0.2, 0.1)],
             ]),
             0.3,
-            { zaun, h: zaun === 'weidenzaun' ? 0.9 : 1.05, holz: K.eins(['neu', 'grau']) }
+            { zaun, h: zaun === 'weidenzaun' ? 0.9 : 1.05, holz: K.eins(['neu', 'grau']), ranke }
           );
         K.stell(L_HAKEN, -m, -0.95, 90);
         K.stell(L_HAKEN, m + 0.05, -0.85, 270);
@@ -929,14 +1078,14 @@ export const GBSZDATEN = (() => {
         if (K.g > 0) K.stell(['terrakotta-gruppe', 'geranien', 'lorbeer'], m + 0.7, 0.9, 180);
         for (const s of [-1, 1])
           if (K.g > 0 || s < 0)
-            K.beet(K.rund(s * (m + 0.3 + l * 0.42), 0.95 + K.r(-0.1, 0.15), l * 0.78, 1.15, s * 6), 'stauden');
+            K.beet(K.rund(s * (m + 0.3 + l * 0.42), 0.95 + K.r(-0.1, 0.15), l * 0.78, 1.15, s * 6), pflanzung);
         for (const [x, y] of [
           [-m, 0.68],
           [m - 0.02, 0.66],
           [-m - 0.32, 0.42],
           [m + 0.3, 0.45],
         ].slice(0, K.gr(2, 3, 4)))
-          K.pflanze('lavendel', x, y + K.r(-0.06, 0.06));
+          K.pflanze('salbei', x, y + K.r(-0.06, 0.06));
         K.pflanze('hundsrose', -(m + l) - 0.5, -0.9);
         if (K.g > 0) K.pflanze('hundsrose', m + l + 0.5, -1.0);
       },
@@ -1003,7 +1152,7 @@ export const GBSZDATEN = (() => {
         );
         // what likes it warm: behind the wall and at its ends
         const R = [K.gr(2.1, 2.5, 3), K.gr(2.4, 2.9, 3.5)];
-        streu(K, ['thymian', 'lavendel', 'salbei', 'schafgarbe'], K.gr(5, 7, 10), R[0], R[1], 122, 238, 0, 0.75);
+        streu(K, ['thymian', 'salbei', 'schafgarbe'], K.gr(5, 7, 10), R[0], R[1], 122, 238, 0, 0.75);
       },
     },
     {
@@ -1019,7 +1168,14 @@ export const GBSZDATEN = (() => {
           d = K.gr(2.6, 3.2, 4.2),
           uy = 1.1 - d / 2,
           T = K.gibt(['teich-frei'])
-            ? K.form('teich-frei', K.rund(0, 1.1, w, d, K.r(-14, 14), 0.12), {}, 0, true, { kern: true })
+            ? K.form(
+                'teich-frei',
+                K.rund(0, 1.1, w, d, K.r(-14, 14), 0.12),
+                { ufer: K.eins(['natur', 'wild', 'kies']) },
+                0,
+                true,
+                { kern: true }
+              )
             : K.bau(K.g ? ['teich'] : ['teich-rund'], 0, 1.1, K.r(-12, 12), { w, d }, { kern: true });
         if (!T) return;
         K.maehen(0, uy - 1, K.gr(4.6, 5.6, 6.8), 2.8);
@@ -1079,8 +1235,8 @@ export const GBSZDATEN = (() => {
           K.rund(K.r(-0.3, 0.3), K.gr(2.7, 3.2, 3.9), K.gr(4.4, 5.8, 7.6), K.gr(2.6, 3.3, 4.2), K.r(-10, 10)),
           'bunt'
         );
-        K.beet(sichel(K, 1.75, K.gr(2.6, 3.1, 3.7), 158, 240, 0, -0.45), 'stauden');
-        streu(K, ['lavendel', 'salbei', 'phlox', 'sonnenhut'], K.gr(4, 6, 8), 1.6, 2.2, 258, 300);
+        K.beet(sichel(K, 1.75, K.gr(2.6, 3.1, 3.7), 158, 240, 0, -0.45), K.eins(['falter', 'kraeuter', 'falter']));
+        streu(K, ['salbei', 'phlox', 'sonnenhut', 'schafgarbe'], K.gr(4, 6, 8), 1.6, 2.2, 258, 300);
         K.pflanze('kornelkirsche', K.gr(-2.9, -3.5, -4.2), -1.6);
       },
     },
@@ -1141,7 +1297,10 @@ export const GBSZDATEN = (() => {
           [K.r(-0.1, 0.2), K.gr(-2.1, -2.4, -2.75)],
           [K.gr(2.2, 2.6, 3), K.gr(-1.6, -1.8, -2.1)],
         ]);
-        if (K.g > 1) K.bau(['schaukel'], 3.7, -0.6, 78, { w: 2, d: 2.2 });
+        if (K.g > 1)
+          K.gibt(['riesenschaukel'])
+            ? K.bau(['riesenschaukel'], 4.4, -0.7, 80, { w: 3.3, d: 2.6, h: 3.4 })
+            : K.bau(['schaukel'], 3.7, -0.6, 78, { w: 2, d: 2.2 });
         if (K.g > 0) K.stell(['sitzkloetze', 'hocker'], -0.55, 1.95, K.r(-30, 30));
         if (K.g > 0) K.stell(L_HAKEN, 2.45, -0.95, 0);
         if (K.g > 0) K.stell(['stiefelblumen', 'zinkeimer'], -2.05, -1.35, 30);
@@ -1210,7 +1369,12 @@ export const GBSZDATEN = (() => {
       tief: 1.7,
       nah: 1,
       baue(K) {
-        K.platz(0, 0, K.gr(3.4, 4.2, 5.2), K.gr(2.5, 2.9, 3.4), 'mulch', 'weich', K.r(-6, 6));
+        // on a floor of end grain where there is one, else on bark
+        if (K.gibt(['hirnplatz']))
+          K.form('hirnplatz', K.rund(0, 0.05, K.gr(3.2, 4, 4.9), K.gr(2.4, 2.8, 3.2), K.r(-6, 6), 0.1), {}, 0, true, {
+            boden: true,
+          });
+        else K.platz(0, 0, K.gr(3.4, 4.2, 5.2), K.gr(2.5, 2.9, 3.4), 'mulch', 'weich', K.r(-6, 6));
         K.stell(['sz-hobelbank', 'pflanztisch'], 0, -0.62, K.r(-4, 4), { kern: true });
         K.stell(['sz-hackklotz', 'schemel'], K.gr(1.25, 1.55, 1.9), 0.45, K.r(-30, 30));
         K.stell(['schemel', 'hocker'], -0.45, 0.35, K.r(-30, 30), { auf: [[['becher'], 0, 0, 20]] });
@@ -1230,6 +1394,107 @@ export const GBSZDATEN = (() => {
           282,
           330
         );
+      },
+    },
+    {
+      id: 'boule',
+      name: 'Boule unter Lichtern',
+      kurz: 'Splittbahn, Bank, Wein und Salbeiduft',
+      gut: 'Ein Spiel, das jeder kann, langsam genug für ein Glas Wein und spannend genug für die Revanche.',
+      gruppe: 'spiel',
+      sucht: 'abend',
+      braucht: ['boulebahn'],
+      nah: 0.7,
+      baue(K) {
+        const w = K.gr(3, 3.4, 4),
+          l = K.gr(7, 10, 13);
+        // the lane lies across the view, the table beside it, a string of lights from end to end
+        K.bau(['boulebahn'], 0, w / 2 + 0.2, 90 + K.r(-3, 3), { w, d: l }, { kern: true });
+        K.maehen(0, -1.1, l * 0.8, 3);
+        K.stell(['tisch-rund'], K.gr(-0.5, -1.2, -1.6), -1.15, K.r(-20, 20), {
+          kern: true,
+          auf: [
+            [['sz-wein', 'becher'], 0.02, 0.06, K.r(-30, 30)],
+            [['sz-brotzeit', 'schneidebrett'], 0.0, -0.17, K.r(-12, 12)],
+          ],
+        });
+        const s = (x, y, k) =>
+          K.stell(STUHL, x, y, [K.gr(-0.5, -1.2, -1.6), -1.15], { auf: [[k, 0, 0, K.r(-4, 4), 'sitz']] });
+        s(K.gr(-1.35, -2.05, -2.45), -1.35, KISSEN);
+        s(K.gr(0.4, -0.35, -0.75), -1.4, KISSEN2);
+        if (K.g > 0)
+          K.stell(BANK, K.gr(1.4, 1.75, 2.1), -1.2, K.r(-8, 8), { auf: [[KISSEN3, 0.35, 0.03, K.r(-8, 8), 'sitz']] });
+        K.stell(L_DREI, K.gr(1.45, 0.45, 0.6), K.gr(-0.9, -1.65, -1.7), K.r(-30, 30));
+        K.stell(['terrakotta-gruppe', 'geranien', 'lorbeer'], -l / 2 + 0.6, -0.95, K.r(-20, 20));
+        if (K.g > 0) K.stell(['olive', 'lorbeer'], l / 2 - 0.5, -0.9, 0);
+        K.seil(
+          K.eins(['birnen', 'lampions', 'birnen']),
+          K.gr(
+            [
+              [-3.2, -0.45],
+              [3.3, -0.5],
+            ],
+            [
+              [-4.5, -0.45],
+              [0.2, -2.35],
+              [4.6, -0.5],
+            ],
+            [
+              [-6, -0.45],
+              [-2, -2.45],
+              [2.4, -2.4],
+              [6.1, -0.5],
+            ]
+          )
+        );
+        for (let i = 0; i < K.gr(5, 8, 11); i++)
+          K.pflanze(
+            i % 4 === 3 ? 'thymian' : 'salbei',
+            -l / 2 + 0.7 + ((l - 1.4) * (i + K.r(0.25, 0.75))) / K.gr(5, 8, 11),
+            w + 0.75 + K.r(-0.08, 0.12)
+          );
+      },
+    },
+    {
+      id: 'bachspiel',
+      name: 'Spielplatz am Bach',
+      kurz: 'Wasserrad, Trittsteine und ein Platz zum Zusehen',
+      gut: 'Staudamm bauen, Rindenboote schicken, nasse Strümpfe: die Großen sitzen daneben und haben alles im Blick.',
+      gruppe: 'spiel',
+      sucht: 'bach',
+      braucht: ['ufer-rad', 'ufer-tritte'],
+      nah: 0,
+      baue(K) {
+        K.maehen(0.1, 0.35, K.gr(4.2, 5, 5.8), K.gr(2.8, 3.1, 3.4));
+        K.ufer(['ufer-rad'], K.gr(-0.9, -1.3, -1.8));
+        K.ufer(['ufer-tritte'], K.gr(1.3, 1.7, 2.1));
+        if (K.g > 1) K.ufer(['ufer-stufe'], -4.6);
+        K.stell(STAMM, 0.1, -0.35, K.r(-8, 8), {
+          kern: true,
+          auf: [
+            [DECKE, 0.5, 0, K.r(-12, 12), 'sitz'],
+            [KISSEN, -0.35, 0, K.r(-20, 20), 'sitz'],
+          ],
+        });
+        // what small engineers need
+        K.stell(['zinkeimer'], -0.85, 0.75, 0);
+        K.stell(['sz-sandspielzeug', 'korb'], 0.6, 0.95, K.r(-30, 30));
+        K.stell(['gummistiefel'], K.gr(1.45, 1.5, 1.6), -0.1, K.r(-30, 30));
+        K.stell(KLOTZ, -1.35, -0.4, 0, { auf: [[['apfelschale', 'becher'], 0, 0, K.r(0, 90)]] });
+        if (K.g > 0) K.stell(['sitzkloetze', 'hocker'], -2.05, 0.55, [0, 1.5]);
+        K.stell(L_HAKEN, 1.85, 0.75, 0);
+        if (K.g > 0) K.stell(GRAESER, -2.55, -0.65, 30);
+        K.weg(
+          r2p([
+            [0.2, 1.35],
+            [0.7, 2.3],
+            [0.4, 3.1],
+          ]),
+          0.5,
+          'tritt'
+        );
+        K.wiese(sichel(K, 1.7, K.gr(2.7, 3.4, 4.2), 118, 250, 0, -0.2), 'bunt');
+        streu(K, ['minze', 'baerlauch', 'liebstoeckel'], K.gr(4, 6, 8), 1.6, 2.2, 60, 105);
       },
     },
   ];

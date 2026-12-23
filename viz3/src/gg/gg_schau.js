@@ -32,6 +32,7 @@ import { GGSCHKERN } from './gg_schau_kern.js';
 import { GGSCHUI } from './gg_schau_ui.js';
 import { GBTRUPP } from '../gbau/gb_trupp.js';
 import { GGTRUPP } from './gg_schau_trupp.js'; // natur-trupp
+import { GGMAHD } from './gg_schau_mahd.js'; // natur-trupp
 export const GGSCHAU = (() => {
   const S = {
     an: false,
@@ -315,6 +316,7 @@ export const GGSCHAU = (() => {
     S.min = 0;
     S.t0 = performance.now();
     document.body.dataset.ggschau = S.art === 'selbst' ? 'mit' : 'zu';
+    const kahl = GGMAHD.kahl(); // natur-trupp
     verbirg(id);
     if (S.art === 'zuschauen' && P.mode !== 'orbit') {
       if (window.GGANSICHT)
@@ -329,6 +331,7 @@ export const GGSCHAU = (() => {
       az: it.az,
       z: L2.gz,
     });
+    safe(() => GGMAHD.an(S.B, (GPLAN.site() || {}).boundary, kahl)); // natur-trupp: nobody builds knee-deep in the meadow
     S.name = L2.B.facts.name || W.name;
     S.host = host;
     if (S.art === 'zuschauen') {
@@ -403,6 +406,7 @@ export const GGSCHAU = (() => {
     if (S.ui) S.ui.weg();
     S.ui = null;
     if (B) safe(() => B.ende());
+    safe(() => GGMAHD.aus()); // natur-trupp
     S.B = null;
     if (S.L && S.L.zeig) safe(() => S.L.zeig(false)); // echt-bauen umbau
     S.L = null;
@@ -510,9 +514,17 @@ export const GGSCHAU = (() => {
         ? '<button type="button" class="gg-btn" data-schau="heft" title="Alle Schritte mit Bildern, Maßen und Material zum Drucken">Bauheft</button>'
         : '') +
       '</div>' +
-      GGTRUPP.zeile(W) +
+      trupp(W) +
       '</div>'
     );
+  }
+  // who builds along: in the workplace one line until it is asked for (natur-ordnung, 23.12.2026 – a house without scrolling), in the phone's window the row
+  function trupp(W) {
+    const G = window.GG && window.GG.on ? window.GG : null,
+      E = G && GGTRUPP.plan(W);
+    if (!E) return GGTRUPP.zeile(W);
+    const kurz = E.satz.split(/ fertig|[.,] /)[0].replace(' in ', ' · in ');
+    return `<details class="gg-falt gg-trupp-falt" data-falt="eig:schau-trupp"${G.falt.offen('eig:schau-trupp') ? ' open' : ''}><summary><span class="gg-falt-n">Wer baut mit?</span><span class="gg-falt-w">${GGSCHUI.esc(kurz)}</span></summary>${GGTRUPP.zeile(W)}</details>`;
   }
   // one of the section's buttons, here and in the phone's window (gbau/gb_modus.js)
   function klick(k, id) {
