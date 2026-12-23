@@ -123,7 +123,7 @@ export const PFPLAN = (() => {
       L = team(quelle.geraete()),
       wer = quelle.wer(),
       key = [m, d, wer, L.map(e => e.id + e.key + JSON.stringify(e.o)).join()].join('|');
-    if (cache.key === key) return cache.L;
+    if (cache.key === key) return cache.L.slice(); // (a list of one's own: a page may add to it)
     const nassTag = new Set(),
       kreise = L.some(e => KREIS.has(e.key));
     let hahn = REGELN.giessen.von; // the next circle opens when the one before it is done
@@ -183,7 +183,7 @@ export const PFPLAN = (() => {
     for (const E of out) E.satz = satz(E);
     cache.key = key;
     cache.L = out;
-    return out;
+    return out.slice();
   }
   const uhr = h => {
     const q = round(h * 4) / 4,

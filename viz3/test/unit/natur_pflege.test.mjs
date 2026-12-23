@@ -171,6 +171,9 @@ test('the week: the mower never at dusk, in the rain or on a Sunday, the sprinkl
       c = J(3)[3];
     assert.ok(a[1] <= b1[0] && c[0] === a[0] && c[1] === b1[1], JSON.stringify([a, b1, c]));
     assert.deepEqual(J(3)[1], J(2)[1], 'without the sprinkler only for the drip line');
+    // the list is one's own: what a page adds to it is gone the next time
+    PFPLAN.woche(7).push({ id: 0, name: 'Fensteröffner' });
+    assert.equal(PFPLAN.woche(7).length, 4);
     const di = new Date(Date.UTC(2026, 6, 7)); // a Tuesday in July
     assert.ok(PFPLAN.fuer(1, di, 11).an);
     assert.match(PFPLAN.fuer(1, di, 22).warum, /Igel/);

@@ -278,7 +278,9 @@ export const PFAUF = (() => {
       spart = {};
     for (const e of team) {
       const c = Object.assign({}, ctx, { o: e.o, fl: e.fl ?? null, zahl: team.filter(q => q.key === e.key).length }),
-        S = (e.R.spart && e.R.spart(c)) || {};
+        S = Object.assign({}, (e.R.spart && e.R.spart(c)) || {});
+      // (a glasshouse airs itself, not the one beside it)
+      if (e.key === 'glashausluft' && S.lueften && n.glashaus > 1) S.lueften /= n.glashaus;
       for (const [k, v] of Object.entries(S)) if (Number.isFinite(v)) spart[k] = (spart[k] || 0) + v;
     }
     for (const [k, v] of Object.entries(spart)) {

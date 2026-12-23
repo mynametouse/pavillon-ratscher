@@ -99,7 +99,8 @@ export const PFURLAUB = (() => {
       uhr = [...PFPLAN.UHR].some(hat),
       rohre = helfer ? (E.items || []).filter(it => it.typ === 'vs-tropf' || it.typ === 'pf-mikro') : [],
       quelle = (o.wasser && o.wasser.art) || 'keins',
-      luft = helfer && (gewohnt('oeffner') || tut('lueften')),
+      // (sashes of a planned glasshouse do not help today's)
+      luft = helfer && (gewohnt('oeffner') || (tut('lueften') && !(E.heute && E.heute.glas))),
       glashaus = B.some(b => b.art === 'glas'),
       gras = [],
       glas = glashaus ? [] : null;
