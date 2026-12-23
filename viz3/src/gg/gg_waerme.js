@@ -168,6 +168,14 @@ export const GGWAERME = (() => {
     const k = N.knoten.get(id);
     return VSWHAUS.vonKnoten(k, null) || S;
   };
+  // a stove that is part of the furnishing (gbau/gb_innen.js: „Winterabend am Ofen“) warms the room just as well; its power is assumed
+  const MOEBELOFEN = { holzofen: { kw: 4, eta: 0.75, kg: 70 }, kaminofen: { kw: 5, eta: 0.8, kg: 110 } };
+  function moebelOfen(it) {
+    const B = it && GBAU.built(it),
+      e = B && B.innen && (B.innen.liste || []).find(q => MOEBELOFEN[q.d]),
+      d = e && GBINNEN.ding(e.d);
+    return e ? Object.assign({ name: d ? d.name : 'Ofen', art: 'dauer', moebel: true }, MOEBELOFEN[e.d]) : null;
+  }
   function lage(s) {
     const N = netz(),
       id = knotenId(s),
@@ -175,9 +183,11 @@ export const GGWAERME = (() => {
     if (!S) return null;
     const S0 = rest(S, id, N),
       Q = VSWAERME.quellen(N, id),
+      moebel = s.art === 'bau' && !Q.some(q => q.kw) ? moebelOfen(item(s.id)) : null,
       nu = nutzung(),
-      ofen = Q.find(q => q.kw) || null,
+      ofen = Q.find(q => q.kw) || moebel,
       gedacht = ofen || { kw: 4, eta: 0.78, kg: 90, art: 'dauer', gedacht: true };
+    if (moebel) Q.push(moebel);
     return { N, id, S, S0, Q, nu, ofen, gedacht, D: daemmungIn(N, id) };
   }
   // a cold January morning: −3 °C outside, inside hardly warmer
@@ -220,7 +230,7 @@ export const GGWAERME = (() => {
     h += `<div class="gg-mono">Ein Januarmorgen</div><p class="gg-wa-satz">${
       traege
         ? `<b>Lehm wird langsam warm.</b> Am ersten Tag bleibt es kühl, nach etwa ${de(Math.max(2, (S.cwirk / V.h / 24) * 2.5))} Tagen mit Feuer morgens und abends ist die Wand warm. Dann hält das Haus 20 Grad, bis es draußen ${de(20 - (gedacht.kw * 1000) / V.h)} °C hat`
-        : `${satz(A, ofen ? `mit ${de(ofen.kw, 1)} kW` : 'mit einem Ofen von 4 kW')}${zu && A0.min !== A.min ? `. ${S0.schon ? 'So wie gebaut' : 'Ohne Dämmung'}: ${A0.min == null ? 'nie' : zeit(A0)}` : ''}`
+        : `${satz(A, ofen ? (ofen.moebel ? `mit dem Ofen im Zimmer (${de(ofen.kw)} kW, Annahme)` : `mit ${de(ofen.kw, 1)} kW`) : 'mit einem Ofen von 4 kW')}${zu && A0.min !== A.min ? `. ${S0.schon ? 'So wie gebaut' : 'Ohne Dämmung'}: ${A0.min == null ? 'nie' : zeit(A0)}` : ''}`
     }.</p>`;
     h += kurve(
       zu
@@ -255,7 +265,7 @@ export const GGWAERME = (() => {
     const Ta = -5,
       hh = (-S.cwirk / V.h) * Math.log((0 - Ta) / (18 - Ta));
     h += `<details class="gg-wa-mehr"><summary>Wenn niemand da ist</summary><p>Geht das Feuer bei −5 °C aus, friert es hier drinnen nach etwa <b>${de(hh)} Stunden</b>. Vor der Abfahrt Wasser ablassen: Pumpe, Filter, Boiler, Hähne.</p><p>Ein Akku darf unter 0 °C nicht geladen werden. Eine Kiste mit 5 cm Dämmung hält ihn mit rund ${de(VSWHAUS.frostfrei(1.7, 0.65, -10))} Watt auch bei −10 °C frostfrei. Einfacher: im Winter mit nach Hause nehmen.</p></details>`;
-    if (S.art && ofen)
+    if (ofen && (S.art || ofen.moebel))
       h +=
         '<p class="gg-wa-satz">Vor dem ersten Feuer nimmt der Schornsteinfeger den Ofen ab. In den Raum gehört ein Kohlenmonoxid-Melder, er kostet um 40 €.</p>';
     return h + annahmen(S);
@@ -487,6 +497,8 @@ export const GGWAERME = (() => {
       if (o.zk != null)
         h += `<p class="gg-wa-satz">Schornstein: Mündung ${de(o.zk, 2)} m über dem Boden, ${de(o.zk - o.zd, 2)} m über der Dachhaut.</p>`;
     }
+    if (h0 && h0.it && k.w && k.w.kw && moebelOfen(h0.it))
+      h += `<p class="gg-note warn"><span>In der Einrichtung steht schon ein Ofen. Einer reicht: Nimm einen von beiden heraus.</span></p>`;
     if (h0 && h0.it && k.w && (k.w.kw || k.w.kwW || k.art === 'boiler')) {
       const M = zuNah(it, o, h0.it);
       if (M.length)

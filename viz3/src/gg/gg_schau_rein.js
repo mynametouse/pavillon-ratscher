@@ -289,6 +289,21 @@ export const GGSCHREIN = (() => {
       j = Math.floor((y - G.y0) / ZELL);
     return i < 0 || j < 0 || i >= G.nx || j >= G.ny ? -1 : j * G.nx + i;
   };
+  // natur waerme: a device inside a house – nothing was stored in there, but one walks in: innen(x, y) → the height of its floor (0 the strip
+  // round it), -1 a piece of furniture (one gets past in need), null outside
+  function drinnen(P, innen) {
+    const G = P.G;
+    G.innen = new Float32Array(G.nx * G.ny);
+    for (let k = 0; k < G.innen.length; k++) {
+      const c = mitteVon(G, k),
+        h = innen(c[0], c[1]);
+      if (h == null) continue;
+      G.welt[k] = 0;
+      if (h < 0) G.lager[k] = 1;
+      else G.innen[k] = h;
+    }
+    return P;
+  }
   // every cell whose middle lies in the rectangle widened by rand
   function fuer(G, x0, x1, y0, y1, rand, f) {
     const i0 = Math.max(0, Math.ceil((x0 - rand - G.x0) / ZELL - 0.5)),
@@ -1258,21 +1273,6 @@ export const GGSCHREIN = (() => {
           if (P.karren.every(e => Math.hypot(e.x - c[0], e.y - c[1]) > 0.8))
             P.karren.push({ x: c[0], y: c[1], az: q.az });
         }
-    }
-    return P;
-  }
-  // natur waerme: a device inside a house – nothing was stored in there, but one walks in: innen(x, y) → the height of its floor (0 the strip
-  // round it), -1 a piece of furniture (one gets past in need), null outside
-  function drinnen(P, innen) {
-    const G = P.G;
-    G.innen = new Float32Array(G.nx * G.ny);
-    for (let k = 0; k < G.innen.length; k++) {
-      const c = mitteVon(G, k),
-        h = innen(c[0], c[1]);
-      if (h == null) continue;
-      G.welt[k] = 0;
-      if (h < 0) G.lager[k] = 1;
-      else G.innen[k] = h;
     }
     return P;
   }
