@@ -300,7 +300,7 @@ export const WERKBAU2 = (() => {
           m: 'holz',
           von: [0.08, -0.024, 0.2],
           bis: [w - 0.08, -0.024, h / 2 - 0.05],
-          q: [0.024, 0.09],
+          q: [0.09, 0.024], // (flat on the leaf's inner side)
           n: [0, 1, 0],
         });
         T.push({
@@ -308,7 +308,7 @@ export const WERKBAU2 = (() => {
           m: 'holz',
           von: [0.08, -0.024, h / 2 + 0.05],
           bis: [w - 0.08, -0.024, h - 0.2],
-          q: [0.024, 0.09],
+          q: [0.09, 0.024], // (flat on the leaf's inner side)
           n: [0, 1, 0],
         });
         for (const x of [0.25, w - 0.25]) put('stahl', x - 0.02, x + 0.02, -0.006, 0.02, h - 0.12, h + 0.06);
