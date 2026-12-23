@@ -27,9 +27,9 @@ Gilt, solange der Gartenplaner offen ist, mit dem Tageslauf und dem echten Wette
   am kräftigsten. Er liegt gut einen Meter hoch: im Stehen sieht man darüber die Kronen, vom Vogelblick ziehen Bänke über die Felder. Am Bach dichtere Schwaden.
 - **Tau** bis gegen neun: die Wiese blitzt, wenn man sich bewegt, gegen die Sonne am stärksten. Dazu flache Spinnennetze im Gras, nur im Morgenlicht.
 - **Regen und danach:** alles, was offen liegt, wird dunkler und glänzt, die tiefe Sonne spiegelt sich in der nassen Wiese. Pfützen auf den Trampelpfaden und auf geplantem Kies,
-  Tropfen von den Dachkanten der Häuser von heute und der geplanten (in der Nähe, zu Fuß), letzte Tropfen blitzen im Gras.
-- **Dämmerung:** Lampen in Bungalow, Holzhaus und Wohnwagen und das Außenlicht gehen von selbst an und am Morgen wieder aus. Fenster leuchten warm, auch die geplanter Häuser.
-  Wer eine Lampe von Hand schaltet, dessen Wahl bleibt. Um ein brennendes Feuer liegt ein warmer Schein, der mit den Flammen atmet.
+  Tropfen von den Dachkanten der Häuser von heute, der alten Garage und der geplanten Bauten (in der Nähe, zu Fuß), letzte Tropfen blitzen im Gras.
+- **Dämmerung:** tiefes Blau statt Violett. Die Lampen in Bungalow, Holzhaus und Wohnwagen und das Außenlicht gehen von selbst an und am Morgen wieder aus; wer eine Lampe von
+  Hand schaltet, dessen Wahl bleibt. Die Fenster geplanter Häuser leuchten warm. (Feuer und Gartenlicht macht `aussen`, die Fenster von heute `haus1` und `haus2`.)
 - **Mondnacht:** blau statt braun, bei Vollmond hell genug, um sich zurechtzufinden.
 - **Schnee** nimmt Licht an: blaue Schatten, weiße Dächer und Äste; Dampf über Badezuber und Kompost an kalten oder nebligen Morgen.
 
@@ -57,7 +57,7 @@ Das Wetter ist nur ausprobiert, nichts wird gespeichert. Die Jahreszeiten- und T
 | `render/stimmung_rein.js` (neu, rein) | `STIMREIN.lage({ el, steigt, cover, rain, snow, wind, temp, nass, schnee, monat })` → wie warm, wie blau, wie viel Nebel, Tau, Dunst; `MOODS`, `uhrzeit()` |
 | `render/stimmung.js` (neu) | `STIMMUNG`: hängt sich hinter das Wetter in `DN.hook.look`; Bodennebel, Nässe und Schnee als Zeilen in three's gemeinsamen Bausteinen (`fog_fragment`, `clearcoat_normal_fragment_maps`), Himmel in dessen eigenem Programm; viermal je Sekunde ein Blick auf die Lage |
 | `render/stimmung_dinge.js` (neu) | `STIMDINGE`: Tau, Netze, Schwaden, Pfützen, Tropfen, Dampf – gebaut beim ersten Bedarf |
-| `render/stimmung_lampen.js` (neu) | `STIMLAMPEN`: Lampen in der Dämmerung, leuchtende Scheiben, Schein am Boden |
+| `render/stimmung_lampen.js` (neu) | `STIMLAMPEN`: Hauslampen in der Dämmerung an und morgens aus, leuchtende Scheiben geplanter Häuser; „Lampenabend“ zündet geplante Feuer an |
 | `gg/gg_stimmung.js`, `shell/css/gg_stimmung.css` (neu) | `GGSTIMMUNG`: die sieben Bilder im Menü |
 
 Kleine Haken, alle mit `natur-stimmung` markiert: `render/render.js` (Farbabgleich `STIMFARBE`), `wetter/wx_data.js` (sechs Wetterlagen, nicht im Uhrfenster), `wetter/wetter.js`
@@ -65,17 +65,37 @@ Kleine Haken, alle mit `natur-stimmung` markiert: `render/render.js` (Farbabglei
 
 `?nostimmung` schaltet alles ab, `STIMMUNG.schalte(false)` zum Vergleichen, `STIMMUNG.state()` zeigt die Lage.
 
-KOSTEN
+## Kosten
+
+Gemessen im Testbrowser ohne Grafikkarte, Stufe „mittel“, 1120 × 660, Garten mit Feierabendplatz und Badezuber. Gezählt ist die Rechenzeit des Zeichenprozesses je Bild,
+sie hängt nicht davon ab, was der Rechner nebenher tut. **Auf dem Laptop selbst ist nichts gemessen.**
+
+| | ohne (`?nostimmung`) | mit | |
+|---|---|---|---|
+| Abendlicht, zu Fuß | 1433 ms | 1413 ms | gleich |
+| Abendlicht, Vogelblick | 1513 ms | 1507 ms | gleich |
+| Mittag, zu Fuß | 1390 ms | 1390 ms | gleich |
+| Morgennebel, zu Fuß | 1383 ms | 1440 ms | +4 % |
+
+- Zwei Seitenaufrufe streuen um etwa ±5 %. Genauer ist der Vergleich im selben Aufruf (aus und an im Wechsel): Nebel +4,3 % zu Fuß und +4,5 % im Vogelblick, Nässe nicht messbar,
+  Schnee +4,7 % und +0,8 %. Ziel waren höchstens 5 %.
+- Zeichenaufrufe: Nebel +6, nach dem Regen +2, Abend +1 (von rund 450).
+- **Ein** eigenes Shader-Programm (Tau und Tropfen), beim Öffnen des Planers vorgewärmt; erlaubt waren zwei.
+- Im Stand wird nichts neu gezeichnet. Bewegung nur in der Nähe: Tropfen bis 13 m, Dampf bis 14 m, beides nur zu Fuß.
 
 ## Abgestimmt mit den anderen Zweigen dieser Nacht
 
-Gelesen am 23.12. zwischen 02:12 und 02:20; Probe-Zusammenführung mit allen 31 anderen `feat/natur-*`-Zweigen.
+Der Straßen-Chat hat um 00:30 aufgeteilt: `stimmung` macht Himmel, Wetter, Nebel, Mond und das Licht der Landschaft; Lampen und Feuer macht `aussen`, Regen für die Ohren `klang`.
+Danach habe ich zwei eigene Teile wieder herausgenommen: den Regenklang und den gemalten Feuerschein.
 
-- **`klang`:** rechnet Regen je Dach, Laub, Bach und Traufe. Mein eigener Regenklang ist deshalb wieder heraus – hier ist nichts zu hören, nur zu sehen.
-- **`nah`:** legt echte Tropfen aus der Nähe. Läuft `window.NAH`, beginnt mein Glitzern erst ab etwa 2,6 m. Meine Netze liegen im Gras, seine hängen an Balken und Zaun.
-- **`haus1`, `haus2`:** malen Licht in ihre eigenen Fenster (`FENSTERLICHT`, `haus2:schein`). Wo das da ist, male ich keine Scheiben, sondern schalte nur die Lampen an. Im Code
-  berücksichtigt, zusammen im Browser noch nicht angesehen.
-- **`aussen`:** ein Feuer beleuchtet seine Umgebung wirklich (`GGABEND`). Ist es da, bleibt mein gemalter Schein weg.
+Am 23.12. gegen 03:15 lokal zusammengeführt und im Browser angesehen: dieser Zweig mit `aussen`, `haus1`, `haus2`, `klang`, `nah`, `baeume` und `insekten`. Keine Fehler auf der
+Seite, 195 Shader-Programme, und es greift ineinander:
+
+- **`aussen`:** das Feuer beleuchtet Gras und Zuber, am Lampenabend brennt es von selbst. „Nacht“ und „Alle Lichter an“ stehen im selben Menü unter den sieben Bildern.
+- **`haus1`:** seine Fenster leuchten, weil hier die Lampen in der Dämmerung angehen.
+- **`klang`:** kennt die Traufen aller Dächer. Ist es da, fallen meine Tropfen genau dort, wo man sie hört (im Code; nach dieser Berichtigung noch nicht zusammen angesehen).
+- **`nah`:** legt echte Tropfen aus der Nähe; dann beginnt mein Glitzern erst ab etwa 2,6 m (auf „schnell“ ohne Abstand, dort hat `nah` keinen Boden).
+- **`baeume`:** die neuen Kronen tragen den Schnee mit.
 
 ## Noch offen
 
@@ -84,21 +104,23 @@ Gelesen am 23.12. zwischen 02:12 und 02:20; Probe-Zusammenführung mit allen 31 
   Fenster gesehen glänzt der Boden. Schnee liegt über 2,35 m Höhe auf allem, was nach oben zeigt, auch auf Balken unter einem offenen Dach.
 - **Der Nebel liegt waagerecht** auf der Höhe des Gartens; er folgt nicht jeder Mulde.
 - **Regen selbst** sieht aus wie bisher (`wetter/wx_fall.js`); neu ist nur, was er hinterlässt. Kein Regen an Fensterscheiben.
-- **Mit den anderen Zweigen zusammen** ist im Browser noch nichts angesehen, vor allem der Lampenabend mit `aussen`, `haus1` und `haus2`.
+- **Der Lampenabend braucht `aussen` und `haus1`/`haus2`.** In diesem Zweig allein leuchtet das Feuer nur schwach und die Fenster der heutigen Häuser bleiben dunkel.
 - Die alte Feuerstelle von heute ist abgebrannt und bleibt kalt; am Lampenabend brennen nur geplante Feuerstellen und Feuerschalen.
+- Im Vogelblick liegt morgens rechts hinter dem Garten eine hart begrenzte Schattenfläche auf der Wiese. Sie war vorher schon da (ferne Schatten), im Nebel fällt sie mehr auf.
 
 ## Tests
 
 - `viz3/test/unit/natur_stimmung.test.mjs` (7): Nebel und Tau nur, wenn es sie gibt; warmes Licht nur bei tiefer Sonne und offenem Himmel; keine Sprünge von Grad zu Grad; nach dem
   Regen klar und kräftig; Schnee bleibt weiß; die sieben Stimmungen haben Tag, Stunde und ein Wetter, das es gibt.
-- `viz3/test/natur_stimmung.py` (Browser, Bauphase 0): Menü mit der Maus, je Stimmung Tag, Uhrzeit, Wetter und was dazugehört, Zeichenaufrufe mit und ohne, höchstens zwei eigene
+- `viz3/test/natur_stimmung.py` (Browser, Bauphase 0, 18 Prüfungen): Menü mit der Maus, je Stimmung Tag, Uhrzeit, Wetter und was dazugehört, Zeichenaufrufe mit und ohne, höchstens zwei eigene
   Shader-Programme, zurück mit zweitem Klick, Jahreszeit nach Stimmung, „Beenden“ hinterlässt nichts.
 - `viz3/extra/natur-stimmung/tests.txt`: dazu `garten_sonne`, `wetter`, `garten_echt`.
 
 ## Für den Lead
 
-- **Zusammenführen:** der Zweig enthält V23a (27aeaf7). Probe mit `git merge-tree` gegen alle `feat/natur-*`: nur `feat/natur-ernte` kollidiert, in `shell/parts.txt` (beide Zeilen
-  behalten). `css/gg_stimmung.css` steht hinter `css/gg_sonne.css`.
+- **Zusammenführen:** der Zweig enthält V23a (64d54c7). Am besten nach `aussen`, `haus1` und `haus2`. Probe mit `git merge-tree` gegen alle `feat/natur-*`: nur `feat/natur-ernte` kollidiert, in `shell/parts.txt` (beide Zeilen
+  behalten). `css/gg_stimmung.css` steht hinter `css/gg_sonne.css`. Beim Probieren fiel auf: `haus1` und `haus2` kollidieren miteinander in `render/modes.js` (`adaptExposure`, beide
+  öffnen drinnen das Auge) und in `modules.txt`, `nah` nur in `modules.txt`.
 - **Reihenfolge in `modules.txt`:** der Block muss hinter `foto/luft.js` und `wetter/wetter.js` stehen, denn er ergänzt deren Zeilen. Passt der Text nicht mehr, steht in der Konsole
   „Stimmung: three-Shader geändert, Nebel und Nässe aus“, und der Rest läuft weiter.
 - **Neue `window`-Namen:** `STIMMUNG`, `STIMDINGE`, `STIMLAMPEN`, `GGSTIMMUNG`. Adresse `?nostimmung`. Kein neuer Speicherplatz. Ereignis `stimmung` (`{ mood }`).
