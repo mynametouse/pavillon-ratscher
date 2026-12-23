@@ -6,6 +6,7 @@ import '../../src/gbau/gb_innen.js';
 import { GBWERK } from '../../src/gbau/gb_werk.js';
 import { GBHEFT } from '../../src/gbau/gb_heft.js';
 import { GGWOREIN as R } from '../../src/gg/gg_wochenende_rein.js';
+import { GGWOBLATT } from '../../src/gg/gg_wochenende_blatt.js';
 
 const FALL = new Map();
 function vorhaben(typ, ab = 0) {
@@ -234,4 +235,43 @@ test('in words: every weekend of a year reads clean', () => {
     assert.ok(D.saetze[0].length > 10 && D.saetze[0].length < 160, D.saetze[0]);
     assert.ok(D.P.tage.every(q => q.zeilen.length < 26), we.id);
   }
+});
+
+test('built at weekends only: each weekend goes on where the last one ended, paint waits for the spring, and one knows when it stands', () => {
+  const v = vorhaben('schuppen'),
+    K = R.kette({ vor: [v], n: 2 }, R.wochenenden('2026-12-23', 54)),
+    F = R.fertigAm(K);
+  for (let i = 1; i < K.length; i++) assert.equal(K[i].vor[0].ab, K[i - 1].P.vor[0].bis, K[i].we.id);
+  const alle = K.flatMap(k => k.P.vor[0].nrn);
+  assert.equal(new Set(alle).size, v.W.schritte.length, 'every step has its weekend');
+  assert.ok(F && F.we.tage[0].y === 2027 && F.we.tage[0].m >= 3 && F.we.tage[0].m <= 5, F && F.we.text);
+  assert.ok(F.ruht > 3 && /Farbe/.test(F.grund), `${F.ruht}: ${F.grund}`);
+  const M = R.fertigAm(R.kette({ vor: [v], n: 3 }, R.wochenenden('2027-05-05', 54)));
+  assert.ok(M.n < F.n - F.ruht + 1 && !M.ruht, `${M.n} weekends with three in May`);
+  assert.equal(R.fertigAm(R.kette({ vor: [vorhaben('laube')], n: 1 }, R.wochenenden('2027-05-05', 2))), null);
+  // half a step is not done twice
+  const t0 = K.flatMap(k => k.P.tage.flatMap(t => t.zeilen.filter(z => z.art === 'schritt'))),
+    lang = new Map();
+  for (const z of t0) lang.set(z.nr, (lang.get(z.nr) || 0) + (z.bis - z.von));
+  for (const z of t0) if (!z.weiter) assert.ok(lang.get(z.nr) * 60 < z.min + 90, `step ${z.nr}: ${lang.get(z.nr).toFixed(1)} h for ${z.min.toFixed(0)} min`);
+});
+
+test('what was bought for an earlier step is looked for, not bought again', () => {
+  const D = blatt([vorhaben('schuppen', 9)], '2027-04-14', { n: 3, eigen: false }),
+    A = blatt([vorhaben('schuppen')], '2027-04-14', { n: 3, eigen: false });
+  assert.ok(D.einkauf.nochDa.length > 0, 'something is left over');
+  for (const w of D.einkauf.nochDa) assert.ok(!D.einkauf.kaufen.some(z => z.was === w), w);
+  assert.ok(A.einkauf.nochDa.length === 0);
+});
+
+test('the page: the days left, the lists right, clean HTML, nothing of the outside', () => {
+  const D = blatt([vorhaben('schuppen'), vorhaben('hochbeet')], '2027-04-14', { n: 4 }),
+    h = GGWOBLATT.seite(D, { namen: ['Schuppen <b>'], stand: 'Vorhersage: keine.', fertig: '' });
+  assert.ok(!/undefined|NaN|\[object|http|<script|url\(/.test(h), (h.match(/.{30}(undefined|NaN|\[object|http|<script).{30}/) || [])[0]);
+  assert.ok(h.includes('Schuppen &lt;b&gt;'), 'names are text');
+  for (const w of ['Samstag', 'Sonntag', 'Vorher klären', 'Einkaufen bis', 'Eigenes Holz bereitlegen', 'Einpacken', 'Im Garten']) assert.ok(h.includes(w), w);
+  for (const t of ['section', 'ul', 'ol', 'li', 'div', 'p', 'span', 'main']) assert.equal(h.split(`<${t}`).length - 1 - (t === 'p' ? 0 : 0), h.split(`</${t}>`).length - 1, t);
+  // without a building: the garden alone
+  const G = GGWOBLATT.seite(blatt([], '2027-04-14'), {});
+  assert.ok(G.includes('Zwei Tage für den Garten') && !/undefined/.test(G));
 });

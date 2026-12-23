@@ -239,7 +239,10 @@ export const GBWKLEIN = (() => {
       (X, T) => {
         const P = [...einzeln(W, E, 'eckpfosten', 'Eckpfosten'), ...einzeln(W, Mi, 'mittelpfosten', 'Mittelpfosten')],
           L = reihe.slice(1).flatMap((_, i) => bohlen(i + 1));
-        K.serie(X, P, T, { art: 'setzen', n: t => [Math.sign(mv(t)[0]), 0], orte: t => [mv(t)] });
+        // (v25-praxis: a post in the middle of a side looks out through that side)
+        const raus = t =>
+          /^mittel/.test(t.id) && o.w >= o.d ? [0, Math.sign(mv(t)[1]) || 1] : [Math.sign(mv(t)[0]) || 1, 0];
+        K.serie(X, P, T, { art: 'setzen', n: raus, orte: t => [mv(t)] });
         bretter(X, T, L, aussen, { schnell: true });
         return [...P, ...L];
       },

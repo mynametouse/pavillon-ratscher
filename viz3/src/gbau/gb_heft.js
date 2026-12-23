@@ -722,6 +722,7 @@ export const GBHEFT = (() => {
       genau: `${g.n} Stück im Bau, zusammen ${de(g.lfm / 1000, 1)} m`,
       schritte: schritteVon(g.pos),
       eur: e,
+      kgHolz: Math.round((g.kauf / 1000) * (g.q[0] / 100) * (g.q[1] / 100) * 520), // v25-praxis: what one brings, offcuts too
     });
     const m3b = summe(balken.filter(g => !bohlenEur.has(g)).map(raum)); // (v25-praxis)
     for (const g of balken)
