@@ -1,3 +1,1 @@
-# V25 maschinen: cards to be taken anew in the next run, one id a line
-bau-ws-tischkreissaege
-bau-ws-rohr
+# V25 maschinen: cards to be taken anew in the next run, one id a line (none now)
