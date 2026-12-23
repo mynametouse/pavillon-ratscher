@@ -41,7 +41,7 @@ export const GBBAUMREIN = (() => {
       jahr: { aus: 4, herbst: 4, gold: [5.2, 1.5, 0.4], braun: [4.0, 1.1, 0.4] },
     },
     linde: {
-      form: 'birne',
+      form: 'linde',
       bild: 'laub_rund',
       laub: '#687c49',
       rinde: ['oak', 0x8a8072, 3, 1],
@@ -129,7 +129,7 @@ export const GBBAUMREIN = (() => {
       jahr: { aus: 3, herbst: 0, gold: [5.4, 2.1, 0.35], braun: [3.6, 1.2, 0.4] },
     },
     pappel: {
-      form: 'kuppel',
+      form: 'pappel',
       bild: 'laub_rund',
       laub: '#5c7446',
       rinde: ['oak', 0x7c766a, 2, 1.2],
@@ -234,7 +234,7 @@ export const GBBAUMREIN = (() => {
       tag: 190,
     },
     pflaume: {
-      form: 'apfel',
+      form: 'pflaume',
       bild: 'laub_rund',
       laub: '#5b6c46',
       rinde: ['oak', 0x6e645c, 2, 1.2],
@@ -380,7 +380,7 @@ export const GBBAUMREIN = (() => {
     // a wide dome on a clear stem (sycamore, black poplar)
     kuppel: {
       preset: 'Oak Medium',
-      seed: 2203,
+      seed: 1962,
       hoch: 16,
       look: { fuss: 0.6, moos: 0.5, knoten: 1, dicht: 1.6 },
       mod(o, H) {
@@ -403,7 +403,7 @@ export const GBBAUMREIN = (() => {
     // horse chestnut: a broad heavy dome from low down, big leaves in clumps
     kastanie: {
       preset: 'Oak Medium',
-      seed: 1576,
+      seed: 1407,
       hoch: 14,
       look: { fuss: 0.7, moos: 0.6, knoten: 1, dicht: 1.9, dunkel: 0.48 },
       mod(o, H) {
@@ -425,7 +425,7 @@ export const GBBAUMREIN = (() => {
     // a closed dome down to a man's height (beech, hornbeam)
     dom: {
       preset: 'Oak Medium',
-      seed: 3307,
+      seed: 1592,
       hoch: 16,
       look: { fuss: 0.8, moos: 0.4, dicht: 1.8, dunkel: 0.48 },
       mod(o, H) {
@@ -447,7 +447,7 @@ export const GBBAUMREIN = (() => {
     // an old apple tree: a short stem, a wide low crown of crooked boughs
     apfel: {
       preset: 'Oak Small',
-      seed: 1492,
+      seed: 2406,
       hoch: 6,
       look: { aussen: [1.12, 1.05, 0.7], moos: 0.9, flechte: 0.9, fuss: 0.7, knoten: 2, dicht: 1.3 },
       mod(o, H) {
@@ -495,7 +495,7 @@ export const GBBAUMREIN = (() => {
     // several stems from low down, a loose round crown (goat willow)
     strauchbaum: {
       preset: 'Ash Medium',
-      seed: 62,
+      seed: 2110,
       hoch: 6,
       look: { fuss: 0.4, moos: 0.7, dicht: 1.4 },
       mod(o, H) {
@@ -519,7 +519,7 @@ export const GBBAUMREIN = (() => {
     // an old pear: a high narrow crown on a straight stem, steep boughs
     birne: {
       preset: 'Oak Medium',
-      seed: 919,
+      seed: 1592,
       hoch: 9,
       look: { fuss: 0.6, moos: 0.8, knoten: 2, dicht: 1.5 },
       mod(o, H) {
@@ -777,6 +777,11 @@ export const GBBAUMREIN = (() => {
       },
     },
   };
+  // the same wood grown from another seed: a lime is a tall closed crown, a plum stands more upright than an apple tree, a black poplar is ragged
+  // (the seeds are chosen by measure: no side of a crown falls back far behind the others)
+  BAU.linde = { ...BAU.dom, seed: 1222 };
+  BAU.pflaume = { ...BAU.apfel, seed: 1666 };
+  BAU.pappel = { ...BAU.kuppel, seed: 2203 };
   // the mean colour of the leaf pictures where there is leaf (linear) – measured once, so that nothing has to be read back from a picture in the page
   const MITTEL = {
     laub_eiche: [0.0987, 0.1764, 0.0301],
