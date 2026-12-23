@@ -37,7 +37,8 @@ import { GGD_SITZ } from './gg_dinge_sitz.js';
 import { GGD_WASSER } from './gg_dinge_wasser.js';
 import { GGD_DEKO } from './gg_dinge_deko.js';
 import { GGD_TOPF } from './gg_dinge_topf.js';
-const MEHR = [GGD_LICHT, GGD_FEUER, GGD_SITZ, GGD_WASSER, GGD_DEKO, GGD_TOPF];
+import { GGD_MUSIK } from './gg_dinge_musik.js'; // natur-verweilen
+const MEHR = [GGD_LICHT, GGD_FEUER, GGD_SITZ, GGD_WASSER, GGD_DEKO, GGD_TOPF, GGD_MUSIK];
 export const GGDATEN = (() => {
   const KAT = [
     ['sitzen', 'Sitzen'],
@@ -1116,7 +1117,7 @@ export const GGDATEN = (() => {
     {
       id: 'haengematte',
       name: 'Hängematte im Gestell',
-      text: 'Gestreifte Hängematte in einem Bogen aus Lärche – steht frei, braucht keine Bäume.',
+      text: 'Gestreifte Hängematte in einem Bogen aus Lärche. Zwischen zwei Bäumen hängt sie an den Stämmen, ohne Gestell.', // natur-verweilen
       kat: 'draussen',
       bau: 'haengematte',
       mass: [3.32, 1.23, 1.0],

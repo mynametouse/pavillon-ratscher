@@ -290,6 +290,7 @@ gbau/gb_echt_rein.js        # garten-echt the shade under and round a thing on t
 gbau/gb_echt.js             # garten-echt … drawn: one small mesh per planned thing with the program of the figures' soft shadows (GBECHT)
 # feat/garten-sonne: the sun map below this line
 gplan/gp_sonnenkarte.js     # feat/garten-sonne sun hours per cell over a day with the shadows of what stands and what is planned – pure (GPSONNE)
+gg/gg_verweilen_tasten.js   # natur-verweilen the keys while one rests: made before the listeners of the garden mode – imports nothing (GGVTASTEN)
 gg/gg_sonne.js              # feat/garten-sonne the sun map in the plan and the Vogelblick: months, years, with or without what is planned, a click (GGSONNE)
 # feat/garten-zonen: the place finder below this line
 gbau/gb_zonen.js            # feat/garten-zonen where a thing fits: the adviser asked cell by cell, two layers, coarse first – pure (GBZONEN)
@@ -318,6 +319,7 @@ gg/gg_dinge_topf.js         # natur-aussen plants in things: herb crates, hangin
 gg/gg_dinge_wasser.js       # natur-aussen water in small things: bird bath, zinc tub pond, hand pump, bowl with candles – pure
 gg/gg_dinge_blumen.js       # natur-aussen flowers one recognises, built petal by petal; bouquets, sprigs – pure (GGBLUMEN)
 gg/gg_dinge_deko.js         # natur-aussen what makes it cosy: bouquets, wreaths, cushions, picnic, laid table, wind chime, insect house, rose arch – pure
+gg/gg_dinge_musik.js        # natur-verweilen … a small wooden radio (GGD_MUSIK)
 gg/gg_dinge_abend_rein.js   # natur-aussen which small lamps light up what, how a flame flickers – pure (GGLICHTREIN)
 gg/gg_dinge_abend.js        # natur-aussen the lamps of the evening: what they light up, the switch for all of them (GGABEND)
 gg/gg_dinge_schein.js       # natur-aussen flames that move, halos, sparks, only while something burns (GGSCHEIN)
@@ -370,6 +372,20 @@ gg/gg_dinge_tun.js         # natur-aussen pieces that move: a wind chime that ri
 gg/gg_nutzen.js             # feat/garten-innen using them: sit, lie, lamps with the shared garden light (GGNUTZEN)
 gg/gg_dinge_wand.js         # natur-aussen a lamp or a wreath takes hold of the wall of a house (GGWAND)
 gg/gg_einrichten.js         # feat/garten-innen furnishing in the mode: properties, the shelf „Einrichtung“, setting and choosing from above and on foot (GGEINR)
+# natur-verweilen: sitting, lying, reading, music – coming to rest anywhere in the garden (after the uses it listens to)
+gg/gg_verweilen_rein.js     # natur-verweilen the hammock as a pendulum, its cloth under a body, the way to the evening, when each lamp comes on – pure (GGVREIN)
+gg/gg_verweilen_koerper.js  # natur-verweilen one's own body as one sees it: shirt, trousers, feet, hands as nets – pure (GGKOERPER)
+gg/gg_verweilen_ton.js      # natur-verweilen ropes creaking, linen, paper, a match as numbers – pure (GGVTON)
+gg/gg_verweilen_matte.js    # natur-verweilen the hammock while somebody lies in it: cloth, ropes, body on a swinging group (GGMATTE)
+gg/gg_verweilen_baum.js     # natur-verweilen a hammock set between two trees of today hangs on their trunks, without its stand (GGVBAUM)
+gg/gg_verweilen.js          # natur-verweilen coming to rest: the bar, one's own eyes, nearer, eyes closed, till the evening (GGVERWEILEN)
+gg/gg_buch_texte.js         # natur-verweilen the garden book: poems out of copyright, the trees that stand here today – pure (GGBUCHTEXTE)
+gg/gg_buch_bilder.js        # natur-verweilen … its drawings: leaves, blossoms, fruit, a branch of each kind, vignettes – pure (GGBUCHBILDER)
+gg/gg_buch_rein.js          # natur-verweilen … what goes on which page, how a page is set, how paper bends – pure (GGBUCHREIN)
+gg/gg_buch_form.js          # natur-verweilen … covers, paper, the turning sheet, two hands as nets – pure (GGBUCHFORM)
+gg/gg_buch.js               # natur-verweilen the book in one's hands: up, down, turning pages, a candle beside it (GGBUCH)
+gg/gg_musik_rein.js         # natur-verweilen quiet pieces for strings, piano, glass: notes and tones as numbers – pure (GGMUSIKREIN)
+gg/gg_musik.js              # natur-verweilen music on and off, three moods, from the radio when one stands near (GGMUSIK)
 gg/gg_dinge_kette_rein.js   # natur-aussen a string of lights in parts: posts, rope round a trunk, hooks, cord, bulbs, lampions, lanterns, pennants, leaves – pure (GGKETTEREIN)
 gg/gg_dinge_kette.js        # natur-aussen … drawn between trees, houses and posts; their cards with the lamps on the shelf „Einrichtung“ (GGKETTE)
 # echt-bauen werkplan: how every planned building is really built, part by part and hand by hand (after the furnishing whose things it places)
