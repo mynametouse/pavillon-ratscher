@@ -54,8 +54,8 @@ test('too early, too young, just picked, over: one sentence each', () => {
     b = st('tomate', t + 1, { alter: 0, m: { t, j: 2027, sa: 2027, kg: a.kg } });
   assert.ok(a.reif);
   assert.equal(b.warum, 'gerade');
-  assert.match(b.satz, /In 3 Tagen ist wieder etwas reif/);
-  assert.ok(st('tomate', t + 4, { alter: 0, m: { t, j: 2027, sa: 2027, kg: a.kg } }).reif);
+  assert.match(b.satz, /In 6 Tagen ist wieder etwas reif/);
+  assert.ok(st('tomate', t + 7, { alter: 0, m: { t, j: 2027, sa: 2027, kg: a.kg } }).reif);
 });
 
 test('picked all season long a plant gives what the ten-year page says – never more', () => {
@@ -251,6 +251,29 @@ test('recipes: what the basket allows, what is missing in words, jars by the kil
     assert.ok(q.min >= 5 && q.min <= 60 && q.schritte.length === 3, q.id);
     for (const t of [...q.schritte, q.wort]) assert.match(t, /[.!]$/, t);
   }
+});
+
+test('tea: from fresh herbs in the basket, from what hangs there dry, from the jars', () => {
+  const k = [];
+  assert.deepEqual(E.tees(k, E.LEER(), 20000), []);
+  E.korb.dazu(k, 'minze', 0.035, 20000);
+  assert.deepEqual(
+    E.tees(k, E.LEER(), 20000).map(q => [q.name, q.frisch]),
+    [['Pfefferminztee', true]]
+  );
+  const Z = E.LEER();
+  Z.trocken.push({ s: 'salbei', tag: 20000 });
+  assert.equal(E.tees([], Z, 20005).length, 0);
+  assert.equal(E.tees([], Z, 20012)[0].s, 'salbei');
+  Z.glaeser.push(
+    { name: 'Thymian, getrocknet', c: '#7c7a54', tag: 20000 },
+    { name: 'Hagebuttenmarmelade', c: '#b5401c', tag: 20000 }
+  );
+  assert.deepEqual(
+    E.tees([], Z, 20001).map(q => q.s),
+    ['thymian']
+  );
+  for (const q of Object.values(E.DATEN.TEE)) assert.ok(q.min >= 4 && q.min <= 15 && /[.!]$/.test(q.wort));
 });
 
 test('a saved state is cleaned: nothing foreign, nothing broken', () => {

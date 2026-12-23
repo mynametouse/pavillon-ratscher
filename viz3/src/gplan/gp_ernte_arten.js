@@ -8,7 +8,7 @@
 import { GBGRUEN } from '../gbau/gb_gruen.js';
 /* prettier-ignore */
 const ARTEN = {
-  k_tomate: { h: 1.35, b: 0.55, bau: 'staude', n: 3, fuss: 0.03, neig: 0.06, dick: 0.0075, glieder: 4, gruen: '#4d7038', spitzen: '#6f9148', blatt: { z: 'fieder', n: 17, l: 0.29, b: 0.24, von: 0.12, bis: 0.98, el: 0.35, bogen: 1.25, klein: 0.4, seg: 3 }, zeit: { auf: [138, 200], bl: [], ab: [285, 305], wi: 'weg' }, dicht: 0.4 },
+  k_tomate: { h: 1.35, b: 0.55, bau: 'staude', n: 4, fuss: 0.035, neig: 0.06, dick: 0.0075, glieder: 4, gruen: '#4d7038', spitzen: '#6f9148', blatt: { z: 'fieder', n: 21, l: 0.29, b: 0.24, von: 0.12, bis: 0.98, el: 0.35, bogen: 1.25, klein: 0.4, seg: 3 }, zeit: { auf: [138, 200], bl: [], ab: [285, 305], wi: 'weg' }, dicht: 0.4 },
   k_stangenbohne: { h: 2.0, b: 0.42, bau: 'staude', n: 4, fuss: 0.05, neig: 0.04, dick: 0.004, glieder: 4, gruen: '#4a7434', spitzen: '#6a9446', blatt: { z: 'klee', n: 20, l: 0.15, b: 0.16, von: 0.08, bis: 1, el: 0.15, bogen: 0.9, klein: 0.3 }, zeit: { auf: [142, 195], bl: [], ab: [272, 296], wi: 'weg' }, dicht: 0.35 },
   k_buschbohne: { h: 0.42, b: 0.36, bau: 'staude', n: 8, fuss: 0.04, neig: 0.42, dick: 0.0035, gruen: '#46732f', spitzen: '#659345', blatt: { z: 'klee', n: 5, l: 0.13, b: 0.13, von: 0.4, bis: 1, el: 0.2, bogen: 0.7, klein: 0.2 }, zeit: { auf: [140, 185], bl: [], ab: [270, 292], wi: 'weg' } },
   k_erbse: { h: 0.95, b: 0.3, bau: 'staude', n: 11, fuss: 0.05, neig: 0.12, dick: 0.0022, gruen: '#6c9158', spitzen: '#8dad72', kopf: 'stern', kr: 0.014, fb: '#f0eef4', blatt: { z: 'oval', n: 11, l: 0.07, b: 0.044, paar: true, bis: 0.98, el: 0.2 }, zeit: { auf: [95, 150], bl: [[140, 185, 0.8]], ab: [205, 228], wi: 'weg' } },

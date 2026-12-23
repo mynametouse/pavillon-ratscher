@@ -250,7 +250,7 @@ export const GPERNTE = (() => {
       n = min(o.n, o.zeige === undefined ? most : min(most, o.zeige)),
       out = [],
       m = GPEFORM.MASS[q.ding] || { h: 0.05, r: 0.03 },
-      zweig = art === 'stock' && q.zweig && n >= 3,
+      zweig = art === 'stock' && q.zweig && n >= 2,
       gr = q.gross || 1,
       reif = o.reif === undefined ? 1 : o.reif;
     let i = 0,
@@ -282,7 +282,7 @@ export const GPERNTE = (() => {
         if (zweig) {
           ding = 'tomatenrispe';
           nn = min(rest, 6);
-          O.n = nn;
+          O.n = max(3, nn);
           O.k = kk % 2;
           z += 0.1;
           M = reihe(an(o.x + x, o.z + z, -(o.y + y)), um.y(Math.atan2(cos(w), -sin(w))));
@@ -438,6 +438,18 @@ export const GPERNTE = (() => {
       }
       return { r, haupt, geht: !fehlt.length, nimmt, fehlt };
     });
+  }
+  // teas one can make now: from what hangs there dry, from the jars, or fresh from the basket → [{ s, name, c, min, wort, frisch }]
+  function tees(K, V, tag) {
+    const L = [];
+    for (const [s, t] of Object.entries(D.TEE)) {
+      const trockenDa =
+          ((V && V.trocken) || []).some(q => q.s === s && trocken(s, tag - q.tag) >= 1) ||
+          ((V && V.glaeser) || []).some(q => q.name.startsWith(S[s].n) && !/gelee|marmelade/i.test(q.name)),
+        frisch = korb.hat(K, s) >= (S[s].g / 1000) * 0.5;
+      if (trockenDa || frisch) L.push(Object.assign({ s, frisch: !trockenDa }, t));
+    }
+    return L;
   }
   // what is missing, in words
   function fehltSatz(q) {
@@ -597,6 +609,7 @@ export const GPERNTE = (() => {
     welk,
     trockenSatz,
     rezepte,
+    tees,
     fehltSatz,
     gericht,
     kochen,

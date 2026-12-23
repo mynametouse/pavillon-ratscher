@@ -461,7 +461,7 @@ export const GGERNTEKUECHE = (() => {
     };
   }
   // a fixed place for the eyes while the hands work
-  function platz(x, y, eye, yaw, pitch) {
+  function platz(x, y, eye, yaw, pitch, back) {
     if (CAM3.on) {
       SP.v3 = true;
       setView3(false, true);
@@ -474,6 +474,7 @@ export const GGERNTEKUECHE = (() => {
       yaw,
       pitch,
       kind: 'kocht',
+      ...(back ? { back } : {}),
       lock: true,
       lockMsg: '',
       leaveLabel: '',
@@ -839,7 +840,7 @@ export const GGERNTEKUECHE = (() => {
     grp.position.copy(V(f.x, f.y, f.z));
     grp.rotation.y = 0.7;
     const T = [],
-      art = g.art === 'glas' ? 'topf' : g.art;
+      art = g.art === 'glas' || g.art === 'tee' ? 'topf' : g.art;
     if (art === 'topf' || art === 'pfanne') T.push({ ding: 'dreibein', o: { kette: HOOK } });
     if (art === 'pfanne') T.push({ ding: 'rost', o: { auf: 0.3 }, M: F.an(0, HOOK - 0.31, 0) });
     if (art === 'glut')
@@ -1005,6 +1006,10 @@ export const GGERNTEKUECHE = (() => {
       ];
       zwei.forEach(([x, z, r, d], i) => {
         const teller = { ding: 'teller', o: { k: i }, M: an(x, z, d) };
+        if (g.art === 'tee') {
+          if (i || !T.hand) L.push({ ding: 'becher', o: { k: i, c: g.tee, leer: r <= 0.05 }, M: an(x - (d ? -0.1 : 0.1), z, d + 0.5) });
+          return;
+        }
         if (g.art === 'topf') {
           L.push(teller, {
             ding: 'schuessel',
@@ -1042,20 +1047,50 @@ export const GGERNTEKUECHE = (() => {
         );
       });
       if (g.art === 'pfanne') L.push({ ding: 'brett', o: {}, M: an(0.02, -0.01, 0) });
+      if (g.art === 'tee')
+        L.push(
+          { ding: 'kanne', o: { k: 1 }, M: an(0.1, -0.02, 0.8) },
+          { ding: S[g.kraut].ding, o: { k: 2 }, M: F.reihe(an(-0.02, 0.06, 0.4, 0.03), F.um.z(PI / 2), F.gross(0.7)) }
+        );
     }
     B.setze(T.speise, L);
     markDirty(true);
   }
   // ---------------- cooking ----------------
+  // a tea is a recipe of its own: water in the pot, a handful of herbs, poured into the can
+  function teeRezept(s) {
+    const t = E.tees(G.Z.korb, G.Z, G.tag()).find(q => q.s === s);
+    if (!t) return null;
+    if (t.frisch) E.korb.weg(G.Z.korb, s, (S[s].g / 1000) * 0.5);
+    const g = {
+      id: 'tee-' + s,
+      art: 'tee',
+      name: t.name,
+      min: t.min,
+      c: '#cfdcd8',
+      d: '#b9cac6',
+      tee: t.c,
+      kraut: s,
+      wort: t.wort,
+      schritte: [
+        'Wasser aufkochen.',
+        t.frisch ? 'Eine Handvoll frisches Kraut hinein.' : 'Einen Löffel getrocknetes Kraut je Tasse.',
+        `${t.min} Minuten zugedeckt ziehen lassen.`,
+      ],
+      nimmt: [[s, 0]],
+    };
+    return { r: { id: g.id, min: t.min, art: 'topf' }, geht: true, nimmt: g.nimmt, g };
+  }
   const kann = id => E.rezepte(G.Z.korb).find(q => q.r.id === id);
   function koche(id, o = {}) {
     if (SP.L || G.U.lauf) return false;
-    const q = kann(id);
+    const q = o.tee ? teeRezept(o.tee) : kann(id);
     if (!q) return false;
     if (!q.geht) {
       toast(E.fehltSatz(q), 3200);
       return false;
     }
+    if (U.tisch && U.tisch.essen && U.tisch.essen.glaeser) insRegal();
     let f = feuer();
     if (!f) {
       const nr = feuerSetzen();
@@ -1066,7 +1101,7 @@ export const GGERNTEKUECHE = (() => {
     }
     const s = sitzplatz(f),
       yaw = (atan2(f.x - s.x, f.y - s.y) * 180) / PI,
-      g = E.kochen(q, G.Z.korb),
+      g = o.tee ? q.g : E.kochen(q, G.Z.korb),
       nimmt = g.nimmt.slice(0, 4);
     G.speichere();
     if (o.sofort) {
@@ -1079,7 +1114,10 @@ export const GGERNTEKUECHE = (() => {
       const K = kochstelle(f, q.r, g),
         z = KERN.ground(s.x, s.y);
       if (window.GG && window.GG.on && G.an) G.zeige(false);
-      platz(s.x, s.y, z + 1.17, yaw, -22);
+      const l = hypot(s.x - f.x, s.y - f.y) || 1,
+        bx = s.x + ((s.x - f.x) / l) * 0.62,
+        by = s.y + ((s.y - f.y) / l) * 0.62;
+      platz(s.x, s.y, z + 1.17, yaw, -22, [bx, by, KERN.ground(bx, by)]);
       blick();
       // the basket at the left knee
       const a = (yaw * PI) / 180,
@@ -1257,6 +1295,38 @@ export const GGERNTEKUECHE = (() => {
     return n;
   }
   // ---------------- eating ----------------
+  // the cup in the hand while one drinks (null: back on the table)
+  let BE = null;
+  function becher(p, g) {
+    if (!p) {
+      if (BE) {
+        BE.removeFromParent();
+        BE.geometry.dispose();
+        BE = null;
+        if (U.tisch) {
+          U.tisch.hand = false;
+          decke(U.tisch.rest);
+        }
+      }
+      return;
+    }
+    if (!BE) {
+      BE = B.mesh(
+        [
+          {
+            ding: 'becher',
+            o: { k: 0, c: g.tee },
+            M: F.reihe(F.um.y(-PI / 2 - (P.yaw * PI) / 180), F.an(-0.055, -0.045, 0)),
+          },
+        ],
+        'becher'
+      );
+      scene.add(BE);
+      U.tisch.hand = true;
+      decke(1);
+    }
+    BE.position.copy(p);
+  }
   function iss() {
     const T = U.tisch;
     if (!T || !T.essen || T.essen.glaeser || SP.L) return false;
@@ -1282,7 +1352,10 @@ export const GGERNTEKUECHE = (() => {
       primaryLabel: () => '',
       onLeave: () => SP.L && spielEnde(),
     });
-    const teller = () => T.g.localToWorld(v3(0, TH + (g.art === 'topf' ? 0.07 : 0.035), 0.17)),
+    const teller = () =>
+        T.g.localToWorld(
+          g.art === 'tee' ? v3(-0.1 + 0.05, TH + 0.055, 0.17) : v3(0, TH + (g.art === 'topf' ? 0.07 : 0.035), 0.17)
+        ),
       mund = () => v3().copy(cam.position).addScaledVector(AUF, -0.13).addScaledVector(_f, 0.13),
       L = [{ d: 0.8, an: () => G.ton('korb', 0.6) }];
     const N = 5;
@@ -1297,6 +1370,7 @@ export const GGERNTEKUECHE = (() => {
           else hp.lerpVectors(a, b, glatt((k - 0.4) / 0.6));
           hand('R', hp, 'grip');
           if (Math.random() < 0.05 && (g.art === 'topf' || g.tee)) dampfe(teller(), 1, 0.45);
+          if (g.art === 'tee') becher(k > 0.3 ? hp : null, g);
         },
         aus: () => {
           T.rest = 1 - (i + 1) / N;
@@ -1305,6 +1379,7 @@ export const GGERNTEKUECHE = (() => {
         },
       });
     spiele(L, () => {
+      becher(null, g);
       auf();
       T.essen = Object.assign({}, g, { leer: true });
       T.zeit = 60;
@@ -1313,6 +1388,7 @@ export const GGERNTEKUECHE = (() => {
           topf: 'Das wärmt bis in die Zehen.',
           pfanne: 'Aus dem eigenen Beet schmeckt es eben anders.',
           glut: 'Rauch, Salz und Butter – mehr braucht es nicht.',
+          tee: 'Heiß und selbst gepflückt.',
           stock: 'Außen knusprig, innen weich.',
         }[g.art] || 'Das war gut.',
         4200
@@ -1353,7 +1429,6 @@ export const GGERNTEKUECHE = (() => {
       } else iss();
     },
   });
-  // ---------------- tea: fresh or dried herbs, on the table by the fire or before the rack ----------------
   // ================================================ every frame ================================================
   let uhr = 0;
   KERN.tick(dt => {
@@ -1446,6 +1521,8 @@ export const GGERNTEKUECHE = (() => {
     // cooking: what goes now comes first
     const L = E.rezepte(Z.korb).sort((a, b) => (b.geht ? 1 : 0) - (a.geht ? 1 : 0) || a.fehlt.length - b.fehlt.length);
     h += '<div class="gg-er-t"><h4>Kochen und einmachen</h4><div class="gg-er-l">';
+    for (const q of E.tees(Z.korb, Z, t).slice(0, 2))
+      h += `<div class="gg-er-r"><img alt="" src="${B.bildchen('becher', { k: 1, c: q.c })}"><span><b>${esc(q.name)}</b><small>${q.frisch ? 'aus frischem Kraut' : 'aus dem eigenen Vorrat'} · ${q.min} Minuten</small></span><button type="button" class="gg-btn sm" data-akt="tee" data-r="${q.s}">Aufgießen</button></div>`;
     for (const q of L) {
       const g = E.gericht(q),
         b =
@@ -1477,6 +1554,7 @@ export const GGERNTEKUECHE = (() => {
     }
     if (a === 'hierher') return regalHierher();
     if (a === 'koche') return koche(d.r);
+    if (a === 'tee') return koche('', { tee: d.r });
   }
   return {
     U,
@@ -1497,6 +1575,7 @@ export const GGERNTEKUECHE = (() => {
     feuerSetzen,
     koche,
     iss,
+    tee: s => koche('', { tee: s }),
     zustand: () => ({
       regal: U.regal ? { x: U.platz.x, y: U.platz.y, tris: U.inhalt.geometry.index.count / 3 } : null,
       trocken: G.Z.trocken.map(q => ({ s: q.s, tage: G.tag() - q.tag, fertig: E.trocken(q.s, G.tag() - q.tag) >= 1 })),

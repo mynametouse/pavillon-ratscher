@@ -587,6 +587,7 @@ export const GGERNTE = (() => {
     },
   });
   // the single grips: what the hand goes to, one after the other. T: { x, y, z (site), M, ding, o, n }
+  const TIEF = { moehre: 0.17, lauch: 0.2, zwiebel: 0.035, knoblauch: 0.035, kartoffel: 0.07 }; // how deep what one pulls or digs sits in the earth
   function griffe(o) {
     const q = S[o.s],
       st = o.st,
@@ -611,13 +612,16 @@ export const GGERNTE = (() => {
       const L = o.pts.slice().sort((a, b) => hypot(a.x - P.x, a.y - P.y) - hypot(b.x - P.x, b.y - P.y));
       for (let i = 0; i < clamp(L.length > 1 ? L.length : st.n, 1, 5); i++) {
         const t = L[i % L.length],
-          hoch = q.tat === 'ziehen' || q.tat === 'graben' ? 0.05 : q.bund ? o.h * 0.4 : 0.06;
+          hoch = q.tat === 'ziehen' || q.tat === 'graben' ? 0.05 : q.bund ? o.h * 0.4 : 0.06,
+          x = t.x + (L.length > 1 ? 0 : ((i % 3) - 1) * 0.035);
         out.push({
-          x: t.x + (L.length > 1 ? 0 : ((i % 3) - 1) * 0.035),
+          x,
           y: t.y,
           z: t.z + hoch,
           ding: q.ding,
           o: { k: i % 4 },
+          // a bunch is held where it is tied, a root still sits in the earth, a head stands on it
+          M: B.ort(x, t.y, q.bund ? t.z + hoch : t.z - (TIEF[o.s] || 0), i * 1.7),
           neu: true,
         });
       }
@@ -641,6 +645,7 @@ export const GGERNTE = (() => {
       T: T.slice(0, N),
       i: 0,
       t: 0,
+      im: 0, // kilos in the basket so far
       kg: o.st.kg,
       je: o.st.kg / N,
       stufe: '',
@@ -649,9 +654,7 @@ export const GGERNTE = (() => {
       d: hypot(o.x - P.x, o.y - P.y),
     };
     if (sofort || P.mode !== 'walk' || !T.length) {
-      E.korb.dazu(Z.korb, o.s, o.st.kg, tag());
       korbDa();
-      fuelle();
       return fertig(lauf);
     }
     // in the first person, close to it, eyes on the hands
@@ -733,6 +736,7 @@ export const GGERNTE = (() => {
   function fertig(L) {
     const o = L.o,
       q = S[o.s];
+    if (L.kg - L.im > 0.0005) E.korb.dazu(Z.korb, o.s, L.kg - L.im, tag());
     U.lauf = null;
     raeume(L);
     E.merke(Z, o.key, o.s, L.kg, tag(), o.st.saison);
@@ -751,10 +755,7 @@ export const GGERNTE = (() => {
     orte(true);
     zeichne(true);
     fuelle();
-    toast(
-      o.st.menge.charAt(0).toUpperCase() + o.st.menge.slice(1) + (o.st.n > 1 || !q.bund ? ' im Korb.' : ' im Korb.'),
-      2600
-    );
+    toast(o.st.menge.charAt(0).toUpperCase() + o.st.menge.slice(1) + ' im Korb.', 2600);
     if (q.tipp) setTimeout(() => PLAY.think(q.tipp, 5200), 500);
     KERN.emit('ernte:geerntet', { s: o.s, kg: L.kg, key: o.key });
     neu();
@@ -789,6 +790,8 @@ export const GGERNTE = (() => {
       K.wo = 'arm';
       K.g.visible = true;
       korbArm();
+      // … held up a little, so that one sees what falls in
+      if (!CAM3.on) K.g.position.addScaledVector(AUF, 0.3).addScaledVector(_f, 0.12);
     }
     kp.copy(K.g.position);
     kp.y += 0.24;
@@ -838,7 +841,9 @@ export const GGERNTE = (() => {
       if (L.stufe !== 'los' + L.i) {
         L.stufe = 'los' + L.i;
         ton('korb', 0.7);
-        E.korb.dazu(Z.korb, L.o.s, L.i === L.T.length - 1 ? L.kg - L.je * L.i : L.je, tag());
+        const kg = L.i === L.T.length - 1 ? L.kg - L.im : L.je;
+        E.korb.dazu(Z.korb, L.o.s, kg, tag());
+        L.im += kg;
         m.visible = false;
         if (L.i === L.T.length - 1 && L.hinten) L.hinten.visible = false;
         fuelle();
@@ -883,12 +888,17 @@ export const GGERNTE = (() => {
         L.schere.matrixAutoUpdate = false;
         scene.add(L.schere);
       }
-      const zu = t >= TZ[0] && t < TZ[0] + TZ[1];
+      // the blades ahead, closed once the stalk is through
+      const auf = t < TZ[0] + 0.06 ? 0.55 : 0.06;
+      if (L.auf !== auf) {
+        L.auf = auf;
+        B.setze(L.schere, [{ ding: 'schere', o: { auf }, M: F.reihe(F.an(0, 0, 0.055), F.um.y(PI)) }]);
+      }
       _m4.lookAt(hp, _v.copy(hp).sub(zR), yR);
-      _m4.setPosition(_v.copy(hp).addScaledVector(zR, -0.035));
+      _m4.setPosition(_v.copy(hp).addScaledVector(zR, -0.05));
       L.schere.matrix.copy(_m4);
       L.schere.matrixWorldNeedsUpdate = true;
-      L.schere.visible = t < TZ[0] + TZ[1] + 0.05 || zu;
+      L.schere.visible = t < TZ[0] + TZ[1] + 0.05;
     }
     markDirty();
   }

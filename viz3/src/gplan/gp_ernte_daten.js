@@ -15,7 +15,7 @@
 /* prettier-ignore */
 export const GPEDAT = {
   SORTEN: {
-    tomate: { n: 'Tomaten', e: 'Tomate', ding: 'tomate', zweig: 'tomatenzweig', g: 95, tat: 'pfluecken', alle: 4, sitz: ['stock', 0.22, 0.8, 0.34, 9], gruen: 26, reif: 'rundum rot, gibt leicht nach', tipp: 'Mit dem grünen Stern abknicken, dann halten sie länger. Nie in den Kühlschrank.' },
+    tomate: { n: 'Tomaten', e: 'Tomate', ding: 'tomate', zweig: 'tomatenzweig', g: 95, tat: 'pfluecken', alle: 7, sitz: ['stock', 0.22, 0.8, 0.34, 9], gruen: 26, reif: 'rundum rot, gibt leicht nach', tipp: 'Mit dem grünen Stern abknicken, dann halten sie länger. Nie in den Kühlschrank.' },
     bohne: { n: 'Bohnen', e: 'Bohne', ding: 'bohne', g: 45, tat: 'pfluecken', alle: 5, sitz: ['stock', 0.25, 0.85, 0.3, 8], reif: 'fingerlang, die Kerne noch klein', tipp: 'Jung pflücken und nie roh essen: erst gekocht sind sie bekömmlich.' },
     erbse: { n: 'Erbsen', e: 'Schote', ding: 'erbse', g: 40, tat: 'pfluecken', alle: 5, sitz: ['stock', 0.35, 0.9, 0.3, 6], reif: 'die Schoten prall und glänzend', tipp: 'Morgens gepflückt sind sie am süßesten.' },
     zucchini: { n: 'Zucchini', e: 'Zucchini', ding: 'zucchini', g: 260, tat: 'schneiden', alle: 6, sitz: ['boden', 0, 0, 0.2, 2], reif: 'eine gute Hand lang', tipp: 'Klein ernten – dann kommen laufend neue. Schmeckt eine bitter, nicht essen.' },
