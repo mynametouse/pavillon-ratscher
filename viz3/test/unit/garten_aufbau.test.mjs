@@ -5,6 +5,8 @@ import { GBKAT } from '../../src/gbau/gb_katalog.js';
 import { GBBAU } from '../../src/gbau/gb_bau.js';
 import { GBLISTE } from '../../src/gbau/gb_liste.js';
 import { GBAUFBAU } from '../../src/gbau/gb_aufbau.js';
+import { merken } from './fixtures/merken.mjs';
+merken(GBBAU, 1200);
 
 const near = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
 // option sets beyond the defaults: every roof, wall, window, foundation and covering a house can have, with and without a porch
@@ -16,7 +18,8 @@ for (const dach of ['sattel', 'pult', 'flach'])
 for (const fund of ['punkt', 'schraub', 'platten', 'beton']) HAUS_VAR.push({ fund, regen: fund !== 'beton', innen: fund === 'platten' ? 'leer' : undefined });
 for (const deck of ['schindel', 'pappe', 'blech', 'well', 'ziegel', 'gruen']) HAUS_VAR.push({ deck, neig: deck === 'gruen' ? 15 : 25, dach: deck === 'gruen' ? 'pult' : 'sattel' });
 // (natur: a free form at its limits – a bed of 40 × 40 m with every single plant – is minutes of work and says nothing about phases)
-const variants = T => (T.frei ? [{}, { w: Math.min(10, T.lim.w[1]), d: Math.min(6, T.lim.d[1]) }] : T.kind === 'haus' ? [{}, ...HAUS_VAR, { w: T.lim.w[1], d: T.lim.d[1] }, { w: T.lim.w[0], d: T.lim.d[0] }] : [{}, { w: T.lim.w[1], d: T.lim.d[1], h: T.lim.h[1] }, { w: T.lim.w[0], d: T.lim.d[0], h: T.lim.h[0] }, { dach: 'sattel', first: 'traufe' }, { dach: 'pult', regen: true }]);
+// (V26: a house with a builder of its own – T.ganz: wagon, yurt, round house … – knows none of those options; it comes in its three sizes)
+const variants = T => (T.frei ? [{}, { w: Math.min(10, T.lim.w[1]), d: Math.min(6, T.lim.d[1]) }] : T.kind === 'haus' && !T.ganz ? [{}, ...HAUS_VAR, { w: T.lim.w[1], d: T.lim.d[1] }, { w: T.lim.w[0], d: T.lim.d[0] }] : [{}, { w: T.lim.w[1], d: T.lim.d[1], h: T.lim.h[1] }, { w: T.lim.w[0], d: T.lim.d[0], h: T.lim.h[0] }, { dach: 'sattel', first: 'traufe' }, { dach: 'pult', regen: true }]);
 
 // (natur-linien, 23.12.2026: hedges, fences and walls along a curve bring steps of their own – B.phasen – and keep the same laws)
 test('every part and every list row of every type is in exactly one phase; areas, hedges and fences have none unless they bring their own', () => {
