@@ -136,7 +136,7 @@ with lib.browser() as b:
             E('GAME.setView3 && GAME.setView3(false); 0')
         if v.get('js'): ck(v['n'] + ': ' + v['js'][:90], bool(E(v['js'])), E("JSON.stringify(window.LAUBFALL && LAUBFALL.S)"))
         E(js + '; 0'); steps(22); time.sleep(0.4); E(js + '; 0'); steps(6); E(js + '; 0')  # (the maps of the lawn, the leaves of trees come within a second)
-        if v.get('wer'): print('     dark at', v['wer'], json.dumps(J(f"VB.wer({v['wer'][0]}, {v['wer'][1]})")), flush=True)
+        if v.get('wer'): print('     dark at', v['wer'], json.dumps(J(f"VB.wer({v['wer'][0]}, {v['wer'][1]}, 1)")), flush=True)
         E("document.querySelectorAll('#toast').forEach(e => e.style.visibility = 'hidden'); 0")
         KOSTEN[v['n']] = k = J('VB.zaehle()')
         lib.shot(pg, OUT, v['n'], 0.9)

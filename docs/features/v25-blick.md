@@ -45,6 +45,28 @@ Bilder (links vorher, rechts jetzt): [von oben](v25-blick/oben.jpg) · [Rasen](v
 [Wald](v25-blick/wald.jpg) · [Werkstatt von oben](v25-blick/werkstatt_oben.jpg) · [Baumhaus](v25-blick/baumhaus.jpg) · [Schnee](v25-blick/schnee.jpg). Beim Schnee ist das untere linke Bild von `sinn`, der
 Garten daneben schon der neu angelegte aus V25a.
 
+## V26: Blüten, der Weg vom Tor zum Bach, Beschriftung
+
+| Wo | Vorher | Jetzt | Ursache |
+|---|---|---|---|
+| Blüten geplanter Bäume, Sträucher und Rosen | aus der Nähe kleine, einfarbige Papiersterne, alle gleich gerichtet | gewölbte Blütenblätter mit Mitte, Staubfäden und Verlauf; je Art ihre Form (Büschel, Dolde, Traube, Kätzchen, Glocke), dazu Knospen; jede sieht woandershin | ein Stern aus zehn Dreiecken für alle Arten |
+| Laub geplanter Sträucher und Obstbäume | staubig blaugrün, in allen fertigen Gärten | das Grün aus der Pflanzendatenbank | der Laubstoff nimmt dem Blattbild ein Drittel Sättigung, die Farbrechnung des Planers wusste davon nichts |
+| Platz der Blüten | drei von vier unsichtbar in der Krone; im April schwebten sie davor | an den Spitzen der äußeren Zweige, doppelt so viele sind zu sehen | sie saßen auf der Mitte beliebiger Laubkarten; junges Laub wurde kleiner gezeichnet, die Blüten nicht |
+| Äste im April | ragten wie Speere aus der kleinen Krone | die Krone ist nur wenig kleiner | Laub auf 85 % geschrumpft, jetzt 93 % |
+| Pflanztisch am Tor | neongrüner Kasten mit orangen Bechern | alter grüner Lack, Blechplatte, Becken, Tontöpfe, blaue Schüssel | Quader mit einer Farbe |
+| Bank, Tisch und Stuhl am Bach | glatte grüne Kästen | gestrichene Bretter mit Kanten, leicht verzogen, Farbe an den Kanten abgewetzt; Stuhl aus einer Schale auf gebogenem Rohr | Quader mit einer Farbe |
+| Topf, Laterne, Grablichter | Zylinder | Tontopf mit Rand und Erde, Laterne mit Blechdach und Kerze, Lichter mit Deckel | Zylinder |
+| Morgennebel am Tor | der Nebel im Graben sah aus wie eine weiße Straße | er löst sich auf, je näher man kommt (20 bis 6 m) | eine Fläche, deren Kante man sah |
+| Böschung neben den Bachstufen | ein dunkler Strich im Gras; neben der obersten Stufe brach das Gelände 13 cm ab | eine flache Mulde, die zum Rasen ansteigt | die Seiten fielen mit 43° ab, vom Weg aus schaute man an ihnen entlang |
+| Geplante Wiesen im Schnee | die Grasnarbe lag grau auf dem Schnee | weiß, nur Halme und Samenstände schauen heraus | die Narbe liegt höher als die Schneedecke |
+| Typenschild des Trommelschleifers | Name eines Herstellers | „Trommelschleifer, 230 V · 1,5 kW“ | – |
+
+- **Blüten** (`gplan/gp_bluete_form.js` rechnet, `gplan/gp_bluete_nah.js` zeichnet): Weit weg ist jeder Strauß ein einfaches Netz aus 60 Dreiecken, alle zusammen ein Zeichenaufruf. Kommt man einer Krone auf 8 m nahe,
+  bekommt diese Pflanze ihre echten Blüten (höchstens sieben Pflanzen, je höchstens 24.000 Dreiecke, 16 Sträuße je Takt; ab 10,5 m wieder weg). Kein neues Shader-Programm, derselbe Stoff wie die Blätter. `?nobluetennah` schaltet es ab.
+- **Dinge von heute** (`garden/heute_moebel.js`): `lack`, `ton`, `topf`, `schale`, `gestell`, `laterne`, `lampe`, `becken`, `schuessel`, `flasche` – Formen und Werkstoffe für `garden/garten_heute.js`, ohne Dateien zum Laden.
+- **Beschriftungen in 3D durchgesehen:** Kein Gerät trägt einen Herstellernamen. Die Läden in Suhl tragen ihre echten Namen in schlichter Schrift, ohne Logo und Hausfarbe; das ist so entschieden (`docs/features/laeden.md`).
+- **Geänderter Test:** `v25_sinn.test.mjs` prüfte die Zerlegung einer Dolde in Teile (`GPBLFORM.teile`). Die gibt es nicht mehr, Dolden sind jetzt als Dolden gebaut; dafür prüft `v26_blick.test.mjs` Form, Zahl der Dreiecke und Vielfalt aller Arten.
+
 ## Technik
 
 - **Rasennarbe** (`bewuchs/bw_halm.js`, `bewuchs.js`): ein vierter Ring `rasen` um die Kamera, je m² 1.700 Blätter aus einem Dreieck („hoch“ 2.200, „schnell“ 1.000), Radius 5,6 m (7 / 4), ab

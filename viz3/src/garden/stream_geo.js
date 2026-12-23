@@ -198,14 +198,16 @@ export const STREAM = (() => {
   // stairs beside the bridge (V11 had oak sleepers 3 m left and right of it). TERR: the terrace, centre (t, o) and half sizes
   const STAIRS = [{ t: TB - 4.75, side: 1, kind: 'slab' }];
   const TERR = { t: TB - 5.5, o: (ECHT ? cOff(TB - 5.5) : OFF + 1.5) + WT + 0.35 + 1.1, ht: 1.1, ho: 1.1 };
+  // (v26-blick, at the real place: a hollow in the bank, not a trench. Its sides fell at 43° – whoever came along the bank looked right along them, a black
+  // hairline in the grass –, and beside the top step it ended in a 13 cm drop: now they slope at 20° and it rises to the lawn)
+  const RAND = ECHT ? 1 : 0.45;
   function stairCut(t, a) {
-    if (a < YL0 - 0.1 || a > YT + 0.18) return null;
+    if (a < YL0 - 0.1 || a > YT + (ECHT ? 0.18 : 0.05)) return null;
     for (const s of STAIRS) {
       const dt = Math.abs(t - s.t);
-      if (dt > SW + 0.45) continue;
-      // (v26-blick: under the top step the cut rises to the lawn; it ended in a 13 cm drop beside the slab)
-      const k = (1 - ss(SW + 0.05, SW + 0.45, dt)) * (1 - ss(YT - 0.06, YT + 0.18, a));
-      const r = a <= YL1 ? ZL - 0.03 : ZL + ((Math.min(a, YT) - YL1) / TG) * RH - 0.012;
+      if (dt > SW + RAND) continue;
+      const k = (1 - ss(SW + 0.05, SW + RAND, dt)) * (ECHT ? 1 - ss(YT - 0.06, YT + 0.18, a) : 1);
+      const r = a <= YL1 ? ZL - 0.03 : ZL + (((ECHT ? Math.min(a, YT) : a) - YL1) / TG) * RH - 0.012;
       return [k, r];
     }
     return null;
