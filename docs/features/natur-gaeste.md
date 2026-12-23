@@ -89,8 +89,8 @@ Takt).
 
 ## Für den Lead
 
-- **Zusammenführen:** `feat/natur-gaeste` enthält `feat/natur-v24` (8b7d966b, mit V23c live 8d23ee01). Ein Merge von hier dorthin bringt nur die Gäste, ohne
-  Konflikt. Auf diesem Stand grün: `tools/check.sh` (1766 Unit-Tests) und `natur_gaeste` 29/29.
+- **Zusammenführen:** `feat/natur-gaeste` enthält V24, wie es live ist (ce1f3256). Ein Merge von hier dorthin bringt nur die Gäste, ohne
+  Konflikt. Auf diesem Stand grün: `tools/check.sh` (1766 Unit-Tests) und `natur_gaeste` 30/30, `garten_innen_nutzen` 13/13, `garten_klar` 48/48.
 - In V23c und V24 steckt bisher nur der erste Stand (vier Feste, ohne Anreise, Programm und Nacht).
 - Das Fenster passt bei 1280 × 631 (Falkos Laptop) ohne Scrollen, der allgemeine Hinweis oben (`.toast`) rückt daneben.
 - Von anderen Themen benutzt, immer mit Rückfall, wenn es fehlt: `GGSCHEIN.frei` (aussen), `GGFEUER` (Feuerstelle aus dem Plan), `GGMUSIK` (verweilen:
@@ -105,6 +105,6 @@ Takt).
 
 ## Tests
 
-`viz3/test/unit/natur_gaeste.test.mjs` (47), `viz3/test/unit/natur_gaeste_fest.test.mjs` (28), `viz3/test/natur_gaeste.py` (Browser, 29). Themenliste
+`viz3/test/unit/natur_gaeste.test.mjs` (47), `viz3/test/unit/natur_gaeste_fest.test.mjs` (28), `viz3/test/natur_gaeste.py` (Browser, 30). Themenliste
 `viz3/extra/natur-gaeste/tests.txt`. Dazu einmalig durchgerechnet: 504 Feste (alle Anlässe, 2 bis 12 Gäste, je 14 Startwerte) und 392 mit anderen
 Bildraten (5, 20 und 60 Bilder je Sekunde): alle kommen zu Ende, niemand kommt einem anderen näher als 30 cm.

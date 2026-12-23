@@ -99,8 +99,12 @@ with lib.browser() as b:
         ck('nothing before the button: no guest, no figure asked for', vorher['da'] == 0 and vorher['meshes'] == 0 and n == 9 and not any('vk_f07' in u for u in asked), json.dumps(vorher))
         # ---- the button and the window ----
         E('GGGAESTE.schalte(true); 0')
-        w = J("({ knopf: GG.funktionen ? GG.funktionen().some(f => f.id === 'gaeste') : [...document.querySelectorAll('#ggtop button')].some(b => /Gäste/.test(b.textContent)), feste: document.querySelectorAll('#gggaeste [data-ga=fest]').length, text: document.getElementById('gggaeste').innerText })")
+        w = J("({ knopf: GG.funktionen ? GG.funktionen().some(f => f.id === 'gaeste') : [...document.querySelectorAll('#ggtop button')].some(b => /Gäste/.test(b.textContent)), feste: document.querySelectorAll('#gggaeste [data-ga=fest]').length, text: document.getElementById('gggaeste').innerText.replace(/\\u00ad/g, '') })")
         ck('the button „Gäste“; the window: nine occasions, four numbers', w['knopf'] and w['feste'] == 9 and all(t in w['text'] for t in ('Grillabend', 'Weinabend', 'Kindergeburtstag', 'Sommerfest über Nacht', '12')), w['text'][:160].replace('\n', ' '))
+        pg.set_viewport_size({'width': 1280, 'height': 631}); time.sleep(.3)
+        h = J("(() => { const e = document.getElementById('gggaeste'), r = e.getBoundingClientRect(), u = document.getElementById('gghebel')?.getBoundingClientRect(); return { inhalt: e.scrollHeight, hoch: e.clientHeight, unten: Math.round(r.bottom), hebel: u ? Math.round(u.top) : 9999 }; })()")
+        ck('it fits a laptop of 1280 × 631 without scrolling, above the lever', h['inhalt'] <= h['hoch'] + 1 and h['unten'] <= h['hebel'], json.dumps(h))
+        pg.set_viewport_size({'width': 1280, 'height': 760}); time.sleep(.3)
         E("document.querySelector('#gggaeste [data-ga=fest][data-k=grill]').click(); document.querySelector('#gggaeste [data-ga=n][data-n=\"12\"]').click(); 0")
         lib.page_shot(pg, OUT, '0_fenster')
         E("document.querySelector('#gggaeste [data-ga=zettel]').click(); 0")
