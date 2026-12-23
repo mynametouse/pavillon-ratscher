@@ -166,6 +166,26 @@ with lib.browser() as b:
         bild('mauer_luecke', *J(f"LT.bei({i}, 4.6, -3.0)"), *J(f"LT.bei({i}, 6, 0)"), zh=0.4)
         E(f"GBAU.remove({i})")
         steps(4)
+        # ---- the sitting wall: one walks up to its oak boards and sits down, looking back to where one came from
+        i = E(f"GBAU.add('mauer-frei', {ZX}, {ZY}, {{ az: 90, o: {{ mauer: 'sitz', h: 0.45, f: {f(0.5)} }} }})")
+        E("GG.waehle(null)")
+        steps(8)
+        a = J(f"""(() => {{ const L = GB3D.LIVE.get({i}), Z = L.B.extra.sitze[0], r = GB3D.rotOf(L.it), [x, y] = GB3D.toSite(r, Z[0], Z[1]), [ex, ey] = GB3D.toSite(r, Z[0] - Z[3] * 0.85, Z[1] - Z[4] * 0.85);
+            const P = GAME.P; P.mode = 'walk'; P.x = ex; P.y = ey; P.feet = KERN.ground(ex, ey); P.vz = 0; P.yaw = P.body = Math.atan2(x - ex, y - ey) * 180 / Math.PI; P.pitch = -15; return {{ n: L.B.extra.sitze.length, yaw: (Math.atan2(ex - x, ey - y) * 180 / Math.PI + 360) % 360 }}; }})()""")
+        steps(12)
+        wort = E("(() => { const a = KERN.acts().find(q => q.id === 'linien:sitz'); return a ? a.label() : null; })()")
+        E("(() => { const a = KERN.acts().find(q => q.id === 'linien:sitz'); if (a) a.run(); })()")
+        steps(20)
+        sitzt = J("(PLAY.seat && { art: PLAY.seat.kind, yaw: PLAY.seat.yaw, hoch: PLAY.seat.eye - KERN.ground(PLAY.seat.x, PLAY.seat.y) })")
+        if E("!!(window.SCHATTEN && SCHATTEN.settle)"):
+            E("SCHATTEN.settle(); 0")
+        lib.shot(pg, OUT, 'sitz_blick')
+        E("PLAY.stand()")
+        steps(12)
+        ck('the sitting wall has its oak seats; one sits down on one, at the height of a bench, looking the way one came from',
+           a['n'] == 2 and wort == 'Auf die Mauer setzen' and sitzt and sitzt['art'] == 'sit' and abs((sitzt['yaw'] - a['yaw'] + 180) % 360 - 180) < 3 and 1.1 < sitzt['hoch'] < 1.45 and not J("!!PLAY.seat"), json.dumps([a, wort, sitzt]))
+        E(f"GBAU.remove({i})")
+        steps(4)
         # ---- the adviser: along the whole curve
         i = E(f"GBAU.add('hecke-frei', {ZX}, {ZY}, {{ az: 90, o: {{ hecke: 'schnitt', h: 1.4, f: {f(0.7)} }} }})")
         steps(4)

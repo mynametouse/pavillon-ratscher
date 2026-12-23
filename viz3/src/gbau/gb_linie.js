@@ -1282,6 +1282,17 @@ export const GBLINIE = (() => {
       u = v => (seite > 0 ? v : w - v),
       zu = 0.17,
       zo = h - 0.22;
+    // iron, forged dark
+    const eisen = (u0, u1, z, hh, y = -0.022) => {
+      const A = at(u0),
+        B = at(u1);
+      riegel(holz, [A.x, A.ny * y, z], [B.x, B.ny * y, z], 5, {
+        b: 0.007,
+        h: hh,
+        ton: [0.42, 0.42, 0.48],
+        stirn: [0.4, 0.4, 0.45],
+      });
+    };
     if (art === 'weidenzaun' || art === 'haselzaun') {
       // a frame of poles, rods woven round three uprights
       const st = [0.02, w * 0.34, w * 0.67, w - 0.02],
@@ -1323,6 +1334,23 @@ export const GBLINIE = (() => {
         });
         z += ra * 1.75;
       }
+      // it hangs in rings of twisted willow round the post; one more holds it shut
+      for (const [v, z] of [
+        [0, 0.17 * h],
+        [0, 0.8 * h],
+        [w, 0.88 * h],
+      ])
+        for (const e of [0, 1])
+          rohr(
+            holz,
+            Array.from({ length: 10 }, (_, i) => {
+              const c = (i / 9) * TAU,
+                A = at(v + (v ? 0.012 : -0.012) + 0.06 * Math.cos(c));
+              return [A.x, A.ny * 0.041 * Math.sin(c), z + e * 0.013 + 0.006 * Math.sin(2 * c + e * 2)];
+            }),
+            0.0058,
+            { n: 4, k: 40 + e, ton: mal([1.2, 0.86, 0.6], 0.85 + 0.2 * e), u: 0.3, v: 0, um: 1.6 }
+          );
     } else if (art === 'maschendraht') {
       // a frame of the fence's own steel tube, its wire, a cross-bar
       const st = N('zaunpf'),
@@ -1413,6 +1441,9 @@ export const GBLINIE = (() => {
         0.02,
         69
       );
+      // strap hinges on the lowest and the highest rail, the latch
+      for (const z of [0.16, h - 0.1]) eisen(-0.03, Math.min(0.36, w * 0.45), z, 0.034, 0.065);
+      eisen(w - 0.15, w + 0.03, h * 0.62, 0.026, 0.02);
     } else {
       // two rails, the brace from the lower hinge up to the latch, upright pieces on the fair side
       const rh = art === 'spaltzaun' ? 0.08 : 0.065;
@@ -1541,17 +1572,7 @@ export const GBLINIE = (() => {
           );
         }
       }
-      // strap hinges and the latch: iron, forged dark
-      const eisen = (u0, u1, z, hh) => {
-        const A = at(u0),
-          B = at(u1);
-        riegel(holz, [A.x, A.ny * -0.022, z], [B.x, B.ny * -0.022, z], 5, {
-          b: 0.007,
-          h: hh,
-          ton: [0.42, 0.42, 0.48],
-          stirn: [0.4, 0.4, 0.45],
-        });
-      };
+      // strap hinges and the latch
       const g = seite > 0 ? [-0.03, Math.min(0.42, w * 0.5)] : [w - Math.min(0.42, w * 0.5), w + 0.03];
       eisen(g[0], g[1], zu, 0.032);
       eisen(g[0], g[1], zo, 0.032);
@@ -2303,6 +2324,13 @@ export const GBLINIE = (() => {
             ? 'Die größten Steine nach unten, eine Handbreit in den Boden; dazwischen und dahinter Erde stampfen und gleich bepflanzen – die Wurzeln halten den Wall zusammen.'
             : `Sie steht durch ihr Gewicht, ohne Mörtel: 30 cm gestampfter Schotter darunter, beide Seiten ${Math.round(E.an * 100)} cm je Meter nach innen geneigt, jede Fuge über einem Stein, je Meter ein langer Binder quer. Regen läuft durch, und in den Fugen leben Eidechsen und Wildbienen. Höher als 1 m lieber mit jemandem setzen, der es gelernt hat.`,
       ]);
+      if (o.wuchs === 'efeu')
+        out.push([
+          'tipp',
+          'efeu',
+          'Efeu: jedes Frühjahr einmal zurückschneiden, sonst zieht er über Weg und Beet.',
+          'In den Fugen heben alte Triebe mit den Jahren lose Decksteine an – solche Triebe früh herausnehmen. Er blüht im Herbst, wenn Bienen sonst kaum noch etwas finden. Die schwarzen Beeren sind für Kinder giftig.',
+        ]);
       if (dg < Math.max(0.5, o.h))
         out.push([
           'hint',
@@ -2379,15 +2407,27 @@ export const GBLINIE = (() => {
   }
   const wahlVon = (L, o = {}) =>
     Object.entries(L).map(([id, z]) => Object.assign({ id, name: z.name, text: z.text }, o));
-  const ROSENZAUN = b => [
-    {
-      id: 'rosen',
-      name: 'Zaun mit Kletterrosen',
-      text: 'Lattenzaun, vergraut, und Rosen, die sich darüberlegen – der Bauerngarten im Juni.',
-      o: { zaun: 'lattenzaun', ranke: 'rosen', h: 1.1 },
-      f: { p: schwung(5.6), b },
-    },
-  ];
+  // cards beside those of the kinds: what one would have to put together from two choices
+  const DAZU = {
+    'zaun-frei': b => [
+      {
+        id: 'rosen',
+        name: 'Zaun mit Kletterrosen',
+        text: 'Lattenzaun, vergraut, und Rosen, die sich darüberlegen – der Bauerngarten im Juni.',
+        o: { zaun: 'lattenzaun', ranke: 'rosen', h: 1.1 },
+        f: { p: schwung(5.6), b },
+      },
+    ],
+    'mauer-frei': () => [
+      {
+        id: 'efeu',
+        name: 'Alte Mauer mit Efeu',
+        text: 'Seit Jahren überwachsen, an manchen Stellen bis über die Decksteine, grün auch im Winter.',
+        o: { mauer: 'trocken', stein: 'sand', wuchs: 'efeu', h: 0.95 },
+        f: { p: schwung(5.6), b: MW.dick({ mauer: 'trocken', h: 0.95 }) },
+      },
+    ],
+  };
   const SORTEN = {
     typen: (H, FEST) => {
       const mk = (id, name, text, m, lim, breit, wahl, gr) => ({
@@ -2418,8 +2458,10 @@ export const GBLINIE = (() => {
             text: z.text,
             o: Object.assign({ [wahl[0].k]: k, h: (z.hm || z.h)[1] }, z.stein ? { stein: z.stein } : {}),
             f: { p: schwung(5.6), b: z.b ? z.b[1] : z.dick ? MW.dick({ mauer: k, h: z.h[1] }) : m.b },
+            // (tools/garten/bilder.py looks from the line's left: there the picture shall show the stones, not the earth)
+            ...(z.hang ? { bild: { hang: 'rechts' } } : {}),
           }))
-          .concat(id === 'zaun-frei' ? ROSENZAUN(m.b) : []),
+          .concat(DAZU[id] ? DAZU[id](m.b) : []),
       });
       const TOR = {
         k: 'torart',

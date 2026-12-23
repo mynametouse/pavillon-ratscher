@@ -1077,7 +1077,8 @@ export const LINIENMAUER = W => {
                 ecke(N, [c[0] + cu, c[1] + cv, c[2]], [0, 0, 1], [0.18, 0.5], [0.7, 0.72, 0.8]);
           }
       }
-      out.push({ l: L, b, n: nb });
+      // (where one sits on it, and the way out over the wall's edge: gg/gg_linien.js)
+      out.push({ l: L, b, n: nb, x: mx, y: my, z: o.h + 0.028 + 2 * 0.019, nx: -t[1], ny: t[0] });
     }
     return out;
   }
@@ -1282,6 +1283,7 @@ export const LINIENMAUER = W => {
       t: r1(t),
       an,
       pflanzen: st + X.farne + ranken,
+      sitze: SB.map(q => [q.x, q.y, q.z, q.nx, q.ny].map(v => Math.round(v * 1000) / 1000)),
       std: r1(G * M.std * (o.h / M.h[1])),
     };
     return B;

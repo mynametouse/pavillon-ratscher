@@ -18,7 +18,8 @@ Im Regal „Hecken und Zäune“ stehen drei Dinge, die man mit der Maus zieht s
 - **Trockenmauer** (`mauer-frei`): Trockenmauer, Sitzmauer, Weinbergmauer, Friesenwall und **Mauer mit Hangbeet** (vorn Stein, 13 cm je Meter
   zum Hang geneigt, dahinter Erde mit Beet und Wiese, an beiden Enden auslaufend); Sandstein, roter Sandstein, Kalkstein, Schiefer, Feldsteine; nur Stein, etwas Grün
   oder reich bewachsen (Thymian, Mauerpfeffer, Polster-Glockenblume, Steinkraut, Streifenfarn und Moos in den Fugen, Wurmfarn am Fuß) oder von Efeu überwachsen. Die
-  Sitzmauer trägt Sitze aus Eichenbrettern, etwa alle fünf Meter einen, dort wo sie am geradesten läuft (abwählbar). Eine Lücke bekommt auf beiden Seiten Kopfsteine.
+  Sitzmauer trägt Sitze aus Eichenbrettern, etwa alle fünf Meter einen, dort wo sie am geradesten läuft (abwählbar): Man geht hin und setzt sich darauf (Taste E, Blick
+  zu der Seite, von der man kam). Eine Lücke bekommt auf beiden Seiten Kopfsteine.
 
 Alles folgt dem Boden, Pfosten stehen senkrecht. Pfosten sitzen in den Abständen des Handwerks, in der Kurve enger, damit gerade Riegel aufliegen.
 

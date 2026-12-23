@@ -177,7 +177,8 @@ export const LINIENFARN = W => {
         y = s * halb(h) * (1 - 2 * weit * rnd(kk, 22)),
         g = gross * (0.7 + 0.5 * rnd(kk, 23)) * 0.5,
         w = rnd(kk, 24) * TAU,
-        n0 = eins([pm(kk, 25) * 0.45 + q.nx * s * 0.2, pm(kk, 26) * 0.45 + q.ny * s * 0.2, 1]),
+        kipp = X.durch ? 1.5 : 0.45, // (on a fence there is nothing to lie on)
+        n0 = eins([pm(kk, 25) * kipp + q.nx * s * 0.2, pm(kk, 26) * kipp + q.ny * s * 0.2, 1]),
         a1 = eins(kreuz([Math.cos(w), Math.sin(w), 0], n0)),
         b1 = kreuz(n0, a1),
         c = mal(GRUEN, 0.86 + 0.3 * rnd(kk, 27));

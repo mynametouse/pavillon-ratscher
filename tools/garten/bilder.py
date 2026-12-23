@@ -119,7 +119,7 @@ window.BT = (() => {
       const e = { art: 'bau', id: t.id, name: t.name, kind: t.kind, fl: !!t.fl, gruppe: t.gruppe, w: t.def.w, d: t.def.d, h: t.def.h };
       L.push(e);
       // natur-wege: a type with cards of its own – a picture for each, in the form the card has
-      for (const k of t.karten || []) L.push(Object.assign({}, e, { id: t.id + '-' + k.id, name: k.name, typ: t.id, o: Object.assign({}, k.o, k.f ? { f: k.f } : {}) }));
+      for (const k of t.karten || []) L.push(Object.assign({}, e, { id: t.id + '-' + k.id, name: k.name, typ: t.id, o: Object.assign({}, k.o, k.f ? { f: k.f } : {}, k.bild || {}) })); // (natur-linien: k.bild – options for the picture alone)
     }
     for (const v of GBKAT.VORLAGEN) L.push({ art: 'vorlage', id: v.id, name: v.name });
     const db = GPLAN.data.db;
@@ -785,7 +785,8 @@ def main(argv):
                 pg.wait_for_function('window.GPLAN && GPLAN.ready', timeout=120000)
                 # garten-pflanzen (V20s): the plants of beds and the planner's perennials are pictures of the bed atlas – loaded first
                 E("window.GBKARTEN ? GBKARTEN.lade().then(() => 1) : 0")
-                E("window.GBLINBILD && GBLINBILD.lade ? GBLINBILD.lade().then(() => 1) : 0")  # natur-linien: the leaves of the hedges
+                E("window.GBLINBILD && GBLINBILD.lade ? GBLINBILD.lade().then(() => 1) : 0")  # natur-linien: the leaves of the hedges, the turf behind a wall
+                E("(async () => { const m = GB3D.mat('gel_rasen', {}); for (let i = 0; i < 250 && !(m.map && m.map.image && m.map.image.width); i++) await new Promise(r => setTimeout(r, 100)); return 1; })()")
                 E(JS.replace('BODEN_HOCH', str(BODEN_HOCH)).replace('BODEN_GROSS', str(BODEN_GROSS)) + '\n0')
                 # the model view, eyes instead of the figure, a June afternoon, the clock stands
                 E("GBAU.view('3d'); GAME.setView3 && GAME.setView3(false); BT.step(2)")

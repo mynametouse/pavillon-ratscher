@@ -406,6 +406,8 @@ test('a seat of oak lies on the sitting wall, inside its breadth, level, one eve
       assert.ok(abstandZug(W, N[0].pos[i], -N[0].pos[i + 2]) < B.extra.dick / 2 + 0.06);
     }
     assert.ok(u > 0.44 && o < 0.53, [u, o].join());
+    // where one sits: on the boards
+    assert.ok(B.extra.sitze.length === n && B.extra.sitze.every(q => abstandZug(W, q[0], q[1]) < 0.1 && Math.abs(q[2] - o) < 0.01 && Math.abs(Math.hypot(q[3], q[4]) - 1) < 1e-2), JSON.stringify(B.extra.sitze));
     const z = GBLISTE.rows(B).holz.find(r => /^Sitzbretter/.test(r.bez));
     assert.ok(z && z.len <= 1.65 && z.len > 1.2 && z.n % n === 0 && z.n / n >= 3 && z.n / n <= 4, JSON.stringify(z));
   }
